@@ -21,7 +21,7 @@ export function clearHere(ed, keys, label, ext = []) {
 // what Editor.setSettings must store: "nothing" over something the level (or the game) sets is a choice of its own, kept as null
 export function storable(level, patch) {
   const below = beneath(level), out = { ...patch }, area = followsLevel(level);
-  for (const k in out) if ((out[k] === undefined || out[k] === '') && k !== 'systems' && k !== 'wardrobe' && (area || GAME_SETTINGS.includes(k)) && below[k] != null && below[k] !== '') out[k] = null;
+  for (const k in out) if ((out[k] === undefined || out[k] === '') && k !== 'systems' && k !== 'wardrobe' && k !== 'species' && (area || GAME_SETTINGS.includes(k)) && below[k] != null && below[k] !== '') out[k] = null;
   return out;
 }
 export function ownership(ed, level) {

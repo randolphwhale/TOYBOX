@@ -135,6 +135,7 @@ import { sceneryType } from '../game/systems.js';
 import { createDisplays } from './displays.js';
 import { createEffects } from './effects.js';
 import { createWardrobe } from '../systems/wardrobe.js';
+import { asSpecies } from '../parts/speciesRules.js';
 import { toughen } from '../systems/toughness.js';
 import { Rides } from './bouncy.js';
 import { attachFixtures } from '../systems/fixtures.js'; // sit, sleep, read
@@ -507,6 +508,7 @@ export class World {
   _create(part, fromLevel) {
     const reg = this.deps.registry; const def = reg?.getDef?.(part.type);
     if (!def) { if (fromLevel) console.warn('[World] unknown part type', part.type); return null; }
+    if (this.level.settings?.species && def.category === 'enemies') part = asSpecies(part, this.level.settings.species); // its kind and colour say how strong it is and what it holds
     let e;
     // the piece of a system that is off is scenery: its model and its solid shape, nothing else
     if (typeof def.create === 'function' && !sceneryType(part.type, this.level.settings, part.props)) {

@@ -205,7 +205,7 @@ export function createRpg(ctx, world) {
     lvl = clamp(lvl, 1, LEVEL_CAP);
     const rank = rankOf(e);
     const hp0 = Number.isFinite(e.hp) ? e.hp : 1;
-    const mul = enemyHpMul(lvl) * ((rank==='boss'?tune.boss:tune.health)??1) * (rank === 'elite' ? 2.2 : rank === 'boss' ? 1.5 : 1);
+    const mul = enemyHpMul(lvl) * ((rank==='boss'?tune.boss:tune.health)??1) * (rank === 'elite' ? 2.2 : rank === 'boss' ? 1.5 : 1) * (P.$hp > 0 ? +P.$hp : 1);
     if (Number.isFinite(hp0) && hp0 > 0) { e.hp = Math.max(1, Math.round(hp0 * mul)); if ('maxHp' in e || e.isBoss) e.maxHp = e.hp; if (e._w3maxHp != null) e._w3maxHp = e.hp; if (e._bbMax != null) e._bbMax = e.hp; }
     const info = { lvl, rank, maxHp: e.hp, hp0, loot: P.$loot || null };
     e.rpg = info; R.enemies.set(e, info);

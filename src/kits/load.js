@@ -5,6 +5,7 @@
 // uses on ctx.kits.<name> (install(ctx, world) once per World build).
 // API: kitsFor(level) -> [names the level needs that are not loaded], ensureKits(level|names) -> Promise,
 //      getKit(name) -> module | null, isKitLoaded(name), KIT_NAMES, kitUsed(name, level), installKits(ctx, world, level).
+import { eachInside } from '../parts/insideRules.js';
 import { eachTablePiece, tablesOf } from '../parts/lootRules.js';
 import { needsHome, isHomePiece } from '../systems/furniture.js';
 export const KIT_NAMES = ['kart', 'battle', 'cards', 'home', 'rpg', 'challenge', 'quest', 'view', 'mode', 'puzzle'];
@@ -80,6 +81,7 @@ function requiredKits(level, running = false) {
   }
   for (const p of level.parts || []) part(p?.type, p?.props);
   for (const t of Object.values(tablesOf(level))) eachTablePiece(t, (it) => part(it.piece, it.props));
+  for (const s of Object.values(level.settings?.species || {})) eachInside({ $inside: s?.$inside }, (it) => part(it.piece, it.props)); // what a species holds
   const seen = new Set();
   function scan(x, depth = 0) {
     if (!x || typeof x !== 'object' || depth > 18 || seen.has(x)) return;

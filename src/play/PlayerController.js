@@ -54,6 +54,7 @@
 //   edit the wish (side-scroller / top-down / fixed rooms); no profile = unchanged. Not called while there is no stick input.
 import * as THREE from 'three';
 import { TUNING, MASK } from '../core/constants.js';
+import { powerOf } from '../systems/toughness.js';
 import { clamp, approach, angleApproach, wrapAngle, DEG } from '../core/math.js';
 import { createRng } from '../core/rng.js';
 import { POWERUPS } from './powerups.js';
@@ -423,7 +424,7 @@ export class PlayerController {
     return true;
   }
   _loseHearts(n,attacker) {
-    const g = this.ctx.game;
+    const g = this.ctx.game, k = powerOf(this.ctx, attacker); if (k !== 1) n = this.ctx.kits?.rpg ? n * k : Math.max(1, Math.round(n * k)); // hearts are whole
     if (g) {
       if (typeof g.damage === 'function') { g.damage(n,attacker); return g.hearts ?? 1; }
       g.hearts = Math.max(0, (g.hearts ?? 3) - n); return g.hearts;

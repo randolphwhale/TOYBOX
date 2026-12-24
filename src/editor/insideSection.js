@@ -8,6 +8,8 @@ import { matchScore } from './tools/registry.js';
 import { propUnion, partTypeSelect, tipFor } from './PropsPanel.js';
 import { clothesSection } from './wardrobe/clothesPick.js';
 import { SIZES, hasFixedSizes, sizeOf, sizePatch, sizedName } from '../parts/sizes.js';
+import { effective, speciesMark } from './species.js';
+import { rpgTools } from '../packs/heads/rpg.js';
 import { lootTable, TABLE_CSS } from './insideTable.js';
 import { tableFrom, itemsFrom, isTable, addEntry, sharedTable } from '../parts/lootRules.js';
 import { WHEN, REPEATS, MAX_DEPTH, MAX_SLOTS, MAX_COUNT, whenFor, insideOf, holdsAny, countOf, fitsInside } from '../parts/insideRules.js';
@@ -107,6 +109,7 @@ function holder(el, c, { type, props, path, put, slide, mixed = false, unloot = 
       items.length < MAX_SLOTS ? slot({ class: 'tb-in-slot empty', 'data-slot': 'add', 'aria-label': 'Put a piece inside', 'data-tip': 'Put a piece inside', 'data-sub': 'Click to choose one, or drag one here from the pieces on the left', html: icon('plus', 24), onclick: () => picker(c, `What goes inside ${path.length ? 'the ' + name : c.multi ? name : 'the ' + name}?`, add) }, add) : null));
     if (mixed) el.append(h('p', { class: 'tb-xnote' }, 'These hold different things. What you add goes into each of them.'));
     else if (!items.length && !path.length) el.append(h('p', { class: 'tb-xnote' }, 'Pick a piece or drag one here. It pops out while playing.'));
+    if (!mixed && !path.length && def.category === 'enemies' && rpgTools(c.ed, () => c.ui.schedulePanel(true)).on) el.append(h('p', { class: 'tb-xnote' }, 'The usual RPG loot comes as well. A loot table takes its place.'));
     items.forEach((it, i) => { if (isOpen(i)) { const on = (fn, label) => put((x) => { if (x.items[i]) fn(x.items[i]); }, label), live = (fn) => slide((x) => { if (x.items[i]) fn(x.items[i]); });
       el.append(itemCard(c, it, { name: nameOf(c, it), id: key(i), on, live, again: () => picker(c, `Instead of the ${defOf(c, it.piece)?.label || it.piece}`, (id) => swap(i, id)), nested: path.length + 1 < MAX_DEPTH && nested(it, i, on, live),
         out: () => { open = { id: null, path: '' }; put((x) => { x.items.splice(i, 1); }, `Take ${defOf(c, it.piece)?.label || 'piece'} out`); } })); } });
@@ -149,7 +152,7 @@ function itemCard(c, it, { name, id, on, live: slide, out, again, nested, rows: 
   return card;
 }
 
-const setOf = (c, p) => insideOf(defOf(c, p.type), p.props);
+const propsOf = (c, p) => effective(c.ed, p).props || {}, setOf = (c, p) => insideOf(defOf(c, p.type), propsOf(c, p)); // what a species gives counts
 export const insideSection = {
   id: 'inside', title: 'Inside', icon: 'inside', order: 5, first: true, color: '#ff8a3d', startsOpen: true,
   appliesTo: (c) => c.parts.every((p) => whenFor(defOf(c, p.type))),
@@ -160,8 +163,9 @@ export const insideSection = {
     const [a, ...more] = all[0]; if (!a) return 'Nothing'; if (more.length) return `${all[0].length} different pieces`; const n = countOf(a); return (n > 1 ? n + ' × ' : '') + nameOf(c, a);
   },
   render(el, c) {
-    style(); const p0 = c.parts[0], shape = (p) => { const s = setOf(c, p); return JSON.stringify([s?.items, s?.table]); }, next = (fn) => (_, p) => edited(defOf(c, p.type), p.props, fn);
-    holder(el, c, { type: p0.type, props: p0.props || {}, path: [], put: (fn, label) => c.set('$inside', next(fn), label), slide: (fn) => c.live('$inside', next(fn)), mixed: c.parts.some((p) => shape(p) !== shape(p0)),
+    style(); const p0 = c.parts[0], shape = (p) => { const s = setOf(c, p); return JSON.stringify([s?.items, s?.table]); }, next = (fn) => (_, p) => { const props = propsOf(c, p); return edited(defOf(c, p.type), props, fn) ?? (props.$inside && !p.props?.$inside ? { items: [] } : undefined); }; // emptied on this one, while its species holds something
+    const mark = speciesMark(c, '$inside'); if (mark) el.append(mark);
+    holder(el, c, { type: p0.type, props: propsOf(c, p0), path: [], put: (fn, label) => c.set('$inside', next(fn), label), slide: (fn) => c.live('$inside', next(fn)), mixed: c.parts.some((p) => shape(p) !== shape(p0)),
       unloot: (fn, label) => { c.live('$inside', next(fn)); c.set('$loot', undefined, label); } }); // an enemy's older table setting goes with its table
   },
 };

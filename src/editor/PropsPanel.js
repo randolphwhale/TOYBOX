@@ -51,6 +51,7 @@ import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
 import './wardrobe/wardrobe.css';
 import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
 import { insideSection } from './insideSection.js';
+import { speciesSection } from './species.js';
 import { eachInside } from '../parts/insideRules.js';
 import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/WardrobeMenu.js';
 import { garmentOf, ownOf } from '../play/player/ladwear.js';
@@ -1116,6 +1117,7 @@ registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
 registerPropSection(insideSection);
+registerPropSection(speciesSection);
 
 // Lad himself: his clothes and his moves
 let lassDef=null;const lassStart=(d)=>lassDef||={...d,id:'start:lass',thumbProps:{...d.thumbProps,who:'lass'}}; // the start piece, for its picture with Lass

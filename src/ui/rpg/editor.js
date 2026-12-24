@@ -6,7 +6,7 @@
 //   Loot     level tables (rolls, pity, entries give / weight / count) next to the 39 built-in ones; "Roll 100" previews any table.
 //   Settings level cap, enemy level band ('auto' follows the hero or a number, spread), starting level / points, XP and loot
 //            rates, damage numbers, level badges, rarity beams, map + fog, minimap.
-// renderEnemySection(el, pctx) is the "RPG" prop section for enemies ($lvl, $rank, $loot); enemySummary(pctx) its header text.
+// An enemy's own level, rank and loot are in its "Level & species" and "Inside" sections (src/editor/species.js, insideSection.js).
 import { STEP_TYPES, STEP, stepSentence, stepDefaults, normalizeQuest, lintQuest, QUEST_TEMPLATES } from '../../kits/rpg/data/quests.js';
 import { giveLabel } from './gives.js';
 import { giveOf, tablesOf } from '../../parts/lootRules.js';
@@ -200,21 +200,4 @@ export function buildEditor(el, ed) {
   render();
   try { ed.store.on?.('ext', () => { if (!root.contains(document.activeElement)) render(); }); ed.store.on?.('reset', () => render()); } catch (e) {}
   return { render, root };
-}
-// ------------------------------------------------------------------ enemy prop section ($lvl / $rank / $loot)
-export function enemySummary(pctx) { const l = pctx.values('$lvl')[0], r = pctx.values('$rank')[0]; return [l ? 'Level ' + l : 'Level: area', r && r !== 'normal' ? r : ''].filter(Boolean).join(' · '); }
-export function renderEnemySection(el, pctx) {
-  ensureCss(); el.textContent = '';
-  const box = h('div', { class: 'rpe', style: 'min-width:0;gap:6px' });
-  const v = (k) => pctx.values(k)[0];
-  box.append(h('div',{class:'rpe-tip'},isRpg(pctx.ed) ? 'A level of 0 follows Level Zones or the RPG settings.' : 'There is no RPG in this level, so a level or rank only gives more health. Turn RPG on in Systems & displays.'));
-  const lvl=clampEnemy(v('$lvl')),rank=v('$rank');
-  function clampEnemy(n){return Math.max(0,Math.min(LEVEL_CAP,Math.round(+n||0)))}
-  if(lvl)box.append(h('div',{class:'rpe-tip'},'Base HP × '+((1+.22*(lvl-1))*(rank==='elite'?2.2:rank==='boss'?1.5:1)).toFixed(2)+' before rounding. Damage × '+(1+.15*(lvl-1)).toFixed(2)+' before defence.'));
-  box.append(h('div', { class: 'rpe-row' }, h('label', {}, 'Level'), h('input', { type: 'number', min: 0, max: LEVEL_CAP, value: v('$lvl') || 0, style: 'width:64px', title: '0 = the level band or a Level Zone decides', onchange: (e) => pctx.set('$lvl', clampEnemy(e.target.value) || undefined, 'Enemy level') }), h('span', { class: 'rpe-tip' }, '0 = area level')));
-  box.append(h('div', { class: 'rpe-row' }, h('label', {}, 'Rank'), h('select', { onchange: (e) => pctx.set('$rank', e.target.value === 'normal' ? undefined : e.target.value, 'Enemy rank') }, ...[['normal', 'Normal'], ['elite', 'Elite (x2.2 HP, better loot)'], ['boss', 'Boss (×1.5 HP, big loot)']].map(([id, l]) => { const o = h('option', { value: id }, l); if ((v('$rank') || 'normal') === id) o.selected = true; return o; }))));
-  const own = tablesOf(pctx.ed?.store?.getLevel?.()), tables = listTables({ loot: own }), inside = v('$inside')?.table;
-  if (inside) box.append(h('div', { class: 'rpe-tip' }, 'What it drops is its loot table in Inside, above.'));
-  else   box.append(h('div', { class: 'rpe-row' }, h('label', {}, 'Loot'), h('select', { onchange: (e) => pctx.set('$loot', e.target.value || undefined, 'Enemy loot') }, h('option', { value: '' }, 'The usual for its kind'), ...tables.map((n) => { const o = h('option', { value: n }, own[n]?.label || BUILTIN_LOOT[n]?.label || n); if (v('$loot') === n) o.selected = true; return o; }))));
-  el.append(box);
 }

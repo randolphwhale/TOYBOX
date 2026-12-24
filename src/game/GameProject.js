@@ -54,6 +54,7 @@ import {cleanMoveset} from '../play/player/moveset.js';
 import { STORAGE_KEYS } from '../core/constants.js';
 import { cleanRows } from './systemsRecord.js';
 import { eachInside } from '../parts/insideRules.js';
+import { cleanSpecies, mergeSpecies, asSpecies } from '../parts/speciesRules.js';
 import { cleanWardrobe } from './wardrobeRecord.js';
 import { LevelStore, minifyLevel, unminifyLevel } from '../core/LevelStore.js';
 import { readShare, exportGame as shareExportGame, ShareError } from '../core/share/index.js';
@@ -148,6 +149,7 @@ function wholeGame(op) {
   if (isObj(op.time) && Object.keys(op.time).length) o.time = clone(op.time);
   const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
   const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
+  const species = cleanSpecies(op.species); if (species) o.species = species;
   if (op.playerChanges === true) o.playerChanges = true;
   return o;
 }
@@ -264,6 +266,7 @@ export function levelStats(game, levelId) {
   let level = null; try { level = e.min ? unminifyLevel(e.min) : e.level; } catch (err) { level = null; }
   const pids = [], stars = [], entrances = [], starList = [], kinds = {}; let hasGoal = false, hasStart = false;
   if(level?.ext?.atlas)level={...level,parts:areaParts(level)};
+  const species = mergeSpecies(game.options?.species, level?.settings?.species);
   for (const [index,p] of (level?.parts || []).entries()) {
     const pid = p.props?.$pid != null && p.props.$pid !== '' ? String(p.props.$pid) :
       STAR_TYPES.includes(p.type) ? 'auto' + index : null;
@@ -271,7 +274,7 @@ export function levelStats(game, levelId) {
       pids.push(pid); if (STAR_TYPES.includes(p.type)) { stars.push(pid); starList.push({ pid, label: str(p.props?.label).trim(), hidden: !!p.props?.$hidden }); }
       const k = kindOf(p); if (k) (kinds[k] || (kinds[k] = [])).push(pid);
     }
-    eachInside(p.props, (i, depth, sure) => { if (sure && i.piece === 'goal_star') hasGoal = true; });
+    eachInside(asSpecies(p, species).props, (i, depth, sure) => { if (sure && i.piece === 'goal_star') hasGoal = true; });
     if (p.type === ENTRY_TYPE) entrances.push({ name: str(p.props?.name, 'entrance').trim() || 'entrance', pos: [...p.pos], yaw: +p.yaw || 0 });
     if (p.type === 'goal_star' || p.type === 'goal_flag' || /goal|finish|^kart_(gp_gate|race_controller|time_trial_gate|battle_controller)$/.test(p.type)) hasGoal = true;
     if (p.type === 'start') { hasStart = true; if (+p.props?.exploreDistance > 0 && !isHub(game,levelId) && finaleLevel(game)!==levelId) hasGoal = true; }
