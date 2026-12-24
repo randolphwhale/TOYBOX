@@ -1,4 +1,4 @@
-// Trees and bushes: looks, height, climbing the trunk, the leafy top, rustling, and old levels.
+// Trees and bushes: looks, height, climbing the trunk, leaves that let everything through, the burst of leaves, and old levels.
 //   node dev/qa/successor/trees.test.mjs
 import assert from 'node:assert/strict';
 import { mkWorld, P, flat, registry, THREE } from '../../A/movement.lib.mjs';
@@ -14,8 +14,8 @@ for (const l of LOOKS) {
   const a = box(tree.buildMesh(part(tree, l), kit)), b = box(tree.buildMesh(part(tree, { ...l, height: 9 }), kit));
   assert(Math.abs(b.max.y - a.max.y - 5) < 0.01, 'height raises the crown by itself'); assert(Math.abs((b.max.x - b.min.x) - (a.max.x - a.min.x)) < 0.01, 'a taller tree is not wider');
   assert(a.min.y > -0.05 && a.max.y > 3.5 && a.max.y < 4.3, 'about 4 m tall');
-  const c = tree.colliders(part(tree, l)).find((d) => d.shape === 'sphere' && d.flags.solid), top = c.offset[1] + c.h;
-  assert(Math.abs(top - a.max.y) < 0.12, `${l.shape} ${l.leaves}: stands at ${top.toFixed(2)}, leaves end at ${a.max.y.toFixed(2)}`);
+  const c = tree.colliders(part(tree, l)).find((d) => d.climb === 'pole'), top = c.offset[1] + c.h;
+  assert(Math.abs(top - a.max.y) < 0.12, `${l.shape} ${l.leaves}: the climb ends at ${top.toFixed(2)}, leaves end at ${a.max.y.toFixed(2)}`);
   assert(box(bush.buildMesh(part(bush, l), kit)).max.y < 1.25);
 }
 assert.equal(box(tree.buildMesh(part(tree, { height: 1 }), kit)).max.y.toFixed(3), box(tree.buildMesh(part(tree), kit)).max.y.toFixed(3)); // 4 m is the shortest
@@ -27,11 +27,11 @@ ok('six looks; height is separate from size');
   assert(!shades(picked).has('green'), 'orange leaves have no green shade left'); assert(shades(picked).has('blue')); assert.equal(tree.palette.length, 2); ok('two palette colours cover every shade'); }
 
 // old levels: pine and palm keep their models and solid shapes until their styles arrive
-for (const v of ['pine', 'palm']) { const d = part(tree, { variant: v }); assert(tree.oldLook(d)); assert.equal(tree.colliders(d).length, 2); assert(!tree.colliders(d).some((c) => c.climb)); assert.equal(tree.sizeFor(d)[1], 4); }
-assert(!tree.oldLook(part(tree, { variant: 'round' }))); ok('old pine and palm trees are unchanged');
+for (const v of ['pine', 'palm']) { const d = part(tree, { variant: v }); assert(tree.oldLook(d)); assert(!tree.colliders(d).some((c) => c.climb)); assert.equal(tree.sizeFor(d)[1], 4); }
+assert(!tree.oldLook(part(tree, { variant: 'round' }))); ok('old pine and palm trees keep their models');
 
 // ---- in play
-function count(s) { const seen = { leaves: 0, sound: 0 }; s.w.ctx.particles.burst = (k) => { if (k === 'leaves') seen.leaves++; }; s.w.ctx.audio = { play: (k) => { if (k === 'rustle') seen.sound++; }, setListener() {} }; return seen; }
+function count(s) { const seen = { leaves: 0, sound: 0, at: [] }; s.w.ctx.particles.burst = (k, at) => { if (k === 'leaves') { seen.leaves++; seen.at.push([at.x, at.y, at.z, s.p.pos.y, s.p.pos.y + s.p.height]); } }; s.w.ctx.audio = { play: (k) => { if (k === 'rustle') seen.sound++; }, setListener() {} }; return seen; }
 const attach = (s) => { s.settle(10); s.run(60, (f, p, i) => { i.move.z = p.climb ? 0 : 1; }); assert.equal(s.p.climb?.kind, 'pole', 'walks up to the trunk and holds on'); s.run(15); };
 const orbit = {}, up = {};
 for (const S of [1, 2, 4]) {
@@ -43,10 +43,12 @@ for (const S of [1, 2, 4]) {
   // to the top, through the leaves
   let t = 0; s.run(1500, () => { inp.move.z = p.state === 'polePerch' ? 0 : 1; if (p.state !== 'polePerch') t++; }); up[S] = t / 60;
   assert.equal(p.state, 'polePerch', `size ${S}: reaches the top (${p.state} at ${p.pos.y.toFixed(2)})`); assert(Math.abs(p.pos.y - 3.8 * S) < 0.25 * S, 'on the leaves: ' + p.pos.y);
-  assert(seen.leaves >= 1 && seen.sound >= 1, 'climbing through the leaves rustles'); const y = p.pos.y;
-  // let go of the stick, then walk: he is standing on the tree
-  s.run(6); s.run(8, () => { inp.move.x = 0.5; }); inp.move.x = 0; s.run(30); assert(p.grounded && p.pos.y > y - 0.9 * S, `size ${S}: stands on the leaves, ${p.state} at ${p.pos.y.toFixed(2)}`);
-  s.run(200, () => { inp.move.x = 1; }); assert(p.pos.y < 0.3, 'and walks off the edge to the ground: ' + p.pos.y); assert.deepEqual(s.errs, []); s.w.dispose();
+  assert.equal(seen.sound, 0, 'leaves make no sound'); assert.equal(seen.leaves, 1, `size ${S}: one burst on the way up, not ${seen.leaves}`);
+  { const [x, y, z, , head] = seen.at[0], under = 1.4 * S; assert(Math.abs(y - under) < 0.45 * S, `size ${S}: leaves at ${y.toFixed(2)}, the crown starts at ${under.toFixed(2)}`); if (S > 1) assert(Math.abs(head - y) < 0.15, 'just as his head goes in'); assert(Math.hypot(x, z) < 1.3 * S); }
+  const y = p.pos.y;
+  // let go of the stick, then walk off: nothing up there holds him, so he drops through the leaves to the ground
+  s.run(6); let low = y, held = 0; s.run(240, () => { inp.move.x = p.pos.y > 0.3 ? 1 : 0; if (p.grounded && !p.climb && p.pos.y > 0.3 && Math.hypot(p.pos.x, p.pos.z) > bark + 0.4) held++; low = Math.min(low, p.pos.y); });
+  assert(low < 0.3 && p.grounded, `size ${S}: drops to the ground, ${p.state} at ${p.pos.y.toFixed(2)}`); assert.equal(held, 0, 'leaves never carry him'); assert(seen.leaves <= 2, 'at most one more burst as he drops in: ' + seen.leaves); assert.deepEqual(s.errs, []); s.w.dispose();
 }
 assert(orbit[1] < orbit[2] && orbit[2] < orbit[4]); assert(orbit[4] / orbit[1] > 2 && orbit[4] / orbit[1] < 2.6, JSON.stringify(orbit)); ok(`round the trunk: ${Object.entries(orbit).map(([k, v]) => `size ${k} ${v.toFixed(1)} s`).join(', ')}; to the top: ${Object.values(up).map((v) => v.toFixed(1)).join(', ')} s`);
 
@@ -57,6 +59,15 @@ for (const S of [1, 3]) { const s = mkWorld([...flat(), P('tree', [0.45 * S, 0, 
 ok('running past a trunk slides round it');
 
 { const s = mkWorld([...flat(), P('bush', [0, 0, 0])], [0, 0.05, -3], 0), seen = count(s), { p, inp } = s; s.settle(10); let min = 9, z = -3; s.run(90, () => { inp.move.z = 1; min = Math.min(min, p.hSpeed || 9); z = p.pos.z; });
-  assert(z > 2, 'walks straight through a bush'); assert(seen.leaves >= 1 && seen.leaves < 5, 'one or two puffs, not a stream: ' + seen.leaves); assert.equal(seen.leaves, seen.sound);
-  const was = seen.leaves; s.run(60, () => { inp.move.z = 0; }); assert.equal(seen.leaves, was); s.w.dispose(); ok('bushes are walk-through and rustle'); }
+  assert(z > 2, 'walks straight through a bush'); assert.equal(seen.leaves, 1, 'one burst for one pass'); assert.equal(seen.sound, 0);
+  assert(seen.at[0][2] < -0.5 && seen.at[0][1] > 0.1, 'on the side he walks in from: ' + seen.at[0]);
+  s.run(90, () => { inp.move.z = -1; }); assert.equal(seen.leaves, 2, 'and one more when he comes back'); assert(seen.at[1][2] > 0.5, 'from the other side'); s.w.dispose(); ok('bushes are walk-through: one burst each time he goes in, no sound'); }
+{ // leaves let everything through: rays, falling Pip, at every size and height
+  for (const [S, height] of [[1, 4], [2.5, 4], [1, 11], [0.5, 4]]) for (const l of LOOKS) { const s = mkWorld([...flat(), P('tree', [0, 0, 0], { scale: [S, S, S], props: { ...l, height } })], [0, 0.05, -9 * S], 0), top = tree.colliders(part(tree, { ...l, height })).find((d) => d.climb).h * S;
+    for (const r of [0.5, 0.8, 1.1]) for (let a = 0; a < 6.2; a += 0.8) { const o = new THREE.Vector3(Math.sin(a) * r * S, top + 2, Math.cos(a) * r * S), hit = s.w.ctx.world.raycast(o, new THREE.Vector3(0, -1, 0), top + 5); assert(hit && hit.point.y < 0.6 * S, `a falling thing passes the leaves: ${JSON.stringify(l)} size ${S} stopped at ${hit?.point.y}`); }
+    s.w.dispose(); }
+  const s = mkWorld([...flat(), P('tree', [0, 0, 0], { scale: [3, 3, 3] })], [2.4, 16, 0], 0), seen = count(s); s.run(200); assert(s.p.pos.y < 0.3, 'falls through the crown: ' + s.p.pos.y); assert.equal(seen.leaves, 1); assert(seen.at[0][1] > 5, 'leaves fly at the top, where he drops in: ' + seen.at[0]); s.w.dispose(); ok('leaves are never solid'); }
+{ // moving about inside, and jittering at the edge
+  const s = mkWorld([...flat(), P('bush', [0, 0, 0], { scale: [3, 3, 3] })], [0, 0.05, -5], 0), seen = count(s), { p, inp } = s; s.settle(10); s.run(600, () => { inp.move.z = p.pos.z < 0 ? 1 : -1; inp.move.x = 0; }); assert.equal(seen.leaves, 1, 'moving about inside adds none: ' + seen.leaves);
+  s.run(600, () => { const edge = -2.45; inp.move.z = p.pos.z < edge ? 1 : -1; }); assert(seen.leaves <= 2, 'hovering at the edge does not repeat: ' + seen.leaves); s.w.dispose(); ok('no repeats inside or at the edge'); }
 console.log(`ok ${n} groups`);
