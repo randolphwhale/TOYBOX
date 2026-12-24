@@ -31,7 +31,7 @@ FIRES.hearth = { name: 'Molten lantern', reach: 2.2, light: lamp(0xffa040),
 // the same on a handheld budget: three coarser sheets, one picture lookup a layer, no big haze
 FIRES.lean = { ...FIRES.hearth, name: 'Molten lantern, light', cards: [{ ...FIRES.hearth.cards[0], lean: true, w: 0.9, fx: 0.55, fy: 0.42, rise: 0.8, amp: 0.42, taper: 1.0, erode: 0.1 }], veils: { ...FIRES.hearth.veils, lean: true, n: 3, around: 24, up: 6 }, bits: [{ ...FIRES.hearth.bits[0], s0: 1.6, s1: 1.6 }] };
 // thrown
-const F = FIRES, BALL = ({ light }, more) => ({ light: { ...light, y: 0, power: 3 }, bits: [], ...more });
+const F = FIRES, BALL = ({ light }, more) => ({ thrown: true, light: { ...light, y: 0, power: 3 }, bits: [], ...more });
 F.brush.ball = BALL(F.brush, { tail: 0.3, folds: F.brush.folds.map((c, i) => ({ ...c, r: [0.2, 0.27, 0.33, 0.34][i], ...(i === 3 ? { colours: ['#fff3a0', '#ffcf40', '#ffee90'] } : {}), valley: c.valley * 0.7, h: c.h * 0.9 })) });
 F.embers.ball = BALL(F.embers, { plates: { ...F.embers.plates, n: 56, r: 0.44, h: 1.6, y: -0.36, foot: 0.3, blunt: 1 }, tail: 0.1, folds: F.embers.folds.map((c) => ({ ...c, y: -0.2 })) });
 F.comet.ball = BALL(F.comet, { bits: [{ ...F.comet.bits[1], y0: 0.1, y1: 0.1, s0: 1.2, s1: 1.2 }], tongues: { ...F.comet.tongues, r: 0.05, s: 0.36, h: 1.7, y: -0.38, foot: 0.24 }, puffs: { ...F.comet.puffs, y: -0.36, r: 0.3, s: 0.24 } });
