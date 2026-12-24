@@ -447,12 +447,19 @@ export class Collider {
   }
   worldTop(x, z) { const l = this.toLocal(x, z, _l); this.closestLocal(l[0], l[1], _q); return this.topLocal(_q[0], _q[1]); }
   worldBottom(x, z) { const l = this.toLocal(x, z, _l); this.closestLocal(l[0], l[1], _q); return this.bottomLocal(_q[0], _q[1]); }
-  // surface normal of the top at world (x,z) by finite differences
+  // is there solid in the column at world (x,z)?
+  _filled(x, z) { const l = this.toLocal(x, z, _l); return this.closestLocal(l[0], l[1], _q) <= 1e-6 && this.topLocal(l[0], l[1]) - this.bottomLocal(l[0], l[1]) > 1e-6; }
+  // surface normal of the top at world (x,z) by finite differences. Beside an edge only the side that has a surface is measured:
+  // across the edge a steep face would come out half as steep, and Lad could stand on every joint of a curved piece
   normalAt(x, z, out = new THREE.Vector3()) {
     if (!this.curvedTop) return out.set(0, 1, 0);
-    const e = 0.04;
-    const gx = (this.worldTop(x + e, z) - this.worldTop(x - e, z)) / (2 * e);
-    const gz = (this.worldTop(x, z + e) - this.worldTop(x, z - e)) / (2 * e);
+    const e = 0.04, l = this.toLocal(x, z, _l);
+    if (this.closestLocal(l[0], l[1], _q) > 0) { this.dirToWorld(_q[0] - l[0], _q[1] - l[1], _nw); x += _nw[0]; z += _nw[1]; }
+    const here = this.worldTop(x, z), slope = (dx, dz) => {
+      const a = this.worldTop(x + dx, z + dz), b = this.worldTop(x - dx, z - dz), fa = this._filled(x + dx, z + dz), fb = this._filled(x - dx, z - dz);
+      return fa === fb ? (a - b) / (2 * e) : fa ? (a - here) / e : (here - b) / e;
+    };
+    const gx = slope(e, 0), gz = slope(0, e);
     return out.set(-gx, 1, -gz).normalize();
   }
   // gradient (dh/dx, dh/dz) of top or bottom in world space
@@ -637,7 +644,7 @@ export class Collider {
     return t;
   }
 }
-const _l = [0, 0], _q = [0, 0], _l2 = [0, 0], _q2 = [0, 0], _l3 = [0, 0], _q3 = [0, 0];
+const _nw = [0, 0], _l = [0, 0], _q = [0, 0], _l2 = [0, 0], _q2 = [0, 0], _l3 = [0, 0], _q3 = [0, 0];
 // p2_moving tilt helpers: rotate (x,y,z) by unit quaternion q into out
 const _tv = [0, 0, 0], _tiq = [0, 0, 0, 1], _td = [0, 0, 0], _ta = [0, 0, 0], _tn = new THREE.Vector3();
 const TILT_FN = () => 0.5;

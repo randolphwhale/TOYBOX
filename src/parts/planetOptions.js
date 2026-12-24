@@ -4,7 +4,7 @@ import {terrainOrbit,uncoupledSetting} from './orbitSettings.js';
 import {number} from '../systems/tuning.js';
 import {cyl,surface} from '../collision/shapes.js';
 import {cylChain} from '../gfx/curvekit.js';
-import {sweptSection} from '../collision/sweptSection.js';
+import {sweptStrip} from '../collision/sweptSection.js';
 import {canBePlanet,planetOf,planetSize} from '../play/surfaceMoon.js';
 import {columnOf} from '../play/planetShapes.js';
 import {planetSkin} from '../gfx/planetMesh.js';
@@ -29,7 +29,7 @@ function bentColliders(shape,k,flags){
  for(const g of strip.segs){const a=Math.max(strip.from,g.s0),b=Math.min(strip.to,g.s0+g.len),n=g.R?Math.ceil(Math.abs(g.sweep)/.13):1;for(let i=0;i<n;i++)rings.push(ring(a+(b-a)*i/n))}
  rings.push(ring(strip.to));
  if(open)for(const [on,rr] of cap)rings.push(ring(strip.to,on,rr));
- for(let i=1;i<rings.length;i++)sweptSection(out,rings[i-1],rings[i],flags);
+ sweptStrip(out,rings,flags);
  return out;
 }
 
