@@ -38,6 +38,7 @@ const CSS = `
 .w7ws .rs{height:20u;padding:0 7u 3u !important;font-size:14u;--hh:btn #f3dfb6 5}
 .w7ws .ft{grid-column:2;display:flex;gap:6u;align-items:center;padding:6u 0 0} .w7ws .ft button{height:27u;padding:0 10u 3u !important;font-size:15u;white-space:nowrap;--hh:btn #f3dfb6 7} .w7ws .ft .go{margin-left:auto;color:#fff;font-size:18u;font-weight:800;padding:0 16u 4u !important;--hh:btn leaf 8} .w7ws :is(.ft button,.rs,.x).nav-focus{color:#5b3a2b !important;--hh:btn gold 7 !important}
 .w7ws .ft .tg{display:flex;align-items:center;gap:6u;font-size:15u;white-space:nowrap;cursor:pointer;user-select:none} .w7ws .ft .tg i{width:20u;height:20u;--hh:toggle} .w7ws .ft .tg.on i{--hh:toggle on} .w7ws .ft .tg.nav-focus{color:#c4283f}
+.w7ws.tight .pn{grid-template-columns:118u minmax(0,1fr);gap:0 9u;padding:9u 11u 13u} .w7ws.tight .hd span{display:none} .w7ws.tight .crow label{font-size:13.5u} .w7ws.tight .crow{grid-template-columns:52u minmax(0,1fr) auto} .w7ws.tight .ft{gap:4u} .w7ws.tight .ft button{font-size:13u;padding:0 5u 3u !important} .w7ws.tight .ft button svg{display:none} .w7ws.tight .ft .go{font-size:15u;padding:0 9u 4u !important} .w7ws.tight .tabs button{font-size:13u} .w7ws.tight .ft .tg{font-size:13u;gap:3u}
 .w7ws .note{font-size:14u;line-height:1.1;color:#8f6d5b;margin:7u 0 0}
 `;
 function doc() { const d = globalThis.document; return d?.createElement ? d : null; }

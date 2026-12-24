@@ -344,6 +344,6 @@ function fieldGuideCount(F, btn) {
   F.whenApp().then((app) => app.editorReady || app.loadEditor()).then(async (ed) => {
     const P = await import('../editor/Palette.js'); const c = P.col?.(); let seen = 0, total = 0;
     for (const d of ed.registry.allDefs?.() || []) { if (d.hidden || !d.franchise) continue; total++; if (c?.isSeen?.(d.id)) seen++; }
-    const t = btn.querySelector('.gtx'); if (t && total) t.innerHTML = `Field Guide <b>${seen}</b>/${total}`;
+    const t = btn.querySelector('.gtx'); if (t && total) t.innerHTML = `Field Guide <span class="n"><b>${seen}</b>/${total}</span>`;
   }).catch(() => {});
 }

@@ -36,7 +36,7 @@
 @keyframes hxShake { 0%, 100% { translate: 0; } 25% { translate: -5px; } 75% { translate: 5px; } }
 
 /* ---------- W3 townsfolk: sparks chip, speech bubbles, dialogue box, buy card, quest log (stream W3-npc) ---------- */
-.hn-bubbles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.hn-bubbles { z-index: -1; position: absolute; inset: 0; overflow: hidden; pointer-events: none; } /* in the world: behind the displays at the edges */
 /* drawn by hud/dialogue.js on the picture's own pixels (ui/handheld/paper.js); the buttons only catch the mouse */
 .hn-bubble { position: absolute; left: 0; top: 0; }
 .hn-dlg { position: absolute; pointer-events: auto; cursor: pointer; }
