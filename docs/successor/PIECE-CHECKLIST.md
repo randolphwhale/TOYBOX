@@ -82,6 +82,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 - [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Lad gets on. [check: solid]
 - [ ] No visible part that looks solid lets Lad through, and no invisible solid sticks out. [check: solid]
+- [ ] Lad never comes to rest where a piece is too steep to stand on: he slides, on every piece and at every size. A curved piece is one smooth solid, not slices, and the solid follows what you see. *(w: "general fix not bandaid")* [by eye]
 - [ ] If it bounces Lad (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**. [check: bounce, ride_bounce]
 - [ ] A loose object with a flat top that looks solid can be stood on and does not bounce Lad (`stand: true`). *(ours)* [check: crate_stand, by eye]
 - [ ] A loose box-shaped piece stays exactly as placed when stacked, and rides a moving platform with its stack. *(ours)* [check: crate_stand, by eye]
@@ -133,6 +134,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
   - **Hidden**: it does not exist until something makes it appear.
   - **False**: it looks solid but can be walked through.
 - [ ] How the camera treats the piece is set in one place, the Camera section, with every option kept. [check: camera]
+- [ ] Wherever Lad stands still, the picture rests too. Beside every solid piece the camera may glide to its place, but it never jumps to and fro. *(w: "can you generalize so this doesn't happen again")* [by eye]
 - [ ] If it can hold, give or spawn other pieces, it uses the shared Inside setting: `inside: { when: [...] }` on the definition, and `ctx.inside.fire(e, when, at)` at that moment. If it should or should not be held by others against the default, it says `fitsInside` (`src/parts/insideRules.js`). [check: inside]
 - [ ] A piece that can hold others is full again after a rewind, and gives the same again. *(ours)* [check: rewind.inside]
 - [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level". [check: settings_order]
@@ -161,6 +163,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Every window that opens over play can be used and closed with a controller, and the play screen is looked at with HUD size at 80% and 130%. The check covers the Noticeboard, the photo page, the Controls window and one message. *(ours)* [check: handheldUi, by eye]
 - [ ] Anything new on the play screen is a member of `src/ui/hud/layout.js`, so that messages, goals and a maker's own counters keep clear of it, and it is looked at with HUD size at 130%. The check covers a maker's counters and messages. *(ours)* [check: handheldUi, by eye]
 - [ ] A new part of the interface does not reuse a class name that the play screen looks for (such as `m2` or `r2`), or displays step aside for something that is not there. *(ours)* [by eye]
+- [ ] Every screen is laid out for 640 x 360 units, fits in that, and keeps one size from its first frame. What loads late has its place kept. [check: screenRoom]
 - [ ] Anything drawn on the play screen or in a menu uses the shared finish: no shadow, rounded box, gradient or typeface of its own. [check: finish]
 - [ ] A play display follows Settings > HUD size, inside the main play screen or beside it. *(ours)* [check: handheldUi]
 - [ ] The system a piece needs, and every new display, has a row in `src/game/systemsList.js`. Switched off, the piece stays as scenery. *(ours)* [check: systems, works, by eye]

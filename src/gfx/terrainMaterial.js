@@ -20,7 +20,7 @@ vec3 tbRecolour(vec3 c){ vec3 a = tbLab(c); vec2 d = a.yz - tbFrom.yz;
 `;
 const NOISE = /* glsl */`
 varying vec3 vTbW;
-uniform vec4 tbGrade; uniform vec3 tbA; uniform vec3 tbB; uniform vec3 tbFreq; uniform float tbAmp;
+uniform vec4 tbGrade; uniform vec3 tbA; uniform vec3 tbB; uniform vec3 tbFreq; uniform float tbAmp; uniform vec2 tbSoft;
 float tbH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float tbN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(tbH(i), tbH(i + vec3(1,0,0)), f.x), mix(tbH(i + vec3(0,1,0)), tbH(i + vec3(1,1,0)), f.x), f.y),
@@ -85,7 +85,8 @@ vec3 tbBall(vec3 p, float m, float k){
 `;
 
 // opts: { map, color, rotate (flat ground: rotate the second sample), warm/cool: tint multipliers at the two ends of the hue drift,
-//         freq: world frequency per axis of the broad variation, amp: how strong it is (0..1) }
+//         freq: world frequency per axis of the broad variation, amp: how strong it is (0..1),
+//         soft: where the noise turns from one tint to the other; further apart = softer edges on the patches }
 //         shift: from paletteShift(): recolours the finished look (texture and broad tint) as a whole, so every subtle variation
 //         keeps its difference from the base. Omitted = the material is exactly as designed.
 //         sheen: strength of the sunlight on grass strands (0 = none, 1 = as tuned), see LIGHT
@@ -97,9 +98,9 @@ vec3 tbBall(vec3 p, float m, float k){
 //         piece's own frame) is a plain cut through whatever layer lies at its height: that layer's colour from `layers` (the painting
 //         without its streaks, read at uv.y; null = one colour) and `grain`, a painting with no direction. It takes over round the edge.
 //         blades: no map; for small upright pieces whose normal is the ground's normal: the same broad tint as the ground under them.
-export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, warm = [1, 1, 1], cool = [1, 1, 1], freq = [1 / 9, 1 / 9, 1 / 9], amp = 1, vertexColors = true, shift = null, tri = 0, ball = false, blades = false, sheen = 0, cut = null, ink = null } = {}) {
+export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, warm = [1, 1, 1], cool = [1, 1, 1], freq = [1 / 9, 1 / 9, 1 / 9], amp = 1, soft = [0.3, 0.7], vertexColors = true, shift = null, tri = 0, ball = false, blades = false, sheen = 0, cut = null, ink = null } = {}) {
   const m = new THREE.MeshLambertMaterial({ map, color, vertexColors });
-  const u = { tbA: { value: new THREE.Vector3(...warm) }, tbB: { value: new THREE.Vector3(...cool) }, tbFreq: { value: new THREE.Vector3(...freq) }, tbAmp: { value: amp } };
+  const u = { tbA: { value: new THREE.Vector3(...warm) }, tbB: { value: new THREE.Vector3(...cool) }, tbFreq: { value: new THREE.Vector3(...freq) }, tbAmp: { value: amp }, tbSoft: { value: new THREE.Vector2(...soft) } };
   if (shift) { u.tbFrom = { value: new THREE.Vector3(...shift.from) }; u.tbTo = { value: new THREE.Vector3(...shift.to) }; u.tbTurn = { value: new THREE.Vector4(...shift.turn, 0) }; }
   if (cut?.grain) { u.tbGrain = { value: cut.grain }; if (cut.layers) u.tbLayers = { value: cut.layers }; } else cut = null;
   m.userData.terrain = u;
@@ -134,7 +135,7 @@ vec4 tbTile(vec2 uv, float k){ vec2 b = ${rotate ? 'mat2(0.8, -0.6, 0.6, 0.8) * 
       float tbMix = smoothstep(0.46, 0.54, tbN(vTbW * vec3(0.21, 0.13, 0.21) + 7.0));${sampleTile}
       { vec3 q = vTbW * tbFreq; float n = 0.62 * tbN(q) + 0.38 * tbN(q * 2.31 + 3.7);
 ${tri || blades ? `        vec3 qs = vTbW * tbFreq.xxz; n = mix(0.62 * tbN(qs) + 0.38 * tbN(qs * 2.31 + 3.7), n, tbWt.y); // upright faces: the same broad patches, not squashed` : ''}
-        diffuseColor.rgb *= mix(vec3(1.0), mix(tbB, tbA, smoothstep(0.3, 0.7, n)), tbAmp${cut ? ' * (1.0 - 0.5 * tbFlat)' : ''}); }${shift ? '\n      diffuseColor.rgb = tbRecolour(diffuseColor.rgb);' : ''}`)
+        diffuseColor.rgb *= mix(vec3(1.0), mix(tbB, tbA, smoothstep(tbSoft.x, tbSoft.y, n)), tbAmp${cut ? ' * (1.0 - 0.5 * tbFlat)' : ''}); }${shift ? '\n      diffuseColor.rgb = tbRecolour(diffuseColor.rgb);' : ''}`)
       .replace('#include <color_fragment>', !vertexColors ? '' : `diffuseColor.rgb *= pow(vColor.rgb, vec3(${sheen ? '0.9, 0.8, 0.75' : '0.75, 0.9, 1.0'})); // the painted-in shade, cool on grass and warm on earth${ink ? '\ndiffuseColor.rgb = tbInk(vTbI, diffuseColor.rgb);' : ''}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (ink?.bump ? `
       { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; // as three's bump maps

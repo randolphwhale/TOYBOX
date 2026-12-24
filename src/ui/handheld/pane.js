@@ -8,19 +8,32 @@
 //   new Pane(cls, hud).draw(w, h, sig, fn)     a w x h drawing; fn(g) runs only when sig or the screen changed
 //   settle(root)                               every .hh-fix drawing below root onto the picture's own pixels, wherever the layout put it
 //   snap(px, offset, hud)                      a CSS position moved onto the picture's own pixels
-// One unit is one picture pixel at the Fine setting. The interface is laid out for about 640 x 360 units and always gets at least
-// MIN_W x MIN_H: in a small window, or with the chunkier pixel settings, it keeps smaller pixels than the picture and stays readable.
+// Every screen is laid out for ROOM_W x ROOM_H units and always gets at least that much, in any window, look and pixel setting. One unit is
+// one picture pixel where the picture has that many. A picture with fewer lines (a window 940 pixels high is drawn with 313) makes the units
+// a little smaller, never the room. Below SMALLEST the interface takes smaller pixels than the picture instead. A window
+// under about 544 x 306 (a phone held upright) has less room: a unit never gets smaller than READABLE screen pixels.
 import { FINISH } from './finish.js';
-export const MIN_W = 440, MIN_H = 288, CONSOLE_H = 360, CONSOLE_W = 560;
-export const picture = { source: null };
+export const ROOM_W = 640, ROOM_H = 360, SMALLEST = 0.75, READABLE = 0.85;
+export const PIXEL_LINES = { off: 0, fine: 360, medium: 225, chunky: 160 }; // how many lines the picture has, about: Settings > Display
+export const pixelSize = (h, pixel) => { const lines = PIXEL_LINES[pixel] || 0; return lines && h > lines ? Math.max(2, Math.round(h / lines)) : 0; };
+// menu: the main menu is open. It keeps one size from its first frame, whatever is still loading behind it
+export const picture = { source: null, menu: false };
+// before the game itself has started: what it is going to say, from the saved settings
+let saved = null;
+function early(cssW, cssH) {
+  if (!saved) { try { saved = JSON.parse(globalThis.localStorage?.getItem('toybox.settings.v1') || '{}')?.display || {}; } catch (e) { saved = {}; } }
+  const k = Math.min(globalThis.devicePixelRatio || 1, 2), w = Math.floor(cssW * k), h = Math.floor(cssH * k); return { w, h, size: picture.menu && saved.look !== 'console' ? pixelSize(h, saved.pixel in PIXEL_LINES ? saved.pixel : 'fine') : 0 };
+}
 export const narrow = () => grid(true).W < 600; // a screen of few units: the play screen leaves out what it can
 const cache = [{}, {}, {}];
 export function hudScale() { const d = globalThis.document?.documentElement; return d?.dataset?.tbHudScale != null ? parseFloat(d.style.getPropertyValue('--tb-hud-scale')) || 1 : 1; }
 export function grid(hud = false) {
   const win = globalThis.window, cssW = win?.innerWidth || 1280, cssH = win?.innerHeight || 720, own = hud === 'own', z = hud ? hudScale() : 1, page = own ? 1 : z, slot = cache[own ? 2 : hud ? 1 : 0];
-  const s = picture.source?.() || { w: cssW, h: cssH, size: 0 }, key = s.w + 'x' + s.h + '@' + s.size + '/' + cssW + '*' + z; if (key === slot.key) return slot;
+  const s = picture.source?.() || early(cssW, cssH), key = s.w + 'x' + s.h + '@' + s.size + '/' + cssW + '*' + z; if (key === slot.key) return slot;
   const ratio = s.w / cssW || 1; let size = s.size, K = 1;
-  if (size) while (size > 1 && (s.h / size < MIN_H || s.w / size < MIN_W)) size--; else { size = 1; K = Math.min(s.h / CONSOLE_H, s.w / CONSOLE_W); }
+  const fit = (n) => Math.min(s.h / n / ROOM_H, s.w / n / ROOM_W); // canvas pixels per unit that give a screen its room
+  if (size) { while (size > 1 && fit(size) < SMALLEST) size--; K = size === s.size ? Math.min(1, fit(size)) : fit(size); } else { size = 1; K = fit(1); }
+  K = Math.max(K, (READABLE * ratio) / size);
   K *= z; const px = size / ratio / page, over = (n, f) => f((Math.ceil(n / size) * size - n) / 2) / ratio / page; // whole screen pixels, rounded the way the enlarged picture falls
   return Object.assign(slot, { key, K, px, u: K * px, W: Math.ceil(s.w / size) / K, H: Math.ceil(s.h / size) / K, ox: -over(s.w, Math.ceil) || 0, oy: -over(s.h, Math.floor) || 0, sharp: !!s.size });
 }
