@@ -3,6 +3,8 @@
 // Input: a uiStack modal through domNav (ui/hud/menunav.js): arrows / WASD move the focus geometrically, E / Enter / Space choose,
 // Q / R switch tabs, Esc / Backspace close, F = the tab's verb (allocate / learn / use / track / travel), X = second verb
 // (salvage / dismiss). The world waits while it is open. Every row is also clickable; the map pans by dragging and zooms on the wheel.
+import { mirror } from '../handheld/mirror.js';
+import { FAMILY } from '../handheld/font.js';
 import { domNav, hintHTML, menuKbd } from '../hud/menunav.js';
 import { ensureRpgCss } from './css.js';
 import { icon } from './icons.js';
@@ -11,6 +13,7 @@ import { CONSUMABLE, CONSUMABLES, KEY_ITEMS, ITEM_GROUPS, itemInfo, franchiseBag
 import { stepSentence } from '../../kits/rpg/data/quests.js';
 import { SKILL_NODES, SKILL_HEROES, BRANCHES, CAPSTONE_LEVEL } from '../../kits/rpg/data/skills.js';
 import { ROLES, bondRank } from '../../kits/rpg/data/companions.js';
+import { CLASSIC_HERO } from '../../core/heroIds.js';
 import { getHero } from '../../systems/heroes.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,8 +27,8 @@ export function openBook(ctx, rpg, o = {}) {
   const S = rpg.state, R = rpg.R;
   const back = document.createElement('div'); back.className = 'rpg-book-back';
   back.innerHTML = `<div class="rpg-book" role="dialog" aria-label="Journal"><header><div class="tabs"></div><button class="x" title="Close">${icon('close', 18)}</button></header><div class="pane"></div><footer></footer></div>`;
-  (document.getElementById('ui') || document.body).appendChild(back);
-  const book = back.firstChild, tabsEl = book.querySelector('.tabs'), pane = book.querySelector('.pane'), foot = book.querySelector('footer');
+  (document.getElementById('ui') || document.body).appendChild(back); const drawn = mirror(back);
+  const book = back.querySelector('.rpg-book'), tabsEl = book.querySelector('.tabs'), pane = book.querySelector('.pane'), foot = book.querySelector('footer');
   const st = { tab: TABS.some((t) => t[0] === o.tab) ? o.tab : 'char', slot: null, item: null, group: 'all', quest: S.tracked, qfilter: 'active', hero: rpg.heroId(), msg: '', msgT: 0, map: { zoom: 1, cx: null, cz: null }, sel: null };
   let ver = -1, open = true, nav = null, mapCanvas = null;
   const say = (m) => { st.msg = m; st.msgT = 2.5; renderFoot(); };
@@ -39,7 +42,7 @@ export function openBook(ctx, rpg, o = {}) {
   function renderFoot() {
     const items = [[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'choose'], [['tabPrev', 'tabNext'], 'tab']];
     if (verbs.f) items.push(['alt1', verbs.f]); if (verbs.x) items.push(['alt2', verbs.x]); items.push(['back', 'close']);
-    foot.innerHTML = hintHTML(items) + (st.msgT > 0 ? `<span style="margin-left:auto;color:#c0303a">${esc(st.msg)}</span>` : `<span style="margin-left:auto">${esc(rpg.levelKey)}</span>`);
+    foot.innerHTML = hintHTML(items) + (st.msgT > 0 ? `<span class="say">${esc(st.msg)}</span>` : '');
   }
   function render() {
     ver = R.version; renderTabs(); verbs.f = verbs.x = null;
@@ -51,20 +54,20 @@ export function openBook(ctx, rpg, o = {}) {
     const d = rpg.derived(); const hero = getHero(rpg.heroId());
     const need = xpToNext(S.lvl);
     const left = `<div class="col" style="width:46%"><div class="card who"><div class="lvbig"><small>LEVEL</small><b>${S.lvl}</b></div><div class="grow"><h2>${esc(hero?.name || 'Hero')}</h2>
-      <div style="font-size:12.5px;font-weight:800;color:#6a6a7a">${S.lvl >= rpg.cfg.cap ? 'Max level!' : `${S.xp} / ${need} XP to level ${S.lvl + 1}`}</div><div class="xpbar"><i style="width:${S.lvl >= rpg.cfg.cap ? 100 : Math.round((S.xp / need) * 100)}%"></i></div>
-      <div style="font-size:12.5px;font-weight:800;margin-top:4px">HP ${Math.ceil(rpg.hp)} / ${rpg.maxHp}${S.pts ? ` · <span style="color:#d0306a">${S.pts} stat point${S.pts > 1 ? 's' : ''} to spend</span>` : ''}</div></div></div>
+      <div style="color:#8f6d5b">${S.lvl >= rpg.cfg.cap ? 'Max level!' : `${S.xp} / ${need} XP to level ${S.lvl + 1}`}</div><div class="xpbar"><i style="width:${S.lvl >= rpg.cfg.cap ? 100 : Math.round((S.xp / need) * 100)}%"></i></div>
+      <div style="margin-top:calc(var(--u) * 2)">HP ${Math.ceil(rpg.hp)} / ${rpg.maxHp}${S.pts ? ` · <span style="color:#c4283f">${S.pts} stat point${S.pts > 1 ? 's' : ''} to spend</span>` : ''}</div></div></div>
       <div class="card"><h3>${icon('star', 14)}Stats</h3>${STAT_IDS.map((s) => { const base = 3 + (S.alloc[s] || 0); const fin = rpg.stat(s); const bonus = fin - base;
-        return `<div class="stat">${icon(STATS[s].icon, 22)}<span class="nm" style="color:${STATS[s].color}">${esc(rpg.statLabel(s))}</span><span class="v">${fin}</span><span class="tip">${esc(STATS[s].tip)}${bonus ? ` <b style="color:${bonus > 0 ? '#2a8a4a' : '#c0303a'}">(${bonus > 0 ? '+' : ''}${bonus} gear/skills)</b>` : ''}</span><button data-alloc="${s}" title="Spend a point on ${esc(STATS[s].label)}" ${S.pts ? '' : 'disabled'}>${icon('plus', 24)}</button></div>`; }).join('')}
-      <div style="display:flex;justify-content:flex-end;margin-top:4px"><button class="b s" data-act="resetStats">Take back stat points</button></div></div></div>`;
+        return `<div class="stat">${icon(STATS[s].icon, 22)}<span class="nm" style="color:${STATS[s].color}">${esc(rpg.statLabel(s))}</span><span class="v">${fin}</span><span class="tip">${esc(STATS[s].tip)}${bonus ? ` <b style="color:${bonus > 0 ? '#2c7a2a' : '#c4283f'}">(${bonus > 0 ? '+' : ''}${bonus} gear/skills)</b>` : ''}</span><button data-alloc="${s}" title="Spend a point on ${esc(STATS[s].label)}" ${S.pts ? '' : 'disabled'}>${icon('plus', 24)}</button></div>`; }).join('')}
+      <div style="display:flex;justify-content:flex-end;margin-top:calc(var(--u) * 2)"><button class="b s" data-act="resetStats">Take back stat points</button></div></div></div>`;
     const eq = ctx.equipment;
     const slotRows = [['hand', 'Hand', eq?.active], ['back', 'Back', eq?.back], ...SLOTS.map((sl) => [sl.id, sl.label, S.equip[sl.id]])].map(([id, label, v]) => {
       let b = null; if (id === 'hand' || id === 'back') { if (v) { const uid = S.weaponGear[v]; b = gearBlock(uid ? S.gear.find((g) => g.uid === uid) : { base: 'gear:' + v, rarity: 'plain' }); } } else if (v) b = gearBlock(S.gear.find((g) => g.uid === v));
-      return `<button class="slot ${st.slot === id ? 'sel' : ''}" data-slot="${id}">${icon(SLOT_ICON[id], 26)}<span><small>${label}</small><b style="color:${b ? RARITY[b.rarity]?.color === '#e8e8ee' ? '#2a2f45' : b.color : '#9a8a6a'}">${b ? esc(b.label) : 'Empty'}</b><em>${b ? esc(statLine(b.stats)) : id === 'hand' || id === 'back' ? 'Pick up or equip gear' : 'Equip from below'}</em></span></button>`;
+      return `<button class="slot ${st.slot === id ? 'sel' : ''}" data-slot="${id}">${icon(SLOT_ICON[id], 26)}<span><small>${label}</small><b style="color:${b ? RARITY[b.rarity]?.color === '#e8e8ee' ? '#5b3a2b' : b.color : '#a48a78'}">${b ? esc(b.label) : 'Empty'}</b><em>${b ? esc(statLine(b.stats)) : id === 'hand' || id === 'back' ? 'Pick up or equip gear' : 'Equip from below'}</em></span></button>`;
     }).join('');
     let pick = '';
     if (st.slot) {
       const fits = S.gear.filter((g) => { const b = gearBlock(g); if (!b) return false; const sl = st.slot.startsWith('charm') ? 'charm' : st.slot; return b.slot === sl; });
-      pick = `<div class="card"><h3>${icon(SLOT_ICON[st.slot], 14)}Equip: ${esc(st.slot.replace(/\d/, ''))}</h3><div class="list">${fits.length ? fits.map((g) => gearRow(g)).join('') : '<div class="empty" style="padding:10px">Nothing for this slot yet. Chests, elites and quests drop gear.</div>'}</div>${S.equip[st.slot] ? `<div style="margin-top:6px"><button class="b s" data-unequip="${st.slot}">Take it off</button></div>` : ''}</div>`;
+      pick = `<div class="card"><h3>${icon(SLOT_ICON[st.slot], 14)}Equip: ${esc(st.slot.replace(/\d/, ''))}</h3><div class="list">${fits.length ? fits.map((g) => gearRow(g)).join('') : '<div class="empty" style="padding:calc(var(--u) * 6)">Nothing for this slot yet. Chests, elites and quests drop gear.</div>'}</div>${S.equip[st.slot] ? `<div style="margin-top:calc(var(--u) * 4)"><button class="b s" data-unequip="${st.slot}">Take it off</button></div>` : ''}</div>`;
     }
     const right = `<div class="col grow"><div class="card"><h3>${icon('shield', 14)}Equipment</h3><div class="slots">${slotRows}</div></div>${pick}
       <div class="card"><h3>${icon('target', 14)}Numbers</h3><div class="derived">
@@ -77,11 +80,11 @@ export function openBook(ctx, rpg, o = {}) {
   }
   function gearRow(g) {
     const b = gearBlock(g); const on = rpg.isEquipped(g.uid);
-    return `<button class="item ${st.sel === g.uid ? 'sel' : ''}" data-gear="${g.uid}"><span class="rar" style="background:${b.color}"></span><span><b style="color:${b.color === '#e8e8ee' ? '#2a2f45' : b.color}">${esc(b.label)}</b><em>${esc(statLine(b.stats))}${b.affixes.length ? ' · ' + b.affixes.map((a) => esc(a.text)).join(' · ') : ''}</em></span><span class="c">${on ? 'Worn' : 'Lv ' + b.lvl}</span></button>`;
+    return `<button class="item ${st.sel === g.uid ? 'sel' : ''}" data-gear="${g.uid}"><span class="rar" style="background:${b.color}"></span><span><b style="color:${b.color === '#e8e8ee' ? '#5b3a2b' : b.color}">${esc(b.label)}</b><em>${esc(statLine(b.stats))}${b.affixes.length ? ' · ' + b.affixes.map((a) => esc(a.text)).join(' · ') : ''}</em></span><span class="c">${on ? 'Worn' : 'Lv ' + b.lvl}</span></button>`;
   }
   // ---------------------------------------------------------------- Skills
   function renderSkills() {
-    const cur = rpg.heroId(); const hero = st.hero; const nodes = SKILL_NODES[hero] || SKILL_NODES.pip; const have = S.skills[hero] || [];
+    const cur = rpg.heroId(); const hero = st.hero; const nodes = SKILL_NODES[hero] || SKILL_NODES[CLASSIC_HERO]; const have = S.skills[hero] || [];
     const h = getHero(hero);
     const heroChips = SKILL_HEROES.map((id) => `<button data-hero="${id}" class="${id === hero ? 'on' : ''}" title="${esc(getHero(id)?.name || id)}">${esc((getHero(id)?.name || id).split(' ')[0])}${id === cur ? ' ★' : ''}</button>`).join('');
     const spent = have.reduce((s, id) => s + (nodes.find((n) => n.id === id)?.cost || 0), 0);
@@ -90,8 +93,8 @@ export function openBook(ctx, rpg, o = {}) {
       const cls = got ? 'have' : !why ? 'can' : 'locked';
       return `<button class="node ${cls} ${n.tier === 4 ? 'cap' : ''}" data-node="${n.id}" title="${esc(got ? 'Learned' : why || 'Learn it')}"><span class="cost">${got ? '✔' : n.cost + ' pt'}</span><b>${n.tier === 4 ? icon('star', 14) : ''}${esc(n.label)}</b><p>${esc(n.text)}${n.tier === 4 && !got ? ` <i>(level ${CAPSTONE_LEVEL})</i>` : ''}</p></button>`;
     }).join('')}</div>`).join('');
-    pane.innerHTML = `<div class="col grow"><div class="card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${icon('star', 14)}${esc(h?.name || hero)}'s tree</h3><div style="font-size:12px;font-weight:800;color:#6a6a7a">Root: ${esc(h ? (h.passive === 'none' ? 'Classic feel' : h.passive) : '')} · ${spent} / 24 points in this tree</div></div>
-      <div style="margin-left:auto;font-weight:900;font-size:15px">${S.skillPts} skill point${S.skillPts === 1 ? '' : 's'}</div>${hero === cur && have.length ? '<button class="b s" data-act="respec">Respec</button>' : ''}</div>
+    pane.innerHTML = `<div class="col grow"><div class="card" style="display:flex;align-items:center;gap:calc(var(--u) * 6);flex-wrap:wrap"><div><h3 style="margin:0">${icon('star', 14)}${esc(h?.name || hero)}'s tree</h3><div style="color:#8f6d5b">Root: ${esc(h ? (h.passive === 'none' ? 'Classic feel' : h.passive) : '')} · ${spent} / 24 points in this tree</div></div>
+      <div style="margin-left:auto;">${S.skillPts} skill point${S.skillPts === 1 ? '' : 's'}</div>${hero === cur && have.length ? '<button class="b s" data-act="respec">Respec</button>' : ''}</div>
       <div class="chips">${heroChips}</div><div class="tree">${tree}</div></div>`;
     verbs.f = 'learn';
   }
@@ -105,9 +108,9 @@ export function openBook(ctx, rpg, o = {}) {
     else list = owned.length ? owned.map((i) => `<button class="item ${st.item === i.id ? 'sel' : ''}" data-item="${i.id}">${icon(i.icon, 26)}<span><b>${esc(i.label)}</b><em>${esc(i.desc)}</em></span><span class="c">x${rpg.count(i.id)}</span></button>`).join('') : `<div class="empty">${st.group === 'all' ? 'Your bag is empty. Defeat foes, open chests and visit shops.' : 'Nothing of this kind.'}</div>`;
     let detail = '<div class="empty">Pick an item to see what it does.</div>';
     const info = st.item && itemInfo(st.item);
-    if (st.group === 'gear' && st.sel) { const g = S.gear.find((x) => x.uid === st.sel); const b = g && gearBlock(g); if (b) detail = `<div class="detail"><h4><span class="rar" style="background:${b.color}"></span>${esc(b.label)}</h4><div><b>${RARITY[b.rarity].label}</b> ${esc(b.slot)} · level ${b.lvl}</div><p>${esc(statLine(b.stats))}</p>${b.affixes.map((a) => `<p>• <b>${esc(a.label)}</b>: ${esc(a.text)}</p>`).join('')}<div style="display:flex;gap:8px;margin-top:8px"><button class="b g" data-equip="${g.uid}">${rpg.isEquipped(g.uid) ? 'Equipped' : 'Equip'}</button><button class="b r" data-salvage="${g.uid}" ${rpg.isEquipped(g.uid) ? 'disabled' : ''}>Salvage for sparks</button></div></div>`; verbs.f = 'equip'; verbs.x = 'salvage'; }
-    else if (info) { const use = !!CONSUMABLE[info.id]; detail = `<div class="detail"><h4>${icon(info.icon, 26)}${esc(info.label)}</h4><p>${esc(info.desc)}</p><p style="color:#6a6a7a">You have ${rpg.count(info.id)}.${info.value ? ` Worth ${info.value} sparks.` : ''}</p>${use ? `<button class="b g" data-use="${info.id}">Use</button>` : '<p><i>Kept for a quest.</i></p>'}</div>`; if (use) verbs.f = 'use'; }
-    const buffs = R.buffs.length ? `<div class="card"><h3>${icon('brew', 14)}Active effects</h3>${R.buffs.map((b) => `<div style="font-size:12.5px;font-weight:800">${esc(b.label || b.id)} · ${Math.ceil(b.left)} s</div>`).join('')}</div>` : '';
+    if (st.group === 'gear' && st.sel) { const g = S.gear.find((x) => x.uid === st.sel); const b = g && gearBlock(g); if (b) detail = `<div class="detail"><h4><span class="rar" style="background:${b.color}"></span>${esc(b.label)}</h4><div><b>${RARITY[b.rarity].label}</b> ${esc(b.slot)} · level ${b.lvl}</div><p>${esc(statLine(b.stats))}</p>${b.affixes.map((a) => `<p>• <b>${esc(a.label)}</b>: ${esc(a.text)}</p>`).join('')}<div style="display:flex;gap:calc(var(--u) * 5);margin-top:calc(var(--u) * 5)"><button class="b g" data-equip="${g.uid}">${rpg.isEquipped(g.uid) ? 'Equipped' : 'Equip'}</button><button class="b r" data-salvage="${g.uid}" ${rpg.isEquipped(g.uid) ? 'disabled' : ''}>Salvage for sparks</button></div></div>`; verbs.f = 'equip'; verbs.x = 'salvage'; }
+    else if (info) { const use = !!CONSUMABLE[info.id]; detail = `<div class="detail"><h4>${icon(info.icon, 26)}${esc(info.label)}</h4><p>${esc(info.desc)}</p><p style="color:#8f6d5b">You have ${rpg.count(info.id)}.${info.value ? ` Worth ${info.value} sparks.` : ''}</p>${use ? `<button class="b g" data-use="${info.id}">Use</button>` : '<p><i>Kept for a quest.</i></p>'}</div>`; if (use) verbs.f = 'use'; }
+    const buffs = R.buffs.length ? `<div class="card"><h3>${icon('brew', 14)}Active effects</h3>${R.buffs.map((b) => `<div>${esc(b.label || b.id)} · ${Math.ceil(b.left)} s</div>`).join('')}</div>` : '';
     pane.innerHTML = `<div class="col grow"><div class="chips">${chips}</div><div class="list">${list}</div></div><div class="col" style="width:34%"><div class="card">${detail}</div>${buffs}</div>`;
   }
   // ---------------------------------------------------------------- Quests
@@ -121,11 +124,11 @@ export function openBook(ctx, rpg, o = {}) {
     if (def) {
       const qs = S.quests[st.quest]; const state = rpg.questState(st.quest);
       const steps = def.steps.map((s, i) => { const done = state === 'done' || (qs && i < qs.i); const cur = qs && state === 'active' && i === qs.i; if (!done && !cur && state !== 'none') return ''; const prog = cur && (+s.n > 1) ? ` (${qs.n}/${s.n})` : cur && s.type === 'survive' ? ` (${Math.floor(qs.t || 0)}/${s.time}s)` : '';
-        return `<div class="qstep ${done ? 'done' : cur ? 'cur' : ''}">${icon(done ? 'check' : cur ? 'arrow' : 'lock', 18)}<span>${md(stepSentence(s))}${prog}${s.hint && cur ? `<br><i style="font-weight:600;color:#6a6a7a">${esc(s.hint)}</i>` : ''}</span></div>`; }).join('');
+        return `<div class="qstep ${done ? 'done' : cur ? 'cur' : ''}">${icon(done ? 'check' : cur ? 'arrow' : 'lock', 18)}<span>${md(stepSentence(s))}${prog}${s.hint && cur ? `<br><i style="color:#8f6d5b">${esc(s.hint)}</i>` : ''}</span></div>`; }).join('');
       const more = state === 'active' ? def.steps.length - qs.i - 1 : 0;
       const r = def.rewards; const rw = [r.xp && `${r.xp} XP`, r.sparks && `${r.sparks} Sparks`, ...(r.items || []).map((i) => `${itemInfo(i.id)?.label || i.id}${i.n > 1 ? ' x' + i.n : ''}`), r.table && 'a treasure roll', r.gear && 'a piece of gear', r.skill && `${r.skill} skill point`, r.stat && `${r.stat} stat points`].filter(Boolean);
-      detail = `<div class="detail"><h4>${icon('scroll', 22)}${esc(def.name)}</h4>${def.giver ? `<div style="font-weight:800;color:#6a6a7a">From ${esc(def.giver)}</div>` : ''}<p>${esc(def.summary)}</p>${steps}${more > 0 ? `<div class="qstep" style="color:#8a7a5a">${icon('lock', 18)}${more} more step${more > 1 ? 's' : ''}…</div>` : ''}
-        ${rw.length ? `<p><b>Reward:</b> ${esc(rw.join(', '))}</p>` : ''}${state === 'active' ? `<button class="b" data-track="${st.quest}">${S.tracked === st.quest ? '✔ Tracked' : 'Track this quest'}</button>` : ''}${state === 'none' ? '<p style="color:#6a6a7a"><i>Find who offers it.</i></p>' : ''}</div>`;
+      detail = `<div class="detail"><h4>${icon('scroll', 22)}${esc(def.name)}</h4>${def.giver ? `<div style="color:#8f6d5b">From ${esc(def.giver)}</div>` : ''}<p>${esc(def.summary)}</p>${steps}${more > 0 ? `<div class="qstep" style="color:#8f6d5b">${icon('lock', 18)}${more} more step${more > 1 ? 's' : ''}…</div>` : ''}
+        ${rw.length ? `<p><b>Reward:</b> ${esc(rw.join(', '))}</p>` : ''}${state === 'active' ? `<button class="b" data-track="${st.quest}">${S.tracked === st.quest ? '✔ Tracked' : 'Track this quest'}</button>` : ''}${state === 'none' ? '<p style="color:#8f6d5b"><i>Find who offers it.</i></p>' : ''}</div>`;
       if (state === 'active') verbs.f = 'track';
     }
     pane.innerHTML = `<div class="col" style="width:38%"><div class="chips">${chips}</div><div class="list">${list}</div></div><div class="col grow"><div class="card">${detail}</div></div>`;
@@ -133,28 +136,29 @@ export function openBook(ctx, rpg, o = {}) {
   // ---------------------------------------------------------------- Map
   function renderMap() {
     const signs = rpg.pins().filter((p) => p.kind === 'signpost');
-    pane.innerHTML = `<div class="mapwrap"><canvas></canvas></div><div class="col" style="width:220px"><div class="card legend"><h3>${icon('map', 14)}Legend · ${Math.round(rpg.mapPct() * 100)}% explored</h3>
-      <span>${icon('arrow', 16)}You</span><span><i style="width:12px;height:12px;border-radius:50%;background:#7dff9a;display:inline-block"></i>Quest target</span><span><i style="width:12px;height:12px;border-radius:50%;background:#ffd23f;display:inline-block"></i>Quest giver (!)</span>
-      <span>${icon('chest', 16)}Chest</span><span>${icon('signpost', 16)}Signpost</span><span>${icon('pin', 16)}Marker</span><span><i style="width:12px;height:12px;border-radius:50%;background:#ff9ad8;display:inline-block"></i>Companion</span></div>
-      <div class="card"><h3>${icon('signpost', 14)}Fast travel</h3>${signs.length ? signs.map((s, i) => `<button class="item" data-travel="${i}">${icon('signpost', 20)}<b>${esc(s.label || 'Signpost')}</b></button>`).join('') : '<div style="font-size:12px;color:#6a6a7a;font-weight:700">Touch a signpost to travel back to it from here.</div>'}</div>
-      <div style="display:flex;gap:6px"><button class="b s" data-zoom="1">Zoom in</button><button class="b s" data-zoom="-1">Zoom out</button></div><button class="b s" data-act="centre">Centre on me</button></div>`;
+    pane.innerHTML = `<div class="mapwrap"><canvas></canvas></div><div class="col" style="width:calc(var(--u) * 132)"><div class="card legend"><h3>${icon('map', 14)}Legend · ${Math.round(rpg.mapPct() * 100)}% explored</h3>
+      <span>${icon('arrow', 16)}You</span><span><i style="width:calc(var(--u) * 7);height:calc(var(--u) * 7);border-radius:50%;background:#3cbf4e;display:inline-block"></i>Quest target</span><span><i style="width:calc(var(--u) * 7);height:calc(var(--u) * 7);border-radius:50%;background:#ffd23f;display:inline-block"></i>Quest giver (!)</span>
+      <span>${icon('chest', 16)}Chest</span><span>${icon('signpost', 16)}Signpost</span><span>${icon('pin', 16)}Marker</span><span><i style="width:calc(var(--u) * 7);height:calc(var(--u) * 7);border-radius:50%;background:#ff9ad8;display:inline-block"></i>Companion</span></div>
+      <div class="card"><h3>${icon('signpost', 14)}Fast travel</h3>${signs.length ? signs.map((s, i) => `<button class="item" data-travel="${i}">${icon('signpost', 20)}<b>${esc(s.label || 'Signpost')}</b></button>`).join('') : '<div style="color:#8f6d5b;">Touch a signpost to travel back to it from here.</div>'}</div>
+      <div style="display:flex;gap:calc(var(--u) * 4)"><button class="b s" data-zoom="1">Zoom in</button><button class="b s" data-zoom="-1">Zoom out</button></div><button class="b s" data-act="centre">Centre on me</button></div>`;
     mapCanvas = pane.querySelector('canvas'); drawMap();
     const wrap = pane.querySelector('.mapwrap');
     let drag = null;
     wrap.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, cx: st.map.cx, cz: st.map.cz }; wrap.setPointerCapture?.(e.pointerId); });
-    wrap.addEventListener('pointermove', (e) => { if (!drag) return; const s = mapScale(); st.map.cx = drag.cx - (e.clientX - drag.x) / s; st.map.cz = drag.cz - (e.clientY - drag.y) / s; drawMap(); });
+    wrap.addEventListener('pointermove', (e) => { if (!drag) return; const s = mapScale() * unit() / MAP; st.map.cx = drag.cx - (e.clientX - drag.x) / s; st.map.cz = drag.cz - (e.clientY - drag.y) / s; drawMap(); });
     wrap.addEventListener('pointerup', () => { drag = null; });
     wrap.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); st.map.zoom = Math.max(0.5, Math.min(4, st.map.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); drawMap(); }, { passive: false });
   }
-  function mapScale() { const M = rpg.map; const c = mapCanvas; if (!c) return 1; const w = c.clientWidth || 600, h = c.clientHeight || 400; return Math.min(w / (M.x1 - M.x0), h / (M.z1 - M.z0)) * st.map.zoom; }
+  const MAP = 1.3, unit = () => parseFloat(back.style.getPropertyValue('--u')) || 2, mapSize = (c) => [(c.clientWidth || 600) / unit() * MAP, (c.clientHeight || 400) / unit() * MAP]; // the map counts in its own steps, 1.3 to a unit
+  function mapScale() { const M = rpg.map; const c = mapCanvas; if (!c) return 1; const [w, h] = mapSize(c); return Math.min(w / (M.x1 - M.x0), h / (M.z1 - M.z0)) * st.map.zoom; }
   function drawMap() {
-    const c = mapCanvas; if (!c) return; const w = c.clientWidth || 600, h = c.clientHeight || 400; const dpr = Math.min(2, devicePixelRatio || 1);
+    const c = mapCanvas; if (!c) return; const [w, h] = mapSize(c), dpr = 2;
     if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     const g = c.getContext('2d'); if (!g) return; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const M = rpg.map; const p = ctx.player;
     if (st.map.cx == null) { const fit = st.map.zoom <= 1.01 || !p; st.map.cx = fit ? (M.x0 + M.x1) / 2 : p.pos.x; st.map.cz = fit ? (M.z0 + M.z1) / 2 : p.pos.z; }
     const s = mapScale(); const X = (x) => w / 2 + (x - st.map.cx) * s, Z = (z) => h / 2 + (z - st.map.cz) * s;
-    g.fillStyle = '#16304a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#9fdcea'; g.fillRect(0, 0, w, h); // a paper map: pale sea, soft land, and plain paper where Lad has not been
     // ground footprints from the level parts, tinted by height and kind
     const reg = ctx.registry;
     for (const part of ctx.level?.parts || []) {
@@ -164,44 +168,44 @@ export function openBook(ctx, rpg, o = {}) {
       const sx = sz[0] * (+sc[0] || 1), sz2 = sz[2] * (+sc[2] || 1), yaw = ((+part.yaw || 0) * Math.PI) / 180;
       const top = part.pos[1] + sz[1] * (+sc[1] || 1);
       const lum = Math.max(0, Math.min(1, (top + 4) / 24));
-      g.fillStyle = cat === 'water' || /water|pool|lake/.test(part.type) ? '#3d8ee8' : cat === 'obstacles' ? '#c8504a' : /wall|tower|gate|castle|battle/.test(part.type) ? `rgb(${120 + lum * 60},${110 + lum * 60},${120 + lum * 60})` : `rgb(${80 + lum * 90},${140 + lum * 80},${70 + lum * 50})`;
+      g.fillStyle = cat === 'water' || /water|pool|lake/.test(part.type) ? '#6cc6e8' : cat === 'obstacles' ? '#c8504a' : /wall|tower|gate|castle|battle/.test(part.type) ? `rgb(${176 + lum * 50},${160 + lum * 50},${140 + lum * 50})` : `rgb(${128 + lum * 80},${190 + lum * 45},${104 + lum * 60})`;
       g.save(); g.translate(X(part.pos[0]), Z(part.pos[2])); g.rotate(-yaw); g.fillRect((-sx / 2) * s, (-sz2 / 2) * s, sx * s, sz2 * s); g.restore();
     }
     // fog
-    if (rpg.cfg.fog) { const f = rpg.fog(); g.fillStyle = '#0c1626'; for (let cz = 0; cz < M.nz; cz++) for (let cx = 0; cx < M.nx; cx++) if (!f[cz * M.nx + cx]) g.fillRect(X(M.x0 + cx * M.cell) - 0.5, Z(M.z0 + cz * M.cell) - 0.5, M.cell * s + 1, M.cell * s + 1); }
+    if (rpg.cfg.fog) { const f = rpg.fog(); g.fillStyle = '#f1dfb4'; for (let cz = 0; cz < M.nz; cz++) for (let cx = 0; cx < M.nx; cx++) if (!f[cz * M.nx + cx]) g.fillRect(X(M.x0 + cx * M.cell) - 0.5, Z(M.z0 + cz * M.cell) - 0.5, M.cell * s + 1, M.cell * s + 1); }
     // pins
-    const col = { quest: '#7dff9a', ready: '#7dff9a', giver: '#ffd23f', busy: '#ffffff', chest: '#ffb02e', signpost: '#e8c27a', signpost_off: '#8a7a5a', marker: '#ff5a5a', companion: '#ff9ad8' };
-    g.font = '800 11px system-ui,sans-serif'; g.textAlign = 'center';
+    const col = { quest: '#3cbf4e', ready: '#3cbf4e', giver: '#ffd23f', busy: '#ffffff', chest: '#ffb02e', signpost: '#e8c27a', signpost_off: '#8f6d5b', marker: '#ff5a5a', companion: '#ff9ad8' };
+    g.font = `17px "${FAMILY}",system-ui,sans-serif`; g.textAlign = 'center';
     const PRI = { quest: 0, ready: 1, giver: 2, signpost: 3, marker: 4, signpost_off: 5, companion: 6, chest: 7, busy: 8 };
     const pinList = rpg.pins().filter((pin) => pin.kind === 'quest' || pin.kind === 'companion' || pin.kind.startsWith('signpost') && rpg.isRevealed(pin.pos) || rpg.isRevealed(pin.pos)).sort((a, b) => (PRI[b.kind] ?? 9) - (PRI[a.kind] ?? 9));
     const labels = [];
     for (const pin of pinList) {
       const x = X(pin.pos.x), y = Z(pin.pos.z); if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
-      g.fillStyle = col[pin.kind] || '#fff'; g.strokeStyle = '#000a'; g.lineWidth = 2;
+      g.fillStyle = col[pin.kind] || '#fff'; g.strokeStyle = '#5b3a2b'; g.lineWidth = 2;
       g.beginPath(); if (pin.kind === 'chest') g.rect(x - 5, y - 4, 10, 8); else if (pin.kind.startsWith('signpost')) { g.moveTo(x, y - 7); g.lineTo(x + 6, y); g.lineTo(x, y + 7); g.lineTo(x - 6, y); g.closePath(); } else g.arc(x, y, pin.kind === 'quest' ? 7 : 5, 0, 7);
       g.fill(); g.stroke();
-      if (pin.kind === 'quest') { g.strokeStyle = '#7dff9a'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 11 + Math.sin(performance.now() / 200) * 2, 0, 7); g.stroke(); }
+      if (pin.kind === 'quest') { g.strokeStyle = '#3cbf4e'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 11 + Math.sin(performance.now() / 200) * 2, 0, 7); g.stroke(); }
       if (pin.label && pin.kind !== 'busy') labels.push({ t: pin.label, x, y: y - 10, pri: PRI[pin.kind] ?? 9 });
     }
     // labels: most important first, skipped where they would overlap one already drawn
     const used = [];
     for (const L of labels.sort((a, b) => a.pri - b.pri)) {
-      const tw = g.measureText(L.t).width + 6, r = { x0: L.x - tw / 2, x1: L.x + tw / 2, y0: L.y - 11, y1: L.y + 3 };
+      const tw = g.measureText(L.t).width + 6, r = { x0: L.x - tw / 2, x1: L.x + tw / 2, y0: L.y - 15, y1: L.y + 3 };
       if (used.some((u) => r.x0 < u.x1 && r.x1 > u.x0 && r.y0 < u.y1 && r.y1 > u.y0)) continue; used.push(r);
-      g.fillStyle = '#fff'; g.strokeStyle = '#000c'; g.lineWidth = 3; g.strokeText(L.t, L.x, L.y); g.fillText(L.t, L.x, L.y);
+      g.fillStyle = '#5b3a2b'; g.strokeStyle = '#fffaf0'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeText(L.t, L.x, L.y); g.fillText(L.t, L.x, L.y);
     }
-    if (p) { g.save(); g.translate(X(p.pos.x), Z(p.pos.z)); g.rotate(-(p.yaw || 0) + Math.PI); g.fillStyle = '#ffd23f'; g.strokeStyle = '#5a3a00'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+    if (p) { g.save(); g.translate(X(p.pos.x), Z(p.pos.z)); g.rotate(-(p.yaw || 0) + Math.PI); g.fillStyle = '#e8394a'; g.strokeStyle = '#fffaf0'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke(); g.restore(); }
   }
   // ---------------------------------------------------------------- Party
   function renderParty() {
     const cs = R.companions;
     const cards = cs.map((c, i) => { const role = ROLES[c.role]; const rank = bondRank(c.bond || 0);
       return `<div class="card pal"><div class="av" style="background:${['#ffd6d6', '#d6ecff', '#d8f8de', '#fff0c4', '#efe0ff', '#ffe0f0'][i % 6]}">${icon(c.role === 'bruiser' ? 'shield' : c.role === 'ranger' ? 'target' : c.role === 'mender' ? 'potion' : c.role === 'tinker' ? 'bomb' : c.role === 'scout' ? 'map' : 'star', 34)}</div>
-        <div class="grow"><h4 style="margin:0;font-size:17px">${esc(c.rec.name)}</h4><div style="font-weight:800;color:#6a6a7a">${esc(role.label)} · bond <span class="hearts">${'♥'.repeat(rank)}${'♡'.repeat(5 - rank)}</span></div>
-        <p style="margin:4px 0;font-size:12.5px">${esc(role.text)}</p><p style="margin:0;font-size:12.5px"><b>${esc(role.skill.label)}</b>: ${esc(role.skill.text)} ${c.cd > 0 ? `<i>(ready in ${Math.ceil(c.cd)} s)</i>` : '<b style="color:#2a8a4a">Ready</b>'}</p>
-        <p style="margin:4px 0 0;font-size:12px;color:#6a6a7a">Hits for about ${Math.round(rpg.compDamage(c) * 10)} · ${esc(c.arch.blurb)}</p>
-        <div style="margin-top:6px"><button class="b r" data-dismiss="${i}">Part ways</button></div></div></div>`; }).join('');
-    pane.innerHTML = `<div class="col grow"><div class="card"><h3>${icon('people', 14)}Party · ${cs.length} / 2</h3><div style="font-size:12.5px;font-weight:700;color:#6a6a7a">Companions follow you, fight by their role and use their skill when a fight starts (Pep Whistle: right now). They catch up by themselves if you leave them behind, and share 70% of your XP.</div></div>
+        <div class="grow"><h4 style="margin:0;">${esc(c.rec.name)}</h4><div style="color:#8f6d5b">${esc(role.label)} · bond <span class="hearts">${'♥'.repeat(rank)}${'♡'.repeat(5 - rank)}</span></div>
+        <p style="margin:calc(var(--u) * 2) 0;">${esc(role.text)}</p><p style="margin:0;"><b>${esc(role.skill.label)}</b>: ${esc(role.skill.text)} ${c.cd > 0 ? `<i>(ready in ${Math.ceil(c.cd)} s)</i>` : '<b style="color:#2c7a2a">Ready</b>'}</p>
+        <p style="margin:calc(var(--u) * 2) 0 0;color:#8f6d5b">Hits for about ${Math.round(rpg.compDamage(c) * 10)} · ${esc(c.arch.blurb)}</p>
+        <div style="margin-top:calc(var(--u) * 4)"><button class="b r" data-dismiss="${i}">Part ways</button></div></div></div>`; }).join('');
+    pane.innerHTML = `<div class="col grow"><div class="card"><h3>${icon('people', 14)}Party · ${cs.length} / 2</h3><div style="color:#8f6d5b">Companions follow you, fight by their role and use their skill when a fight starts (Pep Whistle: right now). They catch up by themselves if you leave them behind, and share 70% of your XP.</div></div>
       ${cs.length ? `<div class="party">${cards}</div>` : '<div class="empty">No companions yet. Look for a Companion Recruit (a townsfolk with a banner) and ask them to join.</div>'}</div>`;
     verbs.x = cs.length ? 'part ways' : null;
   }
@@ -249,7 +253,7 @@ export function openBook(ctx, rpg, o = {}) {
   function close() {
     if (!open) return; open = false;
     removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true);
-    try { nav?.stop(); } catch (e) {} back.remove();
+    try { nav?.stop(); } catch (e) {} drawn.stop(); back.remove();
     try { o.onClose?.(); } catch (e) {}
   }
   render();

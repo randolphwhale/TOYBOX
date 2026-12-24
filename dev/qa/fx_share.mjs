@@ -80,10 +80,10 @@ if (list.length >= 4) {
   const levels = {}; list.forEach((sc, i) => { levels['s' + i] = sc.level; });
   const ids = Object.keys(levels);
   const worlds = []; for (let i = 0; i < ids.length; i += 12) worlds.push({ id: 'w' + (worlds.length + 1), name: 'World ' + (worlds.length + 1) + ' “quoted” & \'tricky\' 2 < 3 > 1 🎈', hub: ids[i], levels: ids.slice(i + 1, i + 12), select: ['hub', 'map', 'list', 'order'][worlds.length % 4], map: { nodes: { [ids[i + 1]]: [0.2, 0.7] }, style: 'island', bg: 'sea' } });
-  const dlg = { intro: { start: 'a', nodes: { a: { who: 'Pip', text: 'Hello! Ünïcødé ✓ 漢字 🎈', choices: [{ text: 'Hi', to: 'b' }] }, b: { text: 'Bye', end: true } } } };
+  const dlg = { intro: { start: 'a', nodes: { a: { who: 'Lad', text: 'Hello! Ünïcødé ✓ 漢字 🎈', choices: [{ text: 'Hi', to: 'b' }] }, b: { text: 'Bye', end: true } } } };
   const cut = { opening: { shots: [{ cam: [1, 2, 3], look: [0, 0, 0], t: 2, text: 'Long ago…' }] } };
   const g = GP.makeGame({ title: 'Kitchen Sink', author: 'QA team', levels, worlds,
-    unlocks: [{ target: 'w2', needs: { stars: 3 } }, { target: ids[5], needs: { flag: ['met_pip', 'found_key'], cleared: [ids[2], ids[3]] } }],
+    unlocks: [{ target: 'w2', needs: { stars: 3 } }, { target: ids[5], needs: { flag: ['met_lad', 'found_key'], cleared: [ids[2], ids[3]] } }],
     systems: { rpg: { startLevel: 2, quests: { q1: { title: 'Find the key', steps: [{ kind: 'collect', item: 'key', n: 1 }] } }, loot: { chest: [{ item: 'coin', w: 3 }, { item: 'gem', w: 1 }] } }, battle: { rules: 'classic', teamSize: 3 }, cards: { clearPack: false, deck: ['a', 'b'] }, kart: true, home: { garden: true }, challenge: { medals: [30, 45, 60] } },
     story: { dialogues: dlg, cutscenes: cut, intro: [{ text: 'Once upon a time', who: 'Narrator' }, 'Page two'], outro: ['The end'], quests: { main: { title: 'Save the day' } } },
     credits: { sections: [{ title: 'Made by', names: ['QA', 'Friends'] }], after: ids[ids.length - 1] },

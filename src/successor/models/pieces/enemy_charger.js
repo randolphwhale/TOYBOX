@@ -113,7 +113,7 @@ export default {
     { type: 'box', size: [0.56, 0.27, 0.84], pos: [0, 0.81, -0.12], bouncy: true, note: 'top of the wool: stomp here' },
     { type: 'box', size: [0.66, 0.27, 0.8], pos: [0, 0, -0.08], note: 'legs' },
     { type: 'box', size: [0.52, 0.54, 0.4], pos: [0, 0.5, 0.63], note: 'head' },
-    { type: 'box', size: [0.98, 0.5, 0.36], pos: [0, 0.6, 0.6], sensor: true, note: 'horns: hurt Pip while it charges, and notice when it rams a wall' },
+    { type: 'box', size: [0.98, 0.5, 0.36], pos: [0, 0.6, 0.6], sensor: true, note: 'horns: hurt Lad while it charges, and notice when it rams a wall' },
   ],
   sizes: { s: { scale: 0.6, label: 'Tiny Ramrod', note: 'Short young horns.' }, l: { scale: 1.6, label: 'Big Ramrod', note: 'The same model, larger and slower.' }, xl: { scale: 2.5, label: 'Huge Ramrod', note: 'Fatter horns.' } },
   bounce: 'The wool sinks like a cushion and wobbles back up, the legs splay, the eyes squeeze shut and the head nods last.',

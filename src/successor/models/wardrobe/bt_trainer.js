@@ -18,7 +18,7 @@ export default {
   },
   hair: { // one soft lumpy cloud: from ear to ear round the back under a hat, all over without one
     puffy(P, c, H, hide) {
-      const pts = []; for (let i = 0; i <= 8; i++) { const a = mix(-1.72, 1.72, i / 8), b = Math.cos(a) * 0.5 + 0.5; pts.push(V3(Math.sin(a) * 0.4, 0.02 - b * 0.08, -0.07 - Math.cos(a) * 0.3)); }
+      const pts = [], low = hide.has('top') ? 0.045 : 0; for (let i = 0; i <= 8; i++) { const a = mix(-1.72, 1.72, i / 8), b = Math.cos(a) * 0.5 + 0.5; pts.push(V3(Math.sin(a) * 0.4, 0.02 - low - b * 0.08, -0.07 - Math.cos(a) * 0.3)); }
       const puff = (v) => Math.sqrt(Math.max(0.03, 1 - Math.pow(Math.abs(v * 2 - 1), 7))) * (1 + 0.15 * Math.cos(v * TAU * 5 + Math.PI)), parts = [K.tube(pts, (v) => 0.165 * puff(v), (v) => 0.205 * puff(v), { seg: 8, rings: 20 })];
       if (!hide.has('top')) parts.push(K.loft([[0, 0.38, 0.27, -0.14], [0.14, 0.5, 0.4, -0.1], [0.32, 0.51, 0.45, -0.06], [0.5, 0.35, 0.32, -0.05], [0.58, 0.02, 0.02, -0.05]], { seg: 20, rings: 6, f: (u, v) => 1 + 0.05 * Math.cos(u * TAU * 5 + Math.PI * Math.round(v * 3)) * Math.sin(Math.PI * v) }));
       put(P, K.merge(parts), c, H);

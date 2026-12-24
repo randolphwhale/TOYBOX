@@ -22,7 +22,7 @@ export function firstRunScreen(F, p) {
     const card = (cls, color, icon, title, sub, fn, key) => h('button', { class: 'tbf-row ' + cls, style: { '--b': color }, 'data-first': key, onclick: fn }, h('span', { class: 'ico' }, ic(icon, 26)), h('span', { class: 'tx' }, h('b', {}, title), h('small', {}, sub)));
     const learn = card('primary', '#52c76a', 'boots', 'Learn to play', 'Hero Camp: every move, a few minutes a lesson', () => { finish(F, 'learn'); F.stack = [{ id: 'menu', params: {} }]; F.playGame('tb-school', { back: 'menu' }); }, 'learn');
     const rows = h('div', { class: 'tbf-rows' }, learn,
-      card('', '#ff8a1f', 'play', 'Play', 'Pip and the Great Unboxing: the big adventure', () => { finish(F, 'play'); F.stack = [{ id: 'menu', params: {} }]; F.playGame('tb-unboxing', { back: 'menu' }); }, 'play'),
+      card('', '#ff8a1f', 'play', 'Play', 'Lad and the Great Unboxing: the big adventure', () => { finish(F, 'play'); F.stack = [{ id: 'menu', params: {} }]; F.playGame('tb-unboxing', { back: 'menu' }); }, 'play'),
       card('', '#4d8dff', 'pencil', 'Build: with a lesson', 'Maker School: make your first level, step by step', () => { finish(F, 'build'); F.openSchool({ lesson: 'first-level' }); }, 'lesson'),
       card('', '#9b6bff', 'place', 'Build: straight in', 'Open the editor with a starter level', () => { finish(F, 'build'); F.toEditor(); }, 'editor'));
     const el = h('div', { class: 'tbf-card narrow', 'data-firstrun': 2 }, headEl('What first?', 'Pick one; everything else is on the main menu.'), rows);

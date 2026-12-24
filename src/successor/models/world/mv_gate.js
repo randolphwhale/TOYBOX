@@ -26,5 +26,5 @@ export default {
   },
   variants: [{ label: 'Wants the ' + ABILITY.double_jump[0], opts: {} }, { label: 'Opening', opts: { state: 'moving', ability: 'dash' } }, { label: 'Open', opts: { state: 'open' } }, { label: 'Wants the ' + ABILITY.ground_pound[0], opts: { ability: 'ground_pound' } }, { label: 'Wide, wants a key', opts: { ability: 'key', width: 6 } }],
   hitbox: (opts = {}) => { const [w, h] = dims(opts); return [...[-1, 1].map((s) => ({ type: 'box', size: [0.6, h, 1], pos: [s * (w / 2 + 0.3), 0, 0], note: 'post' })), { type: 'box', size: [w + 1.28, 0.9, 1], pos: [0, h, 0], note: 'beam' }, ...(opts.state === 'open' ? [] : [{ type: 'box', size: [w, h, 0.4], pos: [0, 0, 0], note: 'the slab, solid only while shut' }])]; },
-  notes: 'A heavy stone doorway shut by one thick slab. The slab has the colour and the big white picture of the ability it wants, the same two that show on the shrine that gives it. When Pip has the ability, the picture swells and the slab sinks into the ground.',
+  notes: 'A heavy stone doorway shut by one thick slab. The slab has the colour and the big white picture of the ability it wants, the same two that show on the shrine that gives it. When Lad has the ability, the picture swells and the slab sinks into the ground.',
 };

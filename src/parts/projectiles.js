@@ -141,6 +141,7 @@ export class Boomerang extends Projectile {
     if (this.lost) { if (this.body.grounded) this.pop(); return; }
     const thr = this.thrower;
     if (thr && (thr.dead || thr.dying || thr.alive === false)) { this.drop(); return; }
+    const orbit = this.gravityFrame?.orbit; if (orbit) return this.round(orbit, dt);
     this.u += dt / this.T; const u = this.u, a = u * Math.PI * 2;
     // straight out (jump over it!), then a wide curved swing back
     v1.copy(this.start0).addScaledVector(this.dir, this.R * Math.sin(Math.PI * Math.min(1, u))).addScaledVector(this.side, u > 0.5 ? this.R * 0.4 * Math.sin(a - Math.PI) : 0);
@@ -151,6 +152,19 @@ export class Boomerang extends Projectile {
       if (thr) thr.catchBoomerang?.(this);
       this.dead = true; this._removed = true; this.destroy(); // caught: vanish silently
     }
+  }
+  // The same loop over a planet: step by step along the ground's curve, at the height it was thrown from
+  round(orbit, dt) {
+    const g = this.ctx.worldRef.gravity, was = this.u, u = this.u += dt / this.T, thr = this.thrower;
+    const out = (x) => this.R * Math.sin(Math.PI * Math.min(1, x)), wide = (x) => (x > 0.5 ? this.R * 0.4 * Math.sin(x * Math.PI * 2 - Math.PI) : 0);
+    const home = (x) => { const k = Math.max(0, Math.min(1, (x - 0.55) / 0.45)); return k * k * (3 - 2 * k); };
+    this.dir.setY(0).normalize(); this.side.set(this.dir.z, 0, -this.dir.x);
+    const c = v2.copy(orbit.center).applyQuaternion(this.gravityFrame.inv), alt = this.alt ??= this.pos.distanceTo(c) - orbit.r;
+    v1.copy(this.pos).addScaledVector(this.dir, out(u) - out(was)).addScaledVector(this.side, wide(u) - wide(was));
+    v1.sub(c).setLength(orbit.r + alt).add(c);
+    if (thr && u > 0.55) v1.lerp(g.aimPoint(thr, 0.95 * (thr.sc || 1), v2), Math.min(1, (home(u) - home(was)) / Math.max(1e-6, 1 - home(was))));
+    this.body.vel.copy(v1).sub(this.pos).divideScalar(Math.max(dt, 1e-4)); this.pos.copy(v1);
+    if (u >= 1) { thr?.catchBoomerang?.(this); this.dead = true; this._removed = true; this.destroy(); }
   }
   afterPhysics() { if (this.lost && this.inWater()) this.pop(); }
   onStomp() { this.hurtPlayer(1, 1); this.bouncePlayer(10); }

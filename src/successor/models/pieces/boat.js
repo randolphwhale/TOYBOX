@@ -1,7 +1,7 @@
 // Motorboat: a chubby toy tub. One smooth hull, a fat wooden rim, a bench, a red motor with a tiller, and one yellow flag. Plain on
 // purpose (dev/remodel/DETAIL.md). The origin is the bottom of the hull; afloat, the hull sits DRAFT metres deep, as in the game.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, sstep, mix, TAU } = K;
 const WHITE = '#fff8ea', BLUE = '#3b7df0', ORANGE = '#f7963a', RED = '#ee3b34', YELLOW = '#ffcd2e', DARK = '#3b3a48';
 const DRAFT = 0.22, TOP = 0.72, FLOOR = 0.3, BENCH = 0.5, BZ = -0.52, MOTOR = [0, 0.82, -1.36], LOOP = 1.7;
@@ -54,7 +54,7 @@ function pose(M, t, anim = 'idle', afloat = false) {
   if (anim === 'drive' || anim === 'turn') { // bow up, skipping over the ripples
     revs = 30; flap = 0.3; y = 0.05 * Math.abs(w(t, 1.1)); pitch = -0.1 - 0.03 * w(t, 1.1, 0.12); chug = 0.035 * w(t, 9); spread = 0.05 * Math.abs(w(t, 2.2));
     if (anim === 'turn') { const s = w(t, 0.25); steer = Math.sign(s) * Math.pow(Math.abs(s), 0.6); const l = w(t - 0.18, 0.25); roll = 0.2 * Math.sign(l) * Math.pow(Math.abs(l), 0.6); }
-  } else if (anim === 'bounced') { // Pip lands: it dunks, pops up and rocks itself quiet
+  } else if (anim === 'bounced') { // Lad lands: it dunks, pops up and rocks itself quiet
     const u = t % LOOP - 0.12, k = u < 0 ? 0 : u < 0.09 ? u / 0.09 : K.jelly(u - 0.09, 1.9, 3), late = (d, hz) => (u < d ? 0 : Math.exp(-(u - d) * 3) * Math.sin((u - d) * hz * TAU));
     if (afloat) { y -= 0.17 * k; pitch += 0.1 * late(0.08, 1.5); roll += 0.06 * late(0.15, 1.3); spread = u > 0 ? 0.35 * Math.sin(Math.min(1, u / 0.9) * Math.PI) : 0; } B.scale.set(1 + 0.07 * k, 1 - 0.16 * k, 1 + 0.05 * k);
     J.cowl.position.y += 0.14 * Math.max(0, late(0.06, 1.8)); J.cowl.rotation.z = 0.3 * late(0.1, 4); J.flag.rotation.x = 0.4 * late(0.04, 3.2); flap = 0.16 + 0.3 * Math.max(0, late(0.02, 0.6));
@@ -63,10 +63,10 @@ function pose(M, t, anim = 'idle', afloat = false) {
   J.cloth.rotation.y += flap * Math.sin(t * (flap > 0.25 ? 15 : 6)); if (J.foam) J.foam.scale.set(1 + spread, 1, 1 + spread * 0.7);
 }
 function ride(M, t, anim, dt) {
-  const pip = M.pip, R = pip.joints, w = V3(), st = M.J.motor.rotation.y, u = t % LOOP - 0.12, k = anim === 'bounced' && u > 0 ? (u < 0.09 ? u / 0.09 : K.jelly(u - 0.09, 1.9, 3)) : 0; pip.pose(t, 'drive', dt);
+  const lad = M.lad, R = lad.joints, w = V3(), st = M.J.motor.rotation.y, u = t % LOOP - 0.12, k = anim === 'bounced' && u > 0 ? (u < 0.09 ? u / 0.09 : K.jelly(u - 0.09, 1.9, 3)) : 0; lad.pose(t, 'drive', dt);
   for (const [n, s] of [['L', -1], ['R', 1]]) { R['leg' + n].rotation.set(-1.1, 0, s * 0.12); R['shin' + n].rotation.x = 1.0; R['foot' + n].rotation.set(0.1, s * 0.1, 0); }
   R.spine.rotation.set(0.04 + 0.16 * k, 0, -M.J.boat.rotation.z * 0.8 - 0.06 - st * 1.2); R.head.rotation.z = -M.J.boat.rotation.z * 0.5; R.head.rotation.y = R.head.rotation.y * 0.4 - st * 1.6; R.head.scale.set(1 + 0.05 * k, 1 - 0.09 * k, 1 + 0.05 * k);
-  M.root.updateMatrixWorld(true); for (const n of 'LR') pip.reach(n, M.J['grip' + n].getWorldPosition(w));
+  M.root.updateMatrixWorld(true); for (const n of 'LR') lad.reach(n, M.J['grip' + n].getWorldPosition(w));
 }
 const hitbox = ({ afloat } = {}) => [
   { type: 'box', size: [1.7, 0.8, 1.7], pos: [0, 0, -0.4], bouncy: true, note: 'stern and bench' }, { type: 'box', size: [1.45, 0.88, 0.5], pos: [0, 0, 0.7], bouncy: true, note: 'bow' }, { type: 'box', size: [0.9, 0.98, 0.45], pos: [0, 0, 1.175], bouncy: true, note: 'bow tip' },
@@ -75,7 +75,7 @@ export default {
   id: 'boat', label: 'Motorboat', family: 'Vehicles', old: 'boat', ground: 'water',
   blurb: 'A chubby toy tub: one smooth hull, white above and blue below, with a fat wooden rim, a bench, a red motor and a yellow flag. The ropes, windscreen, name plate, lamp and planks are gone.',
   build: (o) => buildBoat(o).root, animate: (g, t, { anim, afloat }) => pose(g.userData.model, t, anim, afloat), anims: ['idle', 'drive', 'turn', 'bounced'], hitbox,
-  views: [{ label: 'On the water', opts: { afloat: true } }, { label: 'Driven by Pip', opts: { afloat: true }, build: (o) => { const M = buildBoat(o); M.pip = makePip(); M.pip.root.position.set(0, -0.345 * 1.25, 0); M.J.seat.add(M.pip.root); return M.root; }, animate: (g, t, { anim, dt, afloat }) => { const M = g.userData.model; pose(M, t, anim, afloat); ride(M, t, anim, dt); } }],
+  views: [{ label: 'On the water', opts: { afloat: true } }, { label: 'Driven by Lad', opts: { afloat: true }, build: (o) => { const M = buildBoat(o); M.lad = makeLad(); M.lad.root.position.set(0, -0.345 * 1.25, 0); M.J.seat.add(M.lad.root); return M.root; }, animate: (g, t, { anim, dt, afloat }) => { const M = g.userData.model; pose(M, t, anim, afloat); ride(M, t, anim, dt); } }],
   bounce: 'The hull dunks and squashes, then pops up and rocks. The motor cover hops and rattles, and the flag whips.',
   notes: 'Origin at the bottom of the hull; it floats 0.22 m deep, as the old boat did. Pass afloat: true to build it at the waterline with its foam ring. Joints: boat, motor (steer with y), cowl, prop, flag, cloth, seat, foam; sockets gripR (tiller) and gripL (his knee). "waterlid" writes depth only and keeps see-through water out of the hull: keep its draw order, with the foam after it.',
 };

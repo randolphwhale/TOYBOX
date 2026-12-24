@@ -1,4 +1,4 @@
-// The inner shapes of planets. Pip is pulled toward the nearest point of a small inner copy of the piece, and the solid
+// The inner shapes of planets. Lad is pulled toward the nearest point of a small inner copy of the piece, and the solid
 // surface is that inner copy grown outward by a radius. Pull and hitbox come from the same shape, so they always agree.
 //
 // A shape: { core(v, out) -> nearest point of the inner copy to v, rad(v, c) -> distance from there to the surface in v's
@@ -46,10 +46,16 @@ function outline(points){
   return inside?[q-away[0]*NUDGE,y-away[1]*NUDGE]:out;
  };
 }
+// Ball: a point. Disc or pillar: a smaller one of the same, upright
+function ball(size){const r=Math.min(...size)/2;return {kind:'ball',size:[2*r,2*r,2*r],r,rad:()=>r,core:(v,out=new V())=>out.set(0,r,0)}}
+function disc([w,h,d]){
+ const R=Math.min(w,d)/2,r=Math.min(h,R)/2-NUDGE;
+ return turned('disc',[2*R,h,2*R],r,outline([[-R+r,r],[R-r,r],[R-r,h-r],[-R+r,h-r]]));
+}
 // Donut: a ring through the middle of the tube
 function donut([w,h]){
- const r=h/2,R=w/2-r;
- return {...turned('donut',[w,h,w],r,()=>[R,r]),ring:R};
+ const r=Math.min(h/2,w*.235),R=w/2-r;
+ return {...turned('donut',[w,2*r,w],r,()=>[R,r]),ring:R};
 }
 // Cone: a smaller cone. As a planet every edge is round (half the largest ball that fits inside). As ordinary land only the tip
 // is: the side runs straight down to a sharp rim on the ground, so there is no lip to catch on.
@@ -66,7 +72,7 @@ function cone([w,h],planet){
 const coneTip=(w,h)=>Math.min(w*.07,h*.1);
 // Log, lying along z: a smaller log. round: edge radius as a part of the log's radius.
 function log([w,h,d],round){
- const R=w/2,r=R*round,near=outline([[-R+r,-d/2+r],[R-r,-d/2+r],[R-r,d/2-r],[-R+r,d/2-r]]);
+ const R=w/2,r=Math.min(R*round,d*.45),near=outline([[-R+r,-d/2+r],[R-r,-d/2+r],[R-r,d/2-r],[-R+r,d/2-r]]);
  return {kind:'log',size:[w,h,d],r,rad:()=>r,core(v,out=new V()){
   const y=v.y-R,q=Math.hypot(v.x,y),[a,b]=near(q,v.z),x=q>1e-6?v.x/q:0,u=q>1e-6?y/q:1;
   return out.set(x*a,R+u*a,b);
@@ -93,6 +99,8 @@ function acorn([w]){
 export function planetShape(kind,size,{edge=0,planet=true}={}){
  switch(kind){
   case 'block':return Math.min(...size)>=.5?block(size,planet?edge:Math.min(.1,Math.min(...size)*.1)):null;
+  case 'ball':return ball(size);
+  case 'disc':return disc(size);
   case 'donut':return donut(size);
   case 'cone':return cone(size,planet);
   case 'log':return log(size,planet?.5:.1);

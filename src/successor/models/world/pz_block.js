@@ -21,5 +21,5 @@ export default {
   animate(g, t, opts = {}) { for (const [n] of SIDES) g.getObjectByName(n).rotation.x = opts.pulled && n === 'ringF' ? -1.05 + Math.sin(t * 7) * 0.05 : 0; },
   variants: [{ label: 'Resting', opts: {} }, { label: 'Ring pulled', opts: { pulled: true } }],
   hitbox: [{ type: 'box', size: [W, H, W], note: 'solid, stand on it, fills one 2 m cell' }],
-  notes: 'A plump sky blue block. The big white arrow on top points all four ways because the block can go all four ways, and the fat gold ring on each side says it can be pulled as well as pushed. The ring swings up when Pip pulls it.',
+  notes: 'A plump sky blue block. The big white arrow on top points all four ways because the block can go all four ways, and the fat gold ring on each side says it can be pulled as well as pushed. The ring swings up when Lad pulls it.',
 };

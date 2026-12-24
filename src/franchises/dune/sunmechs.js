@@ -18,7 +18,7 @@ import { Mech, num, bool, str, hurtPlayer } from '../../parts/mech_util.js';
 import { MASK } from '../../core/constants.js';
 import { D, C, glyph, sunDisc, ball, cylC, coneC, torusC, tombBlock } from './models.js';
 import { mech, sig, setSig, toast, CH, CH0, NUM, BOOL, SEL, struckBy, linkInteract, unlinkInteract } from './common.js';
-import { inShade, sunDir, sunPhase, lightAt, markBeam, litByBeam, parseSteps, hourLabel, SUN_STEPS_DEFAULT, heroShade, heroLight } from './sun.js';
+import { inShade, sunDir, sunPhase, lightAt, markBeam, litByBeam, parseSteps, SUN_STEPS_DEFAULT, heroShade, heroLight } from './sun.js';
 import { BeamDraw } from './beams.js';
 
 const TAU = Math.PI * 2;
@@ -75,7 +75,7 @@ class SunWheel extends Mech {
   step(dt, ctx) {
     if (!this.applied) { this.applied = true; this.apply(true); }
     if (this.cd > 0) this.cd -= dt; if (this._pulseT > 0) { this._pulseT -= dt; if (this._pulseT <= 0) setSig(ctx, str(this.part, 'out', ''), false); }
-    if (!bool(this.part, 'locked', false)) { linkInteract(this, ctx, dt, `☀ Turn the sun (${hourLabel(this.steps[(this.i + 1) % this.steps.length])})`); if (this.cd <= 0 && struckBy(this, ctx, 1.6, 1.2)) this.turn(); }
+    if (!bool(this.part, 'locked', false)) { linkInteract(this, ctx, dt, 'Turn'); if (this.cd <= 0 && struckBy(this, ctx, 1.6, 1.2)) this.turn(); }
     const ch = str(this.part, 'channel', ''); if (ch) { const on = sig(ctx, ch); if (on && !this.prevCh) { this.cd = 0; this.turn(); } this.prevCh = on; }
     const auto = num(this.part, 'auto', 0); if (auto > 0) { this.autoT += dt; if (this.autoT >= auto) { this.autoT = 0; this.cd = 0; this.turn(); } }
     const tgt = (this.i / this.steps.length) * TAU; this.cur += (tgt - this.cur + (tgt < this.cur - 0.01 ? TAU : 0)) * Math.min(1, dt * 6); if (this.cur > TAU) this.cur -= TAU;
@@ -245,7 +245,7 @@ class MirrorCart extends Mech {
   goal(ctx) { if (str(this.part, 'mode', 'push') === 'motor') { const v = num(this.part, 'speed', 1.5); const u = ((ctx.time || 0) * v) % (2 * this.L); return u <= this.L ? u : 2 * this.L - u; } return (this.i / (this.stops - 1)) * this.L; }
   step(dt, ctx) {
     if (this.cd > 0) this.cd -= dt; if (this.glowT > 0) this.glowT -= dt;
-    if (str(this.part, 'mode', 'push') === 'push') { linkInteract(this, ctx, dt, '⇢ Push the mirror'); if (this.cd <= 0 && struckBy(this, ctx, 1.3, 1.2)) this.interact(); }
+    if (str(this.part, 'mode', 'push') === 'push') { linkInteract(this, ctx, dt, 'Push'); if (this.cd <= 0 && struckBy(this, ctx, 1.3, 1.2)) this.interact(); }
     const g = this.goal(ctx); this.s += clamp(g - this.s, -4 * dt, 4 * dt);
     if (this.head) this.head.position.z = this.s;
     this.cartPos = this.world(0, 1.2, this.s);

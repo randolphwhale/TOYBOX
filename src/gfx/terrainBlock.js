@@ -50,20 +50,37 @@ const STYLES = {
 };
 // Version 1 (3D Land-like): warm golden earth, many thin near-level bands of close tone, soft edges, fine horizontal streaks,
 // broad darker stretches. Tiles both ways at K.texM metres.
-function sideV1() {
-  return canvas(256, 1024, (g, S, SH) => {
+// plain: only its layers, level and without streaks: what shows where the earth is cut flat (terrainMaterial's `cut`)
+function sideV1(plain = false) {
+  return canvas(plain ? 8 : 256, 1024, (g, S, SH) => {
     const R = rng(21); g.fillStyle = '#d69a3c'; g.fillRect(0, 0, S, SH);
     const tones = ['#dca444', '#cf9238', '#d99f40', '#c98c36', '#e0aa4a', '#d3963a', '#d7a046', '#cb8f37'];
     let y = 0; const bands = []; while (y < SH) { const hh = (7 + R() * 16) * 1.4; bands.push([y, hh]); y += hh; } const sc = SH / y;
     let prev = -1; for (const [y0, hh] of bands) { let c; do { c = (R() * tones.length) | 0; } while (c === prev); prev = c; const Y = y0 * sc, H = hh * sc, ph = R() * 6.28, amp = 0.6 + R() * 1.2;
+      if (plain) { g.fillStyle = tones[c]; g.fillRect(0, Y, S, H + 2); continue; }
       g.fillStyle = tones[c]; g.beginPath(); g.moveTo(0, Y + H + 2); for (let x = 0; x <= S; x += 4) g.lineTo(x, Y + Math.sin(x / S * 6.2832 + ph) * amp); g.lineTo(S, Y + H + 2); g.closePath(); g.fill(); }
     // fine horizontal streaks
-    for (let i = 0; i < 1040; i++) { const x = R() * S, yy = R() * SH, l = 20 + R() * 70; g.strokeStyle = R() < 0.5 ? 'rgba(255,220,140,0.10)' : 'rgba(120,70,20,0.10)'; g.lineWidth = 1; for (const ox of [-S, 0, S]) { g.beginPath(); g.moveTo(x + ox, yy); g.lineTo(x + ox + l, yy + (R() - 0.5)); g.stroke(); } }
+    for (let i = 0; i < 1040 && !plain; i++) { const x = R() * S, yy = R() * SH, l = 20 + R() * 70; g.strokeStyle = R() < 0.5 ? 'rgba(255,220,140,0.10)' : 'rgba(120,70,20,0.10)'; g.lineWidth = 1; for (const ox of [-S, 0, S]) { g.beginPath(); g.moveTo(x + ox, yy); g.lineTo(x + ox + l, yy + (R() - 0.5)); g.stroke(); } }
     // soften band edges (tile-aware)
     const big = canvas(S * 3, SH * 3, (h) => { for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) h.drawImage(g.canvas, a * S, b * SH); });
     g.filter = 'blur(1.2px)'; g.drawImage(big, S, SH, S, SH, 0, 0, S, SH); g.filter = 'none';
   });
 }
+// Bare earth cut flat, for every side look: soft uneven patches and a few smooth crumbs, with no direction, so it never reads as wood
+// grain. Mid grey changes nothing; lighter and darker shift the layer's own colour (terrainMaterial's `cut`).
+function earthGrain() {
+  const t = tex(canvas(512, 512, (g, S) => {
+    g.fillStyle = '#808080'; g.fillRect(0, 0, S, S);
+    softField(g, S, 41, 90, 26, 74, ['#a89a88', '#665c58', '#988c80', '#706866'], '38');
+    softField(g, S, 43, 150, 7, 17, ['#b4a692', '#5e5450'], '4c');
+    const R = rng(47); for (let i = 0; i < 26; i++) { const x = R() * S, y = R() * S, r = 3.5 + R() * 5, k = 0.65 + R() * 0.3, a = R() * 3.14; // crumbs: a soft shade below, a lit cap above
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.fillStyle = 'rgba(70,56,48,0.30)'; g.beginPath(); g.ellipse(x + ox + 1.2, y + oy + 1.8, r, r * k, a, 0, 6.2832); g.fill(); g.fillStyle = 'rgba(176,162,144,0.62)'; g.beginPath(); g.ellipse(x + ox, y + oy, r * 0.9, r * k * 0.88, a, 0, 6.2832); g.fill(); } }
+    const big = canvas(S * 3, S * 3, (h) => { for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) h.drawImage(g.canvas, a * S, b * S); });
+    g.filter = 'blur(1px)'; g.drawImage(big, S, S, S, S, 0, 0, S, S); g.filter = 'none';
+  }));
+  if (t) t.colorSpace = THREE.NoColorSpace; return t;
+}
+const earthCut = (key) => ({ grain: (_sideTex.grain ||= earthGrain()), layers: key === 'v1' ? (_sideTex.layers ||= tex(sideV1(true))) : null });
 // Version 2 (shape): quiet painting; the interest comes from chunky layers that step in and out in the model.
 function sideV2() {
   return canvas(256, 256, (g, S) => {
@@ -82,10 +99,12 @@ const V2_LAYERS = [ // from the top of the earth down: [thickness m, inset m, co
 const LAYER_SEQ = (() => { const R = rng(57), out = []; let prev = -1; for (let i = 0; i < 64; i++) { let k; do { k = (R() * V2_LAYERS.length) | 0; } while (k === prev); out.push((prev = k)); } out[0] = 0; if (out[1] === 0) out[1] = 1; return out; })();
 const layerAt = (i) => (i < LAYER_SEQ.length ? LAYER_SEQ[i] : (i * 7 + ((i * i) >> 3)) % V2_LAYERS.length);
 const sideMats = {};
+// The large light and dark patches on top of the ground: PATCH metres across. w, 2026-12-24: the older, smaller and stronger ones looked "like a cow's spots".
+const PATCH = 3.75, GROUND = { warm: [1.155, 1.0375, 0.9625], cool: [0.885, 0.9625, 1.0375], freq: [1 / PATCH, 1, 1 / PATCH], soft: [0.22, 0.78] };
 const EARTH = { rotate: false, warm: [1.04, 1.0, 0.94], cool: [0.84, 0.8, 0.78], freq: [1 / 7, 1 / 1.6, 1 / 7] };
 function sideMat(key, make, color, shift = null) {
   const id = key + color + (shift ? shift.key : ''); if (sideMats[id]) return sideMats[id];
-  const m = terrainMaterial({ map: tex(make()), color: color || 0xffffff, ...EARTH, shift });
+  const m = terrainMaterial({ map: tex(make()), color: color || 0xffffff, ...EARTH, shift, cut: earthCut(key) });
   m.emissive.set(0x3c2410);
   if (shift) { const y = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = y(m.emissive) / y(new THREE.Color(shift.design)); m.emissive.set(shift.picked).multiplyScalar(k); } // same share of self-light, in the picked colour
   return (sideMats[id] = m);
@@ -96,10 +115,10 @@ function styleMats(name, shift = null) {
   const id = name + (shift ? shift.key : ''); if (_tex[id]) return _tex[id];
   const st = STYLES[name];
   // broad variation: the approved warm/cool drift at its approved strength, ~2.5x larger, from world noise (never repeats, never scales with the block)
-  const top = terrainMaterial({ map: tex(sideTex('top:' + name, st.top)), rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5], sheen: 1, shift });
+  const top = terrainMaterial({ map: tex(sideTex('top:' + name, st.top)), rotate: true, ...GROUND, sheen: 1, shift });
   // the same grass for a surface that turns corners (grass on several faces): made only when needed
-  let wrap = null; const wrapped = () => (wrap ||= terrainMaterial({ map: top.map, rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5], sheen: 1, shift, tri: K.texM }));
-  let round = null; const ball = () => (round ||= terrainMaterial({ map: top.map, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1 / 2.5, 1 / 2.5], sheen: 1, shift, tri: K.texM, ball: true })); // and for a ball (terrainBall.js)
+  let wrap = null; const wrapped = () => (wrap ||= terrainMaterial({ map: top.map, rotate: true, ...GROUND, sheen: 1, shift, tri: K.texM }));
+  let round = null; const ball = () => (round ||= terrainMaterial({ map: top.map, ...GROUND, freq: [1 / PATCH, 1 / PATCH, 1 / PATCH], sheen: 1, shift, tri: K.texM, ball: true })); // and for a ball (terrainBall.js)
   return (_tex[id] = { top, st, wrapped, ball, shift });
 }
 // Design colours the maker's palette is measured from: a picked colour shifts the whole painted look by the same hue / saturation /
@@ -248,9 +267,9 @@ function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1]
   const add = (g, m, shadowed) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = shadowed; grp.add(o); };
   if (S.length) add(grassGeometry(S, st, !topOnly, capBevel), topOnly ? top : wrapped(), true);
   if (blocks.some((b) => b.faces.length < 6)) {
-    // the earth: the blocks, cut back under the grass but still reaching up into it, and set a little into whatever they stand on
+    // the earth: the blocks, cut back under the grass but still reaching up into it, and set a little into whatever they stand on (the lowest ones: an overhang ends where it ends)
     const cuts = S.map((s) => ({ s, k: Math.min(K.tuck, s.t * 0.35) }));
-    const solid = blocks.map((b) => ({ lo: [b.lo[0], b.lo[1] - (b.faces.includes('bottom') ? 0 : 0.06), b.lo[2]], hi: [...b.hi] }));
+    const solid = blocks.map((b) => ({ lo: [b.lo[0], b.lo[1] - (b.faces.includes('bottom') || b.lo[1] > base + EPS ? 0 : 0.06), b.lo[2]], hi: [...b.hi] }));
     const E = new Cells([...solid, ...cuts.flatMap(({ s, k }) => s.cells.map((c) => cutBox(s, c, k)))]);
     E.on.fill(0); for (const b of solid) E.each([0, 1, 2].map((a) => [slot(E.c[a], b.lo[a]), slot(E.c[a], b.hi[a])]), (q) => { E.on[q] = 1; });
     for (const { s, k } of cuts) for (const c of s.cells) { const b = cutBox(s, c, k); E.each([0, 1, 2].map((a) => [slot(E.c[a], b.lo[a]), slot(E.c[a], b.hi[a])]), (q) => { E.on[q] = 0; }); }
@@ -265,11 +284,11 @@ function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1]
       const lipsAt = (x, y, z) => { const o = []; for (const [l, cells] of over.get(slot(ux, x) * 65536 + slot(uz, z)) || []) { if (l.y < y - 0.02 || l.y - y >= SHADE) continue; let far = Infinity; for (const c of cells) far = Math.min(far, Math.hypot(Math.max(c.q0 - x, x - c.q1, 0), Math.max(c.p0 - z, z - c.p1, 0))); const h = Math.min(1, Math.max(0, (0.85 - far / FADE) / 0.7)); if (h > 0) o.push([l.y, h]); } return o; };
       const full = Math.max(...lips.map((l) => l.y), lips.length ? -Infinity : peak);
       const vertex = (x, y, z, nx, ny, nz, flat) => {
-        if (flat && ny < -0.9) return { uv: [0.37, 0.37], c: 0.95 * st.sideBottom };
+        if (flat && ny < -0.9) return { uv: [(x + z) / K.texM, mode === 'v1' ? 0.37 : 0], c: 0.95 * st.sideBottom };
         const k = st.sideBottom + (st.sideTop - st.sideBottom) * Math.min(1, Math.max(0, (y - base) / Math.max(0.1, full - base)));
         let c = k; for (const [l, h] of lipsAt(x, y, z)) c = Math.min(c, k * (1 - 0.38 * h * (1 - Math.min(1, Math.max(0, (l - y) / SHADE)))));
         // one direction of texture running round every corner; bands and layers sit at their own height
-        return { uv: flat && ny > 0.9 ? [x / K.texM, z / K.texM] : [(x + z) / K.texM, (y - base) / (mode === 'v1' ? K.bandM : K.texM)], c };
+        return { uv: [(x + z) / K.texM, (y - base) / (mode === 'v1' ? K.bandM : K.texM)], c };
       };
       const group = (a, sg, x, y, z) => (a === 1 ? 0 : lipsAt(x, y, z).map(([l, h]) => l.toFixed(3) + (h < 1 ? 'fades' : '')).join() || 'open'); // squares in one group share one even shade
       const mesh = (prims, r, bev, m) => { if (!prims.length) return; const feat = [[], [], []];
@@ -288,6 +307,9 @@ function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1]
           if (to !== null) y0 = Math.min(to, ...near.filter((p) => to - p < room)); // the lower of a pair: earth's edge under the grass and the ground line itself
           if (y0 < floor + 0.8) y0 = floor;
           const part = body.map((b) => ({ lo: [b.lo[0], Math.max(b.lo[1], y0), b.lo[2]], hi: [b.hi[0], Math.min(b.hi[1], y1 + (i > 1 ? EPS * 1.5 : 0)), b.hi[2]] })).filter((b) => b.hi[1] - b.lo[1] > EPS * 2);
+          // Bare ground: where this layer stands on lower ground, sink it in a little, or its rounded foot leaves a dark crack along the wall
+          const upper = part.length; if (body.some((b) => Math.abs(b.hi[1] - y0) < EPS)) for (let k = 0; k < upper; k++) { const a = part[k]; if (a.lo[1] > y0 + EPS) continue;
+            for (const b of body) if (b.lo[1] < y0 - K.bodyBevel - EPS && b.hi[1] > y0 - EPS) { const lo = [Math.max(a.lo[0], b.lo[0]), y0 - K.bodyBevel, Math.max(a.lo[2], b.lo[2])], hi = [Math.min(a.hi[0], b.hi[0]), a.hi[1], Math.min(a.hi[2], b.hi[2])]; if (hi[0] - lo[0] > EPS && hi[2] - lo[2] > EPS) part.push({ lo, hi }); } }
           const ins = Math.max(0, Math.min(inset, wide - 0.09)), r = Math.max(0.03, Math.min(R, Math.max(0.05, K.bodyR - ins), wide - ins)), thin = part.length ? Math.min(...part.map((b) => b.hi[1] - b.lo[1])) : 1, bev = Math.max(0.008, Math.min(bevMax, r - 0.001, thin / 2 - 0.004));
           if (part.length) { if (!byCol.has(col)) byCol.set(col, { prims: [], r: 0.01, bev: 0.01 }); const c = byCol.get(col); c.prims.push(...earthPrims(part, r, bev, ins)); c.r = Math.max(c.r, r); c.bev = Math.max(c.bev, bev); }
           y1 = y0;

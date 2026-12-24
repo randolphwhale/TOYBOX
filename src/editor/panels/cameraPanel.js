@@ -344,7 +344,7 @@ class CameraView {
   levelUI() {
     const ed = this.ed, lc = ed.store.getExt?.()?.camera || {};
     const wrap = h('div', {}, h('div', { class: 'v7-head', style: { '--kc': '#2f8fe0' } }, h('div', { class: 'v7-ico', html: icon('camera', 20) }), h('div', {}, h('b', {}, 'Level camera'), h('small', {}, 'How the camera behaves everywhere in this level'))));
-    wrap.append(this.preview('From the Start marker'));
+    wrap.append(this.preview('From where Lad stands'));
     const sec = secEl('Defaults');
     const presetIdx = typeof lc.preset === 'string' ? ['close', 'normal', 'far'].indexOf(lc.preset) : lc.preset ?? 1;
     sec.append(this.seg('Distance', 'How far back the camera sits by default (players can still zoom)', [[0, 'Close'], [1, 'Normal'], [2, 'Far']], presetIdx < 0 ? 1 : presetIdx, (x) => this.setExt({ preset: x === 1 ? undefined : ['close', 'normal', 'far'][x] }, 'Camera distance')));
@@ -366,7 +366,7 @@ class CameraView {
     wrap.append(lim);
     const st = secEl('Start view');
     const has = lc.startYaw !== undefined;
-    st.append(h('p', { class: 'v7-p', style: { margin: '0 2px 6px' } }, has ? `Starts looking ${Math.round(num(lc.startYaw, 0))}° round, ${Math.round(num(lc.startPitch, 22))}° down.` : 'Starts behind the hero, the way the Start marker faces.'));
+    st.append(h('p', { class: 'v7-p', style: { margin: '0 2px 6px' } }, has ? `Starts looking ${Math.round(num(lc.startYaw, 0))}° round, ${Math.round(num(lc.startPitch, 22))}° down.` : 'Starts behind the hero, the way Lad faces.'));
     st.append(h('div', { class: 'v7-btns' },
       h('button', { class: 'tb-act', 'data-tip': 'Use my view', 'data-sub': 'Start the level looking the way the editor view looks', onclick: () => this.setExt({ startYaw: Math.round(wrapDeg((ed.cam.yaw + Math.PI) / DEG)), startPitch: Math.round(clamp(ed.cam.pitch / DEG, -25, 75)) }, 'Start view'), html: icon('camera', 16) + 'Use my view' }),
       h('button', { class: 'tb-act', disabled: !has, onclick: () => this.setExt({ startYaw: undefined, startPitch: undefined }, 'Start view: behind the hero'), html: icon('restart', 16) + 'Behind hero' })));

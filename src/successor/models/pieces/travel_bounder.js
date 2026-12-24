@@ -1,6 +1,6 @@
 // Bounder Toad: a beanbag with eyes on top. Second round, plain as a 3DS mount (see dev/remodel/DETAIL.md): body, eyes, painted face, back legs, front feet.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, THREE, clamp, mix, sstep, TAU } = K;
 const { sin, cos, PI } = Math;
 const LOW = '#2c9a48', TOP = '#66cf52', CREAM = '#fff0c0', INK = '#1d3324', TONGUE = '#ff86a4';
@@ -90,23 +90,23 @@ function apply(M, P) {
 }
 const animate = (g, t, { anim = 'idle' } = {}) => { apply(g.userData.model, pose(t, anim)); };
 
-// ---------- Pip sits in the dip and holds on to the eyes
-function ridden() { const M = make(), g = new THREE.Group(), pip = makePip(); g.add(M.root, pip.root); g.userData = { model: M, pip }; return g; }
+// ---------- Lad sits in the dip and holds on to the eyes
+function ridden() { const M = make(), g = new THREE.Group(), lad = makeLad(); g.add(M.root, lad.root); g.userData = { model: M, lad }; return g; }
 const at = V3(), inv = new THREE.Matrix4();
 function animateRidden(g, t, { anim = 'idle', dt = 1 / 60 } = {}) {
-  const { model: M, pip } = g.userData, P = pose(t, anim), R = pip.joints; apply(M, P); pip.pose(t, 'ride', dt);
+  const { model: M, lad } = g.userData, P = pose(t, anim), R = lad.joints; apply(M, P); lad.pose(t, 'ride', dt);
   g.updateWorldMatrix(true, true); M.J.seat.getWorldPosition(at).applyMatrix4(inv.copy(g.matrixWorld).invert());
-  pip.root.rotation.set(P.pitch * 0.7, 0, 0); pip.root.position.copy(at).add(V3(0, -0.3, -0.02).applyEuler(pip.root.rotation)); R.spine.rotation.x = 0.18 - P.pitch * 0.4 + 0.25 * Math.max(0, P.sq); R.head.rotation.x += -0.1 - P.pitch * 0.3;
+  lad.root.rotation.set(P.pitch * 0.7, 0, 0); lad.root.position.copy(at).add(V3(0, -0.3, -0.02).applyEuler(lad.root.rotation)); R.spine.rotation.x = 0.18 - P.pitch * 0.4 + 0.25 * Math.max(0, P.sq); R.head.rotation.x += -0.1 - P.pitch * 0.3;
   for (const [k, s] of [['L', -1], ['R', 1]]) { R['leg' + k].rotation.set(-0.9, 0, s * 0.85); R['shin' + k].rotation.x = 0.95; R['foot' + k].rotation.set(0.05, s * -0.1, s * -0.7); }
-  g.updateWorldMatrix(true, true); for (const k of ['L', 'R']) pip.reach(k, M.J['grip' + k].getWorldPosition(at).clone());
+  g.updateWorldMatrix(true, true); for (const k of ['L', 'R']) lad.reach(k, M.J['grip' + k].getWorldPosition(at).clone());
 }
 
 const ANIMS = ['idle', 'walk', 'leap', 'swim', 'tongue', 'bounced'];
 export default {
   id: 'travel_bounder', label: 'Bounder Toad', family: 'Mounts', old: 'mount_travel_bounder',
-  blurb: 'Still the round-eyed green toad with a cream belly and a wide flat mouth, now one smooth squashy body on chunky back legs. The warts, saddle and straps are gone: Pip sits in a dip in its back and holds on to its eyes.',
+  blurb: 'Still the round-eyed green toad with a cream belly and a wide flat mouth, now one smooth squashy body on chunky back legs. The warts, saddle and straps are gone: Lad sits in a dip in its back and holds on to its eyes.',
   build: () => make().root, animate, anims: ANIMS,
-  views: [{ label: 'On its own' }, { label: 'Ridden by Pip', build: ridden, animate: animateRidden, anims: ANIMS }],
+  views: [{ label: 'On its own' }, { label: 'Ridden by Lad', build: ridden, animate: animateRidden, anims: ANIMS }],
   hitbox: [
     { type: 'cylinder', size: [0.74, 0.66], pos: [0, 0.07, 0], bouncy: true, note: 'body and seat' },
     { type: 'box', size: [1.06, 0.46, 0.42], pos: [0, 0.66, 0.34], bouncy: true, note: 'eyes' },

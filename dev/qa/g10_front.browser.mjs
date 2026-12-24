@@ -44,11 +44,12 @@ const ready = (pg) => until(pg, () => !!window.app && !!window.__tbFront?.app, 9
 async function shot(pg, name) { try { await pg.screenshot({ path: `${SHOTS}/${name}.png` }); } catch (e) {} }
 // focus the control matching sel by walking with the keyboard only (geometric nav), then press confirm
 async function keyTo(pg, sel, keys, max = 24) {
+  const been = new Set(); // back at a control it already left that way (a tall tile beside two short ones): it goes sideways first
   for (let i = 0; i < max; i++) {
-    const at = await pg.evaluate((sel) => { const c = window.__tbFront?.nav?.current; const t = document.querySelector('.tbf ' + sel); if (!t) return 'missing'; if (c === t || (c && t.contains(c))) return 'here'; const a = c?.getBoundingClientRect(), b = t.getBoundingClientRect(); if (!a) return 'down'; const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2); return Math.abs(dy) > 8 ? (dy > 0 ? 'down' : 'up') : dx > 0 ? 'right' : 'left'; }, sel);
+    const at = await pg.evaluate((sel) => { const c = window.__tbFront?.nav?.current; const t = document.querySelector('.tbf ' + sel); if (!t) return 'missing'; if (c === t || (c && t.contains(c))) return 'here'; const a = c?.getBoundingClientRect(), b = t.getBoundingClientRect(); if (!a) return ['down', 'down', '']; const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2); const across = dx > 0 ? 'right' : 'left', along = dy > 0 ? 'down' : 'up'; return Math.abs(dy) > 8 ? [along, Math.abs(dx) > 8 ? across : along, c.outerHTML] : [across, across, c.outerHTML]; }, sel);
     if (at === 'missing') return false;
     if (at === 'here') return true;
-    await tap(pg, keys[at]);
+    await tap(pg, keys[at[been.has(at[2]) ? 1 : 0]]); been.add(at[2]);
   }
   return false;
 }
@@ -185,7 +186,7 @@ try {
     check('game', 'a level of the game runs', inLevel, await pg.evaluate(() => window.app?.runner?.phase));
     if (inLevel) {
       await pg.evaluate(() => window.app.pauseGame()); await sleep(300);
-      check('game', 'pause card shows Settings + Edit level', await pg.evaluate(() => !document.querySelector('.pause-settings').classList.contains('tb-hidden') && !document.querySelector('.pause-edit').classList.contains('tb-hidden')), '');
+      check('game', 'pause menu offers Settings + Edit level', await pg.evaluate(() => { const p = app.pause, has = (b) => p.focusOn(b) && !b.classList.contains('tb-hidden'); return has(p.editBtn) && has(p.setBtn); }), '');
       await pg.click('.pause-settings'); await sleep(500);
       const ov = await pg.evaluate(() => ({ v: window.__tbFront.visible, o: window.__tbFront.overlay, s: window.__tbFront.screen, top: __tbUi.top()?.id }));
       check('game', 'pause > Settings overlays the pause card', ov.v && ov.o && ov.s === 'settings' && ov.top === 'front', JSON.stringify(ov));
@@ -195,17 +196,17 @@ try {
       check('game', 'Esc -> back to the pause card', !after.v && after.top === 'pause' && after.pause, JSON.stringify(after));
       // Helping Hand (I6): only offered when the game opts in; the switch is per save, the skip shows once runner.canSkip()
       const hh = await pg.evaluate(async () => {
-        const r = window.app.runner, q = (s) => document.querySelector(s), vis = (s) => !q(s).classList.contains('tb-hidden');
+        const r = window.app.runner, q = (s) => document.querySelector(s), p = window.app.pause, helps = () => p.focusOn(p.assistBtn), skips = () => p.focusOn(p.skipBtn);
         const re = () => { window.app.pause.hide(); window.app.pauseGame(); };
-        const o = { none: !vis('.pause-assistrow') };
+        const o = { none: !helps() };
         const old = r.game.options.assist, oldF = r.save.fails; r.game.options.assist = { skipAfter: 2 }; re();
-        o.row = vis('.pause-assistrow'); o.skip0 = vis('.pause-skip'); q('.pause-assist').click(); o.on = r.assistOn();
-        r.save.fails = () => 5; re(); o.skip1 = vis('.pause-skip');
-        r.setAssist(false); r.save.fails = oldF; r.game.options.assist = old; re(); o.after = !vis('.pause-assistrow'); return o;
+        o.skip0 = skips(); o.row = helps(); q('.pause-assist').click(); o.on = r.assistOn();
+        r.save.fails = () => 5; re(); o.skip1 = skips();
+        r.setAssist(false); r.save.fails = oldF; r.game.options.assist = old; re(); o.after = !helps(); return o;
       });
       check('game', 'Helping Hand: hidden unless offered, switch + skip', hh.none && hh.row && !hh.skip0 && hh.on && hh.skip1 && hh.after, JSON.stringify(hh));
       const before = await pg.evaluate(() => JSON.parse(localStorage.getItem('toybox.games.v1') || '{}'));
-      await pg.click('.pause-edit');
+      await pg.evaluate(() => app.pause.focusOn(app.pause.editBtn)); await pg.click('.pause-edit');
       const ed = await until(pg, () => !!window.app?.editor?.active, 30000).then(() => true, () => false);
       await sleep(800);
       const copy = await pg.evaluate(() => { const b = window.__tbGameBoard?.currentGame?.(); return b ? { id: b.id, title: b.title, of: b.copyOf?.id } : null; });

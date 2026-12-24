@@ -106,7 +106,7 @@ function animate(group, t, { anim = 'idle' } = {}) {
     squash(0.2 * j); J.hips.position.y -= 0.14 * sit; J.hips.position.z -= 0.2 * sit; add('hips', -0.2 * sit, 0, tt * 0.13); add('chest', 0.3 * sl - 0.1 * sit * (1 - sl), 0, tt * 0.08 + 0.12 * sl); arms(-0.1 * sl, 0.7 * (sit - sl) + Math.abs(tt) * 0.5 + 0.12 * sl, -0.1 * sl);
     for (const [k, q] of [['L', -1], ['R', 1]]) { J['foot' + k].position.y += 0.34 * sit; J['foot' + k].position.z += 0.42 * sit; J['foot' + k].position.x += q * 0.1 * sit; add('foot' + k, -1.15 * sit, q * 0.2 * sit); }
     crownHop((u - 1.25) / 0.6, 0.7); const c = sstep(1.35, 1.8, u) * back; add('crown', 0.12 * c, 0, -0.5 * c); J.crown.position.x += 0.16 * c; J.crown.position.y -= 0.1 * c; mode = u > 0.1 && u < 0.95 ? 'ouch' : u < 4.8 && u > 0.9 ? 'dizzy' : mode;
-  } else if (anim === 'bounced') { // Pip lands on his head
+  } else if (anim === 'bounced') { // Lad lands on his head
     const u = t % 1.6, k = u < 0.08 ? u / 0.08 : K.jelly(u - 0.08, 2.5, 4); squash(0.26 * k); arms(0, 0.35 * k); crownHop((u - 0.05) / 0.5, 0.25); add('crown', 0, 0, 0.2 * K.jelly(u - 0.1, 2.4, 4)); if (u < 0.6) mode = 'ouch';
   }
   ground(group, J, press); const m = face(mode); if (B.eyes.map !== m) B.eyes.map = m;

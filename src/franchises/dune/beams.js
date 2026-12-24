@@ -170,7 +170,7 @@ class Optic extends Mech {
   turn() { if (this.cd > 0 || bool(this.part, 'locked', false)) return; this.cd = 0.3; this.steps++; this.sfx('switch', { pitch: 0.8 }); this.burst('sparkle', this.world(0, 1.4, 0), { count: 5, color: 0xffd65a }); }
   step(dt, ctx) {
     if (this.cd > 0) this.cd -= dt; if (this.glowT > 0) this.glowT -= dt;
-    if (!bool(this.part, 'locked', false)) { linkInteract(this, ctx, dt, '↻ Rotate'); if (this.cd <= 0 && struckBy(this, ctx, 1.3, 1.2)) this.turn(); }
+    if (!bool(this.part, 'locked', false)) { linkInteract(this, ctx, dt, 'Turn'); if (this.cd <= 0 && struckBy(this, ctx, 1.3, 1.2)) this.turn(); }
     const ch = str(this.part, 'channel', ''); if (ch) { const on = sig(ctx, ch); if (on && !this.prevCh) { this.cd = 0; this.turn(); } this.prevCh = on; }
     const spin = num(this.part, 'spin', 0); if (spin) this.base += (spin * Math.PI / 180) * dt;
     const tgt = this.angle; this.cur += (tgt - this.cur) * Math.min(1, dt * 10); if (Math.abs(tgt - this.cur) < 1e-3) this.cur = tgt;

@@ -47,7 +47,7 @@ try {
   assert.deepEqual(await pg.evaluate(() => { const p = app.editor.placePart(); return [p.scale[0], p.props.$size]; }), [1.6, 'l']); await press('m'); assert.equal(await pg.evaluate(() => '$size' in app.editor.placePart().props), false);
   await pg.evaluate(() => app.editor.setTool('select'));
   // scenery keeps its slider
-  await sel('t'); assert.equal(await pg.evaluate(() => !!app.editor.ui.propsScroll.querySelector('[data-size]')), false);
+  await sel('t'); assert.equal(await pg.evaluate(() => !!app.editor.ui.propsScroll.querySelector('button[data-size]')), false);
 
   // Existence
   await open('existence'); let tx = await text(); assert.match(tx, /Existence/); assert.match(tx, /Starts hidden/); assert.doesNotMatch(tx, /Visibility/); await show('existence'); await shot('existence');
@@ -56,7 +56,7 @@ try {
   assert.equal(await pick().count(), 1); tx = await text(); assert.doesNotMatch(tx, /Camera obstruction|see through\b.*\n.*toggle/); assert.match(await pick().evaluate((s) => s.selectedOptions[0].textContent), /Secret/); await show('camsecret'); await shot('camera-secret');
   const choose = async (label) => { await pick().selectOption({ label }); await pg.waitForTimeout(250); return (await get('sec')).props; };
   let p = await choose('Silhouette only'); assert.deepEqual([p.$camSolid, p.$look], [undefined, { obstruction: 'outline' }]);
-  p = await choose('Solid: Pip is out of sight'); assert.equal(p.$look.obstruction, 'opaque');
+  p = await choose('Solid: Lad is out of sight'); assert.equal(p.$look.obstruction, 'opaque');
   p = await choose('See-through hole + silhouette'); assert.equal(p.$look.obstruction, 'auto');
   p = await choose('Secret: camera never sees past it'); assert.deepEqual([p.$camSolid, p.$look.obstruction], [true, 'opaque']);
   p = await choose('As the level'); assert.deepEqual([p.$camSolid, p.$look], [undefined, undefined]);

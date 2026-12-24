@@ -1,4 +1,5 @@
 import {threads,inherit} from '../game/Threads.js';
+import {mirror,units} from './handheld/mirror.js';
 import {createSaveApi} from '../game/GameSave.js';
 export function storyFor(app){
  const c=app?.world?.ctx,r=c?.gameInfo?.runner;
@@ -7,23 +8,23 @@ export function storyFor(app){
  const save=r?.save||c.save;
  return {r,book,save,t:threads(book,save,c.gameInfo?.levelId||book.testLevel,c.kits?.rpg,c.signals)};
 }
+// laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element
+const CSS=`
+.tbThreads{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;padding:0;border:0;background:none;box-sizing:border-box;--hh:veil #2a2140 .45}.tbThreads[open]{display:grid;place-items:center}.tbThreads::backdrop{background:none}.tbThreads *{box-sizing:border-box}
+.tbThreads .tbpage{width:min(500u,95vw);max-height:92vh;display:flex;flex-direction:column;padding:13u 22u 20u;--hh:sheet violet stars 0}
+.tbThreads header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10u;font-size:22u;font-weight:800;margin-bottom:9u}
+.tbThreads section{min-height:0;overflow-y:auto;display:grid;gap:5u;padding:2u 14u 4u 2u;margin-right:-10u}
+.tbThreads button{border:0;background:none;cursor:pointer;text-align:left;font-size:17u;padding:7u 24u 11u 12u;overflow-wrap:anywhere;--hh:card #fffaf0 paper 7}.tbThreads button:hover,.tbThreads button:focus{outline:0;color:#fffaf0;--hh:band}
+.tbThreads header button{font-size:15u;font-weight:400;padding:4u 10u 7u;--hh:btn #f3dfb6 7}.tbThreads header button:focus,.tbThreads header button:hover{color:#5b3a2b;--hh:btn gold 7}
+.tbThreads article{white-space:pre-wrap;font-size:17u;line-height:1.25;padding:9u 13u 12u;--hh:card #fffaf0 paper 8}.tbThreads strong{display:block;font-size:17u;color:#d1335b;margin-bottom:6u}.tbThreads small{font-size:15u;line-height:1.1;color:#8f6d5b;padding:3u 2u}
+.tbThreads aside{display:flex;gap:5u;flex-wrap:wrap}.tbThreads span{font-size:15u;color:#fff;padding:3u 9u 6u;--hh:btn teal 6}`;
 export function openBook(menu){
  const {r,book,save,t}=storyFor(menu.app());
  const n=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
  const d=menu.storyModal=n('dialog',null,'tbThreads');
  const b=(label,fn,cls)=>{const el=n('button',label,cls);el.onclick=fn;return el};
- d.innerHTML=`<style>
- .tbThreads{width:min(550px,92vw);box-sizing:border-box;padding:0;border:0;border-radius:22px;background:#eff5ff;color:#223659;font:800 16px/1.4 var(--font,sans-serif);overflow-wrap:anywhere;max-height:88vh}
- .tbThreads::backdrop{background:#101a39a3}.tbThreads header{display:flex;align-items:center;justify-content:space-between;background:#25448c;color:white;padding:12px 20px;font-size:21px}
- .tbThreads section{padding:18px;display:grid;grid-template-columns:1fr;gap:10px}
- .tbThreads button{font:inherit;cursor:pointer;color:#1c477e;background:white;border:1px solid #d2e0fb;box-shadow:0 3px #c3d4f0;border-radius:13px;padding:10px 14px;overflow-wrap:anywhere;text-align:left}
- .tbThreads button:hover,.tbThreads button:focus-visible{background:#3567e3;color:white}
- .tbThreads header button{font-size:14px;padding:6px 12px;box-shadow:none}
- .tbThreads article{background:white;padding:16px;border-radius:15px;white-space:pre-wrap;font-weight:600}
- .tbThreads strong{display:block;color:#8150af;margin-bottom:9px}.tbThreads small{color:#526b96}
- .tbThreads aside{display:flex;gap:8px;flex-wrap:wrap}.tbThreads span{background:#ddedff;padding:5px 10px;border-radius:12px;font-size:14px}
- </style>`;
- const head=n('header'),body=n('section');d.append(head,body);
+ if(!document.getElementById('tbThreads-css')){const st=n('style',units(CSS));st.id='tbThreads-css';document.head.append(st)}
+ const head=n('header'),body=n('section'),sheet=n('div',null,'tbpage');sheet.append(head,body);d.append(sheet);const drawn=mirror(d);
  function page(title){
   head.replaceChildren(n('div',title),b('Close',()=>d.close()));body.replaceChildren();d.scrollTop=0;
   queueMicrotask(()=>{if(d.open)body.querySelector('button')?.focus({preventScroll:true})});
@@ -70,5 +71,5 @@ export function openBook(menu){
   if(past.length)body.append(n('small','Memories'));
   for(const s of past)body.append(b(s.title,()=>read(s)));
  }
- home();d.onclose=()=>{menu.storyModal=null;d.remove();menu.navKeys?.clear();menu.nav?.reset()};document.body.append(d);d.showModal();
+ home();d.onclose=()=>{drawn.stop();menu.storyModal=null;d.remove();menu.navKeys?.clear();menu.nav?.reset()};document.body.append(d);d.showModal();
 }

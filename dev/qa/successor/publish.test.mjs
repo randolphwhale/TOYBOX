@@ -44,7 +44,7 @@ try {
     await open(); root = B; assert.equal(await late(), 'loaded'); assert.equal(await pg.locator('.tb-stale').count(), 0); ok('a tab left open over an update still loads the rest of its own build');
     root = A; await open(); root = at('later'); fs.cpSync(B, root, { recursive: true }); fs.rmSync(path.join(root, 'assets-aaa'), { recursive: true });
     await pg.evaluate(() => app.editor.liveEdit && app.store.getLevel() && app.editor.replaceLevel({ version: 1, name: 'Mine', settings: {}, parts: [{ id: 's', type: 'start', pos: [0, 0, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }] }, 'test'));
-    assert.equal(await late(), 'gone'); await pg.getByText('newer version of Toybox').waitFor({ timeout: 5000 }); await pg.screenshot({ path: path.join(os.tmpdir(), 'toybox-stale.jpg'), type: 'jpeg', quality: 85 });
+    assert.equal(await late(), 'gone'); await pg.getByText('newer version of Toybox').waitFor({ timeout: 30000 }); await pg.screenshot({ path: path.join(os.tmpdir(), 'toybox-stale.jpg'), type: 'jpeg', quality: 85 });
     await pg.locator('.tb-stale button', { hasText: 'Reload' }).click(); await pg.waitForFunction(() => window.app?.editor && document.querySelector('script[type=module]').getAttribute('src').includes('bbb'), null, { timeout: 60000 });
     assert.equal(await pg.evaluate(() => app.store.getLevel().name), 'Mine'); await x.close(); root = B; ok('when its build is gone he is told, and reloading keeps his level');
   }

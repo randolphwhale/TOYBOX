@@ -1,7 +1,7 @@
 // Shared parts of the "Level flow" pads (start, entry_point): the sculpted arrow, the pole foot, the bobble, cloth that flutters.
 import { THREE, C, M, extrude, tube, lathe, lump, smooth, mix, sstep, warp } from '../worldkit.js';
 
-export const POLE = [-0.45, -0.45]; // where the pole stands: on the rim, behind Pip's right shoulder
+export const POLE = [-0.45, -0.45]; // where the pole stands: on the rim, behind Lad's right shoulder
 
 // Every painted part shares one white enamel, coloured by its `tone`, so a whole pad is a single draw call.
 export const enamel = () => M(0xffffff, { tex: 'paint', kind: 'gloss', reflect: 0.035 });
@@ -18,7 +18,7 @@ export function padArrow(m, color, trim, top, { s = 1, z = 0.015 } = {}) {
 // Turned collar that plugs the pole into the rim.
 export const poleFoot = (m, y) => m.add(lathe([[0, 0], [0.12, 0], [0.125, 0.05], [0.085, 0.085], [0.075, 0.16], [0.05, 0.17], [0, 0.165]], { seg: 14, fillet: 0.02, steps: 1 }), enamel(), { tone: C.gold, p: [POLE[0], y, POLE[1]] });
 
-// Woolly bobble, like the one on Pip's hat.
+// Woolly bobble, like the one on Lad's hat.
 export const bobble = (m, p, r = 0.095) => m.add(lump(r, { amp: 0.1, f: 5, detail: 2, seed: 4 }), M(C.yellow, { glow: 0.22 }), { p, ao: false });
 
 // Swallow-tail pennant: one sheet of thick cloth cut into a chain of strips. It is modelled mid-wave, so the strips

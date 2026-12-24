@@ -1,6 +1,7 @@
 // realm "Emberhold" mechanisms & contraptions: element fonts (Imbue), anvil (Forge), portcullis, drawbridge, spike pit lid,
 // rune plate (spell switch), torch brazier (lit by fire -> signal), swinging log trap, magic lift, catapult, ballista,
 // arrow wall, banner checkpoint, summoning circle, secret torch lever.
+import { pressHere } from '../../input/pressPrompt.js';
 import { strikeBtn } from '../../input/strike.js';
 import { consumePress } from '../../play/Input.js';
 import * as THREE from 'three';
@@ -366,7 +367,7 @@ class BallistaEnt extends Mech {
     if (this.auto > 0 && (this.autoT -= dt) <= 0) { this.autoT = this.auto; this.fire(); }
     const l = this.playerLocal();
     if (l && l.z < -0.4 && l.z > -2.2 && Math.abs(l.x) < 1.2 && Math.abs(l.y) < 1.2) {
-      if (!this._hint) { this._hint = true; toast(ctx, 'Ballista: press attack to fire!'); }
+      if (this.cd <= 0) pressHere(ctx, this, 'Fire');
       const inp = ctx.input || {}; if ((strikeBtn(inp)?.pressed || inp.action?.pressed) && this.cd <= 0) { consumePress(inp); consumePress(inp, 'attack'); consumePress(inp, 'spin'); this.fire(); }
     }
   }

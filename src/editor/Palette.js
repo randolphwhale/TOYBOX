@@ -557,7 +557,7 @@ export const paletteMethods = {
     return h('button', { class: 'tb-tile' + (d.isTemplate ? ' tpl' : '') + (ed.placeType === d.id && ed.tool !== 'select' ? ' on' : '') + (maxed ? ' maxed' : '') + (locked ? ' locked' : ''), dataset: { id: d.id }, 'aria-label': d.label || d.id,
       onclick: () => { if (locked) return this.lockedClick(d); if (ed.placeType === d.id && (ed.tool === 'place' || ed.tool === 'paint')) return; ed.pickType(d.id); },
       oncontextmenu: (e) => { e.preventDefault(); if (!d.isTemplate) ed.toggleFav(d.id); },
-      onpointerdown: (e) => { if (!locked && e.button === 0) this.paletteDrag = { id: d.id, x: e.clientX, y: e.clientY, moved: false }; },
+      onpointerdown: (e) => { if (!locked && e.button === 0) this.paletteDrag = { id: d.id, x: e.clientX, y: e.clientY, moved: false, keep: ed.selection.size && this.propsScroll.querySelector('[data-inside-drop]') ? [...ed.selection] : null }; },
       onmouseenter: () => this.setInfo(d), onmouseleave: () => this.setInfo(null) },
     this.thumbEl(d), h('span', { class: 'tb-tile-label' }, d.label || d.id), d.max ? h('span', { class: 'tb-badge' }, 'max ' + d.max) : null,
     d.isTemplate ? h('span', { class: 'tb-badge tpl' + (d.isStamp ? ' stamp' : '') + (d.userStamp ? ' mine' : ''), 'data-tip': d.parts.length + ' parts' }, d.userStamp ? 'yours' : d.parts.length + (d.isStamp ? '' : ' parts')) : null,

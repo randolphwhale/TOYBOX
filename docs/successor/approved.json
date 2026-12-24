@@ -1,0 +1,118 @@
+{
+ "land_acorn": {
+  "date": "2026-12-23",
+  "words": "The acorn and donut have become good."
+ },
+ "land_donut": {
+  "date": "2026-12-24",
+  "words": "The acorn and donut have become good. [...] Galaxy-style: yes."
+ },
+ "land_log": {
+  "date": "2026-12-24",
+  "words": "yes, log and cone are good. [...] Galaxy-style: yes."
+ },
+ "land_cone": {
+  "date": "2026-12-23",
+  "words": "yes, log and cone are good."
+ },
+ "base_crate": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
+ "wooden_crate": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
+ "_crate": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
+ "gear_base_wooden_sword": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
+ "gear_wooden_sword": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
+ "_sword": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
+ "tree": {
+  "date": "2026-12-23",
+  "words": "I sort of like all of the top two rows, although remove the fruit. [...] I sort of want you to just add all six, so players can vary their forests"
+ },
+ "land_tree": {
+  "date": "2026-12-23",
+  "words": "I sort of like all of the top two rows, although remove the fruit. [...] I sort of want you to just add all six, so players can vary their forests"
+ },
+ "spring": {
+  "date": "2026-12-23",
+  "words": "Spring and door are good"
+ },
+ "spring_pad": {
+  "date": "2026-12-23",
+  "words": "Spring and door are good"
+ },
+ "locked_door": {
+  "date": "2026-12-23",
+  "words": "Spring and door are good",
+  "later": "2026-12-24, gallery note: \"almost good. maybe instead of those cartoony drawn on slightly curved line segments, there can be a *little* more subtle of a wood appearance?\" Then chose \"Yes, use it\" on a card showing the subtler wood. Then: \"can you generate me a wood door option where the planks of wood are modeled, instead of being separated by merely drawn lines?\" and chose \"Modeled planks\" on a card showing it."
+ },
+ "padlock_door": {
+  "date": "2026-12-23",
+  "words": "Spring and door are good",
+  "later": "2026-12-24, gallery note: \"almost good. maybe instead of those cartoony drawn on slightly curved line segments, there can be a *little* more subtle of a wood appearance?\" Then chose \"Yes, use it\" on a card showing the subtler wood. Then: \"can you generate me a wood door option where the planks of wood are modeled, instead of being separated by merely drawn lines?\" and chose \"Modeled planks\" on a card showing it."
+ },
+ "home_f_base_lectern": {
+  "date": "2026-12-23",
+  "words": "I should say that the lectern is good except for the fact that there's stuff in the book"
+ },
+ "changing_room": {
+  "date": "2026-12-24",
+  "words": "Yes"
+ },
+ "clothes_item": {
+  "date": "2026-12-24",
+  "words": "Yes"
+ },
+ "bush": {
+  "date": "2026-12-24",
+  "words": "Sure, this is the one. Only thing is the color palette, I think the bush should be darker overall. You can do that and add it right away"
+ },
+ "land_bush": {
+  "date": "2026-12-24",
+  "words": "Sure, this is the one. Only thing is the color palette, I think the bush should be darker overall. You can do that and add it right away"
+ },
+ "sneak_bush_hideout": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "bush_hideout": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "brick_block": {
+  "date": "2026-12-24",
+  "words": "The new would be good, but you unnecessarily added some liek extra cracks and so on onto it; without those, it's good"
+ },
+ "home_noticeboard": {
+  "date": "2026-12-24",
+  "words": "Fine, but nothing on the paper, no line or fish"
+ },
+ "village_noticeboard": {
+  "date": "2026-12-24",
+  "words": "Fine, but nothing on the paper, no line or fish"
+ },
+ "lass": {
+  "date": "2026-12-24",
+  "words": "Yes, add",
+  "later": "2026-12-24, chose the fringe \"1B. The sweep, shaped a bit more\" from four on a card."
+ },
+ "gravity_shape": {
+  "date": "2026-12-24",
+  "words": "Yes.",
+  "later": "Answer to: \"If the camera and the new field look feel right, shall both go into the main game?\""
+ }
+}

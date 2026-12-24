@@ -4,11 +4,14 @@
 // Editor code (Wave 2 Rules panel, Wire tool) should read TRIGGERS / ACTIONS from here (labels, slots, default repeat, family).
 import { RULE_TRIGGERS, RULE_ACTIONS } from '../core/constants.js';
 import { DISPLAYS } from '../game/systemsList.js';
+import { EFFECT_KINDS, effectText } from '../play/effects.js';
+import { clothesName } from '../play/player/ladwear.js';
+export const CLOTHES_HOW = { on: 'puts on', off: 'takes off', own: 'gets', lost: 'loses' };
 const DISPLAY_NAMES = Object.fromEntries(DISPLAYS.map((d) => [d.id, d.label]));
 
 // P2 additions (rules_vocab.md 3.1 / 4.2), implemented by Rules.js. timerEnd pairs with the timerShow action.
-export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed'];
-export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves'];
+export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed', 'clothes'];
+export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves', 'effect', 'effectOff', 'wear', 'takeOff', 'ownClothes', 'loseClothes', 'openWardrobe'];
 export const ALL_TRIGGERS = [...new Set([...RULE_TRIGGERS, ...EXTRA_TRIGGERS])];
 export const ALL_ACTIONS = [...new Set([...RULE_ACTIONS, ...EXTRA_ACTIONS])];
 // W4K: typed rule-panel slots of kit actions (actions.js registerAction(id, fn, ui) fills it; the Rules panel reads it)
@@ -16,7 +19,7 @@ export const ACTION_UI_SPECS = Object.create(null);
 
 // Switch-style triggers repeat by default ("Every time"); reward-style ones fire once (rules_vocab.md 2 / 3 / 6.5).
 export const REPEATS = new Set(['every', 'collectedAny', 'enter', 'leave', 'stoodOn', 'hit', 'channelOn', 'channelOff', 'itemHeld', 'talkedTo',
-  'controlMode', 'moverArrived', 'checkpoint', 'heroHurt', 'heroDown', 'delivered', 'enemyEnters', 'powerChanged', 'timeOfDay', 'timerEnd', 'varChanged', 'moveUsed']);
+  'controlMode', 'moverArrived', 'checkpoint', 'heroHurt', 'heroDown', 'delivered', 'enemyEnters', 'powerChanged', 'timeOfDay', 'timerEnd', 'varChanged', 'moveUsed', 'clothes']);
 export const defaultOnce = (on) => !REPEATS.has(on);
 
 // Trigger families (card picker grouping) and the slot keys each trigger reads.
@@ -50,6 +53,7 @@ export const TRIGGERS = {
   enemyEnters: { fam: 'Places', label: 'any of GROUP enters ZONE', slots: ['group', 'zone'] },
   inOrder: { fam: 'Switches', label: 'GROUP are hit in order', slots: ['group', 'how'] },
   allAtOnce: { fam: 'Switches', label: 'all of GROUP are stood on at once', slots: ['group', 'how'] },
+  clothes: { fam: 'Game', label: 'the hero changes clothes', slots: ['value', 'how'] },
   powerChanged: { fam: 'Game', label: 'the hero gets a power', slots: ['power', 'lost'] },
   timeOfDay: { fam: 'Time', label: 'the clock reaches HOUR', slots: ['value'] },
   seen: { fam: 'Story', label: 'GROUP first comes into view', slots: ['group', 'dist'] },
@@ -132,6 +136,7 @@ export function describeTrigger(w = {}) {
     case 'enemyEnters': return `When any of ${g} enters ${q(w.zone)}`;
     case 'inOrder': return `When ${g} are ${w.how === 'stoodOn' ? 'stood on' : w.how === 'collected' ? 'collected' : 'hit'} in order`;
     case 'allAtOnce': return `When all of ${g} are ${w.how === 'lit' ? 'lit' : w.how === 'active' ? 'there' : 'stood on'} at the same time`;
+    case 'clothes': return `When the hero ${CLOTHES_HOW[w.how] || CLOTHES_HOW.on} ${w.value ? clothesName(w.value) : 'any clothes'}`;
     case 'powerChanged': return `When the hero ${w.lost ? 'loses' : 'gets'} ${w.power || w.value ? 'the power ' + q(w.power ?? w.value) : 'a power'}`;
     case 'calendar': return 'When the calendar matches ' + q(w.value);
     case 'newDay': return w.n ? `When day ${w.n} begins` : 'When a new day begins';
@@ -175,6 +180,13 @@ export function describeAction(a = {}) {
     case 'take': s = `take ${a.n ?? 1} x ${q(a.value ?? a.item)} from the hero`; break;
     case 'heal': s = `heal the hero by ${a.value ?? 1}`; break;
     case 'knack': s = `${a.on === false ? 'take away' : 'teach the hero'} the ${q(a.value ?? a.name)} move`; break;
+    case 'effect': s = `change the hero: ${effectText([{ id: a.effect, value: a.value }]) || '?'}` + (+a.seconds > 0 ? ` for ${sec(a.seconds, 0)}` : ''); break;
+    case 'effectOff': s = `end the change to ${(EFFECT_KINDS[a.effect]?.label || '?').toLowerCase()}`; break;
+    case 'wear': s = `put ${clothesName(a.value)} on the hero`; break;
+    case 'takeOff': s = `take ${clothesName(a.value)} off the hero`; break;
+    case 'ownClothes': s = `add ${clothesName(a.value)} to the wardrobe` + (a.wear ? ' and put it on' : ''); break;
+    case 'loseClothes': s = `take ${clothesName(a.value)} out of the wardrobe`; break;
+    case 'openWardrobe': s = 'open the wardrobe' + (a.outfits?.length ? ` with ${a.outfits.map((o) => clothesName('outfit:' + o)).join(', ')}` : '') + (a.outfits?.length && a.must !== false ? ' for one choice' : ''); break;
     case 'comboMove': s = `${a.on === false ? 'stop' : 'let'} the hero ${q(moveName(a.next))} after a ${q(moveName(a.from))}`; break;
     case 'jumpSize': s = `make the ${q(moveName(a.value))}` + (+a.h > 0 ? ` ${+a.h} m high` : '') + (+a.d > 0 ? `${+a.h > 0 ? ' and' : ''} ${+a.d} m far` : '') + (+a.h > 0 || +a.d > 0 ? '' : ' its usual size'); break;
     case 'resetMoves': s = 'give the hero back this level\'s own moves'; break;
@@ -222,6 +234,8 @@ export function describeCondition(c = {}) {
   else if (c.channel != null) s = `signal ${c.channel} is ${c.on === false ? 'off' : 'on'}`;
   else if (c.group != null && c.state) s = `${grp(c.group)} is ${c.state}`;
   else if (c.group != null) { const which = c.gone ? 'gone' : c.collected != null ? 'collected' : c.defeated != null ? 'defeated' : 'still there'; s = `${c.n ?? c.value ?? 1} or more of ${grp(c.group)} are ${which}`; }
+  else if (c.wearing != null) s = `the hero is ${c.is === false ? 'not ' : ''}wearing ${clothesName(c.wearing)}`;
+  else if (c.owns != null) s = `the hero ${c.is === false ? 'does not own' : 'owns'} ${clothesName(c.owns)}`;
   else if (c.power != null) s = `the hero has the power ${c.power}`;
   else if (c.ability != null) s = `the hero ${c.has === false ? 'does not have' : 'has'} the ability ${c.ability}`;
   else if (c.day != null) s = 'it is day ' + q(c.day);

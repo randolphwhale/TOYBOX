@@ -119,7 +119,7 @@ export const CLASS_PARTS = {
 export const CATS = { paint: PAINTS, wheels: WHEELS, engine: ENGINES, exhaust: EXHAUSTS, horn: HORNS, nitro: NITRO, part: CLASS_PARTS };
 export const ROWS = [
   { key: 'paint', label: 'Paint' }, { key: 'wheels', label: 'Wheels' }, { key: 'engine', label: 'Engine' },
-  { key: 'exhaust', label: 'Exhaust' }, { key: 'horn', label: 'Horn' }, { key: 'nitro', label: 'Nitro' }, { key: 'part', label: 'Class part' },
+  { key: 'exhaust', label: 'Exhaust' }, { key: 'horn', label: 'Horn' }, { key: 'nitro', label: 'Nitro' }, { key: 'part', label: 'Class' },
 ];
 export const STATS = [['top', 'Top speed'], ['accel', 'Acceleration'], ['handling', 'Handling'], ['boost', 'Boost']];
 const STAT_MAX = { top: 1.45, accel: 1.75, handling: 1.7, boost: 1.75 };

@@ -3,7 +3,7 @@
 // top bracket, and the brackets are tied together along the top (bunting, moulding or beam), so the box reads as one light stage.
 //   poles(m, size, [colour, colour])        corner poles, fixed thickness and stripe size
 //   bunting(m, size, colours) / topRails(m, size, tone, opts)   the top edges
-//   paperPip(m, node, { back })             Pip cut out of card, in profile, running to +X; both sides printed. 1.85 m tall, feet at y = 0
+//   paperLad(m, node, { back })             Lad cut out of card, in profile, running to +X; both sides printed. 1.85 m tall, feet at y = 0
 //   rig(size, scale, up, down) + flyBar()   how the emblem hangs from a bar across the top (or stands on it when the zone is low)
 //   lighten(m)                              cheaper ribbon pins: on a 16 m zone they were a third of all triangles
 //   GLYPH / glyph()                         flat symbols that can be painted on the floor and raised on a card
@@ -55,9 +55,9 @@ export function flyBar(m, R, node, tone) { // call after zone(): puts the emblem
 export const cord = (m, node, a, b, r = 0.018) => m.add(tube([a, b], r, r, { seg: 5, rings: 1, caps: false }), toyMat(), { in: node, tone: CREAM, ao: false, shadow: false });
 export function lighten(m) { const cap = lathe([[0.1, 0], [0.085, 0.045], [0, 0.062]], { seg: 7, fillet: 0, cos: -1 }).toNonIndexed(), b = new THREE.Box3(); for (const it of m.items) { if (it.g.attributes.position.count !== 135) continue; b.setFromBufferAttribute(it.g.attributes.position); const x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2, c = it.g.attributes.color.array, g = cap.clone().translate(x, b.min.y, z), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c[0], c[1], c[2]], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); it.g = g; } }
 
-// ------------------------------------------------------------------ Pip, cut out of card
+// ------------------------------------------------------------------ Lad, cut out of card
 const oval = (g, x, y, a, b = a, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, TAU); g.fill(); };
-export function drawPip(g) { // metres, y up, feet at 0, running to +X
+export function drawLad(g) { // metres, y up, feet at 0, running to +X
   const F = (c) => { g.fillStyle = c; }, limb = (c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
   // far arm and leg
   limb('#e0701f', 0.13, [-0.08, 0.72], [-0.32, 0.62]); F('#ffd84a'); oval(g, -0.38, 0.6, 0.095, 0.085, 0.4);
@@ -78,16 +78,16 @@ export function drawPip(g) { // metres, y up, feet at 0, running to +X
   F('#21c6b3'); g.beginPath(); g.moveTo(-0.33, 1.36); g.bezierCurveTo(-0.32, 1.6, -0.2, 1.72, -0.2, 1.72); g.bezierCurveTo(0.1, 1.72, 0.32, 1.56, 0.36, 1.38); g.closePath(); g.fill();
   limb('#ffffff', 0.06, [-0.31, 1.43], [0, 1.46], [0.34, 1.44]); limb('#0f9c8c', 0.15, [-0.31, 1.33], [0, 1.36], [0.33, 1.35]); F('#ffd23f'); oval(g, -0.235, 1.755, 0.105);
 }
-const PIPX = [-0.7, 0.58], PIPY = [-0.04, 1.96]; // the printed sheet, metres
-const pipSheet = () => picture('theatre-pip', 256, 400, (g, w, h) => { g.fillStyle = '#fff6e2'; g.fillRect(0, 0, w, h); const k = w / (PIPX[1] - PIPX[0]), q = h / (PIPY[1] - PIPY[0]); g.setTransform(k, 0, 0, -q, -PIPX[0] * k, h + PIPY[0] * q); drawPip(g); g.setTransform(1, 0, 0, 1, 0, 0); });
+const LADX = [-0.7, 0.58], LADY = [-0.04, 1.96]; // the printed sheet, metres
+const ladSheet = () => picture('theatre-lad', 256, 400, (g, w, h) => { g.fillStyle = '#fff6e2'; g.fillRect(0, 0, w, h); const k = w / (LADX[1] - LADX[0]), q = h / (LADY[1] - LADY[0]); g.setTransform(k, 0, 0, -q, -LADX[0] * k, h + LADY[0] * q); drawLad(g); g.setTransform(1, 0, 0, 1, 0, 0); });
 const CUT = [[-0.38, 0.03], [-0.13, 0.17], [-0.03, 0.3], [0.05, 0.18], [0.08, -0.01, 0.05], [0.53, -0.01, 0.06], [0.53, 0.18, 0.08], [0.34, 0.36], [0.31, 0.53], [0.53, 0.62], [0.51, 0.8, 0.08], [0.33, 0.83], [0.4, 0.97], [0.5, 1.08, 0.07], [0.43, 1.24], [0.45, 1.44, 0.1], [0.2, 1.68, 0.2], [-0.08, 1.78], [-0.2, 1.92, 0.1], [-0.4, 1.83, 0.09], [-0.36, 1.6], [-0.44, 1.38, 0.1], [-0.43, 1.06, 0.1], [-0.61, 1.0, 0.05], [-0.62, 0.78, 0.05], [-0.38, 0.72], [-0.52, 0.6, 0.08], [-0.4, 0.47, 0.06], [-0.3, 0.44], [-0.53, 0.32, 0.08], [-0.5, 0.1, 0.08]];
-export function paperPip(m, node, { s = 1, p = [0, 0, 0], flat = false } = {}) {
+export function paperLad(m, node, { s = 1, p = [0, 0, 0], flat = false } = {}) {
   const o = { in: node, s, p, shadow: false }, T = 0.07;
   m.add(extrude(CUT, T, { bevel: 0.018, bseg: 1, steps: 1, round: 0.06 }), toyMat(), { ...o, tone: CREAM, ao: false });
   const pts = roundPath(CUT, 0.06, 1).map((q) => new THREE.Vector2(q[0], q[1])), mid = pts.reduce((a, q) => a.add(q), new THREE.Vector2()).divideScalar(pts.length);
   const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map((q) => { const dx = q.x - mid.x, dy = q.y - mid.y, l = Math.hypot(dx, dy); return new THREE.Vector2(q.x - dx / l * 0.022, q.y - dy / l * 0.022); }))), P = g.attributes.position, u = g.attributes.uv;
-  for (let i = 0; i < P.count; i++) u.setXY(i, (P.getX(i) - PIPX[0]) / (PIPX[1] - PIPX[0]), (P.getY(i) - PIPY[0]) / (PIPY[1] - PIPY[0]));
-  const mat = M(0xffffff, { tex: pipSheet(), glow: 0.12 }), back = g.clone(), ix = back.index; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, a); } back.computeVertexNormals();
+  for (let i = 0; i < P.count; i++) u.setXY(i, (P.getX(i) - LADX[0]) / (LADX[1] - LADX[0]), (P.getY(i) - LADY[0]) / (LADY[1] - LADY[0]));
+  const mat = M(0xffffff, { tex: ladSheet(), glow: 0.12 }), back = g.clone(), ix = back.index; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, a); } back.computeVertexNormals();
   m.add(g, mat, { ...o, p: [p[0], p[1], p[2] + s * (T / 2 + 0.004)], ao: false }); if (!flat) m.add(back, mat, { ...o, p: [p[0], p[1], p[2] - s * (T / 2 + 0.004)], ao: false });
 }
 

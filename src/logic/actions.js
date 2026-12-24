@@ -7,6 +7,7 @@
 // (doors animate open, NPCs talk ...). Otherwise the generic behaviour below applies, so EVERY part can be wired without custom code.
 import * as THREE from 'three';
 import { POWERUPS } from '../play/powerups.js';
+import { EFFECT_KINDS } from '../play/effects.js';
 import { cutsceneUI } from '../ui/hud/cutscene.js';
 import { npcHub } from '../systems/npc.js';
 import { centreOf } from './zones.js';
@@ -198,6 +199,18 @@ export const ACTIONS = {
   },
   knack(X, a) { const n = String(a.value ?? a.name ?? a.move ?? '').trim(); if (n) X.ctx.player?.setMove?.(n, a.on !== false, { rule: true }); },
   // follow-ups and jump sizes (play/player/moveset.js); they last until the level restarts, a reset, or another rule
+  // a change to the hero (play/effects.js). Without a time it stays, and giving it again adds to it; with one it runs out, and giving it again starts the time anew
+  effect(X, a) {
+    const id = String(a.effect ?? ''), secs = num(a.seconds, 0), v = num(a.value, 0), E = X.ctx.effects; if (!E || !EFFECT_KINDS[id]) return;
+    if (secs > 0) E.set('rule:' + id + ':timed', [{ id, value: v }], { secs }); else E.add('rule:' + id, id, v);
+  },
+  effectOff(X, a) { const id = String(a.effect ?? ''); X.ctx.effects?.clear('rule:' + id); X.ctx.effects?.clear('rule:' + id + ':timed'); },
+  // Lad's clothes (systems/wardrobe.js). value: 'hat:cap' or 'outfit:<id>'
+  wear(X, a) { X.ctx.wardrobe?.putOn(String(a.value ?? ''), a.colours || null); },
+  takeOff(X, a) { X.ctx.wardrobe?.takeOff(String(a.value ?? '')); },
+  ownClothes(X, a) { X.ctx.wardrobe?.give(String(a.value ?? ''), { colours: a.colours || null, wear: !!a.wear }); },
+  loseClothes(X, a) { X.ctx.wardrobe?.take(String(a.value ?? '')); },
+  openWardrobe(X, a) { const pick = Array.isArray(a.outfits) ? a.outfits : []; X.ctx.wardrobe?.open({ pick, must: pick.length > 0 && a.must !== false }); },
   comboMove(X, a) { if (a.from && a.next) X.ctx.player?.setChain?.(String(a.from), String(a.next), a.on !== false); },
   jumpSize(X, a) { const h = num(a.h, 0), d = num(a.d, 0); X.ctx.player?.setJump?.(String(a.value ?? a.jump ?? 'jump'), h > 0 || d > 0 ? { ...(h > 0 ? { h } : {}), ...(d > 0 ? { d } : {}) } : null); },
   resetMoves(X) { X.ctx.player?.resetMoveset?.(); },

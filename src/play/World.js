@@ -112,12 +112,14 @@ import { createTeams } from '../systems/teams.js';
 import { createStealth } from '../systems/stealth.js';
 import { createPals } from '../systems/pals.js';
 import { createHazards } from '../systems/hazards.js';
+import { createInside } from '../systems/inside.js';
 import { director } from '../systems/director.js';
 import { mutators } from '../systems/mutators.js';
 import { installHitDispatch } from './Actor.js';
 import { createBossBar } from './bossBar.js';
 import { joinTerrain } from '../terrain/joins.js';
 import { batchStatic } from './staticBatch.js';
+import { pinGround } from '../gfx/pinGround.js';
 import { createActorBatcher } from '../gfx/actorBatch.js';
 import { createRng, hashSeed } from '../core/rng.js';
 import { createMotion } from '../motion/Mover.js';
@@ -130,6 +132,8 @@ import { createRewind } from './rewind.js';
 import { installKits } from '../kits/load.js';
 import { sceneryType } from '../game/systems.js';
 import { createDisplays } from './displays.js';
+import { createEffects } from './effects.js';
+import { createWardrobe } from '../systems/wardrobe.js';
 import { toughen } from '../systems/toughness.js';
 import { Rides } from './bouncy.js';
 import { attachFixtures } from '../systems/fixtures.js'; // sit, sleep, read
@@ -207,6 +211,7 @@ export class World {
     this.events.on('respawn', () => this.input?.resetForSpawn?.());
     this.events.on('dialogue', (d) => { this._dlgOpen = !!d?.open; });
     this.events.on('playerHurt', (d) => { if (d?.amount > 0) this._requestHitstop(0.06); }); // R3-C: the world freezes a beat when the hero is hit
+    this.events.on('enemyDied', (d) => { if (d?.entity) this.ctx.inside?.fire(d.entity, 'defeated'); });
     this.events.on('enemyDied', (d) => { if (d?.style === 'squash') this._requestHitstop(0.035); }); // ... and on a stomp / pound kill
     prepareJourney(this.ctx,this.ctx.save);
     this._buildSystems();
@@ -227,10 +232,14 @@ export class World {
     this.gravity=this.entities.some(gravityPart)?new Gravity(this):null;
     this.pipes=pipeNetwork(this);
     this.borrow=this.ctx.borrow=this.level.ext?.view?.possession?new Possession(this):null;
+    this._dress();
     this._afterBuild();
     this.ctx.journey?.restore();
+    this.ctx.wardrobe?.rearm();
     try { this.camera.snapBehind?.(); } catch (e) {}
   }
+  // what Lad wears and owns: before _afterBuild, whose "level starts" rules may dress him; before the journey gives back his hearts (clothes may add some), and his outfit's weapons after his own
+  _dress(before = null) { try { this.ctx.wardrobe = createWardrobe(this.ctx, before); } catch (e) { console.error('[World] wardrobe', e); this.ctx.wardrobe = null; } }
   // R3-C feel: hitstop requests are capped at 0.1 s and cannot chain into a stutter: a new freeze only starts 0.15 s after
   // the previous one started (a bigger request inside that window may still lengthen the current freeze up to its own size).
   _requestHitstop(t) {
@@ -254,6 +263,7 @@ export class World {
     try { this.ctx.tide?.scanFloats?.(); } catch (e) { console.error('[World] tide', e); }
     try { const c = this.ctx.clock; if (c) { c._halo?.dispose(); c._halo = buildNightHalos(this); } } catch (e) { console.error('[World] halos', e); }
     try { this.ctx.mutators?.start?.(); } catch (e) { console.error('[World] mutators', e); } // settings.mutators
+    for (const e of this.entities) if (!e._static && e.object3D) pinGround(e.object3D); // the ground's tint moves with a piece that moves
     // W5: merge static scenery into per-chunk batches (play/staticBatch.js); settings.noBatch disables it
     this._partition=null;
     if (!this.level.settings.noBatch && this.deps.scene) { try { this._batch = batchStatic(this); } catch (e) { console.error('[World] static batch', e); this._batch = null; } }
@@ -408,6 +418,8 @@ export class World {
     this._disposeSystems(); // previous run's systems (restart)
     this.rewind.reset(); this.rewind.add({ name: 'random', get: () => [ctx.rng, ctx.rng?.state?.()], set: ([r, a]) => { r?.setState?.(a); } });
     ctx.hitHooks = []; ctx.targetProvider = null;
+    ctx.effects = createEffects(ctx); // what clothes, rules, abilities and modifiers change about Lad
+    this.rewind.add({ name: 'effects', get: () => ctx.effects.image(), set: (img) => ctx.effects.restore(img) });
     ctx.displays = createDisplays(ctx); // Systems & displays: a restart forgets what rules showed or hid
     this.rewind.add({ name: 'displays', get: () => new Map(ctx.displays.ruled), set: (m) => { ctx.displays.ruled.clear(); for (const [k, v] of m) ctx.displays.ruled.set(k, v); ctx.displays.version++; } });
     ctx.combat = safe('combat', () => createCombat(ctx), { meleeArc: () => [], fire: () => null, explode() {}, aimRay: () => null });
@@ -455,6 +467,7 @@ export class World {
     reg('pals', 'pals', () => createPals(ctx), 'post', true);
     reg('hazards', 'hazards', () => createHazards(ctx), 'post', true); // kart hazard pieces act on walkers / class vehicles / enemies too
     reg('rules', 'rules', () => createRules(ctx), 'post', true);
+    reg('inside', 'inside', () => createInside(ctx), 'post', true); // pieces that hold other pieces (after the rules, which it asks about groups)
     reg('musicDirector', 'music', () => music, 'pre'); // Beat Clock first in each substep; adaptive layers in frameUpdate
     // V1-11: soft blob shadows + actor shadow-casting policy (render side only)
     if (this.deps.scene) reg('blobShadows', 'blobShadows', () => createBlobShadows(ctx), 'post');
@@ -544,6 +557,7 @@ export class World {
     this.entities.push(e);
     if (e.id) this.byId.set(e.id, e);
     if (this._built) this._v3Entity(e);
+    if (e.part?.props?.$inside) this.ctx.inside?.add(e);
     this.events.emit('entitySpawned', e);
   }
   _place(e) {
@@ -606,6 +620,7 @@ export class World {
     if (this._spawnQ.length) { const q = this._spawnQ; this._spawnQ = []; for (const e of q) { this._register(e); if (e.alive === false) this._despawnQ.push(e); } }
     if (this._despawnQ.length) {
       const q = this._despawnQ; this._despawnQ = [];
+      if (this._joins && q.length > 1) { for (const e of q) this._joins.touch(e); this._joins.update(); } // a wall that loses many blocks at once is redrawn once
       for (const e of q) this._remove(e);
       this._prune(q);
     }
@@ -841,7 +856,7 @@ export class World {
   _substep(h, first) {
     const ctx = this.ctx;
     this._inSubstep = true;
-    this.game.recover(h);
+    this.game.recover(h); this.ctx.effects.tick(h);
     ctx.time += h; ctx.tick++;
     if (!this.game.finished) this.game.time += h;
     if (this._lavaCd > 0) this._lavaCd -= h;
@@ -861,7 +876,7 @@ export class World {
     const stop = this._hitstop > 0; if (stop) this._hitstop -= h;
     if ((this._actT -= h) <= 0) { this._actT = 0.2; this._classify(); }
     this._tickSystems('pre', h);
-    this.gravity?.tick();
+    this.gravity?.tick(h);
     const sub = ++this._subN, paused = ctx.paused;
     // Hitstop freezes motion, but the input edges are still cleared below.
     // Give possession a chance to consume a tap during those frames.
@@ -993,8 +1008,8 @@ export class World {
     }
     const D = this._dyn;
     for (let r = 0; r < D.length; r++) {
-      const R = D[r], cs = R.cs; if (!cs.length) continue;
-      const e = R.e; if (e.alive === false) continue;
+      const R = D[r], cs = R.cs, e = R.e; if (!cs.length && !e.movesAir) continue; // a pull on the move carries its air (gravity.js)
+      if (e.alive === false) continue;
       const pos = R.pos, lp = R.lp, s = R.scale, ls = R.ls, yaw = e.yaw;
       const tq = e._colTilt || null; // p2_moving: a $motion tilt (hinge / pendulum / spin about a level axis) moves the material too
       const moved = pos.x !== lp.x || pos.y !== lp.y || pos.z !== lp.z || yaw !== e._ly || s.x !== ls.x || s.y !== ls.y || s.z !== ls.z || tq !== (e._lq || null);
@@ -1150,6 +1165,7 @@ export class World {
             continue;
           }
           if (B.pos.y >= A.pos.y + ha || A.pos.y >= B.pos.y + (bb.height ?? 1)) continue;
+          if (A.rec?.shape === 'box' && B.rec?.shape === 'box' && A.isProp && B.isProp) continue; // crates stack and jostle by their own flat sides (systems/props.js)
           let d = Math.hypot(dx, dz), nx, nz;
           if (d < 1e-4) { const ang = (i * 2.399 + B._si) % 6.283; nx = Math.cos(ang); nz = Math.sin(ang); d = 0; } else { nx = dx / d; nz = dz / d; }
           const push = Math.min(maxPush, (rr - d) * 0.5);
@@ -1293,7 +1309,7 @@ export class World {
       if (this._deathT >= RESPAWN_DELAY) this._respawnPlayer();
     } else if (this._wasDead) { // respawned by someone else (PlayerController's own timer)
       this._wasDead = false;
-      if (this.game.hearts <= 0) this.game.hearts = this.game.maxHearts;
+      if (this.game.hearts <= 0) this.game.fillHearts();
       if (this._timeDeath) { this._timeDeath = false; this.game.time = 0; }
     }
   }
@@ -1308,7 +1324,7 @@ export class World {
     if (undone) { held = p.loadout?.carry?.item || null; ride = p.mounted; }
     const cp = this.game.respawnPoint?.() || this.spawnPoint; // S2 sweep: live / safe checkpoint (GameState.respawnPoint)
     this.game.wound=0;
-    this.game.hearts = this.game.maxHearts;
+    this.game.fillHearts();
     if (this._timeDeath) { this._timeDeath = false; this.game.time = 0; }
     this._wasDead = false; this._deathT = 0; this._prevOverlaps.clear();
     try {
@@ -1323,7 +1339,7 @@ export class World {
   restart() {
     if (this._disposed) return;
     this._rulesTearing = true; // mass removal is not "collected" / "defeated" (logic/Groups ignores removals meanwhile)
-    this._inSubstep = false;
+    this._inSubstep = false; const worn = this.ctx.wardrobe;
     this._disposeBatch();
     for (const e of this.entities.concat(this._spawnQ)) this._remove(e);
     this.entities = []; this.byId.clear(); this._spawnQ = []; this._despawnQ = [];
@@ -1339,8 +1355,10 @@ export class World {
     this.gravity=this.entities.some(gravityPart)?new Gravity(this):null;
     this.pipes=pipeNetwork(this);
     this.borrow=this.ctx.borrow=this.level.ext?.view?.possession?new Possession(this):null;
+    this._dress(worn);
     this._afterBuild();
     this.ctx.journey?.restore();
+    this.ctx.wardrobe?.rearm();
     const p = this.player;
     if (p) {
       try { if (p.mounted) p.dismount?.(); } catch (e) {}
