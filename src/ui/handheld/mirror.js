@@ -1,6 +1,7 @@
 // Menus that are laid out as a page (lists that scroll, text fields, long texts) drawn like the rest of the interface: on the picture's own
 // pixels, in our lettering and with the shared finish. The page elements stay where they are and keep doing all the work (mouse, focus,
 // scrolling, screen readers); they are invisible, and what they say and hold is drawn on one canvas behind them.
+// A part that is drawn by itself (a Pane in it) takes the class hh-keep: it is left as it is.
 //   const m = mirror(root, { hud }) -> { pane, paint(), dirty(), stop() }        root: the element that fills the screen
 // In the style sheet of the screen:
 //   sizes      var(--u) is one unit (pane.js): font-size: calc(var(--u) * 18) is size 1 of the lettering. grid('hh') helpers: units() below: 12u
@@ -19,10 +20,13 @@ export const units = (css) => css.replace(/(?<![\w#.-])(-?\d*\.?\d+)u\b/g, 'calc
 const CSS = `@font-face{font-family:"${FAMILY}";src:url(${FONT}) format("woff2")}
 .hh-mirror{--font:"${FAMILY}",system-ui,sans-serif;--ink:${C.ink};--ink2:${C.soft};--ink3:${C.soft};font-family:var(--font);}
 :where(.hh-mirror){color:${C.ink};font-size:calc(var(--u) * 18);line-height:1}
-.hh-mirror>:not(.hh-pane){opacity:0!important}
+.hh-mirror>:not(.hh-pane,.hh-keep){opacity:0!important}
 .hh-mirror>.hh-pane{position:absolute;pointer-events:none;z-index:0}
 .hh-mirror *{text-shadow:none;letter-spacing:0;scrollbar-width:none} .hh-mirror ::-webkit-scrollbar{display:none}
-.hh-mirror button,.hh-mirror input,.hh-mirror select,.hh-mirror textarea{font-family:var(--font);color:inherit}`;
+${units(`.hh-mirror .tb-key.tb-key{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:3u;min-width:18u;height:19u;padding:0 5u 2u;margin:0 1u;color:#fff;font-size:14u;white-space:nowrap;--hh:key;--hh-text:plain} .hh-mirror .tb-key.tb-key svg{width:11u;height:11u}
+.hh-mirror .tb-key.tb-key-mouse{--hh:none;color:${C.mark};min-width:15u;padding:0} .hh-mirror .tb-key.tb-key-mouse svg{width:15u;height:19u} .hh-mirror .tb-key-say{display:none}
+.hh-mirror .tb-hintbar{all:unset;display:flex;flex-wrap:wrap;justify-content:center;gap:4u 14u;font-size:14u} .hh-mirror .tb-hintbar>span{all:unset;display:inline-flex;align-items:center;gap:3u}`)}
+:where(.hh-mirror) :where(button,input,select,textarea){font-family:var(--font);font-size:inherit;color:inherit}`;
 let ready = false;
 function setup() {
   if (ready) return; ready = true; const s = document.createElement('style'); s.id = 'hh-mirror-css'; s.textContent = CSS; document.head.append(s);
@@ -67,6 +71,8 @@ export const SURFACES = {
   },
   house: (g, b) => { const x = b.x + b.w / 2, y = b.y + b.h / 2; fill(g, '#fffaf0', rr(x - 8, y - 2, 16, 11, 1.5)); fill(g, C.red, poly([x - 12, y], [x, y - 11], [x + 12, y])); fill(g, C.teal, rr(x - 2.5, y + 2, 5, 7, 1)); },
   mouse: (g, b, [c], S) => { const p = S.box(S.el.parentElement.getBoundingClientRect()), s = rr(p.x, p.y, p.w, p.h - 2, p.w * 0.44), k = color(c), cut = (d) => (q) => q.rect(b.x + (b.x > p.x ? 0.75 : 0), b.y + (b.y > p.y ? 0.75 : -3), b.w - (b.w < p.w ? 0.75 : 0), b.h + (b.y > p.y ? 6 : 2.25) + d); clipped(g, cut(0), () => { fill(g, tone(k, -0.3), rr(p.x, p.y, p.w, p.h, p.w * 0.44)); face(g, k, s); }); }, // one part of a mouse: the outline is that of the element around it
+  scene: (g, b, a, S) => { g.save(); g.filter = getComputedStyle(S.el).filter; clipped(g, rr(b.x, b.y, b.w, b.h, 4), () => { flat(g, '#8fd2f7', (q) => q.rect(b.x, b.y, b.w, b.h)); flat(g, '#dff5ff', (q) => q.rect(b.x, b.y + b.h * 0.4, b.w, b.h)); flat(g, C.gold, disc(b.x + b.w * 0.8, b.y + b.h * 0.26, b.h * 0.16)); flat(g, '#6cc24a', disc(b.x + b.w * 0.25, b.y + b.h * 1.5, b.h)); flat(g, '#4fae3e', disc(b.x + b.w * 0.8, b.y + b.h * 1.55, b.h)); }); g.restore(); edges(g, rr(b.x, b.y, b.w, b.h, 4)); }, // a tiny landscape, seen through the filter of its element
+  page: (g, b, [side = 'l'], S) => { const s = side === 'l' ? (q) => { q.moveTo(b.x + 8, b.y); q.lineTo(b.x + b.w, b.y + 1); q.lineTo(b.x + b.w, b.y + b.h); q.lineTo(b.x + 6, b.y + b.h - 2); q.quadraticCurveTo(b.x, b.y + b.h - 2, b.x, b.y + b.h - 9); q.lineTo(b.x + 1, b.y + 8); q.quadraticCurveTo(b.x + 1, b.y, b.x + 8, b.y); } : (q) => { q.moveTo(b.x, b.y + 1); q.lineTo(b.x + b.w - 8, b.y); q.quadraticCurveTo(b.x + b.w - 1, b.y, b.x + b.w - 1, b.y + 8); q.lineTo(b.x + b.w, b.y + b.h - 9); q.quadraticCurveTo(b.x + b.w, b.y + b.h - 2, b.x + b.w - 6, b.y + b.h - 2); q.lineTo(b.x, b.y + b.h); q.closePath(); }; face(g, C.cream, s, 'paper'); clipped(g, s, () => { for (let i = 0; i < 5; i++) { g.save(); g.globalAlpha *= 0.07; flat(g, '#5b3a2b', (q) => q.rect(side === 'l' ? b.x + b.w - 4 - i * 4 : b.x, b.y, 4 + i * 4, b.h)); g.restore(); } }); }, // one page of an open book, darker towards the fold
   stamp: (g, b, [c = 'red']) => { const s = scallops(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 3); under(g, s); face(g, color(c), s, 'paper'); }, // cut out with a wavy edge
   bar: (g, b, [c = 'teal'], S) => { sunk(g, '#ecd8ae', rr(b.x, b.y, b.w, b.h, b.h / 2)); if (S.v > 0) face(g, color(c), rr(b.x, b.y, Math.max(b.h, b.w * Math.min(1, S.v)), b.h, b.h / 2), 'knit'); }, // --hh-v: how full
   line: (g, b, [c = '#d9b98a']) => dashes(g, b.x + 1, b.y + b.h - 1.5, b.w - 2, color(c)), // a sewn line below
@@ -117,7 +123,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
         return lit;
       };
       const visit = (el, inside) => {
-        if (el === pane.el || KEEP.test(el.tagName) || el.classList.contains('hh-text')) return; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return; const alpha = el.parentNode === root ? 1 : +cs.opacity; if (alpha < 0.02) return;
+        if (el === pane.el || KEEP.test(el.tagName) || el.classList.contains('hh-text') || el.classList.contains('hh-keep')) return; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return; const alpha = el.parentNode === root ? 1 : +cs.opacity; if (alpha < 0.02) return;
         const r = el.getBoundingClientRect(), b = box(r); g.save(); g.globalAlpha *= alpha; const bar = el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(cs.overflowY), cut = cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
         const lit = surfaces(el, cs, r, b, inside);
         const tag = el.tagName, y0 = Math.max(b.y, -4);
@@ -132,7 +138,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
   };
   const loop = (now) => {
     if (stopped) return; raf = requestAnimationFrame(loop); if (!root.isConnected || !root.getClientRects().length) return; const G2 = grid(hud); if (G2 !== G || G2.key !== root._k) { root._k = G2.key; units(); need = true; }
-    if (!need && !calm()) { const t = Math.floor(now / 260); if (t !== tick) { tick = t; need = true; } } if (!need && now - last > 30 && root.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target !== pane.el)) need = true; if (need) paint();
+    if (!need) { const t = Math.floor(now / (calm() ? 600 : 260)); if (t !== tick) { tick = t; need = true; } } if (!need && now - last > 30 && root.querySelector('canvas[data-live]')) need = true; if (!need && now - last > 30 && root.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target !== pane.el)) need = true; if (need) paint();
   };
   const over = (e) => { const t = e.target.closest?.('button,[data-nav]'); if (t !== hot) { hot = t; dirty(); } }, press = (e) => { down = e.type === 'pointerdown' ? e.target.closest?.('button') : null; dirty(); };
   const mo = new MutationObserver((l) => { if (pane.el.parentNode !== root) root.prepend(pane.el); if (l.some((m) => m.target !== pane.el && m.target !== root || m.type === 'childList' || m.attributeName === 'class')) dirty(); }); mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -143,6 +149,7 @@ function picture(g, img, w, h, b, fit) { const k = (fit === 'cover' ? Math.max :
 function field(g, el, b, cs, G) { // a text field, a slider, a tick box, a list to choose from
   const type = el.type; if (type === 'range') { const v = (el.value - el.min) / ((el.max || 100) - el.min || 1); slider(g, b.x, Math.round(b.y + b.h / 2), b.w, v, el.matches('.nav-focus,.tb-navfocus,:focus')); return; }
   if (type === 'checkbox' || type === 'radio') { button(g, b.x + b.w / 2, b.y + b.h / 2, el.checked, C.greyDark); return; }
+  if (type === 'color') { fill(g, C.greyDark, rr(b.x, b.y, b.w, b.h, 4)); face(g, el.value, rr(b.x + 1.5, b.y + 1.5, b.w - 3, b.h - 3, 3)); return; }
   if (!cs.getPropertyValue('--hh').trim()) sunk(g, '#ffffff', rr(b.x, b.y, b.w, b.h, 5)); const size = parseFloat(cs.fontSize) / (18 * G.u), text = el.tagName === 'SELECT' ? el.selectedOptions[0]?.text || '' : type === 'password' ? '\u2022'.repeat(el.value.length) : el.value, o = { size, color: text ? hexOf(cs.color) || C.ink : C.soft }, s = text || el.placeholder || '', pad = parseFloat(cs.paddingLeft) / G.u || 6;
   g.save(); g.beginPath(); g.rect(b.x + 2, b.y, b.w - 4, b.h); g.clip(); const lines = el.tagName === 'TEXTAREA' ? s.split('\n') : [s], at = el.selectionStart ?? 0, focus = document.activeElement === el; const w = (t) => (canWrite(t) ? textWidth(t, { size }) : typeWidth(t) * size), shift = lines.length < 2 && focus ? Math.max(0, w(s.slice(0, at)) - b.w + pad * 2 + 4) : 0;
   lines.forEach((t, i) => drawText(g, t, b.x + pad - shift, el.tagName === 'TEXTAREA' ? b.y + 5 + i * 18 * size - el.scrollTop / G.u : b.y + (b.h - 14 * size) / 2, o)); if (focus && text !== undefined && el.tagName === 'INPUT' && Math.floor(performance.now() / 520) % 2) flat(g, C.red, rr(b.x + pad - shift + w(text.slice(0, at)) + 1, b.y + b.h / 2 - 8, 2, 16, 1)); g.restore();

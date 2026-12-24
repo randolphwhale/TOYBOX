@@ -3,6 +3,7 @@
 // hidden, and a free camera flies around: WASD move, Q/E down/up, Shift fast, drag to look, wheel = zoom (FOV).
 // Panel: FOV, tilt (roll), filters, vignette, letterbox, thirds grid. Snap renders one frame, applies the filter on a 2D
 // canvas and shows the picture in an in-page preview with "Copy image" / "Copy data URL" (downloads are blocked in the host).
+import { mirror, units } from './handheld/mirror.js';
 import * as THREE from 'three';
 import { icon } from '../editor/icons.js';
 import { h, kbdHtml } from '../editor/dom.js';
@@ -22,54 +23,29 @@ export const PHOTO_FILTERS = [
   { id: 'sepia', label: 'Old photo', css: 'sepia(0.9) contrast(1.05) brightness(0.98)' },
 ];
 const CSS = `
-.tb-photo { position: absolute; inset: 0; z-index: 40; font-family: var(--font, system-ui); pointer-events: auto; cursor: grab; user-select: none; }
-.tb-photo.looking { cursor: grabbing; }
-.tb-photo-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); opacity: 0; transition: opacity .2s; }
-.tb-photo-vig.on { opacity: 1; }
-.tb-photo-bars::before, .tb-photo-bars::after { content: ''; position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height .25s cubic-bezier(.3,1.3,.5,1); pointer-events: none; }
-.tb-photo-bars::before { top: 0; } .tb-photo-bars::after { bottom: 0; }
-.tb-photo-bars.on::before, .tb-photo-bars.on::after { height: 11%; }
-.tb-photo-grid { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s;
-  background: linear-gradient(90deg, transparent calc(33.3% - 1px), rgba(255,255,255,.5) 33.3%, transparent calc(33.3% + 1px), transparent calc(66.6% - 1px), rgba(255,255,255,.5) 66.6%, transparent calc(66.6% + 1px)),
-              linear-gradient(180deg, transparent calc(33.3% - 1px), rgba(255,255,255,.5) 33.3%, transparent calc(33.3% + 1px), transparent calc(66.6% - 1px), rgba(255,255,255,.5) 66.6%, transparent calc(66.6% + 1px)); }
-.tb-photo-grid.on { opacity: 1; }
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.tb-photo { position: absolute; inset: 0; z-index: 40; pointer-events: auto; cursor: grab; user-select: none; } .tb-photo.looking { cursor: grabbing; } .tb-photo.tb-hidden { display: none; } .tb-photo * { box-sizing: border-box; } .tb-photo button { border: 0; background: none; padding: 0; cursor: pointer; }
+.tb-photo .hh-keep { z-index: -1; }
+.tb-photo-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); opacity: 0; transition: opacity .2s; } .tb-photo-vig.on { opacity: 1; }
+.tb-photo-bars::before, .tb-photo-bars::after { content: ''; position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height .25s; pointer-events: none; } .tb-photo-bars::before { top: 0; } .tb-photo-bars::after { bottom: 0; } .tb-photo-bars.on::before, .tb-photo-bars.on::after { height: 11%; }
+.tb-photo-grid { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s; --l: calc(var(--u) * .5); background: linear-gradient(90deg, transparent calc(33.3% - var(--l)), rgba(255,255,255,.5) 0 33.3%, transparent 0 66.6%, rgba(255,255,255,.5) 0 calc(66.6% + var(--l)), transparent 0), linear-gradient(180deg, transparent calc(33.3% - var(--l)), rgba(255,255,255,.5) 0 33.3%, transparent 0 66.6%, rgba(255,255,255,.5) 0 calc(66.6% + var(--l)), transparent 0); } .tb-photo-grid.on { opacity: 1; }
 .tb-photo-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
-.tb-photo-panel { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(760px, calc(100vw - 24px)); background: rgba(255,255,255,.96); color: var(--ink, #2a3252);
-  border-radius: 22px; padding: 10px 14px 12px; box-shadow: 0 6px 0 rgba(0,0,0,.12), 0 20px 60px rgba(0,0,0,.35); cursor: default; transition: transform .25s cubic-bezier(.3,1.3,.5,1), opacity .2s; animation: tbPhotoUp .35s cubic-bezier(.3,1.4,.5,1); }
-.tb-photo.hide-ui .tb-photo-panel, .tb-photo.hide-ui .tb-photo-top { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(30px); }
-.tb-photo.hide-ui .tb-photo-top { transform: translateY(-30px); }
-@keyframes tbPhotoUp { from { transform: translateX(-50%) translateY(40px); opacity: 0; } }
-.tb-photo-top { position: absolute; left: 14px; right: 14px; top: 12px; display: flex; align-items: center; gap: 8px; pointer-events: none; transition: transform .25s, opacity .2s; }
-.tb-photo-top > * { pointer-events: auto; }
-.tb-photo-badge { display: flex; align-items: center; gap: 6px; background: rgba(20,24,48,.72); color: #fff; padding: 7px 12px; border-radius: 14px; font: 900 15px var(--font, system-ui); }
-.tb-photo-help { color: rgba(255,255,255,.92); background: rgba(20,24,48,.55); padding: 7px 12px; border-radius: 14px; font: 700 12px var(--font, system-ui); display: flex; gap: 10px; flex-wrap: wrap; }
-.tb-photo-help kbd { background: rgba(255,255,255,.2); color: #fff; border-radius: 5px; padding: 0 5px; font: 800 11px var(--font, system-ui); border: 0; box-shadow: none; }
-.tb-photo-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.tb-photo-row + .tb-photo-row { margin-top: 8px; }
-.tb-photo-sl { display: flex; align-items: center; gap: 8px; font: 800 12px var(--font, system-ui); color: var(--ink2, #5a6385); flex: 1 1 180px; }
-.tb-photo-sl input { flex: 1; accent-color: #9b6bff; }
-.tb-photo-sl b { min-width: 38px; text-align: right; color: var(--ink, #2a3252); }
-.tb-photo-filters { display: flex; gap: 5px; overflow-x: auto; flex: 1 1 100%; padding: 2px 1px 4px; scrollbar-width: thin; }
-.tb-photo-filters button { flex: none; border: 0; border-radius: 12px; padding: 4px 4px 5px; background: #f1f3fa; cursor: pointer; font: 800 11px var(--font, system-ui); color: var(--ink2, #5a6385); display: flex; flex-direction: column; align-items: center; gap: 3px; transition: transform .12s, box-shadow .12s; }
-.tb-photo-filters button i { width: 54px; height: 32px; border-radius: 8px; background: linear-gradient(160deg,#5ab8ff 0%,#a8e0ff 45%,#6cd24a 46%,#3fae35 100%); display: block; }
-.tb-photo-filters button:hover { transform: translateY(-2px); }
-.tb-photo-filters button.on { box-shadow: 0 0 0 3px #9b6bff inset; color: #6b3fd0; background: #f1eaff; }
-.tb-photo-tog { border: 0; border-radius: 12px; padding: 7px 10px; background: #f1f3fa; color: var(--ink2, #5a6385); font: 800 12px var(--font, system-ui); cursor: pointer; display: flex; align-items: center; gap: 5px; }
-.tb-photo-tog.on { background: #2a3252; color: #fff; }
-.tb-photo-snap { margin-left: auto; border: 0; height: 46px; padding: 0 20px 0 14px; border-radius: 16px; background: linear-gradient(180deg,#b48bff,#8a5cf6); color: #fff; font: 900 17px var(--font, system-ui); display: flex; align-items: center; gap: 8px; cursor: pointer; box-shadow: 0 4px 0 #6b3fd0; transition: transform .08s; }
-.tb-photo-snap:active { transform: translateY(3px); box-shadow: 0 1px 0 #6b3fd0; }
-.tb-photo-back { border: 0; height: 46px; padding: 0 14px; border-radius: 16px; background: #f1f3fa; color: var(--ink, #2a3252); font: 900 14px var(--font, system-ui); display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.tb-photo-prev { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(20,24,48,.6); backdrop-filter: blur(3px); cursor: default; animation: tbFade .2s; }
-.tb-photo-card { background: #fff; border-radius: 24px; padding: 14px; width: min(720px, calc(100vw - 30px)); max-height: calc(100vh - 30px); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 30px 80px rgba(0,0,0,.4); animation: tbPop .3s cubic-bezier(.3,1.5,.5,1); }
-.tb-photo-card img.big { width: 100%; max-height: calc(100vh - 250px); object-fit: contain; border-radius: 14px; background: #000; transform: rotate(-1deg); box-shadow: 0 0 0 6px #fff, 0 6px 18px rgba(0,0,0,.25); margin: 6px 0; }
-.tb-photo-card h3 { margin: 0; font: 900 20px var(--font, system-ui); color: var(--ink, #2a3252); display: flex; align-items: center; gap: 8px; }
-.tb-photo-card p { margin: 0; font: 700 12.5px var(--font, system-ui); color: var(--ink2, #5a6385); }
-.tb-photo-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.tb-photo-strip { display: flex; gap: 6px; overflow-x: auto; }
-.tb-photo-strip img { height: 44px; border-radius: 6px; cursor: pointer; opacity: .75; } .tb-photo-strip img:hover, .tb-photo-strip img.on { opacity: 1; box-shadow: 0 0 0 2px #9b6bff; }
-.tb-photo-url { width: 100%; height: 54px; resize: none; font: 11px monospace; border: 2px solid #e3e7f3; border-radius: 10px; padding: 6px; color: #5a6385; }
+.tb-photo-panel { position: absolute; left: 50%; bottom: 6u; transform: translateX(-50%); width: min(560u, calc(100vw - 12u)); padding: 9u 14u 14u; cursor: default; transition: transform .25s, opacity .2s; --hh: sheet violet stars 0; }
+.tb-photo.hide-ui .tb-photo-panel, .tb-photo.hide-ui .tb-photo-top { opacity: 0; pointer-events: none; visibility: hidden; transform: translateX(-50%) translateY(30u); } .tb-photo.hide-ui .tb-photo-top { transform: translateY(-30u); }
+.tb-photo-top { position: absolute; left: 8u; right: 8u; top: 7u; display: flex; align-items: flex-start; gap: 8u; pointer-events: none; transition: transform .25s, opacity .2s; }
+.tb-photo-badge { display: none; } .tb-photo-help { font-size: 14u; color: #fff; display: flex; gap: 5u 12u; flex-wrap: wrap; } .tb-photo-help span { display: inline-flex; align-items: center; gap: 3u; --hh-text: bare; }
+.tb-photo-help kbd { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; height: 19u; min-width: 18u; justify-content: center; padding: 0 5u 2u; font-size: 14u; --hh: key; }
+.tb-photo-row { display: flex; align-items: center; gap: 6u; flex-wrap: wrap; } .tb-photo-row + .tb-photo-row { margin-top: 6u; }
+.tb-photo-sl { display: flex; align-items: center; gap: 7u; font-size: 15u; flex: 1 1 180u; } .tb-photo-sl input { flex: 1; min-width: 0; height: 18u; opacity: 1; } .tb-photo-sl b { min-width: 30u; text-align: right; font-weight: 400; }
+.tb-photo-filters { display: flex; gap: 4u; overflow-x: auto; flex: 1 1 100%; padding: 2u; } .tb-photo-filters button { flex: 1 0 auto; padding: 4u 4u 6u; font-size: 13u; display: flex; flex-direction: column; align-items: center; gap: 3u; --hh: card #fffaf0 paper 6; } .tb-photo-filters button i { width: 40u; height: 24u; display: block; --hh: scene; } .tb-photo-filters button.on { --hh: card #ffe8a8 paper 6 | chosen gold 6; }
+.tb-photo-tog, .tb-photo-back { height: 26u; padding: 0 9u 3u !important; font-size: 15u; display: flex; align-items: center; gap: 4u; --hh: btn #f3dfb6 7; } .tb-photo-tog.on { color: #fff; --hh: btn teal 7; } .tb-photo svg { width: 15u; height: 15u; }
+.tb-photo-back { margin-left: auto; } .tb-photo-snap { height: 29u; padding: 0 15u 4u 11u !important; color: #fff; font-size: 18u; font-weight: 800; display: flex; align-items: center; gap: 6u; --hh: btn red 9; } .tb-photo-snap svg { width: 19u; height: 19u; }
+.tb-photo-prev { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; cursor: default; --hh: veil #2a2140 .55; }
+.tb-photo-card { padding: 12u 18u 16u; width: min(470u, calc(100vw - 14u)); max-height: calc(100vh - 12u); display: flex; flex-direction: column; gap: 7u; --hh: sheet violet stars 0; } .tb-photo-card img.big { width: 100%; min-height: 0; flex: 0 1 auto; max-height: calc(100vh - 150u); object-fit: contain; padding: 0; }
+.tb-photo-card h3 { margin: 0; font-size: 20u; font-weight: 800; display: flex; align-items: center; gap: 7u; } .tb-photo-card p { margin: 0; font-size: 14u; line-height: 1.08; color: #8f6d5b; }
+.tb-photo-acts { display: flex; gap: 6u; flex-wrap: wrap; justify-content: flex-end; } .tb-photo .tb-act { height: 27u; padding: 0 11u 3u; font-size: 15u; display: inline-flex; align-items: center; gap: 5u; --hh: btn #f3dfb6 7; } .tb-photo .tb-act.primary { color: #fff; --hh: btn teal 7; } .tb-photo .tb-act.copied { color: #fff; --hh: btn leaf 7; }
+.tb-photo-strip { display: flex; gap: 5u; overflow-x: auto; } .tb-photo-strip img { height: 32u; cursor: pointer; opacity: .75; } .tb-photo-strip img:hover, .tb-photo-strip img.on { opacity: 1; --hh: chosen gold 2; } .tb-photo-url { width: 100%; height: 40u; resize: none; border: 0; padding: 4u 6u; font-size: 12u; } .tb-photo-url.tb-hidden { display: none; }
 body.tb-photo-on .hud, body.tb-photo-on .hud-toasts { visibility: hidden !important; }
-@media (max-height: 640px) { .tb-photo-filters button i { height: 22px; } .tb-photo-panel { padding: 8px 10px; } }
 `;
 let cssDone = false;
 const D2R = Math.PI / 180;
@@ -78,7 +54,7 @@ export class PhotoMode {
   constructor(root) { this.root = root || document.body; this.el = null; this.active = false; this.shots = []; }
   ensureDom() {
     if (this.el) return;
-    if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); }
+    if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.textContent = units(CSS); document.head.append(st); }
     const sl = (label, min, max, step, val, fmt, on) => {
       const b = h('b', {}, fmt(val)); const r = h('input', { type: 'range', min, max, step, value: val });
       r.addEventListener('input', () => { b.textContent = fmt(+r.value); on(+r.value); });
@@ -89,8 +65,8 @@ export class PhotoMode {
     this.filterBtns = PHOTO_FILTERS.map((f) => h('button', { 'data-tip': f.label, onclick: () => this.setFilter(f.id) }, h('i', { style: { filter: f.css } }), f.label));
     const tog = (label, ic, key) => { const b = h('button', { class: 'tb-photo-tog', html: icon(ic, 15) + label, onclick: () => { this.opts[key] = !this.opts[key]; this.applyOverlays(); } }); b._key = key; return b; };
     this.togs = [tog('Vignette', 'focus', 'vignette'), tog('Cinema bars', 'grid', 'bars'), tog('Thirds grid', 'grid', 'grid'), tog('Hide panel', 'close', 'hideUi')];
-    this.vig = h('div', { class: 'tb-photo-vig' }); this.bars = h('div', { class: 'tb-photo-bars', style: { position: 'absolute', inset: 0, pointerEvents: 'none' } }); this.grid = h('div', { class: 'tb-photo-grid' });
-    this.flash = h('div', { class: 'tb-photo-flash' });
+    this.vig = h('div', { class: 'tb-photo-vig hh-keep' }); this.bars = h('div', { class: 'tb-photo-bars hh-keep', style: { position: 'absolute', inset: 0, pointerEvents: 'none' } }); this.grid = h('div', { class: 'tb-photo-grid hh-keep' });
+    this.flash = h('div', { class: 'tb-photo-flash hh-keep' });
     const stop = (e) => e.stopPropagation();
     this.panel = h('div', { class: 'tb-photo-panel', onpointerdown: stop, onwheel: stop },
       h('div', { class: 'tb-photo-row' }, h('div', { class: 'tb-photo-filters' }, this.filterBtns)),
@@ -100,7 +76,7 @@ export class PhotoMode {
         h('button', { class: 'tb-photo-snap', 'data-tip': 'Take the picture', 'data-key': 'Enter', onclick: () => this.snap(), html: icon('camera', 22) + 'Snap!' })));
     this.top = h('div', { class: 'tb-photo-top' }, h('div', { class: 'tb-photo-badge', html: icon('camera', 18) + 'Photo mode' }),
       h('div', { class: 'tb-photo-help', html: [['W A S D', 'fly'], ['Q E', 'down / up'], ['Shift', 'fast'], ['Drag|← ↑ ↓ →', 'look'], ['Wheel|Z X', 'zoom'], ['[ ]', 'tilt'], ['F', 'filter'], ['V B G', 'vignette, bars, grid'], ['H', 'hide panel'], ['Enter', 'snap']].map(([k, l]) => `<span>${k.split('|').map(kbdHtml).join('<i>/</i>')} ${l}</span>`).join('') }));
-    this.el = h('div', { class: 'tb-photo tb-hidden' }, this.vig, this.bars, this.grid, this.flash, this.top, this.panel);
+    this.el = h('div', { class: 'tb-photo tb-hidden' }, this.vig, this.bars, this.grid, this.flash, this.top, this.panel); mirror(this.el);
     this.root.append(this.el);
     this.el.addEventListener('pointerdown', (e) => { if (e.target !== this.el && !this.el.contains(e.target)) return; if (this.prevEl) return; this.look = { x: e.clientX, y: e.clientY, id: e.pointerId }; this.el.classList.add('looking'); try { this.el.setPointerCapture(e.pointerId); } catch (err) {} });
     this.el.addEventListener('pointermove', (e) => { const L = this.look; if (!L || L.id !== e.pointerId) return; this.yaw -= (e.clientX - L.x) * 0.0042; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - (e.clientY - L.y) * 0.0042)); L.x = e.clientX; L.y = e.clientY; });

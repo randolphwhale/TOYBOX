@@ -4,6 +4,7 @@
 // clicks go to S.bench.click), and the Wand of Making / Trap Kit build bar (piece list, costs, why the ghost is red).
 // Hides itself when updates stop (world disposed). Safe in node: without a DOM every method is a no-op.
 import { Flag } from '../handheld/flag.js';
+import { mirror, units } from '../handheld/mirror.js';
 import { hintHTML, actionKbd } from './menunav.js';
 let inst = null;
 const hex = (c) => '#' + ((+c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
@@ -41,66 +42,33 @@ const PIECE_ICON = {
 const GIVE_ICON = (g) => g.bag?.brick ? ICONS.brick : g.bag ? (ICONS[Object.keys(g.bag)[0]] || ICONS.bag) : g.ammo ? ICONS.stone : g.heal || g.maxHeart ? sv('<path d="M12 20.5S3 14.6 3 8.8A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 9 2.2c0 5.8-9 11.7-9 11.7z" fill="#ff5f8f"/>') : g.gear ? sv('<path d="M5 19L15.6 8.4" stroke="#c48a52" stroke-width="2.6" stroke-linecap="round"/><path d="M17 3l1.2 2.8L21 7l-2.8 1.2L17 11l-1.2-2.8L13 7l2.8-1.2z" fill="#8ff2ff"/>') : g.spawn ? sv('<path d="M5 9h14l-1.4 11H6.4z" fill="#ff8ab8"/><path d="M5 9c1.6-4 12.4-4 14 0" stroke="#d8508a" stroke-width="1.8" fill="none"/><circle cx="12" cy="14" r="2" fill="#fff0f6"/>') : ICONS.bag;
 
 const CSS = `
-.w7sa{position:absolute;inset:0;pointer-events:none;z-index:32;font-family:var(--font,system-ui,sans-serif);color:#fff}
-.w7sa .strip{position:absolute;left:14px;top:40%;transform:translateY(-50%);background:#2a1d14d9;border:3px solid #b8743a;border-radius:16px;padding:6px 7px 7px;box-shadow:0 4px 0 #0005;display:flex;flex-direction:column;gap:4px;animation:w7sain .35s cubic-bezier(.2,1.5,.4,1)}
-.w7sa .hd{display:flex;align-items:center;gap:4px;font-weight:900;font-size:11px;letter-spacing:.08em;color:#ffd9a8;text-transform:uppercase;padding:0 2px}
-.w7sa .grid{display:grid;grid-template-columns:repeat(2,58px);gap:3px}
-.w7sa .chip{position:relative;display:flex;align-items:center;gap:3px;background:#ffffff14;border-radius:9px;padding:1px 4px 1px 2px;font-weight:900;font-size:14px;font-variant-numeric:tabular-nums;transition:opacity .2s}
-.w7sa .chip.zero{opacity:.38}
-.w7sa .chip.big{grid-column:span 2;background:#d9663a40;border:2px solid #d9663a;padding:1px 6px 1px 3px}
-.w7sa .chip.pop{animation:w7sapop .45s cubic-bezier(.2,1.8,.4,1)}
-.w7sa .chip svg{flex:none;filter:drop-shadow(0 1px 0 #0006)}
-.w7sa .chip em{position:absolute;right:-8px;top:-9px;font-style:normal;font-size:12px;font-weight:900;color:#10301a;background:#7ee05a;border-radius:999px;padding:0 5px;box-shadow:0 2px 0 #0005}
-.w7sa .traps{display:flex;flex-wrap:wrap;gap:3px;max-width:122px}
-.w7sa .traps .chip{font-size:12px}
-.w7sa .near{position:absolute;left:50%;top:62%;transform:translateX(-50%);}
-.w7sa kbd{display:inline-block;min-width:20px;text-align:center;background:#fff;color:#2a1d14;border-radius:6px;padding:0 5px;margin:0 3px;font-weight:900;font-size:.85em;box-shadow:0 2px 0 #0006;font-family:inherit}
-.w7sa .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);background:#2a1d14f2;border:4px solid #b8743a;border-radius:22px;box-shadow:0 8px 0 #0007,0 0 0 9999px #0004;pointer-events:auto;padding:10px 14px 10px;animation:w7sain .3s cubic-bezier(.2,1.5,.4,1)}
-.w7sa .ph{display:flex;align-items:center;gap:8px;font-weight:900;font-size:20px;color:#ffe2b0}
-.w7sa .ph .x{margin-left:auto;cursor:pointer;background:#ffffff22;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:15px}
-.w7sa .tabs{display:flex;gap:4px;margin:8px 0 6px;flex-wrap:wrap}
-.w7sa .tab{cursor:pointer;font-weight:900;font-size:13px;padding:4px 10px;border-radius:999px;background:#ffffff18;color:#fffc;position:relative}
-.w7sa .tab.on{background:var(--c);color:#1a1008;box-shadow:0 3px 0 #0006}
-.w7sa .tab.ready:not(.on)::after{content:'';position:absolute;right:2px;top:1px;width:8px;height:8px;border-radius:50%;background:#7ee05a;box-shadow:0 0 6px #7ee05a}
-.w7sa .tab small{opacity:.55;margin-right:4px}
-.w7sa .rows{display:flex;flex-direction:column;gap:4px;max-height:min(46vh,340px);overflow:auto}
-.w7sa .row{cursor:pointer;display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:12px;background:#ffffff0d;border:2px solid transparent}
-.w7sa .row.sel{border-color:#ffd23f;background:#ffd23f22}
-.w7sa .row.no .nm{opacity:.6}
-.w7sa .row .ic{flex:none;width:34px;height:34px;border-radius:10px;background:#0004;display:flex;align-items:center;justify-content:center}
-.w7sa .row .ic svg{width:26px;height:26px}
-.w7sa .row .tx{flex:1;min-width:0}
-.w7sa .row .nm{font-weight:900;font-size:15px}
-.w7sa .row .ds{font-size:11px;color:#ffd9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w7sa .row .cs{display:flex;gap:4px;flex:none}
-.w7sa .row .c{display:flex;align-items:center;gap:1px;font-weight:900;font-size:13px;background:#0005;border-radius:8px;padding:0 5px 0 1px}
-.w7sa .row .c.lack{color:#ff8a8a;background:#5a141488}
-.w7sa .row .c svg{width:18px;height:18px}
-.w7sa .row .ok{flex:none;font-weight:900;font-size:12px;border-radius:999px;padding:2px 8px;background:#52d06a;color:#10301a}
-.w7sa .row .ok.why{background:#ffffff22;color:#fffa}
-.w7sa .msg{min-height:20px;text-align:center;font-weight:900;font-size:14px;margin-top:6px;color:#9ff27a}
-.w7sa .msg.bad{color:#ff9a8a}
-.w7sa .ft{text-align:center;font-size:11px;color:#fffa;margin-top:3px}
-.w7sa .bb{position:absolute;left:50%;bottom:calc(var(--hz-bc-end, 96px) + 12px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
-.w7sa .bbr{display:flex;gap:4px;background:#1c2033e0;border-radius:16px;padding:5px 6px;box-shadow:0 4px 0 #0005}
-.w7sa .pc{position:relative;width:46px;height:50px;border-radius:11px;background:#ffffff12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:2px solid transparent}
-.w7sa .pc svg{width:26px;height:26px}
-.w7sa .pc b{font-size:11px;font-weight:900;display:flex;align-items:center;gap:1px}
-.w7sa .pc b svg{width:13px;height:13px}
-.w7sa .pc.sel{border-color:#8ff2ff;background:#8ff2ff2e;transform:translateY(-4px) scale(1.08);box-shadow:0 0 12px #8ff2ff88}
-.w7sa .pc.no{opacity:.45}
-.w7sa .pc.no b{color:#ff8a8a}
-.w7sa .bl{font-weight:900;font-size:14px;background:#1c2033e0;border-radius:999px;padding:3px 14px;display:flex;gap:8px;align-items:center;box-shadow:0 3px 0 #0005}
-.w7sa .bl .st{font-size:12px;border-radius:999px;padding:1px 8px;background:#52d06a;color:#10301a}
-.w7sa .bl .st.bad{background:#ff5a6a;color:#fff}
-.w7sa .bl.shake{animation:w7sashk .35s}
-.w7sa .bh{font-size:11px;color:#fffb;font-weight:800;text-shadow:0 1px 0 #0008}
-.w7sa .fl{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(18px,2.6vw,30px);text-shadow:0 3px 0 #0008,0 0 14px #ffd23f;opacity:0;transition:opacity .25s}
-.w7sa .fl.on{opacity:1}
-@keyframes w7sain{0%{transform:translate(-50%,-50%) scale(.7);opacity:0}100%{opacity:1}}
-.w7sa .strip{animation:none}
-@keyframes w7sapop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
-@keyframes w7sashk{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.w7sa{position:absolute;inset:0;pointer-events:none;z-index:32;color:#fff} .w7sa *{box-sizing:border-box}
+.w7sa .strip{position:absolute;left:8u;top:40%;transform:translateY(-50%);display:flex;flex-direction:column;gap:3u} .w7sa .hd{display:none}
+.w7sa .grid{display:flex;flex-direction:column;gap:3u} .w7sa .traps{display:flex;flex-direction:column;gap:3u}
+.w7sa .chip{position:relative;display:flex;align-items:center;gap:5u;font-size:19u;--hh-text:bare} .w7sa .chip.zero{display:none} .w7sa .chip>*{--hh-text:bare}
+.w7sa .chip svg{flex:none;width:22u;height:22u} .w7sa .chip em{font-style:normal;font-size:16u;color:#ffc62e} .w7sa .chip.pop{animation:w7sapop .3s ease-out}
+.w7sa .near{position:absolute;left:50%;top:62%;transform:translateX(-50%)}
+.w7sa .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560u,96vw);max-height:96vh;pointer-events:auto;padding:12u 20u 14u;display:flex;flex-direction:column;color:#5b3a2b;--hh:sheet orange leaves 0}
+.w7sa .ph{display:flex;align-items:center;gap:8u;font-weight:800;font-size:22u} .w7sa .ph svg{width:26u;height:26u} .w7sa .ph .x{margin-left:auto;cursor:pointer;width:24u;height:25u;display:flex;align-items:center;justify-content:center;font-size:16u;padding-bottom:3u;--hh:btn #f3dfb6 7}
+.w7sa .tabs{display:flex;gap:3u;margin:8u 0 7u;--hh:line} .w7sa .tab{cursor:pointer;flex:1 1 auto;text-align:center;font-size:15u;height:26u;padding:8u 8u 0;color:#fff;position:relative;--hh:tab var(--c)} .w7sa .tab.on{padding-top:5u;font-weight:800;--hh:tab var(--c) on} .w7sa .tab small{display:none}
+.w7sa .tab.ready:not(.on)::after{content:none}
+.w7sa .rows{display:flex;flex-direction:column;gap:4u;max-height:190u;overflow:auto;padding:1u 14u 2u 1u;margin-right:-10u}
+.w7sa .row{cursor:pointer;display:flex;align-items:center;gap:9u;padding:5u 16u 8u 7u;--hh:card #fffaf0 paper 7} .w7sa .row.sel{color:#fffaf0;--hh:band} .w7sa .row.no .nm{opacity:.65}
+.w7sa .row .ic{flex:none;width:29u;height:29u;display:flex;align-items:center;justify-content:center;--hh:badge #fdf0d0} .w7sa .row .ic svg{width:21u;height:21u}
+.w7sa .row .tx{flex:1;min-width:0} .w7sa .row .nm{font-weight:800;font-size:17u} .w7sa .row .ds{margin-top:2u;font-size:14u;color:#8f6d5b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .w7sa .row.sel .ds{color:#ffe9c8}
+.w7sa .row .cs{display:flex;gap:4u;flex:none} .w7sa .row .c{display:flex;align-items:center;gap:2u;font-size:15u;color:#5b3a2b;padding:2u 6u 2u 3u;--hh:sunk #f6e6c4 6} .w7sa .row .c.lack{color:#c4283f;--hh:sunk #ffd3cc 6} .w7sa .row .c svg{width:16u;height:16u}
+.w7sa .row .ok{flex:none;font-size:14u;color:#fff;padding:3u 9u 6u;--hh:btn leaf 7} .w7sa .row .ok.why{color:#8f6d5b;--hh:none} .w7sa .row.sel .ok.why{color:#ffe9c8}
+.w7sa .msg{min-height:15u;text-align:center;font-size:15u;margin-top:6u;color:#2c7a2a} .w7sa .msg.bad{color:#c4283f}
+.w7sa .ft{font-size:14u;margin-top:5u}
+.w7sa .bb{position:absolute;left:50%;bottom:calc(var(--hz-bc-end, 40px) + 8u);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5u}
+.w7sa .bbr{display:flex;gap:4u} .w7sa .pc{position:relative;width:36u;height:42u;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2u;color:#5b3a2b;--hh:card #fffaf0 paper 6} .w7sa .pc svg{width:21u;height:21u} .w7sa .pc b{font-size:14u;font-weight:400;display:flex;align-items:center;gap:1u} .w7sa .pc b svg{width:11u;height:11u}
+.w7sa .pc.sel{transform:translateY(-4u);--hh:card #fffaf0 paper 6 | chosen gold 6} .w7sa .pc.no{opacity:.6} .w7sa .pc.no b{color:#c4283f}
+.w7sa .bl{font-size:16u;padding:5u 12u 8u;display:flex;gap:8u;align-items:center;color:#5b3a2b;--hh:strip gold} .w7sa .bl .st{font-size:14u;color:#2c7a2a} .w7sa .bl .st.bad{color:#c4283f} .w7sa .bl.shake{animation:w7sashk .35s}
+.w7sa .bh{font-size:14u;display:flex;align-items:center;--hh-text:bare}
+.w7sa .fl{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:26u;opacity:0;transition:opacity .25s} .w7sa .fl.on{opacity:1} .w7sa .fl{--hh-text:bare}
+@keyframes w7sapop{0%{transform:none}40%{transform:translateY(-4u)}100%{transform:none}}
+@keyframes w7sashk{0%,100%{transform:translateX(0)}25%{transform:translateX(-4u)}75%{transform:translateX(4u)}}
 `;
 const NOOP = { update() {}, hide() {}, get mounted() { return false; } };
 const PIECE_LABELS = { block: 'Block', ramp: 'Ramp', plank: 'Plank', stairs: 'Stairs', bounce: 'Bounce', platform: 'Step', wall: 'Wall', torch: 'Torch' };
@@ -108,16 +76,16 @@ const PIECE_LABELS = { block: 'Block', ramp: 'Ramp', plank: 'Plank', stairs: 'St
 function build() {
   const doc = globalThis.document; if (!doc?.createElement) return null;
   const el = (cls, tag = 'div') => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; };
-  if (!doc.getElementById('w7sa-style')) { const s = el('', 'style'); s.id = 'w7sa-style'; s.textContent = CSS; doc.head?.appendChild(s); }
+  if (!doc.getElementById('w7sa-style')) { const s = el('', 'style'); s.id = 'w7sa-style'; s.textContent = units(CSS); doc.head?.appendChild(s); }
   const root = el('w7sa');
   const strip = el('strip'), hd = el('hd'), grid = el('grid'), traps = el('traps');
   hd.innerHTML = ICONS.bag + '<span>Satchel</span>';
   strip.append(hd, grid, traps);
-  const near = el('near'); near.style.display = 'none';
+  const near = el('near hh-keep'); near.style.display = 'none';
   const panel = el('panel'); panel.style.display = 'none';
   const bb = el('bb'); bb.style.display = 'none';
   const fl = el('fl');
-  root.append(strip, near, panel, bb, fl);
+  root.append(strip, near, panel, bb, fl); mirror(root);
   // chips
   const chipEls = new Map();
   const mkChip = (id, big) => { const c = el('chip' + (big ? ' big' : '')); c.innerHTML = (ICONS[id] || ICONS.bag) + '<span>0</span>'; const n = c.querySelector('span'); const em = el('', 'em'); em.style.display = 'none'; c.append(em); chipEls.set(id, { c, n, em, last: -1, g: 0 }); return c; };

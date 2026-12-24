@@ -5,6 +5,7 @@
 //     records), colours and accessories over the current hero with a live turntable preview (own small WebGL canvas, disposed
 //     on close). Saves to localStorage 'toybox.hero.v1' (systems/heroes.js). In the editor (no inPlay) it also picks the saved
 //     hero. Esc / Done closes. In play it releases the mouse (the game waits behind the pause screen) and resumes on Done.
+import { mirror, units } from '../handheld/mirror.js';
 import { Flag } from '../handheld/flag.js';
 import * as THREE from 'three';
 import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
@@ -17,62 +18,30 @@ import { HEROES, PASSIVES, getHero, loadHeroData, saveHeroData, resolveOutfit, b
 
 const hex = (n) => '#' + ((n >>> 0) & 0xffffff).toString(16).padStart(6, '0');
 const CSS = `
-.w7hr{position:absolute;inset:0;pointer-events:none;z-index:32;font-family:var(--font,system-ui,sans-serif);color:#fff}
-.w7hr .bn{position:absolute;left:50%;top:92px;transform:translate(-50%,-14px) scale(.9);opacity:0;transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1);display:flex;gap:12px;align-items:center;background:#1d2340ee;border:3px solid var(--hc,#ffd23f);border-radius:18px;padding:8px 16px 8px 10px;box-shadow:0 6px 0 #0006}
-.w7hr .bn.on{opacity:1;transform:translate(-50%,0) scale(1)}
-.w7hr .bn .g{width:44px;height:44px;border-radius:50%;background:var(--hc,#ffd23f);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:inset 0 -4px 0 #0003}
-.w7hr .bn small{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#cfd6ff}
-.w7hr .bn b{display:block;font-size:19px;font-weight:900;line-height:1.1}
-.w7hr .bn .pa{display:inline-block;margin-top:3px;font-size:12px;font-weight:900;background:#52d06a;color:#10301a;border-radius:999px;padding:1px 9px}
-.w7hr .bn .pa.cl{background:#ffffff2a;color:#fff}
-.w7hr .bn .bk{position:absolute;right:-14px;top:-22px;background:#fff;color:#1d2340;font-weight:900;font-size:13px;border-radius:12px;padding:4px 10px;box-shadow:0 3px 0 #0004;white-space:nowrap}
-.w7hr .pr{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);display:none}
-.w7hr .pr.on{display:flex}
-.w7ws{position:fixed;inset:0;z-index:80;pointer-events:auto;background:rgba(24,28,52,.55);backdrop-filter:blur(3px);display:grid;place-items:center;font-family:var(--font,system-ui,sans-serif);animation:w7wsf .18s}
-.w7ws .pn{width:min(920px,96vw);height:min(600px,94vh);background:#fff8ee;border-radius:26px;box-shadow:0 8px 0 #0003,0 30px 80px #0006;display:grid;grid-template-columns:330px 1fr;grid-template-rows:auto 1fr auto;overflow:hidden;color:#2a2f4a;animation:w7wsp .35s cubic-bezier(.2,1.5,.4,1)}
-.w7ws .hd{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 18px;background:linear-gradient(90deg,#ff8a3d,#ffb13d);color:#fff}
-.w7ws .hd b{font-size:22px;font-weight:900;text-shadow:0 2px 0 #0003}
-.w7ws .hd span{font-size:13px;font-weight:800;opacity:.9}
-.w7ws .hd .x{margin-left:auto;width:34px;height:34px;border-radius:50%;border:0;background:#fff3;color:#fff;font:900 18px var(--font,system-ui);cursor:pointer}
-.w7ws .lf{grid-row:2/4;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:radial-gradient(circle at 50% 40%,#fff 0,#ffe9c9 70%);border-right:2px dashed #f0d2a8}
-.w7ws canvas{width:300px;height:340px;cursor:grab;border-radius:18px;touch-action:none}
-.w7ws .hn{text-align:center}.w7ws .hn b{display:block;font-size:18px;font-weight:900}.w7ws .hn small{font-weight:800;color:#8a7a6a}
-.w7ws .hn i{display:inline-block;font-style:normal;margin-top:4px;font-size:12px;font-weight:900;background:#52d06a;color:#10301a;border-radius:999px;padding:1px 9px}
-.w7ws .tabs{display:flex;gap:6px;padding:10px 14px 0;flex-wrap:wrap}
-.w7ws .tabs button{border:0;border-radius:999px;padding:7px 14px;font:900 13px var(--font,system-ui);background:#f3e3cc;color:#7a5a3a;cursor:pointer}
-.w7ws .tabs button.on{background:#ff8a3d;color:#fff;box-shadow:0 3px 0 #c8602a}
-.w7ws .bd{overflow:auto;padding:10px 14px 14px}
-.w7ws .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:7px}
-.w7ws .ch{border:2px solid #f0d8b8;background:#fff;border-radius:14px;padding:7px 9px;font:800 12.5px var(--font,system-ui);color:#4a3a2a;cursor:pointer;text-align:left;display:flex;align-items:center;gap:6px;min-height:38px}
-.w7ws .ch:hover{border-color:#ffb13d;transform:translateY(-1px)}
-.w7ws .ch.on{border-color:#ff8a3d;background:#fff1e0;box-shadow:0 3px 0 #ffb13d}
-.w7ws .ch .dots{display:flex;gap:2px;flex:none}.w7ws .ch .dots i{width:10px;height:10px;border-radius:50%;border:1px solid #0002}
-.w7ws .ch .gl{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px}
-.w7ws h4{margin:12px 0 6px;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#a07a50}
-.w7ws h4:first-child{margin-top:2px}
-.w7ws .crow{display:grid;grid-template-columns:92px 1fr auto;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #f0dcc0}
-.w7ws .crow label{font-weight:900;font-size:13px}
-.w7ws .sw{display:flex;flex-wrap:wrap;gap:4px}
-.w7ws .sw button{width:22px;height:22px;border-radius:7px;border:2px solid #fff;box-shadow:0 0 0 1px #0002;cursor:pointer;padding:0}
-.w7ws .sw button.on{box-shadow:0 0 0 3px #ff8a3d}
-.w7ws .crow input[type=color]{width:30px;height:26px;border:0;background:none;padding:0;cursor:pointer}
-.w7ws .rs{border:0;background:#f3e3cc;color:#7a5a3a;border-radius:8px;font:900 11px var(--font,system-ui);padding:4px 7px;cursor:pointer}
-.w7ws .ft{grid-column:2;display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:2px dashed #f0d2a8}
-.w7ws .kh{font:800 12px var(--font,system-ui);color:#8a7a6a;text-align:center;line-height:2.1;max-width:300px}.w7ws .kh kbd{background:#fff;color:#4a3a2a;border-radius:6px;padding:1px 6px;margin:0 2px;box-shadow:0 2px 0 #0002;font:900 11px var(--font,system-ui)}.w7ws .kh .tb-hint{white-space:nowrap;margin:0 4px}
-.w7ws .ft button{border:0;border-radius:14px;padding:9px 16px;font:900 14px var(--font,system-ui);cursor:pointer;background:#f3e3cc;color:#7a5a3a}
-.w7ws .ft .go{margin-left:auto;background:#52d06a;color:#fff;box-shadow:0 4px 0 #2f9a45}
-.w7ws .ft .tg{display:flex;align-items:center;gap:6px;font-weight:900;font-size:13px;color:#7a5a3a;cursor:pointer;user-select:none}
-.w7ws .ft .tg i{width:38px;height:22px;border-radius:999px;background:#d8c8b0;position:relative;transition:background .2s}
-.w7ws .ft .tg i::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
-.w7ws .ft .tg.on i{background:#52d06a}.w7ws .ft .tg.on i::after{left:19px}
-.w7ws .heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px}
-.w7ws .heroes .ch small{display:block;font-weight:800;font-size:11px;color:#2f9a45}
-.w7ws .note{font-size:12px;font-weight:700;color:#9a8a7a;margin:8px 0 0}
-@keyframes w7wsf{from{opacity:0}to{opacity:1}}
-@keyframes w7wsp{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.w7hr{position:absolute;inset:0;pointer-events:none;z-index:32} .w7hr *{box-sizing:border-box}
+.w7hr .bn{position:absolute;left:50%;top:44u;transform:translate(-50%,-14u);opacity:0;transition:opacity .25s,transform .35s ease-out;display:flex;gap:9u;align-items:center;padding:8u 22u 12u 11u;--hh:sheet var(--hc) hats 0} .w7hr .bn.on{opacity:1;transform:translate(-50%,0)}
+.w7hr .bn .g{width:32u;height:32u;display:flex;align-items:center;justify-content:center;font-size:19u;color:#fff;--hh:badge var(--hc)} .w7hr .bn small{display:block;font-size:14u;color:#8f6d5b} .w7hr .bn b{display:block;font-size:19u;font-weight:800} .w7hr .bn .pa{display:inline-block;margin-top:4u;font-size:14u;color:#fff;padding:2u 8u 5u;--hh:btn leaf 6} .w7hr .bn .pa.cl{--hh:btn teal 6}
+.w7hr .bn .bk{position:absolute;right:-12u;top:-18u;font-size:15u;padding:5u 9u 8u;white-space:nowrap;--hh:strip gold}
+.w7hr .pr{position:absolute;left:50%;bottom:75u;transform:translateX(-50%);display:none} .w7hr .pr.on{display:flex}
+.w7ws{position:fixed;inset:0;z-index:80;pointer-events:auto;display:grid;place-items:center;--hh:veil #2a2140 .45} .w7ws *{box-sizing:border-box} .w7ws button{border:0;background:none;padding:0;cursor:pointer}
+.w7ws .pn{width:min(624u,98vw);height:min(338u,96vh);display:grid;grid-template-columns:196u 1fr;grid-template-rows:auto 1fr auto;gap:0 12u;padding:9u 14u 14u;--hh:cloth sound}
+.w7ws .hd{grid-column:1/-1;display:flex;align-items:center;gap:10u;padding:0 0 6u} .w7ws .hd b{font-size:22u;font-weight:800;white-space:nowrap} .w7ws .hd span{font-size:14u;color:#8f6d5b} .w7ws .hd .x{margin-left:auto;flex:none;width:24u;height:25u;font-size:15u;padding-bottom:3u;--hh:btn #f3dfb6 7}
+.w7ws .lf{grid-row:2/4;display:flex;flex-direction:column;align-items:center;gap:5u;min-height:0;padding:6u;--hh:sunk #ffe3bd 9} .w7ws .lf canvas{width:100%;flex:1 1 0;min-height:0;object-fit:contain;cursor:grab;touch-action:none}
+.w7ws .hn{text-align:center} .w7ws .hn b{display:block;font-size:18u;font-weight:800} .w7ws .hn small{font-size:14u;color:#8f6d5b} .w7ws .hn i{display:inline-block;font-style:normal;margin-top:4u;font-size:14u;line-height:1;color:#fff;padding:3u 8u 6u;--hh:btn leaf 6}
+.w7ws .kh .tb-hintbar{gap:2u 8u} .w7ws .tabs{display:flex;gap:3u;--hh:line} .w7ws .tabs button{flex:1;text-align:center;height:27u;padding-top:6u;font-size:15u;color:#fff;--k:blue;--hh:tab var(--k)} .w7ws .tabs button.on{padding-top:0;font-weight:800;--hh:tab var(--k) on} .w7ws .tabs button:nth-child(2){--k:orange} .w7ws .tabs button:nth-child(3){--k:leaf} .w7ws .tabs button:nth-child(4){--k:pink} .w7ws .tabs button:nth-child(5){--k:violet} .w7ws .tabs button.nav-focus{color:#5b3a2b;--hh:tab gold on}
+.w7ws .bd{overflow:auto;padding:4u 14u 6u 3u;margin-right:-9u} .w7ws .grid,.w7ws .heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(108u,1fr));gap:5u}
+.w7ws .ch{padding:5u 8u 8u !important;font-size:15u;line-height:1;text-align:left;display:flex;align-items:center;gap:5u;min-height:30u;--hh:card #fffaf0 paper 6} .w7ws .ch.on{--hh:card #ffe8a8 paper 6} .w7ws .ch.nav-focus{--hh:card #fffaf0 paper 6 | chosen gold 6} .w7ws .ch.on.nav-focus{--hh:card #ffe8a8 paper 6 | chosen red 6}
+.w7ws .ch .dots{display:flex;gap:1u;flex:none} .w7ws .ch .dots i{width:11u;height:11u;background:none !important;--hh:badge var(--c)} .w7ws .ch .gl{flex:none;width:19u;height:19u;display:grid;place-items:center;color:#fff;font-size:12u;background:none !important;--hh:badge var(--c)} .w7ws .heroes .ch small{display:block;margin-top:2u;font-size:13u;color:#2c7a2a}
+.w7ws h4{margin:8u 0 5u;font-size:16u;font-weight:800} .w7ws h4:first-child{margin-top:2u}
+.w7ws .crow{display:grid;grid-template-columns:70u 1fr auto;align-items:center;gap:6u;padding:4u 0 5u;--hh:line} .w7ws .crow label{font-size:15u} .w7ws .sw{display:flex;flex-wrap:wrap;gap:3u} .w7ws .sw button{width:16u;height:16u;background:none !important;--hh:badge var(--c)} .w7ws .sw button.on{--hh:badge var(--c) | chosen ink 8} .w7ws .sw button.nav-focus{--hh:badge var(--c) | chosen gold 8} .w7ws .crow input[type=color]{width:22u;height:16u;border:0;padding:0;cursor:pointer}
+.w7ws .rs{height:20u;padding:0 7u 3u !important;font-size:14u;--hh:btn #f3dfb6 5}
+.w7ws .ft{grid-column:2;display:flex;gap:6u;align-items:center;padding:6u 0 0} .w7ws .ft button{height:27u;padding:0 10u 3u !important;font-size:15u;white-space:nowrap;--hh:btn #f3dfb6 7} .w7ws .ft .go{margin-left:auto;color:#fff;font-size:18u;font-weight:800;padding:0 16u 4u !important;--hh:btn leaf 8} .w7ws :is(.ft button,.rs,.x).nav-focus{color:#5b3a2b !important;--hh:btn gold 7 !important}
+.w7ws .ft .tg{display:flex;align-items:center;gap:6u;font-size:15u;white-space:nowrap;cursor:pointer;user-select:none} .w7ws .ft .tg i{width:20u;height:20u;--hh:toggle} .w7ws .ft .tg.on i{--hh:toggle on} .w7ws .ft .tg.nav-focus{color:#c4283f}
+.w7ws .note{font-size:14u;line-height:1.1;color:#8f6d5b;margin:7u 0 0}
 `;
 function doc() { const d = globalThis.document; return d?.createElement ? d : null; }
-function style(d) { if (!d.getElementById('w7hr-style')) { const s = d.createElement('style'); s.id = 'w7hr-style'; s.textContent = CSS; d.head?.appendChild(s); } }
+function style(d) { if (!d.getElementById('w7hr-style')) { const s = d.createElement('style'); s.id = 'w7hr-style'; s.textContent = units(CSS); d.head?.appendChild(s); } }
 function E(d, tag, cls, text) { const e = d.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
 // ------------------------------------------------------------------ hero banner + prompt
@@ -85,7 +54,7 @@ function buildHeroUI() {
   const bn = E(d, 'div', 'bn'), g = E(d, 'div', 'g'), tx = E(d, 'div'), bk = E(d, 'div', 'bk');
   bn.append(g, tx, bk);
   const pr = E(d, 'div', 'pr');
-  root.append(bn, pr);
+  pr.classList.add('hh-keep'); root.append(bn, pr); mirror(root);
   let bnT = 0, lastT = 0, timer = null, lastPr = null, fl = null;
   const host = () => d.getElementById('ui') || d.body;
   const mount = () => { const h = host(); if (h && root.parentNode !== h) h.appendChild(root); lastT = Date.now(); if (!timer) timer = setInterval(() => { if (Date.now() - lastT > 700) api.hide(); }, 400); };
@@ -140,18 +109,18 @@ export function openWorkshop(opts = {}) {
   const back = E(d, 'div', 'w7ws'); const pn = E(d, 'div', 'pn'); back.append(pn);
   const hd = E(d, 'div', 'hd'); hd.append(E(d, 'b', null, 'Costume Workshop'), E(d, 'span', null, inPlay ? 'Mix and match, then hit Done' : 'Your look in every level (saved on this device)'));
   const x = E(d, 'button', 'x', '✕'); x.title = 'Close'; hd.append(x);
-  const lf = E(d, 'div', 'lf'); const cv = E(d, 'canvas'); cv.width = 600; cv.height = 680;
+  const lf = E(d, 'div', 'lf'); const cv = E(d, 'canvas'); cv.width = 600; cv.height = 680; cv.dataset.live = '1';
   const hn = E(d, 'div', 'hn'); lf.append(cv, hn);
   const rt = E(d, 'div'); rt.style.display = 'flex'; rt.style.flexDirection = 'column'; rt.style.minHeight = '0';
   const tabs = E(d, 'div', 'tabs'); const bd = E(d, 'div', 'bd'); bd.style.flex = '1'; rt.append(tabs, bd);
   const ft = E(d, 'div', 'ft');
   pn.append(hd, lf, rt, ft);
-  const host = d.getElementById('ui') || d.body; host.appendChild(back);
+  const host = d.getElementById('ui') || d.body; host.appendChild(back); const drawn = mirror(back);
 
   // ---- preview (own small renderer; disposed on close)
   let renderer = null, scene = null, cam = null, model = null, table = null, raf = 0, yaw = 0.5, spinV = 0.9, drag = null, hopT = 0, lastNow = 0;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: false });
+    renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(1); renderer.setSize(600, 680, false);
     scene = new THREE.Scene();
     cam = new THREE.PerspectiveCamera(30, 600 / 680, 0.1, 50); cam.position.set(0, 1.3, 5.6); cam.lookAt(0, 0.95, 0);
@@ -195,8 +164,8 @@ export function openWorkshop(opts = {}) {
     hn.append(d.createElement('br'), E(d, 'i', null, pa.label + ': ' + pa.text));
   };
   const chip = (label, on, onClick, extra) => { const b = E(d, 'button', 'ch' + (on ? ' on' : '')); if (extra) b.append(extra); b.append(d.createTextNode(label)); b.onclick = onClick; return b; };
-  const dots = (cols) => { const s = E(d, 'span', 'dots'); for (const c of cols) { const i = E(d, 'i'); i.style.background = hex(c); s.append(i); } return s; };
-  const gl = (fr) => { const f = getFranchise(fr); const s = E(d, 'span', 'gl', f?.glyph || '★'); s.style.background = hex(f?.color ?? 0x8f97b8); return s; };
+  const dots = (cols) => { const s = E(d, 'span', 'dots'); for (const c of cols) { const i = E(d, 'i'); i.style.setProperty('--c', hex(c)); s.append(i); } return s; };
+  const gl = (fr) => { const f = getFranchise(fr); const s = E(d, 'span', 'gl', f?.glyph || '★'); s.style.setProperty('--c', hex(f?.color ?? 0x8f97b8)); return s; };
 
   // ---- tabs
   const TABS = [['outfits', 'Outfits'], ['hats', 'Hats'], ['colours', 'Colours'], ['extras', 'Extras']];
@@ -248,7 +217,7 @@ export function openWorkshop(opts = {}) {
       for (const [k, label, pal] of SLOTS) {
         const row = E(d, 'div', 'crow'); row.append(E(d, 'label', null, label));
         const sw = E(d, 'div', 'sw'); const cur = outfit.colors[k];
-        for (const c of pal) { const b = E(d, 'button', cur === c ? 'on' : ''); b.style.background = hex(c); b.title = hex(c); b.onclick = () => { outfit.colors[k] = c; outfit.preset = undefined; changed(false); }; sw.append(b); }
+        for (const c of pal) { const b = E(d, 'button', cur === c ? 'on' : ''); b.style.setProperty('--c', hex(c)); b.title = hex(c); b.onclick = () => { outfit.colors[k] = c; outfit.preset = undefined; changed(false); }; sw.append(b); }
         const ci = E(d, 'input'); ci.type = 'color'; ci.value = hex(cur ?? L[k] ?? 0xffffff);
         ci.oninput = () => { outfit.colors[k] = parseInt(ci.value.slice(1), 16); outfit.preset = undefined; applyPreview(); };
         ci.onchange = () => changed(false);
@@ -314,7 +283,7 @@ export function openWorkshop(opts = {}) {
     try { model?.dispose(); } catch (e) {}
     try { table?.traverse((o) => { if (o.isMesh && o.parent === table && o.geometry?.parameters?.radius === 0.05) { o.geometry.dispose(); o.material.dispose(); } }); table?.userData.dispose?.(); } catch (e) {}
     try { renderer?.dispose(); renderer?.forceContextLoss?.(); } catch (e) {}
-    back.remove();
+    drawn.stop(); back.remove();
     try { opts.onClose?.(fin); } catch (e) { console.error(e); }
   }
   x.onclick = () => close(); done.onclick = () => close();

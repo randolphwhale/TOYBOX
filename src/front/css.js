@@ -14,8 +14,6 @@ const CSS = `
 .tbf :is(b,h2,h3) { font-weight: 800; }
 .tbf .tbf-ic { display: inline-grid; place-items: center; flex: none; width: 18u !important; height: 18u !important; }
 .tbf .tbf-ic svg { display: block; width: 100%; height: 100%; }
-.tbf .tb-key.tb-key { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 3u; min-width: 18u; height: 19u; padding: 0 5u 2u; margin: 0 1u; color: #ffffff; font-size: 14u; --hh: key; }
-.tbf .tb-key.tb-key svg { width: 11u; height: 11u; } .tbf .tb-key.tb-key .tb-key-say { display: none; } .tbf .tb-key.tb-key-mouse { --hh: none; color: #54323c; min-width: 15u; padding: 0; } .tbf .tb-key.tb-key-mouse svg { width: 15u; height: 19u; }
 @property --shown { syntax: '<number>'; inherits: false; initial-value: 1; } .tbf-dio { position: absolute; inset: 0; --shown: 1; transition: --shown 0.9s ease; } .tbf.live .tbf-dio { --shown: 0; } /* the hills behind the title until the live level is in are drawn: backdrop.js */
 .tbf-veil { position: absolute; inset: 0; pointer-events: none; }
 .tbf.overlay .tbf-veil { --hh: veil #2a2140 0.5; }
@@ -109,7 +107,7 @@ html[data-tb-reduce-motion] .tbf-roll { overflow-y: auto; } html[data-tb-reduce-
 @keyframes tbfRoll { 0% { transform: translateY(0); } 100% { transform: translateY(-100%); } }
 /* hint strip */
 .tbf-hints { position: absolute; left: 0; right: 0; bottom: 4u; height: 22u; display: flex; align-items: center; justify-content: center; font-size: 14u; color: #ffffff; --hh-text: bare; }
-.tbf-hints .tb-hintbar { all: unset; display: flex; gap: 16u; } .tbf-hints .tb-hintbar > span { all: unset; display: inline-flex; align-items: center; gap: 3u; --hh-text: bare; }
+.tbf .tbf-hints .tb-hintbar > span { --hh-text: bare; }
 .tbf-toast { position: absolute; left: 50%; bottom: 32u; transform: translateX(-50%); padding: 8u 22u 12u; font-size: 16u; animation: tbfIn2 0.2s ease-out; z-index: 5; max-width: 84vw; text-align: center; --hh: strip gold; } .tbf-toast.bad { --hh: strip red; } .tbf-toast.good { --hh: strip leaf; }
 @keyframes tbfIn2 { from { transform: translate(-50%, 10u); } to { transform: translateX(-50%); } }
 /* narrow windows (max-width: 560 units: .tight is set by mirror.js) */
