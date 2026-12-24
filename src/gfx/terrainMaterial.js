@@ -146,6 +146,7 @@ ${tri || blades ? `        vec3 qs = vTbW * tbFreq.xxz; n = mix(0.62 * tbN(qs) +
       .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
   };
   if (tri) m.userData.noBatch = true; // merged batches keep only position, normal, uv and colour
+  if (cut) m.userData.flatCut = true;   // flat faces are painted in metres, not through the uv (v1_terrain's density check reads this)
   m.customProgramCacheKey = () => 'tbTerrain' + (rotate ? 'R' : 'S') + (shift ? 'H' : '') + (tri ? 'T' + tri : '') + (ball ? 'B' : '') + (blades ? 'K' : '') + (cut ? (cut.layers ? 'CL' : 'C') : '') + (sheen ? 'G' + sheen : '');
   m.clone = function () { const c = THREE.MeshLambertMaterial.prototype.clone.call(this); c.onBeforeCompile = this.onBeforeCompile; c.customProgramCacheKey = this.customProgramCacheKey; c.clone = this.clone; return c; }; // Material.copy drops the shader patch
   return m;

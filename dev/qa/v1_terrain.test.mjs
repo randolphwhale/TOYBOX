@@ -35,6 +35,7 @@ function density(root) {
           const i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i + 1) : i + 1, i2 = idx ? idx.getX(i + 2) : i + 2;
           _a.fromBufferAttribute(pos, i0).applyMatrix4(_m); _b.fromBufferAttribute(pos, i1).applyMatrix4(_m); _c.fromBufferAttribute(pos, i2).applyMatrix4(_m);
           const A = _b.sub(_a).cross(_c.sub(_a)).length() * 0.5; if (!(A > 1e-9)) continue;
+          if (mt.userData?.flatCut && Math.abs(_b.y) > 0.97 * 2 * A) continue;   // a plain cut: its grain is laid in metres by the shader, the uv only picks the layer
           const u0 = uva.getX(i0), v0 = uva.getY(i0), u1 = uva.getX(i1) - u0, v1 = uva.getY(i1) - v0, u2 = uva.getX(i2) - u0, v2 = uva.getY(i2) - v0;
           uv += Math.abs(u1 * v2 - u2 * v1) * 0.5; area += A;
         }
