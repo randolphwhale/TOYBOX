@@ -103,6 +103,7 @@ export function createRpg(ctx, world) {
     for (const b of equippedBlocks()) { addS(b.stats); addM(b.mods); for (const a of b.affixes) if (a.fx) fx.push({ ...a, src: 'affix' }); }
     for (const id of S.skills[heroId()] || []) { const n = nodeById(id); if (!n) continue; addS(n.effect.stats); addM(n.effect.mods); if (n.effect.fx) fx.push({ ...n.effect, src: n.id }); }
     for (const b of R.buffs) { addS(b.stats); addM(b.mods); }
+    addS(ctx.effects?.amounts('stat:')); addM(ctx.effects?.amounts('mod:')); R.effectsV = ctx.effects?.version; // clothes, rules (play/effects.js)
     for (const c of R.companions) { if (c.dead || !c.entity || !ctx.player) continue; const near = c.entity.pos.distanceTo(ctx.player.pos) < 14; if (c.role === 'bard' && near) addM({ all: 0.1 }); if (c.role === 'scout') addM({ luck: 3 }); if (c.rally > 0) addM({ all: 0.3, def: 5 }); }
     for (const s of STAT_IDS) st[s] = Math.max(0, st[s]);
     const d = derive(st, S.lvl, mods);
@@ -112,7 +113,7 @@ export function createRpg(ctx, world) {
     else if (d.maxHp !== oldMax) R.hp = clamp(R.hp + Math.max(0, d.maxHp - oldMax), 0, d.maxHp);
     R.dirty = false; syncHearts();
   }
-  const D = () => { if (R.dirty || !R.d) recompute(); return R.d; };
+  const D = () => { if (R.dirty || !R.d || R.effectsV !== ctx.effects?.version) recompute(); return R.d; };
   const hasFx = (name) => { D(); return R.fx.filter((f) => f.fx === name); };
   const dirty = () => { R.dirty = true; R.version++; };
 
@@ -160,6 +161,7 @@ export function createRpg(ctx, world) {
   // someone set the hearts directly (respawn = full, 100 coins = +1 heart, a mutator): follow them
   function watchHearts() {
     const g = G(); if (!g || !R.maxHp) return;
+    if (R.effectsV !== ctx.effects?.version) return recompute(); // clothes or a rule changed how many hearts show the HP, not the HP
     if (g.hearts !== R.lastHearts || (g.maxHearts || 3) !== R.lastMaxHearts) {
       const mh = g.maxHearts || 3;
       if (g.hearts >= mh) R.hp = R.maxHp;

@@ -22,7 +22,7 @@ export class GameState {
     try { this.host?.sim?.reset?.(); } catch (e) {}
     this.coins = 0; this.keys = 0; this.stars = 0; this.sparks = 0;
     this.recovery=0;this.wound=0;
-    this.maxHearts = 3; this.hearts = 3; this.time = 0;
+    this.baseHearts = 3; this._heartDebt = 0; this.hearts = 3; this.time = 0;
     this.finished = false; this.checkpoint = null; this._cpPrev = []; this.deaths = 0;
     this._coinMilestone = 0;
     const sc = { player: 0, rival: 0 }, self = this;
@@ -42,6 +42,21 @@ export class GameState {
     this._gateToastT = -10; this._winGate = null;
     this._scoreBox = sc; // the two team scores, reachable for the checkpoint rewind
   }
+  // Hearts he can have: his own (baseHearts: 3, plus the containers he found, for good) and what ctx.effects adds while it lasts.
+  // Setting maxHearts sets his own share, so that the total comes out as asked.
+  get maxHearts() { const e = this.ctx?.effects, own = this.baseHearts; return Math.max(1, Math.min(own + (e?.total('hearts') || 0), Math.max(10, own), e?.total('heartLimit') ?? Infinity)); }
+  set maxHearts(v) { this.baseHearts = Math.max(1, (+v || 1) - (this.ctx?.effects?.total('hearts') || 0)); }
+  // one more heart container of his own, up to `most`; false when he has that many
+  addHeart(most = 6) { if (this.baseHearts >= most) return false; this.baseHearts++; return true; }
+  fillHearts() { this._heartDebt = 0; this.hearts = this.maxHearts; }
+  // an effect gave or took hearts: they come and go filled. Taking never knocks him out, and what was let off is owed, so that putting
+  // a hat off and on again never heals.
+  heartsMoved(d) {
+    if (d && this.hearts > 0 && !this.wound) {
+      const want = this.hearts + d - this._heartDebt; this.hearts = Math.max(1, want); this._heartDebt = this.hearts - want;
+    }
+    this.hearts = Math.min(this.hearts, this.maxHearts);
+  }
   get mana() { return this.ctx?.spells?.mana ?? 0; }
   get maxMana() { return this.ctx?.spells?.maxMana ?? 100; }
   get ctx() { return this.host?.ctx; }
@@ -55,7 +70,7 @@ export class GameState {
     while (this.coins >= (this._coinMilestone + 1) * 100) {
       this._coinMilestone++;
       if(this.recovery){this.heal();continue}
-      if (this.hearts >= this.maxHearts && this.maxHearts < 6) this.maxHearts++;
+      if (this.hearts >= this.maxHearts) this.addHeart();
       this.hearts = Math.min(this.maxHearts, this.hearts + 1);
       this._sound('oneup');
       this.toast(`${this._coinMilestone * 100} coins! +1 heart`);
