@@ -14,7 +14,7 @@ function build() {
   st.textContent = units(`
 /* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
 .tbx-arcade{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;color:#fff;opacity:0;transition:opacity .18s;--hh:veil #1c1040 .6} .tbx-arcade.on{opacity:1} .tbx-arcade .bez{position:relative;padding:6u 13u 6u;background:var(--c,#ff9a2e);--hh:patch bg stars 14} .tbx-arcade .mq{font-size:19u;font-weight:800;text-align:center;margin:0 0 6u;background:var(--c,#ff9a2e);--hh-text:rim bg}
-.tbx-arcade .scr{width:min(320u,calc(78vh*160/144));aspect-ratio:160/144;outline:0;--hh:sunk #140c2e 5} .tbx-arcade .scr canvas{width:100%;height:100%;display:block} .tbx-arcade .ft{display:flex;gap:2u 12u;justify-content:center;flex-wrap:wrap;margin-top:5u;padding-bottom:5u;font-size:14u} .tbx-arcade .ft>span{display:inline-flex;align-items:center;gap:1u;background:var(--c,#ff9a2e);--hh-text:rim bg}
+.tbx-arcade .scr{width:min(320u,calc(78vh*160/144));aspect-ratio:160/144;margin:0 auto;outline:0;--hh:sunk #140c2e 5} .tbx-arcade .scr canvas{width:100%;height:100%;display:block} .tbx-arcade .ft{display:flex;gap:2u 12u;justify-content:center;flex-wrap:wrap;margin-top:5u;padding-bottom:5u;font-size:14u} .tbx-arcade .ft>span{display:inline-flex;align-items:center;gap:1u;background:var(--c,#ff9a2e);--hh-text:rim bg}
 .tbx-arcade .goal{position:absolute;top:5u;right:14u;padding:1u 8u 4u;color:#5b3a2b;font-size:14u;--hh:card #fffaf0 paper 6} .tbx-arcade .goal:empty{display:none}`);
   document.head.appendChild(st); S.style = st;
   const el = document.createElement('div'); el.className = 'tbx-arcade';

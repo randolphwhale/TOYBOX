@@ -33,6 +33,7 @@ function setup() {
   if (ready) return; ready = true; const s = document.createElement('style'); s.id = 'hh-mirror-css'; s.textContent = CSS; document.head.append(s);
   for (const name of ['--hh', '--hh-text', '--hh-v']) try { CSS_.registerProperty({ name, syntax: '*', inherits: false }); } catch (e) { /* already there */ }
   document.fonts?.load?.(`18px "${FAMILY}"`).catch(() => {});
+  new MutationObserver(() => { for (const m of shown) m.dirty(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] }); // hud/layout.js moves displays with variables on the page itself
 }
 const CSS_ = globalThis.CSS ?? {};
 const color = (v, d = C.cream) => C[v] ?? (/^#[0-9a-f]{6}$/i.test(v || '') ? v : v ? hexOf(v) ?? d : d);
