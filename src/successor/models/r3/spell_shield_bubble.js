@@ -1,8 +1,8 @@
-// Shield Bubble. The pickup is a scroll from _spells_scroll.js; the rest of this file is the spell when cast: one big plain toy bubble round Pip.
-//   shieldBubble()            the bubble: stand it at Pip's feet        setBubble(b, { ... })   drives all of it; see the list above setBubble
+// Shield Bubble. The pickup is a scroll from _spells_scroll.js; the rest of this file is the spell when cast: one big plain toy bubble round Lad.
+//   shieldBubble()            the bubble: stand it at Lad's feet        setBubble(b, { ... })   drives all of it; see the list above setBubble
 // The bubble is a flat graphic on a round shell: a pale rim of even width with one blue tone inside it, a clear middle, one highlight.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 import { scroll, idle, collect, HITBOX } from './_spells_scroll.js';
 const { THREE, V3, TAU, clamp, mix, sstep } = K;
 const F32 = THREE.Float32BufferAttribute;
@@ -107,10 +107,10 @@ const SPELL = { id: 'shield_bubble', school: 'dawn', type: 'ward' };
 const buildField = (o = {}) => scroll({ ...SPELL, face: o.face || 'spell' });
 const animField = (g, t, { anim = 'idle' } = {}) => (anim === 'collect' ? collect(g, t % 1.8) : idle(g, t));
 
-// ---------- view 1: round Pip
-function buildAround() { const g = new THREE.Group(), pip = makePip(), b = shieldBubble(); g.add(pip.root, b); g.userData = { pip, b }; return g; }
+// ---------- view 1: round Lad
+function buildAround() { const g = new THREE.Group(), lad = makeLad(), b = shieldBubble(); g.add(lad.root, b); g.userData = { lad, b }; return g; }
 function animAround(g, t, { anim = 'idle', dt = 1 / 60 } = {}) {
-  const { pip, b } = g.userData, J = pip.rig.J; pip.pose(t, 'stand', dt);
+  const { lad, b } = g.userData, J = lad.rig.J; lad.pose(t, 'stand', dt);
   const arms = (out, fore) => { J.armL.rotation.z -= out; J.armR.rotation.z += out; J.foreL.rotation.x -= fore; J.foreR.rotation.x -= fore; };
   if (anim === 'appear') { const a = t % 2.4 - 0.25, k = sstep(-0.2, 0, a) * (1 - sstep(0.5, 0.85, a)), up = sstep(-0.02, 0.35, a); arms(k * mix(0.15, 1.05, up), k * 0.3); J.spine.rotation.x += k * mix(0.12, -0.08, up); J.head.rotation.x -= k * 0.12 * up; setBubble(b, { t, ...appearAt(a), alpha: a < 0 ? 0 : 1 - sstep(1.85, 2.1, a) }); return; }
   if (anim === 'hit') { const a = t % 2 - 0.25, f = a > 0 ? sstep(0, 0.05, a) * Math.exp(-a * 5) : 0; J.spine.rotation.z += f * 0.16; J.spine.rotation.x -= f * 0.06; J.head.rotation.z += f * 0.14; arms(f * 0.5, f * 0.3); setBubble(b, { t, ...hitAt(a), from: V3(0.95, 0.15, -0.3), wear: sstep(0, 0.4, a) * (1 - sstep(1.45, 1.75, a)) }); return; }
@@ -120,14 +120,14 @@ function animAround(g, t, { anim = 'idle', dt = 1 / 60 } = {}) {
 
 export default {
   id: 'spell_shield_bubble', label: 'Shield Bubble', family: 'Spells', old: 'spell_shield_bubble',
-  blurb: 'A magic scroll with a shield in a bubble painted on it. Cast, one plain round bubble closes over Pip and dents wherever it is hit.',
+  blurb: 'A magic scroll with a shield in a bubble painted on it. Cast, one plain round bubble closes over Lad and dents wherever it is hit.',
   build: buildField, anims: ['idle', 'collect'], animate: animField, hitbox: HITBOX,
   variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }],
   views: [
     { label: 'The scroll' },
-    { label: 'Around Pip', build: buildAround, animate: animAround, anims: ['idle', 'appear', 'hit', 'pop'], ground: 'grass', hitbox: [{ type: 'sphere', size: [R_GAME], pos: [0, R_GAME, 0], sensor: true, note: 'the game radius, 1.15 m' }] },
+    { label: 'Around Lad', build: buildAround, animate: animAround, anims: ['idle', 'appear', 'hit', 'pop'], ground: 'grass', hitbox: [{ type: 'sphere', size: [R_GAME], pos: [0, R_GAME, 0], sensor: true, note: 'the game radius, 1.15 m' }] },
   ],
-  notes: 'Pickup: see _spells_scroll.js. In magic.js shield_bubble, shieldBubble() replaces shell and rim. Add it to the scene at Pip\'s feet, not 0.95 m up; it is 2.6 m wide and 2.7 m tall so it clears his bobble. Every frame: setBubble(b, { t, ...idleAt(t) }), and for a moment '
+  notes: 'Pickup: see _spells_scroll.js. In magic.js shield_bubble, shieldBubble() replaces shell and rim. Add it to the scene at Lad\'s feet, not 0.95 m up; it is 2.6 m wide and 2.7 m tall so it clears his bobble. Every frame: setBubble(b, { t, ...idleAt(t) }), and for a moment '
     + '...appearAt(a), ...hitAt(a) with `from`, or ...popAt(a), where a is seconds since it began (APPEAR, HIT, POP seconds long). `from` is a unit vector from the middle of the bubble towards the attacker. wear: 1 when one hit is left. warn: 1 for the last 2 seconds, in place of the old blinking. ground: -9 in the air. '
     + 'popAt brings its own four drops, so drop the old bubble and ring particles. One draw, two while the drops fly. It fades out by itself when the camera comes inside. It ignores fog.',
 };

@@ -2,7 +2,7 @@
 // make. A violet stone floats over it with one small round stone per element circling it, level with the pages: when a fusion happens they
 // run into the big stone, it swells and flashes once, and the book turns to its next pair.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, THREE, TAU, clamp, mix, sstep } = K;
 
 export const COLORS = { stone: '#9a8fae', leather: '#6a2fb0', gold: '#f2b233', paper: '#fff1cf', gem: '#a94cf2' };
@@ -211,18 +211,18 @@ export function animate(g, t, { anim = 'idle' } = {}) {
   turnPage(M, page, spread); light(M, M.burst);
 }
 
-// ---------- Pip reads
+// ---------- Lad reads
 const READ = [0, 0, 1.0], w0 = V3();
-function reading(o) { const g = new THREE.Group(), pip = makePip(), tome = build(o); g.add(tome, pip.root); pip.root.position.set(...READ); pip.root.rotation.y = Math.PI; Object.assign(g.userData, { pip, tome }); pip.pose(0, 'stand', 9); pose(g, 0); return g; }
+function reading(o) { const g = new THREE.Group(), lad = makeLad(), tome = build(o); g.add(tome, lad.root); lad.root.position.set(...READ); lad.root.rotation.y = Math.PI; Object.assign(g.userData, { lad, tome }); lad.pose(0, 'stand', 9); pose(g, 0); return g; }
 function pose(g, t) {
-  const { pip, tome } = g.userData, J = pip.joints; J.spine.rotation.x += 0.1; J.head.rotation.set(0.2 + Math.sin(t * 2.1) * 0.01, Math.sin(t * 0.8) * 0.12, 0); g.updateMatrixWorld(true);
-  for (const [k, s] of [['L', 1], ['R', -1]]) pip.reach(k, w0.set(s * 0.48, 0.1, 0.55).applyMatrix4(tome.userData.model.J.book.matrixWorld)); // mittens on the ledge
+  const { lad, tome } = g.userData, J = lad.joints; J.spine.rotation.x += 0.1; J.head.rotation.set(0.2 + Math.sin(t * 2.1) * 0.01, Math.sin(t * 0.8) * 0.12, 0); g.updateMatrixWorld(true);
+  for (const [k, s] of [['L', 1], ['R', -1]]) lad.reach(k, w0.set(s * 0.48, 0.1, 0.55).applyMatrix4(tome.userData.model.J.book.matrixWorld)); // mittens on the ledge
 }const HIT = [{ type: 'cylinder', size: [FOOT, 0.13], note: 'solid foot, a low step' }, { type: 'cylinder', size: [0.27, 0.7], note: 'solid pedestal' }, { type: 'box', size: [BOOK.w * 2, 0.27, 1.08], pos: [0, 0.765, 0.084], rot: [SLOPE, 0, 0], note: 'solid slab and book, tilted' }];
 export default {
   id: 'fusion_tome', label: 'Fusion Tome', family: 'Items', old: 'fusion_tome',
   blurb: 'A thick purple book lying open on a plain stone lectern, with a violet stone floating over it and one small round stone for each element circling round.',
   build, animate, anims: ['idle', 'fuse'], hitbox: HIT,
-  views: [{ label: 'On its stand' }, { label: 'Pip reads it', build: reading, anims: ['read'], hitbox: HIT, animate: (g, t, { dt = 1 / 60 } = {}) => { animate(g.userData.tome, t); g.userData.pip.pose(t, 'stand', dt); pose(g, t); } }],
+  views: [{ label: 'On its stand' }, { label: 'Lad reads it', build: reading, anims: ['read'], hitbox: HIT, animate: (g, t, { dt = 1 / 60 } = {}) => { animate(g.userData.tome, t); g.userData.lad.pose(t, 'stand', dt); pose(g, t); } }],
   palette: [{ key: 'leather', label: 'Leather', design: COLORS.leather }, { key: 'stone', label: 'Stone', design: COLORS.stone }, { key: 'paper', label: 'Paper', design: COLORS.paper }, { key: 'gem', label: 'Magic', design: COLORS.gem }, { key: 'gold', label: 'Clasp', design: COLORS.gold }],
   notes: 'Joints `book`, `orbit` and `glyph` keep their names. The book rests on the lectern, so DROP the old lines that set book.position.y and book.rotation.y. The old orbit and glyph lines still work. '
     + 'When a fusion happens call fuse(model, u) each frame after setting orbit.rotation.y, u = seconds since it happened (1.2 s long; keep it away from the old flash scaling); `animate` shows how. turnPage(model, k, spread) turns a page, k 0 to 1; add 1 to spread for every page turned and the three openings follow each other. '

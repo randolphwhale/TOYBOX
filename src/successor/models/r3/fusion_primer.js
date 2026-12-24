@@ -1,8 +1,8 @@
 // The Fusion Primer Pad: one low five-sided slab of violet stone, a cream ring, and inside it a lighter round plate that presses down. The mark
 // on the plate, two flat discs that overlap, says "fusion". Five small spell scrolls circle above and turn towards the camera; they are the
-// feature, so the stone stays calm. Step on: the scrolls make way, the plate sinks, and they go into Pip one after another.
+// feature, so the stone stays calm. Step on: the scrolls make way, the plate sinks, and they go into Lad one after another.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 import { scroll } from './_spells_scroll.js';
 const { V3, THREE, TAU, clamp, mix, sstep } = K;
 
@@ -92,13 +92,13 @@ function facing(m) {
 const MATTE = { finish: 'matte', vertexColors: true, rim: 0.03, spec: 0 };
 const join = (l, names) => { const g = K.merge(l); for (const n of names) g.setAttribute(n, new THREE.Float32BufferAttribute(l.flatMap((q) => [...q.attributes[n].array]), 3)); return g; }; // K.merge drops attributes it does not know
 const ORBIT = 1.04, HOVER = 1.08, SIZE = 1.12, LEAN = 0.3, CARDS = 1.0; // the scrolls: how far out, how high, how big, how far back they lean; CARDS = the height the game gives `cards`
-const WIDE = 1.26, LOW = 0.42; // the same ring while Pip is on the pad: out of his way
+const WIDE = 1.26, LOW = 0.42; // the same ring while Lad is on the pad: out of his way
 export function build(o = {}) {
   const c = { ...COLORS, ...o.colors }, list = ringOrder(o.spells || (PRESETS[o.preset] || PRESETS.elements).spells), M = new K.Model('fusion_primer'); Object.assign(M, { wide: 0, near: 0, part: 0, dir: 0, lag: 0, order: list });
   M.add(slabGeo(c.stone), once('slabmat', () => K.mat('#ffffff', { ...MATTE, map: slabTex() })), null, { name: 'slab' });
   // the ring keeps its place while the plate sinks inside it. Its colour is this pad's own, because it changes for a moment
   const dim = '#b9a5b4'; M.ring = M.add(turned([[0.694, TOP - 0.004, '#d9cbd0'], [0.68, TOP + 0.026, '#ffffff'], [0.606, TOP + 0.026, dim], [0.598, TOP - 0.004]]), K.mat(c.ring, { ...MATTE, unique: true }), null, { name: 'ring', shadow: false }).material; M.ringColors = [new THREE.Color(c.ring), new THREE.Color(c.lit)];
-  // the plate Pip stands on
+  // the plate Lad stands on
   const base = toward(c.stone, '#cdb8ff', 0.4); M.joint('plate');
   M.add(turned([[PLATE, TOP - 0.02, toward(c.stone, '#24126a', 0.15)], [PLATE, PTOP - 0.02, toward(base, '#ffffff', 0.22)], [PLATE - 0.022, PTOP]], plateUV), once('platemat' + JSON.stringify(c), () => K.mat('#ffffff', { ...MATTE, map: plateTex(c) })), 'plate', { name: 'plate' });
   // five scrolls. `cards` is the name the game knows; card0 to card4 carry one scroll each
@@ -113,11 +113,11 @@ export function build(o = {}) {
 export const STEP = 1.5; // seconds
 const back = (u, k = 1.9) => { const q = u - 1; return 1 + (k + 1) * q * q * q + k * q * q; };
 const ringLight = (M, k) => M.ring.color.lerpColors(...M.ringColors, k);
-// the ring of scrolls opens out and sinks, 0 = as it floats alone, 1 = Pip has room. Call after the joints are set for the frame
-const angle = (M, i) => { const a = BA[i] + M.lag; return a + PART * M.part * Math.sin(a + M.J.cards.rotation.y - M.dir); }; // each scroll's place in the ring, pushed away from Pip's side
+// the ring of scrolls opens out and sinks, 0 = as it floats alone, 1 = Lad has room. Call after the joints are set for the frame
+const angle = (M, i) => { const a = BA[i] + M.lag; return a + PART * M.part * Math.sin(a + M.J.cards.rotation.y - M.dir); }; // each scroll's place in the ring, pushed away from Lad's side
 const home = (M, i, k, o) => o.set(...polar(angle(M, i), mix(ORBIT, WIDE, k), mix(HOVER, LOW, k) - CARDS));
 export function spread(M, k) { M.wide = k; M.cards.forEach((j, i) => { home(M, i, k, j.position); j.position.y += M.bob ? M.bob[i] : 0; j.rotation.y = angle(M, i); }); }
-// Pip is coming: dist = metres from the pad's middle, dir = atan2(x, z) of where he is, both in the pad's own frame. From NEAR metres the ring sinks
+// Lad is coming: dist = metres from the pad's middle, dir = atan2(x, z) of where he is, both in the pad's own frame. From NEAR metres the ring sinks
 // and opens, slows, and turns until a gap faces him; its two neighbours lean away. Once he is on the plate the ring closes evenly round him.
 export const NEAR = 3.5; const PART = 0.38, wrap = (a, n = TAU) => a - Math.round(a / n) * n;
 export function approach(M, dist, dir, dt = 1 / 60) {
@@ -125,7 +125,7 @@ export function approach(M, dist, dir, dt = 1 / 60) {
   if (M.turn !== undefined) M.lag -= wrap(turn - M.turn) * M.part; M.turn = turn;
   const shut = Math.max(1 - Math.exp(-14 * M.part * dt), M.part > was ? (M.part - was) / (1 - was) : 0); M.lag = wrap(M.lag + wrap(M.dir - turn - M.lag, TAU / 5) * shut); spread(M, M.near); // BA is half a step off, so 0 is a gap
 }
-// call every frame after Pip steps on, when `cards` has been set for the frame: u = seconds since. hold = he is still on the plate
+// call every frame after Lad steps on, when `cards` has been set for the frame: u = seconds since. hold = he is still on the plate
 const w1 = V3();
 export function step(M, u, { hold = true, wide = Math.max(M.near, hold ? sstep(0, 0.3, u) : 0), target = [0, 0.95, 0] } = {}) {
   const J = M.J; if (u < 0) { if (wide) spread(M, wide); return 0; } M.wide = wide; const end = u >= STEP, down = u < 0.1 ? K.ease(u / 0.1) * 1.15 : 1 + 0.15 * Math.exp(-(u - 0.1) * 9) * Math.cos((u - 0.1) * 26); J.plate.position.y = -DIP * (hold ? down : down * (1 - back(clamp((u - 1.2) / 0.3, 0, 1)))); if (end) { ringLight(M, 0); spread(M, wide); return 0; }
@@ -142,14 +142,14 @@ function idle(M, t, turn = t * 0.9) {
 }
 export function animate(g, t, { anim = 'idle' } = {}) { const M = g.userData.model; idle(M, t); if (anim === 'step') step(M, (t % 2.2) - 0.1, { hold: false }); }
 
-// ---------- Pip walks onto it from behind and takes the five spells in
+// ---------- Lad walks onto it from behind and takes the five spells in
 const LOOP = 4.25, ON = 1.45, FAR = 4, PH = 0.7;
-function used(o) { const g = new THREE.Group(), pip = makePip(), pad = build(o); g.add(pad, pip.root); Object.assign(g.userData, { pip, pad }); pip.pose(0, 'stand', 9); pip.root.position.y = PTOP - DIP; return g; }
+function used(o) { const g = new THREE.Group(), lad = makeLad(), pad = build(o); g.add(pad, lad.root); Object.assign(g.userData, { lad, pad }); lad.pose(0, 'stand', 9); lad.root.position.y = PTOP - DIP; return g; }
 function use(g, t, anim, dt) {
-  const { pip, pad } = g.userData, M = pad.userData.model, R = pip.root; if (t < 0.01) M.lag = 0; idle(M, t);
-  if (anim === 'stand') { pip.pose(t, 'stand', dt); spread(M, 1); M.J.plate.position.y = -DIP; R.position.set(0, PTOP - DIP, 0); return; }
+  const { lad, pad } = g.userData, M = pad.userData.model, R = lad.root; if (t < 0.01) M.lag = 0; idle(M, t);
+  if (anim === 'stand') { lad.pose(t, 'stand', dt); spread(M, 1); M.J.plate.position.y = -DIP; R.position.set(0, PTOP - DIP, 0); return; }
   const u = t % LOOP, s = u - ON; // walk on, step, small cheer, stand
-  pip.pose(t, u < ON - 0.04 ? 'run' : s > 0.72 && s < 1.6 ? 'cheer' : s > 0 && s < 0.16 ? 'crouch' : 'stand', dt); const z = -FAR * (1 - clamp(u / ON, 0, 1)), r = Math.abs(z); approach(M, r, Math.PI, dt); const f = step(M, s, { target: [0, PH + 0.2, 0] });
+  lad.pose(t, u < ON - 0.04 ? 'run' : s > 0.72 && s < 1.6 ? 'cheer' : s > 0 && s < 0.16 ? 'crouch' : 'stand', dt); const z = -FAR * (1 - clamp(u / ON, 0, 1)), r = Math.abs(z); approach(M, r, Math.PI, dt); const f = step(M, s, { target: [0, PH + 0.2, 0] });
   if (s < 0) M.J.plate.position.y = 0; R.position.set(0, mix(0, TOP, sstep(1.12, 0.98, r)) + (PTOP - TOP) * sstep(0.66, 0.52, r) + (s >= 0 ? M.J.plate.position.y : 0), z); const p = 1 + 0.05 * f; R.scale.set(p, 1 + 0.03 * f, p);
 }
 
@@ -158,10 +158,10 @@ export default {
   id: 'fusion_primer', label: 'Fusion Primer Pad', family: 'Items', old: 'fusion_primer',
   blurb: 'A low stone pad with five small spell scrolls circling above it. Step on the plate and the five spells become your deck.',
   build, animate, anims: ['idle', 'step'], hitbox: HIT, variants: Object.entries(PRESETS).map(([preset, p]) => ({ label: p.label, opts: { preset } })),
-  views: [{ label: 'In the field' }, { label: 'Pip steps on it', build: used, anims: ['stand', 'step on'], hitbox: HIT, animate: (g, t, { anim = 'stand', dt = 1 / 60 } = {}) => use(g, t, anim, dt) }],
+  views: [{ label: 'In the field' }, { label: 'Lad steps on it', build: used, anims: ['stand', 'step on'], hitbox: HIT, animate: (g, t, { anim = 'stand', dt = 1 / 60 } = {}) => use(g, t, anim, dt) }],
   palette: [{ key: 'stone', label: 'Stone', design: COLORS.stone }, { key: 'ring', label: 'Ring', design: COLORS.ring }, { key: 'lit', label: 'Ring when it works', design: COLORS.lit }],
   notes: 'Joint `cards` keeps its name and the old lines that spin and bob it (rotation.y, position.y = 1.0 + ...) still work. Each scroll turns itself towards the camera in its shader; nothing has to be passed in. '
-    + 'While Pip is near, call approach(model, dist, dir, dt) each frame after setting `cards`: dist = metres from the middle of the pad, dir = atan2(x, z) of where he is, both in the pad\'s own frame. Within 3.5 m the scrolls sink, open and turn a gap towards him, from any side; keep calling until he is farther than that. '
+    + 'While Lad is near, call approach(model, dist, dir, dt) each frame after setting `cards`: dist = metres from the middle of the pad, dir = atan2(x, z) of where he is, both in the pad\'s own frame. Within 3.5 m the scrolls sink, open and turn a gap towards him, from any side; keep calling until he is farther than that. '
     + 'When he steps on, also call step(model, u, { hold }) each frame after approach: u = seconds since, 1.5 s long, hold = he is still on the plate. While he is there the scrolls float wider and lower, clear of his body; approach raises them again as he leaves. step returns a short pulse, 0 to 1, as each spell goes in. Keep calling it while he stands there. '
     + 'The plate (joint `plate`) sinks 5 cm: lower its solid shape by plate.position.y as well, or his boots will stand 5 cm above it. '
     + 'opts.preset picks the deck, opts.spells = [ids] sets any five (model.order = which spell card0 to card4 carry: scrolls of one colour are kept apart), opts.colors = { stone, ring, lit }. A spell that is not in SPELLS needs its school and type added there. '
