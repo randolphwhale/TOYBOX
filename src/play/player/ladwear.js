@@ -4,7 +4,7 @@
 //   A slot that is left out keeps what he always wears. His own clothes (OWN) are the ones built into the model, in any colour.
 // const undress = dressLad(pm, wear, skin)   PlayerModel._applyLook calls it; undress() takes everything off again.
 import * as THREE from 'three';
-import { WARDROBE } from '../../successor/models/wardrobe/index.js';
+import { WARDROBE, together } from '../../successor/models/wardrobe/index.js';
 
 export const SLOTS = ['hat', 'face', 'neck', 'top', 'back', 'hands', 'bottom', 'shoes'];
 // his own clothes, and which colours of the model each one is
@@ -61,6 +61,7 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
       parent.add(mesh); return mesh;
     },
   };
+  together(P, { top: garmentOf('top', wear.top), neck: wear.neck || (wear.neck === undefined && pm.scarfRing.visible) });
   for (const slot of SLOTS) {
     let v = wear[slot]; if (isOwn(slot, v)) continue;
     for (const o of parts[slot] || []) if (o.visible) { o.visible = false; hidden.push(o); }
