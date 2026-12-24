@@ -39,6 +39,13 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
   T.t_a = band(); const see = [[lass, null], [lad, null], [lass, ['t_a']], [lad, ['t_a']], [lass, ['tee']]].map(([pm, top]) => shapes(pm, { top }) - shapes(pm, {})); delete T.t_a;
   ok('her sports top is on under every top and he has a bare chest', see.join() === '1,0,1,0,0', see.join());
   ok('no clothes at all: shorts for both', shapes(lad, { bottom: null }) === 3 && shapes(lass, { bottom: null }) === 3, [shapes(lad, { bottom: null }), shapes(lass, { bottom: null })].join()); }
+{ // her hair is closed over the top of her head: no holes for the scalp to flicker through (where one lock lies over the next, too)
+  const { lassHair } = await import('../../../src/play/player/lass.js'), holes = [];
+  for (const { part, geo } of lassHair()) { const p = geo.attributes.position, ix = geo.index.array, id = new Map(), m = new Map(), at = [];
+    const v = (i) => { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((x) => Math.round(x * 1e4)).join(); if (!id.has(k)) { id.set(k, id.size); at.push(p.getY(i)); } return id.get(k); };
+    for (let t = 0; t < ix.length; t += 3) for (let e = 0; e < 3; e++) { const a = v(ix[t + e]), b = v(ix[t + (e + 1) % 3]), k = Math.min(a, b) + ',' + Math.max(a, b); m.set(k, (m.get(k) || 0) + 1); }
+    const open = [...m].filter(([k, c]) => c === 1 && k.split(',').every((q) => at[q] > 0.27)).length; if (open) holes.push(`${part}: ${open} open edges`); }
+  ok('her hair has no holes over the top of her head', !holes.length, holes.join(', ')); }
 { const hair = (hat) => { lass.setOutfit({ wear: { hat } }); return Object.keys(lass.hair).filter((k) => lass.hair[k][0].visible).join(); }; ok('her hair follows the hat', hair(null) === 'loose' && hair(['cap']) === 'pressed' && hair(['plumehelmet']) === 'tucked', [hair(null), hair(['cap']), hair(['plumehelmet'])].join(' | ')); }
 
 { // through hard poses nothing flies off: every point of the skirt and hair stays near her
