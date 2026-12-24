@@ -100,7 +100,7 @@ const mats = new WeakMap(); // grass top material -> blade material (one per col
 export function bladeMaterial({ top, shift = null }) {
   let m = mats.get(top); if (m) return m;
   const t = top.userData.terrain, a = (v) => v.value.toArray();
-  m = terrainMaterial({ color: meanColour(top.map), warm: a(t.tbA), cool: a(t.tbB), freq: a(t.tbFreq), amp: t.tbAmp.value, shift, blades: true, sheen: 1 });
+  m = terrainMaterial({ color: meanColour(top.map), warm: a(t.tbA), cool: a(t.tbB), freq: a(t.tbFreq), amp: t.tbAmp.value, soft: t.tbSoft.value.toArray(), shift, blades: true, sheen: 1 });
   m.userData.mapColor = true; // for the Colour wash (parts/makerOptions.js)
   mats.set(top, m); return m;
 }
