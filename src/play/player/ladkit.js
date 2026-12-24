@@ -140,7 +140,7 @@ export function buildSuccessorLad(pm, M) {
     add(loft([[-a, w * 0.98, w * 1.36, 0.054], [-a * 0.94, w * 1.05, w * 1.45, 0.056], [-a * 0.72, w * 1.05, w * 1.45, 0.056], [-a * 0.66, w * 0.98, w * 1.36, 0.054]], { seg: n(10), rings: 3 }), M.sole, bi);
     const leg = soft(trouser, lass ? M.skin : M.shorts, hip, boot, legL * S, -1); own(lass ? 'under' : 'bottom', leg.mesh);
     if (lass) { const g = loft([[-legL * 0.19, 0.086, 0.088], [-legL * 0.1, 0.076, 0.078], [0.03, 0.04, 0.04]], { seg: n(8), rings: 3 }); g.scale(S, S, S); leg.wear(own('under', add(g, M.under ||= pm._mat(UNDER), hip)));
-      const lap = loft([[-legL - 0.01, 0.088, 0.088], [-legL * 0.6, 0.1, 0.102], [-legL * 0.3, 0.094, 0.096], [0.03, 0.066, 0.066]], { seg: n(8), rings: n(6) }); lap.scale(S, S, S); const lm = add(lap, M.shorts, hip); lm.visible = false; leg.wear(lm); (pm.lap ||= []).push(lm); } // her black briefs, with no legs to them, under the skirt (BASE in wardrobe/parts.js) (BASE in wardrobe/parts.js); and the skirt over a folded leg (LassCloth)
+      const lap = loft([[-legL - 0.01, 0.088, 0.088], [-legL * 0.6, 0.1, 0.102], [-legL * 0.3, 0.094, 0.096], [0.03, 0.066, 0.066]], { seg: n(8), rings: n(6) }); lap.scale(S, S, S); const lm = add(lap, M.shorts, hip); lm.visible = false; leg.wear(lm); (pm.lap ||= []).push(lm); } // her black briefs, with no legs to them, under the skirt (BASE in wardrobe/parts.js); and the skirt over a folded leg (LassCloth)
     own('shoes', bi); pm.limbs.leg.push(leg);
     pm.legs.push(hip); pm.boots.push(boot);
   }
