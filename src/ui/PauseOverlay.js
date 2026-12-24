@@ -12,9 +12,11 @@ import { sfx } from '../audio/Sfx.js';
 import { mixer } from '../audio/core.js';
 import { collectibleOf } from '../game/GameProject.js';
 import { Pane, grid } from './handheld/pane.js';
-import { C, fill, rr, drawKey, keyWidth } from './handheld/style.js';
+import { C, fill, rr, clipped, drawKey, keyWidth } from './handheld/style.js';
 import { dome, pom, brim, cloth, band, button as wool, slider } from './handheld/clothes.js';
 import { drawText, textWidth, fitText } from './handheld/letters.js';
+import { movePicture, PIC } from './handheld/movePictures.js';
+import { MOUSE, MOUSE_W, SHIFT_ROOM } from '../input/mouseShape.js';
 
 // The pause menu: Lad's hat on a cloth with a few short pages, drawn on the picture's own pixels (ui/handheld/clothes.js).
 //   new PauseOverlay(uiRoot, {onResume, onRestart, onExit, getApp?, exitLabel?}); show(); hide();
@@ -40,6 +42,18 @@ const R = ['attack'], S = ['crouch', 'attack'];
 const COMBOS = [['punchCombo', [R, R, R], 'Upper hook'], ['burstKick', [R, R, S]], ['downPunch', [R, S, R]], ['flipKick', [R, S, S]]];
 const SINGLES = [['spinPunch', [['spin', 'attack']]], ['sweepKick', [S], 'Sweep, standing'], ['slideKick', [S], 'Slide, moving'], ['runPunch', [R], 'Punch, running'], ['flyKick', [['action', 'attack']]],
   ['airPunch', [['jump'], R]], ['backKick', [['crouch', 'jump'], R]], ['spin', [['spin']], 'Spin'], ['grabFoe', [['action']], 'Pick up a foe'], ['grabFoe', [R], 'Throw it']];
+// Keys pressed together, as one picture on the cream card: both mouse buttons filled in on one mouse, or the first key small over the lower left of the second
+const isMouse = (k) => /^Mouse[012]$/.test(k.code || ''), isShift = (k) => /^Shift/.test(k.code || ''), SMALL = 0.74;
+const aside = (k, b) => (isShift(k) ? SHIFT_ROOM + (isMouse(b) ? 0 : 5) : Math.round(keyWidth(k) * SMALL) - 6);
+const togetherWidth = ([a, b]) => (!b ? keyWidth(a) : isMouse(a) && isMouse(b) ? MOUSE_W : aside(a, b) + keyWidth(b));
+function drawTogether(g, [a, b], x, y) {
+  if (!b) return drawKey(g, a, x, y);
+  if (isMouse(a) && isMouse(b)) { [a, b].forEach((k) => clipped(g, (c) => c.rect(k.code === 'Mouse2' ? x + MOUSE_W / 2 : x - 2, y - 3, MOUSE_W / 2 + 2, 28), () => drawKey(g, k, x, y))); return MOUSE_W; }
+  const room = aside(a, b); drawKey(g, b, x + room, y); g.save();
+  if (isShift(a)) { const p = new Path2D(MOUSE.shift); g.translate(x + SHIFT_ROOM, y - 1); g.strokeStyle = C.cream; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke(p); g.fillStyle = C.ink; g.fill(p); }
+  else { g.translate(x, y + 8); g.scale(SMALL, SMALL); fill(g, C.cream, rr(-3, -3, keyWidth(a) + 6, 27, 7)); drawKey(g, a, 0, 0); }
+  g.restore(); return room + keyWidth(b);
+}
 const FAMILY_NAME = { km: 'Keys + mouse', th: 'Two hands on keys', pad: 'Gamepad' };
 const TITLES = { main: 'Paused', options: 'Options', sound: 'Sound', extras: 'Extras', muts: 'Mutators', attacks: 'Attacks' }, PARENT = { attacks: 'main', options: 'main', extras: 'main', sound: 'options', moves: 'options', muts: 'extras' };
 export class PauseOverlay {
@@ -202,10 +216,10 @@ export class PauseOverlay {
     this.keys.replaceChildren(...this.moves.map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.keys.map((k) => k.label).join(m.join ? ` ${m.join} ` : ' ') + (m.twice ? ' ×2' : ''))))); this._msig = this.keys.textContent;
   }
   listAttacks() {
-    const p = this.app()?.world?.player, row = ([id, steps, name]) => ({ label: name || moveLabel(id), steps: steps.map((s) => { const one = s.length === 2 && shiftInfo(s[0], s[1], { context: 'foot' }); return one ? [one] : s.map((a) => glyphInfo(a, { context: 'foot' })); }) }), can = ([id]) => p?.moveEnabled?.(id) !== false;
+    const p = this.app()?.world?.player, row = ([id, steps, name]) => ({ id, label: name || moveLabel(id), steps: steps.map((s) => { const one = s.length === 2 && shiftInfo(s[0], s[1], { context: 'foot' }); return one ? [one] : s.map((a) => glyphInfo(a, { context: 'foot' })); }) }), can = ([id]) => p?.moveEnabled?.(id) !== false;
     this.combos = COMBOS.filter(can).map(row); this.singles = SINGLES.filter(can).map(row);
     this.keysHead.textContent = 'Combos: press again each time a blow lands';
-    this.keys.replaceChildren(...[...this.combos, ...this.singles].map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.steps.map((s) => s.map((k) => (k.shift ? 'Shift + ' : '') + (k.code === 'Mouse2' ? 'right mouse' : k.code === 'Mouse0' ? 'left mouse' : k.label)).join(' + ')).join(', '))))); this._msig = this.keys.textContent;
+    this.keys.replaceChildren(...[...this.combos, ...this.singles].map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.steps.map((s) => s.map((k) => (k.shift ? 'Shift and ' : '') + (k.code === 'Mouse2' ? 'right mouse' : k.code === 'Mouse0' ? 'left mouse' : k.label)).join(' and ')).join(' + '))))); this._msig = this.keys.textContent;
   }
   resume() { this.hide(); this.handlers.onResume?.(); }
   show() {
@@ -257,14 +271,14 @@ export class PauseOverlay {
     });
   }
   _drawAttacks(g, x, y, w) {
-    // a combo is a row of presses joined by plus signs (w), so keys held together in one stand side by side; below, a plus is together and > is after
-    let row = true; const plus = () => (row ? 2 : textWidth('+') + 4), then = () => textWidth(row ? '+' : '>') + (row ? 12 : 10), wide = (steps) => steps.reduce((n, s, i) => n + (i ? then() : 0) + s.reduce((q, k, j) => q + (j ? plus() : 0) + keyWidth(k), 0), 0);
-    const line = (m, cx, Y, col) => { let kx = cx + col - 14 - wide(m.steps); drawText(g, fitText(m.label, kx - cx - 20), cx + 16, Y + 3, { color: C.ink });
-      m.steps.forEach((s, i) => { if (i) { drawText(g, row ? '+' : '>', kx + (row ? 6 : 5), Y + 3, { color: C.soft }); kx += then(); } s.forEach((k, j) => { if (j) { if (!row) drawText(g, '+', kx + 2, Y + 3, { color: C.soft }); kx += plus(); } kx += drawKey(g, k, kx, Y); }); }); };
+    // a plus is one press after the other; keys pressed together are one picture, laid over each other (w)
+    const gap = textWidth('+') + 12, wide = (steps) => steps.reduce((n, s, i) => n + (i ? gap : 0) + togetherWidth(s), 0);
+    const line = (m, cx, Y, col) => { let kx = cx + col - 14 - wide(m.steps); g.save(); g.translate(cx + 13, Y - 2); g.scale(23 / PIC, 23 / PIC); movePicture(g, m.id, 0, 0); g.restore(); drawText(g, fitText(m.label, kx - cx - 46), cx + 42, Y + 3, { color: C.ink });
+      m.steps.forEach((s, i) => { if (i) { drawText(g, '+', kx + 6, Y + 3, { color: C.soft }); kx += gap; } kx += drawTogether(g, s, kx, Y); }); };
     if (this.combos.length) drawText(g, 'Combos: press again each time a blow lands', x + 16, y + 1, { color: C.redDark });
     this.combos.forEach((m, i) => line(m, x, y + 20 + i * 25, w));
     const Y = y + 20 + this.combos.length * 25 + 16, half = Math.ceil(this.singles.length / 2), col = Math.round(w * 0.46); fill(g, C.shade, rr(x + 16, Y - 11, w - 32, 2, 1));
-    row = false; this.singles.forEach((m, i) => line(m, x + (i < half ? 0 : col), Y + (i % half) * 25, i < half ? col : w - col));
+    this.singles.forEach((m, i) => line(m, x + (i < half ? 0 : col), Y + (i % half) * 25, i < half ? col : w - col));
   }
   _drawMoves(g, x, y, w) {
     const half = Math.ceil(this.moves.length / 2), col = w / 2;
