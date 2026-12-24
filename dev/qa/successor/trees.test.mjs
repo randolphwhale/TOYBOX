@@ -16,7 +16,6 @@ for (const l of LOOKS) {
   assert(a.min.y > -0.05 && a.max.y > 3.5 && a.max.y < 4.3, 'about 4 m tall');
   const c = tree.colliders(part(tree, l)).find((d) => d.climb === 'pole'), top = c.offset[1] + c.h;
   assert(Math.abs(top - a.max.y) < 0.12, `${l.shape} ${l.leaves}: the climb ends at ${top.toFixed(2)}, leaves end at ${a.max.y.toFixed(2)}`);
-  assert(box(bush.buildMesh(part(bush, l), kit)).max.y < 1.25);
 }
 // painted leaves on the smooth trees: the texture runs on over every edge, at any size, so no leaf shape is cut in two. Only the middle of the underside is plain
 for (const shape of ['tiers', 'cloud', 'bell']) for (const S of [1, 4]) tree.buildMesh(part(tree, { shape, leaves: 'smooth' }, S), kit).getObjectByName('crown').traverse((o) => { if (!o.isMesh) return; const { position: p, uv } = o.geometry.attributes, seen = new Map(); let shared = 0;
@@ -28,7 +27,8 @@ ok('six looks; height is separate from size');
 // one Leaves colour moves every shade, and no design colour is left behind
 { const shades = (o) => { const s = new Set(); o.traverse((m) => { if (!m.isMesh) return; const c = m.geometry.attributes.color; for (let i = 0; i < c.count; i += 7) { const k = new THREE.Color(c.getX(i), c.getY(i), c.getZ(i)).multiply(m.material.color); s.add(k.g > k.r * 1.15 ? 'green' : k.b > k.r ? 'blue' : 'warm'); } }); return s; };
   const picked = tree.buildMesh(part(tree, { $look: { palette: { leaves: '#e8784a', trunk: '#6a5acd' } } }), kit);
-  assert(!shades(picked).has('green'), 'orange leaves have no green shade left'); assert(shades(picked).has('blue')); assert.equal(tree.palette.length, 2); ok('two palette colours cover every shade'); }
+  assert(!shades(picked).has('green'), 'orange leaves have no green shade left'); assert(shades(picked).has('blue')); assert.equal(tree.palette.length, 2);
+  assert(!shades(bush.buildMesh(part(bush, { $look: { palette: { leaves: '#e8784a' } } }), kit)).has('green'), 'an orange bush has no green shade left'); assert.equal(bush.palette.length, 1); const b = box(bush.buildMesh(part(bush), kit)); assert(b.max.y < 1.25 && b.max.y > 0.8 && b.min.y > -0.15); ok('the palette colours cover every shade'); }
 
 // old levels: pine and palm keep their models and solid shapes until their styles arrive
 for (const v of ['pine', 'palm']) { const d = part(tree, { variant: v }); assert(tree.oldLook(d)); assert(!tree.colliders(d).some((c) => c.climb)); assert.equal(tree.sizeFor(d)[1], 4); }
