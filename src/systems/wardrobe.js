@@ -8,8 +8,7 @@
 //   open({ pick: [outfit ids], must })                           the menu; with `pick` a choice between those (a rule: "choose your class")
 // Saved with the game (save.data.wardrobe), so he keeps what he owns and wears from level to level. Events: 'clothes' { key, how: 'on' | 'off' | 'own' | 'lost' }
 import { cleanWardrobe, clothesKey, whenHere } from '../game/wardrobeRecord.js';
-import { cleanWear, garmentOf, SLOTS, OWN } from '../play/player/ladwear.js';
-import { WARDROBE } from '../successor/models/wardrobe/index.js';
+import { cleanWear, garmentOf, SLOTS, ownOf, wardrobeOf } from '../play/player/ladwear.js';
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 export function createWardrobe(ctx, before = null) { // before: the wardrobe of the run that is started again
@@ -22,6 +21,7 @@ export function createWardrobe(ctx, before = null) { // before: the wardrobe of 
   // own: key -> its colours, or 1. once: outfits whose gear he was given for good
   const S = { own: { ...old.own }, wear: piece || cleanWear(old.wear) || {}, outfit: piece ? starts : old.outfit || null, once: (ctx.journey?.store?.('gear') && old.once) || [], gear: [] }, first = structuredClone({ own: S.own, once: S.once });
   for (const k of rec.owns || []) S.own[k] ??= 1;
+  const who = () => ctx.player?.model?.who || lad.who, ownId = (slot) => ownOf(who())[slot]?.[0]; // whose own clothes: Lad's or Lass's
   let inRoom = 0, whenNow = null;
   const store = () => { if (ctx.save?.data) ctx.save.data.wardrobe = structuredClone({ own: S.own, wear: S.wear, outfit: S.outfit, once: S.once, at }); W.version++; };
   const tell = (key, how) => { try { ctx.events?.emit('clothes', { key, how }); } catch (e) {} };
@@ -52,7 +52,7 @@ export function createWardrobe(ctx, before = null) { // before: the wardrobe of 
     if (o.gear?.length && eq?.list) { const i = eq.list.indexOf(o.gear[0]); if (i >= 0) eq.select?.(i); }
   }
   // new clothes on. Everyone hears what came off and what went on: each piece, and the outfit
-  let quiet = false; const on = (wear, slot) => (wear[slot] === undefined ? OWN[slot]?.[0] : wear[slot]?.[0]) || null;
+  let quiet = false; const on = (wear, slot) => (wear[slot] === undefined ? ownId(slot) : wear[slot]?.[0]) || null;
   function change(wear, id, slots = []) { // slots: where he chose something himself, so gear there comes off
     const was = shown || full(), old = S.outfit; S.wear = wear; S.outfit = id; quiet = true; try { ctx.wearables?.off(slots); } finally { quiet = false; } apply(); store();
     if (old && old !== id) tell('outfit:' + old, 'off');
@@ -65,10 +65,10 @@ export function createWardrobe(ctx, before = null) { // before: the wardrobe of 
     rearm() { const o = outfit(S.outfit); if (o && !(o.once && S.once.includes(S.outfit))) arm(o, S.outfit); store(); },
     get outfit() { return S.outfit; }, get worn() { return full(); }, gear: (slot) => (rec.from !== 'outfits' && W.when !== 'never' && ctx.wearables?.list(slot)) || [],
     gearMoved() { if (!quiet) change(S.wear, S.outfit); }, // the RPG kit: he put gear on or took it off
-    owns: (key) => (key.startsWith('outfit:') ? W.outfits().some((o) => 'outfit:' + o.id === key && o.mine) : !!S.own[key] || (rec.from === 'all' && !!garmentOf(...key.split(':'))) || OWN[key.split(':')[0]]?.[0] === key.split(':')[1]),
+    owns: (key) => (key.startsWith('outfit:') ? W.outfits().some((o) => 'outfit:' + o.id === key && o.mine) : !!S.own[key] || (rec.from === 'all' && !!garmentOf(...key.split(':'))) || ownId(key.split(':')[0]) === key.split(':')[1]),
     wearing(key) { const [slot, id] = key.split(':'); if (slot === 'outfit') return S.outfit === id; return on(full(), slot) === id; },
     // off with this one: his own clothes again, or nothing there if it was his own
-    takeOff(key) { const [slot, id] = key.split(':'); if (!W.wearing(key)) return false; return slot === 'outfit' ? W.wearOutfit(null) : W.wear(slot, OWN[slot]?.[0] === id ? null : undefined); },
+    takeOff(key) { const [slot, id] = key.split(':'); if (!W.wearing(key)) return false; return slot === 'outfit' ? W.wearOutfit(null) : W.wear(slot, ownId(slot) === id ? null : undefined); },
     // a rule or an item dresses him, whether it is his or not
     putOn(key, colours = null) { const [slot, id] = key.split(':'); return slot === 'outfit' ? !!outfit(id) && W.wearOutfit(id) : W.wear(slot, colours ? [id, colours] : S.own[key] && S.own[key] !== 1 ? [id, S.own[key]] : [id]); },
     give(key, { colours = null, wear = false } = {}) {
@@ -91,8 +91,8 @@ export function createWardrobe(ctx, before = null) { // before: the wardrobe of 
     outfits: () => Object.entries(rec.outfits || {}).map(([id, o]) => ({ id, ...o, mine: !!S.own['outfit:' + id] || (rec.from || 'found') !== 'found' || Object.entries(cleanWear(o.wear) || {}).every(([slot, v]) => !v || W.owns(clothesKey(slot, v))) })),
     // what he can put on in one slot, his own first
     choices(slot) {
-      const own = OWN[slot] ? [[OWN[slot][0]]] : []; if (rec.from === 'outfits') return [];
-      return [...own, ...Object.keys(WARDROBE[slot] || {}).filter((id) => id !== OWN[slot]?.[0] && (rec.from === 'all' || S.own[slot + ':' + id])).map((id) => { const c = S.own[slot + ':' + id]; return c && c !== 1 ? [id, c] : [id]; })];
+      const mine = ownId(slot), own = mine ? [[mine]] : []; if (rec.from === 'outfits') return [];
+      return [...own, ...Object.keys(wardrobeOf(slot, who())).filter((id) => id !== mine && (rec.from === 'all' || S.own[slot + ':' + id])).map((id) => { const c = S.own[slot + ':' + id]; return c && c !== 1 ? [id, c] : [id]; })];
     },
     something: () => rec.from === 'all' || (rec.from !== 'outfits' && !!ctx.wearables?.any()) || W.outfits().some((o) => o.mine) || (rec.from !== 'outfits' && Object.keys(S.own).some((k) => S.own[k] && !k.startsWith('outfit:'))),
     get when() { return (whenNow ??= whenHere(rec, ctx.level)); }, // clothes to find always come with a way to wear them

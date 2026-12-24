@@ -19,8 +19,7 @@ import { mainArea, giveGame } from '../../game/forPlay.js';
 import { mergeWardrobe, cleanWardrobe, clothesKey, clothesHere, whenHere, WHEN, FROM } from '../../game/wardrobeRecord.js';
 import { sliceList } from '../../successor/curation.js';
 import * as API from '../../systems/api.js';
-import { WARDROBE } from '../../successor/models/wardrobe/index.js';
-import { SLOTS, OWN, cleanWear } from '../../play/player/ladwear.js';
+import { SLOTS, ownOf, wardrobeOf, garmentOf, cleanWear } from '../../play/player/ladwear.js';
 import { EFFECT_KINDS, effectText } from '../../play/effects.js';
 import { ladView, picture } from '../../ui/ladView.js';
 import { SLOT_NAMES } from '../../ui/hud/wardrobe.js';
@@ -30,7 +29,6 @@ const WHEN_SAYS = { auto: 'As soon as he owns something to change into, a shirt 
 const FROM_SAYS = { found: 'Clothes he found or was given, and outfits he owns every piece of.', outfits: 'The outfits you made, each as a whole.', all: 'Every piece of clothing there is, in any colour.' };
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), clone = (v) => (v === undefined ? undefined : structuredClone(v));
 const inGame = () => (currentGame() && editingLevel() ? currentGame() : null);
-const labelOf = (slot, v) => (v === null ? 'Nothing' : WARDROBE[slot]?.[v?.[0] ?? OWN[slot]?.[0]]?.label || 'Nothing');
 export const wardrobeBelow = (level) => mergeWardrobe(inGame()?.options?.wardrobe, mainArea(level)?.settings?.wardrobe);
 // what the game's other levels offer: a changing room, a rule that opens the wardrobe
 const gameWays = () => (inGame() ? giveGame({}, inGame()).ext.gameWays : null);
@@ -42,7 +40,7 @@ export function wardrobeSummary(level) {
 }
 
 export function openWardrobeMenu(ed, opts = {}) {
-  const W = heroWords(ed.store.getLevel());
+  const W = heroWords(ed.store.getLevel()), who = heroOf(ed.store.getLevel()), OWN = ownOf(who), clothes = (slot) => wardrobeOf(slot, who);
   const U = { scope: opts.scope === 'game' && inGame() ? 'game' : 'level', tab: opts.tab || 'here', slot: 'hat', outfit: null, key: null, done: [], undone: [] };
   const root = h('div', { class: 'we-root' }), foot = h('div', { class: 'we-foot' }), cv = h('canvas', {}), stage = h('div', { class: 'we-lad' }, cv), page = h('div', { class: 'we-page' }); let view = null, open = true, shown = '';
   const level = () => ed.store.getLevel(), lad = () => level().parts.find((p) => p.type === 'start');
@@ -74,13 +72,13 @@ export function openWardrobeMenu(ed, opts = {}) {
   const choices = (field, names, says, now, off = {}) => h('div', { class: 'we-radios', role: 'radiogroup' }, Object.entries(names).map(([v, label]) => h('button', { role: 'radio', 'aria-checked': String(now === v), class: now === v ? 'on' : '', disabled: !!off[v], onclick: () => setKey(field, v, label) }, h('b', {}, W(label)), h('small', {}, off[v] || W(says[v])))));
   // what a set of clothes says for one slot: an own piece, another piece, nothing
   function dresser(wear, set) {
-    const now = wear[U.slot], cur = now === undefined ? OWN[U.slot]?.[0] : now?.[0], g = WARDROBE[U.slot]?.[cur], name = SLOT_NAMES[U.slot];
+    const now = wear[U.slot], cur = now === undefined ? OWN[U.slot]?.[0] : now?.[0], g = garmentOf(U.slot, cur), name = SLOT_NAMES[U.slot];
     const put = (v, label) => { const n = { ...wear }; if (v === undefined) delete n[U.slot]; else n[U.slot] = v; set(cleanWear(n) || {}, label); };
     const colour = (c, i) => { const list = g.colours.map((d, j) => (Array.isArray(now?.[1]) ? now[1][j] : j === 0 ? now?.[1] : null) || null); list[i] = c; put([cur, list.some((x, j) => j > 0 && x) ? list : list[0]], g.label + ' colour'); };
-    return h('div', { class: 'we-dress' }, h('div', { class: 'we-slots', role: 'tablist' }, SLOTS.filter((s) => Object.keys(WARDROBE[s] || {}).length).map((s) => h('button', { role: 'tab', 'aria-selected': String(s === U.slot), 'data-slot': s, class: s === U.slot ? 'on' : '', 'data-tip': SLOT_NAMES[s], 'aria-label': SLOT_NAMES[s], html: slotIcon(s, 24), onclick: () => { U.slot = s; view?.turn(s === 'back' ? Math.PI + 0.5 : 0.35); draw(); } }))),
+    return h('div', { class: 'we-dress' }, h('div', { class: 'we-slots', role: 'tablist' }, SLOTS.filter((s) => Object.keys(clothes(s)).length).map((s) => h('button', { role: 'tab', 'aria-selected': String(s === U.slot), 'data-slot': s, class: s === U.slot ? 'on' : '', 'data-tip': SLOT_NAMES[s], 'aria-label': SLOT_NAMES[s], html: slotIcon(s, 24), onclick: () => { U.slot = s; view?.turn(s === 'back' ? Math.PI + 0.5 : 0.35); draw(); } }))),
       g ? h('div', { class: 'we-cols' }, h('b', {}, g.label), g.colours.map((d, i) => { const v = (Array.isArray(now?.[1]) ? now[1][i] : i === 0 ? now?.[1] : null) || d; return h('input', { type: 'color', value: v, 'aria-label': `${g.label}, colour ${i + 1}`, onchange: (e) => colour(e.target.value, i) }); }), now?.[1] ? h('button', { class: 'we-link', onclick: () => put(cur === OWN[U.slot]?.[0] ? undefined : [cur], g.label + ' colour') }, 'Usual colours') : null) : h('div', { class: 'we-cols' }, h('b', {}, `${name}: nothing`)),
       h('div', { class: 'we-tiles', 'data-keep': 'tiles' }, U.slot === 'bottom' ? null : tile('Nothing', !cur, { [U.slot]: null }, U.slot, () => put(OWN[U.slot] ? null : undefined, name + ': nothing')),
-        Object.entries(WARDROBE[U.slot] || {}).map(([id, x]) => tile(x.label, id === cur, { [U.slot]: id === cur && now ? now : [id] }, U.slot, () => put(id === OWN[U.slot]?.[0] ? undefined : [id], x.label)))));
+        Object.entries(clothes(U.slot)).map(([id, x]) => tile(x.label, id === cur, { [U.slot]: id === cur && now ? now : [id] }, U.slot, () => put(id === OWN[U.slot]?.[0] ? undefined : [id], x.label)))));
   }
   function effectList(list, set) {
     const l = list || [], free = Object.keys(EFFECT_KINDS).filter((k) => !l.some((e) => e.id === k)), put = (i, v) => set(v === null ? l.filter((_, j) => j !== i) : l.map((e, j) => (j === i ? { ...e, value: v } : e)));
@@ -121,10 +119,10 @@ export function openWardrobeMenu(ed, opts = {}) {
       const flip = (k) => { const n = new Set(mine); if (n.has(k)) n.delete(k); else n.add(k); write({ ...own, owns: [...n] }, W('What he owns')); };
       return [lies && eff.when && when !== eff.when ? note(`There are clothes to find in this level${{ rooms: ', but no Changing Room in the game', events: ', but no rule opens the wardrobe' }[eff.when] || ''}, so \u201c${WHEN[eff.when]}\u201d gives way to \u201c${WHEN[when]}\u201d here.`) : null, head(W('When can he change?')), choices('when', WHEN, WHEN_SAYS, when, lies ? { never: W('Not possible here: there are clothes to find, and he needs a way to put them on.') } : {}), head(W('What can he choose from?')), choices('from', FROM, FROM_SAYS, eff.from || 'found'),
         head(W('What does he own from the start?')), note(W('His own clothes are always his. Click to give him more.')),
-        h('div', { class: 'we-tiles small' }, Object.entries(eff.outfits || {}).map(([k, o]) => { const key = 'outfit:' + k; return tile(o.name, owns.has(key), cleanWear(o.wear), null, () => flip(key), { gear: o.gear }); }), SLOTS.flatMap((s) => Object.entries(WARDROBE[s] || {}).filter(([id]) => id !== OWN[s]?.[0]).map(([id, g]) => tile(g.label, owns.has(s + ':' + id), { [s]: [id] }, s, () => flip(s + ':' + id), { badge: owns.has(s + ':' + id) && !mine.has(s + ':' + id) ? 'Whole game' : null }))))];
+        h('div', { class: 'we-tiles small' }, Object.entries(eff.outfits || {}).map(([k, o]) => { const key = 'outfit:' + k; return tile(o.name, owns.has(key), cleanWear(o.wear), null, () => flip(key), { gear: o.gear }); }), SLOTS.flatMap((s) => Object.entries(clothes(s)).filter(([id]) => id !== OWN[s]?.[0]).map(([id, g]) => tile(g.label, owns.has(s + ':' + id), { [s]: [id] }, s, () => flip(s + ':' + id), { badge: owns.has(s + ':' + id) && !mine.has(s + ':' + id) ? 'Whole game' : null }))))];
     },
     effects() {
-      const all = SLOTS.flatMap((s) => Object.entries(WARDROBE[s] || {}).map(([id, g]) => [s, id, g, clothesKey(s, id)])), set = eff.clothes || {}, cur = all.find((x) => x[3] === U.key) || null;
+      const all = SLOTS.flatMap((s) => Object.entries(clothes(s)).map(([id, g]) => [s, id, g, clothesKey(s, id)])), set = eff.clothes || {}, cur = all.find((x) => x[3] === U.key) || null;
       const put = (l) => { const c = { ...own.clothes }; if (l.length) c[U.key] = l; else if (below.clothes?.[U.key]) c[U.key] = null; else delete c[U.key]; write({ ...own, clothes: c }, cur[2].label + ': what it does'); };
       return [toggle(!!eff.effects, W('Clothes change how he plays'), 'Off: clothes are only for looks.', (v) => setKey('effects', v, v ? 'Clothes have effects' : 'Clothes are only for looks')),
         eff.effects ? null : note('You can already set what each piece does. It starts working when you turn this on.'),

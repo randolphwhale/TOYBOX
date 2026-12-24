@@ -44,14 +44,14 @@ import {patternEditor} from './Pattern.js';
 import { CHANNELS, AI_MODES, AI_AGGRO, AI_FACING } from '../core/constants.js';
 import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
-import { heroWords } from './heroWords.js';
+import { heroWords, heroOf } from './heroWords.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS } from '../play/powerups.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
 import './wardrobe/wardrobe.css';
 import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
 import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/WardrobeMenu.js';
-import { garmentOf, OWN } from '../play/player/ladwear.js';
+import { garmentOf, ownOf } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
 import { levelSettingsSections } from './LevelSettings.js';
 import { scaleLimitsOf } from '../terrain/index.js';
@@ -1121,7 +1121,7 @@ registerPropSection({
   isOn:c=>c.has('wear'),summary:c=>c.has('wear')?'Dressed for this level':heroWords(c.ed.store.getLevel())('As he comes'),
   render(el,c){
     const level=c.ed.store.getLevel(),W=heroWords(level),p=c.parts[0].props||{},outfit=p.outfit&&level.settings.wardrobe?.outfits?.[p.outfit]?.name;
-    const on=Object.entries(p.wear||{}).filter(([slot,v])=>!(v&&OWN[slot]?.[0]===v[0]&&!v[1])).map(([slot,v])=>v&&garmentOf(slot,v)?.label).filter(Boolean);
+    const on=Object.entries(p.wear||{}).filter(([slot,v])=>!(v&&ownOf(heroOf(level))[slot]?.[0]===v[0]&&!v[1])).map(([slot,v])=>v&&garmentOf(slot,v)?.label).filter(Boolean);
     el.append(h('p',{class:'tb-xnote'},outfit?`${W('He')} begins here as ${outfit}.`:p.wear?`${W('He')} begins here in: ${on.join(', ').toLowerCase()||W('his own clothes')}.`:W('He keeps on what he wore in the level before.')),
       h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'wardrobe',onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'here'}),html:icon('costume',16)+W(' Open Lad’s wardrobe')}),
       h('p',{class:'tb-row-note',style:{margin:'7px 0'}},'Changing clothes: '+wardrobeSummary(level)),
