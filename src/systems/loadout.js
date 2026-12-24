@@ -125,9 +125,9 @@ export function createEquipment(ctx) {
       const im=ctx.spells?.imbued;
       if(im?.weapon===id && im.hits>0 && im.until>(ctx.time||0))return im.el;
       return eq.imbueEl && (ctx.time || 0) < eq.imbueUntil ? eq.imbueEl : null; },
-    dropActive() { const id = eq.active; if (!id || eq.locked.has(id)) return null; eq._dropAsPickup(id); eq.remove(id); return id; },
+    dropActive() { const id = eq.active; if (!id || eq.locked.has(id)) return null; if (ctx.wardrobe?.lent(id)) { ctx.game?.toast?.('This belongs to his outfit'); return null; } eq._dropAsPickup(id); eq.remove(id); return id; },
     _dropAsPickup(id) {
-      const p = ctx.player; if (!p?.pos || !id) return;
+      const p = ctx.player; if (!p?.pos || !id || ctx.wardrobe?.lent(id)) return; // an outfit's own weapon goes back into the wardrobe
       const f = (p.radius ?? 0.4) + 1.1;
       try { ctx.spawn?.('gear_' + id, { pos: [p.pos.x + Math.sin(p.yaw) * f, p.pos.y + 0.1, p.pos.z + Math.cos(p.yaw) * f], props: { noPickT: 1.5 } }); } catch (e) { console.error(e); }
     },
