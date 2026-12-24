@@ -2,7 +2,7 @@
 // when she moves, she costs about what he does, and he is untouched by any of it. Run: node dev/qa/successor/lass.test.mjs
 import * as THREE from 'three';
 import { engine, log } from '../lib.mjs';
-const { kit } = await engine(), { PlayerModel } = await import('../../../src/play/PlayerModel.js'), { WARDROBE } = await import('../../../src/successor/models/wardrobe/index.js');
+const { kit, registry } = await engine(), { PlayerModel } = await import('../../../src/play/PlayerModel.js'), { WARDROBE } = await import('../../../src/successor/models/wardrobe/index.js');
 const { SLOTS, cleanWear, wardrobeOf } = await import('../../../src/play/player/ladwear.js');
 let bad = 0, n = 0; const ok = (what, yes, extra = '') => { n++; if (!yes) bad++; log(`  ${yes ? 'ok  ' : 'FAIL'} ${what}${extra ? '  (' + extra + ')' : ''}`); };
 const errs = []; console.error = (...a) => errs.push(a.map((x) => x?.message || String(x)).join(' '));
@@ -62,5 +62,7 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
   ok('her skirt lies over her legs when she crouches, and trousers do not', a === 0 && b === 2 && c === 0 && d === 0, [a, b, c, d].join()); }
 { const hung = (top) => { lass.setOutfit({ wear: { top: [top], bottom: ['skirt'] } }); return lass.cloth.drapes.filter((d) => d.mesh !== lass.skirt).map((d) => +(d.air > 0)).join(''); }, got = ['robe', 'smock', 'longcoat', 'tee'].map(hung).join(); lass.setOutfit(null);
   ok('a skirt under a robe is out of sight, a smock or a long coat keeps clear of the skirt under it, and her own skirt is as before', !lass.cloth.drapes[0].air && got === '0,10,10,0', got); }
+{ await registry.ensureAll?.(); const { SUITS } = await import('../../../src/play/player/suits.js'), ids = ['anchor', 'realm_knight', 'star_comet', 'star_moonwalk', 'pearl_diver', 'volt_circuit'], hair = () => Object.keys(lass.hair).filter((k) => lass.hair[k][0].visible).join();
+  lass.setOutfit(null); const was = hair(), out = ids.filter((id) => { if (!SUITS[id]) return true; lass.setSuit(id); return hair(); }); lass.setSuit(null); ok('all her hair is inside a closed suit helmet, and it comes back', !out.length && was && hair() === was, [...out, was, hair()].join()); }
 ok('no errors', !errs.length, errs.slice(0, 3).join(' | '));
 log(bad ? `\n${bad} of ${n} FAILED` : `\nAll ${n} checks passed.`); process.exit(bad ? 1 : 0);
