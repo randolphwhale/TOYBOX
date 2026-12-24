@@ -21,7 +21,7 @@
  "allowed": {
   "solid": {
    "bush": "w, 23 December: \"Bushes, yes, permeable.\"",
-   "tree": "the trunk and the leafy top are solid; the leaves between are walked through, w, 23 December: \"When you go through the foliage, a rustle and simple leafs effect\"",
+   "tree": "w, 23 December: \"Foliage (and bushes) should be permeable. The only hitbox the tree should have is the climbable pole part\"",
    "race_ring": "w, 23 December: depends on what its new design will be",
    "style_hoop": "a ring to go through, waits for its new design like the race ring",
    "dogfight_slalom_gate": "a ring to go through, waits for its new design like the race ring",

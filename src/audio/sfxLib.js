@@ -106,7 +106,6 @@ const R = {
   ui_start: (o, t, p) => { arp(o, t, [0, 7, 12, 16, 19, 24], { step: 0.05, type: 'triangle', vol: 0.1, dur: 0.22, p }); noise(o, t, { dur: 0.35, vol: 0.06, type: 'bandpass', f: 800, f2: 5000, q: 1.2, attack: 0.1 }); },
 
   // ===================== W3-11 movement =====================
-  rustle: (o, t, p) => { for (const [d, v] of [[0, 0.16], [0.07, 0.11], [0.15, 0.13], [0.24, 0.07]]) noise(o, t + d, { dur: 0.1, vol: v, type: 'bandpass', f: 3400 * p, f2: 2300 * p, q: 0.7, attack: 0.02 }); }, // leaves brushed aside
   step_grass: (o, t, p) => noise(o, t, { dur: 0.06, vol: 0.09, type: 'bandpass', f: 2200 * p, q: 0.9, attack: 0.005 }),
   step_stone: (o, t, p) => { noise(o, t, { dur: 0.035, vol: 0.1, type: 'bandpass', f: 1500 * p, q: 2 }); tone(o, t, { type: 'sine', f: 180 * p, f2: 120, dur: 0.04, vol: 0.06 }); },
   step_wood: (o, t, p) => { tone(o, t, { type: 'triangle', f: 320 * p, f2: 220 * p, dur: 0.06, vol: 0.1 }); noise(o, t, { dur: 0.03, vol: 0.06, type: 'bandpass', f: 900 * p, q: 3 }); },
