@@ -11,7 +11,7 @@ for (const [name, type, k, props] of [['pole', 'climb_pole', 1, { height: 10 }],
   const w = await makeWorld({ version: 1, name, settings: { killY: -40 }, parts: [part('start', [0, 0, 0]), part('block', [0, -1, 0], [40, 1, 40]), part(type, [0, 0, 3], [k, k, k], props)] }), p = w.player, i = w.input, v = new THREE.Vector3();
   const go = (keys, n, each) => { for (const c of keys) i.simulateKey(c, true); for (let f = 0; f < n; f++) { w.update(1 / 60); each?.(f); } for (const c of keys) i.simulateKey(c, false); };
   const limbs = () => { p.model.root.updateMatrixWorld(true); return [...p.model.mittens, ...p.model.boots].map((o) => o.getWorldPosition(v).y - p.pos.y); };
-  go([], 20); go(['KeyW'], type === 'tree' ? 14 : 20); go(['KeyW', 'Space'], 8); go(['KeyW'], k > 1 || type !== 'tree' ? 130 : 100); go([], 20);
+  go([], 20); go(['KeyW'], type === 'tree' ? 14 : 20); go(['KeyW', 'Space'], 8); go(['KeyW'], k > 1 || type !== 'tree' ? 130 : 75); go([], 20);
   const kind = p.state, y0 = p.pos.y; let boots = -9, hands = -9, still = 0, worst = 0, was = null;
   go(['KeyS'], 45, (f) => { const L = limbs(); if (f > 12) { boots = Math.max(boots, L[2], L[3]); hands = Math.max(hands, L[0], L[1]); } if (was && L.every((x, j) => Math.abs(x - was[j]) < 1e-3)) worst = Math.max(worst, ++still); else still = 0; was = L; });
   ok(`${name}: climbs down`, (kind === 'pole' || kind === 'ladder' || kind === 'net') && p.state === kind && y0 - p.pos.y > 2, `${kind}, ${(y0 - p.pos.y).toFixed(2)} m`);

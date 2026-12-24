@@ -146,7 +146,7 @@ export const SPELLS = [
 // ------------------------------------------------------------------ costumes
 export const COSTUMES = [
   defineCostume({ id: 'star_cadet', franchise: S, label: 'Starhopper Cadet', colors: { body: 0xf2f5fa, accent: 0xff8a1f, skin: 0xffd6a8 }, face: 'visor',
-    hat: (kit) => { const g = kit.group(); g.add(at(kit.sphere(0.42, glassMat(kit, 0xbff6ff, 0.3)), 0, -0.3, 0)); g.add(at(ringFlat(kit, 0.4, 0.05, kit.mat(ORANGE)), 0, -0.25, 0)); g.add(at(antenna(kit, 0.25, CYAN), 0.22, 0.35, 0)); return g; },
+    hat: (kit) => { const g = kit.group(); g.add(at(kit.sphere(0.42, glassMat(kit, 0xbff6ff, 0.3)), 0, -0.3, 0)); g.add(at(ringFlat(kit, 0.36, 0.05, kit.mat(ORANGE)), 0, -0.1, 0)); g.add(at(antenna(kit, 0.25, CYAN), 0.22, 0.35, 0)); return g; },
     back: (kit) => { const F = SF(kit); const g = kit.group(); for (const s of [-1, 1]) { g.add(at(kit.capsule(0.11, 0.25, F.m('hull')), s * 0.13, 0, 0)); g.add(at(thruster(kit, 0.08, 0.12), s * 0.13, -0.1, 0)); } g.add(at(F.glowStrip(0.2, 'glow', 0.04), 0, 0.3, 0.12)); return g; } }),
   defineCostume({ id: 'star_navigator', franchise: S, label: 'Navy Navigator', colors: { body: 0x1f2a5c, accent: 0x39e6ff, skin: 0xffd6a8 }, face: 'goggles',
     hat: (kit) => { const F = SF(kit); const g = kit.group(); g.add(kit.cyl(0.3, 0.33, 0.18, F.m('navy'), 16)); g.add(at(kit.box(0.4, 0.04, 0.2, F.m('accent')), 0, 0.02, 0.25)); g.add(at(kit.star(0.08, 0.04, glowMat(kit, 0xffd23f)), 0, 0.05, 0.31)); return g; },

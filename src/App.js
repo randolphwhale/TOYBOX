@@ -1,3 +1,4 @@
+import { bigCasters } from './gfx/bigCasters.js';
 import {SlingFlight} from './gfx/slingFlight.js';
 import {guides} from './gfx/playDiagnostics.js';
 import {room} from './game/Areas.js';
@@ -481,6 +482,10 @@ export class App {
   settings() { return readSettings(); }
   setSettings(patch) { const s = writeSettings(patch); this.applySettings(s); return s; }
   // renderer quality: shadows 'high' | 'low' | 'off', scale 0.5..1 (pixel ratio factor), fov 50..75 (camera.v1, read by the play camera)
+  _bigCasters() {
+    if (this.mode === 'play') return bigCasters((this.world?.entities || []).filter((e) => e.part && e.def && e.pos));
+    return this.front?.level || !this.editor ? [] : bigCasters((this.store.level?.parts || []).map((part) => ({ part, def: this.editor.registry.getDef(part.type), pos: part.pos })));
+  }
   setQuality(q = {}) {
     const r = this.renderer;
     if (q.scale != null) { const k = Math.max(0.5, Math.min(1, +q.scale || 1)); this._renderScale = k; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * k); this.resize(); }
@@ -573,6 +578,7 @@ export class App {
     if(frozen)this._pauseUntil=performance.now()+1500;
     this.particles.update(frozen?0:dt);
     this.env.setRoom(room(this.mode==='play'?this.world?.level:this.front?.level||this.store.getLevel()));
+    if ((this._bigT = (this._bigT || 0) - dt) <= 0) { this._bigT = 0.25; this.env.setBigCasters?.(this._bigCasters()); }
     this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3());
     if(this.env.interior){this.scene.background?.set?.(this.env.interior);this.scene.fog?.color?.set?.(this.env.interior)}
     if (this._sceneHold) { if (this._sceneHold === 1) { this._sceneHold = 2; setTimeout(() => { this._sceneHold = 0; }, 60); } return; }
