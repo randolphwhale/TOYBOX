@@ -5,7 +5,8 @@ import {defineProjectile} from '../systems/api.js';
 import {pipeDefs} from './glassPipes.js';
 import {polygonDecor} from './polygonDecor.js';
 import {terrainOrbit} from './orbitSettings.js';
-import {tiles,corner} from '../play/surfaceMoon.js';
+import {tiles,corner,planetOf} from '../play/surfaceMoon.js';
+import {planetSkin} from '../gfx/planetMesh.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 // Stream D owns. Land parts: static terrain pieces, breakable bricks, decoration.
 import * as THREE from 'three';
@@ -114,6 +115,7 @@ const treeHeight = (part) => Math.min(24, Math.max(4, +P(part).height || 4));
 const LOOKS = [{ key: 'shape', label: 'Shape', options: [['tiers', 'Tiers'], ['cloud', 'Cloud'], ['bell', 'Bell']] }, { key: 'leaves', label: 'Leaves', options: [['clumps', 'Clumps'], ['smooth', 'Smooth']], tip: 'Clumps: big hanging leaves. Smooth: soft rounded masses.' }];
 const LOOK_PROPS = { shape: { type: 'select', hidden: true, options: SHAPES, default: 'tiers' }, leaves: { type: 'select', hidden: true, options: LEAVES, default: 'clumps' } }; // edited in Appearance
 
+const isPlanet = (part) => !!planetOf({ planetKind: 'block', size: [8, 1, 8] }, part);
 const leafColour = (part) => (/^#[0-9a-f]{6}$/i.test(part.props?.$look?.palette?.leaves || '') ? part.props.$look.palette.leaves : LEAVES_SLOT.design(part));
 const land = [
   ...[['seed',18,1,0,0x83ef66],['arc',15,12,0,0xffae35],['disc',17,0,3,0x6eeafa]].map(([k,speed,gravity,bounce,color])=>defineProjectile({
@@ -138,7 +140,8 @@ const land = [
     palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[P(part).sides === 'v1' ? 'v1' : 'v2'] }],
     grassFaces: true, joins: true, // terrain/joins.js: touching blocks that look the same are drawn as one
     // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
-    buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: !!pr.planet, tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8, joined }); },
+    buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
+      tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8, joined }); },
     meshVariant: (part) => bladeSeed(part.id) % 8, // equal blocks share one built mesh: eight scatters of grass blades between them
     colliders: () => [box(8, 1, 8)],
   },
@@ -458,6 +461,10 @@ for(const d of land)if(tiles.includes(d.id)){
  d.buildMesh=(p,k,...more)=>{
   if(!p.props?.surfaceMoon||p.props.sectionCount>1)return base(p,k,...more);
   const sc=scaleOf(p),size=d.size.map((v,i)=>v*sc[i]);
+  if(d.grassFaces){ // the Terrain Block keeps its own look and the maker's choices
+   const r=corner(size,p.props)-1e-3,[w,h,l]=size.map((v,i)=>i===1?v:v/2),skin=planetSkin(d,p,{size,r,lo:new THREE.Vector3(r-w,r,r-l),hi:new THREE.Vector3(w-r,h-r,l-r)},()=>base(p,k,...more));
+   skin.traverse(o=>{if(o.isMesh&&o.name!=='grass-blades')o.geometry.userData.moonSkin=true});return skin;
+  }
   const geo=new RoundedBoxGeometry(...size,6,corner(size,p.props));
   geo.userData.moonSkin=true;geo.scale(...sc.map(a=>1/a));geo.translate(0,.5,0);
   const col={grass_block:0x86c959,ground_slab:0x86c959,sand_block:0xf6ce7d,snow_block:0xe3f8ff,ice_block:0x78dbee}[d.id]??colorOf(p.props.color,COLORS.stone);
