@@ -49,7 +49,7 @@ Use the last round's names for `views` and `variants` where they mean the same t
 - `node dev/remodel/compare.mjs r3-<section>` makes one picture of the whole section: legacy, last round, new and Lad in a line at real size.
 - `node dev/remodel/serve.mjs` serves the gallery itself on your machine.
 
-Legacy models: most are in `dev/remodel/old/`. The world pieces' are in `/mnt/project-files/successor/remodel/old/`, and the tools find them there by themselves.
+Legacy models: most are in `dev/remodel/old/`. The world pieces' are in `/mnt/project-files/successor/remodel/old/`, and the tools find them there by themselves. To export another one, run `export.mjs` in a checkout of the `legacy` branch: on any other branch you get the remade model for pieces that are already in the game. A piece that is new in the successor, such as the lectern, has no legacy model.
 
 ## Put it in the live gallery
 
@@ -60,4 +60,6 @@ Legacy models: most are in `dev/remodel/old/`. The world pieces' are in `/mnt/pr
 
 The gallery holds at most 512 files, and about 290 are used. One file per piece plus a few helpers is fine; don't add loose pictures.
 
-Before a new version, read w's answers: `db_list` on the collection `reviews`.
+Before a new version, read w's answers: `db_list` on the collection `reviews`. `status` is `approved`, `changes`, or `note`. `note` means that w typed something and has not pressed a button: read it as feedback, but it is not an approval. Notes are saved while w types, so one may be half finished. `round` says which round the answer was about.
+
+The page itself changes only in this repo's `dev/remodel/index.html` and the live copy together: read the live one first, because others may have edited it.

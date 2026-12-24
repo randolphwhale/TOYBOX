@@ -205,6 +205,12 @@ export const ACTIONS = {
     if (secs > 0) E.set('rule:' + id + ':timed', [{ id, value: v }], { secs }); else E.add('rule:' + id, id, v);
   },
   effectOff(X, a) { const id = String(a.effect ?? ''); X.ctx.effects?.clear('rule:' + id); X.ctx.effects?.clear('rule:' + id + ':timed'); },
+  // Lad's clothes (systems/wardrobe.js). value: 'hat:cap' or 'outfit:<id>'
+  wear(X, a) { X.ctx.wardrobe?.putOn(String(a.value ?? ''), a.colours || null); },
+  takeOff(X, a) { X.ctx.wardrobe?.takeOff(String(a.value ?? '')); },
+  ownClothes(X, a) { X.ctx.wardrobe?.give(String(a.value ?? ''), { colours: a.colours || null, wear: !!a.wear }); },
+  loseClothes(X, a) { X.ctx.wardrobe?.take(String(a.value ?? '')); },
+  openWardrobe(X, a) { const pick = Array.isArray(a.outfits) ? a.outfits : []; X.ctx.wardrobe?.open({ pick, must: pick.length > 0 && a.must !== false }); },
   comboMove(X, a) { if (a.from && a.next) X.ctx.player?.setChain?.(String(a.from), String(a.next), a.on !== false); },
   jumpSize(X, a) { const h = num(a.h, 0), d = num(a.d, 0); X.ctx.player?.setJump?.(String(a.value ?? a.jump ?? 'jump'), h > 0 || d > 0 ? { ...(h > 0 ? { h } : {}), ...(d > 0 ? { d } : {}) } : null); },
   resetMoves(X) { X.ctx.player?.resetMoveset?.(); },

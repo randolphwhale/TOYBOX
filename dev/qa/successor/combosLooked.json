@@ -3,6 +3,14 @@
   "shows": "size none",
   "found": "Right in every colour, size and wash that it offers."
  },
+ "changing_room": {
+  "shows": "colour curtain, colour walls, colour wood, size uniform",
+  "found": "clothes_item: sizes only, nothing wrong. changing_room: sizes and three colourings, all parts follow, the hook and mirror keep their own colours."
+ },
+ "clothes_item": {
+  "shows": "size uniform",
+  "found": "clothes_item: sizes only, nothing wrong. changing_room: sizes and three colourings, all parts follow, the hook and mirror keep their own colours."
+ },
  "gear_wooden_sword": {
   "shows": "colour blade, colour handle, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."
