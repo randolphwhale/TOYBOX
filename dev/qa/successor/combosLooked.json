@@ -1,7 +1,7 @@
 {
- "brick": {
-  "shows": "size none",
-  "found": "Right in every colour, size and wash that it offers."
+ "brick_block": {
+  "shows": "colour color, colour mortar, size xyz",
+  "found": "Every size, tint and colour: right. Larger ones have more bricks. Black and white keep their joints and shade."
  },
  "bush_hideout": {
   "shows": "colour leaves, size xyz",

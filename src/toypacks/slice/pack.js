@@ -10,7 +10,7 @@ export default {
     'land_tree', 'land_bush', 'rock', 'fence', 'lamp_post', 'lava', 'spikes', 'swing_hammer', 'flame_jet', 'saw', 'thwomper',
     'falling_icicle', 'enemy_walker', 'enemy_charger', 'enemy_flyer', 'enemy_turret', 'enemy_shell', 'cw_flipshell', 'boss_core',
     'coin', 'big_coin', 'key', 'padlock_door', 'heart', 'clothes_item', 'changing_room', 'gem', 'mystery_box', 'pu_boots', 'pu_cape', 'fun_shape_ball',
-    'travel_bounder', 'travel_zoomstrut', 'spring_pad', 'cannon', 'fan', 'teleporter', 'conveyor', 'crumble_platform', 'brick',
+    'travel_bounder', 'travel_zoomstrut', 'spring_pad', 'cannon', 'fan', 'teleporter', 'conveyor', 'crumble_platform', 'brick_block',
     'ladder', 'climb_net', 'climb_pole', 'monkey_bars', 'climb_rope', 'swing_rope', 'npc_meadow_baker', 'npc_meadow_farmer',
     'vendor_stall', 'signpost', 'home_noticeboard', 'glass_mouth', 'glass_tube', 'glass_bend', 'glass_fork', 'polygon_decor',
     'gear_wooden_sword', 'gear_base_toy_mallet', 'gear_base_slingshot', 'gear_base_bow', 'gear_base_grappling_hook',
