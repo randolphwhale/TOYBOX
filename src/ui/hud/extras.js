@@ -88,7 +88,7 @@ export class Hints {
     }
     const gameContext=guide?.context || 'foot';
     const key=a=>G(a,gameContext);
-    if (lo?.carry?.item) rows.push(['', 'carry', `${key('attack')} throw (hold: far)${DOT}${key('action')} put down`]);
+    if (lo?.carry?.item) rows.push(['', lo.carry.byHand ? 'carry' : 'carried', !lo.carry.byHand ? `${key('action')} hold, then let go to throw${DOT}${key('attack')} put down` : `Let go of ${key('action')} to throw${DOT}${key('attack')} put down`]);
     else if (eq?.active) {
       const rec = eq.activeRec || ctx.registry?.getWeapon?.(eq.active);
       const use = rec?.tool === 'lasso' ? 'lasso and reel' : rec?.kind === 'ranged' ? (rec.charge > 0 ? 'hold to charge' : 'fire') : rec?.tool === 'grapple' ? 'grapple' : rec?.tool === 'shield' ? 'block' : 'attack';

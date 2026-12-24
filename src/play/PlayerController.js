@@ -174,6 +174,16 @@ export class PlayerController {
     return this._fin;
   }
 
+  // Interact held to carry something, and attack held after putting it down, are used up until they are let go: nothing else he does reads
+  // them as held (getting off a ride, a suit's power, a charged swing). A new press still counts.
+  _spentView(input) {
+    if (!this.actionSpent && !this.attackSpent) return input;
+    const v = Object.create(input), a = input.action;
+    if (this.actionSpent) v.action = { pressed: !!a?.pressed, held: false, released: false, capture: a?.capture };
+    if (this.attackSpent) v.attack = NULL_BTN;
+    return v;
+  }
+
   // ---------- derived flags ----------
   get isPounding() { return this.state === 'pound'; }
   get isDiving() { return this.state === 'dive' || this.state === 'slide' || this.state === 'roll' || (this.state === 'swim' && !!this._dash); }
@@ -654,7 +664,8 @@ export class PlayerController {
   _fixedUpdate(dt, input, moved) {
     input = input || NULL_INPUT;
     this._actionDown = !!input.action?.pressed; // before the filter: interact and attack together are the flying kick (fight.js)
-    input = this._filterInput(input);
+    this.actionUp = !!input.action?.released; if (!input.action?.held) this.actionSpent = false; if (!input.attack?.held) this.attackSpent = false;
+    input = this._spentView(this._filterInput(input));
     // Preserve swim, dismount and vehicle controls that share the jump binding.
     if (!this.mounted && this.state!=='swim' && !this.moveEnabled('jump')) {
       this.bufferT=0; this.chain=0;
@@ -681,6 +692,8 @@ export class PlayerController {
     this.stateTime += dt;
     if (input.spin && !input.oldScheme) input = this._attackView(input, t);
     if (this.loadout) { try { this.loadout.step(dt, input); } catch (e) { if (!this._loErr) { this._loErr = true; console.error('[loadout]', e); } } }
+
+    if (this.attackSpent) input = this._spentView(input); // that press put something down: no punch as well
 
     if (input.respawn?.pressed && !this.dead && this.ctx.rewind?.ready && this.ctx.rewind.active && !this.ctx.game?.finished) { this.ctx.worldRef._retryAsked = true; this.ext.set(0, 0, 0); return; } // World puts the level back at the end of this frame
     if (input.respawn?.pressed && !this.dead) { this.respawn(); this.ext.set(0, 0, 0); return; }
@@ -794,13 +807,13 @@ export class PlayerController {
       let list = [];
       try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.5 * this.scale, (e) => e && e.mountable && e.alive !== false) || []; } catch (e) { list = []; }
       for (const e of list) { const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z); if (d < bd && Math.abs(e.pos.y - this.pos.y) < 2.5) { bd = d; best = e; } }
-      if (best) { this.mount(best); return; }
+      if (best) { if (this.loadout?.carry && !this.actionSpent) this.loadout.carry.byHand = false; this.mount(best); return; }
     }
-    // 1b. carry: put down what we hold / pick up a prop in front of us
+    // 1b. carry: pick up a prop in front of us, or take hold of what we carry already. While the button stays down it does nothing else (_spentView)
     const lo = this.loadout;
     if (lo) {
-      if (lo.carry?.item) { lo.carry.drop(); return; }
-      if (st !== 'pound' && st !== 'swim' && st !== 'hurt' && !this.isDiving) { try { if (lo.tryPickup()) return; } catch (e) { console.error(e); } }
+      if (lo.carry?.item) { if (input.oldScheme) lo.carry.drop(); else { lo.carry.grip(input.action); this.actionSpent = !!input.action.held; } return; }
+      if (st !== 'pound' && st !== 'swim' && st !== 'hurt' && !this.isDiving) { try { if (lo.tryPickup()) { if (!input.oldScheme) { lo.carry.grip(input.action); this.actionSpent = !!input.action.held; } return; } } catch (e) { console.error(e); } }
     }
     // W3-10: the suit owns the Action press after Interact; inside a suit state nothing else uses it. Then hero moves.
     if (this.suit && st !== 'hurt') { if (this._suitAction(input, t)) return; if (SUIT_STATES.has(st)) return; }

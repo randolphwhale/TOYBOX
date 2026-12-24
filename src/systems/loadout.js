@@ -14,7 +14,7 @@ import {sightLine} from '../play/firstPerson.js';
 //   tryPickup() -> bool, canPound(), canWallSlide(), canDive(), hud() -> snapshot for HUD reads }
 // Input map (armed): attack = use weapon (tap / hold for auto, bow charge, heavy charge, shield block), aim (RMB/V) =
 // over-the-shoulder aim (camera.setMode('aim'), faceLock, speed x0.6), swap (T) = next hand item, drop (H) = drop the
-// active item as a pickup (or put down the carried prop). Carrying: attack = throw (hold 0.6 s = full charge), action = drop.
+// active item as a pickup (or put down the carried prop). Carrying: see _carryButtons.
 // F3: aim also raises for spell casting (a spell in the deck); every aimed shot goes through systems/aim.js: muzzle ->
 // crosshair target with an exact ballistic solution for arcing projectiles (combat.fire({aimed:true}) skips re-correction).
 import {WeaponMotion,drawString} from './weaponMotion.js';
@@ -173,6 +173,7 @@ export function createEquipment(ctx) {
 }
 
 // ------------------------------------------------------------------ per-player brain
+const LIFT = 0.15; // seconds: a mere tap of Interact still lifts a thing before it flies
 export class Loadout {
   constructor(player, ctx) {
     this.player = player; this.ctx = ctx; this.carry = new Carry(player, ctx);
@@ -201,6 +202,25 @@ export class Loadout {
   canDive() { return !this.carry.item && !this.swing && !this.blocking; }
   canWallSlide() { return !this.carry.item && !this.grapple; }
   tryPickup() { if (this.carry.item) return false; const it = this.carry.findNearby(); return it ? this.carry.pickUp(it) : false; }
+
+  // Interact is held to hold it and let go to throw it (aimed: with all his strength at the crosshair); attack puts it down. A prompt that takes
+  // what he carries (someone who wants it) goes before the throw. In recordings from before the spin had its own button, and on a ride with
+  // something he does not hold by the button (there Interact gets off), attack throws: held longer, it goes farther.
+  _carryButtons(dt, input) {
+    const c = this.carry, ctx = this.ctx, aim = () => (this.aiming ? ctx.combat?.aimRay?.() : null), k = input.attack;
+    if (input.oldScheme || this.player.mounted && !c.byHand) {
+      if (k?.pressed) { this.holding = true; this.holdT = 0; }
+      if (!this.holding) return;
+      this.holdT += dt; this.charge = Math.min(1, this.holdT / 0.6);
+      if (!k?.held || k.released) { this.holding = false; c.throw(this.charge, aim()); this.charge = 0; }
+      return;
+    }
+    if (k?.pressed) { this.player.attackSpent = true; c.drop(); return; }
+    if (!c.letGo || c.t < LIFT) return;
+    const H = ctx._npcHub, to = H?.near;
+    if (to && !H.panel && !(H.cool > 0) && to.acceptsCarry?.(c.item)) { c.byHand = c.letGo = false; try { to.interact(); } catch (e) { console.error('[hand over]', e); } return; }
+    c.throw(this.aiming ? 1 : 0, aim());
+  }
 
   tuning(t) {
     const p = this.player;
@@ -330,6 +350,9 @@ export class Loadout {
     }
     this._suspended = false;
     this.carry.step(dt);
+    if (this.carry.byHand && p.actionUp) { // when he is busy it flies as soon as he can; on a ride with no room for that it stays in his arms
+      if (p.mounted && !this._canUseGear()) this.carry.byHand = false; else this.carry.letGo = true;
+    }
     this._specialHeld=false;
     if (this.lasso && (this.activeRec?.tool !== 'lasso' || !this._canUseGear() || this.carry.item)) this._endLasso();
     this.airT = p.grounded ? 0 : this.airT + dt;
@@ -370,20 +393,7 @@ export class Loadout {
     try { back?.passive?.(p, ctx, dt); } catch (e) { console.error(e); }
     try { rec?.passive?.(p, ctx, dt); } catch (e) { console.error(e); }
 
-    // carrying: attack = throw (hold to charge)
-    if (this.carry.item) {
-      this.carry.kickCheck?.();
-      if (input.attack?.pressed) { this.holding = true; this.holdT = 0; }
-      if (this.holding) {
-        this.holdT += dt; this.charge = Math.min(1, this.holdT / 0.6);
-        if (!input.attack?.held || input.attack?.released) {
-          this.holding = false;
-          this.carry.throw(this.charge, this.aiming ? ctx.combat?.aimRay?.() : null);
-          this.charge = 0;
-        }
-      }
-      return;
-    }
+    if (this.carry.item) { this.carry.kickCheck?.(); this._carryButtons(dt, input); return; }
     this.carry.kickCheck?.();
     if (!rec) { this.holding = false; this.charge = 0; return; }
     // W3-12 family layer: resources, special (aim tap), air / dash verbs, swap strike, springheel cancels

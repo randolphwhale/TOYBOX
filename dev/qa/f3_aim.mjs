@@ -241,7 +241,7 @@ async function throws() {
   const props = ['base_crate', 'quest_crate'].filter((id) => E.registry.getDef?.(id) || E.registry.allDefs().some((d) => d.id === id));
   for (const D of DISTS) {
     const env = await makeWorld(D); const { ctx, inp } = env;
-    for (const id of props) for (const fr of FRAMES) for (const charge of [0, 1]) {
+    for (const id of props) for (const fr of FRAMES) for (const charge of [1]) { // aimed, a throw always has his full strength
       resetHero(env);
       const s = L.silence(); let prop; try { ctx.equipment.reset?.(); prop = ctx.spawn(id, { pos: [0, 1.1, 0.8] }); } finally { s.restore(); }
       step(env.w, 2);
@@ -249,13 +249,13 @@ async function throws() {
       aimAt(env, fr.yaw, fr.pitch, fr.side);
       if (!ctx.player.loadout.aiming) { results.throws.push({ id, D, miss: NaN, note: 'no aim while carrying' }); continue; }
       const X = crosshair(ctx); const cam0 = camAt(ctx);
-      const hold = charge ? 40 : 1;
-      inp.attack.pressed = true; inp.attack.held = true;
+      const hold = 20; // Interact held carries it, let go throws it
+      inp.action.pressed = true; inp.action.held = true;
       const segs = []; let last = null;
       const track = () => { const c = prop.pos.clone().setY(prop.pos.y + (prop.body?.height ?? 0.8) * 0.5); if (last) segs.push([last, c]); last = c; };
-      for (let i = 0; i < hold; i++) { step(env.w, 1); if (i === 0) inp.attack.pressed = false; }
-      inp.attack.held = false; inp.attack.released = true;
-      for (let t = 0; t < 3; t += 1 / 60) { step(env.w, 1); inp.attack.released = false; track(); if (t > 0.1 && prop.body?.grounded) break; if (prop.carriedBy) break; }
+      for (let i = 0; i < hold; i++) { step(env.w, 1); if (i === 0) inp.action.pressed = false; }
+      inp.action.held = false; inp.action.released = true;
+      for (let t = 0; t < 3; t += 1 / 60) { step(env.w, 1); inp.action.released = false; track(); if (t > 0.1 && prop.body?.grounded) break; if (prop.carriedBy) break; }
       let best = Infinity, bp = null; for (const [a, b] of segs) { const c = segClosest(a, b, X.P); const d = c.distanceTo(X.P); if (d < best) { best = d; bp = c; } }
       best = Math.max(0, best - Math.min(prop.body?.radius ?? 0.4, (prop.body?.height ?? 0.8) * 0.5)); // its body touches P
       // reach (the throw model: throwSpeed x (0.8 + 0.55 charge) / sqrt(max(1, 0.7 mass)), up to x1.6 assist, g = 30 x scale)

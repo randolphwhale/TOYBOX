@@ -101,7 +101,7 @@ export const SHOWS = {
   grabFoe: { set: 'foes', *run(a) { // the foe has the health to live through the trip
     for (const e of a.p.ctx.worldRef.entities) if (e.isEnemy) e.hp = 5; const e = a.p.ctx.worldRef.entities.find((q) => q.isEnemy), carry = () => a.p.loadout?.carry?.item;
     a.go(1); yield* a.until(() => a.p.pos.z > 2.2, 1); a.go(0); yield* a.wait(0.2); a.hold('crouch'); yield* a.wait(0.1); a.tap('attack'); yield* a.wait(0.2); a.up('crouch');
-    yield* a.until(() => e?.carryable, 1.5); a.go(1); yield* a.until(() => !e || e.pos.z - a.p.pos.z < 1.05, 1); a.go(0); a.tap('action'); yield* a.until(carry, 0.3); yield* a.wait(0.8); a.tap('attack'); yield* a.wait(1.4); } },
+    yield* a.until(() => e?.carryable, 1.5); a.go(1); yield* a.until(() => !e || e.pos.z - a.p.pos.z < 1.05, 1); a.go(0); a.hold('action'); yield* a.until(carry, 0.3); yield* a.wait(0.8); a.up('action'); yield* a.wait(1.4); } },
   weaponSpin: { set: 'flat', *run(a) {
     const lo = a.p.loadout; if (!lo?.wantsAttack?.()) { Promise.resolve(a.p.ctx.equipment?.give?.('base_steel_sword')).catch(() => {}); yield* a.until(() => lo?.wantsAttack?.(), 2); }
     yield* a.wait(0.3); a.tap('attack'); yield* a.wait(0.3); a.spin(); yield* a.wait(0.35); a.tap('attack'); yield* a.wait(1); } },

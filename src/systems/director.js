@@ -394,7 +394,7 @@ class Director {
     const o = this.opts, inp = this.ctx.input, p = this.ctx.player;
     let tap = false;
     if (o.lockControls !== false && inp) {
-      const held = !!(inp.jump?.held || inp.action?.held || strikeBtn(inp)?.held);
+      const held = !!(inp.jump?.held || inp.action?.held && !p?.actionSpent || strikeBtn(inp)?.held);
       tap = !!(inp.jump?.pressed || inp.action?.pressed || strikeBtn(inp)?.pressed);
       if (o.skippable && this.t > 0.35 && held) { this._holdSkip += dt; if (this._holdSkip >= 0.75) { this.stop(true); return; } } else this._holdSkip = Math.max(0, this._holdSkip - dt * 3);
       try { cutsceneUI().skipProgress?.(this._holdSkip / 0.75); } catch (e) {}

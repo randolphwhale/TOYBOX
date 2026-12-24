@@ -77,7 +77,7 @@ export const MOVE_HOWTO = {
   downPunch: '{attack}, {crouch} and {attack}, then {attack} alone', flipKick: '{attack}, then {crouch} and {attack} twice',
   flyKick: '{action} and {attack} together', backKick: 'Hold {crouch} and {jump}, then {attack}', runStop: 'Run, then let go. {attack} during the skid gives the slide kick', airPunch: '{attack} in the air with empty hands. When it lands, {attack} again',
   sweepKick: 'Hold {crouch} and {attack}', spinPunch: '{spin} and {attack} together, or {attack} during a spin',
-  slideKick: 'While moving fast, hold {crouch} and {attack}', runPunch: '{attack} while running (tap a direction twice to run)', grabFoe: '{action} beside a foe that lies on its back or is stuck in the ground, then {attack} to throw',
+  slideKick: 'While moving fast, hold {crouch} and {attack}', runPunch: '{attack} while running (tap a direction twice to run)', grabFoe: '{action} beside a foe that lies on its back or is stuck in the ground, keep it held to carry the foe and let go to throw. {attack} puts it down',
   weaponSpin: '{spin} with a weapon in hand. {attack} during the spin follows up with a swing',
   tripleJump: 'Run and {jump} again right as you land, three times', longJump: 'Run, hold {crouch}, then {jump}', flips: 'Hold {crouch} and {jump} to backflip',
   spin: '{spin} to spin', roll: 'Hold {crouch} and press {action} to roll', dive: '{action} in the air to dive', groundPound: '{crouch} in the air to pound',

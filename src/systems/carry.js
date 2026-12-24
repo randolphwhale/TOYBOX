@@ -1,10 +1,12 @@
 // S1 Combat owns. Player carry state (PLAN2 3a): player.loadout.carry =
-//   { item, pickUp(prop) -> bool, throw(charge 0..1, aim?) , drop(), release(), kickCheck(), findNearby() -> prop|null, step(dt) }
+//   { item, byHand, letGo, pickUp(prop) -> bool, throw(charge 0..1, aim?) , drop(), release(), kickCheck(), findNearby() -> prop|null, step(dt) }
 // Props are PhysProp entities (systems/props.js): while carried prop.carriedBy = player (no physics / contacts) and we
 // position it every substep: hugged against his chest ('front', which old data calls 'overhead') or in the hands ('hand').
 // It is always in front of him. Over a step, up a slope and above the head of a mount he lifts it higher (`up` 0..1); at a wall the thing meets the wall
 // first and he stops behind it (_bumper), so it is never inside one.
 // The model draws it in his mittens (player/ladcarry.js); present() runs after the hero is posed.
+// Interact holds it (systems/loadout.js): held down it stays in his arms, let go it is thrown, attack puts it down. byHand: he holds it with
+// that button; a thing a script, a ride or a journey put in his arms stays there until the button is pressed and let go. letGo: throw it now.
 // Throw: aim ray direction while aiming, else facing + 25 deg lob (soft auto-aim toward an enemy in a 30 deg cone).
 // F3: aimed throws use the aim service's ballistic solver (systems/aim.js solveBallistic) onto the crosshair point.
 import * as THREE from 'three';
@@ -29,7 +31,7 @@ function solveArc(s, t, sp, g, out, maxBoost = 1.6) {
 }
 
 export class Carry {
-  constructor(player, ctx) { this.player = player; this.ctx = ctx; this.item = null; this.t = 0; this.up = 0; this.upT = 0; this.hoist = false; this.loose = null; this.shove = new THREE.Vector3(); }
+  constructor(player, ctx) { this.player = player; this.ctx = ctx; this.item = null; this.byHand = this.letGo = false; this.t = 0; this.up = 0; this.upT = 0; this.hoist = false; this.loose = null; this.shove = new THREE.Vector3(); }
   get mass() { return this.item?.mass ?? 0; }
   get mode() { return this.item ? (handCarried(this.item) ? 'hand' : 'front') : null; }
   findNearby() {
@@ -52,7 +54,7 @@ export class Carry {
   }
   pickUp(prop) {
     if (!prop || this.item || prop.carriedBy || !prop.carryable) return false;
-    this.item = prop; this.t = 0; this.upT = 0; this.loose = null;
+    this.item = prop; this.byHand = this.letGo = false; this.t = 0; this.upT = 0; this.loose = null;
     this.shove.set(0, 0, 0); this.hoist = !!this.player.mounted || this._noRoom(); this.up = this.hoist ? 1 : 0;
     prop.carriedBy = this.player; prop.lastTouch = 'player';
     try { prop.setCollidersEnabled?.(false); } catch (e) {}
@@ -64,6 +66,8 @@ export class Carry {
     this.step(0);
     return true;
   }
+  // Interact pressed: he holds it for as long as the button is down (a tap shorter than one step has already let go)
+  grip(button) { if (!this.item) return; this.byHand = true; this.letGo = !button?.held; }
   // let go without any motion (bomb exploded in hands, despawned prop...)
   release() {
     const it = this.item; if (!it) return null;
