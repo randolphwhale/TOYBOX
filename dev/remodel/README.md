@@ -15,7 +15,7 @@ them, never their characters: every design is original to Toybox.
 - **Big, medium, small.** One big mass, two or three medium features, a few small accents placed where the eye should go (the face).
   Leave calm areas. No noise, no greebles, no realistic texture.
 - **Character.** Expression, attitude and a clear front. You should know what it does before it moves.
-- **Edges and joins are finished.** Limbs meet bodies with a join, cuffs, seams or a melt. Nothing floats, nothing pokes through,
+- **Edges and joins are finished.** Limbs meet bodies with a join, cuffs, seams or a melt. Nothing floats, nothing pokes through in a way that looks broken (small overlaps are fine),
   no gaps, undersides and backs are modelled. Every hard edge has a bevel that catches light.
 - **Colour.** Three or four main colours, one accent. Painted shading with `shadeBelow` / `gradY` / `tint` so forms read without light.
 - **Triangles.** Small creature 1,500 to 4,000; person 3,000 to 6,000; vehicle or boss 4,000 to 9,000. Spend them on the silhouette
