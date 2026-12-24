@@ -36,7 +36,7 @@ export default {
   variants: [{ label: 'Locked', opts: {} }, { label: 'Open', opts: { state: 'open' } }, { label: 'Wide, two doors', opts: { size: [6, 3.5, 0.7] } }, { label: 'Small', opts: { size: [1.5, 1.8, 0.35] } }],
   hitbox: (opts = {}) => {
     const P = plan(opts), { w, d, W, H, F, thick } = P, o = [-1, 1].map((s) => ({ type: 'box', size: [F, H, d], pos: [s * (w / 2 - F / 2), 0, 0] })); o.push({ type: 'box', size: [w, F, d], pos: [0, H, 0] });
-    if (opts.state !== 'open') return [...o, { type: 'box', size: [W, H, d], pos: [0, 0, 0], note: 'the locked door, flush with the frame so Pip stays clear of the lock' }];
+    if (opts.state !== 'open') return [...o, { type: 'box', size: [W, H, d], pos: [0, 0, 0], note: 'the locked door, flush with the frame so Lad stays clear of the lock' }];
     for (const l of leaves(P)) o.push({ type: 'box', size: [l.w, H, thick], pos: [l.x + l.s * Math.cos(OPEN) * l.w / 2, 0, d / 2 + Math.sin(OPEN) * l.w / 2], rot: [0, -l.s * OPEN, 0], note: 'open door' });
     return o;
   },

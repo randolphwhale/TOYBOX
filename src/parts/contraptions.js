@@ -326,7 +326,7 @@ const tiltPlatform = {
 // =====================================================================================
 // Spring + trampoline
 // =====================================================================================
-const springCols = (part) => { // foot, coil, cushion: only the cushion throws Pip
+const springCols = (part) => { // foot, coil, cushion: only the cushion throws Lad
   const P = springSize(part), { sr, sh } = P;
   return [cyl(P.footR / sr, P.foot / sh), cyl((P.coilR + P.wire) / sr, P.span / sh, [0, P.foot / sh, 0]), cyl(P.r / sr, P.cushion / sh, [0, (P.foot + P.span) / sh, 0])];
 };
@@ -617,7 +617,7 @@ class DoorEnt extends Mech {
   }
   crushCheck() { const l = this.playerLocal(); if (l && Math.abs(l.x) < 1 && Math.abs(l.z) < 0.4 + 0.4 && l.y < 3) { const p = this.player; const s = l.z >= 0 ? 1 : -1; p.pos.copy(toWorld(this, V3(l.x, l.y, s * 0.85))); } }
 }
-// The way through is blocked flush with the frame, so Pip stops clear of the padlock and there is nothing to climb on.
+// The way through is blocked flush with the frame, so Lad stops clear of the padlock and there is nothing to climb on.
 const lockedCols = (part) => {
   const { W, H, F, w, d, s: [x, y, z] } = doorSize(part), post = (k) => box(F / x, H / y, d / z, [k * (w - F) / 2 / x, 0, 0]);
   return [post(-1), post(1), box(w / x, F / y, d / z, [0, H / y, 0]), box(W / x, H / y, d / z)];

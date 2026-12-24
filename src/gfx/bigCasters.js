@@ -1,4 +1,4 @@
-// Planets and other round land can be far wider than the sharp shadow box round Pip, and a shadow must never be cut off along the
+// Planets and other round land can be far wider than the sharp shadow box round Lad, and a shadow must never be cut off along the
 // box's edge. This lists the big ones, so that environment.js can widen the box while one is near.
 import { canBePlanet } from '../play/surfaceMoon.js';
 

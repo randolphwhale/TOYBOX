@@ -898,7 +898,7 @@ Node kinds: new move (e.g. air dash), move upgrade that adds a property (dive br
 
 | Hero (root passive) | Move capstone | Fight capstone | Knack capstone | Notable lower nodes |
 |---|---|---|---|---|
-| Pip (Classic) | **Triple Flourish**: third jump of a chain can be redirected mid-air | **Bop Chain**: each stomp in a chain deals +1 and refunds the air jump | **Jack of All**: equip one tier-3 node from any other hero | Coin trail on long jumps; wall-kick resets dive |
+| Lad (Classic) | **Triple Flourish**: third jump of a chain can be redirected mid-air | **Bop Chain**: each stomp in a chain deals +1 and refunds the air jump | **Jack of All**: equip one tier-3 node from any other hero | Coin trail on long jumps; wall-kick resets dive |
 | Meadow hero (Spring Heels) | **Sky Hop**: a third air jump that leaves a bounce cloud others can use | **Seed Scatter**: ground pound throws 6 seed shots | **Green Thumb**: crops you water grow a day faster | Bounce pads launch 20% higher; flowers heal on touch |
 | Star hero (Rocket Dive) | **Afterburner**: hold dive to fly straight for 1.2 s | **Lock-on Volley**: ranged heavy hits up to 4 marked foes | **Salvager**: machines drop double metal/spark | Dive breaks metal crates; hover 0.4 s at dive apex |
 | Realm hero (Stalwart) | **Shield Surf**: slide down slopes on your shield, bash at the end | **Riposte**: a perfect block stuns and guarantees a crit | **Quartermaster**: one extra Charm slot | Block while carrying; heavy attack cleaves |

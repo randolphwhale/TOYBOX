@@ -113,7 +113,7 @@ export function raise(root, height = 4, mine = () => {}) {
   }
   return root;
 }
-export const TOP = { clumps: { tiers: 2.38, cloud: 2.26, bell: 2.38 }, smooth: { tiers: 2.62, cloud: 2.42, bell: 2.41 } }; // where Pip stands, in crown space
+export const TOP = { clumps: { tiers: 2.38, cloud: 2.26, bell: 2.38 }, smooth: { tiers: 2.62, cloud: 2.42, bell: 2.41 } }; // where Lad stands, in crown space
 export const girth = (height = 4) => 0.26 + 0.016 * Math.min(12, Math.max(0, height - 4)); // trunk radius
 // Thick shrub to hide in: a low bell of large leaves with a dark doorway in front. w, h, d in metres: a bigger one grows more leaves, never bigger ones.
 export function buildHideout({ w = 2.2, h = 1.6, d = 2.2, colours = {} } = {}) {

@@ -14,6 +14,6 @@ export default {
   },
   animate(group, t, opts = {}) { turnReels(group, t); const c = group.getObjectByName('cam'); c.rotation.set(rad(opts) + 0.02 * Math.sin(t * Math.PI), 0, 0.02 * Math.sin(t * Math.PI / 2)); },
   variants: [{ label: 'Shot 1', opts: {} }, { label: 'Shot 2, high up, looks down', opts: { order: 2, height: 3, pitch: -35 } }, { label: 'Shot 3, low, looks up', opts: { order: 3, height: 0.8, pitch: 25 } }, { label: 'Shot 4, wide picture', opts: { order: 4, fov: 90 } }],
-  hitbox: (opts = {}) => { const h = high(opts); return [{ type: 'cylinder', size: [0.45, h - 0.27], pos: [0, 0, 0], sensor: true, note: 'legs, to click on in the editor; never blocks Pip' }, { type: 'box', size: [0.6, 0.95, 1.1], pos: [0, h - 0.27, 0.08], rot: [rad(opts), 0, 0], sensor: true, note: 'camera, to click on' }]; },
+  hitbox: (opts = {}) => { const h = high(opts); return [{ type: 'cylinder', size: [0.45, h - 0.27], pos: [0, 0, 0], sensor: true, note: 'legs, to click on in the editor; never blocks Lad' }, { type: 'box', size: [0.6, 0.95, 1.1], pos: [0, h - 0.27, 0.08], rot: [rad(opts), 0, 0], sensor: true, note: 'camera, to click on' }]; },
   notes: 'A chunky toy film camera on three fat legs, with the shot number on its side. The big yellow lens points where the shot looks and gets wider when the picture is wider. The reels turn, the legs grow with the height. A marker for the maker: hidden in play, never in the way.',
 };

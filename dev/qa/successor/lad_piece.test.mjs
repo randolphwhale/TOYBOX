@@ -1,5 +1,5 @@
-// The Pip piece ('start'): he stands in the editor as he looks in the game, he is where play begins, and older levels keep working.
-// Run: node dev/qa/successor/pip_piece.test.mjs
+// The Lad piece ('start'): he stands in the editor as he looks in the game, he is where play begins, and older levels keep working.
+// Run: node dev/qa/successor/lad_piece.test.mjs
 import * as THREE from 'three';
 import { engine, makeWorld, silence, log } from '../lib.mjs';
 const E = await engine(), { kit } = E, { PlayerModel } = await import('../../../src/play/PlayerModel.js');
@@ -8,7 +8,7 @@ const part = (id, type, pos, yaw = 0) => ({ id, type, pos, rot: 0, yaw, scale: [
 const def = E.registry.getDef('start'), box = (o) => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o, true); };
 
 const g = def.buildMesh(part('p', 'start', [0, 0, 0]), kit), b = box(g), pm = new PlayerModel(kit, {}), top = (pm.root.updateMatrixWorld(true), box(pm.hat).max.y);
-ok('the piece is called Pip, one to a level, not resizable', def.label === 'Pip' && def.max === 1 && def.scaleMode === 'none');
+ok('the piece is called Lad, one to a level, not resizable', def.label === 'Lad' && def.max === 1 && def.scaleMode === 'none');
 ok('he stands on the ground', Math.abs(b.min.y) < 0.03, b.min.y.toFixed(3));
 ok('he is as tall as in the game', Math.abs(b.max.y - top) < 0.12, `${b.max.y.toFixed(2)} and ${top.toFixed(2)}`);
 ok('his selection box holds him', b.max.y <= def.size[1] + 0.15 && b.max.y >= def.size[1] - 0.4, b.max.y.toFixed(2));

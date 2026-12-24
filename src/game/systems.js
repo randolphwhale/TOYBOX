@@ -38,12 +38,12 @@ export function systemsIn(level, game = null) {
   }
   return out;
 }
-// ---------------------------------------------------------------- what Pip needs to see
+// ---------------------------------------------------------------- what Lad needs to see
 // can this weapon or tool run out (ammo, fuel)? One that is not loaded yet counts as yes: a display too many beats one too few.
 export function runsOut(id) { const w = id && registry.getWeapon(id); return !!id && (!w || w.tool === 'jetpack' || w.clip > 0 || Number.isFinite(w.ammo) || Number.isFinite(w.maxAmmo)); }
 const usesMana = (id) => { const w = id && registry.getWeapon(id); try { return !!w && weaponInfo(w)?.family === 'staves'; } catch (e) { return false; } }; // holding attack with a staff
 export const look = { runsOut, usesMana, cat: (t) => registry.getDef(t)?.category, name: (t) => registry.getDef(t)?.label || t };
-// -> Map id -> why Pip needs that display here, in words. `level` with its merged settings (forPlay.settingsOf), like systemsIn.
+// -> Map id -> why Lad needs that display here, in words. `level` with its merged settings (forPlay.settingsOf), like systemsIn.
 export function neededIn(level, game = null) {
   const out = new Map();
   for (const s of SYSTEMS) {

@@ -14,7 +14,7 @@ const SLICE = {
   mount: new Set(['travel_bounder', 'travel_zoomstrut']),
   craft: new Set(['travel_paper_glider']),
   costume: new Set(),
-  hero: new Set(['pip']),
+  hero: new Set(['lad']),
   powerup: new Set(['boots', 'cape']),
 };
 // kind: weapon | spell | mount | craft | costume | hero | powerup | projectile

@@ -218,7 +218,7 @@ function buildShowcase() {
   add('ground_slab', [0, 0, -12], { scale: [9, 1, 7] });
   add('start', [0, 1, 6], { yaw: 180 });
   add('signpost', [2.6, 1, 1.6], { scale: [1.3, 1.3, 1.3], yaw: 180, props: { text: 'Pick a hero: stand close, press {action}' } }); // R3-A
-  // pedestals in an arc around the workshop, Pip in the middle (front)
+  // pedestals in an arc around the workshop, Lad in the middle (front)
   const order = [DEFAULT_HERO, ...HEROES.filter((h) => h.id !== DEFAULT_HERO).map((h) => h.id)];
   const R = 15, C = [0, -6];
   const slots = order.map((id, i) => ({ id, a: ((i % 2 ? 1 : -1) * Math.ceil(i / 2)) * 11.5 }));

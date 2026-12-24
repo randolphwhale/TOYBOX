@@ -11,8 +11,8 @@ import { fileURLToPath } from 'url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
-// whole words and parts of code names: Pip, pip, PIP, makePip, pipX, PIP_BOX, pip_anim. Not pipe, pips, Pippa or pipsqueak.
-const NAME = /(?<![a-z])pip(?![a-z])|(?<![A-Z])Pip(?![a-z])|(?<![A-Z])PIP(?![A-Z]|[a-z]{2})|(?<![A-Z])PIP(?=[XY]\b)|(?<![A-Za-z])pip(?=(?:anim|carry|kit|rig|swoosh|wear|view|stand)\b)|(?<![a-z])pip(?=Hair)/g;
+// whole words and parts of code names: Pip, pip, PIP, makePip, pipX, PIP_BOX, pip_anim. And his car, the Pipmobile. Not pipe, pips, Pippa or pipsqueak.
+const NAME = /(?<![a-z])pip(?![a-z])|(?<![A-Z])Pip(?![a-z])|(?<![A-Z])PIP(?![A-Z]|[a-z]{2})|(?<![A-Z])PIP(?=[XY]\b)|(?<![A-Za-z])pip(?=(?:anim|carry|kit|rig|swoosh|wear|view|stand)\b)|(?<![a-z])[Pp]ip(?=mobile)/g;
 const NEW = { pip: 'lad', Pip: 'Lad', PIP: 'LAD' };
 
 // not read at all: recorded test output, w's own words as they were said, and files the build writes from sources that are checked
@@ -50,7 +50,7 @@ export function scan(text, file) {
   return out;
 }
 export function oldNames() {
-  const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\n').filter((f) => f && !SKIP.some((s) => s.test(f)));
+  const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\n').filter((f) => f && fs.existsSync(path.join(ROOT, f)) && !SKIP.some((s) => s.test(f)));
   const out = [];
   for (const f of files) {
     const inName = scan(f, f), text = /\.(jpe?g|png|mp4|gz|woff2?|glb|zip)$/i.test(f) ? null : read(f), hits = text ? scan(text, f) : [];

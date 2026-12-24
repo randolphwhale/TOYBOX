@@ -1,4 +1,4 @@
-// Climbing down looks like climbing up run the other way (PipAnim.descend / hold): his boots stay under him and his mittens in
+// Climbing down looks like climbing up run the other way (LadAnim.descend / hold): his boots stay under him and his mittens in
 // front of his chest instead of trailing above, he never freezes in the sliding pose, he settles once when he stops, and
 // crouch still slides. Real World, real keys.
 import * as THREE from 'three';

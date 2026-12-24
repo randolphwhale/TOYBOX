@@ -46,5 +46,5 @@ export default {
   },
   variants: [{ label: 'Whole', opts: {} }, { label: 'Cracking', opts: { state: 'cracking' } }, { label: 'Small', opts: { size: [1, H, 1] } }, { label: 'Long', opts: { size: [6, H, 1.6] } }, { label: 'Big', opts: { size: [5, H, 4] } }],
   hitbox: (opts = {}) => { const [w, d] = sizeOf(opts); return [{ type: 'box', size: [w, H, d], note: 'solid until it drops, then gone until it returns' }]; },
-  notes: 'A giant crinkled biscuit, already snapped into a few fat pieces. When Pip stands on it the pieces shake, drop one after another, and pop back later. A bigger one gets more pieces and more crinkles.',
+  notes: 'A giant crinkled biscuit, already snapped into a few fat pieces. When Lad stands on it the pieces shake, drop one after another, and pop back later. A bigger one gets more pieces and more crinkles.',
 };

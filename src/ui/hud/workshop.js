@@ -192,7 +192,7 @@ export function openWorkshop(opts = {}) {
   const renderHead = () => {
     hn.textContent = '';
     const pa = PASSIVES[hero?.passive] || PASSIVES.none;
-    hn.append(E(d, 'b', null, hero?.name || 'Pip'), E(d, 'small', null, (hero?.title || '') + (outfit.on ? (outfit.preset || outfit.hat || Object.keys(outfit.colors).length ? ' · custom outfit' : '') : ' · hero look')));
+    hn.append(E(d, 'b', null, hero?.name || 'Lad'), E(d, 'small', null, (hero?.title || '') + (outfit.on ? (outfit.preset || outfit.hat || Object.keys(outfit.colors).length ? ' · custom outfit' : '') : ' · hero look')));
     hn.append(d.createElement('br'), E(d, 'i', null, pa.label + ': ' + pa.text));
   };
   const chip = (label, on, onClick, extra) => { const b = E(d, 'button', 'ch' + (on ? ' on' : '')); if (extra) b.append(extra); b.append(d.createTextNode(label)); b.onclick = onClick; return b; };
@@ -209,7 +209,7 @@ export function openWorkshop(opts = {}) {
     if (tab === 'heroes') {
       bd.append(E(d, 'h4', null, 'Your hero (used in levels that let you choose)'));
       const g = E(d, 'div', 'heroes');
-      for (const h of HEROES.filter((x) => x.id === hero?.id || inSlice('hero', x.id))) { // legacy library off: Pip only (the 16 others are legacy-world heroes)
+      for (const h of HEROES.filter((x) => x.id === hero?.id || inSlice('hero', x.id))) { // legacy library off: Lad only (the 16 others are legacy-world heroes)
         const b = chip('', hero?.id === h.id, () => { hero = h; data.hero = h.id; saveHeroData({ ...data, outfit }); changed(true); }, gl(h.franchise));
         const t = E(d, 'span'); t.append(E(d, 'b', null, h.name), E(d, 'small', null, PASSIVES[h.passive]?.label || '')); b.append(t); b.title = h.blurb + ' — ' + (PASSIVES[h.passive]?.text || ''); g.append(b);
       }

@@ -1,5 +1,5 @@
-// Pip animation lab: filmstrips of the hero in the real World (real controller, real materials and light), several views per
-// moment. dev/pip/shoot.mjs drives it headless; dev/pip/scenes.mjs lists the scenes.
+// Lad animation lab: filmstrips of the hero in the real World (real controller, real materials and light), several views per
+// moment. dev/lad/shoot.mjs drives it headless; dev/lad/scenes.mjs lists the scenes.
 //   lab.film({ level, setup, keys:[[frames,'KeyW Space'],...], from, every, count, views, fake }) -> data URL (contact sheet)
 //   clip: true returns one picture per moment instead (for a video).
 //   `keys` plays real input at 60 Hz; `fake(p, i)` (source text) instead poses the model from a stand-in player, for states
