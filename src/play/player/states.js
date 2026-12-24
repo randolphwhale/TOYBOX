@@ -1,7 +1,7 @@
 // V1-03 Feel stream owns. State sets shared by PlayerController and its move modules (player/*.js).
 const S = (...a) => new Set(a);
 // gravity / air control applies (the controller runs _airStep for these even when the collision says grounded)
-export const AIR_STATES = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'longjump', 'backflip', 'sideflip', 'walljump', 'rollout', 'launched', 'hurt', 'glide', 'dive', 'wallslide', 'bounce', 'poundjump', 'pound', 'bonk', 'airspin', 'twirl');
+export const AIR_STATES = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'longjump', 'backflip', 'sideflip', 'walljump', 'rollout', 'launched', 'hurt', 'glide', 'dive', 'wallslide', 'bounce', 'poundjump', 'pound', 'bonk', 'airspin', 'airwhirl', 'twirl');
 export const APEX_STATES = S('jump', 'jump2', 'jump3', 'airjump', 'sideflip', 'backflip', 'poundjump', 'walljump');
 export const CUTTABLE = S('jump', 'jump2', 'airjump');
 export const POUNDABLE = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'backflip', 'sideflip', 'walljump', 'rollout', 'bounce', 'poundjump', 'glide', 'wallslide', 'launched', 'airspin', 'twirl', 'longjump');
@@ -19,7 +19,7 @@ export const PUNCH_KEEP = S(...PUNCH_GROUND, ...PUNCH_AIR);
 // a jump begun at a run keeps its speed through these
 export const RUN_AIR = S('idle', 'run', 'land', 'skid', 'jump', 'jump2', 'jump3', 'airjump', 'fall', 'rollout', 'bounce', 'airspin', 'glide');
 // low capsule (lowHeight) while in these states
-export const LOW_STATES = S('crouch', 'crouchslide', 'roll', 'dive', 'slide', 'getup', 'curl', 'shade', 'burrow', 'coil', 'plane');
+export const LOW_STATES = S('crouch', 'crouchslide', 'roll', 'dive', 'slide', 'getup', 'sweep', 'slidekick', 'curl', 'shade', 'burrow', 'coil', 'plane');
 export const CLIMB_STATES = S('ladder', 'net', 'pole', 'polePerch', 'bars', 'rope', 'climbUp');
 // W3-10 power suits (src/play/player/suits.js): states owned by the suit engine. SUIT_AIR are airborne (camera 'air'), SUIT_WALL
 // cling to a wall (camera 'wall'), SUIT_KEEP survive walking off a ledge / landing (the suit decides), SUIT_LOW use the low capsule.
@@ -44,5 +44,5 @@ export function stateClassOf(p) {
 }
 // move names reported by the 'playerMove' event and toggled by level.ext.player.moves / player.setMove (knacks)
 export const REQUIREMENTS={climbLeap:['jump','climb'],waterJump:['jump'],airJump:['jump'],airSpin:['spin'],poundJump:['jump','groundPound'],doubleJump:['jump'],tripleJump:['jump','doubleJump'],flips:['jump'],longJump:['jump'],wallKick:['jump'],twirl:['jump','spin'],rollJump:['jump','roll'],
-  punchCombo:['punch'],airPunch:['punch'],weaponSpin:['spin']};
-export const MOVE_NAMES = ['jump','doubleJump','tripleJump','airJump','rollJump','climbLeap','waterJump','poundJump','airSpin', 'longJump', 'flips', 'spin', 'roll', 'dive', 'groundPound', 'wallKick', 'ledgeGrab', 'climb', 'swimDash', 'twirl', 'run', 'punch', 'punchCombo', 'airPunch', 'weaponSpin'];
+  punchCombo:['punch'],airPunch:['punch'],sweepKick:['punch'],slideKick:['punch'],runPunch:['punch','run'],spinPunch:['punch','spin'],grabFoe:['punch'],weaponSpin:['spin']};
+export const MOVE_NAMES = ['jump','doubleJump','tripleJump','airJump','rollJump','climbLeap','waterJump','poundJump','airSpin', 'longJump', 'flips', 'spin', 'roll', 'dive', 'groundPound', 'wallKick', 'ledgeGrab', 'climb', 'swimDash', 'twirl', 'run', 'punch', 'punchCombo', 'airPunch', 'sweepKick', 'spinPunch', 'slideKick', 'runPunch', 'grabFoe', 'weaponSpin'];

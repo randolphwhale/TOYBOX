@@ -36,14 +36,15 @@ export class LadSwoosh {
     const on = spin && s >= a0 - 1e-4 && s <= a1 + 1e-4;
     if (on) { if (this.k < 0.99 || s < this.s) this.grow = 0; this.k = 1; this.R = t.spinRadius ?? 1.3; this.grow = smooth((s - a0) / 0.09 + 0.35); } else this.k = Math.max(0, this.k - dt / 0.12);
     this.s = s;
-    const P = anim.punch, jab = P && P.t >= P.a0 * 0.4 && P.t <= P.a1 + (P.n === 3 ? 0.02 : -0.03); this.fist = jab ? 1 : Math.max(0, this.fist - dt / 0.09);
-    const show = this.k > 0 || this.fist > 0; this.mesh.visible = show; if (!show) return;
+    this.move(dt, p, anim);
+    const P = anim.punch?.kick ? null : anim.punch, jab = P && P.t >= P.a0 * 0.4 && P.t <= P.a1 + (P.n === 3 ? 0.02 : -0.03); this.fist = jab ? 1 : Math.max(0, this.fist - dt / 0.09);
+    const show = this.k > 0 || this.fist > 0 || this.mk > 0; this.mesh.visible = show; if (!show) return;
     this.mesh.scale.setScalar((p.scale || 1) / (this.root.scale.x || 1)); // the hitbox has his final size from the first frame of a power-up
     if (this.k > 0) {
       if (spin) this.ang = anim.m.cur.spinY; else this.ang += dt * 9;
       const L = 2.5 * this.grow * this.k, w = 0.5 * this.k; // the tail runs in after the hand as it ends
       for (const r of [0, 1]) this.arc(r, this.ang + (r ? -1 : 1) * (Math.PI / 2) + 0.2, L, this.R, this.R, 0.84, 0.66, w);
-    } else { this.hide(0); this.hide(1); }
+    } else if (!(this.mk > 0)) { this.hide(0); this.hide(1); }
     if (this.fist > 0) {
       if (P) { this.fx ??= new THREE.Vector3(); this.fx.copy(anim.hands[P.n === 2 ? 0 : 1].last); if (this.fn !== P.n || P.t < this.ft) this.fg = 0; this.fn = P.n; this.ft = P.t; this.fa = anim.hookA || 0; }
       this.fg = Math.min(1, (this.fg || 0) + dt / 0.06);
@@ -51,7 +52,24 @@ export class LadSwoosh {
       if (this.fn === 3) this.arc(2, this.fa, -1.6 * (this.fa < 0 ? -1 : 1) * k, far + 0.13, far + 0.13, f.y + 0.05, f.y + 0.05 - Math.min(1, f.y - 0.25) * k, 0.42 * this.fist);
       else this.arc(2, Math.atan2(f.x, f.z), (this.fn === 2 ? 1 : -1) * 1.5 * k, far + 0.16, 0.72, f.y + 0.02, f.y - 0.12, 0.34 * this.fist, 0.22); // in from the side he punches with
     } else this.hide(2);
+    if (this.mk > 0 && !(this.k > 0)) this.drawMove();
     this.geo.attributes.position.needsUpdate = true;
+  }
+  // The other moves (fight.js). Outer edge = the real reach (def.range), at the height of the real hit, only while it hits.
+  move(dt, p, anim) {
+    const S = p.strike, K = anim.punch?.kick ? anim.punch : null, name = S ? (S.name === 'airwhirl' ? 'whirl' : S.name) : K ? 'kick' : null, X = S || K;
+    const a0 = S ? S.active[0] : K?.a0, a1 = S ? S.active[1] : K?.a1, on = X && X.t >= a0 * (name === 'whirl' ? 0.75 : 0.5) && X.t <= a1 + 0.01;
+    if (on) { if (this.mn !== name || X.t < this.mt) this.mg = 0; this.mn = name; this.mt = X.t; this.mu = clamp((X.t - a0 * 0.5) / Math.max(0.02, a1 - a0 * 0.5), 0, 1); this.mr = S ? S.def.range : K.range; this.ms = K?.n || 0; this.mk = 1; this.mg = Math.min(1, (this.mg || 0) + dt / 0.05); }
+    else this.mk = Math.max(0, (this.mk || 0) - dt / 0.1);
+  }
+  drawMove() {
+    const k = this.mk, g = smooth(0.35 + 0.65 * (this.mg || 0)), R = this.mr, u = this.mu; this.hide(1);
+    if (this.mn === 'sweep') { const a = 1.35 + Math.PI * 2 * (u * (2 - u) * 0.35 + u * 0.65); this.arc(0, a, 4.4 * g * k, R, R, 0.16, 0.12, 0.42 * k, 0.12); }
+    else if (this.mn === 'kick') { // the boot's path: round from the side it kicks with; the third goes all the way
+      const s = this.ms === 2 ? 1 : -1, all = this.ms === 3; this.arc(0, all ? Math.PI * 2 * u : 0.12 * s, (all ? 3.6 : -1.7 * s) * g * k, R, all ? R : R * 0.75, 0.56, all ? 0.5 : 0.3, 0.38 * k, 0.24);
+    } else if (this.mn === 'slidekick') { this.arc(0, 0.75, 1.5 * g * k, R, R, 0.16, 0.16, 0.22 * k, 0.2); }
+    else if (this.mn === 'runpunch') { this.arc(0, -0.02, 1.5 * g * k, R, 0.62, 0.72, 0.5, 0.36 * k, 0.24); this.arc(1, -0.12, -1.3 * g * k, R, 0.62, 0.72, 0.5, 0.36 * k, 0.24); }
+    else this.arc(0, -2.0 + 2.9 * smooth(u), 2.7 * g * k, R, R * 0.9, 0.86, 0.6, 0.62 * k, 0.24); // spin punch
   }
   dispose() { this.root.remove(this.mesh); this.geo.dispose(); this.mat.dispose(); }
 }

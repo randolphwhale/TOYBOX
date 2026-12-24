@@ -64,6 +64,7 @@ import { T0, derive } from './player/tuning.js';
 import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, runBoostOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
 import { RUN_AIR, PUNCH_KEEP, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
 import { MovesMixin } from './player/moves.js';
+import { FightMixin } from './player/fight.js';
 import { planOver, advanceOver, followRim } from './player/climbOver.js';
 import { ClimbMixin } from './player/climb.js';
 import { SwimMixin } from './player/swim.js';
@@ -119,6 +120,7 @@ export class PlayerController {
     // run and punches (player/moves.js)
     this.sprinting = false; this.sprintT = 0; this.skidHard = false; this._runFade = false; this._airCap = 0; this._puffCd = 0;
     this.punch = null; this._punchN = 0; this._punchGap = 9; this._punchWait = 0; this._spinWait = 0; this._attackWait = false; this._skidRun = false;
+    this.strike = null; this._whirlWait = 0; this._punchLow = false; this._kicks = 0; this._kickHang = 0; this._airWhirled = false; this._hitRun = 0; this._hitRunT = 0; // player/fight.js
     this._pivotT = 0; this._pivotX = 0; this._pivotZ = 0; this._skidT = 0;
     this.lowered = false; this._forcedLow = false; this._lastLandKind = ''; this._ljKind = ''; this._rollAir = false;
     this._wsAwayT = 0; this._gripT = 0;
@@ -267,6 +269,7 @@ export class PlayerController {
     }
     this.prevState = this.state; this.state = s; this.stateTime = 0;
     if (this.punch && !PUNCH_KEEP.has(s) && s !== this.punch.from) this._endPunch();
+    if (this.strike && s !== this.strike.def.state) this._endStrike();
     if (!RUN_AIR.has(s)) { this.sprinting = this._runFade = false; this._airCap = 0; }
     this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1; if (s !== 'fall' && s !== 'glide' && s !== 'wallslide' || this.grounded) this._airPunched = false;
     this.model?.onState?.(s, this.prevState);
@@ -681,6 +684,7 @@ export class PlayerController {
     if (input.respawn?.pressed && !this.dead) { this.respawn(); this.ext.set(0, 0, 0); return; }
     if (this.dead) { this._deadStep(dt); this.ext.set(0, 0, 0); return; }
     if (this.mounted) { this.held = false; this._mountedStep(dt, input, moved); this.ext.set(0, 0, 0); return; }
+    if ((this.loadout?.frozen || this._stopT > 0) && !moved) this._pressInStop(input, t);
     if (this.loadout?.frozen && !moved) { this.ext.set(0, 0, 0); return; } // hitstop
     if (this._stopT > 0 && !moved) { this._stopT -= dt; this.ext.set(0, 0, 0); return; } // V1-03 hero-only hitstop (no loadout)
     // held by an entity (it writes pos/vel every substep): don't fight it, no gravity / collision / input this substep
@@ -713,7 +717,7 @@ export class PlayerController {
     // spin, and the empty-handed attack (armed attacks belong to the loadout; on a net both buttons belong to climb.js)
     const net = this.climb?.kind === 'net';
     if (!input.spin || input.oldScheme) { if (input.attack?.pressed && !net && this._unarmed()) this._tryAttack(input, t); }
-    else if (!net) {
+    else if (!net && !this._bothButtons(input, t)) {
       if (input.spin.pressed || this._spinWait > 0) this._spinPressed(input, t);
       if (input.attack?.pressed && this._unarmed()) this._tryPunch(input, t);
     }
@@ -762,6 +766,7 @@ export class PlayerController {
   _attackView(input, t) {
     const k = input.attack, st = this.state, spin = st === 'spin' || st === 'airspin';
     if (!spin) this._attackWait = false;
+    if (spin && this._attackWait === false && k?.pressed && this._unarmed() && this.moveEnabled('spinPunch') && this.moveEnabled('punch') && !(st === 'airspin' && !this.moveEnabled('airPunch'))) return input; // empty hands: attack in a spin is the spin punch, at once
     const busy = spin && this.stateTime < (st === 'spin' ? t.spinActive1 : t.airSpinTime);
     if (!k || !(busy && k.pressed) && !this._attackWait) return input;
     const v = Object.create(input), a = v.attack = { pressed: false, held: false, released: false };
@@ -775,6 +780,7 @@ export class PlayerController {
 
   _handleAction(input, t) {
     const st = this.state;
+    if (this.strike) { if (this.strike.t <= this.strike.active[1]) return; this._endStrike(); this.setState(this.grounded ? 'idle' : 'fall'); return this._handleAction(input, t); }
     if (CLIMB_STATES.has(st) || st === 'ledge') return; // the grip controller owns Let go
     // 1. mount a nearby vehicle
     if (this.mountCooldown <= 0 && st !== 'pound') {
@@ -993,13 +999,14 @@ export class PlayerController {
     if (st === 'slopeslide') this.setState(sp > 1 ? 'run' : 'idle');
     // V1-03 moves with their own ground physics
     if (st === 'roll') { this._rollStep(dt, input, w, t, n, ice); return; }
+    if (this.strike) { this._strikeStep(dt, input, w, t); return; }
     if (st === 'spin' && this._spinGroundStep(dt, input, w, t)) return;
 
     // jump
     if (this.bufferT > 0) { if (this._tryJumpGround(input, t, w)) return; }
 
     // crouch (also forced while a ceiling is too low to stand up under)
-    if (input.crouch?.held || this._forcedLow) {
+    if (input.crouch?.held && !(this.punch && this.punch.t < this.punch.active[1]) || this._forcedLow) { // a punch that is still landing finishes first
       if (sp > 3 && st !== 'crouch') {
         if (st !== 'crouchslide') this.setState('crouchslide');
         const ns = Math.max(0, sp - t.crouchSlideDecel * (ice ? 0.3 : 1) * dt);
@@ -1115,6 +1122,7 @@ export class PlayerController {
     }
     if (s === 'airspin' && this.stateTime >= t.airSpinFloat) this.setState('fall');
     if (s === 'airspin' && this.stateTime < t.airSpinTime) this._spinRing(t);
+    if (this.strike && !this._strikeTick(dt, input, t)) return;
 
     // transitions
     const ss = this.state;
@@ -1143,6 +1151,7 @@ export class PlayerController {
     else if (this.state === 'airspin' && this.stateTime < t.airSpinFloat) g *= t.airSpinGravity;
     else if (this.state === 'twirl' && this.vel.y < 0 && input.jump?.held) g *= t.twirlGravity;
     else if (Math.abs(this.vel.y) < t.apexVy && input.jump?.held && APEX_STATES.has(this.state)) g *= t.apexGravity;
+    if (this._kickHang > 0) g *= t.kickGravity; // a kick that landed
     this.vel.y -= g * this._hang * dt;
     if (this.vel.y < -t.terminal) this.vel.y = -t.terminal;
     if (this.state === 'twirl' && input.jump?.held && this.vel.y < -t.twirlFallCap) this.vel.y = -t.twirlFallCap;
@@ -1740,5 +1749,5 @@ export class PlayerController {
   }
 }
 // V1-03: move modules (src/play/player/*) are mixins on the controller prototype
-Object.assign(PlayerController.prototype, MovesMixin, ClimbMixin, SwimMixin, SuitMixin, HeroMovesMixin, SuitHudMixin);
+Object.assign(PlayerController.prototype, MovesMixin, FightMixin, ClimbMixin, SwimMixin, SuitMixin, HeroMovesMixin, SuitHudMixin);
 PlayerController.prototype._POWERUPS = POWERUPS;

@@ -4,8 +4,7 @@
 // Every hit freezes the hero alone for 3 f (loadout.hitstopT) and confirms with a star burst.
 import * as THREE from 'three';
 import { angleApproach } from '../../core/math.js';
-import { AIRSPIN_FROM, PUNCH_GROUND, PUNCH_AIR, PUNCH_KEEP } from './states.js';
-import { PUNCHES } from './tuning.js';
+import { AIRSPIN_FROM } from './states.js';
 
 const _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -35,6 +34,7 @@ export const MovesMixin = {
     const lo = this.loadout;
     if (lo?.carry?.item || lo?.blocking || lo?.grapple) return false;
     if (lo?.wantsAttack?.() && !this.moveEnabled('weaponSpin')) return false;
+    if (this.strike) { if (this.strike.t <= this.strike.active[1]) { this._spinWait = 0.3; return false; } this._endStrike(); this.setState(this.grounded ? 'idle' : 'fall'); }
     if (lo?.swingLanding?.() || this.punch && this.punch.t < this.punch.active[1]) { this._spinWait = 0.3; return false; }
     if (!this._trySpin(input, t)) return false;
     lo?.cancelSwing?.(); this._endPunch();
@@ -90,77 +90,7 @@ export const MovesMixin = {
     return true;
   },
 
-  // ---------- punches ----------
-  // Attack with empty hands: left, right, left upper hook (lifts what it hits). An overlay like a weapon swing, not a state: Lad keeps running or jumping, and a
-  // punch never adds height or distance in the air. player.punch = { n: 1..3, t, dur, active: [a0, a1] } | null while one plays.
-  _tryPunch(input, t) {
-    if (this.controlLock > 0 || this.held) return false;
-    if (this.state === 'swim') return this._swimDash?.(t) || false;
-    if (this._powerupUse()) return true;
-    if (!this.moveEnabled('punch')) return this._spinPressed(input, t);
-    if (this.punch) { this._punchWait = t.punchBuffer; return false; }
-    const air = !this.grounded || this._isAir(this.state);
-    let ok = air ? this.moveEnabled('airPunch') && PUNCH_AIR.has(this.state) && !this._launchFlight : PUNCH_GROUND.has(this.state) && !this._forcedLow;
-    if (air && this.moveEnabled('airPunch')) ok = this.canFollow('punch', ok); // on the ground a punch follows nothing
-    if (!ok) return false;
-    this._startPunch(t, air); return true;
-  },
-  _startPunch(t, air) {
-    const n = this._punchGap < t.punchChain && this._punchN < PUNCHES.length && this.moveEnabled('punchCombo') ? this._punchN + 1 : 1;
-    const d = PUNCHES[n - 1]; this._punchN = n; this._punchWait = 0; this._spinWait = 0;
-    this.punch = { n, t: 0, dur: d.dur, active: d.active, def: d, hits: new Set(), landed: false, from: this.state };
-    if (air) this._airPunched = true;
-    // face the foe in reach, else the way the stick points
-    const tgt = this.faceLock == null ? this.ctx.combat?.autoAim?.(_c.set(this.pos.x, this.pos.y + 0.8 * this.scale, this.pos.z), this.yaw, { deg: 70, range: (d.range + 1.2) * this.scale }) : null;
-    const w = this._wish(this._lastInput || {});
-    if (tgt?.pos) this.yaw = Math.atan2(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z);
-    else if (w.mag > 0.3 && !air) this.yaw = Math.atan2(w.x, w.z);
-    if (!air) { // lean in: at least this much speed along the punch, never past what the hero already had
-      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), along = this.vel.x * fx + this.vel.z * fz;
-      const gap = tgt?.pos ? Math.hypot(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z) - (tgt.body?.radius ?? 0.4) * 0.7 - d.range * 0.8 * this.scale : 0;
-      const step = gap > 0 ? Math.max(d.step, Math.min(6.5, Math.sqrt(2 * t.groundDecel * gap))) : d.step; // a foe just out of reach: step in
-      // a step the punch gave him stops at a ledge the way tiptoe does (_edgeGuard); speed the player brought himself does not
-      this._lunge = along < step || !!this._lunge && !w.mag && this.hSpeed > 0.3;
-      if (along < step) { this.vel.x += fx * (step - along); this.vel.z += fz * (step - along); }
-    }
-    this.model?.punchAnim?.({ n, dur: d.dur, active: d.active, heavy: !!d.heavy });
-    this._audio('whoosh', { pitch: d.pitch, volume: d.heavy ? 0.6 : 0.42 });
-    this._move_(air ? 'airPunch' : n === 3 ? 'punchHook' : 'punch', air ? 'airPunch' : n === 3 ? 'punchCombo' : 'punch');
-  },
-  _endPunch() {
-    if (!this.punch) return;
-    this.punch = null; this._punchGap = 0;
-  },
-  _punchStep(dt, input, t) {
-    if (!this.punch) { // a spin between two punches does not break the combo
-      if (!this.isSpinning) this._punchGap = Math.min(9, this._punchGap + dt);
-      return;
-    }
-    const P = this.punch; P.t += dt;
-    if (this._punchWait > 0) this._punchWait -= dt;
-    if (!PUNCH_KEEP.has(this.state) && this.state !== P.from) { this._endPunch(); return; }
-    if (P.t >= P.active[0] && P.t <= P.active[1] + dt) this._punchHits(P, t);
-    if (this._spinWait > 0 && P.t > P.active[1]) return;
-    if (this._punchWait > 0 && P.t >= P.def.next && this.moveEnabled('punchCombo')) { this._endPunch(); this._tryPunch(input, t); return; }
-    if (P.t >= P.dur) { const again = this._punchWait > 0; this._endPunch(); if (again) this._tryPunch(input, t); }
-  },
-  _punchHits(P, t) {
-    const d = P.def, s = this.scale, before = P.hits.size;
-    const list = this.ctx.combat?.meleeArc?.(this.pos, this.yaw, { range: d.range * s, arcDeg: d.arcDeg, height: (d.height ?? 1.5) * s, owner: this, exclude: P.hits, knock: d.knock, statics: true, staticKind: 'blunt', juice: false,
-      hit: { kind: 'blunt', damage: d.damage, knock: d.knock, launch: d.launch || 0, punch: P.n, big: s > 1.2 } }) || [];
-    if (P.hits.size === before || !list.length) return;
-    const foe = list.find((e) => e.isActor && !e.isProp), hit = foe || list[0];
-    if (!P.landed) {
-      P.landed = true;
-      const stop = d.heavy ? 0.07 : t.punchHitstop;
-      if (this.ctx.combat?.hitstop) this.ctx.combat.hitstop(stop); else this._stopT = stop;
-      this._shake(d.heavy ? 0.22 : 0.09, d.heavy ? 170 : 80);
-    }
-    const y = foe ? foe.pos.y + (foe.body?.height ?? 1) * 0.55 : this.pos.y + 0.85 * s;
-    const at = _d.set((hit.pos.x + this.pos.x) / 2 + Math.sin(this.yaw) * 0.25, y, (hit.pos.z + this.pos.z) / 2 + Math.cos(this.yaw) * 0.25);
-    this._burst('star', at, { count: d.heavy ? 9 : 4 }); if (d.heavy) this._burst('ring', at, { count: 1, size: 0.8 });
-    this._audio('kick', { pitch: d.heavy ? 0.85 : 1.15 + 0.1 * P.n, volume: d.heavy ? 0.9 : 0.65 });
-  },
+  // punches, kicks and what a combo ends with: ./fight.js
 
   // ---------- spin ----------
   _startSpin(t) {

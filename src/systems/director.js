@@ -608,11 +608,12 @@ export function bossIntro(ctx, e, o = {}) {
 export function squadDirector(ctx) {
   const PACE = { gentle: 1, normal: 2, sharp: 3 };
   const st = ctx.settings || {};
-  const tokens = Math.max(1, Math.min(8, +st.squadTokens || PACE[st.combatPace] || 2));
+  const turns = Math.max(0, Math.min(8, Math.round(+st.foeTurns || 0))); // set: plain walkers and chargers take turns too (EnemyBase.myTurn)
+  const tokens = Math.max(1, Math.min(8, turns || +st.squadTokens || PACE[st.combatPace] || 2));
   const held = new Map(); // entity -> time taken
   const prune = () => { const t = ctx.time || 0; for (const [e, t0] of held) if (!e || e.dead || e.alive === false || t - t0 > 4) held.delete(e); };
   return {
-    tokens,
+    tokens, turns,
     request(e, o = {}) {
       if (!e) return false; prune();
       if (held.has(e)) return true;

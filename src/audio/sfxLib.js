@@ -29,6 +29,7 @@ const R = {
   win: (o, t, p) => { const mel = [0, 4, 7, 12, 7, 12, 16, 19, 24]; mel.forEach((n, i) => tone(o, t + i * 0.11, { type: 'square', f: N(n) * p, dur: 0.2, vol: 0.1, filter: 3500 })); [0, 4, 7].forEach((n) => tone(o, t + 0.99, { type: 'triangle', f: N(n + 12) * p, dur: 1.0, vol: 0.12, vib: 4 })); },
   ui: (o, t, p) => tone(o, t, { type: 'triangle', f: 1000 * p, f2: 1300 * p, dur: 0.05, vol: 0.12 }),
   kick: (o, t, p) => { tone(o, t, { type: 'square', f: 240 * p, f2: 520 * p, dur: 0.07, vol: 0.14, filter: 2000 }); noise(o, t, { dur: 0.05, vol: 0.12, f: 2500 }); },
+  thump: (o, t, p) => { tone(o, t, { type: 'sine', f: 150 * p, f2: 46 * p, dur: 0.2, vol: 0.34 }); tone(o, t, { type: 'triangle', f: 320 * p, f2: 90 * p, dur: 0.07, vol: 0.16 }); noise(o, t, { dur: 0.09, vol: 0.2, f: 1500 * p, f2: 200 }); }, // the ending of a combo lands
   explode: (o, t, p) => { noise(o, t, { dur: 0.7, vol: 0.32, f: 1800 * p, f2: 60 }); tone(o, t, { type: 'sine', f: 90 * p, f2: 30, dur: 0.6, vol: 0.3 }); },
   checkpoint: (o, t, p) => arp(o, t, [7, 12, 16, 19, 24], { step: 0.07, type: 'triangle', vol: 0.2, dur: 0.22, p }),
   oneup: (o, t, p) => arp(o, t, [16, 19, 28, 24, 26, 31], { step: 0.08, type: 'square', vol: 0.1, dur: 0.14, p, filter: 4000 }),

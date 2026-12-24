@@ -40,6 +40,9 @@ export const T0 = {
   sprintPuffCd: 0.35, sprintMinStick: 0.5,
   // ---- punches (attack with empty hands; the three steps are PUNCHES below) ----
   punchChain: 0.35, punchBuffer: 0.22, punchMove: 0.55, punchRunMove: 0.85, punchTurn: 0.25, punchHitstop: 0.04,
+  lastHitstop: 0.16,        // the blow that beats the last foe of a fight
+  kickHang: 0.3, kickLift: 2.2, kickGravity: 0.22, // a jump kick that lands: hangs this long at this share of gravity
+  slideKickMin: 6,          // crouch + attack at this speed or more slides, below it he sweeps
   // ---- spin ----
   spinTime: 20 * F, spinActive0: 2 * F, spinActive1: 12 * F, spinCooldown: 6 * F, spinRadius: 1.3, spinRunMul: 0.85,
   airSpinTime: 10 * F, airSpinVy: 2.5, airSpinGravity: 0.5,
@@ -85,10 +88,25 @@ export const T0 = {
 // Left, right, left upper hook. Seconds from the press; reach in metres from the hero's middle (x scale); next: earliest start of the
 // following punch; step: forward speed the punch leans into on the ground. The first two are quick and light, the hook sends foes off.
 export const PUNCHES = [
-  { hand: 'L', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, pitch: 1.35 },
-  { hand: 'R', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, pitch: 1.5 },
-  { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.0, arcDeg: 130, height: 1.9, damage: 2, knock: 5, launch: 7.5, step: 5, pitch: 1.0, heavy: true },
+  { hand: 'L', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.5, pitch: 1.35 },
+  { hand: 'R', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.5, pitch: 1.5 },
+  { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.0, arcDeg: 130, height: 1.9, damage: 2, knock: 1.2, launch: 14, stun: 0.9, step: 5, pitch: 1.0, heavy: true },
 ];
+
+// The jump kick, once and again while it keeps landing (fight.js). The first two carry the foe along with him, the third sends it off.
+export const KICKS = [
+  { dur: 0.30, active: [0.05, 0.17], next: 0.17, range: 1.15, arcDeg: 110, height: 1.5, below: 0.95, damage: 1, knock: 1, stun: 0.7, stop: 0.05, pitch: 1.2 },
+  { dur: 0.30, active: [0.05, 0.17], next: 0.17, range: 1.15, arcDeg: 110, height: 1.5, below: 0.95, damage: 1, knock: 1, stun: 0.7, stop: 0.05, pitch: 1.35 },
+  { dur: 0.36, active: [0.07, 0.19], next: 0.36, range: 1.2, arcDeg: 120, height: 1.6, below: 0.95, damage: 2, knock: 12, launch: 4, stop: 0.08, pitch: 0.95, heavy: true },
+];
+// The moves that own his whole body. speed: what it moves at; push: for how long; end: what is left at the end; next: earliest follow-up once it landed.
+export const STRIKES = {
+  sweep: { state: 'sweep', move: 'sweepKick', brawl: 'sweep', dur: 0.44, active: [0.07, 0.25], next: 0.32, range: 1.5, arcDeg: 360, height: 0.7, damage: 1, knock: 3, launch: 5, trip: true, drift: 1.2, stop: 0.07, pitch: 0.95, heavy: true },
+  slidekick: { state: 'slidekick', move: 'slideKick', brawl: 'slide', dur: 0.56, active: [0.03, 0.42], next: 0.4, range: 0.95, arcDeg: 130, height: 0.8, damage: 1, knock: 5, launch: 7, trip: true, speed: 11.5, push: 0.24, end: 2, turn: 1.6, stop: 0.05, pitch: 0.85, heavy: true },
+  runpunch: { state: 'runpunch', move: 'runPunch', brawl: 'lunge', dur: 0.42, active: [0.06, 0.24], next: 0.3, range: 1.2, arcDeg: 90, height: 1.6, damage: 2, knock: 14, launch: 4, speed: 14, push: 0.17, end: 1, turn: 0.8, stop: 0.09, pitch: 1.05, heavy: true },
+  whirl: { state: 'whirl', move: 'spinPunch', brawl: 'whirl', dur: 0.52, active: [0.16, 0.27], next: 0.46, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, launch: 6, step: 5, drift: 2, stop: 0.1, pitch: 0.8, heavy: true },
+  airwhirl: { state: 'airwhirl', move: 'spinPunch', brawl: 'whirl', dur: 0.46, active: [0.12, 0.24], next: 0.46, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, launch: 5, stop: 0.1, pitch: 0.85, heavy: true },
+};
 
 // Maker feel presets (level.ext.player.feel). Applied after powerups, before tuningMods. All gravity-dependent values scale together.
 export const FEEL_PRESETS = {

@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { carryBob, carryOffset, handCarried } from '../play/player/sockets.js';
 import { solveBallistic } from './aim.js';
+import { grabbable } from './brawl.js';
 
 const _at = new THREE.Vector3(), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3();
 // W3-feel arc assist: launch direction (into out) + speed that lands a projectile from s on point t under gravity g.
@@ -34,7 +35,7 @@ export class Carry {
   findNearby() {
     const p = this.player; const ctx = this.ctx;
     let list = [];
-    try { list = ctx.world?.entitiesInRadius?.(p.pos, 2.4 * (p.scale || 1), (e) => e.isProp && e.carryable && !e.carriedBy && e.alive !== false && !(e._goneT > 0)) || []; } catch (e) { list = []; }
+    try { list = ctx.world?.entitiesInRadius?.(p.pos, 2.4 * (p.scale || 1), (e) => (e.isProp && e.carryable || grabbable(e, p)) && !e.carriedBy && e.alive !== false && !(e._goneT > 0)) || []; } catch (e) { list = []; }
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     let best = null, bs = Infinity;
     for (const e of list) {
@@ -125,7 +126,7 @@ export class Carry {
       p.yaw = Math.atan2(dir.x, dir.z);
     } else {
       let yaw = p.yaw, up = 25 * Math.PI / 180;
-      const tgt = ctx.combat?.autoAim?.(_v.set(p.pos.x, p.pos.y + 1, p.pos.z), p.yaw, { deg: 30, range: 18 });
+      const tgt = ctx.combat?.autoAim?.(_v.set(p.pos.x, p.pos.y + 1, p.pos.z), p.yaw, { deg: 30, range: 18, except: it });
       if (tgt) {
         const dx = tgt.pos.x - start.x, dz = tgt.pos.z - start.z, dist = Math.hypot(dx, dz);
         yaw = Math.atan2(dx, dz); p.yaw = yaw;

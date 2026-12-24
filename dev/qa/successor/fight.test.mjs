@@ -1,0 +1,96 @@
+// Lad's combo attacks (player/fight.js) and what they do to foes (systems/brawl.js), on a real World with simulated keys.
+//   node dev/qa/successor/fight.test.mjs [--v]
+import * as THREE from 'three';
+const store = new Map();
+globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { store.set(k, String(v)); }, removeItem: (k) => store.delete(k) };
+const { registry } = await import('../../../src/registry.js');
+const { kit } = await import('../../../src/gfx/meshkit.js');
+const { World } = await import('../../../src/play/World.js');
+const { Input } = await import('../../../src/play/Input.js');
+const { createBindings } = await import('../../../src/input/Bindings.js');
+await registry.ensureAll?.();
+const V = process.argv.includes('--v'), DT = 1 / 60, A = 2, Q = 0; // right mouse button attacks, left one spins
+let pass = 0, fail = 0, n = 0;
+const ok = (c, name, info = '') => { c ? pass++ : fail++; if (!c || V) console.log(`  ${c ? 'PASS' : 'FAIL'} ${name}${info !== '' ? `  (${info})` : ''}`); };
+const f2 = (v) => (+v).toFixed(2);
+const quiet = (fn) => { const e = console.error, w = console.warn, i = console.info, errs = []; console.error = (...a) => errs.push(a.map((x) => x?.stack || String(x)).join(' ')); console.warn = console.info = () => {}; try { return [fn(), errs]; } finally { console.error = e; console.warn = w; console.info = i; } };
+const P = (type, pos, props = {}, scale = [1, 1, 1]) => ({ id: 'r' + n++, type, pos, rot: 0, yaw: 0, scale, props });
+const W = (x, z, props = {}) => P('enemy_walker', [x, 0, z], { behavior: 'stand', speed: 0, chase: false, ...props });
+function stage(parts = [], { moves, settings = {}, floor = [60, 1, 60] } = {}) {
+  const level = { version: 1, name: 'fight', settings: { killY: -30, ...settings }, ext: moves ? { player: { moves } } : {}, parts: [P('start', [0, 0.1, 0]), P('block', [0, -1, 0], {}, floor), ...parts] };
+  const sounds = [];
+  const [w, e0] = quiet(() => new World(level, { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), dom: null, registry, kit, sfx: { play: (k, o) => sounds.push([k, o]), setListener() {} }, particles: { burst() {} } }));
+  const i = new Input(null, { bindings: createBindings({ v: 3, binds: { foot: { run: { a: 'KeyC' } } } }) }); i.testPointerLock = true; w.input = i; w.ctx.input = i; i.player = w.player;
+  const p = w.player, S = { w, i, p, ctx: w.ctx, sounds, errs: [...e0], moves: [], hits: [], bowled: 0 };
+  S.foes = w.entities.filter((e) => e.isActor && !e.isPlayer && e !== p);
+  for (const e of S.foes) { if (e.props?.hp) e.hp = e.props.hp; const o = e.onHit; e.onHit = function (h, c) { const r = o.call(this, h, c); S.hits.push([S.foes.indexOf(e), h.brawl || h.kind, h.damage]); return r; }; }
+  w.ctx.events.on('playerMove', (m) => S.moves.push(m.name)); w.ctx.events.on('foeBowled', () => S.bowled++);
+  S.run = (frames, fn) => { for (let f = 0; f < frames; f++) { fn?.(f); w.camera.yaw = 0; const [, e] = quiet(() => w.update(DT)); S.errs.push(...e); } return S; };
+  S.key = (c, d = true) => i.simulateKey(c, d); S.mouse = (b, d = true) => i.simulateMouse(b, d);
+  S.click = (b, k = 2) => { S.mouse(b); S.run(k); S.mouse(b, false); };
+  S.until = (fn, max = 200) => { let f = 0; while (!fn() && f++ < max) S.run(1); return f; };
+  S.run(30); S.moves.length = S.hits.length = sounds.length = 0; p.yaw = 0; return S;
+}
+const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.slice(0, 500) ?? '');
+const hard = (hp) => ({ hp });
+
+{ // sweep
+  const S = stage([W(0, 1.3), W(-1.2, -0.4), W(1.1, -0.6), W(0, 3)]); S.key('ShiftLeft'); S.run(6); S.click(A); let low = 9; S.run(20, () => { low = Math.min(low, S.p.body.height); });
+  ok(S.moves.includes('sweepKick'), 'Shift and attack: sweep kick', S.moves.join()); ok(S.foes.filter((e) => e.dead).length === 3 && !S.foes[3].dead, 'it beats the weak foes all round him, in reach only', S.foes.map((e) => !!e.dead).join());
+  ok(low < 1, 'and he stays low', f2(low)); clean(S, 'sweep');
+  const T = stage([W(0, 1.3, hard(6))]); const e = T.foes[0]; T.key('ShiftLeft'); T.run(6); T.click(A); T.key('ShiftLeft', false); T.until(() => e._brawl?.mode === 'down', 90);
+  ok(!e.dead && e._brawl?.mode === 'down', 'a tough foe lands on its back', `${e.hp} hp, ${e._brawl?.mode}`); ok(Math.abs(e.rig.spin.rotation.x) > 0.3, 'lying'); const h = T.ctx.game?.hearts; T.p.pos.copy(e.pos); T.run(20); ok(T.ctx.game?.hearts === h, 'and is harmless there');
+  T.p.pos.set(0, 0, -8); T.until(() => !e._brawl, 200); ok(!e._brawl && !e.dead && e.rig.spin.rotation.x === 0, 'then gets up again'); clean(T, 'down');
+}
+{ // jump kick
+  const lone = (kick) => { const S = stage(); S.key('KeyW'); S.run(40); const z = S.p.pos.z; let top = 0; S.key('Space'); S.run(6); if (kick) S.click(A); S.run(1); while (!S.p.grounded) { S.run(1); top = Math.max(top, S.p.pos.y); } return [S.p.pos.z - z, top, S]; };
+  const [d0, t0] = lone(false), [d1, t1] = lone(true); ok(Math.abs(d0 - d1) < 0.15 && t1 <= t0 + 0.01, 'a jump kick that misses gives no distance and no height', `${f2(d0)} ${f2(d1)}, ${f2(t0)} ${f2(t1)}`);
+  const S = stage([W(0, 1.2, hard(20))]), e = S.foes[0]; S.key('Space'); S.run(4); let air = 0; for (let k = 0; k < 5; k++) { S.click(A); S.run(11, () => { if (!S.p.grounded) air++; }); }
+  const kicks = S.hits.filter((h) => h[1] === 'kick'); ok(kicks.length === 3, 'three kicks land in one jump', JSON.stringify(S.hits)); ok(kicks[2]?.[2] === 2, 'the third is the strong one'); S.key('Space', false); S.until(() => S.p.grounded); ok(S.p._kicks === 0 || S.p.grounded, 'he comes down'); clean(S, 'kicks');
+  const M = stage([W(0, 1.2, hard(20))]); M.key('Space'); M.run(4); let ay = 0; M.click(A); M.until(() => M.p.punch?.landed, 12); const y0 = M.p.pos.y; M.run(14); ay = M.p.pos.y - y0; ok(Math.abs(ay) < 0.45, 'a kick that lands holds him in the air', f2(ay)); ok(M.foes[0].pos.y > 0.2, 'and takes the foe up with him', f2(M.foes[0].pos.y));
+}
+{ // spin punch
+  const S = stage([W(0, 1.4, hard(8)), W(0, -1.4)]); S.mouse(A); S.mouse(Q); S.run(2); S.mouse(A, false); S.mouse(Q, false); S.run(20); ok(S.moves.join() === 'spinPunch', 'both buttons at once: spin punch', S.moves.join()); ok(S.hits.length === 1 && S.hits[0][2] === 3, 'in front only, three damage', JSON.stringify(S.hits));
+  const e = S.foes[0]; ok(Math.hypot(e.body.vel.x, e.body.vel.z) > 8 || e.pos.z > 4, 'and it sends the foe off', f2(e.pos.z)); clean(S, 'spin punch');
+  for (const [a, b, name] of [[A, Q, 'attack, then spin'], [Q, A, 'spin, then attack']]) { const T = stage(); T.mouse(a); T.run(3); T.mouse(b); T.run(2); T.mouse(a, false); T.mouse(b, false); T.run(20); ok(T.moves.includes('spinPunch'), name + ' a moment later counts too', T.moves.join()); }
+  const L = stage(); L.click(Q); L.run(9); L.click(A); L.run(2); ok(L.moves.join() === 'spin,spinPunch', 'attack late in a spin as well', L.moves.join());
+  const off = stage([], { moves: { spinPunch: false } }); off.mouse(A); off.mouse(Q); off.run(20); ok(!off.moves.includes('spinPunch'), 'the maker can take it away', off.moves.join());
+  const air = stage([W(0, 1.4, hard(8))]); air.key('Space'); air.run(10); air.mouse(A); air.mouse(Q); air.run(1); const vy = air.p.vel.y; ok(air.p.state === 'airwhirl', 'in the air too', air.p.state); air.run(10); ok(air.p.vel.y < vy, 'without lift');
+}
+{ // two punches, then the ending
+  const two = (end, foe = 30) => { const S = stage([W(0, 1.2, hard(foe))]); S.click(A); S.run(8); S.click(A); S.run(5); end(S); S.run(30); return S; };
+  const up = two((S) => S.click(A)); ok(up.moves.join() === 'punch,punch,punchHook', 'punch, punch, attack: up', up.moves.join()); ok(up.hits.length === 3, 'all three land', JSON.stringify(up.hits));
+  const rd = two((S) => { S.key('ShiftLeft'); S.click(A); S.run(6); S.key('ShiftLeft', false); }); ok(rd.moves.join() === 'punch,punch,sweepKick', 'with Shift: around', rd.moves.join()); ok(rd.hits.length === 3, 'all three land', JSON.stringify(rd.hits));
+  const aw = two((S) => { S.mouse(Q); S.click(A); S.mouse(Q, false); }); ok(aw.moves.join() === 'punch,punch,spinPunch', 'with spin: away', aw.moves.join()); ok(aw.hits.length === 3, 'all three land', JSON.stringify(aw.hits));
+  const pitch = up.sounds.filter(([k]) => k === 'kick').map(([, o]) => o.pitch); ok(pitch[1] > pitch[0], 'the notes climb', pitch.map(f2).join()); ok(up.sounds.some(([k]) => k === 'thump'), 'and the ending thumps');
+  // a jump right out of the hook, and kicks on the foe up there
+  const J = stage([W(0, 1.2, hard(30))]); J.click(A); J.run(8); J.click(A); J.run(8); J.click(A); J.until(() => J.p.punch?.n === 3 && J.p.punch.landed, 30); J.key('Space'); J.run(4); for (let k = 0; k < 4; k++) { J.click(A); J.run(11); } ok(J.hits.filter((h) => h[1] === 'kick').length >= 2, 'the hook, a jump and kicks up there', JSON.stringify(J.hits)); clean(J, 'air combo');
+}
+{ // slide kick, running punch
+  const S = stage([W(0, 7), W(0, 8.4), W(0, 9.8)]); S.key('KeyW'); S.until(() => S.p.pos.z > 5); S.key('ShiftLeft'); S.run(1); S.click(A); S.run(34); ok(S.moves.includes('slideKick'), 'Shift and attack at a run: slide kick', S.moves.join()); ok(S.foes.filter((e) => e.dead).length >= 2, 'through a line of foes', S.foes.map((e) => !!e.dead).join()); clean(S, 'slide');
+  const R = stage([W(0, 13.5), W(0, 17, hard(4)), W(0.3, 20)]); R.key('KeyC'); R.key('KeyW'); R.until(() => R.p.pos.z > 11); R.click(A); R.run(60); ok(R.moves.includes('runPunch') && !R.moves.includes('punch'), 'attack while running: running punch', R.moves.join()); ok(R.foes[0].dead && R.bowled >= 1, 'its foe knocks over the next', `${R.bowled} bowled, ${R.foes.map((e) => e.hp + (e.dead ? 'x' : '')).join()}`); clean(R, 'running punch');
+  const E = stage([], { floor: [6, 1, 6] }); E.key('KeyC'); E.key('KeyW'); E.until(() => E.p.sprinting && E.p.pos.z > 0.6, 60); E.click(A); E.key('KeyW', false); E.key('KeyC', false); E.run(40); ok(E.p.grounded && E.p.pos.y > -0.2, 'it stops at an edge', E.p.pos.toArray().map(f2).join() + ' ' + E.moves.join());
+  const J = stage([W(0, 1.5, hard(9))]); J.key('ShiftLeft'); J.run(6); J.click(A); J.until(() => J.p.strike?.landed, 30); J.key('ShiftLeft', false); J.run(1); J.key('Space'); J.run(3); ok(!J.p.grounded, 'a jump cuts a sweep short once it lands', J.p.state);
+}
+{ // lying down and standing up again: the body rests on the floor, then stands where it stood
+  const S = stage([W(0, 1.3, hard(9))]), e = S.foes[0], y0 = e.rig.spin.position.y; S.key('ShiftLeft'); S.run(6); S.click(A); S.key('ShiftLeft', false); S.until(() => e._brawl?.mode === 'down', 90); S.run(20);
+  ok(Math.abs(e.rig.spin.rotation.x + Math.PI / 2) < 0.2 && e.rig.spin.position.y > 0.25, 'a tripped foe lies on the floor, not in it', f2(e.rig.spin.position.y)); S.until(() => !e._brawl, 300); S.run(5); ok(Math.abs(e.rig.spin.position.y - y0) < 0.02, 'and gets up to its full height', f2(e.rig.spin.position.y));
+}
+{ // pick up and throw
+  const S = stage([W(0, 1.3, hard(6)), W(0, 7), W(0.4, 8.4)]), e = S.foes[0]; S.key('ShiftLeft'); S.run(6); S.click(A); S.key('ShiftLeft', false); S.until(() => e._brawl?.mode === 'down' && e.carryable, 90); S.p.pos.set(e.pos.x, 0, e.pos.z - 1); S.p.yaw = 0; S.run(3);
+  S.key('KeyE'); S.run(2); S.key('KeyE', false); S.run(20); ok(S.p.loadout.carry.item === e, 'E picks up a foe on its back', e._brawl?.mode); const hp = e.hp; S.click(A); S.run(90); ok(!S.p.loadout.carry.item && e.hp < hp, 'attack throws it, and the landing hurts it', `${hp} ${e.hp}`); ok(S.bowled >= 1 || S.foes[1].dead, 'it bowls over the others', S.bowled); clean(S, 'throw');
+  const N = stage([W(0, 1.3, hard(6))], { moves: { grabFoe: false } }); N.key('ShiftLeft'); N.run(6); N.click(A); N.key('ShiftLeft', false); N.until(() => N.foes[0].carryable, 90); N.key('KeyE'); N.run(4); ok(!N.p.loadout.carry.item, 'unless the maker took that away');
+}
+{ // turns
+  const ring = (foeTurns) => { const S = stage([0, 1, 2, 3, 4].map((k) => P('enemy_walker', [Math.sin(k * 1.25) * 4, 0, Math.cos(k * 1.25) * 4], hard(50))), { settings: { foeTurns } }); let most = 0, sum = 0; S.run(400, () => { S.p.iframes = 9; const near = S.foes.filter((e) => Math.hypot(e.pos.x - S.p.pos.x, e.pos.z - S.p.pos.z) < 1.5).length; most = Math.max(most, near); sum += near; }); return [sum / 400, S]; };
+  const [a, S] = ring(2), [b] = ring(undefined); ok(a < 2.4 && b > 3.5, 'with turns on, about two are near him and the rest circle; without, all come', `${f2(a)} ${f2(b)}`); clean(S, 'turns');
+}
+{ // punching bag; its painted leather needs a canvas, which Node lacks
+  const pen = new Proxy({}, { get: (o, k) => o[k] ?? (k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  globalThis.document = { createElement: () => ({ getContext: () => pen }) };
+  const S = stage([P('punching_bag', [0, 0, 1.2])]), b = S.foes[0]; ok(!!b?.punchable, 'the punching bag is there'); const at = b.pos.clone(); let far = 0; for (let k = 0; k < 40; k++) { S.click(A); S.run(9, () => { far = Math.max(far, Math.hypot(b.tilt.x, b.tilt.z)); }); }
+  ok(S.hits.length > 20 && !b.dead && b.alive !== false && b.pos.distanceTo(at) < 1e-6, 'it takes any number of hits and stays where it is', S.hits.length); const h = S.ctx.game?.hearts; ok(h == null || h >= 3, 'and never hurts him', h);
+  S.run(400); far = 0; S.click(A); S.run(20, () => { far = Math.max(far, Math.hypot(b.tilt.x, b.tilt.z)); }); const soft = far; S.run(400); far = 0; S.mouse(A); S.mouse(Q); S.run(2); S.mouse(A, false); S.mouse(Q, false); S.run(60, () => { far = Math.max(far, Math.hypot(b.tilt.x, b.tilt.z)); });
+  ok(soft < 0.12 && far > 0.4, 'a jab hardly rocks it, a spin punch rocks it far over', `${f2(soft)} ${f2(far)}`); S.run(500); ok(Math.hypot(b.tilt.x, b.tilt.z) < 0.01, 'and it stands up again'); S.key('ShiftLeft'); S.run(6); S.click(A); S.run(20); ok(S.hits.at(-1)[1] === 'sweep', 'sweeps reach it'); clean(S, 'bag'); delete globalThis.document;
+}
+console.log(`\n[fight] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

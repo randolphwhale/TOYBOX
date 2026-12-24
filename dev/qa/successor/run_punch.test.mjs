@@ -79,7 +79,7 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   ok(seen.slice(0, 3).join() === '1,2,3', 'left, right, left hook', seen.join()); ok(!S.moves.includes('spin'), 'right button never spins empty-handed');
   S.run(40); seen.length = 0; S.click(2); S.run(1); ok(p.punch?.n === 1, 'a pause starts again at the left'); S.run(60); ok(!p.punch, 'the punch ends'); clean(S, 'punching');
   S.moves.length = 0; S.click(0); ok(p.state === 'spin', 'left button spins', p.state); S.run(40);
-  S.click(2); S.run(1); S.click(0); S.run(12); ok(S.moves.includes('spin'), 'a spin can follow a punch', S.moves.join()); S.run(14); S.click(2); S.run(8); ok(p.punch?.n === 2, 'and the combo carries on after it', p.punch?.n);
+  S.moves.length = 0; S.click(2); S.run(7); S.click(0); S.run(12); ok(S.moves.includes('spin'), 'a spin can follow a punch', S.moves.join()); S.run(14); S.click(2); S.run(8); ok(p.punch?.n === 2, 'and the combo carries on after it', p.punch?.n);
 }
 { // targets, air, toggles
   const S = stage([P('enemy_walker', [0, 0, 1.6], { behavior: 'stand', speed: 0 })]); const foe = S.w.entities.find((e) => e.isActor && !e.isPlayer);

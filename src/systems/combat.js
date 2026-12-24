@@ -245,7 +245,7 @@ export function createCombat(ctx) {
         const dx = e.pos.x - origin.x, dz = e.pos.z - origin.z, d = Math.hypot(dx, dz);
         const r = e.body?.radius ?? e.radius ?? 0.4;
         if (d - r * 0.7 > range + extra) return false;
-        if (e.pos.y > origin.y + hgt || e.pos.y + (e.body?.height ?? 1) < origin.y - 0.6) return false;
+        if (e.pos.y > origin.y + hgt || e.pos.y + (e.body?.height ?? 1) < origin.y - (o.below ?? 0.6)) return false;
         if (d > 0.5 + r && Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))) > arc + Math.atan2(r, d)) return false;
         return true;
       };
@@ -353,7 +353,7 @@ export function createCombat(ctx) {
       const deg = ((o.deg ?? 35) * Math.PI) / 180, range = o.range ?? 25;
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       let best = null, bs = Infinity;
-      for (const e of ctx.world?.entitiesInRadius?.(origin, range, (e) => e.isEnemy && !e.dead && !e.dying && !e.friendly) || []) {
+      for (const e of ctx.world?.entitiesInRadius?.(origin, range, (e) => (e.isEnemy || o.things && e.punchable) && !e.dead && !e.dying && !e.friendly && !e.carriedBy && e !== o.except) || []) {
         const center=bodyPoint(ctx,e,(e.body?.height??1)*.5,_w);
         const dx=center.x-origin.x, dz=center.z-origin.z, dy=center.y-origin.y, d=Math.hypot(dx,dz);
         if (d < 0.3) continue;
@@ -421,9 +421,9 @@ export function createCombat(ctx) {
       e._cbTele = T; tl.add(T); emit('telegraph', { entity: e, counter: s.counter || 'dodge', windup: wind, id: s.id || null }); return T;
     },
     softTarget() { return soft && !soft.dead && !soft.dying ? soft : null; },
-    hitstop(s = 0.04) {
+    hitstop(s = 0.04, long = false) {
       const lo0 = ctx.player?.loadout; if (lo0) lo0.hitstopT = Math.max(lo0.hitstopT || 0, s);
-      if (typeof ctx.hitstop === 'function') { try { ctx.hitstop(s); } catch (e) {} return; } // World freezes actors (not projectiles)
+      if (typeof ctx.hitstop === 'function') { try { ctx.hitstop(s, long); } catch (e) {} return; } // World freezes actors (not projectiles)
       const w = ctx.worldRef; if (!w) return;
       if (stopT <= 0) { stopPrev = Number.isFinite(w.timeScale) ? w.timeScale : 1; stopVal = stopPrev * 0.04; w.timeScale = stopVal; }
       stopT = Math.max(stopT, s);

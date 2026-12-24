@@ -39,7 +39,12 @@ export const MOVE_INFO = {
   groundPound: ['Ground pound', 'Crouch in the air: slam down', 'air'],
   punch: ['Punch', 'Attack with empty hands. With this off, that button spins instead', 'fight'],
   punchCombo: ['Punch combo', 'Left, right, then a left upper hook that knocks enemies into the air', 'fight'],
-  airPunch: ['Air punch', 'Punch in the middle of a jump', 'fight'],
+  airPunch: ['Jump kick', 'Kick in the middle of a jump. Each kick that lands holds Lad up for another, up to three', 'fight'],
+  sweepKick: ['Sweep kick', 'A low kick all the way round that knocks foes off their feet', 'fight'],
+  spinPunch: ['Spin punch', 'One big swinging punch that sends foes flying. The hardest hit Lad has', 'fight'],
+  slideKick: ['Slide kick', 'Slide feet first through a line of foes', 'fight'],
+  runPunch: ['Running punch', 'A long lunge that sends one foe straight ahead', 'fight'],
+  grabFoe: ['Pick up foes', 'Pick up a foe that lies on its back, and throw it at the others', 'fight'],
   spin: ['Spin attack', 'Spin to bonk everything close by', 'fight'],
   weaponSpin: ['Spin with a weapon', 'Spin while holding gear, and mix spins into weapon combos', 'fight'],
   wallKick: ['Wall kick', 'Jump off walls', 'wall'],
@@ -60,7 +65,9 @@ export const MOVE_HOWTO = {
   poundJump: '{jump} as your ground pound lands',
   airSpin: '{spin} in the air, once per jump',
   run: 'Tap a direction twice and hold it: you run until you stop. On a controller, hold the run button',
-  punch: '{attack} with empty hands', punchCombo: '{attack} three times in a row: left, right, left upper hook', airPunch: '{attack} in the air with empty hands',
+  punch: '{attack} with empty hands', punchCombo: '{attack} three times in a row: left, right, left upper hook', airPunch: '{attack} in the air with empty hands. When it lands, {attack} again',
+  sweepKick: 'Hold {crouch} and {attack}. After two punches it ends the combo', spinPunch: '{spin} and {attack} together, or {attack} during a spin',
+  slideKick: 'While moving fast, hold {crouch} and {attack}', runPunch: '{attack} while running (tap a direction twice to run)', grabFoe: '{action} beside a foe that lies on its back, then {attack} to throw',
   weaponSpin: '{spin} with a weapon in hand. {attack} during the spin follows up with a swing',
   tripleJump: 'Run and {jump} again right as you land, three times', longJump: 'Run, hold {crouch}, then {jump}', flips: 'Hold {crouch} and {jump} to backflip',
   spin: '{spin} to spin', roll: 'Hold {crouch} and press {action} to roll', dive: '{action} in the air to dive', groundPound: '{crouch} in the air to pound',
@@ -78,10 +85,10 @@ export function lockedBy(name, isOn) { return (REQUIREMENTS[name] || []).find((k
 export const FOLLOW_FROM = [
   ['jump', 'Jump or fall'], ['tripleJump', 'Triple jump'], ['longJump', 'Long jump'], ['flips', 'Back & side flips'], ['twirl', 'Twirl jump'],
   ['airJump', 'Air jump'], ['wallKick', 'Wall kick'], ['poundJump', 'Pound jump'], ['bounce', 'Bounce'],
-  ['airSpin', 'Air spin'], ['dive', 'Dive'], ['rollout', 'Dive flip'], ['groundPound', 'Ground pound (start)'], ['punch', 'Air punch'],
+  ['airSpin', 'Air spin'], ['dive', 'Dive'], ['rollout', 'Dive flip'], ['groundPound', 'Ground pound (start)'], ['punch', 'Jump kick'],
 ];
 export const FOLLOW_NEXT = [
-  ['airSpin', 'Air spin'], ['punch', 'Air punch'], ['dive', 'Dive'], ['groundPound', 'Ground pound'], ['airJump', 'Air jump'], ['wallKick', 'Wall kick'], ['ledgeGrab', 'Ledge grab'], ['rollout', 'Dive flip'],
+  ['airSpin', 'Air spin'], ['punch', 'Jump kick'], ['dive', 'Dive'], ['groundPound', 'Ground pound'], ['airJump', 'Air jump'], ['wallKick', 'Wall kick'], ['ledgeGrab', 'Ledge grab'], ['rollout', 'Dive flip'],
 ];
 // controller state -> the FOLLOW_FROM row it counts as; null = not a move of Lad's (thrown, hurt), where only the standard rules apply.
 // States that are missing here (fall, glide, wall slide) keep the row of the move before them, so "after an air spin" holds until landing.

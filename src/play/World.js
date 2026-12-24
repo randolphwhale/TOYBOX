@@ -240,9 +240,9 @@ export class World {
   _dress(before = null) { try { this.ctx.wardrobe = createWardrobe(this.ctx, before); } catch (e) { console.error('[World] wardrobe', e); this.ctx.wardrobe = null; } }
   // R3-C feel: hitstop requests are capped at 0.1 s and cannot chain into a stutter: a new freeze only starts 0.15 s after
   // the previous one started (a bigger request inside that window may still lengthen the current freeze up to its own size).
-  _requestHitstop(t) {
+  _requestHitstop(t, long = false) { // long: the blow that ends a fight may hold twice as long
     if (!Number.isFinite(t) || t <= 0) return;
-    t = Math.min(0.1, t); const now = this.ctx?.time ?? 0, since = now - (this._hsStart ?? -9);
+    t = Math.min(long ? 0.2 : 0.1, t); const now = this.ctx?.time ?? 0, since = now - (this._hsStart ?? -9);
     if (since >= 0.15 || since < 0) { this._hsStart = now; this._hsLen = t; this._hitstop = Math.max(this._hitstop, t); }
     else if (t > (this._hsLen ?? 0)) { this._hitstop = Math.max(this._hitstop, t - since); this._hsLen = t; }
   }
@@ -395,7 +395,7 @@ export class World {
       game: this.game,
       camera: null,
       getEntity: (id) => this.byId.get(id) || null,
-      hitstop: (t) => this._requestHitstop(t),
+      hitstop: (t, long) => this._requestHitstop(t, long),
       get entities() { return self.entities; },
       get projectiles() { return self._projList; },
       worldRef: this,

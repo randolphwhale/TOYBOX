@@ -7,7 +7,17 @@ const CATCH = `const c=[...(w.col?.all||w.ctx.world.all||w.ctx.world.colliders||
 if(!p._tryAttach(c,'bars',true,{move:{x:0,z:0},jump:{held:true},crouch:{},action:{}},{x:0,z:0,mag:0},p._t))console.error('bars refused');`;
 const GIVE = (id) => `await w.ctx.equipment.give('${id}');for(let i=0;i<30;i++)step();`;
 const punch = (n) => ({ ...still('idle', `if(i===2)p.model.punchAnim({n:${n}})`), from: 2, every: 2, count: 13, views: ['side', 'q', 'back', 'top'] });
+const A = 'Mouse2', Q = 'Mouse0', RUN = [[5, W], [5, ''], [24, W]];
 export const SCENES = {
+  f_kick: { keys: [[8, J], [2, J + ' ' + A], [40, J]], from: 8, every: 2, count: 12, views: ['side', 'sideR', 'q', 'chase'] },
+  f_kicks: { setup: 'p.vel.y=0;const m=p.model;', fake: "p.state=i<60?'jump':'fall';p.grounded=false;p.vel.y=1;const n={4:1,16:2,28:3}[i];if(n)p.model.punchAnim({n,kick:true,range:1.15,dur:n===3?.36:.3,active:n===3?[.07,.19]:[.05,.17]})", from: 4, every: 3, count: 16, views: ['side', 'sideR', 'chase'] },
+  f_sweep: { keys: [[10, S], [2, S + ' ' + A], [60, S]], from: 9, every: 2, count: 16, views: ['side', 'q', 'chase', 'top'] },
+  f_slide: { keys: [[25, W], [2, W + ' ' + S], [2, W + ' ' + S + ' ' + A], [60, W]], from: 27, every: 3, count: 14, views: ['side', 'q', 'chase'] },
+  f_lunge: { keys: [...RUN, [2, W + ' ' + A], [60, W]], from: 34, every: 2, count: 15, views: ['side', 'sideR', 'q', 'chase'] },
+  f_whirl: { keys: [[4, ''], [2, A + ' ' + Q], [60, '']], from: 4, every: 2, count: 17, views: ['side', 'q', 'chase', 'top'] },
+  f_airwhirl: { keys: [[9, J], [2, J + ' ' + A + ' ' + Q], [60, J]], from: 9, every: 2, count: 15, views: ['side', 'q', 'chase'] },
+  f_bag: { level: [P('b', 'punching_bag', [0, 0, 1.15])], keys: [[4, ''], [2, A], [14, ''], [2, A], [14, ''], [2, A + ' ' + Q], [90, '']], from: 3, every: 4, count: 24, views: ['side', 'q', 'chase'], dist: 1.4 },
+  f_grab: { setup: "for(const e of w.entities)if(e.isActor&&e!==p){e.hp=e.maxHp=30}", level: [P('e', 'enemy_walker', [0, 0, 1.4], [1, 1, 1], { behavior: 'stand', speed: 0, hp: 9 })], keys: [[4, ''], [6, S], [2, S + ' ' + A], [30, ''], [9, W], [3, 'KeyE'], [45, ''], [2, A], [60, '']], from: 22, every: 7, count: 22, views: ['side', 'q', 'chase'], dist: 1.4 },
   idle: { every: 20, count: 8 },
   walk: { keys: [[90, W + ' KeyX']], from: 30, every: 4 },
   run: { keys: [[90, W]], from: 50, every: 2, count: 10 },

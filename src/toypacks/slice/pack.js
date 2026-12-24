@@ -8,7 +8,7 @@ export default {
   defs: [],
   adopt: [
     'land_tree', 'land_bush', 'rock', 'fence', 'lamp_post', 'lava', 'spikes', 'swing_hammer', 'flame_jet', 'saw', 'thwomper',
-    'falling_icicle', 'enemy_walker', 'enemy_charger', 'enemy_flyer', 'enemy_turret', 'enemy_shell', 'cw_flipshell', 'boss_core',
+    'falling_icicle', 'enemy_walker', 'enemy_charger', 'enemy_flyer', 'enemy_turret', 'enemy_shell', 'cw_flipshell', 'boss_core', 'punching_bag',
     'coin', 'big_coin', 'key', 'padlock_door', 'heart', 'clothes_item', 'changing_room', 'gem', 'mystery_box', 'pu_boots', 'pu_cape', 'fun_shape_ball',
     'travel_bounder', 'travel_zoomstrut', 'spring_pad', 'cannon', 'fan', 'teleporter', 'conveyor', 'crumble_platform', 'brick_block',
     'ladder', 'climb_net', 'climb_pole', 'monkey_bars', 'climb_rope', 'swing_rope', 'npc_meadow_baker', 'npc_meadow_farmer',

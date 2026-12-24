@@ -48,6 +48,7 @@ export class Wobbler extends Patroller {
     if (this.state === 'notice') { this.stopH(dt); this.turnToPlayer(10, dt); if (this.stateT > 0.45) this.setState('chase'); return; }
     if (this.state === 'chase') {
       if (d > 9 || !this.plr()) { this.setState('patrol'); return; }
+      if (!this.myTurn()) { this.circleHero(dt); return; }
       this.turnToPlayer(4, dt);
       if (this.ledgeAhead(0.3)) this.stopH(dt, 40); else this.walk(this.speed * 1.7);
       return;
@@ -76,14 +77,14 @@ export class Ramrod extends EnemyBase {
         this.stopH(dt, 20);
         // lazy grazing wander around home
         if (this.stateT > 2.5) { this.setState('wander'); this.turnTarget = this.homeYaw + rnd(-1.2, 1.2); }
-        if (d < this.sight && Math.abs(dy) < 3 && this.cd <= 0) { this.setState('aim'); this.showAlert(); this.sfx('whoosh', { pitch: 0.6, volume: 0.5 }); }
+        if (d < this.sight && Math.abs(dy) < 3 && this.cd <= 0 && this.myTurn(12)) { this.setState('aim'); this.showAlert(); this.sfx('whoosh', { pitch: 0.6, volume: 0.5 }); }
         break;
       }
       case 'wander': {
         this.turnToward(this.turnTarget, 3, dt);
         if (this.ledgeAhead(0.4) || this.pos.distanceTo(this.home) > 3 && this.stateT > 0.4) { this.turnTarget = yawOf(this.home.x - this.pos.x, this.home.z - this.pos.z); }
         this.walk(1.2); if (this.stateT > 1.6) this.setState('idle');
-        if (d < this.sight && Math.abs(dy) < 3 && this.cd <= 0) { this.setState('aim'); this.showAlert(); }
+        if (d < this.sight && Math.abs(dy) < 3 && this.cd <= 0 && this.myTurn(12)) { this.setState('aim'); this.showAlert(); }
         break;
       }
       case 'aim': this.stopH(dt, 40); this.turnToPlayer(8, dt); if (this.stateT > 0.35) this.setState('paw'); break;
@@ -101,10 +102,11 @@ export class Ramrod extends EnemyBase {
         else if (this.stateT > 1.3) this.setState('skid');
         break;
       }
-      case 'skid': this.stopH(dt, 25); if (this.ledgeAhead(0.1)) { this.body.vel.x = this.body.vel.z = 0; } this.glow = 0; if (this.stateT > 0.7) { this.setState('idle'); this.cd = 1.0; } break;
-      case 'stunned': this.stopH(dt, 40); if (this.stateT > 1.8) { this.rig.dizzy.visible = false; this.setState('idle'); this.cd = 0.8; } break;
+      case 'skid': this.stopH(dt, 25); if (this.ledgeAhead(0.1)) { this.body.vel.x = this.body.vel.z = 0; } this.glow = 0; if (this.stateT > 0.7) { this.setState('idle'); this.cd = 1.0; this.releaseTurn(1.5); } break;
+      case 'stunned': this.stopH(dt, 40); if (this.stateT > 1.8) { this.rig.dizzy.visible = false; this.setState('idle'); this.cd = 0.8; this.releaseTurn(1); } break;
     }
   }
+  onBrawlEnd() { this.setState('idle'); this.cd = 0.7; }
   afterPhysics(dt) {
     if (this.state === 'dash' && this.stateT > 0.05 && this.wallHit(dt)) {
       this.setState('stunned'); this.glow = 0; this.rig.dizzy.visible = true;

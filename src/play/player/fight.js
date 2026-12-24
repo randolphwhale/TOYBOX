@@ -1,0 +1,219 @@
+// Lad's fists and feet: the punches and everything a fight can end with. Installed on PlayerController.prototype next to MovesMixin.
+//
+//   Attack                 left, right, upper hook (up)          this.punch   an overlay: he keeps running or jumping
+//   Attack in the air      jump kick                             this.punch   (def KICKS), a kick that lands holds him up a moment, three times
+//   crouch + Attack        sweep kick (all round, low)           this.strike  state 'sweep'
+//   crouch + Attack, fast  slide kick                            this.strike  state 'slidekick'
+//   Attack while running   running punch                         this.strike  state 'runpunch'
+//   spin + Attack          spin punch (hits hardest)             this.strike  state 'whirl', in the air 'airwhirl'
+//
+// A strike is a state of its own: it owns his legs until it ends, or until a jump cuts it short (as soon as it has landed, or its
+// hits are over). Numbers live in STRIKES / KICKS (tuning.js). What a hit does to a foe is systems/brawl.js: every hit made here
+// carries `brawl: '<move>'`.
+import * as THREE from 'three';
+import { angleApproach } from '../../core/math.js';
+import { PUNCH_GROUND, PUNCH_AIR, PUNCH_KEEP, LOW_STATES } from './states.js';
+import { PUNCHES, KICKS, STRIKES } from './tuning.js';
+import { lastFoe } from '../../systems/brawl.js';
+
+const _c = new THREE.Vector3(), _d = new THREE.Vector3();
+const TOGETHER = 0.1; // seconds between the two mouse buttons that still count as pressed together
+const RUN_OF_HITS = 1.3; // seconds without a hit before the rising notes start again
+
+export const FightMixin = {
+  _tryPunch(input, t) {
+    if (this.controlLock > 0 || this.held) return false;
+    if (this.state === 'swim') return this._swimDash?.(t) || false;
+    if (this._powerupUse()) return true;
+    if (!this.moveEnabled('punch')) return this._spinPressed(input, t);
+    if (this.punch && !this.punch.kick && this.punch.landed && !this.grounded) this._endPunch(); // he jumped out of a punch that landed: straight on with a kick
+    if (this.punch || this.strike) { this._punchWait = t.punchBuffer; this._punchLow = !!input.crouch?.held; return false; }
+    const air = !this.grounded || this._isAir(this.state);
+    if (!air && this._tryLow(input, t)) return true;
+    if (!air && this.sprinting && this.state === 'run' && this._punchGap >= t.punchChain && this.moveEnabled('runPunch')) { this._startStrike('runpunch', t); return true; }
+    let ok = air ? this.moveEnabled('airPunch') && PUNCH_AIR.has(this.state) && !this._launchFlight : PUNCH_GROUND.has(this.state) && !this._forcedLow;
+    if (air && this.moveEnabled('airPunch')) ok = this.canFollow('punch', ok); // on the ground a punch follows nothing
+    if (!ok) return false;
+    this._startPunch(t, air); return true;
+  },
+  // crouch + attack: a slide when he comes in fast, else the sweep
+  _tryLow(input, t) {
+    const st = this.state, low = input.crouch?.held || this._forcedLow || this._punchLow && this._punchWait > 0;
+    if (!low || !(PUNCH_GROUND.has(st) || st === 'crouch' || st === 'crouchslide')) return false;
+    if (this.hSpeed >= t.slideKickMin && this._punchGap >= t.punchChain && this.moveEnabled('slideKick')) { this._startStrike('slidekick', t); return true; }
+    if (!this.moveEnabled('sweepKick')) return false;
+    this._startStrike('sweep', t); return true;
+  },
+  // spin and attack at once, or attack at any time during a spin
+  _trySpinPunch(input, t) {
+    if (!this.moveEnabled('spinPunch') || !this._unarmed() || this.controlLock > 0 || this.held || this._forcedLow) return false;
+    const st = this.state, air = !this.grounded || this._isAir(st);
+    if (air ? this._launchFlight || this._airWhirled || !(st === 'airspin' || PUNCH_AIR.has(st)) : !(st === 'spin' || PUNCH_GROUND.has(st))) return false;
+    if (air && !this.moveEnabled('airPunch')) return false;
+    this._startStrike(air ? 'airwhirl' : 'whirl', t); return true;
+  },
+  // Both buttons within a moment of each other: the second press turns the first one's move into the spin punch. True = the presses are used up.
+  _bothButtons(input, t) {
+    const a = !!input.attack?.pressed, s = !!input.spin?.pressed; if (!a && !s || !this.moveEnabled('punch') || !this.moveEnabled('spinPunch') || !this._unarmed()) return false;
+    const P = this.punch, spinning = this.state === 'spin' || this.state === 'airspin';
+    let yes = a && (s || spinning);
+    if (s && P && !P.landed && P.t < TOGETHER) yes = true;                                // attack first, spin right behind it
+    if (P && !(s && P.t < TOGETHER) && yes && P.t <= P.active[1]) { this._spinWait = this._whirlWait = 0.3; return true; } // after two punches: that punch lands first
+    if (P && ((a && this._spinWait > 0) || (s && this._punchWait > 0))) { this._whirlWait = 0.3; this._punchWait = 0; return true; }
+    if (yes && this.strike) { this._whirlWait = 0.25; return true; }
+    return yes && this._trySpinPunch(input, t);
+  },
+
+  // A press during the freeze of a hit is kept for the moment it ends (a jump is kept by its own buffer).
+  _pressInStop(input, t) {
+    const a = !!input.attack?.pressed, s = !!input.spin?.pressed; if (!a && !s || !this.punch && !this.strike || !this._unarmed()) return;
+    if ((a && (s || this._spinWait > 0) || s && this._punchWait > 0) && this.moveEnabled('spinPunch')) { this._whirlWait = 0.3; this._punchWait = 0; return; }
+    if (a) { this._punchWait = t.punchBuffer; this._punchLow = !!input.crouch?.held; } if (s) this._spinWait = 0.3;
+  },
+
+  // who he means: the foe nearest to where the stick points, else to where he looks
+  _pickFoe(range, deg = 70) {
+    if (this.faceLock != null) return null;
+    const at = _c.set(this.pos.x, this.pos.y + 0.8 * this.scale, this.pos.z), w = this._wish(this._lastInput || {}), aim = this.ctx.combat?.autoAim;
+    if (!aim) return null;
+    return (w.mag > 0.3 && aim(at, Math.atan2(w.x, w.z), { deg: deg * 0.8, range, things: true })) || aim(at, this.yaw, { deg, range, things: true }) || null;
+  },
+  _faceFoe(range, deg, turn = true) {
+    const foe = this._pickFoe(range, deg), w = this._wish(this._lastInput || {});
+    if (foe?.pos) this.yaw = Math.atan2(foe.pos.x - this.pos.x, foe.pos.z - this.pos.z);
+    else if (w.mag > 0.3 && turn) this.yaw = Math.atan2(w.x, w.z);
+    return foe;
+  },
+
+  // ---------- punches and the jump kick ----------
+  _startPunch(t, air) {
+    let n, d;
+    if (air) { n = Math.min(KICKS.length, (this._kicks || 0) + 1); d = KICKS[n - 1]; this._airPunched = true; }
+    else { n = this._punchGap < t.punchChain && this._punchN < PUNCHES.length && this.moveEnabled('punchCombo') ? this._punchN + 1 : 1; d = PUNCHES[n - 1]; this._punchN = n; }
+    this._punchWait = 0; this._punchLow = false; this._spinWait = 0;
+    this.punch = { n, kick: air, t: 0, dur: d.dur, active: d.active, def: d, hits: new Set(), landed: false, from: this.state };
+    const foe = this._faceFoe((d.range + (air ? 1.4 : 1.2)) * this.scale, 70, !air);
+    if (air) this._lift(foe, d, t);
+    else { // lean in: at least this much speed along the punch, never past what the hero already had
+      const w = this._w, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), along = this.vel.x * fx + this.vel.z * fz;
+      const gap = foe?.pos ? Math.hypot(foe.pos.x - this.pos.x, foe.pos.z - this.pos.z) - (foe.body?.radius ?? 0.4) * 0.7 - d.range * 0.8 * this.scale : 0;
+      const step = gap > 0 ? Math.max(d.step, Math.min(6.5, Math.sqrt(2 * t.groundDecel * gap))) : d.step; // a foe just out of reach: step in
+      // a step the punch gave him stops at a ledge the way tiptoe does (_edgeGuard); speed the player brought himself does not
+      this._lunge = along < step || !!this._lunge && !w.mag && this.hSpeed > 0.3;
+      if (along < step) { this.vel.x += fx * (step - along); this.vel.z += fz * (step - along); }
+    }
+    this.model?.punchAnim?.({ n, kick: air, range: d.range, dur: d.dur, active: d.active, heavy: !!d.heavy });
+    this._audio('whoosh', { pitch: d.pitch, volume: d.heavy ? 0.6 : 0.42 });
+    this._move_(air ? 'airPunch' : n === 3 ? 'punchHook' : 'punch', air ? 'airPunch' : n === 3 ? 'punchCombo' : 'punch');
+  },
+  // the second and third kick of a run follow the foe the last one carried off, and the first one a foe the upper hook threw up
+  _lift(foe, d, t) {
+    if (!(this._kickHang > 0 || foe?._brawl?.high && !foe.body.grounded) || !foe?.pos) return;
+    const dx = foe.pos.x - this.pos.x, dz = foe.pos.z - this.pos.z, l = Math.hypot(dx, dz) || 1, gap = Math.max(0, l - (foe.body?.radius ?? 0.4) - 0.5 * this.scale), v = Math.min(6, gap / 0.09);
+    this.vel.x = dx / l * v; this.vel.z = dz / l * v; this.vel.y = Math.max(this.vel.y, Math.min(4, (foe.pos.y - this.pos.y) * 5));
+  },
+  _endPunch() {
+    if (!this.punch) return;
+    this.punch = null; this._punchGap = 0;
+  },
+  _punchStep(dt, input, t) {
+    if (this._hitRunT > 0 && (this._hitRunT -= dt) <= 0) this._hitRun = 0;
+    if (this._whirlWait > 0) this._whirlWait -= dt;
+    if (this.grounded) { this._kicks = 0; this._kickHang = 0; this._airWhirled = false; } else if (this._kickHang > 0) this._kickHang -= dt;
+    if (this.strike) { if (this._punchWait > 0) this._punchWait -= dt; return; } // _strikeStep runs it
+    if (!this.punch) { // a spin between two punches does not break the combo
+      if (!this.isSpinning) this._punchGap = Math.min(9, this._punchGap + dt);
+      if (this._punchWait > 0) { this._punchWait -= dt; if (this._tryPunch(input, t)) this._punchWait = 0; } // the punch it waited for was cut short (he crouched)
+      return;
+    }
+    const P = this.punch; P.t += dt;
+    if (this._punchWait > 0) this._punchWait -= dt;
+    if (!PUNCH_KEEP.has(this.state) && this.state !== P.from) { this._endPunch(); return; }
+    if (P.t >= P.active[0] && P.t <= P.active[1] + dt) this._blow(P, t);
+    if (this._whirlWait > 0 && P.t > P.active[1]) { this._whirlWait = this._spinWait = 0; this._endPunch(); this._trySpinPunch(input, t); return; }
+    if (this._spinWait > 0 && P.t > P.active[1]) return;
+    const next = P.kick ? (P.landed ? P.def.next : P.dur) : P.def.next; // a kick that lands can be followed at once
+    if (this._punchWait > 0 && P.t >= next && (P.kick || this.moveEnabled('punchCombo'))) { this._endPunch(); this._tryPunch(input, t); return; }
+    if (P.t >= P.dur) { const again = this._punchWait > 0; this._endPunch(); if (again) this._tryPunch(input, t); }
+  },
+
+  // ---------- strikes: the moves that own the whole body ----------
+  _startStrike(name, t) {
+    const d = STRIKES[name], air = name === 'airwhirl', was = this.state;
+    this._endPunch(); this._punchWait = this._spinWait = this._whirlWait = 0; this._punchLow = this._spinQueued = this._lunge = false;
+    // the ending of a combo: the next punch starts it afresh. The running punch counts as the first punch of one
+    this._punchN = name === 'runpunch' ? 1 : PUNCHES.length;
+    if (name !== 'sweep') this._faceFoe((d.range + (name === 'runpunch' ? 3 : 1.4)) * this.scale, name === 'runpunch' || name === 'slidekick' ? 35 : 80);
+    else this._faceFoe((d.range + 0.5) * this.scale, 180);
+    const run = this.sprinting; this.setState(d.state);
+    this.strike = { name, t: 0, def: d, dur: d.dur, active: d.active, hits: new Set(), landed: false, from: was, speed: Math.max(d.speed || 0, name === 'slidekick' ? Math.min(this.hSpeed, d.speed + 2) : 0), run };
+    if (air) { this._airWhirled = true; this.airSpinUsed = this._airSpun = true; this._airPunched = true; this.jumpCutDone = true; }
+    else if (d.speed) { this.vel.x = Math.sin(this.yaw) * this.strike.speed; this.vel.z = Math.cos(this.yaw) * this.strike.speed; }
+    if (name === 'whirl' && was === 'spin') this.strike.t = d.active[0] * 0.4; // the spin was the wind-up
+    this._audio('whoosh', { pitch: d.pitch, volume: 0.65 });
+    if (name === 'runpunch' || name === 'slidekick') this._dust(6, 2);
+    this.model?.squash?.(name === 'runpunch' ? 0.9 : 0.94);
+    this._move_(d.move, d.move);
+  },
+  _endStrike() { if (this.strike) { this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
+  // Its clock and its hits, on the ground and in the air. Returns true while it goes on.
+  _strikeTick(dt, input, t) {
+    const S = this.strike, d = S.def; S.t += dt;
+    if (S.t >= S.active[0] && S.t <= S.active[1] + dt) this._blow(S, t);
+    if (S.t < S.dur && !(S.t >= (S.landed ? d.next : S.dur) && (this._punchWait > 0 || this._whirlWait > 0))) return true;
+    const again = this._punchWait > 0, whirl = this._whirlWait > 0; this._endStrike();
+    if (this.grounded) this.setState(input.crouch?.held || this._forcedLow ? 'crouch' : this.hSpeed > 0.3 ? 'run' : 'idle'); else this.setState('fall');
+    if (whirl) { this._whirlWait = 0; this._trySpinPunch(input, t); } else if (again) this._tryPunch(input, t);
+    return false;
+  },
+  _strikeStep(dt, input, w, t) {
+    const S = this.strike, d = S.def, s = S.t;
+    // a jump cuts it short: as soon as it lands, or once its hits are over
+    if (this.bufferT > 0 && (S.landed || s > S.active[1]) && !this._ceilingLow()) {
+      const st = this.state; this._endStrike(); this.setState(LOW_STATES.has(st) && input.crouch?.held ? 'crouch' : 'run'); if (this._tryJumpGround(input, t, w)) return;
+      return;
+    }
+    if (S.name === 'slidekick' || S.name === 'runpunch') {
+      let a = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw)); if (w.mag > 0.2) a = angleApproach(a, Math.atan2(w.x, w.z), d.turn * dt);
+      const k = s < d.push ? 1 : Math.max(0, 1 - (s - d.push) / Math.max(0.05, S.dur - d.push)), sp = d.end + (S.speed - d.end) * k * (S.landed && S.name === 'runpunch' ? 0.35 : 1);
+      this.yaw = a; this.vel.x = Math.sin(a) * sp; this.vel.z = Math.cos(a) * sp; this._dustTick(dt, 0.05, 2);
+      this._edgeGuard(dt, t, false);
+    } else {
+      const go = S.name === 'whirl' && s >= S.active[0] - 0.05 && s <= S.active[1] ? d.step : 0;
+      if (go) { this.vel.x = Math.sin(this.yaw) * go; this.vel.z = Math.cos(this.yaw) * go; this._edgeGuard(dt, t, false); }
+      else this._accelH(dt, w, d.drift, 30, t.groundDecel, t.groundGrip, t.skidAccel);
+    }
+    this._strikeTick(dt, input, t);
+  },
+
+  // ---------- the hit itself ----------
+  _blow(P, t) {
+    const d = P.def, s = this.scale, before = P.hits.size;
+    const move = d.brawl || (P.kick ? 'kick' : 'punch');
+    const list = this.ctx.combat?.meleeArc?.(this.pos, this.yaw, { range: d.range * s, arcDeg: d.arcDeg, height: (d.height ?? 1.5) * s, below: (d.below ?? 0.6) * s, owner: this, exclude: P.hits, knock: 0, statics: true, staticKind: 'blunt', juice: false,
+      hit: { kind: 'blunt', damage: d.damage, knock: d.knock, launch: d.launch || 0, stun: d.stun, trip: d.trip, brawl: move, last: P.kick && P.n === KICKS.length, punch: P.kick || P.name ? 0 : P.n, big: s > 1.2 } }) || [];
+    if (P.hits.size === before || !list.length) return;
+    const foe = list.find((e) => e.isActor && !e.isProp), hit = foe || list[0], first = !P.landed, heavy = !!d.heavy, end = foe && lastFoe(this.ctx, this, foe);
+    P.landed = true;
+    if (first || end) {
+      const stop = end ? t.lastHitstop : d.stop ?? (heavy ? 0.07 : t.punchHitstop);
+      if (this.ctx.combat?.hitstop) this.ctx.combat.hitstop(stop, end); else this._stopT = stop;
+      this._shake(heavy ? 0.24 : 0.09, heavy ? 180 : 80);
+    }
+    if (foe && P.kick) this._kickLands(P, foe, t);
+    const y = foe ? foe.pos.y + (foe.body?.height ?? 1) * (move === 'sweep' || move === 'slide' ? 0.25 : 0.55) : this.pos.y + 0.85 * s;
+    const at = _d.set((hit.pos.x + this.pos.x) / 2 + Math.sin(this.yaw) * 0.25, y, (hit.pos.z + this.pos.z) / 2 + Math.cos(this.yaw) * 0.25);
+    this._burst('star', at, { count: heavy ? 9 : 4 }); if (heavy) this._burst('ring', at, { count: 1, size: 0.8 });
+    // every hit in a row sounds a step higher; an ending lands with a deep thump under it
+    if (foe) { this._hitRun = Math.min(9, (this._hitRun || 0) + 1); this._hitRunT = RUN_OF_HITS; }
+    this._audio('kick', { pitch: (heavy ? 0.85 : 1.05) + 0.075 * (this._hitRun || 1), volume: heavy ? 0.9 : 0.65 });
+    if (heavy) this._audio('thump', { pitch: end ? 0.85 : 1, volume: end ? 1 : 0.8 });
+  },
+  // A kick that lands holds him up for a moment, so that he can kick again. After the third he drops.
+  _kickLands(P, foe, t) {
+    if ((this._kicks || 0) >= KICKS.length || !(foe.isEnemy || foe.punchable)) return;
+    this._kicks = P.n; const last = P.n === KICKS.length;
+    this._kickHang = last ? 0 : t.kickHang; this.vel.y = last ? Math.max(this.vel.y, 5) : t.kickLift; this.jumpCutDone = true;
+    this.vel.x *= last ? -0.25 : 0.2; this.vel.z *= last ? -0.25 : 0.2;
+  },
+};
