@@ -95,7 +95,7 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
   for (slot of SLOTS) {
     let v = wear[slot]; if (isOwn(slot, v, pm.who)) continue;
     hide(parts[slot]);
-    if (v === null) { if (slot === 'top') chest(); if (slot === 'bottom' && !lass) BASE.shorts(P, skinC); v = BARE[slot]; if (!v) continue; if (slot === 'hands') v = ['mittens', skinC]; }
+    if (v === null) { if (slot === 'top') chest(); if (slot === 'bottom') { hide(parts.under); BASE.shorts(P, skinC); } v = BARE[slot]; if (!v) continue; if (slot === 'hands') v = ['mittens', skinC]; }
     const g = garmentOf(slot, v), given = [].concat(v[1] || []); if (!g) continue; if (slot === 'bottom') { if (P.trousers) hide(parts.under); else if (!lass) BASE.shorts(P, skinC); } if (slot === 'top') { if (g.leaves.includes('body')) chest(); else if (g.leaves.includes('arms')) bareArms(P, skinC); }
     try { g(P, g.colours.map((c, i) => given[i] || (c === SKIN ? skinC : c))); } catch (e) { console.error('[wear ' + slot + ' ' + v[0] + ']', e); }
   }
