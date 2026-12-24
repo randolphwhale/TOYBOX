@@ -114,7 +114,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
   if (typeof MutationObserver === 'undefined') return { pane: null, paint() {}, dirty() {}, stop() {} }; // no page to draw (node checks)
   setup(); const pane = new Pane('hh-mirrored', hud); root.classList.add('hh-mirror'); root.prepend(pane.el);
   let raf = 0, stopped = false, lively = false, need = true, last = 0, tick = -1, hot = null, down = null, G = null; const dirty = () => { need = true; };
-  const units = () => { G = grid(pane.hud = hud && !root.closest('.hud') ? 'own' : hud); if (root._u !== G.u) { root.style.setProperty('--u0', grid().u + 'px'); root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } root.classList.toggle('tight', G.W < 560); }; units();
+  const units = () => { G = grid(pane.hud = hud && !root.closest('.hud') ? 'own' : hud); if (root._u !== G.u) { root.style.setProperty('--u0', grid().u + 'px'); root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } root.classList.toggle('tight', G.W < 559); }; units();
   const paint = () => {
     if (stopped || !root.isConnected) return; units(); last = performance.now(); need = false; lively = !!back; const base = root.getBoundingClientRect(), z = pane.hud === true ? base.width / (root.offsetWidth || base.width) : 1, u = G.u * z, ox = base.left + G.ox * z, oy = base.top + G.oy * z, k = calm() ? 0 : Math.floor(last / 260), still = calm();
     const box = (r) => { const x = Math.round((r.left - ox) / u), y = Math.round((r.top - oy) / u); return { x, y, w: Math.round((r.right - ox) / u) - x, h: Math.round((r.bottom - oy) / u) - y }; };

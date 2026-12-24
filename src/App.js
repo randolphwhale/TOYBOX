@@ -15,7 +15,7 @@ import { Particles } from './gfx/particles.js';
 import { sfx } from './audio/Sfx.js';
 import { sampleLevel } from './sampleLevel.js';
 import { stampSkybox, wantsSkybox } from './skybox/spec.js';
-import { picture } from './ui/handheld/pane.js';
+import { picture, pixelSize, PIXEL_LINES } from './ui/handheld/pane.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { getBindings } from './input/Bindings.js';
 import { ShaderWarmup } from './gfx/shaderWarmup.js';
@@ -67,7 +67,7 @@ const QUALITY = { high: { shadows: 'high', scale: 1 }, medium: { shadows: 'low',
 export const qualityPreset = (q) => QUALITY[q] || null;
 // Successor "Pixel look" (ROADMAP 0.3): play is drawn at a fixed number of picture lines and enlarged with hard-edged pixels.
 // A pure display setting: 'off' restores the full-resolution picture. Editor views always draw at full resolution.
-export const PIXEL_LINES = { off: 0, fine: 360, medium: 225, chunky: 160 };
+export { PIXEL_LINES };
 // Successor "Look" (Handheld / Console): the maker's choice per level (settings.look), with a player-side preview override
 // (Settings > Display > Look preview, or F7 in play). Same pieces either way; only the picture treatment differs:
 // Handheld = pixel look + flat colour (no tone curve) + 3DS-cut Lad; Console = full resolution + antialiasing + a neutral
@@ -86,7 +86,7 @@ export class App {
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Lad style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
-    picture.source = () => ({ w: r.domElement.width, h: r.domElement.height, size: this._pixelSize() }); // the play interface is drawn on the same pixels
+    picture.source = () => ({ w: r.domElement.width, h: r.domElement.height, size: this._uiPixelSize() }); // the play interface is drawn on the same pixels
     this.scene = new THREE.Scene();
     this.warmup = new ShaderWarmup(r);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
@@ -212,9 +212,10 @@ export class App {
   }
   _pixelSize() {
     if (this._look() === 'console') return 0;
-    const lines = this.mode === 'play' ? (PIXEL_LINES[this._pixel] || 0) : 0; if (!lines) return 0;
-    const hp = this.renderer.domElement.height; return hp > lines ? Math.max(2, Math.round(hp / lines)) : 0;
+    return this.mode === 'play' ? pixelSize(this.renderer.domElement.height, this._pixel) : 0;
   }
+  // the interface's own. In the main menu it does not wait for the level behind it, nor follow that level's look
+  _uiPixelSize() { return !picture.menu ? this._pixelSize() : this._lookPref === 'console' ? 0 : pixelSize(this.renderer.domElement.height, this._pixel); }
   _pixelTarget() {
     if (!this._pxRT) {
       this._pxRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
