@@ -141,6 +141,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Settings can be changed by rules and events where that makes sense. [by eye]
 - [ ] It can be part of a group, and movement or appearance set on the group applies to it as part of the group. [by eye]
 - [ ] Defaults suit most people. An automatic nicety is on, with a short, plain opt-out. [by eye]
+- [ ] Every choice in a settings list has a value and a name to read, and the list starts on one of them. *(ours)* [check: choices]
 
 ## 8. Systems it belongs to
 
