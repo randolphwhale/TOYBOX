@@ -5,8 +5,9 @@
 import * as THREE from 'three';
 import { createStage, boundsOf } from '/stage.js';
 import land from '/src/parts/land.js'; import round from '/src/parts/planetLand.js'; import gravity from '/src/parts/gravity.js';
-import { joinClusters } from '/src/terrain/joins.js';
+import { makerOptions } from '/src/parts/makerOptions.js'; import { joinClusters } from '/src/terrain/joins.js';
 const defs = [land, round, gravity].flatMap((x) => (Array.isArray(x) ? x : x.default || [])), def = (id) => { const d = defs.find((q) => q.id === id); if (!d) throw new Error('no piece ' + id); return d; };
+for (const d of defs) makerOptions(d); // planets are made there, as in the game's registry
 const c = document.getElementById('c'), S = createStage(c, { shadow: 1024 }); S.R.setPixelRatio(1);
 const build = (parts) => { const g = new THREE.Group(); let clusters = joinClusters(parts, (p) => def(p.type)); const inside = new Set(clusters.flatMap((q) => q.members));
   const put = (p, boxes) => { const o = new THREE.Group(); o.add(def(p.type).buildMesh(p, {}, boxes)); o.scale.set(...p.scale); o.position.set(...p.pos); o.rotation.y = p.yaw || 0; g.add(o); };

@@ -14,6 +14,10 @@ export const SHEETS = {
   colours: { title: 'Other colours', cells: cells(COLOURS.flatMap(([k, palette]) => [COVERAGE[0], COVERAGE[1]].flatMap(([c, grass]) => LOOKS.map(([l, sides]) => [`${l}, ${k}, ${c}`, [block(6, 3, 5, { sides, grass, $look: { palette } })]])))) },
   round: { title: 'Round land', cells: cells([...['covered', 'stepped', 'strata'].flatMap((sides) => [['small', 0.4], ['normal', 1], ['big', 3], ['flat', [2, 0.6, 2]]].map(([s, k]) => [`Cone Hill, ${sides}, ${s}`, [round('land_cone', k, { sides })]])), ...['stepped', 'strata'].map((sides) => [`Cone Hill as a planet, ${sides}`, [round('land_cone', 3, { sides, planet: true })]]),
     ['Donut, grass', [round('land_donut', 1, { coat: 'grass' })]], ...LOOKS.flatMap(([l, sides]) => [COVERAGE[0], COVERAGE[1]].map(([c, grass]) => [`Terrain Block as a planet, ${l}, ${c}`, [{ ...block(12, 10, 12, { sides, grass, planet: true }) }]]))]) },
+  planets: { title: 'Terrain Blocks set to be planets', cells: cells([...COVERAGE.flatMap(([c, grass]) => LOOKS.map(([l, sides]) => [`${l}, planet, ${c}`, [block(12, 10, 12, { sides, grass, planet: true })]])),
+    ...[['flat', 24, 2, 24], ['small', 2, 2, 2], ['small, layered', 3, 5, 3], ['too thin', 8, 0.3, 8], ['too small', 2.4, 0.3, 2.4]].flatMap(([s, ...m]) => [COVERAGE[1], COVERAGE[5], COVERAGE[6]].map(([c, grass]) => [`${s}, set to be a planet, ${c}`, [block(...m, { grass, planet: true, sides: s === 'small, layered' ? 'v1' : 'v2' })]])),
+    ...[COVERAGE[1], COVERAGE[4]].map(([c, grass]) => [`4 sections, so no planet, ${c}`, [block(8, 2, 8, { grass, planet: true, sectionCount: 4 })]]),
+    ...[COVERAGE[0], COVERAGE[1], COVERAGE[4]].flatMap(([c, grass]) => LOOKS.map(([l, sides]) => [`${l}, Walk all faces, ${c}`, [block(12, 6, 12, { sides, grass, surfaceMoon: true })]]))]) },
 };
 // The one picture to show: every coverage, then bare ground in every size, colour and round shape
 const pick = (name, re) => SHEETS[name].cells.filter((c) => re.test(c.label));

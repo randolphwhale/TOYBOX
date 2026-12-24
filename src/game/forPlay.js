@@ -22,7 +22,7 @@ export const GAME_SETTINGS = ['look', 'hero', 'costume', 'time'];
 // These belong to the place they are set in. An area never picks up a second copy of the level's goals, and the level's Death Zone is
 // drawn around the level's own ground: in a cave below it, it would be deadly.
 export const PLACE = new Set(['objectives', 'objectiveMode', 'deathZones', 'killY']);
-const OWN = new Set(['inherit', 'systems', 'wardrobe', 'furniture', ...PLACE]); // furniture: a version stamp (systems/furniture.js), not a setting
+const OWN = new Set(['inherit', 'systems', 'wardrobe', 'furniture', 'pieces', ...PLACE]); // furniture, pieces: version stamps (systems/furniture.js, systems/pieceEra.js), not settings
 const INHERIT_EXT = ['view', 'rpg', 'quest', 'puzzle'];
 const unset = (v) => v === undefined || v === '';
 // the three ways a level can already say what time it is (settings.time is the new one)
