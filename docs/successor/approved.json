@@ -19,11 +19,19 @@
   "date": "2026-12-23",
   "words": "For the woodens, yes first for both is best."
  },
+ "wooden_crate": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
  "_crate": {
   "date": "2026-12-23",
   "words": "For the woodens, yes first for both is best."
  },
  "gear_base_wooden_sword": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
+ "gear_wooden_sword": {
   "date": "2026-12-23",
   "words": "For the woodens, yes first for both is best."
  },
@@ -43,7 +51,15 @@
   "date": "2026-12-23",
   "words": "Spring and door are good"
  },
+ "spring_pad": {
+  "date": "2026-12-23",
+  "words": "Spring and door are good"
+ },
  "locked_door": {
+  "date": "2026-12-23",
+  "words": "Spring and door are good"
+ },
+ "padlock_door": {
   "date": "2026-12-23",
   "words": "Spring and door are good"
  },

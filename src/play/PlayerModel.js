@@ -308,13 +308,13 @@ export class PlayerModel {
     this.trailHistN = 0; this.swingTrailT = 9; this.swCol = new THREE.Color();
     this.trail2 = m; // PlayerController adds model.trail2 next to the shadow (world space)
   }
-  _swingTrailStep(dt) {
+  _swingTrailStep(dt, p) {
     const tr = this.swingTrail; if (!tr) return;
     if (!tr.parent && this.shadow.parent) this.shadow.parent.add(tr);
     const sw = this.swingA;
     const live = sw && this.held && sw.t <= (sw.active?.[1] ?? sw.dur * 0.6) + 0.06 && sw.t >= (sw.active?.[0] ?? 0) - 0.04;
     if (live) this.swingTrailT = 0; else this.swingTrailT += dt;
-    if (this.swingTrailT > 0.14 || !this.held) { tr.visible = false; this.trailHistN = 0; return; }
+    if (this.swingTrailT > 0.14 || !this.held || p?.isSpinning) { tr.visible = false; this.trailHistN = 0; return; }
     const n = SW_N, A = this.swHistA, B = this.swHistB;
     for (let i = n - 1; i > 0; i--) { A[i].copy(A[i - 1]); B[i].copy(B[i - 1]); }
     this.root.updateMatrixWorld(true);
@@ -898,7 +898,7 @@ export class PlayerModel {
     const limit = .85*(p.scale || 1) + dt*Math.max(25,(p.vel?.length?.() || 0)*1.6);
     if (this.trailInit && head.distanceToSquared(prev) > limit*limit) this._resetTrails();
     this._trailStep(dt,p,this._trailSpeed,head);
-    this._swingTrailStep(dt);
+    this._swingTrailStep(dt, p);
     this.trailInit = true;
     prev.copy(head);
   }

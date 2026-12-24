@@ -30,7 +30,7 @@ async function play(parts, settings = {}, ext = {}) {
   for (let i = 0; i < 1500 && !died && y0 - t.p.pos.y < 30; i++) { t.step(); died = t.p.dead; }
   ok('a hang glider can go down 30 m under a 12 m fall rule', on && !died && y0 - t.p.pos.y >= 30, `on ${on}, down ${(y0 - t.p.pos.y).toFixed(1)} m`); t.w.dispose?.();
 }
-for (const type of ['base_crate', 'base_bomb', 'base_beach_ball']) {
+for (const type of ['wooden_crate', 'base_bomb', 'base_beach_ball']) {
   const t = await play([P('g', 'ground_slab', [0, -1, 0], [8, 1, 4]), P('s', 'start', [0, 0, 0]), P('c', type, [10, 0, 0]), P('cp', 'checkpoint', [-12, 0, 0])]);
   t.to(9); t.p.yaw = Math.PI / 2; t.press('action'); t.step(20); const had = t.p.loadout.carry.item === t.w.byId.get('c'); t.to(-12); const reached = !!t.w.game.checkpoint;
   t.to(0); t.press('attack'); t.step(40); const gone = !t.p.loadout.carry.item; t.p.kill('test'); t.step(115);

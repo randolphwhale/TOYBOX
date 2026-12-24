@@ -1,9 +1,11 @@
 // Models for the round land pieces (parts/planetLand.js). Each is wrapped tightly over the piece's own shape, so what you see is
-// exactly what is solid. Grain and bark keep their size in metres however big the piece is, sprinkles on all but a small donut.
+// exactly what is solid. A pattern grows with its piece: the same
+// streaks, rings, drips and sprinkles at every size, while their edges stay as crisp as on a small one (inks.js).
 import * as THREE from 'three';
 import {terrainMaterial} from './terrainMaterial.js';
 import {terrainEarth} from './terrainBlock.js';
 import {pickedColour} from './paletteShades.js';
+import {BARK,BARK_HALF,BARK_FLAT,WOOD,PLANKS,barkUV} from './inks.js';
 import {geometry,grassSkin,toPart,scaleOf} from './planetMesh.js';
 
 const TAU=Math.PI*2,V=THREE.Vector3;
@@ -17,7 +19,7 @@ const pick=(part,key,design,warmed=true)=>{
 
 const mats={};
 // Painted: the terrain's own light and broad drift of colour. Glossy: a soft wide shine, for a nut's shell and icing.
-const painted=()=>mats.painted||=terrainMaterial({rotate:false,warm:[1.06,1.02,.96],cool:[.92,.94,.98],freq:[1/9,1/9,1/9]});
+const painted=(ink=null)=>mats['painted'+(ink?.key||'')]||=terrainMaterial({rotate:false,warm:[1.06,1.02,.96],cool:[.92,.94,.98],freq:[1/9,1/9,1/9],ink});
 const glossy=(key,shine,light,own=0)=>mats[key]||=new THREE.MeshPhongMaterial({vertexColors:true,shininess:shine,specular:light,emissive:own}); // own: a little self-light, so that the side away from the sun stays warm
 function mesh(geo,mat){const m=new THREE.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;return m}
 const tone=(c,k)=>c.clone().multiplyScalar(k),blend=(a,b,t)=>a.clone().lerp(b,clamp(t,0,1));
@@ -99,8 +101,9 @@ export function logModel(shape,part){
  // How far the bark runs: along the side and part of the way round the edge
  const arc=.62,flat=d/2-r,total=flat+r*arc,over=(s)=>{const e=Math.abs(s)-flat;if(e<=0)return {q:R,z:s,nq:1,nz:0};const a=e/r;return {q:R-r+r*Math.cos(a),z:Math.sign(s)*(flat+r*Math.sin(a)),nq:Math.cos(a),nz:Math.sign(s)*Math.sin(a)}};
  const spot=(s,a,lift)=>{const k=over(s),q=k.q+k.nq*lift;return new V(Math.cos(a)*q,R+Math.sin(a)*q,k.z+k.nz*lift)};
+ const size=R/1.5;if(size>1.01){bigLog();return g}
  // Bark: long grooves that waver from end to end. The mesh follows them, so a groove is never chopped up between its points.
- const cut=clamp(R*.05,.07,.16),long=clamp(Math.round(d/.9),8,44),ends=[0,.3,.8,1.6,3].map(k=>k*cut/(2*total)),wave=i=>{const k=(i%ridges)*2.39996;return s=>.24*Math.sin(s*.5+k*3)+.13*Math.sin(s*1.15+k*5)},waves=Array.from({length:ridges},(_,i)=>wave(i));
+ const cut=clamp(R*.05,.07,.16),long=clamp(Math.round(d/.9),8,44),ends=[0,.3,.8,1.6,3].map(k=>k*cut/(2*total)),wave=i=>{const k=(i%ridges)*2.39996;return m=>{const s=m/size;return .24*Math.sin(s*.5+k*3)+.13*Math.sin(s*1.15+k*5)}},waves=Array.from({length:ridges},(_,i)=>wave(i));
  const steps=[...ends,...Array.from({length:long},(_,i)=>ends.at(-1)+(1-2*ends.at(-1))*(i+1)/(long+1)),...ends.map(k=>1-k).reverse()],side=[0,.13,.3,.5,.7,.87];
  g.add(mesh(toPart(sheet(ridges*side.length,steps.length-1,(u,v)=>{
   const s=-total+2*total*steps[Math.round(v*(steps.length-1))],m=total-Math.abs(s),n=Math.round(u*ridges*side.length)%(ridges*side.length),i=Math.floor(n/side.length),f=side[n%side.length];
@@ -115,11 +118,29 @@ export function logModel(shape,part){
   return {p:new V(Math.cos(a)*q,R+Math.sin(a)*q,z),c:tone(v>.94?blend(wood,bark,.35):wood,t<.3?.84:1.12-.18*line)};
  },{round:true,out:()=>new V(0,0,e)}),scale),painted()));
  return g;
+ // A log thicker than normal: the same grooves and rings, enlarged, on a smooth skin. The shader draws them, with edges as many
+ // metres wide as if the log had more and smaller marks instead
+ function bigLog(){
+  const cut=clamp(R*.05,.07,.16),ends=[0,.3,.8,1.6,3].map(k=>k*cut/(2*total)),long=clamp(Math.round(d/3),4,24),sharp=Math.max(1,ridges/PLANKS),cols=clamp(Math.round(28+R*4),36,72);
+  const steps=[...ends,...Array.from({length:long},(_,i)=>ends.at(-1)+(1-2*ends.at(-1))*(i+1)/(long+1)),...ends.map(k=>1-k).reverse()];
+  const z=steps.length-1,skins=sheet(cols,z,(u,v)=>{
+   const s=-total+2*total*steps[Math.round(v*(steps.length-1))],m=total-Math.abs(s);
+   return {p:spot(s,u*TAU,m<1e-6?-.09:lipRise(m,cut)),c:tone(bark,m<cut*.5?1.08:1),t:barkUV(u*PLANKS,s/size,sharp,deep)};
+  },{round:true,out,cuts:[3,4,z-4,z-3]});
+  [BARK_FLAT,BARK_HALF,BARK,BARK_HALF,BARK_FLAT].forEach((ink,i)=>g.add(mesh(toPart(skins[i],scale),painted(ink))));
+  const rim=over(total),rq=rim.q+.02,rings=3,clear=clamp(Math.round(R*1.3),3,7)/rings,rows=12,band=.25/(rows*clear),outs=[...Array.from({length:rows},(_,i)=>i/rows*(.94-band)),.94-band,.94+band,1];
+  for(const e of [-1,1])g.add(mesh(toPart(sheet(cols,outs.length-1,(u,v)=>{
+   const j=Math.round(v*(outs.length-1)),x=outs[j],a=u*TAU,q=rq*x,k=Math.max(0,q-(R-r)),z=e*(d/2-r+Math.sqrt(Math.max(0,r*r-k*k)));
+   return {p:new V(Math.cos(a)*q,R+Math.sin(a)*q,z),c:j>rows?blend(wood,bark,.35):wood,t:[x*(rings+.45)*(1+.05*Math.sin(a+1)*(1-x)),clear]};
+  },{round:true,out:()=>new V(0,0,e)}),scale),painted(WOOD)));
+ }
 }
 
-export function donutModel(shape,part){
- const r=shape.r,R=shape.ring,g=new THREE.Group(),scale=scaleOf(part),iced=(part?.props?.coat||'iced')!=='grass';
- const around=clamp(Math.round(24+R*3),36,80),tube=clamp(Math.ceil(Math.PI/Math.acos(1-.015/Math.max(r,.2))),14,40);
+export function donutModel(full,part){
+ // Worked out as a donut of normal thickness and enlarged (big), so that it has the same drips and sprinkles. What makes an edge crisp
+ // keeps its size in metres (fine): the icing's lip, and the gap under it.
+ const big=Math.abs(full.r/1.6-1)<1e-6?1:full.r/1.6,fine=1/Math.max(1,big),r=full.r/big,R=full.ring/big,g=new THREE.Group(),scale=scaleOf(part).map(v=>v/big),iced=(part?.props?.coat||'iced')!=='grass';
+ const around=clamp(Math.round(24+R*big*3),36,80),tube=clamp(Math.ceil(Math.PI/Math.acos(1-.015/Math.max(full.r,.2))),14,40);
  const dough=pick(part,'dough','#f2ba70'),icing=pick(part,'icing','#ff8fb8',false);
  // The icing's wavy edge: broad round drips, fewer round the tight inside of the ring. Outside: side 0, inside: side 1
  const k1=Math.max(5,Math.round(R*TAU/7)),k2=Math.max(3,Math.round(k1*.62)),i1=Math.max(4,Math.round((R-r)*TAU/6)),i2=Math.max(3,Math.round(i1*.6));
@@ -140,31 +161,33 @@ export function donutModel(shape,part){
   return grassSkin(sheet(()=>-Math.PI/2,()=>Math.PI*1.5,()=>0,()=>white),part,scale);
  }
  // The dough drops away under the icing, so that it never shows through
- const under=(f,a,t)=>-.15*smooth((Math.min(t-edge(a,0),Math.PI-edge(a,1)-t)*r-.1)/.5);
+ const under=(f,a,t)=>-.15*fine*smooth((Math.min(t-edge(a,0),Math.PI-edge(a,1)-t)*r/fine-.1)/.5);
  g.add(mesh(toPart(sheet(()=>-Math.PI/2,()=>Math.PI*1.5,under,(a,t)=>{const m=Math.abs(Math.sin(t)+.12)/.2;return tone(blend(dough,new THREE.Color('#ffe6b0'),.75*(1-smooth(m))),.97+.1*Math.sin(t))}),scale),painted()));
  // Icing: a sheet that rises out of the dough in one short round lip
- const thick=.07,wide=r*2.6,lips=[[0,-.1],[.05,.02],[.14,.055],[.34,thick]];
- const steps=[...lips.map(([m])=>m/wide),...Array.from({length:11},(_,i)=>.34/wide+(1-.68/wide)*(i+1)/12),...lips.map(([m])=>1-m/wide).reverse()];
+ const thick=.07*fine,wide=r*2.6,lips=[[0,-.1],[.05,.02],[.14,.055],[.34,.07]].map(p=>p.map(v=>v*fine));
+ const steps=[...lips.map(([m])=>m/wide),...Array.from({length:11},(_,i)=>.34*fine/wide+(1-.68*fine/wide)*(i+1)/12),...lips.map(([m])=>1-m/wide).reverse()];
  const lip=f=>{const m=Math.min(f,1-f)*wide;for(let i=1;i<lips.length;i++)if(m<=lips[i][0]+1e-6){const [x,p]=lips[i-1],[y,q]=lips[i];return p+(q-p)*(m-x)/(y-x)}return thick};
  const gloss=glossy('icing',55,0x553344,0x301420);
- g.add(mesh(toPart(sheet(a=>edge(a,0),a=>Math.PI-edge(a,1),lip,(a,t,f)=>icing.clone().multiplyScalar(Math.min(f,1-f)*wide<.1?.9:1),Math.max(around,k1*14,96),steps),scale),gloss));
- g.add(sprinkles(R,r,thick,edge,scale));return g;
+ g.add(mesh(toPart(sheet(a=>edge(a,0),a=>Math.PI-edge(a,1),lip,(a,t,f)=>icing.clone().multiplyScalar(Math.min(f,1-f)*wide<.1*fine?.9:1),Math.max(around,k1*14,96),steps),scale),gloss));
+ g.add(sprinkles(R,r,thick,edge,scale,big));return g;
 }
-// Sprinkles: little rods of one size, spread evenly over the icing. On a donut smaller than usual they shrink with it
-function sprinkles(R,r,thick,edge,scale){
- const k=Math.min(1,r/1.4),rnd=random(77),area=TAU*R*r*2.4,count=clamp(Math.round(area/6/k/k),16,220),colors=['#fff6da','#6fd3e8','#ffe05c','#9be37a','#ff6d6d','#b79bff'].map(c=>new THREE.Color(c));
- const rod=new THREE.CapsuleGeometry(.13*k,.42*k,1,6),P=rod.attributes.position,N=rod.attributes.normal,pos=[],nor=[],uv=[],col=[],idx=[],v=new V(),q=new THREE.Quaternion(),spin=new THREE.Quaternion(),up=new V(0,1,0),n=new V(),used=[];
+// Sprinkles: little rods, spread evenly over the icing. They shrink and grow with the donut, but on a big one they stand up no higher.
+function sprinkles(R,r,thick,edge,scale,big){
+ const flat=1/Math.max(1,big),round=big>1.5;
+ const onIcing=(p,up)=>{const l=Math.hypot(p.x,p.z)||1,x=p.x/l*R,z=p.z/l*R,k=p.x-x,y=p.y-r,m=p.z-z,d=(r+up)/(Math.hypot(k,y,m)||1);p.set(x+k*d,r+y*d,z+m*d)}; // a big one bends with the icing under it
+ const rnd=random(77),area=TAU*R*r*2.4,count=clamp(Math.round(area/6),16,220),colors=['#fff6da','#6fd3e8','#ffe05c','#9be37a','#ff6d6d','#b79bff'].map(c=>new THREE.Color(c));
+ const rod=new THREE.CapsuleGeometry(.13,.42,round?4:1,round?12:6),P=rod.attributes.position,N=rod.attributes.normal,pos=[],nor=[],uv=[],col=[],idx=[],v=new V(),q=new THREE.Quaternion(),spin=new THREE.Quaternion(),up=new V(0,1,0),n=new V(),used=[],spots=[];
  for(let i=0,tries=0;i<count&&tries<count*6;tries++){
   const a=rnd()*TAU,t=.5+rnd()*(Math.PI-1);if(t<edge(a,0)+.12||t>Math.PI-edge(a,1)-.12)continue;
   const at=new V(Math.cos(a)*(R+r*Math.cos(t)),r+r*Math.sin(t),Math.sin(a)*(R+r*Math.cos(t)));
-  if(used.some(u=>u.distanceToSquared(at)<2.2*k*k))continue;used.push(at);
+  if(used.some(u=>u.distanceToSquared(at)<2.2))continue;used.push(at);spots.push(at.toArray());
   n.set(Math.cos(a)*Math.cos(t),Math.sin(t),Math.sin(a)*Math.cos(t));
   q.setFromUnitVectors(up,n).multiply(spin.setFromAxisAngle(up,rnd()*TAU)).multiply(spin.setFromAxisAngle(new V(1,0,0),Math.PI/2));
-  const c=colors[i%colors.length],start=pos.length/3;at.addScaledVector(n,thick+.02*k);
-  for(let p=0;p<P.count;p++){v.fromBufferAttribute(P,p).applyQuaternion(q).add(at);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(N,p).applyQuaternion(q);nor.push(v.x,v.y,v.z);uv.push(0,0);col.push(c.r,c.g,c.b)}
-  for(const p of rod.index.array)idx.push(start+p);i++;
+  const c=colors[i%colors.length],start=pos.length/3,lift=thick+.02/Math.max(1,big);if(!round)at.addScaledVector(n,lift);
+  for(let k=0;k<P.count;k++){v.fromBufferAttribute(P,k).applyQuaternion(q);const up=v.dot(n)*flat;v.addScaledVector(n,up/flat*(flat-1)).add(at);if(round)onIcing(v.addScaledVector(n,-up),lift+up);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(N,k).applyQuaternion(q);nor.push(v.x,v.y,v.z);uv.push(0,0);col.push(c.r,c.g,c.b)}
+  for(const k of rod.index.array)idx.push(start+k);i++;
  }
- rod.dispose();return mesh(toPart(geometry(pos,nor,uv,idx,col),scale),mats.sprinkle||=new THREE.MeshLambertMaterial({vertexColors:true}));
+ rod.dispose();const m=mesh(toPart(geometry(pos,nor,uv,idx,col),scale),mats.sprinkle||=new THREE.MeshLambertMaterial({vertexColors:true}));m.name='sprinkles';m.userData.spots=spots;return m;
 }
 
 // A hill in one of the Terrain Block's looks. Covered: grass all over. Stepped and Strata: bare earth with a cap of grass

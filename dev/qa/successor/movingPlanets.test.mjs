@@ -60,7 +60,7 @@ if (!only.length) {
   for (const [mn, $motion] of Object.entries(MOTIONS)) {
     if (mn === 'swing' || mn === 'orbit') continue; const g = 'Ship', m = { $motion: { ...$motion, rigid: true }, $group: g };
     const w = await world([part('start', 'start', [0, 25.05, 5]), part('t', 'ground_slab', [0, 0, 0], { planet: true, ...m }, [3, 24, 3]), part('h', 'block', [0, 24, 5], { $group: g }, [2, 1, 2]),
-      part('c', 'base_crate', [5, 24.05, 0]), part('s', 'base_crate', [12.05, 12, 0]), part('b', 'base_beach_ball', [-5, 24.05, 0])]);
+      part('c', 'wooden_crate', [5, 24.05, 0]), part('s', 'wooden_crate', [12.05, 12, 0]), part('b', 'base_beach_ball', [-5, 24.05, 0])]);
     const e = ent(w, 't'), at = {}, moved = {}; steer(w.player, () => null);
     for (let i = 0; i < 400; i++) { w.update(1 / 60); if (i < 60) continue; for (const [k, x] of [['Lad on a roof', w.player], ['crate', ent(w, 'c')], ['crate on its side', ent(w, 's')], ['ball', ent(w, 'b')]]) { const l = onPlanet(e, x); at[k] ??= l; moved[k] = Math.max(moved[k] || 0, l.distanceTo(at[k])); } }
     ok(Object.values(moved).every((d) => d < .15), `${mn}: house, crates and ball stay put on the planet`, Object.entries(moved).map(([k, d]) => `${k} ${d.toFixed(2)}`).join(', ')); w.dispose?.();
