@@ -76,7 +76,7 @@ export default {
   variants: [{ label: 'Normal', opts: {} }],
   palette: [{ key: 'mallet', label: 'Mallet', design: RED, shades: [] }, { key: 'wood', label: 'Timber', design: WOOD, shades: [] }, { key: 'brass', label: 'Bands and hub', design: GOLD, shades: [] }, { key: 'stone', label: 'Stone feet', design: STONE, shades: [] }],
   hitbox: [...[-1, 1].flatMap((s) => [{ type: 'box', size: [0.88, 0.34, 1.14], pos: [s * POST, 0, 0], note: 'stone foot' }, { type: 'box', size: [0.52, 4.19, 0.64], pos: [s * POST, 0.34, 0], note: 'post' }]), { type: 'box', size: [4.5, 0.54, 0.54], pos: [0, PIVOT - BEAM, 0], note: 'beam' },
-    { type: 'cylinder', size: [R, 2 * HALF], pos: [0, PIVOT - LEN, -HALF], rot: ALONG, hurts: true, node: 'arm', note: 'mallet head: knocks Pip away, moves with the arm (shown at rest)' }],
+    { type: 'cylinder', size: [R, 2 * HALF], pos: [0, PIVOT - LEN, -HALF], rot: ALONG, hurts: true, node: 'arm', note: 'mallet head: knocks Lad away, moves with the arm (shown at rest)' }],
   blurb: 'A giant red mallet swings from a plain timber gallows and knocks you back. The gold bands, steel rod, gold hub, stone feet and white emblem of the old one are here.',
-  notes: 'The mallet hangs from a gold hub on the beam and nods a little at the end of each swing. The timing, reach and lane width are the old ones. The posts, feet and beam are solid, and the mallet knocks Pip away. Gold, steel and the white emblem share one white material and take their colour from the vertices.',
+  notes: 'The mallet hangs from a gold hub on the beam and nods a little at the end of each swing. The timing, reach and lane width are the old ones. The posts, feet and beam are solid, and the mallet knocks Lad away. Gold, steel and the white emblem share one white material and take their colour from the vertices.',
 };

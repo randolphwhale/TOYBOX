@@ -4,6 +4,7 @@
 // It loops in LOOP seconds and depends only on t: no clock, no random. Another seed burns out of step with the first.
 //
 // How the colours nest from every side: the two outer cones show only their inside, the far half, and the pale one in the middle shows its outside.
+// The material draws back faces, so the heart and the drops are wound the other way round.
 // So yellow always stands inside orange and pale inside yellow, seen level, from high up or from below, with no trick towards the camera.
 import { THREE, TAU, mix, sstep } from '../worldkit.js';
 
@@ -14,14 +15,14 @@ const SEG = 24, ROWS = 22, FOOT_ROWS = 8, NEST = [[1, 1, 0], [0.66, 0.7, 0.035],
 // foot = how much of the height the round foot takes, flat = how wide its flat bottom is: 0 is a ball, for a fireball
 const SOFT = 0.12, side = (s, { foot, flat }) => (s < foot ? flat + (1 - flat) * Math.sqrt(1 - (1 - s / foot) ** 2) : 1 - (Math.hypot((s - foot) / (1 - foot), SOFT) - SOFT) / (Math.hypot(1, SOFT) - SOFT));
 const rowAt = (j, { foot }) => (j < FOOT_ROWS ? (1 - Math.cos(j / FOOT_ROWS * TAU / 4)) * foot : mix(foot, 1, (j - FOOT_ROWS) / (ROWS - 1 - FOOT_ROWS)));
-const DROP = [[0, -1], [0.5, -0.86], [0.82, -0.45], [0.86, 0], [0.62, 0.55], [0.3, 1.1], [0, 1.7]], DROP_SEG = 12;
+const DROP = Array.from({ length: 15 }, (_, j) => { const a = j / 8 * TAU / 4, u = (j - 8) / 6; return j < 8 ? [0.86 * Math.sin(a), -0.86 * Math.cos(a)] : [0.86 * (1 - (Math.hypot(u, 0.3) - 0.3) / (Math.hypot(1, 0.3) - 0.3)), 1.7 * u]; }), DROP_SEG = 16;
 
-const mats = new Map(), solid = () => { if (!mats.has('fire')) { const m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); m.userData.rim = 0; m.userData.noBatch = true; mats.set('fire', m); } return mats.get('fire'); };
+const mats = new Map(), solid = () => { if (!mats.has('fire')) { const m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.BackSide }); m.userData.rim = 0; m.userData.noBatch = true; mats.set('fire', m); } return mats.get('fire'); };
 
 function shell(f) {
   const idx = [], col = [], c = new THREE.Color(); let v = 0;
-  const lathe = (rows, seg, flip, colour) => { c.set(colour); for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) { col.push(c.r, c.g, c.b); if (j < rows - 1) { const a = v + j * seg + i, b = v + j * seg + (i + 1) % seg; idx.push(...(flip ? [a, b + seg, b, a, a + seg, b + seg] : [a, b, b + seg, a, b + seg, a + seg])); } } v += rows * seg; };
-  const close = (seg, flip) => { const s = v; for (let i = 1; i < seg - 1; i++) idx.push(...(flip ? [s, s + i, s + i + 1] : [s, s + i + 1, s + i])); };
+  const lathe = (rows, seg, flip, colour) => { c.set(colour); for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) { col.push(c.r, c.g, c.b); if (j < rows - 1) { const a = v + j * seg + i, b = v + j * seg + (i + 1) % seg; idx.push(...(!flip ? [a, b + seg, b, a, a + seg, b + seg] : [a, b, b + seg, a, b + seg, a + seg])); } } v += rows * seg; };
+  const close = (seg, flip) => { const s = v; for (let i = 1; i < seg - 1; i++) idx.push(...(!flip ? [s, s + i, s + i + 1] : [s, s + i + 1, s + i])); };
   for (const cone of f.cones) NEST.forEach((_, k) => { close(SEG, k < 2); lathe(ROWS, SEG, k < 2, f.colours[k]); });
   for (let q = 0; q < f.drops; q++) lathe(DROP.length, DROP_SEG, false, f.colours[0]);
   const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
