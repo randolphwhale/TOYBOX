@@ -99,8 +99,22 @@ function project(c,inv){
  }
  return {d,owner};
 }
+// The two halves of a pipe, a gutter and an arch are height fields: one top and one bottom over every spot. Stood on its side, such a
+// hollow has two walls over one spot, and would read as solid between them. So under a turned gravity it stands in twice:
+// once as what is underfoot, and once as what is overhead (Collider.layer).
+const hollows=new WeakMap();
+function isHollow(d){
+ if(d.shape!=='surface'||typeof d.top!=='function')return false;
+ let yes=hollows.get(d);if(yes!==undefined)return yes;
+ // along a line across it: does the top sag, or the underside rise, between two of its points?
+ const N=16,line=(f,x,v)=>Array.from({length:N+1},(_,i)=>{const a=(i/N*2-1)*.999;return x?f(a,v):f(v,a)});
+ const sags=t=>t.some((y,i)=>i&&i<N&&Math.max(...t.slice(0,i))-y>.08&&Math.max(...t.slice(i+1))-y>.08);
+ yes=[true,false].some(x=>[-.6,0,.6].some(v=>sags(line(d.top,x,v))||!!d.bottom&&sags(line(d.bottom,x,v).map(y=>-y))));
+ hollows.set(d,yes);return yes;
+}
 class Space{
  constructor(w){
+  this.halves=new WeakMap();
   this.w=w;this.col=new CollisionWorld();this.entries=new Map();
   this.col.onMoveBody=b=>w._onMoveBody(b);
   const api=this.api=Object.create(w.ctx.world);api.collision=this.col;
@@ -126,7 +140,13 @@ class Space{
    if(!balls.has(o)){const b=support(o,center);b.near=center.distanceTo(b.center)-b.r<2.5;b.used=false;balls.set(o,b)}
    const b=balls.get(o);return b.near?b:null;
   };
-  for(const c of near){
+  const leaning=1-2*(q.x*q.x+q.z*q.z)<.999;
+  const eye=center.clone().applyQuaternion(inv).y+.8; // about his middle: between the floor and what is overhead
+  const twice=c=>{ // the same collider under two names
+   if(!leaning||!c.enabled||!c.flags.solid||c.owner?._surface||c.owner?._roundBody||!isHollow(c._tb?c._tbase.desc:c.desc))return [c];
+   let pair=this.halves.get(c);if(!pair)this.halves.set(c,pair=[-1,1].map(layer=>Object.create(c,{layer:{value:layer},whole:{value:c}})));return pair;
+  };
+  for(const whole of near)for(const c of twice(whole)){
    if(c.removed||!c.enabled||c.minY>center.y+r||c.maxY<center.y-r)continue;
    if(orbit?.field?._surface?.neighbors?.includes(c.owner)&&active(c.owner)&&(!props(c.owner).enable||world.signals.get(props(c.owner).enable)))continue;
    const shell=orbit?.field?._surface?.shell;
@@ -149,7 +169,7 @@ class Space{
      projection={d:sphere(ball.r,[0,0,0],c.flags),owner:{pos,yaw:0}};
     }else projection=project(c,inv);
     const local=this.col.add(projection.d,projection.owner);
-    local.owner=c.owner;local.flags=c.flags;local.original=c;local.carriesAir=carriesAir(c.owner);
+    local.owner=c.owner;local.flags=c.flags;local.original=c.whole||c;local.carriesAir=carriesAir(c.owner);
     // A moving support's previous pose is expressed in world coordinates.
     // Transform the actual contact displacement, including its pivot and tilt.
     local.pointDelta=(x,y,z,dt,out)=>{
@@ -168,6 +188,7 @@ class Space{
     };
     a={patch:patch||!!ball,desc:c.desc,width:c.maxX-c.minX,depth:c.maxZ-c.minZ,x:c.cx,z:c.cz,y:c.y0,h:c.h,angle:c.yaw,local};this.entries.set(c,a);
    }
+   if(c.layer)a.local.setLayer(c.layer,eye);
    a.mark=mark;a.local.vel.copy(c.vel).applyQuaternion(inv);
    if(patch)this.patch=a.local;
    // A reprojected axis-aligned box has no yaw. Recover belt direction

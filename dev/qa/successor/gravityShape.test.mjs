@@ -1,4 +1,4 @@
-// Gravity Shape pieces and "Uncouple gravity fields". node gravityShape.test.mjs [uncouple|inside|flat|edit]
+// Gravity Shape pieces and "Uncouple gravity fields". node gravityShape.test.mjs [uncouple|inside|flat|edit|fit]
 // 1. An uncoupled planet plays as it did: Lad walks, runs and jumps all round it, still and moving, by the pull of the new piece.
 // 2. A pull turned outward holds Lad on the inside of a room, a pipe, a ball and a ring.  3. A Flat pull goes every way and turns with its piece.
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
@@ -60,6 +60,13 @@ if (want('inside')) {
     for (let i = 0; i < 700 && !(upOf(p).y > .999 && p.grounded && Math.abs(p.pos.z) < 4); i++) { hop(i); w.update(1 / 60); } w.in.jump.pressed = w.in.jump.held = false; run(null, 20); run(new V(1, 0, 0), 130);
     ok(inside && sides.size >= 4 && !fell && p.grounded && p.pos.x > L / 2 && upOf(p).y > .999, 'a square tunnel with open ends: in, jumping from wall to wall, and out', `${sides.size} sides, ends at ${p.pos.x.toFixed(1)}`); w.dispose?.();
   }
+  // A real round pipe, whose walls are pieces of their own: he walks and hops up the wall and all the way round, on the wall itself
+  for (const [type, k, mid, inner] of [['shape_pipe', 4, 1.5, .82], ['shape_pipe', 7, 1.5, .82], ['meadow_log_tunnel', 4, 1.3, .8], ['meadow_log_tunnel', 7, 1.3, .8]]) for (const hop of [0, 1]) {
+    const R = 1.5 * k * inner, y = mid * k - R, w = await world([part('start', 'start', [0, y + .4, 0]), part('p', type, [0, 0, 0], {}, [k, k, 6]), part('g', 'gravity_shape', [0, y, 0], { shape: 'log', outward: true }, [R / 4, R / 4, 4.5])]), p = w.player;
+    let seen = new Set(), worst = 0, near = 99, still = 0, was = null; steer(p, new V(1, 0, 0));
+    for (let i = 0; i < 900; i++) { if (hop) { w.in.jump.pressed = i % 70 === 30; w.in.jump.held = i % 70 > 29 && i % 70 < 45; } w.update(1 / 60); const u = upOf(p), r = Math.hypot(p.pos.x, p.pos.y - mid * k); if (i > 60) { seen.add(Math.round((Math.atan2(u.x, u.y) + Math.PI) * 6 / Math.PI) % 12); if (p.grounded) { worst = Math.max(worst, r); near = Math.min(near, r); } still = was && was.distanceTo(p.pos) < .02 ? still + 1 : 0; if (still > 20) break; } was = p.pos.clone(); }
+    ok(seen.size === 12 && worst - near < .25 * R / 5 + .15, `all the way round the inside of a real ${type} at ${k}x, ${hop ? 'hopping' : 'running'}`, `${seen.size} of 12 directions, ${near.toFixed(2)} to ${worst.toFixed(2)} m from the middle`); w.dispose?.();
+  }
   { // The mouth of a tunnel beside a lawn (w: "the teleportation" and "bugginess, even in walking around"). Walking there he is never thrown,
     // the ground is level all the way to the wall and past its end, and jumping there never throws him either.
     const L = 24, W = 12, tun = (id, y, z, h, d) => part(id, 'ground_slab', [L / 2, y, z], {}, [L / 8, h, d / 8]), w = await world([part('start', 'start', [-6, .1, 0]), part('in', 'ground_slab', [-24, -1, 0], {}, [6, 1, 6]),
@@ -96,5 +103,24 @@ if (want('flat')) {
     const w = await world([part('start', 'start', [0, 6, 0]), part('g', 'gravity_shape', [0, 0, 0], { shape: 'flat', toward }, [2, 2, 2], yaw)]), p = w.player, U = new V(...up).applyAxisAngle(new V(0, 1, 0), yaw * Math.PI / 180); w.update(1 / 60);
     const inside = upOf(p).dot(U) > .999; p.pos.set(30, 6, 0); for (let i = 0; i < 4; i++) w.update(1 / 60); ok(inside && upOf(p).y > .999, `flat, toward ${toward}, turned ${yaw}°: straight pull inside, none outside`); w.dispose?.();
   }
+}
+if (want('fit')) { // "Fit to what it surrounds": only the field changes, and it then covers what it overlapped
+  const { fitField } = await import('../../../src/play/fitField.js'), { fieldShape } = await import('../../../src/play/fieldShapes.js'), get = (t) => registry.getDef(t), near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < .01);
+  const fit = (f, ...parts) => { const all = [part('f', 'gravity_shape', ...f), ...parts], was = JSON.stringify(all), r = fitField(all[0], all, get); ok(JSON.stringify(all) === was, 'fitting changes no piece by itself'); return r && { ...r, size: r.scale.map((v) => v * 8) }; };
+  let r = fit([[1, 2, 1], { shape: 'acorn' }], part('a', 'land_acorn', [3, 0, 2], {}, [4, 4, 4], 30));
+  ok(r && near(r.pos, [3, 0, 2]) && near(r.size, [20, 24.8, 20]) && r.yaw === 30, 'an acorn field on an acorn: exactly the acorn');
+  r = fit([[0, 0, 0], { shape: 'block' }], part('b', 'terrain_block', [0, -1, 0], {}, [10, 1, 10]), part('t', 'terrain_block', [1, 0, 1], {}, [.5, 6, .5], 90));
+  ok(r && near(r.size, [4, 6, 4]) && near(r.pos, [1, 0, 1]), 'a block standing on wide ground: fits the block, not the ground');
+  r = fit([[0, 0, 0], { shape: 'flat' }, [1, 1, 1], 90], part('t', 'terrain_block', [1, 0, 2], {}, [1, 4, .5]));
+  ok(r && near(r.size, [6, 8, 10]) && near(r.pos, [1, 0, 2]), 'a field turned a quarter fits in its own directions', JSON.stringify(r?.size));
+  r = fit([[0, 1, 0], { shape: 'flat' }], part('t', 'terrain_block', [0, 0, 0], {}, [2, 2, 1]));
+  ok(r && near(r.pos, [0, 0, 0]) && near(r.size, [18, 6, 10]), 'a flat field has headroom over the ground', JSON.stringify(r));
+  r = fit([[0, -4, 0], { shape: 'flat', toward: 'up' }], part('t', 'terrain_block', [0, 3, 0], {}, [1, 2, 1])); ok(r && near(r.pos, [0, -1, 0]) && near(r.size, [10, 6, 10]), 'pulling up, the headroom is below', JSON.stringify(r));
+  r = fit([[0, 1, 0], { shape: 'ball' }], part('t', 'terrain_block', [0, 0, 0], {}, [2, 2, 1])); ok(r && near(r.size, [16.5, 16.5, 16.5]) && near([r.pos[1]], [1 - 8.25]), 'a ball covers the longest side, about the same middle', JSON.stringify(r));
+  r = fit([[0, 0, 0], { shape: 'loop' }, [2, 2, 2]], part('t', 'land_loop', [0, 0, 0])); ok(r && near(r.size, [22, 16, 14]), 'a loop on a loop');
+  ok(fit([[0, 0, 0], {}], part('t', 'terrain_block', [40, 0, 0])) === null && fit([[0, 0, 0], {}], part('g2', 'gravity_shape', [0, 0, 0])) === null, 'nothing solid there: nothing happens');
+  // Fitted, it works: Lad walks right round a tower that had no pull
+  r = fit([[0, 3, 0], { shape: 'block' }], part('t', 'terrain_block', [0, 0, 0], {}, [1.5, 12, 1.5])); const w = await world([part('start', 'start', [0, 12.3, 0]), part('t', 'terrain_block', [0, 0, 0], {}, [1.5, 12, 1.5]), { ...part('f', 'gravity_shape', r.pos, { shape: 'block' }, r.scale) }]), p = w.player; let low = 1, off = 0;
+  steer(p, new V(1, 0, .1).normalize()); for (let i = 0; i < 700; i++) { w.update(1 / 60); low = Math.min(low, upOf(p).y); if (!p.grounded) off++; } ok(low < -.9 && off < 260, 'a tower with a fitted field: he runs all the way round it', `lowest up ${low.toFixed(2)}, ${off} steps off the ground`); w.dispose?.();
 }
 console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);

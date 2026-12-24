@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { MASK } from '../core/constants.js';
 
 let _ids = 1;
+const LAYER_SPAN = 4, LAYER_STEP = 0.2; // metres above and below him that a hollow on its side is looked at, see setLayer
 const ZERO3 = [0, 0, 0];
 const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -201,6 +202,7 @@ export class Collider {
     const C = this._tc || (this._tc = [NaN, NaN, -1, 0, 0]);
     if (C[0] === lx && C[1] === lz && C[2] === this._tN) return C;
     C[0] = lx; C[1] = lz; C[2] = this._tN;
+    if (this.layer) return this._layerCol(C, this._tmx + lx, this._tmz + lz);
     const Q = this._tq, B = this._tbase, X = this._tmx + lx, Z = this._tmz + lz, Y0 = this._tY0, Y1 = this._tY1, L = Y1 - Y0;
     const iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
     const d = qrot(iq, 0, 1, 0, _td), a = qrot(iq, X, Y0, Z, _ta);
@@ -211,6 +213,40 @@ export class Collider {
     if (t1 < 0) { C[3] = 1e9; C[4] = -1e9; return C; }
     C[3] = this._tpy + Y0 + t0; C[4] = this._tpy + Y1 - t1;
     if (C[4] < C[3]) { C[3] = 1e9; C[4] = -1e9; }
+    return C;
+  }
+  // A hollow lying on its side has several solid stretches over one spot. layer -1: only the one at or under height y (world);
+  // layer 1: only the next one above that.
+  setLayer(layer, y) { if (this.layer === layer && this._ly === y) return; this.layer = layer; this._ly = y; this._tN++; }
+  _layerCol(C, X, Z) {
+    // Down the column is a straight line through the untilted shape, which is a height field there: sample how far each point lies in it
+    const Q = this._tq, B = this._tbase, iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
+    const at = this._ly - this._tpy, a = qrot(iq, X, at, Z, _ta), ax = a[0] - B.cx, ay = a[1], az = a[2] - B.cz, e = qrot(iq, 0, 1, 0, _td), ex = e[0], ey = e[1], ez = e[2];
+    // where the column is within the bounds of the shape, and near enough to matter
+    let t0 = -LAYER_SPAN, t1 = LAYER_SPAN;
+    for (let k = 0; k < 3; k++) {
+      const o = k === 0 ? ax : k === 1 ? ay - B.y0 - B.h / 2 : az, v = k === 0 ? ex : k === 1 ? ey : ez, h = k === 0 ? B.hx : k === 1 ? B.h / 2 : B.hz;
+      if (Math.abs(v) < 1e-9) { if (Math.abs(o) > h) t1 = -1e9; continue; }
+      const p = (-h - o) / v, q = (h - o) / v; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q));
+    }
+    C[3] = 1e9; C[4] = -1e9; if (t1 <= t0) return C;
+    const inn = (t) => { const x = ax + ex * t, z = az + ez * t, y = ay + ey * t, T = B.topLocal(x, z), L = B.bottomLocal(x, z); return T > L ? Math.min(T - y, y - L) : -1e-6; }; // above 0: solid
+    // the next change from t toward `end`, by even steps and then closing in on it
+    const next = (t, end, was) => { const n = Math.ceil(Math.abs(end - t) / LAYER_STEP), d = (end - t) / n; let f = inn(t);
+      for (let i = 1; i <= n; i++) { const m = i === n ? end : t + d * i, g = inn(m);
+        if (g > 0 !== was) { let a = m - d, b = m, fa = f, fb = g; for (let j = 0; j < 24 && Math.abs(b - a) > 2e-5; j++) { let c = j & 1 ? (a + b) / 2 : a - fa * (b - a) / (fb - fa || 1e-9); if (!((c - a) * (c - b) < 0)) c = (a + b) / 2; const h = inn(c); if (h > 0 === was) { a = c; fa = h; } else { b = c; fb = h; } } return b; }
+        f = g; } return null; };
+    let lo, hi;
+    if (this.layer < 0) {
+      if (t0 > 0) return C; const from = Math.min(0, t1), here = inn(from) > 0;
+      hi = here ? (t1 > 0 ? next(from, t1, true) ?? t1 : t1) : next(from, t0, false); if (hi === null) return C;
+      lo = next(here ? from : hi, t0, true) ?? t0;
+    } else {
+      if (t1 < 0) return C; let from = Math.max(0, t0); if (t0 <= 0 && inn(0) > 0) { from = next(0, t1, true); if (from === null) return C; }
+      lo = inn(from) > 0 ? from : next(from, t1, false); if (lo === null) return C;
+      hi = next(lo, t1, true) ?? t1;
+    }
+    if (hi - lo > 1e-6) { C[3] = this._tpy + at + lo; C[4] = this._tpy + at + hi; }
     return C;
   }
   _tTop(lx, lz) { return this._tCol(lx, lz)[4]; }
