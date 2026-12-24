@@ -12,7 +12,7 @@ import { sfx } from '../audio/Sfx.js';
 import { mixer } from '../audio/core.js';
 import { collectibleOf } from '../game/GameProject.js';
 import { Pane, grid } from './handheld/pane.js';
-import { C, fill, rr, drawKey, keyWidth } from './handheld/style.js';
+import { C, calm as still, fill, face, under, rr, drawKey, keyWidth } from './handheld/style.js';
 import { dome, pom, brim, cloth, band, button as wool, slider } from './handheld/clothes.js';
 import { drawText, textWidth, fitText } from './handheld/letters.js';
 import { movePicture, PIC } from './handheld/movePictures.js';
@@ -232,16 +232,17 @@ export class PauseOverlay {
       P.rows.forEach((row, r) => row.forEach((b, c) => { const a = P.at(r, c); Object.assign(b.style, { left: px(a.x - P.x), top: px(a.y - P.y + 20), width: px(P.colW), height: px(P.pitch) }); if (b.o.level) b.strand = { x: 104 * u, w: 90 * u }; }));
     }
     const state = P.rows.flat().map((b) => b.label + (b.o.on ? +!!b.o.on() : '') + (b.o.level ? b.o.level() : '')).join('|');
-    this.pane.draw(G.W, G.H, [lay, state, this.cur, drop, tip, title, this.kinds, P.moves && this._msig].join('~'), (g) => {
+    const drift = still() ? 0 : Math.floor(age / 260), bob = still() || hop < 200 ? 0 : [0, -1, -1, 0][Math.floor(hop / 260) % 4]; // the pattern wanders, the chosen line breathes
+    this.pane.draw(G.W, G.H, [lay, state, drift, bob, this.cur, drop, tip, title, this.kinds, P.moves && this._msig].join('~'), (g) => {
       g.save(); g.scale(P.k, P.k); g.translate(0, drop); const { x, y, w } = P, mid = Math.round(x + w / 2), hw = Math.min(w, 226);
-      cloth(g, x, y, w, P.height); dome(g, mid, y - 6, hw - 8, P.hat); pom(g, mid, y - P.hat - 11 - tip, 13); brim(g, mid - hw / 2 - 14, y - 18, hw + 28, 34); drawText(g, title, mid, y - 11, { size: 1.3, weight: 3.3, align: 'center' });
+      cloth(g, x, y, w, P.height, 18, this.page, drift); dome(g, mid, y - 6, hw - 8, P.hat); pom(g, mid, y - P.hat - 11 - tip, 13); brim(g, mid - hw / 2 - 14, y - 18, hw + 28, 34); drawText(g, title, mid, y - 11, { size: 1.3, weight: 3.3, align: 'center' });
       if (P.moves) this._drawMoves(g, x, y + 26, w);
       P.rows.forEach((row, r) => row.forEach((b, c) => {
-        const a = P.at(r, c), on = b === f, bh = Math.min(34, P.pitch - 1), ty = a.y + Math.round((bh - 5 - 14 * P.size) / 2), ink = on ? C.cream : C.ink; if (on) band(g, a.x - (c ? 4 : 12), a.y, P.colW + (c ? 8 : 16), bh);
+        const a = P.at(r, c), on = b === f, bh = Math.min(34, P.pitch - 1), ty = a.y + (on ? bob : 0) + Math.round((bh - 5 - 14 * P.size) / 2), ink = on ? C.cream : C.ink; if (on) { a.y += bob; band(g, a.x - (c ? 4 : 12), a.y, P.colW + (c ? 8 : 16), bh); }
         const room = (P.two && row.length < 2 ? P.w : P.colW) - 34 - (b.o.on ? 26 : 0) - (b.o.level ? 90 : 0); drawText(g, fitText(b.label, room, { size: P.size }), a.x + 20, ty, { size: P.size, color: ink });
         if (b.o.on) wool(g, a.x + P.colW - 30, a.y + (bh - 5) / 2, !!b.o.on(), on ? C.redDark : C.grey); if (b.o.level) slider(g, a.x + 104, a.y + Math.round((bh - 5) / 2), 90, b.o.level(), on);
       }));
-      if (this.kinds && this.page === 'main' && y + P.height + 40 < G.H / P.k) { const t = fitText(this.kinds, G.W - 80), tw = textWidth(t) + 32, ky = Math.round(G.H / P.k) - 30; fill(g, C.shade, rr(mid - tw / 2 + 1, ky + 3, tw, 24, 12)); fill(g, C.tealDark, rr(mid - tw / 2, ky, tw, 24, 12)); fill(g, C.teal, rr(mid - tw / 2, ky, tw, 21, 11)); drawText(g, t, mid, ky + 3, { align: 'center' }); }
+      if (this.kinds && this.page === 'main' && y + P.height + 40 < G.H / P.k) { const t = fitText(this.kinds, G.W - 80), tw = textWidth(t) + 32, ky = Math.round(G.H / P.k) - 30; under(g, rr(mid - tw / 2, ky, tw, 24, 12), 1, 3); fill(g, C.tealDark, rr(mid - tw / 2, ky, tw, 24, 12)); face(g, C.teal, rr(mid - tw / 2, ky, tw, 21, 11), 'knit'); drawText(g, t, mid, ky + 3, { align: 'center' }); }
       g.restore();
     });
   }

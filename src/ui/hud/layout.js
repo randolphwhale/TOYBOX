@@ -29,8 +29,8 @@
 // A member is visible when it is displayed, not visibility:hidden, larger than 2x2 px and either opaque (>= 0.05) or still
 // animating in (a fading-in widget pushes the stack from its first frame, so nothing slides under it).
 import { grid, settle, hudScale } from '../handheld/pane.js';
-const HYPE = 'body > div:has(> div > span[data-s])';
-const TIDE = 'body > div[style*="bottom: 118px"]';
+const HYPE = '.sm-hype .bx';
+const TIDE = '.sm-meters>div';
 
 export const REGION_INFO = {
   tl: 'top-left: hearts, counters, lives, rule counters, token / mount cards, race standings',
@@ -45,10 +45,10 @@ export const REGION_INFO = {
 const ZONES = {
   tl: { edge: 'top', start: 16, gap: 10, items: [['top', '.hud .hud-top'], ['token', '.hud .hx-token:not(.hide)'], ['stcard', '#ui .w6st .card'], ['sthold', '#ui .w6st .held'], ['dfcnt', '#ui .w7df .cnt'], ['r2item', '.r2-item', (e) => e.childElementCount > 0], ['r2list', '.r2-list', (e) => e.childElementCount > 0]] },
   tc: { edge: 'top', start: 12, gap: 8, items: [['timer', '.hud .hud-timer:not(.tb-hidden)'], ['rtimers', '.hud .hz-rtimers', (e) => e.childElementCount > 0], ['r2top', '.r2-top'], ['m2top', '.m2-top'], ['sc', '#ui .w6sc', (e) => !!e.querySelector('.card.on')], ['boss', '.hud .hx-boss'], ['wave', '.w3cs .wave.on'], ['strace', '#ui .w6st .race'], ['dfsl', '#ui .w7df .sl'], ['pptop', '#ui .w6pp.on .top'], ['hype', HYPE], ['hrbn', '#ui .w7hr .bn.on'], ['knack', '.hud .hz-knack'], ['toasts', '.hud .hud-toasts', () => true, true]] },
-  tr: { edge: 'top', start: 16, gap: 10, items: [['homeStat', '.hm-stat'], ['eye-host', '.hud .hx-host.hb-eye:not([hidden])'], ['pu', '.hud .hud-pu', (e) => e.childElementCount > 0], ['trip', '#ui .w7hub .trip'], ['right', '.hud .hx-right', (e) => [...e.children].some((c) => !c.classList.contains('tb-hidden'))], ['style', '#ui .w6sty.on'], ['quests', '.hud .hn-quests:not(.tb-hidden)'], ['stkt', '.stkt', () => true, true]] },
+  tr: { edge: 'top', start: 16, gap: 10, items: [['eye-host', '.hud .hx-host.hb-eye:not([hidden])'], ['pu', '.hud .hud-pu', (e) => e.childElementCount > 0], ['trip', '#ui .w7hub .trip'], ['right', '.hud .hx-right', (e) => [...e.children].some((c) => !c.classList.contains('tb-hidden'))], ['style', '#ui .w6sty.on'], ['quests', '.hud .hn-quests:not(.tb-hidden)'], ['stkt', '.stkt', () => true, true]] },
   bc: { edge: 'bottom', start: 16, gap: 10, items: [['spells', '.hud .hx-spells:not(.empty)'], ['vb', '#ui .vb:not(.off) .vb-top'], ['athsb', '#ui .ath .ath-sb'], ['athcard', '#ui .ath .ath-card'], ['meters', '.hud .hx-meters', (e) => e.childElementCount > 0], ['air', '.hud .hz-air.on.dock'], ['tide', TIDE], ['r2hint', '.r2-hint'], ['scpow', '#ui .w6scpow'], ['hubpr', '#ui .w7hub .pr.on'], ['dfhint', '#ui .w7df .hint'], ['dfdk', '#ui .w7df .dk'], ['hrpr', '#ui .w7hr .pr.on'], ['pppr', '#ui .w6pp .pr'], ['homeTool','.hm-tool'], ['homeAction','.hm-prompt'], ['dlg', '.hud .hn-dlg:not(.tb-hidden)'], ['homeMessages','.hm-toasts',e=>e.childElementCount>0]] },
-  bl: { edge: 'bottom', start: 16, gap: 10, items: [['host', '.hud .hx-host:not(.hb-eye):not([hidden])'], ['controls', '.hud .hud-controls:not(.fade)'], ['hints', '.hud .hx-hints', (e) => e.childElementCount > 0], ['chips', '.w3cs .chips', (e) => e.childElementCount > 0], ['o2', '.star-o2']] },
-  br: { edge: 'bottom', start: 16, gap: 10, items: [['tab', '.hud .hud-tabhint:not(.tb-hidden)'], ['weapon', '.hud .hx-weapon:not(.empty)'], ['wardrobe', '.hud .hx-wardrobe:not(.empty)'], ['gach', '#ui .w7ga .ch'], ['gahl', '#ui .w7ga .hl'], ['mods', '#ui .w6mods .strip', (e) => e.childElementCount > 0], ['stwh', '#ui .w6st .wh']] },
+  bl: { edge: 'bottom', start: 16, gap: 10, items: [['host', '.hud .hx-host:not(.hb-eye):not([hidden])'], ['controls', '.hud .hud-controls:not(.fade)'], ['hints', '.hud .hx-hints', (e) => e.childElementCount > 0], ['chips', '.w3cs .chips', (e) => e.childElementCount > 0], ['o2', '.sm-o2 .g']] },
+  br: { edge: 'bottom', start: 16, gap: 10, items: [['vhud', '.w3vh.on'], ['tab', '.hud .hud-tabhint:not(.tb-hidden)'], ['weapon', '.hud .hx-weapon:not(.empty)'], ['wardrobe', '.hud .hx-wardrobe:not(.empty)'], ['gach', '#ui .w7ga .ch'], ['gahl', '#ui .w7ga .hl'], ['mods', '#ui .w6mods .strip', (e) => e.childElementCount > 0], ['stwh', '#ui .w6st .wh']] },
 };
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const animating = (el) => { try { return (el.getAnimations?.() || []).some((a) => a.playState === 'running'); } catch (e) { return false; } };
@@ -125,7 +125,7 @@ export class HudLayout {
     this.last = now();
     const H = this.hud, de = document.documentElement, z = hudScale();
     if (z !== (this.zoom || 1)) { this.zoom = z; for (const [k, v] of this.vars) this.zoomed(k, v); }
-    const race = !!document.querySelector('#ui .r2'), match = !!document.querySelector('#ui .m2');
+    const race = !!document.querySelector('#ui :is(.r2,.kh)'), match = !!document.querySelector('#ui .m2');
     H.classList.toggle('hz-race', race); H.classList.toggle('hz-match', match);
     const cine = !!document.querySelector('#ui .w3cs.lb');
     H.classList.toggle('hz-cine', cine); document.documentElement.classList.toggle('hz-cine', cine); // body-level widgets (hype) hide too
@@ -169,8 +169,6 @@ export class HudLayout {
           const want = Math.min(Math.max(520, 340 * grid(true).u * z), vw * 0.56), y0 = y; y = under(vw / 2 - want / 2, vw / 2 + want / 2, 60); if (y !== y0) this.setVar(key, y + 'px');
           const r = room(160, want, 120);
           this.setVar('--hz-toast-x', Math.round(r.x) + 'px'); this.setVar('--hz-toast-w', Math.floor(r.width) + 'px'); this.setVar('--hz-toast-min', Math.ceil(r.fits ? 0 : r.below) + 'px');
-        } else if (slot === 'boss') { // the boss's bar moves aside for an open list of goals, rather than down over the fight
-          const r = room(60, Math.min(540, vw * 0.6), 220); this.setVar('--hz-boss-x', Math.round(r.x) + 'px'); this.setVar('--hz-boss-w', Math.floor(r.fits ? r.width : Math.min(300, vw * 0.6)) + 'px');
         }
         if (slot === 'stkt' && own.length) { y = under(vw - 230 * z, vw, 60); this.setVar(key, y + 'px'); }
         if (slot === 'stkt' && el && visible(el)) { const q = el.getBoundingClientRect(); side.push({ left: q.left, right: q.right, top: q.top, bottom: q.bottom, cx: (q.left + q.right) / 2 }); } // messages keep clear of a new sticker
@@ -179,6 +177,10 @@ export class HudLayout {
           continue;
         }
         let rc = el.getBoundingClientRect();
+        if (slot === 'boss') { // it steps aside a little rather than sink into the middle of the picture
+          const near = side.filter((q) => q.bottom > y && q.top < y + rc.height), left = Math.max(0, ...near.filter((q) => q.cx < vw / 2).map((q) => q.right)) + 8, right = Math.min(vw, ...near.filter((q) => q.cx >= vw / 2).map((q) => q.left)) - 8;
+          const x = right - left >= rc.width ? Math.max(left + rc.width / 2, Math.min(right - rc.width / 2, vw / 2)) : vw / 2; this.setVar('--hz-boss-x', Math.round(x) + 'px'); rc = el.getBoundingClientRect();
+        }
         if (zone === 'tc') {
           // still too wide for the gap: drop below whatever corner member it would touch
           for (let k = 0; k < 4; k++) {
@@ -211,7 +213,7 @@ export class HudLayout {
     }
     this.boxes = boxes;
     { const el = document.querySelector('#ui .kh .kh-hint'), rc = el && visible(el) && el.getBoundingClientRect(); // a kart's hint floats over the bottom edge, and over a long list of keys in its corner
-      this.setVar('--hz-khhint', Math.ceil(Math.max(ends.bc + 90, ...(rc ? bottom.filter((b) => b.zone !== 'bc' && b.left < rc.right && b.right > rc.left).map((b) => b.hi + 10) : []))) + 'px'); }
+      this.setVar('--hz-khhint', Math.ceil(Math.max(ends.bc + 8, ...(rc ? bottom.filter((b) => b.zone !== 'bc' && b.left < rc.right && b.right > rc.left).map((b) => b.hi + 10) : []))) + 'px'); }
     { const q = document.querySelector('.hud .hn-quests'); if (q) q.classList.toggle('clip', q.scrollHeight > q.clientHeight + 2); }
     // quest log: clip to the space above the bottom-right stack (weapon / editor hint)
     const qTop = parseFloat(this.vars.get('--hz-quests')) || 120;

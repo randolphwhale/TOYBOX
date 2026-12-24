@@ -4,6 +4,14 @@
 //   map: { button: key code } over the usual ones (A or X choose, B goes back); null takes a button out
 // What is already held when the panel opens does not count until it is let go. Going back waits for the button to be let go, so the game
 // underneath never sees it held.
+import { getFamily, setFamily } from './glyphs.js';
+// the hints name the controller's buttons while it is in use, and the keys again after a key or a click
+let before = 'km', heard = false;
+function inUse() {
+  if (getFamily() !== 'pad') { before = getFamily(); setFamily('pad'); }
+  if (heard || typeof window === 'undefined' || !window.addEventListener) return; heard = true;
+  for (const e of ['keydown', 'pointerdown']) window.addEventListener(e, () => { if (getFamily() === 'pad') setFamily(before); }, true);
+}
 export const PAD_KEYS = { 0: 'Enter', 1: 'Escape', 2: 'Enter', 4: 'ArrowLeft', 5: 'ArrowRight', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
 export function padKeys(feed, map = {}) {
   const keys = { ...PAD_KEYS, ...map }; let was = null;
@@ -18,7 +26,7 @@ export function padKeys(feed, map = {}) {
       }
       if (!was) { was = new Map([...now].map((c) => [c, false])); return; }
       const late = (c) => c === 'Escape' || c === 'Start';
-      for (const c of now) if (!was.has(c)) { was.set(c, true); if (!late(c)) feed(c, true); }
+      for (const c of now) if (!was.has(c)) { was.set(c, true); inUse(); if (!late(c)) feed(c, true); }
       for (const [c, live] of [...was]) if (!now.has(c)) { was.delete(c); if (live && late(c)) feed(c, true); if (live) feed(c, false); }
     },
   };

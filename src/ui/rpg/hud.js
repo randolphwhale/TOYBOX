@@ -4,6 +4,7 @@
 // Placement goes through ui/hud/layout.js (HudLayout.register: 'tl' slot rpg, 'tr' slot rpgq, 'bl' slot rpgfeed, 'br' slot rpgmini).
 // The journal opens on the 'journal' action when Bindings has one (requested in HOOKS3), else on G; its keycap comes from the glyph
 // helpers either way.
+import { mirror } from '../handheld/mirror.js';
 import * as THREE from 'three';
 import { ensureRpgCss } from './css.js';
 import { icon } from './icons.js';
@@ -20,6 +21,8 @@ const NOOP = { frame() {}, openBook() { return null; }, dispose() {}, el: null }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const _p = new THREE.Vector3();
+// a colour light enough to read on the dark edge that lettering over the picture has
+const light = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#fff'; const n = parseInt(m[1], 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * 0.6).toString(16).padStart(2, '0')).join(''); };
 export function journalCodes() {
   try { const c = getBindings()?.codesFor?.('journal', 'foot'); if (Array.isArray(c) && c.length) return c; } catch (e) {}
   return ['KeyG'];
@@ -47,16 +50,16 @@ export function createRpgHud(ctx, rpg) {
     <div class="rpg-card"><div class="rpg-lv"><small>LV</small><b>1</b><i></i></div>
       <div class="rpg-bars"><div class="rpg-hp"><div class="t"></div><div class="f"></div><span></span></div><div class="rpg-xp"><div class="f"></div></div>
       <div class="rpg-row"><div class="rpg-buffs"></div><span class="kh"></span></div></div></div>
-    <div class="rpg-quest hide"><h4>${icon('flag', 14)}<span class="qn"></span><svg class="arr" viewBox="0 0 24 24" style="margin-left:auto">${icon('arrow', 22).replace(/<\/?svg[^>]*>/g, '')}</svg></h4><p></p><div class="pr"><div class="bar"><i></i></div><span class="pn"></span><span class="d"></span></div></div>
-    <div class="rpg-feed"></div><div class="rpg-banner"><b></b><span></span></div><div class="rpg-nums"></div><div class="rpg-badges"></div>`;
-  host.appendChild(root);
+    <div class="rpg-quest hide"><h4>${icon('flag', 14)}<span class="qn"></span><i class="arr"></i></h4><p></p><div class="pr"><div class="bar"><i></i></div><span class="pn"></span><span class="d"></span></div></div>
+    <div class="rpg-feed"></div><div class="rpg-banner"><b></b><span></span></div><div class="rpg-float hh-keep"><div class="rpg-nums"></div><div class="rpg-badges"></div></div>`;
+  host.appendChild(root); const float = root.querySelector('.rpg-float'), drawn = mirror(root, { hud: true }), over = mirror(float, { hud: true }); // what follows the figures moves on every picture, so it is drawn by itself
   const $ = (s) => root.querySelector(s);
   const el = { lv: $('.rpg-lv'), lvN: $('.rpg-lv b'), pts: $('.rpg-lv i'), hp: $('.rpg-hp'), hpF: $('.rpg-hp .f'), hpT: $('.rpg-hp .t'), hpS: $('.rpg-hp span'), xpF: $('.rpg-xp .f'),
     buffs: $('.rpg-buffs'), kh: $('.rpg-row .kh'), q: $('.rpg-quest'), qn: $('.rpg-quest .qn'), qp: $('.rpg-quest p'), qbar: $('.rpg-quest .bar i'), qpn: $('.rpg-quest .pn'), qd: $('.rpg-quest .d'), arr: $('.rpg-quest .arr'),
     feed: $('.rpg-feed'), ban: $('.rpg-banner'), banB: $('.rpg-banner b'), banS: $('.rpg-banner span'), nums: $('.rpg-nums'), badges: $('.rpg-badges') };
   let mini = null;
-  if (rpg.cfg.minimap) { mini = document.createElement('canvas'); mini.className = 'rpg-mini'; mini.width = 150; mini.height = 150; root.appendChild(mini); }
-  el.kh.innerHTML = journalKeyHTML() + ' Journal';
+  if (rpg.cfg.minimap) { mini = document.createElement('canvas'); mini.className = 'rpg-mini'; mini.width = 150; mini.height = 150; float.appendChild(mini); }
+  el.kh.innerHTML = journalKeyHTML() + icon('book', 16);
   const S = rpg.state, R = rpg.R;
   let lastLv = S.lvl, lastKey = '', banT = 0, bookOpen = null;
   const numPool = [], badgePool = new Map();
@@ -102,11 +105,11 @@ export function createRpgHud(ctx, rpg) {
       let fx = Math.sin(p.yaw || 0), fz = Math.cos(p.yaw || 0);
       const c3 = cam?.camera; if (c3?.getWorldDirection) { c3.getWorldDirection(_p); const l = Math.hypot(_p.x, _p.z); if (l > 1e-4) { fx = _p.x / l; fz = _p.z / l; } }
       const a = Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz); // clockwise from straight ahead (screen up)
-      el.arr.style.display = ''; el.arr.style.transform = `rotate(${(a * 180) / Math.PI}deg)`; el.qd.textContent = d > 2 ? Math.round(d) + ' m' : 'here';
+      el.arr.style.display = ''; el.arr.style.setProperty('--hh-v', Math.round((a * 36) / Math.PI) * 5 - 90); el.qd.textContent = d > 2 ? Math.round(d) + ' m' : 'here';
     } else { el.arr.style.display = 'none'; el.qd.textContent = ''; }
   }
   function feedFrame(dt) {
-    while (R.feed.length) { const f = R.feed.shift(); const d = document.createElement('div'); d.textContent = f.text; d.style.color = f.color || '#fff'; d._t = 0; el.feed.prepend(d); while (el.feed.childElementCount > 6) el.feed.lastChild.remove(); }
+    while (R.feed.length) { const f = R.feed.shift(); const d = document.createElement('div'); d.textContent = f.text; d.style.color = light(f.color); d._t = 0; el.feed.prepend(d); while (el.feed.childElementCount > 6) el.feed.lastChild.remove(); }
     for (const d of [...el.feed.children]) { d._t = (d._t || 0) + dt; if (d._t > 3.2 && !d.classList.contains('out')) d.classList.add('out'); if (d._t > 3.7) d.remove(); }
   }
   function bannerFrame(dt) {
@@ -153,10 +156,9 @@ export function createRpgHud(ctx, rpg) {
   }
   function miniFrame() {
     if (!mini) return; const g = mini.getContext('2d'); const p = ctx.player; if (!g || !p) return;
-    const M = rpg.map; const sc = 150 / 60; g.clearRect(0, 0, 150, 150); g.fillStyle = '#1c2236'; g.fillRect(0, 0, 150, 150);
-    g.save(); g.translate(75, 75);
+    const M = rpg.map; const sc = 150 / 60; g.clearRect(0, 0, 150, 150); g.save(); g.fillStyle = '#5b3a2b'; g.beginPath(); g.arc(75, 75, 74, 0, 7); g.fill(); g.fillStyle = '#fff8e6'; g.beginPath(); g.arc(75, 75, 71, 0, 7); g.fill(); g.fillStyle = '#8fc6e8'; g.beginPath(); g.arc(75, 75, 64, 0, 7); g.fill(); g.clip(); g.translate(75, 75);
     const toS = (x, z) => [(x - p.pos.x) * sc, (z - p.pos.z) * sc];
-    const fog = rpg.fog(); g.fillStyle = '#5a7a4a';
+    const fog = rpg.fog(); g.fillStyle = '#6cc24a';
     for (let cz = 0; cz < M.nz; cz++) for (let cx = 0; cx < M.nx; cx++) { if (rpg.cfg.fog && !fog[cz * M.nx + cx]) continue; const [x, y] = toS(M.x0 + cx * M.cell, M.z0 + cz * M.cell); if (x > 80 || y > 80 || x < -80 - M.cell * sc || y < -80 - M.cell * sc) continue; g.fillRect(x, y, M.cell * sc + 0.5, M.cell * sc + 0.5); }
     for (const pin of rpg.pins()) { const [x, y] = toS(pin.pos.x, pin.pos.z); if (Math.hypot(x, y) > 72) continue; g.fillStyle = pin.kind === 'quest' || pin.kind === 'ready' ? '#7dff9a' : pin.kind === 'giver' ? '#ffd23f' : pin.kind === 'chest' ? '#ffb02e' : '#9fe6ff'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }
     g.rotate(-(p.yaw || 0) + Math.PI); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(-5, 6); g.closePath(); g.fill(); g.restore();
@@ -174,7 +176,7 @@ export function createRpgHud(ctx, rpg) {
       return bookOpen;
     },
     get book() { return bookOpen; },
-    dispose() { removeEventListener('keydown', onKey); try { bookOpen?.close?.(); } catch (e) {} root.remove(); },
+    dispose() { removeEventListener('keydown', onKey); try { bookOpen?.close?.(); } catch (e) {} over.stop(); drawn.stop(); root.remove(); },
   };
   return api;
 }

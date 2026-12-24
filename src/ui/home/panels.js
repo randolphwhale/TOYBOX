@@ -3,6 +3,7 @@
 // Every panel is a DOM card with keyboard focus through menunav.domNav (a uiStack modal: the mouse is free, the world waits, Esc
 // closes it); hints are glyphs from the player's bindings. H.panelOpen names the open panel (the HUD, tools and interact stay
 // quiet meanwhile). Headless (node tests): no DOM, the openers only record H.panels.last and return.
+import { mirror, units } from '../handheld/mirror.js';
 import { domNav, hintHTML } from '../hud/menunav.js';
 import { makeThumbnail, peekThumbnail } from '../../gfx/thumbnails.js';
 import { ensureHomeCss } from './decorui.js';
@@ -13,26 +14,15 @@ const hex = (c) => '#' + ((c ?? 0xc48a52) >>> 0).toString(16).padStart(6, '0');
 const WHEN = { any: 'any time', dawn: 'at dawn', day: 'by day', dusk: 'at dusk', night: 'at night' };
 const WXL = { any: '', clear: ', clear skies', rain: ', in rain', storm: ', in storms', snow: ', in snow', fog: ', in fog' };
 const CSS = `
-.hm-back{position:fixed;inset:0;background:#2a1a1055;display:flex;align-items:center;justify-content:center;z-index:60;pointer-events:auto;font:600 14px/1.3 system-ui,sans-serif;color:#4a3020}
-.hm-pn{width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column;background:#fff8ea;border:3px solid #c48a52;border-radius:20px;box-shadow:0 12px 40px #0006;overflow:hidden}
-.hm-pn .hh{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#f2e2c4;border-bottom:2px solid #e2cba4}
-.hm-pn .hh .t{font:900 20px system-ui;color:#7a4a20}.hm-pn .hh .r{margin-left:auto;font-weight:800}
-.hm-pn .tabs{display:flex;gap:4px;padding:6px 12px 0}
-.hm-pn .tabs button{border:0;border-radius:10px 10px 0 0;padding:6px 12px;background:#ead8b8;font:800 13px system-ui;color:#5a3a20;cursor:pointer}
-.hm-pn .tabs button.on{background:#c48a52;color:#fff}
-.hm-pn .bd{padding:10px 14px;overflow:auto;flex:1}
-.hm-pn .ft{padding:6px 14px;border-top:1px dashed #e2cba4;font-size:12px;display:flex;gap:8px;align-items:center}
-.hm-pn button.b{border:0;border-radius:10px;padding:5px 11px;background:#7fc65a;color:#fff;font:800 13px system-ui;cursor:pointer}
-.hm-pn button.b.alt{background:#c4a074}.hm-pn button.b:disabled{opacity:.4;cursor:default}
-.hm-row{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:10px}.hm-row:nth-child(odd){background:#fbf0dc}
-.hm-row img,.hm-row .sw,.hm-row .dot{width:42px;height:42px;border-radius:8px;object-fit:contain;flex:0 0 auto}
-.hm-row .dot{display:flex;align-items:center;justify-content:center;font:900 16px system-ui;color:#fff}
-.hm-row .nm{flex:1}.hm-row .nm small{display:block;color:#8a6a4a;font-weight:600}.hm-row .pr{font-weight:900;min-width:70px;text-align:right}
-.hm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
-.hm-cell{border:2px solid #e2cba4;border-radius:10px;padding:5px;font-size:12px;text-align:center;background:#fffdf6}
-.hm-cell.got{border-color:#7fc65a;background:#f2fbe8}.hm-cell .sw{height:8px;border-radius:4px;margin-bottom:3px}
-.hm-say{background:#fffdf6;border:2px solid #e2cba4;border-radius:14px;padding:10px 12px;font-size:15px;margin:6px 0}
-.hm-hearts{color:#e84a6a;letter-spacing:1px}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.hm-back{position:fixed;inset:0;display:grid;place-items:center;z-index:60;pointer-events:auto;color:#5b3a2b;font-size:15u;--hh:veil #1c2450 .4} .hm-back *{box-sizing:border-box} .hm-back button{border:0;background:none;color:inherit;cursor:pointer}
+.hm-pn{width:min(470u,97vw);max-height:min(346u,97vh);display:flex;flex-direction:column;padding:12u 17u 13u;--hh:sheet leaf paper 0} .hm-pn .hh{display:flex;align-items:center;gap:9u;padding-bottom:6u;--hh:line} .hm-pn .hh .t{font-size:20u;font-weight:800} .hm-pn .hh .r{margin-left:auto;font-size:15u;color:#8f6d5b}
+.hm-pn .tabs{display:flex;gap:3u;padding:6u 0 0;flex-wrap:wrap} .hm-pn .tabs button{padding:3u 9u 7u;font-size:14.5u;--hh:btn #f3dfb6 7} .hm-pn .tabs button.on{color:#fff;--hh:btn pink 7} .hm-pn .tabs button.tb-navfocus{--hh:btn #f3dfb6 7 | chosen gold 7} .hm-pn .tabs button.on.tb-navfocus{--hh:btn pink 7 | chosen gold 7}
+.hm-pn .bd{padding:7u 13u 5u 2u;overflow:auto;flex:1;min-height:0} .hm-pn .bd p{margin:5u 0;line-height:1.12;color:#8f6d5b} .hm-pn .bd p b{font-weight:400;color:#c4283f} .hm-pn .bd h3{margin:9u 0 4u;font-size:16u;font-weight:800} .hm-pn .ft{padding:5u 0 0;font-size:13.5u;color:#8f6d5b;min-height:19u} .hm-pn .ft .tb-hintbar{justify-content:flex-start;gap:2u 11u;font-size:13.5u}
+.hm-pn button.b{padding:4u 11u 8u;color:#fff;font-size:15u;white-space:nowrap;--hh:btn leaf 7} .hm-pn button.b.alt{color:#5b3a2b;--hh:btn #f3dfb6 7} .hm-pn button.b.tb-navfocus{--hh:btn leaf 7 | chosen gold 7} .hm-pn button.b.alt.tb-navfocus{--hh:btn #f3dfb6 7 | chosen gold 7} .hm-pn button.b:disabled{opacity:.4;cursor:default} .hm-pn .acts{display:flex;gap:6u;margin-top:7u;flex-wrap:wrap}
+.hm-row{display:flex;align-items:center;gap:7u;padding:4u 8u 8u 6u;margin-bottom:4u;--hh:card #fffaf0 paper 7} .hm-row img,.hm-row .dot{width:30u;height:30u;object-fit:contain;flex:none} .hm-row img.sw{object-fit:cover} .hm-row .dot{display:grid;place-items:center;font-size:0;--hh-text:none;--hh:badge bg} .hm-row .nm{flex:1;min-width:0;font-size:15.5u} .hm-row .nm b{font-weight:400} .hm-row .nm small{display:block;color:#8f6d5b;font-size:13u;line-height:1.06;margin-top:1u} .hm-row .pr{font-size:15u;text-align:right;white-space:nowrap}
+.hm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98u,1fr));gap:5u} .hm-cell{padding:5u 5u 9u;font-size:13u;line-height:1.05;text-align:center;color:#8f6d5b;--hh:card #fffaf0 paper 6} .hm-cell b{font-weight:400;font-size:14.5u;color:#5b3a2b} .hm-cell small{font-size:12.5u} .hm-cell.got{--hh:card #d5f2c0 paper 6} .hm-cell .sw{width:20u;height:20u;margin:0 auto 3u;--hh:badge bg}
+.hm-say{padding:8u 12u 12u;font-size:16u;line-height:1.15;margin:4u 0 6u;--hh:card #fff3d6 paper 8} .hm-say b{font-weight:400;color:#c4283f} .hm-hearts{color:#d1335b;font-size:13u} .hm-pn .who{color:#8f6d5b;font-size:14u}
 `;
 
 export function attachHomePanels(H) {
@@ -44,13 +34,13 @@ export function attachHomePanels(H) {
   const stub = (name) => (...a) => { P.last = name; P.lastArgs = a; return null; };
   if (!hasDom()) { for (const n of ['shop', 'museum', 'villagerTalk', 'seedPicker', 'storage', 'log', 'board', 'mail', 'choose']) P[n] = stub(n); P.closeAll = () => {}; return P; }
   const d = document; ensureHomeCss(d);
-  if (!d.getElementById('hm-pcss')) { const s = d.createElement('style'); s.id = 'hm-pcss'; s.textContent = CSS; d.head?.appendChild(s); }
+  if (!d.getElementById('hm-pcss')) { const s = d.createElement('style'); s.id = 'hm-pcss'; s.textContent = units(CSS); d.head?.appendChild(s); }
   const V = () => H.village;
   const thumb = (f) => { const def = ctx.registry?.getDef?.(f.part); if (!def) return ''; let u = peekThumbnail(def.id); if (u === undefined) { try { u = makeThumbnail(def, null); } catch (e) { u = ''; } } return u || ''; };
   const icon = (idd, info) => {
     const k = kindOf(idd);
     if (k === 'furniture' && info?.f) { const u = thumb(info.f); return u ? `<img src="${u}" alt="">` : `<span class="dot" style="background:${hex(info.f.accent)}">▣</span>`; }
-    if (k === 'finish') return `<span class="sw" style="background:url(${finishSwatch(idd.slice(2)) || ''}) center/cover"></span>`;
+    if (k === 'finish') return `<img class="sw" alt="" src="${finishSwatch(idd.slice(2)) || ''}">`;
     const x = info || itemInfo(idd) || {}; const sym = { fish: '≈', bug: '✱', find: '◆', crop: '❀', seed: '•', good: '●', junk: '∅' }[k] || '?';
     return `<span class="dot" style="background:${hex(x.color ?? 0xc48a52)}">${sym}</span>`;
   };
@@ -58,7 +48,7 @@ export function attachHomePanels(H) {
   function open(name, o) {
     P.closeAll(); P.last = name;
     const back = d.createElement('div'); back.className = 'hm-back'; back.setAttribute('data-home', 'panel-' + name);
-    const pn = d.createElement('div'); pn.className = 'hm-pn'; back.appendChild(pn); (d.getElementById('ui') || d.body).appendChild(back);
+    const pn = d.createElement('div'); pn.className = 'hm-pn'; back.appendChild(pn); (d.getElementById('ui') || d.body).appendChild(back); const drawn = mirror(back);
     let tab = o.tabs?.[0]?.[0] || null; let nav = null; let closed = false;
     const api = {
       name, el: back,
@@ -73,7 +63,7 @@ export function attachHomePanels(H) {
       close() {
         if (closed) return; closed = true; try { nav?.stop(); } catch (e) {} nav = null;
         globalThis.removeEventListener('keydown', onKey, true); globalThis.removeEventListener('keyup', onKeyUp, true);
-        back.remove(); if (P.open === api) P.open = null; if (H.panelOpen === name) H.panelOpen = null;
+        drawn.stop(); back.remove(); if (P.open === api) P.open = null; if (H.panelOpen === name) H.panelOpen = null;
         try { o.onClose?.(); } catch (e) { console.error(e); } H.hud?.dirty();
       },
       setTab(t) { tab = t; api.render(); nav?.focus(pn.querySelector('.tabs button.on'), false); },
@@ -106,7 +96,7 @@ export function attachHomePanels(H) {
           return `<div class="hm-row">${it.kind === 'tool' ? '<span class="dot" style="background:#5a8ac8">⚒</span>' : icon(it.id, info)}<span class="nm">${esc(it.name)}<small>${esc(it.f?.desc || info?.fact || (it.kind === 'seed' ? (itemInfo(it.id)?.special || 'Plant in a garden bed') : it.kind === 'tool' ? 'A tool for cosy life' : ''))}${have ? ` · you have ${have}` : ''}</small></span><span class="pr">✦ ${it.price}</span><button class="b" data-a="buy" data-v="${i}" ${own || !H.canAfford(it.price) ? 'disabled' : ''}>${own ? 'Owned' : 'Buy'}</button></div>`; }).join('');
       }
       const hot = c.hot(); const items = H.bag.list((idd) => ['fish', 'bug', 'find', 'crop', 'good', 'junk', 'furniture'].includes(kindOf(idd)));
-      return `<p>Hot item today: <b>${esc(itemInfo(hot)?.name || hot)}</b> sells for 1.5x!</p>` + (items.length ? items.map((x) => { const pr = c.price(x.id); return `<div class="hm-row">${icon(x.id, H.infoOf(x.id))}<span class="nm">${esc(H.nameOf(x.id))}<small>x${x.n}${x.id === hot ? ' · HOT' : ''}</small></span><span class="pr">✦ ${pr}</span><button class="b alt" data-a="sell" data-v="${esc(x.id)}" ${pr > 0 ? '' : 'disabled'}>Sell 1</button><button class="b alt" data-a="sellall" data-v="${esc(x.id)}" ${pr > 0 && x.n > 1 ? '' : 'disabled'}>All</button></div>`; }).join('') : '<p>Nothing to sell. Go fishing, bug catching or digging!</p>');
+      return `<p>Hot item today: <b>${esc(itemInfo(hot)?.name || hot)}</b> sells for 1.5x!</p>` + (items.length ? items.map((x) => { const pr = c.price(x.id); return `<div class="hm-row">${icon(x.id, H.infoOf(x.id))}<span class="nm">${esc(H.nameOf(x.id))}<small>x${x.n}${x.id === hot ? ' · hot' : ''}</small></span><span class="pr">✦ ${pr}</span><button class="b alt" data-a="sell" data-v="${esc(x.id)}" ${pr > 0 ? '' : 'disabled'}>Sell 1</button><button class="b alt" data-a="sellall" data-v="${esc(x.id)}" ${pr > 0 && x.n > 1 ? '' : 'disabled'}>All</button></div>`; }).join('') : '<p>Nothing to sell. Go fishing, bug catching or digging!</p>');
     },
     click: (a, v, api) => {
       if (a === 'buy') { const it = c.stock()[+v]; const r = it ? c.buy(it) : 'Gone'; H.toast(r === 'ok' ? `Bought ${it.name}${it.kind === 'furniture' ? ' (in storage: decorate to place it)' : ''}` : r); }
@@ -147,9 +137,9 @@ export function attachHomePanels(H) {
           const items = H.bag.list((idd) => !idd.startsWith('w:'));
           return `<div class="hm-say">What will you give ${esc(c.name)}? (${esc(c.P.label)} folk love ${esc(c.P.loves.join(', '))} things.)</div>` + (items.length ? items.map((x) => `<div class="hm-row">${icon(x.id, H.infoOf(x.id))}<span class="nm">${esc(H.nameOf(x.id))}<small>x${x.n}</small></span><button class="b" data-a="give" data-v="${esc(x.id)}">Give</button></div>`).join('') : '<p>Your pockets are empty.</p>') + '<button class="b alt" data-a="back">Back</button>';
         }
-        return `<div style="color:#8a6a4a">${esc(c.P.label)} · ${esc(ACTIVITIES[c.act] || '')}</div><div class="hm-say">${esc(line)}</div>
+        return `<div class="who">${esc(c.P.label)} · ${esc(ACTIVITIES[c.act] || '')}</div><div class="hm-say">${esc(line)}</div>
           ${r && !r.done ? `<div class="hm-row"><span class="nm"><b>Request: ${esc(REQUEST_LABEL[r.kind] || r.kind)}</b><small>${esc(r.text)} (Reward ✦ ${r.reward}) · ${esc(st.text || '')}</small></span><button class="b" data-a="hand" ${st.ok ? '' : 'disabled'}>${st.take ? 'Hand over' : 'Done!'}</button></div>` : r?.done ? '<div class="hm-row"><span class="nm">Thanks again for your help today!</span></div>' : ''}
-          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="b" data-a="chat">Chat</button><button class="b" data-a="gift">Give a gift</button><button class="b alt" data-a="bye">Goodbye</button></div>`;
+          <div class="acts"><button class="b" data-a="chat">Chat</button><button class="b" data-a="gift">Give a gift</button><button class="b alt" data-a="bye">Goodbye</button></div>`;
       },
       click: (a, v, api) => {
         if (a === 'chat') line = V()?.chat?.(c) || '...';
@@ -212,7 +202,7 @@ export function attachHomePanels(H) {
   });
   P.choose = (title, opts, cb) => open('choose', {
     title,
-    body: () => `<div style="display:flex;gap:8px;flex-wrap:wrap">${opts.map(([id, l]) => `<button class="b" data-a="pick" data-v="${esc(id)}">${esc(l)}</button>`).join('')}</div>`,
+    body: () => `<div class="acts">${opts.map(([id, l]) => `<button class="b" data-a="pick" data-v="${esc(id)}">${esc(l)}</button>`).join('')}</div>`,
     click: (a, v, api) => { if (a === 'pick') { api.close(); cb?.(v); } },
   });
   return P;

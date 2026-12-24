@@ -1,22 +1,21 @@
 // Cut paper: a cream flag for the interact key, a sheet laid over a yellow one for talking, a red ribbon for names and choices.
-import { C, fill, rr, poly, turned, drawKey, keyWidth } from './style.js';
+import { C, fill, face, under, edges, material, tone, rr, poly, turned, scallops, drawKey, keyWidth } from './style.js';
 import { drawText, textWidth, chars } from './letters.js';
 
-const under = (g, shape, x = 2, y = 3) => { g.save(); g.translate(x, y); fill(g, C.shade, shape); g.restore(); };
 // ---- the flag over a thing Lad can use: the key and one word. The point of the flag is at the bottom middle of the drawing
 export const flagSize = (key, word) => ({ w: Math.ceil(keyWidth(key) + textWidth(word, { size: 1.1 }) + 34), h: 44 });
 export function flag(g, key, word, near = 0) {
   const { w } = flagSize(key, word), W = w - 6, kw = keyWidth(key);
   turned(g, w / 2, 17 - near, -0.03, () => {
     const a = W / 2, h = 14, s = poly([-a, -h], [a, -h + 1], [a - 6, 1], [a, h], [6, h], [0, h + 8], [-6, h], [-a, h - 1]);
-    under(g, s); fill(g, C.cream, s); drawKey(g, key, -a + 5, -10); drawText(g, word, -a + 11 + kw, -8, { size: 1.1, color: C.ink });
+    under(g, s); face(g, C.cream, s, 'paper'); drawKey(g, key, -a + 5, -10); drawText(g, word, -a + 11 + kw, -8, { size: 1.1, color: C.ink });
   });
 }
 // ---- what somebody says or feels in passing: a torn-off note
 export function noteSize(lines, big) { const size = big ? 1.4 : 1; return { w: Math.ceil(Math.max(12, ...lines.map((l) => textWidth(l, { size })))) + 24, h: lines.length * (big ? 24 : 18) + 27 }; }
 export function note(g, lines, { big = false, color = C.ink } = {}) {
   const { w, h } = noteSize(lines, big), W = w - 4, H = h - 12, m = w / 2, s = poly([2, 3], [W - 1, 1], [W, H], [m + 6, H], [m, H + 8], [m - 5, H], [0, H + 1]);
-  under(g, s); fill(g, C.cream, s); lines.forEach((l, i) => drawText(g, l, m - 1, 9 + i * 18, { size: big ? 1.4 : 1, color, align: 'center', weight: big ? 3.4 : 3 }));
+  under(g, s); face(g, C.cream, s, 'paper'); lines.forEach((l, i) => drawText(g, l, m - 1, 9 + i * 18, { size: big ? 1.4 : 1, color, align: 'center', weight: big ? 3.4 : 3 }));
 }
 
 // ---- the text box. Text comes as segments { t, fx, color }; every letter knows where it stands, so the box never moves while it is typed
@@ -46,28 +45,28 @@ export function drawWords(g, items, x, y, pitch, shown, t) {
   }
 }
 // the sheet: x, y, w, h of the cream paper; tilt turns the yellow sheet behind it
-export function sheet(g, x, y, w, h, tilt = 0.018) {
+export function sheet(g, x, y, w, h, tilt = 0.018, { back = C.goldMid, motif = 'paper', drift = 0 } = {}) { // back: the scalloped sheet behind; motif: what is pressed into the front
   const s = poly([x + 4, y + 2], [x + w - 3, y - 2], [x + w + 1, y + h - 1], [x, y + h + 2]);
-  turned(g, x + w / 2, y + h / 2, tilt, () => { under(g, (c) => c.rect(-w / 2 - 4, -h / 2 - 3, w + 8, h + 7), 2, 5); fill(g, C.goldMid, (c) => c.rect(-w / 2 - 5, -h / 2 - 4, w + 10, h + 9)); });
-  fill(g, '#d98f1c', poly([x + 2, y + h + 3], [x + w + 1, y + h], [x + w + 1, y + h + 2], [x + 2, y + h + 5])); fill(g, C.cream, s);
+  turned(g, x + w / 2, y + h / 2, tilt, () => { const b = scallops(-w / 2 - 3.5, -h / 2 - 2.5, w + 7, h + 6, 3.6); under(g, b, 2, 4); face(g, back, b, 'paper'); });
+  fill(g, tone(back, -0.22), poly([x + 2, y + h + 3], [x + w + 1, y + h], [x + w + 1, y + h + 2], [x + 2, y + h + 5])); face(g, C.cream, s, 'paper'); if (motif !== 'paper') material(g, s, motif, drift, C.cream);
 }
 // a name on a ribbon with a notched end. Returns its width
 export function ribbon(g, x, y, text, { color = C.red, dark = C.redDark, size = 1, left = 11, tilt = -0.02 } = {}) {
   const w = Math.ceil(textWidth(text, { size })) + left + 23, h = 23, s = (o) => poly([o, 0], [w, 0], [w - 9, h / 2], [w, h], [o, h]);
-  turned(g, x, y, tilt, () => { under(g, s(0)); fill(g, dark, s(0)); g.save(); g.beginPath(); s(0)(g); g.clip(); fill(g, color, (c) => c.rect(0, 0, w, h - 3)); g.restore(); drawText(g, text, left, 4, { size, color: C.cream }); });
+  turned(g, x, y, tilt, () => { under(g, s(0)); fill(g, dark, s(0)); g.save(); g.beginPath(); s(0)(g); g.clip(); fill(g, color, (c) => c.rect(0, 0, w, h - 3)); g.restore(); edges(g, s(0)); drawText(g, text, left, 4, { size, color: C.cream }); });
   return w;
 }
 // a round scrap beside the name for a feeling; the smile is a little yellow face
-export function scrap(g, x, y, sign, color = C.red) { const w = Math.max(24, textWidth(sign, { size: 1.1 }) + 14), s = (c) => c.roundRect(-w / 2, -12, w, 24, 12); turned(g, x + w / 2, y, 0.08, () => { under(g, s); const face = sign === '\u263a'; fill(g, face ? C.gold : C.cream, s); drawText(g, sign, 0, face ? -7 : -8, { size: 1.1, color: face ? C.ink : color, align: 'center', weight: 3.4 }); }); }
+export function scrap(g, x, y, sign, color = C.red) { const w = Math.max(24, textWidth(sign, { size: 1.1 }) + 14), s = (c) => c.roundRect(-w / 2, -12, w, 24, 12); turned(g, x + w / 2, y, 0.08, () => { under(g, s); const smile = sign === '\u263a'; face(g, smile ? C.gold : C.cream, s, 'paper'); drawText(g, sign, 0, smile ? -7 : -8, { size: 1.1, color: smile ? C.ink : color, align: 'center', weight: 3.4 }); }); }
 // answers: a small sheet of its own, the chosen one on a ribbon
 export const CHOICE_H = 27;
 export function choices(g, x, y, w, list, at, key) {
   const h = list.length * CHOICE_H + 11; sheet(g, x, y, w, h, -0.02);
   list.forEach((label, i) => {
     const Y = y + 6 + i * CHOICE_H, on = i === at, s = poly([x - 8, Y], [x + w + 9, Y], [x + w, Y + CHOICE_H / 2 - 1], [x + w + 9, Y + CHOICE_H - 2], [x - 8, Y + CHOICE_H - 2]);
-    if (on) { under(g, s); fill(g, C.redDark, s); g.save(); g.beginPath(); s(g); g.clip(); fill(g, C.red, (c) => c.rect(x - 8, Y, w + 18, CHOICE_H - 5)); g.restore(); }
+    if (on) { under(g, s); fill(g, C.redDark, s); g.save(); g.beginPath(); s(g); g.clip(); fill(g, C.red, (c) => c.rect(x - 8, Y, w + 18, CHOICE_H - 5)); g.restore(); edges(g, s); }
     drawText(g, label, x + 14, Y + 5, { size: 1.05, color: on ? C.cream : C.ink });
   });
 }
 // more to read: a teal corner that nods
-export const more = (g, x, y, up) => { fill(g, C.tealDark, poly([x, y + 2 - up], [x + 16, y + 2 - up], [x + 8, y + 13 - up])); fill(g, C.teal, poly([x, y - up], [x + 16, y - up], [x + 8, y + 11 - up])); };
+export const more = (g, x, y, up) => { fill(g, C.tealDark, poly([x, y + 2 - up], [x + 16, y + 2 - up], [x + 8, y + 13 - up])); face(g, C.teal, poly([x, y - up], [x + 16, y - up], [x + 8, y + 11 - up])); };

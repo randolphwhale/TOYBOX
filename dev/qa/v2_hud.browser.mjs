@@ -65,20 +65,20 @@ async function scenario(size) {
     ov = await overlaps(); metrics[`overlaps_${tag}`] = ov.length; ok(ov.length === 0, `${tag} busy: no HUD overlaps ${JSON.stringify(ov)}`);
     const busy = await pg.evaluate(() => ({
       knack: document.querySelector('.hz-knack.on')?.textContent || '', rt: document.querySelector('.hz-rtimer')?.textContent || '', rc: document.querySelector('.hud-count.rule')?.textContent || '',
-      timer: !document.querySelector('.hud-timer').classList.contains('tb-hidden'), boss: document.querySelector('.hx-boss.on .hb-sub')?.textContent || '', notches: document.querySelectorAll('.hx-boss .hb-notches i').length,
+      timer: !document.querySelector('.hud-timer').classList.contains('tb-hidden'), boss: document.querySelector('.hx-boss.on .hh-text')?.textContent || '', notches: app.hud.widgets.find((w) => w.st)?.st.phases.length,
       overlayPills: [...document.querySelectorAll('.tbr .tm, .tbr .cn')].some((e) => getComputedStyle(e).display !== 'none'),
     }));
     ok(/New move/i.test(busy.knack) && /Wall Kick/.test(busy.knack), `${tag} knack badge shows the move (${busy.knack.slice(0, 40)})`);
     ok(/Bridge/.test(busy.rt) && /0:2\d/.test(busy.rt), `${tag} rule countdown drawn in the top-centre stack (${busy.rt})`);
     ok(/Gems/.test(busy.rc) && /3 \/ 5/.test(busy.rc), `${tag} rule counter "Show on HUD" in the counters row (${busy.rc})`);
     ok(busy.timer, `${tag} level time limit counts down`);
-    ok(busy.boss === 'Warden of the Summit' && busy.notches === 2, `${tag} boss bar subtitle + phase notches`);
+    ok(/Warden of the Summit/.test(busy.boss) && busy.notches === 2, `${tag} boss bar subtitle + phase notches`);
     ok(!busy.overlayPills, `${tag} logic/overlay.js pills step aside (no double timer)`);
     // boss phase + defeat
     await pg.evaluate(() => { const c = app.world.ctx; c.bossBar.update(6); });
     await sleep(200); ok(await pg.evaluate(() => document.querySelector('.hx-boss').classList.contains('phase')), `${tag} crossing a phase notch flashes the bar`);
     await pg.evaluate(() => app.world.ctx.bossBar.update(0)); await sleep(500); await shot('03_boss_defeated');
-    ok(await pg.evaluate(() => document.querySelector('.hx-boss').classList.contains('dead') && getComputedStyle(document.querySelector('.hx-boss .hb-stamp')).opacity > 0.5), `${tag} boss bar stamps Defeated!`);
+    ok(await pg.evaluate(() => document.querySelector('.hx-boss').classList.contains('dead') && /Defeated!/.test(document.querySelector('.hx-boss .hh-text').textContent)), `${tag} boss bar says Defeated!`);
     await pg.evaluate(() => app.world.ctx.bossBar.hide());
     // air meter beside the hero
     await pg.evaluate(() => { const p = app.world.ctx.player; p.airMax = 10; p.airLeft = 2.2; });
@@ -106,7 +106,7 @@ async function scenario(size) {
     await pg.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     ok(await pg.evaluate(() => document.querySelector('.hud-win .hz-mi.sel')?.textContent.includes('Back to editor')), `${tag} win card: one tap moves one step`);
     ok(await pg.evaluate(() => document.querySelector('.hud').classList.contains('hz-dim')), `${tag} HUD dims behind the card`);
-    ok(await pg.evaluate(() => /kbd/.test(document.querySelector('.hz-cardhint')?.innerHTML || '')), `${tag} win card hint uses glyphs`);
+    ok(await pg.evaluate(() => { const c = document.querySelector('.hud-win .result-pane'); return !!c?.width && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v); }), `${tag} win card is drawn`);
   } catch (e) { ok(false, `${tag} exception: ${e.message}`); }
   // errors from other streams' work in progress (editor palette etc.) are listed as notes, not HUD failures
   const foreign = A.errors.filter((e) => FOREIGN.some((r) => r.test(e))); const mine = A.errors.filter((e) => !foreign.includes(e));

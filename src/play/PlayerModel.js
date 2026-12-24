@@ -242,8 +242,8 @@ export class PlayerModel {
     this.hat.visible = hat === 'beanie';
     if (this.hair) { // a bare head shows loose hair; a hat presses it flat and, unless it is the bobble hat, covers the fringe (see ladHair.js)
       const bare = !hatFn && !(hat === 'beanie' || hat === 'suit' || HAT_BUILD[hat]), none = bare || wear.hat === null;
-      const tucked = !none && !!this.hair.tucked && (!!headwear?.hides.includes('sides') || (!headwear && hat === 'suit' && CLOSED_SUITS.has(ly.suit?.suit)));
-      const show = { loose: none, top: none, pressed: !none && !tucked, tucked, fringe: none || (headwear ? !headwear.hides.includes('fringe') : this.hat.visible) };
+      const inside = !!this.hair.tucked && !headwear && hat === 'suit' && CLOSED_SUITS.has(ly.suit?.suit), tucked = !none && !!this.hair.tucked && !!headwear?.hides.includes('sides');
+      const show = { loose: none, top: none, pressed: !none && !tucked && !inside, tucked, fringe: none || (headwear ? !headwear.hides.includes('fringe') : this.hat.visible) };
       for (const part in this.hair) for (const m of this.hair[part]) m.visible = show[part];
     }
     this.scarfRing.visible = this.scarfTail.visible = scarf;
@@ -1348,7 +1348,7 @@ const FACE_BUILD = {
 };
 // labels for pickers (Costume Workshop)
 const LOW_HATS = new Set(['cap', 'space', 'knight', 'headwrap', 'horns', 'aviator', 'safari']);
-const CLOSED_SUITS = new Set(['anchor', 'realm_knight', 'star_comet', 'star_moonwalk', 'pearl_diver', 'volt_circuit']); // a helmet all round her head: her hair is in it, not in tufts through it
+const CLOSED_SUITS = new Set(['anchor', 'realm_knight', 'star_comet', 'star_moonwalk', 'pearl_diver', 'volt_circuit']); // a helmet all round her head: all her hair is inside it, because what hung out would lie on the outside of it
 const HIGH_SUITS = new Set(['foldling', 'nimbus', 'fern_frond_glider', 'gloom_lamplighter', 'fold_crane', 'fold_popup', 'gulch_marshal']); // what these have on their heads sits on top of the hair
 export const HAT_STYLES = [['beanie', 'Pom Beanie'], ['none', 'No hat'], ['cap', 'Ball Cap'], ['space', 'Star Helmet'], ['crown', 'Tiny Crown'], ['knight', 'Plumed Helm'],
   ['tricorn', 'Tricorn'], ['cowboy', 'Ten-Gallon'], ['witch', 'Pointy Hat'], ['leafcrown', 'Leaf Circlet'], ['visor', 'Sport Visor'], ['chef', 'Chef Toque'],

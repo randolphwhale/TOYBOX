@@ -297,7 +297,7 @@ export function createRpg(ctx, world) {
     if (p) { fxb('ring', _v.copy(p.pos).setY(p.pos.y + 0.1), { color: 0xffd23f, size: 2.2 }); fxb('confetti', _v.copy(p.pos).setY(p.pos.y + 1.4), { count: 36 }); fxb('sparkle', _v.copy(p.pos).setY(p.pos.y + 1), { count: 24 }); }
     snd('oneup'); snd('cheer', { volume: 0.6 });
     R.slowT = 0.6;
-    banner('Level ' + lv + '!', `Max HP ${before} → ${R.maxHp} · +${POINTS_PER_LEVEL} stat points · +${SKILL_POINTS_PER_LEVEL} skill point${lv === CAPSTONE_LEVEL ? ' · capstones unlocked' : ''}`, 'level');
+    banner('Level ' + lv + '!', `${R.maxHp > before ? `+${R.maxHp - before} HP · ` : ''}+${POINTS_PER_LEVEL} stats · +${SKILL_POINTS_PER_LEVEL} skill${lv === CAPSTONE_LEVEL ? ' · capstones unlocked' : ''}`, 'level');
     emit('level', { lvl: lv });
     try { ctx.rules?.fire?.('levelReached', { value: lv, n: lv, group: String(lv), groups: Array.from({ length: lv }, (_, i) => String(i + 1)) }); } catch (e) {}
   }

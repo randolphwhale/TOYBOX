@@ -135,6 +135,7 @@ class Cabinet extends Mech {
     for(const m of this.charm.children) m.geometry.dispose();
     this.charm=null;
   }
+  get rideWord() { return 'Play'; }
   onTarget(score) {
     const ctx = this.ctx;
     try { ctx.signals?.set(this.channel, true); } catch (e) {}
