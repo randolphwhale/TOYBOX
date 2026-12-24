@@ -26,7 +26,7 @@ export function carryCentre(p, item, up = 0, size = carrySize(item, p.scale || 1
   const {r, box, tall} = size;
   if (handCarried(item)) return [.55 + tall*.15, (p.radius ?? .4)/(p.scale || 1) + r*.8];
   // low enough to look over, clear of his knees, and never inside his face
-  const y = Math.max(.62, tall/2 + (box ? .3 : .22)) + (box ? LIFT : LIFT*Math.max(.15, 1 - r))*up, dy = Math.max(0, HEAD[0] - (box ? y + tall/2 : y));
+  const y = Math.max(.62, tall/2 + (box ? .3 : .22)) + (box ? LIFT : LIFT*Math.max(0, 1 - r*1.1))*up, dy = Math.max(0, HEAD[0] - (box ? y + tall/2 : y));
   const reach = box ? .47 : HEAD[1] + r, face = Math.sqrt(Math.max(0, reach*reach - dy*dy)) + (box ? r : 0);
   return [y, Math.max(.3 + r, face)];
 }
