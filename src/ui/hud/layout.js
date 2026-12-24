@@ -112,16 +112,19 @@ export class HudLayout {
     this.on = false; if (LIVE === this) LIVE = null; this.boxes = {}; const st = document.documentElement.style;
     this.ro?.disconnect(); this.ro = null;
     try { this.mo?.disconnect(); } catch (e) {} this.mo = null; if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0;
-    for (const k of this.vars.keys()) st.removeProperty(k);
+    for (const k of this.vars.keys()) { st.removeProperty(k); this.hud?.style?.removeProperty?.(k); }
     this.vars.clear(); this.hud?.classList.remove('hz-race', 'hz-match', 'hz-cine'); document.documentElement.classList.remove('hz-play', 'hz-cine');
   }
   soon() { if (!this.on || this.raf || typeof requestAnimationFrame !== 'function') return; this.raf = requestAnimationFrame(() => { this.raf = 0; this.relayout(); }); }
-  setVar(k, v) { if (this.vars.get(k) === v) return; this.vars.set(k, v); document.documentElement.style.setProperty(k, v); }
+  setVar(k, v) { if (this.vars.get(k) === v) return; this.vars.set(k, v); document.documentElement.style.setProperty(k, v); this.zoomed(k, v); }
+  // Settings > HUD size enlarges everything inside .hud, lengths too. These are measured on the screen, so in there they are divided by it
+  zoomed(k, v) { const st = this.hud?.style, z = this.zoom || 1; if (!st?.setProperty) return; if (z === 1) st.removeProperty(k); else st.setProperty(k, parseFloat(v) / z + 'px'); }
   update() { if (!this.on || typeof document === 'undefined') return; if (now() - this.last < 120) return; this.relayout(); }
   relayout() {
     if (!this.on || typeof document === 'undefined') return;
     this.last = now();
-    const H = this.hud;
+    const H = this.hud, de = document.documentElement, z = (de.dataset?.tbHudScale != null && parseFloat(de.style.getPropertyValue('--tb-hud-scale'))) || 1;
+    if (z !== (this.zoom || 1)) { this.zoom = z; for (const [k, v] of this.vars) this.zoomed(k, v); }
     const race = !!document.querySelector('#ui .r2'), match = !!document.querySelector('#ui .m2');
     H.classList.toggle('hz-race', race); H.classList.toggle('hz-match', match);
     const cine = !!document.querySelector('#ui .w3cs.lb');
@@ -152,11 +155,19 @@ export class HudLayout {
         const key = '--hz-' + slot;
         if (!avoid || !this.vars.has(key)) this.setVar(key, y + 'px');
         const el = document.querySelector(sel);
-        if (slot === 'toasts') { // messages float over play, between the corner pieces that reach down to them
-          const near = side.filter((q) => q.bottom > y && q.top < y + 160), left = Math.max(0, ...near.filter((q) => q.cx < vw / 2).map((q) => q.right)), right = Math.min(vw, ...near.filter((q) => q.cx >= vw / 2).map((q) => q.left));
-          const gap = right - left - 32, width = Math.min(Math.max(520, 340 * grid(true).u), vw * 0.56, Math.max(120, gap)), x = gap >= 120 ? Math.min(right - 16 - width / 2, Math.max(left + 16 + width / 2, vw / 2)) : vw / 2;
-          this.setVar('--hz-toast-x', Math.round(x) + 'px'); this.setVar('--hz-toast-w', Math.floor(width) + 'px'); this.setVar('--hz-toast-min', Math.ceil(gap >= 120 ? 0 : Math.max(0, ...near.map((q) => q.bottom + 8))) + 'px');
+        // the room between the corner pieces that reach down to a strip at y: as near the middle as it goes, x is its centre
+        const room = (deep, want, least) => {
+          const near = side.filter((q) => q.bottom > y && q.top < y + deep), left = Math.max(0, ...near.filter((q) => q.cx < vw / 2).map((q) => q.right)), right = Math.min(vw, ...near.filter((q) => q.cx >= vw / 2).map((q) => q.left));
+          const gap = right - left - 32, fits = gap >= least, width = Math.min(want, Math.max(least, gap));
+          return { fits, width, x: fits ? Math.min(right - 16 - width / 2, Math.max(left + 16 + width / 2, vw / 2)) : vw / 2, below: Math.max(0, ...near.map((q) => q.bottom + 8)) };
+        };
+        if (slot === 'toasts') { // messages float over play
+          const r = room(160, Math.min(Math.max(520, 340 * grid(true).u * z), vw * 0.56), 120);
+          this.setVar('--hz-toast-x', Math.round(r.x) + 'px'); this.setVar('--hz-toast-w', Math.floor(r.width) + 'px'); this.setVar('--hz-toast-min', Math.ceil(r.fits ? 0 : r.below) + 'px');
+        } else if (slot === 'boss') { // the boss's bar moves aside for an open list of goals, rather than down over the fight
+          const r = room(60, Math.min(540, vw * 0.6), 220); this.setVar('--hz-boss-x', Math.round(r.x) + 'px'); this.setVar('--hz-boss-w', Math.floor(r.fits ? r.width : Math.min(300, vw * 0.6)) + 'px');
         }
+        if (slot === 'stkt' && el && visible(el)) { const q = el.getBoundingClientRect(); side.push({ left: q.left, right: q.right, top: q.top, bottom: q.bottom, cx: (q.left + q.right) / 2 }); } // messages keep clear of a new sticker
         if (always || !el || (test && !test(el)) || !visible(el)) {
           if (avoid) this.setVar(key, y + 'px');
           continue;

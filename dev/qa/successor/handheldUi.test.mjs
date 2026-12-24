@@ -118,6 +118,27 @@ try {
       assert.ok((await cream()) > 0.1, `${look}: three full hearts are drawn full (${await cream()})`);
     }
   });
+  const level = async (parts, settings = {}) => { await ev(([list, s]) => { app.exitPlay(); app._lookPref = 'handheld'; app.store.load({ version: 1, name: 'T', settings: { sky: 'day', ...s }, parts: list.map(([type, pos, scale = [1, 1, 1], props = {}], i) => ({ id: 'q' + i, type, pos, rot: 0, yaw: 0, scale, props })) }); app.enterPlay(); }, [parts, settings]); await until(() => app.mode === 'play' && !!app.world?.player); await sleep(800); };
+  await test('a controller opens the Noticeboard and gets out of it again', async () => {
+    await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [3, 1, 3]], ['village_noticeboard', [0, 0, 1.3]]]);
+    const push = async (b) => { for (const v of [true, false]) { await ev(([i, on]) => { window.__pad.buttons[i] = { pressed: on, value: +on }; }, [b, v]); await sleep(300); } }, open = () => ev(() => !!document.querySelector('.hm-pn'));
+    await ev(() => { navigator.getGamepads = () => [window.__pad]; }); await push(1); await until(() => !!document.querySelector('.hm-pn')); await sleep(400); await push(13); assert.ok(await open(), 'moving about does not close it'); await push(1); await sleep(300); assert.ok(!(await open()), 'B closes it');
+    await ev(() => { navigator.getGamepads = () => []; });
+  });
+  await test('the boss\'s bar stays at the top beside an open list of goals', async () => {
+    for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 640], [667, 375]]) {
+      await pg.setViewport({ width: w, height: h }); await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [5, 1, 5]], ['enemy_boss', [0, 0, 12]], ['coin', [0, 0.5, 1]]], { timeLimit: 300, objectives: [{ type: 'collect', tag: 'coin', count: 1 }, { type: 'defeat', tag: 'boss', count: 1 }, { type: 'survive', time: 60 }, { type: 'reach_goal' }] });
+      await ev(() => { app.world.player.invincible = true; app.hud.widgets.find((x) => x.objS).expand(600); }); await until(() => document.querySelector('.hx-boss.on')); await sleep(900);
+      const at = await ev(() => { const r = document.querySelector('.hx-boss').getBoundingClientRect(); return [r.top, r.width]; }); assert.ok(at[0] < h * 0.2 && at[1] >= 200, `${w}x${h}: the bar is ${at[1]} wide at ${at[0]}`); await apart(`${w}x${h} boss`);
+    }
+  });
+  await test('HUD size: a message stays in the middle, under what is above it', async () => {
+    await pg.setViewport({ width: 1280, height: 720 }); await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [3, 1, 3]]], { timeLimit: 300 });
+    for (const z of [0.8, 1.3, 1]) {
+      await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); app.hud.clearToasts(); app.hud.toast('Found the golden key!', 9000, 'good'); }, z); await sleep(1300);
+      const [mid, top, clock] = await ev(() => { const r = document.querySelector('.hud-toast').getBoundingClientRect(), c = document.querySelector('.hud-timer').getBoundingClientRect(); return [(r.left + r.right) / 2, r.top, c.bottom]; }); assert.ok(Math.abs(mid - 640) < 8 && top > clock && top < clock + 90, `size ${z}: its middle is at ${mid}, ${top - clock} below the clock`);
+    }
+  });
   assert.deepEqual(errors, []);
 } catch (e) { offenders.push(String(e.stack || e).slice(0, 400)); }
 await close(); finish({ name: 'handheldUi', status: offenders.length ? 'FAIL' : 'PASS', summary: `${n} checks`, metrics: { checks: n }, offenders, notes: [] });
