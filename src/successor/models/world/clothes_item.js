@@ -104,14 +104,14 @@ function hung(slot, id, colours, size = 1, neck = null, lo = false) {
 const into = (m, node, l, [x, y, z] = [0, 0, 0], s = 1) => { for (const q of l) m.add(q.g, q.mat, { in: node, p: [q.p[0] * s + x, q.p[1] * s + y, q.p[2] * s + z], r: q.r, s: q.s * s }); };
 const round = (p, seg = 16) => turnUV(lathe(p, { seg, fillet: 0.014, steps: 1, cos: 0.8 })); // turned wood: the grain runs round
 const foot = (r) => round([[0, 0], [r, 0], [r, 0.08], [0, 0.08]]);
-const turned = (y) => turnUV(lathe([[0.27, 0], [0.27, 0.07], [0.11, 0.1], [0.085, y - 0.13], [0.2, y - 0.055], [0.2, y]], { seg: 11, fillet: 0, steps: 0, cos: 0.8 })); // open underneath, where it stands, and above, where the hat is
+const turned = (y) => turnUV(lathe([[0.275, 0], [0.265, 0.06], [0.095, 0.1], [0.19, y - 0.045], [0.2, y]], { seg: 14, fillet: 0, steps: 0, cos: 0.6 })); // open underneath, where it stands, and above, where the hat is
 const post = (y) => lathe([[0.05, 0.07], [0.042, y]], { seg: 8 });
 
 const peg = (s, x, y) => tube([[0, y, 0], [s * (x - 0.1), y, 0], [s * x, y + 0.02, 0], [s * (x + 0.05), y + 0.09, 0]], 0.035, 0.035, { seg: 6, rings: 6, up: V3(0, 0, 1) }); // turned up at its tip, x is where a hook hangs
 function single(m, slot, id, colours) {
   if (slot === 'hat') { // hats sit on a short turned stand, too wide at the top and too low to pass for a stalk
     const G = garment(slot, id, colours); if (!G) return; const S = G.box.getSize(V3()), C = G.box.getCenter(V3()), k = Math.min(0.95 / Math.max(S.x, S.z), 0.62 / S.y), y = 0.3, open = WARDROBE.hat[id].hides.includes('sides'); // helmets reach down past the stand
-    m.add(turned(open ? y + 0.24 * S.y * k : y + 0.035), woodMat());
+    m.add(turned(open ? y + 0.24 * S.y * k : y + 0.07), woodMat());
     into(m, m.node('spin', [0, y, 0]), G.list.map(([g, mat]) => ({ g, mat, p: [0, -G.box.min.y * k, -C.z * k], s: k }))); return;
   }
   const l = hung(slot, id, colours); if (!l.length) return; const b = bounds(l), mid = (b.min.y + b.max.y) / 2; into(m, m.node('spin', [0, 0.17 + mid - b.min.y, 0]), l, [0, -mid, 0]);

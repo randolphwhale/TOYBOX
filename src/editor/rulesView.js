@@ -16,7 +16,6 @@
 // calls view.selectionChanged(), deactivate() calls view.hideDom(). Draws nothing in node.
 import * as THREE from 'three';
 import { PatchParts, xform } from './History.js';
-import { currentGame, editingLevel } from './game/GameBoard.js';
 import { settingsOf, gameSettings } from '../game/forPlay.js';
 import { partGroups } from '../core/LevelStore.js';
 import { describeRule, autoTitle, defaultOnce } from '../logic/vocab.js';
@@ -47,7 +46,7 @@ export function pickColour(rules) {
 }
 export function nextRuleId(rules) { let m = 0; for (const r of rules || []) { const k = /^r(\d+)/.exec(str(r?.id)); if (k) m = Math.max(m, +k[1]); } return 'r' + (m + 1); }
 // the outfits rules can name: the open level's, on top of its area's and game's
-export const outfitsHere = (level = viewState.ed?.store?.getLevel?.()) => (level ? settingsOf(level, gameSettings(editingLevel() ? currentGame() : null)).wardrobe?.outfits : null) || {};
+export const outfitsHere = (level = viewState.ed?.store?.getLevel?.()) => (level ? settingsOf(level, gameSettings(viewState.game?.() || null)).wardrobe?.outfits : null) || {};
 const outfitName = (id) => outfitsHere()[id]?.name || id;
 // Private signals ("~Switch 1") read as "Switch 1" in sentences and titles.
 export function forDisplay(x) {

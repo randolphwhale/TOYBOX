@@ -14,6 +14,7 @@
 //   playFrom(levelId, 'fresh'|'all'|'test');  playGame() (from the title, exactly as shipped)
 //   installGameEditor(ed) (idempotent: store sync, editor chip, Esc-to-board; done automatically)
 //   window.__tbGameBoard = the same API (QA)
+import { viewState } from '../rulesView.js';
 import { h } from '../dom.js';
 import { viewGame } from './InspectGame.js';
 import { icon } from '../icons.js';
@@ -114,6 +115,7 @@ function restoreStash() {
 }
 
 export function installGameEditor(edArg) {
+  viewState.game = () => (editingLevel() ? currentGame() : null); // the rules' lists also show what the whole game has (its outfits)
   const ed = edOf(edArg); if (!ed || S.installed || !hasDom()) { if (ed) S.ed = ed; return !!S.installed; }
   S.ed = ed; S.installed = true;
   try { installNotes(ed); } catch (e) { console.warn('[notes]', e); }
