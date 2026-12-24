@@ -114,7 +114,7 @@ export const SYSTEMS = [
     need: (l, k) => first(l, k, /^ch_(start_gate|time_gate)$/, 'is timed'), now: (c) => !!c.kits?.challenge?.courses?.all?.().some((x) => x.state === 'running'),
     matters: 'the run starts, passes a split or ends, and the last 10 seconds of a limit', hold: (c) => !!c.kits?.challenge?.courses?.all?.().some((x) => x.state === 'running' && +x.cfg?.limit > 0 && x.cfg.limit - x.time <= 10) },
   { id: 'view', label: 'Views', icon: 'camera', kit: 'view', blurb: 'Side-on, top-down and fixed-room cameras' },
-  { id: 'stealth', label: 'Stealth', icon: 'moon', quiet: true, piece: /^sneak_/, blurb: 'Ordinary enemies must see or hear the hero before they attack', uses: (l) => l.settings?.stealth && 'turned on for this level' },
+  { id: 'stealth', label: 'Stealth', icon: 'moon', quiet: true, piece: /^sneak_|^bush_hideout$/, blurb: 'Ordinary enemies must see or hear the hero before they attack', uses: (l) => l.settings?.stealth && 'turned on for this level' },
   { id: 'crafting', label: 'Crafting', icon: 'backpack', piece: /^satchel_/, blurb: 'Materials to gather and a bench to use them at', el: ['.w7sa .strip'], first: 'needed', early: true, needs: (c) => Object.values(c._satchelBag || {}).some((n) => n > 0),
     need: (l, k) => first(l, k, /^satchel_/, 'needs materials counted'), matters: 'Lad gathers or uses a material' },
   { id: 'style', label: 'Style ranks', icon: 'sparkle', piece: /^style_/, blurb: 'Points for varied moves and fights', el: ['.w6sty .top'], first: 'needed',

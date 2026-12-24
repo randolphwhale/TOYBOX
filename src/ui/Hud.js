@@ -23,6 +23,7 @@ import { DialogueHud } from './hud/dialogue.js';
 import { ShopHud, SPARK_SVG } from './hud/shop.js';
 import { QuestLog } from './hud/questlog.js';
 import { HudLayout } from './hud/layout.js';
+import { Corner } from './hud/corner.js';
 import { FieldGuideScan } from './hud/fieldscan.js';
 import { BossBarHud } from './hud/bossbar.js';
 import { closeStickerBook } from './hud/stickers.js';
@@ -81,7 +82,6 @@ const titleCase = (s) => String(s || '').replace(/([a-z])([A-Z])/g, '$1 $2').rep
 // Knack badge: how to do each move (feel.md 7), glyph tokens expanded for the live bindings
 export { MOVE_HOWTO };
 const BUBBLE = '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="9" cy="9" r="2.2" fill="currentColor" opacity=".75"/></svg>';
-const LIFE = '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="9" r="5.2" fill="currentColor"/><path d="M3.5 21c.8-4.4 4.2-7 8.5-7s7.7 2.6 8.5 7z" fill="currentColor"/></svg>';
 const seenControls = new Set(); // the controls card shows on the first visit of a level per session (it lives in the pause card too)
 
 export class Hud {
@@ -98,14 +98,12 @@ export class Hud {
     this.injury=h('div',{style:{position:'absolute',inset:'0',pointerEvents:'none',display:'none',boxShadow:'inset 0 0 12vh 2vh #f92239c9'}});
     this.warning=h('b',{class:'hb-warning',style:{position:'absolute',bottom:'18%',left:'50%',transform:'translateX(-50%)',borderRadius:'20px',padding:'6px 14px',background:'#8b1834',color:'white'}});
     this.injury.append(this.warning);this.el.append(this.injury);
-    this.hearts = h('div', { class: 'hud-hearts' });
-    const counter = (cls, ic, tip) => { const v = h('b', { class: 'hx-num' }, '0'); const el = h('div', { class: 'hud-count ' + cls, 'data-tip': tip || null }, h('span', { class: 'hud-ci', html: ic }), v); return { el, v, shown: 0, target: 0, gain: 0, gainT: 0, chip: null }; };
-    this.cCoin = counter('coin', icon('coin', 18)); this.cKey = counter('key tb-hidden', icon('key', 18)); this.cStar = counter('star tb-hidden', icon('star', 18));
-    this.cSpark = counter('spark tb-hidden', SPARK_SVG, 'Sparks: spend them at vendor stalls');
-    this.cLives = counter('lives tb-hidden', LIFE);
+    this.corner = new Corner(); // hearts and counters, top left
+    this.cCoin = this.corner.counter('coin'); this.cKey = this.corner.counter('key', null, true); this.cStar = this.corner.counter('star', null, true);
+    this.cSpark = this.corner.counter('spark', 'Sparks: spend them at vendor stalls', true); this.cLives = this.corner.counter('lives', null, true);
     this.rcount = h('div', { class: 'hz-rcounters' }); // rule vars marked "Show on HUD"
-    this.counters = h('div', { class: 'hud-counters' }, this.cCoin.el, this.cSpark.el, this.cKey.el, this.cStar.el, this.cLives.el, this.rcount);
-    this.el.append(h('div', { class: 'hud-top' }, this.hearts, this.counters));
+    this.corner.counters.append(this.cCoin.el, this.cSpark.el, this.cKey.el, this.cStar.el, this.cLives.el, this.rcount);
+    this.el.append(this.corner.el);
     this.timer = h('div', { class: 'hud-timer tb-hidden' }, h('span', { class: 'ic', html: icon('clock', 20) }), this.timerV = h('b', { class: 'hx-num' }), this.timerBar = h('i', { class: 'tbar' }));
     this.rtimers = h('div', { class: 'hz-rtimers' });
     this.knack = h('div', { class: 'hz-knack' });
@@ -162,7 +160,8 @@ export class Hud {
     this.detach();
     this.ctx = ctx || {}; this.handlers = handlers; this.el.classList.remove('tb-hidden');
     this.t = 0; this.puState.clear(); this.pu.replaceChildren(); this.last = {}; this.hideWin(); this.hideLose();
-    for (const c of [this.cCoin, this.cKey, this.cStar, this.cSpark, this.cLives]) { c.shown = c.target = 0; c.gain = 0; c.gainT = 0; c.v.textContent = '0'; c.chip?.remove(); c.chip = null; c.bumpAt = 0; }
+    for (const c of [this.cCoin, this.cKey, this.cStar, this.cSpark, this.cLives]) { c.shown = c.target = 0; c.gain = 0; c.gainT = 0; c.v.textContent = '0'; c.bumpAt = 0; }
+    this.corner.reset();
     this.rcount.replaceChildren(); this.rtimers.replaceChildren(); this.rc = new Map(); this.rt = new Map();
     this.knackQ = []; this.knackT = 0; this.knack.classList.remove('on'); this.knackSeen = new Set(); this.learned = new Set();
     this.calloutEl.className = 'hz-callout'; this.airShown = false; this.air.classList.remove('on', 'dock', 'low');
@@ -187,7 +186,7 @@ export class Hud {
     on('toast', (p) => this.toast(typeof p === 'string' ? p : p?.text ?? '', p?.ms || 2400, p?.kind));
     this.showSparks = (this.ctx.level?.parts || []).some((p) => p && (p.type === 'vendor_stall' || /^shop_/.test(p.type || '')));
     on('sparks', (p) => { if (p?.why && p.why !== 'coin') this.showSparks = true; });
-    on('star', () => this.burst(this.cStar.el));
+    on('star', () => { this.cStar.spinT = 0.6; this.cStar.hopT = 0.2; });
     on('playerHurt', () => this.flashHurt());
     on('playerDied', () => {
       this.showOops(); clearTimeout(this._checkT);
@@ -273,7 +272,6 @@ export class Hud {
     this.airShown = false; this.air.classList.remove('on'); document.documentElement.classList.remove('hz-airon'); this.knack.classList.remove('on');
   }
   bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-  burst(el) { el.classList.remove('burst'); void el.offsetWidth; el.classList.add('burst'); }
   flashHurt() { this.hurt.classList.add('show'); requestAnimationFrame(() => requestAnimationFrame(() => this.hurt.classList.remove('show'))); }
   showOops() { this.oops.classList.remove('show'); void this.oops.offsetWidth; this.oops.classList.add('show'); clearTimeout(this.oopsT); this.oopsT = setTimeout(() => this.oops.classList.remove('show'), 1300); }
   addPowerup(id, duration) {
@@ -308,15 +306,11 @@ export class Hud {
       else {
         // ~0.6 s for any gain whatever the frame rate: at least 16 steps a second, more for big jumps
         c.acc = (c.acc || 0) + this._dtw * Math.max(16, diff * 1.8);
-        const step = Math.min(diff, Math.floor(c.acc)); if (step > 0) { c.acc -= step; c.shown += step; if (now - (c.bumpAt || 0) > 0.09) { c.bumpAt = now; this.bump(c.el); } }
+        const step = Math.min(diff, Math.floor(c.acc)); if (step > 0) { c.acc -= step; c.shown += step; if (now - (c.bumpAt || 0) > 0.09) { c.bumpAt = now; c.hopT = 0.12; if (!c.spinT) c.spinT = 0.3; } }
       }
       c.v.textContent = String(c.shown);
     }
-    if (c.gainT > 0) {
-      c.gainT -= this._dtw;
-      if (c.gain > 1 || c.chip) { if (!c.chip) { c.chip = h('em', { class: 'hud-gain' }); c.el.append(c.chip); } const s = '+' + c.gain; if (c.chip.textContent !== s) { c.chip.textContent = s; c.chip.classList.remove('pop'); void c.chip.offsetWidth; c.chip.classList.add('pop'); } }
-      if (c.gainT <= 0) { c.gain = 0; c.chip?.classList.add('out'); const ch = c.chip; setTimeout(() => ch?.remove(), 300); c.chip = null; }
-    }
+    if (c.gainT > 0 && (c.gainT -= this._dtw) <= 0) c.gain = 0; // the corner shows "+N" meanwhile
   }
   _checkOut() {
     const r = this.ctx?.gameInfo?.runner; if (!r) return;
@@ -327,7 +321,7 @@ export class Hud {
     this.lab?.update();
     this.t += dt; const now = wall(); this._dtw = Math.min(0.1, Math.max(0, now - (this._lastWall || now))); this._lastWall = now;
     const g = ctx.game || {}, pl = ctx.player, st = ctx.level?.settings || {};
-    this.hearts.style.display=g.recovery?'none':'';
+    this.corner.hearts.style.display=g.recovery?'none':'';
     this.scopeLens.style.display=ctx.firstPerson?.scoped?'block':'none';
     const remaining=pl?.loadout?.reloadT||0;
     const reload=ctx.firstPerson?.active&&!ctx.borrow?.host&&remaining>0;
@@ -345,12 +339,7 @@ export class Hud {
     }
     // hearts
     const max = Math.max(1, Math.min(10, g.maxHearts ?? 3)), cur = Math.max(0, Math.min(max, g.hearts ?? max));
-    if (this.last.max !== max || this.last.hearts !== cur) {
-      const prev = this.last.hearts;
-      this.hearts.replaceChildren(...Array.from({ length: max }, (_, i) => { const e = h('div', { class: 'hud-heart ' + (i < cur ? 'full' : 'empty'), html: icon('heart', 36) }); if (prev !== undefined && ((i < cur && i >= prev) || (i >= cur && i < prev))) e.classList.add(i < cur ? 'pop' : 'lose'); return e; }));
-      this.hearts.classList.toggle('low', cur === 1 && max > 1);
-      this.last.max = max; this.last.hearts = cur;
-    }
+    this.corner.setHearts(max, cur);
     // counters
     this._counter(this.cCoin, g.coins, true);
     const early = (id) => !!ctx.displays?.early(id);
@@ -361,6 +350,7 @@ export class Hud {
     this._counter(this.cLives, runner?.run?.lives ?? maxL, maxL > 0 && !ctx.gameInfo?.isHub);
     this.last.init = true;
     this._ruleWidgets();
+    this.corner.update(this.rc?.values(), this._dtw);
     this.gate.update(this._dtw);
     this._timer(g, st);
     // powerups (event-driven, verified against player.hasPowerup when available)
@@ -432,14 +422,14 @@ export class Hud {
       const sp = R.vars.spec?.(n); const hu = sp?.hud; if (!hu) continue;
       const o = typeof hu === 'object' ? hu : {}; seen.add(n);
       let c = this.rc.get(n);
-      if (!c) { c = { el: h('div', { class: 'hud-count rule' }, h('span', { class: 'hud-ci' }), h('i'), h('b', { class: 'hx-num' })) }; c.ic = c.el.children[0]; c.i = c.el.children[1]; c.b = c.el.children[2]; this.rcount.append(c.el); this.rc.set(n, c); }
+      if (!c) { c = this.corner.rule(); this.rcount.append(c.el); this.rc.set(n, c); }
       const label = o.label ?? sp.label ?? titleCase(n), ic = o.icon ?? sp.icon ?? '';
       if (c.label !== label) { c.label = label; c.i.textContent = label; }
-      if (c.icv !== ic) { c.icv = ic; c.ic.innerHTML = /^[a-z]+$/.test(ic) ? icon(ic, 16) : esc(ic || '#'); }
+      c.icv = ic;
       const mx = o.max ?? sp.max; const val = R.vars.get(n);
       const txt = Number.isFinite(+mx) && mx !== null ? `${val} / ${mx}` : String(val);
-      if (c.txt !== txt) { if (c.txt !== undefined) this.bump(c.el); c.txt = txt; c.b.textContent = txt; }
-      const full = Number.isFinite(+mx) && mx !== null && val >= +mx; if (c.full !== full) { c.full = full; c.el.classList.toggle('full', full); }
+      if (c.txt !== txt) { if (c.txt !== undefined) { c.hopT = 0.12; c.spinT = 0.3; } c.txt = txt; c.b.textContent = txt; }
+      const full = Number.isFinite(+mx) && mx !== null && val >= +mx; c.full = full;
     }
     for (const [k, c] of this.rc) if (!seen.has(k)) { c.el.remove(); this.rc.delete(k); }
   }

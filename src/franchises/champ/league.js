@@ -139,9 +139,10 @@ class Station extends Mech {
     if (near && !this.prompt && typeof document !== 'undefined') this.prompt = new MinigamePrompt();
     if (this.prompt) {
       if (!near) this.prompt.show(null);
-      else if (L && !L.done && !host) this.prompt.show({ title: SPORTS[this.sport], sub: `Cup: the ${L.roundName} is at ${SPORTS[L.sportOf()]}`, key: '{action}', verb: 'Practise' });
-      else if (L && host) { const o = L.opponent(); this.prompt.show({ title: `${L.roundName}: ${SPORTS[this.sport]}`, sub: `vs ${o?.name} (${TIER_LABEL[L.tierOf()]})`, key: '{action}', verb: 'Play' }); }
-      else this.prompt.show({ title: SPORTS[this.sport], sub: 'a match against a rival of your choice', key: '{action}', verb: 'Play' });
+      else this.prompt.show({ key: '{action}', verb: L && !L.done && !host ? 'Practise' : 'Play' });
+      // which match this is goes in a toast, once on walking up
+      const says = !near || !L || L.done ? '' : host ? `${L.roundName}: ${L.opponent()?.name} (${TIER_LABEL[L.tierOf()]})` : `Cup: the ${L.roundName} is at ${SPORTS[L.sportOf()]}`;
+      if (says !== this._says) { this._says = says; if (says) ctx.game?.toast?.(says); }
     }
     const inp = ctx.input; if (near && (inp?.action?.pressed || strikeBtn(inp)?.pressed)) this.open();
   }

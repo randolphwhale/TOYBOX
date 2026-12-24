@@ -747,7 +747,7 @@ function drawInspector(el, d, C) {
       moving || k.do === 'jump' || k.do === 'face' ? F('Time', num(k.dur, (v) => up('Actor move time', (kk) => setOr(kk, 'dur', v)), { min: 0.1, ph: 'auto' }), 'Leave empty: from the path length and walking speed') : null,
       (k.do === 'jump' || k.do === 'teleport') ? h('div', { class: 'row' }, h('button', { class: 'dg-btn pri', onclick: () => pickSpot('Click where it lands', (p) => up('Landing spot', (kk) => { kk.to = p; })) }, ico('target', 14), k.to ? 'Move landing spot' : 'Pick landing spot'), k.to ? h('span', { class: 'hint' }, k.to.map((x) => (+x).toFixed(1)).join(', ')) : h('span', { class: 'hint', style: { color: '#d43c3c' } }, 'Needs a spot')) : null,
       k.do === 'face' ? h('div', { class: 'row' }, h('button', { class: 'dg-btn', onclick: () => pickSpot('Click what it turns to', (p) => up('Turn toward', (kk) => { kk.face = p; delete kk.yaw; })) }, ico('target', 14), 'Turn toward a spot'), F('or angle', num(k.face ? '' : k.yaw, (v) => up('Turn angle', (kk) => { setOr(kk, 'yaw', v); delete kk.face; }), { step: 15, ph: '°' }))) : null,
-      k.do === 'emote' ? F('Emote', sel(k.value, EMOTE_KINDS.map((x) => [x, x[0].toUpperCase() + x.slice(1)]), (v) => up('Emote', (kk) => { kk.value = v; }))) : null,
+      k.do === 'emote' ? F('Emote', sel(k.value, Object.keys(EMOTE_KINDS).map((x) => [x, x[0].toUpperCase() + x.slice(1)]), (v) => up('Emote', (kk) => { kk.value = v; }))) : null,
       h('div', { class: 'hint' }, moving ? 'Starts from wherever the actor is at that moment. Drag points in the level; click the line to add one.' : k.do === 'appear' || k.do === 'vanish' ? 'Shows or hides the actor at this moment.' : ''));
     return;
   }

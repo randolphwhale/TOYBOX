@@ -465,7 +465,7 @@ class Director {
     const ctx = this.ctx; let name = '', color = null;
     const who = String(w.who || '').trim();
     if (who === '@hero' || /^(hero|you)$/i.test(who)) { name = ctx.settings?.heroName || 'You'; color = 0xff8a3d; }
-    else if (who) { const e = this.resolveAll(who)[0]; name = e?.displayName || who; color = e?.color ?? null; try { e?.emote?.(w.emote ? ({ happy: 'heart', angry: 'angry', surprised: 'alarm', worried: 'question' }[w.emote] || w.emote) : 'note', Math.min(2, w.dur)); } catch (err) {} }
+    else if (who) { const e = this.resolveAll(who)[0]; name = e?.displayName || who; color = e?.color ?? null; try { e?.emote?.(w.emote ? ({ happy: 'smile', angry: 'angry', surprised: 'alarm', worried: 'question' }[w.emote] || w.emote) : 'note', Math.min(2, w.dur)); } catch (err) {} }
     let text = w.text; try { const hub = ctx._npcHub; if (hub && /\{/.test(text)) text = text.replace(/\{hero\}/gi, ctx.settings?.heroName || 'friend'); } catch (e) {}
     return { who: name, text, color, wait: !!w.wait };
   }
@@ -504,7 +504,7 @@ class Director {
         if (k.at > t) break;
         if (k.do !== 'emote' && k.do !== 'appear' && k.do !== 'vanish') continue;
         const id = k; if (this._ev.actorEv.has(id) && !final) continue; this._ev.actorEv.add(id);
-        try { if (k.do === 'emote') { if (!final) e.emote?.({ happy: 'heart', angry: 'angry', surprised: 'alarm', worried: 'question', sad: 'sad', love: 'heart' }[k.value] || k.value || 'note', num(k.dur, 1.6)); } else if (k.do === 'appear') { if (e.inactive) e.setActive?.(true, { fx: !final }); } else if (e.setActive && !e.inactive) e.setActive(false, { fx: !final }); } catch (err) {}
+        try { if (k.do === 'emote') { if (!final) e.emote?.({ happy: 'smile', angry: 'angry', surprised: 'alarm', worried: 'question', sad: 'sad', love: 'heart' }[k.value] || k.value || 'note', num(k.dur, 1.6)); } else if (k.do === 'appear') { if (e.inactive) e.setActive?.(true, { fx: !final }); } else if (e.setActive && !e.inactive) e.setActive(false, { fx: !final }); } catch (err) {}
       }
       const x = P.pos[0], y = P.pos[1], z = P.pos[2];
       const lastX = e.pos.x, lastZ = e.pos.z;

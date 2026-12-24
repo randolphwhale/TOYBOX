@@ -37,7 +37,7 @@ import { getKit, ensureKits, isKitLoaded } from '../kits/load.js';
 import { FURNITURE_EXTRA, onKitData, setFurnitureHooks } from '../systems/kitdata.js';
 import { LECTERN_PALETTE } from '../systems/lectern.js';
 import { NOTICEBOARD_PALETTE, noticeboardCols } from '../systems/noticeboard.js';
-import { furnitureTraits, HOME_USE_PROP, isHomeFurniture } from '../systems/furniture.js';
+import { isHomePiece, furnitureTraits, HOME_USE_PROP, isHomeFurniture } from '../systems/furniture.js';
 import { plainFurniture } from '../systems/plainFurniture.js';
 import { forgetThumbnails } from '../gfx/thumbnails.js';
 
@@ -508,7 +508,7 @@ onKitData((kind, f) => { if (kind === 'furniture') addExtraFurniture(f); });
 export const defs = [PLOT, ROOM, ...architectureDefs({meshFor,make,ROOM,wallOpts:HOME_WALL_OPTS}), POND, BUGSPOT, DIG, GARDEN, SHOP, MUSEUM, TANK, VIV, PLINTH, VILLAGER, SPOT, BOARD, NOTICEBOARD, MAILBOX, ...FURN_DEFS, ...GEAR.filter(Boolean)];
 export const HOME_PART_IDS = defs.map((d) => d.id);
 // palette stub while the kit chunk is not loaded (thumbnails are not cached, the editor shows a loading tile)
-for (const d of defs) if (d.id.startsWith('home_')) Object.defineProperty(d, 'stub', { get: () => !isKitLoaded('home'), configurable: true, enumerable: false });
+for (const d of defs) if (isHomePiece(d.id)) Object.defineProperty(d, 'stub', { get: () => !isKitLoaded('home'), configurable: true, enumerable: false });
 
 // ------------------------------------------------------------------ editor: re-mesh home parts when the kit chunk arrives (request: HOOKS3)
 if (typeof window !== 'undefined' && window.addEventListener) {
@@ -516,7 +516,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     if (e?.detail?.kit !== 'home') return;
     try { forgetThumbnails(HOME_PART_IDS); } catch (err) {}
     const ed = globalThis.app?.editor; if (!ed) return;
-    try { for (const en of [...(ed.scene3d?.entries?.values?.() || [])]) if (String(en.part?.type || '').startsWith('home_')) ed.scene3d.add(en.part); if (ed.scene3d) ed.scene3d.ghostKey = ''; } catch (err) { console.warn('[home] editor re-mesh', err); }
+    try { for (const en of [...(ed.scene3d?.entries?.values?.() || [])]) if (isHomePiece(en.part?.type)) ed.scene3d.add(en.part); if (ed.scene3d) ed.scene3d.ghostKey = ''; } catch (err) { console.warn('[home] editor re-mesh', err); }
     try { ed.ui?.renderGrid?.(); } catch (err) {}
   });
   // no idle warm-up: the kit chunk loads when a home part is first meshed (placed part or play), or when the palette shows a

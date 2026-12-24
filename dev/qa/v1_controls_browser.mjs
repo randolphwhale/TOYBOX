@@ -43,8 +43,8 @@ try {
   await shot('03_pause_th');
   const keysText = await pg.evaluate(() => document.querySelector('.pause-keys')?.innerText || '');
   if (!/Interact/.test(keysText) || !/Attack/.test(keysText)) bad('pause key list missing rows');
-  // --- open Controls from the pause card with the keyboard: Down twice -> Controls row, Enter
-  await key('ArrowDown'); await sleep(80); await key('ArrowDown'); await sleep(80); await key('Enter'); await sleep(500);
+  // --- open Controls from the pause menu with the keyboard: Down twice -> Options, Enter, Enter -> Controls
+  await key('ArrowDown'); await sleep(80); await key('ArrowDown'); await sleep(80); await key('Enter'); await sleep(250); await key('Enter'); await sleep(500);
   s = await state(); if (!s.ctl) bad('Controls panel did not open from the pause menu');
   await shot('04_controls_scheme');
   // next tab (R) -> On foot

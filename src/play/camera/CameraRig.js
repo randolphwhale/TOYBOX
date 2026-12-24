@@ -453,7 +453,8 @@ export class CameraRig {
     }
     if (M.chase === 'climb') {
       const ck = p.climb?.kind || p.climbKind || p.state; if (ck === 'pole') return 0;
-      const ny = p.climb?.normal ? Math.atan2(-p.climb.normal.x, -p.climb.normal.z) : p.yaw;
+      const n = p.climb?.normal; if (n && Math.hypot(n.x, n.z) < 0.01) return 0; // hanging under bars there is no wall to face: turning by itself would steer the held key in circles
+      const ny = n ? Math.atan2(-n.x, -n.z) : p.yaw;
       let turn = wrap(ny - this.yaw);
       // A net can be viewed through either face. Crossing the mesh must
       // not drive an automatic half-turn, which would also steer the

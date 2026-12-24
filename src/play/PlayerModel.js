@@ -238,7 +238,7 @@ export class PlayerModel {
     set(M.cheek, L.skin === C.skin ? C.cheek : new THREE.Color(L.skin).lerp(_cheekTint, 0.45).getHex());
     this.setPowerups([...(this.powerups || [])]); // boots / mittens (respect powerup colours)
     this._undress?.(); this._undress = null; this._clearLookObjs(); this._resetSuitBits();
-    const headwear = isOwn('hat', wear.hat) ? null : garmentOf('hat', wear.hat); // a hat from the wardrobe
+    const headwear = isOwn('hat', wear.hat, this.who) ? null : garmentOf('hat', wear.hat); // a hat from the wardrobe
     this.hat.visible = hat === 'beanie';
     if (this.hair) { // a bare head shows loose hair; a hat presses it flat and, unless it is the bobble hat, covers the fringe (see ladHair.js)
       const bare = !hatFn && !(hat === 'beanie' || hat === 'suit' || HAT_BUILD[hat]), none = bare || wear.hat === null;

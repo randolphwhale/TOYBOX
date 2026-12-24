@@ -35,12 +35,12 @@ const mech = (id, label, description, size, extra, buildMesh, colliders, Cls) =>
 });
 function tabMesh(kit, part, x = 0, y = 0, z = 0) { const ch = str(part, 'channel', ''); const c = ch ? CHAN_HEX[ch] ?? 0xffffff : C.yellow; const t = tri(kit, 0.4, 0.4, kit.mat(c, { emissive: c, emissiveIntensity: 0.35 })); t.rotation.z = Math.PI; t.position.set(x, y + 0.4, z); return t; }
 // E-press prompt through the shared npc hub (ticks it too: idempotent per frame)
-function hubLink(ent, ctx, dt, label) { try { const h = npcHub(ctx); if (h !== ent._hub) { ent._hub?.remove?.(ent); h.add(ent); ent._hub = h; } h.tick(dt); ent.bubble = label && h.near === ent && !h.panel ? label : ''; } catch (e) {} }
+function hubLink(ent, ctx, dt, label) { try { const h = npcHub(ctx); if (h !== ent._hub) { ent._hub?.remove?.(ent); h.add(ent); ent._hub = h; } h.tick(dt); ent.prompt = label; } catch (e) {} }
 const player = (ctx) => { const p = ctx?.player; return p && p.pos && !p.dead ? p : null; };
 
 // ============================================================ 1. Crease Panel (fold the land)
 class CreasePanel extends FoldPart {
-  constructor(part, ctx) { const D = num(part, 'depth', 4); super(part, ctx, { A: [0], B: [1], speed: 1.6, h: 0.4, hz: D }); this.hinge = this.object3D.getObjectByName('hinge'); this.ang = str(part, 'fold', 'over') === 'wall' ? Math.PI / 2 : Math.PI; this.labelA = 'E  Fold the land'; this.labelB = 'E  Unfold'; }
+  constructor(part, ctx) { const D = num(part, 'depth', 4); super(part, ctx, { A: [0], B: [1], speed: 1.6, h: 0.4, hz: D }); this.hinge = this.object3D.getObjectByName('hinge'); this.ang = str(part, 'fold', 'over') === 'wall' ? Math.PI / 2 : Math.PI; this.labelA = 'Fold'; this.labelB = 'Unfold'; }
   pose(k) { if (this.hinge) this.hinge.rotation.x = -k * this.ang; }
 }
 export const creasePanel = mech('fold_crease_panel', 'Crease Panel', 'SIGNATURE: a slab of paper land hinged on a red crease. Fold it 180 degrees onto the other side (it bridges the gap there and opens a hole here) or 90 degrees into a wall. Hit it, press Action or send its channel; it carries no riders, so step off first', [4, 0.4, 4],
@@ -66,7 +66,7 @@ class PopupSpread extends PaperMech {
     this.turnT = Math.max(0, this.turnT - dt * 1.6);
     for (let i = 0; i < 3; i++) { const tgt = i === this.idx && this.turnT < 0.5 ? 1 : 0; this.k[i] += (tgt - this.k[i]) * Math.min(1, dt * 5); const g = this.G[i]; if (g) { g.visible = this.k[i] > 0.02; g.scale.set(1, Math.max(0.02, ease(this.k[i])), 1); g.rotation.x = (1 - this.k[i]) * -0.6; } }
     if (this.page) this.page.rotation.z = Math.sin(this.turnT * Math.PI) * Math.PI * 0.95;
-    this.apply(); this.linkE(ctx, dt, 'E  Turn the page');
+    this.apply(); this.linkE(ctx, dt, 'Turn');
   }
 }
 export const popupSpread = mech('fold_popup_spread', 'Pop-Up Spread', 'SIGNATURE: a giant book with THREE spreads. Each page turn (hit, E, or any change of its channel) folds the current scene flat and pops up the next: a staircase, an arch bridge, a castle keep. Three level layouts in one place', [8, 3.6, 6],
@@ -97,7 +97,7 @@ class FlatLane extends Mech {
     const p = player(ctx); const inn = p && this.inside(p);
     if (this.on) { if (!inn) this.leave(); else { foldFlat(ctx, 0.25); const pr = p.pos; const l = this.playerLocal(); if (l && Math.abs(l.z - 0.7) > 0.05) { const w = this.world(l.x, l.y, 0.7); pr.x += (w.x - pr.x) * Math.min(1, dt * 12); pr.z += (w.z - pr.z) * Math.min(1, dt * 12); } } }
     else if (inn && this.auto) this.enter();
-    if (!this.auto) hubLink(this, ctx, dt, !this.on && inn ? 'E  Fold flat onto the mural' : '');
+    if (!this.auto) hubLink(this, ctx, dt, !this.on && inn ? 'Fold' : '');
   }
   get talkRange() { return this.W / 2 + 1; }
   interact() { if (this.on) this.leave(); else this.enter(); }
@@ -126,7 +126,7 @@ class InkEasel extends Mech {
   }
   canInteract() { return this.paint < 0; }
   step(dt, ctx) {
-    hubLink(this, ctx, dt, this.left === Infinity ? 'E  Paint a bridge' : `E  Paint a bridge (${this.left} ink)`);
+    hubLink(this, ctx, dt, 'Paint');
     const n = this.pts.length; if (this.paint < 0) return;
     this.age += dt; const shown = Math.min(n, Math.floor(this.age * 9)); const fade = this.age > this.life ? (this.age - this.life) / 0.8 : 0;
     for (let i = 0; i < n; i++) { const on = i < shown && fade < 1; this.setColEnabled(i, on); const s = this.strokes[i]; if (s) { s.visible = on; s.scale.setScalar(on ? Math.max(0.05, 1 - fade) : 0.05); } }
@@ -168,7 +168,7 @@ class FuseWall extends PaperMech {
     if (this.lit >= 0 && !this.burnt) { this.lit += dt * this.speed; const z = Math.max(0, this.L - this.lit) + 0.2; if (this.spark) { this.spark.visible = true; this.spark.position.z = z; } if (Math.sin(this.t * 40) > 0.5) this.burst('fire', this.world(0, 0.15, z), { count: 1, size: 0.5 }); if (this.cord) this.cord.scale.z = Math.max(0.01, (this.L - this.lit) / this.L); if (this.lit >= this.L) { this._direct = true; this.lit = -1; this.ignite(); } }
     else if (this.spark) this.spark.visible = false;
     if (!this.burnt && this.lit < 0 && this.cord) this.cord.scale.z = 1;
-    hubLink(this, ctx, dt, this.lit < 0 && !this.burnt ? 'E  Light the fuse' : '');
+    hubLink(this, ctx, dt, this.lit < 0 && !this.burnt ? 'Light' : '');
   }
 }
 export const fuseWall = mech('fold_fuse_wall', 'Fuse Wall', 'SIGNATURE: a paper wall with a fuse cord running out across the floor. Light the fuse (any fire, a Matchbook with E, or its channel): the spark runs the cord, then the wall BURNS AWAY to reveal what is behind. It regrows after its time', [4, 3, 7],
@@ -224,7 +224,7 @@ class EnvelopePost extends Mech {
   }
   canInteract() { return !!this.target(); }
   get bubbleY() { return 2; }
-  step(dt, ctx) { this.openK = Math.max(0, this.openK - dt); if (this.flap) this.flap.rotation.x = -this.openK * 1.6; hubLink(this, ctx, dt, this.to ? `E  Post me to ${this.to}` : ''); }
+  step(dt, ctx) { this.openK = Math.max(0, this.openK - dt); if (this.flap) this.flap.rotation.x = -this.openK * 1.6; hubLink(this, ctx, dt, this.to ? 'Post' : ''); }
   dispose() { try { this._hub?.remove?.(this); } catch (e) {} }
 }
 export const envelopePost = mech('fold_envelope_post', 'Envelope Letterbox', 'A red letterbox. Give it a Name and a "Posts to" address: press Action and you are sealed in an envelope and posted in a high arc to that letterbox. Build a fast-travel network', [1.2, 1.8, 1.2],

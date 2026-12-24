@@ -86,7 +86,7 @@ export function attachVillage(H) {
         if (refs.bod) refs.bod.position.y = moving ? Math.abs(s) * 0.04 : (c.act === 'exercise' ? Math.abs(Math.sin(c.walkT * 2)) * 0.15 : Math.sin(c.walkT * 0.7) * 0.01);
         if (refs.head) refs.head.rotation.z = c.act === 'sing' ? Math.sin(c.walkT) * 0.15 : 0;
       },
-      interact: { range: 2.2, label: () => (c.asleep ? `${name} is asleep` : `Talk to ${name}`), when: () => ent.object3D.visible, act: () => { if (c.asleep) { H.toast(`${name} is fast asleep. Zzz...`); return; } V.talk(c); } },
+      interact: { range: 2.2, label: () => 'Talk', when: () => ent.object3D.visible, act: () => { if (c.asleep) { H.toast(`${name} is fast asleep. Zzz...`); return; } V.talk(c); } },
     };
     if (!c.arrived()) ent.object3D.visible = false;
     friend(name);
@@ -219,7 +219,7 @@ export function attachVillage(H) {
       },
       sell(idd, n = 1) { const pr = c.price(idd); if (!H.bag.take(idd, n)) return 0; H.addSparks(pr * n, 'sell'); H.stat('sold', n); H.emit('homeSell', { id: idd, price: pr }); H.sfx('coin'); H.commit(); return pr * n; },
       tick(dt) { c.t += dt; if (krefs.armR) krefs.armR.rotation.x = Math.sin(c.t * 1.3) * 0.15; if (krefs.head) krefs.head.rotation.y = Math.sin(c.t * 0.5) * 0.3; },
-      interact: { range: 3, label: () => (c.open() ? `Shop at ${name}` : `${name} is closed`), act: () => { if (!c.open()) { H.toast(`${name} is closed. Open ${num(ent, 'open', 6)}:00 to ${num(ent, 'close', 22)}:00`); return; } H.panels?.shop?.(c); } },
+      interact: { range: 3, label: () => 'Shop', act: () => { if (!c.open()) { H.toast(`${name} is closed. Open ${num(ent, 'open', 6)}:00 to ${num(ent, 'close', 22)}:00`); return; } H.panels?.shop?.(c); } },
     };
     return c;
   };
@@ -239,7 +239,7 @@ export function attachVillage(H) {
   H.factories.museum = (ent) => {
     const keeper = ent.object3D.getObjectByName?.('animKeeper'); const krefs = keeper?.userData?.refs || {}; let t = 0;
     return { name: str(ent, 'name', 'Village Museum'), tick(dt) { t += dt; if (krefs.head) krefs.head.rotation.x = Math.sin(t * 0.8) * 0.08; },
-      interact: { range: 3, label: () => { const n = H.bag.list(donatable).length; return n ? `Donate ${n} new thing${n > 1 ? 's' : ''}` : 'Museum'; }, act: () => H.panels?.museum?.() } };
+      interact: { range: 3, label: () => { const n = H.bag.list(donatable).length; return n ? 'Donate' : 'Visit'; }, act: () => H.panels?.museum?.() } };
   };
   // exhibits: show donated things (auto = newest, or one pinned id)
   const exhibit = (kind) => (ent) => {
@@ -257,7 +257,7 @@ export function attachVillage(H) {
         c.t += dt; if (Math.floor(c.t * 2) !== Math.floor((c.t - dt) * 2)) c.refresh();
         for (const it of c.items) { const T = c.t * 0.5 + it.ph; if (kind === 'fish') { it.m.position.set(Math.sin(T) * (W / 2 - 0.4), Math.sin(T * 1.7) * 0.25, Math.cos(T * 0.8) * 0.3); it.m.rotation.y = Math.atan2(Math.cos(T), -Math.sin(T * 0.8) * 0.3) ; } else if (kind === 'bug') { it.m.position.set(Math.sin(T * 0.7) * (W / 2 - 0.4), -0.3 + Math.abs(Math.sin(T * 1.3)) * 0.4, Math.cos(T * 0.9) * 0.3); it.m.rotation.y = T; } else it.m.rotation.y += dt * 0.4; }
       },
-      interact: { range: 2.4, label: () => (c.items.length ? `Look at the ${kind === 'fish' ? 'tank' : kind === 'bug' ? 'vivarium' : 'display'}` : 'Empty exhibit'), act: () => H.panels?.museum?.(kind) },
+      interact: { range: 2.4, label: () => 'Look', act: () => H.panels?.museum?.(kind) },
     };
     H.onStart.push(() => c.refresh());
     return c;
@@ -265,8 +265,8 @@ export function attachVillage(H) {
   H.factories.tank = exhibit('fish'); H.factories.vivarium = exhibit('bug'); H.factories.plinth = exhibit('find');
 
   // ================================================================== noticeboard, mailbox
-  H.factories.board = (ent) => { const note = ent.object3D?.getObjectByName?.('note'); let t = 0; return { tick: note && ((dt) => { t += dt; breeze(note, t); }), interact: { range: 2.4, label: () => 'Read the noticeboard', act: () => H.panels?.board?.() } }; };
-  H.factories.mailbox = (ent) => ({ interact: { range: 1.8, label: () => (home.mail.some((m) => !m.read) ? 'New mail!' : 'Mailbox'), act: () => H.panels?.mail?.() } });
+  H.factories.board = (ent) => { const note = ent.object3D?.getObjectByName?.('note'); let t = 0; return { tick: note && ((dt) => { t += dt; breeze(note, t); }), interact: { range: 2.4, label: () => 'Read', act: () => H.panels?.board?.() } }; };
+  H.factories.mailbox = (ent) => ({ interact: { range: 1.8, label: () => 'Open', act: () => H.panels?.mail?.() } });
   V.mailDay = () => {
     const rnd = seeded('mail|' + H.day);
     for (const c of V.villagers()) { const h = V.hearts(c.name); if (h >= 3 && rnd() < 0.25) { const pool = FURNITURE.filter((f) => !f.signature && f.price <= 900); const f = pool[Math.floor(rnd() * pool.length)]; home.mail.push({ from: c.name, text: `Thought you might like this for your home! - ${c.name}`, item: 'f:' + f.id, day: H.day }); } }

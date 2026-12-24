@@ -1,3 +1,4 @@
+import { whoPlays } from '../game/Areas.js';
 import * as THREE from 'three';
 import { storable } from './scope.js';
 import { watchSystems } from './SystemsDisplays.js';
@@ -103,7 +104,7 @@ export class Editor {
     this.editBefore = null;
     this.cursorWorld = null;
 
-    this.scene3d = new EditorScene(scene, registry, kit);
+    this.scene3d = new EditorScene(scene, registry, kit); this.scene3d.hero = () => whoPlays(this.store?.getLevel());
     this.initCore();
     // 0C lazy chunks: a franchise chunk arrived -> swap the grey stub boxes for real meshes, redraw the palette (batched per frame)
     this._lazyFr = new Set(); this._lazyRaf = 0;
@@ -883,6 +884,7 @@ export class Editor {
     this.shift = e.shiftKey; this.alt = e.altKey;
     if (this.cam.dragging) { this.cam.moveDrag(e); return; }
     const pd = this.ui.paletteDrag;
+    if (pd?.keep) { const el = e.target.closest?.('[data-inside-drop]') || null; if (el !== this._dropSlot) { this._dropSlot?.classList.remove('over'); this._dropSlot = el; el?.classList.add('over'); } }
     if (pd && !pd.moved && e.target === this.canvas && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 8) { pd.moved = true; this.pickType(pd.id); }
     if (e.target !== this.canvas && !this.ptr) { if (this.mouse.in) { this.mouse.in = false; this.refreshHover(); } return; }
     if (e.target === this.canvas) this.mouse.in = true;
@@ -925,7 +927,11 @@ export class Editor {
       this.refreshHover(); return;
     }
     if (this.ui.paletteDrag) {
-      const pd = this.ui.paletteDrag; this.ui.paletteDrag = null;
+      const pd = this.ui.paletteDrag, slot = e.target.closest?.('[data-inside-drop]'); this.ui.paletteDrag = null; this._dropSlot = null;
+      if (pd.keep) { // the panel stood still meanwhile, so a slot of what was selected could be reached (insideSection.js)
+        if (slot?._drop) { if (this.tool !== 'select') this.setTool('select'); this.setSelection(pd.keep); slot._drop(pd.id); return; }
+        this.ui.schedulePanel(true);
+      }
       if (e.target === this.canvas && pd.moved && this.curPlacement && this.placeType) this.commitPlacement([this.curPlacement]);
       return;
     }

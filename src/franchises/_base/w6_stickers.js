@@ -10,7 +10,6 @@ import * as THREE from 'three';
 import { Mech, num } from '../../parts/mech_util.js';
 import { box } from '../../collision/shapes.js';
 import { npcHub, lockInput } from '../../systems/npc.js';
-import { actionGlyph } from '../../ui/hud/menunav.js';
 import { installStickers, store, recheckAll, PAGES } from '../../systems/stickers.js';
 import { openStickerBook, showStickerToast, isStickerBookOpen } from '../../ui/hud/stickers.js';
 
@@ -90,7 +89,7 @@ function wallMesh(kit) {
 class StickerLectern extends Mech {
   constructor(part, ctx) {
     super(part, ctx);
-    this.talkRange = num(part, 'range', 2.6); this.bubbleY = 2.5; this.prompt = 'Sticker Book'; this.bubble = null;
+    this.talkRange = num(part, 'range', 2.6); this.bubbleY = 2.5; this.prompt = 'Open'; this.bubble = null;
     startStickerWatch(); // first: wires the unlock toasts before the tracker's first checks
     try { installStickers(ctx); } catch (e) { console.error(e); }
     this.hub = npcHub(ctx); this.hub.add(this);
@@ -100,8 +99,6 @@ class StickerLectern extends Mech {
   step(dt, ctx) {
     const hub = npcHub(ctx); if (hub !== this.hub) { this.hub = hub; hub.add(this); }
     hub.tick(dt);
-    const near = hub.near === this && !hub.panel;
-    this.bubble = near ? actionGlyph('action') + '  Open the Sticker Book' : null;
     const r = this.refs; if (r.spin) { r.spin.rotation.y += dt * 1.6; r.spin.position.y = 2.05 + Math.sin(this.t * 2.2) * 0.08; }
   }
   interact() {
