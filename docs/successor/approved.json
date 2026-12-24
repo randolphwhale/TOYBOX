@@ -35,6 +35,10 @@
   "date": "2026-12-23",
   "words": "I sort of like all of the top two rows, although remove the fruit. [...] I sort of want you to just add all six, so players can vary their forests"
  },
+ "land_tree": {
+  "date": "2026-12-23",
+  "words": "I sort of like all of the top two rows, although remove the fruit. [...] I sort of want you to just add all six, so players can vary their forests"
+ },
  "spring": {
   "date": "2026-12-23",
   "words": "Spring and door are good"
@@ -48,6 +52,10 @@
   "words": "I should say that the lectern is good except for the fact that there's stuff in the book"
  },
  "bush": {
+  "date": "2026-12-24",
+  "words": "Sure, this is the one. Only thing is the color palette, I think the bush should be darker overall. You can do that and add it right away"
+ },
+ "land_bush": {
   "date": "2026-12-24",
   "words": "Sure, this is the one. Only thing is the color palette, I think the bush should be darker overall. You can do that and add it right away"
  }
