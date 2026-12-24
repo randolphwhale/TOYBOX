@@ -48,7 +48,7 @@ const CSS = `
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 let cssDone = false;
-export function openWardrobe({ ctx, W, pick = null, must = false, title = '', onClose }) {
+export function openWardrobe({ ctx, W, pick = null, must = false, chose = null, title = '', onClose }) {
   if (typeof document === 'undefined') return null;
   if (!cssDone) { cssDone = true; document.head.append(el('style', '', CSS)); }
   const root = el('div', 'wd' + (pick ? ' pick' : '')), card = el('div', 'wd-card'), stage = el('div', 'wd-pip'), cv = el('canvas'), main = el('div', 'wd-main'), tabs = el('div', 'wd-tabs'), name = el('div', 'wd-name'), list = el('div', 'wd-list'), info = el('div', 'wd-info'), foot = el('div', 'wd-foot'), hint = el('span'), go = el('button', 'wd-go', 'Done');
@@ -90,7 +90,7 @@ export function openWardrobe({ ctx, W, pick = null, must = false, title = '', on
     if (shut) return; shut = true; removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); try { nav?.stop(); } catch (e) {} view.stop(); root.remove();
     if (!silent) onClose?.(chosen && picked ? chosen.id : null);
   }
-  let picked = false; go.onclick = () => { if (pick) { picked = true; busy(() => { W.S.own['outfit:' + chosen.id] ??= 1; W.wearOutfit(chosen.id); }); sound('equip'); } close(); };
+  let picked = false; go.onclick = () => { if (pick) { picked = true; busy(() => { W.S.own['outfit:' + chosen.id] ??= 1; W.wearOutfit(chosen.id); chose?.(chosen.id); }); sound('equip'); } close(); };
   const back = () => { if (!must) close(); }; root.addEventListener('pointerdown', (e) => { if (e.target === root) back(); }); root.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   addEventListener('keydown', down, true); addEventListener('keyup', up, true);
   if (!pick) head(); fill(); show(false);

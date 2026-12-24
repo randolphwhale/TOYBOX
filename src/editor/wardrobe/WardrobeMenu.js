@@ -14,8 +14,8 @@ import { icon } from '../icons.js';
 import { slotIcon } from './slotIcons.js';
 import { Batch, PatchParts, SetSettings } from '../History.js';
 import { currentGame, editingLevel, editGame } from '../game/GameBoard.js';
-import { mainArea } from '../../game/forPlay.js';
-import { mergeWardrobe, cleanWardrobe, clothesKey, clothesHere, WHEN, FROM } from '../../game/wardrobeRecord.js';
+import { mainArea, giveGame } from '../../game/forPlay.js';
+import { mergeWardrobe, cleanWardrobe, clothesKey, clothesHere, whenHere, WHEN, FROM } from '../../game/wardrobeRecord.js';
 import { sliceList } from '../../successor/curation.js';
 import * as API from '../../systems/api.js';
 import { WARDROBE } from '../../successor/models/wardrobe/index.js';
@@ -31,9 +31,13 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), 
 const inGame = () => (currentGame() && editingLevel() ? currentGame() : null);
 const labelOf = (slot, v) => (v === null ? 'Nothing' : WARDROBE[slot]?.[v?.[0] ?? OWN[slot]?.[0]]?.label || 'Nothing');
 export const wardrobeBelow = (level) => mergeWardrobe(inGame()?.options?.wardrobe, mainArea(level)?.settings?.wardrobe);
+// what the game's other levels offer: a changing room, a rule that opens the wardrobe
+const gameWays = () => (inGame() ? giveGame({}, inGame()).ext.gameWays : null);
+const inForce = (level) => mergeWardrobe(wardrobeBelow(level), level.settings?.wardrobe);
+export const wardrobeWhen = (level) => whenHere(inForce(level), level, gameWays());
 export function wardrobeSummary(level) {
-  const w = mergeWardrobe(wardrobeBelow(level), level.settings?.wardrobe), n = Object.keys(w.outfits || {}).length;
-  return [WHEN[w.when === 'never' && clothesHere(level) ? 'auto' : w.when || 'auto'], n ? `${n} outfit${n === 1 ? '' : 's'}` : '', w.effects ? 'clothes have effects' : ''].filter(Boolean).join(' \u00b7 ');
+  const w = inForce(level), n = Object.keys(w.outfits || {}).length;
+  return [WHEN[whenHere(w, level, gameWays())], n ? `${n} outfit${n === 1 ? '' : 's'}` : '', w.effects ? 'clothes have effects' : ''].filter(Boolean).join(' \u00b7 ');
 }
 
 export function openWardrobeMenu(ed, opts = {}) {
@@ -47,8 +51,10 @@ export function openWardrobeMenu(ed, opts = {}) {
   function write(next, label, wearOf = null) { // wearOf: an outfit whose clothes changed; a Pip piece that starts in it shows the new ones
     next = cleanWardrobe(next) || undefined; if (same(next, cleanWardrobe(own))) return draw();
     if (U.scope === 'game') { const was = clone(inGame().options?.wardrobe), put = (v) => () => editGame(label, (g) => { g.options ||= {}; if (v) g.options.wardrobe = clone(v); else delete g.options.wardrobe; }); return step(label, put(next), put(was)); }
+    const lie = wearOf ? level().parts.filter((x) => x.props?.gives === 'outfit:' + wearOf) : [];
     const ops = [new SetSettings({ wardrobe: clone(level().settings.wardrobe) }, { wardrobe: next })], p = pip();
     if (wearOf && p?.props?.outfit === wearOf) ops.push(new PatchParts([{ id: p.id, patch: { props: p.props } }], [{ id: p.id, patch: { props: { ...p.props, wear: clone(next?.outfits?.[wearOf]?.wear), outfit: next?.outfits?.[wearOf] ? wearOf : undefined } } }], label));
+    if (lie.length) ops.push(new PatchParts(lie.map((x) => ({ id: x.id, patch: { props: x.props } })), lie.map((x) => ({ id: x.id, patch: { props: { ...x.props, dress: clone(next?.outfits?.[wearOf]?.wear) } } })), label));
     step(label, () => ed.history.push(new Batch(ops, label)), () => ed.undo());
     U.done.at(-1).redo = () => ed.redo();
   }
@@ -109,9 +115,9 @@ export function openWardrobeMenu(ed, opts = {}) {
           head('Effects of the whole outfit'), eff.effects ? null : note('Effects are off, so these do nothing yet. ', h('button', { class: 'we-link', onclick: () => setKey('effects', true, 'Clothes have effects') }, 'Turn them on')), effectList(o.effects, (l) => put({ effects: l }, 'Effects of ' + o.name))) : null];
     },
     change() {
-      const lies = U.scope === 'level' ? clothesHere(level()) : null, when = eff.when === 'never' && lies ? 'auto' : eff.when || 'auto', owns = new Set(eff.owns || []), mine = new Set(own.owns || []);
+      const lies = U.scope === 'level' ? clothesHere(level()) : null, when = lies ? whenHere(eff, level(), gameWays()) : eff.when || 'auto', owns = new Set(eff.owns || []), mine = new Set(own.owns || []);
       const flip = (k) => { const n = new Set(mine); if (n.has(k)) n.delete(k); else n.add(k); write({ ...own, owns: [...n] }, 'What he owns'); };
-      return [lies && eff.when === 'never' ? note('There are clothes to find in this level, so \u201cNever\u201d gives way to Auto here.') : null, head('When can he change?'), choices('when', WHEN, WHEN_SAYS, when, lies ? { never: 'Not possible here: there are clothes to find, and he needs a way to put them on.' } : {}), head('What can he choose from?'), choices('from', FROM, FROM_SAYS, eff.from || 'found'),
+      return [lies && eff.when && when !== eff.when ? note(`There are clothes to find in this level${{ rooms: ', but no Changing Room in the game', events: ', but no rule opens the wardrobe' }[eff.when] || ''}, so \u201c${WHEN[eff.when]}\u201d gives way to \u201c${WHEN[when]}\u201d here.`) : null, head('When can he change?'), choices('when', WHEN, WHEN_SAYS, when, lies ? { never: 'Not possible here: there are clothes to find, and he needs a way to put them on.' } : {}), head('What can he choose from?'), choices('from', FROM, FROM_SAYS, eff.from || 'found'),
         head('What does he own from the start?'), note('His own clothes are always his. Click to give him more.'),
         h('div', { class: 'we-tiles small' }, Object.entries(eff.outfits || {}).map(([k, o]) => { const key = 'outfit:' + k; return tile(o.name, owns.has(key), cleanWear(o.wear), null, () => flip(key), { gear: o.gear }); }), SLOTS.flatMap((s) => Object.entries(WARDROBE[s] || {}).filter(([id]) => id !== OWN[s]?.[0]).map(([id, g]) => tile(g.label, owns.has(s + ':' + id), { [s]: [id] }, s, () => flip(s + ':' + id), { badge: owns.has(s + ':' + id) && !mine.has(s + ':' + id) ? 'Whole game' : null }))))];
     },

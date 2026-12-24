@@ -28,7 +28,7 @@
 //   early    true: "From the start" can be chosen, because the display has something to show before it is needed
 //   alone    true: one of the basic displays, listed even when nothing in the level calls for it
 
-import { clothesHere } from './wardrobeRecord.js';
+import { clothesFor, whenHere } from './wardrobeRecord.js';
 
 const outfitHas = (l, key, f = () => true) => Object.values(l.settings?.wardrobe?.outfits || {}).some((o) => (o?.[key] || []).some(f)); // an outfit that brings weapons or spells
 const has = (re) => (l) => (l.parts || []).some((p) => re.test(p?.type || ''));
@@ -81,7 +81,7 @@ export const SYSTEMS = [
     now: (c) => !!c.spells && !c.spells.free && (c.spells.deck?.length > 0 || c.spells.mana < c.spells.maxMana - 0.5),
     matters: 'Pip casts, picks a spell, has too little mana, or mana refills', watch: (c) => { const S = c.spells; return S ? [S.deck?.map((d) => d.id + d.level), S.selected, Math.round(S.mana), S.lastCast?.t, S.lastFail?.t].join() : ''; }, hold: (c) => !!c.spells?.armed },
   { id: 'wardrobe', label: 'Wardrobe', icon: 'costume', blurb: 'A shirt and its key: opens the menu where Pip changes clothes. When he may change is set in Pip\u2019s wardrobe', el: ['.hud .hx-wardrobe'], first: 'needed', needs: (c) => !!c.wardrobe?.something(),
-    uses: (l) => (l.settings?.wardrobe && l.settings.wardrobe.when !== 'never' && 'Pip\u2019s wardrobe') || (!!clothesHere(l) && 'clothes to find'), need: (l) => !!clothesHere(l) && 'Pip finds clothes here, and this is how he puts them on',
+    uses: (l) => (l.settings?.wardrobe && l.settings.wardrobe.when !== 'never' && 'Pip\u2019s wardrobe') || (!!clothesFor(l) && 'clothes to find'), need: (l) => !!clothesFor(l) && !['never', 'events'].includes(whenHere(l.settings?.wardrobe, l)) && 'Pip finds clothes here, and this is how he puts them on',
     now: (c) => !!c.wardrobe?.something() && c.wardrobe.when !== 'never', matters: 'Pip gets or changes clothes', watch: (c) => c.wardrobe?.version },
   { id: 'quests', label: 'Townsfolk quests', icon: 'characters', blurb: 'The list of errands from townsfolk', el: ['.hud .hn-quests'], first: 'needed', uses: (l) => has(/^npc_|^quest_/)(l) && 'townsfolk placed',
     free: 'A reminder. Townsfolk repeat what they want', matters: 'an errand starts, moves on or is done' },

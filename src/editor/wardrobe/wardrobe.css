@@ -34,6 +34,7 @@
 .we-slots { display: flex; gap: 6px; margin-bottom: 10px; }
 .we-slots button { flex: 1 1 0; max-width: 62px; height: 46px; border: 0; border-radius: 14px; display: grid; place-items: center; background: var(--soft); color: var(--ink2); cursor: pointer; }
 .we-slots button.on { background: #ff8a3d; color: #fff; }
+.we-slots.small { gap: 3px; } .we-slots.small button { min-width: 0; padding: 0; height: 32px; border-radius: 10px; }
 .we-cols { display: flex; align-items: center; gap: 7px; min-height: 34px; margin-bottom: 8px; font: 700 13.5px var(--font); }
 .we-cols b { margin-right: 6px; font-weight: 900; }
 .we-cols input { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }

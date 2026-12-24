@@ -42,8 +42,20 @@ export const clothesKey = (slot, v) => slot + ':' + (Array.isArray(v) ? v[0] : v
 // pieces that bring clothes into the level (the clothes item; anything carrying props.gives with a slot:garment)
 export const GIVES_CLOTHES = /^clothes_item$/;
 export const CHANGING_ROOM = /^changing_room$/;
+// what becomes of the clothes a piece holds: 'own' (into his wardrobe), 'wear' (on), 'both'. A box holds a Clothes piece, a shop puts them on him
+const gift = (x) => (GIVES_CLOTHES.test(x?.type || '') ? x.props?.then || 'both' : GIVES_CLOTHES.test(x?.props?.contents || '') || /\bclothes:/.test(x?.props?.stock || '') ? 'both' : null);
 // is there something here to wear that needs a way to wear it? -> the first such piece or rule, or null
 export function clothesHere(level) {
-  const p = (level?.parts || []).find((x) => GIVES_CLOTHES.test(x?.type || '') && x.props?.then !== 'wear'); if (p) return { part: p };
-  const r = (level?.ext?.rules || []).find((x) => x?.enabled !== false && (x.then || []).concat(x.else || []).some((a) => a?.do === 'ownClothes')); return r ? { rule: r } : null;
+  const p = (level?.parts || []).find((x) => gift(x) === 'own'); if (p) return { part: p };
+  const r = ruleThat(level, (a) => a.do === 'ownClothes' && !a.wear); return r ? { rule: r } : null;
+}
+const ruleThat = (level, f) => (level?.ext?.rules || []).find((x) => x?.enabled !== false && (x.then || []).concat(x.else || []).some((a) => a && f(a)));
+// the ways a level gives him to change: { rooms, events }. For a game: those of all its levels together (ext.gameWays, forPlay.js)
+export const clothesFor = (level) => (level?.parts || []).some((x) => ['own', 'both'].includes(gift(x))) || !!ruleThat(level, (a) => a.do === 'ownClothes'); // anything that goes into his wardrobe
+export const waysIn = (...levels) => ({ rooms: levels.some((l) => (l?.parts || []).some((x) => CHANGING_ROOM.test(x?.type || ''))), events: levels.some((l) => !!ruleThat(l, (a) => a.do === 'openWardrobe')) });
+// When he can change, as it works out here. Clothes to find always come with a way to wear them: a choice that would leave none gives way
+export function whenHere(w, level, all = level?.ext?.gameWays) {
+  const when = w?.when || 'auto'; if (!['never', 'rooms', 'events'].includes(when) || !clothesHere(level)) return when;
+  const here = waysIn(level), has = { rooms: here.rooms || !!all?.rooms, events: here.events || !!all?.events };
+  return has[when] ? when : when === 'never' && here.rooms ? 'rooms' : when === 'never' && here.events ? 'events' : 'auto';
 }
