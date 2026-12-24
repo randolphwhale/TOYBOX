@@ -603,7 +603,7 @@ export class Editor {
     this.cancelGesture(); this.autosave.flush(); this.scene3d.setSpawnMarker(null);
     if (this.preview?.on) this.setPreview(false);
     const spawnAt = this.spawnPoint(useCursor);
-    if (!spawnAt) { this.ui.toast('No ground to stand on here: testing from Pip\u2019s place instead', 'info', 2200); this.play(); return; }
+    if (!spawnAt) { this.ui.toast('No ground to stand on here: testing from Lad\u2019s place instead', 'info', 2200); this.play(); return; }
     const spawnYaw = wrapAngle(this.cam.yaw + Math.PI);
     this.deps.onPlay?.({ spawnAt, spawnYaw });
   }
@@ -624,20 +624,20 @@ export class Editor {
     if (!this.store.parts.length) { this.ui.toast('Your level is empty: place some parts first', 'info', 2600); return; }
     this.cancelGesture(); this.autosave.flush(); this.scene3d.setSpawnMarker(null);
     if (this.preview?.on) this.setPreview(false);
-    if (this.def('start') && !this.store.parts.some((p) => p.type === 'start')) { this.askForPip(); return; }
+    if (this.def('start') && !this.store.parts.some((p) => p.type === 'start')) { this.askForLad(); return; }
     this.deps.onPlay?.();
   }
-  // a level is played by the Pip in it: without one, Play asks where he should stand
-  askForPip() {
+  // a level is played by the Lad in it: without one, Play asks where he should stand
+  askForLad() {
     const ui = this.ui, close = () => ui.modal.close();
-    ui.modal.show({ title: 'Where does Pip start?', iconName: 'characters', color: '#d9587a', size: 'small',
-      body: h('div', { class: 'tb-confirm' }, h('p', {}, 'Pip is not in this level yet. He begins where you put him, looking the way he faces.')),
+    ui.modal.show({ title: 'Where does Lad start?', iconName: 'characters', color: '#d9587a', size: 'small',
+      body: h('div', { class: 'tb-confirm' }, h('p', {}, 'Lad is not in this level yet. He begins where you put him, looking the way he faces.')),
       foot: [h('button', { class: 'tb-act', onclick: () => { close(); this.pickType('start'); } }, 'I\u2019ll place him'),
-        h('button', { class: 'tb-act primary', autofocus: true, onclick: () => { close(); this.addPip(); this.play(); } }, 'Put him in the middle and play')] });
+        h('button', { class: 'tb-act primary', autofocus: true, onclick: () => { close(); this.addLad(); this.play(); } }, 'Put him in the middle and play')] });
   }
-  addPip() {
+  addLad() {
     const y = this.restHeight(0, 0, 0.45, 0.45, Infinity) ?? this.restHeight(0, 0, 4, 4, Infinity) ?? 0;
-    return this.addParts([{ type: 'start', pos: [0, r2(y), 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }], 'Place Pip');
+    return this.addParts([{ type: 'start', pos: [0, r2(y), 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }], 'Place Lad');
   }
   replaceLevel(level, label) {
     const before = this.store.toJSON();

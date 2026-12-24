@@ -178,7 +178,7 @@ export const appearance = {
         field.min=.5;field.max=12;field.step=.1;field.style.width='78px';
       }
       const note=document.createElement('p');note.className='tb-xnote';
-      note.textContent='False terrain has no collision. It looks solid until Pip enters, then reveals the path. This takes priority over the Camera setting.';
+      note.textContent='False terrain has no collision. It looks solid until Lad enters, then reveals the path. This takes priority over the Camera setting.';
       host.append(note);
     }
     control('Invisible in play','checkbox',v.invisible,x=>patch('invisible',x));

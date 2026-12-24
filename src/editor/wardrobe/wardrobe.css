@@ -1,12 +1,12 @@
-/* Pip's wardrobe (WardrobeMenu.js) and its card in the Pip panel and Level settings */
+/* Lad's wardrobe (WardrobeMenu.js) and its card in the Lad panel and Level settings */
 .tb-modal.we-modal { width: min(1120px, calc(100vw - 32px)); height: min(800px, calc(100vh - 32px)); max-height: none; }
 .we-modal .tb-modal-body { flex: 1; min-height: 0; display: flex; overflow: hidden; padding: 4px 22px 0; }
 .we-modal .tb-modal-foot { padding: 10px 22px 16px; border-top: 2px solid var(--line); }
 .we-foot { flex: 1; display: flex; align-items: center; gap: 8px; }
 .we-foot .tb-act:disabled { opacity: .4; }
 .we-root { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; padding-bottom: 14px; color: var(--ink); }
-.we-pip { position: relative; border-radius: 22px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #e9fbff 0 26%, #bfeaff 60%, #8fd6fb 100%); }
-.we-pip canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.we-lad { position: relative; border-radius: 22px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #e9fbff 0 26%, #bfeaff 60%, #8fd6fb 100%); }
+.we-lad canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .we-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .we-scopes { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .we-scopes button { height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: var(--soft); color: var(--ink2); font: 800 13px var(--font); cursor: pointer; }
@@ -34,6 +34,7 @@
 .we-slots { display: flex; gap: 6px; margin-bottom: 10px; }
 .we-slots button { flex: 1 1 0; max-width: 62px; height: 46px; border: 0; border-radius: 14px; display: grid; place-items: center; background: var(--soft); color: var(--ink2); cursor: pointer; }
 .we-slots button.on { background: #ff8a3d; color: #fff; }
+.we-slots.small { gap: 3px; } .we-slots.small button { min-width: 0; padding: 0; height: 32px; border-radius: 10px; }
 .we-cols { display: flex; align-items: center; gap: 7px; min-height: 34px; margin-bottom: 8px; font: 700 13.5px var(--font); }
 .we-cols b { margin-right: 6px; font-weight: 900; }
 .we-cols input { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }

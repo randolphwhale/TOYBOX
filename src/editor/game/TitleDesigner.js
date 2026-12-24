@@ -191,10 +191,10 @@ export function openTitleDesigner(host, ctx, o = {}) {
       ti.addEventListener('input', () => { const old = G.title; G.title = ti.value.trim() || 'My Game'; if (!G.titleScreen.logo || G.titleScreen.logo === old) G.titleScreen.logo = G.title; still = true; renderPreview(); });
       ti.addEventListener('change', () => { commit('Rename game'); ctx.onTitle?.(G.title); }); ti.addEventListener('keydown', (e) => { if (e.key === 'Enter') ti.blur(); e.stopPropagation(); });
       kids.push(field('Game title', ti));
-      const obstruction=h('select',{class:'gb-select',onchange:e=>{G.options.obstruction=e.target.value;commit('When scenery blocks Pip')}});
+      const obstruction=h('select',{class:'gb-select',onchange:e=>{G.options.obstruction=e.target.value;commit('When scenery blocks Lad')}});
       for(const [id,label]of obstructionChoices)obstruction.add(new Option(label,id));
       obstruction.value=G.options.obstruction||'auto';
-      kids.push(field('When scenery blocks Pip',obstruction,h('small',{},'What the camera does when something stands between it and Pip. Levels, and each piece under Camera, can override it.')));
+      kids.push(field('When scenery blocks Lad',obstruction,h('small',{},'What the camera does when something stands between it and Lad. Levels, and each piece under Camera, can override it.')));
       kids.push(field('Game balance',h('button',{class:'gb-btn',onclick:()=>balanceStudio(G,()=>{commit('Game balance');body()})},'Tune game…'),h('small',{},Object.keys(G.options.balance||{}).length+' overrides • movement, RPG, ranged equipment and magic')));
       kids.push(field('Story paths',h('button',{class:'gb-btn',onclick:()=>threadStudio(G,()=>{commit('Story paths');body()})},'Story paths…'),h('small',{},(G.options.threads?.scenes.length||0)+' scenes • choices, bonds and endings')));
       kids.push(field('Pet progression',h('button',{class:'gb-btn',onclick:()=>editLessons(G,()=>{commit('Pet moves');body()})},'Pet moves…'),h('small',{},Object.keys(G.options.learnsets||{}).length+' custom species in this game')));
@@ -204,7 +204,7 @@ export function openTitleDesigner(host, ctx, o = {}) {
         opts.map(([v, l]) => h('option', { value: v, selected: (G.options[key] || usual) === v }, l))), h('small', {}, note));
       kids.push(field('Systems & displays', gameList(G, (label) => { commit(label); body(); }, { select: 'gb-select', x: 'gb-icon' }), h('small', {}, 'For every level of this game. A level can say otherwise in its own list.')));
       kids.push(whole('look', 'Look', [['', 'Handheld'], ['console', 'Console']], '', 'Every level uses this unless it picks its own look'));
-      kids.push(whole('hero', 'Starting hero', [['', G.options.playerChanges ? 'Player\u2019s pick' : 'Pip'], ...HEROES.filter((x) => x.id === G.options.hero || (x.id !== 'pip' && inSlice('hero', x.id))).map((x) => [x.id, x.name])], '', 'Every level starts as this hero unless it picks its own'));
+      kids.push(whole('hero', 'Starting hero', [['', G.options.playerChanges ? 'Player\u2019s pick' : 'Lad'], ...HEROES.filter((x) => x.id === G.options.hero || (x.id !== 'lad' && inSlice('hero', x.id))).map((x) => [x.id, x.name])], '', 'Every level starts as this hero unless it picks its own'));
       const costumes = sliceList('costume', allCostumes() || [], G.options.costume);
       if (costumes.length) kids.push(whole('costume', 'Costume', [['', 'Classic hero'], ...costumes.map((c) => [c.id, c.label || c.id])], '', 'Every level uses this unless it picks its own'));
       const time = G.options.time;

@@ -28,7 +28,7 @@ function sample(w,inv,sign){
   rope.applyQuaternion(inv);
   const t=-(rope.x*at.x+rope.z*at.z)/(rope.x**2+rope.z**2);
   at.addScaledVector(rope,t);
-  const pip=t>0&&t<1&&Math.hypot(at.x,at.z)<.44&&at.y<1.66&&at.y>0;
+  const lad=t>0&&t<1&&Math.hypot(at.x,at.z)<.44&&at.y<1.66&&at.y>0;
   let width=0,x=0,y=0;
   const corners=m.geometry.attributes.position;
   for(let i=0;i<4;i++){
@@ -36,7 +36,7 @@ function sample(w,inv,sign){
    x=Math.max(x,Math.abs(pr.x));y=Math.max(y,Math.abs(pr.y));
    width+=pr.x*(i%2?.5:-.5);
   }
-  face={mesh:m,dot,center:p.project(c),x,y,width:Math.abs(width),pip};
+  face={mesh:m,dot,center:p.project(c),x,y,width:Math.abs(width),lad};
  });
  return {yaw,eye,face,hero:hero.project(c),fov:c.fov};
 }
@@ -112,7 +112,7 @@ async function probe(label,options={}){
    ok(moved,'missing view');
    ok(!r._silWant,'read through silhouette');
    ok(a.x<=.96&&a.y<=.9,'face corners '+[f(a.x),f(a.y)]);
-   // A low board needs a shoulder when a straight view passes through Pip.
+   // A low board needs a shoulder when a straight view passes through Lad.
    // The lowest line must clear the hat. A rise trades a small amount
    // of front-on area for actual legibility while keeping the heading.
    const straight=['front','rear','36°','narrow','hologram'].includes(label);
@@ -124,10 +124,10 @@ async function probe(label,options={}){
    }
    // Text plates close to the ground may call for a higher view. Keep
    // at least 80% of the face-on projection in these cases.
-   const floor=straight||A.pip||a.center.y>.12&&mid.eye.y>start.eye.y+.1 ? .8 : .9;
+   const floor=straight||A.lad||a.center.y>.12&&mid.eye.y>start.eye.y+.1 ? .8 : .9;
    ok(a.dot>=Math.min(floor,A.dot)-.005&&a.dot>.4,'facing '+f(a.dot));
    ok(Math.abs(a.center.x)<=.24&&a.center.y>=-.1&&a.center.y<=.56,'center '+[f(a.center.x),f(a.center.y)]);
-   if(!gravity&&['signpost','volt_neon_sign'].includes(type))ok(!a.pip,'head blocks text');
+   if(!gravity&&['signpost','volt_neon_sign'].includes(type))ok(!a.lad,'head blocks text');
   }
   if(action)action({w,r,hub,sign,tick,ok,step,i,read,S});
   else{
@@ -140,7 +140,7 @@ async function probe(label,options={}){
    ok(big<108,'return too fast '+f(big));
   }
   ok(!w._pErr&&!w.entities.some(e=>e._errd),'exception');
-  console.log(label, 'start→read', deg(start.yaw),deg(mid.yaw),'face',A&&f(A.dot),a&&f(a.dot),'NDC',a&&f(a.center.x),a&&f(a.center.y),'width',a&&f(a.width),'pip',a?.pip,'peak°/s',f(big),'release',deg(delta(r.yaw,from)));
+  console.log(label, 'start→read', deg(start.yaw),deg(mid.yaw),'face',A&&f(A.dot),a&&f(a.dot),'NDC',a&&f(a.center.x),a&&f(a.center.y),'width',a&&f(a.width),'lad',a?.lad,'peak°/s',f(big),'release',deg(delta(r.yaw,from)));
  }catch(e){console.error(label,e.message);fail.push(label+' '+e.message)}
  finally{w.dispose()}
 }

@@ -1,6 +1,6 @@
-// Pip on a turntable, and small pictures of clothes. The wardrobe menu in play (ui/hud/wardrobe.js) and the maker's wardrobe window
+// Lad on a turntable, and small pictures of clothes. The wardrobe menu in play (ui/hud/wardrobe.js) and the maker's wardrobe window
 // (editor/wardrobe) both use it. Its own small renderers, made on first use.
-//   const view = pipView(canvas, { from: a PlayerModel whose hero or costume to start from })
+//   const view = ladView(canvas, { from: a PlayerModel whose hero or costume to start from })
 //     view.wear(wear, gear)   dress him; gear = weapon ids, the first goes in his hand and a back item on his back
 //     view.hop()  view.turn(yaw)  view.stop()
 //   picture(canvas2d, wear, slot)   draws a piece of clothing on him, close up (slot null = all of him, with gear). Drawn later, a few per
@@ -24,18 +24,18 @@ function arm(model, gear, held) {
 }
 const like = (model, from) => { const L = from?.look; if (L) { model.setHeroLook(L.hero); model.setCostume(L.costume); } };
 
-export function pipView(canvas, { from = null, yaw = 0.35 } = {}) {
-  let r; try { r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { console.warn('[pip view] no preview', e); return { wear() {}, hop() {}, turn() {}, stop() {} }; }
+export function ladView(canvas, { from = null, yaw = 0.35 } = {}) {
+  let r; try { r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { console.warn('[lad view] no preview', e); return { wear() {}, hop() {}, turn() {}, stop() {} }; }
   const scene = lit(), cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50), model = new PlayerModel(kit, {}), p = still(), held = []; like(model, from);
   const lawn = new THREE.Group(), geos = [new THREE.CylinderGeometry(1.02, 1.02, 0.1, 40), new THREE.CylinderGeometry(1.0, 0.86, 0.2, 40)], mats = [new THREE.MeshLambertMaterial({ color: 0x7fd35a }), new THREE.MeshLambertMaterial({ color: 0xd9a066 })];
   geos.forEach((g, i) => { const m = new THREE.Mesh(g, mats[i]); m.position.y = i ? -0.2 : -0.05; lawn.add(m); }); scene.add(lawn, model.root); if (model.shadow) model.shadow.visible = true;
   let raf = 0, last = 0, drag = null, jump = 0, w = 0, h = 0, goal = yaw; p.yaw = yaw;
   const frame = (now) => {
     raf = requestAnimationFrame(frame); const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60); last = now;
-    if (canvas.clientWidth !== w || canvas.clientHeight !== h) { w = canvas.clientWidth; h = canvas.clientHeight; if (w && h) { r.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1)); r.setSize(w, h, false); cam.aspect = w / h; const d = Math.max(5.6, 3.95 / cam.aspect); cam.position.set(0, 1.45, d); cam.lookAt(0, 0.98, 0); cam.updateProjectionMatrix(); } }
+    if (canvas.clientWidth !== w || canvas.clientHeight !== h) { w = canvas.clientWidth; h = canvas.clientHeight; if (w && h) { r.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1)); r.setSize(w, h, false); cam.aspect = w / h; const d = Math.max(6.3, 4.1 / cam.aspect); cam.position.set(0, 1.6, d); cam.lookAt(0, 1.14, 0); /* the tallest hat fits */ cam.updateProjectionMatrix(); } }
     if (!w || !h) return; if (!drag) p.yaw += (goal - p.yaw) * (1 - Math.exp(-dt * 9)); p.stateTime += dt;
     if (jump > 0) { jump = Math.max(0, jump - dt); const k = 1 - jump / 0.45; p.pos.y = Math.sin(k * Math.PI) * 0.3; p.vel.y = Math.cos(k * Math.PI) * 4; p.state = jump ? 'jump' : 'idle'; p.grounded = !jump; if (!jump) { p.pos.y = p.vel.y = 0; p.stateTime = 0; model.squash(0.86); } }
-    try { model.update(dt, p); r.render(scene, cam); } catch (e) { cancelAnimationFrame(raf); console.error('[pip view]', e); }
+    try { model.update(dt, p); r.render(scene, cam); } catch (e) { cancelAnimationFrame(raf); console.error('[lad view]', e); }
   };
   const down = (e) => { drag = { x: e.clientX, yaw: p.yaw }; canvas.setPointerCapture?.(e.pointerId); }, move = (e) => { if (drag) goal = p.yaw = drag.yaw + (e.clientX - drag.x) * 0.012; }, up = () => { drag = null; };
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -47,7 +47,7 @@ export function pipView(canvas, { from = null, yaw = 0.35 } = {}) {
   };
 }
 
-// ---- pictures: one hidden renderer and one Pip for all of them
+// ---- pictures: one hidden renderer and one Lad for all of them
 const N = 168, SHOTS = { hat: [1.66, 1.75, 0.45], face: [1.45, 1.45, 0.25], neck: [1.02, 1.5, 0.35], top: [0.86, 1.95, 0.4], back: [0.95, 2.1, Math.PI + 0.6], hands: [0.78, 1.8, 0.5], bottom: [0.52, 1.6, 0.4], shoes: [0.16, 1.25, 0.6], all: [1.05, 2.75, 0.4] };
 const done = new Map(), queue = []; let booth = null, tick = 0, css = null;
 function shoot({ key, wear, slot, gear }) {
@@ -60,7 +60,7 @@ function shoot({ key, wear, slot, gear }) {
 const paint = (to, c) => { delete to.dataset.wait; const g = to.getContext('2d'); g.clearRect(0, 0, to.width, to.height); g.drawImage(c, 0, 0, to.width, to.height); };
 export function picture(to, wear, slot = null, gear = null) {
   to.width = to.height = N; const key = JSON.stringify([wear, slot, gear]); if (done.has(key)) { paint(to, done.get(key)); return to; }
-  to.dataset.wait = ''; if (!css) { css = document.createElement('style'); css.textContent = 'canvas[data-wait]{background:radial-gradient(circle at 50% 54%,rgba(120,130,160,.22) 0 27%,transparent 28%);animation:pipWait 1s ease-in-out infinite alternate}@keyframes pipWait{to{opacity:.45}}'; document.head.append(css); }
+  to.dataset.wait = ''; if (!css) { css = document.createElement('style'); css.textContent = 'canvas[data-wait]{background:radial-gradient(circle at 50% 54%,rgba(120,130,160,.22) 0 27%,transparent 28%);animation:ladWait 1s ease-in-out infinite alternate}@keyframes ladWait{to{opacity:.45}}'; document.head.append(css); }
   queue[to.closest?.('.on') ? 'unshift' : 'push']({ to, key, wear, slot, gear }); // what is chosen is drawn first
   const work = () => {
     tick = 0; const t = performance.now();

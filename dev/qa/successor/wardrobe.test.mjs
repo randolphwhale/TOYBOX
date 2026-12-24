@@ -1,4 +1,4 @@
-// Pip's wardrobe (src/systems/wardrobe.js, game/wardrobeRecord.js) on the real World: owning, wearing, outfits with weapons and spells,
+// Lad's wardrobe (src/systems/wardrobe.js, game/wardrobeRecord.js) on the real World: owning, wearing, outfits with weapons and spells,
 // what clothes do, when he may change, and keeping it all through a rewind, a restart, another area and another level.
 // Run: node dev/qa/successor/wardrobe.test.mjs
 import { engine, silence, log } from '../lib.mjs';
@@ -25,7 +25,7 @@ const wearing = (x) => x.p.model._layers.wear?.wear || null;
   W.wear('hat', ['cap', '#ffcf33']); ok('he puts it on', W.wearing('hat:cap') && wearing(a).hat[0] === 'cap' && !W.wearing('hat:bobble'));
   W.wear('shoes', null); ok('and takes his boots off', wearing(a).shoes === null); W.wear('shoes', undefined);
   ok('unknown clothes are refused', !W.give('hat:nope') && !W.wear('hat', ['nope']) && !W.wear('tail', ['cap']) && !W.wearOutfit('nope'));
-  W.take('hat:cap'); ok('lost clothes come off', !W.owns('hat:cap') && !wearing(a) && !W.mayChange()); ok('others hear about it', told.join() === 'own hat:cap,on hat:cap,off shoes:none,off shoes:none,off hat:none,lost hat:cap', told.join()); }
+  W.take('hat:cap'); ok('lost clothes come off', !W.owns('hat:cap') && !wearing(a) && !W.mayChange()); ok('others hear about it', told.join() === 'own hat:cap,off hat:bobble,on hat:cap,off shoes:boots,on shoes:boots,off hat:cap,on hat:bobble,lost hat:cap', told.join()); }
 
 { const rec = { effects: true, clothes: { 'hat:cap': [{ id: 'hearts', value: 1 }] }, owns: ['hat:cap'] }, a = world(rec); a.W.wear('hat', ['cap']);
   ok('clothes do something when the maker says so', a.g.maxHearts === 4 && a.g.hearts === 4); a.W.wear('hat', undefined); ok('and only while worn', a.g.maxHearts === 3 && a.g.hearts === 3);
@@ -60,17 +60,17 @@ const wearing = (x) => x.p.model._layers.wear?.wear || null;
   ok('the next level: same clothes, same weapon', b.W.outfit === 'knight' && wearing(b).hat[0] === 'cap' && b.eq.has('base_club')); restoreCarry(b.c, snap); ok('also after his things arrive', b.eq.has('base_club') && b.c.spells.deck.filter((d) => d.id === 'fireball').length === 1);
   const c = world({}); c.c.save = save; const W = createWardrobe(c.c); W.rearm(); ok('a level without that outfit: he keeps the clothes, not the weapon', !W.outfit && W.wearing('hat:cap') && !c.eq.has('base_club')); }
 
-{ // the look of the Pip piece
+{ // the look of the Lad piece
   const a = world({ from: 'outfits', outfits: { knight: KNIGHT } }), part = a.c.level.parts.find((p) => p.type === 'start'), again = () => { const W = createWardrobe(a.c); W.rearm(); return W; };
   a.W.wear('hat', ['cap']); a.c.save.data.wardrobe.at = 'level before'; ok('he comes in as he left', again().wearing('hat:cap'));
-  part.props.wear = { top: ['longcoat'] }; a.c.save.data.wardrobe.at = 'level before'; let W = again(); ok('unless the Pip piece says what he wears here', W.wearing('top:longcoat') && !W.wearing('hat:cap'));
+  part.props.wear = { top: ['longcoat'] }; a.c.save.data.wardrobe.at = 'level before'; let W = again(); ok('unless the Lad piece says what he wears here', W.wearing('top:longcoat') && !W.wearing('hat:cap'));
   W.wear('hat', ['cap']); ok('coming back from another area he is not dressed again', again().wearing('hat:cap'));
   part.props.outfit = 'knight'; a.c.save.data.wardrobe.at = 'level before'; W = again(); ok('it may be a whole outfit, with its weapon', W.outfit === 'knight' && a.eq.has('base_club')); }
 
 { // when
   const own = { owns: ['hat:cap'] }; ok('Auto: once he owns something', world(own).W.mayChange()); ok('Never', !world({ ...own, when: 'never' }).W.mayChange()); ok('Only at events', !world({ ...own, when: 'events' }).W.mayChange());
   const r = world({ ...own, when: 'rooms' }); const no = !r.W.mayChange(); r.W.atRoom(); ok('Only in changing rooms', no && r.W.mayChange());
-  const l = { parts: [{ type: 'clothes_item', props: { gives: 'hat:cap' } }] }; ok('clothes to find always come with a way to wear them', !!clothesHere(l) && !clothesHere({ parts: [] }));
+  const l = { parts: [{ type: 'clothes_item', props: { gives: 'hat:cap', then: 'own' } }] }; ok('clothes to find always come with a way to wear them', !!clothesHere(l) && !clothesHere({ parts: [] }));
   const a = world({ when: 'never', from: 'all' }); a.c.level.parts.push(l.parts[0]); ok('so Never gives way to Auto there', a.W.when === 'auto' && a.W.mayChange()); a.p.dead = true; ok('not while he is down', !a.W.mayChange()); a.p.dead = false;
   ok('"everything" offers every hat', world({ from: 'all' }).W.choices('hat').length > 8); }
 

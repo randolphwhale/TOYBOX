@@ -1,10 +1,10 @@
-// The wardrobe in play (ctx.wardrobe.open): Pip on a patch of grass, and his clothes as pictures, one tab per kind and one for outfits.
+// The wardrobe in play (ctx.wardrobe.open): Lad on a patch of grass, and his clothes as pictures, one tab per kind and one for outfits.
 // A click or E puts a piece on at once; pressing it again takes it off. With `pick` it is a choice between a few outfits instead ("choose
 // your class"): each is shown worn and armed, and the choice is made with the big button.
-import { pipView, picture } from '../pipView.js';
+import { ladView, picture } from '../ladView.js';
 import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
 import { WARDROBE } from '../../successor/models/wardrobe/index.js';
-import { SLOTS, OWN, cleanWear } from '../../play/player/pipwear.js';
+import { SLOTS, OWN, cleanWear } from '../../play/player/ladwear.js';
 import { clothesKey } from '../../game/wardrobeRecord.js';
 import { effectText } from '../../play/effects.js';
 import { getWeapon, getSpell } from '../../systems/api.js';
@@ -16,8 +16,8 @@ const CSS = `
 .wd { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(20,30,60,.42); pointer-events: auto; font-family: var(--font); color: var(--ink); animation: tbFade .15s; }
 .wd-card { width: min(1040px, calc(100vw - 32px)); height: min(640px, calc(100vh - 32px)); display: grid; grid-template-columns: minmax(240px, 5fr) 7fr; border-radius: 30px; overflow: hidden; background: #fffdf6; box-shadow: 0 0 0 6px #fff, 0 14px 0 6px rgba(20,30,60,.22); animation: wdIn .28s cubic-bezier(.3,1.5,.5,1); }
 @keyframes wdIn { from { transform: translateY(26px) scale(.96); opacity: 0; } }
-.wd-pip { position: relative; min-width: 0; min-height: 0; background: radial-gradient(circle at 50% 42%, #e9fbff 0 26%, #bfeaff 60%, #8fd6fb 100%); }
-.wd-pip canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.wd-lad { position: relative; min-width: 0; min-height: 0; background: radial-gradient(circle at 50% 42%, #e9fbff 0 26%, #bfeaff 60%, #8fd6fb 100%); }
+.wd-lad canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .wd-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 18px 20px 14px; }
 .wd h2 { margin: 0; font: 900 26px/1.1 var(--font); }
 .wd-tabs { flex: none; display: flex; gap: 6px; margin: 12px 0 10px; }
@@ -48,16 +48,16 @@ const CSS = `
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 let cssDone = false;
-export function openWardrobe({ ctx, W, pick = null, must = false, title = '', onClose }) {
+export function openWardrobe({ ctx, W, pick = null, must = false, chose = null, title = '', onClose }) {
   if (typeof document === 'undefined') return null;
   if (!cssDone) { cssDone = true; document.head.append(el('style', '', CSS)); }
-  const root = el('div', 'wd' + (pick ? ' pick' : '')), card = el('div', 'wd-card'), stage = el('div', 'wd-pip'), cv = el('canvas'), main = el('div', 'wd-main'), tabs = el('div', 'wd-tabs'), name = el('div', 'wd-name'), list = el('div', 'wd-list'), info = el('div', 'wd-info'), foot = el('div', 'wd-foot'), hint = el('span'), go = el('button', 'wd-go', 'Done');
+  const root = el('div', 'wd' + (pick ? ' pick' : '')), card = el('div', 'wd-card'), stage = el('div', 'wd-lad'), cv = el('canvas'), main = el('div', 'wd-main'), tabs = el('div', 'wd-tabs'), name = el('div', 'wd-name'), list = el('div', 'wd-list'), info = el('div', 'wd-info'), foot = el('div', 'wd-foot'), hint = el('span'), go = el('button', 'wd-go', 'Done');
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', pick ? 'Choose an outfit' : 'Wardrobe');
   stage.append(cv); foot.append(hint, go); main.append(el('h2', '', title || (pick ? 'Choose an outfit' : 'Wardrobe')), ...(pick ? [] : [tabs, name]), list, info, foot); card.append(stage, main); root.append(card);
   (document.getElementById('ui') || document.body).append(root);
-  const view = pipView(cv, { from: ctx.player?.model }), free = W.rec.from === 'all', busy = (f) => { try { f(); } catch (e) { console.error('[wardrobe menu]', e); } };
+  const view = ladView(cv, { from: ctx.player?.model }), free = W.rec.from === 'all', busy = (f) => { try { f(); } catch (e) { console.error('[wardrobe menu]', e); } };
   const sound = (n, o) => { try { ctx.audio?.play?.(n, o); } catch (e) {} };
-  const outfits = () => pick || W.outfits().filter((o) => o.mine), kinds = ['outfits', ...SLOTS].filter((s) => (s === 'outfits' ? outfits().length : W.rec.from !== 'outfits' && W.choices(s).length > (OWN[s] ? 1 : 0)));
+  const outfits = () => pick || W.outfits().filter((o) => o.mine), kinds = ['outfits', ...SLOTS].filter((s) => (s === 'outfits' ? outfits().length : W.rec.from !== 'outfits' && (W.choices(s).length > (OWN[s] ? 1 : 0) || W.gear(s).length)));
   let tab = kinds[0] || 'hat', chosen = pick ? pick[0] : null, nav = null, shut = false;
   const gearNow = () => W.outfits().find((o) => o.id === W.outfit)?.gear;
   const show = (hop) => { chosen ? view.wear(cleanWear(chosen.wear), chosen.gear) : view.wear(W.worn, gearNow()); if (hop) view.hop(); };
@@ -69,12 +69,13 @@ export function openWardrobe({ ctx, W, pick = null, must = false, title = '', on
   function fill() {
     const top = list.scrollTop; list.replaceChildren(); info.replaceChildren(); name.textContent = SLOT_NAMES[tab];
     if (pick || tab === 'outfits') {
-      const own = !pick && W.rec.from !== 'outfits'; if (own) tile('My own clothes', !W.outfit && !Object.keys(W.worn).length, (c) => picture(c, null), () => { W.wearOutfit(null); after(); }, () => about('My own clothes'));
+      const own = !pick && W.rec.from !== 'outfits'; if (own) tile('My own clothes', !W.outfit && !Object.keys(W.worn).length, (c) => picture(c, null), () => { W.wearOutfit(null, { plain: true }); after(); }, () => about('My own clothes'));
       for (const o of outfits()) tile(o.name, pick ? chosen.id === o.id : W.outfit === o.id, (c) => picture(c, cleanWear(o.wear), null, o.gear), () => { if (pick) { chosen = o; sound('ui', { pitch: 1.2 }); show(true); fill(); } else { W.wearOutfit(W.outfit === o.id && own ? null : o.id); after(); } }, () => about(o.name, o.effects, o.gear, o.spells));
     } else {
-      const now = W.worn[tab], plain = now === undefined ? OWN[tab]?.[0] : now?.[0];
-      tile('Nothing', !plain, (c) => picture(c, { [tab]: null }, tab), () => { W.wear(tab, OWN[tab] ? null : undefined); after(); }, () => about('Nothing'));
+      const rpg = W.gear(tab), geared = rpg.some((g) => g.on), now = W.worn[tab], plain = geared ? undefined : now === undefined ? OWN[tab]?.[0] : now?.[0];
+      tile('Nothing', !plain && !geared, (c) => picture(c, { [tab]: null }, tab), () => { W.wear(tab, OWN[tab] ? null : undefined); after(); }, () => about('Nothing'));
       for (const v of W.choices(tab)) { const g = WARDROBE[tab][v[0]], on = plain === v[0], d = W.rec.clothes?.[clothesKey(tab, v)], wearing = on && now ? now : v; tile(g.label, on, (c) => picture(c, { [tab]: wearing }, tab), () => { W.wear(tab, on ? (OWN[tab] ? null : undefined) : OWN[tab]?.[0] === v[0] && !v[1] ? undefined : v); after(); }, () => about(g.label, d)); }
+      for (const g of rpg) { const b = tile(g.label, g.on, (c) => picture(c, { [tab]: g.wear }, tab), () => { if (g.on) ctx.wearables.off([tab]); else ctx.wearables.wear(g.uid); after(); }, () => { about(g.label, null); for (const t of g.does) info.append(el('i', '', t)); }); if (b) b.querySelector('span').style.color = g.color === '#e8e8ee' ? '' : `color-mix(in srgb, ${g.color} 70%, #1f2440)`; }
       if (free && plain && WARDROBE[tab][plain]) { const dots = el('div', 'wd-dots'), cur = now?.[1] ? [].concat(now[1])[0] : null; for (const c of COLOURS) { const b = el('button', c === cur ? 'on' : ''); b.style.background = c; b.title = 'This colour'; b.onclick = () => busy(() => { W.wear(tab, [plain, c]); after(false); }); dots.append(b); } info._dots = dots; } else info._dots = null;
     }
     if (!list.children.length) list.append(el('div', 'wd-none', 'Nothing here yet.')); list.scrollTop = top;
@@ -90,7 +91,7 @@ export function openWardrobe({ ctx, W, pick = null, must = false, title = '', on
     if (shut) return; shut = true; removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); try { nav?.stop(); } catch (e) {} view.stop(); root.remove();
     if (!silent) onClose?.(chosen && picked ? chosen.id : null);
   }
-  let picked = false; go.onclick = () => { if (pick) { picked = true; busy(() => { W.S.own['outfit:' + chosen.id] ??= 1; W.wearOutfit(chosen.id); }); sound('equip'); } close(); };
+  let picked = false; go.onclick = () => { if (pick) { picked = true; busy(() => { W.S.own['outfit:' + chosen.id] ??= 1; W.wearOutfit(chosen.id); chose?.(chosen.id); }); sound('equip'); } close(); };
   const back = () => { if (!must) close(); }; root.addEventListener('pointerdown', (e) => { if (e.target === root) back(); }); root.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   addEventListener('keydown', down, true); addEventListener('keyup', up, true);
   if (!pick) head(); fill(); show(false);

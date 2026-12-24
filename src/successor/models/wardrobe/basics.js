@@ -5,7 +5,7 @@ const SKIN = '#ffcf9e';
 export default {
   garments: {
     top: { tee: garment('T-shirt', ['#fffaf0', SKIN], (P, [c, skin], b) => {
-      put(P, K.loft(wide([[-0.03, 0.285, 0.265], [0.03, 0.302, 0.28], [0.17, 0.27, 0.25], [0.3, 0.21, 0.194], [0.375, 0.15, 0.145]], b), { seg: 14, rings: 6 }), c, P.J.spine);
+      put(P, K.loft(wide([[-0.015, 0.27, 0.25], [0.03, 0.308, 0.286], [0.17, 0.27, 0.25], [0.3, 0.21, 0.194], [0.375, 0.15, 0.145]], b), { seg: 14, rings: 6 }), c, P.J.spine);
       put(P, K.loft([[0.33, 0.1, 0.1], [0.46, 0.085, 0.085]], { seg: 10, rings: 1 }), skin, P.J.spine);
       P.each((k) => { const D = P.D, L = D.a1 + D.a2, bend = { bones: [P.J['arm' + k], P.J['fore' + k]], ys: [0, -D.a1], blend: 0.045 };
         put(P, K.loft([[-L - 0.02, 0.054, 0.056], [-L * 0.5, 0.06, 0.063], [0, 0.065, 0.068]], { seg: 7, rings: 4 }), skin, P.J['arm' + k], bend);

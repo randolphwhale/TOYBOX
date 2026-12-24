@@ -47,8 +47,10 @@ import { h, propSpec } from './dom.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS } from '../play/powerups.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
-import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
-import { garmentOf, OWN } from '../play/player/pipwear.js';
+import './wardrobe/wardrobe.css';
+import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
+import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/WardrobeMenu.js';
+import { garmentOf, OWN } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
 import { levelSettingsSections } from './LevelSettings.js';
 import { scaleLimitsOf } from '../terrain/index.js';
@@ -849,13 +851,13 @@ function hostPanelFor(id) {
   if (direct) return direct;
   return listPanels().find((p) => p.section === id) || null;
 }
-function renderSections(ui, ed, parts, defs) {
+function renderSections(ui, ed, parts, defs, first = false) { // first: the ones that say what the piece is, above its settings
   const c = sectionCtx(ui, ed, parts, defs);
   const ids = [...new Set([...PROP_SECTION_IDS, ...sections.keys()])];
   const items = ids.map((id) => {
     const b = BUILTIN[id] || {}; const reg = sections.get(id) || {};
     const appliesFn = reg.appliesTo || b.applies;
-    if (defs.some((d) => d?.noSections?.includes(id))) return null; // options that would do nothing for this piece
+    if (!!reg.first !== first || defs.some((d) => d?.noSections?.includes(id))) return null; // options that would do nothing for this piece
     try { if (appliesFn && !appliesFn(c)) return null; } catch (e) { return null; }
     return { id, b, reg, order: reg.order ?? b.order ?? 100 };
   }).filter(Boolean).sort((a, b) => a.order - b.order);
@@ -991,6 +993,7 @@ export function renderProps(ui, ed) {
       }
     }
     kids.push(sec('Placement', ...tf));
+    kids.push(...renderSections(ui, ed, parts, defs, true));
     // def props: shared first, then the ones only some parts have
     if (defs.every(Boolean)) {
       const { shared, partial } = propUnion(defs, parts);
@@ -1047,7 +1050,7 @@ export function renderProps(ui, ed) {
     kids.push(...levelSettingsSections(ui, ed, startPowerupPicker));
     const has = (t) => lvl.parts.some((p) => p.type === t);
     const tips = [];
-    if (ed.def('start') && !has('start')) tips.push('Place <b>Pip</b> (Characters) where the level begins.');
+    if (ed.def('start') && !has('start')) tips.push('Place <b>Lad</b> (Characters) where the level begins.');
     if (ed.def('goal_star') && !has('goal_star')) tips.push('Add a <b>Goal Star</b> (Items) or a boss that drops one, so the level can be won.');
     if (!tips.length) tips.push('Tip: point at a part and press <kbd>I</kbd> to pick up its type, then keep building with it.');
     kids.push(h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>' + tips.join('<br>') + '</div>' }));
@@ -1109,32 +1112,48 @@ registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
 
-// Pip himself: his clothes and his moves
+// Lad himself: his clothes and his moves
 registerPropSection({
-  id:'pip',title:'Pip’s wardrobe',icon:'costume',order:1,startsOpen:true,color:'#ff8a3d',
+  id:'lad',title:'Lad’s wardrobe',icon:'costume',order:1,startsOpen:true,color:'#ff8a3d',
   appliesTo:c=>c.parts.length===1&&c.parts[0].type==='start',
   isOn:c=>c.has('wear'),summary:c=>c.has('wear')?'Dressed for this level':'As he comes',
   render(el,c){
     const level=c.ed.store.getLevel(),p=c.parts[0].props||{},outfit=p.outfit&&level.settings.wardrobe?.outfits?.[p.outfit]?.name;
     const on=Object.entries(p.wear||{}).filter(([slot,v])=>!(v&&OWN[slot]?.[0]===v[0]&&!v[1])).map(([slot,v])=>v&&garmentOf(slot,v)?.label).filter(Boolean);
     el.append(h('p',{class:'tb-xnote'},outfit?`He begins here as ${outfit}.`:p.wear?`He begins here in: ${on.join(', ').toLowerCase()||'his own clothes'}.`:'He keeps on what he wore in the level before.'),
-      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'wardrobe',onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'here'}),html:icon('costume',16)+' Open Pip’s wardrobe'}),
+      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'wardrobe',onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'here'}),html:icon('costume',16)+' Open Lad’s wardrobe'}),
       h('p',{class:'tb-row-note',style:{margin:'7px 0'}},'Changing clothes: '+wardrobeSummary(level)),
-      h('button',{class:'tb-act',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'level'}),html:icon('boots',16)+' Open Pip’s moves'}));
+      h('button',{class:'tb-act',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'level'}),html:icon('boots',16)+' Open Lad’s moves'}));
   }
 });
 
-// a zone's own moves, follow-ups and jump sizes ($moves, $chains, $jumps): what is set, and the way into Pip's moves
+// what a Clothes piece gives, in pictures; and whether a Changing Room can be used here
+registerPropSection({
+  id:'clothes',title:'What he finds',icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',
+  appliesTo:c=>c.parts.every(p=>p.type==='clothes_item'||p.props?.contents==='clothes_item'),
+  isOn:c=>c.has('gives'),summary:clothesSummary,render:clothesSection
+});
+registerPropSection({
+  id:'room',title:'Changing clothes',icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',
+  appliesTo:c=>c.parts.every(p=>p.type==='changing_room'),isOn:()=>true,summary:c=>wardrobeSummary(c.ed.store.getLevel()),
+  render(el,c){
+    const when=wardrobeWhen(c.ed.store.getLevel()),off=when==='never'||when==='events';
+    el.append(h('p',{class:'tb-xnote'},off?'It is only for looks now: this level does not let Lad change '+(when==='never'?'his clothes.':'except when a rule opens the wardrobe.'):when==='rooms'?'Lad can only change in a changing room here.':'Lad can also change outside it, with the shirt button.'),
+      h('button',{class:'tb-act primary',style:{width:'100%'},onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'change'}),html:icon('sliders',16)+' When he can change'}));
+  }
+});
+
+// a zone's own moves, follow-ups and jump sizes ($moves, $chains, $jumps): what is set, and the way into Lad's moves
 const ZONE_KEYS=['$moves','$chains','$jumps'];
 registerPropSection({
-  id:'zoneMoves',title:'Pip’s moves here',order:1,color:'#7554bd',
+  id:'zoneMoves',title:'Lad’s moves here',order:1,color:'#7554bd',
   appliesTo:c=>c.parts.every(p=>ZONE_TYPES.includes(p.type)),
   isOn:c=>ZONE_KEYS.some(k=>c.has(k)),summary:c=>ZONE_KEYS.some(k=>c.has(k))?'Set here':'Same as level',
   render(el,c){
     const p=c.parts[0].props||{},n=movesetCounts({moves:p.$moves,chains:p.$chains,jumps:p.$jumps});
     const lines=[...Object.entries(p.$moves||{}).map(([k,v])=>`${moveLabel(k)} ${v?'on':'off'}`),n.follow?`${n.follow} follow-up${n.follow===1?'':'s'} changed`:'',n.ruler?`${n.ruler} jump${n.ruler===1?'':'s'} resized`:''].filter(Boolean);
-    el.append(h('p',{class:'tb-xnote'},lines.length?lines.join(', ')+'.':'Pip keeps the level’s moves in here. Give this zone its own and they last until he leaves. Where zones overlap, the higher priority wins.'),
-      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'zone:'+c.parts[0].id})},c.parts.length>1?'Open for the first zone':'Open Pip’s moves'));
+    el.append(h('p',{class:'tb-xnote'},lines.length?lines.join(', ')+'.':'Lad keeps the level’s moves in here. Give this zone its own and they last until he leaves. Where zones overlap, the higher priority wins.'),
+      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'zone:'+c.parts[0].id})},c.parts.length>1?'Open for the first zone':'Open Lad’s moves'));
     if(lines.length)el.append(h('button',{class:'tb-act',style:{width:'100%',marginTop:'8px'},onclick:()=>{c.ed.beginEdit();c.ed.liveEdit(q=>({props:Object.fromEntries(ZONE_KEYS.map(k=>[k,undefined]))}));c.ed.commitEdit('Same moves as the level')}},'Same as level'));
   }
 });

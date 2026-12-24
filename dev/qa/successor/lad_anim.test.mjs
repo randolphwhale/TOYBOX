@@ -1,4 +1,4 @@
-// Pip's animation promises (src/play/player/pipanim.js, piprig.js, pipswoosh.js), checked on the real model without a browser:
+// Lad's animation promises (src/play/player/ladanim.js, ladrig.js, ladswoosh.js), checked on the real model without a browser:
 //   every state gives finite joints and hands / boots that sit on the ends of their arms / legs; planted feet do not skate at
 //   any speed; the spin swoosh reaches exactly the hit radius, stays in the hit band and is only solid while hits count;
 //   punches use the right hands (left, right, left hook) and give the arms back.
@@ -24,13 +24,13 @@ for (const [sp, fast] of [[1.2, 0], [3, 0], [5.5, 0], [8.5, 0], [12, 1]]) {
   const m = make(), p = hero({ state: 'run', sprinting: !!fast, sprintT: 1 }); p.vel.z = sp; const last = [null, null]; let worst = 0, n = 0;
   run(m, p, 640, (i) => { // 240 Hz: at full speed a boot is flat on the floor for only a few hundredths of a second
     m.root.updateMatrixWorld(true);
-    for (const j of [0, 1]) { const c = m.pip.feet[j], flat = i > 240 && c.on && Math.abs(c.pitch) < 1e-6 && Math.abs(c.pos.y - 0.14375) < 1e-6, w = m.boots[j].getWorldPosition(new V()); if (flat && last[j]) { worst = Math.max(worst, Math.abs(w.z - last[j].z) * 240); n++; } last[j] = flat ? w : null; }
+    for (const j of [0, 1]) { const c = m.lad.feet[j], flat = i > 240 && c.on && Math.abs(c.pitch) < 1e-6 && Math.abs(c.pos.y - 0.14375) < 1e-6, w = m.boots[j].getWorldPosition(new V()); if (flat && last[j]) { worst = Math.max(worst, Math.abs(w.z - last[j].z) * 240); n++; } last[j] = flat ? w : null; }
     p.pos.z += sp / 240;
   }, 1 / 240);
   ok(`planted feet do not skate at ${sp} m/s`, n > 3 && worst < sp * 0.12 + 0.05, `${worst.toFixed(3)} m/s over ${n} frames`); m.dispose();
 }
 for (const [st, a0, a1, scale] of [['spin', T.spinActive0, T.spinActive1, 1], ['airspin', 0, T.airSpinTime, 1], ['spin', T.spinActive0, T.spinActive1, 1.6]]) {
-  const m = make(), p = hero({ scale }); run(m, p, 30); p.state = st; p.stateTime = 0; p.grounded = st === 'spin'; let R = 0, lo = 9, hi = -9, early = 0, miss = 0; const s = m.pip.swoosh;
+  const m = make(), p = hero({ scale }); run(m, p, 30); p.state = st; p.stateTime = 0; p.grounded = st === 'spin'; let R = 0, lo = 9, hi = -9, early = 0, miss = 0; const s = m.lad.swoosh;
   run(m, p, 40, () => {
     if (p.stateTime >= T.spinTime) p.state = 'idle'; const t = p.stateTime - 1 / 60; if (!s.mesh.visible) { if (t > a0 + 0.02 && t < a1 - 0.02) miss++; return; } if (t < a0 - 0.02) early++;
     m.root.updateMatrixWorld(true); const v = new V(); if (t < a1) for (let i = 0; i < s.pos.length; i += 3) { if (!s.pos[i] && !s.pos[i + 2]) continue; v.set(s.pos[i], s.pos[i + 1], s.pos[i + 2]).applyMatrix4(s.mesh.matrixWorld); R = Math.max(R, Math.hypot(v.x, v.z)); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
@@ -39,9 +39,9 @@ for (const [st, a0, a1, scale] of [['spin', T.spinActive0, T.spinActive1, 1], ['
 }
 for (const [n, hand] of [[1, 1], [2, 0], [3, 1]]) {
   const m = make(), p = hero(); run(m, p, 30); m.punchAnim({ n }); let far = 0, who = -1, top = 0, low = 9, side = 0; const c = new V();
-  run(m, p, 40, () => { m.root.updateMatrixWorld(true); for (const j of [0, 1]) { c.set(0, -0.12, 0).applyMatrix4(m.mittens[j].matrixWorld); if (c.z > far) { far = c.z; who = j; side = c.x; } if (j === hand && m.pip.punch?.t < 0.2) { top = Math.max(top, c.y); low = Math.min(low, c.y); } } });
+  run(m, p, 40, () => { m.root.updateMatrixWorld(true); for (const j of [0, 1]) { c.set(0, -0.12, 0).applyMatrix4(m.mittens[j].matrixWorld); if (c.z > far) { far = c.z; who = j; side = c.x; } if (j === hand && m.lad.punch?.t < 0.2) { top = Math.max(top, c.y); low = Math.min(low, c.y); } } });
   if (n === 3) ok('punch 3 is an upper hook: from his knee to above his face', low < 0.55 && top > 1.4, `${low.toFixed(2)} to ${top.toFixed(2)}`); else ok(`punch ${n} shows on its own side of the body`, side * (hand ? 1 : -1) > 0.35, `x ${side.toFixed(2)}`);
-  ok(`punch ${n} uses his ${hand ? 'left' : 'right'} hand`, who === hand && far > 0.6, `reach ${far.toFixed(2)}`); ok(`punch ${n} lets go`, !m.pip.punch && m.limbs.arm.every((L) => Math.abs(L.stretch - 1) < 0.05)); m.dispose();
+  ok(`punch ${n} uses his ${hand ? 'left' : 'right'} hand`, who === hand && far > 0.6, `reach ${far.toFixed(2)}`); ok(`punch ${n} lets go`, !m.lad.punch && m.limbs.arm.every((L) => Math.abs(L.stretch - 1) < 0.05)); m.dispose();
 }
 // carrying: whatever the size or shape, both mittens are on it, it stays out of his face and off the floor, and it follows
 // him through every move he can do with it
@@ -60,13 +60,13 @@ for (const [n, hand] of [[1, 1], [2, 0], [3, 1]]) {
     for (const [st, up, g] of [['idle', 0, 1], ['run', 0, 1], ['jump', 0, 0], ['crouch', 0, 1], ['jump3', 0, 0], ['idle', 1, 1], ['run', 1, 1]]) {
       if (up && a[3] === 'hand') continue; p.state = st; p.stateTime = 0; p.grounded = !!g; p.vel.set(0, g ? 0 : 3, st === 'idle' ? 0 : 5); p.loadout.carry.up = up;
       run(m, p, 60, () => {
-        if (!m.pip.load.draw(it)) return; m.root.updateMatrixWorld(true); it.object3D.updateMatrixWorld(true); if (p.stateTime < 0.3) return;
+        if (!m.lad.load.draw(it)) return; m.root.updateMatrixWorld(true); it.object3D.updateMatrixWorld(true); if (p.stateTime < 0.3) return;
         for (const j of [0, 1]) { c.set(0, -0.124, 0).applyMatrix4(m.mittens[j].matrixWorld); const d = gap(it, c) / scale; far = Math.max(far, d); sunk = Math.min(sunk, d - 0.03); }
         low = Math.min(low, it.object3D.position.y / scale); if (st === 'idle' || st === 'run') { carryOffset(p, it, 0, 0, o, up).add(p.pos); o.y += it.body.height / 2; const d = o.distanceTo(it.object3D.localToWorld(new V(0, it.body.height / 2, 0))) / scale; if (d > drift) { drift = d; was[0] = st + up; } }
       });
     }
-    ok(`carrying a ${name} (Pip x${scale}): both mittens on it in every move`, far < 0.15 && sunk > -0.05, `gap up to ${far.toFixed(3)}, sunk ${(-sunk).toFixed(3)}`);
-    ok(`carrying a ${name} (Pip x${scale}): drawn where physics has it`, drift < 0.25, `${drift.toFixed(3)} ${was[0]}`); if (!finite(m)) ok('finite', false); m.dispose();
+    ok(`carrying a ${name} (Lad x${scale}): both mittens on it in every move`, far < 0.15 && sunk > -0.05, `gap up to ${far.toFixed(3)}, sunk ${(-sunk).toFixed(3)}`);
+    ok(`carrying a ${name} (Lad x${scale}): drawn where physics has it`, drift < 0.25, `${drift.toFixed(3)} ${was[0]}`); if (!finite(m)) ok('finite', false); m.dispose();
   }
 }
-console.log(`pip_anim ${pass} passed, ${fail} failed`); if (fail) process.exitCode = 1;
+console.log(`lad_anim ${pass} passed, ${fail} failed`); if (fail) process.exitCode = 1;

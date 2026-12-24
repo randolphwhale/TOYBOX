@@ -1,7 +1,7 @@
 // Grappling Hook: a stout blue barrel on a plain red handle, with one big steel three-pronged hook sitting in its mouth.
 // Grip at the origin (middle of the fist), points along +Z. The cord is one plain thick cylinder from the mouth to the hook.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, TAU, THREE, clamp, mix, sstep } = K;
 
 const BLUE = '#3f68a8', RED = '#d23b3b', STEEL = '#b3c1d4', CORD = '#efd9a8';
@@ -55,22 +55,22 @@ function buildField() {
   const w = addWeapon(M, tilt); w.position.set(0, -0.16, -0.17); w.userData.rest.p.copy(w.position); return M.root;
 }
 function buildHeld() {
-  const M = new K.Model('held'), pip = makePip(); M.pip = pip; M.root.add(pip.root); M.grip = V3(0.31, 0.93, 3.5);
-  const w = addWeapon(M, null); pip.J.handR.add(w); M.gun = w; return M;
+  const M = new K.Model('held'), lad = makeLad(); M.lad = lad; M.root.add(lad.root); M.grip = V3(0.31, 0.93, 3.5);
+  const w = addWeapon(M, null); lad.J.handR.add(w); M.gun = w; return M;
 }
 function buildWall() { // the same shot, 3 m to the top of a plain low wall, so the whole flight is in the picture
-  const M = buildHeld(); M.pip.root.position.z = -1.6; M.grip.z -= 1.6;
+  const M = buildHeld(); M.lad.root.position.z = -1.6; M.grip.z -= 1.6;
   const h = M.grip.y - ROPE_R; M.add(K.shadeBelow(K.rbox(0.9, h, 0.3, 0.05, 1), -h / 2, 0, 0.75), K.mat('#c9b18c', { finish: 'matte' }), null, { p: [M.grip.x, h / 2, M.grip.z - 0.25], name: 'wall' }); return M;
 }
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Euler();
 // one hand forward and a little out to the side, the other back for balance. The launcher stays level
 function holdPose(M, t, dt, { kick = 0, lean = 0 } = {}) {
-  const { pip } = M, J = pip.joints; pip.pose(t, 'stand', dt); const b = Math.sin(t * 2.1);
+  const { lad } = M, J = lad.joints; lad.pose(t, 'stand', dt); const b = Math.sin(t * 2.1);
   J.head.rotation.set(-0.02, 0.05, 0.02 * b); J.spine.rotation.set(0.03 - lean * 0.2 - kick * 0.1, 0.08, 0);
   J.armR.rotation.set(-0.88 - 0.03 * b - kick * 0.18, 0, 0.5); J.foreR.rotation.set(-0.16 + lean * 0.05, 0, 0); J.handR.rotation.set(0, -0.8, 0);
   J.armL.rotation.set(0.5 + lean * 0.35 + 0.03 * b, 0, -0.75 - lean * 0.2); J.foreL.rotation.set(-0.7, 0, 0);
   J.legL.rotation.set(-0.3 - lean * 0.1, 0, -0.05); J.footL.rotation.x = 0.3 + lean * 0.1; J.shinL.rotation.x = 0; J.legR.rotation.set(0.28, 0, 0.06); J.shinR.rotation.x = 0.05; J.footR.rotation.x = -0.3;
-  J.hips.position.y -= 0.012; pip.root.updateMatrixWorld(true); const w = M.gun; w.parent.getWorldQuaternion(q1).invert(); pip.root.getWorldQuaternion(q2); q1.multiply(q2).multiply(q2.setFromEuler(E.set(-kick * 0.18, 0, 0))); w.quaternion.copy(q1); w.position.set(0, 0, 0); w.updateMatrixWorld(true);
+  J.hips.position.y -= 0.012; lad.root.updateMatrixWorld(true); const w = M.gun; w.parent.getWorldQuaternion(q1).invert(); lad.root.getWorldQuaternion(q2); q1.multiply(q2).multiply(q2.setFromEuler(E.set(-kick * 0.18, 0, 0))); w.quaternion.copy(q1); w.position.set(0, 0, 0); w.updateMatrixWorld(true);
 }
 const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t));
 const T_FIRE = 2.8, _p = V3(0, 0, 0); // seconds

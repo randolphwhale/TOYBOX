@@ -15,7 +15,7 @@ export default {
       robe: garment('Robe', [PURPLE], (P, [c], b) => {
         put(P, K.shadeBelow(K.loft(wide([[-0.235, 0.33, 0.33], [-0.21, 0.405, 0.395], [-0.05, 0.365, 0.35], [0.12, 0.305, 0.29], [0.28, 0.215, 0.205], [0.42, 0.09, 0.09]], b), { seg: 14 }), -0.24, 0.12, 0.8), c, P.J.spine);
         const D = P.D, L = D.a1 + D.a2; P.each((k) => put(P, K.loft([[-L + 0.03, 0.06, 0.06], [-L - 0.005, 0.118, 0.122], [-L * 0.5, 0.092, 0.096], [0.02, 0.082, 0.086], [0.075, 0.03, 0.03]], { seg: 9 }), c, P.J['arm' + k], { bones: [P.J['arm' + k], P.J['fore' + k]], ys: [0, -D.a1], blend: 0.045 }));
-      }),
+      }, { over: 2 }),
     },
     hat: { pointy: garment('Pointy hat', [PURPLE], (P, [c]) => put(P, pointy(), c, hatAt(P)), { hides: ['top', 'fringe'] }) },
   },

@@ -11,14 +11,18 @@ import { FOLLOW_FROM, FOLLOW_NEXT, JUMPS } from '../../play/player/moveset.js';
 import { registerPanel } from './registry.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
-import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, ACTION_UI_SPECS } from '../../logic/vocab.js';
+import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, ACTION_UI_SPECS, CLOTHES_HOW } from '../../logic/vocab.js';
 import { MUSIC_STYLES } from '../../audio/Sfx.js';
 import { getLastRuleLog } from '../../ui/hud/rulesDebug.js';
 import {
   rulesBus, viewState, setShowAll, setHoverRule, ensureAttached, editorOf, clone, levelRules, levelVars, commitRules, ruleColour, RULE_COLOURS,
   pickColour, nextRuleId, ruleTitle, ruleSentence, partsOfRef, levelGroups, groupNoun, defLabel, newGroupName, ruleRefs, brokenRefs, setPath, getPath,
   signalUsers, partSignals, isPrivateSignal, signalLabel, rulesTouching, hashColour, partInfo, SELF_REFS, uniqueName,
+  outfitsHere,
 } from '../rulesView.js';
+import { clothesName } from '../../play/player/ladwear.js';
+import { clothesOptions } from '../wardrobe/clothesPick.js';
+const openWardrobeMenu = (...a) => import('../wardrobe/WardrobeMenu.js').then((m) => m.openWardrobeMenu(...a)); // with its styles, when asked for
 import { AddParts } from '../History.js';
 import { DISPLAYS } from '../../game/systemsList.js';
 import { EFFECT_KINDS } from '../../play/effects.js';
@@ -76,6 +80,7 @@ export const TRIGGER_UI = {
   enemyEnters: { t: ['When any of', S('group', 'group', { kinds: ['enemy'] }), 'enters', S('zone', 'zone')] },
   inOrder: { t: ['When', S('group', 'group'), 'are', S('how', 'enum', { opts: [['hit', 'hit'], ['stoodOn', 'stood on'], ['collected', 'collected']], d: 'hit' }), 'in order'] },
   allAtOnce: { t: ['When all of', S('group', 'group'), 'are', S('how', 'enum', { opts: [['stoodOn', 'stood on'], ['lit', 'lit'], ['active', 'there']], d: 'stoodOn' }), 'at the same time'] },
+  clothes: { t: ['When the hero', S('how', 'enum', { opts: Object.entries(CLOTHES_HOW), d: 'on' }), S('value', 'clothes', { none: 'any clothes' })], make: () => ({ how: 'on' }) },
   powerChanged: { t: ['When the hero', S('lost', 'enum', { opts: [[false, 'gets'], [true, 'loses']], d: false }), S('power', 'text', { ph: 'wings', none: 'a power' })] },
   calendar: { t: ['When the calendar matches', S('value','text',{ph:'winter friday 17-22'}), S('repeat','enum',{opts:[['entry','on entry'],['daily','once per date'],['save','once per save']],d:'entry'})], make: () => ({value:'winter', repeat:'entry'}) },
   newDay: { t: ['When day', S('n', 'text', { ph: '4', none: '(any)' }), 'begins'] },
@@ -111,6 +116,11 @@ export const ACTION_UI = {
   hurt: { fam: 'Hero', t: ['hurt', S('group', 'whoOrGroup'), S('value', 'enum', { opts: [[1, 'by 1'], [2, 'by 2'], [3, 'by 3'], ['ko', '(knock out)']], d: 1 })], make: () => ({ value: 1 }) },
   checkpoint: { fam: 'Hero', t: ['save progress', S('at', 'place', { none: 'where the hero is', word: 'at' })] },
   knack: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'teach the hero'], [false, 'take away']], d: true }), 'the', S('value', 'enum', { opts: MOVES, d: 'groundPound' }), 'move'], make: () => ({ value: 'groundPound', on: true }) },
+  wear: { fam: 'Lad\u2019s clothes', t: ['put', S('value', 'clothes'), 'on the hero'], make: () => ({ value: 'hat:cap' }) },
+  takeOff: { fam: 'Lad\u2019s clothes', t: ['take', S('value', 'clothes'), 'off the hero'], make: () => ({ value: 'hat:cap' }) },
+  ownClothes: { fam: 'Lad\u2019s clothes', t: ['add', S('value', 'clothes'), 'to the wardrobe', S('wear', 'enum', { opts: [[false, 'and leave it there'], [true, 'and put it on']], d: false })], make: () => ({ value: 'hat:cap' }) },
+  loseClothes: { fam: 'Lad\u2019s clothes', t: ['take', S('value', 'clothes'), 'out of the wardrobe'], make: () => ({ value: 'hat:cap' }) },
+  openWardrobe: { fam: 'Lad\u2019s clothes', t: ['open the wardrobe with', S('outfits', 'outfits', { none: 'everything he has' }), S('must', 'enum', { opts: [[true, 'and he picks one of them'], [false, 'and he may close it again']], d: true, when: (a) => a.outfits?.length })], make: () => ({}) },
   comboMove: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'let the hero'], [false, 'stop the hero']], d: true }), S('next', 'enum', { opts: lower(FOLLOW_NEXT), d: 'dive' }), 'after a', S('from', 'enum', { opts: lower(FOLLOW_FROM), d: 'airSpin' })], make: () => ({ from: 'airSpin', next: 'dive', on: true }) },
   jumpSize: { fam: 'Hero', t: ['make the', S('value', 'enum', { opts: JUMP_SIZES, d: 'jump' }), S('h', 'num', { d: 0 }), 'm high and', S('d', 'num', { d: 0 }), 'm far (0 = usual)'], make: () => ({ value: 'jump', h: 4, d: 0 }) },
   effect: { fam: 'Hero', t: ['change the hero:', S('effect', 'enum', { opts: EFFECTS, d: 'hearts' }), 'by', S('value', 'num', { d: 1 }), 'for', S('seconds', 'sec', { d: 0 }), '(0 = until it is ended)'], make: () => ({ effect: 'hearts', value: 1, seconds: 0 }) },
@@ -152,7 +162,7 @@ export const ACTION_UI = {
   stopRule: { fam: 'Level', t: ['turn the rule', S('rule', 'rule'), 'off'] },
   runRule: { fam: 'Level', t: ['run the rule', S('rule', 'rule'), 'now'] },
 };
-const ACT_FAMS = ['Appear and vanish', 'Doors and locks', 'Movement', 'Hero', 'Signals and counters', 'Story', 'World', 'Time', 'Enemies', 'Level'];
+const ACT_FAMS = ['Appear and vanish', 'Doors and locks', 'Movement', 'Hero', 'Lad\u2019s clothes', 'Signals and counters', 'Story', 'World', 'Time', 'Enemies', 'Level'];
 export const COND_UI = [
   { id: 'var', label: 'a counter is…', t: [S('var', 'counter'), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 1 })], make: () => ({ var: 'Counter', op: '>=', value: 1 }), is: (c) => c.var != null },
   { id: 'flag', label: 'the game remembers…', t: ['the game', S('is', 'enum', { opts: [[true, 'remembers'], [false, 'does not remember']], d: true }), S('flag', 'flag')], make: () => ({ flag: '', is: true }), is: (c) => c.flag != null },
@@ -161,6 +171,8 @@ export const COND_UI = [
   { id: 'channel', label: 'a signal is on / off', t: [S('channel', 'signal'), 'is', S('on', 'enum', { opts: [[true, 'on'], [false, 'off']], d: true })], make: () => ({ channel: 'A', on: true }), is: (c) => c.channel != null },
   { id: 'count', label: 'how many of a group…', t: [S('value', 'n', { d: 1 }), 'or more of', S('group', 'group'), 'are', S('which', 'enum', { opts: [['alive', 'still there'], ['gone', 'gone'], ['collected', 'collected'], ['defeated', 'defeated']], d: 'alive' })], make: () => ({ group: '', which: 'alive', value: 1 }), is: (c) => c.group != null && !c.state },
   { id: 'state', label: 'a part is open / moving…', t: [S('group', 'group'), 'is', S('state', 'enum', { opts: [['open', 'open'], ['closed', 'closed'], ['moving', 'moving'], ['stopped', 'stopped'], ['there', 'there'], ['gone', 'gone']], d: 'open' })], make: () => ({ group: '', state: 'open' }), is: (c) => c.group != null && !!c.state },
+  { id: 'wearing', label: 'the hero is wearing\u2026', t: ['the hero', S('is', 'enum', { opts: [[true, 'is wearing'], [false, 'is not wearing']], d: true }), S('wearing', 'clothes')], make: () => ({ wearing: 'hat:cap', is: true }), is: (c) => c.wearing != null },
+  { id: 'owns', label: 'the hero owns clothes\u2026', t: ['the hero', S('is', 'enum', { opts: [[true, 'owns'], [false, 'does not own']], d: true }), S('owns', 'clothes')], make: () => ({ owns: 'hat:cap', is: true }), is: (c) => c.owns != null },
   { id: 'power', label: 'the hero has a power', t: ['the hero has the power', S('power', 'text', { ph: 'wings' })], make: () => ({ power: 'wings' }), is: (c) => c.power != null },
   { id: 'ability', label: 'the hero has an ability', t: ['the hero', S('has', 'enum', { opts: [[true, 'has'], [false, 'does not have']], d: true }), 'the ability', S('ability', 'text', { ph: 'dash' })], make: () => ({ ability: 'double_jump', has: true }), is: (c) => c.ability != null },
   { id: 'day', label: 'it is day number…', t: ['it is day', S('day', 'text', { ph: '4' })], make: () => ({ day: '4' }), is: (c) => c.day != null },
@@ -512,6 +524,8 @@ function chipFor(ctx, slot, obj, set, o = {}) {
     case 'allany': chip = mk(v ? 'all of' : 'any of'); break;
     case 'enum': chip = mk(optLabel(slot.opts===MUSIC?[...levelSongs(ctx.store.getLevel()),...MUSIC]:slot.opts, v, slot.d)); break;
     case 'text': chip = v == null || v === '' ? mk(slot.none || (slot.ph ? `“${slot.ph}”` : 'type…'), slot.none ? 'faint' : 'empty') : mk(`“${String(v).length > 34 ? String(v).slice(0, 33) + '…' : v}”`, '', { title: String(v) }); break;
+    case 'clothes': chip = mk(v ? clothesName(v, outfitsHere()) : slot.none || 'pick\u2026', v ? '' : slot.none ? 'faint' : 'empty'); break;
+    case 'outfits': chip = mk(v?.length ? v.map((id) => outfitsHere()[id]?.name || id).join(', ') : slot.none, v?.length ? '' : 'faint'); break;
     case 'parttype': chip = mk(v ? defLabel(ctx.reg, v) : 'pick a part', v ? '' : 'empty'); break;
     case 'rule': { const r = ctx.rules.find((x) => x.id === v || x.name === v); chip = mk(r ? ruleTitle(r) : v || 'pick…', r ? '' : 'empty'); break; }
     case 'cutscene': chip = mk(v || 'pick…', v ? '' : 'empty'); break;
@@ -560,6 +574,15 @@ function chipFor(ctx, slot, obj, set, o = {}) {
       return;
     }
     if (T === 'text') { textPop(anchor, v ?? '', (t) => set(slot.k, t === '' ? undefined : t), { ph: slot.ph, long: slot.k === 'text', clear: slot.none ? 'Clear' : null }); return; }
+    if (T === 'clothes') {
+      const outs = Object.entries(outfitsHere()).map(([id, o]) => ({ v: 'outfit:' + id, label: o.name }));
+      const items = clothesOptions().map(([slotName, l]) => ({ title: slotName, items: l.map(([key, label]) => ({ v: key, label })) }));
+      listPop(anchor, [...(slot.none ? [{ items: [{ v: '', label: slot.none }] }] : []), ...(outs.length ? [{ title: 'Outfits', items: outs }] : []), ...items], v ?? '', (val) => set(slot.k, val || undefined)); return;
+    }
+    if (T === 'outfits') { // any number of them: a click adds or takes away
+      const outs = Object.entries(outfitsHere()), now = new Set(v || []); if (!outs.length) { listPop(anchor, [{ items: [{ v: '__make', label: 'Make an outfit first\u2026', act: true }] }], null, () => openWardrobeMenu(ctx.ed, { scope: 'level', tab: 'outfits' }), { search: false }); return; }
+      listPop(anchor, [{ items: [{ v: '', label: slot.none }, ...outs.map(([id, o]) => ({ v: id, label: (now.has(id) ? '\u2713 ' : '') + o.name, sub: now.has(id) ? 'offered' : '' }))] }], null, (val) => { if (!val) return set(slot.k, undefined); if (now.has(val)) now.delete(val); else now.add(val); set(slot.k, now.size ? outs.map((x) => x[0]).filter((x) => now.has(x)) : undefined); }, { search: false }); return;
+    }
     if (T === 'parttype') {
       const placed = new Map(); for (const p of ctx.parts) placed.set(p.type, (placed.get(p.type) || 0) + 1);
       const all = (ctx.reg.allDefs?.() || []).filter((d) => !d.hidden && d.id !== 'start' && ['items', 'powerups', 'enemies', 'contraptions', 'obstacles', 'land'].includes(d.category) && (!d.franchise || d.franchise === 'meadow' || placed.has(d.id)));
@@ -590,7 +613,7 @@ function takePending() { const out = [...pendingParts.entries()].map(([id, props
 
 // sentence -> [text, chip, ...]
 function sentence(ctx, tpl, obj, set, o = {}) {
-  return tpl.map((t) => (typeof t === 'string' ? h('span', {}, t) : chipFor(ctx, t, obj, set, o)));
+  return tpl.filter((t) => !t.when || t.when(obj)).map((t) => (typeof t === 'string' ? h('span', {}, t) : chipFor(ctx, t, obj, set, o)));
 }
 function verbChip(ctx, label, onClick, title) { return h('button', { class: 'tbr-chip verb', title: title || 'Change', onclick: (e) => { e.stopPropagation(); onClick(e.currentTarget); } }, label); }
 

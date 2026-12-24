@@ -124,7 +124,7 @@ const gravityDefs=[
  {group,when:sel('Detect','up'),output:channel('While pointing this way')},(p,k)=>disc(k,'down',false),()=>[]),
  def('gravity_bot','Rivet Warden','An armoured hover robot. Turn gravity toward the ceiling and land feet-first on the red belly. The crown and sides hurt.',[2.6,1.9,1.5],'uniform',
  {hits:num('Core hits',1,1,8),damage:num('Armour damage',1,0,5),range:num('Patrol distance',0,0,20,.5),period:num('Patrol seconds',5,1,30,.5),output:channel('On defeat')},(p,k)=>robot(k),()=>[],'enemies'),
- def('gravity_planet','Planetoid','Walk all the way around a little round world of grassy ground. Place Pip just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
+ def('gravity_planet','Planetoid','Walk all the way around a little round world of grassy ground. Place Lad just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
  {...orbitSettings,// spots, spotSize and style coloured the old model: kept (hidden) so saved levels keep their values, but the ground now follows the terrain
  spots:{...num('Surface spots',44,0,80),hidden:true},spotSize:{...num('Spot size ×',1,.35,1.2,.05),hidden:true},coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,priority:control.priority,enable:channel('Only active while ON'),style:{...sel('Landscape','orchard',['orchard','moon','candy']),hidden:true}},(p,k)=>{
   if(p.props?.coreOnly){

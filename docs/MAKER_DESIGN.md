@@ -6,7 +6,7 @@ Design proposals for the existing maker. The running example is a village with a
 
 ### A tiny stage for every part
 
-Start with the Studio palette. A **Try this piece** action drops Pip on a safe slab with the selected piece, using the creator's current scale and properties. Show the action binding, the expected result and a reset button. For pieces with meaningful prerequisites, show exactly what is missing. A teleport needs a destination. A starter pedestal needs no other piece. A beam receiver can show an incoming ray from a temporary test lamp. Label any temporary additions and omit them from saves.
+Start with the Studio palette. A **Try this piece** action drops Lad on a safe slab with the selected piece, using the creator's current scale and properties. Show the action binding, the expected result and a reset button. For pieces with meaningful prerequisites, show exactly what is missing. A teleport needs a destination. A starter pedestal needs no other piece. A beam receiver can show an incoming ray from a temporary test lamp. Label any temporary additions and omit them from saves.
 
 Use this same stage for automated checks. In a fresh browser context, load just that level, then compare with a copy containing a distant sign, a villager and a previously loaded showcase. Check module loading, visible state, prompt, action, rule emitted, collision, exit, restart and teardown. Repeat with reversed insertion order. A piece that works only after opening a particular palette page has failed. Keep test fixtures specific to each interaction rather than counting successful construction as success.
 
@@ -32,11 +32,11 @@ Add **Walk the seam**. Display the runtime contact surface on a narrow strip ben
 
 ### Explain dangerous motion
 
-Add a short contact recording around damage or respawn. Draw the previous and current positions of each touching surface, the contact normals, the remaining escape space and the actual damage source. A static cone touching a floor must never count as two closing surfaces. Distinguish a lift carrying Pip, a retracting ceiling, two approaching walls and a player already intersecting geometry at spawn. Provide **Move start to safe ground** as a preview with undo. Do not silently relocate intentional challenge starts.
+Add a short contact recording around damage or respawn. Draw the previous and current positions of each touching surface, the contact normals, the remaining escape space and the actual damage source. A static cone touching a floor must never count as two closing surfaces. Distinguish a lift carrying Lad, a retracting ceiling, two approaching walls and a player already intersecting geometry at spawn. Provide **Move start to safe ground** as a preview with undo. Do not silently relocate intentional challenge starts.
 
 Expose optional material responses through the existing motion and rule panels. A bell rings harder after a longer fall. A weighted awning sags under a heavy crate. A slide gate yields under a defined force and resets at a named checkpoint. Let the inspector show the actual measurement alongside the threshold.
 
-**Pass when** walking into a resized stationary cone causes no crush damage, a true closing pair injures once per crush episode, opening a gap releases Pip, and replay gives the same result across frame rates.
+**Pass when** walking into a resized stationary cone causes no crush damage, a true closing pair injures once per crush episode, opening a gap releases Lad, and replay gives the same result across frame rates.
 
 ### Workshop windows as puzzles
 
@@ -50,7 +50,7 @@ Run the existing solver once per distinct initial state and show the shortest so
 
 | Existing surface | Proposed improvement | Acceptance scene |
 | --- | --- | --- |
-| Game Board, Unlock Rules and Game Doctor | Inspect a route as a first-time visitor, returning player or visitor who missed an event. Show the earliest reachable save and a route back from one-way travel. Explain permanent locks separately from scheduled waits. | The last ferry has gone. Doctor identifies the island that would strand Pip and highlights a proposed overnight path. |
+| Game Board, Unlock Rules and Game Doctor | Inspect a route as a first-time visitor, returning player or visitor who missed an event. Show the earliest reachable save and a route back from one-way travel. Explain permanent locks separately from scheduled waits. | The last ferry has gone. Doctor identifies the island that would strand Lad and highlights a proposed overnight path. |
 | Dialogue and cutscene editors | Put speakers, doors, camera framing, sound cues and text on a common preview timeline. Show persistent effects separately. Skipping applies the same final world changes exactly once. | Skip during a gift exchange. One pet joins, one gate opens and the correct music resumes. Reloading gives no second gift. |
 | Title designer, maps and HUD | Let a creator reuse a small set of readable theme tokens. Preview a rainy title, seasonal map pins, long place names, controller prompts and the densest battle screen on one sheet. | At 800 × 600 and 1280 × 720, with enlarged text, every action name and cost remains reachable without overlapping the confirmation area. |
 | Particles, lights, weather and photo mode | Bind the existing pooled effects to a named emitter, surface or moving anchor. Preview indoors, in rain and against both bright and dark skies. Separate optional flourish from a persistent gameplay cue. | Steam follows the ferry. The departure signal remains readable with effects reduced, the camera looking into the sun or the particle pool saturated. |
@@ -60,7 +60,7 @@ Run the existing solver once per distinct initial state and show the shortest so
 
 Extend the School engine's observed-state lessons with a short task that starts inside a copy of the maker's level. **Give the bell a job** asks the player to wire a bell to a gate, add a night condition, rehearse both outcomes and follow the trace back to the rule. Demonstrations use temporary changes that are undone. Let the maker keep a working variation as a stamp. A lesson should also accept an equivalent solution using a group or a signal.
 
-Give each movement lesson a compact sequence of recorded input edges and required movement events. Render the current binding on signs from that same data. Test the claimed move with and without the final input. Check that Pip can stand still at spawn, complete the demonstration and return after a missed jump. A ground-pound lesson should refuse an ordinary landing if it teaches the stronger impact. An instructional error is a failed test even if a skilled player reaches the goal another way.
+Give each movement lesson a compact sequence of recorded input edges and required movement events. Render the current binding on signs from that same data. Test the claimed move with and without the final input. Check that Lad can stand still at spawn, complete the demonstration and return after a missed jump. A ground-pound lesson should refuse an ordinary landing if it teaches the stronger impact. An instructional error is a failed test even if a skilled player reaches the goal another way.
 
 Provide keyboard routes for every drag operation, focus restoration after popups, shape and label alternatives for colour puzzles, captions for beat cues, independent camera shake and flash controls, and a predictable way to replay spoken or timed instructions. Test changing bindings while the lesson is open. Check that a held key at focus loss does not leak into play after returning.
 

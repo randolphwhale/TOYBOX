@@ -6,7 +6,7 @@ import { shine, WHITE, YELLOW } from './_plain.js';
 import { padlock } from './_p_levelgates.js';
 const TILT = { angled: 0.6, top: 1.3 };
 export default zone({
-  id: 'vw_room_zone', label: 'View Room', size: [20, 8, 14], color: ZONE.viewRoom, touch: 'touch only: the camera frames this room while Pip is inside',
+  id: 'vw_room_zone', label: 'View Room', size: [20, 8, 14], color: ZONE.viewRoom, touch: 'touch only: the camera frames this room while Lad is inside',
   emblem(add, e, opts, m) {
     const n = m.node('look', [0, 0, 0], e), R = (w, h, r) => [[-w, -h, r], [w, -h, r], [w, h, r], [-w, h, r]];
     add(icon(R(0.66, 0.5, 0.16), 0.24, { holes: [R(0.49, 0.33, 0.06).reverse()], steps: 2 }), shine(WHITE), { in: n });

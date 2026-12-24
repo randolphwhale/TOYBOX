@@ -43,6 +43,12 @@ for(const [type,scale,limit] of cases)for(const hop of [false,true]){
  if(S.r>=1.6)check(name+': the editor agrees which way is up',agree<3,`${agree.toFixed(1)} degrees`);
  w.dispose?.();
 }
+// A pattern is enlarged with its piece: a donut of any size has the normal donut's sprinkles, in the same places
+{
+ const spots=async k=>{const w=await level([part('start','start',[0,60,0]),part('t','land_donut',[0,0,0],{},[k,k,k])]);let s=null;w.entities.find(x=>x.part?.id==='t').object3D.traverse(m=>{if(m.name==='sprinkles')s=m.userData.spots});return s||[]};
+ const one=await spots(1);
+ for(const k of [.3,.5,2,4]){const s=await spots(k);check(`donut at ${k}x has the normal sprinkles`,one.length>9&&s.length===one.length&&s.every((p,i)=>Math.hypot(...p.map((x,j)=>x-one[i][j]))<1e-3),`${s.length} of ${one.length}`)}
+}
 // What you see is what is solid
 for(const [type,scale] of cases)for(const planet of [true,false]){
  const def=registry.getDef(type);if(type.startsWith('vw_')||type==='ice_block'||!type.startsWith('land_')&&!planet)continue;
@@ -61,7 +67,7 @@ const slab=registry.getDef('ground_slab');
 for(const [label,props] of [['springy',{footing:'spring'}],['moving belt',{footing:'moving belt'}],['one way',{passage:'one way'}],['false',{passage:'scenery'}],['uncoupled',{gravityUncoupled:true}],['not made into one',{planet:false}]])
  check('no pull when '+label,!planetAt(part('t','ground_slab',[0,0,0],{planet:true,...props},[2,8,2]),slab));
 check('no pull under half a metre thick',!planetAt(part('t','ground_slab',[0,0,0],{planet:true},[2,.4,2]),slab));
-for(const id of ['fence','signpost','tree','spring','ladder'])check(id+' does not offer it',!registry.getDef(id).props?.planet&&!registry.getDef(id).props?.wrapGravity);
+for(const id of ['fence','signpost','tree','land_tree','spring','ladder'])check(id+' does not offer it',!registry.getDef(id).props?.planet&&!registry.getDef(id).props?.wrapGravity);
 check('Pocket Planet answers too',planetAt(part('t','gravity_planet',[0,0,0]),registry.getDef('gravity_planet'))?.up([0,-5,0]).y<-.99);
 check('older "Gravity follows terrain" answers too',planetAt(part('t','shape_cone',[0,0,0],{wrapGravity:true},[4,4,4]),registry.getDef('shape_cone'))?.up([0,-3,0]).y<-.9);
 console.log(bad?`${bad} failed`:'all ok');process.exit(bad?1:0);

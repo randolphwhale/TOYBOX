@@ -34,7 +34,7 @@ export function reachability(level, o = {}) {
   const an = {}; for (const r of rooms) { an[r.area] = (an[r.area] || 0) + 1; if (!r.name) r.name = r.area + ' ' + an[r.area]; }
   const start = parts.find((p) => p?.type === 'start');
   const report = { ok: true, rooms: rooms.length, reached: 0, issues, route: [], abilities: {}, counts: {} };
-  if (!start) add('error', 'nostart', 'The level has no Pip: the doctor walks from where he starts.');
+  if (!start) add('error', 'nostart', 'The level has no Lad: the doctor walks from where he starts.');
   if (!rooms.length) { add('tip', 'norooms', 'Add Map Room volumes (Quest panel ▸ Wizard ▸ Add room) over your rooms: the auto-map uses them, and the doctor needs them to follow gates between rooms.'); }
   const inside = (r, q, pad = 0) => { const dx = q.x - r.x, dz = q.z - r.z, c = Math.cos(r.yaw), s = Math.sin(r.yaw); const lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.abs(lx) <= r.hx + pad && Math.abs(lz) <= r.hz + pad && q.y >= r.y - 2 - pad && q.y <= r.y + r.h + pad; };
   const roomsAt = (q, pad) => rooms.filter((r) => inside(r, q, pad));

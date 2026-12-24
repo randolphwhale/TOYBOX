@@ -135,7 +135,7 @@ export default [
         demo: async (ed, s, g) => { openBoard(ed); const m = boardMark(); game().options.lives = 3; boardCommit('3 lives'); if (g.show) s.afterShow = boardBack(m); } },
       { say: 'Open the **Credits & story** tab and add a name under *Made by*.', target: { el: '.gb-fe-credits' },
         done: () => (game()?.credits?.sections || []).reduce((a, sct) => a + (sct.names || []).length, 0) >= 2,
-        demo: async (ed, s, g) => { openBoard(ed); const m = boardMark(); const c = game().credits; if (!c.sections.length) c.sections.push({ title: 'Made by', names: [] }); c.sections[0].names = [...(c.sections[0].names || []), 'Pip the Helper']; if (c.sections[0].names.length < 2) c.sections[0].names.push('Friends'); boardCommit('Credits'); if (g.show) s.afterShow = boardBack(m); } },
+        demo: async (ed, s, g) => { openBoard(ed); const m = boardMark(); const c = game().credits; if (!c.sections.length) c.sections.push({ title: 'Made by', names: [] }); c.sections[0].names = [...(c.sections[0].names || []), 'Lad the Helper']; if (c.sections[0].names.length < 2) c.sections[0].names.push('Friends'); boardCommit('Credits'); if (g.show) s.afterShow = boardBack(m); } },
       gamePlayStep('Press **Play ▸ From the title**: see your logo, start a save file and play.', 'title'),
       gameBackStep,
     ],

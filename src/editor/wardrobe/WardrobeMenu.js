@@ -1,8 +1,8 @@
-// Pip's wardrobe: one window for everything about his clothes. Opened from the Pip piece and from Level settings.
+// Lad's wardrobe: one window for everything about his clothes. Opened from the Lad piece and from Level settings.
 //
 //   openWardrobeMenu(ed, { scope: 'level' | 'game', tab: 'here' | 'outfits' | 'change' | 'effects' })
 //
-//   Here      what he has on when this level begins (kept on the Pip piece)
+//   Here      what he has on when this level begins (kept on the Lad piece)
 //   Outfits   whole looks that may bring weapons, spells and effects: a knight, a disguise, a class to choose
 //   Changing  when he can change, what he can choose from, what he owns from the start
 //   Effects   whether clothes change how he plays, and what each piece does
@@ -14,14 +14,14 @@ import { icon } from '../icons.js';
 import { slotIcon } from './slotIcons.js';
 import { Batch, PatchParts, SetSettings } from '../History.js';
 import { currentGame, editingLevel, editGame } from '../game/GameBoard.js';
-import { mainArea } from '../../game/forPlay.js';
-import { mergeWardrobe, cleanWardrobe, clothesKey, clothesHere, WHEN, FROM } from '../../game/wardrobeRecord.js';
+import { mainArea, giveGame } from '../../game/forPlay.js';
+import { mergeWardrobe, cleanWardrobe, clothesKey, clothesHere, whenHere, WHEN, FROM } from '../../game/wardrobeRecord.js';
 import { sliceList } from '../../successor/curation.js';
 import * as API from '../../systems/api.js';
 import { WARDROBE } from '../../successor/models/wardrobe/index.js';
-import { SLOTS, OWN, cleanWear } from '../../play/player/pipwear.js';
+import { SLOTS, OWN, cleanWear } from '../../play/player/ladwear.js';
 import { EFFECT_KINDS, effectText } from '../../play/effects.js';
-import { pipView, picture } from '../../ui/pipView.js';
+import { ladView, picture } from '../../ui/ladView.js';
 import { SLOT_NAMES } from '../../ui/hud/wardrobe.js';
 
 const TABS = [['here', 'What he wears here', 'costume'], ['outfits', 'Outfits', 'star'], ['change', 'Changing clothes', 'sliders'], ['effects', 'What clothes do', 'sparkle']];
@@ -31,29 +31,35 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), 
 const inGame = () => (currentGame() && editingLevel() ? currentGame() : null);
 const labelOf = (slot, v) => (v === null ? 'Nothing' : WARDROBE[slot]?.[v?.[0] ?? OWN[slot]?.[0]]?.label || 'Nothing');
 export const wardrobeBelow = (level) => mergeWardrobe(inGame()?.options?.wardrobe, mainArea(level)?.settings?.wardrobe);
+// what the game's other levels offer: a changing room, a rule that opens the wardrobe
+const gameWays = () => (inGame() ? giveGame({}, inGame()).ext.gameWays : null);
+const inForce = (level) => mergeWardrobe(wardrobeBelow(level), level.settings?.wardrobe);
+export const wardrobeWhen = (level) => whenHere(inForce(level), level, gameWays());
 export function wardrobeSummary(level) {
-  const w = mergeWardrobe(wardrobeBelow(level), level.settings?.wardrobe), n = Object.keys(w.outfits || {}).length;
-  return [WHEN[w.when === 'never' && clothesHere(level) ? 'auto' : w.when || 'auto'], n ? `${n} outfit${n === 1 ? '' : 's'}` : '', w.effects ? 'clothes have effects' : ''].filter(Boolean).join(' \u00b7 ');
+  const w = inForce(level), n = Object.keys(w.outfits || {}).length;
+  return [WHEN[whenHere(w, level, gameWays())], n ? `${n} outfit${n === 1 ? '' : 's'}` : '', w.effects ? 'clothes have effects' : ''].filter(Boolean).join(' \u00b7 ');
 }
 
 export function openWardrobeMenu(ed, opts = {}) {
   const U = { scope: opts.scope === 'game' && inGame() ? 'game' : 'level', tab: opts.tab || 'here', slot: 'hat', outfit: null, key: null, done: [], undone: [] };
-  const root = h('div', { class: 'we-root' }), foot = h('div', { class: 'we-foot' }), cv = h('canvas', {}), stage = h('div', { class: 'we-pip' }, cv), page = h('div', { class: 'we-page' }); let view = null, open = true, shown = '';
-  const level = () => ed.store.getLevel(), pip = () => level().parts.find((p) => p.type === 'start');
+  const root = h('div', { class: 'we-root' }), foot = h('div', { class: 'we-foot' }), cv = h('canvas', {}), stage = h('div', { class: 'we-lad' }, cv), page = h('div', { class: 'we-page' }); let view = null, open = true, shown = '';
+  const level = () => ed.store.getLevel(), lad = () => level().parts.find((p) => p.type === 'start');
   let own, below, eff; const read = () => { own = (U.scope === 'game' ? inGame()?.options?.wardrobe : level().settings.wardrobe) || {}; below = U.scope === 'game' ? {} : wardrobeBelow(level()); eff = mergeWardrobe(below, own); }; read();
 
   // ---- writing: every change is one undo step
   function step(label, go, back) { go(); U.done.push({ label, undo: back, redo: go }); U.undone.length = 0; read(); draw(); }
-  function write(next, label, wearOf = null) { // wearOf: an outfit whose clothes changed; a Pip piece that starts in it shows the new ones
+  function write(next, label, wearOf = null) { // wearOf: an outfit whose clothes changed; a Lad piece that starts in it shows the new ones
     next = cleanWardrobe(next) || undefined; if (same(next, cleanWardrobe(own))) return draw();
     if (U.scope === 'game') { const was = clone(inGame().options?.wardrobe), put = (v) => () => editGame(label, (g) => { g.options ||= {}; if (v) g.options.wardrobe = clone(v); else delete g.options.wardrobe; }); return step(label, put(next), put(was)); }
-    const ops = [new SetSettings({ wardrobe: clone(level().settings.wardrobe) }, { wardrobe: next })], p = pip();
+    const lie = wearOf ? level().parts.filter((x) => x.props?.gives === 'outfit:' + wearOf) : [];
+    const ops = [new SetSettings({ wardrobe: clone(level().settings.wardrobe) }, { wardrobe: next })], p = lad();
     if (wearOf && p?.props?.outfit === wearOf) ops.push(new PatchParts([{ id: p.id, patch: { props: p.props } }], [{ id: p.id, patch: { props: { ...p.props, wear: clone(next?.outfits?.[wearOf]?.wear), outfit: next?.outfits?.[wearOf] ? wearOf : undefined } } }], label));
+    if (lie.length) ops.push(new PatchParts(lie.map((x) => ({ id: x.id, patch: { props: x.props } })), lie.map((x) => ({ id: x.id, patch: { props: { ...x.props, dress: clone(next?.outfits?.[wearOf]?.wear) } } })), label));
     step(label, () => ed.history.push(new Batch(ops, label)), () => ed.undo());
     U.done.at(-1).redo = () => ed.redo();
   }
   function wearHere(wear, outfit, label) {
-    const p = pip(); if (!p) return; const props = { ...p.props }; if (wear) props.wear = wear; else delete props.wear; if (outfit) props.outfit = outfit; else delete props.outfit; if (same(p.props, props)) return;
+    const p = lad(); if (!p) return; const props = { ...p.props }; if (wear) props.wear = wear; else delete props.wear; if (outfit) props.outfit = outfit; else delete props.outfit; if (same(p.props, props)) return;
     step(label, () => ed.history.push(new PatchParts([{ id: p.id, patch: { props: p.props || {} } }], [{ id: p.id, patch: { props } }], label)), () => ed.undo()); U.done.at(-1).redo = () => ed.redo();
   }
   const undo = () => { const s = U.done.pop(); if (s) { s.undo(); U.undone.push(s); read(); draw(); } }, redo = () => { const s = U.undone.pop(); if (s) { s.redo(); U.done.push(s); read(); draw(); } };
@@ -77,7 +83,7 @@ export function openWardrobeMenu(ed, opts = {}) {
   function effectList(list, set) {
     const l = list || [], free = Object.keys(EFFECT_KINDS).filter((k) => !l.some((e) => e.id === k)), put = (i, v) => set(v === null ? l.filter((_, j) => j !== i) : l.map((e, j) => (j === i ? { ...e, value: v } : e)));
     return h('div', { class: 'we-fx' }, l.map((e, i) => { const k = EFFECT_KINDS[e.id]; if (!k) return null; return h('div', { class: 'we-fxrow' }, h('b', {}, k.label), k.kind === 'switch' ? h('span', {}, 'on') : h('span', { class: 'n' }, h('input', { type: 'number', min: k.min, max: k.max, step: k.step, value: e.value, 'aria-label': k.label, onchange: (ev) => { const v = Math.min(k.max, Math.max(k.min, +ev.target.value || 0)); put(i, v || null); } }), k.kind === 'percent' ? '%' : ''), h('button', { class: 'we-x', 'aria-label': 'Remove ' + k.label, html: icon('close', 14), onclick: () => put(i, null) })); }),
-      l.length ? h('p', { class: 'we-says' }, 'Pip ' + effectText(l).replace(/^\+/, 'has +') + '.') : null,
+      l.length ? h('p', { class: 'we-says' }, 'Lad ' + effectText(l).replace(/^\+/, 'has +') + '.') : null,
       free.length ? h('select', { class: 'tb-select', 'aria-label': 'Add an effect', onchange: (e) => { const k = e.target.value; if (k) set([...l, { id: k, value: EFFECT_KINDS[k].d ?? 1 }]); } }, h('option', { value: '' }, '+ Add an effect\u2026'), free.map((k) => h('option', { value: k }, EFFECT_KINDS[k].label))) : null);
   }
   const picks = (ids, recs, get, empty, add, max, set) => h('div', { class: 'we-picks' }, ids.length ? ids.map((id, i) => h('span', { class: 'we-chip' }, get(id)?.label || id, h('button', { 'aria-label': 'Remove ' + (get(id)?.label || id), html: icon('close', 12), onclick: () => set(ids.filter((_, j) => j !== i)) }))) : h('small', {}, empty),
@@ -87,10 +93,10 @@ export function openWardrobeMenu(ed, opts = {}) {
   // ---- the four pages
   const PAGES = {
     here() {
-      const p = pip(); if (!p) return [note('There is no Pip in this level yet. Place him first (Characters, Pip).')];
+      const p = lad(); if (!p) return [note('There is no Lad in this level yet. Place him first (Characters, Lad).')];
       const wear = p.props?.wear, outs = Object.entries(eff.outfits || {});
-      return [h('div', { class: 'we-pair' }, h('button', { class: wear ? '' : 'on', 'aria-pressed': String(!wear), onclick: () => wearHere(null, null, 'Pip keeps his clothes') }, h('b', {}, 'What he had on'), h('small', {}, 'He walks in wearing what he wore in the level before. In the first level: his own clothes.')),
-        h('button', { class: wear ? 'on' : '', 'aria-pressed': String(!!wear), onclick: () => { if (!wear) wearHere({ hat: ['bobble'] }, null, 'Pip dresses for this level'); } }, h('b', {}, 'Dress him for this level'), h('small', {}, 'Every time this level begins he wears what you choose here.'))),
+      return [h('div', { class: 'we-pair' }, h('button', { class: wear ? '' : 'on', 'aria-pressed': String(!wear), onclick: () => wearHere(null, null, 'Lad keeps his clothes') }, h('b', {}, 'What he had on'), h('small', {}, 'He walks in wearing what he wore in the level before. In the first level: his own clothes.')),
+        h('button', { class: wear ? 'on' : '', 'aria-pressed': String(!!wear), onclick: () => { if (!wear) wearHere({ hat: ['bobble'] }, null, 'Lad dresses for this level'); } }, h('b', {}, 'Dress him for this level'), h('small', {}, 'Every time this level begins he wears what you choose here.'))),
       wear && outs.length ? h('div', { class: 'we-row' }, h('label', {}, 'One of your outfits'), h('select', { class: 'tb-select', 'aria-label': 'One of your outfits', onchange: (e) => { const o = eff.outfits[e.target.value]; wearHere(o ? cleanWear(o.wear) || { hat: ['bobble'] } : wear, o ? e.target.value : null, o ? o.name : 'His own mix'); } }, h('option', { value: '' }, 'His own mix'), outs.map(([id, o]) => h('option', { value: id, selected: p.props.outfit === id }, o.name)))) : null,
       wear ? dresser(wear, (w, l) => wearHere(Object.keys(w).length ? w : { hat: ['bobble'] }, null, l)) : null];
     },
@@ -109,9 +115,9 @@ export function openWardrobeMenu(ed, opts = {}) {
           head('Effects of the whole outfit'), eff.effects ? null : note('Effects are off, so these do nothing yet. ', h('button', { class: 'we-link', onclick: () => setKey('effects', true, 'Clothes have effects') }, 'Turn them on')), effectList(o.effects, (l) => put({ effects: l }, 'Effects of ' + o.name))) : null];
     },
     change() {
-      const lies = U.scope === 'level' ? clothesHere(level()) : null, when = eff.when === 'never' && lies ? 'auto' : eff.when || 'auto', owns = new Set(eff.owns || []), mine = new Set(own.owns || []);
+      const lies = U.scope === 'level' ? clothesHere(level()) : null, when = lies ? whenHere(eff, level(), gameWays()) : eff.when || 'auto', owns = new Set(eff.owns || []), mine = new Set(own.owns || []);
       const flip = (k) => { const n = new Set(mine); if (n.has(k)) n.delete(k); else n.add(k); write({ ...own, owns: [...n] }, 'What he owns'); };
-      return [lies && eff.when === 'never' ? note('There are clothes to find in this level, so \u201cNever\u201d gives way to Auto here.') : null, head('When can he change?'), choices('when', WHEN, WHEN_SAYS, when, lies ? { never: 'Not possible here: there are clothes to find, and he needs a way to put them on.' } : {}), head('What can he choose from?'), choices('from', FROM, FROM_SAYS, eff.from || 'found'),
+      return [lies && eff.when && when !== eff.when ? note(`There are clothes to find in this level${{ rooms: ', but no Changing Room in the game', events: ', but no rule opens the wardrobe' }[eff.when] || ''}, so \u201c${WHEN[eff.when]}\u201d gives way to \u201c${WHEN[when]}\u201d here.`) : null, head('When can he change?'), choices('when', WHEN, WHEN_SAYS, when, lies ? { never: 'Not possible here: there are clothes to find, and he needs a way to put them on.' } : {}), head('What can he choose from?'), choices('from', FROM, FROM_SAYS, eff.from || 'found'),
         head('What does he own from the start?'), note('His own clothes are always his. Click to give him more.'),
         h('div', { class: 'we-tiles small' }, Object.entries(eff.outfits || {}).map(([k, o]) => { const key = 'outfit:' + k; return tile(o.name, owns.has(key), cleanWear(o.wear), null, () => flip(key), { gear: o.gear }); }), SLOTS.flatMap((s) => Object.entries(WARDROBE[s] || {}).filter(([id]) => id !== OWN[s]?.[0]).map(([id, g]) => tile(g.label, owns.has(s + ':' + id), { [s]: [id] }, s, () => flip(s + ':' + id), { badge: owns.has(s + ':' + id) && !mine.has(s + ':' + id) ? 'Whole game' : null }))))];
     },
@@ -132,11 +138,11 @@ export function openWardrobeMenu(ed, opts = {}) {
       h('div', { class: 'we-tabs', role: 'tablist' }, TABS.filter(([id]) => id !== 'here' || U.scope === 'level').map(([id, l, ico]) => h('button', { role: 'tab', 'aria-selected': String(U.tab === id), 'data-tab': id, class: U.tab === id ? 'on' : '', onclick: () => { U.tab = id; draw(); } }, h('span', { html: icon(ico, 17) }), l))), page));
     page.scrollTop = was === U.tab ? top : 0; page.querySelectorAll('[data-keep]').forEach((el) => { if (keep[el.dataset.keep]) el.scrollTop = keep[el.dataset.keep]; }); if (focus && !root.contains(document.activeElement)) [...root.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === focus)?.focus({ preventScroll: true });
     foot.replaceChildren(act('Undo', 'undo', undo, U.done), act('Redo', 'redo', redo, U.undone), h('span', { style: { flex: '1' } }), h('button', { class: 'tb-act primary', onclick: () => ed.ui.modal.close() }, 'Done'));
-    const o = U.tab === 'outfits' && eff.outfits?.[U.outfit], p = pip()?.props || {}, wear = U.tab === 'effects' && U.key ? { [U.key.split(':')[0]]: [U.key.split(':')[1]] } : o ? cleanWear(o.wear) : cleanWear(p.wear), gear = o ? o.gear : U.tab === 'here' ? eff.outfits?.[p.outfit]?.gear : null, key = JSON.stringify([wear, gear]);
-    view ||= pipView(cv); if (key !== shown) { view.wear(wear, gear); if (shown) view.hop(); shown = key; }
+    const o = U.tab === 'outfits' && eff.outfits?.[U.outfit], p = lad()?.props || {}, wear = U.tab === 'effects' && U.key ? { [U.key.split(':')[0]]: [U.key.split(':')[1]] } : o ? cleanWear(o.wear) : cleanWear(p.wear), gear = o ? o.gear : U.tab === 'here' ? eff.outfits?.[p.outfit]?.gear : null, key = JSON.stringify([wear, gear]);
+    view ||= ladView(cv); if (key !== shown) { view.wear(wear, gear); if (shown) view.hop(); shown = key; }
   }
   const onKey = (e) => { if (!(e.ctrlKey || e.metaKey) || (e.code !== 'KeyZ' && e.code !== 'KeyY') || e.target?.type === 'text') return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'KeyY' || e.shiftKey) redo(); else undo(); };
   addEventListener('keydown', onKey, true);
-  ed.ui.modal.show({ title: 'Pip\u2019s wardrobe', iconName: 'costume', color: '#ff8a3d', body: root, foot, size: 'we-modal', onClose: () => { open = false; removeEventListener('keydown', onKey, true); view?.stop(); try { ed.ui.schedulePanel(true); } catch (e) {} } });
+  ed.ui.modal.show({ title: 'Lad\u2019s wardrobe', iconName: 'costume', color: '#ff8a3d', body: root, foot, size: 'we-modal', onClose: () => { open = false; removeEventListener('keydown', onKey, true); view?.stop(); try { ed.ui.schedulePanel(true); } catch (e) {} } });
   draw(); return { U, draw };
 }

@@ -229,13 +229,13 @@ export class World {
     this.gravity=this.entities.some(gravityPart)?new Gravity(this):null;
     this.pipes=pipeNetwork(this);
     this.borrow=this.ctx.borrow=this.level.ext?.view?.possession?new Possession(this):null;
-    this._afterBuild();
     this._dress();
+    this._afterBuild();
     this.ctx.journey?.restore();
     this.ctx.wardrobe?.rearm();
     try { this.camera.snapBehind?.(); } catch (e) {}
   }
-  // what Pip wears and owns: before the journey gives back his hearts (clothes may add some), and his outfit's weapons after his own
+  // what Lad wears and owns: before _afterBuild, whose "level starts" rules may dress him; before the journey gives back his hearts (clothes may add some), and his outfit's weapons after his own
   _dress(before = null) { try { this.ctx.wardrobe = createWardrobe(this.ctx, before); } catch (e) { console.error('[World] wardrobe', e); this.ctx.wardrobe = null; } }
   // R3-C feel: hitstop requests are capped at 0.1 s and cannot chain into a stutter: a new freeze only starts 0.15 s after
   // the previous one started (a bigger request inside that window may still lengthen the current freeze up to its own size).
@@ -414,7 +414,7 @@ export class World {
     this._disposeSystems(); // previous run's systems (restart)
     this.rewind.reset(); this.rewind.add({ name: 'random', get: () => [ctx.rng, ctx.rng?.state?.()], set: ([r, a]) => { r?.setState?.(a); } });
     ctx.hitHooks = []; ctx.targetProvider = null;
-    ctx.effects = createEffects(ctx); // what clothes, rules, abilities and modifiers change about Pip
+    ctx.effects = createEffects(ctx); // what clothes, rules, abilities and modifiers change about Lad
     this.rewind.add({ name: 'effects', get: () => ctx.effects.image(), set: (img) => ctx.effects.restore(img) });
     ctx.displays = createDisplays(ctx); // Systems & displays: a restart forgets what rules showed or hid
     this.rewind.add({ name: 'displays', get: () => new Map(ctx.displays.ruled), set: (m) => { ctx.displays.ruled.clear(); for (const [k, v] of m) ctx.displays.ruled.set(k, v); ctx.displays.version++; } });
@@ -1348,8 +1348,8 @@ export class World {
     this.gravity=this.entities.some(gravityPart)?new Gravity(this):null;
     this.pipes=pipeNetwork(this);
     this.borrow=this.ctx.borrow=this.level.ext?.view?.possession?new Possession(this):null;
-    this._afterBuild();
     this._dress(worn);
+    this._afterBuild();
     this.ctx.journey?.restore();
     this.ctx.wardrobe?.rearm();
     const p = this.player;

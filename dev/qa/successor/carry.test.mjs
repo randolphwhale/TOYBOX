@@ -13,7 +13,7 @@ async function play(parts, run) {
   try { t.tick(20); await run(t); } finally { w.dispose(); }
 }
 const WALL = part('block', [0, 0, 4.5], [6, 4, 1]); // its near face is at z 3.5
-for (const [id, k] of [['base_crate', 1], ['base_barrel', 1], ['base_bomb', 1], ['base_beach_ball', 1], ['base_crate', 1.6]]) {
+for (const [id, k] of [['wooden_crate', 1], ['base_barrel', 1], ['base_bomb', 1], ['base_beach_ball', 1], ['wooden_crate', 1.6]]) {
   await play([part(id, [0, 0, 1.3], [k, k, k]), WALL], ({ p, i, tick, item, carry, inWall }) => {
     const n = `${id} x${k}`; p.yaw = 0; ok(`${n}: picked up`, carry.pickUp(item)); tick(20);
     const q = item.pos.clone().sub(p.pos); ok(`${n}: in front of him, off the floor`, q.z > 0.5 && q.y > 0.05 && carry.up === 0, q.toArray().map((x) => x.toFixed(2)).join());
@@ -25,27 +25,27 @@ for (const [id, k] of [['base_crate', 1], ['base_barrel', 1], ['base_bomb', 1], 
     ok(`${n}: thrown at the wall it bounces off, not through`, through === 0, at.toArray().map((x) => x.toFixed(2)).join());
   });
 }
-await play([part('base_crate', [0, 0, 1.3]), WALL, part('block', [0, 1.8, 1], [6, 1, 3.4])], ({ p, i, tick, item, carry }) => {
+await play([part('wooden_crate', [0, 0, 1.3]), WALL, part('block', [0, 1.8, 1], [6, 1, 3.4])], ({ p, i, tick, item, carry }) => {
   p.yaw = 0; carry.pickUp(item); i.simulateKey('KeyW', true); tick(70); i.simulateKey('KeyW', false); ok('under a low roof it stays at his chest', carry.up < 0.2, carry.up.toFixed(2));
   carry.throw(0); let far = 0; for (let f = 0; f < 60; f++) { tick(); far = Math.max(far, item.pos.z); } ok('and still cannot be thrown through the wall', far < 3.5 && Number.isFinite(far), far.toFixed(2));
 });
-await play([part('base_crate', [0, 0, 1.3]), WALL], ({ p, i, tick, item, carry, inWall }) => {
+await play([part('wooden_crate', [0, 0, 1.3]), WALL], ({ p, i, tick, item, carry, inWall }) => {
   p.yaw = 0; carry.pickUp(item); i.simulateKey('KeyW', true); tick(70); i.simulateKey('KeyW', false); carry.drop(); tick(60); ok('put down against a wall: not in the wall', !inWall() && item.pos.z < 3.2 && item.pos.distanceTo(p.pos) < 1.3, item.pos.toArray().map((x) => x.toFixed(2)).join());
 });
-for (const id of ['base_crate', 'base_barrel', 'base_bomb', 'base_beach_ball', 'base_ball']) {
+for (const id of ['wooden_crate', 'base_barrel', 'base_bomb', 'base_beach_ball', 'base_ball']) {
   for (const run of [false, true]) await play([part(id, [0, 0, 1.3])], ({ p, i, tick, item, carry }) => {
     p.yaw = 0; carry.pickUp(item); if (run) i.simulateKey('KeyW', true); tick(30); const v = item.rec.throwSpeed; carry.throw(0); const v0 = item.body.vel.clone(); tick(8); const v1 = item.body.vel;
     ok(`${id} thrown ${run ? 'running' : 'standing'}: his own body does not knock it off course`, Math.abs(v1.x) < 0.3 && v1.z > v0.z * 0.8 && v1.z < v0.z * 1.15 + 0.1, `${v0.z.toFixed(1)} then ${v1.z.toFixed(1)} of ${v}`); i.simulateKey('KeyW', false);
   });
 }
 // how far a plain throw lands: levels were built when it left from over his head
-for (const id of ['base_crate', 'base_barrel', 'base_bomb']) await play([part(id, [0, 0, 1.3])], ({ p, tick, item, carry }) => {
+for (const id of ['wooden_crate', 'base_barrel', 'base_bomb']) await play([part(id, [0, 0, 1.3])], ({ p, tick, item, carry }) => {
   p.yaw = 0; carry.pickUp(item); tick(30); const g = (item.gravity ?? 30) * item.gravityScale, sp = item.rec.throwSpeed * 0.8 / Math.sqrt(Math.max(1, item.mass * 0.7)), a = 25 * Math.PI / 180, want = Math.cos(a) * sp * (Math.sin(a) * sp + Math.sqrt((Math.sin(a) * sp) ** 2 + 2 * g * 1.72)) / g;
   carry.throw(0); let land = 0; for (let f = 0; f < 120 && !land; f++) { tick(); if (item.body.grounded || item.pos.y < p.pos.y + 0.05) land = item.pos.z - p.pos.z; } ok(`${id}: a plain throw lands as far as it always did`, Math.abs(land - want) < 0.5, `${land.toFixed(2)} m, was ${want.toFixed(2)}`);
 });
-for (const [say, want] of [['overhead', 'front'], ['front', 'front'], ['hand', 'hand'], [undefined, 'front']]) await play([part('base_crate', [0, 0, 1.3], [1, 1, 1], say ? { carry: say } : {})], ({ tick, item, carry }) => { carry.pickUp(item); tick(5); ok(`a level that says ${say || 'nothing'} carries it ${want}`, carry.mode === want, carry.mode); });
-await play([part('base_crate', [0, 0, 1.3], [1, 1, 1], { carry: 'none' })], ({ item, carry }) => ok('none still cannot be carried', !carry.pickUp(item)));
-await play([part('base_crate', [0, 0, 1.3]), part('enemy_walker', [0, 0, 5])], ({ p, w, tick, item, carry }) => {
+for (const [say, want] of [['overhead', 'front'], ['front', 'front'], ['hand', 'hand'], [undefined, 'front']]) await play([part('wooden_crate', [0, 0, 1.3], [1, 1, 1], say ? { carry: say } : {})], ({ tick, item, carry }) => { carry.pickUp(item); tick(5); ok(`a level that says ${say || 'nothing'} carries it ${want}`, carry.mode === want, carry.mode); });
+await play([part('wooden_crate', [0, 0, 1.3], [1, 1, 1], { carry: 'none' })], ({ item, carry }) => ok('none still cannot be carried', !carry.pickUp(item)));
+await play([part('wooden_crate', [0, 0, 1.3]), part('enemy_walker', [0, 0, 5])], ({ p, w, tick, item, carry }) => {
   const e = w.entities.find((x) => x.isEnemy || x.part?.type === 'enemy_walker'); p.yaw = 0; carry.pickUp(item); tick(20); let hit = 0; const was = e.onHit; e.onHit = function (h, c) { hit++; return was?.call(this, h, c); }; carry.throw(0.3); for (let f = 0; f < 90; f++) tick(); ok('a crate thrown at an enemy hits it', hit > 0, hit + ' hits');
 });
 console.log(`carry ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

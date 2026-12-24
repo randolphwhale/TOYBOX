@@ -1,0 +1,8 @@
+{
+ "Wears the successor's terrain look: the legacy look still has to come back": ["gravity_planet", "ground_slab", "shape_slab", "shape_plate", "shape_cube", "shape_ground", "shape_beam", "shape_column", "shape_cylinder", "shape_disc", "shape_hex", "shape_octagon", "shape_round_corner", "shape_cove", "shape_slope15", "shape_slope30", "shape_slope60", "shape_ridge", "shape_valley", "shape_quarter_pipe", "shape_bullnose", "shape_s_slope", "shape_half_pipe", "shape_corner_out30", "shape_corner_in30", "shape_corner_out45", "shape_corner_in45", "shape_corner_round", "shape_pyramid", "shape_step_pyramid", "shape_cone", "shape_mesa", "shape_dome", "shape_sphere", "shape_bowl", "shape_crater", "shape_hill", "shape_mound", "shape_log", "shape_half_round", "shape_torus", "shape_ring_floor", "shape_arch", "shape_arch_bridge", "shape_tunnel", "shape_pipe", "shape_gutter", "shape_loop", "shape_window_wall", "shape_wall", "shape_wall_l", "shape_curved_wall", "shape_ring_wall", "shape_cliff", "shape_cliff_corner", "shape_overhang", "shape_ledge", "shape_stairs", "shape_stairs_wide", "shape_spiral_stair", "shape_spiral_ramp", "shape_stepping_stones", "shape_cross", "shape_tee", "shape_ell", "shape_island", "shape_spire", "shape_boulder", "terrain_patch", "terrain_poly"],
+ "w approved the Lad piece in its place, as part of the wardrobe plan": ["start"],
+ "Shows Lad as he looks now": ["hero_pedestal", "costume_workshop"],
+ "The hoop is wide enough for the ball now": ["sport_hoop", "champ_basketball_hoop"],
+ "A costume that was fitted to Lad's head and body": ["realm_suit_mage"],
+ "One of its colours comes out differently from run to run": ["home_f_nook_art"]
+}
