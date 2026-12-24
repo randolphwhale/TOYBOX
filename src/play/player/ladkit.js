@@ -129,13 +129,13 @@ export function buildSuccessorLad(pm, M) {
   const legL = D.hip - D.ankle, lr = 0.092, a = D.ankle, w = 0.135;
   for (const s of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(s * D.hipX * S, D.hip * S, 0); body.add(hip);
-    const trouser = loft([[-legL - 0.02, lr * (lass ? 0.7 : 0.9), lr * (lass ? 0.7 : 0.9)], [-legL * 0.7, lr * (lass ? 0.78 : 1.02), lr * (lass ? 0.78 : 1.04)], [-legL * 0.35, lr * (lass ? 0.7 : 1.02), lr * (lass ? 0.7 : 1.05)], [0.03, lr * (lass ? 0.6 : 1), lr * (lass ? 0.6 : 1)]], { seg: n(8), rings: n(6) });
+    const trouser = loft([[-legL - 0.02, lr * (lass ? 0.7 : 0.9), lr * (lass ? 0.7 : 0.9)], [-legL * 0.7, lr * (lass ? 0.78 : 1.02), lr * (lass ? 0.78 : 1.04)], [-legL * 0.35, lr * (lass ? 0.7 : 1.02), lr * (lass ? 0.7 : 1.05)], [0.03, lr * (lass ? 0.3 : 1), lr * (lass ? 0.3 : 1)]], { seg: n(8), rings: n(6) });
     const boot = new THREE.Group(); boot.position.set(0, -(D.hip - D.ankle) * S, 0); hip.add(boot);
     const bi = inner(boot); bi.scale.set(S * slim.foot, S, S * slim.foot);
     add(loft([[-a * 0.8, w * 0.95, w * 1.3, 0.052], [-a * 0.5, w * 1.04, w * 1.42, 0.056], [-a * 0.05, w * 1.0, w * 1.3, 0.05], [a * 0.3, w * 0.86, w * 1.0, 0.026], [a * 0.58, w * 0.74, w * 0.78, 0.004], [a * 0.72, w * 0.7, w * 0.72, 0]], { seg: n(10), rings: n(5) }), M.boot, bi);
     add(loft([[-a, w * 0.98, w * 1.36, 0.054], [-a * 0.94, w * 1.05, w * 1.45, 0.056], [-a * 0.72, w * 1.05, w * 1.45, 0.056], [-a * 0.66, w * 0.98, w * 1.36, 0.054]], { seg: n(10), rings: 3 }), M.sole, bi);
     const leg = soft(trouser, lass ? M.skin : M.shorts, hip, boot, legL * S, -1); own(lass ? 'under' : 'bottom', leg.mesh);
-    if (lass) { const g = loft([[-legL * 0.53, 0.09, 0.092], [-legL * 0.3, 0.076, 0.078], [0.03, 0.058, 0.058]], { seg: n(8), rings: 3 }); g.scale(S, S, S); leg.wear(own('under', add(g, M.under ||= pm._mat(UNDER), hip)));
+    if (lass) { const g = loft([[-legL * 0.53, 0.09, 0.092], [-legL * 0.3, 0.076, 0.078], [-legL * 0.1, 0.055, 0.055], [0.03, 0.032, 0.032]], { seg: n(8), rings: 4 }); g.scale(S, S, S); leg.wear(own('under', add(g, M.under ||= pm._mat(UNDER), hip)));
       const lap = loft([[-legL - 0.01, 0.088, 0.088], [-legL * 0.6, 0.1, 0.102], [-legL * 0.3, 0.094, 0.096], [0.03, 0.066, 0.066]], { seg: n(8), rings: n(6) }); lap.scale(S, S, S); const lm = add(lap, M.shorts, hip); lm.visible = false; leg.wear(lm); (pm.lap ||= []).push(lm); } // the plain black shorts everyone has on underneath (BASE in wardrobe/parts.js); and the skirt over a folded leg (LassCloth)
     own('shoes', bi); pm.limbs.leg.push(leg);
     pm.legs.push(hip); pm.boots.push(boot);
