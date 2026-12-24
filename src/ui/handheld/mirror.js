@@ -117,9 +117,10 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
     if (stopped || !root.isConnected) return; units(); last = performance.now(); need = false; lively = !!back; const base = root.getBoundingClientRect(), z = hud ? base.width / (root.offsetWidth || base.width) : 1, u = G.u * z, ox = base.left + G.ox * z, oy = base.top + G.oy * z, k = calm() ? 0 : Math.floor(last / 260), still = calm();
     const box = (r) => { const x = Math.round((r.left - ox) / u), y = Math.round((r.top - oy) / u); return { x, y, w: Math.round((r.right - ox) / u) - x, h: Math.round((r.bottom - oy) / u) - y }; };
     pane.el.style.left = G.ox + 'px'; pane.el.style.top = G.oy + 'px'; pane.redraw();
+    let any = !!back; // a page with nothing to show leaves nothing over the game
     pane.draw(G.W, G.H, 'm', (g) => {
       const words = (node, cs, kind) => {
-        const t = node.data; if (!/\S/.test(t)) return; const size = parseFloat(cs.fontSize) / (18 * G.u), c = rgb(cs.color), bold = +cs.fontWeight >= 800, up = cs.textTransform === 'uppercase', o = { size, weight: bold ? 3.5 : 3, color: c.hex }, range = document.createRange(); g.globalAlpha *= c.a;
+        const t = node.data; if (!/\S/.test(t)) return; if (g.globalAlpha > 0) any = true; const size = parseFloat(cs.fontSize) / (18 * G.u), c = rgb(cs.color), bold = +cs.fontWeight >= 800, up = cs.textTransform === 'uppercase', o = { size, weight: bold ? 3.5 : 3, color: c.hex }, range = document.createRange(); g.globalAlpha *= c.a;
         for (const m of t.matchAll(/\S+/g)) {
           let from = m.index; const end = m.index + m[0].length; range.setStart(node, from); range.setEnd(node, end); const rects = range.getClientRects(); if (!rects.length) continue; if (rects[0].bottom < base.top - 40 || rects[0].top > base.bottom + 40) continue;
           for (let i = 0; i < rects.length; i++) { // a word broken over lines
@@ -131,14 +132,14 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
       const S = { box, drift: k, bob: 0, el: null, v: 0, lit: false, pressed: false };
       const surfaces = (el, cs, r, b, inside) => {
         const spec = cs.getPropertyValue('--hh').trim(), lit = inside || el.matches('.nav-focus,.tb-navfocus,.sel,.on'); if (!spec || r.width <= 0.5 || r.bottom <= base.top || r.top >= base.bottom) return lit;
-        for (const one of spec.split('|')) { const [name, ...a] = one.trim().split(/\s+/).map((v) => (v === 'bg' ? hexOf(cs.backgroundColor) || C.cream : v === 'ink' ? hexOf(cs.color) || C.ink : v)); if (!SURFACES[name]) continue; if (MOVING.has(name)) lively = true; S.el = el; S.lit = lit; S.v = parseFloat(cs.getPropertyValue('--hh-v')) || 0; S.pressed = down === el; S.bob = !still && el.matches('.nav-focus,.tb-navfocus,.sel') ? [0, -1, -1, 0][k % 4] : 0; SURFACES[name](g, b, a, S); }
+        for (const one of spec.split('|')) { const [name, ...a] = one.trim().split(/\s+/).map((v) => (v === 'bg' ? hexOf(cs.backgroundColor) || C.cream : v === 'ink' ? hexOf(cs.color) || C.ink : v)); if (!SURFACES[name]) continue; if (g.globalAlpha > 0) any = true; if (MOVING.has(name)) lively = true; S.el = el; S.lit = lit; S.v = parseFloat(cs.getPropertyValue('--hh-v')) || 0; S.pressed = down === el; S.bob = !still && el.matches('.nav-focus,.tb-navfocus,.sel') ? [0, -1, -1, 0][k % 4] : 0; SURFACES[name](g, b, a, S); }
         return lit;
       };
       const visit = (el, inside, late = null) => { // late: what lies above its neighbours is drawn after them
         if (el === pane.el || KEEP.test(el.tagName) || el.classList.contains('hh-text') || el.classList.contains('hh-keep')) return; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return; if (late && +cs.zIndex > 0 && cs.position !== 'static') { late.push(el); return; } const alpha = +cs.opacity; if (alpha < 0.02) return;
         const r = el.getBoundingClientRect(), b = box(r); g.save(); g.globalAlpha *= alpha; const bar = el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(cs.overflowY), cut = cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
         const lit = surfaces(el, cs, r, b, inside);
-        const tag = el.tagName, y0 = Math.max(b.y, -4);
+        const tag = el.tagName, y0 = Math.max(b.y, -4); if (b.w > 0 && g.globalAlpha > 0 && /^(IMG|CANVAS|svg|INPUT|TEXTAREA|SELECT)$/.test(tag)) any = true;
         if (cut) { g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); }
         if (tag === 'IMG') { if (el.complete && el.naturalWidth) picture(g, el, el.naturalWidth, el.naturalHeight, b, cs.objectFit); else if (!el._hh) { el._hh = 1; el.addEventListener('load', dirty); } } else if (tag === 'CANVAS') { if (el.width && el.height) { g.save(); g.imageSmoothingEnabled = !el.hasAttribute('data-pixels'); picture(g, el, el.width, el.height, b, 'contain'); g.restore(); } }
         else if (tag === 'svg') { const p = svgImage(el, hexOf(cs.color) || C.ink, dirty); if (p && b.w > 0) g.drawImage(p, b.x, b.y, b.w, b.h); g.restore(); return; }
@@ -147,6 +148,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
       };
       back?.(g, G, k); surfaces(root, getComputedStyle(root), base, box(base), false); for (const el of [...root.children].filter((e) => e !== pane.el).map((e) => [+getComputedStyle(e).zIndex || 0, e]).sort((p, q) => p[0] - q[0])) visit(el[1], false);
     });
+    const see = any ? '' : 'hidden'; if (pane.el.style.visibility !== see) pane.el.style.visibility = see;
   };
   const loop = (now) => {
     if (stopped) return; raf = requestAnimationFrame(loop); if (!root.isConnected || !root.getClientRects().length) return; const G2 = grid(hud); if (G2 !== G || G2.key !== root._k) { root._k = G2.key; units(); need = true; }

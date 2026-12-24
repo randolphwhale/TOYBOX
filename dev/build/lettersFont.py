@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The interface's own lettering (src/ui/handheld/letters.js) as a web font, so that page layout (line breaks, widths, scrolling) knows the
 same letters that ui/handheld/mirror.js then draws on the picture's pixels. Run it again after changing a letter:
-    pip install fonttools brotli shapely svgpathtools && python3 dev/build/lettersFont.py
+Needs the Python packages fonttools, brotli, shapely and svgpathtools; then: python3 dev/build/lettersFont.py
 Writes src/ui/handheld/font.js. One em is 18 units: capitals 14 high, the line 18 high, so 18 CSS units of font-size are size 1 in letters.js."""
 import base64, io, json, os, subprocess
 from fontTools.fontBuilder import FontBuilder
