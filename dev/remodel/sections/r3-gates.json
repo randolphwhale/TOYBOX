@@ -3,11 +3,27 @@
  "dir": "r3",
  "batches": [
   {
-   "label": "Checkpoint and arriving",
+   "label": "Checkpoints: red and white checks",
    "pieces": [
     "checkpoint",
-    "entry_point",
-    "teleporter"
+    "ch_split_gate",
+    "kart_checkpoint"
+   ]
+  },
+  {
+   "label": "Endings: black and white checks",
+   "pieces": [
+    "finish_line",
+    "ch_goal_gate",
+    "md_goal_zone",
+    "ch_goal_flag"
+   ]
+  },
+  {
+   "label": "Arriving",
+   "pieces": [
+    "teleporter",
+    "entry_point"
    ]
   },
   {
@@ -27,6 +43,12 @@
   "progress_door": "Level Door",
   "star_gate": "Star Gate",
   "hub_portal": "Toy Box Portal",
-  "link_door": "Level Link Door"
+  "link_door": "Level Link Door",
+  "ch_split_gate": "Split Gate",
+  "kart_checkpoint": "Kart Checkpoint",
+  "finish_line": "Finish Line",
+  "ch_goal_gate": "Course Goal",
+  "md_goal_zone": "Finish Zone",
+  "ch_goal_flag": "Goal Pole"
  }
 }

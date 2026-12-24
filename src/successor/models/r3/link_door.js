@@ -1,4 +1,4 @@
-import { Model, M, THREE, V3, extrude, lathe, panel, paint, picture, css, rng, wrapDraw, turnUV, shiftUV } from '../worldkit.js';
+import { Model, M, THREE, V3, extrude, lathe, panel, paint, picture, css, rng, turnUV, shiftUV } from '../worldkit.js';
 import { crisp, solid } from './_gates_craft.js';
 import { portal, ripple, SIZE } from './_gates_portal.js';
 // A plain wooden front door that stands by itself: two posts, a lintel, a yellow board on top, a step and a painted door.
@@ -8,12 +8,12 @@ const STEP = 0.12, IN = 0.95, OUT = 1.36, TOP = 2.94, HEAD = 3.5, CAP = 3.65, DE
 const LEAF = { w: 1.94, h: 2.862, t: 0.17 }, HX = -0.974, HZ = 0.262, FOOT = STEP - 0.03,
   PANELS = [[0.29, 0.27, 1.35, 0.98], [0.29, 1.5, 1.35, 1.0]];
 
-// ---- timber: one honey brown with a few broad, soft bands along V, as on the wooden crate. 0.9 x 1.8 m
+// ---- timber: one honey brown with a few flat bands, a touch darker or lighter, that run the whole length, almost straight. 0.9 x 1.8 m
 const WOOD = '#d08a46', CLEAR = [0.03, 0.03]; // CLEAR: a spot without grain, used by the parts that are painted a flat colour
-const BANDS = [[34, 20, 235, 14, 0], [61, 150, 220, 9, 1], [86, 70, 240, 15, 0], [113, 190, 215, 8, 1]]; // x, start, length, half width, light?
+const BANDS = [[20, 9, 1, 0], [45, 3, 2.6, 0], [70, 12, 4.1, 0], [95, 4, 5.3, 1], [114, 3, 0.4, 0]]; // x, half width, sway, light?
 const woodTex = () => paint('r3linkwood', 128, 256, [0.9, 1.8], (g, w, h) => {
-  g.fillStyle = WOOD; g.fillRect(0, 0, w, h);
-  for (const [x, y, l, k0, lit] of BANDS) for (let q = 1; q <= 6; q++) { const k = k0 * q / 6, e = l * (1 - q / 6) * 0.1; wrapDraw(g, w, h, () => { g.fillStyle = css(lit ? '#ffd493' : '#9c5420', 0.042); g.beginPath(); g.moveTo(x, y + e); g.bezierCurveTo(x + k * 1.3, y + l * 0.3, x + k * 1.3, y + l * 0.7, x, y + l - e); g.bezierCurveTo(x - k * 1.3, y + l * 0.7, x - k * 1.3, y + l * 0.3, x, y + e); g.fill(); }); }
+  g.fillStyle = WOOD; g.fillRect(0, 0, w, h); const at = (x, y, s) => x + 2.6 * Math.sin(y / h * Math.PI * 2 + s);
+  for (const [x, k0, s, lit] of BANDS) { const k = k0; g.fillStyle = css(lit ? '#ffd493' : '#9c5420', 0.13); g.beginPath(); for (let y = 0; y <= h; y += 8) g.lineTo(at(x, y, s) - k, y); for (let y = h; y >= 0; y -= 8) g.lineTo(at(x, y, s) + k, y); g.fill(); }
 });
 const signTex = (c) => picture('r3linksign' + c, 128, 64, (g, w, h) => {
   g.fillStyle = css(c); g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.beginPath();
