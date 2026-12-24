@@ -43,6 +43,12 @@ for(const [type,scale,limit] of cases)for(const hop of [false,true]){
  if(S.r>=1.6)check(name+': the editor agrees which way is up',agree<3,`${agree.toFixed(1)} degrees`);
  w.dispose?.();
 }
+// A pattern is enlarged with its piece: a donut of any size has the normal donut's sprinkles, in the same places
+{
+ const spots=async k=>{const w=await level([part('start','start',[0,60,0]),part('t','land_donut',[0,0,0],{},[k,k,k])]);let s=null;w.entities.find(x=>x.part?.id==='t').object3D.traverse(m=>{if(m.name==='sprinkles')s=m.userData.spots});return s||[]};
+ const one=await spots(1);
+ for(const k of [.3,.5,2,4]){const s=await spots(k);check(`donut at ${k}x has the normal sprinkles`,one.length>9&&s.length===one.length&&s.every((p,i)=>Math.hypot(...p.map((x,j)=>x-one[i][j]))<1e-3),`${s.length} of ${one.length}`)}
+}
 // What you see is what is solid
 for(const [type,scale] of cases)for(const planet of [true,false]){
  const def=registry.getDef(type);if(type.startsWith('vw_')||type==='ice_block'||!type.startsWith('land_')&&!planet)continue;

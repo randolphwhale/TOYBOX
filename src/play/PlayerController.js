@@ -718,6 +718,7 @@ export class PlayerController {
       if (input.attack?.pressed && this._unarmed()) this._tryPunch(input, t);
     }
     this._punchStep(dt, input, t);
+    if (this._lunge) { if (this.grounded && (this.punch || this._punchGap < 0.1)) this._edgeGuard(dt, t, false); else this._lunge = false; }
     // W3-10: power suit (its own states own the substep) and hero signature moves
     if ((this.suit || this.suitReserve) && this._suitStep(dt, input, t)) { this.ext.set(0, 0, 0); return; }
     if (this.heroMove && this._heroStep(dt, input, t)) { this.ext.set(0, 0, 0); return; }
@@ -1058,12 +1059,12 @@ export class PlayerController {
     if (st !== 'land' || this.stateTime > 0.08) this.setState(ns > 0.3 || w.mag > 0 ? 'run' : 'idle');
     if (this.state === 'run' && ns > t.runSpeed * 1.1) this._dustTick(dt, 0.08, 1);
   }
-  // tiptoe edge guard: zero the velocity component that would carry the feet past a drop deeper than tiptoeEdge
-  _edgeGuard(dt, t) {
+  // edge guard (tiptoe, the step of a punch): zero the velocity component that would carry the feet past a drop deeper than tiptoeEdge
+  _edgeGuard(dt, t, teeter = true) {
     const sp = this.hSpeed; if (sp < 0.05) return;
     const dx = this.vel.x / sp, dz = this.vel.z / sp, r = this.radius * 0.6 + sp * dt;
     let g = null; try { g = this.ctx.world?.groundAt?.(this.pos.x + dx * r, this.pos.z + dz * r, this.pos.y + 0.3, t.tiptoeEdge + 0.35); } catch (e) { g = null; }
-    if (!g || g.y < this.pos.y - t.tiptoeEdge) { this.vel.x = 0; this.vel.z = 0; this._teeterT = 0.3; }
+    if (!g || g.y < this.pos.y - t.tiptoeEdge) { this.vel.x = 0; this.vel.z = 0; if (teeter) this._teeterT = 0.3; }
   }
 
   _rollout(t) {
