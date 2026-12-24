@@ -113,6 +113,7 @@ import { createStealth } from '../systems/stealth.js';
 import { createPals } from '../systems/pals.js';
 import { createHazards } from '../systems/hazards.js';
 import { createInside } from '../systems/inside.js';
+import { shakes } from '../parts/insideRules.js';
 import { director } from '../systems/director.js';
 import { mutators } from '../systems/mutators.js';
 import { installHitDispatch } from './Actor.js';
@@ -515,7 +516,7 @@ export class World {
     }
     if (!e) {
       try { e = new Entity(part, this.ctx); } catch (err) { console.error('[static ' + part.type + ']', err); return null; }
-      e._static = true;
+      e._static = !shakes(def, part.props); // systems/inside.js
       if (def.foliage) attachFoliage(e, def); // leaves to brush through (play/foliage.js)
     }
     setMakerClock(e,def,part.props);

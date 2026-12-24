@@ -421,7 +421,7 @@ const BOARD = { // legacy: the Build 42 board. The remade one is village_noticeb
   buildMesh: meshFor(() => [1.6, 2.2, 0.4]), colliders: () => [box(1.4, 2, 0.2)], create: make('board'),
 };
 const NOTICEBOARD = {
-  ...BOARD, id: 'village_noticeboard', size: [2.4, 2.35, 0.4], palette: NOTICEBOARD_PALETTE,
+  ...BOARD, inside: { when: ['hit'] }, id: 'village_noticeboard', size: [2.4, 2.35, 0.4], palette: NOTICEBOARD_PALETTE,
   buildMesh: meshFor(() => [2.4, 2.35, 0.4]), colliders: noticeboardCols,
 };
 const MAILBOX = {
@@ -459,7 +459,7 @@ function furnCols(f,part) {
 const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f); return {
   ...own.traits,
   ...(f.id === 'base_lectern' ? { palette: LECTERN_PALETTE } : {}),
-  id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id, ...(f.layer === 'wall' ? { goesOn: ['wall'] } : {}),
+  id: f.part, category: 'items', inside: { when: ['used', 'hit'] }, kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id, ...(f.layer === 'wall' ? { goesOn: ['wall'] } : {}),
   tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr),
   size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
   props: {

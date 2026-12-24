@@ -100,7 +100,7 @@ function holder(el, c, type, props, path) {
       d ? c.ui.thumbEl(d, 48) : '?', n > 1 ? h('b', {}, '×' + n) : null, more ? h('i', { html: icon('inside', 13) }) : null); }),
     items.length < MAX_SLOTS ? slot({ class: 'tb-in-slot empty', 'data-slot': 'add', 'aria-label': 'Put a piece inside', 'data-tip': 'Put a piece inside', 'data-sub': 'Click to choose one, or drag one here from the pieces on the left', html: icon('plus', 24), onclick: () => picker(c, def, `What goes inside ${path.length ? 'the ' + name : c.multi ? name : 'the ' + name}?`, add) }, add) : null));
   if (mixed) el.append(h('p', { class: 'tb-xnote' }, 'These hold different things. What you add goes into each of them.'));
-  else if (!items.length && !path.length) el.append(h('p', { class: 'tb-xnote' }, 'Pick a piece or drag one here. It pops out while playing.'));
+  else if (!items.length && !path.length) el.append(h('p', { class: 'tb-xnote' }, (!s.own && def.inside?.note?.(props)) || 'Pick a piece or drag one here. It pops out while playing.'));
 
   items.forEach((it, i) => { if (isOpen(i)) el.append(itemCard(c, it, i, { path, key, change, live, swap })); });
   if (!items.length && !mixed) return;
@@ -146,7 +146,7 @@ export const insideSection = {
   isOn: (c) => c.parts.some((p) => insideOf(defOf(c, p.type), p.props)?.items.length),
   summary: (c) => {
     const all = c.parts.map((p) => insideOf(defOf(c, p.type), p.props)?.items || []); if (all.some((x) => JSON.stringify(x) !== JSON.stringify(all[0]))) return 'Different things';
-    const [a, ...more] = all[0]; if (!a) return 'Nothing'; if (more.length) return `${all[0].length} different pieces`; const n = countOf(a); return (n > 1 ? n + ' × ' : '') + nameOf(c, a);
+    const [a, ...more] = all[0]; if (!a) return defOf(c, c.parts[0].type).inside?.note?.(c.parts[0].props || {}) && !c.parts[0].props?.$inside ? 'Its loot table' : 'Nothing'; if (more.length) return `${all[0].length} different pieces`; const n = countOf(a); return (n > 1 ? n + ' × ' : '') + nameOf(c, a);
   },
   render(el, c) { style(); holder(el, c, c.parts[0].type, c.parts[0].props || {}, []); },
 };

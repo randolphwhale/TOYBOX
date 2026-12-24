@@ -274,7 +274,7 @@ prop({ id: 'base_crate', inside: { when: ['broken'] }, label: 'Wooden Crate', ca
 prop({ id: 'wooden_crate', inside: { when: ['broken'] }, label: 'Wooden Crate', category: 'items', radius: 0.45, mass: 3, bounce: 0.15, shape: 'box', stand: true, carry: 'overhead', kickable: false, throwSpeed: 13, hit: { kind: 'blunt', damage: 2 }, roll: false, tags: ['crate', 'box', 'throw'],
   description: 'Pick up (action), throw (attack) at enemies. Lad can stand on it and push it.',
   palette: CRATE_PALETTE, onBreak: breakCrate, buildMesh: (kit, part) => crateMesh(part) });
-prop({ id: 'base_barrel', label: 'Barrel', category: 'items', radius: 0.4, height: 0.95, mass: 2.5, bounce: 0.2, shape: 'oval', roll: false, carry: 'overhead', kickable: true, throwSpeed: 12, hit: { kind: 'blunt', damage: 2 }, tags: ['barrel', 'throw'],
+prop({ id: 'base_barrel', inside: { when: ['broken'] }, label: 'Barrel', category: 'items', radius: 0.4, height: 0.95, mass: 2.5, bounce: 0.2, shape: 'oval', roll: false, carry: 'overhead', kickable: true, throwSpeed: 12, hit: { kind: 'blunt', damage: 2 }, tags: ['barrel', 'throw'],
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0xb57a43), band = M(kit, 0x5d6673);
     add(g, place(mesh(geo('barrel', () => { const pts = []; for (let i = 0; i <= 8; i++) { const v = i / 8; pts.push(new THREE.Vector2(0.33 + Math.sin(v * Math.PI) * 0.07, v * 0.92)); } return new THREE.LatheGeometry(pts, 16); }), w), 0, 0.01, 0),
       place(mesh(cylG(0.335, 0.335, 0.02, 16), M(kit, 0x8a5a2e)), 0, 0.93, 0));

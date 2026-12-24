@@ -46,7 +46,8 @@ try {
   await pick('b'); eq(await inside('b'), null, 'the Surprise Box is untouched'); ok(await p.locator(TOP + ' b').innerText() === '×5', 'and shows its five coins'); await p.click(TOP + ' [data-slot="0"]'); await p.click('[data-item="0"] [aria-label="Take it out"]'); eq(await inside('b'), { items: [] }, 'emptied, it stays empty');
   await add(TOP, 'clothes'); await p.waitForTimeout(300); await p.locator('[data-item="0"] .we-tile').nth(1).click(); await p.waitForTimeout(200); const cl = (await inside('b')).items[0]; ok(cl.piece === 'clothes_item' && /^\w+:\w+/.test(cl.props?.gives), 'clothes inside, chosen from the pictures: ' + cl.props?.gives); await shot('6-clothes');
   await pick('m'); await shot('7-mystery'); await pick('w'); await add(TOP, 'key'); await shot('8-enemy'); eq((await inside('w')).items, [{ piece: 'key' }], 'an enemy with a key');
-  await pick('r'); ok(await p.locator('[data-sec=inside]').count() === 0, 'a rock has no such section yet');
+  await pick('g'); ok(await p.locator('[data-sec=inside]').count() === 0, 'terrain has no such section');
+  await pick('r'); ok(await p.locator('[data-sec=inside]').count() === 1, 'a rock has one');
   await p.evaluate(() => { const s = app.store.get('s'); app.store.patchParts([{ id: 's', patch: { props: { ...s.props, who: 'lass' } } }]); }); await pick('t'); ok(await p.locator('[data-sec=inside]').innerText().then((t) => /Lass gets into the leaves/.test(t) && !/\bLad\b/.test(t)), 'with Lass chosen, it says Lass');
   eq(await p.evaluate(() => { let n = 0; app.editor.scene3d.partsGroup.traverse((o) => { if (o.name === 'inside-badge') n++; }); return n; }), 5, 'a badge over each piece that holds something');
   await p.evaluate(() => { app.editor.clearSelection(); app.editor.frameLevel(); }); await p.waitForTimeout(shots ? 2500 : 0); await shot('9-badges');

@@ -295,7 +295,7 @@ const themes = [
     props: { color: { type: 'color', label: 'Colour', default: '#7fe8ff' } },
     buildMesh: (part, kit) => crystals(kit, colorOf(P(part).color, 0x7fe8ff)),
     colliders: () => [cyl(0.7, 1.4)] },
-  { id: 'lamp_post', category: 'land', label: 'Lamp Post', description: 'Street lamp that lights up sunset and night levels', size: [0.8, 3.4, 0.8], scaleMode: 'uniform',
+  { id: 'lamp_post', category: 'land', inside: { when: ['hit'] }, label: 'Lamp Post', description: 'Street lamp that lights up sunset and night levels', size: [0.8, 3.4, 0.8], scaleMode: 'uniform',
     props: { color: { type: 'color', label: 'Light', default: '#ffd27a' } },
     buildMesh: (part, kit) => {
       const c = colorOf(P(part).color, 0xffd27a); const g = kit.group(kit.cyl(0.28, 0.34, 0.3, 0x3a3f5c, 12));
@@ -310,7 +310,7 @@ const themes = [
     },
     colliders: () => [cyl(0.2, 3.3)],
     create: (part, ctx) => new LampEntity(part, ctx) },
-  { id: 'signpost', goesOn: ['floor', 'wall'], category: 'land', label: 'Signpost', description: 'Wooden sign with your own text', size: [1.6, 2, 0.3], scaleMode: 'uniform',
+  { id: 'signpost', goesOn: ['floor', 'wall'], category: 'land', inside: { when: ['hit'] }, label: 'Signpost', description: 'Wooden sign with your own text', size: [1.6, 2, 0.3], scaleMode: 'uniform',
     props: { text: { type: 'text', label: 'Text', default: 'This way!', tip: 'Any length: long text ends in … on the board and is read in full with the interact key. | starts a new line (a new page when read). {cast} / {action} show the player\'s current key' }, arrow: { type: 'bool', label: 'Arrow shape', default: false }, ...signProps() },
     buildMesh: (part, kit) => {
       const g = kit.group(kit.cyl(0.08, 0.1, 1.9, 'woodDark', 8));

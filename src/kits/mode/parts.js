@@ -262,7 +262,7 @@ class Spawner extends MPart {
       if (!this.armed && this.s('start', 'level') === 'near') { const p = this.hero; if (p && p.pos.distanceTo(this.pos) < 14) this.armed = true; }
       if (this.armed) this._nextWave(true); return;
     }
-    if (this.state === 'rest') { this.timer -= dt; if (this.timer <= 0) { this.state = 'spawn'; this.queue = this._spawnList(); this.gap = 0; this.waveNo = this.cycle * this.waves.length + this.idx + 1; this._label(); } return; }
+    if (this.state === 'rest') { this.timer -= dt; if (this.timer <= 0) { this.state = 'spawn'; this.queue = this._spawnList(); this.gap = 0; this.ctx.inside?.fire(this, 'timer', this.mouth()); this.waveNo = this.cycle * this.waves.length + this.idx + 1; this._label(); } return; }
     if (this.state === 'spawn') {
       this.gap -= dt;
       const cap = Math.round(this.n('cap', 5, 1, 40));
@@ -271,12 +271,13 @@ class Spawner extends MPart {
       return;
     }
     if (this.state === 'clear' && !this.crew.length) {
-      this.cleared++; const r = this.s('reward', 'none');
+      this.cleared++; const r = this.part.props?.$inside ? 'none' : this.s('reward', 'none'); this.ctx.inside?.fire(this, 'cleared', this.mouth());
       if (r === 'heart' || r === 'coin') { try { const e = this.ctx.spawn(r === 'heart' ? 'heart' : 'big_coin', { pos: [this.pos.x, this.pos.y + 1.2, this.pos.z] }); if (e) this.burst('sparkle', this.pos.clone().add(_a.set(0, 1.5, 0)), { count: 20 }); } catch (e) {} }
       const pips = this.refs.pips || []; pips.forEach((p, i) => { p.visible = true; const kit = this.ctx.kit; if (kit?.mat) p.material = kit.mat(i < (this.cleared % 6) ? 0x52d06a : 0x555a6e, { emissive: i < (this.cleared % 6) ? 0x52d06a : 0x333344, emissiveIntensity: 0.6 }); });
       this._nextWave(false);
     }
   }
+  mouth() { return this.pos.clone().add(_a.set(0, 1.6, 0)); }
   _label() { const nm = this.s('name', ''); const n = this.queue.length; this.M.hud?.banner(`Wave ${this.waveNo}`, `${nm ? nm + ': ' : ''}${n} foe${n === 1 ? '' : 's'}`, '#ff6b4a', 1.3); this.sfx('whistle', { pitch: 0.9 }); }
   _spawn(id) {
     const r = this.n('radius', 1.2, 0, 6); const a = this.rand() * Math.PI * 2, d = r * Math.sqrt(this.rand());

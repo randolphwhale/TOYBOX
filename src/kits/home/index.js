@@ -172,7 +172,8 @@ export function install(ctx, world) {
       H.near = pickInteract();
       if (H.near && inp?.action?.pressed && !(ctx._npcHub?.near) && !ctx._npcHub?.panel) {
         inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false; if (inp.spin) inp.spin.pressed = false;
-        try { H.near.interact.act(); } catch (e) { console.error('[home interact]', e); }
+        const used = H.near.ent; try { H.near.interact.act(); } catch (e) { console.error('[home interact]', e); }
+        ctx.inside?.used(used);
       }
     },
     frameUpdate(dt) { if (!H.disposed) { try { H.decor?.frame(dt); } catch (e) { console.error('[home decor frame]', e); } try { H.hud?.frame(dt); } catch (e) { console.error('[home hud]', e); } } },
