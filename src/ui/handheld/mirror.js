@@ -110,6 +110,7 @@ const TRI = { '\u25c0': [[0.1, 0.5], [0.9, 0], [0.9, 1]], '\u25b6': [[0.9, 0.5],
 const shown = new Set(), KEEP = /^(SCRIPT|STYLE|TEMPLATE|OPTION)$/;
 // ---- one page
 export function mirror(root, { hud = false, under: back = null } = {}) {
+  if (typeof MutationObserver === 'undefined') return { pane: null, paint() {}, dirty() {}, stop() {} }; // no page to draw (node checks)
   setup(); const pane = new Pane('hh-mirrored', hud); root.classList.add('hh-mirror'); root.prepend(pane.el);
   let raf = 0, stopped = false, lively = false, need = true, last = 0, tick = -1, hot = null, down = null, G = null; const dirty = () => { need = true; };
   const units = () => { G = grid(hud); if (root._u !== G.u) { root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } root.classList.toggle('tight', G.W < 560); }; units();
