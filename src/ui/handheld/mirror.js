@@ -3,9 +3,9 @@
 // scrolling, screen readers); they are invisible, and what they say and hold is drawn on one canvas behind them.
 //   const m = mirror(root, { hud }) -> { pane, paint(), dirty(), stop() }        root: the element that fills the screen
 // In the style sheet of the screen:
-//   sizes      var(--u) is one unit (pane.js): font-size: calc(var(--u) * 18) is size 1 of the lettering. grid('hh') helpers: U(n) below
-//   surfaces   --hh: <name> <arguments>   what is drawn behind an element (SURFACES below); it is not inherited
-//   words      take their colour, size and weight (800 and up is bold) from the page; --hh-text: bare for white with a dark rim, none for none
+//   sizes      var(--u) is one unit (pane.js): font-size: calc(var(--u) * 18) is size 1 of the lettering. grid('hh') helpers: units() below: 12u
+//   surfaces   --hh: <name> <arguments> | <name>...   what is drawn behind an element (SURFACES below); it is not inherited
+//   words      take their colour, size and weight (800 and up is bold) from the page; --hh-text: bare for a dark rim (over the world), rim <colour> for a rim in a deeper tone of the patch below, none for none
 // Pictures (img, canvas, svg) are drawn where they lie. A list that scrolls gets the golden slider. Animations of the page are followed.
 import { Pane, grid } from './pane.js';
 import { C, FINISH, calm, fill, flat, face, sunk, under, edges, material, dashes, tone, rr, disc, poly, clipped, scallops, star, bare, heart } from './style.js';
@@ -14,7 +14,7 @@ import { cloth, dome, pom, brim, band, badge, slider, button, counterIcon, PAGES
 import { sheet } from './paper.js';
 import { FAMILY, FONT } from './font.js';
 
-export const U = (n) => `calc(var(--u) * ${n})`;
+export const units = (css) => css.replace(/(?<![\w#.-])(-?\d*\.?\d+)u\b/g, 'calc(var(--u) * $1)'); // 12u in a style sheet: twelve units
 const CSS = `@font-face{font-family:"${FAMILY}";src:url(${FONT}) format("woff2")}
 .hh-mirror{--font:"${FAMILY}",system-ui,sans-serif;--ink:${C.ink};--ink2:${C.soft};--ink3:${C.soft};font-family:var(--font);color:${C.ink};font-size:calc(var(--u) * 18);line-height:1}
 .hh-mirror>:not(.hh-pane){opacity:0!important}
@@ -52,6 +52,9 @@ export const SURFACES = {
   chosen: (g, b, [c = 'gold', r = '8']) => { g.save(); g.strokeStyle = color(c); g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); rr(b.x - 1.5, b.y - 1.5, b.w + 3, b.h + 1, +r + 1.5)(g); g.stroke(); g.restore(); },
   key: (g, b) => { fill(g, C.tealDark, rr(b.x, b.y, b.w, b.h, 5)); face(g, C.teal, rr(b.x, b.y, b.w, b.h - 2, 5)); },
   photo: (g, b) => { const s = rr(b.x, b.y, b.w, b.h, 3); under(g, s, 1, 3); face(g, '#ffffff', s, 'paper'); }, // a print with a white border
+  letter: (g, b, [c = 'red'], S) => { // one letter cut from felt: a white border, and stitches in its own colour
+    const t = S.el.textContent, size = (b.h - 12) / 14, k = color(c), w = textWidth(t, { size, weight: 0 }), x = b.x + (b.w - w) / 2, y = b.y + 5, draw = (col, weight, dy, o) => drawText(g, t, x, y + dy, { size, color: col, weight, ...o }), e = size * 1.05;
+    g.save(); g.globalAlpha *= 0.28; draw('#2a1a3a', 6.6 * e, 6); g.restore(); draw(tone(k, -0.45), 6.4 * e, 3); draw('#fffdf6', 6.4 * e, 0); draw(tone(k, -0.3), 4 * e, 2); draw(k, 4 * e, 0); draw(tone(k, 0.22), 1.6 * e, -1.5); draw(k, 1.3 * e, 0); g.save(); g.setLineDash([3, 4]); draw(tone(k, 0.6), 1.4 / size, 0, { raw: true }); g.restore(); },
   stamp: (g, b, [c = 'red']) => { const s = scallops(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 3); under(g, s); face(g, color(c), s, 'paper'); }, // cut out with a wavy edge
   bar: (g, b, [c = 'teal'], S) => { sunk(g, '#ecd8ae', rr(b.x, b.y, b.w, b.h, b.h / 2)); if (S.v > 0) face(g, color(c), rr(b.x, b.y, Math.max(b.h, b.w * Math.min(1, S.v)), b.h, b.h / 2), 'knit'); }, // --hh-v: how full
   line: (g, b, [c = '#d9b98a']) => dashes(g, b.x + 1, b.y + b.h - 1.5, b.w - 2, color(c)), // a sewn line below
@@ -74,7 +77,7 @@ const shown = new Set(), KEEP = /^(SCRIPT|STYLE|TEMPLATE|OPTION)$/;
 export function mirror(root, { hud = false, under: back = null } = {}) {
   setup(); const pane = new Pane('hh-mirrored', hud); root.classList.add('hh-mirror'); root.prepend(pane.el);
   let raf = 0, stopped = false, need = true, last = 0, tick = -1, hot = null, down = null, G = null; const dirty = () => { need = true; };
-  const units = () => { G = grid(hud); if (root._u !== G.u) { root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } }; units();
+  const units = () => { G = grid(hud); if (root._u !== G.u) { root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } root.classList.toggle('tight', G.W < 560); }; units();
   const paint = () => {
     if (stopped || !root.isConnected) return; units(); last = performance.now(); need = false; const base = root.getBoundingClientRect(), z = hud ? base.width / (root.offsetWidth || base.width) : 1, u = G.u * z, ox = base.left + G.ox * z, oy = base.top + G.oy * z, k = calm() ? 0 : Math.floor(last / 260), still = calm();
     const box = (r) => { const x = Math.round((r.left - ox) / u), y = Math.round((r.top - oy) / u); return { x, y, w: Math.round((r.right - ox) / u) - x, h: Math.round((r.bottom - oy) / u) - y }; };
@@ -86,7 +89,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
           let from = m.index; const end = m.index + m[0].length; range.setStart(node, from); range.setEnd(node, end); const rects = range.getClientRects(); if (!rects.length) continue; if (rects[0].bottom < base.top - 40 || rects[0].top > base.bottom + 40) continue;
           for (let i = 0; i < rects.length; i++) { // a word broken over lines
             let to = end; if (i < rects.length - 1) { to = from + 1; while (to < end) { range.setStart(node, to); range.setEnd(node, to + 1); if (range.getBoundingClientRect().top > rects[i].top + 2) break; to++; } } const r = rects[i], s = up ? t.slice(from, to).toUpperCase() : t.slice(from, to), x = (r.left - ox) / u, y = Math.round((r.top - oy) / u + ((r.height / u) - 18 * size) / 2 + size); from = to;
-            if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(s)) drawType(g, s, x, y, { size, color: c.hex, rtl: true }); else if (kind === 'bare') bare(g, s, x, y, o); else drawText(g, s, x, y, o);
+            if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(s)) drawType(g, s, x, y, { size, color: c.hex, rtl: true }); else if (kind === 'bare') bare(g, s, x, y, o); else if (kind.startsWith('rim')) drawText(g, s, x, y, { ...o, outline: tone(color(kind.slice(4).trim()), -0.42), outlineWidth: 1.6, drop: 1 }); else drawText(g, s, x, y, o);
           }
         }
       };
@@ -94,7 +97,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
       const visit = (el, inside) => {
         if (el === pane.el || KEEP.test(el.tagName) || el.classList.contains('hh-text')) return; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return; const alpha = el.parentNode === root ? 1 : +cs.opacity; if (alpha < 0.02) return;
         const r = el.getBoundingClientRect(), b = box(r); g.save(); g.globalAlpha *= alpha; const bar = el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(cs.overflowY), cut = cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
-        const spec = cs.getPropertyValue('--hh').trim(), lit = inside || el.matches('.nav-focus,.tb-navfocus,.sel,.on'); if (r.width > 0.5 && r.bottom > base.top && r.top < base.bottom) for (const one of spec ? spec.split(';') : []) { const [name, ...a] = one.trim().split(/\s+/); if (!SURFACES[name]) continue; S.el = el; S.lit = lit; S.v = parseFloat(cs.getPropertyValue('--hh-v')) || 0; S.pressed = down === el; S.bob = !still && el.matches('.nav-focus,.tb-navfocus,.sel') ? [0, -1, -1, 0][k % 4] : 0; SURFACES[name](g, b, a, S); }
+        const spec = cs.getPropertyValue('--hh').trim(), lit = inside || el.matches('.nav-focus,.tb-navfocus,.sel,.on'); if (r.width > 0.5 && r.bottom > base.top && r.top < base.bottom) for (const one of spec ? spec.split('|') : []) { const [name, ...a] = one.trim().split(/\s+/); if (!SURFACES[name]) continue; S.el = el; S.lit = lit; S.v = parseFloat(cs.getPropertyValue('--hh-v')) || 0; S.pressed = down === el; S.bob = !still && el.matches('.nav-focus,.tb-navfocus,.sel') ? [0, -1, -1, 0][k % 4] : 0; SURFACES[name](g, b, a, S); }
         const tag = el.tagName, y0 = Math.max(b.y, -4);
         if (cut) { g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); }
         if (tag === 'IMG') { if (el.complete && el.naturalWidth) picture(g, el, el.naturalWidth, el.naturalHeight, b, cs.objectFit); else if (!el._hh) { el._hh = 1; el.addEventListener('load', dirty); } } else if (tag === 'CANVAS') { if (el.width && el.height) picture(g, el, el.width, el.height, b, 'contain'); }
