@@ -29,13 +29,26 @@ for (const k in OUTFITS) pm.setOutfit({ wear: OUTFITS[k] }); ok('outfits follow 
   for (const b of Object.keys(WARDROBE.bottom)) for (const t of T) {
     const [C1, C2] = ['#ff0000', '#00ff00'], fit = WARDROBE.top[t], isB = (m) => m.material.color.getHex() === 0x00ff00;
     pm.setOutfit({ wear: { top: [t], bottom: [b, C2], neck: null } }); if (OWN.bottom[0] === b) continue; // his own shorts are part of the model
-    const l = body(), B = cast(l, isB), A = cast(l, (m) => !isB(m)); if (!l.some(isB)) { blind.push(b); continue; }
+    const l = body(), B = cast(l, isB), A = cast(l, (m) => !isB(m)); if (!l.some(isB)) { if (!pm.hem?.drapes.length) blind.push(b); continue; } // a skirt is put away under a coat that is longer
     const hem = Math.min(...views.filter((v, i) => A[i] < 9 && A[i] < B[i]).map((v) => v[0])); let k = 0;
     if (fit.over) views.forEach(([y], i) => { if (y > hem + 0.07 && B[i] < A[i] - 0.004) k++; });
     else if (views.some(([y], i) => y > 0.09 && B[i] < 9)) views.forEach(([y], i) => { if (y > 0 && y < 0.1 && A[i] < B[i] - 0.004) k++; }); // it has a bib
     if (k) through.push(`${t} + ${b}: ${k}`);
   }
   pm.setOutfit(null); ok('every top goes with all trousers: nothing comes through', !through.length && !blind.length, through.join(', ') + blind.join()); }
+{ // running: what hangs from the hips opens for the legs. Level rays from all round, at two heights below the hips, must not meet a leg or a boot first
+  // (a few may: below a hem that is lifted, the boot that lifts it shows)
+  const ray = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), out = [];
+  for (const who of ['lad', 'lass']) for (const wear of [{ top: null, bottom: ['skirt'] }, { top: ['smock'], bottom: ['skirt'] }, { top: ['longcoat'] }, { top: ['robe'] }]) {
+    const m = new PlayerModel(kit, {}, who), p = { pos: new THREE.Vector3(), vel: new THREE.Vector3(0, 0, 9), yaw: 0.001, state: 'run', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null }; m.setOutfit({ wear }); let hit = 0, all = 0;
+    for (let i = 0; i < 48; i++) {
+      m.update(1 / 60, p); if (i < 12 || i % 3) continue; m.root.updateWorldMatrix(true, true); const leg = new Set(), l = []; m.legs.forEach((g) => g.traverse((x) => leg.add(x))); for (const x of m.lap || []) leg.delete(x);
+      m.root.traverseVisible((x) => { if (x.isMesh && !m.mittens.some((h) => { let q = x; while (q && q !== h) q = q.parent; return q; })) l.push(x); });
+      for (const y of [-0.04, -0.09]) for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2; m.torso.localToWorld(o.set(Math.sin(t) * 3, y, Math.cos(t) * 3)); m.torso.localToWorld(d.set(0, y, 0)); ray.set(o, d.sub(o).normalize()); const h = ray.intersectObjects(l, false)[0]; all++; if (h && leg.has(h.object)) hit++; }
+    }
+    if (hit > all * 0.025) out.push(`${who} ${JSON.stringify(wear)}: ${hit} of ${all}`); m.dispose();
+  }
+  ok('running in a skirt, a coat or a robe: it opens for the legs', !out.length, out.join(', ')); }
 
 { // sleeves end at the wrist however far he bends
   pm.setOutfit({ wear: { top: ['longcoat'], bottom: ['bibdungarees'] } }); const far = [];
