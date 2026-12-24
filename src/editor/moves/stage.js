@@ -111,7 +111,7 @@ export function rulerShow(key) { return { set: key === 'wallKick' ? 'wall' : 'fl
 export const showOf = (id) => (id.startsWith('ruler:') ? rulerShow(id.slice(6)) : id.includes('>') ? (([f, n]) => (FROM_RUN[f] && NEXT_RUN[n] ? follow(f, n) : null))(id.split('>')) : SHOWS[id] || null);
 
 // ---------------------------------------------------------------- the stage
-export async function createStage(canvas, app) {
+export async function createStage(canvas, app, who = 'lad') { // who: which hero shows the moves
   await app.loadPlay(); const { World } = await import('../../play/bundle.js');
   await registry.ensureFor({ version: 1, parts: Object.values(SETS).flatMap((f) => f()) });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -144,7 +144,7 @@ export async function createStage(canvas, app) {
   function rehearse() { let n = 0; while (!marked && n++ < 500) tick(); }
   function makeWorld(parts) {
     world?.dispose(); while (scene.children.length > 3) scene.remove(scene.children[3]);
-    world = new World({ version: 1, name: 'moves', settings: { killY: -30, music: false, gravity: level.gravity }, parts: [P('start', [0, 0.02, 0]), ...parts], ext: { player: { ...level.moveset, obstruction: 'opaque' } } },
+    world = new World({ version: 1, name: 'moves', settings: { killY: -30, music: false, gravity: level.gravity }, parts: [P('start', [0, 0.02, 0], [1, 1, 1], { who }), ...parts], ext: { player: { ...level.moveset, obstruction: 'opaque' } } },
       { scene, camera: dummy, dom: null, registry, kit, sfx: { play() {}, setListener() {}, stop() {}, loop() { return null; } }, particles: { burst() {} }, fixedStep: true });
     const own = world.input; input = scripted(own); try { own.dispose?.(); } catch (e) {} world._ownInput = null; world.input = world.ctx.input = input; api.i = input;
     api.p = world.player; world.player.yaw = 0; restart();
