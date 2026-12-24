@@ -1,9 +1,10 @@
-import { buildTree, buildBush, raise, LEAF, BARK } from '../successor/models/world/_foliage.js';
+import { buildTree, raise, LEAF, BARK } from '../successor/models/world/_foliage.js';
+import { buildBush, BUSH_LEAF } from '../successor/models/world/_bush.js';
 import { paletteShift, shiftColour } from './paletteShades.js';
 import { template, own } from './modelTemplate.js';
 // Trees and bushes in the game and the editor. A look is built once for each palette and then shared; only a taller trunk is a
 // part's own. Every leaf colour follows the one Leaves colour, and the trunk follows Trunk.
-export const LEAVES_SLOT = { key: 'leaves', label: 'Leaves', design: (part) => LEAF[part?.props?.leaves] || LEAF.clumps };
+export const LEAVES_SLOT = { key: 'leaves', label: 'Leaves', design: (part) => (part?.type === 'bush' ? BUSH_LEAF : LEAF[part?.props?.leaves] || LEAF.clumps) };
 export const TRUNK_SLOT = { key: 'trunk', label: 'Trunk', design: () => BARK };
 
 const dyes = (part) => {
@@ -18,12 +19,12 @@ function sameTexture(root, s) {
 }
 const sizeOf = (part) => Math.max(0.05, +part.scale?.[0] || 1);
 
+const BIG = 2; // from this size on, a tree gets rounder curves
 export function treeMesh(part, height) {
-  const { shape, leaves } = part.props || {}, d = dyes(part);
-  const g = template(['tree', shape, leaves, d.key].join(), () => buildTree({ shape, leaves, colours: d.colours }), true).clone();
-  return sameTexture(raise(g, height, (geo) => own(geo, false)), sizeOf(part));
+  const { shape, leaves } = part.props || {}, d = dyes(part), detail = sizeOf(part) >= BIG ? 2 : 1;
+  const g = template(['tree', shape, leaves, detail, d.key].join(), () => buildTree({ shape, leaves, colours: d.colours, detail }), true).clone();
+  return raise(g, height, (geo) => own(geo, false)); // the painted leaves grow with the tree
 }
 export function bushMesh(part) {
-  const { shape, leaves } = part.props || {}, d = dyes(part);
-  return sameTexture(template(['bush', shape, leaves, d.key].join(), () => buildBush({ shape, leaves, colours: d.colours }), true).clone(), sizeOf(part));
+  const d = dyes(part); return template('bush,' + d.key, () => buildBush({ colours: d.colours }), true).clone();
 }

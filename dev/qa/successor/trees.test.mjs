@@ -16,15 +16,19 @@ for (const l of LOOKS) {
   assert(a.min.y > -0.05 && a.max.y > 3.5 && a.max.y < 4.3, 'about 4 m tall');
   const c = tree.colliders(part(tree, l)).find((d) => d.climb === 'pole'), top = c.offset[1] + c.h;
   assert(Math.abs(top - a.max.y) < 0.12, `${l.shape} ${l.leaves}: the climb ends at ${top.toFixed(2)}, leaves end at ${a.max.y.toFixed(2)}`);
-  assert(box(bush.buildMesh(part(bush, l), kit)).max.y < 1.25);
 }
+// painted leaves on the smooth trees: the texture runs on over every edge, at any size, so no leaf shape is cut in two. Only the middle of the underside is plain
+for (const shape of ['tiers', 'cloud', 'bell']) for (const S of [1, 4]) tree.buildMesh(part(tree, { shape, leaves: 'smooth' }, S), kit).getObjectByName('crown').traverse((o) => { if (!o.isMesh) return; const { position: p, uv } = o.geometry.attributes, seen = new Map(); let shared = 0;
+  for (let i = 0; i < p.count; i++) { const u = [uv.getX(i), uv.getY(i)]; if (u[0] < 0.02 && u[1] < 0.02) continue; assert(u.every((v) => v >= 0 && v <= 1), 'the texture does not repeat'); const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 1e4)).join(), w = seen.get(k); if (w) { shared++; assert(Math.hypot(u[0] - w[0], u[1] - w[1]) < 1e-3, `${shape}: the painted leaves jump at an edge`); } else seen.set(k, u); }
+  assert(shared > 500); });
 assert.equal(box(tree.buildMesh(part(tree, { height: 1 }), kit)).max.y.toFixed(3), box(tree.buildMesh(part(tree), kit)).max.y.toFixed(3)); // 4 m is the shortest
 ok('six looks; height is separate from size');
 
 // one Leaves colour moves every shade, and no design colour is left behind
 { const shades = (o) => { const s = new Set(); o.traverse((m) => { if (!m.isMesh) return; const c = m.geometry.attributes.color; for (let i = 0; i < c.count; i += 7) { const k = new THREE.Color(c.getX(i), c.getY(i), c.getZ(i)).multiply(m.material.color); s.add(k.g > k.r * 1.15 ? 'green' : k.b > k.r ? 'blue' : 'warm'); } }); return s; };
   const picked = tree.buildMesh(part(tree, { $look: { palette: { leaves: '#e8784a', trunk: '#6a5acd' } } }), kit);
-  assert(!shades(picked).has('green'), 'orange leaves have no green shade left'); assert(shades(picked).has('blue')); assert.equal(tree.palette.length, 2); ok('two palette colours cover every shade'); }
+  assert(!shades(picked).has('green'), 'orange leaves have no green shade left'); assert(shades(picked).has('blue')); assert.equal(tree.palette.length, 2);
+  assert(!shades(bush.buildMesh(part(bush, { $look: { palette: { leaves: '#e8784a' } } }), kit)).has('green'), 'an orange bush has no green shade left'); assert.equal(bush.palette.length, 1); const b = box(bush.buildMesh(part(bush), kit)); assert(b.max.y < 1.25 && b.max.y > 0.8 && b.min.y > -0.15); ok('the palette colours cover every shade'); }
 
 // old levels: pine and palm keep their models and solid shapes until their styles arrive
 for (const v of ['pine', 'palm']) { const d = part(tree, { variant: v }); assert(tree.oldLook(d)); assert(!tree.colliders(d).some((c) => c.climb)); assert.equal(tree.sizeFor(d)[1], 4); }
@@ -54,6 +58,10 @@ assert(orbit[1] < orbit[2] && orbit[2] < orbit[4]); assert(orbit[4] / orbit[1] >
 
 { const s = mkWorld([...flat(), P('tree', [0, 0, 0], { props: { height: 12 } })], [0, 0.05, -5], 0), { p, inp } = s; attach(s); s.run(900, () => { inp.move.z = p.state === 'polePerch' ? 0 : 1; }); assert.equal(p.state, 'polePerch'); assert(Math.abs(p.pos.y - 11.8) < 0.2, 'top of a 12 m tree: ' + p.pos.y);
   inp.press('crouch'); s.run(1); inp.release('crouch'); s.run(120); assert.equal(p.state, 'pole', 'crouch climbs back down: ' + p.state); inp.press('jump'); s.run(1); inp.release('jump'); s.run(5); assert(!p.climb, 'jump leaps off'); s.w.dispose(); ok('a 12 m tree, up and back down'); }
+
+// w: a tiny tree is not for climbing
+for (const l of LOOKS) { const s = mkWorld([...flat(), P('tree', [0, 0, 0], { scale: [0.25, 0.25, 0.25], props: l })], [0, 0.05, -2], 0), { p, inp } = s; s.settle(10); s.run(150, () => { inp.move.z = 1; assert(!p.climb, 'the smallest tree cannot be grabbed'); }); inp.press('jump'); s.run(60, () => { assert(!p.climb, 'nor from a jump'); }); s.w.dispose(); }
+ok('the smallest tree cannot be climbed');
 
 for (const S of [1, 3]) { const s = mkWorld([...flat(), P('tree', [0.45 * S, 0, 0], { scale: [S, S, S] })], [0, 0.05, -4 - S], 0), { p, inp } = s; s.settle(10); s.run(150, () => { inp.move.z = 1; assert(!p.climb, 'running past a trunk does not grab it'); }); assert(p.pos.z > 4, 'past it: ' + p.pos.z); s.w.dispose(); }
 ok('running past a trunk slides round it');

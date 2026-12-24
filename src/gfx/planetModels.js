@@ -214,10 +214,12 @@ export function coneModel(shape,part){
   const from=lines.at(-1),to=i<layers.length-1?b-soft:b,n=Math.max(1,Math.ceil((to-from)/(planet?Math.min(1.3,shape.r*.3):1.3)));for(let k=1;k<=n;k++)if(from+(to-from)*k/n>from+.01)lines.push(from+(to-from)*k/n);
   if(i<layers.length-1){for(const k of [.17,.08])if(b-k>lines.at(-1)+.01)lines.push(b-k);lines.push(b)}
  });
+ // Down the skin the painting follows its own metres, but stands still where the skin lies flat: that is one layer, cut through
+ const run=[0];for(let i=1;i<lines.length;i++){const m=o.find((lines[i]+lines[i-1])/2);run.push(run[i-1]+(lines[i]-lines[i-1])*(1-smooth((Math.abs(m.ny)-.75)/.2)))}
  const wide=Math.max(...all.map(r=>r.q))*TAU,tiles=earth.seam(wide),down=look==='strata'?earth.band:earth.tile;
  const skins=sheet(cols,lines.length-1,(u,v)=>{
-  const s=lines[Math.round(v*(lines.length-1))],k=sunk(s),y=o.find(s).y;
-  return {p:o.at(s,u*TAU,!planet&&s===0?0:-k.d),c:tone(white,(.82+.18*smooth(y/h*1.6))*(1-.2*k.groove)),t:[u*tiles,s/down]};
+  const j=Math.round(v*(lines.length-1)),s=lines[j],k=sunk(s),y=o.find(s).y;
+  return {p:o.at(s,u*TAU,!planet&&s===0?0:-k.d),c:tone(white,(.82+.18*smooth(y/h*1.6))*(1-.2*k.groove)),t:[u*tiles,run[j]/down]};
  },{round:true,out,cuts});
  skins.forEach((k,i)=>g.add(mesh(toPart(k,scale),layers[i].mat)));base(layers[0].mat);
  // Grass over the peak, with a scalloped, rounded lip

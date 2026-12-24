@@ -148,7 +148,7 @@ export const ornithopter = defineCraft({
 export const sheriffCostume = defineCostume({
   id: 'gulch_sheriff', franchise: FR, label: 'Sheriff', colors: { body: C.leather, accent: C.sandDark, skin: 0xffd6a8 }, face: 'happy',
   hat: (kit) => { const g = kit.group(); const h = hat(kit, 1.1, C.sandDark, C.rust); h.position.y = -0.02; g.add(h); return g; },
-  back: (kit) => { const g = kit.group(); const b = badge(kit, 0.12); b.position.set(0.12, -0.35, 0.55); g.add(b); const vest = kit.box(0.6, 0.5, 0.04, C.rustDark); vest.position.y = -0.7; g.add(vest); return g; },
+  back: (kit) => { const g = kit.group(); const b = badge(kit, 0.12); b.position.set(0.12, -0.35, 0.74); g.add(b); const vest = kit.box(0.6, 0.5, 0.04, C.rustDark); vest.position.y = -0.7; g.add(vest); return g; },
 });
 export const engineerCostume = defineCostume({
   id: 'gulch_steam_engineer', franchise: FR, label: 'Steam Engineer', colors: { body: C.iron, accent: C.brass, skin: 0xffd6a8 }, face: 'grin',
