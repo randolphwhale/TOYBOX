@@ -83,6 +83,11 @@ const hard = (hp) => ({ hp });
   const K = run(); K.run(4); K.click(A); K.run(30); ok(K.moves.includes('slideKick') && !K.moves.includes('punch'), 'attack in the skid: slide kick', K.moves.join());
   const Wk = stage(); Wk.key('KeyW'); Wk.run(45); Wk.key('KeyW', false); Wk.run(3); ok(Wk.p.state !== 'brake', 'a walk stops as before', Wk.p.state);
 }
+{ // the spin's two swipes hardly turn once they are drawn: turning with him they jumped so far each frame that they looked like four or six
+  for (const air of [false, true]) { const S = stage(); if (air) { S.key('Space'); S.run(12); } const sw = Object.values(Object.values(S.p.model).find((x) => x?.hands && x.feet)).find((x) => x?.arc); S.mouse(Q); let last = null, most = 0, total = 0, seen = 0;
+    S.run(40, (f) => { if (f === 2) S.mouse(Q, false); if (!(sw.k > 0) || !sw.mesh.visible) return; const a = Math.atan2(sw.pos[0], sw.pos[2]); if (last !== null) { const d = Math.abs(Math.atan2(Math.sin(a - last), Math.cos(a - last))); most = Math.max(most, d); total += d; } last = a; seen++; });
+    ok(seen > 8 && most < 0.72 && total < 4.6, (air ? 'air' : 'ground') + ' spin: its swipes go round once at most, in small steps', `${seen} frames, step ${f2(most)}, all ${f2(total)}`); ok(!sw.mesh.visible, 'and are gone afterwards'); clean(S, 'swipes'); }
+}
 { // spin and attack together a moment before he lands once left Lad without a place in the world, so nobody could see him
   let bad = 0; for (let f = 1; f < 44; f++) { const S = stage([W(0, 0.8, hard(9))]); S.key('Space'); S.run(3); S.key('Space', false); S.run(f); S.mouse(A); S.mouse(Q); S.run(2); S.mouse(A, false); S.mouse(Q, false); S.run(45); if (![...S.p.pos.toArray(), ...S.p.vel.toArray()].every(Number.isFinite)) bad++; } ok(!bad, 'both buttons at any moment of a jump leave him whole', bad);
 }

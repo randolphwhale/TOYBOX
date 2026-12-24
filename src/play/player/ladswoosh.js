@@ -20,7 +20,7 @@ export class LadSwoosh {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 3);
     this.mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false, fog: false });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.name = 'ladSwoosh'; this.mesh.visible = false; this.mesh.userData.noBatch = true; this.mesh.castShadow = this.mesh.receiveShadow = false;
-    root.add(this.mesh); this.root = root; this.k = 0; this.grow = 0; this.ang = 0; this.fist = 0; this.R = 1.3;
+    root.add(this.mesh); this.root = root; this.k = 0; this.age = 0; this.ang = 0; this.fist = 0; this.R = 1.3;
   }
   hide(r) { this.pos.fill(0, r * ROW * 3, (r + 1) * ROW * 3); }
   // one swipe round him, a thin wedge so that it reads from above and from the side, near him and beyond him: head at angle `a` (0 = straight ahead, positive to his left), `span` behind it, outer edge at radius R (R1 at the tail)
@@ -42,16 +42,18 @@ export class LadSwoosh {
   update(dt, p, anim) {
     const st = p.state, s = p.stateTime || 0, t = p._t || {}, spin = st === 'spin' || st === 'airspin', a0 = st === 'spin' ? t.spinActive0 ?? 0.033 : 0, a1 = st === 'spin' ? t.spinActive1 ?? 0.2 : t.airSpinTime ?? 0.167;
     const on = spin && s >= a0 - 1e-4 && s <= a1 + 1e-4;
-    if (on) { if (this.k < 0.99 || s < this.s) this.grow = 0; this.k = 1; this.R = t.spinRadius ?? 1.3; this.grow = smooth((s - a0) / 0.09 + 0.35); } else this.k = Math.max(0, this.k - dt / 0.12);
+    if (on) { if (this.k < 0.99 || s < this.s) this.ang = anim.m.cur.spinY; this.k = 1; this.R = t.spinRadius ?? 1.3; this.age = Math.max(0, s - a0) + 1 / 60; } else this.k = Math.max(0, this.k - dt / 0.12);
     this.s = s;
     this.move(dt, p, anim);
     const P = anim.punch?.kick ? null : anim.punch, jab = P && P.t >= P.a0 * 0.4 && P.t <= P.a1 + (P.n === 3 ? 0.02 : -0.03); this.fist = jab ? 1 : Math.max(0, this.fist - dt / 0.09);
     const show = this.k > 0 || this.fist > 0 || this.mk > 0; this.mesh.visible = show; if (!show) return;
     this.mesh.scale.setScalar((p.scale || 1) / (this.root.scale.x || 1)); // the hitbox has his final size from the first frame of a power-up
     if (this.k > 0) {
-      if (spin) this.ang = anim.m.cur.spinY; else this.ang += dt * 9;
-      const L = 2.5 * this.grow * this.k, w = 0.5 * this.k; // the tail runs in after the hand as it ends
-      for (const r of [0, 1]) this.arc(r, this.ang + (r ? -1 : 1) * (Math.PI / 2) + 0.2, L, this.R, this.R, 0.84, 0.66, w);
+      // He turns twice in a third of a second. Swipes that turn with him jump so far between two frames that the eye sees four or six
+      // of them (w: "multiplied"). So each one is drawn once, round half of him, and then only drifts on until its tail runs in.
+      if (!on) this.age += dt;
+      const x = clamp(this.age / 0.12, 0, 1), go = 2.75 * x * (2 - x), a = this.ang + go + 4 * this.age, L = Math.min(go + 0.25, 2.7) * this.k, w = 0.5 * this.k * smooth(0.45 + this.age / 0.08);
+      for (const r of [0, 1]) this.arc(r, a + (r ? -1 : 1) * (Math.PI / 2), L, this.R, this.R, 0.84, 0.66, w);
     } else if (!(this.mk > 0)) { this.hide(0); this.hide(1); }
     if (this.fist > 0) {
       if (P) { this.fx ??= new THREE.Vector3(); this.fx.copy(anim.hands[P.hand === 2 ? 0 : 1].last); if (this.fn !== P.n || P.t < this.ft) this.fg = 0; this.fn = P.n; this.fs = P.hand === 2 ? 1 : -1; this.ft = P.t; this.fa = anim.hookA || 0; }
