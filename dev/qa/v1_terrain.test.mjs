@@ -17,7 +17,7 @@ const ok = (c, name) => { if (c) pass++; else fails.push(name); };
 const near = (a, b, e) => Math.abs(a - b) <= e;
 
 // ------------------------------------------------------------ helpers
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _m = new THREE.Matrix4(), _im = new THREE.Matrix4();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _b2 = new THREE.Vector3(), _c2 = new THREE.Vector3(), _m2 = new THREE.Vector3(), _m = new THREE.Matrix4(), _im = new THREE.Matrix4();
 function density(root) {
   let uv = 0, area = 0; root.updateMatrixWorld(true);
   root.traverse((o) => {
@@ -34,6 +34,7 @@ function density(root) {
         for (let i = gr.start; i + 2 < end; i += 3) {
           const i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i + 1) : i + 1, i2 = idx ? idx.getX(i + 2) : i + 2;
           _a.fromBufferAttribute(pos, i0).applyMatrix4(_m); _b.fromBufferAttribute(pos, i1).applyMatrix4(_m); _c.fromBufferAttribute(pos, i2).applyMatrix4(_m);
+          const flat = mt.userData?.terrain?.tbGrain && Math.abs(_m2.crossVectors(_b2.subVectors(_b, _a), _c2.subVectors(_c, _a)).normalize().y) > 0.97; if (flat) continue; // layered earth cut flat is painted in metres, not by uv (gfx/terrainMaterial.js, cut)
           const A = _b.sub(_a).cross(_c.sub(_a)).length() * 0.5; if (!(A > 1e-9)) continue;
           const u0 = uva.getX(i0), v0 = uva.getY(i0), u1 = uva.getX(i1) - u0, v1 = uva.getY(i1) - v0, u2 = uva.getX(i2) - u0, v2 = uva.getY(i2) - v0;
           uv += Math.abs(u1 * v2 - u2 * v1) * 0.5; area += A;
