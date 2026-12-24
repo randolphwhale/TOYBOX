@@ -20,6 +20,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It lives in a **toyset** (`src/toypacks/`; the code folder keeps its older name). Nothing in the engine refers to it by id where a role or trait would do. [by eye]
 - [ ] Legacy and successor stay strictly apart. Legacy pieces, styles and options appear only with "Show legacy library" on. Old ids stay registered so old levels load. [check: v2_palette, by eye]
 - [ ] **A remake never overwrites the legacy piece.** The remake gets a new id. The old id keeps its Build 42 model and size, in the legacy library and in legacy levels. Put only the new id in a toyset, and add one row to `SPLITS` in `src/systems/pieceEra.js` with the next `v` (raise `PIECES_VERSION`), which moves successor levels to the new id. `approved.json`, `combosLooked.json` and `SHOWN` in `combos.test.mjs` use the new id too. *(w: "the legacy version of the bush stays in the game as separate thing")* [check: legacyModels, pieceEra]
+- [ ] A remake's new id belongs to the same system as the legacy piece (home, stealth and so on). Code that finds pieces by the first word of their id does not know the new one. Use the piece in play, not only look at it. *(ours)* [check: systems, by eye]
 - [ ] An option only legacy looks need gets `legacy: true` on its prop, and shows only with the legacy library on. *(ours)* [by eye]
 - [ ] If it replaces a legacy piece, list everything the old one could do, and keep all of it unless w said to drop it. [by eye]
 
@@ -128,7 +129,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
   - **Hidden**: it does not exist until something makes it appear.
   - **False**: it looks solid but can be walked through.
 - [ ] How the camera treats the piece is set in one place, the Camera section, with every option kept. [check: camera]
-- [ ] If it can hold, give or spawn other pieces, it uses the shared Contains setting. *(planned beyond the pieces that have it)* [by eye]
+- [ ] If it can hold, give or spawn other pieces, it uses the shared Inside setting: `inside: { when: [...] }` on the definition, and `ctx.inside.fire(e, when, at)` at that moment. If it should or should not be held by others against the default, it says `fitsInside` (`src/parts/insideRules.js`). [check: inside]
 - [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level". [check: settings_order]
 - [ ] Play code reads the settled level (`ctx.level.settings`) and never asks the game or the main area itself. A value that can hold for the whole game goes in `GAME_SETTINGS` and `giveGame` in `src/game/forPlay.js`. *(ours)* [check: settings_order, by eye]
 - [ ] A setting that can be overridden says what is in charge right now. *(ours)* [check: settingsBrowser, by eye]
@@ -159,6 +160,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A hat, old or new, leaves both of Lad's eyes free, unless it is a helmet that covers the whole face. *(ours)* [check: lad_wear]
 - [ ] No hair, ear or forehead comes through a hat, on any head, from any side. *(ours, from w's note on the Baker)* [check: hat_fit]
 - [ ] Every new or remade garment, hat or suit is looked at on both Lad and Lass, standing and running. *(ours)* [check: lass, by eye]
+- [ ] Code that asks what the hero's own clothes are uses `ownOf(who)`, never `OWN`. *(ours)* [check: lass]
 - [ ] A piece that reacts to being hit by Lad reads `strikeBtn(input)` from `src/input/strike.js`, not `input.attack`. *(ours)* [check: strike]
 - [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench. [by eye]
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes). [by eye]

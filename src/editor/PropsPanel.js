@@ -44,14 +44,16 @@ import {patternEditor} from './Pattern.js';
 import { CHANNELS, AI_MODES, AI_AGGRO, AI_FACING } from '../core/constants.js';
 import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
-import { heroWords } from './heroWords.js';
+import { heroWords, heroOf } from './heroWords.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS } from '../play/powerups.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
 import './wardrobe/wardrobe.css';
 import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
+import { insideSection } from './insideSection.js';
+import { eachInside } from '../parts/insideRules.js';
 import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/WardrobeMenu.js';
-import { garmentOf, OWN } from '../play/player/ladwear.js';
+import { garmentOf, ownOf } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
 import { levelSettingsSections } from './LevelSettings.js';
 import { scaleLimitsOf } from '../terrain/index.js';
@@ -552,7 +554,7 @@ function vec3Inputs(vals, onSet, step = 0.5, unit = 'm') {
     return h('label', { class: 'tb-axis ax-' + ax }, h('span', {}, ax.toUpperCase()), inp);
   }));
 }
-function partTypeSelect(ed, spec, vals, io) {
+export function partTypeSelect(ed, spec, vals, io) {
   const mixed = !same(vals); const v = vals[0] ?? spec.default;
   const defs = ed.defs.filter((d) => (!spec.category || d.category === spec.category || (Array.isArray(spec.category) && spec.category.includes(d.category))) && (!d.hidden || d.id === v));
   const opts = [{ id: '', label: '(nothing)' }, ...defs];
@@ -938,7 +940,7 @@ export function renderProps(ui, ed) {
     const d0 = defs[0];
     const drawing = parts.length === 1 && parts[0].type === 'polygon_decor' ? readArtwork(parts[0].props?.$art) : null;
     const hero = parts[0]?.type === 'start' ? heroWords(ed.store.getLevel()) : (text) => text;
-    if (parts.length === 1) kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.art, parts[0].props?.$look, 52) : d0 ? ui.thumbEl(d0, 52) : h('div', { class: 'tb-thumb' }), h('div', { style: { flex: 1, minWidth: 0 } }, h('h3', {}, hero(sizedName(d0, parts[0]))), h('p', {}, drawing ? drawing.issue ? 'Open Polygon Studio to recover this design.' : drawing.art.name : hero(d0?.description || ''))),
+    if (parts.length === 1) kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.art, parts[0].props?.$look, 52) : d0 ? ui.thumbEl(d0.id === 'start' && heroOf(ed.store.getLevel()) === 'lass' ? lassStart(d0) : d0, 52) : h('div', { class: 'tb-thumb' }), h('div', { style: { flex: 1, minWidth: 0 } }, h('h3', {}, hero(sizedName(d0, parts[0]))), h('p', {}, drawing ? drawing.issue ? 'Open Polygon Studio to recover this design.' : drawing.art.name : hero(d0?.description || ''))),
       d0 ? h('button', { class: 'tb-x tb-ph-info', 'data-tip': 'More about this part', html: icon('qmark', 18), onclick: () => ui.openPartInfo(d0) }) : null));
     else kids.push(h('div', { class: 'tb-ph' }, h('div', { class: 'tb-thumb', style: { background: '#fff3d1', color: '#e09a00' }, html: icon('all', 30) }),
       h('div', {}, h('h3', {}, `${parts.length} parts selected`), h('p', {}, types.length === 1 ? `All ${d0?.label ?? types[0]}` : `${types.length} kinds • ${types.slice(0, 3).map((t) => ed.def(t)?.label || t).join(', ')}${types.length > 3 ? '…' : ''}`))));
@@ -1000,7 +1002,7 @@ export function renderProps(ui, ed) {
     if (defs.every(Boolean)) {
       const { shared, partial } = propUnion(defs, parts);
       // Some defaults depend on the piece, such as the pull settings of a new planet and an older moon
-      const usual = (p, spec) => (spec.defaultFor ? spec.defaultFor(p) : spec.default);
+      const usual = (p, spec) => (spec.defaultFor ? spec.defaultFor(p, ed.store.getLevel()) : spec.default);
       const specFor = (spec, p) => (spec.defaultFor ? { ...spec, default: usual(p, spec) } : spec);
       if (shared.length) kids.push(sec(parts.length > 1 && types.length > 1 ? 'Shared settings' : 'Settings', ...shared.map((e) => {
         const vals = parts.map((p) => p.props?.[e.key] ?? usual(p, e.spec)), spec = specFor(e.spec, parts[0]);
@@ -1050,7 +1052,7 @@ export function renderProps(ui, ed) {
     ui.controlNum = (spec, v, commit) => control({ type: 'number', ...spec }, [v], { live: () => {}, commit }, { ui });
     ui.controlBool = (v, commit) => control({ type: 'bool' }, [v], { live: () => {}, commit });
     kids.push(...levelSettingsSections(ui, ed, startPowerupPicker));
-    const has = (t) => lvl.parts.some((p) => p.type === t);
+    const has = (t) => lvl.parts.some((p) => { let y = p.type === t; eachInside(p.props, (i) => { y ||= i.piece === t; }); return y; });
     const tips = [];
     if (ed.def('start') && !has('start')) tips.push('Place <b>Lad</b> (Characters) where the level begins.');
     if (ed.def('goal_star') && !has('goal_star')) tips.push('Add a <b>Goal Star</b> (Items) or a boss that drops one, so the level can be won.');
@@ -1113,15 +1115,17 @@ function brushPanel(ui, ed, kids, acts) {
 registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
+registerPropSection(insideSection);
 
 // Lad himself: his clothes and his moves
+let lassDef=null;const lassStart=(d)=>lassDef||={...d,id:'start:lass',thumbProps:{...d.thumbProps,who:'lass'}}; // the start piece, for its picture with Lass
 registerPropSection({
   id:'lad',title:c=>heroWords(c.ed.store.getLevel())('Lad’s wardrobe'),icon:'costume',order:1,startsOpen:true,color:'#ff8a3d',
   appliesTo:c=>c.parts.length===1&&c.parts[0].type==='start',
   isOn:c=>c.has('wear'),summary:c=>c.has('wear')?'Dressed for this level':heroWords(c.ed.store.getLevel())('As he comes'),
   render(el,c){
     const level=c.ed.store.getLevel(),W=heroWords(level),p=c.parts[0].props||{},outfit=p.outfit&&level.settings.wardrobe?.outfits?.[p.outfit]?.name;
-    const on=Object.entries(p.wear||{}).filter(([slot,v])=>!(v&&OWN[slot]?.[0]===v[0]&&!v[1])).map(([slot,v])=>v&&garmentOf(slot,v)?.label).filter(Boolean);
+    const on=Object.entries(p.wear||{}).filter(([slot,v])=>!(v&&ownOf(heroOf(level))[slot]?.[0]===v[0]&&!v[1])).map(([slot,v])=>v&&garmentOf(slot,v)?.label).filter(Boolean);
     el.append(h('p',{class:'tb-xnote'},outfit?`${W('He')} begins here as ${outfit}.`:p.wear?`${W('He')} begins here in: ${on.join(', ').toLowerCase()||W('his own clothes')}.`:W('He keeps on what he wore in the level before.')),
       h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'wardrobe',onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'here'}),html:icon('costume',16)+W(' Open Lad’s wardrobe')}),
       h('p',{class:'tb-row-note',style:{margin:'7px 0'}},'Changing clothes: '+wardrobeSummary(level)),
@@ -1132,7 +1136,7 @@ registerPropSection({
 // what a Clothes piece gives, in pictures; and whether a Changing Room can be used here
 registerPropSection({
   id:'clothes',title:c=>heroWords(c.ed.store.getLevel())('What he finds'),icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',
-  appliesTo:c=>c.parts.every(p=>p.type==='clothes_item'||p.props?.contents==='clothes_item'),
+  appliesTo:c=>c.parts.every(p=>p.type==='clothes_item'),
   isOn:c=>c.has('gives'),summary:clothesSummary,render:clothesSection
 });
 registerPropSection({

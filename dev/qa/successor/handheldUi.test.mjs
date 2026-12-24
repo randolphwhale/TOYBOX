@@ -29,13 +29,14 @@ const check = async (what, least) => {
 };
 try {
   await ev(() => { app.store.load({ version: 1, name: 'T', settings: { sky: 'day' }, parts: [['start', [0, 1.1, 0]], ['terrain_block', [0, 0, 0], [5, 1, 5]], ['npc_meadow_baker', [-1.2, 1, 1.4], [1, 1, 1], { wander: 0 }]].map(([type, pos, scale = [1, 1, 1], props = {}], i) => ({ id: 'p' + i, type, pos, rot: 0, yaw: 0, scale, props })) }); app.enterPlay(); });
-  await until(() => app.mode === 'play' && !!app.world?.ctx._npcHub?.near); await ev(() => { app.world.ctx.game.coins = 47; }); await sleep(1500);
+  await until(() => app.mode === 'play' && !!app.world?.ctx._npcHub?.near); // a line he happens to call out would stand in the place of the prompt or the feeling, so the baker keeps quiet
+  await ev(() => { const e = app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); e.say = () => {}; e.bubble = null; app.world.ctx.game.coins = 47; }); await until(() => document.querySelector('.hud-count.coin')?.textContent === '47'); await sleep(1500);
   await test('hearts, coins and the flag over a neighbour are on the game\'s pixels', async () => {
     assert.equal((await check('play', 3)).find((d) => /hud-hearts/.test(d.of)).k, await ev(() => app._pixelSize()), 'the hearts have the picture\'s own resolution');
     assert.deepEqual(await ev(() => [document.querySelector('.hud-hearts').getAttribute('aria-label'), document.querySelector('.hud-count.coin').textContent, [...document.querySelectorAll('.hn-bubble.prompt')].map((b) => b.textContent)]), ['3 of 3 hearts', '47', ['Talk']]); await shot('play');
   });
   await test('losing and winning back a heart, and a "+N", redraw', async () => {
-    const look = () => ev(() => document.querySelector('.hud-hearts canvas').toDataURL()); const full = await look(); await ev(() => { app.world.ctx.game.hearts = 2; app.world.ctx.game.coins = 60; }); await sleep(200); assert.ok(await ev(() => app.hud.cCoin.gain === 13)); await sleep(1400); const two = await look(); assert.notEqual(two, full);
+    const look = () => ev(() => document.querySelector('.hud-hearts canvas').toDataURL()); const full = await look(); await ev(() => { app.world.ctx.game.hearts = 2; app.world.ctx.game.coins = 60; }); await sleep(200); assert.ok(await ev(() => app.hud.cCoin.gain === 13)); await until(() => document.querySelector('.hud-count.coin').textContent === '60'); await sleep(1400); const two = await look(); assert.notEqual(two, full);
     await ev(() => { app.world.ctx.game.hearts = 3; }); await sleep(1400); assert.equal(await look(), full); assert.equal(await ev(() => document.querySelector('.hud-count.coin').textContent), '60');
   });
   await test('the text box: words, answers by key and by mouse', async () => {

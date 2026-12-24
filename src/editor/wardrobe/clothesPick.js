@@ -19,7 +19,7 @@ export const clothesOptions = () => SLOTS.map((s) => [SLOT_NAMES[s], giving(s).m
 let tab = null; // the kind shown; null: the one of what is chosen
 export function clothesSection(el, c) {
   const p = c.parts[0].props || {}, gives = p.gives || 'hat:cap', [slot, id] = gives.split(':'), outs = Object.entries(outfitsHere()), show = tab && (tab === 'outfit' ? true : WARDROBE[tab]) ? tab : slot;
-  const put = (next, label) => c.ed.history.push(new PatchParts(c.parts.map((x) => ({ id: x.id, patch: { props: x.props || {} } })), c.parts.map((x) => { const props = { ...x.props, ...next }; for (const k in props) if (props[k] == null) delete props[k]; return { id: x.id, patch: { props } }; }), label));
+  const put = c.put || ((next, label) => c.ed.history.push(new PatchParts(c.parts.map((x) => ({ id: x.id, patch: { props: x.props || {} } })), c.parts.map((x) => { const props = { ...x.props, ...next }; for (const k in props) if (props[k] == null) delete props[k]; return { id: x.id, patch: { props } }; }), label)));
   const tile = (label, on, wear, s, gear, click) => { const cv = h('canvas', {}), b = h('button', { class: 'we-tile' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: click }, cv, h('span', {}, label)); queueMicrotask(() => picture(cv, wear, s, gear, heroOf(c.ed.store.getLevel()))); return b; };
   const g = WARDROBE[slot]?.[id], cols = [].concat(p.colours || []);
   const colour = (v, i) => { const l = g.colours.map((_, j) => cols[j] || null); l[i] = v; put({ colours: l.some((x, j) => j && x) ? l : l[0] }, g.label + ' colour'); };

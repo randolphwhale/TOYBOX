@@ -519,7 +519,7 @@ export class Frostmaul extends EnemyBase {
   constructor(part, ctx) {
     super(part, ctx, { radius: 1.2, height: 2.9, hp: 4, gravity: 40 });
     this.maxHp = Math.max(1, Math.round(num(this.props.hp, 4))); this.hp = this.maxHp; this.aggro = num(this.props.aggro, 16);
-    this.drop = typeof this.props.drop === 'string' ? this.props.drop : 'big_coin';
+    this.drop = this.props.$inside ? 'none' : typeof this.props.drop === 'string' ? this.props.drop : 'big_coin';
     this.isBoss = true; this.diveable = false; this.spikes = []; this.next = 'slam'; this.throwsLeft = 0; this.meltHits = 0;
     this.glowColor.setHex(0x33ccff); this.coreGlow = 0; this.stompWindow = 0.55; this.setState('sleep');
     this._coreMats = []; this.rig.core.traverse((o) => { if (o.isMesh) this._coreMats.push({ m: o.material, e: o.material.emissive.clone() }); });

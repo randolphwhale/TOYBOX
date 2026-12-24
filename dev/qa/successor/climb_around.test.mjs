@@ -43,4 +43,16 @@ for (const [name, type, k, z, props] of [['thin pole', 'climb_pole', 1, 3, { hei
   }
   w.dispose();
 }
+// under monkey bars a held key keeps its direction: the camera may not turn by itself and steer the hero in circles
+{
+  const { play } = await import('../../lad/headless.mjs'), { SCENES } = await import('../../lad/scenes.mjs');
+  for (const [key, axis, sign] of [['KeyW', 'z', 1], ['KeyS', 'z', -1]]) {
+    let far = 0, x = 0, yaw = 0, y0 = null, from = null, hung = 0;
+    await play({ level: [{ id: 'l', type: 'monkey_bars', pos: [0, 0, 3], scale: [1, 1, 1], rot: 0, yaw: 0, props: { length: 24 } }], setup: SCENES.bars.setup, keys: [[4, 'Space'], [200, 'Space ' + key]] }, (p, i, w) => {
+      if (p.state !== 'bars') return; hung++; const cy = w.camera?.rig?.yaw; y0 ??= cy; from ??= p.pos[axis];
+      far = (p.pos[axis] - from) * sign; x = Math.max(x, Math.abs(p.pos.x)); yaw = Math.max(yaw, Math.abs(cy - y0));
+    });
+    ok(`monkey bars, ${key} held: straight along the bars`, hung > 150 && far > 5 && x < 0.1 && yaw < 0.05, `${far.toFixed(1)} m, ${x.toFixed(2)} m aside, camera turned ${yaw.toFixed(2)}`);
+  }
+}
 console.log(`climb_around ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
