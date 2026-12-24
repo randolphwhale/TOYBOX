@@ -5,7 +5,7 @@ import { h } from '../../editor/dom.js';
 import { menuGlyph } from './menunav.js';
 import { Sign, say } from '../handheld/sign.js';
 import { grid } from '../handheld/pane.js';
-import { C, fill, face, tone, disc, heart } from '../handheld/style.js';
+import { C, calm, fill, face, tone, disc, heart } from '../handheld/style.js';
 import { drawText, textWidth } from '../handheld/letters.js';
 import { counterIcon } from '../handheld/clothes.js';
 import { goods, goodsSize, spot } from '../handheld/goods.js';
@@ -15,7 +15,6 @@ import { getWeapon } from '../../systems/api.js';
 
 const hex = (c) => '#' + ((+c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
 
-const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
 export class ShopHud {
   constructor(root) {

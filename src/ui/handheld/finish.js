@@ -14,6 +14,8 @@
 export const PRESETS = { flat: 0, soft: 0.7, medium: 1, strong: 1.6 }, DEFAULT = 'medium';
 export const FINISH = { strength: 1, key: '' }, LETTERS = { weight: 2 / 3, shift: 0.5, big: 0.3 };
 export function setFinish(v) { FINISH.strength = Math.max(0, Math.min(2, typeof v === 'number' ? v : PRESETS[v] ?? PRESETS[DEFAULT])); FINISH.key = '^' + FINISH.strength; tiles.clear(); }
+// the person asked for less movement (their system, or Settings > Reduce motion)
+export const calm = () => { try { return document.documentElement.hasAttribute('data-tb-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const tone = (c, k) => { const n = parseInt(String(c).slice(1), 16) || 0, f = (v) => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, '0')).join(''); };
 const LIGHT = '#fffdf0', DARK = '#4a2230', SHADOW = '#2a2350';
 // how high a shape is: the shape is drawn into this instead of a canvas

@@ -7,12 +7,11 @@
 //     lost     no cloth, no choices: only the scarf and one line below it (sub)
 //   r.show({ stars, items, news, menu, sel })    how much of it is there so far, and the chosen line. r.close()
 import { Pane, grid } from './pane.js';
-import { C, fill, flat, face, under, edges, rr, disc, poly, star, turned, clipped, bare } from './style.js';
+import { C, calm, fill, flat, face, under, edges, rr, disc, poly, star, turned, clipped, bare } from './style.js';
 import { drawText, textWidth, fitText } from './letters.js';
 import { cloth, band, counterIcon } from './clothes.js';
 import { mark } from './notices.js';
 
-const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const BIG = 2.1;
 // ---- the scarf with a word on it, x its middle, y its top. sway moves the fringe, a pixel at a time
 export const bannerSize = (text, size = BIG) => ({ w: Math.ceil(textWidth(text, { size, gap: 0.6 })) + 56, h: Math.round(14 * size) + 20 });

@@ -1,0 +1,125 @@
+// Menus that are laid out as a page (lists that scroll, text fields, long texts) drawn like the rest of the interface: on the picture's own
+// pixels, in our lettering and with the shared finish. The page elements stay where they are and keep doing all the work (mouse, focus,
+// scrolling, screen readers); they are invisible, and what they say and hold is drawn on one canvas behind them.
+//   const m = mirror(root, { hud }) -> { pane, paint(), dirty(), stop() }        root: the element that fills the screen
+// In the style sheet of the screen:
+//   sizes      var(--u) is one unit (pane.js): font-size: calc(var(--u) * 18) is size 1 of the lettering. grid('hh') helpers: U(n) below
+//   surfaces   --hh: <name> <arguments>   what is drawn behind an element (SURFACES below); it is not inherited
+//   words      take their colour, size and weight (800 and up is bold) from the page; --hh-text: bare for white with a dark rim, none for none
+// Pictures (img, canvas, svg) are drawn where they lie. A list that scrolls gets the golden slider. Animations of the page are followed.
+import { Pane, grid } from './pane.js';
+import { C, FINISH, calm, fill, flat, face, sunk, under, edges, material, dashes, tone, rr, disc, poly, clipped, scallops, star, bare, heart } from './style.js';
+import { drawText, textWidth, canWrite, drawType, typeWidth } from './letters.js';
+import { cloth, dome, pom, brim, band, badge, slider, button, counterIcon, PAGES } from './clothes.js';
+import { sheet } from './paper.js';
+import { FAMILY, FONT } from './font.js';
+
+export const U = (n) => `calc(var(--u) * ${n})`;
+const CSS = `@font-face{font-family:"${FAMILY}";src:url(${FONT}) format("woff2")}
+.hh-mirror{--font:"${FAMILY}",system-ui,sans-serif;--ink:${C.ink};--ink2:${C.soft};--ink3:${C.soft};font-family:var(--font);color:${C.ink};font-size:calc(var(--u) * 18);line-height:1}
+.hh-mirror>:not(.hh-pane){opacity:0!important}
+.hh-mirror>.hh-pane{position:absolute;pointer-events:none;z-index:0}
+.hh-mirror *{text-shadow:none;letter-spacing:0;scrollbar-width:none} .hh-mirror ::-webkit-scrollbar{display:none}
+.hh-mirror button,.hh-mirror input,.hh-mirror select,.hh-mirror textarea{font-family:var(--font);color:inherit}`;
+let ready = false;
+function setup() {
+  if (ready) return; ready = true; const s = document.createElement('style'); s.id = 'hh-mirror-css'; s.textContent = CSS; document.head.append(s);
+  for (const name of ['--hh', '--hh-text', '--hh-v']) try { CSS_.registerProperty({ name, syntax: '*', inherits: false }); } catch (e) { /* already there */ }
+  document.fonts?.load?.(`18px "${FAMILY}"`).catch(() => {});
+}
+const CSS_ = globalThis.CSS ?? {};
+const color = (v, d = C.cream) => C[v] ?? (/^#[0-9a-f]{6}$/i.test(v || '') ? v : v ? hexOf(v) ?? d : d);
+const seen = new Map(); // any colour the page may give, as #rrggbb and how solid it is
+function rgb(v) { let r = seen.get(v); if (r) return r; const m = /rgba?\(([^)]+)\)/.exec(v), p = m ? m[1].split(/[ ,/]+/).filter(Boolean).map(parseFloat) : /color\(srgb/.test(v) ? v.replace(/color\(srgb|\)/g, '').split(/[ /]+/).filter(Boolean).map((x, i) => (i < 3 ? parseFloat(x) * 255 : parseFloat(x))) : /^#[0-9a-f]{6}/i.test(v) ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) : [0, 0, 0, 0]; r = { hex: '#' + p.slice(0, 3).map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join(''), a: p[3] ?? 1 }; if (seen.size > 500) seen.clear(); seen.set(v, r); return r; }
+const hexOf = (v) => { const r = rgb(v); return r.a ? r.hex : null; };
+const hash = (e) => { let i = 0; while ((e = e.previousElementSibling)) i++; return i; };
+// what can stand behind an element. b = { x, y, w, h } in whole units, a = the arguments, S = { drift, bob, el, v }
+export const SURFACES = {
+  cloth: (g, b, [page = 'main'], S) => cloth(g, b.x, b.y, b.w, b.h, 16, PAGES[page] ? page : 'main', S.drift), // Lad's cloth, in the colours of a page
+  hat: (g, b) => { const mid = b.x + b.w / 2; dome(g, Math.round(mid), b.y + 6, b.w - 34, 30); pom(g, Math.round(mid), b.y - 29, 10); brim(g, b.x, b.y, b.w, b.h); }, // a heading on the brim of his hat
+  brim: (g, b) => brim(g, b.x, b.y, b.w, b.h),
+  sheet: (g, b, [back = 'goldMid', motif = 'paper', tilt = '0.006'], S) => sheet(g, b.x + 5, b.y + 4, b.w - 10, b.h - 9, +tilt, { back: color(back), motif, drift: S.drift }), // paper on a scalloped sheet
+  strip: (g, b, [back = 'creamDark']) => { const s = (d) => poly([b.x + 1, b.y + 1], [b.x + b.w - 1, b.y], [b.x + b.w, b.y + b.h - 4 + d], [b.x, b.y + b.h - 3 + d]); under(g, s(2)); fill(g, color(back), s(2)); face(g, C.cream, s(0), 'paper'); },
+  band: (g, b, a, S) => band(g, b.x, b.y + S.bob, b.w - 11, b.h), // the chosen line: the end of his scarf
+  ribbon: (g, b, [c = 'red']) => { const s = poly([b.x, b.y], [b.x + b.w, b.y], [b.x + b.w - 8, b.y + b.h / 2], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]), k = color(c); under(g, s); fill(g, tone(k, -0.25), s); clipped(g, s, () => fill(g, k, (q) => q.rect(b.x, b.y, b.w, b.h - 3))); edges(g, s); },
+  btn: (g, b, [c = 'teal', r = '7', mat = ''], S) => { const k = color(c), R = +r, up = S.pressed ? 1 : 0; under(g, rr(b.x, b.y, b.w, b.h, R), 1, 3); fill(g, tone(k, -0.3), rr(b.x, b.y, b.w, b.h, R)); face(g, k, rr(b.x, b.y + up, b.w, b.h - 3, R), mat); }, // a wool button to press
+  patch: (g, b, [c = 'teal', motif = 'knit', r = '9'], S) => { const k = color(c), s = rr(b.x, b.y + S.bob, b.w, b.h - 4, +r); under(g, s, 2, 4); fill(g, tone(k, -0.32), rr(b.x, b.y + S.bob, b.w, b.h, +r)); face(g, k, s, 'knit'); if (motif !== 'knit') material(g, s, motif, S.drift, k); g.save(); g.setLineDash([4, 4]); g.lineCap = 'round'; g.lineWidth = 1.5; g.strokeStyle = tone(k, 0.45); g.beginPath(); rr(b.x + 4.5, b.y + 4.5 + S.bob, b.w - 9, b.h - 13, +r - 3)(g); g.stroke(); g.restore(); }, // a sewn patch, for big choices
+  card: (g, b, [c = '#ffffff', mat = 'paper', r = '6']) => { const k = color(c), s = rr(b.x, b.y, b.w, b.h - 3, +r); under(g, s, 1, 3); fill(g, tone(k, -0.14), rr(b.x, b.y, b.w, b.h, +r)); face(g, k, s, mat); },
+  tab: (g, b, [c = 'teal', on = ''], S) => { const k = color(c), up = on ? 0 : 5, s = (q) => { q.moveTo(b.x, b.y + b.h); q.lineTo(b.x + 2, b.y + up + 8); q.quadraticCurveTo(b.x + 3, b.y + up, b.x + 11, b.y + up); q.lineTo(b.x + b.w - 11, b.y + up); q.quadraticCurveTo(b.x + b.w - 3, b.y + up, b.x + b.w - 2, b.y + up + 8); q.lineTo(b.x + b.w, b.y + b.h); q.closePath(); }; face(g, on ? k : tone(k, -0.12), s, 'knit', { low: 0 }); },
+  sunk: (g, b, [c = '#efdcb4', r = '6']) => sunk(g, color(c), rr(b.x, b.y, b.w, b.h, +r)),
+  badge: (g, b, [c = '#6fd3c9', motif = ''], S) => { const r = Math.min(b.w, b.h) / 2; badge(g, b.x + b.w / 2, b.y + b.h / 2 + S.bob, r, color(c), { motif }); },
+  hollow: (g, b) => badge(g, b.x + b.w / 2, b.y + b.h / 2, Math.min(b.w, b.h) / 2, '#f0dcb0', { empty: true }),
+  chosen: (g, b, [c = 'gold', r = '8']) => { g.save(); g.strokeStyle = color(c); g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); rr(b.x - 1.5, b.y - 1.5, b.w + 3, b.h + 1, +r + 1.5)(g); g.stroke(); g.restore(); },
+  key: (g, b) => { fill(g, C.tealDark, rr(b.x, b.y, b.w, b.h, 5)); face(g, C.teal, rr(b.x, b.y, b.w, b.h - 2, 5)); },
+  photo: (g, b) => { const s = rr(b.x, b.y, b.w, b.h, 3); under(g, s, 1, 3); face(g, '#ffffff', s, 'paper'); }, // a print with a white border
+  stamp: (g, b, [c = 'red']) => { const s = scallops(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 3); under(g, s); face(g, color(c), s, 'paper'); }, // cut out with a wavy edge
+  bar: (g, b, [c = 'teal'], S) => { sunk(g, '#ecd8ae', rr(b.x, b.y, b.w, b.h, b.h / 2)); if (S.v > 0) face(g, color(c), rr(b.x, b.y, Math.max(b.h, b.w * Math.min(1, S.v)), b.h, b.h / 2), 'knit'); }, // --hh-v: how full
+  line: (g, b, [c = '#d9b98a']) => dashes(g, b.x + 1, b.y + b.h - 1.5, b.w - 2, color(c)), // a sewn line below
+  toggle: (g, b, [on = ''], S) => button(g, b.x + b.w - 11, b.y + b.h / 2 - 1, on === 'on', S.lit ? C.redDark : C.grey),
+  icon: (g, b, [kind = 'coin']) => { g.save(); g.translate(b.x + b.w / 2, b.y + b.h / 2); const k = Math.min(b.w, b.h) / 30; g.scale(k, k); if (kind === 'heart') { fill(g, C.redDark, heart(0, 1.2, 24)); face(g, C.red, heart(0, 0, 24)); } else counterIcon(g, kind, 0, 0); g.restore(); },
+  star: (g, b, [on = '']) => { const x = b.x + b.w / 2, y = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 1; if (on === 'on') { fill(g, C.goldDark, star(x, y + 1.5, r)); face(g, C.gold, star(x, y, r)); } else fill(g, '#e2c998', star(x, y, r)); },
+  veil: (g, b, [c = '#1c2450', a = '0.5']) => { g.save(); g.globalAlpha *= +a; flat(g, color(c), (q) => q.rect(b.x, b.y, b.w, b.h)); g.restore(); },
+  plain: (g, b, [c = 'cream', r = '0']) => fill(g, color(c), rr(b.x, b.y, b.w, b.h, +r)),
+};
+// ---- pictures: a line picture of the page (svg) becomes an image once
+const pics = new Map();
+function svgImage(el, tint, again) {
+  const id = el.outerHTML.length > 6000 ? (el._hhid ??= Math.random() + '') : el.outerHTML + tint; let p = pics.get(id); if (p) return p.ok ? p.img : null; p = { img: new Image(), ok: false }; if (pics.size > 400) pics.clear(); pics.set(id, p);
+  const c = el.cloneNode(true), r = el.getBoundingClientRect(); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', `0 0 ${el.clientWidth || r.width} ${el.clientHeight || r.height}`); c.setAttribute('width', Math.ceil(r.width * 2)); c.setAttribute('height', Math.ceil(r.height * 2)); c.style.color = tint;
+  const from = [el, ...el.querySelectorAll('*')], to = [c, ...c.querySelectorAll('*')]; from.forEach((e, i) => { const cs = getComputedStyle(e); for (const k of ['fill', 'stroke']) if (/var\(|currentColor/.test(e.getAttribute(k) || e.style?.[k] || '')) to[i].setAttribute(k, cs[k]); });
+  p.img.onload = () => { p.ok = true; again(); }; p.img.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(c).replace(/currentColor/g, tint)); return null;
+}
+const shown = new Set(), KEEP = /^(SCRIPT|STYLE|TEMPLATE|OPTION)$/;
+// ---- one page
+export function mirror(root, { hud = false, under: back = null } = {}) {
+  setup(); const pane = new Pane('hh-mirrored', hud); root.classList.add('hh-mirror'); root.prepend(pane.el);
+  let raf = 0, stopped = false, need = true, last = 0, tick = -1, hot = null, down = null, G = null; const dirty = () => { need = true; };
+  const units = () => { G = grid(hud); if (root._u !== G.u) { root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } }; units();
+  const paint = () => {
+    if (stopped || !root.isConnected) return; units(); last = performance.now(); need = false; const base = root.getBoundingClientRect(), z = hud ? base.width / (root.offsetWidth || base.width) : 1, u = G.u * z, ox = base.left + G.ox * z, oy = base.top + G.oy * z, k = calm() ? 0 : Math.floor(last / 260), still = calm();
+    const box = (r) => { const x = Math.round((r.left - ox) / u), y = Math.round((r.top - oy) / u); return { x, y, w: Math.round((r.right - ox) / u) - x, h: Math.round((r.bottom - oy) / u) - y }; };
+    pane.el.style.left = G.ox + 'px'; pane.el.style.top = G.oy + 'px'; pane.redraw();
+    pane.draw(G.W, G.H, 'm', (g) => {
+      const words = (node, cs, kind) => {
+        const t = node.data; if (!/\S/.test(t)) return; const size = parseFloat(cs.fontSize) / (18 * G.u), c = rgb(cs.color), bold = +cs.fontWeight >= 800, up = cs.textTransform === 'uppercase', o = { size, weight: bold ? 3.5 : 3, color: c.hex }, range = document.createRange(); g.globalAlpha *= c.a;
+        for (const m of t.matchAll(/\S+/g)) {
+          let from = m.index; const end = m.index + m[0].length; range.setStart(node, from); range.setEnd(node, end); const rects = range.getClientRects(); if (!rects.length) continue; if (rects[0].bottom < base.top - 40 || rects[0].top > base.bottom + 40) continue;
+          for (let i = 0; i < rects.length; i++) { // a word broken over lines
+            let to = end; if (i < rects.length - 1) { to = from + 1; while (to < end) { range.setStart(node, to); range.setEnd(node, to + 1); if (range.getBoundingClientRect().top > rects[i].top + 2) break; to++; } } const r = rects[i], s = up ? t.slice(from, to).toUpperCase() : t.slice(from, to), x = (r.left - ox) / u, y = Math.round((r.top - oy) / u + ((r.height / u) - 18 * size) / 2 + size); from = to;
+            if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(s)) drawType(g, s, x, y, { size, color: c.hex, rtl: true }); else if (kind === 'bare') bare(g, s, x, y, o); else drawText(g, s, x, y, o);
+          }
+        }
+      };
+      const S = { drift: k, bob: 0, el: null, v: 0, lit: false, pressed: false };
+      const visit = (el, inside) => {
+        if (el === pane.el || KEEP.test(el.tagName) || el.classList.contains('hh-text')) return; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return; const alpha = el.parentNode === root ? 1 : +cs.opacity; if (alpha < 0.02) return;
+        const r = el.getBoundingClientRect(), b = box(r); g.save(); g.globalAlpha *= alpha; const bar = el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(cs.overflowY), cut = cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
+        const spec = cs.getPropertyValue('--hh').trim(), lit = inside || el.matches('.nav-focus,.tb-navfocus,.sel,.on'); if (r.width > 0.5 && r.bottom > base.top && r.top < base.bottom) for (const one of spec ? spec.split(';') : []) { const [name, ...a] = one.trim().split(/\s+/); if (!SURFACES[name]) continue; S.el = el; S.lit = lit; S.v = parseFloat(cs.getPropertyValue('--hh-v')) || 0; S.pressed = down === el; S.bob = !still && el.matches('.nav-focus,.tb-navfocus,.sel') ? [0, -1, -1, 0][k % 4] : 0; SURFACES[name](g, b, a, S); }
+        const tag = el.tagName, y0 = Math.max(b.y, -4);
+        if (cut) { g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); }
+        if (tag === 'IMG') { if (el.complete && el.naturalWidth) picture(g, el, el.naturalWidth, el.naturalHeight, b, cs.objectFit); else if (!el._hh) { el._hh = 1; el.addEventListener('load', dirty); } } else if (tag === 'CANVAS') { if (el.width && el.height) picture(g, el, el.width, el.height, b, 'contain'); }
+        else if (tag === 'svg') { const p = svgImage(el, hexOf(cs.color) || C.ink, dirty); if (p && b.w > 0) g.drawImage(p, b.x, b.y, b.w, b.h); g.restore(); return; }
+        else if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') field(g, el, b, cs, G); else for (const n of el.childNodes) if (n.nodeType === 3) { const kind = cs.getPropertyValue('--hh-text').trim(); if (kind !== 'none') { g.save(); words(n, cs, kind); g.restore(); } } else if (n.nodeType === 1) visit(n, lit);
+        g.restore(); if (bar) { const H = b.h - 14, part = el.scrollTop / (el.scrollHeight - el.clientHeight), x = b.x + b.w - 5; g.save(); sunk(g, '#cfa873', rr(x - 2, y0 + 7, 4, H, 2)); const y = y0 + 14 + (H - 14) * part; under(g, rr(x - 5, y - 8, 10, 16, 5), 0, 2); fill(g, C.goldDark, rr(x - 5, y - 8, 10, 17, 5)); face(g, C.goldMid, rr(x - 5, y - 8, 10, 15, 5)); g.restore(); }
+      };
+      back?.(g, G, k); for (const el of [...root.children].filter((e) => e !== pane.el).map((e) => [+getComputedStyle(e).zIndex || 0, e]).sort((p, q) => p[0] - q[0])) visit(el[1], false);
+    });
+  };
+  const loop = (now) => {
+    if (stopped) return; raf = requestAnimationFrame(loop); if (!root.isConnected || !root.getClientRects().length) return; const G2 = grid(hud); if (G2 !== G || G2.key !== root._k) { root._k = G2.key; units(); need = true; }
+    if (!need && !calm()) { const t = Math.floor(now / 260); if (t !== tick) { tick = t; need = true; } } if (!need && now - last > 30 && root.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target !== pane.el)) need = true; if (need) paint();
+  };
+  const over = (e) => { const t = e.target.closest?.('button,[data-nav]'); if (t !== hot) { hot = t; dirty(); } }, press = (e) => { down = e.type === 'pointerdown' ? e.target.closest?.('button') : null; dirty(); };
+  const mo = new MutationObserver((l) => { if (l.some((m) => m.target !== pane.el && m.target !== root || m.type === 'childList' || m.attributeName === 'class')) dirty(); }); mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+  root.addEventListener('scroll', dirty, true); root.addEventListener('pointermove', over); root.addEventListener('pointerdown', press); addEventListener('pointerup', press); root.addEventListener('input', dirty, true); root.addEventListener('focusin', dirty); document.fonts?.addEventListener?.('loadingdone', dirty);
+  raf = requestAnimationFrame(loop); const m = { pane, paint, dirty, stop() { if (stopped) return; stopped = true; cancelAnimationFrame(raf); mo.disconnect(); removeEventListener('pointerup', press); document.fonts?.removeEventListener?.('loadingdone', dirty); root.removeEventListener('scroll', dirty, true); root.removeEventListener('pointermove', over); root.removeEventListener('pointerdown', press); root.removeEventListener('input', dirty, true); root.removeEventListener('focusin', dirty); shown.delete(m); root.classList.remove('hh-mirror'); pane.el.remove(); } }; shown.add(m); return m;
+}
+function picture(g, img, w, h, b, fit) { const k = (fit === 'cover' ? Math.max : fit === 'fill' ? () => 0 : Math.min)(b.w / w, b.h / h); g.save(); if (fit === 'cover') { g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); } const W = k ? w * k : b.w, H = k ? h * k : b.h; g.imageSmoothingQuality = 'high'; try { g.drawImage(img, b.x + (b.w - W) / 2, b.y + (b.h - H) / 2, W, H); } catch (e) { /* a picture that failed to load */ } g.restore(); }
+function field(g, el, b, cs, G) { // a text field, a slider, a tick box, a list to choose from
+  const type = el.type; if (type === 'range') { const v = (el.value - el.min) / ((el.max || 100) - el.min || 1); slider(g, b.x, Math.round(b.y + b.h / 2), b.w, v, el.matches('.nav-focus,.tb-navfocus,:focus')); return; }
+  if (type === 'checkbox' || type === 'radio') { button(g, b.x + b.w / 2, b.y + b.h / 2, el.checked, C.greyDark); return; }
+  if (!cs.getPropertyValue('--hh').trim()) sunk(g, '#ffffff', rr(b.x, b.y, b.w, b.h, 5)); const size = parseFloat(cs.fontSize) / (18 * G.u), text = el.tagName === 'SELECT' ? el.selectedOptions[0]?.text || '' : type === 'password' ? '\u2022'.repeat(el.value.length) : el.value, o = { size, color: text ? hexOf(cs.color) || C.ink : C.soft }, s = text || el.placeholder || '', pad = parseFloat(cs.paddingLeft) / G.u || 6;
+  g.save(); g.beginPath(); g.rect(b.x + 2, b.y, b.w - 4, b.h); g.clip(); const lines = el.tagName === 'TEXTAREA' ? s.split('\n') : [s], at = el.selectionStart ?? 0, focus = document.activeElement === el; const w = (t) => (canWrite(t) ? textWidth(t, { size }) : typeWidth(t) * size), shift = lines.length < 2 && focus ? Math.max(0, w(s.slice(0, at)) - b.w + pad * 2 + 4) : 0;
+  lines.forEach((t, i) => drawText(g, t, b.x + pad - shift, el.tagName === 'TEXTAREA' ? b.y + 5 + i * 18 * size - el.scrollTop / G.u : b.y + (b.h - 14 * size) / 2, o)); if (focus && text !== undefined && el.tagName === 'INPUT' && Math.floor(performance.now() / 520) % 2) flat(g, C.red, rr(b.x + pad - shift + w(text.slice(0, at)) + 1, b.y + b.h / 2 - 8, 2, 16, 1)); g.restore();
+  if (el.tagName === 'SELECT') fill(g, C.teal, poly([b.x + b.w - 15, b.y + b.h / 2 - 3], [b.x + b.w - 5, b.y + b.h / 2 - 3], [b.x + b.w - 10, b.y + b.h / 2 + 4]));
+}

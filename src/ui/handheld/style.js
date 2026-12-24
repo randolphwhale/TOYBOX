@@ -13,7 +13,7 @@ export const C = {
   blue: '#4aa8f0', blueDark: '#1f6cc0', violet: '#a47bf0', violetDark: '#6c43c4', grey: '#cbbfb4', greyDark: '#a3948c',
   leaf: '#5fb648', leafDark: '#2f7f3a', pink: '#f06ca6', pinkDark: '#b83d78', orange: '#f7893b', orangeDark: '#c2561a',
 };
-export { fill, flat, face, sunk, under, edges, across, material, dashes, tone, MOTIFS } from './finish.js';
+export { fill, flat, face, sunk, under, edges, across, material, dashes, tone, calm, FINISH, MOTIFS } from './finish.js';
 export const rr = (x, y, w, h, r) => (g) => g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
 export const disc = (x, y, r) => (g) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); };
 export const poly = (...p) => (g) => { p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };

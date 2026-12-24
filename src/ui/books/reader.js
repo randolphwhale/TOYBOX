@@ -15,7 +15,7 @@ import { normalizeBook, bookTitle } from '../../systems/books.js';
 import { PAGE, BOX, bookGeometry, createPaginator, createMeasure } from './layout.js';
 import { drawPage, drawBoards, drawCover, drawSpine, drawCase, drawPosts, drawPlank, drawPlant, drawTrinket } from './draw.js';
 import { Pane, grid } from '../handheld/pane.js';
-import { C, flat as shade } from '../handheld/style.js';
+import { C, calm, flat as shade } from '../handheld/style.js';
 import { drawText, textWidth, fitText, wrapText } from '../handheld/letters.js';
 import { sheet } from '../handheld/paper.js';
 import { strip, stripSize } from '../handheld/notices.js';
@@ -25,7 +25,6 @@ const { W, H, EDGE } = PAGE, CURL = 21;
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement && !document.__qaStub;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
-const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 const hash = (s) => { let n = 2166136261; for (let i = 0; i < Math.min(s.length, 400); i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619); return n >>> 0; };
 const CSS = `

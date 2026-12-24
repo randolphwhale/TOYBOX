@@ -12,7 +12,7 @@ import { sfx } from '../audio/Sfx.js';
 import { mixer } from '../audio/core.js';
 import { collectibleOf } from '../game/GameProject.js';
 import { Pane, grid } from './handheld/pane.js';
-import { C, fill, face, under, rr, drawKey, keyWidth } from './handheld/style.js';
+import { C, calm as still, fill, face, under, rr, drawKey, keyWidth } from './handheld/style.js';
 import { dome, pom, brim, cloth, band, button as wool, slider } from './handheld/clothes.js';
 import { drawText, textWidth, fitText } from './handheld/letters.js';
 import { movePicture, PIC } from './handheld/movePictures.js';
@@ -39,7 +39,6 @@ const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['lef
 // the picture of the move a line stands for, the same as everywhere else (ui/handheld/movePictures.js); lines that are no move have none
 const MOVE_OF = { foot: { run: 'run', jump: 'jump', crouch: 'groundPound', spin: 'spin', attack: 'punch' }, swim: { jump: 'waterJump', spin: 'swimDash' }, climb: { jump: 'climbLeap' } }, PICS = 24;
 const FAMILY_NAME = { km: 'Keys + mouse', th: 'Two hands on keys', pad: 'Gamepad' };
-const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const TITLES = { main: 'Paused', options: 'Options', sound: 'Sound', extras: 'Extras', muts: 'Mutators' }, PARENT = { options: 'main', extras: 'main', sound: 'options', moves: 'options', muts: 'extras' };
 export class PauseOverlay {
   constructor(root, handlers = {}) {
