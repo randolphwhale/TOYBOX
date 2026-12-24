@@ -31,6 +31,14 @@ export class LadSwoosh {
       P[k] = sx * o; P[k + 1] = y; P[k + 2] = sz * o; P[k + 3] = P[k + 6] = sx * (o - w); P[k + 4] = y + h; P[k + 7] = y - h; P[k + 5] = P[k + 8] = sz * (o - w);
     }
   }
+  // the same, standing upright beside or through him: head at angle `a` (0 = straight ahead, a quarter turn = overhead), a negative span for a swipe that comes down
+  hoop(r, a, span, R, x, cy, width, thick = 0.2) {
+    const P = this.pos;
+    for (let i = 0; i <= SEG; i++) {
+      const u = i / SEG, q = a - span * u, w = width * shape(u), c = Math.cos(q), s = Math.sin(q), k = (r * ROW + i * 3) * 3, h = w * thick;
+      P[k] = P[k + 3] = P[k + 6] = x; P[k + 3] += h; P[k + 6] -= h; P[k + 1] = cy + s * R; P[k + 2] = c * R; P[k + 4] = P[k + 7] = cy + s * (R - w); P[k + 5] = P[k + 8] = c * (R - w);
+    }
+  }
   update(dt, p, anim) {
     const st = p.state, s = p.stateTime || 0, t = p._t || {}, spin = st === 'spin' || st === 'airspin', a0 = st === 'spin' ? t.spinActive0 ?? 0.033 : 0, a1 = st === 'spin' ? t.spinActive1 ?? 0.2 : t.airSpinTime ?? 0.167;
     const on = spin && s >= a0 - 1e-4 && s <= a1 + 1e-4;
@@ -46,11 +54,11 @@ export class LadSwoosh {
       for (const r of [0, 1]) this.arc(r, this.ang + (r ? -1 : 1) * (Math.PI / 2) + 0.2, L, this.R, this.R, 0.84, 0.66, w);
     } else if (!(this.mk > 0)) { this.hide(0); this.hide(1); }
     if (this.fist > 0) {
-      if (P) { this.fx ??= new THREE.Vector3(); this.fx.copy(anim.hands[P.n === 2 ? 0 : 1].last); if (this.fn !== P.n || P.t < this.ft) this.fg = 0; this.fn = P.n; this.ft = P.t; this.fa = anim.hookA || 0; }
+      if (P) { this.fx ??= new THREE.Vector3(); this.fx.copy(anim.hands[P.hand === 2 ? 0 : 1].last); if (this.fn !== P.n || P.t < this.ft) this.fg = 0; this.fn = P.n; this.fs = P.hand === 2 ? 1 : -1; this.ft = P.t; this.fa = anim.hookA || 0; }
       this.fg = Math.min(1, (this.fg || 0) + dt / 0.06);
       const f = this.fx, k = this.fist * smooth(0.3 + 0.7 * this.fg), far = Math.hypot(f.x, f.z);
       if (this.fn === 3) this.arc(2, this.fa, -1.6 * (this.fa < 0 ? -1 : 1) * k, far + 0.13, far + 0.13, f.y + 0.05, f.y + 0.05 - Math.min(1, f.y - 0.25) * k, 0.42 * this.fist);
-      else this.arc(2, Math.atan2(f.x, f.z), (this.fn === 2 ? 1 : -1) * 1.5 * k, far + 0.16, 0.72, f.y + 0.02, f.y - 0.12, 0.34 * this.fist, 0.22); // in from the side he punches with
+      else this.arc(2, Math.atan2(f.x, f.z), this.fs * 1.5 * k, far + 0.16, 0.72, f.y + 0.02, f.y - 0.12, 0.34 * this.fist, 0.22); // in from the side he punches with
     } else this.hide(2);
     if (this.mk > 0 && !(this.k > 0)) this.drawMove();
     this.geo.attributes.position.needsUpdate = true;
@@ -69,6 +77,11 @@ export class LadSwoosh {
       const s = this.ms === 2 ? 1 : -1, all = this.ms === 3; this.arc(0, all ? Math.PI * 2 * u : 0.12 * s, (all ? 3.6 : -1.7 * s) * g * k, R, all ? R : R * 0.75, 0.56, all ? 0.5 : 0.3, 0.38 * k, 0.24);
     } else if (this.mn === 'slidekick') { this.arc(0, 0.75, 1.5 * g * k, R, R, 0.16, 0.16, 0.22 * k, 0.2); }
     else if (this.mn === 'runpunch') { this.arc(0, -0.02, 1.5 * g * k, R, 0.62, 0.72, 0.5, 0.36 * k, 0.24); this.arc(1, -0.12, -1.3 * g * k, R, 0.62, 0.72, 0.5, 0.36 * k, 0.24); }
+    else if (this.mn === 'standkick') this.arc(0, -0.1, -1.5 * g * k, R, R * 0.7, 0.72, 0.5, 0.36 * k, 0.24);
+    else if (this.mn === 'burstkick') { this.arc(0, -0.05, 1.9 * g * k, R, 0.8, 0.62, 0.62, 0.5 * k, 0.26); this.arc(1, 0.05, -1.9 * g * k, R, 0.8, 0.62, 0.62, 0.5 * k, 0.26); }
+    else if (this.mn === 'downpunch') this.hoop(0, 2.1 - 2.75 * smooth(u * 1.6), -2.2 * g * k, R, -0.2, 0.85, 0.5 * k, 0.3);
+    else if (this.mn === 'flipkick' || this.mn === 'backkick') { const a = this.mn === 'flipkick' ? -0.5 + (Math.PI + 1.0) * u : -0.6 + Math.PI * 2 * u; this.hoop(0, a, 2.5 * g * k, R, -0.12, 0.85, 0.5 * k, 0.3); }
+    else if (this.mn === 'flykick') { this.arc(0, -0.05, 1.3 * g * k, R, 0.6, 0.75, 0.75, 0.34 * k, 0.26); this.arc(1, 0.05, -1.3 * g * k, R, 0.6, 0.75, 0.75, 0.34 * k, 0.26); }
     else this.arc(0, -2.0 + 2.9 * smooth(u), 2.7 * g * k, R, R * 0.9, 0.86, 0.6, 0.62 * k, 0.24); // spin punch
   }
   dispose() { this.root.remove(this.mesh); this.geo.dispose(); this.mat.dispose(); }

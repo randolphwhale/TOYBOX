@@ -60,9 +60,14 @@ export const MovesMixin = {
       && !lo?.aiming && !lo?.blocking && t.sprintSpeed > t.runSpeed && this.moveEnabled('run');
     if (st === 'skid') return; // the slide owns the ground; the run picks up again when it ends
     if (want && !this.sprinting && (st === 'run' || st === 'idle' || st === 'land')) this._startRun(t);
-    else if (!want && this.sprinting) { this.sprinting = false; this._runFade = w.mag > 0 && !input.crouch?.held && !lo?.aiming && !lo?.blocking; }
+    else if (!want && this.sprinting) { if (this._stopRun(w, t, st)) return; this.sprinting = false; this._runFade = w.mag > 0 && !input.crouch?.held && !lo?.aiming && !lo?.blocking; }
     if (this._runFade && (this.hSpeed <= t.runSpeed || w.mag <= 0)) this._runFade = false;
     this._airCap = this.sprinting || this._runFade ? Math.min(t.sprintSpeed, Math.max(t.runSpeed, this.hSpeed)) : 0;
+  },
+  // letting go after a real run: he skids to a stop (state 'brake'). Any key ends it.
+  _stopRun(w, t, st) {
+    if (w.mag > 0 || st !== 'run' || this.sprintT < t.runStopMin || this.hSpeed < t.runSpeed || this.punch || this.loadout?.aiming || this.loadout?.blocking || !this.moveEnabled('runStop')) return false;
+    this.setState('brake'); this._audio('land', { pitch: 1.5, volume: 0.35 }); this._dust(4, 2); this.model?.squash?.(0.92); return true;
   },
   _startRun(t) {
     this.sprinting = true; this.sprintT = 0; this._runFade = false;

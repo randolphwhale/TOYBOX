@@ -43,6 +43,9 @@ export const T0 = {
   lastHitstop: 0.16,        // the blow that beats the last foe of a fight
   kickHang: 0.3, kickLift: 2.2, kickGravity: 0.22, // a jump kick that lands: hangs this long at this share of gravity
   slideKickMin: 6,          // crouch + attack at this speed or more slides, below it he sweeps
+  comboWindow: 0.45,        // a combo goes on when the next press comes between a blow's `open` and this long after it (the freeze of a hit not counted)
+  flyKickFwd: 14, flyKickMax: 16, flyKickVy: 6,
+  runStopMin: 0.3, runStopDecel: 26, // let go after running at least this long: a short skid (a crouch slide brakes at 14)
   // ---- spin ----
   spinTime: 20 * F, spinActive0: 2 * F, spinActive1: 12 * F, spinCooldown: 6 * F, spinRadius: 1.3, spinRunMul: 0.85,
   airSpinTime: 10 * F, airSpinVy: 2.5, airSpinGravity: 0.5,
@@ -88,8 +91,8 @@ export const T0 = {
 // Left, right, left upper hook. Seconds from the press; reach in metres from the hero's middle (x scale); next: earliest start of the
 // following punch; step: forward speed the punch leans into on the ground. The first two are quick and light, the hook sends foes off.
 export const PUNCHES = [
-  { hand: 'L', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.5, pitch: 1.35 },
-  { hand: 'R', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.5, pitch: 1.5 },
+  { hand: 'L', dur: 0.24, active: [0.06, 0.13], next: 0.16, open: 0.19, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.75, pitch: 1.35 },
+  { hand: 'R', dur: 0.24, active: [0.06, 0.13], next: 0.16, open: 0.19, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.75, pitch: 1.5 },
   { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.0, arcDeg: 130, height: 1.9, damage: 2, knock: 1.2, launch: 14, stun: 0.9, step: 5, pitch: 1.0, heavy: true },
 ];
 
@@ -103,9 +106,23 @@ export const KICKS = [
 export const STRIKES = {
   sweep: { state: 'sweep', move: 'sweepKick', brawl: 'sweep', dur: 0.44, active: [0.07, 0.25], next: 0.32, range: 1.5, arcDeg: 360, height: 0.7, damage: 1, knock: 3, launch: 5, trip: true, drift: 1.2, stop: 0.07, pitch: 0.95, heavy: true },
   slidekick: { state: 'slidekick', move: 'slideKick', brawl: 'slide', dur: 0.56, active: [0.03, 0.42], next: 0.4, range: 0.95, arcDeg: 130, height: 0.8, damage: 1, knock: 5, launch: 7, trip: true, speed: 11.5, push: 0.24, end: 2, turn: 1.6, stop: 0.05, pitch: 0.85, heavy: true },
-  runpunch: { state: 'runpunch', move: 'runPunch', brawl: 'lunge', dur: 0.42, active: [0.06, 0.24], next: 0.3, range: 1.2, arcDeg: 90, height: 1.6, damage: 2, knock: 14, launch: 4, speed: 14, push: 0.17, end: 1, turn: 0.8, stop: 0.09, pitch: 1.05, heavy: true },
+  runpunch: { state: 'runpunch', move: 'runPunch', brawl: 'lunge', dur: 0.42, active: [0.06, 0.24], next: 0.3, open: 0.3, range: 1.2, arcDeg: 90, height: 1.6, damage: 2, knock: 14, launch: 4, speed: 14, push: 0.17, end: 1, turn: 0.8, stop: 0.09, pitch: 1.05, heavy: true },
+  // inside a combo (COMBO): the standing kick, and the endings that are not a punch
+  standkick: { state: 'standkick', move: 'standKick', brawl: 'boot', dur: 0.4, active: [0.08, 0.18], next: 0.3, open: 0.2, range: 1.25, arcDeg: 110, height: 1.5, damage: 1, knock: 1.6, stun: 1.0, step: 4, drift: 1, stop: 0.05, pitch: 1.15 },
+  burstkick: { state: 'burstkick', move: 'burstKick', brawl: 'burst', dur: 0.52, active: [0.04, 0.34], next: 0.44, range: 1.45, arcDeg: 230, height: 1.7, damage: 2, knock: 12, launch: 6, speed: 18, push: 0.26, end: 2, turn: 0.8, ghost: true, stop: 0.05, pitch: 0.9, heavy: true },
+  downpunch: { state: 'downpunch', move: 'downPunch', brawl: 'bury', dur: 0.5, active: [0.15, 0.25], next: 0.44, range: 1.05, arcDeg: 120, height: 2, damage: 2, knock: 0, step: 3, drift: 1, stop: 0.11, pitch: 0.75, heavy: true },
+  flipkick: { state: 'flipkick', move: 'flipKick', brawl: 'over', dur: 0.56, active: [0.06, 0.34], next: 0.5, range: 1.6, arcDeg: 120, height: 2.2, damage: 2, knock: 10, launch: 9, back: 0.2, step: 0, drift: 0.8, stop: 0.09, pitch: 1.0, heavy: true },
+  flykick: { state: 'flykick', move: 'flyKick', brawl: 'fly', dur: 9, active: [0.03, 9], next: 9, range: 1.05, arcDeg: 130, height: 1.5, below: 0.7, damage: 2, knock: 15, launch: 4, air: true, stop: 0.07, pitch: 1.1, heavy: true },
+  backkick: { state: 'backkick', move: 'backKick', brawl: 'flip', dur: 0.46, active: [0.04, 0.34], next: 0.46, range: 1.45, arcDeg: 360, height: 1.9, below: 1.6, damage: 2, knock: 9, launch: 10, air: true, stop: 0.08, pitch: 1.05, heavy: true },
   whirl: { state: 'whirl', move: 'spinPunch', brawl: 'whirl', dur: 0.52, active: [0.16, 0.27], next: 0.46, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, launch: 6, step: 5, drift: 2, stop: 0.1, pitch: 0.8, heavy: true },
-  airwhirl: { state: 'airwhirl', move: 'spinPunch', brawl: 'whirl', dur: 0.46, active: [0.12, 0.24], next: 0.46, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, launch: 5, stop: 0.1, pitch: 0.85, heavy: true },
+  airwhirl: { state: 'airwhirl', move: 'spinPunch', brawl: 'whirl', dur: 0.46, active: [0.12, 0.24], next: 0.46, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, launch: 5, air: true, stop: 0.1, pitch: 0.85, heavy: true },
+};
+
+// The combos: what the next press makes of the presses before it. R = attack, S = crouch + attack; a combo always starts with R.
+// { move: what it needs, punch: PUNCHES number | strike: STRIKES name }. A sequence that is not listed starts afresh.
+export const COMBO = {
+  RR: { move: 'punchCombo', punch: 2 }, RRR: { move: 'punchCombo', punch: 3 }, RRS: { move: 'burstKick', strike: 'burstkick' },
+  RS: { move: 'standKick', strike: 'standkick' }, RSR: { move: 'downPunch', strike: 'downpunch' }, RSS: { move: 'flipKick', strike: 'flipkick' },
 };
 
 // Maker feel presets (level.ext.player.feel). Applied after powerups, before tuningMods. All gravity-dependent values scale together.

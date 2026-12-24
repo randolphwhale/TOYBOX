@@ -1198,7 +1198,7 @@ const SW_N = 10;
 const _white = new THREE.Color(0xffffff);
 const lerp = (a, b, k) => a + (b - a) * k;
 function D2(model, key, v) { model.direct = model.direct || {}; model.direct[key] = v; }
-const TRAIL_STATES = new Set(['longjump', 'dive', 'launched', 'jump3', 'slide', 'rollout']);
+const TRAIL_STATES = new Set(['longjump', 'dive', 'launched', 'jump3', 'slide', 'rollout', 'flykick', 'burstkick']);
 
 // ---------------------------------------------------------------- W7-09 hero look styles
 // Builders get (B, g, L): B = mesh helpers (PlayerModel._B), g = group at the head centre (hats, faces; +Z = face, top of the

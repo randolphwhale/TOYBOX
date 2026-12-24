@@ -18,7 +18,7 @@ import { barkOf } from './climb.js';
 import { LadSwoosh } from './ladswoosh.js';
 import { LadCarry } from './ladcarry.js';
 
-export const LAD_JOINTS = ['headZ', 'armLY', 'armRY', 'elbL', 'elbR', 'legLY', 'legRY', 'kneeL', 'kneeR', 'footLX', 'footRX', 'footLY', 'footRY', 'handLX', 'handRX', 'handLZ', 'handRZ', 'bodyX', 'bodyZ', 'pivD', 'hatS', 'fistL', 'fistR', 'strL', 'strR'];
+export const LAD_JOINTS = ['headZ', 'armLY', 'armRY', 'elbL', 'elbR', 'legLY', 'legRY', 'kneeL', 'kneeR', 'footLX', 'footRX', 'footLY', 'footRY', 'handLX', 'handRX', 'handLZ', 'handRZ', 'bodyX', 'bodyZ', 'pivD', 'hatS', 'fistL', 'fistR', 'bootL', 'bootR', 'strL', 'strR'];
 const TAU = Math.PI * 2, PIV = 0.8;
 const ANKLE = 0.14375, HIP = 0.43125, HAND = 0.124; // sole to ankle, floor to hip, wrist to the middle of the mitten
 // His limbs keep close to their natural length: no more than this much longer, the shoulder no further out of its place. Only a
@@ -151,6 +151,7 @@ export class LadAnim {
       }
       case 'run': this.run(sp, dt); this.brace(p, T, t); break;
       case 'skid': this.skid(p, T, s); break;
+      case 'brake': this.brakes(p, sp, T, s); break;
       case 'crouch': this.crouch(dt, p, sp, T); break;
       case 'crouchslide': { // baseball slide: lead boot out in front, other knee folded, a hand trailing on the floor
         const wob = Math.sin(t * 22) * 0.02;
@@ -222,7 +223,7 @@ export class LadAnim {
       case 'mounted': this.mounted(p, T, t, sp); break;
       case 'dead': this.dead(p, T, t); break;
       case 'spin': case 'airspin': this.spin(p, T, st, s); break;
-      case 'sweep': case 'slidekick': case 'runpunch': case 'whirl': case 'airwhirl': this.strike(p, T, st, s); break;
+      case 'sweep': case 'slidekick': case 'runpunch': case 'whirl': case 'airwhirl': case 'standkick': case 'burstkick': case 'downpunch': case 'flipkick': case 'flykick': case 'backkick': this.strike(p, T, st, s); break;
       case 'twirl': {
         T.mouth = 0.5; T.capeX = 1.3; T.headX = 0.08; const up = vy > 0;
         if (up) { this.arms(-2.6, 0.62, 0.35, 0.25); this.legs(0.08, 0.2, 0.0, 0.95); } else { this.arms(-0.25, 1.5 + Math.sin(t * 20) * 0.07, 0.1); this.leg(0, -0.75, 1.4, 0.05, 0.6, 0.5); this.leg(1, 0.1, 0.2, 0.02, 0.9); }
@@ -315,6 +316,12 @@ export class LadAnim {
     const k = p._brace, w = Math.sin(t * 7), d = ((p.radius || 0.4) + 0.02) / (p.scale || 1);
     T.torsoX = lerp(T.torsoX, 0.12 + 0.025 * w, k); T.headX = lerp(T.headX, -0.08, k); T.bodyY = lerp(T.bodyY, -0.08 + 0.012 * w, k); T.bodyZ = lerp(0, -0.13, k); T.torsoY *= 1 - k; T.headY *= 1 - k;
     for (const j of [0, 1]) this.hand(j, 0.27, 0.9 + 0.02 * w * SG[j], d - 0.09, { k, space: 'foot', tag: 'push', dir: _a.set(0, 0.9, 0.35), palm: _b.set(0, 0, 1) });
+  }
+  brakes(p, sp, T, s) { // the end of a run: heels down, weight back, coming upright again as the speed goes
+    const k = easeOut(s / 0.08) * smooth(0.25 + sp / 7), w = Math.sin(this.m.time * 20) * 0.12 * k;
+    T.bodyY = -0.1 * k; T.bodyZ = -0.1 * k; T.torsoX = -0.27 * k; T.headX = 0.1 * k; T.torsoY = 0.16 * k; T.mouth = 0.35 * k; T.capeX = 0.7 * k;
+    this.foot(0, 0.17, 0.3 * k, { pitch: -0.42 * k, yaw: 0.12, tag: 'skid' }); this.foot(1, 0.18, 0.02 * k, { pitch: -0.12 * k, yaw: 0.35, tag: 'skid' });
+    this.arm(0, -0.75 * k + w, 0.25 + 0.65 * k, 0.5); this.arm(1, -0.45 * k - w, 0.25 + 0.8 * k, 0.5);
   }
   skid(p, T, s) { // heels dug in, leaning back, arms windmilling for balance
     const h = p.skidHard ? 1.25 : 1, k = easeOut(s / 0.07), t = this.m.time, w = Math.sin(t * 24) * 0.25;
@@ -595,11 +602,11 @@ export class LadAnim {
     m.grip.rotation.x += (gripX + (m.cur.elbR || 0) - m.grip.rotation.x) * (sw ? 1 : Math.min(1, dt * 14));
   }
   // Unarmed combo. n: 1 = left straight, 2 = right straight, 3 = left upper hook (rises from his knee to his hat). The fist is out from active[0] to active[1].
-  startPunch({ n = 1, kick = false, range = 1, dur = n === 3 ? 0.36 : 0.24, active = n === 3 ? [0.1, 0.2] : [0.06, 0.13], heavy = n === 3 } = {}) { this.punch = { n, kick, range, dur, a0: active[0], a1: active[1], heavy, t: 0 }; }
+  startPunch({ n = 1, hand = n === 2 ? 2 : 1, kick = false, range = 1, dur = n === 3 ? 0.36 : 0.24, active = n === 3 ? [0.1, 0.2] : [0.06, 0.13], heavy = n === 3 } = {}) { this.punch = { n, hand, kick, range, dur, a0: active[0], a1: active[1], heavy, t: 0 }; }
   punchLayer(dt, p, sp, T, st, busy) {
     const P = this.punch; P.t += dt; if (P.t >= P.dur + 0.1 || busy || st === 'spin' || st === 'airspin' || this.m.swingA) { this.punch = null; return; }
     if (P.kick) return this.kickLayer(P, p, T);
-    const j = P.n === 2 ? 0 : 1, g = SG[j], q = 1 - j, hook = P.n === 3, out = easeOut(P.t / P.a0), back = smooth((P.t - P.a1) / Math.max(0.05, P.dur - P.a1)), end = 1 - smooth((P.t - P.dur) / 0.1), k = out * (1 - back);
+    const j = P.hand === 2 ? 0 : 1, g = SG[j], q = 1 - j, hook = P.n === 3, out = easeOut(P.t / P.a0), back = smooth((P.t - P.a1) / Math.max(0.05, P.dur - P.a1)), end = 1 - smooth((P.t - P.dur) / 0.1), k = out * (1 - back);
     // Seen from behind (the game camera) his body hides whatever happens on the middle line, so each fist flies out on its own
     // side of the body and the other hand stays tucked under his chin, out of sight: left, right, left always reads.
     const lean = p.grounded ? 1 : 0.6; T.torsoX = lerp(T.torsoX, 0.14, end * 0.8) + 0.1 * (hook ? 0 : k); T.mouth = Math.max(T.mouth, 0.7 * k);
@@ -625,25 +632,25 @@ export class LadAnim {
     this.leg(q, lerp(T['leg' + N[q] + 'X'], -1.05, end), lerp(T['knee' + N[q]] || 0.6, 1.75, end), 0.12, 0.35);
     this.leg(j, lerp(-1.2, -1.5, k), lerp(1.4, 0.1, k), 0.04, -0.35);
     this.foot(j, lerp(0.12, 0.34, k), lerp(0.22, 0.64, k), { y: lerp(0.2, 0.2, k), pitch: -0.95 * k, yaw: 0, tag: 'kick', fast: true }); this.feet[j].k = end * (0.3 + 0.7 * k);
-    this.arm(j, 0.75 * k, 0.75, 0.4); this.arm(q, -0.9 * k, 0.95, 0.7);
+    this.arm(j, 0.75 * k, 0.75, 0.4); this.arm(q, -0.9 * k, 0.95, 0.7); T['boot' + N[j]] = (last ? 0.8 : 0.5) * k; // the boot grows like the fist of a punch
     if (last) m_direct(this.m, 'spinY', TAU * easeOut(P.t / (P.a1 + 0.03)), P.t < P.a1 + 0.03);
     m_direct(this.m, 'flipX', T.flipX, k > 0.05 && !this.m.direct?.flipX);
   }
 
   // ------------------------------------------------------------ the moves a combo ends with (fight.js STRIKES)
   strike(p, T, st, s) {
-    const S = p.strike, d = S?.def; if (!d) { if (st === 'airwhirl') this.airPose(p, T); return; }
+    const S = p.strike, d = S?.def; if (!d) { if (st === 'airwhirl' || st === 'flykick' || st === 'backkick') this.airPose(p, T); return; }
     const t = S.t, [a0, a1] = S.active, dur = S.dur, back = smooth((t - a1) / Math.max(0.05, dur - a1)), out = easeOut(t / a0), k = out * (1 - back);
     if (st === 'sweep') { // down on his mittens, one leg out straight, all the way round
       const u = sat((t - 0.02) / (a1 + 0.03 - 0.02)), low = easeOut(t / 0.06) * (1 - smooth((t - a1 - 0.06) / Math.max(0.05, dur - a1 - 0.06)));
       T.bodyY = -0.24 * low; T.bodyZ = -0.12 * low; T.torsoX = 0.72 * low; T.torsoZ = -0.12 * low; T.headX = -0.42 * low; T.mouth = 0.6 * k; T.capeX = 1; T.hatS = -0.06 * low;
       this.foot(0, 0.12, -0.02, { pitch: 0.5 * low, yaw: 0.5, knee: 1.3, tag: 'sweep', fast: true });
-      const w = low * (1 - back * 0.6); this.foot(1, lerp(0.17, 0.62, w), lerp(0, 0.12, w), { y: 0.03 * w, pitch: -0.5 * w, yaw: 1.1 * w, knee: 0.5, tag: 'sweep', fast: true });
+      const w = low * (1 - back * 0.6); T.bootR = 0.45 * w; this.foot(1, lerp(0.17, 0.62, w), lerp(0, 0.12, w), { y: 0.03 * w, pitch: -0.5 * w, yaw: 1.1 * w, knee: 0.5, tag: 'sweep', fast: true });
       for (const j of [0, 1]) this.hand(j, 0.24, 0.12, 0.36, { k: low, space: 'foot', tag: 'floor', fast: true, dir: _a.set(-SG[j] * 0.3, -0.35, 1), palm: _b.set(0, -1, 0) });
       this.m.direct = { spinY: TAU * (u < 1 ? u * (2 - u) * 0.35 + u * 0.65 : 1), bodyY: T.bodyY }; if (u >= 1) this.m.direct.spinY = 0;
     } else if (st === 'slidekick') { // feet first, laid right back, one mitten dragging
       const lie = easeOut(t / 0.07) * (1 - smooth((t - a1 - 0.02) / Math.max(0.05, dur - a1 - 0.02))), wob = Math.sin(this.m.time * 26) * 0.015;
-      T.bodyY = (-0.27 + wob * 0.4) * lie; T.bodyZ = -0.12 * lie; T.torsoX = -0.62 * lie; T.torsoY = 0.32 * lie; T.headX = 0.42 * lie; T.headY = -0.25 * lie; T.capeX = 0.7; T.mouth = 0.8 * lie; T.hatS = 0.06 * lie;
+      T.bodyY = (-0.27 + wob * 0.4) * lie; T.bodyZ = -0.12 * lie; T.torsoX = -0.62 * lie; T.torsoY = 0.32 * lie; T.headX = 0.42 * lie; T.headY = -0.25 * lie; T.capeX = 0.7; T.mouth = 0.8 * lie; T.hatS = 0.06 * lie; T.bootR = 0.5 * lie;
       this.foot(1, 0.12, lerp(0.05, 0.57, lie), { y: 0.05 * lie, pitch: -1.0 * lie, yaw: 0.02, tag: 'slide', fast: true }); this.foot(0, 0.2, 0.16 * lie, { y: 0.02, pitch: 0.15, yaw: 0.6, knee: 1.3, tag: 'slide' });
       this.hand(0, 0.4, 0.13, -0.42, { k: lie, space: 'foot', tag: 'floor', dir: _a.set(-0.4, -0.45, -0.8), palm: _b.set(0, -1, 0) }); this.arm(1, -1.25 * lie, 0.95, 0.5);
     } else if (st === 'runpunch') { // everything behind one fist, back leg stretched out
@@ -652,6 +659,39 @@ export class LadAnim {
       this.hand(0, lerp(0.42, 0.24, k), lerp(0.72, 0.98, k), lerp(-0.2, 1.0, k), { tag: 'jab', fast: true, dir: _a.set(0, 0.0, 1), palm: _b.set(0.4, -1, 0), pole: _pole.set(-1, -0.3, -0.4) });
       this.arm(1, 1.05 * k, 0.55, 0.7); this.foot(1, 0.15, lerp(0, 0.36, k), { pitch: -0.2 * k, tag: 'lunge', fast: true }); this.foot(0, 0.16, lerp(0, -0.5, k), { pitch: 0.95 * k, yaw: 0.3, tag: 'lunge', fast: true });
       m_direct(this.m, 'torsoY', T.torsoY, k > 0.05); m_direct(this.m, 'flipX', T.flipX, k > 0.05);
+    } else if (st === 'standkick') { // knee up, then the boot shoots out at chest height; the other foot stays where it is
+      const up = easeOut(t / (a0 * 0.75)), out2 = easeOut((t - a0 * 0.35) / (a0 * 0.75)), k2 = out2 * (1 - back), hold = up * (1 - back), g = SG[1];
+      T.bodyY = -0.03 * hold; T.bodyZ = -0.07 * k2; T.torsoX = lerp(0.12, -0.34, k2) * hold; T.torsoY = 0.45 * k2; T.headX = 0.25 * k2; T.headY = -0.4 * k2; T.mouth = 0.6 * k2; T.capeX = 0.6; T.bootR = 0.85 * k2;
+      this.foot(0, 0.12, -0.04, { yaw: 0.45, pitch: 0.12 * k2, tag: 'fight' });
+      this.foot(1, lerp(0.17, 0.4, hold), lerp(lerp(-0.04, 0.24, up), 0.62, out2) * (1 - back), { y: lerp(lerp(0, 0.34, up), 0.52, out2) * (1 - back), pitch: -1.05 * k2, yaw: 0.02, tag: 'kick', fast: true });
+      this.arm(0, -1.15 * hold, 0.45, 1.0); this.arm(1, 0.65 * k2, 0.75, 0.5); m_direct(this.m, 'torsoX', T.torsoX, k2 > 0.05);
+    } else if (st === 'burstkick') { // off the ground and flat behind one big boot
+      const fly = easeOut(t / 0.06) * (1 - smooth((t - a1 + 0.02) / Math.max(0.05, dur - a1))), wob = Math.sin(this.m.time * 30) * 0.02;
+      T.flipX = -0.62 * fly; T.bodyY = (0.05 + wob) * fly; T.bodyZ = 0.12 * fly; T.torsoX = 0.16 * fly; T.torsoY = 0.5 * fly; T.headX = 0.42 * fly; T.headY = -0.45 * fly; T.mouth = 0.95 * fly; T.capeX = 1.4 * fly; T.bootR = 1.0 * fly;
+      if (fly > 0.12) { this.leg(1, -0.98, 0.04, 0.2, -0.5); this.leg(0, -1.0, 1.95, 0.16, 0.45, 0.3); } else this.stand(0.17, -0.04, 0.05);
+      this.arm(1, 0.85 * fly, 0.7, 0.35); this.arm(0, -0.75 * fly, 0.85, 1.0);
+      m_direct(this.m, 'flipX', T.flipX, fly > 0.05); m_direct(this.m, 'legRX', T.legRX, fly > 0.12); m_direct(this.m, 'kneeR', T.kneeR, fly > 0.12);
+    } else if (st === 'downpunch') { // up on his toes with the fist far over his hat, then straight down into the ground
+      const wind = easeOut(t / (a0 * 0.6)) * (1 - smooth((t - a0 * 0.62) / (a0 * 0.4))), slam = smooth((t - a0 * 0.62) / (a0 * 0.42)), hold = slam * (1 - back), g = SG[1];
+      T.bodyY = 0.15 * wind - 0.25 * hold; T.bodyZ = -0.08 * wind + 0.12 * hold; T.torsoX = -0.38 * wind + 0.82 * hold; T.torsoY = (0.3 * wind - 0.5 * hold) * g; T.headX = 0.2 * wind - 0.55 * hold; T.mouth = 0.3 + 0.7 * hold; T.capeX = 1.2 * hold; T.hatS = 0.1 * wind - 0.1 * hold; T.fistR = 0.45 * wind + 1.05 * hold;
+      const a = lerp(2.05, -0.42, slam), R = lerp(0.62, 0.8, bump(slam)); // over the top in one arc
+      this.hand(1, lerp(0.3, 0.2, slam), lerp(0.95 + Math.sin(a) * R, 0.8, back), lerp(0.12 + Math.cos(a) * R, 0.2, back), { space: 'foot', tag: 'hook', fast: true, dir: _a.set(0, Math.sin(a - 1.0 * slam), Math.cos(a - 1.0 * slam) + 0.05), palm: _b.set(0, -Math.cos(a), Math.sin(a)), pole: _pole.set(1, 0.1, -0.4) });
+      this.arm(0, lerp(-0.9 * wind, 0.9, hold), 0.7, 0.8);
+      const e2 = easeOut(t / 0.08) * (1 - back); this.foot(0, 0.2, 0.24 * e2, { yaw: 0.1, pitch: 0.5 * wind, tag: 'fight', fast: true }); this.foot(1, 0.2, -0.18 * e2, { yaw: 0.45, pitch: 0.5 * wind + 0.5 * hold, tag: 'fight', fast: true });
+      m_direct(this.m, 'torsoX', T.torsoX, true); m_direct(this.m, 'bodyY', T.bodyY, true); m_direct(this.m, 'torsoY', T.torsoY, true);
+    } else if (st === 'flipkick' || st === 'backkick') { // one long leg goes round like the hand of a clock: front, over his head, behind
+      const air = st === 'backkick', u = sat((t - 0.015) / (a1 + 0.03)), e2 = u * 0.72 + 0.28 * smooth(u), open = bump(Math.min(1, u * 1.02)) ** 0.4;
+      if (air && this.bkS !== S) { this.bkS = S; const c = wrapAngle(this.m.cur.flipX); this.bk0 = c > 0 ? c - TAU : c; } // on from wherever the backflip has got to
+      const from = air ? this.bk0 : 0, turn = from + (-TAU * (air && from < -2.2 ? 2 : 1) - from) * e2;
+      this.m.direct = { flipX: u >= 1 ? 0 : turn, bodyY: air ? 0 : 0.3 * bump(u) };
+      T.torsoX = -0.2 * open; T.headX = -0.25 * open; T.mouth = 0.3 + 0.6 * open; T.capeX = 1; T.bootR = 0.95 * open; T.bootL = 0.3 * open;
+      if (u > 0.02 && u < 0.97) { this.leg(1, -1.25 * open, 0.05, 0.05, -0.2); this.leg(0, -0.35 * open, 0.9 * open, 0.12, 0.5); m_direct(this.m, 'legRX', T.legRX, true); }
+      else if (!air) this.stand(0.18, 0.04, -0.05);
+      this.arms(lerp(0, -0.5, open), lerp(0.3, 1.35, open), 0.25); if (u >= 1) { if (air) this.airPose(p, T, st); else T.bodyY = -0.1 * bump((t - a1) / Math.max(0.05, dur - a1)); }
+    } else if (st === 'flykick') { // laid out on his back in the air, both boots first, one a little ahead
+      const k2 = easeOut(t / 0.07), nose = clamp(this.vy * 0.03, -0.35, 0.3), f = Math.sin(this.m.time * 22) * 0.05;
+      T.flipX = (-1.08 - nose) * k2; T.torsoX = 0.22 * k2; T.headX = 0.72 * k2; T.headY = 0; T.mouth = 0.9; T.capeX = 1.4; T.bootR = 0.75 * k2; T.bootL = 0.5 * k2; T.bodyY = -0.12 * k2;
+      this.leg(1, -0.42, 0.04, 0.08, -0.55); this.leg(0, -0.12 + f, 0.32, 0.08, -0.4); this.arm(0, -0.35 + f, 0.95, 0.35); this.arm(1, -0.35 - f, 0.95, 0.35); m_direct(this.m, 'flipX', T.flipX, true);
     } else { // spin punch: wound up like a spring, then a whole turn into one fist
       const air = st === 'airwhirl', u = sat(t / a1), coil = bump(u / 0.62), go = smooth((u - 0.3) / 0.7), big = go * (1 - back), g = SG[0], end = 1 - smooth((t - dur + 0.08) / 0.08);
       T.bodyY = (-0.16 * coil + 0.03 * big) * (air ? 0.3 : 1); T.torsoX = 0.16 * coil + 0.1 * big; T.torsoY = (lerp(1.0 * coil, -1.0, go) * g) * (1 - back); T.torsoZ = -0.14 * big * g; T.headY = -T.torsoY * 0.7; T.headX = -0.1; T.bodyZ = 0.08 * big; T.mouth = 0.4 + 0.6 * big; T.capeX = 1.3; T.fistL = 1.1 * Math.max(coil * 0.4, big);
@@ -711,7 +751,7 @@ export class LadAnim {
       const n = N[j], hip = m.legs[j], L = legs[j], f = this.feet[j]; _q.setFromEuler(_e.set(C['leg' + n + 'X'], C['leg' + n + 'Y'], C['leg' + n + 'Z'], 'XZY')); let bend = C['knee' + n], st = 1, wf = 0;
       if (this.blend(f, dt, 1)) { wf = f.w; _v.copy(f.last).sub(this.hip[j]); _v.sub(m.bodyG.position); _v.y -= PIV; within(_v, L.length * LIMB_MAX * TAUT, _w.set(0, 1, 0), !f.slip); reach(L, _v, f.pole, RES); _q.slerp(RES.q, wf); bend = lerp(bend, RES.bend, wf); st = Math.min(LIMB_MAX, lerp(1, RES.stretch, wf)); }
       hip.quaternion.copy(_q); L.set(bend, st); _q2.setFromEuler(_e.set(L.tilt + C['foot' + n + 'X'], C['foot' + n + 'Y'], 0, 'XYZ'));
-      if (wf) _q2.slerp(_qc.copy(_q).invert().multiply(_qa.setFromEuler(_e.set(f.lp, f.ly, 0, 'YXZ'))), wf); m.boots[j].quaternion.copy(_q2);
+      if (wf) _q2.slerp(_qc.copy(_q).invert().multiply(_qa.setFromEuler(_e.set(f.lp, f.ly, 0, 'YXZ'))), wf); m.boots[j].quaternion.copy(_q2); m.boots[j].scale.setScalar(1 + Math.max(0, C['boot' + n]));
     }
     let world = false;
     for (const j of [0, 1]) {

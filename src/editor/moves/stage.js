@@ -19,6 +19,8 @@ const slab = (x, z, w, d, top = 0, h = 1) => P('terrain_block', [x, top - h, z],
 const foe = (z, x = 0) => P('enemy_walker', [x, 0, z], [1, 1, 1], { behavior: 'stand', speed: 0, chase: false, patrol: 0 });
 const SETS = {
   foes: () => [slab(0, 34, 8, 120), foe(3.4)],
+  pair: () => [slab(0, 34, 8, 120), foe(3.4), foe(1.0)],
+  line: () => [slab(0, 34, 8, 120), foe(3.4), foe(4.6, 0.5), foe(5.6, -0.4)],
   ring: () => [slab(0, 34, 8, 120), foe(3.5), foe(2.2, 1.1), foe(2.3, -1.1)],
   flat: () => [slab(0, 34, 8, 120)],
   walls: () => [slab(0, 6, 10, 30), slab(0, 9.4, 8, 3, 12, 12), slab(0, 2.2, 8, 3, 12, 9.4)],
@@ -43,6 +45,9 @@ function scripted(real) {
 
 // ---------------------------------------------------------------- scripts (generators: one yield = one frame)
 // a = { p: player, i: input, go(z), tap(key), hold(key), up(key), wait(s), until(fn, max) }
+// up to the foe and tough enough for a whole combo; then the presses of one, each in time (R attack, S crouch + attack)
+function* near(a) { for (const e of a.p.ctx.worldRef.entities) if (e.isEnemy) e.hp = Math.max(e.hp, 4); a.go(1); yield* a.until(() => a.p.pos.z > 2.1, 1); a.go(0); yield* a.wait(0.25); }
+function* combo(a, seq) { for (const c of seq) { if (c === 'S') a.hold('crouch'); a.tap('attack'); yield* a.wait(0.05); a.up('crouch'); yield* a.wait(c === 'S' ? 0.31 : 0.26); } }
 function* runUp(a, s = 0.55) { a.go(1); yield* a.wait(s); }
 function* hop(a) { a.hold('jump'); yield* a.until(() => !a.p.grounded, 0.3); }
 function* fly(a) { yield* a.until(() => a.p.vel.y < 3, 1); a.up('jump'); }
@@ -80,7 +85,14 @@ export const SHOWS = {
   climb: { set: 'climb', *run(a) { a.go(1); yield* a.wait(3); a.allUp(); yield* a.wait(0.4); } },
   run: { set: 'flat', *run(a) { yield* a.wait(0.3); a.go(1); yield* a.wait(0.07); a.go(0); yield* a.wait(0.08); a.go(1); a.hold('run'); yield* a.wait(1.2); a.allUp(); yield* a.wait(0.6); } },
   punch: { set: 'flat', *run(a) { for (let k = 0; k < 2; k++) { yield* a.wait(0.5); a.tap('attack'); } yield* a.wait(0.7); } },
-  punchCombo: { set: 'flat', *run(a) { yield* a.wait(0.35); for (let k = 0; k < 3; k++) { a.tap('attack'); yield* a.wait(0.22); } yield* a.wait(0.8); } },
+  punchCombo: { set: 'flat', *run(a) { yield* a.wait(0.35); yield* combo(a, 'RRR'); yield* a.wait(0.8); } },
+  standKick: { set: 'foes', *run(a) { yield* near(a); yield* combo(a, 'RS'); yield* a.wait(1); } },
+  burstKick: { set: 'line', *run(a) { yield* near(a); yield* combo(a, 'RRS'); yield* a.wait(1.4); } },
+  downPunch: { set: 'foes', *run(a) { yield* near(a); yield* combo(a, 'RSR'); yield* a.wait(1.8); } },
+  flipKick: { set: 'pair', *run(a) { yield* near(a); yield* combo(a, 'RSS'); yield* a.wait(1.4); } },
+  flyKick: { set: 'foes', *run(a) { yield* a.wait(0.3); a.tap('action'); a.tap('attack'); yield* a.wait(1.7); } },
+  backKick: { set: 'pair', *run(a) { yield* near(a); a.hold('crouch'); yield* a.wait(0.12); a.hold('jump'); yield* a.until(() => a.p.state === 'backflip', 0.3); yield* a.wait(0.06); a.tap('attack'); yield* a.wait(0.2); a.allUp(); yield* a.until(() => a.p.grounded, 2); yield* a.wait(0.8); } },
+  runStop: { set: 'flat', *run(a) { yield* a.wait(0.3); a.go(1); a.hold('run'); yield* a.wait(0.9); a.allUp(); yield* a.wait(1); } },
   airPunch: { set: 'flat', *run(a) { yield* TAKEOFF.jump(a); yield* a.wait(0.12); a.tap('attack'); yield* a.wait(0.2); a.tap('attack'); yield* land(a); } },
   sweepKick: { set: 'ring', *run(a) { a.go(1); yield* a.until(() => a.p.pos.z > 1.9, 1); a.go(0); yield* a.wait(0.25); a.hold('crouch'); yield* a.wait(0.12); a.tap('attack'); yield* a.wait(0.3); a.up('crouch'); yield* a.wait(1.2); } },
   spinPunch: { set: 'foes', *run(a) { a.go(1); yield* a.until(() => a.p.pos.z > 2.1, 1); a.go(0); yield* a.wait(0.2); a.tap('attack'); a.spin(); yield* a.wait(1.7); } },
@@ -98,7 +110,7 @@ export const SHOWS = {
   swimDash: { set: 'pool', *run(a) { a.go(1); yield* a.wait(0.9); a.hold('crouch'); yield* a.wait(0.8); a.up('crouch'); a.spin(); yield* a.wait(1.2); a.allUp(); yield* a.wait(0.3); } },
 };
 // the moment a move looks most like itself: [controller state or a test, frames after it starts]
-const SHOT = { sweepKick: ['sweep', 10], spinPunch: ['whirl', 13], slideKick: ['slidekick', 9], runPunch: ['runpunch', 8], grabFoe: [(p) => !!p.loadout?.carry?.item, 26], run: [(p) => p.sprinting, 12], punch: [(p) => !!p.punch, 5], punchCombo: [(p) => p.punch?.n === 3, 8], airPunch: [(p) => !!p.punch && !p.grounded, 5], weaponSpin: [(p) => p.state === 'spin' && !!p.loadout?.wantsAttack?.(), 9], jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
+const SHOT = { standKick: ['standkick', 8], burstKick: ['burstkick', 9], downPunch: ['downpunch', 12], flipKick: ['flipkick', 10], flyKick: ['flykick', 10], backKick: ['backkick', 10], runStop: ['brake', 9], sweepKick: ['sweep', 10], spinPunch: ['whirl', 13], slideKick: ['slidekick', 9], runPunch: ['runpunch', 8], grabFoe: [(p) => !!p.loadout?.carry?.item, 26], run: [(p) => p.sprinting, 12], punch: [(p) => !!p.punch, 5], punchCombo: [(p) => p.punch?.n === 3, 8], airPunch: [(p) => !!p.punch && !p.grounded, 5], weaponSpin: [(p) => p.state === 'spin' && !!p.loadout?.wantsAttack?.(), 9], jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
   airSpin: ['airspin', 5], dive: ['dive', 9], groundPound: ['pound', 12], poundJump: ['poundjump', 14], twirl: ['twirl', 20], spin: ['spin', 6], wallKick: ['walljump', 5], ledgeGrab: ['ledge', 14], climb: ['ladder', 30], climbLeap: [(p) => p.state !== 'ladder' && !p.grounded && p.pos.y > 1.5, 7],
   swimDash: ['swim', 112], waterJump: [(p) => p.state !== 'swim' && p.pos.z > 6 && p.vel.y > 2, 7] };
 const FROM_RUN = {
@@ -167,7 +179,7 @@ export async function createStage(canvas, app, who = 'lad') { // who: which hero
     try { p.respawn?.(new THREE.Vector3(0, 0.02, 0), 0); } catch (e) { p.teleport(new THREE.Vector3(0, 0.02, 0), 0); } p.iframes = 0; p.chain = 0;
     gen = null; rest = 18; fresh = true;
   }
-  const again = () => (/^(foes|ring)$/.test(show.set) ? build() : restart()); // beaten foes have to come back too
+  const again = () => (/^(foes|ring|pair|line)$/.test(show.set) ? build() : restart()); // beaten foes have to come back too
   function tick() {
     if (rest > 0) { if (--rest === 0) gen = show.run(api); }
     else if (gen) { for (const t of api.tapped) if (--t[1] <= 0) input.up(t[0]); api.tapped = api.tapped.filter((t) => t[1] > 0); let r; try { r = gen.next(); } catch (e) { console.error('[moves stage]', id, e); r = { done: true }; } if (r.done) { again(); return; } }

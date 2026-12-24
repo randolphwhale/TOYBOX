@@ -75,7 +75,7 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
 // ------------------------------------------------------------------------------------------------ punches
 {
   const S = stage(), { p } = S; const seen = [];
-  S.run(70, (f) => { if (f % 8 === 0 && f < 40) S.mouse(2); if (f % 8 === 3) S.mouse(2, false); if (p.punch && seen.at(-1) !== p.punch.n) seen.push(p.punch.n); });
+  S.run(70, (f) => { if (f % 16 === 0 && f < 40) S.mouse(2); if (f % 16 === 3) S.mouse(2, false); if (p.punch && seen.at(-1) !== p.punch.n) seen.push(p.punch.n); });
   ok(seen.slice(0, 3).join() === '1,2,3', 'left, right, left hook', seen.join()); ok(!S.moves.includes('spin'), 'right button never spins empty-handed');
   S.run(40); seen.length = 0; S.click(2); S.run(1); ok(p.punch?.n === 1, 'a pause starts again at the left'); S.run(60); ok(!p.punch, 'the punch ends'); clean(S, 'punching');
   S.moves.length = 0; S.click(0); ok(p.state === 'spin', 'left button spins', p.state); S.run(40);
@@ -86,14 +86,14 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   let hits = []; if (foe) { const o = foe.onHit; foe.onHit = function (h, c) { hits.push(h); return o.call(this, h, c); }; }
   S.p.yaw = 0; S.click(2); S.run(12); ok(foe && hits.length === 1 && hits[0].kind === 'blunt' && hits[0].punch === 1 && hits[0].damage === 1, 'a punch lands once on a foe in front', JSON.stringify(hits.map((h) => [h.kind, h.damage, h.punch])));
   { const U = stage([P('enemy_walker', [0, 0, 1.2], { behavior: 'stand', speed: 0, hp: 9 })]), e = U.w.entities.find((x) => x.isActor && !x.isPlayer); const got = []; const o = e.onHit; e.onHit = function (h, c) { got.push([h.punch, h.launch]); return o.call(this, { ...h, damage: 0.01 }, c); };
-    U.p.yaw = 0; let top = 0; for (let k = 0; k < 3; k++) { U.click(2); U.run(11, () => { top = Math.max(top, e.pos.y); if (V) console.log(k, U.p.punch?.n, f2(U.p.punch?.t || 0), 'lad', f2(U.p.pos.z), 'foe', f2(e.pos.z), f2(e.pos.y), 'stop', f2(e.stopT || 0), 'inv', e.invT, e.invuln, e.iframes, U.p.yaw.toFixed(2)); }); } U.run(40, () => { top = Math.max(top, e.pos.y); });
+    U.p.yaw = 0; let top = 0; for (let k = 0; k < 3; k++) { U.click(2); U.run(14, () => { top = Math.max(top, e.pos.y); if (V) console.log(k, U.p.punch?.n, f2(U.p.punch?.t || 0), 'lad', f2(U.p.pos.z), 'foe', f2(e.pos.z), f2(e.pos.y), 'stop', f2(e.stopT || 0), 'inv', e.invT, e.invuln, e.iframes, U.p.yaw.toFixed(2)); }); } U.run(40, () => { top = Math.max(top, e.pos.y); });
     ok(got.map((g) => g[0]).join() === '1,2,3' && got[2][1] > 5 && top > 0.5, 'left, right and upper hook all land, and the third lifts the foe', JSON.stringify(got) + ' rose ' + f2(top) + ' m'); }
   const far = stage([P('enemy_walker', [0, 0, 3.4], { behavior: 'stand', speed: 0 })]); const f2e = far.w.entities.find((e) => e.isActor && !e.isPlayer); let k = 0; if (f2e) { const o = f2e.onHit; f2e.onHit = function (h, c) { k++; return o.call(this, h, c); }; f2e.speed = 0; }
   far.p.yaw = 0; far.click(2); far.run(10); ok(k === 0, 'it does not land from three metres');
   const jumpFar = (punch) => { const A = stage(); A.key('KeyW'); A.run(40); const z = A.p.pos.z; A.key('Space'); A.run(6); if (punch) A.click(2); A.run(1); while (!A.p.grounded) A.run(1); return [A.p.pos.z - z, A]; };
   const [d0] = jumpFar(false), [d1, A] = jumpFar(true); ok(A.moves.includes('airPunch') && Math.abs(d0 - d1) < 0.15, 'an air punch adds no distance', `${f2(d0)} ${f2(d1)}`);
   const off = stage([], { moves: { punch: false } }); off.click(2); off.run(2); ok(!off.p.punch && off.p.state === 'spin', 'with punches off, attack spins', off.p.state);
-  const one = stage([], { moves: { punchCombo: false } }); let top = 0; one.run(90, (f) => { if (f % 8 === 0) one.mouse(2); if (f % 8 === 3) one.mouse(2, false); top = Math.max(top, one.p.punch?.n || 0); }); ok(top === 1, 'without the combo only the left punches', top);
+  const one = stage([], { moves: { punchCombo: false } }); let top = 0; one.run(90, (f) => { if (f % 16 === 0) one.mouse(2); if (f % 16 === 3) one.mouse(2, false); top = Math.max(top, one.p.punch?.n || 0); }); ok(top === 1, 'without the combo only the left punches', top);
 }
 // ------------------------------------------------------------------------------------------------ weapon + spin
 {

@@ -1,6 +1,7 @@
 import { movementGuide } from './hud/movementGuide.js';
 import {storyFor,openBook} from './StoryBook.js';
 import { h } from '../editor/dom.js';
+import { moveLabel } from '../play/player/moveset.js';
 import { PhotoMode } from './photo.js';
 import { openControls } from './ControlsPanel.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
@@ -34,8 +35,13 @@ const FOOT_KEYS = [['Move', ['up', 'left', 'down', 'right'], ''], ['Run', ['run'
 const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['left', 'right'], '/'], ['Hop / rise', ['jump']], ['Special / descend', ['crouch']], ['Use / fire', ['attack']],
   ['Trick', ['trick']], ['Horn', ['whistle']], ['Look back', ['lookBack']], ['Get out', ['action']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
   ['Zoom', ['zoomIn', 'zoomOut'], '/'], ['Retry (hold)', ['respawn'], '', 'global'], ['Editor', ['backToEditor'], '', 'global']];
+// The Attacks page: [move id (player/moveset.js), steps, a word in front]; a step is the actions pressed together. Moves the maker took away are left out.
+const R = ['attack'], S = ['crouch', 'attack'];
+const COMBOS = [['punchCombo', [R, R, R], 'Upper hook'], ['burstKick', [R, R, S]], ['downPunch', [R, S, R]], ['flipKick', [R, S, S]]];
+const SINGLES = [['spinPunch', [['spin', 'attack']]], ['sweepKick', [S], 'Sweep, standing'], ['slideKick', [S], 'Slide, moving'], ['runPunch', [R], 'Punch, running'], ['flyKick', [['action', 'attack']]],
+  ['airPunch', [['jump'], R]], ['backKick', [['crouch', 'jump'], R]], ['spin', [['spin']], 'Spin'], ['grabFoe', [['action']], 'Pick up a foe'], ['grabFoe', [R], 'Throw it']];
 const FAMILY_NAME = { km: 'Keys + mouse', th: 'Two hands on keys', pad: 'Gamepad' };
-const TITLES = { main: 'Paused', options: 'Options', sound: 'Sound', extras: 'Extras', muts: 'Mutators' }, PARENT = { options: 'main', extras: 'main', sound: 'options', moves: 'options', muts: 'extras' };
+const TITLES = { main: 'Paused', options: 'Options', sound: 'Sound', extras: 'Extras', muts: 'Mutators', attacks: 'Attacks' }, PARENT = { attacks: 'main', options: 'main', extras: 'main', sound: 'options', moves: 'options', muts: 'extras' };
 export class PauseOverlay {
   constructor(root, handlers = {}) {
     this.root = root || document.body; this.handlers = handlers; this.photo = new PhotoMode(this.root); this.page = 'main'; this.from = {}; this.all = [];
@@ -48,7 +54,7 @@ export class PauseOverlay {
     // Lad's own things, when this level has them
     this.mapBtn = B('pause-map', 'Map', () => this.openMap()); this.journalBtn = B('pause-journal', 'Journal', () => this.openJournal());
     this.wearBtn = B('pause-wardrobe', 'Wardrobe', () => { this.resume(); this.app()?.world?.ctx?.wardrobe?.open(); }); this.storyBtn = B('', 'Story', () => openBook(this));
-    this.ctrlBtn = B('pause-ctrl', 'Controls', () => this.openControls()); this.movesBtn = B('pause-moves', 'Moves', to('moves')); this.volBtn = B('pause-volbtn', 'Sound', to('sound'));
+    this.ctrlBtn = B('pause-ctrl', 'Controls', () => this.openControls()); this.movesBtn = B('pause-moves', 'Moves', to('moves')); this.atkBtn = B('pause-attacks', 'Attacks', to('attacks')); this.volBtn = B('pause-volbtn', 'Sound', to('sound'));
     this.setBtn = B('pause-settings', 'Settings', () => this.openSettings()); // the unified Settings screen (src/front/settings.js, App.openSettings)
     this.sndBtn = B('pause-snd', 'Sound', () => { sfx.setMuted(!sfx.muted); this.paintSound(); }, { on: () => !sfx.muted });
     this.levels = LEVELS.map(([k, label]) => { const b = B('pause-level', label, () => {}, { level: () => mixer[k], set: (v) => { mixer.set(k, Math.round(v * 20) / 20); this.paintSound(); const t = performance.now(); if (k !== 'music' && t - (this._blip || 0) > 120) { this._blip = t; sfx.play(k === 'ui' ? 'ui_slider' : 'pickup', { bus: k === 'ui' ? 'ui' : 'sfx' }); } } }); b.setAttribute('role', 'slider'); return b; });
@@ -70,7 +76,7 @@ export class PauseOverlay {
     this.card.addEventListener('mousemove', (e) => { const b = e.target.closest?.('button'); if (!b) return; for (let r = 0; r < this.navRows.length; r++) { const c = this.navRows[r].indexOf(b); if (c >= 0 && (r !== this.cur[0] || c !== this.cur[1])) this.focusAt(r, c); } });
     const slide = (e) => { const b = this.levels.find((x) => x === (this._drag || e.target)), s = b?.strand; if (!s) return; const r = b.getBoundingClientRect(); b.o.set(Math.max(0, Math.min(1, (e.clientX - r.left - s.x) / s.w))); return b; };
     this.card.addEventListener('pointerdown', (e) => { this._drag = null; this._drag = slide(e) || null; if (this._drag) e.preventDefault(); }); addEventListener('pointermove', (e) => { if (this._drag) slide(e); }); addEventListener('pointerup', () => { this._drag = null; });
-    onGlyphChange(() => { if (this.visible) this.renderKeys(); });
+    onGlyphChange(() => { if (this.visible) { if (this.page === 'attacks') this.listAttacks(); else this.renderKeys(); } });
     // keyboard: capture + stop so menu keys never reach the game's input
     this.navKeys = createKeyState(null);
     const handle = (e, down) => {
@@ -139,10 +145,10 @@ export class PauseOverlay {
       case 'sound': return [[this.sndBtn], ...this.levels.map((b) => [b]), back];
       case 'extras': return [[this.photoBtn], this.mayMutate() && [this.mutBtn], this.inGame() ? [this.editBtn] : this.app()?.canRecordGhost && [this.ghostBtn], this.assist().offer && [this.assistBtn], back].filter(Boolean);
       case 'muts': return [0, 2, 4, 6].map((i) => this.mutChips.slice(i, i + 2)).concat([[this.goBtn], back]);
-      case 'moves': return [back];
+      case 'moves': case 'attacks': return [back];
       default: {
         const own = [this.quest() && this.mapBtn, this.rpg() && this.journalBtn, this.mayChange() && this.wearBtn, storyFor(this.app()) && this.storyBtn].filter(Boolean);
-        return [this.resumeBtn, this.assist().skip && this.skipBtn, this.restartBtn, this.optBtn, this.extraBtn, this.exitBtn].filter(Boolean).map((b, i) => (own[i] ? [b, own[i]] : [b]));
+        return [this.resumeBtn, this.app()?.world?.level?.settings?.attackList && this.atkBtn, this.assist().skip && this.skipBtn, this.restartBtn, this.optBtn, this.extraBtn, this.exitBtn].filter(Boolean).map((b, i) => (own[i] ? [b, own[i]] : [b]));
       }
     }
   }
@@ -150,7 +156,7 @@ export class PauseOverlay {
   open(page, back = false) {
     if (page === 'muts') { const cur = (this.app()?.world?.level?.settings || {}).mutators; this.mutSel = new Set(Array.isArray(cur) ? cur : []); }
     const f = this.focused(); f?.classList.remove('nav-focus'); if (!back) this.from[page] = f; const last = back ? this.from[this.page] : null;
-    this.page = page; if (page === 'moves') this.renderKeys(); this.navRows = this.baseRows(); this._turn = performance.now();
+    this.page = page; if (page === 'moves') this.renderKeys(); if (page === 'attacks') this.listAttacks(); this.navRows = this.baseRows(); this._turn = performance.now();
     const on = new Set(this.navRows.flat()); for (const b of this.all) b.classList.toggle('tb-hidden', !on.has(b));
     const r = Math.max(0, this.navRows.findIndex((x) => x.includes(last))); this.focusAt(r, Math.max(0, this.navRows[r].indexOf(last)));
   }
@@ -195,6 +201,12 @@ export class PauseOverlay {
     this.movesTitle = guide?.title || (ctx === 'vehicle' ? 'Riding' : 'On foot'); this.keysHead.textContent = `${this.movesTitle} · ${FAMILY_NAME[fam] || ''}`;
     this.keys.replaceChildren(...this.moves.map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.keys.map((k) => k.label).join(m.join ? ` ${m.join} ` : ' ') + (m.twice ? ' ×2' : ''))))); this._msig = this.keys.textContent;
   }
+  listAttacks() {
+    const p = this.app()?.world?.player, row = ([id, steps, name]) => ({ label: name || moveLabel(id), steps: steps.map((s) => s.map((a) => glyphInfo(a, { context: 'foot' }))) }), can = ([id]) => p?.moveEnabled?.(id) !== false;
+    this.combos = COMBOS.filter(can).map(row); this.singles = SINGLES.filter(can).map(row);
+    this.keysHead.textContent = 'Combos: press again each time a blow lands';
+    this.keys.replaceChildren(...[...this.combos, ...this.singles].map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.steps.map((s) => s.map((k) => (k.code === 'Mouse2' ? 'right mouse' : k.code === 'Mouse0' ? 'left mouse' : k.label)).join(' + ')).join(', '))))); this._msig = this.keys.textContent;
+  }
   resume() { this.hide(); this.handlers.onResume?.(); }
   show() {
     if (this.photo?.active) return; this.mutSel = new Set();
@@ -217,8 +229,8 @@ export class PauseOverlay {
   get visible() { return !this.el.classList.contains('tb-hidden'); }
   // ---- the drawing. Everything is placed in units (one pixel of the picture); a page too tall for a small window is drawn smaller
   _plan(G) {
-    const moves = this.page === 'moves', rows = this.navRows, n = rows.length, two = rows.some((r) => r.length > 1), list = moves ? Math.ceil(this.moves.length / 2) * 23 + 8 : 0;
-    const colW = two ? 212 : moves ? 476 : 214, w = two ? colW * 2 + 12 : colW, small = n > 5 || moves, hat = small ? 44 : 60, top = hat + 38, pitch = moves ? 32 : Math.max(26, Math.min(38, Math.floor((G.H - top - 44) / n)));
+    const attacks = this.page === 'attacks', moves = this.page === 'moves' || attacks, rows = this.navRows, n = rows.length, two = rows.some((r) => r.length > 1), list = attacks ? (this.combos.length + Math.ceil(this.singles.length / 2)) * 25 + 44 : moves ? Math.ceil(this.moves.length / 2) * 23 + 8 : 0;
+    const colW = two ? 212 : attacks ? 580 : moves ? 476 : 214, w = two ? colW * 2 + 12 : colW, small = n > 5 || moves, hat = small ? 44 : 60, top = hat + 38, pitch = moves ? 32 : Math.max(26, Math.min(38, Math.floor((G.H - top - 44) / n)));
     const height = 26 + list + n * pitch + 6, total = top + height + 12, k = Math.min(1, G.H / total, G.W / (w + 34)), x = Math.round((G.W / k - w) / 2), y = Math.round(Math.max(0, (G.H / k - total) / 2)) + top;
     return { moves, rows, two, list, colW, w, hat, pitch, height, k, x, y, size: pitch >= 34 && !two ? 1.3 : pitch >= 30 ? 1.2 : 1.1, at: (r, c) => ({ x: x + c * (colW + 12), y: y + 24 + list + r * pitch }) };
   }
@@ -234,7 +246,7 @@ export class PauseOverlay {
     this.pane.draw(G.W, G.H, [lay, state, this.cur, drop, tip, title, this.kinds, P.moves && this._msig].join('~'), (g) => {
       g.save(); g.scale(P.k, P.k); g.translate(0, drop); const { x, y, w } = P, mid = Math.round(x + w / 2), hw = Math.min(w, 226);
       cloth(g, x, y, w, P.height); dome(g, mid, y - 6, hw - 8, P.hat); pom(g, mid, y - P.hat - 11 - tip, 13); brim(g, mid - hw / 2 - 14, y - 18, hw + 28, 34); drawText(g, title, mid, y - 11, { size: 1.3, weight: 3.3, align: 'center' });
-      if (P.moves) this._drawMoves(g, x, y + 26, w);
+      if (this.page === 'attacks') this._drawAttacks(g, x, y + 26, w); else if (P.moves) this._drawMoves(g, x, y + 26, w);
       P.rows.forEach((row, r) => row.forEach((b, c) => {
         const a = P.at(r, c), on = b === f, bh = Math.min(34, P.pitch - 1), ty = a.y + Math.round((bh - 5 - 14 * P.size) / 2), ink = on ? C.cream : C.ink; if (on) band(g, a.x - (c ? 4 : 12), a.y, P.colW + (c ? 8 : 16), bh);
         const room = (P.two && row.length < 2 ? P.w : P.colW) - 34 - (b.o.on ? 26 : 0) - (b.o.level ? 90 : 0); drawText(g, fitText(b.label, room, { size: P.size }), a.x + 20, ty, { size: P.size, color: ink });
@@ -243,6 +255,15 @@ export class PauseOverlay {
       if (this.kinds && this.page === 'main' && y + P.height + 40 < G.H / P.k) { const t = fitText(this.kinds, G.W - 80), tw = textWidth(t) + 32, ky = Math.round(G.H / P.k) - 30; fill(g, C.shade, rr(mid - tw / 2 + 1, ky + 3, tw, 24, 12)); fill(g, C.tealDark, rr(mid - tw / 2, ky, tw, 24, 12)); fill(g, C.teal, rr(mid - tw / 2, ky, tw, 21, 11)); drawText(g, t, mid, ky + 3, { align: 'center' }); }
       g.restore();
     });
+  }
+  _drawAttacks(g, x, y, w) {
+    const plus = textWidth('+') + 4, then = textWidth('>') + 10, wide = (steps) => steps.reduce((n, s, i) => n + (i ? then : 0) + s.reduce((q, k, j) => q + (j ? plus : 0) + keyWidth(k), 0), 0);
+    const line = (m, cx, Y, col) => { let kx = cx + col - 14 - wide(m.steps); drawText(g, fitText(m.label, kx - cx - 20), cx + 16, Y + 3, { color: C.ink });
+      m.steps.forEach((s, i) => { if (i) { drawText(g, '>', kx + 5, Y + 3, { color: C.soft }); kx += then; } s.forEach((k, j) => { if (j) { drawText(g, '+', kx + 2, Y + 3, { color: C.soft }); kx += plus; } kx += drawKey(g, k, kx, Y); }); }); };
+    if (this.combos.length) drawText(g, 'Combos: press again each time a blow lands', x + 16, y + 1, { color: C.redDark });
+    this.combos.forEach((m, i) => line(m, x, y + 20 + i * 25, w));
+    const Y = y + 20 + this.combos.length * 25 + 16, half = Math.ceil(this.singles.length / 2), col = Math.round(w * 0.46); fill(g, C.shade, rr(x + 16, Y - 11, w - 32, 2, 1));
+    this.singles.forEach((m, i) => line(m, x + (i < half ? 0 : col), Y + (i % half) * 25, i < half ? col : w - col));
   }
   _drawMoves(g, x, y, w) {
     const half = Math.ceil(this.moves.length / 2), col = w / 2;

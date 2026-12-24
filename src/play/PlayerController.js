@@ -374,7 +374,7 @@ export class PlayerController {
       const local=opts.from?{...opts,from:toVec(opts.from).applyQuaternion(this.gravityFrame.inv)}:opts;
       return field.run(this,()=>this.hurt(n,local));
     }
-    if (this.dead || this.invincible || this.iframes > 0) return false;
+    if (this.dead || this.invincible || this.iframes > 0 || this.strike?.def.ghost) return false;
     if (this.mounted?.protectsPlayer) { try { this.mounted.onRiderHurt?.(n, opts); } catch (e) { console.error(e); } return false; }
     try { if (this.loadout?.blocksHit?.(opts)) { this.iframes = 0.35; return false; } } catch (e) {}
     // W3-10: hero signature moves (Brightshield) and suits may turn a hit away ('immune'), count it without losing the suit
@@ -653,6 +653,7 @@ export class PlayerController {
   }
   _fixedUpdate(dt, input, moved) {
     input = input || NULL_INPUT;
+    this._actionDown = !!input.action?.pressed; // before the filter: interact and attack together are the flying kick (fight.js)
     input = this._filterInput(input);
     // Preserve swim, dismount and vehicle controls that share the jump binding.
     if (!this.mounted && this.state!=='swim' && !this.moveEnabled('jump')) {
@@ -714,10 +715,12 @@ export class PlayerController {
     this._waterUpdate(input, null, t);
 
     // action (mount / carry / powerup / roll / dive)
-    if (input.action?.pressed && this.controlLock <= 0) { this._handleAction(input, t); if (this.mounted) { this.ext.set(0, 0, 0); return; } }
+    const flew = this._tryFlyKick(input, t); // interact and attack together
+    if (!flew && input.action?.pressed && this.controlLock <= 0) { this._handleAction(input, t); if (this.mounted) { this.ext.set(0, 0, 0); return; } }
     // spin, and the empty-handed attack (armed attacks belong to the loadout; on a net both buttons belong to climb.js)
     const net = this.climb?.kind === 'net';
-    if (!input.spin || input.oldScheme) { if (input.attack?.pressed && !net && this._unarmed()) this._tryAttack(input, t); }
+    if (flew) this._attackAge(false);
+    else if (!input.spin || input.oldScheme) { if (input.attack?.pressed && !net && this._unarmed()) this._tryAttack(input, t); }
     else if (!net && !this._bothButtons(input, t)) {
       if (input.spin.pressed || this._spinWait > 0) this._spinPressed(input, t);
       if (input.attack?.pressed && this._unarmed()) this._tryPunch(input, t);
@@ -758,6 +761,8 @@ export class PlayerController {
     const fl = this.loadout?.faceLock;
     if (fl != null && this.state !== 'swim' && this.state !== 'wallslide' && this.state !== 'launched') this.yaw = angleApproach(this.yaw, fl, 30 * dt);
 
+    // One bad number in his speed would spread to his pose and the camera and never go away: stop him instead
+    if (!Number.isFinite(this.vel.x + this.vel.y + this.vel.z)) { if (!this._nanSaid) { this._nanSaid = true; console.error('[player] speed is not a number in state ' + this.state); } this.vel.set(0, 0, 0); }
     this._move(dt, input, t);
     this.ext.set(0, 0, 0);
   }
@@ -1022,6 +1027,13 @@ export class PlayerController {
     }
     if (st === 'crouch' || st === 'crouchslide') this.setState(sp > 0.5 ? 'run' : 'idle');
 
+    // skidding to a stop at the end of a run (moves.js _stopRun); it never carries him over a ledge
+    if (st === 'brake') {
+      const ns = Math.max(0, sp - t.runStopDecel * (ice ? 0.3 : 1) * dt);
+      if (w.mag > 0 || ns < 0.4) this.setState(w.mag > 0 ? 'run' : 'idle');
+      else { this.vel.x *= ns / sp; this.vel.z *= ns / sp; this._dustTick(dt, 0.045, 2); this._edgeGuard(dt, t); return; }
+    }
+
     // skid (hard reversal at speed); the side-flip pivot window stays open pivotWindow after it ends (feel.md F1)
     if (st === 'skid') {
       const s0 = sp;
@@ -1148,7 +1160,8 @@ export class PlayerController {
     // gravity
     let g = this.vel.y > 0 ? t.gravityUp : t.gravityDown;
     if (this.state === 'longjump') g = t.longJumpGravity;
-    if (this.state === 'dive') g = t.gravityDown * 0.75;
+    if (this.state === 'dive' || this.state === 'flykick') g = t.gravityDown * 0.75;
+    else if (this.state === 'backkick') g *= 0.6;
     else if (this.state === 'airspin' && this.stateTime < t.airSpinFloat) g *= t.airSpinGravity;
     else if (this.state === 'twirl' && this.vel.y < 0 && input.jump?.held) g *= t.twirlGravity;
     else if (Math.abs(this.vel.y) < t.apexVy && input.jump?.held && APEX_STATES.has(this.state)) g *= t.apexGravity;
@@ -1191,7 +1204,7 @@ export class PlayerController {
     }
     let control = 1;
     if (cs === 'longjump') control = t.longJumpControl;
-    else if (cs === 'dive') control = 0.15;
+    else if (cs === 'dive' || cs === 'flykick') control = 0.15;
     else if (cs === 'hurt' || cs === 'bonk') control = this.controlLock > 0 ? 0 : 0.5;
     else if (cs === 'launched') control = this.controlLock > 0 ? 0 : 0.6;
     else if (cs === 'walljump') control = this.controlLock > 0 ? 0 : 1;
@@ -1207,7 +1220,7 @@ export class PlayerController {
       if (hasB) { this.vel.x -= ab.x; this.vel.z -= ab.z; }
       this._accelH(dt, w, maxS, t.airAccel * control, w.mag > 0 ? t.airDecel * control * 0.5 : t.airDecel * control, t.airAccel * control);
       if (hasB) { this.vel.x += ab.x; this.vel.z += ab.z; }
-      if (w.mag > 0 && cs !== 'dive' && cs !== 'longjump' && cs !== 'backflip') this._faceToward(w.x, w.z, t.turnRate * 0.55 * dt * control);
+      if (w.mag > 0 && cs !== 'dive' && cs !== 'flykick' && cs !== 'backkick' && cs !== 'longjump' && cs !== 'backflip') this._faceToward(w.x, w.z, t.turnRate * 0.55 * dt * control);
     }
     // A narrow shaft can stop a kick before its apex, even during the steering lock.
     // Keep a light inward pressure until descent so moving vertically at rest against
@@ -1670,8 +1683,9 @@ export class PlayerController {
     if (s === 'pound') { this._poundLand(); return; }
     if (rollAir && this._lastInput?.crouch?.held && this.moveEnabled('roll')) { this.setState('fall'); this.grounded = true; this._startRoll(t, false); return; }
     if (s === 'dive') { this.setState('slide'); this._dust(6, 2); this._audio('land', { pitch: 0.8, volume: 0.6 }); this.model?.squash?.(0.8); return; }
+    if (s === 'flykick') { this.setState(this.moveEnabled('runStop') ? 'brake' : 'land'); this.chain = 0; this._dust(6, 2); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
     if (s === 'jump3') this.chain = 3;
-    if (s === 'longjump' || s === 'backflip' || s === 'sideflip' || s === 'walljump' || s === 'rollout' || s === 'poundjump' || s === 'bounce' || s === 'airjump' || s === 'launched' || s === 'hurt' || s === 'bonk' || s === 'twirl' || s === 'airspin') this.chain = 0;
+    if (s === 'longjump' || s === 'backflip' || s === 'sideflip' || s === 'walljump' || s === 'rollout' || s === 'poundjump' || s === 'bounce' || s === 'airjump' || s === 'launched' || s === 'hurt' || s === 'bonk' || s === 'twirl' || s === 'airspin' || s === 'backkick') this.chain = 0;
     this.prevState = s; this.state = 'land'; this.stateTime = 0; this.model?.onState?.('land', s);
     const ice = !!flagsOf(this.body.groundCollider).ice;
     if (impact > 6) this._audio('land', { volume: clamp(impact / 30, 0.2, 1), pitch: 1 - clamp(impact / 120, 0, 0.25) });

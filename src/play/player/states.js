@@ -1,7 +1,7 @@
 // V1-03 Feel stream owns. State sets shared by PlayerController and its move modules (player/*.js).
 const S = (...a) => new Set(a);
 // gravity / air control applies (the controller runs _airStep for these even when the collision says grounded)
-export const AIR_STATES = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'longjump', 'backflip', 'sideflip', 'walljump', 'rollout', 'launched', 'hurt', 'glide', 'dive', 'wallslide', 'bounce', 'poundjump', 'pound', 'bonk', 'airspin', 'airwhirl', 'twirl');
+export const AIR_STATES = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'longjump', 'backflip', 'sideflip', 'walljump', 'rollout', 'launched', 'hurt', 'glide', 'dive', 'wallslide', 'bounce', 'poundjump', 'pound', 'bonk', 'airspin', 'airwhirl', 'flykick', 'backkick', 'twirl');
 export const APEX_STATES = S('jump', 'jump2', 'jump3', 'airjump', 'sideflip', 'backflip', 'poundjump', 'walljump');
 export const CUTTABLE = S('jump', 'jump2', 'airjump');
 export const POUNDABLE = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'backflip', 'sideflip', 'walljump', 'rollout', 'bounce', 'poundjump', 'glide', 'wallslide', 'launched', 'airspin', 'twirl', 'longjump');
@@ -13,7 +13,7 @@ export const GRAB_FROM = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'walljum
 // may auto-catch a climbable (ladder / net / pole / bars / rope) while airborne
 export const CATCH_FROM = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'walljump', 'backflip', 'sideflip', 'rollout', 'bounce', 'poundjump', 'longjump', 'wallslide', 'glide', 'airspin', 'twirl', 'launched');
 // punches: states a punch can start in on the ground / in the air, and those it carries on through (any other state ends it)
-export const PUNCH_GROUND = S('idle', 'run', 'land', 'skid', 'tiptoe');
+export const PUNCH_GROUND = S('idle', 'run', 'land', 'skid', 'brake', 'tiptoe');
 export const PUNCH_AIR = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'backflip', 'sideflip', 'walljump', 'rollout', 'bounce', 'poundjump', 'longjump');
 export const PUNCH_KEEP = S(...PUNCH_GROUND, ...PUNCH_AIR);
 // a jump begun at a run keeps its speed through these
@@ -44,5 +44,5 @@ export function stateClassOf(p) {
 }
 // move names reported by the 'playerMove' event and toggled by level.ext.player.moves / player.setMove (knacks)
 export const REQUIREMENTS={climbLeap:['jump','climb'],waterJump:['jump'],airJump:['jump'],airSpin:['spin'],poundJump:['jump','groundPound'],doubleJump:['jump'],tripleJump:['jump','doubleJump'],flips:['jump'],longJump:['jump'],wallKick:['jump'],twirl:['jump','spin'],rollJump:['jump','roll'],
-  punchCombo:['punch'],airPunch:['punch'],sweepKick:['punch'],slideKick:['punch'],runPunch:['punch','run'],spinPunch:['punch','spin'],grabFoe:['punch'],weaponSpin:['spin']};
-export const MOVE_NAMES = ['jump','doubleJump','tripleJump','airJump','rollJump','climbLeap','waterJump','poundJump','airSpin', 'longJump', 'flips', 'spin', 'roll', 'dive', 'groundPound', 'wallKick', 'ledgeGrab', 'climb', 'swimDash', 'twirl', 'run', 'punch', 'punchCombo', 'airPunch', 'sweepKick', 'spinPunch', 'slideKick', 'runPunch', 'grabFoe', 'weaponSpin'];
+  punchCombo:['punch'],airPunch:['punch'],sweepKick:['punch'],slideKick:['punch'],runPunch:['punch','run'],standKick:['punch','punchCombo'],burstKick:['punch','punchCombo'],downPunch:['punch','standKick'],flipKick:['punch','standKick'],flyKick:['punch'],backKick:['punch','flips'],runStop:['run'],spinPunch:['punch','spin'],grabFoe:['punch'],weaponSpin:['spin']};
+export const MOVE_NAMES = ['jump','doubleJump','tripleJump','airJump','rollJump','climbLeap','waterJump','poundJump','airSpin', 'longJump', 'flips', 'spin', 'roll', 'dive', 'groundPound', 'wallKick', 'ledgeGrab', 'climb', 'swimDash', 'twirl', 'run', 'runStop', 'punch', 'punchCombo', 'standKick', 'burstKick', 'downPunch', 'flipKick', 'airPunch', 'sweepKick', 'spinPunch', 'slideKick', 'runPunch', 'flyKick', 'backKick', 'grabFoe', 'weaponSpin'];
