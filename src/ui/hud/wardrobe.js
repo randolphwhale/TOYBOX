@@ -48,7 +48,7 @@ const CSS = `
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 let cssDone = false;
-export function openWardrobe({ ctx, W, pick = null, must = false, title = '', onClose }) {
+export function openWardrobe({ ctx, W, pick = null, must = false, chose = null, title = '', onClose }) {
   if (typeof document === 'undefined') return null;
   if (!cssDone) { cssDone = true; document.head.append(el('style', '', CSS)); }
   const root = el('div', 'wd' + (pick ? ' pick' : '')), card = el('div', 'wd-card'), stage = el('div', 'wd-lad'), cv = el('canvas'), main = el('div', 'wd-main'), tabs = el('div', 'wd-tabs'), name = el('div', 'wd-name'), list = el('div', 'wd-list'), info = el('div', 'wd-info'), foot = el('div', 'wd-foot'), hint = el('span'), go = el('button', 'wd-go', 'Done');
@@ -57,7 +57,7 @@ export function openWardrobe({ ctx, W, pick = null, must = false, title = '', on
   (document.getElementById('ui') || document.body).append(root);
   const view = ladView(cv, { from: ctx.player?.model }), free = W.rec.from === 'all', busy = (f) => { try { f(); } catch (e) { console.error('[wardrobe menu]', e); } };
   const sound = (n, o) => { try { ctx.audio?.play?.(n, o); } catch (e) {} };
-  const outfits = () => pick || W.outfits().filter((o) => o.mine), kinds = ['outfits', ...SLOTS].filter((s) => (s === 'outfits' ? outfits().length : W.rec.from !== 'outfits' && W.choices(s).length > (OWN[s] ? 1 : 0)));
+  const outfits = () => pick || W.outfits().filter((o) => o.mine), kinds = ['outfits', ...SLOTS].filter((s) => (s === 'outfits' ? outfits().length : W.rec.from !== 'outfits' && (W.choices(s).length > (OWN[s] ? 1 : 0) || W.gear(s).length)));
   let tab = kinds[0] || 'hat', chosen = pick ? pick[0] : null, nav = null, shut = false;
   const gearNow = () => W.outfits().find((o) => o.id === W.outfit)?.gear;
   const show = (hop) => { chosen ? view.wear(cleanWear(chosen.wear), chosen.gear) : view.wear(W.worn, gearNow()); if (hop) view.hop(); };
@@ -69,12 +69,13 @@ export function openWardrobe({ ctx, W, pick = null, must = false, title = '', on
   function fill() {
     const top = list.scrollTop; list.replaceChildren(); info.replaceChildren(); name.textContent = SLOT_NAMES[tab];
     if (pick || tab === 'outfits') {
-      const own = !pick && W.rec.from !== 'outfits'; if (own) tile('My own clothes', !W.outfit && !Object.keys(W.worn).length, (c) => picture(c, null), () => { W.wearOutfit(null); after(); }, () => about('My own clothes'));
+      const own = !pick && W.rec.from !== 'outfits'; if (own) tile('My own clothes', !W.outfit && !Object.keys(W.worn).length, (c) => picture(c, null), () => { W.wearOutfit(null, { plain: true }); after(); }, () => about('My own clothes'));
       for (const o of outfits()) tile(o.name, pick ? chosen.id === o.id : W.outfit === o.id, (c) => picture(c, cleanWear(o.wear), null, o.gear), () => { if (pick) { chosen = o; sound('ui', { pitch: 1.2 }); show(true); fill(); } else { W.wearOutfit(W.outfit === o.id && own ? null : o.id); after(); } }, () => about(o.name, o.effects, o.gear, o.spells));
     } else {
-      const now = W.worn[tab], plain = now === undefined ? OWN[tab]?.[0] : now?.[0];
-      tile('Nothing', !plain, (c) => picture(c, { [tab]: null }, tab), () => { W.wear(tab, OWN[tab] ? null : undefined); after(); }, () => about('Nothing'));
+      const rpg = W.gear(tab), geared = rpg.some((g) => g.on), now = W.worn[tab], plain = geared ? undefined : now === undefined ? OWN[tab]?.[0] : now?.[0];
+      tile('Nothing', !plain && !geared, (c) => picture(c, { [tab]: null }, tab), () => { W.wear(tab, OWN[tab] ? null : undefined); after(); }, () => about('Nothing'));
       for (const v of W.choices(tab)) { const g = WARDROBE[tab][v[0]], on = plain === v[0], d = W.rec.clothes?.[clothesKey(tab, v)], wearing = on && now ? now : v; tile(g.label, on, (c) => picture(c, { [tab]: wearing }, tab), () => { W.wear(tab, on ? (OWN[tab] ? null : undefined) : OWN[tab]?.[0] === v[0] && !v[1] ? undefined : v); after(); }, () => about(g.label, d)); }
+      for (const g of rpg) { const b = tile(g.label, g.on, (c) => picture(c, { [tab]: g.wear }, tab), () => { if (g.on) ctx.wearables.off([tab]); else ctx.wearables.wear(g.uid); after(); }, () => { about(g.label, null); for (const t of g.does) info.append(el('i', '', t)); }); if (b) b.querySelector('span').style.color = g.color === '#e8e8ee' ? '' : `color-mix(in srgb, ${g.color} 70%, #1f2440)`; }
       if (free && plain && WARDROBE[tab][plain]) { const dots = el('div', 'wd-dots'), cur = now?.[1] ? [].concat(now[1])[0] : null; for (const c of COLOURS) { const b = el('button', c === cur ? 'on' : ''); b.style.background = c; b.title = 'This colour'; b.onclick = () => busy(() => { W.wear(tab, [plain, c]); after(false); }); dots.append(b); } info._dots = dots; } else info._dots = null;
     }
     if (!list.children.length) list.append(el('div', 'wd-none', 'Nothing here yet.')); list.scrollTop = top;
@@ -90,7 +91,7 @@ export function openWardrobe({ ctx, W, pick = null, must = false, title = '', on
     if (shut) return; shut = true; removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); try { nav?.stop(); } catch (e) {} view.stop(); root.remove();
     if (!silent) onClose?.(chosen && picked ? chosen.id : null);
   }
-  let picked = false; go.onclick = () => { if (pick) { picked = true; busy(() => { W.S.own['outfit:' + chosen.id] ??= 1; W.wearOutfit(chosen.id); }); sound('equip'); } close(); };
+  let picked = false; go.onclick = () => { if (pick) { picked = true; busy(() => { W.S.own['outfit:' + chosen.id] ??= 1; W.wearOutfit(chosen.id); chose?.(chosen.id); }); sound('equip'); } close(); };
   const back = () => { if (!must) close(); }; root.addEventListener('pointerdown', (e) => { if (e.target === root) back(); }); root.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   addEventListener('keydown', down, true); addEventListener('keyup', up, true);
   if (!pick) head(); fill(); show(false);
