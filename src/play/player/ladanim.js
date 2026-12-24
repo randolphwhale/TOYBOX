@@ -281,11 +281,11 @@ export class LadAnim {
     const cycle = Math.min(3.9, 0.45 + 0.2 * sp + 0.0125 * sp * sp), prev = m.phase;
     m.phase += (Math.max(sp, 0.35) / cycle) * TAU * (1 + burst * 0.8) * dt;
     const u0 = m.phase / TAU, A = lerp(lerp(0.13, 0.2, sat(sp / 2)), 0.29 + 0.05 * fast, smooth((sp - 1.5) / 5)), duty = clamp((2 * A) / cycle, 0.16, 0.62);
-    const H = lerp(0.07, 0.2 + 0.07 * fast, smooth((sp - 1.5) / 6));
+    const H = lerp(0.07, 0.2 + 0.07 * fast, smooth((sp - 1.5) / 6)) * (m.cloth ? 0.42 : 1), heel = m.cloth ? 0.3 : 1; // in a skirt: a lighter step, the heels kept low
     for (const j of [0, 1]) {
       const u = (u0 + (j ? 0.5 : 0)) % 1; let z, y = 0, a;
       if (u < duty) { const v = u / duty; z = A - 2 * A * v; a = v < 0.25 ? -0.3 * (1 - v * 4) * (0.4 + 0.6 * k) : v > 0.55 ? 0.75 * ((v - 0.55) / 0.45) ** 1.5 * (0.5 + 0.5 * k) : 0; }
-      else { const v = (u - duty) / (1 - duty), e = smooth(v); z = lerp(-A, A, e) - 0.2 * k * bump(v * 1.5) * (1 - v) + 0.1 * k * bump((v - 0.35) / 0.65); y = H * bump(v ** 0.8); a = lerp(0.75 * (0.5 + 0.5 * k), -0.3 * (0.4 + 0.6 * k), smooth(v * 1.1)) + (0.55 + 0.25 * fast) * k * bump(v * 1.7); }
+      else { const v = (u - duty) / (1 - duty), e = smooth(v); z = lerp(-A, A, e) - 0.2 * k * heel * bump(v * 1.5) * (1 - v) + 0.1 * k * bump((v - 0.35) / 0.65); y = H * bump(v ** 0.8); a = lerp(0.75 * (0.5 + 0.5 * k), -0.3 * (0.4 + 0.6 * k), smooth(v * 1.1)) + (0.55 + 0.25 * fast) * k * bump(v * 1.7) * heel; }
       this.foot(j, lerp(0.14, 0.11, k), z, { y, pitch: a, yaw: 0.08, tag: 'gait', fast: true, knee: 0.15 });
       const c = Math.cos(TAU * (u - duty * 0.5 + 0.25) - Math.PI / 2 + 0.35), fwd = -c; // arms swing against the leg on the same side
       const amp = lerp(0.45, 0.95 + 0.25 * fast, k);
@@ -295,6 +295,7 @@ export class LadAnim {
     T.bodyY = lerp(-0.055 - bob * 0.05 - 0.02 * fast, -0.015 + bob * 0.018, walk); T.bodyX = -c * 0.03 * walk;
     T.torsoX = 0.05 + 0.19 * k + 0.24 * fast + 0.25 * burst; T.torsoY = Math.sin(m.phase + 0.6) * lerp(0.08, 0.2, k); T.torsoZ = c * 0.05;
     T.headX = -0.08 * k - 0.24 * fast - 0.18 * burst; T.headY = -T.torsoY * 0.8; T.headZ = -c * 0.03; T.bodyZ = -0.05 * fast;
+    if (m.cloth) { T.torsoX *= 0.6; T.bodyY += 0.03 * k; } // and more upright, so that the hem clears her boots
     T.capeX = 0.3 + 0.6 * k; T.mouth = 0.15 * k + 0.55 * fast;
     if (sp > 3.5 && Math.floor(prev / Math.PI) !== Math.floor(m.phase / Math.PI)) m._footstep(sp);
     // turning on the spot or landing into a run still dips the knees a little

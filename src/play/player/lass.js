@@ -1,7 +1,7 @@
 // Lass: Lad's friend, on Lad's own skeleton. The same head, face, arms, boots and moves; these are the only things that differ:
 //   her hair    a full fringe and long hair to the middle of her back (hairParts), which hangs and swings (Fall)
 //   her body    Lad's bean with a waist, hips and a soft bust (figure)
-//   her skirt   in the colour of his shorts, with the same shorts under it (skirt), lifted by her legs (Drape)
+//   her skirt   in the colour of his shorts, with the same shorts and light tights under it (skirt), lifted by her legs (Drape)
 // ladkit.js builds her when the model says `who: 'lass'`; ladwear.js passes every garment through the same figure, so one set of clothes fits both.
 import * as THREE from 'three';
 import { onHead } from './ladHair.js';
@@ -10,9 +10,11 @@ const V3 = THREE.Vector3, RAD = Math.PI / 180, clamp = (x, a, b) => Math.max(a, 
 const step = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 // ---- her body: Lad's bean with a narrower waist than hips and a soft, simple bust. y is measured from the hips, in the model's own units
-const WAIST = 0.105, NIP = 0.23, BUST = [0.235, 0.078, 0.056]; // height, spread, depth
-const nip = (y) => 1 - NIP * step(-0.09, WAIST, y) * (1 - step(WAIST, 0.25, y));
-const bust = (x, y, z) => { const r = Math.hypot(x, z) || 1, f = z / r; return f <= 0 ? 0 : BUST[2] * Math.exp(-(((y - BUST[0]) / BUST[1]) ** 2)) * step(0.15, 0.85, f); };
+const WAIST = 0.125, NIP = 0.33, CHEST = 0.05, BUST = [0.23, 0.092, 0.05]; // the bust: height, spread, depth
+const nip = (y) => { const up = step(WAIST, 0.25, y); return 1 - NIP * step(0.01, WAIST, y) * (1 - up) - CHEST * up; };
+const bust = (x, y, z) => { const r = Math.hypot(x, z) || 1, f = z / r; return f <= 0 ? 0 : BUST[2] * Math.exp(-(((y - BUST[0]) / BUST[1]) ** 2)) * step(0, 1, f); };
+export const SLIM = { arm: 0.86, hand: 0.92, foot: 0.9 }; // her sleeves, mittens and boots beside his; every garment for them follows
+export const TIGHTS = 0xfff3e2; // between the skirt and her boots
 export function figure(geo, y0 = 0) { // fits any shape round the body to hers; y0 = how far its origin is above the hips
   const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = nip(y + y0); p.setXYZ(i, x * k, y, z * k + bust(x, y + y0, z)); }
   p.needsUpdate = true; geo.computeVertexNormals(); return seam(geo);
@@ -26,8 +28,8 @@ function seam(g) {
 }
 function mesh(pos, idx) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 
-// ---- her skirt: a plain bell from the waist to just above the boots, with an inside. Origin at the hips
-const BELL = [[0.12, 0.196], [0.1, 0.212], [0.055, 0.246], [0, 0.288], [-0.06, 0.326], [-0.115, 0.352], [-0.15, 0.362], [-0.158, 0.35], [-0.12, 0.33], [-0.02, 0.27], [0.05, 0.22]];
+// ---- her skirt: short and flared. It starts under the hem of her sweater, ends above the boots, and has an inside. Origin at the hips
+const BELL = [[0.045, 0.215], [0.02, 0.242], [-0.02, 0.276], [-0.06, 0.306], [-0.095, 0.326], [-0.105, 0.318], [-0.08, 0.298], [-0.02, 0.255], [0.02, 0.225]];
 export function skirt(seg = 20) {
   const pos = [], idx = [], W = BELL.length;
   for (let i = 0; i <= seg; i++) { const a = (i % seg) / seg * Math.PI * 2; for (const [y, r] of BELL) pos.push(Math.sin(a) * r, y, Math.cos(a) * r * 0.95); }
@@ -36,27 +38,33 @@ export function skirt(seg = 20) {
 }
 
 // does this garment (its origin y0 above the hips) hang open below the hips, like a coat or a skirt?
-export function hangs(geo, y0) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) + y0 < -0.1 && Math.hypot(p.getX(i), p.getZ(i)) > 0.26) return true; return false; }
+export function hangs(geo, y0) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) + y0 < -0.07 && Math.hypot(p.getX(i), p.getZ(i)) > 0.26) return true; return false; }
 
 // ---- her hair, in the head's own space like Lad's. The hem: [degrees from the nape, height, how far the lock's edge stands off].
 // Two entries at one angle are a step: the edge of one lock lying over the next. Above HANG it follows the skull, below it falls.
-const HANG = -0.03, FRINGE = [[122, 0.0], [127, 0.03], [134, 0.055], [141, 0.082], [148, 0.106], [155, 0.124], [162, 0.137], [167, 0.15, -0.01], [167, 0.133, 0.045], [173, 0.124, 0.03], [180, 0.122, 0.03]];
-const BACK = [[0, -0.6], [9, -0.592], [17, -0.565, -0.01], [17, -0.535, 0.06], [25, -0.562, 0.04], [35, -0.56], [45, -0.53], [53, -0.485, -0.01], [53, -0.47, 0.06], [62, -0.497, 0.035], [72, -0.485], [84, -0.45], [95, -0.405], [105, -0.36], [113, -0.3], [118, -0.23], [122, -0.13]];
-const half = [...BACK, ...FRINGE], HEM = [...half.map(([a, y, l]) => [-a, y, l]).reverse(), ...half.slice(1)];
+const HANG = -0.03, FRINGE = [ // parted on her left, with three broad locks swept over to the right
+  [122, 0.0], [128, 0.025], [134, 0.052], [140, 0.078], [146, 0.095], [152, 0.112], [158, 0.135], [163, 0.162], [166, 0.19, -0.01],
+  [166, 0.172, 0.065], [170, 0.14, 0.06], [175, 0.115, 0.05], [180, 0.104, 0.04], [185, 0.108, 0.025], [190, 0.125, 0.005], [194, 0.15, -0.01],
+  [194, 0.135, 0.06], [199, 0.113, 0.055], [204, 0.1, 0.045], [209, 0.095, 0.025], [214, 0.105, -0.01],
+  [214, 0.09, 0.055], [219, 0.055, 0.05], [225, 0.015, 0.045], [231, -0.015, 0.03], [238, -0.03],
+];
+const BACK = [[0, -0.6], [9, -0.592], [17, -0.565, -0.01], [17, -0.535, 0.06], [25, -0.562, 0.04], [35, -0.56], [45, -0.53], [53, -0.485, -0.01], [53, -0.47, 0.06], [62, -0.497, 0.035], [72, -0.485], [84, -0.45], [95, -0.415], [105, -0.38], [113, -0.345], [118, -0.31], [122, -0.25]];
+const HEM = [...FRINGE.filter(([a]) => a >= 180).map(([a, ...h]) => [a - 360, ...h]), ...BACK.map(([a, y, l]) => [-a, y, l]).reverse(), ...BACK.slice(1), ...FRINGE.filter(([a]) => a <= 180)];
 const ROWS = [[0.13, 1.075], [0.27, 1.09], [0.41, 1.1], [0.55, 1.105], [0.68, 1.105], [0.8, 1.105], [0.91, 1.095], [1, 1.05]], IN = 3;
 const wide = (y) => 1 + 0.035 * step(-0.02, -0.22, y) - 0.2 * step(-0.2, -0.62, y); // a little fuller by the cheeks, drawn in towards the ends
 function shell(pressed, low = -0.03) { // pressed: flat against the head down to the height `low`
   const pos = [0, 0.37 * (pressed ? 1.03 : 1.07), 0], idx = [], W = ROWS.length + IN, R = 0.37;
   const at = (a, y, out) => { if (y >= HANG) return onHead(a, y, out); const p = onHead(a, HANG, out), k = wide(y); return p.set(p.x * k, y, p.z * k); };
   const column = ([a, hem, lift = 0]) => {
+    const flatFrom = low + 0.15 * step(118, 150, Math.abs(a)); // the fringe keeps its shape below the brim
     const top = Math.acos(Math.max(hem, HANG) / R) * R, len = top + Math.max(0, HANG - hem);
     const put = (p) => pos.push(p.x, p.y, p.z);
     for (const [t, out] of ROWS) {
-      const s = t * len, y = s <= top + 1e-9 ? R * Math.cos(s / R) : HANG - (s - top), flat = pressed ? clamp((y - low) / 0.08, 0, 1) : 0, o = out + lift * clamp((t - 0.6) / 0.3, 0, 1);
+      const s = t * len, y = s <= top + 1e-9 ? R * Math.cos(s / R) : HANG - (s - top), flat = pressed ? clamp((y - flatFrom) / 0.08, 0, 1) : 0, o = out + lift * clamp((t - 0.6) / 0.3, 0, 1);
       put(at(a, y, o * (1 - flat) + Math.min(o, 1.032) * flat));
     }
-    const o = pressed && hem > 0.05 ? 1.032 : ROWS[ROWS.length - 1][1]; // the underside: in from the hem, then up to the skull
-    put(at(a, hem + 0.004, o - 0.05)); put(at(a, Math.min(-0.2, hem * 0.75) > hem ? Math.min(-0.2, hem * 0.75) : hem + 0.008, hem < -0.05 ? 0.9 : 0.985)); put(onHead(a, Math.max(hem + 0.012, -0.24), 0.95));
+    const o = ROWS[ROWS.length - 1][1]; // the underside: in from the hem, then up to the skull
+    put(at(a, hem + 0.004, o - 0.05)); put(at(a, Math.max(-0.29, hem + 0.008), 0.985 - 0.4 * step(-0.05, -0.25, hem))); put(onHead(a, Math.max(hem + 0.012, -0.24), 0.95));
   };
   const strip = (a, b, top) => { if (top) idx.push(0, b, a); for (let j = 0; j < W - 1; j++) idx.push(a + j, b + j, b + j + 1, a + j, b + j + 1, a + j + 1); };
   let prev = 0;
@@ -99,9 +107,9 @@ export class Fall extends Soft {
 // a skirt, a coat or a robe hangs from the hips and opens wherever a leg pushes it. lift[i]: the angle at each of BINS directions round her
 const BINS = 24;
 export class Drape extends Soft {
-  constructor(m, y0 = 0) { super(m, 1.5); this.y0 = y0; this.was = new Float32Array(BINS).fill(0); }
-  set(lift) {
-    let moved = false; for (let i = 0; i < BINS; i++) if (Math.abs(lift[i] - this.was[i]) > 3e-3) moved = true; if (!moved) return; this.was.set(lift);
+  constructor(m, y0 = 0) { super(m, 1.5); this.y0 = y0; this.was = new Float32Array(BINS + 6); this.long = 0; for (let i = 1; i < this.p.length; i += 3) this.long = Math.max(this.long, HINGE - y0 - this.p[i]); }
+  set(lift) { // the angles, then where the tops of the two boots are: cloth never passes through them
+    let moved = false; for (let i = 0; i < BINS + 6; i++) if (Math.abs(lift[i] - this.was[i]) > 3e-3) moved = true; if (!moved) return; this.was.set(lift);
     const { p, n } = this, P = this.mesh.geometry.attributes.position.array, N = this.mesh.geometry.attributes.normal.array, top = HINGE - this.y0;
     for (let i = 0; i < p.length; i += 3) {
       const y = p[i + 1] - top; if (y >= 0) { P[i] = p[i]; P[i + 1] = p[i + 1]; P[i + 2] = p[i + 2]; N[i] = n[i]; N[i + 1] = n[i + 1]; N[i + 2] = n[i + 2]; continue; }
@@ -109,16 +117,21 @@ export class Drape extends Soft {
       const a = (lift[k % BINS] * (1 - u) + lift[(k + 1) % BINS] * u) * step(0, -0.09, y), c = Math.cos(a), s = Math.sin(a), q = r - HINGE_R, out = HINGE_R + q * c - y * s;
       P[i] = dx * out; P[i + 2] = dz * out; P[i + 1] = top + y * c + q * s;
       const nr = n[i] * dx + n[i + 2] * dz, tx = n[i] - nr * dx, tz = n[i + 2] - nr * dz, r1 = nr * c - n[i + 1] * s; N[i] = tx + r1 * dx; N[i + 2] = tz + r1 * dz; N[i + 1] = n[i + 1] * c + nr * s;
+      for (let b = BINS; b < BINS + 6; b += 3) {
+        const ex = P[i] - lift[b], ey = P[i + 1] + this.y0 - lift[b + 1], ez = P[i + 2] - lift[b + 2], d = ex * ex + ey * ey + ez * ez; if (d >= SHAFT * SHAFT) continue;
+        const e = ex * dx + ez * dz, go = (Math.sqrt(e * e + SHAFT * SHAFT - d) - e) * step(0.01, -0.02, y) * (1 - step(0.32, 0.36, Math.hypot(lift[b], lift[b + 2])) * step(-0.07, -0.03, lift[b + 1])); P[i] += dx * go; P[i + 2] += dz * go; // straight out from her middle
+      }
     }
     this.done();
   }
 }
-const HINGE = 0.085, HINGE_R = 0.215, REST = Math.atan2(0.362 - HINGE_R, 0.15 + HINGE); // how far the bell stands out by itself
+const SHAFT = 0.17; // a boot's top and a little air
+const HINGE = 0.035, HINGE_R = 0.225, REST = Math.atan2(0.326 - HINGE_R, 0.1 + HINGE); // how far the bell stands out by itself
 
 const _q = new THREE.Quaternion(), _a = new V3();
 // moves her hair and whatever hangs from her hips; PlayerModel calls it once a frame when the pose is final
 export class LassCloth {
-  constructor(pm, S) { this.pm = pm; this.S = S; this.falls = []; this.drapes = []; this.lift = new Float32Array(BINS); this.x = this.vx = this.z = this.vz = this.open = 0; }
+  constructor(pm, S) { this.pm = pm; this.S = S; this.falls = []; this.drapes = []; this.lift = new Float32Array(BINS + 6).fill(-9, BINS); this.x = this.vx = this.z = this.vz = this.open = 0; }
   hang(m, y0 = 0) { const d = new Drape(m, y0); d.set(this.lift); this.drapes.push(d); return () => { this.drapes = this.drapes.filter((o) => o !== d); }; }
   update(dt, p, flutter) {
     const pm = this.pm, C = pm.cur, t = pm.time; dt = Math.min(dt, 1 / 30);
@@ -131,15 +144,17 @@ export class LassCloth {
     // skirt: each direction opens as far as the nearer thigh, knee and boot top need
     if (!this.drapes.length) return;
     this.open += ((p.isSpinning ? 0.4 : fall * 0.3 + flutter * 0.05) - this.open) * (1 - Math.exp(-dt / 0.07));
-    const L = this.lift, S = this.S; _q.copy(pm.torso.quaternion).invert(); _a.set(0, -1, 0).applyQuaternion(_q);
+    const L = this.lift, S = this.S; let long = 0; for (const d of this.drapes) if (d.mesh.visible) long = Math.max(long, d.long); _q.copy(pm.torso.quaternion).invert(); _a.set(0, -1, 0).applyQuaternion(_q);
     for (let b = 0; b < BINS; b++) { const g = b / BINS * Math.PI * 2; L[b] = this.open + clamp((_a.x * Math.sin(g) + _a.z * Math.cos(g)) * 0.8, -0.4, 0.5); } // leaning over, it still hangs down
     for (let i = 0; i < 2; i++) {
       const limb = pm.limbs.leg[i], hip = pm.legs[i];
-      for (const [at, fat] of [[0.4, 0.09], [0.75, 0.1], [1, 0.11], [2, 0.14]]) { // thigh, knee, ankle and the boot itself
-        const j = Math.round(Math.min(1, at) * (limb.cy.length - 1)); if (at > 1) _a.set(0, -0.03 * S, 0.02 * S).applyQuaternion(limb.end.quaternion).add(limb.end.position); else _a.set(0, limb.cy[j], limb.cz[j]); _a.applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S);
+      _a.set(0, 0.015 * S, 0.03 * S).applyQuaternion(limb.end.quaternion).add(limb.end.position).applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S).toArray(L, BINS + i * 3);
+      for (const [at, fat] of [[0.4, 0.09], [0.75, 0.1], [1, 0.11], [2, 0.14], [3, 0.12]]) { // thigh, knee, ankle, the boot and its instep
+        const j = Math.round(Math.min(1, at) * (limb.cy.length - 1)); if (at > 1) _a.set(0, -0.03 * S, (at > 2 ? 0.09 : 0.02) * S).applyQuaternion(limb.end.quaternion).add(limb.end.position); else _a.set(0, limb.cy[j], limb.cz[j]); _a.applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S);
         for (let b = 0; b < BINS; b++) {
-          const g = b / BINS * Math.PI * 2, dx = Math.sin(g), dz = Math.cos(g), out = _a.x * dx + _a.z * dz, off = Math.abs(_a.x * dz - _a.z * dx), w = 1 - step(fat, fat * 2.4, off); if (w <= 0 || out < 0.02) continue;
-          const u = out - HINGE_R, v = HINGE - _a.y, d = Math.hypot(u, v), need = Math.atan2(u, v) + Math.asin(Math.min(1, fat / Math.max(d, fat))) - REST;
+          const g = b / BINS * Math.PI * 2, dx = Math.sin(g), dz = Math.cos(g), out = _a.x * dx + _a.z * dz, off = Math.abs(_a.x * dz - _a.z * dx), near = 1 - step(fat, fat * 2.4, off); if (near <= 0 || out < 0.02) continue;
+          const u = out - HINGE_R, v = HINGE - _a.y, d = Math.hypot(u, v), w = near * (1 - step(long + 0.02, long + 0.14, d)), // a foot held out past the hem does not lift it
+            need = Math.atan2(u, v) + Math.asin(Math.min(1, fat / Math.max(d, fat))) - REST;
           if (need * w > L[b]) L[b] = Math.min(1.35 + 0.2 * dz, need * w);
         }
       }
