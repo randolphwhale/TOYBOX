@@ -93,7 +93,7 @@ export class Hints {
       const use = rec?.tool === 'lasso' ? 'lasso and reel' : rec?.kind === 'ranged' ? (rec.charge > 0 ? 'hold to charge' : 'fire') : rec?.tool === 'grapple' ? 'grapple' : rec?.tool === 'shield' ? 'block' : 'attack';
       rows.push(['', 'gear', `${key('attack')} ${use}${guide?.context==='swim' ? '' : DOT+key('aim')+' aim'}${eq.list?.length > 1 ? `${DOT}${key('swap')} swap` : ''}${bound('drop',gameContext) ? `${DOT}${key('drop')} drop` : ''}`]);
     }
-    if (S?.deck?.length) rows.push(S.armed ? ['', 'spells', `${key('attack')} cast (hold: overcast)${DOT}${key('spell' + (S.selected + 1))} put away`] : ['', 'spells', `${key('spell1')}–${key('spell' + Math.min(5, S.deck.length))} pick${DOT}${key('cast')} quick cast`]);
+    if (S?.deck?.length) rows.push(S.armed ? ['', 'spells', `${key('attack')} cast (hold: overcast)${DOT}${key('spell' + (S.selected + 1))} put away`] : p.castsWithAttack?.() ? ['', 'spells', `${key('attack')} cast (hold: overcast)`] : ['', 'spells', `${key('spell1')}${S.deck.length > 1 ? '–' + key('spell' + Math.min(5, S.deck.length)) : ''} pick${DOT}${key('cast')} quick cast`]);
     return rows;
   }
   update(dt, controlsVisible) {

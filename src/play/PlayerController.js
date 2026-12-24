@@ -180,10 +180,11 @@ export class PlayerController {
   get onHandhold() { return this.isClimbing || this.state==='ledge' || this.state==='climb'; }
   get isSpinning() { return this.state === 'spin' || (this.state === 'airspin' && this.stateTime < this._t.airSpinTime); }
   get stateClass() { return stateClassOf(this); }
-  // an armed spell card stands in for the attack (Input delivers attack presses as `cast` while this holds)
-  castsWithAttack() {
+  // an armed spell card stands in for the attack, and so does the marked one while he aims with nothing else to shoot
+  // (Input delivers attack presses as `cast` while this holds)
+  castsWithAttack(aimHeld = false) {
     const S = this.ctx.spells;
-    return !!S?.armed && S.deck?.length > 0 && !this.dead && !this.loadout?.carry?.item && !this.isHeldBy?.('borrow')
+    return !!(S?.armed || this.loadout?.aimsSpell?.(aimHeld)) && S.deck?.length > 0 && !this.dead && !this.loadout?.carry?.item && !this.isHeldBy?.('borrow')
       && (!this.mounted || !!this.mounted.allowLoadout) && !this.onHandhold;
   }
   castsWhileRiding() { return !!this.mounted?.allowLoadout; }
