@@ -52,7 +52,7 @@ export function lass(A, p, T) {
   else if (n === 1 && c < 2.2) hands = swish(A, T, c / 2.2);
   else if (n === 2 && c < HELLO) hands = hello(A, p, T, c);
   else if (n === 3 && c < 2) { const u = c / 2, k = swell(u), h = Math.abs(Math.sin(u * TAU * 1.5)) * k; A.stand(0.12, 0, 0, { pitch: 0.55 * h, yaw: 0.02 }); T.bodyY += 0.075 * h; T.bodyX *= 1 - k; T.headZ = Math.sin(u * TAU * 1.5) * 0.14 * k; m.mien = k > 0.3 ? 'smile' : null; } // up on her toes and down
-  for (const j of [0, 1]) if (hands[j]) behind(A, j);
+  for (const j of [0, 1]) if (hands[j]) (m.backObj ? hip : behind)(A, j); // something hangs on her back: hands on her hips
 }
 // she tucks her hair back on one side, with her head leaning into the hand
 function hair(A, T, u) {

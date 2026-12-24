@@ -121,10 +121,12 @@ export class PlayerModel {
   }
   setBackItem(obj, rec) {
     if (this.backObj && this.backObj !== obj) this.backObj.parent?.remove(this.backObj);
+    if (this.backRec && this.backRec !== rec) this.setOpacity?.(1); // the shadow cloak's see-through look goes with the cloak
     this.backObj = obj || null; this.backRec = rec || null;
     if (!obj) return;
     obj.position.set(0, 0, 0); obj.rotation.set(0, 0, 0); obj.scale.setScalar(1);
     if (rec?.tool === 'glider') { obj.scale.setScalar(0.5); obj.rotation.set(0, 0, 0.5); obj.position.set(0, -0.25, -0.05); }
+    if (this.hair?.tucked) obj.position.z -= 0.15; // it hangs outside Lass's long hair, not in it
     this.sockets.back.add(obj);
   }
   heldTipWorld(out) {
