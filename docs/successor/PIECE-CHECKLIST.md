@@ -66,6 +66,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Several good looks within one style can all stay, as a choice on the piece, so players can vary their levels (the six meadow trees). [check: trees, by eye]
 - [ ] A legacy look that belongs to another style is kept for it, not thrown away (pine for winter, palm for desert). [by eye]
 - [ ] A different **style** (meadow, desert, ice...) is a genuinely different material, not a recolour. Styles apply to all kinds of pieces, not only terrain, and a style does not need a gimmick mechanic. *(planned beyond meadow)* [by eye]
+- [ ] Fire has two approved baselines in the Remodel gallery: **Comet** (3) and **Molten lantern, light** (7). Every fire, new or remade, may vary freely in look and effects, as long as it stays between those two. *(w: "Our design language for fires will be 3 and 7"; "they simply must stay within the convex hull of the baselines")* [by eye]
 
 ## 3. Colours and the Appearance menu
 
@@ -216,7 +217,6 @@ Not rules yet. The first comes from the settings report, which w has not ruled o
 
 - [ ] One idea has one display. [by eye]
 - [ ] Checkpoints and endings share one visual language: black and white checks on whatever ends a level or race, red and white checks on checkpoints. *(w asked for this, with a "maybe" about the red. The designs wait for w.)* [by eye]
-- [ ] There are several approved baselines for fire. Every fire may vary freely in look and effects, as long as it stays within the range the baselines span. *(w: "instead of having one baseline, there should be multiple, and all implementations should be free to be more visually varied such that they simply must stay within the convex hull of the baselines". The baselines wait for w.)* [by eye]
 
 ## 13. Finishing
 
