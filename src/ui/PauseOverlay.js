@@ -12,7 +12,7 @@ import { sfx } from '../audio/Sfx.js';
 import { mixer } from '../audio/core.js';
 import { collectibleOf } from '../game/GameProject.js';
 import { Pane, grid } from './handheld/pane.js';
-import { C, fill, rr, drawKey, keyWidth } from './handheld/style.js';
+import { C, fill, face, under, rr, drawKey, keyWidth } from './handheld/style.js';
 import { dome, pom, brim, cloth, band, button as wool, slider } from './handheld/clothes.js';
 import { drawText, textWidth, fitText } from './handheld/letters.js';
 import { movePicture, PIC } from './handheld/movePictures.js';
@@ -241,7 +241,7 @@ export class PauseOverlay {
         const room = (P.two && row.length < 2 ? P.w : P.colW) - 34 - (b.o.on ? 26 : 0) - (b.o.level ? 90 : 0); drawText(g, fitText(b.label, room, { size: P.size }), a.x + 20, ty, { size: P.size, color: ink });
         if (b.o.on) wool(g, a.x + P.colW - 30, a.y + (bh - 5) / 2, !!b.o.on(), on ? C.redDark : C.grey); if (b.o.level) slider(g, a.x + 104, a.y + Math.round((bh - 5) / 2), 90, b.o.level(), on);
       }));
-      if (this.kinds && this.page === 'main' && y + P.height + 40 < G.H / P.k) { const t = fitText(this.kinds, G.W - 80), tw = textWidth(t) + 32, ky = Math.round(G.H / P.k) - 30; fill(g, C.shade, rr(mid - tw / 2 + 1, ky + 3, tw, 24, 12)); fill(g, C.tealDark, rr(mid - tw / 2, ky, tw, 24, 12)); fill(g, C.teal, rr(mid - tw / 2, ky, tw, 21, 11)); drawText(g, t, mid, ky + 3, { align: 'center' }); }
+      if (this.kinds && this.page === 'main' && y + P.height + 40 < G.H / P.k) { const t = fitText(this.kinds, G.W - 80), tw = textWidth(t) + 32, ky = Math.round(G.H / P.k) - 30; under(g, rr(mid - tw / 2, ky, tw, 24, 12), 1, 3); fill(g, C.tealDark, rr(mid - tw / 2, ky, tw, 24, 12)); face(g, C.teal, rr(mid - tw / 2, ky, tw, 21, 11), 'knit'); drawText(g, t, mid, ky + 3, { align: 'center' }); }
       g.restore();
     });
   }

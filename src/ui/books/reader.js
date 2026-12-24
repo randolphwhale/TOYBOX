@@ -15,7 +15,7 @@ import { normalizeBook, bookTitle } from '../../systems/books.js';
 import { PAGE, BOX, bookGeometry, createPaginator, createMeasure } from './layout.js';
 import { drawPage, drawBoards, drawCover, drawSpine, drawCase, drawPosts, drawPlank, drawPlant } from './draw.js';
 import { Pane, grid } from '../handheld/pane.js';
-import { C, fill } from '../handheld/style.js';
+import { C, flat as shade } from '../handheld/style.js';
 import { drawText, textWidth, fitText, wrapText } from '../handheld/letters.js';
 import { sheet } from '../handheld/paper.js';
 import { strip, stripSize } from '../handheld/notices.js';
@@ -47,7 +47,7 @@ function createBook(book, geo) {
   function leaf(g, c, side, a) { // a sheet standing at the angle a (0 flat on its side .. 90 upright): narrower, a little nearer to the eye, shaded
     const n = 12, q = Math.cos((a * Math.PI) / 180), up = Math.sin((a * Math.PI) / 180), sw = W / n, s = side === 'l' ? -1 : 1, K = c.width / W;
     for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, lift = up * f * f * 13, x = s > 0 ? k * sw * q : -(k + 1) * sw * q, src = s > 0 ? k * sw : W - (k + 1) * sw; g.drawImage(c, src * K, 0, sw * K, c.height, x, -lift, sw * q + 0.6, H + lift * 1.6); }
-    g.globalAlpha = 0.3 * up; fill(g, '#24102a', (p) => { p.moveTo(0, 0); p.lineTo(s * W * q, -up * 12); p.lineTo(s * W * q, H + up * 8); p.lineTo(0, H); }); g.globalAlpha = 1;
+    g.globalAlpha = 0.3 * up; shade(g, '#24102a', (p) => { p.moveTo(0, 0); p.lineTo(s * W * q, -up * 12); p.lineTo(s * W * q, H + up * 8); p.lineTo(0, H); }); g.globalAlpha = 1;
   }
   const end = () => { if (turn) { at = turn.to; turn = null; } };
   return {
@@ -65,7 +65,7 @@ function createBook(book, geo) {
       drawBoards(g, book, two, l, r);
       if (!turn) { if (two) flat(g, at, 'l', curl(-1)); flat(g, at + right, 'r', curl(1)); return; }
       const { dir, to } = turn, e = 0.35 * turn.t + 0.65 * ease(turn.t), a = (dir > 0 ? e : 1 - e) * 180, from = dir > 0 ? at : to, next = dir > 0 ? to : at; // the sheet goes from the right (0) to the left (180)
-      if (two) flat(g, from, 'l'); flat(g, next + right, 'r'); g.globalAlpha = 0.22 * Math.cos((Math.min(a, 180 - a) * Math.PI) / 180); fill(g, '#24102a', (c) => c.rect(a < 90 ? 0 : two ? -W : 0, 0, a < 90 || two ? W : 0, H)); g.globalAlpha = 1;
+      if (two) flat(g, from, 'l'); flat(g, next + right, 'r'); g.globalAlpha = 0.22 * Math.cos((Math.min(a, 180 - a) * Math.PI) / 180); shade(g, '#24102a', (c) => c.rect(a < 90 ? 0 : two ? -W : 0, 0, a < 90 || two ? W : 0, H)); g.globalAlpha = 1;
       if (a < 90) leaf(g, page(from + right, 'r', 0), 'r', a); else if (two) leaf(g, page(next, 'l', 0), 'l', 180 - a);
     },
     work(ms) { if (cut.done) return false; const t = performance.now(); while (!cut.done && performance.now() - t < ms) cut.next(); return !cut.done; }, // determinism-ok: ui time slice
@@ -163,7 +163,7 @@ export function openReader(o = {}) {
   function paint() {
     const rise = shelf || !view ? 0.4 : 0.25, lift = view ? 1 - ease(open / rise) : 0, q = view ? ease((open - rise) / (1 - rise)) : 0, shake = nudge ? Math.round(Math.sin(nudge * 40) * 3) : 0;
     pane.draw(G.W, G.H, [state, sel, scrollY, hop > 0.08 ? 2 : hop > 0.04 ? 1 : 0, view ? [view.at, view.turnKey, open.toFixed(3), view.cut.done, hover].join() : '', shake, footKey].join('|'), (g, Q) => {
-      if (shelf) { drawShelf(g); if (view) { g.globalAlpha = 0.55 * ease(open * 2.5); fill(g, '#24305a', (c) => c.rect(0, 0, G.W, G.H)); g.globalAlpha = 1; } }
+      if (shelf) { drawShelf(g); if (view) { g.globalAlpha = 0.55 * ease(open * 2.5); shade(g, '#24305a', (c) => c.rect(0, 0, G.W, G.H)); g.globalAlpha = 1; } }
       if (view) { const k = geo.k; g.save(); g.scale(k, k); g.translate(geo.x + shake - (geo.two ? Math.round((W / 2) * (1 - q)) : 0), geo.y + Math.round((lift * G.H) / k)); view.draw(g, Q.K * k, hover, q); g.restore(); }
       g.save(); g.translate(foot.x, foot.y); strip(g, foot.list.map((i) => i.words), foot.size); g.restore();
     });

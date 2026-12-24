@@ -1,11 +1,13 @@
 // TOYBOX lettering: the game's own rounded alphabet, drawn as strokes so that it can be made bold, outlined or enlarged without an
 // outside font. One unit is one picture pixel at size 1. Capitals and digits are 14 high (y 0 to 14), small letters start at y 4, tails
-// reach y 18. A stroke is 3 wide, so centre lines sit on half pixels and the stems stay crisp in the Handheld picture.
+// reach y 18. The strokes are laid out for a weight of 3 with their centre lines on half
+// pixels; finish.js makes them thinner (2) and moves them half a pixel, so the stems stay crisp in the Handheld picture.
 //   textWidth(str, o)                 width in units; o = { size = 1, gap = 0 }
 //   drawText(g, str, x, y, o)         y is the top of the capitals. o = { size, gap, weight = 3, color, outline, outlineWidth, align }
 //   wrapText, fitText(str, width, o)  lines that fit; one line cut to fit
 // Accented letters are put together from the letter and its accent. Anything else a maker types (emoji, other scripts) falls back to the
 // system's type at the same size, so no text is ever lost.
+import { LETTERS as FINE } from './finish.js';
 const R = '3 3.5 0 1 0', bowl = (x) => `M${x + 6} 9A${R} ${x} 9A${R} ${x + 6} 9`; // the round of a b d g p q
 // letter: [width of the drawn letter, path]
 const G = {
@@ -43,7 +45,7 @@ const ALIAS = { '\u2019': "'", '\u2018': "'", '\u201c': '"', '\u201d': '"', '\u2
 const MARK = { '\u0300': 'M-1.8 -2L.8 0', '\u0301': 'M1.8 -2L-.8 0', '\u0302': 'M-2 0L0 -2L2 0', '\u0303': 'M-2.4 -.4C-1 -2.4 .8 .6 2.4 -1.4', '\u0304': 'M-2 -1H2', '\u0306': 'M-2 -2C-1.6 .2 1.6 .2 2 -2', '\u0307': 'M0 -1V-.9', '\u0308': 'M-2 -1V-.9M2 -1V-.9', '\u030a': 'M1.3 -1.2A1.3 1.3 0 1 0 -1.3 -1.2A1.3 1.3 0 1 0 1.3 -1.2', '\u030b': 'M-.4 -2L-1.8 0M2.6 -2L1.2 0', '\u030c': 'M-2 -2L0 0L2 -2', '\u0327': 'M0 13.4C1.8 13.8 1.4 16 -.8 15.6', '\u0328': 'M1 12.6C-.6 14 .2 15.8 2 15.2' };
 const SPACE = 5.5, paths = new Map(), made = new Map();
 // a letter is { w, d } (drawn), or { w, type } when the alphabet does not have it and the system's own rounded type stands in (at the same size)
-let pen = null; const TYPE = '900 14px "Nunito", "Arial Rounded MT Bold", system-ui, sans-serif';
+let pen = null; const TYPE = '700 14px "Nunito", "Arial Rounded MT Bold", system-ui, sans-serif';
 function measure(c) { try { pen ??= document.createElement('canvas').getContext('2d'); pen.font = TYPE; return Math.ceil(pen.measureText(c).width); } catch (e) { return 14; } }
 // a whole word in the system's own type, for scripts whose letters join: its width at size 1, and drawn with the capitals' top at y
 export const typeWidth = (s) => measure(s) + 1;
@@ -70,6 +72,7 @@ export function textWidth(str, { size = 1, gap = 0 } = {}) {
   let x = 0; for (const c of chars(str)) x += (letter(c)?.w ?? SPACE) + 1 + gap; return Math.max(0, x - 1 - gap) * size;
 }
 export function drawText(g, str, x, y, { size = 1, gap = 0, weight = 3, color = '#fff', outline = null, outlineWidth = 2, align = 'left', drop = 0 } = {}) {
+  weight *= FINE.weight * (size > 1 ? size ** -FINE.big : 1);
   const w = textWidth(str, { size, gap }), list = chars(str); if (align === 'center') x -= w / 2; else if (align === 'right') x -= w;
   x = Math.round(x); y = Math.round(y);
   const pass = (style, width, dy) => {
@@ -77,10 +80,10 @@ export function drawText(g, str, x, y, { size = 1, gap = 0, weight = 3, color = 
     for (const c of list) {
       const l = letter(c);
       if (l) {
-        g.save(); g.translate(x + Math.round(cx * size), y + dy); g.scale(size, size);
+        g.save(); g.translate(x + Math.round(cx * size), y + dy); g.scale(size, size); g.translate(-FINE.shift, -FINE.shift);
         if (l.type) { g.font = TYPE; g.textBaseline = 'alphabetic'; if (width > weight) { g.lineWidth = width - weight; g.strokeText(l.type, 0, 13); } g.fillText(l.type, 0, 13); }
         else if (l.d) g.stroke(pathOf(l.d));
-        for (const [d, mx, my] of l.marks || []) { g.save(); g.translate(mx, my); g.lineWidth = Math.min(width, 2.2 + (width - weight)); g.stroke(pathOf(d)); g.restore(); }
+        for (const [d, mx, my] of l.marks || []) { g.save(); g.translate(mx, my); g.lineWidth = Math.min(width, 2.2 * FINE.weight + (width - weight)); g.stroke(pathOf(d)); g.restore(); }
         g.restore();
       }
       cx += (l?.w ?? SPACE) + 1 + gap;

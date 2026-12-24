@@ -9,6 +9,7 @@
 //   snap(px, offset, hud)                      a CSS position moved onto the picture's own pixels
 // One unit is one picture pixel at the Fine setting. The interface is laid out for about 640 x 360 units and always gets at least
 // MIN_W x MIN_H: in a small window, or with the chunkier pixel settings, it keeps smaller pixels than the picture and stays readable.
+import { FINISH } from './finish.js';
 export const MIN_W = 440, MIN_H = 288, CONSOLE_H = 360, CONSOLE_W = 560;
 export const picture = { source: null };
 export const narrow = () => grid(true).W < 600; // a screen of few units: the play screen leaves out what it can
@@ -34,7 +35,7 @@ export function settle(root, hud = true) {
 export class Pane {
   constructor(cls = '', hud = false) { this.el = document.createElement('canvas'); this.el.className = ('hh-pane ' + cls).trim(); this.hud = hud; this.sig = null; this.el.pane = this; }
   draw(w, h, sig, fn) {
-    this.last = [w, h, sig, fn]; const G = grid(this.hud), s = G.key + '|' + w + 'x' + h + '|' + sig; if (s === this.sig) return false; this.sig = s;
+    this.last = [w, h, sig, fn]; const G = grid(this.hud), s = G.key + FINISH.key + '|' + w + 'x' + h + '|' + sig; if (s === this.sig) return false; this.sig = s;
     const c = this.el, W = Math.max(1, Math.ceil(w * G.K)), H = Math.max(1, Math.ceil(h * G.K)); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     c.style.width = W * G.px + 'px'; c.style.height = H * G.px + 'px'; c.style.imageRendering = G.sharp ? 'pixelated' : 'auto';
     const g = this.g ??= c.getContext?.('2d'); if (!g?.setTransform) return true;

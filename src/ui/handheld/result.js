@@ -7,7 +7,7 @@
 //     lost     no cloth, no choices: only the scarf and one line below it (sub)
 //   r.show({ stars, items, news, menu, sel })    how much of it is there so far, and the chosen line. r.close()
 import { Pane, grid } from './pane.js';
-import { C, fill, rr, disc, poly, star, turned, clipped, bare } from './style.js';
+import { C, fill, flat, face, under, edges, rr, disc, poly, star, turned, clipped, bare } from './style.js';
 import { drawText, textWidth, fitText } from './letters.js';
 import { cloth, band, counterIcon } from './clothes.js';
 import { mark } from './notices.js';
@@ -19,9 +19,9 @@ export const bannerSize = (text, size = BIG) => ({ w: Math.ceil(textWidth(text, 
 export function banner(g, text, x, y, { size = BIG, sway = 0, sad = false } = {}) {
   const { w, h } = bannerSize(text, size), l = Math.round(x - w / 2), r = l + w, dip = sad ? 11 : 5, m = h - 6;
   const shape = (c) => { c.moveTo(l, y); c.quadraticCurveTo(x, y + dip, r, y); c.lineTo(r, y + m); c.quadraticCurveTo(x, y + m + dip, l, y + m); c.closePath(); };
-  const fringe = (e, s) => { for (let i = 0, n = Math.round(m / 7), p = m / n; i < n; i++) fill(g, i % 2 ? C.gold : C.goldMid, rr(s < 0 ? e - 11 + (i % 2) * 2 : e - 2, y + i * p + (i % 2 ? sway : 0), 13 - (i % 2) * 2, p, 3)); };
-  g.save(); g.translate(2, 5); fill(g, C.shade, shape); g.restore(); fringe(l, -1); fringe(r, 1); fill(g, C.red, shape);
-  clipped(g, shape, () => { fill(g, C.redDark, (c) => { c.moveTo(l, y + m - 6); c.quadraticCurveTo(x, y + m + dip - 6, r, y + m - 6); c.lineTo(r, y + m + 20); c.lineTo(l, y + m + 20); }); for (const e of [l + 8, r - 13]) fill(g, C.gold, (c) => c.rect(e, y - 2, 5, h + 20)); });
+  const fringe = (e, s) => { for (let i = 0, n = Math.round(m / 7), p = m / n; i < n; i++) face(g, i % 2 ? C.gold : C.goldMid, rr(s < 0 ? e - 11 + (i % 2) * 2 : e - 2, y + i * p + (i % 2 ? sway : 0), 13 - (i % 2) * 2, p, 3)); };
+  under(g, shape, 2, 5); fringe(l, -1); fringe(r, 1); face(g, C.red, shape, 'knit');
+  clipped(g, shape, () => { fill(g, C.redDark, (c) => { c.moveTo(l, y + m - 6); c.quadraticCurveTo(x, y + m + dip - 6, r, y + m - 6); c.lineTo(r, y + m + 20); c.lineTo(l, y + m + 20); }); for (const e of [l + 8, r - 13]) fill(g, C.gold, (c) => c.rect(e, y - 2, 5, h + 20)); }); edges(g, shape);
   let at = l + 28; const mid = (at0, cw) => { const t = (at0 + cw / 2 - l) / w; return 2 * t * (1 - t) * dip; };
   for (const c of [...text]) { const cw = textWidth(c, { size }) + 1.6 * size, ty = y + 6 + Math.round(mid(at, cw)); drawText(g, c, at, ty + 2, { size, weight: 3.7, color: C.redDark }); drawText(g, c, at, ty, { size, weight: 3.7, color: C.cream }); at += cw; }
 }
@@ -29,17 +29,17 @@ export function banner(g, text, x, y, { size = BIG, sway = 0, sad = false } = {}
 const MEDAL = { Maker: [C.violet, C.violetDark], Gold: [C.gold, C.goldDark], Silver: ['#dfe6ee', '#94a3b4'], Bronze: ['#e39a5a', '#a35f28'] };
 function picture(g, it, x, y) {
   if (it.kind === 'time' || it.kind === 'race') mark(g, x, y, 'clock', 11);
-  else if (it.kind === 'medal') { const [a, b] = MEDAL[it.text] || MEDAL.Gold; fill(g, C.redDark, poly([x - 8, y - 13], [x - 1, y - 13], [x + 3, y - 2], [x - 4, y - 2])); fill(g, C.red, poly([x + 8, y - 13], [x + 1, y - 13], [x - 3, y - 2], [x + 4, y - 2])); fill(g, b, disc(x, y + 5, 9)); fill(g, a, disc(x, y + 3.5, 9)); fill(g, C.cream, star(x, y + 4, 5.5)); }
+  else if (it.kind === 'medal') { const [a, b] = MEDAL[it.text] || MEDAL.Gold; fill(g, C.redDark, poly([x - 8, y - 13], [x - 1, y - 13], [x + 3, y - 2], [x - 4, y - 2])); fill(g, C.red, poly([x + 8, y - 13], [x + 1, y - 13], [x - 3, y - 2], [x + 4, y - 2])); fill(g, b, disc(x, y + 5, 9)); face(g, a, disc(x, y + 3.5, 9)); fill(g, C.cream, star(x, y + 4, 5.5)); }
   else if (it.kind === 'chest') { fill(g, '#8a4b2a', rr(x - 12, y - 8, 24, 19, 3)); fill(g, '#c0703c', rr(x - 12, y - 10, 24, 10, 5)); fill(g, '#c0703c', (c) => c.rect(x - 12, y + 2, 24, 6)); fill(g, C.gold, rr(x - 4, y - 3, 8, 8, 2)); fill(g, C.goldDark, disc(x, y + 1, 1.6)); }
-  else if (it.kind === 'score') { fill(g, C.goldDark, star(x, y + 1.5, 12)); fill(g, C.teal, star(x, y, 12)); }
-  else if (it.icon) { const wide = textWidth(it.icon); fill(g, C.creamDark, disc(x, y + 1.5, 12)); fill(g, '#ffffff', disc(x, y, 12)); drawText(g, it.icon, x, y - 7, { size: Math.min(1, 18 / Math.max(1, wide)), color: C.redDark, align: 'center' }); }
+  else if (it.kind === 'score') { fill(g, C.goldDark, star(x, y + 1.5, 12)); face(g, C.teal, star(x, y, 12)); }
+  else if (it.icon) { const wide = textWidth(it.icon); fill(g, C.creamDark, disc(x, y + 1.5, 12)); face(g, '#ffffff', disc(x, y, 12)); drawText(g, it.icon, x, y - 7, { size: Math.min(1, 18 / Math.max(1, wide)), color: C.redDark, align: 'center' }); }
   else counterIcon(g, it.kind === 'star' ? 'star' : 'coin', x, y);
 }
 const NUM = 1.25, words = (it) => textWidth(it.text, { size: NUM }) + (it.note ? 7 + textWidth(it.note, { size: 0.9 }) : 0) + (it.tag ? 8 + textWidth(it.tag, { size: 0.9 }) + 12 : 0), itemW = (it) => 32 + words(it);
 function item(g, it, x, y) {
   picture(g, it, x + 13, y + 13); let a = x + 32; drawText(g, it.text, a, y + 5, { size: NUM, weight: 3.3, color: C.ink }); a += textWidth(it.text, { size: NUM });
   if (it.note) { drawText(g, it.note, a + 7, y + 8, { size: 0.9, color: C.soft }); a += 7 + textWidth(it.note, { size: 0.9 }); }
-  if (it.tag) { const w = textWidth(it.tag, { size: 0.9 }) + 12; turned(g, a + 8, y + 5, -0.03, () => { fill(g, C.redDark, rr(0, 0, w, 19, 3)); fill(g, C.red, rr(0, 0, w, 17, 3)); drawText(g, it.tag, 6, 2, { size: 0.9, color: C.cream }); }); }
+  if (it.tag) { const w = textWidth(it.tag, { size: 0.9 }) + 12; turned(g, a + 8, y + 5, -0.03, () => { fill(g, C.redDark, rr(0, 0, w, 19, 3)); face(g, C.red, rr(0, 0, w, 17, 3)); drawText(g, it.tag, 6, 2, { size: 0.9, color: C.cream }); }); }
 }
 const wool = [C.red, C.gold, C.teal, C.cream, C.blue];
 export class Result {
@@ -69,7 +69,7 @@ export class Result {
   }
   draw() {
     const G = grid(!!this.o.hud), P = this.plan(G), age = performance.now() - this.born, a = this.at, sway = Math.round(Math.sin(age / 260)), drop = age < 40 ? -34 : age < 80 ? -14 : age < 120 ? 5 : age < 160 ? 2 : 0; for (const p of [this.rain, this.pane]) Object.assign(p.el.style, { left: G.ox + 'px', top: G.oy + 'px' });
-    if (this.dots.length && age < 9000) { const f = Math.floor(age / 50); this.rain.draw(G.W, G.H, f, (g) => { for (const d of this.dots) { const t = f / 20 - d.t; if (t < 0) continue; const y = Math.round(t * d.v) - 8; if (y > G.H + 8) continue; const x = Math.round(d.x * G.W + Math.sin(t * 2 + d.s) * 7); fill(g, C.shade, disc(x + 1, y + 1.5, d.r)); fill(g, d.c, disc(x, y, d.r)); } }); }
+    if (this.dots.length && age < 9000) { const f = Math.floor(age / 50); this.rain.draw(G.W, G.H, f, (g) => { for (const d of this.dots) { const t = f / 20 - d.t; if (t < 0) continue; const y = Math.round(t * d.v) - 8; if (y > G.H + 8) continue; const x = Math.round(d.x * G.W + Math.sin(t * 2 + d.s) * 7); flat(g, C.shade, disc(x + 1, y + 1.5, d.r)); flat(g, d.c, disc(x, y, d.r)); } }); }
     if (this.o.lost) return this.pane.draw(G.W, G.H, [sway, drop].join(), (g) => {
       const { x, y, top, size } = P;
       banner(g, this.o.title, x, y + drop, { size, sway, sad: true }); if (this.o.sub) bare(g, fitText(this.o.sub, G.W - 30, { size: 1.2 }), x, y + top.h + 14, { size: 1.2, align: 'center' });
@@ -79,7 +79,7 @@ export class Result {
       if (P.name) { drawText(g, P.name, mid, y - 1, { color: C.soft, align: 'center' }); y += 20; }
       if (stars) { for (let i = 0; i < stars.max; i++) { const sx = mid + (i - (stars.max - 1) / 2) * 32, on = i < stars.got - (stars.fresh || 0) + pops; g.lineJoin = 'round'; g.lineWidth = 4; for (const [c, o] of on ? [[C.goldDark, 2], [C.gold, 0]] : [['#e9d2a6', 0]]) { g.beginPath(); star(sx, y + 16 + o, 13)(g); g.strokeStyle = g.fillStyle = c; g.stroke(); g.fill(); } if (on) fill(g, '#fff3b0', star(sx, y + 16, 7)); } y += 38; }
       let n = 0; for (const r of P.rows) { let ix = Math.round(mid - r.w / 2); for (const it of r.list) { if (n < a.items) item(g, it, ix, y - (n === a.items - 1 ? this.hop(age) : 0)); ix += itemW(it) + 20; n++; } y += 30; }
-      P.news.forEach((t, i) => { if (i < a.news) { const w = textWidth(t) + 34, l = Math.round(mid - w / 2); fill(g, C.tealDark, rr(l, y, w, 22, 11)); fill(g, C.teal, rr(l, y, w, 20, 10)); fill(g, C.gold, star(l + 13, y + 10, 7)); drawText(g, t, l + 24, y + 3, { color: C.cream }); } y += 25; });
+      P.news.forEach((t, i) => { if (i < a.news) { const w = textWidth(t) + 34, l = Math.round(mid - w / 2); fill(g, C.tealDark, rr(l, y, w, 22, 11)); face(g, C.teal, rr(l, y, w, 20, 10), 'knit'); fill(g, C.gold, star(l + 13, y + 10, 7)); drawText(g, t, l + 24, y + 3, { color: C.cream }); } y += 25; });
       if (a.menu) P.names.forEach((t, i) => { const l = P.line(i), on = i === a.sel; if (on) band(g, l.x - 6, l.y, l.w + 6, 28); drawText(g, t, l.x + l.w / 2, l.y + 3, { size: 1.2, color: on ? C.cream : C.ink, align: 'center' }); });
       g.restore(); g.save(); g.scale(P.k, P.k); banner(g, this.o.title, x, P.y + drop, { size: P.size, sway }); g.restore();
     });

@@ -6,8 +6,8 @@
 //   moveIcon(name, px)          the same as a page element, px CSS pixels wide
 //   JUST_KEYS                   moves whose badge shows the row of presses alone
 // dev/qa/successor/movePictures.test.mjs checks that every move has keys and a picture, the two colours, and that the screens draw from here.
-import { C, fill, rr, disc, poly, star } from './style.js';
-export const PIC = 34, RED = C.red, DARK = C.ink, JUST_KEYS = new Set(['punchCombo']);
+import { C, flat as fill, rr, disc, poly, star } from './style.js';
+export const PIC = 34, RED = C.red, DARK = C.mark, JUST_KEYS = new Set(['punchCombo']);
 export const MOVE_KEYS = {
   jump: '{jump}', doubleJump: '{jump}+{jump}', tripleJump: '{jump}+{jump}+{jump}', longJump: '{crouch}+{jump}', flips: '{crouch}+{jump}', rollJump: '{jump}', twirl: '{spin}+{jump}', poundJump: '{jump}',
   run: '{up}+{up}', roll: '{crouch}+{action}', airJump: '{jump}', airSpin: '{spin}', dive: '{action}', groundPound: '{crouch}', punch: '{attack}', punchCombo: '{attack}+{attack}+{attack}', airPunch: '{attack}',
