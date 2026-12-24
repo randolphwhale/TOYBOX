@@ -1,33 +1,28 @@
 import { M, THREE, V3, TAU, rng, mix, clamp, sstep, paint, tint, css } from '../worldkit.js';
 // A little pier of plain brickwork: every course is a pinwheel of four terracotta bricks round a square one, and each course turns the other
 // way. So each side shows one long and one short brick per course, corners turn as a bricklayer turns them, and the block tiles in all directions.
-// Bricks are one flat colour with a gentle shade; joints are really 4 cm deep; a few corners are chipped off. Two of the eight looks have one
-// cracked brick in the front: the sign that it can be broken. One small painted atlas, one material, one draw call.
+// Bricks are one flat colour with a gentle shade and whole: no cracks, chips or marks (w). Joints are really 4 cm deep.
+// One small painted atlas, one material, one draw call.
 const COL = 3, H = 1 / COL, J = 0.05, IN = 0.04, THIRD = 1 / 6; // courses, course height, joint width, how far the mortar lies back
 const BODY = 0xc96939, MORTAR = 0x6f3b2f;
 export const LOOKS = 8, SEEDS = LOOKS * 4; // 8 different blocks, each in 4 turns
-const cracked = (look) => look % 4 === 0;
 // Which seed belongs at a place in the level: the same place always gives the same one. A scrambled hash, so no rows or diagonals.
 // Three courses are an odd number, so looks 4 to 7 start with the other turn: they go on every second level, and the bond runs on upwards.
-// Cracked looks go where the hash is lower than at all six neighbours: scattered, about one block in seven, never side by side, crack in front.
 // Blocks side by side get an even and an odd turn by turns, so that they never match. A lone block is seed 0.
 const hash = (a, b, c) => { let h = Math.imul(a, 0x27d4eb2d) ^ Math.imul(b, 0x165667b1) ^ Math.imul(c, 0x5bd1e995) ^ 0x3c6ef372; h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
-const AROUND = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-export const seedAt = (x, y, z = 0) => { const a = Math.round(x), b = Math.round(y), c = Math.round(z), h = hash(a, b, c), up = (b & 1) * 4; return AROUND.every(([i, j, l]) => hash(a + i, b + j, c + l) > h) ? up : up + 1 + (h >>> 8) % 3 + LOOKS * (((h >>> 3) & 1) * 2 + ((a + c) & 1)); };
+export const seedAt = (x, y, z = 0) => { const a = Math.round(x), b = Math.round(y), c = Math.round(z), h = hash(a, b, c), up = (b & 1) * 4; return up + h % 4 + LOOKS * (((h >>> 3) & 1) * 2 + ((a + c) & 1)); };
 
 // ------------------------------------------------------------------ the atlas
-// three fired colours, each a brick face and a plain top; one cracked face; the square brick in the middle of the top; mortar; the underside
+// three fired colours, each a brick face and a plain top; the square brick in the middle of the top; mortar; the underside
 const SHADES = [[0, 0, 0], [0.026, 0.01, 0.004], [-0.03, 0, -0.002]]; // lightness, saturation, hue
 const shadesOf = (body) => SHADES.map(([l, s, h]) => tint(body, l, s, h));
-const S = 128, W = 256, cell = { face: (i) => [i * 24, 0, 24, 64], bed: (i) => [i * 24, 68, 24, 16], crack: [128, 0, 128, 64], mortar: [0, 88, 16, 40], heart: [80, 68, 56, 56], under: [160, 68, 60, 60] };
+const S = 128, W = 256, cell = { face: (i) => [i * 24, 0, 24, 64], bed: (i) => [i * 24, 68, 24, 16], mortar: [0, 88, 16, 40], heart: [80, 68, 56, 56], under: [160, 68, 60, 60] };
 function atlas(body, mortar) {
   return paint(`brick4:${body}:${mortar}`, W, S, 0, (g) => {
     const tone = shadesOf(body); g.fillStyle = css(body); g.fillRect(0, 0, W, S);
     const clip = ([x, y, w, h], fn) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); fn(w, h); g.restore(); };
     const face = (r, c) => clip(r, (w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, css(tint(c, 0.012))); q.addColorStop(1, css(tint(c, -0.03, 0, -0.004))); g.fillStyle = q; g.fillRect(0, 0, w, h); });
     tone.forEach((c, i) => { face(cell.face(i), c); clip(cell.bed(i), (w, h) => { g.fillStyle = css(tint(c, 0.015)); g.fillRect(0, 0, w, h); }); });
-    // one short bold crack from the upper edge down
-    face(cell.crack, tone[0]); clip(cell.crack, (w, h) => { g.fillStyle = css(tint(body, -0.23, -0.16, -0.015)); g.beginPath(); [[0.35, -0.02], [0.43, 0.38], [0.42, 0.55], [0.57, 0.86], [0.51, 0.51], [0.525, 0.35], [0.46, -0.02]].forEach(([x, y], i) => (i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h))); g.fill(); });
     clip(cell.heart, (w, h) => { g.fillStyle = css(mortar); g.fillRect(0, 0, w, h); g.fillStyle = css(tint(tone[1], 0.015)); g.fillRect(7, 7, w - 14, h - 14); });
     // underside: the same pinwheel, pointed flush
     clip(cell.under, (w) => { g.fillStyle = css(mortar); g.fillRect(0, 0, w, w); const p = w / 0.92, j = J * p, o = w / 2, a = THIRD * p; for (let q = 0; q < 4; q++) { g.save(); g.translate(o, o); g.rotate(q * Math.PI / 2); const X = -o - 1, Y = a + j / 2; g.fillStyle = css(tone[[0, 2, 1, 2][q]]); g.fillRect(X, Y, a - j / 2 - X, o + 1 - Y); g.restore(); } g.fillStyle = css(tone[1]); g.fillRect(o - a + j / 2, o - a + j / 2, a * 2 - j, a * 2 - j); });
@@ -47,33 +42,32 @@ class Soup { // plain triangles with a colour and a part number, so that broken 
   }
   mesh(m) { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.userData.worldUV = true; const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; }
 }
-const DARK = [0.66, 0.55, 0.56], EDGE = [0.7, 0.6, 0.6], CHIP = [0.86, 0.78, 0.76], FULL = [[0, 0], [1, 0], [1, 1], [0, 1]];
+const DARK = [0.66, 0.55, 0.56], EDGE = [0.7, 0.6, 0.6], FULL = [[0, 0], [1, 0], [1, 1], [0, 1]];
 const RIM = 0.5005; // bricks reach half a millimetre past the block, so that two blocks side by side leave no slit of sky
-// The twelve bricks of one look: colours, uneven beds, chips. Everything the whole block and its pieces have in common.
+// The twelve bricks of one look: colours, uneven beds. Everything the whole block and its pieces have in common.
 function plan(look) {
-  const R = rng(look * 977 + 41), out = [], chips = CHIPS[look % 4]; let last = [];
+  const R = rng(look * 977 + 41), out = []; let last = [];
   for (let j = 0; j < COL; j++) { const row = [];
-    for (let q = 0; q < 4; q++) { const crack = cracked(look) && j === CRACK && q === 0, ok = [0, 1, 2].filter((t) => t !== row[q - 1] && t !== last[q] && (q < 3 || t !== row[0])), t = crack ? 0 : ok.length ? ok[(R() * ok.length) | 0] : [0, 1, 2].find((k) => k !== row[q - 1]); row.push(t);
+    for (let q = 0; q < 4; q++) { const ok = [0, 1, 2].filter((t) => t !== row[q - 1] && t !== last[q] && (q < 3 || t !== row[0])), t = ok.length ? ok[(R() * ok.length) | 0] : [0, 1, 2].find((k) => k !== row[q - 1]); row.push(t);
       const top = j === COL - 1, jy = () => R() * 0.008, bev = () => 0.027 + R() * 0.006;
-      out.push({ j, q, t, crack, mir: (j + (look >> 2)) % 2 ? -1 : 1, chip: chips.find((c) => c[0] === j && c[1] === q), end: (R() - 0.5) * 0.012, lean: (R() - 0.5) * 0.01, back: (R() - 0.5) * 0.01,
+      out.push({ j, q, t, mir: (j + (look >> 2)) % 2 ? -1 : 1, end: (R() - 0.5) * 0.012, lean: (R() - 0.5) * 0.01, back: (R() - 0.5) * 0.01,
         y0: [jy(), jy()], y1: top ? [R() * 0.004, R() * 0.004] : [jy(), jy()], ct: bev(), cb: bev(), tint: 0.98 + R() * 0.03 }); }
     last = row; }
   return out;
 }
-const CRACK = 1, CHIPS = [[[2, 0, 0.17, 0.06, 0.15], [1, 2, 0.13, 0.06, 0.13]], [[2, 2, 0.16, 0.06, 0.14]], [[2, 3, 0.12, 0.062, 0.11], [1, 0, 0.1, 0.06, 0.1]], [[0, 1, 0.11, 0.062, 0.12]]]; // course, brick, how far along the long and the short face, how far down
 // One brick. closed: with the faces that the whole block hides.
 function brick(s, b, id, { closed = false, at = V3(), turn = 0 } = {}) {
   const mir = b.mir, a = mir * b.q * Math.PI / 2 + turn * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), y0 = b.j * H + J, y1 = (b.j + 1) * H, xa = -RIM, xe = THIRD - J / 2 + b.end, zf = RIM, zb = THIRD + J / 2 + b.back;
   const P = (x, y, z) => V3((x * ca) * mir + z * sa + at.x, y + at.y, -x * mir * sa + z * ca + at.z), D = (x, z) => V3(x * mir * ca + z * sa, 0, -x * mir * sa + z * ca);
   const yb = (x) => y0 + mix(b.y0[0], b.y0[1], (x + 0.5) / 0.65), yt = (x) => y1 - mix(b.y1[0], b.y1[1], (x + 0.5) / 0.65), pt = (x, y, z) => ({ x, z, y, v: P(x, y, z) });
   const ring = (up) => { // f corner back, e corner side, c corner front, b far front, a far back
-    const c = up ? b.ct : b.cb, y = up ? yt : yb, L = b.lean * (up ? 1 : -1), cx = up && b.chip ? b.chip[2] : c, cz = up && b.chip ? b.chip[3] : c, at = (x, z) => pt(x, y(x), z);
-    return { f: at(xa, zb), e: at(xa, zf - cz), c: at(xa + cx, zf), b: at(xe + L, zf), a: at(xe + L, zb) }; };
+    const c = up ? b.ct : b.cb, y = up ? yt : yb, L = b.lean * (up ? 1 : -1), at = (x, z) => pt(x, y(x), z);
+    return { f: at(xa, zb), e: at(xa, zf - c), c: at(xa + c, zf), b: at(xe + L, zf), a: at(xe + L, zb) }; };
   const T = ring(true), B = ring(false), col = [b.tint, b.tint, b.tint], u = (p) => (p.x - xa) / (xe - xa), w = (p) => (p.z - zb) / (zf - zb), v = (p) => (p.y - y0) / (y1 - y0), skin = cell.face(b.t);
   const side = (pts, out, c = col, cel = skin, f = w) => s.face(pts.map((p) => p.v), out, cel, pts.map((p) => [f(p), v(p)]), c, id);
-  const M = b.chip && { c: pt(xa + b.cb, y1 - b.chip[4], zf), e: pt(xa, y1 - b.chip[4], zf - b.cb) }, front = [B.c, B.b, T.b, T.c], left = [B.f, B.e, T.e, T.f], edge = col.map((c, i) => c * EDGE[i]);
-  if (M) { front.push(M.c); left.splice(2, 0, M.e); side([B.e, B.c, M.c, M.e], D(-1, 1), edge); side([M.e, M.c, T.c, T.e], D(-1, 1).setY(1), col.map((c, i) => c * CHIP[i])); } else side([B.e, B.c, T.c, T.e], D(-1, 1), edge);
-  side(front, D(0, 1), col, b.crack ? cell.crack : skin, u); side(left, D(-1, 0));
+  const front = [B.c, B.b, T.b, T.c], left = [B.f, B.e, T.e, T.f], edge = col.map((c, i) => c * EDGE[i]);
+  side([B.e, B.c, T.c, T.e], D(-1, 1), edge);
+  side(front, D(0, 1), col, skin, u); side(left, D(-1, 0));
   side([B.b, B.a, T.a, T.b], D(1, 0), closed ? col : DARK); side([B.a, B.f, T.f, T.a], D(0, -1), closed ? col : DARK, skin, u);
   const loop = [...'fecba'], bed = (q, y, c) => s.face(loop.map((k) => q[k].v), V3(0, y, 0), cell.bed(b.t), loop.map((k) => [u(q[k]), w(q[k])]), c, id);
   bed(T, 1, col); bed(B, -1, closed ? col : b.j ? [0.5, 0.4, 0.4] : [0.8, 0.7, 0.76]);
@@ -157,5 +151,5 @@ export default {
   hitbox: (opts = {}) => (opts.state === 'broken' ? [] : [{ type: 'box', size: [...(opts.wall || [1, 1]), 1], pos: [0, opts.lift || 0, 0], note: 'solid until it breaks' }]),
   palette: [{ key: 'color', label: 'Bricks', design: '#' + BODY.toString(16), shades: SH.slice(1).map((c) => '#' + c.toString(16).padStart(6, '0')) }, { key: 'mortar', label: 'Mortar', design: '#' + MORTAR.toString(16), shades: [] }],
   blurb: 'One metre of brick wall. Bricks side by side read as one wall, and each breaks into its own pieces.',
-  notes: 'A plain brick block: three courses of long and short terracotta bricks in three close tones, with dark mortar set back between them as in Build 42, and a few chipped corners. A block on its own has one cracked brick in front, the sign that it can be broken. In a wall only a block here and there has it. When it breaks, its own bricks burst out and scatter.',
+  notes: 'A plain brick block: three courses of long and short terracotta bricks in three close tones, with dark mortar set back between them as in Build 42. Every brick is whole and plain. When it breaks, its own bricks burst out and scatter.',
 };
