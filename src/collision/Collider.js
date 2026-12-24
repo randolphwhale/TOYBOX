@@ -418,6 +418,9 @@ export class Collider {
   normalAt(x, z, out = new THREE.Vector3()) {
     if (!this.curvedTop) return out.set(0, 1, 0);
     const e = 0.04, l = this.toLocal(x, z, _l);
+    if (this.round) { // a ball has no joints, and its rim holds him as it always did
+      const gx = (this.worldTop(x + e, z) - this.worldTop(x - e, z)) / (2 * e), gz = (this.worldTop(x, z + e) - this.worldTop(x, z - e)) / (2 * e); return out.set(-gx, 1, -gz).normalize();
+    }
     if (this.closestLocal(l[0], l[1], _q) > 0) { this.dirToWorld(_q[0] - l[0], _q[1] - l[1], _nw); x += _nw[0]; z += _nw[1]; }
     const here = this.worldTop(x, z), slope = (dx, dz) => {
       const a = this.worldTop(x + dx, z + dz), b = this.worldTop(x - dx, z - dz), fa = this._filled(x + dx, z + dz), fb = this._filled(x - dx, z - dz);

@@ -753,11 +753,28 @@ export class CollisionWorld {
     if (!body.wallDeg || !c.curvedTop || c.round || c.flags.quarterPipe) return false;
     return c.normalAt(body.pos.x, body.pos.z, _n).y < Math.cos((c.original && !c.original.curvedTop ? body.leanDeg : body.wallDeg) * DEG);
   }
-  // Beside c's footprint, the edge nearest him (_q, height top) is only something to stand on if the surface goes on about level from
-  // there. Where it climbs away too steeply to stand on, the edge is a line across a slope, and the feet pass it by.
+  // Beside c's footprint, the edge nearest him (_q, height top) is only something to stand on if there is a gentle spot within reach
+  // of his feet: right there, or a small step up behind a rounded rim. Where it climbs away too steeply as far as his body reaches, the
+  // edge is a line across a slope, and the feet pass it by.
   _risesFrom(body, c, l, d, top) {
-    const e = 0.05, x = _q[0] + (_q[0] - l[0]) / d * e, z = _q[1] + (_q[1] - l[1]) / d * e;
-    return c.inFoot(x, z) && (c.topLocal(x, z) - top) / e > Math.tan((body.maxSlopeDeg ?? 46) * DEG) + 0.03;
+    const e = 0.05, max = (body.maxSlopeDeg ?? 46), lim = Math.tan(max * DEG) * e + 0.0015, ux = (_q[0] - l[0]) / d * e, uz = (_q[1] - l[1]) / d * e, step = (body.stepHeight ?? 0.35) + (c.round ? 0.1 : 1e-3), from = c.round ? 0 : d; // (the rim of a small ball holds a near miss)
+    let x = _q[0], z = _q[1], y = top;
+    for (let k = from; k < body.radius; k += e) {
+      x += ux; z += uz; if (!c.inFoot(x, z)) return k > from; // (a sliver narrower than a hand: nothing but its edge)
+      const h = c.topLocal(x, z); if (Math.abs(h - y) <= lim && h <= top + step) return false;
+      if (h > top + step) return true;
+      y = h;
+    }
+    return true;
+  }
+  // the first solid column of c from the local point l toward its middle, no farther than max: sets _q, returns how far (-1: none)
+  _nearSolid(c, l, max) {
+    const far = Math.hypot(l[0], l[1]); if (far < 1e-6) return -1; const ux = -l[0] / far, uz = -l[1] / far, solid = (k) => { const x = l[0] + ux * k, z = l[1] + uz * k; return c.inFoot(x, z) && c.topLocal(x, z) - c.bottomLocal(x, z) > 1e-6; };
+    for (let k = 0.04, was = 0; ; was = k, k += 0.04) {
+      if (was >= Math.min(max, far)) return -1; k = Math.min(k, max, far); if (!solid(k)) continue;
+      for (let i = 0; i < 5; i++) { const m = (was + k) / 2; if (solid(m)) k = m; else was = m; }
+      _q[0] = l[0] + ux * k; _q[1] = l[1] + uz * k; return k;
+    }
   }
   _vertical(body, cands, r, H, step, snap, grounded, prevFeet) {
     const p = body.pos, v = body.vel;
@@ -769,11 +786,12 @@ export class CollisionWorld {
       for (const c of cands) {
         if (!c.enabled || !c.solid) continue;
         if (p.x + supR < c.minX || p.x - supR > c.maxX || p.z + supR < c.minZ || p.z - supR > c.maxZ) continue;
-        const l = c.toLocal(p.x, p.z, _l); const d = c.closestLocal(l[0], l[1], _q);
+        const l = c.toLocal(p.x, p.z, _l); let d = c.closestLocal(l[0], l[1], _q);
         if (d > supR) continue;
+        // nothing solid in this column (the corner beside a round piece): its edge may still be under his feet, toward its middle
+        if (c.curvedBot && !c.round && c.topLocal(_q[0], _q[1]) - c.bottomLocal(_q[0], _q[1]) < 1e-6) { d = this._nearSolid(c, l, supR); if (d < 0) continue; }
         const centre = c.topLocal(_q[0], _q[1]);
         let top = centre;
-        if (c.curvedBot && centre - c.bottomLocal(_q[0], _q[1]) < 1e-6) continue; // nothing solid in this column
         if (d > 1e-4 && c.curvedTop && this._risesFrom(body, c, l, d, centre)) continue;
         // A tilted narrow box can pass under the rim of the feet while the
         // centre column still hits its steep flank. Land on its upper edge
