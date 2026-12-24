@@ -23,7 +23,7 @@ export const FIRES = {
       { kind: 'spark', n: 14, life: 0.9, in: 0.45, out: 0.75, y0: 0.4, y1: 1.7, s0: 0.05, s1: 0.015, long: 1.3, colours: ['#fffbd0', '#ffd22a', '#ff7a14'] }] },
   molten: { name: 'Molten burst', reach: 2.2, light: { colour: 0xff8a30, power: 4.5, reach: 7, y: 0.7 },
     cards: [{ w: 0.92, h: 2.25, y: 0.1, push: -0.2, near: 0, fx: 0.4, fy: 0.24, rise: 0.45, amp: 0.6, taper: 0.45, foot: 0.1, soft: 0.02, blur: 0.02, sway: 0.4, erode: 0.7, seed: 0.4, colours: ['#f23a0e', '#ff7a10', '#ffb41c', '#ffe03a'] }],
-    body: { kind: 'molten', shape: 'dome', points: [[0.74, 0], [0.64, 0.05], [0.6, 0.16], [0.59, 0.34], [0.58, 0.55], [0.54, 0.74], [0.45, 0.9], [0.31, 1.01], [0.16, 1.06], [0, 1.08]], bob: 0.035, heave: 0.12, scale: 2.1, colours: ['#ee2c0c', '#ff7d10', '#ffe51a', '#fff7a0'] },
+    body: { kind: 'molten', shape: 'dome', points: [[0, 0], [0.74, 0], [0.64, 0.05], [0.6, 0.16], [0.59, 0.34], [0.58, 0.55], [0.54, 0.74], [0.45, 0.9], [0.31, 1.01], [0.16, 1.06], [0, 1.08]], bob: 0.035, heave: 0.12, scale: 2.1, colours: ['#ee2c0c', '#ff7d10', '#ffe51a', '#fff7a0'] },
     bits: [{ kind: 'pool', s0: 1.7, s1: 1.7, vary: 0, alpha: 0.85, add: 0.1, colours: ['#ffd030', '#ff4a10'] }, { kind: 'ripple', n: 3, life: 1.8, s0: 0.6, s1: 1.5, vary: 0, alpha: 1, colours: ['#fff48a', '#ffe020', '#ff9a14'] }, { kind: 'glow', y0: 0.6, y1: 0.6, s0: 1.5, s1: 1.5, vary: 0, alpha: 0.35, add: 0.45, colours: ['#ff9030'] },
       { kind: 'puff', n: 26, life: 1.6, in: 0.72, out: 0.98, y0: 0.2, y1: 0.75, s0: 0.22, s1: 0.36, vary: 0.35, ease: 2, alpha: 0.9, colours: ['#ffd84a', '#ff9018', '#f0601a'] },
       { kind: 'spark', n: 16, life: 1.1, in: 0.4, out: 1.25, y0: 0.9, y1: 1.9, fall: 1.7, s0: 0.05, s1: 0.03, colours: ['#fff9b0', '#ffe020', '#ff8a14'] }] },
