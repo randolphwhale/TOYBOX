@@ -22,11 +22,11 @@ const want = (k) => !only || only === k;
 
 if (want('uncouple')) {
   const MOTIONS = { still: null, line: { kind: 'line', pts: [[0, 0, 0], [40, 10, 0]], speed: 8 }, turn: { kind: 'spin', period: 12 }, roll: { kind: 'spin', axis: 'x', period: 9 }, bob: { kind: 'bob', amp: 2, period: 5 } };
-  const PLANETS = { block: ['ground_slab', [2, 10, 2]], acorn: ['land_acorn', [4, 4, 4]], donut: ['land_donut', [2.6, 2.6, 2.6]], cone: ['land_cone', [2.5, 2.5, 2.5]], log: ['land_log', [3, 3, 3]], moon: ['gravity_planet', [1, 1, 1]] };
+  const PLANETS = { block: ['ground_slab', [2, 10, 2]], acorn: ['land_acorn', [4, 4, 4]], donut: ['land_donut', [2.6, 2.6, 2.6]], cone: ['land_cone', [2.5, 2.5, 2.5]], log: ['land_log', [3, 3, 3]], moon: ['gravity_planet', [1, 1, 1]], arch: ['land_arch', [1.5, 1.5, 1.5]], tunnel: ['land_tunnel', [1.5, 1.5, 1.5]], 'half-pipe': ['land_half_pipe', [1.5, 1.5, 1.5]] };
   for (const [name, [type, sc]] of Object.entries(PLANETS)) for (const [mn, $motion] of Object.entries(MOTIONS)) for (const rigid of $motion && name === 'block' ? [0, 1] : [0]) {
     const def = registry.getDef(type), S = def.size, t = part('t', type, [0, 0, 0], { ...(type === 'gravity_planet' ? {} : { planet: true }), ...($motion ? { $motion: { ...$motion, ...(rigid ? { rigid: true } : {}) } } : {}), ...(rigid ? { $group: 'Ship' } : {}) }, sc);
-    const { piece, field } = uncouple(t, def); const x = type === 'land_donut' ? .34 * S[0] * sc[0] : .3;
-    const w = await world([part('start', 'start', [x, S[1] * sc[1] + .1, 0]), { ...t, props: piece }, { ...field, id: 'f' }]), p = w.player, e = ent(w, 't'), f = ent(w, 'f');
+    if (process.env.PLANET && process.env.PLANET !== name) continue; const { piece, field } = uncouple(t, def); const x = type === 'land_donut' ? .34 * S[0] * sc[0] : .3;
+    const w = await world([part('start', 'start', [x, (type === 'land_half_pipe' ? .24 : 1) * S[1] * sc[1] + .1, 0]), { ...t, props: piece }, { ...field, id: 'f' }]), p = w.player, e = ent(w, 't'), f = ent(w, 'f');
     const gap = () => { const l = on(e, p); return f._surface?.shape ? shapeGap(f._surface.shape, l) : 99; };
     let drift = 0, ref = null, off = 0, air = 0, lost = 0, low = 1, last = null, turn = 0, apart = 0, land = 0;
     steer(p, null); for (let i = 0; i < 150; i++) { w.update(1 / 60); if (i < 40) continue; const l = on(e, p); ref ??= l; drift = Math.max(drift, l.distanceTo(ref)); if (!p.grounded) air++; if (p._gravityField !== f) lost++; }

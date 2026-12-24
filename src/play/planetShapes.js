@@ -4,6 +4,7 @@
 // A shape: { core(v, out) -> nearest point of the inner copy to v, rad(v, c) -> distance from there to the surface in v's
 // direction, r: the usual radius, reachUp: the piece's height, foot: cut off flat at the ground }. Points are metres, unturned, from the bottom centre.
 import {Vector3 as V} from 'three';
+import {BENDS,bentShape} from './bends.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const NUDGE=1e-3;
@@ -97,6 +98,7 @@ function acorn([w]){
 
 // size = the piece's real size in metres. planet:false gives the same solid with small, ordinary edges.
 export function planetShape(kind,size,{edge=0,planet=true}={}){
+ if(BENDS.includes(kind))return bentShape(kind,size,planet);
  switch(kind){
   case 'block':return Math.min(...size)>=.5?block(size,planet?edge:Math.min(.1,Math.min(...size)*.1)):null;
   case 'ball':return ball(size);
@@ -111,7 +113,7 @@ export function planetShape(kind,size,{edge=0,planet=true}={}){
 
 // Distance from a point to the surface, negative inside
 const near=new V();
-export function shapeGap(s,v){s.core(v,near);const l=near.distanceTo(v);const g=l-s.rad(v,near);return s.foot?Math.max(g,-v.y):g}
+export function shapeGap(s,v){s.core(v,near);const l=near.distanceTo(v);const g=l-s.rad(v,near);return s.clip?Math.max(g,s.clip(v)):s.foot?Math.max(g,-v.y):g}
 // The point of the surface that a planet pulls v toward, and which way is up there
 export function shapeContact(s,v){
  const c=s.core(v,new V()),up=v.clone().sub(c);

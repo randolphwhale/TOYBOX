@@ -112,7 +112,12 @@ export function support(f,pos,project=false,was=null){
  const v=pos.clone().sub(f.pos).applyQuaternion(q===s.q?s.inv:q.clone().invert());
  let c;
  if(s.shape?.sense){const at=sensed(s.shape,v,s.shape.hollow&&was?y.clone().applyQuaternion(was).applyQuaternion(q.clone().invert()):undefined);at.center.applyQuaternion(q).add(f.pos);at.tileGap=0;return at}
- if(s.shape){c=s.shape.core(v,new V());return {r:s.shape.rad(v,c),center:c.applyQuaternion(q).add(f.pos),tileGap:0}}
+ if(s.shape){
+  c=s.shape.core(v,new V());const at={r:s.shape.rad(v,c),tileGap:0};
+  if(s.shape.past)at.over=s.shape.past(v);
+  if(s.shape.holds?.(v))at.within=s.shape.hold;
+  at.center=c.applyQuaternion(q).add(f.pos);return at;
+ }
  if(s.curve){
   let i=0,best=Infinity;
   for(let j=0;j<80;j++){const d=s.points[j].distanceToSquared(v);if(d<best){i=j;best=d}}

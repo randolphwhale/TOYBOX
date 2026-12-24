@@ -3,8 +3,11 @@
 // Lad walks on the inside of whatever is built round it. A flat field is a box with one straight pull all through it.
 import {Vector3 as V} from 'three';
 import {planetShape} from './planetShapes.js';
+import {BENDS} from './bends.js';
 
-export const FIELD_SHAPES=[['flat','Flat'],['ball','Ball'],['block','Block'],['log','Log'],['donut','Ring'],['cone','Cone'],['disc','Disc or pillar'],['acorn','Acorn']];
+export const FIELD_SHAPES=[['flat','Flat'],['ball','Ball'],['block','Block'],['log','Log'],['donut','Ring'],['cone','Cone'],['disc','Disc or pillar'],['acorn','Acorn'],
+ ['arch','Arch'],['tunnel','Tunnel'],['halfpipe','Half-pipe'],['loop','Loop']];
+export const canTurnOutward=kind=>kind!=='flat'&&!BENDS.includes(kind); // a bent strip already pulls on both its sides
 // Names a Flat field can pull toward, in the piece's own directions: they turn when the piece turns
 export const FLAT_WAYS={down:[0,-1,0],up:[0,1,0],left:[-1,0,0],right:[1,0,0],front:[0,0,1],back:[0,0,-1]};
 const LAP=4; // the ball that stands in for a surface whose own curve is not known here
@@ -60,7 +63,7 @@ const made=new WeakMap();
 export function fieldShape(part,size){
  const p=part.props||{},kind=p.shape||'ball',key=[kind,p.outward?1:0,p.open?1:0,p.toward,p.edge,...size].join();
  let m=made.get(part);
- if(m?.key!==key)made.set(part,m={key,shape:kind==='flat'?level(size,p.toward):p.outward?hollow(kind,size,kind==='block'&&!!p.open):planetShape(kind,size,{edge:+p.edge||0})||planetShape('ball',size)});
+ if(m?.key!==key)made.set(part,m={key,shape:kind==='flat'?level(size,p.toward):p.outward&&canTurnOutward(kind)?hollow(kind,size,kind==='block'&&!!p.open):planetShape(kind,size,{edge:+p.edge||0})||planetShape('ball',size)});
  return m.shape;
 }
 // A flat or hollow field at a point: the ball that would pull just so there, how far the ground is, and how far past its edge.
