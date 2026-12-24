@@ -540,7 +540,7 @@ export class Gravity{
   if(upside&&r<s*.62+p.radius&&dy<=.35*s&&p.vel.y>0&&!p.mounted){
    p.vel.y=-13;p.grounded=false;p.setState('jump');
    this.w.ctx.particles?.burst?.('sparkle',e.pos,{count:12,color:0xffc04a});
-   if(--e.hp<=0){if(a.output)this.w.signals.set(a.output,true);this.w.despawn(e)}
+   if(--e.hp<=0){if(a.output)this.w.signals.set(a.output,true);this.w.ctx.inside?.fire(e,'defeated');this.w.despawn(e)}
   }else if(a.damage!==0)p.hurt(a.damage||1,{from:e.pos.clone()});
  }
  // Route builders cache absolute coordinates. Convert each sample from

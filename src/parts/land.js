@@ -382,7 +382,7 @@ const land = [
   },
   {
     // legacy (systems/pieceEra.js): the look and size of old levels. Its leaves let everything through, like all leaves
-    id: 'tree', category: 'land', label: 'Tree', description: 'Leafy tree. Its leaves let everything through', size: H(2.4, 4, 2.4), scaleMode: 'uniform',
+    id: 'tree', category: 'land', inside: { when: ['leaves'] }, label: 'Tree', description: 'Leafy tree. Its leaves let everything through', size: H(2.4, 4, 2.4), scaleMode: 'uniform',
     props: { variant: { type: 'select', label: 'Kind', options: ['round', 'pine', 'palm'], default: 'round' } }, foliage: () => '#4cc85a',
     buildMesh: (part, kit) => oldTree(kit, P(part).variant),
     colliders: (part) => {
@@ -398,7 +398,7 @@ const land = [
     buildMesh: (part, kit) => kit.group(kit.leafBall(0.6, 0x4cc85a), kit.at(kit.leafBall(0.45, 0x5ad66a), 0.45, 0, 0.2), kit.at(kit.leafBall(0.42, 0x45b850), -0.45, 0, -0.1), kit.at(kit.sphere(0.08, 'pink'), 0.2, 1.05, 0.45), kit.at(kit.sphere(0.08, 'yellow'), -0.4, 0.75, 0.35)),
   },
   {
-    id: 'land_tree', category: 'land', label: 'Tree', description: 'Leafy meadow tree. Climb the trunk like a pole, up through the leaves to the top. Height makes the trunk longer; Size makes the whole tree bigger',
+    id: 'land_tree', category: 'land', inside: { when: ['leaves'] }, label: 'Tree', description: 'Leafy meadow tree. Climb the trunk like a pole, up through the leaves to the top. Height makes the trunk longer; Size makes the whole tree bigger',
     size: H(2.4, 4, 2.4), sizeFor: (part) => [2.4, treeHeight(part), 2.4], scaleMode: 'uniform',
     props: { height: { type: 'number', label: 'Height (m)', min: 4, max: 24, step: 0.5, default: 4 }, ...LOOK_PROPS },
     appearanceOptions: LOOKS, palette: [LEAVES_SLOT, TRUNK_SLOT], foliage: leafColour,

@@ -68,11 +68,12 @@ export class PhysProp extends Actor {
   }
   update(dt, ctx = this.ctx) {
     if ((this.rec.localGravity || this._onPlanet) && this.asleep && !this.body.grounded && !this._onProp) this.wake();
+    if (this._opening) { this._opening = false; ctx.particles?.burst('poof', this.pos.clone(), { count: 8 }); try { ctx.audio?.play('break', { pos: this.pos }); this.rec.onBreak?.(this, ctx); } catch (e) { console.error(e); } this.broken = true; ctx.inside?.fire(this, 'broken'); this.destroy(); return; }
     if(this.impactDelay>0)this.impactDelay-=dt;
     if(this.impactPending){
       this.impactPending=false;
       if(this.rec.impactSignal)ctx.signals?.pulse(this.rec.impactSignal);
-      if(this.rec.impactAction==='break'){ctx.particles?.burst('poof',this.pos.clone(),{count:12});try{this.rec.onBreak?.(this,ctx)}catch(e){console.error(e)}this.destroy();return}
+      if(this.rec.impactAction==='break'){ctx.particles?.burst('poof',this.pos.clone(),{count:12});try{this.rec.onBreak?.(this,ctx)}catch(e){console.error(e)}ctx.inside?.fire(this,'broken');this.destroy();return}
       if(this.rec.impactAction==='return home'){this._returnHome(ctx);return}
     }
     if (this._goneT > 0) { // exploded; waiting to respawn at home
@@ -267,7 +268,10 @@ export class PhysProp extends Actor {
       this.spinNode.rotateOnWorldAxis(_v.set(_v.x * c - _v.z * s, 0, _v.x * s + _v.z * c), ang);
     }
   }
+  // Something inside that comes out when it breaks: then a throw, a hit or a ground pound breaks it. Otherwise it is as tough as ever.
+  get opens() { const s = this.ctx.inside?.of(this); return !!s && s.when === 'broken' && !s.given; }
   _impact(speed, normal, collider) {
+    if (speed > 5 && this.thrownT > 0 && this.opens) this._opening = true;
     if(this.rec.impactCount>0 && !(this.impactDelay>0) && speed>=this.rec.impactSpeed){
       this.impactDelay=.12;
       this.impactTally=(this.impactTally||0)+1;
@@ -313,6 +317,7 @@ export class PhysProp extends Actor {
     const k = hit.kind === 'explosion' ? 14 : hit.kind === 'pound' ? 6 : hit.kind === 'water' ? 4 : 9 + (hit.knock ?? 0) * 0.5;
     const fromPlayer = hit.from === ctx?.player || hit.from?.isPlayer;
     this.impulse(d.set(d.x * k, hit.kind === 'water' ? 1.5 : 5 + Math.min(4, (hit.knock ?? 0) * 0.3), d.z * k), fromPlayer ? 'player' : hit.from ?? null);
+    if ((fromPlayer || hit.kind === 'explosion') && hit.kind !== 'water' && this.opens) this._opening = true;
     if (fromPlayer) { this.thrownT = 1; this._hitSet.clear(); }
     if (this.rec.fuse) { if (hit.kind === 'explosion' || hit.kind === 'fire') { if (this.fuseT < 0 || this.fuseT > 0.15) this.fuseT = 0.15; } else this.light(); }
     return true;

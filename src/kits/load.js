@@ -70,6 +70,7 @@ function requiredKits(level, running = false) {
     else if (/^[a-z]+_kt_|^crumb_kh_/.test(type)) used.add('kart');
     else if (/^[a-z]+_pz_/.test(type)) used.add('puzzle');
     if (props?.stock) for (const id of vendorItems(type, props.stock)) part(id);
+    if (Array.isArray(props?.$inside?.items)) for (const it of props.$inside.items) part(it?.piece, it?.props);
     if (props && ((type === 'realm_reward_chest' && props.loot === 'rpg') ||
         ((type === 'vendor_stall' || type.startsWith('shop_')) && /(?:^|[,;\n])\s*rpg\s*:/.test(props.stock)) ||
         (!toughOnly && (props.$loot || props.$lvl > 0 || props.$rank === 'elite' || props.$rank === 'boss')))) used.add('rpg');

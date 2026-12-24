@@ -112,6 +112,7 @@ import { createTeams } from '../systems/teams.js';
 import { createStealth } from '../systems/stealth.js';
 import { createPals } from '../systems/pals.js';
 import { createHazards } from '../systems/hazards.js';
+import { createInside } from '../systems/inside.js';
 import { director } from '../systems/director.js';
 import { mutators } from '../systems/mutators.js';
 import { installHitDispatch } from './Actor.js';
@@ -210,6 +211,7 @@ export class World {
     this.events.on('respawn', () => this.input?.resetForSpawn?.());
     this.events.on('dialogue', (d) => { this._dlgOpen = !!d?.open; });
     this.events.on('playerHurt', (d) => { if (d?.amount > 0) this._requestHitstop(0.06); }); // R3-C: the world freezes a beat when the hero is hit
+    this.events.on('enemyDied', (d) => { if (d?.entity) this.ctx.inside?.fire(d.entity, 'defeated'); });
     this.events.on('enemyDied', (d) => { if (d?.style === 'squash') this._requestHitstop(0.035); }); // ... and on a stomp / pound kill
     prepareJourney(this.ctx,this.ctx.save);
     this._buildSystems();
@@ -465,6 +467,7 @@ export class World {
     reg('pals', 'pals', () => createPals(ctx), 'post', true);
     reg('hazards', 'hazards', () => createHazards(ctx), 'post', true); // kart hazard pieces act on walkers / class vehicles / enemies too
     reg('rules', 'rules', () => createRules(ctx), 'post', true);
+    reg('inside', 'inside', () => createInside(ctx), 'post', true); // pieces that hold other pieces (after the rules, which it asks about groups)
     reg('musicDirector', 'music', () => music, 'pre'); // Beat Clock first in each substep; adaptive layers in frameUpdate
     // V1-11: soft blob shadows + actor shadow-casting policy (render side only)
     if (this.deps.scene) reg('blobShadows', 'blobShadows', () => createBlobShadows(ctx), 'post');
@@ -554,6 +557,7 @@ export class World {
     this.entities.push(e);
     if (e.id) this.byId.set(e.id, e);
     if (this._built) this._v3Entity(e);
+    if (e.part?.props?.$inside) this.ctx.inside?.add(e);
     this.events.emit('entitySpawned', e);
   }
   _place(e) {
