@@ -82,7 +82,7 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
       parent.add(mesh);
       if (lass && p && parent === J.spine && p.z > 0.15) mesh.position.z += 0.03 - CUT.front; // buttons and badges sit on her front
       if (!p && (parent === J.spine || parent === J.hips)) { // round the body: fitted to her figure, and what reaches below the hips hangs and opens for the legs
-        const y0 = parent === J.spine ? 0.02 : 0, open = hangs(geo, y0); if (open) finer(geo, y0);
+        const y0 = parent === J.spine ? 0.02 : 0, open = !P.base && hangs(geo, y0); if (open) finer(geo, y0);
         if (lass) { figure(geo, y0); if (slot === 'bottom' && P.over > 1 && hangs(geo, y0)) geo.scale(0.94, 1, 0.94); if (y0 && slot === 'bottom') { geo.scale(1.06, 1, 1.06); const q = geo.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, q.getZ(i) + 0.03 * Math.min(1, Math.max(0, q.getZ(i) / 0.08))); } } // a bib stays over the shirt
         if (open) hang(mesh, y0, m);
       }
@@ -95,7 +95,7 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
   for (slot of SLOTS) {
     let v = wear[slot]; if (isOwn(slot, v, pm.who)) continue;
     hide(parts[slot]);
-    if (v === null) { if (slot === 'top') chest(); if (slot === 'bottom') { hide(parts.under); BASE.shorts(P, skinC, 1, lass ? 0.2 : 0.56); } v = BARE[slot]; if (!v) continue; if (slot === 'hands') v = ['mittens', skinC]; }
+    if (v === null) { if (slot === 'top') chest(); if (slot === 'bottom') { hide(parts.under); P.base = true; if (lass) BASE.briefs(P, skinC); else BASE.shorts(P, skinC); P.base = false; } v = BARE[slot]; if (!v) continue; if (slot === 'hands') v = ['mittens', skinC]; }
     const g = garmentOf(slot, v), given = [].concat(v[1] || []); if (!g) continue; if (slot === 'bottom') { if (P.trousers) hide(parts.under); else if (!lass) BASE.shorts(P, skinC); } if (slot === 'top') { if (g.leaves.includes('body')) chest(); else if (g.leaves.includes('arms')) bareArms(P, skinC); }
     try { g(P, g.colours.map((c, i) => given[i] || (c === SKIN ? skinC : c))); } catch (e) { console.error('[wear ' + slot + ' ' + v[0] + ']', e); }
   }
