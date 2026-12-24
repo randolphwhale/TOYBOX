@@ -84,6 +84,22 @@ try {
     await tap('Escape'); assert.deepEqual(await ev(() => [app.pause.page, app.pause.focused().label]), ['options', 'Sound']); await tap('Escape'); assert.equal(await ev(() => app.pause.page), 'main');
     const at = await ev(() => { const r = app.pause.extraBtn.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await pg.mouse.click(...at); await sleep(250); assert.equal(await ev(() => app.pause.page), 'extras'); await tap('Escape'); await tap('Escape'); assert.equal(await ev(() => app.pause.visible), false);
   });
+  await test('a controller: the pause menu and a conversation', async () => {
+    await ev(() => { const g = window.__pad = { index: 0, id: 'test pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [g]; });
+    const hold = (b, on) => ev(([i, v]) => { window.__pad.buttons[i] = { pressed: v, value: +v }; }, [b, on]), push = async (b) => { await hold(b, true); await sleep(300); await hold(b, false); await sleep(300); };
+    const at = () => ev(() => [app.pause.visible, app.pause.page, app.pause.focused()?.label]);
+    await sleep(400); await push(9); await until(() => app.pause.visible); await sleep(300); assert.deepEqual(await at(), [true, 'main', 'Resume']);
+    await push(13); assert.equal((await at())[2], 'Restart'); await push(13); await push(0); assert.deepEqual(await at(), [true, 'options', 'Controls']); await push(1); assert.deepEqual(await at(), [true, 'main', 'Options']);
+    await ev(() => { window.__pad.axes[1] = -1; }); await sleep(200); await ev(() => { window.__pad.axes[1] = 0; }); await sleep(200); assert.equal((await at())[2], 'Restart');
+    await push(9); await sleep(400); assert.equal(await ev(() => app.pause.visible), false, 'Start closes the menu and it stays closed');
+    await talk({ say: 'Press the button to go on.' }); await until(() => app.world.ctx._npcHub.panel); await sleep(500); await push(1); await until(() => !app.world.ctx._npcHub.panel);
+    await talk({ say: 'Which one?', choices: ['One', 'Two'] }); await sleep(500); await push(13); assert.equal(await ev(() => app.world.ctx._npcHub.dlg.sel), 1); await push(0); await until(() => !app.world.ctx._npcHub.panel); assert.ok(await ev(() => app.world.player.vel.y < 1), 'the button that ends the talk is not a jump');
+    await ev(() => { navigator.getGamepads = () => []; app.pause.handlers.exitLabel = ((f) => (window.__exit = f, () => 'Back to Attic Landing'))(app.pause.handlers.exitLabel); app.pauseGame(); }); await sleep(300); await shot('pause-attic'); await ev(() => { app.pause.handlers.exitLabel = window.__exit; app.pause.hide(); });
+  });
+  await test('two hands on the keys: the text box shows the key the prompts show', async () => {
+    const shows = async () => { await talk({ say: 'Hello there!' }); await sleep(500); const k = await ev(() => document.querySelector('[aria-keyshortcuts]').ariaKeyShortcuts); await ev(() => app.world.ctx._npcHub.closePanel()); await sleep(300); return k; };
+    await sleep(800); await tap('w'); await pg.mouse.move(300, 300); await pg.mouse.down(); await pg.mouse.up(); await sleep(800); assert.equal(await shows(), 'E'); await sleep(800); await tap('ArrowUp'); await until(() => document.body.dataset.inputFamily === 'th'); assert.equal(await shows(), 'Enter');
+  });
   await test('every window size and pixel setting, Handheld and Console', async () => {
     for (const [w, h, px, look] of [[1920, 1080, 'fine', 0], [1440, 900, 'fine', 0], [1366, 768, 'medium', 0], [1280, 720, 'chunky', 0], [900, 600, 'fine', 0], [844, 390, 'fine', 0], [1280, 720, 'fine', 1], [1000, 760, 'fine', 1]]) {
       const name = `${w}x${h} ${px}${look ? ' console' : ''}`; await pg.setViewport({ width: w, height: h }); await ev(([p, l]) => { app._pixel = p; app._lookPref = l ? 'console' : 'handheld'; app.resize(); }, [px, look]); await sleep(500);

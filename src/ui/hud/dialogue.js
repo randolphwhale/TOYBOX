@@ -6,7 +6,7 @@
 // Export portraitURL(def, part, {hero}) -> data URL ('' without WebGL): cached head-and-shoulders render, used by the editor.
 import * as THREE from 'three';
 import { h } from '../../editor/dom.js';
-import { menuGlyph } from './menunav.js';
+import { menuGlyph, menuCodes } from './menunav.js';
 import { promptWord, pressing } from '../../input/pressPrompt.js';
 import { kit as meshKit } from '../../gfx/meshkit.js';
 import { shared } from '../../gfx/materials.js';
@@ -19,6 +19,8 @@ import { textWidth, wrapText, fitText } from '../handheld/letters.js';
 // a smile for happy; the heart is only for love (w, 2026-12-24)
 const EMOTE = { alarm: '!', smile: '☺', heart: '♥', note: '♪', wave: 'Hi!', question: '?', angry: '#!', sad: '...' }, EMOTE_INK = { alarm: C.redDark, heart: C.red, note: C.blueDark, wave: C.tealDark, angry: C.redDark };
 const MOOD = { happy: '☺', love: '♥', music: '♪', wave: 'Hi!', angry: '#!', surprised: '!', worried: '?', confused: '?', sad: '...' };
+// the key that goes on: the same one the flag over a neighbour shows, when the text box takes it
+const nextKey = () => { const k = glyphInfo('action'); return k.kind === 'pad' || menuCodes('confirm').includes(k.code) ? k : { label: menuGlyph('confirm') }; };
 const _p = new THREE.Vector3();
 
 // ------------------------------------------------------------------ portraits
@@ -144,7 +146,7 @@ export class DialogueHud {
     if (L.sel !== d.sel) { L.sel = d.sel; [...this.choices.children].forEach((b, i) => b.classList.toggle('sel', i === d.sel)); }
     // the sheet slides up as it opens; the corner nods once the line is complete
     const age = t - L.at, rise = age < 0.04 ? 14 : age < 0.08 ? 6 : age < 0.12 ? 2 : 0, wait = !d.typing && !ch.length, nod = wait && t % 0.8 < 0.4 ? 1 : 0, mood = MOOD[line.emote] || '', pop = t - L.lineAt < 0.09 ? 3 : 0;
-    const alive = moves(L.segs) ? Math.floor(t * 20) : 0, key = { label: menuGlyph('confirm') };
+    const alive = moves(L.segs) ? Math.floor(t * 20) : 0, key = nextKey(); if (this.pane.el.ariaKeyShortcuts !== key.label) this.pane.el.ariaKeyShortcuts = key.label;
     this.pane.draw(W, H, [L.lineId, shown, cs, d.sel, wait, nod, mood && pop, alive, key.label, L.name, rise].join('~'), (g) => {
       const Y = y + rise; sheet(g, x, Y, L.w, L.h); if (L.name) { const w = ribbon(g, x + 12, Y - 11, L.name, sp.hero ? { color: C.teal, dark: C.tealDark } : {}); if (mood) scrap(g, x + 12 + w + 6, Y - 2 - pop, mood); }
       drawWords(g, L.words, x + 24, Y + 21, L.pitch, shown, t);

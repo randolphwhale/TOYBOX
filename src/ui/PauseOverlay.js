@@ -4,6 +4,7 @@ import { h } from '../editor/dom.js';
 import { PhotoMode } from './photo.js';
 import { openControls } from './ControlsPanel.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
+import { padKeys } from '../input/padKeys.js';
 import { glyphInfo, getFamily, onGlyphChange } from '../input/glyphs.js';
 import { getBindings } from '../input/Bindings.js';
 import { openModal } from '../input/uiStack.js';
@@ -22,7 +23,7 @@ import { drawText, textWidth, fitText } from './handheld/letters.js';
 // Every line is a real <button> laid over its drawing (invisible, it only catches the mouse and names itself to screen readers).
 // Keys: arrows / WASD move, left and right also slide a level, Enter / Space / E choose, Esc goes back a page and resumes on the first one,
 // P resumes. The menu is a modal of src/input/uiStack.js, which owns Esc, the cursor and the pointer: closing it re-grabs the pointer, or shows
-// a small "click to resume" chip when the browser refuses an Esc press. Gamepad: A / Start resume once released-then-pressed.
+// a small "click to resume" chip when the browser refuses an Esc press. Controller: d-pad or stick, A or X choose, B goes back, Start resumes.
 // The Moves page is GENERATED from the action map (input/Bindings.js + input/glyphs.js) for the active input family (keys + mouse / two
 // hands / gamepad) and what Lad is doing (on foot / riding / climbing / swimming), so it is right after any rebinding.
 const MUTATORS = [['lowGrav', 'Low gravity'], ['bigHeads', 'Big heads'], ['bouncy', 'Bouncy'], ['oneHit', 'One hit'], ['mirror', 'Mirror'], ['coinsplosion', 'Coinsplosion'], ['giantEnemies', 'Giant enemies'], ['tinyPlayer', 'Tiny hero']];
@@ -73,6 +74,7 @@ export class PauseOverlay {
     onGlyphChange(() => { if (this.visible) this.renderKeys(); });
     // keyboard: capture + stop so menu keys never reach the game's input
     this.navKeys = createKeyState(null);
+    this.pad = padKeys((c, on) => { if (c !== 'Start') this.navKeys.feed(c, on); else if (on && !this.storyModal) this._start = true; }, { 9: 'Start' });
     const handle = (e, down) => {
       if (!this.visible || !this.modal?.isTop) return;
       const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
@@ -86,6 +88,8 @@ export class PauseOverlay {
   _loop(t) {
     if (!this.visible) { this._raf = 0; return; }
     const dt = this._lt ? Math.min(0.1, (t - this._lt) / 1000) : 0; this._lt = t;
+    if (this.modal?.isTop) this.pad.poll(); else this.pad.reset();
+    if (this._start) { this._start = false; this._raf = 0; this.resume(); return; }
     const mine = !this.storyModal && !!this.modal?.isTop; // Controls / photo on top own the keys
     if(this.storyModal?.open && this.modal?.isTop){
       const d=this.storyModal,r=this.nav.update(dt);
@@ -104,12 +108,6 @@ export class PauseOverlay {
       if (r.back) this.backKey();
       if (this.navKeys.isDown('KeyP') && !this._pHeld && this._pArmed) { this._pHeld = true; this.resume(); return; }
       if (!this.navKeys.isDown('KeyP')) { this._pHeld = false; this._pArmed = true; }
-    }
-    let pad = null; try { for (const g of navigator.getGamepads?.() || []) if (g && g.connected !== false && g.buttons) { pad = g; break; } } catch (e) {}
-    if (pad && mine && !this.storyModal) {
-      const on = !!(pad.buttons[9]?.pressed);
-      if (on && this._padArmed) { this._padArmed = false; this._raf = 0; this.resume(); return; }
-      if (!on) this._padArmed = true;
     }
     if (this.visible) this.paint();
     this._raf = requestAnimationFrame((tt) => this._loop(tt));
@@ -211,14 +209,14 @@ export class PauseOverlay {
     this.nav?.dispose(); this.navKeys.clear();
     this.nav = createMenuNav({ keys: this.navKeys, items: 0, id: 'pause', modal: false, sound: () => {} }); this.nav.open();
     this._pArmed = false; this._pHeld = true; this.from = {}; this.open('main'); this.focusAt(0, 0);
-    this._padArmed = false; this._lt = 0; if (!this._raf && typeof requestAnimationFrame === 'function') this._raf = requestAnimationFrame((t) => this._loop(t));
+    this.pad.reset(); this._start = false; this._lt = 0; if (!this._raf && typeof requestAnimationFrame === 'function') this._raf = requestAnimationFrame((t) => this._loop(t));
   }
   hide() { this.el.classList.add('tb-hidden'); this._drag = null; if (this.nav) { this.nav.close({ swallow: true }); } const m = this.modal; this.modal = null; m?.close(); }
   get visible() { return !this.el.classList.contains('tb-hidden'); }
   // ---- the drawing. Everything is placed in units (one pixel of the picture); a page too tall for a small window is drawn smaller
   _plan(G) {
     const moves = this.page === 'moves', rows = this.navRows, n = rows.length, two = rows.some((r) => r.length > 1), list = moves ? Math.ceil(this.moves.length / 2) * 23 + 8 : 0;
-    const colW = two ? 212 : moves ? 476 : 214, w = two ? colW * 2 + 12 : colW, small = n > 5 || moves, hat = small ? 44 : 60, top = hat + 38, pitch = moves ? 32 : Math.max(26, Math.min(38, Math.floor((G.H - top - 44) / n)));
+    const colW = two ? 212 : moves ? 476 : Math.min(300, Math.max(214, ...rows.map(([b]) => Math.ceil(textWidth(b.label, { size: 1.3 })) + 36 + (b.o.on ? 26 : 0) + (b.o.level ? 90 : 0)))), w = two ? colW * 2 + 12 : colW, small = n > 5 || moves, hat = small ? 44 : 60, top = hat + 38, pitch = moves ? 32 : Math.max(26, Math.min(38, Math.floor((G.H - top - 44) / n)));
     const height = 26 + list + n * pitch + 6, total = top + height + 12, k = Math.min(1, G.H / total, G.W / (w + 34)), x = Math.round((G.W / k - w) / 2), y = Math.round(Math.max(0, (G.H / k - total) / 2)) + top;
     return { moves, rows, two, list, colW, w, hat, pitch, height, k, x, y, size: pitch >= 34 && !two ? 1.3 : pitch >= 30 ? 1.2 : 1.1, at: (r, c) => ({ x: x + c * (colW + 12), y: y + 24 + list + r * pitch }) };
   }
