@@ -48,10 +48,11 @@ export function hangs(geo, y0) { const p = geo.attributes.position; for (let i =
 
 // ---- her hair, in the head's own space like Lad's. The hem: [degrees from the nape, height, how far the lock's edge stands off].
 // Two entries at one angle are a step: the edge of one lock lying over the next. Above HANG it follows the skull, below it falls.
-const HANG = -0.03, FRINGE = [ // parted on her left, with two broad locks swept over to the right
-  [122, 0.0], [128, 0.03], [134, 0.06], [140, 0.086], [146, 0.105], [152, 0.124], [158, 0.146], [163, 0.17], [166, 0.19],
-  [166, 0.185, 0.035], [170, 0.15, 0.045], [175, 0.122, 0.045], [180, 0.108, 0.04], [185, 0.108, 0.03], [190, 0.12, 0.015], [194, 0.138],
-  [194, 0.132, 0.035], [199, 0.112, 0.045], [205, 0.1, 0.045], [211, 0.088, 0.04], [218, 0.066, 0.035], [225, 0.036, 0.025], [231, 0.01, 0.015], [238, -0.02],
+const HANG = -0.03, FRINGE = [ // parted over one eye: a sweep of two strands with round tips, and a soft curve at the other temple
+  [122, 0.0], [128, 0.022], [134, 0.042], [140, 0.064], [146, 0.09], [151, 0.118], [156, 0.15],
+  [156, 0.13, 0.05], [158, 0.112, 0.065], [161, 0.104, 0.08], [165, 0.105, 0.085], [169, 0.115, 0.08], [173, 0.132, 0.07],
+  [173, 0.132, 0.085], [175, 0.118, 0.1], [177.5, 0.112, 0.108], [180, 0.115, 0.108], [184, 0.13, 0.1], [188, 0.15, 0.085], [193, 0.18, 0.055], [198, 0.212, 0.03], [203, 0.244],
+  [206, 0.214, 0.015], [210, 0.168, 0.025], [214, 0.124, 0.03], [218, 0.088, 0.035], [222, 0.064, 0.04], [226, 0.05, 0.04], [230, 0.038, 0.03], [234, 0.018, 0.015], [238, -0.02],
 ];
 const BACK = [ // the back and sides in layers, each lock ending in its own round tip and lying over the one behind it
   [0, -0.6], [9, -0.592], [17, -0.555, -0.005], [17, -0.53, 0.05], [24, -0.562, 0.04], [33, -0.572, 0.015], [44, -0.54], [53, -0.475, -0.005],
@@ -60,20 +61,23 @@ const HEM = [...FRINGE.filter(([a]) => a >= 180).map(([a, ...h]) => [a - 360, ..
 const ROWS = [[0.13, 1.075], [0.27, 1.09], [0.41, 1.1], [0.55, 1.105], [0.68, 1.105], [0.8, 1.105], [0.91, 1.095], [1, 1.05]], IN = 3;
 const wide = (y) => 1 + 0.06 * step(0.02, -0.2, y) - 0.2 * step(-0.26, -0.47, y) + 0.1 * step(-0.46, -0.58, y); // full by the cheeks, drawn in at the neck, the ends turning out
 // each lock is round: it swells between the two valleys beside it
-// (deep at the sides, half as deep at the back, and the bangs are three soft rolls over her forehead)
-const LOCKS = [-122, -86, -53, -17, 17, 53, 86, 122], BANGS = [122, 166, 194, 238];
+// (deep at the sides, half as deep at the back, and the bangs roll over her forehead)
+const LOCKS = [-122, -86, -53, -17, 17, 53, 86, 122], BANGS = [122, 156, 173, 203, 217, 238], PART = 203;
 const between = (list, a) => { const i = list.findIndex((b) => a < b); return i < 1 ? 0 : Math.sin((a - list[i - 1]) / (list[i] - list[i - 1]) * Math.PI); };
-const swell = (a, y) => (Math.abs(a) > 122 ? 0.055 * between(BANGS, a < 0 ? a + 360 : a) * step(0.32, 0.16, y) : (0.05 + 0.055 * step(45, 62, Math.abs(a))) * between(LOCKS, a) * step(0.3, -0.12, y));
+const isFront = (a) => Math.abs(a) > 122, full = (a) => (a < 0 ? a + 360 : a);
+const swell = (a, y, pressed) => (isFront(a) ? (pressed ? 0.028 : 0.07) * Math.sqrt(between(BANGS, full(a))) * step(0.34, 0.2, y) : (0.05 + 0.055 * step(45, 62, Math.abs(a))) * between(LOCKS, a) * step(0.3, -0.12, y));
+// the bangs spring from the parting: near the crown they lean towards it (s = how far down from the crown)
+const lean = (a, s) => { if (!isFront(a)) return a; const f = full(a), k = Math.abs((f - PART) / ((f < PART ? 122 : 238) - PART)); return f + (f - PART) * (k ** 0.3 - 1) * (1 - step(0.2, 1, Math.min(1, s / 0.5))); };
 function shell(pressed, low = -0.03) { // pressed: flat against the head down to the height `low`
   const pos = [0, 0.37 * (pressed ? 1.03 : 1.07), 0], idx = [], W = ROWS.length + IN, R = 0.37;
-  const at = (a, y, o) => { const out = o > 1 ? o + swell(a, y) * (o - 1) * 10 : o; if (y >= HANG) return onHead(a, y, out); const p = onHead(a, HANG, out), k = wide(y); return p.set(p.x * k, y, p.z * k); };
+  const at = (a, y, o, lock = a) => { const out = o > 1 ? o + swell(lock, y, pressed) * (o - 1) * 10 : o; if (y >= HANG) return onHead(a, y, out); const p = onHead(a, HANG, out), k = wide(y); return p.set(p.x * k, y, p.z * k); };
   const column = ([a, hem, lift = 0]) => {
     const flatFrom = low + 0.15 * step(118, 150, Math.abs(a)); // the fringe keeps its shape below the brim
     const top = Math.acos(Math.max(hem, HANG) / R) * R, len = top + Math.max(0, HANG - hem);
     const put = (p) => pos.push(p.x, p.y, p.z);
     for (const [t, out] of ROWS) {
-      const s = t * len, y = s <= top + 1e-9 ? R * Math.cos(s / R) : HANG - (s - top), flat = pressed ? clamp((y - flatFrom) / 0.08, 0, 1) : 0, o = out + lift * clamp((t - 0.35) / 0.45, 0, 1);
-      put(at(a, y, o * (1 - flat) + Math.min(o, 1.032) * flat));
+      const s = t * len, y = s <= top + 1e-9 ? R * Math.cos(s / R) : HANG - (s - top), flat = pressed ? clamp((y - flatFrom) / 0.08, 0, 1) : 0, o = out + lift * (pressed && isFront(a) ? 0.45 : 1) * clamp((t - 0.35) / 0.45, 0, 1);
+      put(at(lean(a, s), y, o * (1 - flat) + Math.min(o, 1.032) * flat, a));
     }
     const o = ROWS[ROWS.length - 1][1]; // the underside: in from the hem, then up to the skull
     put(at(a, hem + 0.004, o - 0.05)); put(at(a, Math.max(-0.29, hem + 0.008), 0.985 - 0.4 * step(-0.05, -0.25, hem))); put(onHead(a, Math.max(hem + 0.012, -0.24), 0.95));
