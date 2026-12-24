@@ -7,10 +7,18 @@
    "pieces": [
     "fires",
     "fire_1_brush",
-    "fire_2_tongue",
-    "fire_3_flake",
-    "fire_4_boiling",
+    "fire_2_embers",
+    "fire_3_comet",
+    "fire_4_molten",
     "fire_5_lantern"
+   ]
+  },
+  {
+   "label": "Spare fire ideas",
+   "pieces": [
+    "fire_x_tongue",
+    "fire_x_flake",
+    "fire_x_boiling"
    ]
   },
   {
@@ -34,9 +42,9 @@
  "labels": {
   "fires": "All five together",
   "fire_1_brush": "1 Brush fire",
-  "fire_2_tongue": "2 Tongue fire",
-  "fire_3_flake": "3 Flake fire",
-  "fire_4_boiling": "4 Boiling fire",
+  "fire_2_embers": "2 Ember bed",
+  "fire_3_comet": "3 Comet",
+  "fire_4_molten": "4 Molten burst",
   "fire_5_lantern": "5 Lantern flame",
   "spikes": "Spike Trap",
   "saw": "Buzz Saw",
@@ -44,6 +52,9 @@
   "thwomper": "Crusher Block",
   "flame_jet": "Flame Jet",
   "elem_brazier": "Brazier",
-  "elem_oil_puddle": "Oil Puddle"
+  "elem_oil_puddle": "Oil Puddle",
+  "fire_x_tongue": "Tongue fire",
+  "fire_x_flake": "Flake fire",
+  "fire_x_boiling": "Boiling fire"
  }
 }
