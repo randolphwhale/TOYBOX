@@ -50,6 +50,16 @@ for (const k in OUTFITS) pm.setOutfit({ wear: OUTFITS[k] }); ok('outfits follow 
   }
   ok('running in a skirt, a coat or a robe: it opens for the legs', !out.length, out.join(', ')); }
 
+{ // folded up small (a crawl, a crouch, a swing's seat) the shorts stay under a smock, a robe or a long coat
+  const { PlayerModel } = await import('../../../src/play/PlayerModel.js'), ray = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), out = [];
+  for (const who of ['lad', 'lass']) for (const top of ['smock', 'robe', 'longcoat']) for (const [st, vz] of [['crouch', 0], ['crouch', 2], ['pound', 0]]) {
+    const m = new PlayerModel(kit, {}, who); m.setOutfit({ wear: { top: [top], bottom: ['shorts'] } }); const p = { pos: new THREE.Vector3(), vel: new THREE.Vector3(0, 0, vz), yaw: 0, state: st, stateTime: 0, grounded: st !== 'pound', scale: 1, iframes: 0, model: null };
+    let hit = 0, all = 0; for (let k = 0; k < 40; k++) { p.stateTime += 1 / 60; m.update(1 / 60, p); if (k < 24 || k % 5) continue; m.root.updateMatrixWorld(true); const l = []; m.torso.traverseVisible((q) => { if (q.isMesh) l.push(q); }); const seat = l.filter((q) => q.material.color.getHexString() === '34449a');
+      for (const y of [-0.05, 0, 0.05]) for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2; if (Math.cos(t) > 0.7) continue; m.torso.localToWorld(o.set(Math.sin(t) * 3, y, Math.cos(t) * 3)); m.torso.localToWorld(d.set(0, y, 0)); ray.set(o, d.sub(o).normalize()); const h = ray.intersectObjects(l, false)[0]; all++; if (h && seat.includes(h.object)) hit++; } }
+    if (hit) out.push(`${who} ${top} ${st} ${vz}: ${hit} of ${all}`); m.dispose();
+  }
+  ok('folded up small, his shorts stay under a long top', !out.length, out.join(', ')); }
+
 { // sleeves end at the wrist however far he bends
   pm.setOutfit({ wear: { top: ['longcoat'], bottom: ['bibdungarees'] } }); const far = [];
   for (const b of [0, 1, 2.5]) for (const s of [0.7, 1, 1.8]) for (const [kind, i] of [['arm', 0], ['arm', 1], ['leg', 0]]) { const L = pm.limbs[kind][i]; L.set(b, s); for (const w of L.worn || []) { const p = w.mesh.geometry.attributes.position, v = new THREE.Vector3(); let d = 9; for (let j = 0; j < p.count; j++) d = Math.min(d, v.fromBufferAttribute(p, j).distanceTo(L.end.position)); if (d > 0.14) far.push(`${kind} ${b} ${s}: ${d.toFixed(2)}`); } }
