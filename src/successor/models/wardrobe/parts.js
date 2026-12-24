@@ -28,12 +28,15 @@ export const bareNeck = (P, skin) => put(P, K.loft([[0.33, 0.1, 0.1], [0.46, 0.0
 const UNDER = '#2b2b36';
 export const BASE = {
   body(P, skin, b = 1) { put(P, K.loft(wide([[-0.03, 0.24, 0.222], [0.03, 0.262, 0.242], [0.17, 0.258, 0.239], [0.3, 0.203, 0.187], [0.36, 0.153, 0.148]], b), { seg: 14, rings: 13 }), skin, P.J.spine); bareNeck(P, skin); bareArms(P, skin); },
-  top(P, b = 1) { // deep in front, tapering under the arms to one slim strap across the back, close to the body, with its edges turned in
-    const chest = (y) => { const at = [[0.03, 0.286, 0.266], [0.17, 0.258, 0.239], [0.3, 0.203, 0.187], [0.36, 0.153, 0.148]], i = y < 0.17 ? 0 : y < 0.3 ? 1 : 2, [a, c] = [at[i], at[i + 1]], t = (y - a[0]) / (c[0] - a[0]); return [a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t]; };
-    const rows = [[0, -0.012], [0, 0.007], [0.12, 0.011], [0.37, 0.012], [0.63, 0.012], [0.88, 0.011], [1, 0.007], [1, -0.012]];
-    put(P, K.skinGrid(28, rows.length - 1, (u, v) => { // u = 0 is the middle of her back
-      const a = u * Math.PI * 2, f = Math.min(1, Math.max(0, (0.5 - Math.cos(a) / 2 - 0.2) / 0.65)), k = f * f * (3 - 2 * f), [t, off] = rows[Math.round(v * (rows.length - 1))], lo = 0.194 - 0.084 * k, hi = 0.24 + 0.082 * k, y = lo + (hi - lo) * t, [rx, rz] = chest(y);
-      return V3(-Math.sin(a) * (rx * B * b + off), y, -Math.cos(a) * (rz * B * b + off));
+  top(P, b = 1) { // a band round her bust, its top edge curving with it, and across the back one slim strap along the bottom edge, leaving the back bare
+    const S = [[-0.03, 0.258, 0.24], [0.03, 0.286, 0.266], [0.17, 0.258, 0.239], [0.3, 0.203, 0.187], [0.36, 0.153, 0.148]]; // the body under it (BASE.body), smooth as its loft is
+    const at = (v) => { const x = v * 4, i = Math.min(3, Math.floor(x)), t = x - i, r = (q) => S[Math.max(0, Math.min(4, q))]; return [0, 1, 2].map((k) => K.cr(r(i - 1)[k], r(i)[k], r(i + 1)[k], r(i + 2)[k], t)); };
+    const prof = Array.from({ length: 201 }, (_, n) => at(n / 200)), body = (y) => { let n = 1; while (n < 200 && prof[n][0] < y) n++; const [p, q] = [prof[n - 1], prof[n]], t = (y - p[0]) / (q[0] - p[0]); return [p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; };
+    const N = 9, rows = [[0, -0.01], ...Array.from({ length: N }, (_, n) => [n / (N - 1), 0.011 + 0.003 * Math.sin(n / (N - 1) * Math.PI)]), [1, -0.01]];
+    put(P, K.skinGrid(44, rows.length - 1, (u, v) => { // u = 0 is the middle of her back
+      const a = u * Math.PI * 2, c = -Math.cos(a), f = Math.min(1, Math.max(0, (0.5 + c / 2 - 0.12) / 0.6)), k = f * f * (3 - 2 * f), [t, off] = rows[Math.round(v * (rows.length - 1))];
+      const lo = 0.158, hi = lo + 0.034 + (0.1 - 0.016 * Math.max(0, c) ** 16) * k, y = lo + (hi - lo) * t, [rx, rz] = body(y); // the front's top edge dips a little between the two sides of her bust
+      return V3(-Math.sin(a) * (rx * B * b + off), y, c * (rz * B * b + off));
     }, { capA: false, capB: false }), UNDER, P.J.spine);
   },
   shorts(P, skin, b = 1, legs = 0.56) { // legs: how far down the thigh they come; hers (0.2) are briefs with no legs to them
