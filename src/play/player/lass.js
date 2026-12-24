@@ -230,7 +230,7 @@ export class LassCloth {
       const limb = pm.limbs.leg[i], hip = pm.legs[i];
       _a.set(0, 0.015 * S, 0.03 * S).applyQuaternion(limb.end.quaternion).add(limb.end.position).applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S).toArray(L, BINS + i * 3);
       for (let n = 0; n < BEADS; n++) { const j = Math.round((n + 0.6) / BEADS * (limb.cy.length - 1)); _a.set(0, limb.cy[j], limb.cz[j]).applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S).toArray(L, LEGS + (i * BEADS + n) * 3); }
-      for (const [n, at] of [0.4, 0.75, 1, 2, 3, 4].entries()) { if (!FAT[n]) break; const fat = FAT[n] + (n === 3 && this.lapMat && pm.skirt ? 0.03 : 0); // other clothes reach lower than her own skirt, over the heel of the boot
+      for (const [n, at] of [0.4, 0.75, 1, 2, 3, 4].entries()) { if (!FAT[n] || (n === 5 && !pm.skirt?.visible)) break; const fat = FAT[n] + (n === 3 && this.lapMat && pm.skirt ? 0.03 : 0); // other clothes reach lower than her own skirt, over the heel of the boot
          // thigh, knee, ankle, the boot, its instep and its heel
         const j = Math.round(Math.min(1, at) * (limb.cy.length - 1)); if (at > 1) _a.set(0, -0.03 * S, [0.02, 0.09, -0.07][at - 2] * S).applyQuaternion(limb.end.quaternion).add(limb.end.position); else _a.set(0, limb.cy[j], limb.cz[j]); _a.applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S);
         for (let b = 0; b < BINS; b++) {
