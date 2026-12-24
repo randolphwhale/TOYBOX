@@ -6,6 +6,7 @@ import { box, sensorCyl } from '../collision/shapes.js';
 import { Entity } from '../play/Entity.js';
 import { Collectible, toWorld, playerTouches, burst, sound, P } from '../gfx/partkit.js';
 import { COLORS } from '../core/constants.js';
+import { insideOf } from './insideRules.js';
 import extra from './items_extra.js';
 import { spinProxy, bindInstance } from '../gfx/instancing.js';
 
@@ -190,15 +191,19 @@ class ItemBoxEntity extends Entity {
   }
   open(ctx) {
     if (this.used) { if (this.bumpT <= 0) { this.bumpT = 0.25; sound(ctx, 'kick', { pitch: 0.6 }); } return; }
+    if (this.part.props?.$inside) { if (!ctx.inside?.fire(this, 'bumped', toWorld(this, 0, 1.05, 0), this.showing?.()) && this.bumpT <= 0) { this.bumpT = 0.25; sound(ctx, 'kick', { pitch: 0.6 }); } return; }
     this.used = true; this.bumpT = 0.25;
     const content = P(this.part).contents ?? 'coins';
     const top = toWorld(this, 0, 1.05, 0);
     burst(ctx, 'sparkle', top, { count: 10 }); sound(ctx, 'switch', { pitch: 1.2, pos: top });
     if (content === 'coins') { for (let i = 0; i < 5; i++) this.queue.push({ t: i * 0.12, type: 'coin', props: { pop: true, autoCollect: true, popHeight: 1.8 } }); }
     else { const { gives, colours, dress } = P(this.part); this.queue.push({ t: 0.05, type: content, props: { pop: true, popHeight: 0.25, ...(content === 'clothes_item' && { gives, colours, dress }) } }); }
-    // swap to the used look
-    if (this.body) { const used = boxMesh(ctx.kit, true).getObjectByName('body'); this.body.clear(); for (const c of [...used.children]) this.body.add(c); }
+    this.showUsed(ctx);
   }
+  // swap to the used look
+  showUsed(ctx, used = true) { if (this.body) { const m = boxMesh(ctx.kit, used).getObjectByName('body'); this.body.clear(); for (const c of [...m.children]) this.body.add(c); } }
+  // what the maker put inside came out, or it is full again (systems/inside.js)
+  onInside(out) { this.used = out; if (out) { this.bumpT = 0.25; burst(this.ctx, 'sparkle', toWorld(this, 0, 1.05, 0), { count: 10 }); sound(this.ctx, 'switch', { pitch: 1.2, pos: this.pos.clone() }); } this.showUsed(this.ctx, out); }
   onPlayerContact(player, contact, ctx) { if (contact?.kind === 'head') this.open(ctx); else if (contact?.kind === 'ground' && player?.isPounding) this.open(ctx); }
   onHit(hit, ctx) { if (['head', 'pound', 'dive', 'shell', 'explosion', 'crush', 'fire', 'star', 'spin', 'slash', 'blunt', 'shot'].includes(hit?.kind)) this.open(ctx); }
 }
@@ -210,11 +215,14 @@ const POOLS = {
   everything: ['coins', 'pu_grow', 'heart', 'pu_wings', 'gem', 'pu_boots', 'pu_blaster', 'balloon_1up', 'pu_starshine', 'pu_cape'],
 };
 
+// a prize in the old settings, as a piece inside
+const itemsOf = (list, props) => list.map((piece) => (piece === 'coins' ? { piece: 'coin', count: 5 } : { piece, ...(props && { props: JSON.parse(JSON.stringify(props)) }) }));
 // cycles through its pool; the item showing when you bonk it is what you get
 class MysteryBoxEntity extends ItemBoxEntity {
   constructor(part, ctx) {
     super(part, ctx);
-    this.pool = POOLS[P(part).pool] || POOLS.powerups; this.idx = 0; this.cycT = 0; this.rate = P(part).speed ?? 0.6;
+    this.own = insideOf(this.def, P(part)); if (!this.own?.own) this.own = null; // the maker's own prizes instead of a set
+    this.pool = this.own ? this.own.items.map((i) => i.piece) : POOLS[P(part).pool] || POOLS.powerups; this.idx = 0; this.cycT = 0; this.rate = P(part).speed ?? 0.6;
     this.stage = this.object3D.getObjectByName('stage'); this.previews = [];
     const ph = this.object3D.getObjectByName('placeholder'); if (ph) ph.visible = false;
     if (this.stage) for (const type of this.pool) {
@@ -225,7 +233,10 @@ class MysteryBoxEntity extends ItemBoxEntity {
     }
     this.show(0);
   }
-  show(i) { this.idx = i % Math.max(1, this.pool.length); this.previews.forEach((m, k) => { m.visible = k === this.idx; }); this.part.props = { ...(this.part.props || {}), contents: this.pool[this.idx] }; }
+  showing() { return this.own && this.own.pick === 'one' ? this.idx : null; }
+  onInside(out) { super.onInside(out); if (this.stage) { this.stage.visible = !out; if (!out) this.body?.add(this.stage); } }
+  showUsed(ctx, used = true) { if (used) return super.showUsed(ctx, used); if (this.body) { const m = mysteryMesh(ctx.kit).getObjectByName('body'); this.body.clear(); for (const c of [...m.children]) if (c.name !== 'stage') this.body.add(c); } }
+  show(i) { this.idx = i % Math.max(1, this.pool.length); this.previews.forEach((m, k) => { m.visible = k === this.idx; }); if (!this.own) this.part.props = { ...(this.part.props || {}), contents: this.pool[this.idx] }; }
   update(dt, ctx) {
     if (!this.used) {
       this.cycT += dt; if (this.cycT >= this.rate) { this.cycT = 0; this.show(this.idx + 1); }
@@ -236,7 +247,7 @@ class MysteryBoxEntity extends ItemBoxEntity {
   open(ctx) {
     const first = !this.used;
     super.open(ctx);
-    if (first && this.stage) { this.stage.visible = false; burst(ctx, 'confetti', toWorld(this, 0, 1.1, 0), { count: 12 }); }
+    if (first && this.used && this.stage) { this.stage.visible = false; burst(ctx, 'confetti', toWorld(this, 0, 1.1, 0), { count: 12 }); }
   }
 }
 
@@ -340,14 +351,17 @@ export default [
   },
   {
     id: 'item_box', category: 'items', label: 'Surprise Box', description: 'Bonk from below or pound to pop out its contents', size: [1, 1, 1], scaleMode: 'none',
-    props: { contents: { type: 'select', label: 'Contents', options: CONTENTS, default: 'coins' }, gives: { type: 'text', label: 'Clothes', default: 'hat:cap', hidden: true }, colours: { type: 'object', label: 'Colours', hidden: true }, dress: { type: 'object', label: 'What the outfit looks like', hidden: true } }, // the last three: parts/wardrobe.js
+    inside: { when: ['bumped'], old: ({ contents = 'coins', gives, colours, dress }) => itemsOf([contents], contents === 'clothes_item' ? { gives, colours, dress } : undefined) },
+    props: { contents: { type: 'select', label: 'Contents', options: CONTENTS, default: 'coins', showIf: () => false }, // set under Inside
+       gives: { type: 'text', label: 'Clothes', default: 'hat:cap', hidden: true }, colours: { type: 'object', label: 'Colours', hidden: true }, dress: { type: 'object', label: 'What the outfit looks like', hidden: true } }, // the last three: parts/wardrobe.js
     buildMesh: (part, kit) => boxMesh(kit),
     colliders: () => [box(1, 1, 1, [0, 0, 0], { tag: 'item_box' })],
     create: (part, ctx) => new ItemBoxEntity(part, ctx),
   },
   {
     id: 'mystery_box', category: 'items', label: 'Mystery Box', description: 'Glass box whose prize keeps changing: bonk it to get what is showing', size: [1, 1, 1], scaleMode: 'none',
-    props: { pool: { type: 'select', label: 'Prizes', options: Object.keys(POOLS), default: 'powerups' }, speed: { type: 'number', label: 'Cycle (s)', default: 0.6, min: 0.2, max: 2, step: 0.1 } },
+    inside: { when: ['bumped'], old: (p) => itemsOf(POOLS[p.pool] || POOLS.powerups), oldPick: 'one', oneLabel: 'The one it is showing' },
+    props: { pool: { type: 'select', label: 'Prizes', options: Object.keys(POOLS), default: 'powerups', showIf: (p) => !p.props?.$inside }, speed: { type: 'number', label: 'Cycle (s)', default: 0.6, min: 0.2, max: 2, step: 0.1 } },
     buildMesh: (part, kit) => mysteryMesh(kit),
     colliders: () => [box(1, 1, 1, [0, 0, 0], { tag: 'item_box' })],
     create: (part, ctx) => new MysteryBoxEntity(part, ctx),

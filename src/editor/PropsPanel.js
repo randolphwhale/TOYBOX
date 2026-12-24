@@ -49,6 +49,8 @@ import { POWERUPS } from '../play/powerups.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
 import './wardrobe/wardrobe.css';
 import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
+import { insideSection } from './insideSection.js';
+import { eachInside } from '../parts/insideRules.js';
 import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/WardrobeMenu.js';
 import { garmentOf, OWN } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
@@ -551,7 +553,7 @@ function vec3Inputs(vals, onSet, step = 0.5, unit = 'm') {
     return h('label', { class: 'tb-axis ax-' + ax }, h('span', {}, ax.toUpperCase()), inp);
   }));
 }
-function partTypeSelect(ed, spec, vals, io) {
+export function partTypeSelect(ed, spec, vals, io) {
   const mixed = !same(vals); const v = vals[0] ?? spec.default;
   const defs = ed.defs.filter((d) => (!spec.category || d.category === spec.category || (Array.isArray(spec.category) && spec.category.includes(d.category))) && (!d.hidden || d.id === v));
   const opts = [{ id: '', label: '(nothing)' }, ...defs];
@@ -1048,7 +1050,7 @@ export function renderProps(ui, ed) {
     ui.controlNum = (spec, v, commit) => control({ type: 'number', ...spec }, [v], { live: () => {}, commit }, { ui });
     ui.controlBool = (v, commit) => control({ type: 'bool' }, [v], { live: () => {}, commit });
     kids.push(...levelSettingsSections(ui, ed, startPowerupPicker));
-    const has = (t) => lvl.parts.some((p) => p.type === t);
+    const has = (t) => lvl.parts.some((p) => { let y = p.type === t; eachInside(p.props, (i) => { y ||= i.piece === t; }); return y; });
     const tips = [];
     if (ed.def('start') && !has('start')) tips.push('Place <b>Lad</b> (Characters) where the level begins.');
     if (ed.def('goal_star') && !has('goal_star')) tips.push('Add a <b>Goal Star</b> (Items) or a boss that drops one, so the level can be won.');
@@ -1111,6 +1113,7 @@ function brushPanel(ui, ed, kids, acts) {
 registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
+registerPropSection(insideSection);
 
 // Lad himself: his clothes and his moves
 registerPropSection({
@@ -1130,7 +1133,7 @@ registerPropSection({
 // what a Clothes piece gives, in pictures; and whether a Changing Room can be used here
 registerPropSection({
   id:'clothes',title:'What he finds',icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',
-  appliesTo:c=>c.parts.every(p=>p.type==='clothes_item'||p.props?.contents==='clothes_item'),
+  appliesTo:c=>c.parts.every(p=>p.type==='clothes_item'),
   isOn:c=>c.has('gives'),summary:clothesSummary,render:clothesSection
 });
 registerPropSection({

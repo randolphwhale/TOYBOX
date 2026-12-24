@@ -24,6 +24,13 @@ export function brush(s, p, k, ctx, color) {
   return enter;
 }
 export function attachFoliage(e, def) {
-  const s = newBrush();
-  e.onPlayerContact = (p, k, ctx) => { if (k.collider?.flags.foliage) brush(s, p, k, ctx, def.foliage(e.part)); };
+  const s = newBrush(); s.deep = -9;
+  e.onPlayerContact = (p, k, ctx) => {
+    if (!k.collider?.flags.foliage) return;
+    brush(s, p, k, ctx, def.foliage(e.part));
+    // What is inside waits until he is properly in: his chest, not just his hat from the ground under a low tree
+    if (!e.part.props?.$inside || k.kind !== 'overlap') return;
+    _at.copy(p.pos); _at.y += (p.height || 1.6) * 0.6; if (k.collider.sdf(_at.x, _at.y, _at.z) > 0) return;
+    const now = ctx.time; if (s.deep > now) s.deep = -9; if (now - s.deep > OUT) ctx.inside?.fire(e, 'leaves', _at); s.deep = now;
+  };
 }

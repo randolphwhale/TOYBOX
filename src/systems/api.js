@@ -46,7 +46,7 @@ const n = (v, d, lo = -Infinity, hi = Infinity) => (typeof v === 'number' && Num
 const pick = (v, list, d) => (list.includes(v) ? v : d);
 const labelOf = (s) => (typeof s.label === 'string' && s.label ? s.label : s.id);
 const meta = (s) => ({ franchise: s.franchise, tier: n(s.tier, 0, 0, 3), tags: Array.isArray(s.tags) ? s.tags : [],
-  ...(s.palette && { palette: s.palette }), ...(s.paletteKeeps && { paletteKeeps: s.paletteKeeps }) }); // its main colours (gfx/paletteShades.js)
+  ...(s.palette && { palette: s.palette }), ...(s.paletteKeeps && { paletteKeeps: s.paletteKeeps }), ...('inside' in s && { inside: s.inside }) }); // its main colours (gfx/paletteShades.js)
 
 // ------------------------------------------------------------------ weapons
 export function defineWeapon(spec) {

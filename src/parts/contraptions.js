@@ -353,7 +353,7 @@ class SpringEnt extends Mech {
   near() { const p = this.ctx.borrow?.subject || this.player, l = p && p.grounded !== false && (p.vel?.y ?? 0) <= 0.5 && this.playerLocal(); return !!l && Math.hypot(l.x, l.z) <= 0.8 && Math.abs(l.y - 0.83) <= 0.2; }
 }
 const spring = {
-  id: 'spring_pad', category: 'contraptions', label: 'Spring Pad', description: 'Bounces you high (hold jump for extra height, ground pound for more)',
+  id: 'spring_pad', category: 'contraptions', fitsInside: true, label: 'Spring Pad', description: 'Bounces you high (hold jump for extra height, ground pound for more)',
   size: [1.6, 0.83, 1.6], scaleMode: 'radial', palette: SPRING_PALETTE,
   props: { power: { type: 'number', label: 'Bounce', default: 24, min: 8, max: 40, step: 1 } },
   buildMesh: springMesh, colliders: springCols,

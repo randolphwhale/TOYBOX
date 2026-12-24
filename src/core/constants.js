@@ -76,7 +76,7 @@ export const TUNING = {
 // Stream 0B owns these v3 contract constants; see CONTRACTS3.md. Level format stays version 1 (backward compatible).
 // Per-part extensions live in part.props under keys starting with '$' (they survive validate / clonePart / copy-paste / undo /
 // minify). Unknown '$' keys are kept verbatim too, so later waves may add more without a format change.
-export const PART_EXT_KEYS = ['$motion', '$group', '$hidden', '$pid', '$ai', '$tags'];
+export const PART_EXT_KEYS = ['$motion', '$group', '$hidden', '$pid', '$ai', '$tags', '$inside'];
 export const isExtProp = (k) => typeof k === 'string' && k.charCodeAt(0) === 36; // '$'
 // level.ext (minified key 'x'). Every key is optional in stored levels; normalizeExt() in LevelStore fills these defaults.
 export const LEVEL_EXT_VERSION = 3;

@@ -304,6 +304,7 @@ export class EditorUI {
     this.panelRaf = requestAnimationFrame(() => { this.panelRaf = 0; this.renderPanel(); });
   }
   renderPanel() {
+    if (this.paletteDrag?.keep) return; // a piece on its way to an Inside slot: see Editor.onUp
     // keep focus if the user is typing in the panel
     if (this.props.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'range') return;
     const st = this.propsScroll.scrollTop; renderProps(this, this.ed); this.propsScroll.scrollTop = st;
