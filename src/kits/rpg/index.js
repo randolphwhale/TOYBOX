@@ -12,6 +12,7 @@ import * as loot from './data/loot.js';
 import * as quests from './data/quests.js';
 import * as skills from './data/skills.js';
 import * as companions from './data/companions.js';
+import * as gives from '../../ui/rpg/gives.js';
 import { buildEditor, renderEnemySection, enemySummary } from '../../ui/rpg/editor.js';
 
 export const id = 'rpg';
@@ -20,5 +21,5 @@ export function install(ctx, world) {
   try { rpg.ui = createRpgHud(ctx, rpg); } catch (e) { console.error('[rpg] hud', e); rpg.ui = null; }
   return rpg;
 }
-export { createRpg, rpgConfig, freshState, computeBounds, itemLabel, stats, items, loot, quests, skills, companions, buildEditor, renderEnemySection, enemySummary };
+export { createRpg, rpgConfig, freshState, computeBounds, itemLabel, stats, items, loot, quests, skills, companions, gives, buildEditor, renderEnemySection, enemySummary };
 export default { id, install };

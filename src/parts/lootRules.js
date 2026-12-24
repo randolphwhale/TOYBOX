@@ -69,7 +69,7 @@ const round = (v) => Math.round(v * 100) / 100;
 // Gives entry i a chance of p percent. "Nothing" makes room or takes up what is left; without it, or when that is not enough, the others shrink or grow together.
 export function setChance(t, i, p) {
   const s = total(t) || 1, ws = t.entries.map((e) => (Math.max(0, +e.w || 0) / s) * 100); p = Math.min(100, Math.max(0, +p || 0));
-  if (t.entries.length === 1) { t.entries[0].w = 100; return t; }
+  if (t.entries.length === 1) { if (p < 100 && giveOf(t.entries[0]) !== 'nothing') t.entries.push({ give: 'nothing', w: round(100 - p), n: [1, 1] }); t.entries[0].w = t.entries.length > 1 ? round(p) : 100; return t; } // on its own it always comes, unless there can be nothing
   const no = t.entries.findIndex((e, k) => k !== i && giveOf(e) === 'nothing'), others = ws.reduce((a, w, k) => a + (k === i || k === no ? 0 : w), 0);
   const left = 100 - p, room = no >= 0 ? Math.min(others, left) : left, count = t.entries.length - 1 - (no >= 0 ? 1 : 0);
   t.entries.forEach((e, k) => { e.w = round(k === i ? p : k === no ? left - room : others > 0 ? (ws[k] * room) / others : room / count); });

@@ -23,6 +23,12 @@ const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '_');
 let L = null; const loadL = () => import('../../kits/load.js').then((m) => (L = m));
 const getKit = (n) => L?.getKit(n) || null;
 const usesRpg = (ed) => { try { return !!L?.kitUsed('rpg', ed?.store?.getLevel?.()); } catch (e) { return false; } };
+// the kit's editor side: { on: this level or its game uses RPG, kit } (null until it is here; `ready` is called then). Used by editor/insideTable.js
+export function rpgTools(ed, ready, needed = false) {
+  if (!L) { loadL().then(ready).catch(() => {}); return { on: false, kit: null }; }
+  const on = L.kitsFor(ed.store.getLevel(), true).includes('rpg'), kit = getKit('rpg') || null; if ((on || needed) && !kit) withKit(ready);
+  return { on, kit };
+}
 const withKit = (fn) => loadL().then(() => L.ensureKits(['rpg'])).then(() => { const k = getKit('rpg'); if (k) fn(k); }).catch((e) => console.warn('[rpg] editor failed to load', e));
 try {
   // keep the (wide) float window inside the viewport once it has been placed

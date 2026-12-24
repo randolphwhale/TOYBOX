@@ -88,7 +88,7 @@ function bump(rng, o) {
 export function previewTable(name, ext, n = 100, seed = 7) {
   let s = seed >>> 0; const rng = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const counts = {}; const pity = {};
-  for (let i = 0; i < n; i++) for (const d of rollLoot(name, { rng, ext, pityState: pity })) {
+  for (let i = 0; i < n; i++) for (const d of rollLoot(name, { rng, ext, pityState: pity, key: 'preview' })) {
     const k = d.kind === 'item' ? d.id : d.kind === 'piece' ? 'piece:' + d.item.piece : d.kind === 'gear' ? 'gear (' + d.gear.rarity + ')' : d.kind; counts[k] = (counts[k] || 0) + (d.kind === 'sparks' || d.kind === 'xp' ? d.n : d.kind === 'piece' ? d.item.count || 1 : 1);
   }
   return counts;
