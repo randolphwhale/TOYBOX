@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { clamp, wrapAngle } from '../../core/math.js';
 import { reach } from './ladrig.js';
 import { barkOf } from './climb.js';
+import { lass, tired, weary } from './idles.js';
 import { LadSwoosh } from './ladswoosh.js';
 import { LadCarry } from './ladcarry.js';
 
@@ -115,7 +116,7 @@ export class LadAnim {
     this.latV += (p.vel.x * c - p.vel.z * s - this.latV) * k; this.fwdV += (p.vel.x * s + p.vel.z * c - this.fwdV) * k;
     for (const key in T) T[key] = 0;
     T.elbL = T.elbR = T.kneeL = T.kneeR = NaN; T.capeX = 0.22;
-    m.direct = null; m._sleep = false; this.arc = null;
+    m.direct = null; m.mien = null; m._sleep = false; this.arc = null; this.dt = dt;
     for (const q of [...this.hands, ...this.feet]) q.on = false;
     this.pose(dt, p, sp, T, st);
     this.finishPose(dt, p, sp, T, st);
@@ -266,7 +267,12 @@ export class LadAnim {
     const m = this.m, t = m.time, br = Math.sin(t * 2.6), sway = Math.sin(t * 0.9), hurry = sat((sp - 0.3) / 0.8);
     if (hurry > 0.3) { this.run(sp, dt); return; }
     this.idleT += dt;
-    this.stand(0.165, 0.0, 0.0); T.bodyY = -0.018 + 0.012 * br; T.bodyX = sway * 0.018; T.torsoZ = -sway * 0.025; T.torsoX = 0.03;
+    if (weary(m, p)) tired(this, p, T); else if (m.who === 'lass') lass(this, p, T); else this.hero(T, t, br, sway);
+    // landing: the knees take the weight, then spring back
+    const u = this.landT / 0.26; if (u < 1) { const k = Math.sin(Math.PI * Math.sqrt(u)) * (0.35 + 0.65 * this.landK); T.bodyY -= 0.17 * k; T.torsoX += 0.3 * k; T.headX -= 0.18 * k; this.arms(0.35 * k, 0.2 + 0.75 * k, 0.45); this.stand(0.165 + 0.05 * k, 0, 0); }
+  }
+  hero(T, t, br, sway) { // Lad's own idle
+    const m = this.m; this.stand(0.165, 0.0, 0.0); T.bodyY = -0.018 + 0.012 * br; T.bodyX = sway * 0.018; T.torsoZ = -sway * 0.025; T.torsoX = 0.03;
     T.headY = Math.sin(t * 0.7) * 0.25 * (Math.sin(t * 0.23) > 0.3 ? 1 : 0.2); T.headX = 0.03 * br; T.headZ = sway * 0.03;
     this.arms(0.02 - 0.03 * br, 0.2 + 0.025 * br, 0.42, 0.15);
     // little habits when nobody moves him: look around, straighten the beanie, bounce on his toes
@@ -279,8 +285,6 @@ export class LadAnim {
         else { const h = Math.abs(Math.sin(u * TAU * 2)) * k; this.stand(0.165, 0, 0, { pitch: 0.5 * h }); T.bodyY += 0.07 * h; this.arms(-0.25 * k, 0.2 + 0.25 * h, 0.6); T.mouth = 0.25 * k; }
       }
     }
-    // landing: the knees take the weight, then spring back
-    const u = this.landT / 0.26; if (u < 1) { const k = Math.sin(Math.PI * Math.sqrt(u)) * (0.35 + 0.65 * this.landK); T.bodyY -= 0.17 * k; T.torsoX += 0.3 * k; T.headX -= 0.18 * k; this.arms(0.35 * k, 0.2 + 0.75 * k, 0.45); this.stand(0.165 + 0.05 * k, 0, 0); }
   }
   // walking, the normal run and the fast run are one gait: planted feet move back at exactly the ground speed, so they never skate
   run(sp, dt) {
