@@ -1,5 +1,6 @@
 // Pip for the model gallery: the approved look (successor/style/pip/pip-looks-v5.html) with sockets to hold and wear things and
 // poses for riding, driving and carrying. In the game the same design lives in src/play/player/pipkit.js.
+import { hairParts } from '../../play/player/pipHair.js';
 import * as THREE from 'three';
 import { TAU, V3, clamp, mix, sstep, loft, tube, ring, lock, lumpy, headGeo, paint, facePaint, poly, line, oval, } from './kit.js';
 // ---------- rig: the same 19 joints for every style, so one set of animations drives them all
@@ -144,11 +145,8 @@ export function buildPip(q = 2, col = {}) {
   P.add(headGeo({ r: hr, ws: n(56, 18), hs: n(40, 12), jaw: 0.02, cheek: 0.06, soft: 0.8 }), M.head, H, { recv: false });
   P.add(new THREE.SphereGeometry(nr, n(28, 8), n(20, 6)), M.nose, H, { p: V3(0, -0.055 * k0, hr[2] * 0.985 + nr * 0.3), s: [1.12, 0.95, 0.9], recv: false });
   for (const s of [-1, 1]) P.add(new THREE.SphereGeometry(0.075 * k0, n(20, 7), n(14, 6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8], recv: false });
-  // hair: sideburns, a tuft at the front and a soft round back
-  const lk = (w, th, ...q) => P.add(lock(q.map((c) => V3(c[0] * k0, c[1] * k0, c[2] * k0)), w * k0, th * k0, { seg: n(12, 6), rings: n(12, 5), c: V3(0, 0, 0), pow: 0.6 }), M.hair, H, { recv: false });
-  for (const s of [-1, 1]) { lk(0.055, 0.026, [s * 0.32, 0.17, 0.11], [s * 0.362, 0.07, 0.115], [s * 0.35, -0.02, 0.125]).userData.hair = 'sides'; lk(0.09, 0.045, [s * 0.24, 0.1, -0.2], [s * 0.31, -0.06, -0.21], [s * 0.34, -0.16, -0.25]); }
-  lk(0.1, 0.05, [0, 0.1, -0.3], [0, -0.1, -0.345], [0.02, -0.21, -0.37]); lk(0.085, 0.035, [0.1, 0.25, 0.24], [0.02, 0.215, 0.335], [-0.11, 0.185, 0.335]).userData.hair = 'fringe'; // tagged so that a hat can hide them
-  P.add(loft([[-0.2, 0.17, 0.12, -0.16], [-0.12, 0.31, 0.21, -0.13], [0.02, 0.362, 0.27, -0.1], [0.16, 0.34, 0.28, -0.07]].map((q) => q.map((x) => x * k0)), { seg: n(36, 14), rings: n(12, 5) }), M.hair, H, { recv: false });
+  // hair: a whole head of it (see pipHair.js); what a hat covers is tagged by name so that it can be left out
+  for (const { part, geo } of hairParts((pts, w, th) => lock(pts, w, th, { seg: n(12, 6), rings: n(12, 5), c: V3(0, 0, 0), pow: 0.6 }))) { const m = P.add(geo, M.hair, H, { recv: false }); m.userData.hair = part; (P.hair ||= []).push(m); if (part === 'loose' || part === 'top') m.removeFromParent(); } // he wears his hat here; P.hair has every part
   // the hat: tall dome tipping back to a soft point, fat rolled brim, white stripe, big bobble
   const hat = new THREE.Group(); hat.position.set(0, 0.165 * k0, -0.015); hat.rotation.x = -0.17; H.add(hat);
   P.add(loft([[0.0, 0.365, 0.36], [0.09, 0.372, 0.366], [0.2, 0.338, 0.333, -0.012], [0.31, 0.25, 0.246, -0.05], [0.415, 0.14, 0.14, -0.1], [0.47, 0.05, 0.05, -0.135], [0.48, 0.01, 0.01, -0.14]].map((q) => q.map((x) => x * k0)), { seg: n(40, 14), rings: n(28, 9) }), M.hatS, hat, { recv: false });

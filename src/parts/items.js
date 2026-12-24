@@ -1,4 +1,5 @@
 import {pickupFields} from '../systems/tuning.js';
+import { standingPip } from '../play/player/pipStand.js';
 // Stream D owns. Items: start marker, goal star, coins, keys, checkpoint, heart, item box.
 import * as THREE from 'three';
 import { box, sensorCyl } from '../collision/shapes.js';
@@ -256,18 +257,11 @@ function mysteryMesh(kit) {
 
 export default [
   {
-    id: 'start', category: 'items', label: 'Start', description: 'Where the player begins (one per level). Faces +Z.', size: [1.4, 0.3, 1.4], scaleMode: 'none', max: 1, props: {
+    // the id is the old Start marker's, so every level made with one now has Pip standing there
+    id: 'start', category: 'characters', label: 'Pip', description: 'The hero. He begins where he stands, looking the way he faces. Every level has one.', tags: ['pip', 'start', 'hero', 'player', 'spawn', 'begin'], size: [0.9, 2.5, 0.9], scaleMode: 'none', max: 1, noSections: ['appearance', 'motion', 'behaviour', 'existence'], props: {
       exploreDistance: { type:'number', label:'Discovery star distance (m)', default:0, min:0, max:500, step:1, tip:'In a game, earn the clear star by exploring this far from the entrance. Stay in the scene. Use 0 to disable. Hubs and finale levels are excluded.' }
     },
-    buildMesh: (part, kit) => {
-      const g = kit.group(kit.cyl(0.7, 0.75, 0.15, 0x4d8dff, 28));
-      g.add(kit.at(kit.mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.04, 28).translate(0, 0.02, 0), kit.texMat('checker', 0xffffff)), 0, 0.15, 0));
-      const s = new THREE.Shape(); s.moveTo(-0.2, -0.25); s.lineTo(0.2, -0.25); s.lineTo(0.2, 0.05); s.lineTo(0.38, 0.05); s.lineTo(0, 0.45); s.lineTo(-0.38, 0.05); s.lineTo(-0.2, 0.05); s.closePath();
-      const arrow = new THREE.Mesh(new THREE.ShapeGeometry(s), kit.glow(0x4d8dff)); arrow.rotation.x = -Math.PI / 2; arrow.position.y = 0.2; g.add(arrow);
-      g.add(kit.at(kit.cyl(0.04, 0.04, 1.4, 'white', 8), -0.55, 0.15, -0.3));
-      const f = kit.box(0.5, 0.32, 0.04, 0x4d8dff); f.position.set(-0.3, 1.2, -0.3); g.add(f);
-      return g;
-    },
+    buildMesh: (part, kit) => standingPip(kit, part?.props?.wear),
     create: (part, ctx) => new StartEntity(part, ctx),
   },
   {
