@@ -57,7 +57,7 @@ export class RulesHud {
     let list = this.rows.filter((r) => r.show && r.txt != null); if (mini) list = list.filter((r) => !r.done).slice(0, 1).map((r) => ({ ...r, part: -1 })); this.obj.style.display = list.length ? '' : 'none';
     if (list.length) {
       const sig = grid(true).key + mini + this.note + JSON.stringify(list.map((r) => [r.txt, r.done, r.count, r.part])) + glyphSegs('{jump}{action}{attack}').map((q) => q.key?.label).join();
-      if (this.L.obj !== sig) { this.L.obj = sig; list = list.map((r) => { const segs = glyphSegs(r.txt); return { ...r, segs, words: say(segs, narrow() ? 116 : 156, { color: r.done ? C.soft : C.ink }) }; }); const s = goalsSize(list, mini, this.note); this.objS.draw(s.w, s.h, sig, (g) => goals(g, list, mini, this.note), (mini ? '' : 'Goals ') + list.map((r) => plain(r.segs) + (r.count ? ' ' + r.count : '')).join(', ')); }
+      if (this.L.obj !== sig) { this.L.obj = sig; list = list.map((r) => { const segs = glyphSegs(r.txt); return { ...r, segs, words: say(segs, narrow() ? 116 : 156, { color: r.done ? C.soft : C.ink }) }; }); const note = this.note, s = goalsSize(list, mini, note); this.objS.draw(s.w, s.h, sig, (g) => goals(g, list, mini, note), (mini ? '' : 'Goals ') + list.map((r) => plain(r.segs) + (r.count ? ' ' + r.count : '')).join(', ')); }
     }
     // score
     if (this.showScore) {

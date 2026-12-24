@@ -5,6 +5,7 @@
 // one-line description, then folds to the compact chip. The generic powerup chip of a suit is hidden (this chip replaces it).
 import { mirror, units } from '../../ui/handheld/mirror.js';
 import { glyphHTML } from '../../input/glyphs.js';
+import { partPicture } from '../../ui/handheld/gearPicture.js';
 import { HudLayout } from '../../ui/hud/layout.js';
 import { SUITS } from './suits.js';
 
@@ -19,13 +20,19 @@ function style(d) {
 /* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
 .hud-puitem[data-id^="suit_"]{display:none!important} .tb-suitall{position:fixed;inset:0;pointer-events:none;z-index:6}
 #ui .tb-suitchip{position:absolute;right:8u;top:var(--hz-suit,16px);display:none;align-items:center;gap:7u;padding:4u 10u 8u 5u;font-size:14u;color:#5b3a2b;max-width:200u;--hh:card #fffaf0 paper 9} #ui .tb-suitchip.on{display:flex} #ui .tb-suitchip.pop{animation:tbSuitPop .35s ease-out} #ui .tb-suitchip.hit{animation:tbSuitHit .4s} @keyframes tbSuitPop{0%{transform:translateX(40u);opacity:0}} @keyframes tbSuitHit{0%,100%{transform:none}25%{transform:translateX(-4u)}75%{transform:translateX(4u)}}
-#ui .tb-suitchip .bd{position:relative;width:32u;height:32u;flex:none;display:grid;place-items:center;color:#fff;font-size:16u;font-weight:800;background:var(--sc);--hh:badge bg} #ui .tb-suitchip .bd .mo{background:var(--sc);--hh-text:rim bg} #ui .tb-suitchip .bd svg{display:none} #ui .tb-suitchip .bd.timed{--hh:ring gold} #ui .tb-suitchip .bd.timed .mo{width:22u;height:22u;display:grid;place-items:center;--hh:badge bg}
+#ui .tb-suitchip .bd{position:relative;width:32u;height:32u;flex:none;display:grid;place-items:center;color:#fff;font-size:16u;font-weight:800;background:var(--sc);--hh:badge bg} #ui .tb-suitchip .bd .mo{background:var(--sc);--hh-text:rim bg} #ui .tb-suitchip .bd svg{display:none} #ui .tb-suitchip .bd img{width:27u;height:27u;object-fit:contain;display:block} #ui .tb-suitchip .rs img{width:15u;height:15u;object-fit:contain;display:block} #ui .tb-suitchip .bd.timed{--hh:ring gold} #ui .tb-suitchip .bd.timed .mo{width:22u;height:22u;display:grid;place-items:center;--hh:badge bg}
 #ui .tb-suitchip .tx{display:flex;flex-direction:column;gap:2u;min-width:0} #ui .tb-suitchip .nm{font-size:15u;display:flex;align-items:center;gap:5u;white-space:nowrap} #ui .tb-suitchip:not(.wide) .n{display:none} #ui .tb-suitchip .pips{display:inline-flex;gap:2u} #ui .tb-suitchip .pips i{width:12u;height:12u;--hh:icon heart} #ui .tb-suitchip .pips i.off{--hh:badge #e2c998} #ui .tb-suitchip .pips.never i{--hh:star on} #ui .tb-suitchip .act{white-space:nowrap;display:flex;align-items:center;gap:3u} #ui .tb-suitchip .vb{display:none;font-size:13u;line-height:1.08;color:#8f6d5b} #ui .tb-suitchip.wide .vb{display:block} #ui .tb-suitchip .tm{font-size:14u}
 #ui .tb-suitchip .rs{width:19u;height:19u;display:none;place-items:center;color:#fff;font-size:12u;background:var(--rc);--hh:badge bg;--hh-text:rim bg} #ui .tb-suitchip .rs.on{display:grid} #ui .tb-suitchip .ga{height:8u;width:72u;display:none;--hh:sunk #ecd8ae 4} #ui .tb-suitchip .ga.on{display:block} #ui .tb-suitchip .ga b{display:block;height:100%;background:var(--sc);--hh:plain bg 4} #ui .tb-suitchip .ga.low b{background:#e8394a}
 `);
   d.head.appendChild(s);
 }
 const mono = (def) => (def?.label || '?').slice(0, 2);
+
+// the suit itself as a picture (its own piece, photographed); its first two letters until that is ready
+function face(box, id, def, ctx) {
+  box.textContent = mono(def); const part = id && ctx?.registry?.getDef?.('suit_' + id); if (!part) return;
+  partPicture(part, (p) => { if (p && box.dataset.id === id) { const i = new Image(); i.onload = () => { if (box.dataset.id === id) box.replaceChildren(i); }; i.src = p.top.toDataURL(); } });
+}
 
 export const SuitHudMixin = {
   _suitHud(dt) {
@@ -52,8 +59,8 @@ export const SuitHudMixin = {
     if ((S?.id || null) !== H.id) {
       H.id = S?.id || null; H.hits = -1;
       el.style.setProperty('--sc', hex(def?.color)); el.style.setProperty('--sa', hex(def?.accent ?? 0xffffff));
-      H.q('.mo').textContent = mono(def);
-      H.q('.n').textContent = S ? def.label : 'No suit';
+      H.q('.mo').dataset.id = H.id || R || ''; face(H.q('.mo'), H.id || R, def, this.ctx);
+      H.q('.n').textContent = S ? '' : 'No suit'; // the message at the top says which suit it is
       H.q('.vb').textContent = S ? def.modeHint || def.verb || '' : '';
       H.glyph = '';
       el.style.opacity = S ? '1' : '0.75';
@@ -81,7 +88,7 @@ export const SuitHudMixin = {
     // reserve
     const rs = H.q('.rs'), rOn = !!(S && R);
     rs.classList.toggle('on', rOn);
-    if (rOn && rs.dataset.id !== R) { rs.dataset.id = R; rs.style.setProperty('--rc', hex(SUITS[R]?.color)); rs.textContent = mono(SUITS[R]); rs.title = 'Reserve: ' + (SUITS[R]?.label || ''); }
+    if (rOn && rs.dataset.id !== R) { rs.dataset.id = R; rs.style.setProperty('--rc', hex(SUITS[R]?.color)); face(rs, R, SUITS[R], this.ctx); rs.title = 'Reserve: ' + (SUITS[R]?.label || ''); }
     if (H.wideT > 0) { H.wideT -= dt; if (H.wideT <= 0) el.classList.remove('wide'); }
   },
   _suitHudToast(def) {

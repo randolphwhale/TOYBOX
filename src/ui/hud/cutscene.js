@@ -17,8 +17,8 @@ const CSS = `
 .w3cs{position:absolute;inset:0;pointer-events:none;z-index:40;color:#fff} .w3cs *{box-sizing:border-box}
 .w3cs .bar{position:absolute;left:0;right:0;height:11vh;background:#07080d;transform:scaleY(0);transition:transform .5s cubic-bezier(.2,.8,.2,1)} .w3cs .bar.t{top:0;transform-origin:top} .w3cs .bar.b{bottom:0;transform-origin:bottom} .w3cs.lb .bar{transform:scaleY(1)}
 .w3cs .hh-keep{z-index:-1} .w3cs .fadeov{position:absolute;inset:0;opacity:0;background:#000;will-change:opacity}
-.w3cs .card{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:7u;opacity:0;text-align:center;transition:opacity .35s;max-width:90vw} .w3cs .card.on{opacity:1}
-.w3cs .card b{font-weight:800;font-size:42u;--hh-text:bare} .w3cs .card i{font-style:normal;font-size:18u;color:#5b3a2b;padding:5u 14u 9u;--hh:strip var(--cc)}
+.w3cs .card{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:7u;opacity:0;text-align:center;transition:opacity .35s;width:max-content;max-width:90vw} .w3cs .card.on{opacity:1}
+.w3cs .card b{font-weight:800;font-size:38u;--hh-text:bare} .w3cs .card i{font-style:normal;font-size:18u;color:#5b3a2b;padding:5u 14u 9u;--hh:strip var(--cc)}
 .w3cs .cap{position:absolute;left:50%;bottom:calc(11vh + 6u);transform:translateX(-50%);max-width:min(480u,86vw);font-size:18u;line-height:1.15;text-align:center;opacity:0;transition:opacity .3s;color:#5b3a2b;padding:6u 16u 10u;--hh:strip teal} .w3cs .cap.on{opacity:1}
 .w3cs .say{position:absolute;left:50%;bottom:calc(11vh + 6u);transform:translateX(-50%);width:min(470u,92vw);opacity:0;transition:opacity .25s;color:#5b3a2b;padding:14u 20u 15u;--hh:sheet var(--sc) paper 0} .w3cs .say.on{opacity:1} .w3cs .say br{display:none}
 .w3cs .say .who{position:absolute;left:14u;top:-13u;padding:5u 18u 7u 11u;color:#fff;font-weight:800;font-size:17u;--hh:ribbon var(--sc);--hh-text:rim var(--sc)} .w3cs .say .who:empty{display:none}

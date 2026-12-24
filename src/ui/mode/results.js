@@ -10,12 +10,12 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const MEDAL = { gold: '#ffd84a', silver: '#d9e2f2', bronze: '#e5a06a' };
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement && !document.__qaStub && !!document.body;
 
-export function resultRows(M, r) {
+export function resultRows(M, r, o = {}) { // big: the card shows the score in large figures already
   const cfg = M.cfg; const rows = [];
   rows.push(['Time', fmtClock(r.time)]);
   if (M.scoring || cfg.win === 'score' || cfg.win === 'best' || cfg.win === 'versus') {
     const tgt = cfg.win === 'score' || cfg.win === 'versus' ? ` / ${cfg.target}` : '';
-    rows.push([cfg.scoreVar === 'Score' ? 'Score' : cfg.scoreVar, r.score + tgt]);
+    if (!o.big) rows.push([cfg.scoreVar === 'Score' ? 'Score' : cfg.scoreVar, r.score + tgt]);
   }
   if (M.usesRival) rows.push(['Rival', String(r.rival)]);
   if (cfg.rounds > 1) rows.push(['Rounds', `${r.wins.player} - ${r.wins.rival}`]);
@@ -25,7 +25,7 @@ export function resultRows(M, r) {
   const b = r.stats.beats || {}; if (cfg.beat.on && (b.perfect || b.good || b.miss)) rows.push(['Beats', `${b.perfect || 0} perfect · ${b.good || 0} good · ${b.miss || 0} miss`]);
   if (r.stats.earned) rows.push(['Earned', String(r.stats.earned)]);
   for (const row of r.stats.stations || []) rows.push(row);
-  if (M.scoring) rows.push(['Best', String(r.best)]);
+  if (M.scoring && !(o.big && r.newBest)) rows.push(['Best', String(r.best)]);
   return rows;
 }
 
@@ -39,7 +39,7 @@ export function openModeResults(ctx, M, o = {}) {
   back.innerHTML = `<div class="md-res" role="dialog" aria-label="Results">
     <h2 class="${won ? 'win' : 'lose'}">${won ? 'You win!' : 'Game over'}</h2><div class="why">${esc(r.reason)}</div>${big}${medal}
     ${r.newBest ? '<div class="nb">New best!</div>' : ''}
-    <div class="rows">${resultRows(M, r).map(([a, b]) => `<span>${esc(a)}</span><b>${esc(b)}</b>`).join('')}</div>
+    <div class="rows">${resultRows(M, r, { big: !!big }).map(([a, b]) => `<span>${esc(a)}</span><b>${esc(b)}</b>`).join('')}</div>
     <div class="btns">${won ? '<button class="pri" data-a="continue">Continue</button><button data-a="retry">Play again</button>' : '<button class="pri" data-a="retry">Try again</button><button data-a="quit">Quit</button>'}</div>
     <div class="hint"></div></div>`;
   (document.getElementById('ui') || document.body).appendChild(back); const drawn = mirror(back);

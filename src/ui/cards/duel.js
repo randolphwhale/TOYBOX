@@ -16,17 +16,17 @@ import { menuCodes } from '../hud/menunav.js';
 
 const CSS = `
 /* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
-.scx .scx-pn:has(.scd){grid-template-rows:0 minmax(0,1fr) auto} .scx .scx-pn:has(.scd) .scx-hd{height:0;padding:0;--hh:none;z-index:4} .scx .scx-pn:has(.scd) .scx-hd>:not(.scx-x):not(.sp){display:none} .scx .scx-pn:has(.scd) .scx-x{margin:-2u -9u 0 0;align-self:flex-start;flex:none}
+.scx .scx-pn:has(.scd){grid-template-rows:0 minmax(0,1fr) auto} .scx .scx-pn:has(.scd) .scx-hd{height:0;padding:0;--hh:none;z-index:4} .scx .scx-pn:has(.scd) .scx-hd>:not(.scx-x){display:none} .scx .scx-pn:has(.scd) .scx-x{position:absolute;right:4u;top:3u;z-index:5}
 .scd{flex:1;display:grid;grid-template-columns:138u minmax(0,1fr);gap:8u;min-height:0} .scd .side{display:flex;flex-direction:column;gap:5u;min-height:0;overflow:hidden} .scd .foe{display:flex;gap:7u;align-items:center} .scd .side>*{flex-shrink:0}
 .scd .face{position:relative;width:34u;height:34u;flex:none;--hh:badge var(--fb,#9b6bff)} .scd .face i{position:absolute;top:14u;width:4u;height:6u;--hh:plain ink 2} .scd .face i:first-child{left:11u} .scd .face i+i{left:20u} .scd .face b{position:absolute;left:13u;top:23u;width:9u;height:3u;--hh:plain ink 1} .scd .foe .nm{font-weight:800;font-size:16u} .scd .foe .lv{font-size:13u;color:#8f6d5b}
 .scd .bubble{padding:4u 8u 7u;font-size:14u;line-height:1.05;--hh:card #fffaf0 paper 7} .scd .rule{padding:4u 7u 7u;font-size:12.5u;line-height:1.05;--hh:card #ffe3ee paper 6} .scd .rule b{font-weight:400;color:#8a3fb8} .scd .coach{padding:4u 7u 7u;font-size:13u;line-height:1.05;--hh:card #ffe8a8 paper 6}
 .scd .detail{flex:1 1 0 !important;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4u;overflow:hidden} .scd .detail .kw{font-size:12.5u;line-height:1.05;color:#8f6d5b;align-self:stretch} .scd .detail .kw b{color:#8a3fb8;font-weight:400} .scd .detail .none{font-size:14u;line-height:1.1;color:#8f6d5b;text-align:center;margin-top:12u} .scd .log{display:none}
-.scd .board{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2u;padding:6u 8u;min-height:0;overflow:hidden;--hh:patch var(--m1,#3f9a6a) dots 10} .scd .strip{display:flex;align-items:center;gap:9u;width:100%;max-width:400u;color:#fff;font-size:15u;min-height:18u} .scd .strip *{--hh-text:bare} .scd .strip .sp{flex:1}
+.scd .board{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2u;padding:6u 8u;min-height:0;overflow:hidden;--hh:patch var(--m1,#3f9a6a) dots 10} .scd .strip{display:flex;align-items:center;gap:9u;width:100%;padding-right:16u;color:#fff;font-size:15u;min-height:18u} .scd .strip *{--hh-text:bare} .scd .strip .sp{flex:1}
 .scd .boxm{display:flex;align-items:center;gap:5u} .scd .boxm .ic{width:18u;height:17u;--hh:icon heart} .scd .boxm .bar{width:62u;height:10u;--hh:sunk #ecd8ae 5} .scd .boxm .bar i{display:block;height:100%;min-width:8u;transition:width .3s;--hh:plain red 5} .scd .boxm.hit{animation:scdShake .3s} @keyframes scdShake{0%,100%{transform:none}25%{transform:translateX(-4u)}75%{transform:translateX(4u)}}
 .scd .bats{display:flex;gap:2u;align-items:center} .scd .bats i{width:9u;height:14u;--hh:sunk #2f6a4a 3} .scd .bats i.on{--hh:btn gold 3} .scd .pile{font-size:14u} .scd .backs{display:flex} .scd .backs i{width:12u;height:16u;margin-left:-4u;--hh:btn #9b6bff 3}
-.scd .gads,.scd .shelf,.scd .lanes{display:grid;grid-template-columns:repeat(var(--w,4),84u);gap:6u} .scd .gad{height:14u;color:#fff;font-size:12u;white-space:nowrap;overflow:hidden;--hh-text:none} .scd .gad.on{height:15u;color:#5b3a2b;--hh:btn #f3dfb6 4;--hh-text:plain} .scd .gad.tb-navfocus{--hh:sunk #ffe8a8 4 | chosen gold 4}
+.scd .gads,.scd .shelf,.scd .lanes{display:grid;grid-template-columns:repeat(var(--w,4),80u);gap:5u;align-self:flex-start} .scd .gad{height:14u;color:#fff;font-size:12u;white-space:nowrap;overflow:hidden;--hh-text:none} .scd .gad.on{height:15u;color:#5b3a2b;--hh:btn #f3dfb6 4;--hh-text:plain} .scd .gad.tb-navfocus{--hh:sunk #ffe8a8 4 | chosen gold 4}
 .scd .slot{position:relative;height:58u;--hh:sunk #3c8c60 8} .scd .slot .num{position:absolute;left:0;right:0;top:20u;text-align:center;font-size:20u;color:#8fd0a8} .scd .slot.tgt{--hh:sunk #ffe8a8 8} .scd .slot.tgt.foe{--hh:sunk #ffc8c0 8} .scd .slot.tb-navfocus{--hh:sunk #3c8c60 8 | chosen gold 8}
-.scd .tok{position:absolute;inset:1u;padding:3u 3u 6u;display:flex;flex-direction:column;--hh:btn var(--fc) 7} .scd .tok .art{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;--hh:plain #fff6e0 4} .scd .tok .art img{height:100%;width:100%;object-fit:contain} .scd .tok .nm{display:none} .scd .tgt .tok,.scd .slot.tb-navfocus .tok{--hh:btn var(--fc) 7 | chosen gold 7} .scd .tgt.foe .tok{--hh:btn var(--fc) 7 | chosen red 7}
+.scd .tok{position:absolute;inset:1u;padding:3u 3u 6u;display:flex;flex-direction:column;--hh:btn var(--fc) 7} .scd .tok .art{position:relative;flex:1;min-height:0;--hh:plain #fff6e0 4} .scd .tok .art img{position:absolute;inset:0;height:100%;width:100%;object-fit:contain} .scd .tok .nm{display:none} .scd .tgt .tok,.scd .slot.tb-navfocus .tok{--hh:btn var(--fc) 7 | chosen gold 7} .scd .tgt.foe .tok{--hh:btn var(--fc) 7 | chosen red 7}
 .scd .tok .pw,.scd .tok .hp{position:absolute;bottom:0;width:20u;height:20u;display:grid;place-items:center;font-size:15u;font-weight:800;color:#fff;--hh:badge orange;--hh-text:rim orange} .scd .tok .pw{left:-1u} .scd .tok .hp{right:-1u;--hh:badge red;--hh-text:rim red} .scd .tok .pw.up{--hh:badge leaf;--hh-text:rim leaf} .scd .tok .pw.dn{--hh:badge #8f7f9c} .scd .tok .hp.dn{--hh:badge #a02030}
 .scd .tok .kws{position:absolute;right:2u;top:1u;display:flex;flex-direction:column;gap:1u;align-items:flex-end} .scd .tok .kws span,.scd .st{font-size:11u;padding:1u 4u 2u;color:#5b3a2b;--hh:plain #fffaf0 3} .scd .tok .sts{position:absolute;left:2u;top:1u;display:flex;flex-direction:column;gap:1u} .scd .st-burning{color:#fff;--hh:plain orange 3} .scd .st-frozen{--hh:plain #9ee8ff 3} .scd .st-soggy{color:#fff;--hh:plain #5fa8ff 3} .scd .st-stuck{--hh:plain #d8b0ff 3} .scd .st-bubble{--hh:plain #c8f4ff 3}
 .scd .tok.boxed{--hh:btn #d8a868 7} .scd .tok.boxed .art{opacity:.55} .scd .tok.hid{--hh:patch #7a62c9 stars 7}
@@ -178,7 +178,7 @@ export function openDuel(o = {}) {
       hand.appendChild(el);
     });
     for (const a of board.querySelectorAll('[data-art]')) { const c = K.getCard(a.dataset.art); if (!c) continue; const put = (u) => { if (u && a.isConnected) a.innerHTML = `<img alt="" src="${u}">`; }; const u = K.artUrl(c); if (u) put(u); else K.requestArt(c, put); }
-    side.innerHTML = sideHTML(st); showDetail(focusInfo);
+    side.innerHTML = sideHTML(st); showDetail(focusInfo); requestAnimationFrame(() => { if (ov.isOpen !== false && side.isConnected) showDetail(focusInfo); });
     setHints(mine);
     if (opts.focus) { const f = board.querySelector(opts.focus); if (f) ov.refocus(f); }
   }
@@ -189,7 +189,7 @@ export function openDuel(o = {}) {
     ov.setHint([['#1-8', 'Pick a card'], ['confirm', 'Play / select'], ['alt2', 'Nudge'], ['alt1', 'End turn'], ['back', 'Concede'], [['tabPrev', 'tabNext'], 'Speed']]);
   }
   function showDetail(el) {
-    focusInfo = el && el.isConnected ? el : focusInfo && focusInfo.isConnected ? focusInfo : null;
+    focusInfo = el && el.isConnected ? el : focusInfo && focusInfo.isConnected ? focusInfo : ov.root.querySelector('.tb-navfocus[data-act]');
     const box = side.querySelector('.detail'); if (!box) return;
     const d = focusInfo?.dataset || {}; let c = null, extra = '';
     if (d.act === 'hand') c = K.getCard(S.p[0].hand[+d.i]?.id);

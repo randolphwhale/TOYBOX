@@ -47,10 +47,10 @@ export function drawQuestMap(g, Q, view, o = {}) {
     const c = hexCss(r.color);
     g.globalAlpha = (vis ? (o.focusArea && o.focusArea !== r.area ? 0.45 : 0.85) : 0.18) * (far ? 0.4 : 1); g.fillStyle = c; g.fill(); g.globalAlpha = 1;
     g.lineWidth = r === Q.room ? Math.max(2, 3) : 1.5; g.strokeStyle = r === Q.room ? '#fffdf6' : vis ? '#5b3a2b' : c; if (!vis) g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
-    if (!o.mini && scale * Math.min(r.hx, r.hz) > 26) { g.font = `${Math.max(15, Math.min(19, scale * 2))}px "${FAMILY}", system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = vis ? '#5b3a2b' : c; g.fillText(r.name, X(r.x), Y(r.z) - scale * r.hz + 17, scale * r.hx * 1.9); }
+    if (!o.mini && scale * Math.min(r.hx, r.hz) > 26) { g.font = `${Math.max(20, Math.min(26, scale * 2.4))}px "${FAMILY}", system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = vis ? '#5b3a2b' : c; g.fillText(r.name, X(r.x), Y(r.z) - scale * r.hz + 21, scale * r.hx * 1.9); }
   }
   // markers
-  const sz = o.mini ? 9 : Math.max(12, Math.min(24, scale * 1.8));
+  const sz = o.mini ? 13 : Math.max(20, Math.min(30, scale * 2));
   for (const m of Q.markers) {
     if (m.room ? !Q.isMapped(m.room) : !Q.rooms.some((r) => Q.isVisited(r.id))) continue;
     const st = markerStyle(Q, m); if (st.done && !st.gate && m.kind !== 'boss') continue;

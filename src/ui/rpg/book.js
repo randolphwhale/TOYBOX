@@ -28,7 +28,7 @@ export function openBook(ctx, rpg, o = {}) {
   const back = document.createElement('div'); back.className = 'rpg-book-back';
   back.innerHTML = `<div class="rpg-book" role="dialog" aria-label="Journal"><header><div class="tabs"></div><button class="x" title="Close">${icon('close', 18)}</button></header><div class="pane"></div><footer></footer></div>`;
   (document.getElementById('ui') || document.body).appendChild(back); const drawn = mirror(back);
-  const book = back.firstChild, tabsEl = book.querySelector('.tabs'), pane = book.querySelector('.pane'), foot = book.querySelector('footer');
+  const book = back.querySelector('.rpg-book'), tabsEl = book.querySelector('.tabs'), pane = book.querySelector('.pane'), foot = book.querySelector('footer');
   const st = { tab: TABS.some((t) => t[0] === o.tab) ? o.tab : 'char', slot: null, item: null, group: 'all', quest: S.tracked, qfilter: 'active', hero: rpg.heroId(), msg: '', msgT: 0, map: { zoom: 1, cx: null, cz: null }, sel: null };
   let ver = -1, open = true, nav = null, mapCanvas = null;
   const say = (m) => { st.msg = m; st.msgT = 2.5; renderFoot(); };
