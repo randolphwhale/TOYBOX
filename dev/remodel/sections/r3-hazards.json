@@ -3,9 +3,14 @@
  "dir": "r3",
  "batches": [
   {
-   "label": "The flame, the baseline for all fire",
+   "label": "Fire, five options",
    "pieces": [
-    "flame"
+    "fires",
+    "fire_1_brush",
+    "fire_2_embers",
+    "fire_3_comet",
+    "fire_4_molten",
+    "fire_5_lantern"
    ]
   },
   {
@@ -27,7 +32,12 @@
   }
  ],
  "labels": {
-  "flame": "Flame",
+  "fires": "All five together",
+  "fire_1_brush": "1 Brush fire",
+  "fire_2_embers": "2 Ember bed",
+  "fire_3_comet": "3 Comet",
+  "fire_4_molten": "4 Molten burst",
+  "fire_5_lantern": "5 Lantern flame",
   "spikes": "Spike Trap",
   "saw": "Buzz Saw",
   "swing_hammer": "Swing Hammer",
