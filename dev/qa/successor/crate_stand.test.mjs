@@ -31,5 +31,19 @@ await play([part('base_crate', [0, 6, 0.1])], ({ p, tick }) => { tick(120); ok('
 await play([part('base_crate', [0, 3, 4], [1, 1, 1], { impactCount: 1, impactAction: 'break', impactSpeed: 1 })], ({ w, p, tick, items: [c] }) => {
   tick(90); ok('set to break, it is gone after the fall', c.alive === false && !w.entities.includes(c)); drop(p, 0, 2, 4); tick(60); ok('and leaves nothing solid behind', Math.abs(p.pos.y) < 0.05, p.pos.y.toFixed(3));
 });
+const stack = (n, y = 0, z = 4) => [...Array(n)].map((_, k) => part('base_crate', [0, y + k * 0.9, z]));
+const tower = (items, x, y, z) => Math.max(...items.map((c, k) => Math.hypot(c.pos.x - x, c.pos.y - y - k * 0.9, c.pos.z - z)));
+await play(stack(5), ({ tick, items }) => { tick(300); const d = tower(items, 0, 0, 4); ok('five placed in a stack stay exactly where they were put', d < 0.02, `${d.toFixed(3)} m`); });
+for (const [name, motion] of [['slides', { kind: 'line', pts: [[0, 0, 0], [6, 0, 0]], speed: 2 }], ['lifts', { kind: 'line', pts: [[0, 0, 0], [0, 4, 0]], speed: 2 }], ['turns', { kind: 'spin', period: 8 }]]) await play([part('block', [0, 0, 8], [3, 0.5, 3], { $motion: motion }), ...stack(4, 0.5, 8)], ({ w, tick, items }) => {
+  let far = 0; const b = w.entities.find((e) => e.part?.props?.$motion);
+  for (let f = 0; f < 480; f++) { tick(); far = Math.max(far, tower(items, items[0].pos.x, items[0].pos.y, items[0].pos.z), Math.hypot(items[0].pos.x - b.pos.x, items[0].pos.z - b.pos.z)); }
+  ok(`a stack of four rides a platform that ${name}`, far < 0.1, `${far.toFixed(3)} m out of line at most`);
+});
+await play(stack(3, 0, 2), ({ p, i, tick, items }) => {
+  tick(60); p.yaw = 0; i.simulateKey('KeyW', true); tick(60); i.simulateKey('KeyW', false); tick(60);
+  ok('pushed at the bottom, the whole stack slides', items[0].pos.z > 2.5 && tower(items, items[0].pos.x, 0, items[0].pos.z) < 0.1, `moved ${(items[0].pos.z - 2).toFixed(2)} m, ${tower(items, items[0].pos.x, 0, items[0].pos.z).toFixed(3)} m out of line`);
+  tick(90); p.loadout.carry.pickUp(items[0]); tick(90); ok('with the bottom one picked up, the others come down', items[1].pos.y < 0.05 && Math.abs(items[2].pos.y - 0.9) < 0.05, `${items[1].pos.y.toFixed(2)}, ${items[2].pos.y.toFixed(2)}`);
+});
+await play(stack(3), ({ p, tick, items }) => { tick(90); items[1].onHit({ kind: 'explosion', from: p }); tick(150); const low = items[2].pos.y - (Math.abs(items[2].pos.z - items[0].pos.z) < 0.9 ? 0.9 : 0); ok('a blast on the middle one throws it clear, and the top one comes down', items[1].pos.y < 0.05 && items[1].pos.z > 5 && Math.abs(low) < 0.05, items.map((c) => c.pos.toArray().map((v) => v.toFixed(1))).join(' | ')); });
 await play([part('base_beach_ball', [0, 0, 4])], ({ p, tick }) => { drop(p, 0, 2, 4); let up = 0; for (let f = 0; f < 60; f++) { tick(); up = Math.max(up, p.vel.y); } ok('a beach ball still bounces him', up > 5, up.toFixed(1)); });
 console.log(`crate ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

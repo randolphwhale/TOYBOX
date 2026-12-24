@@ -1158,6 +1158,7 @@ export class World {
             continue;
           }
           if (B.pos.y >= A.pos.y + ha || A.pos.y >= B.pos.y + (bb.height ?? 1)) continue;
+          if (A.rec?.shape === 'box' && B.rec?.shape === 'box' && A.isProp && B.isProp) continue; // crates stack and jostle by their own flat sides (systems/props.js)
           let d = Math.hypot(dx, dz), nx, nz;
           if (d < 1e-4) { const ang = (i * 2.399 + B._si) % 6.283; nx = Math.cos(ang); nz = Math.sin(ang); d = 0; } else { nx = dx / d; nz = dz / d; }
           const push = Math.min(maxPush, (rr - d) * 0.5);
