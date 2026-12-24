@@ -30,7 +30,7 @@ const old = JSON.parse(fs.readFileSync(FILE)), known = JSON.parse(fs.readFileSyn
 const excused = new Map(Object.entries(known).flatMap(([why, ids]) => ids.map((id) => [id, why])));
 const gone = [], lost = [], settled = []; let kept = 0;
 for (const [id, sig] of Object.entries(old)) {
-  if (!(id in now)) { gone.push(id); continue; } const same = now[id] === sig; if ((same || builds.has(sig)) && excused.has(id)) settled.push(id);
+  if (!(id in now)) { gone.push(id); continue; } const same = now[id] === sig; if ((same || builds.has(sig)) && excused.has(id) && !/run to run/.test(excused.get(id))) settled.push(id);
   if (same || excused.has(id)) continue; if (builds.has(sig)) kept++; else lost.push(id);
 }
 console.log(`${Object.keys(old).length} Build 42 pieces. ${kept} remade with the legacy one beside them, ${excused.size} known to differ.`);
