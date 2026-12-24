@@ -1,6 +1,6 @@
 import { Model, M, THREE, V3, TAU, mix, clamp, sstep, lathe, tube, picture, tint, smooth } from '../worldkit.js';
 import { plank, wood, iron, PINE } from './_scenery_craft.js';
-import { grow, mound, rows } from './_scenery_bush.js';
+import { BUSH_LEAF, grow, rows } from './_scenery_bush.js';
 // One family: a flat ring, a plank bench with the finished goods and one progress bar, and behind it one big thing that makes them.
 // The game drives it with setStock(group, stock, progress, pop). Nodes: 'item0'..'item11' (goods on the bench), 'next' (the one being made), 'fill' (progress bar, scale.x 0..1).
 const WOOD = PINE, LID = 0xa35f34, STONE = 0x98a0bd, STRAW = 0xf8c65a, IRON = 0x5a6683, SOIL = 0x8a5634, CAP = 0x8fdc3c; // main colours; every other shade comes from these or from the product colour
@@ -109,10 +109,10 @@ const LOOK = {
   },
 };
 // The bush is the meadow bush in a planter: a big mound in the middle and a smaller one at each side, in metres from the soil up.
-const BUSH = [{ at: [0, 0.46, 0], r: [0.6, 0.74, 0.54], rows: rows(6, 0, 6) }, { at: [-0.61, 0.26, 0], r: [0.38, 0.45, 0.4], rows: rows(6, 0.25) }, { at: [0.61, 0.26, 0], r: [0.38, 0.45, 0.4], rows: rows(6, -0.25) }], MOUNDS = BUSH.map(mound);
+const BUSH = [{ at: [0, 0.46, 0], r: [0.6, 0.74, 0.54], rows: rows(6, 0, 6) }, { at: [-0.61, 0.26, 0], r: [0.38, 0.45, 0.4], rows: rows(6, 0.25) }, { at: [0.61, 0.26, 0], r: [0.38, 0.45, 0.4], rows: rows(6, -0.25) }];
 // A berry hangs out from under the leaf tips: [mound, degrees down from the top, degrees round it (0 front), size]. It leans out so the cap shows.
 const BERRIES = [[0, 60, 30, 1.4], [1, 62, -15, 1.4], [2, 62, 15, 1.4], [0, 70, 210, 1.4]], NEXTB = [0, 88, -30];
-function hang(i, down, round, s = 1) { const D = Math.PI / 180, p = MOUNDS[i].on(down * D, round * D, 0.1), turn = round * D, lean = 0.5, mid = 0.16 * s; return { p: [p.x - Math.sin(turn) * Math.sin(lean) * mid, p.y - Math.cos(lean) * mid, p.z - Math.cos(turn) * Math.sin(lean) * mid], r: [lean, turn, 0] }; }
+function hang(i, down, round, s = 1) { const D = Math.PI / 180, turn = round * D, ball = V3(Math.sin(down * D) * Math.sin(turn), Math.cos(down * D), Math.sin(down * D) * Math.cos(turn)), r = V3(...BUSH[i].r), p = ball.clone().multiply(r).add(V3(...BUSH[i].at)).addScaledVector(ball.divide(r).normalize(), 0.1), lean = 0.5, mid = 0.16 * s; return { p: [p.x - Math.sin(turn) * Math.sin(lean) * mid, p.y - Math.cos(lean) * mid, p.z - Math.cos(turn) * Math.sin(lean) * mid], r: [lean, turn, 0] }; }
 const CRYSTALS = [[0.04, 0.3, -0.12, 1.65, 0.31, 0.04, -0.05, 0.2], [-0.4, 0.3, 0.02, 1.12, 0.23, 0.42, 0.05, 0.6], [0.46, 0.3, 0, 0.98, 0.21, -0.5, 0.08, 0.1], [-0.33, 0.3, -0.31, 0.8, 0.15, 0.15, 0, 0.5]]; // x, y, z, height, half width, leans, turn
 
 // ------------------------------------------------------------------ what the game drives
@@ -165,5 +165,5 @@ export default {
     { type: 'cylinder', size: [1.9, 2], pos: [0, 0, 0], sensor: true, note: 'step inside the ring to collect' }]; },
   blurb: 'A stand that makes berries, honey, gems or parcels by itself and lines them up on a bench until you collect them. Simpler now: a three-part bush like the meadow one, a hive, crystal rock or press, a plain plank bench with well spaced goods, one progress bar and a flat ring.',
   notes: 'One family of four: a berry bush in a planter, a straw beehive, big crystals growing out of a boulder, and a screw press that squeezes parcels. The bench is as long as the goods it can hold, so when it is covered it is full, and the bar under its edge shows when the next one is due. Walk inside the ring to collect everything. The centrepiece and the bench are solid; the bush leaves, the goods, the bee, the leaning crystals and the press handle are walk-through.',
-  palette: [{ key: 'product', label: 'Product', design: '#e8264f' }, { key: 'wood', label: 'Wood', design: '#dea75f' }, { key: 'stone', label: 'Stone', design: '#98a0bd' }, { key: 'straw', label: 'Straw', design: '#f8c65a' }],
+  palette: [{ key: 'product', label: 'Product', design: '#e8264f' }, { key: 'leaf', label: 'Leaves', design: BUSH_LEAF }, { key: 'wood', label: 'Wood', design: '#dea75f' }, { key: 'stone', label: 'Stone', design: '#98a0bd' }, { key: 'straw', label: 'Straw', design: '#f8c65a' }],
 };
