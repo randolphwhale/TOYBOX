@@ -1,5 +1,4 @@
 // Choosing clothes in the editor's panels: the lists for rules, and the pictures in the panel of a Clothes piece.
-import './wardrobe.css';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { slotIcon } from './slotIcons.js';
@@ -9,7 +8,8 @@ import { WARDROBE } from '../../successor/models/wardrobe/index.js';
 import { SLOTS, cleanWear, clothesName } from '../../play/player/pipwear.js';
 import { SLOT_NAMES } from '../../ui/hud/wardrobe.js';
 import { picture } from '../../ui/pipView.js';
-import { openWardrobeMenu } from './WardrobeMenu.js';
+// loaded when asked for: the rules panel also uses this file, and is read without a page by the tests
+const lazyMenu = (...a) => import('./WardrobeMenu.js').then((m) => m.openWardrobeMenu(...a));
 
 // bare feet are what is left without shoes: nothing to give or to put on
 const giving = (slot) => Object.entries(WARDROBE[slot] || {}).filter(([id]) => id !== 'barefoot');
@@ -27,7 +27,7 @@ export function clothesSection(el, c) {
     h('div', { class: 'we-tiles small' }, show === 'outfit'
       ? outs.map(([k, o]) => tile(o.name, gives === 'outfit:' + k, cleanWear(o.wear), null, o.gear, () => put({ gives: 'outfit:' + k, dress: structuredClone(o.wear || {}), colours: null }, 'Clothes: ' + o.name)))
       : giving(show).map(([k, x]) => tile(x.label, gives === show + ':' + k, { [show]: gives === show + ':' + k && p.colours ? [k, p.colours] : [k] }, show, null, () => put({ gives: show + ':' + k, dress: null, colours: null }, 'Clothes: ' + x.label)))),
-    show === 'outfit' && !outs.length ? h('p', { class: 'we-note' }, 'No outfits yet. ', h('button', { class: 'we-link', onclick: () => openWardrobeMenu(c.ed, { scope: 'level', tab: 'outfits' }) }, 'Make one')) : '',
+    show === 'outfit' && !outs.length ? h('p', { class: 'we-note' }, 'No outfits yet. ', h('button', { class: 'we-link', onclick: () => lazyMenu(c.ed, { scope: 'level', tab: 'outfits' }) }, 'Make one')) : '',
     g && show === slot ? h('div', { class: 'we-cols' }, h('b', {}, g.label), g.colours.map((d, i) => h('input', { type: 'color', value: cols[i] || d, 'aria-label': `${g.label}, colour ${i + 1}`, onchange: (e) => colour(e.target.value, i) })), p.colours ? h('button', { class: 'we-link', onclick: () => put({ colours: null }, g.label + ' colour') }, 'Usual colours') : null) : '');
 }
 export const clothesSummary = (c) => { const n = clothesName(c.parts[0].props?.gives || 'hat:cap', outfitsHere()).replace(/^the /, ''); return n[0].toUpperCase() + n.slice(1); };
