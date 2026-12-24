@@ -2,18 +2,12 @@
 // Hud owns the numbers; this only draws them, on the picture's own pixels. Each part is its own element, so "Systems & displays" can hide one.
 //   const c = new Corner(); c.el; c.counter(kind, tip) -> { el, v, ... }; c.rule() -> { el, ... }; c.update(hud, dt); c.reset()
 import { h } from '../../editor/dom.js';
-import { icon } from '../../editor/icons.js';
 import { Pane, grid } from '../handheld/pane.js';
 import { C } from '../handheld/style.js';
+import { pic } from '../handheld/icons.js';
 import { scarf, scarfSize, counter, counterSize } from '../handheld/clothes.js';
 import { drawText, textWidth } from '../handheld/letters.js';
 
-const pics = new Map(); // a named icon of the editor as a small picture for a maker's own counter
-function named(ic, done) {
-  let p = pics.get(ic); if (p) return p.ok ? p.img : null;
-  p = { img: new Image(), ok: false }; pics.set(ic, p); p.img.onload = () => { p.ok = true; done(); };
-  p.img.src = 'data:image/svg+xml,' + encodeURIComponent(icon(ic, 68).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g, C.tealDark).replace('stroke-width="2"', 'stroke-width="2.6"')); return null;
-}
 export class Corner {
   constructor() {
     this.hearts = h('div', { class: 'hud-hearts', role: 'img' }); this.pane = new Pane('', true); this.hearts.append(this.pane.el);
@@ -41,7 +35,7 @@ export class Corner {
   _draw(c, dt) {
     c.spinT = Math.max(0, c.spinT - dt); c.hopT = Math.max(0, c.hopT - dt);
     const o = { kind: c.kind, text: c.v ? String(c.shown) : c.txt || '', label: c.label || '', full: !!c.full, gain: c.gainT > 0 && c.gain > 1 ? '+' + c.gain : '', spin: Math.round((c.spinT / 0.3) * 8) / 8, hop: c.hopT > 0 ? (c.hopT > 0.06 ? 2 : 1) : 0 };
-    if (c.kind === 'rule') { const ic = c.icv || '#', p = /^[a-z]+$/i.test(ic) ? named(ic, () => { c.pane.redraw(); }) : null; o.icon = (g, x, y) => (p ? g.drawImage(p, x - 8.5, y - 8.5, 17, 17) : /^[a-z]{2,}$/i.test(ic) ? null : drawText(g, ic, x - textWidth(ic) / 2, y - 7, { color: C.tealDark })); }
+    if (c.kind === 'rule') { const ic = c.icv || '#', p = /^[a-z]+$/i.test(ic) ? pic(ic, () => { c.pane.redraw(); }) : null; o.icon = (g, x, y) => (p ? g.drawImage(p, x - 8.5, y - 8.5, 17, 17) : /^[a-z]{2,}$/i.test(ic) ? null : drawText(g, ic, x - textWidth(ic) / 2, y - 7, { color: C.tealDark })); }
     const s = counterSize(o); c.pane.draw(s.w, s.h, JSON.stringify(o) + (c.icv || ''), (g, G) => { c.el.style.width = Math.ceil(s.room * G.K) * G.px + 'px'; c.el.style.zIndex = o.gain ? 1 : ''; counter(g, o); });
   }
 }

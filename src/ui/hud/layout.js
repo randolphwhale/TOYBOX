@@ -28,6 +28,7 @@
 //     footprint (RESERVED_DEFAULT, 1280 x 720 reference). Kit HUDs (mode kit widgets, the editor's HUD layout preview) keep out.
 // A member is visible when it is displayed, not visibility:hidden, larger than 2x2 px and either opaque (>= 0.05) or still
 // animating in (a fading-in widget pushes the stack from its first frame, so nothing slides under it).
+import { grid, settle } from '../handheld/pane.js';
 const HYPE = 'body > div:has(> div > span[data-s])';
 const TIDE = 'body > div[style*="bottom: 118px"]';
 
@@ -143,13 +144,6 @@ export class HudLayout {
         // the centre column may only be as wide as the space between the corner stacks (boss bar, toasts shrink to it)
         let l = 0, r = vw; for (const s of side) { if (s.top > 200) continue; if (s.cx < vw / 2) l = Math.max(l, s.right); else r = Math.min(r, s.left); }
         this.setVar('--hz-tc-w', Math.max(300, Math.floor(Math.min(r - vw / 2, vw / 2 - l) * 2 - 24)) + 'px');
-        // Toasts float above play. The minimum width of a centred boss
-        // meter cannot also reserve their space on an asymmetric HUD.
-        const gap=r-l-32, width=Math.min(520,vw*.46,Math.max(120,gap));
-        const x=gap>=120?Math.min(r-16-width/2,Math.max(l+16+width/2,vw/2)):vw/2;
-        this.setVar('--hz-toast-x',Math.round(x)+'px');
-        this.setVar('--hz-toast-w',Math.floor(width)+'px');
-        this.setVar('--hz-toast-min',Math.ceil(gap>=120?0:Math.max(0,...side.map(s=>s.bottom+8)))+'px');
       }
       for (const [slot, sel, test, always] of Z.items) {
         // Don't reset a raised strip to the baseline to measure it on
@@ -158,6 +152,11 @@ export class HudLayout {
         const key = '--hz-' + slot;
         if (!avoid || !this.vars.has(key)) this.setVar(key, y + 'px');
         const el = document.querySelector(sel);
+        if (slot === 'toasts') { // messages float over play, between the corner pieces that reach down to them
+          const near = side.filter((q) => q.bottom > y && q.top < y + 160), left = Math.max(0, ...near.filter((q) => q.cx < vw / 2).map((q) => q.right)), right = Math.min(vw, ...near.filter((q) => q.cx >= vw / 2).map((q) => q.left));
+          const gap = right - left - 32, width = Math.min(Math.max(520, 260 * grid(true).u), vw * 0.46, Math.max(120, gap)), x = gap >= 120 ? Math.min(right - 16 - width / 2, Math.max(left + 16 + width / 2, vw / 2)) : vw / 2;
+          this.setVar('--hz-toast-x', Math.round(x) + 'px'); this.setVar('--hz-toast-w', Math.floor(width) + 'px'); this.setVar('--hz-toast-min', Math.ceil(gap >= 120 ? 0 : Math.max(0, ...near.map((q) => q.bottom + 8))) + 'px');
+        }
         if (always || !el || (test && !test(el)) || !visible(el)) {
           if (avoid) this.setVar(key, y + 'px');
           continue;
@@ -170,7 +169,8 @@ export class HudLayout {
             if (!hit.length) break;
             y = Math.max(...hit.map((s) => s.bottom)) + Z.gap; this.setVar(`--hz-${slot}`, y + 'px'); rc = el.getBoundingClientRect();
           }
-        } else if (zone === 'tl' || zone === 'tr') side.push({ left: rc.left, right: rc.right, top: y, bottom: y + rc.height, cx: (rc.left + rc.right) / 2 }); // target, not the mid-transition box
+        } else if (slot === 'top') for (const e of el.querySelectorAll('.hud-hearts,.hud-count')) { const q = e.getBoundingClientRect(); if (q.width) side.push({ left: q.left, right: q.right, top: q.top, bottom: q.bottom, cx: (q.left + q.right) / 2 }); } // the counters as they stand, not the room they may take
+        else if (zone === 'tl' || zone === 'tr') side.push({ left: rc.left, right: rc.right, top: y, bottom: y + rc.height, cx: (rc.left + rc.right) / 2 }); // target, not the mid-transition box
         if (Z.edge==='bottom') {
           if (zone!=='bc') {
             const width = Math.max(rc.width,el.offsetWidth||0);
@@ -207,6 +207,7 @@ export class HudLayout {
     this.setVar('--hz-tr-end', ends.tr + 'px');
     this.setVar('--hz-bl-end', ends.bl + 'px');
     this.setVar('--hz-br-end', ends.br + 'px');
+    settle(H); settle(document.querySelector('#ui .stkt'), false);
   }
   // QA: every visible member with its region and rect
   rects() {
@@ -215,6 +216,7 @@ export class HudLayout {
       for (const [slot, sel, test] of Z.items) {
         for (const el of document.querySelectorAll(sel)) {
           if ((test && !test(el)) || !visible(el)) continue;
+          if (slot === 'top') { for (const e of el.querySelectorAll('.hud-hearts,.hud-count')) if (visible(e)) out.push({ region, slot, el: e, rect: e.getBoundingClientRect() }); continue; }
           out.push({ region, slot, el, rect: el.getBoundingClientRect() });
         }
       }
@@ -225,7 +227,7 @@ export class HudLayout {
   overlaps(pad = 2, skip = ['toasts', 'dlg', 'stkt']) {
     const R = this.rects().filter((r) => !skip.includes(r.slot)); const out = [];
     for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
-      const a = R[i].rect, b = R[j].rect;
+      const a = R[i].rect, b = R[j].rect; if (R[i].slot === 'top' && R[j].slot === 'top') continue;
       if (R[i].el.contains(R[j].el) || R[j].el.contains(R[i].el)) continue;
       const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), hh = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       if (w > pad && hh > pad) out.push({ a: R[i].slot, b: R[j].slot, area: Math.round(w * hh) });

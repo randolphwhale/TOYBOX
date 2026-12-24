@@ -142,6 +142,15 @@ export function glyphText(template, o = {}) {
     return o.html === false ? '[' + glyph(a, oo) + ']' : glyphHTML(a, { size: 'inline', noUnboundNote: true, ...oo });
   });
 }
+// the same tokens as pieces for the drawn interface (ui/handheld/paper.js layoutText): [{ t }, { t, fx: 'key', key: glyphInfo }]
+export function glyphSegs(template, o = {}) {
+  const text = compactLookTokens(template, o), out = []; let at = 0; const word = (t) => { if (t) out.push({ t, fx: '' }); };
+  text.replace(/\{(?:(\w+):)?(\w+)\}/g, (m, ctx, a, i) => {
+    const context = ctx || o.context || 'foot', b = o.bindings || B(); if (context === 'menu' ? !b.codesFor(a, 'menu').length : b.describe(a, context).label === a) return m;
+    word(text.slice(at, i)); out.push({ t: a, fx: 'key', key: glyphInfo(a, { ...o, context }) }); at = i + m.length; return m;
+  });
+  word(text.slice(at)); return out;
+}
 export function hintBar(items, o = {}) {
   ensureGlyphStyles();
   return `<div class="tb-hintbar">${items.filter(Boolean).map(([a, verb, ctx]) => `<span>${glyphHTML(a, { size: 'inline', context: ctx || (o.context ?? 'menu'), noUnboundNote: true })}${esc(verb)}</span>`).join('')}</div>`;

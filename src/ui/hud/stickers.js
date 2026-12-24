@@ -8,6 +8,9 @@
 //       Left/Right/A/D/W/S/Q/R/PageUp/PageDown turn (shared MenuNav timing), Home index, Esc/E/Enter close.
 //   closeStickerBook(), isStickerBookOpen()
 //   showStickerToast(feat) — queued "New sticker!" slap-on card.
+import { Sign } from '../handheld/sign.js';
+import { sticker, stickerSize } from '../handheld/notices.js';
+import { pic } from '../handheld/icons.js';
 import { FEATS, PAGES, FR_ICON, getFeat, store } from '../../systems/stickers.js';
 import { collection } from '../../core/Collection.js';
 import { sfx } from '../../audio/Sfx.js';
@@ -194,18 +197,6 @@ const CSS = `
 .stkb .hint kbd{background:#fff2;border-radius:5px;padding:1px 6px;font-family:inherit}
 @keyframes stkwig{0%,100%{transform:rotate(var(--rot,0deg))}25%{transform:rotate(calc(var(--rot,0deg) - 8deg)) scale(1.1)}75%{transform:rotate(calc(var(--rot,0deg) + 8deg)) scale(1.1)}}
 .stkt{position:fixed;right:18px;top:96px;z-index:70;display:flex;flex-direction:column;gap:10px;pointer-events:none;font-family:var(--font,system-ui,sans-serif)}
-.stkt .t{display:flex;align-items:center;gap:10px;background:#fffaf0;border-radius:16px;padding:8px 16px 8px 8px;box-shadow:0 6px 0 rgba(0,0,0,.18),0 10px 30px rgba(0,0,0,.25);box-sizing:border-box;max-width:min(360px,calc(100vw - 36px));overflow-wrap:anywhere;animation:stkenter .38s cubic-bezier(.2,1.5,.4,1);transition:opacity .4s;border:3px solid #fff}
-@keyframes stkenter{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1;transform:none}}
-.stkt .t.off{opacity:0}
-@media(prefers-reduced-motion:reduce){.stkt .t,.stkt .t .art,.stkt .t .shine{animation:none!important}}
-.stkt .t .art{width:66px;height:66px;flex:none;animation:stkslap .7s cubic-bezier(.2,1.6,.4,1) both}
-.stkt .t .art svg{width:100%;height:100%}
-.stkt .t .shine{animation:stkshine 1.4s .5s ease-out both}
-.stkt .t small{display:block;font-weight:900;font-size:11px;letter-spacing:.12em;color:#ff4d6d;text-transform:uppercase}
-.stkt .t b{display:block;font-weight:900;font-size:18px;color:#2a2238;line-height:1.1}
-.stkt .t i{display:block;font-style:normal;font-weight:700;font-size:12px;color:#8a7c66}
-@keyframes stkslap{0%{transform:scale(2.6) rotate(-40deg);opacity:0}60%{transform:scale(.9) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(-4deg)}}
-@keyframes stkshine{0%{transform:translateX(-70%)}100%{transform:translateX(70%)}}
 `;
 const doc = () => globalThis.document;
 function ensureCss() { const d = doc(); if (!d?.head || d.getElementById('stk-style')) return; const s = d.createElement('style'); s.id = 'stk-style'; s.textContent = CSS; d.head.appendChild(s); }
@@ -373,9 +364,9 @@ export function showStickerToast(feat, ctx = null) {
 function pump() {
   if (showing >= 3 || !queue.length) return;
   const { feat, ctx } = queue.shift(); showing++;
-  const d = doc(), page = PAGES.find((p) => p.id === feat.page);
-  const t = d.createElement('div'); t.className = 't';
-  t.innerHTML = `<span class="art">${stickerSVG(feat)}</span><div><small>New sticker!</small><b>${esc(feat.label)}</b><i>${esc(page?.label || '')} &middot; ${store().count()}/${store().total()}</i></div>`;
+  const d = doc();
+  const more = `${store().count()} of ${store().total()}`, sign = new Sign('t', 'div', false), t = sign.el, s = stickerSize(feat.label, more);
+  sign.draw(s.w, s.h, feat.id + more, (g) => sticker(g, feat.label, more, (c, x, y, k) => { const p = pic('sticker-' + feat.id, () => sign.pane.again(), '', stickerSVG(feat)); if (p) { c.imageSmoothingQuality = 'high'; c.drawImage(p, x - k / 2, y - k / 2, k, k); } }), `New sticker! ${feat.label} ${more}`);
   TOASTS.appendChild(t); chirp('pop', ctx);
 
   setTimeout(() => { t.classList.add('off'); setTimeout(() => { t.remove(); showing--; pump(); }, 420); }, 3400);

@@ -5,11 +5,13 @@
 //               screen in units, ox, oy: CSS position of unit 0, 0 (the picture is cropped evenly on both sides). hud: inside .hud, which
 //               Settings > HUD size enlarges: the drawings grow with it but stay on the picture's own pixels
 //   new Pane(cls, hud).draw(w, h, sig, fn)     a w x h drawing; fn(g) runs only when sig or the screen changed
+//   settle(root)                               every .hh-fix drawing below root onto the picture's own pixels, wherever the layout put it
 //   snap(px, offset, hud)                      a CSS position moved onto the picture's own pixels
 // One unit is one picture pixel at the Fine setting. The interface is laid out for about 640 x 360 units and always gets at least
 // MIN_W x MIN_H: in a small window, or with the chunkier pixel settings, it keeps smaller pixels than the picture and stays readable.
 export const MIN_W = 440, MIN_H = 288, CONSOLE_H = 360, CONSOLE_W = 560;
 export const picture = { source: null };
+export const narrow = () => grid(true).W < 600; // a screen of few units: the play screen leaves out what it can
 const cache = [{}, {}];
 function hudScale() { const d = globalThis.document?.documentElement; return d?.dataset?.tbHudScale != null ? parseFloat(d.style.getPropertyValue('--tb-hud-scale')) || 1 : 1; }
 export function grid(hud = false) {
@@ -21,14 +23,23 @@ export function grid(hud = false) {
   return Object.assign(slot, { key, K, px, u: K * px, W: Math.ceil(s.w / size) / K, H: Math.ceil(s.h / size) / K, ox: -over(s.w, Math.ceil) || 0, oy: -over(s.h, Math.floor) || 0, sharp: !!s.size });
 }
 export const snap = (v, o = 0, hud = false) => { const { px } = grid(hud); return o + Math.round((v - o) / px) * px; };
+// drawings that stand where the page layout puts them (hud/layout.js): moves each by the fraction of a pixel that is missing
+export function settle(root, hud = true) {
+  const G = grid(hud), z = hud ? hudScale() : 1, p = G.px * z, fix = (v, o) => (o + Math.round((v - o) / p) * p - v) / z;
+  for (const c of root?.querySelectorAll('.hh-fix') || []) {
+    const r = c.getBoundingClientRect(); if (!r.width) continue; const [a, b] = c._off || [0, 0], x = fix(r.left - a * z, G.ox * z), y = fix(r.top - b * z, G.oy * z);
+    if (Math.abs(x - a) > 0.02 || Math.abs(y - b) > 0.02) { c._off = [x, y]; c.style.translate = `${x}px ${y}px`; }
+  }
+}
 export class Pane {
-  constructor(cls = '', hud = false) { this.el = document.createElement('canvas'); this.el.className = ('hh-pane ' + cls).trim(); this.hud = hud; this.sig = null; }
+  constructor(cls = '', hud = false) { this.el = document.createElement('canvas'); this.el.className = ('hh-pane ' + cls).trim(); this.hud = hud; this.sig = null; this.el.pane = this; }
   draw(w, h, sig, fn) {
-    const G = grid(this.hud), s = G.key + '|' + w + 'x' + h + '|' + sig; if (s === this.sig) return false; this.sig = s;
+    this.last = [w, h, sig, fn]; const G = grid(this.hud), s = G.key + '|' + w + 'x' + h + '|' + sig; if (s === this.sig) return false; this.sig = s;
     const c = this.el, W = Math.max(1, Math.ceil(w * G.K)), H = Math.max(1, Math.ceil(h * G.K)); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     c.style.width = W * G.px + 'px'; c.style.height = H * G.px + 'px'; c.style.imageRendering = G.sharp ? 'pixelated' : 'auto';
     const g = this.g ??= c.getContext?.('2d'); if (!g?.setTransform) return true;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(G.K, 0, 0, G.K, 0, 0); fn(g, G); return true;
   }
   redraw() { this.sig = null; }
+  again() { this.sig = null; if (this.last) this.draw(...this.last); } // the window or the pixel size changed, or a picture has loaded
 }

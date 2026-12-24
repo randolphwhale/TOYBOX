@@ -1,0 +1,98 @@
+// Cut paper for what comes and goes during play: messages, the clock, the new-move badge, big words, goals, key strips, scores.
+// Every maker comes with its size: xSize(...) -> { w, h } in units, x(g, ...) draws it from 0, 0. Words come laid out (sign.js say()).
+import { C, fill, rr, disc, poly, star, turned, clipped } from './style.js';
+import { drawText, textWidth, chars } from './letters.js';
+import { drawWords, sheet, ribbon } from './paper.js';
+
+const under = (g, shape, x = 2, y = 3) => { g.save(); g.translate(x, y); fill(g, C.shade, shape); g.restore(); };
+const PITCH = 19;
+// a round scrap with a mark: star (good news), ! (no), i (to know), clock
+export function mark(g, x, y, kind, r = 10) {
+  const [top, low] = { good: [C.gold, C.goldDark], bad: [C.red, C.redDark], clock: [C.teal, C.tealDark], low: [C.cream, C.creamDark] }[kind] || [C.teal, C.tealDark];
+  fill(g, low, disc(x, y + 1.5, r)); fill(g, top, disc(x, y, r));
+  if (kind === 'good') fill(g, C.cream, star(x, y + 0.5, r * 0.72));
+  else if (kind === 'clock' || kind === 'low') { fill(g, kind === 'low' ? C.red : C.cream, disc(x, y, r - 3)); g.strokeStyle = kind === 'low' ? C.cream : C.ink; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x, y); g.lineTo(x + 3, y + 2); g.stroke(); }
+  else drawText(g, kind === 'bad' ? '!' : 'i', x, y - 7, { color: C.cream, align: 'center' });
+}
+// ---- a message: a cream strip with a coloured one peeking out behind it
+const BACK = { good: C.goldMid, bad: C.red, info: C.teal };
+export const messageSize = (words, kind) => ({ w: words.w + (kind ? 52 : 30), h: words.lines * PITCH + 18 });
+export function message(g, words, kind) {
+  const { w, h } = messageSize(words, kind), W = w - 6, H = h - 8, x = kind ? 34 : 13, s = poly([3, 4], [W - 1, 2], [W + 1, H], [2, H + 1]);
+  under(g, poly([0, 5], [W + 4, 3], [W + 3, H + 2], [1, H + 3])); fill(g, BACK[kind] || C.goldMid, poly([0, 2], [W + 4, 5], [W + 2, H + 3], [1, H + 1])); fill(g, C.cream, s);
+  if (kind) mark(g, 18, 3 + (H - 2) / 2, kind); drawWords(g, words, x, 3 + (H - 2 - words.lines * PITCH) / 2 + 3, PITCH, 1e9, 0);
+}
+// ---- the clock: a paper tag. Every digit has its own place, so the tag never changes width while it runs
+const cell = (c) => (/\d/.test(c) ? 14 : 6.5), run = (t) => [...t].reduce((n, c) => n + cell(c), 0);
+export const clockSize = (text, label = '') => ({ w: Math.ceil(run(text) + (label ? textWidth(label) + 8 : 0)) + 50, h: 37 });
+export function clock(g, text, { label = '', low = false, left = -1 } = {}) {
+  const { w } = clockSize(text, label), W = w - 4, s = poly([2, 2], [W - 1, 1], [W, 30], [1, 31]), ink = low ? C.cream : C.ink;
+  under(g, s); fill(g, low ? C.redDark : C.creamDark, s); fill(g, low ? C.red : C.cream, poly([2, 2], [W - 1, 1], [W, 27], [1, 28])); mark(g, 17, 14, low ? 'low' : 'clock', 10);
+  let x = 33; if (label) { drawText(g, label, x, 8, { color: ink }); x += textWidth(label) + 8; }
+  for (const c of text) { drawText(g, c, x + cell(c) / 2, 6, { size: 1.25, weight: 3.2, color: ink, align: 'center' }); x += cell(c); }
+  if (left >= 0) clipped(g, s, () => fill(g, low ? C.gold : C.teal, (c) => c.rect(1, 27, Math.round((W - 1) * left), 5)));
+}
+// ---- big words cut out of paper letter by letter: "Time's up!", "Oops!"
+export const shoutSize = (text, size = 3.2) => ({ w: Math.ceil(textWidth(text, { size, gap: 1.4 })) + 28, h: Math.ceil(17 * size) + 26 });
+export function shout(g, text, size = 3.2, kind = '') {
+  const [top, low] = { bad: [C.red, C.redDark], good: [C.gold, C.goldDark], day: [C.gold, C.goldDark] }[kind] || [C.teal, C.tealDark], o = { size, weight: 3.6, align: 'center' };
+  const list = chars(text); let x = 14; const at = list.map((c) => { const w = textWidth(c, { size }), m = x + w / 2; x += w + 2.4 * size; return m; });
+  const each = (fn) => list.forEach((c, i) => c.trim() && turned(g, at[i], 12 + 7 * size + (i % 2 ? 2 : -2), i % 2 ? 0.05 : -0.05, () => fn(c, -7 * size)));
+  each((c, y) => { g.save(); g.translate(3, 5); drawText(g, c, 0, y, { ...o, color: C.shade, weight: 3.6 + 12 / size }); g.restore(); });
+  each((c, y) => drawText(g, c, 0, y, { ...o, color: C.cream, weight: 3.6 + 12 / size })); each((c, y) => { drawText(g, c, 0, y + 2, { ...o, color: low }); drawText(g, c, 0, y, { ...o, color: top }); });
+}
+// ---- a badge: a sheet with a ribbon across its top, a big name and a line below ("New move")
+export const badgeSize = (tag, name, how) => ({ w: Math.max(how ? how.w : 0, textWidth(name, { size: 1.7 }), textWidth(tag) + 50) + 56, h: 62 + (how ? how.lines * 21 + 4 : 0) });
+export function badge(g, tag, name, how, o = {}) {
+  const { w, h } = badgeSize(tag, name, how), rw = textWidth(tag) + 34; sheet(g, 9, 13, w - 18, h - 24, 0.012); ribbon(g, (w - rw) / 2, 3, tag, { color: o.color || C.teal, dark: o.dark || C.tealDark });
+  drawText(g, name, w / 2, 30, { size: 1.7, weight: 3.4, color: C.ink, align: 'center' }); if (how) drawWords(g, how, (w - how.w) / 2, 60, 21, 1e9, 0);
+  for (const [x, y, r] of [[13, 16, 7], [w - 13, h - 14, 8]]) { fill(g, C.goldDark, star(x, y + 1.5, r)); fill(g, C.gold, star(x, y, r)); }
+}
+// ---- a new sticker: the sticker itself on a strip, its name and how many there are. paint(g, x, y, size)
+export const stickerSize = (name, more) => ({ w: Math.max(textWidth(name), textWidth(more, { size: 0.9 }), textWidth('New sticker!', { size: 0.9 })) + 68, h: 62 });
+export function sticker(g, name, more, paint) {
+  const { w } = stickerSize(name, more), W = w - 5, s = poly([12, 5], [W, 3], [W - 1, 53], [11, 52]); under(g, s); fill(g, C.goldMid, poly([12, 5], [W, 3], [W - 1, 55], [11, 54])); fill(g, C.cream, s);
+  drawText(g, 'New sticker!', 54, 7, { size: 0.9, color: C.redDark }); drawText(g, name, 54, 21, { color: C.ink, weight: 3.3 }); drawText(g, more, 54, 37, { size: 0.9, color: C.soft }); turned(g, 27, 29, -0.1, () => paint(g, 0, 0, 48));
+}
+// ---- goals. rows = [{ words, done, count, part 0..1 or -1 }]; small: only the current one on a strip
+const tick = (g, x, y, done) => { fill(g, done ? C.tealDark : C.greyDark, rr(x, y, 14, 14, 3)); fill(g, done ? C.teal : '#ffffff', rr(x + (done ? 0 : 2), y + (done ? 0 : 2), done ? 14 : 10, done ? 12.5 : 10, done ? 3 : 1.5)); if (done) { g.strokeStyle = C.cream; g.lineWidth = 2.6; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x + 3.5, y + 6.5); g.lineTo(x + 6, y + 9); g.lineTo(x + 10.5, y + 3.5); g.stroke(); } };
+const gap = (r) => r.words.lines * 18 + (r.part >= 0 ? 7 : 0) + 5, numW = (rows) => Math.max(0, ...rows.map((r) => (r.count ? textWidth(r.count) + 8 : 0)));
+export function goalsSize(rows, small) { const w = Math.max(small ? 0 : 74, ...rows.map((r) => r.words.w)) + numW(rows) + (small ? 42 : 48); return { w: Math.ceil(w), h: small ? rows[0].words.lines * 18 + 16 : rows.reduce((n, r) => n + gap(r), 0) + 41 }; }
+export function goals(g, rows, small, note = '') {
+  const { w, h } = goalsSize(rows, small), row = (r, x, y, right) => {
+    tick(g, x, y, r.done); drawWords(g, r.words, x + 20, y, 18, 1e9, 0); if (r.done) fill(g, C.soft, (c) => { for (let i = 0; i < r.words.lines; i++) { const line = r.words.filter((it) => it.line === i), e = line.at(-1); if (e) c.rect(x + 18, y + 7 + i * 18, e.x + e.w + 3, 2); } });
+    if (r.count) drawText(g, r.count, right, y, { align: 'right', color: r.done ? C.soft : C.redDark, weight: 3.3 }); if (r.part >= 0) { const Y = y + r.words.lines * 18; fill(g, C.creamDark, rr(x + 20, Y, right - x - 20, 4, 2)); if (r.part > 0) fill(g, r.done ? C.soft : C.teal, rr(x + 20, Y, Math.max(4, (right - x - 20) * r.part), 4, 2)); }
+  };
+  if (small) { const s = poly([2, 3], [w - 5, 2], [w - 4, h - 7], [1, h - 6]); under(g, s); fill(g, C.creamDark, s); fill(g, C.cream, poly([2, 3], [w - 5, 2], [w - 4, h - 9], [1, h - 8])); row(rows[0], 9, 7, w - 13); return; }
+  sheet(g, 6, 13, w - 14, h - 23, -0.012); const rw = ribbon(g, 12, 3, 'Goals'); if (note) drawText(g, note, w - 17, 17, { size: 0.9, align: 'right', color: C.soft }); void rw;
+  let y = 33; for (const r of rows) { row(r, 15, y, w - 17); y += gap(r); }
+}
+// ---- a strip of keys and words. items = laid out words, side by side; they go on to a new row when the width is used up
+export function stripSize(items, width = 1e4) { let x = 0, row = 0, w = 0; const at = items.map((it) => { if (x && x + it.w > width) { row++; x = 0; } const p = [x, row]; x += it.w + 13; w = Math.max(w, x - 13); return p; }); return { w: Math.ceil(w) + 24, h: (row + 1) * 23 + 14, at }; }
+export function strip(g, items, size, edge = C.creamDark) {
+  const { w, h, at } = size, s = (d) => poly([2, 3], [w - 5, 2], [w - 4, h - 8 + d], [1, h - 7 + d]); under(g, s(2)); fill(g, edge, s(2)); fill(g, C.cream, s(0));
+  items.forEach((it, i) => drawWords(g, it, 10 + at[i][0], 8 + at[i][1] * 23, 19, 1e9, 0));
+}
+// ---- the first look at the controls: a sheet with two columns. rows = [[keys laid out, words laid out]]
+export function cardSize(rows, foot, title) {
+  const n = Math.ceil(rows.length / 2), cols = [rows.slice(0, n), rows.slice(n)].filter((c) => c.length).map((c) => ({ c, k: Math.max(...c.map((r) => r[0].w)), t: Math.max(...c.map((r) => r[1].w)) }));
+  return { w: Math.max(cols.reduce((s, c) => s + c.k + c.t + 24, 0) + 26, foot.w + 44, textWidth(title) + 70), h: n * 23 + 73, cols };
+}
+export function card(g, size, foot, title) {
+  const { w, h, cols } = size; sheet(g, 7, 14, w - 16, h - 24, 0.01); ribbon(g, 13, 4, title); let x = 20;
+  for (const { c, k, t } of cols) { c.forEach((r, i) => { drawWords(g, r[0], x + k - r[0].w, 36 + i * 23, 19, 1e9, 0); drawWords(g, r[1], x + k + 8, 36 + i * 23, 19, 1e9, 0); }); x += k + t + 24; }
+  fill(g, C.creamDark, (c) => c.rect(18, h - 38, w - 38, 2)); drawWords(g, foot, 20, h - 32, 19, 1e9, 0);
+}
+// ---- two scores beside each other, and the time of a run through rings
+export const scoreSize = (list) => ({ w: list.reduce((n, s) => n + Math.max(textWidth(s.name, { size: 0.9 }), textWidth(s.text, { size: 1.8 })) + 26, 0) + 6, h: 56 });
+export function score(g, list) {
+  let x = 2; list.forEach((s, i) => { const w = Math.max(textWidth(s.name, { size: 0.9 }), textWidth(s.text, { size: 1.8 })) + 26, y = i % 2 ? 4 : 2, p = (d) => poly([x, y + 1], [x + w - 2, y], [x + w, y + 44 + d], [x + 1, y + 45 + d]); under(g, p(2)); fill(g, s.dark, p(2)); fill(g, s.color, p(0)); drawText(g, s.name, x + w / 2, y + 4, { size: 0.9, align: 'center', color: C.cream }); drawText(g, s.text, x + w / 2, y + 17 - (s.hop || 0), { size: 1.8, weight: 3.3, align: 'center', color: C.cream }); x += w; });
+}
+export const raceSize = (o) => ({ w: Math.max(run(o.time) * 1.2 + textWidth(o.tag) + 50, ...o.splits.map((s) => textWidth(s[0]) + textWidth(s[1]) + 44)) + 14, h: 52 + o.splits.length * 18 });
+export function race(g, o) {
+  const { w, h } = raceSize(o); sheet(g, 6, 5, w - 13, h - 15, -0.01); let x = 15; const ink = o.low ? C.red : o.done ? C.tealDark : o.wait ? C.soft : C.ink;
+  for (const c of o.time) { drawText(g, c, x + cell(c) * 0.6, 11, { size: 1.4, weight: 3.2, color: ink, align: 'center' }); x += cell(c) * 1.2; }
+  const tw = textWidth(o.tag) + 14; fill(g, o.done ? C.teal : C.gold, rr(w - 13 - tw, 10, tw, 20, 4)); drawText(g, o.tag, w - 13 - tw / 2, 13, { align: 'center', color: o.done ? C.cream : C.ink });
+  if (o.left >= 0) { fill(g, C.creamDark, (c) => c.rect(12, h - 16 - o.splits.length * 18, w - 26, 3)); fill(g, o.low ? C.red : C.teal, (c) => c.rect(12, h - 16 - o.splits.length * 18, (w - 26) * o.left, 3)); }
+  o.splits.forEach((s, i) => { const y = h - 11 - (o.splits.length - i) * 18; drawText(g, s[0], 15, y, { color: C.soft }); drawText(g, s[1], w - 15, y, { color: C.ink, align: 'right' }); });
+}

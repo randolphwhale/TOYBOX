@@ -14,7 +14,7 @@ const talk = (o) => ev((x) => { const h = app.world.ctx._npcHub, e = h.inter[0];
 // every drawing that shows: is it as many screen pixels per picture pixel as the game, on the game's own grid, and inside the window?
 const drawings = () => ev(() => {
   const dom = app.renderer.domElement, size = app._pixelSize(), r = dom.width / innerWidth, off = size ? (Math.ceil(dom.width / size) * size - dom.width) / 2 : 0, offY = size ? (Math.ceil(dom.height / size) * size - dom.height) / 2 : 0;
-  return [...document.querySelectorAll('.hh-pane')].filter((c) => c.getClientRects().length && c.width > 1 && c.checkVisibility?.({ checkOpacity: true }) !== false).map((c) => {
+  return [...document.querySelectorAll('.hh-pane')].filter((c) => c.getClientRects().length && c.width > 1 && c.checkVisibility?.({ checkOpacity: true, visibilityProperty: true }) !== false).map((c) => {
     const b = c.getBoundingClientRect(), k = (b.width * r) / c.width, gx = (b.left * r + off) / k, gy = (b.top * r + offY) / k;
     return { of: c.parentElement.className, k, size, grid: Math.max(Math.abs(gx - Math.round(gx)), Math.abs(gy - Math.round(gy))) * k, l: b.left, t: b.top, r: b.right, b: b.bottom, ink: c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v) };
   });
@@ -48,10 +48,27 @@ try {
   });
   await test('a happy line smiles; only a loving one has the heart', async () => {
     const mood = (m) => ev((x) => { const h = app.world.ctx._npcHub, e = h.npcs?.[0] || app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: 'Hello', emote: x }] }, e); const k = e.emoteKind; h.closePanel?.(); return k; }, m);
-    assert.equal(await mood('happy'), 'smile'); await sleep(500); assert.ok(await ev(() => !!document.querySelector('.hn-bubble.emote.smile'))); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000);
+    assert.equal(await mood('happy'), 'smile'); await until(() => !!document.querySelector('.hn-bubble.emote.smile')); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000);
   });
   await test('text no letter of ours covers is still shown', async () => {
     await talk({ say: 'Où est Zoë? Привет 🍞 ñandú' }); await sleep(400); assert.ok(await ev(() => { const c = document.querySelector('.hn-dlg canvas'), g = c.getContext('2d'), k = c.width / 492; const d = g.getImageData(150 * k, 30 * k, 110 * k, 24 * k).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 140) dark++; return dark > 60; })); await ev(() => app.world.ctx._npcHub.closePanel?.());
+  });
+  // everything that can be on during play at once: messages, clock, goals, a power, a meter, gear, spells, breath, key strips
+  const busy = () => ev(() => {
+    const h = app.hud, c = app.world.ctx, L = [{ type: 'collect', count: 10, n: 4 }, { type: 'talk', count: 1, n: 1 }], T = ['Collect ten coins for the baker', 'Press {action} at the old lighthouse door'], O = c.objectives;
+    if (app.pause.visible) app.pause.hide(); c._npcHub.closePanel?.(); h.clearToasts(); h.controlsUntil = 0; h.controls.classList.add('fade'); O.list = L; O.text = (i) => T[i]; O.done = (i) => L[i].n >= L[i].count; O.progress = (i) => L[i].n / L[i].count;
+    c.level.settings.timeLimit = c.game.time + 80; for (const id of ['fireball', 'ice_bolt', 'chain_lightning']) if (!c.spells.deck.some((d) => d.id === id)) c.spells.add(id); if (!c.equipment.list.length) { c.equipment.give('base_slingshot'); c.equipment.give('base_toy_blaster'); }
+    c.player.givePowerup('starshine'); h.addPowerup('starshine', 60); h.clearToasts(); h.toast('Found the golden key!', 60000, 'good'); h.toast('The gate is locked: look for a key', 60000, 'bad'); for (const n of ['airMax', 'airLeft']) Object.defineProperty(c.player, n, { value: n === 'airMax' ? 20 : 4.4, configurable: true });
+    h.meters.extern.set('flow', { spec: { label: 'Flow', value: 0.6, color: '#ff2fa8' }, at: Infinity }); const goals = h.widgets.find((w) => w.objS); goals._list = L; goals._buildObj(); goals.expand(600);
+  });
+  const quiet = () => ev(() => { const h = app.hud, c = app.world.ctx; h.meters.extern.clear(); h.clearToasts(); h.knackT = Math.min(h.knackT, 0.01); c.level.settings.timeLimit = 0; delete c.player.airLeft; delete c.player.airMax; });
+  const apart = async (what) => assert.deepEqual(await ev(() => app.hud.layout.overlaps(6).map((o) => o.a + ' over ' + o.b)), [], what + ': nothing lies on something else');
+  await test('messages, clock, goals, powers, gear, spells and meters', async () => {
+    await busy(); await sleep(1500); const list = (await check('busy', 10)).map((d) => d.of).join(' '); for (const c of ['hud-toast good', 'hud-toast bad', 'hud-timer', 'hx-obj', 'hud-puitem', 'hx-meter', 'hx-weapon', 'hx-spells', 'hz-air', 'hud-tabhint']) assert.ok(list.includes(c), c + ' shows: ' + list);
+    await shot('busy'); await apart('busy'); const said = await ev(() => ['.hud-toasts', '.hud-timer', '.hx-obj', '.hx-weapon', '.hx-spells', '.hz-air'].map((q) => document.querySelector(q).textContent));
+    assert.match(said[0], /golden key!.*locked/); assert.match(said[1], /^1:[12]\d$/); assert.match(said[2], /ten coins for the baker 4\/10.*Press (E|Enter) at/); assert.match(said[3], /Toy Blaster \d+/); assert.match(said[4], /1 Fire.*Mana \d+ \/ \d+/); assert.equal(said[5], '5');
+    await ev(() => { app.hud.clearToasts(); app.hud.knackQ.push('wallKick'); app.hud.callout("Time's up!", { kind: 'bad', ms: 1500 }); }); await sleep(700); const big = (await check('badge', 10)).map((d) => d.of).join(' '); assert.ok(/hz-knack on/.test(big) && /hz-callout on/.test(big), big); await shot('badge'); await quiet(); await sleep(400);
+    const look = () => ev(() => document.querySelector('.hx-weapon canvas').toDataURL()), was = await look(); await ev(() => app.world.ctx.equipment.cycle()); await sleep(1500); assert.notEqual(await look(), was, 'another tool, another picture');
   });
   const PAGES = ['main', 'options', 'sound', 'extras', 'muts', 'moves'];
   await test('the pause menu: pages, keys and levels', async () => {
@@ -67,6 +84,7 @@ try {
       const name = `${w}x${h} ${px}${look ? ' console' : ''}`; await pg.setViewport({ width: w, height: h }); await ev(([p, l]) => { app._pixel = p; app._lookPref = l ? 'console' : 'handheld'; app.resize(); }, [px, look]); await sleep(500);
       await ev(() => { if (app.pause.visible) app.pause.hide(); }); await talk({ say: 'A long line, to see that the box holds all of it and does not run off the screen, however small the window is.', choices: ['Yes, right away', 'No'] }); await sleep(600); await check(name, 3);
       await shot('size-' + name.replace(/ /g, '-')); await ev(() => { app.world.ctx._npcHub.closePanel?.(); app.pauseGame(); }); await sleep(300); for (const p of PAGES) { await ev((x) => app.pause.open(x), p); await sleep(60); await check(name + ' pause ' + p, 1); }
+      await busy(); await sleep(1400); await shot('busy-' + name.replace(/ /g, '-')); await check(name + ' busy', 9); await apart(name); await quiet();
     }
   });
   assert.deepEqual(errors, []);

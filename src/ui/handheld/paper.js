@@ -23,7 +23,7 @@ export function note(g, lines, { big = false, color = C.ink } = {}) {
 export function layoutText(segs, width, size, keyOf) {
   const words = []; let cur = null, n = 0; const add = (it) => { (cur ??= { items: [], w: 0 }).items.push(it); cur.w += it.w; };
   for (const [si, s] of segs.entries()) {
-    if (s.fx === 'key') { const key = keyOf(s.t), w = keyWidth(key) + 3; add({ key, w, n, si }); n += s.t.length; continue; }
+    if (s.fx === 'key') { const key = s.key || keyOf(s.t), w = keyWidth(key) + 3; add({ key, w, n, si }); n += s.t.length; continue; }
     const z = size * (s.fx === 'big' ? 1.35 : s.fx === 'small' ? 0.85 : 1);
     for (const c of chars(s.t)) { if (c === '\n') { words.push(cur ?? { items: [], w: 0 }, 'br'); cur = null; } else if (/\s/.test(c)) { if (cur) words.push(cur); cur = null; words.push({ space: 5.5 * z + z }); } else add({ c, w: (textWidth(c, { size: z }) + z), n, si, z, s }); n += c.length; }
   }
@@ -34,7 +34,7 @@ export function layoutText(segs, width, size, keyOf) {
     if (x && x + gap + w.w > width) { line++; x = 0; } else x += gap; gap = 0;
     for (const it of w.items) { if (x && x + it.w > width) { line++; x = 0; } it.x = Math.round(x); it.line = line; x += it.w; out.push(it); }
   }
-  out.lines = line + 1; return out;
+  out.lines = line + 1; out.w = Math.ceil(out.reduce((m, it) => Math.max(m, it.x + it.w), 0)); return out;
 }
 const PLAY = { wave: (i, t) => [0, Math.round(Math.sin(t * 7 - i * 0.55) * 2)], shake: (i, t) => { const k = Math.floor(t * 14) + i * 7; return [((k * 13) % 3) - 1, ((k * 29) % 3) - 1]; } };
 export const moves = (segs) => segs.some((s) => PLAY[s.fx]);
