@@ -58,7 +58,7 @@ function garment(slot, id, colours, pose, flat = 1) {
   } };
   fn(P, fn.colours.map((c, i) => (c === SKIN || LEAVE_OUT[id]?.includes(i) ? NONE : given[i] || c)), 1);
   if (slot === 'hands') for (const k of 'LR') P.add(K.loft([[-0.045, 0.06, 0.06], [-0.03, 0.085, 0.078], [0.03, 0.085, 0.078]], { seg: 10, rings: 2 }), K.mat([].concat(colours || fn.colours)[0]), J['hand' + k]); // the cuff, as on Pip's own mittens
-  if (id === 'cap') P.add(K.loft([[-0.055, 0.34, 0.334], [-0.045, 0.37, 0.364], [0.05, 0.37, 0.364]], { seg: 14, rings: 1 }), K.mat('#' + new THREE.Color([].concat(colours || fn.colours)[0]).multiplyScalar(0.45).getHexString()), J.hat); // a dark inner band: without a head in it there is a gap between dome and peak
+  if (id === 'cap') P.add(K.loft([[-0.055, 0.34, 0.334], [-0.045, 0.37, 0.364], [0.05, 0.37, 0.364]], { seg: 13, rings: 1 }), K.mat('#' + new THREE.Color([].concat(colours || fn.colours)[0]).multiplyScalar(0.45).getHexString()), J.hat); // a dark inner band: without a head in it there is a gap between dome and peak
   const box = new THREE.Box3(), list = []; parts.forEach((l, i) => { for (const g of l) { if (flat !== 1) g.scale(1, 1, flat); g.computeBoundingBox(); box.union(g.boundingBox); list.push([g, i ? satin() : cloth()]); } });
   return { list, box };
 }
@@ -104,14 +104,14 @@ function hung(slot, id, colours, size = 1, neck = null, lo = false) {
 const into = (m, node, l, [x, y, z] = [0, 0, 0], s = 1) => { for (const q of l) m.add(q.g, q.mat, { in: node, p: [q.p[0] * s + x, q.p[1] * s + y, q.p[2] * s + z], r: q.r, s: q.s * s }); };
 const round = (p, seg = 16) => turnUV(lathe(p, { seg, fillet: 0.014, steps: 1, cos: 0.8 })); // turned wood: the grain runs round
 const foot = (r) => round([[0, 0], [r, 0], [r, 0.08], [0, 0.08]]);
-const turned = (y) => turnUV(lathe([[0.275, 0], [0.265, 0.06], [0.095, 0.1], [0.19, y - 0.045], [0.2, y]], { seg: 14, fillet: 0, steps: 0, cos: 0.6 })); // open underneath, where it stands, and above, where the hat is
+const turned = (y, lid) => turnUV(lathe([[0, 0], [0.275, 0], [0.265, 0.06], [0.095, 0.1], [0.19, y - 0.045], [0.2, y], ...(lid ? [[0, y]] : [])], { seg: 13, fillet: 0, steps: 0, cos: 0.6 })); // without a lid where the hat covers its top
 const post = (y) => lathe([[0.05, 0.07], [0.042, y]], { seg: 8 });
 
 const peg = (s, x, y) => tube([[0, y, 0], [s * (x - 0.1), y, 0], [s * x, y + 0.02, 0], [s * (x + 0.05), y + 0.09, 0]], 0.035, 0.035, { seg: 6, rings: 6, up: V3(0, 0, 1) }); // turned up at its tip, x is where a hook hangs
 function single(m, slot, id, colours) {
   if (slot === 'hat') { // hats sit on a short turned stand, too wide at the top and too low to pass for a stalk
     const G = garment(slot, id, colours); if (!G) return; const S = G.box.getSize(V3()), C = G.box.getCenter(V3()), k = Math.min(0.95 / Math.max(S.x, S.z), 0.62 / S.y), y = 0.3, open = WARDROBE.hat[id].hides.includes('sides'); // helmets reach down past the stand
-    m.add(turned(open ? y + 0.24 * S.y * k : y + 0.07), woodMat());
+    m.add(turned(open ? y + 0.24 * S.y * k : y + 0.07, id !== 'cap'), woodMat());
     into(m, m.node('spin', [0, y, 0]), G.list.map(([g, mat]) => ({ g, mat, p: [0, -G.box.min.y * k, -C.z * k], s: k }))); return;
   }
   const l = hung(slot, id, colours); if (!l.length) return; const b = bounds(l), mid = (b.min.y + b.max.y) / 2; into(m, m.node('spin', [0, 0.17 + mid - b.min.y, 0]), l, [0, -mid, 0]);
