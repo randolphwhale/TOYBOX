@@ -3,7 +3,7 @@
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { build } from 'esbuild'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/')('playwright'); const DIR = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(DIR, '../..');
 const a = process.argv.slice(2), opt = (k, d) => { const m = a.find((x) => (x === '--' + k || x.startsWith('--' + k + '='))); return m ? m.split('=').slice(1).join('=') || true : d; }, what = a.find((x) => !x.startsWith('--'));
-let file = fs.existsSync(what) ? path.resolve(what) : path.join(ROOT, 'src/successor/models/world', what + '.js'); const out = opt('out', '/tmp/shots'); fs.mkdirSync(out, { recursive: true });
+let file = fs.existsSync(what) ? path.resolve(what) : ['r3', 'world'].map((d) => path.join(ROOT, 'src/successor/models', d, what + '.js')).find((f) => fs.existsSync(f)); const out = opt('out', '/tmp/shots'); fs.mkdirSync(out, { recursive: true });
 const js = (await build({ entryPoints: [path.join(DIR, 'shotpage.js')], bundle: true, write: false, format: 'iife', logLevel: 'error', alias: { PIECE: file } })).outputFiles[0].text;
 const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const pg = await br.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.stack)); pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) errs.push(m.text().slice(0, 600)); });
 await pg.setContent('<body></body>'); await pg.addScriptTag({ content: js }); const ids = await pg.evaluate(() => window.pieces).catch(() => []); const only = opt('id', null);
