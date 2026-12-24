@@ -112,12 +112,14 @@ import { createTeams } from '../systems/teams.js';
 import { createStealth } from '../systems/stealth.js';
 import { createPals } from '../systems/pals.js';
 import { createHazards } from '../systems/hazards.js';
+import { createInside } from '../systems/inside.js';
 import { director } from '../systems/director.js';
 import { mutators } from '../systems/mutators.js';
 import { installHitDispatch } from './Actor.js';
 import { createBossBar } from './bossBar.js';
 import { joinTerrain } from '../terrain/joins.js';
 import { batchStatic } from './staticBatch.js';
+import { pinGround } from '../gfx/pinGround.js';
 import { createActorBatcher } from '../gfx/actorBatch.js';
 import { createRng, hashSeed } from '../core/rng.js';
 import { createMotion } from '../motion/Mover.js';
@@ -209,6 +211,7 @@ export class World {
     this.events.on('respawn', () => this.input?.resetForSpawn?.());
     this.events.on('dialogue', (d) => { this._dlgOpen = !!d?.open; });
     this.events.on('playerHurt', (d) => { if (d?.amount > 0) this._requestHitstop(0.06); }); // R3-C: the world freezes a beat when the hero is hit
+    this.events.on('enemyDied', (d) => { if (d?.entity) this.ctx.inside?.fire(d.entity, 'defeated'); });
     this.events.on('enemyDied', (d) => { if (d?.style === 'squash') this._requestHitstop(0.035); }); // ... and on a stomp / pound kill
     prepareJourney(this.ctx,this.ctx.save);
     this._buildSystems();
@@ -260,6 +263,7 @@ export class World {
     try { this.ctx.tide?.scanFloats?.(); } catch (e) { console.error('[World] tide', e); }
     try { const c = this.ctx.clock; if (c) { c._halo?.dispose(); c._halo = buildNightHalos(this); } } catch (e) { console.error('[World] halos', e); }
     try { this.ctx.mutators?.start?.(); } catch (e) { console.error('[World] mutators', e); } // settings.mutators
+    for (const e of this.entities) if (!e._static && e.object3D) pinGround(e.object3D); // the ground's tint moves with a piece that moves
     // W5: merge static scenery into per-chunk batches (play/staticBatch.js); settings.noBatch disables it
     this._partition=null;
     if (!this.level.settings.noBatch && this.deps.scene) { try { this._batch = batchStatic(this); } catch (e) { console.error('[World] static batch', e); this._batch = null; } }
@@ -463,6 +467,7 @@ export class World {
     reg('pals', 'pals', () => createPals(ctx), 'post', true);
     reg('hazards', 'hazards', () => createHazards(ctx), 'post', true); // kart hazard pieces act on walkers / class vehicles / enemies too
     reg('rules', 'rules', () => createRules(ctx), 'post', true);
+    reg('inside', 'inside', () => createInside(ctx), 'post', true); // pieces that hold other pieces (after the rules, which it asks about groups)
     reg('musicDirector', 'music', () => music, 'pre'); // Beat Clock first in each substep; adaptive layers in frameUpdate
     // V1-11: soft blob shadows + actor shadow-casting policy (render side only)
     if (this.deps.scene) reg('blobShadows', 'blobShadows', () => createBlobShadows(ctx), 'post');
@@ -552,6 +557,7 @@ export class World {
     this.entities.push(e);
     if (e.id) this.byId.set(e.id, e);
     if (this._built) this._v3Entity(e);
+    if (e.part?.props?.$inside) this.ctx.inside?.add(e);
     this.events.emit('entitySpawned', e);
   }
   _place(e) {
@@ -614,6 +620,7 @@ export class World {
     if (this._spawnQ.length) { const q = this._spawnQ; this._spawnQ = []; for (const e of q) { this._register(e); if (e.alive === false) this._despawnQ.push(e); } }
     if (this._despawnQ.length) {
       const q = this._despawnQ; this._despawnQ = [];
+      if (this._joins && q.length > 1) { for (const e of q) this._joins.touch(e); this._joins.update(); } // a wall that loses many blocks at once is redrawn once
       for (const e of q) this._remove(e);
       this._prune(q);
     }
@@ -1001,8 +1008,8 @@ export class World {
     }
     const D = this._dyn;
     for (let r = 0; r < D.length; r++) {
-      const R = D[r], cs = R.cs; if (!cs.length) continue;
-      const e = R.e; if (e.alive === false) continue;
+      const R = D[r], cs = R.cs, e = R.e; if (!cs.length && !e.movesAir) continue; // a pull on the move carries its air (gravity.js)
+      if (e.alive === false) continue;
       const pos = R.pos, lp = R.lp, s = R.scale, ls = R.ls, yaw = e.yaw;
       const tq = e._colTilt || null; // p2_moving: a $motion tilt (hinge / pendulum / spin about a level axis) moves the material too
       const moved = pos.x !== lp.x || pos.y !== lp.y || pos.z !== lp.z || yaw !== e._ly || s.x !== ls.x || s.y !== ls.y || s.z !== ls.z || tq !== (e._lq || null);

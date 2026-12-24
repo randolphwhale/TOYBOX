@@ -4,6 +4,8 @@
 // tool hints, villager speech bubbles over heads, the fishing meters (cast power, bite flash, tension + catch progress, fight cues),
 // the catch card, toasts, the day banner, the sleep fade and the arcade / hoop timing game. Headless (no DOM): a quiet stub with
 // the same API (fade runs its callback at once, timing games score 0).
+import { promptWord } from '../../input/pressPrompt.js';
+import { Flag } from '../handheld/flag.js';
 import * as THREE from 'three';
 import { actionKbd, panelNav, hintHTML } from '../hud/menunav.js';
 import { ensureHomeCss } from './decorui.js';
@@ -16,11 +18,11 @@ const CUE = { bite: 'BITE!', hook: 'Hooked!', run: 'It\'s running! Steer against
 const TOOL_HINT = { rod: ['attack', 'hold to cast, release to throw'], net: ['attack', 'swing the net (walk up slowly)'], shovel: ['attack', 'dig (try the star cracks)'], can: ['attack', 'water the plants in front of you'] };
 globalThis.__hmExtraCss = `
 .hm-hud{position:fixed;inset:0;pointer-events:none;z-index:30;font:700 14px/1.25 system-ui,sans-serif;color:#4a3020}
-.hm-stat{position:absolute;top:10px;right:12px;background:#fff8eae6;border:2px solid #c48a52;border-radius:999px;padding:4px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 10px #0003}
+.hm-stat{position:absolute;top:var(--hz-homeStat,10px);right:12px;background:#fff8eae6;border:2px solid #c48a52;border-radius:999px;padding:4px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 10px #0003}
 .hm-hud :is(.hm-tool,.hm-prompt){max-width:min(90vw,560px);white-space:normal;overflow-wrap:anywhere;text-align:center}
 html:has(.hud .hn-dlg:not(.tb-hidden)) .hm-hud :is(.hm-tool,.hm-prompt){display:none!important}
 .hm-stat b{color:#7a4a20}
-.hm-prompt{position:absolute;left:50%;bottom:var(--hz-homeAction,112px);transform:translateX(-50%);background:#fff8eaf0;border:2px solid #c48a52;border-radius:14px;padding:6px 14px;box-shadow:0 3px 12px #0004;white-space:nowrap;display:none}
+.hm-prompt{position:absolute;left:50%;bottom:var(--hz-homeAction,112px);transform:translateX(-50%);display:none}
 .hm-tool{position:absolute;left:50%;bottom:var(--hz-homeTool,76px);transform:translateX(-50%);background:#2a1a10aa;color:#fff8ea;border-radius:12px;padding:3px 12px;font-size:13px;display:none;white-space:nowrap}
 .hm-toasts{position:absolute;left:50%;bottom:var(--hz-homeMessages,160px);transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center}
 .hm-toast{background:#4a3020e8;color:#fff8ea;border-radius:12px;padding:6px 14px;box-shadow:0 3px 10px #0004;animation:hmIn .25s ease-out;max-width:70vw;text-align:center}
@@ -57,7 +59,8 @@ export function createHomeHud(H) {
     <div class="hm-card"></div><div class="hm-fish"><div class="cue"></div><div class="lb a"></div><div class="hm-bar p"><i></i></div><div class="lb b"></div><div class="hm-bar t"><i></i></div></div><div class="hm-tg"></div><div class="hm-fade"></div><div class="hm-bubs"></div>`;
   (d.getElementById('ui') || d.body).appendChild(root);
   const $ = (s) => root.querySelector(s);
-  const stat = $('.hm-stat'), prompt = $('.hm-prompt'), tool = $('.hm-tool'), toasts = $('.hm-toasts'), banner = $('.hm-banner'), card = $('.hm-card'), fish = $('.hm-fish'), fade = $('.hm-fade'), bubs = $('.hm-bubs'), tg = $('.hm-tg');
+  const stat = $('.hm-stat'), prompt = $('.hm-prompt'), flag = new Flag(), tool = $('.hm-tool'), toasts = $('.hm-toasts'), banner = $('.hm-banner'), card = $('.hm-card'), fish = $('.hm-fish'), fade = $('.hm-fade'), bubs = $('.hm-bubs'), tg = $('.hm-tg');
+  prompt.append(flag.el);
   let dirty = true, statT = 0, cardT = 0, bannerT = 0, cueT = 0, lastPrompt = '', lastTool = '', F = null;
   const bubbleEls = new Map();
   const _p = new THREE.Vector3();
@@ -85,8 +88,8 @@ export function createHomeHud(H) {
       // prompt
       const busy = H.busy?.() && !H.act?.locked?.();
       const near = !busy && !F && !H.panelOpen && !H.decor?.active ? H.near : null;
-      let ptxt = ''; if (near?.interact) { try { ptxt = near.interact.label(); } catch (e) { ptxt = ''; } }
-      if (ptxt !== lastPrompt) { lastPrompt = ptxt; if (ptxt) { prompt.innerHTML = `${actionKbd('action')} ${esc(ptxt)}`; prompt.style.display = 'block'; } else prompt.style.display = 'none'; }
+      let ptxt = ''; if (near?.interact) { try { ptxt = promptWord(near.interact.label()); } catch (e) { ptxt = ''; } }
+      if (ptxt !== lastPrompt) { lastPrompt = ptxt; if (ptxt) { prompt.style.display = 'block'; flag.set(ptxt); } else prompt.style.display = 'none'; }
       // tool hint
       let ttxt = ''; const t = H.act?.tool?.(); if (t && !busy && !H.panelOpen && !H.decor?.active && !F) { const [a, l] = TOOL_HINT[t] || []; if (a) ttxt = `${actionKbd(a)} ${l}`; }
       if (ttxt !== lastTool) { lastTool = ttxt; tool.innerHTML = ttxt; tool.style.display = ttxt ? 'block' : 'none'; }

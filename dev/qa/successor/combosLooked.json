@@ -1,7 +1,11 @@
 {
- "brick": {
-  "shows": "size none",
-  "found": "Right in every colour, size and wash that it offers."
+ "brick_block": {
+  "shows": "colour color, colour mortar, size xyz",
+  "found": "Every size, tint and colour: right. Larger ones have more bricks. Black and white keep their joints and shade."
+ },
+ "bush_hideout": {
+  "shows": "colour leaves, size xyz",
+  "found": "Clean at every size and colour. Small ones have fewer leaves that look larger; the open underside only shows when it floats."
  },
  "changing_room": {
   "shows": "colour curtain, colour walls, colour wood, size uniform",
@@ -15,13 +19,9 @@
   "shows": "colour blade, colour handle, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."
  },
- "gravity_planet": {
+ "gravity_planetoid": {
   "shows": "colour grass, size uniform",
   "found": "Black was a flat silhouette, washed grass had orange blades: fixed. All sizes and looks are right."
- },
- "ground_slab": {
-  "shows": "planet, grass, sides=v2/v1, join=on/off, colour grass, colour earth, size xyz",
-  "found": "Bare Strata tops looked like planks (fixed on terrain/bare). Planets ignored grass on some sides, and Walk all faces showed the old look: fixed. Black and washed blades fixed."
  },
  "home_f_base_lectern": {
   "shows": "colour wood, colour book, size uniform",
@@ -58,6 +58,14 @@
  "spring_pad": {
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."
+ },
+ "terrain_block": {
+  "shows": "planet, grass, sides=v2/v1, join=on/off, colour grass, colour earth, size xyz",
+  "found": "Bare Strata tops looked like planks (fixed on terrain/bare). Planets ignored grass on some sides, and Walk all faces showed the old look: fixed. Black and washed blades fixed."
+ },
+ "village_noticeboard": {
+  "shows": "colour roof, colour timber, colour board, size uniform",
+  "found": "Right at every size. Black, white and clashing colours each show on their own part; the cork follows the boards and the pins follow the roof. The papers keep their colours."
  },
  "wooden_crate": {
   "shows": "colour wood, size uniform",

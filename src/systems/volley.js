@@ -241,7 +241,7 @@ export class Court {
   }
   // ================================================= minigame station (table tennis)
   get rivalName() { const a = this.aisHere.find((x) => x.side === 'rival'); return a?.name && a.name !== 'Rival' ? a.name : 'Rival'; }
-  miniPrompt() { const c = this.miniCfg; return { title: 'Table Tennis', sub: `vs ${this.rivalName} · to ${c.points}${c.bestOf > 1 ? ', best of ' + c.bestOf : ''}`, key: '{action}', verb: 'Play' }; }
+  miniPrompt() { const c = this.miniCfg; return { key: '{action}', verb: 'Play' }; }
   _stationStep(dt) {
     const ctx = this.ctx, p = ctx.player, b = this.ball;
     if (this.mini) { this.mini.step(dt); return; }

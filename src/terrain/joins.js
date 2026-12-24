@@ -9,6 +9,7 @@
 //   its "Touching terrain" option is off; it looks different (style, colours, sides); it is turned by anything but quarter turns against the
 //   others; it is a planet, invisible, false or run on a signal; or it moves or starts hidden by itself. A group that moves as one piece, or whose
 //   blocks all start hidden, joins inside the group.
+import { pinGround } from '../gfx/pinGround.js';
 import { partYaw } from '../core/math.js';
 import { partGroups } from '../core/LevelStore.js';
 import { grassFacesOf } from '../gfx/terrainBlock.js';
@@ -62,7 +63,7 @@ export function joinTerrain(world) {
   const defOf = (p) => world.deps.registry?.getDef?.(p.type), all = world.entities.filter((e) => e.part && defOf(e.part)?.joins);
   if (all.length < 2) return null;
   const parts = all.map((e) => e.part), byPart = new Map(all.map((e) => [e.part, e])), alone = new Set(), own = new Map(); // own: entity -> its single-block meshes
-  let shapes = [], dirty = false; const memberOf = new Map();
+  let shapes = [], dirty = false; const memberOf = new Map(), left = new WeakSet(), off = new Set(); // left: gone and dealt with; off: apart for a moment (entity.apart), such as a brick that hops
   const gone = (e) => e.alive === false || !!e.inactive, box = (e) => own.get(e).at;
   for (const e of all) { const meshes = []; e.object3D?.traverse((o) => { if (o.isMesh) meshes.push(o); }); own.set(e, { meshes, at: meshes[0]?.parent || e.object3D }); }
   const unbatch = (e) => { if (e._batched && world._batch) { try { world._batch.unbatch(e); } catch (err) { /* already out */ } } };
@@ -70,22 +71,23 @@ export function joinTerrain(world) {
   const drop = (s) => { unbatch(s.lead); s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
   const pose = (e, l) => { const x = e.pos.x - l.pos.x, z = e.pos.z - l.pos.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw); return [x * c - z * s, e.pos.y - l.pos.y, x * s + z * c, e.yaw - l.yaw]; };
   function solve() {
-    dirty = false; const want = new Map(joinClusters(parts, defOf, { skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || !e.object3D; } }).map((c) => [c.sig, c]));
+    dirty = false; off.clear(); for (const e of all) if (e.apart) off.add(e); const want = new Map(joinClusters(parts, defOf, { skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || e.apart || !e.object3D; } }).map((c) => [c.sig, c]));
     shapes = shapes.filter((s) => { if (want.has(s.sig)) { want.delete(s.sig); return true; } drop(s); return false; });
     for (const c of want.values()) {
       const lead = byPart.get(c.lead), members = c.members.map((p) => byPart.get(p)); let model;
       try { model = defOf(c.lead).buildMesh(c.lead, world.ctx.kit, c.blocks); } catch (err) { console.error('[terrain joins]', err); continue; }
       const look = c.lead.props?.$look; if (look) dress(model, look, true, defOf(c.lead), c.lead);
       for (const e of members) { unbatch(e); single(e, false); }
-      box(lead).add(model); model.updateMatrixWorld(true); const s = { sig: c.sig, lead, members, model, rigid: c.rigid }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
+      box(lead).add(model); model.updateMatrixWorld(true); if (!lead._static) pinGround(model); const s = { sig: c.sig, lead, members, model, rigid: c.rigid }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
     }
   }
   // hidden groups join as if shown, so they are ready the moment they appear
   solve();
   return {
     get shapes() { return shapes; },
-    touch(e) { if (own.has(e)) dirty = true; },
+    touch(e) { if (!own.has(e)) return; const out = gone(e); if (out && left.has(e)) return; if (out) left.add(e); else left.delete(e); dirty = true; },
     update() {
+      for (const e of off) if (!e.apart) dirty = true;
       for (const s of shapes) if (!s.rigid) for (let i = 0; i < s.members.length; i++) { const p = pose(s.members[i], s.lead), q = s.at[i]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) + Math.abs(p[3] - q[3]) > 0.004) { alone.add(s.members[i]); dirty = true; } } // a rule carried it off
       if (dirty) solve();
     },

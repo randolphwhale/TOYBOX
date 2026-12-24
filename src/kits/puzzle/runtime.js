@@ -399,10 +399,10 @@ export function createPuzzle(ctx, world) {
     let target = null;
     if (near) {
       const fx = R.cells[nIdx].fixed; const b = blockAt(col, nIdx, h.level);
-      if (fx?.kind === 'mirror' || fx?.kind === 'crank') target = { kind: 'rotate', label: fx.kind === 'crank' ? 'Turn the crank' : 'Turn the mirror' };
-      else if (fx?.kind === 'hint' && allowHints) target = { kind: 'hint', label: 'Ask the hint stone' };
-      else if (b?.kind === 'mirror') target = { kind: 'rotate', label: 'Turn the mirror' };
-      else if (b && PULLABLE[b.kind]) target = { kind: 'grab', label: 'Grab (then back away to pull)' };
+      if (fx?.kind === 'mirror' || fx?.kind === 'crank') target = { kind: 'rotate', label: 'Turn' };
+      else if (fx?.kind === 'hint' && allowHints) target = { kind: 'hint', label: 'Ask' };
+      else if (b?.kind === 'mirror') target = { kind: 'rotate', label: 'Turn' };
+      else if (b && PULLABLE[b.kind]) target = { kind: 'grab', label: 'Grab' };
     }
     if (target) ctxHint = `{action} ${target.label}`;
     const act = btn(inp, 'action');

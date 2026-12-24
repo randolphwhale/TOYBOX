@@ -21,7 +21,7 @@ const CSS = `
 .md-chip small { font: 800 11px var(--font, system-ui); opacity: .8; letter-spacing: .6px; text-transform: uppercase; }
 .md-chip.warn { color: #ff8a8a; } .md-chip .vs { opacity: .6; font-size: 14px; } .md-chip .rv { color: #ff8a8a; }
 .md-chip .pip { width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,.25); display: inline-block; } .md-chip .pip.w { background: #52d06a; } .md-chip .pip.l { background: #ff5d73; }
-.md-banner { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%) scale(.9); text-align: center; opacity: 0; transition: opacity .2s, transform .3s cubic-bezier(.3,1.6,.5,1); }
+.md-banner { position: absolute; left: 50%; top: 24%; width: max-content; max-width: 90%; transform: translate(-50%, -50%) scale(.9); text-align: center; opacity: 0; transition: opacity .2s, transform .3s cubic-bezier(.3,1.6,.5,1); }
 .md-banner.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .md-banner b { display: block; font: 900 46px var(--font, system-ui); letter-spacing: 1px; text-shadow: 0 5px 0 rgba(20,22,40,.55), 0 0 24px rgba(0,0,0,.35); }
 .md-banner span { display: inline-block; margin-top: 6px; padding: 6px 16px; border-radius: 999px; background: rgba(28,32,56,.82); font: 800 16px var(--font, system-ui); max-width: 70vw; white-space: normal; }

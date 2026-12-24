@@ -184,6 +184,7 @@ section('fishing', (bad) => {
     s.inp.press('attack'); s.run(30); s.inp.release('attack'); s.run(40); // cast ~0.5 s of charge
     let st = H.act.fish?.st; if (!H.act.fish) { bad.push('cast ended at once: ' + H.hud?.toasts?.slice(-1)); continue; }
     for (let f = 0; f < 60 * 40 && H.act.fish && H.act.fish.st !== 'bite'; f++) s.run(1);
+    if (H.act.fish && H.act.fish.st !== 'bite') { s.inp.press('attack'); s.run(1); s.inp.release('attack'); s.run(30); } // nothing bit for 40 s: reel in before the next cast
     if (H.act.fish?.st !== 'bite') continue; bites++;
     s.run(6); s.inp.press('attack'); s.run(1); s.inp.release('attack');
     for (let f = 0; f < 60 * 40 && H.act.fish && H.act.fish.st === 'reel'; f++) {

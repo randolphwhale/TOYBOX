@@ -36,7 +36,7 @@ async function scenario(size) {
     await shot('01_start');
     let ov = await overlaps(); ok(ov.length === 0, `${tag} start: no HUD overlaps ${JSON.stringify(ov)}`);
     // prompts follow rebinding: jump -> K
-    const reb = await pg.evaluate(() => { const b = app.world.input.bindings; const before = document.querySelector('.hud-controls').innerHTML; b.assign('jump', 'KeyK', { context: 'foot', slot: 'a', mode: 'replace' }); const after = document.querySelector('.hud-controls').innerHTML; app.hud.toast('{jump} Hop over it', 2000); const t = [...document.querySelectorAll('.hud-toast')].pop()?.innerHTML || ''; b.resetAction?.('jump', 'foot'); return { changed: before !== after, k: />K</.test(after), toastKbd: /kbd/.test(t) && />K</.test(t) }; });
+    const reb = await pg.evaluate(() => { const b = app.world.input.bindings; const before = document.querySelector('.hud-controls').textContent; b.assign('jump', 'KeyK', { context: 'foot', slot: 'a', mode: 'replace' }); const after = document.querySelector('.hud-controls').textContent; app.hud.toast('{jump} Hop over it', 2000); const t = [...document.querySelectorAll('.hud-toast')].pop()?.textContent || ''; b.resetAction?.('jump', 'foot'); return { changed: before !== after, k: /\bK Jump/.test(after), toastKbd: t === 'K Hop over it' }; });
     ok(reb.changed && reb.k, `${tag} controls card re-renders on rebinding (shows K)`);
     ok(reb.toastKbd, `${tag} toast tokens expand to the live key glyph`);
     await sleep(6000);
@@ -90,7 +90,7 @@ async function scenario(size) {
     ok(await pg.evaluate(() => !document.querySelector('.hz-air').classList.contains('on')), `${tag} air meter hides at full air`);
     // pause card
     await pg.evaluate(() => app.pauseGame()); await sleep(500); await shot('05_pause');
-    ok(await pg.evaluate(() => getComputedStyle(document.querySelector('.pause-card')).backgroundImage.includes('gradient')), `${tag} pause card uses the game-layer panel`);
+    ok(await pg.evaluate(() => { const c = document.querySelector('.pause-pane'); return c.width > 0 && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 255; }), `${tag} pause menu is drawn in the middle`);
     await pg.evaluate(() => app.pause.resume()); await sleep(300);
     // lose card
     await pg.evaluate(() => app.hud.showLose({ title: 'Out of tries!', sub: 'Back you go. Have another run at it!' })); await sleep(600);

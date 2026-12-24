@@ -83,6 +83,14 @@ rule('words', () => { // Invisible, Hidden and False each mean one thing, and ha
     if (/\bhid(e|den)\b/i.test(p.label || '') && /in play/i.test(p.label)) wrong('words', d.id + '.' + k, `"${p.label}": there but unseen is Invisible`);
   }
 });
+rule('choices', () => { // a drop-down list in the settings has a value and a name to read for every choice, and starts on one of them
+  for (const d of defs) for (const [k, p] of Object.entries(d.props || {})) {
+    if (p?.type !== 'select' || !Array.isArray(p.options)) continue;
+    const vals = p.options.map((o) => (o && typeof o === 'object' ? o.value : o)), blank = p.options.findIndex((o, i) => vals[i] === undefined || (o && typeof o === 'object' && vals[i] !== '' && !String(o.label ?? '').trim()));
+    if (blank >= 0) wrong('choices', d.id + '.' + k, `choice ${blank + 1} is blank: write {value, label}`);
+    else if (p.default !== undefined && !vals.includes(p.default)) wrong('choices', d.id + '.' + k, `starts on "${p.default}", which is not in the list`);
+  }
+});
 rule('camera', () => { // how the camera treats a piece is set in the Camera section only
   for (const d of defs) for (const [k, p] of Object.entries(d.props || {})) if (!k.startsWith('$') && /camera/i.test(p.label || '')) wrong('camera', d.id + '.' + k, `"${p.label}" is a camera setting among the piece's own`);
 });
@@ -92,6 +100,8 @@ rule('systems', () => { // whatever a piece switches on has a row in Systems & d
     for (const k of kits) if (!SYSTEM[k]) wrong('systems', d.id, `switches on "${k}", which has no row in src/game/systemsList.js`); else if (!rows.get(k)?.types.includes(d.id)) wrong('systems', d.id, `the row "${k}" does not name it`);
     if (/^home_f_/.test(d.id) && kits.length) wrong('systems', d.id, 'furniture switches on ' + kits.join(', '));
   }
+  // a remade piece has a new id: the system its legacy piece belonged to must still know it, or it stands there and does nothing
+  for (const { from, to } of SPLITS) if (systemOfType(from) !== systemOfType(to)) wrong('systems', to, `belongs to ${systemOfType(to) || 'no system'}, but ${from}, which it remakes, belongs to ${systemOfType(from) || 'none'}`);
 });
 rule('texture', () => { // the terrain block, and land shapes that wear its texture, keep the pattern's size in metres when resized.
   // Only those: w said it of the terrain blocks ("I may have been talking about texture blocks, a particular piece"). On any other piece the pattern may grow with it.
@@ -122,7 +132,7 @@ rule('texture', () => { // the terrain block, and land shapes that wear its text
       if (worst > 1.45) wrong('texture', d.id, `three times the size draws its pattern ${r2(worst)} times as large`);
     } catch (e) { wrong('texture', d.id, 'threw ' + e.message); } finally { mute.restore(); }
   }
-  if (whole && !land.includes('ground_slab')) wrong('texture', 'ground_slab', 'the terrain block was not measured'); log(`texture: ${land.length} terrain pieces (${land.join(', ')})`);
+  if (whole && !land.includes('terrain_block')) wrong('texture', 'terrain_block', 'the terrain block was not measured'); log(`texture: ${land.length} terrain pieces (${land.join(', ')})`);
 });
 
 // ---------------------------------------------------------------- rules that need the piece in a level
@@ -185,7 +195,8 @@ if (['solid', 'bounce', 'reacts', 'cost', 'works', 'planet'].some(wantRule)) {
     }
     if (wantRule('bounce') || wantRule('reacts')) {
       S = await stage(d); S.tick(20); const a = landing(S, false); let moved = false;
-      if (a.up > 3 && !a.hurt && S.e.alive !== false) {
+      const onlyPull = S.e.movesAir && !S.e.colliders?.length; // nothing to land on: a pull that turns him over in the air is no bounce
+      if (a.up > 3 && !a.hurt && !onlyPull && S.e.alive !== false) {
         S.tick(4); const now = pose(S.e.object3D); S.w.dispose(); S = await stage(d); S.tick(20); const still = await stage(d); still.tick(20);
         landing(S, false); still.tick(1); for (let k = 0; k < 20 && !moved; k++) { S.tick(1); const x = pose(S.e.object3D); still.tick(1); const y = pose(still.e.object3D); moved = x.length !== y.length || x.some((v, i) => Math.abs(v - y[i]) > 0.01); }
         still.w.dispose(); if (!moved && now.length) wrong('reacts', d.id, 'bounces the hero and does not move itself');

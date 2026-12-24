@@ -4,6 +4,7 @@
 // Data and wording: docs/successor/SKY.md. Schedule words such as "day 4" or "2 days left": systems/calendar.js.
 import { hashSeed, createRng } from '../core/rng.js';
 import { calendarInfo, matchesSchedule } from './calendar.js';
+import { isHomePiece } from './furniture.js';
 
 export const TIME_MODES = ['still', 'run', 'sleep', 'events', 'computer'];
 export const PLAN_KINDS = ['clear', 'rain', 'snow', 'wind', 'fog', 'storm'];
@@ -47,7 +48,7 @@ export function adoptTime(level) {
     return { from: 'calendar', time: { ...base, mode: { computer: 'computer', simulated: 'run', story: 'sleep' }[C.source], start: num(C.start, 8), minutes: num(C.minutes, 20), turn: num(C.reset, 6), wake: Math.max(7, num(C.reset, 6)), keep: 'game', id: C.id || 'world',
       dates: { date: date || '2026-03-01', ...(season && season !== 'auto' ? { season } : {}), ...(springMonth ? { springMonth } : {}) } } };
   }
-  const plot = parts.find((p) => p.type === 'home_plot'), town = !plot && parts.find((p) => p.type?.startsWith('home_') && p.props?.town);
+  const plot = parts.find((p) => p.type === 'home_plot'), town = !plot && parts.find((p) => isHomePiece(p.type) && p.props?.town);
   if (plot || town) {
     const o = (plot || town).props || {}, min = num(o.dayMinutes, plot ? 24 : 20, 0, 240);
     const daily = plot ? (o.weather ?? 'daily') === 'daily' : true;

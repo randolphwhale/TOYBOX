@@ -1,8 +1,8 @@
 // Every garment there is, by slot, and the outfits made of them. The game dresses Lad from here (play/player/ladwear.js) and the gallery's
 // people too (../people.js). A new garment goes in its own file and joins SETS.
 import * as K from '../kit.js';
-import { V3, k0, B, put, wide, sleeves, legs, hatAt, garment, together } from './parts.js';
-export { together };
+import { V3, k0, B, put, wide, sleeves, legs, hatAt, garment, together, BASE, bareArms } from './parts.js';
+export { together, BASE, bareArms };
 import basics from './basics.js';
 import npc_meadow_farmer from './npc_meadow_farmer.js';
 import rpg_quest_giver from './rpg_quest_giver.js';
@@ -30,9 +30,10 @@ export const WARDROBE = {
   },
   hat: {
     bobble: garment('Bobble hat', ['#1fc4b2', '#12978a', '#fffaf0', '#ffd23f'], (P, [c, cuff, stripe, pom]) => { const g = hatAt(P); put(P, K.loft([[0, 0.365, 0.36], [0.12, 0.37, 0.364], [0.25, 0.3, 0.295, -0.03], [0.4, 0.15, 0.15, -0.095], [0.48, 0.02, 0.02, -0.14]].map((q) => q.map((x) => x * k0)), { seg: 14, rings: 7 }), c, g); put(P, K.loft([[0.115, 0.376, 0.369], [0.165, 0.362, 0.355, -0.006]].map((q) => q.map((x) => x * k0)), { seg: 14, rings: 1, capA: false, capB: false }), stripe, g); put(P, K.ring(0.045 * k0, 0.365 * k0, 0.36 * k0, 0.066 * k0, 0.074 * k0, { n: 12, rings: 14, seg: 6 }), cuff, g); put(P, K.ball(0.135, 0.135, 0.135, 9), pom, g, { p: V3(0, 0.6, -0.16) }); }, { hides: ['top'] }),
-    toque: garment("Baker's hat", ['#fff6e6'], (P, [c]) => { put(P, K.loft([[-0.03, 0.405, 0.4], [0.13, 0.4, 0.395], [0.2, 0.47, 0.46], [0.36, 0.53, 0.51, -0.03], [0.5, 0.37, 0.36, -0.05], [0.545, 0.12, 0.12, -0.05]], { seg: 14, rings: 7 }), c, hatAt(P)); }, { hides: ['top', 'fringe'] }),
-    straw: garment('Straw hat', ['#f3cd62', '#e5463c'], (P, [c, band]) => { const g = hatAt(P); put(P, K.loft([[0.0, 0.4, 0.39], [0.13, 0.385, 0.375], [0.27, 0.31, 0.3], [0.32, 0.12, 0.12]], { seg: 14, rings: 5 }), c, g); put(P, K.loft([[0.0, 0.38, 0.37], [-0.03, 0.7, 0.68], [0.0, 0.72, 0.7], [0.05, 0.4, 0.39]].map((q) => q), { seg: 14, rings: 3, capA: false, capB: false }), c, g); put(P, K.loft([[0.03, 0.412, 0.402], [0.12, 0.405, 0.395]], { seg: 14, rings: 1, capA: false, capB: false }), band, g); }, { hides: ['top'] }),
+    toque: garment("Baker's hat", ['#fff6e6'], (P, [c]) => { put(P, K.loft([[-0.035, 0.425, 0.425, -0.02], [0.13, 0.42, 0.42, -0.02], [0.2, 0.475, 0.47, -0.02], [0.36, 0.53, 0.515, -0.035], [0.5, 0.37, 0.36, -0.05], [0.545, 0.12, 0.12, -0.05]], { seg: 18, rings: 8 }), c, hatAt(P)); }, { hides: ['top', 'fringe'] }),
+    straw: garment('Straw hat', ['#f3cd62', '#e5463c'], (P, [c, band]) => { const g = hatAt(P); put(P, K.loft([[0.0, 0.4, 0.39], [0.13, 0.385, 0.375], [0.27, 0.31, 0.3], [0.32, 0.12, 0.12]], { seg: 14, rings: 5 }), c, g); put(P, K.loft([[0.0, 0.38, 0.37], [-0.03, 0.7, 0.68], [0.0, 0.72, 0.7], [0.05, 0.4, 0.39]].map((q) => q), { seg: 14, rings: 3, capA: false, capB: false }), c, g); put(P, K.loft([[0.03, 0.412, 0.402], [0.12, 0.405, 0.395]], { seg: 14, rings: 1, capA: false, capB: false }), band, g); }, { hides: ['top', 'fringe'] }),
   },
+  legs: {}, // tights, socks
   face: {}, // glasses, masks: put them on P.G.H, the head
   back: {}, // capes, backpacks: put them on P.J.spine
 };

@@ -3,14 +3,13 @@
 // your class"): each is shown worn and armed, and the choice is made with the big button.
 import { ladView, picture } from '../ladView.js';
 import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
-import { WARDROBE } from '../../successor/models/wardrobe/index.js';
-import { SLOTS, OWN, cleanWear } from '../../play/player/ladwear.js';
+import { SLOTS, ownOf, garmentOf, cleanWear } from '../../play/player/ladwear.js';
 import { clothesKey } from '../../game/wardrobeRecord.js';
 import { effectText } from '../../play/effects.js';
 import { getWeapon, getSpell } from '../../systems/api.js';
 import { slotIcon } from '../../editor/wardrobe/slotIcons.js';
 
-export const SLOT_NAMES = { outfits: 'Outfits', hat: 'Hats', face: 'Face', neck: 'Neck', top: 'Tops', back: 'Back', hands: 'Hands', bottom: 'Bottoms', shoes: 'Shoes' };
+export const SLOT_NAMES = { outfits: 'Outfits', hat: 'Hats', face: 'Face', neck: 'Neck', top: 'Tops', back: 'Back', hands: 'Hands', bottom: 'Bottoms', legs: 'Socks and tights', shoes: 'Shoes' };
 const COLOURS = ['#ff4d4d', '#ff8a3d', '#ffd23f', '#6cd24a', '#2f8f3a', '#2ec4b6', '#7fc8f0', '#4d8dff', '#3a4db0', '#9b6bff', '#ff7ab8', '#fff6e6', '#b9c2cf', '#8a5a2e', '#2a2a3a'];
 const CSS = `
 .wd { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(20,30,60,.42); pointer-events: auto; font-family: var(--font); color: var(--ink); animation: tbFade .15s; }
@@ -55,7 +54,7 @@ export function openWardrobe({ ctx, W, pick = null, must = false, chose = null, 
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', pick ? 'Choose an outfit' : 'Wardrobe');
   stage.append(cv); foot.append(hint, go); main.append(el('h2', '', title || (pick ? 'Choose an outfit' : 'Wardrobe')), ...(pick ? [] : [tabs, name]), list, info, foot); card.append(stage, main); root.append(card);
   (document.getElementById('ui') || document.body).append(root);
-  const view = ladView(cv, { from: ctx.player?.model }), free = W.rec.from === 'all', busy = (f) => { try { f(); } catch (e) { console.error('[wardrobe menu]', e); } };
+  const who = ctx.player?.model?.who, OWN = ownOf(who), view = ladView(cv, { from: ctx.player?.model }), free = W.rec.from === 'all', busy = (f) => { try { f(); } catch (e) { console.error('[wardrobe menu]', e); } };
   const sound = (n, o) => { try { ctx.audio?.play?.(n, o); } catch (e) {} };
   const outfits = () => pick || W.outfits().filter((o) => o.mine), kinds = ['outfits', ...SLOTS].filter((s) => (s === 'outfits' ? outfits().length : W.rec.from !== 'outfits' && (W.choices(s).length > (OWN[s] ? 1 : 0) || W.gear(s).length)));
   let tab = kinds[0] || 'hat', chosen = pick ? pick[0] : null, nav = null, shut = false;
@@ -69,14 +68,14 @@ export function openWardrobe({ ctx, W, pick = null, must = false, chose = null, 
   function fill() {
     const top = list.scrollTop; list.replaceChildren(); info.replaceChildren(); name.textContent = SLOT_NAMES[tab];
     if (pick || tab === 'outfits') {
-      const own = !pick && W.rec.from !== 'outfits'; if (own) tile('My own clothes', !W.outfit && !Object.keys(W.worn).length, (c) => picture(c, null), () => { W.wearOutfit(null, { plain: true }); after(); }, () => about('My own clothes'));
-      for (const o of outfits()) tile(o.name, pick ? chosen.id === o.id : W.outfit === o.id, (c) => picture(c, cleanWear(o.wear), null, o.gear), () => { if (pick) { chosen = o; sound('ui', { pitch: 1.2 }); show(true); fill(); } else { W.wearOutfit(W.outfit === o.id && own ? null : o.id); after(); } }, () => about(o.name, o.effects, o.gear, o.spells));
+      const own = !pick && W.rec.from !== 'outfits'; if (own) tile('My own clothes', !W.outfit && !Object.keys(W.worn).length, (c) => picture(c, null, null, null, who), () => { W.wearOutfit(null, { plain: true }); after(); }, () => about('My own clothes'));
+      for (const o of outfits()) tile(o.name, pick ? chosen.id === o.id : W.outfit === o.id, (c) => picture(c, cleanWear(o.wear), null, o.gear, who), () => { if (pick) { chosen = o; sound('ui', { pitch: 1.2 }); show(true); fill(); } else { W.wearOutfit(W.outfit === o.id && own ? null : o.id); after(); } }, () => about(o.name, o.effects, o.gear, o.spells));
     } else {
       const rpg = W.gear(tab), geared = rpg.some((g) => g.on), now = W.worn[tab], plain = geared ? undefined : now === undefined ? OWN[tab]?.[0] : now?.[0];
-      tile('Nothing', !plain && !geared, (c) => picture(c, { [tab]: null }, tab), () => { W.wear(tab, OWN[tab] ? null : undefined); after(); }, () => about('Nothing'));
-      for (const v of W.choices(tab)) { const g = WARDROBE[tab][v[0]], on = plain === v[0], d = W.rec.clothes?.[clothesKey(tab, v)], wearing = on && now ? now : v; tile(g.label, on, (c) => picture(c, { [tab]: wearing }, tab), () => { W.wear(tab, on ? (OWN[tab] ? null : undefined) : OWN[tab]?.[0] === v[0] && !v[1] ? undefined : v); after(); }, () => about(g.label, d)); }
-      for (const g of rpg) { const b = tile(g.label, g.on, (c) => picture(c, { [tab]: g.wear }, tab), () => { if (g.on) ctx.wearables.off([tab]); else ctx.wearables.wear(g.uid); after(); }, () => { about(g.label, null); for (const t of g.does) info.append(el('i', '', t)); }); if (b) b.querySelector('span').style.color = g.color === '#e8e8ee' ? '' : `color-mix(in srgb, ${g.color} 70%, #1f2440)`; }
-      if (free && plain && WARDROBE[tab][plain]) { const dots = el('div', 'wd-dots'), cur = now?.[1] ? [].concat(now[1])[0] : null; for (const c of COLOURS) { const b = el('button', c === cur ? 'on' : ''); b.style.background = c; b.title = 'This colour'; b.onclick = () => busy(() => { W.wear(tab, [plain, c]); after(false); }); dots.append(b); } info._dots = dots; } else info._dots = null;
+      tile('Nothing', !plain && !geared, (c) => picture(c, { [tab]: null }, tab, null, who), () => { W.wear(tab, OWN[tab] ? null : undefined); after(); }, () => about('Nothing'));
+      for (const v of W.choices(tab)) { const g = garmentOf(tab, v), on = plain === v[0], d = W.rec.clothes?.[clothesKey(tab, v)], wearing = on && now ? now : v; tile(g.label, on, (c) => picture(c, { [tab]: wearing }, tab, null, who), () => { W.wear(tab, on ? (OWN[tab] ? null : undefined) : OWN[tab]?.[0] === v[0] && !v[1] ? undefined : v); after(); }, () => about(g.label, d)); }
+      for (const g of rpg) { const b = tile(g.label, g.on, (c) => picture(c, { [tab]: g.wear }, tab, null, who), () => { if (g.on) ctx.wearables.off([tab]); else ctx.wearables.wear(g.uid); after(); }, () => { about(g.label, null); for (const t of g.does) info.append(el('i', '', t)); }); if (b) b.querySelector('span').style.color = g.color === '#e8e8ee' ? '' : `color-mix(in srgb, ${g.color} 70%, #1f2440)`; }
+      if (free && plain && garmentOf(tab, plain)) { const dots = el('div', 'wd-dots'), cur = now?.[1] ? [].concat(now[1])[0] : null; for (const c of COLOURS) { const b = el('button', c === cur ? 'on' : ''); b.style.background = c; b.title = 'This colour'; b.onclick = () => busy(() => { W.wear(tab, [plain, c]); after(false); }); dots.append(b); } info._dots = dots; } else info._dots = null;
     }
     if (!list.children.length) list.append(el('div', 'wd-none', 'Nothing here yet.')); list.scrollTop = top;
     (list.querySelector('.on') || list.firstElementChild)?._look?.(); if (info._dots) info.append(info._dots);

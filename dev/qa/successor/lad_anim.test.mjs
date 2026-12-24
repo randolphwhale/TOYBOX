@@ -65,7 +65,7 @@ for (const [n, hand] of [[1, 1], [2, 0], [3, 1]]) {
         low = Math.min(low, it.object3D.position.y / scale); if (st === 'idle' || st === 'run') { carryOffset(p, it, 0, 0, o, up).add(p.pos); o.y += it.body.height / 2; const d = o.distanceTo(it.object3D.localToWorld(new V(0, it.body.height / 2, 0))) / scale; if (d > drift) { drift = d; was[0] = st + up; } }
       });
     }
-    ok(`carrying a ${name} (Lad x${scale}): both mittens on it in every move`, far < 0.15 && sunk > -0.05, `gap up to ${far.toFixed(3)}, sunk ${(-sunk).toFixed(3)}`);
+    ok(`carrying a ${name} (Lad x${scale}): both mittens on it in every move, also lifted over a step`, far < 0.15 && sunk > -0.05, `gap up to ${far.toFixed(3)}, sunk ${(-sunk).toFixed(3)}`);
     ok(`carrying a ${name} (Lad x${scale}): drawn where physics has it`, drift < 0.25, `${drift.toFixed(3)} ${was[0]}`); if (!finite(m)) ok('finite', false); m.dispose();
   }
 }

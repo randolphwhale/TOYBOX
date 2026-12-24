@@ -1,14 +1,21 @@
 // S2. Weapon & ammo widget (bottom right) and the aim / flight reticle (screen centre).
 // Reads ctx.equipment (S1: active, list, back, ammo(id), clip(id)) + ctx.player.loadout (reloadT, charge, fuel) and listens to
-// 'equip' / 'ammo' / 'enemyDied' (hit marker). Everything is feature-detected so the widget never throws.
+// 'equip' / 'ammo'. Everything is feature-detected so the widget never throws.
 // F3 crosshair: the reticle is placed in CSS px at the exact crosshair point of the aim service (systems/aim.js reticle()):
 // the canvas centre (canvas getBoundingClientRect, so devicePixelRatio / letterboxing / HUD-root offsets cannot shift it)
 // while aiming, the craft guns' convergence point while flying. Hot = an enemy under it (or soft-assisted), blocked ring =
-// the muzzle line hits something before the target, hit / kill markers from ProjectileEntity -> aim.markHit.
+// the muzzle line hits something before the target, hit marker from ProjectileEntity -> aim.markHit.
 import { h } from '../../editor/dom.js';
 import { getFranchise } from '../../core/constants.js';
 import { getWeapon } from '../../systems/api.js';
 import { getAim, crosshairCss } from '../../systems/aim.js';
+
+import { Pane, narrow } from '../handheld/pane.js';
+import { Sign } from '../handheld/sign.js';
+import { gear, gearSize, gearSpot } from '../handheld/gear.js';
+import { gearPicture, cutout } from '../handheld/gearPicture.js';
+import { drawText } from '../handheld/letters.js';
+import { C, fill } from '../handheld/style.js';
 
 const hex = (c, d) => (Number.isFinite(+c) ? '#' + (+c >>> 0).toString(16).padStart(6, '0').slice(-6) : d);
 const KIND_GLYPH = { melee: '⚔', ranged: '➶', tool: '⚒' };
@@ -16,29 +23,31 @@ const TOOL_GLYPH = { grapple: '⚓', jetpack: '✈', glider: '☂', pickaxe: '�
 const glyphOf = (rec) => (typeof rec?.icon === 'string' && rec.icon.length <= 3 ? rec.icon : TOOL_GLYPH[rec?.tool] || KIND_GLYPH[rec?.kind] || '✦');
 const colorOf = (rec) => hex(rec?.color, null) || hex(getFranchise(rec?.franchise)?.color, '#ff8a1f');
 
+// the sight, the mark of a hit and the "something is in the way" sign, on the picture's own pixels: white with a dark rim
+const both = (g, w, fn) => { g.lineCap = 'round'; for (const [c, d] of [[C.ink, w + 3], [C.white, w]]) { g.strokeStyle = g.fillStyle = c; g.lineWidth = d; fn(d, c); } };
+function sight(g, m, o = {}) {
+  const near = o.hot ? 4 : o.pulse ? 9 : 6, far = near + (o.flight ? 3 : 5), white = o.hot ? '#ff6a78' : C.white; g.lineCap = 'round';
+  for (const [c, d] of [[C.ink, 5], [white, 2.4]]) { g.strokeStyle = g.fillStyle = c; g.lineWidth = d; g.beginPath(); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(m + x * near, m + y * near); g.lineTo(m + x * far, m + y * far); } g.stroke(); if (o.flight || o.assist) { g.beginPath(); g.arc(m, m, o.flight ? 13 : 4.5, 0, 7); g.lineWidth = d - (d > 3 ? 1 : 0.6); g.stroke(); } g.beginPath(); g.arc(m, m, d > 3 ? 2.8 : 1.5, 0, 7); g.fill(); }
+}
+const cross = (g, m) => both(g, 2.6, () => { g.beginPath(); for (const [x, y] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.moveTo(m + x * 3, m + y * 3); g.lineTo(m + x * 7, m + y * 7); } g.stroke(); });
+const no = (g, m) => both(g, 1.8, () => { g.beginPath(); g.arc(m, m, 4.6, 0, 7); g.moveTo(m - 3, m + 3); g.lineTo(m + 3, m - 3); g.stroke(); });
+
 export class WeaponWidget {
   constructor(root) {
-    this.ico = h('div', { class: 'hx-wico' }); this.wname = h('div', { class: 'hx-wname' }); this.ammo = h('div', { class: 'hx-ammo hx-num' });
-    this.reloadI = h('i'); this.reload = h('div', { class: 'hx-reload' }, this.reloadI);
-    this.main = h('div', { class: 'hx-wmain hx-panel' }, h('div', { class: 'hx-wtxt' }, this.wname, this.ammo, this.reload), this.ico);
-    this.chargeI = h('i'); this.charge = h('div', { class: 'hx-charge' }, this.chargeI);
-    this.slots = h('div', { class: 'hx-slots' });
-    this.el = h('div', { class: 'hx-weapon empty' }, this.charge, this.main, this.slots);
+    this.sign = new Sign('hx-weapon empty'); this.el = this.sign.el;
     root.append(this.el);
-    this.ret = h('div', { class: 'hx-reticle' }, h('i'), h('i'), h('i'), h('i'), h('b'));
-    this.hit = h('div', { class: 'hx-hitmark' });
-    this.blk = h('div', { class: 'hx-aimblock' });
+    const mk = (cls, size, fn) => { const el = h('div', { class: cls }), pane = new Pane('hh-fix', true); el.append(pane.el); el.paint = (sig = '') => pane.draw(size, size, sig, (g) => fn(g, size / 2)); el.paint(); return el; };
+    this.ret = mk('hx-reticle', 34, (g, m) => sight(g, m, this.look)); this.hit = mk('hx-hitmark', 22, (g, m) => cross(g, m)); this.blk = mk('hx-aimblock', 14, (g, m) => no(g, m));
     root.append(this.ret, this.blk, this.hit);
     this.root = root; this.ctx = null; this.L = {}; this.rayT = 0; this.hot = false; this.pos = { x: NaN, y: NaN }; this.hitAt = -1; this.shotAt = -1;
   }
   attach(ctx, on) {
     this.ctx = ctx; this.L = {}; this.sig = '';
     on('equip', () => { this.sig = ''; });
-    on('ammo', (p) => { if (p?.id && p.id === this.ctx?.equipment?.active) { this.ammo.classList.remove('bump'); void this.ammo.offsetWidth; this.ammo.classList.add('bump'); } });
-    on('enemyDied', (p) => { const pl = this.ctx?.player; if (!pl || !p?.pos || p.pos.distanceTo?.(pl.pos) > 40) return; if (this.ctx?.aim?.hitT > 0) return; this.flashHit('kill'); });
   }
   detach() { this.ctx = null; this.ret.classList.remove('show'); this.blk.classList.remove('show'); }
-  flashHit(kind) { const el = this.hit; el.classList.remove('show'); el.classList.toggle('kill', kind === 'kill'); void el.offsetWidth; el.classList.add('show'); }
+  // a small white mark when a shot hits. A kill shows none: the enemy going down says it
+  flashHit(kind) { const el = this.hit; el.classList.remove('show'); if (kind === 'kill') return; void el.offsetWidth; el.classList.add('show'); }
   // canvas rect -> crosshair css point inside the HUD root
   _frame(ctx) {
     let cv = null; try { cv = ctx.worldRef?.deps?.dom || ctx.worldRef?.deps?.renderer?.domElement || null; } catch (e) { cv = null; }
@@ -54,34 +63,32 @@ export class WeaponWidget {
     const list = Array.isArray(eq?.list) ? eq.list : [], back = eq?.back ?? null, act = eq?.active ?? null;
     const sig = list.join(',') + '|' + back + '|' + act;
     if (sig !== this.sig) {
-      this.sig = sig;
-      const rec = act ? getWeapon(act) : back ? getWeapon(back) : null;
-      this.el.classList.toggle('empty', !rec);
-      if (rec) { this.ico.textContent = glyphOf(rec); this.ico.style.setProperty('--c', colorOf(rec)); this.wname.textContent = rec.label || act; }
-      this.slots.replaceChildren(...list.map((id) => { const r = getWeapon(id); return h('div', { class: 'hx-slot' + (id === act ? ' on' : ''), title: r?.label || id, style: { '--c': colorOf(r) } }, glyphOf(r)); }),
-        ...(back ? [(() => { const r = getWeapon(back); return h('div', { class: 'hx-slot back', title: (r?.label || back) + ' (back)' }, glyphOf(r)); })()] : []));
-      this.slots.style.display = list.length + (back ? 1 : 0) > 1 ? '' : 'none';
+      this.sig = sig; const old = this.order || [];
+      const rec = act || back ? getWeapon(act || back) : null;
+      this.el.classList.toggle('empty', !rec); const first = act || back; this.order = [first, ...list, back].filter((x, i, a) => x && a.indexOf(x) === i); // in hand first, then what is small beside it
+      this.was = old[0] && old[0] !== this.order[0] ? old : null; this.swapAt = performance.now(); this.pics = {};
+      for (const id of this.order) gearPicture(getWeapon(id), (img) => { if (this.pics) this.pics[id] = img; this.sign.pane.redraw(); });
       this.L = {};
     }
     const id = act || back, rec = id ? getWeapon(id) : null;
     // ammo
-    let txt = '', out = false;
+    let txt = '', more = '', out = false;
     if (rec) {
-      const res = typeof eq.ammo === 'function' ? eq.ammo(id) : Infinity;
-      const clip = typeof eq.clip === 'function' ? eq.clip(id) : 0;
-      if (rec.tool === 'jetpack' && lo && Number.isFinite(lo.fuel)) txt = `${Math.round((lo.fuel / (lo.fuelMax || 1)) * 100)}<small>% fuel</small>`;
+      const res = typeof eq.ammo === 'function' ? eq.ammo(id) : Infinity, clip = typeof eq.clip === 'function' ? eq.clip(id) : 0;
+      if (rec.tool === 'jetpack') {} // its fuel is a meter of its own (hud/extras.js)
       else if (rec.kind === 'ranged' || rec.projectile) {
-        if (rec.clip > 0) { txt = `${clip}<small>/ ${Number.isFinite(res) ? res : '∞'}</small>`; out = clip <= 0 && !(res > 0); }
-        else if (Number.isFinite(res)) { txt = String(res); out = res <= 0; }
-        else txt = '∞';
-      } else txt = rec.kind === 'melee' ? '<small>melee</small>' : '<small>tool</small>';
+        if (rec.clip > 0) { txt = String(clip); more = Number.isFinite(res) ? `/${res}` : ''; out = clip <= 0 && !(res > 0); }
+        else if (Number.isFinite(res)) { txt = String(res); out = res <= 0; } // gear that never runs out has no number to show
+      }
+      // changing gear: the two trade places and sizes in a few steps
+      const step = this.was ? Math.min(1, Math.ceil((performance.now() - this.swapAt) / 32) / 5) : 1; if (step >= 1) this.was = null;
+      const load = lo && lo.reloadT > 0 && rec.reload, charge = lo && lo.charge > 0.02;
+      const o = { ammo: txt, more, out, part: load ? Math.round(Math.max(0, Math.min(1, 1 - lo.reloadT / rec.reload)) * 46) / 46 : charge ? Math.round(Math.min(1, lo.charge) * 46) / 46 : -1, color: load ? C.gold : '#ff8a1f', n: this.order.length - 1, small: narrow() }, s = gearSize(o);
+      this.sign.draw(s.w, s.h, JSON.stringify([o, this.order, step]), (g) => gear(g, o, (c) => {
+        const spots = this.order.map((at, i) => { const b = gearSpot(o, i), j = this.was ? this.was.indexOf(at) : -1, a = j < 0 ? b : gearSpot(o, j), k = (q) => a[q] + (b[q] - a[q]) * step; return { at, x: k('x'), y: k('y'), size: k('size') }; });
+        for (const { at, x, y, size } of spots.sort((a, b) => a.size - b.size)) { const img = this.pics[at], r = getWeapon(at); if (img) cutout(c, img, x, y, size); else if (img === null) { fill(c, C.white, (q) => q.arc(x, y, size * 0.4, 0, 7)); fill(c, colorOf(r), (q) => q.arc(x, y, size * 0.34, 0, 7)); drawText(c, glyphOf(r), x, y - (size > 30 ? 10 : 7), { size: size > 30 ? 1.4 : 0.9, align: 'center', color: C.cream }); } }
+      }), `${rec.label || id} ${txt} ${more}`.trim());
     }
-    if (this.L.txt !== txt) { this.ammo.innerHTML = txt; this.L.txt = txt; }
-    if (this.L.out !== out) { this.ammo.classList.toggle('out', out); this.L.out = out; }
-    const rl = lo && lo.reloadT > 0 && rec?.reload ? Math.max(0, Math.min(1, 1 - lo.reloadT / rec.reload)) : -1;
-    if (this.L.rl !== rl) { this.reload.style.display = rl >= 0 ? '' : 'none'; if (rl >= 0) this.reloadI.style.transform = `scaleX(${rl})`; this.L.rl = rl; }
-    const ch = lo && lo.charge > 0.02 ? Math.min(1, lo.charge) : 0;
-    if (this.L.ch !== ch) { this.charge.style.visibility = ch ? 'visible' : 'hidden'; this.chargeI.style.transform = `scaleX(${ch})`; this.L.ch = ch; }
     // reticle: aiming (S1 loadout / ctx.aim) or flying a craft
     const m = pl?.mounted; const flight = !!(m && (m.isCraft || m.rec?.model)) || ctx.camera?.activeMode === 'flight';
     const aiming = !!(ctx.firstPerson?.active || lo?.aiming || pl?.aiming || ctx.aim?.active) || ctx.camera?.activeMode === 'aim';
@@ -102,11 +109,12 @@ export class WeaponWidget {
       const hot = !!rt?.hot;
       if (hot !== this.hot) { this.hot = hot; this.ret.classList.toggle('hot', hot); }
       if (this.L.as !== !!rt?.assisted) { this.ret.classList.toggle('assist', !!rt?.assisted); this.L.as = !!rt?.assisted; }
-      // shot pulse + hit / kill markers (aim service)
+      // shot pulse + hit marker (aim service)
       const svc = ctx.aim; const st = svc?.service?.lastShot?.t ?? svc?.lastShot?.t;
       const ha = svc?.service?.hitAt ?? -1, hk = svc?.service?.hitKind;
       if (ha !== this.hitAt && (svc?.service?.hitT || 0) > 0) { this.hitAt = ha; this.flashHit(hk); }
-      if (st != null && st !== this.shotAt) { this.shotAt = st; this.ret.classList.remove('pulse'); void this.ret.offsetWidth; this.ret.classList.add('pulse'); }
+      if (st != null && st !== this.shotAt) { this.shotAt = st; this.pulseAt = performance.now(); }
+      this.look = { hot: this.hot, flight, assist: !!rt?.assisted, pulse: performance.now() - (this.pulseAt || 0) < 90 }; const key = JSON.stringify(this.look); this.ret.paint(key); this.ret.firstChild.pane.last[2] = key;
     } else if (this.L.blk) { this.blk.classList.remove('show'); this.L.blk = false; }
   }
 }

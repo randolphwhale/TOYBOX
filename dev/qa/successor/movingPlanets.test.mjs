@@ -29,8 +29,8 @@ const MOTIONS = {
   swing: { kind: 'swing', axis: 'z', period: 5, amp: 30, radius: 12 },
 };
 const PLANETS = {
-  block: ['ground_slab', [2, 10, 2]], acorn: ['land_acorn', [4, 4, 4]], donut: ['land_donut', [2.6, 2.6, 2.6]], cone: ['land_cone', [2.5, 2.5, 2.5]],
-  log: ['land_log', [3, 3, 3]], moon: ['gravity_planet', [1, 1, 1]], 'flat cone': ['land_cone', [4, 1.2, 4]], 'long log': ['land_log', [2, 2, 6]], 'thin donut': ['land_donut', [4, 2, 4]],
+  block: ['terrain_block', [2, 10, 2]], acorn: ['land_acorn', [4, 4, 4]], donut: ['land_donut', [2.6, 2.6, 2.6]], cone: ['land_cone', [2.5, 2.5, 2.5]],
+  log: ['land_log', [3, 3, 3]], moon: ['gravity_planetoid', [1, 1, 1]], 'flat cone': ['land_cone', [4, 1.2, 4]], 'long log': ['land_log', [2, 2, 6]], 'thin donut': ['land_donut', [4, 2, 4]],
 };
 const only = (process.argv[2] || '').split(',').filter(Boolean);
 
@@ -59,7 +59,7 @@ if (!only.length) {
   // Things built on a planet, or left lying on it, stay where they are
   for (const [mn, $motion] of Object.entries(MOTIONS)) {
     if (mn === 'swing' || mn === 'orbit') continue; const g = 'Ship', m = { $motion: { ...$motion, rigid: true }, $group: g };
-    const w = await world([part('start', 'start', [0, 25.05, 5]), part('t', 'ground_slab', [0, 0, 0], { planet: true, ...m }, [3, 24, 3]), part('h', 'block', [0, 24, 5], { $group: g }, [2, 1, 2]),
+    const w = await world([part('start', 'start', [0, 25.05, 5]), part('t', 'terrain_block', [0, 0, 0], { planet: true, ...m }, [3, 24, 3]), part('h', 'block', [0, 24, 5], { $group: g }, [2, 1, 2]),
       part('c', 'wooden_crate', [5, 24.05, 0]), part('s', 'wooden_crate', [12.05, 12, 0]), part('b', 'base_beach_ball', [-5, 24.05, 0])]);
     const e = ent(w, 't'), at = {}, moved = {}; steer(w.player, () => null);
     for (let i = 0; i < 400; i++) { w.update(1 / 60); if (i < 60) continue; for (const [k, x] of [['Lad on a roof', w.player], ['crate', ent(w, 'c')], ['crate on its side', ent(w, 's')], ['ball', ent(w, 'b')]]) { const l = onPlanet(e, x); at[k] ??= l; moved[k] = Math.max(moved[k] || 0, l.distanceTo(at[k])); } }
@@ -68,7 +68,7 @@ if (!only.length) {
   // Enemies and karts do the same on a moving planet as on a still one
   for (const type of ['enemy_walker', 'enemy_turret', 'kart']) {
     let still = null; for (const [mn, $motion] of [['still', null], ['line', { ...MOTIONS.line, speed: 7 }], ['roll', { ...MOTIONS.roll, period: 9 }]]) {
-      const w = await world([part('start', 'start', [0, 24.1, -6]), part('t', 'ground_slab', [0, 0, 0], { planet: true, enemies: true, ...($motion ? { $motion } : {}) }, [3, 24, 3]), part('x', type, [0, 24.05, 4], { enemies: true })]);
+      const w = await world([part('start', 'start', [0, 24.1, -6]), part('t', 'terrain_block', [0, 0, 0], { planet: true, enemies: true, ...($motion ? { $motion } : {}) }, [3, 24, 3]), part('x', type, [0, 24.05, 4], { enemies: true })]);
       const e = ent(w, 't'), a = ent(w, 'x'), path = [], shape = e._surface.shape; let off = 0, dev = 0, out = false; if (type === 'kart') w.player.mount(a);
       for (let i = 0; i < 360; i++) { if (type === 'kart') w.in.move.z = 1; w.update(1 / 60); const l = onPlanet(e, a); path.push(l); off = Math.max(off, shapeGap(shape, l)); if (type === 'kart' && w.player.mounted !== a) out = true; }
       if (still) for (let i = 0; i < 360; i++) dev = Math.max(dev, path[i].distanceTo(still[i])); else still = path;

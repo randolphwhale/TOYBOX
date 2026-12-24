@@ -73,7 +73,7 @@ export function zonesPatch(z) {
 // ------------------------------------------------------------------ how far the pieces reach
 // Zones, camera shots, tracks and logic are maker tools, not pieces a player sees: they do not push a face outward.
 const REGION = /(^|_)(volume|zone|territory|region|area_trigger|current|formation)($|_)/;
-const TOOLS = new Set([TRACK_TYPE, 'gravity_field', 'camera_mark', 'cam_curtain', 'home_room', 'home_plot', 'sky_controller']);
+const TOOLS = new Set([TRACK_TYPE, 'gravity_field', 'gravity_shape', 'camera_mark', 'cam_curtain', 'home_room', 'home_plot', 'sky_controller']);
 export const countsAsPiece = (type, def) => !!type && !TOOLS.has(type) && !REGION.test(type) && def?.category !== 'logic';
 
 const LEGACY_MOVERS = new Set(['moving_platform', 'elevator', 'signal_platform']);

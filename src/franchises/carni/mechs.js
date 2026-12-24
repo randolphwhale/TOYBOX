@@ -203,12 +203,12 @@ export const beltPulley = mech('carni_belt_pulley', 'Belt Pulley', 'Routes windi
 
 // ============================================================ 8. Key Keeper's Booth (limited winds)
 class KeyKeeper extends Mech {
-  constructor(part, ctx) { super(part, ctx); this.n = Math.round(num(part, 'winds', 6)); this.inited = false; this.cd = 0; this.proxy = { pos: this.pos.clone().setY(this.pos.y + 1.2), alive: true, talkRange: 2.4, bubbleY: 1.6, bubble: '', interact: () => this.talk() }; this.lamp = this.object3D.getObjectByName('klamp'); }
+  constructor(part, ctx) { super(part, ctx); this.n = Math.round(num(part, 'winds', 6)); this.inited = false; this.cd = 0; this.proxy = { pos: this.pos.clone().setY(this.pos.y + 1.2), alive: true, talkRange: 2.4, bubbleY: 1.6, bubble: '', prompt: 'Talk', interact: () => this.talk() }; this.lamp = this.object3D.getObjectByName('klamp'); }
   talk() { const s = windState(this.ctx); if (s.limit == null) return; if (s.left <= 0 && this.cd <= 0 && bool(this.part, 'refill', true)) { s.left = 1; setWindLimit(this.ctx, s.limit); s.left = 1; this.cd = 20; toast(this.ctx, 'Key Keeper: "Here, one spare wind. Spend it wisely!"'); this.sfx('coin'); return; } toast(this.ctx, `Key Keeper: "You have ${s.left} wind${s.left === 1 ? '' : 's'} left. Choose which key gets them!"`); this.sfx('ui', { pitch: 1.3 }); }
   step(dt, ctx) {
     if (!this.inited) { this.inited = true; setWindLimit(ctx, this.n); tellOnce(ctx, 'budget', `The Key Keeper allows you ${this.n} winds. Choose carefully!`); }
     if (this.cd > 0) this.cd -= dt;
-    try { const h = npcHub(ctx); if (h !== this._hub) { this._hub?.remove?.(this.proxy); h.add(this.proxy); this._hub = h; } h.tick(dt); this.proxy.bubble = h.near === this.proxy && !h.panel ? '[E] Ask the Key Keeper' : ''; } catch (e) {}
+    try { const h = npcHub(ctx); if (h !== this._hub) { this._hub?.remove?.(this.proxy); h.add(this.proxy); this._hub = h; } h.tick(dt); } catch (e) {}
     if (this.lamp) this.lamp.visible = Math.floor(this.t * 2) % 2 === 0;
   }
   dispose() { try { this._hub?.remove?.(this.proxy); } catch (e) {} removePill(this.ctx); }

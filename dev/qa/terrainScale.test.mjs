@@ -51,7 +51,7 @@ for (const s of SIZES) {
 }
 // the Planetoid: its texture position is metres from its centre at every size, the visible ball is the collision ball, and its blades of
 // grass stand on it at a fixed size in metres
-const planet = defs.find((d) => d.id === 'gravity_planet'), size = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+const planet = defs.find((d) => d.id === 'gravity_planetoid'), size = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
 const bad = (why) => { console.error('FAIL planetoid ' + why); process.exit(1); };
 for (const k of [0.1, 0.3, 1, 1.625, 2, 6]) {
   const s = [k, k, k], g = planet.buildMesh({ id: 'p1', scale: s, props: {} }); tileToScale(g, s);

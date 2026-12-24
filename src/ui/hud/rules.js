@@ -2,28 +2,28 @@
 // counter, time-limit bar and splits. Reads ctx.objectives (list, mode, progress, done, text, race) and ctx.game.score.
 // Objective tracker (V2-10): expanded for 6 s at the start and after any progress, then it compacts to the current goal only
 // (no header, no bars, done goals folded away) so the corner stays quiet; labels expand `{action}` glyph tokens.
-import { h, esc } from '../../editor/dom.js';
-import { icon } from '../../editor/icons.js';
-import { glyphText } from '../../input/glyphs.js';
+import { h } from '../../editor/dom.js';
+import { glyphSegs } from '../../input/glyphs.js';
+import { grid, narrow } from '../handheld/pane.js';
+import { C } from '../handheld/style.js';
+import { Sign, say, plain } from '../handheld/sign.js';
+import { goals, goalsSize, score, scoreSize, race, raceSize } from '../handheld/notices.js';
 
 const wall = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
 const EXPAND_SECS = 6;
 
 const fmt = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t % 60; return m ? `${m}:${s.toFixed(2).padStart(5, '0')}` : s.toFixed(2); };
-const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 export class RulesHud {
   constructor(root) {
     this.el = h('div', { class: 'hx-right' });
-    this.score = h('div', { class: 'hx-score tb-hidden' });
-    this.race = h('div', { class: 'hx-race hx-panel tb-hidden' });
-    this.obj = h('div', { class: 'hx-obj hx-panel tb-hidden' });
+    this.scoreS = new Sign('hx-score tb-hidden'); this.score = this.scoreS.el; this.raceS = new Sign('hx-race tb-hidden'); this.race = this.raceS.el; this.objS = new Sign('hx-obj tb-hidden'); this.obj = this.objS.el;
     this.el.append(this.score, this.race, this.obj);
     root.append(this.el);
     this.ctx = null;
   }
   attach(ctx, on) {
-    this.ctx = ctx; this.rows = []; this.objSig = ''; this.L = {}; this.raceSig = ''; this._list = null;
+    this.ctx = ctx; this.rows = []; this.objSig = ''; this.L = {}; this._list = null; this.vs = undefined; this.hop = null;
     this._buildObj(); this.expand();
     const hasGoals = (ctx.level?.parts || []).some((p) => p && /goal|hoop|target/.test(p.type || '') && ctx.registry?.getDef?.(p.type)?.category === 'sports');
     this.showScore = hasGoals || (ctx.objectives?.list || []).some((o) => o.type === 'score');
@@ -35,78 +35,45 @@ export class RulesHud {
   expand(secs = EXPAND_SECS) { this.openUntil = wall() + secs; }
   _buildObj() {
     const O = this.ctx?.objectives, list = O?.list || [];
-    const plain = list.filter((o) => !o.quest).length; // W3-07: quest objectives live in the quest log (ui/hud/questlog.js)
+    const plain = list.filter((o) => !o.quest).length;  // W3-07: quest objectives live in the quest log (ui/hud/questlog.js)
     this.obj.classList.toggle('tb-hidden', !plain); this.rows = [];
-    if (!list.length) { this.obj.replaceChildren(); return; }
-    const head = h('div', { class: 'hx-objh', html: icon('flag', 16) + '<span>Goals</span>' + (O.mode === 'any' ? '<em>any one</em>' : plain > 1 ? '<em>all</em>' : '') });
-    const rows = list.map((o, i) => {
-      const ck = h('span', { class: 'ck', html: CHECK }), lb = h('span', { class: 'lb' }), ct = h('span', { class: 'ct hx-num' }), bi = h('i'), bar = h('span', { class: 'bar' }, bi);
-      const el = h('div', { class: 'hx-oi' }, ck, lb, ct, bar); if (o.quest) el.style.display = 'none';
-      return { el, lb, ct, bi, bar, last: {} };
-    });
-    this.obj.replaceChildren(head, ...rows.map((r) => r.el)); this.rows = rows;
+    this.note = O?.mode === 'any' ? 'any one' : ''; this.rows = list.map(() => ({ last: {} }));
   }
-  _buildScore() {
-    if (!this.showScore) { this.score.classList.add('tb-hidden'); return; }
-    if (!this.youB) {
-      this.youB = h('b', { class: 'hx-num' }, '0'); this.rivB = h('b', { class: 'hx-num' }, '0');
-      this.youD = h('div', { class: 'you' }, h('small', {}, 'You'), this.youB); this.rivD = h('div', { class: 'riv' }, h('small', {}, 'Rival'), this.rivB);
-      this.score.replaceChildren(this.youD, this.rivD);
-    }
-    this.score.classList.remove('tb-hidden');
-  }
-  _bumpScore(team) { const d = team === 'rival' ? this.rivD : this.youD; if (!d) return; d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump'); }
+  _buildScore() { this.score.classList.toggle('tb-hidden', !this.showScore); }
+  _bumpScore(team) { this.hop = { rival: team === 'rival', at: wall() }; }
   update(dt) {
     const ctx = this.ctx; if (!ctx) return; const O = ctx.objectives;
     if (O && O.list !== this._list) { this._list = O.list; this._buildObj(); this.L.cur = undefined; this.expand(); }
     // checklist
     this.rows.forEach((r, i) => {
-      const o = O.list[i]; if (!o) return; const L = r.last;
-      const txt = typeof O.text === 'function' ? O.text(i) : o.label || o.type; if (L.txt !== txt) { try { r.lb.innerHTML = glyphText(esc(txt)); } catch (e) { r.lb.textContent = txt; } L.txt = txt; }
-      const done = !!O.done?.(i); if (L.done !== done) { r.el.classList.toggle('done', done); if (L.done === false && done) { this.expand(4); const left = O.list.filter((x, j) => !x.quest && !O.done?.(j)).length; if (left > 0) { try { ctx.hud?.toast?.('Goal complete!', 1800, 'good'); } catch (e) {} } } L.done = done; }
-      let ct = '';
-      if (o.type === 'survive') ct = done ? '' : `${Math.max(0, o.count - o.n)}s`;
-      else if (o.type === 'race') ct = done ? '' : `${o.n}/${o.count}`;
-      else if (o.count > 1) ct = `${o.n}/${o.count}`;
-      if (L.ct !== ct) { if (L.ct !== undefined && o.n > (L.n ?? 0)) { r.el.classList.remove('bump'); void r.el.offsetWidth; r.el.classList.add('bump'); if (o.type !== 'survive') this.expand(); } r.ct.textContent = ct; L.ct = ct; L.n = o.n; }
-      const pr = Math.round((O.progress?.(i) ?? 0) * 100) / 100, showBar = o.count > 1 && o.type !== 'reach_goal';
-      if (L.pr !== pr) { r.bi.style.transform = `scaleX(${pr})`; L.pr = pr; }
-      if (L.sb !== showBar) { r.bar.style.display = showBar ? '' : 'none'; L.sb = showBar; }
+      const o = O.list[i]; if (!o) return; const L = r.last; r.txt = typeof O.text === 'function' ? O.text(i) : o.label || o.type;
+      const done = r.done = !!O.done?.(i); if (L.done !== done) { if (L.done === false && done) this.expand(4); L.done = done; } // the message that names it comes from systems/objectives.js
+      r.count = o.type === 'survive' ? (done ? '' : `${Math.max(0, o.count - o.n)}s`) : o.type === 'race' ? (done ? '' : `${o.n}/${o.count}`) : o.count > 1 ? `${o.n}/${o.count}` : '';
+      if (L.ct !== r.count) { if (L.ct !== undefined && o.n > (L.n ?? 0) && o.type !== 'survive') this.expand(); L.ct = r.count; L.n = o.n; }
+      r.part = o.count > 1 && o.type !== 'reach_goal' ? Math.round((O.progress?.(i) ?? 0) * 60) / 60 : -1; r.show = !o.quest;
     });
-    // compact tracker: only the current goal once nothing has changed for a while
-    const mini = wall() > (this.openUntil || 0) && this.rows.length > 0;
-    if (this.L.mini !== mini) { this.L.mini = mini; this.obj.classList.toggle('mini', mini); }
-    if (mini) { const cur = this.rows.findIndex((r, i) => O.list[i] && !O.list[i].quest && !O.done?.(i)); if (this.L.cur !== cur) { this.L.cur = cur; this.rows.forEach((r, i) => r.el.classList.toggle('cur', i === cur)); } }
+    // compact tracker: only the current goal once nothing has changed for a while, and always on a narrow screen
+    const mini = (narrow() || wall() > (this.openUntil || 0)) && this.rows.length > 0; if (this.L.mini !== mini) { this.L.mini = mini; this.obj.classList.toggle('mini', mini); }
+    let list = this.rows.filter((r) => r.show && r.txt != null); if (mini) list = list.filter((r) => !r.done).slice(0, 1).map((r) => ({ ...r, part: -1 })); this.obj.style.display = list.length ? '' : 'none';
+    if (list.length) {
+      const sig = grid(true).key + mini + this.note + JSON.stringify(list.map((r) => [r.txt, r.done, r.count, r.part])) + glyphSegs('{jump}{action}{attack}').map((q) => q.key?.label).join();
+      if (this.L.obj !== sig) { this.L.obj = sig; list = list.map((r) => { const segs = glyphSegs(r.txt); return { ...r, segs, words: say(segs, narrow() ? 116 : 156, { color: r.done ? C.soft : C.ink }) }; }); const s = goalsSize(list, mini, this.note); this.objS.draw(s.w, s.h, sig, (g) => goals(g, list, mini, this.note), (mini ? '' : 'Goals ') + list.map((r) => plain(r.segs) + (r.count ? ' ' + r.count : '')).join(', ')); }
+    }
     // score
-    if (this.showScore && this.youB) {
-      const a = ctx.game?.score?.get?.('player') ?? 0, b = ctx.game?.score?.get?.('rival') ?? 0;
-      if (this.L.a !== a) { this.youB.textContent = String(a); this.L.a = a; }
-      if (this.L.b !== b) { this.rivB.textContent = String(b); this.L.b = b; }
-      const rivShow = b > 0 || (ctx.level?.parts || []).some((p) => p?.props?.team === 'rival');
-      if (this.L.rs !== rivShow) { this.rivD.style.display = rivShow ? '' : 'none'; this.L.rs = rivShow; }
+    if (this.showScore) {
+      const a = ctx.game?.score?.get?.('player') ?? 0, b = ctx.game?.score?.get?.('rival') ?? 0, rival = b > 0 || (this.vs ??= (ctx.level?.parts || []).some((p) => p?.props?.team === 'rival')), t = this.hop ? wall() - this.hop.at : 9, hop = t < 0.07 ? 4 : t < 0.14 ? 2 : 0;
+      const sides = [{ name: 'You', text: String(a), color: C.teal, dark: C.tealDark, hop: this.hop?.rival ? 0 : hop }]; if (rival) sides.push({ name: 'Rival', text: String(b), color: C.red, dark: C.redDark, hop: this.hop?.rival ? hop : 0 });
+      const s = scoreSize(sides); this.scoreS.draw(s.w, s.h, JSON.stringify(sides), (g) => score(g, sides), sides.map((x) => x.name + ' ' + x.text).join(', '));
     }
     // race
     const R = O?.race;
     if (!R) { if (!this.race.classList.contains('tb-hidden')) this.race.classList.add('tb-hidden'); return; }
     this.race.classList.remove('tb-hidden');
-    if (!this.rt) {
-      this.rtB = h('b', { class: 'hx-num' }); this.rtS = h('span', {}); this.rt = h('div', { class: 'rt' }, this.rtB, this.rtS);
-      this.limI = h('i'); this.lim = h('div', { class: 'lim' }, this.limI); this.sp = h('div', { class: 'sp' });
-      this.race.replaceChildren(this.rt, this.lim, this.sp);
-    }
     const tt = R.limit > 0 && !R.finished && R.active ? Math.max(0, R.limit - R.t) : R.t;
-    const tx = fmt(tt); if (this.L.rt !== tx) { this.rtB.textContent = tx; this.L.rt = tx; }
-    const low = R.limit > 0 && R.active && R.limit - R.t < 5; if (this.L.low !== low) { this.rtB.classList.toggle('low', low); this.L.low = low; }
-    const tag = R.finished ? 'Finished!' : R.total ? (R.active ? `Ring ${Math.min(R.k + 1, R.total)}/${R.total}` + (R.k >= R.total ? ' → Finish' : '') : `Go to ring ${R.rings[0]}`) : 'Reach the finish';
-    if (this.L.tag !== tag) { this.rtS.textContent = tag; this.L.tag = tag; }
-    this.race.classList.toggle('fin', !!R.finished); this.race.classList.toggle('wait', !R.active && !R.finished);
-    const lk = R.limit > 0 ? Math.max(0, Math.min(1, 1 - R.t / R.limit)) : -1;
-    if (this.L.lk !== lk) { this.lim.style.display = lk >= 0 && R.active ? '' : 'none'; if (lk >= 0) this.limI.style.transform = `scaleX(${lk})`; this.L.lk = lk; }
-    const n = R.splits?.length || 0;
-    if (this.L.sn !== n) {
-      this.L.sn = n; const rows = [];
-      for (let i = Math.max(1, n - 3); i < n; i++) { const d = R.splits[i] - R.splits[i - 1]; const last = R.finished && i === n - 1; rows.push(h('div', {}, h('em', {}, last ? 'Finish' : `Ring ${R.rings[i] ?? i + 1}`), h('span', { class: 'hx-num' }, `${fmt(R.splits[i])}  +${d.toFixed(1)}`))); }
-      this.sp.replaceChildren(...rows);
-    }
+    const low = R.limit > 0 && R.active && R.limit - R.t < 5, tag = R.finished ? 'Finished!' : R.total ? (R.active ? (R.k >= R.total ? 'To the finish!' : `Ring ${R.k + 1}/${R.total}`) : `Go to ring ${R.rings[0]}`) : 'Reach the finish';
+    this.race.classList.toggle('fin', !!R.finished); this.race.classList.toggle('wait', !R.active && !R.finished); const n = R.splits?.length || 0, splits = [];
+    for (let i = Math.max(1, n - 3); i < n; i++) splits.push([R.finished && i === n - 1 ? 'Finish' : `Ring ${R.rings[i] ?? i + 1}`, `${fmt(R.splits[i])}  +${(R.splits[i] - R.splits[i - 1]).toFixed(1)}`]);
+    const o = { time: fmt(tt), tag, low, done: !!R.finished, wait: !R.active && !R.finished, left: R.limit > 0 && R.active ? Math.round(Math.max(0, Math.min(1, 1 - R.t / R.limit)) * 100) / 100 : -1, splits }, s = raceSize(o);
+    this.raceS.draw(s.w, s.h, JSON.stringify(o), (g) => race(g, o), `${o.time} ${tag}`);
   }
 }

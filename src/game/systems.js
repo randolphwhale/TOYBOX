@@ -1,6 +1,6 @@
 // Which systems a level uses and why, and which pieces are only scenery because their system is off (the list itself: systemsList.js).
 import { KIT_NAMES, kitsFor, kitOfType } from '../kits/load.js';
-import { needsHome } from '../systems/furniture.js';
+import { needsHome, isHomePiece } from '../systems/furniture.js';
 import { registry } from '../registry.js';
 import { weaponInfo } from '../systems/weapons.js';
 import { isOff, isOn } from './systemsRecord.js';
@@ -12,7 +12,7 @@ export function systemOfType(type) { const k = kitOfType(type); if (k) return k;
 // World: is this piece only scenery here, because its system is off?
 export function sceneryType(type, settings, props) {
   const s = settings?.systems; if (!s) return false;
-  if (type.startsWith('home_') && !needsHome(type, props, { settings })) return false; // plain furniture is no part of the home system
+  if (isHomePiece(type) && !needsHome(type, props, { settings })) return false; // plain furniture is no part of the home system
   const id = systemOfType(type); return !!id && isOff(settings, id) && !SYSTEM[id]?.quiet;
 }
 

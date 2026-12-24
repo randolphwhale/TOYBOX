@@ -1,7 +1,9 @@
 import {shellProbe} from './terrainGravity.js';
 import {planetShape} from './planetShapes.js';
+import {fieldShape,sensed} from './fieldShapes.js';
 import {Vector3 as V, Quaternion as Q, Curve} from 'three';
-export const tiles=['block','grass_block','sand_block','snow_block','ground_slab','ice_block'];
+export const tiles=['block','grass_block','sand_block','snow_block','ground_slab','terrain_block','ice_block'];
+export const isPlanetoid=t=>t==='gravity_planet'||t==='gravity_planetoid'; // the legacy planet and its remake
 const y=new V(0,1,0);
 // Geometry is built in material coordinates. Motion applies tilt there,
 // then world yaw. Sampling and attached routes need the same live pose.
@@ -29,10 +31,13 @@ export function planetOf(def,part){
  const p=part?.props;
  return def?.planetKind&&p?.planet&&canBePlanet(p)?planetShape(def.planetKind,planetSize(def,part),{edge:+p.planetEdge||0}):null;
 }
-// A planet turns enemies too unless the maker switches that off. Older moons only do it when it was switched on.
-export const turnsEnemies=p=>p?.enemies??!!p?.planet;
+// A planet and a Gravity Shape turn enemies too unless the maker switches that off. Older moons only do it when it was switched on.
+export const turnsEnemies=(p,part)=>p?.enemies??(!!p?.planet||fieldPiece(part));
+// "Uncouple gravity fields": the pull is a Gravity Shape piece of its own now, and this one is a plain solid of the same shape
+export const uncoupled=part=>part?.props?.gravityUncoupled===true;
+export const fieldPiece=part=>part?.type==='gravity_shape';
 export function surfaceMoon(e){
- return !!planetOf(e.def,e.part)||e.part?.type==='gravity_ribbon'||(e.part?.props?.surfaceMoon&&!(e.part.props.sectionCount>1)&&tiles.includes(e.part.type));
+ return fieldPiece(e.part)||!!planetOf(e.def,e.part)&&!uncoupled(e.part)||e.part?.type==='gravity_ribbon'||(e.part?.props?.surfaceMoon&&!(e.part.props.sectionCount>1)&&tiles.includes(e.part.type));
 }
 export function prepareSurfaces(fields){
  const groups=new Map();
@@ -45,10 +50,10 @@ export function prepareSurfaces(fields){
    s.curve=new MoonPath(p.path==='eight',p.lengthFactor);s.r=2*f.scale.x;
    s.points=s.curve.getPoints(80).map(v=>v.multiplyScalar(f.scale.x));continue;
   }
-  s.shape=planetOf(f.def,f.part);
+  s.shape=fieldPiece(f.part)?fieldShape(f.part,planetSize(f.def,f.part)):planetOf(f.def,f.part);
   // Tighter than this, a running step turns more than a few degrees: ease the frame round the edge
   if(s.shape){s.r=s.shape.r;s.tight=s.r<1.6;continue}
-  const w=f.part.type==='ground_slab'?8:2;
+  const w=/^(ground_slab|terrain_block)$/.test(f.part.type)?8:2;
   const size=[w*f.scale.x,f.scale.y,w*f.scale.z];
   s.r=corner(size,p);s.max=new V(size[0]/2,size[1],size[2]/2);
   s.min=new V(-s.max.x,0,-s.max.z);
@@ -94,12 +99,19 @@ export function prepareSurfaces(fields){
   s.lo=(s.lo||s.min).addScalar(s.r);s.hi=(s.hi||s.max).addScalar(-s.r);
  }
 }
-export function support(f,pos,project=false){
- if(f._surface.shell)return shellProbe(f._surface.shell,pos,f._surface.shell.enabled,Infinity,project)||{center:pos.clone().addScaledVector(y,-2),r:2};
- const s=f._surface;
+// An uncoupled planet no longer pulls, but it is still solid all the way round for whoever walks it by another field
+export function bodyOf(e){
+ const shape=uncoupled(e.part)&&planetOf(e.def,e.part);if(!shape)return null;
+ const q=supportRotation(e);return {shape,q,inv:q.clone().invert(),yaw:e.yaw,tilt:e._colTilt};
+}
+// was: the turn of whoever is asking until now (gravity frame), which decides between two walls of a hollow
+export function support(f,pos,project=false,was=null){
+ const s=f._surface||f._roundBody;
+ if(s.shell)return shellProbe(f._surface.shell,pos,f._surface.shell.enabled,Infinity,project)||{center:pos.clone().addScaledVector(y,-2),r:2};
  const q=f.yaw===s.yaw&&f._colTilt===s.tilt?s.q:supportRotation(f);
  const v=pos.clone().sub(f.pos).applyQuaternion(q===s.q?s.inv:q.clone().invert());
  let c;
+ if(s.shape?.sense){const at=sensed(s.shape,v,s.shape.hollow&&was?y.clone().applyQuaternion(was).applyQuaternion(q.clone().invert()):undefined);at.center.applyQuaternion(q).add(f.pos);at.tileGap=0;return at}
  if(s.shape){c=s.shape.core(v,new V());return {r:s.shape.rad(v,c),center:c.applyQuaternion(q).add(f.pos),tileGap:0}}
  if(s.curve){
   let i=0,best=Infinity;

@@ -13,7 +13,7 @@ const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); }
 const shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` });
 const ev = (f, a) => pg.evaluate(f, a);
 await ev(() => {
-  window.L = (o = {}) => ({ version: 1, name: o.name || 'T', settings: { sky: 'day', ...o.settings }, ext: o.ext || {}, parts: [['start', [0, 1.1, 0]], ['ground_slab', [0, 0, 0], {}, [6, 1, 6]], ...(o.parts || [])].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + (i + 1), type, pos, props, scale, rot: 0, yaw: 0 })) });
+  window.L = (o = {}) => ({ version: 1, name: o.name || 'T', settings: { sky: 'day', ...o.settings }, ext: o.ext || {}, parts: [['start', [0, 1.1, 0]], ['terrain_block', [0, 0, 0], {}, [6, 1, 6]], ...(o.parts || [])].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + (i + 1), type, pos, props, scale, rot: 0, yaw: 0 })) });
   window.solid = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0 && +getComputedStyle(e).opacity > 0.05);
   window.seen = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
 });
@@ -36,6 +36,15 @@ try {
     await ev(() => document.querySelector('.sy-row[data-system=quest] .tb-toggle').click()); await sleep(300); assert.deepEqual((await settings()).systems, { quest: { on: false } });
     await play(); assert.deepEqual(await ev(() => { const e = app.world.entities.find((x) => x.part?.type === 'mv_ability_shrine'); return [!!e._static, Object.keys(app.world.ctx.kits)]; }), [true, []]); await stop();
     await ev(() => app.editor.history.undo()); await sleep(200); assert.equal((await settings()).systems, undefined);
+  });
+  await test('a shot that hits shows a small mark, a kill shows none', async () => {
+    await play({ parts: [['enemy_walker', [0, 0.5, 6]]] });
+    const marks = await ev(() => {
+      const W = app.world, c = W.ctx, el = document.querySelector('.hx-hitmark'), on = () => el.classList.contains('show'), step = () => { W.update(0.01); app.hud.update?.(0.01, c); }, e = W.entities.find((x) => x.part?.type === 'enemy_walker'), out = [];
+      const hw = app.hud.widgets.find((x) => x?.flashHit); hw.flashHit('hit'); out.push(on()); hw.flashHit('kill'); out.push(on());
+      e.hurt?.(99, { dir: { x: 0, y: 0, z: 1 } }); if (!e.dead) c.events.emit('enemyDied', { entity: e, pos: e.pos.clone() }); step(); out.push(on()); return out;
+    });
+    assert.deepEqual(marks, [true, false, false]);
   });
   await test('display choices are kept, and choosing the usual again leaves nothing behind', async () => {
     await load({}); await pick('select[data-row=coins][data-key=show]', 'hide'); await sleep(250); assert.equal((await settings()).systems.coins.show, 'hide');
@@ -104,7 +113,7 @@ try {
   });
   await test('in a game, mutators and the saved hero are the maker\u2019s to allow', async () => {
     const inGame = async (opt) => { await ev((o) => { delete window.__tbGameBoard.currentGame().options.playerChanges; Object.assign(window.__tbGameBoard.currentGame().options, o); localStorage.setItem('toybox.hero.v1', JSON.stringify({ v: 1, hero: 'nova' })); window.__tbGameBoard.playFrom(Object.keys(window.__tbGameBoard.currentGame().levels)[0]); }, opt); await until(() => app.mode === 'play' && !!app.world && !!app.runner?.cur); await sleep(1200);
-      await ev(() => app.pauseGame()); await sleep(400); const r = await ev(() => [app.world.ctx.heroes.hero.id, seen('.pause button') && !app.pause.mutBtn.classList.contains('tb-hidden')]); if (!opt.playerChanges) await shot('pause'); await ev(() => app.resume()); await stop(); return r; };
+      await ev(() => app.pauseGame()); await sleep(400); const r = await ev(() => [app.world.ctx.heroes.hero.id, seen('.pause button') && app.pause.rowsOf('extras').flat().includes(app.pause.mutBtn)]); if (!opt.playerChanges) await shot('pause'); await ev(() => app.resume()); await stop(); return r; };
     assert.deepEqual(await inGame({}), ['lad', false]); assert.deepEqual(await inGame({ playerChanges: true }), ['nova', true]); await ev(() => localStorage.removeItem('toybox.hero.v1'));
   });
   await test('the game\u2019s own page has the list and the whole-game values', async () => {

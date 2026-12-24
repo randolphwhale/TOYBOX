@@ -74,6 +74,7 @@ import { SuitHudMixin } from './player/suithud.js';
 import { seatOffset } from './player/sockets.js';
 import { poundLift } from './bouncy.js';
 import { applyViewProfile } from './player/viewProfile.js';
+import { whoPlays } from '../game/Areas.js';
 
 export { T0, derive };
 const NULL_BTN = { pressed: false, held: false, released: false };
@@ -148,7 +149,7 @@ export class PlayerController {
     this.ledge = { col: null, n: new THREE.Vector3(), y: 0, cd: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), towardT: 0 };
     this._ovOpts = { out: [] }; this._ejectOpts = { out: [] };
     this.hearts = 3; // only used when ctx.game is missing
-    this.model = new PlayerModel(this.ctx.kit, this.ctx);
+    this.model = new PlayerModel(this.ctx.kit, this.ctx, whoPlays(this.ctx.level));
     this.object3D = this.model.root;
     const parent = this.ctx.root || this.ctx.scene;
     if (parent && !this.object3D.parent) parent.add(this.object3D);
@@ -1683,6 +1684,7 @@ export class PlayerController {
     const hitObj = (dir) => ({ kind: 'pound', from: this, dir, pos: this.pos.clone(), big: this.scale > 1.2 });
     const gOwner = this.groundCollider?.owner;
     if (gOwner && gOwner !== this && typeof gOwner.onHit === 'function') { hit.add(gOwner); try { gOwner.onHit(hitObj(_down.clone()), this.ctx); } catch (e) { console.error(e); } }
+    if (gOwner?.ride?.opens) { hit.add(gOwner.ride); try { gOwner.ride.onHit(hitObj(_down.clone()), this.ctx); } catch (e) { console.error(e); } } // a crate he stands on, with something inside
     let list = [];
     try { list = this.ctx.world?.entitiesInRadius?.(this.pos, t.poundRadius * this.scale, (e) => e && e !== this && e.alive !== false) || []; } catch (e) { list = []; }
     for (const e of list) {

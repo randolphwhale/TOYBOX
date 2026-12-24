@@ -6,8 +6,9 @@
 // from every part that outputs one of its input channels, and to every non-logic part (doors, platforms...) listening on its
 // outputs. Positions come from the editor's LevelStore (globalThis.app.editor.store), refreshed every few frames.
 // Systems (director / mutators) are ticked by a per-ctx hub driven from these parts' updates (see report for World hooks).
+import { pressHere } from '../../input/pressPrompt.js';
 import { fitLine, fillFit } from '../../gfx/signText.js';
-import { consumePress, hintOnce } from '../../play/Input.js';
+import { consumePress } from '../../play/Input.js';
 import * as THREE from 'three';
 import { Entity } from '../../play/Entity.js';
 import { partYaw } from '../../core/math.js';
@@ -586,7 +587,7 @@ class Lever extends Logic {
   onHit() { this.flip(); return true; }
   tick(dt) {
     if (this.cd > 0) this.cd -= dt;
-    const p = this.player, nr = p && !this.used && p.pos.distanceTo(this.pos) < 2.4; if (nr) hintOnce(this.ctx, 'logic_lever', 'Big Lever: press {action} to pull it'); if (nr && consumePress(this.ctx.input)) this.flip();
+    const p = this.player, nr = p && !this.used && p.pos.distanceTo(this.pos) < 2.4; if (nr) pressHere(this.ctx, this, 'Pull'); if (nr && consumePress(this.ctx.input)) this.flip();
     if (this.timer > 0 && (this.timer -= dt) <= 0) { this.state = false; this.emit(false); this.sfx('switch', { pitch: 0.6 }); }
     this.ang += ((this.state ? 1 : 0) - this.ang) * Math.min(1, dt * 10);
     const h = this.refs.handle; if (h) h.rotation.x = -0.7 + this.ang * 1.4;
@@ -812,7 +813,7 @@ class MutatorDice extends Logic {
   onContact(p, c) { if (c?.kind === 'head' || (c?.kind === 'side' && this.mode === 'roll_hit' && consumePress(this.ctx.input))) this.onHit(); }
   tick(dt) {
     if (this.cd > 0) this.cd -= dt;
-    const p = this.player, nr = this.mode === 'roll_hit' && p && p.pos.distanceTo(this.pos) < 2.6; if (nr) hintOnce(this.ctx, 'logic_dice', 'Dice: press {action} (or hit it) to roll'); if (nr && consumePress(this.ctx.input)) this.onHit();
+    const p = this.player, nr = this.mode === 'roll_hit' && p && p.pos.distanceTo(this.pos) < 2.6; if (nr) pressHere(this.ctx, this, 'Roll'); if (nr && consumePress(this.ctx.input)) this.onHit();
     const d = this.refs.die; if (!d) return;
     this.spin = Math.max(0, this.spin - dt); this.bob += dt;
     if (this.spin > 0) { d.rotation.x += dt * 12 * this.spin; d.rotation.z += dt * 9 * this.spin; } else { d.rotation.x += (Math.round(d.rotation.x / (Math.PI / 2)) * (Math.PI / 2) - d.rotation.x) * Math.min(1, dt * 6); d.rotation.z += (Math.round(d.rotation.z / (Math.PI / 2)) * (Math.PI / 2) - d.rotation.z) * Math.min(1, dt * 6); d.rotation.y += dt * 0.6; }
