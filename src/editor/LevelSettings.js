@@ -27,6 +27,7 @@ import * as OBJ from '../systems/objectives.js';
 import * as API from '../systems/api.js';
 import { icon } from './icons.js';
 import { h } from './dom.js';
+import { heroWords } from './heroWords.js';
 import { hex, glyph } from './Palette.js';
 import { DEATH_RULES, deathRule, matchLike } from '../play/deathRule.js';
 import { MUTATORS as RT_MUTATORS } from '../systems/mutators.js';
@@ -140,7 +141,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   { const hr = getHero(curHero) || getHero(loadHeroData().hero) || getHero(DEFAULT_HERO); const pa = PASSIVES[hr?.passive] || PASSIVES.none;
     hero.push(h('p', { class: 'tb-row-note' }, curHero ? `${hr.name}: ${pa.label} (${pa.text}).` : openGame() && !openGame().options?.playerChanges ? 'Players start as Lad and can swap at Hero Pedestals. The game\u2019s own page can set a hero for every level, or let players bring theirs.' : `Players start as their saved hero (yours: ${hr.name}, ${pa.label}). Lad has the classic feel; swap heroes in play at Hero Pedestals.`)); }
   hero.push(own('heroKit', row('Hero kit', ui.controlBool(st.heroKit !== false, (v) => set({ heroKit: v }, v ? 'Hero kit on' : 'Hero kit off')))));
-  hero.push(h('button', { class: 'tb-act primary', style: { width: '100%', marginTop: '6px' }, 'data-tip': 'Lad\u2019s wardrobe', 'data-sub': 'What he wears, outfits with weapons and spells, and when he can change', html: icon('costume', 15) + ' Lad\u2019s wardrobe\u2026', onclick: () => openWardrobeMenu(ed, { scope: 'level' }) }), h('p', { class: 'tb-row-note' }, wardrobeSummary(lvl)));
+  hero.push(h('button', { class: 'tb-act primary', style: { width: '100%', marginTop: '6px' }, 'data-tip': heroWords(lvl)('Lad\u2019s wardrobe'), 'data-sub': heroWords(lvl)('What he wears, outfits with weapons and spells, and when he can change'), html: icon('costume', 15) + heroWords(lvl)(' Lad\u2019s wardrobe\u2026'), onclick: () => openWardrobeMenu(ed, { scope: 'level' }) }), h('p', { class: 'tb-row-note' }, wardrobeSummary(lvl)));
   hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('costume', 14) + 'Costume' }), costumes.length
     ? scopedSelect(ed, lvl, 'costume', [['', 'Classic hero'], ...[...costumes].sort(frOrder).map((c) => [c.id, c.label || c.id])], 'Costume')
     : h('small', { class: 'tb-loadempty' }, 'Classic hero (no costumes yet)')));
@@ -320,19 +321,19 @@ function gameSection(ui, ed) {
 // ---------------------------------------------------------------- Lad's moves (level.ext.player)
 // Everything about Lad's moves is edited in one window (moves/MovesMenu.js); the panel shows what is set here and opens it.
 function heroMovesSection(ui, ed, lvl) {
-  const level = ed.store.getLevel(), own = level.ext?.player || {}, m = movesetOf(level, gameMoveset()), n = movesetCounts(own);
+  const level = ed.store.getLevel(), W = heroWords(level), own = level.ext?.player || {}, m = movesetOf(level, gameMoveset()), n = movesetCounts(own);
   const open = (tab) => openMovesMenu(ed, { scope: 'level', tab }); const isOn = (k) => m.moves?.[k] !== false;
   const off = MOVE_NAMES.filter((k) => !isOn(k) || lockedBy(k, isOn)).length, zones = level.parts.filter((p) => ZONE_TYPES.includes(p.type) && (p.props?.$moves || p.props?.$chains || p.props?.$jumps)).length;
   const chip = (tab, text) => h('button', { class: n[tab] ? 'set' : '', 'data-tip': n[tab] ? 'Changed here' : null, onclick: () => open(tab) }, text);
   const obstruction = h('select', { class: 'tb-select', style: { width: '100%', minWidth: '0' }, onchange: (e) => setLevelMoveset(ed, { ...own, obstruction: e.target.value || undefined }, 'When scenery blocks Lad') });
   for (const [id, label] of [['', 'Use game setting'], ...obstructionChoices]) obstruction.add(new Option(label, id));
   obstruction.value = own.obstruction || '';
-  return sec('Lad’s moves',
-    h('button', { class: 'mv-panel-ruler', 'aria-label': 'Open the jump ruler', 'data-tip': 'Jump ruler', 'data-sub': 'How high and how far Lad jumps here. Open it to change the jumps', onclick: () => open('ruler') , html: miniRuler(m, level) }),
+  return sec(W('Lad’s moves'),
+    h('button', { class: 'mv-panel-ruler', 'aria-label': 'Open the jump ruler', 'data-tip': 'Jump ruler', 'data-sub': W('How high and how far Lad jumps here. Open it to change the jumps'), onclick: () => open('ruler') , html: miniRuler(m, level) }),
     h('div', { class: 'mv-panel-sum' }, chip('moves', off ? `${MOVE_NAMES.length - off} of ${MOVE_NAMES.length} moves on` : 'Every move on'), chip('follow', n.follow ? `${n.follow} follow-up${n.follow === 1 ? '' : 's'} changed` : 'Standard follow-ups'), chip('ruler', n.ruler ? `${n.ruler} jump${n.ruler === 1 ? '' : 's'} resized` : 'Standard jumps'), n.extras ? chip('extras', 'Extras changed') : null,
       zones ? h('button', { onclick: () => open('moves') }, `${zones} zone${zones === 1 ? '' : 's'} with other moves`) : null),
-    h('button', { class: 'tb-act primary mv-open', 'data-tip': 'Lad’s moves', 'data-sub': 'Turn moves on and off, choose what may follow what, resize jumps', onclick: () => open('moves'), html: icon('boots', 17) + ' Open Lad’s moves' }),
-    h('div', { class: 'tb-row tb-row-col', style: { marginTop: '12px' } }, h('label', {}, 'When scenery blocks Lad'), obstruction));
+    h('button', { class: 'tb-act primary mv-open', 'data-tip': W('Lad’s moves'), 'data-sub': 'Turn moves on and off, choose what may follow what, resize jumps', onclick: () => open('moves'), html: icon('boots', 17) + W(' Open Lad’s moves') }),
+    h('div', { class: 'tb-row tb-row-col', style: { marginTop: '12px' } }, h('label', {}, W('When scenery blocks Lad')), obstruction));
 }
 function miniRuler(m, level) {
   const size = measureJumps(m, +level.settings?.gravity || 1, gameBalance()), isOn = (k) => m.moves?.[k] !== false, keys = ['jump', 'double', 'triple', 'longJump'].filter((k) => isOn(JUMPS[k].move) && !lockedBy(JUMPS[k].move, isOn));
