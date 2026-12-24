@@ -90,7 +90,7 @@ async function scenario(size) {
     ok(await pg.evaluate(() => !document.querySelector('.hz-air').classList.contains('on')), `${tag} air meter hides at full air`);
     // pause card
     await pg.evaluate(() => app.pauseGame()); await sleep(500); await shot('05_pause');
-    ok(await pg.evaluate(() => getComputedStyle(document.querySelector('.pause-card')).backgroundImage.includes('gradient')), `${tag} pause card uses the game-layer panel`);
+    ok(await pg.evaluate(() => { const c = document.querySelector('.pause-pane'); return c.width > 0 && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 255; }), `${tag} pause menu is drawn in the middle`);
     await pg.evaluate(() => app.pause.resume()); await sleep(300);
     // lose card
     await pg.evaluate(() => app.hud.showLose({ title: 'Out of tries!', sub: 'Back you go. Have another run at it!' })); await sleep(600);

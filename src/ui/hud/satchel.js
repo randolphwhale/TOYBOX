@@ -3,6 +3,7 @@
 // the "E: craft" prompt next to a bench, the crafting bench panel (tabs, recipes with cost chips, message line; mouse
 // clicks go to S.bench.click), and the Wand of Making / Trap Kit build bar (piece list, costs, why the ghost is red).
 // Hides itself when updates stop (world disposed). Safe in node: without a DOM every method is a no-op.
+import { Flag } from '../handheld/flag.js';
 import { hintHTML, actionKbd } from './menunav.js';
 let inst = null;
 const hex = (c) => '#' + ((+c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
@@ -52,7 +53,7 @@ const CSS = `
 .w7sa .chip em{position:absolute;right:-8px;top:-9px;font-style:normal;font-size:12px;font-weight:900;color:#10301a;background:#7ee05a;border-radius:999px;padding:0 5px;box-shadow:0 2px 0 #0005}
 .w7sa .traps{display:flex;flex-wrap:wrap;gap:3px;max-width:122px}
 .w7sa .traps .chip{font-size:12px}
-.w7sa .near{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:#2a1d14e6;border:3px solid #ffd23f;border-radius:999px;padding:6px 16px;font-weight:900;font-size:16px;box-shadow:0 4px 0 #0006;animation:w7sabob 1.2s ease-in-out infinite}
+.w7sa .near{position:absolute;left:50%;top:62%;transform:translateX(-50%);}
 .w7sa kbd{display:inline-block;min-width:20px;text-align:center;background:#fff;color:#2a1d14;border-radius:6px;padding:0 5px;margin:0 3px;font-weight:900;font-size:.85em;box-shadow:0 2px 0 #0006;font-family:inherit}
 .w7sa .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);background:#2a1d14f2;border:4px solid #b8743a;border-radius:22px;box-shadow:0 8px 0 #0007,0 0 0 9999px #0004;pointer-events:auto;padding:10px 14px 10px;animation:w7sain .3s cubic-bezier(.2,1.5,.4,1)}
 .w7sa .ph{display:flex;align-items:center;gap:8px;font-weight:900;font-size:20px;color:#ffe2b0}
@@ -99,7 +100,6 @@ const CSS = `
 @keyframes w7sain{0%{transform:translate(-50%,-50%) scale(.7);opacity:0}100%{opacity:1}}
 .w7sa .strip{animation:none}
 @keyframes w7sapop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
-@keyframes w7sabob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-5px)}}
 @keyframes w7sashk{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 `;
 const NOOP = { update() {}, hide() {}, get mounted() { return false; } };
@@ -159,7 +159,7 @@ function build() {
         for (const t of st.traps) { const c = el('chip'); c.title = t.label; c.innerHTML = (ICONS[t.id] || ICONS.bag) + `<span>${t.n}</span>`; if (t.gain) { const em = el('', 'em'); em.textContent = '+' + t.gain; c.append(em); } traps.append(c); }
         traps.style.display = st.traps.length ? '' : 'none';
       });
-      set('near', st.near, (v) => { near.style.display = v ? '' : 'none'; if (v) { near.innerHTML = actionKbd('action') + ' '; near.append(doc.createTextNode(v)); } });
+      set('near', st.near, (v) => { near.style.display = v ? '' : 'none'; if (!near.flag) near.append((near.flag = new Flag()).el); near.flag.set(v || ''); });
       // bench panel
       const P = st.bench;
       set('pOpen', !!P, (v) => { panel.style.display = v ? '' : 'none'; });

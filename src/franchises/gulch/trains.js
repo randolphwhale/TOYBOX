@@ -16,6 +16,7 @@
 //     Company Office (gulch_company_office) upgrade station: press Interact at the counter to buy its upgrade (wagon / mine / price /
 //                                        train); the cost grows each level. 'train' turns its channel on (hire a train: Steam
 //                                        Train with that run channel).
+import { pressHere } from '../../input/pressPrompt.js';
 import * as THREE from 'three';
 import { box, cyl, sensor, surface } from '../../collision/shapes.js';
 import { Mech, num, str, chan, chanColor, spawnPart } from '../../parts/mech_util.js';
@@ -249,7 +250,7 @@ class CompanyOffice extends Mech {
     this.cd -= dt; const lvl = vget(ctx, 'upg_' + this.kind), max = num(this.part, 'max', this.kind === 'train' ? 1 : 3), done = lvl >= max;
     if (this.refs.bell) this.refs.bell.rotation.z = Math.sin(this.t * 20) * Math.max(0, this.cd) * 0.5;
     const p = this.player; if (!p || done) return; const l = this.playerLocal(); const nr = l && Math.abs(l.x) < 1.6 && l.z > 0 && l.z < 2.6 && Math.abs(l.y) < 2;
-    if (!nr) return; const [lab] = UPG[this.kind]; hintOnce(ctx, 'gulch_office_' + this.kind, `${lab}: ${this.cost()} cash. Press {action} at the counter`);
+    if (!nr) return; const [lab] = UPG[this.kind]; hintOnce(ctx, 'gulch_office_' + this.kind, `${lab}: ${this.cost()} cash`); pressHere(ctx, this, 'Buy', 2.6);
     if (this.cd <= 0 && consumePress(ctx.input)) {
       this.cd = 0.5; const c = this.cost(); if (vget(ctx, 'cash') < c) { this.sfx('error'); try { ctx.game?.toast?.(`${lab} costs ${c} cash`); } catch (e) {} return; }
       vadd(ctx, 'cash', -c); this.bought = (this.bought || 0) + 1; vars(ctx)?.set?.('upg_' + this.kind, lvl + 1); const [, v, d] = UPG[this.kind]; if (v) vadd(ctx, v, d); if (this.kind === 'train') setSig(ctx, chan(this.part, 'channel', 'T'), true);

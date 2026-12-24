@@ -15,6 +15,7 @@ import { Particles } from './gfx/particles.js';
 import { sfx } from './audio/Sfx.js';
 import { sampleLevel } from './sampleLevel.js';
 import { stampSkybox, wantsSkybox } from './skybox/spec.js';
+import { picture } from './ui/handheld/pane.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { getBindings } from './input/Bindings.js';
 import { ShaderWarmup } from './gfx/shaderWarmup.js';
@@ -85,6 +86,7 @@ export class App {
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Lad style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
+    picture.source = () => ({ w: r.domElement.width, h: r.domElement.height, size: this._pixelSize() }); // the play interface is drawn on the same pixels
     this.scene = new THREE.Scene();
     this.warmup = new ShaderWarmup(r);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);

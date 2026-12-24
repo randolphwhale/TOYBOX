@@ -318,7 +318,7 @@ export function createSatchel(ctx) {
     count, can, add, spend, dropAt, onBreak, flash, craft, openBench, closeBench,
     get bench() { return bench; },
     get recipeCount() { return bench.open ? tabRecipes(bench.tab).length : 0; },
-    benchNear(b) { nearText = 'Craft at the ' + (String(b?.part?.props?.title || '').trim() || 'Satchel Bench'); nearT = 0.25; },
+    benchNear(b) { nearText = 'Craft'; nearT = 0.25; },
     prompt(text) { nearText = String(text || ''); nearT = 0.25; },
     pickupFx(id, pos) {
       const c = MATERIALS[id]?.color ?? 0xffffff;

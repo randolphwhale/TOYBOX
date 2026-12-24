@@ -60,9 +60,9 @@ export function plainFurniture(ent, ctx, f) {
   if (f.verb === 'light') show(auto ? lightState(ent, ctx, isNight(hourOf(ctx))) : p.lit !== false);
   const top = () => _v.copy(ent.pos).setY(ent.pos.y + f.size[1] * (ent.scale?.y || 1));
   const use = {
-    light: { label: () => (c.on ? 'Switch off' : 'Switch on'), act() { show(!c.on); if (p.lightOutput) ctx.signals?.set?.(p.lightOutput, c.on); sfx(ctx, 'ui', { pitch: c.on ? 1.4 : 0.9 }); } },
+    light: { label: 'Switch', act() { show(!c.on); if (p.lightOutput) ctx.signals?.set?.(p.lightOutput, c.on); sfx(ctx, 'ui', { pitch: c.on ? 1.4 : 0.9 }); } },
     bounce: { label: 'Bounce', act() { const pl = ctx.player; if (!pl) return; const v = f.id.includes('grav') ? 24 : 18; if (pl.bounce) pl.bounce(v); else if (pl.vel) pl.vel.y = v; sfx(ctx, 'spring'); fx(ctx, 'star', top(), { count: 6 }); } },
-    music: { label: () => (c.music ? 'Stop the music' : 'Play music'), act: () => playBox(ctx, c, ent, toast) },
+    music: { label: () => (c.music ? 'Stop' : 'Play'), act: () => playBox(ctx, c, ent, toast) },
     ride: { label: 'Play', act: spin }, toy: { label: 'Play', act: spin },
   }[f.verb];
   function spin() { c.spin = 4; sfx(ctx, 'star', { volume: 0.4 }); fx(ctx, 'confetti', top(), { count: 12 }); }

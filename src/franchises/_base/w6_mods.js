@@ -6,6 +6,7 @@
 //   (sturdy target that shows damage numbers, topples at 0 hp and pops back up). Showcase level: `modsShowcase()`.
 // Mod visuals: projectiles from a modded weapon get a glow shell (mod 1) + spinning ring (mod 2) and per-mod trails;
 //   melee swings draw coloured crescent ribbons per mod; chains / pops / crits have their own effects.
+import { pressHere } from '../../input/pressPrompt.js';
 import { consumePress } from '../../play/Input.js';
 import * as THREE from 'three';
 import { defineProjectile } from '../../systems/api.js';
@@ -255,9 +256,9 @@ class TinkerBench extends Mech {
     if (near && !this.near && this.hintCd <= 0) {
       this.hintCd = 8;
       const wid = ctx.equipment?.active, ids = wid ? modsOf(ctx, wid) : [];
-      toast(ctx, ids.length ? `Tinker Bench: press {action} to pop ${ids.map((i) => getMod(i)?.label).join(' + ')} off` : wid ? 'Tinker Bench: fit mods by touching chips, press {action} here to pop them off' : 'Tinker Bench: grab a weapon, then fit mods');
+      toast(ctx, ids.length ? `On your weapon: ${ids.map((i) => getMod(i)?.label).join(' + ')}` : wid ? 'Tinker Bench: touch chips to fit them' : 'Tinker Bench: grab a weapon, then fit mods');
     }
-    this.near = near;
+    this.near = near; if (near && ctx.equipment?.active && modsOf(ctx, ctx.equipment.active).length) pressHere(ctx, this, 'Remove');
     if (this.lamp?.material?.emissiveIntensity != null) this.lamp.material.emissiveIntensity = near ? 1.6 + Math.sin(this.t * 6) * 0.4 : 0.8;
     const inp = ctx.input;
     if (near && inp?.action?.pressed && !inp?.attack?.pressed && consumePress(inp)) this.strip(ctx);

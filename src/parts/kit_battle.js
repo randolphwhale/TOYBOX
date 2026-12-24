@@ -198,7 +198,7 @@ class Healer extends Mech {
     const k = B(ctx);
     if (!this._tried && k) {
       this._tried = true;
-      this.off = k.interactable(this, { range: 2.8, onUse: () => this.use() });
+      this.off = k.interactable(this, { range: 2.8, prompt: 'Heal', onUse: () => this.use() });
     }
     if (this.heart) { this.heart.rotation.y += dt * 1.2; this.heart.position.y = 1.95 + Math.sin(this.t * 2) * 0.06; }
     if (this.water) this.water.scale.setScalar(1 + Math.sin(this.t * 3) * 0.01);
@@ -218,7 +218,7 @@ class Healer extends Mech {
 }
 class Storage extends Mech {
   constructor(part, ctx) { super(part, ctx); this.off = null; this._tried = false; this.lamp = this.object3D.getObjectByName('lamp'); }
-  step(dt, ctx) { const k = B(ctx); if (!this._tried && k) { this._tried = true; this.off = k.interactable(this, { range: 2.4, onUse: () => { this.sfx('switch', { pitch: 1.3 }); k.openStorage(); } }); } if (this.lamp) this.lamp.visible = Math.sin(this.t * 3) > -0.6; }
+  step(dt, ctx) { const k = B(ctx); if (!this._tried && k) { this._tried = true; this.off = k.interactable(this, { range: 2.4, prompt: 'Open', onUse: () => { this.sfx('switch', { pitch: 1.3 }); k.openStorage(); } }); } if (this.lamp) this.lamp.visible = Math.sin(this.t * 3) > -0.6; }
   dispose() { try { this.off?.(); } catch (e) {} super.dispose?.(); }
 }
 class Starter extends Mech {
@@ -230,7 +230,7 @@ class Starter extends Mech {
       this._tried = true;
       const ids = this.ids();
       (k.reg.starter || (k.reg.starter = new Set())).add(this);
-      this.off = k.interactable(this, { range: 3.6, prompt: 'Choose a pet', onUse: () => this.use(), can: () => !k.store.starter && !this.picking });
+      this.off = k.interactable(this, { range: 3.6, prompt: 'Choose', onUse: () => this.use(), can: () => !k.store.starter && !this.picking });
       if (!k.store.starter) {
         try {
           this.pets = k.pedestalPets(this, ids, (i) => this.world(PED_X[i], 0.63, 0));
@@ -272,7 +272,7 @@ class StaticPet extends Mech {
     if (!this._tried && k) {
       this._tried = true;
       if (!k.isDefeated(this.pid)) { this.pet = k.staticPet(this, str(this.part, 'species', 'Old Thornback'), 1); if (this.pet && this.statue) this.statue.visible = false; }
-      this.off = k.interactable(this, { range: 3.6, onUse: () => this.use(), can: () => !!this.pet });
+      this.off = k.interactable(this, { range: 3.6, prompt: 'Battle', onUse: () => this.use(), can: () => !!this.pet });
     }
     if (this.sigil) this.sigil.rotation.z += dt * 0.6;
     this.pet?.step(dt);

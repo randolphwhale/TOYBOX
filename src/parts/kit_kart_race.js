@@ -16,6 +16,7 @@
 //   kartBalloon, kartBattleOver, kartEliminated; actions kartGiveItem, kartBoost, kartSlow, kartCoins, kartSetLaps, kartEndRace,
 //   kartRestart, kartTow, kartSetDifficulty (plus the core startRace). Registered at module load (see docs/HOOKS3.md W3-03).
 // Showcases: export `showcase` (the Acorn Cup Grand Prix: 4 tracks in one level) and `showcases` (+ single race, battle, time trial).
+import { pressHere } from '../input/pressPrompt.js';
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
@@ -603,13 +604,13 @@ const podiumDef = {
 
 // ---- cup kiosk: walk up and press interact to start a cup (travels to its first level, or starts the nearest controller)
 class CupKiosk extends Entity {
-  constructor(part, ctx) { super(part, ctx); this.alwaysActive = true; this.t = 0; this.sign = this.object3D.getObjectByName('sign'); this.prompt = false; }
+  constructor(part, ctx) { super(part, ctx); this.alwaysActive = true; this.t = 0; this.sign = this.object3D.getObjectByName('sign'); this.told = false; }
   update(dt, ctx) {
     this.t += dt; if (this.sign) this.sign.rotation.y = Math.sin(this.t * 0.8) * 0.15;
     const P = ctx.player; if (!P?.pos || P.dead) return;
     const near = P.pos.distanceToSquared(this.pos) < 9;
-    if (near && !this.prompt) { this.prompt = true; try { ctx.game?.toast?.(`${str(this.part, 'cup') || 'Grand Prix'}: press interact to race the cup`); } catch (e) {} }
-    if (!near) this.prompt = false;
+    if (near && !this.told) { this.told = true; try { ctx.game?.toast?.(str(this.part, 'cup') || 'Grand Prix'); } catch (e) {} }
+    this.told &&= near; if (near) pressHere(ctx, this, 'Race', 3);
     if (near && ctx.input?.action?.pressed) {
       const link = str(this.part, 'link');
       if (link) { import('../systems/hub.js').then((m) => m.travelVia(ctx, link, { title: str(this.part, 'cup') || 'Grand Prix' })).catch(() => {}); return; }

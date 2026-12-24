@@ -202,7 +202,7 @@ export class VendorStall extends Entity {
     msg(`Bought ${it.label}!`, true);
     try { ctx.audio?.play('coin', { pitch: 0.8 }); ctx.audio?.play('unlock', { volume: 0.6 }); const p = ctx.player?.pos; if (p) ctx.particles?.burst('sparkle', _a.set(p.x, p.y + 1.2, p.z), { count: 16, color: it.color }); } catch (e) {}
     try { ctx.events?.emit('purchase', { give: it.give, price: it.price, sparks: ctx.game.sparks }); } catch (e) {}
-    S.keeper?.emote?.('heart', 1.2);
+    S.keeper?.emote?.('smile', 1.2);
     return true;
   }
   say(text, t = 2.5) { this.bubble = text; this.bubbleT = t; }

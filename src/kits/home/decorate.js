@@ -21,7 +21,7 @@ import { FISH, BUGS, itemInfo, timeMatches, weatherMatches, HABITAT_LABEL } from
 import { fishMesh, bugMesh } from './models/critters.js';
 import { createDecorUi } from '../../ui/home/decorui.js';
 import { consumePress } from '../../play/Input.js';
-import { sitOn, sleepOn, readBooks, readLabel } from '../../systems/fixtures.js';
+import { sitOn, sleepOn, readBooks } from '../../systems/fixtures.js';
 import { isReadable } from '../../systems/books.js';
 import { isAutoLight, lightState, playBox, stopBox, tickBox } from '../../systems/plainFurniture.js';
 
@@ -168,7 +168,7 @@ export function attachDecor(H) {
         range: 99, priority: 1.6, ambient: true,
         pos: () => player()?.pos || ent.pos,
         when: () => { const p = player(); return !!p && P(ent).decorate !== false && D.zoneAt(p.pos) === z; },
-        label: () => 'Decorate ' + z.key,
+        label: () => 'Decorate',
         act: () => D.open(z),
       },
       dispose() { clearLive(z); if (z.ground) unscene(z.ground); zones.delete(z.key); },
@@ -188,7 +188,7 @@ export function attachDecor(H) {
         roof.visible=!cut;
         if(front)front.visible=!cut;
       },
-      interact: { range: 99, priority: 1.7, ambient: true, pos: () => player()?.pos || ent.pos, when: () => { const p = player(); return !!p && P(ent).decorate !== false && D.zoneAt(p.pos) === z; }, label: () => 'Decorate ' + z.key, act: () => D.open(z) },
+      interact: { range: 99, priority: 1.7, ambient: true, pos: () => player()?.pos || ent.pos, when: () => { const p = player(); return !!p && P(ent).decorate !== false && D.zoneAt(p.pos) === z; }, label: () => 'Decorate', act: () => D.open(z) },
       dispose() { clearLive(z); zones.delete(z.key); },
     };
     z.c = c;
@@ -230,19 +230,19 @@ export function attachDecor(H) {
   };
   function lab(c) {
     const f = c.f; const V = f.verb;
-    if (c.ent.def?.books && isReadable(c.ent.part)) return readLabel(c.ent);
+    if (c.ent.def?.books && isReadable(c.ent.part)) return 'Read';
     switch (V) {
-      case 'petcare': return 'Rest your lead pet';
-      case 'sleep': if(ctx.clock?.calendar?.source==='computer')return 'Rest and recover'; return H.phase === 'night' || H.phase === 'dusk' ? 'Sleep till morning' : 'Sleep (skip to tomorrow)';
-      case 'nap': return 'Nap (3 hours)';
-      case 'light': return c.on ? 'Switch off' : 'Switch on';
-      case 'music': return c.music ? 'Stop the music' : 'Play music';
-      case 'daily': return home.daily['f|' + f.id + '|' + Math.round(c.ent.pos.x * 2) + ',' + Math.round(c.ent.pos.z * 2)] === H.day ? 'Come back tomorrow' : 'Collect';
-      case 'fish': return 'Fish here with the rod';
-      default: return (VERB[V] || 'Use') + ' ' + f.label;
+      case 'petcare': return 'Heal';
+      case 'sleep': return ctx.clock?.calendar?.source === 'computer' ? 'Rest' : 'Sleep';
+      case 'nap': return 'Nap';
+      case 'light': return 'Switch';
+      case 'music': return c.music ? 'Stop' : 'Play';
+      case 'daily': return 'Collect'; // twice on one day: verb() says to come back tomorrow
+      case 'fish': return 'Fish';
+      default: return VERB[V] || 'Use';
     }
   }
-  const VERB = { sit: 'Sit on', store: 'Open', display: 'Look at', cook: 'Cook at', clock: 'Check', desk: 'Use', wardrobe: 'Dress up at', bounce: 'Bounce on', aquarium: 'Look at', terrarium: 'Look at', hint: 'Ask the', weather: 'Sleep in', ride: 'Ride', toy: 'Play with', arcade: 'Play', hoop: 'Shoot at', snow: 'Shake', forecast: 'Look at', grow: 'Shine', butler: 'Talk to', bath: 'Wash in', mail: 'Check', save: 'Write in', read: 'Read at' };
+  const VERB = { sit: 'Sit', store: 'Open', display: 'Look', cook: 'Cook', clock: 'Check', desk: 'Use', wardrobe: 'Dress', bounce: 'Bounce', aquarium: 'Look', terrarium: 'Look', hint: 'Ask', weather: 'Sleep', ride: 'Ride', toy: 'Play', arcade: 'Play', hoop: 'Shoot', snow: 'Shake', forecast: 'Look', grow: 'Shine', butler: 'Talk', bath: 'Wash', mail: 'Check', save: 'Write', read: 'Read' };
   function verb(c, ent) {
     const f = c.f; const p = player(); const key = 'f|' + f.id + '|' + Math.round(ent.pos.x * 2) + ',' + Math.round(ent.pos.z * 2);
     if (ent.def?.books && isReadable(ent.part)) { readBooks(ent, ctx); return; }
