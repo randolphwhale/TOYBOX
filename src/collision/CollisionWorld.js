@@ -489,8 +489,9 @@ export class CollisionWorld {
     if (flat && !this._pg && c.inFoot(lx, lz)) { const t0 = c.topLocal(lx, lz); if (t0 > feet - 1.5 && t0 <= feet + step && c.normalAt(p.x, p.z, _n).y >= cosMax) flat = false; }
     if (flat) step = Math.min(step, 0.05);
     // cheap pre-pass: anything taller than a step (or reaching the head) anywhere under the disc?
-    // Match the 16 sweep rays at the full radius. A smaller test disc repeatedly loses shallow wall contacts.
-    if (!c.fieldDiscHit(lx, lz, r, feet + step, head - 0.02, body.isPlayer)) return false;
+    // Match the 16 sweep rays at the full radius. A smaller test disc repeatedly loses shallow wall contacts
+    // (a kart held against a tunnel rolled in 2 cm and was pushed out again, over and over).
+    if (!c.fieldDiscHit(lx, lz, r, feet + step, head - 0.02, true)) return false;
     const tanM = flat ? 0 : Math.min(4, Math.sqrt(Math.max(0, 1 - cosMax * cosMax)) / Math.max(0.05, cosMax));
     const N = 16; let best = -1, bestT = Infinity;
     for (let i = 0; i < N; i++) {
