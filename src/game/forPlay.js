@@ -13,6 +13,7 @@
 import { balance } from './Balance.js';
 import { room, rooms, currentRoom } from './Areas.js';
 import { mergeSystems } from './systemsRecord.js';
+import { mergeWardrobe } from './wardrobeRecord.js';
 
 const clone = (v) => (v === undefined ? undefined : structuredClone(v));
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -21,7 +22,7 @@ export const GAME_SETTINGS = ['look', 'hero', 'costume', 'time'];
 // These belong to the place they are set in. An area never picks up a second copy of the level's goals, and the level's Death Zone is
 // drawn around the level's own ground: in a cave below it, it would be deadly.
 export const PLACE = new Set(['objectives', 'objectiveMode', 'deathZones', 'killY']);
-const OWN = new Set(['inherit', 'systems', 'furniture', 'pieces', ...PLACE]); // furniture, pieces: version stamps (systems/furniture.js, systems/pieceEra.js), not settings
+const OWN = new Set(['inherit', 'systems', 'wardrobe', 'furniture', 'pieces', ...PLACE]); // furniture, pieces: version stamps (systems/furniture.js, systems/pieceEra.js), not settings
 const INHERIT_EXT = ['view', 'rpg', 'quest', 'puzzle'];
 const unset = (v) => v === undefined || v === '';
 // the three ways a level can already say what time it is (settings.time is the new one)
@@ -32,6 +33,7 @@ export function giveGame(level, game) {
   const ext = (level.ext ??= {});
   const own = {}; for (const k of GAME_SETTINGS) if (!unset(o[k])) own[k] = clone(o[k]);
   if (isObj(o.systems) && Object.keys(o.systems).length) own.systems = clone(o.systems);
+  if (isObj(o.wardrobe) && Object.keys(o.wardrobe).length) own.wardrobe = clone(o.wardrobe);
   if (Object.keys(own).length) ext.gameSettings = own; else delete ext.gameSettings;
   ext.gameRules = { playerChanges: o.playerChanges === true };
   if (o.player) ext.gamePlayer = clone(o.player);
@@ -57,6 +59,7 @@ function under(settings, base) {
 export function belowOf(level, game = level?.ext?.gameSettings) {
   const main = mainArea(level), out = main?.ext?.settled ? { ...main.settings } : under(main?.settings || {}, game);
   out.systems = mergeSystems(game?.systems, main);
+  out.wardrobe = main?.ext?.settled ? { ...main.settings.wardrobe } : mergeWardrobe(game?.wardrobe, main?.settings?.wardrobe); // outfits and clothes join
   return out;
 }
 export function settingsOf(level, game = level?.ext?.gameSettings) {
@@ -64,6 +67,7 @@ export function settingsOf(level, game = level?.ext?.gameSettings) {
   for (const k in out) if (out[k] === null) delete out[k];
   const systems = mergeSystems(below.systems, level);
   if (Object.keys(systems).length) out.systems = systems; else delete out.systems;
+  const wardrobe = mergeWardrobe(below.wardrobe, own.wardrobe); if (Object.keys(wardrobe).length) out.wardrobe = wardrobe; else delete out.wardrobe;
   delete out.inherit; return out;
 }
 export function settle(level) {

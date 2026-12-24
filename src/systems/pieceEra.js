@@ -55,7 +55,7 @@ export function sortPieces(level, isLegacy) {
       if (x.do === 'spawn') for (const k of ['part', 'type', 'value']) { const s = BY_OLD.get(x[k]); if (s && s.v > v && !s.keep?.(x)) x[k] = s.to; }
       for (const [k, y] of Object.entries(x)) if (typeof y === 'string') { const t = said(y); if (t !== y) x[k] = t; } else scan(y);
     };
-    scan(level.ext?.rules); scan(level.ext?.dialogues); scan(S.startGear); for (const p of level.parts || []) scan(p.props);
+    scan(level.ext?.rules); scan(level.ext?.dialogues); scan(S.startGear); scan(S.wardrobe); for (const p of level.parts || []) scan(p.props);
   }
   S.pieces = { v: PIECES_VERSION, from }; return level;
 }
