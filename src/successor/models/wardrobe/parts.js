@@ -28,10 +28,10 @@ export const bareNeck = (P, skin) => put(P, K.loft([[0.33, 0.1, 0.1], [0.46, 0.0
 const UNDER = '#2b2b36';
 // Briefs over a loft of the hips (rows bottom to top, as for K.loft): a thin layer cut high over each hip and coming down to the middle in
 // front and behind, under her as well, so her thighs come out of two curved openings. Returns the shape for the layer only.
-export function briefs(rows, { seg = 36, rings = 9, side = 0.66, off = 1.03, cap = 0.3 } = {}) {
+export function briefs(rows, { seg = 36, rings = 9, side = 0.66, off = 1.03, cap = 0.3, top = 1 } = {}) {
   const n = rows.length - 1, at = (t) => { const x = Math.max(0, Math.min(1, t)) * n, i = Math.min(n - 1, Math.floor(x)), u = x - i, r = (q) => rows[Math.max(0, Math.min(n, q))]; return [0, 1, 2].map((k) => K.cr(r(i - 1)[k], r(i)[k], r(i + 1)[k], r(i + 2)[k], u)); };
   return K.skinGrid(seg, rings, (u, v) => {
-    const a = u * Math.PI * 2, c = Math.abs(Math.cos(a)), end = side + (-cap - side) * c ** 1.25, t = 1 - (1 - end) * v; // from the waistband down to the edge of the opening
+    const a = u * Math.PI * 2, c = Math.abs(Math.cos(a)), end = side + (-cap - side) * c ** 1.25, t = top - (top - end) * v; // from the waistband down to the edge of the opening
     const [y, rx, rz] = at(t), k = (t < 0 ? 1 + t / cap : 1) * off * (1 + 0.07 * Math.min(1, 1 - t)); return K.V3(-Math.sin(a) * rx * k, y + (t < 0 ? 0.014 * t / cap : 0), -Math.cos(a) * rz * k);
   }, { capA: false, capB: false });
 }

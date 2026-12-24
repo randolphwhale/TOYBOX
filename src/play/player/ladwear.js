@@ -4,8 +4,7 @@
 //   A slot that is left out keeps what he always wears. His own clothes (OWN) are the ones built into the model, in any colour.
 // const undress = dressLad(pm, wear, skin)   PlayerModel._applyLook calls it; undress() takes everything off again.
 import * as THREE from 'three';
-import { loft } from './ladkit.js';
-import { figure, finer, hangs, slimLeg, LassCloth, HIS, SLIM, CUT } from './lass.js';
+import { lapCloth, figure, finer, hangs, slimLeg, LassCloth, HIS, SLIM, CUT } from './lass.js';
 import { WARDROBE, together, BASE, bareArms } from '../../successor/models/wardrobe/index.js';
 
 export const SLOTS = ['hat', 'face', 'neck', 'top', 'back', 'hands', 'bottom', 'legs', 'shoes'];
@@ -65,7 +64,7 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
     if (slot === 'top' && pm.skirt?.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); }
   };
   const lap = (mat) => { // his skirt over a folded leg, as hers is built in (ladkit.js)
-    const l = D.hip - D.ankle; pm.lap = pm.limbs.leg.map((L) => { const geo = loft([[-l - 0.01, 0.104, 0.104], [-l * 0.6, 0.116, 0.118], [-l * 0.3, 0.114, 0.116], [0.03, 0.1, 0.1]], { seg: 11, rings: 8 }); geo.scale(S, S, S); const o = new THREE.Mesh(geo, mat); o.castShadow = true; o.visible = false; geos.push(geo); objs.push(o); L.mesh.parent.add(o); L.wear(o); extras.push([L, o]); return o; }); lets.push(() => { pm.lap = null; });
+    const l = D.hip - D.ankle; pm.lap = pm.limbs.leg.map((L) => { const geo = lapCloth(l, 1.18, 0.09); geo.scale(S, S, S); const o = new THREE.Mesh(geo, mat); o.castShadow = true; o.visible = false; geos.push(geo); objs.push(o); L.mesh.parent.add(o); L.wear(o); extras.push([L, o]); return o; }); lets.push(() => { pm.lap = null; });
   };
   const P = {
     D, J: new Proxy(J, { get: (o, k) => (limb[k] ? k : o[k] ||= joint[k]?.() || k) }), // arms and legs by name: their shapes go to the soft limbs
