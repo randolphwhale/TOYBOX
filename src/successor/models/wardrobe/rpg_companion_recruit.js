@@ -15,7 +15,7 @@ export default {
       breastplate: garment('Breastplate', [STEEL, DARK], (P, [c, shirt], b) => {
         put(P, K.loft(wide([[-0.06, 0.25, 0.24], [-0.045, 0.315, 0.3], [0.03, 0.335, 0.325, 0.008], [0.16, 0.325, 0.32, 0.016], [0.28, 0.25, 0.235, 0.004], [0.37, 0.15, 0.14], [0.42, 0.08, 0.08]], b), { seg: 14, rings: 7 }), K.mat(c, { finish: 'satin' }), P.J.spine);
         sleeves(P, shirt, 1.12);
-      }),
+      }, { over: 1 }),
     },
     hat: { // round open-faced helmet with one soft plume; the plume is its own node so it can sway
       plumehelmet: garment('Plumed helmet', [STEEL, ORANGE], (P, [c, feather]) => {
