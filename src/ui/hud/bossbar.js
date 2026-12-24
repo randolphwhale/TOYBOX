@@ -11,6 +11,9 @@ import { fitText } from '../handheld/letters.js';
 import { boss, bossSize } from '../handheld/notices.js';
 import { tone } from '../handheld/gear.js';
 
+// the hint under the strip: as many whole parts of it as fit, never a word broken off if one part does
+const whole = (t, w) => { const parts = t.split(/(?<=[;,.])\s+/); for (let n = parts.length; n > 0; n--) { const s = parts.slice(0, n).join(' ').replace(/[;,]$/, ''); if (fitText(s, w) === s) return s; } return fitText(t, w); };
+
 export class BossBarHud {
   constructor(root) { this.sign = new Sign('hx-boss'); this.el = this.sign.el; this.el.setAttribute('aria-live', 'polite'); root.append(this.el); this.reset(); }
   attach(ctx, on) {
@@ -44,7 +47,7 @@ export class BossBarHud {
   }
   draw() {
     const S = this.st, w = Math.min(220, Math.round(grid(true).W * 0.4)), px = (v) => Math.round(v * w) / w, low = this.el.classList.contains('low') && Math.floor(this.clock * 3) % 2;
-    const o = { w, name: fitText(S.name, w - 70), sub: fitText(S.sub, w - 40), color: low ? tone(S.color, 0.3) : S.color, dark: tone(S.color, -0.28), part: px(this.shown), trail: px(this.trail), trailColor: this.healing ? '#7be08c' : '#ffe9a8', pips: S.max <= 12 ? S.max : 0, marks: S.phases, flash: this.hitT > 0 }, z = bossSize(o), dx = this.shakeT > 0 ? (Math.floor(this.shakeT * 18) % 2 ? 2 : -2) : 0;
+    const o = { w, name: fitText(S.name, w - 70), sub: whole(S.sub, w - 10), color: low ? tone(S.color, 0.3) : S.color, dark: tone(S.color, -0.28), part: px(this.shown), trail: px(this.trail), trailColor: this.healing ? '#7be08c' : '#ffe9a8', pips: S.max <= 12 ? S.max : 0, marks: S.phases, flash: this.hitT > 0 }, z = bossSize(o), dx = this.shakeT > 0 ? (Math.floor(this.shakeT * 18) % 2 ? 2 : -2) : 0;
     this.sign.draw(z.w, z.h, JSON.stringify(o) + dx, (g) => { g.translate(dx, 0); boss(g, o); }, `${S.name} ${S.sub} ${this.el.classList.contains('dead') ? 'Defeated!' : S.max <= 99 ? `${Math.ceil(S.hp)} / ${S.max}` : `${Math.round(this.f * 100)}%`}`);
   }
   detach() { this.reset(); }

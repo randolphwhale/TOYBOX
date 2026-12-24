@@ -252,7 +252,7 @@ const SCREENS = {
     const tiles = h('div', { class: 'tbf-tiles' },
       play,
       tile('make', '#34c768', 'place', 'Make', save ? `Continue “${save.name}”, start a level or a game` : 'Build a level or a whole game', () => F.go('make')),
-      tile('school', '#4d8dff', 'sparkles', 'Maker School', sc.done ? `${sc.done} of ${sc.total} lessons done` : 'Learn to play, then learn to build', () => F.go('school'), ring(sc.done, sc.total)),
+      tile('school', '#4d8dff', 'sparkles', 'Maker School', sc.done ? `${sc.done} of ${sc.total} lessons done` : 'Learn to play, then learn to build', () => F.go('school'), sc.done ? ring(sc.done, sc.total) : null),
       legacyHidden() ? null : tile('sets', '#d9503f', 'toybox', 'Toy Sets', `${FRANCHISES.length} sets, the Attic and every showcase`, () => F.go('sets')),
       tile('settings', '#9b6bff', 'settings', 'Settings', 'Controls, camera, sound, display, data', () => F.go('settings')),
       tile('credits', '#2ec4b6', 'trophy', 'Credits', 'Who made Toybox, and how', () => F.go('credits')));
