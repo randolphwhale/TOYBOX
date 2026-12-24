@@ -67,6 +67,9 @@ for (const id of ['wooden_crate', 'base_barrel', 'base_bomb']) await play([part(
   p.yaw = 0; carry.pickUp(item); tick(30); const g = (item.gravity ?? 30) * item.gravityScale, sp = item.rec.throwSpeed * 0.8 / Math.sqrt(Math.max(1, item.mass * 0.7)), a = 25 * Math.PI / 180, want = Math.cos(a) * sp * (Math.sin(a) * sp + Math.sqrt((Math.sin(a) * sp) ** 2 + 2 * g * 1.72)) / g;
   carry.throw(0); let land = 0; for (let f = 0; f < 120 && !land; f++) { tick(); if (item.body.grounded || item.pos.y < p.pos.y + 0.05) land = item.pos.z - p.pos.z; } ok(`${id}: a plain throw lands as far as it always did`, Math.abs(land - want) < 0.5, `${land.toFixed(2)} m, was ${want.toFixed(2)}`);
 });
+for (const id of ['cannon', 'sneak_hiding_barrel']) await play([part('wooden_crate', [0, 0, 1.3]), part(id, [6, 0, 0])], ({ w, p, tick, item, carry }) => {
+  const v = w.entities.find((e) => e.part?.type === id), draw = () => { p.model.update(1 / 60, p); carry.present(1 / 60); }; carry.pickUp(item); tick(5); draw(); const before = item.object3D.visible; p.pos.copy(v.pos); p.mount(v); tick(3); draw(); const inside = item.object3D.visible;
+  p.dismount(); tick(2); draw(); ok(`${id}: what he holds goes out of sight with him, and comes back`, before && !inside && item.object3D.visible, [before, inside, item.object3D.visible].join()); });
 for (const [say, want] of [['overhead', 'front'], ['front', 'front'], ['hand', 'hand'], [undefined, 'front']]) await play([part('wooden_crate', [0, 0, 1.3], [1, 1, 1], say ? { carry: say } : {})], ({ tick, item, carry }) => { carry.pickUp(item); tick(5); ok(`a level that says ${say || 'nothing'} carries it ${want}`, carry.mode === want, carry.mode); });
 await play([part('wooden_crate', [0, 0, 1.3], [1, 1, 1], { carry: 'none' })], ({ item, carry }) => ok('none still cannot be carried', !carry.pickUp(item)));
 await play([part('wooden_crate', [0, 0, 1.3]), part('enemy_walker', [0, 0, 5])], ({ p, w, tick, item, carry }) => {

@@ -134,6 +134,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
   - **False**: it looks solid but can be walked through.
 - [ ] How the camera treats the piece is set in one place, the Camera section, with every option kept. [check: camera]
 - [ ] If it can hold, give or spawn other pieces, it uses the shared Inside setting: `inside: { when: [...] }` on the definition, and `ctx.inside.fire(e, when, at)` at that moment. If it should or should not be held by others against the default, it says `fitsInside` (`src/parts/insideRules.js`). [check: inside]
+- [ ] A piece that can hold others is full again after a rewind, and gives the same again. *(ours)* [check: rewind.inside]
 - [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level". [check: settings_order]
 - [ ] Play code reads the settled level (`ctx.level.settings`) and never asks the game or the main area itself. A value that can hold for the whole game goes in `GAME_SETTINGS` and `giveGame` in `src/game/forPlay.js`. *(ours)* [check: settings_order, by eye]
 - [ ] A setting that can be overridden says what is in charge right now. *(ours)* [check: settingsBrowser, by eye]
@@ -171,6 +172,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A garment is looked at together with every other garment it can be worn with. A loose top sets `over`, so trousers and straps stay under it. *(ours)* [check: lad_wear, by eye]
 - [ ] A top that hangs is looked at over a skirt, standing and running. *(ours)* [check: lass, by eye]
 - [ ] Clothes that hang below the hips open for the legs on both heroes. Look at them running, frame by frame, on the `motion` sheet of `dev/wardrobe`. *(ours)* [check: lad_wear, by eye]
+- [ ] A long top is looked at crawling, crouching, pounding and on a swing, from behind too: nothing worn under it shows. *(ours)* [check: lad_wear, by eye]
 - [ ] A hat, old or new, leaves both of Lad's eyes free, unless it is a helmet that covers the whole face. *(ours)* [check: lad_wear]
 - [ ] No hair, ear or forehead comes through a hat, on any head, from any side. Look at Lass's longer hair from all four sides. *(ours, from w's note on the Baker)* [check: hat_fit]
 - [ ] Every new or remade garment, hat or suit is looked at on both Lad and Lass, standing and running. *(ours)* [check: lass, by eye]
@@ -195,6 +197,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Picking something up is never a downgrade. Holding a weapon does not take away the spin. [check: spin31, by eye]
 - [ ] What Lad carries is hugged in front of his chest, with both mittens touching it. Never overhead. At a wall the load touches first and he stops behind it; over steps, up slopes and on a mount he lifts it higher, still in front. [check: carry]
 - [ ] Anything meant to be climbed on foot, such as stairs and ramps, also works with something in Lad's arms. *(ours)* [check: carry]
+- [ ] A piece that hides the hero inside it hides what he carries as well (`hidePlayer`, or a hold with `hide`). The check covers the cannon and the hiding barrel. *(ours)* [check: carry, by eye]
 - [ ] An attack looks like an attack, and **its effect shows its reach**: the swoosh covers what it hits. [check: run_punch, by eye]
 - [ ] An effect that turns or repeats moves in small steps, under about 40 degrees a frame at 60 frames a second. Faster than that, the eye sees several copies. *(ours, from w's note that the spin's slashes looked multiplied; the check covers the spin)* [check: run_punch, by eye]
 - [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Lad. [check: lad_anim, by eye]

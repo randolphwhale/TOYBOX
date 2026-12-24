@@ -70,6 +70,7 @@ export class Carry {
     const it = this.item; if (!it) return null;
     this.item = null;
     it.carriedBy = null;
+    if (this.away && it.object3D) it.object3D.visible = true; this.away = false;
     if (it.alive !== false && it.object3D) this.loose = { it, t: 0, pos: it.object3D.position.clone(), q: it.object3D.quaternion.clone() };
     // Its last free frame may be on another surface. The release socket is
     // already expressed in the carrier's frame, so keep the feet there.
@@ -255,6 +256,7 @@ export class Carry {
     const it = this.item, o = it?.object3D, m = this.player.model;
     if (it) {
       if (o && m?.drawCarried?.(it)) it._oriented = true;
+      if (o) { const p = this.player, away = !!(p.hiddenExt || p.mounted?.hidePlayer); if (away !== this.away) { this.away = away; o.visible = !away; } } // out of sight in a cannon or a hiding barrel: so is what he holds
       // through his own eyes it is held a little lower, so it doesn't fill the view
       if (o && !handCarried(it) && this.ctx.kits?.view?.key === 'first' && !this.player.mounted) o.position.addScaledVector(_w.set(0, 1, 0).applyQuaternion(m.root.quaternion), -0.32 * (this.player.scale || 1) * Math.max(0, 1 - this.up));
       return;

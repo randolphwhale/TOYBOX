@@ -139,12 +139,12 @@ export class Drape extends Soft {
   constructor(m, y0 = 0, B = HER) { super(m, 1.5); this.B = B; this.y0 = y0; this.air = 0; this.was = new Float32Array(SIZE); this.long = this.right = this.left = this.rear = 0; for (let i = 1; i < this.p.length; i += 3) this.long = Math.max(this.long, HINGE - y0 - this.p[i]); }
   set(lift, right = 0, left = 0, rear = 0) { // the angles, then where the tops of the two boots are: cloth never passes through them. right, left: that leg is tucked up, and it lies close over it; rear: over her seat as well
     let moved = Math.abs(right - this.right) + Math.abs(left - this.left) + Math.abs(rear - this.rear) > 3e-3; for (let i = 0; i < SIZE; i++) if (Math.abs(lift[i] - this.was[i]) > 3e-3) moved = true; if (!moved) return; this.was.set(lift); this.right = right; this.left = left; this.rear = rear;
-    const { p, n } = this, P = this.mesh.geometry.attributes.position.array, N = this.mesh.geometry.attributes.normal.array, top = HINGE - this.y0, { R, rest } = this.B, shaft = this.B.shaft + this.air, leg = this.B.leg + this.air;
+    const { p, n } = this, P = this.mesh.geometry.attributes.position.array, N = this.mesh.geometry.attributes.normal.array, top = HINGE - this.y0, { R, rest } = this.B, shaft = this.B.shaft + this.air, leg = this.B.leg + this.air; const side = this.y0 ? [0.05, 0.6] : [-0.5, 0.1]; if (this.y0 && this.B === HIS) rear = 0; // a top hangs over a pair of shorts, which are widest at the sides, and his behind too
     for (let i = 0; i < p.length; i += 3) {
       const y = p[i + 1] - top; if (y >= 0) { P[i] = p[i]; P[i + 1] = p[i + 1]; P[i + 2] = p[i + 2]; N[i] = n[i]; N[i + 1] = n[i + 1]; N[i + 2] = n[i + 2]; continue; }
       const r = Math.hypot(p[i], p[i + 2]) || 1e-6, dx = p[i] / r, dz = p[i + 2] / r, fold = right + (left - right) * step(-0.3, 0.3, dx), f = (Math.atan2(dx, dz) / (Math.PI * 2) + 1) * BINS, k = Math.floor(f), u = f - k;
       const rim = step(R * 0.3, R * 0.9, r), a = (lift[k % BINS] * (1 - u) + lift[(k + 1) % BINS] * u) * step(0, -0.09, y) * rim, // rim: the middle of a closed underside stays where it is
-        c = Math.cos(a), s = Math.sin(a), q = (r - R) * (1 - fold * TUCK * Math.max(rear, step(-0.5, 0.1, dz))), out = R + q * c - y * s;
+        c = Math.cos(a), s = Math.sin(a), q = (r - R) * (1 - fold * TUCK * Math.max(rear, step(...side, dz))), out = R + q * c - y * s;
       P[i] = dx * out; P[i + 2] = dz * out; P[i + 1] = top + y * c + q * s;
       const nr = n[i] * dx + n[i + 2] * dz, tx = n[i] - nr * dx, tz = n[i + 2] - nr * dz, r1 = nr * c - n[i + 1] * s; N[i] = tx + r1 * dx; N[i + 2] = tz + r1 * dz; N[i + 1] = n[i + 1] * c + nr * s;
       for (let b = BINS; b < BINS + 6; b += 3) {
