@@ -1,10 +1,10 @@
 import {Box3,Matrix4,Vector3,Vector4} from 'three';
 import {patchOccShader,markOccPatched,OCC} from './occluderFade.js';
 
-export const obstructionChoices=[['auto','See-through hole + silhouette'],['outline','Silhouette only'],['opaque','Solid: Pip is out of sight']];
+export const obstructionChoices=[['auto','See-through hole + silhouette'],['outline','Silhouette only'],['opaque','Solid: Lad is out of sight']];
 export const modeOf=level=>level.ext?.player?.obstruction||level.ext?.gameObstruction||'auto';
 
-// Opaque blockers draw between Pip's ghost (10) and the real hero (20).
+// Opaque blockers draw between Lad's ghost (10) and the real hero (20).
 // The depth test therefore cuts the silhouette to the exact visible mesh.
 export function setupPassage(w,e){
   const look=e.part?.props?.$look, mode=look?.obstruction||modeOf(w.level);
@@ -45,14 +45,14 @@ export function setupPassage(w,e){
         return;
       }
       // Ordered coverage preserves depth writes, shadows and correct ordering
-      // with nested walls. Measure distance on the plane through Pip.
+      // with nested walls. Measure distance on the plane through Lad.
       sh.uniforms.uReveal={value:center};
       sh.uniforms.uRadius={value:radius};
       sh.fragmentShader='uniform vec4 uReveal; uniform float uRadius;\n'+sh.fragmentShader.replace('tbOccDither();',`
         if(uReveal.w>0.001){
-          vec3 toPip=uReveal.xyz-cameraPosition;
+          vec3 toLad=uReveal.xyz-cameraPosition;
           vec3 ray=normalize(vTbOccW-cameraPosition);
-          float distanceToPath=length(toPip-ray*max(dot(toPip,ray),0.0));
+          float distanceToPath=length(toLad-ray*max(dot(toLad,ray),0.0));
           float clear=uReveal.w*${reveal==='whole'?'0.73':'(1.0-smoothstep(0.62*uRadius,uRadius,distanceToPath))'};
           if(tbOccB4(gl_FragCoord.xy/max(1.0,uOccQ.z))<clear)discard;
         }`);

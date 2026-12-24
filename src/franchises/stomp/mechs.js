@@ -88,7 +88,7 @@ class SuitLocker extends Mech {
   dispense() {
     if (this.cd > 0) return; const s = this.suit; if (s && s.alive !== false && !s.dead) { if (s.pos.distanceTo(this.pos) < 6) return; }
     this.cd = 3; const type = str(this.part, 'suit', 'stomp_monster_suit');
-    this.suit = spawnPart(this.ctx, type, this.world(0, 0.1, 2.6), this.yaw, {}); this.burst('poof', this.world(0, 1, 2.6), { count: 20 }); this.sfx('door'); toast(this.ctx, 'A fresh monster suit! Press {action} to zip in');
+    this.suit = spawnPart(this.ctx, type, this.world(0, 0.1, 2.6), this.yaw, {}); this.burst('poof', this.world(0, 1, 2.6), { count: 20 }); this.sfx('door'); toast(this.ctx, 'A fresh monster suit!');
   }
   step(dt) { if (this.cd > 0) this.cd -= dt; if (this.door) this.door.rotation.y = this.cd > 1.5 ? -1.4 : this.door.rotation.y * 0.9; }
 }

@@ -125,9 +125,9 @@ export function createEquipment(ctx) {
       const im=ctx.spells?.imbued;
       if(im?.weapon===id && im.hits>0 && im.until>(ctx.time||0))return im.el;
       return eq.imbueEl && (ctx.time || 0) < eq.imbueUntil ? eq.imbueEl : null; },
-    dropActive() { const id = eq.active; if (!id || eq.locked.has(id)) return null; eq._dropAsPickup(id); eq.remove(id); return id; },
+    dropActive() { const id = eq.active; if (!id || eq.locked.has(id)) return null; if (ctx.wardrobe?.lent(id)) { ctx.game?.toast?.('This belongs to his outfit'); return null; } eq._dropAsPickup(id); eq.remove(id); return id; },
     _dropAsPickup(id) {
-      const p = ctx.player; if (!p?.pos || !id) return;
+      const p = ctx.player; if (!p?.pos || !id || ctx.wardrobe?.lent(id)) return; // an outfit's own weapon goes back into the wardrobe
       const f = (p.radius ?? 0.4) + 1.1;
       try { ctx.spawn?.('gear_' + id, { pos: [p.pos.x + Math.sin(p.yaw) * f, p.pos.y + 0.1, p.pos.z + Math.cos(p.yaw) * f], props: { noPickT: 1.5 } }); } catch (e) { console.error(e); }
     },
@@ -517,7 +517,7 @@ export class Loadout {
     this.swing = { rec, st, i, t: 0, hits: new Set(), heavy, hitAny: false, n: heavy ? 3 : i, shape, hit, k, finisher, alt };
     if(info?.family==='blades'&&!heavy)this.swing.edgeTime=st.time-((A.edge??.08)+(fx2.edge||0)+(ctx.stylePerks?.().window??0)+.04)/k;
     if (info?.combat) ctx.combat?.emit?.('weaponSwing', { weapon: rec.id, step: i, shape, heavy, family: info.family, finisher, alt });
-    if(finisher && hit?.edge && rec.id==='base_wooden_sword')this._groundWave(rec,4);
+    if(finisher && hit?.edge && /^(base_)?wooden_sword$/.test(rec.id))this._groundWave(rec,4);
     if (finisher && (A.wave || fx2.wave)) this._groundWave(rec, A.wave || fx2.wave);
     this.buffered = false;
     this._meleeAssist(st.range);
@@ -788,7 +788,7 @@ export class Loadout {
     if (rec.clip > 0 && eq.clip(rec.id) <= 0) this._startReload(rec);
   }
 
-  // ---------- lasso. The anchored grapple moves Pip. This loop reels a
+  // ---------- lasso. The anchored grapple moves Lad. This loop reels a
   // movable body through normal collision instead and cannot tow the hero.
   _lassoEligible(e) {
     if (!e?.body?.vel || !e.pos || e === this.player || e.dead || e.dying || e.alive === false ||
@@ -830,7 +830,7 @@ export class Loadout {
   }
   _endLasso() {
     // Dropping the rope should never leave a full-speed projectile headed
-    // at Pip, especially after a swap, a respawn or an occluded cast.
+    // at Lad, especially after a swap, a respawn or an occluded cast.
     const l = this.lasso, target = l?.target;
     if (l?.reel && target?.body?.vel && !target.dead && !target.carriedBy) {
       target.body.vel.x = 0; target.body.vel.z = 0;

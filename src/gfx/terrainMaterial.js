@@ -26,11 +26,9 @@ float tbN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(tbH(i), tbH(i + vec3(1,0,0)), f.x), mix(tbH(i + vec3(0,1,0)), tbH(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(tbH(i + vec3(0,0,1)), tbH(i + vec3(1,0,1)), f.x), mix(tbH(i + vec3(0,1,1)), tbH(i + vec3(1,1,1)), f.x), f.y), f.z); }
 `;
-// Light on top of the finished painted look (texture and recolour untouched): a soft edge light, and for grass (opts.sheen) a
-// sheen that depends on where it is seen from. The sheen is a wide glow on the blades, never a highlight spot: it grows toward
-// grazing views and toward the sun, only the lighter painted strands catch it, and it comes in broad patches read from where the
-// eye's reflection meets a layer a few metres up, so they glide over the ground as the camera moves. It fades out in shadow.
-// No fine detail of its own: the strands come from the mip-mapped tile and the patches are metres wide, so it adds no shimmer (measured).
+// Light on top of the finished painted look (texture and recolour untouched): a soft edge light, and on grass (opts.sheen) a little
+// sunlight on the lighter painted strands. That light is the same from everywhere: w wants no patches or glints on grass that
+// come and go with the camera.
 const LIGHT = /* glsl */`
   { vec3 tbNv = normalize(normal), tbV = normalize(vViewPosition); float tbNdv = saturate(dot(tbNv, tbV));
 #if NUM_HEMI_LIGHTS > 0 && NUM_DIR_LIGHTS > 0
@@ -40,19 +38,29 @@ const LIGHT = /* glsl */`
     outgoingLight += (diffuseColor.rgb + tbY * 0.15) * hemisphereLights[0].skyColor * tbEdge * 0.3;
 #ifdef TB_SHEEN
     vec3 tbS = directionalLights[0].direction;
-    float tbG = 1.0 - tbNdv; tbG = tbG * tbG;
-    float tbT = 0.5 - 0.5 * dot(normalize(tbV - tbNv * dot(tbV, tbNv) + 1e-4), normalize(tbS - tbNv * dot(tbS, tbNv) + 1e-4)); // 1 = looking toward the sun
-    vec3 tbR = inverseTransformDirection(reflect(-tbV, tbNv), viewMatrix);
-    vec3 tbQ = vTbW + tbR * (3.0 / max(0.3, dot(abs(tbR), abs(inverseTransformDirection(tbNv, viewMatrix)))));
-    float tbP = 0.12 + 0.88 * smoothstep(0.12, 0.88, 0.65 * tbN(tbQ * 0.3) + 0.35 * tbN(tbQ * 0.8 + 5.3));
-    tbP = mix(tbP, 0.56, smoothstep(2.5, 6.0, length(fwidth(tbQ)) / max(1e-5, length(fwidth(vTbW))))); // where a round surface turns away the patches crowd into streaks: even there
-    float tbK = (0.2 + 1.5 * tbG * (0.35 + 0.65 * tbT)) * tbP * mix(1.0, 0.35 + 1.3 * tbStrand, 1.0 - smoothstep(1.0, 3.5, length(fwidth(vTbW)) * 128.0)); // single strands only where a pixel is about their size or smaller
-    outgoingLight += (diffuseColor.rgb * 0.45 + tbY * vec3(0.55, 0.5, 0.16)) * tbLit * tbK * saturate(1.05 - 1.1 * tbY) * saturate(dot(tbNv, tbS) * 2.0) * TB_SHEEN; // pale colours are near white already
+    outgoingLight += (diffuseColor.rgb * 0.45 + tbY * vec3(0.55, 0.5, 0.16)) * tbLit * 0.24 * mix(1.0, 0.35 + 1.3 * tbStrand, 1.0 - smoothstep(1.0, 3.5, length(fwidth(vTbW)) * 128.0)) // single strands only where a pixel is about their size or smaller
+      * saturate(1.05 - 1.1 * tbY) * saturate(dot(tbNv, tbS) * 2.0) * TB_SHEEN; // pale colours are near white already
 #endif
 #endif
     outgoingLight = mix(outgoingLight, mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.299, 0.587, 0.114))), tbGrade.w) * tbGrade.rgb, 0.5); // the sky's colour grade, as on every kit piece (half as strong): no change by day
   }
 `;
+
+// Layered earth cut flat (opts.cut). vTbP: metres in the piece's own frame, vTbUp: how far the face points up or down there, so the
+// painting stays put on a piece that moves, turns or tumbles.
+const CUT_VERTEX = /* glsl */`
+{ mat4 tbM = modelMatrix;
+#ifdef USE_INSTANCING
+  tbM = tbM * instanceMatrix;
+#endif
+  vec3 tbS = vec3(length(tbM[0].xyz), length(tbM[1].xyz), length(tbM[2].xyz)); vTbP = position * tbS; vTbUp = abs(normalize(normal / tbS).y); }`;
+const CUT = /* glsl */`
+      { tbFlat = smoothstep(0.8, 0.97, vTbUp); if (tbFlat > 0.0) { vec2 g = vTbP.xz / 4.0;
+        vec3 tbPlain = 0.55 + 0.9 * mix(texture2D(tbGrain, g).rgb, texture2D(tbGrain, mat2(0.8, -0.6, 0.6, 0.8) * g * 1.37 + vec2(0.31, 0.57)).rgb, tbMix);
+#ifdef TB_LAYERS
+        tbPlain *= texture2D(tbLayers, vec2(0.5, vMapUv.y)).rgb;
+#endif
+        tbTx.rgb = mix(tbTx.rgb, tbPlain, tbFlat); } }`;
 
 // The ball mapping (opts.ball), for round pieces. Three-sided mapping stretches the texture by up to 1.7x where a sphere faces between two
 // axes, and cross-fading two projections there shows double strands. Instead the ball is papered with 26 flat patches (13 directions,
@@ -80,20 +88,26 @@ vec3 tbBall(vec3 p, float m, float k){
 //         freq: world frequency per axis of the broad variation, amp: how strong it is (0..1) }
 //         shift: from paletteShift(): recolours the finished look (texture and broad tint) as a whole, so every subtle variation
 //         keeps its difference from the base. Omitted = the material is exactly as designed.
-//         sheen: strength of the view-dependent light on grass (0 = none, 1 = as tuned), see LIGHT
+//         sheen: strength of the sunlight on grass strands (0 = none, 1 = as tuned), see LIGHT
 //         tri: metres per tile: map the texture from three sides by local position (geometry attributes tbL = position in metres,
 //         tbN = normal), for one surface that turns corners. Its flat top looks the same as the plain top mapping.
 //         ball: with tri: the surface is a ball round tbL = 0; use the ball mapping above (tbN is not needed).
+//         ink: {key, glsl}: marks drawn over the painted colour from the uv (vTbI): glsl declares vec3 tbInk(vec2 p, vec3 colour). See inks.js.
+//         cut: { layers, grain } for layered earth: the side painting belongs on the sides only. A face that points up or down (in the
+//         piece's own frame) is a plain cut through whatever layer lies at its height: that layer's colour from `layers` (the painting
+//         without its streaks, read at uv.y; null = one colour) and `grain`, a painting with no direction. It takes over round the edge.
 //         blades: no map; for small upright pieces whose normal is the ground's normal: the same broad tint as the ground under them.
-export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, warm = [1, 1, 1], cool = [1, 1, 1], freq = [1 / 9, 1 / 9, 1 / 9], amp = 1, vertexColors = true, shift = null, tri = 0, ball = false, blades = false, sheen = 0 } = {}) {
+export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, warm = [1, 1, 1], cool = [1, 1, 1], freq = [1 / 9, 1 / 9, 1 / 9], amp = 1, vertexColors = true, shift = null, tri = 0, ball = false, blades = false, sheen = 0, cut = null, ink = null } = {}) {
   const m = new THREE.MeshLambertMaterial({ map, color, vertexColors });
   const u = { tbA: { value: new THREE.Vector3(...warm) }, tbB: { value: new THREE.Vector3(...cool) }, tbFreq: { value: new THREE.Vector3(...freq) }, tbAmp: { value: amp } };
   if (shift) { u.tbFrom = { value: new THREE.Vector3(...shift.from) }; u.tbTo = { value: new THREE.Vector3(...shift.to) }; u.tbTurn = { value: new THREE.Vector4(...shift.turn, 0) }; }
+  if (cut?.grain) { u.tbGrain = { value: cut.grain }; if (cut.layers) u.tbLayers = { value: cut.layers }; } else cut = null;
   m.userData.terrain = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u); sh.uniforms.tbGrade = shared.grade;
-    sh.vertexShader = 'varying vec3 vTbW;\n' + (ball ? 'attribute vec3 tbL; varying vec3 vTbL;\n' : tri ? 'attribute vec3 tbL; attribute vec3 tbN; varying vec3 vTbL; varying vec3 vTbN;\n' : '')
-      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 tbw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n tbw = instanceMatrix * tbw;\n#endif\n vTbW = (modelMatrix * tbw).xyz; }' + (ball ? '\nvTbL = tbL;' : tri ? '\nvTbL = tbL; vTbN = tbN;' : ''));
+    sh.vertexShader = 'varying vec3 vTbW; attribute vec4 tbRest; // see pinGround.js; meshes without it read (0, 0, 0, 1)\n' + (ink ? 'varying vec2 vTbI;\n' : '') + (ball ? 'attribute vec3 tbL; varying vec3 vTbL;\n' : tri ? 'attribute vec3 tbL; attribute vec3 tbN; varying vec3 vTbL; varying vec3 vTbN;\n' : '')
+      + (cut ? 'varying vec3 vTbP; varying float vTbUp;\n' : '')
+      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 tbw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n tbw = instanceMatrix * tbw;\n#endif\n vTbW = tbRest.w > 1.5 ? tbRest.xyz : (modelMatrix * tbw).xyz; }' + (cut ? CUT_VERTEX : '') + (ink ? '\nvTbI = uv;' : '') + (ball ? '\nvTbL = tbL;' : tri ? '\nvTbL = tbL; vTbN = tbN;' : ''));
     const strand = sheen ? '\n      tbStrand = smoothstep(0.30, 0.52, dot(tbTx.rgb, vec3(0.2126, 0.7152, 0.0722)));' : '';
     const sampleTile = blades ? `
       vec3 tbWt = pow(abs(inverseTransformDirection(normalize(vNormal), viewMatrix)), vec3(6.0)); tbWt /= tbWt.x + tbWt.y + tbWt.z;` : ball ? `
@@ -106,7 +120,7 @@ export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, w
       vec4 tbTx = tbTile(vTbL.xz / ${tri.toFixed(3)}, tbMix) * tbWt.y + tbTile(vTbL.xy / ${tri.toFixed(3)}, tbMix) * tbWt.z + tbTile(vTbL.zy / ${tri.toFixed(3)}, tbMix) * tbWt.x; diffuseColor *= tbTx;${strand}
 #endif` : `
 #ifdef USE_MAP
-      vec4 tbTx = tbTile(vMapUv, tbMix); diffuseColor *= tbTx;${strand}
+      vec4 tbTx = tbTile(vMapUv, tbMix); ${cut ? CUT : ''} diffuseColor *= tbTx;${strand}
 #endif`;
     const tile = `
 #ifdef USE_MAP
@@ -114,18 +128,22 @@ vec4 tbTile(vec2 uv, float k){ vec2 b = ${rotate ? 'mat2(0.8, -0.6, 0.6, 0.8) * 
 #endif
 `;
     // the tile function needs the map uniform, so it goes in after the map chunk
-    sh.fragmentShader = '#define TB_SUN_VIS\nfloat tbSunVis = 1.0; float tbStrand = 0.5;\n' + (sheen ? `#define TB_SHEEN ${(+sheen).toFixed(3)}\n` : '') + (ball ? 'varying vec3 vTbL;\n' : tri ? 'varying vec3 vTbL; varying vec3 vTbN;\n' : '') + (shift ? RECOLOUR : '') + NOISE + sh.fragmentShader
+    sh.fragmentShader = '#define TB_SUN_VIS\nfloat tbSunVis = 1.0; float tbStrand = 0.5;\n' + (sheen ? `#define TB_SHEEN ${(+sheen).toFixed(3)}\n` : '') + (ink ? 'varying vec2 vTbI;\n' + ink.glsl : '') + (ball ? 'varying vec3 vTbL;\n' : tri ? 'varying vec3 vTbL; varying vec3 vTbN;\n' : '') + (cut ? `varying vec3 vTbP; varying float vTbUp; float tbFlat = 0.0; uniform sampler2D tbGrain;\n${cut.layers ? '#define TB_LAYERS\nuniform sampler2D tbLayers;\n' : ''}` : '') + (shift ? RECOLOUR : '') + NOISE + sh.fragmentShader
       .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + (ball ? '#ifdef USE_MAP' + BALL + '#endif\n' : tile))
       .replace('#include <map_fragment>', `
       float tbMix = smoothstep(0.46, 0.54, tbN(vTbW * vec3(0.21, 0.13, 0.21) + 7.0));${sampleTile}
       { vec3 q = vTbW * tbFreq; float n = 0.62 * tbN(q) + 0.38 * tbN(q * 2.31 + 3.7);
 ${tri || blades ? `        vec3 qs = vTbW * tbFreq.xxz; n = mix(0.62 * tbN(qs) + 0.38 * tbN(qs * 2.31 + 3.7), n, tbWt.y); // upright faces: the same broad patches, not squashed` : ''}
-        diffuseColor.rgb *= mix(vec3(1.0), mix(tbB, tbA, smoothstep(0.3, 0.7, n)), tbAmp); }${shift ? '\n      diffuseColor.rgb = tbRecolour(diffuseColor.rgb);' : ''}`)
-      .replace('#include <color_fragment>', !vertexColors ? '' : `diffuseColor.rgb *= pow(vColor.rgb, vec3(${sheen ? '0.9, 0.8, 0.75' : '0.75, 0.9, 1.0'})); // the painted-in shade, cool on grass and warm on earth`)
+        diffuseColor.rgb *= mix(vec3(1.0), mix(tbB, tbA, smoothstep(0.3, 0.7, n)), tbAmp${cut ? ' * (1.0 - 0.5 * tbFlat)' : ''}); }${shift ? '\n      diffuseColor.rgb = tbRecolour(diffuseColor.rgb);' : ''}`)
+      .replace('#include <color_fragment>', !vertexColors ? '' : `diffuseColor.rgb *= pow(vColor.rgb, vec3(${sheen ? '0.9, 0.8, 0.75' : '0.75, 0.9, 1.0'})); // the painted-in shade, cool on grass and warm on earth${ink ? '\ndiffuseColor.rgb = tbInk(vTbI, diffuseColor.rgb);' : ''}`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (ink?.bump ? `
+      { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; // as three's bump maps
+        normal = normalize(abs(det) * normal - sign(det) * (tbBump.x * r1 + tbBump.y * r2)); }` : ''))
       .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
   };
   if (tri) m.userData.noBatch = true; // merged batches keep only position, normal, uv and colour
-  m.customProgramCacheKey = () => 'tbTerrain' + (rotate ? 'R' : 'S') + (shift ? 'H' : '') + (tri ? 'T' + tri : '') + (ball ? 'B' : '') + (blades ? 'K' : '') + (sheen ? 'G' + sheen : '');
+  if (cut) m.userData.flatCut = true;   // flat faces are painted in metres, not through the uv (v1_terrain's density check reads this)
+  m.customProgramCacheKey = () => 'tbTerrain' + (rotate ? 'R' : 'S') + (shift ? 'H' : '') + (tri ? 'T' + tri : '') + (ball ? 'B' : '') + (blades ? 'K' : '') + (cut ? (cut.layers ? 'CL' : 'C') : '') + (sheen ? 'G' + sheen : '') + (ink ? 'I' + ink.key : '');
   m.clone = function () { const c = THREE.MeshLambertMaterial.prototype.clone.call(this); c.onBeforeCompile = this.onBeforeCompile; c.customProgramCacheKey = this.customProgramCacheKey; c.clone = this.clone; return c; }; // Material.copy drops the shader patch
   return m;
 }

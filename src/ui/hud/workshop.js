@@ -5,6 +5,7 @@
 //     records), colours and accessories over the current hero with a live turntable preview (own small WebGL canvas, disposed
 //     on close). Saves to localStorage 'toybox.hero.v1' (systems/heroes.js). In the editor (no inPlay) it also picks the saved
 //     hero. Esc / Done closes. In play it releases the mouse (the game waits behind the pause screen) and resumes on Done.
+import { Flag } from '../handheld/flag.js';
 import * as THREE from 'three';
 import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
 import { PlayerModel, HAT_STYLES, BACK_STYLES, FACE_STYLES, LOOK_DEFAULTS } from '../../play/PlayerModel.js';
@@ -25,9 +26,8 @@ const CSS = `
 .w7hr .bn .pa{display:inline-block;margin-top:3px;font-size:12px;font-weight:900;background:#52d06a;color:#10301a;border-radius:999px;padding:1px 9px}
 .w7hr .bn .pa.cl{background:#ffffff2a;color:#fff}
 .w7hr .bn .bk{position:absolute;right:-14px;top:-22px;background:#fff;color:#1d2340;font-weight:900;font-size:13px;border-radius:12px;padding:4px 10px;box-shadow:0 3px 0 #0004;white-space:nowrap}
-.w7hr .pr{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);background:#1d2340e6;border-radius:999px;padding:7px 16px;font-weight:900;font-size:15px;display:none;align-items:center;gap:8px;box-shadow:0 4px 0 #0005}
+.w7hr .pr{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);display:none}
 .w7hr .pr.on{display:flex}
-.w7hr .pr kbd{background:#fff;color:#1d2340;border-radius:7px;padding:1px 8px;font:900 13px var(--font,system-ui);box-shadow:0 2px 0 #0005}
 .w7ws{position:fixed;inset:0;z-index:80;pointer-events:auto;background:rgba(24,28,52,.55);backdrop-filter:blur(3px);display:grid;place-items:center;font-family:var(--font,system-ui,sans-serif);animation:w7wsf .18s}
 .w7ws .pn{width:min(920px,96vw);height:min(600px,94vh);background:#fff8ee;border-radius:26px;box-shadow:0 8px 0 #0003,0 30px 80px #0006;display:grid;grid-template-columns:330px 1fr;grid-template-rows:auto 1fr auto;overflow:hidden;color:#2a2f4a;animation:w7wsp .35s cubic-bezier(.2,1.5,.4,1)}
 .w7ws .hd{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 18px;background:linear-gradient(90deg,#ff8a3d,#ffb13d);color:#fff}
@@ -86,7 +86,7 @@ function buildHeroUI() {
   bn.append(g, tx, bk);
   const pr = E(d, 'div', 'pr');
   root.append(bn, pr);
-  let bnT = 0, lastT = 0, timer = null, lastPr = null;
+  let bnT = 0, lastT = 0, timer = null, lastPr = null, fl = null;
   const host = () => d.getElementById('ui') || d.body;
   const mount = () => { const h = host(); if (h && root.parentNode !== h) h.appendChild(root); lastT = Date.now(); if (!timer) timer = setInterval(() => { if (Date.now() - lastT > 700) api.hide(); }, 400); };
   const api = {
@@ -107,8 +107,7 @@ function buildHeroUI() {
       if (bnT > 0) { bnT -= dt; if (bnT <= 0) bn.classList.remove('on'); }
       const p = st.prompt || null;
       if (p !== lastPr) {
-        lastPr = p; pr.classList.toggle('on', !!p); pr.textContent = '';
-        if (p) { const k = E(d, 'kbd', null, 'E'); pr.append(k, d.createTextNode(p)); }
+        lastPr = p; pr.classList.toggle('on', !!p); if (!fl) pr.append((fl = new Flag()).el); fl.set(p || '');
       }
     },
     hide() { bn.classList.remove('on'); bnT = 0; lastPr = null; pr.classList.remove('on'); if (timer) { clearInterval(timer); timer = null; } root.parentNode?.removeChild(root); },
@@ -192,7 +191,7 @@ export function openWorkshop(opts = {}) {
   const renderHead = () => {
     hn.textContent = '';
     const pa = PASSIVES[hero?.passive] || PASSIVES.none;
-    hn.append(E(d, 'b', null, hero?.name || 'Pip'), E(d, 'small', null, (hero?.title || '') + (outfit.on ? (outfit.preset || outfit.hat || Object.keys(outfit.colors).length ? ' · custom outfit' : '') : ' · hero look')));
+    hn.append(E(d, 'b', null, hero?.name || 'Lad'), E(d, 'small', null, (hero?.title || '') + (outfit.on ? (outfit.preset || outfit.hat || Object.keys(outfit.colors).length ? ' · custom outfit' : '') : ' · hero look')));
     hn.append(d.createElement('br'), E(d, 'i', null, pa.label + ': ' + pa.text));
   };
   const chip = (label, on, onClick, extra) => { const b = E(d, 'button', 'ch' + (on ? ' on' : '')); if (extra) b.append(extra); b.append(d.createTextNode(label)); b.onclick = onClick; return b; };
@@ -209,7 +208,7 @@ export function openWorkshop(opts = {}) {
     if (tab === 'heroes') {
       bd.append(E(d, 'h4', null, 'Your hero (used in levels that let you choose)'));
       const g = E(d, 'div', 'heroes');
-      for (const h of HEROES.filter((x) => x.id === hero?.id || inSlice('hero', x.id))) { // legacy library off: Pip only (the 16 others are legacy-world heroes)
+      for (const h of HEROES.filter((x) => x.id === hero?.id || inSlice('hero', x.id))) { // legacy library off: Lad only (the 16 others are legacy-world heroes)
         const b = chip('', hero?.id === h.id, () => { hero = h; data.hero = h.id; saveHeroData({ ...data, outfit }); changed(true); }, gl(h.franchise));
         const t = E(d, 'span'); t.append(E(d, 'b', null, h.name), E(d, 'small', null, PASSIVES[h.passive]?.label || '')); b.append(t); b.title = h.blurb + ' — ' + (PASSIVES[h.passive]?.text || ''); g.append(b);
       }

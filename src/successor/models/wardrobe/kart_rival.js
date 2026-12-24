@@ -14,8 +14,8 @@ export default {
     top: { // the plain sweater shape with a tall white collar
       highcollar: garment('High-collar top', [BLUE, WHITE], (P, [c, collar], b) => {
         put(P, K.merge([
-          K.tint(K.loft(wide([[-0.015, 0.27, 0.25], [0.03, 0.308, 0.286], [0.17, 0.28, 0.26], [0.31, 0.206, 0.19], [0.4, 0.12, 0.12]], b), { seg: 14, rings: 5, capB: false }), () => c),
-          K.tint(K.loft([[0.31, 0.15, 0.145], [0.335, 0.195, 0.19], [0.4, 0.185, 0.18], [0.425, 0.14, 0.135]], { seg: 12, rings: 3, capA: false }), () => collar)]), two, P.J.spine);
+          K.tint(K.loft(wide([[-0.015, 0.27, 0.25], [0.03, 0.308, 0.286], [0.17, 0.28, 0.26], [0.31, 0.206, 0.19], [0.4, 0.12, 0.12]], b), { seg: 14, rings: 5, capB: P.scarf }), () => c),
+          ...(P.scarf ? [] : [K.tint(K.loft([[0.31, 0.15, 0.145], [0.335, 0.195, 0.19], [0.4, 0.185, 0.18], [0.425, 0.14, 0.135]], { seg: 12, rings: 3, capA: false }), () => collar)])]), two, P.J.spine);
         sleeves(P, c, 1.08);
       }),
     },

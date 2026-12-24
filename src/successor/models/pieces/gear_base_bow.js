@@ -1,7 +1,7 @@
 // Bow: a thick wooden D with gently turned-out ends, a plain leather grip and a straight string, in the Wooden Sword's painted wood.
 // Bare weapon: origin in the middle of the fist, limbs along Y, shoots along +Z. The arrow lies on the fist, beside the wood.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, THREE, mix, clamp, sstep, TAU } = K;
 const WOOD = '#bd7b41', DARK = '#7d4522', PALE = '#eac891', LEATHER = '#a34d41', FIN = '#d4553f', STEEL = '#c9d3da', STRING = '#fff1cf';
 export const ARROW_Y = 0.17, DRAW = 0.3, ARROW_LEN = 0.84;
@@ -86,48 +86,48 @@ export function arrow({ len = ARROW_LEN } = {}) { const M = new K.Model('base_ar
 function field() { const M = new K.Model('gear_base_bow'), f = M.joint('float', null, [0, 0.82, 0]), w = weapon(); w.rotation.set(-0.2, Math.PI / 2, 0, 'YXZ'); w.position.x = -0.08; f.add(w); M.root.updateMatrixWorld(true); return M.root; }
 function animField(g, t) { const f = g.userData.model.rest().float; f.position.y += 0.035 * Math.sin(t * 2.2); f.rotation.y = t * 1.1; g.updateMatrixWorld(true); }
 
-// ---------- view 1: Pip shoots
+// ---------- view 1: Lad shoots
 const L1 = 0.11, L2 = 0.1 + 0.108 * 0.92, S = 1.25;
 // put the palm on a world point: bend the elbow until the length fits, turn the arm toward it, then roll the elbow round that line
-function grab(pip, k, target, roll = 0) {
-  const arm = pip.joints['arm' + k], fore = pip.joints['fore' + k], a = V3(0, 0, 0), p = V3(0, 0, 0), q = new THREE.Quaternion(), pq = new THREE.Quaternion();
-  pip.reach(k, target); arm.getWorldPosition(a); const D = clamp(a.distanceTo(target) / S, 0.12, L1 + L2 - 1e-4), c = (D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2); fore.rotation.set(-Math.acos(clamp(c, -1, 1)), 0, 0); pip.root.updateMatrixWorld(true);
-  pip.J['hand' + k].getWorldPosition(p); const dir = target.clone().sub(a).normalize(); q.setFromUnitVectors(p.sub(a).normalize(), dir).premultiply(new THREE.Quaternion().setFromAxisAngle(dir, roll));
-  arm.parent.getWorldQuaternion(pq); const w = arm.getWorldQuaternion(new THREE.Quaternion()).premultiply(q); arm.quaternion.copy(pq.invert().multiply(w)); pip.root.updateMatrixWorld(true); return pip.J['hand' + k].getWorldPosition(p);
+function grab(lad, k, target, roll = 0) {
+  const arm = lad.joints['arm' + k], fore = lad.joints['fore' + k], a = V3(0, 0, 0), p = V3(0, 0, 0), q = new THREE.Quaternion(), pq = new THREE.Quaternion();
+  lad.reach(k, target); arm.getWorldPosition(a); const D = clamp(a.distanceTo(target) / S, 0.12, L1 + L2 - 1e-4), c = (D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2); fore.rotation.set(-Math.acos(clamp(c, -1, 1)), 0, 0); lad.root.updateMatrixWorld(true);
+  lad.J['hand' + k].getWorldPosition(p); const dir = target.clone().sub(a).normalize(); q.setFromUnitVectors(p.sub(a).normalize(), dir).premultiply(new THREE.Quaternion().setFromAxisAngle(dir, roll));
+  arm.parent.getWorldQuaternion(pq); const w = arm.getWorldQuaternion(new THREE.Quaternion()).premultiply(q); arm.quaternion.copy(pq.invert().multiply(w)); lad.root.updateMatrixWorld(true); return lad.J['hand' + k].getWorldPosition(p);
 }
-// Pip's arms are short and his head is wide, so the pose was solved for clearance: [string at rest, full draw]. He turns side-on and
+// Lad's arms are short and his head is wide, so the pose was solved for clearance: [string at rest, full draw]. He turns side-on and
 // pushes the bow out while he pulls. yaw: turn of the body, cant: lean of the bow away from his face, lean / tip: spine
 export const AIM = { yaw: [-1.162, -1.622], hand: [[-0.2, 0.7, 0.569], [-0.3, 0.7, 0.663]], cant: [0.41, 0.33], lean: [0.391, 0.344], tip: [-0.131, 0], look: [0.05, -0.5, -0.08], palm: 0.095, rollR: 1.2, rollL: -1.1 };
 const FACE = 1.25; // the whole scene is turned so his chest, face and bow are seen from the front
 function buildAim() {
-  const g = new THREE.Group(), pip = makePip(), bow = weapon(); const turn = new THREE.Group(); turn.rotation.y = FACE; g.add(turn); turn.add(pip.root, bow); const shot = arrow(); shot.name = 'shot'; turn.add(shot); Object.assign(g.userData, { turn, pip, bow, shot }); return g;
+  const g = new THREE.Group(), lad = makeLad(), bow = weapon(); const turn = new THREE.Group(); turn.rotation.y = FACE; g.add(turn); turn.add(lad.root, bow); const shot = arrow(); shot.name = 'shot'; turn.add(shot); Object.assign(g.userData, { turn, lad, bow, shot }); return g;
 }
 const LOOP = 3.2;
 function animAim(g, t, { anim = 'shoot', dt = 1 / 60 } = {}) {
-  const { turn, pip, bow, shot } = g.userData; g.remove(turn); turn.rotation.y = 0; // work out the pose square to the world, then turn it
-  const J = pip.joints, u = anim === 'shoot' ? t % LOOP : 1.2, A = AIM;
+  const { turn, lad, bow, shot } = g.userData; g.remove(turn); turn.rotation.y = 0; // work out the pose square to the world, then turn it
+  const J = lad.joints, u = anim === 'shoot' ? t % LOOP : 1.2, A = AIM;
   // 0 nocked, 0.25-1.0 draw, hold to 1.5, let go, 1.95 the hand goes down for a new arrow, 2.3 comes up with it, 2.95 nocked
   const k = u < 1.5 ? K.ease(clamp((u - 0.25) / 0.75, 0, 1)) : 0, since = u - 1.5, ring = since > 0 ? 0.045 * Math.exp(-since * 7) * Math.sin(since * 62) : 0, kick = since > 0 ? Math.exp(-since * 6) * Math.min(1, since * 30) : 0;
   const f = u < 1.5 ? k : 1 - K.ease(clamp((u - 1.85) / 0.75, 0, 1)), X = (q) => mix(q[0], q[1], f), yaw = X(A.yaw), qy = (a) => new THREE.Quaternion().setFromAxisAngle(K.Y, a);
-  pip.pose(t, 'stand', dt); const br = Math.sin(t / LOOP * TAU) * 0.003;
+  lad.pose(t, 'stand', dt); const br = Math.sin(t / LOOP * TAU) * 0.003;
   J.hips.rotation.set(0, yaw * 0.35, 0); // the lean is toward the target, whatever way the hips face
   J.spine.quaternion.copy(qy(-yaw * 0.35)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(X(A.lean), 0, X(A.tip)))).multiply(qy(yaw));
-  J.legL.rotation.set(0.12, 0, -0.14); J.legR.rotation.set(-0.12, 0, 0.14); J.footL.rotation.set(-0.12, -0.1, 0.14); J.footR.rotation.set(0.12, 0.3, -0.14); pip.root.updateMatrixWorld(true);
+  J.legL.rotation.set(0.12, 0, -0.14); J.legR.rotation.set(-0.12, 0, 0.14); J.footL.rotation.set(-0.12, -0.1, 0.14); J.footR.rotation.set(0.12, 0.3, -0.14); lad.root.updateMatrixWorld(true);
   // the head faces the target on its own, with a small tilt over the arrow
-  J.head.quaternion.copy(J.spine.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...A.look)))); pip.root.updateMatrixWorld(true);
-  const palm = grab(pip, 'R', V3(X(A.hand.map((q) => q[0])), X(A.hand.map((q) => q[1])) + br, X(A.hand.map((q) => q[2]))), A.rollR);
+  J.head.quaternion.copy(J.spine.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...A.look)))); lad.root.updateMatrixWorld(true);
+  const palm = grab(lad, 'R', V3(X(A.hand.map((q) => q[0])), X(A.hand.map((q) => q[1])) + br, X(A.hand.map((q) => q[2]))), A.rollR);
   const reload = u > 2.25, z = bow.userData.setDraw(k, { arrow: u < 1.5 || reload, ring }), aside = Math.atan2(NOCK_X - ARROW_X, -z); // the arrow points at the target, so the bow turns a little
   bow.position.copy(palm); bow.rotation.set(-kick * 0.07, aside, X(A.cant), 'ZYX'); bow.updateMatrixWorld(true);
   const P = A.palm, load = bow.userData.load, onString = V3(NOCK_X, ARROW_Y, z - P).applyMatrix4(bow.matrixWorld), back = V3(NOCK_X, ARROW_Y, bow.userData.z0 - DRAW - P).applyMatrix4(bow.matrixWorld), hip = V3(-0.5, 0.52, 0.02);
   let hand = onString; if (since > 0) { const a = K.ease(clamp(since / 0.12, 0, 1)), b = K.ease(clamp((u - 1.8) / 0.42, 0, 1)), c = K.ease(clamp((u - 2.32) / 0.6, 0, 1)); hand = back.clone().lerp(back.clone().add(V3(-0.05, 0.02, -0.04)), a).lerp(hip, b).lerp(onString, c);
     if (reload) { const pop = K.ease(clamp((u - 2.25) / 0.14, 0, 1)), n = bow.worldToLocal(hand.clone()); load.scale.setScalar(Math.max(0.01, pop)); load.rotation.set(mix(0.2, 0, c), mix(-0.7, 0, c), 0, 'YXZ'); load.position.copy(n).add(V3(0, 0, P).applyEuler(load.rotation)); } }
-  grab(pip, 'L', hand, A.rollL);
+  grab(lad, 'L', hand, A.rollL);
   // the loosed arrow
   const fly = since > 0 && since < 0.3; shot.visible = fly; if (fly) { const p = V3(ARROW_X, ARROW_Y, bow.userData.z0 + ARROW_LEN / 2).applyMatrix4(bow.matrixWorld); shot.position.set(p.x, p.y - 0.12, p.z + since * 14); }
   turn.rotation.y = FACE; g.add(turn); g.updateMatrixWorld(true);
 }
 
-const HELD = [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged by the bow" }];
+const HELD = [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unchanged by the bow" }];
 export default {
   id: 'gear_base_bow', label: 'Bow', family: 'Weapons', old: 'gear_base_bow',
   blurb: 'A thick wooden bow with a leather grip, and a stout arrow with red fins.',

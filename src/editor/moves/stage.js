@@ -1,4 +1,4 @@
-// The little stage of Pip's moves menu: a real play World (same controller, model and pieces as a level) on its own small canvas, with a
+// The little stage of Lad's moves menu: a real play World (same controller, model and pieces as a level) on its own small canvas, with a
 // script pressing the buttons. So what the menu shows is what the level will do, follow-ups and jump sizes included.
 //
 //   const st = await createStage(canvas, app)     // loads the play chunk and the few pieces it needs
@@ -14,8 +14,8 @@ import { kit } from '../../gfx/meshkit.js';
 
 let pid = 0;
 const P = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: 'mv' + pid++, type, pos, rot: 0, yaw: 0, scale, props });
-const slab = (x, z, w, d, top = 0, h = 1) => P('ground_slab', [x, top - h, z], [w / 8, h, d / 8]);
-// Pip starts at z = 0 and goes toward +z (to the right in the side view)
+const slab = (x, z, w, d, top = 0, h = 1) => P('terrain_block', [x, top - h, z], [w / 8, h, d / 8]);
+// Lad starts at z = 0 and goes toward +z (to the right in the side view)
 const SETS = {
   flat: () => [slab(0, 34, 8, 120)],
   walls: () => [slab(0, 6, 10, 30), slab(0, 9.4, 8, 3, 12, 12), slab(0, 2.2, 8, 3, 12, 9.4)],
@@ -75,8 +75,7 @@ export const SHOWS = {
   wallKick: { set: 'walls', *run(a) { yield* TAKEOFF.wallKick(a); a.up('jump'); for (let k = 0; k < 3; k++) { const s = k % 2 ? -1 : 1; yield* a.until(() => a.p.controlLock <= 0, 0.4); a.go(-s); yield* a.until(() => a.p.wallT < 0.05 && a.p.controlLock <= 0, 1); a.up('jump'); yield; a.hold('jump'); yield* a.wait(0.1); } yield* a.wait(0.5); a.allUp(); yield* land(a); } },
   ledgeGrab: { set: 'ledge', *run(a) { yield* runUp(a, 0.42); yield* hop(a); yield* a.until(() => a.p.state === 'ledge', 1.4); a.up('jump'); a.go(0); yield* a.wait(0.6); a.go(1); yield* a.wait(0.9); a.allUp(); yield* a.wait(0.5); } },
   climb: { set: 'climb', *run(a) { a.go(1); yield* a.wait(3); a.allUp(); yield* a.wait(0.4); } },
-  run: { set: 'flat', *run(a) { a.go(1); yield* a.wait(0.5); a.hold('run'); yield* a.wait(1.1); a.up('run'); a.go(0); yield* a.wait(0.6); } },
-  doubleTapRun: { set: 'flat', *run(a) { yield* a.wait(0.3); a.go(1); yield* a.wait(0.07); a.go(0); yield* a.wait(0.08); a.go(1); a.hold('run'); yield* a.wait(1.2); a.allUp(); yield* a.wait(0.6); } },
+  run: { set: 'flat', *run(a) { yield* a.wait(0.3); a.go(1); yield* a.wait(0.07); a.go(0); yield* a.wait(0.08); a.go(1); a.hold('run'); yield* a.wait(1.2); a.allUp(); yield* a.wait(0.6); } },
   punch: { set: 'flat', *run(a) { for (let k = 0; k < 2; k++) { yield* a.wait(0.5); a.tap('attack'); } yield* a.wait(0.7); } },
   punchCombo: { set: 'flat', *run(a) { yield* a.wait(0.35); for (let k = 0; k < 3; k++) { a.tap('attack'); yield* a.wait(0.22); } yield* a.wait(0.8); } },
   airPunch: { set: 'flat', *run(a) { yield* TAKEOFF.jump(a); yield* a.wait(0.12); a.tap('attack'); yield* a.wait(0.2); a.tap('attack'); yield* land(a); } },
@@ -88,7 +87,7 @@ export const SHOWS = {
   swimDash: { set: 'pool', *run(a) { a.go(1); yield* a.wait(0.9); a.hold('crouch'); yield* a.wait(0.8); a.up('crouch'); a.spin(); yield* a.wait(1.2); a.allUp(); yield* a.wait(0.3); } },
 };
 // the moment a move looks most like itself: [controller state or a test, frames after it starts]
-const SHOT = { run: [(p) => p.sprinting, 12], doubleTapRun: [(p) => p.sprinting, 4], punch: [(p) => !!p.punch, 5], punchCombo: [(p) => p.punch?.n === 3, 8], airPunch: [(p) => !!p.punch && !p.grounded, 5], weaponSpin: [(p) => p.state === 'spin' && !!p.loadout?.wantsAttack?.(), 9], jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
+const SHOT = { run: [(p) => p.sprinting, 12], punch: [(p) => !!p.punch, 5], punchCombo: [(p) => p.punch?.n === 3, 8], airPunch: [(p) => !!p.punch && !p.grounded, 5], weaponSpin: [(p) => p.state === 'spin' && !!p.loadout?.wantsAttack?.(), 9], jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
   airSpin: ['airspin', 5], dive: ['dive', 9], groundPound: ['pound', 12], poundJump: ['poundjump', 14], twirl: ['twirl', 20], spin: ['spin', 6], wallKick: ['walljump', 5], ledgeGrab: ['ledge', 14], climb: ['ladder', 30], climbLeap: [(p) => p.state !== 'ladder' && !p.grounded && p.pos.y > 1.5, 7],
   swimDash: ['swim', 112], waterJump: [(p) => p.state !== 'swim' && p.pos.z > 6 && p.vel.y > 2, 7] };
 const FROM_RUN = {
@@ -103,7 +102,7 @@ const NEXT_RUN = {
   *airSpin(a) { a.spin(); }, *punch(a) { a.tap('attack'); }, *dive(a) { a.tap('action'); }, *groundPound(a) { a.tap('crouch'); }, *airJump(a) { a.p.airJumpsLeft = Math.max(1, a.p.airJumpsLeft); a.tap('jump'); }, *rollout(a) { a.tap('jump'); },
   *wallKick(a) { yield* a.until(() => a.p.wallT < 0.05, 1.2); yield; a.tap('jump'); yield* a.wait(0.1); a.go(a.dir ? 1 : -1); }, *ledgeGrab(a) { yield* a.until(() => a.p.state === 'ledge', 1.2); yield* a.wait(0.5); },
 };
-// kicks and grabs need a wall right where the first move takes Pip: `meets` has the stage fly it once in the open and build one there
+// kicks and grabs need a wall right where the first move takes Lad: `meets` has the stage fly it once in the open and build one there
 function follow(from, next) {
   const meets = next === 'wallKick' ? 'wall' : next === 'ledgeGrab' ? 'ledge' : null;
   return { set: from === 'wallKick' ? 'wall' : 'flat', meets, *run(a) { yield* FROM_RUN[from](a); a.mark(); yield* NEXT_RUN[next](a); yield* land(a); } };
@@ -112,7 +111,7 @@ export function rulerShow(key) { return { set: key === 'wallKick' ? 'wall' : 'fl
 export const showOf = (id) => (id.startsWith('ruler:') ? rulerShow(id.slice(6)) : id.includes('>') ? (([f, n]) => (FROM_RUN[f] && NEXT_RUN[n] ? follow(f, n) : null))(id.split('>')) : SHOWS[id] || null);
 
 // ---------------------------------------------------------------- the stage
-export async function createStage(canvas, app) {
+export async function createStage(canvas, app, who = 'lad') { // who: which hero shows the moves
   await app.loadPlay(); const { World } = await import('../../play/bundle.js');
   await registry.ensureFor({ version: 1, parts: Object.values(SETS).flatMap((f) => f()) });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -131,7 +130,7 @@ export async function createStage(canvas, app) {
   function build() {
     const parts = SETS[show.set](); makeWorld(parts); take = null;
     if (!show.ruler && !show.meets) return;
-    rehearse(); // a silent run in the open: where does the move take Pip?
+    rehearse(); // a silent run in the open: where does the move take Lad?
     if (show.ruler) { const s = trail.at(-1).s; let k = trail.length - 1; while (k > 0 && trail[k - 1].s === s) k--; take = trail[Math.max(0, k - 1)]; restart(); return; }
     const at = trail.length, side = Math.sign(api.p.vel.z) || (api.dir ? -1 : 1); for (let n = 0; n < 200 && !api.p.grounded; n++) { world.update(1 / 60); note(); }
     const air = trail.slice(at).filter((q) => !q.g); if (!air.length) { restart(); return; }
@@ -145,7 +144,7 @@ export async function createStage(canvas, app) {
   function rehearse() { let n = 0; while (!marked && n++ < 500) tick(); }
   function makeWorld(parts) {
     world?.dispose(); while (scene.children.length > 3) scene.remove(scene.children[3]);
-    world = new World({ version: 1, name: 'moves', settings: { killY: -30, music: false, gravity: level.gravity }, parts: [P('start', [0, 0.02, 0]), ...parts], ext: { player: { ...level.moveset, obstruction: 'opaque' } } },
+    world = new World({ version: 1, name: 'moves', settings: { killY: -30, music: false, gravity: level.gravity }, parts: [P('start', [0, 0.02, 0], [1, 1, 1], { who }), ...parts], ext: { player: { ...level.moveset, obstruction: 'opaque' } } },
       { scene, camera: dummy, dom: null, registry, kit, sfx: { play() {}, setListener() {}, stop() {}, loop() { return null; } }, particles: { burst() {} }, fixedStep: true });
     const own = world.input; input = scripted(own); try { own.dispose?.(); } catch (e) {} world._ownInput = null; world.input = world.ctx.input = input; api.i = input;
     api.p = world.player; world.player.yaw = 0; restart();
@@ -169,7 +168,7 @@ export async function createStage(canvas, app) {
     if (w !== W || h !== H) { W = w; H = h; renderer.setSize(w, h, false); follow.aspect = w / h; follow.updateProjectionMatrix(); }
     return true;
   }
-  function aim() { // the camera glides after Pip, quicker the further he gets
+  function aim() { // the camera glides after Lad, quicker the further he gets
     const p = api.p.pos; eye.set(0, Math.max(0.9, p.y * 0.8 + 0.9), p.z + 0.6); const k = fresh ? 1 : Math.min(0.5, 0.1 + look.distanceTo(eye) * 0.08); look.lerp(eye, k); fresh = false;
   }
   function draw() {

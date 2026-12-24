@@ -189,6 +189,7 @@ export function installShadowShading() {
   if (!C.lights_fragment_begin.includes(line) || !C.lights_toon_pars_fragment.includes('vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;')) { console.warn('installShadowShading: three.js shader chunks changed; facing-shadow patch skipped'); return; }
   C.lights_fragment_begin = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef TB_TOON_SUN\n\t\ttbSunLit = -1.0;\n\t\t#endif').replace(line, `{
 			float tbVis = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, 1.0, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
+			if ( receiveShadow ) tbVis = mix( tbVis, 1.0, smoothstep( 0.86, 1.0, length( vDirectionalShadowCoord[ i ].xy * 2.0 - 1.0 ) ) ); // shadows thin out toward the edge of the map, never a straight cut
 			if ( receiveShadow ) tbVis *= smoothstep( 0.0, 0.06, dot( geometryNormal, directLight.direction ) );
 			#ifdef TB_TOON_SUN
 			if ( receiveShadow ) tbSunLit = tbVis;

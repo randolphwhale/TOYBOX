@@ -4,6 +4,11 @@ import {FURNITURE_VERSION} from '../systems/furniture.js';
 export const currentRoom=l=>l?.ext?.atlas?.current||'main';
 export const rooms=l=>Array.isArray(l?.ext?.atlas?.rooms)?l.ext.atlas.rooms:[];
 export const room=(l,id=currentRoom(l))=>rooms(l).find(r=>r.id===id);
+// who the player is here: 'lad' or 'lass'. An area that does not say follows the level's main area, so nobody changes on the way through a door
+export function whoPlays(l){
+ const says=parts=>parts?.find(p=>p?.type==='start')?.props?.who,main=room(l,'main')||rooms(l)[0];
+ return says(l?.parts)||says(main?.level?.parts)||'lad';
+}
 export function atlas(l){
  l.ext ||= {};
  return l.ext.atlas ||= {current:'main',entry:'main',rooms:[{id:'main',label:'Main area'}]};
@@ -83,7 +88,7 @@ export function roomLinks(l){
  if(!room(l,start))issues.push('Choose an existing start area.');
  for(const r of list){
    const parts=body(r)?.parts||[];
-   if(!parts.some(p=>p.type==='start'))issues.push(r.label+' needs a Start.');
+   if(!parts.some(p=>p.type==='start'))issues.push(r.label+' needs Lad.');
    for(const p of parts){
      const t=p.type==='hub_portal'?p.props?.showcase:p.props?.target;
      if(p.type.startsWith('gateway_')&&!t)issues.push(r.label+' has an unlinked gateway.');

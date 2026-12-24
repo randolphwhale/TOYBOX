@@ -171,12 +171,28 @@ export class CameraRig {
       }
     }
     this.autoRate = 0; this._ar.v = 0; this.clipDist = this.M.dist; this._cd.v = 0; this.clearT = 1; this.squeeze = 0; this.recentreTw = null;
-    this.inputYaw = this.yaw; this._hold = 0; this.initialized = true; this.lookOff.yaw = this.lookOff.pitch = 0;
+    this.inputYaw = this.yaw; this._hold = 0; this._grip = null; this.initialized = true; this.lookOff.yaw = this.lookOff.pitch = 0;
     this._cutBlend = null; this.crampYaw = 0; this._crampT = 0;
     this._secT = 0; this._secrets(0, p);
     this._compose(0, p, this.volumes.out, true);
   }
   // ---------------------------------------------------------------- input
+  // the ground's own directions were turned under the camera (gravity.js): every remembered heading goes along
+  turnFrame(by) {
+    this.yaw = wrap(this.yaw + by); this.inputYaw = wrap(this.inputYaw + by);
+    if (this.recentreTw) { this.recentreTw.y0 += by; this.recentreTw.y1 += by; }
+    if (this._yawVPrev != null) this._yawVPrev += by;
+  }
+  // the way the held stick or keys lead now, on the ground's own plane (null when nothing is held)
+  pushing(input) {
+    const m = input?.move; if (!m || Math.hypot(+m.x || 0, +m.z || 0) <= 0.1) return null;
+    const a = this.inputYaw - Math.atan2(m.x, m.z); return new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+  }
+  // keep it leading along `way` until it is let go or pushed another way, whatever the camera shows
+  holdPush(input, way) {
+    const s = Math.atan2(input.move.x, input.move.z), off = wrap(Math.atan2(way.x, way.z) + s - this.yaw);
+    this._grip = Math.abs(off) > 0.02 ? { s, off } : null; this.inputYaw = wrap(this.yaw + off);
+  }
   _readLook(input, dt) {
     // v3 Input (src/play/Input.js) already applies sensitivity + invert to lookMouse / lookKeys / lookPad: never twice.
     // A legacy input (only look {dx,dy}) gets the camera settings applied here.
@@ -409,7 +425,9 @@ export class CameraRig {
   _controlHold(dt, input, yawPrev, V) {
     const m = input?.move, held = !!m && Math.hypot(+m.x || 0, +m.z || 0) > 0.1;
     const topId = V.top?.id || 0, shotChange = topId !== this._lastTop; this._lastTop = topId;
+    if (this._grip && (!held || Math.abs(wrap(Math.atan2(m.x, m.z) - this._grip.s)) > 0.35)) this._grip = null;
     if (!held) { this._hold = 0; this._holdEase = 0; this.inputYaw = this.yaw; return; }
+    if (this._grip) { this.inputYaw = wrap(this.yaw + this._grip.off); return; }
     const bigOwn = V.yawOwn && Math.abs(wrap(V.yawOwn.yaw - yawPrev)) > 30 * DEG;
     if ((shotChange && (V.cut || V.pose || V.poseFrom || bigOwn)) || Math.abs(wrap(this.yaw - yawPrev)) > 30 * DEG) this._hold = 0.6; // inputYaw keeps last frame's frame
     if (this._hold > 0) { this._hold -= dt; if (this._hold <= 0) { this._holdEase = 0.3; this._iy.v = 0; } return; }
@@ -435,7 +453,8 @@ export class CameraRig {
     }
     if (M.chase === 'climb') {
       const ck = p.climb?.kind || p.climbKind || p.state; if (ck === 'pole') return 0;
-      const ny = p.climb?.normal ? Math.atan2(-p.climb.normal.x, -p.climb.normal.z) : p.yaw;
+      const n = p.climb?.normal; if (n && Math.hypot(n.x, n.z) < 0.01) return 0; // hanging under bars there is no wall to face: turning by itself would steer the held key in circles
+      const ny = n ? Math.atan2(-n.x, -n.z) : p.yaw;
       let turn = wrap(ny - this.yaw);
       // A net can be viewed through either face. Crossing the mesh must
       // not drive an automatic half-turn, which would also steer the
@@ -962,7 +981,7 @@ export class CameraRig {
     // patch the materials of meshes that are not kit-shaded (once per material; kit / static-batch ones already are)
     if ((this._sweepT -= dt) <= 0) { this._sweepT = 1.5; try { fade.sweep(this.ctx.scene || this.ctx.world?.root || this.camera?.parent); } catch (e) { /* ignore */ } }
     const never = this.limits?.seeThrough === 'never';
-    // A board in front of Pip must stay readable from its other side.
+    // A board in front of Lad must stay readable from its other side.
     // Restore the usual x-ray policy as soon as the reader lets go.
     const reading = this.readView && !this.readView.cancelled;
     const silWant = this.settings.silhouette !== false && !never && !reading;

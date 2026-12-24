@@ -1,7 +1,7 @@
+import { pressHere } from '../../input/pressPrompt.js';
 import { movementGuide } from './movementGuide.js';
 // S2. Mount / craft meters, context-sensitive control hints, "New toys!" unlock card, token progress chip, slow-time tint.
 import { h } from '../../editor/dom.js';
-import { sizedName } from '../../parts/sizes.js';
 import { icon } from '../../editor/icons.js';
 import { getFranchise } from '../../core/constants.js';
 import { TIER_NAMES } from '../../core/Collection.js';
@@ -58,8 +58,8 @@ export class Meters {
 
 // ---------------------------------------------------------------- hints (context strip, controls.md 7)
 // Bottom-left glyph + verb pairs for the current context. A strip appears when the context changes (mounting, climbing, swimming,
-// carrying, a new weapon, a spell deck) and fades 4.5 s later; the pause card always lists the same verbs. A ride prompt next to a mount stays
-// while you stand there (it is a prompt, not a reminder). Every key comes from input/glyphs.js (scheme + rebinding aware).
+// carrying, a new weapon, a spell deck) and fades 4.5 s later; the pause card always lists the same verbs. The Ride prompt next to a mount
+// stands over the mount like every other prompt (input/pressPrompt.js). Every key comes from input/glyphs.js (scheme + rebinding aware).
 const STRIP_SECS = 4.5;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
 const bound = (a, context = 'foot') => { try { return !glyphInfo(a, { context }).unbound; } catch (e) { return true; } };
@@ -88,7 +88,6 @@ export class Hints {
     }
     const gameContext=guide?.context || 'foot';
     const key=a=>G(a,gameContext);
-    if (this.nearMount) rows.push(['ride persist', 'near', `${key('action')} ${this.nearMount.isCraft ? 'Fly' : 'Ride'} ${sizedName(this.nearMount.def, this.nearMount.part, this.nearMount.rec?.label || this.nearMount.def?.label) || ''}`.trim()]);
     if (lo?.carry?.item) rows.push(['', 'carry', `${key('attack')} throw (hold: far)${DOT}${key('action')} put down`]);
     else if (eq?.active) {
       const rec = eq.activeRec || ctx.registry?.getWeapon?.(eq.active);
@@ -102,6 +101,7 @@ export class Hints {
     const ctx = this.ctx; if (!ctx) return; const p = ctx.player; if (!p) return;
     this.t += dt; this.scanT -= dt;
     if (this.scanT <= 0) { this.scanT = 0.25; this.nearMount = null; if (!p.mounted && !p.dead) { try { const l = ctx.world?.entitiesInRadius?.(p.pos, 2.6, (e) => e.mountable && e.alive !== false && e !== p) || []; this.nearMount = l[0] || null; } catch (e) {} } }
+    if (this.nearMount && !p.mounted && !p.dead) pressHere(ctx, this.nearMount, this.nearMount.isCraft ? 'Fly' : 'Ride', this.nearMount.bubbleY ?? (this.nearMount.body?.height || 1.4) + 0.5);
     const t = now(); const rows = this.rows(); const live = new Set();
     const shown = [];
     for (const [cls, key, html] of rows) {

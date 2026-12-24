@@ -1,4 +1,4 @@
-// Things in the world Pip can use with the interact key: sit on it, lie down on it, read it. None of this knows about furniture
+// Things in the world Lad can use with the interact key: sit on it, lie down on it, read it. None of this knows about furniture
 // or the home system, so any piece can have it. World calls attachFixtures(entity, ctx) for every entity it registers.
 //
 // A part def opts in with plain data:
@@ -96,9 +96,9 @@ export function attachFixtures(ent, ctx) {
   if (typeof ent.fixtures === 'function') ent.fixtures(ctx); // a piece with uses of its own adds them here
   if (!(def.seat || def.bed || def.books)) return;
   const list = ent._fixtures = [];
-  if (def.books && isReadable(ent.part)) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: () => readLabel(ent), act: () => readBooks(ent, ctx) }));
+  if (def.books && isReadable(ent.part)) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: 'Read', act: () => readBooks(ent, ctx) }));
   if (def.seat && P(ent).canSit !== false) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: 'Sit', act: () => sitOn(ent, ctx) }));
-  if (def.bed && P(ent).sleepable === true) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: spec(def.bed).hours ? 'Take a nap' : 'Sleep', act: () => sleepOn(ent, ctx) }));
+  if (def.bed && P(ent).sleepable === true) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: spec(def.bed).hours ? 'Nap' : 'Sleep', act: () => sleepOn(ent, ctx) }));
 }
 
 // ------------------------------------------------------------------ resting places
@@ -135,7 +135,7 @@ function bedOf(ent) {
 }
 // A resting place is a ride that never moves: the hero controller already knows how to hold the hero on one, let go of them on
 // death and respawn, and keep them on it when it moves or turns. isSeat lets the few places that care tell it from a vehicle.
-const DROP = { seat: 0.2, sleep: 0.27 }; // from the surface down to the feet of the pose, at Pip's normal size
+const DROP = { seat: 0.2, sleep: 0.27 }; // from the surface down to the feet of the pose, at Lad's normal size
 function makeRest(ent, ctx, at, pose) {
   const rest = {
     isSeat: true, mountable: true, entity: ent, part: null, riderPose: pose, seatOffset: [0, 0, 0], colliders: ent.colliders, vel: { x: 0, y: 0, z: 0 },
@@ -238,9 +238,6 @@ function fadeTo(ctx, v) {
 }
 
 // ------------------------------------------------------------------ reading
-const readLabel = (ent) => { const l = booksOf(ent.part).filter(hasContent); return l.length === 1 ? `Read “${short(bookTitle(l[0]))}”` : 'Look at the books'; };
-const short = (s) => (s.length > 34 ? s.slice(0, 32).trimEnd() + '…' : s);
-export { readLabel };
 export function readBooks(ent, ctx) {
   const sys = fixtureSystem(ctx); if (sys.open || sys.loading) return false;
   const books = booksOf(ent.part).filter(hasContent); if (!books.length) return false;

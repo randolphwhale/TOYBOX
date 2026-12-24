@@ -30,5 +30,5 @@ export default {
     { type: 'cylinder', size: [0.98, 0.24], pos: [0, 0, 0], note: 'solid foot' }, { type: 'cylinder', size: [1.02, 0.4], pos: [0, 0.27, 0], bouncy: true, note: 'rubber ring, knocks you away' },
     { type: 'cylinder', size: [1.0, 0.4], pos: [0, 0.72, 0], bouncy: true, note: 'cap' }, { type: 'cylinder', size: [0.74, 0.15], pos: [0, 1.12, 0], bouncy: true, note: 'top of the cap, bounces you up; a ground pound bounces higher' },
   ],
-  notes: 'A pinball bumper with one fat rubber ring and its points painted on top. Bump it from any side and it squashes, the button flashes and you are knocked away for points. Landing on the cap bounces Pip up, and a ground pound bounces higher.',
+  notes: 'A pinball bumper with one fat rubber ring and its points painted on top. Bump it from any side and it squashes, the button flashes and you are knocked away for points. Landing on the cap bounces Lad up, and a ground pound bounces higher.',
 };

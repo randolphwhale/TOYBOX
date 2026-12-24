@@ -1,7 +1,7 @@
 // Slingshot: a fat, smooth, symmetrical Y of painted wood, one wide red rubber band, one leather pouch. Its shot is a plain round ball.
 // Weapon space: metres, the origin is the middle of the fist, it shoots along +Z, the pouch is pulled toward -Z.
 import * as K from '../kit.js';
-import { makePip, PIP_SCALE } from '../pip.js';
+import { makeLad, LAD_SCALE } from '../lad.js';
 const { V3, THREE, sstep, mix, clamp, TAU } = K;
 const WOOD = '#bd7d3e', DARK = '#6b3a17', LIGHT = '#ffdf9c', RED = '#e8453f', LEATHER = '#7a4526', BALL = '#b4c5e6';
 
@@ -86,35 +86,35 @@ export function weapon() {
 function buildField() { const M = new K.Model('gear_base_slingshot'), f = M.joint('float', null, [0, 0.74, 0]), w = weapon(); w.scale.setScalar(1.2); w.position.y = -0.13; w.rotation.z = -0.14; f.add(w); return M.root; }
 const animField = (g, t) => { const f = g.userData.model.rest().float; f.position.y += 0.035 * Math.sin(t * 2.2); f.rotation.y = t * 1.1; };
 
-// ---------- view 1: Pip aims
-const LOOP = 2.6, L1 = 0.11 * PIP_SCALE, L2 = 0.1 * PIP_SCALE, PALM = 0.108 * 0.92 * PIP_SCALE, AIM = V3(0, 0, 1), DOWN = V3(0, -1, 0);
+// ---------- view 1: Lad aims
+const LOOP = 2.6, L1 = 0.11 * LAD_SCALE, L2 = 0.1 * LAD_SCALE, PALM = 0.108 * 0.92 * LAD_SCALE, AIM = V3(0, 0, 1), DOWN = V3(0, -1, 0);
 const wobble = (s) => (s < 0 ? 0 : Math.exp(-s * 7) * Math.sin(s * 30));
-// Hand to a place with a bent elbow: palm on `at`, fingers along `dir`, thumb toward `thumb`. pip.reach does it when the arm is straight.
-function grip(pip, k, at, dir, thumb, pole) {
-  const J = pip.joints, arm = J['arm' + k], fore = J['fore' + k], hand = J['hand' + k], S = V3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion();
-  pip.root.updateMatrixWorld(true); arm.getWorldPosition(S); const wrist = at.clone().addScaledVector(dir, -PALM), d = wrist.clone().sub(S), len = d.length(), D = clamp(len, 0.06, L1 + L2 - 0.0005); d.normalize();
-  pip.reach(k, S.clone().addScaledVector(d, 1)); const c = clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1), side = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), e = d.clone().multiplyScalar(c).addScaledVector(side, Math.sqrt(1 - c * c));
+// Hand to a place with a bent elbow: palm on `at`, fingers along `dir`, thumb toward `thumb`. lad.reach does it when the arm is straight.
+function grip(lad, k, at, dir, thumb, pole) {
+  const J = lad.joints, arm = J['arm' + k], fore = J['fore' + k], hand = J['hand' + k], S = V3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion();
+  lad.root.updateMatrixWorld(true); arm.getWorldPosition(S); const wrist = at.clone().addScaledVector(dir, -PALM), d = wrist.clone().sub(S), len = d.length(), D = clamp(len, 0.06, L1 + L2 - 0.0005); d.normalize();
+  lad.reach(k, S.clone().addScaledVector(d, 1)); const c = clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1), side = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), e = d.clone().multiplyScalar(c).addScaledVector(side, Math.sqrt(1 - c * c));
   const put = (b, way) => { b.parent.getWorldQuaternion(qp).invert(); b.quaternion.copy(q.setFromUnitVectors(DOWN, way.clone().applyQuaternion(qp))); b.updateMatrixWorld(true); };
   put(arm, e); const E = S.clone().addScaledVector(e, L1), W = S.clone().addScaledVector(d, D); put(fore, W.clone().sub(E).normalize());
   const y = dir.clone().negate(), z = thumb.clone().addScaledVector(y, -thumb.dot(y)).normalize(), x = y.clone().cross(z); q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); hand.parent.getWorldQuaternion(qp).invert(); hand.quaternion.copy(qp.multiply(q)); hand.updateMatrixWorld(true);
   return len - D; // how far short the arm fell
 }
 function buildAim() {
-  const g = new THREE.Group(), pip = makePip(), w = weapon(), shot = new THREE.Group(); shot.add(pebble(), trail()); g.add(pip.root, w, shot); Object.assign(g.userData, { pip, w, shot }); return g;
+  const g = new THREE.Group(), lad = makeLad(), w = weapon(), shot = new THREE.Group(); shot.add(pebble(), trail()); g.add(lad.root, w, shot); Object.assign(g.userData, { lad, w, shot }); return g;
 }
 const CANT = 0.95, YAW = -0.42, GRAB = 0.1; // the fork is tipped over, so the pull runs under his chin; GRAB: palm behind the pouch
 function animAim(g, t, { anim = 'shoot', dt = 1 / 60 } = {}) {
-  const { pip, w, shot } = g.userData, J = pip.joints, u = anim === 'shoot' ? t % LOOP : 0, REL = 1.35;
+  const { lad, w, shot } = g.userData, J = lad.joints, u = anim === 'shoot' ? t % LOOP : 0, REL = 1.35;
   const full = K.ease(clamp((u - 0.25) / 0.8, 0, 1)), s = u - REL, k = s < 0 ? full : clamp(1 - s / 0.05, 0, 1), relax = K.ease(clamp((s - 0.35) / 0.6, 0, 1)), turn = s < 0 ? full : 1 - relax, kick = s > 0 ? Math.exp(-s * 9) * Math.sin(Math.min(s * 22, Math.PI)) : 0;
-  pip.root.rotation.y = YAW; pip.pose(t, 'stand', dt); J.hips.rotation.set(0, 0, 0); const yaw = YAW + mix(-0.02, -0.62, turn); J.spine.rotation.set(0.02, yaw - YAW, 0); J.head.rotation.set(-0.02 - kick * 0.1, -yaw - 0.06 * turn, mix(0, 0.07, turn)); pip.root.updateMatrixWorld(true);
+  lad.root.rotation.y = YAW; lad.pose(t, 'stand', dt); J.hips.rotation.set(0, 0, 0); const yaw = YAW + mix(-0.02, -0.62, turn); J.spine.rotation.set(0.02, yaw - YAW, 0); J.head.rotation.set(-0.02 - kick * 0.1, -yaw - 0.06 * turn, mix(0, 0.07, turn)); lad.root.updateMatrixWorld(true);
   // the slingshot hand: straight out from the right shoulder
   const R = V3(); J.armR.getWorldPosition(R); const hx = mix(0.06, 0.02, turn), hy = 0.67 + kick * 0.05, reach = L1 + L2 + PALM - 0.004, at = V3(hx, hy, R.z + Math.sqrt(reach ** 2 - (hx - R.x) ** 2 - (hy - R.y) ** 2));
-  w.position.copy(at); w.rotation.set(-kick * 0.25, 0, CANT); const up = V3(0, 1, 0).applyQuaternion(w.quaternion); grip(pip, 'R', at, at.clone().sub(R).normalize(), up, V3(0.4, -1, 0));
+  w.position.copy(at); w.rotation.set(-kick * 0.25, 0, CANT); const up = V3(0, 1, 0).applyQuaternion(w.quaternion); grip(lad, 'R', at, at.clone().sub(R).normalize(), up, V3(0.4, -1, 0));
   w.setDraw(k, { swing: s > 0.05 ? 0.09 * wobble(s - 0.05) : 0, buzz: 0.02 * wobble(s) }); w.userData.stone.visible = s < 0.03 && k > 0.02; w.updateMatrixWorld(true);
   // the pulling hand: the pouch sits in his mitten; after the shot the hand stays back for a moment, then returns to the pouch
   const held = (kk) => w.localToWorld(V3(0, TIP.y - DROP * (1 - sstep(0, 0.22, kk)), REST_Z - PULL * kk - GRAB)), L = V3(); J.armL.getWorldPosition(L);
   const to = s < 0 ? held(k) : held(1).lerp(held(0), relax); if (s > 0) to.z -= 0.05 * Math.sin(Math.min(1, s / 0.35) * Math.PI);
-  grip(pip, 'L', to, to.clone().sub(L).normalize().multiplyScalar(0.5).add(AIM).normalize(), V3(0.25, 1, 0), V3(-1, -0.5, -0.4));
+  grip(lad, 'L', to, to.clone().sub(L).normalize().multiplyScalar(0.5).add(AIM).normalize(), V3(0.25, 1, 0), V3(-1, -0.5, -0.4));
   const f = s - 0.03; shot.visible = f > 0 && f < 0.32; shot.position.copy(w.localToWorld(V3(0, TIP.y, 0))); shot.position.z += f * 8; shot.children[1].scale.z = clamp(f * 8, 0.05, 1); shot.scale.setScalar(f > 0.24 ? Math.max(0.01, 1 - (f - 0.24) / 0.08) : mix(LOADED, 1, clamp(f / 0.06, 0, 1)));
 }
 

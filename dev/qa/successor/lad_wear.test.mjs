@@ -1,0 +1,58 @@
+// Lad in clothes from the shared wardrobe (src/play/player/ladwear.js): every garment goes on, bends with him, comes off without a trace,
+// and stays affordable. Run: node dev/qa/successor/lad_wear.test.mjs
+import * as THREE from 'three';
+import { engine, log } from '../lib.mjs';
+const { kit } = await engine(), { PlayerModel } = await import('../../../src/play/PlayerModel.js'), { WARDROBE, OUTFITS } = await import('../../../src/successor/models/wardrobe/index.js');
+const { cleanWear, SLOTS, OWN } = await import('../../../src/play/player/ladwear.js');
+const { SUITS } = await import('../../../src/play/player/suits.js');
+let bad = 0, n = 0; const ok = (what, yes, extra = '') => { n++; if (!yes) bad++; log(`  ${yes ? 'ok  ' : 'FAIL'} ${what}${extra ? '  (' + extra + ')' : ''}`); };
+const errs = []; console.error = (...a) => errs.push(a.map((x) => x?.message || String(x)).join(' '));
+const pm = new PlayerModel(kit, {}), look = () => { const l = []; pm.root.traverseVisible((o) => { if (o.isMesh) l.push(o); }); return l; }, tris = () => look().reduce((t, o) => t + (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3, 0);
+const seen = () => look().map((o) => o.uuid + o.material.color.getHex()).join(), before = seen(), mats = pm.mats.length, own = tris();
+const wrong = [], black = [], heavy = [];
+for (const slot of SLOTS) for (const id in WARDROBE[slot]) {
+  pm.setOutfit({ wear: { [slot]: [id] } });
+  if (OWN[slot]?.[0] !== id && seen() === before) wrong.push(id);
+  for (const o of look()) if (!!o.material.vertexColors !== !!o.geometry.attributes.color && (o.material.vertexColors || o.geometry.attributes.color)) black.push(id);
+  if (tris() > own * 1.15) heavy.push(`${id} ${tris()}`);
+  pm.setOutfit(null); if (seen() !== before || pm.mats.length !== mats || pm.limbs.arm[0].worn?.length) wrong.push(id + ' leaves something behind');
+}
+ok('every garment goes on and comes off without a trace', !wrong.length, wrong.join()); ok('no shape loses its colours', !black.length, black.join()); ok('nobody gets much heavier than Lad himself', !heavy.length, heavy.join() || `${own} at most x1.15`);
+for (const k in OUTFITS) pm.setOutfit({ wear: OUTFITS[k] }); ok('outfits follow each other', !errs.length, errs[0]);
+
+{ // every top with every bottom: nothing comes through. Seen from all round, a loose top hides the trousers down to its hem and a tucked one stays
+  // behind the bib. A new garment that fails here needs `over` (wardrobe/parts.js), or another shape
+  const ray = new THREE.Raycaster(), T = Object.keys(WARDROBE.top), through = [], blind = [], o = new THREE.Vector3(), d = new THREE.Vector3();
+  const body = () => { const l = []; pm.torso.updateWorldMatrix(true, true); pm.torso.traverseVisible((m) => { if (m.isMesh && !(pm.wearParts.hands || []).includes(m)) l.push(m); }); return l; };
+  const views = []; for (let y = -0.12; y <= 0.42; y += 0.045) for (let a = 0; a < 24; a++) { const t = (a + 0.5) / 24 * Math.PI * 2; if (Math.abs(Math.sin(t)) < 0.75) views.push([y, t]); } // not through the arms
+  const cast = (l, only) => views.map(([y, t]) => { pm.torso.localToWorld(o.set(Math.sin(t) * 2, y, Math.cos(t) * 2)); pm.torso.localToWorld(d.set(0, y, 0)); ray.set(o, d.sub(o).normalize()); const h = ray.intersectObjects(l.filter(only), false)[0]; return h ? h.distance : 9; });
+  for (const b of Object.keys(WARDROBE.bottom)) for (const t of T) {
+    const [C1, C2] = ['#ff0000', '#00ff00'], fit = WARDROBE.top[t], isB = (m) => m.material.color.getHex() === 0x00ff00;
+    pm.setOutfit({ wear: { top: [t], bottom: [b, C2], neck: null } }); if (OWN.bottom[0] === b) continue; // his own shorts are part of the model
+    const l = body(), B = cast(l, isB), A = cast(l, (m) => !isB(m)); if (!l.some(isB)) { blind.push(b); continue; }
+    const hem = Math.min(...views.filter((v, i) => A[i] < 9 && A[i] < B[i]).map((v) => v[0])); let k = 0;
+    if (fit.over) views.forEach(([y], i) => { if (y > hem + 0.07 && B[i] < A[i] - 0.004) k++; });
+    else if (views.some(([y], i) => y > 0.09 && B[i] < 9)) views.forEach(([y], i) => { if (y > 0 && y < 0.1 && A[i] < B[i] - 0.004) k++; }); // it has a bib
+    if (k) through.push(`${t} + ${b}: ${k}`);
+  }
+  pm.setOutfit(null); ok('every top goes with all trousers: nothing comes through', !through.length && !blind.length, through.join(', ') + blind.join()); }
+
+{ // sleeves end at the wrist however far he bends
+  pm.setOutfit({ wear: { top: ['longcoat'], bottom: ['bibdungarees'] } }); const far = [];
+  for (const b of [0, 1, 2.5]) for (const s of [0.7, 1, 1.8]) for (const [kind, i] of [['arm', 0], ['arm', 1], ['leg', 0]]) { const L = pm.limbs[kind][i]; L.set(b, s); for (const w of L.worn || []) { const p = w.mesh.geometry.attributes.position, v = new THREE.Vector3(); let d = 9; for (let j = 0; j < p.count; j++) d = Math.min(d, v.fromBufferAttribute(p, j).distanceTo(L.end.position)); if (d > 0.14) far.push(`${kind} ${b} ${s}: ${d.toFixed(2)}`); } }
+  ok('sleeves and trouser legs bend with him', pm.limbs.arm[0].worn?.length > 0 && pm.limbs.leg[0].worn?.length > 0 && !far.length, far.join()); }
+{ const shows = (p) => pm.hair[p][0].visible, hat = (v) => { pm.setOutfit({ wear: { hat: v } }); return ['loose', 'pressed', 'fringe', 'top'].filter(shows).join(); };
+  ok('hair follows the hat', hat(null) === 'loose,fringe,top' && hat(['cap']) === 'pressed' && hat(['floppystraw']) === 'pressed,fringe' && hat(['bobble']) === 'pressed,fringe', [hat(null), hat(['cap']), hat(['floppystraw'])].join(' | ')); }
+{ pm.setOutfit({ wear: { hat: null, neck: null, top: null, hands: null, shoes: null, bottom: null } }); ok('with everything off he keeps his shorts', pm.wearParts.bottom.every((o) => o.visible) && !pm.scarfRing.visible && !pm.hat.visible); }
+{ pm.setOutfit({ wear: { top: ['longcoat'], hat: ['cap'] } }); pm.setSuit(Object.keys(SUITS)[0]); const suit = pm._suitId, w = !pm._undress; pm.setSuit(null); ok('a power suit is worn instead of clothes, and they come back', suit && w && !!pm._undress); }
+{ // old hats, costumes' hats and suit caps leave both eyes free, unless a helmet covers the whole face (rims of glasses may stay)
+  const { HAT_STYLES } = await import('../../../src/play/PlayerModel.js'), { allCostumes } = await import('../../../src/systems/api.js'), ray = new THREE.Raycaster(), blind = [], FULL = ['anchor', 'star_comet', 'star_moonwalk', 'realm_knight', 'pearl_diver', 'volt_circuit', 'penguin'] /* these have a visor or eyes of their own */;
+  const covered = () => { pm.root.updateMatrixWorld(true); const k = pm.headFit.k, l = []; for (const o of pm._lookObjs) if (o.parent === pm.head) o.traverse((m) => { if (m.isMesh && m.geometry.type !== 'TorusGeometry' && !(m.material.opacity < 0.9)) l.push(m); });
+    return [-1, 1].some((s) => [[0.13, 0.12], [0.13, 0.03]].some(([x, y]) => { const at = (z) => pm.head.localToWorld(new THREE.Vector3(s * x * k, pm.headFit.y + y * k, z * k)), a = at(1.2), b = at(Math.sqrt(0.13 - x * x - y * y) * 0.94 + 0.02); ray.set(a, b.clone().sub(a).normalize()); ray.far = a.distanceTo(b); return ray.intersectObjects(l, false).length; })); };
+  pm.setOutfit(null); for (const id in SUITS) { pm.setSuit(id); if (!FULL.includes(id) && covered()) blind.push(id); } pm.setSuit('anchor'); const full = covered(); pm.setSuit(null);
+  for (const h of HAT_STYLES) { pm.setOutfit({ hat: h.id, colors: {} }); if (covered()) blind.push(h.id); } pm.setOutfit(null); for (const c of allCostumes()) { pm.setCostume(c); if (covered()) blind.push(c.id); } pm.setCostume(null);
+  ok('no old hat or suit cap comes down over his eyes', full && !blind.length, blind.join()); }
+{ pm.setOutfit({ wear: { hat: ['bobble', '#123456'] } }); ok('his own clothes change colour', pm.hat.visible && pm.M.hat.color.getHex() === 0x123456); }
+ok('a damaged record is tidied', JSON.stringify(cleanWear({ hat: ['nope'], top: ['longcoat', 'red'], neck: null, junk: 1, shoes: 'boots', back: 7 })) === '{"neck":null,"top":["longcoat"],"shoes":["boots"]}', JSON.stringify(cleanWear({ hat: ['nope'], top: ['longcoat', 'red'], neck: null, junk: 1, shoes: 'boots', back: 7 })));
+ok('no errors', !errs.length, errs.slice(0, 3).join(' | '));
+log(bad ? `\n${bad} of ${n} FAILED` : `\nAll ${n} checks passed.`); process.exit(bad ? 1 : 0);

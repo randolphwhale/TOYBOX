@@ -239,7 +239,7 @@ export function attachActivities(H) {
         const p = player(); for (const b of c.live) stepBug(c, b, dt, p);
         for (let i = c.live.length - 1; i >= 0; i--) if (c.live[i].dead) { unscene(c.live[i].mesh); c.live.splice(i, 1); }
       },
-      interact: { range: 2, label: () => 'Lift the rock', when: () => host === 'rock' && c.live.some((b) => b.hidden), act: () => { for (const b of c.live) if (b.hidden) { b.hidden = false; b.st = 'run'; b.t = 0; b.mesh.visible = true; } H.sfx('break', { pitch: 1.5, volume: 0.4 }); H.fx('dust', ent.pos.clone(), { count: 8 }); } },
+      interact: { range: 2, label: () => 'Lift', when: () => host === 'rock' && c.live.some((b) => b.hidden), act: () => { for (const b of c.live) if (b.hidden) { b.hidden = false; b.st = 'run'; b.t = 0; b.mesh.visible = true; } H.sfx('break', { pitch: 1.5, volume: 0.4 }); H.fx('dust', ent.pos.clone(), { count: 8 }); } },
       dispose() { for (const b of c.live) unscene(b.mesh); c.live.length = 0; },
     };
     return c;
@@ -415,8 +415,8 @@ export function attachActivities(H) {
         range: 2.6, priority: 0.3,
         pos: () => { const p = player(); const k = p ? c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6) : -1; return k >= 0 ? c.tilePos(k, _w.clone()) : ent.pos; },
         when: () => { const p = player(); return !!p && c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6) >= 0; },
-        label: () => { const p = player(); const k = c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6); const t = c.tiles()[k]; if (!t) return 'Garden'; if (!t[0]) return 'Plant'; const st = c.stage(t); const cr = CROPS.find((x) => x.id === t[0]); return st >= 3 ? 'Harvest ' + cr.name : `${cr.name}: ${Math.max(0, cr.days - t[1])} day${cr.days - t[1] === 1 ? '' : 's'} to go${t[2] ? ' (watered)' : ''}`; },
-        act: () => { const p = player(); const k = c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6); const t = c.tiles()[k]; if (!t) return; if (!t[0]) { H.panels?.seedPicker?.((seed) => c.plant(k, seed)); return; } if (c.stage(t) >= 3) c.harvest(k); else H.toast(t[2] ? 'Growing nicely. Come back tomorrow' : 'Thirsty! Water it with the watering can'); },
+        label: () => { const p = player(); const k = c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6); const t = c.tiles()[k]; if (!t?.[0]) return 'Plant'; return c.stage(t) >= 3 ? 'Harvest' : 'Inspect'; },
+        act: () => { const p = player(); const k = c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6); const t = c.tiles()[k]; if (!t) return; if (!t[0]) { H.panels?.seedPicker?.((seed) => c.plant(k, seed)); return; } if (c.stage(t) >= 3) c.harvest(k); else { const cr = CROPS.find((x) => x.id === t[0]), left = Math.max(0, cr.days - t[1]); H.toast(`${cr.name}: ${left} day${left === 1 ? '' : 's'} to go${t[2] ? '' : '. Thirsty! Water it with the watering can'}`); } },
       },
       dispose() { for (const m of c.meshes) unscene(m); },
     };

@@ -47,7 +47,7 @@ const ZONES = {
   tr: { edge: 'top', start: 16, gap: 10, items: [['eye-host', '.hud .hx-host.hb-eye:not([hidden])'], ['pu', '.hud .hud-pu', (e) => e.childElementCount > 0], ['trip', '#ui .w7hub .trip'], ['right', '.hud .hx-right', (e) => [...e.children].some((c) => !c.classList.contains('tb-hidden'))], ['style', '#ui .w6sty.on'], ['quests', '.hud .hn-quests:not(.tb-hidden)'], ['stkt', '.stkt', () => true, true]] },
   bc: { edge: 'bottom', start: 16, gap: 10, items: [['spells', '.hud .hx-spells:not(.empty)'], ['vb', '#ui .vb:not(.off) .vb-top'], ['athsb', '#ui .ath .ath-sb'], ['athcard', '#ui .ath .ath-card'], ['meters', '.hud .hx-meters', (e) => e.childElementCount > 0], ['air', '.hud .hz-air.on.dock'], ['tide', TIDE], ['r2hint', '.r2-hint'], ['scpow', '#ui .w6scpow'], ['hubpr', '#ui .w7hub .pr.on'], ['dfhint', '#ui .w7df .hint'], ['dfdk', '#ui .w7df .dk'], ['hrpr', '#ui .w7hr .pr.on'], ['pppr', '#ui .w6pp .pr'], ['homeTool','.hm-tool'], ['homeAction','.hm-prompt'], ['dlg', '.hud .hn-dlg:not(.tb-hidden)'], ['homeMessages','.hm-toasts',e=>e.childElementCount>0]] },
   bl: { edge: 'bottom', start: 16, gap: 10, items: [['host', '.hud .hx-host:not(.hb-eye):not([hidden])'], ['controls', '.hud .hud-controls:not(.fade)'], ['hints', '.hud .hx-hints', (e) => e.childElementCount > 0], ['chips', '.w3cs .chips', (e) => e.childElementCount > 0], ['o2', '.star-o2']] },
-  br: { edge: 'bottom', start: 16, gap: 10, items: [['tab', '.hud .hud-tabhint:not(.tb-hidden)'], ['weapon', '.hud .hx-weapon:not(.empty)'], ['gach', '#ui .w7ga .ch'], ['gahl', '#ui .w7ga .hl'], ['mods', '#ui .w6mods .strip', (e) => e.childElementCount > 0], ['stwh', '#ui .w6st .wh']] },
+  br: { edge: 'bottom', start: 16, gap: 10, items: [['tab', '.hud .hud-tabhint:not(.tb-hidden)'], ['weapon', '.hud .hx-weapon:not(.empty)'], ['wardrobe', '.hud .hx-wardrobe:not(.empty)'], ['gach', '#ui .w7ga .ch'], ['gahl', '#ui .w7ga .hl'], ['mods', '#ui .w6mods .strip', (e) => e.childElementCount > 0], ['stwh', '#ui .w6st .wh']] },
 };
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const animating = (el) => { try { return (el.getAnimations?.() || []).some((a) => a.playState === 'running'); } catch (e) { return false; } };
@@ -162,7 +162,6 @@ export class HudLayout {
           if (avoid) this.setVar(key, y + 'px');
           continue;
         }
-        if(slot==='dlg')y+=30; // extra space for the conversation controls below the text
         let rc = el.getBoundingClientRect();
         if (zone === 'tc') {
           // still too wide for the gap: drop below whatever corner member it would touch

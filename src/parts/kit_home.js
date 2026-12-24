@@ -8,7 +8,7 @@
 //   home_plot          the player's plot: decorate zone (grid / free placement, rotate, stack, wall items, rugs, finishes, undo),
 //                      day clock, starting sparks, tools, starter layout. A level with a plot is a cosy game.
 //   home_room          an indoor room shell (cut-away front wall, door gap) with wall / floor finishes; decorate inside it
-//   home_f_<piece>     the furniture. As a piece it is plain furniture: Pip can sit, switch a lamp, read, sleep if the maker allows it.
+//   home_f_<piece>     the furniture. As a piece it is plain furniture: Lad can sit, switch a lamp, read, sleep if the maker allows it.
 //                      Placed by a player while decorating (or with homeUse on) it has its home verbs: sleep, store, display, cook...
 //   home_fishing_spot  a pond (or a marker on your own water) where fish shadows swim; rod to fish (bite timing + reel)
 //   home_bug_spot      flowers / stump / rock / lamp / reeds where bugs appear by time and weather; net to catch
@@ -18,7 +18,7 @@
 //   home_museum        curator desk: donate catches and finds, see the collection log; home_museum_tank / _vivarium / _plinth show them
 //   home_villager      a villager with a personality, a daily schedule over named spots, requests, gifts and friendship
 //   home_spot          a named place villagers go to (home, plaza, pond, shop, museum, garden, bench...)
-//   home_noticeboard   shows today's requests, the day, weather and the hot item
+//   village_noticeboard (legacy: home_noticeboard)   shows today's requests, the day, weather and the hot item
 //   home_mailbox       letters and gifts arrive each morning
 //   gear_home_rod / gear_home_net / gear_home_shovel / gear_home_can   the cosy tools (also handed out by a plot)
 // Saves: ctx.save.data.home (inside a game) or a per-level memory fallback (editor test play).
@@ -27,7 +27,7 @@ export { COLLECTIONS };
 import { architectureDefs } from './home_architecture.js';
 import * as THREE from 'three';
 import { defineWeapon } from '../systems/api.js';
-import { box, sensorCyl, cyl } from '../collision/shapes.js';
+import { box, sensorCyl, cyl, surface } from '../collision/shapes.js';
 import { registerTrigger } from '../logic/vocab.js';
 for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested:'harvest a crop', placedFurniture:'place furniture', donated:'donate to the museum', slept:'sleep until morning' })) {
   registerTrigger(key, {fam:'Home', label, slots:[]}, {repeat:true});
@@ -35,7 +35,9 @@ for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested
 import { Entity } from '../play/Entity.js';
 import { getKit, ensureKits, isKitLoaded } from '../kits/load.js';
 import { FURNITURE_EXTRA, onKitData, setFurnitureHooks } from '../systems/kitdata.js';
-import { furnitureTraits, HOME_USE_PROP, isHomeFurniture } from '../systems/furniture.js';
+import { LECTERN_PALETTE } from '../systems/lectern.js';
+import { NOTICEBOARD_PALETTE, noticeboardCols } from '../systems/noticeboard.js';
+import { isHomePiece, furnitureTraits, HOME_USE_PROP, isHomeFurniture } from '../systems/furniture.js';
 import { plainFurniture } from '../systems/plainFurniture.js';
 import { forgetThumbnails } from '../gfx/thumbnails.js';
 
@@ -219,9 +221,11 @@ const P = (part) => part?.props || {};
 const pn = (part, k, d, lo, hi) => { const v = Number(P(part)[k]); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 
 // ------------------------------------------------------------------ the entity: a thin shell, the kit controller does the work
+// a readable book's loose page and the noticeboard's large paper move, so they stay out of the merged scenery
+const keepPage = (e) => { const page = e.object3D?.getObjectByName?.('page') || e.object3D?.getObjectByName?.('note'); if (page) e.unbatchedNodes = new Set([page]); };
 class HomeThing extends Entity {
   constructor(part, ctx, kind) {
-    super(part, ctx); this.isHome = true; this.homeKind = kind; this.c = null;
+    super(part, ctx); this.isHome = true; this.homeKind = kind; this.c = null; keepPage(this);
     try { this.c = ctx?.kits?.home?.attach?.(kind, this) || null; } catch (e) { console.error('[home attach ' + kind + ']', e); }
   }
   get interact() { return this.c?.interact || null; }
@@ -230,7 +234,7 @@ class HomeThing extends Entity {
 const make = (kind) => (part, ctx) => new HomeThing(part, ctx, kind);
 // Furniture belongs to the home system only when it says so (src/systems/furniture.js); any other piece is plain furniture.
 class PlainFurniture extends Entity {
-  constructor(part, ctx) { super(part, ctx); this.plain = plainFurniture(this, ctx, furn(part.type)); }
+  constructor(part, ctx) { super(part, ctx); this.plain = plainFurniture(this, ctx, furn(part.type)); keepPage(this); }
   fixtures() { this.plain?.fixtures(); }
   dispose() { this.plain?.dispose(); this.plain = null; }
 }
@@ -404,7 +408,7 @@ const SPOT = {
   props: { kind: S('Kind', SPOT_OPTS, 'plaza', 'Which schedule blocks use it'), name: T('Name', 'plaza', 'A villager whose Home spot is this name sleeps here') },
   buildMesh: meshFor(() => [1, 0.2, 1]), colliders: () => [], create: make('spot'),
 };
-const BOARD = {
+const BOARD = { // legacy: the Build 42 board. The remade one is village_noticeboard
   id: 'home_noticeboard', goesOn: ['floor', 'wall'], category: 'items', kit: KIT, label: 'Noticeboard', tags: TAGS('noticeboard', 'requests', 'news'),
   description: 'Shows the day, tomorrow\'s weather, the shops\' Hot Item and every villager\'s request.',
   size: [1.6, 2.2, 0.4], scaleMode: 'uniform', props: {
@@ -415,6 +419,10 @@ const BOARD = {
     dayMinutes: N('Minutes per day', 20, 1, 240, 1, 'Used in towns without a Home Plot'),
   },
   buildMesh: meshFor(() => [1.6, 2.2, 0.4]), colliders: () => [box(1.4, 2, 0.2)], create: make('board'),
+};
+const NOTICEBOARD = {
+  ...BOARD, id: 'village_noticeboard', size: [2.4, 2.35, 0.4], palette: NOTICEBOARD_PALETTE,
+  buildMesh: meshFor(() => [2.4, 2.35, 0.4]), colliders: noticeboardCols,
 };
 const MAILBOX = {
   id: 'home_mailbox', category: 'items', kit: KIT, label: 'Mailbox', tags: TAGS('mail', 'letters', 'gifts'),
@@ -443,20 +451,21 @@ function furnCols(f,part) {
     return [cyl(.092,.2),cyl(.016,h-.19,[0,.19,0]),shade];
   }
   if(f.builder==='desk')return [box(w,h,d)];
-  if(f.builder==='lectern')return [box(w*.82,.13,d*.86),box(.26,h*.68,.26,[0,.13,-.02]),box(w,.3,d*.92,[0,h-.32,0])];
+  if(f.builder==='lectern')return [cyl(.25,.14),cyl(.12,.8,[0,.14,0]),surface(.68,.42,.5,(u,v)=>1-.36*(v+1),[0,.76,-.01],{},(u,v)=>.72-.36*(v+1))]; // foot, stand, and the sloping desk with its book
   if (f.top > 0) return [box(w * 0.96, f.top, d * 0.96)];
   if (f.verb === 'sit' || f.verb === 'sleep' || f.verb === 'nap' || f.verb === 'weather') return [box(w * 0.9, Math.min(h, Math.max(0.35, h * 0.45)), d * 0.9)];
   return [box(w * 0.9, h * 0.98, d * 0.9)];
 }
 const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f); return {
   ...own.traits,
+  ...(f.id === 'base_lectern' ? { palette: LECTERN_PALETTE } : {}),
   id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id, ...(f.layer === 'wall' ? { goesOn: ['wall'] } : {}),
   tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr),
   size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
   props: {
     ...own.props,
     solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
-    variant: S('Colours', opts('0=Classic;1=Alt colour;2=Bright'), 0, 'Three colourways per piece'),
+    variant: { ...S('Colours', opts('0=Classic;1=Alt colour;2=Bright'), 0, 'Three colourways per piece'), ...(f.id === 'base_lectern' ? { legacy: true } : {}) }, // its palette takes over
     ...(f.verb === 'music' ? { song:T('Song', '', 'Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.') } : {}),
     ...(f.verb === 'light' ? { lit: BO('Lit', true, 'Initial state for manual lamps'),
       lightMode:S('Switch',['manual','after sunset','daytime','nearby','channel'],'manual','Automatic lamps follow the level clock, player or signal.'),
@@ -496,10 +505,10 @@ const addExtraFurniture = (f) => { if (!f?.id) return; const i = FURNITURE.findI
 for (const f of FURNITURE_EXTRA) addExtraFurniture(f);
 onKitData((kind, f) => { if (kind === 'furniture') addExtraFurniture(f); });
 
-export const defs = [PLOT, ROOM, ...architectureDefs({meshFor,make,ROOM,wallOpts:HOME_WALL_OPTS}), POND, BUGSPOT, DIG, GARDEN, SHOP, MUSEUM, TANK, VIV, PLINTH, VILLAGER, SPOT, BOARD, MAILBOX, ...FURN_DEFS, ...GEAR.filter(Boolean)];
+export const defs = [PLOT, ROOM, ...architectureDefs({meshFor,make,ROOM,wallOpts:HOME_WALL_OPTS}), POND, BUGSPOT, DIG, GARDEN, SHOP, MUSEUM, TANK, VIV, PLINTH, VILLAGER, SPOT, BOARD, NOTICEBOARD, MAILBOX, ...FURN_DEFS, ...GEAR.filter(Boolean)];
 export const HOME_PART_IDS = defs.map((d) => d.id);
 // palette stub while the kit chunk is not loaded (thumbnails are not cached, the editor shows a loading tile)
-for (const d of defs) if (d.id.startsWith('home_')) Object.defineProperty(d, 'stub', { get: () => !isKitLoaded('home'), configurable: true, enumerable: false });
+for (const d of defs) if (isHomePiece(d.id)) Object.defineProperty(d, 'stub', { get: () => !isKitLoaded('home'), configurable: true, enumerable: false });
 
 // ------------------------------------------------------------------ editor: re-mesh home parts when the kit chunk arrives (request: HOOKS3)
 if (typeof window !== 'undefined' && window.addEventListener) {
@@ -507,7 +516,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     if (e?.detail?.kit !== 'home') return;
     try { forgetThumbnails(HOME_PART_IDS); } catch (err) {}
     const ed = globalThis.app?.editor; if (!ed) return;
-    try { for (const en of [...(ed.scene3d?.entries?.values?.() || [])]) if (String(en.part?.type || '').startsWith('home_')) ed.scene3d.add(en.part); if (ed.scene3d) ed.scene3d.ghostKey = ''; } catch (err) { console.warn('[home] editor re-mesh', err); }
+    try { for (const en of [...(ed.scene3d?.entries?.values?.() || [])]) if (isHomePiece(en.part?.type)) ed.scene3d.add(en.part); if (ed.scene3d) ed.scene3d.ghostKey = ''; } catch (err) { console.warn('[home] editor re-mesh', err); }
     try { ed.ui?.renderGrid?.(); } catch (err) {}
   });
   // no idle warm-up: the kit chunk loads when a home part is first meshed (placed part or play), or when the palette shows a

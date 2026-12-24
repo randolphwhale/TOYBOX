@@ -1,3 +1,4 @@
+import { pressHere } from '../input/pressPrompt.js';
 import {beginWave,wavePose,beamPath,markOnPlanet} from '../play/orbits.js';
 import {weaponTouches,floorRing} from '../play/contactShape.js';
 // Wave 3 stream W3-12 (Combat depth). Owner: w3_combat. docs/design/mech_combat.md B0-B7, B9-B10 (B8 suits and C clockwork
@@ -33,7 +34,6 @@ import { SCHOOLS, CARD_TYPES, spellMeta, spellTeleport } from '../systems/spells
 import { SURFACES, SURFACE_KINDS, EL_COLOR } from '../systems/elements.js';
 import { ROLES } from '../systems/combat.js';
 import { domNav, hintHTML } from '../ui/hud/menunav.js';
-import { glyphText } from '../input/glyphs.js';
 import { MASK } from '../core/constants.js';
 
 const TAU = Math.PI * 2;
@@ -331,8 +331,7 @@ class RankBench extends Mech {
     this.near = p.pos.distanceTo(this.pos) < 2.2;
     if (this.hint) { this.hint.visible = this.near; this.hint.rotation.y += dt * 2; }
     if (this.near && ctx.input?.action?.pressed && this.cd <= 0) { this.cd = 0.5; ctx.input.action.pressed = false; benchPanel(ctx, bool(this.part, 'free', false)); }
-    if (this.near && !this._told) { this._told = true; toast(ctx, glyphText('{action} Upgrade your weapons', { html: false })); }
-    if (!this.near) this._told = false;
+    if (this.near) pressHere(ctx, this, 'Upgrade');
   }
 }
 const rankBenchDef = {
@@ -384,7 +383,7 @@ class DeckTable extends Mech {
     const p = ctx.player; if (!p) return; if (this.cd > 0) this.cd -= dt; if (this.cards) this.cards.rotation.y += dt * 0.6;
     const near = p.pos.distanceTo(this.pos) < 2.2;
     if (near && ctx.input?.action?.pressed && this.cd <= 0) { this.cd = 0.5; ctx.input.action.pressed = false; deckPanel(ctx); }
-    if (near && !this._told) { this._told = true; toast(ctx, glyphText('{action} Edit your spell deck', { html: false })); } if (!near) this._told = false;
+    if (near) pressHere(ctx, this, 'Edit');
   }
 }
 const deckTableDef = {

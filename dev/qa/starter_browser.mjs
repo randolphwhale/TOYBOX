@@ -84,7 +84,7 @@ try {
       for(let i=0;i<45;i++)w.update(1/60);
       return m.position.distanceTo(pos)>0.5;
     });
-    assert.ok(walk,'party leader follows Pip');
+    assert.ok(walk,'party leader follows Lad');
     if (scenario==='empty') {
       await p.evaluate(()=>{
         const B=app.world.ctx.kits.battle;

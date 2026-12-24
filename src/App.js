@@ -1,10 +1,11 @@
+import { bigCasters } from './gfx/bigCasters.js';
 import {SlingFlight} from './gfx/slingFlight.js';
 import {guides} from './gfx/playDiagnostics.js';
 import {room} from './game/Areas.js';
 import {giveGame,settle,settingsOf,gameSettings} from './game/forPlay.js';
 import {showMakerPins} from './gfx/makerPins.js';
 import * as THREE from 'three';
-import { PIP_STYLE } from './play/player/pipkit.js';
+import { LAD_STYLE } from './play/player/ladkit.js';
 import {holdStudioBackdrop} from './core/studioBackdrop.js';
 import { LevelStore, unminifyLevel } from './core/LevelStore.js';
 import { registry } from './registry.js';
@@ -14,6 +15,7 @@ import { Particles } from './gfx/particles.js';
 import { sfx } from './audio/Sfx.js';
 import { sampleLevel } from './sampleLevel.js';
 import { stampSkybox, wantsSkybox } from './skybox/spec.js';
+import { picture } from './ui/handheld/pane.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { getBindings } from './input/Bindings.js';
 import { ShaderWarmup } from './gfx/shaderWarmup.js';
@@ -68,8 +70,8 @@ export const qualityPreset = (q) => QUALITY[q] || null;
 export const PIXEL_LINES = { off: 0, fine: 360, medium: 225, chunky: 160 };
 // Successor "Look" (Handheld / Console): the maker's choice per level (settings.look), with a player-side preview override
 // (Settings > Display > Look preview, or F7 in play). Same pieces either way; only the picture treatment differs:
-// Handheld = pixel look + flat colour (no tone curve) + 3DS-cut Pip; Console = full resolution + antialiasing + a neutral
-// tone curve that keeps colours rich (Khronos PBR Neutral, not the legacy ACES curve that washed the grass out) + smoother Pip.
+// Handheld = pixel look + flat colour (no tone curve) + 3DS-cut Lad; Console = full resolution + antialiasing + a neutral
+// tone curve that keeps colours rich (Khronos PBR Neutral, not the legacy ACES curve that washed the grass out) + smoother Lad.
 export const LOOKS = { handheld: { label: 'Handheld' }, console: { label: 'Console' } };
 const REDUCE_CSS = 'html[data-tb-reduce-motion] *, html[data-tb-reduce-motion] *::before, html[data-tb-reduce-motion] *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }\n'
   + 'html[data-tb-hud-scale] #ui .hud { inset: auto; left: 0; top: 0; width: calc(100vw / var(--tb-hud-scale, 1)); height: calc(100vh / var(--tb-hud-scale, 1)); zoom: var(--tb-hud-scale, 1); }';
@@ -81,9 +83,10 @@ export class App {
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true }));
     r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.debug.checkShaderErrors = !!navigator.webdriver; // reading each shader's error log stalls the first frames: only automated runs do it
-    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Pip style test (legacy used ACESFilmic at 1.05)
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Lad style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
+    picture.source = () => ({ w: r.domElement.width, h: r.domElement.height, size: this._pixelSize() }); // the play interface is drawn on the same pixels
     this.scene = new THREE.Scene();
     this.warmup = new ShaderWarmup(r);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
@@ -113,10 +116,10 @@ export class App {
     this.store.on('settings', () => this.env.setLevelSky(this._editSettings()));
     this.store.on('reset', () => this.env.setLevelSky(this._editSettings()));
     addEventListener('resize', () => this.resize()); this.resize();
-    // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Pip's cut follows on the next play)
+    // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Lad's cut follows on the next play)
     addEventListener('keydown', (e) => { if (e.code !== 'F7' || e.repeat || this.mode !== 'play' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; e.preventDefault();
       this._lookPref = this._look() === 'console' ? 'handheld' : 'console'; this.resize(); this.world?.ctx?.events?.emit?.('toast', { text: 'Look: ' + LOOKS[this._lookPref].label + ' (F7)' }); });
-    // Backspace leaves play (Tab is crouch): only with nothing open but the "click to resume" chip or the win card, because in every panel
+    // Backspace leaves play (Tab is kept free): only with nothing open but the "click to resume" chip or the win card, because in every panel
     // Backspace is that panel's own Back. In the editor Backspace deletes the selection, so the press that left play never reaches the
     // editor: not the event itself (capture phase + stop), nor its auto-repeats while the key is still held.
     // In a built game (GameRunner) it does nothing: players leave a level from the pause menu (no hint / key row is shown there).
@@ -131,7 +134,7 @@ export class App {
       e.preventDefault(); e.stopImmediatePropagation(); backHeld = true; this.leavePlay();
     }, true);
     addEventListener('keyup', (e) => { if (e.code === 'Backspace') backHeld = false; }, true);
-    // Tab is held to crouch: it never moves the page's focus while a level is on screen, whatever has the focus
+    // Tab never moves the page's focus while a level is on screen, whatever has the focus
     addEventListener('keydown', (e) => { if (this.mode === 'play' && e.code === 'Tab') e.preventDefault(); });
     // F2: Esc, pointer-lock loss and the pointer itself are owned by src/input/uiStack.js (one modal stack for every panel, overlay
     // and screen). Esc closes the top modal; with nothing open it pauses (an unexpected lock loss too). These hooks tell it when.
@@ -189,7 +192,7 @@ export class App {
     r.domElement.style.imageRendering = '';
     r.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
   // Successor pixel look: draw the scene into a small render target (no antialiasing), with each picture pixel a whole number of
-  // screen pixels, then enlarge it with hard edges. Tone mapping and colour conversion happen on the enlarge, like the Pip style test.
+  // screen pixels, then enlarge it with hard edges. Tone mapping and colour conversion happen on the enlarge, like the Lad style test.
   _look() { const p = this._lookPref; if (p === 'handheld' || p === 'console') return p; const l = this.mode === 'play' || this.front ? this._playLook : this._editLook(); return l === 'console' ? 'console' : 'handheld'; }
   // what is in force in the level or area open in the editor, with the game it belongs to underneath
   _editSettings() {
@@ -197,8 +200,8 @@ export class App {
     const level = this.store?.getLevel?.(); return level ? settingsOf(level, gameSettings(game)) : {};
   }
   // a play copy of the level in the editor. Testing one level of a game: the game's own values count, as they will for players
-  _testLevel(from = this.store.getLevel()) {
-    const board = window.__tbGameBoard, level = structuredClone(from);
+  _testLevel(from) { // travel passes level: null for the editor's own level, which a default argument would not catch
+    const board = window.__tbGameBoard, level = structuredClone(from || this.store.getLevel());
     let game = null; try { game = board?.editingLevel?.() ? board.currentGame() : null; } catch (e) {}
     return settle(game ? giveGame(level, game) : level);
   }
@@ -259,7 +262,7 @@ export class App {
     const playLevel=own?this._testLevel(opts?.level):settle(structuredClone(opts.level));
     this.env.setLevelSky(playLevel.settings,!!opts?.level);
     try { if (!registry.isReady(playLevel)) console.warn('[App] world built before its chunks loaded'); } catch (e) {} // 0C diagnostics
-    this._playLook=playLevel.settings.look; PIP_STYLE.DETAIL = this._look() === 'console' ? 2 : 1; this.resize(); // the look of the level being played
+    this._playLook=playLevel.settings.look; LAD_STYLE.DETAIL = this._look() === 'console' ? 2 : 1; this.resize(); // the look of the level being played
     if(own&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
       playLevel.ext??={};playLevel.ext.threadPreview={...structuredClone(board.currentGame().options.threads),testLevel:board.editingLevel()};
     }
@@ -481,6 +484,10 @@ export class App {
   settings() { return readSettings(); }
   setSettings(patch) { const s = writeSettings(patch); this.applySettings(s); return s; }
   // renderer quality: shadows 'high' | 'low' | 'off', scale 0.5..1 (pixel ratio factor), fov 50..75 (camera.v1, read by the play camera)
+  _bigCasters() {
+    if (this.mode === 'play') return bigCasters((this.world?.entities || []).filter((e) => e.part && e.def && e.pos));
+    return this.front?.level || !this.editor ? [] : bigCasters((this.store.level?.parts || []).map((part) => ({ part, def: this.editor.registry.getDef(part.type), pos: part.pos })));
+  }
   setQuality(q = {}) {
     const r = this.renderer;
     if (q.scale != null) { const k = Math.max(0.5, Math.min(1, +q.scale || 1)); this._renderScale = k; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * k); this.resize(); }
@@ -573,6 +580,7 @@ export class App {
     if(frozen)this._pauseUntil=performance.now()+1500;
     this.particles.update(frozen?0:dt);
     this.env.setRoom(room(this.mode==='play'?this.world?.level:this.front?.level||this.store.getLevel()));
+    if ((this._bigT = (this._bigT || 0) - dt) <= 0) { this._bigT = 0.25; this.env.setBigCasters?.(this._bigCasters()); }
     this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3());
     if(this.env.interior){this.scene.background?.set?.(this.env.interior);this.scene.fog?.color?.set?.(this.env.interior)}
     if (this._sceneHold) { if (this._sceneHold === 1) { this._sceneHold = 2; setTimeout(() => { this._sceneHold = 0; }, 60); } return; }

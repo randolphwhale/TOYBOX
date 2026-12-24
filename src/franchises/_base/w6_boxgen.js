@@ -188,7 +188,7 @@ class BoxMachine extends Entity {
   constructor(part, ctx) {
     super(part, ctx);
     this.t = Math.random() * 6; this.refs = this.object3D.userData.refs || {};
-    this.talkRange = 2.4; this.prompt = 'Box Machine'; this.bubbleY = 2.4; this.bubble = '';
+    this.talkRange = 2.4; this.prompt = 'Roll'; this.bubbleY = 2.4; this.bubble = '';
     this._spin = 0;
   }
   interact() {
@@ -198,7 +198,7 @@ class BoxMachine extends Entity {
   }
   update(dt) {
     this.t += dt;
-    try { const h = npcHub(this.ctx); if (h !== this._hub) { this._hub?.remove?.(this); this._hub = h; h.add(this); } h.tick(dt); this.bubble = h.near === this && !h.panel ? 'Roll a level' : ''; } catch (e) {}
+    try { const h = npcHub(this.ctx); if (h !== this._hub) { this._hub?.remove?.(this); this._hub = h; h.add(this); } h.tick(dt); } catch (e) {}
     const r = this.refs;
     if (r.q) { r.q.position.y = 0.62 + Math.sin(this.t * 3) * 0.04; r.q.rotation.z = Math.sin(this.t * 1.7) * 0.15; }
     if (r.crank) { if (this._spin > 0) { this._spin -= dt; r.crank.rotation.x += dt * 14; } else r.crank.rotation.x += dt * 0.6; }

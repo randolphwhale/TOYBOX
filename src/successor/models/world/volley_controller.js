@@ -22,5 +22,5 @@ export default {
     { type: 'box', size: [1.25, SEAT - 0.18, 1.25], pos: [0, 0, 0], note: 'legs and ladder' }, { type: 'box', size: [1.24, 0.18, 1.24], pos: [0, SEAT - 0.18, 0], note: 'seat, stand or sit on it' },
     { type: 'box', size: [1.26, 0.9, 0.28], pos: [0, SEAT, -0.54], note: 'back' },
   ],
-  notes: 'A tall wooden ladder with one big blue seat and a flag. The flag waves, and its colour shows the sport. The seat is at the old height, so Pip can stand or sit there.',
+  notes: 'A tall wooden ladder with one big blue seat and a flag. The flag waves, and its colour shows the sport. The seat is at the old height, so Lad can stand or sit there.',
 };

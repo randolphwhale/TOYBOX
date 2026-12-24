@@ -1,8 +1,9 @@
 // How a change of gravity looks. The pull itself changes at once (gravity.js). What is drawn follows at two slower speeds:
 // the body turns over about its middle, and the camera comes after it from exactly where it was.
-//   BodyTurn: an offset on the drawn body that starts at the old pose and eases away. While Pip only walks round a planet the
+//   BodyTurn: an offset on the drawn body that starts at the old pose and eases away. While Lad only walks round a planet the
 //             offset is zero, so the shoes stay exactly on the ground.
 //   turnView: the camera's own "up" follows gravity at a capped speed that builds up gently.
+//   heading:  which way to look once gravity has turned. "Forward" is free to be any way along the new ground.
 //   ViewBlend: carries the last picture over a change of camera (the ordinary rig <-> the gravity camera).
 import {Vector3 as V,Quaternion as Q} from 'three';
 const id=new Q(),up=new V(0,1,0);
@@ -35,9 +36,41 @@ export class BodyTurn{
 export function turnView(view,target,speed,dt,turn){
  const angle=view.angleTo(target);
  if(!turn||angle<1e-7){view.copy(target);return 0}
- speed=Math.min(turn.speed,angle*turn.gain,speed+turn.build*dt);
+ const top=turn.speed*(1+.4*Math.max(0,angle/Math.PI*2-1)); // turning right over takes hardly longer than a corner
+ speed=Math.min(top,angle*turn.gain,speed+turn.build*dt);
  view.rotateTowards(target,speed*dt);
  return speed;
+}
+
+// A turn of gravity settles only which way is up. How the picture gets there is a choice, and the shortest turn from the old
+// up to the new one is a poor choice when gravity turns right over: every way round is then equally short, and most of them
+// carry the camera over Lad's head, through the ground and round to the far side, where forward leads back.
+// So look at two ways, and take the one that turns the picture least and carries the camera the shortest way round him:
+//   along: the shortest turn from up to up. Right for a corner or a planet's horizon: the view tips over it with him.
+//   level: keep looking the same way in the world, as nearly as the new ground allows. The picture rolls, the camera stays behind him.
+// view: how the camera's upright frame lies now. q: the new frame.
+// Returns {by: how far to turn "yaw" so that the choice comes out, over: is he upside down now, still looking the same way}, or null for a small turn.
+const turning=new Q(),was=new V(),now=new V(),n=new V(),dir=new V(),boom=new V(),spin=new Q();
+const about=(a,b,axis)=>Math.atan2(axis.dot(back.crossVectors(a,b)),a.dot(b));
+const AWAY=1; // rad: a smaller turn than this is always followed along
+const OVER=2.35; // rad: from here on he is as good as upside down
+const KEEP=.3; // rad: what the way he is already looking may cost more, so that one long turn is not chosen twice
+export function heading(view,q,yaw,pitch){
+ was.copy(up).applyQuaternion(view);n.copy(up).applyQuaternion(q);
+ const far=was.angleTo(n);
+ now.set(Math.sin(yaw),0,Math.cos(yaw)).applyQuaternion(q); // where forward leads if nothing is done
+ fwd.set(Math.sin(yaw),0,Math.cos(yaw)).applyQuaternion(view);
+ turning.setFromUnitVectors(was,n);
+ const along=fwd.clone().applyQuaternion(turning),level=fwd.clone().addScaledVector(n,-fwd.dot(n));
+ if(far<AWAY)return null;
+ boom.copy(fwd).multiplyScalar(-Math.cos(pitch)).addScaledVector(was,Math.sin(pitch));
+ const cost=to=>{
+  spin.setFromAxisAngle(n,about(along,to,n)).multiply(turning);
+  return 2*Math.acos(Math.min(1,Math.abs(spin.w)))+boom.angleTo(dir.copy(boom).applyQuaternion(spin));
+ };
+ const pick=level.lengthSq()>.01&&cost(level.normalize())<cost(along)?level:along;
+ const by=cost(pick)<cost(now)-KEEP?about(now,pick,n):0;
+ return {by,over:far>OVER&&(by?pick:now).dot(level)>.7};
 }
 
 const fwd=new V(),back=new V(),look=new V();

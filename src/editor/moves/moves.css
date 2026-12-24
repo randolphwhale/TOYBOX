@@ -1,4 +1,4 @@
-/* Pip's moves (MovesMenu.js) and its card in Level settings */
+/* Lad's moves (MovesMenu.js) and its card in Level settings */
 .tb-modal.mv-modal { width: min(1160px, calc(100vw - 32px)); height: min(820px, calc(100vh - 32px)); max-height: none; }
 .mv-modal .tb-modal-head { padding-bottom: 4px; }
 .mv-modal .tb-modal-body { flex: 1; min-height: 0; display: flex; overflow: hidden; padding: 4px 22px 0; }

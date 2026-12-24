@@ -4,6 +4,7 @@
 // Data and wording: docs/successor/SKY.md. Schedule words such as "day 4" or "2 days left": systems/calendar.js.
 import { hashSeed, createRng } from '../core/rng.js';
 import { calendarInfo, matchesSchedule } from './calendar.js';
+import { isHomePiece } from './furniture.js';
 
 export const TIME_MODES = ['still', 'run', 'sleep', 'events', 'computer'];
 export const PLAN_KINDS = ['clear', 'rain', 'snow', 'wind', 'fog', 'storm'];
@@ -47,7 +48,7 @@ export function adoptTime(level) {
     return { from: 'calendar', time: { ...base, mode: { computer: 'computer', simulated: 'run', story: 'sleep' }[C.source], start: num(C.start, 8), minutes: num(C.minutes, 20), turn: num(C.reset, 6), wake: Math.max(7, num(C.reset, 6)), keep: 'game', id: C.id || 'world',
       dates: { date: date || '2026-03-01', ...(season && season !== 'auto' ? { season } : {}), ...(springMonth ? { springMonth } : {}) } } };
   }
-  const plot = parts.find((p) => p.type === 'home_plot'), town = !plot && parts.find((p) => p.type?.startsWith('home_') && p.props?.town);
+  const plot = parts.find((p) => p.type === 'home_plot'), town = !plot && parts.find((p) => isHomePiece(p.type) && p.props?.town);
   if (plot || town) {
     const o = (plot || town).props || {}, min = num(o.dayMinutes, plot ? 24 : 20, 0, 240);
     const daily = plot ? (o.weather ?? 'daily') === 'daily' : true;
@@ -225,14 +226,14 @@ export function createSky(ctx, deps = {}) {
     if (kind === planned || !W) return;
     planned = kind;
     const o = { intensity: num(settings.weather?.intensity, kind === 'storm' ? 1 : 0.8), instant };
-    if (W._stack?.length) { W._stack[0].kind = kind; W._stack[0].i = o.intensity; } else W.set(kind, o); // under a weather zone: waits until Pip leaves
+    if (W._stack?.length) { W._stack[0].kind = kind; W._stack[0].i = o.intensity; } else W.set(kind, o); // under a weather zone: waits until Lad leaves
   }
   // ---- on-screen display (only what the maker ticked)
   function refresh() { pillT = 0; }
   function drawPill() {
     if (!cfg || typeof document === 'undefined' || !deps.hud) return;
-    // the "Time of day" switch (Systems & displays) can force the display on; it hides the .hud-daytime element itself
-    const show = ctx.displays?.mode?.('time') === 'show' && !cfg.show.length ? ['day', 'time'] : cfg.show;
+    // the "Time of day" row (Systems & displays) can ask for it from the start, and days that run out are always shown; the row hides .hud-daytime itself
+    const D = ctx.displays, show = D?.early?.('time') && !cfg.show.length ? ['day', 'time'] : D?.needed?.('time') && !cfg.show.includes('day') ? ['day', ...cfg.show] : cfg.show;
     if (!show.length && !pill) return;
     const out = [];
     if (show.includes('day') && sky.counting) out.push('<b>' + sky.label + '</b>');

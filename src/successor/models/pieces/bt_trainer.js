@@ -61,10 +61,10 @@ function animate(g, t, { anim = 'idle', dt } = {}) {
 const view = (label, who, more) => ({ label, build: () => build(who), animate, ...more });
 export default {
   id: 'bt_trainer', label: 'Trainer', family: 'Townsfolk',
-  blurb: 'A keen kid on Pip\'s body in a green top and a plain yellow cap, with puffy dark hair. The two red and white balls are now one plain orange toy ball that calls their pets.',
+  blurb: 'A keen kid on Lad\'s body in a green top and a plain yellow cap, with puffy dark hair. The two red and white balls are now one plain orange toy ball that calls their pets.',
   build: () => build('trainer'), animate, anims: ['idle', 'talk', 'challenge', 'throw', 'win', 'lose', 'bounced'],
-  views: [view('Trainer', 'trainer'), view('Pip in these clothes', 'pip', { old: false })],
-  hitbox: [{ type: 'cylinder', size: [0.36, 0.95], note: 'body' }, { type: 'cylinder', size: [0.52, 0.65], pos: [0, 0.95, -0.03], note: 'head and hair' }, { type: 'cylinder', size: [0.46, 0.36], pos: [0, 1.6, -0.03], bouncy: true, note: 'cap: landing here bounces Pip' }],
+  views: [view('Trainer', 'trainer'), view('Lad in these clothes', 'lad', { old: false })],
+  hitbox: [{ type: 'cylinder', size: [0.36, 0.95], note: 'body' }, { type: 'cylinder', size: [0.52, 0.65], pos: [0, 0.95, -0.03], note: 'head and hair' }, { type: 'cylinder', size: [0.46, 0.36], pos: [0, 1.6, -0.03], bouncy: true, note: 'cap: landing here bounces Lad' }],
   bounce: 'The Trainer ducks, the cap squashes flat and springs back, and the ball jumps out of their hand and is caught again.',
-  notes: `Uses models/people.js; who.move(t, 'walk') also works, for walking up to Pip. Start each animation from t = 0. Lengths: idle ${LOOP.toss} s, challenge ${LOOP.challenge}, throw ${LOOP.throw}, win ${LOOP.jump * 4}, lose ${LOOP.lose}, bounced 1.6. In throw the ball leaves the hand at ${LET_GO} s and settles at 1.38 s, ${LAND.z} m in front: put the pet there, and stop before 2.2 s, when the ball hops home, if the battle takes over. The ball is the mesh named ball, moved in the model's own space. The Leader (bt_leader) is not part of this piece.`,
+  notes: `Uses models/people.js; who.move(t, 'walk') also works, for walking up to Lad. Start each animation from t = 0. Lengths: idle ${LOOP.toss} s, challenge ${LOOP.challenge}, throw ${LOOP.throw}, win ${LOOP.jump * 4}, lose ${LOOP.lose}, bounced 1.6. In throw the ball leaves the hand at ${LET_GO} s and settles at 1.38 s, ${LAND.z} m in front: put the pet there, and stop before 2.2 s, when the ball hops home, if the battle takes over. The ball is the mesh named ball, moved in the model's own space. The Leader (bt_leader) is not part of this piece.`,
 };

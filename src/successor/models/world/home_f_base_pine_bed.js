@@ -26,7 +26,7 @@ export default {
   },
   variants: [{ label: 'Blue, made', opts: {} }, { label: 'Blue, just got up', opts: { state: 'up' } }, { label: 'Rose', opts: { quilt: 'rose' } }, { label: 'Lilac', opts: { quilt: 'lilac' } }],
   hitbox: [
-    { type: 'box', size: [1.4, 0.54, 1.7], pos: [0, 0, 0], bouncy: true, note: 'bedding: bounces Pip gently, a ground pound bounces him higher' },
+    { type: 'box', size: [1.4, 0.54, 1.7], pos: [0, 0, 0], bouncy: true, note: 'bedding: bounces Lad gently, a ground pound bounces him higher' },
     { type: 'box', size: [1.5, 0.95, 0.15], pos: [0, 0, -0.925], note: 'headboard' },
     { type: 'box', size: [1.5, 0.58, 0.15], pos: [0, 0, 0.925], note: 'footboard' },
   ],

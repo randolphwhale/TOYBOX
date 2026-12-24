@@ -57,7 +57,7 @@ try{
   console.log('transition',name,active.length,JSON.stringify({distance:peak(3),modelStep:peak(4),modelError:peak(5),screenY:peak(7),screenStep:+jump.toFixed(4)}));
   if(active.length) {
     assert(peak(3)<.21&&peak(4)<.21,'abrupt motion');
-    assert(peak(6)<.9 && peak(7)<.9 && active.every(r=>r[8]<1),'Pip left the view');
+    assert(peak(6)<.9 && peak(7)<.9 && active.every(r=>r[8]<1),'Lad left the view');
     assert(jump<.16,'camera jump');
   }
  };

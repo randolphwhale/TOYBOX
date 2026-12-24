@@ -17,8 +17,9 @@ import { Pal, treatId } from '../../systems/pals.js';
 import { teamColor } from '../../systems/teams.js';
 import { EL_COLOR } from '../../systems/elements.js';
 import { box, cyl, sensorCyl } from '../../collision/shapes.js';
-import { hideoutMesh, LEAVES_SLOT } from '../../gfx/foliage.js';
-import { rustle } from '../../play/foliage.js';
+import { brush, newBrush } from '../../play/foliage.js';
+import { LEAVES_SLOT, hideoutColliders, hideoutMesh } from '../../gfx/foliage.js';
+const leafColour = (part) => part?.props?.$look?.palette?.leaves || LEAVES_SLOT.design(part);
 import { FRANCHISES } from '../../core/constants.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -203,21 +204,35 @@ export const hidingBarrel = { id: 'sneak_hiding_barrel', category: 'obstacles', 
   create: (part, ctx) => new HidingBarrel(part, ctx) };
 
 class BushHideout extends Mech {
-  constructor(part, ctx) { super(part, ctx); this.vis = this.object3D.getObjectByName('vis'); this.rust = 0; try { ctx.stealth?.enable(); } catch (e) {} }
+  constructor(part, ctx) { super(part, ctx); this.vis = this.object3D.getObjectByName('vis'); this.rust = 0; this.brushed = newBrush(); try { ctx.stealth?.enable(); } catch (e) {} }
   onContact(p, c, ctx) {
     if (c?.kind !== 'overlap') return;
     ctx.stealth?.inBush(this);
-    if (c.first) { this.rust = 1; this._rustle(p, 1); }
-    else if ((p.hSpeed ?? 0) > 2) { this.rust = Math.max(this.rust, 0.4); if (!(Math.abs(this.t - this._rt) < 0.4)) this._rustle(p, 0.6); }
+    if (brush(this.brushed, p, c, ctx, '#3faa4f')) this.rust = 1;
+    else if ((p.hSpeed ?? 0) > 2) this.rust = Math.max(this.rust, 0.4);
   }
-  _rustle(p, k) { this._rt = this.t; rustle(this.ctx, p.pos.clone().setY(p.pos.y + 0.9), LEAVES_SLOT.design(this.part), k); }
   step(dt) { this.rust = Math.max(0, this.rust - dt * 1.5); if (this.vis) { this.vis.rotation.z = Math.sin(this.t * 22) * 0.08 * this.rust; this.vis.rotation.x = Math.cos(this.t * 19) * 0.06 * this.rust; } }
 }
 export const bushHideout = { id: 'sneak_bush_hideout', category: 'obstacles', label: 'Bush Hideout', tier: 0, tags: ['stealth', 'sneak', 'hide', 'bush', 'plant'], size: [2.2, 1.6, 2.2], scaleMode: 'xyz',
   description: 'Thick shrub. Stand or creep inside it (do not run!) and enemies cannot see you unless they bump right into you.',
-  props: {}, colliders: () => [sensorCyl(1.05, 1.5)], palette: [LEAVES_SLOT],
-  buildMesh: (part) => hideoutMesh(part, [2.2, 1.6, 2.2]),
+  props: {}, colliders: () => [sensorCyl(1.05, 1.5)],
+  buildMesh: (part, kit) => {
+    const vis = named(kit.group(), 'vis');
+    const balls = [[0, 0, 0, 0.8], [0.55, 0, 0.3, 0.6], [-0.5, 0, 0.35, 0.62], [0.2, 0, -0.55, 0.6], [-0.35, 0, -0.4, 0.55], [0, 0.55, 0, 0.55]];
+    for (const [x, y, z, r] of balls) vis.add(at(kit.leafBall(r, 0x3faa4f), x, y - 0.05, z));
+    for (let i = 0; i < 6; i++) vis.add(at(kit.sphere(0.07, 0xff5a8a), Math.sin(i * 2.1) * 0.8, 0.55 + (i % 3) * 0.25, Math.cos(i * 2.1) * 0.8));
+    return kit.group(vis);
+  },
   create: (part, ctx) => new BushHideout(part, ctx) };
+
+// The remade one (the one above is legacy: systems/pieceEra.js). Its leaves shake and drop like any other leaves
+class LeafHideout extends Mech {
+  constructor(part, ctx) { super(part, ctx); this.brushed = newBrush(); try { ctx.stealth?.enable(); } catch (e) {} }
+  onContact(p, c, ctx) { if (c?.kind !== 'overlap') return; ctx.stealth?.inBush(this); brush(this.brushed, p, c, ctx, leafColour(this.part)); }
+}
+export const leafHideout = { id: 'bush_hideout', category: 'obstacles', label: 'Bush Hideout', tier: 0, tags: ['stealth', 'sneak', 'hide', 'bush', 'plant'], size: [2.2, 1.6, 2.2], scaleMode: 'xyz',
+  description: 'Thick bush. Stand or creep inside it (do not run!) and enemies cannot see you unless they bump right into you.',
+  props: {}, palette: [LEAVES_SLOT], colliders: hideoutColliders, buildMesh: hideoutMesh, create: (part, ctx) => new LeafHideout(part, ctx) };
 
 class AlarmBell extends Mech {
   constructor(part, ctx) {
@@ -667,4 +682,4 @@ export const tinderCrate = { id: 'elem_tinder_crate', category: 'obstacles', lab
   },
   create: (part, ctx) => new TinderCrate(part, ctx) };
 
-export default [bugNet, ...treats, palCritter, palHouse, digSpot, hidingBarrel, bushHideout, alarmBell, sentryTower, lanternGuard, teamFlag, spectatorBooth, ...shrines, oilPuddle, metalPlate, wetFloor, brazier, tinderCrate].filter(Boolean);
+export default [bugNet, ...treats, palCritter, palHouse, digSpot, hidingBarrel, bushHideout, leafHideout, alarmBell, sentryTower, lanternGuard, teamFlag, spectatorBooth, ...shrines, oilPuddle, metalPlate, wetFloor, brazier, tinderCrate].filter(Boolean);

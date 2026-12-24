@@ -2,14 +2,14 @@
 // The cloth is a single closed skin (outside, rounded border, lining), so it has real thickness and no gaps. Each state
 // (field, stand, run, glide) is a small table; `cape.update()` mixes the tables by weight, so the game can blend between them.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, TAU, THREE, sstep, mix, cr } = K;
 
 const NU = 12, NV = 5, W = NU + 1, HALF = 0.02; // cells across, cells down, half the cloth's thickness
 const PURPLE = '#8a55ee', LINING = '#ffbf36', GOLD = '#ffbe26';
 
 // rows from collar to hem: [y, z of the middle, radius x, how far the sides come forward, how far the sides rise, half angle in degrees]
-// a point is x = X sin(a), z = z0 + D (1 - cos a), y = y0 + S (1 - cos a). Worn states: metres above the floor in Pip's upright frame
+// a point is x = X sin(a), z = z0 + D (1 - cos a), y = y0 + S (1 - cos a). Worn states: metres above the floor in Lad's upright frame
 const STATES = {
   field: { fold: 0.04, border: 0.075, rows: [[1.105, -0.17, 0.17, 0.17, -0.01, 179], [1.0, -0.3, 0.335, 0.28, -0.03, 169], [0.7, -0.325, 0.37, 0.305, 0, 161], [0.38, -0.355, 0.4, 0.33, 0.01, 155], [0.06, -0.45, 0.485, 0.405, 0.035, 151]] },
   stand: { fold: 0.04, border: 0.075, rows: [[0.925, -0.29, 0.28, 0.29, 0, 96], [0.815, -0.385, 0.4, 0.33, 0.1, 82], [0.6, -0.42, 0.45, 0.36, 0.03, 70], [0.39, -0.46, 0.54, 0.38, 0.02, 67], [0.17, -0.52, 0.64, 0.44, 0.03, 66]] },
@@ -105,26 +105,26 @@ function neck(field) {
   return [collar, K.place(clasp, { p: field ? [0, 1.065, 0.222] : [0, 0.8, 0.275], r: [Math.PI / 2 + 0.05, 0, 0] })];
 }
 
-// ---------- on Pip. The cape hangs from the spine joint, in metres above the floor. The scarf ring stays on top of the gold collar;
+// ---------- on Lad. The cape hangs from the spine joint, in metres above the floor. The scarf ring stays on top of the gold collar;
 // the two scarf tails are hidden while he wears it
 function wearer() {
-  const M = new K.Model('cape_on_pip'), body = M.joint('body'), pip = makePip(); body.add(pip.root);
-  const g = M.joint('cape'); pip.joints.spine.add(g); g.scale.setScalar(1 / 1.25); g.position.set(0, -(pip.D.hip + 0.02), 0); g.userData.rest = null;
-  for (const b of pip.rig.tails) b[0].visible = false;
-  for (const m of pip.joints.spine.children) if (m.isMesh && m.geometry.type === 'SphereGeometry') m.visible = false; // his shirt button: the clasp takes its place
-  M.pip = pip; M.cape = new Cape(M, g); return M;
+  const M = new K.Model('cape_on_lad'), body = M.joint('body'), lad = makeLad(); body.add(lad.root);
+  const g = M.joint('cape'); lad.joints.spine.add(g); g.scale.setScalar(1 / 1.25); g.position.set(0, -(lad.D.hip + 0.02), 0); g.userData.rest = null;
+  for (const b of lad.rig.tails) b[0].visible = false;
+  for (const m of lad.joints.spine.children) if (m.isMesh && m.geometry.type === 'SphereGeometry') m.visible = false; // his shirt button: the clasp takes its place
+  M.lad = lad; M.cape = new Cape(M, g); return M;
 }
 const worn = (state, label) => ({
   label, anims: [state], hitbox: [], build() { const M = wearer(); M.cape.update(0, { [state]: 1 }); return M.root; },
-  animate(group, t, { dt }) { const M = group.userData.model, J = M.pip.joints; M.pip.pose(t, state, dt); M.cape.update(t, { [state]: 1 }, { yaw: J.spine.rotation.y + J.hips.rotation.y }); },
+  animate(group, t, { dt }) { const M = group.userData.model, J = M.lad.joints; M.lad.pose(t, state, dt); M.cape.update(t, { [state]: 1 }, { yaw: J.spine.rotation.y + J.hips.rotation.y }); },
 });
 
 function glidePose(M, t) {
-  const { pip } = M, J = pip.joints, T = TAU / 4, b = Math.sin(T * t); M.rest(); pip.pose(t, 'stand', 10);
+  const { lad } = M, J = lad.joints, T = TAU / 4, b = Math.sin(T * t); M.rest(); lad.pose(t, 'stand', 10);
   M.J.body.position.set(0, 0.75 + b * 0.05, -0.55); M.J.body.rotation.set(0.8 + 0.04 * Math.sin(T * t + 1), 0, 0.05 * Math.sin(T * t + 2));
   J.head.rotation.set(-0.48, 0, 0); J.spine.rotation.set(0.05, 0, 0);
   for (const [k, s] of [['L', -1], ['R', 1]]) { J['arm' + k].rotation.set(0, s * 0.35, s * (1.72 + 0.05 * Math.sin(T * 2 * t))); J['fore' + k].rotation.set(0, 0, 0); J['leg' + k].rotation.set(0.3 + 0.1 * Math.sin(T * 2 * t + s * 1.2), 0, s * 0.06); J['shin' + k].rotation.x = 0.3; J['foot' + k].rotation.set(0.5, 0, 0); }
-  M.root.updateMatrixWorld(true); const hands = ['L', 'R'].map((k) => M.J.cape.worldToLocal(pip.J['hand' + k].getWorldPosition(V3())));
+  M.root.updateMatrixWorld(true); const hands = ['L', 'R'].map((k) => M.J.cape.worldToLocal(lad.J['hand' + k].getWorldPosition(V3())));
   M.cape.update(t, { glide: 1 }, { hands });
 }
 

@@ -94,7 +94,7 @@ class MoonWindow extends LMech {
   tick(dt, ctx) {
     this.chIn = !!this.channel && bool(this.part, 'follow', false);
     if (this.chIn) this.open = sig(ctx, this.channel);
-    useable(this, () => (this.open ? 'Close the shutters' : 'Open the shutters'), () => this.setLit(!this.open), 2.4);
+    useable(this, () => (this.open ? 'Close' : 'Open'), () => this.setLit(!this.open), 2.4);
     const clouded = this.cloud > 0 && ((ctx.time ?? 0) % (this.cloud * 2)) > this.cloud * 1.5; // clouds cover the moon for the last quarter
     this.lit = this.open && !clouded; this.k += ((this.lit ? 1 : 0) - this.k) * Math.min(1, dt * 5);
     if (this.shaft) { this.shaft.visible = this.k > 0.03; this.shaft.material.opacity = 0.16 * this.k; }
@@ -146,7 +146,7 @@ class HouseClock extends LMech {
   onHit() { this.advance(1); return true; }
   onRuleAction(verb) { if (verb === 'activate' || verb === 'toggle') { this.advance(1); return true; } return false; }
   tick(dt, ctx) {
-    useable(this, 'Turn the hands (+1 hour)', () => this.advance(1), 2.2);
+    useable(this, 'Turn', () => this.advance(1), 2.2);
     const h = this.hour();
     if (h !== this.last) {
       const first = this.last == null; this.last = h; setSig(ctx, this.channel, h % 2 === 1);
@@ -219,7 +219,7 @@ class Hourglass extends LMech {
   onHit() { this.flip(); return true; }
   onRuleAction(v) { if (v === 'activate' || v === 'toggle') { this.flip(); return true; } return false; }
   tick(dt) {
-    useable(this, 'Flip the hourglass', () => this.flip(), 1.6);
+    useable(this, 'Flip', () => this.flip(), 1.6);
     const wasOn = this.left > 0; this.left = Math.max(0, this.left - dt); const on = this.left > 0; if (on !== this._on) { this._on = on; this.setColEnabled(0, on); if (wasOn && !on) this.sfx('whoosh', { pitch: 1.5, volume: 0.4 }); }
     this.k += ((on ? 1 : 0) - this.k) * Math.min(1, dt * 10); const f = this.dur > 0 ? this.left / this.dur : 0;
     if (this.top) { this.top.scale.set(1, Math.max(0.05, this.k), 1); this.top.traverse((o) => { if (o.material?.transparent) o.material.opacity = 0.3 + 0.7 * this.k; }); }
@@ -280,7 +280,7 @@ class BellPull extends LMech {
   pull() { if (this.cd > 0) return; this.cd = 3; this.pend = this.delay; this.sfx('ui', { pitch: 0.6 }); if (this.rope) this.rope.position.y = -0.4; setSig(this.ctx, this.channel, true); }
   onHit() { this.pull(); return true; }
   tick(dt, ctx) {
-    useable(this, 'Pull the bell', () => this.pull(), 1.8); if (this.cd > 0) this.cd -= dt; if (this.rope) this.rope.position.y += (0 - this.rope.position.y) * Math.min(1, dt * 4);
+    useable(this, 'Pull', () => this.pull(), 1.8); if (this.cd > 0) this.cd -= dt; if (this.rope) this.rope.position.y += (0 - this.rope.position.y) * Math.min(1, dt * 4);
     if (this.pend >= 0 && (this.pend -= dt) < 0) { const w = this.world(this.dx, 1.5, this.dz); try { ctx.stealth?.noise?.(w, this.r, { fromPlayer: false }); } catch (e) {} try { ctx.audio?.play?.('bell', { pos: w, pitch: 1.4 }); ctx.particles?.burst?.('ring', w, { size: 2, color: GL.gold }); } catch (e) {} setSig(ctx, this.channel, false); }
   }
 }
@@ -297,7 +297,7 @@ class Bookcase extends LMech {
   pull() { if (this.busy) return; const p = getPlayer(this.ctx); const l = p ? this.playerLocal() : null; this.busy = true; this.spin = 0; this.from = this.yaw; this.carry = !!(l && Math.abs(l.x) < 1.3 && Math.abs(l.z) < 1.5 && l.y > -0.3 && l.y < 1); if (this.carry) { this.off = l.clone(); p.hold?.('gloom_bookcase', { hide: false }); } this.sfx('door', { pitch: 0.5 }); if (this.book) this.book.rotation.x = -0.5; }
   onRuleAction(v) { if (v === 'activate' || v === 'toggle') { this.pull(); return true; } return false; }
   tick(dt, ctx) {
-    useable(this, 'Pull the odd book', () => this.pull(), 1.6);
+    useable(this, 'Pull', () => this.pull(), 1.6);
     if (!this.busy) return; this.spin = Math.min(1, this.spin + dt / 1.2); const s = this.spin * this.spin * (3 - 2 * this.spin);
     this.yaw = this.from + Math.PI * s; this.ctx.world?._refreshOwner?.(this);
     const p = getPlayer(ctx); if (this.carry && p) { const c = Math.cos(this.yaw), sn = Math.sin(this.yaw); p.pos.set(this.pos.x + this.off.x * c + this.off.z * sn, this.pos.y + this.off.y + 0.02, this.pos.z - this.off.x * sn + this.off.z * c); p.vel?.set(0, 0, 0); p.yaw = this.yaw; }

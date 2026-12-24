@@ -31,6 +31,6 @@ export default {
     const d = group.getObjectByName('drum'), b = t * TAU / 1.2, h = Math.abs(Math.sin(b)); d.position.y = 0.09 * h; d.rotation.z = 0.12 * Math.sin(b); const k = 1 - h; d.scale.set(1 + 0.03 * k, 1 - 0.07 * k, 1 + 0.03 * k);
   },
   variants: [{ label: 'Loop', opts: { shape: 'loop' } }, { label: 'Circle', opts: { shape: 'circle' } }, { label: 'Straight line', opts: { shape: 'line' } }, { label: 'Follows a track', opts: { shape: 'track' } }],
-  hitbox: [{ type: 'cylinder', size: [0.5, 0.4], pos: [0, 0, 0], sensor: true, note: 'drum, to click on in the editor; never blocks Pip' }],
+  hitbox: [{ type: 'cylinder', size: [0.5, 0.4], pos: [0, 0, 0], sensor: true, note: 'drum, to click on in the editor; never blocks Lad' }],
   notes: 'A chunky toy marching drum. The fat arrow on its skin shows the route: loop, circle, straight line or along a track. It marches on the spot. A marker for the maker: in play only the creatures are seen.',
 };

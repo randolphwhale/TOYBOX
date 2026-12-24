@@ -156,7 +156,7 @@ export const inkStep = mech('fold_ink_step', 'Ink Step', 'Brush-stroke platform 
 
 // ============================================================ 8. Cardboard Box (pound flat / unfold)
 class CardBox extends FoldPart {
-  constructor(part, ctx) { super(part, ctx, { A: [0], B: [1], speed: 4, h: 1.6 }); this.flaps = this.object3D.getObjectByName('flaps'); this.bodyG = this.object3D.getObjectByName('cbody'); this.labelA = 'E  Flatten'; this.labelB = 'E  Pop open'; }
+  constructor(part, ctx) { super(part, ctx, { A: [0], B: [1], speed: 4, h: 1.6 }); this.flaps = this.object3D.getObjectByName('flaps'); this.bodyG = this.object3D.getObjectByName('cbody'); this.labelA = 'Flatten'; this.labelB = 'Pop'; }
   struck(hit) { if (hit?.kind === 'pound' && this.k > 0.5) return; this.flip(); if (this.k < 0.5 && Math.random() < 0.35 && !this._paid) { this._paid = true; spawnPart(this.ctx, 'fold_paper_coin', this.world(0, 1.8, 0), 0, { pop: true }); } }
   pose(k) { if (this.bodyG) this.bodyG.scale.y = Math.max(0.12, 1 - k * 0.88); if (this.flaps) { this.flaps.position.y = 1.6 * Math.max(0.12, 1 - k * 0.88); this.flaps.children.forEach((f, i) => { f.rotation.x = (i % 2 ? 1 : -1) * (0.5 + k * 1.07); }); } }
 }
