@@ -16,6 +16,7 @@ import './hud/hud2.css';
 import { SpellBar } from './hud/spellbar.js';
 import { HostCard } from './hud/host.js';
 import { WeaponWidget } from './hud/weapon.js';
+import { WardrobeChip } from './hud/wardrobeChip.js';
 import { RulesHud } from './hud/rules.js';
 import { Meters, Hints, Unlocks } from './hud/extras.js';
 import { DialogueHud } from './hud/dialogue.js';
@@ -129,7 +130,7 @@ export class Hud {
     this.ownsRuleWidgets = true; this.ownsAir = true; // logic/overlay.js and systems/tide.js step aside (HOOKS3 V2-10)
     this.widgets = [];
     const mk = (C) => { try { this.widgets.push(new C(this.el)); } catch (e) { console.error('[hud widget]', e); } };
-    mk(Unlocks); mk(RulesHud); mk(Meters); mk(SpellBar); mk(WeaponWidget); mk(Hints);
+    mk(Unlocks); mk(RulesHud); mk(Meters); mk(SpellBar); mk(WeaponWidget); mk(WardrobeChip); mk(Hints);
     mk(QuestLog); mk(DialogueHud); mk(ShopHud); // W3 townsfolk, quests, vendors
     mk(FieldGuideScan); // W4 Field Guide: marks parts seen during play
     mk(BossBarHud); // W5 boss HP bar (ctx.events 'bossbar' from play/bossBar.js)
@@ -442,7 +443,7 @@ export class Hud {
     }
     for (const [k, c] of this.rc) if (!seen.has(k)) { c.el.remove(); this.rc.delete(k); }
   }
-  // Pip's moves > Extras > Move tips (level.ext.player.coaching): 'off' = no "New move" badges, 'first' = each once per save
+  // Lad's moves > Extras > Move tips (level.ext.player.coaching): 'off' = no "New move" badges, 'first' = each once per save
   // (per game when a game runs it), anything else = every play session
   _coachOk(name) {
     const pm = globalThis.document?.documentElement?.dataset?.tbMoveTips; const mode = pm === 'off' || pm === 'first' ? pm : pm === 'on' ? 'on' : movesetOf(this.ctx?.level).coaching; // W5a-FRONT: Settings > Game > Move tips overrides the level

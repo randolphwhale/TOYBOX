@@ -15,7 +15,7 @@ const mix = (...a) => Object.assign({}, ...a, { stats: Object.assign({}, ...a.ma
 
 // [hero id, [12 x [name, effect]]] in order move1-4, fight1-4, knack1-4
 const TREES = {
-  pip: [['Pom-pom Bounce', mix(S({ zip: 2 }), Md({ move: 0.15 }))], ['Bop Ring', F('stompWave', { r: 2.5, dmg: 1 })], ['Quick Feet', Md({ dodge: 0.05, magnet: 3 })], ['Bop Chain', mix(F('stompWave', { r: 4, dmg: 2 }), Md({ move: 0.3 }))],
+  lad: [['Pom-pom Bounce', mix(S({ zip: 2 }), Md({ move: 0.15 }))], ['Bop Ring', F('stompWave', { r: 2.5, dmg: 1 })], ['Quick Feet', Md({ dodge: 0.05, magnet: 3 })], ['Bop Chain', mix(F('stompWave', { r: 4, dmg: 2 }), Md({ move: 0.3 }))],
     ['Scrappy', S({ might: 2 })], ['Lucky Punch', Md({ crit: 0.05 })], ['Second Breath', F('killHeal', { n: 4 })], ['Never Give Up', F('revive')],
     ['Pocket Change', Md({ sparks: 0.1 })], ['Fast Learner', Md({ xp: 0.08 })], ['Good Company', Md({ comp: 0.2 })], ['Jack of All', S({ might: 3, aim: 3, spark: 3, grit: 3, zip: 3, luck: 3 })]],
   clover: [['Springy Step', Md({ move: 0.15, dodge: 0.03 })], ['Puddle Pop', F('stompWave', { r: 3, dmg: 1, el: 'water' })], ['Dandelion Drift', Md({ magnet: 4, dodge: 0.04 })], ['Sky Hop', mix(F('stompWave', { r: 4.5, dmg: 2, el: 'water' }), Md({ move: 0.25 }))],

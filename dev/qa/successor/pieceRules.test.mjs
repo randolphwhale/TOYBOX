@@ -8,6 +8,7 @@
 // Never add a new piece to `known` to get it through: fix the piece, or ask w.
 // It also reads docs/successor/PIECE-CHECKLIST.md: every rule there says how it is checked, [check: name] or [by eye].
 // --list prints every finding, --write records today's findings as known (only the combining thread, and only for a new rule).
+import { SPLITS } from '../../../src/systems/pieceEra.js';
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -47,7 +48,7 @@ async function stage(d, p = part(d), { settings = {}, start = [0, 0, -45] } = {}
     return { w, input, p: w.player, tick, e: w.entities.find((e) => e.part?.id === 'it') };
   } finally { console.error = was; mute.restore(); }
 }
-const isCreature = (d) => ['enemies', 'characters', 'mounts'].includes(d.category);
+const isCreature = (d) => d.id !== 'start' && ['enemies', 'characters', 'mounts'].includes(d.category); // Lad himself has one size
 const pickup = (d) => !!d.props?.collectRadius || ['powerups', 'gear', 'spells'].includes(d.category); // collected, not bumped into. Enemies react to touch instead, and water is swum in
 const showsNothing = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) n++; }); return !n; };
 function seen(m) { // drawn, and solid-looking: not glass-thin light, not the blades of grass on terrain, not a flat picture of light
@@ -211,6 +212,14 @@ scan('timers', PLAY, /\b(setTimeout|setInterval)\s*\(/, 'play counts game time, 
 scan('falling', PLAY, /settings\??\.killY/, 'ask world.killY or world.deathZones', /src\/play\/(deathZones|World)\.js/);
 scan('strike', ['src/parts', 'src/franchises', 'src/kits'], /\.attack\??\.(pressed|held)/, 'read strikeBtn(input) from src/input/strike.js', /kits\/kart/);
 scan('audio', ['src'], /new\s+\(?(window\.)?(webkit)?AudioContext/i, 'sound goes through sfx or the music engine', /src\/(audio|music|sfx)/);
+rule('leaves', () => { // foliage is never solid: a tree's only solid part is its trunk, and a bush has none
+  const leafy = (d) => d.foliage || /(^|_)(tree|bush|shrub)(_|$)/.test(d.id);
+  for (const d of defs) if (leafy(d)) for (const props of [{}, ...Object.entries(d.props || {}).flatMap(([k, v]) => (v?.options || []).map((o) => ({ [k]: Array.isArray(o) ? o[0] : o }))), ...(d.props?.height ? [{ height: d.props.height.max }] : [])]) for (const k of [1, 4]) {
+    const p = part(d, props, [k, k, k]), cs = (typeof d.colliders === 'function' ? d.colliders(p) : d.colliders) || [], wide = Math.min(...(d.sizeFor?.(p) || d.size).filter((x, i) => i !== 1));
+    for (const c of cs) { const f = c.flags || {}; if (f.sensor || f.solid === false) continue;
+      if (f.foliage || c.shape !== 'cyl' || c.radius > wide * 0.32 || Math.hypot(c.offset?.[0] || 0, c.offset?.[2] || 0) > 0.05) wrong('leaves', d.id, `${JSON.stringify(props)}: a solid ${c.shape} ${c.radius ? r2(c.radius) + ' m wide each way ' : ''}that is not a trunk`); }
+  }
+});
 rule('approved', () => { // a new look or a new piece is in the game only after w approved it: docs/successor/approved.json holds w's words
   if (!whole) return; const yes = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/successor/approved.json'), 'utf8'));
   // a model counts once the game imports it: drafts for the gallery may lie in the same folders. _foliage.js is the tree's, and other _files of the world set are shared parts
@@ -232,8 +241,9 @@ for (const r of rules) {
 }
 for (const [r, m] of Object.entries(book.allowed)) for (const [id, why] of Object.entries(m)) if (!(why?.length > 9)) say(`allowed ${r}: ${id} has no reason`);
 if (whole && !ruleOnly) {
+  const oldName = (id) => { const s = SPLITS.find((x) => id === x.to || id.startsWith(x.to + '.')); return s ? s.from + id.slice(s.to.length) : id; }; // a remade piece that got its own id brings its known faults along
   let before = null; try { before = JSON.parse(execFileSync('git', ['show', 'origin/successor:dev/qa/successor/pieceRules.known.json'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString()); } catch { log('(no earlier list to compare with)'); }
-  for (const [r, ids] of Object.entries(before?.known || {})) for (const id of book.known[r] || []) if (!ids.includes(id)) say(`${r}: ${id} was added to the known list. The lists only get shorter: fix the piece instead`);
+  for (const [r, ids] of Object.entries(before?.known || {})) for (const id of book.known[r] || []) if (!ids.includes(id) && !ids.includes(oldName(id))) say(`${r}: ${id} was added to the known list. The lists only get shorter: fix the piece instead`);
   // every rule in the checklist says how it is checked
   const names = new Set([...rules, ...['dev/qa', 'dev/qa/successor', 'dev/A'].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => f.endsWith('.mjs')).map((f) => f.replace(/(\.test)?\.mjs$/, '')))]);
   const lines = fs.readFileSync(LIST, 'utf8').split('\n').map((l, i) => [l, i + 1]).filter(([l]) => l.startsWith('- [ ] '));

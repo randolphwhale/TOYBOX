@@ -3,12 +3,12 @@
 // carries it out on the page; this file has no DOM so rules, tests and other systems can ask.
 //   state(id)        'on' | 'rest' (Only when it matters, and nothing matters now: faded out but keeping its place) | 'off'
 //   visible(id)      state is 'on'
-//   needed(id)       can this mechanic stop Pip here? Then its display is never off for good (records: game/systemsList.js)
+//   needed(id)       can this mechanic stop Lad here? Then its display is never off for good (records: game/systemsList.js)
 //   early(id)        should it be there before it is needed, such as a counter at 0?
 //   set(id, on)      what the rule "show or hide a display" does; on = null gives it back to the maker's setting
 //   tick(dt, words)  looks for things that matter. words(record) reads the display itself, for records without their own `watch`
 //
-// The promise (w, 2026-12-23): a display that Pip needs is never hidden completely. So Hidden gives way to a need, a rule that is still to
+// The promise (w, 2026-12-23): a display that Lad needs is never hidden completely. So Hidden gives way to a need, a rule that is still to
 // show it gives way when the need is there, and while a rule hides it, it still pops up for a moment when it matters.
 import { DISPLAYS, SYSTEM } from '../game/systemsList.js';
 import { rowsOf } from '../game/systemsRecord.js';

@@ -84,7 +84,7 @@ await test('no floor: the hero may drop far, but never forever', async () => {
   w.player.respawn(); put(w, 60, LOST + 30, 0); tick(w, 1); assert.equal(w.player.dead, true, 'lost upward');
 });
 await test('enemies, crates and mounts obey every face; bosses may leap over', async () => {
-  const w = await play([ground(), start(), part('e', 'enemy_walker', [6, 1, 0]), part('c', 'base_crate', [-6, 1, 0]), part('k', 'boat', [0, 1, 8])], face({ right: { on: true, at: 40 } }));
+  const w = await play([ground(), start(), part('e', 'enemy_walker', [6, 1, 0]), part('c', 'wooden_crate', [-6, 1, 0]), part('k', 'boat', [0, 1, 8])], face({ right: { on: true, at: 40 } }));
   const at = (id) => w.byId.get(id);
   const e = at('e'), c = at('c'), k = at('k'); assert.ok(e && c && k, 'pieces built');
   const boss = { pos: e.pos.clone().setX(60), isBoss: true, body: { grounded: true } }; assert.equal(w.deathZones.enemyOut(boss), false);

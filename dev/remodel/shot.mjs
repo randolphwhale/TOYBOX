@@ -1,7 +1,7 @@
 // Screenshots of a piece, to look at while modelling.
 //   node dev/remodel/shot.mjs <id> [kind] [--view=1] [--variant=2] [--size=s|m|l|xl] [--anim=walk,hit] [--times=0.1,0.5] [--y=0.8 --r=0.3 --x=0 --z=0] [--W=460 --H=460 --cols=3] [--out=/tmp/x.jpg]
-// kinds: sheet (six angles, old | new | Pip, game camera, hitbox)  turn (8 angles)  anim (each animation over time)  close (face or detail)
-//        sizes (S, M, L, XL beside Pip)  variants
+// kinds: sheet (six angles, old | new | Lad, game camera, hitbox)  turn (8 angles)  anim (each animation over time)  close (face or detail)
+//        sizes (S, M, L, XL beside Lad)  variants
 import { createRequire } from 'module'; import fs from 'fs'; import { serve } from './serve.mjs';
 const { chromium } = createRequire('/')('playwright'); const a = process.argv.slice(2), o = { id: a[0], kind: a[1] && !a[1].startsWith('--') ? a[1] : 'sheet' }; for (const x of a.slice(1)) { const m = /^--(\w+)=(.*)$/.exec(x); if (m) o[m[1]] = m[2] !== '' && !isNaN(m[2]) ? +m[2] : m[2]; } if (o.anim !== undefined) o.anim = String(o.anim); if (o.times !== undefined) o.times = String(o.times);
 const s = await serve(), b = await chromium.launch(), p = await b.newPage({ viewport: { width: 800, height: 600 } }); let bad = 0; p.on('pageerror', (e) => { bad = 1; console.log('PAGE ERROR', e.stack?.slice(0, 700)); }); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/404|GPU stall|swiftshader/i.test(m.text())) console.log(m.type(), m.text().slice(0, 400)); });

@@ -52,9 +52,9 @@ export default {
   hitbox: (opts = {}) => {
     const D = dims(opts), out = []; if (D.floor) out.push({ type: 'box', size: [D.OW * 2, D.floor, D.OL * 2], pos: [0, 0, 0], note: 'court floor' });
     if (D.table) out.push({ type: 'box', size: [D.W * 2, 0.14, D.L * 2], pos: [0, D.surf - 0.14, 0], note: 'table top' }, ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ type: 'cylinder', size: [0.16, 0.88], pos: [x * (D.W - 0.34), D.floor, z * (D.L - 0.44)], note: 'leg' }))));
-    if (D.net) { out.push({ type: 'box', size: [D.nw, D.bandH, 0.13], pos: [0, D.top - D.bandH, 0], bouncy: true, note: 'net: stops Pip and springs him back' }); if (!D.table) for (const s of [-1, 1]) out.push({ type: 'cylinder', size: [0.17, D.top + 0.16 - D.floor], pos: [s * (D.nw / 2 + 0.08), D.floor, 0], note: 'post' }); }
+    if (D.net) { out.push({ type: 'box', size: [D.nw, D.bandH, 0.13], pos: [0, D.top - D.bandH, 0], bouncy: true, note: 'net: stops Lad and springs him back' }); if (!D.table) for (const s of [-1, 1]) out.push({ type: 'cylinder', size: [0.17, D.top + 0.16 - D.floor], pos: [s * (D.nw / 2 + 0.08), D.floor, 0], note: 'post' }); }
     else for (const s of [-1, 1]) out.push({ type: 'cylinder', size: [0.32, 0.74], pos: [s * (D.W + 0.75), D.floor, 0], note: 'cone' });
     return out;
   },
-  notes: 'A flat bright court with clean lines and a net of a few thick cords between two stout posts. The line positions and net heights are exactly the old ones. Each sport has its own colours: tennis, volleyball, badminton, a big table for table tennis, and two cones in place of the net for dodgeball. The net sways a little, stops Pip and springs him back.',
+  notes: 'A flat bright court with clean lines and a net of a few thick cords between two stout posts. The line positions and net heights are exactly the old ones. Each sport has its own colours: tennis, volleyball, badminton, a big table for table tennis, and two cones in place of the net for dodgeball. The net sways a little, stops Lad and springs him back.',
 };

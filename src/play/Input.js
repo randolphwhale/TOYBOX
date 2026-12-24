@@ -54,6 +54,7 @@ const PAD_TAKEOVER = 0.4; // raw stick travel required only to take movement bac
 const STALE_MS = 250;
 const WAIT_FOR_FRAME = new Set(['action', 'jump', 'spin', 'attack', 'aim', 'cast']);
 // gap: press to press; hold: the second press must last this long, so quick nudges at a ledge never start a run; still / blocked: when it ends
+const MOVE_BACK = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const DOUBLE_TAP = { gap: 0.32, hold: 0.07, still: 0.15, blocked: 0.6 }; // seconds
 
 // Scene compilation can occupy the entire interval between a keydown and
@@ -741,6 +742,7 @@ export class Input {
       const steering = Object.keys(MOVE_TAP).some((b) => b !== a && this._actionHeld(b) && this._clock - (this._dirAt[b] ?? -9) > D.gap);
       this._dirTap = this._clock - (this._dirAt[a] ?? -9) <= D.gap && !steering ? { a, t: this._clock } : null;
       this._dirAt[a] = this._clock;
+      delete this._dirAt[MOVE_BACK[a]]; // left, right, left is a dodge, not two taps to the left
     }
     this._dirEdges.length = 0;
     const q = this._dirTap;

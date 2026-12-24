@@ -19,7 +19,7 @@
 // These colliders exist for the hero on foot only: World enables them around the hero's own step and disables them again, so races,
 // enemies, shots, cameras and the ride's own physics never meet them. They follow position, yaw, scale, chassis tilt and planets.
 // A ride never crushes: one that ends up overlapping the hero (it was driven into them, they just hopped off) is passable until clear.
-// A prop with `stand: true` in its record (the Wooden Crate) uses the same shells with one plain box and no bounce: Pip can stand on
+// A prop with `stand: true` in its record (the Wooden Crate) uses the same shells with one plain box and no bounce: Lad can stand on
 // it, and pushes it by walking into it. While it flies out of his hands he passes through it.
 // Part props rideSolid / rideBouncy (default on) switch either half off; entity.rideSolid = false opts a class out.
 import * as THREE from 'three';

@@ -1,5 +1,6 @@
-// Pip for the model gallery: the approved look (successor/style/pip/pip-looks-v5.html) with sockets to hold and wear things and
-// poses for riding, driving and carrying. In the game the same design lives in src/play/player/pipkit.js.
+// Lad for the model gallery: the approved look (successor/style/pip/pip-looks-v5.html) with sockets to hold and wear things and
+// poses for riding, driving and carrying. In the game the same design lives in src/play/player/ladkit.js.
+import { hairParts } from '../../play/player/ladHair.js';
 import * as THREE from 'three';
 import { TAU, V3, clamp, mix, sstep, loft, tube, ring, lock, lumpy, headGeo, paint, facePaint, poly, line, oval, } from './kit.js';
 // ---------- rig: the same 19 joints for every style, so one set of animations drives them all
@@ -87,13 +88,13 @@ function mitten(P, k, sg, o, M) {
   P.add(loft([[-r * 0.3, r * 0.66, r * 0.7], [-r * 0.24, r * 0.84, r * 0.88], [r * 0.28, r * 0.88, r * 0.92], [r * 0.36, r * 0.7, r * 0.74]], { seg, rings: o.cuffR || 6, f: o.rib }), M.mittenCuff, J);
 }
 // ===================================================================
-// Pip in the Wind Waker style, with the original's face. `lo` builds the 3DS version of the same design.
+// Lad in the Wind Waker style, with the original's face. `lo` builds the 3DS version of the same design.
 // ===================================================================
 const ramp = (steps, w = 128) => { const d = new Uint8Array(w); for (let i = 0; i < w; i++) d[i] = Math.round(255 * steps(i / (w - 1))); const t = new THREE.DataTexture(d, w, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
 const COL = { skin: '#ffcf9e', nose: '#ff9f86', hat: '#1fc4b2', cuff: '#12978a', pom: '#ffd23f', shirt: '#ff8a3d', shorts: '#3a4db0', scarf: '#ee414a', mitten: '#ffdf55', boot: '#95522d', sole: '#5a3018', hair: '#8a4820' };
 
 // q: how finely he is cut. 1.35 = the in-game 3DS cut, 2 = the gallery default, 4+ = as smooth as the style page
-export function buildPip(q = 2, col = {}) {
+export function buildLad(q = 2, col = {}) {
   const lo = false;
   const D = { hip: 0.345, neck: 0.755, shX: 0.205, shY: 0.655, a1: 0.11, a2: 0.1, hipX: 0.128, t1: 0.11, ankle: 0.115, head: 0.35 };
   const P = new Rig(D), J = P.J, M = {}, B = 0.86, n = (a, b) => b === 0 ? a : b === 1 ? Math.max(1, Math.round(q)) : Math.min(a, Math.max(3, Math.round(b * q)));
@@ -144,11 +145,8 @@ export function buildPip(q = 2, col = {}) {
   P.add(headGeo({ r: hr, ws: n(56, 18), hs: n(40, 12), jaw: 0.02, cheek: 0.06, soft: 0.8 }), M.head, H, { recv: false });
   P.add(new THREE.SphereGeometry(nr, n(28, 8), n(20, 6)), M.nose, H, { p: V3(0, -0.055 * k0, hr[2] * 0.985 + nr * 0.3), s: [1.12, 0.95, 0.9], recv: false });
   for (const s of [-1, 1]) P.add(new THREE.SphereGeometry(0.075 * k0, n(20, 7), n(14, 6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8], recv: false });
-  // hair: sideburns, a tuft at the front and a soft round back
-  const lk = (w, th, ...q) => P.add(lock(q.map((c) => V3(c[0] * k0, c[1] * k0, c[2] * k0)), w * k0, th * k0, { seg: n(12, 6), rings: n(12, 5), c: V3(0, 0, 0), pow: 0.6 }), M.hair, H, { recv: false });
-  for (const s of [-1, 1]) { lk(0.055, 0.026, [s * 0.32, 0.17, 0.11], [s * 0.362, 0.07, 0.115], [s * 0.35, -0.02, 0.125]).userData.hair = 'sides'; lk(0.09, 0.045, [s * 0.24, 0.1, -0.2], [s * 0.31, -0.06, -0.21], [s * 0.34, -0.16, -0.25]); }
-  lk(0.1, 0.05, [0, 0.1, -0.3], [0, -0.1, -0.345], [0.02, -0.21, -0.37]); lk(0.085, 0.035, [0.1, 0.25, 0.24], [0.02, 0.215, 0.335], [-0.11, 0.185, 0.335]).userData.hair = 'fringe'; // tagged so that a hat can hide them
-  P.add(loft([[-0.2, 0.17, 0.12, -0.16], [-0.12, 0.31, 0.21, -0.13], [0.02, 0.362, 0.27, -0.1], [0.16, 0.34, 0.28, -0.07]].map((q) => q.map((x) => x * k0)), { seg: n(36, 14), rings: n(12, 5) }), M.hair, H, { recv: false });
+  // hair: a whole head of it (see ladHair.js); what a hat covers is tagged by name so that it can be left out
+  for (const { part, geo } of hairParts((pts, w, th) => lock(pts, w, th, { seg: n(12, 6), rings: n(12, 5), c: V3(0, 0, 0), pow: 0.6 }))) { const m = P.add(geo, M.hair, H, { recv: false }); m.userData.hair = part; (P.hair ||= []).push(m); if (part === 'loose' || part === 'top') m.removeFromParent(); } // he wears his hat here; P.hair has every part
   // the hat: tall dome tipping back to a soft point, fat rolled brim, white stripe, big bobble
   const hat = new THREE.Group(); hat.position.set(0, 0.165 * k0, -0.015); hat.rotation.x = -0.17; H.add(hat);
   P.add(loft([[0.0, 0.365, 0.36], [0.09, 0.372, 0.366], [0.2, 0.338, 0.333, -0.012], [0.31, 0.25, 0.246, -0.05], [0.415, 0.14, 0.14, -0.1], [0.47, 0.05, 0.05, -0.135], [0.48, 0.01, 0.01, -0.14]].map((q) => q.map((x) => x * k0)), { seg: n(40, 14), rings: n(28, 9) }), M.hatS, hat, { recv: false });
@@ -160,16 +158,16 @@ export function buildPip(q = 2, col = {}) {
   return P;
 }
 
-// ---------- Pip as the gallery uses him: game scale (metres), sockets, and extra poses on top of the style page's four
-// const pip = makePip(); scene.add(pip.root); pip.pose(t, 'stand', dt); pip.J.handR.add(sword)
+// ---------- Lad as the gallery uses him: game scale (metres), sockets, and extra poses on top of the style page's four
+// const lad = makeLad(); scene.add(lad.root); lad.pose(t, 'stand', dt); lad.J.handR.add(sword)
 // sockets (add things here, they move with him): handL handR (palm, +Y toward the wrist), foreL foreR, footL footR (sole centre), head
 //   (centre of the head), hatTop, back (between the shoulders, +Z out of his back is -Z), chest, neck, hips
 // poses: stand run jump wave | hold (right hand forward, for swords and tools) carry (both hands overhead) aim (both hands forward)
 //   sit ride drive glide (hanging from a bar) crouch cheer fall
-export const PIP_SCALE = 1.25; // style-page units to metres in the game
-export function makePip({ q = 1.6, colors = {} } = {}) {
-  const P = buildPip(q, colors), J = P.J, D = P.D, root = new THREE.Group(); root.name = 'pip'; P.root.scale.setScalar(PIP_SCALE); root.add(P.root);
-  const S = {}, sock = (n, parent, x, y, z) => { const o = new THREE.Object3D(); o.name = n; o.position.set(x, y, z); o.scale.setScalar(1 / PIP_SCALE); parent.add(o); S[n] = o; return o; };
+export const LAD_SCALE = 1.25; // style-page units to metres in the game
+export function makeLad({ q = 1.6, colors = {} } = {}) {
+  const P = buildLad(q, colors), J = P.J, D = P.D, root = new THREE.Group(); root.name = 'lad'; P.root.scale.setScalar(LAD_SCALE); root.add(P.root);
+  const S = {}, sock = (n, parent, x, y, z) => { const o = new THREE.Object3D(); o.name = n; o.position.set(x, y, z); o.scale.setScalar(1 / LAD_SCALE); parent.add(o); S[n] = o; return o; };
   const r = 0.108; for (const [k, s] of [['L', -1], ['R', 1]]) { sock('hand' + k, J['hand' + k], 0, -r * 0.92, 0); sock('fore' + k, J['fore' + k], 0, -D.a2 * 0.5, 0); sock('foot' + k, J['foot' + k], 0, -D.ankle, 0.05); }
   sock('head', P.G.H, 0, 0, 0); sock('hatTop', J.pom, 0, 0.2, 0); sock('back', J.spine, 0, D.neck - D.hip - 0.12, -0.215); sock('chest', J.spine, 0, 0.19, 0.215); sock('neck', J.spine, 0, D.neck - D.hip - 0.035, 0); sock('hips', J.hips, 0, 0, 0);
   const extra = { // each edits the target angles of the standing pose

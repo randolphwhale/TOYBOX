@@ -201,7 +201,7 @@ export function closeGame() {
   S.game = null; S.view = 'library'; resetHistory(); writeState(); setEditing(); syncChip(); render();
 }
 export const currentGame = () => S.game;
-// an edit to the game made while a level is open (Pip's moves). The level as it stands goes into the undo step first, so undoing this on
+// an edit to the game made while a level is open (Lad's moves). The level as it stands goes into the undo step first, so undoing this on
 // the board does not take newer level edits with it.
 export function editGame(label, fn) { if (!S.game) return; flushEditor(); S.snap = JSON.stringify(S.game); fn(S.game); commit(label, { quiet: true }); }
 export const editingLevel = () => (S.detached ? null : S.editing);

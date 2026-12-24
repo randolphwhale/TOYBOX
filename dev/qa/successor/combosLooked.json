@@ -1,0 +1,58 @@
+{
+ "wooden_crate": {
+  "shows": "colour wood, size uniform",
+  "found": "Black was a flat silhouette: fixed. The rest looks right."
+ },
+ "brick": {
+  "shows": "size none",
+  "found": "Right in every colour, size and wash that it offers."
+ },
+ "land_bush": {
+  "shows": "colour leaves, size uniform",
+  "found": "Right in every colour, wash and size, from above and below."
+ },
+ "gear_wooden_sword": {
+  "shows": "colour blade, colour handle, size uniform",
+  "found": "Black was a flat silhouette: fixed. The rest looks right."
+ },
+ "gravity_planet": {
+  "shows": "colour grass, size uniform",
+  "found": "Black was a flat silhouette, washed grass had orange blades: fixed. All sizes and looks are right."
+ },
+ "ground_slab": {
+  "shows": "planet, grass, sides=v2/v1, join=on/off, colour grass, colour earth, size xyz",
+  "found": "Bare Strata tops looked like planks (fixed on terrain/bare). Planets ignored grass on some sides, and Walk all faces showed the old look: fixed. Black and washed blades fixed."
+ },
+ "home_f_base_lectern": {
+  "shows": "colour wood, colour book, size uniform",
+  "found": "Black was a flat silhouette: fixed. The rest looks right."
+ },
+ "land_acorn": {
+  "shows": "planet, colour nut, colour cap, size uniform",
+  "found": "Black was a flat silhouette and greys came out brown: fixed. All sizes and looks are right."
+ },
+ "land_cone": {
+  "shows": "planet, sides=covered/stepped/strata, colour grass, colour earth, size xyz",
+  "found": "Black was a flat silhouette, washed grass had orange blades: fixed. All sizes and looks are right."
+ },
+ "land_donut": {
+  "shows": "planet, coat=iced/grass, colour icing, colour dough, colour grass, size xyz",
+  "found": "Sprinkles were giant on a small donut, washed grass had orange blades: both fixed. The rest looks right."
+ },
+ "land_log": {
+  "shows": "planet, colour bark, colour wood, size xyz",
+  "found": "Black was a flat silhouette and greys came out brown: fixed. All sizes and looks are right."
+ },
+ "padlock_door": {
+  "shows": "colour frame, colour boards, size xyz",
+  "found": "Right in every colour and size. The padlock keeps its size, so it is small and low on a very large door."
+ },
+ "spring_pad": {
+  "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
+  "found": "Right in every colour, size and wash that it offers."
+ },
+ "land_tree": {
+  "shows": "shape=tiers/cloud/bell, leaves=clumps/smooth, colour leaves, colour trunk, size uniform",
+  "found": "Smooth leaves no longer repeat on large trees; black fixed. Height 16 is a small crown on a long thin pole: with the trees thread."
+ }
+}

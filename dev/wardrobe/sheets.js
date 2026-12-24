@@ -6,6 +6,7 @@ import { PlayerModel, HAT_STYLES, BACK_STYLES, FACE_STYLES } from '../../src/pla
 import { allCostumes } from '../../src/systems/api.js';
 import { HEROES } from '../../src/systems/heroes.js';
 import { FRANCHISES } from '../../src/core/constants.js';
+import { OUTFITS } from '../../src/successor/models/wardrobe/index.js';
 import { SUITS } from '../../src/play/player/suits.js';
 
 const W = 300, H = 340, LAB = 34;
@@ -22,6 +23,8 @@ const LISTS = {
   costumes: () => allCostumes().sort((a, b) => order(a.franchise) - order(b.franchise)).map((c) => [c.label, (m) => m.setCostume(c)]),
   costumes_back: () => allCostumes().filter((c) => typeof c.back === 'function').sort((a, b) => order(a.franchise) - order(b.franchise)).map((c) => [c.label, (m) => m.setCostume(c), Math.PI + 0.6]),
   hair: () => [['no hat', 'none'], ['bobble hat', 'beanie'], ['cap', 'cap']].flatMap(([n, h]) => [['front', 0], ['three-quarter', 0.6], ['side', Math.PI / 2], ['back', Math.PI]].map(([v, y]) => [n + ', ' + v, (m) => m.setOutfit({ hat: h, colors: {} }), y || 0.001])),
+  dressed: () => Object.entries(OUTFITS).filter(([k]) => k !== 'lad').flatMap(([k, o]) => { const wear = { hat: null, neck: null, hands: null, ...o }; // each of the shared outfits, standing and moving
+    return [['', 0.45], [', back', Math.PI + 0.5], [', running', 1.1, 'run'], [', jumping', 0.6, 'jump']].map(([v, y, st]) => [k + v, (m) => m.setOutfit({ wear }), y, st]); }),
   heroes: () => HEROES.map((h) => [h.name, (m) => m.setHeroLook(h.look)]),
   suits: () => Object.values(SUITS).map((s) => [s.label, (m) => m.setSuit(s.id)]),
 };
@@ -29,9 +32,9 @@ window.sheet = async ({ kind, cols = 8 }) => {
   if (/costumes/.test(kind)) await registry.ensureAll();
   const list = LISTS[kind](), rows = Math.ceil(list.length / cols), c = document.createElement('canvas'); c.width = cols * W; c.height = rows * (H + LAB);
   const g = c.getContext('2d'); g.fillStyle = '#fffaf0'; g.fillRect(0, 0, c.width, c.height); g.font = '700 20px system-ui, sans-serif'; g.textAlign = 'center'; const bad = [];
-  list.forEach(([label, dress, yaw = 0.45], i) => {
+  list.forEach(([label, dress, yaw = 0.45, state], i) => {
     const m = new PlayerModel(kit, {}); try { dress(m); } catch (e) { bad.push(label + ': ' + e.message); }
-    scene.add(m.root); const p = still(yaw); for (let k = 0; k < 20; k++) m.update(1 / 60, p);
+    scene.add(m.root); const p = still(yaw); if (state) { p.state = state; p.grounded = state === 'run'; p.vel.set(Math.sin(yaw) * 9, state === 'jump' ? 6 : 0, Math.cos(yaw) * 9); } for (let k = 0; k < 20; k++) m.update(1 / 60, p);
     const far = /costumes|suits/.test(kind); cam.position.set(0, far ? 1.55 : 1.4, far ? 7.6 : 6.4); cam.lookAt(0, far ? 1.42 : 1.2, 0); r.render(scene, cam);
     const x = (i % cols) * W, y = Math.floor(i / cols) * (H + LAB); g.imageSmoothingQuality = 'high'; g.drawImage(r.domElement, x, y, W, H); g.fillStyle = '#2a2f4a'; g.fillText(label, x + W / 2, y + H + 24);
     scene.remove(m.root); m.dispose();

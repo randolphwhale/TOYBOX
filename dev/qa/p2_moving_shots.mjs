@@ -1,6 +1,6 @@
-// p2_moving screenshots (real build, /tmp/p2_moving/dist): a castle wall on the editor's Hinge motion folding onto Pip (it must push
-// Pip ahead of it, never pass through), the same wall folding Pip into a pillar (pinned: crushed + respawned), and a Pendulum Saw
-// with Pip standing on the side the blade has swung away from (no hurt there; hurt only when the blade really reaches Pip).
+// p2_moving screenshots (real build, /tmp/p2_moving/dist): a castle wall on the editor's Hinge motion folding onto Lad (it must push
+// Lad ahead of it, never pass through), the same wall folding Lad into a pillar (pinned: crushed + respawned), and a Pendulum Saw
+// with Lad standing on the side the blade has swung away from (no hurt there; hurt only when the blade really reaches Lad).
 // Usage: node dev/qa/p2_moving_shots.mjs [--build]   -> /tmp/p2_moving/shots/*.png (takes a heavy-test slot via openApp)
 import fs from 'fs';
 import path from 'path';
@@ -26,36 +26,36 @@ const state = () => pg.evaluate(() => { const p = app.world.ctx.player; return {
 const hingeWall = (extra = []) => [{ id: 'w', type: 'castle_wall', pos: [0, 0, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: { $motion: { kind: 'pivot', angle: 90, axis: 'x', pivot: [0, 0, -0.5], time: 1.2, pause: 1 } } }, ...extra];
 try {
   await pg.evaluate(() => app.editor.registry.ensureAll());
-  // 1: hinge wall folds forward onto Pip standing in front of it on open floor -> pushed ahead, never inside the wall
+  // 1: hinge wall folds forward onto Lad standing in front of it on open floor -> pushed ahead, never inside the wall
   await level(hingeWall(), 'p2 hinge wall'); await place(0, 0.05, 1.2, 0.9);
   const files = [];
   for (const [i, t] of [0.35, 0.8, 1.6].entries()) { await sleep(i ? (t - [0.35, 0.8, 1.6][i - 1]) * 1000 : t * 1000); files.push(await shot(`hinge_${i}`)); }
   const s1 = await state();
   const ok1 = s1.pos[2] > 1.5 && s1.respawn === 0;
-  res.push(`hinge wall on open floor: Pip ends at z ${s1.pos[2]} (pushed from 1.2), hurts ${s1.hurt}, respawns ${s1.respawn} ${ok1 ? 'ok' : 'BAD'}`); if (!ok1) bad.push(res.at(-1));
+  res.push(`hinge wall on open floor: Lad ends at z ${s1.pos[2]} (pushed from 1.2), hurts ${s1.hurt}, respawns ${s1.respawn} ${ok1 ? 'ok' : 'BAD'}`); if (!ok1) bad.push(res.at(-1));
   await pg.evaluate(() => app.leavePlay?.()); await sleep(300);
-  // 2: the same wall folds Pip into a pillar 1.6 m ahead -> pinned: crushed (hurt) and respawned
+  // 2: the same wall folds Lad into a pillar 1.6 m ahead -> pinned: crushed (hurt) and respawned
   await level(hingeWall([{ id: 'pin', type: 'pillar', pos: [0, 0, 2.4], rot: 0, yaw: 0, scale: [3, 1, 1], props: {} }]), 'p2 hinge pin'); await place(0, 0.05, 1.2, 0.9);
   await sleep(450); await shot('pin_0'); await sleep(1300); await shot('pin_1');
   const s2 = await state(); const ok2 = s2.hurt >= 1 && s2.respawn >= 1;
-  res.push(`hinge wall pinning Pip against a pillar: hurts ${s2.hurt}, respawns ${s2.respawn}, Pip at ${s2.pos.join(',')} ${ok2 ? 'ok' : 'BAD'}`); if (!ok2) bad.push(res.at(-1));
+  res.push(`hinge wall pinning Lad against a pillar: hurts ${s2.hurt}, respawns ${s2.respawn}, Lad at ${s2.pos.join(',')} ${ok2 ? 'ok' : 'BAD'}`); if (!ok2) bad.push(res.at(-1));
   await pg.evaluate(() => app.leavePlay?.()); await sleep(300);
-  // 3: Pendulum Saw (swings along z, 60 deg, arm 4 m): Pip stands at the +z swing end; shots when the blade is at -z (away) and at +z
+  // 3: Pendulum Saw (swings along z, 60 deg, arm 4 m): Lad stands at the +z swing end; shots when the blade is at -z (away) and at +z
   await level([{ id: 'saw', type: 'ch_saw_pendulum', pos: [0, 0, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }], 'p2 pendulum saw');
   const sawPose = () => pg.evaluate(() => { const e = app.world.byId?.get?.('saw') || app.world.entities.find((x) => x.part?.type === 'ch_saw_pendulum'); const a = e?.refs?.piv?.rotation.x ?? 0; return +a.toFixed(2); });
   await place(3.6, 0.05, 1.5, 1.6); // beside the swing plane: the blade never reaches here
   let away = 0, hurtAway = 0;
   for (let i = 0; i < 30; i++) { await sleep(100); const a = await sawPose(); const s = await state(); if (a > 0.6 && !away) { away = 1; await shot('saw_side'); } hurtAway = s.hurt; }
   const ok3 = hurtAway === 0;
-  res.push(`Pendulum Saw, Pip 3.6 m beside the swing plane for 3 s: hurts ${hurtAway} ${ok3 ? 'ok' : 'BAD'}`); if (!ok3) bad.push(res.at(-1));
+  res.push(`Pendulum Saw, Lad 3.6 m beside the swing plane for 3 s: hurts ${hurtAway} ${ok3 ? 'ok' : 'BAD'}`); if (!ok3) bad.push(res.at(-1));
   await pg.evaluate(() => app.leavePlay?.()); await sleep(300);
   await level([{ id: 'saw', type: 'ch_saw_pendulum', pos: [0, 0, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }], 'p2 pendulum saw 2');
-  await place(0, 0.05, 2.0, 1.6); // in the swing plane at z = +2: the blade (z = -L sin a) reaches Pip's head near a = -30 deg only
+  await place(0, 0.05, 2.0, 1.6); // in the swing plane at z = +2: the blade (z = -L sin a) reaches Lad's head near a = -30 deg only
   let hurtFar = 0, hurtNear = 0, shotFar = false;
   for (let i = 0; i < 40; i++) { await sleep(75); const a = await sawPose(); const s = await state(); if (a > 0.3) { if (s.hurt > hurtFar + hurtNear) hurtFar = s.hurt - hurtNear; if (!shotFar) { shotFar = true; await shot('saw_away'); } } else if (a < -0.3) { if (s.hurt > hurtFar + hurtNear) hurtNear = s.hurt - hurtFar; } }
   const s4 = await state(); await shot('saw_end');
   const ok4 = hurtFar === 0;
-  res.push(`Pendulum Saw, Pip in the swing plane at z = +2: hurts while the blade is swung away ${hurtFar}, while it is at Pip's end ${hurtNear} (total ${s4.hurt}) ${ok4 ? 'ok' : 'BAD'}`); if (!ok4) bad.push(res.at(-1));
+  res.push(`Pendulum Saw, Lad in the swing plane at z = +2: hurts while the blade is swung away ${hurtFar}, while it is at Lad's end ${hurtNear} (total ${s4.hurt}) ${ok4 ? 'ok' : 'BAD'}`); if (!ok4) bad.push(res.at(-1));
 } finally { await A.close?.(); }
 res.forEach((r) => log('  ' + r));
 finish({ name: 'p2_moving_shots', status: bad.length ? 'FAIL' : 'PASS', summary: `${res.length - bad.length}/${res.length} moving-solid scenes behave; shots in ${out}`, offenders: bad });

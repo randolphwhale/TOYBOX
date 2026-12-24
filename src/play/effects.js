@@ -1,4 +1,4 @@
-// ctx.effects: everything that changes what Pip can do, in one list, whoever gave it: clothes, rules, pickups, quest abilities, heroes,
+// ctx.effects: everything that changes what Lad can do, in one list, whoever gave it: clothes, rules, pickups, quest abilities, heroes,
 // game modifiers. Each giver has a name (its source) and hands over a list of effects; taking the source away takes back exactly what it gave.
 //
 //   set(source, list, { secs })   source: 'wear:hat', 'rule:jump', 'quest'...; list: [{ id, value }]; secs: how long (absent = until cleared)

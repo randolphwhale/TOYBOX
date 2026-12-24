@@ -18,5 +18,5 @@ export default {
   },
   variants: [{ label: 'Stone, 4 x 2.5 x 1 m', opts: {} }, { label: 'Brick', opts: { look: 'brick' } }, { label: 'Hedge', opts: { look: 'hedge' } }, { label: 'Low kerb, 3 x 0.8 x 0.6 m, crystal', opts: { size: [3, 0.8, 0.6], look: 'crystal' } }, { label: 'Long, 12 x 2.5 x 1 m', opts: { size: [12, 2.5, 1] } }],
   hitbox: (opts = {}) => [{ type: 'box', size: size(opts), note: 'solid; the cap is flat enough to walk on' }],
-  notes: 'Big soft blocks under one thick bright cap. From above the cap draws a clear line round the room. A longer or higher wall gets more blocks of about the same size. It is solid and Pip can walk along the top. Brick, hedge and crystal are the other looks.',
+  notes: 'Big soft blocks under one thick bright cap. From above the cap draws a clear line round the room. A longer or higher wall gets more blocks of about the same size. It is solid and Lad can walk along the top. Brick, hedge and crystal are the other looks.',
 };

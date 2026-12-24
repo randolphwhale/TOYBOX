@@ -20,7 +20,7 @@ Cast two spells from matching schools within three seconds. Both must spend mana
 |---|---|---|
 | Tide | Ember | Steam vent makes an updraft a short distance ahead for five seconds. |
 | Ember | Tide | Cool spring forms a puddle and refunds up to eight mana. |
-| Tempest | Rime | Sky steps forms three icy platforms in front of Pip for six seconds. |
+| Tempest | Rime | Sky steps forms three icy platforms in front of Lad for six seconds. |
 | Rime | Tempest | Thunderclap pushes nearby light enemies out and up. |
 | Clockwork | Grove | Second spring takes two seconds off Clockwork cooldowns. |
 | Grove | Clockwork | Amber pause briefly stops nearby susceptible enemies. |

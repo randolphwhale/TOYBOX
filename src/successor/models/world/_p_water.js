@@ -4,7 +4,7 @@
 //   endlessWater({ h })                the sea to the horizon, surface at y = 0. Move it with the camera in 2 m steps: the pattern stays put
 //   skinWater(ballSkin(..) | tubeSkin(..))   a closed, wobbling body of water
 //   tickWater(t) sets the one clock, once per frame. WATER holds the shared colours.
-// A body is one geometry drawn twice: far side, then near side. Most of the colour is in the far side, BEHIND a swimmer, so Pip stays clear.
+// A body is one geometry drawn twice: far side, then near side. Most of the colour is in the far side, BEHIND a swimmer, so Lad stays clear.
 import { THREE, V3, TAU, clamp, mix, roundPath } from '../worldkit.js';
 
 const lin = (h) => ({ value: new THREE.Color(h) });

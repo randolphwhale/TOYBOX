@@ -2,7 +2,7 @@
 // barrel with a wide flared mouth, a rounded wooden pump under it. The cork showing in the mouth is one of its shots.
 // Weapon space: the middle of the fist is the origin, it shoots along +Z, Y up, metres. The barrel's axis is at y = AX.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, THREE, sstep, mix, clamp, TAU, ease } = K;
 
 const RED = '#dd3a35', WOOD = '#ad703f', CORK = '#dfae74', PUFF = '#fff4dc';
@@ -93,22 +93,22 @@ function field() { const M = new K.Model('gear_gallery_pump'), f = M.joint('floa
 const _a = V3(), _b = V3(), _c = V3(), _x = V3(), _y = V3(), _z = V3(), _w = new THREE.Quaternion();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), PALM = 0.108 * 0.92 * 1.25;
 function setDown(bone, dir, thumb) { _y.copy(dir).negate().normalize(); _x.crossVectors(_y, thumb).normalize(); _z.crossVectors(_x, _y); _m.makeBasis(_x, _y, _z); _q.setFromRotationMatrix(_m); bone.parent.getWorldQuaternion(_w).invert(); bone.quaternion.copy(_w.multiply(_q)); bone.updateWorldMatrix(false, true); }
-function grab(pip, k, target, elbow, thumb) {
-  const arm = pip.joints['arm' + k], fore = pip.joints['fore' + k], hand = pip.joints['hand' + k], home = (arm.userData.home ??= arm.position.clone()); arm.position.copy(home); hand.rotation.set(0, 0, 0);
-  pip.reach(k, target); const L1 = pip.D.a1 * 1.25, L2 = pip.D.a2 * 1.25 + PALM; arm.getWorldPosition(_a); _b.copy(target).sub(_a); let d = _b.length(); _b.normalize();
+function grab(lad, k, target, elbow, thumb) {
+  const arm = lad.joints['arm' + k], fore = lad.joints['fore' + k], hand = lad.joints['hand' + k], home = (arm.userData.home ??= arm.position.clone()); arm.position.copy(home); hand.rotation.set(0, 0, 0);
+  lad.reach(k, target); const L1 = lad.D.a1 * 1.25, L2 = lad.D.a2 * 1.25 + PALM; arm.getWorldPosition(_a); _b.copy(target).sub(_a); let d = _b.length(); _b.normalize();
   const over = d - (L1 + L2) * 0.992; if (over > 0) { const s = Math.min(over, 0.075); _a.addScaledVector(_b, s); arm.position.copy(arm.parent.worldToLocal(_c.copy(_a))); d -= s; } // a shrug: the shoulder goes along
   d = clamp(d, 0.13, (L1 + L2) * 0.999); const h = (L1 * L1 - L2 * L2 + d * d) / (2 * d), o = Math.sqrt(Math.max(0, L1 * L1 - h * h)); _c.copy(elbow).addScaledVector(_b, -elbow.dot(_b)).normalize();
   const E = _a.clone().addScaledVector(_b, h).addScaledVector(_c, o), th = thumb.clone(); arm.parent.updateWorldMatrix(true, false); setDown(arm, E.clone().sub(_a), th); setDown(fore, target.clone().sub(E), th);
 }
 const HOLD = V3(0.34, 0.64, 0.2), AIM = -0.85, FIST = V3(0, -0.012, -0.07), PALM_L = V3(0, -0.082, 0);
-function held() { const g = new THREE.Group(), pip = makePip(), w = weapon(), b = burst(); g.add(pip.root, w); w.userData.model.J.muzzle.add(b); g.userData = { pip, w, b }; return g; }
+function held() { const g = new THREE.Group(), lad = makeLad(), w = weapon(), b = burst(); g.add(lad.root, w); w.userData.model.J.muzzle.add(b); g.userData = { lad, w, b }; return g; }
 function animateHeld(g, t, { anim, dt = 1 / 60 } = {}) {
-  const { pip, w, b } = g.userData, q = anim === 'idle' ? REST : state(t), j = q.kick, B = pip.joints;
-  pip.root.rotation.y = 0.5; pip.pose(t, 'stand', dt);
+  const { lad, w, b } = g.userData, q = anim === 'idle' ? REST : state(t), j = q.kick, B = lad.joints;
+  lad.root.rotation.y = 0.5; lad.pose(t, 'stand', dt);
   B.spine.rotation.set(0.03 - 0.07 * j, 0.45, 0); B.head.rotation.set(0.02 - 0.07 * j, -0.75, 0.03);
-  B.legL.rotation.set(-0.14, 0, -0.1); B.legR.rotation.set(0.12, 0, 0.1); B.shinL.rotation.x = B.shinR.rotation.x = 0.05; B.footL.rotation.set(0.09, -0.22, 0.1); B.footR.rotation.set(-0.17, 0.22, -0.1); B.hips.position.y = pip.D.hip;
+  B.legL.rotation.set(-0.14, 0, -0.1); B.legR.rotation.set(0.12, 0, 0.1); B.shinL.rotation.x = B.shinR.rotation.x = 0.05; B.footL.rotation.set(0.09, -0.22, 0.1); B.footR.rotation.set(-0.17, 0.22, -0.1); B.hips.position.y = lad.D.hip;
   w.position.set(HOLD.x, HOLD.y + 0.004 * Math.sin(t * 2.1) + 0.012 * j, HOLD.z - 0.04 * j); w.rotation.set(-0.12 - 0.1 * j, AIM, 0, 'YXZ'); setGun(w, q); g.updateMatrixWorld(true);
-  grab(pip, 'R', w.localToWorld(FIST.clone()), V3(0.35, -0.35, -1), V3(0.55, 1, 0)); grab(pip, 'L', w.userData.model.J.pump.localToWorld(PALM_L.clone()), V3(-0.4, -1, 0.1), V3(-0.25, 1, 0.3));
+  grab(lad, 'R', w.localToWorld(FIST.clone()), V3(0.35, -0.35, -1), V3(0.55, 1, 0)); grab(lad, 'L', w.userData.model.J.pump.localToWorld(PALM_L.clone()), V3(-0.4, -1, 0.1), V3(-0.25, 1, 0.3));
   poseBurst(b, q.u);
 }
 

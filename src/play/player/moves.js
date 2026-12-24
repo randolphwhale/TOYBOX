@@ -91,7 +91,7 @@ export const MovesMixin = {
   },
 
   // ---------- punches ----------
-  // Attack with empty hands: left, right, left upper hook (lifts what it hits). An overlay like a weapon swing, not a state: Pip keeps running or jumping, and a
+  // Attack with empty hands: left, right, left upper hook (lifts what it hits). An overlay like a weapon swing, not a state: Lad keeps running or jumping, and a
   // punch never adds height or distance in the air. player.punch = { n: 1..3, t, dur, active: [a0, a1] } | null while one plays.
   _tryPunch(input, t) {
     if (this.controlLock > 0 || this.held) return false;
@@ -119,6 +119,8 @@ export const MovesMixin = {
       const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), along = this.vel.x * fx + this.vel.z * fz;
       const gap = tgt?.pos ? Math.hypot(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z) - (tgt.body?.radius ?? 0.4) * 0.7 - d.range * 0.8 * this.scale : 0;
       const step = gap > 0 ? Math.max(d.step, Math.min(6.5, Math.sqrt(2 * t.groundDecel * gap))) : d.step; // a foe just out of reach: step in
+      // a step the punch gave him stops at a ledge the way tiptoe does (_edgeGuard); speed the player brought himself does not
+      this._lunge = along < step || !!this._lunge && !w.mag && this.hSpeed > 0.3;
       if (along < step) { this.vel.x += fx * (step - along); this.vel.z += fz * (step - along); }
     }
     this.model?.punchAnim?.({ n, dur: d.dur, active: d.active, heavy: !!d.heavy });

@@ -87,5 +87,5 @@ export default {
       ...posts(w, opts).map((q) => ({ type: 'cylinder', size: [0.12, q.y], pos: [q.x, 0, q.z], note: 'leg' })),
     ];
   },
-  notes: 'One plump shiny rail that follows the whole route, with fat yellow arrow beads that slide along it to show the way. A red dome with a pennant marks the start. The dome, the pole and the optional legs are solid. The rail itself stays walk-through as before, so it never trips Pip or the things that ride it.',
+  notes: 'One plump shiny rail that follows the whole route, with fat yellow arrow beads that slide along it to show the way. A red dome with a pennant marks the start. The dome, the pole and the optional legs are solid. The rail itself stays walk-through as before, so it never trips Lad or the things that ride it.',
 };
