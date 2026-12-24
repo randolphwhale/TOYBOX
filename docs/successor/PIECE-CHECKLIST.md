@@ -50,6 +50,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Wood, gold, steel, stone and toy paint come from the shared files, so all pieces match. *(ours, planned: they arrive with the first approved world pieces)* [by eye]
 - [ ] Resizing repeats its parts at a fixed size in metres instead of stretching them. *(ours)* [check: texture, by eye]
 - [ ] A closed shape is one skin, or its parts share their edge points exactly. The pixel view shows the smallest gap as a dot. *(ours)* [by eye]
+- [ ] **Terrain in every look, before w sees it.** Any change to terrain, or a new land shape, look, size or colour: add it to `dev/terrain/cases.mjs`, run `node dev/terrain/sheet.mjs` and look at every picture, bare ground included. A painting made for sides never lies on a face that points up or down: that face is a plain cut (`cut` in `terrainMaterial`). *(w: "You need to catch these things")* [check: terrainLooks, by eye]
 - [ ] A meadow land shape with earth sides offers the terrain block's looks: Covered, Stepped and Strata. *(w said this of the cone)* [by eye]
 - [ ] **Texture never squeezes or stretches when the piece is resized.** Its pattern has a fixed size in the world. Add the piece to the texture-size check (`npm run test:terrain`) if it uses a tiled texture. [check: texture, terrainScale]
 - [ ] Large surfaces show no repeating pattern. [by eye]
