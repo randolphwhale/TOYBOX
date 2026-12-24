@@ -7,7 +7,7 @@ export default {
   tags: { look: ['in progress'], mechanic: ['hazards', 'enemies', 'items', 'combat', 'rides', 'kits', 'sports'] },
   defs: [],
   adopt: [
-    'tree', 'bush', 'rock', 'fence', 'lamp_post', 'lava', 'spikes', 'swing_hammer', 'flame_jet', 'saw', 'thwomper',
+    'land_tree', 'land_bush', 'rock', 'fence', 'lamp_post', 'lava', 'spikes', 'swing_hammer', 'flame_jet', 'saw', 'thwomper',
     'falling_icicle', 'enemy_walker', 'enemy_charger', 'enemy_flyer', 'enemy_turret', 'enemy_shell', 'cw_flipshell', 'boss_core',
     'coin', 'big_coin', 'key', 'locked_door', 'heart', 'gem', 'mystery_box', 'pu_boots', 'pu_cape', 'fun_shape_ball',
     'travel_bounder', 'travel_zoomstrut', 'spring', 'cannon', 'fan', 'teleporter', 'conveyor', 'crumble_platform', 'brick',

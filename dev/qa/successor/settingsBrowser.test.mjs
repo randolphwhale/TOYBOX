@@ -83,7 +83,7 @@ try {
     await ev(async () => { [...document.querySelectorAll('.tb-areas')][0].click(); }); await until(() => [...document.querySelectorAll('button')].some((b) => b.textContent === '+ Interior'));
     await ev(() => [...document.querySelectorAll('button')].find((b) => b.textContent === '+ Interior').click()); await sleep(200);
     await ev(() => [...document.querySelectorAll('.tbAreas button')].find((b) => /apply/i.test(b.textContent)).click()); await sleep(900);
-    assert.deepEqual(await settings(), { inherit: 'level', furniture: 2 }); await shot('area');
+    assert.deepEqual(await settings(), { inherit: 'level', furniture: 2, pieces: { v: 1, from: 'successor' } }); await shot('area');
     await ev(() => { app.editor.setSettings({ sky: 'night' }, 'Sky'); app.editor.setSettings({ weather: undefined }, 'Weather'); }); await sleep(400);
     await play(); assert.deepEqual(await ev(() => { const s = app.world.level.settings; return [s.sky, s.gravity, s.weather ?? null]; }), ['night', 0.6, null]); await stop();
     await ev(() => document.querySelector('[data-back=sky]').click()); await sleep(300); assert.equal((await settings()).sky, undefined);
