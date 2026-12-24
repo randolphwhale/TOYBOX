@@ -10,7 +10,7 @@ import {CollisionWorld} from '../collision/CollisionWorld.js';
 import {box,sphere} from '../collision/shapes.js';
 import {sampleOrbit,orbitFrame,orbitalPart,markOnPlanet,sphereCenter} from './orbits.js';
 import {vectors} from '../parts/gravity.js';
-import {BodyTurn,ViewBlend,turnView,turnOf,middle} from './gravityView.js';
+import {BodyTurn,ViewBlend,turnView,turnOf,middle,heading} from './gravityView.js';
 function boundsNear(c,p,r){
  return c.minX<p.x+r&&c.maxX>p.x-r&&c.minY<p.y+r&&c.maxY>p.y-r&&c.minZ<p.z+r&&c.maxZ>p.z-r;
 }
@@ -201,7 +201,7 @@ export class Gravity{
    // A teleport names the spot for his feet too. Turning him about his middle there would put him up to a body's height off it.
    w.events.on('playerTeleported',()=>{this.sentFeet=true}));
   this.visual=new Q();this.lastUp=up.clone();
-  this.turn=new BodyTurn();this.blend=new ViewBlend();this.turnSpeed=0;
+  this.turn=new BodyTurn();this.blend=new ViewBlend();this.turnSpeed=this.lift=this.rise=0;
   for(const e of w.entities){
    const type=e.part?.type;
    e._roundBody=bodyOf(e);
@@ -394,7 +394,10 @@ export class Gravity{
   const captured=planet&&e===this.w.player&&(!keepFeet||spawn)&&flip>.35;
   const changed=flip>.01&&(!planet||captured)&&!e.isProjectile;
   const stood=e.grounded;
-  if(e===this.w.player&&flip>.35&&!keepFeet)this.turn.flip(old?.q||id,q);
+  if(e===this.w.player&&!keepFeet&&!spawn){
+   const by=flip>.01?this.lookOn(q,old?.q||id):0;
+   if(flip>.35||by)this.turn.flip(old?.q||id,by?q.clone().multiply(new Q().setFromAxisAngle(up,by)):q);
+  }
   if(changed){
    // Rotate about the body centre, not the feet. This also puts the new
    // soles just inside a chamber when leaving a ceiling.
@@ -440,6 +443,26 @@ export class Gravity{
   const frame=e.gravityFrame=old?.of===e?old:{of:e,space:new Space(this.w)};
   if(keepFeet)frame.space.tick=null;
   frame.q=q;frame.inv=q.clone().invert();frame.field=f;frame.orbit=orbit;frame.strength=orbit?.strength??Math.max(.25,Math.min(3,+props(f).strength||1));
+ }
+ // Gravity has turned a long way: choose which way to look from here (gravityView.js). Lad and his ride keep their place in the
+ // picture, and held forward goes on leading into it. The picture itself does not move yet. Returns how far "yaw" was turned.
+ lookOn(q,old){
+  const w=this.w,p=w.player,rig=w.camera?.rig,view=w.ctx.kits?.view,eyes=w.ctx.firstPerson?.active?w.ctx.firstPerson:null;
+  if(!rig||p.dead||w.ctx.cutscene||!eyes&&(rig.lane||rig.activeMode==='topdown'||['side','room','top'].includes(view?.kind)))return 0;
+  const way=heading(eyes?eyes.level:this.visual,q,rig.yaw||0,eyes?0:Math.max(-.3,Math.min(1.45,rig.pitch||.38)));
+  if(!way)return 0;
+  const by=way.by,push=way.over&&rig.pushing(w.input)?.applyQuaternion(old); // the way he is being steered, in the world
+  if(by)this.turnFrames(by,rig,eyes);
+  // Seen upside down, left and right change places. Whoever is holding a direction meant a way in the world: it stays that way until he lets go
+  if(push){push.applyQuaternion(q.clone().invert()).setY(0);if(push.length()>.3)rig.holdPush(w.input,push)}
+  return by;
+ }
+ turnFrames(by,rig,eyes){
+  const p=this.w.player;
+  const back=new Q().setFromAxisAngle(up,-by);
+  rig.turnFrame(by);eyes?.turnFrame(by,back);this.visual.multiply(back);p.yaw+=by;
+  const ride=p.mounted;
+  if(ride){if(Number.isFinite(ride.yaw))ride.yaw+=by;ride.kb?.turnFrame?.(by)}
  }
  tick(h=1/60){
   this.step=h||1/60;this.n=(this.n||0)+1;
@@ -979,14 +1002,14 @@ export class Gravity{
   this.shot=null;
   const turn=turnOf(rig.settings?.gravityTurn);
   if(this.arrived||w.ctx.time-(this.seen??-9)>.3){ // a spawn, or back from another lens: start clean
-   this.arrived=false;this.blend.reset();this.boom=null;this.visual.copy(p.gravityFrame?.q||id);this.turnSpeed=0;
+   this.arrived=false;this.blend.reset();this.boom=null;this.lift=this.rise=0;this.visual.copy(p.gravityFrame?.q||id);this.turnSpeed=0;
   }
   this.seen=w.ctx.time;
   const target=p.gravityFrame?.q||id;
   const view=w.ctx.kits?.view,top=view?.kind==='top'||rig.activeMode==='topdown'||rig.level?.style==='topdown';
   if(!p.gravityFrame&&this.visual.angleTo(id)<.0005){
    this.visual.identity();
-   if(!p._gravityField||!top){this.boom=null;this.blend.apply(c,middle(p),'rig',dt,turn);return}
+   if(!p._gravityField||!top){this.boom=null;this.lift=this.rise=0;this.blend.apply(c,middle(p),'rig',dt,turn);return}
   }
   const authored=view?.kind==='side'||view?.kind==='room'||view?.kind==='top';
   let dir=authored?view.pos.clone().sub(view.look):null;
@@ -1000,7 +1023,18 @@ export class Gravity{
   let distance=dir?.length()||(top?15:Math.max(5,Math.min(15,rig.M?.dist||8)));
   if(!dir||dir.lengthSq()<.01){
    const az=yaw+(read?read.turn*read.k:0),el=pitch+(read?read.tilt*read.k:0);
-   dir=new V(-Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
+   const from=a=>new V(-Math.sin(az)*Math.cos(a),Math.sin(a),-Math.cos(az)*Math.cos(a));
+   // A wall close behind him: look over his head rather than out of it. Judged by the ground he is on, once the view has come round to it
+   if(this.visual.angleTo(target)<.6){
+    let best=0;this.rise=0;
+    for(const a of [0,.35,.7,1.05])if(el+a<1.5){
+     const hit=w.col.raycast(focus,from(el+a).applyQuaternion(target),distance),room=hit?reachOf(hit,distance)-.22:distance;
+     if(room>best+.3){best=room;this.rise=a}
+     if(room>=Math.min(distance,4))break;
+    }
+   }
+   this.lift+=((this.rise||0)-this.lift)*(1-Math.exp(-dt*5));
+   dir=from(el+this.lift);
   }
   // On the ground of a planet the view may trail only a little: a kart takes an edge far faster than the turn speed, and a
   // camera left behind looks out from inside the planet. A flip of gravity (a jump of the target) still turns gently.
@@ -1011,12 +1045,14 @@ export class Gravity{
   if(behind>0)this.visual.rotateTowards(target,behind);
   dir.normalize().applyQuaternion(this.visual);
   const hit=w.col.raycast(focus,dir,distance);
-  if(hit)distance=Math.max(.5,Math.min(distance,(hit.dist??hit.distance??hit.t??distance)-.22));
-  // While the view turns, the ground just left can cut across the boom. Close in on it instead of jumping there.
-  if(this.boom!=null&&(this.turnSpeed>.8||this.blend.blending||this.boomEase)){
-   this.boom+=(distance-this.boom)*(1-Math.exp(-dt*(distance<this.boom?6:4)));
-   this.boomEase=Math.abs(distance-this.boom)>.05;distance=this.boom;
-  }else this.boom=distance;
+  if(hit)distance=Math.max(.5,Math.min(distance,reachOf(hit,distance)-.22));
+  // Something comes between: close in on him quickly, but never in one jump. While the view turns, the ground just left can cut
+  // across for a moment, so take it more slowly then.
+  if(this.boom!=null){
+   const gap=distance-this.boom,slow=this.turnSpeed>.8||this.blend.blending;
+   this.boom=distance=gap<0&&!slow?Math.max(distance,this.boom-40*dt):this.boom+gap*(1-Math.exp(-dt*(gap<0?6:4)));
+  }
+  else this.boom=distance;
   c.position.copy(focus).addScaledVector(dir,distance);
   c.up.copy(up).applyQuaternion(this.visual);c.lookAt(focus);c.up.copy(up);c.updateMatrixWorld(true);
   this.blend.apply(c,middle(p,target),'gravity',dt,turn);
@@ -1024,4 +1060,5 @@ export class Gravity{
  }
 }
 const trail=.3; // rad
+const reachOf=(hit,most)=>hit.dist??hit.distance??hit.t??most;
 const wtime=g=>g.w.ctx.time;
