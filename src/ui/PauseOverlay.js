@@ -5,7 +5,7 @@ import { moveLabel } from '../play/player/moveset.js';
 import { PhotoMode } from './photo.js';
 import { openControls } from './ControlsPanel.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
-import { glyphInfo, getFamily, onGlyphChange } from '../input/glyphs.js';
+import { glyphInfo, shiftInfo, getFamily, onGlyphChange } from '../input/glyphs.js';
 import { getBindings } from '../input/Bindings.js';
 import { openModal } from '../input/uiStack.js';
 import { sfx } from '../audio/Sfx.js';
@@ -202,10 +202,10 @@ export class PauseOverlay {
     this.keys.replaceChildren(...this.moves.map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.keys.map((k) => k.label).join(m.join ? ` ${m.join} ` : ' ') + (m.twice ? ' ×2' : ''))))); this._msig = this.keys.textContent;
   }
   listAttacks() {
-    const p = this.app()?.world?.player, row = ([id, steps, name]) => ({ label: name || moveLabel(id), steps: steps.map((s) => s.map((a) => glyphInfo(a, { context: 'foot' }))) }), can = ([id]) => p?.moveEnabled?.(id) !== false;
+    const p = this.app()?.world?.player, row = ([id, steps, name]) => ({ label: name || moveLabel(id), steps: steps.map((s) => { const one = s.length === 2 && shiftInfo(s[0], s[1], { context: 'foot' }); return one ? [one] : s.map((a) => glyphInfo(a, { context: 'foot' })); }) }), can = ([id]) => p?.moveEnabled?.(id) !== false;
     this.combos = COMBOS.filter(can).map(row); this.singles = SINGLES.filter(can).map(row);
     this.keysHead.textContent = 'Combos: press again each time a blow lands';
-    this.keys.replaceChildren(...[...this.combos, ...this.singles].map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.steps.map((s) => s.map((k) => (k.code === 'Mouse2' ? 'right mouse' : k.code === 'Mouse0' ? 'left mouse' : k.label)).join(' + ')).join(', '))))); this._msig = this.keys.textContent;
+    this.keys.replaceChildren(...[...this.combos, ...this.singles].map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.steps.map((s) => s.map((k) => (k.shift ? 'Shift + ' : '') + (k.code === 'Mouse2' ? 'right mouse' : k.code === 'Mouse0' ? 'left mouse' : k.label)).join(' + ')).join(', '))))); this._msig = this.keys.textContent;
   }
   resume() { this.hide(); this.handlers.onResume?.(); }
   show() {
@@ -257,13 +257,14 @@ export class PauseOverlay {
     });
   }
   _drawAttacks(g, x, y, w) {
-    const plus = textWidth('+') + 4, then = textWidth('>') + 10, wide = (steps) => steps.reduce((n, s, i) => n + (i ? then : 0) + s.reduce((q, k, j) => q + (j ? plus : 0) + keyWidth(k), 0), 0);
+    // a combo is a row of presses joined by plus signs (w), so keys held together in one stand side by side; below, a plus is together and > is after
+    let row = true; const plus = () => (row ? 2 : textWidth('+') + 4), then = () => textWidth(row ? '+' : '>') + (row ? 12 : 10), wide = (steps) => steps.reduce((n, s, i) => n + (i ? then() : 0) + s.reduce((q, k, j) => q + (j ? plus() : 0) + keyWidth(k), 0), 0);
     const line = (m, cx, Y, col) => { let kx = cx + col - 14 - wide(m.steps); drawText(g, fitText(m.label, kx - cx - 20), cx + 16, Y + 3, { color: C.ink });
-      m.steps.forEach((s, i) => { if (i) { drawText(g, '>', kx + 5, Y + 3, { color: C.soft }); kx += then; } s.forEach((k, j) => { if (j) { drawText(g, '+', kx + 2, Y + 3, { color: C.soft }); kx += plus; } kx += drawKey(g, k, kx, Y); }); }); };
+      m.steps.forEach((s, i) => { if (i) { drawText(g, row ? '+' : '>', kx + (row ? 6 : 5), Y + 3, { color: C.soft }); kx += then(); } s.forEach((k, j) => { if (j) { if (!row) drawText(g, '+', kx + 2, Y + 3, { color: C.soft }); kx += plus(); } kx += drawKey(g, k, kx, Y); }); }); };
     if (this.combos.length) drawText(g, 'Combos: press again each time a blow lands', x + 16, y + 1, { color: C.redDark });
     this.combos.forEach((m, i) => line(m, x, y + 20 + i * 25, w));
     const Y = y + 20 + this.combos.length * 25 + 16, half = Math.ceil(this.singles.length / 2), col = Math.round(w * 0.46); fill(g, C.shade, rr(x + 16, Y - 11, w - 32, 2, 1));
-    this.singles.forEach((m, i) => line(m, x + (i < half ? 0 : col), Y + (i % half) * 25, i < half ? col : w - col));
+    row = false; this.singles.forEach((m, i) => line(m, x + (i < half ? 0 : col), Y + (i % half) * 25, i < half ? col : w - col));
   }
   _drawMoves(g, x, y, w) {
     const half = Math.ceil(this.moves.length / 2), col = w / 2;
