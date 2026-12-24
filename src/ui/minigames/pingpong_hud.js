@@ -6,7 +6,7 @@
 //   h.banner(text, sub, side)  point call ; h.card({title, sub, lines, choices:[{label, key}], pick?, picked}) / h.card(null)
 //   h.dispose()
 import { mirror, units } from '../handheld/mirror.js';
-import { glyphText } from '../../input/glyphs.js';
+import { glyphText, codeHTML } from '../../input/glyphs.js';
 
 const CSS = `
 /* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
@@ -22,7 +22,7 @@ body[data-ui-modal~="pingpong"] #ui > :not(.ppg),body[data-ui-modal~="pingpong"]
 `;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
-const gt = (s) => { try { return glyphText(esc(s)); } catch (e) { return esc(s); } };
+const gt = (s) => { try { return glyphText(esc(s)).replace('{lmb}', () => codeHTML('Mouse0', { size: 'inline' })).replace('{rmb}', () => codeHTML('Mouse2', { size: 'inline' })); } catch (e) { return esc(s); } };
 
 export class PingPongHud {
   constructor() {

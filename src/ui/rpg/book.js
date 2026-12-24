@@ -158,7 +158,7 @@ export function openBook(ctx, rpg, o = {}) {
     const M = rpg.map; const p = ctx.player;
     if (st.map.cx == null) { const fit = st.map.zoom <= 1.01 || !p; st.map.cx = fit ? (M.x0 + M.x1) / 2 : p.pos.x; st.map.cz = fit ? (M.z0 + M.z1) / 2 : p.pos.z; }
     const s = mapScale(); const X = (x) => w / 2 + (x - st.map.cx) * s, Z = (z) => h / 2 + (z - st.map.cz) * s;
-    g.fillStyle = '#16304a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#9fdcea'; g.fillRect(0, 0, w, h); // a paper map: pale sea, soft land, and plain paper where Lad has not been
     // ground footprints from the level parts, tinted by height and kind
     const reg = ctx.registry;
     for (const part of ctx.level?.parts || []) {
@@ -168,23 +168,23 @@ export function openBook(ctx, rpg, o = {}) {
       const sx = sz[0] * (+sc[0] || 1), sz2 = sz[2] * (+sc[2] || 1), yaw = ((+part.yaw || 0) * Math.PI) / 180;
       const top = part.pos[1] + sz[1] * (+sc[1] || 1);
       const lum = Math.max(0, Math.min(1, (top + 4) / 24));
-      g.fillStyle = cat === 'water' || /water|pool|lake/.test(part.type) ? '#3d8ee8' : cat === 'obstacles' ? '#c8504a' : /wall|tower|gate|castle|battle/.test(part.type) ? `rgb(${120 + lum * 60},${110 + lum * 60},${120 + lum * 60})` : `rgb(${80 + lum * 90},${140 + lum * 80},${70 + lum * 50})`;
+      g.fillStyle = cat === 'water' || /water|pool|lake/.test(part.type) ? '#6cc6e8' : cat === 'obstacles' ? '#c8504a' : /wall|tower|gate|castle|battle/.test(part.type) ? `rgb(${176 + lum * 50},${160 + lum * 50},${140 + lum * 50})` : `rgb(${128 + lum * 80},${190 + lum * 45},${104 + lum * 60})`;
       g.save(); g.translate(X(part.pos[0]), Z(part.pos[2])); g.rotate(-yaw); g.fillRect((-sx / 2) * s, (-sz2 / 2) * s, sx * s, sz2 * s); g.restore();
     }
     // fog
-    if (rpg.cfg.fog) { const f = rpg.fog(); g.fillStyle = '#0c1626'; for (let cz = 0; cz < M.nz; cz++) for (let cx = 0; cx < M.nx; cx++) if (!f[cz * M.nx + cx]) g.fillRect(X(M.x0 + cx * M.cell) - 0.5, Z(M.z0 + cz * M.cell) - 0.5, M.cell * s + 1, M.cell * s + 1); }
+    if (rpg.cfg.fog) { const f = rpg.fog(); g.fillStyle = '#f1dfb4'; for (let cz = 0; cz < M.nz; cz++) for (let cx = 0; cx < M.nx; cx++) if (!f[cz * M.nx + cx]) g.fillRect(X(M.x0 + cx * M.cell) - 0.5, Z(M.z0 + cz * M.cell) - 0.5, M.cell * s + 1, M.cell * s + 1); }
     // pins
-    const col = { quest: '#7dff9a', ready: '#7dff9a', giver: '#ffd23f', busy: '#ffffff', chest: '#ffb02e', signpost: '#e8c27a', signpost_off: '#8f6d5b', marker: '#ff5a5a', companion: '#ff9ad8' };
+    const col = { quest: '#3cbf4e', ready: '#3cbf4e', giver: '#ffd23f', busy: '#ffffff', chest: '#ffb02e', signpost: '#e8c27a', signpost_off: '#8f6d5b', marker: '#ff5a5a', companion: '#ff9ad8' };
     g.font = `17px "${FAMILY}",system-ui,sans-serif`; g.textAlign = 'center';
     const PRI = { quest: 0, ready: 1, giver: 2, signpost: 3, marker: 4, signpost_off: 5, companion: 6, chest: 7, busy: 8 };
     const pinList = rpg.pins().filter((pin) => pin.kind === 'quest' || pin.kind === 'companion' || pin.kind.startsWith('signpost') && rpg.isRevealed(pin.pos) || rpg.isRevealed(pin.pos)).sort((a, b) => (PRI[b.kind] ?? 9) - (PRI[a.kind] ?? 9));
     const labels = [];
     for (const pin of pinList) {
       const x = X(pin.pos.x), y = Z(pin.pos.z); if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
-      g.fillStyle = col[pin.kind] || '#fff'; g.strokeStyle = '#000a'; g.lineWidth = 2;
+      g.fillStyle = col[pin.kind] || '#fff'; g.strokeStyle = '#5b3a2b'; g.lineWidth = 2;
       g.beginPath(); if (pin.kind === 'chest') g.rect(x - 5, y - 4, 10, 8); else if (pin.kind.startsWith('signpost')) { g.moveTo(x, y - 7); g.lineTo(x + 6, y); g.lineTo(x, y + 7); g.lineTo(x - 6, y); g.closePath(); } else g.arc(x, y, pin.kind === 'quest' ? 7 : 5, 0, 7);
       g.fill(); g.stroke();
-      if (pin.kind === 'quest') { g.strokeStyle = '#7dff9a'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 11 + Math.sin(performance.now() / 200) * 2, 0, 7); g.stroke(); }
+      if (pin.kind === 'quest') { g.strokeStyle = '#3cbf4e'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 11 + Math.sin(performance.now() / 200) * 2, 0, 7); g.stroke(); }
       if (pin.label && pin.kind !== 'busy') labels.push({ t: pin.label, x, y: y - 10, pri: PRI[pin.kind] ?? 9 });
     }
     // labels: most important first, skipped where they would overlap one already drawn
@@ -192,9 +192,9 @@ export function openBook(ctx, rpg, o = {}) {
     for (const L of labels.sort((a, b) => a.pri - b.pri)) {
       const tw = g.measureText(L.t).width + 6, r = { x0: L.x - tw / 2, x1: L.x + tw / 2, y0: L.y - 15, y1: L.y + 3 };
       if (used.some((u) => r.x0 < u.x1 && r.x1 > u.x0 && r.y0 < u.y1 && r.y1 > u.y0)) continue; used.push(r);
-      g.fillStyle = '#fff'; g.strokeStyle = '#000c'; g.lineWidth = 3; g.strokeText(L.t, L.x, L.y); g.fillText(L.t, L.x, L.y);
+      g.fillStyle = '#5b3a2b'; g.strokeStyle = '#fffaf0'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeText(L.t, L.x, L.y); g.fillText(L.t, L.x, L.y);
     }
-    if (p) { g.save(); g.translate(X(p.pos.x), Z(p.pos.z)); g.rotate(-(p.yaw || 0) + Math.PI); g.fillStyle = '#ffd23f'; g.strokeStyle = '#5a3a00'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+    if (p) { g.save(); g.translate(X(p.pos.x), Z(p.pos.z)); g.rotate(-(p.yaw || 0) + Math.PI); g.fillStyle = '#e8394a'; g.strokeStyle = '#fffaf0'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke(); g.restore(); }
   }
   // ---------------------------------------------------------------- Party
   function renderParty() {

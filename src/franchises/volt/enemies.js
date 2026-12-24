@@ -1,5 +1,6 @@
 // volt enemies: neon ninjas, bots and drones of Voltage City + MB Mecha-Bouncer + B Overlord MAINFRAME.
 // All extend VoltEnemy (EnemyBase): chase holo decoys, get dazed by smoke, stunned by EMP, feed the Flow meter on death.
+import { small } from '../../ui/handheld/small.js';
 import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf, wrapAngle } from '../../parts/enemies_base.js';
@@ -353,13 +354,10 @@ function popupOverlay(ctx, on) {
   let s = POP.get(ctx); if (!s) { s = { el: null, n: 0 }; POP.set(ctx, s); }
   s.n = Math.max(0, s.n + (on ? 1 : -1));
   if (s.n > 0 && !s.el) {
-    const el = document.createElement('div'); el.className = 'volt-popup';
-    el.style.cssText = 'position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-3deg);width:300px;padding:14px 16px;background:linear-gradient(135deg,#ff2fa8,#5a1d8a);border:3px solid #2ff3ff;border-radius:14px;box-shadow:0 0 24px #ff2fa8;color:#fff;font:900 20px Arial Black,Impact,sans-serif;text-align:center;pointer-events:none;z-index:31';
-    el.innerHTML = 'YOU WON A FREE<br>NEON NOODLE!!!<div style="font:700 12px Arial,sans-serif;margin-top:6px;color:#e8ff3a">press ATTACK to close</div>';
-    document.body.appendChild(el); s.el = el;
+    s.sm = small('spam', `.sm-spam div{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:210u;padding:16u 18u 20u;text-align:center;color:#fff;font-size:20u;font-weight:800;line-height:1.1;--hh:patch pink stars 9;--hh-text:rim pink}`, '<div>You won a free Neon Noodle!</div>'); s.el = s.sm?.root;
   }
-  if (s.n === 0 && s.el) { s.el.remove(); s.el = null; }
-  if (s.el) s.el.style.transform = `translate(-50%,-50%) rotate(${(Math.random() - 0.5) * 8}deg) scale(${1 + s.n * 0.1})`;
+  if (s.n === 0 && s.el) { s.sm.stop(); s.el = null; }
+  if (s.el) { const b = s.el.querySelector('div'); b.style.marginLeft = Math.round((Math.random() - 0.5) * 40) + 'px'; b.style.marginTop = Math.round((Math.random() - 0.5) * 24) + 'px'; }
 }
 class SpamPopup extends VoltEnemy {
   constructor(part, ctx) { super(part, ctx, { radius: 0.5, height: 1.0, gravity: 0, hp: 1, contactDamage: 0 }); this.stuck = false; this.stuckT = 0; this.swats = 0; this.y0 = this.pos.y + 1.5; }

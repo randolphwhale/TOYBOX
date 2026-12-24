@@ -116,8 +116,8 @@ export class PingPongMode {
     const opts = TIER_IDS.map((k) => TIERS[k].label);
     if (f?.leftE) this.pickI = (this.pickI + opts.length - 1) % opts.length;
     if (f?.rightE) this.pickI = (this.pickI + 1) % opts.length;
-    this.hud?.card({ title: 'TABLE TENNIS', sub: `vs ${this.cfg.rivalName} · ${PERSONALITIES[this.cfg.personality]?.label || ''} · to ${this.cfg.points}, best of ${this.cfg.bestOf}`,
-      pick: { options: opts, index: this.pickI }, lines: ['{left} {right} choose the rival\'s level', ...controlLines('both')], choices: ['{attack} Play', 'Esc Leave'] });
+    this.hud?.card({ title: 'Table tennis', sub: `vs ${this.cfg.rivalName} · ${PERSONALITIES[this.cfg.personality]?.label || ''} · to ${this.cfg.points}, best of ${this.cfg.bestOf}`,
+      pick: { options: opts, index: this.pickI }, lines: ['{left} {right} choose the rival\'s level', ...controlLines('both')], choices: ['{attack} Play', '{menu:back} Leave'] });
     if (f?.confirm) { this.tier = TIER_IDS[this.pickI]; this._picked = true; this.hud?.card(null); this._newGame(); }
   }
   _endInput(f) {
@@ -126,8 +126,8 @@ export class PingPongMode {
   _showEnd() {
     const g = this.game, won = g.score.winner === 'player'; this.state = 'end'; this.endAt = this.t;
     const hist = g.score.history.map((h) => `${h.player}-${h.rival}`).join(', ');
-    this.hud?.card({ title: won ? 'YOU WIN!' : `${this.cfg.rivalName.toUpperCase()} WINS`, sub: `${g.score.games.player} - ${g.score.games.rival}` + (g.score.bestOf > 1 ? `  (${hist})` : `  (${hist})`),
-      lines: [`Longest rally: ${this.stats.longest} shots`, `Perfect hits: ${this.stats.perfect} of ${this.stats.hits}`, `Winners: ${this.stats.winners}`, `Rival: ${TIERS[this.tier].label}`], choices: ['{attack} Rematch', 'Esc Leave'] });
+    this.hud?.card({ title: won ? 'You win!' : `${this.cfg.rivalName} wins`, sub: `${g.score.games.player} - ${g.score.games.rival}` + (g.score.bestOf > 1 ? `  (${hist})` : `  (${hist})`),
+      lines: [`Longest rally: ${this.stats.longest} shots`, `Perfect hits: ${this.stats.perfect} of ${this.stats.hits}`, `Winners: ${this.stats.winners}`, `Rival: ${TIERS[this.tier].label}`], choices: ['{attack} Rematch', '{menu:back} Leave'] });
     sound(this.ctx, won ? 'cheer' : 'whistle');
     if (won) { try { this.ctx.particles?.burst?.('confetti', this._world(0, 0.6, 0, new THREE.Vector3()), { count: 80 }); } catch (e) {} }
     try { this.cfg.onMatch?.({ won, games: { ...g.score.games } }); } catch (e) {}
@@ -278,15 +278,15 @@ export class PingPongMode {
     let spin = null;
     if (incoming && (this.tier === 'easy' || this.tier === 'medium' || this.cfg.hint === 'on')) { const t = g.spinSeenBy('player'); spin = { kind: t > 40 ? 'top' : t < -40 ? 'back' : 'flat', amount: t }; }
     const serving = (g.state === 'serve' || g.state === 'toss') && g.rally.server === 'player';
-    const hints = this.state !== 'play' ? [] : serving ? (g.state === 'serve' ? [P.mode === 'mouse' ? 'LMB toss the ball' : '{attack} toss the ball', P.mode === 'mouse' ? 'move: aim the serve' : '{left} {right} move · hold {up} topspin {down} backspin', '{crouch} short · {jump} fast'] : [P.mode === 'mouse' ? 'LMB again as it falls: serve!' : '{attack} again as it falls: serve!'])
+    const hints = this.state !== 'play' ? [] : serving ? (g.state === 'serve' ? [P.mode === 'mouse' ? '{lmb} Toss' : '{attack} Toss', '{crouch} Short', '{jump} Fast'] : [P.mode === 'mouse' ? '{lmb} Serve' : '{attack} Serve'])
       : controlLines(P.mode);
-    h.update({ you: 'YOU', youSub: P.mode === 'mouse' ? 'mouse' : 'keys', rival: this.cfg.rivalName, rivalSub: TIERS[this.tier].label, pts: S.pts, games: S.games, server: S.server, gameNo: S.gameNo, bestOf: S.bestOf, points: S.points, status: st, over: S.over, rally: g.state === 'rally' || g.state === 'point' ? g.rally.shots : 0, spin, hints: [...hints, 'Esc leave'] }, dt);
+    h.update({ you: 'You', youSub: P.mode === 'mouse' ? 'mouse' : 'keys', rival: this.cfg.rivalName, rivalSub: TIERS[this.tier].label, pts: S.pts, games: S.games, server: S.server, gameNo: S.gameNo, bestOf: S.bestOf, points: S.points, status: st, over: S.over, rally: g.state === 'rally' || g.state === 'point' ? g.rally.shots : 0, spin, hints }, dt);
   }
 }
 export function controlLines(mode) {
-  if (mode === 'mouse') return ['Mouse: move the paddle into the ball', 'swing up = topspin, down = backspin, sideways = aim', 'hold LMB smash · RMB drop'];
-  if (mode === 'keys') return ['{left} {right} move', '{attack} hit on time (early = left, late = right)', 'hold {up} topspin · {down} backspin · {jump} smash · {crouch} drop'];
-  return ['Mouse: move the paddle through the ball · swing up topspin, down backspin', 'Keys: {left} {right} move · {attack} hit on time · {up} {down} {jump} {crouch} spin / smash / drop'];
+  if (mode === 'mouse') return ['Swing the mouse through the ball', '{lmb} Smash', '{rmb} Drop'];
+  if (mode === 'keys') return ['{left}{right} Move', '{attack} Hit', '{up} Topspin', '{down} Backspin', '{jump} Smash', '{crouch} Drop'];
+  return ['Swing the mouse through the ball, or use {left}{right} and {attack}'];
 }
 function paddleMesh(mk, rubber, see) {
   const g = new THREE.Group(), r = 0.175;

@@ -16,12 +16,12 @@ import { menuCodes } from '../hud/menunav.js';
 
 const CSS = `
 /* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
-.scx .scx-pn:has(.scd){grid-template-rows:0 minmax(0,1fr) auto} .scx .scx-pn:has(.scd) .scx-hd{height:0;padding:0;--hh:none;z-index:4} .scx .scx-pn:has(.scd) .scx-hd>:not(.scx-x){display:none} .scx .scx-pn:has(.scd) .scx-x{position:absolute;right:4u;top:3u;z-index:5}
-.scd{flex:1;display:grid;grid-template-columns:138u minmax(0,1fr);gap:8u;min-height:0} .scd .side{display:flex;flex-direction:column;gap:5u;min-height:0;overflow:hidden} .scd .foe{display:flex;gap:7u;align-items:center} .scd .side>*{flex-shrink:0}
+.scx .scx-pn:has(.scd){grid-template-rows:0 minmax(0,1fr) auto} .scx .scx-pn:has(.scd) .scx-hd{position:relative;height:0;padding:0;--hh:none;z-index:4} .scx .scx-pn:has(.scd) .scx-hd>:not(.scx-x){display:none!important} .scx .scx-pn:has(.scd) .scx-x{position:absolute;right:3u;top:4u;z-index:5}
+.scd{flex:1;display:grid;grid-template-columns:138u minmax(0,1fr);gap:8u;min-height:0} .scd .side{display:flex;flex-direction:column;gap:3u;min-height:0;overflow:hidden} .scd .foe{display:flex;gap:7u;align-items:center} .scd .side>*{flex-shrink:0}
 .scd .face{position:relative;width:34u;height:34u;flex:none;--hh:badge var(--fb,#9b6bff)} .scd .face i{position:absolute;top:14u;width:4u;height:6u;--hh:plain ink 2} .scd .face i:first-child{left:11u} .scd .face i+i{left:20u} .scd .face b{position:absolute;left:13u;top:23u;width:9u;height:3u;--hh:plain ink 1} .scd .foe .nm{font-weight:800;font-size:16u} .scd .foe .lv{font-size:13u;color:#8f6d5b}
-.scd .bubble{padding:4u 8u 7u;font-size:14u;line-height:1.05;--hh:card #fffaf0 paper 7} .scd .rule{padding:4u 7u 7u;font-size:12.5u;line-height:1.05;--hh:card #ffe3ee paper 6} .scd .rule b{font-weight:400;color:#8a3fb8} .scd .coach{padding:4u 7u 7u;font-size:13u;line-height:1.05;--hh:card #ffe8a8 paper 6}
+.scd .bubble{padding:4u 8u 7u;font-size:14u;line-height:1.05;--hh:card #fffaf0 paper 7} .scd .rule{padding:3u 7u 6u;font-size:12.5u;line-height:1.05;--hh:card #ffe3ee paper 6} .scd .rule b{font-weight:400;color:#8a3fb8} .scd .coach{padding:4u 7u 7u;font-size:13u;line-height:1.05;--hh:card #ffe8a8 paper 6}
 .scd .detail{flex:1 1 0 !important;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4u;overflow:hidden} .scd .detail .kw{font-size:12.5u;line-height:1.05;color:#8f6d5b;align-self:stretch} .scd .detail .kw b{color:#8a3fb8;font-weight:400} .scd .detail .none{font-size:14u;line-height:1.1;color:#8f6d5b;text-align:center;margin-top:12u} .scd .log{display:none}
-.scd .board{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2u;padding:6u 8u;min-height:0;overflow:hidden;--hh:patch var(--m1,#3f9a6a) dots 10} .scd .strip{display:flex;align-items:center;gap:9u;width:100%;padding-right:16u;color:#fff;font-size:15u;min-height:18u} .scd .strip *{--hh-text:bare} .scd .strip .sp{flex:1}
+.scd .board{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2u;padding:6u 8u;min-height:0;overflow:hidden;--hh:patch var(--m1,#3f9a6a) dots 10} .scd .strip{display:flex;align-items:center;gap:9u;width:100%;padding-right:20u;color:#fff;font-size:15u;min-height:18u} .scd .strip *{--hh-text:bare} .scd .strip .sp{flex:1}
 .scd .boxm{display:flex;align-items:center;gap:5u} .scd .boxm .ic{width:18u;height:17u;--hh:icon heart} .scd .boxm .bar{width:62u;height:10u;--hh:sunk #ecd8ae 5} .scd .boxm .bar i{display:block;height:100%;min-width:8u;transition:width .3s;--hh:plain red 5} .scd .boxm.hit{animation:scdShake .3s} @keyframes scdShake{0%,100%{transform:none}25%{transform:translateX(-4u)}75%{transform:translateX(4u)}}
 .scd .bats{display:flex;gap:2u;align-items:center} .scd .bats i{width:9u;height:14u;--hh:sunk #2f6a4a 3} .scd .bats i.on{--hh:btn gold 3} .scd .pile{font-size:14u} .scd .backs{display:flex} .scd .backs i{width:12u;height:16u;margin-left:-4u;--hh:btn #9b6bff 3}
 .scd .gads,.scd .shelf,.scd .lanes{display:grid;grid-template-columns:repeat(var(--w,4),80u);gap:5u;align-self:flex-start} .scd .gad{height:14u;color:#fff;font-size:12u;white-space:nowrap;overflow:hidden;--hh-text:none} .scd .gad.on{height:15u;color:#5b3a2b;--hh:btn #f3dfb6 4;--hh-text:plain} .scd .gad.tb-navfocus{--hh:sunk #ffe8a8 4 | chosen gold 4}
@@ -161,7 +161,7 @@ export function openDuel(o = {}) {
     const gadRow = (sd) => { const a = []; for (let l = 0; l < W; l++) a.push(gadHTML(st, sd, l, T)); return a.join(''); };
     const P = st.p[0]; const mine = st === S && myTurn();
     const mull = mine && !P.mulled && !P.played && P.turns <= 1 && legalHas({ type: 'mull' });
-    const ctl = `<span class="ctl">${mull ? `<button class="btn" data-act="mull" title="Shuffle your hand back and draw a new one (once)">Redraw hand</button>` : ''}
+    const ctl = `<span class="ctl">${mull ? `<button class="btn" data-act="mull" title="Shuffle your hand back and draw a new one (once)">Redraw</button>` : ''}
       ${sel ? `<button class="btn" data-act="cancel">Cancel</button>` : ''}
       <button class="btn" data-act="speed" title="Playback speed">${esc(SPEEDS[speed].label)}</button>
       <button class="btn go" data-act="end" ${mine ? '' : 'disabled'}>${mine ? 'End turn' : busy ? (st.active === 1 ? 'Rival plays...' : 'Scuffle!') : 'Wait'}</button></span>`;
@@ -196,7 +196,7 @@ export function openDuel(o = {}) {
     else if (d.act === 'slot') { const sd = +d.side, sl = +d.slot; const t = S.p[sd].shelf[sl]; if (t && !(sd === 1 && K.isHidden(S, 1, sl))) { c = K.toyCard(t); extra = statusText(t); } else if (t) extra = 'A hidden Toy: it can\'t be targeted until it attacks.'; }
     else if (d.act === 'gad') { const g = S.p[+d.side].gad[+d.slot]; if (g) c = K.getCard(g.id); }
     if (!c) { box.innerHTML = `<div class="none">${esc(extra || 'Point at any card or Toy to read it here.')}</div>`; return; }
-    box.innerHTML = ''; box.appendChild(cardEl(c, { size: 232 }));
+    box.innerHTML = ''; box.appendChild(cardEl(c, { size: 204 }));
     const kw = tipHTML(c); if (kw || extra) { const k = E('div', 'kw'); k.innerHTML = kw + (extra ? `<div>${esc(extra)}</div>` : ''); box.appendChild(k); }
   }
   function statusText(t) {

@@ -3,6 +3,7 @@ import { units } from '../handheld/mirror.js';
 const CSS = `
 ${units(`/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element. --s: the size the maker chose */
 .md-hud { position: fixed; inset: 0; pointer-events: none; z-index: 28; color: #fff; }
+.md-reach { position: absolute; top: 0; left: 50%; width: 4px; }
 .md-w { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 3u; padding: 3u; white-space: nowrap; font-size: calc(var(--u) * 17 * var(--s, 1)); line-height: 1; transform-origin: 50% 50%; } .md-w * { --hh-text: bare; }
 .md-w .lb { font-size: .85em; } .md-w .v { display: flex; align-items: center; gap: 5u; font-size: 1.3em; font-weight: 800; } .md-w .v small { font-size: .72em; } .md-w svg, .md-chip svg { width: 1.15em; height: 1.15em; flex: none; }
 .md-w .mb { width: 100%; min-width: 60u; height: 8u; --hh: sunk #ecd8ae 4; } .md-w .mb i { display: block; height: 100%; width: 0; min-width: 8u; background: none !important; --hh: plain gold 4; transition: width .18s; }
@@ -47,7 +48,8 @@ ${units(`/* laid out in units (12u), drawn by handheld/mirror.js: --hh names wha
 .md-lay .res { position: absolute; border: 2px dashed rgba(42,50,82,.35); border-radius: 8px; color: rgba(42,50,82,.55); font: 800 9px var(--font, system-ui); padding: 2px 4px; pointer-events: none; }
 .md-lay .anc { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(42,50,82,.25); pointer-events: none; } .md-lay .anc.on { background: #ffc61a; box-shadow: 0 0 0 3px rgba(255,198,26,.35); }
 .md-lay .wid { position: absolute; cursor: grab; transform-origin: 0 0; }
-.md-lay .scr { --u: 2px; } .md-lay .wid .md-w { position: static; transform: none; text-shadow: 0 2px 0 #2a2140, 0 0 3px #2a2140; } .md-lay .wid .md-w.checklist, .md-lay .wid .md-w.msg:not(.plain) { background: #fff6e0; text-shadow: none; } .md-lay .wid .track, .md-lay .wid .mb { background: #ecd8ae; border-radius: 9px; } .md-lay .wid .track i, .md-lay .wid .mb i { background: #ffc62e !important; border-radius: 9px; }
+.md-lay .scr { --u: 2px; } .md-lay .wid .md-reach { position: absolute; top: 0; left: 50%; width: 4px; }
+.md-w { position: static; transform: none; text-shadow: 0 2px 0 #2a2140, 0 0 3px #2a2140; } .md-lay .wid .md-w.checklist, .md-lay .wid .md-w.msg:not(.plain) { background: #fff6e0; text-shadow: none; } .md-lay .wid .track, .md-lay .wid .mb { background: #ecd8ae; border-radius: 9px; } .md-lay .wid .track i, .md-lay .wid .mb i { background: #ffc62e !important; border-radius: 9px; }
 .md-lay .wid.sel .md-w { outline: 3px solid #ffc61a; outline-offset: 2px; }
 .md-lay .wid.drag { cursor: grabbing; }
 .md-lay .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .md-lay .bar button { font: 800 12px var(--font, system-ui); padding: 5px 10px; border-radius: 9px; border: 2px solid #dfe5f3; background: #fff; cursor: pointer; color: var(--ink2, #3a4058); }

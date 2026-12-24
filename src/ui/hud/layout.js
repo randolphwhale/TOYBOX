@@ -29,8 +29,8 @@
 // A member is visible when it is displayed, not visibility:hidden, larger than 2x2 px and either opaque (>= 0.05) or still
 // animating in (a fading-in widget pushes the stack from its first frame, so nothing slides under it).
 import { grid, settle } from '../handheld/pane.js';
-const HYPE = 'body > div:has(> div > span[data-s])';
-const TIDE = 'body > div[style*="bottom: 118px"]';
+const HYPE = '.sm-hype .bx';
+const TIDE = '.sm-meters>div';
 
 export const REGION_INFO = {
   tl: 'top-left: hearts, counters, lives, rule counters, token / mount cards, race standings',
@@ -47,7 +47,7 @@ const ZONES = {
   tc: { edge: 'top', start: 12, gap: 8, items: [['timer', '.hud .hud-timer:not(.tb-hidden)'], ['rtimers', '.hud .hz-rtimers', (e) => e.childElementCount > 0], ['r2top', '.r2-top'], ['m2top', '.m2-top'], ['sc', '#ui .w6sc', (e) => !!e.querySelector('.card.on')], ['boss', '.hud .hx-boss'], ['wave', '.w3cs .wave.on'], ['strace', '#ui .w6st .race'], ['dfsl', '#ui .w7df .sl'], ['pptop', '#ui .w6pp.on .top'], ['hype', HYPE], ['hrbn', '#ui .w7hr .bn.on'], ['knack', '.hud .hz-knack'], ['toasts', '.hud .hud-toasts', () => true, true]] },
   tr: { edge: 'top', start: 16, gap: 10, items: [['eye-host', '.hud .hx-host.hb-eye:not([hidden])'], ['pu', '.hud .hud-pu', (e) => e.childElementCount > 0], ['trip', '#ui .w7hub .trip'], ['right', '.hud .hx-right', (e) => [...e.children].some((c) => !c.classList.contains('tb-hidden'))], ['style', '#ui .w6sty.on'], ['quests', '.hud .hn-quests:not(.tb-hidden)'], ['stkt', '.stkt', () => true, true]] },
   bc: { edge: 'bottom', start: 16, gap: 10, items: [['spells', '.hud .hx-spells:not(.empty)'], ['vb', '#ui .vb:not(.off) .vb-top'], ['athsb', '#ui .ath .ath-sb'], ['athcard', '#ui .ath .ath-card'], ['meters', '.hud .hx-meters', (e) => e.childElementCount > 0], ['air', '.hud .hz-air.on.dock'], ['tide', TIDE], ['r2hint', '.r2-hint'], ['scpow', '#ui .w6scpow'], ['hubpr', '#ui .w7hub .pr.on'], ['dfhint', '#ui .w7df .hint'], ['dfdk', '#ui .w7df .dk'], ['hrpr', '#ui .w7hr .pr.on'], ['pppr', '#ui .w6pp .pr'], ['homeTool','.hm-tool'], ['homeAction','.hm-prompt'], ['dlg', '.hud .hn-dlg:not(.tb-hidden)'], ['homeMessages','.hm-toasts',e=>e.childElementCount>0]] },
-  bl: { edge: 'bottom', start: 16, gap: 10, items: [['host', '.hud .hx-host:not(.hb-eye):not([hidden])'], ['controls', '.hud .hud-controls:not(.fade)'], ['hints', '.hud .hx-hints', (e) => e.childElementCount > 0], ['chips', '.w3cs .chips', (e) => e.childElementCount > 0], ['o2', '.star-o2']] },
+  bl: { edge: 'bottom', start: 16, gap: 10, items: [['host', '.hud .hx-host:not(.hb-eye):not([hidden])'], ['controls', '.hud .hud-controls:not(.fade)'], ['hints', '.hud .hx-hints', (e) => e.childElementCount > 0], ['chips', '.w3cs .chips', (e) => e.childElementCount > 0], ['o2', '.sm-o2 .g']] },
   br: { edge: 'bottom', start: 16, gap: 10, items: [['tab', '.hud .hud-tabhint:not(.tb-hidden)'], ['weapon', '.hud .hx-weapon:not(.empty)'], ['wardrobe', '.hud .hx-wardrobe:not(.empty)'], ['gach', '#ui .w7ga .ch'], ['gahl', '#ui .w7ga .hl'], ['mods', '#ui .w6mods .strip', (e) => e.childElementCount > 0], ['stwh', '#ui .w6st .wh']] },
 };
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());

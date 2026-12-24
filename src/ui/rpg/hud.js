@@ -21,6 +21,8 @@ const NOOP = { frame() {}, openBook() { return null; }, dispose() {}, el: null }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const _p = new THREE.Vector3();
+// a colour light enough to read on the dark edge that lettering over the picture has
+const light = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#fff'; const n = parseInt(m[1], 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * 0.6).toString(16).padStart(2, '0')).join(''); };
 export function journalCodes() {
   try { const c = getBindings()?.codesFor?.('journal', 'foot'); if (Array.isArray(c) && c.length) return c; } catch (e) {}
   return ['KeyG'];
@@ -107,7 +109,7 @@ export function createRpgHud(ctx, rpg) {
     } else { el.arr.style.display = 'none'; el.qd.textContent = ''; }
   }
   function feedFrame(dt) {
-    while (R.feed.length) { const f = R.feed.shift(); const d = document.createElement('div'); d.textContent = f.text; d.style.color = f.color || '#fff'; d._t = 0; el.feed.prepend(d); while (el.feed.childElementCount > 6) el.feed.lastChild.remove(); }
+    while (R.feed.length) { const f = R.feed.shift(); const d = document.createElement('div'); d.textContent = f.text; d.style.color = light(f.color); d._t = 0; el.feed.prepend(d); while (el.feed.childElementCount > 6) el.feed.lastChild.remove(); }
     for (const d of [...el.feed.children]) { d._t = (d._t || 0) + dt; if (d._t > 3.2 && !d.classList.contains('out')) d.classList.add('out'); if (d._t > 3.7) d.remove(); }
   }
   function bannerFrame(dt) {

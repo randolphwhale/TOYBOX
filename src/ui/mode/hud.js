@@ -25,7 +25,9 @@ export function createModeHud(ctx, M) {
   const banner = mk('md-banner', '<b></b><span></span>'), count = mk('md-count'), pop = mk('md-pop'), toastEl = mk('md-toast');
   const beat = cfg.beat.on ? mk('md-beat', '<div class="ring"></div><div class="g"></div>') : null;
   const widgets = new Map(); // entity -> {el, key, type}
-  let banT = 0, toastT = 0; const flies = []; let lastW = 0, lastH = 0, lastScore = null;
+  // how far down the maker's own top-centre widgets reach, so that messages wait below them
+  const reach = M.hasHudParts ? mk('md-reach') : null, unreach = reach ? (HudLayout.register?.('tc', 'mdreach', '.md-hud .md-reach') || (() => {})) : () => {};
+  let banT = 0, toastT = 0, reachH = -1; const flies = []; let tick = 0, lastW = 0, lastH = 0, lastScore = null;
   const read = (n) => V.get(n);
   const clock = () => (cfg.time > 0 ? Math.max(0, cfg.time - M.clock) : M.clock);
   // corner widgets keep out of the core HUD's reserved areas (HudLayout.reserved, W4K): a top corner widget moves below the core stack,
@@ -64,6 +66,7 @@ export function createModeHud(ctx, M) {
       const key = `${pl.left}|${pl.top}|${pl.tf}`;
       if (key !== w.place) { w.place = key; Object.assign(w.el.style, { left: pl.left + 'px', top: pl.top + 'px', transform: pl.tf, transformOrigin: pl.origin }); w.el.style.setProperty('--tf', pl.tf.replace(/ scale.*/, '')); w.el.style.transform = pl.tf.replace(/ scale.*/, ''); w.el.style.setProperty('--s', SIZE_K[s.size] || 1); }
     }
+    if (reach && (force || (tick = (tick + 1) % 20) === 1)) { let h = 0; for (const [e, w] of widgets) if ((e.spec().anchor || 'tc') === 'tc' && w.el.style.display !== 'none' && w.type !== 'md_hud_message') { const b = w.el.offsetTop + w.el.offsetHeight; if (b < H * 0.4) h = Math.max(h, b); } if (h !== reachH) { reachH = h; reach.style.height = Math.max(0, h - 12) + 'px'; } }
     for (const [e, w] of widgets) if (!M.hudParts.has(e)) { w.el.remove(); widgets.delete(e); }
   }
   let autoKey = '';
@@ -113,7 +116,7 @@ export function createModeHud(ctx, M) {
     scorePop(team, pts, pos) { if (pos) api.worldPop((pts > 0 ? '+' : '') + pts, team === 'rival' ? '#ff8a8a' : '#ffd23f', pos); },
     toast(text) { toastEl.innerHTML = esc(text); toastEl.classList.add('on'); toastT = 1.8; },
     over() { banner.classList.remove('on'); },
-    dispose() { try { unreg(); } catch (e) {} drawn.stop(); root.remove(); widgets.clear(); flies.length = 0; },
+    dispose() { try { unreg(); unreach(); } catch (e) {} drawn.stop(); root.remove(); widgets.clear(); flies.length = 0; },
   };
   void cssColor;
   return api;
