@@ -9,7 +9,7 @@ const CZ = -0.045; // the cork stands back between the posts, so that a lifted p
 const lineY = (x) => RIDGE - Math.abs(x) * Math.tan(TILT);
 const PIN = 0.045, SHEET = { request: [0.57, 0.763, 0xfff6df], yellow: [0.409, 0.462, 0xffdc6e], pink: [0.349, 0.419, 0xffb3cc], blue: [0.57, 0.301, 0x9ad4f7] }; // width, height, colour
 // which paper, x, height of its top above the cork's foot, tilt, how far it stands off the cork. The first is the node 'note'.
-const LIST = [['request', -0.4, 0.84, 0.045, 0.014], ['yellow', 0.13, 0.86, -0.04, 0.012], ['pink', 0.54, 0.83, 0.05, 0.008], ['blue', 0.36, 0.355, -0.03, 0.014]];
+const LIST = [['request', -0.4, 0.84, 0.045, 0.03], ['yellow', 0.13, 0.86, -0.04, 0.026], ['pink', 0.54, 0.83, 0.05, 0.022], ['blue', 0.36, 0.355, -0.03, 0.03]];
 const cork = (C) => picture('home_noticeboard_cork' + C, 256, 160, (g, w, h) => { // broad quiet crumbs, the shade under the beam and one soft shadow under each paper
   const r = rng(3), sh = (a) => css(0x7a332c, a); g.fillStyle = css(C); g.fillRect(0, 0, w, h);
   for (let i = 0; i < 70; i++) { g.fillStyle = css(tint(C, i % 2 ? -0.08 : 0.06, 0.04, 0), 0.3); g.beginPath(); g.ellipse(r() * w, r() * h, 3 + r() * 3, 2 + r() * 2, r() * 3, 0, 7); g.fill(); }
@@ -47,8 +47,8 @@ export default {
   id: 'home_noticeboard', label: 'Noticeboard', family: 'Signs and shops', size: [2.4, 2.35, 0.4],
   build(opts = {}) {
     const { roof, timber, board, cork: corkC } = Object.fromEntries(Object.entries(COLOURS).map(([k, v]) => [k, opts[k] ?? v]));
-    const m = new Model(), dark = wood(timber, { grain: 0.7, edge: 0.7 }), pale = wood(board), red = wood(roof, { grain: 0.7 }), back = { tone: 0xffdcc0 }, sheets = M(0xffffff, { glow: 0.16, side: THREE.DoubleSide, rim: 0.08, offset: -1 }), pin = M(roof, { kind: 'gloss', reflect: 0.05, glow: 0.2 });
-    // offset: a sheet seen exactly edge-on sinks back, so it cannot speckle through the post in front of it
+    const m = new Model(), dark = wood(timber, { grain: 0.7, edge: 0.7 }), pale = wood(board), red = wood(roof, { grain: 0.7 }), back = { tone: 0xffdcc0 }, sheets = M(0xffffff, { glow: 0.16, side: THREE.DoubleSide, rim: 0.08 }), pin = M(roof, { kind: 'gloss', reflect: 0.05, glow: 0.2 });
+    Object.assign(sheets, { polygonOffset: true, polygonOffsetFactor: 0.06, polygonOffsetUnits: 0 }); // seen exactly edge-on, a sheet would speckle through the post in front of it. Larger values sink it into the cork
     const tall = lineY(PX) + 0.03;
     for (const s of [-1, 1]) { m.add(plank(tall, POST, POST, { seed: 3 + s, ends: [1.1, 1] }), dark, { p: [s * PX, tall / 2, 0] }); for (let j = 0; j < 3; j++) m.add(roofBoard(s, j, 3), red, { shadow: false }); }
     m.add(shade(), dark, { ao: false });
