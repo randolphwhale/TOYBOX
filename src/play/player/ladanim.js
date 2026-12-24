@@ -25,9 +25,6 @@ const ANKLE = 0.14375, HIP = 0.43125, HAND = 0.124; // sole to ankle, floor to h
 // punch may go beyond (w: "his arms freakishly distort"). What is out of reach is met by his body moving closer (drawIn), or
 // the hold slips along (slip). A pose that needs more must be posed differently. Checked by dev/qa/successor/limb_length.test.mjs.
 export const LIMB_MAX = 1.4, SHRUG = 0.06;
-// The one other exception, for hanging from monkey bars only: how long the arms get, how much the mittens grow (a punch: 0.55), how
-// far apart they hold and how far below the bar.
-export const BARS = { reach: 2, shrug: 0.12, grow: 0.5, apart: 0.58, gap: 0.31 };
 const TAUT = 0.985; // the chord of a limb that still has its hair of bend
 const V3 = THREE.Vector3, Q = THREE.Quaternion;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -41,7 +38,7 @@ const _l = [0, 0], _l2 = [0, 0], RES = { q: new Q(), bend: 0, stretch: 1 };
 const FLIPS = new Set(['roll', 'jump3', 'rollout', 'launched', 'pound', 'poundjump']);
 
 class Contact {
-  constructor() { this.w = 0; this.on = false; this.tag = ''; this.pos = new V3(); this.off = new V3(); this.last = new V3(); this.pole = new V3(); this.dir = new V3(); this.palm = new V3(); this.pitch = 0; this.yaw = 0; this.lp = 0; this.ly = 0; this.op = 0; this.oy = 0; this.space = 'body'; this.aim = false; this.fast = false; this.k = 1; this.max = LIMB_MAX; this.big = 1; this.shrug = SHRUG; }
+  constructor() { this.w = 0; this.on = false; this.tag = ''; this.pos = new V3(); this.off = new V3(); this.last = new V3(); this.pole = new V3(); this.dir = new V3(); this.palm = new V3(); this.pitch = 0; this.yaw = 0; this.lp = 0; this.ly = 0; this.op = 0; this.oy = 0; this.space = 'body'; this.aim = false; this.fast = false; this.k = 1; }
 }
 
 export class LadAnim {
@@ -49,7 +46,7 @@ export class LadAnim {
     this.m = m;
     this.hands = [new Contact(), new Contact()]; this.feet = [new Contact(), new Contact()];
     this.shoulder = m.arms.map((a) => a.position.clone()); this.hip = m.legs.map((a) => a.position.clone());
-    this.grips = new Map(); this.punch = null; this.tug = new V3(); this.loose = [0, 0]; this.long = [LIMB_MAX, LIMB_MAX]; this.st = 'idle'; this.prev = 'idle'; this.landT = 9; this.landK = 0; this.air = false; this.vy = 0;
+    this.grips = new Map(); this.punch = null; this.tug = new V3(); this.loose = [0, 0]; this.st = 'idle'; this.prev = 'idle'; this.landT = 9; this.landK = 0; this.air = false; this.vy = 0;
     this.idleT = 0; this.fid = 0; this.turn = 0; this.shim = 0; this.lat = 0; this.last = new V3(); this.sprintK = 0; this.latV = 0; this.fwdV = 0;
     m.sockets && this.placeSockets(); this.swoosh = new LadSwoosh(m.root); this.load = new LadCarry(m);
   }
@@ -71,8 +68,8 @@ export class LadAnim {
   }
   stand(w = 0.165, z0 = 0, z1 = 0, o = {}) { this.foot(0, w, z0, o); this.foot(1, w, z1, o); }
   // hand contact: the middle of the mitten goes to (x, y, z). dir = where the fingers point, palm = where the palm faces
-  hand(j, x, y, z, { space = 'body', tag = space, dir = null, palm = null, pole = null, k = 1, fast = false, slip = false, near = 1, max = LIMB_MAX, big = 1, shrug = SHRUG } = {}) { // space 'body' moves with his body, 'foot' is the floor he stands on, 'world' the level. slip: out of reach, the hold slides up or down
-    const c = this.hands[j], g = SG[j]; c.on = true; c.space = space; c.set = tag; c.k = k; c.fast = fast; c.slip = slip; c.near = near; c.max = max; c.big = big; c.shrug = shrug;
+  hand(j, x, y, z, { space = 'body', tag = space, dir = null, palm = null, pole = null, k = 1, fast = false, slip = false, near = 1 } = {}) { // space 'body' moves with his body, 'foot' is the floor he stands on, 'world' the level. slip: out of reach, the hold slides up or down
+    const c = this.hands[j], g = SG[j]; c.on = true; c.space = space; c.set = tag; c.k = k; c.fast = fast; c.slip = slip; c.near = near;
     if (space === 'world') c.pos.set(x, y, z); else c.pos.set(g * x, y, z);
     if (pole) c.pole.copy(pole); else c.pole.set(g * 0.8, -0.7, -0.5);
     c.aim = !!dir; if (dir) { c.dir.copy(dir); c.palm.copy(palm || _s.set(0, -1, 0)); }
@@ -509,23 +506,14 @@ export class LadAnim {
     // he leans into it a little, hips swinging after the hands
     T.torsoZ -= orb * 0.13; T.headZ = orb * 0.05; T.torsoY += orb * 0.12; T.bodyX = orb * 0.03;
   }
-  // Hanging under them, upright, hand over hand. His arms are shorter than his head is tall, so this one pose cheats a little (w): the
-  // arms stretch (less than a punch does), the mittens grow as they do in a punch, and they stop a little short of the bar. His hat
-  // squashes and its bobble flops back, so that all of him stays below the bars.
-  bars(dt, p, T, t) {
+  bars(dt, p, T, t) { // hand over hand; the body swings from whichever hand is holding
     const C = p.climb, c = C?.collider, S = p.scale || 1; if (!c) return this.airPose(p, T);
     const gy = c.maxY - (c.desc?.grip ?? 0.3), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), u = p.pos.x - c.cx, v = p.pos.z - c.cz, same = this.gc === c, vu = same ? (u - this.gu) / dt : 0, vv = same ? (v - this.gy) / dt : 0; this.gc = c; this.gu = u; this.gy = v;
-    const sp = Math.hypot(vu, vv), W = BARS.apart * S, H = this.hold('bars', [[u - fz * W, v + fx * W], [u + fz * W, v - fx * W]], vu, vv, dt, { thr: 0.15 * S, ahead: 0.15 * S });
-    const fwd = H.map((q) => clamp(((q.u - u) * fx + (q.v - v) * fz) / S, -0.4, 0.4)), side = H.map((q, j) => clamp((SG[j] * ((q.u - u) * fz - (q.v - v) * fx)) / S, 0.5, 0.68)); // when he turns, his hands come round with him instead of through his face
-    this.barGo = (same ? this.barGo : 0) + (sat(sp / 2) - (same ? this.barGo : 0)) * (1 - Math.exp(-dt / 0.15)); const go = this.barGo;
-    const tw = clamp((fwd[0] - fwd[1]) * 0.9, -0.5, 0.5), sw = Math.sin(t * 2.4) * (1 - go), swing = clamp((fwd[0] + fwd[1]) * 0.5, -0.4, 0.4), roll = (H[1].lift - H[0].lift) * 0.14;
-    T.pivD = 0.7; T.flipX = lerp(0.42, 0.52, go) + swing * 0.7 + sw * 0.07; T.flipZ = roll * 0.5; T.bodyY = -1 + 0.05 * Math.max(H[0].lift, H[1].lift); // as low as his arms allow: drawIn brings him up to his hands
-    T.torsoY = tw; T.torsoZ = roll; T.headX = lerp(-0.34, -0.42, go) - sw * 0.04; T.headY = -tw * 0.8; T.headZ = -roll * 1.5; T.hatS = -0.44; T.capeX = 0.2 + go * 0.3; T.mouth = 0.3;
-    for (const j of [0, 1]) {
-      const a = fwd[j] - 0.06, b = SG[j] * side[j]; T['fist' + N[j]] = BARS.grow;
-      this.hand(j, p.pos.x + (fx * a + fz * b) * S, gy - (BARS.gap + H[j].lift * 0.1) * S, p.pos.z + (fz * a - fx * b) * S, { space: 'world', tag: 'bar', fast: C.t > 0.1, max: BARS.reach, big: 1 + BARS.grow, shrug: BARS.shrug, dir: _a.set(0, 1, 0), palm: _b.set(fx, 0, fz), pole: _pole.set(-fz * SG[j], -0.3, fx * SG[j]) });
-    }
-    this.leg(0, -0.1 - sw * 0.16 - swing * 1.3 - tw * 0.8 * go, 0.45, 0.06, 0.6); this.leg(1, 0.1 + sw * 0.16 - swing * 1.3 + tw * 0.8 * go, 0.6, 0.06, 0.6);
+    const sp = Math.hypot(vu, vv), W = 0.4 * S, H = this.hold('bars', [[u + fz * W, v - fx * W], [u - fz * W, v + fx * W]], vu, vv, dt, { thr: 0.15 * S, ahead: 0.15 * S });
+    const fwd = H.map((q) => (-(q.u - u) * fx - (q.v - v) * fz) / S), tw = clamp((fwd[0] - fwd[1]) * 0.9, -0.55, 0.55), sw = Math.sin(t * 2.4) * 0.06, swing = clamp((fwd[0] + fwd[1]) * -0.5, -0.4, 0.4), go = sat(sp / 2);
+    T.bodyY = 0.16 + 0.05 * Math.max(H[0].lift, H[1].lift); T.torsoY = tw; T.headY = -tw * 0.8; T.torsoZ = (H[0].lift - H[1].lift) * 0.12; T.headX = -0.3; T.headZ = -T.torsoZ; T.hatS = -0.3; T.capeX = 0.2 + go * 0.3; T.mouth = 0.3; T.spinY = Math.PI; T.pivD = 0.5; const back = 1.2; T.flipX = clamp(swing * -0.4 + (go ? 0 : sw), -0.25, 0.25) + back; // his arms are shorter than his head is tall, so he hangs under the bars like a sloth: face up, head first, boots dangling behind
+    for (const j of [0, 1]) this.hand(j, c.cx + H[j].u, gy - 0.0 * S + 0.01 - H[j].lift * 0.14 * S, c.cz + H[j].v, { space: 'world', tag: 'bar', fast: C.t > 0.1, dir: _a.set(fx * 0.15, 1, fz * 0.15), palm: _b.set(fx, 0, fz), pole: _pole.set(-fz * SG[j], -0.3, fx * SG[j]) });
+    this.leg(0, back * 0.85 + 0.1 + sw * 2 + swing * 1.3 + tw * 0.6 * go, 0.55, 0.06, 0.6); this.leg(1, back * 0.85 - 0.15 - sw * 2 + swing * 1.3 - tw * 0.6 * go, 0.7, 0.06, 0.6);
   }
   rope(dt, p, T, t) { // rope runs in front of the chest and between the boots
     const R = p.climb?.rope, th = R?.th || 0, om = R?.om || 0, S = p.scale || 1, sn = Math.sin(th), cs = Math.cos(th);
@@ -630,10 +618,10 @@ export class LadAnim {
     const m = this.m, G = m.bodyG, S = p.scale || 1, want = _s.set(0, 0, 0); let n = 0;
     for (const j of [0, 1]) if (this.hands[j].on && this.hands[j].space === 'world' && this.hands[j].k > 0.3) n++;
     if (n) {
-      m.torso.updateWorldMatrix(true, false); 
+      m.torso.updateWorldMatrix(true, false); const max = (m.limbs.arm[0].length * LIMB_MAX * TAUT + SHRUG) * S * 0.97;
       for (let i = 0; i < 6; i++) for (const j of [0, 1]) {
-        const h = this.hands[j]; if (!h.on || h.space !== 'world' || h.k <= 0.3) continue; const max = (m.limbs.arm[j].length * h.max * TAUT + h.shrug) * S * 0.97;
-        _v.copy(h.pos).addScaledVector(h.dir, h.aim ? -HAND * h.big * S : 0).sub(_w.copy(this.shoulder[j]).applyMatrix4(m.torso.matrixWorld)).sub(want);
+        const h = this.hands[j]; if (!h.on || h.space !== 'world' || h.k <= 0.3) continue;
+        _v.copy(h.pos).addScaledVector(h.dir, h.aim ? -HAND * S : 0).sub(_w.copy(this.shoulder[j]).applyMatrix4(m.torso.matrixWorld)).sub(want);
         if (h.slip) _v.y -= clamp(_v.y, -max * 0.6, max * 0.6);
         const far = _v.length() - max * h.near; if (far > 0) want.addScaledVector(_v.normalize(), far * 0.7);
       }
@@ -655,7 +643,6 @@ export class LadAnim {
     m.torso.rotation.set(C.torsoX, C.torsoY, C.torsoZ); m.head.rotation.set(C.headX, C.headY, C.headZ);
     const br = p.state === 'idle' ? 1 + 0.02 * Math.sin(m.time * 2.6) : m._sleep ? 1 + 0.035 * Math.sin(m.time * 1.5) : 1; m.torso.scale.set(1 / Math.sqrt(br), br, 1 / Math.sqrt(br));
     m.hat.scale.set(1 - C.hatS * 0.12, 1 + C.hatS, 1 - C.hatS * 0.12);
-    if (m.pom) { const u = this.duck = (this.duck || 0) + ((p.state === 'bars' ? 1 : 0) - (this.duck || 0)) * kf, o = (m.pom.userData.rest ??= m.pom.position.clone()); m.pom.position.set(o.x, lerp(o.y, 0.14, u), lerp(o.z, -0.38, u)); m.pom.scale.set(1, lerp(1, 1 / (1 + C.hatS), u), 1); } // under the bars the bobble flops down the back of his hat
     m.mouth.scale.y = 0.35 + clamp(C.mouth, 0, 1) * 0.9;
     const legs = m.limbs.leg, arms = m.limbs.arm; m.bodyG.updateMatrix(); m.torso.updateMatrix(); if (m.carryMode) this.load.solve(this.hands); this.drawIn(dt, p);
     for (const j of [0, 1]) {
@@ -668,19 +655,19 @@ export class LadAnim {
     let world = false;
     for (const j of [0, 1]) {
       // ---- arm
-      const n = N[j], sh = m.arms[j], L = arms[j], h = this.hands[j]; _q.setFromEuler(_e.set(C['arm' + n + 'X'], C['arm' + n + 'Y'], C['arm' + n + 'Z'], 'XZY')); let bend = C['elb' + n], w = 0; const lim = this.long[j] = h.on && h.max > LIMB_MAX ? h.max : LIMB_MAX + (this.long[j] - LIMB_MAX) * Math.exp(-dt / 0.05), st0 = Math.min(LIMB_MAX, 1 + C['str' + n]), jab = h.on && (h.set === 'jab' || h.set === 'hook'), loose = this.loose[j] = jab ? 1 : this.loose[j] * Math.exp(-dt / 0.05); let st = st0; sh.position.copy(this.shoulder[j]);
+      const n = N[j], sh = m.arms[j], L = arms[j], h = this.hands[j]; _q.setFromEuler(_e.set(C['arm' + n + 'X'], C['arm' + n + 'Y'], C['arm' + n + 'Z'], 'XZY')); let bend = C['elb' + n], w = 0; const st0 = Math.min(LIMB_MAX, 1 + C['str' + n]), jab = h.on && (h.set === 'jab' || h.set === 'hook'), loose = this.loose[j] = jab ? 1 : this.loose[j] * Math.exp(-dt / 0.05); let st = st0; sh.position.copy(this.shoulder[j]);
       const sc = h.on && h.space === 'world' ? p.scale || 1 : 1;
       if (this.blend(h, dt, sc)) {
         w = h.w; const W = h.space === 'world'; if (W && !world) { m.torso.updateWorldMatrix(true, false); world = true; }
         if (W) _inv.copy(m.torso.matrixWorld).invert(); else { _inv.copy(m.torso.matrix).invert(); if (h.space === 'foot') _inv.multiply(_ma.makeTranslation(-m.bodyG.position.x, -m.bodyG.position.y - PIV, -m.bodyG.position.z)); }
         _v.copy(h.last).applyMatrix4(_inv);
-        const dir = _a.copy(h.dir), palm = _b.copy(h.palm); if (h.aim) { dir.transformDirection(_inv); palm.transformDirection(_inv); palm.addScaledVector(dir, -palm.dot(dir)).normalize(); _v.addScaledVector(dir, -HAND * h.big); }
-        const pole = _pole.copy(h.pole).transformDirection(_inv), most = L.length * lerp(lim, 4, loose);
+        const dir = _a.copy(h.dir), palm = _b.copy(h.palm); if (h.aim) { dir.transformDirection(_inv); palm.transformDirection(_inv); palm.addScaledVector(dir, -palm.dot(dir)).normalize(); _v.addScaledVector(dir, -HAND); }
+        const pole = _pole.copy(h.pole).transformDirection(_inv), most = L.length * lerp(LIMB_MAX, 4, loose);
         // a far reach also lifts the shoulder toward it
-        _w.copy(_v).sub(this.shoulder[j]); const far = _w.length() - L.length * 1.15; if (far > 0) sh.position.addScaledVector(_w.normalize(), Math.min(lerp(h.shrug, 0.17, loose), far * 0.5) * w);
+        _w.copy(_v).sub(this.shoulder[j]); const far = _w.length() - L.length * 1.15; if (far > 0) sh.position.addScaledVector(_w.normalize(), Math.min(lerp(SHRUG, 0.17, loose), far * 0.5) * w);
         _v.sub(sh.position); if (!h.aim) { reach(L, _v, pole, RES); _v.setLength(Math.max(0.05, _v.length() - HAND * 0.9)); }
         within(_v, most * TAUT, _w.set(0, 1, 0).transformDirection(_inv), false, h.slip);
-        reach(L, _v, pole, RES); _q.slerp(RES.q, w); bend = lerp(bend, RES.bend, w); st = Math.min(lerp(lim, 4, loose), lerp(st0, RES.stretch, w));
+        reach(L, _v, pole, RES); _q.slerp(RES.q, w); bend = lerp(bend, RES.bend, w); st = Math.min(lerp(LIMB_MAX, 4, loose), lerp(st0, RES.stretch, w));
         if (h.aim) { _ma.makeBasis(_w.copy(palm).multiplyScalar(-SG[j]), _s.copy(dir).negate(), _v.crossVectors(_w, _s)); _qa.setFromRotationMatrix(_ma); }
       }
       sh.quaternion.copy(_q); L.set(bend, st); _q2.setFromEuler(_e.set(L.tilt + C['hand' + n + 'X'], 0, C['hand' + n + 'Z'], 'XYZ')); if (w && h.aim) _q2.slerp(_qc.copy(_q).invert().multiply(_qa), w); m.mittens[j].quaternion.copy(_q2);
