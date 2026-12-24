@@ -77,14 +77,15 @@ await play([part('wooden_crate', [0, 0, 1.3]), part('enemy_walker', [0, 0, 5])],
 });
 // hanging from a ride he keeps one mitten on it and the other on the thing; with empty arms both are on the ride
 const RIDES = Object.keys(RIDE_GRIPS), mount = (w, p, id) => { const m = w.entities.find((e) => e.part?.type === id); p.pos.copy(m.pos); p.grounded = false; return p.mount(m) !== false && p.mounted === m ? m : null; };
-for (const ride of RIDES) for (const id of [null, 'wooden_crate', 'base_barrel', 'base_bomb', 'base_beach_ball']) await play([part(ride, [6, 5, 0]), ...(id ? [part(id, [0, 0, 1.3])] : [])], ({ w, p, i, tick, item, carry }) => {
+const SIZED = [1, 0.5, 2, 3], sizable = (id) => registry.allDefs().find((d) => d.id === id)?.scaleMode === 'uniform';
+for (const ride of RIDES) for (const k of SIZED) for (const id of k === 1 ? [null, 'wooden_crate', 'base_barrel', 'base_bomb', 'base_beach_ball'] : sizable(ride) ? [null, 'wooden_crate'] : []) await play([part(ride, [6, 5, 0], [k, k, k]), ...(id ? [part(id, [0, 0, 1.3])] : [])], ({ w, p, i, tick, item, carry }) => {
   p.yaw = 0; const got = !id || carry.pickUp(item); tick(20); const m = mount(w, p, ride); tick(25); i.simulateKey('KeyD', true); const want = id ? ['ride', 'carry'] : ['ride', 'ride']; let off = 0, n = 0, wrong = 0, cut = 0;
   for (let f = 0; f < 20 && p.mounted; f++) {
     tick(); n++; p.model.root.updateMatrixWorld(true);
     for (const j of [0, 1]) { const h = p.model.lad.hands[j]; if (!h.on || h.set !== want[j]) { wrong++; continue; } if (h.space === 'world') off = Math.max(off, hand.set(0, h.aim ? -0.124 : 0, 0).applyMatrix4(p.model.mittens[j].matrixWorld).distanceTo(h.last)); }
     if (id) cut = Math.max(cut, carry.up);
   }
-  i.simulateKey('KeyD', false); ok(`${ride}, ${id ? 'one hand on it and one on ' + id : 'both hands on it'}`, got && !!m && n > 5 && !wrong && off < 0.05 && cut === 0 && (!id || carry.item === item), `${n} frames, ${off.toFixed(3)} m off its hold`);
+  i.simulateKey('KeyD', false); ok(`${ride}${k === 1 ? '' : ' x' + k}, ${id ? 'one hand on it and one on ' + id : 'both hands on it'}`, got && !!m && n > 5 && !wrong && off < 0.05 && cut === 0 && (!id || carry.item === item), `${n} frames, ${off.toFixed(3)} m off its hold`);
 });
 { // a ride he hangs from that is not in the list would leave his hands in the air
   const hung = []; const ids = registry.allDefs().filter((d) => d.create && /vehicle|mount|contraption|craft|climb/i.test(`${d.category} ${d.tags || ''}`)).map((d) => d.id);
