@@ -29,7 +29,7 @@ const pictures = []; for (const who of ['lass', 'lad']) {
   { // what the hero already has on is chosen, takes a colour, and the other clothes are there too
     const mine = who === 'lass' ? 'Flared skirt' : 'Shorts'; await p.click('.we-tabs [data-tab=here]'); await p.click('.we-pair button:nth-child(2)'); await p.click('[data-slot=bottom]'); await p.waitForTimeout(shots ? 6000 : 150); if (shots) await p.screenshot({ path: path.join(shots, `${who}-bottoms.png`) });
     const t = await p.evaluate(() => [...document.querySelectorAll('.we-dress .we-tile')].map((e) => [e.textContent, e.classList.contains('on')])), on = t.filter((x) => x[1]).map((x) => x[0]), names = t.map((x) => x[0]);
-    ok(on.join() === mine && names[0] === mine && names.includes('Shorts') && names.includes('Flared skirt') === (who === 'lass'), `${who}, own clothes below the waist: ${on} of ${names.join(', ')}`);
+    ok(on.join() === mine && names[0] === 'Nothing' && names[1] === mine && names.includes('Shorts') && names.includes('Flared skirt') === (who === 'lass'), `${who}, own clothes below the waist: ${on} of ${names.join(', ')}`);
     await p.evaluate(() => { const i = document.querySelector('.we-cols input'); i.value = '#d8437a'; i.dispatchEvent(new Event('change')); }); const wear = () => p.evaluate(() => JSON.stringify(app.store.getLevel().parts.find((x) => x.type === 'start').props.wear?.bottom));
     ok(await wear() === JSON.stringify([who === 'lass' ? 'bellskirt' : 'shorts', '#d8437a']), `${who}, and in another colour: ${await wear()}`);
     await p.click('.we-pair button:nth-child(1)');

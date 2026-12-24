@@ -9,7 +9,7 @@ import { effectText } from '../../play/effects.js';
 import { getWeapon, getSpell } from '../../systems/api.js';
 import { slotIcon } from '../../editor/wardrobe/slotIcons.js';
 
-export const SLOT_NAMES = { outfits: 'Outfits', hat: 'Hats', face: 'Face', neck: 'Neck', top: 'Tops', back: 'Back', hands: 'Hands', bottom: 'Bottoms', shoes: 'Shoes' };
+export const SLOT_NAMES = { outfits: 'Outfits', hat: 'Hats', face: 'Face', neck: 'Neck', top: 'Tops', back: 'Back', hands: 'Hands', bottom: 'Bottoms', legs: 'Socks and tights', shoes: 'Shoes' };
 const COLOURS = ['#ff4d4d', '#ff8a3d', '#ffd23f', '#6cd24a', '#2f8f3a', '#2ec4b6', '#7fc8f0', '#4d8dff', '#3a4db0', '#9b6bff', '#ff7ab8', '#fff6e6', '#b9c2cf', '#8a5a2e', '#2a2a3a'];
 const CSS = `
 .wd { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(20,30,60,.42); pointer-events: auto; font-family: var(--font); color: var(--ink); animation: tbFade .15s; }
