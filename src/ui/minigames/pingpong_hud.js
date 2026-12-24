@@ -5,65 +5,20 @@
 //   h.flash(label, kind)  hit-quality popup (PERFECT / GOOD / EARLY / LATE / EDGE + the stroke name)
 //   h.banner(text, sub, side)  point call ; h.card({title, sub, lines, choices:[{label, key}], pick?, picked}) / h.card(null)
 //   h.dispose()
+import { mirror, units } from '../handheld/mirror.js';
 import { glyphText } from '../../input/glyphs.js';
 
 const CSS = `
-body[data-ui-modal~="pingpong"] #ui > :not(.ppg), body[data-ui-modal~="pingpong"] .hud { opacity:0 !important; transition:opacity .3s; pointer-events:none !important; }
-.ppg { position:absolute; inset:0; pointer-events:none; color:#fff; font-family:var(--font, system-ui, sans-serif); z-index:40; }
-.ppg-sb { position:absolute; top:14px; left:50%; transform:translateX(-50%); display:flex; align-items:stretch; border-radius:16px; overflow:hidden; box-shadow:0 4px 0 rgba(0,0,0,.2); }
-.ppg-sb > div { display:flex; align-items:center; gap:8px; padding:6px 12px; }
-.ppg-sb .me { background:linear-gradient(180deg,#ff8a5c,#e8552f); }
-.ppg-sb .op { background:linear-gradient(180deg,#5a95ff,#2f6fe6); flex-direction:row-reverse; }
-.ppg-sb .nm { display:flex; flex-direction:column; line-height:1.05; font:900 14px var(--font, system-ui); }
-.ppg-sb .op .nm { align-items:flex-end; }
-.ppg-sb .nm small { font:800 10px var(--font, system-ui); opacity:.85; letter-spacing:.4px; text-transform:uppercase; }
-.ppg-sb .g { font:900 13px/1 var(--font, system-ui); background:rgba(0,0,0,.22); border-radius:8px; padding:4px 6px; min-width:14px; text-align:center; }
-.ppg-sb .n { font:900 34px/1 var(--font, system-ui); min-width:40px; text-align:center; font-variant-numeric:tabular-nums; text-shadow:0 2px 0 rgba(0,0,0,.2); }
-.ppg-sb .n.bump { animation:ppbump .5s cubic-bezier(.3,1.8,.5,1); }
-.ppg-sb .dot { width:10px; height:10px; border-radius:50%; background:#ffe14d; box-shadow:0 0 8px #ffe14d; visibility:hidden; }
-.ppg-sb .dot.on { visibility:visible; }
-.ppg-sb .mid { background:rgba(30,34,60,.9); flex-direction:column; gap:1px !important; justify-content:center; min-width:120px; padding:4px 10px !important; }
-.ppg-sb .mid b { font:900 15px/1.1 var(--font, system-ui); letter-spacing:.5px; white-space:nowrap; }
-.ppg-sb .mid small { font:800 10px var(--font, system-ui); opacity:.85; letter-spacing:.5px; text-transform:uppercase; white-space:nowrap; }
-.ppg-sb .mid b.hot { color:#ffd23f; }
-.ppg-rally { position:absolute; top:84px; left:50%; transform:translateX(-50%); font:900 13px var(--font, system-ui); letter-spacing:1px; background:rgba(30,34,60,.6); padding:3px 12px; border-radius:999px; opacity:0; transition:opacity .2s; }
-.ppg-rally.on { opacity:1; }
-.ppg-rally b { font-size:18px; margin-left:4px; }
-.ppg-rally.pop b { display:inline-block; animation:ppbump .35s cubic-bezier(.3,1.8,.5,1); }
-.ppg-spin { position:absolute; right:22px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:center; gap:4px; font:900 12px var(--font, system-ui); letter-spacing:.6px; opacity:0; transition:opacity .15s; }
-.ppg-spin.on { opacity:1; }
-.ppg-spin i { width:44px; height:44px; border-radius:50%; border:4px solid currentColor; border-right-color:transparent; display:block; animation:ppspin .6s linear infinite; }
-.ppg-spin.back i { animation-direction:reverse; }
-.ppg-spin.top { color:#ffb347; } .ppg-spin.back { color:#6fb7ff; } .ppg-spin.flat { color:#e8ecff; } .ppg-spin.flat i { animation:none; border-right-color:currentColor; }
-.ppg-flash { position:absolute; left:50%; bottom:118px; transform:translateX(-50%); text-align:center; opacity:0; white-space:nowrap; }
-.ppg-flash.on { animation:ppflash .9s ease-out forwards; }
-.ppg-flash b { display:block; font:900 30px/1 var(--font, system-ui); text-shadow:0 3px 0 rgba(0,0,0,.3); }
-.ppg-flash small { display:block; font:900 13px var(--font, system-ui); letter-spacing:1px; margin-top:2px; text-shadow:0 2px 0 rgba(0,0,0,.35); }
-.ppg-flash.q-PERFECT b { color:#7dff6a; } .ppg-flash.q-GOOD b { color:#ffe14d; } .ppg-flash.q-EARLY b, .ppg-flash.q-LATE b, .ppg-flash.q-EDGE b { color:#ff9a4d; } .ppg-flash.q-MISS b { color:#ff6b6b; }
-.ppg-ban { position:absolute; left:50%; top:30%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; opacity:0; transition:opacity .2s; }
-.ppg-ban.on { opacity:1; }
-.ppg-ban.pop { animation:pppop .45s cubic-bezier(.3,1.6,.5,1); }
-.ppg-ban b { display:block; font:900 60px/1 var(--font, system-ui); text-shadow:0 5px 0 rgba(0,0,0,.25), 0 0 26px rgba(0,0,0,.2); }
-.ppg-ban small { display:block; font:900 19px var(--font, system-ui); margin-top:6px; text-shadow:0 2px 0 rgba(0,0,0,.35); }
-.ppg-ban.player b { color:#ffb36b; } .ppg-ban.rival b { color:#7fb0ff; }
-.ppg-hint { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:94%; }
-.ppg-hint span { font:800 12px var(--font, system-ui); background:rgba(30,34,60,.68); padding:4px 10px; border-radius:999px; white-space:nowrap; }
-.ppg-card { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.95); min-width:380px; max-width:560px; padding:22px 28px 18px; border-radius:22px; background:linear-gradient(180deg,rgba(38,44,82,.96),rgba(22,26,52,.96)); box-shadow:0 0 0 4px rgba(255,255,255,.12), 0 18px 50px rgba(0,0,0,.45); text-align:center; opacity:0; transition:opacity .2s, transform .2s cubic-bezier(.3,1.6,.5,1); }
-.ppg-card.on { opacity:1; transform:translate(-50%,-50%) scale(1); }
-.ppg-card h2 { margin:0; font:900 34px/1.05 var(--font, system-ui); letter-spacing:1px; color:#ffd23f; text-shadow:0 3px 0 rgba(0,0,0,.3); }
-.ppg-card .sub { font:800 15px var(--font, system-ui); opacity:.9; margin-top:6px; }
-.ppg-card ul { list-style:none; padding:0; margin:12px 0 4px; font:700 13px/1.6 var(--font, system-ui); opacity:.92; }
-.ppg-card .pick { display:flex; gap:8px; justify-content:center; margin:12px 0 2px; }
-.ppg-card .pick span { font:900 14px var(--font, system-ui); padding:7px 12px; border-radius:12px; background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 2px rgba(255,255,255,.12); }
-.ppg-card .pick span.on { background:#ffd23f; color:#2a1e00; box-shadow:0 3px 0 #b88a00; }
-.ppg-card .ch { display:flex; gap:12px; justify-content:center; margin-top:14px; font:800 13px var(--font, system-ui); }
-.ppg-card .ch span { background:rgba(255,255,255,.1); padding:6px 12px; border-radius:999px; }
-.ppg-vig { position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 55%, rgba(8,10,28,.35)); opacity:0; transition:opacity .5s; }
-.ppg-vig.on { opacity:1; }
-@keyframes ppbump { from { transform:scale(1.8); } }
-@keyframes pppop { from { transform:translate(-50%,-50%) scale(.3); opacity:0; } }
-@keyframes ppflash { 0% { opacity:0; transform:translate(-50%,8px) scale(.8); } 15% { opacity:1; transform:translate(-50%,0) scale(1.08); } 70% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-10px) scale(1); } }
-@keyframes ppspin { to { transform:rotate(360deg); } }
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+body[data-ui-modal~="pingpong"] #ui > :not(.ppg),body[data-ui-modal~="pingpong"] .hud{opacity:0!important;transition:opacity .3s;pointer-events:none!important}
+.ppg{position:absolute;inset:0;pointer-events:none;color:#5b3a2b;z-index:40;font-size:15u} .ppg-sb{position:absolute;top:7u;left:0;right:0;width:max-content;margin:0 auto;display:flex;gap:3u;align-items:stretch} .ppg-sb>div{display:flex;align-items:center;gap:6u;padding:4u 10u 8u} .ppg-sb .me{color:#fff;--hh:patch orange knit 9} .ppg-sb .op{flex-direction:row-reverse;color:#fff;--hh:patch #3f8cff knit 9} .ppg-sb .me *{--hh-text:rim orange} .ppg-sb .op *{--hh-text:rim #3f8cff} .ppg-sb .nm{font-size:16u} .ppg-sb .nm small{display:none} .ppg-sb .g{font-size:15u;min-width:17u;height:17u;display:grid;place-items:center;color:#5b3a2b !important;--hh:badge gold;--hh-text:plain !important} .ppg-sb .n{font-size:29u;font-weight:800;min-width:25u;text-align:center} .ppg-sb .n.bump{animation:ppbump .5s ease-out}
+.ppg-sb .dot{width:11u;height:11u;visibility:hidden;--hh:badge cream} .ppg-sb .dot.on{visibility:visible} .ppg-sb .mid{flex-direction:column;justify-content:center;gap:1u !important;min-width:74u;--hh:card #fffaf0 paper 8} .ppg-sb .mid b{font-size:15.5u;font-weight:800;white-space:nowrap} .ppg-sb .mid small{font-size:12.5u;color:#8f6d5b;white-space:nowrap} .ppg-sb .mid b.hot{color:#c4283f}
+.ppg-rally{position:absolute;top:48u;left:0;right:0;text-align:center;font-size:15u;color:#fff;opacity:0;transition:opacity .2s;--hh-text:bare} .ppg-rally.on{opacity:1} .ppg-rally b{font-size:20u;margin-left:5u;font-weight:800;--hh-text:bare} .ppg-spin{position:absolute;right:11u;top:44%;display:flex;flex-direction:column;align-items:center;gap:3u;color:#fff;font-size:15u;opacity:0;transition:opacity .15s} .ppg-spin.on{opacity:1} .ppg-spin *{--hh-text:bare} .ppg-spin i{width:20u;height:20u} .ppg-spin.top i{--hh-v:-90;--hh:arrow orange} .ppg-spin.back i{--hh-v:90;--hh:arrow #5fa8ff} .ppg-spin.flat i{--hh-v:0;--hh:arrow cream}
+.ppg-flash{position:absolute;left:0;right:0;bottom:62u;text-align:center;opacity:0;color:#fff} .ppg-flash.on{animation:ppflash .9s ease-out forwards} .ppg-flash *{--hh-text:bare} .ppg-flash b{display:block;font-size:25u;font-weight:800} .ppg-flash small{display:block;font-size:15u;margin-top:3u} .ppg-flash.q-PERFECT b{color:#b9f08a} .ppg-flash.q-GOOD b{color:#ffe08a} .ppg-flash:is(.q-EARLY,.q-LATE,.q-EDGE) b{color:#ffc08a} .ppg-flash.q-MISS b{color:#ff9aa0}
+.ppg-ban{position:absolute;left:0;right:0;top:26%;text-align:center;opacity:0;transition:opacity .2s;color:#fff} .ppg-ban.on{opacity:1} .ppg-ban.pop{animation:pppop .35s ease-out} .ppg-ban *{--hh-text:bare} .ppg-ban b{display:block;font-size:43u;font-weight:800} .ppg-ban small{display:block;font-size:18u;margin-top:7u} .ppg-ban.player b{color:#ffcf9a} .ppg-ban.rival b{color:#a8ccff}
+.ppg-hint{position:absolute;bottom:8u;left:0;right:0;display:flex;gap:2u 13u;flex-wrap:wrap;justify-content:center;color:#fff;font-size:14.5u} .ppg-hint span{white-space:nowrap;--hh-text:bare} .ppg-hint .tb-key{--hh-text:plain}
+.ppg-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;min-width:230u;max-width:min(360u,94vw);padding:17u 26u 18u;text-align:center;opacity:0;transition:opacity .2s;--hh:sheet teal stars 0} .ppg-card.on{opacity:1} .ppg-card h2{margin:0;font-size:26u;font-weight:800;color:#d1335b} .ppg-card .sub{font-size:15.5u;line-height:1.1;color:#8f6d5b;margin-top:5u} .ppg-card ul{list-style:none;padding:0;margin:8u 0 3u;font-size:14.5u;line-height:1.4} .ppg-card .pick{display:flex;gap:6u;justify-content:center;margin:9u 0 2u} .ppg-card .pick span{padding:5u 10u 9u;--hh:btn #f3dfb6 7} .ppg-card .pick span.on{color:#fff;--hh:btn teal 7 | chosen gold 7} .ppg-card .ch{display:flex;gap:12u;justify-content:center;margin-top:10u} .ppg-vig{display:none}
+@keyframes ppbump{from{transform:translateY(-8u)}} @keyframes pppop{from{transform:translateY(14u);opacity:0}} @keyframes ppflash{0%{opacity:0;transform:translateY(5u)}15%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-6u)}}
 `;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
@@ -72,7 +27,7 @@ const gt = (s) => { try { return glyphText(esc(s)); } catch (e) { return esc(s);
 export class PingPongHud {
   constructor() {
     if (typeof document === 'undefined' || document.__qaStub) { this.root = null; return; }
-    if (!document.getElementById('ppg-style')) { const s = el('style'); s.id = 'ppg-style'; s.textContent = CSS; document.head.appendChild(s); }
+    if (!document.getElementById('ppg-style')) { const s = el('style'); s.id = 'ppg-style'; s.textContent = units(CSS); document.head.appendChild(s); }
     const root = this.root = el('div', 'ppg');
     this.vig = el('div', 'ppg-vig');
     const sb = el('div', 'ppg-sb'), me = el('div', 'me'), op = el('div', 'op'), mid = el('div', 'mid');
@@ -81,22 +36,22 @@ export class PingPongHud {
     this.meDot = el('i', 'dot'); this.opDot = el('i', 'dot');
     me.append(this.meNm, this.meG, this.meN, this.meDot); op.append(this.opNm, this.opG, this.opN, this.opDot);
     this.call = el('b'); this.sub = el('small'); mid.append(this.call, this.sub); sb.append(me, mid, op);
-    this.rally = el('div', 'ppg-rally'); this.rallyN = el('b', '', '0'); this.rally.append('RALLY', this.rallyN);
+    this.rally = el('div', 'ppg-rally'); this.rallyN = el('b', '', '0'); this.rally.append('Rally', this.rallyN);
     this.spin = el('div', 'ppg-spin'); this.spinI = el('i'); this.spinL = el('span'); this.spin.append(this.spinI, this.spinL);
     this.fl = el('div', 'ppg-flash'); this.flB = el('b'); this.flS = el('small'); this.fl.append(this.flB, this.flS);
     this.ban = el('div', 'ppg-ban'); this.banB = el('b'); this.banS = el('small'); this.ban.append(this.banB, this.banS);
     this.hint = el('div', 'ppg-hint');
     this.cardEl = el('div', 'ppg-card');
     root.append(this.vig, sb, this.rally, this.spin, this.fl, this.ban, this.hint, this.cardEl);
-    (document.getElementById('ui') || document.body).appendChild(root);
+    (document.getElementById('ui') || document.body).appendChild(root); this.drawn = mirror(root, { hud: true });
     this.sig = ''; this.hintSig = ''; this.last = { me: -1, op: -1, rally: -1 }; this.banT = 0; this.cardSig = '';
     requestAnimationFrame?.(() => this.vig?.classList.add('on'));
   }
   update(s, dt = 0.016) {
     if (!this.root || !s) return;
     const st = s.status || {};
-    const call = s.over ? 'FINAL' : st.matchPoint ? 'MATCH POINT' : st.gamePoint ? 'GAME POINT' : st.deuce ? 'DEUCE' : `GAME ${s.gameNo}`;
-    const sub = `to ${s.points} · best of ${s.bestOf}`;
+    const call = s.over ? 'Final' : st.matchPoint ? 'Match point' : st.gamePoint ? 'Game point' : st.deuce ? 'Deuce' : `Game ${s.gameNo}`;
+    const sub = `To ${s.points}`;
     const sig = [s.you, s.rival, s.rivalSub, s.pts.player, s.pts.rival, s.games.player, s.games.rival, s.server, call, sub].join('|');
     if (sig !== this.sig) {
       this.sig = sig;
@@ -114,14 +69,14 @@ export class PingPongHud {
       this.last.rally = s.rally;
     }
     const sp = s.spin; this.spin.className = 'ppg-spin' + (sp ? ' on ' + sp.kind : '');
-    if (sp) this.spinL.textContent = sp.kind === 'top' ? 'TOPSPIN' : sp.kind === 'back' ? 'BACKSPIN' : 'FLAT';
+    if (sp) this.spinL.textContent = sp.kind === 'top' ? 'Topspin' : sp.kind === 'back' ? 'Backspin' : 'Flat';
     const hs = (s.hints || []).join('\n');
     if (hs !== this.hintSig) { this.hintSig = hs; this.hint.innerHTML = (s.hints || []).map((h) => `<span>${gt(h)}</span>`).join(''); }
     if (this.banT > 0 && (this.banT -= dt) <= 0) this.ban.className = 'ppg-ban';
   }
   flash(label, kind = '') {
     if (!this.root) return;
-    this.flB.textContent = label; this.flS.textContent = kind ? String(kind).toUpperCase() : '';
+    const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1).toLowerCase() : ''); this.flB.textContent = cap(String(label)); this.flS.textContent = cap(String(kind || ''));
     this.fl.className = 'ppg-flash'; void this.fl.offsetWidth; this.fl.className = 'ppg-flash on q-' + label;
   }
   banner(text, sub = '', side = '', t = 1.6) {
@@ -141,6 +96,6 @@ export class PingPongHud {
       + (c.choices?.length ? `<div class="ch">${c.choices.map((h) => `<span>${gt(h)}</span>`).join('')}</div>` : '');
     this.cardEl.className = 'ppg-card on';
   }
-  dispose() { this.root?.remove(); this.root = null; }
+  dispose() { this.drawn?.stop(); this.root?.remove(); this.root = null; }
 }
 function bump(n) { n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); }
