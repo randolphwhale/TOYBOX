@@ -89,25 +89,29 @@ function headGeo(o) {
   return g;
 }
 
-// ---- the original's face, painted (transparent around the features): 0 open, 1 blink, 2 open mouth
+// ---- the original's face, painted (transparent around the features): 0 as ever, 1 blink, 2 open mouth. The idles mix others, painted
+// when first needed (LadAnim sets pm.mien): eyes open, shut, wink (her left one) or weary; mouth flat, open or smile
 function faceTextures(size = 256) {
   if (typeof document === 'undefined') return null;
-  const make = (mode) => {
+  const make = (eyes, mouth) => {
     const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
     g.translate(size / 2, size / 2); g.scale(size / 2.4, -size / 2.4); g.lineCap = g.lineJoin = 'round';
     const oval = (x, y, rx, ry, fill) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = fill; g.fill(); };
     for (const s of [-1, 1]) {
       oval(s * 0.62, -0.27, 0.165, 0.12, 'rgba(255,154,138,0.85)');
       g.save(); g.translate(s * 0.335, 0.08);
-      if (mode === 1) { g.beginPath(); g.moveTo(-0.15, -0.02); g.quadraticCurveTo(0, -0.14, 0.15, -0.02); g.strokeStyle = '#15152a'; g.lineWidth = 0.055; g.stroke(); }
+      if (eyes === 'wink' && s === 1) { g.beginPath(); g.moveTo(-0.16, -0.05); g.quadraticCurveTo(0, 0.13, 0.16, -0.05); g.strokeStyle = '#15152a'; g.lineWidth = 0.06; g.stroke(); }
+      else if (eyes === 'shut') { g.beginPath(); g.moveTo(-0.15, -0.02); g.quadraticCurveTo(0, -0.14, 0.15, -0.02); g.strokeStyle = '#15152a'; g.lineWidth = 0.055; g.stroke(); }
       else { oval(0, 0, 0.205, 0.295, '#ffffff'); oval(-s * 0.012, -0.012, 0.13, 0.19, '#15152a'); oval(-s * 0.012 + 0.036, 0.065, 0.05, 0.06, '#ffffff'); }
+      if (eyes === 'weary') { g.save(); g.beginPath(); g.ellipse(0, 0, 0.215, 0.305, 0, 0, TAU); g.clip(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(-0.3, 0.4); g.lineTo(0.3, 0.4); g.lineTo(0.3, 0.13 - s * 0.11); g.lineTo(-0.3, 0.13 + s * 0.11); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); g.moveTo(-0.3, 0.13 + s * 0.11); g.lineTo(0.3, 0.13 - s * 0.11); g.strokeStyle = '#15152a'; g.lineWidth = 0.045; g.stroke(); g.restore(); }
       g.restore();
     }
-    if (mode === 2) { oval(0, -0.54, 0.16, 0.14, '#15152a'); g.save(); g.beginPath(); g.ellipse(0, -0.54, 0.16, 0.14, 0, 0, TAU); g.clip(); oval(0, -0.66, 0.12, 0.08, '#ff7a72'); g.restore(); }
+    if (mouth === 'smile') { g.save(); g.beginPath(); g.moveTo(-0.17, -0.45); g.quadraticCurveTo(0, -0.49, 0.17, -0.45); g.bezierCurveTo(0.15, -0.68, -0.15, -0.68, -0.17, -0.45); g.fillStyle = '#15152a'; g.fill(); g.clip(); oval(0, -0.65, 0.11, 0.07, '#ff7a72'); g.restore(); }
+    else if (mouth === 'open') { oval(0, -0.54, 0.16, 0.14, '#15152a'); g.save(); g.beginPath(); g.ellipse(0, -0.54, 0.16, 0.14, 0, 0, TAU); g.clip(); oval(0, -0.66, 0.12, 0.08, '#ff7a72'); g.restore(); }
     else oval(0, -0.485, 0.155, 0.052, '#15152a');
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.NearestFilter; return t; // like the style test: no mipmap averaging, so pupils stay crisp at low resolution
   };
-  return [make(0), make(1), make(2)];
+  const all = [make('open', 'flat'), make('shut', 'flat'), make('open', 'open')], more = {}; all.mix = (eyes, mouth) => (more[eyes + mouth] ||= all[all.push(make(eyes, mouth)) - 1]); return all;
 }
 
 // Build the successor Lad into a PlayerModel (`pm`): fills the same fields as the classic _build (legs, boots, torso, arms,
@@ -206,6 +210,7 @@ export function buildSuccessorLad(pm, M) {
 // called each frame after the classic eye / mouth animation: pick the painted face that matches it
 export function updateSuccessorFace(pm) {
   const f = pm._faces; if (!f || !pm._faceMat) return;
-  const t = pm.eyes.scale.y < 0.5 ? f[1] : pm.mouth.scale.y > 0.75 ? f[2] : f[0];
+  const shut = pm.eyes.scale.y < 0.5, wide = pm.mouth.scale.y > 0.75, mien = pm.mien;
+  const t = mien ? f.mix(mien === 'wink' ? 'wink' : shut ? 'shut' : mien === 'tired' ? 'weary' : 'open', mien !== 'tired' ? 'smile' : wide ? 'open' : 'flat') : shut ? f[1] : wide ? f[2] : f[0];
   if (pm._faceMat.map !== t) { pm._faceMat.map = t; }
 }

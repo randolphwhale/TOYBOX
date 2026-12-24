@@ -9,6 +9,13 @@ const GIVE = (id) => `await w.ctx.equipment.give('${id}');for(let i=0;i<30;i++)s
 const punch = (n) => ({ ...still('idle', `if(i===2)p.model.punchAnim({n:${n}})`), from: 2, every: 2, count: 13, views: ['side', 'q', 'back', 'top'] });
 export const SCENES = {
   idle: { every: 20, count: 8 },
+  lass_idle: { who: 'lass', from: 60, every: 20, count: 8, views: ['front', 'side', 'back', 'q'] },
+  lass_hair: { who: 'lass', setup: 'p.model.lad.idleT=5', every: 15, count: 11, views: ['front', 'sideR', 'back'] },
+  lass_swish: { who: 'lass', setup: 'p.model.lad.idleT=11', every: 13, count: 11, views: ['front', 'side', 'back'] },
+  lass_wave: { who: 'lass', setup: 'p.model.lad.idleT=17', every: 14, count: 20, views: ['back', 'qb', 'front', [-2, 0.3, -3.6]] },
+  lass_toes: { who: 'lass', setup: 'p.model.lad.idleT=23', every: 12, count: 10, views: ['front', 'side'] },
+  lad_tired: { setup: 'if(w.ctx.game)w.ctx.game.hearts=1;p.hearts=1', from: 40, every: 25, count: 20, views: ['front', 'side', 'q', 'back'] },
+  lass_tired: { who: 'lass', setup: 'if(w.ctx.game)w.ctx.game.hearts=1;p.hearts=1', from: 40, every: 8, count: 10, views: ['front', 'side', 'back'] },
   walk: { keys: [[90, W + ' KeyX']], from: 30, every: 4 },
   run: { keys: [[90, W]], from: 50, every: 2, count: 10 },
   start_stop: { keys: [[25, W], [40, '']], from: 1, every: 5, count: 10 },
