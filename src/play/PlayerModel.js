@@ -271,6 +271,7 @@ export class PlayerModel {
       for (const o of this._lookObjs) o.traverse?.((c) => { if (c.name && !this._suitObjs[c.name]) this._suitObjs[c.name] = c; });
     }
     if (this.opacity < 0.99) { const a = this.opacity; this.opacity = 1; this.setOpacity(a); }
+    this.silhouette?.update(1); // now, not at its next look round: until then new clothes count as something hiding him, and he shows through them
   }
   // smaller and higher than drawn, and off the ground however long it is
   _fitBack(g, b) {
@@ -289,13 +290,13 @@ export class PlayerModel {
     this.trailHistN = 0; this.swingTrailT = 9; this.swCol = new THREE.Color();
     this.trail2 = m; // PlayerController adds model.trail2 next to the shadow (world space)
   }
-  _swingTrailStep(dt) {
+  _swingTrailStep(dt, p) {
     const tr = this.swingTrail; if (!tr) return;
     if (!tr.parent && this.shadow.parent) this.shadow.parent.add(tr);
     const sw = this.swingA;
     const live = sw && this.held && sw.t <= (sw.active?.[1] ?? sw.dur * 0.6) + 0.06 && sw.t >= (sw.active?.[0] ?? 0) - 0.04;
     if (live) this.swingTrailT = 0; else this.swingTrailT += dt;
-    if (this.swingTrailT > 0.14 || !this.held) { tr.visible = false; this.trailHistN = 0; return; }
+    if (this.swingTrailT > 0.14 || !this.held || p?.isSpinning) { tr.visible = false; this.trailHistN = 0; return; }
     const n = SW_N, A = this.swHistA, B = this.swHistB;
     for (let i = n - 1; i > 0; i--) { A[i].copy(A[i - 1]); B[i].copy(B[i - 1]); }
     this.root.updateMatrixWorld(true);
@@ -879,7 +880,7 @@ export class PlayerModel {
     const limit = .85*(p.scale || 1) + dt*Math.max(25,(p.vel?.length?.() || 0)*1.6);
     if (this.trailInit && head.distanceToSquared(prev) > limit*limit) this._resetTrails();
     this._trailStep(dt,p,this._trailSpeed,head);
-    this._swingTrailStep(dt);
+    this._swingTrailStep(dt, p);
     this.trailInit = true;
     prev.copy(head);
   }
@@ -1067,9 +1068,10 @@ export class PlayerModel {
         want.add(this.backObj);
         if (open) { this.backObj.scale.setScalar(1); this.backObj.rotation.set(Math.PI, 0, 0); this.backObj.position.set(0, -0.05, 0); }
         else { this.backObj.scale.setScalar(0.5); this.backObj.rotation.set(0, 0, 0.5); this.backObj.position.set(0, -0.25, -0.05); }
-        if (this.held) this.held.visible = !open;
       }
     }
+    // both hands full (carrying, or hanging from the umbrella): the weapon is put away until they are free, or it would stick through the load
+    if (this.held) this.held.visible = !this.carryMode && !(this.backRec?.tool === 'glider' && p.state === 'glide');
   }
   _effects(dt, p) {
     // i-frame blink

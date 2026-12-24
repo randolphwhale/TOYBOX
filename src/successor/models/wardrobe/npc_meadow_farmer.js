@@ -1,6 +1,6 @@
 // The farmer's own hair and dungarees. people.js adds them to the shared wardrobe, so anyone can wear them.
 import * as K from '../kit.js';
-import { V3, B, put, hatAt, garment } from './parts.js';
+import { V3, B, put, wide, legs, hatAt, garment } from './parts.js';
 const { TAU, mix, sstep } = K;
 // the shirt's half width at height y (spine space), so the bib lies on it
 const BODY = [[-0.04, 0.29], [0.03, 0.31], [0.17, 0.277], [0.31, 0.206]];
@@ -17,6 +17,7 @@ export default {
     },
     bottom: { // one smooth shell: a wide bib in front, lower at the sides, two broad straps
       bibdungarees: garment('Bib dungarees', ['#3f7be0'], (P, [c], b) => {
+        if (P.over) { put(P, K.loft(wide([[-0.13, 0.08, 0.08], [-0.115, 0.19, 0.18], [-0.03, 0.29, 0.27], [0.03, 0.275, 0.255]], b), { seg: 12, rings: 3 }), c, P.J.hips); legs(P, c); return; } // the bib is under his top
         const row = [(a) => [-0.15, 0.09], (a) => [-0.128, 0.2], (a) => [-0.04, 0.312], (a) => [0.045, 0.332], (a) => { const y = mix(mix(0.1, 0.17, sstep(0.3, 0.9, -Math.cos(a))), 0.25, sstep(0.45, 0.8, Math.cos(a))); return [y, bodyR(y) + 0.024]; }, (a) => { const y = row[4](a)[0]; return [y + 0.004, bodyR(y) - 0.02]; }];
         const shell = K.skinGrid(12, 5, (u, v) => { const a = (u - 0.5) * TAU, [y, r] = row[Math.round(v * 5)](a); return V3(Math.sin(a) * r * B * b, y, Math.cos(a) * r * 0.93 * B * b); }, { capA: true });
         const straps = [-1, 1].map((s) => K.tube([V3(s * 0.112 * b, 0.17, 0.165 * b), V3(s * 0.12 * b, 0.285, 0.18 * b), V3(s * 0.115, 0.375, 0.02), V3(s * 0.12 * b, 0.28, -0.175 * b), V3(s * 0.11 * b, 0.1, -0.21 * b)], 0.045, 0.022, { seg: 4, rings: 4, up: V3(1, 0, 0) }));
