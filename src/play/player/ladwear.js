@@ -4,7 +4,8 @@
 //   A slot that is left out keeps what he always wears. His own clothes (OWN) are the ones built into the model, in any colour.
 // const undress = dressLad(pm, wear, skin)   PlayerModel._applyLook calls it; undress() takes everything off again.
 import * as THREE from 'three';
-import { figure, hangs, slimLeg, SLIM, CUT } from './lass.js';
+import { loft } from './ladkit.js';
+import { figure, finer, hangs, slimLeg, LassCloth, HIS, SLIM, CUT } from './lass.js';
 import { WARDROBE, together, BASE, bareArms } from '../../successor/models/wardrobe/index.js';
 
 export const SLOTS = ['hat', 'face', 'neck', 'top', 'back', 'hands', 'bottom', 'legs', 'shoes'];
@@ -55,6 +56,17 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
     handL: () => hand(0), handR: () => hand(1), footL: () => foot(0), footR: () => foot(1),
   };
   const limb = { armL: ['arm', 0], armR: ['arm', 1], legL: ['leg', 0], legR: ['leg', 1] };
+  const hang = (mesh, y0, mat) => { // on her it takes her own skirt's place; on him it is the only thing that hangs
+    if (!lass && !pm.hem) { pm.hem = new LassCloth(pm, S, HIS); lets.push(() => { pm.hem = null; }); }
+    const cloth = pm.cloth || pm.hem;
+    if (slot === 'bottom' && cloth.drapes.some((d) => objs.includes(d.mesh)) && cloth.under(mesh, y0)) { mesh.visible = false; return; }
+    lets.push(cloth.hang(mesh, y0));
+    if (!cloth.lapMat) { let m = mat; if (m.vertexColors) { m = pm._mat(mat.color.getHex()); mats.set('lap', m); } cloth.lapMat = m; lets.push(() => { cloth.lapMat = null; }); if (!lass) lap(m); } // the outer one: a coat before the skirt under it
+    if (slot === 'top' && pm.skirt?.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); }
+  };
+  const lap = (mat) => { // his skirt over a folded leg, as hers is built in (ladkit.js)
+    const l = D.hip - D.ankle; pm.lap = pm.limbs.leg.map((L) => { const geo = loft([[-l - 0.01, 0.104, 0.104], [-l * 0.6, 0.116, 0.118], [-l * 0.3, 0.114, 0.116], [0.03, 0.1, 0.1]], { seg: 11, rings: 8 }); geo.scale(S, S, S); const o = new THREE.Mesh(geo, mat); o.castShadow = true; o.visible = false; geos.push(geo); objs.push(o); L.mesh.parent.add(o); L.wear(o); extras.push([L, o]); return o; }); lets.push(() => { pm.lap = null; });
+  };
   const P = {
     D, J: new Proxy(J, { get: (o, k) => (limb[k] ? k : o[k] ||= joint[k]?.() || k) }), // arms and legs by name: their shapes go to the soft limbs
     G: { get H() { return J.H ||= inner(pm.head, pm.headFit.y); }, get hat() { if (!J.hat) { J.hat = inner(pm.head, pm.hat.position.y, pm.hat.rotation); J.hat.position.copy(pm.hat.position); J.hat.rotation.x = -0.17; } return J.hat; } },
@@ -69,9 +81,10 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
       if (p) mesh.position.copy(p); if (r) mesh.rotation.set(...r); if (s) mesh.scale.set(...s);
       parent.add(mesh);
       if (lass && p && parent === J.spine && p.z > 0.15) mesh.position.z += 0.03 - CUT.front; // buttons and badges sit on her front
-      if (lass && !p && (parent === J.spine || parent === J.hips)) { // the same clothes, fitted to her figure; a long coat or a robe hangs like her skirt and takes its place
-        const y0 = parent === J.spine ? 0.02 : 0; figure(geo, y0); if (slot === 'bottom' && P.over > 1 && hangs(geo, y0)) geo.scale(0.94, 1, 0.94); if (y0 && slot === 'bottom') { geo.scale(1.06, 1, 1.06); const q = geo.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, q.getZ(i) + 0.03 * Math.min(1, Math.max(0, q.getZ(i) / 0.08))); } // a bib stays over the shirt
-        if (slot === 'bottom' && hangs(geo, y0) && pm.cloth.drapes.some((d) => objs.includes(d.mesh)) && pm.cloth.under(mesh, y0)) mesh.visible = false; else if (hangs(geo, y0)) { lets.push(pm.cloth.hang(mesh, y0)); if (slot === 'bottom') { pm.cloth.lapMat = m; lets.push(() => { pm.cloth.lapMat = null; }); } if (slot === 'top') { if (pm.skirt.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); } } }
+      if (!p && (parent === J.spine || parent === J.hips)) { // round the body: fitted to her figure, and what reaches below the hips hangs and opens for the legs
+        const y0 = parent === J.spine ? 0.02 : 0, open = hangs(geo, y0); if (open) finer(geo, y0);
+        if (lass) { figure(geo, y0); if (slot === 'bottom' && P.over > 1 && hangs(geo, y0)) geo.scale(0.94, 1, 0.94); if (y0 && slot === 'bottom') { geo.scale(1.06, 1, 1.06); const q = geo.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, q.getZ(i) + 0.03 * Math.min(1, Math.max(0, q.getZ(i) / 0.08))); } } // a bib stays over the shirt
+        if (open) hang(mesh, y0, m);
       }
       return mesh;
     },

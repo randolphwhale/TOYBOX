@@ -52,3 +52,14 @@ window.pair = async ({ wears = null, turn = 25, yaws = [0, 45, 90, 135, 180, 225
   yaws.forEach((d, i) => { const a = d * Math.PI / 180; two.forEach((m, k) => { if (wears) m.setOutfit({ wear: { hat: null, neck: null, hands: null, ...(OUTFITS[wears[i]] || wears[i]) } }); const p = still(a || 0.001); p.pos.x = k ? 0.72 : -0.72; for (let q = 0; q < 40; q++) m.update(1 / 60, p); m.root.position.x = p.pos.x; scene.add(m.root); }); cam.position.set(0, up, far); cam.lookAt(0, y, 0); r.render(scene, cam); g.drawImage(r.domElement, (i % cols) * w, Math.floor(i / cols) * h); });
   scene.overrideMaterial = null; two.forEach((m) => { scene.remove(m.root); m.dispose(); }); r.setSize(W * 2, H * 2, false); cam.aspect = W / H; cam.updateProjectionMatrix(); return { url: c.toDataURL('image/jpeg', 0.92) };
 };
+// clothes in motion: one row per outfit, a frame every `every` sixtieths of a second. who: 'lad' | 'lass', state: 'run', 'jump', 'crouch' ..., turn: degrees
+window.motion = async ({ who = 'lad', wears, turn = 90, state = 'run', speed = 9, from = 12, every = 4, cols = 8, w = 300, h = 340, y = 0.75, up = 1, far = 4.6 }) => {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = cols * w; c.height = wears.length * h; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  wears.forEach((wear, j) => {
+    const m = new PlayerModel(kit, {}, who), yaw = [].concat(turn)[j % [].concat(turn).length] * Math.PI / 180 || 0.001, p = still(yaw); m.setOutfit({ wear: { hat: null, neck: null, ...wear } }); scene.add(m.root);
+    p.state = state; p.grounded = !/jump|fall/.test(state); if (p.grounded && state !== 'crouch') p.vel.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed); else if (!p.grounded) p.vel.set(Math.sin(yaw) * speed, state === 'jump' ? 6 : -9, Math.cos(yaw) * speed);
+    for (let k = 0, n = 0; n < cols; k++) { m.update(1 / 60, p); p.stateTime += 1 / 60; if (k < from || (k - from) % every) continue; cam.position.set(0, up, far); cam.lookAt(0, y, 0); r.render(scene, cam); g.drawImage(r.domElement, n++ * w, j * h); }
+    scene.remove(m.root); m.dispose();
+  });
+  r.setSize(W * 2, H * 2, false); cam.aspect = W / H; cam.updateProjectionMatrix(); return { url: c.toDataURL('image/jpeg', 0.92) };
+};
