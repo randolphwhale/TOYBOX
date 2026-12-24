@@ -17,7 +17,7 @@ const BASE = { comet: { q: FIRES.comet, r: 0.46, h: 1.9 }, lantern: { q: FIRES.l
 const BALL = { comet: 0.38, lantern: 0.44 }; // the radius of the head as drawn
 function ball({ style = 'lantern', colour = FIRE }) {
   const q = BASE[style].q.ball, tint = (part) => ({ ...part, colours: part.colours.map((c) => (colour === FIRE ? c : shadeOf(c, FIRE, colour))) });
-  return style === 'comet' ? { reach: 2, tongues: tint(q.tongues), puffs: tint(q.puffs) } : { reach: 2, cards: q.cards.map(tint), veils: tint(q.veils) };
+  return style === 'comet' ? { reach: 2, thrown: true, tongues: tint(q.tongues), puffs: tint(q.puffs) } : { reach: 2, thrown: true, cards: q.cards.map(tint), veils: tint(q.veils) };
 }
 export function recipe({ style = 'lantern', r = 0.46, h = 1.8, at, colour = FIRE, seat = 0, cone = 0 }) {
   const many = at?.length > 4, B = BASE[style], q = B.q, w = r / B.r, tall = h / B.h, long = tall / w, tint = (a) => a.map((c) => (colour === FIRE ? c : shadeOf(c, FIRE, colour))), out = { reach: Math.max(r * 2, h * 1.2) + Math.max(0, ...(at || []).map(([x, z]) => Math.hypot(x, z))), at: at?.map(([x, z, size = 1], i) => [x, z, size, i * 0.73]) };
