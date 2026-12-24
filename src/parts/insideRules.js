@@ -67,5 +67,4 @@ export function fitsInside(def) {
   if (def.category === 'sports') return (def.tags || []).some((t) => LOOSE.has(t)) || /ball|pin$|puck/.test(def.id);
   return false;
 }
-// Coins go to Lad by themselves. Everything else lands and waits for him.
-export const fliesToLad = (type) => type === 'coin' || type === 'big_coin';
+export const isCoin = (type) => type === 'coin' || type === 'big_coin';
