@@ -139,7 +139,7 @@ export function openWardrobeMenu(ed, opts = {}) {
     page.scrollTop = was === U.tab ? top : 0; page.querySelectorAll('[data-keep]').forEach((el) => { if (keep[el.dataset.keep]) el.scrollTop = keep[el.dataset.keep]; }); if (focus && !root.contains(document.activeElement)) [...root.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === focus)?.focus({ preventScroll: true });
     foot.replaceChildren(act('Undo', 'undo', undo, U.done), act('Redo', 'redo', redo, U.undone), h('span', { style: { flex: '1' } }), h('button', { class: 'tb-act primary', onclick: () => ed.ui.modal.close() }, 'Done'));
     const o = U.tab === 'outfits' && eff.outfits?.[U.outfit], p = lad()?.props || {}, wear = U.tab === 'effects' && U.key ? { [U.key.split(':')[0]]: [U.key.split(':')[1]] } : o ? cleanWear(o.wear) : cleanWear(p.wear), gear = o ? o.gear : U.tab === 'here' ? eff.outfits?.[p.outfit]?.gear : null, key = JSON.stringify([wear, gear]);
-    view ||= ladView(cv); if (key !== shown) { view.wear(wear, gear); if (shown) view.hop(); shown = key; }
+    view ||= ladView(cv, { who: lad()?.props?.who }); if (key !== shown) { view.wear(wear, gear); if (shown) view.hop(); shown = key; }
   }
   const onKey = (e) => { if (!(e.ctrlKey || e.metaKey) || (e.code !== 'KeyZ' && e.code !== 'KeyY') || e.target?.type === 'text') return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'KeyY' || e.shiftKey) redo(); else undo(); };
   addEventListener('keydown', onKey, true);
