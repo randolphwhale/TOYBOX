@@ -220,7 +220,7 @@ export class CollisionWorld {
     // or a thin part edge in one sub-move (their centre then lands past it and the push-out goes out the far side)
     const n = Math.min(40, Math.max(1, Math.ceil(hl / Math.min(0.5 * r, 0.2)), Math.ceil(Math.abs(tdy) / 0.25)));
     let grounded = wasGrounded;
-    let gBest = null; this._edgeSupport = null;
+    let gBest = null; this._edgeSupport = null; this._rim = null;
     for (let i = 0; i < n; i++) {
       body._sx0 = p.x; body._sz0 = p.z;
       p.x += (v.x * dt) / n; p.z += (v.z * dt) / n;
@@ -286,6 +286,7 @@ export class CollisionWorld {
         body.groundNormal.set(nx*c.cos + nz*c.sin, 1 - 2*(x*x + z*z), -nx*c.sin + nz*c.cos);
       } else if (this._steepOver) this._steepOver.normalAt(p.x, p.z, body.groundNormal);
       else if (c.curvedTop) c.normalAt(p.x, p.z, body.groundNormal); else body.groundNormal.set(0, 1, 0);
+      if (c === this._rim && body.groundNormal.y < cosMax) body.groundNormal.set(0, 1, 0); // his weight is on the gentle spot behind the rim, not on the rim's own slope
       body.steep = body.groundNormal.y < cosMax;
       body.contacts.push(this._contact(body, 'ground', c, body.groundNormal.x, body.groundNormal.y, body.groundNormal.z));
     } else body.groundNormal.set(0, 1, 0);
@@ -758,10 +759,14 @@ export class CollisionWorld {
   // edge is a line across a slope, and the feet pass it by.
   _risesFrom(body, c, l, d, top) {
     const e = 0.05, max = (body.maxSlopeDeg ?? 46), lim = Math.tan(max * DEG) * e + 0.0015, ux = (_q[0] - l[0]) / d * e, uz = (_q[1] - l[1]) / d * e, step = (body.stepHeight ?? 0.35) + (c.round ? 0.1 : 1e-3), from = c.round ? 0 : d; // (the rim of a small ball holds a near miss)
+    const side = (a, b, h) => { if (!c.inFoot(a, b)) return Infinity; const t = c.topLocal(a, b); return c.curvedBot && t - c.bottomLocal(a, b) < 1e-6 ? Infinity : Math.abs(t - h); }; // (Infinity: nothing there)
     let x = _q[0], z = _q[1], y = top;
     for (let k = from; k < body.radius; k += e) {
       x += ux; z += uz; if (!c.inFoot(x, z)) return k > from; // (a sliver narrower than a hand: nothing but its edge)
-      const h = c.topLocal(x, z); if (Math.abs(h - y) <= lim && h <= top + step) return false;
+      const h = c.topLocal(x, z); if (Math.abs(h - y) <= lim && h <= top + step) { // level the way he looks, and across it as well?
+        const s1 = side(x - uz, z + ux, h), s2 = side(x + uz, z - ux, h), s = Math.min(s1, s2);
+        if (Math.hypot(h - y, s === Infinity ? 0 : s) <= lim) return false;
+      }
       if (h > top + step) return true;
       y = h;
     }
@@ -780,7 +785,7 @@ export class CollisionWorld {
     const p = body.pos, v = body.vel;
     if (v.y <= 0) {
       let best = null, bestTop = -Infinity, keep = null, keepTop = -Infinity;
-      let bestEdge = false, keepEdge = false, wall = null, wallBot = 0, wallTop = 0; this._steepOver = null;
+      let bestEdge = false, keepEdge = false, bestRim = false, keepRim = false, wall = null, wallBot = 0, wallTop = 0; this._steepOver = null;
       // ledgeAssist (player): landing from a fall accepts a slightly wider footprint so near-misses on edges still land
       const supR = r * (!grounded && body.ledgeAssist ? 0.82 : 0.6);
       for (const c of cands) {
@@ -813,19 +818,19 @@ export class CollisionWorld {
         if (prevFeet < top - tol - 1e-4) continue;
         if (d > r * 0.6 && top > prevFeet + 0.02) continue; // the wider ledgeAssist footprint only lands, never steps up
         if (p.y > top + (grounded ? snap : 0) + 1e-4) continue;
-        if (c === this._pg && grounded) { keep = c; keepTop = top; keepEdge = top > centre + 1e-4; } // (checked against the best below)
+        if (c === this._pg && grounded) { keep = c; keepTop = top; keepEdge = top > centre + 1e-4; keepRim = d > 1e-4 && c.curvedTop; } // (checked against the best below)
         if (top <= bestTop) continue;
         // too steep to slide down: a wall. It holds nobody up, and the horizontal pass pushes him off it as he falls
         if ((!grounded || body.sliding) && top <= centre + 1e-4 && this._wallHere(body, c)) { wall = c; wallBot = c.bottomLocal(l[0], l[1]); wallTop = centre; continue; }
         // headroom check for step-ups: don't pop up into a ceiling
         if (top > prevFeet + 0.02 && this._blockedAbove(body, cands, r, H, top, c)) continue;
-        bestTop = top; best = c; bestEdge = top > centre + 1e-4;
+        bestTop = top; best = c; bestEdge = top > centre + 1e-4; bestRim = d > 1e-4 && c.curvedTop;
       }
       // (p3_motion_cam: a near tie (1 cm) keeps the ground the body stood on -- a kart parked on the toe of a ramp sliding sideways
       // under it is carried by the ramp, not dropped onto the floor at the same height with the slope's rising half in its disc)
-      if (keep && keep !== best && keepTop >= bestTop - 0.01 && !(keepTop > prevFeet + 0.02 && this._blockedAbove(body, cands, r, H, keepTop, keep))) { best = keep; bestTop = keepTop; bestEdge = keepEdge; }
+      if (keep && keep !== best && keepTop >= bestTop - 0.01 && !(keepTop > prevFeet + 0.02 && this._blockedAbove(body, cands, r, H, keepTop, keep))) { best = keep; bestTop = keepTop; bestEdge = keepEdge; bestRim = keepRim; }
       if (best) {
-        this._edgeSupport = bestEdge ? best : null;
+        this._edgeSupport = bestEdge ? best : null; this._rim = bestRim ? best : null;
         // a joint inside a piece, with the next part of its steep side on top of it, is no ledge: he slides off along that side
         if (wall && !bestEdge && wall.owner === best.owner && wallBot <= bestTop + 0.01 && wallTop > bestTop + 0.002) this._steepOver = wall;
         if (!grounded) { body.landed = true; body.landingSpeed = Math.max(0, -v.y); }
