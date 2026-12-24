@@ -284,7 +284,8 @@ export class CollisionWorld {
         const [x, y, z, w] = c._tq;
         const nx = 2 * (x*y - z*w), nz = 2 * (y*z + x*w);
         body.groundNormal.set(nx*c.cos + nz*c.sin, 1 - 2*(x*x + z*z), -nx*c.sin + nz*c.cos);
-      } else if (c.curvedTop) c.normalAt(p.x, p.z, body.groundNormal); else body.groundNormal.set(0, 1, 0);
+      } else if (this._steepOver) this._steepOver.normalAt(p.x, p.z, body.groundNormal);
+      else if (c.curvedTop) c.normalAt(p.x, p.z, body.groundNormal); else body.groundNormal.set(0, 1, 0);
       body.steep = body.groundNormal.y < cosMax;
       body.contacts.push(this._contact(body, 'ground', c, body.groundNormal.x, body.groundNormal.y, body.groundNormal.z));
     } else body.groundNormal.set(0, 1, 0);
@@ -413,11 +414,11 @@ export class CollisionWorld {
   }
   // is the body disc overlapping a solid (beyond a small skin)? height fields use the walkable-profile rays, prisms the
   // nearest footprint point; round shapes resolve exactly and are skipped. Returns the collider or null.
-  _overlapping(body, cands, r, H, step) {
+  _overlapping(body, cands, r, H, step, except = null) {
     const p = body.pos, feet = p.y, head = p.y + H, rr = r - 0.03;
     const tanM = 1.2;
     for (const c of cands) {
-      if (!c.enabled || !c.solid || c.flags.oneWay) continue;
+      if (!c.enabled || !c.solid || c.flags.oneWay || c === except) continue;
       if (p.x + rr < c.minX || p.x - rr > c.maxX || p.z + rr < c.minZ || p.z - rr > c.maxZ || c.maxY <= feet + step || c.minY >= head - 0.03) continue;
       // round shapes: the body axis (above step height) inside the solid. One sphere alone resolves exactly, but a body
       // pinched in the cusp of two overlapping spheres (Peanut Moon) is pushed back and forth and must be caught here too
@@ -432,6 +433,8 @@ export class CollisionWorld {
   }
   _unstick(body, cands, r, H, step) {
     const p = body.pos, c = this._overlapping(body, cands, r, H, step); if (!c) return;
+    // sliding down c itself, which still rises behind him: he is on his way off it, not pinched. Put back, he would hang there
+    if (body.sliding && c === this._pg && c.isField && !this._overlapping(body, cands, r, H, step, c)) return;
     const x1 = p.x, z1 = p.z; p.x = body._sx0; p.z = body._sz0;
     if (this._overlapping(body, cands, r, H, step)) { p.x = x1; p.z = z1; return; } // started stuck too: keep resolving next time
     const mx = x1 - p.x, mz = z1 - p.z, ml = Math.hypot(mx, mz);
@@ -750,11 +753,17 @@ export class CollisionWorld {
     if (!body.wallDeg || !c.curvedTop || c.round || c.flags.quarterPipe) return false;
     return c.normalAt(body.pos.x, body.pos.z, _n).y < Math.cos((c.original && !c.original.curvedTop ? body.leanDeg : body.wallDeg) * DEG);
   }
+  // Beside c's footprint, the edge nearest him (_q, height top) is only something to stand on if the surface goes on about level from
+  // there. Where it climbs away too steeply to stand on, the edge is a line across a slope, and the feet pass it by.
+  _risesFrom(body, c, l, d, top) {
+    const e = 0.05, x = _q[0] + (_q[0] - l[0]) / d * e, z = _q[1] + (_q[1] - l[1]) / d * e;
+    return c.inFoot(x, z) && (c.topLocal(x, z) - top) / e > Math.tan((body.maxSlopeDeg ?? 46) * DEG) + 0.03;
+  }
   _vertical(body, cands, r, H, step, snap, grounded, prevFeet) {
     const p = body.pos, v = body.vel;
     if (v.y <= 0) {
       let best = null, bestTop = -Infinity, keep = null, keepTop = -Infinity;
-      let bestEdge = false, keepEdge = false;
+      let bestEdge = false, keepEdge = false, wall = null, wallBot = 0, wallTop = 0; this._steepOver = null;
       // ledgeAssist (player): landing from a fall accepts a slightly wider footprint so near-misses on edges still land
       const supR = r * (!grounded && body.ledgeAssist ? 0.82 : 0.6);
       for (const c of cands) {
@@ -764,6 +773,8 @@ export class CollisionWorld {
         if (d > supR) continue;
         const centre = c.topLocal(_q[0], _q[1]);
         let top = centre;
+        if (c.curvedBot && centre - c.bottomLocal(_q[0], _q[1]) < 1e-6) continue; // nothing solid in this column
+        if (d > 1e-4 && c.curvedTop && this._risesFrom(body, c, l, d, centre)) continue;
         // A tilted narrow box can pass under the rim of the feet while the
         // centre column still hits its steep flank. Land on its upper edge
         // if that edge is within step range and the support disc.
@@ -787,7 +798,7 @@ export class CollisionWorld {
         if (c === this._pg && grounded) { keep = c; keepTop = top; keepEdge = top > centre + 1e-4; } // (checked against the best below)
         if (top <= bestTop) continue;
         // too steep to slide down: a wall. It holds nobody up, and the horizontal pass pushes him off it as he falls
-        if ((!grounded || body.sliding) && top <= centre + 1e-4 && this._wallHere(body, c)) continue;
+        if ((!grounded || body.sliding) && top <= centre + 1e-4 && this._wallHere(body, c)) { wall = c; wallBot = c.bottomLocal(l[0], l[1]); wallTop = centre; continue; }
         // headroom check for step-ups: don't pop up into a ceiling
         if (top > prevFeet + 0.02 && this._blockedAbove(body, cands, r, H, top, c)) continue;
         bestTop = top; best = c; bestEdge = top > centre + 1e-4;
@@ -797,6 +808,8 @@ export class CollisionWorld {
       if (keep && keep !== best && keepTop >= bestTop - 0.01 && !(keepTop > prevFeet + 0.02 && this._blockedAbove(body, cands, r, H, keepTop, keep))) { best = keep; bestTop = keepTop; bestEdge = keepEdge; }
       if (best) {
         this._edgeSupport = bestEdge ? best : null;
+        // a joint inside a piece, with the next part of its steep side on top of it, is no ledge: he slides off along that side
+        if (wall && !bestEdge && wall.owner === best.owner && wallBot <= bestTop + 0.01 && wallTop > bestTop + 0.002) this._steepOver = wall;
         if (!grounded) { body.landed = true; body.landingSpeed = Math.max(0, -v.y); }
         // landed through the wider ledgeAssist footprint: shift onto the normal support footprint so the next
         // (grounded) sub-move keeps us standing instead of flickering between landing and falling
