@@ -49,6 +49,7 @@ export function makerOptions(d){
  }
  if(decorated&&d.buildMesh){
   more.paletteWash=select('Colour wash',['original',...Object.keys(tones)],'Tint this model while retaining its texture and shading.');
+  if(d.hideWash)more.paletteWash.hidden=true; // its colours are in Appearance; a tint from an older level stays
   const build=d.buildMesh;
   d.buildMesh=function(part,...args){
     const root=build.call(this,part,...args),tone=part?.props?.paletteWash;

@@ -18,6 +18,7 @@ import { box, cyl, sensorCyl, ramp, quarterPipe, hill, arcBridge } from '../coll
 import { Entity } from '../play/Entity.js';
 import { colorOf, scaleOf, P, burst, sound, toWorld } from '../gfx/partkit.js';
 import { COLORS } from '../core/constants.js';
+import { BrickEntity, brickDefs } from './bricks.js';
 import curves from './land_curves.js';
 import themes from './land_themes.js';
 
@@ -30,33 +31,6 @@ function soilBlock(kit, part, w, h, d, style) { return kit.group(kit.landBlock(w
 function rampMesh(kit, part, w, h, d, style = 'grass') {
   const m = kit.soilMats(style);
   return kit.group(kit.terrain(kit.geo.wedge(w, h, d), { top: (x, z) => h * (z / d + 0.5), scale: scaleOf(part), topMat: m.top, sideMat: m.side }));
-}
-
-// ---------- breakable brick ----------
-class BrickEntity extends Entity {
-  constructor(part, ctx) { super(part, ctx); this.bumpT = 0; this.body = this.object3D.getObjectByName('body') || this.object3D; this.broken = false; }
-  update(dt) {
-    if (this.bumpT > 0) { this.bumpT = Math.max(0, this.bumpT - dt); const k = this.bumpT / 0.22; this.body.position.y = Math.sin(k * Math.PI) * 0.28; }
-  }
-  breakApart(ctx) {
-    if (this.broken) return; this.broken = true;
-    const c = toWorld(this, 0, 0.5, 0);
-    burst(ctx, 'debris', c, { color: COLORS.brick, count: 10 }); burst(ctx, 'dust', c, { count: 6 }); sound(ctx, 'break', { pos: c });
-    try { ctx.camera?.shake?.(0.15, 120); } catch (e) {}
-    try { this.setCollidersEnabled(false); } catch (e) {}
-    this.object3D.visible = false; this.destroy();
-  }
-  bump(ctx) { if (this.bumpT <= 0) { this.bumpT = 0.22; sound(ctx, 'kick', { pitch: 0.7, pos: toWorld(this, 0, 0.5, 0) }); } }
-  onHit(hit, ctx) {
-    const k = hit?.kind;
-    if (k === 'head') { if (hit.big || ctx?.player?.hasPowerup?.('grow')) this.breakApart(ctx); else this.bump(ctx); return; }
-    if (['pound', 'crush', 'shell', 'explosion'].includes(k)) this.breakApart(ctx);
-  }
-  onPlayerContact(player, contact, ctx) {
-    if (contact?.kind === 'head') {
-      if (player?.hasPowerup?.('grow')) this.breakApart(ctx); else this.bump(ctx);
-    } else if (contact?.kind === 'ground' && player?.isPounding) this.breakApart(ctx);
-  }
 }
 
 // ---------- plank bridge (planks dip under the player) ----------
@@ -176,7 +150,8 @@ const land = [
     id: 'snow_block', repeatMesh: true, category: 'land', label: 'Snow Block', description: 'Snowy block with icy rock', size: H(2, 1, 2), scaleMode: 'xyz', props: {},
     buildMesh: (part, kit) => soilBlock(kit, part, 2, 1, 2, 'snow'), colliders: () => [box(2, 1, 2)],
   },
-  {
+  ...brickDefs,
+  { // legacy: the Build 42 brick. The remade one is brick_block (parts/bricks.js)
     id: 'brick', category: 'land', label: 'Brick', description: 'Breaks on ground pound, shells, explosions (or a grown head bonk)', size: H(1, 1, 1), scaleMode: 'none', props: {},
     buildMesh: (part, kit) => { const b = kit.mesh(kit.geo.rounded(1, 1, 1, 0.06), kit.texMat('brick', COLORS.brick)); b.name = 'body'; return kit.group(b); },
     colliders: () => [box(1, 1, 1, [0, 0, 0], { tag: 'brick' })],

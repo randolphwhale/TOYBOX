@@ -614,6 +614,7 @@ export class World {
     if (this._spawnQ.length) { const q = this._spawnQ; this._spawnQ = []; for (const e of q) { this._register(e); if (e.alive === false) this._despawnQ.push(e); } }
     if (this._despawnQ.length) {
       const q = this._despawnQ; this._despawnQ = [];
+      if (this._joins && q.length > 1) { for (const e of q) this._joins.touch(e); this._joins.update(); } // a wall that loses many blocks at once is redrawn once
       for (const e of q) this._remove(e);
       this._prune(q);
     }
