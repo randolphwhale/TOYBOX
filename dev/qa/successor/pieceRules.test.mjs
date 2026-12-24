@@ -83,6 +83,14 @@ rule('words', () => { // Invisible, Hidden and False each mean one thing, and ha
     if (/\bhid(e|den)\b/i.test(p.label || '') && /in play/i.test(p.label)) wrong('words', d.id + '.' + k, `"${p.label}": there but unseen is Invisible`);
   }
 });
+rule('choices', () => { // a drop-down list in the settings has a value and a name to read for every choice, and starts on one of them
+  for (const d of defs) for (const [k, p] of Object.entries(d.props || {})) {
+    if (p?.type !== 'select' || !Array.isArray(p.options)) continue;
+    const vals = p.options.map((o) => (o && typeof o === 'object' ? o.value : o)), blank = p.options.findIndex((o, i) => vals[i] === undefined || (o && typeof o === 'object' && vals[i] !== '' && !String(o.label ?? '').trim()));
+    if (blank >= 0) wrong('choices', d.id + '.' + k, `choice ${blank + 1} is blank: write {value, label}`);
+    else if (p.default !== undefined && !vals.includes(p.default)) wrong('choices', d.id + '.' + k, `starts on "${p.default}", which is not in the list`);
+  }
+});
 rule('camera', () => { // how the camera treats a piece is set in the Camera section only
   for (const d of defs) for (const [k, p] of Object.entries(d.props || {})) if (!k.startsWith('$') && /camera/i.test(p.label || '')) wrong('camera', d.id + '.' + k, `"${p.label}" is a camera setting among the piece's own`);
 });
