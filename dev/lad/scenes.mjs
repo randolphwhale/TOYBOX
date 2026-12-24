@@ -73,6 +73,8 @@ export const SCENES = {
       ['carrycrouch_' + n, { level, keys: keys([[30, ''], [30, S], [90, S + ' ' + W]]), from: 40, every: 6, count: 10, views: ['side', 'q', 'chase'] }],
       ['throw_' + n, { level, keys: keys([[30, ''], [20, M], [60, '']]), from: 50, every: 3, count: 12, views: ['side', 'q', 'chase'] }],
       ['carryup_' + n, { level: [...level, P('wall', 'block', [0, 0, 3], [6, 3, 1])], keys: keys([[30, ''], [30, W], [40, 'KeyS']]), from: 44, every: 3, count: 14, eyeY: 1.25, dist: 1.15, views: ['sideR', 'back', [-3, 1.2, -2]] }],
+      // held up on his hat the whole time, as when there is no room in front of him: standing, walking, stopping, jumping
+      ['carryhigh_' + n, { level, setup: 'p.loadout.carry._noRoom=()=>true', keys: keys([[60, ''], [70, W], [20, ''], [14, J], [60, ''], [14, W + ' ' + J], [60, W], [20, '']]), from: 20, every: 20, count: 14, eyeY: 1.25, dist: 1.15, views: ['front', 'sideR', 'q'] }],
       ['carrywall_' + n, { level: [...level, P('wall', 'block', [0, 0, 5], [6, 3, 1])], keys: keys([[30, ''], [70, W], [60, 'KeyS']]), from: 64, every: 6, count: 12, views: ['side', 'q', 'chase'] }],
     ];
   })),
