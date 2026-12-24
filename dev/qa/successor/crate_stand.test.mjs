@@ -11,27 +11,27 @@ async function play(parts, run) {
   try { tick(20); await run({ w, p, i, tick, items: w.entities.filter((e) => e.isProp) }); } finally { w.dispose(); }
 }
 const drop = (p, x, y, z) => { p.pos.set(x, y, z); p.vel.set(0, 0, 0); };
-for (const k of [0.6, 1, 1.6, 3]) for (const yaw of [0, 0.6]) await play([part('base_crate', [0, 0, 4], [k, k, k], {}, yaw)], ({ p, tick }) => {
+for (const k of [0.6, 1, 1.6, 3]) for (const yaw of [0, 0.6]) await play([part('wooden_crate', [0, 0, 4], [k, k, k], {}, yaw)], ({ p, tick }) => {
   drop(p, 0, 0.9 * k + 1, 4); let hop = 0; tick(40); for (let f = 0; f < 60; f++) { tick(); hop = Math.max(hop, Math.abs(p.pos.y - 0.9 * k)); }
   ok(`x${k}, turned ${yaw}: he stands on the lid without bouncing`, hop < 0.03 && p.body.grounded, `${p.pos.y.toFixed(3)} m, lid at ${(0.9 * k).toFixed(3)}`);
 });
-await play([part('base_crate', [0, 0, 4]), part('base_crate', [0, 0.9, 4])], ({ p, tick }) => { drop(p, 0, 3, 4); tick(90); ok('he stands on a stack of two', Math.abs(p.pos.y - 1.8) < 0.05 && p.body.grounded, p.pos.y.toFixed(3)); });
-await play([part('base_crate', [0, 0, 2])], ({ p, i, tick, items: [c] }) => {
+await play([part('wooden_crate', [0, 0, 4]), part('wooden_crate', [0, 0.9, 4])], ({ p, tick }) => { drop(p, 0, 3, 4); tick(90); ok('he stands on a stack of two', Math.abs(p.pos.y - 1.8) < 0.05 && p.body.grounded, p.pos.y.toFixed(3)); });
+await play([part('wooden_crate', [0, 0, 2])], ({ p, i, tick, items: [c] }) => {
   p.yaw = 0; const z0 = c.pos.z; let near = 9; i.simulateKey('KeyW', true); for (let f = 0; f < 60; f++) { tick(); near = Math.min(near, c.pos.z - p.pos.z); } i.simulateKey('KeyW', false);
   ok('running into it: he never goes inside', near > 0.75, `${near.toFixed(2)} m between their middles`); ok('and it slides ahead of him', c.pos.z - z0 > 0.5 && c.pos.z - z0 < 4 && Math.abs(c.pos.x) < 0.2, `${(c.pos.z - z0).toFixed(2)} m in a second`);
 });
-await play([part('base_crate', [0, 0, 2]), part('block', [0, 0, 3.5], [6, 4, 1])], ({ p, i, tick, items: [c] }) => {
+await play([part('wooden_crate', [0, 0, 2]), part('block', [0, 0, 3.5], [6, 4, 1])], ({ p, i, tick, items: [c] }) => {
   p.yaw = 0; i.simulateKey('KeyW', true); tick(90); i.simulateKey('KeyW', false); ok('against a wall it stops, and stops him', c.pos.z < 2.7 && p.pos.z < 2 && !p.dead, `crate ${c.pos.z.toFixed(2)}, Pip ${p.pos.z.toFixed(2)}`);
 });
-await play([part('base_crate', [0, 0, 1.3])], ({ p, i, tick, items: [c] }) => {
+await play([part('wooden_crate', [0, 0, 1.3])], ({ p, i, tick, items: [c] }) => {
   p.yaw = 0; const at = p.pos.clone(); ok('he still picks it up', p.loadout.carry.pickUp(c)); tick(30); ok('and is not pushed about while he holds it', p.pos.distanceTo(at) < 0.1);
   p.loadout.carry.drop(); tick(60); ok('put down, it stays beside him', c.pos.distanceTo(p.pos) > 0.8 && c.pos.distanceTo(p.pos) < 2, c.pos.distanceTo(p.pos).toFixed(2));
 });
-await play([part('base_crate', [0, 6, 0.1])], ({ p, tick }) => { tick(120); ok('one that falls on his head does not hurt or trap him', !p.dead && Number.isFinite(p.pos.y) && p.pos.y > -0.1, p.pos.toArray().map((x) => x.toFixed(2)).join()); });
-await play([part('base_crate', [0, 3, 4], [1, 1, 1], { impactCount: 1, impactAction: 'break', impactSpeed: 1 })], ({ w, p, tick, items: [c] }) => {
+await play([part('wooden_crate', [0, 6, 0.1])], ({ p, tick }) => { tick(120); ok('one that falls on his head does not hurt or trap him', !p.dead && Number.isFinite(p.pos.y) && p.pos.y > -0.1, p.pos.toArray().map((x) => x.toFixed(2)).join()); });
+await play([part('wooden_crate', [0, 3, 4], [1, 1, 1], { impactCount: 1, impactAction: 'break', impactSpeed: 1 })], ({ w, p, tick, items: [c] }) => {
   tick(90); ok('set to break, it is gone after the fall', c.alive === false && !w.entities.includes(c)); drop(p, 0, 2, 4); tick(60); ok('and leaves nothing solid behind', Math.abs(p.pos.y) < 0.05, p.pos.y.toFixed(3));
 });
-const stack = (n, y = 0, z = 4) => [...Array(n)].map((_, k) => part('base_crate', [0, y + k * 0.9, z]));
+const stack = (n, y = 0, z = 4) => [...Array(n)].map((_, k) => part('wooden_crate', [0, y + k * 0.9, z]));
 const tower = (items, x, y, z) => Math.max(...items.map((c, k) => Math.hypot(c.pos.x - x, c.pos.y - y - k * 0.9, c.pos.z - z)));
 await play(stack(5), ({ tick, items }) => { tick(300); const d = tower(items, 0, 0, 4); ok('five placed in a stack stay exactly where they were put', d < 0.02, `${d.toFixed(3)} m`); });
 for (const [name, motion] of [['slides', { kind: 'line', pts: [[0, 0, 0], [6, 0, 0]], speed: 2 }], ['lifts', { kind: 'line', pts: [[0, 0, 0], [0, 4, 0]], speed: 2 }], ['turns', { kind: 'spin', period: 8 }]]) await play([part('block', [0, 0, 8], [3, 0.5, 3], { $motion: motion }), ...stack(4, 0.5, 8)], ({ w, tick, items }) => {

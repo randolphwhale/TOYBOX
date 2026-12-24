@@ -4,20 +4,34 @@
 // - made in the successor: its old ids become the new pieces, because that is what its maker placed;
 // - made in legacy: they stay, and look as they always did.
 // Successor levels from before the stamp are told by what only the successor writes (see madeHere).
-// To split another piece: add a row with the next `v`, and raise PIECES_VERSION. keep(part): true for parts that are the legacy piece anyway.
-export const PIECES_VERSION = 1;
+// To split another piece: add a row with the next `v`, and raise PIECES_VERSION.
+//   look: palette keys only the remake has, so a part with one of them is the remake. sure(part): any other such sign
+//   keep(part): the legacy piece anyway      drop: props the remake does not have
+//   word: the id is an ordinary word too, so only rules that bring in a piece are changed, not every text that says it
+//   gear: the weapon's own id, as starting gear, chests and rules name it: { from, to }
+export const PIECES_VERSION = 2;
 const oldKind = (p) => ['pine', 'palm'].includes(p.props?.variant);
+const sized = (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {}));
 export const SPLITS = [
-  { v: 1, from: 'tree', to: 'land_tree', keep: oldKind, sure: (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {})), drop: ['variant'] },
-  { v: 1, from: 'bush', to: 'land_bush' },
+  { v: 1, from: 'tree', to: 'land_tree', keep: oldKind, sure: sized, look: ['leaves', 'trunk'], drop: ['variant'], word: true },
+  { v: 1, from: 'bush', to: 'land_bush', look: ['leaves'], word: true },
+  { v: 2, from: 'spring', to: 'spring_pad', look: ['cushion', 'star', 'coil', 'foot'], word: true },
+  { v: 2, from: 'locked_door', to: 'padlock_door', look: ['frame', 'boards'] },
+  { v: 2, from: 'base_crate', to: 'wooden_crate', look: ['wood'] },
+  { v: 2, from: 'gear_base_wooden_sword', to: 'gear_wooden_sword', look: ['blade', 'handle'], gear: { from: 'base_wooden_sword', to: 'wooden_sword' } },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;
+const remade = (p, s) => !!s && (!!s.sure?.(p) || !!s.look?.some((k) => p.props?.$look?.palette?.[k]));
 const own = (p, k) => !!p.props && Object.hasOwn(p.props, k);
 
 function change(p, s) { p.type = s.to; for (const k of s.drop || []) if (p.props) delete p.props[k]; }
 // a part that carries what only the remade piece had
-export function sortPart(p) { const s = BY_OLD.get(p?.type); if (s?.sure?.(p)) change(p, s); return p; }
+export function sortPart(p) { const s = BY_OLD.get(p?.type); if (remade(p, s)) change(p, s); return p; }
+
+// for ready-made scenes the successor's palette and lessons offer (templates, blueprint stamps): their old ids are the remade pieces
+export function newestPart(p) { const s = BY_OLD.get(p?.type); if (s && !s.keep?.(p)) change(p, s); return p; }
+export const newestId = (id) => BY_OLD.get(id)?.to || id;
 
 // Was this level, from before the stamp, made in the successor? A level begun there has its skybox. Without one, it has a sign of the
 // successor's editor, and no piece from the legacy library. isLegacy(id): is this piece only in the legacy library?
@@ -25,21 +39,23 @@ export function madeHere(level, isLegacy = () => true) {
   const S = level.settings || {}, parts = level.parts || [];
   if (S.skybox || S.inherit === 'level' || !parts.length) return true; // only areas begun here follow their level
   if (parts.some((p) => !BY_OLD.has(p.type) && isLegacy(p.type))) return false;
-  return (S.furniture | 0) >= 2 || parts.some((p) => NEW_ONLY.test(p.type) || BY_OLD.get(p.type)?.sure?.(p) || (p.type === 'ground_slab' && own(p, 'sides')));
+  return (S.furniture | 0) >= 2 || parts.some((p) => NEW_ONLY.test(p.type) || remade(p, BY_OLD.get(p.type)) || (p.type === 'ground_slab' && own(p, 'sides')));
 }
 // Mutates and returns the level. Call it before anything else stamps the level.
 export function sortPieces(level, isLegacy) {
   if (!level) return level;
   const S = (level.settings ||= {}), was = S.pieces, v = was?.v | 0; if (v >= PIECES_VERSION) return level;
   const from = was?.from || (madeHere(level, isLegacy) ? 'successor' : 'legacy');
-  for (const p of level.parts || []) { const s = BY_OLD.get(p.type); if (s && s.v > v && (s.sure?.(p) || (from === 'successor' && !s.keep?.(p)))) change(p, s); }
-  if (from === 'successor') { // pieces that only appear in play, spawned by a rule
-    const seen = new Set(), scan = (x) => {
+  for (const p of level.parts || []) { const s = BY_OLD.get(p.type); if (s && s.v > v && (remade(p, s) || (from === 'successor' && !s.keep?.(p)))) change(p, s); }
+  if (from === 'successor') { // what only appears in play: brought in by a rule, sold at a stall, given at the start
+    const names = SPLITS.filter((s) => s.v > v && !s.word).flatMap((s) => [s, ...(s.gear ? [s.gear] : [])]), seen = new Set();
+    const said = (t) => names.reduce((x, s) => x.replace(new RegExp(`(?<![\\w-])${s.from}(?![\\w-])`, 'g'), s.to), t);
+    const scan = (x) => {
       if (!x || typeof x !== 'object' || seen.has(x)) return; seen.add(x);
       if (x.do === 'spawn') for (const k of ['part', 'type', 'value']) { const s = BY_OLD.get(x[k]); if (s && s.v > v && !s.keep?.(x)) x[k] = s.to; }
-      for (const y of Object.values(x)) scan(y);
+      for (const [k, y] of Object.entries(x)) if (typeof y === 'string') { const t = said(y); if (t !== y) x[k] = t; } else scan(y);
     };
-    scan(level.ext?.rules); scan(level.ext?.dialogues);
+    scan(level.ext?.rules); scan(level.ext?.dialogues); scan(S.startGear); for (const p of level.parts || []) scan(p.props);
   }
   S.pieces = { v: PIECES_VERSION, from }; return level;
 }

@@ -97,16 +97,16 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
 }
 // ------------------------------------------------------------------------------------------------ weapon + spin
 {
-  const S = stage(), { p, ctx } = S; ctx.equipment.give('base_wooden_sword'); S.run(5);
+  const S = stage(), { p, ctx } = S; ctx.equipment.give('wooden_sword'); S.run(5);
   S.click(2); S.run(1); ok(p.loadout.swing && !p.punch, 'right button swings the weapon');
   S.click(0); S.run(14); ok(S.moves.includes('spin') && p.isSpinning, 'left button spins with a weapon in hand', S.moves.join()); const c = p.loadout.comboI;
   S.mouse(2); S.run(1); S.mouse(2, false); let sp = 0; while (p.isSpinning && sp++ < 30) S.run(1); S.run(2); ok(p.loadout.swing, 'attack during the spin follows with a swing', sp); ok(p.loadout.swing?.i === c && c > 0, 'which is the next step of the combo', `${p.loadout.swing?.i} ${c}`);
-  const N = stage([], { moves: { weaponSpin: false } }); N.ctx.equipment.give('base_wooden_sword'); N.run(5); N.click(0); N.run(4); ok(!N.moves.includes('spin'), 'spinning with a weapon can be taken away'); clean(S, 'weapon and spin');
+  const N = stage([], { moves: { weaponSpin: false } }); N.ctx.equipment.give('wooden_sword'); N.run(5); N.click(0); N.run(4); ok(!N.moves.includes('spin'), 'spinning with a weapon can be taken away'); clean(S, 'weapon and spin');
 }
 // ------------------------------------------------------------------------------------------------ spells
 {
   const S = stage(), { ctx } = S, D = ctx.spells; const casts = []; ctx.events.on('spell', (e) => { if (e.cast) casts.push(e.cast); });
-  D.add('fireball'); D.add('spring_leap'); ctx.equipment.give('base_wooden_sword'); S.run(5);
+  D.add('fireball'); D.add('spring_leap'); ctx.equipment.give('wooden_sword'); S.run(5);
   S.tap('Digit1'); S.run(3); ok(D.armed && D.selected === 0 && !casts.length, 'a number key selects without casting');
   S.click(2); S.run(4); ok(casts.join() === 'fireball' && !S.p.loadout.swing, 'the right button then casts instead of swinging', casts.join()); ok(D.armed, 'and the spell stays selected');
   S.click(0); S.run(2); ok(S.p.isSpinning, 'the left button still spins'); S.run(40);

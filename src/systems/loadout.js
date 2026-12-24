@@ -517,7 +517,7 @@ export class Loadout {
     this.swing = { rec, st, i, t: 0, hits: new Set(), heavy, hitAny: false, n: heavy ? 3 : i, shape, hit, k, finisher, alt };
     if(info?.family==='blades'&&!heavy)this.swing.edgeTime=st.time-((A.edge??.08)+(fx2.edge||0)+(ctx.stylePerks?.().window??0)+.04)/k;
     if (info?.combat) ctx.combat?.emit?.('weaponSwing', { weapon: rec.id, step: i, shape, heavy, family: info.family, finisher, alt });
-    if(finisher && hit?.edge && rec.id==='base_wooden_sword')this._groundWave(rec,4);
+    if(finisher && hit?.edge && /^(base_)?wooden_sword$/.test(rec.id))this._groundWave(rec,4);
     if (finisher && (A.wave || fx2.wave)) this._groundWave(rec, A.wave || fx2.wave);
     this.buffered = false;
     this._meleeAssist(st.range);
