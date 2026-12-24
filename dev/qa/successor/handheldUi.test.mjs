@@ -176,11 +176,11 @@ try {
       await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); }, z); await sleep(1200);
       const on = await ev(() => { const seen = [...document.querySelectorAll('.kh-row,.kh-pos b,.kh-hint,.hx-hint,.kh-coins,.kh-map')].filter((e) => e.checkVisibility({ checkOpacity: true, visibilityProperty: true })).map((e) => [e.className || 'place', e.getBoundingClientRect()]), out = seen.some((q) => /\bme\b/.test(q[0])) ? [] : ['you are not in the list']; seen.forEach(([n, a], i) => seen.slice(i + 1).forEach(([m, b]) => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4) out.push(n + ' on ' + m); })); return out; }); assert.deepEqual(on, [], 'size ' + z);
     }
-    const left = () => ev(() => [...document.querySelectorAll('#ui > *')].filter((e) => !e.classList.contains('tb-photo') && e.checkVisibility({ checkOpacity: true, visibilityProperty: true }) && e.innerText?.trim()).map((e) => e.className)); await ev(() => { app.pause.show(); app.pause.openPhoto(); }); await sleep(500); assert.deepEqual(await left(), []); await ev(() => { app.pause.photo.close(); app.pause.resume(); });
+    const left = () => ev(() => [...document.querySelectorAll('#ui > *')].filter((e) => !e.classList.contains('tb-photo') && e.checkVisibility({ checkOpacity: true, visibilityProperty: true }) && e.innerText?.trim()).map((e) => e.className)); await ev(() => { app.pause.show(); app.pause.openPhoto(); }); await sleep(500); assert.deepEqual(await left(), []); await ev(() => { app.pause.photo.close(); app.pause.resume(); }); await sleep(400);
   });
   await test('HUD size reaches every play display, inside the main play screen or beside it', async () => {
-    const units = []; await pg.keyboard.down('KeyR'); await sleep(250); await pg.keyboard.up('KeyR'); // the ring round the retry key stands beside the main play screen
-    await until(() => document.querySelector('.tb-retryall'));
+    await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [8, 1, 8]]]);
+    const units = []; await sleep(800); await pg.keyboard.down('KeyR'); await until(() => document.querySelector('.tb-retryall')); await pg.keyboard.up('KeyR'); // the ring round the retry key stands beside the main play screen
     for (const z of [1, 1.3]) {
       await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); }, z); await sleep(700);
       units.push(await ev(() => { const e = document.querySelector('.tb-retryall'); return [parseFloat(e.style.getPropertyValue('--u')), parseFloat(e.style.getPropertyValue('--u0'))]; }));
