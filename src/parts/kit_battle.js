@@ -409,7 +409,7 @@ const defs = [
     ...common,id:'bt_world_pet',label:'World Pet',tags:['species','creature','animal','friend','wild','decoration','pet'],
     description:'Place a living pet anywhere. It watches nearby players without starting a battle. For a battle use Legend Ring.',
     size:[1.5,1.6,1.5],scaleMode:'uniform',noBatch:true,
-    props:{species:speciesField('Species','Tumblet'),shimmer:BO('Shimmer',false,'Use the rare colour palette'),watch:BO('Watch Pip',true,'Turn toward a nearby visitor'),notice:N('Look range',6,1,50,.5,'Distance in local metres')},
+    props:{species:speciesField('Species','Tumblet'),shimmer:BO('Shimmer',false,'Use the rare colour palette'),watch:BO('Watch Lad',true,'Turn toward a nearby visitor'),notice:N('Look range',6,1,50,.5,'Distance in local metres')},
     buildMesh:petMesh,colliders:()=>[],create:(p,ctx)=>new WorldPet(p,ctx),
   },
   {

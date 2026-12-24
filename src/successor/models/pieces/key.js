@@ -60,5 +60,5 @@ export default {
   animate(g, t) { const J = g.userData.model.rest(); J.spin.rotation.y = t * 2.2; J.spin.position.y += Math.sin(t * 2.2) * 0.06; },
   hitbox: [{ type: 'cylinder', size: [0.5, 1.2], sensor: true, note: 'pickup area' }],
   views: [{ label: 'Key' }],
-  notes: 'One vertex-coloured mesh, one draw call. Joint "spin" is the game\'s spin node. The game only counts keys: Pip never holds one and it does not follow him, and there are no key colours, so there is no carried view and no variant.',
+  notes: 'One vertex-coloured mesh, one draw call. Joint "spin" is the game\'s spin node. The game only counts keys: Lad never holds one and it does not follow him, and there are no key colours, so there is no carried view and no variant.',
 };

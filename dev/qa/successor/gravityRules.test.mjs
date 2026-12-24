@@ -1,5 +1,5 @@
 // Ordinary move rules on, off and beside planets, and what a change of gravity looks like.
-//  1. Only ground Pip can stand on gives his air moves back. An upright block leans when "up" does; its side must stay a wall.
+//  1. Only ground Lad can stand on gives his air moves back. An upright block leans when "up" does; its side must stay a wall.
 //  2. Being pulled onto a planet never jerks the view, buries him in the floor or cancels a jump.
 import assert from 'node:assert/strict';
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
@@ -10,7 +10,7 @@ async function world(parts) {
   const w = await makeWorld({ name: 'gravity rules', version: 1, settings: { killY: -400 }, parts }, { noBatch: true });
   w.player.invincible = true; setInput(w, stubInput()); return w;
 }
-const steer = (w, dir) => { // a world direction, seen from Pip's own frame
+const steer = (w, dir) => { // a world direction, seen from Lad's own frame
   w.player._wish = () => { const g = w.gravity?.inFrame, v = dir.clone(); if (g) v.applyQuaternion(g.inv); v.y = 0; if (v.length() < 1e-3) return { x: 0, z: 0, mag: 0 }; v.normalize(); return { x: v.x, z: v.z, mag: 1 }; };
 };
 const press = (b) => { b.pressed = b.held = true; };
@@ -54,7 +54,7 @@ for (const [name, pos] of [['beside the ground', [14, -7, 0]], ['resting on the 
       if (p.gravityFrame && body) roll = Math.max(roll, new V(0, 1, 0).applyQuaternion(b).angleTo(new V(0, 1, 0).applyQuaternion(body)) * 57.3); }
     q = c.quaternion.clone(); lens = c.position.clone(); at = p.pos.clone(); body = b.clone(); field ||= !!p.gravityFrame;
   }
-  check(`pulled onto a planet ${name}`, field && p.gravityFrame && p.grounded && turn < 6 && step < 1.2 && jump < 2 && roll < 30, `view ${turn.toFixed(1)} deg, lens ${step.toFixed(2)} m, Pip ${jump.toFixed(2)} m, body ${roll.toFixed(0)} deg in one frame`);
+  check(`pulled onto a planet ${name}`, field && p.gravityFrame && p.grounded && turn < 6 && step < 1.2 && jump < 2 && roll < 30, `view ${turn.toFixed(1)} deg, lens ${step.toFixed(2)} m, Lad ${jump.toFixed(2)} m, body ${roll.toFixed(0)} deg in one frame`);
   w.dispose();
 }
 { // a jump carries on into the new field, spin still spent

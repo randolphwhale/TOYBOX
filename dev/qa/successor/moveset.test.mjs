@@ -1,6 +1,6 @@
-// Pip's moveset (src/play/player/moveset.js), on the real World + PlayerController:
+// Lad's moveset (src/play/player/moveset.js), on the real World + PlayerController:
 //  1. the menu's table of standard follow-ups says what the controller does, cell by cell;
-//  2. each cell can be switched the other way, and two moves that allow each other never keep Pip in the air;
+//  2. each cell can be switched the other way, and two moves that allow each other never keep Lad in the air;
 //  3. the jump sizes asked for are the sizes jumped; a level with no record plays exactly as before;
 //  4. layers: game < main area < level < Move Zone < rules, reset, tidy-up of loaded data, game file round trip.
 // Run: node dev/qa/successor/moveset.test.mjs [--json] [filter]
@@ -85,7 +85,7 @@ await T('a spring throws the same height whatever the triple jump is', () => {
 });
 await T('a respawn forgets the move before it', () => { const s = mkWorld(flat(), [0, 0.05, 0], 0, { silent: true }); s.settle(5); const p = s.w.player; p._airFrom = 'longJump'; p.respawn(); return ok(p._airFrom === 'jump', p._airFrom); });
 await T('letting go of a ladder or ledge starts afresh', () => ok(['ladder', 'ledge', 'climb', 'swim'].every((k) => M.followFrom(k, 'longJump', false) === 'jump')));
-await T('a slowed Pip does not twirl faster than he runs', () => { const slow = M.simJump(M.movesetTuning({}, 1, { run: 0.6 }), 'twirl').reach, std = M.simJump(M.movesetTuning({}), 'twirl').reach; return ok(slow < std * 0.9, `${slow.toFixed(2)} of ${std.toFixed(2)} m`); });
+await T('a slowed Lad does not twirl faster than he runs', () => { const slow = M.simJump(M.movesetTuning({}, 1, { run: 0.6 }), 'twirl').reach, std = M.simJump(M.movesetTuning({}), 'twirl').reach; return ok(slow < std * 0.9, `${slow.toFixed(2)} of ${std.toFixed(2)} m`); });
 await T('moves that all allow each other still come down', () => {
   const chains = {}; for (const [a, n] of pairs) if (a !== n) chains[M.chainKey(a, n)] = true;
   const s = mkWorld(flat(400), [0, 0.05, 0], 0, { ext: { player: { chains } }, silent: true }); s.settle(10);

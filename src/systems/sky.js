@@ -225,7 +225,7 @@ export function createSky(ctx, deps = {}) {
     if (kind === planned || !W) return;
     planned = kind;
     const o = { intensity: num(settings.weather?.intensity, kind === 'storm' ? 1 : 0.8), instant };
-    if (W._stack?.length) { W._stack[0].kind = kind; W._stack[0].i = o.intensity; } else W.set(kind, o); // under a weather zone: waits until Pip leaves
+    if (W._stack?.length) { W._stack[0].kind = kind; W._stack[0].i = o.intensity; } else W.set(kind, o); // under a weather zone: waits until Lad leaves
   }
   // ---- on-screen display (only what the maker ticked)
   function refresh() { pillT = 0; }

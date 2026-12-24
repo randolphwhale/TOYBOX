@@ -23,5 +23,5 @@ export default {
   id: 'mv_map_station', label: 'Map Lectern', family: 'Pets, quests and exploration', size: [3.4, 3.2, 3.4], build, animate: pose,
   variants: [{ label: 'Map copied', opts: { state: 'done' } }, { label: 'Filling in', opts: { state: 'filling' } }, { label: 'Not read yet', opts: { state: 'blank' } }],
   hitbox: [{ type: 'cylinder', size: [0.76, 0.2], pos: [0, 0, 0], note: 'foot' }, { type: 'cylinder', size: [0.42, 1], pos: [0, 0.2, 0], note: 'stand' }, { type: 'box', size: [2.34, 0.3, 1.62], pos: [0, 1.07, -0.08], rot: [TILT, 0, 0], note: 'the scroll' }],
-  notes: 'One big scroll lying open on a wooden stand, tipped towards you. It is blank until Pip reads it. Then a green island pops up and a red cross stamps down on it.',
+  notes: 'One big scroll lying open on a wooden stand, tipped towards you. It is blank until Lad reads it. Then a green island pops up and a red cross stamps down on it.',
 };

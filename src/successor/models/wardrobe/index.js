@@ -1,4 +1,4 @@
-// Every garment there is, by slot, and the outfits made of them. The game dresses Pip from here (play/player/pipwear.js) and the gallery's
+// Every garment there is, by slot, and the outfits made of them. The game dresses Lad from here (play/player/ladwear.js) and the gallery's
 // people too (../people.js). A new garment goes in its own file and joins SETS.
 import * as K from '../kit.js';
 import { V3, k0, B, put, wide, sleeves, legs, hatAt, garment } from './parts.js';
@@ -36,7 +36,7 @@ export const WARDROBE = {
   back: {}, // capes, backpacks: put them on P.J.spine
 };
 export const OUTFITS = {
-  pip: { hat: ['bobble', '#1fc4b2'], neck: ['scarf', '#ee414a'], top: ['sweater', '#ff8a3d'], bottom: ['shorts', '#3a4db0'], hands: ['mittens', '#ffdf55'], shoes: ['boots', '#95522d'] },
+  lad: { hat: ['bobble', '#1fc4b2'], neck: ['scarf', '#ee414a'], top: ['sweater', '#ff8a3d'], bottom: ['shorts', '#3a4db0'], hands: ['mittens', '#ffdf55'], shoes: ['boots', '#95522d'] },
   baker: { hat: ['toque', '#fff6e6'], neck: ['kerchief', '#3f8fe0'], top: ['smock', '#fff6e6'], bottom: ['shorts', '#8a5a34'], shoes: ['boots', '#8a4b22'] },
   farmer: { hat: ['straw', '#f3cd62'], neck: ['kerchief', '#e5463c'], top: ['sweater', '#ffd23f'], bottom: ['dungarees', '#3f7be0'], shoes: ['boots', '#3f8a4c'] },
 };

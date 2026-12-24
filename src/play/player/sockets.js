@@ -9,7 +9,7 @@ export function seatOffset(ride, yaw, out) {
 
 export const carryBob = .04;
 
-// ---- carrying. Every number is for Pip at normal size, from his feet, +z ahead of him.
+// ---- carrying. Every number is for Lad at normal size, from his feet, +z ahead of him.
 // 'hand' is held out in front in the mittens. Everything else is hugged against his chest. ('overhead' is how older levels
 // spell that.) With no room in front of him, or on a mount, he hoists it onto his hat instead: up = 1.
 const HEAD = [1.38, .52], HAT = 1.84;

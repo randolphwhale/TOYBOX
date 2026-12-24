@@ -46,7 +46,7 @@ function blocked(rig, entity, a, b) {
 }
 
 // The hat sits above the 1.6 m collision body. Sample the writing, including
-// its bottom line, against Pip's approximate silhouette. The open-panel plan
+// its bottom line, against Lad's approximate silhouette. The open-panel plan
 // visits a few alternatives once, so this stays out of the ordinary frame.
 const hull = [[.4,.38],[.88,.46],[1.43,.49],[1.92,.205]];
 function coverage(p, face, eye) {
@@ -116,7 +116,7 @@ function plan(rig, p, entity) {
       const yaw = rig.yaw + a;
       const shift = center.clone().sub(base);
       const depth = shift.x * Math.sin(yaw) + shift.z * Math.cos(yaw);
-      // Leave the dialogue its own space below the board. Keep Pip in view
+      // Leave the dialogue its own space below the board. Keep Lad in view
       // even at the foot of a tall sign or at the far end of a wide one.
       const y = clamp(shift.y + .4 * depth * Math.tan(pitch) - reach * .075, -.72, Math.min(2.6, reach * .28));
       shift.y = 0;

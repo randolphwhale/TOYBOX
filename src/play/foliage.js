@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { burst } from '../gfx/partkit.js';
 import { rustleAt } from '../gfx/modelMaterial.js';
-// Leaves that Pip passes through: they shake, and a few drop ONCE, when he goes from outside the leaves to inside, at the spot where he
+// Leaves that Lad passes through: they shake, and a few drop ONCE, when he goes from outside the leaves to inside, at the spot where he
 // crosses into them. No sound. Any piece without its own behaviour gets this by declaring def.foliage: (part) => leaf colour, and
 // flagging sensors shaped like its leaves {foliage: true}. A piece may have several: they count as one. Leaves are never solid.
 const OUT = 0.5, SHAKE = 0.4, BRUSH = 1.2; // seconds out of the leaves before going in counts again; seconds between shakes while moving faster than BRUSH m/s inside
@@ -14,7 +14,7 @@ export function crossing(p, c, out = _at) {
   if (near < under && near < over) { const k = d > 1e-3 ? r / d : 0; return out.set(c.cx + x * k, Math.min(y1, Math.max(c.y0, p.pos.y + h * 0.6)), c.cz + z * k); }
   const k = d > r ? r / d : 1; return out.set(c.cx + x * k, under <= over ? c.y0 : y1, c.cz + z * k);
 }
-// Call for every contact with a foliage collider. Returns true on the one step where Pip goes in.
+// Call for every contact with a foliage collider. Returns true on the one step where Lad goes in.
 export function brush(s, p, k, ctx, color) {
   const now = ctx.time; if (Math.max(s.inside, s.shook) > now) Object.assign(s, newBrush()); // rewound
   if (k.kind !== 'overlap' || !k.collider.flags.sensor) return false;

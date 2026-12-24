@@ -7,7 +7,7 @@
 // S2 extras: addMana(n), why(i) -> null|'cooldown'|'mana'|'empty'|'dead' (lastFail.why may also be 'fizzle' = the spell declined), lastCast {i,id,t}, lastFail {i,t,why},
 //   effect({dur, step(dt,k,e), end(e,cancelled), tag}) timed spell effects (real time; cleared on restart), hasEffect(tag),
 //   summons (count of live helper summons), rec(i). Starting deck: settings.startSpells | settings.startLoadout.spells.
-//   S.armed: a number key arms its card (outlined in the bar) and Input then delivers attack presses as `cast`, whatever Pip holds; the
+//   S.armed: a number key arms its card (outlined in the bar) and Input then delivers attack presses as `cast`, whatever Lad holds; the
 //   same key again, or cycling past the last card, puts it away. arm(i) / disarm(). Recordings from before this (input.oldScheme) and
 //   test stubs without a spin button keep the old rule: a number key selects and casts at once.
 //   Casting is blocked while riding something that doesn't set allowLoadout. Deck lives on ctx.spells, so it survives respawns.

@@ -60,7 +60,7 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   S.key('KeyD', false); S.run(3); S.key('KeyA'); S.run(40); ok(p.sprinting, 'turning round with a gap between the keys keeps the run');
   S.key('Space'); S.run(4); S.key('Space', false); S.run(60); ok(p.sprinting && p.grounded, 'so does a jump');
   S.key('ShiftLeft'); S.run(6); ok(!p.sprinting && i.crouch.held, 'Shift crouches out of the run'); S.key('ShiftLeft', false); S.run(50); ok(p.sprinting, 'and the run goes on after it', p.state);
-  S.key('KeyA', false); S.run(40); S.key('KeyW'); S.run(30); ok(!p.sprinting && !i.run.held, 'until Pip stands still');
+  S.key('KeyA', false); S.run(40); S.key('KeyW'); S.run(30); ok(!p.sprinting && !i.run.held, 'until Lad stands still');
   S.key('KeyW', false); S.run(4); dbl(S, 'KeyW'); S.run(20); ok(p.sprinting, 'tapping twice while already walking runs too'); S.key('KeyW', false); S.run(40);
   S.key('KeyW'); S.run(40); dbl(S, 'KeyD', 4, 4); S.run(20); ok(!p.sprinting, 'steering with two taps to the side while walking forward does not'); S.key('KeyW', false); S.key('KeyD', false); S.run(40);
   S.key('KeyW'); S.run(1); S.key('KeyD'); S.run(4); S.key('KeyW', false); S.key('KeyD', false); S.run(6); S.key('KeyD'); S.run(1); S.key('KeyW'); S.run(30); ok(p.sprinting, 'two keys tapped twice together run diagonally'); S.key('KeyW', false); S.key('KeyD', false); S.run(40);
@@ -86,7 +86,7 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   let hits = []; if (foe) { const o = foe.onHit; foe.onHit = function (h, c) { hits.push(h); return o.call(this, h, c); }; }
   S.p.yaw = 0; S.click(2); S.run(12); ok(foe && hits.length === 1 && hits[0].kind === 'blunt' && hits[0].punch === 1 && hits[0].damage === 1, 'a punch lands once on a foe in front', JSON.stringify(hits.map((h) => [h.kind, h.damage, h.punch])));
   { const U = stage([P('enemy_walker', [0, 0, 1.2], { behavior: 'stand', speed: 0, hp: 9 })]), e = U.w.entities.find((x) => x.isActor && !x.isPlayer); const got = []; const o = e.onHit; e.onHit = function (h, c) { got.push([h.punch, h.launch]); return o.call(this, { ...h, damage: 0.01 }, c); };
-    U.p.yaw = 0; let top = 0; for (let k = 0; k < 3; k++) { U.click(2); U.run(11, () => { top = Math.max(top, e.pos.y); if (V) console.log(k, U.p.punch?.n, f2(U.p.punch?.t || 0), 'pip', f2(U.p.pos.z), 'foe', f2(e.pos.z), f2(e.pos.y), 'stop', f2(e.stopT || 0), 'inv', e.invT, e.invuln, e.iframes, U.p.yaw.toFixed(2)); }); } U.run(40, () => { top = Math.max(top, e.pos.y); });
+    U.p.yaw = 0; let top = 0; for (let k = 0; k < 3; k++) { U.click(2); U.run(11, () => { top = Math.max(top, e.pos.y); if (V) console.log(k, U.p.punch?.n, f2(U.p.punch?.t || 0), 'lad', f2(U.p.pos.z), 'foe', f2(e.pos.z), f2(e.pos.y), 'stop', f2(e.stopT || 0), 'inv', e.invT, e.invuln, e.iframes, U.p.yaw.toFixed(2)); }); } U.run(40, () => { top = Math.max(top, e.pos.y); });
     ok(got.map((g) => g[0]).join() === '1,2,3' && got[2][1] > 5 && top > 0.5, 'left, right and upper hook all land, and the third lifts the foe', JSON.stringify(got) + ' rose ' + f2(top) + ' m'); }
   const far = stage([P('enemy_walker', [0, 0, 3.4], { behavior: 'stand', speed: 0 })]); const f2e = far.w.entities.find((e) => e.isActor && !e.isPlayer); let k = 0; if (f2e) { const o = f2e.onHit; f2e.onHit = function (h, c) { k++; return o.call(this, h, c); }; f2e.speed = 0; }
   far.p.yaw = 0; far.click(2); far.run(10); ok(k === 0, 'it does not land from three metres');

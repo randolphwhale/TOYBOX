@@ -1,6 +1,6 @@
 // Ping-Pong Ball: a plain smooth warm white ball with one soft highlight and a faint seam round it. One mesh, one draw call.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { THREE, V3, TAU, mix, sstep } = K;
 export const R = 0.12; // the game's radius
 
@@ -45,14 +45,14 @@ export function bat() {
   return M.bake();
 }
 
-// ---------- 1: Pip keeps the ball up on a bat
+// ---------- 1: Lad keeps the ball up on a bat
 const T1 = 0.8, HIT_T = 0.12, qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), hp = V3();
 const FLAT = (() => { const y = V3(1, 0.03, 0.35).normalize(), z = V3(0, 1, 0).addScaledVector(y, -y.y).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z)); })(); // blade out to his side, hitting side up
-function buildBat() { const g = new THREE.Group(), pip = makePip(), b = bat(), B = build(); g.add(pip.root, B); pip.J.handR.add(b); Object.assign(g.userData, { pip, bat: b, ball: B }); return g; }
+function buildBat() { const g = new THREE.Group(), lad = makeLad(), b = bat(), B = build(); g.add(lad.root, B); lad.J.handR.add(b); Object.assign(g.userData, { lad, bat: b, ball: B }); return g; }
 function animateBat(g, t, { dt = 1 / 60 } = {}) {
-  const { pip, bat: w, ball: B } = g.userData, J = B.userData.model.rest(), b = hopAt(t, 0.5, T1, HIT_T), h = b.u < 0.5 ? b.u : b.u - 1, lift = 0.05 * Math.exp(-(((h - 0.06) / 0.09) ** 2)) - 0.02 * Math.exp(-(((h + 0.12) / 0.08) ** 2));
-  pip.pose(t, 'hold', dt); pip.joints.head.rotation.set(0.12 - b.y * 0.35, 0.62, 0); pip.joints.armR.rotation.set(-0.7 - lift * 2.6, 0, 0.6); pip.joints.foreR.rotation.set(-0.4, 0, 0); g.updateMatrixWorld(true);
-  g.getWorldQuaternion(qa).multiply(FLAT); w.quaternion.copy(pip.J.handR.getWorldQuaternion(qb).invert().multiply(qa)); g.updateMatrixWorld(true); // the blade stays level whatever the hand does
+  const { lad, bat: w, ball: B } = g.userData, J = B.userData.model.rest(), b = hopAt(t, 0.5, T1, HIT_T), h = b.u < 0.5 ? b.u : b.u - 1, lift = 0.05 * Math.exp(-(((h - 0.06) / 0.09) ** 2)) - 0.02 * Math.exp(-(((h + 0.12) / 0.08) ** 2));
+  lad.pose(t, 'hold', dt); lad.joints.head.rotation.set(0.12 - b.y * 0.35, 0.62, 0); lad.joints.armR.rotation.set(-0.7 - lift * 2.6, 0, 0.6); lad.joints.foreR.rotation.set(-0.4, 0, 0); g.updateMatrixWorld(true);
+  g.getWorldQuaternion(qa).multiply(FLAT); w.quaternion.copy(lad.J.handR.getWorldQuaternion(qb).invert().multiply(qa)); g.updateMatrixWorld(true); // the blade stays level whatever the hand does
   g.worldToLocal(w.localToWorld(hp.set(0, BLADE_Y, THICK))); J.move.position.set(hp.x, hp.y + R + b.y, hp.z); press(J, b.k); J.spin.rotation.x = b.u * TAU;
 }
 
@@ -63,7 +63,7 @@ export default {
   build, anims: ['idle', 'bounce'], animate, hitbox: HIT,
   views: [
     { label: 'On the ground', build, animate, anims: ['idle', 'bounce'], ground: 'grass' },
-    { label: 'With a bat', build: buildBat, animate: animateBat, anims: ['keep up'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }] },
+    { label: 'With a bat', build: buildBat, animate: animateBat, anims: ['keep up'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unchanged" }] },
   ],
   bounce: 'A quick small squash.',
   notes: '`spin` (centre, y 0.12) is the node the game rolls; the resting angle is built into the mesh; `squash` works about the centre. The bat is only there to show the ball in use: the table-tennis game draws its own paddles and its own ball (radius 0.055, so scale this one by 0.46 there).',

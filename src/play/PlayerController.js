@@ -5,7 +5,7 @@
 // - W3-10 power suits (player/suits.js SuitMixin, 24 suits in player/suitdefs.js): giveSuit(id, {hits, duration}), takeSuit(reason),
 //   suit {id, def, hits, maxHits, t, data}, suitReserve, hasSuit(id), unseen (sentries ignore the hero); suits are powerups with
 //   suit: true ('suit_<id>'), one at a time; events suitGained / suitLost / suitAction. Hero signature moves (player/heromoves.js):
-//   heroMove = hero id (set by systems/heroes.js; null = Pip, unchanged); event heroMove {hero, move}. Suit HUD chip: player/suithud.js.
+//   heroMove = hero id (set by systems/heroes.js; null = Lad, unchanged); event heroMove {hero, move}. Suit HUD chip: player/suithud.js.
 // - hit objects passed to entity.onHit(hit) from the player: {kind, from: player, dir: Vector3, pos: Vector3, big: bool}
 //   kinds used: 'pound' (shockwave r 2.2 + the collider directly below), 'dive' (actors in front while diving/sliding),
 //   'head' (collider bonked from below while rising), 'crush' (additionally sent to bonked `brick` parts while grown).
@@ -33,7 +33,7 @@
 //   New states 'ledge' (hanging: jump / hold toward = climb, crouch / hold away = drop, jump + away = wall jump, sideways
 //   = shimmy) and 'climb'. Player body opts into collision cornerCorrect (head clipping a ceiling edge slides around it)
 //   and ledgeAssist (wider landing footprint + inward pull). airBase = momentum inherited from moving ground while airborne.
-// - W4 hooks: tuningMods (Set of fn(t), applied last in _computeTuning, for a zone or a piece he is on; what changes Pip himself goes through ctx.effects); powerup defs may define
+// - W4 hooks: tuningMods (Set of fn(t), applied last in _computeTuning, for a zone or a piece he is on; what changes Lad himself goes through ctx.effects); powerup defs may define
 //   step(player, dt, ctx) (called once per substep, before tuning, also while dead / mounted); removePowerup(id) is public
 //   (onLose runs; safe to call from step()).
 // - W7-QA: wish is steered along a wall touched last substep (no sticky diagonal walls); body opts into collision cornerSlide
@@ -196,7 +196,7 @@ export class PlayerController {
   setMove(name, on = true, { rule = false } = {}) { if (rule) this._rule.moves[name] = !!on; else this._moves.set(name, !!on); this._emit('playerKnack', { name, on: !!on }); return true; }
   // What may follow the move in progress (player/moveset.js FOLLOW_FROM x FOLLOW_NEXT). `dflt` = the standard rule's answer right now;
   // the maker's choice (rules first, then Move Zones, level, game) wins over it. An allowed follow-up is still once per air time, so
-  // two moves that allow each other cannot keep Pip up for ever; allowing a move after itself lifts that. (A dive flip always has a
+  // two moves that allow each other cannot keep Lad up for ever; allowing a move after itself lifts that. (A dive flip always has a
   // dive behind it, so its own dive is not counted against it; the flip itself is the once.)
   canFollow(next, dflt = true) {
     if (this.onHandhold || this.state === 'swim') return dflt; // hanging on or swimming is not a follow-up
@@ -400,7 +400,7 @@ export class PlayerController {
     if (heartsLeft <= 0) { this.kill(opts.reason || 'hurt'); return true; }
     const kb = opts.knockback === false ? 0 : typeof opts.knockback === 'number' ? opts.knockback : this._t.knockH;
     let dx = -Math.sin(this.yaw), dz = -Math.cos(this.yaw);
-    // A hit from a creature on the next face must launch along Pip's
+    // A hit from a creature on the next face must launch along Lad's
     // tangent, even when the attack is evaluated in the creature's frame.
     const incomingFrame=field?.inFrame,ownFrame=this.gravityFrame;
     const crossFrame=incomingFrame&&incomingFrame!==ownFrame;

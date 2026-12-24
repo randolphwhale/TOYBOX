@@ -22,6 +22,6 @@ export default {
   variants: [{ label: 'Wood, 4 m', opts: {} }, { label: 'Metal, short', opts: { length: 2, style: 'metal' } }, { label: 'Rope, tall', opts: { length: 8, style: 'rope' } }, { label: 'Candy, 2 m wide', opts: { width: 2, style: 'candy' } }, { label: 'Gold', opts: { style: 'gold' } }],
   hitbox: (opts = {}) => { const { L, W } = dims(opts); return [
     { type: 'box', size: [W + 0.2, L, 0.18], pos: [0, 0, 0], climb: 'ladder', note: 'slim and solid: climb either side' },
-    { type: 'box', size: [W + 0.1, L, 1], pos: [0, 0, 0], sensor: true, climb: 'ladder', standoff: 0.42, note: 'reach: Pip grabs on inside this' }]; },
+    { type: 'box', size: [W + 0.1, L, 1], pos: [0, 0, 0], sensor: true, climb: 'ladder', standoff: 0.42, note: 'reach: Lad grabs on inside this' }]; },
   notes: 'Two fat rails that curl back over the ledge at the top, with bright round rungs between them. Any height or width works, and the rungs sit exactly where they did before. The five looks change only the colours, except that the rope one hangs on two fat ropes with knobs at the bottom.',
 };

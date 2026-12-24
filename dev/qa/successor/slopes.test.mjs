@@ -1,4 +1,4 @@
-// Pip on every sloped or round basic piece: dropped on it and run at it, at its own size and three times as
+// Lad on every sloped or round basic piece: dropped on it and run at it, at its own size and three times as
 // tall. He lands, slides or falls past; he never hangs in the air against it (holding a climbable trunk is not hanging). On a slope between 50 and 80 degrees he slides.
 //   node dev/qa/successor/slopes.test.mjs [id ...]
 import assert from 'node:assert/strict';

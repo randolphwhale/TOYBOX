@@ -54,7 +54,7 @@ for(const hz of [30,60,120]){
       assert.equal(prop.carriedBy,p);assert.equal(p.loadout.carry.item,prop);
       // it stays in his arms (0.9 m ahead at most), both as drawn and for physics
       const held=(a,b)=>assert(Math.hypot(a.x-b.x,a.z-b.z)<1.05,'left his arms');
-      if(p.model.pip.load.t>.3)held(prop.object3D.position,p.model.root.position);
+      if(p.model.lad.load.t>.3)held(prop.object3D.position,p.model.root.position);
       held(prop.pos,p.pos);
       tick();
     }

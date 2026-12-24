@@ -21,7 +21,7 @@ export default [
         demo: async (ed, s, g) => { await g.point({ search: true }); ed.ui.search = 'ground'; if (ed.ui.searchInput) ed.ui.searchInput.value = 'ground'; ed.ui.renderGrid?.(); await g.wait(400); await g.point({ palette: 'terrain_block' }); await g.click(); ed.pickType('terrain_block'); } },
       { say: 'Click in the view to put the ground down.', sub: 'Right-drag turns the view, the wheel zooms, WASD slides it.', target: { screen: [0, 0, 0] },
         done: (ed) => ed.store.parts.some((p) => isLand(ed, p)), demo: async (ed, s, g) => { await g.point({ screen: [0, 0, 0] }); await g.click(); place(ed, 'ground_slab', [0, 0, 0]); } },
-      { say: 'Now place **Pip**: he begins where you put him.', sub: 'Search *Pip*, pick him, click on the ground near one edge.', target: { palette: 'start' },
+      { say: 'Now place **Lad**: he begins where you put him.', sub: 'Search *Lad*, pick him, click on the ground near one edge.', target: { palette: 'start' },
         done: (ed) => count(ed, 'start') > 0, demo: async (ed, s, g) => { await g.point({ screen: [0, 1, -3] }); await g.click(); place(ed, 'start', [0, 1, -3]); } },
       { say: 'Place a **Goal Star** on the far side. Touching it wins the level.', sub: 'Search *goal*.', target: { palette: 'goal_star' },
         done: (ed) => ed.store.parts.some((p) => /goal|finish/.test(p.type)), demo: async (ed, s, g) => { await g.point({ screen: [0, 1, 3] }); await g.click(); place(ed, 'goal_star', [0, 1, 3]); } },

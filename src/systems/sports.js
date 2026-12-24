@@ -86,7 +86,7 @@ export function rollOffRim(host, ring, ctx) {
   }
 }
 
-// Shot assist: a ball Pip throws roughly toward a hoop from within 10 m becomes a lob that drops through it. A plain throw is too
+// Shot assist: a ball Lad throws roughly toward a hoop from within 10 m becomes a lob that drops through it. A plain throw is too
 // flat to come down on a 3 m rim. Close shots go up steeper, to clear the solid rim; from right under it the ball passes the rim going up.
 export function shotAssist(host, ring, ctx) {
   const s = host.scale?.x || 1, sy = host.scale?.y || 1, now = ctx.time ?? 0;

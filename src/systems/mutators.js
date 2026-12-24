@@ -32,7 +32,7 @@ function resizeActor(e, k) {
 }
 function canvasOf(ctx) { return ctx.worldRef?.deps?.renderer?.domElement || globalThis.document?.querySelector?.('#app canvas') || null; }
 
-// what a modifier changes about Pip himself (play/effects.js)
+// what a modifier changes about Lad himself (play/effects.js)
 const HERO_EFFECTS = {
   oneHit: [{ id: 'heartLimit', value: 1 }], tinyPlayer: [{ tune: (t) => { t.scale *= 0.55; } }],
   speedy: [{ tune: (t) => { t.runSpeed *= 1.35; if (t.groundAccel) t.groundAccel *= 1.2; } }],

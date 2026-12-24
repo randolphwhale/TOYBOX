@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { registry } from '../../src/registry.js';
 import { kit } from '../../src/gfx/meshkit.js';
 import { lights, contentBox } from './stage.js';
-import { makePip } from './pip.js';
+import { makeLad } from './lad.js';
 const W = 480, H = 400, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.shadowMap.enabled = true;
 window.ids = () => registry.allDefs().map((d) => d.id);
 const make = (id) => { const d = registry.getDef(id); const props = {}; for (const [k, v] of Object.entries(d.props || {})) props[k] = v && typeof v === 'object' && 'default' in v ? v.default : v?.def; for (const p of Array.isArray(d.propSchema) ? d.propSchema : []) props[p.key] = p.default; Object.assign(props, d.defaultProps || {}); const part = { id: 'p1', type: id, pos: [0, 0, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props }; const o = d.buildMesh(part, kit); return { d, part, o }; };
 window.legacy = async (id) => {
   let x; try { x = make(id); } catch (e) { return { id, err: String(e) }; } const { d, part, o } = x; if (!o) return { id, err: 'no mesh' }; let col = []; try { col = d.colliders?.(part) || []; } catch (e) {}
-  const s = new THREE.Scene(); s.background = new THREE.Color(0x8fd3ff); s.add(o); const b = contentBox(o), z = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); lights(s, Math.max(3, z.length()), c); const g = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x4fbf3c })); g.position.y = Math.min(0, b.min.y) - 0.01; g.receiveShadow = true; s.add(g); const pip = makePip(1); pip.position.set(b.max.x + 0.75, 0, c.z); s.add(pip);
-  const all = b.clone().union(contentBox(pip)), sp = all.getBoundingSphere(new THREE.Sphere()), cam = new THREE.PerspectiveCamera(32, W / H, 0.05, 900), cv = document.createElement('canvas'); cv.width = W * 3; cv.height = H; const q = cv.getContext('2d');
+  const s = new THREE.Scene(); s.background = new THREE.Color(0x8fd3ff); s.add(o); const b = contentBox(o), z = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); lights(s, Math.max(3, z.length()), c); const g = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x4fbf3c })); g.position.y = Math.min(0, b.min.y) - 0.01; g.receiveShadow = true; s.add(g); const lad = makeLad(1); lad.position.set(b.max.x + 0.75, 0, c.z); s.add(lad);
+  const all = b.clone().union(contentBox(lad)), sp = all.getBoundingSphere(new THREE.Sphere()), cam = new THREE.PerspectiveCamera(32, W / H, 0.05, 900), cv = document.createElement('canvas'); cv.width = W * 3; cv.height = H; const q = cv.getContext('2d');
   [[-0.55, 0.3], [0, 0.1], [Math.PI - 0.55, 0.35]].forEach(([a, e], i) => { const D = sp.radius * 0.95 / Math.sin(16 * Math.PI / 180), k = sp.center; cam.position.set(k.x + Math.sin(a) * Math.cos(e) * D, k.y + Math.sin(e) * D, k.z + Math.cos(a) * Math.cos(e) * D); cam.lookAt(k); r.render(s, cam); q.drawImage(r.domElement, i * W, 0); });
   return { id, label: d.label, size: d.size, scaleMode: d.scaleMode, desc: d.description, colliders: JSON.parse(JSON.stringify(col, (k, v) => (typeof v === 'function' ? undefined : v))), png: cv.toDataURL('image/jpeg', 0.85), data: exportModel(o) };
 };

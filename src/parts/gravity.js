@@ -125,7 +125,7 @@ const gravityDefs=[
  def('gravity_bot','Rivet Warden','An armoured hover robot. Turn gravity toward the ceiling and land feet-first on the red belly. The crown and sides hurt.',[2.6,1.9,1.5],'uniform',
  {hits:num('Core hits',1,1,8),damage:num('Armour damage',1,0,5),range:num('Patrol distance',0,0,20,.5),period:num('Patrol seconds',5,1,30,.5),output:channel('On defeat')},(p,k)=>robot(k),()=>[],'enemies'),
  // legacy: the Build 42 planet. The remade one is gravity_planetoid (systems/pieceEra.js)
- def('gravity_planet','Pocket Planet','Walk all the way around a little round world. Place Pip just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
+ def('gravity_planet','Pocket Planet','Walk all the way around a little round world. Place Lad just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
  {...orbitSettings,spots:num('Surface spots',44,0,80),spotSize:num('Spot size ×',1,.35,1.2,.05),coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,priority:control.priority,enable:channel('Only active while ON'),style:sel('Landscape','orchard',['orchard','moon','candy'])},(p,k)=>{
   if(p.props?.coreOnly){
    const g=k.group(),wire=new T.Mesh(new T.SphereGeometry(8,16,12),new T.MeshBasicMaterial({color:mint,wireframe:true,transparent:true,opacity:.28}));
@@ -158,7 +158,7 @@ const gravityDefs=[
   });
   return g;
  },p=>p.props?.coreOnly?[]:[sphere(8)],'land'),
- def('gravity_planetoid','Planetoid','Walk all the way around a little round world of grassy ground. Place Pip just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
+ def('gravity_planetoid','Planetoid','Walk all the way around a little round world of grassy ground. Place Lad just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
  {...orbitSettings,coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,priority:control.priority,enable:channel('Only active while ON')},(p,k)=>{
   if(p.props?.coreOnly){
    const g=k.group(),wire=new T.Mesh(new T.SphereGeometry(8,16,12),new T.MeshBasicMaterial({color:mint,wireframe:true,transparent:true,opacity:.28}));

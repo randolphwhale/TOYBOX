@@ -1,7 +1,7 @@
 // Toy Blaster: one orange egg that flows into a short fat barrel, a navy ring round a glowing bulb, a stubby navy grip.
 // Bare weapon: origin in the middle of the fist, shoots along +Z, metres.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, THREE, mix, sstep } = K;
 const ORANGE = '#ff8420', NAVY = '#3d53bd', CYAN = '#22b8f2';
 const AXIS = 0.215, SEG = 14;               // height of the barrel line over the fist
@@ -58,18 +58,18 @@ function animateField(g, t) { const f = g.userData.model.rest().float; f.positio
 // 1: held. His arm straight out, wrist turned so the thumb closes on the near side of the grip
 const _q = new THREE.Quaternion(), _k = new THREE.Quaternion(), _e = new THREE.Euler();
 function held() {
-  const g = new THREE.Group(), pip = makePip(), w = weapon(), s = shot(), p = puff(); pip.J.handR.add(w); g.add(pip.root, s, p); g.userData = { pip, w, s, p }; return g;
+  const g = new THREE.Group(), lad = makeLad(), w = weapon(), s = shot(), p = puff(); lad.J.handR.add(w); g.add(lad.root, s, p); g.userData = { lad, w, s, p }; return g;
 }
 function animateHeld(g, t, { dt = 1 / 60 } = {}) {
-  const { pip, w, s, p } = g.userData, F = firing(t), k = F.kick, R = pip.rig.J; pip.pose(t, 'stand', dt);
+  const { lad, w, s, p } = g.userData, F = firing(t), k = F.kick, R = lad.rig.J; lad.pose(t, 'stand', dt);
   R.spine.rotation.set(0.04 - k * 0.05, -0.12, 0); R.head.rotation.set(-0.02, 0.12, 0);
   R.armR.rotation.set(-1.08 - k * 0.08, 0.16, 0.42); R.foreR.rotation.set(-0.22 - k * 0.14, 0, 0); R.handR.rotation.set(0, -1.25, 0);
-  // the blaster points where Pip faces, whatever the wrist does
-  g.updateWorldMatrix(true, true); pip.J.handR.getWorldQuaternion(_q).invert(); g.getWorldQuaternion(w.quaternion).multiply(_k.setFromEuler(_e.set(-k * 0.16, 0, 0))).premultiply(_q); w.updateWorldMatrix(true, true);
+  // the blaster points where Lad faces, whatever the wrist does
+  g.updateWorldMatrix(true, true); lad.J.handR.getWorldQuaternion(_q).invert(); g.getWorldQuaternion(w.quaternion).multiply(_k.setFromEuler(_e.set(-k * 0.16, 0, 0))).premultiply(_q); w.updateWorldMatrix(true, true);
   const at = g.worldToLocal(w.userData.model.J.muzzle.getWorldPosition(V3())); p.position.copy(at); p.position.z += 0.1; openPuff(p, F.puff); fly(s, at, F.age, 4.5);
 }
 
-const PIP_BOX = [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }];
+const LAD_BOX = [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unchanged" }];
 export default {
   id: 'gear_base_toy_blaster', label: 'Toy Blaster', family: 'Weapons', old: 'weapon_base_toy_blaster',
   blurb: 'A friendly toy ray gun: a glossy orange egg with a navy ring, a glowing blue bulb and a stubby grip.',
@@ -77,7 +77,7 @@ export default {
   hitbox: [{ type: 'cylinder', size: [0.45, 1.2], sensor: true, note: 'walk into it to pick it up' }],
   views: [
     { label: 'In the field' },
-    { label: 'Held', build: held, animate: animateHeld, anims: ['shoot'], hitbox: PIP_BOX },
+    { label: 'Held', build: held, animate: animateHeld, anims: ['shoot'], hitbox: LAD_BOX },
   ],
   notes: `weapon() is the bare blaster: origin in the middle of the fist, shoots along +Z. Muzzle, also an empty node "muzzle": (${MUZZLE.join(', ')}). shot() is the projectile, flying along +Z. In the game it flies much faster than in this view.`,
 };

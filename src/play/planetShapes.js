@@ -1,4 +1,4 @@
-// The inner shapes of planets. Pip is pulled toward the nearest point of a small inner copy of the piece, and the solid
+// The inner shapes of planets. Lad is pulled toward the nearest point of a small inner copy of the piece, and the solid
 // surface is that inner copy grown outward by a radius. Pull and hitbox come from the same shape, so they always agree.
 //
 // A shape: { core(v, out) -> nearest point of the inner copy to v, rad(v, c) -> distance from there to the surface in v's

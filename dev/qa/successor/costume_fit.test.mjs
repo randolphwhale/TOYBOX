@@ -1,4 +1,4 @@
-// Every costume fits the body Pip has now: the hat rests on his head, not above it, and what he wears on his back is on his back and off the ground.
+// Every costume fits the body Lad has now: the hat rests on his head, not above it, and what he wears on his back is on his back and off the ground.
 import * as THREE from 'three';
 import { engine } from '../lib.mjs';
 const { registry } = await engine(); await registry.ensureAll();

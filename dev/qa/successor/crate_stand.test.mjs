@@ -1,4 +1,4 @@
-// The Wooden Crate in the real World: Pip stands on it, climbs a stack, is stopped by it, pushes it, and can still pick it up.
+// The Wooden Crate in the real World: Lad stands on it, climbs a stack, is stopped by it, pushes it, and can still pick it up.
 // It breaks when the maker says so, its colours follow one main colour, and other props stay as they were.
 import { engine, makeWorld } from '../lib.mjs';
 const { registry } = await engine(); await registry.ensureAll();
@@ -21,7 +21,7 @@ await play([part('wooden_crate', [0, 0, 2])], ({ p, i, tick, items: [c] }) => {
   ok('running into it: he never goes inside', near > 0.75, `${near.toFixed(2)} m between their middles`); ok('and it slides ahead of him', c.pos.z - z0 > 0.5 && c.pos.z - z0 < 4 && Math.abs(c.pos.x) < 0.2, `${(c.pos.z - z0).toFixed(2)} m in a second`);
 });
 await play([part('wooden_crate', [0, 0, 2]), part('block', [0, 0, 3.5], [6, 4, 1])], ({ p, i, tick, items: [c] }) => {
-  p.yaw = 0; i.simulateKey('KeyW', true); tick(90); i.simulateKey('KeyW', false); ok('against a wall it stops, and stops him', c.pos.z < 2.7 && p.pos.z < 2 && !p.dead, `crate ${c.pos.z.toFixed(2)}, Pip ${p.pos.z.toFixed(2)}`);
+  p.yaw = 0; i.simulateKey('KeyW', true); tick(90); i.simulateKey('KeyW', false); ok('against a wall it stops, and stops him', c.pos.z < 2.7 && p.pos.z < 2 && !p.dead, `crate ${c.pos.z.toFixed(2)}, Lad ${p.pos.z.toFixed(2)}`);
 });
 await play([part('wooden_crate', [0, 0, 1.3])], ({ p, i, tick, items: [c] }) => {
   p.yaw = 0; const at = p.pos.clone(); ok('he still picks it up', p.loadout.carry.pickUp(c)); tick(30); ok('and is not pushed about while he holds it', p.pos.distanceTo(at) < 0.1);
