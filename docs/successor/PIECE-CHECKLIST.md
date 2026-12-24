@@ -205,7 +205,7 @@ Not rules yet. The first comes from the settings report, which w has not ruled o
 
 - [ ] One idea has one display. [by eye]
 - [ ] Checkpoints and endings share one visual language: black and white checks on whatever ends a level or race, red and white checks on checkpoints. *(w asked for this, with a "maybe" about the red. The designs wait for w.)* [by eye]
-- [ ] All fire takes one approved flame as its baseline, with room for variation. *(w asked for this. The flame waits for w.)* [by eye]
+- [ ] There are several approved baselines for fire. Every fire may vary freely in look and effects, as long as it stays within the range the baselines span. *(w: "instead of having one baseline, there should be multiple, and all implementations should be free to be more visually varied such that they simply must stay within the convex hull of the baselines". The baselines wait for w.)* [by eye]
 
 ## 13. Finishing
 
