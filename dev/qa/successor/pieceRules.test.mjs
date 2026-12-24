@@ -211,6 +211,14 @@ scan('timers', PLAY, /\b(setTimeout|setInterval)\s*\(/, 'play counts game time, 
 scan('falling', PLAY, /settings\??\.killY/, 'ask world.killY or world.deathZones', /src\/play\/(deathZones|World)\.js/);
 scan('strike', ['src/parts', 'src/franchises', 'src/kits'], /\.attack\??\.(pressed|held)/, 'read strikeBtn(input) from src/input/strike.js', /kits\/kart/);
 scan('audio', ['src'], /new\s+\(?(window\.)?(webkit)?AudioContext/i, 'sound goes through sfx or the music engine', /src\/(audio|music|sfx)/);
+rule('leaves', () => { // foliage is never solid: a tree's only solid part is its trunk, and a bush has none
+  const leafy = (d) => d.foliage || /(^|_)(tree|bush|shrub)(_|$)/.test(d.id);
+  for (const d of defs) if (leafy(d)) for (const props of [{}, ...Object.entries(d.props || {}).flatMap(([k, v]) => (v?.options || []).map((o) => ({ [k]: Array.isArray(o) ? o[0] : o }))), ...(d.props?.height ? [{ height: d.props.height.max }] : [])]) for (const k of [1, 4]) {
+    const p = part(d, props, [k, k, k]), cs = (typeof d.colliders === 'function' ? d.colliders(p) : d.colliders) || [], wide = Math.min(...(d.sizeFor?.(p) || d.size).filter((x, i) => i !== 1));
+    for (const c of cs) { const f = c.flags || {}; if (f.sensor || f.solid === false) continue;
+      if (f.foliage || c.shape !== 'cyl' || c.radius > wide * 0.32 || Math.hypot(c.offset?.[0] || 0, c.offset?.[2] || 0) > 0.05) wrong('leaves', d.id, `${JSON.stringify(props)}: a solid ${c.shape} ${c.radius ? r2(c.radius) + ' m wide each way ' : ''}that is not a trunk`); }
+  }
+});
 rule('approved', () => { // a new look or a new piece is in the game only after w approved it: docs/successor/approved.json holds w's words
   if (!whole) return; const yes = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/successor/approved.json'), 'utf8'));
   // a model counts once the game imports it: drafts for the gallery may lie in the same folders. _foliage.js is the tree's, and other _files of the world set are shared parts

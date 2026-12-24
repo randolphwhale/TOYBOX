@@ -81,7 +81,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A hoop or ring you can fall through uses `rim()` from `src/collision/shapes.js`: the rim is solid, the middle is open. *(ours)* [check: hoops, by eye]
 - [ ] Anything bouncy goes through `src/play/bouncy.js`, which gives the higher ground-pound bounce. *(ours)* [check: bounce]
 - [ ] Things you bounce on react: the parts of a car move, a creature squashes. [check: reacts, by eye]
-- [ ] Leaves Pip passes through rustle and drop a few simple leaves: trees, bushes and anything like them. The piece declares `def.foliage` and flags its leaf colliders `foliage: true`; the rest happens by itself. [check: trees, by eye]
+- [ ] **Foliage is never solid**: a tree's only hitbox is its climbable trunk, and a bush has none. *(w: "The only hitbox the tree should have is the climbable pole part")* [check: leaves, trees]
+- [ ] Leaves drop **one** burst when Pip goes in from outside, where he crosses in, with no sound. The piece declares `def.foliage` and flags its leaf sensors `foliage: true`; the rest happens by itself. [check: trees, by eye]
 - [ ] Something Pip climbs scales with its size: going round a thicker trunk takes longer, and his hands stay on it. Its pole collider gets a `girth`. [check: trees, by eye]
 - [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size. [check: planet, by eye]
 
