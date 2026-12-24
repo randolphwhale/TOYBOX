@@ -1,6 +1,6 @@
 // Hang Glider: a puffy orange wing on an A-shaped bar. One closed wing with a fat round front edge, one yellow chevron, one bar.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, sstep, clamp, mix, THREE } = K;
 const ORANGE = '#ff8a24', YELLOW = '#ffd02e', DARK = '#3a3947';
 const BAR = -1.92, BZ = -0.34, HALF = 2.6, GRIP = 0.4; // the bar's height and place under the wing, half the span, where each hand holds
@@ -58,19 +58,19 @@ function pose(M, t, anim, fly) {
   return bank;
 }
 
-// ---------- flown by Pip. He hangs inside the craft joint, so his hands stay on the bar whatever the glider does
+// ---------- flown by Lad. He hangs inside the craft joint, so his hands stay on the bar whatever the glider does
 function buildFlown() {
-  const root = build(), M = root.userData.model, pip = makePip(); M.J.craft.add(pip.root); root.userData.pip = pip; root.traverse((o) => { if (o.name === 'sail' || o.name === 'chevron') o.castShadow = false; }); animateFlown(root, 0, { dt: 10 }); return root;
+  const root = build(), M = root.userData.model, lad = makeLad(); M.J.craft.add(lad.root); root.userData.lad = lad; root.traverse((o) => { if (o.name === 'sail' || o.name === 'chevron') o.castShadow = false; }); animateFlown(root, 0, { dt: 10 }); return root;
 }
 function animateFlown(root, t, { anim = 'glide', dt = 1 / 60 } = {}) {
-  const M = root.userData.model, pip = root.userData.pip, P = pip.joints, D = pip.D, bank = pose(M, t, anim, true), c = M.J.craft, late = Math.sin(t * 2.2 - 1.2), dive = anim === 'dive', tilt = c.rotation.x + 0.05;
-  pip.pose(t, 'glide', dt); pip.rig.tails.forEach((b, i) => b.forEach((n, j) => { n.rotation.x = (j ? 0.06 : 0.22) + Math.sin(t * 9 - j * 1.1 + i) * 0.1; })); // the scarf streams along his back
-  const lean = (dive ? 1.2 : 1.05) + late * 0.04 - Math.max(0, -tilt) * 0.9, sway = -bank * 0.7; pip.root.position.set(0, 0, 0); pip.root.rotation.set(lean, 0, 0);
+  const M = root.userData.model, lad = root.userData.lad, P = lad.joints, D = lad.D, bank = pose(M, t, anim, true), c = M.J.craft, late = Math.sin(t * 2.2 - 1.2), dive = anim === 'dive', tilt = c.rotation.x + 0.05;
+  lad.pose(t, 'glide', dt); lad.rig.tails.forEach((b, i) => b.forEach((n, j) => { n.rotation.x = (j ? 0.06 : 0.22) + Math.sin(t * 9 - j * 1.1 + i) * 0.1; })); // the scarf streams along his back
+  const lean = (dive ? 1.2 : 1.05) + late * 0.04 - Math.max(0, -tilt) * 0.9, sway = -bank * 0.7; lad.root.position.set(0, 0, 0); lad.root.rotation.set(lean, 0, 0);
   P.head.rotation.x = -lean * 0.8 + (dive ? 0.1 : 0); P.head.rotation.z = -bank * 0.15; for (const k of 'LR') P['leg' + k].rotation.z += sway;
   // straight arms: put his shoulders exactly one arm's length from the hand holds
   root.updateMatrixWorld(true); const at = (o) => c.worldToLocal(o.getWorldPosition(V3(0, 0, 0))), sL = at(P.armL), sR = at(P.armR), arm = (D.a1 + D.a2 + 0.099) * 1.25, dx = GRIP - (sR.x - sL.x) / 2, len = Math.sqrt(Math.max(0.01, arm * arm - dx * dx)), ang = dive ? -0.5 : -0.55;
-  pip.root.position.set(-(sL.x + sR.x) / 2, BAR - Math.sin(ang) * len - (sL.y + sR.y) / 2, BZ - Math.cos(ang) * len - (sL.z + sR.z) / 2); root.updateMatrixWorld(true);
-  for (const k of 'LR') pip.reach(k, M.J['grip' + k].getWorldPosition(V3(0, 0, 0)));
+  lad.root.position.set(-(sL.x + sR.x) / 2, BAR - Math.sin(ang) * len - (sL.y + sR.y) / 2, BZ - Math.cos(ang) * len - (sL.z + sR.z) / 2); root.updateMatrixWorld(true);
+  for (const k of 'LR') lad.reach(k, M.J['grip' + k].getWorldPosition(V3(0, 0, 0)));
 }
 
 const hit = (a, y, z) => { // boxes that follow the tilted wing
@@ -82,7 +82,7 @@ export default {
   id: 'hang_glider', label: 'Hang Glider', family: 'Vehicles', old: 'hang_glider',
   blurb: 'A soft, puffy orange wing with one yellow chevron and one sturdy bar to hold. It keeps the old glider\'s colours and loses all the ribs, ribbons and patterns.',
   build, animate: (g, t, { anim = 'idle' } = {}) => pose(g.userData.model, t, anim, !['idle', 'bounced'].includes(anim)), anims: ['idle', 'glide', 'bankLeft', 'bankRight', 'dive', 'flare', 'bounced'], hitbox: hit(PITCH, LIFT, BACK),
-  views: [{ label: 'Waiting on the ground', anims: ['idle', 'bounced'] }, { label: 'Flown by Pip', build: buildFlown, animate: animateFlown, anims: ['glide', 'bankLeft', 'bankRight', 'dive', 'flare', 'bounced'], ground: 'none', hitbox: hit(-0.05, FLY_Y, 0) }],
+  views: [{ label: 'Waiting on the ground', anims: ['idle', 'bounced'] }, { label: 'Flown by Lad', build: buildFlown, animate: animateFlown, anims: ['glide', 'bankLeft', 'bankRight', 'dive', 'flare', 'bounced'], ground: 'none', hitbox: hit(-0.05, FLY_Y, 0) }],
   bounce: 'The puffy wing squashes flat, springs back up and both tips flap.',
-  notes: 'Joints: craft (height, pitch, bank), wing (scale.y is how full it is), tipL and tipR (bend). Sockets gripL and gripR are where the hands go; put Pip inside craft and his hands stay on. Front is +Z: a right turn is craft.rotation.z above 0.',
+  notes: 'Joints: craft (height, pitch, bank), wing (scale.y is how full it is), tipL and tipR (bend). Sockets gripL and gripR are where the hands go; put Lad inside craft and his hands stay on. Front is +Z: a right turn is craft.rotation.z above 0.',
 };

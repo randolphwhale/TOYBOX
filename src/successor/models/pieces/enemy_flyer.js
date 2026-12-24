@@ -56,7 +56,7 @@ function animate(group, t, { anim = 'idle' } = {}) {
     const hop = land > 0 && land < 0.24 ? 0.08 * 4 * (land / 0.24) * (1 - land / 0.24) : 0;
     sq = on * (land > 0 ? 0.16 + 0.3 * K.jelly(land, 3.2, 6) : 0.5 * Math.exp(-a * 8)); y = lift * (1 - f * f * (1 - back)) + hop - (land > 0 ? sq * (MID - 0.03) * on : 0);
     spin = 14 * (u < 0.3 ? u : 0.3 + (1 - Math.exp(-a * 3)) / 3) + (TAU * 2 - 14 * (0.3 + 1 / 3)) * sstep(0, 2.5, a); roll = land > 0 ? 0.08 * W(0.9) * on : 0; flap = -0.7 * on; tip = 0.28 * on; if (on > 0.4) mode = 'dizzy';
-  } else if (anim === 'bounced') { // Pip lands on the leaf: it sinks, pancakes and springs back
+  } else if (anim === 'bounced') { // Lad lands on the leaf: it sinks, pancakes and springs back
     const u = t % 1.6, k = (u < 0.1 ? Math.sin(u / 0.1 * Math.PI / 2) : K.jelly(u - 0.1, 2.6, 3.8)) * (1 - sstep(1.2, 1.6, u));
     y -= 0.16 * k; sq = 0.38 * k; flap = 0.7 * k; kick = 0.4 * k; if (u < 0.45) mode = 'shut';
   } else { y += 0.045 * W(0.5); pitch = 0.05 * W(0.5, -0.18); roll = 0.06 * W(0.25); sq = 0.025 * W(0.5, 0.3); flap = 0.35 * Math.sin(t * 16); kick = 0.15 * W(0.5, -0.25); }

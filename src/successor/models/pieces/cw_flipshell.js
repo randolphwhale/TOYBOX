@@ -58,7 +58,7 @@ function animate(group, t, { anim = 'walk', up = 'smooth' } = {}) {
     side = (side + n) % 2; turn = ease(f); tuck = sstep(1.42, 1.58, u) * (1 - sstep(1.86, 1.96, u)); rock = 0.18 * k * Math.sin(u * K.TAU * 5);
     J.base.position.y = 4 * f * (1 - f) * 0.46; J.body.position.y -= 0.12 * sstep(1.42, 1.56, u) * (1 - sstep(1.58, 1.68, u)) + 0.05 * hit; press = 0.16 * hit;
     J.head.rotation.x = 0.35 * hit - 0.3 * Math.sin(f * Math.PI); if (u > 0.5 && u < 1.96) mode = 'wide'; else if (hit > 0.25) mode = 'shut';
-  } else if (anim === 'bounced') { // Pip lands: it sinks between its feet, springs up and nods
+  } else if (anim === 'bounced') { // Lad lands: it sinks between its feet, springs up and nods
     const u = t % 1.6, h = u < 0.07 ? u / 0.07 : K.jelly(u - 0.07, 2.8, 4.2); press = 0.24 * h; J.body.position.y -= 0.09 * h; J.head.rotation.x = 0.4 * K.jelly(u - 0.12, 2.6, 4) * sstep(0.05, 0.15, u);
     for (const [k, x, z] of FEET) { J['foot' + k].position.x += x * 0.05 * Math.max(0, h); J['foot' + k].position.z += z * 0.05 * Math.max(0, h); } if (u < 0.45) mode = 'shut';
   } else { // idle: breathes and looks about
@@ -70,16 +70,16 @@ function animate(group, t, { anim = 'walk', up = 'smooth' } = {}) {
   const m = face(mode); if (M.face.material.map !== m) M.face.material.map = m;
 }
 
-const head = { type: 'sphere', size: [0.24], pos: [0, 0.4, 0.68], note: 'head: touching it hurts Pip' }, feet = { type: 'box', size: [0.98, 0.2, 0.98], pos: [0, 0, 0], note: 'feet: touching them hurts Pip' };
+const head = { type: 'sphere', size: [0.24], pos: [0, 0.4, 0.68], note: 'head: touching it hurts Lad' }, feet = { type: 'box', size: [0.98, 0.2, 0.98], pos: [0, 0, 0], note: 'feet: touching them hurts Lad' };
 const hitbox = ({ up } = {}) => (up === 'spike' ? [{ type: 'cylinder', size: [0.38, 0.22], pos: [0, 0.46, 0], note: 'spikes: hurt, never a foothold' }, { type: 'cylinder', size: [0.56, 0.26], pos: [0, 0.2, 0], note: 'shell: hurts while the spikes are up' }]
-  : [{ type: 'cylinder', size: [0.46, 0.16], pos: [0, 0.43, 0], note: 'smooth top: a moving platform to stand on and ride' }, { type: 'cylinder', size: [0.56, 0.23], pos: [0, 0.2, 0], note: 'rim: touching it from the side hurts Pip' }]).concat([head, feet]);
+  : [{ type: 'cylinder', size: [0.46, 0.16], pos: [0, 0.43, 0], note: 'smooth top: a moving platform to stand on and ride' }, { type: 'cylinder', size: [0.56, 0.23], pos: [0, 0.2, 0], note: 'rim: touching it from the side hurts Lad' }]).concat([head, feet]);
 
 export default {
   id: 'cw_flipshell', label: 'Flipshell', family: 'Clockwork enemies',
   blurb: 'A plain flat green shell with a friendly mint turtle in it. Ride it while the smooth side is up; when it wobbles, hop off, because it rolls over to a yellow belly with fat spikes.',
   build, anims: ['walk', 'idle', 'warn', 'flip', 'bounced'], animate, hitbox,
   views: [{ label: 'Safe side up' }, { label: 'Spikes up', opts: { up: 'spike' }, anims: ['walk', 'idle', 'warn', 'flip'] }],
-  sizes: { s: { scale: 0.6, label: 'Tiny Flipshell', note: 'Three spikes.' }, l: { scale: 1.6, label: 'Big Flipshell', note: 'Longer spikes.' }, xl: { scale: 2.5, label: 'Huge Flipshell', note: 'The longest spikes. Room for Pip to run about on top.' } },
-  bounce: 'On the smooth side the shell sinks between its feet, squashes and springs back, and the head nods. It is a solid platform, so Pip is not thrown up.',
+  sizes: { s: { scale: 0.6, label: 'Tiny Flipshell', note: 'Three spikes.' }, l: { scale: 1.6, label: 'Big Flipshell', note: 'Longer spikes.' }, xl: { scale: 2.5, label: 'Huge Flipshell', note: 'The longest spikes. Room for Lad to run about on top.' } },
+  bounce: 'On the smooth side the shell sinks between its feet, squashes and springs back, and the head nods. It is a solid platform, so Lad is not thrown up.',
   notes: 'No bouncy hitbox on purpose: the old one is a platform to ride. Joint roll turns the shell about Z (0 = smooth up, PI = spikes up); the head never rolls. The turn needs a hop of about 0.4 m (joint base) with the feet pulled in, or the rim cuts the ground. Joint spikes scale y is 0.04 (hidden) underneath and 1 on top. Feet: footFL, footFR, footBL, footBR. Start with opts.up = "spike" for spikes up.',
 };

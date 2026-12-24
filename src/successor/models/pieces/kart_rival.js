@@ -1,9 +1,9 @@
 // Kart Rival: Metronome Mabel, the default rival racer, in her kart Sprocket. The kart is one flat blue slab with a hammerhead nose, white side pods and
-// a white hoop wing. Mabel is on the shared people body; her head and clothes are in wardrobe/kart_rival.js. The driving comes from the Pipmobile.
+// a white hoop wing. Mabel is on the shared people body; her head and clothes are in wardrobe/kart_rival.js. The driving comes from the Ladmobile.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 import { makePerson, HEADS, OUTFITS } from '../people.js';
-import { poseKart, seatPip, drivePip, grip, BOUNCE_LOOP } from './kart_racer.js';
+import { poseKart, seatLad, driveLad, grip, BOUNCE_LOOP } from './kart_racer.js';
 const { V3, sstep, THREE } = K, BLUE = '#3f86ff', WHITE = '#fffaf0', DARK = '#33323f', FR = 0.33, RR = 0.4;
 const long = (S, o) => K.place(K.loft(S.map(([z, x, y, cy, e = 3]) => [z, x, y, -cy, e]), o), { r: [Math.PI / 2, 0, 0] }); // sections along the kart: [z, half width, half height, centre y, squareness]
 let C = null;
@@ -36,13 +36,13 @@ export function buildSprocket({ color = BLUE } = {}) {
 const env = (u, a0, a1, b0, b1) => sstep(a0, a1, u) * (1 - sstep(b0, b1, u));
 const tick = (t) => { const s = Math.sin(t * Math.PI * 2); return Math.sign(s) * Math.pow(Math.abs(s), 0.5); }; // a metronome: quick across, a moment's rest at each side
 export function poseRival(M, t, anim = 'idle', dt = 1 / 60) {
-  const base = { spinout: 'idle', win: 'drive', taunt: 'drive' }[anim] || anim, p = M.pip, ut = t % 2.4, us = t % 2.6, uw = t % 2.4; poseKart(M, t, base); const J = M.J;
+  const base = { spinout: 'idle', win: 'drive', taunt: 'drive' }[anim] || anim, p = M.lad, ut = t % 2.4, us = t % 2.6, uw = t % 2.4; poseKart(M, t, base); const J = M.J;
   for (const k of 'LR') J['wheelF' + k].rotation.x *= 0.36 / FR;
   const sp = anim === 'spinout' ? sstep(0.15, 1.7, us) : 0, dizzy = anim === 'spinout' ? env(us, 0.3, 0.5, 2.2, 2.5) : 0, up = anim === 'win' ? env(uw, 0.25, 0.6, 1.5, 1.8) : 0;
   if (anim === 'spinout') { J.all.rotation.y = (K.ease(sp) * 2 - 0.06 * env(us, 0, 0.12, 0.15, 0.3)) * K.TAU; J.body.rotation.z = 0.12 * env(us, 0.2, 0.5, 1.2, 1.7) + 0.08 * (us > 1.7 ? K.jelly(us - 1.7, 2.4, 4) * sstep(1.7, 1.75, us) : 0); for (const k of 'LR') J['wheelF' + k].rotation.y = 0.45 * env(us, 0.1, 0.25, 1.4, 1.8); }
   if (anim === 'win') { const r = -0.42 * up - 0.03 * Math.sin(t * 14) * up + 0.05 * env(uw, 0.05, 0.2, 0.25, 0.4), c = Math.cos(r), s = Math.sin(r); J.all.rotation.x = r; J.all.position.set(0, RR - (RR * c + 0.85 * s), -0.85 - (RR * s - 0.85 * c)); } // up on the back wheels
   if (!p) return J;
-  drivePip(M, p, t, base, dt); const R = p.joints;
+  driveLad(M, p, t, base, dt); const R = p.joints;
   for (const [k, s] of [['L', -1], ['R', 1]]) { R['leg' + k].rotation.set(-1.45, 0, s * 0.06); R['shin' + k].rotation.x = 0.05; R['foot' + k].rotation.set(1.4, 0, 0); } // legs straight ahead under the cowl
   if (anim === 'idle') { R.head.rotation.z = 0.18 * tick(t); R.head.rotation.y = 0; }
   if (anim === 'taunt') { const k = env(ut, 0.1, 0.4, 1.9, 2.2); R.head.rotation.y += 0.75 * k; R.head.rotation.z += 0.1 * k * tick(t * 1.25); R.spine.rotation.y += 0.2 * k; }
@@ -53,18 +53,18 @@ export function poseRival(M, t, anim = 'idle', dt = 1 / 60) {
   return J;
 }
 export const mabel = () => makePerson({ head: HEADS.mabel, wear: OUTFITS.mabel, build: 0.95 });
-export function buildRival(o = {}, driver = mabel()) { const M = buildSprocket(o); if (driver) M.pip = seatPip(M, driver); return M; }
+export function buildRival(o = {}, driver = mabel()) { const M = buildSprocket(o); if (driver) M.lad = seatLad(M, driver); return M; }
 const animate = (g, t, { anim, dt }) => poseRival(g.userData.model, t, anim, dt), ANIMS = ['idle', 'drive', 'drift', 'taunt', 'spinout', 'win', 'bounced'];
 const KART = [
   { type: 'box', size: [1.56, 0.3, 0.35], pos: [0, 0.18, 1.35], bouncy: true, note: 'wide nose' }, { type: 'box', size: [1.84, 0.66, 0.7], pos: [0, 0, 0.85], bouncy: true, note: 'front wheels' },
   { type: 'box', size: [1.76, 0.54, 1.0], pos: [0, 0.18, 0], bouncy: true, note: 'slab and side pods' }, { type: 'box', size: [1.92, 0.8, 0.8], pos: [0, 0, -0.85], bouncy: true, note: 'back wheels' },
   { type: 'box', size: [1.45, 0.66, 0.36], pos: [0, 0.47, -1.29], bouncy: true, note: 'wing' }];
-const HIT = [...KART, { type: 'capsule', size: [0.58, 1.5], pos: [0, 0.54, -0.33], bouncy: true, note: 'the driver: landing on the helmet bounces Pip' }];
+const HIT = [...KART, { type: 'capsule', size: [0.58, 1.5], pos: [0, 0.54, -0.33], bouncy: true, note: 'the driver: landing on the helmet bounces Lad' }];
 export default {
   id: 'kart_rival', label: 'Kart Rival', family: 'Karts', old: 'kart_rival',
-  blurb: 'Metronome Mabel in Sprocket: a flat blue kart with a wide nose, white side pods and a white hoop wing. Mabel has Pip\'s body, a tidy bob, a blue racing top and a white helmet with one blue stripe.',
+  blurb: 'Metronome Mabel in Sprocket: a flat blue kart with a wide nose, white side pods and a white hoop wing. Mabel has Lad\'s body, a tidy bob, a blue racing top and a white helmet with one blue stripe.',
   build: (o) => buildRival(o).root, animate, anims: ANIMS, hitbox: HIT,
-  views: [{ label: 'Mabel driving' }, { label: 'Kart alone', build: (o) => buildRival(o, null).root, animate, anims: ['idle', 'drive', 'drift', 'bounced'], hitbox: KART }, { label: 'Driven by Pip', build: (o) => buildRival(o, makePip()).root, animate, anims: ANIMS, hitbox: HIT }],
+  views: [{ label: 'Mabel driving' }, { label: 'Kart alone', build: (o) => buildRival(o, null).root, animate, anims: ['idle', 'drive', 'drift', 'bounced'], hitbox: KART }, { label: 'Driven by Lad', build: (o) => buildRival(o, makeLad()).root, animate, anims: ANIMS, hitbox: HIT }],
   bounce: 'The slab squashes down on its wheels, the wheels splay, the wing flaps and the driver ducks.',
-  notes: `buildRival(opts, driver) seats anyone from makePerson or makePip; pass null for an empty kart. poseRival(M, t, anim, dt) moves kart and driver. Joints: all (spins and wheelies), body, wing, wheel, wheelFL/FR/RL/RR, seat; sockets gripL and gripR. idle ticks her head like a metronome. taunt is 2.4 s, spinout 2.6 s, win 2.4 s, bounced ${BOUNCE_LOOP} s.`,
+  notes: `buildRival(opts, driver) seats anyone from makePerson or makeLad; pass null for an empty kart. poseRival(M, t, anim, dt) moves kart and driver. Joints: all (spins and wheelies), body, wing, wheel, wheelFL/FR/RL/RR, seat; sockets gripL and gripR. idle ticks her head like a metronome. taunt is 2.4 s, spinout 2.6 s, win 2.4 s, bounced ${BOUNCE_LOOP} s.`,
 };
