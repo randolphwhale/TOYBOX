@@ -4,7 +4,7 @@
 // skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Lad <= ~1,500
 // tris for the body shapes). Raise DETAIL to regenerate rounder models without re-authoring (reversibility, ROADMAP 0.3).
 import { hairParts } from './ladHair.js';
-import { lassHair, skirt, figure, Fall, LassCloth, SLIM, TIGHTS } from './lass.js';
+import { lassHair, skirt, figure, Fall, LassCloth, SLIM, TIGHTS, TAILS } from './lass.js';
 import * as THREE from 'three';
 import { Limb } from './ladrig.js';
 
@@ -152,7 +152,7 @@ export function buildSuccessorLad(pm, M) {
   const ny = D.neck - D.hip - 0.015;
   pm.scarfRing = add(ring(ny, 0.165 * B, 0.158 * B, 0.074, 0.066, { rings: n(14), seg: n(7) }), M.scarf, ti);
   own('neck', pm.scarfRing); pm.scarfTail = new THREE.Group(); own('neck', pm.scarfTail); pm.scarfTail.position.set(0.03 * S, ny * S, -0.225 * B * S); torso.add(pm.scarfTail);
-  const tl = inner(pm.scarfTail);
+  const tl = inner(pm.scarfTail); if (lass) tl.scale.y *= TAILS;
   for (const [x, len] of [[0.03, 0.34], [-0.05, 0.26]]) {
     add(loft([[-len, 0.07, 0.016, 0, 3.4], [-len * 0.6, 0.068, 0.02, 0, 3.2], [-len * 0.2, 0.056, 0.026, 0, 2.6], [0.01, 0.04, 0.03]], { seg: n(8), rings: n(4) }), M.scarf, tl, { p: V3(x, 0, 0), r: [0.12, 0, x * 2] });
     add(loft([[-len - 0.004, 0.072, 0.018, 0, 3.4], [-len * 0.84, 0.071, 0.019, 0, 3.4]], { seg: n(8), rings: 1 }), M.badge, tl, { p: V3(x, len * 0.06, 0), r: [0.12, 0, x * 2] });
@@ -189,7 +189,7 @@ export function buildSuccessorLad(pm, M) {
   if (!lass) for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.075 * k0, n(7), n(6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8] });
   // (Lass's ears are under her hair)
   // hair: a whole head of it (ladHair.js). PlayerModel._applyLook shows the parts that suit what he wears on his head
-  pm.hair = {}; for (const { part, geo } of lass ? lassHair() : hairParts((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); if (lass) pm.cloth.falls.push(new Fall(m)); } // he starts in his bobble hat
+  pm.hair = {}; for (const { part, geo } of (lass ? lassHair : hairParts)((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); if (lass && part !== 'fringe') pm.cloth.falls.push(new Fall(m)); } // he starts in his bobble hat
   // beanie: tall dome tipping back, fat rolled cuff, white stripe, bobble on its own pivot
   const hat = (pm.hat = new THREE.Group()); own('hat', hat); hat.position.set(0, (D.head + 0.165 * k0) * S, -0.015 * S); hat.rotation.x = -0.17; head.add(hat);
   const hi = inner(hat);

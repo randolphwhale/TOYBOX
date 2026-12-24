@@ -12,11 +12,13 @@ const step = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t *
 // ---- her body: Lad's bean with a narrower waist than hips and a soft, simple bust. y is measured from the hips, in the model's own units
 const WAIST = 0.125, NIP = 0.33, CHEST = 0.05, BUST = [0.23, 0.092, 0.05]; // the bust: height, spread, depth
 const nip = (y) => { const up = step(WAIST, 0.25, y); return 1 - NIP * step(0.01, WAIST, y) * (1 - up) - CHEST * up; };
+const back = (y) => 1 - 0.2 * step(-0.06, 0.06, y) * (1 - step(0.24, 0.38, y)); // a slimmer small of the back
 const bust = (x, y, z) => { const r = Math.hypot(x, z) || 1, f = z / r; return f <= 0 ? 0 : BUST[2] * Math.exp(-(((y - BUST[0]) / BUST[1]) ** 2)) * step(0, 1, f); };
 export const SLIM = { arm: 0.86, hand: 0.92, foot: 0.9 }; // her sleeves, mittens and boots beside his; every garment for them follows
+export const TAILS = 0.45; // her scarf's ends are short enough to stay under her hair
 export const TIGHTS = 0xfff3e2; // between the skirt and her boots
 export function figure(geo, y0 = 0) { // fits any shape round the body to hers; y0 = how far its origin is above the hips
-  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = nip(y + y0); p.setXYZ(i, x * k, y, z * k + bust(x, y + y0, z)); }
+  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = nip(y + y0); p.setXYZ(i, x * k, y, z * k * (z < 0 ? back(y + y0) : 1) + bust(x, y + y0, z)); }
   p.needsUpdate = true; geo.computeVertexNormals(); return seam(geo);
 }
 // points that share a place share a normal too, unless they face different ways
@@ -32,7 +34,7 @@ function mesh(pos, idx) { const g = new THREE.BufferGeometry(); g.setAttribute('
 const BELL = [[0.045, 0.215], [0.02, 0.242], [-0.02, 0.276], [-0.06, 0.306], [-0.095, 0.326], [-0.105, 0.318], [-0.08, 0.298], [-0.02, 0.255], [0.02, 0.225]];
 export function skirt(seg = 20) {
   const pos = [], idx = [], W = BELL.length;
-  for (let i = 0; i <= seg; i++) { const a = (i % seg) / seg * Math.PI * 2; for (const [y, r] of BELL) pos.push(Math.sin(a) * r, y, Math.cos(a) * r * 0.95); }
+  for (let i = 0; i <= seg; i++) { const a = (i % seg) / seg * Math.PI * 2; for (const [y, r] of BELL) pos.push(Math.sin(a) * r, y, Math.cos(a) * r * (Math.cos(a) < 0 ? 0.78 + 0.11 * step(0.02, -0.05, y) : 0.95)); }
   for (let i = 0; i < seg; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j, b = a + W; idx.push(a, a + 1, b + 1, a, b + 1, b); }
   return seam(mesh(pos, idx));
 }
@@ -48,19 +50,24 @@ const HANG = -0.03, FRINGE = [ // parted on her left, with three broad locks swe
   [194, 0.135, 0.06], [199, 0.113, 0.055], [204, 0.1, 0.045], [209, 0.095, 0.025], [214, 0.105, -0.01],
   [214, 0.09, 0.055], [219, 0.055, 0.05], [225, 0.015, 0.045], [231, -0.015, 0.03], [238, -0.03],
 ];
-const BACK = [[0, -0.6], [9, -0.592], [17, -0.565, -0.01], [17, -0.535, 0.06], [25, -0.562, 0.04], [35, -0.56], [45, -0.53], [53, -0.485, -0.01], [53, -0.47, 0.06], [62, -0.497, 0.035], [72, -0.485], [84, -0.45], [95, -0.415], [105, -0.38], [113, -0.345], [118, -0.31], [122, -0.25]];
+const BACK = [ // the back and sides in layers, each lock ending in its own round tip and lying over the one behind it
+  [0, -0.6], [9, -0.59], [17, -0.525, -0.005], [17, -0.5, 0.08], [24, -0.56, 0.06], [33, -0.58, 0.02], [44, -0.55], [53, -0.46, -0.005],
+  [53, -0.44, 0.08], [60, -0.495, 0.06], [69, -0.515, 0.02], [78, -0.48], [86, -0.39, -0.005], [86, -0.37, 0.08], [93, -0.42, 0.05], [102, -0.43, 0.02], [112, -0.385], [118, -0.32], [122, -0.25]];
 const HEM = [...FRINGE.filter(([a]) => a >= 180).map(([a, ...h]) => [a - 360, ...h]), ...BACK.map(([a, y, l]) => [-a, y, l]).reverse(), ...BACK.slice(1), ...FRINGE.filter(([a]) => a <= 180)];
 const ROWS = [[0.13, 1.075], [0.27, 1.09], [0.41, 1.1], [0.55, 1.105], [0.68, 1.105], [0.8, 1.105], [0.91, 1.095], [1, 1.05]], IN = 3;
-const wide = (y) => 1 + 0.035 * step(-0.02, -0.22, y) - 0.2 * step(-0.2, -0.62, y); // a little fuller by the cheeks, drawn in towards the ends
+const wide = (y) => 1 + 0.06 * step(0.02, -0.2, y) - 0.2 * step(-0.26, -0.47, y) + 0.1 * step(-0.46, -0.58, y); // full by the cheeks, drawn in at the neck, the ends turning out
+// each lock is round: it swells between the two valleys beside it
+const LOCKS = [-122, -86, -53, -17, 17, 53, 86, 122];
+const swell = (a, y) => { const i = LOCKS.findIndex((b) => a < b); return i < 1 ? 0 : 0.105 * Math.sin((a - LOCKS[i - 1]) / (LOCKS[i] - LOCKS[i - 1]) * Math.PI) * step(0.3, -0.12, y); };
 function shell(pressed, low = -0.03) { // pressed: flat against the head down to the height `low`
   const pos = [0, 0.37 * (pressed ? 1.03 : 1.07), 0], idx = [], W = ROWS.length + IN, R = 0.37;
-  const at = (a, y, out) => { if (y >= HANG) return onHead(a, y, out); const p = onHead(a, HANG, out), k = wide(y); return p.set(p.x * k, y, p.z * k); };
+  const at = (a, y, o) => { const out = o > 1 ? o + swell(a, y) * (o - 1) * 10 : o; if (y >= HANG) return onHead(a, y, out); const p = onHead(a, HANG, out), k = wide(y); return p.set(p.x * k, y, p.z * k); };
   const column = ([a, hem, lift = 0]) => {
     const flatFrom = low + 0.15 * step(118, 150, Math.abs(a)); // the fringe keeps its shape below the brim
     const top = Math.acos(Math.max(hem, HANG) / R) * R, len = top + Math.max(0, HANG - hem);
     const put = (p) => pos.push(p.x, p.y, p.z);
     for (const [t, out] of ROWS) {
-      const s = t * len, y = s <= top + 1e-9 ? R * Math.cos(s / R) : HANG - (s - top), flat = pressed ? clamp((y - flatFrom) / 0.08, 0, 1) : 0, o = out + lift * clamp((t - 0.6) / 0.3, 0, 1);
+      const s = t * len, y = s <= top + 1e-9 ? R * Math.cos(s / R) : HANG - (s - top), flat = pressed ? clamp((y - flatFrom) / 0.08, 0, 1) : 0, o = out + lift * clamp((t - 0.35) / 0.45, 0, 1);
       put(at(a, y, o * (1 - flat) + Math.min(o, 1.032) * flat));
     }
     const o = ROWS[ROWS.length - 1][1]; // the underside: in from the hem, then up to the skull
@@ -79,7 +86,19 @@ function shell(pressed, low = -0.03) { // pressed: flat against the head down to
 }
 // The fringe lies close enough to go under every hat, so she has 'loose' (bare head), 'pressed' (any hat)
 // and 'tucked' (a helmet that comes down over the ears)
-export const lassHair = () => [{ part: 'loose', geo: shell(false) }, { part: 'pressed', geo: shell(true) }, { part: 'tucked', geo: shell(true, -0.24) }];
+export function lassHair(lock) { // lock(points, width, thickness): the same plump locks as Lad's fringe
+  const L = (w, th, ...p) => lock(p.map((c) => new V3(...c)), w, th);
+  // two locks frame her face and turn in under the cheeks (under a hat they start below its rim); three more are her bangs, swept over from the parting
+  const side = (hat) => [-1, 1].map((s) => L(0.13, 0.075, hat ? [s * 0.34, 0.05, 0.12] : [s * 0.33, 0.2, 0.12], [s * (hat ? 0.415 : 0.445), hat ? -0.05 : 0, 0.17], [s * 0.44, -0.16, 0.17], [s * 0.35, -0.33, 0.18]));
+  const bangs = [L(0.15, 0.06, [0.13, 0.33, 0.15], [0.03, 0.272, 0.32], [-0.17, 0.11, 0.41]), L(0.14, 0.055, [0.08, 0.34, 0.13], [-0.15, 0.265, 0.29], [-0.35, 0.075, 0.28]), L(0.13, 0.055, [0.14, 0.335, 0.14], [0.235, 0.255, 0.26], [0.365, 0.07, 0.25])];
+  return [{ part: 'loose', geo: join([shell(false), ...side()]) }, { part: 'pressed', geo: join([shell(true), ...side(true)]) }, { part: 'tucked', geo: shell(true, -0.24) }, { part: 'fringe', geo: join(bangs) }];
+}
+function join(list) {
+  const out = new THREE.BufferGeometry(), idx = []; let n = 0;
+  for (const g of list) { for (const i of g.index.array) idx.push(i + n); n += g.attributes.position.count; }
+  for (const [k, size] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(n * size); let o = 0; for (const g of list) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, size)); }
+  out.setIndex(idx); for (const g of list) g.dispose(); return out;
+}
 
 // ---- what hangs from her. Both bend their own points and only when something moved, like Lad's sleeves (ladrig.js)
 class Soft {

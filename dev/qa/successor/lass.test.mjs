@@ -20,7 +20,7 @@ for (const slot of SLOTS) for (const id in WARDROBE[slot]) {
 }
 ok('every garment goes on her and comes off without a trace', !wrong.length, wrong.join());
 { const shown = (wear) => { lass.setOutfit({ wear }); return lass.skirt.visible; }; ok('a long coat or trousers take the place of her skirt, a short top does not', !shown({ top: ['longcoat'] }) && !shown({ top: ['robe'] }) && !shown({ bottom: ['shorts'] }) && shown({ top: ['tee'] }) && shown({ hat: ['cap'] })); }
-{ const hair = (hat) => { lass.setOutfit({ wear: { hat } }); return Object.keys(lass.hair).filter((k) => lass.hair[k][0].visible).join(); }; ok('her hair follows the hat', hair(null) === 'loose' && hair(['cap']) === 'pressed' && hair(['plumehelmet']) === 'tucked', [hair(null), hair(['cap']), hair(['plumehelmet'])].join(' | ')); }
+{ const hair = (hat) => { lass.setOutfit({ wear: { hat } }); return Object.keys(lass.hair).filter((k) => lass.hair[k][0].visible).join(); }; ok('her hair follows the hat', hair(null) === 'loose,fringe' && hair(['cap']) === 'pressed' && hair(['plumehelmet']) === 'tucked', [hair(null), hair(['cap']), hair(['plumehelmet'])].join(' | ')); }
 
 { // through hard poses nothing flies off: every point of the skirt and hair stays near her
   lass.setOutfit(null); const far = [], v = new THREE.Vector3(), p = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null };
