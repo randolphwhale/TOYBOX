@@ -122,7 +122,7 @@ rule('texture', () => { // the terrain block, and land shapes that wear its text
       if (worst > 1.45) wrong('texture', d.id, `three times the size draws its pattern ${r2(worst)} times as large`);
     } catch (e) { wrong('texture', d.id, 'threw ' + e.message); } finally { mute.restore(); }
   }
-  if (whole && !land.includes('ground_slab')) wrong('texture', 'ground_slab', 'the terrain block was not measured'); log(`texture: ${land.length} terrain pieces (${land.join(', ')})`);
+  if (whole && !land.includes('terrain_block')) wrong('texture', 'terrain_block', 'the terrain block was not measured'); log(`texture: ${land.length} terrain pieces (${land.join(', ')})`);
 });
 
 // ---------------------------------------------------------------- rules that need the piece in a level

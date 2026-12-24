@@ -1,0 +1,41 @@
+{
+ "title": "Signs, shops and scenery",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Signs and shops",
+   "pieces": [
+    "signpost",
+    "home_noticeboard",
+    "vendor_stall"
+   ]
+  },
+  {
+   "label": "Farm and trade",
+   "pieces": [
+    "md_producer",
+    "md_seller",
+    "md_upgrade_station"
+   ]
+  },
+  {
+   "label": "Scenery",
+   "pieces": [
+    "lamp_post",
+    "fence",
+    "rock"
+   ]
+  }
+ ],
+ "labels": {
+  "signpost": "Signpost",
+  "home_noticeboard": "Noticeboard",
+  "vendor_stall": "Vendor Stall",
+  "md_producer": "Producer",
+  "md_seller": "Seller",
+  "md_upgrade_station": "Upgrade Station",
+  "lamp_post": "Lamp Post",
+  "fence": "Fence",
+  "rock": "Boulder"
+ }
+}

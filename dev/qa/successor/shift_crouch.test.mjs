@@ -16,7 +16,7 @@ const settle = () => until((s) => s.mode === 'play' && s.ground && !s.crouch && 
 const watch = () => ev(() => { window.__moves = []; const w = app.world; let was = ''; const tick = () => { const p = app.world?.player; if (p && p.state !== was) window.__moves.push(was = p.state); if (app.world === w) requestAnimationFrame(tick); }; tick(); });
 const place = (x, y, z) => ev((x, y, z) => { const p = app.world.player; p.teleport(new p.pos.constructor(x, y, z)); p.vel.set(0, 0, 0); window.__moves.length = 0; }, x, y, z);
 await ev(() => { try { app.editor.ui.modal?.close?.(); } catch (e) {} app.editor.replaceLevel({ version: 1, name: 'Tab', settings: { sky: 'day', killY: -30, timeLimit: 0 }, parts: [
-  { id: 'g', type: 'ground_slab', pos: [0, 0, 0], rot: 0, yaw: 0, scale: [12, 1, 12], props: {} }, { id: 'st', type: 'start', pos: [0, 1, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }, { id: 'b', type: 'block', pos: [4, 1, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }] }, 'tab'); app.editor.setSelection?.(['b']); document.activeElement?.blur?.(); });
+  { id: 'g', type: 'terrain_block', pos: [0, 0, 0], rot: 0, yaw: 0, scale: [12, 1, 12], props: {} }, { id: 'st', type: 'start', pos: [0, 1, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }, { id: 'b', type: 'block', pos: [4, 1, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }] }, 'tab'); app.editor.setSelection?.(['b']); document.activeElement?.blur?.(); });
 let s = await st(); const parts = s.parts, sel = s.sel; ok(sel === 1, 'a piece is selected in the editor', s);
 
 // the Tab that starts play, still held

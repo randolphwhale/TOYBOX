@@ -32,7 +32,7 @@ export function ladView(canvas, { from = null, yaw = 0.35, who = from?.who } = {
   let raf = 0, last = 0, drag = null, jump = 0, w = 0, h = 0, goal = yaw; p.yaw = yaw;
   const frame = (now) => {
     raf = requestAnimationFrame(frame); const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60); last = now;
-    if (canvas.clientWidth !== w || canvas.clientHeight !== h) { w = canvas.clientWidth; h = canvas.clientHeight; if (w && h) { r.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1)); r.setSize(w, h, false); cam.aspect = w / h; const d = Math.max(5.6, 3.95 / cam.aspect); cam.position.set(0, 1.45, d); cam.lookAt(0, 0.98, 0); cam.updateProjectionMatrix(); } }
+    if (canvas.clientWidth !== w || canvas.clientHeight !== h) { w = canvas.clientWidth; h = canvas.clientHeight; if (w && h) { r.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1)); r.setSize(w, h, false); cam.aspect = w / h; const d = Math.max(6.3, 4.1 / cam.aspect); cam.position.set(0, 1.6, d); cam.lookAt(0, 1.14, 0); /* the tallest hat fits */ cam.updateProjectionMatrix(); } }
     if (!w || !h) return; if (!drag) p.yaw += (goal - p.yaw) * (1 - Math.exp(-dt * 9)); p.stateTime += dt;
     if (jump > 0) { jump = Math.max(0, jump - dt); const k = 1 - jump / 0.45; p.pos.y = Math.sin(k * Math.PI) * 0.3; p.vel.y = Math.cos(k * Math.PI) * 4; p.state = jump ? 'jump' : 'idle'; p.grounded = !jump; if (!jump) { p.pos.y = p.vel.y = 0; p.stateTime = 0; model.squash(0.86); } }
     try { model.update(dt, p); r.render(scene, cam); } catch (e) { cancelAnimationFrame(raf); console.error('[lad view]', e); }

@@ -14,7 +14,7 @@ import { kit } from '../../gfx/meshkit.js';
 
 let pid = 0;
 const P = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: 'mv' + pid++, type, pos, rot: 0, yaw: 0, scale, props });
-const slab = (x, z, w, d, top = 0, h = 1) => P('ground_slab', [x, top - h, z], [w / 8, h, d / 8]);
+const slab = (x, z, w, d, top = 0, h = 1) => P('terrain_block', [x, top - h, z], [w / 8, h, d / 8]);
 // Lad starts at z = 0 and goes toward +z (to the right in the side view)
 const SETS = {
   flat: () => [slab(0, 34, 8, 120)],

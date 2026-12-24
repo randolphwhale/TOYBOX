@@ -77,4 +77,13 @@ ok('Lectern: blank pages, solid, and the page lifts when there is something to r
 ok('glow paint works in the game');
 
 for (const [def, count] of [[spring, 4], [door, 2], [lectern, 2]]) assert.equal(def.palette.length, count);
+// ---- Noticeboard: blank papers, a roof to stand on, a gap under the cork, its own colours
+{ const def = registry.getDef('village_noticeboard'), old = registry.getDef('home_noticeboard'); assert(!registry.isLegacy('village_noticeboard') && registry.isLegacy('home_noticeboard'));
+  assert.deepEqual(Object.keys(def.props), Object.keys(old.props), 'it keeps every setting of the legacy board');
+  for (const s of [0.5, 1, 3]) { const p = part(def, {}, [s, s, s]), b = sized(def, p); near(b.max.y, 2.34 * s, 0.05 * s, 'height'); near(b.max.x - b.min.x, 2.42 * s, 0.06 * s, 'width');
+    const w = mkWorld([...flat(), P('village_noticeboard', [0, 0, 0], { scale: [s, s, s] })], [0, 0.05, -6 * s], 0); w.settle(5); drop(w.p, 0.02, 2.34 * s + 1, 0); let top = Infinity; w.run(60, (f, q) => { top = Math.min(top, q.pos.y); }); assert(top > 1.3 * s, `size ${s}: he fell through the roof to ${top}`); }
+  node(def.buildMesh(part(def), kit), 'note').traverse((o) => { if (o.isMesh) assert(!o.material.map, 'nothing is drawn on the paper'); });
+  const blue = []; def.buildMesh(part(def, { $look: { palette: { roof: '#3366ff' } } }), kit).traverse((o) => { if (o.isMesh) blue.push(o.material.color.getHexString()); }); assert(blue.includes('3366ff'), 'the pins and roof can be another colour');
+  ok('Noticeboard: legacy one beside it, blank papers, solid roof at three sizes, colours'); }
+
 console.log(`PASS approved models: ${n} groups`); process.exit(0);

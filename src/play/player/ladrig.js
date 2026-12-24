@@ -25,6 +25,7 @@ function chordTable() {
   return { len, ang };
 }
 const CH = chordTable();
+const SOFT0 = 0.8, SOFT1 = 1.1, HAIR = (3 / 40) * MAX_BEND, SOFT_BEND = (() => { let i = 3; while (CH.len[i + 1] > SOFT0) i++; return ((i + (CH.len[i] - SOFT0) / (CH.len[i] - CH.len[i + 1])) / 40) * MAX_BEND; })();
 
 export class Limb {
   // geo: a tube along -Y in the pivot's space (y 0 = joint, y -length = wrist / ankle); end: the hand or boot group
@@ -85,16 +86,17 @@ export class Limb {
 
 // ---- reaching: turn the joint and bend the limb so its end lands on `target` (pivot space, relative to the joint). `pole` is
 // where the elbow or knee should point. Short reaches fold the limb; long ones stretch it, evenly, like rubber.
-// `bow` 0..1 stretches a long reach further and bends it, so the arm goes round something (his own head) instead of through it.
 const _t = new V3(), _p = new V3(), _u = new V3(), _e = new V3(), _w = new V3(), _tw = new V3(), _X = new V3(1, 0, 0);
 const _ma = new THREE.Matrix4(), _mb = new THREE.Matrix4();
-export function reach(limb, target, pole, out, bow = 0) {
+export function reach(limb, target, pole, out) {
   const d = Math.max(1e-4, target.length());
-  const L = limb.length * (1 + bow * Math.max(0, (d / limb.length) * 1.22 - 1));
+  const L = limb.length;
   let r = d / L, bend = 0, ang = 0, stretch = 1;
   const { len, ang: an } = CH;
-  // a hair of bend is kept near full reach so the limb never snaps straight
-  if (r >= len[3]) { stretch = r / len[3]; bend = (3 / 40) * MAX_BEND; ang = an[3]; }
+  // Nearly straight, the elbow of a fixed-length arm snaps open or shut for a tiny change of distance. So the last part of the way
+  // is shared: it opens evenly while the limb gives a few percent. A hair of bend always stays.
+  const at = (B) => { const x = Math.min(39.999, (B / MAX_BEND) * 40), i = x | 0, f = x - i; ang = an[i] + (an[i + 1] - an[i]) * f; return len[i] + (len[i + 1] - len[i]) * f; };
+  if (r > SOFT0) { bend = SOFT_BEND + (HAIR - SOFT_BEND) * Math.min(1, (r - SOFT0) / (SOFT1 - SOFT0)); stretch = r / at(bend); }
   else {
     let i = 3; while (i < 39 && len[i + 1] > r) i++;
     if (len[i + 1] > r) { bend = MAX_BEND; ang = an[40]; stretch = r / len[40]; }
@@ -108,6 +110,6 @@ export function reach(limb, target, pole, out, bow = 0) {
   _p.copy(pole).addScaledVector(_t, -pole.dot(_t)); if (_p.lengthSq() < 1e-6) _p.copy(_X).addScaledVector(_t, -_t.x); _p.normalize();
   _tw.crossVectors(_t, _p);
   _ma.makeBasis(_t, _p, _tw); _mb.makeBasis(_u, _e, _w).transpose();
-  out.q.setFromRotationMatrix(_ma.multiply(_mb)); out.bend = bend; out.stretch = stretch * (L / limb.length);
+  out.q.setFromRotationMatrix(_ma.multiply(_mb)); out.bend = bend; out.stretch = stretch;
   return out;
 }

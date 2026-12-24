@@ -38,6 +38,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Every model has **its own worker with no other piece to do**, spread over several threads. One worker with a long list rushes and skimps, and w sees it. Heavy token use is fine with w. A second worker who did not build it judges it before w sees it. [by eye]
 - [ ] If Lad can wear, hold or ride it, that state has its own model work: a powerup on the ground and the same powerup on Lad are two jobs. [by eye]
 - [ ] It looks right from every side, undersides included, and in both Handheld and Console looks. [check: works, by eye]
+- [ ] Look at it in the running game from a slant, not only in the gallery: thin sheets close to a surface can sink into it there. *(ours)* [by eye]
+- [ ] Look at the look-around pictures yourself: a check that passes does not prove there was something in them. *(ours)* [by eye]
 - [ ] Before w sees a model, someone looks at **every version of it from all around, low and high, and through its whole movement**: nothing torn by its own parts cutting through each other, no slivers, no dark gaps, holes or faces turned the wrong way. `node dev/remodel/spin.mjs <id> --every` makes the pictures and finds holes, turned faces and flickering overlaps by itself; only an eye finds the rest. *(w on the bushes: "Can't you see how every one looks glitchy?")* [check: modelSpin, by eye]
 - [ ] **Small overlaps between models are fine**, such as Lad's hat going a little through a bed. Do not change a design, a pose or Lad to avoid them. Fix only what looks broken: holes, flicker, torn slivers, or an overlap that spoils the shape. *(w: "we're not going for 'models never cut through each other' which is not true of any game, ever")* [by eye]
 - [ ] Large plain areas behind the level, such as the sky's ground, are one solid colour with no pattern. *(w: "I don't like the pattern.")* [by eye]
@@ -53,6 +55,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] When it is resized, choose for this piece what looks right: parts that repeat (the posts of a fence) or parts that grow with it. There is no general rule. *(ours)* [by eye]
 - [ ] A closed shape is one skin, or its parts share their edge points exactly. The pixel view shows the smallest gap as a dot. *(ours)* [by eye]
 - [ ] **Terrain in every look, before w sees it.** Any change to terrain, or a new land shape, look, size or colour: add it to `dev/terrain/cases.mjs`, run `node dev/terrain/sheet.mjs` and look at every picture, bare ground included. A painting made for sides never lies on a face that points up or down: that face is a plain cut (`cut` in `terrainMaterial`). *(w: "You need to catch these things")* [check: terrainLooks, by eye]
+- [ ] **Nothing slides over the ground.** On land that moves or turns, the painting, tint and blades stay put on the piece. No light on grass comes and goes with the camera: no patches and no glints. Watch it on a turning planet. [by eye]
 - [ ] A meadow land shape with earth sides offers the terrain block's looks: Covered, Stepped and Strata. *(w said this of the cone)* [by eye]
 - [ ] **The terrain block only**, and land shapes that wear its texture: the texture never squeezes or stretches when resized. Its pattern has a fixed size in the world. On any other piece the painted pattern may grow with it: same marks, same places, crisp edges, as on the trees, Acorn, Log and Donut. *(w corrected us for making this a rule for every piece: "I never made any such rule.")* [check: texture, terrainScale, planets]
 - [ ] Large surfaces show no repeating pattern. [by eye]
@@ -92,7 +95,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 5. Planets and gravity
 
 - [ ] Decide whether it can be a planet. Only plain solid land can. Anything bouncy, one-way, climbable or otherwise special cannot. [check: planet, planets]
-- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior, and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
+- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (for now: w wants arches, tunnels, loops and half-pipes in later, but never buildings), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
 - [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull. [check: planet]
 - [ ] A piece that can float has a visible, solid underside. [check: solid, by eye]
 - [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. *(planned: the gravity research decides the form)* [check: planets]
@@ -147,11 +150,15 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If Lad can carry it, check it small and large: both mittens touch it, it stays out of his face and never goes into a wall. Long round things lie across his chest. *(ours)* [check: carry, by eye]
 - [ ] If Lad wears it on his head or face, it is fitted through `headFit` (`src/play/player/ladkit.js`). Look at it on Lad from the front, side and back. *(ours)* [by eye]
 - [ ] Anything Lad wears rests on his head or back and stays off the ground. *(ours)* [check: costume_fit, by eye]
+- [ ] A garment is looked at together with every other garment it can be worn with. A loose top sets `over`, so trousers and straps stay under it. *(ours)* [check: lad_wear, by eye]
+- [ ] A hat, old or new, leaves both of Lad's eyes free, unless it is a helmet that covers the whole face. *(ours)* [check: lad_wear]
+- [ ] No hair, ear or forehead comes through a hat, on any head, from any side. *(ours, from w's note on the Baker)* [check: hat_fit]
 - [ ] A piece that reacts to being hit by Lad reads `strikeBtn(input)` from `src/input/strike.js`, not `input.attack`. *(ours)* [check: strike]
 - [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench. [by eye]
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes). [by eye]
 - [ ] If it depends on days, time or weather, it uses `ctx.sky` and the shared schedule words, never its own counter (`docs/successor/SKY.md`). *(ours)* [check: sky, by eye]
 - [ ] If it can be read, its text, look and whether it is readable are the maker's choice. [check: furniture, by eye]
+- [ ] Papers, notes and open books on a piece are blank unless the maker writes on them. *(ours, from w's notes on the Lectern and the Noticeboard)* [by eye]
 - [ ] Anything that changes what Lad can do (hearts, movement, moves, stats) goes through `ctx.effects` (`src/play/effects.js`) with its own source name, or `game.addHeart()` for a heart container he keeps. Taking it away gives back exactly what it gave. *(ours)* [check: effects, by eye]
 - [ ] Anything timed in play counts game time, never `setTimeout` or the wall clock, so pausing or sleep does not use it up. *(ours)* [check: timers, by eye]
 - [ ] Whatever the piece makes, it frees: playing a level ten times leaves no extra shapes or textures. *(ours)* [check: longrun, by eye]
@@ -164,10 +171,13 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Anything that adds or changes a move of Lad's works with the moves menu: it can be switched on or off, and adjusted, at every level the menu supports. [check: moves_menu, moveset]
 - [ ] An air move asks `player.canFollow(next, standardAnswer)` and is listed in `FOLLOW_NEXT` / `FOLLOW_FROM`. A new move has a label, group and how-to in `src/play/player/moveset.js` and a show in `src/editor/moves/stage.js`. A move taught by a rule uses `setMove(name, on, { rule: true })`. *(ours)* [check: moveset, by eye]
 - [ ] Picking something up is never a downgrade. Holding a weapon does not take away the spin. [check: spin31, by eye]
-- [ ] What Lad carries is hugged in front of his chest, with both mittens touching it. Never overhead. [check: carry]
+- [ ] What Lad carries is hugged in front of his chest, with both mittens touching it. Never overhead. At a wall the load touches first and he stops behind it; over steps, up slopes and on a mount he lifts it higher, still in front. [check: carry]
 - [ ] An attack looks like an attack, and **its effect shows its reach**: the swoosh covers what it hits. [check: run_punch, by eye]
 - [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Lad. [check: lad_anim, by eye]
 - [ ] A hand or foot that holds something stays on its hold until it moves to the next one, on moving supports too. *(ours)* [check: lad_anim, by eye]
+- [ ] Lad's arms and legs keep close to their natural length, 1.4 times at most. Out of reach, his body moves closer or the hold slips. Only a punch stretches. *(w: "his arms freakishly distort")* [check: limb_length]
+- [ ] When Lad goes round or along something, each hand and boot keeps to its own side of his body. *(ours)* [check: climb_around]
+- [ ] Anything Lad can hold: try it enlarged too, and move on it in every direction the controls allow. Hands and feet stay on its surface. *(ours)* [check: climb_around, by eye]
 - [ ] A move reads from behind, where the game camera is. Lad's body and big head hide whatever happens on the middle line. *(ours)* [by eye]
 - [ ] Look at a move in both directions, and at its start and stop: climbing down, not only up. *(w: "climbing down looks buggy")* [check: climb_down, by eye]
 - [ ] Film a new animation of Lad's from at least three angles with `dev/lad` and look at the frames. A mesh whose vertices change every frame sets `userData.noBatch`. *(ours)* [by eye]
@@ -191,9 +201,11 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 12. Proposed, waiting for w
 
-Not rules yet. They come from details of the settings report that w has not ruled on (2026-12-23). Follow them where it costs nothing, and do not present them to w as decided.
+Not rules yet. The first comes from the settings report, which w has not ruled on in detail. The others are w's ideas whose designs are not approved yet. Follow them where it costs nothing, and do not present them to w as decided.
 
 - [ ] One idea has one display. [by eye]
+- [ ] Checkpoints and endings share one visual language: black and white checks on whatever ends a level or race, red and white checks on checkpoints. *(w asked for this, with a "maybe" about the red. The designs wait for w.)* [by eye]
+- [ ] All fire takes one approved flame as its baseline, with room for variation. *(w asked for this. The flame waits for w.)* [by eye]
 
 ## 13. Finishing
 

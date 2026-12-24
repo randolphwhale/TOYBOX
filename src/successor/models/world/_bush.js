@@ -35,3 +35,12 @@ export const rows = (n, o = 0, top = 5) => [{ from: 0, to: 56, n: top, turn: o, 
 export const BUSH = [{ at: [0, 0.34, 0], r: [0.56, 0.62, 0.54], rows: rows(6, 0, 6) }, { at: [-0.62, 0.2, 0], r: [0.38, 0.4, 0.38], rows: rows(6, 0.25) }, { at: [0.62, 0.2, 0], r: [0.38, 0.4, 0.38], rows: rows(6, -0.25) }];
 // colours.leaf: (THREE.Color) -> THREE.Color, applied to every shade. Leave out for the design's own.
 export function buildBush({ colours } = {}) { const m = new Model(); grow(m, m.node('crown'), BUSH, colours?.leaf); return m.done({ ao: 0 }); }
+// A thick bush to hide in: a tall mound with a smaller one at each corner, so it looks the same from every side. w, h, d in metres:
+// a bigger one grows more leaves, never bigger ones, and a long one grows more tall mounds in a line.
+const skirt = (r, o = 0) => { const N = Math.max(3, Math.round(r * 3.6)), s = 102 / N, n = Math.max(5, Math.round(r * TAU / 0.76)); // rows, degrees between them, leaves in a row
+  return Array.from({ length: N }, (_, i) => { const last = i === N - 1, c = Math.sin(Math.min(90, (i + 0.8) * s) * D); return { from: i * s, to: last ? 126 : (i + 1.68) * s, n: Math.max(5, Math.round(n * c)), turn: o + (i % 2) * 0.5, lift: last ? 0.01 : 0.1, puff: last ? 0.08 : 0.1, ...(last ? { hem: false, notch: 0.1 } : {}) }; }); };
+export const hideout = ({ w = 2.2, h = 1.6, d = 2.2 } = {}) => { const k = Math.min(w, d), c = 0.35 * k, s = 0.21 * k, many = 1 + Math.round((Math.max(w, d) / k - 1) * 1.7), along = d > w ? 2 : 0, L = Math.max(w, d) / 2 - 0.45 * k, out = [];
+  for (let i = 0; i < many; i++) { const at = [0, h * 0.31, 0]; at[along] = many > 1 ? L * (i / (many - 1) * 2 - 1) : 0; out.push({ at, r: [c, h * 0.62, c], rows: skirt(c, i * 0.25) }); }
+  for (const x of [-1, 1]) for (const z of [-1, 1]) out.push({ at: [x * (w / 2 - s - 0.1), h * 0.165, z * (d / 2 - s - 0.1)], r: [s, h * 0.32, s], rows: skirt(s, 0.12 * x * z) });
+  return out; };
+export function buildHideout({ w, h, d, colours } = {}) { const m = new Model(); grow(m, m.node('crown'), hideout({ w, h, d }), colours?.leaf); return m.done({ ao: 0 }); }

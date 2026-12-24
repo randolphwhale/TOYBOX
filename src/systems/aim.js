@@ -8,7 +8,7 @@
 //      semi-implicit Euler integration ProjectileEntity uses, so the simulated arc passes through the point);
 //   3. optional, subtle aim assist (Two Hands scheme default, off for keys + mouse; controls option `aimAssist`);
 //   4. crosshair feedback: hot (enemy under it / assisted), blocked marker (the muzzle line is obstructed before the target),
-//      hit / kill markers (ProjectileEntity -> markHit), all positioned by reticle().
+//      hit marker (ProjectileEntity -> markHit; a kill shows none), all positioned by reticle().
 //
 // getAim(ctx) -> the service (one per ctx; also merged into ctx.aim, keeping ctx.aim.active / yaw used by the camera):
 //   aiming()                               true while the hero aims (loadout aim / ctx.aim.active / camera aim mode)

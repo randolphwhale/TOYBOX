@@ -5,7 +5,7 @@
 // const undress = dressLad(pm, wear, skin)   PlayerModel._applyLook calls it; undress() takes everything off again.
 import * as THREE from 'three';
 import { figure, hangs, SLIM, CUT } from './lass.js';
-import { WARDROBE } from '../../successor/models/wardrobe/index.js';
+import { WARDROBE, together } from '../../successor/models/wardrobe/index.js';
 
 export const SLOTS = ['hat', 'face', 'neck', 'top', 'back', 'hands', 'bottom', 'shoes'];
 // his own clothes, and which colours of the model each one is
@@ -14,6 +14,12 @@ const LASS_OWN = { ...OWN, bottom: ['bellskirt', 'shorts'] }, ownOf = (who) => (
 const BARE = { top: ['tee'], shoes: ['barefoot'], hands: ['mittens'], bottom: ['shorts'] }; // with nothing on: the plain clothes underneath, bare feet and hands
 const S = 1.25, SKIN = '#ffcf9e', hex = (c) => new THREE.Color(c).getHex(), D = { hip: 0.345, neck: 0.755, shX: 0.205, shY: 0.655, a1: 0.11, a2: 0.1, hipX: 0.128, t1: 0.11, ankle: 0.115, head: 0.35 };
 
+// the name of 'hat:cap' or 'outfit:knight' in a sentence. Outfits have their names in the level: `outfits` = settings.wardrobe.outfits
+export function clothesName(key, outfits = null) {
+  const [slot, ...rest] = String(key ?? '').split(':'), id = rest.join(':'); if (!id) return '?';
+  if (slot === 'outfit') return 'the outfit \u201c' + (outfits?.[id]?.name || id) + '\u201d';
+  const g = WARDROBE[slot]?.[id]; return g ? 'the ' + g.label.toLowerCase() : id;
+}
 export const garmentOf = (slot, v) => WARDROBE[slot]?.[Array.isArray(v) ? v[0] : v] || null;
 // what is worn, tidied: only slots and garments there are. Anything else keeps his own
 export function cleanWear(w) {
@@ -65,6 +71,7 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
       return mesh;
     },
   };
+  together(P, { top: garmentOf('top', wear.top), neck: wear.neck || (wear.neck === undefined && pm.scarfRing.visible) });
   for (slot of SLOTS) {
     let v = wear[slot]; if (isOwn(slot, v, pm.who)) continue;
     for (const o of parts[slot] || []) if (o.visible) { o.visible = false; hidden.push(o); }

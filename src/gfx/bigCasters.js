@@ -1,13 +1,13 @@
 // Planets and other round land can be far wider than the sharp shadow box round Lad, and a shadow must never be cut off along the
 // box's edge. This lists the big ones, so that environment.js can widen the box while one is near.
-import { canBePlanet } from '../play/surfaceMoon.js';
+import { canBePlanet, isPlanetoid } from '../play/surfaceMoon.js';
 
 const LEAST = 9; // metres from the middle to the outside; anything smaller fits the usual box
 // things: [{part, def, pos}] -> [{x, y, z, r}], r = radius of a ball round the whole piece
 export function bigCasters(things) {
   const out = [];
   for (const { part, def, pos } of things) {
-    if (!part || !def?.size || !(def.planetKind || part.type === 'gravity_planet' || (part.props?.planet && canBePlanet(part.props)))) continue;
+    if (!part || !def?.size || !(def.planetKind || isPlanetoid(part.type) || (part.props?.planet && canBePlanet(part.props)))) continue;
     const s = [].concat(part.scale ?? 1), [w, h, d] = def.size.map((v, i) => v * Math.abs(+(s[i] ?? s[0]) || 1)), r = Math.hypot(w, h, d) / 2;
     if (r < LEAST) continue;
     const p = Array.isArray(pos) ? pos : [pos.x, pos.y, pos.z]; out.push({ x: p[0], y: p[1] + h / 2, z: p[2], r });

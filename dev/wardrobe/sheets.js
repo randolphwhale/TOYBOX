@@ -29,7 +29,7 @@ const LISTS = {
   suits: () => Object.values(SUITS).map((s) => [s.label, (m) => m.setSuit(s.id)]),
 };
 window.sheet = async ({ kind, cols = 8, who = 'lad' }) => {
-  if (/costumes/.test(kind)) await registry.ensureAll();
+  if (/costumes|suits/.test(kind)) await registry.ensureAll();
   const list = LISTS[kind](), rows = Math.ceil(list.length / cols), c = document.createElement('canvas'); c.width = cols * W; c.height = rows * (H + LAB);
   const g = c.getContext('2d'); g.fillStyle = '#fffaf0'; g.fillRect(0, 0, c.width, c.height); g.font = '700 20px system-ui, sans-serif'; g.textAlign = 'center'; const bad = [];
   list.forEach(([label, dress, yaw = 0.45, state], i) => {
