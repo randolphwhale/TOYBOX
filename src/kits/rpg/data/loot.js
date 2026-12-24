@@ -1,7 +1,7 @@
 // W3-08 RPG layer: loot tables (cards_home_rpg 4.4).
 // table = { rolls, entries:[{give, w, n:[min,max], lvl:[a,b]?}], guaranteed?:[entry], pity?: N }
 //   give: a consumable / key item id | 'gear:<weaponId>' | 'gear:@<franchise>' (a random weapon of that franchise) |
-//         'gear:@any' | 'wear:<wearableId>' | 'wear:@hat|@boots|@charm|@outfit|@any' | 'sparks' | 'xp' | 'table:<name>' | 'nothing'
+//         'gear:@any' | 'wear:<wearableId>' | 'wear:@hat|@boots|@charm|@outfit|@any' | 'clothes:<slot>:<garment>' or 'clothes:outfit:<id>' (for his wardrobe) | 'sparks' | 'xp' | 'table:<name>' | 'nothing'
 // Level tables: level.ext.rpg.loot[name] (maker-made, same shape). Built-in: 16 franchise common + 16 franchise elite tables,
 // boss, pantry, toolbox, potions, treasure_s / treasure_m / treasure_l (39). rollLoot() resolves nesting (depth 4).
 import { FRANCHISE_IDS } from '../../../core/constants.js';
@@ -67,6 +67,7 @@ export function rollLoot(name, o = {}) {
     if (give === 'nothing') return;
     if (give === 'sparks') { out.push({ kind: 'sparks', n: Math.round(n * (1 + (o.luck || 0) * 0.01)) }); return; }
     if (give === 'xp') { out.push({ kind: 'xp', n }); return; }
+    if (/^clothes:\w+:[\w-]+$/.test(give)) { out.push({ kind: 'clothes', key: give.slice(8), colours: e.colours || null }); return; } // ordinary clothes for his wardrobe
     if (give.startsWith('table:')) { if (depth < 4) roll(lootTable(give.slice(6), o.ext), depth + 1, give.slice(6)); return; }
     const lvl = Array.isArray(e.lvl) ? e.lvl[0] + rng() * (e.lvl[1] - e.lvl[0]) : (o.level || 1);
     if (give.startsWith('gear:')) {
