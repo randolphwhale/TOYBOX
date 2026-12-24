@@ -15,6 +15,7 @@ import { Pane, grid } from './handheld/pane.js';
 import { C, fill, rr, drawKey, keyWidth } from './handheld/style.js';
 import { dome, pom, brim, cloth, band, button as wool, slider } from './handheld/clothes.js';
 import { drawText, textWidth, fitText } from './handheld/letters.js';
+import { movePicture, PIC } from './handheld/movePictures.js';
 
 // The pause menu: Lad's hat on a cloth with a few short pages, drawn on the picture's own pixels (ui/handheld/clothes.js).
 //   new PauseOverlay(uiRoot, {onResume, onRestart, onExit, getApp?, exitLabel?}); show(); hide();
@@ -35,6 +36,8 @@ const FOOT_KEYS = [['Move', ['up', 'left', 'down', 'right'], ''], ['Run', ['run'
 const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['left', 'right'], '/'], ['Hop / rise', ['jump']], ['Special / descend', ['crouch']], ['Use / fire', ['attack']],
   ['Trick', ['trick']], ['Horn', ['whistle']], ['Look back', ['lookBack']], ['Get out', ['action']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
   ['Zoom', ['zoomIn', 'zoomOut'], '/'], ['Retry (hold)', ['respawn'], '', 'global'], ['Editor', ['backToEditor'], '', 'global']];
+// the picture of the move a line stands for, the same as everywhere else (ui/handheld/movePictures.js); lines that are no move have none
+const MOVE_OF = { foot: { run: 'run', jump: 'jump', crouch: 'groundPound', spin: 'spin', attack: 'punch' }, swim: { jump: 'waterJump', spin: 'swimDash' }, climb: { jump: 'climbLeap' } }, PICS = 24;
 const FAMILY_NAME = { km: 'Keys + mouse', th: 'Two hands on keys', pad: 'Gamepad' };
 const TITLES = { main: 'Paused', options: 'Options', sound: 'Sound', extras: 'Extras', muts: 'Mutators' }, PARENT = { options: 'main', extras: 'main', sound: 'options', moves: 'options', muts: 'extras' };
 export class PauseOverlay {
@@ -188,7 +191,7 @@ export class PauseOverlay {
       const one = acts.length === 4 && acts[0].startsWith('look') && fam !== 'th' && getBindings().scheme !== 'th';
       const infos = run ? [glyphInfo('up', { context: c })] : (one ? ['lookLeft'] : acts).map((a) => glyphInfo(a, { context: c }));
       const keys = infos.filter((x, i) => !i || x.label !== infos[i - 1].label); // a stick or the mouse is named once
-      return { label: label === 'Editor' && this.handlers.exitLabel && /Attic/.test(this.handlers.exitLabel()) ? 'Attic' : label, keys, join, twice: run };
+      return { label: label === 'Editor' && this.handlers.exitLabel && /Attic/.test(this.handlers.exitLabel()) ? 'Attic' : label, keys, join, twice: run, pic: MOVE_OF[c]?.[acts[0]] || '' };
     });
     this.movesTitle = guide?.title || (ctx === 'vehicle' ? 'Riding' : 'On foot'); this.keysHead.textContent = `${this.movesTitle} · ${FAMILY_NAME[fam] || ''}`;
     this.keys.replaceChildren(...this.moves.map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.keys.map((k) => k.label).join(m.join ? ` ${m.join} ` : ' ') + (m.twice ? ' ×2' : ''))))); this._msig = this.keys.textContent;
@@ -216,7 +219,7 @@ export class PauseOverlay {
   // ---- the drawing. Everything is placed in units (one pixel of the picture); a page too tall for a small window is drawn smaller
   _plan(G) {
     const moves = this.page === 'moves', rows = this.navRows, n = rows.length, two = rows.some((r) => r.length > 1), list = moves ? Math.ceil(this.moves.length / 2) * 23 + 8 : 0;
-    const colW = two ? 212 : moves ? 476 : Math.min(300, Math.max(214, ...rows.map(([b]) => Math.ceil(textWidth(b.label, { size: 1.3 })) + 36 + (b.o.on ? 26 : 0) + (b.o.level ? 90 : 0)))), w = two ? colW * 2 + 12 : colW, small = n > 5 || moves, hat = small ? 44 : 60, top = hat + 38, pitch = moves ? 32 : Math.max(26, Math.min(38, Math.floor((G.H - top - 44) / n)));
+    const colW = two ? 212 : moves ? 476 + PICS * 2 : Math.min(300, Math.max(214, ...rows.map(([b]) => Math.ceil(textWidth(b.label, { size: 1.3 })) + 36 + (b.o.on ? 26 : 0) + (b.o.level ? 90 : 0)))), w = two ? colW * 2 + 12 : colW, small = n > 5 || moves, hat = small ? 44 : 60, top = hat + 38, pitch = moves ? 32 : Math.max(26, Math.min(38, Math.floor((G.H - top - 44) / n)));
     const height = 26 + list + n * pitch + 6, total = top + height + 12, k = Math.min(1, G.H / total, G.W / (w + 34)), x = Math.round((G.W / k - w) / 2), y = Math.round(Math.max(0, (G.H / k - total) / 2)) + top;
     return { moves, rows, two, list, colW, w, hat, pitch, height, k, x, y, size: pitch >= 34 && !two ? 1.3 : pitch >= 30 ? 1.2 : 1.1, at: (r, c) => ({ x: x + c * (colW + 12), y: y + 24 + list + r * pitch }) };
   }
@@ -246,7 +249,7 @@ export class PauseOverlay {
     const half = Math.ceil(this.moves.length / 2), col = w / 2;
     this.moves.forEach((m, i) => {
       const cx = x + (i < half ? 0 : col), Y = y + (i % half) * 23, extra = m.twice ? textWidth('×2') + 4 : 0, jw = m.join ? textWidth(m.join) + 4 : 0; let kx = cx + col - 14 - extra - m.keys.reduce((s, k, j) => s + keyWidth(k) + (j ? 2 + jw : 0), 0);
-      drawText(g, fitText(m.label, kx - cx - 22), cx + 16, Y + 3, { color: C.ink }); if (m.twice) drawText(g, '×2', cx + col - 14, Y + 3, { color: C.ink, align: 'right' });
+      if (m.pic) { g.save(); g.translate(cx + 13, Y - 1); g.scale(21 / PIC, 21 / PIC); movePicture(g, m.pic, 0, 0); g.restore(); } drawText(g, fitText(m.label, kx - cx - 22 - PICS), cx + 16 + PICS, Y + 3, { color: C.ink }); if (m.twice) drawText(g, '×2', cx + col - 14, Y + 3, { color: C.ink, align: 'right' });
       m.keys.forEach((k, j) => { if (j && m.join) { drawText(g, m.join, kx + 1, Y + 3, { color: C.soft }); kx += jw; } kx += drawKey(g, k, kx, Y) + 2; });
     });
   }
