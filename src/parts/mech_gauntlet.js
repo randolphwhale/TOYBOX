@@ -314,7 +314,7 @@ function animate(r, s, cfg, t, enabled, priming) {
 }
 
 // Bridge coordinates are already yaw-local, with walker origins .4 above
-// their feet. Work in metres so resizing a floor never resizes Pip.
+// their feet. Work in metres so resizing a floor never resizes Lad.
 function overlaps(a, l, actor, scale) {
   const feet = actor ? l.y - .4 : l.y - .44;
   const radius = actor ? actor.body?.radius ?? actor.radius ?? .36 : .58;

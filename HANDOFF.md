@@ -66,7 +66,7 @@ Done:
 Built-in games other than Hero Camp are **stubs** (one-level placeholders): the flagship `tb-unboxing` (w1–w8), Grand Prix, Palbound (creature RPG), Underclock (Metroidvania), Gauntlet Shelf (challenge pack), Buttonwood (cosy village) and Arcade Shelf.
 
 ## 5. What is left, in order
-1. **Wave 5b, flagship "Pip and the Great Unboxing"** (69 levels / 170 stars, 8 worlds each mixing two franchises): briefs W5b-1 (lead, do first) and W5b-2..5 in `docs/V3_WAVE5.md` §12, design in §4.
+1. **Wave 5b, flagship "Lad and the Great Unboxing"** (69 levels / 170 stars, 8 worlds each mixing two franchises): briefs W5b-1 (lead, do first) and W5b-2..5 in `docs/V3_WAVE5.md` §12, design in §4.
 2. **Wave 5c**: G3 Grand Prix, G4 Palbound, G5 Underclock, G6 Gauntlet Shelf, G7 Buttonwood (§5–§9, briefs in §12).
 3. **Wave 5d**: G8 Arcade Shelf (§10), then the INT-5 integration and QA-5 test-only playthroughs (§11, exit gate §13).
 4. **Open Wave 5 requests in HOOKS3**:

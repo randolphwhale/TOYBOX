@@ -70,7 +70,7 @@ ok('running past a trunk slides round it');
   assert(z > 2, 'walks straight through a bush'); assert.equal(seen.leaves, 1, 'one burst for one pass'); assert.equal(seen.sound, 0);
   assert(seen.at[0][2] < -0.5 && seen.at[0][1] > 0.1, 'on the side he walks in from: ' + seen.at[0]);
   s.run(90, () => { inp.move.z = -1; }); assert.equal(seen.leaves, 2, 'and one more when he comes back'); assert(seen.at[1][2] > 0.5, 'from the other side'); s.w.dispose(); ok('bushes are walk-through: one burst each time he goes in, no sound'); }
-{ // leaves let everything through: rays, falling Pip, at every size and height
+{ // leaves let everything through: rays, falling Lad, at every size and height
   for (const [S, height] of [[1, 4], [2.5, 4], [1, 11], [0.5, 4]]) for (const l of LOOKS) { const s = mkWorld([...flat(), P('tree', [0, 0, 0], { scale: [S, S, S], props: { ...l, height } })], [0, 0.05, -9 * S], 0), top = tree.colliders(part(tree, { ...l, height })).find((d) => d.climb).h * S;
     for (const r of [0.5, 0.8, 1.1]) for (let a = 0; a < 6.2; a += 0.8) { const o = new THREE.Vector3(Math.sin(a) * r * S, top + 2, Math.cos(a) * r * S), hit = s.w.ctx.world.raycast(o, new THREE.Vector3(0, -1, 0), top + 5); assert(hit && hit.point.y < 0.6 * S, `a falling thing passes the leaves: ${JSON.stringify(l)} size ${S} stopped at ${hit?.point.y}`); }
     s.w.dispose(); }

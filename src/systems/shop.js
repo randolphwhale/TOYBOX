@@ -17,7 +17,7 @@ import { box } from '../collision/shapes.js';
 import { fkit } from '../franchises/_shared/fkit.js';
 import { getWeapon, getSpell } from './api.js';
 import { npcHub } from './npc.js';
-import { garmentOf } from '../play/player/pipwear.js';
+import { garmentOf } from '../play/player/ladwear.js';
 import { FRANCHISE_IDS } from '../core/constants.js';
 
 const hex = (c) => '#' + ((+c >>> 0) & 0xffffff).toString(16).padStart(6, '0');

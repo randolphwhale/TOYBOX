@@ -8,7 +8,7 @@
 //            rates, damage numbers, level badges, rarity beams, map + fog, minimap.
 // renderEnemySection(el, pctx) is the "RPG" prop section for enemies ($lvl, $rank, $loot); enemySummary(pctx) its header text.
 import { STEP_TYPES, STEP, stepSentence, stepDefaults, normalizeQuest, lintQuest, QUEST_TEMPLATES } from '../../kits/rpg/data/quests.js';
-import { clothesName } from '../../play/player/pipwear.js';
+import { clothesName } from '../../play/player/ladwear.js';
 import { BUILTIN_LOOT, BUILTIN_LOOT_NAMES, listTables, previewTable } from '../../kits/rpg/data/loot.js';
 import { CONSUMABLES, KEY_ITEMS, itemInfo, franchiseBagItems } from '../../kits/rpg/data/items.js';
 import { LEVEL_CAP } from '../../kits/rpg/data/stats.js';

@@ -1,9 +1,9 @@
-// Clothes to find, and the changing room. What Pip owns and wears is ctx.wardrobe (systems/wardrobe.js).
+// Clothes to find, and the changing room. What Lad owns and wears is ctx.wardrobe (systems/wardrobe.js).
 import { box, sensorCyl } from '../collision/shapes.js';
 import { Collectible, toWorld, burst, sound, P } from '../gfx/partkit.js';
 import { pickupFields } from '../systems/tuning.js';
 import { lockInput } from '../systems/npc.js';
-import { clothesName } from '../play/player/pipwear.js';
+import { clothesName } from '../play/player/ladwear.js';
 import { Mech, toast } from './mech_util.js';
 import { clothesMesh, isWholeOutfit, roomMesh, roomBoxes, ownCurtain, drawCurtain, ROOM_PALETTE } from '../gfx/remadeWardrobe.js';
 
@@ -25,7 +25,7 @@ class ClothesEntity extends Collectible {
 }
 
 // ---------------------------------------------------------------- the changing room
-// Pip steps in, the curtain closes, the wardrobe opens. Then the curtain opens and he walks out. He has to leave before it starts again.
+// Lad steps in, the curtain closes, the wardrobe opens. Then the curtain opens and he walks out. He has to leave before it starts again.
 const DRAW = 0.55, STEP = 0.35, FLOOR = 0.1; // seconds to draw the curtain, seconds he stands in there first, height of the floor
 class ChangingRoomEntity extends Mech {
   constructor(part, ctx) {
@@ -60,7 +60,7 @@ class ChangingRoomEntity extends Mech {
 
 export default [
   {
-    id: 'clothes_item', category: 'items', label: 'Clothes', description: 'Something to wear: Pip gets it by touching it', size: [0.9, 1, 0.9], scaleMode: 'uniform', scaleLimits: [0.5, 4], tags: ['clothes', 'hat', 'outfit', 'costume', 'wardrobe', 'wear', 'shirt', 'boots'],
+    id: 'clothes_item', category: 'items', label: 'Clothes', description: 'Something to wear: Lad gets it by touching it', size: [0.9, 1, 0.9], scaleMode: 'uniform', scaleLimits: [0.5, 4], tags: ['clothes', 'hat', 'outfit', 'costume', 'wardrobe', 'wear', 'shirt', 'boots'],
     props: {
       gives: { type: 'text', label: 'Clothes', default: 'hat:cap', hidden: true }, colours: { type: 'object', label: 'Colours', hidden: true }, dress: { type: 'object', label: 'What the outfit looks like', hidden: true },
       then: { type: 'select', label: 'When he gets it', options: THEN, default: 'both', tip: 'Clothes in his wardrobe are his to put on and take off. With \u201cOnly put on\u201d they are gone once he takes them off.' },
@@ -70,8 +70,8 @@ export default [
     create: (part, ctx) => new ClothesEntity(part, ctx),
   },
   {
-    id: 'changing_room', category: 'contraptions', label: 'Changing Room', description: 'Step in and the curtain closes: Pip can change his clothes', size: [2.66, 3.58, 2.08], scaleMode: 'uniform', scaleLimits: [0.8, 3], tags: ['clothes', 'wardrobe', 'curtain', 'outfit', 'dress', 'booth'],
-    props: {}, palette: ROOM_PALETTE, paletteKeeps: ['#ffffff', '#ffc824'], noTempo: true, // the mirror and the brass hook keep their colours; it waits for Pip by itself
+    id: 'changing_room', category: 'contraptions', label: 'Changing Room', description: 'Step in and the curtain closes: Lad can change his clothes', size: [2.66, 3.58, 2.08], scaleMode: 'uniform', scaleLimits: [0.8, 3], tags: ['clothes', 'wardrobe', 'curtain', 'outfit', 'dress', 'booth'],
+    props: {}, palette: ROOM_PALETTE, paletteKeeps: ['#ffffff', '#ffc824'], noTempo: true, // the mirror and the brass hook keep their colours; it waits for Lad by itself
     buildMesh: (part) => roomMesh(part), colliders: () => roomBoxes().map(({ size, pos }) => box(...size, pos)),
     create: (part, ctx) => new ChangingRoomEntity(part, ctx),
   },

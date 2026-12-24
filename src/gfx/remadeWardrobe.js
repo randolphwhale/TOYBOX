@@ -1,7 +1,7 @@
 import clothesModel from '../successor/models/world/clothes_item.js';
 import roomModel, { COLOURS as ROOM, setClosed } from '../successor/models/world/changing_room.js';
 import { template, own } from './modelTemplate.js';
-import { cleanWear } from '../play/player/pipwear.js';
+import { cleanWear } from '../play/player/ladwear.js';
 // The clothes to find and the changing room, for the game and the editor (parts/wardrobe.js).
 
 export const isWholeOutfit = (gives) => String(gives || '').startsWith('outfit:');

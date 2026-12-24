@@ -1,4 +1,4 @@
-// Clothes: a pickup that gives Pip one piece of clothing, or a whole outfit. It always shows the real garment, made by the wardrobe itself
+// Clothes: a pickup that gives Lad one piece of clothing, or a whole outfit. It always shows the real garment, made by the wardrobe itself
 // (models/wardrobe), in the colours it will have on him.
 //   build({ gives: 'hat:cap', colours: '#ffcf33' or ['#fffaf0', '#2f6fe8'] })     one garment; colours left out = the garment's own
 //   build({ gives: 'outfit:farmer' })  or  build({ gives: { hat: ['cap', '#ff0000'], top: ['sweater'], ... } })     an outfit: a list name or a wear record
@@ -57,7 +57,7 @@ function garment(slot, id, colours, pose, flat = 1) {
     const o = new THREE.BufferGeometry(); for (const [k, a] of [['position', P3], ['normal', N3], ['color', col]]) o.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(P3.length / 3 * 2, 2)); parts[mat.userData.opts?.finish === 'satin' ? 1 : 0].push(o);
   } };
   fn(P, fn.colours.map((c, i) => (c === SKIN || LEAVE_OUT[id]?.includes(i) ? NONE : given[i] || c)), 1);
-  if (slot === 'hands') for (const k of 'LR') P.add(K.loft([[-0.045, 0.06, 0.06], [-0.03, 0.085, 0.078], [0.03, 0.085, 0.078]], { seg: 10, rings: 2 }), K.mat([].concat(colours || fn.colours)[0]), J['hand' + k]); // the cuff, as on Pip's own mittens
+  if (slot === 'hands') for (const k of 'LR') P.add(K.loft([[-0.045, 0.06, 0.06], [-0.03, 0.085, 0.078], [0.03, 0.085, 0.078]], { seg: 10, rings: 2 }), K.mat([].concat(colours || fn.colours)[0]), J['hand' + k]); // the cuff, as on Lad's own mittens
   if (id === 'cap') P.add(K.loft([[-0.055, 0.34, 0.334], [-0.045, 0.37, 0.364], [0.05, 0.37, 0.364]], { seg: 13, rings: 1 }), K.mat('#' + new THREE.Color([].concat(colours || fn.colours)[0]).multiplyScalar(0.45).getHexString()), J.hat); // a dark inner band: without a head in it there is a gap between dome and peak
   const box = new THREE.Box3(), list = []; parts.forEach((l, i) => { for (const g of l) { if (flat !== 1) g.scale(1, 1, flat); g.computeBoundingBox(); box.union(g.boundingBox); list.push([g, i ? satin() : cloth()]); } });
   return { list, box };
@@ -78,7 +78,7 @@ const bounds = (l) => { const b = new THREE.Box3(), q = new THREE.Box3(), M = ne
 const add = (l, g, mat, p = [0, 0, 0], s = 1, r) => l.push({ g, mat, p, s, r });
 const wear = (l, G, p, s, r) => { for (const [g, mat] of G.list) add(l, g, mat, p, s, r); };
 
-// Pip's own scarf has two tails with a yellow band; the wardrobe's garment is only the ring, because on him the tails are part of his model
+// Lad's own scarf has two tails with a yellow band; the wardrobe's garment is only the ring, because on him the tails are part of his model
 const TAIL = '#ffd23f';
 function tails(l, c, k, y, z, lean) {
   for (const [x, len, r] of [[0.066, 0.34, 0.07], [-0.066, 0.26, -0.08]]) { let a = 0; for (const [b, col] of [[0.7, c], [0.84, TAIL], [1, c]]) { const w = (t) => mix(0.05, 0.068, t); add(l, K.tint(K.loft([[-len * b, w(b), 0.024, 0, 3.4], [-len * a, w(a), 0.024, 0, 3.4]], { seg: 8, rings: 1, capA: b === 1, capB: a === 0 }), () => col), cloth(), [x * k, y, z], k, [lean, 0, r]); a = b; } }
@@ -143,7 +143,7 @@ export default {
     gives ||= 'hat:cap'; const n = g.getObjectByName('spin'); if (!n) return; n.userData.y ??= n.position.y; const all = isOutfit(gives), stands = all || gives.startsWith('hat:');
     n.rotation.y = 0.35 + t * (all ? 0.9 : 1.4); n.position.y = n.userData.y + (stands ? 0 : Math.sin(t * 2.2) * 0.04);
   },
-  variants: [one('Cap', 'hat:cap'), one('Sweater', 'top:sweater'), one('Shorts', 'bottom:shorts'), one('Dungarees', 'bottom:bibdungarees'), one('Boots', 'shoes:boots'), one('Mittens', 'hands:mittens'), one('Scarf', 'neck:scarf'), one('Glasses', 'face:roundglasses'), one('Plumed helmet', 'hat:plumehelmet'), one("Pip's outfit", 'outfit:pip'), one("Nan's outfit", 'outfit:nan')],
+  variants: [one('Cap', 'hat:cap'), one('Sweater', 'top:sweater'), one('Shorts', 'bottom:shorts'), one('Dungarees', 'bottom:bibdungarees'), one('Boots', 'shoes:boots'), one('Mittens', 'hands:mittens'), one('Scarf', 'neck:scarf'), one('Glasses', 'face:roundglasses'), one('Plumed helmet', 'hat:plumehelmet'), one("Lad's outfit", 'outfit:lad'), one("Nan's outfit", 'outfit:nan')],
   hitbox: ({ gives } = {}) => [isOutfit(gives) ? { type: 'cylinder', size: [0.75, 1.5], sensor: true, note: 'collect it by touching' } : { type: 'cylinder', size: [0.55, 1.2], sensor: true, note: 'collect it by touching, the same as other pickups' }],
   notes: 'Node "spin" holds what turns and bobs; a hat\'s round stand and the foot of a coat stand stay outside it. Hanging garments float 0.17 m above the ground and bob 4 cm; what stands on the ground only turns. '
     + 'Nothing is hidden or renamed in the wardrobe: a new garment works here by itself, and one that hangs badly gets a line in hung(). Bare feet are not a garment to give, so shoes:barefoot shows an empty hanger.',

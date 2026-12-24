@@ -1,11 +1,11 @@
-// node dev/pip/shoot.mjs [filter ...] [--out dir]   films the scenes of dev/pip/scenes.mjs through the running vite dev server
+// node dev/lad/shoot.mjs [filter ...] [--out dir]   films the scenes of dev/lad/scenes.mjs through the running vite dev server
 // (LAB_URL, default http://localhost:5199). One JPEG contact sheet per scene.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { SCENES } from './scenes.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2), oi = args.indexOf('--out');
-const out = oi >= 0 ? args.splice(oi, 2)[1] : '/tmp/pip/now';
+const out = oi >= 0 ? args.splice(oi, 2)[1] : '/tmp/lad/now';
 fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const pg = await b.newPage();
@@ -15,7 +15,7 @@ const names = Object.keys(SCENES).filter((n) => !args.length || args.some((a) =>
 for (const n of names) {
   const t = Date.now();
   try {
-    await pg.goto((process.env.LAB_URL || 'http://localhost:5199') + '/dev/pip/index.html'); // a fresh page per scene: worlds hold GPU memory
+    await pg.goto((process.env.LAB_URL || 'http://localhost:5199') + '/dev/lad/index.html'); // a fresh page per scene: worlds hold GPU memory
     await pg.waitForFunction(() => window.lab, null, { timeout: 120000 });
     const res = await pg.evaluate((o) => window.lab.film(o), SCENES[n]);
     fs.writeFileSync(`${out}/${n}.jpg`, Buffer.from(res.url.split(',')[1], 'base64'));

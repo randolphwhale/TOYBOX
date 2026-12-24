@@ -5,7 +5,7 @@ import { zone, icon, ZONE } from './_p_zone.js';
 import { shine, YELLOW } from './_plain.js';
 const BARREL = 0x4a6fd8, viewOf = (o) => (['side', 'top', 'free', 'first'].includes(o.view) ? o.view : 'side'), num = (v, d) => (v == null || v === '' || !Number.isFinite(+v) ? d : +v), HUE = { side: ZONE.view, top: 0xffa030, free: 0x5b7cff, first: ZONE.gravity };
 export default zone({
-  id: 'vw_view_zone', label: 'View Zone', size: [16, 10, 16], color: (o) => HUE[viewOf(o)], touch: 'touch only: the view changes while Pip is inside',
+  id: 'vw_view_zone', label: 'View Zone', size: [16, 10, 16], color: (o) => HUE[viewOf(o)], touch: 'touch only: the view changes while Lad is inside',
   emblem(add, e, opts, m) { // eyepieces towards the camera (+Z), big lenses towards what it sees
     const n = m.node('look', [0, 0, 0], e);
     for (const s of [-1, 1]) {

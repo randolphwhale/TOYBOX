@@ -1,7 +1,7 @@
-// What Pip carries, drawn in his mittens. systems/carry.js owns the rules and where the thing is for physics; this owns how it
+// What Lad carries, drawn in his mittens. systems/carry.js owns the rules and where the thing is for physics; this owns how it
 // looks: scooping it up off the floor, hugging it against his chest with a mitten on each side at any size, hoisting it
 // onto his hat when there is no room in front, winding up a throw. The thing rides on his torso, so whatever his body does
-// (a flip, a squat, a lean) it stays in his arms. Numbers are in Pip's own units; index 0 is his right side, 1 his left.
+// (a flip, a squat, a lean) it stays in his arms. Numbers are in Lad's own units; index 0 is his right side, 1 his left.
 import * as THREE from 'three';
 import { carryCentre, carrySize, handCarried } from './sockets.js';
 
@@ -12,7 +12,7 @@ const SCOOP = 0.24; // seconds from the floor to his chest
 const _m = new THREE.Matrix4(), _mi = new THREE.Matrix4(), _q = new Q(), _s = new V3(), _v = new V3(), _hip = new V3(0, 0.431, 0);
 const _p = new V3(), _n = new V3(), _d = new V3(), _p2 = new V3(), _n2 = new V3(), _d2 = new V3(), _lie = new Q().setFromAxisAngle(new V3(0, 0, 1), -Math.PI / 2);
 
-export class PipCarry {
+export class LadCarry {
   constructor(m) { this.m = m; this.item = null; this.t = 0; this.from = new V3(); this.fromQ = new Q(); this.at = new V3(); this.q = new Q(); this.hold = new V3(); this.wind = 0; this.legs = 0; }
   start(item) {
     this.item = item; this.t = 0; this.wind = 0; const o = item?.object3D; if (!o) return;

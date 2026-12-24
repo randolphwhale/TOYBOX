@@ -205,7 +205,7 @@ export const ACTIONS = {
     if (secs > 0) E.set('rule:' + id + ':timed', [{ id, value: v }], { secs }); else E.add('rule:' + id, id, v);
   },
   effectOff(X, a) { const id = String(a.effect ?? ''); X.ctx.effects?.clear('rule:' + id); X.ctx.effects?.clear('rule:' + id + ':timed'); },
-  // Pip's clothes (systems/wardrobe.js). value: 'hat:cap' or 'outfit:<id>'
+  // Lad's clothes (systems/wardrobe.js). value: 'hat:cap' or 'outfit:<id>'
   wear(X, a) { X.ctx.wardrobe?.putOn(String(a.value ?? ''), a.colours || null); },
   takeOff(X, a) { X.ctx.wardrobe?.takeOff(String(a.value ?? '')); },
   ownClothes(X, a) { X.ctx.wardrobe?.give(String(a.value ?? ''), { colours: a.colours || null, wear: !!a.wear }); },

@@ -21,7 +21,7 @@ export default {
   variants: [{ label: 'On', opts: { state: 'on' } }, { label: 'Off', opts: { state: 'off' } }],
   hitbox: [
     { type: 'cylinder', size: [0.33, 0.2], pos: [PX, 0, 0], note: 'foot' }, { type: 'cylinder', size: [0.13, 2.8], pos: [PX, 0.2, 0], note: 'post' },
-    { type: 'cylinder', size: [0.34, 0.9], pos: [HOOK[0], 2.16, 0], note: 'lantern, Pip walks under it' }, { type: 'box', size: [0.76, 0.36, 0.2], pos: [-0.04, 3.0, 0], note: 'crook' },
+    { type: 'cylinder', size: [0.34, 0.9], pos: [HOOK[0], 2.16, 0], note: 'lantern, Lad walks under it' }, { type: 'box', size: [0.76, 0.36, 0.2], pos: [-0.04, 3.0, 0], note: 'crook' },
   ],
-  notes: 'One fat blue post that curls over at the top, with one big glowing lantern swinging from it. It can be on or off, and the light can be any colour. The post and lantern are solid, and Pip can walk under the lantern.',
+  notes: 'One fat blue post that curls over at the top, with one big glowing lantern swinging from it. It can be on or off, and the light can be any colour. The post and lantern are solid, and Lad can walk under the lantern.',
 };

@@ -5,7 +5,7 @@
 import { RULE_TRIGGERS, RULE_ACTIONS } from '../core/constants.js';
 import { DISPLAYS } from '../game/systemsList.js';
 import { EFFECT_KINDS, effectText } from '../play/effects.js';
-import { clothesName } from '../play/player/pipwear.js';
+import { clothesName } from '../play/player/ladwear.js';
 export const CLOTHES_HOW = { on: 'puts on', off: 'takes off', own: 'gets', lost: 'loses' };
 const DISPLAY_NAMES = Object.fromEntries(DISPLAYS.map((d) => [d.id, d.label]));
 

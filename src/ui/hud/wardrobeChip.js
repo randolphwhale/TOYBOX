@@ -1,4 +1,4 @@
-// The small wardrobe button in play: a shirt and the key that opens the menu, there while Pip may change (ctx.wardrobe). The menu itself
+// The small wardrobe button in play: a shirt and the key that opens the menu, there while Lad may change (ctx.wardrobe). The menu itself
 // (./wardrobe.js) is loaded when it is opened.
 import { h } from '../../editor/dom.js';
 import { getBindings } from '../../input/Bindings.js';

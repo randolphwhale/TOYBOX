@@ -103,5 +103,5 @@ export default {
     { type: 'box', size: [2.66, 0.5, 0.24], pos: [0, 2.51, PZ], note: 'the hanger and its rail' },
     { type: 'box', size: [0.46, 0.55, 0.12], pos: [0, 3.01, PZ], note: 'its hook' },
   ],
-  notes: 'A booth under one giant wooden coat hanger: its shoulders are the head of the doorway, its bar is the curtain rail. Painted board walls, a wooden floor, a mirror, no roof. The game draws the curtain with setClosed(group, k, pull). Node `curtain` hangs on the rail; its mesh `cloth` changes shape, so it is never batched. The curtain stops 24 cm above the floor, so Pip\'s boots show while he changes. Colours: curtain, walls, wood.',
+  notes: 'A booth under one giant wooden coat hanger: its shoulders are the head of the doorway, its bar is the curtain rail. Painted board walls, a wooden floor, a mirror, no roof. The game draws the curtain with setClosed(group, k, pull). Node `curtain` hangs on the rail; its mesh `cloth` changes shape, so it is never batched. The curtain stops 24 cm above the floor, so Lad\'s boots show while he changes. Colours: curtain, walls, wood.',
 };

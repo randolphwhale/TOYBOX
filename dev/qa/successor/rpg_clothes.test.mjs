@@ -1,11 +1,11 @@
-// RPG gear is clothes: hats, outfits and boots from the RPG kit show on Pip, sit in his wardrobe and count through the one list of effects
+// RPG gear is clothes: hats, outfits and boots from the RPG kit show on Lad, sit in his wardrobe and count through the one list of effects
 // (kits/rpg/engine.js, systems/wardrobe.js), and a loot chest can hold ordinary clothes. Run: node dev/qa/successor/rpg_clothes.test.mjs
 import { engine, silence, log } from '../lib.mjs';
 const s0 = silence(); await engine();
 const { mkWorld, P, flat, registry } = await import('../../A/movement.lib.mjs');
 const { ensureKits } = await import('../../../src/kits/load.js');
 const ST = await import('../../../src/kits/rpg/data/stats.js'), LO = await import('../../../src/kits/rpg/data/loot.js');
-const { garmentOf, cleanWear } = await import('../../../src/play/player/pipwear.js');
+const { garmentOf, cleanWear } = await import('../../../src/play/player/ladwear.js');
 const { clothesFor } = await import('../../../src/game/wardrobeRecord.js');
 const { WARDROBE } = await import('../../../src/successor/models/wardrobe/index.js');
 s0.restore();

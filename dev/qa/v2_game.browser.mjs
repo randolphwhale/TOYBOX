@@ -82,7 +82,7 @@ ok(ed[1] === 'w1l3' && !ed[2], `double-click edits the level in the editor (${ed
 await shot('09_editing');
 ok(await ev(() => !!document.querySelector('.gb-chip') && !/null/.test(document.querySelector('.gb-chip').textContent)), 'game chip shown over the editor');
 const secs = await ev(() => [...document.querySelectorAll('.tb-sec-title')].map((e) => e.textContent.trim()));
-ok(['Pip’s moves', 'Systems & displays'].every((s) => secs.some((x) => x.includes(s))), `Level Settings sections: ${secs.join(', ')}`);
+ok(['Lad’s moves', 'Systems & displays'].every((s) => secs.some((x) => x.includes(s))), `Level Settings sections: ${secs.join(', ')}`);
 await ev(() => [...document.querySelectorAll('.tb-sec-title')].find((e) => /Hero moves/.test(e.textContent))?.scrollIntoView({ block: 'start' })); await sleep(300); await shot('10_hero_moves');
 await ev(() => [...document.querySelectorAll('.tb-moves .tb-mut')].find((b) => /Ground pound/.test(b.textContent))?.click()); await sleep(300);
 ok(await ev(() => app.store.getLevel().ext?.player?.moves?.groundPound === false), 'move toggle writes ext.player.moves');

@@ -20,7 +20,7 @@ import {
   signalUsers, partSignals, isPrivateSignal, signalLabel, rulesTouching, hashColour, partInfo, SELF_REFS, uniqueName,
   outfitsHere,
 } from '../rulesView.js';
-import { clothesName } from '../../play/player/pipwear.js';
+import { clothesName } from '../../play/player/ladwear.js';
 import { clothesOptions } from '../wardrobe/clothesPick.js';
 const openWardrobeMenu = (...a) => import('../wardrobe/WardrobeMenu.js').then((m) => m.openWardrobeMenu(...a)); // with its styles, when asked for
 import { AddParts } from '../History.js';
@@ -116,11 +116,11 @@ export const ACTION_UI = {
   hurt: { fam: 'Hero', t: ['hurt', S('group', 'whoOrGroup'), S('value', 'enum', { opts: [[1, 'by 1'], [2, 'by 2'], [3, 'by 3'], ['ko', '(knock out)']], d: 1 })], make: () => ({ value: 1 }) },
   checkpoint: { fam: 'Hero', t: ['save progress', S('at', 'place', { none: 'where the hero is', word: 'at' })] },
   knack: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'teach the hero'], [false, 'take away']], d: true }), 'the', S('value', 'enum', { opts: MOVES, d: 'groundPound' }), 'move'], make: () => ({ value: 'groundPound', on: true }) },
-  wear: { fam: 'Pip\u2019s clothes', t: ['put', S('value', 'clothes'), 'on the hero'], make: () => ({ value: 'hat:cap' }) },
-  takeOff: { fam: 'Pip\u2019s clothes', t: ['take', S('value', 'clothes'), 'off the hero'], make: () => ({ value: 'hat:cap' }) },
-  ownClothes: { fam: 'Pip\u2019s clothes', t: ['add', S('value', 'clothes'), 'to the wardrobe', S('wear', 'enum', { opts: [[false, 'and leave it there'], [true, 'and put it on']], d: false })], make: () => ({ value: 'hat:cap' }) },
-  loseClothes: { fam: 'Pip\u2019s clothes', t: ['take', S('value', 'clothes'), 'out of the wardrobe'], make: () => ({ value: 'hat:cap' }) },
-  openWardrobe: { fam: 'Pip\u2019s clothes', t: ['open the wardrobe with', S('outfits', 'outfits', { none: 'everything he has' }), S('must', 'enum', { opts: [[true, 'and he picks one of them'], [false, 'and he may close it again']], d: true, when: (a) => a.outfits?.length })], make: () => ({}) },
+  wear: { fam: 'Lad\u2019s clothes', t: ['put', S('value', 'clothes'), 'on the hero'], make: () => ({ value: 'hat:cap' }) },
+  takeOff: { fam: 'Lad\u2019s clothes', t: ['take', S('value', 'clothes'), 'off the hero'], make: () => ({ value: 'hat:cap' }) },
+  ownClothes: { fam: 'Lad\u2019s clothes', t: ['add', S('value', 'clothes'), 'to the wardrobe', S('wear', 'enum', { opts: [[false, 'and leave it there'], [true, 'and put it on']], d: false })], make: () => ({ value: 'hat:cap' }) },
+  loseClothes: { fam: 'Lad\u2019s clothes', t: ['take', S('value', 'clothes'), 'out of the wardrobe'], make: () => ({ value: 'hat:cap' }) },
+  openWardrobe: { fam: 'Lad\u2019s clothes', t: ['open the wardrobe with', S('outfits', 'outfits', { none: 'everything he has' }), S('must', 'enum', { opts: [[true, 'and he picks one of them'], [false, 'and he may close it again']], d: true, when: (a) => a.outfits?.length })], make: () => ({}) },
   comboMove: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'let the hero'], [false, 'stop the hero']], d: true }), S('next', 'enum', { opts: lower(FOLLOW_NEXT), d: 'dive' }), 'after a', S('from', 'enum', { opts: lower(FOLLOW_FROM), d: 'airSpin' })], make: () => ({ from: 'airSpin', next: 'dive', on: true }) },
   jumpSize: { fam: 'Hero', t: ['make the', S('value', 'enum', { opts: JUMP_SIZES, d: 'jump' }), S('h', 'num', { d: 0 }), 'm high and', S('d', 'num', { d: 0 }), 'm far (0 = usual)'], make: () => ({ value: 'jump', h: 4, d: 0 }) },
   effect: { fam: 'Hero', t: ['change the hero:', S('effect', 'enum', { opts: EFFECTS, d: 'hearts' }), 'by', S('value', 'num', { d: 1 }), 'for', S('seconds', 'sec', { d: 0 }), '(0 = until it is ended)'], make: () => ({ effect: 'hearts', value: 1, seconds: 0 }) },
@@ -162,7 +162,7 @@ export const ACTION_UI = {
   stopRule: { fam: 'Level', t: ['turn the rule', S('rule', 'rule'), 'off'] },
   runRule: { fam: 'Level', t: ['run the rule', S('rule', 'rule'), 'now'] },
 };
-const ACT_FAMS = ['Appear and vanish', 'Doors and locks', 'Movement', 'Hero', 'Pip\u2019s clothes', 'Signals and counters', 'Story', 'World', 'Time', 'Enemies', 'Level'];
+const ACT_FAMS = ['Appear and vanish', 'Doors and locks', 'Movement', 'Hero', 'Lad\u2019s clothes', 'Signals and counters', 'Story', 'World', 'Time', 'Enemies', 'Level'];
 export const COND_UI = [
   { id: 'var', label: 'a counter is…', t: [S('var', 'counter'), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 1 })], make: () => ({ var: 'Counter', op: '>=', value: 1 }), is: (c) => c.var != null },
   { id: 'flag', label: 'the game remembers…', t: ['the game', S('is', 'enum', { opts: [[true, 'remembers'], [false, 'does not remember']], d: true }), S('flag', 'flag')], make: () => ({ flag: '', is: true }), is: (c) => c.flag != null },

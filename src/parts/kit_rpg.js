@@ -560,7 +560,7 @@ const defs = [
     tags: ['rpg', 'loot', 'chest', 'treasure', 'drop', 'kit:rpg'],
     description: 'A chest that bursts open with a loot table (gear with rarities, consumables, sparks). Lock it to need a key; once = stays open in this save',
     props: {
-      contents: { type: 'select', label: 'Contents', options: [{ value: 'table', label: 'Loot table' }, { value: 'clothes_item', label: 'Clothes' }], default: 'table', tip: 'A loot table, or clothes you pick: Pip puts them on, and they go into his wardrobe' },
+      contents: { type: 'select', label: 'Contents', options: [{ value: 'table', label: 'Loot table' }, { value: 'clothes_item', label: 'Clothes' }], default: 'table', tip: 'A loot table, or clothes you pick: Lad puts them on, and they go into his wardrobe' },
       gives: { type: 'text', label: 'Clothes', default: 'hat:cap', hidden: true, tip: 'What is inside' }, colours: { type: 'object', label: 'Colours', hidden: true, tip: 'Its colours' }, dress: { type: 'object', label: 'What the outfit looks like', hidden: true, tip: 'Kept with the piece' },
       table: { ...T('Loot table', 'treasure_s', LOOT_TIP), showIf: (p) => p.props?.contents !== 'clothes_item' },
       look: S('Look', Object.keys(LOOKS), 'wooden', 'Wooden, iron, royal (rolls the table twice for gear) or crystal'),

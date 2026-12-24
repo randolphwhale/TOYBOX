@@ -58,7 +58,7 @@ export function makerOptions(d){
   };
  }
  if(ground){
-  more.footing=select('Surface',['original','ice','spring','moving belt'],'Change how Pip and free-driving karts move on the surface.');
+  more.footing=select('Surface',['original','ice','spring','moving belt'],'Change how Lad and free-driving karts move on the surface.');
   more.launchSpeed={...number('Bounce speed',18,4,32,.5,'Upward launch speed when landing on a spring surface.'),showIf:p=>p.props?.footing==='spring'};
   more.beltSpeed={...number('Belt speed',6,-24,24,.5,'Moves along the local forward axis. Use a negative speed for reverse.'),showIf:p=>p.props?.footing==='moving belt'};
   more.passage=select('Passage',['original','one way',{value:'scenery',label:'False (walk through)'}],'One way supports landings from above. False looks solid but lets the player walk through, and never reveals itself. For false terrain that reveals the path, use Terrain collision under Appearance.');
@@ -67,7 +67,7 @@ export function makerOptions(d){
  if((enemy||mechanics)&&!d.id.startsWith('gravity_')&&!d.noTempo){
   more.playRate=number(enemy?'Enemy tempo ×':'Mechanism tempo ×',1,.25,2,.05,'Changes the local update clock. Music, signals and level timers keep their normal time.');
   more.startDelay=number('Start delay (s)',0,0,120,.25,'Hold the starting pose before the first update. Solids remain in place.');
-  more.wakeRange=number('Start within (m)',0,0,150,1,'Zero starts immediately. Otherwise the delay begins when Pip first approaches.');
+  more.wakeRange=number('Start within (m)',0,0,150,1,'Zero starts immediately. Otherwise the delay begins when Lad first approaches.');
  }
  if(enemy&&clockActors.has(d.id)){
    if(!bodyContacts.has(d.id))more.hitPolicy=select('Defeat rule',['original','ground pound only','explosions only','star only'],'Restricts attacks against this pattern. Structural enemies keep their built-in protection.');
@@ -76,13 +76,13 @@ export function makerOptions(d){
  }
  if(enemy && bodyContacts.has(d.id)){
   more.touchDamage=number('Contact damage',-1,-1,8,1,'−1 keeps the original contact damage. Special attacks are separate.');
-  more.contactSignal={type:'channel',label:'On contact',default:'',tip:'Send a signal when Pip or a kart first touches the body.'};
+  more.contactSignal={type:'channel',label:'On contact',default:'',tip:'Send a signal when Lad or a kart first touches the body.'};
   more.hitRule=select('Accepted hits',['original','from above','ground pound','spin','explosion'],'Filters incoming attacks before normal enemy defences. Star power bypasses the filter and shield.');
   more.shieldHits=number('Shield rings',0,0,8,1,'Each accepted hit removes a ring. After the last ring the next attack reaches the enemy. Rings return on level load.');
   more.breakSignal={type:'text',label:'Shield breaks → ON',tip:'Turn on this channel when the shield absorbs its final hit.',default:'',showIf:p=>p.props?.shieldHits>0};
-  more.contactRule=select('Body contact',['original','harmless','stompable','springboard','armoured'],'For ordinary enemies. Landing on stompable enemies delivers a spin hit. Springboards launch Pip without taking a hit. Attacks keep their own rules.');
+  more.contactRule=select('Body contact',['original','harmless','stompable','springboard','armoured'],'For ordinary enemies. Landing on stompable enemies delivers a spin hit. Springboards launch Lad without taking a hit. Attacks keep their own rules.');
   more.stompLift={...number('Stomp rebound',12,4,30,.5,'Upward speed after bouncing off this enemy.'),showIf:p=>['stompable','springboard'].includes(p.props?.contactRule)};
-  more.armourDamage={...number('Armour damage',1,1,5,1,'Damage dealt when Pip touches the armoured body.'),showIf:p=>p.props?.contactRule==='armoured'};
+  more.armourDamage={...number('Armour damage',1,1,5,1,'Damage dealt when Lad touches the armoured body.'),showIf:p=>p.props?.contactRule==='armoured'};
  }
  if(ground)terrainRuns(d,more);
  if(ground)planetOptions(d,more);

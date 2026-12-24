@@ -1,6 +1,6 @@
-// What a maker says about Pip's clothes, and nothing else (no imports: the game, the editor and the displays list read it).
+// What a maker says about Lad's clothes, and nothing else (no imports: the game, the editor and the displays list read it).
 //   settings.wardrobe, in a level and for a whole game (game.options.wardrobe); the level's keys win, and outfits and clothes join
-//     when      when Pip can change: 'auto' (once he owns something to change into) | 'any' | 'rooms' (only in changing rooms)
+//     when      when Lad can change: 'auto' (once he owns something to change into) | 'any' | 'rooms' (only in changing rooms)
 //               | 'events' (only when a rule opens the wardrobe) | 'never'
 //     from      what he can choose from: 'found' (what he owns) | 'outfits' (the maker's outfits, whole) | 'all' (every piece of clothing)
 //     effects   true: clothes change how he plays. Off unless the maker turns it on
@@ -8,7 +8,7 @@
 //     owns      ['hat:cap', ...]                             what he owns from the start
 //     outfits   { <id>: { name, wear, effects, gear: [weapon ids], spells: [spell ids], once, lock } }
 //               once: its weapons are given one time and stay his. lock: he can't put them away while he wears it
-//   A Pip piece may carry props.wear, or props.outfit (one of the outfits): what he has on when this level begins. Without it he keeps
+//   A Lad piece may carry props.wear, or props.outfit (one of the outfits): what he has on when this level begins. Without it he keeps
 //   what he was wearing.
 export const WHEN = { auto: 'Auto', any: 'Any time', rooms: 'Only in changing rooms', events: 'Only at events', never: 'Never' };
 export const FROM = { found: 'What he has found', outfits: 'Your outfits', all: 'Everything' };

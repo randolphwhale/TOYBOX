@@ -31,6 +31,6 @@ export default {
     pose(g.getObjectByName('coil'), g.getObjectByName('top'), q, plan(opts.sr, opts.sh));
   },
   variants: [{ label: 'Berry', opts: { color: 'berry' } }, { label: 'Sky', opts: { color: 'sky' } }, { label: 'Grape', opts: { color: 'grape' } }, { label: 'Tall', opts: { sh: 2.5 } }, { label: 'Wide', opts: { sr: 2.2 } }],
-  hitbox: ({ sr, sh } = {}) => { const P = plan(sr, sh); return [{ type: 'cylinder', size: [P.footR, P.foot], pos: [0, 0, 0], note: 'solid foot' }, { type: 'cylinder', size: [P.coilR + P.wire, P.span], pos: [0, P.foot, 0], note: 'solid coil' }, { type: 'cylinder', size: [P.r, P.cushion], pos: [0, P.foot + P.span, 0], bouncy: true, note: 'cushion, throws Pip up' }]; },
-  notes: 'A foot, one fat coil and a smooth cushion with a star. Shiny toy colours. The coil squashes and springs back, and a ground pound throws Pip higher.',
+  hitbox: ({ sr, sh } = {}) => { const P = plan(sr, sh); return [{ type: 'cylinder', size: [P.footR, P.foot], pos: [0, 0, 0], note: 'solid foot' }, { type: 'cylinder', size: [P.coilR + P.wire, P.span], pos: [0, P.foot, 0], note: 'solid coil' }, { type: 'cylinder', size: [P.r, P.cushion], pos: [0, P.foot + P.span, 0], bouncy: true, note: 'cushion, throws Lad up' }]; },
+  notes: 'A foot, one fat coil and a smooth cushion with a star. Shiny toy colours. The coil squashes and springs back, and a ground pound throws Lad higher.',
 };

@@ -119,7 +119,7 @@ export const SLOTS = [
 ];
 export const SLOT_OF = { hat: 'hat', outfit: 'outfit', boots: 'boots', charm: 'charm1' };
 // built-in wearables (original names). Outfits also come from every defineCostume record (see wearableFor()).
-// wear: how it looks on Pip, a garment of the shared wardrobe (successor/models/wardrobe): [slot on his body, garment, colours]. Until a
+// wear: how it looks on Lad, a garment of the shared wardrobe (successor/models/wardrobe): [slot on his body, garment, colours]. Until a
 // piece has a model of its own it borrows the nearest one there is. Charms are too small to see.
 const W = (id, slot, label, wear, stats, mods, lvl = 1) => ({ id, slot, label, wear, stats, mods: mods || {}, lvl });
 export const WEARABLES = [

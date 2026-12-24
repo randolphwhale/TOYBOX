@@ -1,4 +1,4 @@
-// Pip's wardrobe (src/systems/wardrobe.js, game/wardrobeRecord.js) on the real World: owning, wearing, outfits with weapons and spells,
+// Lad's wardrobe (src/systems/wardrobe.js, game/wardrobeRecord.js) on the real World: owning, wearing, outfits with weapons and spells,
 // what clothes do, when he may change, and keeping it all through a rewind, a restart, another area and another level.
 // Run: node dev/qa/successor/wardrobe.test.mjs
 import { engine, silence, log } from '../lib.mjs';
@@ -60,10 +60,10 @@ const wearing = (x) => x.p.model._layers.wear?.wear || null;
   ok('the next level: same clothes, same weapon', b.W.outfit === 'knight' && wearing(b).hat[0] === 'cap' && b.eq.has('base_club')); restoreCarry(b.c, snap); ok('also after his things arrive', b.eq.has('base_club') && b.c.spells.deck.filter((d) => d.id === 'fireball').length === 1);
   const c = world({}); c.c.save = save; const W = createWardrobe(c.c); W.rearm(); ok('a level without that outfit: he keeps the clothes, not the weapon', !W.outfit && W.wearing('hat:cap') && !c.eq.has('base_club')); }
 
-{ // the look of the Pip piece
+{ // the look of the Lad piece
   const a = world({ from: 'outfits', outfits: { knight: KNIGHT } }), part = a.c.level.parts.find((p) => p.type === 'start'), again = () => { const W = createWardrobe(a.c); W.rearm(); return W; };
   a.W.wear('hat', ['cap']); a.c.save.data.wardrobe.at = 'level before'; ok('he comes in as he left', again().wearing('hat:cap'));
-  part.props.wear = { top: ['longcoat'] }; a.c.save.data.wardrobe.at = 'level before'; let W = again(); ok('unless the Pip piece says what he wears here', W.wearing('top:longcoat') && !W.wearing('hat:cap'));
+  part.props.wear = { top: ['longcoat'] }; a.c.save.data.wardrobe.at = 'level before'; let W = again(); ok('unless the Lad piece says what he wears here', W.wearing('top:longcoat') && !W.wearing('hat:cap'));
   W.wear('hat', ['cap']); ok('coming back from another area he is not dressed again', again().wearing('hat:cap'));
   part.props.outfit = 'knight'; a.c.save.data.wardrobe.at = 'level before'; W = again(); ok('it may be a whole outfit, with its weapon', W.outfit === 'knight' && a.eq.has('base_club')); }
 

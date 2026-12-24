@@ -397,7 +397,7 @@ const land = [
     appearanceOptions: LOOKS, palette: [LEAVES_SLOT, TRUNK_SLOT], oldLook: oldKind, foliage: leafColour,
     buildMesh: (part, kit) => oldKind(part) ? oldTree(kit, P(part).variant) : treeMesh(part, treeHeight(part)),
     colliders: (part) => {
-      // Leaves are never solid: the trunk is the only thing to bump into or stand on, and it is the pole Pip climbs. Sensors tell when he is in the leaves.
+      // Leaves are never solid: the trunk is the only thing to bump into or stand on, and it is the pole Lad climbs. Sensors tell when he is in the leaves.
       const v = P(part).variant;
       if (v === 'pine') return [cyl(0.3, 1.2), sensorCyl(0.9, 2.4, [0, 1.2, 0], { foliage: true })];
       if (v === 'palm') return [cyl(0.25, 3.0), sensorCyl(1.0, 0.4, [0.25, 2.8, 0], { foliage: true })];

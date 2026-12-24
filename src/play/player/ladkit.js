@@ -1,18 +1,18 @@
-// TOYBOX successor: Pip in the approved "Wind Waker + 3DS" look (successor/style/pip/pip-looks-v5.html, owner sign-off
+// TOYBOX successor: Lad in the approved "Wind Waker + 3DS" look (successor/style/pip/pip-looks-v5.html, owner sign-off
 // 2026-12-22). Same joints and groups as the classic model (PlayerModel._build): every animation, suit, costume, socket
 // and look layer keeps working. Shapes are lofted from rings; the face is painted on a transparent shell over the head so
-// skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Pip <= ~1,500
+// skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Lad <= ~1,500
 // tris for the body shapes). Raise DETAIL to regenerate rounder models without re-authoring (reversibility, ROADMAP 0.3).
-import { hairParts } from './pipHair.js';
+import { hairParts } from './ladHair.js';
 import * as THREE from 'three';
-import { Limb } from './piprig.js';
+import { Limb } from './ladrig.js';
 
-// his own colours, by material: PlayerModel's look layers change them, the piece in the editor (pipStand.js) starts from them
-export const PIP_COLORS = {
+// his own colours, by material: PlayerModel's look layers change them, the piece in the editor (ladStand.js) starts from them
+export const LAD_COLORS = {
   skin: 0xffcf9e, cheek: 0xff9a8a, hair: 0x7a3f1d, hat: 0x1fbfae, hatDark: 0x11907f, stripe: 0xffffff, pom: 0xffd23f,
   shirt: 0xff8a3d, badge: 0xffd23f, shorts: 0x34449a, scarf: 0xe8434b, mitten: 0xffe066, boot: 0x8a4b2a, sole: 0x4a2a17,
 };
-export const PIP_STYLE = { DETAIL: 1 }; // 1 = 3DS cut; 2..3 = smoother cuts of the same design
+export const LAD_STYLE = { DETAIL: 1 }; // 1 = 3DS cut; 2..3 = smoother cuts of the same design
 const TAU = Math.PI * 2;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -109,18 +109,18 @@ function faceTextures(size = 256) {
   return [make(0), make(1), make(2)];
 }
 
-// Build the successor Pip into a PlayerModel (`pm`): fills the same fields as the classic _build (legs, boots, torso, arms,
+// Build the successor Lad into a PlayerModel (`pm`): fills the same fields as the classic _build (legs, boots, torso, arms,
 // mittens, sleeves, head, hat, pom, eyes, pupils, mouth, scarfRing, scarfTail) and its material table pm.M.
-export function buildSuccessorPip(pm, M) {
-  const q = PIP_STYLE.DETAIL, n = (lo) => Math.max(3, Math.round(lo * 1.35 * q));
-  const S = 1.25; // v5 units -> classic model units (hip height 0.43, overall height ~2.2 with the bobble, like the classic Pip)
+export function buildSuccessorLad(pm, M) {
+  const q = LAD_STYLE.DETAIL, n = (lo) => Math.max(3, Math.round(lo * 1.35 * q));
+  const S = 1.25; // v5 units -> classic model units (hip height 0.43, overall height ~2.2 with the bobble, like the classic Lad)
   const D = { hip: 0.345, neck: 0.755, shX: 0.205, shY: 0.655, a1: 0.11, a2: 0.1, hipX: 0.128, ankle: 0.115, head: 0.35 }, B = 0.86;
   const inner = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(S); parent.add(g); return g; };
   const add = (geo, mat, parent, o = {}) => { const m = pm._mesh(geo, mat, parent); if (o.p) m.position.copy(o.p); if (o.r) m.rotation.set(...o.r); if (o.s) m.scale.set(...o.s); return m; };
-  const body = pm.bodyG, W = pm.wearParts = { hat: [], neck: [], top: [], hands: [], bottom: [], shoes: [] }; // his own clothes by slot, so that others can take their place (pipwear.js)
+  const body = pm.bodyG, W = pm.wearParts = { hat: [], neck: [], top: [], hands: [], bottom: [], shoes: [] }; // his own clothes by slot, so that others can take their place (ladwear.js)
   const own = (slot, m) => { W[slot].push(m); return m; };
   // legs and boots (rigid segments on the classic hip pivots)
-  // (each trouser leg and sleeve is a tube in its joint's own space that piprig.js bends; the boot or mitten rides on its end)
+  // (each trouser leg and sleeve is a tube in its joint's own space that ladrig.js bends; the boot or mitten rides on its end)
   const soft = (geo, mat, parent, end, len, sign) => { geo.scale(S, S, S); return new Limb(add(geo, mat, parent), end, len, sign); };
   pm.legs = []; pm.boots = []; pm.limbs = { leg: [], arm: [] };
   const legL = D.hip - D.ankle, lr = 0.092, a = D.ankle, w = 0.135;
@@ -180,7 +180,7 @@ export function buildSuccessorPip(pm, M) {
   }
   add(new THREE.SphereGeometry(nr, n(8), n(6)), M.cheek, H, { p: V3(0, -0.055 * k0, hr[2] * 0.985 + nr * 0.3), s: [1.12, 0.95, 0.9] });
   for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.075 * k0, n(7), n(6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8] });
-  // hair: a whole head of it (pipHair.js). PlayerModel._applyLook shows the parts that suit what he wears on his head
+  // hair: a whole head of it (ladHair.js). PlayerModel._applyLook shows the parts that suit what he wears on his head
   pm.hair = {}; for (const { part, geo } of hairParts((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); } // he starts in his bobble hat
   // beanie: tall dome tipping back, fat rolled cuff, white stripe, bobble on its own pivot
   const hat = (pm.hat = new THREE.Group()); own('hat', hat); hat.position.set(0, (D.head + 0.165 * k0) * S, -0.015 * S); hat.rotation.x = -0.17; head.add(hat);

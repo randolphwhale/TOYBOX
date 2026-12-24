@@ -84,7 +84,7 @@ export function runDoctor(game, o = {}) {
     if (!lvl) { add({ severity: 'error', level: id, msg: `${nm} cannot be read (damaged data)` }); continue; }
     if (!lvl.parts.length) { add({ severity: 'error', level: id, msg: `${nm} is empty`, show: { label: 'Build it', run: (c) => c.openLevel(id) } }); continue; }
     const starts = lvl.parts.filter((p) => p.type === START_TYPE);
-    if (!starts.length) add({ level: id, msg: `${nm} has no Pip: he appears in the middle`, fix: { label: 'Place Pip', run: (c) => { editStoredLevel(game, id, (l) => placeStart(l, reg)); c.levelChanged?.(id); c.commit('Place Pip'); } }, show: show(id) });
+    if (!starts.length) add({ level: id, msg: `${nm} has no Lad: he appears in the middle`, fix: { label: 'Place Lad', run: (c) => { editStoredLevel(game, id, (l) => placeStart(l, reg)); c.levelChanged?.(id); c.commit('Place Lad'); } }, show: show(id) });
     const hasGoal = levelStats(game, id)?.hasGoal;
     if (!isHub(game, id) && !hasGoal) add({ level: id, msg: `${nm} has no goal marker. Check how players complete or leave it.`, fix: { label: 'Add a Goal Star', run: (c) => { editStoredLevel(game, id, (l) => placeGoal(l, reg)); c.levelChanged?.(id); c.commit('Add a Goal Star'); } }, show: show(id) });
     // doors
@@ -102,7 +102,7 @@ export function runDoctor(game, o = {}) {
       else {
         const ent = String(p.props?.entrance || '').trim() || (raw.includes('#') ? raw.split('#')[1] : '');
         if (ent && !(levelStats(game, t)?.entrances || []).some((e) => e.name === ent)) add({ level: id, msg: `A door in ${nm} leads to entrance "${ent}", which ${nameOf(game, t)} does not have`,
-          pick: { label: 'Arrive at…', options: [{ value: '', label: 'Where Pip starts' }, ...(levelStats(game, t)?.entrances || []).map((e) => ({ value: e.name, label: 'Entrance ' + e.name }))], run: (c, v) => { editStoredLevel(game, id, (l) => { const q = l.parts.find((x) => x.id === p.id); if (q) q.props = { ...q.props, target: t, entrance: v }; }); c.levelChanged?.(id); c.commit('Door entrance'); } }, show: show(id) });
+          pick: { label: 'Arrive at…', options: [{ value: '', label: 'Where Lad starts' }, ...(levelStats(game, t)?.entrances || []).map((e) => ({ value: e.name, label: 'Entrance ' + e.name }))], run: (c, v) => { editStoredLevel(game, id, (l) => { const q = l.parts.find((x) => x.id === p.id); if (q) q.props = { ...q.props, target: t, entrance: v }; }); c.levelChanged?.(id); c.commit('Door entrance'); } }, show: show(id) });
       }
     }
     for (const [n, k] of names) if (k > 1) add({ level: id, msg: `${nm} has ${k} Entrances named "${n || '(blank)'}": doors cannot tell them apart`, show: show(id) });
@@ -158,7 +158,7 @@ export function runDoctor(game, o = {}) {
       fix: { label: blocker === id ? 'Clear its unlock' : `Clear ${nameOf(game, blocker)}'s unlock`, run: (c) => { setNeeds(game, blocker, null); c.commit('Clear the unlock'); } }, show: { label: 'Show the arrows', run: (c) => c.highlight?.([blocker]) } });
   }
   // ---- leftovers from the core doctor that none of the above covers
-  for (const f of gameDoctor(game)) if (!out.some((x) => x.level === f.level && x.severity === f.severity) && !/can never be reached|needs \d+ ★|has no goal|has no Pip|is empty/.test(f.msg)) add({ severity: f.severity, level: f.level, msg: f.msg, show: f.level ? show(f.level) : undefined });
+  for (const f of gameDoctor(game)) if (!out.some((x) => x.level === f.level && x.severity === f.severity) && !/can never be reached|needs \d+ ★|has no goal|has no Lad|is empty/.test(f.msg)) add({ severity: f.severity, level: f.level, msg: f.msg, show: f.level ? show(f.level) : undefined });
   // ---- storage
   const u = o.usage; if (u && u.frac > 0.8) add({ severity: u.frac > 0.95 ? 'error' : 'warn', msg: `Browser storage is ${Math.round(u.frac * 100)} % full: export the game code so nothing is lost`, fix: { label: 'Copy the game code', run: (c) => c.exportCode?.() } });
   if (u && u.reachable === false) add({ severity: 'warn', msg: 'This browser refuses storage here: the game only lives until the page closes. Export the game code to keep it', fix: { label: 'Copy the game code', run: (c) => c.exportCode?.() } });

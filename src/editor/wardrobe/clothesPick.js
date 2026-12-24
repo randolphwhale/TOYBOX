@@ -5,9 +5,9 @@ import { slotIcon } from './slotIcons.js';
 import { PatchParts } from '../History.js';
 import { outfitsHere } from '../rulesView.js';
 import { WARDROBE } from '../../successor/models/wardrobe/index.js';
-import { SLOTS, cleanWear, clothesName } from '../../play/player/pipwear.js';
+import { SLOTS, cleanWear, clothesName } from '../../play/player/ladwear.js';
 import { SLOT_NAMES } from '../../ui/hud/wardrobe.js';
-import { picture } from '../../ui/pipView.js';
+import { picture } from '../../ui/ladView.js';
 // loaded when asked for: the rules panel also uses this file, and is read without a page by the tests
 const lazyMenu = (...a) => import('./WardrobeMenu.js').then((m) => m.openWardrobeMenu(...a));
 

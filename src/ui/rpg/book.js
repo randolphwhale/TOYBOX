@@ -81,7 +81,7 @@ export function openBook(ctx, rpg, o = {}) {
   }
   // ---------------------------------------------------------------- Skills
   function renderSkills() {
-    const cur = rpg.heroId(); const hero = st.hero; const nodes = SKILL_NODES[hero] || SKILL_NODES.pip; const have = S.skills[hero] || [];
+    const cur = rpg.heroId(); const hero = st.hero; const nodes = SKILL_NODES[hero] || SKILL_NODES.lad; const have = S.skills[hero] || [];
     const h = getHero(hero);
     const heroChips = SKILL_HEROES.map((id) => `<button data-hero="${id}" class="${id === hero ? 'on' : ''}" title="${esc(getHero(id)?.name || id)}">${esc((getHero(id)?.name || id).split(' ')[0])}${id === cur ? ' ★' : ''}</button>`).join('');
     const spent = have.reduce((s, id) => s + (nodes.find((n) => n.id === id)?.cost || 0), 0);
