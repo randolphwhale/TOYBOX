@@ -77,7 +77,7 @@ export class LadAnim {
   drop(list, j) { list[j].on = false; }
 
   // Grips: `homes` = where each hold would ideally be now, in the support's own flat coordinates. Returns held positions + lift.
-  hold(key, homes, vu, vv, dt, { thr = 0.17, ahead = 0.24, snap = null, reset = false, rush = 0, lead = -1, quick = 1 } = {}) { // rush: a hold left this far behind is let go even while the other limb is moving
+  hold(key, homes, vu, vv, dt, { thr = 0.17, ahead = 0.24, snap = null, reset = false, rush = 0, lead = -1, quick = 1, over = 0 } = {}) { // rush: a hold left this far behind is let go even while the other limb is moving; over: land this much of the reach's own time further ahead, sideways
     let G = this.grips.get(key);
     if (!G || reset || G.frame !== this.frameN - 1) this.grips.set(key, (G = { list: homes.map(([u, v]) => { const q = { u, v, t: 1, d: 0.1, fu: u, fv: v, tu: u, tv: v, lift: 0 }; if (snap) snap(q); q.tu = q.u; q.tv = q.v; return q; }), last: -1 }));
     G.frame = this.frameN;
@@ -91,10 +91,10 @@ export class LadAnim {
     });
     if (!busy || rush) {
       let best = -1, far = busy ? rush : sp > 0.15 ? thr : thr * 0.55;
-      G.list.forEach((q, i) => { const e = Math.hypot(homes[i][0] - q.u, homes[i][1] - q.v) - (i === G.last && G.list.length > 1 ? 0.12 : 0) + (i === lead ? 0.04 : 0); if (q.t >= 1 && e > far) { far = e; best = i; } });
+      G.list.forEach((q, i) => { const e = Math.hypot(homes[i][0] - q.u, homes[i][1] - q.v) - (i === G.last && G.list.length > 1 ? (over && lead >= 0 ? 0.03 : 0.12) : 0) + (i === lead ? (over ? 0.06 : 0.04) : 0); if (q.t >= 1 && e > far) { far = e; best = i; } });
       if (best >= 0) {
         const q = G.list[best], a = sp > 0.15 ? ahead / sp : 0; q.fu = q.u; q.fv = q.v; q.t = 0; q.d = sp > 0.15 ? clamp((0.4 * quick) / (sp + 0.6), 0.085, 0.2) : 0.13;
-        const keepU = q.u, keepV = q.v; q.u = homes[best][0] + vu * a; q.v = homes[best][1] + vv * a; if (snap) snap(q); q.tu = q.u; q.tv = q.v; q.u = keepU; q.v = keepV; G.last = best;
+        const keepU = q.u, keepV = q.v; q.u = homes[best][0] + vu * (a + over * q.d); q.v = homes[best][1] + vv * a; if (snap) snap(q); q.tu = q.u; q.tv = q.v; q.u = keepU; q.v = keepV; G.last = best;
         if (Math.hypot(q.tu - q.fu, q.tv - q.fv) < 0.03) q.t = 1;
       }
     }
@@ -487,11 +487,11 @@ export class LadAnim {
     const vu = (-turned * Rg) / dt, go = clamp((-turned * D) / dt / 1.7, -1, 1); this.orb += (go - this.orb) * (1 - Math.exp(-dt / 0.08)); const orb = this.orb, ao = Math.abs(orb); if (Math.abs(go) > 0.2) this.side = Math.sign(go);
     const u = this.gu, lead = Math.abs(vu) > 0.15 ? (vu > 0 ? 1 : 0) : -1, opt = { rush: dn > 0.1 * S ? 0.75 * S : 0, lead, reset: fresh }, WH = R ? 0.3 * S : 0;
     T.bodyZ = clamp(d - 0.47, -0.2, 0.2) + 0.12; T.bodyY = 0.02; T.torsoX = -0.24; T.headY = 0.55 * this.side; T.headX = vy < -0.5 ? 0.25 : 0.02; T.capeX = 0.15; T.mouth = slide ? 0.8 : 0.2;
-    const H = this.hold('poleh', [[u, y + 1.04 * S - dn], [u, y + 0.8 * S - dn]], vu, vv, dt, { thr: 0.13 * S, ahead: 0.13 * S, ...opt }), F = this.hold('polef', [[u, y + 0.14 * S - dn], [u, y + 0.28 * S - dn]], vu, vv, dt, { thr: 0.09 * S, ahead: 0.2 * S, quick: 0.7, ...opt });
+    const H = this.hold('poleh', [[u, y + (R ? 1.08 : 1.02) * S - dn], [u, y + (R ? 0.88 : 0.82) * S - dn]], vu, vv, dt, { thr: 0.13 * S, ahead: 0.13 * S, quick: lerp(1, 0.75, ao), over: 0.6, ...opt }), F = this.hold('polef', [[u, y + 0.14 * S - dn], [u, y + 0.28 * S - dn]], vu, vv, dt, { thr: 0.07 * S, ahead: 0.18 * S, quick: 0.7, over: 0.3, ...opt });
     for (const j of [0, 1]) {
       const h = slide ? p.pos.y + (j ? 0.84 : 1.06) * S : c.minY + H[j].v, r = barkOf(c, h), lift = slide ? 0 : H[j].lift, round = slide ? 0 : (H[j].u - u) / Math.max(r, 0.3 * S);
       if (R) { // arms round the trunk, palms on the bark
-        const a = SG[j] * (Math.asin(Math.min(0.92, WH / r)) + lift * 0.12) + round, q = r + (0.03 + lift * 0.08) * S, ca = Math.cos(a), sa = Math.sin(a), ox = n.x * ca - n.z * sa, oz = n.z * ca + n.x * sa;
+        const a = SG[j] * (Math.asin(Math.min(0.92, WH / r)) + (lift * 0.04 * S) / r) + round, q = r + (0.03 + lift * 0.09) * S, ca = Math.cos(a), sa = Math.sin(a), ox = n.x * ca - n.z * sa, oz = n.z * ca + n.x * sa;
         this.hand(j, c.cx + ox * q, h, c.cz + oz * q, { space: 'world', tag: 'pole', slip: true, fast: C.t > 0.12, dir: _a.set(-n.x * 0.5, 0.75, -n.z * 0.5), palm: _b.set(-ox, 0, -oz), pole: _pole.set(-n.z * SG[j], -0.7, n.x * SG[j]) });
       } else { // the mitten keeps its side of the pole and turns with it
         const ca = Math.cos(round), sa = Math.sin(round), nx = n.x * ca - n.z * sa, nz = n.z * ca + n.x * sa, sx = SG[j] * (0.13 + lift * 0.12) * S;
@@ -500,7 +500,7 @@ export class LadAnim {
       // boots go round the same middle as he does: clamped either side of a thin pole, soles against the bark of a thick one
       const fy = slide ? 0.12 : (F[j].v - y) / S, fl = slide ? 0 : F[j].lift, fr = slide ? 0 : (F[j].u - u) / Rg, br = R ? barkOf(c, p.pos.y + fy * S) / S : 0;
       const x = SG[j] * ((R ? 0.17 : 0.13) + fl * 0.08), z = R ? -Math.sqrt(Math.max(0, (br + 0.1) ** 2 - x * x)) : -0.03, cf = Math.cos(fr), sf = Math.sin(fr);
-      this.foot(j, x * cf - z * sf, D + z * cf + x * sf - fl * ao * 0.06, { y: fy, pitch: R ? -0.55 : 0.25, yaw: R ? 0.35 : -0.35, knee: R ? 1.1 : 1.6, tag: 'pole', slip: true, fast: C.t > 0.12 });
+      this.foot(j, SG[j] * (x * cf - z * sf), D + z * cf + x * sf - fl * ao * 0.06, { y: fy, pitch: R ? -0.55 : 0.25, yaw: R ? 0.35 : -0.35, knee: R ? 1.1 : 1.6, tag: 'pole', slip: true, fast: C.t > 0.12 });
     }
     T.torsoZ = slide ? 0 : clamp((H[1].v - H[0].v + 0.3) * 0.2, -0.12, 0.12); T.bodyY += slide ? 0 : 0.03 * Math.max(F[0].lift, F[1].lift);
     // he leans into it a little, hips swinging after the hands
@@ -643,6 +643,7 @@ export class LadAnim {
     m.torso.rotation.set(C.torsoX, C.torsoY, C.torsoZ); m.head.rotation.set(C.headX, C.headY, C.headZ);
     const br = p.state === 'idle' ? 1 + 0.02 * Math.sin(m.time * 2.6) : m._sleep ? 1 + 0.035 * Math.sin(m.time * 1.5) : 1; m.torso.scale.set(1 / Math.sqrt(br), br, 1 / Math.sqrt(br));
     m.hat.scale.set(1 - C.hatS * 0.12, 1 + C.hatS, 1 - C.hatS * 0.12);
+    if (m.pom) { const u = m.carryMode ? this.load.up : 0, o = (m.pom.userData.rest ??= m.pom.position.clone()); m.pom.position.set(o.x, lerp(o.y, 0.24, u), lerp(o.z, -0.33, u)); m.pom.scale.set(1, lerp(1, 1 / (1 + C.hatS), u), 1); } // under a load the bobble flops down the back of his hat, not up into the thing
     m.mouth.scale.y = 0.35 + clamp(C.mouth, 0, 1) * 0.9;
     const legs = m.limbs.leg, arms = m.limbs.arm; m.bodyG.updateMatrix(); m.torso.updateMatrix(); if (m.carryMode) this.load.solve(this.hands); this.drawIn(dt, p);
     for (const j of [0, 1]) {
@@ -680,9 +681,8 @@ const _qa = new Q(), _qc = new Q(), _ma = new THREE.Matrix4();
 // distance to the pole or wall and moves along `up`.
 function within(v, max, up, flat, slip = !flat) {
   const d = v.length(); if (d <= max) return v; if (!flat && !slip) return v.setLength(max);
-  const a = v.dot(up); v.addScaledVector(up, -a); const h = v.length();
-  if (flat) { if (Math.abs(a) < max * 0.98) return v.multiplyScalar(Math.sqrt(max * max - a * a) / h).addScaledVector(up, a); }
-  else if (h < max * 0.98) return v.addScaledVector(up, Math.sign(a) * Math.sqrt(max * max - h * h));
-  return v.addScaledVector(up, a).setLength(max);
+  const a = v.dot(up); v.addScaledVector(up, -a); const h = Math.max(1e-6, v.length()), A = Math.abs(a); let a1, h1; // both ways end in the same place where they meet, so nothing jumps
+  if (flat) { a1 = Math.min(A, max * 0.98); h1 = Math.min(h, Math.sqrt(max * max - a1 * a1)); } else { h1 = Math.min(h, max * 0.98); a1 = Math.min(A, Math.sqrt(max * max - h1 * h1)); }
+  return v.multiplyScalar(h1 / h).addScaledVector(up, Math.sign(a) * a1);
 }
 function m_direct(m, key, v, on) { if (on) (m.direct ||= {})[key] = v; }

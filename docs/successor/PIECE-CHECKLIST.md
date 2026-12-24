@@ -172,6 +172,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Lad. [check: lad_anim, by eye]
 - [ ] A hand or foot that holds something stays on its hold until it moves to the next one, on moving supports too. *(ours)* [check: lad_anim, by eye]
 - [ ] Lad's arms and legs keep close to their natural length, 1.4 times at most. Out of reach, his body moves closer or the hold slips. Only a punch stretches. *(w: "his arms freakishly distort")* [check: limb_length]
+- [ ] When Lad goes round or along something, each hand and boot keeps to its own side of his body. *(ours)* [check: climb_around]
 - [ ] Anything Lad can hold: try it enlarged too, and move on it in every direction the controls allow. Hands and feet stay on its surface. *(ours)* [check: climb_around, by eye]
 - [ ] A move reads from behind, where the game camera is. Lad's body and big head hide whatever happens on the middle line. *(ours)* [by eye]
 - [ ] Look at a move in both directions, and at its start and stop: climbing down, not only up. *(w: "climbing down looks buggy")* [check: climb_down, by eye]
@@ -196,9 +197,11 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 12. Proposed, waiting for w
 
-Not rules yet. They come from details of the settings report that w has not ruled on (2026-12-23). Follow them where it costs nothing, and do not present them to w as decided.
+Not rules yet. The first comes from the settings report, which w has not ruled on in detail. The others are w's ideas whose designs are not approved yet. Follow them where it costs nothing, and do not present them to w as decided.
 
 - [ ] One idea has one display. [by eye]
+- [ ] Checkpoints and endings share one visual language: black and white checks on whatever ends a level or race, red and white checks on checkpoints. *(w asked for this, with a "maybe" about the red. The designs wait for w.)* [by eye]
+- [ ] All fire takes one approved flame as its baseline, with room for variation. *(w asked for this. The flame waits for w.)* [by eye]
 
 ## 13. Finishing
 
