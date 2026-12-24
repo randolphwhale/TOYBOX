@@ -173,7 +173,7 @@ function info(u, a) {
   else if (hover && S.items.some((i) => same([i.x, i.y], hover))) { const i = S.items.find((q) => same([q.x, q.y], hover)); h = i.star != null ? `<h3>Keepsake star</h3><p>${MONS[i.who].name} left it. ${i.star === 0 ? 'Your' : 'The rival’s'} creatures get ${CFG.keepsakeVim} vim for stepping on it.</p>` : `<h3>${ITEMS[i.item].name}</h3><p>${ITEMS[i.item].line} Walk over it with nothing in hand.</p>`; }
   else if (hover && phase === 'play' && S.gift && same([S.gift.x, S.gift.y], hover)) h = `<h3>Next gift: ${ITEMS[S.gift.item].name}</h3><p>${ITEMS[S.gift.item].line} It lands here when the next round starts.</p>`;
   if (hover && !u) { const g = S.ground[hover[1] * S.n + hover[0]]; if (g) { const n = patch(S, ...hover).length, b = beatenBy(g); h += `<h3>${dot(g)}${COLOURS[g].ground[0].toUpperCase() + COLOURS[g].ground.slice(1)}</h3><p>${n} tile${n > 1 ? 's' : ''} joined up. A ${COLOURS[b].name.toLowerCase()} move bursts all of it for ${burstPower(n)}.</p>`; } }
-  e.hidden = !h; e.className = hover && hover[1] > 4 ? 'up' : ''; if (h && e.innerHTML !== h) e.innerHTML = h; void a;
+  e.hidden = !h || (aim && innerWidth <= 1000); e.className = hover && hover[1] > 4 ? 'up' : ''; if (h && e.innerHTML !== h) e.innerHTML = h; void a;
 }
 const G = { walk: '<svg viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg>', cower: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg>', end: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg>' };
 function coach(u) {
