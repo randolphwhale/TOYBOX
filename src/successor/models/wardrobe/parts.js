@@ -27,7 +27,7 @@ export const bareNeck = (P, skin) => put(P, K.loft([[0.33, 0.1, 0.1], [0.46, 0.0
 // in any menu.
 const UNDER = '#2b2b36';
 export const BASE = {
-  body(P, skin, b = 1) { put(P, K.loft(wide([[-0.03, 0.258, 0.24], [0.03, 0.286, 0.266], [0.17, 0.258, 0.239], [0.3, 0.203, 0.187], [0.36, 0.153, 0.148]], b), { seg: 14, rings: 6 }), skin, P.J.spine); bareNeck(P, skin); bareArms(P, skin); },
+  body(P, skin, b = 1) { put(P, K.loft(wide([[-0.03, 0.24, 0.222], [0.03, 0.262, 0.242], [0.17, 0.258, 0.239], [0.3, 0.203, 0.187], [0.36, 0.153, 0.148]], b), { seg: 14, rings: 6 }), skin, P.J.spine); bareNeck(P, skin); bareArms(P, skin); },
   top(P, b = 1) { put(P, K.loft(wide([[0.115, 0.27, 0.25], [0.12, 0.281, 0.261], [0.17, 0.27, 0.251], [0.3, 0.214, 0.198], [0.325, 0.19, 0.178]], b), { seg: 14, rings: 5 }), UNDER, P.J.spine); },
   shorts(P, skin, b = 1) {
     const L = P.D.hip - P.D.ankle; put(P, K.loft(wide([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], b), { seg: 12, rings: 3 }), UNDER, P.J.hips);

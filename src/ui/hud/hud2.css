@@ -226,7 +226,7 @@ body > .star-o2 { bottom: var(--hz-o2, 110px) !important; left: var(--hz-edge) !
 #ui .w6sty { top: var(--hz-style, 132px); right: var(--hz-edge); }
 #ui .stkt { top: var(--hz-stkt, 96px); right: var(--hz-edge); }
 /* centre-right panels (garage, fusion tome, decathlon table) keep below the top-right column */
-#ui .w7ga .pn, #ui .w6fu .book, #ui .ath .ath-tab { top: max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 30vh)); right: var(--hz-edge); transform: none; max-height: calc(100vh - max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 30vh)) - 64px); overflow: hidden; }
+#ui .w7ga .pn, #ui .w6fu .book, #ui .ath .ath-tab { top: max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 50vh)); right: var(--hz-edge); transform: none; max-height: calc(100vh - max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 50vh)) - 64px); overflow: hidden; }
 #ui .w6fu .book { transform: translateX(30px); } #ui .w6fu .book.on { transform: none; }
 #ui .w7ga .pn.on { animation: hzPanelIn 0.32s cubic-bezier(0.2, 1.5, 0.4, 1); }
 @keyframes hzPanelIn { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }

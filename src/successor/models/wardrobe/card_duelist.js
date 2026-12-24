@@ -17,7 +17,7 @@ export default {
       }, { over: 1 }),
     },
     bottom: { // a plain bell
-      skirt: garment('Skirt', [GREEN], (P, [c], b) => { put(P, K.loft(wide(P.over > 1 ? [[-0.215, 0.27, 0.26], [-0.21, 0.375, 0.36], [-0.165, 0.31, 0.3], [-0.05, 0.29, 0.275], [0.02, 0.25, 0.235]] : [[-0.185, 0.27, 0.26], [-0.18, 0.385, 0.37], [-0.08, 0.335, 0.32], [0.02, 0.27, 0.255]], b), { seg: 13, rings: 3 }), c, P.J.hips); }, { leaves: ['legs'] }),
+      skirt: garment('Skirt', [GREEN], (P, [c], b) => { put(P, K.loft(wide(P.over > 1 ? [[-0.215, 0.27, 0.26], [-0.21, 0.375, 0.36], [-0.165, 0.31, 0.3], [-0.05, 0.29, 0.275], [0.02, 0.25, 0.235]] : [[-0.185, 0.27, 0.26], [-0.18, 0.385, 0.37], [-0.08, 0.335, 0.32], [0.035, 0.284, 0.266]], b), { seg: 13, rings: 3 }), c, P.J.hips); }, { leaves: ['legs'] }),
     },
     legs: { // socks and tights: worn under a skirt, out of sight under trousers
       tights: garment('Tights', ['#f3ead8'], (P, [c]) => { if (!P.trousers) stockings(P, c); }),
