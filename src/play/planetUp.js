@@ -6,11 +6,11 @@ import {Collider} from '../collision/Collider.js';
 import {partYaw} from '../core/math.js';
 import {orbitalPart,sources} from './orbits.js';
 import {makeShells,shellProbe} from './terrainGravity.js';
-import {prepareSurfaces,support} from './surfaceMoon.js';
+import {prepareSurfaces,support,uncoupled,fieldPiece} from './surfaceMoon.js';
 
 const Y=new V(0,1,0);
 // A planet whose pull has been taken away from it ("Uncouple gravity fields") is an ordinary piece again for placing.
-export const coupled=part=>part?.props?.gravityUncoupled!==true;
+export const coupled=part=>!uncoupled(part);
 
 function ghost(part,def){
  const s=part.scale,k=Array.isArray(s)?s:[s??1,s??1,s??1];
@@ -26,7 +26,7 @@ function ghost(part,def){
 //   within(point) -> true where the planet's pull reaches
 // Points are world metres, as [x, y, z] or Vector3. Make a new one after the piece is moved, turned, resized or changed.
 export function planetAt(part,def){
- if(!part||!def||!coupled(part))return null;
+ if(!part||!def||!coupled(part)||fieldPiece(part))return null; // a pull with no ground of its own is nothing to build on
  const e=ghost(part,def);
  if(!orbitalPart(e))return null;
  prepareSurfaces([e]);makeShells([e]);

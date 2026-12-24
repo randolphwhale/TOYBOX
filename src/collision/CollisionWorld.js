@@ -735,6 +735,10 @@ export class CollisionWorld {
       const amt = Math.min(r, Math.max(0.003, f / gl));
       p.x += (sgn * _g[0] / gl) * amt; p.z += (sgn * _g[1] / gl) * amt;
     }
+    // The slope can run along something long, such as a leaning wall, and would carry the body metres away in one step. If the nearest
+    // side is a shorter way out, leave there.
+    const went = Math.hypot(p.x - sx, p.z - sz), l2 = c.toLocal(sx, sz, _l);
+    if (went > r && r - c.footprintSD(l2[0], l2[1], _q3) < went) { p.x = sx; p.z = sz; this._pushOutInside(body, c, l2, r, top - feet); return true; }
     const mx = p.x - sx, mz = p.z - sz, ml = Math.hypot(mx, mz);
     if (ml > 1e-6) this._wall(body, c, mx / ml, mz / ml);
     return ml > 1e-6;

@@ -1,11 +1,11 @@
 import {terrainSource,shellControls} from './terrainGravity.js';
-import {support,surfaceMoon,isPlanetoid,supportRotation} from './surfaceMoon.js';
+import {isPlanetoid,support,surfaceMoon,supportRotation,uncoupled} from './surfaceMoon.js';
 import {Vector3 as V,Quaternion as Q} from 'three';
 const Y=new V(0,1,0),identity=new Q();
 const moons=new Set(['star_planetoid','star_planetoid_rock','star_half_moon','star_peanut_moon']);
 export function orbitalPart(e){
  const k=e.part?.type;
- return terrainSource(e)||surfaceMoon(e)||isPlanetoid(k)||(moons.has(k)&&!!e.part.props?.radial);
+ return terrainSource(e)||surfaceMoon(e)||isPlanetoid(k)&&!uncoupled(e.part)||(moons.has(k)&&!!e.part.props?.radial);
 }
 export const gravityPart=e=>e.part?.type?.startsWith('gravity_')||orbitalPart(e);
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
@@ -33,15 +33,17 @@ export function sampleOrbit(field,pos,old,out,probe){
  const p=probe?shellControls(field):field.part.props||{},shape=field._surface?.shape,reach=p.reach??10;
  // A planet's pull hardly fades, so a long jump off a small one comes round and back instead of drifting away
  const fade=p.falloff??(shape?.2:.55);
- for(const {center,r,tileGap=0} of (probe?[probe]:field._surface?[support(field,pos)]:sources(field))){
+ for(const {center,r,tileGap=0,past,lost} of (probe?[probe]:field._surface?[support(field,pos,false,old?.q||identity)]:sources(field))){
   const normal=pos.clone().sub(center),length=normal.length(),d=Math.max(0,length-r);
   // Leaving takes a little more distance than arriving, so that nobody flickers between two pulls at the rim of a field
   const held=shape&&old?.field===field?Math.min(1.5,reach*.15):0;
-  if(d>reach+held||length<1e-6)continue;
-  normal.divideScalar(length);
-  const force=(p.strength||1)*(1-fade*smooth(d/reach));
+  // A flat or hollow field ends at its own edge, and is as strong everywhere inside
+  const own=past!==undefined;
+  if(own?past>(held?.5:0):d>reach+held||length<1e-6)continue;
+  if(lost)normal.copy(Y).applyQuaternion(old?.q||identity);else normal.divideScalar(length);
+  const force=(p.strength||1)*(own?1:1-fade*smooth(d/reach));
   // A narrow retention band prevents capture events chattering at a saddle.
-  const weight=force*(1-smooth(d/reach))/((d+.45)**2);
+  const weight=force*(own?1:1-smooth(d/reach))/((d+.45)**2);
   const score=weight*(old?.field===field&&!field._surface?.neighbors?.length?1.12:1);
   out.push({field,ground:probe?.ground,tight:!!probe?.ground||!!field._surface?.tight,center,r,normal,d,weight,score,force,tileGap});
  }

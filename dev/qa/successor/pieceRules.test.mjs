@@ -187,7 +187,8 @@ if (['solid', 'bounce', 'reacts', 'cost', 'works', 'planet'].some(wantRule)) {
     }
     if (wantRule('bounce') || wantRule('reacts')) {
       S = await stage(d); S.tick(20); const a = landing(S, false); let moved = false;
-      if (a.up > 3 && !a.hurt && S.e.alive !== false) {
+      const onlyPull = S.e.movesAir && !S.e.colliders?.length; // nothing to land on: a pull that turns him over in the air is no bounce
+      if (a.up > 3 && !a.hurt && !onlyPull && S.e.alive !== false) {
         S.tick(4); const now = pose(S.e.object3D); S.w.dispose(); S = await stage(d); S.tick(20); const still = await stage(d); still.tick(20);
         landing(S, false); still.tick(1); for (let k = 0; k < 20 && !moved; k++) { S.tick(1); const x = pose(S.e.object3D); still.tick(1); const y = pose(still.e.object3D); moved = x.length !== y.length || x.some((v, i) => Math.abs(v - y[i]) > 0.01); }
         still.w.dispose(); if (!moved && now.length) wrong('reacts', d.id, 'bounces the hero and does not move itself');
