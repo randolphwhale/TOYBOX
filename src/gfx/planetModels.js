@@ -87,7 +87,7 @@ export function acornModel(shape,part){
    return {p:o.at(s,(u*n+shift)/n*TAU,rise+.004),c:tone(cap,light*(1.12-.5*smooth((t-.3)/.35))*(1-.2*x**6))};
   },{round:true,out}),scale),painted()));
  }
- // The stalk, broken off short: it follows the knob that Pip stands on, with a pale broken end
+ // The stalk, broken off short: it follows the knob that Lad stands on, with a pale broken end
  const stem=tone(cap,.74),from=knob-.012*w,prof=[[0,-.004],[.03,.012],[.2,.014],[.5,.012],[.66,.012],[.72,.008],[.74,.003],[1,.003]];
  g.add(mesh(toPart(sheet(24,prof.length-1,(u,v)=>{const j=Math.round(v*(prof.length-1)),[t,lift]=prof[j];return {p:o.at(from+(o.total-from)*t,u*TAU,lift*Math.min(w,15)),c:j>5?tone(nut,1.2):tone(stem,j?.9+.25*t:.6)}},{round:true,out}),scale),painted()));
  return g;

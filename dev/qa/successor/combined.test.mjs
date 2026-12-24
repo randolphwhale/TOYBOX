@@ -1,5 +1,5 @@
 // Faults found by playing the combined successor build, where two new parts met. Each check failed before its fix.
-//   the camera never goes under the ground on a fast look down; a glider is not a long fall; what Pip carried when he
+//   the camera never goes under the ground on a fast look down; a glider is not a long fall; what Lad carried when he
 //   reached a checkpoint is back in his arms, and what he rode waits for him; hats made for the classic head sit on the new one.
 import * as THREE from 'three';
 import { engine, makeWorld, stubInput, setInput, silence } from '../lib.mjs';
@@ -47,7 +47,7 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
   const m = new PlayerModel(null, {}), size = (o) => new THREE.Box3().setFromObject(o, true); m.root.updateMatrixWorld(true);
   const { SUIT_IDS } = await import('../../../src/play/player/suits.js'), low = [];
   for (const id of SUIT_IDS) { m.setSuit(id); m.root.updateMatrixWorld(true); if (!m.hatObj) continue; const hat = size(m.hatObj), hair = size(m.hair.pressed[0]); if (hat.max.y < hair.max.y - 0.005 || !m.hair.pressed[0].visible || m.hat.visible) low.push(id); }
-  ok('every suit hat reaches over the top of Pip\'s head', !low.length, low.join() || SUIT_IDS.length + ' suits');
+  ok('every suit hat reaches over the top of Lad\'s head', !low.length, low.join() || SUIT_IDS.length + ' suits');
   m.setSuit(null); ok('the beanie and its hair come back', m.hat.visible && m.hair.pressed[0].visible && m.hair.fringe[0].visible && !m.hair.loose[0].visible); m.dispose();
 }
 { // on a planet, a frame in which no time passes leaves the picture alone
@@ -55,7 +55,7 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
   t.inp.move.z = 1; t.step(150); t.inp.move.z = 0; t.step(30); const c = t.w.camera.camera, a = c.position.clone(); t.w.update(0);
   ok('a frame of no length keeps the Planetoid camera', !!t.p.gravityFrame && a.distanceTo(c.position) < 1e-6, `on it ${!!t.p.gravityFrame}, moved ${a.distanceTo(c.position).toFixed(3)} m`); t.w.dispose?.();
 }
-{ // first person: a planet catching Pip turns the view over a moment, at the player's Gravity turns speed; walking on is exact
+{ // first person: a planet catching Lad turns the view over a moment, at the player's Gravity turns speed; walking on is exact
   for (const [speed, most] of [['normal', 6], ['instant', 180]]) {
     const t = await play([P('g', 'ground_slab', [0, -1, 0], [1, 1, 3]), P('s', 'start', [0, 0, 4]), P('pl', 'gravity_planet', [0, -6, 26])], {}, { view: { preset: 'first' } });
     const rig = t.w.camera.rig, set = rig.refreshSettings.bind(rig), c = rig.camera; rig.refreshSettings = () => { set(); rig.settings.gravityTurn = speed; return rig.settings; }; rig.refreshSettings();
@@ -64,7 +64,7 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
     ok(`first person, ${speed}: caught by a Planetoid`, t.w.ctx.kits?.view?.key === 'first' && !!t.p.gravityFrame && top < most && lean < 3, `fastest ${top.toFixed(1)} degrees a frame, ${lean.toFixed(1)} from upright at the end`); t.w.dispose?.();
   }
 }
-{ // teleports off a planet land where they were sent, and enemies and rides on a planet behave like Pip
+{ // teleports off a planet land where they were sent, and enemies and rides on a planet behave like Lad
   const far = P('g', 'ground_slab', [0, -10, 60], [2, 1, 2]), up = (e) => new THREE.Vector3(0, 1, 0).applyQuaternion(e.gravityFrame?.q || new THREE.Quaternion());
   const t = await play([far, P('s', 'start', [0, 5.1, 0]), P('pl', 'block', [0, 0, 0], [6, 5, 6], { planet: true })], { killY: -80 });
   t.inp.move.z = 1; for (let i = 0; i < 400 && up(t.p).y > -0.95; i++) t.step(); t.inp.move.z = 0; const y = up(t.p).y;
@@ -85,7 +85,7 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
     ok(`karts and boards can be boarded on every side of ${name}`, !missed.length, missed.join(', '));
   }
 }
-{ // no move climbs a slope Pip should slide down, and a pound jump still works on ground he can stand on
+{ // no move climbs a slope Lad should slide down, and a pound jump still works on ground he can stand on
   for (const [deg, h, climbs] of [[45, 2, true], [56, 3, false], [72, 6, false]]) for (const move of ['crouch', 'attack', 'action']) {
     if (climbs && move !== 'crouch') continue;
     const top = 3 * h, t = await play([P('g', 'ground_slab', [0, -1, 0], [8, 1, 8]), P('s', 'start', [0, 0, -20]), P('pl', 'shape_slope45', [0, 0, 0], [3, 1.5 * h, 3])]); let hi = 0;
@@ -101,7 +101,7 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
     const t = await play([P('s', 'start', [0, size[1] + 0.1, 0]), P('pl', 'block', [0, 0, 0], size, { planet: true }), ...(ride === 'on foot' ? [] : [P('r', ride, [0, size[1] + 0.1, 1.4])])], { killY: -80 });
     t.step(20); if (ride !== 'on foot') { t.press('action'); t.step(20); } const on = ride === 'on foot' || !!t.p.mounted, pl = t.w.byId.get('pl'), eye = t.w.camera.rig.camera, Y = new THREE.Vector3(0, 1, 0); let bad = 0, tilt = 0;
     for (let i = 0; i < 600; i++) { t.inp.move.z = 1; t.step(); if (inside(pl, eye.position)) bad++; if (i > 30) tilt = Math.max(tilt, Y.clone().applyQuaternion(t.p.model.root.quaternion).angleTo(Y.clone().applyQuaternion(t.p.gravityFrame.q)) * 57.3); }
-    if (ride !== 'on foot') ok(`${ride}, round a planet ${size[0] * 2} m wide: Pip sits upright in it`, tilt < 20, `at most ${tilt.toFixed(0)} degrees off`);
+    if (ride !== 'on foot') ok(`${ride}, round a planet ${size[0] * 2} m wide: Lad sits upright in it`, tilt < 20, `at most ${tilt.toFixed(0)} degrees off`);
     ok(`${ride}, round a planet ${size[0] * 2} m wide: the camera never goes inside it`, on && !bad, `${on ? '' : 'not riding, '}${bad} of 600 frames`); t.w.dispose?.();
   }
 }

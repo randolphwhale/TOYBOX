@@ -424,7 +424,7 @@ const land = [
     appearanceOptions: LOOKS, palette: [LEAVES_SLOT, TRUNK_SLOT], foliage: leafColour,
     buildMesh: (part) => treeMesh(part, treeHeight(part)),
     colliders: (part) => {
-      // Leaves are never solid: the trunk is the only thing to bump into or stand on, and it is the pole Pip climbs. Sensors tell when he is in the leaves.
+      // Leaves are never solid: the trunk is the only thing to bump into or stand on, and it is the pole Lad climbs. Sensors tell when he is in the leaves.
       const h = treeHeight(part), base = h - 4 + PIVOT, leaves = LEAVES.includes(P(part).leaves) ? P(part).leaves : 'clumps', shape = SHAPES.includes(P(part).shape) ? P(part).shape : 'tiers';
       const top = base + TOP[leaves][shape], r = girth(h), s = Math.max(0.05, scaleOf(part)[0]);
       return [cyl(r, base + 0.5), cyl(r, top - base - 0.55, [0, base + 0.5, 0], { camIgnore: true }), // the pole hidden in the leaves never pushes the camera

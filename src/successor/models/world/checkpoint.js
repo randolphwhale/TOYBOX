@@ -25,5 +25,5 @@ export default {
     { type: 'cylinder', size: [0.5, 0.26], pos: [0, 0, 0], note: 'solid foot' }, { type: 'cylinder', size: [0.11, 2.55], pos: [0, 0, 0], note: 'solid pole' },
     { type: 'cylinder', size: [0.85, 2.4], pos: [0, 0, 0], sensor: true, note: 'touch zone: saves the spot' },
   ],
-  notes: 'One big plump flag on a fat white pole. Before you reach it the flag hangs low and white. Touch it and it shoots up, turns orange and shows a tick. The foot and the pole are solid, the flag is soft and Pip passes through it.',
+  notes: 'One big plump flag on a fat white pole. Before you reach it the flag hangs low and white. Touch it and it shoots up, turns orange and shows a tick. The foot and the pole are solid, the flag is soft and Lad passes through it.',
 };

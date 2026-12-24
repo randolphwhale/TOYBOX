@@ -1,4 +1,4 @@
-// The little stage of Pip's moves menu: a real play World (same controller, model and pieces as a level) on its own small canvas, with a
+// The little stage of Lad's moves menu: a real play World (same controller, model and pieces as a level) on its own small canvas, with a
 // script pressing the buttons. So what the menu shows is what the level will do, follow-ups and jump sizes included.
 //
 //   const st = await createStage(canvas, app)     // loads the play chunk and the few pieces it needs
@@ -15,7 +15,7 @@ import { kit } from '../../gfx/meshkit.js';
 let pid = 0;
 const P = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: 'mv' + pid++, type, pos, rot: 0, yaw: 0, scale, props });
 const slab = (x, z, w, d, top = 0, h = 1) => P('ground_slab', [x, top - h, z], [w / 8, h, d / 8]);
-// Pip starts at z = 0 and goes toward +z (to the right in the side view)
+// Lad starts at z = 0 and goes toward +z (to the right in the side view)
 const SETS = {
   flat: () => [slab(0, 34, 8, 120)],
   walls: () => [slab(0, 6, 10, 30), slab(0, 9.4, 8, 3, 12, 12), slab(0, 2.2, 8, 3, 12, 9.4)],
@@ -102,7 +102,7 @@ const NEXT_RUN = {
   *airSpin(a) { a.spin(); }, *punch(a) { a.tap('attack'); }, *dive(a) { a.tap('action'); }, *groundPound(a) { a.tap('crouch'); }, *airJump(a) { a.p.airJumpsLeft = Math.max(1, a.p.airJumpsLeft); a.tap('jump'); }, *rollout(a) { a.tap('jump'); },
   *wallKick(a) { yield* a.until(() => a.p.wallT < 0.05, 1.2); yield; a.tap('jump'); yield* a.wait(0.1); a.go(a.dir ? 1 : -1); }, *ledgeGrab(a) { yield* a.until(() => a.p.state === 'ledge', 1.2); yield* a.wait(0.5); },
 };
-// kicks and grabs need a wall right where the first move takes Pip: `meets` has the stage fly it once in the open and build one there
+// kicks and grabs need a wall right where the first move takes Lad: `meets` has the stage fly it once in the open and build one there
 function follow(from, next) {
   const meets = next === 'wallKick' ? 'wall' : next === 'ledgeGrab' ? 'ledge' : null;
   return { set: from === 'wallKick' ? 'wall' : 'flat', meets, *run(a) { yield* FROM_RUN[from](a); a.mark(); yield* NEXT_RUN[next](a); yield* land(a); } };
@@ -130,7 +130,7 @@ export async function createStage(canvas, app) {
   function build() {
     const parts = SETS[show.set](); makeWorld(parts); take = null;
     if (!show.ruler && !show.meets) return;
-    rehearse(); // a silent run in the open: where does the move take Pip?
+    rehearse(); // a silent run in the open: where does the move take Lad?
     if (show.ruler) { const s = trail.at(-1).s; let k = trail.length - 1; while (k > 0 && trail[k - 1].s === s) k--; take = trail[Math.max(0, k - 1)]; restart(); return; }
     const at = trail.length, side = Math.sign(api.p.vel.z) || (api.dir ? -1 : 1); for (let n = 0; n < 200 && !api.p.grounded; n++) { world.update(1 / 60); note(); }
     const air = trail.slice(at).filter((q) => !q.g); if (!air.length) { restart(); return; }
@@ -168,7 +168,7 @@ export async function createStage(canvas, app) {
     if (w !== W || h !== H) { W = w; H = h; renderer.setSize(w, h, false); follow.aspect = w / h; follow.updateProjectionMatrix(); }
     return true;
   }
-  function aim() { // the camera glides after Pip, quicker the further he gets
+  function aim() { // the camera glides after Lad, quicker the further he gets
     const p = api.p.pos; eye.set(0, Math.max(0.9, p.y * 0.8 + 0.9), p.z + 0.6); const k = fresh ? 1 : Math.min(0.5, 0.1 + look.distanceTo(eye) * 0.08); look.lerp(eye, k); fresh = false;
   }
   function draw() {

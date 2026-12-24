@@ -8,7 +8,7 @@
 //   home_plot          the player's plot: decorate zone (grid / free placement, rotate, stack, wall items, rugs, finishes, undo),
 //                      day clock, starting sparks, tools, starter layout. A level with a plot is a cosy game.
 //   home_room          an indoor room shell (cut-away front wall, door gap) with wall / floor finishes; decorate inside it
-//   home_f_<piece>     the furniture. As a piece it is plain furniture: Pip can sit, switch a lamp, read, sleep if the maker allows it.
+//   home_f_<piece>     the furniture. As a piece it is plain furniture: Lad can sit, switch a lamp, read, sleep if the maker allows it.
 //                      Placed by a player while decorating (or with homeUse on) it has its home verbs: sleep, store, display, cook...
 //   home_fishing_spot  a pond (or a marker on your own water) where fish shadows swim; rod to fish (bite timing + reel)
 //   home_bug_spot      flowers / stump / rock / lamp / reeds where bugs appear by time and weather; net to catch

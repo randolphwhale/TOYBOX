@@ -70,7 +70,7 @@ const FPOOL = `
   float facing = clamp(abs(dot(N, V)), 0.0, 1.0);
   #ifdef TB_BACK
     // seen from outside: the far walls and the floor, tinted by all the water in front of them, with the light dancing on the floor.
-    // seen from inside: the walls, and the bright ceiling. Most of the colour sits here, BEHIND a swimmer, so Pip stays clear.
+    // seen from inside: the walls, and the bright ceiling. Most of the colour sits here, BEHIND a swimmer, so Lad stays clear.
     float k = 1.0 - exp(-(0.1 + vA.z * 0.55)), fl = base;
     vec3 col = mix(mix(uShal, uMid, smoothstep(0.1, 0.62, k)), uDeep, smoothstep(0.55, 1.0, k) * 0.9); float al = mix(0.66, 0.92, k);
     col = mix(col, mix(uShal, uSkyC, 0.4), (web * 0.26 + glow * 0.4) * mix(0.18 * vB.z, 0.85 - 0.5 * k, fl));

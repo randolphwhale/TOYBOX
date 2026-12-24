@@ -1,6 +1,7 @@
 import { Events } from './Events.js';
 import { LEVEL_EXT_VERSION, LEVEL_EXT_KEYS, LEVEL_EXT_ARRAYS, isExtProp } from './constants.js';
 import { upgradeFurniture } from '../systems/furniture.js';
+import { renameHeroes } from './heroIds.js';
 import { sortPieces, sortPart } from '../systems/pieceEra.js';
 // Level JSON: { version:1, name, settings:{sky,killY,timeLimit}, meta?:{}, ext?:{v:3, rules, vars, dialogues, cutscenes, camera, kart, battle, home},
 //   parts:[{id,type,pos:[x,y,z],rot:0..3,yaw:deg,scale:[x,y,z],props:{}}] }
@@ -114,6 +115,7 @@ export class LevelStore {
       if (!c.id) c.id = 'p' + (seen.size + 100000);
       seen.add(c.id); level.parts.push(c);
     }
+    renameHeroes(level); // the classic hero's old id
     sortPieces(level, registryRef?.isLegacy); // legacy levels keep the legacy tree and bush, successor levels the new ones
     upgradeFurniture(level); // levels from before furniture could be plain keep what theirs did
     return { ok: errors.length === 0, errors, level };

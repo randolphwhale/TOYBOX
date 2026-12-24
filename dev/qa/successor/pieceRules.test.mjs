@@ -48,7 +48,7 @@ async function stage(d, p = part(d), { settings = {}, start = [0, 0, -45] } = {}
     return { w, input, p: w.player, tick, e: w.entities.find((e) => e.part?.id === 'it') };
   } finally { console.error = was; mute.restore(); }
 }
-const isCreature = (d) => d.id !== 'start' && ['enemies', 'characters', 'mounts'].includes(d.category); // Pip himself has one size
+const isCreature = (d) => d.id !== 'start' && ['enemies', 'characters', 'mounts'].includes(d.category); // Lad himself has one size
 const pickup = (d) => !!d.props?.collectRadius || ['powerups', 'gear', 'spells'].includes(d.category); // collected, not bumped into. Enemies react to touch instead, and water is swum in
 const showsNothing = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) n++; }); return !n; };
 function seen(m) { // drawn, and solid-looking: not glass-thin light, not the blades of grass on terrain, not a flat picture of light

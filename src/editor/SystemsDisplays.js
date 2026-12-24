@@ -60,7 +60,7 @@ function css() { if (!document.getElementById('sy-css')) { const s = document.cr
 
 const words = (r) => ({ ...r, ...(typeof r?.free === 'boolean' ? { free: r.free ? 'none' : 'mana' } : {}) }); // a row as its selects show it
 // spec: { rows: own rows, base: rows of the steps below, baseName: 'game' | 'level' | null, why(id) -> text, ids: [system id],
-//         needs(id) -> why Pip needs this display here, or '' (then Hidden can be chosen),
+//         needs(id) -> why Lad needs this display here, or '' (then Hidden can be chosen),
 //         write(id, patch, label), remove?(id), wide: true = the list of a whole game, cls: class of the selects }
 export function systemsList(spec) {
   css(); const list = h('div', { class: 'sy-list' });
@@ -101,7 +101,7 @@ export function systemsList(spec) {
       opts.push(select('first', 'First appears', Object.entries(FIRST).map(([v, l]) => [v, v === 'start' && s.startLabel || l, v === 'start' && !s.early && s.first !== 'start']), usualFirst(s, now), none || hidden,
         s.early || s.first === 'start' ? 'When this display is first seen' : 'This one has nothing to show until it is needed'));
     }
-    if (id === 'spells') opts.push(select('free', 'Spells cost', Object.entries(COST), 'mana', !running, 'Nothing: no mana, and Pip can cast again almost at once. Then the display can be hidden'));
+    if (id === 'spells') opts.push(select('free', 'Spells cost', Object.entries(COST), 'mana', !running, 'Nothing: no mana, and Lad can cast again almost at once. Then the display can be hidden'));
     const el = h('div', { class: 'sy-row' + (running ? '' : ' off'), 'data-system': id }, h('span', { class: 'ic', html: icon(s.icon, 17) }), h('b', { 'data-tip': s.label, 'data-sub': s.blurb }, s.label), h('span', {}, run, x),
       s.alone && running && !why ? null : h('small', {}, note), opts.length ? h('div', { class: 'sy-opts' + (!spec.wide ? ' line' : opts.length > 2 ? ' three' : '') }, opts) : null, warn);
     list.append(el);
@@ -126,7 +126,7 @@ export function levelList(ui, ed) {
   return h('div', {},
     systemsList({ ids, rows: own, base, baseName: followsLevel(level) ? 'level' : g ? 'game' : null, why, needs: (id) => needs.get(id) || '', asked: (id) => { const u = used.get(id); return !!u && u.why !== TURNED_ON; },
       write: (id, patch, label) => setRow(ed, id, patch, label), add: (id) => setRow(ed, id, { on: true }, SYSTEM[id].label + ': on') }),
-    h('p', { class: 'tb-row-note', style: { marginLeft: 0, maxWidth: 'none', textAlign: 'left' } }, 'Placing a piece that needs a system adds its row. A display Pip needs can\u2019t be hidden: \u201cOnly when it matters\u201d keeps the screen clean. A rule can hide one for a while.'));
+    h('p', { class: 'tb-row-note', style: { marginLeft: 0, maxWidth: 'none', textAlign: 'left' } }, 'Placing a piece that needs a system adds its row. A display Lad needs can\u2019t be hidden: \u201cOnly when it matters\u201d keeps the screen clean. A rule can hide one for a while.'));
 }
 export function gameList(G, commit, cls) {
   const rows = G.options.systems || {}, ids = SYSTEMS.map((s) => s.id).filter((id) => rows[id] || SYSTEM[id].alone);
@@ -146,7 +146,7 @@ export function watchSystems(ed) {
   const look = () => {
     t = 0; const level = store.getLevel(), used = now(), rows = inForce(level).systems || {}, before = known || new Set(); known = new Set(used.keys());
     if (ed.ui?.modal?.open) { known = before; later(600); return; }
-    // a display hidden elsewhere, or until now, that Pip needs from here on
+    // a display hidden elsewhere, or until now, that Lad needs from here on
     const had = needed, need = needs(); needed = new Set(need.keys());
     for (const [id, why] of need) if (!had.has(id) && rows[id]?.show === 'hide') { ed.ui?.toast?.(`${why}, so \u201c${SYSTEM[id].label}\u201d is back on screen here.`, 'info', 5000); return; }
     for (const [id, u] of used) {

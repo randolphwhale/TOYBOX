@@ -83,7 +83,7 @@ export function roomLinks(l){
  if(!room(l,start))issues.push('Choose an existing start area.');
  for(const r of list){
    const parts=body(r)?.parts||[];
-   if(!parts.some(p=>p.type==='start'))issues.push(r.label+' needs Pip.');
+   if(!parts.some(p=>p.type==='start'))issues.push(r.label+' needs Lad.');
    for(const p of parts){
      const t=p.type==='hub_portal'?p.props?.showcase:p.props?.target;
      if(p.type.startsWith('gateway_')&&!t)issues.push(r.label+' has an unlinked gateway.');

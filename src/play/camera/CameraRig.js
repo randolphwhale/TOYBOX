@@ -962,7 +962,7 @@ export class CameraRig {
     // patch the materials of meshes that are not kit-shaded (once per material; kit / static-batch ones already are)
     if ((this._sweepT -= dt) <= 0) { this._sweepT = 1.5; try { fade.sweep(this.ctx.scene || this.ctx.world?.root || this.camera?.parent); } catch (e) { /* ignore */ } }
     const never = this.limits?.seeThrough === 'never';
-    // A board in front of Pip must stay readable from its other side.
+    // A board in front of Lad must stay readable from its other side.
     // Restore the usual x-ray policy as soon as the reader lets go.
     const reading = this.readView && !this.readView.cancelled;
     const silWant = this.settings.silhouette !== false && !never && !reading;

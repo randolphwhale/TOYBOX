@@ -91,7 +91,7 @@ export const MovesMixin = {
   },
 
   // ---------- punches ----------
-  // Attack with empty hands: left, right, left upper hook (lifts what it hits). An overlay like a weapon swing, not a state: Pip keeps running or jumping, and a
+  // Attack with empty hands: left, right, left upper hook (lifts what it hits). An overlay like a weapon swing, not a state: Lad keeps running or jumping, and a
   // punch never adds height or distance in the air. player.punch = { n: 1..3, t, dur, active: [a0, a1] } | null while one plays.
   _tryPunch(input, t) {
     if (this.controlLock > 0 || this.held) return false;
