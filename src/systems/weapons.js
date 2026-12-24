@@ -60,9 +60,9 @@ export function normalizeWeapon(s) {
 
 // Build the in-hand model for a weapon (fresh Object3D; geometries are owned by the caller and disposed on unequip).
 // Returns {obj, tip (local Vector3 in obj space), base (local Vector3)}.
-export function heldMesh(rec, kit) {
+export function heldMesh(rec, kit, look = null) { // look: the colours its maker gave the pickup
   let item = null;
-  if (typeof rec.buildMesh === 'function') { try { item = rec.buildMesh(kit, null); } catch (e) { console.error('[weapon buildMesh ' + rec.id + ']', e); } }
+  if (typeof rec.buildMesh === 'function') { try { item = rec.buildMesh(kit, look ? { props: { $look: look } } : null); } catch (e) { console.error('[weapon buildMesh ' + rec.id + ']', e); } }
   if (!item) item = kit.group(kit.at(kit.cyl(0.04, 0.04, 0.8, 'metal', 8), 0, 0, 0), kit.at(kit.box(0.26, 0.07, 0.09, 'woodDark'), 0, 0.12, 0));
   item.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
   const box = new THREE.Box3().setFromObject(item);
@@ -79,7 +79,9 @@ export function heldMesh(rec, kit) {
 
 // pickup visual: the weapon model (rec.buildMesh(kit)) floating over a franchise-coloured halo disc
 export function gearPickupMesh(rec, kit, part) {
-  let item = null;
+  let item = null, spin = null;
+  if (rec.buildMesh?.field) { try { spin = rec.buildMesh.field(part); } catch (e) { console.error('[weapon buildMesh ' + rec.id + ']', e); } } // a remade weapon has its own pose in the field
+  if (!spin) {
   if (typeof rec.buildMesh === 'function') { try { item = rec.buildMesh(kit, part); } catch (e) { console.error('[weapon buildMesh ' + rec.id + ']', e); } }
   if (!item) { item = kit.group(kit.at(kit.cyl(0.05, 0.05, 0.7, 'metal', 8), 0, 0, 0), kit.at(kit.box(0.3, 0.08, 0.1, 'woodDark'), 0, 0.1, 0)); }
   // centre the item over the disc
@@ -88,7 +90,8 @@ export function gearPickupMesh(rec, kit, part) {
   if (rec.kind === 'ranged' && rec.tool !== 'grapple') holder.rotation.y = Math.PI / 2; else if (rec.slot !== 'back') holder.rotation.z = 0.5;
   const sz = box.getSize(new THREE.Vector3()); const big = Math.max(sz.x, sz.y, sz.z);
   if (big > 1.1) holder.scale.setScalar(1.1 / big);
-  const spin = kit.group(holder); spin.name = 'spin'; spin.position.y = 0.65;
+  spin = kit.group(holder); spin.name = 'spin'; spin.position.y = 0.65;
+  }
   const col = getFranchise(rec.franchise)?.color ?? 0xffffff;
   const halo = kit.sparkleRing(0.45, rec.color); halo.name = 'halo'; halo.position.y = 0.06;
   const disc = new THREE.Mesh(discGeo(), kit.glow(col, { opacity: 0.35 })); disc.position.y = 0.04;
@@ -111,7 +114,7 @@ export class GearPickup extends Collectible {
   onPlayerContact(player, contact, ctx) { if (this.noPickT > 0) return; super.onPlayerContact(player, contact, ctx); }
   onCollect(ctx) {
     let ok = false;
-    try { ok = !!ctx.equipment?.give?.(this.rec.id); } catch (e) { console.error(e); }
+    try { ok = !!ctx.equipment?.give?.(this.rec.id, this.part.props?.$look); } catch (e) { console.error(e); }
     const p = toWorld(this, 0, 0.6, 0);
     sound(ctx, 'equip', { pos: p }); burst(ctx, 'sparkle', p, { count: 14, color: this.rec.color }); burst(ctx, 'ring', p, { color: this.rec.color, size: 1.2 });
     try { ctx.game?.toast?.(ok ? `Got the ${this.rec.label}!` : `${this.rec.label} (can't carry more)`); } catch (e) {}
@@ -415,6 +418,8 @@ export const REHOME = {
   base_umbrella: 'rig',
   base_water_pistol: 'hose:soaking',
   base_wooden_sword: 'quickblade:twin',
+  // the remade ones play like the legacy ones they are named after
+  bow: 'shortbow:key', slingshot: 'popper:kindling', squeaky_mallet: 'mallet:crowdpleaser', toy_blaster: 'popper:twin', grappling_hook: 'anchor:kindling', boardwalk_shotgun: 'scatter:heavyhand,giantkiller',
   carni_balance_pole: 'vaulter:reach',
   carni_big_top_parasol: 'rig',
   carni_confetti_cannon: 'scatter:splitting',

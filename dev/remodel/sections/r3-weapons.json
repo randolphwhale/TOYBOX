@@ -1,6 +1,6 @@
 {
  "title": "Weapons",
- "dir": "r3",
+ "dir": "pieces",
  "batches": [
   {
    "label": "Remade weapons",

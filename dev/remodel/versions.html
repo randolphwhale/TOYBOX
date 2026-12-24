@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><title>compare</title><style>body{margin:0}</style><canvas id=c></canvas>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
 <script type="module">
-// Rows of the same thing in several versions. o.rows: [[item, ...], ...]; item: { id, old: true, view, anim, t, az, el, zoom, at: [x,y,z], r, lines, pip, label }
+// Rows of the same thing in several versions. o.rows: [[item, ...], ...]; item: { id, old: true, view, anim, t, az, el, zoom, at: [x,y,z], r, lines, lad, label }
 import { createStage, loadOld, makeShow, boundsOf } from './stage.js'; import * as THREE from 'three';
 const c = document.getElementById('c'), S = createStage(c, { shadow: 1024 }); S.R.setPixelRatio(1);
 window.run = async (o) => {
@@ -13,7 +13,7 @@ window.run = async (o) => {
   }
   await new Promise((r) => setTimeout(r, 80)); S.setGround(9, 9, 0, 'grass'); S.R.setSize(W, H, false); S.R.setScissorTest(false); S.R.setClearColor(0x8fd3ff); S.R.clear();
   for (const { q, root, i, j } of cells) {
-    S.models.clear(); S.models.add(root); const b = boundsOf(root), s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()); if (q.pip) { S.pip.pose(1, 'stand', 10); S.pip.root.position.set(m.x + s.x / 2 + 0.8, 0, 0); S.models.add(S.pip.root); boundsOf(S.models); b.setFromObject(S.models); b.getSize(s); b.getCenter(m); }
+    S.models.clear(); S.models.add(root); const b = boundsOf(root), s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()); if (q.lad) { S.lad.pose(1, 'stand', 10); S.lad.root.position.set(m.x + s.x / 2 + 0.8, 0, 0); S.models.add(S.lad.root); boundsOf(S.models); b.setFromObject(S.models); b.getSize(s); b.getCenter(m); }
     if (q.at) m.set(...q.at); const r = q.r || s.length() / 2; S.look(q.az ?? 0.6, q.el ?? 0.2, r / Math.sin(14 * Math.PI / 180) * (q.zoom || 0.95), m); S.aimSun(q.az ?? 0.6, r * 1.4 + 0.6, m); S.draw(i * cw, H - ch - j * ch, cw, ch, q.lines || 0);
   }
   const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); g.drawImage(c, 0, 0); g.font = '600 15px sans-serif';

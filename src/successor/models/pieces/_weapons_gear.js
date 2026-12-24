@@ -3,10 +3,10 @@
 import * as K from '../kit.js';
 const { THREE, clamp } = K;
 
-// ---------- the material: Pip's soft two-tone light, plus shine read from a second picture. Red = metal (reflects a painted sky and
+// ---------- the material: Lad's soft two-tone light, plus shine read from a second picture. Red = metal (reflects a painted sky and
 // ground), green = gloss (a tight highlight and a thin sky edge). Black = wood, cloth, rubber: no shine at all.
 let RAMP; const ramp = () => { if (RAMP) return RAMP; const w = 128, d = new Uint8Array(w); for (let i = 0; i < w; i++) d[i] = Math.round(255 * K.sstep(0.34, 0.6, i / (w - 1))); RAMP = new THREE.DataTexture(d, w, 1, THREE.RedFormat); RAMP.minFilter = RAMP.magFilter = THREE.LinearFilter; RAMP.needsUpdate = true; return RAMP; };
-let BLACK; const black = () => (BLACK ??= K.paint(2, 2, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 2, 2); }));
+let BLACK; const black = () => (BLACK ??= typeof document === 'undefined' ? null : K.paint(2, 2, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 2, 2); }));
 // A face that just turns away from the sun catches slivers of its own shadow, drawn as stripes. Here a face passes smoothly into shade as it
 // turns away, so there are none. slant: also make a face square to the sun a little brighter than one that slants
 const CALM = (slant) => THREE.ShaderChunk.lights_fragment_begin.replace(/(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? )(getShadow\( directionalShadowMap[^;]*?\))( : 1\.0;)/, `$1 mix(1.0, $2, smoothstep(0.0, 0.14, dot(geometryNormal, directLight.direction))) * smoothstep(-0.12, 0.14, dot(geometryNormal, directLight.direction))${slant ? ' * mix(0.56, 1.1, clamp(dot(geometryNormal, directLight.direction), 0.0, 1.0))' : ''} $3`);
@@ -39,16 +39,17 @@ export function gearMat({ map = null, shine = null, color = '#ffffff', side = TH
     }
     #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'gear3ds' + slant; return m;
+  m.customProgramCacheKey = () => 'gear3ds' + slant; m.userData.ownShader = true; return m; // src/gfx/modelMaterial.js keeps this shader in the game
 }
 
 // ---------- the picture. cells: { name: { at: [x, y, w, h] in pixels (y down), paint(g, w, h), shine: [metal, gloss] or fn(g, w, h) } }
 // returns { map, shine, uv(geo, name, fn) }: fn(x, y, z, nx, ny, nz) -> [across 0..1, up 0..1] inside that cell
 export function atlas(size, cells) {
   const W = [].concat(size)[0], H = [].concat(size)[1] ?? W, each = (g, fn) => { for (const k in cells) { const c = cells[k], [x, y, w, h] = c.at; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); fn(g, c, w, h); g.restore(); } };
-  const map = K.paint(W, H, (g) => each(g, (q, c, w, h) => c.paint(q, w, h)));
-  const shine = K.paint(W, H, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); each(g, (q, c, w, h) => { if (typeof c.shine === 'function') c.shine(q, w, h); else if (c.shine) { q.fillStyle = shineOf(...c.shine); q.fillRect(0, 0, w, h); } }); });
-  shine.colorSpace = THREE.NoColorSpace;
+  const none = typeof document === 'undefined', paint = none ? () => null : K.paint; // tests without a browser get plain white
+  const map = paint(W, H, (g) => each(g, (q, c, w, h) => c.paint(q, w, h)));
+  const shine = paint(W, H, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); each(g, (q, c, w, h) => { if (typeof c.shine === 'function') c.shine(q, w, h); else if (c.shine) { q.fillStyle = shineOf(...c.shine); q.fillRect(0, 0, w, h); } }); });
+  if (shine) shine.colorSpace = THREE.NoColorSpace;
   const uv = (geo, name, fn) => { // 1 px is kept clear all round, so neighbours do not bleed in
     const [x, y, w, h] = cells[name].at, p = geo.attributes.position, n = geo.attributes.normal, a = new Float32Array(p.count * 2);
     for (let i = 0; i < p.count; i++) { const [s, t] = fn ? fn(p.getX(i), p.getY(i), p.getZ(i), n?.getX(i), n?.getY(i), n?.getZ(i), i) : [0.5, 0.5]; a[i * 2] = (x + 1 + clamp(s, 0, 1) * (w - 2)) / W; a[i * 2 + 1] = 1 - (y + h - 1 - clamp(t, 0, 1) * (h - 2)) / H; }
@@ -56,6 +57,8 @@ export function atlas(size, cells) {
   };
   return { map, shine, uv };
 }
+// one look for each set of colours, shared by every copy. Only the last 24 are kept, so trying out colours does not pile up pictures
+export function kept(map, key, make) { let v = map.get(key); if (v) map.delete(key); else v = make(); map.set(key, v); if (map.size > 24) map.delete(map.keys().next().value); return v; }
 export const shineOf = (metal, gloss = 0) => `rgb(${Math.round(metal * 255)},${Math.round(gloss * 255)},0)`;
 
 // ---------- painters. All draw into 0..w, 0..h of their cell; `up` is the top of the cell
@@ -98,7 +101,7 @@ function fromLab([L, a, b]) {
 }
 function paletteShift(designHex, pickedHex) {
   if (!/^#[0-9a-f]{6}$/i.test(pickedHex || '') || pickedHex.toLowerCase() === designHex.toLowerCase()) return null;
-  const a = lab(designHex), b = lab(pickedHex), d = a[1] * a[1] + a[2] * a[2] || 1e-6;
+  const a = lab(designHex), b = lab(pickedHex); b[0] = Math.max(b[0], 0.27); const d = a[1] * a[1] + a[2] * a[2] || 1e-6;
   let x = (b[1] * a[1] + b[2] * a[2]) / d, y = (b[2] * a[1] - b[1] * a[2]) / d; const k = Math.hypot(x, y); if (k > 1.3) { x *= 1.3 / k; y *= 1.3 / k; }
   return { from: a, to: b, turn: [x, y, Math.min(1.15, Math.max(0.45, b[0] / a[0]))], key: designHex + pickedHex.toLowerCase(), picked: pickedHex, design: designHex };
 }

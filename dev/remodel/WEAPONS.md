@@ -6,7 +6,7 @@ playdoh, in some cases even simplified compared to their legacy equivalents ... 
 ## Read and look first
 1. `/mnt/project-files/successor/remodel/CRAFT.md`. It is the brief and beats every older note.
 2. `/tmp/shots/legacy.jpg` (all six legacy weapons), `/tmp/shots/base-all.jpg` (the rejected versions), `/mnt/project-files/successor/remodel-items/approved-round3.jpg` (approved coin, crate, sword),
-   `/tmp/shots/base-sword-1.jpg` (the approved sword in Pip's hand), `/mnt/project-files/successor/style/pip/pip-windwaker-and-3ds-v5.jpg` (Pip).
+   `/tmp/shots/base-sword-1.jpg` (the approved sword in Lad's hand), `/mnt/project-files/successor/style/pip/lad-windwaker-and-3ds-v5.jpg` (Lad).
 3. Code: `src/successor/models/pieces/gear_base_wooden_sword.js` (approved: how its texture is painted and laid on), `src/successor/models/r3/_weapons_gear.js` (materials and painters, see below), `src/successor/models/kit.js`,
    `dev/remodel/README.md` ("The module" and "The kit" only; its art advice is out of date), and your own piece's module, which holds the pose, the grip, the hitbox, exports and names the game needs.
 
@@ -20,13 +20,13 @@ playdoh, in some cases even simplified compared to their legacy equivalents ... 
 - Edit ONLY your own module, `src/successor/models/r3/<id>.js`. No git commands, no npm install, no build, no edits to the game or to shared files. The last version is `src/successor/models/pieces/<id>.js`: do not touch it.
 
 ## What it must be
-- A model that would pass in a first-party Nintendo 3DS game, beside Pip and the approved sword. Original design.
+- A model that would pass in a first-party Nintendo 3DS game, beside Lad and the approved sword. Original design.
 - **Constructed**: someone looking at it understands how it is put together: which part is wood, which is metal, what holds what. Big, medium and small shapes in clear contrast.
 - **Painted**: the texture carries the fine detail (grain, worn edges, inner shadow, panel lines, a hue shift in the shade). The normal size is 128 px; 256 if it earns it. Low noise, no speckle, no realism.
 - Edges by material: narrow and crisp on metal and cut wood, soft only on rubber, cloth and leather. Shine by material.
-- Rich colour, two or three mains and one accent. Never muddy in the shade. It must stand out against green grass and against Pip's orange shirt and yellow mittens.
+- Rich colour, two or three mains and one accent. Never muddy in the shade. It must stand out against green grass and against Lad's orange shirt and yellow mittens.
 - **Never less than legacy.** List what the legacy model has; keep or better each thing that gives it identity: colours, outline, parts.
-- Still not cluttered. Each part has a job. No stars, arrows, logos, stitches or charms put on to fill space. Nothing thinner than Pip can plausibly hold or see; the string of a bow may be thin.
+- Still not cluttered. Each part has a job. No stars, arrows, logos, stitches or charms put on to fill space. Nothing thinner than Lad can plausibly hold or see; the string of a bow may be thin.
 - Reads as itself at 40 pixels high and in the game-distance row.
 - Budget: up to about 1,000 triangles for the bare weapon (1,400 if it truly shows), at most 3 draw calls for it (moving parts may need one each). Large round outlines need 16 or more sides; hidden faces need none.
 - Any letter or number: plain sans serif. A "1" is a single straight bar.
@@ -40,7 +40,7 @@ playdoh, in some cases even simplified compared to their legacy equivalents ... 
 3. **Build the best.** Outline and proportions first, then construction, then the painted picture, then shine.
 4. **At least six rounds** of looking and improving. Each round: the sheet, a close-up of the busiest part, the held view, the compare picture. Write the three weakest things as a strict art director and fix them.
    Ask each time: does it look like clay? like a phone game? is it less than legacy? is it cluttered? would it sit beside the sword as the same artist's work?
-5. **Held by Pip** is its own job, as careful as the piece on the ground: the mitten closes round the grip, nothing cuts through hand, body, face or hat in any frame of every action, and it reads from behind (the game camera) and from the front.
+5. **Held by Lad** is its own job, as careful as the piece on the ground: the mitten closes round the grip, nothing cuts through hand, body, face or hat in any frame of every action, and it reads from behind (the game camera) and from the front.
 6. Check all sides, the underside and inside any opening: no holes, flicker, floating parts, stretched texture, cell colour bleeding at the edges, page errors.
 7. Leave `/tmp/shots/<id>-compare.jpg`, `<id>-sheet.jpg`, `<id>-held.jpg`, `<id>-close.jpg` up to date with the final model.
 Report in under 250 words: the three designs and why this one, triangles and draw calls, legacy features kept, palette, what changed in the held pose, and every flaw you still see. Say it plainly; do not call it perfect.
@@ -48,7 +48,7 @@ Report in under 250 words: the three designs and why this one, triangles and dra
 ## Second round
 The model exists and a critic who did not build it has judged it. Read the module fully, then look at it yourself before changing anything. Keep what the critic says to keep. Fix the listed points in order, check each by a picture before and after, and
 do at least four rounds. Do not add parts: every one of these is at the limit. Stay at or under 1,400 triangles for the bare weapon; save on faces nobody sees. Tools: `node dev/remodel/versions.mjs <id>` for the side-by-side, `shot.mjs` for the rest.
-- **The game camera is behind Pip**, a little above, following him at 0 to 40 degrees to either side. That is where players see a held weapon nearly all the time. `versions.mjs --rows='[[{"id":"<id>","dir":"r3","view":1,"t":1.2,"az":3.14,"el":0.35},...]]'` gives any
+- **The game camera is behind Lad**, a little above, following him at 0 to 40 degrees to either side. That is where players see a held weapon nearly all the time. `versions.mjs --rows='[[{"id":"<id>","dir":"r3","view":1,"t":1.2,"az":3.14,"el":0.35},...]]'` gives any
   angle (`az` 3.14 is straight behind when he faces +Z; if your view turns him, add that turn), with `"lines":200` for the handheld picture. Judge az 2.6, 3.14 and 3.7 at rest and at the peak of the action. His arms are short and his head is wide, so the weapon has to come out to the side of
   his body, forward and high enough to clear his shoulder, with the body turning to help. The approved sword does this well. The pose must still look natural from the front.
 - Put temporary scripts in `/tmp/<id>/`, never in a shared path: another worker overwrote one last time. Edit the module directly.
