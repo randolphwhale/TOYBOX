@@ -13,7 +13,7 @@ const PLANETS = {
   block: ['terrain_block', [1.5, 12, 1.5]], acorn: ['land_acorn', [5, 5, 5]], donut: ['land_donut', [4, 4, 4]], cone: ['land_cone', [3, 3, 3]],
   log: ['land_log', [3, 3, 3]], moon: ['gravity_planetoid', [1, 1, 1]], 'flat cone': ['land_cone', [4, 1.6, 4]], 'long log': ['land_log', [2.4, 2.4, 6]],
 };
-const RIDES = process.env.RIDES?.split(',') || ['kart', 'fern_raptor_mount'];
+const RIDES = process.env.RIDES?.split(',') || ['kart', 'fern_raptor_mount', 'ride_ball'];
 const only = (process.argv[2] || '').split(',').filter(Boolean);
 
 for (const [name, [type, sc]] of Object.entries(PLANETS)) {

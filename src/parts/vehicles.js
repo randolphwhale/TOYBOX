@@ -11,7 +11,7 @@ import { rideBodyFields } from '../play/bouncy.js';
 import { line, dashed, unscaled } from './mech_gizmo.js';
 
 const GRAV = 40;
-class Vehicle extends Mech {
+export class Vehicle extends Mech {
   constructor(part, ctx, o) {
     super(part, ctx);
     this.mountable = true; this.seatOffset = o.seat; this.isVehicle = true; this.usesJump = !!o.usesJump;

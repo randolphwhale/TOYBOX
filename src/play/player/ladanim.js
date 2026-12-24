@@ -221,7 +221,7 @@ export class LadAnim {
       case 'launched': this.ball(T, 1); m.direct = { flipX: (s * 13) % TAU }; break;
       case 'swim': this.swim(dt, p, sp, T, t); break;
       case 'held': { const f = Math.sin(t * 9); this.arm(0, -1.9 + f * 0.25, 1.0, 0.7); this.arm(1, -1.9 - f * 0.25, 1.0, 0.7); this.leg(0, -0.35 + f * 0.55, 0.6, 0.12, 0.3); this.leg(1, -0.35 - f * 0.55, 0.6, 0.12, 0.3); T.headX = -0.2; T.headZ = f * 0.06; T.mouth = 0.8; T.capeX = 0.9; break; }
-      case 'mounted': this.mounted(p, T, t, sp); break;
+      case 'mounted': if (this.m.riderPose === 'run') this.onFoot(dt, p, sp, T); else this.mounted(p, T, t, sp); break;
       case 'dead': this.dead(p, T, t); break;
       case 'spin': case 'airspin': this.spin(p, T, st, s); break;
       case 'twirl': {
@@ -386,6 +386,13 @@ export class LadAnim {
       const a = t * 4.2; T.torsoX = 0.12; T.headX = -0.14; T.bodyY = 0.03 * Math.sin(a * 0.5); T.torsoZ = 0.05 * Math.sin(a * 0.5);
       for (const j of [0, 1]) { this.arm(j, -0.6 + 0.18 * Math.cos(a), 0.95 + 0.42 * Math.sin(a), 0.55 - 0.2 * Math.sin(a), 0.25, 0.2 * Math.cos(a)); const b = a * 1.3 + (j ? Math.PI : 0); this.leg(j, -0.5 + 0.55 * Math.sin(b), 0.9 + 0.5 * Math.cos(b), 0.2, 0.4 + 0.3 * Math.cos(b)); }
     }
+  }
+  // on his feet inside something that he moves by running, such as the Rollabout: his ordinary standing and running, and a wide stance while it is in the air
+  onFoot(dt, p, sp, T) {
+    const up = p.mounted?.riderAir; this.offK = (this.offK || 0) + ((up ? 1 : 0) - (this.offK || 0)) * (1 - Math.exp(-dt / 0.05));
+    if (!up && this.offK < 0.5) return this.idle(dt, p, sp, T);
+    const w = Math.sin(this.m.time * 9) * 0.12; T.bodyY = -0.1; T.torsoX = 0.14; T.headX = -0.1; T.mouth = 0.55; T.capeX = 0.7;
+    this.stand(0.23, 0.04, -0.04); this.arm(0, -0.35, 1.3 + w, 0.35); this.arm(1, -0.35, 1.3 - w, 0.35);
   }
   mounted(p, T, t, sp) {
     const rp = this.m.riderPose, br = Math.sin(t * 2.6), bob = Math.sin(t * 9) * 0.035 * sat(sp / 6), wind = 0.4 + sat(sp * 0.08);

@@ -731,6 +731,7 @@ export class PlayerModel {
       case 'mounted': {
         const rp = this.riderPose;
         if (rp === 'ride') { T.bodyY = -0.18; T.legLX = T.legRX = -1.15; T.legLZ = -0.55; T.legRZ = 0.55; T.armLX = T.armRX = -1.15; T.armLZ = -0.1; T.armRZ = 0.1; T.torsoX = 0.3 + Math.sin(t * 9) * 0.04 * clamp(sp / 6, 0, 1); T.capeX = 0.4 + clamp(sp * 0.08, 0, 1); break; }
+        if (rp === 'run') { const w = sp > 0.4 ? Math.sin(t * (5 + sp)) * Math.min(1, sp / 5) : 0; T.legLX = w; T.legRX = -w; T.armLX = -w * 0.8; T.armRX = w * 0.8; T.torsoX = 0.03 * Math.min(5, sp); T.capeX = 0.3 + clamp(sp * 0.08, 0, 1); break; }
         if (rp === 'stand' || rp === 'play') { T.bodyY = -0.06; T.legLX = -0.25; T.legRX = 0.25; T.legLZ = -0.15; T.legRZ = 0.15; T.armLZ = -0.6; T.armRZ = 0.6; T.torsoX = 0.1; T.spinY = 0.6; T.headY = -0.5; T.capeX = 0.3 + clamp(sp * 0.08, 0, 1); break; }
         if (rp === 'pilot') { T.bodyY = -0.25; T.legLX = T.legRX = -1.5; T.armLX = T.armRX = -1.35; T.armLZ = -0.05; T.armRZ = 0.05; T.torsoX = 0.05; T.headX = -0.1; break; }
         if (rp === 'prone') { T.flipX = 1.35; T.bodyY = -0.5; T.armLX = T.armRX = -2.6; T.armLZ = -0.3; T.armRZ = 0.3; T.legLX = 0.1; T.legRX = 0.2; T.headX = -1.0; T.capeX = 1.2; break; }

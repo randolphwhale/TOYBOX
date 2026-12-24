@@ -55,6 +55,10 @@
   "shows": "colour frame, colour boards, size xyz",
   "found": "Right in every colour and size. The padlock keeps its size, so it is small and low on a very large door."
  },
+ "ride_ball": {
+  "shows": "colour tread, colour panel, colour latch, size none",
+  "found": "Right in black, white and clashing colours, from above and below. The other settings do not change how it looks."
+ },
  "spring_pad": {
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."

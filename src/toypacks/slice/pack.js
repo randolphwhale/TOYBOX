@@ -1,11 +1,12 @@
 // Slice: the vertical-slice pieces, one or two for every mechanic (list: /mnt/project-files/successor/plan/SLICE.md).
 // Adopted legacy pieces, shown with the legacy library off so every mechanic is reachable now. They keep their ids (old levels
 // load unchanged) and are remodelled in the successor look in batches; until then they wear their Build 42 models.
+import rideBall from '../../parts/ride_ball.js';
 export default {
   id: 'slice', label: 'Slice', glyph: '\u2726', color: 0xff9f1c, accent: 0x2fb7a6,
   blurb: 'One or two pieces for every mechanic: hazards, enemies, items, climbing, weapons, rides, kits and sports. Being remodelled.',
   tags: { look: ['in progress'], mechanic: ['hazards', 'enemies', 'items', 'combat', 'rides', 'kits', 'sports'] },
-  defs: [],
+  defs: [...rideBall],
   adopt: [
     'land_tree', 'land_bush', 'rock', 'fence', 'lamp_post', 'lava', 'spikes', 'swing_hammer', 'flame_jet', 'saw', 'thwomper',
     'falling_icicle', 'enemy_walker', 'enemy_charger', 'enemy_flyer', 'enemy_turret', 'enemy_shell', 'cw_flipshell', 'boss_core',
