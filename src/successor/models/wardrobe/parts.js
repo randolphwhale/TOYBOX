@@ -36,9 +36,9 @@ export const BASE = {
       return V3(-Math.sin(a) * (rx * B * b + off), y, -Math.cos(a) * (rz * B * b + off));
     }, { capA: false, capB: false }), UNDER, P.J.spine);
   },
-  shorts(P, skin, b = 1) {
+  shorts(P, skin, b = 1, legs = 0.56) { // legs: how far down the thigh they come; hers (0.2) are briefs with no legs to them
     const L = P.D.hip - P.D.ankle; put(P, K.loft(wide([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], b), { seg: 12, rings: 3 }), UNDER, P.J.hips);
-    P.each((k) => { const o = { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }; put(P, K.loft([[-L - 0.02, 0.07, 0.07], [-L * 0.5, 0.076, 0.078], [0.03, 0.074, 0.074]], { seg: 7, rings: 3 }), skin, P.J['leg' + k], o); put(P, K.loft([[-L * 0.56, 0.093, 0.095], [0.03, 0.09, 0.09]], { seg: 8, rings: 2 }), UNDER, P.J['leg' + k], o); });
+    P.each((k) => { const o = { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }; put(P, K.loft([[-L - 0.02, 0.07, 0.07], [-L * 0.5, 0.076, 0.078], [0.03, 0.074, 0.074]], { seg: 7, rings: 3 }), skin, P.J['leg' + k], o); put(P, K.loft([[-L * legs, 0.093, 0.095], [0.03, 0.09, 0.09]], { seg: 8, rings: 2 }), UNDER, P.J['leg' + k], o); });
   },
 };
 export const hatAt = (P) => P.G.hat;
