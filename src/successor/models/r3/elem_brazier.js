@@ -1,5 +1,5 @@
 import { THREE, Model, V3, TAU, M, paint, lathe, extrude, rectPts, smooth, rng, clamp } from '../worldkit.js';
-import { addFlame, flicker } from './_hazards_flame.js';
+import { addFire, burn } from './_hazards_fire.js';
 // Temple fire bowl: an eight-sided dark iron bowl with one thick rim, on a slim stem and a broad foot. Four short gold tabs clip over the rim.
 // The coals and their bed are one mesh under `coals`. Lit and out differ only in its material and in the `flame` node being visible: see setLit().
 const IRON = '#3e4669', BRASS = '#ffc23a';
@@ -36,10 +36,10 @@ export default {
     for (let k = 0; k < 4; k++) { const a = k * TAU / 4; m.add(smooth(extrude(rectPts(0.115, 0.25), 0.13, { bevel: 0.014, round: 0, bseg: 1 }), 0.95), gold, { p: [Math.sin(a) * 0.55, 1.11, Math.cos(a) * 0.55], r: [0, a, 0] }); }
     const bed = lathe([[0.5, 1.09, 0], [0, 1.13, 0]], { seg: 8 }); bed.rotateY(TAU / 16); bed.attributes.uv.array.fill(0.03); m.add(bed, coalMat(lit), { in: coals, ao: false });
     for (let i = 0; i < 6; i++) { const a = i * TAU / 5 + 0.3, d = i < 5 ? 0.265 : 0; m.add(coal([0.18, 0.15, 0.17, 0.19, 0.15, 0.17][i], 3 + i), coalMat(lit), { in: coals, p: [Math.sin(a) * d, i < 5 ? 1.2 : 1.16, Math.cos(a) * d], ao: false }); }
-    addFlame(m, { p: [0, 1.17, 0], r: 0.34, h: 0.95 });
+    addFire(m, { style: 'lantern', p: [0, 1.14, 0], r: 0.42, h: 1.15, glow: { r: 1.5, y: -1.14 } });
     const g = m.done({ ao: 0.35 }); setLit(g, lit); return g;
   },
-  animate(group, t) { const f = group.getObjectByName('flame'); if (f?.visible) flicker(f, t); },
+  animate(group, t) { const f = group.getObjectByName('flame'); if (f?.visible) burn(f, t); },
   variants: [{ label: 'Lit', opts: { state: 'lit' } }, { label: 'Out', opts: { state: 'out' } }],
   hitbox: (o = {}) => [
     { type: 'cylinder', size: [0.46, 0.2], pos: [0, 0, 0], note: 'foot, solid' }, { type: 'cylinder', size: [0.13, 0.54], pos: [0, 0.2, 0], note: 'stem, solid' }, { type: 'cylinder', size: [0.4, 0.28], pos: [0, 0.74, 0], note: 'underside of the bowl, solid' }, { type: 'cylinder', size: [0.6, 0.2], pos: [0, 1.02, 0], note: 'rim, solid: stand on it when it is out' },

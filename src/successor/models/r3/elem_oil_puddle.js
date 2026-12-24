@@ -1,5 +1,5 @@
 import { Model, spread, THREE, TAU, clamp, mix, paint } from '../worldkit.js';
-import { addFlame, flickerRow } from './_hazards_flame.js';
+import { addFire, burn } from './_hazards_fire.js';
 // Oil Puddle: a thin near-black pool with a few soft splash lobes, and a wet lip whose shine moves with the camera.
 // Everything is in metres: a bigger pool gets more lobes, not only bigger ones.
 const COLOURS = { oil: 0x120e1a }, CHAR = 0x46332a;
@@ -48,23 +48,23 @@ const cells = (w, d, pitch) => { const k = unit(w, d), at = (len) => spread(len,
   return at(w).flatMap((a) => at(d).map((b) => [a.x + off(b.n, a.i * 2.4 + b.i * 1.9), b.x + off(a.n, a.i * 2.9 + b.i * 4.1 + 1), (a.i + b.i) % 2 > 0])); };
 const FLAMES = [[0, -0.28, 1], [0.44, 0.1, 0.72], [-0.42, 0.24, 0.58]];
 function fires(w, d) {
-  const k = unit(w, d), c = cells(w, d, Math.max(1.9 * k, Math.sqrt(w * d / 9))), each = c.length < 2 ? 3 : c.length < 4 ? 2 : 1;
-  return c.flatMap(([x, z, flip], i) => FLAMES.slice(0, each).map(([a, b, s]) => (each < 2 ? [x, z, [1.2, 0.95][i % 2]] : [x + (flip ? -a : a) * k, z + (flip ? -b : b) * k, s])));
+  const k = unit(w, d), c = cells(w, d, Math.max(1.9 * Math.min(1, k), Math.sqrt(w * d / 6))), each = c.length < 2 ? 3 : c.length < 5 ? 2 : 1;
+  return c.flatMap(([x, z, flip], i) => FLAMES.slice(0, each).map(([a, b, s]) => (each < 2 ? [x, z, [1.25, 0.9][i % 2]] : [x + (flip ? -a : a) * k, z + (flip ? -b : b) * k, s])));
 }
 export default {
   id: 'elem_oil_puddle', label: 'Oil Puddle', family: 'Hazards', size: [2, 0.1, 2],
   build(opts = {}) {
-    const [w, , d] = Array.isArray(opts.size) ? opts.size : [2, 0.1, 2], st = opts.state || 'oil', pal = { ...COLOURS, ...opts.$look?.palette, ...opts.palette }, m = new Model(), k = unit(w, d), low = Math.min(1, k), loops = outline(w, d), flat = { ao: false, shadow: false };
+    const [w, , d] = Array.isArray(opts.size) ? opts.size : [2, 0.1, 2], st = opts.state || 'oil', pal = { ...COLOURS, ...opts.$look?.palette, ...opts.palette }, m = new Model(), k = unit(w, d), low = Math.min(1, k), tall = Math.min(1.4, k ** (k > 1 ? 0.5 : 1)), loops = outline(w, d), flat = { ao: false, shadow: false };
     const ground = m.node('stain');
     if (st !== 'oil') m.add(sheet(loops.slice(0, 1), [[0, 0.006, 0], [0.07, 0.006, 0]], low), charred(), { ...flat, in: ground });
     if (st === 'burnt') return m.done({ ao: 0 });
     const oil = m.node('oil'), lit = st === 'burning';
     m.add(sheet(lit ? loops.slice(0, 1) : loops, LIP, low, true), wet(pal.oil), { ...flat, in: oil }); // the loose drops burn away first
-    if (lit) addFlame(m, { name: 'flame', p: [0, 0.03, 0], r: 0.33 * low, h: 1.05 * low, at: fires(w, d), parent: oil }); // in the oil node, so they shrink with it
+    if (lit) addFire(m, { style: 'lantern', p: [0, 0.03, 0], r: 0.36 * tall, h: 1.1 * tall, at: fires(w, d), glow: { r: w * 0.62 + 0.25, z: d * 0.62 + 0.25, y: 0.02 }, parent: oil }); // in the oil node, so they shrink with it
     return m.done({ ao: 0 });
   },
   // as the burning pool shrinks its flames shrink more slowly, so the last of it is one small fire and not a few specks
-  animate(group, t) { const n = group.getObjectByName('flame'); if (!n) return; const big = clamp(n.parent.scale.x, 0.15) ** -0.4; flickerRow(n, t, big, big); },
+  animate(group, t) { const n = group.getObjectByName('flame'); if (!n) return; const big = clamp(n.parent.scale.x, 0.15) ** -0.4; burn(n, t, big, big); },
   variants: [{ label: 'Normal, 2 x 2', opts: {} }, { label: 'Burning', opts: { state: 'burning' } }, { label: 'Long, 6 x 1.6', opts: { size: [6, 0.1, 1.6] } }, { label: 'Big, 5 x 4', opts: { size: [5, 0.1, 4] } }, { label: 'Long, burning', opts: { size: [6, 0.1, 1.6], state: 'burning' } }, { label: 'Burnt off, until it refills', opts: { state: 'burnt' } }],
   hitbox: (o = {}) => {
     const [w, , d] = Array.isArray(o.size) ? o.size : [2, 0.1, 2], round = Math.max(w, d) < 2.7 && Math.max(w, d) < Math.min(w, d) * 1.3, r = Math.min(w, d) * 0.44, out = [], st = o.state || 'oil';

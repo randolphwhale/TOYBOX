@@ -3,11 +3,18 @@
  "dir": "r3",
  "batches": [
   {
-   "label": "Fire baselines: Comet, and a merger to judge",
+   "label": "The fire of the game: Comet, and Molten lantern, light",
    "pieces": [
     "fire_3_comet",
-    "fire_6_merger",
     "fire_7_light"
+   ]
+  },
+  {
+   "label": "New: pieces with the chosen fire",
+   "pieces": [
+    "flame_jet",
+    "elem_brazier",
+    "elem_oil_puddle"
    ]
   },
   {
@@ -17,7 +24,8 @@
     "fire_1_brush",
     "fire_2_embers",
     "fire_4_molten",
-    "fire_5_lantern"
+    "fire_5_lantern",
+    "fire_6_merger"
    ]
   },
   {
@@ -35,14 +43,6 @@
     "saw",
     "swing_hammer",
     "thwomper"
-   ]
-  },
-  {
-   "label": "Fire and oil",
-   "pieces": [
-    "flame_jet",
-    "elem_brazier",
-    "elem_oil_puddle"
    ]
   }
  ],

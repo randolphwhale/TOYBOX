@@ -1,8 +1,8 @@
 import { Model, THREE, M, TAU, lathe, smooth, sstep } from '../worldkit.js';
 // Third round, calmer: a dark iron base with eight sides and a steel nozzle with a dark mouth. Nothing else.
 import { steel } from './_hazards_metal.js';
-import { addFlame, flicker, FLAME } from './_hazards_flame.js';
-const HEIGHT = 3.5, MOUTH = 0.55, D = { iron: '#34375a', flame: FLAME };
+import { addFire, burn, FIRE } from './_hazards_fire.js';
+const HEIGHT = 3.5, MOUTH = 0.55, D = { iron: '#34375a', flame: FIRE };
 
 // An eight-sided block from a side profile of [radius, y], a flat side to the front. Its upright corners are cut by a narrow bevel.
 function octagon(rows, cut = 0.03) {
@@ -17,14 +17,14 @@ function build(opts = {}) {
   const nozzle = lathe([[0.35, 0.29], [0.325, 0.55, 0.022], [0.25, 0.55, 0.018], [0.235, 0.47]], { seg: 20, steps: 1, cos: 0.9 }); nozzle.attributes.uv.array.fill(0); // clean steel: no brush marks
   m.add(nozzle, steel(), { in: rig });
   m.add(lathe([[0.236, 0.475], [0.2, 0.36], [0, 0.36]], { seg: 20 }), M(0x1c1620), { in: rig, ao: false, shadow: false });
-  addFlame(m, { p: [0, MOUTH, 0], r: 0.56, h: h + 0.18, full: 1, parent: rig, colour: c.flame });
+  addFire(m, { style: 'comet', p: [0, 0.37, 0], r: 0.6, h: h + 0.28, seat: 0.18, glow: { r: 1.9, y: -0.37 }, parent: rig, colour: c.flame });
   const g = m.done({ ao: 0.42 }), s = opts.state || 'on';
   g.getObjectByName('flame').userData.h = h; pose(g, { on: s === 'on' || s === 'timed', warn: s === 'warn', t: 0.6 }); return g;
 }
 // The one place that turns timer state into a look. grow 0..1 = how far the column has shot up; the warning is the same flame, small and coughing.
 export function pose(group, { on, warn, grow = 1, t }) {
   const f = group.getObjectByName('flame'), H = f.userData.h, lit = !!on && grow > 0.01; f.visible = lit || !!warn;
-  const cough = 0.24 + 0.07 * Math.sin(t / 2.4 * TAU * 9); on ? flicker(f, t, 0.6 + 0.4 * grow, grow) : flicker(f, t, 0.55, cough * HEIGHT / H);
+  const cough = 0.24 + 0.07 * Math.sin(t / 2.4 * TAU * 9); on ? burn(f, t, 0.6 + 0.4 * grow, grow) : burn(f, t, 0.5, cough * HEIGHT / H);
   // the whole burner rattles while it coughs and ducks under the kick when the fire shoots up (or cuts out)
   const y = on ? 1 - 0.09 * Math.sin(Math.PI * Math.min(1, grow)) : warn ? 1 + 0.022 * Math.sin(t / 2.4 * TAU * 27) : 1, x = 1 + (1 - y) * 0.35; group.getObjectByName('machine').scale.set(x, y, x);
 }
