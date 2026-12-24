@@ -33,5 +33,9 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
 }
 { const f = lass.cloth.falls[0], P = f.mesh.geometry.attributes.position.array, front = (sg) => { let z = -9; for (let i = 0; i < P.length; i += 3) if (P[i] * sg > 0.2 && P[i + 1] < -0.2) z = Math.max(z, P[i + 2]); return z; };
   f.set(0, 0); const l = front(1), r = front(-1); f.set(0, 0, 1, 0); ok('her hair goes behind an arm she raises, and only on that side', front(1) < l - 0.1 && Math.abs(front(-1) - r) < 1e-6); f.set(0, 0); }
+{ // who plays: the start piece says; an area that does not say follows the level's main area
+  const { whoPlays, newRoom, room, switchRoom } = await import('../../../src/game/Areas.js'), L = (props) => ({ version: 1, settings: {}, ext: {}, parts: [{ id: 's', type: 'start', pos: [0, 0, 0], props }] });
+  const l = L({ who: 'lass' }), id = newRoom(l, 'Loft'), at = [whoPlays(l)]; switchRoom(l, id); at.push(whoPlays(l)); l.parts = l.parts.filter((p) => p.type !== 'start'); at.push(whoPlays(l)); l.parts.push({ id: 'n', type: 'start', pos: [0, 0, 0], props: { who: 'lad' } }); at.push(whoPlays(l));
+  ok('she stays herself in another area, unless it says otherwise', at.join() === 'lass,lass,lass,lad' && whoPlays(L({})) === 'lad' && whoPlays({}) === 'lad' && !!room(l, 'main'), at.join()); }
 ok('no errors', !errs.length, errs.slice(0, 3).join(' | '));
 log(bad ? `\n${bad} of ${n} FAILED` : `\nAll ${n} checks passed.`); process.exit(bad ? 1 : 0);
