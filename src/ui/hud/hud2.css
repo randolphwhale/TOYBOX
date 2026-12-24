@@ -144,7 +144,7 @@ body > .star-o2 { bottom: var(--hz-o2, 110px) !important; left: var(--hz-edge) !
 .hud .hn-quests:not(.clip) { -webkit-mask-image: none; mask-image: none; }
 
 /* W5 / V2-10 boss HP bar (hud/bossbar.js): top-centre region, slot 'boss' */
-.hud .hx-boss { position: absolute; left: 50%; top: var(--hz-boss, 64px); transform: translate(-50%, 0); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.35s, visibility 0.35s; }
+.hud .hx-boss { position: absolute; left: var(--hz-boss-x, 50%); top: var(--hz-boss, 64px); transform: translate(-50%, 0); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.35s, visibility 0.35s; }
 .hud .hx-boss.on { opacity: 1; visibility: visible; } .hud .hx-boss.dead { opacity: 0; transition: opacity 1s 0.8s, visibility 1s 0.8s; }
 
 /* =====================================================================================================================

@@ -162,6 +162,10 @@ export class HudLayout {
           continue;
         }
         let rc = el.getBoundingClientRect();
+        if (slot === 'boss') { // it steps aside a little rather than sink into the middle of the picture
+          const near = side.filter((q) => q.bottom > y && q.top < y + rc.height), left = Math.max(0, ...near.filter((q) => q.cx < vw / 2).map((q) => q.right)) + 8, right = Math.min(vw, ...near.filter((q) => q.cx >= vw / 2).map((q) => q.left)) - 8;
+          const x = right - left >= rc.width ? Math.max(left + rc.width / 2, Math.min(right - rc.width / 2, vw / 2)) : vw / 2; this.setVar('--hz-boss-x', Math.round(x) + 'px'); rc = el.getBoundingClientRect();
+        }
         if (zone === 'tc') {
           // still too wide for the gap: drop below whatever corner member it would touch
           for (let k = 0; k < 4; k++) {

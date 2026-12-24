@@ -11,14 +11,21 @@ export const C = {
   red: '#f0394a', redDark: '#c4213f', teal: '#1fb8a4', tealMid: '#17a08f', tealDark: '#0c7468',
   gold: '#ffd23f', goldMid: '#f7b51e', goldDark: '#c97a00', white: '#ffffff', shade: '#24305a55',
   blue: '#4aa8f0', blueDark: '#1f6cc0', violet: '#a47bf0', violetDark: '#6c43c4', grey: '#cbbfb4', greyDark: '#a3948c',
+  leaf: '#5fb648', leafDark: '#2f7f3a', pink: '#f06ca6', pinkDark: '#b83d78', orange: '#f7893b', orangeDark: '#c2561a',
 };
-export { fill, flat, face, sunk, under, edges, across, material, dashes, tone } from './finish.js';
+export { fill, flat, face, sunk, under, edges, across, material, dashes, tone, MOTIFS } from './finish.js';
 export const rr = (x, y, w, h, r) => (g) => g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
 export const disc = (x, y, r) => (g) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); };
 export const poly = (...p) => (g) => { p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 export const heart = (x, y, s) => (g) => {
   const k = s / 20, m = (a, b) => [x + a * k, y + b * k]; g.moveTo(...m(0, 9)); g.bezierCurveTo(...m(-5, 5.5), ...m(-10.5, 1.5), ...m(-10, -4)); g.bezierCurveTo(...m(-9.5, -9.5), ...m(-2.5, -10), ...m(0, -5));
   g.bezierCurveTo(...m(2.5, -10), ...m(9.5, -9.5), ...m(10, -4)); g.bezierCurveTo(...m(10.5, 1.5), ...m(5, 5.5), ...m(0, 9)); g.closePath();
+};
+// a rectangle whose edges are scalloped, a bump every r * 2 or so: the coloured sheet behind a paper, the hem of a cloth
+export const scallops = (x, y, w, h, r = 3.5) => (g) => {
+  const n = Math.max(2, Math.round(w / (r * 2))), m = Math.max(2, Math.round(h / (r * 2))), a = w / n, b = h / m; g.moveTo(x, y);
+  for (let i = 0; i < n; i++) g.quadraticCurveTo(x + (i + 0.5) * a, y - r, x + (i + 1) * a, y); for (let i = 0; i < m; i++) g.quadraticCurveTo(x + w + r, y + (i + 0.5) * b, x + w, y + (i + 1) * b);
+  for (let i = n; i > 0; i--) g.quadraticCurveTo(x + (i - 0.5) * a, y + h + r, x + (i - 1) * a, y + h); for (let i = m; i > 0; i--) g.quadraticCurveTo(x - r, y + (i - 0.5) * b, x, y + (i - 1) * b); g.closePath();
 };
 export const star = (x, y, r) => (g) => { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.52 : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); };
 // words with nothing behind them: white with a dark shadow, readable over sky and grass alike

@@ -5,7 +5,7 @@ import { h } from '../../editor/dom.js';
 import { menuGlyph } from './menunav.js';
 import { Sign, say } from '../handheld/sign.js';
 import { grid } from '../handheld/pane.js';
-import { C, fill, disc, heart } from '../handheld/style.js';
+import { C, fill, face, tone, disc, heart } from '../handheld/style.js';
 import { drawText, textWidth } from '../handheld/letters.js';
 import { counterIcon } from '../handheld/clothes.js';
 import { goods, goodsSize, spot } from '../handheld/goods.js';
@@ -14,6 +14,8 @@ import { gearPicture, partPicture, cutout } from '../handheld/gearPicture.js';
 import { getWeapon } from '../../systems/api.js';
 
 const hex = (c) => '#' + ((+c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
+
+const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
 export class ShopHud {
   constructor(root) {
@@ -40,17 +42,17 @@ export class ShopHud {
   paint(g, it, x, y, size) {
     const p = this.picture(it), k = size / 30; if (p) { cutout(g, p, x, y, size); return; }
     g.save(); g.translate(x, y); g.scale(k, k);
-    if (it.kind === 'heart') { fill(g, C.redDark, heart(0, 1.8, 26)); fill(g, C.cream, heart(0, 0, 27)); fill(g, C.red, heart(0, 0, 21)); } else if (it.kind === 'key') counterIcon(g, 'key', 0, 0);
-    else if (p === null || !/^(gear|part)$/.test(it.kind)) { const mark = it.glyph || '\u2605'; fill(g, C.cream, disc(0, 0, 14)); fill(g, hex(it.color), disc(0, 0, 11.6)); drawText(g, mark, 0, -8, { size: Math.min(1.15, 19 / Math.max(1, textWidth(mark))), align: 'center', color: C.white, weight: 3.4 }); }
+    if (it.kind === 'heart') { fill(g, C.cream, heart(0, 0, 30)); fill(g, C.redDark, heart(0, 1.2, 24)); face(g, C.red, heart(0, 0, 24)); g.strokeStyle = '#ffd0cc'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.arc(-4.4, -4, 4.4, 3.4, 4.7); g.stroke(); } else if (it.kind === 'key') counterIcon(g, 'key', 0, 0);
+    else if (p === null || !/^(gear|part)$/.test(it.kind)) { const mark = it.glyph || '\u2605'; fill(g, C.cream, disc(0, 0, 14.5)); face(g, hex(it.color), disc(0, 0, 12.4)); g.strokeStyle = tone(hex(it.color), 0.65); g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 10, 3.5, 4.5); g.stroke(); drawText(g, mark, 0, -8, { size: Math.min(1.15, 19 / Math.max(1, textWidth(mark))), align: 'center', color: C.white, weight: 3.4 }); }
     g.restore();
   }
   update() {
     const ctx = this.ctx; if (!ctx) return; const hub = ctx._npcHub, S = hub && hub.panel?.kind === 'shop' ? hub.shop : null;
     if (!S) { if (this.S) { this.el.classList.add('tb-hidden'); this.S = null; } return; }
     if (this.S !== S) { this.S = S; this.lay = ''; this.el.classList.remove('tb-hidden'); this.purse = !this.root.querySelector('.hud-count.spark')?.getClientRects().length; }
-    const G = grid(true), sp = ctx.game?.sparks ?? 0, now = S.flash ? ctx.time - S.flash.t : 9, it = S.items[S.sel], hot = S.msgT > 0 ? S.msg : '';
+    const still = calm(), G = grid(true), sp = ctx.game?.sparks ?? 0, now = S.flash ? ctx.time - S.flash.t : 9, it = S.items[S.sel], hot = S.msgT > 0 ? S.msg : '';
     const items = S.items.map((x, i) => ({ price: String(x.price), left: Number.isFinite(x.qty) && x.sold < x.qty ? '\u00d7' + (x.qty - x.sold) : '', out: x.sold >= x.qty, poor: sp < x.price, hop: S.flash?.ok && S.flash.i === i ? (now < 0.07 ? 6 : now < 0.14 ? 9 : now < 0.24 ? 4 : 0) : 0, shake: S.flash && !S.flash.ok && S.flash.i === i && now < 0.3 ? (Math.floor(now * 16) % 2 ? 2 : -2) : 0 }));
-    const o = { title: S.title, items, sel: S.sel, name: it?.label || '', about: it?.blurb || '', hot, purse: this.purse ? String(sp) : '' }, size = goodsSize(o);
+    const o = { title: S.title, items, sel: S.sel, name: it?.label || '', about: it?.blurb || '', hot, purse: this.purse ? String(sp) : '', color: S.color ? hex(S.color) : C.red, bob: still ? 0 : [0, 1, 2, 1][Math.floor(ctx.time * 3) % 4], drift: still ? 0 : Math.floor(ctx.time * 4) }, size = goodsSize(o);
     this.sheet.draw(size.w, size.h, JSON.stringify(o) + S.items.map((x) => x.give + (this.pics.get(x.give) ? 1 : 0)), (g) => goods(g, o, (q, i, x, y, z) => this.paint(q, S.items[i], x, y, z)), `${S.title}. ${S.items.map((x, i) => `${x.label} ${items[i].out ? 'sold out' : x.price}`).join(', ')}. ${hot || o.about}`);
     const strips = [[menuGlyph('confirm'), 'Buy'], [menuGlyph('back'), 'Leave']].map(([label, word]) => say([{ t: label, fx: 'key', key: { label } }, { t: ' ' + word }], 1e4, { color: C.ink })), ks = stripSize(strips);
     this.keys.draw(ks.w, ks.h, strips.map((s) => s.w).join() + menuGlyph('confirm') + menuGlyph('back'), (g) => strip(g, strips, ks), '');

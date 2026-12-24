@@ -424,7 +424,7 @@ button.tb-stat:active { transform: translateY(1px); }
 .hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--font); color: #fff; }
 .hud > * { transition: opacity 0.25s; }
 .hud.hz-dim > :not(.hud-win):not(.hud-lose), #ui:has(> .tbg.clear) .hud { opacity: 0; } /* the end of a level says it all once */
-#ui:has(> .pause:not(.tb-hidden)) .hud { opacity: 0; }
+#ui:has(> :is(.pause:not(.tb-hidden), .bk-root)) .hud { opacity: 0; }
 .hud kbd.tb-key { background: #fff; color: #2a3252; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
 .hud kbd.tb-key.tb-key-empty { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.6); }
 /* the level's day, time and weather (Sky settings): one quiet line, parts divided by a rule */
@@ -447,7 +447,7 @@ button.tb-stat:active { transform: translateY(1px); }
 .hh-fix { position: relative; }
 .hud-puitem { position: relative; animation: hhDrop 0.24s; } .hud-puitem.out, .hud-toast.out { animation: hhLeave 0.24s forwards; }
 .hud-timer, .hz-rtimers, .hz-knack, .hud-toasts { position: absolute; left: 50%; transform: translateX(-50%); }
-.hud-toasts, .hz-knack, .hz-callout, .hud-oops, .hx-unlock { z-index: 2; } /* over the notes and flags in the world */
+.hud-toasts, .hz-knack, .hz-callout, .hud-oops, .hx-unlock, .hn-quests, .hx-right { z-index: 2; } /* over the notes and flags in the world */
 .hud-timer { top: 16px; } .hz-rtimers { display: flex; flex-direction: column; align-items: center; gap: 4px; } .hz-rtimer, .hud-toast { position: relative; animation: hhDrop 0.24s; } .hz-rtimer.bump, .hud-toast.bump { animation: hhNudge 0.2s; }
 .hz-knack { visibility: hidden; } .hz-knack.on { visibility: visible; } .hz-knack.on .hh-pane { animation: hhDrop 0.24s; }
 .hud-toasts { top: 90px; display: flex; flex-direction: column; align-items: center; gap: 2px; }

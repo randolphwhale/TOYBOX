@@ -1,5 +1,5 @@
 // Lad's clothes: his red scarf with the yellow stripe and fringe, his teal hat with the rolled brim, the white stripe and the pompom.
-import { C, fill, face, sunk, under, edges, rr, disc, heart, star, clipped, poly, bare } from './style.js';
+import { C, fill, face, sunk, under, edges, tone, rr, disc, heart, star, clipped, poly, bare } from './style.js';
 import { drawText, textWidth } from './letters.js';
 
 // ---- the scarf with the hearts. a = { hurt, low, pop: [per heart 0..1], sway }: all already rounded to whole pixels by the caller
@@ -22,9 +22,9 @@ export function scarf(g, n, full, a = {}) {
 
 // ---- counters: the thing itself and a white number, nothing behind them (w, 2026-12-24). kind: coin, spark, key, star, lives, or a maker's own
 const ICON = {
-  coin(g, x, y, k) { const r = 13, q = Math.max(0.12, k); g.save(); g.translate(x, y); g.scale(q, 1); fill(g, C.goldDark, disc(0, 1.5, r)); face(g, C.gold, disc(0, 0, r)); fill(g, C.goldMid, disc(0, 0, 9)); fill(g, '#fff3b0', rr(-2, -6, 4, 12, 2)); g.restore(); },
-  spark(g, x, y, k) { const s = (c, o) => { c.moveTo(x, y - 14 + o); c.lineTo(x + 11 * k, y - 2 + o); c.lineTo(x, y + 13 + o); c.lineTo(x - 11 * k, y - 2 + o); c.closePath(); }; fill(g, C.blueDark, (c) => s(c, 1.5)); face(g, C.blue, (c) => s(c, 0)); fill(g, '#b7ecff', poly([x, y - 14], [x + 4 * k, y - 2], [x, y + 13], [x - 11 * k, y - 2])); },
-  key(g, x, y, k) { const d = (c, o) => { fill(g, c, disc(x, y - 6 + o, 8)); fill(g, c, rr(x - 2.5, y - 2 + o, 5, 16, 2)); fill(g, c, rr(x, y + 4 + o, 7 * k, 4, 1.5)); fill(g, c, rr(x, y + 10 + o, 6 * k, 4, 1.5)); }; d(C.violetDark, 1.5); d(C.violet, 0); fill(g, C.tealDark, disc(x, y - 6, 3)); },
+  coin(g, x, y, k) { const r = 13, q = Math.max(0.12, k); g.save(); g.translate(x, y); g.scale(q, 1); fill(g, C.goldDark, disc(0, 1.5, r)); face(g, C.gold, disc(0, 0, r)); sunk(g, C.goldMid, disc(0, 0, 9.4)); fill(g, '#d98a10', rr(-2, -5, 4, 12, 2)); fill(g, '#fff3b0', rr(-2, -6, 4, 12, 2)); g.lineCap = 'round'; g.lineWidth = 1.8; g.strokeStyle = '#fffbe0'; g.beginPath(); g.arc(0, 0, 11.2, 3.5, 4.4); g.stroke(); g.restore(); },
+  spark(g, x, y, k) { const s = (c, o) => { c.moveTo(x, y - 14 + o); c.lineTo(x + 11 * k, y - 2 + o); c.lineTo(x, y + 13 + o); c.lineTo(x - 11 * k, y - 2 + o); c.closePath(); }; fill(g, C.blueDark, (c) => s(c, 1.5)); face(g, C.blue, (c) => s(c, 0)); const q = (c, ...p) => fill(g, c, poly(...p.map(([a, b]) => [x + a * k, y + b]))); q('#b7ecff', [0, -14], [4, -2], [0, 13], [-11, -2]); q('#e6fbff', [0, -14], [4, -2], [-4, -2], [-11, -2]); q('#7cc9f7', [4, -2], [0, 13], [-4, -2]); q('#2f86dc', [11, -2], [0, 13], [4, -2]); if (k > 0.6) { g.fillStyle = '#ffffff'; g.fillRect(x - 6, y - 5, 2, 2); } },
+  key(g, x, y, k) { const d = (c, o) => { fill(g, c, disc(x, y - 6 + o, 8)); fill(g, c, rr(x - 2.5, y - 2 + o, 5, 16, 2)); fill(g, c, rr(x, y + 4 + o, 7 * k, 4, 1.5)); fill(g, c, rr(x, y + 10 + o, 6 * k, 4, 1.5)); }; d(C.violetDark, 1.5); d(C.violet, 0); edges(g, disc(x, y - 6, 8)); fill(g, C.violetDark, disc(x, y - 6, 3.6)); fill(g, '#efe6ff', disc(x, y - 5.4, 2.6)); g.lineCap = 'round'; g.lineWidth = 1.8; g.strokeStyle = '#e2d3ff'; g.beginPath(); g.arc(x, y - 6, 6, 3.4, 4.6); g.stroke(); },
   star(g, x, y, k) { g.save(); g.translate(x, y); g.scale(k, 1); g.lineJoin = 'round'; g.lineWidth = 4; for (const [c, o] of [[C.goldDark, 1.5], [C.gold, 0]]) { g.beginPath(); star(0, o + 0.5, 11.5)(g); g.strokeStyle = g.fillStyle = c; g.stroke(); g.fill(); } fill(g, '#fff3b0', star(0, 0.5, 6)); g.restore(); },
   lives(g, x, y) { cap(g, x, y + 11, 27, 16); }, // tries: one hat each
 };
@@ -48,7 +48,15 @@ export function dome(g, mid, bottom, w, h) { // the crown: x middle, bottom edge
   clipped(g, hat, () => { face(g, C.tealMid, (c) => { c.moveTo(mid + 6 * k, t - 4); c.quadraticCurveTo(mid + 46 * k, bottom - h * 0.55, mid + 44 * k, bottom + 8); c.lineTo(r + 9, bottom + 8); c.lineTo(r + 9, t - 4); c.closePath(); }, w > 60 ? 'knit' : '', { top: 0, low: 0, rim: false }); g.strokeStyle = C.white; g.lineWidth = Math.max(2, 5 * Math.min(1, k * 1.6)); g.beginPath(); g.moveTo(l - 4, bottom - h * 0.24); g.quadraticCurveTo(mid, bottom - h * 0.72, r + 4, bottom - h * 0.24); g.stroke(); }); edges(g, hat);
 }
 function cap(g, x, bottom, w, h) { dome(g, x, bottom - 3, w * 0.86, h); pom(g, x, bottom - h - 4, 4); brim(g, x - w / 2, bottom - 8, w, 9); }
-export const cloth = (g, x, y, w, h, r = 18) => { under(g, rr(x, y, w, h, r), 2, 6); fill(g, C.creamDark, rr(x, y + 4, w, h, r)); face(g, C.cream, rr(x, y, w, h, r), 'hats'); };
+// a page's own colours: its cloth, its hem and the pattern knitted into it (finish.js MOTIFS)
+export const PAGES = {
+  main: ['#ffeec9', C.gold, 'hats'], options: ['#d8edf9', C.blue, 'cogs'], sound: ['#ffe2d0', C.orange, 'notes'], extras: ['#eadffa', C.violet, 'gifts'], muts: ['#fde0ec', C.pink, 'stars'], moves: ['#def2d3', C.leaf, 'boots'], clear: ['#fff0c4', C.gold, 'stars'],
+};
+export function cloth(g, x, y, w, h, r = 18, page = 'main', drift = 0) {
+  const [color, trim, motif] = PAGES[page], hem = (c) => { const n = Math.max(3, Math.round((w - r) / 11)), a = (w - r) / n; c.roundRect(x, y, w, h, r); for (let i = 0; i < n; i++) { const m = x + r / 2 + (i + 0.5) * a; c.moveTo(m + a / 2 + 0.5, y + h - 2); c.arc(m, y + h - 2, a / 2 + 0.5, 0, Math.PI); c.closePath(); } }; // a scalloped hem in the page's colour
+  under(g, hem, 2, 5); face(g, trim, hem, '', { rim: false }); const s = rr(x, y, w, h - 1, r); face(g, color, s, motif, { drift });
+  g.save(); g.setLineDash([5, 4]); g.lineCap = 'round'; g.lineWidth = 1.5; g.strokeStyle = tone(color, -0.16); g.beginPath(); rr(x + 5, y + 5, w - 10, h - 11, r - 5)(g); g.stroke(); g.restore();
+}
 // the end of the scarf, laid over the chosen line
 export function band(g, x, y, w, h) {
   under(g, rr(x, y, w, h, 4), 2, 4); for (let k = 0, n = Math.round(h / 6.8), s = h / n; k < n; k++) face(g, k % 2 ? C.gold : C.goldMid, rr(x + w - 2, y + k * s, 13 - (k % 2) * 2, s, 3));
@@ -58,3 +66,8 @@ export function band(g, x, y, w, h) {
 export const button = (g, x, y, on, ring = C.greyDark) => { if (on) pom(g, x, y, 8); else { fill(g, ring, disc(x, y, 8)); sunk(g, C.cream, disc(x, y, 5.5)); } };
 // a strand of scarf with the pompom to slide
 export function slider(g, x, y, w, v, on) { fill(g, on ? C.redDark : C.greyDark, rr(x, y - 3, w, 8, 4)); sunk(g, on ? C.cream : C.grey, rr(x, y - 3, w, 6, 3)); face(g, on ? C.gold : C.teal, rr(x, y - 3, Math.max(6, w * v), 6, 3)); pom(g, x + 8 + (w - 16) * v, y, 8); }
+
+// a badge a thing lies in: a domed disc with a pale rim, or an empty hollow. x, y its middle
+export function badge(g, x, y, r, color, { empty = false, motif = '' } = {}) {
+  if (empty) { sunk(g, tone(color, -0.12), disc(x, y, r - 1)); return; } under(g, disc(x, y, r), 0, 3); fill(g, tone(color, -0.3), disc(x, y + 1.5, r)); face(g, tone(color, 0.62), disc(x, y, r)); face(g, color, disc(x, y, r - 2.6), motif, { top: 0, rim: false }); edges(g, disc(x, y, r - 2.6), { top: -0.9, low: -0.7, rim: false });
+}

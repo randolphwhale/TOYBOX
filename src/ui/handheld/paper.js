@@ -1,5 +1,5 @@
 // Cut paper: a cream flag for the interact key, a sheet laid over a yellow one for talking, a red ribbon for names and choices.
-import { C, fill, face, under, edges, rr, poly, turned, drawKey, keyWidth } from './style.js';
+import { C, fill, face, under, edges, material, tone, rr, poly, turned, scallops, drawKey, keyWidth } from './style.js';
 import { drawText, textWidth, chars } from './letters.js';
 
 // ---- the flag over a thing Lad can use: the key and one word. The point of the flag is at the bottom middle of the drawing
@@ -45,10 +45,10 @@ export function drawWords(g, items, x, y, pitch, shown, t) {
   }
 }
 // the sheet: x, y, w, h of the cream paper; tilt turns the yellow sheet behind it
-export function sheet(g, x, y, w, h, tilt = 0.018) {
+export function sheet(g, x, y, w, h, tilt = 0.018, { back = C.goldMid, motif = 'paper', drift = 0 } = {}) { // back: the scalloped sheet behind; motif: what is pressed into the front
   const s = poly([x + 4, y + 2], [x + w - 3, y - 2], [x + w + 1, y + h - 1], [x, y + h + 2]);
-  turned(g, x + w / 2, y + h / 2, tilt, () => { under(g, (c) => c.rect(-w / 2 - 4, -h / 2 - 3, w + 8, h + 7), 2, 5); face(g, C.goldMid, (c) => c.rect(-w / 2 - 5, -h / 2 - 4, w + 10, h + 9), 'paper'); });
-  fill(g, '#d98f1c', poly([x + 2, y + h + 3], [x + w + 1, y + h], [x + w + 1, y + h + 2], [x + 2, y + h + 5])); face(g, C.cream, s, 'paper');
+  turned(g, x + w / 2, y + h / 2, tilt, () => { const b = scallops(-w / 2 - 3.5, -h / 2 - 2.5, w + 7, h + 6, 3.6); under(g, b, 2, 4); face(g, back, b, 'paper'); });
+  fill(g, tone(back, -0.22), poly([x + 2, y + h + 3], [x + w + 1, y + h], [x + w + 1, y + h + 2], [x + 2, y + h + 5])); face(g, C.cream, s, 'paper'); if (motif !== 'paper') material(g, s, motif, drift, C.cream);
 }
 // a name on a ribbon with a notched end. Returns its width
 export function ribbon(g, x, y, text, { color = C.red, dark = C.redDark, size = 1, left = 11, tilt = -0.02 } = {}) {

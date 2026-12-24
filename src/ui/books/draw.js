@@ -2,10 +2,10 @@
 //   drawPage(g, page, number, style, side, more)   a page from 0, 0: its paper, its text, its number; more: a turned-up corner
 //   drawBoards(g, book, two, left, right)      the cover lying open under the pages; left, right: how thick the pages on each side are
 //   drawCover(g, book, w, h)                   the closed book from the front          drawSpine(g, book, w, h, on)   from the side
-//   drawCase(g, wood, w, h) / drawPlank(...)   the bookcase
+//   drawCase, drawPosts, drawPlank, drawPlant, drawTrinket   the bookcase and what else stands in it
 import { PAGE, BOX, layPage, layTitle } from './layout.js';
 import { bookTitle } from '../../systems/books.js';
-import { C, fill, flat, face, under, edges, across, material, tone, rr, disc, poly, turned, clipped } from '../handheld/style.js';
+import { C, fill, flat, face, under, edges, across, material, tone, rr, disc, poly, star, heart, turned, clipped } from '../handheld/style.js';
 import { drawText, drawType, textWidth, fitText, wrapText } from '../handheld/letters.js';
 
 const { W, H, EDGE } = PAGE;
@@ -74,3 +74,11 @@ export function drawCase(g, wood, x, y, w, h) { // the back and the two posts; t
 }
 export function drawPosts(g, wood, x, y, w, h) { for (const [l, s] of [[x - 6, 1], [x + w - 10, -1]]) { flat(g, tone(wood, -0.25), (c) => c.rect(l, y, 16, h)); flat(g, tone(wood, 0.12), (c) => c.rect(l, y, 12, h)); across(g, (c) => c.rect(l, y, 12, h), l, l + 12, -0.2, 0, 0.16); if (s > 0) { g.globalAlpha = 0.25; flat(g, '#24102a', (c) => c.rect(l + 16, y, 7, h)); g.globalAlpha = 1; } } }
 export function drawPlant(g, x, y) { for (const [a, s] of [[-2.5, 20], [-0.65, 20], [-2, 27], [-1.15, 26], [-1.57, 30]]) leaf(g, x, y - 18, a, s, a < -1.6 ? '#4f8f4a' : '#6cb35a'); fill(g, '#a8482a', poly([x - 12, y - 20], [x + 12, y - 20], [x + 8, y], [x - 8, y])); fill(g, '#cf6a3c', poly([x - 12, y - 20], [x + 7, y - 20], [x + 4, y], [x - 8, y])); fill(g, '#e08150', rr(x - 14, y - 24, 28, 7, 2)); }
+// small things that stand where no books are. n: which one; y: the board they stand on
+const TRINKETS = [
+  (g, x, y) => { fill(g, '#7a4a2a', rr(x - 13, y - 5, 26, 5, 2)); fill(g, C.goldDark, (c) => c.rect(x - 2, y - 12, 4, 8)); g.strokeStyle = C.goldMid; g.lineWidth = 3; g.beginPath(); g.arc(x, y - 30, 20.5, 0.35, 2.75); g.stroke(); face(g, '#4aa8d8', disc(x, y - 31, 17)); clipped(g, disc(x, y - 31, 17), () => { fill(g, '#7cc25a', (c) => { c.moveTo(x - 17, y - 40); c.bezierCurveTo(x - 4, y - 49, x + 4, y - 38, x - 4, y - 33); c.bezierCurveTo(x - 9, y - 29, x - 6, y - 22, x - 13, y - 20); c.closePath(); }); fill(g, '#7cc25a', (c) => { c.moveTo(x + 17, y - 37); c.bezierCurveTo(x + 5, y - 36, x + 3, y - 27, x + 9, y - 23); c.lineTo(x + 17, y - 21); c.closePath(); }); }); edges(g, disc(x, y - 31, 17)); fill(g, C.gold, disc(x - 1, y - 50, 2.6)); }, // a globe
+  (g, x, y) => { [['#b34a84', 56, 13], ['#2f8f83', 50, 11], ['#e2b23a', 44, 12]].reduce((b, [c, w, d], i) => { const l = x - w / 2 + [0, 3, -2][i]; face(g, c, rr(l, b - d, w, d, 3), 'paper'); fill(g, '#f6e8c8', (q) => q.rect(l + w - 6, b - d + 2, 6, d - 4)); fill(g, tone(c, 0.45), (q) => q.rect(l + 7, b - d, 3, d)); return b - d; }, y); const t = y - 36; g.strokeStyle = C.redDark; g.lineWidth = 3.4; g.beginPath(); g.arc(x + 10, t - 9, 5.5, -1.3, 1.3); g.stroke(); face(g, C.red, rr(x - 10, t - 17, 20, 17, 4)); fill(g, C.cream, heart(x, t - 8, 9)); }, // books lying down and a mug
+  (g, x, y) => { face(g, '#c0703c', poly([x - 26, y - 13], [x + 26, y - 13], [x + 17, y - 2], [x - 17, y - 2]), 'wood'); fill(g, '#8a4b2a', rr(x - 14, y - 3, 28, 3, 1)); fill(g, '#7a4a2a', (c) => c.rect(x - 2, y - 55, 3, 43)); face(g, C.cream, (c) => { c.moveTo(x + 3, y - 53); c.quadraticCurveTo(x + 22, y - 32, x + 21, y - 17); c.lineTo(x + 3, y - 17); c.closePath(); }, 'paper'); face(g, C.red, (c) => { c.moveTo(x - 4, y - 47); c.quadraticCurveTo(x - 19, y - 31, x - 20, y - 17); c.lineTo(x - 4, y - 17); c.closePath(); }, 'paper'); fill(g, C.gold, poly([x + 1, y - 57], [x + 13, y - 53], [x + 1, y - 49])); }, // a toy boat
+  (g, x, y) => { const j = (c) => c.roundRect(x - 14, y - 34, 28, 34, 7); g.globalAlpha = 0.35; fill(g, '#d8f3ff', j); g.globalAlpha = 1; for (const [a, b, c] of [[-7, -7, C.gold], [5, -8, C.pink], [-1, -16, C.blue], [-8, -20, C.leaf], [7, -20, C.gold]]) fill(g, c, star(x + a, y + b, 6)); g.strokeStyle = '#e9fbff'; g.lineWidth = 1.5; g.beginPath(); j(g); g.stroke(); g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 9.5, y - 25); g.lineTo(x - 9.5, y - 13); g.stroke(); face(g, C.teal, rr(x - 12, y - 41, 24, 8, 3)); }, // a jar of paper stars
+];
+export const drawTrinket = (g, n, x, y) => { g.save(); g.globalAlpha = 0.2; flat(g, '#24102a', (c) => c.ellipse(x, y, 26, 2.5, 0, 0, 7)); g.restore(); TRINKETS[((n % 4) + 4) % 4](g, x, y); };

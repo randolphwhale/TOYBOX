@@ -3,7 +3,7 @@
 // pages break in the same places for everybody; a small screen shows one page at a time, or the book a little smaller.
 //
 //   PAGE, BOX[style]                          the page and its text box: { top, outer, inner, width, lines, pitch, size }
-//   bookGeometry(w, h) -> { two, per, k, W, H, x, y }     for a screen of w x h units: k = how much smaller, x = the spine, y = top of the pages
+//   bookGeometry(w, h, u) -> { two, per, k, W, H, x, y }     for a screen of w x h units: k = how much smaller, x = the spine, y = top of the pages
 //   createPaginator({ book, measure, lines }) -> cuts a book into pages, one page per next() call, so 200,000 characters never block:
 //       pages    [{ kind: 'title' | 'text', size?, chunks, pos }]       pos = { b, o } (block, character) where the page starts
 //       done     every page is known ; next() -> page | null ; ensure(i) -> page | null ; indexOf(pos) -> page index (pages on demand)
@@ -21,9 +21,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const PAGE = { W: 250, H: 286, EDGE: 12 }; // EDGE: the cover and the edges of the other pages around it
 const box = (top, outer, inner, lines, pitch = 15) => ({ top, outer, inner, lines, pitch, size: 0.8, width: PAGE.W - outer - inner });
 export const BOX = { old: box(26, 25, 22, 15), fancy: box(28, 34, 24, 14), modern: box(30, 24, 24, 15) };
-export function bookGeometry(w, h) {
-  const two = w >= PAGE.W * 2 + PAGE.EDGE * 2 + 4, foot = h >= 334 ? 34 : 8, wide = (two ? PAGE.W * 2 : PAGE.W) + PAGE.EDGE * 2, k = Math.min(1, (h - foot - 8) / (PAGE.H + 18), (w - 6) / wide), y = Math.round(((h - foot) / k - PAGE.H) / 2);
-  return { w, h, two, per: two ? 2 : 1, k, W: PAGE.W, H: PAGE.H, x: Math.round(two ? w / k / 2 : (w / k - PAGE.W) / 2), y: Math.max(8, y), low: foot < 20 };
+export function bookGeometry(w, h, u = 1) { // u: screen pixels per unit; below 1 (a narrow window in Console) one larger page is better than two tiny ones
+  const two = u >= 0.9 && w >= PAGE.W * 2 + PAGE.EDGE * 2 + 4, foot = h >= 334 ? 34 : 8, wide = (two ? PAGE.W * 2 : PAGE.W) + PAGE.EDGE * 2, k = Math.min(Math.max(1, 1 / u), (h - foot - 8) / (PAGE.H + 18), (w - 6) / wide), y = Math.round(((h - foot) / k - PAGE.H) / 2);
+  return { w, h, two, per: two ? 2 : 1, k, W: PAGE.W, H: PAGE.H, x: Math.round(two ? w / k / 2 : foot < 20 ? Math.max(PAGE.EDGE + 2, Math.min((w / k - PAGE.W) / 2, w / k - PAGE.W - PAGE.EDGE - 168 / k)) : (w / k - PAGE.W) / 2), y: Math.max(8, y), low: foot < 20 };
 }
 
 // ------------------------------------------------------------------ text helpers

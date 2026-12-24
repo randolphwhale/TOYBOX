@@ -44,14 +44,14 @@ export function shout(g, text, size = 3.2, kind = '') {
 // ---- a badge: a sheet with a ribbon across its top, a big name and a line below ("New move")
 export const badgeSize = (tag, name, how) => ({ w: Math.max(how ? how.w : 0, textWidth(name, { size: 1.7 }), textWidth(tag) + 50) + 56, h: 62 + (how ? how.lines * 21 + 4 : 0) });
 export function badge(g, tag, name, how, o = {}) {
-  const { w, h } = badgeSize(tag, name, how), rw = textWidth(tag) + 34; sheet(g, 9, 13, w - 18, h - 24, 0.012); ribbon(g, (w - rw) / 2, 3, tag, { color: o.color || C.teal, dark: o.dark || C.tealDark });
+  const { w, h } = badgeSize(tag, name, how), rw = textWidth(tag) + 34; sheet(g, 9, 13, w - 18, h - 24, 0.012, { back: o.color || C.teal, motif: 'stars' }); ribbon(g, (w - rw) / 2, 3, tag, { color: o.color || C.teal, dark: o.dark || C.tealDark });
   drawText(g, name, w / 2, 30, { size: 1.7, weight: 3.4, color: C.ink, align: 'center' }); if (how) drawWords(g, how, (w - how.w) / 2, 60, 21, 1e9, 0);
   for (const [x, y, r] of [[13, 16, 7], [w - 13, h - 14, 8]]) { fill(g, C.goldDark, star(x, y + 1.5, r)); face(g, C.gold, star(x, y, r)); }
 }
 // ---- a new move, on one line: its name, what to press and a picture of it (movePictures.js). keys: laid out words or null
 export const moveSize = (name, keys, picture) => ({ w: Math.ceil(textWidth(name, { size: 1.5 })) + (keys ? keys.w + 12 : 0) + (picture ? PIC + 12 : 0) + 40, h: 66 });
 export function move(g, name, keys, picture) {
-  const { w, h } = moveSize(name, keys, picture), tag = 'New move', rw = textWidth(tag) + 34, y = 34; sheet(g, 7, 12, w - 15, h - 22, 0.012); ribbon(g, (w - rw) / 2, 2, tag, { color: C.teal, dark: C.tealDark });
+  const { w, h } = moveSize(name, keys, picture), tag = 'New move', rw = textWidth(tag) + 34, y = 34; sheet(g, 7, 12, w - 15, h - 22, 0.012, { back: C.teal, motif: 'stars' }); ribbon(g, (w - rw) / 2, 2, tag, { color: C.teal, dark: C.tealDark });
   let x = 18; x += drawText(g, name, x, y - 7 + 4, { size: 1.5, weight: 3.4, color: C.ink }) + 12; if (keys) { drawWords(g, keys, x, y + 1, 20, 1e9, 0); x += keys.w + 12; } if (picture) movePicture(g, picture, x - 2, 20);
 }
 // ---- a new sticker: the sticker itself on a strip and its name. paint(g, x, y, size)
@@ -76,7 +76,7 @@ export function goals(g, rows, small, note = '') {
 // ---- a quest in full: its name on a ribbon and its steps ticked off. o = { name, color, dark, rows, note, key }; the strip with only the current step is goals(small)
 export function questSize(o) { const rows = o.rows.length ? goalsSize(o.rows, false, '') : { w: 0, h: 14 }; return { w: Math.ceil(Math.max(rows.w, textWidth(o.name) + (o.key ? keyWidth(o.key) + 8 : 0) + 58, textWidth(o.note, { size: 0.9 }) + 46)) + 2, h: rows.h + 25 + (o.note ? 17 : 0) }; }
 export function quest(g, o) {
-  const { w, h } = questSize(o); sheet(g, 6, 12, w - 14, h - 21, -0.01); ribbon(g, 2, 3, o.name, { color: o.color, dark: o.dark }); if (o.key) drawKey(g, o.key, w - 14 - keyWidth(o.key), 7);
+  const { w, h } = questSize(o); sheet(g, 6, 12, w - 14, h - 21, -0.01, { back: o.color, motif: 'stars' }); ribbon(g, 2, 3, o.name, { color: o.color, dark: o.dark }); if (o.key) drawKey(g, o.key, w - 14 - keyWidth(o.key), 7);
   let y = 31; for (const r of o.rows) { row(g, r, 14, y, w - 17); y += gap(r); } if (o.note) drawText(g, o.note, 34, y, { size: 0.9, color: C.soft });
 }
 // ---- a boss: a strip of paper that is torn away as its health goes, its name on a ribbon above. o = { name, sub, color, dark, part, trail, trailColor, pips, marks: [0..1], flash, gone 0..1 }
@@ -103,7 +103,7 @@ export function cardSize(rows, foot, title) {
   return { w: Math.max(cols.reduce((s, c) => s + c.k + c.t + 24, 0) + 26, foot.w + 44, textWidth(title) + 70), h: n * 23 + 73, cols };
 }
 export function card(g, size, foot, title) {
-  const { w, h, cols } = size; sheet(g, 7, 14, w - 16, h - 24, 0.01); ribbon(g, 13, 4, title); let x = 20;
+  const { w, h, cols } = size; sheet(g, 7, 14, w - 16, h - 24, 0.01, { motif: 'boots' }); ribbon(g, 13, 4, title); let x = 20;
   for (const { c, k, t } of cols) { c.forEach((r, i) => { drawWords(g, r[0], x + k - r[0].w, 36 + i * 23, 19, 1e9, 0); drawWords(g, r[1], x + k + 8, 36 + i * 23, 19, 1e9, 0); }); x += k + t + 24; }
   dashes(g, 18, h - 37.5, w - 38); drawWords(g, foot, 20, h - 32, 19, 1e9, 0);
 }

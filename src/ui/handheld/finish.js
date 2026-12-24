@@ -4,7 +4,8 @@
 //   setFinish('soft' | 'medium' | 'strong' | 'flat' | number)    how strong; DEFAULT is what the game uses. ?finish=strong in the address tries another
 //   fill(g, color, shape)         a coloured shape in the soft light: a little paler at the top, a little deeper at the bottom
 //   flat(g, color, shape)         the bare colour: only for the pictures of moves, keys' signs and things seen through a hole
-//   face(g, color, shape, mat)    the front of a thing that stands up: fill, its material and its edges. mat: 'knit', 'hats', 'paper', 'wood' or none
+//   face(g, color, shape, mat)    the front of a thing that stands up: fill, its material and its edges. mat: 'knit', 'paper', 'wood' or none, or a pattern
+//                                 of small things (MOTIFS): the background of a page says which page it is. o.drift moves it, slowly
 //   sunk(g, color, shape)         the opposite: something pressed in (an empty slot, a track)
 //   across(g, shape, x0, x1, ...) light from the side: a fold, a round back
 //   under(g, shape, x, y)         the soft shadow a thing throws. Draw it first
@@ -32,7 +33,7 @@ const lip = (g, shape, dy, color, alpha) => { g.globalAlpha = Math.min(1, alpha)
 export function edges(g, shape, { top = 1, low = 1, rim = true } = {}) { // a lit upper edge, a deeper lower one, and a faint line all round
   const k = FINISH.strength; if (!k) return; inside(g, shape, () => { if (rim) { g.globalAlpha = 0.13 * k; g.strokeStyle = DARK; g.lineWidth = 2; path(g, shape); g.stroke(); } if (low) lip(g, shape, -1.5 * low, DARK, 0.12 * k); if (top) lip(g, shape, 1.2 * top, LIGHT, 0.55 * Math.min(1.4, k)); });
 }
-export function face(g, color, shape, mat = '', o) { fill(g, color, shape); if (mat) material(g, shape, mat); edges(g, shape, o); }
+export function face(g, color, shape, mat = '', o) { fill(g, color, shape); if (mat) material(g, shape, mat, o?.drift, color); edges(g, shape, o); }
 export function sunk(g, color, shape) { const k = FINISH.strength; flat(g, color, shape); if (k) inside(g, shape, () => { lip(g, shape, 2, DARK, 0.2 * k); lip(g, shape, -1, LIGHT, 0.3 * k); }); }
 export function under(g, shape, x = 2, y = 3) { // two thin layers instead of one hard one
   const k = Math.min(1, FINISH.strength); if (!k) { g.save(); g.translate(x, y); flat(g, SHADOW + '55', shape); g.restore(); return; }
@@ -43,15 +44,34 @@ export function across(g, shape, x0, x1, ...stops) { const k = Math.min(1.3, FIN
 export function dashes(g, x, y, w, color = '#d9b98a') { g.save(); g.beginPath(); g.setLineDash([4, 3]); g.moveTo(x, y); g.lineTo(x + w, y); g.lineWidth = 1; g.strokeStyle = color; g.stroke(); g.restore(); }
 // ---- materials: small tiles, tone on tone, made once for every size of the picture
 const tiles = new Map();
+// a pattern of small things, pressed into the cloth or the paper: two of the same per tile, one step apart. Each is drawn round 0, 0, about 18 high
+const dot = (g, x, y, r) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); };
+const MOTIF = {
+  hats(g) { dot(g, 0, -8, 3.6); g.moveTo(-8, 8 - 2.5); g.bezierCurveTo(-8, -1.5, -5, -4.4, 0, -4.4); g.bezierCurveTo(5, -4.4, 8, -1.5, 8, 5.5); g.closePath(); g.roundRect(-10, 6.6, 20, 5, 2.5); },
+  cogs(g) { for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8 + 0.1, r = i % 4 < 2 ? 9.5 : 7; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.moveTo(3, 0); g.arc(0, 0, 3, 0, 7, true); },
+  notes(g) { g.moveTo(-1.6, 6); g.ellipse(-5, 6, 3.6, 2.9, 0, 0, 7); g.moveTo(8.4, 4); g.ellipse(5, 4, 3.6, 2.9, 0, 0, 7); g.moveTo(-3.6, 6); g.lineTo(-3.6, -7); g.lineTo(8.4, -9.4); g.lineTo(8.4, 4); g.lineTo(6.2, 4); g.lineTo(6.2, -4.6); g.lineTo(-1.4, -3); g.lineTo(-1.4, 6); g.closePath(); },
+  stars(g) { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? 5 : 9.5; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); },
+  gems(g) { g.moveTo(0, -10); g.lineTo(7, -1.5); g.lineTo(0, 10); g.lineTo(-7, -1.5); g.closePath(); },
+  gifts(g) { g.rect(-8, -1, 6.6, 9.5); g.rect(1.4, -1, 6.6, 9.5); g.rect(-9.5, -5.6, 8.1, 3.4); g.rect(1.4, -5.6, 8.1, 3.4); g.moveTo(-0.4, -6.6); g.ellipse(-4, -8.4, 3.8, 2.2, 0.45, 0, 7); g.moveTo(7.6, -8.4); g.ellipse(4, -8.4, 3.8, 2.2, -0.45, 0, 7); },
+  boots(g) { g.roundRect(-6, -9, 8, 9, 2); g.moveTo(-6, -1); g.lineTo(2, -1); g.bezierCurveTo(8, 0, 9.5, 2, 9.5, 5); g.lineTo(-6, 5); g.closePath(); g.roundRect(-6.5, 6.4, 16.5, 2.8, 1.2); },
+  dots(g) { dot(g, 0, 0, 3.2); },
+  buns(g) { g.moveTo(-10, 2); g.bezierCurveTo(-10, -9, 10, -9, 10, 2); g.closePath(); g.roundRect(-9.5, 3.4, 19, 5, 2.5); },
+  hearts(g) { g.moveTo(0, 8.5); g.bezierCurveTo(-5, 5, -9.5, 1.5, -9, -3.5); g.bezierCurveTo(-8.5, -8.5, -2.3, -9, 0, -4.5); g.bezierCurveTo(2.3, -9, 8.5, -8.5, 9, -3.5); g.bezierCurveTo(9.5, 1.5, 5, 5, 0, 8.5); g.closePath(); },
+  leaves(g) { g.moveTo(-8, 7); g.quadraticCurveTo(-9, -8, 8, -8); g.quadraticCurveTo(9, 7, -8, 7); g.closePath(); },
+  keys(g) { dot(g, 0, -5, 5); g.moveTo(1.6, -5); g.arc(0, -5, 1.6, 0, 7, true); g.rect(-1.5, 0, 3, 10); g.rect(1.5, 4, 4, 2.2); g.rect(1.5, 7.8, 3, 2.2); },
+};
+export const MOTIFS = Object.keys(MOTIF);
+// the same colour, deeper and stronger: what a pattern is pressed in with
+const deep = (c) => { const n = parseInt(c.slice(1), 16), v = [n >> 16, (n >> 8) & 255, n & 255], m = Math.max(...v); return '#' + v.map((x) => Math.round(Math.max(0, m - (m - x) * 3.2) * 0.8).toString(16).padStart(2, '0')).join(''); };
+const scatter = (name) => { const small = name === 'dots', w = small ? 14 : 48, h = small ? 14 : 44; return [w, h, 1, (g, ink) => { for (const [x, y, t] of [[w / 4, h / 4, -0.12], [(w * 3) / 4, (h * 3) / 4, 0.12]]) for (const [c, a, d] of [['#ffffff', 0.55, 1], [ink, 0.2, 0]]) { g.save(); g.translate(x, y + d); g.rotate(t); g.globalAlpha = a; g.fillStyle = c; g.beginPath(); MOTIF[name](g); g.fill(); g.restore(); } }]; };
 const MAKE = {
   knit: [6, 5, 1, (g) => { g.lineWidth = 1.5; g.lineCap = 'round'; for (const [c, a, d] of [[DARK, 0.13, 0.9], [LIGHT, 0.17, 0]]) { g.strokeStyle = c; g.globalAlpha = a; for (const y of [-5, 0, 5]) { g.beginPath(); g.moveTo(0.8, y + 0.6 + d); g.lineTo(3, y + 3.4 + d); g.lineTo(5.2, y + 0.6 + d); g.stroke(); } } }],
-  hats: [50, 48, 0.85, (g) => { const hat = (x, y, c, a) => { g.globalAlpha = a; g.fillStyle = g.strokeStyle = c; g.beginPath(); g.arc(x, y - 16, 3.6, 0, 7); g.moveTo(x - 8, y); g.bezierCurveTo(x - 8, y - 9, x - 5, y - 12.4, x, y - 12.4); g.bezierCurveTo(x + 5, y - 12.4, x + 8, y - 9, x + 8, y); g.closePath(); g.roundRect(x - 10, y + 1, 20, 5.4, 2.7); g.fill(); g.globalAlpha = a * 0.8; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 7.6, y - 4); g.quadraticCurveTo(x, y - 7.4, x + 7.6, y - 4); g.stroke(); }; for (const [x, y] of [[13, 21], [38, 45]]) { hat(x, y + 1, '#ffffff', 0.55); hat(x, y, '#d08a48', 0.13); } }],
   paper: [72, 72, 1, (g) => { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; g.lineWidth = 1; g.lineCap = 'butt'; for (let i = 0; i < 74; i++) { const x = r() * 72, y = r() * 72, a = r() * 6.3, l = 1 + r() * 3.5, light = i % 3 === 0; g.globalAlpha = light ? 0.5 : 0.085 + r() * 0.05; g.strokeStyle = light ? '#ffffff' : '#a5642c'; for (const [dx, dy] of [[0, 0], [72, 0], [-72, 0], [0, 72], [0, -72]]) { g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx + Math.cos(a) * l, y + dy + Math.sin(a) * l * 0.6); g.stroke(); } } }],
   wood: [96, 24, 1, (g) => { g.lineWidth = 1; for (const [y, d, c, a] of [[4, 2, DARK, 0.12], [11, -2, DARK, 0.09], [12, -2, LIGHT, 0.1], [19, 1.5, DARK, 0.12], [20, 1.5, LIGHT, 0.09]]) { g.globalAlpha = a; g.strokeStyle = c; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(32, y + d * 2, 64, y - d * 2, 96, y); g.stroke(); } }],
 };
-export function material(g, shape, mat) {
-  const k = FINISH.strength, make = MAKE[mat]; if (!k || !make || !g.createPattern || !globalThis.document) return; const [w, h, a, draw] = make, m = g.getTransform(), K = Math.max(0.5, Math.hypot(m.a, m.b)), id = mat + K.toFixed(3); let t = tiles.get(id);
-  if (!t) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * K)); c.height = Math.max(1, Math.round(h * K)); const q = c.getContext('2d'); if (!q?.scale) return; q.scale(c.width / w, c.height / h); draw(q); if (tiles.size > 40) tiles.clear(); tiles.set(id, t = c); }
-  const p = g.createPattern(t, 'repeat'); if (!p) return; p.setTransform?.(new DOMMatrix([w / t.width, 0, 0, h / t.height, 0, 0])); g.save(); g.globalAlpha *= Math.min(1, a * k * 0.8); path(g, shape); g.fillStyle = p; g.fill(); g.restore();
+export function material(g, shape, mat, drift = 0, color = '') { // drift: how far a pattern has wandered, in units
+  const k = FINISH.strength, make = MAKE[mat] ?? (MOTIF[mat] && (MAKE[mat] = scatter(mat))); if (!k || !make || !g.createPattern || !globalThis.document) return; const [w, h, a, draw] = make, m = g.getTransform(), K = Math.max(0.5, Math.hypot(m.a, m.b)), ink = MOTIF[mat] && SOLID.test(color) ? deep(color) : DARK, id = mat + K.toFixed(3) + ink; let t = tiles.get(id);
+  if (!t) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * K)); c.height = Math.max(1, Math.round(h * K)); const q = c.getContext('2d'); if (!q?.scale) return; q.scale(c.width / w, c.height / h); draw(q, ink); if (tiles.size > 40) tiles.clear(); tiles.set(id, t = c); }
+  const p = g.createPattern(t, 'repeat'); if (!p) return; p.setTransform?.(new DOMMatrix([w / t.width, 0, 0, h / t.height, drift % w, (drift % (w * h)) * (h / w)])); g.save(); g.globalAlpha *= Math.min(1, a * k * 0.8); path(g, shape); g.fillStyle = p; g.fill(); g.restore();
 }
 let first = DEFAULT; try { first = new URLSearchParams(globalThis.location?.search || '').get('finish') || DEFAULT; } catch (e) { /* no address: tests */ } setFinish(first);

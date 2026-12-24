@@ -13,7 +13,7 @@ import { panelNav, manualKeys, domLoop, menuCodes, menuGlyph, MENU_ACTIONS } fro
 import { onGlyphChange } from '../../input/glyphs.js';
 import { normalizeBook, bookTitle } from '../../systems/books.js';
 import { PAGE, BOX, bookGeometry, createPaginator, createMeasure } from './layout.js';
-import { drawPage, drawBoards, drawCover, drawSpine, drawCase, drawPosts, drawPlank, drawPlant } from './draw.js';
+import { drawPage, drawBoards, drawCover, drawSpine, drawCase, drawPosts, drawPlank, drawPlant, drawTrinket } from './draw.js';
 import { Pane, grid } from '../handheld/pane.js';
 import { C, flat as shade } from '../handheld/style.js';
 import { drawText, textWidth, fitText, wrapText } from '../handheld/letters.js';
@@ -21,7 +21,7 @@ import { sheet } from '../handheld/paper.js';
 import { strip, stripSize } from '../handheld/notices.js';
 import { say } from '../handheld/sign.js';
 
-const { W, H, EDGE } = PAGE, CURL = 15;
+const { W, H, EDGE } = PAGE, CURL = 21;
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement && !document.__qaStub;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -128,7 +128,7 @@ export function openReader(o = {}) {
   }
   function drawShelf(g) {
     drawCase(g, wood, S.x, 0, S.inner, G.H); const from = Math.floor((scrollY - S.y0) / ROW) - 1, y = S.y0 - scrollY;
-    for (let r = from; r < from + 6; r++) { const py = y + r * ROW + 109; if (r === S.rows.length - 1 && S.last && S.last.x + S.last.w + 40 < S.x + S.inner - 12) drawPlant(g, S.x + S.inner - 34, py); drawPlank(g, wood, S.x, py, S.inner); }
+    for (let r = from; r < from + 6; r++) { const py = y + r * ROW + 109; if (r === S.rows.length - 1 && S.last && S.last.x + S.last.w + 40 < S.x + S.inner - 12) drawPlant(g, S.x + S.inner - 34, py); drawPlank(g, wood, S.x, py, S.inner); if (r < 0 || r >= S.rows.length) for (const [k, f] of [[0, 0.2], [1, 0.52], [2, 0.82]]) if (k !== 1) drawTrinket(g, (r < 0 ? 0 : 1) + k + r - Math.min(0, r), S.x + S.inner * f, py); }
     S.at.forEach((a, i) => { const py = a.y - scrollY - (i === sel ? (hop > 0.08 ? 5 : hop > 0.04 ? 13 : 9) : 0); if (py > G.H || py + a.h < 0 || (i === sel && view)) return; g.save(); g.translate(a.x, py); drawSpine(g, books[i], a.w, a.h, i === sel && !view); g.restore(); });
     drawPosts(g, wood, S.x, 0, S.inner, G.H); if (!view) drawSign(g);
   }
@@ -156,7 +156,7 @@ export function openReader(o = {}) {
     keysEl.replaceChildren(...list.map((it, i) => { const b = h('button', 'bk-key', it.word); if (it.act) b.dataset.act = it.act; else b.disabled = true; put(b, x + 6 + size.at[i][0], y, it.words.w + 8, size.h); return b; }));
   }
   function layout() {
-    G = grid(); gridKey = G.key; geo = bookGeometry(G.W, G.H); Object.assign(pane.el.style, { left: G.ox + 'px', top: G.oy + 'px' }); if (shelf) buildShelf();
+    G = grid(); gridKey = G.key; geo = bookGeometry(G.W, G.H, G.u); Object.assign(pane.el.style, { left: G.ox + 'px', top: G.oy + 'px' }); if (shelf) buildShelf();
     if (view) { const b = view.book; view.dispose(); view = createBook(b, geo); let i = view.cut.indexOf(anchor); i -= i % geo.per; view.show(i); open = want ? 1 : 0; } tell(); hints();
   }
   const back = () => { if (state === 'book') shut(); else { play('ui_back', 0.85, 0.5); close(); } };

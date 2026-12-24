@@ -63,6 +63,7 @@ function letter(c) {
   }
   made.set(c, l); return l;
 }
+export const glyphs = (list) => list.map((c) => [c, letter(c)]).filter(([, l]) => l && !l.type && l.w > 0); // for dev/build/lettersFont.py
 const pathOf = (d) => { let p = paths.get(d); if (!p) paths.set(d, p = new Path2D(d)); return p; };
 const parts = globalThis.Intl?.Segmenter ? new Intl.Segmenter() : null;
 export const chars = (s) => { s = String(s).replace(/\u2026/g, '...').normalize('NFC'); return parts && /[^\x20-\u024f\u2010-\u2027]/.test(s) ? [...parts.segment(s)].map((x) => x.segment) : [...s]; };

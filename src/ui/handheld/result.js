@@ -62,7 +62,7 @@ export class Result {
     };
     let p = build(false); if (p.total > G.H - 6 && names.length) { const q = build(true); if (q.w <= room) p = q; }
     // beside Lad, who stands in the middle, when the screen has the room
-    const k = Math.min(1, (G.H - 4) / p.total, room / p.w), H = G.H / k, W = G.W / k; Object.assign(p, { key: G.key, k, size, top, stars, items, news, names, name, choice, x: Math.round(!p.side && W >= 600 ? W - Math.max(p.w, top.w) / 2 - 44 : W / 2), y: Math.round(Math.max(2, (H - p.total) / 2)) });
+    const k = Math.min(1, (G.H - 4) / p.total, room / p.w), H = G.H / k, W = G.W / k; Object.assign(p, { key: G.key, k, size, top, stars, items, news, names, name, choice, x: Math.round(!p.side && W >= 600 ? W - Math.max(p.w, top.w) / 2 - 18 : W / 2), y: Math.round(Math.max(2, (H - p.total) / 2)) });
     p.cy = p.y + top.h - 12; p.left = Math.round(p.x - p.w / 2); p.mid = p.side ? p.left + Math.round((p.w - p.choice - 14) / 2) + 4 : p.x; p.from = p.cy + 22;
     p.line = (i) => p.side ? { x: p.left + p.w - p.choice - 12, y: p.from + i * 29, w: p.choice } : { x: Math.round(p.x - p.choice / 2), y: p.from + p.results + 6 + i * 29, w: p.choice }; const u = G.u * k; // the buttons over their lines
     o.buttons.forEach((b, i) => { const a = p.line(i); Object.assign(b.el.style, { left: G.ox + (a.x - 8) * u + 'px', top: G.oy + a.y * u + 'px', width: (a.w + 20) * u + 'px', height: 28 * u + 'px' }); }); return (this.p = p);
@@ -74,8 +74,8 @@ export class Result {
       const { x, y, top, size } = P;
       banner(g, this.o.title, x, y + drop, { size, sway, sad: true }); if (this.o.sub) bare(g, fitText(this.o.sub, G.W - 30, { size: 1.2 }), x, y + top.h + 14, { size: 1.2, align: 'center' });
     });
-    const pops = P.stars ? a.stars : 0; this.pane.draw(G.W, G.H, [sway, drop, pops, a.items, a.news, a.menu, a.sel, this.hop(age)].join(), (g) => {
-      g.save(); g.scale(P.k, P.k); const { x, mid, stars } = P; cloth(g, P.left, P.cy, P.w, P.h - 4, 16); let y = P.from;
+    const pops = P.stars ? a.stars : 0, drift = calm() ? 0 : Math.floor(age / 260); this.pane.draw(G.W, G.H, [drift, sway, drop, pops, a.items, a.news, a.menu, a.sel, this.hop(age)].join(), (g) => {
+      g.save(); g.scale(P.k, P.k); const { x, mid, stars } = P; cloth(g, P.left, P.cy, P.w, P.h - 4, 16, 'clear', drift); let y = P.from;
       if (P.name) { drawText(g, P.name, mid, y - 1, { color: C.soft, align: 'center' }); y += 20; }
       if (stars) { for (let i = 0; i < stars.max; i++) { const sx = mid + (i - (stars.max - 1) / 2) * 32, on = i < stars.got - (stars.fresh || 0) + pops; g.lineJoin = 'round'; g.lineWidth = 4; for (const [c, o] of on ? [[C.goldDark, 2], [C.gold, 0]] : [['#e9d2a6', 0]]) { g.beginPath(); star(sx, y + 16 + o, 13)(g); g.strokeStyle = g.fillStyle = c; g.stroke(); g.fill(); } if (on) fill(g, '#fff3b0', star(sx, y + 16, 7)); } y += 38; }
       let n = 0; for (const r of P.rows) { let ix = Math.round(mid - r.w / 2); for (const it of r.list) { if (n < a.items) item(g, it, ix, y - (n === a.items - 1 ? this.hop(age) : 0)); ix += itemW(it) + 20; n++; } y += 30; }
