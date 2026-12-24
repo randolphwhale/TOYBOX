@@ -1,6 +1,6 @@
 // The Card Duelist's clothes, bun and head. people.js adds them to the shared wardrobe, so anyone can wear them.
 import * as K from '../kit.js';
-import { V3, k0, put, wide, sleeves, legs, garment } from './parts.js';
+import { V3, k0, put, wide, sleeves, stockings, garment } from './parts.js';
 const { TAU, mix, sstep } = K, PURPLE = '#9a5fe6', GREEN = '#3f9a4a';
 const two = K.mat('#ffffff', { vertexColors: true });
 // one smooth cap of hair: high over the forehead, low at the nape, with the edge tucked in. Head space
@@ -20,7 +20,7 @@ export default {
       skirt: garment('Skirt', [GREEN], (P, [c], b) => { put(P, K.loft(wide(P.over > 1 ? [[-0.215, 0.27, 0.26], [-0.21, 0.375, 0.36], [-0.165, 0.31, 0.3], [-0.05, 0.29, 0.275], [0.02, 0.25, 0.235]] : [[-0.185, 0.27, 0.26], [-0.18, 0.385, 0.37], [-0.08, 0.335, 0.32], [0.02, 0.27, 0.255]], b), { seg: 13, rings: 3 }), c, P.J.hips); }, { leaves: ['legs'] }),
     },
     legs: { // socks and tights: worn under a skirt, out of sight under trousers
-      tights: garment('Tights', ['#f3ead8'], (P, [c]) => { if (!P.trousers) legs(P, c); }),
+      tights: garment('Tights', ['#f3ead8'], (P, [c]) => { if (!P.trousers) stockings(P, c); }),
     },
     face: { // two fat rims that meet over the nose; no lenses, so the eyes stay clear
       roundglasses: garment('Round glasses', ['#5b3192'], (P, [c]) => {

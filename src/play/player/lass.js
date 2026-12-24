@@ -4,6 +4,7 @@
 //   her skirt   in the colour of his shorts, over bare legs and the plain black shorts everyone has on underneath (skirt), lifted by her legs (Drape)
 // ladkit.js builds her when the model says `who: 'lass'`; ladwear.js passes every garment through the same figure, so one set of clothes fits both.
 import * as THREE from 'three';
+import { hatShell, quickShell, tuckHair } from '../../successor/models/wardrobe/fit.js';
 import { onHead } from './ladHair.js';
 
 const V3 = THREE.Vector3, RAD = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -154,11 +155,30 @@ const TUCK = 0.85; // how close the front of the skirt lies when her legs are fo
 const SHAFT = 0.17, LEG = 0.115; // a boot's top, a leg, and a little air
 const HINGE = 0.035, HINGE_R = 0.225 * LEAN - 0.022, REST = Math.atan2(0.326 * LEAN - 0.022 - HINGE_R, 0.1 + HINGE); // how far the bell stands out by itself
 
+const TUCKED = new Map(); // hat -> her hair's points under it
 const _q = new THREE.Quaternion(), _a = new V3();
 // moves her hair and whatever hangs from her hips; PlayerModel calls it once a frame when the pose is final
 export class LassCloth {
   constructor(pm, S) { this.pm = pm; this.S = S; this.falls = []; this.drapes = []; this.lift = new Float32Array(SIZE).fill(-9, BINS); this.x = this.vx = this.z = this.vz = this.open = 0; this.fold = [0, 0]; }
   hang(m, y0 = 0) { const d = new Drape(m, y0); d.set(this.lift); this.drapes.push(d); return () => { this.drapes = this.drapes.filter((o) => o !== d); }; }
+  // press her hair in under a hat that was made for a shorter cut (hat: its group on her head, null: as it was). Worked out once per hat
+  tuck(hat, key) {
+    const f = this.falls.find((o) => o.mesh === this.pm.hair.pressed[0]); f.free ||= f.p; let p = f.free;
+    if (hat && hat.children.length) {
+      if (!TUCKED.has(key)) {
+        const m = f.mesh, parts = []; hat.updateWorldMatrix(true, true); m.updateWorldMatrix(true, false); const inv = hat.matrixWorld.clone().invert();
+        hat.traverseVisible((o) => { if (o.isMesh && !o.material.transparent) parts.push({ geo: o.geometry, matrix: inv.clone().multiply(o.matrixWorld) }); });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(f.free.slice(), 3)); g.setIndex(m.geometry.index); const at = tuckHair(g, inv.clone().multiply(m.matrixWorld), quickShell(hatShell(parts))); const q = Float32Array.from(at.attributes.position.array), o = f.free;
+        for (let i = 0; i < q.length; i += 3) { // never into her head: a hat that sits high on it leaves the hair below as it was
+          const r = Math.hypot(q[i], q[i + 2]), r0 = Math.hypot(o[i], o[i + 2]); if (r >= r0 - 1e-6) continue; const front = step(0.02, 0.14, o[i + 2]), k0 = 1 - (1 - r / r0) * (1 - front); q[i] = o[i] * k0; q[i + 1] = o[i + 1]; q[i + 2] = o[i + 2] * k0; if (o[i + 1] < HANG) continue; // her fringe lies close enough already
+          const n = Math.min(1, Math.abs(q[i + 1]) / 0.37), least = Math.min(r0, 1.035 * Math.sqrt(1 - n * n) / Math.hypot(o[i] / r0 / (q[i + 1] < 0 ? 0.43 : 0.4), o[i + 2] / r0 / 0.37)); if (r0 * k0 < least) { q[i] = o[i] * least / r0; q[i + 2] = o[i + 2] * least / r0; }
+        }
+        TUCKED.set(key, q);
+      }
+      p = TUCKED.get(key);
+    }
+    if (p !== f.p) { f.p = p; f.mesh.geometry.attributes.position.array.set(p); f.x += 1; f.set(f.x - 1, f.z, f.l, f.r); }
+  }
   raised() { // how far each arm is up, 0 to 1: [on her left (+x), on her right]
     const { arms, limbs } = this.pm, up = arms.map((a, i) => step(0.03, 0.13, _a.copy(limbs.arm[i].end.position).applyQuaternion(a.quaternion).y / this.S)); return arms[0].position.x > 0 ? up : [up[1], up[0]];
   }

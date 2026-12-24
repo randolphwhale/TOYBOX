@@ -11,7 +11,7 @@ const pm = new PlayerModel(kit, {}), look = () => { const l = []; pm.root.traver
 const seen = () => look().map((o) => o.uuid + o.material.color.getHex()).join(), before = seen(), mats = pm.mats.length, own = tris();
 const wrong = [], black = [], heavy = [];
 for (const slot of SLOTS) for (const id in WARDROBE[slot]) {
-  pm.setOutfit({ wear: { [slot]: [id] } });
+  pm.setOutfit({ wear: { [slot]: [id], ...(slot === 'legs' && { bottom: null }) } }); // tights are out of sight under trousers
   if (OWN[slot]?.[0] !== id && seen() === before) wrong.push(id);
   for (const o of look()) if (!!o.material.vertexColors !== !!o.geometry.attributes.color && (o.material.vertexColors || o.geometry.attributes.color)) black.push(id);
   if (tris() > own * 1.15) heavy.push(`${id} ${tris()}`);
@@ -43,7 +43,7 @@ for (const k in OUTFITS) pm.setOutfit({ wear: OUTFITS[k] }); ok('outfits follow 
   ok('sleeves and trouser legs bend with him', pm.limbs.arm[0].worn?.length > 0 && pm.limbs.leg[0].worn?.length > 0 && !far.length, far.join()); }
 { const shows = (p) => pm.hair[p][0].visible, hat = (v) => { pm.setOutfit({ wear: { hat: v } }); return ['loose', 'pressed', 'fringe', 'top'].filter(shows).join(); };
   ok('hair follows the hat', hat(null) === 'loose,fringe,top' && hat(['cap']) === 'pressed' && hat(['floppystraw']) === 'pressed,fringe' && hat(['bobble']) === 'pressed,fringe', [hat(null), hat(['cap']), hat(['floppystraw'])].join(' | ')); }
-{ pm.setOutfit({ wear: { hat: null, neck: null, top: null, hands: null, shoes: null, bottom: null } }); ok('with everything off he keeps his shorts', pm.wearParts.bottom.every((o) => o.visible) && !pm.scarfRing.visible && !pm.hat.visible); }
+{ pm.setOutfit({ wear: { hat: null, neck: null, top: null, hands: null, shoes: null, bottom: null } }); ok('with everything off he keeps his shorts', look().filter((o) => o.material.color.getHexString() === '2b2b36').length === 3 && !pm.scarfRing.visible && !pm.hat.visible); }
 { pm.setOutfit({ wear: { top: ['longcoat'], hat: ['cap'] } }); pm.setSuit(Object.keys(SUITS)[0]); const suit = pm._suitId, w = !pm._undress; pm.setSuit(null); ok('a power suit is worn instead of clothes, and they come back', suit && w && !!pm._undress); }
 { // old hats, costumes' hats and suit caps leave both eyes free, unless a helmet covers the whole face (rims of glasses may stay)
   const { HAT_STYLES } = await import('../../../src/play/PlayerModel.js'), { allCostumes } = await import('../../../src/systems/api.js'), ray = new THREE.Raycaster(), blind = [], FULL = ['anchor', 'star_comet', 'star_moonwalk', 'realm_knight', 'pearl_diver', 'volt_circuit', 'penguin'] /* these have a visor or eyes of their own */;

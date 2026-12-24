@@ -28,14 +28,15 @@ const LISTS = {
   heroes: () => HEROES.map((h) => [h.name, (m) => m.setHeroLook(h.look)]),
   suits: () => Object.values(SUITS).map((s) => [s.label, (m) => m.setSuit(s.id)]),
 };
-window.sheet = async ({ kind, cols = 8, who = 'lad' }) => {
+// view: { yaw, y, up, far } to see every one from another side or close up
+window.sheet = async ({ kind, cols = 8, who = 'lad', view = {} }) => {
   if (/costumes|suits/.test(kind)) await registry.ensureAll();
   const list = LISTS[kind](), rows = Math.ceil(list.length / cols), c = document.createElement('canvas'); c.width = cols * W; c.height = rows * (H + LAB);
   const g = c.getContext('2d'); g.fillStyle = '#fffaf0'; g.fillRect(0, 0, c.width, c.height); g.font = '700 20px system-ui, sans-serif'; g.textAlign = 'center'; const bad = [];
   list.forEach(([label, dress, yaw = 0.45, state], i) => {
     const m = new PlayerModel(kit, {}, who); try { dress(m); } catch (e) { bad.push(label + ': ' + e.message); }
-    scene.add(m.root); const p = still(yaw); if (state) { p.state = state; p.grounded = state === 'run'; p.vel.set(Math.sin(yaw) * 9, state === 'jump' ? 6 : 0, Math.cos(yaw) * 9); } for (let k = 0; k < 20; k++) m.update(1 / 60, p);
-    const far = /costumes|suits/.test(kind); cam.position.set(0, far ? 1.55 : 1.4, far ? 7.6 : 6.4); cam.lookAt(0, far ? 1.42 : 1.2, 0); r.render(scene, cam);
+    scene.add(m.root); if (view.yaw !== undefined) yaw = view.yaw; const p = still(yaw); if (state) { p.state = state; p.grounded = state === 'run'; p.vel.set(Math.sin(yaw) * 9, state === 'jump' ? 6 : 0, Math.cos(yaw) * 9); } for (let k = 0; k < 20; k++) m.update(1 / 60, p);
+    const far = /costumes|suits/.test(kind); cam.position.set(0, far ? 1.55 : 1.4, far ? 7.6 : 6.4); cam.lookAt(0, far ? 1.42 : 1.2, 0); if (view.far) { cam.position.set(0, view.up, view.far); cam.lookAt(0, view.y, 0); } r.render(scene, cam);
     const x = (i % cols) * W, y = Math.floor(i / cols) * (H + LAB); g.imageSmoothingQuality = 'high'; g.drawImage(r.domElement, x, y, W, H); g.fillStyle = '#2a2f4a'; g.fillText(label, x + W / 2, y + H + 24);
     scene.remove(m.root); m.dispose();
   });

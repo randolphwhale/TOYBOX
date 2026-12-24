@@ -5,8 +5,9 @@ export const { V3 } = K, INK = '#22182a', k0 = 1.081, B = 0.86;
 //   label   the plain name a clothing menu shows.
 //   colours its own colours, main one first. An outfit may give one colour (the main) or a list; the rest keep these.
 //   hides   for hats: which hair would poke through, any of 'top', 'fringe', 'sides'. Hair styles leave those parts out.
-//   leaves  what a garment leaves bare that others in its slot cover: 'legs' for a skirt, 'arms' for armour or a vest. Skin or what is worn under
-//           it shows there. A garment is only itself: no trousers under a skirt, no shirt under armour (dev/qa/successor/lass.test.mjs checks it).
+//   leaves  what a garment leaves bare although others in its slot cover it: 'legs' (a skirt), 'arms' (armour, a waistcoat), 'body' (bare shoulders,
+//           a bare middle, an open front; arms too). The body and what is always worn underneath (BASE) are seen there.
+//           A garment is only itself: no trousers under a skirt, no shirt under armour (dev/qa/successor/lass.test.mjs checks it).
 //   over    for tops: 1 is worn over the trousers, 2 also hangs past the hips. Left out, it is tucked in and a bib goes over it.
 // The key it is listed under describes the garment, not who wears it, and never changes: saved outfits store it.
 // Attach shapes only through put, sleeves, legs and hatAt, so the game can fit the same garment to its own Lad.
@@ -19,17 +20,18 @@ export const wide = (rows, b) => rows.map(([y, x, z, cz = 0]) => [y, x * B * b, 
 
 export const sleeves = (P, c, r = 1) => P.each((k) => { const D = P.D, L = D.a1 + D.a2; put(P, K.loft([[-L, 0.066 * r, 0.068 * r], [-L * 0.5, 0.074 * r, 0.077 * r], [0.02, 0.08, 0.084], [0.075, 0.03, 0.03]], { seg: 7, rings: 4 }), c, P.J['arm' + k], { bones: [P.J['arm' + k], P.J['fore' + k]], ys: [0, -D.a1], blend: 0.045 }); });
 export const legs = (P, c) => P.each((k) => { const L = P.D.hip - P.D.ankle; put(P, K.loft([[-L - 0.02, 0.086, 0.086], [-L * 0.5, 0.094, 0.096], [0.03, 0.092, 0.092]], { seg: 7, rings: 3 }), c, P.J['leg' + k], { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }); });
+export const stockings = (P, c) => P.each((k) => { const L = P.D.hip - P.D.ankle; put(P, K.loft([[-L - 0.02, 0.084, 0.084], [-L * 0.5, 0.086, 0.088], [-L * 0.46, 0.06, 0.06]], { seg: 8, rings: 3 }), c, P.J['leg' + k], { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }); }); // up to the hem of the black shorts, which are always over them
 export const bareArms = (P, skin) => P.each((k) => { const D = P.D, L = D.a1 + D.a2; put(P, K.loft([[-L - 0.02, 0.054, 0.056], [-L * 0.5, 0.06, 0.063], [0, 0.065, 0.068]], { seg: 7, rings: 4 }), skin, P.J['arm' + k], { bones: [P.J['arm' + k], P.J['fore' + k]], ys: [0, -D.a1], blend: 0.045 }); put(P, K.ball(0.068, 0.066, 0.07, 7), skin, P.J['arm' + k], { bones: [P.J['arm' + k], P.J['fore' + k]], ys: [0, -D.a1] }); }); // with round shoulders
 export const bareNeck = (P, skin) => put(P, K.loft([[0.33, 0.1, 0.1], [0.46, 0.085, 0.085]], { seg: 10, rings: 1 }), skin, P.J.spine);
-// What everyone has on under their clothes, the same plain black vest and shorts for all. It is not in any menu: it shows wherever nothing covers it.
+// The body, and what is always on it under all clothes: plain black shorts for both, and a plain black sports top without straps for Lass. Garments go over it. Not
+// in any menu.
 const UNDER = '#2b2b36';
 export const BASE = {
-  vest(P, skin, b = 1) {
-    put(P, K.loft(wide([[-0.03, 0.262, 0.244], [0.03, 0.29, 0.27], [0.17, 0.262, 0.243], [0.3, 0.206, 0.19], [0.36, 0.155, 0.15]], b), { seg: 14, rings: 6 }), UNDER, P.J.spine); bareNeck(P, skin); bareArms(P, skin);
-  },
+  body(P, skin, b = 1) { put(P, K.loft(wide([[-0.03, 0.258, 0.24], [0.03, 0.286, 0.266], [0.17, 0.258, 0.239], [0.3, 0.203, 0.187], [0.36, 0.153, 0.148]], b), { seg: 14, rings: 6 }), skin, P.J.spine); bareNeck(P, skin); bareArms(P, skin); },
+  top(P, b = 1) { put(P, K.loft(wide([[0.115, 0.27, 0.25], [0.12, 0.281, 0.261], [0.17, 0.27, 0.251], [0.3, 0.214, 0.198], [0.325, 0.19, 0.178]], b), { seg: 14, rings: 5 }), UNDER, P.J.spine); },
   shorts(P, skin, b = 1) {
     const L = P.D.hip - P.D.ankle; put(P, K.loft(wide([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], b), { seg: 12, rings: 3 }), UNDER, P.J.hips);
-    P.each((k) => { const o = { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }; put(P, K.loft([[-L - 0.02, 0.07, 0.07], [-L * 0.5, 0.078, 0.08], [0.03, 0.08, 0.08]], { seg: 7, rings: 3 }), skin, P.J['leg' + k], o); put(P, K.loft([[-L * 0.56, 0.093, 0.095], [0.03, 0.09, 0.09]], { seg: 8, rings: 2 }), UNDER, P.J['leg' + k], o); });
+    P.each((k) => { const o = { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }; put(P, K.loft([[-L - 0.02, 0.07, 0.07], [-L * 0.5, 0.076, 0.078], [0.03, 0.074, 0.074]], { seg: 7, rings: 3 }), skin, P.J['leg' + k], o); put(P, K.loft([[-L * 0.56, 0.093, 0.095], [0.03, 0.09, 0.09]], { seg: 8, rings: 2 }), UNDER, P.J['leg' + k], o); });
   },
 };
 export const hatAt = (P) => P.G.hat;
