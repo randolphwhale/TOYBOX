@@ -365,8 +365,8 @@ function pump() {
   if (showing >= 3 || !queue.length) return;
   const { feat, ctx } = queue.shift(); showing++;
   const d = doc();
-  const more = `${store().count()} of ${store().total()}`, sign = new Sign('t', 'div', false), t = sign.el, s = stickerSize(feat.label, more);
-  sign.draw(s.w, s.h, feat.id + more, (g) => sticker(g, feat.label, more, (c, x, y, k) => { const p = pic('sticker-' + feat.id, () => sign.pane.again(), '', stickerSVG(feat)); if (p) { c.imageSmoothingQuality = 'high'; c.drawImage(p, x - k / 2, y - k / 2, k, k); } }), `New sticker! ${feat.label} ${more}`);
+  const more = `${store().count()} of ${store().total()}`, sign = new Sign('t', 'div', false), t = sign.el, s = stickerSize(feat.label);
+  sign.draw(s.w, s.h, feat.id, (g) => sticker(g, feat.label, (c, x, y, k) => { const p = pic('sticker-' + feat.id, () => sign.pane.again(), '', stickerSVG(feat)); if (p) { c.imageSmoothingQuality = 'high'; c.drawImage(p, x - k / 2, y - k / 2, k, k); } }), `New sticker! ${feat.label} ${more}`);
   TOASTS.appendChild(t); chirp('pop', ctx);
 
   setTimeout(() => { t.classList.add('off'); setTimeout(() => { t.remove(); showing--; pump(); }, 420); }, 3400);

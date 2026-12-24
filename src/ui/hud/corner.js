@@ -1,4 +1,4 @@
-// The top-left corner of the play screen: the hearts on Lad's scarf and the counters on strips of his hat (drawing: ui/handheld/clothes.js).
+// The top-left corner of the play screen: the hearts on Lad's scarf and what he has collected (drawing: ui/handheld/clothes.js).
 // Hud owns the numbers; this only draws them, on the picture's own pixels. Each part is its own element, so "Systems & displays" can hide one.
 //   const c = new Corner(); c.el; c.counter(kind, tip) -> { el, v, ... }; c.rule() -> { el, ... }; c.update(hud, dt); c.reset()
 import { h } from '../../editor/dom.js';
@@ -25,7 +25,7 @@ export class Corner {
     if (cur < was) this.shake = 0.35; this.sway = 0.5;
   }
   update(rules, dt) {
-    const G = grid(true), u = G.u; this.t += dt; if (this._k !== G.key) { this._k = G.key; Object.assign(this.el.style, { left: G.ox + 'px', top: G.oy + 'px' }); Object.assign(this.counters.style, { gap: `${Math.round(3 * G.K) * G.px}px`, padding: `${Math.round(2 * G.K) * G.px}px 0 0 ${Math.round(8 * G.K) * G.px}px`, maxWidth: Math.max(180, G.W * 0.44) * u + 'px' }); }
+    const G = grid(true); this.t += dt; if (this._k !== G.key) { this._k = G.key; Object.assign(this.el.style, { left: G.ox + 'px', top: G.oy + 'px' }); Object.assign(this.counters.style, { columnGap: `${Math.round(6 * G.K) * G.px}px`, padding: `0 0 0 ${Math.round(5 * G.K) * G.px}px` }); }
     const n = this.max || 1, st = (v, k = 6) => Math.round(v * k) / k; this.shake = Math.max(0, this.shake - dt); this.sway = Math.max(0, this.sway - dt);
     const pop = Array.from({ length: n }, (_, i) => { if (this.pop[i] === undefined) return 1; const p = this.pop[i] = this.pop[i] + dt / 0.4; if (p >= 1) { this.pop[i] = undefined; return 1; } return i < this.cur ? st(Math.sin(p * Math.PI * 0.66) * 1.16, 8) : st(p, 8); });
     const a = { pop, shake: this.shake ? [2, -2, 1, -1][Math.floor(this.shake * 20) % 4] : 0, sway: this.sway ? Math.round(Math.sin(this.sway * 22)) : 0, beat: this.cur === 1 && n > 1 && this.t % 0.9 < 0.16 ? 3 : 0 }, s = scarfSize(n);

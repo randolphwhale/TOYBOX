@@ -37,7 +37,7 @@ export class RulesHud {
     const O = this.ctx?.objectives, list = O?.list || [];
     const plain = list.filter((o) => !o.quest).length;  // W3-07: quest objectives live in the quest log (ui/hud/questlog.js)
     this.obj.classList.toggle('tb-hidden', !plain); this.rows = [];
-    this.note = O?.mode === 'any' ? 'any one' : plain > 1 ? 'all' : ''; this.rows = list.map(() => ({ last: {} }));
+    this.note = O?.mode === 'any' ? 'any one' : ''; this.rows = list.map(() => ({ last: {} }));
   }
   _buildScore() { this.score.classList.toggle('tb-hidden', !this.showScore); }
   _bumpScore(team) { this.hop = { rival: team === 'rival', at: wall() }; }
@@ -57,7 +57,7 @@ export class RulesHud {
     let list = this.rows.filter((r) => r.show && r.txt != null); if (mini) list = list.filter((r) => !r.done).slice(0, 1).map((r) => ({ ...r, part: -1 })); this.obj.style.display = list.length ? '' : 'none';
     if (list.length) {
       const sig = grid(true).key + mini + this.note + JSON.stringify(list.map((r) => [r.txt, r.done, r.count, r.part])) + glyphSegs('{jump}{action}{attack}').map((q) => q.key?.label).join();
-      if (this.L.obj !== sig) { this.L.obj = sig; list = list.map((r) => { const segs = glyphSegs(r.txt); return { ...r, segs, words: say(segs, narrow() ? 116 : 150, { color: r.done ? C.soft : C.ink }) }; }); const s = goalsSize(list, mini); this.objS.draw(s.w, s.h, sig, (g) => goals(g, list, mini, this.note), (mini ? '' : 'Goals ') + list.map((r) => plain(r.segs) + (r.count ? ' ' + r.count : '')).join(', ')); }
+      if (this.L.obj !== sig) { this.L.obj = sig; list = list.map((r) => { const segs = glyphSegs(r.txt); return { ...r, segs, words: say(segs, narrow() ? 116 : 156, { color: r.done ? C.soft : C.ink }) }; }); const s = goalsSize(list, mini, this.note); this.objS.draw(s.w, s.h, sig, (g) => goals(g, list, mini, this.note), (mini ? '' : 'Goals ') + list.map((r) => plain(r.segs) + (r.count ? ' ' + r.count : '')).join(', ')); }
     }
     // score
     if (this.showScore) {

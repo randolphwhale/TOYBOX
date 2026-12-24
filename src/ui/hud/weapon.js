@@ -12,8 +12,8 @@ import { getAim, crosshairCss } from '../../systems/aim.js';
 
 import { Pane, narrow } from '../handheld/pane.js';
 import { Sign } from '../handheld/sign.js';
-import { gear, gearSize } from '../handheld/gear.js';
-import { gearPicture } from '../handheld/gearPicture.js';
+import { gear, gearSize, gearSpot } from '../handheld/gear.js';
+import { gearPicture, cutout } from '../handheld/gearPicture.js';
 import { drawText } from '../handheld/letters.js';
 import { C, fill } from '../handheld/style.js';
 
@@ -63,11 +63,11 @@ export class WeaponWidget {
     const list = Array.isArray(eq?.list) ? eq.list : [], back = eq?.back ?? null, act = eq?.active ?? null;
     const sig = list.join(',') + '|' + back + '|' + act;
     if (sig !== this.sig) {
-      this.sig = sig;
+      this.sig = sig; const old = this.order || [];
       const rec = act || back ? getWeapon(act || back) : null;
-      this.el.classList.toggle('empty', !rec); const many = list.length + (back ? 1 : 0) > 1;
-      this.slots = many ? [...list.map((id) => ({ id, on: id === act })), ...(back ? [{ id: back, on: !act }] : [])] : []; this.pics = {};
-      for (const id of new Set([act || back, ...this.slots.map((x) => x.id)].filter(Boolean))) gearPicture(getWeapon(id), (img) => { if (this.pics) this.pics[id] = img; this.sign.pane.redraw(); });
+      this.el.classList.toggle('empty', !rec); const first = act || back; this.order = [first, ...list, back].filter((x, i, a) => x && a.indexOf(x) === i); // in hand first, then what is small beside it
+      this.was = old[0] && old[0] !== this.order[0] ? old : null; this.swapAt = performance.now(); this.pics = {};
+      for (const id of this.order) gearPicture(getWeapon(id), (img) => { if (this.pics) this.pics[id] = img; this.sign.pane.redraw(); });
       this.L = {};
     }
     const id = act || back, rec = id ? getWeapon(id) : null;
@@ -75,15 +75,18 @@ export class WeaponWidget {
     let txt = '', more = '', out = false;
     if (rec) {
       const res = typeof eq.ammo === 'function' ? eq.ammo(id) : Infinity, clip = typeof eq.clip === 'function' ? eq.clip(id) : 0;
-      if (rec.tool === 'jetpack' && lo && Number.isFinite(lo.fuel)) { txt = `${Math.round((lo.fuel / (lo.fuelMax || 1)) * 100)}%`; more = 'fuel'; }
+      if (rec.tool === 'jetpack') {} // its fuel is a meter of its own (hud/extras.js)
       else if (rec.kind === 'ranged' || rec.projectile) {
-        if (rec.clip > 0) { txt = String(clip); more = Number.isFinite(res) ? `/ ${res}` : ''; out = clip <= 0 && !(res > 0); }
+        if (rec.clip > 0) { txt = String(clip); more = Number.isFinite(res) ? `/${res}` : ''; out = clip <= 0 && !(res > 0); }
         else if (Number.isFinite(res)) { txt = String(res); out = res <= 0; } // gear that never runs out has no number to show
       }
-      const o = { name: narrow() && txt ? '' : rec.label || id, ammo: txt, more, out, reload: lo && lo.reloadT > 0 && rec.reload ? Math.round(Math.max(0, Math.min(1, 1 - lo.reloadT / rec.reload)) * 58) / 58 : -1, charge: lo && lo.charge > 0.02 ? Math.round(Math.min(1, lo.charge) * 40) / 40 : 0, slots: this.slots }, s = gearSize(o);
-      this.sign.draw(s.w, s.h, JSON.stringify(o), (g) => gear(g, o, (c, x, y, size, i) => {
-        const at = i < 0 ? id : this.slots[i].id, img = this.pics[at], r = getWeapon(at); if (img) { c.imageSmoothingQuality = 'high'; c.drawImage(img, x - size / 2, y - size / 2, size, size); }
-        else if (img === null) { fill(c, colorOf(r), (q) => q.arc(x, y, size * 0.34, 0, 7)); drawText(c, glyphOf(r), x, y - (size > 30 ? 10 : 7), { size: size > 30 ? 1.4 : 0.9, align: 'center', color: C.cream }); }
+      // changing gear: the two trade places and sizes in a few steps
+      const step = this.was ? Math.min(1, Math.ceil((performance.now() - this.swapAt) / 32) / 5) : 1; if (step >= 1) this.was = null;
+      const load = lo && lo.reloadT > 0 && rec.reload, charge = lo && lo.charge > 0.02;
+      const o = { ammo: txt, more, out, part: load ? Math.round(Math.max(0, Math.min(1, 1 - lo.reloadT / rec.reload)) * 46) / 46 : charge ? Math.round(Math.min(1, lo.charge) * 46) / 46 : -1, color: load ? C.gold : '#ff8a1f', n: this.order.length - 1, small: narrow() }, s = gearSize(o);
+      this.sign.draw(s.w, s.h, JSON.stringify([o, this.order, step]), (g) => gear(g, o, (c) => {
+        const spots = this.order.map((at, i) => { const b = gearSpot(o, i), j = this.was ? this.was.indexOf(at) : -1, a = j < 0 ? b : gearSpot(o, j), k = (q) => a[q] + (b[q] - a[q]) * step; return { at, x: k('x'), y: k('y'), size: k('size') }; });
+        for (const { at, x, y, size } of spots.sort((a, b) => a.size - b.size)) { const img = this.pics[at], r = getWeapon(at); if (img) cutout(c, img, x, y, size); else if (img === null) { fill(c, C.white, (q) => q.arc(x, y, size * 0.4, 0, 7)); fill(c, colorOf(r), (q) => q.arc(x, y, size * 0.34, 0, 7)); drawText(c, glyphOf(r), x, y - (size > 30 ? 10 : 7), { size: size > 30 ? 1.4 : 0.9, align: 'center', color: C.cream }); } }
       }), `${rec.label || id} ${txt} ${more}`.trim());
     }
     // reticle: aiming (S1 loadout / ctx.aim) or flying a craft

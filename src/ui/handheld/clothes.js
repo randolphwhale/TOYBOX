@@ -1,5 +1,5 @@
 // Lad's clothes: his red scarf with the yellow stripe and fringe, his teal hat with the rolled brim, the white stripe and the pompom.
-import { C, fill, rr, disc, heart, star, clipped, poly } from './style.js';
+import { C, fill, rr, disc, heart, star, clipped, poly, bare } from './style.js';
 import { drawText, textWidth } from './letters.js';
 
 // ---- the scarf with the hearts. a = { hurt, low, pop: [per heart 0..1], sway }: all already rounded to whole pixels by the caller
@@ -20,7 +20,7 @@ export function scarf(g, n, full, a = {}) {
   g.restore();
 }
 
-// ---- counters: a strip of the hat's teal wool with the thing on its left end. kind: coin, spark, key, star, lives, or a maker's own
+// ---- counters: the thing itself and a white number, nothing behind them (w, 2026-12-24). kind: coin, spark, key, star, lives, or a maker's own
 const ICON = {
   coin(g, x, y, k) { const r = 13, q = Math.max(0.12, k); g.save(); g.translate(x, y); g.scale(q, 1); fill(g, C.goldDark, disc(0, 1.5, r)); fill(g, C.gold, disc(0, 0, r)); fill(g, C.goldMid, disc(0, 0, 9)); fill(g, '#fff3b0', rr(-2, -6, 4, 12, 2)); g.restore(); },
   spark(g, x, y, k) { const s = (c, o) => { c.moveTo(x, y - 14 + o); c.lineTo(x + 11 * k, y - 2 + o); c.lineTo(x, y + 13 + o); c.lineTo(x - 11 * k, y - 2 + o); c.closePath(); }; fill(g, C.blueDark, (c) => s(c, 1.5)); fill(g, C.blue, (c) => s(c, 0)); fill(g, '#b7ecff', poly([x, y - 14], [x + 4 * k, y - 2], [x, y + 13], [x - 11 * k, y - 2])); },
@@ -29,14 +29,13 @@ const ICON = {
   lives(g, x, y) { cap(g, x, y + 11, 27, 16); }, // tries: one hat each
 };
 export const counterText = (c) => (c.kind === 'lives' ? '×' : '') + c.text;
-// room: how wide the strip itself is (what the row leaves for it); w also holds the "+12" that shows for a moment beside it
-export function counterSize(c) { const room = Math.ceil(46 + (c.label ? textWidth(c.label) + 6 : 0) + textWidth(counterText(c), { size: 1.3 })) + 3; return { room, w: room + (c.gain ? Math.ceil(textWidth(c.gain)) + 14 : 0), h: 32 }; }
+// room: how wide the counter itself is; w also holds the "+12" that shows for a moment beside it
+export function counterSize(c) { const room = Math.ceil(32 + (c.label ? textWidth(c.label) + 6 : 0) + textWidth(counterText(c), { size: 1.4 })) + 4; return { room, w: room + (c.gain ? Math.ceil(textWidth(c.gain)) + 10 : 0), h: 30 }; }
 export function counter(g, c) { // c = { kind, text, label, gain, spin 0..1, hop, icon(g, x, y), full }
-  const t = counterText(c), lw = c.label ? textWidth(c.label) + 6 : 0, w = 46 + lw + textWidth(t, { size: 1.3 }), top = c.full ? C.goldMid : C.teal, low = c.full ? C.goldDark : C.tealDark;
-  fill(g, C.shade, rr(2, 6, w, 25, 12.5)); fill(g, low, rr(1, 3, w, 25, 12.5)); fill(g, top, rr(1, 3, w, 21.5, 11));
-  const k = c.spin ? Math.abs(Math.cos(c.spin * Math.PI)) : 1; if (ICON[c.kind]) ICON[c.kind](g, 15, 15.5, k); else { fill(g, C.redDark, disc(15, 16.5, 12.5)); fill(g, C.cream, disc(15, 15, 12.5)); c.icon?.(g, 15, 15); }
-  if (c.label) drawText(g, c.label, 34, 7, { color: C.cream }); drawText(g, t, 34 + lw, 5 - (c.hop || 0), { size: 1.3, weight: 3.2, color: c.full ? C.ink : C.white });
-  if (c.gain) { const gw = textWidth(c.gain) + 14, x = w - 4; fill(g, C.shade, rr(x + 1, 9, gw, 20, 10)); fill(g, C.goldDark, rr(x, 6, gw, 20, 10)); fill(g, C.gold, rr(x, 6, gw, 18, 9)); drawText(g, c.gain, x + 7, 8, { color: C.ink }); }
+  const t = counterText(c), lw = c.label ? textWidth(c.label) + 6 : 0, k = c.spin ? Math.abs(Math.cos(c.spin * Math.PI)) : 1; g.save(); g.shadowColor = C.shade; g.shadowOffsetX = 1.5 * g.getTransform().a; g.shadowOffsetY = 2.5 * g.getTransform().a;
+  if (ICON[c.kind]) ICON[c.kind](g, 15, 14.5, k); else { fill(g, C.redDark, disc(15, 15.5, 12.5)); g.shadowColor = 'transparent'; fill(g, C.cream, disc(15, 14, 12.5)); c.icon?.(g, 15, 14); } g.restore();
+  if (c.label) bare(g, c.label, 32, 7); bare(g, t, 32 + lw, 4 - (c.hop || 0), { size: 1.4, weight: 3.4, color: c.full ? C.gold : C.white });
+  if (c.gain) bare(g, c.gain, 32 + lw + textWidth(t, { size: 1.4 }) + 7, 7, { color: C.gold });
 }
 
 // ---- hat, brim, pompom and the cloth card that hangs below

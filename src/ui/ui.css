@@ -438,7 +438,7 @@ button.tb-stat:active { transform: translateY(1px); }
 .hh-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hh-flag { display: block; }
 .hud-top { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: flex-start; }
-.hud-counters { display: flex; flex-wrap: wrap; }
+.hud-counters { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-items: start; }
 .hud-counters .hz-rcounters { display: contents; }
 .hud-count { position: relative; }
 /* top-right: powerups */
@@ -468,7 +468,7 @@ button.tb-stat:active { transform: translateY(1px); }
 .hud-controls { position: absolute; left: 18px; bottom: 18px; }
 .hud-controls.fade { opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0s 0.4s; }
 /* bottom-right: editor hint (test-play only), dims after a few seconds */
-.hud-tabhint { position: absolute; right: 18px; bottom: 16px; transition: opacity 0.6s; } .hud-tabhint.dim { opacity: 0.45; } .hud.narrow .hud-tabhint.dim { opacity: 0; }
+.hud-tabhint { position: absolute; right: 18px; bottom: 16px; transition: opacity 0.6s; } .hud-tabhint.dim { opacity: 0; }
 /* result cards: the game front end's purple panel, ribbon banner and yellow selection pill */
 .hud-win, .hud-lose { position: absolute; inset: 0; z-index: 85; display: grid; place-items: center; pointer-events: auto; animation: tbFade 0.35s; overflow: hidden;
   background: radial-gradient(ellipse at 50% 45%, rgba(42, 24, 70, 0.5) 0, rgba(11, 6, 32, 0.82) 75%); }

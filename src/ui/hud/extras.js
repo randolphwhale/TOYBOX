@@ -25,7 +25,7 @@ export class Meters {
   detach() { this.ctx = null; }
   _get(key, ic, color, label) {
     let it = this.items.get(key); if (!it) { it = new Sign('hx-meter'); this.el.append(it.el); this.items.set(key, it); }
-    it.seen = true; it.o = { label, color, part: 0, pips: null, warn: false }; it.ic = ic; return it;
+    it.seen = true; it.say = label; it.o = { label: ic === 'gauge' && key !== 'fuel' ? label : '', color, part: 0, pips: null, warn: false }; it.ic = ic; return it;
   }
   _set(it, f, warn) { it.o.part = Math.round(Math.max(0, Math.min(1, f)) * 90) / 90; it.o.warn = !!warn && now() % 0.6 < 0.4; it.el.classList.toggle('warn', !!warn); }
   _segs(it, n, max) { it.o.pips = [n, max]; }
@@ -51,13 +51,13 @@ export class Meters {
         this._set(it, v, false); it.el.classList.toggle('max', v >= 0.999);
       }
     }
-    for (const [k, it] of this.items) if (!it.seen) { it.el.remove(); this.items.delete(k); } else { const s = meterSize(it.o); it.draw(s.w, s.h, JSON.stringify(it.o), (g) => meter(g, it.o, (c, x, y) => { const p = pic(it.ic, () => it.pane.redraw(), C.redDark); if (p) c.drawImage(p, x - 8, y - 8, 16, 16); }), it.o.label); }
+    for (const [k, it] of this.items) if (!it.seen) { it.el.remove(); this.items.delete(k); } else { const s = meterSize(it.o); it.draw(s.w, s.h, JSON.stringify(it.o), (g) => meter(g, it.o, (c, x, y) => { const p = pic(it.ic, () => it.pane.redraw(), C.redDark); if (p) c.drawImage(p, x - 8, y - 8, 16, 16); }), it.say); }
   }
 }
 
 // ---------------------------------------------------------------- hints (context strip, controls.md 7)
 // Bottom-left glyph + verb pairs for the current context. A strip appears when the context changes (mounting, climbing, swimming,
-// carrying, a new weapon, a spell deck) and fades 4.5 s later; the pause card always lists the same verbs. The Ride prompt next to a mount
+// carrying, a new weapon, a spell deck) and fades 4.5 s later. Each is shown once in a visit to a level; the pause card always lists the same verbs. The Ride prompt next to a mount
 // stands over the mount like every other prompt (input/pressPrompt.js). Every key comes from input/glyphs.js (scheme + rebinding aware).
 const STRIP_SECS = 4.5;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
@@ -100,15 +100,14 @@ export class Hints {
     this.t += dt; this.scanT -= dt;
     if (this.scanT <= 0) { this.scanT = 0.25; this.nearMount = null; if (!p.mounted && !p.dead) { try { const l = ctx.world?.entitiesInRadius?.(p.pos, 2.6, (e) => e.mountable && e.alive !== false && e !== p) || []; this.nearMount = l[0] || null; } catch (e) {} } }
     if (this.nearMount && !p.mounted && !p.dead) pressHere(ctx, this.nearMount, this.nearMount.isCraft ? 'Fly' : 'Ride', this.nearMount.bubbleY ?? (this.nearMount.body?.height || 1.4) + 0.5);
-    const t = now(); const rows = this.rows(); const live = new Set();
+    const t = now(); const rows = this.rows();
     const shown = [];
     for (const [cls, key, html] of rows) {
-      const k = key + '|' + html; live.add(k);
+      const k = key + '|' + html;
       if (!this.seen.has(k)) this.seen.set(k, t);
       if (cls.includes('persist') || t - this.seen.get(k) < STRIP_SECS) shown.push([cls, html]);
     }
     if (narrow()) shown.splice(0, shown.length - 1);
-    for (const k of [...this.seen.keys()]) if (!live.has(k)) this.seen.delete(k);
     // (S4 sweep) a panel that takes the play keys (garage, shop, bench...) shows its own key bar: the ride / gear strip would
     // list keys that do nothing right now, under it
     let blocked = false; try { blocked = blocksInput(); } catch (e) {}

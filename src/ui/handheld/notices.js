@@ -3,6 +3,7 @@
 import { C, fill, rr, disc, poly, star, turned, clipped } from './style.js';
 import { drawText, textWidth, chars } from './letters.js';
 import { drawWords, sheet, ribbon } from './paper.js';
+import { movePicture, PIC } from './movePictures.js';
 
 const under = (g, shape, x = 2, y = 3) => { g.save(); g.translate(x, y); fill(g, C.shade, shape); g.restore(); };
 const PITCH = 19;
@@ -48,24 +49,29 @@ export function badge(g, tag, name, how, o = {}) {
   drawText(g, name, w / 2, 30, { size: 1.7, weight: 3.4, color: C.ink, align: 'center' }); if (how) drawWords(g, how, (w - how.w) / 2, 60, 21, 1e9, 0);
   for (const [x, y, r] of [[13, 16, 7], [w - 13, h - 14, 8]]) { fill(g, C.goldDark, star(x, y + 1.5, r)); fill(g, C.gold, star(x, y, r)); }
 }
-// ---- a new sticker: the sticker itself on a strip, its name and how many there are. paint(g, x, y, size)
-export const stickerSize = (name, more) => ({ w: Math.max(textWidth(name), textWidth(more, { size: 0.9 }), textWidth('New sticker!', { size: 0.9 })) + 68, h: 62 });
-export function sticker(g, name, more, paint) {
-  const { w } = stickerSize(name, more), W = w - 5, s = poly([12, 5], [W, 3], [W - 1, 53], [11, 52]); under(g, s); fill(g, C.goldMid, poly([12, 5], [W, 3], [W - 1, 55], [11, 54])); fill(g, C.cream, s);
-  drawText(g, 'New sticker!', 54, 7, { size: 0.9, color: C.redDark }); drawText(g, name, 54, 21, { color: C.ink, weight: 3.3 }); drawText(g, more, 54, 37, { size: 0.9, color: C.soft }); turned(g, 27, 29, -0.1, () => paint(g, 0, 0, 48));
+// ---- a new move, on one line: its name, what to press and a picture of it (movePictures.js). keys: laid out words or null
+export const moveSize = (name, keys, picture) => ({ w: Math.ceil(textWidth(name, { size: 1.5 })) + (keys ? keys.w + 12 : 0) + (picture ? PIC + 12 : 0) + 40, h: 66 });
+export function move(g, name, keys, picture) {
+  const { w, h } = moveSize(name, keys, picture), tag = 'New move', rw = textWidth(tag) + 34, y = 34; sheet(g, 7, 12, w - 15, h - 22, 0.012); ribbon(g, (w - rw) / 2, 2, tag, { color: C.teal, dark: C.tealDark });
+  let x = 18; x += drawText(g, name, x, y - 7 + 4, { size: 1.5, weight: 3.4, color: C.ink }) + 12; if (keys) { drawWords(g, keys, x, y + 1, 20, 1e9, 0); x += keys.w + 12; } if (picture) movePicture(g, picture, x - 2, 20);
+}
+// ---- a new sticker: the sticker itself on a strip and its name. paint(g, x, y, size)
+export const stickerSize = (name) => ({ w: Math.max(textWidth(name), textWidth('New sticker!', { size: 0.9 })) + 58, h: 48 });
+export function sticker(g, name, paint) {
+  const { w } = stickerSize(name), W = w - 5, s = poly([12, 5], [W, 3], [W - 1, 39], [11, 38]); under(g, s); fill(g, C.goldMid, poly([12, 5], [W, 3], [W - 1, 41], [11, 40])); fill(g, C.cream, s);
+  drawText(g, 'New sticker!', 45, 7, { size: 0.9, color: C.redDark }); drawText(g, name, 45, 21, { color: C.ink, weight: 3.3 }); turned(g, 22, 22, -0.1, () => paint(g, 0, 0, 40));
 }
 // ---- goals. rows = [{ words, done, count, part 0..1 or -1 }]; small: only the current one on a strip
 const tick = (g, x, y, done) => { fill(g, done ? C.tealDark : C.greyDark, rr(x, y, 14, 14, 3)); fill(g, done ? C.teal : '#ffffff', rr(x + (done ? 0 : 2), y + (done ? 0 : 2), done ? 14 : 10, done ? 12.5 : 10, done ? 3 : 1.5)); if (done) { g.strokeStyle = C.cream; g.lineWidth = 2.6; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x + 3.5, y + 6.5); g.lineTo(x + 6, y + 9); g.lineTo(x + 10.5, y + 3.5); g.stroke(); } };
-const gap = (r) => r.words.lines * 18 + (r.part >= 0 ? 7 : 0) + 5, numW = (rows) => Math.max(0, ...rows.map((r) => (r.count ? textWidth(r.count) + 8 : 0)));
-export function goalsSize(rows, small) { const w = Math.max(small ? 0 : 74, ...rows.map((r) => r.words.w)) + numW(rows) + (small ? 42 : 48); return { w: Math.ceil(w), h: small ? rows[0].words.lines * 18 + 16 : rows.reduce((n, r) => n + gap(r), 0) + 41 }; }
+const gap = (r) => r.words.lines * 18 + 5, numW = (rows) => Math.max(0, ...rows.map((r) => (r.count ? textWidth(r.count) + 8 : 0)));
+export function goalsSize(rows, small, note = '') { return { w: Math.ceil(Math.max(...rows.map((r) => r.words.w)) + numW(rows) + (small ? 42 : 46)), h: small ? rows[0].words.lines * 18 + 16 : rows.reduce((n, r) => n + gap(r), 0) + (note ? 16 : 0) + 19 }; }
 export function goals(g, rows, small, note = '') {
-  const { w, h } = goalsSize(rows, small), row = (r, x, y, right) => {
+  const { w, h } = goalsSize(rows, small, note), row = (r, x, y, right) => {
     tick(g, x, y, r.done); drawWords(g, r.words, x + 20, y, 18, 1e9, 0); if (r.done) fill(g, C.soft, (c) => { for (let i = 0; i < r.words.lines; i++) { const line = r.words.filter((it) => it.line === i), e = line.at(-1); if (e) c.rect(x + 18, y + 7 + i * 18, e.x + e.w + 3, 2); } });
-    if (r.count) drawText(g, r.count, right, y, { align: 'right', color: r.done ? C.soft : C.redDark, weight: 3.3 }); if (r.part >= 0) { const Y = y + r.words.lines * 18; fill(g, C.creamDark, rr(x + 20, Y, right - x - 20, 4, 2)); if (r.part > 0) fill(g, r.done ? C.soft : C.teal, rr(x + 20, Y, Math.max(4, (right - x - 20) * r.part), 4, 2)); }
+    if (r.count) drawText(g, r.count, right, y, { align: 'right', color: r.done ? C.soft : C.redDark, weight: 3.3 });
   };
   if (small) { const s = poly([2, 3], [w - 5, 2], [w - 4, h - 7], [1, h - 6]); under(g, s); fill(g, C.creamDark, s); fill(g, C.cream, poly([2, 3], [w - 5, 2], [w - 4, h - 9], [1, h - 8])); row(rows[0], 9, 7, w - 13); return; }
-  sheet(g, 6, 13, w - 14, h - 23, -0.012); const rw = ribbon(g, 12, 3, 'Goals'); if (note) drawText(g, note, w - 17, 17, { size: 0.9, align: 'right', color: C.soft }); void rw;
-  let y = 33; for (const r of rows) { row(r, 15, y, w - 17); y += gap(r); }
+  sheet(g, 5, 4, w - 13, h - 13, -0.012); let y = 10; if (note) { drawText(g, note, 14, y - 1, { size: 0.9, color: C.soft }); y += 16; } for (const r of rows) { row(r, 13, y, w - 16); y += gap(r); }
 }
 // ---- a strip of keys and words. items = laid out words, side by side; they go on to a new row when the width is used up
 export function stripSize(items, width = 1e4) { let x = 0, row = 0, w = 0; const at = items.map((it) => { if (x && x + it.w > width) { row++; x = 0; } const p = [x, row]; x += it.w + 13; w = Math.max(w, x - 13); return p; }); return { w: Math.ceil(w) + 24, h: (row + 1) * 23 + 14, at }; }

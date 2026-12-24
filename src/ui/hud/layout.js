@@ -154,7 +154,7 @@ export class HudLayout {
         const el = document.querySelector(sel);
         if (slot === 'toasts') { // messages float over play, between the corner pieces that reach down to them
           const near = side.filter((q) => q.bottom > y && q.top < y + 160), left = Math.max(0, ...near.filter((q) => q.cx < vw / 2).map((q) => q.right)), right = Math.min(vw, ...near.filter((q) => q.cx >= vw / 2).map((q) => q.left));
-          const gap = right - left - 32, width = Math.min(Math.max(520, 260 * grid(true).u), vw * 0.46, Math.max(120, gap)), x = gap >= 120 ? Math.min(right - 16 - width / 2, Math.max(left + 16 + width / 2, vw / 2)) : vw / 2;
+          const gap = right - left - 32, width = Math.min(Math.max(520, 340 * grid(true).u), vw * 0.56, Math.max(120, gap)), x = gap >= 120 ? Math.min(right - 16 - width / 2, Math.max(left + 16 + width / 2, vw / 2)) : vw / 2;
           this.setVar('--hz-toast-x', Math.round(x) + 'px'); this.setVar('--hz-toast-w', Math.floor(width) + 'px'); this.setVar('--hz-toast-min', Math.ceil(gap >= 120 ? 0 : Math.max(0, ...near.map((q) => q.bottom + 8))) + 'px');
         }
         if (always || !el || (test && !test(el)) || !visible(el)) {

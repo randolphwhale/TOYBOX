@@ -7,7 +7,8 @@ import { icon } from '../editor/icons.js';
 import { grid, narrow, snap } from './handheld/pane.js';
 import { pic } from './handheld/icons.js';
 import { Sign, say, plain, inset } from './handheld/sign.js';
-import { message, messageSize, clock, clockSize, shout, shoutSize, badge, badgeSize, strip, stripSize, card, cardSize } from './handheld/notices.js';
+import { hasPicture, MOVE_KEYS } from './handheld/movePictures.js';
+import { message, messageSize, clock, clockSize, shout, shoutSize, move, moveSize, strip, stripSize, card, cardSize } from './handheld/notices.js';
 import { patch, patchSize, air, AIR } from './handheld/gear.js';
 import { h, esc } from '../editor/dom.js';
 import { glyphInfo, glyphSegs, glyphText, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
@@ -447,8 +448,8 @@ export class Hud {
     if (this.knackT > 0) { this.knackT -= this._dtw; if (this.knackT <= 0) this.knack.classList.remove('on'); return; }
     if (!this.knackQ.length || this.winEl) return;
     const name = this.knackQ.shift();
-    const how = MOVE_HOWTO[name] ? glyphSegs(MOVE_HOWTO[name]) : null, words = how && say(how, 250), title = titleCase(name), size = badgeSize('New move', title, words);
-    this.badge.draw(size.w, size.h, title + (how ? plain(how) : ''), (g) => badge(g, 'New move', title, words), 'New move ' + title + (how ? ' ' + plain(how) : ''));
+    const how = MOVE_HOWTO[name] ? glyphSegs(MOVE_HOWTO[name]) : null, title = titleCase(name), keys = MOVE_KEYS[name] ? say(glyphSegs(MOVE_KEYS[name].replace(/\+/g, ' + '))) : null, picture = hasPicture(name) ? name : '', size = moveSize(title, keys, picture);
+    this.badge.draw(size.w, size.h, title + (how ? plain(how) : ''), (g) => move(g, title, keys, picture), 'New move ' + title + (how ? ' ' + plain(how) : ''));
     this.knack.classList.remove('on'); void this.knack.offsetWidth; this.knack.classList.add('on'); this.knackT = 3.8;
     try { sfx.play('oneup', { volume: 0.7 }); } catch (e) {}
   }
