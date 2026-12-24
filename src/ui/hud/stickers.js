@@ -8,6 +8,7 @@
 //       Left/Right/A/D/W/S/Q/R/PageUp/PageDown turn (shared MenuNav timing), Home index, Esc/E/Enter close.
 //   closeStickerBook(), isStickerBookOpen()
 //   showStickerToast(feat) — queued "New sticker!" slap-on card.
+import { blocksInput, onChange } from '../../input/uiStack.js';
 import { mirror, units } from '../handheld/mirror.js';
 import { Sign } from '../handheld/sign.js';
 import { sticker, stickerSize } from '../handheld/notices.js';
@@ -318,7 +319,8 @@ export function showStickerToast(feat, ctx = null) {
   queue.push({ feat, ctx }); pump();
 }
 function pump() {
-  if (showing >= 3 || !queue.length) return;
+  if (TOASTS) TOASTS.style.visibility = blocksInput() ? 'hidden' : ''; // not over an open shop, wardrobe or menu: they wait until it closes
+  if (showing >= 3 || !queue.length || blocksInput()) return;
   const { feat, ctx } = queue.shift(); showing++;
   const d = doc();
   const more = `${store().count()} of ${store().total()}`, sign = new Sign('t', 'div', false), t = sign.el, s = stickerSize(feat.label);
@@ -328,5 +330,6 @@ function pump() {
   setTimeout(() => { t.classList.add('off'); setTimeout(() => { t.remove(); showing--; pump(); }, 420); }, 3400);
   setTimeout(pump, 650); // stagger several unlocks
 }
+onChange(() => { if (TOASTS) pump(); });
 export const _all = { FEATS, PAGES, FR_ICON };
 registerPanelOpener('stickerBook', openStickerBook); // V1-12: dev/qa/menu.nav.mjs opens it in the browser

@@ -42,6 +42,8 @@
 .hn-dlg { position: absolute; pointer-events: auto; cursor: pointer; }
 /* a conversation has the bottom of the screen to itself */
 .hud:has(> .hn-dlg:not(.tb-hidden)) :is(.hud-tabhint, .hx-spells, .hx-weapon, .hx-wardrobe, .hx-hints, .hx-meters) { visibility: hidden; }
+/* a shop stands over everything else on the play screen: the displays of the other kits are drawn above .hud, so they wait */
+html:has(.hud .hn-shop:not(.tb-hidden)) :is(.rpg-hud, .mvq-hud, .hm-hud, .kh) { visibility: hidden; }
 .hn-choice { position: absolute; border: 0; padding: 0; opacity: 0; cursor: pointer; }
 /* a shop: drawn (ui/handheld/goods.js); the buttons over the goods and over Leave only catch the mouse */
 .hn-shop { position: absolute; inset: 0; pointer-events: none; }

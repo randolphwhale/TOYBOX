@@ -437,7 +437,7 @@ export class Input {
   _noteFamily(f) {
     const s = this.bindings.scheme;
     if (s === 'km' && f === 'th' || s === 'th' && f === 'km') return;
-    if (f === this.family) return;
+    if (f === this.family) { if (getFamily() !== f) setFamily(f); return; } // a menu may have changed the hints meanwhile
     const t = now(); if (t - this._famT < FAMILY_HYST * 1000 && this._famT) return;
     this._famT = t; this.family = f; setFamily(f);
     if (!this._toasted && f !== 'pad') {
