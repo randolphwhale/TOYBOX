@@ -51,6 +51,10 @@ try {
     const mood = (m) => ev((x) => { const h = app.world.ctx._npcHub, e = h.npcs?.[0] || app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: 'Hello', emote: x }] }, e); const k = e.emoteKind; h.closePanel?.(); return k; }, m);
     assert.equal(await mood('happy'), 'smile'); await until(() => !!document.querySelector('.hn-bubble.emote.smile')); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000);
   });
+  await test('the flag stays under what a neighbour calls out', async () => {
+    await ev(() => { const h = app.world.ctx._npcHub; h.closePanel?.(); h.near.bubble = 'Fresh buns!'; h.near.bubbleT = 9; }); await until(() => { const l = [...document.querySelectorAll('.hn-bubble')].filter((b) => b.style.display !== 'none'), f = l.find((b) => b.classList.contains('prompt')), n = l.find((b) => b.classList.contains('say')); return f && n && n.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 12; });
+    await ev(() => { const e = app.world.ctx._npcHub.near; e.bubble = null; e.bubbleT = 0; });
+  });
   await test('text no letter of ours covers is still shown', async () => {
     await talk({ say: 'Où est Zoë? Привет 🍞 ñandú' }); await sleep(400); assert.ok(await ev(() => { const c = document.querySelector('.hn-dlg canvas'), g = c.getContext('2d'), k = c.width / 492; const d = g.getImageData(150 * k, 30 * k, 110 * k, 24 * k).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 140) dark++; return dark > 60; })); await ev(() => app.world.ctx._npcHub.closePanel?.());
   });
