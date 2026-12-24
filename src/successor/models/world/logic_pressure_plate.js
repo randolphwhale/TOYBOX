@@ -17,5 +17,5 @@ export default {
   animate(g, t, { state } = {}) { posePlate(g, state === 'pressed' ? 1 : state === 'up' ? 0 : press(t)); },
   variants: [{ label: 'Waiting', opts: { state: 'up' } }, { label: 'Pressed (lit)', opts: { state: 'pressed' } }, { label: 'Another colour', opts: { state: 'up', color: 0x9a63e0 } }],
   hitbox: [{ type: 'box', size: [2.2, 0.1, 2.2], note: 'low step, same height as before; the button sinks to this height' }],
-  notes: 'One big shiny square button with two white footprints. It sinks when Pip or something heavy stands on it, and the white frame lights up yellow. The button can take any colour.',
+  notes: 'One big shiny square button with two white footprints. It sinks when Lad or something heavy stands on it, and the white frame lights up yellow. The button can take any colour.',
 };

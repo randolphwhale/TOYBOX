@@ -47,6 +47,8 @@ import { h, propSpec } from './dom.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS } from '../play/powerups.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
+import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
+import { garmentOf, OWN } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
 import { levelSettingsSections } from './LevelSettings.js';
 import { scaleLimitsOf } from '../terrain/index.js';
@@ -853,6 +855,7 @@ function renderSections(ui, ed, parts, defs) {
   const items = ids.map((id) => {
     const b = BUILTIN[id] || {}; const reg = sections.get(id) || {};
     const appliesFn = reg.appliesTo || b.applies;
+    if (defs.some((d) => d?.noSections?.includes(id))) return null; // options that would do nothing for this piece
     try { if (appliesFn && !appliesFn(c)) return null; } catch (e) { return null; }
     return { id, b, reg, order: reg.order ?? b.order ?? 100 };
   }).filter(Boolean).sort((a, b) => a.order - b.order);
@@ -860,7 +863,7 @@ function renderSections(ui, ed, parts, defs) {
     let on = false; try { on = !!(reg.isOn ? reg.isOn(c) : b.on?.(c)); } catch (e) {}
     let summary = ''; try { summary = (reg.summary ? reg.summary(c) : b.summary?.(c)) || ''; } catch (e) { summary = ''; }
     c.summary = summary;
-    const open = secIsOpen(id, on);
+    const open = secIsOpen(id, on || !!reg.startsOpen);
     const color = reg.color || b.color || '#4d8dff';
     const panel = hostPanelFor(id);
     const body = h('div', { class: 'tb-xsec-b' });
@@ -960,11 +963,12 @@ export function renderProps(ui, ed) {
       const p = parts[0]; const sm = d0?.scaleMode ?? 'none'; const sc = p.scale || [1, 1, 1];
       const [smin, smax] = scaleLimitsOf(d0); // one limit source with the gizmo (def.scaleLimits, default [0.25, 64])
       const sspec = { type: 'number', min: smin, max: smax, soft: [smin, Math.min(smax, 8)], hard: [smin, smax], hardWhy: smax < 64 ? 'this part\'s size limit' : 'the size limit for every part', step: ed.snap ? 0.25 : 0.05, unit: 'x' };
-      const S = (label, idxs) => { const ctl = control(sspec, [sc[idxs[0]]], xIO((pp, v) => { const n = [...(pp.scale || [1, 1, 1])]; for (const i of idxs) n[i] = v; return { scale: n }; }, 'Resize'), { key: '_s' + idxs.join(''), label, ui }); const r = row(label, ctl, false, 'A multiplier: 1 = normal size, 2 = twice as big. Type 150% or x2 too.', { scrub: true }); ctl._scrub?.(r.querySelector('label')); const n = noteFor('_s' + idxs.join('')); return n ? [r, n] : r; };
+      const S = (label, idxs) => { const ctl = control(sspec, [sc[idxs[0]]], xIO((pp, v) => { const n = [...(pp.scale || [1, 1, 1])]; for (const i of idxs) n[i] = v; return { scale: d0.scaleFit ? d0.scaleFit(n) : n }; }, 'Resize'), { key: '_s' + idxs.join(''), label, ui }); const r = row(label, ctl, false, 'A multiplier: 1 = normal size, 2 = twice as big. Type 150% or x2 too.', { scrub: true }); ctl._scrub?.(r.querySelector('label')); const n = noteFor('_s' + idxs.join('')); return n ? [r, n] : r; };
       if (hasFixedSizes(d0)) tf.push(...sizeRows(parts, [d0], (id) => ed.editSelected(() => sizePatch(d0, id), 'Resize')));
       else if (sm === 'uniform') tf.push(S('Size', [0, 1, 2]));
       else if (sm === 'radial') tf.push(S('Radius', [0, 2]));
       else if (sm === 'xz') { tf.push(S('Width', [0])); tf.push(S('Depth', [2])); }
+      else if (sm === 'xyz' && d0.scaleTies) { const [i, j] = d0.scaleTies, k = 3 - i - j; tf.push(S(k === 2 ? 'Thickness' : 'Width', [i, j])); tf.push(S(k === 2 ? 'Length' : 'Height', [k])); }
       else if (sm === 'xyz') { tf.push(S('Width', [0])); tf.push(S('Height', [1])); tf.push(S('Depth', [2])); }
       if (sm !== 'none') { const ds = ed.scene3d.sizeOf?.(p) || d0?.size; if (ds) tf.push(h('p', { class: 'tb-row-note' }, `Size now ${+(+ds[0]).toFixed(2)} × ${+(+ds[2]).toFixed(2)} m, ${+(+ds[1]).toFixed(2)} m tall${hasFixedSizes(d0) ? '' : ' (1 = normal)'}`)); }
     } else {
@@ -1043,7 +1047,7 @@ export function renderProps(ui, ed) {
     kids.push(...levelSettingsSections(ui, ed, startPowerupPicker));
     const has = (t) => lvl.parts.some((p) => p.type === t);
     const tips = [];
-    if (ed.def('start') && !has('start')) tips.push('Add a <b>Start</b> marker (Items) so the hero knows where to begin.');
+    if (ed.def('start') && !has('start')) tips.push('Place <b>Lad</b> (Characters) where the level begins.');
     if (ed.def('goal_star') && !has('goal_star')) tips.push('Add a <b>Goal Star</b> (Items) or a boss that drops one, so the level can be won.');
     if (!tips.length) tips.push('Tip: point at a part and press <kbd>I</kbd> to pick up its type, then keep building with it.');
     kids.push(h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>' + tips.join('<br>') + '</div>' }));
@@ -1105,17 +1109,32 @@ registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
 
-// a zone's own moves, follow-ups and jump sizes ($moves, $chains, $jumps): what is set, and the way into Pip's moves
+// Lad himself: his clothes and his moves
+registerPropSection({
+  id:'lad',title:'Lad’s wardrobe',icon:'costume',order:1,startsOpen:true,color:'#ff8a3d',
+  appliesTo:c=>c.parts.length===1&&c.parts[0].type==='start',
+  isOn:c=>c.has('wear'),summary:c=>c.has('wear')?'Dressed for this level':'As he comes',
+  render(el,c){
+    const level=c.ed.store.getLevel(),p=c.parts[0].props||{},outfit=p.outfit&&level.settings.wardrobe?.outfits?.[p.outfit]?.name;
+    const on=Object.entries(p.wear||{}).filter(([slot,v])=>!(v&&OWN[slot]?.[0]===v[0]&&!v[1])).map(([slot,v])=>v&&garmentOf(slot,v)?.label).filter(Boolean);
+    el.append(h('p',{class:'tb-xnote'},outfit?`He begins here as ${outfit}.`:p.wear?`He begins here in: ${on.join(', ').toLowerCase()||'his own clothes'}.`:'He keeps on what he wore in the level before.'),
+      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'wardrobe',onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'here'}),html:icon('costume',16)+' Open Lad’s wardrobe'}),
+      h('p',{class:'tb-row-note',style:{margin:'7px 0'}},'Changing clothes: '+wardrobeSummary(level)),
+      h('button',{class:'tb-act',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'level'}),html:icon('boots',16)+' Open Lad’s moves'}));
+  }
+});
+
+// a zone's own moves, follow-ups and jump sizes ($moves, $chains, $jumps): what is set, and the way into Lad's moves
 const ZONE_KEYS=['$moves','$chains','$jumps'];
 registerPropSection({
-  id:'zoneMoves',title:'Pip’s moves here',order:1,color:'#7554bd',
+  id:'zoneMoves',title:'Lad’s moves here',order:1,color:'#7554bd',
   appliesTo:c=>c.parts.every(p=>ZONE_TYPES.includes(p.type)),
   isOn:c=>ZONE_KEYS.some(k=>c.has(k)),summary:c=>ZONE_KEYS.some(k=>c.has(k))?'Set here':'Same as level',
   render(el,c){
     const p=c.parts[0].props||{},n=movesetCounts({moves:p.$moves,chains:p.$chains,jumps:p.$jumps});
     const lines=[...Object.entries(p.$moves||{}).map(([k,v])=>`${moveLabel(k)} ${v?'on':'off'}`),n.follow?`${n.follow} follow-up${n.follow===1?'':'s'} changed`:'',n.ruler?`${n.ruler} jump${n.ruler===1?'':'s'} resized`:''].filter(Boolean);
-    el.append(h('p',{class:'tb-xnote'},lines.length?lines.join(', ')+'.':'Pip keeps the level’s moves in here. Give this zone its own and they last until he leaves. Where zones overlap, the higher priority wins.'),
-      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'zone:'+c.parts[0].id})},c.parts.length>1?'Open for the first zone':'Open Pip’s moves'));
+    el.append(h('p',{class:'tb-xnote'},lines.length?lines.join(', ')+'.':'Lad keeps the level’s moves in here. Give this zone its own and they last until he leaves. Where zones overlap, the higher priority wins.'),
+      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'zone:'+c.parts[0].id})},c.parts.length>1?'Open for the first zone':'Open Lad’s moves'));
     if(lines.length)el.append(h('button',{class:'tb-act',style:{width:'100%',marginTop:'8px'},onclick:()=>{c.ed.beginEdit();c.ed.liveEdit(q=>({props:Object.fromEntries(ZONE_KEYS.map(k=>[k,undefined]))}));c.ed.commitEdit('Same moves as the level')}},'Same as level'));
   }
 });

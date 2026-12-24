@@ -32,5 +32,5 @@ export default {
     return [{ type: 'cylinder', size: [1.25, DECK], pos: [0, 0, 0], note: 'foot, stand on it' }, { type: 'box', size: [2.1, 1.38, 0.86], pos: [0, DECK, 0], note: 'cheeks' },
       { type: 'sphere', size: [0.78], pos: [0, PIVOT_Y, 0], note: 'belly' }, { type: 'cylinder', size: [0.76, 1.86], pos: [0, PIVOT_Y, 0], rot: [Math.PI / 2 - p, 0, 0], note: 'barrel, follows the aim' }];
   },
-  notes: 'A fat round barrel with a gold lip, wide enough for Pip to hop in, on a turning foot. It looks about, squats down and stretches out when it fires. The foot, the cheeks and the barrel are solid, and the barrel always points where you will fly.',
+  notes: 'A fat round barrel with a gold lip, wide enough for Lad to hop in, on a turning foot. It looks about, squats down and stretches out when it fires. The foot, the cheeks and the barrel are solid, and the barrel always points where you will fly.',
 };

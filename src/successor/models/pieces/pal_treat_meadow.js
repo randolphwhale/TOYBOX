@@ -1,6 +1,6 @@
 // Berry Tart, the meadow's pet treat: a chubby golden tart cup with two big berries in cream. One vertex-coloured mesh, one draw call.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, THREE, TAU } = K, SIDES = 16;
 const CRUST = '#e08f3a', BAKED = '#c06a2c', PALE = '#f0a94e', CREAM = '#ffefcb';
 
@@ -25,13 +25,13 @@ export function treat() {
 }
 function animate(g, t) { const b = K.wave(t, 0.4) * 0.01; g.scale.set(1 - b * 0.5, 1 + b, 1 - b * 0.5); }
 
-// ---------- held out on top of Pip's mitten
+// ---------- held out on top of Lad's mitten
 const qh = new THREE.Quaternion(), qg = new THREE.Quaternion(), at = V3();
-function buildHeld() { const pip = makePip(), g = new THREE.Group(), item = treat(); pip.J.handR.add(item); g.add(pip.root); Object.assign(g.userData, { pip, item }); animateHeld(g, 0, { dt: 9 }); return g; }
+function buildHeld() { const lad = makeLad(), g = new THREE.Group(), item = treat(); lad.J.handR.add(item); g.add(lad.root); Object.assign(g.userData, { lad, item }); animateHeld(g, 0, { dt: 9 }); return g; }
 function animateHeld(g, t, { anim = 'idle', dt = 1 / 60 } = {}) {
-  const { pip, item } = g.userData, u = t % 1.8, k = anim === 'offer' ? K.sstep(0.1, 0.5, u) * K.sstep(1.6, 1.1, u) : 0;
-  pip.pose(t, 'hold', dt); pip.joints.armR.rotation.set(-0.85 - k * 0.45, 0, 0.34 - k * 0.1); pip.joints.foreR.rotation.set(-0.15 + k * 0.1, 0, 0); g.updateWorldMatrix(true, true);
-  pip.J.handR.getWorldQuaternion(qh).invert(); g.getWorldQuaternion(qg); qh.multiply(qg);
+  const { lad, item } = g.userData, u = t % 1.8, k = anim === 'offer' ? K.sstep(0.1, 0.5, u) * K.sstep(1.6, 1.1, u) : 0;
+  lad.pose(t, 'hold', dt); lad.joints.armR.rotation.set(-0.85 - k * 0.45, 0, 0.34 - k * 0.1); lad.joints.foreR.rotation.set(-0.15 + k * 0.1, 0, 0); g.updateWorldMatrix(true, true);
+  lad.J.handR.getWorldQuaternion(qh).invert(); g.getWorldQuaternion(qg); qh.multiply(qg);
   item.quaternion.copy(qh); item.position.copy(at.set(0, 0.125, 0.015).applyQuaternion(qh));
 }
 
@@ -42,7 +42,7 @@ export default {
   hitbox: [{ type: 'cylinder', size: [0.18, 0.22], pos: [0, 0, 0], note: 'the tossed prop. The game uses a ball of radius 0.22 today' }],
   views: [
     { label: 'On its own', build: treat, animate, anims: ['idle'] },
-    { label: 'Offered by Pip', build: buildHeld, animate: animateHeld, anims: ['idle', 'offer'], hitbox: [] },
+    { label: 'Offered by Lad', build: buildHeld, animate: animateHeld, anims: ['idle', 'offer'], hitbox: [] },
   ],
   notes: 'One vertex-coloured mesh, one draw call. Joint `spin` (y 0.22) is the node PhysProp looks up, as now.',
 };

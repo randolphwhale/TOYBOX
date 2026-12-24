@@ -36,7 +36,7 @@
 // Returns { emblem, P, h } (the emblem node named 'emblem', the paint set, the height of the emblem centre).
 import { THREE, M, C, TAU, clamp, mix, tint, smooth, lathe, ball, extrude, roundPath, paint, css } from '../worldkit.js';
 
-// One colour per zone. Picked to stay apart from each other and from grass; Pip's teal, orange and yellow are avoided for full bodies.
+// One colour per zone. Picked to stay apart from each other and from grass; Lad's teal, orange and yellow are avoided for full bodies.
 export const ZONE = {
   trigger: 0xff5c9e, player: 0x3d94ff, cutscene: 0xffc21f, boss: 0x8b4fe0, camera: 0xf2543d, blocker: 0x6b76a8, territory: 0xc9793a, wind: 0x7fe0f5,
   weather: 0x8fa4ff, gravity: 0xa95cf0, room: 0xf0dfae, move: 0xff8f3a, view: 0x2cc7a8, viewRoom: 0xd6457f, goal: 0xb6ec3a,
@@ -168,7 +168,7 @@ export function zone(m, o) {
     if (g) { const t = motifTex(fnKey(o.motif), o.motif); if (t) t.wrapS = t.wrapT = THREE.RepeatWrapping; m.add(g, M(tint(col, 0.02), { kind: 'glow', tex: t, opacity: 0.78, offset: 2 }), { p: [0, 0.02, 0], ao: false, shadow: false }); }
   }
 
-  // emblem: inside the box near the top, or just above it when the zone is too low to leave Pip room
+  // emblem: inside the box near the top, or just above it when the zone is too low to leave Lad room
   const k = clamp(Math.sqrt(Math.min(w, d) / 4), 0.72, 1.6) * 1.12 * (o.emblemScale ?? 1), low = h - 1.15 * k < 1.6, y = low ? h + 0.62 * k : h - 0.5 * k, e = m.node('emblem', [0, y, 0]);
   e.scale.setScalar(k); e.userData.y = y; if (o.emblem) { const from = m.items.length; o.emblem(m, e, paints); for (const it of m.items.slice(from)) it.shadow = false; } // no stray shadow on the floor of the zone
   return { emblem: e, P: paints, h: y };

@@ -45,7 +45,8 @@ function store(map, kind, rec) {
 const n = (v, d, lo = -Infinity, hi = Infinity) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 const pick = (v, list, d) => (list.includes(v) ? v : d);
 const labelOf = (s) => (typeof s.label === 'string' && s.label ? s.label : s.id);
-const meta = (s) => ({ franchise: s.franchise, tier: n(s.tier, 0, 0, 3), tags: Array.isArray(s.tags) ? s.tags : [] });
+const meta = (s) => ({ franchise: s.franchise, tier: n(s.tier, 0, 0, 3), tags: Array.isArray(s.tags) ? s.tags : [],
+  ...(s.palette && { palette: s.palette }), ...(s.paletteKeeps && { paletteKeeps: s.paletteKeeps }) }); // its main colours (gfx/paletteShades.js)
 
 // ------------------------------------------------------------------ weapons
 export function defineWeapon(spec) {

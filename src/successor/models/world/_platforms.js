@@ -79,7 +79,7 @@ export const each = (g, name, fn) => { let i = 0; g.traverse((o) => { if (o.name
 export const lift = (x, y, z, nx, ny) => 1 + 1.5 * Math.max(0, -ny) + 0.22 * (1 - Math.abs(ny));
 // A raised band on the belly, so the underside has a finished edge too.
 export const bellyBand = (w, d, corner, ins = 0.47) => sweep(w, d, corner, [[ins + 0.12, BELLY + 0.01], [ins + 0.1, BELLY - 0.02], [ins + 0.02, BELLY - 0.02], [ins, BELLY + 0.01]]);
-// Scrubbed birch: calmer than the usual wood, because Pip's feet and shadow must read on it. Grain along V, 1 x 2 m.
+// Scrubbed birch: calmer than the usual wood, because Lad's feet and shadow must read on it. Grain along V, 1 x 2 m.
 export const birch = () => M(0xffdb9a, { tex: paint('platBirch', 128, 256, [1, 2], (g, w, h) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, h); const R = rng(31); g.lineCap = 'round';
   for (let i = 0; i < 15; i++) { const x = R() * w, a = R() * 6.28, amp = 2 + R() * 4; g.strokeStyle = i % 3 ? `rgba(196,122,58,${0.1 + R() * 0.1})` : 'rgba(255,255,255,0.7)'; g.lineWidth = 2 + R() * 4; for (const o of [-w, 0, w]) { g.beginPath(); for (let y = 0; y <= h; y += 16) { const X = x + o + Math.sin(y / h * TAU + a) * amp; y ? g.lineTo(X, y) : g.moveTo(X, y); } g.stroke(); } }
   softBlobs(g, w, h, 6, 8, 20, 44, ['#e8b878', '#ffffff'], 0.14); }) });

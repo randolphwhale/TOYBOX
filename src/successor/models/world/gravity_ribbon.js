@@ -61,5 +61,5 @@ export default {
       return { type: 'cylinder', size: [R, l], pos: mid.addScaledVector(d, -l / 2).toArray(), rot: [e.x, e.y, e.z], ...(i ? {} : { note: 'the whole band is solid and walkable, on every side' }) };
     });
   },
-  notes: 'A little moon bent into a loop: matt, pale and covered with big soft craters. Pip can walk on every side of it, and the craters go all the way round so he can see himself getting along. The figure eight, the loop length and the three palettes all still work. The whole band is solid and the craters are only painted, so there is nothing to trip on.',
+  notes: 'A little moon bent into a loop: matt, pale and covered with big soft craters. Lad can walk on every side of it, and the craters go all the way round so he can see himself getting along. The figure eight, the loop length and the three palettes all still work. The whole band is solid and the craters are only painted, so there is nothing to trip on.',
 };

@@ -21,7 +21,7 @@ const KIND = Object.fromEntries(KINDS.map((k) => [k[0], k]));
 const MODES = [
   ['still', 'Nothing', 'The sky always looks the way you chose above.'],
   ['run', 'Time passes', 'Day and night go round while you play.'],
-  ['sleep', 'Only sleeping', 'Time stands still until Pip sleeps in a bed, or a rule moves it.'],
+  ['sleep', 'Only sleeping', 'Time stands still until Lad sleeps in a bed, or a rule moves it.'],
   ['events', 'Only events', 'Time stands still until a rule or a sun dial moves it. Beds only rest.'],
   ['computer', 'The player’s clock', 'The same date and time as the player’s computer. Nothing in the level can change it.'],
 ];
@@ -80,6 +80,7 @@ export function skySection(ui, ed, lvl, st) {
       h('div', { class: 'tbsky-looks' }, SKIES.map((s) => h('button', { type: 'button', class: cur === s ? 'on' : '', 'aria-pressed': String(cur === s), onclick: () => set({ sky: s }, 'Sky') }, h('i', { style: { background: `linear-gradient(${SKY_LOOK[s] || SKY_LOOK.day})` } }), cap(s)))),
       t.mode === 'still' && t.start == null ? null : note('The hour of the day colours the sky in this level. The look decides the rest, such as stars and sea.'),
       line('Scenery', seg([['grass', 'Grass'], ['none', 'Empty'], ...(box && legacyHidden() ? [] : [['old', 'Old']])], scen, pick, 'Scenery')),
+      scen === 'grass' ? line('Ground', seg([[1, 'One colour'], [0, 'None']], box.floor === 0 ? 0 : 1, (v) => { const { floor, ...rest } = box; set({ skybox: v ? rest : { ...rest, floor: 0 } }, 'Skybox ground'); }, 'Ground')) : null,
       h('button', { type: 'button', class: 'tb-act tbsky-open', onclick: () => { if (!box) set({ skybox: freshSkybox() }, 'Scenery'); ed.openSkybox(); }, html: icon('land', 17) + 'Open skybox editor' }),
     ], true);
   }
@@ -93,8 +94,8 @@ export function skySection(ui, ed, lvl, st) {
     if (t.mode !== 'computer' && t.start != null) rows.push(line('Starts at', ...range(t.start, { min: 0, max: 23.5, step: 0.5, fmt: clockText, cls: 'tbsky-day', label: 'Starts at' }, (v) => setTime({ start: v }, 'Start time'))));
     if (t.mode === 'run') rows.push(line('One day lasts', ...number(t.minutes, (v) => setTime({ minutes: v }, 'Length of a day'), { min: 0.1, max: 1440, step: 'any', unit: 'minutes', label: 'Minutes in a day' })));
     if (['run', 'sleep'].includes(t.mode)) {
-      rows.push(line('Pip wakes at', ...range(t.wake, { min: t.turn, max: 12, step: 0.5, fmt: clockText, label: 'Pip wakes at' }, (v) => setTime({ wake: v }, 'Wake-up time'))));
-      rows.push(check('Sleeping by day brings the night', t.swap, (v) => setTime({ sleepTo: v ? 'swap' : undefined }, 'Sleeping by day'), 'Off: Pip always sleeps until the next morning'));
+      rows.push(line('Lad wakes at', ...range(t.wake, { min: t.turn, max: 12, step: 0.5, fmt: clockText, label: 'Lad wakes at' }, (v) => setTime({ wake: v }, 'Wake-up time'))));
+      rows.push(check('Sleeping by day brings the night', t.swap, (v) => setTime({ sleepTo: v ? 'swap' : undefined }, 'Sleeping by day'), 'Off: Lad always sleeps until the next morning'));
     }
     rows.push(...everyLevel());
     return fold('time', 'What moves time', me[1], rows, true);
@@ -121,7 +122,7 @@ export function skySection(ui, ed, lvl, st) {
     if (t.count !== 'off') rows.push(line('New day at', ...range(t.turn, { min: 0, max: 12, step: 1, fmt: clockText, label: 'New day at' }, (v) => setTime({ turn: v, wake: Math.max(v, t.wake) }, 'New day at'))));
     if (t.total) {
       const result = ['win', 'none'].includes(end.result) ? end.result : 'lose', scenes = Object.keys(lvl.ext?.cutscenes || {});
-      rows.push(h('h5', {}, 'When the last day is over'), seg([['lose', 'Pip loses'], ['win', 'Pip wins'], ['none', 'Only rules']], result, (v) => endSet({ result: v }, 'Last day'), 'When the last day is over'));
+      rows.push(h('h5', {}, 'When the last day is over'), seg([['lose', 'Lad loses'], ['win', 'Lad wins'], ['none', 'Only rules']], result, (v) => endSet({ result: v }, 'Last day'), 'When the last day is over'));
       rows.push(line('First play', scenes.length || end.cutscene ? pickList([['', 'No cutscene'], ...[...new Set([...scenes, end.cutscene].filter(Boolean))].map((n) => [n, n + (scenes.includes(n) ? '' : ' (missing)')])], end.cutscene || '', (v) => endSet({ cutscene: v || undefined }, 'Ending cutscene'), 'Cutscene') : h('small', { class: 'tbsky-unit' }, 'No cutscenes in this level yet')));
       if (result !== 'none') rows.push(line('Message', text(end.text, (v) => endSet({ text: v || undefined }, 'Ending message'), result === 'lose' ? 'The last day is over.' : 'You made it!')));
       if (result === 'lose') rows.push(note('The level then starts again from the first day.'));
@@ -131,7 +132,7 @@ export function skySection(ui, ed, lvl, st) {
       if (t.keep === 'game') rows.push(line('Shared as', text(t.id, (v) => setTime({ id: v || 'world' }, 'Shared days'), 'world', { maxlength: 40 })), note('Levels of one game with the same name here share their days.'));
     }
     rows.push(h('h5', {}, 'Show while playing'), h('div', { class: 'tbsky-checks' }, [['day', t.count === 'off' ? 'Weekday' : 'Day'], ['time', 'Time'], ['weather', 'Weather']].map(([k, l]) => (k === 'day' && t.count === 'off' && !t.dates && t.mode !== 'computer' ? null : check(l, t.show.includes(k), (v) => setTime({ show: v ? [...t.show, k] : t.show.filter((x) => x !== k) }, 'Show while playing'))))));
-    return fold('days', 'Days', t.count === 'off' ? 'Not counted' : t.count === 'down' ? `${t.total} to go, then ${{ win: 'Pip wins', none: 'rules decide' }[end.result] || 'Pip loses'}` : 'Counting up from ' + t.first, rows);
+    return fold('days', 'Days', t.count === 'off' ? 'Not counted' : t.count === 'down' ? `${t.total} to go, then ${{ win: 'Lad wins', none: 'rules decide' }[end.result] || 'Lad loses'}` : 'Counting up from ' + t.first, rows);
   }
   // ---- weather
   function weatherPart() {
@@ -160,7 +161,7 @@ export function skySection(ui, ed, lvl, st) {
         rows.push(line('Blows to', ...range(weather?.windDir ?? 60, { min: 0, max: 345, step: 15, fmt: compass, label: 'Wind direction' }, (v) => setWeather({ windDir: v }, 'Wind direction'))));
         rows.push(line('Wind speed', ...range(weather?.windSpeed ?? windy, { min: 0, max: 20, step: 1, fmt: (v) => v + ' m/s', label: 'Wind speed' }, (v) => setWeather({ windSpeed: v }, 'Wind speed'))));
       }
-      if (plan || kind === 'snow' || kind === 'storm') rows.push(check('Freezing cold', !!weather?.cold, (v) => setWeather({ cold: v || undefined }, 'Freezing cold'), 'Snow drains warmth: Pip warms up at campfires'));
+      if (plan || kind === 'snow' || kind === 'storm') rows.push(check('Freezing cold', !!weather?.cold, (v) => setWeather({ cold: v || undefined }, 'Freezing cold'), 'Snow drains warmth: Lad warms up at campfires'));
     }
     return fold('weather', 'Weather', way === 'plan' ? 'Changing' : KIND[kind][1], rows);
   }

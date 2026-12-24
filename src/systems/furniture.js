@@ -1,6 +1,6 @@
 // Furniture as an ordinary piece, and furniture as part of the home system. It is one set of furniture (src/parts/kit_home.js).
 //
-// - A piece placed from the pieces pane is plain: it stands there, Pip can sit on chairs, switch lamps and so on, and it brings no
+// - A piece placed from the pieces pane is plain: it stands there, Lad can sit on chairs, switch lamps and so on, and it brings no
 //   other system into the level.
 // - It belongs to the home system when a plot or room has adopted it or a player placed it while decorating (props.placed), or
 //   when the maker turned on "Works as home furniture" (props.homeUse). Then a bed skips the day, a chest opens storage, and so on.
@@ -47,25 +47,25 @@ export function upgradeFurniture(level) {
 // ------------------------------------------------------------------ what a piece of furniture does as an ordinary piece
 const isBookcase = (f) => ['shelf', 'secretcase'].includes(f.builder) || (f.builder === 'collection' && f.model === 'book' && f.form === 'shelf');
 const plainUse = { // verb -> [label, tip, on from the start]
-  light: ['Pip can switch it', 'Interact turns the lamp on and off.', true],
-  bounce: ['Pip can bounce on it', 'Interact springs Pip into the air.', true],
-  music: ['Pip can play music', 'Interact starts and stops a tune.', false],
-  ride: ['Pip can play with it', 'Interact sets it moving.', false],
-  toy: ['Pip can play with it', 'Interact sets it moving.', false],
+  light: ['Lad can switch it', 'Interact turns the lamp on and off.', true],
+  bounce: ['Lad can bounce on it', 'Interact springs Lad into the air.', true],
+  music: ['Lad can play music', 'Interact starts and stops a tune.', false],
+  ride: ['Lad can play with it', 'Interact sets it moving.', false],
+  toy: ['Lad can play with it', 'Interact sets it moving.', false],
 };
 const bool = (label, d, tip, showIf) => ({ type: 'bool', label, default: d, tip, ...(showIf ? { showIf } : {}) });
 const isPlain = (p) => p?.props?.homeUse !== true;
 // f: a furniture record. -> { traits: {seat, bed, books} for the part def (src/systems/fixtures.js reads them), props: maker settings }
 export function furnitureTraits(f) {
   const traits = {}, props = {};
-  if (f.verb === 'sit') { traits.seat = true; props.canSit = bool('Pip can sit on it', true, 'Interact makes Pip sit down. Move or jump to get up.'); }
+  if (f.verb === 'sit') { traits.seat = true; props.canSit = bool('Lad can sit on it', true, 'Interact makes Lad sit down. Move or jump to get up.'); }
   if (['sleep', 'nap', 'weather'].includes(f.verb)) {
     traits.bed = f.verb === 'nap' ? { hours: 3 } : true;
-    props.sleepable = bool('Pip can sleep in it', false, 'Interact makes Pip lie down and sleep. Time passes if the level has a day and night. Off: it is only furniture.', isPlain);
-    props.restHeals = bool('Sleeping restores hearts', true, 'Pip wakes with full hearts, or one more heart after a nap.', (p) => isPlain(p) && p.props?.sleepable === true);
+    props.sleepable = bool('Lad can sleep in it', false, 'Interact makes Lad lie down and sleep. Time passes if the level has a day and night. Off: it is only furniture.', isPlain);
+    props.restHeals = bool('Sleeping restores hearts', true, 'Lad wakes with full hearts, or one more heart after a nap.', (p) => isPlain(p) && p.props?.sleepable === true);
   }
-  if (isBookcase(f)) { traits.books = 'shelf'; props.readable = bool('Readable books', false, 'Pip can look along the shelf and read the books you write.'); }
-  if (f.verb === 'read') { traits.books = 'single'; props.readable = bool('Readable', false, 'Pip can read the book lying on it.'); }
+  if (isBookcase(f)) { traits.books = 'shelf'; props.readable = bool('Readable books', false, 'Lad can look along the shelf and read the books you write.'); }
+  if (f.verb === 'read') { traits.books = 'single'; props.readable = bool('Readable', false, 'Lad can read the book lying on it.'); }
   const use = !traits.books && plainUse[f.verb];
   if (use) props.canUse = bool(use[0], use[2], use[1], isPlain);
   return { traits, props };

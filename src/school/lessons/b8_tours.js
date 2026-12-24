@@ -49,7 +49,7 @@ function tour(id, gameId, genre, title, change, prefer) {
         ...notes.map((n, i) => noteStep(n, i, notes.length)),
         { say: `Now make it yours: ${change}`, sub: 'Anything counts: move, add, delete or change a setting. It is your copy.',
           enter: (ed, s) => { s.L.sig = sig(ed); }, done: (ed, s) => s.L.sig != null && sig(ed) !== s.L.sig,
-          demo: async (ed) => { const p = ofType(ed, (q) => !['start', 'ground_slab'].includes(q.type) && Array.isArray(q.pos))[0]; if (!p) return; select(ed, p); patch(ed, p, (q) => ({ pos: [q.pos[0], q.pos[1] + 1, q.pos[2]] }), 'Move'); } },
+          demo: async (ed) => { const p = ofType(ed, (q) => !['start', 'ground_slab', 'terrain_block'].includes(q.type) && Array.isArray(q.pos))[0]; if (!p) return; select(ed, p); patch(ed, p, (q) => ({ pos: [q.pos[0], q.pos[1] + 1, q.pos[2]] }), 'Move'); } },
         playStep('Play your version and see what your change did.'),
         backStep(),
       ];

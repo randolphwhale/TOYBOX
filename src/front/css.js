@@ -2,7 +2,7 @@
 // rest of Toybox: white rounded cards with a soft 3D lip, the chunky six-colour TOYBOX logo, franchise colour chips, `.tb-act`
 // buttons (ui.css), glyph keycaps (input/glyphs.js) and the shared yellow keyboard-focus ring of ui/hud/menunav.js (.tb-navfocus).
 const CSS = `
-.tbf { position: absolute; inset: 0; z-index: 60; pointer-events: auto; font-family: var(--font); color: var(--ink); user-select: none; -webkit-user-select: none; overflow: hidden; }
+.tbf { position: absolute; inset: 0; z-index: 60; pointer-events: auto; font-family: var(--font); color: var(--ink); user-select: none; -webkit-user-select: none; overflow: hidden; overflow: clip; } /* clip: the hills are wider than the window, and nothing may scroll the menu sideways */
 .tbf:not(.demo) .tbf-demo-label,.tbf.demo :is(.tbf-stage,.tbf-hints,.tbf-veil,.tbf-version){display:none}
 .tbf-demo-label{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);background:#202846eb;color:white;white-space:pre;padding:12px 24px;border:2px solid white;border-radius:24px;font-weight:800}
 .tbf.overlay { z-index: 95; }

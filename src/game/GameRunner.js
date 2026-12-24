@@ -284,7 +284,7 @@ export class GameRunner {
     const again = this.run && this.run.levelId === id && this.run.world === world; // a restart keeps this visit's tallies
     // W5a I6: extra hearts while the player's assist switch is on
     const xh = this.assistOn() ? this.game.options.assist.extraHearts | 0 : 0;
-    if (xh && ctx.game && Number.isFinite(ctx.game.maxHearts)) { ctx.game.maxHearts += xh; ctx.game.hearts = ctx.game.maxHearts; }
+    if (xh) { ctx.effects.set('assist', [{ id: 'hearts', value: xh }]); ctx.game.hearts = ctx.game.maxHearts; }
     this.run = again ? { ...this.run } : { levelId: id, fresh: 0, freshStars: 0, world, startStars: this.save.stars(id) };
     const distance = +(ctx.level?.parts?.find(p=>p.type==='start')?.props?.exploreDistance || 0);
     this.discovery = distance > 0 && !isHub(this.game,id) && finaleLevel(this.game)!==id && !this.save.isCleared(id)

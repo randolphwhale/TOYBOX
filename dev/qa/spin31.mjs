@@ -12,7 +12,7 @@ for(const mode of ['down','up','north','south','wrap','rim'])for(const dir of ['
  try{
  const p=w.player,d=w.entities.find(e=>e.part.type==='ch_turntable');
  setInput(w,stubInput());p.invincible=true;
- // Record separation before contact. A hit intentionally knocks Pip off
+ // Record separation before contact. A hit intentionally knocks Lad off
  // his original point, so verify later recovery separately.
  const enemy=w.entities.find(e=>e.part.type==='enemy_walker'),touch=enemy.onPlayerContact;
  let hits=0;

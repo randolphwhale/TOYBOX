@@ -1,5 +1,5 @@
 import { obstructionChoices, modeOf } from '../gfx/passage.js';
-// Part settings > Camera: one choice for what the camera does when this piece stands between it and Pip.
+// Part settings > Camera: one choice for what the camera does when this piece stands between it and Lad.
 // Two stored settings sit behind it, unchanged, so every older level keeps working:
 //   $look.obstruction  'auto' | 'outline' | 'opaque'   (missing = the level's setting, then the game's)
 //   $camSolid          true = secret: the camera is also kept from looking past the piece. It wins over $look.obstruction (nothing is
@@ -9,17 +9,17 @@ import { obstructionChoices, modeOf } from '../gfx/passage.js';
 const VOLUMES = new Set(['cam_volume', 'cam_blocker']); // never drawn in play: nothing to look through, and they have their own settings
 const HELP = {
   '': 'Uses the setting under Level settings > Hero moves, or the game’s own.',
-  auto: 'A hole opens in this piece around Pip, and his silhouette shows where he is still covered.',
-  outline: 'This piece stays whole. Pip’s silhouette shows through it.',
-  opaque: 'This piece stays whole and Pip cannot be seen behind it. The camera may still move to the far side.',
-  secret: 'For secret walls. This piece stays whole, Pip cannot be seen through it, and the camera never looks past it, so a room behind stays secret. A Camera Blocker around the room keeps the camera out from every side.',
+  auto: 'A hole opens in this piece around Lad, and his silhouette shows where he is still covered.',
+  outline: 'This piece stays whole. Lad’s silhouette shows through it.',
+  opaque: 'This piece stays whole and Lad cannot be seen behind it. The camera may still move to the far side.',
+  secret: 'For secret walls. This piece stays whole, Lad cannot be seen through it, and the camera never looks past it, so a room behind stays secret. A Camera Blocker around the room keeps the camera out from every side.',
 };
 export const cameraChoice = (part) => (part?.props?.$camSolid ? 'secret' : part?.props?.$look?.obstruction || '');
 export function setCameraChoice(c, v) {
   const look = (o) => { const n = { ...o }; if (v) n.obstruction = v === 'secret' ? 'opaque' : v; else delete n.obstruction; return Object.keys(n).length ? n : undefined; };
   c.ed.beginEdit();
   c.ed.liveEdit((p) => ({ props: { $camSolid: v === 'secret' ? true : undefined, $look: look(p.props?.$look) } }));
-  c.commit('When it blocks Pip');
+  c.commit('When it blocks Lad');
 }
 export const cameraSection = {
   id: 'camsecret', title: 'Camera', icon: 'camera', order: 55,
@@ -38,8 +38,8 @@ export const cameraSection = {
     const level = obstructionChoices.find(([id]) => id === modeOf(c.ed.store.getLevel()))?.[1];
     const options = [{ value: '', label: c.ed.store.getLevel().ext?.player?.obstruction ? `As the level (${level})` : 'As the level' },
       ...obstructionChoices.map(([value, label]) => ({ value, label })), { value: 'secret', label: 'Secret: camera never sees past it' }];
-    el.append(c.row('When it blocks Pip', c.control({ type: 'select', options }, v, { live() {}, commit: (x) => setCameraChoice(c, x) }), !one, 'What the camera does when this piece stands between it and Pip.'));
+    el.append(c.row('When it blocks Lad', c.control({ type: 'select', options }, v, { live() {}, commit: (x) => setCameraChoice(c, x) }), !one, 'What the camera does when this piece stands between it and Lad.'));
     if (one) note(HELP[v[0]] || '');
-    if (c.values('$look').some((l) => l?.passage)) note('False terrain opens up by itself while Pip is inside it. That takes priority over this setting.');
+    if (c.values('$look').some((l) => l?.passage)) note('False terrain opens up by itself while Lad is inside it. That takes priority over this setting.');
   },
 };

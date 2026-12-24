@@ -1,4 +1,4 @@
-// node dev/models/legacy.mjs id id ... -> /tmp/legacy/<id>.jpg (3/4, front, back beside Pip), <id>.json (gallery export + facts)
+// node dev/models/legacy.mjs id id ... -> /tmp/legacy/<id>.jpg (3/4, front, back beside Lad), <id>.json (gallery export + facts)
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { build } from 'esbuild'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/')('playwright'); const DIR = path.dirname(fileURLToPath(import.meta.url)); const out = '/tmp/legacy'; fs.mkdirSync(out, { recursive: true });
 const js = (await build({ entryPoints: [path.join(DIR, 'legacypage.js')], bundle: true, write: false, format: 'esm', logLevel: 'error', loader: { '.json': 'json', '.css': 'empty' }, define: { 'import.meta.env': '{}' }, external: [] })).outputFiles[0].text; fs.writeFileSync('/tmp/legacy/page.js', js); fs.writeFileSync('/tmp/legacy/page.html', '<body><script type="module" src="page.js"></script></body>');

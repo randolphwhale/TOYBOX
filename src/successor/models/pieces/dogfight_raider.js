@@ -54,7 +54,7 @@ function animate(group, t, { anim = 'idle' } = {}) {
   } else if (anim === 'hit') { // knocked sideways, engines cough, wobbles level again
     const u = t % 2, sh = Math.exp(-u * 2.8), on = sstep(0, 0.06, u); life(0.3); v.rotation.z += 0.5 * sh * on * Math.cos(u * 11); v.rotation.y += 0.2 * sh * Math.sin(u * 9); v.position.y -= 0.22 * bump(u, 0, 0.2, 0.45, 1.5); v.position.z -= 0.2 * bump(u, 0, 0.06, 0.1, 0.8);
     flap(0.25 * sh * Math.sin(u * 24), 0.2 * sh * Math.sin(u * 20)); burn = 0.25 + 0.75 * sstep(0.6, 1.6, u) + 0.6 * Math.max(0, Math.sin(u * 19)) * sh;
-  } else if (anim === 'bounced') { // Pip lands: the whole craft dips and squashes, wings fly up
+  } else if (anim === 'bounced') { // Lad lands: the whole craft dips and squashes, wings fly up
     const u = t % 1.6, d = u < 0.08 ? u / 0.08 : K.jelly(u - 0.08, 2.5, 3.8); life(0.3 * sstep(0.6, 1.2, u) * (1 - sstep(1.3, 1.6, u))); v.position.y -= 0.24 * d; v.scale.set(1 + 0.09 * d, 1 - 0.2 * d, 1 + 0.05 * d); flap(0.38 * d, 0.3 * d); burn = 1 - 0.4 * d;
   } else life(1);
   J.thrust.scale.set(1, 1, Math.max(0.1, burn * (1 + 0.12 * Math.sin(t * 41) + 0.06 * Math.sin(t * 67))));
@@ -72,5 +72,5 @@ export default {
   sizes: { s: { scale: 0.6, label: 'Tiny Raider', note: 'A bigger window.' }, l: { scale: 1.6, label: 'Big Raider', note: 'Taller tail fins.' }, xl: { scale: 2.5, label: 'Huge Raider', note: 'A third tail fin in the middle.' } },
   variants: [{ label: 'Red', opts: {} }, { label: 'Gold', opts: { color: '#f4b01e' } }, { label: 'Purple', opts: { color: '#a552ea' } }, { label: 'Green', opts: { color: '#3db54a' } }],
   bounce: 'The whole craft dips and squashes, and its wings and fins fly up.',
-  notes: 'Origin is under the belly, as in the old model. Joint "vis" (the middle of the craft) rolls and pitches, "thrust" stretches on z to boost: both names are the ones dogfight.js already uses. wingL/R flex on z, finL/R on z, gunL/R slide back on -z. Bolts and their flash leave from sockets muzzleL and muzzleR. opts.color is the team colour: wings and fins only. The old fighter could not be stomped; "bounced" is there if Pip may now bounce off it.',
+  notes: 'Origin is under the belly, as in the old model. Joint "vis" (the middle of the craft) rolls and pitches, "thrust" stretches on z to boost: both names are the ones dogfight.js already uses. wingL/R flex on z, finL/R on z, gunL/R slide back on -z. Bolts and their flash leave from sockets muzzleL and muzzleR. opts.color is the team colour: wings and fins only. The old fighter could not be stomped; "bounced" is there if Lad may now bounce off it.',
 };

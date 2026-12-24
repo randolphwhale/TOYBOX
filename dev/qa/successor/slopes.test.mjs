@@ -1,4 +1,4 @@
-// Pip on every sloped or round basic piece: dropped on it and run at it, at its own size and three times as
+// Lad on every sloped or round basic piece: dropped on it and run at it, at its own size and three times as
 // tall. He lands, slides or falls past; he never hangs in the air against it (holding a climbable trunk is not hanging). On a slope between 50 and 80 degrees he slides.
 //   node dev/qa/successor/slopes.test.mjs [id ...]
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ const list = only.length ? only : registry.allDefs().filter((d) => d.franchise =
 
 async function hangs(type, scale) {
   const [W, H, D] = registry.getDef(type).size.map((v, i) => v * scale[i]), found = [];
-  const w = await makeWorld({ name: 'slopes', version: 1, settings: { killY: -400 }, parts: [part('start', 'start', [0, 0.05, -D / 2 - 6]), part('floor', 'ground_slab', [0, -1, 0], [14, 1, 14]), part('t', type, [0, 0, 0], scale)] }, { noBatch: true });
+  const w = await makeWorld({ name: 'slopes', version: 1, settings: { killY: -400 }, parts: [part('start', 'start', [0, 0.05, -D / 2 - 6]), part('floor', 'terrain_block', [0, -1, 0], [14, 1, 14]), part('t', type, [0, 0, 0], scale)] }, { noBatch: true });
   const p = w.player, I = stubInput(); setInput(w, I); p.invincible = true; let dir = null; p._wish = () => (dir ? { x: dir.x, z: dir.z, mag: 1 } : { x: 0, z: 0, mag: 0 });
   const run = (at, state, ticks, jumps) => {
     p.pos.copy(at); p.vel.set(0, 0, 0); p.airBase.set(0, 0, 0); p.setState(state); p.grounded = p.body.grounded = false; p.body.groundCollider = null;
@@ -36,7 +36,7 @@ console.log(`${bad ? 'FAIL' : 'ok'} ${list.length} pieces, ${bad} cases where he
 
 // Sliding: starts by itself past 50 degrees, reaches the ground, never speeds up beyond a fall, gives no air moves back
 for (const [name, h, slides] of [['45', 2, false], ['56', 3, true], ['63', 4, true], ['72', 6, true], ['79', 10.3, true]]) {
-  const w = await makeWorld({ name: 'slide', version: 1, settings: { killY: -400 }, parts: [part('start', 'start', [0, 0.05, -30]), part('floor', 'ground_slab', [0, -1, 0], [14, 1, 14]), part('t', 'shape_slope45', [0, 0, 0], [3, 1.5 * h, 3])] }, { noBatch: true });
+  const w = await makeWorld({ name: 'slide', version: 1, settings: { killY: -400 }, parts: [part('start', 'start', [0, 0.05, -30]), part('floor', 'terrain_block', [0, -1, 0], [14, 1, 14]), part('t', 'shape_slope45', [0, 0, 0], [3, 1.5 * h, 3])] }, { noBatch: true });
   const p = w.player; setInput(w, stubInput()); const top = 3 * h; p.pos.set(0, top * 0.8 + 0.3, 1.8); p.vel.set(0, 0, 0); p.setState('fall'); p.grounded = false;
   let slid = 0, off = 0, ticks = 0; for (; ticks < 400 && p.pos.y > 0.1 && (slides || ticks < 60); ticks++) { const y = p.pos.y; w.update(1 / 60); if (p.state === 'slopeslide') slid++; else if (slid && p.pos.y > 0.5) off++; assert(y - p.pos.y < 0.7, 'faster than a fall'); }
   const good = slides ? slid > 8 && !off && p.pos.y <= 0.1 : !slid; if (!good) bad++;

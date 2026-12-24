@@ -226,7 +226,7 @@ export function partInfo(registry, part) {
   else if (BREAKABLE.test(id) || has('breakable') || has('destructible')) kind = 'breakable';
   else if (id === 'mystery_box' || id === 'item_box' || has('target')) kind = 'hittable';
   else if ((cat === 'items' || cat === 'powerups') && id !== 'start') kind = 'collectible';
-  else if (DOORISH.test(id) || id === 'bridge' || id === 'locked_door' || has('door') || has('gate')) kind = 'door';
+  else if (DOORISH.test(id) || id === 'bridge' || id === 'locked_door' || id === 'padlock_door' || has('door') || has('gate')) kind = 'door';
   else if (id === 'logic_bulb' || id === 'logic_buzzer' || id === 'logic_display' || /lamp|light|bulb|beacon/.test(id) && sig.listen.length) kind = 'power';
   else if (cat === 'obstacles' || HAZARD_TAG.some(has)) kind = 'hazard';
   else if (cat === 'vehicles' || cat === 'mounts') kind = 'vehicle';

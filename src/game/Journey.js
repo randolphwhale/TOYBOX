@@ -1,7 +1,7 @@
 import {currentRoom,memoryPolicy} from './Areas.js';
 import {snapshotCarry,restoreCarry} from '../systems/hub.js';
 const kitKeys={pets:['party','battle'],rpg:['rpg'],home:['home'],flags:['flags','vars']};
-const fields={elapsed:['time'],health:['maxHearts','hearts'],purse:['coins','keys','sparks']};
+const fields={elapsed:['time'],health:['baseHearts','hearts'],purse:['coins','keys','sparks']};
 const clone=structuredClone;
 function key(e){return JSON.stringify([e.part.type,e.part.id])}
 export function prepareJourney(ctx,source){
@@ -19,9 +19,12 @@ export function prepareJourney(ctx,source){
  };
  // Kit stores are chosen before the world creates its systems. Their own
  // commit hooks continue to write to the original slot, including on reload.
- const save=Object.create(source),view=Object.create(data);
+ const save=Object.create(source),own=Object.create(data);
+ // what a system keeps for the first time only now (his clothes, a first record) belongs in the save file as well, not in this area's view of it
+ const through=k=>Object.defineProperty(own,k,{configurable:true,enumerable:true,get:()=>data[k],set:v=>{data[k]=v}});
+ const view=new Proxy(own,{set(t,k,v){if(!Object.hasOwn(t,k))through(k);t[k]=v;return true}});
  Object.defineProperties(save,{data:{value:view},active:{value:true}});
- for(const k of Object.keys(data))Object.defineProperty(view,k,{configurable:true,enumerable:true,get:()=>data[k],set:v=>{data[k]=v}});
+ for(const k of Object.keys(data))through(k);
  for(const [name,keys] of Object.entries(kitKeys)){
   const dst=!policy[name]||policy[name]==='game'?data:(store(name)||{});
   for(const k of keys)Object.defineProperty(view,k,{enumerable:true,configurable:true,get:()=>dst[k],set:v=>{dst[k]=v}});
@@ -39,7 +42,8 @@ export function prepareJourney(ctx,source){
  j.seed=()=>ctx.signals.seed(store('signals')?.channels);
  j.seed();
  j.restore=()=>{
-   const g=ctx.game;
+   const g=ctx.game,old=store('health')?.maxHearts;
+   if(Number.isFinite(old))g.maxHearts=old; // a save from before effects kept the total; now his own hearts are kept, and what effects add is given again
    for(const [name,keys] of Object.entries(fields))for(const k of keys){
     const v=store(name)?.[k];if(Number.isFinite(v))g[k]=v;
    }
@@ -85,7 +89,7 @@ export function prepareJourney(ctx,source){
  j.capture=()=>{
    const g=ctx.game;
    for(const [name,keys] of Object.entries(fields)){
-     const dst=store(name);if(dst)for(const k of keys)if(Number.isFinite(g[k])&&(k!=='hearts'||g[k]>0))dst[k]=g[k];
+     const dst=store(name);if(name==='health'&&dst)delete dst.maxHearts;if(dst)for(const k of keys)if(Number.isFinite(g[k])&&(k!=='hearts'||g[k]>0))dst[k]=g[k];
    }
    if(['gear','deck','pals'].some(k=>store(k))){
     const snap=snapshotCarry(ctx);

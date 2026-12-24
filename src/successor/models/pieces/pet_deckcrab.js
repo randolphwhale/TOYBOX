@@ -83,7 +83,7 @@ function animate(group, t, { anim = 'idle' } = {}) {
   } else if (anim === 'sleep') { // sits down, claws folded in front, breathing
     const b = K.wave(t, 0.3), l = K.wave(t, 0.3, -0.15);
     pose(M, { y: -0.085, sq: 0.02 + b * 0.03, splay: 0.07, ...same([0.75 + b * 0.03, -0.35, 0]), ...both(0.7), feel: [0.45 + l * 0.08, 0.45 + l * 0.08], feelX: 0.3, face: 'shut' });
-  } else if (anim === 'bounced') { // Pip lands at 0.08 s
+  } else if (anim === 'bounced') { // Lad lands at 0.08 s
     const u = t % 1.6, k = u < 0.08 ? u / 0.08 : K.jelly(u - 0.08, 2.8, 4), l = u < 0.08 ? 0 : K.jelly(u - 0.16, 2.8, 3.6), up = Math.max(0, -k) * 0.16;
     pose(M, { sq: k * 0.38, y: up, lift: up * 0.6, splay: Math.max(0, k) * 0.08, ...same([0, 0, l * 0.5]), ...both(-l), feel: [l * 0.7, l * 0.7], face: u < 0.3 ? 'shut' : u < 1.3 ? 'happy' : 'open' });
   } else { // idle: breathes, then lifts one claw and gives it two snaps
@@ -97,11 +97,11 @@ export default {
   build, animate, anims: ['idle', 'walk', 'happy', 'attack', 'faint', 'sleep', 'bounced'],
   hitbox: [
     { type: 'box', size: [0.78, 0.2, 0.58], pos: [0, 0, 0], note: 'legs' },
-    { type: 'box', size: [0.86, 0.38, 0.62], pos: [0, 0.2, 0], bouncy: true, note: 'shell: landing here bounces Pip' },
+    { type: 'box', size: [0.86, 0.38, 0.62], pos: [0, 0.2, 0], bouncy: true, note: 'shell: landing here bounces Lad' },
     { type: 'capsule', size: [0.17, 0.47], pos: [-0.59, 0.22, 0.27], bouncy: true, note: 'claw' },
     { type: 'capsule', size: [0.17, 0.47], pos: [0.59, 0.22, 0.27], bouncy: true, note: 'claw' },
   ],
   variants: [{ label: 'Blue' }, { label: 'Shimmer', opts: { color: '#f4649f' } }],
   bounce: 'The shell squashes flat, the legs spread, then it springs up with its claws and feelers flying, and grins.',
-  notes: 'walk goes sideways toward +X, so turn the model a quarter turn when it travels (also when it follows Pip); scale time with speed, one stride is about 0.36 m. attack: both claws snap shut at 0.5 s, when the hit should land. faint: hold at 2 s to stay down. opts.color recolours it (Shimmer is the rare battle colour). Joints: body (squash), claw and thumb L/R, feeler L/R, foot FL FR BL BR (planted, not carried by the body). The face mesh swaps its picture.',
+  notes: 'walk goes sideways toward +X, so turn the model a quarter turn when it travels (also when it follows Lad); scale time with speed, one stride is about 0.36 m. attack: both claws snap shut at 0.5 s, when the hit should land. faint: hold at 2 s to stay down. opts.color recolours it (Shimmer is the rare battle colour). Joints: body (squash), claw and thumb L/R, feeler L/R, foot FL FR BL BR (planted, not carried by the body). The face mesh swaps its picture.',
 };
