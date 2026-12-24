@@ -123,6 +123,9 @@ vec4 tbTile(vec2 uv, float k){ vec2 b = ${rotate ? 'mat2(0.8, -0.6, 0.6, 0.8) * 
 ${tri || blades ? `        vec3 qs = vTbW * tbFreq.xxz; n = mix(0.62 * tbN(qs) + 0.38 * tbN(qs * 2.31 + 3.7), n, tbWt.y); // upright faces: the same broad patches, not squashed` : ''}
         diffuseColor.rgb *= mix(vec3(1.0), mix(tbB, tbA, smoothstep(0.3, 0.7, n)), tbAmp); }${shift ? '\n      diffuseColor.rgb = tbRecolour(diffuseColor.rgb);' : ''}`)
       .replace('#include <color_fragment>', !vertexColors ? '' : `diffuseColor.rgb *= pow(vColor.rgb, vec3(${sheen ? '0.9, 0.8, 0.75' : '0.75, 0.9, 1.0'})); // the painted-in shade, cool on grass and warm on earth${ink ? '\ndiffuseColor.rgb = tbInk(vTbI, diffuseColor.rgb);' : ''}`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (ink?.bump ? `
+      { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; // as three's bump maps
+        normal = normalize(abs(det) * normal - sign(det) * (tbBump.x * r1 + tbBump.y * r2)); }` : ''))
       .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
   };
   if (tri) m.userData.noBatch = true; // merged batches keep only position, normal, uv and colour
