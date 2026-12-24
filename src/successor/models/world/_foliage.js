@@ -1,5 +1,5 @@
 import { Model, M, THREE, TAU, ball, metreUV, loft, warp, sstep, clamp, paint, wrapDraw } from '../worldkit.js';
-// Meadow trees and bushes: three shapes (tiers, cloud, bell) in two kinds of leaves (hanging clumps, or smooth with a scalloped hem).
+// Meadow trees: three shapes (tiers, cloud, bell) in two kinds of leaves (hanging clumps, or smooth with a scalloped hem).
 // w chose all six. Everything is in metres, crown and trunk apart, no fruit. Leaf colours all follow one leaf colour, bark another.
 export const PIVOT = 1.35, LEAF = { clumps: '#66d04c', smooth: '#5fd24a' }, BARK = '#a9693f';
 const C = (h) => new THREE.Color(h), same = (c) => c;
@@ -71,7 +71,6 @@ const pads = (m, top, prof, rows, { at = [0, 0, 0], span, wide = 1.24, sz = 1, s
 // a leaf's width from its root to its tip
 const FAN = [0.82, 1.04, 1.04, 0.74], fanAt = (t) => { const x = t * 3, i = Math.min(2, Math.floor(x + 1e-9)); return FAN[i] + (FAN[i + 1] - FAN[i]) * (x - i); };
 const PUFF = (r) => [[0.88, 0.05], [0.8, 0.42], [0.55, 0.78], [0.15, 0.98], [-0.25, 0.94], [-0.6, 0.66], [-0.78, 0.35]].map(([y, q]) => [y * r, q * r]);
-const DOME = (r, h, w = 1) => [[1, 0.03], [0.93, 0.38], [0.74, 0.7], [0.42, 0.93], [0.03, 1]].map(([y, q]) => [y * h, q * r * w]); // sits on the ground
 const BELL = [[2.45, 0.03], [2.3, 0.3], [1.9, 0.66], [1.3, 1.0], [0.7, 1.22], [0.25, 1.28], [0.02, 1.2]];
 
 // one trunk: five soft roots, `twist` turns it the way 1's trunk does
@@ -95,19 +94,6 @@ const CROWN = {
     bell(m, t) { mass(m, t, scallop(1.02, 2.15, 7, 0.8, 0.07), [0.05, 0.28, 0]); mass(m, t, puff(0.72), [-0.68, 0.55, 0.34]); mass(m, t, puff(0.62, 12), [0.82, 0.5, 0.05]); },
   },
 };
-// bushes: the same six looks sitting on the ground, with fewer and larger leaves for their size
-const BUSH = {
-  clumps: {
-    tiers(m, t) { const span = [0, 1.05]; pads(m, t, [[0.68, 0.2], [0.58, 0.52], [0.3, 0.74], [0.04, 0.76]], [[0.3, 8, 0.58]], { span }); pads(m, t, [[1.08, 0.03], [1.0, 0.3], [0.76, 0.5], [0.48, 0.54]], [[0.4, 6, 0.42, 0.5], [0, 5, 0.5]], { span }); },
-    cloud(m, t) { for (const [x, z, r, h, n] of [[0.02, -0.08, 0.52, 1.02, 7], [-0.44, 0.12, 0.38, 0.62, 6], [0.44, 0.1, 0.4, 0.72, 6]]) pads(m, t, DOME(r, h), [[0.42, n, h * 0.72], [0, 5, h * 0.72, 0.5]], { at: [x, 0, z], span: [0, 1.05] }); },
-    bell(m, t) { pads(m, t, [[1.08, 0.03], [1.0, 0.28], [0.76, 0.55], [0.4, 0.73], [0.03, 0.78]], [[0.55, 8, 0.6], [0.28, 7, 0.55, 0.5], [0, 5, 0.55]], { span: [0, 1.05] }); },
-  },
-  smooth: {
-    tiers(m, t) { mass(m, t, scallop(0.76, 0.76, 7, 1, 0.04), [0, 0.05, 0]); mass(m, t, scallop(0.54, 0.66, 6, 0.9, 0.05), [0, 0.42, 0], 0.4); },
-    cloud(m, t) { mass(m, t, scallop(0.42, 0.62, 6, 1, 0.03, 4), [-0.4, 0.04, 0.16], 0.5); mass(m, t, scallop(0.44, 0.68, 6, 1, 0.03, 4), [0.4, 0.04, 0.12], 0.2); mass(m, t, scallop(0.6, 1.02, 7, 1, 0.04, 4), [0, 0.05, -0.08], 0.4); },
-    bell(m, t) { mass(m, t, scallop(0.6, 1.04, 7, 0.8, 0.04), [0.02, 0.05, -0.04]); mass(m, t, puff(0.4, 12), [-0.4, 0.28, 0.2]); mass(m, t, puff(0.34, 12), [0.46, 0.25, 0.1]); },
-  },
-};
 export const SHAPES = ['tiers', 'cloud', 'bell'], LEAVES = ['clumps', 'smooth'];
 const pick = (v, list) => (list.includes(v) ? v : list[0]);
 // colours: { leaf, bark }, each (THREE.Color) -> THREE.Color, applied to every shade in the model. Leave out for the design's own.
@@ -129,7 +115,6 @@ export function raise(root, height = 4, mine = () => {}) {
 }
 export const TOP = { clumps: { tiers: 2.38, cloud: 2.26, bell: 2.38 }, smooth: { tiers: 2.62, cloud: 2.42, bell: 2.41 } }; // where Pip stands, in crown space
 export const girth = (height = 4) => 0.26 + 0.016 * Math.min(12, Math.max(0, height - 4)); // trunk radius
-export const buildBush = (o) => build(BUSH, o, false);
 // Thick shrub to hide in: a low bell of large leaves with a dark doorway in front. w, h, d in metres: a bigger one grows more leaves, never bigger ones.
 export function buildHideout({ w = 2.2, h = 1.6, d = 2.2, colours = {} } = {}) {
   const m = new Model(), t = m.node('crown'), R = w / 2 * 0.9, sz = d / w, was = dye; dye = colours.leaf || same;

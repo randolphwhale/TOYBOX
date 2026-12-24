@@ -7,6 +7,10 @@
   "shows": "size none",
   "found": "Right in every colour, size and wash that it offers."
  },
+ "bush": {
+  "shows": "colour leaves, size uniform",
+  "found": "Right in every colour, wash and size, from above and below."
+ },
  "gear_base_wooden_sword": {
   "shows": "colour blade, colour handle, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."
@@ -49,6 +53,6 @@
  },
  "tree": {
   "shows": "shape=tiers/cloud/bell, leaves=clumps/smooth, colour leaves, colour trunk, size uniform",
-  "found": "Smooth leaves look knitted at size 3 (fixed on the trees branch); height 16 is a matchstick: passed to the trees thread. Black fixed."
+  "found": "Smooth leaves no longer repeat on large trees; black fixed. Height 16 is a small crown on a long thin pole: with the trees thread."
  }
 }
