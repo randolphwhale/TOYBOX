@@ -6,7 +6,7 @@ export const COLOURS = { curtain: '#f0464f', walls: '#84d8d2', wood: HONEY.timbe
 const LOOKS = { berry: [COLOURS.curtain, COLOURS.walls], sunny: ['#ffd23c', '#7fb2f0'], grape: ['#9a63e0', '#ffe6b0'] }; // curtain, walls
 // W, D: outside of the posts. POST: their thickness. IN: half the clear doorway. BAR: middle of the rail. HANG: the curtain's top and bottom
 const W = 2.2, D = 1.96, POST = 0.18, FLOOR = 0.1, IN = W / 2 - POST, PX = W / 2 - POST / 2, PZ = D / 2 - POST / 2, WALL = 2.36, BAR = 2.55, HANG = [2.63, 0.34];
-const GATHERED = 0.38, FULL = IN * 2 - 0.02, PLEATS = 5, PER = 10, ROWS = 4, CLOTH = 0.46; // widths of the curtain open and closed; CLOTH: metres of cloth in one pleat
+const GATHERED = 0.38, FULL = IN * 2 - 0.02, PLEATS = 5, PER = 8, ROWS = 3, CLOTH = 0.46; // widths of the curtain open and closed; CLOTH: metres of cloth in one pleat
 
 // Normals weighted by area: flat faces stay flat and only the narrow bevel catches the light.
 function crisp(geo, cos = 0.5) {
@@ -33,7 +33,7 @@ const glass = () => picture('roomMirror', 64, 128, (g, w, h) => { const q = g.cr
 const top = (x) => 2.93 - 0.42 * Math.pow(Math.abs(x) / 1.3, 1.7), half = (x) => mix(0.13, 0.095, Math.abs(x) / 1.3);
 // One bar of sawn wood bent along that line: a bevelled section carried from tip to tip, so light and grain run along the bend.
 function shoulders() {
-  const pos = [], uv = [], e = 0.035, X = [-1.33, ...Array.from({ length: 15 }, (_, i) => (i - 7) / 7 * 1.29), 1.33], rings = X.map((x, i) => {
+  const pos = [], uv = [], e = 0.035, X = [-1.33, ...Array.from({ length: 11 }, (_, i) => (i - 5) / 5 * 1.29), 1.33], rings = X.map((x, i) => {
     const tip = i === 0 || i === X.length - 1 ? 0.04 : 0, h = half(x) - tip, d = 0.12 - tip * 0.6, slope = Math.atan((top(x + 0.01) - top(x - 0.01)) / 0.02);
     return [[d - e, h], [d, h - e], [d, e - h], [d - e, -h], [e - d, -h], [-d, e - h], [-d, h - e], [e - d, h]].map(([z, r]) => [x - Math.sin(slope) * r, top(x) + Math.cos(slope) * r, z, r, x]);
   });
@@ -50,17 +50,17 @@ function build({ color = 'berry', curtain, walls, wood, closed = 0 } = {}) {
   m.add(floor, boards.mat, { tone: boards.tone });
   // posts, sunk a little into the floor and the hanger; panels between them, set back; one plain rail along each top
   for (const s of [-1, 1]) { m.add(beam(POST, 2.62 - FLOOR + 0.02, POST), post, { p: [s * PX, FLOOR - 0.02, PZ] }); m.add(beam(POST, WALL + 0.06 - FLOOR + 0.02, POST), post, { p: [s * PX, FLOOR - 0.02, -PZ] }); }
-  const panel = (len) => new THREE.BoxGeometry(len, WALL - 0.06 - FLOOR, 0.08, 1, 3, 1).translate(0, (WALL - 0.06 + FLOOR) / 2, 0), L = PZ * 2 - 0.1, B = PX * 2 - 0.1;
+  const panel = (len) => new THREE.BoxGeometry(len, WALL - 0.06 - FLOOR, 0.08, 1, 2, 1).translate(0, (WALL - 0.06 + FLOOR) / 2, 0), L = PZ * 2 - 0.1, B = PX * 2 - 0.1;
   for (const [len, p, r] of [[L, [-PX, 0, 0], Math.PI / 2], [L, [PX, 0, 0], Math.PI / 2], [B, [0, 0, -PZ], 0]]) {
-    m.add(panel(len), wall, { p, r: [0, r, 0] }); m.add(beam(len, 0.14, 0.14), post, { p: [p[0], WALL - 0.14, p[2]], r: [0, r, 0] });
+    m.add(panel(len), wall, { p, r: [0, r, 0] }); m.add(new THREE.BoxGeometry(len, 0.14, 0.14).translate(0, 0.07, 0), post, { p: [p[0], WALL - 0.14, p[2]], r: [0, r, 0] });
   }
   // the hanger
   m.add(shoulders(), timber.mat, { p: [0, 0, PZ], tone: timber.tone, ao: false, shade: (x, y) => 0.9 + 0.12 * sstep(-0.12, 0.09, y - top(x)) });
-  m.add(tube([[-IN - 0.08, BAR, 0], [IN + 0.08, BAR, 0]], 0.042, 0.042, { seg: 8, rings: 1, caps: false }), timber.mat, { p: [0, 0, PZ], tone: timber.tone });
+  m.add(tube([[-IN - 0.08, BAR, 0], [IN + 0.08, BAR, 0]], 0.042, 0.042, { seg: 6, rings: 1, caps: false }), timber.mat, { p: [0, 0, PZ], tone: timber.tone });
   const R = 0.17, y = 3.36, hook = [[0, 3, 0], [0, 3.13, 0], [0.09, y - 0.17, 0], ...[-0.55, 0.15, 0.9, 1.65, 2.4, 3.1].map((a) => [Math.cos(a) * R, y + Math.sin(a) * R, 0])];
-  m.add(tube(hook, 0.056, 0.056, { seg: 6, rings: 18, up: new THREE.Vector3(0, 0, 1) }), gold(), { p: [0, 0, PZ], ao: false });
+  m.add(tube(hook, 0.056, 0.056, { seg: 6, rings: 9, up: new THREE.Vector3(0, 0, 1) }), gold(), { p: [0, 0, PZ], ao: false });
   // the mirror: a plain wooden frame round one pane
-  const oval = (w, h, r) => roundPath([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], r, 3), plate = crisp(extrude(oval(0.84, 1.6, 0.2).map((p) => [...p, 0]), 0.07, { bevel: 0.015, bseg: 1, steps: 0 }));
+  const oval = (w, h, r) => roundPath([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], r, 2), plate = crisp(extrude(oval(0.84, 1.6, 0.2).map((p) => [...p, 0]), 0.07, { bevel: 0.015, bseg: 1, steps: 0 }));
   plate.attributes.uv.array.fill(0.3); m.add(plate, timber.mat, { p: [0, 1.3, -PZ + 0.07], tone: timber.tone });
   const pane = new THREE.ShapeGeometry(new THREE.Shape(oval(0.68, 1.44, 0.13).map((p) => new THREE.Vector2(...p)))), pp = pane.attributes.position; for (let i = 0; i < pp.count; i++) pane.attributes.uv.setXY(i, pp.getX(i) / 0.68 + 0.5, pp.getY(i) / 1.44 + 0.5);
   m.add(pane, M(0xffffff, { tex: glass(), glow: 0.25 }), { p: [0, 1.3, -PZ + 0.115], ao: false, shadow: false });

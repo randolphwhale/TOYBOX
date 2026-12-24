@@ -11,7 +11,7 @@ export function clothesMesh(part) {
   return template('clothes' + JSON.stringify([wear, p.colours || null]), () => clothesModel.build({ gives: wear, colours: p.colours || null })).clone();
 }
 
-const slot = (key, label) => ({ key, label, design: ROOM[key], shades: [] });
+const slot = (key, label) => ({ key, label, design: ROOM[key] });
 export const ROOM_PALETTE = [slot('curtain', 'Curtain'), slot('walls', 'Walls'), slot('wood', 'Wood')];
 export function roomMesh(part) {
   const c = part.props?.$look?.palette || {}, o = Object.fromEntries(['curtain', 'walls', 'wood'].filter((k) => typeof c[k] === 'string').map((k) => [k, c[k]]));

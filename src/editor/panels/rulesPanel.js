@@ -22,7 +22,7 @@ import {
 } from '../rulesView.js';
 import { clothesName } from '../../play/player/pipwear.js';
 import { clothesOptions } from '../wardrobe/clothesPick.js';
-import { openWardrobeMenu } from '../wardrobe/WardrobeMenu.js';
+const openWardrobeMenu = (...a) => import('../wardrobe/WardrobeMenu.js').then((m) => m.openWardrobeMenu(...a)); // with its styles, when asked for
 import { AddParts } from '../History.js';
 import { DISPLAYS } from '../../game/systemsList.js';
 import { EFFECT_KINDS } from '../../play/effects.js';

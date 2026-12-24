@@ -71,7 +71,7 @@ export default [
   },
   {
     id: 'changing_room', category: 'contraptions', label: 'Changing Room', description: 'Step in and the curtain closes: Pip can change his clothes', size: [2.66, 3.58, 2.08], scaleMode: 'uniform', scaleLimits: [0.8, 3], tags: ['clothes', 'wardrobe', 'curtain', 'outfit', 'dress', 'booth'],
-    props: {}, palette: ROOM_PALETTE, noTempo: true, // it waits for Pip by itself
+    props: {}, palette: ROOM_PALETTE, paletteKeeps: ['#ffffff', '#ffc824'], noTempo: true, // the mirror and the brass hook keep their colours; it waits for Pip by itself
     buildMesh: (part) => roomMesh(part), colliders: () => roomBoxes().map(({ size, pos }) => box(...size, pos)),
     create: (part, ctx) => new ChangingRoomEntity(part, ctx),
   },
