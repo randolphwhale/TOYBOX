@@ -157,6 +157,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Every move of Lad's has its keys and one picture in `src/ui/handheld/movePictures.js`, only in the red and the dark, and every screen that names moves draws it from there, the editor included. *(w: "strictly to two colors, the red and the dark", "a consistent language for moves")* [check: movePictures]
 - [ ] Shift with a mouse button is one picture: write `{crouch}+{attack}` without spaces. [check: movePictures]
 - [ ] On the play screen it does not write what a picture already shows, shows nothing twice, and takes as little room as possible. [by eye]
+- [ ] Every window that opens over play can be used and closed with a controller, and the play screen is looked at with HUD size at 80% and 130%. The check covers the Noticeboard and one message. *(ours)* [check: handheldUi, by eye]
 - [ ] The system a piece needs, and every new display, has a row in `src/game/systemsList.js`. Switched off, the piece stays as scenery. *(ours)* [check: systems, works, by eye]
 - [ ] Something to find always comes with a way to use it: if a setting would hide that way, it gives way and the editor says so. *(ours)* [check: wardrobe]
 - [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Lad can press E to sit, and whether a bed can be slept in is a setting. [check: furniture]
