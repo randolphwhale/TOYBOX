@@ -11,7 +11,7 @@ const wear = { hat: ['helmet', '#8f9db5'], top: ['longcoat', '#3a62d8'], bottom:
 export default {
   garments: {
     top: { // one long plain coat; the collar is the top of the same shape
-      longcoat: garment('Long coat', ['#3a62d8'], (P, [c], b) => { put(P, K.loft([...wide([[-0.19, 0.29, 0.285], [-0.155, 0.345, 0.335], [0, 0.345, 0.33], [0.16, 0.3, 0.285], [0.29, 0.215, 0.205]], b), [0.36, 0.165, 0.16], [0.42, 0.21, 0.2], [0.455, 0.18, 0.17]], { seg: 13, rings: 7 }), c, P.J.spine); sleeves(P, c, 1.14); }),
+      longcoat: garment('Long coat', ['#3a62d8'], (P, [c], b) => { put(P, K.loft([...wide([[-0.19, 0.29, 0.285], [-0.155, 0.345, 0.335], [0, 0.345, 0.33], [0.16, 0.3, 0.285], [0.29, 0.215, 0.205]], b), [0.36, 0.165, 0.16], [0.42, 0.21, 0.2], [0.455, 0.18, 0.17]], { seg: 13, rings: 7 }), c, P.J.spine); sleeves(P, c, 1.14); }, { over: 2 }),
     },
     hat: { // round helmet with a soft brim, and a red knob
       helmet: garment('Watch helmet', ['#8f9db5', '#ee3f45'], (P, [c, knob]) => { put(P, K.merge([K.tint(K.loft([[-0.02, 0.38, 0.37], [-0.045, 0.5, 0.49], [0.01, 0.515, 0.505], [0.07, 0.425, 0.415], [0.2, 0.4, 0.39], [0.33, 0.29, 0.285], [0.4, 0.07, 0.07]], { seg: 14, rings: 6 }), () => c), K.tint(K.place(K.ball(0.09, 0.09, 0.09, 8), { p: [0, 0.45, 0] }), () => knob)]), K.mat('#ffffff', { vertexColors: true }), hatAt(P)); }, { hides: ['top', 'fringe'] }),

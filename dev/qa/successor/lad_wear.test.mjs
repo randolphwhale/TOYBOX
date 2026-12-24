@@ -20,6 +20,23 @@ for (const slot of SLOTS) for (const id in WARDROBE[slot]) {
 ok('every garment goes on and comes off without a trace', !wrong.length, wrong.join()); ok('no shape loses its colours', !black.length, black.join()); ok('nobody gets much heavier than Lad himself', !heavy.length, heavy.join() || `${own} at most x1.15`);
 for (const k in OUTFITS) pm.setOutfit({ wear: OUTFITS[k] }); ok('outfits follow each other', !errs.length, errs[0]);
 
+{ // every top with every bottom: nothing comes through. Seen from all round, a loose top hides the trousers down to its hem and a tucked one stays
+  // behind the bib. A new garment that fails here needs `over` (wardrobe/parts.js), or another shape
+  const ray = new THREE.Raycaster(), T = Object.keys(WARDROBE.top), through = [], blind = [], o = new THREE.Vector3(), d = new THREE.Vector3();
+  const body = () => { const l = []; pm.torso.updateWorldMatrix(true, true); pm.torso.traverseVisible((m) => { if (m.isMesh && !(pm.wearParts.hands || []).includes(m)) l.push(m); }); return l; };
+  const views = []; for (let y = -0.12; y <= 0.42; y += 0.045) for (let a = 0; a < 24; a++) { const t = (a + 0.5) / 24 * Math.PI * 2; if (Math.abs(Math.sin(t)) < 0.75) views.push([y, t]); } // not through the arms
+  const cast = (l, only) => views.map(([y, t]) => { pm.torso.localToWorld(o.set(Math.sin(t) * 2, y, Math.cos(t) * 2)); pm.torso.localToWorld(d.set(0, y, 0)); ray.set(o, d.sub(o).normalize()); const h = ray.intersectObjects(l.filter(only), false)[0]; return h ? h.distance : 9; });
+  for (const b of Object.keys(WARDROBE.bottom)) for (const t of T) {
+    const [C1, C2] = ['#ff0000', '#00ff00'], fit = WARDROBE.top[t], isB = (m) => m.material.color.getHex() === 0x00ff00;
+    pm.setOutfit({ wear: { top: [t], bottom: [b, C2], neck: null } }); if (OWN.bottom[0] === b) continue; // his own shorts are part of the model
+    const l = body(), B = cast(l, isB), A = cast(l, (m) => !isB(m)); if (!l.some(isB)) { blind.push(b); continue; }
+    const hem = Math.min(...views.filter((v, i) => A[i] < 9 && A[i] < B[i]).map((v) => v[0])); let k = 0;
+    if (fit.over) views.forEach(([y], i) => { if (y > hem + 0.07 && B[i] < A[i] - 0.004) k++; });
+    else if (views.some(([y], i) => y > 0.09 && B[i] < 9)) views.forEach(([y], i) => { if (y > 0 && y < 0.1 && A[i] < B[i] - 0.004) k++; }); // it has a bib
+    if (k) through.push(`${t} + ${b}: ${k}`);
+  }
+  pm.setOutfit(null); ok('every top goes with all trousers: nothing comes through', !through.length && !blind.length, through.join(', ') + blind.join()); }
+
 { // sleeves end at the wrist however far he bends
   pm.setOutfit({ wear: { top: ['longcoat'], bottom: ['bibdungarees'] } }); const far = [];
   for (const b of [0, 1, 2.5]) for (const s of [0.7, 1, 1.8]) for (const [kind, i] of [['arm', 0], ['arm', 1], ['leg', 0]]) { const L = pm.limbs[kind][i]; L.set(b, s); for (const w of L.worn || []) { const p = w.mesh.geometry.attributes.position, v = new THREE.Vector3(); let d = 9; for (let j = 0; j < p.count; j++) d = Math.min(d, v.fromBufferAttribute(p, j).distanceTo(L.end.position)); if (d > 0.14) far.push(`${kind} ${b} ${s}: ${d.toFixed(2)}`); } }

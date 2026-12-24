@@ -13,11 +13,11 @@ export default {
   garments: {
     top: { // one plain woolly shape: round shoulders, a soft rolled neck, a hem that hugs the hips
       cardigan: garment('Cardigan', [PURPLE], (P, [c], b) => {
-        put(P, K.shadeBelow(K.loft([...wide([[-0.05, 0.28, 0.27], [-0.015, 0.34, 0.325], [0.08, 0.342, 0.327], [0.2, 0.295, 0.28], [0.31, 0.22, 0.21]], b), [0.36, 0.17, 0.165], [0.4, 0.2, 0.195], [0.44, 0.15, 0.145]], { seg: 13, rings: 6 }), -0.1, 0.12, 0.84), c, P.J.spine); sleeves(P, c, 1.2);
-      }),
+        put(P, K.shadeBelow(K.loft([...wide([[-0.05, 0.305, 0.29], [-0.015, 0.34, 0.325], [0.08, 0.342, 0.327], [0.2, 0.295, 0.28], [0.31, 0.22, 0.21]], b), [0.36, 0.17, 0.165], [0.4, 0.2, 0.195], [0.44, 0.15, 0.145]], { seg: 13, rings: 6 }), -0.1, 0.12, 0.84), c, P.J.spine); sleeves(P, c, 1.2);
+      }, { over: 1 }),
     },
     bottom: { // a plain bell with tights under it
-      skirt: garment('Skirt', [GREEN, '#f3ead8'], (P, [c, tights], b) => { put(P, K.loft(wide([[-0.185, 0.27, 0.26], [-0.18, 0.385, 0.37], [-0.08, 0.335, 0.32], [0.02, 0.27, 0.255]], b), { seg: 13, rings: 3 }), c, P.J.hips); legs(P, tights); }),
+      skirt: garment('Skirt', [GREEN, '#f3ead8'], (P, [c, tights], b) => { put(P, K.loft(wide(P.over > 1 ? [[-0.215, 0.27, 0.26], [-0.21, 0.375, 0.36], [-0.165, 0.31, 0.3], [-0.05, 0.29, 0.275], [0.02, 0.25, 0.235]] : [[-0.185, 0.27, 0.26], [-0.18, 0.385, 0.37], [-0.08, 0.335, 0.32], [0.02, 0.27, 0.255]], b), { seg: 13, rings: 3 }), c, P.J.hips); legs(P, tights); }),
     },
     face: { // two fat rims that meet over the nose; no lenses, so the eyes stay clear
       roundglasses: garment('Round glasses', ['#5b3192'], (P, [c]) => {
