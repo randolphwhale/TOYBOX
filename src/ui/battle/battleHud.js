@@ -87,7 +87,7 @@ export function createBattleHud() {
     }
     const bar = elp.querySelector('.btl-hp'); bar.className = 'btl-hp ' + hpClass(f);
     bar.querySelector('u').style.width = (f * 100).toFixed(1) + '%'; bar.querySelector('s').style.width = (f * 100).toFixed(1) + '%';
-    elp.querySelector('.hpt').textContent = mine ? `${Math.max(0, Math.ceil(p.hp))} / ${p.maxHp} HP` : `${Math.ceil(f * 100)}%`;
+    elp.querySelector('.hpt').textContent = mine ? `${Math.max(0, Math.ceil(p.hp))} / ${p.maxHp} `.trim() : `${Math.ceil(f * 100)}%`;
   }
   H.update = (v) => {
     H.view = v; if (!H.ok || !H.root) return;

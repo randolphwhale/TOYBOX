@@ -29,6 +29,7 @@
 //   document.body[data-ui-modal] lists open ids, [data-ui-pointer] is set while a pointer modal is open (cursor CSS).
 // FX-input: a blocking modal opening releases every held key (input/keyState.js), so a key held into a panel and let go inside it
 // (where the panel may eat its keyup) can never keep the hero walking after the panel closes. Keys pressed while it is open count.
+import { mirror, units } from '../ui/handheld/mirror.js';
 import { releaseAll as releaseKeys } from './keyState.js';
 const hasDoc = () => typeof document !== 'undefined' && !!document.addEventListener && !document.__qaStub;
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
@@ -194,35 +195,31 @@ const cooldownLeft = () => { const w = COOLDOWN - (now() - userUnlockT); return 
 
 // ------------------------------------------------------------------ "Click to resume" chip
 const HINT_CSS = `
-.tb-resume{position:fixed;inset:0;z-index:95;pointer-events:auto;cursor:pointer;background:radial-gradient(ellipse at 50% 60%,transparent 40%,rgba(10,8,30,.28) 100%);animation:tbResIn .18s ease-out both}
-.tb-resume .chip{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:11px 20px 11px 14px;border-radius:999px;background:rgba(24,20,48,.86);color:#fff;font:800 16px var(--font,system-ui,sans-serif);box-shadow:0 6px 0 rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.3);white-space:nowrap;backdrop-filter:blur(4px)}
-.tb-resume .chip i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#5ce28a;color:#173;font-style:normal;font-size:15px;animation:tbResPulse 1.3s ease-in-out infinite}
-.tb-resume .chip small{font-weight:700;font-size:12.5px;opacity:.72}
-.tb-resume .chip kbd{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;margin:0 1px;border-radius:6px;background:rgba(255,255,255,.18);font:900 11px var(--font,system-ui);color:#fff}
+.tb-resume{position:fixed;inset:0;z-index:95;pointer-events:auto;cursor:pointer;color:#5b3a2b;--hh:veil #1c2450 .3}
+.tb-resume .chip{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8u;padding:7u 15u 11u;font-size:18u;white-space:nowrap;--hh:card #fffaf0 paper 9}
+.tb-resume .chip i{width:20u;height:20u;--hh:badge leaf}
 .tb-resume.shake .chip{animation:tbResShake .32s ease}
-@keyframes tbResIn{from{opacity:0}to{opacity:1}}
-@keyframes tbResPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 @keyframes tbResShake{0%,100%{transform:translate(-50%,-50%)}25%{transform:translate(calc(-50% - 7px),-50%)}75%{transform:translate(calc(-50% + 7px),-50%)}}
 body[data-ui-pointer] canvas{cursor:default !important}
 `;
 let cssDone = false;
-function ensureCss() { if (cssDone || !hasDoc()) return; cssDone = true; const s = document.createElement('style'); s.id = 'tb-uistack-css'; s.textContent = HINT_CSS; document.head.append(s); }
+function ensureCss() { if (cssDone || !hasDoc()) return; cssDone = true; const s = document.createElement('style'); s.id = 'tb-uistack-css'; s.textContent = units(HINT_CSS); document.head.append(s); }
 function showHint() {
   if (!hasDoc() || hint) return;
   ensureCss();
   const el = document.createElement('div'); el.className = 'tb-resume'; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Click to resume');
-  el.innerHTML = '<div class="chip"><i>▶</i><span>Click to resume</span><small>or any key · <kbd>Esc</kbd> menu</small></div>';
-  const host = document.getElementById('ui') || document.body; host.append(el);
+  el.innerHTML = '<div class="chip"><i></i><span>Click to resume</span></div>';
+  const host = document.getElementById('ui') || document.body; host.append(el); let drawn = null; if (!document.__qaStub && el.getBoundingClientRect) try { drawn = mirror(el); } catch (e) {}
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); resumeFromHint(); });
   el.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   // pointer:false: the chip itself must be able to grab the pointer (wantsPointer() gates requestLock)
   const h = openModal('resume', { pointer: false, block: true, pause: true, el, back: () => { removeHint(); call('pause', 'hint'); }, close: () => removeHint() });
   el.style.pointerEvents = 'auto';
-  hint = { el, entry: h.entry, handle: h };
+  hint = { el, drawn, entry: h.entry, handle: h };
 }
 function removeHint() {
   const H = hint; if (!H) return; hint = null;
-  try { H.el.remove(); } catch (e) {}
+  try { H.drawn?.stop(); H.el.remove(); } catch (e) {}
   if (stack.includes(H.entry)) drop(H.entry, true);
 }
 function resumeFromHint() {

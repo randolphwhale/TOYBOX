@@ -427,9 +427,6 @@ button.tb-stat:active { transform: translateY(1px); }
 #ui:has(> :is(.pause:not(.tb-hidden), .bk-root)) .hud { opacity: 0; }
 .hud kbd.tb-key { background: #fff; color: #2a3252; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
 .hud kbd.tb-key.tb-key-empty { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.6); }
-/* the level's day, time and weather (Sky settings): one quiet line, parts divided by a rule */
-.hud-sky { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; padding: 6px 4px; border-radius: 6px; background: rgba(28, 36, 62, 0.62); color: #fff; font: 700 15px/1.2 var(--font); white-space: nowrap; }
-.hud-sky span { padding: 0 12px; font-variant-numeric: tabular-nums; } .hud-sky span + span { border-left: 1px solid rgba(255, 255, 255, 0.28); }
 .hud-day { position: absolute; top: 24%; left: 0; right: 0; display: grid; justify-items: center; pointer-events: none; }
 @keyframes hudDay { 0% { opacity: 0; transform: translateY(8px); } 14%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 /* top-left: hearts + counters */
@@ -495,8 +492,8 @@ button.tb-stat:active { transform: translateY(1px); }
 .pause-card { position: absolute; cursor: default; }
 #ui .pause-b { position: absolute; border: 0; padding: 0; margin: 0; opacity: 0; cursor: pointer; }
 /* P3 lazy chunks: "Getting play mode ready..." pill while assets/play.js (or a level's parts) load (src/App.js waitPill) */
-.tb-loadpill { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 999px; background: rgba(20, 40, 60, 0.6); color: #fff; font: 600 15px system-ui, sans-serif; pointer-events: none; animation: tb-loadpill-in 0.18s ease-out; }
-.tb-loadpill::before { content: ''; width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; animation: tb-loadpill-spin 0.8s linear infinite; }
+.tb-loadpill { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 9px; background: #fffaf0; color: #5b3a2b; font: 600 15px system-ui, sans-serif; pointer-events: none; animation: tb-loadpill-in 0.18s ease-out; }
+.tb-loadpill::before { content: ''; width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid #ecd8ae; border-top-color: #17a398; animation: tb-loadpill-spin 0.8s linear infinite; }
 /* a tab whose build has left the site (src/main.js) */
 .tb-stale { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 9999; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; max-width: min(620px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 18px; background: #26305a; color: #fff; font: 700 15px/1.35 var(--font, system-ui, sans-serif); box-shadow: 0 8px 24px rgba(20, 30, 60, 0.35); }
 .tb-stale[hidden] { display: none; }
