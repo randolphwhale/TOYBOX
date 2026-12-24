@@ -98,7 +98,8 @@ export function bendModel(root,shape,scale){
    a.fromArray(p.position);b.fromArray(q.position);if(a.distanceToSquared(b)<.0025)return false;
    m.copy(a).add(b).multiplyScalar(.5);const err=bend(shape,m,u).distanceTo(bend(shape,a,new V()).add(bend(shape,b,new V())).multiplyScalar(.5));
    if(err>.025)return true;
-   m.copy(a).lerp(b,.25);return bend(shape,m,u).distanceTo(bend(shape,a,new V()).multiplyScalar(.75).add(bend(shape,b,new V()).multiplyScalar(.25)))>.025;
+   // a quarter from either end: the triangle on the other side reads this edge backwards, and has to agree
+   const A=bend(shape,a,new V()),B=bend(shape,b,new V()),off=t=>bend(shape,m.copy(a).lerp(b,t),u).distanceTo(m.copy(A).lerp(B,t))>.025;return off(.25)||off(.75);
   };
   const out={};for(const k of names)out[k]=[];
   const emit=v=>{for(const k of names)out[k].push(...v[k])};
