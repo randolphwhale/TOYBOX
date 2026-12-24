@@ -36,7 +36,7 @@ function build() {
   const cnt = el('cnt'), cntF = el('f', 'span'), cntW = el('w', 'span'); cnt.append(cntF, cntW);
   const warn = el('warn'); warn.textContent = 'Bandit behind you!';
   const fl = el('fl'), sl = el('sl'), dk = el('dk'), hint = el('hint');
-  root.append(vig, ...marks, tb, ret, cnt, warn, sl, dk, hint, fl); mirror(root);
+  root.append(vig, ...marks, tb, ret, cnt, warn, sl, dk, hint, fl); mirror(root, { hud: true });
   const host = () => doc.getElementById('ui') || doc.body;
   let last = {}, lastT = 0, timer = null;
   const set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v); } };

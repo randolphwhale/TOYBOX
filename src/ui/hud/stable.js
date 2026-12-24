@@ -10,7 +10,7 @@ const CSS = `
 .w6st .card{position:absolute;left:8u;top:44u;display:none} .w6st .card.on{display:block} .w6st .card *{--hh-text:bare} .w6st .nm{font-weight:800;font-size:18u} .w6st .nm small{display:none} .w6st .hs{display:flex;gap:2u;margin:4u 0}
 .w6st .h{position:relative;width:18u;height:17u;font-size:17u;color:#a99bb8} .w6st .h i{position:absolute;left:0;top:0;overflow:hidden;color:#d1335b;font-style:normal;height:20u;width:var(--f,0%)}
 .w6st .pk{display:flex;flex-direction:column;gap:2u;font-size:15u} .w6st .pk span{display:none} .w6st .pk span.on{display:block;color:#e6ffc9} .w6st .cos{display:none !important}
-.w6st .roster{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#5b3a2b;padding:14u 24u 15u;display:none;width:min(320u,94vw);--hh:sheet orange leaves 0} .w6st .roster.on{display:block} .w6st .roster b{display:block;text-align:center;font-weight:800;font-size:21u;margin-bottom:6u}
+.w6st .roster{--u:var(--u0);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#5b3a2b;padding:14u 24u 15u;display:none;width:min(320u,94vw);--hh:sheet orange leaves 0} .w6st .roster.on{display:block} .w6st .roster b{display:block;text-align:center;font-weight:800;font-size:21u;margin-bottom:6u}
 .w6st .row{display:flex;align-items:center;gap:8u;padding:6u 2u 8u;font-size:17u;--hh:line} .w6st .row .l{flex:1} .w6st .row .hs{margin:0} .w6st .row .h{color:#e6cfa4} .w6st .row .x{font-size:14u;color:#8f6d5b} .w6st .row.empty{color:#a48a78;font-size:15u} .w6st .tip{text-align:center;font-size:14u;color:#8f6d5b;margin-top:7u}
 .w6st .wh{position:absolute;right:12u;bottom:60u;width:44u;height:44u;display:none;align-items:center;justify-content:center;--hh-v:var(--pv,1);--hh:ring gold} .w6st .wh.on{display:flex} .w6st .wh span{font-size:13u;color:#5b3a2b}
 .w6st .race{position:absolute;left:50%;top:9u;transform:translateX(-50%);font-size:19u;display:none;gap:14u;align-items:center;white-space:nowrap} .w6st .race.on{display:flex} .w6st .race *{--hh-text:bare} .w6st .race em{font-style:normal;font-size:17u} .w6st .race .t{min-width:60u;text-align:center;font-weight:800;font-size:23u}
@@ -33,7 +33,7 @@ function build() {
   card.append(nm, hs, pk, cos);
   const roster = el('roster'); const wh = el('wh'), whS = el('', 'span'); wh.append(whS);
   const race = el('race'), fl = el('fl'), held = el('held');
-  root.append(card, roster, wh, race, fl, held); mirror(root);
+  root.append(card, roster, wh, race, fl, held); mirror(root, { hud: true });
   const host = () => doc.getElementById('ui') || doc.body;
   let last = {}, lastT = 0, timer = null;
   const set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v); } };

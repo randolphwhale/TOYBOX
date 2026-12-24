@@ -32,7 +32,7 @@ export class AthleticsHud {
     this.card = el('div', 'ath-card off'); this.tab = el('div', 'ath-tab off'); this.sb = el('div', 'ath-sb off');
     this.ban = el('div', 'ath-ban'); this.banB = el('b'); this.banS = el('small'); this.ban.append(this.banB, this.banS);
     root.append(this.card, this.tab, this.sb, this.ban);
-    (document.getElementById('ui') || document.body).appendChild(root); this.drawn = mirror(root);
+    (document.getElementById('ui') || document.body).appendChild(root); this.drawn = mirror(root, { hud: true });
     this.sig = { card: '', tab: '', sb: '' }; this.banId = -1;
   }
   update(s, dt) {

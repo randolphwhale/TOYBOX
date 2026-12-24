@@ -71,7 +71,7 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
       if (lass && p && parent === J.spine && p.z > 0.15) mesh.position.z += 0.03 - CUT.front; // buttons and badges sit on her front
       if (lass && !p && (parent === J.spine || parent === J.hips)) { // the same clothes, fitted to her figure; a long coat or a robe hangs like her skirt and takes its place
         const y0 = parent === J.spine ? 0.02 : 0; figure(geo, y0); if (slot === 'bottom' && P.over > 1 && hangs(geo, y0)) geo.scale(0.94, 1, 0.94); if (y0 && slot === 'bottom') { geo.scale(1.06, 1, 1.06); const q = geo.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, q.getZ(i) + 0.03 * Math.min(1, Math.max(0, q.getZ(i) / 0.08))); } // a bib stays over the shirt
-        if (hangs(geo, y0)) { lets.push(pm.cloth.hang(mesh, y0)); if (slot === 'bottom') { pm.cloth.lapMat = m; lets.push(() => { pm.cloth.lapMat = null; }); } if (slot === 'top') { if (pm.skirt.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); } } }
+        if (slot === 'bottom' && hangs(geo, y0) && pm.cloth.drapes.some((d) => objs.includes(d.mesh)) && pm.cloth.under(mesh, y0)) mesh.visible = false; else if (hangs(geo, y0)) { lets.push(pm.cloth.hang(mesh, y0)); if (slot === 'bottom') { pm.cloth.lapMat = m; lets.push(() => { pm.cloth.lapMat = null; }); } if (slot === 'top') { if (pm.skirt.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); } } }
       }
       return mesh;
     },

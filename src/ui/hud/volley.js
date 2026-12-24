@@ -32,7 +32,7 @@ export class VolleyHud {
     top.append(sb);
     this.ban = el('div', 'vb-ban'); this.banB = el('b'); this.banS = el('small'); this.ban.append(this.banB, this.banS);
     root.append(top, this.hint, this.ban);
-    (document.getElementById('ui') || document.body).appendChild(root); this.drawn = mirror(root);
+    (document.getElementById('ui') || document.body).appendChild(root); this.drawn = mirror(root, { hud: true });
     this.sig = ''; this.banSig = null; this.last = { me: 0, op: 0 };
   }
   update(c, dt) {

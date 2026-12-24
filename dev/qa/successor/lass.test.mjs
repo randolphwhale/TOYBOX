@@ -60,5 +60,7 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
   lass.setOutfit(null); const p = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null }, go = (state) => { p.state = state; p.stateTime = 0; for (let i = 0; i < 60; i++) { lass.update(1 / 60, p); p.stateTime += 1 / 60; } return lass.lap.filter((o) => o.visible).length; };
   const a = go('idle'), b = go('crouch'), c = go('idle'); lass.setOutfit({ wear: { bottom: ['shorts'] } }); const d = go('crouch'); lass.setOutfit(null); go('idle');
   ok('her skirt lies over her legs when she crouches, and trousers do not', a === 0 && b === 2 && c === 0 && d === 0, [a, b, c, d].join()); }
+{ const hung = (top) => { lass.setOutfit({ wear: { top: [top], bottom: ['skirt'] } }); return lass.cloth.drapes.filter((d) => d.mesh !== lass.skirt).map((d) => +(d.air > 0)).join(''); }, got = ['robe', 'smock', 'longcoat', 'tee'].map(hung).join(); lass.setOutfit(null);
+  ok('a skirt under a robe is out of sight, a smock or a long coat keeps clear of the skirt under it, and her own skirt is as before', !lass.cloth.drapes[0].air && got === '0,10,10,0', got); }
 ok('no errors', !errs.length, errs.slice(0, 3).join(' | '));
 log(bad ? `\n${bad} of ${n} FAILED` : `\nAll ${n} checks passed.`); process.exit(bad ? 1 : 0);

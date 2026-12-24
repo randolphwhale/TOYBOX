@@ -55,7 +55,7 @@ function buildHeroUI() {
   const bn = E(d, 'div', 'bn'), g = E(d, 'div', 'g'), tx = E(d, 'div'), bk = E(d, 'div', 'bk');
   bn.append(g, tx, bk);
   const pr = E(d, 'div', 'pr');
-  pr.classList.add('hh-keep'); root.append(bn, pr); mirror(root);
+  pr.classList.add('hh-keep'); root.append(bn, pr); mirror(root, { hud: true });
   let bnT = 0, lastT = 0, timer = null, lastPr = null, fl = null;
   const host = () => d.getElementById('ui') || d.body;
   const mount = () => { const h = host(); if (h && root.parentNode !== h) h.appendChild(root); lastT = Date.now(); if (!timer) timer = setInterval(() => { if (Date.now() - lastT > 700) api.hide(); }, 400); };

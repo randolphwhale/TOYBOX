@@ -7,6 +7,7 @@ import { widgetHTML, placeStyle, testVar, cssColor, SIZE_K } from './widgets.js'
 import { mdIconSVG, fmtClock } from '../../packs/heads/mode.js';
 import { mirror } from '../handheld/mirror.js';
 import { HudLayout } from '../hud/layout.js';
+import { hudScale } from '../handheld/pane.js';
 
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement && !document.__qaStub && !!document.body;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,8 +41,13 @@ export function createModeHud(ctx, M) {
     if (!top && pl.top > box.t - 6) return { ...pl, top: Math.round(box.t - 6) };
     return pl;
   }
+  // the lettering itself is made larger or smaller (--s), so that it stays sharp
+  function put(w, pl, size) {
+    const key = `${pl.left}|${pl.top}|${pl.tf}`; if (key === w.place) return; const tf = pl.tf.replace(/ scale.*/, '');
+    w.place = key; Object.assign(w.el.style, { left: pl.left + 'px', top: pl.top + 'px', transform: tf, transformOrigin: pl.origin }); w.el.style.setProperty('--tf', tf); w.el.style.setProperty('--s', SIZE_K[size] || 1);
+  }
   function syncWidgets(W, H, k, force) {
-    let res = null;
+    let res = null; const corner = [];
     for (const e of M.hudParts) {
       let w = widgets.get(e);
       if (!w) { const el = document.createElement('div'); el.className = 'md-w'; root.append(el); w = { el, key: null, type: e.part.type, place: '' }; widgets.set(e, w); }
@@ -61,10 +67,17 @@ export function createModeHud(ctx, M) {
         if (bump) { w.el.classList.remove('bump'); void w.el.offsetWidth; w.el.classList.add('bump'); }
       }
       let pl = placeStyle(s, W, H, k); const an = s.anchor || 'tc';
-      if (an === 'tl' || an === 'tr' || an === 'bl' || an === 'br') { if (!res) { try { res = HudLayout.reserved(W, H); } catch (err) { res = []; } } pl = keepOut(pl, an, res); }
-      // the lettering itself is made larger or smaller (--s), so that it stays sharp
-      const key = `${pl.left}|${pl.top}|${pl.tf}`;
-      if (key !== w.place) { w.place = key; Object.assign(w.el.style, { left: pl.left + 'px', top: pl.top + 'px', transform: pl.tf, transformOrigin: pl.origin }); w.el.style.setProperty('--tf', pl.tf.replace(/ scale.*/, '')); w.el.style.transform = pl.tf.replace(/ scale.*/, ''); w.el.style.setProperty('--s', SIZE_K[s.size] || 1); }
+      if (an === 'tl' || an === 'tr' || an === 'bl' || an === 'br') { if (!res) { try { res = HudLayout.reserved(W, H); } catch (err) { res = []; } } corner.push({ w, an, size: s.size, was: pl.top, pl: keepOut(pl, an, res) }); continue; }
+      put(w, pl, s.size);
+    }
+    // the ones under a corner widget that moved out of the way make room for it, with the space between them as the maker left it
+    for (const an of new Set(corner.map((c) => c.an))) {
+      const dir = an[0] === 't' ? 1 : -1, list = corner.filter((c) => c.an === an).sort((a, b) => (a.was - b.was) * dir);
+      list.forEach((c, i) => {
+        const p = list[i - 1], moved = p ? p.pl.top - p.was : 0;
+        if (moved && (p.pl.top - c.pl.top) * dir + p.w.el.offsetHeight > -4) c.pl = { ...c.pl, top: c.was + moved };
+        put(c.w, c.pl, c.size);
+      });
     }
     if (reach && (force || (tick = (tick + 1) % 20) === 1)) { let h = 0; for (const [e, w] of widgets) if ((e.spec().anchor || 'tc') === 'tc' && w.el.style.display !== 'none' && w.type !== 'md_hud_message') { const b = w.el.offsetTop + w.el.offsetHeight; if (b < H * 0.4) h = Math.max(h, b); } if (h !== reachH) { reachH = h; reach.style.height = Math.max(0, h - 12) + 'px'; } }
     for (const [e, w] of widgets) if (!M.hudParts.has(e)) { w.el.remove(); widgets.delete(e); }
@@ -92,7 +105,7 @@ export function createModeHud(ctx, M) {
   const cam = () => ctx.camera?.camera || null;
   const api = {
     frame(dt) {
-      const W = innerWidth, H = innerHeight; const k = Math.max(0.6, Math.min(1.6, Math.min(W / 1280, H / 720)));
+      const k = Math.max(0.6, Math.min(1.6, Math.min(innerWidth / 1280, innerHeight / 720))), z = hudScale(), W = innerWidth / z, H = innerHeight / z; // Settings > HUD size enlarges everything in here, so places are given in its own units
       syncWidgets(W, H, k, W !== lastW || H !== lastH); lastW = W; lastH = H;
       syncAuto();
       if (banT > 0) { banT -= dt; if (banT <= 0) banner.classList.remove('on'); }

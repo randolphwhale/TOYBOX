@@ -15,7 +15,7 @@ const CSS = `
 .w7pl .lean{display:flex;align-items:center;gap:4u;margin-top:4u} .w7pl .lean>span{width:10u;height:10u;--hh-text:none;--hh:badge leaf} .w7pl .lean>span:last-child{--hh:badge orange} .w7pl .lean .m{position:relative;flex:1;height:5u;--hh:sunk #ecd8ae 3} .w7pl .lean .m b{position:absolute;top:-3u;width:8u;height:11u;left:calc(var(--k,50%) - 4u);--hh:btn gold 4}
 .w7pl .st{margin-top:4u;font-size:14u;color:#c4283f}
 .w7pl .eggs{display:flex;gap:5u;align-items:center;font-size:15u;color:#fff} .w7pl .eggs>span{--hh-text:bare} .w7pl .eggs>span:first-child{display:none} .w7pl .egg{position:relative;width:24u;height:28u;--hh:egg var(--c1) var(--c2)} .w7pl .egg.hot{animation:w7plwob .35s infinite alternate} .w7pl .egg .o{display:none} .w7pl .egg .w{position:absolute;left:0;right:0;bottom:-6u;height:6u;--hh:sunk #ecd8ae 3} .w7pl .egg .w i{display:block;height:100%;width:var(--k);--hh:plain orange 3}
-.w7pl .roster{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#5b3a2b;padding:14u 24u 14u;display:none;width:min(330u,94vw);--hh:sheet pink hearts 0} .w7pl .roster.on{display:block} .w7pl .roster>b{display:block;text-align:center;font-weight:800;font-size:21u;margin-bottom:6u}
+.w7pl .roster{--u:var(--u0);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#5b3a2b;padding:14u 24u 14u;display:none;width:min(330u,94vw);--hh:sheet pink hearts 0} .w7pl .roster.on{display:block} .w7pl .roster>b{display:block;text-align:center;font-weight:800;font-size:21u;margin-bottom:6u}
 .w7pl .row{display:flex;align-items:center;gap:7u;padding:4u 2u 6u;font-size:16u;--hh:line} .w7pl .row .k{width:20u;height:21u;display:flex;align-items:center;justify-content:center;font-size:15u;padding-bottom:2u;color:#fff;--hh:key} .w7pl .row.on .k{--hh:btn red 6} .w7pl .row .l{flex:1} .w7pl .row .x{font-size:14u;color:#8f6d5b} .w7pl .row .f{font-size:14u;color:#8f6d5b} .w7pl .row .f.blaze{color:#c4541a} .w7pl .row .f.bloom{color:#2c7a2a} .w7pl .row.empty{color:#a48a78;font-size:15u;min-height:31u} .w7pl .tip{text-align:center;font-size:14u;margin-top:7u}
 .w7pl .ban{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6u;opacity:0;transition:opacity .3s} .w7pl .ban.on{opacity:1} .w7pl .ban h2{margin:0;font-size:34u;font-weight:800;--hh-text:bare} .w7pl .ban p{margin:0;font-size:17u;color:#5b3a2b;padding:5u 14u 9u;--hh:strip var(--c)}
 .w7pl .fl{position:absolute;inset:0;background:radial-gradient(circle,#fff 0%,#fff8 50%,#fff0 80%);opacity:0;transition:opacity .45s} .w7pl .fl.on{opacity:.85;transition:none}
@@ -33,7 +33,7 @@ function build() {
   const root = el('w7pl');
   const cards = el('cards'), eggs = el('eggs'), roster = el('roster'), ban = el('ban'), fl = el('fl hh-keep'), msg = el('msg');
   const bh = el('', 'h2'), bp = el('', 'p'); ban.append(bh, bp);
-  root.append(fl, cards, roster, ban, msg); mirror(root);
+  root.append(fl, cards, roster, ban, msg); mirror(root, { hud: true });
   const host = () => doc.getElementById('ui') || doc.body;
   let last = {}, lastT = 0, timer = null;
   const cardEls = new Map();

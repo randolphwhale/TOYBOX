@@ -19,7 +19,7 @@ const CSS = `
 .w6sc .status{color:#fff;font-size:16u;opacity:0;transition:opacity .3s;display:flex;gap:11u;align-items:center} .w6sc .status *{--hh-text:bare} .w6sc .status.on{opacity:1} .w6sc .status em{font-style:normal;font-weight:800;color:#ffe08a} .w6sc .status .dots{display:flex;gap:2u} .w6sc .status .dots i{width:9u;height:9u;--hh:hollow} .w6sc .status .dots i.on{--hh:badge gold} .w6sc .status .dots i.warn{--hh:badge red}
 .w6scpow{position:absolute;left:50%;bottom:34u;transform:translateX(-50%);width:min(200u,60vw);opacity:0;transition:opacity .15s} .w6scpow.on{opacity:1} .w6scpow .bar{height:16u;--hh:sunk #ecd8ae 8} .w6scpow .bar i{display:block;height:100%;width:100%;transform-origin:left;--hh:plain orange 8} .w6scpow .lbl{color:#fff;text-align:center;font-size:15u;margin-top:5u;white-space:nowrap;--hh-text:bare}
 .w6scpop{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6u;opacity:0;color:#fff} .w6scpop.on{animation:w6scpop var(--d,1.8s) ease-out forwards} .w6scpop b{font-weight:800;font-size:42u;white-space:nowrap;--hh-text:bare} .w6scpop i{font-style:normal;font-size:17u;color:#5b3a2b;padding:5u 14u 9u;--hh:strip var(--pc)} .w6scpop i:empty{display:none} @keyframes w6scpop{0%{opacity:0;transform:translate(-50%,-90%)}12%,82%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-70%)}}
-.w6scfin{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);opacity:0;transition:opacity .35s} .w6scfin.on{opacity:1} .w6scfin .pan{padding:16u 26u 18u;text-align:center;--hh:sheet violet stars 0} .w6scfin h2{margin:0 0 5u;font-size:21u;font-weight:800} .w6scfin .big{font-size:42u;font-weight:800} .w6scfin .sub{font-size:15u;color:#8f6d5b;margin-top:4u} .w6scfin .nb{color:#d1335b;font-size:17u;font-weight:800;margin-top:5u} .w6scfin .w6sc{position:static;transform:none;margin:8u auto 0} .w6scfin .w6sc .card{opacity:1;padding:4u;--hh:none}
+.w6scfin{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);opacity:0;transition:opacity .35s} .w6scfin.on{opacity:1} .w6scfin .pan{--u:var(--u0);padding:16u 26u 18u;text-align:center;--hh:sheet violet stars 0} .w6scfin h2{margin:0 0 5u;font-size:21u;font-weight:800} .w6scfin .big{font-size:42u;font-weight:800} .w6scfin .sub{font-size:15u;color:#8f6d5b;margin-top:4u} .w6scfin .nb{color:#d1335b;font-size:17u;font-weight:800;margin-top:5u} .w6scfin .w6sc{position:static;transform:none;margin:8u auto 0} .w6scfin .w6sc .card{opacity:1;padding:4u;--hh:none}
 `;
 const NOOP = { render() {}, power() {}, pop() {}, final() {}, hide() {}, get mounted() { return false; } };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -62,7 +62,7 @@ function build() {
   const pop = el('w6scpop'), popB = el('', 'b'), popI = el('', 'i'); pop.append(popB, popI);
   const fin = el('w6scfin');
   let sig = '', statusSig = '', finT = null, powOn = false;
-  const all = el('w6scall'); all.append(root, pow, pop, fin); mirror(all);
+  const all = el('w6scall'); all.append(root, pow, pop, fin); mirror(all, { hud: true });
   const host = () => doc.getElementById('ui') || doc.body;
   const mount = () => { const h = host(); if (h && all.parentNode !== h) h.appendChild(all); };
   return {

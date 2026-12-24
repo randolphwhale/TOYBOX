@@ -50,7 +50,7 @@ const CSS = `
 .w7sa .chip{position:relative;display:flex;align-items:center;gap:5u;font-size:19u;--hh-text:bare} .w7sa .chip.zero{display:none} .w7sa .chip>*{--hh-text:bare}
 .w7sa .chip svg{flex:none;width:22u;height:22u} .w7sa .chip em{font-style:normal;font-size:16u;color:#ffc62e} .w7sa .chip.pop{animation:w7sapop .3s ease-out}
 .w7sa .near{position:absolute;left:50%;top:62%;transform:translateX(-50%)}
-.w7sa .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560u,96vw);max-height:96vh;pointer-events:auto;padding:12u 20u 14u;display:flex;flex-direction:column;color:#5b3a2b;--hh:sheet orange leaves 0}
+.w7sa .panel{--u:var(--u0);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560u,96vw);max-height:96vh;pointer-events:auto;padding:12u 20u 14u;display:flex;flex-direction:column;color:#5b3a2b;--hh:sheet orange leaves 0}
 .w7sa .ph{display:flex;align-items:center;gap:8u;font-weight:800;font-size:22u} .w7sa .ph svg{width:26u;height:26u} .w7sa .ph .x{margin-left:auto;cursor:pointer;width:24u;height:25u;display:flex;align-items:center;justify-content:center;font-size:16u;padding-bottom:3u;--hh:btn #f3dfb6 7}
 .w7sa .tabs{display:flex;gap:3u;margin:8u 0 7u;--hh:line} .w7sa .tab{cursor:pointer;flex:1 1 auto;text-align:center;font-size:15u;height:26u;padding:8u 8u 0;color:#fff;position:relative;--hh:tab var(--c)} .w7sa .tab.on{padding-top:5u;font-weight:800;--hh:tab var(--c) on} .w7sa .tab small{display:none}
 .w7sa .tab.ready:not(.on)::after{content:none}
@@ -86,7 +86,7 @@ function build() {
   const panel = el('panel'); panel.style.display = 'none';
   const bb = el('bb'); bb.style.display = 'none';
   const fl = el('fl');
-  root.append(strip, near, panel, bb, fl); mirror(root);
+  root.append(strip, near, panel, bb, fl); mirror(root, { hud: true });
   // chips
   const chipEls = new Map();
   const mkChip = (id, big) => { const c = el('chip' + (big ? ' big' : '')); c.innerHTML = (ICONS[id] || ICONS.bag) + '<span>0</span>'; const n = c.querySelector('span'); const em = el('', 'em'); em.style.display = 'none'; c.append(em); chipEls.set(id, { c, n, em, last: -1, g: 0 }); return c; };

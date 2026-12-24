@@ -8,7 +8,7 @@ let inst = null;
 const CSS = `
 /* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
 .w7ga{position:absolute;inset:0;pointer-events:none;z-index:32;color:#fff} .w7ga *{box-sizing:border-box} .w7ga button{border:0;background:none;padding:0;cursor:pointer}
-.w7ga .pn{position:absolute;right:8u;top:50%;transform:translateY(-50%);width:min(276u,60vw);max-height:98vh;color:#5b3a2b;padding:13u 18u 14u;display:none;pointer-events:auto;--hh:sheet orange dots 0} .w7ga .pn.on{display:block}
+.w7ga .pn{--u:var(--u0);position:absolute;right:8u;top:50%;transform:translateY(-50%);width:min(276u,60vw);max-height:98vh;color:#5b3a2b;padding:13u 18u 14u;display:none;pointer-events:auto;--hh:sheet orange dots 0} .w7ga .pn.on{display:block}
 .w7ga .hd{display:flex;align-items:center;gap:7u;margin-bottom:6u} .w7ga .hd i{display:none} .w7ga .hd b{flex:1;font-weight:800;font-size:21u;white-space:nowrap;overflow:hidden} .w7ga .hd button{pointer-events:auto;width:24u;height:25u;font-size:15u;padding-bottom:3u;--hh:btn #f3dfb6 7}
 .w7ga .rw{display:flex;align-items:center;gap:5u;padding:2u 5u 5u;margin:1u 0;cursor:pointer;--hh:card #fffaf0 paper 7} .w7ga .rw.sel{--hh:card #ffe8a8 paper 7 | chosen gold 7} .w7ga .rw .k{width:52u;font-size:15u;color:#8f6d5b} .w7ga .rw .ar{width:20u;height:20u;font-size:12u;color:#1f9d90;visibility:hidden} .w7ga .rw.sel .ar{visibility:visible;color:#d1335b}
 .w7ga .rw .v{flex:1;font-size:17u;display:flex;align-items:center;justify-content:center;gap:5u;min-width:0} .w7ga .rw .v span{white-space:nowrap;overflow:hidden} .w7ga .rw .sw{width:15u;height:15u;flex:none;background:none !important;--hh:badge var(--c)} .w7ga .rw .n{font-size:13u;color:#8f6d5b;text-align:right} .w7ga .rw .n .lk{display:none}
@@ -36,7 +36,7 @@ function build() {
   const ch = el('ch'), chN = el('', 'b'), chE = el('', 'small'), ng = el('ng'), ngI = el('', 'i'), ks = el('ks');
   ng.append(ngI); ch.append(chN, chE, ng, ks);
   const hl = el('hl'), fl = el('fl');
-  root.append(pn, ch, hl, fl); mirror(root);
+  root.append(pn, ch, hl, fl); mirror(root, { hud: true });
   let sys = null;
   pn.addEventListener('click', (ev) => {
     const t = ev.target; if (!sys) return;

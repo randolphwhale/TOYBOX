@@ -23,7 +23,7 @@ export function modsHud(ctx) {
   if (!doc.getElementById('w6mods-style')) { const st = doc.createElement('style'); st.id = 'w6mods-style'; st.textContent = units(CSS); doc.head?.appendChild(st); }
   const root = doc.createElement('div'); root.className = 'w6mods';
   const strip = doc.createElement('div'); strip.className = 'strip'; root.append(strip);
-  (doc.getElementById('ui') || doc.body).appendChild(root); const drawn = mirror(root);
+  (doc.getElementById('ui') || doc.body).appendChild(root); const drawn = mirror(root, { hud: true });
   const nums = []; let sig = ''; let fresh = null;
   const offs = [];
   const render = () => {

@@ -139,6 +139,16 @@ try {
       const [mid, top, clock] = await ev(() => { const r = document.querySelector('.hud-toast').getBoundingClientRect(), c = document.querySelector('.hud-timer').getBoundingClientRect(); return [(r.left + r.right) / 2, r.top, c.bottom]; }); assert.ok(Math.abs(mid - 640) < 8 && top > clock && top < clock + 90, `size ${z}: its middle is at ${mid}, ${top - clock} below the clock`);
     }
   });
+  await test('a maker\'s own counters and clock: on the screen at every HUD size, apart, and no message on them', async () => {
+    const hud = (type, y, anchor, label) => [type, [0, 3, -4], [1, 1, 1], { anchor, x: anchor === 'tl' ? 12 : anchor === 'tr' ? -12 : 0, y, label }];
+    await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [3, 1, 3]], hud('md_hud_counter', 12, 'tl', 'One'), hud('md_hud_counter', 64, 'tl', 'Two'), hud('md_hud_counter', 12, 'tr', 'Three'), hud('md_hud_timer', 12, 'tc', 'Clock')]);
+    for (const [w, h, z] of [[1280, 720, 1.3], [1280, 720, 0.8], [800, 600, 1.3], [1280, 720, 1]]) {
+      await pg.setViewport({ width: w, height: h }); await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); app.hud.clearToasts(); app.hud.toast('A long message about the golden key you found', 9000, 'good'); }, z); await sleep(1400);
+      const bad = await ev(() => { const own = [...document.querySelectorAll('.md-w')].map((e) => e.getBoundingClientRect()), all = [...own, ...[...document.querySelectorAll('.hud-toast:not(.out),.hud-hearts')].map((e) => e.getBoundingClientRect())], out = own.length === 4 ? [] : ['only ' + own.length];
+        own.forEach((a, i) => { if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push('off the screen ' + i); all.forEach((b, j) => { if (j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) out.push(i + ' on ' + j); }); }); return out; });
+      assert.deepEqual(bad, [], `${w}x${h} at ${z}`);
+    }
+  });
   assert.deepEqual(errors, []);
 } catch (e) { offenders.push(String(e.stack || e).slice(0, 400)); }
 await close(); finish({ name: 'handheldUi', status: offenders.length ? 'FAIL' : 'PASS', summary: `${n} checks`, metrics: { checks: n }, offenders, notes: [] });

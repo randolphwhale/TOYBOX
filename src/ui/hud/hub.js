@@ -29,7 +29,7 @@ export function hubUI() {
   if (inst && inst.wrap.isConnected) return inst;
   css();
   const wrap = el('w7hub'); const pr = el('pr'); const trip = el('trip');
-  wrap.append(pr, trip); root().append(wrap); mirror(wrap);
+  wrap.append(pr, trip); root().append(wrap); mirror(wrap, { hud: true });
   let lastKey = '';
   inst = {
     wrap,

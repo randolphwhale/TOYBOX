@@ -2,6 +2,7 @@
 // pixels, in our lettering and with the shared finish. The page elements stay where they are and keep doing all the work (mouse, focus,
 // scrolling, screen readers); they are invisible, and what they say and hold is drawn on one canvas behind them.
 // A part that is drawn by itself (a Pane in it) takes the class hh-keep: it is left as it is.
+//   hud: a play display, which follows Settings > HUD size (a sheet inside it that should not: --u:var(--u0))
 //   const m = mirror(root, { hud }) -> { pane, paint(), dirty(), stop() }        root: the element that fills the screen
 // In the style sheet of the screen:
 //   sizes      var(--u) is one unit (pane.js): font-size: calc(var(--u) * 18) is size 1 of the lettering. grid('hh') helpers: units() below: 12u
@@ -113,9 +114,9 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
   if (typeof MutationObserver === 'undefined') return { pane: null, paint() {}, dirty() {}, stop() {} }; // no page to draw (node checks)
   setup(); const pane = new Pane('hh-mirrored', hud); root.classList.add('hh-mirror'); root.prepend(pane.el);
   let raf = 0, stopped = false, lively = false, need = true, last = 0, tick = -1, hot = null, down = null, G = null; const dirty = () => { need = true; };
-  const units = () => { G = grid(hud); if (root._u !== G.u) { root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } root.classList.toggle('tight', G.W < 560); }; units();
+  const units = () => { G = grid(pane.hud = hud && !root.closest('.hud') ? 'own' : hud); if (root._u !== G.u) { root.style.setProperty('--u0', grid().u + 'px'); root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } root.classList.toggle('tight', G.W < 560); }; units();
   const paint = () => {
-    if (stopped || !root.isConnected) return; units(); last = performance.now(); need = false; lively = !!back; const base = root.getBoundingClientRect(), z = hud ? base.width / (root.offsetWidth || base.width) : 1, u = G.u * z, ox = base.left + G.ox * z, oy = base.top + G.oy * z, k = calm() ? 0 : Math.floor(last / 260), still = calm();
+    if (stopped || !root.isConnected) return; units(); last = performance.now(); need = false; lively = !!back; const base = root.getBoundingClientRect(), z = pane.hud === true ? base.width / (root.offsetWidth || base.width) : 1, u = G.u * z, ox = base.left + G.ox * z, oy = base.top + G.oy * z, k = calm() ? 0 : Math.floor(last / 260), still = calm();
     const box = (r) => { const x = Math.round((r.left - ox) / u), y = Math.round((r.top - oy) / u); return { x, y, w: Math.round((r.right - ox) / u) - x, h: Math.round((r.bottom - oy) / u) - y }; };
     pane.el.style.left = G.ox + 'px'; pane.el.style.top = G.oy + 'px'; pane.redraw();
     let any = !!back; // a page with nothing to show leaves nothing over the game
@@ -152,7 +153,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
     const see = any ? '' : 'hidden'; if (pane.el.style.visibility !== see) pane.el.style.visibility = see;
   };
   const loop = (now) => {
-    if (stopped) return; raf = requestAnimationFrame(loop); if (!root.isConnected || !root.getClientRects().length) return; const G2 = grid(hud); if (G2 !== G || G2.key !== root._k) { root._k = G2.key; units(); need = true; }
+    if (stopped) return; raf = requestAnimationFrame(loop); if (!root.isConnected || !root.getClientRects().length) return; const G2 = grid(pane.hud); if (G2 !== G || G2.key !== root._k) { root._k = G2.key; units(); need = true; }
     if (!need) { const t = Math.floor(now / (calm() ? 600 : 260)); if (t !== tick) { tick = t; if (lively || document.activeElement?.tagName === 'INPUT') need = true; } } if (!need && now - last > 30 && root.querySelector('canvas[data-live]')) need = true; if (!need && now - last > 30 && root.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target !== pane.el)) need = true; if (need) paint();
   };
   const over = (e) => { const t = e.target.closest?.('button,[data-nav]'); if (t !== hot) { hot = t; dirty(); } }, press = (e) => { down = e.type === 'pointerdown' ? e.target.closest?.('button') : null; dirty(); };
