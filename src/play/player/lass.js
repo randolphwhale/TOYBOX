@@ -1,9 +1,10 @@
 // Lass: Lad's friend, on Lad's own skeleton. The same head, face, arms, boots and moves; these are the only things that differ:
 //   her hair    a full fringe and long hair to the middle of her back (hairParts), which hangs and swings (Fall)
 //   her body    Lad's bean with a waist, hips and a soft bust (figure)
-//   her skirt   in the colour of his shorts, with the same shorts and light tights under it (skirt), lifted by her legs (Drape)
+//   her skirt   in the colour of his shorts, over bare legs and the plain black shorts everyone has on underneath (skirt), lifted by her legs (Drape)
 // ladkit.js builds her when the model says `who: 'lass'`; ladwear.js passes every garment through the same figure, so one set of clothes fits both.
 import * as THREE from 'three';
+import { hatShell, quickShell, tuckHair } from '../../successor/models/wardrobe/fit.js';
 import { onHead } from './ladHair.js';
 
 const V3 = THREE.Vector3, RAD = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -16,7 +17,7 @@ const back = (y) => 1 - 0.34 * step(-0.06, 0.08, y) * (1 - step(0.24, 0.38, y));
 const bust = (x, y, z) => { const r = Math.hypot(x, z) || 1, f = z / r; return f <= 0 ? 0 : BUST[2] * Math.exp(-(((y - BUST[0]) / BUST[1]) ** 2)) * step(0, 1, f); };
 export const SLIM = { arm: 0.76, hand: 0.87, foot: 0.86 }; // her sleeves, mittens and boots beside his; every garment for them follows
 export const TAILS = 0.45; // her scarf's ends are short enough to stay under her hair
-export const TIGHTS = 0xfff3e2; // between the skirt and her boots
+export const UNDER = 0x2b2b36; // the shorts underneath
 // Then a slice comes out of the middle of her: front and back (and her two sides) move towards each other, so each outline keeps its exact shape
 export const CUT = { x: 0.013, front: 0.036, back: 0.032 };
 const slice = (v, c, w) => v - Math.sign(v) * c * step(0, w, Math.abs(v)), held = (y) => 1 - step(0.3, 0.4, y); // none at her neck
@@ -125,15 +126,15 @@ export class Fall extends Soft {
   }
 }
 // a skirt, a coat or a robe hangs from the hips and opens wherever a leg pushes it. lift[i]: the angle at each of BINS directions round her
-const BINS = 24;
+const BINS = 24, BEADS = 5, LEGS = BINS + 6, SIZE = LEGS + 2 * BEADS * 3; // after the two boots: points down each leg, hip to ankle
 export class Drape extends Soft {
-  constructor(m, y0 = 0) { super(m, 1.5); this.y0 = y0; this.was = new Float32Array(BINS + 6); this.long = this.fold = this.rear = 0; for (let i = 1; i < this.p.length; i += 3) this.long = Math.max(this.long, HINGE - y0 - this.p[i]); }
-  set(lift, fold = 0, rear = 0) { // the angles, then where the tops of the two boots are: cloth never passes through them. fold: her legs are tucked up, and it lies close over them; rear: over her seat as well
-    let moved = Math.abs(fold - this.fold) + Math.abs(rear - this.rear) > 3e-3; for (let i = 0; i < BINS + 6; i++) if (Math.abs(lift[i] - this.was[i]) > 3e-3) moved = true; if (!moved) return; this.was.set(lift); this.fold = fold; this.rear = rear;
+  constructor(m, y0 = 0) { super(m, 1.5); this.y0 = y0; this.was = new Float32Array(SIZE); this.long = this.right = this.left = this.rear = 0; for (let i = 1; i < this.p.length; i += 3) this.long = Math.max(this.long, HINGE - y0 - this.p[i]); }
+  set(lift, right = 0, left = 0, rear = 0) { // the angles, then where the tops of the two boots are: cloth never passes through them. right, left: that leg is tucked up, and it lies close over it; rear: over her seat as well
+    let moved = Math.abs(right - this.right) + Math.abs(left - this.left) + Math.abs(rear - this.rear) > 3e-3; for (let i = 0; i < SIZE; i++) if (Math.abs(lift[i] - this.was[i]) > 3e-3) moved = true; if (!moved) return; this.was.set(lift); this.right = right; this.left = left; this.rear = rear;
     const { p, n } = this, P = this.mesh.geometry.attributes.position.array, N = this.mesh.geometry.attributes.normal.array, top = HINGE - this.y0;
     for (let i = 0; i < p.length; i += 3) {
       const y = p[i + 1] - top; if (y >= 0) { P[i] = p[i]; P[i + 1] = p[i + 1]; P[i + 2] = p[i + 2]; N[i] = n[i]; N[i + 1] = n[i + 1]; N[i + 2] = n[i + 2]; continue; }
-      const r = Math.hypot(p[i], p[i + 2]) || 1e-6, dx = p[i] / r, dz = p[i + 2] / r, f = (Math.atan2(dx, dz) / (Math.PI * 2) + 1) * BINS, k = Math.floor(f), u = f - k;
+      const r = Math.hypot(p[i], p[i + 2]) || 1e-6, dx = p[i] / r, dz = p[i + 2] / r, fold = right + (left - right) * step(-0.3, 0.3, dx), f = (Math.atan2(dx, dz) / (Math.PI * 2) + 1) * BINS, k = Math.floor(f), u = f - k;
       const a = (lift[k % BINS] * (1 - u) + lift[(k + 1) % BINS] * u) * step(0, -0.09, y), c = Math.cos(a), s = Math.sin(a), q = (r - HINGE_R) * (1 - fold * TUCK * Math.max(rear, step(-0.5, 0.1, dz))), out = HINGE_R + q * c - y * s;
       P[i] = dx * out; P[i + 2] = dz * out; P[i + 1] = top + y * c + q * s;
       const nr = n[i] * dx + n[i + 2] * dz, tx = n[i] - nr * dx, tz = n[i + 2] - nr * dz, r1 = nr * c - n[i + 1] * s; N[i] = tx + r1 * dx; N[i + 2] = tz + r1 * dz; N[i + 1] = n[i + 1] * c + nr * s;
@@ -141,19 +142,43 @@ export class Drape extends Soft {
         const ex = P[i] - lift[b], ey = P[i + 1] + this.y0 - lift[b + 1], ez = P[i + 2] - lift[b + 2], d = ex * ex + ey * ey + ez * ez; if (d >= SHAFT * SHAFT) continue;
         const e = ex * dx + ez * dz, go = (1 - fold) * (Math.sqrt(e * e + SHAFT * SHAFT - d) - e) * step(0.01, -0.02, y) * (1 - step(0.32, 0.36, Math.hypot(lift[b], lift[b + 2])) * step(-0.07, -0.03, lift[b + 1])); P[i] += dx * go; P[i + 2] += dz * go; // straight out from her middle
       }
+      const over = step(0.15, 0.5, a); if (!over || fold > 0.99) continue; const ny = Math.sin(REST + a), nr1 = Math.cos(REST + a), nx = dx * nr1, nz = dz * nr1; // away from her, whichever side of the cloth this is // cloth thrown up by a knee lies on that leg
+      for (let b = LEGS; b < SIZE; b += 3) {
+        const ex = P[i] - lift[b], ey = P[i + 1] + this.y0 - lift[b + 1], ez = P[i + 2] - lift[b + 2], d = ex * ex + ey * ey + ez * ez; if (d >= LEG * LEG) continue;
+        const e = ex * nx + ey * ny + ez * nz, go = (1 - fold) * over * (Math.sqrt(e * e + LEG * LEG - d) - e); P[i] += nx * go; P[i + 1] += ny * go; P[i + 2] += nz * go;
+      }
     }
     this.done();
   }
 }
 const TUCK = 0.85; // how close the front of the skirt lies when her legs are folded
-const SHAFT = 0.17; // a boot's top and a little air
+const SHAFT = 0.17, LEG = 0.115; // a boot's top, a leg, and a little air
 const HINGE = 0.035, HINGE_R = 0.225 * LEAN - 0.022, REST = Math.atan2(0.326 * LEAN - 0.022 - HINGE_R, 0.1 + HINGE); // how far the bell stands out by itself
 
+const TUCKED = new Map(); // hat -> her hair's points under it
 const _q = new THREE.Quaternion(), _a = new V3();
 // moves her hair and whatever hangs from her hips; PlayerModel calls it once a frame when the pose is final
 export class LassCloth {
-  constructor(pm, S) { this.pm = pm; this.S = S; this.falls = []; this.drapes = []; this.lift = new Float32Array(BINS + 6).fill(-9, BINS); this.x = this.vx = this.z = this.vz = this.open = this.fold = 0; }
+  constructor(pm, S) { this.pm = pm; this.S = S; this.falls = []; this.drapes = []; this.lift = new Float32Array(SIZE).fill(-9, BINS); this.x = this.vx = this.z = this.vz = this.open = 0; this.fold = [0, 0]; }
   hang(m, y0 = 0) { const d = new Drape(m, y0); d.set(this.lift); this.drapes.push(d); return () => { this.drapes = this.drapes.filter((o) => o !== d); }; }
+  // press her hair in under a hat that was made for a shorter cut (hat: its group on her head, null: as it was). Worked out once per hat
+  tuck(hat, key) {
+    const f = this.falls.find((o) => o.mesh === this.pm.hair.pressed[0]); f.free ||= f.p; let p = f.free;
+    if (hat && hat.children.length) {
+      if (!TUCKED.has(key)) {
+        const m = f.mesh, parts = []; hat.updateWorldMatrix(true, true); m.updateWorldMatrix(true, false); const inv = hat.matrixWorld.clone().invert();
+        hat.traverseVisible((o) => { if (o.isMesh && !o.material.transparent) parts.push({ geo: o.geometry, matrix: inv.clone().multiply(o.matrixWorld) }); });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(f.free.slice(), 3)); g.setIndex(m.geometry.index); const at = tuckHair(g, inv.clone().multiply(m.matrixWorld), quickShell(hatShell(parts))); const q = Float32Array.from(at.attributes.position.array), o = f.free;
+        for (let i = 0; i < q.length; i += 3) { // never into her head: a hat that sits high on it leaves the hair below as it was
+          const r = Math.hypot(q[i], q[i + 2]), r0 = Math.hypot(o[i], o[i + 2]); if (r >= r0 - 1e-6) continue; const front = step(0.02, 0.14, o[i + 2]), k0 = 1 - (1 - r / r0) * (1 - front); q[i] = o[i] * k0; q[i + 1] = o[i + 1]; q[i + 2] = o[i + 2] * k0; if (o[i + 1] < HANG) continue; // her fringe lies close enough already
+          const n = Math.min(1, Math.abs(q[i + 1]) / 0.37), least = Math.min(r0, 1.035 * Math.sqrt(1 - n * n) / Math.hypot(o[i] / r0 / (q[i + 1] < 0 ? 0.43 : 0.4), o[i + 2] / r0 / 0.37)); if (r0 * k0 < least) { q[i] = o[i] * least / r0; q[i + 2] = o[i + 2] * least / r0; }
+        }
+        TUCKED.set(key, q);
+      }
+      p = TUCKED.get(key);
+    }
+    if (p !== f.p) { f.p = p; f.mesh.geometry.attributes.position.array.set(p); f.x += 1; f.set(f.x - 1, f.z, f.l, f.r); }
+  }
   raised() { // how far each arm is up, 0 to 1: [on her left (+x), on her right]
     const { arms, limbs } = this.pm, up = arms.map((a, i) => step(0.03, 0.13, _a.copy(limbs.arm[i].end.position).applyQuaternion(a.quaternion).y / this.S)); return arms[0].position.x > 0 ? up : [up[1], up[0]];
   }
@@ -173,6 +198,7 @@ export class LassCloth {
     for (let i = 0; i < 2; i++) {
       const limb = pm.limbs.leg[i], hip = pm.legs[i];
       _a.set(0, 0.015 * S, 0.03 * S).applyQuaternion(limb.end.quaternion).add(limb.end.position).applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S).toArray(L, BINS + i * 3);
+      for (let n = 0; n < BEADS; n++) { const j = Math.round((n + 0.6) / BEADS * (limb.cy.length - 1)); _a.set(0, limb.cy[j], limb.cz[j]).applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S).toArray(L, LEGS + (i * BEADS + n) * 3); }
       for (const [at, fat] of [[0.4, 0.09], [0.75, 0.1], [1, 0.11], [2, 0.14], [3, 0.12]]) { // thigh, knee, ankle, the boot and its instep
         const j = Math.round(Math.min(1, at) * (limb.cy.length - 1)); if (at > 1) _a.set(0, -0.03 * S, (at > 2 ? 0.09 : 0.02) * S).applyQuaternion(limb.end.quaternion).add(limb.end.position); else _a.set(0, limb.cy[j], limb.cz[j]); _a.applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S);
         for (let b = 0; b < BINS; b++) {
@@ -185,10 +211,10 @@ export class LassCloth {
     }
     // both knees up (crouching, crawling, a ground pound, a seat): there is no room for a bell round her boots, so it settles over her thighs
     const knee = (i) => { const l = pm.limbs.leg[i], j = (l.cy.length - 1) >> 1; return _a.set(0, l.cy[j], l.cz[j]).applyQuaternion(pm.legs[i].quaternion).add(pm.legs[i].position).sub(pm.torso.position).applyQuaternion(_q).y / S; };
-    const up = p.state === 'crouch' ? 1 : step(-0.065, -0.03, Math.min(knee(0), knee(1))); this.fold += (up - this.fold) * (1 - Math.exp(-dt / 0.05)); const F = this.fold < 0.01 ? 0 : this.fold;
-    if (F) for (let b = 0; b < BINS; b++) L[b] = L[b] * (1 - F) + clamp(L[b], -0.3, 0.25) * F;
-    for (const o of pm.lap) o.visible = F > 0.3 && pm.skirt.visible;
+    const k0 = knee(0), k1 = knee(1), both = p.state === 'crouch' ? 1 : step(-0.065, -0.03, Math.min(k0, k1)), F = [k0, k1].map((k, i) => { const up = Math.max(both, step(0.0, 0.05, k)), v = this.fold[i] += (up - this.fold[i]) * (1 - Math.exp(-dt / 0.05)); return v < 0.01 ? 0 : v; }); // or one knee, very high
+    if (F[0] || F[1]) for (let b = 0; b < BINS; b++) { const f = F[0] + (F[1] - F[0]) * step(-0.3, 0.3, Math.sin(b / BINS * Math.PI * 2)); L[b] = L[b] * (1 - f) + clamp(L[b], -0.3, 0.25) * f; }
+    pm.lap.forEach((o, i) => { o.visible = F[i] > 0.3 && (pm.skirt.visible || !!this.lapMat); o.material = this.lapMat || pm.skirt.material; }); // lapMat: of another skirt
     const a = L[0], z = L[BINS - 1]; let prev = z; for (let b = 0; b < BINS; b++) { const c = L[b], nx = b === BINS - 1 ? a : L[b + 1]; L[b] = Math.max(c, (prev + nx) / 2); prev = c; } // cloth stretches between two lifted places
-    for (const d of this.drapes) if (d.mesh.visible) d.set(L, F, step(0.6, 0.95, pm.torso.rotation.x));
+    for (const d of this.drapes) if (d.mesh.visible) d.set(L, F[0], F[1], step(0.6, 0.95, pm.torso.rotation.x));
   }
 }

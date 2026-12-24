@@ -47,7 +47,7 @@ export class RulesHud {
     // checklist
     this.rows.forEach((r, i) => {
       const o = O.list[i]; if (!o) return; const L = r.last; r.txt = typeof O.text === 'function' ? O.text(i) : o.label || o.type;
-      const done = r.done = !!O.done?.(i); if (L.done !== done) { if (L.done === false && done) { this.expand(4); const left = O.list.filter((x, j) => !x.quest && !O.done?.(j)).length; if (left > 0) { try { ctx.hud?.toast?.('Goal complete!', 1800, 'good'); } catch (e) {} } } L.done = done; }
+      const done = r.done = !!O.done?.(i); if (L.done !== done) { if (L.done === false && done) this.expand(4); L.done = done; } // the message that names it comes from systems/objectives.js
       r.count = o.type === 'survive' ? (done ? '' : `${Math.max(0, o.count - o.n)}s`) : o.type === 'race' ? (done ? '' : `${o.n}/${o.count}`) : o.count > 1 ? `${o.n}/${o.count}` : '';
       if (L.ct !== r.count) { if (L.ct !== undefined && o.n > (L.n ?? 0) && o.type !== 'survive') this.expand(); L.ct = r.count; L.n = o.n; }
       r.part = o.count > 1 && o.type !== 'reach_goal' ? Math.round((O.progress?.(i) ?? 0) * 60) / 60 : -1; r.show = !o.quest;

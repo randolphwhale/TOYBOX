@@ -6,14 +6,26 @@ import * as THREE from 'three';
 const GAP = 0.02, v = new THREE.Vector3(), w = new THREE.Vector3();
 export function hatShell(parts) { // parts: [{ geo, matrix (to hat space) }]
   const T = []; for (const { geo, matrix } of parts) { const p = geo.attributes.position, ix = geo.index, n = ix ? ix.count : p.count, q = []; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(matrix); q.push([v.x, v.y, v.z]); } for (let i = 0; i < n; i += 3) T.push([0, 1, 2].map((k) => q[ix ? ix.getX(i + k) : i + k])); }
-  return T.map(([a, b, c]) => ({ a, b, c, lo: Math.min(a[1], b[1], c[1]), hi: Math.max(a[1], b[1], c[1]) })).filter((t) => t.hi - t.lo > 1e-6);
+  const list = T.map(([a, b, c]) => ({ a, b, c, lo: Math.min(a[1], b[1], c[1]), hi: Math.max(a[1], b[1], c[1]) })).filter((t) => t.hi - t.lo > 1e-6);
+  let lo = Infinity, hi = -Infinity; for (const t of list) { lo = Math.min(lo, t.lo); hi = Math.max(hi, t.hi); } // by height, so that only the triangles at a point's height are asked
+  const rows = Array.from({ length: ROWS }, () => []), k = ROWS / (hi - lo || 1), row = (y) => Math.min(ROWS - 1, Math.floor((y - lo) * k));
+  for (const t of list) for (let i = row(t.lo); i <= row(t.hi); i++) rows[i].push(t); return Object.assign(list, { at: (y) => (y < lo || y > hi ? [] : rows[row(y)]) });
 }
+const ROWS = 48;
 // the hat's outside, seen from its middle line at height y in the direction (dx, dz): the furthest it reaches, or -1 where there is no hat
 function reach(shell, y, dx, dz) {
-  let far = -1; for (const t of shell) { if (y < t.lo || y > t.hi) continue;
+  if (shell.grid) { const a = Math.round((Math.atan2(dx, dz) / (Math.PI * 2) + 1) * AROUND) % AROUND, i = Math.floor((y - shell.y0) / shell.dy); return i < 0 || i >= UP ? -1 : shell.grid[i * AROUND + a]; }
+  let far = -1; for (const t of shell.at(y)) { if (y < t.lo || y > t.hi) continue;
     const s = []; for (const [p, q] of [[t.a, t.b], [t.b, t.c], [t.c, t.a]]) { if ((p[1] <= y) === (q[1] <= y)) continue; const k = (y - p[1]) / (q[1] - p[1]); s.push([p[0] + (q[0] - p[0]) * k, p[2] + (q[2] - p[2]) * k]); } if (s.length < 2) continue;
     const [p, q] = s, a = p[0] * dz - p[1] * dx, b = q[0] * dz - q[1] * dx; if ((a < 0) === (b < 0)) continue; const k = a / (a - b), r = (p[0] + (q[0] - p[0]) * k) * dx + (p[1] + (q[1] - p[1]) * k) * dz; if (r > far) far = r; }
   return far;
+}
+// the same, looked up in a table: exact enough to press hair in, and quick enough to do while playing
+const AROUND = 72, UP = 64;
+export function quickShell(shell) {
+  let y0 = Infinity, y1 = -Infinity; for (const t of shell) { y0 = Math.min(y0, t.lo); y1 = Math.max(y1, t.hi); } const dy = (y1 - y0) / UP || 1, grid = new Float32Array(UP * AROUND);
+  for (let i = 0; i < UP; i++) for (let a = 0; a < AROUND; a++) { const g = a / AROUND * Math.PI * 2; grid[i * AROUND + a] = reach(shell, y0 + (i + 0.5) * dy, Math.sin(g), Math.cos(g)); }
+  return { grid, y0, dy };
 }
 export function poke(p, shell, gap = 0) { const r = Math.hypot(p.x, p.z); if (r < 0.05) return 0; const far = reach(shell, p.y, p.x / r, p.z / r); return far < 0 ? 0 : r - (far - gap); }
 export function tuckHair(geo, toHat, shell) {

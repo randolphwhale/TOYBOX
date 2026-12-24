@@ -7,7 +7,7 @@ import { openApp, DIST, opt, sleep, finish, log } from '../lib.mjs';
 const shots = opt('shots', null); if (shots) mkdirSync(shots, { recursive: true });
 const { pg, errors, close } = await openApp(opt('dist', DIST), { width: 1280, height: 720 });
 const offenders = []; let n = 0; const ev = (f, a) => pg.evaluate(f, a), shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` });
-const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 300)}`); log('  FAIL', name, e.message); } };
+const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 700)}`); log('  FAIL', name, e.message); } };
 const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(100)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
 const tap = async (k) => { await pg.keyboard.press(k); await sleep(220); };
 const talk = (o) => ev((x) => { const h = app.world.ctx._npcHub, e = h.inter[0]; h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: x.say, emote: 'happy', choices: x.choices?.map((label) => ({ label, end: true })) }] }, e); h.dlg.shown = 999; }, o);
@@ -20,7 +20,9 @@ const drawings = () => ev(() => {
   });
 });
 const check = async (what, least) => {
-  const list = await drawings(), [w, h] = await ev(() => [innerWidth, innerHeight]); assert.ok(list.length >= least, `${what}: ${list.length} drawings`);
+  // a part that is still sliding to its place lies between two pixels until it stops: give it three seconds, then it has to be on the grid
+  let list = await drawings(); for (const t = Date.now(); list.some((d) => d.size && d.grid >= 0.6) && Date.now() - t < 3000; ) { await sleep(150); list = await drawings(); }
+  const [w, h] = await ev(() => [innerWidth, innerHeight]); assert.ok(list.length >= least, `${what}: ${list.length} drawings`);
   for (const d of list) {
     assert.ok(d.ink, `${what}: ${d.of} is empty`); assert.ok(d.l > -4 && d.t > -4 && d.r < w + 4 && d.b < h + 4, `${what}: ${d.of} leaves the screen ${JSON.stringify(d)}`);
     if (d.size) { assert.ok(Math.abs(d.k - Math.round(d.k)) < 0.01 && d.k <= d.size + 0.01, `${what}: ${d.of} pixels ${d.k} against ${d.size}`); if (d.k > d.size - 0.01) assert.ok(d.grid < 0.6, `${what}: ${d.of} is ${d.grid} screen pixels off the grid`); } else assert.ok(Math.abs(d.k - 1) < 0.01, `${what}: ${d.of} is enlarged in Console (${d.k})`);
@@ -52,7 +54,8 @@ try {
     assert.equal(await mood('happy'), 'smile'); await until(() => !!document.querySelector('.hn-bubble.emote.smile')); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000);
   });
   await test('the flag stays under what a neighbour calls out', async () => {
-    await ev(() => { const h = app.world.ctx._npcHub; h.closePanel?.(); h.near.bubble = 'Fresh buns!'; h.near.bubbleT = 9; }); await until(() => { const l = [...document.querySelectorAll('.hn-bubble')].filter((b) => b.style.display !== 'none'), f = l.find((b) => b.classList.contains('prompt')), n = l.find((b) => b.classList.contains('say')); return f && n && n.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 12; });
+    await ev(() => { const h = app.world.ctx._npcHub; h.closePanel?.(); h.near.bubble = 'Fresh buns!'; h.near.bubbleT = 9; }); await until(() => { const l = [...document.querySelectorAll('.hn-bubble')].filter((b) => b.style.display !== 'none'), f = l.find((b) => b.classList.contains('prompt')), n = l.find((b) => b.classList.contains('say')); return f && n && n.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 12; }).catch(async (e) => { // seen to fail once in some seventy runs: say what was on the screen
+      throw new Error('no flag under the words: ' + JSON.stringify(await ev(() => { const h = app.world.ctx._npcHub, e = app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); return { near: !!h.near, panel: h.panel?.kind, bubble: e.bubble, left: e.bubbleT, feels: e.emoteKind, away: e.pos.distanceTo(app.world.player.pos), pause: app.pause.visible, shown: [...document.querySelectorAll('.hn-bubble')].map((b) => [b.className, b.style.display, b.textContent, b.getBoundingClientRect().top, b.getBoundingClientRect().bottom]) }; }))); });
     await ev(() => { const e = app.world.ctx._npcHub.near; e.bubble = null; e.bubbleT = 0; });
   });
   await test('text no letter of ours covers is still shown', async () => {
@@ -113,6 +116,27 @@ try {
     for (const look of ['console', 'handheld', 'console']) {
       await ev((l) => { app.exitPlay(); app._lookPref = l; app.resize(); app.enterPlay(); }, look); await until(() => app.mode === 'play' && !!app.world?.player && document.querySelector('.hud-hearts').getAttribute('aria-label') === '3 of 3 hearts'); await sleep(1200);
       assert.ok((await cream()) > 0.1, `${look}: three full hearts are drawn full (${await cream()})`);
+    }
+  });
+  const level = async (parts, settings = {}) => { await ev(([list, s]) => { app.exitPlay(); app._lookPref = 'handheld'; app.store.load({ version: 1, name: 'T', settings: { sky: 'day', ...s }, parts: list.map(([type, pos, scale = [1, 1, 1], props = {}], i) => ({ id: 'q' + i, type, pos, rot: 0, yaw: 0, scale, props })) }); app.enterPlay(); }, [parts, settings]); await until(() => app.mode === 'play' && !!app.world?.player); await sleep(800); };
+  await test('a controller opens the Noticeboard and gets out of it again', async () => {
+    await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [3, 1, 3]], ['village_noticeboard', [0, 0, 1.3]]]);
+    const push = async (b) => { for (const v of [true, false]) { await ev(([i, on]) => { window.__pad.buttons[i] = { pressed: on, value: +on }; }, [b, v]); await sleep(300); } }, open = () => ev(() => !!document.querySelector('.hm-pn'));
+    await ev(() => { navigator.getGamepads = () => [window.__pad]; }); await push(1); await until(() => !!document.querySelector('.hm-pn')); await sleep(400); await push(13); assert.ok(await open(), 'moving about does not close it'); await push(1); await sleep(300); assert.ok(!(await open()), 'B closes it');
+    await ev(() => { navigator.getGamepads = () => []; });
+  });
+  await test('the boss\'s bar stays at the top beside an open list of goals', async () => {
+    for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 640], [667, 375]]) {
+      await pg.setViewport({ width: w, height: h }); await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [5, 1, 5]], ['enemy_boss', [0, 0, 12]], ['coin', [0, 0.5, 1]]], { timeLimit: 300, objectives: [{ type: 'collect', tag: 'coin', count: 1 }, { type: 'defeat', tag: 'boss', count: 1 }, { type: 'survive', time: 60 }, { type: 'reach_goal' }] });
+      await ev(() => { app.world.player.invincible = true; app.hud.widgets.find((x) => x.objS).expand(600); }); await until(() => document.querySelector('.hx-boss.on')); await sleep(900);
+      const at = await ev(() => { const r = document.querySelector('.hx-boss').getBoundingClientRect(); return [r.top, r.width]; }); assert.ok(at[0] < h * 0.2 && at[1] >= 200, `${w}x${h}: the bar is ${at[1]} wide at ${at[0]}`); await apart(`${w}x${h} boss`);
+    }
+  });
+  await test('HUD size: a message stays in the middle, under what is above it', async () => {
+    await pg.setViewport({ width: 1280, height: 720 }); await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [3, 1, 3]]], { timeLimit: 300 });
+    for (const z of [0.8, 1.3, 1]) {
+      await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); app.hud.clearToasts(); app.hud.toast('Found the golden key!', 9000, 'good'); }, z); await sleep(1300);
+      const [mid, top, clock] = await ev(() => { const r = document.querySelector('.hud-toast').getBoundingClientRect(), c = document.querySelector('.hud-timer').getBoundingClientRect(); return [(r.left + r.right) / 2, r.top, c.bottom]; }); assert.ok(Math.abs(mid - 640) < 8 && top > clock && top < clock + 90, `size ${z}: its middle is at ${mid}, ${top - clock} below the clock`);
     }
   });
   assert.deepEqual(errors, []);

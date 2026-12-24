@@ -374,7 +374,7 @@ export class Behavior {
     const pos=new V().copy(this.worldAnchor);
     const shell=field._surface.shell;
     const accept=shell?a=>shell.enabled(a)&&a.part.props.wrapEnemies:
-      a=>turnsEnemies(a.part.props)&&(!a.part.props.enable||this.ctx.signals.get(a.part.props.enable));
+      a=>turnsEnemies(a.part.props,a.part)&&(!a.part.props.enable||this.ctx.signals.get(a.part.props.enable));
     const base=surfaceContact(field,pos,accept);
     if(!base)return out;
     let normal=base.normal;
