@@ -14,11 +14,15 @@ const WAIST = 0.125, NIP = 0.34, CHEST = 0.05, LEAN = 0.92, BUST = [0.23, 0.092,
 const nip = (y) => { const up = step(WAIST, 0.25, y); return LEAN * (1 - NIP * step(0.01, WAIST, y) * (1 - up) - CHEST * up); };
 const back = (y) => 1 - 0.34 * step(-0.06, 0.08, y) * (1 - step(0.24, 0.38, y)); // a slimmer small of the back
 const bust = (x, y, z) => { const r = Math.hypot(x, z) || 1, f = z / r; return f <= 0 ? 0 : BUST[2] * Math.exp(-(((y - BUST[0]) / BUST[1]) ** 2)) * step(0, 1, f); };
-export const SLIM = { arm: 0.8, hand: 0.89, foot: 0.87 }; // her sleeves, mittens and boots beside his; every garment for them follows
+export const SLIM = { arm: 0.76, hand: 0.87, foot: 0.86 }; // her sleeves, mittens and boots beside his; every garment for them follows
 export const TAILS = 0.45; // her scarf's ends are short enough to stay under her hair
 export const TIGHTS = 0xfff3e2; // between the skirt and her boots
+// Then a slice comes out of the middle of her: front and back (and her two sides) move towards each other, so each outline keeps its exact shape
+export const CUT = { x: 0.013, front: 0.036, back: 0.032 };
+const slice = (v, c, w) => v - Math.sign(v) * c * step(0, w, Math.abs(v)), held = (y) => 1 - step(0.3, 0.4, y); // none at her neck
+const thin = (x, z, k = 1) => [slice(x, CUT.x * k, 0.09), slice(z, (z > 0 ? CUT.front : CUT.back) * k, 0.12)];
 export function figure(geo, y0 = 0) { // fits any shape round the body to hers; y0 = how far its origin is above the hips
-  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = nip(y + y0); p.setXYZ(i, x * k, y, z * k * (z < 0 ? back(y + y0) : 1) + bust(x, y + y0, z)); }
+  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = nip(y + y0); const [x1, z1] = thin(x * k, z * k * (z < 0 ? back(y + y0) : 1) + bust(x, y + y0, z), held(y + y0)); p.setXYZ(i, x1, y, z1); }
   p.needsUpdate = true; geo.computeVertexNormals(); return seam(geo);
 }
 // points that share a place share a normal too, unless they face different ways
@@ -34,13 +38,13 @@ function mesh(pos, idx) { const g = new THREE.BufferGeometry(); g.setAttribute('
 const BELL = [[0.045, 0.215], [0.02, 0.242], [-0.02, 0.276], [-0.06, 0.306], [-0.095, 0.326], [-0.105, 0.318], [-0.08, 0.298], [-0.02, 0.255], [0.02, 0.225]];
 export function skirt(seg = 20) {
   const pos = [], idx = [], W = BELL.length;
-  for (let i = 0; i <= seg; i++) { const a = (i % seg) / seg * Math.PI * 2; for (const [y, r0] of BELL) { const r = r0 * LEAN; pos.push(Math.sin(a) * r, y, Math.cos(a) * r * (Math.cos(a) < 0 ? 0.66 + 0.21 * step(0.02, -0.06, y) : 0.95)); } }
+  for (let i = 0; i <= seg; i++) { const a = (i % seg) / seg * Math.PI * 2; for (const [y, r0] of BELL) { const r = r0 * LEAN, [x, z] = thin(Math.sin(a) * r, Math.cos(a) * r * (Math.cos(a) < 0 ? 0.66 + 0.21 * step(0.02, -0.06, y) : 0.95)); pos.push(x, y, z); } }
   for (let i = 0; i < seg; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j, b = a + W; idx.push(a, a + 1, b + 1, a, b + 1, b); }
   return seam(mesh(pos, idx));
 }
 
 // does this garment (its origin y0 above the hips) hang open below the hips, like a coat or a skirt?
-export function hangs(geo, y0) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) + y0 < -0.07 && Math.hypot(p.getX(i), p.getZ(i)) > 0.26) return true; return false; }
+export function hangs(geo, y0) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) + y0 < -0.07 && Math.hypot(p.getX(i), p.getZ(i)) > 0.21) return true; return false; }
 
 // ---- her hair, in the head's own space like Lad's. The hem: [degrees from the nape, height, how far the lock's edge stands off].
 // Two entries at one angle are a step: the edge of one lock lying over the next. Above HANG it follows the skull, below it falls.
@@ -134,7 +138,7 @@ export class Drape extends Soft {
   }
 }
 const SHAFT = 0.17; // a boot's top and a little air
-const HINGE = 0.035, HINGE_R = 0.225 * LEAN, REST = Math.atan2(0.326 * LEAN - HINGE_R, 0.1 + HINGE); // how far the bell stands out by itself
+const HINGE = 0.035, HINGE_R = 0.225 * LEAN - 0.022, REST = Math.atan2(0.326 * LEAN - 0.022 - HINGE_R, 0.1 + HINGE); // how far the bell stands out by itself
 
 const _q = new THREE.Quaternion(), _a = new V3();
 // moves her hair and whatever hangs from her hips; PlayerModel calls it once a frame when the pose is final

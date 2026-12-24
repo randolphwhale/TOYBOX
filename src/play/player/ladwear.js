@@ -4,7 +4,7 @@
 //   A slot that is left out keeps what he always wears. His own clothes (OWN) are the ones built into the model, in any colour.
 // const undress = dressLad(pm, wear, skin)   PlayerModel._applyLook calls it; undress() takes everything off again.
 import * as THREE from 'three';
-import { figure, hangs, SLIM } from './lass.js';
+import { figure, hangs, SLIM, CUT } from './lass.js';
 import { WARDROBE } from '../../successor/models/wardrobe/index.js';
 
 export const SLOTS = ['hat', 'face', 'neck', 'top', 'back', 'hands', 'bottom', 'shoes'];
@@ -57,7 +57,7 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
       }
       if (p) mesh.position.copy(p); if (r) mesh.rotation.set(...r); if (s) mesh.scale.set(...s);
       parent.add(mesh);
-      if (lass && p && parent === J.spine && p.z > 0.15) mesh.position.z += 0.03; // buttons and badges sit on her front
+      if (lass && p && parent === J.spine && p.z > 0.15) mesh.position.z += 0.03 - CUT.front; // buttons and badges sit on her front
       if (lass && !p && (parent === J.spine || parent === J.hips)) { // the same clothes, fitted to her figure; a long coat or a robe hangs like her skirt and takes its place
         const y0 = parent === J.spine ? 0.02 : 0; figure(geo, y0); if (y0 && slot === 'bottom') geo.scale(1.06, 1, 1.06); // a bib stays over the shirt
         if (hangs(geo, y0)) { lets.push(pm.cloth.hang(mesh, y0)); if (slot === 'top') { if (pm.skirt.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); } } }

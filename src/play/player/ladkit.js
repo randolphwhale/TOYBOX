@@ -4,7 +4,7 @@
 // skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Lad <= ~1,500
 // tris for the body shapes). Raise DETAIL to regenerate rounder models without re-authoring (reversibility, ROADMAP 0.3).
 import { hairParts } from './ladHair.js';
-import { lassHair, skirt, figure, Fall, LassCloth, SLIM, TIGHTS, TAILS } from './lass.js';
+import { lassHair, skirt, figure, Fall, LassCloth, SLIM, CUT, TIGHTS, TAILS } from './lass.js';
 import * as THREE from 'three';
 import { Limb } from './ladrig.js';
 
@@ -145,9 +145,9 @@ export function buildSuccessorLad(pm, M) {
   const sc = (l, k) => l.map((r) => [r[0] * k, r[1] * B, r[2] * B]);
   const fit = (g, y0 = 0) => (lass ? figure(g, y0) : g);
   own('top', add(fit(loft(sc([[-0.012, 0.268, 0.25], [-0.004, 0.298, 0.278], [0.03, 0.307, 0.286], [0.1, 0.297, 0.275], [0.2, 0.262, 0.24], [0.31, 0.206, 0.19], [0.39, 0.135, 0.13], [0.43, 0.08, 0.08]], (D.neck - D.hip) / 0.46), { seg: n(lass ? 16 : 12), rings: n(lass ? 10 : 7) }), 0.02), M.shirt, ti, { p: V3(0, 0.02, 0) }));
-  const seat = own('bottom', add(loft(sc([[-0.165, 0.08, 0.08], [-0.15, 0.17, 0.16], [-0.09, 0.268, 0.25], [-0.02, 0.294, 0.274], [0.03, 0.275, 0.255]], 0.8), { seg: n(12), rings: n(4) }), M.shorts, ti)); if (lass) seat.geometry.scale(0.77, 1, 0.66); // clear of the skirt over it
+  const seat = own('bottom', add(loft(sc([[-0.165, 0.08, 0.08], [-0.15, 0.17, 0.16], [-0.09, 0.268, 0.25], [-0.02, 0.294, 0.274], [0.03, 0.275, 0.255]], 0.8), { seg: n(12), rings: n(4) }), M.shorts, ti)); if (lass) seat.geometry.scale(0.71, 1, 0.55); // clear of the skirt over it
   if (lass) pm.cloth.hang(pm.skirt = own('bottom', add(skirt(n(16)), M.shorts, ti)));
-  own('top', add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, lass ? 0.216 : 0.248 * B), s: [1, 1, 0.45], r: [lass ? 0.15 : -0.25, 0, 0] }));
+  own('top', add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, lass ? 0.216 - CUT.front : 0.248 * B), s: [1, 1, 0.45], r: [lass ? 0.15 : -0.25, 0, 0] }));
   // scarf: a ring and two tails (the tails hang from one group the animation swings)
   const ny = D.neck - D.hip - 0.015;
   pm.scarfRing = add(ring(ny, 0.165 * B, 0.158 * B, 0.074, 0.066, { rings: n(14), seg: n(7) }), M.scarf, ti);
