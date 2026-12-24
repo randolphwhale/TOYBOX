@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
 const R = [0.4, 0.37, 0.37]; // the head: the same radii, jaw and cheeks as headGeo in ladkit.js
-const onHead = (a, y, out) => { // a = degrees round the head from the nape, + toward his left; y = height; out = 1 on the skin
+export const onHead = (a, y, out) => { // a = degrees round the head from the nape, + toward his left; y = height; out = 1 on the skin
   const n = Math.max(-0.999, Math.min(0.999, y / R[1])), s = Math.sqrt(1 - n * n), ux = Math.sin(a * RAD) * s, uz = -Math.cos(a * RAD) * s, lo = Math.max(0, -n);
   const x = ux * (1 - 0.02 * lo * lo) + Math.sign(ux) * 0.06 * Math.exp(-(((n + 0.36) / 0.26) ** 2)) * Math.min(1, Math.abs(ux) * 1.6);
   return V3(x * R[0] * out, y * (n > 0 ? out : 1), uz * R[2] * out);

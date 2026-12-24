@@ -4,6 +4,7 @@
 // skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Lad <= ~1,500
 // tris for the body shapes). Raise DETAIL to regenerate rounder models without re-authoring (reversibility, ROADMAP 0.3).
 import { hairParts } from './ladHair.js';
+import { lassHair, skirt, figure, Fall, LassCloth } from './lass.js';
 import * as THREE from 'three';
 import { Limb } from './ladrig.js';
 
@@ -117,6 +118,8 @@ export function buildSuccessorLad(pm, M) {
   const D = { hip: 0.345, neck: 0.755, shX: 0.205, shY: 0.655, a1: 0.11, a2: 0.1, hipX: 0.128, ankle: 0.115, head: 0.35 }, B = 0.86;
   const inner = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(S); parent.add(g); return g; };
   const add = (geo, mat, parent, o = {}) => { const m = pm._mesh(geo, mat, parent); if (o.p) m.position.copy(o.p); if (o.r) m.rotation.set(...o.r); if (o.s) m.scale.set(...o.s); return m; };
+  const lass = pm.who === 'lass'; // Lass shares his skeleton, head, arms and boots (see lass.js)
+  if (lass) pm.cloth = new LassCloth(pm, S);
   const body = pm.bodyG, W = pm.wearParts = { hat: [], neck: [], top: [], hands: [], bottom: [], shoes: [] }; // his own clothes by slot, so that others can take their place (ladwear.js)
   const own = (slot, m) => { W[slot].push(m); return m; };
   // legs and boots (rigid segments on the classic hip pivots)
@@ -126,7 +129,7 @@ export function buildSuccessorLad(pm, M) {
   const legL = D.hip - D.ankle, lr = 0.092, a = D.ankle, w = 0.135;
   for (const s of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(s * D.hipX * S, D.hip * S, 0); body.add(hip);
-    const trouser = loft([[-legL - 0.02, lr * 0.9, lr * 0.9], [-legL * 0.7, lr * 1.02, lr * 1.04], [-legL * 0.35, lr * 1.02, lr * 1.05], [0.03, lr, lr]], { seg: n(8), rings: n(6) });
+    const trouser = loft([[-legL - 0.02, lr * 0.9, lr * 0.9], [-legL * 0.7, lr * 1.02, lr * 1.04], [-legL * 0.35, lr * (lass ? 0.8 : 1.02), lr * (lass ? 0.8 : 1.05)], [0.03, lr * (lass ? 0.6 : 1), lr * (lass ? 0.6 : 1)]], { seg: n(8), rings: n(6) });
     const boot = new THREE.Group(); boot.position.set(0, -(D.hip - D.ankle) * S, 0); hip.add(boot);
     const bi = inner(boot);
     add(loft([[-a * 0.8, w * 0.95, w * 1.3, 0.052], [-a * 0.5, w * 1.04, w * 1.42, 0.056], [-a * 0.05, w * 1.0, w * 1.3, 0.05], [a * 0.3, w * 0.86, w * 1.0, 0.026], [a * 0.58, w * 0.74, w * 0.78, 0.004], [a * 0.72, w * 0.7, w * 0.72, 0]], { seg: n(10), rings: n(5) }), M.boot, bi);
@@ -138,9 +141,11 @@ export function buildSuccessorLad(pm, M) {
   const torso = (pm.torso = new THREE.Group()); torso.position.y = D.hip * S; body.add(torso);
   const ti = inner(torso);
   const sc = (l, k) => l.map((r) => [r[0] * k, r[1] * B, r[2] * B]);
-  own('top', add(loft(sc([[-0.012, 0.268, 0.25], [-0.004, 0.298, 0.278], [0.03, 0.307, 0.286], [0.1, 0.297, 0.275], [0.2, 0.262, 0.24], [0.31, 0.206, 0.19], [0.39, 0.135, 0.13], [0.43, 0.08, 0.08]], (D.neck - D.hip) / 0.46), { seg: n(12), rings: n(7) }), M.shirt, ti, { p: V3(0, 0.02, 0) }));
+  const fit = (g, y0 = 0) => (lass ? figure(g, y0) : g);
+  own('top', add(fit(loft(sc([[-0.012, 0.268, 0.25], [-0.004, 0.298, 0.278], [0.03, 0.307, 0.286], [0.1, 0.297, 0.275], [0.2, 0.262, 0.24], [0.31, 0.206, 0.19], [0.39, 0.135, 0.13], [0.43, 0.08, 0.08]], (D.neck - D.hip) / 0.46), { seg: n(12), rings: n(7) }), 0.02), M.shirt, ti, { p: V3(0, 0.02, 0) }));
   own('bottom', add(loft(sc([[-0.165, 0.08, 0.08], [-0.15, 0.17, 0.16], [-0.09, 0.268, 0.25], [-0.02, 0.294, 0.274], [0.03, 0.275, 0.255]], 0.8), { seg: n(12), rings: n(4) }), M.shorts, ti));
-  own('top', add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, 0.248 * B), s: [1, 1, 0.45], r: [-0.25, 0, 0] }));
+  if (lass) pm.cloth.hang(pm.skirt = own('bottom', add(skirt(n(16)), M.shorts, ti)));
+  own('top', add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, lass ? 0.232 : 0.248 * B), s: [1, 1, 0.45], r: [lass ? 0.15 : -0.25, 0, 0] }));
   // scarf: a ring and two tails (the tails hang from one group the animation swings)
   const ny = D.neck - D.hip - 0.015;
   pm.scarfRing = add(ring(ny, 0.165 * B, 0.158 * B, 0.074, 0.066, { rings: n(14), seg: n(7) }), M.scarf, ti);
@@ -179,9 +184,10 @@ export function buildSuccessorLad(pm, M) {
     pm._faceMat = fm; pm._faces = faces;
   }
   add(new THREE.SphereGeometry(nr, n(8), n(6)), M.cheek, H, { p: V3(0, -0.055 * k0, hr[2] * 0.985 + nr * 0.3), s: [1.12, 0.95, 0.9] });
-  for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.075 * k0, n(7), n(6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8] });
+  if (!lass) for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.075 * k0, n(7), n(6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8] });
+  // (Lass's ears are under her hair)
   // hair: a whole head of it (ladHair.js). PlayerModel._applyLook shows the parts that suit what he wears on his head
-  pm.hair = {}; for (const { part, geo } of hairParts((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); } // he starts in his bobble hat
+  pm.hair = {}; for (const { part, geo } of lass ? lassHair() : hairParts((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); if (lass) pm.cloth.falls.push(new Fall(m)); } // he starts in his bobble hat
   // beanie: tall dome tipping back, fat rolled cuff, white stripe, bobble on its own pivot
   const hat = (pm.hat = new THREE.Group()); own('hat', hat); hat.position.set(0, (D.head + 0.165 * k0) * S, -0.015 * S); hat.rotation.x = -0.17; head.add(hat);
   const hi = inner(hat);

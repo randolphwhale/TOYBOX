@@ -4,11 +4,13 @@
 //   A slot that is left out keeps what he always wears. His own clothes (OWN) are the ones built into the model, in any colour.
 // const undress = dressLad(pm, wear, skin)   PlayerModel._applyLook calls it; undress() takes everything off again.
 import * as THREE from 'three';
+import { figure, hangs } from './lass.js';
 import { WARDROBE } from '../../successor/models/wardrobe/index.js';
 
 export const SLOTS = ['hat', 'face', 'neck', 'top', 'back', 'hands', 'bottom', 'shoes'];
 // his own clothes, and which colours of the model each one is
 export const OWN = { hat: ['bobble', 'hat', 'hatDark', 'hatStripe', 'pom'], neck: ['scarf', 'scarf'], top: ['sweater', 'shirt'], hands: ['mittens', 'mitten'], bottom: ['shorts', 'shorts'], shoes: ['boots', 'boot'] };
+const LASS_OWN = { ...OWN, bottom: ['bellskirt', 'shorts'] }, ownOf = (who) => (who === 'lass' ? LASS_OWN : OWN); // Lass wears a skirt where he wears shorts
 const BARE = { top: ['tee'], shoes: ['barefoot'], hands: ['mittens'], bottom: ['shorts'] }; // with nothing on: the plain clothes underneath, bare feet and hands
 const S = 1.25, SKIN = '#ffcf9e', hex = (c) => new THREE.Color(c).getHex(), D = { hip: 0.345, neck: 0.755, shX: 0.205, shY: 0.655, a1: 0.11, a2: 0.1, hipX: 0.128, t1: 0.11, ankle: 0.115, head: 0.35 };
 
@@ -25,14 +27,15 @@ export function cleanWear(w) {
   return Object.keys(out).length ? out : null;
 }
 // his own clothes only change colour: { shirt: 0x..., ... } for the model's palette
-export function ownColours(wear) {
-  const out = {};
-  for (const slot in OWN) { const v = wear?.[slot], [id, ...keys] = OWN[slot]; if (Array.isArray(v) && v[0] === id && v[1]) [].concat(v[1]).forEach((c, i) => { if (c && keys[i]) out[keys[i]] = hex(c); }); }
+export function ownColours(wear, who) {
+  const out = {}, own = ownOf(who);
+  for (const slot in own) { const v = wear?.[slot], [id, ...keys] = own[slot]; if (Array.isArray(v) && v[0] === id && v[1]) [].concat(v[1]).forEach((c, i) => { if (c && keys[i]) out[keys[i]] = hex(c); }); }
   return out;
 }
-export const isOwn = (slot, v) => v === undefined || (Array.isArray(v) && OWN[slot]?.[0] === v[0]);
+export const isOwn = (slot, v, who) => v === undefined || (Array.isArray(v) && ownOf(who)[slot]?.[0] === v[0]);
 
 export function dressLad(pm, wear, skin = 0xffcf9e) {
+  let slot = null; const lets = [], lass = pm.who === 'lass';
   const objs = [], geos = [], extras = [], mats = new Map(), hidden = [], parts = pm.wearParts || {}, skinC = '#' + new THREE.Color(skin).getHexString();
   const inner = (parent, y = 0, r = null) => { const g = new THREE.Group(); g.position.y = y; g.scale.setScalar(S); if (r) g.rotation.copy(r); parent.add(g); objs.push(g); return g; };
   const J = {}, joint = {
@@ -52,11 +55,16 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
         const [kind, i] = limb[parent], L = pm.limbs[kind][i]; geo.scale(S, S, S); L.mesh.parent.add(mesh); L.wear(mesh); extras.push([L, mesh]); return mesh;
       }
       if (p) mesh.position.copy(p); if (r) mesh.rotation.set(...r); if (s) mesh.scale.set(...s);
-      parent.add(mesh); return mesh;
+      parent.add(mesh);
+      if (lass && !p && (parent === J.spine || parent === J.hips)) { // the same clothes, fitted to her figure; a long coat or a robe hangs like her skirt and takes its place
+        const y0 = parent === J.spine ? 0.02 : 0; figure(geo, y0);
+        if (hangs(geo, y0)) { lets.push(pm.cloth.hang(mesh, y0)); if (slot === 'top') { if (pm.skirt.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); } } }
+      }
+      return mesh;
     },
   };
-  for (const slot of SLOTS) {
-    let v = wear[slot]; if (isOwn(slot, v)) continue;
+  for (slot of SLOTS) {
+    let v = wear[slot]; if (isOwn(slot, v, pm.who)) continue;
     for (const o of parts[slot] || []) if (o.visible) { o.visible = false; hidden.push(o); }
     if (v === null) { v = BARE[slot]; if (!v) continue; if (slot === 'hands') v = ['mittens', skinC]; if (slot === 'bottom') v = null; }
     if (!v) { for (const o of parts[slot] || []) o.visible = true; continue; } // his shorts always stay on
@@ -64,7 +72,7 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
     try { g(P, g.colours.map((c, i) => given[i] || (c === SKIN ? skinC : c))); } catch (e) { console.error('[wear ' + slot + ' ' + v[0] + ']', e); }
   }
   return () => {
-    for (const [L, m] of extras) L.unwear(m); for (const o of objs) o.removeFromParent(); for (const g of geos) g.dispose();
+    for (const off of lets) off(); for (const [L, m] of extras) L.unwear(m); for (const o of objs) o.removeFromParent(); for (const g of geos) g.dispose();
     for (const m of mats.values()) { const i = pm.mats.indexOf(m); if (i >= 0) pm.mats.splice(i, 1); m.dispose(); } for (const o of hidden) o.visible = true;
   };
 }
