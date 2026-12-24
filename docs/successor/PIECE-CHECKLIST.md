@@ -189,6 +189,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Code that asks what the hero's own clothes are uses `ownOf(who)`, never `OWN`. *(ours)* [check: lass]
 - [ ] A shell that covers the body (hair, a hood) has no open edges where it should be closed: count its edges, because thin holes are easy to miss by eye. The check covers Lass's hair. *(ours)* [check: lass]
 - [ ] Anything worn on the back hangs outside Lass's hair. *(ours)* [by eye]
+- [ ] What Lad wears from a powerup is checked on both heroes in every move: soles on the floor, hem off it, nothing through the cape. *(ours)* [check: powersWorn, by eye]
 - [ ] A piece that reacts to being hit by Lad reads `strikeBtn(input)` from `src/input/strike.js`, not `input.attack`. *(ours)* [check: strike]
 - [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench. [by eye]
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes). [by eye]
