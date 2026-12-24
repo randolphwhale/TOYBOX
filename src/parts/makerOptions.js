@@ -8,7 +8,7 @@ const clockActors=new Set(directClockActors);
 import buildings from './scaleArchitecture.json' with {type:'json'};
 import actors from './contactActors.json' with {type:'json'};
 const bodyContacts=new Set(actors);
-const nonSolidLand=new Set(["meadow_clover_patch", "meadow_reed_clump", "star_glow_lichen", "star_comet_tail", "star_nebula_card", "star_gas_giant", "realm_chandelier", "realm_bone_pile", "tide_kelp", "tide_sunken_hull", "tide_mast_bridge", "gloom_glow_shrooms", "gloom_portrait", "gloom_rug", "gloom_mist_pool", "gloom_cobweb_corner", "fern_giant_fern", "fern_glow_mushrooms", "fern_horsetail_reeds", "fern_amber_crystals", "champ_court_lines", "fold_w4_quilled_flower", "fold_w4_backdrop", "cloud_propeller_nacelle", "cloud_rudder_fin", "cloud_figurehead", "cloud_telescope", "cloud_sky_lantern", "cloud_windsock", "cloud_cloud_sheep", "cloud_signal_flag_line"]);
+const nonSolidLand=new Set(["bush", "land_bush", "meadow_clover_patch", "meadow_reed_clump", "star_glow_lichen", "star_comet_tail", "star_nebula_card", "star_gas_giant", "realm_chandelier", "realm_bone_pile", "tide_kelp", "tide_sunken_hull", "tide_mast_bridge", "gloom_glow_shrooms", "gloom_portrait", "gloom_rug", "gloom_mist_pool", "gloom_cobweb_corner", "fern_giant_fern", "fern_glow_mushrooms", "fern_horsetail_reeds", "fern_amber_crystals", "champ_court_lines", "fold_w4_quilled_flower", "fold_w4_backdrop", "cloud_propeller_nacelle", "cloud_rudder_fin", "cloud_figurehead", "cloud_telescope", "cloud_sky_lantern", "cloud_windsock", "cloud_cloud_sheep", "cloud_signal_flag_line"]);
 import items from './collectibleIds.json' with {type:'json'};
 const pickups=new Set(items),architecture=new Set(buildings);
 import {pickupFields} from '../systems/tuning.js';

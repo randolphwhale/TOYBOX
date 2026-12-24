@@ -1,6 +1,7 @@
 // The order of settings (game, level, area, zone, rule), the Systems & displays rows and what they do. Headless.
 //   node dev/qa/successor/settings_order.test.mjs
 import assert from 'node:assert/strict';
+import { PIECES_VERSION } from '../../../src/systems/pieceEra.js';
 import '../../../src/registry.js';
 import { giveGame, settle, settingsOf, belowOf, gameSettings } from '../../../src/game/forPlay.js';
 import { cleanRows, dropLegacy, legacyRows, rowsOf } from '../../../src/game/systemsRecord.js';
@@ -37,7 +38,7 @@ test('a new area is the same as its level, goals excepted', () => {
   let l = withArea({ settings: { gravity: 0.6, weather: { kind: 'rain' }, objectives: [{ type: 'collect' }] }, ext: { view: { mode: 'side' } } });
   assert.deepEqual(l.settings, { inherit: 'level', furniture: 2 });
   l = LevelStore.validate(unminifyLevel(JSON.parse(JSON.stringify(minifyLevel(l))))).level; // survives saving
-  assert.deepEqual(l.settings, { inherit: 'level', furniture: 2, pieces: { v: 1, from: 'successor' } });
+  assert.deepEqual(l.settings, { inherit: 'level', furniture: 2, pieces: { v: PIECES_VERSION, from: 'successor' } });
   const p = settle(structuredClone(l));
   assert.equal(p.settings.sky, 'sunset'); assert.equal(p.settings.gravity, 0.6); assert.equal(p.settings.weather.kind, 'rain');
   assert.equal(p.settings.objectives, undefined); assert.equal(p.settings.killY, undefined); assert.equal(p.settings.inherit, undefined); assert.equal(p.ext.view?.mode, 'side');

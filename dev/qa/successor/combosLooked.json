@@ -1,5 +1,5 @@
 {
- "base_crate": {
+ "wooden_crate": {
   "shows": "colour wood, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."
  },
@@ -11,7 +11,7 @@
   "shows": "colour leaves, size uniform",
   "found": "Right in every colour, wash and size, from above and below."
  },
- "gear_base_wooden_sword": {
+ "gear_wooden_sword": {
   "shows": "colour blade, colour handle, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."
  },
@@ -43,11 +43,11 @@
   "shows": "planet, colour bark, colour wood, size xyz",
   "found": "Black was a flat silhouette and greys came out brown: fixed. All sizes and looks are right."
  },
- "locked_door": {
+ "padlock_door": {
   "shows": "colour frame, colour boards, size xyz",
   "found": "Right in every colour and size. The padlock keeps its size, so it is small and low on a very large door."
  },
- "spring": {
+ "spring_pad": {
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."
  },

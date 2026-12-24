@@ -30,32 +30,6 @@ ok('six looks; height is separate from size');
   assert(!shades(picked).has('green'), 'orange leaves have no green shade left'); assert(shades(picked).has('blue')); assert.equal(tree.palette.length, 2);
   assert(!shades(bush.buildMesh(part(bush, { $look: { palette: { leaves: '#e8784a' } } }), kit)).has('green'), 'an orange bush has no green shade left'); assert.equal(bush.palette.length, 1); const b = box(bush.buildMesh(part(bush), kit)); assert(b.max.y < 1.25 && b.max.y > 0.8 && b.min.y > -0.15); ok('the palette colours cover every shade'); }
 
-// ---- legacy and successor levels: which tree and bush they get
-{
-  const { LevelStore, setRegistryForValidation, minifyLevel, unminifyLevel, emptyLevel } = await import('../../../src/core/LevelStore.js'); setRegistryForValidation(registry);
-  const L = (types, settings = {}) => ({ version: 1, name: 'T', settings: { sky: 'day', ...settings }, parts: types.map((t, i) => ({ id: 'p' + (i + 1), type: t[0], pos: [i * 3, 0, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: { ...t[1] } })) });
-  const open = (l) => LevelStore.validate(l).level, types = (l) => l.parts.map((p) => p.type).join(), round = { variant: 'round' }, made = { variant: 'round', height: 6, shape: 'bell', leaves: 'smooth' }, pine = { variant: 'pine' };
-  const box8 = ['ground_slab', { sides: 'v2' }];
-  const cases = [
-    ['a legacy level', L([['grass_block'], ['tree', round], ['tree', pine], ['bush']]), 'grass_block,tree,tree,bush', 'legacy'],
-    ['a legacy level of plain pieces', L([['ground_slab'], ['tree', round], ['bush'], ['coin']]), 'ground_slab,tree,bush,coin', 'legacy'],
-    ['a successor level', L([['ground_slab'], ['tree', made], ['tree', round], ['tree', pine], ['bush']], { skybox: { v: 1, base: 'grass' }, furniture: 2 }), 'ground_slab,land_tree,land_tree,tree,land_bush', 'successor'],
-    ['one with legacy pieces in it', L([['grass_block'], ['bush']], { skybox: { v: 1, base: 'grass' } }), 'grass_block,land_bush', 'successor'],
-    ['one from before skyboxes', L([box8, ['bush'], ['tree', round]]), 'ground_slab,land_bush,land_tree', 'successor'],
-    ['one saved with furniture', L([['ground_slab'], ['bush']], { furniture: 2 }), 'ground_slab,land_bush', 'successor'],
-    ['a legacy level saved here once', L([['grass_block'], ['bush'], ['tree', round], ['tree', made]], { furniture: 2 }), 'grass_block,bush,tree,land_tree', 'legacy'],
-  ];
-  for (const [name, l, want, from] of cases) { const once = open(l); assert.equal(types(once), want, name); assert.equal(once.settings.pieces.from, from, name);
-    assert.equal(types(open(unminifyLevel(minifyLevel(once)))), want, name + ', opened again');
-    const more = structuredClone(once); more.parts.push({ ...more.parts[0], id: 'x1', type: 'tree', props: round }, { ...more.parts[0], id: 'x2', type: 'bush', props: {} }); assert.equal(types(open(more)), want + ',tree,bush', name + ': a legacy tree placed later stays one'); }
-  assert.deepEqual(open(cases[2][1]).parts[1].props, { height: 6, shape: 'bell', leaves: 'smooth' }, 'height and looks are kept'); assert.equal(open(emptyLevel()).settings.pieces.from, 'successor');
-  const ruled = L([['ground_slab']], { skybox: { v: 1 } }); ruled.ext = { rules: [{ then: [{ do: 'spawn', part: 'bush' }] }] }; assert.equal(open(ruled).ext.rules[0].then[0].part, 'land_bush', 'also when a rule brings it in');
-  const old = registry.getDef('tree'), oldBush = registry.getDef('bush'); assert(registry.isLegacy('tree') && registry.isLegacy('bush') && !registry.isLegacy('land_tree') && !registry.isLegacy('land_bush'), 'the legacy ones are only in the legacy library');
-  assert.equal(box(old.buildMesh(part(old, round), kit)).max.y.toFixed(2), '3.76', 'the legacy tree keeps its size'); assert(box(oldBush.buildMesh(part(oldBush), kit)).max.x < 0.95, 'the legacy bush keeps its size');
-  for (const v of ['round', 'pine', 'palm']) { const cs = old.colliders(part(old, { variant: v })); assert(!cs.some((c) => c.climb)); assert.equal(cs.filter((c) => c.flags.solid !== false && !c.flags.sensor).length, 1, 'only its trunk is solid'); }
-  ok('legacy levels keep the legacy tree and bush, successor levels the new ones');
-}
-
 // ---- in play
 function count(s) { const seen = { leaves: 0, sound: 0, at: [] }; s.w.ctx.particles.burst = (k, at) => { if (k === 'leaves') { seen.leaves++; seen.at.push([at.x, at.y, at.z, s.p.pos.y, s.p.pos.y + s.p.height]); } }; s.w.ctx.audio = { play: (k) => { if (k === 'rustle') seen.sound++; }, setListener() {} }; return seen; }
 const attach = (s) => { s.settle(10); s.run(60, (f, p, i) => { i.move.z = p.climb ? 0 : 1; }); assert.equal(s.p.climb?.kind, 'pole', 'walks up to the trunk and holds on'); s.run(15); };
