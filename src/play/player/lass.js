@@ -162,7 +162,7 @@ export class LassCloth {
   constructor(pm, S) { this.pm = pm; this.S = S; this.falls = []; this.drapes = []; this.lift = new Float32Array(SIZE).fill(-9, BINS); this.x = this.vx = this.z = this.vz = this.open = 0; this.fold = [0, 0]; }
   hang(m, y0 = 0) { const d = new Drape(m, y0); d.set(this.lift); this.drapes.push(d); return () => { this.drapes = this.drapes.filter((o) => o !== d); }; }
   // a skirt under a long coat or a robe (y0: where its mesh stands): the coat keeps a little further from her legs than the skirt. true: the coat is the longer one, and nothing of the skirt shows
-  under(m, y0 = 0) { let low = 0; for (let i = 1, p = m.geometry.attributes.position.array; i < p.length; i += 3) low = Math.max(low, HINGE - y0 - p[i]); const covered = this.drapes.some((d) => d.long > low - 0.03); if (!covered) for (const d of this.drapes) d.air = 0.022; return covered; }
+  under(m, y0 = 0) { let low = 0; for (let i = 1, p = m.geometry.attributes.position.array; i < p.length; i += 3) low = Math.max(low, HINGE - y0 - p[i]); const over = this.drapes.filter((d) => d.mesh.visible), covered = over.some((d) => d.long > low - 0.03); if (!covered) for (const d of over) d.air = 0.022; return covered; }
   // press her hair in under a hat that was made for a shorter cut (hat: its group on her head, null: as it was). Worked out once per hat
   tuck(hat, key) {
     const f = this.falls.find((o) => o.mesh === this.pm.hair.pressed[0]); f.free ||= f.p; let p = f.free;
