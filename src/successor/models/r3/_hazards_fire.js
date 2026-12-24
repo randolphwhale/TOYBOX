@@ -4,7 +4,7 @@
 //     style   'comet': flat nested colours with round billows. 'lantern': soft surging sheets with a white-hot heart
 //     r, h    widest radius and height in metres.   at: several flames in the same draws, [[x, z, size], ...]
 //     glow    { r, z, y }: the light it throws on the ground, r by z metres, y from its foot
-//     colour  the main colour; the other shades follow it.   seat: how far up the rim of the thing it burns in is, if the foot is inside it (comet)
+//     colour  the main colour; the other shades follow it.   seat: how far up the rim of the thing it burns in is, if the foot is inside it (comet).   cone: 0 to 1, how straight it narrows from foot to tip (comet)
 //   burn(node, t, across, up)   pose it at time t; across and up scale its width and height. Depends only on t: no clock, no random
 import { THREE } from '../worldkit.js';
 import { makeBlaze, runBlaze } from './_hazards_blaze.js';
@@ -13,12 +13,12 @@ import { shadeOf } from './_hazards_shades.js';
 export const FIRE = '#ff8a18'; // the main colour as designed
 export const STYLES = ['comet', 'lantern'];
 const BASE = { comet: { q: FIRES.comet, r: 0.46, h: 1.9 }, lantern: { q: FIRES.lean, r: 0.46, h: 1.8 } };
-export function recipe({ style = 'lantern', r = 0.46, h = 1.8, at, colour = FIRE, seat = 0 }) {
+export function recipe({ style = 'lantern', r = 0.46, h = 1.8, at, colour = FIRE, seat = 0, cone = 0 }) {
   const many = at?.length > 4, B = BASE[style], q = B.q, w = r / B.r, tall = h / B.h, long = tall / w, tint = (a) => a.map((c) => (colour === FIRE ? c : shadeOf(c, FIRE, colour))), out = { reach: Math.max(r * 2, h * 1.2) + Math.max(0, ...(at || []).map(([x, z]) => Math.hypot(x, z))), at: at?.map(([x, z, size = 1], i) => [x, z, size, i * 0.73]) };
   if (style === 'comet') { // a taller one gets more billows, not longer ones
     const n = Math.round(Math.min(22, Math.max(10, q.puffs.n * (at ? 0.6 : 1) * Math.max(0.6, long) ** 0.5)));
     out.tongues = { ...q.tongues, r: q.tongues.r * w, s: q.tongues.s * w, h: q.tongues.h * tall * (seat ? 0.84 : 1), foot: q.tongues.foot / Math.max(1, long), pull: 0.6 * w, seat, colours: tint(q.tongues.colours) };
-    out.puffs = { ...q.puffs, n, rate: 14 * n / q.puffs.n, r: q.puffs.r * w, s: q.puffs.s * w * Math.max(1, long) ** 0.4, h: q.puffs.h * tall, pull: w, seat, colours: tint(q.puffs.colours) };
+    out.puffs = { ...q.puffs, n, rate: 14 * n / q.puffs.n, r: q.puffs.r * w, s: q.puffs.s * w * Math.max(1, long) ** 0.4, h: q.puffs.h * tall, pull: w, seat, cone, colours: tint(q.puffs.colours) };
   } else {
     const [c] = q.cards, v = q.veils;
     out.cards = [{ ...c, w: c.w * w, h: c.h * tall, near: 0.35 * w, stands: 1, fy: c.fy * Math.max(0.6, long), foot: c.foot / Math.max(1, long), colours: tint(c.colours) }];

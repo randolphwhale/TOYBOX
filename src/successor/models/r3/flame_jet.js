@@ -17,7 +17,7 @@ function build(opts = {}) {
   const nozzle = lathe([[0.35, 0.29], [0.325, 0.55, 0.022], [0.25, 0.55, 0.018], [0.235, 0.47]], { seg: 20, steps: 1, cos: 0.9 }); nozzle.attributes.uv.array.fill(0); // clean steel: no brush marks
   m.add(nozzle, steel(), { in: rig });
   m.add(lathe([[0.236, 0.475], [0.2, 0.36], [0, 0.36]], { seg: 20 }), M(0x1c1620), { in: rig, ao: false, shadow: false });
-  addFire(m, { style: 'comet', p: [0, 0.37, 0], r: 0.6, h: h + 0.28, seat: 0.18, glow: { r: 1.9, y: -0.37 }, parent: rig, colour: c.flame });
+  addFire(m, { style: 'comet', p: [0, 0.37, 0], r: 0.6, h: h + 0.28, seat: 0.18, cone: 0.6, glow: { r: 1.9, y: -0.37 }, parent: rig, colour: c.flame });
   const g = m.done({ ao: 0.42 }), s = opts.state || 'on';
   g.getObjectByName('flame').userData.h = h; pose(g, { on: s === 'on' || s === 'timed', warn: s === 'warn', t: 0.6 }); return g;
 }
