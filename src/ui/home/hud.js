@@ -6,6 +6,7 @@
 // the same API (fade runs its callback at once, timing games score 0).
 import { mirror } from '../handheld/mirror.js';
 import { promptWord } from '../../input/pressPrompt.js';
+import { HudLayout } from '../hud/layout.js';
 import { Flag } from '../handheld/flag.js';
 import * as THREE from 'three';
 import { actionKbd, panelNav, hintHTML } from '../hud/menunav.js';
@@ -21,13 +22,13 @@ const CUE = { bite: 'Bite!', hook: 'Hooked!', run: 'It\'s running! Steer against
 const TOOL_HINT = { rod: ['attack', 'cast'], net: ['attack', 'swing'], shovel: ['attack', 'dig'], can: ['attack', 'water'] };
 globalThis.__hmExtraCss = `
 /* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
-.hm-hud{position:fixed;inset:0;pointer-events:none;z-index:30;color:#5b3a2b;font-size:15u} .hm-hud .hh-keep{z-index:1} .hm-stat{position:absolute;top:8u;left:50%;transform:translateX(-50%);white-space:nowrap;padding:4u 10u 8u;display:flex;gap:9u;align-items:center;font-size:15u;--hh:card #fffaf0 paper 8} .hm-stat span{display:flex;gap:3u;align-items:center} .hm-stat b{font-weight:400} .hm-stat svg{width:16u;height:16u}
+.hm-hud{position:fixed;inset:0;pointer-events:none;z-index:30;color:#5b3a2b;font-size:15u} .hm-hud .hh-keep{z-index:1} .hm-stat{position:absolute;top:var(--hz-hmday,8u);left:50%;transform:translateX(-50%);white-space:nowrap;padding:4u 10u 8u;display:flex;gap:9u;align-items:center;font-size:15u;--hh:card #fffaf0 paper 8} .hm-stat span{display:flex;gap:3u;align-items:center} .hm-stat b{font-weight:400} .hm-stat svg{width:16u;height:16u}
 html:has(.hud .hn-dlg:not(.tb-hidden)) .hm-hud :is(.hm-tool,.hm-prompt){display:none!important}
 .hm-prompt{position:absolute;left:50%;bottom:var(--hz-homeAction,112px);transform:translateX(-50%);display:none} .hm-tool{position:absolute;left:50%;bottom:var(--hz-homeTool,76px);transform:translateX(-50%);color:#fff;font-size:15u;display:none;white-space:nowrap;--hh-text:bare}
 .hm-toasts{position:absolute;left:0;right:0;bottom:var(--hz-homeMessages,160px);display:flex;flex-direction:column;gap:4u;align-items:center} .hm-toast{padding:4u 12u 8u;animation:hmIn .25s ease-out;max-width:80vw;text-align:center;font-size:15.5u;--hh:card #fffaf0 paper 8} @keyframes hmIn{from{transform:translateY(8u);opacity:0}}
 .hm-bubble{position:absolute;transform:translate(-50%,-100%);padding:3u 9u 7u;font-size:14u;white-space:nowrap;--hh:card #fffaf0 paper 8} .hm-banner{position:absolute;left:0;right:0;top:22%;text-align:center;color:#fff;display:none} .hm-banner *{--hh-text:bare} .hm-banner .t{font-size:38u;font-weight:800} .hm-banner .s{font-size:19u;margin-top:7u}
 .hm-fade{position:absolute;inset:0;opacity:0;transition:opacity .5s;z-index:5;--hh:veil #120a1a 1}
-.hm-card{position:absolute;left:50%;top:46u;transform:translateX(-50%);width:max-content;min-width:170u;max-width:260u;padding:14u 20u 16u;text-align:center;display:none;animation:hmIn .3s ease-out;--hh:sheet gold stars 0} .hm-card .nm{font-size:23u;font-weight:800;margin-bottom:4u} .hm-card .tg{display:inline-block;padding:2u 7u 5u;margin:2u;font-size:13.5u;color:#fff;--hh:btn bg 5} .hm-card .fx{font-size:14u;line-height:1.1;color:#8f6d5b;margin-top:5u}
+.hm-card{position:absolute;left:50%;top:86u;transform:translateX(-50%);width:max-content;min-width:170u;max-width:260u;padding:14u 20u 16u;text-align:center;display:none;animation:hmIn .3s ease-out;--hh:sheet gold stars 0} .hm-card .nm{font-size:23u;font-weight:800;margin-bottom:4u} .hm-card .tg{display:inline-block;padding:2u 7u 5u;margin:2u;font-size:13.5u;color:#fff;--hh:btn bg 5} .hm-card .fx{font-size:14u;line-height:1.1;color:#8f6d5b;margin-top:5u}
 .hm-fish{position:absolute;left:0;right:0;margin:0 auto;bottom:62u;width:190u;display:none;text-align:center} .hm-bar{height:13u;margin:4u 0;--hh:sunk #ecd8ae 7} .hm-bar i{display:block;height:100%;width:0;--hh:plain leaf 7} .hm-bar.t i{--hh:plain red 7} .hm-fish .lb{color:#fff;font-size:15u;white-space:nowrap;--hh-text:bare} .hm-fish .lb>*{--hh-text:plain} .hm-fish .cue{font-size:25u;font-weight:800;color:#ffd84a;min-height:29u;--hh-text:bare}
 .hm-tg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:280u;padding:15u 21u 17u;text-align:center;display:none;pointer-events:auto;--hh:sheet teal stars 0} .hm-tg .hd{font-size:21u;font-weight:800;margin-bottom:4u} .hm-tg .rs{min-height:19u;font-size:17u;font-weight:800;color:#c4283f} .hm-tg .trk{position:relative;height:19u;margin:9u 0;--hh:sunk #ecd8ae 9} .hm-tg .zn{position:absolute;top:0;bottom:0;--hh:plain leaf 9} .hm-tg .mk{position:absolute;top:-3u;width:6u;height:26u;margin-left:-3u;--hh:btn red 3}
 `;
@@ -42,7 +43,7 @@ export function createHomeHud(H) {
   const root = d.createElement('div'); root.className = 'hm-hud'; root.setAttribute('data-home', 'hud');
   root.innerHTML = `<div class="hm-stat"></div><div class="hm-toasts"></div><div class="hm-tool"></div><div class="hm-prompt hh-keep"></div><div class="hm-banner"><div class="t"></div><div class="s"></div></div>
     <div class="hm-card"></div><div class="hm-fish"><div class="cue"></div><div class="lb a"></div><div class="hm-bar p"><i></i></div><div class="lb b"></div><div class="hm-bar t"><i></i></div></div><div class="hm-tg"></div><div class="hm-fade"></div><div class="hm-bubs"></div>`;
-  (d.getElementById('ui') || d.body).appendChild(root); const drawn = mirror(root, { hud: true });
+  (d.getElementById('ui') || d.body).appendChild(root); const drawn = mirror(root, { hud: true }); let off = null; try { off = HudLayout.register('tc', 'hmday', '.hm-hud .hm-stat'); } catch (e) {}
   const $ = (s) => root.querySelector(s);
   const stat = $('.hm-stat'), prompt = $('.hm-prompt'), flag = new Flag(), tool = $('.hm-tool'), toasts = $('.hm-toasts'), banner = $('.hm-banner'), card = $('.hm-card'), fish = $('.hm-fish'), fade = $('.hm-fade'), bubs = $('.hm-bubs'), tg = $('.hm-tg');
   prompt.append(flag.el);
@@ -105,7 +106,7 @@ export function createHomeHud(H) {
       for (const [c, el] of bubbleEls) if (!seen.has(c)) { el.remove(); bubbleEls.delete(c); }
       tgFrame(dt);
     },
-    dispose() { tgStop(); drawn.stop(); root.remove(); },
+    dispose() { off?.(); tgStop(); drawn.stop(); root.remove(); },
   };
   // ---- timing game (arcade cabinet, mini hoop): a marker sweeps, stop it in the green
   let G = null;

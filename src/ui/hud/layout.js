@@ -122,7 +122,7 @@ export class HudLayout {
     if (!this.on || typeof document === 'undefined') return;
     this.last = now();
     const H = this.hud;
-    const race = !!document.querySelector('#ui .r2'), match = !!document.querySelector('#ui .m2');
+    const race = !!document.querySelector('#ui :is(.r2,.kh)'), match = !!document.querySelector('#ui .m2');
     H.classList.toggle('hz-race', race); H.classList.toggle('hz-match', match);
     const cine = !!document.querySelector('#ui .w3cs.lb');
     H.classList.toggle('hz-cine', cine); document.documentElement.classList.toggle('hz-cine', cine); // body-level widgets (hype) hide too
