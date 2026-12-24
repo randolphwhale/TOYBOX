@@ -38,7 +38,7 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
   const band = () => garment('Test top', ['#d8437a'], (P, [c], b) => put(P, K.loft(wide([[0.1, 0.3, 0.28], [0.3, 0.23, 0.21]], b), { seg: 14, rings: 3 }), c, P.J.spine), { leaves: ['body'] });
   T.t_a = band(); const see = [[lass, null], [lad, null], [lass, ['t_a']], [lad, ['t_a']], [lass, ['tee']]].map(([pm, top]) => shapes(pm, { top }) - shapes(pm, {})); delete T.t_a;
   ok('her sports top is on under every top and he has a bare chest', see.join() === '1,0,1,0,0', see.join());
-  ok('no clothes at all: shorts for both', shapes(lad, { bottom: null }) === 3 && shapes(lass, { bottom: null }) === 3, [shapes(lad, { bottom: null }), shapes(lass, { bottom: null })].join()); }
+  ok('no clothes at all: shorts for him, briefs for her', shapes(lad, { bottom: null }) === 3 && shapes(lass, { bottom: null }) === 1, [shapes(lad, { bottom: null }), shapes(lass, { bottom: null })].join()); }
 { // her hair is closed over the top of her head: no holes for the scalp to flicker through (where one lock lies over the next, too)
   const { lassHair } = await import('../../../src/play/player/lass.js'), holes = [];
   for (const { part, geo } of lassHair()) { const p = geo.attributes.position, ix = geo.index.array, id = new Map(), m = new Map(), at = [];

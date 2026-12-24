@@ -26,6 +26,15 @@ export const bareNeck = (P, skin) => put(P, K.loft([[0.33, 0.1, 0.1], [0.46, 0.0
 // The body, and what is always on it under all clothes: plain black shorts for both, and a plain black sports top without straps for Lass. Garments go over it. Not
 // in any menu.
 const UNDER = '#2b2b36';
+// Briefs over a loft of the hips (rows bottom to top, as for K.loft): a thin layer cut high over each hip and coming down to the middle in
+// front and behind, under her as well, so her thighs come out of two curved openings. Returns the shape for the layer only.
+export function briefs(rows, { seg = 36, rings = 9, side = 0.66, off = 1.03, cap = 0.3 } = {}) {
+  const n = rows.length - 1, at = (t) => { const x = Math.max(0, Math.min(1, t)) * n, i = Math.min(n - 1, Math.floor(x)), u = x - i, r = (q) => rows[Math.max(0, Math.min(n, q))]; return [0, 1, 2].map((k) => K.cr(r(i - 1)[k], r(i)[k], r(i + 1)[k], r(i + 2)[k], u)); };
+  return K.skinGrid(seg, rings, (u, v) => {
+    const a = u * Math.PI * 2, c = Math.abs(Math.cos(a)), end = side + (-cap - side) * c ** 1.25, t = 1 - (1 - end) * v; // from the waistband down to the edge of the opening
+    const [y, rx, rz] = at(t), k = (t < 0 ? 1 + t / cap : 1) * off * (1 + 0.07 * Math.min(1, 1 - t)); return K.V3(-Math.sin(a) * rx * k, y + (t < 0 ? 0.014 * t / cap : 0), -Math.cos(a) * rz * k);
+  }, { capA: false, capB: false });
+}
 export const BASE = {
   body(P, skin, b = 1) { put(P, K.loft(wide([[-0.03, 0.24, 0.222], [0.03, 0.262, 0.242], [0.17, 0.258, 0.239], [0.3, 0.203, 0.187], [0.36, 0.153, 0.148]], b), { seg: 14, rings: 13 }), skin, P.J.spine); bareNeck(P, skin); bareArms(P, skin); },
   top(P, b = 1) { // a band round her bust, its top edge curving with it, and across the back one slim strap along the bottom edge, leaving the back bare
@@ -39,7 +48,12 @@ export const BASE = {
       return V3(-Math.sin(a) * (rx * B * b + off), y, c * (rz * B * b + off));
     }, { capA: false, capB: false }), UNDER, P.J.spine);
   },
-  shorts(P, skin, b = 1, legs = 0.56) { // legs: how far down the thigh they come; hers (0.2) are briefs with no legs to them
+  briefs(P, skin, b = 1) { // hers: hips, thighs, and black briefs over them (briefs above)
+    const L = P.D.hip - P.D.ankle, hips = wide([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], b);
+    put(P, K.loft(hips, { seg: 16, rings: 6 }), skin, P.J.hips); put(P, briefs(hips), UNDER, P.J.hips);
+    P.each((k) => put(P, K.loft([[-L - 0.02, 0.07, 0.07], [-L * 0.5, 0.076, 0.078], [-L * 0.2, 0.072, 0.073], [0.03, 0.036, 0.036]], { seg: 8, rings: 5 }), skin, P.J['leg' + k], { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }));
+  },
+  shorts(P, skin, b = 1, legs = 0.56) { // legs: how far down the thigh they come
     const L = P.D.hip - P.D.ankle; put(P, K.loft(wide([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], b), { seg: 12, rings: 3 }), UNDER, P.J.hips);
     P.each((k) => { const o = { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }; put(P, K.loft([[-L - 0.02, 0.07, 0.07], [-L * 0.5, 0.076, 0.078], [0.03, 0.074, 0.074]], { seg: 7, rings: 3 }), skin, P.J['leg' + k], o); put(P, K.loft([[-L * legs, 0.093, 0.095], [0.03, 0.09, 0.09]], { seg: 8, rings: 2 }), UNDER, P.J['leg' + k], o); });
   },
