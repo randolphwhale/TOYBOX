@@ -38,11 +38,11 @@ export default [
   {scaleTies:[0,2],...looks}),
  // Bent strips (play/bends.js)
  piece('land_arch','arch','Arch','A strip of land bent into an arch. Walk over it or under it. As a planet, Lad can also run up its legs and along its underside.',[18,10,8],bentLand,
-  {scaleMode:'xyz',...looks}),
+  {scaleMode:'xyz',...looks,hideWash:true}),
  piece('land_tunnel','tunnel','Tunnel','A wide round tunnel, open at both ends. As a planet, Lad can run right round the inside, over the rim and round the outside.',[14,14,16],bentLand,
-  {scaleTies:[0,1],...looks}),
+  {scaleTies:[0,1],...looks,hideWash:true}),
  piece('land_half_pipe','halfpipe','Half-pipe','A long trough with curved walls. As a planet, Lad can run up either wall, over the edge and underneath.',[20,9,16],bentLand,
-  {scaleMode:'xyz',...looks}),
+  {scaleMode:'xyz',...looks,hideWash:true}),
  piece('land_loop','loop','Loop','A strip of land that goes once round in a loop and comes out beside where it went in. As a planet, it holds Lad all the way round. Its ends fit flush against other ground.',[22,16,14],bentLand,
-  {scaleMode:'xyz',scaleFit:([x,y,z])=>[Math.max(x,y*.77),y,Math.max(z,y*.4)],...looks}) // never too short for the ring, or too narrow for two lanes side by side
+  {scaleMode:'xyz',scaleFit:([x,y,z])=>[Math.max(x,y*.77),y,Math.max(z,y*.4)],...looks,hideWash:true}) // never too short for the ring, or too narrow for two lanes side by side
 ];

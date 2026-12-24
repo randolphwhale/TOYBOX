@@ -20,7 +20,7 @@ const usual={reach:10,falloff:.2,enemies:true};
 
 // A bent strip (play/bends.js) in short closed slices, because it can lie above or beside itself
 function bentColliders(shape,k,flags){
- const {strip,r}=shape,out=[],round=[0,.25,.5,.75,1].map(v=>v*Math.PI);
+ const {strip,r}=shape,out=[],n=Math.max(4,Math.ceil(Math.PI/2/Math.acos(1-Math.min(1,.12/r)))),round=Array.from({length:n+1},(_,i)=>i/n*Math.PI); // a thick rim takes more sides to stay round
  const ring=(s,on=0,rr=r)=>{const pts=[];for(const side of [1,-1])for(const a of round){
   const e=strip.at(s,side*strip.half),b=side>0?a:Math.PI-a,p=e.p.addScaledVector(e.n,Math.cos(b)*rr).addScaledVector(e.o,side*Math.sin(b)*rr).addScaledVector(e.t,on);pts.push([p.x/k[0],p.y/k[1],p.z/k[2]])}
   return pts};

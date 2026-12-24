@@ -67,22 +67,30 @@ export function bentLand(shape,part){
     return m.put({...onEdge(q,low?(k>0?end-cut*.5:Math.PI-end+cut*.5):a,lift,x<1?k*[0,.35,1.1,2.4,3][j]:0),c:[1,1,.94,.8,.55][j]});
    }))]);
   }
+  // The grass turns down over a loop's cut ends, so that no line of earth shows where it meets the ground
+  if(shape.kind==='loop')for(const i of [0,last]){
+   const x=i?1:-1,lip=e=>[.3,REST].map(a=>onEdge(e[i],k>0?a:Math.PI-a).p),up=at(along[i]).n.multiplyScalar(k);
+   const brow=[...lip(near).reverse(),...many.map(z=>at(along[i],z).p.addScaledVector(up,r)),...lip(far)];
+   const fold=(rows,n)=>m.rows(rows.map(([down,out])=>brow.map(q=>m.put({p:q.clone().addScaledVector(up,-down).add(new V(x*out,0,0)),n}))));
+   fold([[0,0],[0,.012],[.16,.012]],up.clone().add(new V(x*.15,0,0)).normalize());fold([[.16,.012],[.16,0]],minus(up));
+  }
   turf.push(m.done());
  }
  for(const t of turf)g.add(grassSkin(t,part,scale));
  if(covered){if(flatEnds)ends();return g}
  // ---- earth: the edge, tucked under the lips, and a face without grass
  const earth=terrainEarth(pal),strata=look==='strata',mat=strata?earth.strata():earth.stepped(2)[0].mat,down=strata?earth.band:earth.tile,m=new Mesh();
+ // Strata on a broad face is one band, as on a flat block's underside, and the bands round the rim start from it: striped, it looks like a plank
+ const BAND=.37,bare=grassy(1)?grassy(-1)?0:-1:1,band=a=>strata&&bare?(bare>0?a:Math.PI-a)*r/down+BAND:a*r/down;
  const from=grassy(1)?.3:0,to=Math.PI-(grassy(-1)?.3:0);
  for(const e of edges){
   const L=e.at(-1).m,tiles=e.whole?earth.seam(L)/L:1/earth.tile;
   m.rows(evenly(from,to,10).map(a=>e.map(q=>{
    const under=Math.min(grassy(1)?a-hang(e,q,1):9,grassy(-1)?Math.PI-a-hang(e,q,-1):9)*r;
-   return m.put({...onEdge(q,a,-thick),t:[q.m*tiles,a*r/down],c:1-.3*(1-clamp(under/.4,0,1))});
+   return m.put({...onEdge(q,a,-thick),t:[q.m*tiles,band(a)],c:1-.3*(1-clamp(under/.4,0,1))});
   })));
  }
- const bare=grassy(1)?grassy(-1)?0:-1:1;
- if(bare)face(bare,m,(s,z)=>({t:[s/earth.tile,(z+half)/down],c:.95}));
+ if(bare)face(bare,m,(s,z)=>({t:[s/earth.tile,strata?BAND:(z+half)/down],c:.95}));
  const body=new THREE.Mesh(toPart(m.done(),scale),mat);body.castShadow=body.receiveShadow=true;g.add(body);if(flatEnds)ends();
  return g;
  // Ends cut flat: the soles of an arch on the ground, and both ends of a loop
