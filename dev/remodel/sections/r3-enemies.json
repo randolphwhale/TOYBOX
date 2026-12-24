@@ -1,0 +1,30 @@
+{
+ "title": "Enemies and boss",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Enemies",
+   "pieces": [
+    "enemy_flyer",
+    "enemy_charger",
+    "enemy_turret",
+    "enemy_shell",
+    "cw_flipshell"
+   ]
+  },
+  {
+   "label": "Boss",
+   "pieces": [
+    "boss_core"
+   ]
+  }
+ ],
+ "labels": {
+  "enemy_flyer": "Flit",
+  "enemy_charger": "Ramrod",
+  "enemy_turret": "Spitter",
+  "enemy_shell": "Shellby",
+  "cw_flipshell": "Flipshell",
+  "boss_core": "Boss Builder"
+ }
+}
