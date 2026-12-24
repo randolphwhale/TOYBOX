@@ -105,16 +105,17 @@ class Soft {
   }
   done() { const a = this.mesh.geometry.attributes; a.position.needsUpdate = a.normal.needsUpdate = true; }
 }
-// long hair turns about the nape: x lifts it away from the back, z swings it sideways
+// long hair turns about the nape: x lifts it away from the back, z swings it sideways, and it goes behind an arm that is raised (r on her right, l on her left)
 const PIV_Y = -0.1, PIV_Z = -0.2;
 export class Fall extends Soft {
-  constructor(m) { super(m, 1.5); this.x = this.z = 0; }
-  set(x, z) {
-    if (Math.abs(x - this.x) < 2e-3 && Math.abs(z - this.z) < 2e-3) return; this.x = x; this.z = z;
+  constructor(m) { super(m, 1.5); this.x = this.z = this.l = this.r = 0; }
+  set(x, z, l = 0, r = 0) {
+    if (Math.max(Math.abs(x - this.x), Math.abs(z - this.z), Math.abs(l - this.l), Math.abs(r - this.r)) < 2e-3) return; this.x = x; this.z = z; this.l = l; this.r = r;
     const { p, n } = this, P = this.mesh.geometry.attributes.position.array, N = this.mesh.geometry.attributes.normal.array;
     for (let i = 0; i < p.length; i += 3) {
       const w = step(PIV_Y + 0.08, PIV_Y - 0.5, p[i + 1]) * step(0.16, -0.2, p[i + 2]), a = x * w, b = z * w, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
       const y = p[i + 1] - PIV_Y, q = p[i + 2] - PIV_Z, y1 = y * ca - q * sa, z1 = y * sa + q * ca; P[i] = p[i] * cb - y1 * sb; P[i + 1] = p[i] * sb + y1 * cb + PIV_Y; P[i + 2] = z1 + PIV_Z;
+      const up = p[i] > 0 ? l : r; if (up) { const k = up * step(0.02, -0.22, p[i + 1]) * step(0.06, 0.2, Math.abs(p[i])); P[i] *= 1 - 0.3 * k; P[i + 2] -= 0.3 * k * step(-0.4, 0.15, p[i + 2]); }
       const ny = n[i + 1] * ca - n[i + 2] * sa; N[i] = n[i] * cb - ny * sb; N[i + 1] = n[i] * sb + ny * cb; N[i + 2] = n[i + 1] * sa + n[i + 2] * ca;
     }
     this.done();
@@ -149,13 +150,16 @@ const _q = new THREE.Quaternion(), _a = new V3();
 export class LassCloth {
   constructor(pm, S) { this.pm = pm; this.S = S; this.falls = []; this.drapes = []; this.lift = new Float32Array(BINS + 6).fill(-9, BINS); this.x = this.vx = this.z = this.vz = this.open = 0; }
   hang(m, y0 = 0) { const d = new Drape(m, y0); d.set(this.lift); this.drapes.push(d); return () => { this.drapes = this.drapes.filter((o) => o !== d); }; }
+  raised() { // how far each arm is up, 0 to 1: [on her left (+x), on her right]
+    const { arms, limbs } = this.pm, up = arms.map((a, i) => step(0.03, 0.13, _a.copy(limbs.arm[i].end.position).applyQuaternion(a.quaternion).y / this.S)); return arms[0].position.x > 0 ? up : [up[1], up[0]];
+  }
   update(dt, p, flutter) {
     const pm = this.pm, C = pm.cur, t = pm.time; dt = Math.min(dt, 1 / 30);
     // hair: it hangs down when she leans, never through her back, streams behind her at speed and lags when she turns
     const fall = clamp(-p.vel.y / 16, 0, 1), still = p.state === 'dead' ? 0 : 1;
     const want = clamp(Math.max(-C.headX, still * (flutter * 0.42 + fall * 0.5 + Math.sin(t * (4 + flutter * 7)) * (0.012 + 0.07 * flutter))), -0.12, 0.85), side = clamp(-(pm.yawRate || 0) * 0.05, -0.4, 0.4) - C.torsoZ * 0.8;
     for (let n = 2; n--;) { const h = dt / 2; this.vx += ((want - this.x) * 150 - this.vx * 15) * h; this.x += this.vx * h; this.vz += ((side - this.z) * 110 - this.vz * 11) * h; this.z += this.vz * h; }
-    for (const f of this.falls) if (f.mesh.visible) f.set(this.x, this.z);
+    for (const f of this.falls) if (f.mesh.visible) f.set(this.x, this.z, ...this.raised());
     pm.scarfTail.rotation.x = Math.min(pm.scarfTail.rotation.x, Math.max(0.1, this.x * 0.55 + C.headX)); // the scarf's ends stay under her hair
     // skirt: each direction opens as far as the nearer thigh, knee and boot top need
     if (!this.drapes.length) return;
