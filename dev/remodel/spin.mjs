@@ -11,14 +11,14 @@ p.on('pageerror', (e) => { bad = 1; console.log('PAGE ERROR', e.message); }); aw
 const every = a.includes('--every'), jobs = [];
 for (const id of ids) {
   const [name, variant = 0] = id.split(':'); if (!every) { for (const time of times) jobs.push([name, variant, +opt('view', 0), time]); continue; }
-  const [variants, views] = await p.evaluate(async (name) => { for (const d of ['r3', 'pieces', 'world']) if ((await fetch(`./models/${d}/${name}.js`)).ok) { const m = (await import(`./models/${d}/${name}.js`)).default; return [Math.max(1, m.variants?.length || 0), Math.max(1, m.views?.length || 0)]; } throw new Error('no such piece: ' + name); }, name);
+  const [variants, views] = await p.evaluate(async (name) => { for (const d of ['r3', 'world', 'pieces']) if ((await fetch(`./models/${d}/${name}.js`)).ok) { const m = (await import(`./models/${d}/${name}.js`)).default; return [Math.max(1, m.variants?.length || 0), Math.max(1, m.views?.length || 0)]; } throw new Error('no such piece: ' + name); }, name);
   for (const time of times) { for (let v = 0; v < variants; v++) jobs.push([name, v, 0, time]); for (let w = 1; w < views; w++) jobs.push([name, 0, w, time]); }
 }
 for (const [name, variant, view, time] of jobs) {
   const { url, seen, flat } = await p.evaluate(async ([name, variant, view, time]) => {
     const { createStage, makeShow, boundsOf } = await import('./stage.js'), THREE = await import('three'), { flicker } = await import('./flicker.js'), C = 340, W = C * 6, H = C * 7, N = 42, c = document.createElement('canvas');
     const S = window.spinStage ||= createStage(c, { shadow: 1024 }); S.R.setPixelRatio(1); S.R.setSize(W, H, false); S.setGround(1, 1, 0, 'none'); S.models.clear();
-    let mod; for (const d of ['r3', 'pieces', 'world']) if ((await fetch(`./models/${d}/${name}.js`)).ok) { mod = (await import(`./models/${d}/${name}.js`)).default; break; } // a file that is there and broken is an error
+    let mod; for (const d of ['r3', 'world', 'pieces']) if ((await fetch(`./models/${d}/${name}.js`)).ok) { mod = (await import(`./models/${d}/${name}.js`)).default; break; } // a file that is there and broken is an error
     if (!mod) throw new Error('no such piece: ' + name);
     const h = makeShow(mod, { variant, view }); h.animate(time, h.anims[0]); S.models.add(h.root);
     const box = boundsOf(h.root), mid = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2, seen = [], out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d', { willReadFrequently: true });

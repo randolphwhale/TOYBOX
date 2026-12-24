@@ -1,10 +1,14 @@
 # Remodelling pieces in the 3DS look
 
+> Third round (since 2026-12-23): `CRAFT.md` in the project's shared folder wins over this page, and `GALLERY.md` says where the files go.
+
 One ES module per piece in `src/successor/models/pieces/<piece id>.js`. It imports `../kit.js` (and `../lad.js` if Lad is in the
 picture) and nothing from the game, so it can be reviewed on the gallery page and later used by the game unchanged.
 
+**Read [DETAIL.md](DETAIL.md) first.** It sets how plain a piece must be, and wins over anything here.
+
 ## The look
-A Nintendo 3DS game made with care: Super Mario 3D Land, Animal Crossing: New Leaf, with some Wind Waker. Take the craft from
+A Nintendo 3DS game made with care: Super Mario 3D Land, Animal Crossing: New Leaf, Super Mario Galaxy and Mario Kart DS, with very little Wind Waker. Take the craft from
 them, never their characters: every design is original to Toybox.
 
 - **Lad and the terrain block are the yardstick.** Big readable shapes, saturated clean colours, soft two-tone light, painted faces.
@@ -15,11 +19,10 @@ them, never their characters: every design is original to Toybox.
 - **Big, medium, small.** One big mass, two or three medium features, a few small accents placed where the eye should go (the face).
   Leave calm areas. No noise, no greebles, no realistic texture.
 - **Character.** Expression, attitude and a clear front. You should know what it does before it moves.
-- **Edges and joins are finished.** Limbs meet bodies with a join, cuffs, seams or a melt. Nothing floats, nothing pokes through in a way that looks broken (small overlaps are fine),
+- **Edges and joins are finished.** Limbs meet bodies with a join, cuffs, seams or a melt. Nothing floats, nothing pokes through,
   no gaps, undersides and backs are modelled. Every hard edge has a bevel that catches light.
 - **Colour.** Three or four main colours, one accent. Painted shading with `shadeBelow` / `gradY` / `tint` so forms read without light.
-- **Triangles.** Small creature 1,500 to 4,000; person 3,000 to 6,000; vehicle or boss 4,000 to 9,000. Spend them on the silhouette
-  and face. Under about 12 draw calls after `bake()`; textures 64 to 256 px.
+- **Triangles and parts.** Limits are in DETAIL.md. Under about 12 draw calls after `bake()`; textures 64 to 128 px.
 
 ## The module
 ```js

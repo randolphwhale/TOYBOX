@@ -31,7 +31,7 @@ export function createStage(canvas, { shadow = 2048 } = {}) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fd3ff);
   // the game's own day lighting (gfx/environment.js, preset "day")
-  const sun = new THREE.DirectionalLight(0xfff3dc, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(shadow, shadow); sun.shadow.normalBias = 0.02; sun.shadow.bias = -0.0006; scene.add(sun, sun.target); const hemi = new THREE.HemisphereLight(0xcfeaff, 0xb39a7a, 1.25); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff3dc, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(shadow, shadow); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0015; scene.add(sun, sun.target); const hemi = new THREE.HemisphereLight(0xcfeaff, 0xb39a7a, 1.25); scene.add(hemi);
   let ground = null; const models = new THREE.Group(); scene.add(models);
   const cam = new THREE.PerspectiveCamera(28, 1, 0.05, 400);
   const lad = makeLad();
