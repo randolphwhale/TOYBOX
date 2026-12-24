@@ -55,7 +55,7 @@ export function dressPip(pm, wear, skin = 0xffcf9e) {
       parent.add(mesh); return mesh;
     },
   };
-  together(P, { top: garmentOf('top', wear.top), neck: wear.neck !== null });
+  together(P, { top: garmentOf('top', wear.top), neck: wear.neck || (wear.neck === undefined && pm.scarfRing.visible) });
   for (const slot of SLOTS) {
     let v = wear[slot]; if (isOwn(slot, v)) continue;
     for (const o of parts[slot] || []) if (o.visible) { o.visible = false; hidden.push(o); }
