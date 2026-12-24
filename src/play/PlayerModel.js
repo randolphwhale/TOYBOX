@@ -51,6 +51,7 @@ const easeIO = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 -
 const JOINTS = ['torsoY', 'torsoX', 'torsoZ', 'headX', 'headY', 'armLX', 'armLZ', 'armRX', 'armRZ', 'legLX', 'legRX', 'legLZ', 'legRZ', 'bodyY', 'flipX', 'flipZ', 'spinY', 'mouth', 'capeX', 'wingFlap', ...PIP_JOINTS];
 const ANGLE_KEYS = new Set(['flipX', 'flipZ', 'spinY']);
 
+const BACK_HEIGHT = 0.72; // of the back socket above the ground, standing
 export class PlayerModel {
   constructor(kit, ctx) {
     this.kit = kit || defaultKit;
@@ -251,14 +252,15 @@ export class PlayerModel {
     const SL = ly.suit?._look || null;
     // hats and face pieces are drawn around the classic head (centre 0.3, radius 0.36); fit them to the head he has now
     const fit = this.headFit || { y: 0.3, k: 1 }, onHead = () => { const g = keep(B.group(this.head, 0, fit.y, 0)); g.scale.setScalar(fit.k); return B.group(g); };
+    // costumes were drawn for the classic body: on his flatter crown their hats sit lower, and on his short back their capes and packs are smaller and higher
     // a cap's dome has to be tall enough to cover the crown
     const capB = { ...B, hemi: (r, hex, par, x, y, z, sx = 1, sy = 1, sz = 1, ...a) => B.hemi(r, hex, par, x, y, z, sx, r >= 0.37 && y < 0.1 ? Math.max(sy, 0.96) : sy, sz, ...a) };
     this._suitFlashObjs = [];
     if (SL && hat === 'suit') { try { const g = onHead(); SL.hat(capB, g, L); this.hatObj = g; this._suitFlashObjs.push(g); } catch (e) { console.error('[suit hat ' + ly.suit.suit + ']', e); } }
-    else if (hatFn) { try { const h = hatFn(this.kit); if (h) { const g = keep(B.group(this.head, 0, fit.y + 0.42 * fit.k, 0)); g.scale.setScalar(fit.k); g.add(h); } } catch (e) { console.error(e); } }
+    else if (hatFn) { try { const h = hatFn(this.kit); if (h) { const g = keep(B.group(this.head, 0, fit.y + (this.headFit ? 0.28 : 0.42) * fit.k, 0)); g.scale.setScalar(fit.k); g.add(h); } } catch (e) { console.error(e); } }
     else if (hat && HAT_BUILD[hat]) { try { HAT_BUILD[hat](capB, onHead(), L); } catch (e) { console.error('[hat ' + hat + ']', e); } }
     if (SL && back === 'suit') { try { const g = keep(B.group(this.sockets.back, 0, 0, 0)); SL.back(B, g, L); this._suitFlashObjs.push(g); } catch (e) { console.error('[suit back ' + ly.suit.suit + ']', e); } }
-    else if (backFn) { try { const b = backFn(this.kit); if (b) { this.sockets.back.add(b); keep(b); } } catch (e) { console.error(e); } }
+    else if (backFn) { try { const b = backFn(this.kit); if (b) { const g = keep(B.group(this.sockets.back, 0, 0, 0)); if (this.headFit) this._fitBack(g, b); g.add(b); } } catch (e) { console.error(e); } }
     else if (back && BACK_BUILD[back]) { try { BACK_BUILD[back](B, keep(B.group(this.sockets.back, 0, 0, 0)), L); } catch (e) { console.error('[back ' + back + ']', e); } }
     if (face && FACE_BUILD[face]) { try { FACE_BUILD[face]({ ...B, paintedFace: !!this.headFit }, onHead(), L); } catch (e) { console.error('[face ' + face + ']', e); } }
     if (SL) {
@@ -269,6 +271,11 @@ export class PlayerModel {
       for (const o of this._lookObjs) o.traverse?.((c) => { if (c.name && !this._suitObjs[c.name]) this._suitObjs[c.name] = c; });
     }
     if (this.opacity < 0.99) { const a = this.opacity; this.opacity = 1; this.setOpacity(a); }
+  }
+  // smaller and higher than drawn, and off the ground however long it is
+  _fitBack(g, b) {
+    const k = 0.8, low = new THREE.Box3().setFromObject(b).min.y * k;
+    g.scale.setScalar(k); g.position.set(0, Math.max(0.16, 0.06 - BACK_HEIGHT - low), 0.03);
   }
   _buildSwingTrail() {
     const n = SW_N, g = new THREE.BufferGeometry();

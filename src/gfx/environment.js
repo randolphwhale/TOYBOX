@@ -22,6 +22,7 @@
 //   - level bounds are measured from the scene (throttled, ~1 Hz) or given with env.fitLevel(box3 | {min, max} | null).
 //   env.fitInfo() -> { half, texel, normalBias, bias, shadowNear, shadowFar, near, far, camDist, level: {center, radius, top, bottom} }
 //   setShadowRange(half) keeps working: it sets the MINIMUM shadow half-size (default 14).
+import { shadowReach } from './bigCasters.js';
 import * as THREE from 'three';
 import { mat, shared, installSoftFog, installShadowShading } from './materials.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -83,9 +84,9 @@ const TONES = new Map(Object.entries({
 export const SHADOW_MAP = 2048;
 const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
 // camDist: rendering camera -> focus (m). level: {radius, top, bottom, center:{x,y,z}} (world). focus: {x,y,z}.
-export function shadowPolicy({ camDist = 10, minHalf = 14, focus = { x: 0, y: 0, z: 0 }, level = null, mapSize = SHADOW_MAP } = {}) {
+export function shadowPolicy({ camDist = 10, minHalf = 14, focus = { x: 0, y: 0, z: 0 }, level = null, mapSize = SHADOW_MAP, reach = 0 } = {}) { // reach: cover at least this far round the focus
   // stepped (2^(1/3) ~ 26 % steps) so zooming does not change the texel size every frame (that would shimmer)
-  const raw = Math.max(minHalf, 8 + camDist * 1.1, Math.min(28,camDist*2.8));
+  const raw = Math.max(minHalf, 8 + camDist * 1.1, Math.min(28,camDist*2.8), reach);
   const half = clampN(minHalf * Math.pow(2, Math.ceil(Math.log2(raw / minHalf) * 3 - 1e-9) / 3), minHalf, 200);
   const texel = (2 * half) / mapSize;
   // depth extent: every caster of the level must sit between the shadow camera's near and far planes
@@ -337,10 +338,19 @@ export function createEnvironment(scene, renderer) {
     const ctr = _lb.getCenter(new THREE.Vector3());
     return { center: { x: ctr.x, y: ctr.y, z: ctr.z }, radius: Math.max(10, _lb.getSize(_lv).length() / 2), top: _lb.max.y, bottom: _lb.min.y };
   };
+  // A big planet near the focus: a wider box, on a map with twice the texels, so shadows are as sharp as before and none is cut off
+  let bigs = [], wideT = 0, reach = 0;
+  const fitReach = (focus, dt) => {
+    const want = bigs.length && renderer?.shadowMap?.type !== THREE.PCFShadowMap ? shadowReach(bigs, focus, cur.sunDir) : 0; // not on the low shadow setting
+    if (want > shadowMin * 2) { reach = Math.max(reach, want); wideT = 3; } else if ((wideT -= dt) <= 0) reach = 0; // stays a little, so that it doesn't flip while Pip walks along the limit
+    const size = reach ? SHADOW_MAP * 2 : SHADOW_MAP, sh = sun.shadow;
+    if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; }
+  };
   const fitView = (focus, dt) => {
     if (!levelFixed) { levelScanT -= dt; if (levelScanT <= 0 || !fit.level) { levelScanT = 1; fit.level = scanLevel() || fit.level; } } else fit.level = levelFixed;
     const cam = viewCam; fit.camDist = cam ? Math.max(1, cam.position.distanceTo(focus)) : fit.camDist;
-    applyShadow(shadowPolicy({ camDist: fit.camDist, minHalf: shadowMin, focus, level: fit.level }));
+    fitReach(focus, dt);
+    applyShadow(shadowPolicy({ camDist: fit.camDist, minHalf: shadowMin, focus, level: fit.level, reach, mapSize: sun.shadow.mapSize.x }));
     if (cam) {
       const D = depthPolicy({ camDist: fit.camDist, level: fit.level, camPos: cam.position });
       if (viewFar) D.far = Math.max(D.far, viewFar);
@@ -457,6 +467,7 @@ export function createEnvironment(scene, renderer) {
     // haze, for looking at the whole ring from outside. 0 = normal again.
     setOverview(far = 0, k = 1) { viewFar = Math.max(0, +far || 0); viewK = viewFar ? Math.min(1, Math.max(0, k)) : 0; apply(); },
     // V2-11: level bounds for the shadow / depth fit (Box3, {min, max}, or null = measure the scene ~1 Hz)
+    setBigCasters(list) { bigs = list || []; }, // see bigCasters.js
     fitLevel(b) {
       if (!b) { levelFixed = null; levelScanT = 0; return; }
       const mn = b.min, mx = b.max; if (!mn || !mx) return;
