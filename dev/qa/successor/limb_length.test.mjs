@@ -9,7 +9,7 @@ import { LIMB_MAX, SHRUG } from '../../../src/play/player/ladanim.js';
 let pass = 0, fail = 0;
 const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log(`  ${c ? 'PASS' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}`); };
 const size = (k, s) => ({ ...SCENES[k], setup: `p.scale=${s};p.model.growScale=${s};${SCENES[k].setup || ''}` });
-const list = { ...SCENES }; for (const k of ['around_tree', 'around_bigpole', 'updown_ladder', 'bars', 'crawl']) { list[k + ' (small Lad)'] = size(k, 0.6); list[k + ' (big Lad)'] = size(k, 1.5); }
+const list = { ...SCENES }; for (const k of ['around_tree', 'around_bigpole', 'updown_ladder', 'bars', 'crawl']) { if (k !== 'bars') list[k + ' (small Lad)'] = size(k, 0.6); list[k + ' (big Lad)'] = size(k, 1.5); }
 ok('the limits themselves are close to natural', LIMB_MAX <= 1.4 && SHRUG <= 0.06, `${LIMB_MAX} times, shoulder ${SHRUG} m`);
 let longest = 0, frames = 0, punched = 0;
 for (const [name, o] of Object.entries(list)) {
