@@ -3,7 +3,7 @@ const P = (id, type, pos, scale = [1, 1, 1], props = {}, yaw = 0) => ({ id, type
 const S = 'ShiftLeft', W = 'KeyW', J = 'Space', M = 'Mouse0';
 const still = (state, x = '') => ({ fake: `p.state='${state}';p.grounded=${/^(idle|land|crouch|poundLand|skid|roll|slide)/.test(state)};${x}` });
 // hang on the first ceiling grip of the level through the real grab
-const CATCH = `const c=[...(w.col?.all||w.ctx.world.all||w.ctx.world.colliders||[])].find((c)=>(c.desc?.climb||c.flags?.climb)==='bars');const y=c.maxY-(c.desc?.grip??0.3)-p._t.barsHang-0.05;p.pos.set(c.cx,y,c.cz-1.5);p.vel.set(0,0,0);p.grounded=false;p.setState('fall');
+const CATCH = `const c=[...(w.col?.all||w.ctx.world.all||w.ctx.world.colliders||[])].find((c)=>(c.desc?.climb||c.flags?.climb)==='bars');const y=c.maxY-(c.desc?.grip??0.3)-p._t.barsHang*p.scale-0.05;p.pos.set(c.cx,y,c.cz-1.5);p.vel.set(0,0,0);p.grounded=false;p.setState('fall');
 if(!p._tryAttach(c,'bars',true,{move:{x:0,z:0},jump:{held:true},crouch:{},action:{}},{x:0,z:0,mag:0},p._t))console.error('bars refused');`;
 const GIVE = (id) => `await w.ctx.equipment.give('${id}');for(let i=0;i<30;i++)step();`;
 const punch = (n) => ({ ...still('idle', `if(i===2)p.model.punchAnim({n:${n}})`), from: 2, every: 2, count: 13, views: ['side', 'q', 'back', 'top'] });
@@ -41,6 +41,7 @@ export const SCENES = {
   ladder: { level: [P('b', 'block', [0, 0, 4.4], [3, 5, 1]), P('l', 'ladder', [0, 0, 3.0], [1, 1, 1], { length: 5 })], keys: [[200, W]], from: 36, every: 5, count: 14, views: ['side', 'back', 'q'] },
   net: { level: [P('l', 'climb_net', [0, 0, 3], [1, 1, 1], { width: 4, height: 5 })], keys: [[70, W], [40, 'KeyA'], [40, W]], from: 40, every: 8, count: 12, views: ['side', 'back', 'q'] },
   pole: { level: [P('l', 'climb_pole', [0, 0, 3], [1, 1, 1], { height: 5 })], keys: [[12, W], [8, W + ' ' + J], [200, W]], from: 24, every: 9, count: 14 },
+  bars_game: { level: [P('l', 'monkey_bars', [0, 0, 3], [1, 1, 1], { length: 6 }, 90)], setup: CATCH, keys: [[4, J], [30, J], [240, J + ' ' + W]], from: 44, every: 5, count: 10, dist: 1.2, views: ['side', 'chase', 'q'] },
   bars: { level: [P('l', 'monkey_bars', [0, 0, 3], [1, 1, 1], { length: 6 }, 90)], setup: CATCH, keys: [[4, J], [30, J], [240, J + ' ' + W]], from: 8, every: 6, count: 14, views: ['side', 'back', 'q'] },
   // up, stop, down, stop, up again: on a pole, a normal tree and a big one, and a ladder
   ...Object.fromEntries([['pole', 'climb_pole', [0, 0, 3], 1, { height: 9 }], ['tree', 'land_tree', [0, 0, 3], 1, { height: 8 }], ['bigtree', 'land_tree', [0, 0, 4], 2.2, {}], ['ladder', 'ladder', [0, 0, 3], 1, { length: 9 }]].map(([n, type, pos, k, props]) => ['updown_' + n, { level: [P('l', type, pos, [k, k, k], props)], keys: [[n.includes('tree') ? 16 : 12, W], [8, W + ' ' + J], [96, W], [20, ''], [70, 'KeyS'], [20, ''], [30, W]], from: 90, every: 5, count: 30, views: ['side', 'back'] }])),

@@ -8,6 +8,7 @@ import { carryCentre, carrySize, handCarried } from './sockets.js';
 const V3 = THREE.Vector3, Q = THREE.Quaternion, sat = (x) => Math.min(1, Math.max(0, x)), lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (x) => { x = sat(x); return x * x * (3 - 2 * x); }, SG = [-1, 1];
 const PALM = 0.095; // middle of the mitten to the surface it is pressed on
+const HAT_SIDE = new THREE.Vector3(0.61, 1.17, 0.06); // beside his ears, under the brim
 const SCOOP = 0.24; // seconds from the floor to his chest
 const _m = new THREE.Matrix4(), _mi = new THREE.Matrix4(), _q = new Q(), _s = new V3(), _v = new V3(), _hip = new V3(0, 0.431, 0);
 const _p = new V3(), _n = new V3(), _d = new V3(), _p2 = new V3(), _n2 = new V3(), _d2 = new V3(), _lie = new Q().setFromAxisAngle(new V3(0, 0, 1), -Math.PI / 2);
@@ -46,15 +47,8 @@ export class LadCarry {
     }
   }
   // one mitten on the thing, relative to its middle: p where, n away from the surface, d where the fingers point
-  grip(j, up, p, n, d) {
+  grip(j, p, n, d) {
     const g = SG[j], { r, h, box, lie } = this.size;
-    if (up) { // from below, the thing rests on his hat
-      if (box) { p.set(g * (r + PALM), -h / 2 + 0.1, 0); n.set(g, 0, 0); } else if (lie) { p.set(g * (h / 2 + PALM), -0.12, 0); n.set(g, 0, 0); }
-      else { const a = this.size.ball ? lerp(1.4, 0.95, sat((r - 0.25) / 0.3)) - 0.42 * sat((r - 0.55) / 0.25) : 1.35, R = r + PALM; p.set(g * Math.sin(a) * R, this.size.ball ? -Math.cos(a) * R : -h / 2 + 0.12, 0); n.set(g * Math.sin(a), -Math.cos(a), 0); }
-      // a wide thing sits further back on his head: reach for the part of it that is still above his shoulders
-      const back = Math.min(-Math.min(0, this.hold.z), r * 0.7); if (back > 0) { if (this.size.ball) { p.applyAxisAngle(_ax.set(1, 0, 0), -Math.min(0.6, back / r)); n.applyAxisAngle(_ax, -Math.min(0.6, back / r)); } else p.z += back; }
-      d.set(0, 1, 0.1); return;
-    }
     if (lie) { p.set(g * (h / 2 + PALM), 0.02, -r * 0.3); n.set(g, 0, 0); d.set(0, 0.1, 1); } // an end each
     else if (box) {
       if (r < 0.56) { p.set(g * (r + PALM), Math.max(-0.08, 0.1 - h / 2), -r + Math.min(0.17, r)); n.set(g, 0, 0); d.set(-g * 0.05, 0.15, 1); }
@@ -72,8 +66,11 @@ export class LadCarry {
     _q.copy(this.q); if (this.size.lie) _q.multiply(_mq.copy(_lie).invert()); // grips are laid out in the upright frame
     for (const j of [0, 1]) {
       const c = hands[j], u = this.up; if (!c.on || c.set !== 'carry') continue;
-      this.grip(j, false, _p, _n, _d); if (u > 0) { this.grip(j, true, _p2, _n2, _d2); _p.lerp(_p2, u); _n.lerp(_n2, u).normalize(); _d.lerp(_d2, u); }
-      c.pos.copy(_p.applyQuaternion(_q)).add(this.at); c.palm.copy(_n.applyQuaternion(_q)).negate(); c.dir.copy(_d.applyQuaternion(_q)).normalize(); c.bow = u; if (u) c.pole.set(SG[j], -0.55 * (1 - u), -0.35 * (1 - u));
+      this.grip(j, _p, _n, _d); _p.applyQuaternion(_q).add(this.at); _n.applyQuaternion(_q); _d.applyQuaternion(_q);
+      if (u > 0) { // it stands on his hat, higher than his arms are long: he steadies his hat with both mittens and balances it
+        _p2.copy(HAT_SIDE); _p2.x *= SG[j]; _p.lerp(_p2.sub(_hip).applyQuaternion(torso.quaternion).add(torso.position), u); _n.lerp(_n2.set(SG[j], 0, 0).applyQuaternion(torso.quaternion), u).normalize(); _d.lerp(_d2.set(-SG[j] * 0.2, 1, 0).applyQuaternion(torso.quaternion), u);
+      }
+      c.pos.copy(_p); c.palm.copy(_n).negate(); c.dir.copy(_d).normalize(); if (u) c.pole.set(SG[j], -0.55 * (1 - u), -0.35 * (1 - u));
     }
   }
   // after everything has moved this frame
