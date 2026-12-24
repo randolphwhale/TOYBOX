@@ -1000,7 +1000,7 @@ export function renderProps(ui, ed) {
     if (defs.every(Boolean)) {
       const { shared, partial } = propUnion(defs, parts);
       // Some defaults depend on the piece, such as the pull settings of a new planet and an older moon
-      const usual = (p, spec) => (spec.defaultFor ? spec.defaultFor(p) : spec.default);
+      const usual = (p, spec) => (spec.defaultFor ? spec.defaultFor(p, ed.store.getLevel()) : spec.default);
       const specFor = (spec, p) => (spec.defaultFor ? { ...spec, default: usual(p, spec) } : spec);
       if (shared.length) kids.push(sec(parts.length > 1 && types.length > 1 ? 'Shared settings' : 'Settings', ...shared.map((e) => {
         const vals = parts.map((p) => p.props?.[e.key] ?? usual(p, e.spec)), spec = specFor(e.spec, parts[0]);
