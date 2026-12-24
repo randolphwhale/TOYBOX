@@ -1,5 +1,6 @@
 import {dress} from "../gfx/appearance.js";
 import * as THREE from 'three';
+import { whenFor } from '../parts/insideRules.js';
 import { partYaw } from '../core/math.js';
 import { mergeStatic } from '../gfx/actorBatch.js';
 import { aiGizmo, Behavior, normalizeAI, CLOCKWORK_MODES } from '../systems/behaviors.js';
@@ -68,6 +69,18 @@ export function makeFrame(w, h, d, color, t = 0.06, opacity = 0.95) {
 }
 
 // def size for a part: defs may provide sizeFor(part) -> [w,h,d] (before part.scale), e.g. when a prop changes the length
+// the small sign over a piece that holds something (editor only)
+let badgeMat = null;
+function insideBadge(part, height) {
+  if (!badgeMat) {
+    const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round';
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(48, 48, 46, 0, 7); x.fill(); x.fillStyle = '#ff8a3d'; x.beginPath(); x.arc(48, 48, 39, 0, 7); x.fill();
+    x.strokeStyle = '#fff'; x.lineWidth = 7; x.beginPath(); x.moveTo(25, 49); x.lineTo(25, 69); x.lineTo(71, 69); x.lineTo(71, 49); x.moveTo(48, 56); x.lineTo(48, 25); x.moveTo(36, 37); x.lineTo(48, 25); x.lineTo(60, 37); x.stroke();
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; badgeMat = new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false, fog: false });
+  }
+  const m = new THREE.Sprite(badgeMat), s = part.scale || [1, 1, 1]; m.geometry.userData.editorTemplate = true; m.name = 'inside-badge'; m.renderOrder = 26;
+  m.center.set(0.5, -0.15); m.position.y = height; m.scale.set(0.034 / (s[0] || 1), 0.034 / (s[1] || 1), 1); return m;
+}
 export function defSize(def, part) {
   if (def?.sizeFor && part) { try { const s = def.sizeFor(part); if (Array.isArray(s) && s.length === 3 && s.every((v) => Number.isFinite(v) && v > 0)) return s; } catch (e) {} }
   return def?.size || [1, 1, 1];
@@ -165,7 +178,7 @@ export class EditorScene {
             cache.set(key,m.clone());
           }
         }
-      } else m = def?.buildMesh?.(part, this.kit) || null;
+      } else m = def?.buildMesh?.(part.type === 'start' && !part.props?.who && this.hero ? { ...part, props: { ...part.props, who: this.hero() } } : part, this.kit) || null; // in an area, the main area's hero
     } catch (e) { console.warn('buildMesh failed for', part.type, e); }
     if (!m) { m = this.kit.box(1, 1, 1, def ? 0xb9c2cf : 0xff4fd8); }
     dress(m,part.props?.$look,false,def,part);
@@ -181,6 +194,7 @@ export class EditorScene {
     try { g = def?.editorGizmo?.(part, this.kit) || null; } catch (e) { console.warn('editorGizmo failed for', part.type, e); }
     // $ai previews (V1-10): ghost route with one tick per second, sentry cone, guard / leash rings
     if (part.props?.$ai) { try { const a = aiGizmo(part); if (a?.children?.length) { g = g || new THREE.Group(); g.add(a); } } catch (e) { console.warn('aiGizmo failed for', part.type, e); } }
+    if (part.props?.$inside?.items?.length && whenFor(def)) { g = g || new THREE.Group(); g.add(insideBadge(part, defSize(def, part)[1])); }
     return g;
   }
   applyXform(obj, part) {

@@ -32,7 +32,7 @@ export function struckBy(ent, ctx, r = 1.6, cy = 0.6) {
 export function linkInteract(ent, ctx, dt, label) {
   try {
     const h = npcHub(ctx); if (h !== ent._hub) { ent._hub?.remove?.(ent); h.add(ent); ent._hub = h; }
-    h.tick(dt); ent.bubble = h.near === ent && !h.panel ? label : '';
+    h.tick(dt); ent.prompt = label;
   } catch (e) { /* hub unavailable */ }
 }
 export function unlinkInteract(ent) { try { ent._hub?.remove?.(ent); } catch (e) {} ent._hub = null; }

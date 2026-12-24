@@ -113,7 +113,7 @@ try {
   });
   await test('in a game, mutators and the saved hero are the maker\u2019s to allow', async () => {
     const inGame = async (opt) => { await ev((o) => { delete window.__tbGameBoard.currentGame().options.playerChanges; Object.assign(window.__tbGameBoard.currentGame().options, o); localStorage.setItem('toybox.hero.v1', JSON.stringify({ v: 1, hero: 'nova' })); window.__tbGameBoard.playFrom(Object.keys(window.__tbGameBoard.currentGame().levels)[0]); }, opt); await until(() => app.mode === 'play' && !!app.world && !!app.runner?.cur); await sleep(1200);
-      await ev(() => app.pauseGame()); await sleep(400); const r = await ev(() => [app.world.ctx.heroes.hero.id, seen('.pause button') && !app.pause.mutBtn.classList.contains('tb-hidden')]); if (!opt.playerChanges) await shot('pause'); await ev(() => app.resume()); await stop(); return r; };
+      await ev(() => app.pauseGame()); await sleep(400); const r = await ev(() => [app.world.ctx.heroes.hero.id, seen('.pause button') && app.pause.rowsOf('extras').flat().includes(app.pause.mutBtn)]); if (!opt.playerChanges) await shot('pause'); await ev(() => app.resume()); await stop(); return r; };
     assert.deepEqual(await inGame({}), ['lad', false]); assert.deepEqual(await inGame({ playerChanges: true }), ['nova', true]); await ev(() => localStorage.removeItem('toybox.hero.v1'));
   });
   await test('the game\u2019s own page has the list and the whole-game values', async () => {

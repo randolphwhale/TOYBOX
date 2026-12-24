@@ -67,7 +67,7 @@ class Pedestal extends Mech {
     if (rs !== this.ringState && this.ring) { this.ringState = rs; this.ring.material = rs === 'you' ? this.matYou : rs === 'on' ? this.matOn : this.matOff; }
     if (this.ring) { this.ring.rotation.z += dt * (rs === 'on' ? 3 : 0.8); }
     if (S && h && d < 2.4 && dy > -1 && dy < 2.5 && !p.dead) {
-      S.offer(this, d, isYou ? `You are ${h.name.split(' ')[0]}` : `Play as ${h.name}`, isYou ? null : () => this.use());
+      if (!isYou) S.offer(this, d, 'Switch', () => this.use());
     }
     // statue: idles, turns toward a nearby player, hops on swap
     if (this.fig && d < 45) {
@@ -139,7 +139,7 @@ class Booth extends Mech {
     if (key !== this.lookKey) { this.lookKey = key; this.dressMannequin(); }
     const l = this.playerLocal();
     const near = l && Math.abs(l.x) < 2.2 && l.z > -0.2 && l.z < 3.2 && l.y > -1 && l.y < 2.5;
-    if (S && near && !this.busy && !p.dead) S.offer(this, Math.hypot(l.x, l.z - 1), 'Costume Workshop', () => this.use());
+    if (S && near && !this.busy && !p.dead) S.offer(this, Math.hypot(l.x, l.z - 1), 'Dress', () => this.use());
     if (this.fig && p && p.pos.distanceToSquared(this.pos) < 1600) {
       this.fp.yaw = Math.sin(this.t * 0.7) * 0.6 + 0.3; this.fp.stateTime += dt;
       try { this.fig.update(dt, this.fp); } catch (e) {}

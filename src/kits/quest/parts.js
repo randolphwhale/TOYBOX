@@ -314,16 +314,16 @@ class Lift extends QPart {
 }
 // interactable stations (save, warp, map): the npc hub shows the prompt bubble and routes the action press
 class Station extends QPart {
-  constructor(part, ctx, Q, verb, range = 2.6) { super(part, ctx, Q); this.talkRange = range; this.bubbleY = 3.4; this.verbText = verb; this.bubble = null; this.hub = npcHub(ctx); this.hub.add(this); }
+  constructor(part, ctx, Q, verb, range = 2.6) { super(part, ctx, Q); this.talkRange = range; this.bubbleY = 3.4; this.prompt = verb; this.bubble = null; this.hub = npcHub(ctx); this.hub.add(this); }
   canInteract() { return !anyOpen(); }
   frontPoint() { const f = toWorld(this, new THREE.Vector3(0, 0.6, 2.4)); return { pos: f, yaw: this.yaw + Math.PI }; }
   name() { return this.s('name', '').trim() || (this.Q.rooms.find((r) => r.id === this.Q.markers.find((m) => m.id === this.qid)?.room)?.name) || this.def?.label || 'Station'; }
-  step(dt) { const hub = npcHub(this.ctx); if (hub !== this.hub) { this.hub = hub; hub.add(this); } hub.tick(dt); this.bubble = hub.near === this && !hub.panel ? actionGlyph('action') + '  ' + this.verbText : null; this.anim?.(dt); }
+  step(dt) { const hub = npcHub(this.ctx); if (hub !== this.hub) { this.hub = hub; hub.add(this); } hub.tick(dt); this.anim?.(dt); }
   interact() { if (anyOpen()) return; try { this.use(); } catch (e) { console.error('[quest station]', e); } }
   dispose() { try { this.hub?.remove(this); } catch (e) {} super.dispose(); }
 }
 class SaveStation extends Station {
-  constructor(part, ctx, Q) { super(part, ctx, Q, 'Rest and save'); this.isSave = true; }
+  constructor(part, ctx, Q) { super(part, ctx, Q, 'Save'); this.isSave = true; }
   anim() { const l = this.refs.lamp; if (l) { l.rotation.y += 0.02; l.position.y = 2.05 + Math.sin(this.t * 1.8) * 0.06; } }
   use() { this.Q.saveAt(this); this.burst('sparkle', this.pos.clone().add(_a.set(0, 2, 0)), { count: 30, color: 0x6fe0a0 }); }
 }
@@ -334,7 +334,7 @@ class WarpGate extends Station {
   use() { if (!this.found) { this.found = true; this.Q.findWarp(this.qid); } if (this.Q.warpList().length < 2) { this.Q.hud?.flash('Find another Warp Ring to travel between them', 0xb58cff, 'warp'); return; } this.Q.openWarps(this); }
 }
 class MapStation extends Station {
-  constructor(part, ctx, Q) { super(part, ctx, Q, 'Copy the map'); }
+  constructor(part, ctx, Q) { super(part, ctx, Q, 'Copy'); }
   use() {
     const Q = this.Q; let area = this.s('area', '').trim(); if (!area) area = Q.rooms.find((r) => r.id === Q.markers.find((m) => m.id === this.qid)?.room)?.area || 'all';
     const n = Q.revealArea(area); this.sfx('chime', { pitch: 0.9 });

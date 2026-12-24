@@ -120,7 +120,7 @@ export class PaperMech extends Mech {
   // E-press interaction through the shared npc hub (prompt bubble shows label)
   linkE(ctx, dt, label) {
     if (!bool(this.part, 'pressE', true)) return;
-    try { const h = npcHub(ctx); if (h !== this._hub) { this._hub?.remove?.(this); h.add(this); this._hub = h; } h.tick(dt); this.bubble = h.near === this && !h.panel ? label : ''; } catch (e) {}
+    try { const h = npcHub(ctx); if (h !== this._hub) { this._hub?.remove?.(this); h.add(this); this._hub = h; } h.tick(dt); this.prompt = label; } catch (e) {}
   }
   interact() { this.hitCd = 0; this.onHit({ kind: 'blunt', damage: 1, from: this.ctx.player, e: true }); }
   canInteract() { return !this.burnt; }
@@ -163,7 +163,7 @@ export class FoldPart extends PaperMech {
     const tgt = this.soggy ? Math.round(this.k) : (this.wantFolded() ? 1 : 0);
     if (this.k !== tgt) { const s = this.speed * (this.soggy ? 0.3 : 1); this.k = tgt > this.k ? Math.min(tgt, this.k + s * dt) : Math.max(tgt, this.k - s * dt); }
     this.pose(ease(this.k), dt, ctx); this.applyCols();
-    this.linkE(ctx, dt, this.k >= 0.5 ? (this.labelB || 'E  Unfold') : (this.labelA || 'E  Fold'));
+    this.linkE(ctx, dt, this.k >= 0.5 ? (this.labelB || 'Unfold') : (this.labelA || 'Fold'));
     this.foldStep?.(dt, ctx);
   }
   pose() {}
@@ -182,7 +182,7 @@ const NUM = (label, d, min, max, step = 0.5) => ({ type: 'number', label, defaul
 
 // ============================================================ 1. Fold Bridge (wall <-> bridge)
 class FoldBridge extends FoldPart {
-  constructor(part, ctx) { super(part, ctx, { A: [0], B: [1], speed: 2.2, h: num(part, 'length', 4), hz: num(part, 'length', 4) / 2 }); this.hinge = this.object3D.getObjectByName('hinge'); this.labelA = 'E  Fold down'; this.labelB = 'E  Fold up'; }
+  constructor(part, ctx) { super(part, ctx, { A: [0], B: [1], speed: 2.2, h: num(part, 'length', 4), hz: num(part, 'length', 4) / 2 }); this.hinge = this.object3D.getObjectByName('hinge'); this.labelA = 'Fold'; this.labelB = 'Fold'; }
   pose(k) { if (this.hinge) this.hinge.rotation.x = k * Math.PI / 2; }
 }
 export const foldBridge = mech('fold_fold_bridge', 'Fold Bridge', 'SIGNATURE: a paper wall that folds down into a bridge when hit, pressed (Action) or signalled (and back up). Put it on a ledge edge facing the gap', [3, 4, 4],
@@ -197,7 +197,7 @@ export const foldBridge = mech('fold_fold_bridge', 'Fold Bridge', 'SIGNATURE: a 
 // ============================================================ 2. Stair-Slide (stairs <-> slippery slide)
 const SS = { W: 2.5, H: 2.5, D: 4, N: 5 };
 class StairSlide extends FoldPart {
-  constructor(part, ctx) { super(part, ctx, { A: [0, 1, 2, 3, 4], B: [5], speed: 2 }); this.st = this.object3D.getObjectByName('steps'); this.sl = this.object3D.getObjectByName('slide'); this.labelA = 'E  Fold to slide'; this.labelB = 'E  Fold to stairs'; }
+  constructor(part, ctx) { super(part, ctx, { A: [0, 1, 2, 3, 4], B: [5], speed: 2 }); this.st = this.object3D.getObjectByName('steps'); this.sl = this.object3D.getObjectByName('slide'); this.labelA = 'Fold'; this.labelB = 'Fold'; }
   pose(k) { if (this.st) { this.st.scale.y = Math.max(0.02, 1 - k); this.st.visible = k < 0.98; } if (this.sl) { this.sl.scale.y = Math.max(0.02, k); this.sl.visible = k > 0.02; } }
 }
 export const stairSlide = mech('fold_stair_slide', 'Stair-Slide', 'SIGNATURE: folded paper staircase that flattens into a slippery slide (and back) when hit, pressed or signalled', [SS.W, SS.H, SS.D],
@@ -213,7 +213,7 @@ export const stairSlide = mech('fold_stair_slide', 'Stair-Slide', 'SIGNATURE: fo
 // ============================================================ 3. Folding Screen Gate (byobu)
 const SG = { W: 4, H: 3 };
 class ScreenGate extends FoldPart {
-  constructor(part, ctx) { super(part, ctx, { A: [0], B: [1, 2], speed: 1.8 }); this.panels = []; for (let i = 0; i < 4; i++) this.panels.push(this.object3D.getObjectByName('p' + i)); this.labelA = 'E  Open'; this.labelB = 'E  Close'; }
+  constructor(part, ctx) { super(part, ctx, { A: [0], B: [1, 2], speed: 1.8 }); this.panels = []; for (let i = 0; i < 4; i++) this.panels.push(this.object3D.getObjectByName('p' + i)); this.labelA = 'Open'; this.labelB = 'Close'; }
   pose(k) { const { W } = SG; this.panels.forEach((p, i) => { if (!p) return; const side = i < 2 ? -1 : 1; const cx = -W / 2 + (i + 0.5) * (W / 4); const ox = side * (W / 2 - 0.3) + (i % 2 ? 0.12 : -0.12) * side; p.position.x = lerp(cx, ox, k); p.rotation.y = (i % 2 ? 0.22 : -0.22) * (1 - k) + (i % 2 ? 1.35 : -1.35) * k; }); }
 }
 export const screenGate = mech('fold_screen_gate', 'Folding Screen Gate', 'SIGNATURE: a four-panel painted paper screen that concertinas open (and shut) when hit, pressed or signalled', [SG.W, SG.H, 0.6],
@@ -225,7 +225,7 @@ export const screenGate = mech('fold_screen_gate', 'Folding Screen Gate', 'SIGNA
 
 // ============================================================ 4. Boat-Crane Lift (boat <-> crane that flies up)
 class BoatCrane extends FoldPart {
-  constructor(part, ctx) { super(part, ctx, { A: [], B: [], speed: 0.45, h: 1 }); this.bt = this.object3D.getObjectByName('boat'); this.cr = this.object3D.getObjectByName('crane'); this.rise = num(part, 'rise', 5); this.labelA = 'E  Fold into crane'; this.labelB = 'E  Fold into boat'; }
+  constructor(part, ctx) { super(part, ctx, { A: [], B: [], speed: 0.45, h: 1 }); this.bt = this.object3D.getObjectByName('boat'); this.cr = this.object3D.getObjectByName('crane'); this.rise = num(part, 'rise', 5); this.labelA = 'Fold'; this.labelB = 'Fold'; }
   get autoDefault() { return 6; }
   pose(k) {
     this.setPose(_w.set(this.home.x, this.home.y + this.rise * k + Math.sin(this.t * 2) * 0.05 * k, this.home.z), this.yaw0);
@@ -242,7 +242,7 @@ export const boatCrane = mech('fold_boat_crane', 'Boat-Crane Lift', 'SIGNATURE: 
 
 // ============================================================ 5. Accordion Lift
 class AccordionLift extends FoldPart {
-  constructor(part, ctx) { super(part, ctx, { A: [], B: [], speed: 1.2, h: 0.6 }); this.zig = this.object3D.getObjectByName('zig'); this.H = num(part, 'height', 4); this.labelA = 'E  Stretch'; this.labelB = 'E  Squash'; }
+  constructor(part, ctx) { super(part, ctx, { A: [], B: [], speed: 1.2, h: 0.6 }); this.zig = this.object3D.getObjectByName('zig'); this.H = num(part, 'height', 4); this.labelA = 'Stretch'; this.labelB = 'Squash'; }
   pose(k) { const d = this.H * k; this.setPose(_w.set(this.home.x, this.home.y + d, this.home.z), this.yaw0); if (this.zig) { this.zig.visible = d > 0.05; this.zig.position.y = -d; this.zig.scale.y = Math.max(0.01, d); } }
 }
 export const accordionLift = mech('fold_accordion_lift', 'Accordion Lift', 'SIGNATURE: a squashed concertina of paper that springs up into a tall column (and squashes back) when hit, pressed or signalled', [2, 0.6, 2],
@@ -253,7 +253,7 @@ export const accordionLift = mech('fold_accordion_lift', 'Accordion Lift', 'SIGN
 
 // ============================================================ 6. Pop-Up Tree
 class PopupTree extends FoldPart {
-  constructor(part, ctx) { super(part, ctx, { A: [], B: [1, 2], speed: 2.2, h: 4 }); this.tree = this.object3D.getObjectByName('tree'); this.labelA = 'E  Pop up'; this.labelB = 'E  Fold flat'; }
+  constructor(part, ctx) { super(part, ctx, { A: [], B: [1, 2], speed: 2.2, h: 4 }); this.tree = this.object3D.getObjectByName('tree'); this.labelA = 'Pop'; this.labelB = 'Fold'; }
   pose(k) { if (this.tree) this.tree.rotation.x = -(1 - k) * (Math.PI / 2 - 0.06); }
 }
 export const popupTree = mech('fold_popup_tree', 'Pop-Up Tree', 'SIGNATURE: a flat paper card on the ground; hit it and a pine tree pops up whose top is a platform (hit again to fold it flat)', [3, 4.2, 3],
@@ -269,7 +269,7 @@ export const popupTree = mech('fold_popup_tree', 'Pop-Up Tree', 'SIGNATURE: a fl
 // ============================================================ 7. Folding Fan Bridge (sensu)
 const FB = { R: 4, N: 9 };
 class FanBridge extends FoldPart {
-  constructor(part, ctx) { super(part, ctx, { A: [0], B: [1], speed: 1.6, h: 0.3 }); this.blades = []; for (let i = 0; i < FB.N; i++) this.blades.push(this.object3D.getObjectByName('b' + i)); this.labelA = 'E  Open fan'; this.labelB = 'E  Close fan'; }
+  constructor(part, ctx) { super(part, ctx, { A: [0], B: [1], speed: 1.6, h: 0.3 }); this.blades = []; for (let i = 0; i < FB.N; i++) this.blades.push(this.object3D.getObjectByName('b' + i)); this.labelA = 'Open'; this.labelB = 'Close'; }
   pose(k) { this.blades.forEach((b, i) => { if (b) b.rotation.y = ((i / (FB.N - 1)) - 0.5) * 2.4 * k; }); }
 }
 export const fanBridge = mech('fold_fan_bridge', 'Fan Bridge', 'SIGNATURE: a giant folding fan lying flat; struck or signalled it snaps open into a wide half-moon platform', [6, 0.4, 4],
@@ -303,7 +303,7 @@ function fortunePetals() {
   return { ...surface(2, h, 2, top, [0, 0, 0], {}, () => 0), hinge: state };
 }
 class FortuneBumper extends FoldPart {
-  constructor(part, ctx) { super(part, ctx, { A: [], B: [], speed: 5, h: 1.2 }); this.pet = []; for (let i = 0; i < 4; i++) this.pet.push(this.object3D.getObjectByName('pt' + i)); this.pose(ease(this.k)); this.labelA = 'E  Snap'; this.labelB = 'E  Snap'; }
+  constructor(part, ctx) { super(part, ctx, { A: [], B: [], speed: 5, h: 1.2 }); this.pet = []; for (let i = 0; i < 4; i++) this.pet.push(this.object3D.getObjectByName('pt' + i)); this.pose(ease(this.k)); this.labelA = 'Snap'; this.labelB = 'Snap'; }
   wantFolded() { if (this.ch) return super.wantFolded(); const per = num(this.part, 'period', 2.4); return ((this.t + (this.local ? per / 2 : 0)) % per) < per * 0.5; }
   pose(k) {
     const angle = 0.05 + k * 0.45;
@@ -331,7 +331,7 @@ class CreaseSwitch extends PaperMech {
     else if (this.mode === 'timer' && this.on && (this.tt -= dt) <= 0) { this.on = false; setSig(ctx, ch, false); this.sfx('switch', { pitch: 0.7 }); }
     else if (this.mode === 'toggle') this.on = sig(ctx, ch);
     this.ang += ((this.on ? 1.35 : 0) - this.ang) * Math.min(1, dt * 12); if (this.flap) this.flap.rotation.x = this.ang;
-    if (this.mode !== 'plate') this.linkE(ctx, dt, this.on ? 'E  Unfold tab' : 'E  Fold tab');
+    if (this.mode !== 'plate') this.linkE(ctx, dt, this.on ? 'Unfold' : 'Fold');
   }
 }
 export const creaseSwitch = mech('fold_crease_switch', 'Crease Switch', 'A paper tab you fold down (hit, E or step on in plate mode) to send a signal to Fold parts on its channel', [1.6, 1, 1.6],
@@ -380,7 +380,7 @@ class PopupBook extends PaperMech {
     if (this.popL) { this.popL.scale.y = Math.max(0.02, pL); this.popL.visible = pL > 0.03; }
     const st = this.turning ? 'T' : this.side > 0 ? 'R' : 'L';
     if (st !== this._p) { this._p = st; this.applyCols(); }
-    this.linkE(ctx, dt, 'E  Turn page');
+    this.linkE(ctx, dt, 'Turn');
   }
   applyCols() { const st = this.turning ? 'T' : this.side > 0 ? 'R' : 'L'; this.setColEnabled(1, st === 'R'); this.setColEnabled(2, st === 'L'); this.setColEnabled(3, st === 'L'); this.setColEnabled(4, st === 'R'); }
 }
@@ -408,7 +408,7 @@ class PinwheelFan extends PaperMech {
       for (const e of ctx.world?.entitiesInRadius?.(this.pos, R + 0.5, (e) => e.isProp && e.body && !e.carriedBy) || []) { if (e.pos.y - this.pos.y < H) e.body.vel.y = Math.max(e.body.vel.y, 5); }
       if ((this.colT -= dt) <= 0) { this.colT = 0.18; this.burst('sparkle', this.world((Math.random() - 0.5) * R, Math.random() * H * 0.8 + 0.5, (Math.random() - 0.5) * R), { count: 1, color: 0xffffff, size: 0.6, speed: 2 }); }
     }
-    this.linkE(ctx, dt, on ? 'E  Stop' : 'E  Spin');
+    this.linkE(ctx, dt, on ? 'Stop' : 'Spin');
   }
 }
 export const pinwheelFan = mech('fold_pinwheel_fan', 'Pinwheel Fan', 'A tall pinwheel blowing an updraft column: float up it (fold flat for big lift). Hit/E/channel toggles it; soggy pinwheels stop', [1.2, 2.6, 1.2],

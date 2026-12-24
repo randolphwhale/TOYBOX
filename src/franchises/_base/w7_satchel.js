@@ -156,7 +156,7 @@ class GatherNode extends Mech {
     if (sw && sw !== this._sw && d2 < R * R) { const f = (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)); if (f < 0.3) { this._sw = sw; this.gather(true); } }
     if (!sw) this._sw = null;
     if (d2 < R * R) {
-      const S = this.sys; if (S && !S.bench.open) S.prompt(`${this.N.verb} the ${this.N.label}`);
+      const S = this.sys; if (S && !S.bench.open) S.prompt(this.N.verb);
       const a = ctx.input?.action;
       if (a?.pressed && !p.loadout?.carry?.item) { consumePress(ctx.input); this.gather(true); }
     }

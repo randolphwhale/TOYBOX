@@ -263,7 +263,7 @@ const prop = (spec) => { const d = defineProp(spec); if (d) P.push(d); return d;
 const ballMesh = (r, build) => (kit) => { const spin = new THREE.Group(); spin.name = 'spin'; spin.position.y = r; build(kit, spin); return new THREE.Group().add(spin); };
 
 // legacy: the Build 42 crate. The remade one is wooden_crate
-prop({ id: 'base_crate', label: 'Wooden Crate', category: 'items', radius: 0.45, mass: 3, bounce: 0.15, shape: 'box', carry: 'overhead', kickable: false, throwSpeed: 13, hit: { kind: 'blunt', damage: 2 }, roll: false, tags: ['crate', 'box', 'throw'],
+prop({ id: 'base_crate', inside: { when: ['broken'] }, label: 'Wooden Crate', category: 'items', radius: 0.45, mass: 3, bounce: 0.15, shape: 'box', carry: 'overhead', kickable: false, throwSpeed: 13, hit: { kind: 'blunt', damage: 2 }, roll: false, tags: ['crate', 'box', 'throw'],
   description: 'Pick up (action), throw (attack) at enemies',
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0xc98a4b), d = M(kit, 0x8a5a2e);
     add(g, place(mesh(boxG(0.84, 0.84, 0.84), w), 0, 0.45, 0));
@@ -271,7 +271,7 @@ prop({ id: 'base_crate', label: 'Wooden Crate', category: 'items', radius: 0.45,
       add(g, place(mesh(boxG(0.9, 0.1, 0.05), d), x, 0.08, z, 0, ry), place(mesh(boxG(0.9, 0.1, 0.05), d), x, 0.82, z, 0, ry), place(mesh(boxG(1.1, 0.09, 0.04), d), x, 0.45, z, 0, ry, Math.PI / 4.4));
     }
     return g; } });
-prop({ id: 'wooden_crate', label: 'Wooden Crate', category: 'items', radius: 0.45, mass: 3, bounce: 0.15, shape: 'box', stand: true, carry: 'overhead', kickable: false, throwSpeed: 13, hit: { kind: 'blunt', damage: 2 }, roll: false, tags: ['crate', 'box', 'throw'],
+prop({ id: 'wooden_crate', inside: { when: ['broken'] }, label: 'Wooden Crate', category: 'items', radius: 0.45, mass: 3, bounce: 0.15, shape: 'box', stand: true, carry: 'overhead', kickable: false, throwSpeed: 13, hit: { kind: 'blunt', damage: 2 }, roll: false, tags: ['crate', 'box', 'throw'],
   description: 'Pick up (action), throw (attack) at enemies. Lad can stand on it and push it.',
   palette: CRATE_PALETTE, onBreak: breakCrate, buildMesh: (kit, part) => crateMesh(part) });
 prop({ id: 'base_barrel', label: 'Barrel', category: 'items', radius: 0.4, height: 0.95, mass: 2.5, bounce: 0.2, shape: 'oval', roll: false, carry: 'overhead', kickable: true, throwSpeed: 12, hit: { kind: 'blunt', damage: 2 }, tags: ['barrel', 'throw'],

@@ -92,6 +92,8 @@ rule('systems', () => { // whatever a piece switches on has a row in Systems & d
     for (const k of kits) if (!SYSTEM[k]) wrong('systems', d.id, `switches on "${k}", which has no row in src/game/systemsList.js`); else if (!rows.get(k)?.types.includes(d.id)) wrong('systems', d.id, `the row "${k}" does not name it`);
     if (/^home_f_/.test(d.id) && kits.length) wrong('systems', d.id, 'furniture switches on ' + kits.join(', '));
   }
+  // a remade piece has a new id: the system its legacy piece belonged to must still know it, or it stands there and does nothing
+  for (const { from, to } of SPLITS) if (systemOfType(from) !== systemOfType(to)) wrong('systems', to, `belongs to ${systemOfType(to) || 'no system'}, but ${from}, which it remakes, belongs to ${systemOfType(from) || 'none'}`);
 });
 rule('texture', () => { // the terrain block, and land shapes that wear its texture, keep the pattern's size in metres when resized.
   // Only those: w said it of the terrain blocks ("I may have been talking about texture blocks, a particular piece"). On any other piece the pattern may grow with it.

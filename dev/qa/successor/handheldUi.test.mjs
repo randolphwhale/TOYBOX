@@ -1,0 +1,75 @@
+// The play interface in Lad's clothes and cut paper (src/ui/handheld/): drawn on the game's own pixels at every window size and pixel setting,
+// inside the screen, nothing cut off, and still working with mouse and keys.
+//   npx vite build --outDir /tmp/qa/dist && node dev/qa/successor/handheldUi.test.mjs [--dist DIR] [--shots DIR]
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { openApp, DIST, opt, sleep, finish, log } from '../lib.mjs';
+const shots = opt('shots', null); if (shots) mkdirSync(shots, { recursive: true });
+const { pg, errors, close } = await openApp(opt('dist', DIST), { width: 1280, height: 720 });
+const offenders = []; let n = 0; const ev = (f, a) => pg.evaluate(f, a), shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` });
+const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 300)}`); log('  FAIL', name, e.message); } };
+const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(100)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
+const tap = async (k) => { await pg.keyboard.press(k); await sleep(220); };
+const talk = (o) => ev((x) => { const h = app.world.ctx._npcHub, e = h.inter[0]; h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: x.say, emote: 'happy', choices: x.choices?.map((label) => ({ label, end: true })) }] }, e); h.dlg.shown = 999; }, o);
+// every drawing that shows: is it as many screen pixels per picture pixel as the game, on the game's own grid, and inside the window?
+const drawings = () => ev(() => {
+  const dom = app.renderer.domElement, size = app._pixelSize(), r = dom.width / innerWidth, off = size ? (Math.ceil(dom.width / size) * size - dom.width) / 2 : 0, offY = size ? (Math.ceil(dom.height / size) * size - dom.height) / 2 : 0;
+  return [...document.querySelectorAll('.hh-pane')].filter((c) => c.getClientRects().length && c.width > 1 && c.checkVisibility?.({ checkOpacity: true }) !== false).map((c) => {
+    const b = c.getBoundingClientRect(), k = (b.width * r) / c.width, gx = (b.left * r + off) / k, gy = (b.top * r + offY) / k;
+    return { of: c.parentElement.className, k, size, grid: Math.max(Math.abs(gx - Math.round(gx)), Math.abs(gy - Math.round(gy))) * k, l: b.left, t: b.top, r: b.right, b: b.bottom, ink: c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v) };
+  });
+});
+const check = async (what, least) => {
+  const list = await drawings(), [w, h] = await ev(() => [innerWidth, innerHeight]); assert.ok(list.length >= least, `${what}: ${list.length} drawings`);
+  for (const d of list) {
+    assert.ok(d.ink, `${what}: ${d.of} is empty`); assert.ok(d.l > -4 && d.t > -4 && d.r < w + 4 && d.b < h + 4, `${what}: ${d.of} leaves the screen ${JSON.stringify(d)}`);
+    if (d.size) { assert.ok(Math.abs(d.k - Math.round(d.k)) < 0.01 && d.k <= d.size + 0.01, `${what}: ${d.of} pixels ${d.k} against ${d.size}`); if (d.k > d.size - 0.01) assert.ok(d.grid < 0.6, `${what}: ${d.of} is ${d.grid} screen pixels off the grid`); } else assert.ok(Math.abs(d.k - 1) < 0.01, `${what}: ${d.of} is enlarged in Console (${d.k})`);
+  }
+  return list;
+};
+try {
+  await ev(() => { app.store.load({ version: 1, name: 'T', settings: { sky: 'day' }, parts: [['start', [0, 1.1, 0]], ['terrain_block', [0, 0, 0], [5, 1, 5]], ['npc_meadow_baker', [-1.2, 1, 1.4], [1, 1, 1], { wander: 0 }]].map(([type, pos, scale = [1, 1, 1], props = {}], i) => ({ id: 'p' + i, type, pos, rot: 0, yaw: 0, scale, props })) }); app.enterPlay(); });
+  await until(() => app.mode === 'play' && !!app.world?.ctx._npcHub?.near); // a line he happens to call out would stand in the place of the prompt or the feeling, so the baker keeps quiet
+  await ev(() => { const e = app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); e.say = () => {}; e.bubble = null; app.world.ctx.game.coins = 47; }); await until(() => document.querySelector('.hud-count.coin')?.textContent === '47'); await sleep(1500);
+  await test('hearts, coins and the flag over a neighbour are on the game\'s pixels', async () => {
+    assert.equal((await check('play', 3)).find((d) => /hud-hearts/.test(d.of)).k, await ev(() => app._pixelSize()), 'the hearts have the picture\'s own resolution');
+    assert.deepEqual(await ev(() => [document.querySelector('.hud-hearts').getAttribute('aria-label'), document.querySelector('.hud-count.coin').textContent, [...document.querySelectorAll('.hn-bubble.prompt')].map((b) => b.textContent)]), ['3 of 3 hearts', '47', ['Talk']]); await shot('play');
+  });
+  await test('losing and winning back a heart, and a "+N", redraw', async () => {
+    const look = () => ev(() => document.querySelector('.hud-hearts canvas').toDataURL()); const full = await look(); await ev(() => { app.world.ctx.game.hearts = 2; app.world.ctx.game.coins = 60; }); await sleep(200); assert.ok(await ev(() => app.hud.cCoin.gain === 13)); await until(() => document.querySelector('.hud-count.coin').textContent === '60'); await sleep(1400); const two = await look(); assert.notEqual(two, full);
+    await ev(() => { app.world.ctx.game.hearts = 3; }); await sleep(1400); assert.equal(await look(), full); assert.equal(await ev(() => document.querySelector('.hud-count.coin').textContent), '60');
+  });
+  await test('the text box: words, answers by key and by mouse', async () => {
+    await talk({ say: 'Morning, sunshine! {wave}Nothing{/wave} beats the smell of fresh bread, does it?' }); await sleep(500); await check('text box', 3); assert.match(await ev(() => document.querySelector('.hn-text').textContent), /^Morning, sunshine! Nothing beats .* does it\?$/); await shot('talk');
+    await talk({ say: 'Would you carry this loaf?', choices: ['Yes', 'What do I get for it?', 'No'] }); await sleep(500); await check('answers', 3); await shot('answers');
+    await tap('ArrowDown'); assert.deepEqual(await ev(() => [...document.querySelectorAll('.hn-choice')].map((b) => b.classList.contains('sel'))), [false, true, false]);
+    await pg.evaluate(() => document.exitPointerLock?.()); await ev(() => { window.got = []; app.world.ctx._npcHub.dlg.run.choose = ((f) => function (i) { got.push(i); return f.apply(this, arguments); })(app.world.ctx._npcHub.dlg.run.choose); });
+    const at = await ev(() => { const r = document.querySelectorAll('.hn-choice')[2].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); assert.ok(await ev(([x, y]) => document.elementFromPoint(x, y)?.classList.contains('hn-choice'), at), 'the third answer can be clicked where it is drawn');
+    await ev(() => document.querySelectorAll('.hn-choice')[2].click()); await sleep(500); assert.deepEqual(await ev(() => got), [2]); await ev(() => app.world.ctx._npcHub.closePanel?.());
+  });
+  await test('a happy line smiles; only a loving one has the heart', async () => {
+    const mood = (m) => ev((x) => { const h = app.world.ctx._npcHub, e = h.npcs?.[0] || app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: 'Hello', emote: x }] }, e); const k = e.emoteKind; h.closePanel?.(); return k; }, m);
+    assert.equal(await mood('happy'), 'smile'); await sleep(500); assert.ok(await ev(() => !!document.querySelector('.hn-bubble.emote.smile'))); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000);
+  });
+  await test('text no letter of ours covers is still shown', async () => {
+    await talk({ say: 'Où est Zoë? Привет 🍞 ñandú' }); await sleep(400); assert.ok(await ev(() => { const c = document.querySelector('.hn-dlg canvas'), g = c.getContext('2d'), k = c.width / 492; const d = g.getImageData(150 * k, 30 * k, 110 * k, 24 * k).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 140) dark++; return dark > 60; })); await ev(() => app.world.ctx._npcHub.closePanel?.());
+  });
+  const PAGES = ['main', 'options', 'sound', 'extras', 'muts', 'moves'];
+  await test('the pause menu: pages, keys and levels', async () => {
+    await ev(() => app.pauseGame()); await sleep(500);
+    for (const p of PAGES) { await ev((x) => app.pause.open(x), p); await sleep(200); await check('pause ' + p, 1); await shot('pause-' + p); }
+    await ev(() => app.pause.open('main')); await tap('ArrowDown'); await tap('ArrowDown'); await tap('Enter'); assert.equal(await ev(() => app.pause.page), 'options'); await tap('ArrowDown'); await tap('ArrowDown'); await tap('Enter'); assert.equal(await ev(() => app.pause.page), 'sound');
+    await tap('ArrowDown'); const was = await ev(() => +app.pause.focused().getAttribute('aria-valuenow')); await tap('ArrowLeft'); assert.equal(await ev(() => +app.pause.focused().getAttribute('aria-valuenow')), was - 10); await tap('ArrowRight');
+    await tap('Escape'); assert.deepEqual(await ev(() => [app.pause.page, app.pause.focused().label]), ['options', 'Sound']); await tap('Escape'); assert.equal(await ev(() => app.pause.page), 'main');
+    const at = await ev(() => { const r = app.pause.extraBtn.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await pg.mouse.click(...at); await sleep(250); assert.equal(await ev(() => app.pause.page), 'extras'); await tap('Escape'); await tap('Escape'); assert.equal(await ev(() => app.pause.visible), false);
+  });
+  await test('every window size and pixel setting, Handheld and Console', async () => {
+    for (const [w, h, px, look] of [[1920, 1080, 'fine', 0], [1440, 900, 'fine', 0], [1366, 768, 'medium', 0], [1280, 720, 'chunky', 0], [900, 600, 'fine', 0], [844, 390, 'fine', 0], [1280, 720, 'fine', 1], [1000, 760, 'fine', 1]]) {
+      const name = `${w}x${h} ${px}${look ? ' console' : ''}`; await pg.setViewport({ width: w, height: h }); await ev(([p, l]) => { app._pixel = p; app._lookPref = l ? 'console' : 'handheld'; app.resize(); }, [px, look]); await sleep(500);
+      await ev(() => { if (app.pause.visible) app.pause.hide(); }); await talk({ say: 'A long line, to see that the box holds all of it and does not run off the screen, however small the window is.', choices: ['Yes, right away', 'No'] }); await sleep(600); await check(name, 3);
+      await shot('size-' + name.replace(/ /g, '-')); await ev(() => { app.world.ctx._npcHub.closePanel?.(); app.pauseGame(); }); await sleep(300); for (const p of PAGES) { await ev((x) => app.pause.open(x), p); await sleep(60); await check(name + ' pause ' + p, 1); }
+    }
+  });
+  assert.deepEqual(errors, []);
+} catch (e) { offenders.push(String(e.stack || e).slice(0, 400)); }
+await close(); finish({ name: 'handheldUi', status: offenders.length ? 'FAIL' : 'PASS', summary: `${n} checks`, metrics: { checks: n }, offenders, notes: [] });
