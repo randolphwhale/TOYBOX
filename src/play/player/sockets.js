@@ -12,7 +12,9 @@ export const carryBob = .04;
 // ---- carrying. Every number is for Lad at normal size, from his feet, +z ahead of him.
 // 'hand' is held out in front in the mittens. Everything else is hugged against his chest. ('overhead' is how older levels
 // spell that.) It is always in front of him (w): over a step, up a slope or above the head of a mount he only lifts it a bit higher, up = 1.
+// Climbing something steep, where the ground ahead comes up under the thing, he lifts it as much further as that ground needs: up to CARRY_MAX (Lad at normal size needs about 3 on 45 degree stairs, a small one more).
 const HEAD = [1.38, .52], LIFT = .45;
+export const CARRY_MAX = 4.5;
 export const handCarried = (item) => item?.rec?.carry === 'hand';
 // Long round things (barrels, canisters) lie across his chest, so they don't stand up in his face.
 export function carrySize(item, scale = 1) {
@@ -26,7 +28,7 @@ export function carryCentre(p, item, up = 0, size = carrySize(item, p.scale || 1
   const {r, box, tall} = size;
   if (handCarried(item)) return [.55 + tall*.15, (p.radius ?? .4)/(p.scale || 1) + r*.8];
   // low enough to look over, clear of his knees, and never inside his face
-  const y = Math.max(.62, tall/2 + (box ? .3 : .22)) + (box ? LIFT : LIFT*Math.max(0, 1 - r*1.1))*up, dy = Math.max(0, HEAD[0] - (box ? y + tall/2 : y));
+  const y = Math.max(.62, tall/2 + (box ? .3 : .22)) + (box ? LIFT : LIFT*Math.max(0, 1 - r*1.1))*Math.min(1, up) + LIFT*Math.max(0, up - 1), dy = Math.max(0, HEAD[0] - (box ? y + tall/2 : y));
   const reach = box ? .47 : HEAD[1] + r, face = Math.sqrt(Math.max(0, reach*reach - dy*dy)) + (box ? r : 0);
   return [y, Math.max(.3 + r, face)];
 }
