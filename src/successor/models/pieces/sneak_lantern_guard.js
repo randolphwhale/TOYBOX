@@ -66,14 +66,14 @@ function animate(group, t, { anim = 'idle' } = {}) {
 const HEAD = { s: 'guardS', l: 'guardL', xl: 'guardXL' };
 export default {
   id: 'sneak_lantern_guard', label: 'Lantern Guard', family: 'Enemies',
-  blurb: 'A round old night watchman in one plain blue coat, with a white moustache and a big glowing lantern. He keeps the blue uniform and the grey helmet with its red tip, and now stands on the same body as Pip.',
+  blurb: 'A round old night watchman in one plain blue coat, with a white moustache and a big glowing lantern. He keeps the blue uniform and the grey helmet with its red tip, and now stands on the same body as Lad.',
   build: ({ size } = {}) => make(HEADS[HEAD[size] || 'guard'], 1.16), animate, anims: ['idle', 'patrol', 'hear', 'spot', 'chase', 'stomped', 'bounced'],
-  views: [{ label: 'Lantern Guard' }, { label: 'Pip in these clothes', build: () => make(HEADS.pip, 1), animate, old: false }],
+  views: [{ label: 'Lantern Guard' }, { label: 'Lad in these clothes', build: () => make(HEADS.lad, 1), animate, old: false }],
   hitbox: [
     { type: 'cylinder', size: [0.43, 0.95], note: 'coat and boots' },
     { type: 'cylinder', size: [0.48, 0.65], pos: [0, 0.95, 0], note: 'head' },
     { type: 'cylinder', size: [0.62, 0.14], pos: [0, 1.56, -0.02], bouncy: true, note: 'helmet brim' },
-    { type: 'cylinder', size: [0.48, 0.38], pos: [0, 1.7, -0.06], bouncy: true, note: 'helmet: landing here stomps him and bounces Pip' },
+    { type: 'cylinder', size: [0.48, 0.38], pos: [0, 1.7, -0.06], bouncy: true, note: 'helmet: landing here stomps him and bounces Lad' },
   ],
   sizes: {
     s: { scale: 0.6, label: 'Tiny Guard', note: 'No moustache yet.' },

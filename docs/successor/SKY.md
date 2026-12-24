@@ -10,13 +10,13 @@ An absent key always means the behaviour of Build 42, so old levels keep their s
 | Key | Meaning |
 | --- | --- |
 | `sky` | Colour preset (`day`, `sunset`, ...). Unchanged. |
-| `skybox` | `{v:1, base:'grass'|'none', pieces?:[...]}`. Absent = the old scenery (hills, islands, clouds). `pieces` absent = the base's own arrangement. |
+| `skybox` | `{v:1, base:'grass'|'none', floor?:0, pieces?:[...]}`. Absent = the old scenery (hills, islands, clouds). `pieces` absent = the base's own arrangement. |
 | `time` | The level owns time (below). Absent = `clock` / `calendar` / home plot decide, exactly as before. |
 | `weather` | `{kind, intensity, ...}` as before, plus optional `plan` (changing weather). |
 
 `skybox.pieces[]`: `{k: piece id, a: azimuth in degrees, d: distance in metres, y: height above the meadow in metres, s: size, r?: turn in degrees,
 c?: colour variant, f?: mirrored, m?: drift speed (clouds)}`. Azimuth 0 = +Z, 90 = +X. Pieces circle the player: they follow the
-view on X and Z, so they never get closer. They have no hitbox, no shadow and no gameplay. The meadow is 34 m below the world's zero
+view on X and Z, so they never get closer. They have no hitbox, no shadow and no gameplay. The ground is one plain colour with no pattern; `floor: 0` leaves it out and the pieces fade into the sky at their feet. It is 34 m below the world's zero
 height. `skybox: null` = the maker chose the old scenery (a missing key may be filled in once, see `wantsSkybox` in `src/skybox/spec.js`).
 
 ### `settings.time`

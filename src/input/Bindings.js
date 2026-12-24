@@ -10,9 +10,10 @@
 //
 // Contexts: global (always on in play), foot, vehicle, swim, climb (vehicle / swim / climb inherit foot's bindings for the
 // actions they share unless overridden), menu (fixed in v3, read by input/MenuNav.js), editor (read-only list).
-// Interact ('action'), spin and attack are SEPARATE actions. Shift runs, C crouches: Ctrl is out (Ctrl+W closes the tab) and Caps
-// Lock cannot be held on a Mac (the browser only hears it toggle). In vehicles Shift stays the special / descend key.
-// Saved controls carry a version: v1 files (before running and the spin button) are migrated by migrateV1().
+// Interact ('action'), spin and attack are SEPARATE actions. Shift crouches (and pounds, and is the vehicle special). Running
+// is a double tap of a movement key (play/Input.js _pollRun), so 'run' has no key by default; a player can still give it one. Tab is
+// kept free for a later move. Ctrl is out (Ctrl+W closes the tab) and Caps Lock cannot be held on a Mac (it only toggles).
+// Saved controls carry a version: older files are brought up to date by migrate().
 //
 // createBindings({ scheme?, thPreset?, profile?, binds?, opts?, overrides?, sens? }) -> Bindings
 //   profile / scheme / thPreset / mouseLook            (profile: 'auto' | 'kbm' | 'keys' | 'keysIJKL', contract names)
@@ -31,7 +32,7 @@
 // loadBindings() -> Bindings (from toybox.controls.v1, else defaults)   getBindings() -> the shared live instance (autosaves)
 import { STORAGE_KEYS } from '../core/constants.js';
 
-export const CONTROLS_VERSION = 2;
+export const CONTROLS_VERSION = 3;
 export const CONTEXTS = ['global', 'foot', 'vehicle', 'swim', 'climb', 'menu', 'editor'];
 export const PLAY_CONTEXTS = ['foot', 'vehicle', 'swim', 'climb'];
 export const SCHEMES = ['auto', 'km', 'th'];
@@ -45,7 +46,7 @@ const FOOT_DEFS = [
   ['up', 'Move forward', 'Move away from the camera', 'Move'], ['down', 'Move back', 'Move toward the camera', 'Move'],
   ['left', 'Move left', 'Move to the left of the screen', 'Move'], ['right', 'Move right', 'Move to the right of the screen', 'Move'],
   ['jump', 'Jump', 'Jump. Jump again as you land to chain higher jumps; jump off walls', 'Core'],
-  ['run', 'Run', 'Hold while moving to run. Jumps made at a run go further', 'Core'],
+  ['run', 'Run', 'Tap a direction twice to run. A key here also runs while you hold it', 'Core'],
   ['crouch', 'Crouch', 'Crouch and crawl; in the air, a ground pound', 'Core'],
   ['action', 'Interact', 'Talk, open, ride, pick up: whatever the prompt shows. Otherwise a dive (running) or roll (crouched)', 'Core'],
   ['spin', 'Spin', 'Spin to hit everything around you, with or without gear in hand; in the air, a short hover', 'Combat'],
@@ -58,6 +59,7 @@ const FOOT_DEFS = [
   ['whistle', 'Call mount', 'Whistle for the last creature you tamed', 'Extras'],
   ['flipView', 'Flip 2D / 3D', 'Explore in depth and return to your side-scrolling lane when enabled', 'Extras'],
   ['journal', 'Journal', 'Open the journal: character, skills, bag, quests, map and party (levels with the RPG kit)', 'Extras'],
+  ['wardrobe', 'Wardrobe', 'Change what Lad is wearing (levels where he has clothes to change into)', 'Extras'],
   ['decorate', 'Decorate', 'Decorate the home plot or room you stand in (levels with the Home kit)', 'Extras'],
   ['map', 'Map', 'Open the exploration map: rooms found, gates, items, warps (levels with the Quest kit)', 'Extras'],
   ['spell1', 'Spell 1', 'Pick spell card 1: Attack now casts it. Press again to put it away', 'Spells'], ['spell2', 'Spell 2', 'Pick spell card 2', 'Spells'],
@@ -142,9 +144,9 @@ const D = (a = null, b = null, bi, m = null) => ({ a, b, bi: bi === undefined ? 
 const DEFAULTS = {
   global: { pause: D('KeyP'), respawn: D('KeyR') },
   foot: {
-    up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), run: D('ShiftLeft'), crouch: D('Tab'),
+    up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), run: D(), crouch: D('ShiftLeft'),
     action: D('KeyE', 'Enter', 'KeyO'), spin: D(null, 'Comma', 'KeyU', 'Mouse0'), attack: D(null, 'Slash', 'KeyH', 'Mouse2'), aim: D(null, 'Period', 'Semicolon', 'Mouse1'),
-    cast: D('KeyF'), swap: D('KeyQ'), drop: D(), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), // T: M is the IJKL preset's zoom-out
+    cast: D('KeyF'), swap: D('KeyQ'), drop: D(), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), wardrobe: D('KeyC'), // T: M is the IJKL preset's zoom-out
     spell1: D('Digit1'), spell2: D('Digit2'), spell3: D('Digit3'), spell4: D('Digit4'), spell5: D('Digit5'), spell6: D('Digit6'),
     spellPrev: D('BracketLeft'), spellNext: D('BracketRight'),
     lookLeft: D(null, 'ArrowLeft', 'KeyJ'), lookRight: D(null, 'ArrowRight', 'KeyL'), lookUp: D(null, 'ArrowUp', 'KeyI'), lookDown: D(null, 'ArrowDown', 'KeyK'),
@@ -313,8 +315,9 @@ export function createBindings(o = {}) {
   }
   // v1 -> v2 (running, the spin button, spin / attack / aim on the three mouse buttons). A key the player chose keeps its job: when
   // one of the new defaults lands on it, the new action takes a free key instead, or none in that slot if every spare is in use.
-  function migrateV1() {
-    const MOVED = [['foot', 'run'], ['foot', 'crouch'], ['foot', 'spin'], ['foot', 'attack'], ['foot', 'aim'], ['foot', 'recentre'], ['vehicle', 'crouch'], ['vehicle', 'trick']];
+  // v2 -> v3: crouch is back on Shift and running lost its key.
+  function migrate(from) {
+    const MOVED = from >= 2 ? [['foot', 'crouch']] : [['foot', 'run'], ['foot', 'crouch'], ['foot', 'spin'], ['foot', 'attack'], ['foot', 'aim'], ['foot', 'recentre'], ['vehicle', 'crouch'], ['vehicle', 'trick']];
     const SPARE = { a: ['Space', 'KeyE', 'KeyQ', 'ShiftLeft', 'KeyC', 'Backquote', 'KeyX', 'KeyF', 'KeyN', 'KeyM', 'KeyH', 'KeyY'], m: ['Mouse3', 'Mouse4'] };
     const chosen = (u) => { const e = binds[u.context]?.[u.action]; return !!e && ['a', 'b', 'bi', 'm'].some((s) => e[s] === u.code); };
     for (const [ctx, a] of MOVED) for (const s of ['a', 'b', 'bi', 'm']) {
@@ -326,7 +329,12 @@ export function createBindings(o = {}) {
       ((binds[ctx] ||= {})[a] ||= {})[s] = (SPARE[s] || []).find((c) => !hit(c, false)) ?? null;
     }
   }
-  if (Object.keys(binds).length && !((+o.v || 1) >= 2)) migrateV1();
+  const savedV = +o.v || 1;
+  if (Object.keys(binds).length && savedV < 3) migrate(savedV);
+  // switched off while Shift still ran: without a run key of the player's own that would leave no way to run
+  if (o.v && savedV < 3 && !Object.values(slots('run')).some(Boolean)) opts.doubleTapRun = true;
+  // An action added later never takes a key the player gave to something else: it starts without one (its menu is in the pause screen too).
+  for (const [ctx, a] of [['foot', 'wardrobe']]) if (!binds[ctx]?.[a] && check(a, DEFAULTS[ctx][a].a, { context: ctx, slot: 'a' }).conflicts.some((u) => Object.values(binds[u.context]?.[u.action] || {}).includes(u.code))) (binds[ctx] ||= {})[a] = { a: null };
 
   const putSlot = (ctx, a, s, code) => {
     const key = s === 'b' ? bkey() : s;

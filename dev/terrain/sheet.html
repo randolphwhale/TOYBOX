@@ -1,0 +1,40 @@
+<!doctype html><meta charset=utf-8><title>terrain sheet</title><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/":"/node_modules/three/"}}</script>
+<script type="module">
+// The page behind sheet.mjs: builds real pieces (their own buildMesh, as the game does) and draws them on the shared stage.
+import * as THREE from 'three';
+import { createStage, boundsOf } from '/stage.js';
+import land from '/src/parts/land.js'; import round from '/src/parts/planetLand.js'; import gravity from '/src/parts/gravity.js';
+import { makerOptions } from '/src/parts/makerOptions.js'; import { joinClusters } from '/src/terrain/joins.js';
+const defs = [land, round, gravity].flatMap((x) => (Array.isArray(x) ? x : x.default || [])), def = (id) => { const d = defs.find((q) => q.id === id); if (!d) throw new Error('no piece ' + id); return d; };
+for (const d of defs) makerOptions(d); // planets are made there, as in the game's registry
+const c = document.getElementById('c'), S = createStage(c, { shadow: 1024 }); S.R.setPixelRatio(1);
+const build = (parts) => { const g = new THREE.Group(); let clusters = joinClusters(parts, (p) => def(p.type)); const inside = new Set(clusters.flatMap((q) => q.members));
+  const put = (p, boxes) => { const o = new THREE.Group(); o.add(def(p.type).buildMesh(p, {}, boxes)); o.scale.set(...p.scale); o.position.set(...p.pos); o.rotation.y = p.yaw || 0; g.add(o); };
+  for (const q of clusters) put(q.lead, q.blocks); for (const p of parts) if (!inside.has(p)) put(p); return g; };
+const VIEWS = [['', 0.6, 0.42], ['behind', 0.6 + Math.PI, 0.3], ['from above', 0.25, 1.25], ['from below', -0.7, -0.45]];
+// cells: [{ label, parts }] -> one row of views per cell, `per` cells side by side
+window.sheet = ({ title, cells, per = 2, size = 230, pixel = 0 }) => {
+  const n = VIEWS.length, cols = per * n, rows = Math.ceil(cells.length / per), W = cols * size, H = rows * (size + 26); S.R.setSize(W, H, false); S.setGround(1, 1, 0, 'none'); S.R.setScissorTest(false); S.R.setClearColor(0x8fd3ff); S.R.clear();
+  const out = document.createElement('canvas'); out.width = W; out.height = H + 44; const g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H + 44);
+  cells.forEach((q, i) => { S.models.clear(); const m = build(q.parts); S.models.add(m); const b = boundsOf(m), mid = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2;
+    VIEWS.forEach(([, az, el], k) => { S.look(az, el, r / Math.sin(14 * Math.PI / 180) * 0.98, mid); S.aimSun(az, r, mid); S.draw(((i % per) * n + k) * size, H - (Math.floor(i / per) + 1) * (size + 26), size - 2, size, pixel); });
+    m.traverse((o) => o.geometry?.dispose()); });
+  g.drawImage(c, 0, 44); g.fillStyle = '#fff'; for (let j = 0; j < rows; j++) g.fillRect(0, 44 + j * (size + 26), W, 26); g.fillStyle = '#1d2a3a'; g.font = '700 24px sans-serif'; g.fillText(title, 10, 32); g.font = '600 16px sans-serif';
+  cells.forEach((q, i) => g.fillText(q.label, (i % per) * n * size + 10, 44 + Math.floor(i / per) * (size + 26) + 19)); return out.toDataURL('image/jpeg', 0.92);
+};
+// What a machine can judge. grain: how much stronger the painting runs one way than the other on the flat top (and bottom) of one piece,
+// 1 = no direction; soft = too faint to matter. backs: pixels where the inside of the piece shows (a hole or a turned face).
+const read = (n) => { const g = S.R.getContext(), d = new Uint8Array(n * n * 4); g.readPixels(0, 0, n, n, g.RGBA, g.UNSIGNED_BYTE, d); return d; }, N = 256;
+const inside = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main(){ gl_FragColor = gl_FrontFacing ? vec4(0,0,0,1) : vec4(1,0,1,1); }' });
+window.judge = (parts) => {
+  S.R.setSize(N, N, false); S.setGround(1, 1, 0, 'none'); S.models.clear(); const m = build(parts); S.models.add(m); const b = boundsOf(m), mid = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3()), r = size.length() / 2, out = { grain: 1, backs: 0 };
+  for (const el of [Math.PI / 2 - 1e-3, -Math.PI / 2 + 1e-3]) { const half = Math.min(2, Math.min(size.x, size.z) * 0.32); mid.y = el > 0 ? b.max.y : b.min.y; // a square of the face itself, clear of the edges, at one scale for every size
+    S.look(0, el, half / Math.tan(14 * Math.PI / 180), mid); S.aimSun(0, r, mid); S.draw(0, 0, N, N); const d = read(N), L = (x, y) => { const k = (y * N + x) * 4; return d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11; }; let ex = 0, ey = 0;
+    for (let y = 0; y < N - 4; y += 2) for (let x = 0; x < N - 4; x += 2) { ex += Math.abs(L(x + 4, y) - L(x, y)); ey += Math.abs(L(x, y + 4) - L(x, y)); } const k = (N / 2 - 2) ** 2; if (Math.max(ex, ey) / k > 1) out.grain = Math.max(out.grain, Math.max(ex, ey) / Math.max(1e-6, Math.min(ex, ey))); }
+  b.getCenter(mid); const sky = S.scene.background; S.scene.background = new THREE.Color(0); m.traverse((o) => { if (o.isMesh) { if (o.name === 'grass-blades' || o.material.side === THREE.DoubleSide) o.visible = false; else o.material = inside; } });
+  for (const [, az, el] of VIEWS) { S.look(az, el, r / Math.sin(14 * Math.PI / 180), mid); S.draw(0, 0, N, N); const d = read(N); for (let k = 0; k < d.length; k += 4) if (d[k] > 128 && d[k + 2] > 128) out.backs++; }
+  S.scene.background = sky; m.traverse((o) => o.geometry?.dispose()); return out;
+};
+window.ready = true;
+</script>

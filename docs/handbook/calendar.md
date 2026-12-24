@@ -34,7 +34,7 @@ Use hours with minutes for clarity. Two padded numbers like `08-16` mean a month
 
 Place Encounter Grass. Set **Wild pets** to `Tumblet 3, Heximp 1`, choose **Change encounters during → dusk**, select **multiply**, and enter `Heximp 3` in **Visiting pets**. In **Extra schedules** enter `rain > add > Deckcrab 2; winter > close`.
 
-At rainy dusk outside winter the weights are now 3, 3 and 2. Preview at 18:00 with rain selected to see 37.5%, 37.5% and 25%. The winter closure stops new encounters. Existing visible pets stay themselves until caught or retired away from Pip. The same schedules work on hidden and rustling grass.
+At rainy dusk outside winter the weights are now 3, 3 and 2. Preview at 18:00 with rain selected to see 37.5%, 37.5% and 25%. The winter closure stops new encounters. Existing visible pets stay themselves until caught or retired away from Lad. The same schedules work on hidden and rustling grass.
 
 Extra rows run in order after the main selector. Each row uses a condition, change and pet list separated by `>`. Choose replace, add, multiply, remove or close. Close needs no list. A pet entry can also specify levels, for example `Tumblet 3 4-7`.
 

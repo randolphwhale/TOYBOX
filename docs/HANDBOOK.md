@@ -73,7 +73,7 @@ For a racing series check slot, speed class, grid order, points on retry and tri
 
 Use one shared keyboard state. Losing focus, switching mode, opening a modal or restarting can interrupt a held key before keyup. Clear held state and reject stale repeats until a new press. Reproduce the failure by holding a direction, losing focus, releasing elsewhere, returning and dying. Verify zero movement after respawn, then press that direction again.
 
-Keep one-shot camera actions alive until the render update consumes them. There may be zero, one or several physics steps first. Turn away from Pip’s heading and tap C. Check the signed angle after wrapping at ±π. Test the alternate binding and zoom as well. Through a kart loop follow the road frame, including the inverted crest. Check for a sudden roll reversal, an obstructed view, a cut through the deck and a jump on exit.
+Keep one-shot camera actions alive until the render update consumes them. There may be zero, one or several physics steps first. Turn away from Lad’s heading and tap C. Check the signed angle after wrapping at ±π. Test the alternate binding and zoom as well. Through a kart loop follow the road frame, including the inverted crest. Check for a sudden roll reversal, an obstructed view, a cut through the deck and a jump on exit.
 
 Use action tokens in dialogue, signs and prompts. Two directional look actions can share one mouse glyph. Resolve a run of equivalent glyphs once while retaining distinct arrow keys in keyboard mode. Test the actual surface after changing bindings. The controlMode event and askControlMode action let makers respond to a scheme change. Pass --mode keys or --mode hands to supported game harnesses.
 

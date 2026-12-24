@@ -8,7 +8,7 @@ const E = await engine(), def = (t) => E.registry.getDef(t);
 let n = 0, bad = 0;
 const test = async (name, fn) => { const s = silence(); let err = null; try { await fn(); } catch (e) { err = e; } s.restore(); n++; if (err) { bad++; log('  FAIL ' + name + '\n       ' + (err.message || err).split('\n').slice(0, 6).join('\n       ')); } else log('  PASS ' + name); };
 const part = (id, type, pos, o = {}) => ({ id, type, pos, rot: 0, yaw: 0, scale: [1, 1, 1], props: {}, ...o });
-const ground = (o = {}) => part('g', 'ground_slab', [0, 0, 0], { scale: [4, 1, 4], ...o });
+const ground = (o = {}) => part('g', 'terrain_block', [0, 0, 0], { scale: [4, 1, 4], ...o });
 const start = (pos = [0, 1.1, 0]) => part('s', 'start', pos);
 const level = (parts, settings = {}) => ({ version: 1, name: 'Zones', settings: { sky: 'day', killY: -30, timeLimit: 0, ...settings }, parts });
 const play = async (parts, settings) => { const w = await makeWorld(level(parts, settings)); setInput(w, stubInput()); tick(w, 60); return w; }; // long enough to stand on the ground
@@ -84,7 +84,7 @@ await test('no floor: the hero may drop far, but never forever', async () => {
   w.player.respawn(); put(w, 60, LOST + 30, 0); tick(w, 1); assert.equal(w.player.dead, true, 'lost upward');
 });
 await test('enemies, crates and mounts obey every face; bosses may leap over', async () => {
-  const w = await play([ground(), start(), part('e', 'enemy_walker', [6, 1, 0]), part('c', 'base_crate', [-6, 1, 0]), part('k', 'boat', [0, 1, 8])], face({ right: { on: true, at: 40 } }));
+  const w = await play([ground(), start(), part('e', 'enemy_walker', [6, 1, 0]), part('c', 'wooden_crate', [-6, 1, 0]), part('k', 'boat', [0, 1, 8])], face({ right: { on: true, at: 40 } }));
   const at = (id) => w.byId.get(id);
   const e = at('e'), c = at('c'), k = at('k'); assert.ok(e && c && k, 'pieces built');
   const boss = { pos: e.pos.clone().setX(60), isBoss: true, body: { grounded: true } }; assert.equal(w.deathZones.enemyOut(boss), false);
@@ -123,7 +123,7 @@ await test('flipping gravity starts a new fall', async () => {
   w.signals.set('flip', true); tick(w, 2); assert.ok(w.deathZones.drop < 1, 'drop after the flip ' + w.deathZones.drop); assert.equal(w.player.dead, false);
 });
 await test('planet: walking all the way round is safe, falling to it from too high is not', async () => {
-  const parts = [part('p', 'gravity_planet', [0, 0, 0], { props: { reach: 60 } }), start([0, 16.1, 0])];
+  const parts = [part('p', 'gravity_planetoid', [0, 0, 0], { props: { reach: 60 } }), start([0, 16.1, 0])];
   const w = await play(parts, long(12)); tick(w, 60); const inp = w.input; const low = { y: 99 };
   inp.move.z = 1; for (let i = 0; i < 2600 && !w.player.dead; i++) { w._substep(0.01, true); inp.move.z = 1; low.y = Math.min(low.y, w.player.pos.y); }
   assert.equal(w.player.dead, false, 'walked round'); assert.ok(low.y < 3, 'reached the underside ' + low.y);

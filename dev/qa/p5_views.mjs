@@ -1,4 +1,4 @@
-// Drop Pip with real gravity, then capture a frame with the gameplay camera.
+// Drop Lad with real gravity, then capture a frame with the gameplay camera.
 import {openApp,ensureDist,sleep} from './lib.mjs';
 import assert from 'node:assert/strict';
 const a=await openApp(ensureDist(),{width:640,height:360});

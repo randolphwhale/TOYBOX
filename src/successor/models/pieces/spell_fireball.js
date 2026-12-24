@@ -1,7 +1,7 @@
 // Fireball: one chubby flame. A round glowing belly that runs up into a tall soft S-shaped tongue, with three small ones around it.
 // The pickup stands upright; the thrown one is the same model laid along its flight path, tail behind. Origin: the middle of the belly.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { THREE, V3, TAU, clamp, mix, sstep } = K;
 
 export const R = 0.32; // belly radius, the projectile's own radius in the game
@@ -105,22 +105,22 @@ const MID = 0.7;
 function buildField() { const M = new K.Model('spell_fireball'), f = M.joint('float', null, [0, MID, 0]); f.add(flame()); return M.root; }
 function animField(g, t) { const f = g.userData.model.rest().float; f.position.y = MID + 0.04 * Math.sin(t * 2.2); f.rotation.y = t * 1.1; burn(f.children[0], t); }
 
-// ---------- view 1: Pip throws it. One loop
+// ---------- view 1: Lad throws it. One loop
 const LOOP = 2.4, THROW = 0.98, FLY = 0.5, POP = 0.5, LEN = 1.75, YAW = -0.2, HELD = 0.52, MIDZ = 1.1, FLYY = 0.86;
 // time, where the arm points (from the shoulder), twist, lean, left arm out
 const KEYS = [[0, 0.75, -0.5, 0.45, 0, 0, 0.5], [0.35, 1, -0.25, 0, -0.15, -0.03, 0.6], [0.8, 1, -0.2, -0.35, -0.4, -0.1, 0.95], [0.9, 1, -0.2, -0.4, -0.43, -0.11, 1], [THROW, 0.7, -0.35, 0.8, 0.2, 0.1, 0.6], [1.12, 0.5, -0.05, 1, 0.42, 0.16, 0.6], [1.45, 0.5, -0.05, 1, 0.36, 0.12, 0.45], [2, 0.75, -0.5, 0.45, 0, 0, 0.5], [LOOP, 0.75, -0.5, 0.45, 0, 0, 0.5]];
 const keyed = (u) => { let i = 0; while (i < KEYS.length - 2 && u >= KEYS[i + 1][0]) i++; const a = KEYS[i], b = KEYS[i + 1], k = K.ease(clamp((u - a[0]) / (b[0] - a[0]), 0, 1)); return a.map((q, j) => mix(q, b[j], k)); };
 const S = V3(), H = V3(), D = V3(), FROM = V3(0.42, 1.08, 0.62), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), LAID = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -Math.PI / 2);
 function buildCast() {
-  const g = new THREE.Group(), s = new THREE.Group(), pip = makePip(), ball = flame('ball'), pop = burst(); s.rotation.y = YAW; s.position.set(-Math.sin(YAW) * MIDZ, 0, -Math.cos(YAW) * MIDZ); g.add(s); s.add(pip.root, ball, pop);
+  const g = new THREE.Group(), s = new THREE.Group(), lad = makeLad(), ball = flame('ball'), pop = burst(); s.rotation.y = YAW; s.position.set(-Math.sin(YAW) * MIDZ, 0, -Math.cos(YAW) * MIDZ); g.add(s); s.add(lad.root, ball, pop);
   const frame = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 2.1), K.glow('#ffffff')); frame.geometry.setDrawRange(0, 0); frame.name = 'framing'; frame.position.set(0, 1, 1.4); s.add(frame); // draws nothing: keeps the whole throw in the picture
-  g.userData = { s, pip, ball, pop }; return g;
+  g.userData = { s, lad, ball, pop }; return g;
 }
 function animCast(g, t, { dt = 1 / 60 } = {}) {
-  const { s, pip, ball, pop } = g.userData, u = ((t % LOOP) + LOOP) % LOOP, J = pip.joints, [, x, y, z, tw, ln, out] = keyed(u);
-  pip.pose(t, 'stand', dt); J.spine.rotation.set(ln, tw, 0); J.head.rotation.set(-ln * 0.7, -tw * 0.85, 0); J.armL.rotation.set(-0.2, 0, -out); J.foreL.rotation.set(-0.3, 0, 0);
-  g.updateWorldMatrix(true, true); s.worldToLocal(J.armR.getWorldPosition(S)); D.set(x, y, z).normalize(); pip.reach('R', s.localToWorld(S.clone().add(D)));
-  s.worldToLocal(pip.J.handR.getWorldPosition(H));
+  const { s, lad, ball, pop } = g.userData, u = ((t % LOOP) + LOOP) % LOOP, J = lad.joints, [, x, y, z, tw, ln, out] = keyed(u);
+  lad.pose(t, 'stand', dt); J.spine.rotation.set(ln, tw, 0); J.head.rotation.set(-ln * 0.7, -tw * 0.85, 0); J.armL.rotation.set(-0.2, 0, -out); J.foreL.rotation.set(-0.3, 0, 0);
+  g.updateWorldMatrix(true, true); s.worldToLocal(J.armR.getWorldPosition(S)); D.set(x, y, z).normalize(); lad.reach('R', s.localToWorld(S.clone().add(D)));
+  s.worldToLocal(lad.J.handR.getWorldPosition(H));
   const a = u - THROW, grow = sstep(0.1, 0.45, u); ball.visible = grow > 0.01 && a < FLY; burn(ball, a < 0 ? t : t * 2);
   if (a < 0) { // it sits on the mitten, standing up
     const size = HELD * grow; ball.scale.setScalar(Math.max(size, 1e-3)); D.lerp(V3(0, 1, 0), 0.5).normalize(); ball.position.copy(H).addScaledVector(D, R * size + 0.07); FROM.copy(ball.position); ball.quaternion.slerpQuaternions(Q.identity(), Q2.copy(LAID), sstep(-0.08, 0, a));

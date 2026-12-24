@@ -14,7 +14,7 @@ question blocks, no green warp pipes, no Nintendo characters, logos or items. No
 3. **Two or three colours**, bright and warm, with contrast between parts. Nothing dark, grey-brown or muddy. Vary the colours between pieces.
 4. **Surfaces only from `_plain.js`**: `shine` toy paint, `plain`, `gold`, `steel`, `boardMat`, `woodMat`, `stoneMat`. No other texture, no noise, no pattern.
    Plain brown or flat grey slabs look poor: wood uses the board or timber material, and round or bow the shape. One soft light-to-dark blend with `shade` is good.
-5. **Nothing thinner than Pip's thumb** (about 8 cm). Big calm areas.
+5. **Nothing thinner than Lad's thumb** (about 8 cm). Big calm areas.
 6. **Versions change one thing** (colour, state, size), not the build. At most about five variants, and all are shown to the owner.
 7. **Movement carries the charm**: a clean squash, bounce, swing or spin.
 Triangles: small prop up to 300, normal piece 300 to 700, a big machine or building 1,200 at the very most. Fewer is better. 12 to 16 sides round is right
@@ -26,7 +26,7 @@ names, and throw the look away). Import only `../worldkit.js` (documented: read 
 `_p_<family>.js`. Never edit worldkit.js, `_plain.js` or anybody else's file, and do not import first-round helpers (`_doors.js`, `_levelflow.js`...).
 ```js
 export default { id, label, family, size: [w, h, d],
-  build(opts = {}) { const m = new Model(); ...; return m.done(); },   // metres; origin at the BOTTOM CENTRE; front faces +Z. Pip is 2.1 m tall, 0.8 m wide.
+  build(opts = {}) { const m = new Model(); ...; return m.done(); },   // metres; origin at the BOTTOM CENTRE; front faces +Z. Lad is 2.1 m tall, 0.8 m wide.
   animate(group, t, opts) {},        // pose named nodes at time t; loops smoothly
   variants: [{ label, opts }], hitbox: [...] or (opts) => [...], notes: '...' }   // notes: two or three plain sentences for the owner. No em dashes anywhere.
 ```
@@ -40,7 +40,7 @@ export default { id, label, family, size: [w, h, d],
 ## Work like this
 1. Look at the approved picture, the old model and how the piece works. Pick the one idea.
 2. Build, then `node dev/models/shot.mjs <id>` (options `--variant=0 --t=1.2 --zoom=1.6 --tag=x`) and **open the printed image with Read**. One shot at a time; scratch files only in `/tmp/work-<id>/`.
-3. Judge it hard beside Pip: is it as plain as the approved door? Does it look poor or bare, like the rejected top row? Is the silhouette designed? Any hole, flicker, floating part, or muddy shade?
+3. Judge it hard beside Lad: is it as plain as the approved door? Does it look poor or bare, like the rejected top row? Is the silhouette designed? Any hole, flicker, floating part, or muddy shade?
    Fix the worst thing, at least three rounds per piece. Then remove one more part. Check every variant and two animation times.
 4. Finish without errors. Do not commit or push, and touch nothing outside your files. Do not start other agents.
 Reply with one line per piece: the idea, triangles / draws, and anything weak you could not solve or that the game code must know (moved origin, changed opening).

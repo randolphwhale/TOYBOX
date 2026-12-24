@@ -1,5 +1,5 @@
 import { Model, V3, TAU, skinGrid, smooth, heartPts, ring } from '../worldkit.js';
-// Second round, plain: a giant square lantern, taller than Pip, lit from inside, with a plump red heart on every side.
+// Second round, plain: a giant square lantern, taller than Lad, lit from inside, with a plump red heart on every side.
 import { gold, plain, shine } from './_plain.js';
 import { outline, sweep } from './_p_sideland.js';
 const MID = 1.42, FACE = 0.92, LOOK = { asleep: [0.62, 0xff9db8, 0xb9c8f2, 0.12], awake: [1, 0xff3f55, 0xffee9c, 0.5], saving: [1.08, 0xff3f55, 0xfff6b8, 0.75] }; // heart size, heart, lamp, its glow
@@ -25,5 +25,5 @@ export default {
   id: 'mv_save_station', label: 'Save Lantern', family: 'Pets, quests and exploration', size: [3.4, 4.1, 3.4], build, animate: pose,
   variants: [{ label: 'Awake (you are near)', opts: { state: 'awake' } }, { label: 'Asleep', opts: { state: 'asleep' } }, { label: 'Saving and healing', opts: { state: 'saving' } }],
   hitbox: [{ type: 'box', size: [2.26, 0.3, 2.26], pos: [0, 0, 0], note: 'foot, low enough to hop on' }, { type: 'box', size: [1.8, 2.1, 1.8], pos: [0, 0.3, 0], note: 'lamp' }, { type: 'box', size: [2.1, 0.35, 2.1], pos: [0, 2.4, 0], note: 'lid' }],
-  notes: 'A giant square lantern with a plump red heart on every side. It sleeps blue with small pale hearts until Pip comes near, then it lights up and the hearts beat. While it saves, the lid hops with every beat.',
+  notes: 'A giant square lantern with a plump red heart on every side. It sleeps blue with small pale hearts until Lad comes near, then it lights up and the hearts beat. While it saves, the lid hops with every beat.',
 };

@@ -3,7 +3,7 @@
 // Props are PhysProp entities (systems/props.js): while carried prop.carriedBy = player (no physics / contacts) and we
 // position it every substep: hugged against his chest ('front', which old data calls 'overhead') or in the hands ('hand').
 // With no room in front of him he hoists it onto his hat until there is (`up` 0..1), so it is never inside a wall.
-// The model draws it in his mittens (player/pipcarry.js); present() runs after the hero is posed.
+// The model draws it in his mittens (player/ladcarry.js); present() runs after the hero is posed.
 // Throw: aim ray direction while aiming, else facing + 25 deg lob (soft auto-aim toward an enemy in a 30 deg cone).
 // F3: aimed throws use the aim service's ballistic solver (systems/aim.js solveBallistic) onto the crosshair point.
 import * as THREE from 'three';
@@ -70,7 +70,7 @@ export class Carry {
     if (it.alive !== false && it.object3D) this.loose = { it, t: 0, pos: it.object3D.position.clone(), q: it.object3D.quaternion.clone() };
     // Its last free frame may be on another surface. The release socket is
     // already expressed in the carrier's frame, so keep the feet there.
-    if (it.rec?.localGravity) {
+    if (it.rec?.localGravity || it._onPlanet) {
       it._propFrameReady = false;
       it.body.grounded = false;
       it.body.groundCollider = null;

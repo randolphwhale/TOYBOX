@@ -1,6 +1,8 @@
 import { Events } from './Events.js';
 import { LEVEL_EXT_VERSION, LEVEL_EXT_KEYS, LEVEL_EXT_ARRAYS, isExtProp } from './constants.js';
 import { upgradeFurniture } from '../systems/furniture.js';
+import { renameHeroes } from './heroIds.js';
+import { sortPieces, sortPart } from '../systems/pieceEra.js';
 // Level JSON: { version:1, name, settings:{sky,killY,timeLimit}, meta?:{}, ext?:{v:3, rules, vars, dialogues, cutscenes, camera, kart, battle, home},
 //   parts:[{id,type,pos:[x,y,z],rot:0..3,yaw:deg,scale:[x,y,z],props:{}}] }
 // v3 (stream 0B, CONTRACTS3.md section 1): part.props keys starting with '$' ($motion, $group, $hidden, $pid, $ai, $tags, and any future
@@ -67,7 +69,7 @@ export class LevelStore {
   }
   toJSON() { return structuredClone(this.level); }
   addParts(parts) {
-    const added = parts.map((p) => { const c = clonePart(p); if (!c.id || this.byId.has(c.id)) c.id = this.nextId(); this.level.parts.push(c); this.byId.set(c.id, c); return c; });
+    const added = parts.map((p) => { const c = sortPart(clonePart(p)); if (!c.id || this.byId.has(c.id)) c.id = this.nextId(); this.level.parts.push(c); this.byId.set(c.id, c); return c; });
     this.events.emit('added', added); return added;
   }
   removeParts(ids) {
@@ -113,6 +115,8 @@ export class LevelStore {
       if (!c.id) c.id = 'p' + (seen.size + 100000);
       seen.add(c.id); level.parts.push(c);
     }
+    renameHeroes(level); // the classic hero's old id
+    sortPieces(level, registryRef?.isLegacy); // legacy levels keep the legacy tree and bush, successor levels the new ones
     upgradeFurniture(level); // levels from before furniture could be plain keep what theirs did
     return { ok: errors.length === 0, errors, level };
   }

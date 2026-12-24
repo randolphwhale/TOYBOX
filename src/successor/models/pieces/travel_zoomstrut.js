@@ -1,7 +1,7 @@
 // Zoomstrut: a dark egg with a very long neck, on two long legs. Second round, plain (dev/remodel/DETAIL.md): body, neck and head, face, beak,
 // tuft, wings, legs, feet. Everything is weighted to one skeleton, so the bird is two draw calls: the skin and the painted eyes.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, TAU, clamp, mix, sstep, THREE } = K;
 const DARK = '#3b3650', PALE = '#ffd0ae', ORANGE = '#ff962c', PINK = '#ff5fa2', INK = '#231a30';
 
@@ -93,7 +93,7 @@ function animate(group, t, { anim = 'idle' } = {}) {
     const u = t % 1.8, a = 0.26, d = 1.12, q = clamp((u - a) / (d - a), 0, 1), y = 4 * q * (1 - q), air = span(u, a, a + 0.1, d - 0.12, d), cr = span(u, 0, 0.18, 0.2, 0.3), ld = u > d ? K.jelly(u - d, 2.4, 6) * sstep(d, d + 0.05, u) : 0, v = u > a && u < d ? 1 - 2 * q : 0;
     J.hips.position.y += 0.85 * y - 0.3 * cr - 0.26 * ld; J.hips.rotation.x = 0.12 * cr - 0.16 * v; squash(J, 0.1 * cr + 0.16 * ld - 0.08 * air); const f = 0.85 * y;
     leg(J, 'L', 0.03 + 0.22 * air, f + 0.22 * air, 0.3 * air); leg(J, 'R', -0.03 - 0.25 * air, f + 0.1 * air, 0.8 * air); neck(J, 0.3 * cr - 0.18 * v + 0.35 * ld, 0.2 * cr + 0.2 * ld, -0.4 * cr - 0.4 * ld + 0.1 * v, -0.15 * air); wings(J, 1.0 * air + 0.2 * cr, air * (0.15 + 0.6 * C(u * 26))); J.tuft.rotation.x = -0.6 * v + 0.4 * ld; if (air > 0.5) mode = 'wide';
-  } else if (anim === 'bounced') { // the egg flattens under Pip, the long neck whips down and up a moment later
+  } else if (anim === 'bounced') { // the egg flattens under Lad, the long neck whips down and up a moment later
     const u = t % 1.6, hit = u < 0.08 ? u / 0.08 : K.jelly(u - 0.08, 2.5, 4), lag = u < 0.06 ? 0 : sstep(0.06, 0.16, u) * K.jelly(u - 0.16, 2.2, 3.4), pop = span(u, 0.05, 0.15, 0.45, 0.9);
     J.hips.position.y -= 0.3 * hit; squash(J, 0.34 * hit); leg(J, 'L', 0, 0, 0, -0.1 * hit); leg(J, 'R', 0, 0, 0, 0.1 * hit); neck(J, -0.35 * lag, 1.0 * lag, 0.4 * lag, 0.1 * lag, 0, 0.1 * lag); wings(J, 1.1 * pop, 0.5 * pop + 0.25 * S(u * 30) * pop); J.tuft.rotation.x = 0.9 * lag; if (u < 0.5) mode = u < 0.12 ? 'shut' : 'wide';
   } else { // looks one way, then the other, neck first
@@ -103,27 +103,27 @@ function animate(group, t, { anim = 'idle' } = {}) {
   const m = face(mode); if (M.face.material.map !== m) M.face.material.map = m;
 }
 
-// ---------- ridden: Pip sits in the dip and holds on to the neck
+// ---------- ridden: Lad sits in the dip and holds on to the neck
 const v0 = V3(0, 0, 0);
-function buildRidden() { const g = build(), pip = makePip(); g.userData.J.seat.add(pip.root); g.userData.pip = pip; return g; }
+function buildRidden() { const g = build(), lad = makeLad(); g.userData.J.seat.add(lad.root); g.userData.lad = lad; return g; }
 function animateRidden(g, t, o) {
-  animate(g, t, o); const J = g.userData.J, pip = g.userData.pip, P = pip.joints, fast = o.anim === 'run' || o.anim === 'charge'; J.body.scale.set(1, 1, 1); pip.pose(t, 'ride', o.dt || 1 / 60); pip.root.position.set(0, -0.42, 0.08);
+  animate(g, t, o); const J = g.userData.J, lad = g.userData.lad, P = lad.joints, fast = o.anim === 'run' || o.anim === 'charge'; J.body.scale.set(1, 1, 1); lad.pose(t, 'ride', o.dt || 1 / 60); lad.root.position.set(0, -0.42, 0.08);
   P.spine.rotation.x += 0.36 + (fast ? 0.06 : 0); P.head.rotation.x -= 0.42; const a = J.neck0.rotation.x, b = J.neck1.rotation.x, n0 = 0.2 * a, n1 = 0.3 + Math.max(-0.05, b + 0.8 * a); // the part he holds stays nearly still, and the head is carried further out, clear of his face
   J.neck0.rotation.x = n0; J.neck1.rotation.x = n1; J.head.rotation.x += a + b - n0 - n1;
  
   for (const [k, s] of [['L', -1], ['R', 1]]) { P['leg' + k].rotation.set(-0.7, 0, s * 1.15); P['shin' + k].rotation.set(0.5, 0, -s * 0.6); }
-  g.updateMatrixWorld(true); for (const k of 'LR') { J['hold' + k].getWorldPosition(v0); pip.reach(k, v0); }
+  g.updateMatrixWorld(true); for (const k of 'LR') { J['hold' + k].getWorldPosition(v0); lad.reach(k, v0); }
 }
 
 export default {
   id: 'travel_zoomstrut', label: 'Zoomstrut', family: 'Mounts', old: 'mount_travel_zoomstrut',
-  blurb: 'Much plainer: one plump dark egg, a long smooth neck, and long orange legs with big feet. It has its friendly round eyes back, and Pip sits in the dip of its back and holds on to the neck.',
+  blurb: 'Much plainer: one plump dark egg, a long smooth neck, and long orange legs with big feet. It has its friendly round eyes back, and Lad sits in the dip of its back and holds on to the neck.',
   bounce: 'The body flattens and the legs bend, the wings pop out, and the long neck folds down and springs back a moment later.',
-  notes: 'Sockets: seat (put the root of Pip 0.42 m below it), holdL and holdR on the neck. leg() plants each foot and works out the knee, so feet can follow slopes. Neck and head hitboxes should follow joints neck1 and head, above all in charge.',
+  notes: 'Sockets: seat (put the root of Lad 0.42 m below it), holdL and holdR on the neck. leg() plants each foot and works out the knee, so feet can follow slopes. Neck and head hitboxes should follow joints neck1 and head, above all in charge.',
   build, animate, anims: ['idle', 'run', 'walk', 'jump', 'charge', 'bounced'],
   hitbox: [
     { type: 'capsule', size: [0.45, 1.36], pos: [0, 1.44, -0.74], rot: [Math.PI / 2, 0, 0], bouncy: true, note: 'body: land here to bounce, or to ride' },
     { type: 'capsule', size: [0.13, 1.1], pos: [0, 1.6, 0.52], rot: [0.2, 0, 0], note: 'neck' }, { type: 'sphere', size: [0.25], pos: [0, 2.68, 0.77], bouncy: true, note: 'head' },
     { type: 'capsule', size: [0.12, 1.1], pos: [-HIPX, 0, 0], note: 'left leg' }, { type: 'capsule', size: [0.12, 1.1], pos: [HIPX, 0, 0], note: 'right leg' }],
-  views: [{ label: 'On its own' }, { label: 'Ridden by Pip', build: buildRidden, animate: animateRidden, anims: ['idle', 'run', 'walk', 'jump', 'charge'] }],
+  views: [{ label: 'On its own' }, { label: 'Ridden by Lad', build: buildRidden, animate: animateRidden, anims: ['idle', 'run', 'walk', 'jump', 'charge'] }],
 };

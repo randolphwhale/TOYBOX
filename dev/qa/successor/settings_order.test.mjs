@@ -1,6 +1,7 @@
 // The order of settings (game, level, area, zone, rule), the Systems & displays rows and what they do. Headless.
 //   node dev/qa/successor/settings_order.test.mjs
 import assert from 'node:assert/strict';
+import { PIECES_VERSION } from '../../../src/systems/pieceEra.js';
 import '../../../src/registry.js';
 import { giveGame, settle, settingsOf, belowOf, gameSettings } from '../../../src/game/forPlay.js';
 import { cleanRows, dropLegacy, legacyRows, rowsOf } from '../../../src/game/systemsRecord.js';
@@ -37,7 +38,7 @@ test('a new area is the same as its level, goals excepted', () => {
   let l = withArea({ settings: { gravity: 0.6, weather: { kind: 'rain' }, objectives: [{ type: 'collect' }] }, ext: { view: { mode: 'side' } } });
   assert.deepEqual(l.settings, { inherit: 'level', furniture: 2 });
   l = LevelStore.validate(unminifyLevel(JSON.parse(JSON.stringify(minifyLevel(l))))).level; // survives saving
-  assert.deepEqual(l.settings, { inherit: 'level', furniture: 2 });
+  assert.deepEqual(l.settings, { inherit: 'level', furniture: 2, pieces: { v: PIECES_VERSION, from: 'successor' } });
   const p = settle(structuredClone(l));
   assert.equal(p.settings.sky, 'sunset'); assert.equal(p.settings.gravity, 0.6); assert.equal(p.settings.weather.kind, 'rain');
   assert.equal(p.settings.objectives, undefined); assert.equal(p.settings.killY, undefined); assert.equal(p.settings.inherit, undefined); assert.equal(p.ext.view?.mode, 'side');
@@ -63,7 +64,7 @@ test('old switches read as rows, and move out once', () => {
   const l = level({ settings: { hud: { hearts: false, timer: 'off' } }, ext: { mode: { win: 'score', autoHud: false }, puzzle: { hud: false } }, parts: [part('style_judge', { hud: false })] });
   assert.deepEqual(Object.keys(legacyRows(l)).sort(), ['clock', 'hearts', 'mode', 'puzzle', 'style']);
   const d = dropLegacy(l); assert.deepEqual(d.ext, { mode: { win: 'score' }, puzzle: undefined }); assert.equal(d.parts.length, 1); assert.ok('hud' in d.settings);
-  l.settings.systems = { hearts: { show: 'show' } }; assert.equal(rowsOf(l).hearts.show, 'show');
+  l.settings.systems = { hearts: { show: 'show' } }; assert.equal(rowsOf(l).hearts.show, 'stay');
 });
 test('cleanRows drops what is not a row', () => assert.deepEqual(cleanRows({ rpg: { on: true, x: 1, show: 'maybe' }, '<b>': { on: true }, hearts: 3, coins: {} }), { rpg: { on: true } }));
 test('a simple level lists three rows', () => assert.deepEqual([...systemsIn(level()).keys()].sort(), ['clock', 'coins', 'hearts']));
@@ -91,7 +92,7 @@ test('displays: first appearance, rule, back', () => {
   assert.equal(D.visible('hearts'), false); D.set('hearts', true); assert.equal(D.visible('hearts'), true); assert.equal(D.early('keys'), true); assert.equal(D.set('nope', true), false);
   const N = createDisplays({ level: level(), game: { coins: 0 } }); assert.equal(N.visible('coins'), false); N.set('coins', true); assert.equal(N.visible('coins'), true);
 });
-test('Show is there at once, Auto waits', () => {
+test('the older words: Show was there at once, Auto waits', () => {
   const D = (r) => createDisplays({ level: level({ settings: { systems: { coins: r } } }), game: { coins: 0 } });
   assert.equal(D({ show: 'show' }).visible('coins'), true); assert.equal(D({ show: 'auto' }).visible('coins'), false); assert.equal(D({ show: 'show', first: 'needed' }).visible('coins'), false);
 });

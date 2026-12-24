@@ -15,7 +15,7 @@ export default {
       breastplate: garment('Breastplate', [STEEL, DARK], (P, [c, shirt], b) => {
         put(P, K.loft(wide([[-0.06, 0.25, 0.24], [-0.045, 0.315, 0.3], [0.03, 0.335, 0.325, 0.008], [0.16, 0.325, 0.32, 0.016], [0.28, 0.25, 0.235, 0.004], [0.37, 0.15, 0.14], [0.42, 0.08, 0.08]], b), { seg: 14, rings: 7 }), K.mat(c, { finish: 'satin' }), P.J.spine);
         sleeves(P, shirt, 1.12);
-      }),
+      }, { over: 1 }),
     },
     hat: { // round open-faced helmet with one soft plume; the plume is its own node so it can sway
       plumehelmet: garment('Plumed helmet', [STEEL, ORANGE], (P, [c, feather]) => {
@@ -27,7 +27,7 @@ export default {
   hair: { // a round chin beard from ear to ear, and short hair at the back when no helmet covers it
     chinbeard(P, c, H, hide) {
       put(P, K.tube([V3(-0.375, -0.07, 0.08), V3(-0.3, -0.235, 0.2), V3(0, -0.385, 0.31), V3(0.3, -0.235, 0.2), V3(0.375, -0.07, 0.08)], (v) => 0.04 + 0.125 * Math.pow(Math.sin(Math.PI * v), 3.2), (v) => 0.03 + 0.065 * Math.sin(Math.PI * v), { seg: 7, rings: 10, up: V3(0, -0.2, 1) }), c, H, { recv: false });
-      if (!hide.has('sides')) put(P, K.loft([[-0.2, 0.17, 0.12, -0.16], [-0.1, 0.33, 0.24, -0.13], [0.08, 0.375, 0.29, -0.1], [0.17, 0.32, 0.26, -0.06]].map((q) => q.map((x) => x * k0)), { seg: 10, rings: 3 }), c, H);
+      if (!hide.has('sides')) put(P, K.loft([[-0.2, 0.17, 0.12, -0.16], [-0.1, 0.33, 0.24, -0.13], [0.08, 0.385, 0.3, -0.1], [0.2, 0.33, 0.28, -0.05]].map((q) => q.map((x) => x * k0)), { seg: 12, rings: 4 }), c, H);
     },
   },
   heads: { oldknight: { skin: '#ffc794', nose: '#f7906e', noseR: 0.078, hair: 'chinbeard', hairC: '#c3c9d8', cheek: '#ff9a84' } },

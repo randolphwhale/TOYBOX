@@ -1,5 +1,5 @@
 // W3-10 Hero signature moves (docs/design/mech_world.md section 3). Installed on PlayerController.prototype as HeroMovesMixin.
-// systems/heroes.js sets player.heroMove = hero id (null for Pip: the classic hero's movement is exactly unchanged and
+// systems/heroes.js sets player.heroMove = hero id (null for Lad: the classic hero's movement is exactly unchanged and
 // dev/A/movement.test pins it). Each move uses inputs the hero already has (no new binding is required; an optional `special`
 // action is read when the Bindings layer provides one, see docs/HOOKS3.md W3-10):
 //   clover  Puddle Skip     land on water at speed and skip off it (3 skips, each 85% as high)

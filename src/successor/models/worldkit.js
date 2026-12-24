@@ -1,7 +1,7 @@
 // TOYBOX successor model kit: everything a remodelled piece is made from. Imports three.js only, so a model file works in the
 // approval gallery, in the shot tool (dev/models/shot.mjs) and in the game alike. See dev/models/BRIEF.md for how to use it.
 //
-// Look: "3DS Nintendo platformer". Smooth, chunky, bevelled shapes with a clear silhouette; bright saturated paint; quiet
+// Look: "handheld toy platformer". Smooth, chunky, bevelled shapes with a clear silhouette; bright saturated paint; quiet
 // hand-painted textures at a fixed size in METRES; soft baked shading in vertex colours; a gentle sky rim. No outlines, no noise.
 import * as THREE from 'three';
 export { THREE };

@@ -15,7 +15,7 @@ export const T0 = {
   pivotWindow: 8 * F,       // side flip still accepted 8 f after the skid ends / after a reversal on ice (window >= 14 f)
   skidEntrySpeed: 5.5, skidDot: -0.5, // >= 120 deg reversal at >= 5.5 m/s
   // ---- jumps (reach contract: frozen, see feel.md 3.1 and the M1 rows) ----
-  maxSlopeDeg: 50, wallDeg: 80, leanDeg: 60, // up to 50° from Pip's own up: footing. 50-80°: he slides down it, and no air move is given back. Steeper: a wall. An upright block's side that leans only because gravity does is a wall from 60°
+  maxSlopeDeg: 50, wallDeg: 80, leanDeg: 60, // up to 50° from Lad's own up: footing. 50-80°: he slides down it, and no air move is given back. Steeper: a wall. An upright block's side that leans only because gravity does is a wall from 60°
   jumpCut: 7, buffer: 0.15, coyote: 0.12,
   apexVy: 2.5, apexGravity: 0.7, tapMin: F,
   // P2 jump chain (double / triple): jump again within tripleWindow of landing (was chainWindow 0.2 s = 12 f; the 0.15 s input
@@ -103,7 +103,7 @@ export function applyCustomFeel(t, c) {
   if (!c || typeof c !== 'object') return;
   const n = (v, a, b) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : null);
   const g = n(c.gravity, 0.4, 1.6); if (g) scaleGravity(t, g);
-  const run = n(c.run, 5, 12); if (run) t.runSpeed *= run / T0.runSpeed; // the numbers are for Pip on his own: speed and jump gear still count on top
+  const run = n(c.run, 5, 12); if (run) t.runSpeed *= run / T0.runSpeed; // the numbers are for Lad on his own: speed and jump gear still count on top
   const air = n(c.air, 0.3, 1.5); if (air) t.airAccel *= air;
   const h = n(c.jump, 1.5, 4);
   if (h) { const base = derive({ ...t, jumpVel: T0.jumpVel }).jump.apex, k = Math.sqrt(h / Math.max(0.1, base)); for (const key of ['jumpVel', 'jump2Vel', 'jump3Vel', 'jumpCut', 'backflipVy', 'sideflipVy', 'poundJumpVel', 'wallJumpVy', 'twirlVy']) t[key] *= k; }

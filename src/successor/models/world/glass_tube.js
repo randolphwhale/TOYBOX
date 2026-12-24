@@ -20,12 +20,12 @@ const self = {
   },
   variants: [{ label: 'Assembled: dock, straight, elbow, straight', opts: { assembled: true } }, { label: 'Long, 8 m', opts: { length: 8 } }, ...COLOURS],
   hitbox: ({ length = 4, assembled = false } = {}) => {
-    if (!assembled) return [{ ...lying('forward', -length / 2, length), note: 'solid outside, Pip rides through the middle' }];
+    if (!assembled) return [{ ...lying('forward', -length / 2, length), note: 'solid outside, Lad rides through the middle' }];
     const out = [], root = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(2.4, 0, 3.4);
     for (const [p, x, z, yaw] of LINE) { const q = p().hitbox, l = typeof q === 'function' ? q({}) : q, k = root.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0, z));
       for (const h of l) { const e = k.clone().multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...(h.rot || [0, 0, 0]))).setPosition(...h.pos)), r = new THREE.Euler().setFromRotationMatrix(e), v = new THREE.Vector3().setFromMatrixPosition(e); out.push({ ...h, pos: v.toArray(), rot: [r.x, r.y, r.z] }); } }
     return out;
   },
-  notes: 'A plump blue glass tube with a fat candy collar at each end. Two collars meet and make one thick ring, on the same 4 m grid as before. A longer tube repeats the same stretch. The outside is solid, so Pip can walk along the top.',
+  notes: 'A plump blue glass tube with a fat candy collar at each end. Two collars meet and make one thick ring, on the same 4 m grid as before. A longer tube repeats the same stretch. The outside is solid, so Lad can walk along the top.',
 };
 export default self;

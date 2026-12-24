@@ -73,7 +73,7 @@ const $ = (q) => document.querySelector(q), el = (t, o = {}, ...k) => { const e 
 // Each remodelling thread owns one file: sections/<name>.json (dev/remodel/GALLERY.md). r3-* are the third round: their modules are in models/r3/, and the
 // same piece is then left out of the older sections and shown there as "last round" beside the new one.
 const SECTIONS = ['r3-pickups', 'r3-weapons', 'r3-spells', 'r3-powerups', 'r3-enemies', 'r3-gates', 'r3-hazards', 'r3-platforms', 'r3-scenery', 'r3-furniture', 'r3-people', 'r3-pets', 'r3-vehicles', 'r3-logic', 'r3-more', 'creatures', 'items', 'world'];
-const st = { id: null, compare: 'both', pip: false, box: false, px: false, spin: !matchMedia('(prefers-reduced-motion: reduce)').matches, anim: null, view: 0, variant: 0, size: 'm', az: 0.6, el: 0.2, zoom: 1, t: 0 };
+const st = { id: null, compare: 'both', lad: false, box: false, px: false, spin: !matchMedia('(prefers-reduced-motion: reduce)').matches, anim: null, view: 0, variant: 0, size: 'm', az: 0.6, el: 0.2, zoom: 1, t: 0 };
 let order = [], rounds = {}, reviews = {}, db = null, S, cur = null, seq = 0; const mods = {}, lasts = {}, olds = {}, dirs = {}, legacy = {}; // a section may keep its modules in models/<dir>/
 const slug = (id) => id.replace(/_/g, '-'), store = (k, v) => { try { if (v === undefined) return localStorage.getItem('remodel:' + k) || ''; v ? localStorage.setItem('remodel:' + k, v) : localStorage.removeItem('remodel:' + k); } catch (e) { /* private window */ } return ''; };
 const getJSON = async (u) => { try { const r = await fetch(u); return r.ok ? await r.json() : null; } catch (e) { return null; } };
@@ -97,9 +97,9 @@ function controls() {
   if (m.variants?.length > 1) out.push(chips('Version', m.variants.map((v, i) => [i, v.label]), (v) => v === st.variant, (v) => { st.variant = v; rebuild(); }));
   if (m.sizes) out.push(chips('Size', ['s', 'm', 'l', 'xl'].filter((k) => k === 'm' || m.sizes[k]).map((k) => [k, { s: 'S', m: 'Normal', l: 'L', xl: 'XL' }[k]]), (v) => v === st.size, (v) => { st.size = v; rebuild(); }));
   if (A.length > 1) out.push(chips('Movement', A.map((a) => [a, nice(a)]), (a) => a === st.anim, (a) => { st.anim = a; st.t = 0; }));
-  const T = { spin: 'Turntable', pip: 'Lad for scale', box: 'Hitbox', px: 'Handheld pixels' };
+  const T = { spin: 'Turntable', lad: 'Lad for scale', box: 'Hitbox', px: 'Handheld pixels' };
   if (!m.legacy) out.push(chips('Show', [['both', cur?.last ? 'Legacy, last round and new' : 'Before and after'], ['new', cur?.last ? 'New only' : 'After only']], (v) => v === st.compare, (v) => { st.compare = v; }));
-  const tg = el('div', { className: 'set', role: 'group', ariaLabel: 'Extras' }); for (const k in T) tg.append(el('button', { type: 'button', textContent: T[k], ariaPressed: String(st[k]), onclick: () => { st[k] = !st[k]; if (k === 'pip' || k === 'box') frameUp(); controls(); } })); out.push(el('div', { className: 'row' }, tg));
+  const tg = el('div', { className: 'set', role: 'group', ariaLabel: 'Extras' }); for (const k in T) tg.append(el('button', { type: 'button', textContent: T[k], ariaPressed: String(st[k]), onclick: () => { st[k] = !st[k]; if (k === 'lad' || k === 'box') frameUp(); controls(); } })); out.push(el('div', { className: 'row' }, tg));
   const note = m.sizes?.[st.size]?.note; if (note || (m.sizes && st.size !== 'm')) out.push(el('p', { id: 'hint', textContent: `${m.sizes[st.size].label || ''}${note ? ': ' + note : ''}` }));
   if (st.box) out.push(el('p', { id: 'hint', textContent: 'Green is solid, pink is solid and bouncy, blue only detects Lad.' }));
   $('#controls').replaceChildren(...out);
@@ -121,7 +121,7 @@ function lastRound(m, V) {
 }
 function frameUp() {
   const c = cur; if (!c) return; c.show.animate(0.3, st.anim); c.box = boundsOf(c.show.root); c.show.root.getObjectByName('hitbox')?.removeFromParent(); if (st.box && c.show.hitbox) c.show.group.add(hitboxMesh(c.show.hitbox));
-  const b = c.box.clone(); if (c.old) b.union(boundsOf(c.old)); if (c.last) b.union(boundsOf(c.last.root)); const s = b.getSize(new THREE.Vector3()); c.pipX = c.box.max.x + 0.75; if (st.pip) { b.max.x = Math.max(b.max.x, c.pipX + 0.55); b.max.y = Math.max(b.max.y, 2.25); }
+  const b = c.box.clone(); if (c.old) b.union(boundsOf(c.old)); if (c.last) b.union(boundsOf(c.last.root)); const s = b.getSize(new THREE.Vector3()); c.ladX = c.box.max.x + 0.75; if (st.lad) { b.max.x = Math.max(b.max.x, c.ladX + 0.55); b.max.y = Math.max(b.max.y, 2.25); }
   c.mid = b.getCenter(new THREE.Vector3()); c.rad = Math.max(0.4, b.getSize(s).length() / 2); const g = Math.max(5, c.rad * 5); S.setGround(g, g, 0, c.ground);
 }
 async function open(id, push = true) {
@@ -166,7 +166,7 @@ function frame(dt) {
   st.t += dt; if (st.spin) st.az += dt * 0.5; c.show.animate(st.t, st.anim, dt); const panes = [st.compare === 'both' && c.old && ['Legacy', c.old], st.compare === 'both' && c.last && ['Last round', c.last.root], [c.last ? 'New' : 'After', c.show.root]].filter(Boolean), n = panes.length, both = n > 1, stack = both && w < h * 0.45 * n; if (c.last) c.last.animate(st.t, c.last.anims.includes(st.anim) ? st.anim : c.last.anims[0], dt); if (!c.last && both) panes[0][0] = 'Before'; const tanV = Math.tan(14 * Math.PI / 180);
   ['#tagA', '#tagB', '#tagC'].forEach((q, i) => { const e = $(q); e.hidden = !both || i >= n; if (e.hidden) return; e.textContent = panes[i][0]; e.style.left = (stack ? 0 : w / n * i) + 14 + 'px'; e.style.top = (stack ? h / n * i : 0) + 14 + 'px'; });
   const vw = stack ? w : w / n, vh = stack ? h / n : h, dist = Math.max(c.rad / tanV, c.rad / (tanV * vw / vh)) * 0.9 * st.zoom; S.look(st.az, st.el, dist, c.mid); S.aimSun(st.az, c.rad * 1.5 + 0.5, c.mid);
-  for (let i = 0; i < n; i++) { S.models.clear(); S.models.add(panes[i][1]); if (st.pip) { S.pip.pose(st.t, 'stand', dt); S.pip.root.position.set(c.pipX, 0, 0); S.models.add(S.pip.root); } const x = stack ? 0 : Math.round(vw * i), y = stack ? Math.round(vh * (n - 1 - i)) : 0; S.draw(x, y, stack ? w : Math.round(vw * (i + 1)) - x, Math.round(vh), st.px ? 300 : 0); }
+  for (let i = 0; i < n; i++) { S.models.clear(); S.models.add(panes[i][1]); if (st.lad) { S.lad.pose(st.t, 'stand', dt); S.lad.root.position.set(c.ladX, 0, 0); S.models.add(S.lad.root); } const x = stack ? 0 : Math.round(vw * i), y = stack ? Math.round(vh * (n - 1 - i)) : 0; S.draw(x, y, stack ? w : Math.round(vw * (i + 1)) - x, Math.round(vh), st.px ? 300 : 0); }
 }
 let last = 0, run = true; const loop = (now) => { if (!run) return; const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; try { frame(dt); } catch (e) { console.error(e); run = false; } requestAnimationFrame(loop); };
 const list = (await Promise.all(SECTIONS.map((n) => getJSON(`./sections/${n}.json`)))).filter(Boolean); shelf(list); order.forEach(badge); tally(); syncDrafts();

@@ -34,10 +34,10 @@ log('[1] dialogue runner');
     { id: 'hint', say: 'Try the treetops.', goto: '$end' },
     { id: 'again', say: 'Back again?', goto: 'ask' }] };
   let acorns = 0, first = true;
-  const env = { heroName: 'Pip', cond: (c) => (c.first ? first : c.item ? acorns >= c.n : c.flag ? flags.has(c.flag) : true), run: (a) => { ran.push(a.do); if (a.do === 'setGameFlag') flags.add(a.flag); } };
+  const env = { heroName: 'Lad', cond: (c) => (c.first ? first : c.item ? acorns >= c.n : c.flag ? flags.has(c.flag) : true), run: (a) => { ran.push(a.do); if (a.do === 'setGameFlag') flags.add(a.flag); } };
   env.fmt = (s) => NPC.formatLine(s, env);
   let r = NPC.createTalk(tree, env).start();
-  ok(r.cur.text === 'Hello Pip! Lovely day.' && r.cur.segs.some((s) => s.fx === 'wave' && s.t === 'Lovely'), 'tokens + text effects', JSON.stringify(r.cur.segs));
+  ok(r.cur.text === 'Hello Lad! Lovely day.' && r.cur.segs.some((s) => s.fx === 'wave' && s.t === 'Lovely'), 'tokens + text effects', JSON.stringify(r.cur.segs));
   ok(r.cur.emote === 'happy', 'line emote');
   r.next(); ok(r.cur.choices.length === 2 && r.cur.choices[0].label === 'Not yet.', 'choice hidden by false condition');
   r.choose(0); ok(r.cur.text === 'Try the treetops.', 'choice goto');
