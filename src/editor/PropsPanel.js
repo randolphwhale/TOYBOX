@@ -44,6 +44,7 @@ import {patternEditor} from './Pattern.js';
 import { CHANNELS, AI_MODES, AI_AGGRO, AI_FACING } from '../core/constants.js';
 import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
+import { heroWords } from './heroWords.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS } from '../play/powerups.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
@@ -869,12 +870,12 @@ function renderSections(ui, ed, parts, defs, first = false) { // first: the ones
     c.summary = summary;
     const open = secIsOpen(id, on || !!reg.startsOpen);
     const color = reg.color || b.color || '#4d8dff';
-    const panel = hostPanelFor(id);
+    const panel = hostPanelFor(id), title = typeof reg.title === 'function' ? reg.title(c) : reg.title || b.title || id;
     const body = h('div', { class: 'tb-xsec-b' });
     const box = h('div', { class: 'tb-xsec' + (open ? ' open' : '') + (on ? ' on' : ''), style: { '--xs': color }, dataset: { sec: id } });
-    const head = h('div', { class: 'tb-xsec-h', role: 'button', 'aria-expanded': String(open), 'data-tip': reg.title || b.title || id, 'data-sub': open ? 'Click to fold away' : 'Click to open',
+    const head = h('div', { class: 'tb-xsec-h', role: 'button', 'aria-expanded': String(open), 'data-tip': title, 'data-sub': open ? 'Click to fold away' : 'Click to open',
       onclick: () => { secSetOpen(id, !box.classList.contains('open')); ui.schedulePanel(true); } },
-    h('span', { class: 'tb-xsec-ico', html: icon(reg.icon || b.icon || 'sliders', 15) }), h('span', { class: 'tb-xsec-t' }, reg.title || b.title || id), h('span', { class: 'tb-xsec-s' }, summary),
+    h('span', { class: 'tb-xsec-ico', html: icon(reg.icon || b.icon || 'sliders', 15) }), h('span', { class: 'tb-xsec-t' }, title), h('span', { class: 'tb-xsec-s' }, summary),
     panel ? h('button', { class: 'tb-xsec-open', 'data-tip': 'Open the ' + (panel.title || id) + ' panel', html: icon('panelRight', 12) + 'Open', onclick: (e) => { e.stopPropagation(); ui.openPanel?.(panel.id); } }) : null,
     h('span', { class: 'tb-xsec-car', html: icon('chevRight', 14) }));
     box.append(head);
@@ -938,7 +939,8 @@ export function renderProps(ui, ed) {
     const types = [...new Set(parts.map((p) => p.type))];
     const d0 = defs[0];
     const drawing = parts.length === 1 && parts[0].type === 'polygon_decor' ? readArtwork(parts[0].props?.$art) : null;
-    if (parts.length === 1) kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.art, parts[0].props?.$look, 52) : d0 ? ui.thumbEl(d0, 52) : h('div', { class: 'tb-thumb' }), h('div', { style: { flex: 1, minWidth: 0 } }, h('h3', {}, sizedName(d0, parts[0])), h('p', {}, drawing ? drawing.issue ? 'Open Polygon Studio to recover this design.' : drawing.art.name : d0?.description || '')),
+    const hero = parts[0]?.type === 'start' ? heroWords(ed.store.getLevel()) : (text) => text;
+    if (parts.length === 1) kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.art, parts[0].props?.$look, 52) : d0 ? ui.thumbEl(d0, 52) : h('div', { class: 'tb-thumb' }), h('div', { style: { flex: 1, minWidth: 0 } }, h('h3', {}, hero(sizedName(d0, parts[0]))), h('p', {}, drawing ? drawing.issue ? 'Open Polygon Studio to recover this design.' : drawing.art.name : hero(d0?.description || ''))),
       d0 ? h('button', { class: 'tb-x tb-ph-info', 'data-tip': 'More about this part', html: icon('qmark', 18), onclick: () => ui.openPartInfo(d0) }) : null));
     else kids.push(h('div', { class: 'tb-ph' }, h('div', { class: 'tb-thumb', style: { background: '#fff3d1', color: '#e09a00' }, html: icon('all', 30) }),
       h('div', {}, h('h3', {}, `${parts.length} parts selected`), h('p', {}, types.length === 1 ? `All ${d0?.label ?? types[0]}` : `${types.length} kinds • ${types.slice(0, 3).map((t) => ed.def(t)?.label || t).join(', ')}${types.length > 3 ? '…' : ''}`))));
@@ -1117,22 +1119,22 @@ registerPropSection(insideSection);
 
 // Lad himself: his clothes and his moves
 registerPropSection({
-  id:'lad',title:'Lad’s wardrobe',icon:'costume',order:1,startsOpen:true,color:'#ff8a3d',
+  id:'lad',title:c=>heroWords(c.ed.store.getLevel())('Lad’s wardrobe'),icon:'costume',order:1,startsOpen:true,color:'#ff8a3d',
   appliesTo:c=>c.parts.length===1&&c.parts[0].type==='start',
-  isOn:c=>c.has('wear'),summary:c=>c.has('wear')?'Dressed for this level':'As he comes',
+  isOn:c=>c.has('wear'),summary:c=>c.has('wear')?'Dressed for this level':heroWords(c.ed.store.getLevel())('As he comes'),
   render(el,c){
-    const level=c.ed.store.getLevel(),p=c.parts[0].props||{},outfit=p.outfit&&level.settings.wardrobe?.outfits?.[p.outfit]?.name;
+    const level=c.ed.store.getLevel(),W=heroWords(level),p=c.parts[0].props||{},outfit=p.outfit&&level.settings.wardrobe?.outfits?.[p.outfit]?.name;
     const on=Object.entries(p.wear||{}).filter(([slot,v])=>!(v&&OWN[slot]?.[0]===v[0]&&!v[1])).map(([slot,v])=>v&&garmentOf(slot,v)?.label).filter(Boolean);
-    el.append(h('p',{class:'tb-xnote'},outfit?`He begins here as ${outfit}.`:p.wear?`He begins here in: ${on.join(', ').toLowerCase()||'his own clothes'}.`:'He keeps on what he wore in the level before.'),
-      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'wardrobe',onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'here'}),html:icon('costume',16)+' Open Lad’s wardrobe'}),
+    el.append(h('p',{class:'tb-xnote'},outfit?`${W('He')} begins here as ${outfit}.`:p.wear?`${W('He')} begins here in: ${on.join(', ').toLowerCase()||W('his own clothes')}.`:W('He keeps on what he wore in the level before.')),
+      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'wardrobe',onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'here'}),html:icon('costume',16)+W(' Open Lad’s wardrobe')}),
       h('p',{class:'tb-row-note',style:{margin:'7px 0'}},'Changing clothes: '+wardrobeSummary(level)),
-      h('button',{class:'tb-act',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'level'}),html:icon('boots',16)+' Open Lad’s moves'}));
+      h('button',{class:'tb-act',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'level'}),html:icon('boots',16)+W(' Open Lad’s moves')}));
   }
 });
 
 // what a Clothes piece gives, in pictures; and whether a Changing Room can be used here
 registerPropSection({
-  id:'clothes',title:'What he finds',icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',
+  id:'clothes',title:c=>heroWords(c.ed.store.getLevel())('What he finds'),icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',
   appliesTo:c=>c.parts.every(p=>p.type==='clothes_item'),
   isOn:c=>c.has('gives'),summary:clothesSummary,render:clothesSection
 });
@@ -1140,23 +1142,23 @@ registerPropSection({
   id:'room',title:'Changing clothes',icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',
   appliesTo:c=>c.parts.every(p=>p.type==='changing_room'),isOn:()=>true,summary:c=>wardrobeSummary(c.ed.store.getLevel()),
   render(el,c){
-    const when=wardrobeWhen(c.ed.store.getLevel()),off=when==='never'||when==='events';
-    el.append(h('p',{class:'tb-xnote'},off?'It is only for looks now: this level does not let Lad change '+(when==='never'?'his clothes.':'except when a rule opens the wardrobe.'):when==='rooms'?'Lad can only change in a changing room here.':'Lad can also change outside it, with the shirt button.'),
-      h('button',{class:'tb-act primary',style:{width:'100%'},onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'change'}),html:icon('sliders',16)+' When he can change'}));
+    const when=wardrobeWhen(c.ed.store.getLevel()),W=heroWords(c.ed.store.getLevel()),off=when==='never'||when==='events';
+    el.append(h('p',{class:'tb-xnote'},W(off?'It is only for looks now: this level does not let Lad change '+(when==='never'?'his clothes.':'except when a rule opens the wardrobe.'):when==='rooms'?'Lad can only change in a changing room here.':'Lad can also change outside it, with the shirt button.')),
+      h('button',{class:'tb-act primary',style:{width:'100%'},onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'change'}),html:icon('sliders',16)+W(' When he can change')}));
   }
 });
 
 // a zone's own moves, follow-ups and jump sizes ($moves, $chains, $jumps): what is set, and the way into Lad's moves
 const ZONE_KEYS=['$moves','$chains','$jumps'];
 registerPropSection({
-  id:'zoneMoves',title:'Lad’s moves here',order:1,color:'#7554bd',
+  id:'zoneMoves',title:c=>heroWords(c.ed.store.getLevel())('Lad’s moves here'),order:1,color:'#7554bd',
   appliesTo:c=>c.parts.every(p=>ZONE_TYPES.includes(p.type)),
   isOn:c=>ZONE_KEYS.some(k=>c.has(k)),summary:c=>ZONE_KEYS.some(k=>c.has(k))?'Set here':'Same as level',
   render(el,c){
     const p=c.parts[0].props||{},n=movesetCounts({moves:p.$moves,chains:p.$chains,jumps:p.$jumps});
     const lines=[...Object.entries(p.$moves||{}).map(([k,v])=>`${moveLabel(k)} ${v?'on':'off'}`),n.follow?`${n.follow} follow-up${n.follow===1?'':'s'} changed`:'',n.ruler?`${n.ruler} jump${n.ruler===1?'':'s'} resized`:''].filter(Boolean);
-    el.append(h('p',{class:'tb-xnote'},lines.length?lines.join(', ')+'.':'Lad keeps the level’s moves in here. Give this zone its own and they last until he leaves. Where zones overlap, the higher priority wins.'),
-      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'zone:'+c.parts[0].id})},c.parts.length>1?'Open for the first zone':'Open Lad’s moves'));
+    el.append(h('p',{class:'tb-xnote'},lines.length?lines.join(', ')+'.':heroWords(c.ed.store.getLevel())('Lad keeps the level’s moves in here. Give this zone its own and they last until he leaves. Where zones overlap, the higher priority wins.')),
+      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'zone:'+c.parts[0].id})},c.parts.length>1?'Open for the first zone':heroWords(c.ed.store.getLevel())('Open Lad’s moves')));
     if(lines.length)el.append(h('button',{class:'tb-act',style:{width:'100%',marginTop:'8px'},onclick:()=>{c.ed.beginEdit();c.ed.liveEdit(q=>({props:Object.fromEntries(ZONE_KEYS.map(k=>[k,undefined]))}));c.ed.commitEdit('Same moves as the level')}},'Same as level'));
   }
 });

@@ -2,6 +2,7 @@
 // The setting itself is described in parts/insideRules.js; systems/inside.js plays it.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { heroWords } from './heroWords.js';
 import { isLocked } from './Palette.js';
 import { matchScore } from './tools/registry.js';
 import { propUnion, partTypeSelect, tipFor } from './PropsPanel.js';
@@ -104,8 +105,8 @@ function holder(el, c, type, props, path) {
   items.forEach((it, i) => { if (isOpen(i)) el.append(itemCard(c, it, i, { path, key, change, live, swap })); });
   if (!items.length && !mixed) return;
 
-  const list = whenFor(def), R = (label, ctl, tip) => el.append(c.row(label, ctl, false, tip));
-  R('When', c.control({ type: 'select', options: list.map((w) => ({ value: w, label: WHEN[w] })) }, [s.when], { commit: (v) => change((x) => { x.when = v; }, 'When it comes out') }), 'What makes it come out.');
+  const list = whenFor(def), say = heroWords(c.ed.store.getLevel()), R = (label, ctl, tip) => el.append(c.row(label, ctl, false, say(tip)));
+  R('When', c.control({ type: 'select', options: list.map((w) => ({ value: w, label: say(WHEN[w]) })) }, [s.when], { commit: (v) => change((x) => { x.when = v; }, 'When it comes out') }), 'What makes it come out.');
   if (s.when === 'signal') R('Channel', c.control({ type: 'channel' }, [s.channel], { commit: (v) => change((x) => { x.channel = v || 'A'; }, 'Channel') }), 'The channel whose signal makes it come out.');
   if (items.length > 1 || s.pick === 'one') R('Comes out', c.control({ type: 'select', options: [{ value: 'all', label: 'Everything' }, { value: 'one', label: def.inside?.oneLabel || 'One of them, at random' }] }, [s.pick], { commit: (v) => change((x) => { x.pick = v; }, 'What comes out') }), 'All of it, or a single one of the pieces above.');
   if (REPEATS.has(s.when)) {
