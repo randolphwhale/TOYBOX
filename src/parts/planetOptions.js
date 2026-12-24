@@ -19,10 +19,11 @@ const own=new Set(['surfaceMoon','moonLink','rounding']);
 const usual={reach:10,falloff:.2,enemies:true};
 
 // A bent strip (play/bends.js) in short closed slices, because it can lie above or beside itself
-function bentColliders(shape,k,flags){
+// bare: the face without grass on ordinary land, as {side, in}: it is drawn that much deeper, tucked under the grass lips
+function bentColliders(shape,k,flags,bare){
  const {strip,r}=shape,out=[],n=Math.max(4,Math.ceil(Math.PI/2/Math.acos(1-Math.min(1,.12/r)))),round=Array.from({length:n+1},(_,i)=>i/n*Math.PI); // a thick rim takes more sides to stay round
  const ring=(s,on=0,rr=r)=>{const pts=[];for(const side of [1,-1])for(const a of round){
-  const e=strip.at(s,side*strip.half),b=side>0?a:Math.PI-a,p=e.p.addScaledVector(e.n,Math.cos(b)*rr).addScaledVector(e.o,side*Math.sin(b)*rr).addScaledVector(e.t,on);pts.push([p.x/k[0],p.y/k[1],p.z/k[2]])}
+  const e=strip.at(s,side*strip.half),b=side>0?a:Math.PI-a,up=Math.cos(b),p=e.p.addScaledVector(e.n,up*(bare&&up*bare.side>0?rr-bare.in*Math.abs(up):rr)).addScaledVector(e.o,side*Math.sin(b)*rr).addScaledVector(e.t,on);pts.push([p.x/k[0],p.y/k[1],p.z/k[2]])}
   return pts};
  const rings=[],cap=[.35,.7,.94].map(v=>[v*r,Math.sqrt(1-v*v)*r]),open=!strip.closed&&!strip.flat;
  if(open)for(const [on,rr] of [...cap].reverse())rings.push(ring(strip.from,-on,rr));
@@ -35,8 +36,8 @@ function bentColliders(shape,k,flags){
 
 // Upright colliders that follow the rounded surface, for the camera and for anything the planet does not pull.
 // Written for a piece whose own scale is k, because the scale is applied again when they are placed.
-export function planetColliders(shape,k=[1,1,1],flags={}){
- if(shape.strip)return bentColliders(shape,k,flags);
+export function planetColliders(shape,k=[1,1,1],flags={},bare=null){
+ if(shape.strip)return bentColliders(shape,k,flags,bare);
  const [w,h,d]=shape.size;
  if(shape.kind==='donut'){
   const r=shape.r,R=shape.ring,rise=(x,z)=>Math.sqrt(Math.max(0,r*r-(Math.hypot(x,z)-R)**2)),n=Math.max(20,Math.round(Math.PI*2*R/(r*.6)));

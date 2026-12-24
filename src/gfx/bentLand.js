@@ -21,10 +21,14 @@ class Mesh{
  done(){return geometry(this.pos,this.nor,this.uv,this.idx,this.col)}
 }
 
+// How much deeper the earth lies than the grass, and on which face there is no grass at all (1 the upper or outer one, -1 the other, 0 none)
+const turfOf=(shape,props)=>props?.sides==='covered'?0:clamp(shape.r*.16,.05,.16),grassFace=shape=>shape.kind==='tunnel'?-1:1;
+export const bareFace=(shape,props)=>shape.strip&&!props?.planet&&turfOf(shape,props)?{side:-grassFace(shape),in:turfOf(shape,props)}:null;
+
 export function bentLand(shape,part){
  const {strip,r}=shape,{from:first,to:final,half,at,closed}=strip,planet=!!part?.props?.planet,look=part?.props?.sides||'stepped',covered=look==='covered';
  const scale=scaleOf(part),pal=part?.props?.$look?.palette,g=new THREE.Group(),flatEnds=strip.flat;
- const thick=covered?0:clamp(r*.16,.05,.16),top=shape.kind==='tunnel'?-1:1; // top: the face that has grass on ordinary land too
+ const thick=turfOf(shape,part?.props),top=grassFace(shape); // top: the face that has grass on ordinary land too
  // ---- where the rows of the faces lie: close enough that the bend looks round, and that the lip's scallops do
  const step=covered?Math.min(2.6,2*Math.sqrt(.06*(shape.size[1]/2))):LOBE/6,along=[];
  for(const s of strip.segs){const a=Math.max(first,s.s0),b=Math.min(final,s.s0+s.len),n=Math.max(1,Math.ceil((b-a)/step),s.R?Math.ceil(Math.abs(s.sweep)/.16):0);for(let i=0;i<n;i++)along.push(a+(b-a)*i/n)}along.push(final);

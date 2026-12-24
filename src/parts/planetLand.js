@@ -4,7 +4,7 @@ import {planetShape} from '../play/planetShapes.js';
 import {canBePlanet,planetSize} from '../play/surfaceMoon.js';
 import {planetColliders} from './planetOptions.js';
 import {acornModel,logModel,donutModel,coneModel} from '../gfx/planetModels.js';
-import {bentLand} from '../gfx/bentLand.js';
+import {bentLand,bareFace} from '../gfx/bentLand.js';
 import {GRASS_DESIGN,EARTH_DESIGN} from '../gfx/terrainBlock.js';
 
 const grass=[{key:'grass',label:'Grass',design:()=>GRASS_DESIGN}];
@@ -14,8 +14,8 @@ const piece=(id,kind,label,description,size,model,extra={})=>{
  const kept=new WeakMap();
  def.buildMesh=part=>model(solid(part),part);
  def.colliders=part=>{
-  const s=solid(part),key=s.size.join()+'|'+s.r;let made=part&&kept.get(part);
-  if(made?.key!==key){made={key,list:planetColliders(s,planetSize({size:[1,1,1]},part))};if(part)kept.set(part,made)}
+  const s=solid(part),bare=bareFace(s,part?.props),key=s.size.join()+'|'+s.r+'|'+(bare?.in||0);let made=part&&kept.get(part);
+  if(made?.key!==key){made={key,list:planetColliders(s,planetSize({size:[1,1,1]},part),{},bare)};if(part)kept.set(part,made)}
   return made.list.map(c=>({...c,flags:{...c.flags}}));
  };
  return def;
