@@ -2,7 +2,7 @@
 
 `CRAFT.md` says how the models must be made, and wins over every other note here. This page is only about files and the gallery.
 
-Gallery: https://claude.ai/artifact/DgAfaVpVV3fw2KDS9gFfhv (slug `66a5a096-964f-421a-9f50-40293483e37d`). Every piece you add shows **Legacy, Last round and New** together, moving and turning in step. Nothing goes into the game until w approves it.
+Gallery: https://claude.ai/artifact/DgAfaVpVV3fw2KDS9gFfhv (slug `66a5a096-964f-421a-9f50-40293483e37d`). Every piece you add shows the new model large, with **Legacy** and **Last round** small in the corner; "Side by side" shows them together. All of them move and turn in step. Nothing goes into the game until w approves it.
 
 ## Start
 
@@ -58,7 +58,26 @@ Legacy models: most are in `dev/remodel/old/`. The world pieces' are in `/mnt/pr
 3. If it answers with a version conflict, another thread published first. Nothing is lost: call `get_artifact` again and resend the same files with the new version.
 4. Open the gallery, or read the file list, and check that your section is there. Commit and push your branch.
 
-The gallery holds at most 512 files, and about 290 are used. One file per piece plus a few helpers is fine; don't add loose pictures.
+The gallery holds at most 512 files, and about 450 are used. One file per piece plus a few helpers is fine; don't add loose pictures.
+
+## Keep the shelf clean: say where your piece stands
+
+w sees only what still needs an answer. Everything else sits in the closed box "Done and set aside". Most of that happens by itself: an approved piece moves out, a piece with a note moves out as "Being changed", and it comes back marked "Updated" once its model file, or a `_helper.js` that it imports, is different.
+
+For the rest, write one small document with `db_write` in the collection `states`, with the piece id as its name. The page does not have to be updated for it.
+
+```json
+{ "op": "set", "path": "states/<piece id>", "data": { "state": "live", "why": "One plain sentence for w.", "at": "<now, ISO time>" } }
+```
+
+| `state` | When to write it |
+|---|---|
+| `live` | **The piece is in the game. Whoever puts it in writes this in the same piece of work.** It stays out until someone writes another state |
+| `none` | w said N/A, chose another candidate, or the piece is dropped. It stays out until someone writes another state |
+| `coming` | w approved it somewhere else than in the gallery, for example in the chat |
+| `look` | It needs a new answer: you remade it after w's note, or changed one that was already approved or live. Say in `why` what changed. This always brings it back |
+
+Several candidates for one piece: when w has chosen, write `none` for the others straight away. If the document already exists, read it first and send its `ifVersion`. Never change or delete anything in `reviews`: those are w's own answers.
 
 Before a new version, read w's answers: `db_list` on the collection `reviews`. `status` is `approved`, `changes`, or `note`. `note` means that w typed something and has not pressed a button: read it as feedback, but it is not an approval. Notes are saved while w types, so one may be half finished. `round` says which round the answer was about.
 
