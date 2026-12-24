@@ -766,7 +766,7 @@ export class PlayerController {
   _attackView(input, t) {
     const k = input.attack, st = this.state, spin = st === 'spin' || st === 'airspin';
     if (!spin) this._attackWait = false;
-    if (spin && this._attackWait === false && k?.pressed && this._unarmed() && this.moveEnabled('spinPunch') && this.moveEnabled('punch') && !(st === 'airspin' && !this.moveEnabled('airPunch'))) return input; // empty hands: attack in a spin is the spin punch, at once
+    if (spin && this._attackWait === false && k?.pressed && this._unarmed() && this.moveEnabled('spinPunch') && this.moveEnabled('punch') && !(st === 'airspin' && (!this.moveEnabled('airPunch') || this._chainRule('airSpin', 'punch') !== undefined))) return input; // empty hands: attack in a spin is the spin punch, at once (unless the maker set what follows an air spin)
     const busy = spin && this.stateTime < (st === 'spin' ? t.spinActive1 : t.airSpinTime);
     if (!k || !(busy && k.pressed) && !this._attackWait) return input;
     const v = Object.create(input), a = v.attack = { pressed: false, held: false, released: false };

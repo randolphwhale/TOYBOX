@@ -56,7 +56,7 @@ export const FightMixin = {
   _bothButtons(input, t) {
     const a = !!input.attack?.pressed, s = !!input.spin?.pressed; if (!a && !s || !this.moveEnabled('punch') || !this.moveEnabled('spinPunch') || !this._unarmed()) return false;
     const P = this.punch, spinning = this.state === 'spin' || this.state === 'airspin';
-    let yes = a && (s || spinning);
+    let yes = a && (s || this.state === 'spin' || spinning && this._chainRule('airSpin', 'punch') === undefined);
     if (s && P && !P.landed && P.t < TOGETHER) yes = true;                                // attack first, spin right behind it
     if (P && !(s && P.t < TOGETHER) && yes && P.t <= P.active[1]) { this._spinWait = this._whirlWait = 0.3; return true; } // after two punches: that punch lands first
     if (P && ((a && this._spinWait > 0) || (s && this._punchWait > 0))) { this._whirlWait = 0.3; this._punchWait = 0; return true; }
