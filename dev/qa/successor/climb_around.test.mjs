@@ -9,7 +9,7 @@ let pass = 0, fail = 0;
 const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log(`  ${c ? 'PASS' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}`); };
 const part = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: type + pos.join(), type, pos, scale, props, rot: 0, yaw: 0 });
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-for (const [name, type, k, z, props] of [['thin pole', 'climb_pole', 1, 3, { height: 9 }], ['enlarged pole', 'climb_pole', 3, 3, { height: 4 }], ['tree', 'tree', 1, 3, { height: 8 }], ['huge trunk', 'tree', 4, 5, { height: 6 }]]) {
+for (const [name, type, k, z, props] of [['thin pole', 'climb_pole', 1, 3, { height: 9 }], ['enlarged pole', 'climb_pole', 3, 3, { height: 4 }], ['tree', 'land_tree', 1, 3, { height: 8 }], ['huge trunk', 'land_tree', 4, 5, { height: 6 }]]) {
   const w = await makeWorld({ version: 1, name, settings: { killY: -40 }, parts: [part('start', [0, 0, 0]), part('block', [0, -1, 0], [60, 1, 60]), part(type, [0, 0, z], [k, k, k], props)] }), p = w.player, i = w.input, v = new THREE.Vector3();
   const go = (keys, n, each) => { for (const c of keys) i.simulateKey(c, true); for (let f = 0; f < n; f++) { w.update(1 / 60); each?.(f); } for (const c of keys) i.simulateKey(c, false); };
   // where each limb is on the pole: angle round it, height, distance from the middle
