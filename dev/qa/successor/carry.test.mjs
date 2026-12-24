@@ -5,7 +5,7 @@ import { engine, makeWorld } from '../lib.mjs';
 const { registry } = await engine(); await registry.ensureAll();
 let pass = 0, fail = 0;
 const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log(`  ${c ? 'PASS' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}`); };
-const part = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: type + pos.join(), type, pos, scale, props, rot: 0, yaw: 0 }), GROUND = part('block', [0, -1, 0], [40, 1, 40]);
+const part = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: type + pos.join(), type, pos, scale, props, rot: 0, yaw: 0 }), _at = new THREE.Vector3(), GROUND = part('block', [0, -1, 0], [40, 1, 40]);
 async function play(parts, run) {
   const w = await makeWorld({ version: 1, name: 'carry', settings: { killY: -40 }, parts: [part('start', [0, 0, 0]), GROUND, ...parts] }), p = w.player, i = w.input;
   const t = { w, p, i, tick: (n = 1) => { while (n-- > 0) w.update(1 / 60); }, item: w.entities.find((e) => e.isProp), carry: p.loadout.carry };
@@ -37,6 +37,23 @@ await play([part('wooden_crate', [0, 0, 1.3]), WALL], ({ p, i, tick, item, carry
 // steps and slopes: he carries it up them, still in front
 for (const [n, parts] of [['steps', [1, 2, 3, 4, 5, 6].map((k) => part('block', [0, 0, 2.5 + k], [4, 0.35 * k, 1]))], ['a gap as wide as he is', [part('block', [-2.65, 0, 8], [2, 4, 4]), part('block', [2.65, 0, 8], [2, 4, 4])]]]) await play([part('wooden_crate', [0, 0, 1.3]), ...parts], ({ p, i, tick, item, carry }) => {
   p.yaw = 0; carry.pickUp(item); i.simulateKey('KeyW', true); let least = 9; for (let f = 0; f < 90; f++) { tick(); least = Math.min(least, item.pos.z - p.pos.z); } i.simulateKey('KeyW', false); ok(`carries a crate through ${n}, in front all the way`, p.pos.z > 6 && least > 0.4, `got to ${p.pos.z.toFixed(1)}, height ${p.pos.y.toFixed(1)}, ahead by ${least.toFixed(2)}`);
+});
+// the Stairs and the Ramp at their normal size, and deeper ones: up them at a run and standing right at the foot, never through a step,
+// his mittens under it, and back at his chest at the top. A wall at the head of the stairs still stops him.
+const DECK = (z, h) => part('block', [0, 0, z], [4, h, 4]), hand = new THREE.Vector3();
+for (const [n, parts, top] of [['the Stairs', [part('stairs', [0, 0, 5]), DECK(10, 2)], 2], ['Stairs twice as deep', [part('stairs', [0, 0, 6], [1, 1, 2]), DECK(12, 2)], 2], ['the Ramp', [part('ramp', [0, 0, 5]), DECK(10, 1)], 1]]) {
+  for (const id of ['wooden_crate', 'base_barrel', 'base_bomb', 'base_beach_ball']) for (const from of [0, 3.4]) await play([part(id, [0, 0, from + 1.3]), ...(from ? parts.map((q) => ({ ...q, pos: [q.pos[0], q.pos[1], q.pos[2] + 1.3] })) : parts)], ({ p, i, tick, item, carry }) => {
+    if (from) p.pos.z = from; p.yaw = 0; const got = carry.pickUp(item); tick(20); i.simulateKey('KeyW', true); let least = 9, off = 0, high = 0;
+    for (let f = 0; f < 75; f++) { tick(); least = Math.min(least, item.pos.z - p.pos.z); high = Math.max(high, carry.up); p.model.root.updateMatrixWorld(true); for (const j of [0, 1]) { const h = p.model.lad.hands[j]; if (h.on) off = Math.max(off, hand.set(0, -0.124, 0).applyMatrix4(p.model.mittens[j].matrixWorld).distanceTo(_at.copy(h.pos).applyMatrix4(p.model.bodyG.matrixWorld))); } }
+    i.simulateKey('KeyW', false); const y = p.pos.y; tick(60);
+    ok(`${id} up ${n}${from ? ' from its foot' : ''}`, got && y > top - 0.05 && least > 0.4 && off < 0.36 && carry.up === 0, `height ${y.toFixed(2)}, ahead by ${least.toFixed(2)}, lifted ${high.toFixed(1)}, hands within ${off.toFixed(2)} m`);
+  });
+}
+for (const S of [0.6, 1.5]) for (const id of ['wooden_crate', 'base_barrel', 'base_bomb']) await play([part(id, [0, 0, 1.3]), part('stairs', [0, 0, 5]), DECK(10, 2)], ({ p, i, tick, item, carry }) => { // a small and a big Lad
+  const tune = p._computeTuning; p._computeTuning = function (...a) { const r = tune.apply(this, a); this._t.scale = S; return r; }; tick(5); p.yaw = 0; carry.pickUp(item); tick(20); i.simulateKey('KeyW', true); tick(95); i.simulateKey('KeyW', false); ok(`${id} up the Stairs at ${S} times his size`, p.scale === S && p.pos.y > 1.95, `height ${p.pos.y.toFixed(2)}`);
+});
+for (const id of ['wooden_crate', 'base_barrel', 'base_bomb']) await play([part(id, [0, 0, 1.3]), part('stairs', [0, 0, 5]), DECK(10, 2), part('block', [0, 2, 9], [4, 4, 1])], ({ p, i, tick, item, carry, inWall }) => {
+  p.yaw = 0; carry.pickUp(item); tick(20); i.simulateKey('KeyW', true); let bad = 0; for (let f = 0; f < 110; f++) { tick(); if (item.pos.z + item.body.radius * 0.8 > 8) bad++; } i.simulateKey('KeyW', false); ok(`${id}: a wall at the head of the stairs stops him`, bad === 0 && p.pos.y > 1.9 && p.pos.z > 6, `at ${p.pos.z.toFixed(2)}, height ${p.pos.y.toFixed(2)}, ${bad} frames inside`);
 });
 for (const id of ['wooden_crate', 'base_barrel', 'base_bomb', 'base_beach_ball', 'base_ball']) {
   for (const run of [false, true]) await play([part(id, [0, 0, 1.3])], ({ p, i, tick, item, carry }) => {

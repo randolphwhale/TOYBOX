@@ -1684,6 +1684,7 @@ export class PlayerController {
     const hitObj = (dir) => ({ kind: 'pound', from: this, dir, pos: this.pos.clone(), big: this.scale > 1.2 });
     const gOwner = this.groundCollider?.owner;
     if (gOwner && gOwner !== this && typeof gOwner.onHit === 'function') { hit.add(gOwner); try { gOwner.onHit(hitObj(_down.clone()), this.ctx); } catch (e) { console.error(e); } }
+    if (gOwner?.ride?.opens) { hit.add(gOwner.ride); try { gOwner.ride.onHit(hitObj(_down.clone()), this.ctx); } catch (e) { console.error(e); } } // a crate he stands on, with something inside
     let list = [];
     try { list = this.ctx.world?.entitiesInRadius?.(this.pos, t.poundRadius * this.scale, (e) => e && e !== this && e.alive !== false) || []; } catch (e) { list = []; }
     for (const e of list) {

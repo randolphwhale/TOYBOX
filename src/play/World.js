@@ -1008,8 +1008,8 @@ export class World {
     }
     const D = this._dyn;
     for (let r = 0; r < D.length; r++) {
-      const R = D[r], cs = R.cs; if (!cs.length) continue;
-      const e = R.e; if (e.alive === false) continue;
+      const R = D[r], cs = R.cs, e = R.e; if (!cs.length && !e.movesAir) continue; // a pull on the move carries its air (gravity.js)
+      if (e.alive === false) continue;
       const pos = R.pos, lp = R.lp, s = R.scale, ls = R.ls, yaw = e.yaw;
       const tq = e._colTilt || null; // p2_moving: a $motion tilt (hinge / pendulum / spin about a level axis) moves the material too
       const moved = pos.x !== lp.x || pos.y !== lp.y || pos.z !== lp.z || yaw !== e._ly || s.x !== ls.x || s.y !== ls.y || s.z !== ls.z || tq !== (e._lq || null);
