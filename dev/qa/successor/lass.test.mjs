@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { engine, log } from '../lib.mjs';
 const { kit } = await engine(), { PlayerModel } = await import('../../../src/play/PlayerModel.js'), { WARDROBE } = await import('../../../src/successor/models/wardrobe/index.js');
-const { SLOTS } = await import('../../../src/play/player/ladwear.js');
+const { SLOTS, cleanWear, wardrobeOf } = await import('../../../src/play/player/ladwear.js');
 let bad = 0, n = 0; const ok = (what, yes, extra = '') => { n++; if (!yes) bad++; log(`  ${yes ? 'ok  ' : 'FAIL'} ${what}${extra ? '  (' + extra + ')' : ''}`); };
 const errs = []; console.error = (...a) => errs.push(a.map((x) => x?.message || String(x)).join(' '));
 const lad = new PlayerModel(kit, {}), lass = new PlayerModel(kit, {}, 'lass');
@@ -20,6 +20,11 @@ for (const slot of SLOTS) for (const id in WARDROBE[slot]) {
 }
 ok('every garment goes on her and comes off without a trace', !wrong.length, wrong.join());
 { const shown = (wear) => { lass.setOutfit({ wear }); return lass.skirt.visible; }; ok('a long coat or trousers take the place of her skirt, a short top does not', !shown({ top: ['longcoat'] }) && !shown({ top: ['robe'] }) && !shown({ bottom: ['shorts'] }) && shown({ top: ['tee'] }) && shown({ hat: ['cap'] })); }
+{ // her own skirt: hers to colour, and on Lad it means his own shorts
+  const c = '#d8437a', wear = cleanWear({ bottom: ['bellskirt', c] }), at = (m) => '#' + m.material.color.getHexString(); lass.setOutfit({ wear }); lad.setOutfit({ wear }); const hers = lass.skirt.visible && at(lass.skirt) === c, his = lad.wearParts.bottom.every((o) => o.visible); lass.setOutfit(null); lad.setOutfit(null);
+  ok('her skirt takes a colour, and only she can choose it', hers && his && at(lass.skirt) !== c && Object.keys(wardrobeOf('bottom', 'lass'))[0] === 'bellskirt' && !('bellskirt' in wardrobeOf('bottom', 'lad'))); }
+{ const { createWardrobe } = await import('../../../src/systems/wardrobe.js'), has = (who, from) => { const W = createWardrobe({ level: { parts: [{ type: 'start', props: { who } }], settings: { wardrobe: { from } } }, player: { model: { who, setWear() {} } } }); return [W.choices('bottom').map((v) => v[0]), W.wearing('bottom:' + (who === 'lass' ? 'bellskirt' : 'shorts')), W.owns('bottom:shorts')]; };
+  const [a, on, sh] = has('lass', 'found'), [b, onb, shb] = has('lad', 'found'), [c] = has('lass', 'all'), [d] = has('lad', 'all'); ok('in play her own is her skirt and shorts are something to find, and his own are his shorts', a.join() === 'bellskirt' && on && !sh && b.join() === 'shorts' && onb && shb && c.includes('shorts') && d[0] === 'shorts' && !d.includes('bellskirt'), [a, b, c.length, d.length].join(' | ')); }
 { const hair = (hat) => { lass.setOutfit({ wear: { hat } }); return Object.keys(lass.hair).filter((k) => lass.hair[k][0].visible).join(); }; ok('her hair follows the hat', hair(null) === 'loose' && hair(['cap']) === 'pressed' && hair(['plumehelmet']) === 'tucked', [hair(null), hair(['cap']), hair(['plumehelmet'])].join(' | ')); }
 
 { // through hard poses nothing flies off: every point of the skirt and hair stays near her
@@ -33,5 +38,9 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
 }
 { const f = lass.cloth.falls[0], P = f.mesh.geometry.attributes.position.array, front = (sg) => { let z = -9; for (let i = 0; i < P.length; i += 3) if (P[i] * sg > 0.2 && P[i + 1] < -0.2) z = Math.max(z, P[i + 2]); return z; };
   f.set(0, 0); const l = front(1), r = front(-1); f.set(0, 0, 1, 0); ok('her hair goes behind an arm she raises, and only on that side', front(1) < l - 0.1 && Math.abs(front(-1) - r) < 1e-6); f.set(0, 0); }
+{ // folded legs: her skirt goes over them, and it is an ordinary skirt again when she stands
+  lass.setOutfit(null); const p = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null }, go = (state) => { p.state = state; p.stateTime = 0; for (let i = 0; i < 60; i++) { lass.update(1 / 60, p); p.stateTime += 1 / 60; } return lass.lap.filter((o) => o.visible).length; };
+  const a = go('idle'), b = go('crouch'), c = go('idle'); lass.setOutfit({ wear: { bottom: ['shorts'] } }); const d = go('crouch'); lass.setOutfit(null); go('idle');
+  ok('her skirt lies over her legs when she crouches, and trousers do not', a === 0 && b === 2 && c === 0 && d === 0, [a, b, c, d].join()); }
 ok('no errors', !errs.length, errs.slice(0, 3).join(' | '));
 log(bad ? `\n${bad} of ${n} FAILED` : `\nAll ${n} checks passed.`); process.exit(bad ? 1 : 0);
