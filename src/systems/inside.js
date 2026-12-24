@@ -4,13 +4,16 @@ import { rustleAt } from '../gfx/modelMaterial.js';
 import { rimAt } from '../play/foliage.js';
 import { npcHub } from './npc.js';
 import { addFixture } from './fixtures.js';
-import { insideOf, countOf, isCoin, REPEATS } from '../parts/insideRules.js';
+import { insideOf, countOf, isCoin, holdsAny, REPEATS } from '../parts/insideRules.js';
+import { rollPieces, sharedTable, itemOf, amounts } from '../parts/lootRules.js';
 import { partGroups } from '../core/LevelStore.js';
 // "Inside" in play: a piece that holds others gives them up at its moment (the setting: parts/insideRules.js).
 //   ctx.inside.fire(e, when, at?, only?) -> true when something comes out. A piece calls it at its own moment; nothing happens unless
 //     that is the moment its maker chose. `only` picks one slot (the Mystery Box gives what it is showing).
 //   ctx.inside.reached(origin, yaw, range) -> the holders waiting for a hit that a swing touches, or a spin when yaw is null (systems/combat.js: big ones are out of its reach by their middle)
 //   ctx.inside.used(e): Lad used it with the interact key (systems/npc.js, kits/home/index.js)
+//   ctx.inside.toss(item, at?): a piece that a loot table gave elsewhere (a quest, a chest's own table) lands beside `at`, or beside Lad
+//   ctx.inside.replacesLoot(e): its own loot table is given when it is beaten, so the usual RPG loot is not (kits/rpg/engine.js)
 //   ctx.inside.of(e) -> { items, when, given, ... } or null. `e.onInside(out)` is told when it empties (true) and refills (false).
 // What comes out is a picture of the piece until it lands: it cannot be touched, or touch Lad, on the way. The real piece is made
 // where it lands, so Lad always goes and picks it up himself, coins too. Only the coins of a box he bumps from below jump out of its top
@@ -31,6 +34,8 @@ export function createInside(ctx) {
     const def = ctx.registry.getDef(it.piece), props = {}; for (const k in def.props || {}) if (def.props[k]?.default !== undefined) props[k] = structuredClone(def.props[k].default);
     return { type: it.piece, pos, rot: 0, yaw, scale: it.scale || [1, 1, 1], props: { ...props, ...structuredClone(it.props || {}) } };
   };
+  // what is certain to come out: [item, the slot it is in]
+  const sure = (set) => { const t = typeof set.table === 'string' ? sharedTable(ctx.level, set.table) : set.table; return set.table ? (t?.guaranteed || []).filter((e) => e.piece).map((e) => [itemOf(e, amounts(e)[0]), e]) : set.items.map((it) => [it, it]); };
   const recOf = (e) => S.list.find((r) => r.e === e) || null;
 
   // ---- which way is down, and what is underfoot, there: on a planet both come from its gravity
@@ -69,6 +74,7 @@ export function createInside(ctx) {
 
   // ---- giving
   function start(q) {
+    if (q.loot) { const out = new V(), p = ctx.player, leafy = p?.pos && q.e.def?.foliage && rimAt(q.e, q.at, p.pos.clone().sub(q.e.pos), out); ctx.kits?.rpg?.spawnDrops(leafy ? out : q.at, q.loot); return true; }
     const def = ctx.registry?.getDef?.(q.item.piece); if (!def) { console.warn('[inside] unknown piece', q.item.piece); return true; }
     const p = ctx.player, alive = p?.pos && !p.dead, coin = q.pocket && alive;
     let part = partOf(q.item, [0, 0, 0], 0); const [sx, sy, sz] = sizeOf(def, part), r = Math.min(2, Math.max(0.3, Math.max(sx, sz) / 2)), h = Math.min(4, Math.max(0.6, sy));
@@ -150,13 +156,31 @@ export function createInside(ctx) {
     const from = at?.clone?.() || (wide ? front(e, up) : e.pos.clone().addScaledVector(up, outer && !e.isActor ? Math.min(tall, 5) : Math.min(tall, 6) * 0.6));
     const under = ground(e.pos.clone().addScaledVector(up, 0.3), f, DROP, new Set([e, ctx.player])), base = under ? under.pos : e.pos.clone(); // a flyer's things land below it
     const reach = e.def.foliage ? Math.min(12, Math.max(sx, sz) * 0.62 + 0.6) : Math.min(6, Math.max(1.1, Math.max(sx, sz) / 2 + 0.6)) /* clear of the widest leaves */, skip = new Set([e]), taken = [], jump = r.set.when === 'bumped' && !e.def.foliage;
-    let items = only != null ? [r.set.items[only]] : r.set.items; if (only == null && r.set.pick === 'one' && items.length) items = [items[Math.min(items.length - 1, Math.floor((ctx.rng?.() ?? 0) * items.length))]];
-    let t = DELAY[r.set.when] ?? 0.1; for (const [i, item] of items.entries()) if (item) for (let k = 0; k < countOf(item); k++, t += isCoin(item.piece) ? STAGGER / 2 : STAGGER) S.queue.push({ t, e, item, taken, wide, pocket: jump && isCoin(item.piece), at: from, base, up, facing: e.yaw || 0, reach, skip, group: r.waiting?.find((g) => g.slot === i && !g.used && (g.used = true))?.m });
+    let items, loot = []; // [{ item, from }]: `from` is the slot it was in
+    if (r.set.table) [items, loot] = rolled(e, r.set.table);
+    else {
+      items = only != null ? [r.set.items[only]] : r.set.items; if (only == null && r.set.pick === 'one' && items.length) items = [items[Math.min(items.length - 1, Math.floor((ctx.rng?.() ?? 0) * items.length))]];
+      items = items.filter(Boolean).map((item) => ({ item, from: item }));
+    }
+    r.none = !items.length && !loot.length;
+    let t = DELAY[r.set.when] ?? 0.1; if (loot.length) S.queue.push({ t, e, loot, at: from });
+    for (const { item, from: slot } of items) for (let k = 0; k < countOf(item); k++, t += isCoin(item.piece) ? STAGGER / 2 : STAGGER) S.queue.push({ t, e, item, taken, wide, pocket: jump && isCoin(item.piece), at: from, base, up, facing: e.yaw || 0, reach, skip, group: r.waiting?.find((g) => g.slot === slot && !g.used && (g.used = true))?.m });
     if (r.waiting && r.set.pick === 'one') r.waiting = null;
   };
+  // what a loot table gives this time: [its pieces, its RPG things]
+  function rolled(e, table) {
+    const rpg = ctx.kits?.rpg, t = typeof table === 'string' ? sharedTable(ctx.level, table) : table;
+    if (!rpg?.rollInside) return [t ? rollPieces(t, ctx.level, ctx.rng).map((x) => ({ item: x.item, from: x.entry })) : [], []];
+    const got = rpg.rollInside(e, table); return [got.filter((d) => d.kind === 'piece').map((d) => ({ item: d.item, from: d.entry })), got.filter((d) => d.kind !== 'piece')];
+  }
   Object.assign(S, {
+    toss(item, at = null) {
+      const p = ctx.player, e = at ? { pos: at.clone(), def: {}, yaw: 0 } : p, pos = at || p?.pos; if (!pos || !e) return; const f = frameAt(pos), up = upAt(f), under = ground(pos.clone().addScaledVector(up, 0.3), f, DROP, new Set([p]));
+      const taken = []; for (let k = 0; k < countOf(item); k++) S.queue.push({ t: k * STAGGER, e, item, taken, wide: false, pocket: false, at: pos.clone().addScaledVector(up, 0.8), base: under ? under.pos : pos.clone(), up, facing: 0, reach: 1.2, skip: new Set([p]), group: undefined });
+    },
+    replacesLoot(e) { const s = e.part?.props?.$inside && insideOf(e.def, e.part.props); return !!s?.table && s.when === 'defeated'; },
     add(e) {
-      const set = insideOf(e.def, e.part?.props); if (!set?.own || !set.items.length || recOf(e)) return;
+      const set = insideOf(e.def, e.part?.props); if (!set?.own || !holdsAny(set) || recOf(e)) return;
       const r = { e, set, given: false, t: 0, was: !!ctx.signals?.get?.(set.channel), hint: 2 + (S.list.length % 5) * 0.7, waiting: null }; S.list.push(r);
       if (set.when === 'hit') hittable(e); if (set.when === 'used') usable(e, r);
     },
@@ -168,7 +192,7 @@ export function createInside(ctx) {
       }
       return out;
     },
-    of: (e) => { const r = recOf(e); return r && { ...r.set, given: r.given }; },
+    of: (e) => { const r = recOf(e); return r && { ...r.set, given: r.given, none: !!r.none }; },
     fire(e, when, at = null, only = null) {
       const r = recOf(e); if (!r || r.given || r.set.when !== when || e.inactive) return false;
       r.given = true; r.t = r.set.again && REPEATS.has(when) ? r.set.again : 0; give(r, at, only); try { e.onInside?.(true); } catch (err) { console.error('[inside]', err); }
@@ -177,7 +201,7 @@ export function createInside(ctx) {
     update(dt) {
       if (!S.ready) { // what is still inside counts in its groups, so "all collected" waits for it
         S.ready = true; const groups = ctx.rules?.groups;
-        for (const r of S.list) if (r.set.pick === 'all' && !r.set.again) r.set.items.forEach((it, slot) => { if (partGroups({ props: it.props || {} }).length) for (let k = 0; k < countOf(it); k++) { const m = { alive: true, inactive: true, held: true, def: ctx.registry.getDef(it.piece), part: { type: it.piece, props: it.props } }; groups?.add?.(m); (r.waiting ??= []).push({ slot, m, used: false }); } });
+        for (const r of S.list) if (r.set.pick === 'all' && !r.set.again) for (const [it, slot] of sure(r.set)) { if (partGroups({ props: it.props || {} }).length) for (let k = 0; k < countOf(it); k++) { const m = { alive: true, inactive: true, held: true, def: ctx.registry.getDef(it.piece), part: { type: it.piece, props: it.props } }; groups?.add?.(m); (r.waiting ??= []).push({ slot, m, used: false }); } }
       }
       for (let i = S.list.length - 1; i >= 0; i--) {
         const r = S.list[i], e = r.e; if (e.alive === false) { S.list.splice(i, 1); continue; }

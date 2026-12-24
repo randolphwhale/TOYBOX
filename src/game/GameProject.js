@@ -271,7 +271,7 @@ export function levelStats(game, levelId) {
       pids.push(pid); if (STAR_TYPES.includes(p.type)) { stars.push(pid); starList.push({ pid, label: str(p.props?.label).trim(), hidden: !!p.props?.$hidden }); }
       const k = kindOf(p); if (k) (kinds[k] || (kinds[k] = [])).push(pid);
     }
-    eachInside(p.props, (i) => { if (i.piece === 'goal_star') hasGoal = true; });
+    eachInside(p.props, (i, depth, sure) => { if (sure && i.piece === 'goal_star') hasGoal = true; });
     if (p.type === ENTRY_TYPE) entrances.push({ name: str(p.props?.name, 'entrance').trim() || 'entrance', pos: [...p.pos], yaw: +p.yaw || 0 });
     if (p.type === 'goal_star' || p.type === 'goal_flag' || /goal|finish|^kart_(gp_gate|race_controller|time_trial_gate|battle_controller)$/.test(p.type)) hasGoal = true;
     if (p.type === 'start') { hasStart = true; if (+p.props?.exploreDistance > 0 && !isHub(game,levelId) && finaleLevel(game)!==levelId) hasGoal = true; }

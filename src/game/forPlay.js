@@ -79,6 +79,7 @@ export function settle(level) {
   level.settings = clone(settingsOf(level));
   const empty = (v) => v == null || (isObj(v) && !Object.keys(v).length);
   if (main?.ext) for (const k of INHERIT_EXT) if (empty(level.ext?.[k]) && !empty(main.ext[k])) (level.ext ??= {})[k] = clone(main.ext[k]);
+  if (!empty(main?.ext?.tables)) (level.ext ??= {}).tables = { ...clone(main.ext.tables), ...level.ext.tables }; // loot tables with a name are shared with every room
   (level.ext ??= {}).settled = true; return level;
 }
 // the game's own values in the shape belowOf() takes, for the editor (which has the game, not a play copy)

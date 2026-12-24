@@ -8,6 +8,7 @@ import { FRANCHISE_IDS } from '../../../core/constants.js';
 import { allWeapons } from '../../../systems/api.js';
 import { WEARABLES, allCostumeWearables, rollGear, rollRarity } from './stats.js';
 import { CONSUMABLE, KEY_ITEM } from './items.js';
+import { rollSlots, giveOf, itemOf, isGear } from '../../../parts/lootRules.js';
 import { LOOT_TABLES } from '../../../systems/kitdata.js'; // franchise tables (defineLootTable)
 
 const E = (give, w, n = [1, 1], lvl) => ({ give, w, n, ...(lvl ? { lvl } : {}) });
@@ -55,53 +56,27 @@ function wearPool(slot) {
 export function lootTable(name, ext) { return (ext?.loot && ext.loot[name]) || LOOT_TABLES[name] || BUILTIN_LOOT[name] || null; }
 export function listTables(ext) { const own = Object.keys(ext?.loot || {}); return [...own, ...[...Object.keys(LOOT_TABLES), ...BUILTIN_LOOT_NAMES].filter((n, i, a) => !own.includes(n) && a.indexOf(n) === i)]; }
 
-// roll a table -> [{kind:'item'|'gear'|'sparks'|'xp', id?, n?, gear?}]
-// opts: {rng, luck, level, ext, pityState (object kept by the caller), rarityBonus}
+// roll a table -> [{kind:'item'|'gear'|'sparks'|'xp'|'clothes'|'piece', id?, n?, gear?}]
+//   kind 'piece' is a piece of the level: { item: {piece, count, props, scale}, entry, sure } (parts/lootRules.js; systems/inside.js puts it down)
+// opts: {rng, luck, level, ext, pityState (object kept by the caller), key (the name of its pity count, when `name` is a table), rarityBonus}
 export function rollLoot(name, o = {}) {
   const rng = o.rng || Math.random, out = [];
   const t0 = typeof name === 'object' ? name : lootTable(name, o.ext); if (!t0) return out;
-  const pityKey = typeof name === 'string' ? name : '';
-  const one = (e, depth) => {
-    const give = String(e.give || 'nothing'); const nn = Array.isArray(e.n) ? e.n : [e.n || 1, e.n || 1];
-    const n = Math.max(1, Math.round(nn[0] + rng() * Math.max(0, (nn[1] ?? nn[0]) - nn[0])));
-    if (give === 'nothing') return;
+  const one = (e, n, sure) => {
+    if (e.piece) { out.push({ kind: 'piece', item: itemOf(e, n), entry: e, sure }); return; }
+    const give = giveOf(e);
     if (give === 'sparks') { out.push({ kind: 'sparks', n: Math.round(n * (1 + (o.luck || 0) * 0.01)) }); return; }
     if (give === 'xp') { out.push({ kind: 'xp', n }); return; }
     if (/^clothes:\w+:[\w-]+$/.test(give)) { out.push({ kind: 'clothes', key: give.slice(8), colours: e.colours || null }); return; } // ordinary clothes for his wardrobe
-    if (give.startsWith('table:')) { if (depth < 4) roll(lootTable(give.slice(6), o.ext), depth + 1, give.slice(6)); return; }
-    const lvl = Array.isArray(e.lvl) ? e.lvl[0] + rng() * (e.lvl[1] - e.lvl[0]) : (o.level || 1);
-    if (give.startsWith('gear:')) {
-      const id = give.slice(5); const pool = id.startsWith('@') ? weaponPool(id.slice(1)) : [id]; if (!pool.length) return;
-      const wid = pool[Math.floor(rng() * pool.length)];
-      out.push({ kind: 'gear', gear: rollGear(rng, 'gear:' + wid, { luck: o.luck, lvl, rarity: bump(rng, o) }) }); return;
-    }
-    if (give.startsWith('wear:')) {
-      const id = give.slice(5); const pool = id.startsWith('@') ? wearPool(id.slice(1)) : [id]; if (!pool.length) return;
-      out.push({ kind: 'gear', gear: rollGear(rng, pool[Math.floor(rng() * pool.length)], { luck: o.luck, lvl, rarity: bump(rng, o) }) }); return;
+    if (isGear(e)) {
+      const lvl = Array.isArray(e.lvl) ? e.lvl[0] + rng() * (e.lvl[1] - e.lvl[0]) : (o.level || 1), wear = give.startsWith('wear:'), id = give.slice(5);
+      const pool = !id.startsWith('@') ? [id] : wear ? wearPool(id.slice(1)) : weaponPool(id.slice(1)); if (!pool.length) return;
+      const base = (wear ? '' : 'gear:') + pool[Math.floor(rng() * pool.length)];
+      out.push({ kind: 'gear', gear: rollGear(rng, base, { luck: o.luck, lvl, rarity: bump(rng, o) }) }); return;
     }
     if (CONSUMABLE[give] || KEY_ITEM[give] || o.anyItem) out.push({ kind: 'item', id: give, n });
   };
-  const roll = (t, depth, key) => {
-    if (!t) return;
-    for (const g of t.guaranteed || []) one(g, depth);
-    const entries = (t.entries || []).filter((e) => (+e.w || 0) > 0);
-    const total = entries.reduce((s, e) => s + (+e.w), 0); if (!total) return;
-    for (let r = 0; r < Math.max(1, Math.min(12, t.rolls | 0 || 1)); r++) {
-      // luck: +1% weight per point to entries other than 'nothing' / sparks
-      const ws = entries.map((e) => (+e.w) * (e.give === 'nothing' ? Math.max(0.4, 1 - (o.luck || 0) * 0.02) : /^(gear|wear):/.test(e.give) ? 1 + (o.luck || 0) * 0.01 : 1));
-      let pick = rng() * ws.reduce((a, b) => a + b, 0), idx = 0;
-      for (; idx < ws.length - 1; idx++) { pick -= ws[idx]; if (pick <= 0) break; }
-      const e = entries[idx];
-      // pity: N rolls in a row without gear -> force a gear entry
-      if (t.pity && o.pityState && key) {
-        const isGear = /^(gear|wear):/.test(e.give); const c = (o.pityState[key] || 0) + (isGear ? -999 : 1);
-        o.pityState[key] = Math.max(0, c);
-        if (!isGear && o.pityState[key] >= t.pity) { const g = entries.find((x) => /^(gear|wear):/.test(x.give)); if (g) { o.pityState[key] = 0; one(g, depth); continue; } }
-      }
-      one(e, depth);
-    }
-  };
-  roll(t0, 0, pityKey);
+  rollSlots(t0, { rng, luck: o.luck, pityState: o.pityState, find: (n) => lootTable(n, o.ext), one }, typeof name === 'string' ? name : o.key || '');
   return out;
 }
 function bump(rng, o) {
@@ -114,7 +89,7 @@ export function previewTable(name, ext, n = 100, seed = 7) {
   let s = seed >>> 0; const rng = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const counts = {}; const pity = {};
   for (let i = 0; i < n; i++) for (const d of rollLoot(name, { rng, ext, pityState: pity })) {
-    const k = d.kind === 'item' ? d.id : d.kind === 'gear' ? 'gear (' + d.gear.rarity + ')' : d.kind; counts[k] = (counts[k] || 0) + (d.kind === 'sparks' || d.kind === 'xp' ? d.n : 1);
+    const k = d.kind === 'item' ? d.id : d.kind === 'piece' ? 'piece:' + d.item.piece : d.kind === 'gear' ? 'gear (' + d.gear.rarity + ')' : d.kind; counts[k] = (counts[k] || 0) + (d.kind === 'sparks' || d.kind === 'xp' ? d.n : d.kind === 'piece' ? d.item.count || 1 : 1);
   }
   return counts;
 }

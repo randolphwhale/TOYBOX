@@ -5,6 +5,7 @@
 // uses on ctx.kits.<name> (install(ctx, world) once per World build).
 // API: kitsFor(level) -> [names the level needs that are not loaded], ensureKits(level|names) -> Promise,
 //      getKit(name) -> module | null, isKitLoaded(name), KIT_NAMES, kitUsed(name, level), installKits(ctx, world, level).
+import { eachTablePiece, tablesOf } from '../parts/lootRules.js';
 import { needsHome, isHomePiece } from '../systems/furniture.js';
 export const KIT_NAMES = ['kart', 'battle', 'cards', 'home', 'rpg', 'challenge', 'quest', 'view', 'mode', 'puzzle'];
 // part-type prefixes per kit (a part whose type starts with one makes the level use that kit); level.ext[<name>] does too
@@ -72,11 +73,13 @@ function requiredKits(level, running = false) {
     else if (/^[a-z]+_pz_/.test(type)) used.add('puzzle');
     if (props?.stock) for (const id of vendorItems(type, props.stock)) part(id);
     if (Array.isArray(props?.$inside?.items)) for (const it of props.$inside.items) part(it?.piece, it?.props);
+    eachTablePiece(props?.$inside?.table, (it) => part(it.piece, it.props));
     if (props && ((type === 'realm_reward_chest' && props.loot === 'rpg') ||
         ((type === 'vendor_stall' || type.startsWith('shop_')) && /(?:^|[,;\n])\s*rpg\s*:/.test(props.stock)) ||
         (!toughOnly && (props.$loot || props.$lvl > 0 || props.$rank === 'elite' || props.$rank === 'boss')))) used.add('rpg');
   }
   for (const p of level.parts || []) part(p?.type, p?.props);
+  for (const t of Object.values(tablesOf(level))) eachTablePiece(t, (it) => part(it.piece, it.props));
   const seen = new Set();
   function scan(x, depth = 0) {
     if (!x || typeof x !== 'object' || depth > 18 || seen.has(x)) return;

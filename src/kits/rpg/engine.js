@@ -30,6 +30,7 @@ import { STAT_IDS, STATS, BASE_STAT, LEVEL_CAP, POINTS_PER_LEVEL, SKILL_POINTS_P
   DISPLAY_SCALE, derive, hitFamily, gearBlock, gearEffects, statLine, rollGear, SLOTS, wearableFor, RARITY, AFFIX } from './data/stats.js';
 import { CONSUMABLE, KEY_ITEM, itemInfo, STACK } from './data/items.js';
 import { rollLoot, lootTable } from './data/loot.js';
+import { tablesOf, tableKey } from '../../parts/lootRules.js';
 import { STEP, normalizeQuest, stepSentence, setItemNamer } from './data/quests.js';
 import { SKILL_NODES, nodeById, CAPSTONE_LEVEL } from './data/skills.js';
 import { ROLES, ARCHETYPE, bondRank } from './data/companions.js';
@@ -68,7 +69,7 @@ export function createRpg(ctx, world) {
   const tune=level.ext?.balance||{};
   cfg.xpRate*=tune.xp??1;cfg.lootRate*=tune.loot??1;
   const required=lv=>Math.max(1,Math.round(xpToNext(lv)*(tune.curve??1)));
-  const ext = level.ext?.rpg || {};
+  const ext = { ...level.ext?.rpg, loot: tablesOf(level) }; // shared tables made in Inside too
   const save = ctx.save; const sd = save?.data || (ctx._rpgMem ||= {});
   if (!sd.rpg || sd.rpg.v !== 1) sd.rpg = freshState(cfg);
   const S = sd.rpg;
@@ -403,16 +404,23 @@ export function createRpg(ctx, world) {
   // ------------------------------------------------------------------ loot and drops
   function luck() { return D().luck; }
   function roll(table, o = {}) {
-    const opts = { rng, luck: luck(), level: o.level || S.lvl, ext, pityState: S.pity, rarityBonus: S.luckRoll || 0 };
+    const opts = { rng, luck: luck(), level: o.level || S.lvl, ext, pityState: S.pity, rarityBonus: S.luckRoll || 0, key: o.key };
     let drops = rollLoot(table, opts);
     if (opts.usedBonus) S.luckRoll = Math.max(0, (S.luckRoll || 0) - opts.usedBonus);
-    if (o.extraRoll && hasFx('lootRoll').length) drops = drops.concat(rollLoot(table, { ...opts, rarityBonus: 0 }));
+    if (o.extraRoll && hasFx('lootRoll').length) drops = drops.concat(rollLoot(table, { ...opts, rarityBonus: 0 }).filter((d) => !(d.kind === 'piece' && d.sure)));
     return drops;
+  }
+  // What a loot table in "Inside" gives (systems/inside.js). A beaten enemy also follows the level's loot rate, but never keeps back an "always" piece
+  function rollInside(e, table) {
+    const info = e.rpg, o = e.lootOpts?.() || (info ? { level: info.lvl, extraRoll: info.rank !== 'normal' } : {}), t = typeof table === 'string' ? lootTable(table, ext) : table; if (!t) return [];
+    if (info && rng() >= cfg.lootRate) return roll({ entries: [], guaranteed: (t.guaranteed || []).filter((x) => x.piece) });
+    return roll(table, { ...o, key: typeof table === 'object' ? tableKey(table) : undefined });
   }
   // drops burst out of `pos` as rpg_drop pickups that fly to the hero; without a spawnable part they go straight to the bag
   function spawnDrops(pos, drops) {
     let i = 0;
     for (const d of drops) {
+      if (d.kind === 'piece') { ctx.inside?.toss(d.item, pos); continue; }
       const a = (i++ / Math.max(1, drops.length)) * Math.PI * 2 + rng() * 0.6;
       const vel = new THREE.Vector3(Math.cos(a) * 2.6, 6.5 + rng() * 2, Math.sin(a) * 2.6);
       let e = null; try { e = ctx.spawn?.('rpg_drop', { pos: [pos.x, pos.y + 0.6, pos.z], props: { drop: d }, vel }); } catch (er) { e = null; }
@@ -421,6 +429,7 @@ export function createRpg(ctx, world) {
   }
   function pickup(d) {
     if (!d) return;
+    if (d.kind === 'piece') { ctx.inside?.toss(d.item); return; }
     if (d.kind === 'sparks') { const n = Math.round(d.n * D().sparks); try { G()?.addSparks?.(n, 'loot'); } catch (e) {} feed(`+${n} Sparks`, '#ffd23f'); snd('coin', { pitch: 1.2 }); }
     else if (d.kind === 'xp') giveXp(d.n, 'loot');
     else if (d.kind === 'item') { if (!addItem(d.id, d.n)) { try { G()?.addSparks?.((itemInfo(d.id)?.value || 2) * d.n, 'full bag'); } catch (e) {} } snd('pickup'); }
@@ -432,7 +441,7 @@ export function createRpg(ctx, world) {
     const xp = killXp(info.lvl, info.rank, S.lvl); giveXp(xp, 'defeat');
     const fr = e.def?.franchise || e.part?.franchise || 'meadow';
     const table = info.loot || (info.rank === 'boss' ? 'boss' : info.rank === 'elite' ? fr + '_elite' : fr + '_common');
-    if (rng() < cfg.lootRate) { const drops = roll(lootTable(table, ext) ? table : 'meadow_common', { level: info.lvl, extraRoll: info.rank !== 'normal' }); if (drops.length) spawnDrops(e.pos, drops); }
+    if (!ctx.inside?.replacesLoot(e) && rng() < cfg.lootRate) { const drops = roll(lootTable(table, ext) ? table : 'meadow_common', { level: info.lvl, extraRoll: info.rank !== 'normal' }); if (drops.length) spawnDrops(e.pos, drops); }
     for (const f of hasFx('killHeal')) healHp(f.n, true);
     for (const f of hasFx('manaOnKill')) { const Sp = ctx.spells; if (Sp?.addMana) Sp.addMana(f.n); }
     for (const c of R.companions) { if (c.entity && c.entity.pos.distanceTo(e.pos) < 18) c.bond = (c.bond || 0) + 1; }
@@ -812,7 +821,7 @@ export function createRpg(ctx, world) {
     enemyLevel: (e) => { levelEnemy(e); return e?.rpg ? { lvl: e.rpg.lvl, rank: e.rpg.rank } : null; }, enemies: R.enemies,
     giveXp, allocate, resetStats, canLearn, learn, respec, heroId, nodes: () => SKILL_NODES[heroId()] || SKILL_NODES[CLASSIC_HERO],
     count, addItem, takeItem, useItem, giveGear, equip, unequip, isEquipped, salvage, gearBlock, equippedBlocks, addBuff, heal: healHp,
-    roll, spawnDrops, pickup, questState, curStep, startQuest, advance, choose, track(id) { S.tracked = id; emit('quest', { id }); }, stepTarget, giverTalk, giverMarker, talkTargetMarker, useAtSpot, useAtPrompt,
+    roll, rollInside, spawnDrops, pickup, questState, curStep, startQuest, advance, choose, track(id) { S.tracked = id; emit('quest', { id }); }, stepTarget, giverTalk, giverMarker, talkTargetMarker, useAtSpot, useAtPrompt,
     questEvent, recruit, dismiss, companions: R.companions, companionThink, compDamage, revealAround, isRevealed, mapPct, pins, travelTo, fog,
     registerZone(z) { R.zones.push(z); return () => { const i = R.zones.indexOf(z); if (i >= 0) R.zones.splice(i, 1); }; },
     registerMarker(name, e) { if (name) R.markers.set(norm(name), e); return () => { if (R.markers.get(norm(name)) === e) R.markers.delete(norm(name)); }; },

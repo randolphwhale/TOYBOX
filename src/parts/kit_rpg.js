@@ -371,12 +371,13 @@ class LootChest extends Mech {
     this.burst('sparkle', this.world(0, 0.8, 0), { count: 24, color: 0xfff2b0 });
     try { this.ctx.rules?.fire?.('chestOpened', { group: this.label, entity: this }); } catch (e) {}
   }
+  lootOpts() { const lvl = Math.round(num(this.part, 'level', 0)); return { level: lvl > 0 ? lvl : R(this.ctx)?.level, extraRoll: str(this.part, 'look', 'wooden') === 'royal' }; }
   spill() {
-    if (this.part.props?.$inside) { this.ctx.inside?.fire(this, 'opened', this.world(0, 0.7, 0)); return; }
+    if (this.part.props?.$inside) { this.ctx.inside?.fire(this, 'opened', this.world(0, 0.7, 0)); if (this.ctx.inside?.of(this)?.none) say(this, 'Empty... just dust.', 2); return; }
     const r = R(this.ctx); if (!r) return;
     if (str(this.part, 'contents', 'table') === 'clothes_item') { const { gives = 'hat:cap', colours = null, dress = null } = this.part.props || {}; r.spawnDrops(this.world(0, 0.7, 0.3), [{ kind: 'clothes', key: gives, colours, dress }]); return; }
-    const table = str(this.part, 'table', 'treasure_s') || 'treasure_s'; const lvl = Math.round(num(this.part, 'level', 0));
-    const drops = r.roll(table, { level: lvl > 0 ? lvl : r.level, extraRoll: str(this.part, 'look', 'wooden') === 'royal' });
+    const table = str(this.part, 'table', 'treasure_s') || 'treasure_s';
+    const drops = r.roll(table, this.lootOpts());
     r.spawnDrops(this.world(0, 0.7, 0.3), drops);
     if (!drops.length) say(this, 'Empty... just dust.', 2);
   }
@@ -557,7 +558,7 @@ const defs = [
     create: (part, ctx) => new QuestGiver(part, ctx),
   },
   {
-    ...common, id: 'rpg_loot_chest', category: 'items', inside: { when: ['opened'], note: ({ contents }) => contents !== 'clothes_item' && 'It gives what its loot table rolls. Put a piece here to give that instead.', old: ({ contents, gives = 'hat:cap', colours, dress }) => (contents === 'clothes_item' ? [{ piece: 'clothes_item', props: { gives, ...(colours && { colours }), ...(dress && { dress }) } }] : []) }, label: 'Loot Chest', size: [1.3, 1.0, 0.9], scaleMode: 'none',
+    ...common, id: 'rpg_loot_chest', category: 'items', inside: { when: ['opened'], old: ({ contents, table = 'treasure_s', gives = 'hat:cap', colours, dress }) => (contents === 'clothes_item' ? [{ piece: 'clothes_item', props: { gives, ...(colours && { colours }), ...(dress && { dress }) } }] : { table }) }, label: 'Loot Chest', size: [1.3, 1.0, 0.9], scaleMode: 'none',
     tags: ['rpg', 'loot', 'chest', 'treasure', 'drop', 'kit:rpg'],
     description: 'A chest that bursts open with a loot table (gear with rarities, consumables, sparks). Lock it to need a key; once = stays open in this save',
     props: {
