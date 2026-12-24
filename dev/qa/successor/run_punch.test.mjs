@@ -95,6 +95,12 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   const off = stage([], { moves: { punch: false } }); off.click(2); off.run(2); ok(!off.p.punch && off.p.state === 'spin', 'with punches off, attack spins', off.p.state);
   const one = stage([], { moves: { punchCombo: false } }); let top = 0; one.run(90, (f) => { if (f % 8 === 0) one.mouse(2); if (f % 8 === 3) one.mouse(2, false); top = Math.max(top, one.p.punch?.n || 0); }); ok(top === 1, 'without the combo only the left punches', top);
 }
+// ------------------------------------------------------------------------------------------------ the spin's two swipes
+{ // they hardly turn once they are drawn: turning with him they jumped so far each frame that they looked like four or six (w: "multiplied")
+  for (const air of [false, true]) { const S = stage(); if (air) { S.key('Space'); S.run(12); } const sw = S.p.model.lad.swoosh; S.mouse(0); let last = null, most = 0, total = 0, seen = 0;
+    S.run(40, (f) => { if (f === 2) S.mouse(0, false); if (!(sw.k > 0) || !sw.mesh.visible) return; const a = Math.atan2(sw.pos[0], sw.pos[2]); if (last !== null) { const d = Math.abs(Math.atan2(Math.sin(a - last), Math.cos(a - last))); most = Math.max(most, d); total += d; } last = a; seen++; });
+    ok(seen > 8 && most < 0.72 && total < 4.6, (air ? 'air' : 'ground') + ' spin: its swipes go round once at most, in small steps', `${seen} frames, step ${f2(most)}, all ${f2(total)}`); ok(!sw.mesh.visible, 'and are gone afterwards'); clean(S, 'swipes'); }
+}
 // ------------------------------------------------------------------------------------------------ weapon + spin
 {
   const S = stage(), { p, ctx } = S; ctx.equipment.give('wooden_sword'); S.run(5);
