@@ -13,6 +13,6 @@ const live = js(path.join(ROOT, 'src')).filter((f) => !f.includes('/successor/mo
 const asked = args.filter((a) => !a.startsWith('--')), ids = [...new Set(asked.length ? asked : live)].sort(), missing = ids.filter((i) => !there(i));
 for (const i of missing) console.log(`FAIL ${i}: no model file shows it. Name the piece that does in SHOWN, at the top of this check`);
 const r = spawnSync(process.execPath, [path.join(ROOT, 'dev/remodel/spin.mjs'), '--every', '--times=0,0.7,1.12', out, ...ids.filter(there)], { encoding: 'utf8' }), lines = r.stdout.trim().split('\n');
-const bad = lines.filter((l) => /BACKS SEEN|FLICKER|PAGE ERROR/.test(l)); for (const l of bad) console.log('FAIL ' + l.slice(0, 400));
+const bad = lines.filter((l) => /BACKS SEEN|FLICKER|EMPTY|PAGE ERROR/.test(l)); for (const l of bad) console.log('FAIL ' + l.slice(0, 400));
 const failed = missing.length || bad.length || r.status || !ids.length; if (failed && !bad.length && !missing.length) console.log('FAIL the look-around did not run: ' + (r.stderr || 'no models found').slice(0, 800));
 console.log(`${ids.length} models (${ids.join(', ')}), ${lines.length} sheets of 42 angles: ${failed ? 'FAULTS' : 'all clean'}`); process.exit(failed ? 1 : 0);
