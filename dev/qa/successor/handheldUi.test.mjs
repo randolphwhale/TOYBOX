@@ -47,8 +47,8 @@ try {
     await ev(() => document.querySelectorAll('.hn-choice')[2].click()); await sleep(500); assert.deepEqual(await ev(() => got), [2]); await ev(() => app.world.ctx._npcHub.closePanel?.());
   });
   await test('a happy line smiles; only a loving one has the heart', async () => {
-    const mood = (m) => ev((x) => { const h = app.world.ctx._npcHub, e = h.npcs?.[0] || app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: 'Hello', emote: x }] }, e); const k = e.emoteKind; h.closePanel?.(); e.bubble = null; return k; }, m); // a line he happens to call out would stand in the feeling's place
-    assert.equal(await mood('happy'), 'smile'); await sleep(500); assert.ok(await ev(() => !!document.querySelector('.hn-bubble.emote.smile'))); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000);
+    const mood = (m) => ev((x) => { const h = app.world.ctx._npcHub, e = h.npcs?.[0] || app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: 'Hello', emote: x }] }, e); const k = e.emoteKind; h.closePanel?.(); e.bubble = null; e.say = () => {}; return k; }, m); // a line he happens to call out would stand in the feeling's place, so he keeps quiet here
+    assert.equal(await mood('happy'), 'smile'); await sleep(500); assert.ok(await ev(() => !!document.querySelector('.hn-bubble.emote.smile'))); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000); await ev(() => { delete app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker').say; });
   });
   await test('text no letter of ours covers is still shown', async () => {
     await talk({ say: 'Où est Zoë? Привет 🍞 ñandú' }); await sleep(400); assert.ok(await ev(() => { const c = document.querySelector('.hn-dlg canvas'), g = c.getContext('2d'), k = c.width / 492; const d = g.getImageData(150 * k, 30 * k, 110 * k, 24 * k).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 140) dark++; return dark > 60; })); await ev(() => app.world.ctx._npcHub.closePanel?.());
