@@ -40,7 +40,7 @@ export function setBurst(o, u) {
 
 // ---------- view 0: the pickup is a scroll (_spells_scroll.js)
 const SPELL = { id: 'fireball', school: 'ember', type: 'bolt' };
-const buildField = (o = {}) => (o.paper ? paperScroll : scroll)({ ...SPELL, face: o.face || 'spell' }); // paper: the version with no wood, which w asked to see beside this one
+const buildField = (o = {}) => (o.wood ? scroll : paperScroll)({ ...SPELL, face: o.face || 'spell' }); // wood: the version before, on wooden rollers, kept to compare
 const animField = (g, t, { anim = 'idle' } = {}) => { const paper = !!g.userData.paper; if (anim === 'collect') (paper ? collectPaper : collect)(g, t % 1.8); else (paper ? idlePaper : idle)(g, t); };
 
 // ---------- view 2: every spell of the base set, then a school scroll and a mystery scroll
@@ -49,7 +49,7 @@ const FAMILY = [['fireball', 'ember', 'bolt'], ['ice_bolt', 'rime', 'bolt'], ['c
 function buildFamily({ make = scroll } = {}) { const g = new THREE.Group(), all = FAMILY.map(([id, school, type, face], i) => { const o = make({ id, school, type, face, halo: false }), w = new THREE.Group(); w.position.set((i % 6 - 2.5) * 1.32, (2 - Math.floor(i / 6)) * 1.24, 0); w.add(o); g.add(w); return o; }); g.userData.all = all; return g; }
 const animFamily = (g, t) => g.userData.all.forEach((o, i) => { idle(o, t + i * 0.7); const J = o.userData.J; J.spin.position.y = SPIN_Y; J.spin.rotation.y = 0.32 * Math.sin((t - 0.35) * 1.3); });
 // the same family, all paper. Wider apart, for the rings
-const buildPapers = () => { const g = buildFamily({ make: paperScroll }); g.children.forEach((w, i) => w.position.set((i % 6 - 2.5) * 1.5, (2 - Math.floor(i / 6)) * 1.5, 0)); return g; };
+const buildPapers = () => { const g = buildFamily({ make: paperScroll }); g.children.forEach((w, i) => w.position.set((i % 6 - 2.5) * 1.6, (2 - Math.floor(i / 6)) * 1.65, 0)); return g; };
 const animPapers = (g, t) => g.userData.all.forEach((o, i) => { idlePaper(o, t + i * 0.7); o.userData.J.spin.rotation.y = 0.32 * Math.sin((t - 0.35) * 1.3); });
 // both versions of three spells: wood on the left of each pair, paper on the right
 const PAIRS = [['fireball', 'ember', 'bolt'], ['shield_bubble', 'dawn', 'ward'], ['blink', 'dusk', 'move']];
@@ -106,18 +106,18 @@ function animCast(g, t, { dt = 1 / 60 } = {}) {
 
 export default {
   id: 'spell_fireball', label: 'Fireball', family: 'Spells', old: 'spell_fireball',
-  blurb: 'A magic scroll with a flame printed on it. Red silk means the Ember school. Cast, Lad steps in and throws a ball of fire that leaps up into flames where it lands. All its fire is the Comet style you chose.',
+  blurb: 'A curl of paper with a thick flame standing out of it. The rune, the ring and the glow have the colour of its school, Ember. Cast, Lad steps in and throws a ball of fire that leaps up into flames where it lands. All its fire is the Comet style you chose.',
   build: buildField, anims: ['idle', 'collect'], animate: animField,
   hitbox: HITBOX,
-  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }, { label: 'All paper', opts: { paper: true } }, { label: 'All paper, only the school shows', opts: { paper: true, face: 'school' } }, { label: 'All paper, mystery', opts: { paper: true, face: 'mystery' } }],
+  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }, { label: 'The version before, with wood', opts: { wood: true } }],
   views: [
     { label: 'The scroll' },
     { label: 'Cast', build: buildCast, animate: animCast, anims: ['cast'], hitbox: [] },
-    { label: 'The whole family', build: buildFamily, animate: animFamily, anims: ['idle'], hitbox: [] },
-    { label: 'The whole family, all paper', build: buildPapers, animate: animPapers, anims: ['idle'], hitbox: [] },
+    { label: 'The whole family', build: buildPapers, animate: animPapers, anims: ['idle'], hitbox: [] },
+    { label: 'The family before, with wood', build: buildFamily, animate: animFamily, anims: ['idle'], hitbox: [] },
     { label: 'Both versions, side by side', build: buildPair, animate: animPair, anims: ['idle'], ground: 'grass', hitbox: [] },
   ],
-  notes: 'Pickup: nodes `spin` (rests at y 0.7) and `halo` as the game expects. `revealCard` maps to face. Run idle(g, t), and collect(g, t, { face, from }) when taken: 1.25 s, longer than the 0.22 s shrink the game has now. Animate each frame only near the camera: idle moves the paper on the CPU. '
+  notes: 'Pickup: _spells_paper.js and _spells_runes.js. Nodes `spin` (rests at y 0.7) and `halo` as the game expects. `revealCard` maps to face. Run idlePaper(g, t), and collectPaper(g, t, { face, from }) when taken: 1.25 s, longer than the 0.22 s shrink the game has now. Animate each frame only near the camera: idle moves the paper on the CPU. '
     + 'flame() is the upright one: burn(flame, t, fly) moves it, fly 0..1 streams it out behind. fireball() is the projectile: origin in the middle of the ball, radius 0.32 m as now, flies along +Z; run flyFireball(ball, t). burst() is the impact, about 1 m in radius, with its origin at the point of impact: setBurst(burst, u), u = 0..1 over 0.6 s. Its fire comes from _hazards_fire.js: unlit, and moved by the graphics card. '
     + 'In magic.js they replace the magic_fireball mesh and the onImpact particles. The Cast view flies slower than the game (24 m/s).',
 };

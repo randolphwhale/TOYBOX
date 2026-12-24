@@ -105,7 +105,7 @@ export function popAt(a) { // a quick swell, then the rim breaks into arcs and f
 
 // ---------- view 0: the pickup is a scroll
 const SPELL = { id: 'shield_bubble', school: 'dawn', type: 'ward' };
-const buildField = (o = {}) => (o.paper ? paperScroll : scroll)({ ...SPELL, face: o.face || 'spell' }); // paper: the version with no wood, which w asked to see beside this one
+const buildField = (o = {}) => (o.wood ? scroll : paperScroll)({ ...SPELL, face: o.face || 'spell' }); // wood: the version before, on wooden rollers, kept to compare
 const animField = (g, t, { anim = 'idle' } = {}) => { const paper = !!g.userData.paper; if (anim === 'collect') (paper ? collectPaper : collect)(g, t % 1.8); else (paper ? idlePaper : idle)(g, t); };
 
 // ---------- view 1: round Lad
@@ -121,14 +121,14 @@ function animAround(g, t, { anim = 'idle', dt = 1 / 60 } = {}) {
 
 export default {
   id: 'spell_shield_bubble', label: 'Shield Bubble', family: 'Spells', old: 'spell_shield_bubble',
-  blurb: 'A magic scroll with a shield in a bubble painted on it. Cast, one plain round bubble closes over Lad and dents wherever it is hit.',
+  blurb: 'A curl of paper with a shield in a bubble standing out of it. Cast, one plain round bubble closes over Lad and dents wherever it is hit.',
   build: buildField, anims: ['idle', 'collect'], animate: animField, hitbox: HITBOX,
-  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }, { label: 'All paper', opts: { paper: true } }, { label: 'All paper, only the school shows', opts: { paper: true, face: 'school' } }, { label: 'All paper, mystery', opts: { paper: true, face: 'mystery' } }],
+  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }, { label: 'The version before, with wood', opts: { wood: true } }],
   views: [
     { label: 'The scroll' },
     { label: 'Around Lad', build: buildAround, animate: animAround, anims: ['idle', 'appear', 'hit', 'pop'], ground: 'grass', hitbox: [{ type: 'sphere', size: [R_GAME], pos: [0, R_GAME, 0], sensor: true, note: 'the game radius, 1.15 m' }] },
   ],
-  notes: 'Pickup: see _spells_scroll.js. In magic.js shield_bubble, shieldBubble() replaces shell and rim. Add it to the scene at Lad\'s feet, not 0.95 m up; it is 2.6 m wide and 2.7 m tall so it clears his bobble. Every frame: setBubble(b, { t, ...idleAt(t) }), and for a moment '
+  notes: 'Pickup: see _spells_paper.js, and _spells_runes.js for the runes. In magic.js shield_bubble, shieldBubble() replaces shell and rim. Add it to the scene at Lad\'s feet, not 0.95 m up; it is 2.6 m wide and 2.7 m tall so it clears his bobble. Every frame: setBubble(b, { t, ...idleAt(t) }), and for a moment '
     + '...appearAt(a), ...hitAt(a) with `from`, or ...popAt(a), where a is seconds since it began (APPEAR, HIT, POP seconds long). `from` is a unit vector from the middle of the bubble towards the attacker. wear: 1 when one hit is left. warn: 1 for the last 2 seconds, in place of the old blinking. ground: -9 in the air. '
     + 'popAt brings its own four drops, so drop the old bubble and ring particles. One draw, two while the drops fly. It fades out by itself when the camera comes inside. It ignores fog.',
 };
