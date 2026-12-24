@@ -46,7 +46,7 @@
 /* a shop: drawn (ui/handheld/goods.js); the buttons over the goods and over Leave only catch the mouse */
 .hn-shop { position: absolute; inset: 0; pointer-events: none; }
 .hud:has(> .hn-shop:not(.tb-hidden)) :is(.hn-quests, .hx-right, .hx-weapon, .hx-spells, .hud-tabhint, .hud-controls) { opacity: 0; }
-.hn-goods, .hn-shop-keys { position: absolute; } .hn-goods { animation: hhDrop 0.24s; }
+.hn-goods, .hn-shop-keys { position: absolute; } .hn-goods { pointer-events: auto; } .hn-goods { animation: hhDrop 0.24s; }
 .hn-shop button { position: absolute; border: 0; padding: 0; margin: 0; opacity: 0; cursor: pointer; pointer-events: auto; }
 .hn-quests { position: absolute; display: flex; flex-direction: column; cursor: pointer; pointer-events: auto; } .hn-quests .sq-card { position: relative; animation: hhDrop 0.24s; }
 @keyframes hnRise { from { opacity: 0; transform: translate(-50%, 24px) scale(0.96); } to { opacity: 1; } }
