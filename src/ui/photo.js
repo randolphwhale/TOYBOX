@@ -30,14 +30,14 @@ const CSS = `
 .tb-photo-bars::before, .tb-photo-bars::after { content: ''; position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height .25s; pointer-events: none; } .tb-photo-bars::before { top: 0; } .tb-photo-bars::after { bottom: 0; } .tb-photo-bars.on::before, .tb-photo-bars.on::after { height: 11%; }
 .tb-photo-grid { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s; --l: calc(var(--u) * .5); background: linear-gradient(90deg, transparent calc(33.3% - var(--l)), rgba(255,255,255,.5) 0 33.3%, transparent 0 66.6%, rgba(255,255,255,.5) 0 calc(66.6% + var(--l)), transparent 0), linear-gradient(180deg, transparent calc(33.3% - var(--l)), rgba(255,255,255,.5) 0 33.3%, transparent 0 66.6%, rgba(255,255,255,.5) 0 calc(66.6% + var(--l)), transparent 0); } .tb-photo-grid.on { opacity: 1; }
 .tb-photo-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
-.tb-photo-panel { position: absolute; left: 50%; bottom: 6u; transform: translateX(-50%); width: min(560u, calc(100vw - 12u)); padding: 9u 14u 14u; cursor: default; transition: transform .25s, opacity .2s; --hh: sheet violet stars 0; }
+.tb-photo-panel { position: absolute; left: 50%; bottom: 6u; transform: translateX(-50%); width: min(520u, calc(100vw - 12u)); padding: 8u 13u 13u; cursor: default; transition: transform .25s, opacity .2s; --hh: sheet violet stars 0; }
 .tb-photo.hide-ui .tb-photo-panel, .tb-photo.hide-ui .tb-photo-top { opacity: 0; pointer-events: none; visibility: hidden; transform: translateX(-50%) translateY(30u); } .tb-photo.hide-ui .tb-photo-top { transform: translateY(-30u); }
 .tb-photo-top { position: absolute; left: 8u; right: 8u; top: 7u; display: flex; align-items: flex-start; gap: 8u; pointer-events: none; transition: transform .25s, opacity .2s; }
 .tb-photo-badge { display: none; } .tb-photo-help { font-size: 14u; color: #fff; display: flex; gap: 5u 12u; flex-wrap: wrap; } .tb-photo-help span { display: inline-flex; align-items: center; gap: 3u; --hh-text: bare; }
 .tb-photo-help kbd { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; height: 19u; min-width: 18u; justify-content: center; padding: 0 5u 2u; font-size: 14u; --hh: key; }
-.tb-photo-row { display: flex; align-items: center; gap: 6u; flex-wrap: wrap; } .tb-photo-row + .tb-photo-row { margin-top: 6u; }
+.tb-photo-row { display: flex; align-items: center; gap: 6u; flex-wrap: wrap; } .tb-photo-row + .tb-photo-row { margin-top: 5u; }
 .tb-photo-sl { display: flex; align-items: center; gap: 7u; font-size: 15u; flex: 1 1 180u; } .tb-photo-sl input { flex: 1; min-width: 0; height: 18u; opacity: 1; } .tb-photo-sl b { min-width: 30u; text-align: right; font-weight: 400; }
-.tb-photo-filters { display: flex; gap: 4u; overflow-x: auto; flex: 1 1 100%; padding: 2u; } .tb-photo-filters button { flex: 1 0 auto; padding: 4u 4u 6u; font-size: 13u; display: flex; flex-direction: column; align-items: center; gap: 3u; --hh: card #fffaf0 paper 6; } .tb-photo-filters button i { width: 40u; height: 24u; display: block; --hh: scene; } .tb-photo-filters button.on { --hh: card #ffe8a8 paper 6 | chosen gold 6; }
+.tb-photo-filters { display: flex; gap: 4u; overflow-x: auto; flex: 1 1 100%; padding: 2u; } .tb-photo-filters button { flex: 1 0 auto; padding: 3u 4u 6u; font-size: 13u; display: flex; flex-direction: column; align-items: center; gap: 3u; --hh: card #fffaf0 paper 6; } .tb-photo-filters button i { width: 40u; height: 17u; display: block; --hh: scene; } .tb-photo-filters button.on { --hh: card #ffe8a8 paper 6 | chosen gold 6; }
 .tb-photo-tog, .tb-photo-back { height: 26u; padding: 0 9u 3u !important; font-size: 15u; display: flex; align-items: center; gap: 4u; --hh: btn #f3dfb6 7; } .tb-photo-tog.on { color: #fff; --hh: btn teal 7; } .tb-photo svg { width: 15u; height: 15u; }
 .tb-photo-back { margin-left: auto; } .tb-photo-snap { height: 29u; padding: 0 15u 4u 11u !important; color: #fff; font-size: 18u; font-weight: 800; display: flex; align-items: center; gap: 6u; --hh: btn red 9; } .tb-photo-snap svg { width: 19u; height: 19u; }
 .tb-photo-prev { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; cursor: default; --hh: veil #2a2140 .55; }
@@ -64,7 +64,7 @@ export class PhotoMode {
     this.tiltSl = sl('Tilt', -35, 35, 1, 0, (v) => (v > 0 ? '+' : '') + v + '°', (v) => { this.roll = v * D2R; });
     this.filterBtns = PHOTO_FILTERS.map((f) => h('button', { 'data-tip': f.label, onclick: () => this.setFilter(f.id) }, h('i', { style: { filter: f.css } }), f.label));
     const tog = (label, ic, key) => { const b = h('button', { class: 'tb-photo-tog', html: icon(ic, 15) + label, onclick: () => { this.opts[key] = !this.opts[key]; this.applyOverlays(); } }); b._key = key; return b; };
-    this.togs = [tog('Vignette', 'focus', 'vignette'), tog('Cinema bars', 'grid', 'bars'), tog('Thirds grid', 'grid', 'grid'), tog('Hide panel', 'close', 'hideUi')];
+    this.togs = [tog('Vignette', 'focus', 'vignette'), tog('Bars', 'grid', 'bars'), tog('Grid', 'grid', 'grid'), tog('Hide', 'close', 'hideUi')];
     this.vig = h('div', { class: 'tb-photo-vig hh-keep' }); this.bars = h('div', { class: 'tb-photo-bars hh-keep', style: { position: 'absolute', inset: 0, pointerEvents: 'none' } }); this.grid = h('div', { class: 'tb-photo-grid hh-keep' });
     this.flash = h('div', { class: 'tb-photo-flash hh-keep' });
     const stop = (e) => e.stopPropagation();
@@ -72,10 +72,10 @@ export class PhotoMode {
       h('div', { class: 'tb-photo-row' }, h('div', { class: 'tb-photo-filters' }, this.filterBtns)),
       h('div', { class: 'tb-photo-row' }, this.fovSl, this.tiltSl),
       h('div', { class: 'tb-photo-row' }, ...this.togs,
-        h('button', { class: 'tb-photo-back', 'data-tip': 'Back to the pause menu', 'data-key': 'Esc', onclick: () => this.close(), html: icon('exit', 18) + 'Back' }),
+        h('button', { class: 'tb-photo-back', 'data-tip': 'Back to the pause menu', 'data-key': 'Esc', onclick: () => this.close(), html: 'Back' }),
         h('button', { class: 'tb-photo-snap', 'data-tip': 'Take the picture', 'data-key': 'Enter', onclick: () => this.snap(), html: icon('camera', 22) + 'Snap!' })));
     this.top = h('div', { class: 'tb-photo-top' }, h('div', { class: 'tb-photo-badge', html: icon('camera', 18) + 'Photo mode' }),
-      h('div', { class: 'tb-photo-help', html: [['W A S D', 'fly'], ['Q E', 'down / up'], ['Shift', 'fast'], ['Drag|← ↑ ↓ →', 'look'], ['Wheel|Z X', 'zoom'], ['[ ]', 'tilt'], ['F', 'filter'], ['V B G', 'vignette, bars, grid'], ['H', 'hide panel'], ['Enter', 'snap']].map(([k, l]) => `<span>${k.split('|').map(kbdHtml).join('<i>/</i>')} ${l}</span>`).join('') }));
+      h('div', { class: 'tb-photo-help', html: [['W A S D', 'fly'], ['Q E', 'down / up'], ['Shift', 'fast'], ['Drag|← ↑ ↓ →', 'look'], ['Wheel|Z X', 'zoom'], ['[ ]', 'tilt'], ['H', 'hide']].map(([k, l]) => `<span>${k.split('|').map(kbdHtml).join('<i>/</i>')} ${l}</span>`).join('') }));
     this.el = h('div', { class: 'tb-photo tb-hidden' }, this.vig, this.bars, this.grid, this.flash, this.top, this.panel); mirror(this.el);
     this.root.append(this.el);
     this.el.addEventListener('pointerdown', (e) => { if (e.target !== this.el && !this.el.contains(e.target)) return; if (this.prevEl) return; this.look = { x: e.clientX, y: e.clientY, id: e.pointerId }; this.el.classList.add('looking'); try { this.el.setPointerCapture(e.pointerId); } catch (err) {} });

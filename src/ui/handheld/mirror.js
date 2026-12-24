@@ -6,6 +6,7 @@
 // In the style sheet of the screen:
 //   sizes      var(--u) is one unit (pane.js): font-size: calc(var(--u) * 18) is size 1 of the lettering. grid('hh') helpers: units() below: 12u
 //   surfaces   --hh: <name> <arguments> | <name>...   what is drawn behind an element (SURFACES below); it is not inherited
+//              bg and ink as an argument: the background colour or the text colour of the element itself
 //   words      take their colour, size and weight (800 and up is bold) from the page; --hh-text: bare for a dark rim (over the world), rim <colour> for a rim in a deeper tone of the patch below, none for none
 // Pictures (img, canvas, svg) are drawn where they lie. A list that scrolls gets the golden slider. Animations of the page are followed.
 import { Pane, grid } from './pane.js';
@@ -24,7 +25,7 @@ const CSS = `@font-face{font-family:"${FAMILY}";src:url(${FONT}) format("woff2")
 .hh-mirror>.hh-pane{position:absolute;pointer-events:none;z-index:0}
 .hh-mirror *{text-shadow:none;letter-spacing:0;scrollbar-width:none} .hh-mirror ::-webkit-scrollbar{display:none}
 ${units(`.hh-mirror .tb-key.tb-key{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:3u;min-width:18u;height:19u;padding:0 5u 2u;margin:0 1u;color:#fff;font-size:14u;white-space:nowrap;--hh:key;--hh-text:plain} .hh-mirror .tb-key.tb-key svg{width:11u;height:11u}
-.hh-mirror .tb-key.tb-key-mouse{--hh:none;color:${C.mark};min-width:15u;padding:0} .hh-mirror .tb-key.tb-key-mouse svg{width:15u;height:19u} .hh-mirror .tb-key-say{display:none}
+.hh-mirror .tb-key.tb-key-mouse{--hh:none;color:${C.mark};min-width:15u;padding:0} .hh-mirror .tb-key.tb-key.tb-key-mouse.tb-key-mouse svg{width:15u;height:19u} .hh-mirror .tb-key.tb-key.tb-key-shifted.tb-key-shifted svg{width:20u} .hh-mirror .tb-key-say{display:none}
 .hh-mirror .tb-hintbar{all:unset;display:flex;flex-wrap:wrap;justify-content:center;gap:4u 14u;font-size:14u} .hh-mirror .tb-hintbar>span{all:unset;display:inline-flex;align-items:center;gap:3u}`)}
 :where(.hh-mirror) :where(button,input,select,textarea){font-family:var(--font);font-size:inherit;color:inherit}`;
 let ready = false;
@@ -75,6 +76,11 @@ export const SURFACES = {
   page: (g, b, [side = 'l'], S) => { const s = side === 'l' ? (q) => { q.moveTo(b.x + 8, b.y); q.lineTo(b.x + b.w, b.y + 1); q.lineTo(b.x + b.w, b.y + b.h); q.lineTo(b.x + 6, b.y + b.h - 2); q.quadraticCurveTo(b.x, b.y + b.h - 2, b.x, b.y + b.h - 9); q.lineTo(b.x + 1, b.y + 8); q.quadraticCurveTo(b.x + 1, b.y, b.x + 8, b.y); } : (q) => { q.moveTo(b.x, b.y + 1); q.lineTo(b.x + b.w - 8, b.y); q.quadraticCurveTo(b.x + b.w - 1, b.y, b.x + b.w - 1, b.y + 8); q.lineTo(b.x + b.w, b.y + b.h - 9); q.quadraticCurveTo(b.x + b.w, b.y + b.h - 2, b.x + b.w - 6, b.y + b.h - 2); q.lineTo(b.x, b.y + b.h); q.closePath(); }; face(g, C.cream, s, 'paper'); clipped(g, s, () => { for (let i = 0; i < 5; i++) { g.save(); g.globalAlpha *= 0.07; flat(g, '#5b3a2b', (q) => q.rect(side === 'l' ? b.x + b.w - 4 - i * 4 : b.x, b.y, 4 + i * 4, b.h)); g.restore(); } }); }, // one page of an open book, darker towards the fold
   stamp: (g, b, [c = 'red']) => { const s = scallops(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 3); under(g, s); face(g, color(c), s, 'paper'); }, // cut out with a wavy edge
   bar: (g, b, [c = 'teal'], S) => { sunk(g, '#ecd8ae', rr(b.x, b.y, b.w, b.h, b.h / 2)); if (S.v > 0) face(g, color(c), rr(b.x, b.y, Math.max(b.h, b.w * Math.min(1, S.v)), b.h, b.h / 2), 'knit'); }, // --hh-v: how full
+  arrow: (g, b, [c = 'gold'], S) => { const x = b.x + b.w / 2, y = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2; g.save(); g.translate(x, y); g.rotate(S.v * Math.PI / 180); fill(g, C.ink, poly([r + 1, 0], [-r * 0.8, -r - 1], [-r * 0.8, r + 1])); face(g, color(c), poly([r - 2, 0], [-r * 0.6, -r * 0.7], [-r * 0.6, r * 0.7])); g.restore(); }, // --hh-v: the angle in degrees, 0 to the right
+  aim: (g, b, [c = '#ffffff']) => { const x = b.x + b.w / 2, y = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 2; g.save(); for (const [w, k] of [[4.5, C.ink], [2, color(c)]]) { g.lineWidth = w; g.strokeStyle = k; g.beginPath(); disc(x, y, r)(g); g.stroke(); fill(g, k, disc(x, y, w * 0.8)); } g.restore(); }, // a ring to aim with
+  corners: (g, b, [c = 'gold']) => { const l = Math.min(b.w, b.h) * 0.3, x = b.x, y = b.y, X = b.x + b.w, Y = b.y + b.h; g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; for (const [w, k] of [[5.5, C.ink], [2.5, color(c)]]) { g.lineWidth = w; g.strokeStyle = k; g.beginPath(); for (const [p, q, dx, dy] of [[x, y, l, l], [X, y, -l, l], [x, Y, l, -l], [X, Y, -l, -l]]) { g.moveTo(p + dx, q); g.lineTo(p, q); g.lineTo(p, q + dy); } g.stroke(); } g.restore(); }, // four corners round what is aimed at
+  egg: (g, b, [c = 'cream', c2 = 'red'], S) => { const x = b.x + b.w / 2, y = b.y + b.h / 2 + S.bob, r = b.w / 2 - 2, s = (q) => { q.moveTo(x, y - r * 1.25); q.bezierCurveTo(x + r * 0.8, y - r * 1.25, x + r, y - r * 0.1, x + r, y + r * 0.25); q.bezierCurveTo(x + r, y + r * 1.3, x - r, y + r * 1.3, x - r, y + r * 0.25); q.bezierCurveTo(x - r, y - r * 0.1, x - r * 0.8, y - r * 1.25, x, y - r * 1.25); }; under(g, s, 1, 3); face(g, color(c), s); clipped(g, s, () => { for (const [dx, dy, q] of [[-0.45, -0.35, 0.3], [0.5, 0.1, 0.34], [-0.25, 0.65, 0.26]]) flat(g, color(c2), disc(x + dx * r, y + dy * r, q * r)); }); }, // a spotted egg
+  ring: (g, b, [c = 'gold'], S) => { const x = b.x + b.w / 2, y = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2; sunk(g, '#ecd8ae', disc(x, y, r)); if (S.v > 0) face(g, color(c), (q) => { q.moveTo(x, y); q.arc(x, y, r - 1, -Math.PI / 2, -Math.PI / 2 + Math.min(1, S.v) * 6.2832); q.closePath(); }); fill(g, C.cream, disc(x, y, r * 0.42)); }, // --hh-v: how far round
   line: (g, b, [c = '#d9b98a']) => dashes(g, b.x + 1, b.y + b.h - 1.5, b.w - 2, color(c)), // a sewn line below
   toggle: (g, b, [on = ''], S) => button(g, b.x + b.w - 11, b.y + b.h / 2 - 1, on === 'on', S.lit ? C.redDark : C.grey),
   icon: (g, b, [kind = 'coin']) => { g.save(); g.translate(b.x + b.w / 2, b.y + b.h / 2); const k = Math.min(b.w, b.h) / 30; g.scale(k, k); if (kind === 'heart') { fill(g, C.redDark, heart(0, 1.2, 24)); face(g, C.red, heart(0, 0, 24)); } else counterIcon(g, kind, 0, 0); g.restore(); },
@@ -82,6 +88,7 @@ export const SURFACES = {
   veil: (g, b, [c = '#1c2450', a = '0.5']) => { g.save(); g.globalAlpha *= +a; flat(g, color(c), (q) => q.rect(b.x, b.y, b.w, b.h)); g.restore(); },
   plain: (g, b, [c = 'cream', r = '0']) => fill(g, color(c), rr(b.x, b.y, b.w, b.h, +r)),
 };
+const MOVING = new Set(['cloth', 'sheet', 'band', 'patch', 'field', 'bit', 'badge']); // these move a little by themselves: drawn again four times a second while one shows
 // the maker's styles for a game's name: the felt of the letter, its border and the border's lower edge
 const LETTER = {
   chunky: (a, b) => ({ k: a, border: '#fffdf6', lip: tone(b, -0.3) }), rounded: (a, b) => ({ k: '#fffdf6', border: a, lip: tone(b, -0.2) }), big: (a) => ({ k: a, border: '#fffdf6', lip: tone(a, -0.45) }), neon: (a, b) => ({ k: a, border: '#2b2250', lip: b }), carved: (a) => ({ k: '#c98f52', border: '#fff0d0', lip: tone(a, -0.35) }),
@@ -95,14 +102,15 @@ function svgImage(el, tint, again) {
   const from = [el, ...el.querySelectorAll('*')], to = [c, ...c.querySelectorAll('*')]; from.forEach((e, i) => { const cs = getComputedStyle(e); for (const k of ['fill', 'stroke']) if (/var\(|currentColor/.test(e.getAttribute(k) || e.style?.[k] || '')) to[i].setAttribute(k, cs[k]); });
   p.img.onload = () => { p.ok = true; again(); }; p.img.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(c).replace(/currentColor/g, tint)); return null;
 }
+const TRI = { '\u25c0': [[0.1, 0.5], [0.9, 0], [0.9, 1]], '\u25b6': [[0.9, 0.5], [0.1, 0], [0.1, 1]], '\u25b2': [[0.5, 0.1], [1, 0.9], [0, 0.9]], '\u25bc': [[0.5, 0.9], [1, 0.1], [0, 0.1]] }; // arrows
 const shown = new Set(), KEEP = /^(SCRIPT|STYLE|TEMPLATE|OPTION)$/;
 // ---- one page
 export function mirror(root, { hud = false, under: back = null } = {}) {
   setup(); const pane = new Pane('hh-mirrored', hud); root.classList.add('hh-mirror'); root.prepend(pane.el);
-  let raf = 0, stopped = false, need = true, last = 0, tick = -1, hot = null, down = null, G = null; const dirty = () => { need = true; };
+  let raf = 0, stopped = false, lively = false, need = true, last = 0, tick = -1, hot = null, down = null, G = null; const dirty = () => { need = true; };
   const units = () => { G = grid(hud); if (root._u !== G.u) { root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } root.classList.toggle('tight', G.W < 560); }; units();
   const paint = () => {
-    if (stopped || !root.isConnected) return; units(); last = performance.now(); need = false; const base = root.getBoundingClientRect(), z = hud ? base.width / (root.offsetWidth || base.width) : 1, u = G.u * z, ox = base.left + G.ox * z, oy = base.top + G.oy * z, k = calm() ? 0 : Math.floor(last / 260), still = calm();
+    if (stopped || !root.isConnected) return; units(); last = performance.now(); need = false; lively = !!back; const base = root.getBoundingClientRect(), z = hud ? base.width / (root.offsetWidth || base.width) : 1, u = G.u * z, ox = base.left + G.ox * z, oy = base.top + G.oy * z, k = calm() ? 0 : Math.floor(last / 260), still = calm();
     const box = (r) => { const x = Math.round((r.left - ox) / u), y = Math.round((r.top - oy) / u); return { x, y, w: Math.round((r.right - ox) / u) - x, h: Math.round((r.bottom - oy) / u) - y }; };
     pane.el.style.left = G.ox + 'px'; pane.el.style.top = G.oy + 'px'; pane.redraw();
     pane.draw(G.W, G.H, 'm', (g) => {
@@ -112,14 +120,14 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
           let from = m.index; const end = m.index + m[0].length; range.setStart(node, from); range.setEnd(node, end); const rects = range.getClientRects(); if (!rects.length) continue; if (rects[0].bottom < base.top - 40 || rects[0].top > base.bottom + 40) continue;
           for (let i = 0; i < rects.length; i++) { // a word broken over lines
             let to = end; if (i < rects.length - 1) { to = from + 1; while (to < end) { range.setStart(node, to); range.setEnd(node, to + 1); if (range.getBoundingClientRect().top > rects[i].top + 2) break; to++; } } const r = rects[i], s = up ? t.slice(from, to).toUpperCase() : t.slice(from, to), x = (r.left - ox) / u, y = Math.round((r.top - oy) / u + ((r.height / u) - 18 * size) / 2 + size); from = to;
-            if (s === '\u2605') { fill(g, C.goldDark, star(x + 7 * size, y + 8.5 * size, 7.5 * size)); face(g, C.gold, star(x + 7 * size, y + 7 * size, 7.5 * size)); } else if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(s)) drawType(g, s, x, y, { size, color: c.hex, rtl: true }); else if (kind === 'bare') bare(g, s, x, y, o); else if (kind.startsWith('rim')) drawText(g, s, x, y, { ...o, outline: tone(color(kind.slice(4).trim()), -0.42), outlineWidth: 1.6, drop: 1 }); else drawText(g, s, x, y, o);
+            if (s === '\u2605') { fill(g, C.goldDark, star(x + 7 * size, y + 8.5 * size, 7.5 * size)); face(g, C.gold, star(x + 7 * size, y + 7 * size, 7.5 * size)); } else if (TRI[s]) { const [a, b1, c1] = TRI[s], P = ([p, q]) => [x + p * 13 * size, y + 1 + q * 13 * size]; fill(g, c.hex, poly(P(a), P(b1), P(c1))); } else if (s === '\u2665') { const h = 17 * size; if (c.hex === '#d1335b') fill(g, C.redDark, heart(x + h / 2, y + 7.6 * size, h)); face(g, c.hex, heart(x + h / 2, y + 6.8 * size, h)); } else if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(s)) drawType(g, s, x, y, { size, color: c.hex, rtl: true }); else if (kind === 'bare') bare(g, s, x, y, o); else if (kind.startsWith('rim')) drawText(g, s, x, y, { ...o, outline: tone(color(kind.slice(4).trim()), -0.42), outlineWidth: 1.6, drop: 1 }); else drawText(g, s, x, y, o);
           }
         }
       };
       const S = { box, drift: k, bob: 0, el: null, v: 0, lit: false, pressed: false };
       const surfaces = (el, cs, r, b, inside) => {
         const spec = cs.getPropertyValue('--hh').trim(), lit = inside || el.matches('.nav-focus,.tb-navfocus,.sel,.on'); if (!spec || r.width <= 0.5 || r.bottom <= base.top || r.top >= base.bottom) return lit;
-        for (const one of spec.split('|')) { const [name, ...a] = one.trim().split(/\s+/); if (!SURFACES[name]) continue; S.el = el; S.lit = lit; S.v = parseFloat(cs.getPropertyValue('--hh-v')) || 0; S.pressed = down === el; S.bob = !still && el.matches('.nav-focus,.tb-navfocus,.sel') ? [0, -1, -1, 0][k % 4] : 0; SURFACES[name](g, b, a, S); }
+        for (const one of spec.split('|')) { const [name, ...a] = one.trim().split(/\s+/).map((v) => (v === 'bg' ? hexOf(cs.backgroundColor) || C.cream : v === 'ink' ? hexOf(cs.color) || C.ink : v)); if (!SURFACES[name]) continue; if (MOVING.has(name)) lively = true; S.el = el; S.lit = lit; S.v = parseFloat(cs.getPropertyValue('--hh-v')) || 0; S.pressed = down === el; S.bob = !still && el.matches('.nav-focus,.tb-navfocus,.sel') ? [0, -1, -1, 0][k % 4] : 0; SURFACES[name](g, b, a, S); }
         return lit;
       };
       const visit = (el, inside) => {
@@ -130,7 +138,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
         if (cut) { g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); }
         if (tag === 'IMG') { if (el.complete && el.naturalWidth) picture(g, el, el.naturalWidth, el.naturalHeight, b, cs.objectFit); else if (!el._hh) { el._hh = 1; el.addEventListener('load', dirty); } } else if (tag === 'CANVAS') { if (el.width && el.height) picture(g, el, el.width, el.height, b, 'contain'); }
         else if (tag === 'svg') { const p = svgImage(el, hexOf(cs.color) || C.ink, dirty); if (p && b.w > 0) g.drawImage(p, b.x, b.y, b.w, b.h); g.restore(); return; }
-        else if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') field(g, el, b, cs, G); else for (const n of el.childNodes) if (n.nodeType === 3) { const kind = cs.getPropertyValue('--hh-text').trim(); if (kind !== 'none') { g.save(); words(n, cs, kind); g.restore(); } } else if (n.nodeType === 1) visit(n, lit);
+        else if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') field(g, el, b, cs, G); else for (const n of el.childNodes) if (n.nodeType === 3) { let kind = cs.getPropertyValue('--hh-text').trim(); if (kind !== 'none') { if (kind === 'rim bg') kind = 'rim ' + (hexOf(cs.backgroundColor) || C.teal); g.save(); words(n, cs, kind); g.restore(); } } else if (n.nodeType === 1) visit(n, lit);
         g.restore(); if (bar) { const H = b.h - 14, part = el.scrollTop / (el.scrollHeight - el.clientHeight), x = b.x + b.w - 5; g.save(); sunk(g, '#cfa873', rr(x - 2, y0 + 7, 4, H, 2)); const y = y0 + 14 + (H - 14) * part; under(g, rr(x - 5, y - 8, 10, 16, 5), 0, 2); fill(g, C.goldDark, rr(x - 5, y - 8, 10, 17, 5)); face(g, C.goldMid, rr(x - 5, y - 8, 10, 15, 5)); g.restore(); }
       };
       back?.(g, G, k); surfaces(root, getComputedStyle(root), base, box(base), false); for (const el of [...root.children].filter((e) => e !== pane.el).map((e) => [+getComputedStyle(e).zIndex || 0, e]).sort((p, q) => p[0] - q[0])) visit(el[1], false);
@@ -138,7 +146,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
   };
   const loop = (now) => {
     if (stopped) return; raf = requestAnimationFrame(loop); if (!root.isConnected || !root.getClientRects().length) return; const G2 = grid(hud); if (G2 !== G || G2.key !== root._k) { root._k = G2.key; units(); need = true; }
-    if (!need) { const t = Math.floor(now / (calm() ? 600 : 260)); if (t !== tick) { tick = t; need = true; } } if (!need && now - last > 30 && root.querySelector('canvas[data-live]')) need = true; if (!need && now - last > 30 && root.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target !== pane.el)) need = true; if (need) paint();
+    if (!need) { const t = Math.floor(now / (calm() ? 600 : 260)); if (t !== tick) { tick = t; if (lively || document.activeElement?.tagName === 'INPUT') need = true; } } if (!need && now - last > 30 && root.querySelector('canvas[data-live]')) need = true; if (!need && now - last > 30 && root.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target !== pane.el)) need = true; if (need) paint();
   };
   const over = (e) => { const t = e.target.closest?.('button,[data-nav]'); if (t !== hot) { hot = t; dirty(); } }, press = (e) => { down = e.type === 'pointerdown' ? e.target.closest?.('button') : null; dirty(); };
   const mo = new MutationObserver((l) => { if (pane.el.parentNode !== root) root.prepend(pane.el); if (l.some((m) => m.target !== pane.el && m.target !== root || m.type === 'childList' || m.attributeName === 'class')) dirty(); }); mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });

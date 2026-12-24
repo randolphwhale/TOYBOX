@@ -2,6 +2,7 @@
 // game ends. Won: Continue (then the normal Level Clear) or Play again. Lost: Try again or Quit. Rows: time, score vs target / rival,
 // rounds, best combo, defeated, beat grades, best score. Returns null without a DOM (the runtime then proceeds on its own).
 import { domNav, hintHTML } from '../hud/menunav.js';
+import { mirror } from '../handheld/mirror.js';
 import { ensureModeCss } from './css.js';
 import { fmtClock, mdIconSVG } from '../../packs/heads/mode.js';
 
@@ -33,18 +34,18 @@ export function openModeResults(ctx, M, o = {}) {
   ensureModeCss();
   const r = M.result; const won = r.won;
   const back = document.createElement('div'); back.className = 'md-res-back';
-  const medal = r.medal ? `<div class="medal" style="background:${MEDAL[r.medal]}">${mdIconSVG('crown', 18, '#1d2240')} ${r.medal} medal</div>` : '';
+  const medal = r.medal ? `<div class="medal" style="--c:${MEDAL[r.medal]}">${mdIconSVG('crown', 18, '#1d2240')} ${r.medal} medal</div>` : '';
   const big = M.scoring || M.cfg.win === 'best' || M.cfg.win === 'score' ? `<div class="big">${r.score}</div>` : '';
   back.innerHTML = `<div class="md-res" role="dialog" aria-label="Results">
-    <h2 class="${won ? 'win' : 'lose'}">${won ? 'YOU WIN!' : 'GAME OVER'}</h2><div class="why">${esc(r.reason)}</div>${big}${medal}
+    <h2 class="${won ? 'win' : 'lose'}">${won ? 'You win!' : 'Game over'}</h2><div class="why">${esc(r.reason)}</div>${big}${medal}
     ${r.newBest ? '<div class="nb">New best!</div>' : ''}
     <div class="rows">${resultRows(M, r).map(([a, b]) => `<span>${esc(a)}</span><b>${esc(b)}</b>`).join('')}</div>
     <div class="btns">${won ? '<button class="pri" data-a="continue">Continue</button><button data-a="retry">Play again</button>' : '<button class="pri" data-a="retry">Try again</button><button data-a="quit">Quit</button>'}</div>
     <div class="hint"></div></div>`;
-  (document.getElementById('ui') || document.body).appendChild(back);
+  (document.getElementById('ui') || document.body).appendChild(back); const drawn = mirror(back);
   back.querySelector('.hint').innerHTML = hintHTML([[['left', 'right'], 'move'], ['confirm', 'choose'], ['back', won ? 'play again' : 'quit']]);
   let open = true, nav = null;
-  const close = () => { if (!open) return; open = false; try { nav?.stop(); } catch (e) {} back.remove(); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); };
+  const close = () => { if (!open) return; open = false; try { nav?.stop(); } catch (e) {} drawn.stop(); back.remove(); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); };
   const act = (a) => { if (!open) return; close(); if (a === 'continue') o.onContinue?.(); else if (a === 'retry') o.onRetry?.(); else o.onQuit?.(); };
   back.addEventListener('click', (e) => { const b = e.target.closest('button[data-a]'); if (b) act(b.dataset.a); });
   const onKey = (e) => { if (!open) return; if (nav?.onKey(e, e.type === 'keydown')) { e.preventDefault(); e.stopPropagation(); } };

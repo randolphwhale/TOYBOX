@@ -5,29 +5,25 @@
 //   * floating damage numbers for ctx.events 'modDamage' {pos, amount, color, crit} (the Tinker target dummies emit it),
 //     projected through ctx.camera.camera every render frame (frame(dt)).
 // Safe in node (no DOM => no-op object).
+import { mirror, units } from '../handheld/mirror.js';
 import { getMod, modsOf } from '../../systems/mods.js';
 
 const CSS = `
-.w6mods{position:absolute;inset:0;pointer-events:none;z-index:31;font-family:var(--font,system-ui,sans-serif)}
-.w6mods .strip{position:absolute;right:var(--hz-edge,18px);bottom:calc(var(--hz-weapon,56px) + 118px);display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-.w6mods .chip{display:flex;align-items:center;gap:6px;background:#1c2033e6;color:#fff;border-radius:999px;padding:3px 12px 3px 4px;font-weight:900;font-size:12.5px;box-shadow:0 3px 0 #0005;border:2px solid var(--c,#fff)}
-.w6mods .chip b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c,#fff);color:#1a1a2a;font-size:12px;box-shadow:0 0 10px var(--c,#fff)}
-.w6mods .chip.new{animation:w6modpop .45s cubic-bezier(.2,1.7,.4,1)}
-.w6mods .ttl{color:#fffc;font-weight:900;font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 2px 0 #0008}
-.w6mods .num{position:absolute;left:0;top:0;font-weight:900;font-size:20px;color:var(--c,#fff);text-shadow:0 2px 0 #000a,0 0 8px #0006;-webkit-text-stroke:1px #0006;white-space:nowrap;will-change:transform,opacity}
-.w6mods .num.crit{font-size:30px;color:#ffd23f}
-.w6mods .num.crit::after{content:' CRIT!';font-size:15px}
-@keyframes w6modpop{0%{transform:scale(.2)}100%{transform:scale(1)}}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.w6mods{position:absolute;inset:0;pointer-events:none;z-index:31;color:#fff} .w6mods .strip{position:absolute;right:10u;bottom:calc(var(--hz-weapon,56px) + 62u);display:flex;flex-direction:column;align-items:flex-end;gap:4u}
+.w6mods .chip{display:flex;align-items:center;gap:5u;font-size:16u;--hh-text:bare} .w6mods .chip b{display:grid;place-items:center;width:20u;height:20u;font-size:13u;--hh:badge var(--c);--hh-text:rim var(--c)} .w6mods .chip.new{animation:w6modpop .3s ease-out} .w6mods .ttl{display:none}
+.w6mods .num{position:absolute;left:0;top:0;font-weight:800;font-size:19u;color:var(--c,#fff);white-space:nowrap;--hh-text:bare} .w6mods .num.crit{font-size:28u;color:#ffd84a}
+@keyframes w6modpop{0%{transform:translateX(20u)}100%{transform:none}}
 `;
 const hexCss = (c) => '#' + ((+c || 0) >>> 0).toString(16).padStart(6, '0').slice(-6);
 
 export function modsHud(ctx) {
   const doc = globalThis.document;
   if (!doc?.createElement) return { frame() {}, dispose() {} };
-  if (!doc.getElementById('w6mods-style')) { const st = doc.createElement('style'); st.id = 'w6mods-style'; st.textContent = CSS; doc.head?.appendChild(st); }
+  if (!doc.getElementById('w6mods-style')) { const st = doc.createElement('style'); st.id = 'w6mods-style'; st.textContent = units(CSS); doc.head?.appendChild(st); }
   const root = doc.createElement('div'); root.className = 'w6mods';
   const strip = doc.createElement('div'); strip.className = 'strip'; root.append(strip);
-  (doc.getElementById('ui') || doc.body).appendChild(root);
+  (doc.getElementById('ui') || doc.body).appendChild(root); const drawn = mirror(root);
   const nums = []; let sig = ''; let fresh = null;
   const offs = [];
   const render = () => {
@@ -77,6 +73,6 @@ export function modsHud(ctx) {
         n.el.style.transform = `translate(${((v.x + 1) / 2) * W}px, ${((1 - v.y) / 2) * H}px) translate(-50%,-50%) scale(${sc.toFixed(3)})`;
       }
     },
-    dispose() { for (const f of offs) { try { f(); } catch (e) {} } offs.length = 0; root.remove(); nums.length = 0; },
+    dispose() { for (const f of offs) { try { f(); } catch (e) {} } offs.length = 0; drawn.stop(); root.remove(); nums.length = 0; },
   };
 }

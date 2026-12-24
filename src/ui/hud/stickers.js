@@ -140,15 +140,15 @@ const CSS = `
 .stkb .leaf{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;transition:transform .6s ease-in-out;z-index:5} .stkb .leaf.fwd{right:0;transform-origin:0 50%} .stkb .leaf.back{left:0;transform-origin:100% 50%} .stkb .leaf .pg{width:100%;left:0;right:0} .stkb .leaf .pg *{visibility:hidden} .stkb .leaf .shade{display:none}
 .stkb .hd{display:flex;align-items:center;gap:8u} .stkb .hd .em{width:36u;height:36u;flex:none} .stkb .hd .em svg{width:100%;height:100%} .stkb .hd b{display:block;font-weight:800;font-size:19u} .stkb .hd i{display:block;font-style:normal;margin-top:2u;font-size:14u;color:#8f6d5b}
 .stkb .cnt{display:flex;justify-content:space-between;font-size:14u;color:#8f6d5b;margin:5u 0 3u} .stkb .bar{height:8u;margin-bottom:7u;--hh:sunk #ecd8ae 4} .stkb .bar i{display:block;height:100%;min-width:8u;--hh:plain var(--c) 4}
-.stkb .grid{display:grid;grid-template-columns:1fr 1fr;gap:4u 8u} .stkb .cell{position:relative;display:grid;grid-template-columns:34u 1fr;column-gap:6u;align-items:center;min-height:36u}
-.stkb .cell .art{grid-row:1/4;width:34u;height:34u} .stkb .cell .art svg{width:100%;height:100%;display:block} .stkb .cell.lk .art{--hh:hollow} .stkb .cell b{font-weight:400;font-size:15u;line-height:1;align-self:end} .stkb .cell em{font-style:normal;font-size:13u;line-height:1;color:#8f6d5b;align-self:start} .stkb .cell.lk b{color:#8f6d5b}
+.stkb .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3u 8u} .stkb .cell{position:relative;display:grid;grid-template-columns:30u minmax(0,1fr);column-gap:5u;align-items:center;min-height:30u}
+.stkb .cell .art{grid-row:1/4;width:30u;height:30u} .stkb .cell .art svg{width:100%;height:100%;display:block} .stkb .cell.lk .art{--hh:hollow} .stkb .cell b{font-weight:400;font-size:14u;line-height:1;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .stkb .cell em{font-style:normal;font-size:12u;line-height:1.1;color:#8f6d5b;align-self:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .stkb .cell.lk b{color:#8f6d5b}
 .stkb .cell.new b{color:#d1335b} .stkb .cell .pr{height:5u;--hh:sunk #ecd8ae 2} .stkb .cell .pr i{display:block;height:100%;--hh:plain goldMid 2}
-.stkb .grid.gbig{grid-template-columns:1fr;gap:5u} .stkb .gbig .cell{grid-template-columns:40u 1fr;min-height:40u} .stkb .gbig .cell .art{width:40u;height:40u} .stkb .gbig .cell b{font-size:17u} .stkb .gbig .cell em{font-size:14u}
-.stkb .idx{display:grid;grid-template-columns:1fr 1fr;gap:1u 10u} .stkb .row{display:flex;align-items:center;gap:5u;height:18u;cursor:pointer} .stkb .row .mi{flex:none;width:18u;height:18u} .stkb .row .mi svg{width:100%;height:100%} .stkb .row b{flex:1;font-weight:400;font-size:14u;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .stkb .row span{font-size:13u;color:#8f6d5b} .stkb .row:hover b{color:#d1335b} .stkb .row .done{color:#2c7a2a}
+.stkb .grid.gbig{grid-template-columns:1fr;gap:5u} .stkb .gbig .cell{grid-template-columns:40u minmax(0,1fr);min-height:40u} .stkb .gbig .cell .art{width:40u;height:40u} .stkb .gbig .cell b{font-size:17u} .stkb .gbig .cell em{font-size:14u}
+.stkb .idx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1u 10u} .stkb .row{display:flex;align-items:center;gap:5u;height:18u;cursor:pointer} .stkb .row .mi{flex:none;width:18u;height:18u} .stkb .row .mi svg{width:100%;height:100%} .stkb .row b{flex:1;font-weight:400;font-size:14u;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .stkb .row span{font-size:13u;color:#8f6d5b} .stkb .row:hover b{color:#d1335b} .stkb .row .done{color:#2c7a2a}
 .stkb .title{font-weight:800;font-size:24u;text-align:center;margin:0 0 3u} .stkb .tsub{text-align:center;font-size:14u;color:#8f6d5b;margin-bottom:5u}
 .stkb .endp{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8u} .stkb .endp svg{width:80u;height:80u} .stkb .endp b{font-weight:800;font-size:19u} .stkb .endp i{font-style:normal;font-size:15u;line-height:1.1;color:#8f6d5b;max-width:80%} .stkb .pno{display:none}
 .stkb .nav{position:absolute;bottom:-4u;width:28u;height:28u;font-size:24u;line-height:20u;text-align:center;--hh:badge gold;z-index:9} .stkb .nav:disabled{opacity:.4} .stkb .nav.p{left:-18u} .stkb .nav.n{right:-18u} .stkb .x{position:absolute;top:-14u;right:-16u;width:26u;height:26u;font-size:15u;color:#fff;--hh:badge red;z-index:9}
-.stkb .tabs{position:absolute;right:-27u;top:16u;bottom:28u;display:flex;flex-direction:column;gap:1u} .stkb .tab{flex:1 1 0;min-height:0;max-height:24u;width:21u;background:none !important;display:grid;place-items:center end;--hh:none} .stkb .tab svg{width:12u;height:12u} .stkb .tab.on svg{width:18u;height:18u}
+.stkb .tabs{position:absolute;right:-27u;top:16u;bottom:28u;display:flex;flex-direction:column;gap:1u} .stkb .tab{flex:1 1 0;min-height:0;max-height:24u;width:21u;background:none !important;display:grid;place-items:center end;--hh:none} .stkb .tab:not(:first-child):not(.on){display:none} .stkb .tab svg{width:18u;height:18u} .stkb .tab.on svg{width:18u;height:18u}
 .stkb .hint{position:absolute;bottom:-31u;left:0;right:-26u;color:#fff} .stkb .hint .tb-hintbar>span{--hh-text:bare}
 .stkt{position:fixed;right:18px;top:96px;z-index:70;display:flex;flex-direction:column;gap:10px;pointer-events:none;font-family:var(--font,system-ui,sans-serif)}
 `;
@@ -162,7 +162,9 @@ function chirp(kind, ctx) {
 }
 
 // ------------------------------------------------------------------ page content
-const BOOK_PAGES = () => [{ id: 'index', kind: 'index', label: 'Contents' }, ...PAGES];
+const PER_PAGE = 6; // more than six on a page and their lines no longer fit in Handheld: a long page goes on over the next ones
+const BOOK_PAGES = () => [{ id: 'index', kind: 'index', label: 'Contents' }, ...PAGES.flatMap((p) => Array.from({ length: Math.max(1, Math.ceil(p.feats.length / PER_PAGE)) }, (_, k) => ({ ...p, whole: p, part: k, feats: p.feats.slice(k * PER_PAGE, (k + 1) * PER_PAGE) })))];
+const pageOf = (i) => BOOK_PAGES().findIndex((p) => p.id === PAGES[i].id);
 const fmtProg = (f, cur, goal) => {
   if (f.stat === 'dist') return `${(cur / 1000).toFixed(1)} / ${goal / 1000} km`;
   if (f.stat === 'playSec') return `${Math.floor(cur / 60)} / ${goal / 60} min`;
@@ -175,12 +177,12 @@ function pageHTML(page, n, total) {
   if (!page) return `<div class="endp">${stickerSVG({ id: 'end', icon: 'star', shape: 'burst', color: 0xffd23f, accent: 0xff7a59 }, { size: 120 })}<b>More worlds coming soon!</b><i>Keep exploring the toy box: every world hides new stickers.</i></div>`;
   if (page.kind === 'index') {
     const got = S.count(), all = S.total();
-    const rows = PAGES.map((p, i) => { const pp = S.pageProgress(p); return `<div class="row" data-go="${i + 1}"><span class="mi">${stickerSVG({ id: p.id, icon: p.icon, shape: 'circle', color: p.color, accent: p.accent }, { size: 34 })}</span><b>${esc(p.label)}</b><span class="${pp.got === pp.total ? 'done' : ''}">${pp.got}/${pp.total}</span></div>`; }).join('');
+    const rows = PAGES.map((p, i) => { const pp = S.pageProgress(p); return `<div class="row" data-go="${pageOf(i)}"><span class="mi">${stickerSVG({ id: p.id, icon: p.icon, shape: 'circle', color: p.color, accent: p.accent }, { size: 34 })}</span><b>${esc(p.label)}</b><span class="${pp.got === pp.total ? 'done' : ''}">${pp.got ? pp.got + '/' + pp.total : ''}</span></div>`; }).join('');
     return `<div class="title">Sticker Book</div><div class="tsub">${got} of ${all} stickers collected</div>
 <div class="bar" style="--c:#ff7a59;--a:#ffd23f"><i style="width:${((got / all) * 100).toFixed(1)}%"></i></div>
 <div class="idx">${rows}</div><div class="pno">CONTENTS</div>`;
   }
-  const pp = S.pageProgress(page), fr = page.kind === 'franchise';
+  const pp = S.pageProgress(page.whole || page), fr = page.kind === 'franchise';
   const feats = page.feats.map(getFeat).filter(Boolean);
   const big = feats.length <= 6, cols = big ? 3 : 4, sz = big ? 'min(124px,15vh)' : 'min(70px,8vh)';
   const cells = feats.map((f) => {
@@ -220,7 +222,7 @@ export function openStickerBook(opts = {}) {
 <div class="hint">${opts.ctx ? hintHTML([[['left', 'right'], 'turn pages'], ['#1-9', 'jump'], ['confirm', 'close']]) : hintHTML([[['left', 'right'], 'turn pages'], ['back', 'close']])}</div></div>`;
   const book = el.querySelector('.book'), L = el.querySelector('.pg.l'), R = el.querySelector('.pg.r'), tabs = el.querySelector('.tabs');
   const bp = el.querySelector('.nav.p'), bn = el.querySelector('.nav.n');
-  tabs.innerHTML = PAGES.map((p, i) => `<button class="tab" data-go="${i + 1}" title="${esc(p.label)}" style="background:${p.css}">${stickerSVG({ id: 't' + p.id, icon: p.icon, shape: 'circle', color: p.color, accent: p.accent }, { size: 22 })}</button>`).join('');
+  tabs.innerHTML = PAGES.map((p, i) => `<button class="tab" data-go="${pageOf(i)}" title="${esc(p.label)}" style="background:${p.css}">${stickerSVG({ id: 't' + p.id, icon: p.icon, shape: 'circle', color: p.color, accent: p.accent }, { size: 22 })}</button>`).join('');
   const render = () => {
     L.innerHTML = pageHTML(pages[sp * 2], sp * 2, total - 1); R.innerHTML = pageHTML(pages[sp * 2 + 1], sp * 2 + 1, total - 1);
     bp.disabled = sp <= 0; bn.disabled = sp >= spreads - 1;

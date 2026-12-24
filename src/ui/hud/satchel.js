@@ -6,6 +6,7 @@
 import { Flag } from '../handheld/flag.js';
 import { mirror, units } from '../handheld/mirror.js';
 import { hintHTML, actionKbd } from './menunav.js';
+import { glyphText } from '../../input/glyphs.js';
 let inst = null;
 const hex = (c) => '#' + ((+c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
 const sv = (body) => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${body}</svg>`;
@@ -65,7 +66,7 @@ const CSS = `
 .w7sa .bbr{display:flex;gap:4u} .w7sa .pc{position:relative;width:36u;height:42u;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2u;color:#5b3a2b;--hh:card #fffaf0 paper 6} .w7sa .pc svg{width:21u;height:21u} .w7sa .pc b{font-size:14u;font-weight:400;display:flex;align-items:center;gap:1u} .w7sa .pc b svg{width:11u;height:11u}
 .w7sa .pc.sel{transform:translateY(-4u);--hh:card #fffaf0 paper 6 | chosen gold 6} .w7sa .pc.no{opacity:.6} .w7sa .pc.no b{color:#c4283f}
 .w7sa .bl{font-size:16u;padding:5u 12u 8u;display:flex;gap:8u;align-items:center;color:#5b3a2b;--hh:strip gold} .w7sa .bl .st{font-size:14u;color:#2c7a2a} .w7sa .bl .st.bad{color:#c4283f} .w7sa .bl.shake{animation:w7sashk .35s}
-.w7sa .bh{font-size:14u;display:flex;align-items:center;--hh-text:bare}
+.w7sa .bh{font-size:14u;display:flex;align-items:center;gap:12u;color:#5b3a2b;padding:3u 12u 6u;--hh:strip gold} .w7sa .bh span{display:flex;align-items:center;gap:3u}
 .w7sa .fl{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:26u;opacity:0;transition:opacity .25s} .w7sa .fl.on{opacity:1} .w7sa .fl{--hh-text:bare}
 @keyframes w7sapop{0%{transform:none}40%{transform:translateY(-4u)}100%{transform:none}}
 @keyframes w7sashk{0%,100%{transform:translateX(0)}25%{transform:translateX(-4u)}75%{transform:translateX(4u)}}
@@ -174,7 +175,7 @@ function build() {
             pc.title = B.mode === 'build' ? (PIECE_LABELS[it.id] || it.label) : it.label;
             row.append(pc);
           });
-          const hint = el('bh'); hint.innerHTML = actionKbd('aim') + ' next piece &nbsp; ' + actionKbd('attack') + ' build &nbsp; ' + actionKbd('crouch') + '+' + actionKbd('attack') + ' take apart';
+          const hint = el('bh'); hint.innerHTML = ['{aim} next piece', '{attack} build', '{crouch}+{attack} take apart'].map((t) => `<span>${glyphText(t, { size: 'inline' })}</span>`).join('');
           bb.append(lab, row, hint);
         });
         set('bFlash', B.flash, (v) => { const l = bb.querySelector('.bl'); if (l && v) { l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake'); } });

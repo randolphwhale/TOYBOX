@@ -2,53 +2,21 @@
 // Shows: the garage panel (6 rows with < value > pickers, paint swatch, locked-kit counters, 4 stat bars with a stock marker and a
 // x1.22 readout, key hints; rows and arrows are clickable), a driving chip (vehicle name, engine, horn / nitro key hints and a
 // nitro gauge), stowed kits, and a short flash line. Hides itself when updates stop (world disposed). No-op without a DOM.
+import { mirror, units } from '../handheld/mirror.js';
 import { hintHTML, actionGlyph, actionKbd } from './menunav.js';
 let inst = null;
 const CSS = `
-.w7ga{position:absolute;inset:0;pointer-events:none;z-index:32;font-family:var(--font,system-ui,sans-serif);color:#fff}
-.w7ga .pn{position:absolute;right:22px;top:50%;transform:translateY(-50%);width:min(380px,44vw);background:linear-gradient(180deg,#232a3a,#161b27);border:4px solid #ffc61a;border-radius:20px;padding:12px 14px 12px;box-shadow:0 7px 0 #0007,0 0 0 3px #0005 inset;display:none;pointer-events:auto}
-.w7ga .pn.on{display:block;animation:w7gain .32s cubic-bezier(.2,1.5,.4,1)}
-.w7ga .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.w7ga .hd b{flex:1;font-weight:900;font-size:19px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w7ga .hd i{font-style:normal;font-weight:900;font-size:11px;background:repeating-linear-gradient(45deg,#ffc61a 0 8px,#1c1d22 8px 16px);color:#fff;text-shadow:0 1px 2px #000;padding:3px 9px;border-radius:6px}
-.w7ga .hd button{pointer-events:auto;border:0;background:#ffffff22;color:#fff;font-weight:900;border-radius:10px;width:28px;height:28px;cursor:pointer}
-.w7ga .rw{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:12px;margin:2px 0;cursor:pointer;border:2px solid transparent}
-.w7ga .rw.sel{background:#ffc61a26;border-color:#ffc61a}
-.w7ga .rw .k{width:66px;font-weight:900;font-size:12px;color:#ffd98a;text-transform:uppercase;letter-spacing:.05em}
-.w7ga .rw .ar{border:0;background:#ffffff1c;color:#fff;font-weight:900;border-radius:8px;width:24px;height:24px;cursor:pointer;font-size:13px;line-height:24px;padding:0}
-.w7ga .rw.sel .ar{background:#ffc61a;color:#1c1d22}
-.w7ga .rw .v{flex:1;text-align:center;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
-.w7ga .rw .v span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w7ga .rw .sw{width:14px;height:14px;border-radius:50%;border:2px solid #fff;flex:none;box-shadow:0 1px 0 #0006}
-.w7ga .rw .n{font-size:10px;color:#fff8;width:44px;text-align:right;font-weight:800}
-.w7ga .rw .lk{font-size:10px;color:#ff9ad0;font-weight:900}
-.w7ga .bl{font-size:11px;color:#cfe3ff;text-align:center;min-height:14px;margin:3px 0 6px;font-weight:700}
-.w7ga .st{background:#0005;border-radius:12px;padding:7px 10px 6px}
-.w7ga .sr{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12px;font-weight:900}
-.w7ga .sr .l{width:92px;color:#e6ecff}
-.w7ga .sr .b{flex:1;height:11px;border-radius:6px;background:#ffffff1a;position:relative;overflow:hidden}
-.w7ga .sr .b i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;transition:width .35s cubic-bezier(.2,1.4,.4,1),background .3s;width:var(--w,50%);background:var(--c,#52d06a)}
-.w7ga .sr .b em{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;left:var(--s,60%);box-shadow:0 0 4px #000}
-.w7ga .sr .x{width:44px;text-align:right;font-variant-numeric:tabular-nums;color:var(--c,#fff)}
-.w7ga .ms{text-align:center;font-weight:900;font-size:12px;color:#ffd23f;min-height:15px;margin-top:5px}
-.w7ga .ht{text-align:center;font-size:11px;color:#fffb;margin-top:5px;font-weight:700}
-.w7ga .ht kbd{display:inline-block;background:#fff;color:#1c1d22;border-radius:5px;padding:0 5px;font-weight:900;font-size:10px;margin:0 2px;box-shadow:0 2px 0 #0006;font-family:inherit}
-.w7ga .ch{position:absolute;right:22px;bottom:70px;background:#161b27e0;border:3px solid #ffc61a;border-radius:14px;padding:6px 11px 7px;display:none;min-width:150px;box-shadow:0 4px 0 #0006}
-.w7ga .ch.on{display:block}
-.w7ga .ch b{display:block;font-weight:900;font-size:13px}
-.w7ga .ch small{display:block;font-size:10px;font-weight:800;color:#ffd98a}
-.w7ga .ch .ng{height:8px;border-radius:5px;background:#ffffff22;margin-top:5px;overflow:hidden;display:none}
-.w7ga .ch .ng.on{display:block}
-.w7ga .ch .ng i{display:block;height:100%;width:var(--f,100%);background:linear-gradient(90deg,#4dfcff,#ff4dd8);border-radius:5px}
-.w7ga .ch .ng.full i{box-shadow:0 0 8px #4dfcff}
-.w7ga .ch .ng.burn i{background:linear-gradient(90deg,#fff,#4dfcff)}
-.w7ga .ch .ks{font-size:10px;font-weight:800;color:#fffa;margin-top:3px}
-.w7ga .ch .ks kbd{background:#fff;color:#1c1d22;border-radius:4px;padding:0 4px;font-weight:900;font-family:inherit}
-.w7ga .hl{position:absolute;right:22px;bottom:70px;font-size:12px;font-weight:900;background:#ffc61acc;color:#1c1d22;border-radius:999px;padding:3px 11px;display:none}
-.w7ga .hl.on{display:block}
-.w7ga .fl{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(20px,3vw,32px);text-shadow:0 3px 0 #0008,0 0 18px #ffc61a;opacity:0;transition:opacity .3s;white-space:nowrap}
-.w7ga .fl.on{opacity:1}
-@keyframes w7gain{0%{transform:translateY(-50%) scale(.6);opacity:0}100%{transform:translateY(-50%) scale(1);opacity:1}}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.w7ga{position:absolute;inset:0;pointer-events:none;z-index:32;color:#fff} .w7ga *{box-sizing:border-box} .w7ga button{border:0;background:none;padding:0;cursor:pointer}
+.w7ga .pn{position:absolute;right:8u;top:50%;transform:translateY(-50%);width:min(276u,60vw);max-height:98vh;color:#5b3a2b;padding:13u 18u 14u;display:none;pointer-events:auto;--hh:sheet orange dots 0} .w7ga .pn.on{display:block}
+.w7ga .hd{display:flex;align-items:center;gap:7u;margin-bottom:6u} .w7ga .hd i{display:none} .w7ga .hd b{flex:1;font-weight:800;font-size:21u;white-space:nowrap;overflow:hidden} .w7ga .hd button{pointer-events:auto;width:24u;height:25u;font-size:15u;padding-bottom:3u;--hh:btn #f3dfb6 7}
+.w7ga .rw{display:flex;align-items:center;gap:5u;padding:3u 5u 6u;margin:3u 0;cursor:pointer;--hh:card #fffaf0 paper 7} .w7ga .rw.sel{--hh:card #ffe8a8 paper 7 | chosen gold 7} .w7ga .rw .k{width:52u;font-size:15u;color:#8f6d5b} .w7ga .rw .ar{width:20u;height:20u;font-size:12u;color:#1f9d90;visibility:hidden} .w7ga .rw.sel .ar{visibility:visible;color:#d1335b}
+.w7ga .rw .v{flex:1;font-size:17u;display:flex;align-items:center;justify-content:center;gap:5u;min-width:0} .w7ga .rw .v span{white-space:nowrap;overflow:hidden} .w7ga .rw .sw{width:15u;height:15u;flex:none;background:none !important;--hh:badge var(--c)} .w7ga .rw .n{font-size:13u;color:#8f6d5b;text-align:right} .w7ga .rw .n .lk{display:none}
+.w7ga .bl{font-size:14u;color:#8f6d5b;text-align:center;min-height:15u;margin:4u 0 5u} .w7ga .st{padding:2u 2u 0} .w7ga .sr{display:flex;align-items:center;gap:7u;margin:4u 0;font-size:15u} .w7ga .sr .l{width:70u} .w7ga .sr .b{flex:1;height:10u;position:relative;--hh:sunk #ecd8ae 5} .w7ga .sr .b i{position:absolute;left:0;top:0;bottom:0;transition:width .35s;width:var(--w,50%);--hh:plain var(--c,leaf) 5} .w7ga .sr .b em{position:absolute;top:-2u;bottom:-2u;width:2u;left:var(--s,60%);--hh:plain #5b3a2b} .w7ga .sr .x{display:none}
+.w7ga .ms{text-align:center;font-size:15u;color:#c4283f;margin-top:4u} .w7ga .ms:empty{display:none} .w7ga .ht{margin-top:6u;font-size:14u}
+.w7ga .ch{position:absolute;right:10u;bottom:10u;display:none;font-size:16u;text-align:right} .w7ga .ch.on{display:block} .w7ga .ch b,.w7ga .ch small{display:none !important} .w7ga .ch .ng{width:110u;height:12u;margin:0 0 5u auto;display:none;--hh:sunk #ecd8ae 6} .w7ga .ch .ng.on{display:block} .w7ga .ch .ng i{display:block;height:100%;width:var(--f,100%);min-width:10u;--hh:plain #45c4e8 6} .w7ga .ch .ng.burn i{--hh:plain gold 6} .w7ga .ch .ks{--hh-text:bare;display:flex;gap:4u;justify-content:flex-end;align-items:center}
+.w7ga .hl{position:absolute;right:10u;bottom:10u;font-size:15u;display:none;--hh-text:bare} .w7ga .hl.on{display:block}
+.w7ga .fl{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-weight:800;font-size:28u;opacity:0;transition:opacity .3s;white-space:nowrap;--hh-text:bare} .w7ga .fl.on{opacity:1}
 `;
 const NOOP = { update() {}, hide() {}, get mounted() { return false; } };
 const hex = (c) => '#' + ((+c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
@@ -57,7 +25,7 @@ const HELD_NAMES = { paint: 'paint', wheels: 'wheels', engine: 'engine' };
 function build() {
   const doc = globalThis.document; if (!doc?.createElement) return null;
   const el = (cls, tag = 'div') => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; };
-  if (!doc.getElementById('w7ga-style')) { const s = el('', 'style'); s.id = 'w7ga-style'; s.textContent = CSS; doc.head?.appendChild(s); }
+  if (!doc.getElementById('w7ga-style')) { const s = el('', 'style'); s.id = 'w7ga-style'; s.textContent = units(CSS); doc.head?.appendChild(s); }
   const root = el('w7ga');
   const pn = el('pn'), hd = el('hd'), title = el('', 'b'), badge = el('', 'i'), xb = el('', 'button');
   badge.textContent = 'GARAGE'; xb.textContent = '✕'; xb.dataset.close = '1'; hd.append(badge, title, xb);
@@ -68,7 +36,7 @@ function build() {
   const ch = el('ch'), chN = el('', 'b'), chE = el('', 'small'), ng = el('ng'), ngI = el('', 'i'), ks = el('ks');
   ng.append(ngI); ch.append(chN, chE, ng, ks);
   const hl = el('hl'), fl = el('fl');
-  root.append(pn, ch, hl, fl);
+  root.append(pn, ch, hl, fl); mirror(root);
   let sys = null;
   pn.addEventListener('click', (ev) => {
     const t = ev.target; if (!sys) return;
@@ -114,7 +82,7 @@ function build() {
             E.r.classList.toggle('sel', i === P.row);
             E.k.textContent = R.label;
             E.v.textContent = '';
-            if (R.key === 'paint') { const sw = el('sw', 'i'); sw.style.background = R.color != null ? hex(R.color) : 'conic-gradient(#e8323c,#ffb020,#7ad83a,#2f7bff,#8a4ad8,#e8323c)'; E.v.append(sw); }
+            if (R.key === 'paint') { const sw = el('sw', 'i'); sw.style.setProperty('--c', R.color != null ? hex(R.color) : '#fffaf0'); E.v.append(sw); }
             const s = el('', 'span'); s.textContent = R.value; E.v.append(s);
             E.n.textContent = '';
             const c = el('', 'span'); c.textContent = `${R.idx + 1}/${R.count}`; E.n.append(c);

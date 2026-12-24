@@ -43,7 +43,7 @@ export function widgetHTML(type, s, read, o = {}) {
     case 'md_hud_bar': {
       const v = read(s.var || 'CoreHP'); const max = Math.max(1, s.maxVar ? read(s.maxVar) || +s.max || 1 : +s.max || 1); const f = Math.max(0, Math.min(1, v / max));
       const c = f < 0.3 ? '#ff5d73' : col;
-      return { cls: 'bar', key: v + '|' + max, html: `${lb || s.icon ? `<span class="lb">${s.icon ? mdIconSVG(s.icon, 12, col) + ' ' : ''}${esc(s.label || '')}</span>` : ''}<span class="track"><i style="width:${(f * 100).toFixed(1)}%;background:${c}"></i></span><span class="v">${fmtN(v)} / ${fmtN(max)}</span>` };
+      return { cls: 'bar', key: v + '|' + max, html: `${lb || s.icon ? `<span class="lb">${s.icon ? mdIconSVG(s.icon, 12, col) + ' ' : ''}${esc(s.label || '')}</span>` : ''}<span class="track"><i style="width:${(f * 100).toFixed(1)}%;--c:${c};background:${c}"></i></span><span class="v">${fmtN(v)} / ${fmtN(max)}</span>` };
     }
     case 'md_hud_icon_row': {
       const v = Math.max(0, Math.round(read(s.var || 'Lives'))); const max = Math.max(1, Math.min(12, Math.round(+s.max || 3)));
