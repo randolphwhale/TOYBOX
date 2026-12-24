@@ -39,6 +39,23 @@ function shell(pressed) {
   const n = g.attributes.normal, last = prev; for (let j = 0; j < W; j++) { const s = V3().fromBufferAttribute(n, 1 + j).add(V3().fromBufferAttribute(n, last + j)).normalize(); n.setXYZ(1 + j, s.x, s.y, s.z); n.setXYZ(last + j, s.x, s.y, s.z); }
   return g;
 }
+// The locks of the fringe stand off his forehead. This fills the space behind them down to the skin, so that nothing shows through from below or from
+// the side. It keeps just behind their lower edges, so from the front the fringe looks the same. [x, their lower edge, how far forward they are there]
+const BEHIND = [
+  [-0.285, 0.15, 0.275], [-0.26, 0.141, 0.303], [-0.23, 0.146, 0.322], [-0.2, 0.159, 0.336], [-0.17, 0.174, 0.345], [-0.14, 0.174, 0.366], [-0.1, 0.173, 0.376], [-0.05, 0.173, 0.383],
+  [0, 0.182, 0.386], [0.05, 0.192, 0.384], [0.1, 0.194, 0.372], [0.15, 0.196, 0.35], [0.18, 0.2, 0.33], [0.2, 0.198, 0.304], [0.22, 0.192, 0.29], [0.24, 0.18, 0.28], [0.265, 0.165, 0.266], [0.295, 0.165, 0.235],
+];
+function behindFringe() {
+  const pos = [], idx = [], W = 5, skin = (x, y) => R[2] * Math.sqrt(Math.max(0.02, 1 - (x / R[0]) ** 2 - (y / R[1]) ** 2));
+  const column = (x, y, z) => { // from the skin forward to the locks' lower edge, then up behind them and back into the hair
+    for (const [dy, k] of [[0.045, -0.04], [0.014, 1], [0.04, 0.88], [0.08, 0.6], [0.12, -0.1]]) { const w = R[0] * Math.sqrt(0.88 - ((y + dy) / R[1]) ** 2), u = Math.max(-w, Math.min(w, x)), s = skin(u, y + dy); pos.push(u, y + dy, s + (Math.max(z, s + 0.004) - s) * k - (k < 0 ? 0.012 : 0)); }
+  };
+  const [first, last] = [BEHIND[0], BEHIND[BEHIND.length - 1]];
+  for (const [x, y, z] of [[first[0] - 0.004, first[1] + 0.03, 0], ...BEHIND, [last[0] + 0.004, last[1] + 0.03, 0]]) column(x, y, z);
+  for (let i = 0; i < pos.length / 3 / W - 1; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j, b = a + W; idx.push(a, b, b + 1, a, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
 export function hairParts(lock) { // lock(points, width, thickness) comes from the caller, which has its own level of detail
   const L = (part, w, th, ...p) => ({ part, geo: lock(p.map((c) => V3(...c)), w, th) });
   return [{ part: 'loose', geo: shell(false) }, { part: 'pressed', geo: shell(true) },
@@ -46,6 +63,7 @@ export function hairParts(lock) { // lock(points, width, thickness) comes from t
     L('fringe', 0.12, 0.05, [0.17, 0.33, 0.19], [0.06, 0.275, 0.33], [-0.14, 0.17, 0.375]),
     L('fringe', 0.1, 0.045, [0.05, 0.345, 0.19], [-0.12, 0.27, 0.315], [-0.285, 0.13, 0.3]),
     L('fringe', 0.09, 0.045, [0.14, 0.34, 0.17], [0.235, 0.265, 0.265], [0.305, 0.13, 0.275]),
+    { part: 'fringe', geo: behindFringe() },
     // a small tuft at the crown, falling the same way as the fringe
     L('top', 0.105, 0.07, [0.09, 0.32, 0.07], [0.045, 0.425, -0.02], [-0.07, 0.47, -0.17]),
   ];
