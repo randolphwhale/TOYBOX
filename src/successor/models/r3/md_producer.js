@@ -1,8 +1,9 @@
 import { Model, M, THREE, V3, TAU, mix, clamp, sstep, lathe, tube, picture, tint, smooth } from '../worldkit.js';
 import { plank, wood, iron, PINE } from './_scenery_craft.js';
+import { grow, mound, rows } from './_scenery_bush.js';
 // One family: a flat ring, a plank bench with the finished goods and one progress bar, and behind it one big thing that makes them.
 // The game drives it with setStock(group, stock, progress, pop). Nodes: 'item0'..'item11' (goods on the bench), 'next' (the one being made), 'fill' (progress bar, scale.x 0..1).
-const WOOD = PINE, LID = 0xa35f34, STONE = 0x98a0bd, STRAW = 0xf8c65a, IRON = 0x5a6683, SOIL = 0x8a5634, LEAF = 0x48ba42, CAP = 0x8fdc3c; // main colours; every other shade comes from these or from the product colour
+const WOOD = PINE, LID = 0xa35f34, STONE = 0x98a0bd, STRAW = 0xf8c65a, IRON = 0x5a6683, SOIL = 0x8a5634, CAP = 0x8fdc3c; // main colours; every other shade comes from these or from the product colour
 const PRODUCT = { bush: 0xe8264f, hive: 0xffb00a, mine: 0x1a7cf0, crate: 0x3a7bea }, NAMED = { berry: 0xe8264f, honey: 0xffb00a, gem: 0x1a7cf0, grape: 0x9a63e0 };
 const LOOKS = Object.keys(PRODUCT), DARK = 0xb5846a, CZ = -0.42; // DARK: tone of the frame timber; CZ: where the centrepiece stands
 const setup = (o = {}) => { const look = LOOKS.includes(o.look) ? o.look : 'bush', cap = clamp(Math.round(o.cap ?? 6), 1, 12); return { look, cap, stock: clamp(Math.round(o.stock ?? Math.ceil(cap / 2)), 0, cap), progress: clamp(o.progress ?? 0.55), pc: new THREE.Color(o.color ? NAMED[o.color] ?? o.color : PRODUCT[look]).getHex() }; };
@@ -13,10 +14,6 @@ const straw = () => picture('md_producer_straw', 128, 64, (g, w, h) => {
   const q = g.createLinearGradient(0, 0, 0, h); for (const [t, c] of [[0, '#d99a60'], [0.2, '#ffffff'], [0.6, '#fff4e2'], [1, '#b97a4c']]) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(0, 0, w, h);
   g.strokeStyle = 'rgba(150,84,34,0.42)'; g.lineWidth = 5; g.beginPath(); g.moveTo(w * 0.4, h + 4); g.quadraticCurveTo(w * 0.44, h * 0.45, w * 0.6, -4); g.stroke();
 });
-const leafy = () => picture('md_producer_leaf', 256, 256, (g, w, h) => { // a few big soft leaf shapes, tone on tone, as on the approved trees
-  g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 18; i++) { const row = (i / 3) | 0, y = (row + 0.5) * h / 6; for (const k of [0, w]) { const x = (i % 3 + (row % 2) * 0.5 + 0.25) * w / 3 - k; g.fillStyle = i % 2 ? '#ffffff' : '#e6e6e6'; g.beginPath(); g.moveTo(x - 27, y - 9); g.quadraticCurveTo(x, y - 22, x + 27, y - 9); g.quadraticCurveTo(x + 18, y + 14, x, y + 21); g.quadraticCurveTo(x - 18, y + 14, x - 27, y - 9); g.fill(); } }
-}, { repeat: true });
 const PLAIN = () => M(0xffffff, { side: THREE.DoubleSide, rim: 0.12 }), SHINY = (pc, look) => (look === 'crate' ? M(0xffffff, { rim: 0.12 }) : M(0xffffff, { kind: 'gloss', reflect: 0.02, emissive: pc, glow: 0.12 }));
 const add = (m, g, c, o = {}) => m.add(g, PLAIN(), { tone: c, ...o });
 const soup = (P, C) => { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(P, 3)); g.setAttribute('uv', new F(new Float32Array(P.length / 3 * 2), 2)); if (C) g.setAttribute('color', new F(C, 3)); g.computeVertexNormals(); return g; };
@@ -73,12 +70,12 @@ function base(m, cap, pc) {
 const BH = 0.8, PH = 0.339, LIFT = 0.36, HT = 0.42; // press: height of its bed, height of a pressed parcel, travel of the plate. HT: top of the hive's stand
 const LOOK = {
   bush(m, pc) { // a berry bush in a planter of four boards
-    const W = wood(WOOD), H = 0.44, X = 0.78, Z = 0.62;
+    const W = wood(WOOD), H = 0.44, X = 1.06, Z = 0.62;
     for (const s of [-1, 1]) { m.add(plank(X * 2, H, 0.1, { axis: 'x', seed: 2 + s, col: 1 + s }), W, { p: [0, H / 2, CZ + s * (Z - 0.05)] }); m.add(plank(Z * 2 - 0.2, H - 0.04, 0.1, { axis: 'x', seed: 6 + s, col: 0 }), W, { p: [s * (X - 0.09), H / 2 - 0.02, CZ], r: [0, Math.PI / 2, 0], tone: DARK }); }
     add(m, new THREE.PlaneGeometry(X * 2 - 0.2, Z * 2 - 0.1).rotateX(-Math.PI / 2), SOIL, { p: [0, H - 0.09, CZ] });
     const c = m.node('crown', [0, H - 0.1, CZ]);
-    m.add(foliage(), M(0xffffff, { tex: leafy(), emissive: LEAF, glow: 0.1, rim: 0.12 }), { in: c, ao: false });
-    const g = goodsGeo('bush', pc); for (const [a, e, s] of BERRIES) m.add(g, SHINY(pc), { in: c, ...hang(a, e, s), s, ao: false });
+    grow(m, c, BUSH);
+    const g = goodsGeo('bush', pc); for (const [i, down, round, s] of BERRIES) m.add(g, SHINY(pc), { in: c, ...hang(i, down, round, s), s, ao: false });
   },
   hive(m) { // a straw skep on a plank stand
     const W = wood(WOOD), z0 = CZ, n = 5, h = 0.3, A = M(0xffffff, { tex: straw(), side: THREE.DoubleSide, rim: 0.12 }), R = (t) => 0.8 * Math.pow(1 - Math.pow(t, 2.4), 0.5);
@@ -111,37 +108,18 @@ const LOOK = {
     add(m, plank(1.15, 0.13, 0.13, { axis: 'x', bevel: 0.03 }), pc, { in: s, p: [0, 0.92, 0], ao: false });
   },
 };
-// The bush is one closed skin round a few big soft balls melted together: [x, y, z, radius], in metres from the soil up. Seen from HEART every point of it is in plain view, so the skin is a ball pushed out until it meets them.
-const LOBES = [[0.06, 1.04, -0.12, 0.55], [-0.5, 0.56, 0.08, 0.46], [0.54, 0.62, 0.02, 0.47], [0.02, 0.5, 0.36, 0.43], [-0.04, 0.5, -0.44, 0.44]], HEART = V3(0, 0.55, 0), MELT = 0.03;
-const RAMP = [tint(LEAF, -0.16, 0.02, 0.025), tint(LEAF, -0.04, 0, 0.01), tint(LEAF, 0.05, 0.02, -0.012), tint(LEAF, 0.15, 0.1, -0.04)].map((c) => new THREE.Color(c));
-const sunny = (k) => { const q = clamp(k) * 2.999, i = q | 0; return RAMP[i].clone().lerp(RAMP[i + 1], q - i); };
-const ball = (p, [x, y, z, r], i) => { const X = p.x - x, Y = p.y - y, Z = p.z - z, q = Math.hypot(X, Z), d = Math.hypot(q, Y), belly = (1 - sstep(-0.1, 0.75, Y / r)) * sstep(0.3, 0.8, q / r); return d - r * (1 + 0.075 * belly * Math.cos(Math.atan2(X, Z) * 7 + i * 1.9)); }; // seven soft folds round its lower half, like the approved trees
-const away = (p) => -MELT * Math.log(LOBES.reduce((a, l, i) => a + Math.exp(-ball(p, l, i) / MELT), 0)); // distance to the melted balls
-function skinAt(dir) { // where the skin lies in a direction from the heart; low down it draws in, to stand inside the planter
-  const p = V3(); let t = 2; for (let i = 0; i < 60; i++) { p.copy(HEART).addScaledVector(dir, t); const d = away(p); if (d < 0.0005) break; t -= d * 0.7; }
-  const w = Math.pow((p.x / 0.6) ** 4 + (p.z / 0.48) ** 4, 0.25), room = 1 + 2.2 * Math.max(0, p.y - 0.12) ** 0.8, k = Math.min(1, room / w); p.x *= k; p.z *= k; p.y = Math.max(-0.05, p.y); return p;
-}
-const outward = (p) => { const e = 0.01, q = V3(); return V3(...['x', 'y', 'z'].map((k) => { q.copy(p); q[k] += e; const a = away(q); q[k] -= 2 * e; return a - away(q); })).normalize(); };
-let FOLIAGE = null; // made once, shared by every bush
-function foliage() {
-  if (FOLIAGE) return FOLIAGE;
-  const seen = new Map(), g = new THREE.IcosahedronGeometry(1, 11), p = g.attributes.position, v = V3(), C = []; g.deleteAttribute('uv');
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const key = v.toArray().map((x) => Math.round(x * 1e4)).join(); let q = seen.get(key);
-    if (!q) { const at = skinAt(v), n = outward(at), d = LOBES.map((l, k) => ball(at, l, k)).sort((a, b) => a - b), open = sstep(0, 0.16, d[1] - d[0]); // open: 0 in the valley between two balls
-      seen.set(key, q = { at: at.toArray(), c: sunny((0.46 + 0.32 * n.y + 0.28 * (at.y - 0.6)) * mix(0.45, 1, open)).toArray() }); }
-    p.setXYZ(i, ...q.at); C.push(...q.c); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return (FOLIAGE = smooth(g, -1));
-}
-// where a berry of size s sits: found from the heart in the direction (a round, e up). Half of it is in the leaves, and it leans out so the cap shows.
-function hang(a, e, s = 1) { const p = skinAt(V3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e))), n = outward(p), turn = Math.atan2(n.x, n.z), lean = 0.6, mid = 0.16 * s; p.addScaledVector(n, -0.01 * s); return { p: [p.x - Math.sin(turn) * Math.sin(lean) * mid, p.y - Math.cos(lean) * mid, p.z - Math.cos(turn) * Math.sin(lean) * mid], r: [lean, turn, 0] }; }
-const BERRIES = [[0.5, 0.95, 1.5], [-1.25, 0.05, 1.5], [1.2, 0.12, 1.5], [2.9, 0.75, 1.5]], NEXTB = [0, -0.02];
+// The bush is the meadow bush in a planter: a big mound in the middle and a smaller one at each side, in metres from the soil up.
+const BUSH = [{ at: [0, 0.46, 0], r: [0.6, 0.74, 0.54], rows: rows(6, 0, 6) }, { at: [-0.61, 0.26, 0], r: [0.38, 0.45, 0.4], rows: rows(6, 0.25) }, { at: [0.61, 0.26, 0], r: [0.38, 0.45, 0.4], rows: rows(6, -0.25) }], MOUNDS = BUSH.map(mound);
+// A berry hangs out from under the leaf tips: [mound, degrees down from the top, degrees round it (0 front), size]. It leans out so the cap shows.
+const BERRIES = [[0, 60, 30, 1.4], [1, 62, -15, 1.4], [2, 62, 15, 1.4], [0, 70, 210, 1.4]], NEXTB = [0, 88, -30];
+function hang(i, down, round, s = 1) { const D = Math.PI / 180, p = MOUNDS[i].on(down * D, round * D, 0.1), turn = round * D, lean = 0.5, mid = 0.16 * s; return { p: [p.x - Math.sin(turn) * Math.sin(lean) * mid, p.y - Math.cos(lean) * mid, p.z - Math.cos(turn) * Math.sin(lean) * mid], r: [lean, turn, 0] }; }
 const CRYSTALS = [[0.04, 0.3, -0.12, 1.65, 0.31, 0.04, -0.05, 0.2], [-0.4, 0.3, 0.02, 1.12, 0.23, 0.42, 0.05, 0.6], [0.46, 0.3, 0, 0.98, 0.21, -0.5, 0.08, 0.1], [-0.33, 0.3, -0.31, 0.8, 0.15, 0.15, 0, 0.5]]; // x, y, z, height, half width, leans, turn
 
 // ------------------------------------------------------------------ what the game drives
 // Where the item being made is at progress q (0..1): it grows on the bush, beside the hive's door, on the boulder, or is pressed. s size, y its extra height.
 const press = (q) => LIFT * (1 - sstep(0.25, 0.62, q) + sstep(0.7, 0.88, q)); // how far the plate is above a pressed parcel
 function making(look, q) {
-  if (look === 'bush') { const s = Math.max(0.001, sstep(0, 1, q) * 1.5), { p, r } = hang(...NEXTB, s); return { p: [p[0], 0.34 + p[1], CZ + p[2]], r: r[0], s }; }
+  if (look === 'bush') { const s = Math.max(0.001, sstep(0, 1, q) * 1.4), { p, r } = hang(...NEXTB, s); return { p: [p[0], 0.34 + p[1], CZ + p[2]], r: r[0], s }; }
   if (look === 'hive') return { p: [0.72, HT, CZ + 0.74], r: 0, s: sstep(0, 0.9, q) * 1.3 };
   if (look === 'mine') return { p: [0.02, 0.5, CZ + 0.38], r: 0.15, s: sstep(0, 1, q) * 1.45 };
   return { p: [0, BH, CZ], r: 0, s: 1.4 * mix(0.3, 1, sstep(0, 0.22, q)), y: q < 0.62 ? Math.min(1.3, (PH + press(q)) / PH) : 1 }; // a loose parcel stands higher, and the plate squeezes it to size
@@ -180,12 +158,12 @@ export default {
   build, animate,
   variants: [{ label: 'Berry bush', opts: { look: 'bush', stock: 4, progress: 0.6 } }, { label: 'Beehive', opts: { look: 'hive', stock: 3, progress: 0.45 } }, { label: 'Gem rock', opts: { look: 'mine', stock: 4, progress: 0.7 } }, { label: 'Workshop press', opts: { look: 'crate', stock: 3, progress: 0.4 } }, { label: 'Bush, empty', opts: { look: 'bush', stock: 0, progress: 0.1 } }, { label: 'Bush, full, holds 12', opts: { look: 'bush', cap: 12, stock: 12, progress: 1 } }],
   hitbox: (opts = {}) => { const { look, cap } = setup(opts), b = benchOf(cap); return [box([b.w, TOP, b.d], [0, 0, b.z], 'goods bench'),
-    ...{ bush: [box([1.56, 0.44, 1.24], [0, 0, CZ], 'planter'), cyl(0.92, 0.8, [0, 0.44, CZ], 'bush'), cyl(0.55, 0.68, [0.06, 1.24, CZ - 0.12], 'top of the bush')],
+    ...{ bush: [box([2.12, 0.44, 1.24], [0, 0, CZ], 'planter')],
       hive: [box([1.8, HT, 1.84], [0, 0, CZ + 0.05], 'stand'), cyl(0.82, 0.95, [0, HT, CZ], 'hive'), cyl(0.55, 0.5, [0, HT + 0.95, CZ], 'top of the hive')],
       mine: [box([1.8, 0.62, 1.5], [0, 0, CZ], 'boulder'), cyl(0.32, 1.2, [0.04, 0.62, CZ - 0.12], 'tall crystal')],
       crate: [box([1.84, BH, 1.08], [0, 0, CZ], 'bed'), ...[-1, 1].map((s) => box([0.2, 1, 0.36], [s * 0.76, BH, CZ], 'post')), box([1.9, 0.3, 0.42], [0, 1.8, CZ], 'beam')] }[look],
     { type: 'cylinder', size: [1.9, 2], pos: [0, 0, 0], sensor: true, note: 'step inside the ring to collect' }]; },
-  blurb: 'A stand that makes berries, honey, gems or parcels by itself and lines them up on a bench until you collect them. Simpler now: one big round bush, hive, crystal rock or press, a plain plank bench with well spaced goods, one progress bar and a flat ring.',
-  notes: 'One family of four: a berry bush in a planter, a straw beehive, big crystals growing out of a boulder, and a screw press that squeezes parcels. The bench is as long as the goods it can hold, so when it is covered it is full, and the bar under its edge shows when the next one is due. Walk inside the ring to collect everything. The centrepiece and the bench are solid; the goods, the bee, the leaning crystals and the press handle are walk-through.',
+  blurb: 'A stand that makes berries, honey, gems or parcels by itself and lines them up on a bench until you collect them. Simpler now: a three-part bush like the meadow one, a hive, crystal rock or press, a plain plank bench with well spaced goods, one progress bar and a flat ring.',
+  notes: 'One family of four: a berry bush in a planter, a straw beehive, big crystals growing out of a boulder, and a screw press that squeezes parcels. The bench is as long as the goods it can hold, so when it is covered it is full, and the bar under its edge shows when the next one is due. Walk inside the ring to collect everything. The centrepiece and the bench are solid; the bush leaves, the goods, the bee, the leaning crystals and the press handle are walk-through.',
   palette: [{ key: 'product', label: 'Product', design: '#e8264f' }, { key: 'wood', label: 'Wood', design: '#dea75f' }, { key: 'stone', label: 'Stone', design: '#98a0bd' }, { key: 'straw', label: 'Straw', design: '#f8c65a' }],
 };
