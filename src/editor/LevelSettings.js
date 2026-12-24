@@ -30,7 +30,7 @@ import { h } from './dom.js';
 import { hex, glyph } from './Palette.js';
 import { DEATH_RULES, deathRule, matchLike } from '../play/deathRule.js';
 import { MUTATORS as RT_MUTATORS } from '../systems/mutators.js';
-import { HEROES, PASSIVES, getHero, loadHeroData } from '../systems/heroes.js';
+import { HEROES, PASSIVES, getHero, loadHeroData, DEFAULT_HERO } from '../systems/heroes.js';
 // V2-08: Lad's moves (level.ext.player), level goal picker, and the way into the Game Board
 import { MOVE_NAMES } from '../play/player/states.js';
 import { JUMPS, measureJumps, movesetOf, lockedBy } from '../play/player/moveset.js';
@@ -134,10 +134,10 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   const weapons = sliceList('weapon', list(API.allWeapons)); const spells = sliceList('spell', list(API.allSpells));
   const hero = [];
   // W7-09 Hero Roster: starting hero ('' = the player's saved pick), hero kit toggle, Costume Workshop
-  const curHero = getHero(st.hero) ? st.hero : '';
+  const curHero = getHero(st.hero)?.id || '';
   const heroSel = scopedSelect(ed, lvl, 'hero', [['', heroUnset()], ...HEROES.filter((x) => x.id === curHero || inSlice('hero', x.id)).map((x) => [x.id, `${x.name} \u00b7 ${PASSIVES[x.passive]?.label || 'Classic'}`])], 'Starting hero');
   hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('star', 14) + 'Starting hero' }), heroSel));
-  { const hr = getHero(curHero) || getHero(loadHeroData().hero) || getHero('lad'); const pa = PASSIVES[hr?.passive] || PASSIVES.none;
+  { const hr = getHero(curHero) || getHero(loadHeroData().hero) || getHero(DEFAULT_HERO); const pa = PASSIVES[hr?.passive] || PASSIVES.none;
     hero.push(h('p', { class: 'tb-row-note' }, curHero ? `${hr.name}: ${pa.label} (${pa.text}).` : openGame() && !openGame().options?.playerChanges ? 'Players start as Lad and can swap at Hero Pedestals. The game\u2019s own page can set a hero for every level, or let players bring theirs.' : `Players start as their saved hero (yours: ${hr.name}, ${pa.label}). Lad has the classic feel; swap heroes in play at Hero Pedestals.`)); }
   hero.push(own('heroKit', row('Hero kit', ui.controlBool(st.heroKit !== false, (v) => set({ heroKit: v }, v ? 'Hero kit on' : 'Hero kit off')))));
   hero.push(h('button', { class: 'tb-act primary', style: { width: '100%', marginTop: '6px' }, 'data-tip': 'Lad\u2019s wardrobe', 'data-sub': 'What he wears, outfits with weapons and spells, and when he can change', html: icon('costume', 15) + ' Lad\u2019s wardrobe\u2026', onclick: () => openWardrobeMenu(ed, { scope: 'level' }) }), h('p', { class: 'tb-row-note' }, wardrobeSummary(lvl)));

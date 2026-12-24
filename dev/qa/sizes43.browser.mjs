@@ -47,7 +47,7 @@ try {
   assert.deepEqual(await pg.evaluate(() => { const p = app.editor.placePart(); return [p.scale[0], p.props.$size]; }), [1.6, 'l']); await press('m'); assert.equal(await pg.evaluate(() => '$size' in app.editor.placePart().props), false);
   await pg.evaluate(() => app.editor.setTool('select'));
   // scenery keeps its slider
-  await sel('t'); assert.equal(await pg.evaluate(() => !!app.editor.ui.propsScroll.querySelector('[data-size]')), false);
+  await sel('t'); assert.equal(await pg.evaluate(() => !!app.editor.ui.propsScroll.querySelector('button[data-size]')), false);
 
   // Existence
   await open('existence'); let tx = await text(); assert.match(tx, /Existence/); assert.match(tx, /Starts hidden/); assert.doesNotMatch(tx, /Visibility/); await show('existence'); await shot('existence');

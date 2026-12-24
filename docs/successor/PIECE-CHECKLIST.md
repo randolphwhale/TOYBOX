@@ -19,6 +19,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It has one clear reason to exist. A variation of an existing piece is an option on that piece, not a second piece. [by eye]
 - [ ] It lives in a **toyset** (`src/toypacks/`; the code folder keeps its older name). Nothing in the engine refers to it by id where a role or trait would do. [by eye]
 - [ ] Legacy and successor stay strictly apart. Legacy pieces, styles and options appear only with "Show legacy library" on. Old ids stay registered so old levels load. [check: v2_palette, by eye]
+- [ ] **A remake never overwrites the legacy piece.** The remake gets a new id. The old id keeps its Build 42 model and size, in the legacy library and in legacy levels. Put only the new id in a toyset, and add one row to `SPLITS` in `src/systems/pieceEra.js`, which moves successor levels to the new id. *(w: "the legacy version of the bush stays in the game as separate thing")* [check: legacyModels, trees]
 - [ ] An option only legacy looks need gets `legacy: true` on its prop, and shows only with the legacy library on. *(ours)* [by eye]
 - [ ] If it replaces a legacy piece, list everything the old one could do, and keep all of it unless w said to drop it. [by eye]
 
@@ -69,6 +70,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] With the default palette the piece looks exactly as it did before the palette existed. [by eye]
 - [ ] Colours are circles on the flat painter's palette in Appearance, for every piece. Only named colours show their name beside the circle. [check: paintPalette, by eye]
 - [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each (`def.appearanceOptions`), not a dropdown. [check: looks]
+- [ ] Every option has been looked at together with every other, at extreme sizes and in black, white and clashing colours: run `node dev/remodel/combos.mjs <id>`, open every sheet, fix what looks wrong, record it with `combos.test.mjs --looked`, and attach the sheets when asking w for approval. *(w: "You need to catch these things")* [check: combos, by eye]
 
 ## 4. Solidity and bounce
 
@@ -104,6 +106,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] While a piece is a planet (its gravity fields have not been uncoupled), placing other pieces on it works the same as on a planetoid. *(planned)* [by eye]
 - [ ] If Lad can ride it, drive it round a planet: he boards on every side, tilts with it, and the camera stays outside. *(ours)* [by eye]
 - [ ] Anything that changes gravity is checked in first person too. The view turns at the Gravity turns speed and never flips. *(ours)* [check: gravityRules, by eye]
+- [ ] Anything the hero can ride: getting off it on a planet's side leaves him standing on the planet, still or moving. *(ours, from w getting stuck inside one)* [check: hopOff]
 
 ## 6. Size and names
 
@@ -112,6 +115,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Decide whether small or large needs its own behaviour or look. If so, it goes in `def.sizes`. [by eye]
 - [ ] Where height matters by itself, as on a tree, it can be set apart from the size. *(w said this of trees)* [check: trees]
 - [ ] Land, terrain, decoration and the like keep a free size slider. [check: sizes]
+- [ ] The hero is called **Lad** in text, code and file names. Late branches: merge successor, then run `node dev/qa/successor/heroName.mjs --fix`. [check: heroName]
 
 ## 7. Settings
 
@@ -137,6 +141,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. [check: settingsBrowser]
 - [ ] A display Lad needs is never hidden completely; it stays on screen or shows only when it matters. A new system with a display says in `src/game/systemsList.js` what needs it (`need`) or why nothing can (`free`), and when it matters (`matters`, `watch`). Add a level to `NEEDS` in `displays.test.mjs`. [check: displays]
 - [ ] The system a piece needs, and every new display, has a row in `src/game/systemsList.js`. Switched off, the piece stays as scenery. *(ours)* [check: systems, works, by eye]
+- [ ] Something to find always comes with a way to use it: if a setting would hide that way, it gives way and the editor says so. *(ours)* [check: wardrobe]
 - [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Lad can press E to sit, and whether a bed can be slept in is a setting. [check: furniture]
 - [ ] If Lad could sit, lie or read on it, it says so with `seat`, `bed` or `books`, not special code. Look at him using it from the side. *(ours)* [check: furniture, by eye]
 - [ ] If Lad can carry it, check it small and large: both mittens touch it, it stays out of his face and never goes into a wall. Long round things lie across his chest. *(ours)* [check: carry, by eye]

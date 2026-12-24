@@ -19,6 +19,7 @@ import { getWeapon, getSpell, allWeapons, allSpells, getCostume } from './api.js
 import { heroUI, openWorkshop as openWorkshopUI } from '../ui/hud/workshop.js';
 import { HERO_MOVES } from '../play/player/heromoves.js';
 import { glyphText } from '../input/glyphs.js';
+import { CLASSIC_HERO, heroIdNow } from '../core/heroIds.js';
 import { rewindKeep } from '../play/rewindOrder.js';
 
 export const STORE_KEY = 'toybox.hero.v1';
@@ -99,8 +100,8 @@ export const HEROES = [
     { gear: [], spells: ['gust'], fallbackGear: ['base_umbrella'] }, ['Tailwind!', 'Clear skies!', 'Up, up, and steady!'], 'Steers through gusts like reading a map.'),
 ];
 export const HERO_BY_ID = Object.fromEntries(HEROES.map((h) => [h.id, h]));
-export const getHero = (id) => HERO_BY_ID[id] || null;
-export const DEFAULT_HERO = 'lad';
+export const getHero = (id) => HERO_BY_ID[heroIdNow(id)] || null;
+export const DEFAULT_HERO = CLASSIC_HERO;
 export const heroMove = (hero) => (hero && HERO_MOVES[hero.id || hero]) || null;
 export function heroMoveText(hero, html = false) { const m = heroMove(hero); if (!m) return ''; try { return glyphText(m.text, { html }); } catch (e) { return m.text.replace(/\{(\w+)\}/g, '$1'); } }
 
@@ -130,7 +131,7 @@ export function loadHeroData() {
   try {
     const raw = globalThis.localStorage?.getItem(STORE_KEY); if (!raw) return out;
     const d = JSON.parse(raw); if (!d || typeof d !== 'object') return out;
-    if (HERO_BY_ID[d.hero]) out.hero = d.hero;
+    out.hero = getHero(d.hero)?.id || null;
     out.outfit = cleanOutfit(d.outfit);
   } catch (e) {}
   return out;
@@ -199,7 +200,7 @@ export function createHeroes(ctx) {
       try { m.setHeroLook(S.hero?.look || null); m.setOutfit(resolveOutfit(data.outfit)); } catch (e) { console.error('[heroes] look', e); }
     },
     set(id, { swap = false, quiet = false } = {}) {
-      const hero = HERO_BY_ID[id] || HERO_BY_ID[DEFAULT_HERO];
+      const hero = getHero(id) || HERO_BY_ID[DEFAULT_HERO];
       const prev = S.hero; S.hero = hero;
       S.applyLook();
       // passive: movement multipliers through ctx.effects (none for Lad)
@@ -304,8 +305,8 @@ export function createHeroes(ctx) {
     },
   };
   // a level's own hero, then (in a game) the pedestal pick, then the game's hero, then Lad
-  const swapped = madeHero && (!st.hero || st.hero === ctx.level.ext?.gameSettings?.hero) ? ctx.save.data.hero : null;
-  const start = HERO_BY_ID[swapped] ? swapped : HERO_BY_ID[st.hero] ? st.hero : (!madeHero && data.hero) || DEFAULT_HERO;
+  const swapped = madeHero && (!st.hero || heroIdNow(st.hero) === heroIdNow(ctx.level.ext?.gameSettings?.hero)) ? ctx.save.data.hero : null;
+  const start = getHero(swapped)?.id || getHero(st.hero)?.id || (!madeHero && data.hero) || DEFAULT_HERO;
   S.set(start, { quiet: start === DEFAULT_HERO });
   ctx.rewind?.add({ name: 'heroes', roots: [pulled], get: () => [scanT, given, prompt, promptT, offer, lastBest], set: (v) => { [scanT, given, prompt, promptT, offer, lastBest] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;

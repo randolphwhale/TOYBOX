@@ -23,6 +23,7 @@ import { matchesSchedule } from '../../systems/calendar.js';
 //   rpg.incoming(amount, sourceLevel) -> HP lost, rpg.enemyLevel(e) -> {lvl, rank} | null, rpg.giveXp(n, why), rpg.addItem(id, n),
 //   rpg.count(id), rpg.takeItem(id, n), rpg.useItem(id), rpg.giveGear(inst), rpg.equip(uid), rpg.startQuest(id), rpg.questState(id),
 //   rpg.openBook(tab), rpg.onChange(fn) -> off. Events: ctx.events 'rpg' {kind: 'xp'|'level'|'item'|'quest'|'equip'|'skill'|'party', ...}.
+import { CLASSIC_HERO, heroIdNow, renameSkills } from '../../core/heroIds.js';
 import { clothesName } from '../../play/player/ladwear.js';
 import * as THREE from 'three';
 import { STAT_IDS, STATS, BASE_STAT, LEVEL_CAP, POINTS_PER_LEVEL, SKILL_POINTS_PER_LEVEL, HP_PER_HEART, xpToNext, enemyHpMul, enemyDmgMul, killXp,
@@ -72,6 +73,7 @@ export function createRpg(ctx, world) {
   if (!sd.rpg || sd.rpg.v !== 1) sd.rpg = freshState(cfg);
   const S = sd.rpg;
   for (const k of Object.keys(freshState())) if (S[k] === undefined) S[k] = freshState()[k];
+  renameSkills(S.skills); // a save from when the hero had another name
   const levelKey = ctx.gameInfo?.levelId || level.name || 'level';
   const rng = ctx.rng?.fork ? ctx.rng.fork('rpg') : Math.random;
   const R = { // runtime only
@@ -88,7 +90,7 @@ export function createRpg(ctx, world) {
   const statLabel = (s) => (cfg.statNames && cfg.statNames[s]) || STATS[s].label;
 
   // ------------------------------------------------------------------ stats and modifiers
-  function heroId() { return ctx.heroes?.hero?.id || ctx.settings?.hero || 'lad'; }
+  function heroId() { return ctx.heroes?.hero?.id || heroIdNow(ctx.settings?.hero) || CLASSIC_HERO; }
   // what he wears (hat, outfit, boots, charms): [RPG slot, stat block, uid]
   function wornGear() { const out = []; for (const sl of SLOTS) { const uid = S.equip[sl.id], inst = uid && S.gear.find((g) => g.uid === uid), b = inst && gearBlock(inst); if (b) out.push([sl.id, b, uid]); } return out; }
   // its numbers go through the one list of effects, like those of any clothes: source 'gear:<slot>'
@@ -808,7 +810,7 @@ export function createRpg(ctx, world) {
     derived() { return { ...D() }; }, mods() { D(); return { ...R.mods }; }, fx() { D(); return R.fx.slice(); }, buffs() { return R.buffs.slice(); },
     outgoing: (hit, target) => outgoing(hit || {}, target, false), incoming: (amount, srcLvl = S.lvl) => Math.max(1, Math.round(amount * HP_PER_HEART * enemyDmgMul(srcLvl)*(tune.damage??1) - D().defence * 0.5)),
     enemyLevel: (e) => { levelEnemy(e); return e?.rpg ? { lvl: e.rpg.lvl, rank: e.rpg.rank } : null; }, enemies: R.enemies,
-    giveXp, allocate, resetStats, canLearn, learn, respec, heroId, nodes: () => SKILL_NODES[heroId()] || SKILL_NODES.lad,
+    giveXp, allocate, resetStats, canLearn, learn, respec, heroId, nodes: () => SKILL_NODES[heroId()] || SKILL_NODES[CLASSIC_HERO],
     count, addItem, takeItem, useItem, giveGear, equip, unequip, isEquipped, salvage, gearBlock, equippedBlocks, addBuff, heal: healHp,
     roll, spawnDrops, pickup, questState, curStep, startQuest, advance, choose, track(id) { S.tracked = id; emit('quest', { id }); }, stepTarget, giverTalk, giverMarker, talkTargetMarker, useAtSpot, useAtPrompt,
     questEvent, recruit, dismiss, companions: R.companions, companionThink, compDamage, revealAround, isRevealed, mapPct, pins, travelTo, fog,

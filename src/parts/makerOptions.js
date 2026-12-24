@@ -24,7 +24,8 @@ function finish(m,tone){
  const copy=m.clone(),c=m.color;
  // Keep shadows, eyes and drawn outlines dark. Keep the original procedural maps.
  const light=.21*c.r+.72*c.g+.07*c.b;
- copy.color.setHex(tones[tone]).multiplyScalar(Math.sqrt(light)).lerp(c,.35);
+ if(m.userData.mapColor)copy.color.setHex(tones[tone]).lerp(c.clone().set(0xffffff),.35).multiply(c); // this colour stands in for a texture: tint it as the texture beside it is tinted
+ else copy.color.setHex(tones[tone]).multiplyScalar(Math.sqrt(light)).lerp(c,.35);
  store.set(tone,copy);return copy;
 }
 const openTerrain=new Set(["oneway_platform", "vw_ledge", "meadow_vine_curtain", "star_truss_beam", "gulch_mine_scaffold", "volt_catwalk", "volt_scaffold_bay", "crumb_shelf", "frost_ice_ledge", "frost_rope_bridge", "fold_paper_cloud", "stomp_construction_scaffold", "cloud_cloud_shelf", "cloud_rope_ladder"]);

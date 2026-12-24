@@ -11,6 +11,7 @@ import { CONSUMABLE, CONSUMABLES, KEY_ITEMS, ITEM_GROUPS, itemInfo, franchiseBag
 import { stepSentence } from '../../kits/rpg/data/quests.js';
 import { SKILL_NODES, SKILL_HEROES, BRANCHES, CAPSTONE_LEVEL } from '../../kits/rpg/data/skills.js';
 import { ROLES, bondRank } from '../../kits/rpg/data/companions.js';
+import { CLASSIC_HERO } from '../../core/heroIds.js';
 import { getHero } from '../../systems/heroes.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -81,7 +82,7 @@ export function openBook(ctx, rpg, o = {}) {
   }
   // ---------------------------------------------------------------- Skills
   function renderSkills() {
-    const cur = rpg.heroId(); const hero = st.hero; const nodes = SKILL_NODES[hero] || SKILL_NODES.lad; const have = S.skills[hero] || [];
+    const cur = rpg.heroId(); const hero = st.hero; const nodes = SKILL_NODES[hero] || SKILL_NODES[CLASSIC_HERO]; const have = S.skills[hero] || [];
     const h = getHero(hero);
     const heroChips = SKILL_HEROES.map((id) => `<button data-hero="${id}" class="${id === hero ? 'on' : ''}" title="${esc(getHero(id)?.name || id)}">${esc((getHero(id)?.name || id).split(' ')[0])}${id === cur ? ' ★' : ''}</button>`).join('');
     const spent = have.reduce((s, id) => s + (nodes.find((n) => n.id === id)?.cost || 0), 0);

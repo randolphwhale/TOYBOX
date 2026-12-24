@@ -434,7 +434,8 @@ export class Gravity{
    }
   }
   if(!f||!planet&&q.angleTo(id)<1e-8&&(+props(f).strength||1)===1){e.gravityFrame=null;return}
-  const frame=e.gravityFrame=old||{space:new Space(this.w)};
+  // A rider and his ride share one frame. Once he is off, each needs its own, or the one would set which way is down for the other
+  const frame=e.gravityFrame=old?.of===e?old:{of:e,space:new Space(this.w)};
   if(keepFeet)frame.space.tick=null;
   frame.q=q;frame.inv=q.clone().invert();frame.field=f;frame.orbit=orbit;frame.strength=orbit?.strength??Math.max(.25,Math.min(3,+props(f).strength||1));
  }
