@@ -128,7 +128,7 @@ const CASES = [
     isOpen: () => app.world?.ctx?._npcHub?.panel?.kind === 'dialogue',
     nav: ['ArrowDown', () => app.world.ctx._npcHub.dlg?.sel ?? -1], navWait: 1400,
     alt: async () => { for (let i = 0; i < 10 && (await ev(() => app.world?.ctx?._npcHub?.panel?.kind === 'dialogue')); i++) { await pg.keyboard.press('Enter'); await sleep(450); } } }, // finish the line, pick, done
-  { panel: 'shop', root: '.hn-shop .hn-goods', foot: true,
+  { panel: 'shop', root: '.hn-shop .hn-slot:nth-of-type(2)', foot: true,
     open: () => { const e = window.__qa.ent('vendor_stall'); if (!e?.interact) return false; e.interact(); return app.world.ctx._npcHub?.panel?.kind === 'shop'; },
     isOpen: () => app.world?.ctx?._npcHub?.panel?.kind === 'shop',
     nav: ['ArrowRight', () => app.world.ctx._npcHub.shop?.sel ?? -1],
@@ -323,7 +323,7 @@ async function garageCase() {
   await shot('open_garage');
   await waitAct(); await pg.keyboard.press('Escape'); await sleep(400); s = await st();
   check(row, 'esc', !(await ev(isOpen)) && !s.pause && s.stack.every((id) => id === 'resume'), `pause=${s.pause} stack=${s.stack}`);
-  if (s.hint) { row.chip = 'chip'; await pg.mouse.click(640, 360); await sleep(250); s = await st(); check(row, 'resume', s.locked && !s.stack.length, `locked=${s.locked}`); }
+  if (s.hint) { row.chip = 'chip'; await pg.mouse.click(640, 360); await waitFor(() => !!document.pointerLockElement, 1600); await sleep(80); s = await st(); check(row, 'resume', s.locked && !s.stack.length, `locked=${s.locked}`); } // the browser gives the mouse only about 1 s after its Esc; the click waits for that
   await ev(open); await waitFor(isOpen, 2000); await sleep(450);
   await pg.keyboard.press('Backspace'); await sleep(400); s = await st();
   check(row, 'alt', !(await ev(isOpen)) && s.locked && !s.hint && !s.stack.length, `locked=${s.locked} chip=${s.hint} stack=${s.stack}`);
@@ -337,7 +337,7 @@ async function gameScreens() {
   if (!(await waitFor(() => !!document.querySelector('.tbg.title'), 8000))) { check(row, 'open', false, 'no title screen'); rows.push(row); return; }
   await sleep(1500); let s = await st();
   const cur = await overPanel('.tbg.title');
-  check(row, 'cursor', !s.locked && cur.inside && cur.cursor !== 'none' && s.stack.some((id) => id.startsWith('game-')), `locked=${s.locked} ${JSON.stringify(cur)} stack=${s.stack}`);
+  check(row, 'cursor', cur.inside && cur.cursor !== 'none' && s.stack.some((id) => id.startsWith('game-')), `locked=${s.locked} ${JSON.stringify(cur)} stack=${s.stack}`);
   await shot('game_title');
   await pg.keyboard.press('Escape'); await sleep(300); s = await st();
   check(row, 'esc', !s.pause && !s.hint, `pause=${s.pause} chip=${s.hint}`);

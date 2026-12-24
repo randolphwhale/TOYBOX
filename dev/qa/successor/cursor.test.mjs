@@ -81,7 +81,7 @@ try {
   await keeps('the workshop: turning the model, a button, Done', async () => {
     await use('costume_workshop'); await until(() => !!document.querySelector('.w7ws')); await sleep(400); const [x, y] = await spot('.w7ws canvas:not(.hh-pane)'); await aim(pg, x, y); assert.equal((await cursor()).kind, 'grab'); await pg.mouse.down(); await pg.mouse.move(x + 90, y, { steps: 3 }); assert.equal((await cursor()).kind, 'hold'); await pg.mouse.up(); await shot('workshop'); await click('.w7ws button', '^\\s*Done\\s*$');
   });
-  await keeps('the wardrobe', async () => { await ev(() => app.world.ctx.wardrobe.open()); await until(() => window.__tbUi.list().length); await aim(pg, 640, 300); await sleep(400); await shot('wardrobe'); await ev(() => window.__tbUi.closeAll()); });
+  await keeps('the wardrobe', async () => { await ev(() => app.world.ctx.wardrobe.open()); await until(() => window.__tbUi.list().length); await aim(pg, 640, 300); await sleep(400); await shot('wardrobe'); await click('.wd-go'); });
   await keeps('the crate machine: its close button', async () => { await use('boxgen_machine'); await until(() => !!document.querySelector('.tb-boxgen')); await sleep(400); await shot('boxgen'); await click('.tb-boxgen .x'); });
   await test('Esc (the browser takes the mouse away) closes the window on top and nothing else', async () => {
     if (!(await ev(() => !!document.pointerLockElement))) { await pg.mouse.click(8, 700); await until(() => !!document.pointerLockElement); }
@@ -90,6 +90,14 @@ try {
   await test('without the captured mouse the same cursor follows it', async () => {
     await ev(() => { window.__tbUi.closeAll(); app.pauseGame(); }); if (await ev(() => !!document.pointerLockElement)) await ev(() => document.exitPointerLock()); await until(() => !document.pointerLockElement); await ev(() => { if (!app.pause.visible) app.pauseGame(); }); await until(() => app.pause.visible);
     const [x, y] = await spot('.pause-card button', '^Extras'); await pg.mouse.move(x, y); await sleep(100); const c = await cursor(); assert.ok(!c.on && c.shown && Math.abs(c.x - x) < 1 && c.kind === 'point', JSON.stringify(c)); await pg.mouse.down(); assert.equal((await cursor()).kind, 'press'); await pg.mouse.up(); await sleep(60); assert.equal(await ev(() => app.pause.page), 'extras');
+  });
+  await test('a whole game, from its title over a level and the map into the next level, asks for the mouse once', async () => {
+    await ev((level) => { window.__tbUi.closeAll(); app.exitPlay(); app.playGame({ format: 'toybox-game', title: 'Two levels', levels: { l1: { name: 'First', level }, l2: { name: 'Second', level } }, worlds: [{ id: 'w1', name: 'World', levels: ['l1', 'l2'] }], saveSlots: 1 }); }, PLAZA);
+    const on = async (phase) => { for (let i = 0; i < 40 && (await ev(() => app.runner?.phase)) !== phase; i++) { await pg.keyboard.press('Enter'); await sleep(250); } assert.equal(await ev(() => app.runner?.phase), phase); };
+    await until(() => app.runner?.phase === 'title'); await sleep(300); await ev(() => { window.__mouse.asked = window.__mouse.lost = 0; }); await on('play'); await until(() => !!document.pointerLockElement); await sleep(600); const first = await ev(() => app.runner.cur.levelId);
+    await ev(() => { const g = app.world.ctx.game; (g.win || g.finish).call(g); }); await until(() => app.runner.phase === 'clear' && window.__tbUi.list().length > 0); await sleep(500); assert.ok(await ev(() => !!document.pointerLockElement)); await aim(pg, 640, 200); assert.ok((await cursor()).shown); await shot('clear');
+    await on('map'); await shot('map'); await sleep(900); await pg.keyboard.press('Enter'); await until(() => app.runner.phase === 'play' && !!app.world?.player, null, 15000); await sleep(500); assert.notEqual(await ev(() => app.runner.cur.levelId), first); assert.ok(await ev(() => !!document.pointerLockElement)); const c = await calls(); assert.equal(c.lost, 0, 'the mouse was given back on the way'); assert.ok(c.asked <= 2, JSON.stringify(c));
+    await ev(() => { app.runner?.dispose(); app.runner = null; });
   });
   await test('back in the editor the system cursor is back', async () => { await ev(() => { window.__tbUi.closeAll(); app.exitPlay(); }); await sleep(500); await pg.mouse.move(600, 320); await sleep(200); assert.equal(await ev(() => document.documentElement.hasAttribute('data-tb-cursor')), false); assert.equal((await cursor()).shown, false); assert.equal(await ev(() => !!document.pointerLockElement), false); });
   assert.deepEqual(errors, []);
