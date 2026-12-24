@@ -2,7 +2,8 @@
 //   { item, pickUp(prop) -> bool, throw(charge 0..1, aim?) , drop(), release(), kickCheck(), findNearby() -> prop|null, step(dt) }
 // Props are PhysProp entities (systems/props.js): while carried prop.carriedBy = player (no physics / contacts) and we
 // position it every substep: hugged against his chest ('front', which old data calls 'overhead') or in the hands ('hand').
-// With no room in front of him he hoists it onto his hat until there is (`up` 0..1), so it is never inside a wall.
+// It is always in front of him. Over a step, up a slope and above the head of a mount he lifts it higher (`up` 0..1); at a wall the thing meets the wall
+// first and he stops behind it (_bumper), so it is never inside one.
 // The model draws it in his mittens (player/ladcarry.js); present() runs after the hero is posed.
 // Throw: aim ray direction while aiming, else facing + 25 deg lob (soft auto-aim toward an enemy in a 30 deg cone).
 // F3: aimed throws use the aim service's ballistic solver (systems/aim.js solveBallistic) onto the crosshair point.
@@ -10,7 +11,7 @@ import * as THREE from 'three';
 import { carryBob, carryOffset, handCarried } from '../play/player/sockets.js';
 import { solveBallistic } from './aim.js';
 
-const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3();
+const _at = new THREE.Vector3(), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3();
 // W3-feel arc assist: launch direction (into out) + speed that lands a projectile from s on point t under gravity g.
 // Low arc at speed sp when reachable, else the minimum-speed (45 deg-ish) arc with speed raised up to sp * maxBoost.
 function solveArc(s, t, sp, g, out, maxBoost = 1.6) {
@@ -27,7 +28,7 @@ function solveArc(s, t, sp, g, out, maxBoost = 1.6) {
 }
 
 export class Carry {
-  constructor(player, ctx) { this.player = player; this.ctx = ctx; this.item = null; this.t = 0; this.up = 0; this.upT = 0; this.hoist = false; this.loose = null; }
+  constructor(player, ctx) { this.player = player; this.ctx = ctx; this.item = null; this.t = 0; this.up = 0; this.upT = 0; this.hoist = false; this.loose = null; this.shove = new THREE.Vector3(); }
   get mass() { return this.item?.mass ?? 0; }
   get mode() { return this.item ? (handCarried(this.item) ? 'hand' : 'front') : null; }
   findNearby() {
@@ -51,7 +52,7 @@ export class Carry {
   pickUp(prop) {
     if (!prop || this.item || prop.carriedBy || !prop.carryable) return false;
     this.item = prop; this.t = 0; this.upT = 0; this.loose = null;
-    this.hoist = !!this.player.mounted || this._noRoom(); this.up = this.hoist ? 1 : 0;
+    this.shove.set(0, 0, 0); this.hoist = !!this.player.mounted || this._noRoom(); this.up = this.hoist ? 1 : 0;
     prop.carriedBy = this.player; prop.lastTouch = 'player';
     try { prop.setCollidersEnabled?.(false); } catch (e) {}
     try { prop.onPickedUp?.(this.player); } catch (e) { console.error(e); }
@@ -101,7 +102,7 @@ export class Carry {
     this.place();
     const start = it.pos.clone(), two = !handCarried(it);
     // It leaves at the end of the shove: chest high and clear of his own body, but never from beyond a wall.
-    if (two && this.up < 0.5) {
+    if (two) {
       const r = it.rec?.radius ?? 0.4, d = Math.hypot(start.x - p.pos.x, start.z - p.pos.z), more = Math.max(0, (p.radius ?? 0.4) + r + 0.05 - d);
       _v.copy(start); _v.x += Math.sin(p.yaw) * more; _v.y += 0.3 * (p.scale || 1); _v.z += Math.cos(p.yaw) * more; if (!this._blocked(_v)) start.copy(_v);
     }
@@ -134,7 +135,7 @@ export class Carry {
         if (disc >= 0) up = Math.atan((v2 - Math.sqrt(disc)) / (g * dist)); else sp *= 1.15;
       }
       dir.set(Math.sin(yaw) * Math.cos(up), Math.sin(up), Math.cos(yaw) * Math.cos(up));
-      if (two && !tgt && this.up < 0.5) { // from his chest the same lob would fall short of what levels were built for: throw it as far as from over his head
+      if (two && !tgt) { // from his chest the same lob would fall short of what levels were built for: throw it as far as from over his head
         const s0 = p.scale || 1, vy = dir.y * sp, far = Math.cos(up) * sp * (vy + Math.sqrt(vy * vy + 2 * g * 1.72 * s0)) / g;
         const v = solveArc(start, _v.set(p.pos.x + Math.sin(yaw) * far, p.pos.y, p.pos.z + Math.cos(yaw) * far), sp, g, _w, 1.45); if (v > 0) { dir.copy(_w); sp = v; }
       }
@@ -180,11 +181,12 @@ export class Carry {
     const it = this.item; if (!it) return;
     if (it.alive === false || it._goneT > 0 || it.carriedBy !== this.player) { this.release(); return; }
     this.t += dt;
-    // no room in front (a wall, a steep step): up onto the hat, and back down once there has been room for a moment
+    // a step or a slope in front: lift it over, and back down once there has been room for a moment
     if (dt > 0 && !handCarried(it)) {
       const tight = !!this.player.mounted || this._noRoom();
       if (tight) { this.hoist = true; this.upT = 0.35; } else if ((this.upT -= dt) <= 0) this.hoist = false;
       this.up = Math.max(0, Math.min(1, this.up + (this.hoist ? dt : -dt) / 0.16));
+      this._bumper(dt);
     }
     this.place();
   }
@@ -197,9 +199,29 @@ export class Carry {
     const p = this.player, it = this.item;
     if (!it || handCarried(it)) return false;
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), soon = Math.max(0, p.vel.x * fx + p.vel.z * fz) * 0.14; // lifted before he gets there
-    const room = !this._blocked(carryOffset(p, it, p.yaw, 0, _v, 0).add(p.pos));
-    if (room && !(soon > 0.1 && this._blocked(carryOffset(p, it, p.yaw, 0, _v, 0).add(p.pos).add(_d.set(fx * soon, 0, fz * soon))))) return false;
-    return !this._blocked(carryOffset(p, it, p.yaw, 0, _v, 1).add(p.pos)); // under a low roof it stays at his chest
+    const here = !this._blocked(carryOffset(p, it, p.yaw, 0, _v, 0).add(p.pos)); _d.set(fx * soon, 0, fz * soon);
+    if (here && !(soon > 0.1 && this._blocked(carryOffset(p, it, p.yaw, 0, _v, 0).add(p.pos).add(_d)))) return false;
+    return !this._blocked(carryOffset(p, it, p.yaw, 0, _v, 1).add(p.pos)) && !this._blocked(carryOffset(p, it, p.yaw, 0, _v, 1).add(p.pos).add(_d)); // a wall, or a low roof: it stays at his chest
+  }
+  // The thing in his arms is part of how far he reaches: where it would go into something solid this step, that much of his speed is
+  // taken away, along whichever way out is shortest. So he stops at a wall, slides along it, and turning beside one eases him off it.
+  _bumper(dt) {
+    const p = this.player, v = p.vel, s = this.shove, had = s.length();
+    if (had > 1e-4) { const back = Math.min(had, Math.max(0, v.x * s.x + v.z * s.z) / had) / had; v.x -= s.x * back; v.z -= s.z * back; s.set(0, 0, 0); } // last step's shove is used up
+    if (p.mounted) return;
+    const at = carryOffset(p, this.item, p.yaw, 0, _at, this.up).add(p.pos); at.x += v.x * dt; at.z += v.z * dt; if (!this._blocked(at)) return;
+    let best = 0.8, dir = null; const tryOut = (a) => {
+      const x = -Math.sin(a), z = -Math.cos(a), free = (d) => !this._blocked(_v.set(at.x + x * d, at.y, at.z + z * d));
+      let lo = 0, hi = best; if (!free(hi)) return; for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (free(mid)) hi = mid; else lo = mid; }
+      if (hi < best - 1e-5) { best = hi; dir = a; }
+    };
+    for (const a of [0, 0.6, -0.6, 1.2, -1.2]) tryOut(p.yaw + a);
+    if (dir === null) return; // boxed in all round
+    for (const q of [0.3, 0.15, 0.07, 0.03]) { const a = dir; tryOut(a + q); tryOut(a - q); } // the shortest way out is straight away from the wall
+    const x = -Math.sin(dir), z = -Math.cos(dir), into = Math.max(0, -(v.x * x + v.z * z)), k = Math.min(best / dt, into + 7), speed = Math.hypot(v.x, v.z); v.x += x * k; v.z += z * k;
+    // running at it aslant he keeps his speed and slides along; straight at it he stops
+    const along = Math.abs(v.x * z - v.z * x), q = Math.max(0, Math.min(1, (along / (speed || 1) - 0.25) / 0.35)), up = into > 0.01 && along > 0.01 ? ((speed - along) * q) / along : 0, side = v.x * z - v.z * x; if (up > 0) { v.x += z * side * up; v.z -= x * side * up; }
+    if (k > into) s.set(x, 0, z).multiplyScalar(k - into);
   }
   // Per rendered frame, once the hero stands in his final pose: put the thing in his mittens, or ease a thrown one out of them.
   present(dt) {

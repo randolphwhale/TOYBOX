@@ -643,7 +643,6 @@ export class LadAnim {
     m.torso.rotation.set(C.torsoX, C.torsoY, C.torsoZ); m.head.rotation.set(C.headX, C.headY, C.headZ);
     const br = p.state === 'idle' ? 1 + 0.02 * Math.sin(m.time * 2.6) : m._sleep ? 1 + 0.035 * Math.sin(m.time * 1.5) : 1; m.torso.scale.set(1 / Math.sqrt(br), br, 1 / Math.sqrt(br));
     m.hat.scale.set(1 - C.hatS * 0.12, 1 + C.hatS, 1 - C.hatS * 0.12);
-    if (m.pom) { const u = m.carryMode ? this.load.up : 0, o = (m.pom.userData.rest ??= m.pom.position.clone()); m.pom.position.set(o.x, lerp(o.y, 0.24, u), lerp(o.z, -0.33, u)); m.pom.scale.set(1, lerp(1, 1 / (1 + C.hatS), u), 1); } // under a load the bobble flops down the back of his hat, not up into the thing
     m.mouth.scale.y = 0.35 + clamp(C.mouth, 0, 1) * 0.9;
     const legs = m.limbs.leg, arms = m.limbs.arm; m.bodyG.updateMatrix(); m.torso.updateMatrix(); if (m.carryMode) this.load.solve(this.hands); this.drawIn(dt, p);
     for (const j of [0, 1]) {
