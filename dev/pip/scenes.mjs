@@ -42,6 +42,8 @@ export const SCENES = {
   net: { level: [P('l', 'climb_net', [0, 0, 3], [1, 1, 1], { width: 4, height: 5 })], keys: [[70, W], [40, 'KeyA'], [40, W]], from: 40, every: 8, count: 12, views: ['side', 'back', 'q'] },
   pole: { level: [P('l', 'climb_pole', [0, 0, 3], [1, 1, 1], { height: 5 })], keys: [[12, W], [8, W + ' ' + J], [200, W]], from: 24, every: 9, count: 14 },
   bars: { level: [P('l', 'monkey_bars', [0, 0, 3], [1, 1, 1], { length: 6 }, 90)], setup: CATCH, keys: [[4, J], [30, J], [240, J + ' ' + W]], from: 8, every: 6, count: 14, views: ['side', 'back', 'q'] },
+  // up, stop, down, stop, up again: on a pole, a normal tree and a big one, and a ladder
+  ...Object.fromEntries([['pole', 'climb_pole', [0, 0, 3], 1, { height: 9 }], ['tree', 'tree', [0, 0, 3], 1, { height: 8 }], ['bigtree', 'tree', [0, 0, 4], 2.2, {}], ['ladder', 'ladder', [0, 0, 3], 1, { length: 9 }]].map(([n, type, pos, k, props]) => ['updown_' + n, { level: [P('l', type, pos, [k, k, k], props)], keys: [[n.includes('tree') ? 16 : 12, W], [8, W + ' ' + J], [96, W], [20, ''], [70, 'KeyS'], [20, ''], [30, W]], from: 90, every: 5, count: 30, views: ['side', 'back'] }])),
   rope: { level: [P('l', 'climb_rope', [0, 0, 3], [1, 1, 1], { length: 5, anchor: 7 })], keys: [[10, W], [30, W + ' ' + J], [160, W]], from: 28, every: 9, count: 14 },
   tiptoe_edge: { ...still('tiptoe', 'p._teeterT=0.5;p.vel.z=1'), every: 5, count: 8 },
   swim_idle: { ...still('swim', "p.swimSub='surface';p.waterSurface=p.pos.y+1"), every: 8, count: 8 },

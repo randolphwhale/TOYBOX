@@ -1,7 +1,7 @@
 import {currentRoom,memoryPolicy} from './Areas.js';
 import {snapshotCarry,restoreCarry} from '../systems/hub.js';
 const kitKeys={pets:['party','battle'],rpg:['rpg'],home:['home'],flags:['flags','vars']};
-const fields={elapsed:['time'],health:['maxHearts','hearts'],purse:['coins','keys','sparks']};
+const fields={elapsed:['time'],health:['baseHearts','hearts'],purse:['coins','keys','sparks']};
 const clone=structuredClone;
 function key(e){return JSON.stringify([e.part.type,e.part.id])}
 export function prepareJourney(ctx,source){
@@ -39,7 +39,8 @@ export function prepareJourney(ctx,source){
  j.seed=()=>ctx.signals.seed(store('signals')?.channels);
  j.seed();
  j.restore=()=>{
-   const g=ctx.game;
+   const g=ctx.game,old=store('health')?.maxHearts;
+   if(Number.isFinite(old))g.maxHearts=old; // a save from before effects kept the total; now his own hearts are kept, and what effects add is given again
    for(const [name,keys] of Object.entries(fields))for(const k of keys){
     const v=store(name)?.[k];if(Number.isFinite(v))g[k]=v;
    }
@@ -85,7 +86,7 @@ export function prepareJourney(ctx,source){
  j.capture=()=>{
    const g=ctx.game;
    for(const [name,keys] of Object.entries(fields)){
-     const dst=store(name);if(dst)for(const k of keys)if(Number.isFinite(g[k])&&(k!=='hearts'||g[k]>0))dst[k]=g[k];
+     const dst=store(name);if(name==='health'&&dst)delete dst.maxHearts;if(dst)for(const k of keys)if(Number.isFinite(g[k])&&(k!=='hearts'||g[k]>0))dst[k]=g[k];
    }
    if(['gear','deck','pals'].some(k=>store(k))){
     const snap=snapshotCarry(ctx);
