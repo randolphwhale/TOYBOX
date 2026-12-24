@@ -443,7 +443,7 @@ export class Hud {
     }
     for (const [k, c] of this.rc) if (!seen.has(k)) { c.el.remove(); this.rc.delete(k); }
   }
-  // Pip's moves > Extras > Move tips (level.ext.player.coaching): 'off' = no "New move" badges, 'first' = each once per save
+  // Lad's moves > Extras > Move tips (level.ext.player.coaching): 'off' = no "New move" badges, 'first' = each once per save
   // (per game when a game runs it), anything else = every play session
   _coachOk(name) {
     const pm = globalThis.document?.documentElement?.dataset?.tbMoveTips; const mode = pm === 'off' || pm === 'first' ? pm : pm === 'on' ? 'on' : movesetOf(this.ctx?.level).coaching; // W5a-FRONT: Settings > Game > Move tips overrides the level

@@ -342,7 +342,7 @@ export function createEnvironment(scene, renderer) {
   let bigs = [], wideT = 0, reach = 0;
   const fitReach = (focus, dt) => {
     const want = bigs.length && renderer?.shadowMap?.type !== THREE.PCFShadowMap ? shadowReach(bigs, focus, cur.sunDir) : 0; // not on the low shadow setting
-    if (want > shadowMin * 2) { reach = Math.max(reach, want); wideT = 3; } else if ((wideT -= dt) <= 0) reach = 0; // stays a little, so that it doesn't flip while Pip walks along the limit
+    if (want > shadowMin * 2) { reach = Math.max(reach, want); wideT = 3; } else if ((wideT -= dt) <= 0) reach = 0; // stays a little, so that it doesn't flip while Lad walks along the limit
     const size = reach ? SHADOW_MAP * 2 : SHADOW_MAP, sh = sun.shadow;
     if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; }
   };

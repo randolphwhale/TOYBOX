@@ -24,5 +24,5 @@ export default {
   },
   variants: [...['double_jump', 'dash', 'ground_pound', 'glide'].map((ability) => ({ label: ABILITY[ability][0], opts: { ability } })), { label: 'Taken', opts: { state: 'taken' } }],
   hitbox: (opts = {}) => [{ type: 'cylinder', size: [1.06, BASE], pos: [0, 0, 0], note: 'step' }, { type: 'cylinder', size: [0.9, opts.state === 'taken' ? 0.5 : 0.82], pos: [0, BASE, 0], note: 'flower' }, ...(opts.state === 'taken' ? [] : [{ type: 'sphere', size: [0.6], pos: [0, FLOAT, 0], sensor: true, note: 'touch to learn the ability' }])],
-  notes: 'A big flower on a round stone holds up a medal. The medal has the colour and the picture of its ability, exactly as on the gate that wants it. When Pip takes it, the petals lie down.',
+  notes: 'A big flower on a round stone holds up a medal. The medal has the colour and the picture of its ability, exactly as on the gate that wants it. When Lad takes it, the petals lie down.',
 };

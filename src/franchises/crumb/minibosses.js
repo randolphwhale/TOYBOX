@@ -147,7 +147,7 @@ class BlenderBaron extends Foe {
     toast(ctx, 'He blends faster now!'); this.set('blend');
   }
   onTouch(player,ctx) {
-    // The base is safe while the motor is stopped and while Pip
+    // The base is safe while the motor is stopped and while Lad
     // rebounds from a successful press. Blades restart after the flash.
     if(this.st!=='rest'&&this.invuln<=0)super.onTouch(player,ctx);
   }

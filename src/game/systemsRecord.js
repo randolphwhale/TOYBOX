@@ -3,7 +3,7 @@
 //   absent says nothing: the step below decides (level, then game, then the usual behaviour).
 //     on       false: the system is off here and its pieces are plain scenery. true: on, even with no piece that needs it.
 //     show     how the display behaves once it has appeared: 'stay' (on screen, the usual) | 'matters' (only for a moment, when something
-//              changes) | 'hide' (wherever Pip does not need it: play/displays.js) | 'never' (hidden even where Pip needs it. Only levels
+//              changes) | 'hide' (wherever Lad does not need it: play/displays.js) | 'never' (hidden even where Lad needs it. Only levels
 //              made before that rule have it, so that they keep playing as they were made; the editor says so and never offers it)
 //     first    'start' | 'needed' | 'rule'   when its display first appears
 //     free     (spells) true: spells cost no mana

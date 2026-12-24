@@ -1,7 +1,7 @@
 // Beach Ball: the classic blow-up ball. Six broad panels, red, white and blue twice round, and a plain white cap on each pole.
 // The mesh follows the panel borders, so they stay sharp at any distance. One mesh, one draw call.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { THREE, V3, TAU, mix, sstep } = K;
 export const R = 0.45; // the game's radius
 const RED = 0, BLUE = 1, WHITE = 2, EDGE = 3, SWATCH = ['#dc3d37', '#3379d6', '#fff0d8', '#dcb58a']; // the picture is four flat colours in a row
@@ -59,13 +59,13 @@ function animate(g, t, { anim = 'idle' } = {}) {
 // ---------- carried: hugged in front, a mitten pressed on each side
 const AT = V3(0, 0.67, 0.75), MITT = 0.12, w0 = V3(), w1 = V3();
 function hug(g, t) {
-  const { pip, ball: B } = g.userData, J = pip.joints, b = Math.sin(t * 2.1) * 0.006; J.head.rotation.set(-0.1 + b, Math.sin(t * 0.7) * 0.08, 0); J.hips.position.y = pip.D.hip; J.spine.rotation.set(-0.04, 0, 0);
+  const { lad, ball: B } = g.userData, J = lad.joints, b = Math.sin(t * 2.1) * 0.006; J.head.rotation.set(-0.1 + b, Math.sin(t * 0.7) * 0.08, 0); J.hips.position.y = lad.D.hip; J.spine.rotation.set(-0.04, 0, 0);
   B.position.set(AT.x, AT.y - R + b, AT.z); g.updateMatrixWorld(true);
   for (const [k, s] of [['L', -1], ['R', 1]]) { // swing the arm in until the mitten rests on the ball
-    let lo = 0, hi = 0.8; for (let i = 0; i < 12; i++) { const x = (lo + hi) / 2; pip.reach(k, w0.set(s * x, AT.y + 0.05 + b, 0.5).applyMatrix4(g.matrixWorld)); g.worldToLocal(pip.J['hand' + k].getWorldPosition(w1)); w1.distanceTo(w0.set(AT.x, AT.y + b, AT.z)) > R + MITT ? (hi = x) : (lo = x); }
+    let lo = 0, hi = 0.8; for (let i = 0; i < 12; i++) { const x = (lo + hi) / 2; lad.reach(k, w0.set(s * x, AT.y + 0.05 + b, 0.5).applyMatrix4(g.matrixWorld)); g.worldToLocal(lad.J['hand' + k].getWorldPosition(w1)); w1.distanceTo(w0.set(AT.x, AT.y + b, AT.z)) > R + MITT ? (hi = x) : (lo = x); }
   }
 }
-function buildCarried() { const g = new THREE.Group(), pip = makePip(), B = build(); g.add(pip.root, B); Object.assign(g.userData, { pip, ball: B }); pip.pose(0, 'carry', 9); hug(g, 0); return g; }
+function buildCarried() { const g = new THREE.Group(), lad = makeLad(), B = build(); g.add(lad.root, B); Object.assign(g.userData, { lad, ball: B }); lad.pose(0, 'carry', 9); hug(g, 0); return g; }
 
 const HIT = [{ type: 'sphere', size: [R], pos: [0, R, 0], bouncy: true, note: 'solid and very bouncy, the radius the game uses' }];
 export default {
@@ -74,7 +74,7 @@ export default {
   build, anims: ['idle', 'bounce', 'pound'], animate, hitbox: HIT,
   views: [
     { label: 'On the ground', build, animate, anims: ['idle', 'bounce', 'pound'], ground: 'grass' },
-    { label: 'Carried', build: buildCarried, animate: (g, t, { dt = 1 / 60 } = {}) => { g.userData.pip.pose(t, 'carry', dt); hug(g, t); }, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }, { type: 'sphere', size: [R], pos: AT.toArray(), bouncy: true, note: 'the ball' }] },
+    { label: 'Carried', build: buildCarried, animate: (g, t, { dt = 1 / 60 } = {}) => { g.userData.lad.pose(t, 'carry', dt); hug(g, t); }, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unchanged" }, { type: 'sphere', size: [R], pos: AT.toArray(), bouncy: true, note: 'the ball' }] },
   ],
   bounce: 'It squashes and springs back tall; a ground pound presses it to half its height and throws it more than twice as high.',
   notes: '`spin` (centre, y 0.45) is the node the game rolls, as before. The resting angle is built into the mesh. `squash` (at the floor) is for landings; `move` is only for the gallery. '

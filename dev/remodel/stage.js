@@ -1,7 +1,7 @@
-// Shared stage: the game's daylight on a real terrain block, Pip for scale, old models, hitboxes and the 3DS pixel pass.
+// Shared stage: the game's daylight on a real terrain block, Lad for scale, old models, hitboxes and the 3DS pixel pass.
 // Used by the gallery (index.html) and the screenshot tool (shot.html), so what you check is what w sees.
 import * as THREE from 'three';
-import { makePip } from './models/pip.js';
+import { makeLad } from './models/lad.js';
 import { terrainBlockMesh } from './gfx/terrainBlock.js';
 const un64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
 
@@ -34,7 +34,7 @@ export function createStage(canvas, { shadow = 2048 } = {}) {
   const sun = new THREE.DirectionalLight(0xfff3dc, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(shadow, shadow); sun.shadow.normalBias = 0.02; sun.shadow.bias = -0.0006; scene.add(sun, sun.target); const hemi = new THREE.HemisphereLight(0xcfeaff, 0xb39a7a, 1.25); scene.add(hemi);
   let ground = null; const models = new THREE.Group(); scene.add(models);
   const cam = new THREE.PerspectiveCamera(28, 1, 0.05, 400);
-  const pip = makePip();
+  const lad = makeLad();
   const setGround = (w, d, y = 0, kind = 'grass') => {
     if (ground) { scene.remove(ground); ground.traverse((o) => o.geometry?.dispose()); } ground = null; if (kind === 'none') return;
     if (kind === 'water') { ground = new THREE.Mesh(new THREE.BoxGeometry(w, 0.8, d), new THREE.MeshLambertMaterial({ color: 0x35b6e8, transparent: true, opacity: 0.82 })); ground.position.y = y - 0.4; ground.receiveShadow = true; } else { const h = 1.6; ground = terrainBlockMesh(w, h, d); const b = new THREE.Box3().setFromObject(ground); ground.position.y = y - b.max.y; }
@@ -50,14 +50,14 @@ export function createStage(canvas, { shadow = 2048 } = {}) {
     if (!lines) { R.render(scene, cam); return; }
     const pr = R.getPixelRatio(), size = Math.max(1, Math.round(h * pr / lines)), W = Math.ceil(w * pr / size), H = Math.ceil(h * pr / size); small.setSize(W, H); cam.aspect = W / H; cam.updateProjectionMatrix(); R.setRenderTarget(small); R.render(scene, cam); R.setRenderTarget(null); R.setViewport(x, y, W * size / pr, H * size / pr); R.render(blit, flat);
   };
-  return { THREE, R, scene, cam, sun, hemi, models, pip, setGround, aimSun, look, draw };
+  return { THREE, R, scene, cam, sun, hemi, models, lad, setGround, aimSun, look, draw };
 }
 // bounding box of what is really drawn (posed skins included)
 export function boundsOf(root) { const b = new THREE.Box3(), q = new THREE.Box3(); root.updateWorldMatrix(true, false); root.updateMatrixWorld(true); root.traverseVisible((o) => { if (!o.isMesh || o.material?.opacity < 0.1) return; if (o.isSkinnedMesh) { o.computeBoundingBox(); q.copy(o.boundingBox); } else { o.geometry.boundingBox || o.geometry.computeBoundingBox(); q.copy(o.geometry.boundingBox); } b.union(q.applyMatrix4(o.matrixWorld)); }); return b; }
 
 // ---------- one piece, ready to show. Works with every thread's piece modules:
 // export default { id, label, family, build(opts) -> Group (or a Model's root), animate?(group, t, { anim, dt }), anims?: [names],
-//   variants?: [{ label, opts, old? }], views?: [{ label, build(opts), animate?, anims?, ground?, pip?: pose | false }], sizes?: { s | l | xl: { label, scale, opts, note } }, hitbox: [...] | fn(opts), ground?, pip? }
+//   variants?: [{ label, opts, old? }], views?: [{ label, build(opts), animate?, anims?, ground?, lad?: pose | false }], sizes?: { s | l | xl: { label, scale, opts, note } }, hitbox: [...] | fn(opts), ground?, lad? }
 export function makeShow(piece, { view = 0, variant = 0, size = 'm' } = {}) {
   const V = piece.views?.[view] || {}, va = piece.variants?.[variant], sz = size === 'm' ? null : piece.sizes?.[size], opts = { ...(va?.opts || {}), ...(V.opts || {}), ...(sz?.opts || {}), size };
   const build = V.build || piece.build, group = build(opts), wrap = new THREE.Group(); wrap.add(group); const k = sz?.scale ?? 1; wrap.scale.setScalar(k);

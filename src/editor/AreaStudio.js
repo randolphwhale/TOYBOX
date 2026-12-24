@@ -99,11 +99,11 @@ export function editAreas(ed){
   if(a.rooms.length>1){
    const other=a.rooms.filter(x=>x!==r).map(x=>[x.id,x.label]);
    const target=select(other,other[0][0],()=>{});
-   main.append(field('Quick round trip','Add a visible Departure Pad and an Entrance near each Pip. Check the ground and move the pieces as needed.',target));
+   main.append(field('Quick round trip','Add a visible Departure Pad and an Entrance near each Lad. Check the ground and move the pieces as needed.',target));
    main.append(button('Add linked pads',()=>{
     const ok=pairPads(l,target.value);
     if(ok)draw();
-    note.textContent=ok?'Added both pads and arrivals. Apply to keep them.':'Both areas need Pip.';
+    note.textContent=ok?'Added both pads and arrivals. Apply to keep them.':'Both areas need Lad.';
    }));
   }
   const map=roomLinks(l);

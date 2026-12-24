@@ -1,4 +1,4 @@
-// Pip's clothes through a whole game: outfits made for the game, a level that adds its own and dresses him, areas, deaths, a restart,
+// Lad's clothes through a whole game: outfits made for the game, a level that adds its own and dresses him, areas, deaths, a restart,
 // and coming back later with the saved file. Run: node dev/qa/successor/wardrobe.areas.test.mjs
 import { openGame, resolveGame } from '../lib_game.mjs';
 import { newRoom, room } from '../../../src/game/Areas.js';

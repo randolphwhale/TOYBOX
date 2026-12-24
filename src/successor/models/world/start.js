@@ -15,5 +15,5 @@ export default {
   // two quick nudges forward, then a rest
   animate(group, t) { const a = group.getObjectByName('arrow'), k = t % 2, q = k < 1 ? Math.abs(Math.sin(k * Math.PI * 2)) * (1 - sstep(0.4, 1, k) * 0.4) : 0; a.position.z = 0.08 * q; a.scale.set(1 - 0.06 * q, 1, 1 + 0.06 * q); },
   hitbox: [{ type: 'cylinder', size: [0.72, 0.2], pos: [0, 0, 0], sensor: true, note: 'maker marker, hidden and not solid in play' }],
-  notes: 'A plump blue pad, round behind and pointed in front, with one big yellow arrow that shows which way Pip sets off. The arrow nudges forward twice, then rests. It is a marker for the maker and is hidden in play, as before.',
+  notes: 'A plump blue pad, round behind and pointed in front, with one big yellow arrow that shows which way Lad sets off. The arrow nudges forward twice, then rests. It is a marker for the maker and is hidden in play, as before.',
 };

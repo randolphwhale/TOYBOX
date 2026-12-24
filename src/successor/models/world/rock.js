@@ -50,5 +50,5 @@ export default {
     const single = L.some((q) => q.small), tall = s.h > 1.5 * Math.min(s.w, s.d), cap = !single || s.small ? 0 : tall ? s.h * 0.4 : Math.min(s.h * 0.3, Math.min(s.w, s.d) * 0.18); // one big rock gets a narrower top, so its edge is where it looks
     const shape = (k, h, y) => (Math.max(s.w, s.d) / Math.min(s.w, s.d) < 1.3 ? { type: 'cylinder', size: [(s.w + s.d) / 4 * k, h], pos: [s.x, y, s.z] } : { type: 'box', size: [s.w * k * 0.92, h, s.d * k * 0.92], pos: [s.x, y, s.z] });
     return cap ? [shape(0.92, s.h - cap, 0), shape(tall ? 0.66 : 0.72, cap, s.h - cap)] : [shape(single ? 0.9 : 0.8, s.h, 0)]; }); },
-  notes: 'One big boulder cut in broad flat faces with soft rolled edges, and a small one leaning on it. The top is flat, so Pip can stand on it. A bigger rock becomes a heap of boulders, tallest at the back, and the seed option cuts a new shape. All of it is solid.',
+  notes: 'One big boulder cut in broad flat faces with soft rolled edges, and a small one leaning on it. The top is flat, so Lad can stand on it. A bigger rock becomes a heap of boulders, tallest at the back, and the seed option cuts a new shape. All of it is solid.',
 };

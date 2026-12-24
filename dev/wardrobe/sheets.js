@@ -23,7 +23,7 @@ const LISTS = {
   costumes: () => allCostumes().sort((a, b) => order(a.franchise) - order(b.franchise)).map((c) => [c.label, (m) => m.setCostume(c)]),
   costumes_back: () => allCostumes().filter((c) => typeof c.back === 'function').sort((a, b) => order(a.franchise) - order(b.franchise)).map((c) => [c.label, (m) => m.setCostume(c), Math.PI + 0.6]),
   hair: () => [['no hat', 'none'], ['bobble hat', 'beanie'], ['cap', 'cap']].flatMap(([n, h]) => [['front', 0], ['three-quarter', 0.6], ['side', Math.PI / 2], ['back', Math.PI]].map(([v, y]) => [n + ', ' + v, (m) => m.setOutfit({ hat: h, colors: {} }), y || 0.001])),
-  dressed: () => Object.entries(OUTFITS).filter(([k]) => k !== 'pip').flatMap(([k, o]) => { const wear = { hat: null, neck: null, hands: null, ...o }; // each of the shared outfits, standing and moving
+  dressed: () => Object.entries(OUTFITS).filter(([k]) => k !== 'lad').flatMap(([k, o]) => { const wear = { hat: null, neck: null, hands: null, ...o }; // each of the shared outfits, standing and moving
     return [['', 0.45], [', back', Math.PI + 0.5], [', running', 1.1, 'run'], [', jumping', 0.6, 'jump']].map(([v, y, st]) => [k + v, (m) => m.setOutfit({ wear }), y, st]); }),
   heroes: () => HEROES.map((h) => [h.name, (m) => m.setHeroLook(h.look)]),
   suits: () => Object.values(SUITS).map((s) => [s.label, (m) => m.setSuit(s.id)]),

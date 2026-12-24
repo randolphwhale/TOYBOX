@@ -1,10 +1,10 @@
-// Pip's hair, one head of hair for the game and the gallery. It is modelled all the way over the skull, so nothing is missing under a hat.
+// Lad's hair, one head of hair for the game and the gallery. It is modelled all the way over the skull, so nothing is missing under a hat.
 //   hairParts(lock) -> [{ part, geo }]   in the head's own space (centre of the head at 0, face toward +Z)
 // part: 'loose' or 'pressed' is the whole head of hair (crown, sideburns and the back, which ends at the nape in three broad overlapping
 //   lobes): show 'loose' on a bare head and 'pressed' under any hat, never both. 'fringe' goes when the hat covers the forehead, 'top' under any hat.
 import * as THREE from 'three';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
-const R = [0.4, 0.37, 0.37]; // the head: the same radii, jaw and cheeks as headGeo in pipkit.js
+const R = [0.4, 0.37, 0.37]; // the head: the same radii, jaw and cheeks as headGeo in ladkit.js
 const onHead = (a, y, out) => { // a = degrees round the head from the nape, + toward his left; y = height; out = 1 on the skin
   const n = Math.max(-0.999, Math.min(0.999, y / R[1])), s = Math.sqrt(1 - n * n), ux = Math.sin(a * RAD) * s, uz = -Math.cos(a * RAD) * s, lo = Math.max(0, -n);
   const x = ux * (1 - 0.02 * lo * lo) + Math.sign(ux) * 0.06 * Math.exp(-(((n + 0.36) / 0.26) ** 2)) * Math.min(1, Math.abs(ux) * 1.6);

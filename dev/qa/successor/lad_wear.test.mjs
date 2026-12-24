@@ -1,9 +1,9 @@
-// Pip in clothes from the shared wardrobe (src/play/player/pipwear.js): every garment goes on, bends with him, comes off without a trace,
-// and stays affordable. Run: node dev/qa/successor/pip_wear.test.mjs
+// Lad in clothes from the shared wardrobe (src/play/player/ladwear.js): every garment goes on, bends with him, comes off without a trace,
+// and stays affordable. Run: node dev/qa/successor/lad_wear.test.mjs
 import * as THREE from 'three';
 import { engine, log } from '../lib.mjs';
 const { kit } = await engine(), { PlayerModel } = await import('../../../src/play/PlayerModel.js'), { WARDROBE, OUTFITS } = await import('../../../src/successor/models/wardrobe/index.js');
-const { cleanWear, SLOTS, OWN } = await import('../../../src/play/player/pipwear.js');
+const { cleanWear, SLOTS, OWN } = await import('../../../src/play/player/ladwear.js');
 const { SUITS } = await import('../../../src/play/player/suits.js');
 let bad = 0, n = 0; const ok = (what, yes, extra = '') => { n++; if (!yes) bad++; log(`  ${yes ? 'ok  ' : 'FAIL'} ${what}${extra ? '  (' + extra + ')' : ''}`); };
 const errs = []; console.error = (...a) => errs.push(a.map((x) => x?.message || String(x)).join(' '));
@@ -17,7 +17,7 @@ for (const slot of SLOTS) for (const id in WARDROBE[slot]) {
   if (tris() > own * 1.15) heavy.push(`${id} ${tris()}`);
   pm.setOutfit(null); if (seen() !== before || pm.mats.length !== mats || pm.limbs.arm[0].worn?.length) wrong.push(id + ' leaves something behind');
 }
-ok('every garment goes on and comes off without a trace', !wrong.length, wrong.join()); ok('no shape loses its colours', !black.length, black.join()); ok('nobody gets much heavier than Pip himself', !heavy.length, heavy.join() || `${own} at most x1.15`);
+ok('every garment goes on and comes off without a trace', !wrong.length, wrong.join()); ok('no shape loses its colours', !black.length, black.join()); ok('nobody gets much heavier than Lad himself', !heavy.length, heavy.join() || `${own} at most x1.15`);
 for (const k in OUTFITS) pm.setOutfit({ wear: OUTFITS[k] }); ok('outfits follow each other', !errs.length, errs[0]);
 
 { // every top with every bottom: nothing comes through. Seen from all round, a loose top hides the trousers down to its hem and a tucked one stays

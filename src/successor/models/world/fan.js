@@ -30,5 +30,5 @@ export default {
   hitbox: [
     { type: 'cylinder', size: [1.29, 0.6], pos: [0, 0, 0], note: 'solid housing and propeller: stand on top at 0.6 m' },
   ],
-  notes: 'A shiny teal round housing with three very fat red propeller blades and a yellow nose. When it is on, the blades spin and a white ring of air rises out of it. When it is off, the blades stop and the wind is gone. The housing is solid, so Pip can stand on it.',
+  notes: 'A shiny teal round housing with three very fat red propeller blades and a yellow nose. When it is on, the blades spin and a white ring of air rises out of it. When it is off, the blades stop and the wind is gone. The housing is solid, so Lad can stand on it.',
 };

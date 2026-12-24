@@ -788,7 +788,7 @@ export class Loadout {
     if (rec.clip > 0 && eq.clip(rec.id) <= 0) this._startReload(rec);
   }
 
-  // ---------- lasso. The anchored grapple moves Pip. This loop reels a
+  // ---------- lasso. The anchored grapple moves Lad. This loop reels a
   // movable body through normal collision instead and cannot tow the hero.
   _lassoEligible(e) {
     if (!e?.body?.vel || !e.pos || e === this.player || e.dead || e.dying || e.alive === false ||
@@ -830,7 +830,7 @@ export class Loadout {
   }
   _endLasso() {
     // Dropping the rope should never leave a full-speed projectile headed
-    // at Pip, especially after a swap, a respawn or an occluded cast.
+    // at Lad, especially after a swap, a respawn or an occluded cast.
     const l = this.lasso, target = l?.target;
     if (l?.reel && target?.body?.vel && !target.dead && !target.carriedBy) {
       target.body.vel.x = 0; target.body.vel.z = 0;

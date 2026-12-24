@@ -60,7 +60,7 @@ try {
     await give(); await shot('ask'); await answer('No, just more health'); assert.deepEqual((await settings()).systems, { rpg: { enemies: false } });
     await play(); assert.deepEqual(await ev(() => [Object.keys(app.world.ctx.kits), app.world.entities.find((e) => e.part?.type === 'enemy_walker').hp > 1, seen('.hud .hud-hearts')]), [[], true, true]); await stop();
     await give(); await answer('Turn on RPG'); await play(); assert.deepEqual(await ev(() => [Object.keys(app.world.ctx.kits), seen('.rpg-hud'), seen('.hud .hud-hearts')]), [['rpg'], true, false]);
-    await ev(() => app.world.ctx.displays.set('rpg', false)); await sleep(900); assert.deepEqual(await ev(() => [solid('.rpg-hud'), seen('.hud .hud-hearts')]), [false, false]); // Pip needs it: it rests, and comes back when it matters
+    await ev(() => app.world.ctx.displays.set('rpg', false)); await sleep(900); assert.deepEqual(await ev(() => [solid('.rpg-hud'), seen('.hud .hud-hearts')]), [false, false]); // Lad needs it: it rests, and comes back when it matters
     await ev(() => { app.world.ctx.kits.rpg.state.xp += 3; }); await until(() => solid('.rpg-hud')); await stop();
   });
   await test('spells: only when it matters, needed so not hidden, and free spells may be', async () => {
@@ -73,8 +73,8 @@ try {
     await pick('select[data-row=spells][data-key=free]', 'none'); await sleep(300); assert.deepEqual((await list())[1], false); await pick('select[data-row=spells][data-key=show]', 'hide'); await sleep(300); assert.deepEqual((await settings()).systems.spells, { show: 'hide', free: true });
     await play(); await ev(() => app.world.ctx.spells.add('fireball')); await sleep(600); assert.deepEqual(await ev(() => { const S = app.world.ctx.spells, ok = S.cast(0); return [ok, S.mana, seen('.hud .hx-spells')]; }), [true, 100, false]); await stop();
   });
-  await test('an older level that hides what Pip needs plays as it was made, and the list says so and mends it', async () => {
-    await load({ settings: { hud: { hearts: false } }, parts: [['enemy_walker', [9, 0.5, -9]]] }); assert.match(await ev(() => document.querySelector('.sy-row[data-system=hearts]').textContent), /Hidden, but .* can hurt Pip/); await ev(() => document.querySelector('.sy-row[data-system=hearts]').scrollIntoView({ block: 'center' })); await shot('older');
+  await test('an older level that hides what Lad needs plays as it was made, and the list says so and mends it', async () => {
+    await load({ settings: { hud: { hearts: false } }, parts: [['enemy_walker', [9, 0.5, -9]]] }); assert.match(await ev(() => document.querySelector('.sy-row[data-system=hearts]').textContent), /Hidden, but .* can hurt Lad/); await ev(() => document.querySelector('.sy-row[data-system=hearts]').scrollIntoView({ block: 'center' })); await shot('older');
     await play(); assert.equal(await ev(() => seen('.hud .hud-hearts')), false); await stop(); await ev(() => document.querySelector('[data-fix=hearts]').click()); await sleep(300); const s = await settings(); assert.deepEqual([s.systems, s.hud], [undefined, undefined]);
     await play(); assert.equal(await ev(() => seen('.hud .hud-hearts')), true); await stop();
   });
@@ -104,7 +104,7 @@ try {
   await test('in a game, mutators and the saved hero are the maker\u2019s to allow', async () => {
     const inGame = async (opt) => { await ev((o) => { delete window.__tbGameBoard.currentGame().options.playerChanges; Object.assign(window.__tbGameBoard.currentGame().options, o); localStorage.setItem('toybox.hero.v1', JSON.stringify({ v: 1, hero: 'nova' })); window.__tbGameBoard.playFrom(Object.keys(window.__tbGameBoard.currentGame().levels)[0]); }, opt); await until(() => app.mode === 'play' && !!app.world && !!app.runner?.cur); await sleep(1200);
       await ev(() => app.pauseGame()); await sleep(400); const r = await ev(() => [app.world.ctx.heroes.hero.id, seen('.pause button') && !app.pause.mutBtn.classList.contains('tb-hidden')]); if (!opt.playerChanges) await shot('pause'); await ev(() => app.resume()); await stop(); return r; };
-    assert.deepEqual(await inGame({}), ['pip', false]); assert.deepEqual(await inGame({ playerChanges: true }), ['nova', true]); await ev(() => localStorage.removeItem('toybox.hero.v1'));
+    assert.deepEqual(await inGame({}), ['lad', false]); assert.deepEqual(await inGame({ playerChanges: true }), ['nova', true]); await ev(() => localStorage.removeItem('toybox.hero.v1'));
   });
   await test('the game\u2019s own page has the list and the whole-game values', async () => {
     await ev(() => { window.__tbGameBoard.openGameBoard(app.editor); window.__tbGameBoard.openSheet('settings'); }); await sleep(900);

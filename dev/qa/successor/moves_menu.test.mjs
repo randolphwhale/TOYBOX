@@ -1,4 +1,4 @@
-// Pip's moves menu in the real editor (src/editor/moves/MovesMenu.js): switches, follow-ups, dragging the jump ruler, resets, undo, and the
+// Lad's moves menu in the real editor (src/editor/moves/MovesMenu.js): switches, follow-ups, dragging the jump ruler, resets, undo, and the
 // scopes (whole game, level, area, zone). Starts its own Vite dev server and drives it with Playwright. The rules behind it: moveset.test.mjs.
 // Run: node dev/qa/successor/moves_menu.test.mjs [--shots DIR]
 import { createServer } from 'vite';

@@ -1,8 +1,8 @@
-// Pip in clothes from the shared wardrobe (successor/models/wardrobe). The garments are made for the gallery's rig; here they are hung on the
-// game's own Pip: the same shapes on the same joints, with sleeves and trouser legs that bend with his soft limbs (piprig.js).
+// Lad in clothes from the shared wardrobe (successor/models/wardrobe). The garments are made for the gallery's rig; here they are hung on the
+// game's own Lad: the same shapes on the same joints, with sleeves and trouser legs that bend with his soft limbs (ladrig.js).
 //   wear = { hat: ['cap', '#ffcf33'], top: ['longcoat'], shoes: null, ... }   per slot: [garment, colour or list of colours], or null for nothing.
 //   A slot that is left out keeps what he always wears. His own clothes (OWN) are the ones built into the model, in any colour.
-// const undress = dressPip(pm, wear, skin)   PlayerModel._applyLook calls it; undress() takes everything off again.
+// const undress = dressLad(pm, wear, skin)   PlayerModel._applyLook calls it; undress() takes everything off again.
 import * as THREE from 'three';
 import { WARDROBE, together } from '../../successor/models/wardrobe/index.js';
 
@@ -32,7 +32,7 @@ export function ownColours(wear) {
 }
 export const isOwn = (slot, v) => v === undefined || (Array.isArray(v) && OWN[slot]?.[0] === v[0]);
 
-export function dressPip(pm, wear, skin = 0xffcf9e) {
+export function dressLad(pm, wear, skin = 0xffcf9e) {
   const objs = [], geos = [], extras = [], mats = new Map(), hidden = [], parts = pm.wearParts || {}, skinC = '#' + new THREE.Color(skin).getHexString();
   const inner = (parent, y = 0, r = null) => { const g = new THREE.Group(); g.position.y = y; g.scale.setScalar(S); if (r) g.rotation.copy(r); parent.add(g); objs.push(g); return g; };
   const J = {}, joint = {
