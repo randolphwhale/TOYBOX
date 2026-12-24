@@ -30,7 +30,7 @@ const MOTIONS = {
 };
 const PLANETS = {
   block: ['ground_slab', [2, 10, 2]], acorn: ['land_acorn', [4, 4, 4]], donut: ['land_donut', [2.6, 2.6, 2.6]], cone: ['land_cone', [2.5, 2.5, 2.5]],
-  log: ['land_log', [3, 3, 3]], moon: ['gravity_planet', [1, 1, 1]], 'flat cone': ['land_cone', [4, 1.2, 4]], 'long log': ['land_log', [2, 2, 6]], 'thin donut': ['land_donut', [4, 2, 4]],
+  log: ['land_log', [3, 3, 3]], moon: ['gravity_planetoid', [1, 1, 1]], 'flat cone': ['land_cone', [4, 1.2, 4]], 'long log': ['land_log', [2, 2, 6]], 'thin donut': ['land_donut', [4, 2, 4]],
 };
 const only = (process.argv[2] || '').split(',').filter(Boolean);
 

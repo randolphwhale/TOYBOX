@@ -51,13 +51,13 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
   m.setSuit(null); ok('the beanie and its hair come back', m.hat.visible && m.hair.pressed[0].visible && m.hair.fringe[0].visible && !m.hair.loose[0].visible); m.dispose();
 }
 { // on a planet, a frame in which no time passes leaves the picture alone
-  const t = await play([P('g', 'ground_slab', [0, -1, 0], [1, 1, 1]), P('s', 'start', [0, 0, 0]), P('pl', 'gravity_planet', [0, -16, 12])]);
+  const t = await play([P('g', 'ground_slab', [0, -1, 0], [1, 1, 1]), P('s', 'start', [0, 0, 0]), P('pl', 'gravity_planetoid', [0, -16, 12])]);
   t.inp.move.z = 1; t.step(150); t.inp.move.z = 0; t.step(30); const c = t.w.camera.camera, a = c.position.clone(); t.w.update(0);
   ok('a frame of no length keeps the Planetoid camera', !!t.p.gravityFrame && a.distanceTo(c.position) < 1e-6, `on it ${!!t.p.gravityFrame}, moved ${a.distanceTo(c.position).toFixed(3)} m`); t.w.dispose?.();
 }
 { // first person: a planet catching Pip turns the view over a moment, at the player's Gravity turns speed; walking on is exact
   for (const [speed, most] of [['normal', 6], ['instant', 180]]) {
-    const t = await play([P('g', 'ground_slab', [0, -1, 0], [1, 1, 3]), P('s', 'start', [0, 0, 4]), P('pl', 'gravity_planet', [0, -6, 26])], {}, { view: { preset: 'first' } });
+    const t = await play([P('g', 'ground_slab', [0, -1, 0], [1, 1, 3]), P('s', 'start', [0, 0, 4]), P('pl', 'gravity_planetoid', [0, -6, 26])], {}, { view: { preset: 'first' } });
     const rig = t.w.camera.rig, set = rig.refreshSettings.bind(rig), c = rig.camera; rig.refreshSettings = () => { set(); rig.settings.gravityTurn = speed; return rig.settings; }; rig.refreshSettings();
     t.step(20); let q = c.quaternion.clone(), top = 0; for (let i = 0; i < 300; i++) { t.inp.move.z = 1; t.step(); top = Math.max(top, c.quaternion.angleTo(q) * 57.3); q.copy(c.quaternion); }
     const lean = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion).angleTo(new THREE.Vector3(0, 1, 0).applyQuaternion(t.p.gravityFrame?.q || q)) * 57.3;
@@ -74,7 +74,7 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
     const t = await play([P('s', 'start', [0, 5.1, -3]), P('pl', 'block', [0, 0, 0], [6, 5, 6], props), P('e', 'enemy_walker', [0, 5.05, 2])]); t.step(10);
     ok(name, !!t.w.byId.get('e').gravityFrame === want); t.w.dispose?.();
   }
-  for (const [name, planet] of [['a planet', P('pl', 'block', [0, 0, 0], [6, 5, 6], { planet: true })], ['a Planetoid', P('pl', 'gravity_planet', [0, -8, 0], [1, 1, 1], { enemies: true })]]) {
+  for (const [name, planet] of [['a planet', P('pl', 'block', [0, 0, 0], [6, 5, 6], { planet: true })], ['a Planetoid', P('pl', 'gravity_planetoid', [0, -8, 0], [1, 1, 1], { enemies: true })]]) {
     const missed = [];
     for (const type of ['kart', 'hoverboard']) for (const side of [0, 90, 180, 270]) {
       const t = await play([P('s', 'start', [0, 12, 0]), planet], { killY: -80 }), a = side * Math.PI / 180, mid = new THREE.Vector3(0, planet.type === 'block' ? 2.5 : 0, 0);

@@ -62,6 +62,6 @@ for(const [label,props] of [['springy',{footing:'spring'}],['moving belt',{footi
  check('no pull when '+label,!planetAt(part('t','ground_slab',[0,0,0],{planet:true,...props},[2,8,2]),slab));
 check('no pull under half a metre thick',!planetAt(part('t','ground_slab',[0,0,0],{planet:true},[2,.4,2]),slab));
 for(const id of ['fence','signpost','tree','land_tree','spring','ladder'])check(id+' does not offer it',!registry.getDef(id).props?.planet&&!registry.getDef(id).props?.wrapGravity);
-check('Pocket Planet answers too',planetAt(part('t','gravity_planet',[0,0,0]),registry.getDef('gravity_planet'))?.up([0,-5,0]).y<-.99);
+check('Pocket Planet answers too',planetAt(part('t','gravity_planetoid',[0,0,0]),registry.getDef('gravity_planetoid'))?.up([0,-5,0]).y<-.99);
 check('older "Gravity follows terrain" answers too',planetAt(part('t','shape_cone',[0,0,0],{wrapGravity:true},[4,4,4]),registry.getDef('shape_cone'))?.up([0,-3,0]).y<-.9);
 console.log(bad?`${bad} failed`:'all ok');process.exit(bad?1:0);

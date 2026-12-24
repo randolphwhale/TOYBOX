@@ -17,7 +17,7 @@ export default {
     'water', 'water_round', 'water_poly', 'water_blob', 'water_tube', 'water_sea', 'waterfall',
     // logic, cutscenes, motion, gravity
     /^logic_/, 'wave_director', 'mutator_dice', 'camera_mark', 'cutscene_trigger', 'boss_intro_trigger', /^wave_/,
-    'moving_platform', 'elevator', 'signal_platform', /^gravity_/,
+    'moving_platform', 'elevator', 'signal_platform', /^gravity_(?!planet$)/,
     // kit anchors
     'kt_grid', 'kart_gp_gate', 'kart_racer', 'kart_rival', 'bt_zone', 'bt_trainer', 'bt_arena', 'card_table', 'card_binder', 'home_plot', 'home_room',
     'rpg_quest_giver', 'rpg_loot_chest', 'pz_room', 'mv_room', 'mv_gate', /^md_/, /^vw_/, 'ch_start_gate', 'ch_goal_gate',

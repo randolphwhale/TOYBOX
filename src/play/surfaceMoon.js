@@ -2,6 +2,7 @@ import {shellProbe} from './terrainGravity.js';
 import {planetShape} from './planetShapes.js';
 import {Vector3 as V, Quaternion as Q, Curve} from 'three';
 export const tiles=['block','grass_block','sand_block','snow_block','ground_slab','ice_block'];
+export const isPlanetoid=t=>t==='gravity_planet'||t==='gravity_planetoid'; // the legacy planet and its remake
 const y=new V(0,1,0);
 // Geometry is built in material coordinates. Motion applies tilt there,
 // then world yaw. Sampling and attached routes need the same live pose.
