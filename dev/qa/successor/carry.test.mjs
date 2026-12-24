@@ -1,5 +1,5 @@
-// Carrying in the real World (src/systems/carry.js, player/sockets.js): hugged in front, lifted onto his hat when there is no room,
-// never left or thrown inside a wall, throws still land where they are aimed, and levels saved with 'overhead' still work.
+// Carrying in the real World (src/systems/carry.js, player/sockets.js): always in front of him (w), lifted a little over steps and up
+// slopes, stopping him at a wall, never left or thrown inside a wall, throws still land where they are aimed, and levels saved with 'overhead' still work.
 import * as THREE from 'three';
 import { engine, makeWorld } from '../lib.mjs';
 const { registry } = await engine(); await registry.ensureAll();
@@ -19,8 +19,10 @@ for (const [id, k] of [['wooden_crate', 1], ['base_barrel', 1], ['base_bomb', 1]
     const q = item.pos.clone().sub(p.pos); ok(`${n}: in front of him, off the floor`, q.z > 0.5 && q.y > 0.05 && carry.up === 0, q.toArray().map((x) => x.toFixed(2)).join());
     let bad = 0, step = 0, last = null, high = 0; const rel = new THREE.Vector3();
     const watch = (keys, N) => { for (const c of keys) i.simulateKey(c, true); for (let f = 0; f < N; f++) { tick(); if (inWall()) bad++; high = Math.max(high, carry.up); rel.copy(item.object3D.position).sub(p.model.root.position); if (last && last.distanceTo(rel) > step) step = last.distanceTo(rel); last = (last || new THREE.Vector3()).copy(rel); } for (const c of keys) i.simulateKey(c, false); };
-    watch(['KeyW'], 70); ok(`${n}: running at a wall lifts it onto his hat`, high === 1 && carry.up === 1 && bad === 0, `${bad} frames inside the wall`);
-    ok(`${n}: moves smoothly on the way up`, step < 0.45, step.toFixed(2) + ' m in a frame');
+    watch(['KeyW'], 70); ok(`${n}: running at a wall he stops with it in front of him`, high === 0 && bad === 0 && item.pos.z - p.pos.z > 0.5 && item.pos.z + item.body.radius > 3.25, `${bad} frames inside the wall, its front ${(3.5 - item.pos.z - item.body.radius).toFixed(2)} m from it`);
+    const smooth = step, x0 = p.pos.x; watch(['KeyW', 'KeyA'], 40); ok(`${n}: slides along the wall`, Math.abs(p.pos.x - x0) > 0.8 && bad === 0, `${Math.abs(p.pos.x - x0).toFixed(2)} m, ${bad} frames inside`);
+    const a0 = p.yaw; watch(['KeyS'], 6); watch(['KeyW'], 30); ok(`${n}: turning beside the wall`, bad <= 2 && Number.isFinite(a0), `${bad} frames inside`);
+    ok(`${n}: moves smoothly in his arms`, smooth < 0.45, smooth.toFixed(2) + ' m in a frame');
     carry.throw(0.5); const at = item.pos.clone(); let through = 0; for (let f = 0; f < 60; f++) { tick(); if (item._goneT > 0) break; if (item.pos.z > 3.6) through++; }
     ok(`${n}: thrown at the wall it bounces off, not through`, through === 0, at.toArray().map((x) => x.toFixed(2)).join());
   });
@@ -31,6 +33,10 @@ await play([part('wooden_crate', [0, 0, 1.3]), WALL, part('block', [0, 1.8, 1], 
 });
 await play([part('wooden_crate', [0, 0, 1.3]), WALL], ({ p, i, tick, item, carry, inWall }) => {
   p.yaw = 0; carry.pickUp(item); i.simulateKey('KeyW', true); tick(70); i.simulateKey('KeyW', false); carry.drop(); tick(60); ok('put down against a wall: not in the wall', !inWall() && item.pos.z < 3.2 && item.pos.distanceTo(p.pos) < 1.3, item.pos.toArray().map((x) => x.toFixed(2)).join());
+});
+// steps and slopes: he carries it up them, still in front
+for (const [n, parts] of [['steps', [1, 2, 3, 4, 5, 6].map((k) => part('block', [0, 0, 2.5 + k], [4, 0.35 * k, 1]))], ['a gap as wide as he is', [part('block', [-2.65, 0, 8], [2, 4, 4]), part('block', [2.65, 0, 8], [2, 4, 4])]]]) await play([part('wooden_crate', [0, 0, 1.3]), ...parts], ({ p, i, tick, item, carry }) => {
+  p.yaw = 0; carry.pickUp(item); i.simulateKey('KeyW', true); let least = 9; for (let f = 0; f < 90; f++) { tick(); least = Math.min(least, item.pos.z - p.pos.z); } i.simulateKey('KeyW', false); ok(`carries a crate through ${n}, in front all the way`, p.pos.z > 6 && least > 0.4, `got to ${p.pos.z.toFixed(1)}, height ${p.pos.y.toFixed(1)}, ahead by ${least.toFixed(2)}`);
 });
 for (const id of ['wooden_crate', 'base_barrel', 'base_bomb', 'base_beach_ball', 'base_ball']) {
   for (const run of [false, true]) await play([part(id, [0, 0, 1.3])], ({ p, i, tick, item, carry }) => {

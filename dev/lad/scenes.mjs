@@ -74,12 +74,11 @@ export const SCENES = {
       ['carrycrouch_' + n, { level, keys: keys([[30, ''], [30, S], [90, S + ' ' + W]]), from: 40, every: 6, count: 10, views: ['side', 'q', 'chase'] }],
       ['throw_' + n, { level, keys: keys([[30, ''], [20, M], [60, '']]), from: 50, every: 3, count: 12, views: ['side', 'q', 'chase'] }],
       ['carryup_' + n, { level: [...level, P('wall', 'block', [0, 0, 3], [6, 3, 1])], keys: keys([[30, ''], [30, W], [40, 'KeyS']]), from: 44, every: 3, count: 14, eyeY: 1.25, dist: 1.15, views: ['sideR', 'back', [-3, 1.2, -2]] }],
-      // held up on his hat the whole time, as when there is no room in front of him: standing, walking, stopping, jumping
-      ['carryhigh_' + n, { level, setup: 'p.loadout.carry._noRoom=()=>true', keys: keys([[60, ''], [70, W], [20, ''], [14, J], [60, ''], [14, W + ' ' + J], [60, W], [20, '']]), from: 20, every: 20, count: 14, eyeY: 1.25, dist: 1.15, views: ['front', 'sideR', 'q'] }],
       ['carrywall_' + n, { level: [...level, P('wall', 'block', [0, 0, 5], [6, 3, 1])], keys: keys([[30, ''], [70, W], [60, 'KeyS']]), from: 64, every: 6, count: 12, views: ['side', 'q', 'chase'] }],
     ];
   })),
   carry_mount: { level: [P('prop', 'base_crate', [0, 0, 1.2]), P('m', 'travel_trotter', [2.2, 0, 0])], setup: "p.loadout.carry.pickUp(w.entities.find(e=>e.isProp));for(let i=0;i<20;i++)step();const m=w.entities.find(e=>e.isMount);p.mount?.(m);for(let i=0;i<30;i++)step();", keys: [[40, ''], [60, W]], from: 5, every: 15, count: 6, dist: 1.5, views: ['side', 'q', 'back'] },
+  carry_steps: { level: [P('prop', 'base_crate', [0, 0, 1.2]), ...[1, 2, 3, 4, 5].map((k) => P('s' + k, 'block', [0, 0, 3 + k], [3, 0.35 * k, 1]))], keys: [[6, ''], [3, 'KeyE'], [30, ''], [70, W]], from: 30, every: 6, count: 12, dist: 1.5, views: ['side', 'q', 'back'] },
   carry_small: { level: [P('prop', 'base_crate', [0, 0, 1.1])], setup: "p.scale=0.6;p.model.growScale=0.6;p.loadout.carry.pickUp(w.entities.find(e=>e.isProp))", keys: [[60, W]], from: 20, every: 6, count: 6, dist: 1.4 },
   carry_triple: { level: [P('prop', 'base_beach_ball', [0, 0, 1.1])], keys: [[6, ''], [3, 'KeyE'], [40, W], [14, W + ' ' + J], [22, W], [14, W + ' ' + J], [30, W], [14, W + ' ' + J], [60, W]], from: 124, every: 4, count: 13, views: ['side', 'q'] },
   small: { setup: 'p.scale=0.6;p.model.growScale=0.6', keys: [[60, W], [3, W + ' ' + M], [60, W]], from: 50, every: 3, count: 12 },
