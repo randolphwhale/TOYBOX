@@ -191,7 +191,6 @@ export const windLane = mech('cloud_wind_lane', 'Wind Lane', 'WIND LANES: a ribb
 class WindVane extends Mech {
   constructor(part, ctx) { super(part, ctx); this.idx = Math.round(num(part, 'start', 0)); this.vane = this.object3D.getObjectByName('vane'); this.ang = this.idx * 0.9; this.talkRange = 2.2; this.bubbleY = 3.2; this.cd = 0; this.isWindVane = true; this.hittable = true; this.publish(); }
   publish() { const ch = str(this.part, 'channel', 'A'); skyState(this.ctx).vanes.set(ch, this.idx); }
-  get prompt() { return 'Turn the vane'; }
   interact() { this.turn(); }
   onHit() { if (this.cd <= 0) this.turn(); }
   turn() {
@@ -199,7 +198,7 @@ class WindVane extends Mech {
     const i = n.indexOf(this.idx); this.idx = n[(i + 1) % n.length]; this.publish(); this.sfx('switch', { pitch: 1.2 }); this.burst('sparkle', this.world(0, 2.6, 0), { count: 10, color: 0xc87a3a });
     toast(this.ctx, ['Vane: lanes bend LEFT', 'Vane: lanes run STRAIGHT', 'Vane: lanes bend RIGHT'][this.idx + 1]);
   }
-  step(dt, ctx) { if (this.cd > 0) this.cd -= dt; linkInteract(this, ctx, dt, 'E: turn vane'); const tgt = -this.idx * 0.9; this.ang += (tgt - this.ang) * Math.min(1, dt * 6); if (this.vane) this.vane.rotation.y = this.ang + Math.sin(this.t * 3) * 0.04; }
+  step(dt, ctx) { if (this.cd > 0) this.cd -= dt; linkInteract(this, ctx, dt, 'Turn'); const tgt = -this.idx * 0.9; this.ang += (tgt - this.ang) * Math.min(1, dt * 6); if (this.vane) this.vane.rotation.y = this.ang + Math.sin(this.t * 3) * 0.04; }
   dispose() { unlinkInteract(this); }
 }
 export const windVane = mech('cloud_wind_vane', 'Copper Wind Vane', 'Copper vane on a post: press Action (or strike it) to swing it left / straight / right. Every Wind Lane with the same Vane channel bends to match', [1.2, 3, 1.2],
@@ -213,7 +212,6 @@ export const windVane = mech('cloud_wind_vane', 'Copper Wind Vane', 'Copper vane
 class StormSail extends Mech {
   constructor(part, ctx) { super(part, ctx); this.k = 1; this.burnT = 0; this.sailO = this.object3D.getObjectByName('sailcloth'); this.talkRange = 2.4; this.bubbleY = 3; this.manual = null; this.hittable = true; skyState(ctx).sails.add(this); this.isSail = true; }
   get deployed() { return this.k > 0.6 && this.burnT <= 0; }
-  get prompt() { return 'Reef / raise sail'; }
   interact() { if (!bool(this.part, 'manual', true)) return; this.manual = !(this.manual ?? this.want); this.sfx('whoosh', { pitch: 0.8 }); }
   blocks(p, r = 0) { if (!this.deployed) return false; const w = num(this.part, 'width', 4); const l = this._loc || (this._loc = new THREE.Vector3()); const s = this.scale; const c = Math.cos(-this.yaw), sn = Math.sin(-this.yaw); const dx = p.x - this.pos.x, dz = p.z - this.pos.z; l.set(dx * c + dz * sn, p.y - this.pos.y, -dx * sn + dz * c); return Math.abs(l.x) < w / 2 + r * 0.3 && Math.abs(l.z) < 0.6 + r * 0.5 && l.y > 0.3 - r && l.y < num(this.part, 'height', 4) + r; }
   onHit(hit) { if (hit?.kind === 'fire' || hit?.element === 'fire') this.ignite(); }
@@ -225,7 +223,7 @@ class StormSail extends Mech {
     this.k += ((want && this.burnT <= 0 ? 1 : 0) - this.k) * Math.min(1, dt * 4);
     if (this.sailO) { this.sailO.scale.y = Math.max(0.05, this.k); this.sailO.visible = this.k > 0.06 && this.burnT <= 0; this.sailO.position.z = Math.sin(this.t * 2) * 0.03; }
     this.setColEnabled(2, this.deployed);
-    if (bool(this.part, 'manual', true)) linkInteract(this, ctx, dt, this.deployed ? 'E: reef sail' : 'E: raise sail');
+    if (bool(this.part, 'manual', true)) linkInteract(this, ctx, dt, this.deployed ? 'Lower' : 'Raise');
   }
   dispose() { unlinkInteract(this); try { skyState(this.ctx).sails.delete(this); } catch (e) {} }
 }
@@ -297,7 +295,6 @@ export const gustBellows = mech('cloud_gust_bellows', 'Gust Bellows', 'Big coppe
 // ============================================================ WEATHERCOCK STATION (turns the level wind)
 class Weathercock extends Mech {
   constructor(part, ctx) { super(part, ctx); this.dir = num(part, 'dir', 0); this.cock = this.object3D.getObjectByName('cock'); this.talkRange = 2.6; this.bubbleY = 4.4; this.hittable = true; this.cd = 0; this._applied = false; }
-  get prompt() { return 'Turn the weathercock'; }
   interact() { this.turnBy(num(this.part, 'step', 90)); }
   onHit() { if (this.cd <= 0) this.turnBy(num(this.part, 'step', 90)); }
   turnBy(d) { this.cd = 0.4; this.dir = (this.dir + d + 360) % 360; this.apply(); this.sfx('switch', { pitch: 0.8 }); this.burst('sparkle', this.world(0, 4, 0), { count: 14, color: 0xf2c14e }); toast(this.ctx, 'The wind now blows ' + ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(this.dir / 45) % 8] + '!'); }
@@ -307,7 +304,7 @@ class Weathercock extends Mech {
     if (!this._applied && this.t > 0.1) { this._applied = true; if (bool(this.part, 'applyOnStart', true)) this.apply(); }
     const ch = str(this.part, 'channel', ''); if (ch) { const on = sig(ctx, ch); if (on && !this._prev) this.turnBy(num(this.part, 'step', 90)); this._prev = on; }
     if (this.cock) { const tgt = (this.dir * Math.PI) / 180 - this.yaw; let d = tgt - this.cock.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.cock.rotation.y += d * Math.min(1, dt * 4) + Math.sin(this.t * 2.3) * 0.002; }
-    linkInteract(this, ctx, dt, 'E: turn the wind');
+    linkInteract(this, ctx, dt, 'Turn');
   }
   dispose() { unlinkInteract(this); }
 }

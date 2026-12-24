@@ -162,7 +162,6 @@ export class HudLayout {
           if (avoid) this.setVar(key, y + 'px');
           continue;
         }
-        if(slot==='dlg')y+=30; // extra space for the conversation controls below the text
         let rc = el.getBoundingClientRect();
         if (zone === 'tc') {
           // still too wide for the gap: drop below whatever corner member it would touch

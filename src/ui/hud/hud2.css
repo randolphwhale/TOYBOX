@@ -170,35 +170,12 @@
 @keyframes hxHit { 0% { opacity: 1; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.3); } }
 
 /* ---------- W3 townsfolk: sparks chip, speech bubbles, dialogue box, buy card, quest log (stream W3-npc) ---------- */
-.hud-count.spark .hud-ci { background: linear-gradient(160deg, #7ff0ff, #39b8ff); color: #fff; box-shadow: inset 0 -3px 0 #1f86d0; }
 .hn-bubbles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.hn-bubble { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; will-change: transform; }
-.hn-bubble .t { display: block; max-width: 230px; background: #fff; color: var(--ink); font: 800 14px/1.25 var(--font); padding: 7px 12px; border-radius: 14px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15); position: relative; text-align: center; animation: hudPop 0.3s; white-space: normal; }
-.hn-bubble .t::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
-.hn-bubble.prompt .t { background: rgba(30, 34, 60, 0.78); color: #fff; font-size: 13px; padding: 5px 10px 5px 6px; display: flex; gap: 6px; align-items: center; }
-.hn-bubble.prompt .t::after { border-top-color: rgba(30, 34, 60, 0.78); }
-.hn-bubble.prompt kbd { background: #fff; color: var(--ink); }
-.hn-bubble.emote .t { font: 900 22px/1 var(--font); padding: 6px 11px; border-radius: 50%; min-width: 22px; }
-.hn-bubble.emote.alarm .t { color: #ff4d4d; animation: hxShake 0.3s; }
-.hn-bubble.emote.heart .t { color: #ff5a8a; }
-.hn-bubble.emote.note .t { color: #4d8dff; }
-.hn-bubble.emote.wave .t { font-size: 15px; border-radius: 14px; color: #34a853; }
-.hn-dlg { --nc: #4d8dff; position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); width: min(720px, 92vw); min-height: 124px; display: flex; gap: 16px; align-items: flex-start;
-  background: rgba(255, 255, 255, 0.97); color: var(--ink); border-radius: 22px; padding: 18px 22px 18px 18px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.16), 0 0 0 4px var(--nc); pointer-events: auto; cursor: pointer; }
-.hn-dlg.pop { animation: hnRise 0.28s cubic-bezier(0.3, 1.5, 0.5, 1); }
-.hn-portrait { flex: none; width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--nc) 50%, #fff), var(--nc)); display: grid; place-items: center; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.18); }
-.hn-portrait b { font: 900 34px var(--font); color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
-.hn-portrait.talk { animation: hnTalk 0.22s infinite alternate; }
-.hn-body { flex: 1; min-width: 0; }
-.hn-name { display: inline-block; font: 900 15px var(--font); color: #fff; background: var(--nc); padding: 3px 12px; border-radius: 10px; margin-bottom: 8px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); }
-.hn-text { font: 800 19px/1.4 var(--font); min-height: 54px; }
-.hn-text .ghost { opacity: 0; }
-.hn-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.hn-choice { border: 0; border-radius: 14px; background: #eef1f8; color: var(--ink); font: 900 15px var(--font); padding: 8px 14px 8px 8px; display: flex; gap: 8px; align-items: center; cursor: pointer; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1); transition: transform 0.12s, background 0.12s; animation: hudPop 0.3s; }
-.hn-choice kbd { background: #fff; }
-.hn-choice.sel { background: var(--nc); color: #fff; transform: translateY(-2px) scale(1.04); }
-.hn-next { position: absolute; right: 18px; bottom: 12px; color: var(--nc); font: 900 16px var(--font); animation: hnBob 0.6s infinite alternate; }
-.hn-next.wait { opacity: 0; }
+/* drawn by hud/dialogue.js on the picture's own pixels (ui/handheld/paper.js); the buttons only catch the mouse */
+.hn-bubble { position: absolute; left: 0; top: 0; }
+.hn-dlg { position: absolute; pointer-events: auto; cursor: pointer; }
+.hud:has(> .hn-dlg:not(.tb-hidden)) .hud-tabhint { opacity: 0; }
+.hn-choice { position: absolute; border: 0; padding: 0; opacity: 0; cursor: pointer; }
 .hn-hint { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); font: 800 12px var(--font); color: #fff; white-space: nowrap; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); display: flex; gap: 4px; align-items: center; }
 .hn-hint kbd { background: rgba(255, 255, 255, 0.92); color: var(--ink); }
 .hn-shop { --sc: #4d8dff; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%); width: min(760px, 94vw); background: rgba(255, 255, 255, 0.97); color: var(--ink); border-radius: 24px; padding: 16px 18px 18px; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.16), 0 0 0 5px var(--sc); pointer-events: auto; }
@@ -253,8 +230,6 @@
 .hn-q.new { animation-name: hnRiseQ; }
 @keyframes hnRiseQ { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: none; } }
 @keyframes hnPopC { from { opacity: 0; transform: translate(-50%, -54%) scale(0.85); } to { opacity: 1; transform: translate(-50%, -54%) scale(1); } }
-@keyframes hnTalk { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.05) rotate(2deg); } }
-@keyframes hnBob { from { transform: translateY(0); } to { transform: translateY(4px); } }
 @keyframes hnBuy { 0% { transform: translateY(-6px) scale(1.04); } 40% { transform: translateY(-14px) scale(1.12); box-shadow: 0 0 0 4px #34c768, 0 0 24px 6px #7ff0a0; } 100% { transform: translateY(-6px) scale(1.04); } }
 
 /* =====================================================================================================================
@@ -264,7 +239,6 @@
    ===================================================================================================================== */
 :root { --hz-ink: rgba(30, 34, 60, 0.5); --hz-edge: 18px; }
 /* top-left */
-.hud .hud-top { top: var(--hz-top, 16px); left: var(--hz-edge); }
 .hud .hx-token { top: var(--hz-token, 120px); left: var(--hz-edge); }
 #ui .r2-item { top: var(--hz-r2item, calc(50% - 196px)); left: var(--hz-edge); }
 #ui .r2-list { top: var(--hz-r2list, 50%); left: var(--hz-edge); transform: none; max-height: var(--hz-tl-max, 50vh); overflow: hidden; }
@@ -295,8 +269,6 @@ body > div:has(> div > span[data-s]) > div:first-child { background: rgba(30, 34
 .hud .hx-meters { bottom: var(--hz-meters, 150px); }
 .hud .hz-air.dock { bottom: var(--hz-air, 150px); }
 #ui .r2-hint { bottom: var(--hz-r2hint, 120px); }
-/* the "E / Space next" hint hangs 30px under the box: reserve room for it so it never drops off the bottom edge */
-.hud .hn-dlg { bottom: calc(var(--hz-dlg, 120px) + 30px); }
 body > div[style*="bottom: 118px"] { bottom: var(--hz-tide, 118px) !important; font-family: var(--font) !important; z-index: 11 !important; }
 body > div[style*="bottom: 118px"] > div { background: var(--hz-ink) !important; backdrop-filter: blur(4px); border-radius: 14px !important; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12) !important; padding: 5px 12px 5px 10px !important; font: 900 12px var(--font) !important; letter-spacing: 0.6px; }
 body > div[style*="bottom: 118px"] > div > div { width: 180px !important; height: 12px !important; border-radius: 7px !important; background: rgba(0, 0, 0, 0.3) !important; }
@@ -310,7 +282,7 @@ body > .star-o2 { bottom: var(--hz-o2, 110px) !important; left: var(--hz-edge) !
 .hud .hx-weapon { bottom: var(--hz-weapon, 56px); right: var(--hz-edge); }
 .hud .hx-wardrobe { bottom: var(--hz-wardrobe, 56px); right: var(--hz-edge); }
 /* smooth re-stacking */
-.hud .hud-top, .hud .hx-token, .hud .hx-right, .hud .hn-quests, .hud .hud-toasts, #ui .w3cs .wave, #ui .r2-list, #ui .r2-item { transition: top 0.25s ease, bottom 0.25s ease, opacity 0.3s, transform 0.3s; }
+.hud .hx-token, .hud .hx-right, .hud .hn-quests, .hud .hud-toasts, #ui .w3cs .wave, #ui .r2-list, #ui .r2-item { transition: top 0.25s ease, bottom 0.25s ease, opacity 0.3s, transform 0.3s; }
 /* Enter inside the destination slot. Interpolating bottom on a context
    change takes a new control strip straight through the stamina meter. */
 .hud .hx-hints, .hud .hx-meters { transition: opacity .25s; }

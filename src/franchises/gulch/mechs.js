@@ -1,6 +1,7 @@
 // gulch mechanisms. Signature mechanic "Steam Pressure" (Wave 2 lite): boilers build pressure and drive a Signals
 // channel; valve wheels route channel -> channel; pistons, whistles, turrets, pipes and geysers consume it.
-import { consumePress, hintOnce } from '../../play/Input.js';
+import { pressHere } from '../../input/pressPrompt.js';
+import { consumePress } from '../../play/Input.js';
 import * as THREE from 'three';
 import { rand } from '../../parts/enemies_base.js';
 import { box, cyl, sensor, sensorCyl, oneWay, hazardVolume } from '../../collision/shapes.js';
@@ -11,7 +12,7 @@ const chProp = { type: 'channel', label: 'Channel', default: 'A' };
 const sigGet = (ctx, ch) => { try { return !!ctx?.signals?.get?.(ch); } catch (e) { return false; } };
 const sigSet = (ctx, ch, on) => { try { ctx?.signals?.set?.(ch, on); } catch (e) {} };
 const mdef = (o) => ({ category: 'contraptions', scaleMode: 'none', tier: 0, ...o, tags: ['steam', 'western', ...(o.tags || [])] });
-const nearAction = (m, r = 1.9, hint = '') => { const p = m.player; if (!p || p.pos.distanceTo(m.pos) >= r) return false; if (hint) hintOnce(m.ctx, m.part?.type || hint, hint); return consumePress(m.ctx.input); };
+const nearAction = (m, r = 1.9, word = '') => { const p = m.player; if (!p || p.pos.distanceTo(m.pos) >= r) return false; if (word) pressHere(m.ctx, m, word); return consumePress(m.ctx.input); };
 const _v = new THREE.Vector3();
 
 // ------------------------------------------------------------------ Boiler: pressure source
@@ -23,7 +24,7 @@ class BoilerEnt extends Mech {
   stoke() { if (this.mode !== 'stoke') return; const was = this.fire > 0; this.fire = this.burnFor; this.sfx(was ? 'fire' : 'whoosh'); this.burst('fire', this.world(0, 0.6, 0.9), { count: 10, size: 0.7 }); }
   onHit() { this.stoke(); return true; }
   step(dt, ctx) {
-    if (nearAction(this, 2.2, this.mode === 'stoke' ? 'Steam Boiler: press {action} to stoke it' : '') || (this.standing({ hx: 1, hz: 1, top: 2.6 }) && this.player?.isPounding)) this.stoke();
+    if (nearAction(this, 2.2, this.mode === 'stoke' ? 'Stoke' : '') || (this.standing({ hx: 1, hz: 1, top: 2.6 }) && this.player?.isPounding)) this.stoke();
     this.fire -= dt; const burning = this.fire > 0;
     this.p = Math.max(0, Math.min(1.08, this.p + (burning ? dt / this.fill : -dt / (this.fill * 1.5))));
     const want = this.out ? this.p > 0.6 : this.p >= 1;
@@ -65,7 +66,7 @@ class ValveEnt extends Mech {
   turn() { if (this.cd > 0) return; this.cd = 0.4; this.open = !this.open; this.spin = Math.PI * 2; this.sfx('switch', { pitch: 0.7 }); this.sfx('clang', { volume: 0.4 }); this.sync(); }
   onHit() { this.turn(); return true; }
   step(dt) {
-    this.cd -= dt; if (nearAction(this, 1.9, 'Valve Wheel: press {action} (or hit it) to turn it')) this.turn();
+    this.cd -= dt; if (nearAction(this, 1.9, 'Turn')) this.turn();
     if (this.spin > 0) { const d = Math.min(this.spin, dt * 12); this.spin -= d; if (this.refs.wheel) this.refs.wheel.rotation.z += d * (this.open ? 1 : -1); }
     if (this.refs.lamp) this.refs.lamp.visible = this.open && this.inOn;
     if (this.open && this.inOn && rand() < dt * 3) this.burst('smoke', this.world(0, 1.1, -0.5), { count: 1, size: 0.5, color: 0xf5f5f0 });
@@ -291,7 +292,7 @@ class PlungerEnt extends Mech {
   fire() { if (this.cd > 0) return; this.cd = 2; this.press = 1; this.sfx('switch', { pitch: 0.6 }); sigSet(this.ctx, this.ch, true); this._off = 0.3; }
   onHit() { this.fire(); return true; }
   step(dt) {
-    this.cd -= dt; if (nearAction(this, 1.9, 'TNT Plunger: press {action} or stand on it to blow the TNT') || this.standing({ hx: 0.5, hz: 0.5, top: 1.2 })) this.fire();
+    this.cd -= dt; if (nearAction(this, 1.9, 'Push') || this.standing({ hx: 0.5, hz: 0.5, top: 1.2 })) this.fire();
     if (this._off > 0 && (this._off -= dt) <= 0) sigSet(this.ctx, this.ch, false);
     this.press = Math.max(0, this.press - dt * 0.8); if (this.refs.handle) this.refs.handle.position.y = 1.2 - (this.cd > 0 ? 0.45 : 0);
   }
