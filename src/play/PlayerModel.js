@@ -271,6 +271,7 @@ export class PlayerModel {
       for (const o of this._lookObjs) o.traverse?.((c) => { if (c.name && !this._suitObjs[c.name]) this._suitObjs[c.name] = c; });
     }
     if (this.opacity < 0.99) { const a = this.opacity; this.opacity = 1; this.setOpacity(a); }
+    this.silhouette?.update(1); // now, not at its next look round: until then new clothes count as something hiding him, and he shows through them
   }
   // smaller and higher than drawn, and off the ground however long it is
   _fitBack(g, b) {

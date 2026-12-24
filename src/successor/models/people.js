@@ -6,7 +6,7 @@
 import * as K from './kit.js';
 import { makePip } from './pip.js';
 import { V3, INK, k0, put } from './wardrobe/parts.js';
-import { WARDROBE, OUTFITS, SETS } from './wardrobe/index.js';
+import { WARDROBE, OUTFITS, SETS, together } from './wardrobe/index.js';
 export { WARDROBE, OUTFITS };
 
 // ---------- heads: the part that is never shared
@@ -34,6 +34,7 @@ export function makePerson({ head = HEADS.baker, wear = OUTFITS.baker, build = 1
     HAIR[head.hair]?.(P, head.hairC, H, hide);
     if (head.moustache) put(P, K.tube([V3(-0.23, -0.12, 0.3), V3(-0.12, -0.19, 0.375), V3(0, -0.145, 0.39), V3(0.12, -0.19, 0.375), V3(0.23, -0.12, 0.3)], (v) => 0.02 + 0.05 * Math.pow(Math.sin(Math.PI * v), 0.7), (v) => 0.02 + 0.045 * Math.pow(Math.sin(Math.PI * v), 0.7), { seg: 5, rings: 8, up: V3(0, 0, 1) }), head.hairC, H, { recv: false });
   }
+  together(P, { top: WARDROBE.top[wear.top?.[0]], neck: wear.neck });
   for (const slot of ['bottom', 'top', 'shoes', 'hands', 'neck', 'back', 'hat', 'face']) { const w = wear[slot] || (slot === 'hands' && ['mittens', head.skin || '#ffcf9e']); if (w) WARDROBE[slot][w[0]](P, w[1], build); }
   who.root.traverse((m) => { if (m.isMesh && m.name) m.userData.keep = true; }); K.Model.prototype.bake.call({ root: who.root });
   const pose = who.pose, hatRest = P.G.hat.rotation.x, MODE = { idle: 'stand', walk: 'run', wave: 'wave', cheer: 'cheer', hold: 'hold', bounced: 'crouch' };
