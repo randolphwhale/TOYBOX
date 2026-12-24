@@ -143,6 +143,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health. [check: settingsBrowser, by eye]
 - [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. [check: settingsBrowser]
 - [ ] A display Lad needs is never hidden completely; it stays on screen or shows only when it matters. A new system with a display says in `src/game/systemsList.js` what needs it (`need`) or why nothing can (`free`), and when it matters (`matters`, `watch`). Add a level to `NEEDS` in `displays.test.mjs`. [check: displays]
+- [ ] The interact prompt shows the key and one word that says what Lad does, such as Talk, Inspect or Ride. Never the piece's name or price, and never the key in a toast or a speech bubble. *(w: "always be just a single word, like 'talk' 'inspect' 'ride' etc")* [by eye]
+- [ ] Any screen, meter or panel it brings uses one of the two interface styles w chose: Lad's clothes for what is about Lad (hearts, pause), cut paper for the rest, above all the small and incidental things. Pictures: `successor/interface/A-scarf.jpg` and `C-paper.jpg` in the shared folder. *(w: "Going forward (note), the UI design language should be these two")* [by eye]
+- [ ] It is drawn at the game's own resolution, with its layout and text sizes made for Handheld, and it still looks fine in Console. *(w: "the UI including the size of text will be designed around the handheld mode")* [by eye]
 - [ ] The system a piece needs, and every new display, has a row in `src/game/systemsList.js`. Switched off, the piece stays as scenery. *(ours)* [check: systems, works, by eye]
 - [ ] Something to find always comes with a way to use it: if a setting would hide that way, it gives way and the editor says so. *(ours)* [check: wardrobe]
 - [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Lad can press E to sit, and whether a bed can be slept in is a setting. [check: furniture]
@@ -205,7 +208,7 @@ Not rules yet. The first comes from the settings report, which w has not ruled o
 
 - [ ] One idea has one display. [by eye]
 - [ ] Checkpoints and endings share one visual language: black and white checks on whatever ends a level or race, red and white checks on checkpoints. *(w asked for this, with a "maybe" about the red. The designs wait for w.)* [by eye]
-- [ ] All fire takes one approved flame as its baseline, with room for variation. *(w asked for this. The flame waits for w.)* [by eye]
+- [ ] There are several approved baselines for fire. Every fire may vary freely in look and effects, as long as it stays within the range the baselines span. *(w: "instead of having one baseline, there should be multiple, and all implementations should be free to be more visually varied such that they simply must stay within the convex hull of the baselines". The baselines wait for w.)* [by eye]
 
 ## 13. Finishing
 
