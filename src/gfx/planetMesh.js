@@ -1,6 +1,6 @@
 // Models of planets, built from the same shape as the pull and the hitbox (play/planetShapes.js), at real size.
 import * as THREE from 'three';
-import {terrainGrass,grassFacesOf} from './terrainBlock.js';
+import {terrainGrass,terrainEarth,grassFacesOf} from './terrainBlock.js';
 import {bladesFor,bladeSeed} from './grassBlades.js';
 
 const V=THREE.Vector3;
@@ -46,8 +46,9 @@ export function grassSkin(geo,part,scale){
  return g;
 }
 
-// A whole rounded block in one smooth skin
-export function roundedBlock(shape){
+// A whole rounded block in one smooth skin, or only the given faces of it
+const SIDES=[['right','left'],['top','bottom'],['front','back']];
+export function roundedBlock(shape,faces){
  const [w,h,d]=shape.size,lo=[-w/2,0,-d/2],hi=[w/2,h,d/2],r=shape.r,n=Math.max(4,Math.min(12,Math.round(3+r*1.4)));
  // Even steps of angle round the edge, and one long step across the flat
  const lines=k=>{
@@ -59,6 +60,7 @@ export function roundedBlock(shape){
  };
  const L=[lines(0),lines(1),lines(2)],pos=[],nor=[],uv=[],idx=[],p=new V(),q=new V(),c=new V();
  for(const a of [0,1,2])for(const s of [1,-1]){
+  if(faces&&!faces.includes(SIDES[a][s>0?0:1]))continue;
   const b=(a+1)%3,e=(a+2)%3,start=pos.length/3,cols=L[b].length;
   for(const y of L[e])for(const x of L[b]){
    p.setComponent(a,s>0?hi[a]:lo[a]).setComponent(b,x).setComponent(e,y);
@@ -139,17 +141,26 @@ export function bendModel(root,shape,scale){
  return root;
 }
 
+// A small planet with grass on some sides: one smooth skin, each side in its own material
+function patchedBlock(shape,part,scale,faces){
+ const bare=SIDES.flat().filter(f=>!faces.includes(f)),g=faces.length?grassSkin(roundedBlock(shape,faces),part,scale):new THREE.Group();
+ const earth=terrainEarth(part.props?.$look?.palette),strata=part.props?.sides==='v1',geo=roundedBlock(shape,bare),P=geo.attributes.position,uv=geo.attributes.uv;
+ for(let i=0;i<P.count;i++)uv.setXY(i,(P.getX(i)+P.getZ(i))/earth.tile,P.getY(i)/(strata?earth.band:earth.tile));
+ const mesh=new THREE.Mesh(toPart(geo,scale),strata?earth.strata():earth.stepped(shape.size[1])[0].mat);mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);return g;
+}
+
 // The skin of a block that has become a planet
 export function planetSkin(def,part,shape,build){
  const scale=scaleOf(part);
  if(def.grassFaces){
   const faces=part.props?.grass;
-  // Grass all round, unless the maker chose the faces
+  // Grass all round, unless the maker chose the faces. Then it is the block as it was, layers and all, with its edges bent round
   const all=grassFacesOf(faces??['top']);
   if(all.length===6||all.length===1&&all[0]==='top')return grassSkin(roundedBlock(shape),part,scale);
+  if([...shape.size].sort((a,b)=>a-b)[1]<4)return patchedBlock(shape,part,scale,all); // too tight a curve for layers and a thick lip of grass
  }
  const model=build();
- if(!def.id.startsWith('vw_')){
+ if(!def.id.startsWith('vw_')&&!def.grassFaces){
   // The plain blocks are one material on a box: wrap that material round one smooth skin
   let best=null,size=0;model.traverse(o=>{const n=o.isMesh&&!o.isInstancedMesh?o.geometry.boundingSphere?.radius??(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere.radius):0;if(n>size){size=n;best=o}});
   if(best){

@@ -17,7 +17,7 @@
  },
  "ground_slab": {
   "shows": "planet, grass, sides=v2/v1, join=on/off, colour grass, colour earth, size xyz",
-  "found": "Strata with a bare top looks like planks; small or thin planets are not wrapped in grass; planets treat grass on some sides differently by size: passed to the terrain thread. Black and washed blades fixed."
+  "found": "Bare Strata tops looked like planks (fixed on terrain/bare). Planets ignored grass on some sides, and Walk all faces showed the old look: fixed. Black and washed blades fixed."
  },
  "home_f_base_lectern": {
   "shows": "colour wood, colour book, size uniform",
