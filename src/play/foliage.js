@@ -44,6 +44,7 @@ export function attachFoliage(e, def) {
     _at.copy(p.pos); rustleAt(_at, 1); burst(ctx, 'leaves', _at, { count: 7, color: _c.set(def.foliage(e.part)).getHex() }); ctx.inside?.fire(e, 'leaves', _at);
   };
   e.onPlayerContact = (p, k, ctx) => {
+    if (p.climb || p.state === 'polePerch') s.top = ctx.time; // already up there: letting go of the top is not a landing
     if (!k.collider?.flags.foliage) { if (k.kind === 'ground') land(p, k, ctx); return; }
     brush(s, p, k, ctx, def.foliage(e.part));
     // What is inside waits until he is properly in: his chest, not just his hat from the ground under a low tree
