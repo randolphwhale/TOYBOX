@@ -51,11 +51,12 @@ export function sweptSection(out, start, end, flags) {
 // stand on one in the middle of a slope, and the slope beside it measured too gentle.
 export function sweptStrip(out, rings, flags) {
   const mid = (r) => [0, 2].map((k) => r.reduce((a, p) => a + p[k], 0) / r.length), runs = [];
-  let run = null, dir = null;
+  let run = null, dir = null, most = 0;
   for (let i = 1; i < rings.length; i++) {
     const a = mid(rings[i - 1]), b = mid(rings[i]), go = [b[0] - a[0], b[1] - a[1]], far = Math.hypot(...go);
-    if (!run || dir && far > 1e-6 && go[0] * dir[0] + go[1] * dir[1] < -1e-6 * far) { runs.push(run = []); dir = null; }
-    if (far > 1e-6) dir = [go[0] / far, go[1] / far];
+    if (!run || dir && far > 1e-6 && go[0] * dir[0] + go[1] * dir[1] < -1e-6 * far) { runs.push(run = []); dir = null; most = 0; }
+    // (the stretch's way is that of its longest step: where a loop turns back it drifts sideways for a moment, bit by bit)
+    if (far > 1e-6 && far > most) { most = far; dir = [go[0] / far, go[1] / far]; }
     sweptSection(run, rings[i - 1], rings[i], flags);
   }
   for (const parts of runs) if (parts.length) out.push(joined(parts, flags));
