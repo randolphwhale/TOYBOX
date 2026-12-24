@@ -497,7 +497,7 @@ export class LadAnim {
     for (const j of [0, 1]) this.hand(j, c.cx + H[j].u, gy - 0.0 * S + 0.01 - H[j].lift * 0.14 * S, c.cz + H[j].v, { space: 'world', tag: 'bar', fast: C.t > 0.1, dir: _a.set(fx * 0.15, 1, fz * 0.15), palm: _b.set(fx, 0, fz), pole: _pole.set(fz * SG[j], -0.3, -fx * SG[j]) });
     this.leg(0, 0.1 + sw * 2 + swing * 1.3 + tw * 0.6 * go, 0.55, 0.06, 0.6); this.leg(1, -0.15 - sw * 2 + swing * 1.3 - tw * 0.6 * go, 0.7, 0.06, 0.6);
   }
-  rope(dt, p, T, t) { // rope runs in front of the chest and between the boots
+  rope(dt, p, T, t) { // rope runs in front of the chest and between the boots (Lass holds it lower down, under her skirt)
     const R = p.climb?.rope, th = R?.th || 0, om = R?.om || 0, S = p.scale || 1, sn = Math.sin(th), cs = Math.cos(th);
     const y = -(R?.len || 0) / S, vv = this.gR === R ? (y - this.gy) / dt : 0; this.gR = R; this.gy = y;
     const H = this.hold('ropeh', [[0, y + 0.42], [0, y + 0.12]], 0, vv, dt, { thr: 0.17, ahead: 0.2 }), pt = (a, x, off) => _w.set(x, 1.7 + a * cs, -a * sn + off).applyMatrix4(this.m.root.matrixWorld);
@@ -506,7 +506,7 @@ export class LadAnim {
     this.m.direct = { flipX: -th, bodyZ: T.bodyZ, bodyY: T.bodyY };
     T.torsoX = 0.06; T.headX = -0.22; T.headY = Math.sin(t * 0.8) * 0.15; T.capeX = 0.6 + clamp(Math.abs(om) * 0.2, 0, 0.8); T.mouth = Math.abs(om) > 2 ? 0.8 : 0.3;
     for (const j of [0, 1]) { const a = H[j].v - y - 0.62; pt(a, SG[j] * 0.03, -H[j].lift * 0.1); this.hand(j, _w.x, _w.y, _w.z, { space: 'world', tag: 'rope', fast: p.climb?.t > 0.1, dir: _a.set(Math.sin(p.yaw), 0.35, Math.cos(p.yaw)), palm: _b.set(-SG[j] * Math.cos(p.yaw), 0, SG[j] * Math.sin(p.yaw)) }); }
-    const f = Math.max(H[0].lift, H[1].lift); for (const j of [0, 1]) this.foot(j, 0.1, 0.02 + oz, { y: 0.16 + oy + (j ? 0.09 : 0) + f * 0.1, fast: true, pitch: 0.35, yaw: -0.2, knee: 1.2, tag: 'rope' });
+    const f = Math.max(H[0].lift, H[1].lift); for (const j of [0, 1]) this.foot(j, 0.1, 0.02 + oz, { y: (this.m.cloth ? 0 : 0.16) + oy + (j ? 0.09 : 0) + f * 0.1, fast: true, pitch: 0.35, yaw: -0.2, knee: 1.2, tag: 'rope' });
   }
 
   // ------------------------------------------------------------ layers on top of the state: gear, punches, carrying
