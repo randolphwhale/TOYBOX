@@ -118,6 +118,7 @@ import { installHitDispatch } from './Actor.js';
 import { createBossBar } from './bossBar.js';
 import { joinTerrain } from '../terrain/joins.js';
 import { batchStatic } from './staticBatch.js';
+import { pinGround } from '../gfx/pinGround.js';
 import { createActorBatcher } from '../gfx/actorBatch.js';
 import { createRng, hashSeed } from '../core/rng.js';
 import { createMotion } from '../motion/Mover.js';
@@ -255,6 +256,7 @@ export class World {
     try { this.ctx.tide?.scanFloats?.(); } catch (e) { console.error('[World] tide', e); }
     try { const c = this.ctx.clock; if (c) { c._halo?.dispose(); c._halo = buildNightHalos(this); } } catch (e) { console.error('[World] halos', e); }
     try { this.ctx.mutators?.start?.(); } catch (e) { console.error('[World] mutators', e); } // settings.mutators
+    for (const e of this.entities) if (!e._static && e.object3D) pinGround(e.object3D); // the ground's tint moves with a piece that moves
     // W5: merge static scenery into per-chunk batches (play/staticBatch.js); settings.noBatch disables it
     this._partition=null;
     if (!this.level.settings.noBatch && this.deps.scene) { try { this._batch = batchStatic(this); } catch (e) { console.error('[World] static batch', e); this._batch = null; } }
