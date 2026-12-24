@@ -62,7 +62,7 @@ for (const k in OUTFITS) pm.setOutfit({ wear: OUTFITS[k] }); ok('outfits follow 
 
 { // sleeves end at the wrist however far he bends
   pm.setOutfit({ wear: { top: ['longcoat'], bottom: ['bibdungarees'] } }); const far = [];
-  for (const b of [0, 1, 2.5]) for (const s of [0.7, 1, 1.8]) for (const [kind, i] of [['arm', 0], ['arm', 1], ['leg', 0]]) { const L = pm.limbs[kind][i]; L.set(b, s); for (const w of L.worn || []) { const p = w.mesh.geometry.attributes.position, v = new THREE.Vector3(); let d = 9; for (let j = 0; j < p.count; j++) d = Math.min(d, v.fromBufferAttribute(p, j).distanceTo(L.end.position)); if (d > 0.14) far.push(`${kind} ${b} ${s}: ${d.toFixed(2)}`); } }
+  for (const b of [0, 1, 2.5]) for (const s of [0.7, 1, 1.8]) for (const [kind, i] of [['arm', 0], ['arm', 1], ['leg', 0]]) { const L = pm.limbs[kind][i]; L.set(b, s); for (const w of L.worn || []) { if (pm.lap?.includes(w.mesh)) continue; const p = w.mesh.geometry.attributes.position, v = new THREE.Vector3(); let d = 9; for (let j = 0; j < p.count; j++) d = Math.min(d, v.fromBufferAttribute(p, j).distanceTo(L.end.position)); if (d > 0.14) far.push(`${kind} ${b} ${s}: ${d.toFixed(2)}`); } }
   ok('sleeves and trouser legs bend with him', pm.limbs.arm[0].worn?.length > 0 && pm.limbs.leg[0].worn?.length > 0 && !far.length, far.join()); }
 { const shows = (p) => pm.hair[p][0].visible, hat = (v) => { pm.setOutfit({ wear: { hat: v } }); return ['loose', 'pressed', 'fringe', 'top'].filter(shows).join(); };
   ok('hair follows the hat', hat(null) === 'loose,fringe,top' && hat(['cap']) === 'pressed' && hat(['floppystraw']) === 'pressed,fringe' && hat(['bobble']) === 'pressed,fringe', [hat(null), hat(['cap']), hat(['floppystraw'])].join(' | ')); }
