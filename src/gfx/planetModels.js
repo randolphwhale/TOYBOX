@@ -1,14 +1,19 @@
 // Models for the round land pieces (parts/planetLand.js). Each is wrapped tightly over the piece's own shape, so what you see is
-// exactly what is solid. Grain, bark and sprinkles keep their size in metres however big the piece is.
+// exactly what is solid. Grain and bark keep their size in metres however big the piece is, sprinkles on all but a small donut.
 import * as THREE from 'three';
 import {terrainMaterial} from './terrainMaterial.js';
 import {terrainEarth} from './terrainBlock.js';
+import {pickedColour} from './paletteShades.js';
 import {geometry,grassSkin,toPart,scaleOf} from './planetMesh.js';
 
 const TAU=Math.PI*2,V=THREE.Vector3;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const random=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};
-const pick=(part,key,design)=>new THREE.Color(part?.props?.$look?.palette?.[key]||design);
+// A colour the maker picked comes out as picked. painted() warms the colours it is given (dark ones most, see terrainMaterial.js), so that is taken off first
+const pick=(part,key,design,warmed=true)=>{
+ const own=pickedColour(part?.props?.$look?.palette?.[key]),c=new THREE.Color(own||design);
+ return own&&warmed?c.setRGB(c.r**(1/.75),c.g**(1/.9),c.b):c;
+};
 
 const mats={};
 // Painted: the terrain's own light and broad drift of colour. Glossy: a soft wide shine, for a nut's shell and icing.
@@ -115,7 +120,7 @@ export function logModel(shape,part){
 export function donutModel(shape,part){
  const r=shape.r,R=shape.ring,g=new THREE.Group(),scale=scaleOf(part),iced=(part?.props?.coat||'iced')!=='grass';
  const around=clamp(Math.round(24+R*3),36,80),tube=clamp(Math.ceil(Math.PI/Math.acos(1-.015/Math.max(r,.2))),14,40);
- const dough=pick(part,'dough','#f2ba70'),icing=pick(part,'icing','#ff8fb8');
+ const dough=pick(part,'dough','#f2ba70'),icing=pick(part,'icing','#ff8fb8',false);
  // The icing's wavy edge: broad round drips, fewer round the tight inside of the ring. Outside: side 0, inside: side 1
  const k1=Math.max(5,Math.round(R*TAU/7)),k2=Math.max(3,Math.round(k1*.62)),i1=Math.max(4,Math.round((R-r)*TAU/6)),i2=Math.max(3,Math.round(i1*.6));
  const edge=(a,side)=>side?.12+.12*Math.sin(a*i1+1.7)+.06*Math.sin(a*i2+5):.10+.16*Math.sin(a*k1)+.09*Math.sin(a*k2+1);
@@ -145,19 +150,19 @@ export function donutModel(shape,part){
  g.add(mesh(toPart(sheet(a=>edge(a,0),a=>Math.PI-edge(a,1),lip,(a,t,f)=>icing.clone().multiplyScalar(Math.min(f,1-f)*wide<.1?.9:1),Math.max(around,k1*14,96),steps),scale),gloss));
  g.add(sprinkles(R,r,thick,edge,scale));return g;
 }
-// Sprinkles: little rods of one size, spread evenly over the icing
+// Sprinkles: little rods of one size, spread evenly over the icing. On a donut smaller than usual they shrink with it
 function sprinkles(R,r,thick,edge,scale){
- const rnd=random(77),area=TAU*R*r*2.4,count=clamp(Math.round(area/6),16,220),colors=['#fff6da','#6fd3e8','#ffe05c','#9be37a','#ff6d6d','#b79bff'].map(c=>new THREE.Color(c));
- const rod=new THREE.CapsuleGeometry(.13,.42,1,6),P=rod.attributes.position,N=rod.attributes.normal,pos=[],nor=[],uv=[],col=[],idx=[],v=new V(),q=new THREE.Quaternion(),spin=new THREE.Quaternion(),up=new V(0,1,0),n=new V(),used=[];
+ const k=Math.min(1,r/1.4),rnd=random(77),area=TAU*R*r*2.4,count=clamp(Math.round(area/6/k/k),16,220),colors=['#fff6da','#6fd3e8','#ffe05c','#9be37a','#ff6d6d','#b79bff'].map(c=>new THREE.Color(c));
+ const rod=new THREE.CapsuleGeometry(.13*k,.42*k,1,6),P=rod.attributes.position,N=rod.attributes.normal,pos=[],nor=[],uv=[],col=[],idx=[],v=new V(),q=new THREE.Quaternion(),spin=new THREE.Quaternion(),up=new V(0,1,0),n=new V(),used=[];
  for(let i=0,tries=0;i<count&&tries<count*6;tries++){
   const a=rnd()*TAU,t=.5+rnd()*(Math.PI-1);if(t<edge(a,0)+.12||t>Math.PI-edge(a,1)-.12)continue;
   const at=new V(Math.cos(a)*(R+r*Math.cos(t)),r+r*Math.sin(t),Math.sin(a)*(R+r*Math.cos(t)));
-  if(used.some(u=>u.distanceToSquared(at)<2.2))continue;used.push(at);
+  if(used.some(u=>u.distanceToSquared(at)<2.2*k*k))continue;used.push(at);
   n.set(Math.cos(a)*Math.cos(t),Math.sin(t),Math.sin(a)*Math.cos(t));
   q.setFromUnitVectors(up,n).multiply(spin.setFromAxisAngle(up,rnd()*TAU)).multiply(spin.setFromAxisAngle(new V(1,0,0),Math.PI/2));
-  const c=colors[i%colors.length],start=pos.length/3;at.addScaledVector(n,thick+.02);
-  for(let k=0;k<P.count;k++){v.fromBufferAttribute(P,k).applyQuaternion(q).add(at);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(N,k).applyQuaternion(q);nor.push(v.x,v.y,v.z);uv.push(0,0);col.push(c.r,c.g,c.b)}
-  for(const k of rod.index.array)idx.push(start+k);i++;
+  const c=colors[i%colors.length],start=pos.length/3;at.addScaledVector(n,thick+.02*k);
+  for(let p=0;p<P.count;p++){v.fromBufferAttribute(P,p).applyQuaternion(q).add(at);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(N,p).applyQuaternion(q);nor.push(v.x,v.y,v.z);uv.push(0,0);col.push(c.r,c.g,c.b)}
+  for(const p of rod.index.array)idx.push(start+p);i++;
  }
  rod.dispose();return mesh(toPart(geometry(pos,nor,uv,idx,col),scale),mats.sprinkle||=new THREE.MeshLambertMaterial({vertexColors:true}));
 }
