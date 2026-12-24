@@ -17,13 +17,13 @@ async function open(parts, settings = {}) {
 try {
   const defs = E.registry.allDefs().filter((d) => !d.hidden && whenFor(d) && (flag('all') || E.registry.toypackOf(d.id))); let tried = 0;
   for (const d of defs) for (const wait of [14, 260]) {
-    let t; try { t = await open([P(d.id, 'h', [6, d.id.endsWith('_box') ? 2.2 : 0, 0], holds('key', { piece: 'coin', count: 3 }))]); } catch (e) { ok(false, d.id + ' loads', e.message); continue; }
-    t.at(-14); const e = t.id('h'), coins = t.g.coins, name = `${d.id}, ${wait < 60 ? 'in the air' : 'landed'}`; if (!e || !t.ctx.inside.of(e)) { t.w.dispose(); continue; }
+    let t; try { t = await open([P(d.id, 'h', [6, d.id.endsWith('_box') ? 2.2 : 0, 0], { ...(d.id === 'md_spawner' && { start: 'channel' }) /* or its own timer opens it */, ...holds('key', { piece: 'coin', count: 3 }) })]); } catch (e) { ok(false, d.id + ' loads', e.message); continue; }
+    t.at(-14); const e = t.id('h'), had = t.g.coins, out = () => t.all('coin').length + t.g.coins - had /* lying there, or in his pocket from a box */, name = `${d.id}, ${wait < 60 ? 'in the air' : 'landed'}`; if (!e || !t.ctx.inside.of(e)) { t.w.dispose(); continue; }
     const when = whenFor(d)[0], fire = () => t.ctx.inside.fire(t.id('h'), when, t.id('h').pos); t.p.iframes = 1e9;
-    ok(fire(), name + ': opens'); t.step(wait); if (wait > 60) ok(t.all('key').length === 1 && t.g.coins === coins + 3, name + ': one key, three coins', [t.all('key').length, t.g.coins - coins]);
-    t.die(); ok(t.all('key').length === 0 && t.g.coins === coins, name + ': gone again', [t.all('key').length, t.g.coins - coins]);
-    t.p.iframes = 1e9; t.step(260); ok(t.all('key').length === 0 && t.g.coins === coins, name + ': nothing comes late', [t.all('key').length, t.g.coins - coins]);
-    ok(!!t.id('h') && fire(), name + ': full again'); t.step(260); ok(t.all('key').length === 1 && t.g.coins === coins + 3, name + ': the same again', [t.all('key').length, t.g.coins - coins]);
+    ok(fire(), name + ': opens'); t.step(wait); if (wait > 60) ok(t.all('key').length === 1 && out() === 3, name + ': one key, three coins', [t.all('key').length, out()]);
+    t.die(); ok(t.all('key').length === 0 && out() === 0, name + ': gone again', [t.all('key').length, out()]);
+    t.p.iframes = 1e9; t.step(260); ok(t.all('key').length === 0 && out() === 0, name + ': nothing comes late', [t.all('key').length, out()]);
+    ok(!!t.id('h') && fire(), name + ': full again'); t.step(260); ok(t.all('key').length === 1 && out() === 3, name + ': the same again', [t.all('key').length, out()]);
     if (wait < 60) tried++; t.w.dispose();
   }
   log(`   ${tried} pieces`);
