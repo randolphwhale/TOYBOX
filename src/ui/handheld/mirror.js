@@ -9,6 +9,7 @@
 // Pictures (img, canvas, svg) are drawn where they lie. A list that scrolls gets the golden slider. Animations of the page are followed.
 import { Pane, grid } from './pane.js';
 import { C, FINISH, calm, fill, flat, face, sunk, under, edges, material, dashes, tone, rr, disc, poly, clipped, scallops, star, bare, heart } from './style.js';
+import { LETTERS } from './finish.js';
 import { drawText, textWidth, canWrite, drawType, typeWidth } from './letters.js';
 import { cloth, dome, pom, brim, band, badge, slider, button, counterIcon, PAGES } from './clothes.js';
 import { sheet } from './paper.js';
@@ -16,7 +17,8 @@ import { FAMILY, FONT } from './font.js';
 
 export const units = (css) => css.replace(/(?<![\w#.-])(-?\d*\.?\d+)u\b/g, 'calc(var(--u) * $1)'); // 12u in a style sheet: twelve units
 const CSS = `@font-face{font-family:"${FAMILY}";src:url(${FONT}) format("woff2")}
-.hh-mirror{--font:"${FAMILY}",system-ui,sans-serif;--ink:${C.ink};--ink2:${C.soft};--ink3:${C.soft};font-family:var(--font);color:${C.ink};font-size:calc(var(--u) * 18);line-height:1}
+.hh-mirror{--font:"${FAMILY}",system-ui,sans-serif;--ink:${C.ink};--ink2:${C.soft};--ink3:${C.soft};font-family:var(--font);}
+:where(.hh-mirror){color:${C.ink};font-size:calc(var(--u) * 18);line-height:1}
 .hh-mirror>:not(.hh-pane){opacity:0!important}
 .hh-mirror>.hh-pane{position:absolute;pointer-events:none;z-index:0}
 .hh-mirror *{text-shadow:none;letter-spacing:0;scrollbar-width:none} .hh-mirror ::-webkit-scrollbar{display:none}
@@ -52,9 +54,18 @@ export const SURFACES = {
   chosen: (g, b, [c = 'gold', r = '8']) => { g.save(); g.strokeStyle = color(c); g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); rr(b.x - 1.5, b.y - 1.5, b.w + 3, b.h + 1, +r + 1.5)(g); g.stroke(); g.restore(); },
   key: (g, b) => { fill(g, C.tealDark, rr(b.x, b.y, b.w, b.h, 5)); face(g, C.teal, rr(b.x, b.y, b.w, b.h - 2, 5)); },
   photo: (g, b) => { const s = rr(b.x, b.y, b.w, b.h, 3); under(g, s, 1, 3); face(g, '#ffffff', s, 'paper'); }, // a print with a white border
-  letter: (g, b, [c = 'red'], S) => { // one letter cut from felt: a white border, and stitches in its own colour
-    const t = S.el.textContent, size = (b.h - 12) / 14, k = color(c), w = textWidth(t, { size, weight: 0 }), x = b.x + (b.w - w) / 2, y = b.y + 5, draw = (col, weight, dy, o) => drawText(g, t, x, y + dy, { size, color: col, weight, ...o }), e = size * 1.05;
-    g.save(); g.globalAlpha *= 0.28; draw('#2a1a3a', 6.6 * e, 6); g.restore(); draw(tone(k, -0.45), 6.4 * e, 3); draw('#fffdf6', 6.4 * e, 0); draw(tone(k, -0.3), 4 * e, 2); draw(k, 4 * e, 0); draw(tone(k, 0.22), 1.6 * e, -1.5); draw(k, 1.3 * e, 0); g.save(); g.setLineDash([3, 4]); draw(tone(k, 0.6), 1.4 / size, 0, { raw: true }); g.restore(); },
+  field: (g, b, [c = 'teal', motif = 'dots'], S) => { const k = color(c), s = (q) => q.rect(b.x, b.y, b.w, b.h); fill(g, k, s); material(g, s, motif, S.drift, k); }, // cloth that fills the screen
+  lock: (g, b) => { const h = b.h * 0.58, y = b.y + b.h - h; g.save(); g.lineWidth = b.w * 0.2; g.strokeStyle = C.goldDark; g.beginPath(); g.arc(b.x + b.w / 2, y, b.w * 0.29, Math.PI, 0); g.stroke(); g.restore(); fill(g, C.goldDark, rr(b.x, y, b.w, h, b.w * 0.18)); face(g, C.gold, rr(b.x, y, b.w, h - 1.5, b.w * 0.18)); flat(g, '#8a4b00', disc(b.x + b.w / 2, y + h * 0.42, b.w * 0.12)); },
+  bit: (g, b, [kind, c, n = '0'], S) => { const x = b.x + b.w / 2, y = b.y + b.h / 2, r = b.w / 2, k = color(c), a = ((S.drift + +n * 3) % 12) / 12 * 6.2832; if (kind === 'snow') flat(g, k, disc(x, y, r * 0.55)); else if (kind === 'bubble') { g.save(); g.lineWidth = 1.5; g.strokeStyle = k; g.beginPath(); disc(x, y, r * 0.8)(g); g.stroke(); flat(g, k, disc(x - r * 0.3, y - r * 0.3, r * 0.2)); g.restore(); } else if (kind === 'star') face(g, k, star(x, y, r * 0.8)); else { g.save(); g.translate(x, y); g.rotate(a); face(g, k, kind === 'leaf' ? (q) => { q.moveTo(-r, 0); q.quadraticCurveTo(0, -r, r, 0); q.quadraticCurveTo(0, r, -r, 0); } : (q) => q.rect(-r * 0.6, -r * 0.35, r * 1.2, r * 0.7), kind === 'leaf' ? '' : 'paper'); g.restore(); } }, // things that drift over a title
+  letter: (g, b, [c = 'red', c2 = '', style = 'chunky'], S) => { // one letter cut from felt: a border, a lip, and stitches in its own colour. The borders of a word go down before its letters
+    const [face0, rim] = style === 'big' ? [6.6, 10.4] : [3.6, 7], one = (el, box, border) => {
+      const t = el.textContent, size = (box.h - 12) / 14, { k, border: edge, lip } = LETTER[style]?.(color(c), color(c2 || c)) ?? LETTER.chunky(color(c), color(c2 || c)), x = box.x + (box.w - textWidth(t, { size, weight: 0 })) / 2, y = box.y + 5, W = (n) => (n * size ** LETTERS.big) / LETTERS.weight;
+      const draw = (col, w, dy) => drawText(g, t, x, y + dy, { size, color: col, weight: W(w) });
+      if (border) { g.save(); g.globalAlpha *= 0.26; draw('#2a1a3a', rim, 6); g.restore(); draw(lip, rim, 3); draw(edge, rim, 0); } else { draw(tone(k, -0.3), face0 + (style === 'big' ? 0 : 0.5), 1); draw(tone(k, -0.3), face0, 2); draw(k, face0, 0); draw(tone(k, 0.2), face0 * 0.36, -1); draw(k, face0 * 0.26, 0.4); }
+    };
+    if (!S.el.previousElementSibling) for (const e of S.el.parentElement.children) one(e, S.box(e.getBoundingClientRect()), true); one(S.el, b, false);
+  },
+  house: (g, b) => { const x = b.x + b.w / 2, y = b.y + b.h / 2; fill(g, '#fffaf0', rr(x - 8, y - 2, 16, 11, 1.5)); fill(g, C.red, poly([x - 12, y], [x, y - 11], [x + 12, y])); fill(g, C.teal, rr(x - 2.5, y + 2, 5, 7, 1)); },
   stamp: (g, b, [c = 'red']) => { const s = scallops(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 3); under(g, s); face(g, color(c), s, 'paper'); }, // cut out with a wavy edge
   bar: (g, b, [c = 'teal'], S) => { sunk(g, '#ecd8ae', rr(b.x, b.y, b.w, b.h, b.h / 2)); if (S.v > 0) face(g, color(c), rr(b.x, b.y, Math.max(b.h, b.w * Math.min(1, S.v)), b.h, b.h / 2), 'knit'); }, // --hh-v: how full
   line: (g, b, [c = '#d9b98a']) => dashes(g, b.x + 1, b.y + b.h - 1.5, b.w - 2, color(c)), // a sewn line below
@@ -63,6 +74,11 @@ export const SURFACES = {
   star: (g, b, [on = '']) => { const x = b.x + b.w / 2, y = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 1; if (on === 'on') { fill(g, C.goldDark, star(x, y + 1.5, r)); face(g, C.gold, star(x, y, r)); } else fill(g, '#e2c998', star(x, y, r)); },
   veil: (g, b, [c = '#1c2450', a = '0.5']) => { g.save(); g.globalAlpha *= +a; flat(g, color(c), (q) => q.rect(b.x, b.y, b.w, b.h)); g.restore(); },
   plain: (g, b, [c = 'cream', r = '0']) => fill(g, color(c), rr(b.x, b.y, b.w, b.h, +r)),
+};
+// the maker's styles for a game's name: the felt of the letter, its border and the border's lower edge
+const LETTER = {
+  chunky: (a, b) => ({ k: a, border: '#fffdf6', lip: tone(b, -0.3) }), rounded: (a, b) => ({ k: '#fffdf6', border: a, lip: tone(b, -0.2) }), big: (a) => ({ k: a, border: '#fffdf6', lip: tone(a, -0.45) }), neon: (a, b) => ({ k: a, border: '#2b2250', lip: b }), carved: (a) => ({ k: '#c98f52', border: '#fff0d0', lip: tone(a, -0.35) }),
+  paper: (a, b) => ({ k: a, border: '#ffffff', lip: b }), stencil: (a, b) => ({ k: a, border: b, lip: tone(b, -0.4) }), storybook: (a, b) => ({ k: '#fff3d0', border: a, lip: tone(b, -0.25) }), pixel: (a, b) => ({ k: a, border: tone(b, -0.55), lip: tone(b, -0.75) }),
 };
 // ---- pictures: a line picture of the page (svg) becomes an image once
 const pics = new Map();
@@ -89,15 +105,20 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
           let from = m.index; const end = m.index + m[0].length; range.setStart(node, from); range.setEnd(node, end); const rects = range.getClientRects(); if (!rects.length) continue; if (rects[0].bottom < base.top - 40 || rects[0].top > base.bottom + 40) continue;
           for (let i = 0; i < rects.length; i++) { // a word broken over lines
             let to = end; if (i < rects.length - 1) { to = from + 1; while (to < end) { range.setStart(node, to); range.setEnd(node, to + 1); if (range.getBoundingClientRect().top > rects[i].top + 2) break; to++; } } const r = rects[i], s = up ? t.slice(from, to).toUpperCase() : t.slice(from, to), x = (r.left - ox) / u, y = Math.round((r.top - oy) / u + ((r.height / u) - 18 * size) / 2 + size); from = to;
-            if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(s)) drawType(g, s, x, y, { size, color: c.hex, rtl: true }); else if (kind === 'bare') bare(g, s, x, y, o); else if (kind.startsWith('rim')) drawText(g, s, x, y, { ...o, outline: tone(color(kind.slice(4).trim()), -0.42), outlineWidth: 1.6, drop: 1 }); else drawText(g, s, x, y, o);
+            if (s === '\u2605') { fill(g, C.goldDark, star(x + 7 * size, y + 8.5 * size, 7.5 * size)); face(g, C.gold, star(x + 7 * size, y + 7 * size, 7.5 * size)); } else if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(s)) drawType(g, s, x, y, { size, color: c.hex, rtl: true }); else if (kind === 'bare') bare(g, s, x, y, o); else if (kind.startsWith('rim')) drawText(g, s, x, y, { ...o, outline: tone(color(kind.slice(4).trim()), -0.42), outlineWidth: 1.6, drop: 1 }); else drawText(g, s, x, y, o);
           }
         }
       };
-      const S = { drift: k, bob: 0, el: null, v: 0, lit: false, pressed: false };
+      const S = { box, drift: k, bob: 0, el: null, v: 0, lit: false, pressed: false };
+      const surfaces = (el, cs, r, b, inside) => {
+        const spec = cs.getPropertyValue('--hh').trim(), lit = inside || el.matches('.nav-focus,.tb-navfocus,.sel,.on'); if (!spec || r.width <= 0.5 || r.bottom <= base.top || r.top >= base.bottom) return lit;
+        for (const one of spec.split('|')) { const [name, ...a] = one.trim().split(/\s+/); if (!SURFACES[name]) continue; S.el = el; S.lit = lit; S.v = parseFloat(cs.getPropertyValue('--hh-v')) || 0; S.pressed = down === el; S.bob = !still && el.matches('.nav-focus,.tb-navfocus,.sel') ? [0, -1, -1, 0][k % 4] : 0; SURFACES[name](g, b, a, S); }
+        return lit;
+      };
       const visit = (el, inside) => {
         if (el === pane.el || KEEP.test(el.tagName) || el.classList.contains('hh-text')) return; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return; const alpha = el.parentNode === root ? 1 : +cs.opacity; if (alpha < 0.02) return;
         const r = el.getBoundingClientRect(), b = box(r); g.save(); g.globalAlpha *= alpha; const bar = el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(cs.overflowY), cut = cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
-        const spec = cs.getPropertyValue('--hh').trim(), lit = inside || el.matches('.nav-focus,.tb-navfocus,.sel,.on'); if (r.width > 0.5 && r.bottom > base.top && r.top < base.bottom) for (const one of spec ? spec.split('|') : []) { const [name, ...a] = one.trim().split(/\s+/); if (!SURFACES[name]) continue; S.el = el; S.lit = lit; S.v = parseFloat(cs.getPropertyValue('--hh-v')) || 0; S.pressed = down === el; S.bob = !still && el.matches('.nav-focus,.tb-navfocus,.sel') ? [0, -1, -1, 0][k % 4] : 0; SURFACES[name](g, b, a, S); }
+        const lit = surfaces(el, cs, r, b, inside);
         const tag = el.tagName, y0 = Math.max(b.y, -4);
         if (cut) { g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); }
         if (tag === 'IMG') { if (el.complete && el.naturalWidth) picture(g, el, el.naturalWidth, el.naturalHeight, b, cs.objectFit); else if (!el._hh) { el._hh = 1; el.addEventListener('load', dirty); } } else if (tag === 'CANVAS') { if (el.width && el.height) picture(g, el, el.width, el.height, b, 'contain'); }
@@ -105,7 +126,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
         else if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') field(g, el, b, cs, G); else for (const n of el.childNodes) if (n.nodeType === 3) { const kind = cs.getPropertyValue('--hh-text').trim(); if (kind !== 'none') { g.save(); words(n, cs, kind); g.restore(); } } else if (n.nodeType === 1) visit(n, lit);
         g.restore(); if (bar) { const H = b.h - 14, part = el.scrollTop / (el.scrollHeight - el.clientHeight), x = b.x + b.w - 5; g.save(); sunk(g, '#cfa873', rr(x - 2, y0 + 7, 4, H, 2)); const y = y0 + 14 + (H - 14) * part; under(g, rr(x - 5, y - 8, 10, 16, 5), 0, 2); fill(g, C.goldDark, rr(x - 5, y - 8, 10, 17, 5)); face(g, C.goldMid, rr(x - 5, y - 8, 10, 15, 5)); g.restore(); }
       };
-      back?.(g, G, k); for (const el of [...root.children].filter((e) => e !== pane.el).map((e) => [+getComputedStyle(e).zIndex || 0, e]).sort((p, q) => p[0] - q[0])) visit(el[1], false);
+      back?.(g, G, k); surfaces(root, getComputedStyle(root), base, box(base), false); for (const el of [...root.children].filter((e) => e !== pane.el).map((e) => [+getComputedStyle(e).zIndex || 0, e]).sort((p, q) => p[0] - q[0])) visit(el[1], false);
     });
   };
   const loop = (now) => {
@@ -113,7 +134,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
     if (!need && !calm()) { const t = Math.floor(now / 260); if (t !== tick) { tick = t; need = true; } } if (!need && now - last > 30 && root.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target !== pane.el)) need = true; if (need) paint();
   };
   const over = (e) => { const t = e.target.closest?.('button,[data-nav]'); if (t !== hot) { hot = t; dirty(); } }, press = (e) => { down = e.type === 'pointerdown' ? e.target.closest?.('button') : null; dirty(); };
-  const mo = new MutationObserver((l) => { if (l.some((m) => m.target !== pane.el && m.target !== root || m.type === 'childList' || m.attributeName === 'class')) dirty(); }); mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+  const mo = new MutationObserver((l) => { if (pane.el.parentNode !== root) root.prepend(pane.el); if (l.some((m) => m.target !== pane.el && m.target !== root || m.type === 'childList' || m.attributeName === 'class')) dirty(); }); mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
   root.addEventListener('scroll', dirty, true); root.addEventListener('pointermove', over); root.addEventListener('pointerdown', press); addEventListener('pointerup', press); root.addEventListener('input', dirty, true); root.addEventListener('focusin', dirty); document.fonts?.addEventListener?.('loadingdone', dirty);
   raf = requestAnimationFrame(loop); const m = { pane, paint, dirty, stop() { if (stopped) return; stopped = true; cancelAnimationFrame(raf); mo.disconnect(); removeEventListener('pointerup', press); document.fonts?.removeEventListener?.('loadingdone', dirty); root.removeEventListener('scroll', dirty, true); root.removeEventListener('pointermove', over); root.removeEventListener('pointerdown', press); root.removeEventListener('input', dirty, true); root.removeEventListener('focusin', dirty); shown.delete(m); root.classList.remove('hh-mirror'); pane.el.remove(); } }; shown.add(m); return m;
 }

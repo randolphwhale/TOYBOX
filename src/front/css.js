@@ -40,8 +40,8 @@ const CSS = `
 .tbf-sub { margin: 0 0 9u !important; font-size: 15u !important; color: #8f6d5b; } .tbf-note { font-size: 14u !important; color: #8f6d5b; }
 /* logo: letters cut out of felt */
 .tbf-logo { display: flex; justify-content: center; gap: 1u; line-height: 1; }
-.tbf-logo span { display: block; width: 68u; height: 84u; margin-right: -4u; --hh-text: none; --hh: letter var(--c); animation: tbfLetter 0.6s ease-out both, tbfHop 6s linear infinite; animation-delay: calc(var(--i) * 70ms), calc(1.5s + var(--i) * 130ms); }
-.tbf-logo.small span { width: 41u; height: 51u; margin-right: -3u; animation: tbfHop 6s linear infinite; animation-delay: calc(1s + var(--i) * 130ms); }
+.tbf-logo span { display: block; width: 68u; height: 84u; margin-right: -4u; --hh-text: none; --hh: letter var(--c) var(--c) big; animation: tbfLetter 0.6s ease-out both, tbfHop 6s linear infinite; animation-delay: calc(var(--i) * 70ms), calc(1.5s + var(--i) * 130ms); }
+.tbf-logo span:last-child, .tbf-logo.small span:last-child { margin-right: 0; } .tbf-logo.small span { width: 41u; height: 51u; margin-right: -3u; animation: tbfHop 6s linear infinite; animation-delay: calc(1s + var(--i) * 130ms); }
 .tbf-title { display: flex; flex-direction: column; align-items: center; gap: 10u; }
 .tbf .tbf-tag { padding: 7u 30u 10u 18u; color: #fffaf0; font-size: 18u; --hh: ribbon teal; }
 .tbf .tbf-press { margin-top: 26u; display: inline-flex; align-items: center; gap: 7u; padding: 10u 24u 14u; font-size: 20u; font-weight: 800; --hh: patch gold stars 14; animation: tbfBob 1.6s ease-in-out infinite; }

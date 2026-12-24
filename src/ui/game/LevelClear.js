@@ -16,7 +16,7 @@ const CSS = `
 export function openLevelClear(o = {}) {
   if (!hasDom()) return INERT;
   addCss('tbg-clear-css', CSS);
-  const el = mountScreen('clear'), st = o.stars || { got: 1, max: 1, fresh: 0 }, kinds = (o.kinds || []).filter((k) => k.max);
+  const el = mountScreen('clear', { drawn: false }), st = o.stars || { got: 1, max: 1, fresh: 0 }, kinds = (o.kinds || []).filter((k) => k.max);
   const slower = !o.newTime && o.best > 0 && Math.abs(o.best - o.time) > 0.004; // the best time only when it is another one
   const items = [{ kind: 'time', text: fmtTime(o.time), note: slower ? 'best ' + fmtTime(o.best) : '', tag: o.newTime ? 'New record!' : '' }, { kind: 'coin', text: String(o.coins | 0), tag: o.newCoins ? 'Most ever!' : '' }];
   if (o.medal) items.push({ kind: 'medal', text: o.medal.name, tag: o.medal.fresh ? 'New!' : '' });
