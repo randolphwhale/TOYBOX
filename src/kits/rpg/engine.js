@@ -532,7 +532,7 @@ export function createRpg(ctx, world) {
         case 'defeat': if (s.type === 'defeat' && enemyMatch(p.e, s.enemy) && (!s.with || s.with === p.fam)) bump(id); break;
         case 'collect': if (s.type === 'collect' && s.item === p.tag) bump(id, p.n || 1); break;
         case 'talk': if (s.type === 'talk' && npcMatches(p.npc, s.who || quests.get(id).giver)) advance(id);
-          else if (s.type === 'bring' && npcMatches(p.npc, s.who || quests.get(id).giver)) { const n = +s.n || 1; if (count(s.item) >= n) { if (s.keep !== false) takeItem(s.item, n); p.npc?.emote?.('heart', 2); advance(id); } else p.npc?.say?.(`Still waiting on ${n - count(s.item)} ${itemLabel(s.item)}...`, 3); }
+          else if (s.type === 'bring' && npcMatches(p.npc, s.who || quests.get(id).giver)) { const n = +s.n || 1; if (count(s.item) >= n) { if (s.keep !== false) takeItem(s.item, n); p.npc?.emote?.('smile', 2); advance(id); } else p.npc?.say?.(`Still waiting on ${n - count(s.item)} ${itemLabel(s.item)}...`, 3); }
           break;
         case 'make': if (s.type === 'make' && (!s.item || norm(p.id).includes(norm(s.item)))) bump(id); break;
         case 'catch': if (s.type === 'catch' && (!s.what || norm(p.what).includes(norm(s.what)))) bump(id); break;
@@ -556,7 +556,7 @@ export function createRpg(ctx, world) {
       if (q.n !== count) { q.n = count; emit('quest', { id, progress: count }); }
       if (count >= (s.type === 'donate' && s.what ? 1 : (+s.n || 1))) advance(id);
     } else if ((s.type === 'goto' || (s.type === 'visit' && available(s.during))) && p) { const t = findPlace(s.where); if (t && t.pos.distanceTo(p.pos) < (+s.radius || 4) + (t.radius || 0)) advance(id); }
-    else if (s.type === 'escort') { const npc = findNpc(s.who); const t = findPlace(s.where) || findNpc(s.where); if (npc && t && npc !== t && npc.pos.distanceTo(t.pos) < (+s.radius || 3) + 1.5) { npc.rpgEscort = null; npc.escorting = false; npc.home?.copy?.(npc.pos); npc.say?.('We made it! Thank you!', 3); npc.emote?.('heart', 2.5); fxb('confetti', npc.pos.clone().setY(npc.pos.y + 1.6), { count: 20 }); advance(id); } }
+    else if (s.type === 'escort') { const npc = findNpc(s.who); const t = findPlace(s.where) || findNpc(s.where); if (npc && t && npc !== t && npc.pos.distanceTo(t.pos) < (+s.radius || 3) + 1.5) { npc.rpgEscort = null; npc.escorting = false; npc.home?.copy?.(npc.pos); npc.say?.('We made it! Thank you!', 3); npc.emote?.('smile', 2.5); fxb('confetti', npc.pos.clone().setY(npc.pos.y + 1.6), { count: 20 }); advance(id); } }
     else if (s.type === 'waitFor') { if (condMet(s)) advance(id); }
     else if (s.type === 'collect' && !['coin', 'star', 'key'].includes(s.item)) { if (count(s.item) >= (+s.n || 1)) advance(id); }
   }

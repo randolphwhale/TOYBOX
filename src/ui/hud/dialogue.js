@@ -16,8 +16,9 @@ import { C, drawKey, keyWidth } from '../handheld/style.js';
 import { flag, flagSize, note, noteSize, layoutText, drawWords, moves, sheet, ribbon, scrap, choices, CHOICE_H, more } from '../handheld/paper.js';
 import { textWidth, wrapText, fitText } from '../handheld/letters.js';
 
-const EMOTE = { alarm: '!', heart: '♥', note: '♪', wave: 'Hi!', question: '?', angry: '#!', sad: '...' }, EMOTE_INK = { alarm: C.redDark, heart: C.red, note: C.blueDark, wave: C.tealDark, angry: C.redDark };
-const MOOD = { happy: '♥', love: '♥', music: '♪', wave: 'Hi!', angry: '#!', surprised: '!', worried: '?', confused: '?', sad: '...' };
+// a smile for happy; the heart is only for love (w, 2026-12-24)
+const EMOTE = { alarm: '!', smile: '☺', heart: '♥', note: '♪', wave: 'Hi!', question: '?', angry: '#!', sad: '...' }, EMOTE_INK = { alarm: C.redDark, heart: C.red, note: C.blueDark, wave: C.tealDark, angry: C.redDark };
+const MOOD = { happy: '☺', love: '♥', music: '♪', wave: 'Hi!', angry: '#!', surprised: '!', worried: '?', confused: '?', sad: '...' };
 const _p = new THREE.Vector3();
 
 // ------------------------------------------------------------------ portraits

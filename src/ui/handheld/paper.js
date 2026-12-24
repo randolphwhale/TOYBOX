@@ -57,8 +57,8 @@ export function ribbon(g, x, y, text, { color = C.red, dark = C.redDark, size = 
   turned(g, x, y, tilt, () => { under(g, s(0)); fill(g, dark, s(0)); g.save(); g.beginPath(); s(0)(g); g.clip(); fill(g, color, (c) => c.rect(0, 0, w, h - 3)); g.restore(); drawText(g, text, left, 4, { size, color: C.cream }); });
   return w;
 }
-// a round scrap beside the name for a feeling
-export function scrap(g, x, y, sign, color = C.red) { const w = Math.max(24, textWidth(sign, { size: 1.1 }) + 14), s = (c) => c.roundRect(-w / 2, -12, w, 24, 12); turned(g, x + w / 2, y, 0.08, () => { under(g, s); fill(g, C.cream, s); drawText(g, sign, 0, -8, { size: 1.1, color, align: 'center', weight: 3.4 }); }); }
+// a round scrap beside the name for a feeling; the smile is a little yellow face
+export function scrap(g, x, y, sign, color = C.red) { const w = Math.max(24, textWidth(sign, { size: 1.1 }) + 14), s = (c) => c.roundRect(-w / 2, -12, w, 24, 12); turned(g, x + w / 2, y, 0.08, () => { under(g, s); const face = sign === '\u263a'; fill(g, face ? C.gold : C.cream, s); drawText(g, sign, 0, face ? -7 : -8, { size: 1.1, color: face ? C.ink : color, align: 'center', weight: 3.4 }); }); }
 // answers: a small sheet of its own, the chosen one on a ribbon
 export const CHOICE_H = 27;
 export function choices(g, x, y, w, list, at, key) {
