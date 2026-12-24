@@ -561,7 +561,7 @@ button.tb-stat:active { transform: translateY(1px); }
 
 /* ---------- pause (PauseOverlay.js builds it; restyled to the game front end's purple panel) ---------- */
 /* drawn by PauseOverlay.js on the picture's own pixels; the buttons only catch the mouse */
-.pause { position: absolute; inset: 0; z-index: 90; background: rgba(28, 36, 80, 0.5); pointer-events: auto; cursor: pointer; animation: tbFade 0.12s; }
+.pause { position: absolute; inset: 0; z-index: 90; background: rgba(28, 36, 80, 0.5); pointer-events: auto; cursor: pointer; }
 .pause-pane { position: absolute; }
 .pause-card { position: absolute; cursor: default; }
 #ui .pause-b { position: absolute; border: 0; padding: 0; margin: 0; opacity: 0; cursor: pointer; }
