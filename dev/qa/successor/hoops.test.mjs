@@ -6,7 +6,7 @@ const { registry } = await engine(); await registry.ensureAll();
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { if (c) pass++; else { fail++; console.log('  FAIL', m, d); } };
 const part = (type, pos, o = {}) => ({ id: type, type, pos, rot: 0, yaw: o.yaw || 0, scale: o.scale || [1, 1, 1], props: o.props || {} });
 async function stage(type, ball, o) {
-  const w = await makeWorld({ name: 'Hoop', version: 1, ext: {}, settings: { killY: -30 }, parts: [part('start', [-14, 0, 14]), part('ground_slab', [0, -1, 0], { scale: [4, 1, 4] }), part(type, [0, 0, 0], o), part(ball, [6, 0, 6])] });
+  const w = await makeWorld({ name: 'Hoop', version: 1, ext: {}, settings: { killY: -30 }, parts: [part('start', [-14, 0, 14]), part('terrain_block', [0, -1, 0], { scale: [4, 1, 4] }), part(type, [0, 0, 0], o), part(ball, [6, 0, 6])] });
   const input = stubInput(); setInput(w, input); for (let i = 0; i < 30; i++) w.update(1 / 60); return { w, input, p: w.player, b: w.entities.find((e) => e.part?.type === ball) };
 }
 for (const [type, ball, z] of [['sport_hoop', 'sport_ball', 0.83], ['champ_basketball_hoop', 'champ_basketball', 0.75]]) {

@@ -1,7 +1,7 @@
 import {shellProbe} from './terrainGravity.js';
 import {planetShape} from './planetShapes.js';
 import {Vector3 as V, Quaternion as Q, Curve} from 'three';
-export const tiles=['block','grass_block','sand_block','snow_block','ground_slab','ice_block'];
+export const tiles=['block','grass_block','sand_block','snow_block','ground_slab','terrain_block','ice_block'];
 export const isPlanetoid=t=>t==='gravity_planet'||t==='gravity_planetoid'; // the legacy planet and its remake
 const y=new V(0,1,0);
 // Geometry is built in material coordinates. Motion applies tilt there,
@@ -49,7 +49,7 @@ export function prepareSurfaces(fields){
   s.shape=planetOf(f.def,f.part);
   // Tighter than this, a running step turns more than a few degrees: ease the frame round the edge
   if(s.shape){s.r=s.shape.r;s.tight=s.r<1.6;continue}
-  const w=f.part.type==='ground_slab'?8:2;
+  const w=/^(ground_slab|terrain_block)$/.test(f.part.type)?8:2;
   const size=[w*f.scale.x,f.scale.y,w*f.scale.z];
   s.r=corner(size,p);s.max=new V(size[0]/2,size[1],size[2]/2);
   s.min=new V(-s.max.x,0,-s.max.z);

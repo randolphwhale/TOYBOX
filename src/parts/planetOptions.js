@@ -9,7 +9,7 @@ import {columnOf} from '../play/planetShapes.js';
 import {planetSkin} from '../gfx/planetMesh.js';
 
 // Whole blocks with one plain box for a hitbox
-const blocks=new Set(['block','grass_block','sand_block','snow_block','ground_slab','ice_block','vw_block','vw_dungeon_wall']);
+const blocks=new Set(['block','grass_block','sand_block','snow_block','ground_slab','terrain_block','ice_block','vw_block','vw_dungeon_wall']);
 // Scenery that never made sense as a planet: thin, or a shape Pip cannot walk round. Old levels keep what they set.
 export const plainGravity=new Set(['fence','signpost','tree','land_tree']);
 const own=new Set(['surfaceMoon','moonLink','rounding']);

@@ -8,7 +8,7 @@ const E = await engine(), def = (t) => E.registry.getDef(t);
 let n = 0, bad = 0;
 const test = async (name, fn) => { const s = silence(); let err = null; try { await fn(); } catch (e) { err = e; } s.restore(); n++; if (err) { bad++; log('  FAIL ' + name + '\n       ' + (err.message || err).split('\n').slice(0, 6).join('\n       ')); } else log('  PASS ' + name); };
 const part = (id, type, pos, o = {}) => ({ id, type, pos, rot: 0, yaw: 0, scale: [1, 1, 1], props: {}, ...o });
-const ground = (o = {}) => part('g', 'ground_slab', [0, 0, 0], { scale: [4, 1, 4], ...o });
+const ground = (o = {}) => part('g', 'terrain_block', [0, 0, 0], { scale: [4, 1, 4], ...o });
 const start = (pos = [0, 1.1, 0]) => part('s', 'start', pos);
 const level = (parts, settings = {}) => ({ version: 1, name: 'Zones', settings: { sky: 'day', killY: -30, timeLimit: 0, ...settings }, parts });
 const play = async (parts, settings) => { const w = await makeWorld(level(parts, settings)); setInput(w, stubInput()); tick(w, 60); return w; }; // long enough to stand on the ground

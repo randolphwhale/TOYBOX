@@ -13,7 +13,7 @@ export default {
     'trigger_zone', 'territory', 'formation', 'cam_volume', 'cam_blocker', 'cam_curtain', 'path_track', 'current', 'whirl', /^wind_zone/, /^weather_zone/,
     // terrain and water tools
     // terrain: the prototype starts from the resizable block only (other shapes stay in the legacy library; old levels still load)
-    'ground_slab',
+    'terrain_block',
     'water', 'water_round', 'water_poly', 'water_blob', 'water_tube', 'water_sea', 'waterfall',
     // logic, cutscenes, motion, gravity
     /^logic_/, 'wave_director', 'mutator_dice', 'camera_mark', 'cutscene_trigger', 'boss_intro_trigger', /^wave_/,

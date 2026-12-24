@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { engine, makeWorld, silence, log } from '../lib.mjs';
 const E = await engine(), { kit } = E, { PlayerModel } = await import('../../../src/play/PlayerModel.js');
 let bad = 0, n = 0; const ok = (what, yes, extra = '') => { n++; if (!yes) bad++; log(`  ${yes ? 'ok  ' : 'FAIL'} ${what}${extra ? '  (' + extra + ')' : ''}`); };
-const part = (id, type, pos, yaw = 0) => ({ id, type, pos, rot: 0, yaw, scale: [1, 1, 1], props: {} }), ground = part('g', 'ground_slab', [0, 0, 0]);
+const part = (id, type, pos, yaw = 0) => ({ id, type, pos, rot: 0, yaw, scale: [1, 1, 1], props: {} }), ground = part('g', 'terrain_block', [0, 0, 0]);
 const def = E.registry.getDef('start'), box = (o) => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o, true); };
 
 const g = def.buildMesh(part('p', 'start', [0, 0, 0]), kit), b = box(g), pm = new PlayerModel(kit, {}), top = (pm.root.updateMatrixWorld(true), box(pm.hat).max.y);

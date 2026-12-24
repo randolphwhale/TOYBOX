@@ -138,8 +138,13 @@ const land = [
     buildMesh: (part, kit) => soilBlock(kit, part, 2, 1, 2, 'grass'),
     colliders: () => [box(2, 1, 2)],
   },
+  { // legacy: the Build 42 slab. The remade one is terrain_block (systems/pieceEra.js)
+    id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Big Ground', description: 'Large 8x8 grassy slab for quick ground', size: H(8, 1, 8), scaleMode: 'xyz', props: {},
+    buildMesh: (part, kit) => soilBlock(kit, part, 8, 1, 8, 'grass'),
+    colliders: () => [box(8, 1, 8)],
+  },
   {
-    id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Terrain Block', description: 'Resizable ground block: soft corners and an overhanging grass lip that stay the same size however big you make it', size: H(8, 1, 8), scaleMode: 'xyz',
+    id: 'terrain_block', repeatMesh: true, category: 'land', label: 'Terrain Block', description: 'Resizable ground block: soft corners and an overhanging grass lip that stay the same size however big you make it', size: H(8, 1, 8), scaleMode: 'xyz',
     // sides and grass are edited in the Appearance and Terrain sections (editor/appearance.js, editor/terrainFaces.js), not as rows
     props: { sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] }, join: { type: 'select', hidden: true, options: ['on', 'off'], default: 'on' } },
     // Appearance: one-of options shown as a two-word toggle, and palette colours (the look's subtle variation follows each)

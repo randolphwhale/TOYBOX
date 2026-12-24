@@ -17,8 +17,8 @@ export default [
     finish: { say: 'That is a whole level: somewhere to stand, somewhere to start and a way to win. Everything else is more of the same.' },
     steps: [
       { say: 'Find **Big Ground**: type *ground* in the palette search box, then click its tile.', sub: 'The palette on the left holds every part. Search is the quickest way in.',
-        target: { palette: 'ground_slab' }, done: (ed) => ed.placeType === 'ground_slab' || ed.store.parts.some((p) => isLand(ed, p)),
-        demo: async (ed, s, g) => { await g.point({ search: true }); ed.ui.search = 'ground'; if (ed.ui.searchInput) ed.ui.searchInput.value = 'ground'; ed.ui.renderGrid?.(); await g.wait(400); await g.point({ palette: 'ground_slab' }); await g.click(); ed.pickType('ground_slab'); } },
+        target: { palette: 'terrain_block' }, done: (ed) => ed.placeType === 'terrain_block' || ed.store.parts.some((p) => isLand(ed, p)),
+        demo: async (ed, s, g) => { await g.point({ search: true }); ed.ui.search = 'ground'; if (ed.ui.searchInput) ed.ui.searchInput.value = 'ground'; ed.ui.renderGrid?.(); await g.wait(400); await g.point({ palette: 'terrain_block' }); await g.click(); ed.pickType('terrain_block'); } },
       { say: 'Click in the view to put the ground down.', sub: 'Right-drag turns the view, the wheel zooms, WASD slides it.', target: { screen: [0, 0, 0] },
         done: (ed) => ed.store.parts.some((p) => isLand(ed, p)), demo: async (ed, s, g) => { await g.point({ screen: [0, 0, 0] }); await g.click(); place(ed, 'ground_slab', [0, 0, 0]); } },
       { say: 'Now place **Pip**: he begins where you put him.', sub: 'Search *Pip*, pick him, click on the ground near one edge.', target: { palette: 'start' },
