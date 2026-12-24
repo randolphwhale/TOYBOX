@@ -1,24 +1,24 @@
-// Pip's animation (successor model). Replaces PlayerModel's classic poses for every hero state; the classic code still runs
-// for the classic model (SUCCESSOR_PIP.on = false).
+// Lad's animation (successor model). Replaces PlayerModel's classic poses for every hero state; the classic code still runs
+// for the classic model (SUCCESSOR_LAD.on = false).
 //
 // How a frame is made:
 //   1. pose()   picks targets for the state: joint angles in m.tgt (same names as the classic poses, so suits and gear keep
 //               working, plus elbows, knees, ankles and body offsets) and, where a hand or foot has to touch something,
 //               a contact point (hand() / foot()).
 //   2. apply()  eases the joints, places the body, then bends each limb so that hands and feet land exactly on their contacts
-//               (piprig.js reach()). Contacts never lag; a change of contact is blended out over a few frames instead.
+//               (ladrig.js reach()). Contacts never lag; a change of contact is blended out over a few frames instead.
 // Climbing, ledges and bars use Grips: a hand stays where it took hold while the body moves, then reaches for the next hold.
 // So nothing slides, at any speed or direction, and on moving supports too.
 //
-// Sides: index 0 = -X = Pip's right, index 1 = +X = Pip's left (the classic names armL / armR are the other way round).
+// Sides: index 0 = -X = Lad's right, index 1 = +X = Lad's left (the classic names armL / armR are the other way round).
 import * as THREE from 'three';
 import { clamp, wrapAngle } from '../../core/math.js';
-import { reach } from './piprig.js';
+import { reach } from './ladrig.js';
 import { barkOf } from './climb.js';
-import { PipSwoosh } from './pipswoosh.js';
-import { PipCarry } from './pipcarry.js';
+import { LadSwoosh } from './ladswoosh.js';
+import { LadCarry } from './ladcarry.js';
 
-export const PIP_JOINTS = ['headZ', 'armLY', 'armRY', 'elbL', 'elbR', 'legLY', 'legRY', 'kneeL', 'kneeR', 'footLX', 'footRX', 'footLY', 'footRY', 'handLX', 'handRX', 'handLZ', 'handRZ', 'bodyX', 'bodyZ', 'pivD', 'hatS', 'fistL', 'fistR', 'strL', 'strR'];
+export const LAD_JOINTS = ['headZ', 'armLY', 'armRY', 'elbL', 'elbR', 'legLY', 'legRY', 'kneeL', 'kneeR', 'footLX', 'footRX', 'footLY', 'footRY', 'handLX', 'handRX', 'handLZ', 'handRZ', 'bodyX', 'bodyZ', 'pivD', 'hatS', 'fistL', 'fistR', 'strL', 'strR'];
 const TAU = Math.PI * 2, PIV = 0.8;
 const ANKLE = 0.14375, HIP = 0.43125, HAND = 0.124; // sole to ankle, floor to hip, wrist to the middle of the mitten
 const V3 = THREE.Vector3, Q = THREE.Quaternion;
@@ -36,14 +36,14 @@ class Contact {
   constructor() { this.w = 0; this.on = false; this.tag = ''; this.pos = new V3(); this.off = new V3(); this.last = new V3(); this.pole = new V3(); this.dir = new V3(); this.palm = new V3(); this.pitch = 0; this.yaw = 0; this.lp = 0; this.ly = 0; this.op = 0; this.oy = 0; this.space = 'body'; this.aim = false; this.fast = false; this.k = 1; }
 }
 
-export class PipAnim {
+export class LadAnim {
   constructor(m) {
     this.m = m;
     this.hands = [new Contact(), new Contact()]; this.feet = [new Contact(), new Contact()];
     this.shoulder = m.arms.map((a) => a.position.clone()); this.hip = m.legs.map((a) => a.position.clone());
     this.grips = new Map(); this.punch = null; this.st = 'idle'; this.prev = 'idle'; this.landT = 9; this.landK = 0; this.air = false; this.vy = 0;
     this.idleT = 0; this.fid = 0; this.turn = 0; this.shim = 0; this.lat = 0; this.last = new V3(); this.sprintK = 0; this.latV = 0; this.fwdV = 0;
-    m.sockets && this.placeSockets(); this.swoosh = new PipSwoosh(m.root); this.load = new PipCarry(m);
+    m.sockets && this.placeSockets(); this.swoosh = new LadSwoosh(m.root); this.load = new LadCarry(m);
   }
   placeSockets() { for (const s of [this.m.sockets.handR, this.m.sockets.handL]) s.position.set(0, -HAND + 0.01, 0.01); }
 

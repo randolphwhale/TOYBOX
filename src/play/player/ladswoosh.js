@@ -1,4 +1,4 @@
-// The swooshes of Pip's own attacks (successor model): the spin (ground and air) and the streaks behind his fists.
+// The swooshes of Lad's own attacks (successor model): the spin (ground and air) and the streaks behind his fists.
 // The spin swoosh IS the hitbox: its outer edge runs at exactly spinRadius from his middle and its ribbons sweep through the
 // 0.2 to 1.4 m band that _spinRing (moves.js) tests, and it is only solid while that test runs (spinActive0..1, airSpinTime).
 // One small mesh whose vertices are rewritten each frame it is visible; it hangs on the model root, so it follows the hero
@@ -10,7 +10,7 @@ const SEG = 30, ACROSS = 4, RIBBONS = 5, TAU = Math.PI * 2;
 const EDGE = [0.16, 0.6, 0.93], CORE = [1, 1, 1], TINT = [0.6, 0.9, 1]; // a blue rim keeps it readable on snow and sky
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
-export class PipSwoosh {
+export class LadSwoosh {
   constructor(root) {
     const n = RIBBONS * (SEG + 1) * ACROSS, idx = [];
     this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 4);
@@ -19,7 +19,7 @@ export class PipSwoosh {
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 3);
     this.mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.name = 'pipSwoosh'; this.mesh.visible = false; this.mesh.userData.noBatch = true; this.mesh.castShadow = this.mesh.receiveShadow = false; this.mesh.renderOrder = 3;
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.name = 'ladSwoosh'; this.mesh.visible = false; this.mesh.userData.noBatch = true; this.mesh.castShadow = this.mesh.receiveShadow = false; this.mesh.renderOrder = 3;
     root.add(this.mesh); this.root = root; this.k = 0; this.grow = 0; this.ang = 0; this.fist = 0; this.R = 1.3;
   }
   // place(ribbon, step 0..1 from head to tail) -> outer edge and the way the ribbon is wide

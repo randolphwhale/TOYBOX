@@ -10,7 +10,7 @@ import { Mech, num, str } from '../../parts/mech_util.js';
 import { box, cyl } from '../../collision/shapes.js';
 import { PlayerModel } from '../../play/PlayerModel.js';
 import { FRANCHISES, getFranchise } from '../../core/constants.js';
-import { HEROES, HERO_BY_ID, PASSIVES, ensureHeroes, loadHeroData, resolveOutfit, DEFAULT_HERO } from '../../systems/heroes.js';
+import { HEROES, HERO_BY_ID, getHero, PASSIVES, ensureHeroes, loadHeroData, resolveOutfit, DEFAULT_HERO } from '../../systems/heroes.js';
 
 const FIGS = new WeakMap(); // figure group -> PlayerModel (statues / mannequins)
 const GOLD = 0xffc61a, STONE = 0xf3e6d2, STONE_D = 0xd8c4a6;
@@ -32,7 +32,7 @@ function figure(kit, hero, scale = 0.85) {
   return g;
 }
 function fakeP() { return { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null }; }
-const pedHero = (part) => HERO_BY_ID[str(part, 'hero', '')] || null;
+const pedHero = (part) => getHero(str(part, 'hero', ''));
 
 // ------------------------------------------------------------------ pedestal
 class Pedestal extends Mech {
@@ -218,8 +218,8 @@ function buildShowcase() {
   add('ground_slab', [0, 0, -12], { scale: [9, 1, 7] });
   add('start', [0, 1, 6], { yaw: 180 });
   add('signpost', [2.6, 1, 1.6], { scale: [1.3, 1.3, 1.3], yaw: 180, props: { text: 'Pick a hero: stand close, press {action}' } }); // R3-A
-  // pedestals in an arc around the workshop, Pip in the middle (front)
-  const order = ['pip', ...HEROES.filter((h) => h.id !== 'pip').map((h) => h.id)];
+  // pedestals in an arc around the workshop, Lad in the middle (front)
+  const order = [DEFAULT_HERO, ...HEROES.filter((h) => h.id !== DEFAULT_HERO).map((h) => h.id)];
   const R = 15, C = [0, -6];
   const slots = order.map((id, i) => ({ id, a: ((i % 2 ? 1 : -1) * Math.ceil(i / 2)) * 11.5 }));
   for (const s of slots) {

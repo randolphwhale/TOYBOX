@@ -1,13 +1,13 @@
-// W7-09 Hero Roster. 17 original playable heroes (Pip, the classic hero, plus one per franchise). Each hero record has a
+// W7-09 Hero Roster. 17 original playable heroes (Lad, the classic hero, plus one per franchise). Each hero record has a
 // procedural look (a PlayerModel look layer: colours + hat / back / face styles, see play/PlayerModel.js setHeroLook), a small
 // starting kit (gear + spell ids from its franchise, checked against the registry at runtime with a franchise fallback),
 // one passive and a bark set.
 // Passives are small multipliers applied at runtime through ctx.effects (movement) or this system's update (magnet,
-// quick cast, mana). Pip has NO passive and NO kit: the classic hero's movement is exactly unchanged.
-// Which hero: level settings.hero (an id forces it; '' / missing = the player's saved pick, default Pip). Swapping at a
+// quick cast, mana). Lad has NO passive and NO kit: the classic hero's movement is exactly unchanged.
+// Which hero: level settings.hero (an id forces it; '' / missing = the player's saved pick, default Lad). Swapping at a
 // hero_pedestal saves the pick. settings.heroKit === false skips starting kits (puzzle levels).
 // Persistence: localStorage 'toybox.hero.v1' = {v:1, hero, outfit:{on, hat, back, face, scarf, colors:{...}}} (Costume Workshop).
-// W3-10: every hero but Pip also has a signature move (play/player/heromoves.js HERO_MOVES; player.heroMove = hero id).
+// W3-10: every hero but Lad also has a signature move (play/player/heromoves.js HERO_MOVES; player.heroMove = hero id).
 //   heroMove(hero) -> {id, name, text}; heroMoveText(hero, html) -> text with the live key glyphs. settings.heroMoves === false
 //   turns signature moves off for a level (passives and kits stay).
 // Runtime: ensureHeroes(ctx) is called by the PlayerModel hook below whenever a play world (re)starts (no part needed), and
@@ -19,6 +19,7 @@ import { getWeapon, getSpell, allWeapons, allSpells, getCostume } from './api.js
 import { heroUI, openWorkshop as openWorkshopUI } from '../ui/hud/workshop.js';
 import { HERO_MOVES } from '../play/player/heromoves.js';
 import { glyphText } from '../input/glyphs.js';
+import { CLASSIC_HERO, heroIdNow } from '../core/heroIds.js';
 import { rewindKeep } from '../play/rewindOrder.js';
 
 export const STORE_KEY = 'toybox.hero.v1';
@@ -47,7 +48,7 @@ export const PASSIVES = {
 // ------------------------------------------------------------------ roster
 const H = (id, franchise, name, title, passive, look, kit, barks, blurb) => ({ id, franchise, name, title, passive, look, kit, barks, blurb });
 export const HEROES = [
-  H('pip', null, 'Pip', 'The Toybox Kid', 'none', { hat: 'beanie', back: null, face: null, scarf: true, colors: {} }, { gear: [], spells: [] },
+  H('lad', null, 'Lad', 'The Toybox Kid', 'none', { hat: 'beanie', back: null, face: null, scarf: true, colors: {} }, { gear: [], spells: [] },
     ['Let\'s-a build!', 'Ready when you are!', 'Pom-pom power!'], 'The classic hero: teal beanie, red scarf, endless optimism.'),
   H('clover', 'meadow', 'Clover Puddlejump', 'Hill Hopper', 'airjump',
     { hat: 'leafcrown', face: 'freckles', scarf: false, colors: { shirt: 0x6cd24a, shorts: 0x8a5a2e, hat: 0x6cd24a, hatDark: 0x3f8a2a, pom: 0xffd23f, mitten: 0xffd23f, boot: 0x6b4122, hair: 0xe0902a, badge: 0xffd23f } },
@@ -99,8 +100,8 @@ export const HEROES = [
     { gear: [], spells: ['gust'], fallbackGear: ['base_umbrella'] }, ['Tailwind!', 'Clear skies!', 'Up, up, and steady!'], 'Steers through gusts like reading a map.'),
 ];
 export const HERO_BY_ID = Object.fromEntries(HEROES.map((h) => [h.id, h]));
-export const getHero = (id) => HERO_BY_ID[id] || null;
-export const DEFAULT_HERO = 'pip';
+export const getHero = (id) => HERO_BY_ID[heroIdNow(id)] || null;
+export const DEFAULT_HERO = CLASSIC_HERO;
 export const heroMove = (hero) => (hero && HERO_MOVES[hero.id || hero]) || null;
 export function heroMoveText(hero, html = false) { const m = heroMove(hero); if (!m) return ''; try { return glyphText(m.text, { html }); } catch (e) { return m.text.replace(/\{(\w+)\}/g, '$1'); } }
 
@@ -130,7 +131,7 @@ export function loadHeroData() {
   try {
     const raw = globalThis.localStorage?.getItem(STORE_KEY); if (!raw) return out;
     const d = JSON.parse(raw); if (!d || typeof d !== 'object') return out;
-    if (HERO_BY_ID[d.hero]) out.hero = d.hero;
+    out.hero = getHero(d.hero)?.id || null;
     out.outfit = cleanOutfit(d.outfit);
   } catch (e) {}
   return out;
@@ -199,15 +200,15 @@ export function createHeroes(ctx) {
       try { m.setHeroLook(S.hero?.look || null); m.setOutfit(resolveOutfit(data.outfit)); } catch (e) { console.error('[heroes] look', e); }
     },
     set(id, { swap = false, quiet = false } = {}) {
-      const hero = HERO_BY_ID[id] || HERO_BY_ID[DEFAULT_HERO];
+      const hero = getHero(id) || HERO_BY_ID[DEFAULT_HERO];
       const prev = S.hero; S.hero = hero;
       S.applyLook();
-      // passive: movement multipliers through ctx.effects (none for Pip)
+      // passive: movement multipliers through ctx.effects (none for Lad)
       const p = ctx.player;
       const pa = PASSIVES[hero.passive];
       if (pa?.tune) effects?.set('hero', [{ tune: pa.tune }]); else effects?.clear('hero');
       if (spells0 && regen0 != null) spells0.regen = regen0 * (pa?.regenMul || 1);
-      // W3-10 signature move (Pip: none, the classic hero is unchanged)
+      // W3-10 signature move (Lad: none, the classic hero is unchanged)
       if (p) { p.heroMove = st.heroMoves !== false && HERO_MOVES[hero.id] ? hero.id : null; p._hm = {}; }
       pulled.clear();
       // kit: take back what the previous hero brought (if still held), hand out the new one
@@ -303,9 +304,9 @@ export function createHeroes(ctx) {
       if (ctx.heroes === S) ctx.heroes = null;
     },
   };
-  // a level's own hero, then (in a game) the pedestal pick, then the game's hero, then Pip
-  const swapped = madeHero && (!st.hero || st.hero === ctx.level.ext?.gameSettings?.hero) ? ctx.save.data.hero : null;
-  const start = HERO_BY_ID[swapped] ? swapped : HERO_BY_ID[st.hero] ? st.hero : (!madeHero && data.hero) || DEFAULT_HERO;
+  // a level's own hero, then (in a game) the pedestal pick, then the game's hero, then Lad
+  const swapped = madeHero && (!st.hero || heroIdNow(st.hero) === heroIdNow(ctx.level.ext?.gameSettings?.hero)) ? ctx.save.data.hero : null;
+  const start = getHero(swapped)?.id || getHero(st.hero)?.id || (!madeHero && data.hero) || DEFAULT_HERO;
   S.set(start, { quiet: start === DEFAULT_HERO });
   ctx.rewind?.add({ name: 'heroes', roots: [pulled], get: () => [scanT, given, prompt, promptT, offer, lastBest], set: (v) => { [scanT, given, prompt, promptT, offer, lastBest] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;

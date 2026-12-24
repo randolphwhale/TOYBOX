@@ -37,7 +37,7 @@ async function run(kind,options={}) {
     assert(hand.distanceTo(socket)<0.01,'rope starts at glove');
     if(options.post) {
       frames(Math.round(0.38*hz));
-      assert(lo.grapple?.anchor === e && p.pos.z>0.5, 'tagged post pulls Pip');
+      assert(lo.grapple?.anchor === e && p.pos.z>0.5, 'tagged post pulls Lad');
       w.dispose(); return;
     }
     if(options.swap){
@@ -51,7 +51,7 @@ async function run(kind,options={}) {
     if(options.cancel)lo.onRespawn();
     frames(Math.round(1.1*hz));
     console.log(kind,hz,options,lo.carry.item?.part.id,e?.pos.toArray(),e?.knockT,p.pos.toArray());
-    assert(start.distanceTo(p.pos)<0.1,'Pip must stay put');
+    assert(start.distanceTo(p.pos)<0.1,'Lad must stay put');
     if(options.wall||options.heavy||options.cancel||options.z>18)assert(initial.distanceTo(e.pos)<0.15);
     else if(e?.isProp)assert.equal(lo.carry.item?.part.id,'t');
     else if(e?.isEnemy)assert(e.pos.z<3 && e.pos.z>1 && e.knockT>0);

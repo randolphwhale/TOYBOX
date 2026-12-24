@@ -84,7 +84,7 @@ export class PauseOverlay {
     this.volBox = h('div', { class: 'pause-vol tb-hidden' }); this.mixer = null;
     this.volBtn = h('button', { class: 'tb-act pause-volbtn', 'data-tip': 'Volume', 'data-sub': 'Music, effects and interface volume', onclick: () => this.toggleVolume(), html: icon('sliders', 18) + 'Volume' });
     this.mapBtn = h('button', { class: 'tb-act pause-map tb-hidden', 'data-tip': 'Map', 'data-sub': 'Rooms found, gates, items and warps', onclick: () => this.openMap(), html: icon('map', 18) + 'Map' });
-    this.wearBtn = h('button', { class: 'tb-act pause-wardrobe tb-hidden', 'data-tip': 'Wardrobe', 'data-sub': 'Change what Pip is wearing', onclick: () => { this.resume(); this.app()?.world?.ctx?.wardrobe?.open(); }, html: icon('costume', 18) + 'Wardrobe' });
+    this.wearBtn = h('button', { class: 'tb-act pause-wardrobe tb-hidden', 'data-tip': 'Wardrobe', 'data-sub': 'Change what Lad is wearing', onclick: () => { this.resume(); this.app()?.world?.ctx?.wardrobe?.open(); }, html: icon('costume', 18) + 'Wardrobe' });
     this.storyBtn=h('button',{class:'tb-act tb-hidden',onclick:()=>openBook(this)},'Story');
     this.journalBtn = h('button', { class: 'tb-act pause-journal tb-hidden', 'data-tip': 'Journal', 'data-sub': 'Character, skills, bag, quests, map and party', onclick: () => this.openJournal(), html: icon('bookmark', 18) + 'Journal' });
     // W5a-FRONT: the unified Settings screen (src/front/settings.js, App.openSettings) and V3_WAVE5 I11 "Open this level in the editor"

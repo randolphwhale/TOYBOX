@@ -62,7 +62,7 @@ const CAT_TIPS = {
   spells: 'Spell cards add a spell to the hero\'s deck (up to 5). Picking up a duplicate levels it up.',
   sports: 'Balls and goals: kick or throw balls into goals to score. Add a Score objective in Level settings.',
   mounts: 'Walk up and press E to ride. Mounts have their own jumps and abilities.',
-  characters: 'Every level needs Pip: he begins where he stands. Townsfolk chat, hand out quests and run shops. Select one to edit its lines, quest and what it wants.',
+  characters: 'Every level needs Lad: he begins where he stands. Townsfolk chat, hand out quests and run shops. Select one to edit its lines, quest and what it wants.',
   logic: 'Gates, timers, sensors, cutscene cameras and enemy waves. Wire them up with channel letters: an output channel drives every input on the same letter.',
   templates: 'Places a whole group at once. Press R to rotate before placing; one Ctrl+Z removes the whole group.',
   stamps: 'Blueprint stamps place a whole group at once (one Ctrl+Z removes it). Make your own: select parts and press Save as stamp (Ctrl+Shift+S).',
@@ -921,7 +921,7 @@ const shellMethods = {
     C('game.make', 'File', 'Make this level a game', 'game', () => makeLevelAGame(ed), { order: ord(), enabled: () => !ed.editingGame, keywords: 'project title screen worlds save files' });
     C('game.board', 'File', 'Game Board', 'game', () => openGameBoard(ed), { order: ord(), enabled: () => !!ed.editingGame, keywords: 'project worlds levels unlocks' });
     // Play
-    C('play.play', 'Play', 'Play from where Pip stands', 'play', () => ed.play(), { order: ord(), keys: 'P', menu: false, keywords: 'test run' });
+    C('play.play', 'Play', 'Play from where Lad stands', 'play', () => ed.play(), { order: ord(), keys: 'P', menu: false, keywords: 'test run' });
     C('play.here', 'Play', 'Test from here', 'testhere', () => ed.playFromHere(), { order: ord(), keys: 'Shift P', menu: false, keywords: 'test run spawn' });
     // Browse (Toy Sets = the franchise browser; "World" now means a world of the maker's game)
     C('browse.showcase', 'Browse', 'Showcase levels', 'flag', () => ui.openWorlds('showcase', null), { legacy: true, order: ord(), tip: 'Built-in levels from every Toy Set to play or remix', keywords: 'examples demo play remix' });
@@ -935,8 +935,8 @@ const shellMethods = {
     C('sky.settings', 'Level', 'Sky settings', 'sun', () => ui.showSkySettings(), { order: ord(), keywords: 'day night weather time clock calendar days countdown season skybox' });
     C('sky.skybox', 'Level', 'Open skybox editor', 'land', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky scenery hills clouds background horizon' });
     C('music.room', 'Level', 'Music Room', 'music', () => openMusicRoom(ui.ed), { order: ord(), keywords: 'song tune soundtrack melody compose instrument' });
-    C('wardrobe.menu', 'Level', "Pip's wardrobe", 'costume', () => openWardrobeMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'clothes outfit costume hat class weapon dress wear' });
-    C('moves.menu', 'Level', "Pip's moves", 'motion', () => openMovesMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'moveset jump run spin punch crouch abilities follow-ups ruler' });
+    C('wardrobe.menu', 'Level', "Lad's wardrobe", 'costume', () => openWardrobeMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'clothes outfit costume hat class weapon dress wear' });
+    C('moves.menu', 'Level', "Lad's moves", 'motion', () => openMovesMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'moveset jump run spin punch crouch abilities follow-ups ruler' });
     C('level.deathZones', 'Level', 'Death zones', 'volume', () => ui.ed.setTool('deathzones'), { order: ord(), keywords: 'fall floor walls ceiling kill bottom pit' });
     C('help.sheet', 'Help', 'Help & shortcuts', 'help', () => ui.openHelp(), { order: ord(), keys: '? / F1', keywords: 'keys cheat sheet controls hotkeys' });
     C('help.coach', 'Help', 'First Level lesson', 'sparkle', () => ui.showCoach(), { order: ord(), keywords: 'tutorial tips intro how to build school' });

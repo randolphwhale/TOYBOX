@@ -1,4 +1,4 @@
-// Stream B owns. Original procedural hero "Pip": round kid in a teal pom-pom beanie, red scarf, orange top,
+// Stream B owns. Original procedural hero "Lad": round kid in a teal pom-pom beanie, red scarf, orange top,
 // navy shorts, yellow mittens and round brown boots. Fully procedural animation driven by PlayerController state.
 // API: new PlayerModel(kit, ctx); root (Object3D, placed at player feet); shadow (blob disc, added to the same parent);
 //      update(dt, player); squash(sy); setPowerups(ids); setOpacity(a); stroke(); throwAnim(); snap(player); dispose()
@@ -11,7 +11,7 @@
 // W7-09: look layers merged hero < level costume < workshop outfit: setHeroLook(layer), setCostume(c) (defineCostume record),
 //   setOutfit(layer) with layer = {colors:{shirt,shorts,hat,hatDark,pom,scarf,mitten,boot,skin,hair,badge,hatStripe | body,accent,trim},
 //   hat: HAT_STYLES id | fn(kit) | 'none', back: BACK_STYLES id | fn(kit), face: FACE_STYLES id, scarf: bool}. With no layers the
-//   model is exactly the classic Pip. MODEL_HOOKS (Set of {live(model, ctx), dispose(model, ctx)}): live runs on the first frame
+//   model is exactly the classic Lad. MODEL_HOOKS (Set of {live(model, ctx), dispose(model, ctx)}): live runs on the first frame
 //   of each play run for the player's own model (systems/heroes.js uses it to apply the hero without needing a level part).
 // W4: setFormMesh(obj|null) swaps the hero for a transformation mesh (shape-shift): obj (origin at the feet, facing +Z) is
 //   parented to root and the hero body (squashG) is hidden; null removes the form (not disposed: the caller owns it) and
@@ -34,21 +34,21 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { createRng } from '../core/rng.js';
 import { softShadowTexture } from '../gfx/particles.js';
 import { attachSilhouette } from '../gfx/silhouette.js';
-import { buildSuccessorPip, updateSuccessorFace, PIP_COLORS } from './player/pipkit.js';
-import { dressPip, garmentOf, isOwn, ownColours } from './player/pipwear.js'; // clothes from the shared wardrobe
-import { PipAnim, PIP_JOINTS } from './player/pipanim.js'; // the successor's poses, soft limbs and hand / foot contacts
-// TOYBOX successor: the Wind Waker + 3DS Pip (player/pipkit.js). false rebuilds the classic Build 42 model.
-export const SUCCESSOR_PIP = { on: true };
+import { buildSuccessorLad, updateSuccessorFace, LAD_COLORS } from './player/ladkit.js';
+import { dressLad, garmentOf, isOwn, ownColours } from './player/ladwear.js'; // clothes from the shared wardrobe
+import { LadAnim, LAD_JOINTS } from './player/ladanim.js'; // the successor's poses, soft limbs and hand / foot contacts
+// TOYBOX successor: the Wind Waker + 3DS Lad (player/ladkit.js). false rebuilds the classic Build 42 model.
+export const SUCCESSOR_LAD = { on: true };
 
 const TAU = Math.PI * 2;
 const _rimInv=new THREE.Matrix4(),_rimAim=new THREE.Vector3(),_rimLocal=[0,0],_rimEdge=[0,0];
 const C = {
-  ...PIP_COLORS, hatStripe: PIP_COLORS.stripe, eyeWhite: 0xffffff, pupil: 0x15152a,
+  ...LAD_COLORS, hatStripe: LAD_COLORS.stripe, eyeWhite: 0xffffff, pupil: 0x15152a,
   wing: 0xffffff, wingTip: 0xbfe6ff, cape: 0x9b6bff, capeIn: 0xffd23f, bootsPU: 0xff3355, blaster: 0xff6a1a,
 };
 const ease = (x) => { x = clamp(x, 0, 1); return 1 - (1 - x) * (1 - x) * (1 - x); };
 const easeIO = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
-const JOINTS = ['torsoY', 'torsoX', 'torsoZ', 'headX', 'headY', 'armLX', 'armLZ', 'armRX', 'armRZ', 'legLX', 'legRX', 'legLZ', 'legRZ', 'bodyY', 'flipX', 'flipZ', 'spinY', 'mouth', 'capeX', 'wingFlap', ...PIP_JOINTS];
+const JOINTS = ['torsoY', 'torsoX', 'torsoZ', 'headX', 'headY', 'armLX', 'armLZ', 'armRX', 'armRZ', 'legLX', 'legRX', 'legLZ', 'legRZ', 'bodyY', 'flipX', 'flipZ', 'spinY', 'mouth', 'capeX', 'wingFlap', ...LAD_JOINTS];
 const ANGLE_KEYS = new Set(['flipX', 'flipZ', 'spinY']);
 
 const BACK_HEIGHT = 0.72; // of the back socket above the ground, standing
@@ -87,7 +87,7 @@ export class PlayerModel {
     this.prevYaw = 0; this.yawRate = 0;
     this.setPowerups([]);
     this._buildSockets();
-    this.pip = this.limbs ? new PipAnim(this) : null;
+    this.lad = this.limbs ? new LadAnim(this) : null;
     this._buildSwingTrail();
     this.swingA = null; this.aimOn = false; this.drawOn = false; this.blockOn = false; this.recoilT = 0; this.reloadT = 0; this.reloadDur = 1;
     this._initLook();
@@ -144,11 +144,11 @@ export class PlayerModel {
   recoilAnim(kind) { this.recoilT = 0.16; if (kind === 'throw') this.throwAnim(); }
   reloadAnim(s = 1) { this.reloadT = s; this.reloadDur = s; }
   // unarmed combo: { n: 1 left | 2 right | 3 left hook, dur, active: [from, to], heavy }; the fist is fully out during `active`
-  punchAnim(o) { this.pip?.startPunch(o); }
+  punchAnim(o) { this.lad?.startPunch(o); }
   castAnim() { this.castT = 0.4; }
   kickAnim() { this.kickT = 0.25; }
-  setCarry(mode, item = null) { this.carryMode = (item || !this.pip) && mode || null; if (this.pip) { if (this.carryMode) this.pip.load.start(item); else this.pip.load.stop(); } }
-  drawCarried(item) { return this.pip ? this.pip.load.draw(item) : false; }
+  setCarry(mode, item = null) { this.carryMode = (item || !this.lad) && mode || null; if (this.lad) { if (this.carryMode) this.lad.load.start(item); else this.lad.load.stop(); } }
+  drawCarried(item) { return this.lad ? this.lad.load.draw(item) : false; }
   setRiderPose(pose) { this.riderPose = pose || null; }
   setCostume(c) { this._layers.costume = c || null; this._applyLook(); }
   // ---------- W7-09 hero looks: layers hero < level costume < workshop outfit, merged by _applyLook ----------
@@ -177,7 +177,7 @@ export class PlayerModel {
   }
   setHeroLook(look) { this._layers.hero = look || null; this._applyLook(); }
   setOutfit(o) { this._layers.outfit = o || null; this._applyLook(); }
-  setWear(w) { this._layers.wear = w ? { wear: w } : null; this._applyLook(); } // clothes from the wardrobe (player/pipwear.js), over any costume
+  setWear(w) { this._layers.wear = w ? { wear: w } : null; this._applyLook(); } // clothes from the wardrobe (player/ladwear.js), over any costume
   get look() { return this._layers; }
   _lm(hex, glow) {
     const k = hex + (glow ? 'g' : ''); let m = this._lookMatC.get(k);
@@ -240,13 +240,13 @@ export class PlayerModel {
     this._undress?.(); this._undress = null; this._clearLookObjs(); this._resetSuitBits();
     const headwear = isOwn('hat', wear.hat) ? null : garmentOf('hat', wear.hat); // a hat from the wardrobe
     this.hat.visible = hat === 'beanie';
-    if (this.hair) { // a bare head shows loose hair; a hat presses it flat and, unless it is the bobble hat, covers the fringe (see pipHair.js)
+    if (this.hair) { // a bare head shows loose hair; a hat presses it flat and, unless it is the bobble hat, covers the fringe (see ladHair.js)
       const bare = !hatFn && !(hat === 'beanie' || hat === 'suit' || HAT_BUILD[hat]), none = bare || wear.hat === null;
       const show = { loose: none, top: none, pressed: !none, fringe: none || (headwear ? !headwear.hides.includes('fringe') : this.hat.visible) };
       for (const part in this.hair) for (const m of this.hair[part]) m.visible = show[part];
     }
     this.scarfRing.visible = this.scarfTail.visible = scarf;
-    if (this.wearParts && Object.keys(wear).length) this._undress = dressPip(this, wear, L.skin);
+    if (this.wearParts && Object.keys(wear).length) this._undress = dressLad(this, wear, L.skin);
     const B = this._B();
     const keep = (o) => { if (o) this._lookObjs.push(o); return o; };
     const SL = ly.suit?._look || null;
@@ -394,7 +394,7 @@ export class PlayerModel {
     };
     this.M = M;
     const body = this.bodyG;
-    if (SUCCESSOR_PIP.on) buildSuccessorPip(this, M); else {
+    if (SUCCESSOR_LAD.on) buildSuccessorLad(this, M); else {
     // legs (hip pivots)
     this.legs = []; this.boots = [];
     for (const sx of [-1, 1]) {
@@ -483,7 +483,7 @@ export class PlayerModel {
   // ---------- external triggers ----------
   squash(sy = 1) { this.sq = sy; this.sqV = 0; }
   stroke() { this.strokeT = 0.45; }
-  throwAnim(down = false, two = false) { this.throwDown = down; this.throwTwo = two && !!this.pip; this.throwT = this.throwTwo ? 0.38 : 0.25; }
+  throwAnim(down = false, two = false) { this.throwDown = down; this.throwTwo = two && !!this.lad; this.throwT = this.throwTwo ? 0.38 : 0.25; }
   onState(s, prev) { if (s === 'jump' || s === 'jump2' || s === 'jump3') this.mouthOpen = 0.4; }
   setPowerups(ids) {
     this.powerups = new Set(ids || []);
@@ -592,7 +592,7 @@ export class PlayerModel {
     this.leanZ += (leanZ - this.leanZ) * (1 - Math.exp(-dt / 0.07));
     this.leanG.rotation.set(this.leanX, 0, this.leanZ);
 
-    if (this.pip) this.pip.frame(dt, p, sp);
+    if (this.lad) this.lad.frame(dt, p, sp);
     else { this._pose(dt, p, sp); this._apply(dt, p, sp); }
     this._secondary(dt, p, sp);
     this._effects(dt, p);
@@ -828,7 +828,7 @@ export class PlayerModel {
   suitPose(st, T, p, dt, h) { return (SUIT_STATES.has(st) || st === 'wallrun') && poseSuit(st, T, p, this, dt, h); }
   suitMode(T, p) { modePose(T, p, this); }
   _runPose(sp, dt) {
-    if (this.pip) return this.pip.run(sp, dt);
+    if (this.lad) return this.lad.run(sp, dt);
     const T = this.tgt;
     const k = clamp(sp / 8.5, 0, 1.4);
     const prev = this.phase;
@@ -871,7 +871,7 @@ export class PlayerModel {
       this._resetTrails();
       return;
     }
-    // Use the body Pip actually draws at, including curved gravity, step
+    // Use the body Lad actually draws at, including curved gravity, step
     // smoothing and a lane-return blend. Never turn the old tail with him.
     const head = this._trailHead ??= new THREE.Vector3();
     head.set(0,.75*(p.scale || 1),0).applyQuaternion(this.root.quaternion).add(this.root.position);
@@ -1127,7 +1127,7 @@ export class PlayerModel {
     for (const h of MODEL_HOOKS) { try { h.dispose?.(this, this.ctx); } catch (e) {} }
     this._clearLookObjs(); this._resetSuitBits(); this._lash?.mesh.parent?.remove(this._lash.mesh); this._lash?.mesh.material.dispose();
     this.silhouette?.dispose(); this.silhouette = null;
-    this.pip?.dispose();
+    this.lad?.dispose();
     this.root.parent?.remove(this.root);
     this.shadow.parent?.remove(this.shadow);
     this.trail?.parent?.remove(this.trail);

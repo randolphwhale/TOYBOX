@@ -21,6 +21,6 @@ export default {
   animate(g, t, { angle = AMP, period = PERIOD, phase = 0 } = {}) { g.getObjectByName('arm').rotation.x = angle * Math.PI / 180 * Math.sin((t + phase) / period * TAU); },
   variants: [{ label: 'Normal', opts: {} }],
   hitbox: [...[-1, 1].map((s) => ({ type: 'box', size: [0.58, 5.15, 0.72], pos: [s * 1.8, 0, 0], note: 'post' })), { type: 'box', size: [3.1, 0.46, 0.46], pos: [0, PIVOT - 0.23, 0], note: 'log' },
-    { type: 'cylinder', size: [0.86, 2 * HALF], pos: [0, PIVOT - LEN, -HALF], rot: ALONG, hurts: true, node: 'arm', note: 'mallet head: knocks Pip away, moves with the arm (shown at rest)' }],
-  notes: 'One huge toy mallet, red with gold ends, swinging from a log between two fat timber posts. It keeps the old timing and lane width. The posts and the log are solid, and the mallet knocks Pip away.',
+    { type: 'cylinder', size: [0.86, 2 * HALF], pos: [0, PIVOT - LEN, -HALF], rot: ALONG, hurts: true, node: 'arm', note: 'mallet head: knocks Lad away, moves with the arm (shown at rest)' }],
+  notes: 'One huge toy mallet, red with gold ends, swinging from a log between two fat timber posts. It keeps the old timing and lane width. The posts and the log are solid, and the mallet knocks Lad away.',
 };

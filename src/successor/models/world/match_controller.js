@@ -45,5 +45,5 @@ export default {
   },
   variants: [{ label: '3 to 2, last seconds', opts: { red: 3, blue: 2, time: 19 } }, { label: '12 to 9, half time', opts: { red: 12, blue: 9, time: 60 } }],
   hitbox: [...[-1, 1].map((s) => ({ type: 'cylinder', size: [0.24, 3.34], pos: [s * 1.2, 0, 0], note: 'leg' })), { type: 'box', size: [3.36, 2.1, 0.56], pos: [0, 3.3, 0], note: 'board, stand on it' }],
-  notes: 'A big yellow scoreboard on two stout legs. Red points on red, blue points on blue, the clock below, and the same on the back. The board hops when somebody scores. Pip can walk between the legs and stand on top.',
+  notes: 'A big yellow scoreboard on two stout legs. Red points on red, blue points on blue, the clock below, and the same on the back. The board hops when somebody scores. Lad can walk between the legs and stand on top.',
 };

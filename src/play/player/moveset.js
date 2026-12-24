@@ -1,4 +1,4 @@
-// Pip's moveset: what he can do, what may follow what, and how big each jump is. One small record, the same shape everywhere:
+// Lad's moveset: what he can do, what may follow what, and how big each jump is. One small record, the same shape everywhere:
 //
 //   { feel, custom, moves: { dive: false }, chains: { 'airSpin>dive': true }, jumps: { longJump: { h: 2, d: 12 } },
 //     airJumps: 1, wallRefresh, tripleTurn, runBoost: 1.4, coaching, air, inherit }
@@ -33,7 +33,7 @@ export const MOVE_INFO = {
   poundJump: ['Pound jump', 'Spring up after landing a ground pound', 'jumps'],
   run: ['Run', 'Tap a direction twice to go faster than a walk. Jumps from a run go further', 'ground'],
   roll: ['Roll', 'Crouch and use Interact to roll', 'ground'],
-  airJump: ['Air jump', 'Use an extra jump in mid-air. Pip needs at least one: from equipment, a hero ability or Air jumps in Extras', 'air'],
+  airJump: ['Air jump', 'Use an extra jump in mid-air. Lad needs at least one: from equipment, a hero ability or Air jumps in Extras', 'air'],
   airSpin: ['Air spin', 'Spin while airborne', 'air'],
   dive: ['Dive', 'Use Interact in mid-air or at a run to dive forward', 'air'],
   groundPound: ['Ground pound', 'Crouch in the air: slam down', 'air'],
@@ -83,7 +83,7 @@ export const FOLLOW_FROM = [
 export const FOLLOW_NEXT = [
   ['airSpin', 'Air spin'], ['punch', 'Air punch'], ['dive', 'Dive'], ['groundPound', 'Ground pound'], ['airJump', 'Air jump'], ['wallKick', 'Wall kick'], ['ledgeGrab', 'Ledge grab'], ['rollout', 'Dive flip'],
 ];
-// controller state -> the FOLLOW_FROM row it counts as; null = not a move of Pip's (thrown, hurt), where only the standard rules apply.
+// controller state -> the FOLLOW_FROM row it counts as; null = not a move of Lad's (thrown, hurt), where only the standard rules apply.
 // States that are missing here (fall, glide, wall slide) keep the row of the move before them, so "after an air spin" holds until landing.
 const FROM_STATE = { jump: 'jump', jump2: 'jump', jump3: 'tripleJump', longjump: 'longJump', backflip: 'flips', sideflip: 'flips', twirl: 'twirl', airjump: 'airJump',
   walljump: 'wallKick', poundjump: 'poundJump', bounce: 'bounce', airspin: 'airSpin', dive: 'dive', rollout: 'rollout', pound: 'groundPound', launched: null, hurt: null, bonk: null, held: null };

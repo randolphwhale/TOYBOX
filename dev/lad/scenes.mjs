@@ -1,4 +1,4 @@
-// Scenes for the Pip animation lab. Movement is real input in the real World wherever a state can be reached that way.
+// Scenes for the Lad animation lab. Movement is real input in the real World wherever a state can be reached that way.
 const P = (id, type, pos, scale = [1, 1, 1], props = {}, yaw = 0) => ({ id, type, pos, scale, props, rot: 0, yaw });
 const S = 'ShiftLeft', W = 'KeyW', J = 'Space', M = 'Mouse0';
 const still = (state, x = '') => ({ fake: `p.state='${state}';p.grounded=${/^(idle|land|crouch|poundLand|skid|roll|slide)/.test(state)};${x}` });

@@ -105,7 +105,7 @@ export function offerFirstLesson(edArg) {
   const root = ed.ui.root; root.querySelector('.tb-school-offer')?.remove();
   const card = h('div', { class: 'tb-school-dock tb-school-offer', onpointerdown: (e) => e.stopPropagation() },
     h('div', { class: 'sd-say' }, 'New here? Make your first level in two minutes.'),
-    h('p', { class: 'sd-sub' }, 'A short lesson in this editor: you place the ground, Pip and a Goal, then play it. Maker School has 40 more whenever you want them.'),
+    h('p', { class: 'sd-sub' }, 'A short lesson in this editor: you place the ground, Lad and a Goal, then play it. Maker School has 40 more whenever you want them.'),
     h('div', { class: 'sd-row' },
       h('button', { class: 'tb-act go', onclick: () => { card.remove(); startLesson('b1-first-level', { ed }); } }, 'First Level'),
       h('button', { class: 'tb-act', onclick: () => { card.remove(); openSchoolBook(ed); } }, 'Maker School'),

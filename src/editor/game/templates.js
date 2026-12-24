@@ -349,7 +349,7 @@ export const TEMPLATE_HELPERS = Object.freeze({ makeGame, validateGame, WORLD_CO
 export function buildStarter(id, o = {}) { return starterById(id).build(o, TEMPLATE_HELPERS); }
 
 export const LEVEL_STARTERS = [
-  { id: 'pad', label: 'Blank pad', icon: 'land', blurb: 'A 20 m pad with Pip and a Goal', build: (o) => makePad(o) },
+  { id: 'pad', label: 'Blank pad', icon: 'land', blurb: 'A 20 m pad with Lad and a Goal', build: (o) => makePad(o) },
   { id: 'course', label: 'Short course', icon: 'flag', blurb: 'Jumps, coins, a checkpoint and a bonus star', build: (o) => makeCourse({ difficulty: 0.3, ...o }) },
   { id: 'hard', label: 'Tricky course', icon: 'enemies', blurb: 'Wider gaps, movers and clockwork enemies', build: (o) => makeCourse({ difficulty: 0.8, themeIndex: 2, ...o }) },
   { id: 'race', label: 'Race track', icon: 'vehicles', blurb: 'A closed loop with rings, a finish line and a kart', build: (o) => makeRace(o) },

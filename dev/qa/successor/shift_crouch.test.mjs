@@ -1,5 +1,5 @@
 // Shift is crouch, crawl and ground pound, a double tap runs, Tab is free, Backspace goes back to the editor: real key presses in the built
-// game. Tab does nothing and never moves the page's focus, switching windows never leaves Pip crouching, and the Backspace that leaves play
+// game. Tab does nothing and never moves the page's focus, switching windows never leaves Lad crouching, and the Backspace that leaves play
 // never deletes the editor's selection. Run: node dev/qa/successor/shift_crouch.test.mjs [--dist DIR] [--shots DIR]
 import fs from 'fs';
 import path from 'path';

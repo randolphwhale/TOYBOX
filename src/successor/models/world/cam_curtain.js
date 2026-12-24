@@ -1,6 +1,6 @@
 import { Model, THREE, M, clamp, mix, sstep, lathe, smooth, TAU } from '../worldkit.js';
-// Second round, plain: a fat gold rail and plump cloth folds that slide aside just where Pip walks through.
-// The whole cloth is one mesh, node `cloth`. The game calls pose(group, { x, k, push }): x = Pip's place along the curtain (m),
+// Second round, plain: a fat gold rail and plump cloth folds that slide aside just where Lad walks through.
+// The whole cloth is one mesh, node `cloth`. The game calls pose(group, { x, k, push }): x = Lad's place along the curtain (m),
 // k = 0 shut .. 1 parted at x, push = -1..1 swing away from him. Keep x until k is back at 0, then the split never jumps to another fold.
 import { gold, woodMat } from './_plain.js';
 const SIZE = [4, 3.5, 0.3], LOOKS = ['drape', 'vines', 'hedge'], COLOR = { drape: 0xff4a70, vines: 0x74e04a, hedge: 0x3fd07a }, HEM = 0xffd23c, RAIL = 0.13;
@@ -51,10 +51,10 @@ export default {
     const g = m.done({ ao: 0 }); g.userData.curtain = P; pose(g); return g;
   },
   pose,
-  animate(group, t, opts = {}) { // state 'walk': Pip steps through every five seconds
+  animate(group, t, opts = {}) { // state 'walk': Lad steps through every five seconds
     const u = t % 5, k = opts.state === 'open' ? 1 : opts.state === 'walk' ? sstep(0.5, 1.2, u) * (1 - sstep(2.9, 3.8, u)) : 0; pose(group, { x: opts.x ?? 0, k, push: opts.state === 'walk' ? Math.sin(clamp((u - 0.4) / 1.6) * Math.PI) - 0.4 * Math.sin(clamp((u - 2.9) / 1.6) * TAU) : 0, t });
   },
-  variants: [{ label: 'Curtain', opts: {} }, { label: 'Pip walks through', opts: { state: 'walk' } }, { label: 'Vines', opts: { look: 'vines' } }, { label: 'Hedge', opts: { look: 'hedge' } }, { label: 'Long', opts: { size: [10, 3.5, 0.3] } }],
-  hitbox: (opts = {}) => { const P = plan(opts); return [{ type: 'box', size: [P.w, P.h - 0.05, P.T * 2], pos: [0, 0, 0], sensor: true, note: 'Pip walks straight through, but the camera never sees through it' }]; },
-  notes: 'Plump red folds with a yellow hem on a fat gold rail. Pip walks straight through: the folds slide aside just where he is and close again behind him, so nobody sees the secret first. It can also be hanging vines or a hedge. A wider one gets more folds.',
+  variants: [{ label: 'Curtain', opts: {} }, { label: 'Lad walks through', opts: { state: 'walk' } }, { label: 'Vines', opts: { look: 'vines' } }, { label: 'Hedge', opts: { look: 'hedge' } }, { label: 'Long', opts: { size: [10, 3.5, 0.3] } }],
+  hitbox: (opts = {}) => { const P = plan(opts); return [{ type: 'box', size: [P.w, P.h - 0.05, P.T * 2], pos: [0, 0, 0], sensor: true, note: 'Lad walks straight through, but the camera never sees through it' }]; },
+  notes: 'Plump red folds with a yellow hem on a fat gold rail. Lad walks straight through: the folds slide aside just where he is and close again behind him, so nobody sees the secret first. It can also be hanging vines or a hedge. A wider one gets more folds.',
 };

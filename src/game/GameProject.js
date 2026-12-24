@@ -1,4 +1,5 @@
 import {balance} from './Balance.js';
+import { heroIdNow } from '../core/heroIds.js';
 import {areaParts} from './Areas.js';
 import {cleanMoveset} from '../play/player/moveset.js';
 // Wave 1 Game-core stream (V1-09). A Game = several levels + front end + progression, playable as a whole (CONTRACTS3.md section 7).
@@ -142,7 +143,7 @@ function normNeeds(n, errors, where) {
 function wholeGame(op) {
   const o = {};
   if (op.look === 'console' || op.look === 'handheld') o.look = op.look;
-  for (const k of ['hero', 'costume']) if (typeof op[k] === 'string' && op[k]) o[k] = op[k].slice(0, 60);
+  for (const k of ['hero', 'costume']) if (typeof op[k] === 'string' && op[k]) o[k] = k === 'hero' ? heroIdNow(op[k]).slice(0, 60) : op[k].slice(0, 60);
   if (isObj(op.time) && Object.keys(op.time).length) o.time = clone(op.time);
   const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
   const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
@@ -448,7 +449,7 @@ export function gameDoctor(game) {
   for (const id of allLevelIds(game)) {
     const s = levelStats(game, id); if (!s) { add(`Level ${id} cannot be read`, 'error', id); continue; }
     if (!s.parts) add(`${s.name} is empty`, 'error', id);
-    else if (!s.hasStart) add(`${s.name} has no Pip: he appears at the middle`, 'warn', id);
+    else if (!s.hasStart) add(`${s.name} has no Lad: he appears at the middle`, 'warn', id);
     if (!isHub(game, id) && !s.hasGoal) add(`${s.name} has no goal marker. Check how players complete or leave it.`, 'warn', id);
   }
   // reachability: with every level cleared and every flag set, is each level reachable? (catches loops and impossible star counts)

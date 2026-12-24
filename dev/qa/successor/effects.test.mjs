@@ -1,4 +1,4 @@
-// One list for everything that changes Pip (src/play/effects.js), on the real World:
+// One list for everything that changes Lad (src/play/effects.js), on the real World:
 //  1. adding up, taking back exactly, limits, time, and hearts that can't be farmed by putting something on and off;
 //  2. moves: rule > zone > effects > the level's own set;  3. rules, modifiers, heroes, the quest and RPG kits give through it;
 //  4. a checkpoint rewind, a restart and a walk to another area leave the right hearts;
@@ -67,8 +67,8 @@ const jumpTop = ({ s, p }) => { let top = 0; const y0 = p.pos.y; s.run(100, (f, 
 }
 { // heroes: every hero whose passive changes movement gives it through the list, and swapping takes it back
   const { w, p, E } = world(), H = ensureHeroes(w.ctx), swap = (id) => (H.setHero || H.set || H.swapTo || H.swap).call(H, id), withTune = HEROES.filter((h) => PASSIVES[h.passive]?.tune || PASSIVES[h.id]?.tune), t0 = JSON.stringify(tuning(p)); let wrong = [];
-  const q = silence(); for (const h of withTune) { swap(h.id); if (!E.get('hero') || JSON.stringify(tuning(p)) === t0) wrong.push(h.id); } swap('pip'); q.restore();
-  ok(`${withTune.length} heroes give their passive through the list`, withTune.length > 0 && !wrong.length, wrong.join()); ok('back to Pip: nothing left', !E.get('hero') && JSON.stringify(tuning(p)) === t0);
+  const q = silence(); for (const h of withTune) { swap(h.id); if (!E.get('hero') || JSON.stringify(tuning(p)) === t0) wrong.push(h.id); } swap('lad'); q.restore();
+  ok(`${withTune.length} heroes give their passive through the list`, withTune.length > 0 && !wrong.length, wrong.join()); ok('back to Lad: nothing left', !E.get('hero') && JSON.stringify(tuning(p)) === t0);
 }
 { // quest kit: abilities lent by an effect count, and are taken back; vessels add up with clothes
   const a = world({}, [P('mv_ability_shrine', [15, 0, 15], { props: { ability: 'ground_pound' } })]), { w, E, p, g, s } = a; s.run(30); const Q = w.ctx.kits?.quest;
@@ -101,7 +101,7 @@ const jumpTop = ({ s, p }) => { let top = 0; const y0 = p.pos.y; s.run(100, (f, 
     const st = b.w.ctx.journey.store('health'); delete st.baseHearts; st.maxHearts = 5; const c = world(lvl); prepareJourney(c.w.ctx, src); c.E.set('quest:hearts', [{ id: 'hearts', value: 2 }]); c.w.ctx.journey.restore(); ok('an older save keeps its total', c.g.maxHearts === 5, c.g.maxHearts);
   }
 }
-{ // 5. one list: a new thing that changes Pip is an effect, so that it adds up with the others and can be taken back
+{ // 5. one list: a new thing that changes Lad is an effect, so that it adds up with the others and can be taken back
   const files = fs.readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter((f) => f.endsWith('.js')), found = (re, allowed) => files.filter((f) => !allowed.includes(f.split(path.sep).join('/')) && fs.readFileSync(path.join(ROOT, 'src', f), 'utf8').split('\n').some((l) => re.test(l) && !/^\s*\/\//.test(l)));
   const tune = found(/tuningMods\S*\.add/, ['franchises/cloud/skyway.js', 'kits/view/runtime.js']), hearts = found(/maxHearts *(\+\+|[-+]?=[^=])/, ['game/Journey.js']); // a cloud he stands on, and a camera mode, are not his; an old save
   ok('movement is changed through ctx.effects', !tune.length, tune.join()); ok('hearts are changed through ctx.effects or addHeart', !hearts.length, hearts.join());

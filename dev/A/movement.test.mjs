@@ -438,17 +438,17 @@ console.log('12. Wall Ledge (F4): the wall behind the shelf holds from every sid
   ok(through === 0, 'never passes through the wall (jumping over it is fine)', `${runs} runs, frames ${through}${notes.length ? ': ' + notes.slice(0, 3).join(', ') : ''}`);
   ok(clip === 0, 'never inside it', `frames ${clip}`); }
 
-// ---------------------------------------------------------------- 13. W3-10 hero signature moves (Pip stays exactly classic)
+// ---------------------------------------------------------------- 13. W3-10 hero signature moves (Lad stays exactly classic)
 console.log('13. hero signature moves');
-const asHero = (s, id) => { try { s.w.ctx.heroes?.set?.(id, { quiet: true }); } catch (e) {} if (s.p.heroMove !== (id === 'pip' ? null : id)) s.p.heroMove = id === 'pip' ? null : id; };
+const asHero = (s, id) => { try { s.w.ctx.heroes?.set?.(id, { quiet: true }); } catch (e) {} if (s.p.heroMove !== (id === 'lad' ? null : id)) s.p.heroMove = id === 'lad' ? null : id; };
 const moveLog = (s) => { const L = []; s.w.ctx.events?.on?.('playerMove', (e) => L.push(e?.name)); return L; };
-{ // Pip: no signature move at all
-  const s = world(flat(), [0, 0.05, 0]); settle(s, 10); asHero(s, 'pip');
-  ok(s.p.heroMove === null, 'Pip has no signature move (classic feel untouched)', `heroMove ${s.p.heroMove}`); }
-{ // Nova: hold jump while falling hovers (longer air time than Pip)
+{ // Lad: no signature move at all
+  const s = world(flat(), [0, 0.05, 0]); settle(s, 10); asHero(s, 'lad');
+  ok(s.p.heroMove === null, 'Lad has no signature move (classic feel untouched)', `heroMove ${s.p.heroMove}`); }
+{ // Nova: hold jump while falling hovers (longer air time than Lad)
   const air = (id) => { const s = world(flat(), [0, 0.05, 0]); settle(s, 10); asHero(s, id); let t = 0; s.run(200, (f, p, i) => { if (f === 0) i.press('jump'); if (!p.grounded || p._isAir(p.state)) t++; }); return t; };
-  const a = air('pip'), b = air('nova');
-  ok(b > a + 30, 'Nova Thruster Hover: holding Jump hovers', `air frames pip ${a}, nova ${b}`); }
+  const a = air('lad'), b = air('nova');
+  ok(b > a + 30, 'Nova Thruster Hover: holding Jump hovers', `air frames lad ${a}, nova ${b}`); }
 { // Origa: hold jump falling = paper glide
   const s = world([P('block', [0, 5, 0], { scale: [2, 1, 2] }), ...flat()], [0, 6.05, 0]); settle(s, 10); asHero(s, 'origa');
   const r = trace(s, 160, (f, p, i) => { i.move.z = 1; if (f === 2) i.press('jump'); });
@@ -478,10 +478,10 @@ const moveLog = (s) => { const L = []; s.w.ctx.events?.on?.('playerMove', (e) =>
   const s = world(flat(), [0, 0.05, 0]); settle(s, 10); asHero(s, 'rally'); const v = [];
   s.run(40, (f, p, i) => { if (f === 0) i.press('jump'); if (f === 10 || f === 25) { p.bounce(11); v.push(p.vel.y); } });
   ok(v.length === 2 && v[1] > v[0] * 1.1, 'Rally Rebound: chained stomps bounce higher', `bounces ${v.map(f2).join(' -> ')}`); }
-{ // Muffin: dough roll lasts longer than Pip's
+{ // Muffin: dough roll lasts longer than Lad's
   const roll = (id) => { const s = world(flat(), [0, 0.05, 0]); settle(s, 10); asHero(s, id); let n = 0; s.run(90, (f, p, i) => { i.move.z = 1; if (f === 20) { i.press('crouch'); i.press('action'); } if (f === 22) { i.release('crouch'); i.release('action'); } if (p.state === 'roll') n++; }); return n; };
-  const a = roll('pip'), b = roll('muffin');
-  ok(b > a * 1.3, 'Muffin Dough Roll lasts longer', `roll frames pip ${a}, muffin ${b}`); }
+  const a = roll('lad'), b = roll('muffin');
+  ok(b > a * 1.3, 'Muffin Dough Roll lasts longer', `roll frames lad ${a}, muffin ${b}`); }
 { // Clover: run off a ledge onto a pool and skip off the surface
   const s = world([P('block', [0, -4, 0], { scale: [30, 1, 30] }), P('water', [0, -3.5, 10], { scale: [6, 3, 8] }), P('block', [0, -2, -2], { scale: [6, 1, 6] })], [0, -1.4, -6]); settle(s, 10); asHero(s, 'clover'); const L = moveLog(s);
   s.run(160, (f, p, i) => { i.move.z = 1; });

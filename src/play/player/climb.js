@@ -24,7 +24,7 @@ const _l = [0, 0], _d2 = [0, 0], _v = new THREE.Vector3(), _ov = { out: [] };
 // a climb-flagged SOLID wall / column (CONTRACTS3 2: `climb` on a solid desc): the hero hangs off its face, not its centre plane
 const solidClimb = (c) => !!c && (c.mask & MASK.SOLID) !== 0 && c.flags?.solid !== false;
 const planeOffset = (c,s) => (c.desc?.standoff ?? .42)*s + (solidClimb(c) ? c.hz || 0 : 0);
-// A trunk is a pole with a girth: desc.girth = [[height, radius], ...] from its roots up, before scaling. Pip hangs off its
+// A trunk is a pole with a girth: desc.girth = [[height, radius], ...] from its roots up, before scaling. Lad hangs off its
 // bark however thick it is there.
 export function girthOf(c,y=c?.maxY) {
   const G=c?.desc?.girth; if (!G) return 0;

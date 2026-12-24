@@ -124,7 +124,7 @@ export default {
     label: 'Open', anims: ['read', 'open'], hitbox: HIT(1.75, 0.5),
     build: () => { const g = build(); g.userData.model.rest(); hold(g); return g; }, animate: (g, t, { anim } = {}) => { if (anim === 'open') return animate(g, t, { anim }); const J = g.userData.model.rest(); J.book.position.y += Math.sin(t * 2) * 0.06; hold(g); },
   }],
-  notes: 'Joint `book` is what the game bobs and turns: rest height 1.0, so its fixed 1.25 becomes 1.0. `orbit`, `glyph` and the pedestal are gone. Call setOpen(model, k) while Pip is inside the read distance (k 0 to 1); `open` is a 4 s loop. '
+  notes: 'Joint `book` is what the game bobs and turns: rest height 1.0, so its fixed 1.25 becomes 1.0. `orbit`, `glyph` and the pedestal are gone. Call setOpen(model, k) while Lad is inside the read distance (k 0 to 1); `open` is a 4 s loop. '
     + 'The solid box now follows the floating book instead of the old pedestal.',
 };
 function hold(g) { const M = g.userData.model; M.J.lean.rotation.set(-0.32, 0, 0); setOpen(M, 1); }

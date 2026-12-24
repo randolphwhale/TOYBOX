@@ -1,11 +1,11 @@
-// node dev/pip/limbs.mjs [filter ...]   how long his arms and legs get in every scene, 1 = natural. The arm counts from where the
+// node dev/lad/limbs.mjs [filter ...]   how long his arms and legs get in every scene, 1 = natural. The arm counts from where the
 // shoulder normally sits, so a shoulder pulled out of its socket counts too.
 import * as THREE from 'three';
 import { SCENES } from './scenes.mjs';
 import { play } from './headless.mjs';
 const _v = new THREE.Vector3();
 export function limbLengths(m) { // [right arm, left arm, right leg, left leg]
-  return [...[0, 1].map((j) => { const L = m.limbs.arm[j]; return L.stretch + _v.copy(m.arms[j].position).sub(m.pip.shoulder[j]).length() / L.length; }), ...[0, 1].map((j) => m.limbs.leg[j].stretch)];
+  return [...[0, 1].map((j) => { const L = m.limbs.arm[j]; return L.stretch + _v.copy(m.arms[j].position).sub(m.lad.shoulder[j]).length() / L.length; }), ...[0, 1].map((j) => m.limbs.leg[j].stretch)];
 }
 if (process.argv[1]?.endsWith('limbs.mjs')) {
   const args = process.argv.slice(2), rows = [];
