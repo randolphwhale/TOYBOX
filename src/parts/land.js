@@ -114,7 +114,6 @@ const treeHeight = (part) => Math.min(24, Math.max(4, +P(part).height || 4));
 const LOOKS = [{ key: 'shape', label: 'Shape', options: [['tiers', 'Tiers'], ['cloud', 'Cloud'], ['bell', 'Bell']] }, { key: 'leaves', label: 'Leaves', options: [['clumps', 'Clumps'], ['smooth', 'Smooth']], tip: 'Clumps: big hanging leaves. Smooth: soft rounded masses.' }];
 const LOOK_PROPS = { shape: { type: 'select', hidden: true, options: SHAPES, default: 'tiers' }, leaves: { type: 'select', hidden: true, options: LEAVES, default: 'clumps' } }; // edited in Appearance
 
-const NEW_BUSH = false; // the remade bush waits for w's approval: true puts it in
 const leafColour = (part) => (/^#[0-9a-f]{6}$/i.test(part.props?.$look?.palette?.leaves || '') ? part.props.$look.palette.leaves : LEAVES_SLOT.design(part));
 const land = [
   ...[['seed',18,1,0,0x83ef66],['arc',15,12,0,0xffae35],['disc',17,0,3,0x6eeafa]].map(([k,speed,gravity,bounce,color])=>defineProjectile({
@@ -413,9 +412,9 @@ const land = [
     },
   },
   {
-    id: 'bush', category: 'land', label: 'Bush', description: 'Leafy bush. Walk through it and a few leaves fly', size: H(1.6, 1.1, 1.6), scaleMode: 'uniform', colliders: () => [sensorCyl(0.7, 0.8, [0, 0, 0], { foliage: true })],
-    ...(NEW_BUSH ? { props: { ...LOOK_PROPS }, appearanceOptions: LOOKS, palette: [LEAVES_SLOT], foliage: leafColour, buildMesh: bushMesh }
-      : { props: {}, foliage: () => '#4cc85a', buildMesh: (part, kit) => kit.group(kit.leafBall(0.6, 0x4cc85a), kit.at(kit.leafBall(0.45, 0x5ad66a), 0.45, 0, 0.2), kit.at(kit.leafBall(0.42, 0x45b850), -0.45, 0, -0.1), kit.at(kit.sphere(0.08, 'pink'), 0.2, 1.05, 0.45), kit.at(kit.sphere(0.08, 'yellow'), -0.4, 0.75, 0.35)) }),
+    id: 'bush', category: 'land', label: 'Bush', description: 'Leafy bush. Walk through it and a few leaves fly', size: H(2.2, 1.1, 1.3), scaleMode: 'uniform',
+    colliders: () => [sensorCyl(0.6, 0.9, [0, 0, 0], { foliage: true }), ...[-0.62, 0.62].map((x) => sensorCyl(0.42, 0.55, [x, 0, 0], { foliage: true }))],
+    props: {}, palette: [LEAVES_SLOT], foliage: leafColour, buildMesh: bushMesh,
   },
   {
     id: 'flowers', category: 'land', label: 'Flowers', description: 'Little flower patch (decoration)', size: H(1, 0.5, 1), scaleMode: 'uniform',
