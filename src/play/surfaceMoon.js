@@ -31,8 +31,8 @@ export function planetOf(def,part){
  const p=part?.props;
  return def?.planetKind&&p?.planet&&canBePlanet(p)?planetShape(def.planetKind,planetSize(def,part),{edge:+p.planetEdge||0}):null;
 }
-// A planet turns enemies too unless the maker switches that off. Older moons only do it when it was switched on.
-export const turnsEnemies=p=>p?.enemies??!!p?.planet;
+// A planet and a Gravity Shape turn enemies too unless the maker switches that off. Older moons only do it when it was switched on.
+export const turnsEnemies=(p,part)=>p?.enemies??(!!p?.planet||fieldPiece(part));
 // "Uncouple gravity fields": the pull is a Gravity Shape piece of its own now, and this one is a plain solid of the same shape
 export const uncoupled=part=>part?.props?.gravityUncoupled===true;
 export const fieldPiece=part=>part?.type==='gravity_shape';

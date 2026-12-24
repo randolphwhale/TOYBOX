@@ -23,6 +23,8 @@ export class LadCarry {
     if (this.from.length() > 4) this.from.set(0, 0.5, 0.9);
   }
   stop() { this.item = null; }
+  // how high above his feet a bar has to be for the thing to fit under it, hugged at his chest
+  clear(p) { if (!this.item || handCarried(this.item)) return 1.14; const z = carrySize(this.item, p.scale || 1); return Math.min(1.45, Math.max(1.14, carryCentre(p, this.item, 0, z)[0] + z.tall / 2 + 0.12)); }
   // the pose around it: leaning back against the weight, legs kept clear of it
   pose(dt, p, T, feet, st) {
     const L = p.loadout, lift = L?.carry?.up || 0, up = smooth(lift), hand = handCarried(this.item), low = 1 - up, k = 1 - Math.exp(-dt / 0.05), crouch = st === 'crouch';

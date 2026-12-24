@@ -2,6 +2,7 @@
 // slopes, stopping him at a wall, never left or thrown inside a wall, throws still land where they are aimed, and levels saved with 'overhead' still work.
 import * as THREE from 'three';
 import { engine, makeWorld } from '../lib.mjs';
+import { RIDE_GRIPS, hangsFrom } from '../../../src/play/player/ridegrips.js';
 const { registry } = await engine(); await registry.ensureAll();
 let pass = 0, fail = 0;
 const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log(`  ${c ? 'PASS' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}`); };
@@ -66,9 +67,32 @@ for (const id of ['wooden_crate', 'base_barrel', 'base_bomb']) await play([part(
   p.yaw = 0; carry.pickUp(item); tick(30); const g = (item.gravity ?? 30) * item.gravityScale, sp = item.rec.throwSpeed * 0.8 / Math.sqrt(Math.max(1, item.mass * 0.7)), a = 25 * Math.PI / 180, want = Math.cos(a) * sp * (Math.sin(a) * sp + Math.sqrt((Math.sin(a) * sp) ** 2 + 2 * g * 1.72)) / g;
   carry.throw(0); let land = 0; for (let f = 0; f < 120 && !land; f++) { tick(); if (item.body.grounded || item.pos.y < p.pos.y + 0.05) land = item.pos.z - p.pos.z; } ok(`${id}: a plain throw lands as far as it always did`, Math.abs(land - want) < 0.5, `${land.toFixed(2)} m, was ${want.toFixed(2)}`);
 });
+for (const id of ['cannon', 'sneak_hiding_barrel']) await play([part('wooden_crate', [0, 0, 1.3]), part(id, [6, 0, 0])], ({ w, p, tick, item, carry }) => {
+  const v = w.entities.find((e) => e.part?.type === id), draw = () => { p.model.update(1 / 60, p); carry.present(1 / 60); }; carry.pickUp(item); tick(5); draw(); const before = item.object3D.visible; p.pos.copy(v.pos); p.mount(v); tick(3); draw(); const inside = item.object3D.visible;
+  p.dismount(); tick(2); draw(); ok(`${id}: what he holds goes out of sight with him, and comes back`, before && !inside && item.object3D.visible, [before, inside, item.object3D.visible].join()); });
 for (const [say, want] of [['overhead', 'front'], ['front', 'front'], ['hand', 'hand'], [undefined, 'front']]) await play([part('wooden_crate', [0, 0, 1.3], [1, 1, 1], say ? { carry: say } : {})], ({ tick, item, carry }) => { carry.pickUp(item); tick(5); ok(`a level that says ${say || 'nothing'} carries it ${want}`, carry.mode === want, carry.mode); });
 await play([part('wooden_crate', [0, 0, 1.3], [1, 1, 1], { carry: 'none' })], ({ item, carry }) => ok('none still cannot be carried', !carry.pickUp(item)));
 await play([part('wooden_crate', [0, 0, 1.3]), part('enemy_walker', [0, 0, 5])], ({ p, w, tick, item, carry }) => {
   const e = w.entities.find((x) => x.isEnemy || x.part?.type === 'enemy_walker'); p.yaw = 0; carry.pickUp(item); tick(20); let hit = 0; const was = e.onHit; e.onHit = function (h, c) { hit++; return was?.call(this, h, c); }; carry.throw(0.3); for (let f = 0; f < 90; f++) tick(); ok('a crate thrown at an enemy hits it', hit > 0, hit + ' hits');
+});
+// hanging from a ride he keeps one mitten on it and the other on the thing; with empty arms both are on the ride
+const RIDES = Object.keys(RIDE_GRIPS), mount = (w, p, id) => { const m = w.entities.find((e) => e.part?.type === id); p.pos.copy(m.pos); p.grounded = false; return p.mount(m) !== false && p.mounted === m ? m : null; };
+for (const ride of RIDES) for (const id of [null, 'wooden_crate', 'base_barrel', 'base_bomb', 'base_beach_ball']) await play([part(ride, [6, 5, 0]), ...(id ? [part(id, [0, 0, 1.3])] : [])], ({ w, p, i, tick, item, carry }) => {
+  p.yaw = 0; const got = !id || carry.pickUp(item); tick(20); const m = mount(w, p, ride); tick(25); i.simulateKey('KeyD', true); const want = id ? ['ride', 'carry'] : ['ride', 'ride']; let off = 0, n = 0, wrong = 0, cut = 0;
+  for (let f = 0; f < 20 && p.mounted; f++) {
+    tick(); n++; p.model.root.updateMatrixWorld(true);
+    for (const j of [0, 1]) { const h = p.model.lad.hands[j]; if (!h.on || h.set !== want[j]) { wrong++; continue; } if (h.space === 'world') off = Math.max(off, hand.set(0, h.aim ? -0.124 : 0, 0).applyMatrix4(p.model.mittens[j].matrixWorld).distanceTo(h.last)); }
+    if (id) cut = Math.max(cut, carry.up);
+  }
+  i.simulateKey('KeyD', false); ok(`${ride}, ${id ? 'one hand on it and one on ' + id : 'both hands on it'}`, got && !!m && n > 5 && !wrong && off < 0.05 && cut === 0 && (!id || carry.item === item), `${n} frames, ${off.toFixed(3)} m off its hold`);
+});
+{ // a ride he hangs from that is not in the list would leave his hands in the air
+  const hung = []; const ids = registry.allDefs().filter((d) => d.create && /vehicle|mount|contraption|craft|climb/i.test(`${d.category} ${d.tags || ''}`)).map((d) => d.id);
+  await play(ids.map((id, k) => part(id, [40 + (k % 20) * 30, 5, 40 + Math.floor(k / 20) * 30])), ({ w }) => { for (const e of w.entities) if (e.mountable && hangsFrom(e)) hung.push(e.part?.type); });
+  const missing = [...new Set(hung)].filter((id) => !RIDE_GRIPS[id]); ok('every ride he hangs from says where his hands go (src/play/player/ridegrips.js)', hung.length >= 4 && !missing.length, missing.join() || `${new Set(hung).size} rides among ${ids.length} pieces`);
+}
+for (const id of ['wooden_crate', 'base_barrel', 'base_beach_ball']) await play([part(id, [0, 0, 1.3]), part('fun_arcade_brick_bopper', [6, 0, 0])], ({ w, p, tick, item, carry }) => {
+  p.yaw = 0; carry.pickUp(item); tick(20); const m = mount(w, p, 'fun_arcade_brick_bopper'); tick(60); item.object3D.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(item.object3D);
+  ok(`${id} at an arcade cabinet is beside it, not in it`, !!m && carry.item === item && box.min.z > m.pos.z + 0.55, `${(box.min.z - m.pos.z - 0.55).toFixed(2)} m in front of it`);
 });
 console.log(`carry ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -81,7 +81,7 @@ export function gameSelectScreen(F) {
     getters.length ? h('div', { class: 'tbf-shelf-h' }, ic('toybox', 18), 'Built-in games') : null, getters.length ? h('div', { class: 'tbf-shelf', 'data-shelf': 'builtin' }, getters.map((g) => g())) : null,
     h('div', { class: 'tbf-shelf-h' }, ic('game', 18), 'My Games', h('small', { class: 'tbf-note', style: { textTransform: 'none', letterSpacing: 0 } }, mine.length ? plural(mine.length, 'game') : '')),
     h('div', { class: 'tbf-shelf', 'data-shelf': 'mine' }, mine.map(mineBox), newBox, legacyHidden() ? null : showBox));
-  const el = h('div', { class: 'tbf-card wide', style: { height: 'calc(100vh - 90px)' } }, h('div', { class: 'tbf-head' }, h('button', { class: 'tb-act tbf-back', onclick: () => F.back() }, ic('chevLeft', 18), 'Back'), h('h2', {}, ic('play', 26), 'Play'), h('span', { class: 'sp' }), h('small', {}, 'Choose “Edit a copy” to make your own version.')), scroll);
+  const el = h('div', { class: 'tbf-card wide', style: { height: 'calc(100vh - 90px)' } }, h('div', { class: 'tbf-head' }, h('button', { class: 'tb-act tbf-back', onclick: () => F.back() }, ic('chevLeft', 18), 'Back'), h('h2', {}, ic('play', 26), 'Play'), h('span', { class: 'sp' }), builtins.length ? h('small', {}, 'Choose “Edit a copy” to make your own version.') : null), scroll);
   let focusT = 0, loadedFor = new Set();
   return {
     el,

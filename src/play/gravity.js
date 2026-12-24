@@ -282,12 +282,12 @@ export class Gravity{
      if(seen?.has(shell))continue;
      (seen??=new Set()).add(shell);
     }
-    probe=shellProbe(shell,e.mounted?.pos||pos,a=>shell.enabled(a)&&(!enemy||turnsEnemies(props(a)))&&(+props(a).priority||0)>=priority,101);
+    probe=shellProbe(shell,e.mounted?.pos||pos,a=>shell.enabled(a)&&(!enemy||turnsEnemies(props(a),a.part))&&(+props(a).priority||0)>=priority,101);
     if(!probe)continue;
     field=probe.field;
    }
    const p=props(field),rank=p.priority||0;
-   if(rank<priority||!active(field)||enemy&&!turnsEnemies(p)||p.enable&&!this.w.signals.get(p.enable))continue;
+   if(rank<priority||!active(field)||enemy&&!turnsEnemies(p,field.part)||p.enable&&!this.w.signals.get(p.enable))continue;
    if(field.part.type==='gravity_field'){
     if(!contains(field,center)||rank===priority)continue;
     samples.length=0;

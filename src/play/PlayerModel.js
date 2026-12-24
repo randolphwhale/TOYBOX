@@ -242,8 +242,8 @@ export class PlayerModel {
     this.hat.visible = hat === 'beanie';
     if (this.hair) { // a bare head shows loose hair; a hat presses it flat and, unless it is the bobble hat, covers the fringe (see ladHair.js)
       const bare = !hatFn && !(hat === 'beanie' || hat === 'suit' || HAT_BUILD[hat]), none = bare || wear.hat === null;
-      const tucked = !none && !!this.hair.tucked && !!headwear?.hides.includes('sides');
-      const show = { loose: none, top: none, pressed: !none && !tucked, tucked, fringe: none || (headwear ? !headwear.hides.includes('fringe') : this.hat.visible) };
+      const inside = !!this.hair.tucked && !headwear && hat === 'suit' && CLOSED_SUITS.has(ly.suit?.suit), tucked = !none && !!this.hair.tucked && !!headwear?.hides.includes('sides');
+      const show = { loose: none, top: none, pressed: !none && !tucked && !inside, tucked, fringe: none || (headwear ? !headwear.hides.includes('fringe') : this.hat.visible) };
       for (const part in this.hair) for (const m of this.hair[part]) m.visible = show[part];
     }
     this.scarfRing.visible = this.scarfTail.visible = scarf;
@@ -260,7 +260,8 @@ export class PlayerModel {
     if (SL && hat === 'suit') { try { const g = onHead(); SL.hat(capB, g, L); this.hatObj = g; this._suitFlashObjs.push(g); } catch (e) { console.error('[suit hat ' + ly.suit.suit + ']', e); } }
     else if (hatFn) { try { const h = hatFn(this.kit); if (h) { const g = keep(B.group(this.head, 0, fit.y + (this.headFit ? 0.28 : 0.42) * fit.k, 0)); g.scale.setScalar(fit.k); g.add(h); } } catch (e) { console.error(e); } }
     else if (hat && HAT_BUILD[hat]) { try { HAT_BUILD[hat](capB, onHead(), L); } catch (e) { console.error('[hat ' + hat + ']', e); } }
-    if (this.headFit && (hatFn || (hat && hat !== 'beanie'))) this._clearEyes(this._lookObjs.at(-1), fit);
+    const topped = this.headFit && (hatFn || (hat && hat !== 'beanie')); if (topped) this._clearEyes(this._lookObjs.at(-1), fit);
+    this.cloth?.tuck(topped && !headwear && !hatFn && (LOW_HATS.has(hat) || (hat === 'suit' && !HIGH_SUITS.has(ly.suit?.suit))) ? this._lookObjs.at(-1) : null, hat === 'suit' ? 'suit ' + ly.suit?.suit : hat); // Lass's longer hair goes in under the older hats that come down over it
     if (SL && back === 'suit') { try { const g = keep(B.group(this.sockets.back, 0, 0, 0)); SL.back(B, g, L); this._suitFlashObjs.push(g); } catch (e) { console.error('[suit back ' + ly.suit.suit + ']', e); } }
     else if (backFn) { try { const b = backFn(this.kit); if (b) { const g = keep(B.group(this.sockets.back, 0, 0, 0)); if (this.headFit) this._fitBack(g, b); g.add(b); } } catch (e) { console.error(e); } }
     else if (back && BACK_BUILD[back]) { try { BACK_BUILD[back](B, keep(B.group(this.sockets.back, 0, 0, 0)), L); } catch (e) { console.error('[back ' + back + ']', e); } }
@@ -728,7 +729,7 @@ export class PlayerModel {
       case 'mounted': {
         const rp = this.riderPose;
         if (rp === 'ride') { T.bodyY = -0.18; T.legLX = T.legRX = -1.15; T.legLZ = -0.55; T.legRZ = 0.55; T.armLX = T.armRX = -1.15; T.armLZ = -0.1; T.armRZ = 0.1; T.torsoX = 0.3 + Math.sin(t * 9) * 0.04 * clamp(sp / 6, 0, 1); T.capeX = 0.4 + clamp(sp * 0.08, 0, 1); break; }
-        if (rp === 'stand') { T.bodyY = -0.06; T.legLX = -0.25; T.legRX = 0.25; T.legLZ = -0.15; T.legRZ = 0.15; T.armLZ = -0.6; T.armRZ = 0.6; T.torsoX = 0.1; T.spinY = 0.6; T.headY = -0.5; T.capeX = 0.3 + clamp(sp * 0.08, 0, 1); break; }
+        if (rp === 'stand' || rp === 'play') { T.bodyY = -0.06; T.legLX = -0.25; T.legRX = 0.25; T.legLZ = -0.15; T.legRZ = 0.15; T.armLZ = -0.6; T.armRZ = 0.6; T.torsoX = 0.1; T.spinY = 0.6; T.headY = -0.5; T.capeX = 0.3 + clamp(sp * 0.08, 0, 1); break; }
         if (rp === 'pilot') { T.bodyY = -0.25; T.legLX = T.legRX = -1.5; T.armLX = T.armRX = -1.35; T.armLZ = -0.05; T.armRZ = 0.05; T.torsoX = 0.05; T.headX = -0.1; break; }
         if (rp === 'prone') { T.flipX = 1.35; T.bodyY = -0.5; T.armLX = T.armRX = -2.6; T.armLZ = -0.3; T.armRZ = 0.3; T.legLX = 0.1; T.legRX = 0.2; T.headX = -1.0; T.capeX = 1.2; break; }
       }
@@ -1047,7 +1048,7 @@ export class PlayerModel {
     const fl = clamp(sp / 9 + Math.max(0, -p.vel.y) / 20, 0, 1.4);
     this.scarfTail.rotation.x = 0.15 + fl * 1.0 + Math.sin(t * (8 + fl * 10)) * (0.05 + 0.15 * fl);
     this.scarfTail.rotation.z = Math.sin(t * 6.3) * 0.08 * fl;
-    this.cloth?.update(dt, p, fl); // Lass's hair and skirt
+    (this.cloth || this.hem)?.update(dt, p, fl); // Lass's hair and skirt, or a skirt, a coat or a robe on Lad
     // cape
     if (this.cape.visible) {
       const cx = this.cur.capeX + fl * 0.3 + Math.sin(t * (6 + fl * 8)) * 0.06 * (0.5 + fl);
@@ -1346,6 +1347,9 @@ const FACE_BUILD = {
   blush(B, g, L) { for (const sx of [-1, 1]) B.sph(0.075, 0xff7a9a, g, sx * 0.21, -0.1, 0.275, 1, 0.65, 0.35, 10); },
 };
 // labels for pickers (Costume Workshop)
+const LOW_HATS = new Set(['cap', 'space', 'knight', 'headwrap', 'horns', 'aviator', 'safari']);
+const CLOSED_SUITS = new Set(['anchor', 'realm_knight', 'star_comet', 'star_moonwalk', 'pearl_diver', 'volt_circuit']); // a helmet all round her head: all her hair is inside it, because what hung out would lie on the outside of it
+const HIGH_SUITS = new Set(['foldling', 'nimbus', 'fern_frond_glider', 'gloom_lamplighter', 'fold_crane', 'fold_popup', 'gulch_marshal']); // what these have on their heads sits on top of the hair
 export const HAT_STYLES = [['beanie', 'Pom Beanie'], ['none', 'No hat'], ['cap', 'Ball Cap'], ['space', 'Star Helmet'], ['crown', 'Tiny Crown'], ['knight', 'Plumed Helm'],
   ['tricorn', 'Tricorn'], ['cowboy', 'Ten-Gallon'], ['witch', 'Pointy Hat'], ['leafcrown', 'Leaf Circlet'], ['visor', 'Sport Visor'], ['chef', 'Chef Toque'],
   ['earmuffs', 'Earmuffs'], ['paperboat', 'Paper Hat'], ['headwrap', 'Sun Wrap'], ['horns', 'Monster Hood'], ['tophat', 'Showman Topper'], ['aviator', 'Aviator Cap'],

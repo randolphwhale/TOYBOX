@@ -3,39 +3,19 @@
 // whistle cooldown, stowed cosmetics, mount race timer / result, a short bond flash. Hides itself when updates stop (world disposed).
 // Safe in node: without a DOM every method is a no-op.
 let inst = null;
+import { mirror, units } from '../handheld/mirror.js';
 const CSS = `
-.w6st{position:absolute;inset:0;pointer-events:none;z-index:31;font-family:var(--font,system-ui,sans-serif);color:#fff}
-.w6st .card{position:absolute;left:14px;top:118px;min-width:190px;background:#2a1d14e6;border:3px solid #c98a4a;border-radius:16px;padding:8px 12px 9px;box-shadow:0 5px 0 #0006;display:none}
-.w6st .card.on{display:block;animation:w6stin .3s cubic-bezier(.2,1.5,.4,1)}
-.w6st .nm{font-weight:900;font-size:16px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
-.w6st .nm small{font-weight:800;font-size:11px;color:#ffd9a8;background:#0004;border-radius:999px;padding:1px 8px}
-.w6st .hs{display:flex;gap:4px;margin:5px 0 4px}
-.w6st .h{position:relative;width:22px;height:20px;font-size:21px;line-height:20px;color:#5a3a2a;text-shadow:0 2px 0 #0006}
-.w6st .h i{position:absolute;left:0;top:0;overflow:hidden;color:#ff5f8f;font-style:normal;width:var(--f,0%)}
-.w6st .pk{display:flex;flex-wrap:wrap;gap:4px}
-.w6st .pk span{font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;background:#ffffff1f;color:#fff9}
-.w6st .pk span.on{background:#52d06a;color:#10301a}
-.w6st .cos{margin-top:5px;font-size:11px;font-weight:800;color:#ffd9a8}
-.w6st .roster{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#2a1d14ee;border:3px solid #c98a4a;border-radius:18px;padding:10px 16px 12px;box-shadow:0 6px 0 #0006;display:none;min-width:280px}
-.w6st .roster.on{display:block}
-.w6st .roster b{display:block;text-align:center;font-weight:900;font-size:18px;margin-bottom:6px;color:#ffe2b0}
-.w6st .row{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px dashed #ffffff22;font-weight:800;font-size:14px}
-.w6st .row:first-of-type{border-top:0}
-.w6st .row .l{flex:1}.w6st .row .hs{margin:0}.w6st .row .h{width:18px;height:17px;font-size:17px;line-height:17px}.w6st .row .x{font-size:11px;color:#ffd9a8}
-.w6st .row.empty{color:#fff6;font-style:italic}
-.w6st .tip{text-align:center;font-size:11px;color:#fffa;margin-top:6px}
-.w6st .wh{position:absolute;right:22px;bottom:196px;width:54px;height:54px;border-radius:50%;background:conic-gradient(#ffd23f var(--p,100%),#0007 0);display:none;align-items:center;justify-content:center;box-shadow:0 4px 0 #0006}
-.w6st .wh.on{display:flex}
-.w6st .wh span{width:42px;height:42px;border-radius:50%;background:#2a1d14;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}
-.w6st .race{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#1c2033e6;border-radius:999px;padding:6px 18px;font-weight:900;font-size:18px;display:none;gap:14px;align-items:center;box-shadow:0 4px 0 #0005}
-.w6st .race.on{display:flex}
-.w6st .race em{font-style:normal;font-size:13px;color:#cfd6ff}
-.w6st .race .t{font-variant-numeric:tabular-nums;min-width:74px;text-align:center;color:#ffd23f}
-.w6st .fl{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(20px,3vw,34px);text-shadow:0 3px 0 #0008,0 0 18px #ff5f8f;opacity:0;transition:opacity .3s}
-.w6st .fl.on{opacity:1}
-.w6st .held{position:absolute;left:14px;top:118px;font-size:12px;font-weight:900;background:#c98a4acc;border-radius:999px;padding:3px 10px;display:none}
-.w6st .held.on{display:block}
-@keyframes w6stin{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.w6st{position:absolute;inset:0;pointer-events:none;z-index:31;color:#fff} .w6st *{box-sizing:border-box}
+.w6st .card{position:absolute;left:8u;top:44u;display:none} .w6st .card.on{display:block} .w6st .card *{--hh-text:bare} .w6st .nm{font-weight:800;font-size:18u} .w6st .nm small{display:none} .w6st .hs{display:flex;gap:2u;margin:4u 0}
+.w6st .h{position:relative;width:18u;height:17u;font-size:17u;color:#a99bb8} .w6st .h i{position:absolute;left:0;top:0;overflow:hidden;color:#d1335b;font-style:normal;height:20u;width:var(--f,0%)}
+.w6st .pk{display:flex;flex-direction:column;gap:2u;font-size:15u} .w6st .pk span{display:none} .w6st .pk span.on{display:block;color:#e6ffc9} .w6st .cos{display:none !important}
+.w6st .roster{--u:var(--u0);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#5b3a2b;padding:14u 24u 15u;display:none;width:min(320u,94vw);--hh:sheet orange leaves 0} .w6st .roster.on{display:block} .w6st .roster b{display:block;text-align:center;font-weight:800;font-size:21u;margin-bottom:6u}
+.w6st .row{display:flex;align-items:center;gap:8u;padding:6u 2u 8u;font-size:17u;--hh:line} .w6st .row .l{flex:1} .w6st .row .hs{margin:0} .w6st .row .h{color:#e6cfa4} .w6st .row .x{font-size:14u;color:#8f6d5b} .w6st .row.empty{color:#a48a78;font-size:15u} .w6st .tip{text-align:center;font-size:14u;color:#8f6d5b;margin-top:7u}
+.w6st .wh{position:absolute;right:12u;bottom:60u;width:44u;height:44u;display:none;align-items:center;justify-content:center;--hh-v:var(--pv,1);--hh:ring gold} .w6st .wh.on{display:flex} .w6st .wh span{font-size:13u;color:#5b3a2b}
+.w6st .race{position:absolute;left:50%;top:9u;transform:translateX(-50%);font-size:19u;display:none;gap:14u;align-items:center;white-space:nowrap} .w6st .race.on{display:flex} .w6st .race *{--hh-text:bare} .w6st .race em{font-style:normal;font-size:17u} .w6st .race .t{min-width:60u;text-align:center;font-weight:800;font-size:23u}
+.w6st .fl{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-weight:800;font-size:28u;opacity:0;transition:opacity .3s;--hh-text:bare} .w6st .fl.on{opacity:1}
+.w6st .held{position:absolute;left:8u;top:44u;font-size:15u;display:none;--hh-text:bare} .w6st .held.on{display:block}
 `;
 const NOOP = { update() {}, hide() {}, get mounted() { return false; } };
 const SADDLE_NAMES = { royal: 'Royal', meadow: 'Meadow', starlit: 'Starlit', ember: 'Ember', candy: 'Candy' };
@@ -45,7 +25,7 @@ const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return (m ? m
 function build() {
   const doc = globalThis.document; if (!doc?.createElement) return null;
   const el = (cls, tag = 'div') => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; };
-  if (!doc.getElementById('w6st-style')) { const s = el('', 'style'); s.id = 'w6st-style'; s.textContent = CSS; doc.head?.appendChild(s); }
+  if (!doc.getElementById('w6st-style')) { const s = el('', 'style'); s.id = 'w6st-style'; s.textContent = units(CSS); doc.head?.appendChild(s); }
   const root = el('w6st');
   const card = el('card'), nm = el('nm'), hs = el('hs'), pk = el('pk'), cos = el('cos');
   const hEls = []; for (let i = 0; i < 3; i++) { const h = el('h'); h.textContent = '♥'; const f = el('', 'i'); f.textContent = '♥'; h.append(f); hs.append(h); hEls.push(f); }
@@ -53,7 +33,7 @@ function build() {
   card.append(nm, hs, pk, cos);
   const roster = el('roster'); const wh = el('wh'), whS = el('', 'span'); wh.append(whS);
   const race = el('race'), fl = el('fl'), held = el('held');
-  root.append(card, roster, wh, race, fl, held);
+  root.append(card, roster, wh, race, fl, held); mirror(root, { hud: true });
   const host = () => doc.getElementById('ui') || doc.body;
   let last = {}, lastT = 0, timer = null;
   const set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v); } };
@@ -87,7 +67,7 @@ function build() {
       });
       const showW = st.hasWhistle && !r;
       set('wh', showW, (v) => wh.classList.toggle('on', v));
-      if (showW) { const c = Math.ceil(st.whistleCd); set('whc', c, () => { whS.textContent = c > 0 ? c + 's' : 'CALL'; wh.style.setProperty('--p', (100 - (st.whistleCd / 20) * 100) + '%'); }); }
+      if (showW) { const c = Math.ceil(st.whistleCd); set('whc', c, () => { whS.textContent = c > 0 ? c + 's' : 'CALL'; wh.style.setProperty('--pv', 1 - st.whistleCd / 20); }); }
       const rc = st.race;
       const rk = rc ? (rc.done != null ? 'd' + rc.done : `${rc.lap}/${rc.laps}|${rc.next}/${rc.posts}|${rc.t.toFixed(1)}`) : null;
       set('race', rk, () => {

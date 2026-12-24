@@ -5,6 +5,7 @@
 //   centre: countdown / lap / final lap / place flashes, wrong-way arrow, grid prompt; screen overlays for slipstream, fog, Starburst.
 //   Results cards (race, Grand Prix standings, time trial with record + ghost code, battle) are keyboard + mouse modals (domNav).
 // Every key hint uses the glyph helpers (Bindings), never hard-coded keys. Widgets register their regions with HudLayout.
+import { mirror, units } from '../handheld/mirror.js';
 import { domNav, hintHTML, actionKbd } from '../hud/menunav.js';
 import { HudLayout } from '../hud/layout.js';
 
@@ -14,97 +15,26 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
 const CSS = `
-.kh { position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: var(--font, system-ui); z-index: 5; }
-.kh .pn { background: rgba(26, 30, 56, 0.55); backdrop-filter: blur(4px); border-radius: 18px; box-shadow: 0 3px 0 rgba(0,0,0,.14); }
-.kh-tl { position: absolute; left: var(--hz-edge, 18px); top: var(--hz-khtl, 16px); display: flex; gap: 10px; align-items: flex-start; }
-.kh-pos { min-width: 92px; padding: 4px 14px 6px; text-align: center; }
-.kh-pos small { display: block; font: 800 11px var(--font); opacity: .8; letter-spacing: .6px; text-transform: uppercase; }
-.kh-pos b { font: 900 46px/1 var(--font); color: #ffd23f; text-shadow: 0 3px 0 rgba(0,0,0,.28); font-variant-numeric: tabular-nums; }
-.kh-pos b i { font-style: normal; font-size: 22px; }
-.kh-pos b em { font-style: normal; font-size: 17px; color: #fff; opacity: .7; margin-left: 2px; }
-.kh-pos.p1 b { color: #ffe14d; } .kh-pos.plast b { color: #ff8a8a; }
-.kh-pos.pop b { animation: khpop .45s cubic-bezier(.3,1.7,.5,1); display: inline-block; }
-@keyframes khpop { from { transform: scale(1.7); } to { transform: none; } }
-.kh-slotw { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.kh-slot { width: 78px; height: 78px; border-radius: 20px; display: grid; place-items: center; font: 900 40px var(--font); border: 4px solid rgba(255,255,255,.92); background: rgba(26,30,56,.55); box-shadow: inset 0 -6px 0 rgba(0,0,0,.22), 0 4px 0 rgba(0,0,0,.18); position: relative; text-shadow: 0 3px 0 rgba(0,0,0,.25); }
-.kh-slot.empty { opacity: .55; border-style: dashed; font-size: 22px; }
-.kh-slot.roll { animation: khroll .14s linear infinite; }
-@keyframes khroll { 0% { transform: translateY(-3px); } 50% { transform: translateY(3px); } 100% { transform: translateY(-3px); } }
-.kh-slot.got { animation: khgot .4s cubic-bezier(.3,1.7,.5,1); }
-@keyframes khgot { from { transform: scale(.3) rotate(-25deg); } to { transform: none; } }
-.kh-slot .n { position: absolute; right: -8px; bottom: -8px; background: #fff; color: #2a3252; border-radius: 10px; font: 900 13px/22px var(--font); min-width: 24px; text-align: center; text-shadow: none; }
-.kh-slot .k { position: absolute; left: -8px; top: -10px; font-size: 12px; text-shadow: none; }
-.kh-slot .tm { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.3); overflow: hidden; }
-.kh-slot .tm i { display: block; height: 100%; background: #ffd23f; }
-.kh-name { font: 800 11px var(--font); opacity: .9; max-width: 110px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kh-coins { padding: 3px 10px; font: 900 15px var(--font); display: flex; align-items: center; gap: 5px; }
-.kh-coins i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2a0, #ffc61a 60%, #c48a00); box-shadow: 0 0 0 2px rgba(0,0,0,.15); }
-.kh-coins.max b { color: #ffd23f; }
-.kh-balloons { display: flex; gap: 3px; padding: 4px 8px; }
-.kh-balloons span { width: 16px; height: 20px; border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%; box-shadow: inset -3px -3px 0 rgba(0,0,0,.15); }
-.kh-balloons span.gone { opacity: .2; }
-.kh-list { position: absolute; left: var(--hz-edge, 18px); top: var(--hz-khlist, 200px); display: flex; flex-direction: column; gap: 3px; }
-.kh-row { display: flex; align-items: center; gap: 7px; padding: 3px 10px 3px 4px; border-radius: 11px; background: rgba(26,30,56,.45); font: 800 12px var(--font); min-width: 140px; transition: transform .25s; }
-.kh-row .pl { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.92); color: #2a3252; font: 900 12px var(--font); }
-.kh-row .dot { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
-.kh-row .nm { flex: 1; white-space: nowrap; }
-.kh-row .ex { opacity: .75; font-size: 11px; }
-.kh-row.me { background: rgba(255,198,26,.88); color: #2a3252; transform: scale(1.05); }
-.kh-row.out { opacity: .45; }
-.kh-row .rv { color: #ff6ab8; margin-left: 3px; }
-.kh-top { position: absolute; left: 50%; transform: translateX(-50%); top: var(--hz-khtop, 12px); display: flex; gap: 2px; padding: 4px 8px; }
-.kh-top > div { display: flex; flex-direction: column; align-items: center; padding: 0 12px; min-width: 74px; }
-.kh-top small { font: 800 11px var(--font); opacity: .8; letter-spacing: .6px; text-transform: uppercase; }
-.kh-top b { font: 900 21px/1.08 var(--font); text-shadow: 0 2px 0 rgba(0,0,0,.25); font-variant-numeric: tabular-nums; }
-.kh-top .fin b { color: #ff7a7a; }
-.kh-top .gap.ahead b { color: #6cf08a; } .kh-top .gap.behind b { color: #ff8a8a; }
-.kh-map { position: absolute; right: var(--hz-edge, 18px); top: var(--hz-khmap, 16px); width: 176px; height: 176px; padding: 6px; }
-.kh-map canvas { width: 176px; height: 176px; display: block; }
-.kh-flash { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); font: 900 64px var(--font); text-shadow: 0 4px 0 rgba(0,0,0,.25), 0 0 30px rgba(0,0,0,.2); white-space: nowrap; transition: opacity .15s; }
-.kh-flash.count { font-size: 150px; color: #ffd23f; } .kh-flash.go { font-size: 96px; color: #6cf08a; }
-.kh-flash.final { color: #ff7a7a; font-size: 80px; } .kh-flash.win { color: #ffd23f; font-size: 88px; } .kh-flash.lose { color: #c9d1f0; }
-.kh-flash.warn { color: #ff6ab8; font-size: 46px; } .kh-flash.lap { font-size: 58px; } .kh-flash.info { font-size: 36px; }
-.kh-flash.pop { animation: khfl .45s cubic-bezier(.3,1.6,.5,1); }
-@keyframes khfl { from { transform: translate(-50%,-50%) scale(.3); opacity: 0; } to { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
-.kh-split { position: absolute; left: 50%; top: calc(var(--hz-khtop, 12px) + 64px); transform: translateX(-50%); padding: 4px 14px; font: 900 20px var(--font); }
-.kh-split.ahead { color: #6cf08a; } .kh-split.behind { color: #ff8a8a; }
-.kh-wrong { position: absolute; left: 50%; top: 52%; transform: translate(-50%,-50%); text-align: center; font: 900 30px var(--font); color: #ff5a5a; text-shadow: 0 3px 0 rgba(0,0,0,.3); animation: khblink .6s steps(2) infinite; }
-.kh-wrong span { display: block; font-size: 80px; line-height: 1; }
-@keyframes khblink { 50% { opacity: .35; } }
-.kh-hint { position: absolute; left: 50%; bottom: calc(var(--hz-bc-end, 16px) + 90px); transform: translateX(-50%); padding: 10px 18px; font: 900 18px var(--font); text-align: center; }
-.kh-hint small { display: block; font: 700 13px var(--font); opacity: .85; margin-top: 3px; }
-.kh-ov { position: absolute; inset: 0; transition: opacity .3s; opacity: 0; }
-.kh-ov.slip { background: radial-gradient(ellipse at center, transparent 55%, rgba(190,230,255,.28) 100%); }
-.kh-ov.fog { background: radial-gradient(ellipse at center, transparent 30%, rgba(200,206,220,.85) 80%); }
-.kh-ov.star { box-shadow: inset 0 0 60px 12px rgba(255,210,63,.55); animation: khstar .5s linear infinite; }
-@keyframes khstar { 0% { filter: hue-rotate(0); } 100% { filter: hue-rotate(360deg); } }
-.kh-ov.boost { background: radial-gradient(ellipse at center, transparent 60%, rgba(255,170,60,.22) 100%); }
-.kh-threat { position: absolute; left: 50%; bottom: calc(var(--hz-bc-end, 16px) + 40px); transform: translateX(-50%); padding: 6px 14px; font: 900 15px var(--font); color: #ff8ad8; }
-.kh-res { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(18, 22, 44, .38); pointer-events: auto; animation: khfade .35s; }
-@keyframes khfade { from { opacity: 0; } }
-.kh-card { background: #fff; color: #2a3252; border-radius: 26px; padding: 22px 26px 16px; min-width: 430px; max-width: 92vw; max-height: 88vh; overflow: auto; box-shadow: 0 8px 0 rgba(0,0,0,.15), 0 20px 60px rgba(0,0,0,.3); }
-.kh-card h2 { margin: 0 0 2px; font: 900 30px var(--font); text-align: center; }
-.kh-card h2.win { color: #f0a800; } .kh-card h2.lose { color: #5b6488; }
-.kh-card .sub { text-align: center; font: 700 14px var(--font); color: #5b6488; margin-bottom: 12px; }
-.kh-podium{display:flex;justify-content:center;align-items:flex-end;gap:4px;margin:5px auto}
-.kh-podium div{width:29%;border-radius:10px 10px 3px 3px;font:800 13px var(--font);text-align:center;padding:5px;color:#1c2641}
-.kh-card .trophy { text-align: center; font: 900 54px/1 var(--font); margin: 4px 0 6px; }
-.kh-card .trophy.gold { color: #f0b400; } .kh-card .trophy.silver { color: #9aa6c2; } .kh-card .trophy.bronze { color: #c27a3a; }
-.kh-rr { display: grid; grid-template-columns: 40px 16px 1fr 86px 70px; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 11px; font: 800 14px var(--font); }
-.kh-rr:nth-child(odd) { background: #f3f6fd; }
-.kh-rr.me { background: #fff1c2; }
-.kh-rr .p { font: 900 16px var(--font); }
-.kh-rr .t { text-align: right; font-variant-numeric: tabular-nums; }
-.kh-rr .b { text-align: right; font-size: 12px; color: #8f97b8; }
-.kh-rr .pts { text-align: right; font: 900 15px var(--font); color: #2a3252; }
-.kh-rr .pts em { font-style: normal; font-size: 11px; color: #34a853; margin-left: 3px; }
-.kh-rr .dot { width: 14px; height: 14px; border-radius: 50%; }
-.kh-stars { color: #f0b400; letter-spacing: 1px; }
-.kh-code { width: 100%; height: 54px; font: 600 11px ui-monospace, monospace; border-radius: 10px; border: 2px solid #e1e6f5; padding: 6px; resize: none; color: #5b6488; margin-top: 8px; }
-.kh-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
-.kh-btns button { pointer-events: auto; border: 0; border-radius: 14px; padding: 10px 18px; font: 900 15px var(--font); cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
-.kh-btns .again { background: #34c768; color: #fff; } .kh-btns .cont { background: #ffc61a; color: #2a3252; } .kh-btns .close { background: #e9eefa; color: #2a3252; }
-.kh-kh { margin-top: 10px; font: 700 12px var(--font); opacity: .75; text-align: center; }
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.kh { position: absolute; inset: 0; pointer-events: none; color: #fff; z-index: 5; } .kh * { box-sizing: border-box; }
+.kh-tl { position: absolute; left: 10u; top: var(--hz-khtl, 44u); }
+.kh-pos { position: fixed; left: 12u; bottom: 10u; } .kh-pos small { display: none; } .kh-pos b { font-size: 60u; font-weight: 800; display: flex; align-items: flex-end; color: #ffd84a; --hh-text: bare; } .kh-pos b i { font-style: normal; font-size: 28u; padding-bottom: 6u; --hh-text: bare; } .kh-pos b em { display: none; } .kh-pos.plast b { color: #ffb3a8; } .kh-pos.pop b { animation: khpop .3s ease-out; } @keyframes khpop { 40% { transform: translateY(-9u); } }
+.kh-slotw { display: flex; flex-direction: column; align-items: flex-start; gap: 5u; } .kh-slot { width: 52u; height: 52u; display: grid; place-items: center; font-size: 27u; font-weight: 800; background: none !important; position: relative; --hh: badge var(--c, teal); --hh-text: rim var(--c); } .kh-slot.empty { display: none; } .kh-slot.roll { animation: khroll .14s linear infinite; } @keyframes khroll { 0%, 100% { transform: translateY(-3u); } 50% { transform: translateY(3u); } } .kh-slot.got { animation: khgot .3s ease-out; } @keyframes khgot { from { transform: translateY(-14u); } to { transform: none; } }
+.kh-slot .n { position: absolute; right: -4u; bottom: -2u; font-size: 17u; --hh-text: bare; } .kh-slot .k { position: absolute; left: 40u; top: -3u; } .kh-slot .tm { position: absolute; left: 3u; right: 3u; bottom: -7u; height: 8u; --hh: sunk #ecd8ae 4; } .kh-slot .tm i { display: block; height: 100%; --hh: plain gold 4; } .kh-name { font-size: 15u; white-space: nowrap; --hh-text: bare; }
+.kh-coins { display: flex; align-items: center; gap: 4u; font-size: 19u; } .kh-coins b { font-weight: 800; --hh-text: bare; } .kh-coins i { width: 22u; height: 22u; --hh: icon coin; } .kh-coins.max b { color: #ffd84a; } .kh-balloons { display: flex; gap: 2u; } .kh-balloons span { width: 18u; height: 22u; background: none !important; --hh: badge pink; } .kh-balloons span.gone { --hh: hollow; }
+.kh-list { position: absolute; left: 8u; top: var(--hz-khlist, 130u); display: flex; flex-direction: column; gap: 2u; } .kh-row { display: flex; align-items: center; gap: 5u; height: 22u; padding: 0 14u 0 2u; font-size: 15u; } .kh-row * { --hh-text: bare; } .kh-row .pl { display: none; } .kh-row .dot { width: 16u; height: 16u; background: none !important; --hh: badge var(--c); } .kh-row .nm { white-space: nowrap; } .kh-row .ex { font-size: 14u; color: #ffe08a; } .kh-row.me { --hh: ribbon red; } .kh-row.me * { --hh-text: rim red; } .kh-row.out { opacity: .5; } .kh-row .rv { font-size: 13u; margin-left: 2u; }
+.kh-top { position: absolute; left: 50%; transform: translateX(-50%); top: 8u; display: flex; gap: 16u; } .kh-top > div { display: flex; align-items: center; gap: 5u; } .kh-top * { --hh-text: bare; } .kh-top small { font-size: 15u; } .kh-top b { font-size: 21u; font-weight: 800; } .kh-top > div:nth-child(2) small { display: none; } .kh-top .fin b { color: #ffb3a8; } .kh-top > div:nth-child(3) { display: none; } .kh-top .gap.ahead b { color: #b9f08a; } .kh-top .gap.behind b { color: #ffb3a8; }
+.kh-map { position: absolute; right: 6u; bottom: 8u; width: 104u; height: 104u; } .kh-map canvas { width: 100%; height: 100%; display: block; }
+.kh-flash { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); font-weight: 800; font-size: 38u; white-space: nowrap; transition: opacity .15s; --hh-text: bare; } .kh-flash.count { font-size: 80u; color: #ffd84a; } .kh-flash.go { font-size: 56u; color: #b9f08a; } .kh-flash.final { color: #ffb3a8; font-size: 46u; } .kh-flash.win { color: #ffd84a; font-size: 50u; } .kh-flash.lose { color: #d9e0f5; } .kh-flash.warn { color: #ffb0d8; font-size: 28u; } .kh-flash.info { font-size: 24u; } .kh-flash.pop { animation: khfl .3s ease-out; } @keyframes khfl { from { transform: translate(-50%,-80%); opacity: 0; } to { transform: translate(-50%,-50%); opacity: 1; } }
+.kh-split { position: absolute; left: 50%; top: 40u; transform: translateX(-50%); font-size: 24u; font-weight: 800; --hh-text: bare; } .kh-split.ahead { color: #b9f08a; } .kh-split.behind { color: #ffb3a8; }
+.kh-wrong { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 26u; font-weight: 800; white-space: nowrap; padding: 8u 28u 10u 18u; --hh: ribbon red; --hh-text: rim red; } .kh-wrong span { display: none; }
+.kh-hint { position: absolute; left: 50%; bottom: var(--hz-khhint, 12u); transform: translateX(-50%); padding: 6u 16u 10u; font-size: 18u; color: #5b3a2b; text-align: center; max-width: 64vw; --hh: strip gold; } .kh-hint small { display: block; font-size: 15u; line-height: 1.25; color: #8f6d5b; } .kh-hint small:only-child { color: #5b3a2b; }
+.kh-ov { position: absolute; inset: 0; transition: opacity .3s; opacity: 0; } .kh-ov.slip { background: radial-gradient(ellipse at center, transparent 55%, rgba(190,230,255,.28) 100%); } .kh-ov.fog { background: radial-gradient(ellipse at center, transparent 30%, rgba(200,206,220,.85) 80%); } .kh-ov.star { box-shadow: inset 0 0 60px 12px rgba(255,210,63,.55); animation: khstar .5s linear infinite; } @keyframes khstar { 0% { filter: hue-rotate(0); } 100% { filter: hue-rotate(360deg); } } .kh-ov.boost { background: radial-gradient(ellipse at center, transparent 60%, rgba(255,170,60,.22) 100%); }
+.kh-threat { position: absolute; left: 50%; bottom: 62u; transform: translateX(-50%); padding: 5u 20u 7u 13u; font-size: 17u; white-space: nowrap; --hh: ribbon pink; --hh-text: rim pink; }
+.kh-res{--u:var(--u0);position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;--hh:veil #1c2450 .45} .kh-card{color:#5b3a2b;padding:16u 26u 16u;text-align:center;max-width:96vw;max-height:97vh;--hh:sheet teal stars 0} .kh-card h2{margin:0;font-size:25u;font-weight:800} .kh-card h2.win{color:#d1335b} .kh-card h2.lose{color:#6a5aa8} .kh-card .sub{font-size:15u;color:#8f6d5b;margin:5u 0 8u} .kh-res .kh{display:none}
+.kh-btns{display:flex;gap:9u;justify-content:center;margin-top:11u} .kh-btns button{pointer-events:auto;border:0;background:none;padding:6u 16u 10u;font-size:17u;cursor:pointer;--hh:btn #f3dfb6 8} .kh-btns button.nav-focus,.kh-btns button.tb-navfocus{--hh:btn #f3dfb6 8 | chosen gold 8} .kh-btns button:first-child{color:#fff;font-weight:800;--hh:btn red 8} .kh-btns button:first-child.nav-focus,.kh-btns button:first-child.tb-navfocus{--hh:btn red 8 | chosen gold 8}
+.kh-card { min-width: 380u; overflow: auto; } .kh-podium { display: flex; justify-content: center; align-items: flex-end; gap: 3u; margin: 6u auto; } .kh-podium div { width: 100u; font-size: 15u; text-align: center; padding: 6u 3u; color: #5b3a2b; background: none !important; --hh: btn var(--c) 5; } .kh-rr { display: grid; grid-template-columns: 36u 15u 1fr 78u 76u; gap: 7u; align-items: center; padding: 4u 8u 6u; font-size: 16u; text-align: left; --hh: line; } .kh-rr.me { font-weight: 800; --hh: card #ffe8a8 paper 6; } .kh-rr .t, .kh-rr .b, .kh-rr .pts { text-align: right; } .kh-rr .b { font-size: 14u; color: #8f6d5b; } .kh-rr .pts em { font-style: normal; font-size: 13u; color: #2c7a2a; margin-left: 3u; } .kh-rr .dot { width: 15u; height: 15u; background: none !important; --hh: badge var(--c); }
+.kh-code { width: 100%; height: 36u; border: 0; padding: 4u 6u; font-size: 13u; resize: none; margin-top: 5u; } .kh-kh { margin-top: 7u; font-size: 14u; color: #8f6d5b; } .kh-btns + .kh-kh { display: none; }
 `;
 let cssDone = false, regDone = false;
 function registerLayout() {
@@ -112,19 +42,17 @@ function registerLayout() {
   try {
     HudLayout.register('tl', 'khtl', '#ui .kh .kh-tl');
     HudLayout.register('tl', 'khlist', '#ui .kh .kh-list', { test: (e) => e.childElementCount > 0 });
-    HudLayout.register('tc', 'khtop', '#ui .kh .kh-top', { test: (e) => e.style.display !== 'none' });
-    HudLayout.register('tr', 'khmap', '#ui .kh .kh-map', { before: 'pu', test: (e) => e.style.display !== 'none' });
-  } catch (e) {}
+      } catch (e) {}
 }
 
 export class KartHud {
   constructor(race) {
     this.race = race; this.ok = typeof document !== 'undefined' && !!document.getElementById?.('ui');
     if (!this.ok) return;
-    if (!cssDone) { cssDone = true; const s = el('style'); s.id = 'kh-css'; s.textContent = CSS; document.head.append(s); }
+    if (!cssDone) { cssDone = true; const s = el('style'); s.id = 'kh-css'; s.textContent = units(CSS); document.head.append(s); }
     registerLayout();
-    const root = this.root = el('div', 'kh'); document.getElementById('ui').append(root);
-    this.ovSlip = el('div', 'kh-ov slip'); this.ovBoost = el('div', 'kh-ov boost'); this.ovFog = el('div', 'kh-ov fog'); this.ovStar = el('div', 'kh-ov star');
+    const root = this.root = el('div', 'kh'); document.getElementById('ui').append(root); this.drawn = mirror(root, { hud: true });
+    this.ovSlip = el('div', 'hh-keep kh-ov slip'); this.ovBoost = el('div', 'hh-keep kh-ov boost'); this.ovFog = el('div', 'hh-keep kh-ov fog'); this.ovStar = el('div', 'hh-keep kh-ov star');
     root.append(this.ovSlip, this.ovBoost, this.ovFog, this.ovStar);
     this.tl = el('div', 'kh-tl');
     this.pos = el('div', 'kh-pos pn'); this.pos.innerHTML = '<small>Pos</small><b></b>'; this.posB = this.pos.querySelector('b');
@@ -133,7 +61,7 @@ export class KartHud {
     this.list = el('div', 'kh-list');
     this.top = el('div', 'kh-top pn');
     this.map = el('div', 'kh-map pn'); this.cv = el('canvas'); this.cv.width = 352; this.cv.height = 352; this.map.append(this.cv); this.g = this.cv.getContext('2d');
-    this.flash = el('div', 'kh-flash'); this.split = el('div', 'kh-split pn'); this.wrong = el('div', 'kh-wrong'); this.wrong.innerHTML = '<span>⟲</span>WRONG WAY'; this.hint = el('div', 'kh-hint pn'); this.threat = el('div', 'kh-threat pn');
+    this.flash = el('div', 'kh-flash'); this.split = el('div', 'kh-split pn'); this.wrong = el('div', 'kh-wrong'); this.wrong.innerHTML = '<span>⟲</span>Wrong way!'; this.hint = el('div', 'kh-hint pn'); this.threat = el('div', 'kh-threat pn');
     root.append(this.tl, this.list, this.top, this.map, this.flash, this.split, this.wrong, this.hint, this.threat);
     this.rows = []; this.L = {}; this.acc = 1; this.mapAcc = 1; this.bg = null; this.bgKey = '';
   }
@@ -191,7 +119,7 @@ export class KartHud {
     if (L.hint !== hint) { L.hint = hint; this.hint.innerHTML = hint; this.hint.style.display = hint ? '' : 'none'; }
     // ---- threat (Tax Collector hovering over you, a Wasp closing in)
     let threat = '';
-    const tax = R.items.tax; if (tax && R.order[0] === pr && tax.state !== 'slam') threat = tax.state === 'hover' ? `TAX COLLECTOR ABOVE YOU · ${Math.max(0, tax.hover).toFixed(1)} s (jump or drop to 2nd!)` : 'Tax Collector incoming!';
+    const tax = R.items.tax; if (tax && R.order[0] === pr && tax.state !== 'slam') threat = tax.state === 'hover' ? `Tax Collector above you · ${Math.max(0, tax.hover).toFixed(1)} s (jump or drop to 2nd!)` : 'Tax Collector incoming!';
     else for (const o of R.items.objs) if (!o.dead && o.homing && o.home === pr) { threat = 'Seeker Wasp behind you!'; break; }
     if (L.threat !== threat) { L.threat = threat; this.threat.textContent = threat; this.threat.style.display = threat ? '' : 'none'; }
     // ---- results
@@ -207,7 +135,7 @@ export class KartHud {
       const wasRoll = L.sk && L.sk[0] === 'R'; L.sk = sk;
       this.slot.parentElement.style.display = show ? '' : 'none';
       this.slot.className = 'kh-slot' + (it ? '' : ' empty') + (pr.roulette ? ' roll' : '') + (!pr.roulette && wasRoll ? ' got' : '');
-      this.slot.style.background = it ? it.color : ''; this.slot.style.color = '#fff';
+      if (it) this.slot.style.setProperty('--c', it.color);
       this.slot.innerHTML = (it ? esc(it.icon) : '?') + (uses > 1 ? `<span class="n">x${uses}</span>` : '') + (it && !pr.roulette ? `<span class="k">${actionKbd('attack', 'vehicle')}</span>` : '') + (pr.item?.id === 'golden_fizz' ? '<span class="tm"><i></i></span>' : '');
       this.slotName.textContent = it && !pr.roulette ? (pr.trail ? it.label + ' (held behind)' : it.label) : pr.roulette ? '...' : '';
     }
@@ -219,10 +147,10 @@ export class KartHud {
     while (this.rows.length > order.length) this.rows.pop().el.remove();
     order.forEach((rec, i) => {
       const o = this.rows[i];
-      const ex = R.crown ? rec.hold.toFixed(1)+'s' : R.isBattle ? (R.mode === 'balloon' ? (rec.out ? 'out' : '●'.repeat(rec.balloons)) : `${rec.coins || 0}c`) : rec.finished ? 'FIN' : `L${Math.min(rec.lap, R.laps)}`;
+      const ex = R.crown ? rec.hold.toFixed(1)+'s' : R.isBattle ? (R.mode === 'balloon' ? (rec.out ? 'out' : '●'.repeat(rec.balloons)) : `${rec.coins || 0}c`) : rec.finished ? '✓' : '';
       const sig = rec.name + rec.color + ex + (rec.isPlayer ? 1 : 0) + i + (rec.out ? 'o' : '');
       if (o.sig === sig) return; o.sig = sig;
-      o.pl.textContent = String(i + 1); o.dot.style.background = rec.isPlayer ? '#ffffff' : rec.color; o.nm.innerHTML = esc(rec.name) + (rec.rivalMark ? '<span class="rv">★</span>' : ''); o.ex.textContent = ex;
+      o.pl.textContent = String(i + 1); o.dot.style.setProperty('--c', rec.isPlayer ? '#ffffff' : rec.color); o.nm.innerHTML = esc(rec.name) + (rec.rivalMark ? '<span class="rv">★</span>' : ''); o.ex.textContent = ex;
       o.el.classList.toggle('me', !!rec.isPlayer); o.el.classList.toggle('out', !!rec.out);
     });
   }
@@ -287,7 +215,7 @@ export class KartHud {
     const btns = el('div', 'kh-btns'); const add = (cls, label, fn) => { const b = el('button', cls, label); b.onclick = fn; btns.append(b); return b; };
     if (res.kind === 'battle') {
       card.append(el('h2', res.won ? 'win' : 'lose', res.won ? 'Battle won!' : `You came ${ord(res.place)}`), el('div', 'sub', R.crown ? 'Crown Tag' : res.mode === 'balloon' ? 'Balloon Bash' : 'Coin Scramble'));
-      res.rows.forEach((r, i) => { const row = el('div', 'kh-rr' + (r.isPlayer ? ' me' : '')); const dot = el('span', 'dot'); dot.style.background = r.isPlayer ? '#ffc61a' : r.color; row.append(el('span', 'p', ord(i + 1)), dot, el('span', 'n', r.name), el('span', 't', R.crown ? r.rec.hold.toFixed(1)+' s' : res.mode === 'balloon' ? (r.out ? 'popped' : `${r.balloons} left`) : `${r.coins || 0} coins`), el('span', 'b', `${r.pops || 0} hits`)); card.append(row); });
+      res.rows.forEach((r, i) => { const row = el('div', 'kh-rr' + (r.isPlayer ? ' me' : '')); const dot = el('span', 'dot'); dot.style.setProperty('--c', r.isPlayer ? '#ffc62e' : r.color); row.append(el('span', 'p', ord(i + 1)), dot, el('span', 'n', r.name), el('span', 't', R.crown ? r.rec.hold.toFixed(1)+' s' : res.mode === 'balloon' ? (r.out ? 'popped' : `${r.balloons} left`) : `${r.coins || 0} coins`), el('span', 'b', `${r.pops || 0} hits`)); card.append(row); });
       add('again', 'Battle again', () => R.restart()); add('close', 'Drive around', () => this.closeResults(true));
       if (res.won) add('cont', 'Continue', () => { this.closeResults(); R.continue(); });
     } else if (res.kind === 'timetrial') {
@@ -304,8 +232,8 @@ export class KartHud {
         const stage=el('div','kh-podium');
         for(const i of [1,0,2]){
           const driver=res.standings[i]; if(!driver)continue;
-          const step=el('div','',(i===0?'🏆 ':ord(i+1)+' ')+driver.name);
-          step.style.background=['#ffd455','#c9dae9','#e9a877'][i];step.style.height=58-12*i+'px';
+          const step=el('div','',(i===0?'1st ':ord(i+1)+' ')+driver.name);
+          step.style.setProperty('--c', ['#ffd455', '#c9dae9', '#e9a877'][i]); step.style.height = `calc(var(--u) * ${46 - 10 * i})`;
           stage.append(step);
         }
         card.append(stage);
@@ -313,7 +241,7 @@ export class KartHud {
       card.append(el('div', 'sub', R.mission ? R.mission.label : gp ? `${(R.opts.cup || 'Grand Prix')} · ${fmt(res.time)} · best lap ${res.best != null ? fmt(res.best) : '--'}` : res.won ? `Top ${R.opts.winPlace} · ${fmt(res.time)} · best lap ${res.best != null ? fmt(res.best) : '--'}` : `Finish in the top ${R.opts.winPlace} to win. Try again!`));
       if (gp) {
         const st = res.standings || [];
-        st.forEach((r, i) => { const row = el('div', 'kh-rr' + (r.isPlayer ? ' me' : '')); const dot = el('span', 'dot'); dot.style.background = r.isPlayer ? '#ffc61a' : r.color; const last = r.places[gp.round - 1]; const got = last ? (R.results.rows[last - 1]?.points ?? 0) : 0; const pts = el('span', 'pts'); pts.innerHTML = `${r.points}<em>+${got}</em>`; row.append(el('span', 'p', ord(i + 1)), dot, el('span', 'n', r.name), pts, el('span', 'b kh-stars', res.gpLast ? '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : (last ? ord(last) : ''))); card.append(row); });
+        st.forEach((r, i) => { const row = el('div', 'kh-rr' + (r.isPlayer ? ' me' : '')); const dot = el('span', 'dot'); dot.style.setProperty('--c', r.isPlayer ? '#ffc62e' : r.color); const last = r.places[gp.round - 1]; const got = last ? (R.results.rows[last - 1]?.points ?? 0) : 0; const pts = el('span', 'pts'); pts.innerHTML = `${r.points}<em>+${got}</em>`; row.append(el('span', 'p', ord(i + 1)), dot, el('span', 'n', r.name), pts, el('span', 'b kh-stars', res.gpLast ? '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : (last ? ord(last) : ''))); card.append(row); });
         if (!res.gpLast) add('cont', 'Next race', () => { this.closeResults(); R.nextRound(); });
         else {
           add('again', R.ctx.gameInfo ? 'Retry race' : 'Race the cup again', () => R.restart());
@@ -322,7 +250,7 @@ export class KartHud {
           else add('close','Drive around',()=>this.closeResults(true));
         }
       } else {
-        res.rows.forEach((r, i) => { const row = el('div', 'kh-rr' + (r.isPlayer ? ' me' : '')); const dot = el('span', 'dot'); dot.style.background = r.isPlayer ? '#ffc61a' : r.color; row.append(el('span', 'p', ord(i + 1)), dot, el('span', 'n', r.name), el('span', 't', (r.est ? '~' : '') + fmt(r.time)), el('span', 'b', r.bestLap != null ? 'best ' + fmt(r.bestLap).replace(/^0:/, '') : '')); card.append(row); });
+        res.rows.forEach((r, i) => { const row = el('div', 'kh-rr' + (r.isPlayer ? ' me' : '')); const dot = el('span', 'dot'); dot.style.setProperty('--c', r.isPlayer ? '#ffc62e' : r.color); row.append(el('span', 'p', ord(i + 1)), dot, el('span', 'n', r.name), el('span', 't', (r.est ? '~' : '') + fmt(r.time)), el('span', 'b', r.bestLap != null ? 'best ' + fmt(r.bestLap).replace(/^0:/, '') : '')); card.append(row); });
         add('again', 'Race again', () => R.restart());
         if (res.won) add('cont', 'Continue', () => { this.closeResults(); R.continue(); }); else add('close', 'Drive around', () => this.closeResults(true));
       }
@@ -343,5 +271,5 @@ export class KartHud {
     if (this.res) { this.res.remove(); this.res = null; }
     if (keep && this.race.results) this.race.results.dismissed = true;
   }
-  dispose() { this.closeResults(); if (this.root) this.root.remove(); this.root = null; this.ok = false; }
+  dispose() { this.closeResults(); this.drawn?.stop(); if (this.root) this.root.remove(); this.root = null; this.ok = false; }
 }

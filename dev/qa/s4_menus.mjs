@@ -31,6 +31,7 @@ const LAYOUT = (scope) => `(() => {
   const name = (e) => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
   for (const e of root.querySelectorAll('*')) {
     if (e.closest('.tb-editor, .tb-topbar, .tb-rail, .tb-palette, .tb-props, .tb-tip, [data-qa-ignore]')) continue;
+    if (e.matches('.hh-text, .tb-key-say')) continue; // words for screen readers beside a drawing: one pixel wide on purpose (ui.css)
     const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()); if (!own) continue;
     const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || hidden(e)) continue;
     const s = getComputedStyle(e), txt = e.textContent.trim().slice(0, 36);

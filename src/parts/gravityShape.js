@@ -12,7 +12,7 @@ const size=[FIELD_SIZE,FIELD_SIZE,FIELD_SIZE];
 const flat=p=>p.props?.shape==='flat',hollow=p=>canTurnOutward(p.props?.shape||'ball')&&!!p.props?.outward;
 const pull=k=>{const {showIf,...spec}=terrainOrbit[k];return spec};
 const props={
- shape:{type:'select',label:'Shape',default:'ball',options:FIELD_SHAPES,tip:'Lad is pulled toward the nearest part of this shape. Pick the one closest to what he walks on. Round shapes use the shorter of their two sides.'},
+ shape:{type:'select',label:'Shape',default:'ball',options:FIELD_SHAPES.map(([value,label])=>({value,label})),tip:'Lad is pulled toward the nearest part of this shape. Pick the one closest to what he walks on. Round shapes use the shorter of their two sides.'},
  toward:{type:'select',label:'Pull toward',default:'down',options:Object.keys(FLAT_WAYS),tip:'In the piece\'s own directions, so it turns with the piece.',showIf:flat},
  outward:{type:'bool',label:'Pull outward',default:false,tip:'For walking on the inside of something: Lad is pulled away from the middle, against the nearest wall. It works inside the shape only. A Log is an open pipe: its round wall pulls and its ends do not.',showIf:p=>canTurnOutward(p.props?.shape||'ball')},
  open:{type:'bool',label:'Open ends',default:false,tip:'For a square tunnel: its floor, sides and ceiling pull, and its front and back do not.',showIf:p=>p.props?.shape==='block'&&!!p.props?.outward},

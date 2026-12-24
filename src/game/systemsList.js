@@ -141,7 +141,7 @@ export const SYSTEMS = [
     free: 'Pals look after themselves', matters: 'a pal joins, grows or is knocked out' },
   { id: 'garage', label: 'Vehicle details', icon: 'vehicles', quiet: true, piece: /^garage_/, blurb: 'The name, engine and horn of the ride', el: ['.w7ga .ch', '.w7ga .hl'], first: 'needed', uses: (l) => has(/^travel_|^boat$|glider|^kart$/)(l) && 'a ride placed',
     need: (l, k) => first(l, k, /^garage_nitro_tank$/, 'runs out'), matters: 'Lad gets in, or nitro is used or refills', html: true },
-  { id: 'hype', label: 'Hype', icon: 'sparkle', quiet: true, blurb: 'The crowd warming up to the play', el: ['body > div:has(> div > span[data-s])'], first: 'needed', uses: (l) => has(/^champ_/)(l) && 'crowd pieces placed',
+  { id: 'hype', label: 'Hype', icon: 'sparkle', quiet: true, blurb: 'The crowd warming up to the play', el: ['.sm-hype'], first: 'needed', uses: (l) => has(/^champ_/)(l) && 'crowd pieces placed',
     free: 'Only applause', matters: 'the crowd warms up or cools down' },
 ];
 export const SYSTEM = Object.fromEntries(SYSTEMS.map((s) => [s.id, s]));

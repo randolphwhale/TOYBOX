@@ -5,7 +5,7 @@ const FLAT = [{ id: 'lab-floor', type: 'block', pos: [0, -1, 0], scale: [120, 1,
 const POSED = ['state', 'stateTime', 'vel', 'pos', 'yaw', 'grounded', 'poundPhase', 'climb', 'climbPhase', 'ledge', 'swimSub', 'waterSurface', 'mounted', 'iframes', 'dead', 'deadT', 'wallN'];
 export async function play(o, each, extra = 0) {
   const { registry } = await engine(); await registry.ensureAll();
-  const w = await makeWorld({ version: 1, name: 'lab', settings: { killY: -40, ...(o.settings || {}) }, parts: (o.level || []).concat(FLAT) }), p = w.player, inp = w.input;
+  const w = await makeWorld({ version: 1, name: 'lab', settings: { killY: -40, ...(o.settings || {}) }, parts: (o.level || []).concat(o.who ? FLAT.map((q) => (q.type === 'start' ? { ...q, props: { who: o.who } } : q)) : FLAT) }), p = w.player, inp = w.input;
   inp.bindings?.setScheme?.('km'); inp.testPointerLock = true;
   const step = () => w.update(1 / 60); for (let i = 0; i < 20; i++) step();
   if (o.setup) await new Function('w', 'p', 'THREE', 'step', 'return (async()=>{' + o.setup + '})()')(w, p, THREE, step);

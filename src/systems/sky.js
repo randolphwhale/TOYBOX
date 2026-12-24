@@ -4,6 +4,7 @@
 // Data and wording: docs/successor/SKY.md. Schedule words such as "day 4" or "2 days left": systems/calendar.js.
 import { hashSeed, createRng } from '../core/rng.js';
 import { calendarInfo, matchesSchedule } from './calendar.js';
+import { small } from '../ui/handheld/small.js';
 import { isHomePiece } from './furniture.js';
 
 export const TIME_MODES = ['still', 'run', 'sleep', 'events', 'computer'];
@@ -88,7 +89,7 @@ export function createSky(ctx, deps = {}) {
   let gone = 0, extra = 0, base = cal ? cal.serviceDay : 0; // days gone by, days added by rules, first computer day
   let lastH = clock?.hours ?? 12, jumps = clock?._jumps || 0, ended = null, endT = 0;
   let next = null, planned = null, planT = 0, booked = {}; // weather
-  let pill = null, pillT = 0, opened = false;
+  let pill = null, drawn = null, pillT = 0, opened = false;
   const home = () => { const H = ctx.kits?.home; return H?.started ? H : null; };
 
   const sky = {
@@ -164,7 +165,7 @@ export function createSky(ctx, deps = {}) {
       if (plan) { planT -= h; if (planT <= 0) { planT = 0.5; weather(); } }
     },
     frameUpdate(dt) { pillT -= dt; if (pillT <= 0) { pillT = 0.25; drawPill(); } },
-    dispose() { pill?.remove(); pill = null; },
+    dispose() { drawn?.stop(); pill = drawn = null; },
   };
   function sync() { lastH = clock?.hours ?? lastH; jumps = clock?._jumps || 0; }
   function save(clear) {
@@ -241,8 +242,8 @@ export function createSky(ctx, deps = {}) {
     if (cal && show.includes('day') && !sky.counting) out.unshift('<b>' + cal.weekday[0].toUpperCase() + cal.weekday.slice(1) + '</b>');
     if (show.includes('weather')) out.push(WORD[ctx.weather?.kind] || 'Clear');
     const html = out.map((s) => '<span>' + s + '</span>').join('');
-    if (!pill) { pill = document.createElement('div'); pill.className = 'hud-sky hud-daytime'; (deps.hud.el || document.body).appendChild(pill); }
-    if (pill._html !== html) { pill._html = html; pill.innerHTML = html; }
+    if (!pill) { const s = small('daytime', '.sm-daytime .hud-sky{position:absolute;top:8u;left:50%;transform:translateX(-50%);display:flex;gap:10u;padding:4u 11u 8u;white-space:nowrap;--hh:card #fffaf0 paper 8} .sm-daytime b{font-weight:800}', '<div class="hud-sky"></div>'); if (!s) return; drawn = s; pill = s.root; pill.classList.add('hud-daytime'); }
+    if (pill._html !== html) { pill._html = html; drawn.$('.hud-sky').innerHTML = html; }
     pill.style.display = html ? '' : 'none';
   }
   // ---- start: carry on where the game left off

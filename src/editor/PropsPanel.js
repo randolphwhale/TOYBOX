@@ -1035,9 +1035,9 @@ export function renderProps(ui, ed) {
       html: `<span style="display:inline-block;transform:rotate(${-r * 90}deg)">${icon('up', 16)}</span>`, onclick: () => { ed.placeRot = r; ed.refreshHover(); ui.schedulePanel(true); } })))),
       ...(goesOnWall(d) ? [row('Face out from walls', control({ type: 'bool' }, [ed.prefs.faceOut !== false], { commit: (v) => { ed.prefs.faceOut = v; ed.savePrefs(); ed.refreshHover(); ui.schedulePanel(true); } }))] : []),
       ...(hasFixedSizes(d) ? sizeRows([ed.placePart()], [d], (id) => { const s = sizePatch(d, id); ed.placeScale = s.scale; ed.placeProps = { ...ed.placeProps, ...s.props }; if (id === 'm') delete ed.placeProps.$size; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); }) : [])));
-    const ps = Object.entries(d?.props || {}).filter(([k]) => !k.startsWith('$') && !k.startsWith('_')).map(([k, s]) => [k, propSpec(s)]).filter(([, s]) => !s.hidden);
+    const cur = d && ed.defaultProps(d, ed.placeProps), next = { type: ed.placeType, props: cur, scale: ed.placeScale };
+    const ps = Object.entries(d?.props || {}).filter(([k]) => !k.startsWith('$') && !k.startsWith('_')).map(([k, s]) => [k, propSpec(s)]).filter(([, s]) => !s.hidden && propVisible(s, next));
     if (ps.length) {
-      const cur = ed.defaultProps(d, ed.placeProps);
       kids.push(sec('Settings', ...ps.map(([k, s]) => {
         const io = { live: (v) => { ed.placeProps[k] = v; ed.refreshGhostType(); ed.refreshHover(); }, commit: (v) => { Object.assign(ed.placeProps,s.presets?.[v]); ed.placeProps[k] = v; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); } };
         return propRow(k, s, [cur[k]], io, {}, d);

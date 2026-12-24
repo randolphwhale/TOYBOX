@@ -13,52 +13,22 @@
 //   hud.popup(worldPos, text, color, big)      floating text at a world point (pooled, projected in frame())
 //   hud.frame(camera, dt)                      per render frame
 //   hud.dispose()
+import { mirror, units } from '../handheld/mirror.js';
 import * as THREE from 'three';
 
 const CSS = `
-.w6pp{position:absolute;inset:0;pointer-events:none;z-index:34;font-family:var(--font,system-ui,sans-serif);color:#fff}
-.w6pp .top{position:absolute;left:50%;top:96px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:6px}
-.w6pp.on .top{display:flex}
-.w6pp .lbl{display:flex;align-items:center;gap:8px;background:#1c2033e6;border-radius:999px;padding:4px 14px 4px 6px;box-shadow:0 4px 0 #0005;font-weight:900;font-size:14px;white-space:nowrap}
-.w6pp .lbl .rn{background:var(--gc,#ff7ab8);color:#1a1a2a;border-radius:999px;padding:2px 10px;font-size:12px}
-.w6pp .tm{font-weight:900;font-size:40px;line-height:1;text-shadow:0 4px 0 #0007;min-width:80px;text-align:center}
-.w6pp .tm.hot{color:#ff5a5a;animation:w6pphot .5s ease-in-out infinite alternate}
-.w6pp .chips{display:flex;gap:8px}
-.w6pp .chip{display:flex;align-items:center;gap:8px;background:#1c2033e6;border-radius:14px;padding:5px 12px 5px 6px;box-shadow:0 4px 0 #0005,inset 0 -3px 0 var(--cc);border:2px solid var(--cc);transition:transform .15s}
-.w6pp .chip.me{background:#2a2f4ae6}
-.w6pp .chip .dot{width:28px;height:28px;border-radius:50%;background:var(--cc);display:grid;place-items:center;font-weight:900;color:#1a1a2a;font-size:13px}
-.w6pp .chip .nm{font-weight:800;font-size:12px;color:#cfd6ff;line-height:1.1}
-.w6pp .chip .sc{font-weight:900;font-size:22px;line-height:1}
-.w6pp .chip .st{font-weight:900;font-size:12px;color:#ffd23f}
-.w6pp .chip.bump{animation:w6ppbump .35s cubic-bezier(.2,1.8,.4,1)}
-.w6pp .card{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.85);opacity:0;transition:opacity .3s,transform .35s cubic-bezier(.2,1.5,.4,1);background:#1c2033f2;border-radius:22px;padding:18px 26px 20px;text-align:center;max-width:min(560px,86vw);box-shadow:0 8px 0 #0006;border:4px solid var(--gc,#ff7ab8)}
-.w6pp .card.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.w6pp .card .k{display:inline-block;background:var(--gc);color:#1a1a2a;font-weight:900;font-size:13px;border-radius:999px;padding:3px 12px;letter-spacing:.06em}
-.w6pp .card b{display:block;font-weight:900;font-size:clamp(28px,4.4vw,50px);margin:6px 0 4px;text-shadow:0 4px 0 #0006,0 0 18px var(--gc)}
-.w6pp .card p{margin:0;font-weight:700;font-size:clamp(14px,1.6vw,18px);color:#e3e8ff;line-height:1.35}
-.w6pp .cd{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(64px,10vw,140px);text-shadow:0 6px 0 #0007;opacity:0}
-.w6pp .cd.pop{animation:w6pppop .9s ease-out}
-.w6pp .ban{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;opacity:0}
-.w6pp .ban.on{animation:w6ppban 1.4s ease-out forwards}
-.w6pp .ban b{display:block;font-weight:900;font-size:clamp(26px,4vw,52px);text-shadow:0 4px 0 #0007,0 0 18px var(--bc,#ff7ab8);white-space:nowrap}
-.w6pp .ban i{font-style:normal;font-weight:800;font-size:16px;color:#fffd;text-shadow:0 2px 0 #0008}
-.w6pp .res{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) scale(.9);opacity:0;transition:opacity .3s,transform .35s cubic-bezier(.2,1.5,.4,1);background:#1c2033f2;border-radius:22px;padding:16px 22px;min-width:min(420px,88vw);box-shadow:0 8px 0 #0006;border:4px solid var(--gc,#ffd23f)}
-.w6pp .res.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.w6pp .res h3{margin:0 0 10px;text-align:center;font-weight:900;font-size:26px;text-shadow:0 3px 0 #0006}
-.w6pp .row{display:grid;grid-template-columns:34px 1fr 60px 64px 60px;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;margin-top:6px;background:#ffffff10;font-weight:800;opacity:0;animation:w6pprow .35s ease-out forwards}
-.w6pp .row .pl{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#1a1a2a}
-.w6pp .row .n{font-size:16px}.w6pp .row .s{font-size:20px;text-align:right}.w6pp .row .g{color:#ffd23f;font-weight:900;text-align:center}.w6pp .row .c{text-align:right;color:#cfd6ff}
-.w6pp .res .ft{margin-top:10px;text-align:center;font-size:13px;color:#cfd6ffb0;font-weight:700}
-.w6pp .pr{position:absolute;left:50%;bottom:16vh;transform:translateX(-50%);background:#1c2033e6;border:3px solid #ff7ab8;border-radius:999px;padding:8px 18px;font-weight:900;font-size:16px;box-shadow:0 4px 0 #0006;display:none;animation:w6ppbob 1.2s ease-in-out infinite alternate}
-.w6pp .pr.on{display:block}
-.w6pp .pp{position:absolute;left:0;top:0;font-weight:900;font-size:18px;white-space:nowrap;text-shadow:0 2px 0 #000a,0 0 6px #0008;will-change:transform,opacity;display:none}
-.w6pp .pp.big{font-size:24px}
-@keyframes w6pphot{from{transform:scale(1)}to{transform:scale(1.12)}}
-@keyframes w6ppbump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
-@keyframes w6pppop{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}25%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.8)}}
-@keyframes w6ppban{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
-@keyframes w6pprow{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
-@keyframes w6ppbob{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(-5px)}}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.w6pp{position:absolute;inset:0;pointer-events:none;z-index:34;color:#fff} .w6pp *{box-sizing:border-box}
+.w6pp .top{position:absolute;left:50%;top:7u;transform:translateX(-50%);display:none;align-items:center;gap:14u} .w6pp.on .top{display:flex} .w6pp .lbl{display:none} .w6pp .tm{font-weight:800;font-size:36u;min-width:44u;text-align:center;order:1;--hh-text:bare} .w6pp .tm.hot{color:#ffb3a8} .w6pp .chips{display:flex;gap:12u;order:2}
+.w6pp .chip{display:flex;align-items:center;gap:5u} .w6pp .chip .dot{width:28u;height:28u;display:grid;place-items:center;font-weight:800;font-size:16u !important;--hh:badge var(--cc);--hh-text:rim var(--cc)} .w6pp .chip.me .dot{font-size:12u !important} .w6pp .chip .nm,.w6pp .chip .st{display:none} .w6pp .chip .sc{font-weight:800;font-size:25u;--hh-text:bare} .w6pp .chip.bump{animation:w6ppbump .35s ease-out}
+.w6pp .card{--u:var(--u0);position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);opacity:0;transition:opacity .3s;color:#5b3a2b;padding:18u 30u 20u;text-align:center;max-width:min(420u,94vw);--hh:sheet var(--gc) stars 0} .w6pp .card.on{opacity:1} .w6pp .card .k{font-size:15u;color:#8f6d5b} .w6pp .card b{display:block;font-weight:800;font-size:30u;margin:5u 0} .w6pp .card p{margin:0;font-size:17u;line-height:1.15}
+.w6pp .cd{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-weight:800;font-size:72u;opacity:0;--hh-text:bare} .w6pp .cd.pop{animation:w6pppop .9s ease-out}
+.w6pp .ban{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6u;opacity:0} .w6pp .ban.on{animation:w6ppban 1.4s ease-out forwards} .w6pp .ban b{font-weight:800;font-size:34u;white-space:nowrap;--hh-text:bare} .w6pp .ban i{font-style:normal;font-size:17u;color:#5b3a2b;padding:5u 14u 9u;--hh:strip var(--bc)} .w6pp .ban i:empty{display:none}
+.w6pp .res{--u:var(--u0);position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);opacity:0;transition:opacity .3s;color:#5b3a2b;padding:16u 26u 16u;width:min(380u,94vw);--hh:sheet var(--gc) stars 0} .w6pp .res.on{opacity:1} .w6pp .res h3{margin:0 0 6u;text-align:center;font-weight:800;font-size:23u}
+.w6pp .row{display:grid;grid-template-columns:34u 1fr 44u 50u 50u;align-items:center;gap:8u;padding:5u 4u 7u;font-size:17u;opacity:0;--hh:line;animation:w6pprow .35s ease-out forwards} .w6pp .row .pl{width:32u;height:32u;display:grid;place-items:center;font-weight:800;color:#fff;font-size:13u !important;background:none !important;--hh:badge var(--cc);--hh-text:rim var(--cc)} .w6pp .row .s{font-size:20u;font-weight:800;text-align:right} .w6pp .row .g{text-align:center;color:#c47600} .w6pp .row .c{text-align:right} .w6pp .res .ft{margin-top:9u;text-align:center;font-size:15u;color:#8f6d5b}
+.w6pp .pr{position:absolute;left:50%;bottom:34u;transform:translateX(-50%);color:#5b3a2b;padding:6u 16u 10u;font-size:18u;white-space:nowrap;display:none;--hh:strip pink} .w6pp .pr.on{display:block}
+.w6pp .pp{position:absolute;left:0;top:0;font-weight:800;font-size:18u;white-space:nowrap;display:none;--hh-text:bare} .w6pp .pp.big{font-size:23u}
+@keyframes w6ppbump{0%,100%{transform:none}40%{transform:translateY(-6u)}} @keyframes w6pppop{0%{opacity:0;transform:translate(-50%,-62%)}25%{opacity:1;transform:translate(-50%,-50%)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%)}} @keyframes w6ppban{0%{opacity:0;transform:translate(-50%,-80%)}15%,80%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}} @keyframes w6pprow{from{opacity:0;transform:translateX(-14u)}to{opacity:1;transform:none}}
 `;
 const noop = () => {};
 const NOOP = { show: noop, top: noop, time: noop, scores: noop, card: noop, countdown: noop, results: noop, banner: noop, prompt: noop, popup: noop, frame: noop, dispose: noop };
@@ -70,7 +40,7 @@ const _v = new THREE.Vector3();
 function build() {
   const doc = globalThis.document; if (!doc?.createElement) return null;
   const el = (cls, tag = 'div', txt) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  if (!doc.getElementById('w6pp-style')) { const s = el('', 'style'); s.id = 'w6pp-style'; s.textContent = CSS; doc.head?.appendChild(s); }
+  if (!doc.getElementById('w6pp-style')) { const s = el('', 'style'); s.id = 'w6pp-style'; s.textContent = units(CSS); doc.head?.appendChild(s); }
   const root = el('w6pp');
   // top bar
   const top = el('top'), lbl = el('lbl'), rn = el('rn', 'span'), gl = el('', 'span'), tm = el('tm'), chips = el('chips');
@@ -82,7 +52,7 @@ function build() {
   const res = el('res'), pr = el('pr');
   const pops = []; const popLayer = el('', 'div');
   for (let i = 0; i < POOL; i++) { const d = el('pp'); popLayer.append(d); pops.push({ d, t: 0, life: 0, pos: new THREE.Vector3(), on: false }); }
-  root.append(popLayer, top, card, res, ban, cd, pr);
+  root.append(popLayer, top, card, res, ban, cd, pr); mirror(root, { hud: true });
   const host = () => doc.getElementById('ui') || doc.body;
   const mount = () => { const h = host(); if (h && root.parentNode !== h) h.appendChild(root); };
   let lastTime = -1, popI = 0, banT = 0, w = 0, h = 0;
@@ -105,7 +75,7 @@ function build() {
     },
     card(o) {
       mount(); if (!o) { card.classList.remove('on'); return; }
-      card.style.setProperty('--gc', css(o.color, '#ff7ab8')); ck.textContent = `ROUND ${o.round} OF ${o.total}`; cb.textContent = o.title; cp.textContent = o.rule || '';
+      card.style.setProperty('--gc', css(o.color, '#ff7ab8')); ck.textContent = `Round ${o.round} of ${o.total}`; cb.textContent = o.title; cp.textContent = o.rule || '';
       card.classList.add('on');
     },
     countdown(n) { mount(); if (n == null) return; cd.textContent = String(n); cd.style.color = n === 'GO!' ? '#52d06a' : '#fff'; cd.classList.remove('pop'); void cd.offsetWidth; cd.classList.add('pop'); },
@@ -116,7 +86,7 @@ function build() {
       const order = o.rows.map((r, i) => i).sort((a, b) => o.rows[a].place - o.rows[b].place || o.rows[b].score - o.rows[a].score);
       order.forEach((i, k) => {
         const r = o.rows[i], row = el('row'); row.style.animationDelay = (0.15 + k * 0.18) + 's';
-        const pl = el('pl', 'div', PLACE[r.place] || ''); pl.style.background = css(r.color); pl.style.fontSize = '11px';
+        const pl = el('pl', 'div', PLACE[r.place] || ''); pl.style.setProperty('--cc', css(r.color));
         row.append(pl, el('n', 'div', r.name), el('s', 'div', String(r.score)), el('g', 'div', '+' + r.gain + ' ★'), el('c', 'div', '★ ' + r.cup));
         res.append(row);
       });
