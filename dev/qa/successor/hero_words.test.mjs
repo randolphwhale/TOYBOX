@@ -19,10 +19,11 @@ const seen = async (who, name, sel) => {
   const t = await words(sel), wrong = t.filter((x) => (who === 'lass' ? HIS : HERS).test(x)); if (shots) await p.screenshot({ path: path.join(shots, `${who}-${name}.png`) });
   ok(t.some((x) => (who === 'lass' ? HERS : HIS).test(x)) && !wrong.length, `${who}, ${name}${wrong.length ? ': ' + [...new Set(wrong)].slice(0, 6).join(' | ') : ''}`);
 };
-for (const who of ['lass', 'lad']) {
+const pictures = []; for (const who of ['lass', 'lad']) {
   await p.evaluate((w) => { const s = app.store.getLevel().parts.find((x) => x.type === 'start'); s.props = { ...s.props, who: w }; app.editor.setSelection([s.id]); app.editor.ui.renderPanel(); }, who); await p.waitForTimeout(400);
   await seen(who, 'the start piece', '.tb-xsec[data-sec=lad]');
   { const t = await p.evaluate(() => document.querySelector('.tb-ph').textContent); ok(t.includes(who === 'lass' ? 'Lass' : 'Lad') && !(who === 'lass' ? HIS : HERS).test(t), `${who}, the panel's heading`); }
+  { const src = await p.waitForFunction(() => document.querySelector('.tb-ph .tb-thumb img')?.src, null, { timeout: 30000 }).then((x) => x.jsonValue(), () => ''); if (who === 'lass') pictures.push(src); ok(src && (who === 'lass' || src !== pictures[0]), `${who}, the panel's picture`); if (shots) await p.screenshot({ path: path.join(shots, `${who}-panel.png`) }); }
   await p.click('[data-open=wardrobe]'); await p.waitForSelector('.we-root');
   for (const tab of ['here', 'change', 'effects']) { await p.click(`.we-tabs [data-tab=${tab}]`); await p.waitForTimeout(shots ? 6000 : 150); await seen(who, 'wardrobe, ' + tab, '.we-modal, .we-root'); }
   { // what the hero already has on is chosen, takes a colour, and the other clothes are there too

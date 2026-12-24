@@ -938,7 +938,7 @@ export function renderProps(ui, ed) {
     const d0 = defs[0];
     const drawing = parts.length === 1 && parts[0].type === 'polygon_decor' ? readArtwork(parts[0].props?.$art) : null;
     const hero = parts[0]?.type === 'start' ? heroWords(ed.store.getLevel()) : (text) => text;
-    if (parts.length === 1) kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.art, parts[0].props?.$look, 52) : d0 ? ui.thumbEl(d0, 52) : h('div', { class: 'tb-thumb' }), h('div', { style: { flex: 1, minWidth: 0 } }, h('h3', {}, hero(sizedName(d0, parts[0]))), h('p', {}, drawing ? drawing.issue ? 'Open Polygon Studio to recover this design.' : drawing.art.name : hero(d0?.description || ''))),
+    if (parts.length === 1) kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.art, parts[0].props?.$look, 52) : d0 ? ui.thumbEl(d0.id === 'start' && heroOf(ed.store.getLevel()) === 'lass' ? lassStart(d0) : d0, 52) : h('div', { class: 'tb-thumb' }), h('div', { style: { flex: 1, minWidth: 0 } }, h('h3', {}, hero(sizedName(d0, parts[0]))), h('p', {}, drawing ? drawing.issue ? 'Open Polygon Studio to recover this design.' : drawing.art.name : hero(d0?.description || ''))),
       d0 ? h('button', { class: 'tb-x tb-ph-info', 'data-tip': 'More about this part', html: icon('qmark', 18), onclick: () => ui.openPartInfo(d0) }) : null));
     else kids.push(h('div', { class: 'tb-ph' }, h('div', { class: 'tb-thumb', style: { background: '#fff3d1', color: '#e09a00' }, html: icon('all', 30) }),
       h('div', {}, h('h3', {}, `${parts.length} parts selected`), h('p', {}, types.length === 1 ? `All ${d0?.label ?? types[0]}` : `${types.length} kinds • ${types.slice(0, 3).map((t) => ed.def(t)?.label || t).join(', ')}${types.length > 3 ? '…' : ''}`))));
@@ -1115,6 +1115,7 @@ registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
 
 // Lad himself: his clothes and his moves
+let lassDef=null;const lassStart=(d)=>lassDef||={...d,id:'start:lass',thumbProps:{...d.thumbProps,who:'lass'}}; // the start piece, for its picture with Lass
 registerPropSection({
   id:'lad',title:c=>heroWords(c.ed.store.getLevel())('Lad’s wardrobe'),icon:'costume',order:1,startsOpen:true,color:'#ff8a3d',
   appliesTo:c=>c.parts.length===1&&c.parts[0].type==='start',
