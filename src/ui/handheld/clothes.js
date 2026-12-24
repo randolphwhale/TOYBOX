@@ -28,6 +28,7 @@ const ICON = {
   star(g, x, y, k) { g.save(); g.translate(x, y); g.scale(k, 1); g.lineJoin = 'round'; g.lineWidth = 4; for (const [c, o] of [[C.goldDark, 1.5], [C.gold, 0]]) { g.beginPath(); star(0, o + 0.5, 11.5)(g); g.strokeStyle = g.fillStyle = c; g.stroke(); g.fill(); } fill(g, '#fff3b0', star(0, 0.5, 6)); g.restore(); },
   lives(g, x, y) { cap(g, x, y + 11, 27, 16); }, // tries: one hat each
 };
+export const counterIcon = (g, kind, x, y, k = 1) => ICON[kind](g, x, y, k);
 export const counterText = (c) => (c.kind === 'lives' ? '×' : '') + c.text;
 // room: how wide the counter itself is; w also holds the "+12" that shows for a moment beside it
 export function counterSize(c) { const room = Math.ceil(32 + (c.label ? textWidth(c.label) + 6 : 0) + textWidth(counterText(c), { size: 1.4 })) + 4; return { room, w: room + (c.gain ? Math.ceil(textWidth(c.gain)) + 10 : 0), h: 30 }; }

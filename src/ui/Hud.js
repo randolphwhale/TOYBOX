@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { icon } from '../editor/icons.js';
 import { grid, narrow, snap } from './handheld/pane.js';
 import { pic } from './handheld/icons.js';
+import { padKeys } from '../input/padKeys.js';
+import { Result } from './handheld/result.js';
 import { Sign, say, plain, inset } from './handheld/sign.js';
 import { hasPicture, JUST_KEYS, MOVE_KEYS } from './handheld/movePictures.js';
 import { message, messageSize, clock, clockSize, shout, shoutSize, move, moveSize, strip, stripSize, card, cardSize } from './handheld/notices.js';
@@ -26,7 +28,7 @@ import { WardrobeChip } from './hud/wardrobeChip.js';
 import { RulesHud } from './hud/rules.js';
 import { Meters, Hints, Unlocks } from './hud/extras.js';
 import { DialogueHud } from './hud/dialogue.js';
-import { ShopHud, SPARK_SVG } from './hud/shop.js';
+import { ShopHud } from './hud/shop.js';
 import { QuestLog } from './hud/questlog.js';
 import { HudLayout } from './hud/layout.js';
 import { Corner } from './hud/corner.js';
@@ -314,7 +316,7 @@ export class Hud {
   }
   _checkOut() {
     const r = this.ctx?.gameInfo?.runner; if (!r) return;
-    if (r.phase === 'out') this.showLose({ title: 'Out of tries!', sub: 'Back you go. Have another run at it!' });
+    if (r.phase === 'out') this.showLose({ title: 'Out of tries!', sub: 'Have another go!' });
   }
   update(dt) {
     const ctx = this.ctx; if (!ctx) return;
@@ -480,17 +482,17 @@ export class Hud {
   }
   // ------------------------------------------------------------------ result cards (same look as the game front end, ui/game/*)
   // F2: the card is a pointer modal of src/input/uiStack.js (cursor free, Esc = onBack, the pointer comes back when it closes)
-  _cardNav(card, buttons, { onBack, el } = {}) {
+  _cardNav(card, buttons, { onBack, el, onSelect } = {}) {
     const keys = createKeyState(typeof window !== 'undefined' ? window : null);
-    const nav = createMenuNav({ keys, id: 'hud-card' }); nav.open();
+    const nav = createMenuNav({ keys, id: 'hud-card' }), pad = padKeys((c, on) => keys.feed(c, on)); nav.open();
     const modal = openModal('hud-card', { pointer: true, block: true, el: el || card, back: () => onBack?.() });
     let sel = 0, raf = 0, lt = 0, alive = true;
-    const paint = () => buttons.forEach((b, i) => b.classList.toggle('sel', i === sel));
+    const paint = () => { buttons.forEach((b, i) => b.classList.toggle('sel', i === sel)); onSelect?.(sel); };
     buttons.forEach((b, i) => b.addEventListener('mouseenter', () => { if (sel !== i) { sel = i; paint(); try { sfx.play('blip', { volume: 0.5 }); } catch (e) {} } }));
     const loop = (t) => {
       if (!alive) return;
       const d = lt ? Math.min(0.1, (t - lt) / 1000) : 0; lt = t;
-      const r = nav.update(d);
+      if (modal.isTop) pad.poll(); else pad.reset(); const r = nav.update(d);
       const step = r.dx || r.dy;
       if (step) { sel = (sel + step + buttons.length) % buttons.length; paint(); try { sfx.play('blip', { pitch: 1 + sel * 0.05, volume: 0.5 }); } catch (e) {} }
       if (!modal.isTop) { if (alive) raf = requestAnimationFrame(loop); return; }
@@ -503,45 +505,34 @@ export class Hud {
   }
   showWin(p) {
     this.hideWin();
-    const g = this.ctx?.game || {};
-    const time = p?.time ?? g.time ?? 0, coins = p?.coins ?? g.coins ?? 0, stars = p?.stars ?? g.stars ?? 0;
+    const g = this.ctx?.game || {}, race = this.ctx?.objectives?.race, stars = p?.stars ?? g.stars ?? 0;
     const again = () => { this.hideWin(); this.handlers?.onRestart?.(); }; // the modal stack re-grabs the pointer as the card closes
     const leave = () => { this.hideWin(); this.handlers?.onExit?.(); };
-    const rows = [['Time', fmtTime(time)], ['Coins', String(coins)]];
-    if (stars) rows.push(['Stars', String(stars)]);
-    if (p?.score || p?.rival) rows.push(['Score', p.rival ? `${p.score} : ${p.rival}` : String(p.score)]);
-    if (this.ctx?.objectives?.race?.finished) rows.push(['Race', this.ctx.objectives.race.t.toFixed(2) + 's']);
-    const b1 = h('button', { class: 'tb-act go hz-mi', onclick: again, html: icon('restart', 18) + '<span>Play again</span>' });
-    const b2 = h('button', { class: 'tb-act primary hz-mi', onclick: leave, html: icon('exit', 18) + '<span>Back to editor</span>' });
-    let confetti = ''; for (let i = 0; i < 26; i++) confetti += `<i style="left:${(i * 37) % 100}%;animation-delay:${(-(i * 0.61) % 4).toFixed(2)}s;animation-duration:${(3.2 + (i % 5) * 0.5).toFixed(1)}s;background:${['#ff5a7a', '#ffc61a', '#4fb4ff', '#52c76a', '#9b6bff'][i % 5]}"></i>`;
-    const card = h('div', { class: 'hud-wincard' },
-      h('div', { class: 'ban' }, 'Level Clear!'),
-      h('div', { class: 'bigstar', html: icon('star', 88) }),
-      h('p', { class: 'lvl' }, String(this.ctx?.level?.name || 'Level complete')),
-      h('div', { class: 'hud-winstats' }, rows.map(([l, v], i) => h('div', { class: 'row', style: { animationDelay: (0.55 + i * 0.16) + 's' } }, h('span', {}, l), h('b', { class: 'hx-num' }, v)))),
-      h('div', { class: 'hud-winbtns' }, b1, b2),
-      this.winHint = h('div', { class: 'hz-cardhint' }));
-    this.winEl = h('div', { class: 'hud-win' }, h('div', { class: 'hz-confetti', html: confetti }), card);
-    this.el.append(this.winEl); this.el.classList.add('hz-dim');
-    const exitLb = (this.exitLabel || 'back to editor · F8 Move Lab').replace(/^./, (c) => c.toUpperCase());
-    this.winHint.innerHTML = glyphText('{menu:menuUp}{menu:menuDown} Choose   {menu:confirm} OK   ') + glyphText('{global:backToEditor} ') + esc(exitLb);
-    const win = this.winEl;
-    rows.forEach((_, i) => setTimeout(() => { try { if (this.winEl === win) sfx.play('blip', { pitch: 1.1 + i * 0.1, volume: 0.5 }); } catch (e) {} }, 550 + i * 160));
-    // keyboard: arrows / confirm through MenuNav (one step per tap), R plays again (Backspace leaves play in App)
-    this._winNav = this._cardNav(card, [b1, b2], { onBack: () => {}, el: this.winEl });
+    const items = [{ kind: 'time', text: fmtTime(p?.time ?? g.time ?? 0) }, { kind: 'coin', text: String(p?.coins ?? g.coins ?? 0) }];
+    if (stars) items.push({ kind: 'star', text: String(stars) });
+    if (p?.score || p?.rival) items.push({ kind: 'score', text: p.rival ? `${p.score} : ${p.rival}` : String(p.score) });
+    if (race?.finished) items.push({ kind: 'race', text: race.t.toFixed(2) + 's', note: 'race' });
+    const label = (this.exitLabel || 'Back to editor').split(' \u00b7 ')[0].replace(/^./, (c) => c.toUpperCase());
+    const b1 = h('button', { class: 'tb-act go hz-mi', onclick: again }, 'Play again'), b2 = h('button', { class: 'tb-act primary hz-mi', onclick: leave }, label);
+    const card = h('div', { class: 'hud-wincard' }, h('div', { class: 'hh-text' }, ['Level Clear!', this.ctx?.level?.name, ...items.map((i) => i.text)].filter(Boolean).join(' ')), h('div', { class: 'hud-winbtns' }, b1, b2));
+    this.winEl = h('div', { class: 'hud-win' }, card); this.el.append(this.winEl); this.el.classList.add('hz-dim');
+    const win = this.winEl, r = this.result = new Result(card, { title: 'Level Clear!', name: String(this.ctx?.level?.name || ''), items, buttons: [{ el: b1, label: 'Play again' }, { el: b2, label }], hud: true }); r.show({ menu: true });
+    items.forEach((_, i) => setTimeout(() => { if (this.winEl !== win) return; r.show({ items: i + 1 }); try { sfx.play('blip', { pitch: 1.1 + i * 0.1, volume: 0.5 }); } catch (e) {} }, 450 + i * 160));
+    // keyboard and controller: up and down / confirm through MenuNav (one step per tap), R plays again (Backspace leaves play in App)
+    this._winNav = this._cardNav(card, [b1, b2], { onBack: () => {}, el: this.winEl, onSelect: (sel) => r.show({ sel }) });
     const onKey = (e) => { if (!this.winEl || e.repeat) return; if (e.code === 'KeyR') { e.preventDefault(); e.stopImmediatePropagation(); again(); } };
     this._winKey = onKey; setTimeout(() => { if (this._winKey === onKey && this.winEl) addEventListener('keydown', onKey, true); }, 400);
   }
   hideWin() {
-    this.winEl?.remove(); this.winEl = null; this._winNav?.stop(); this._winNav = null;
+    this.winEl?.remove(); this.winEl = null; this.result?.close(); this.result = null; this._winNav?.stop(); this._winNav = null;
     if (this._winKey) { removeEventListener('keydown', this._winKey, true); this._winKey = null; }
     if (!this.loseEl) this.el.classList.remove('hz-dim');
   }
   // lose card: a game's tries ran out (GameRunner sends you back after 1.6 s); no buttons, it leaves by itself
   showLose({ title = 'Out of tries!', sub = '' } = {}) {
     this.hideLose();
-    this.loseEl = h('div', { class: 'hud-lose' }, h('div', { class: 'hud-losecard' }, h('div', { class: 'ban' }, title), sub ? h('p', {}, sub) : null));
-    this.el.append(this.loseEl); this.el.classList.add('hz-dim');
+    this.loseEl = h('div', { class: 'hud-lose' }, h('div', { class: 'hh-text ban' }, title), sub ? h('p', { class: 'hh-text' }, sub) : null);
+    this.el.append(this.loseEl); this.el.classList.add('hz-dim'); this.lost = new Result(this.loseEl, { title, sub, lost: true, hud: true });
     try { sfx.play('die', { pitch: 0.8, volume: 0.6 }); } catch (e) {}
     this._loseT = setTimeout(() => this.hideLose(), 2400);
   }
@@ -550,5 +541,5 @@ export class Hud {
     this.dayEl?.remove(); const sign = new Sign('hud-day'), el = this.dayEl = sign.el; this._shout(sign, text, 'day', 2.2); this.el.append(el);
     setTimeout(() => { el.remove(); }, 2600);
   }
-  hideLose() { clearTimeout(this._loseT); this.loseEl?.remove(); this.loseEl = null; if (!this.winEl) this.el.classList.remove('hz-dim'); }
+  hideLose() { clearTimeout(this._loseT); this.loseEl?.remove(); this.loseEl = null; this.lost?.close(); this.lost = null; if (!this.winEl) this.el.classList.remove('hz-dim'); }
 }

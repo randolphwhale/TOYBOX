@@ -46,33 +46,12 @@
 .hn-choice { position: absolute; border: 0; padding: 0; opacity: 0; cursor: pointer; }
 .hn-hint { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); font: 800 12px var(--font); color: #fff; white-space: nowrap; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); display: flex; gap: 4px; align-items: center; }
 .hn-hint kbd { background: rgba(255, 255, 255, 0.92); color: var(--ink); }
-.hn-shop { --sc: #4d8dff; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%); width: min(760px, 94vw); background: rgba(255, 255, 255, 0.97); color: var(--ink); border-radius: 24px; padding: 16px 18px 18px; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.16), 0 0 0 5px var(--sc); pointer-events: auto; }
-.hn-shop.pop { animation: hnPopC 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
-.hn-shop-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.hn-shop-title { flex: 1; font: 900 24px var(--font); color: var(--sc); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.08); }
-.hn-wallet { display: flex; align-items: center; gap: 6px; background: #1f2440; color: #fff; padding: 4px 14px 4px 6px; border-radius: 16px; font: 900 20px var(--font); }
-.hn-wallet i, .hn-slot .pr i { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(160deg, #7ff0ff, #39b8ff); color: #fff; font-style: normal; }
-.hn-wallet.bump { animation: hudBump 0.35s; }
-.hn-shop-x { border: 0; width: 34px; height: 34px; border-radius: 12px; background: #eef1f8; font: 900 16px var(--font); color: var(--ink2); cursor: pointer; }
-.hn-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.hn-slot { --ic: #4d8dff; position: relative; border: 0; border-radius: 18px; background: #f2f4fa; color: var(--ink); padding: 14px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-family: var(--font); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1); transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.15s; }
-.hn-slot kbd { position: absolute; top: 6px; left: 6px; }
-.hn-slot .ic { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ic) 45%, #fff), var(--ic)); color: #fff; font: 900 28px var(--font); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.18); }
-.hn-slot .nm { font: 900 15px/1.15 var(--font); text-align: center; min-height: 34px; display: grid; place-items: center; }
-.hn-slot .bl { font: 700 11.5px/1.2 var(--font); color: var(--ink3); text-align: center; min-height: 28px; }
-.hn-slot .bl em { display: block; font-style: normal; color: #e0453a; }
-.hn-slot .pr { display: flex; gap: 5px; align-items: center; font: 900 18px var(--font); background: #fff; border-radius: 12px; padding: 2px 10px 2px 3px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.08); }
-.hn-slot .pr i { width: 20px; height: 20px; }
-.hn-slot .pr i svg { width: 14px; height: 14px; }
-.hn-slot.sel { background: #fff; transform: translateY(-6px) scale(1.04); box-shadow: 0 0 0 4px var(--sc), 0 8px 0 rgba(0, 0, 0, 0.12); }
-.hn-slot.poor .pr { color: #e0453a; }
-.hn-slot.out { filter: grayscale(0.9) opacity(0.6); }
-.hn-slot.ok { animation: hnBuy 0.45s; }
-.hn-slot.no { animation: hxShake 0.3s; }
-.hn-shop-msg { margin-top: 12px; text-align: center; font: 800 15px var(--font); color: var(--ink2); min-height: 20px; }
-.hn-shop-msg.hot { color: var(--sc); font-weight: 900; }
-.hn-shop .hn-hint { bottom: -32px; }
-.hn-quests { position: absolute; left: 18px; top: 120px; width: 250px; display: flex; flex-direction: column; gap: 6px; }
+/* a shop: drawn (ui/handheld/goods.js); the buttons over the goods and over Leave only catch the mouse */
+.hn-shop { position: absolute; inset: 0; pointer-events: none; }
+.hud:has(> .hn-shop:not(.tb-hidden)) :is(.hn-quests, .hx-right, .hx-weapon, .hx-spells, .hud-tabhint, .hud-controls) { opacity: 0; }
+.hn-goods, .hn-shop-keys { position: absolute; } .hn-goods { animation: hhDrop 0.24s; }
+.hn-shop button { position: absolute; border: 0; padding: 0; margin: 0; opacity: 0; cursor: pointer; pointer-events: auto; }
+.hn-quests { position: absolute; display: flex; flex-direction: column; cursor: pointer; pointer-events: auto; } .hn-quests .sq-card { position: relative; animation: hhDrop 0.24s; }
 .hn-qtitle { display: flex; align-items: center; gap: 6px; font: 900 13px var(--font); text-transform: uppercase; letter-spacing: 0.6px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
 .hn-q { background: rgba(30, 34, 60, 0.5); backdrop-filter: blur(4px); border-radius: 14px; padding: 7px 10px; font: 800 13px var(--font); }
 .hn-q.new { animation: hnRise 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
@@ -128,7 +107,7 @@ body > div:has(> div > span[data-s]) > div:first-child { background: rgba(30, 34
 .hud .hud-pu { top: var(--hz-pu, 16px); right: var(--hz-edge); }
 .hud .hx-right { top: var(--hz-right, 84px); right: var(--hz-edge); max-height: var(--hz-right-max, 60vh); }
 .hud.hz-race .hx-race, .hud.hz-match .hx-score { display: none; }
-.hud .hn-quests { left: auto; right: var(--hz-edge); top: var(--hz-quests, 240px); width: 260px; max-height: var(--hz-quests-max, 45vh); overflow: hidden; align-items: stretch;
+.hud .hn-quests { left: auto; right: var(--hz-edge); top: var(--hz-quests, 240px); width: auto; max-height: var(--hz-quests-max, 45vh); overflow: hidden; align-items: flex-end; gap: 2px;
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); }
 .hud .hn-quests .hn-qtitle { justify-content: flex-end; }
 @keyframes hnRiseQ { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
@@ -160,52 +139,13 @@ body > .star-o2 { bottom: var(--hz-o2, 110px) !important; left: var(--hz-edge) !
 /* compact screens (1024x700 and below) */
 @media (max-width: 1100px), (max-height: 720px) {
   :root { --hz-edge: 12px; }
-  .hud .hn-quests { width: 230px; }
   #ui .r2-row { min-width: 130px; padding: 3px 10px 3px 5px; }
 }
 .hud .hn-quests:not(.clip) { -webkit-mask-image: none; mask-image: none; }
 
 /* W5 / V2-10 boss HP bar (hud/bossbar.js): top-centre region, slot 'boss' */
-.hud .hx-boss { position: absolute; left: 50%; top: var(--hz-boss, 64px); width: min(540px, 60vw, var(--hz-tc-w, 540px)); transform: translate(-50%, -14px); opacity: 0; pointer-events: none;
-  transition: opacity 0.35s, transform 0.35s cubic-bezier(.2,1.4,.4,1); --hb: #ff4d5e; }
-.hud .hx-boss.on { opacity: 1; transform: translate(-50%, 0); }
-.hud .hx-boss.intro .hb-head { animation: hbDrop 0.55s cubic-bezier(.2,1.6,.4,1); }
-.hud .hx-boss .hb-head { display: flex; align-items: center; gap: 7px; justify-content: center; color: #fff; font: 900 19px/1 var(--font); letter-spacing: 0.02em;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), 0 0 10px rgba(0, 0, 0, 0.35); margin-bottom: 5px; }
-.hud .hx-boss .hb-ico { color: var(--hb); display: grid; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35)); }
-.hud .hx-boss .hb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
-.hud .hx-boss .hb-num { white-space: nowrap; flex: none; font-size: 13px; background: var(--hud-ink2); border-radius: 10px; padding: 3px 8px; }
-.hud .hx-boss .hb-sub { display: none; margin: -2px 0 5px; text-align: center; font: 800 12px/1.2 var(--font); color: rgba(255, 255, 255, 0.85); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4); letter-spacing: 0.04em; }
-.hud .hx-boss.has-sub .hb-sub { display: block; }
-.hud .hx-boss .hb-bar { position: relative; height: 18px; border-radius: 11px; background: rgba(24, 28, 52, 0.78); border: 3px solid #fff; overflow: hidden;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28), 0 0 0 2px rgba(24, 28, 52, 0.35); }
-.hud .hx-boss .hb-bar > i { position: absolute; inset: 0; transform-origin: 0 50%; border-radius: 8px; }
-.hud .hx-boss .hb-trail { background: #fff3c4; }
-.hud .hx-boss.heal .hb-trail { background: #8dffb0; }
-.hud .hx-boss .hb-fill { background: linear-gradient(180deg, color-mix(in srgb, var(--hb) 70%, #fff) 0 38%, var(--hb) 38%); transition: transform 0.18s ease-out; }
-.hud .hx-boss.intro .hb-fill { transition: none; }
-.hud .hx-boss .hb-shine { background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 45%, transparent 60%) no-repeat; background-size: 40% 100%; background-position: -60% 0; }
-.hud .hx-boss.intro .hb-shine { animation: hbShine 0.75s ease-out; }
-.hud .hx-boss .hb-pips, .hud .hx-boss .hb-notches { position: absolute; inset: 0; }
-.hud .hx-boss .hb-pips i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: rgba(24, 28, 52, 0.45); }
-.hud .hx-boss .hb-notches i { position: absolute; top: -1px; bottom: -1px; width: 5px; margin-left: -2.5px; background: #ffd23f; box-shadow: 0 0 0 1.5px rgba(24, 28, 52, 0.6); border-radius: 2px; }
-.hud .hx-boss .hb-notches i.past { background: rgba(255, 255, 255, 0.35); }
-.hud .hx-boss.low .hb-fill { animation: hbLow 0.6s ease-in-out infinite alternate; }
-.hud .hx-boss.hit .hb-bar { animation: hbHit 0.32s ease-out; }
-.hud .hx-boss.hit .hb-fill { animation: hbFlash 0.3s ease-out; }
-.hud .hx-boss.phase .hb-bar { animation: hbHit 0.5s ease-out; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28), 0 0 0 3px #ffd23f, 0 0 24px 6px rgba(255, 210, 63, 0.6); }
-.hud .hx-boss.heal .hb-fill { animation: hbHeal 0.45s ease-out; }
-.hud .hx-boss .hb-stamp { position: absolute; left: 50%; bottom: 11px; transform: translate(-50%, 50%) rotate(-5deg) scale(2); opacity: 0; padding: 2px 14px; border-radius: 10px; border: 3px solid #fff;
-  background: #34c768; color: #fff; font: 900 20px/1.2 var(--font); text-transform: uppercase; letter-spacing: 0.06em; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); white-space: nowrap; }
-.hud .hx-boss.dead { opacity: 0.9; }
-.hud .hx-boss.dead .hb-stamp { opacity: 1; transform: translate(-50%, 50%) rotate(-5deg) scale(1); transition: opacity 0.15s, transform 0.35s cubic-bezier(.2,1.8,.4,1); }
-.hud .hx-boss.dead .hb-bar, .hud .hx-boss.dead .hb-head { opacity: 0.55; transition: opacity 1s 0.3s; }
-@keyframes hbFlash { 0% { filter: brightness(2.2); } 100% { filter: none; } }
-@keyframes hbHeal { 0% { filter: brightness(1.6) hue-rotate(90deg); } 100% { filter: none; } }
-@keyframes hbLow { from { filter: none; } to { filter: brightness(1.45) saturate(1.3); } }
-@keyframes hbHit { 0% { transform: translateX(0); } 20% { transform: translateX(-5px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } 100% { transform: translateX(0); } }
-@keyframes hbDrop { from { opacity: 0; transform: translateY(-16px) scale(0.85); } }
-@keyframes hbShine { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+.hud .hx-boss { position: absolute; left: 50%; top: var(--hz-boss, 64px); transform: translate(-50%, 0); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.35s, visibility 0.35s; }
+.hud .hx-boss.on { opacity: 1; visibility: visible; } .hud .hx-boss.dead { opacity: 0; transition: opacity 1s 0.8s, visibility 1s 0.8s; }
 
 /* =====================================================================================================================
    P3 polish: system overlays join the zone layout (slots in hud/layout.js; the map itself is documented in ui/Hud.js).

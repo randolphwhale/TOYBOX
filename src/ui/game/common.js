@@ -5,9 +5,10 @@
 //                                      cursor shows, play input is neutral, Esc arrives as nav.back for the TOP screen only)
 //   uiSound(name, pitch?)              menu sounds through the shared Sfx
 //   logoHTML(titleScreen), particlesHTML(kind, n), esc(text), hex(color), starsHTML(got, max, {fresh})
-// Every screen works with keyboard only (arrows / WASD, Enter / Space, Esc / Backspace, Q / E tabs) and with the mouse
+// Every screen works with a controller (input/padKeys.js), with keyboard only (arrows / WASD, Enter / Space, Esc / Backspace, Q / E tabs) and with the mouse
 // (hover selects, click confirms). Node-safe: with no DOM every opener returns an inert handle.
 import { createMenuNav, createKeyState } from '../../input/MenuNav.js';
+import { padKeys } from '../../input/padKeys.js';
 import { openModal } from '../../input/uiStack.js';
 import { sfx } from '../../audio/Sfx.js';
 
@@ -87,12 +88,13 @@ export function mountScreen(cls) {
 let screenSeq = 0;
 export function navLoop(fn, o = {}) {
   if (!hasDom()) return () => {};
-  const keys = createKeyState(window); const nav = createMenuNav({ keys }); nav.reset();
+  const keys = createKeyState(window); const nav = createMenuNav({ keys }), pad = padKeys((c, on) => keys.feed(c, on)); nav.reset();
   let raf = 0, last = performance.now(), alive = true, pendingBack = false;
   const modal = openModal(o.id || 'game-screen-' + ++screenSeq, { pointer: true, block: true, el: o.el || null, kind: 'game-screen', back: () => { pendingBack = true; } });
   const tick = (now) => {
     if (!alive) return;
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    if (modal.isTop) pad.poll(); else pad.reset();
     const r = nav.update(dt);
     if (modal.open && !modal.isTop) { pendingBack = false; if (alive) raf = requestAnimationFrame(tick); return; } // a modal on top owns the keys
     if (pendingBack) { pendingBack = false; r.back = true; }
