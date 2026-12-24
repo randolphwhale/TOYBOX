@@ -2,15 +2,18 @@
 // Uses the editor's thumbnail studio and its store (gfx/thumbnails.js); a new picture is taken when the browser is idle, never in the middle of a frame.
 import { makeThumbnail, loadThumbnail } from '../../gfx/thumbnails.js';
 const made = new Map(), later = (fn) => (globalThis.requestIdleCallback ? requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 60));
+const taken = (def) => loadThumbnail(def).then((url) => url || new Promise((res) => later(() => res(makeThumbnail(def))))).then((url) => new Promise((res) => { if (!url || url === 'empty') return res(null); const img = new Image(); img.onload = () => res(trim(img)); img.onerror = () => res(null); img.src = url; })).catch(() => null);
 export function gearPicture(rec, done) {
   if (!rec?.buildMesh) return done(null);
   let p = made.get(rec.id);
   if (!p) {
     const def = { id: 'held:' + rec.id, buildMesh: (part, kit) => { const m = rec.buildMesh(kit, null), g = kit.group(m); m.rotation.set(rec.kind === 'ranged' ? 0 : -0.25, rec.kind === 'ranged' ? -0.9 : 0.5, rec.kind === 'ranged' ? 0.35 : -0.75); return g; } };
-    made.set(rec.id, p = loadThumbnail(def).then((url) => url || new Promise((res) => later(() => res(makeThumbnail(def))))).then((url) => new Promise((res) => { if (!url || url === 'empty') return res(null); const img = new Image(); img.onload = () => res(trim(img)); img.onerror = () => res(null); img.src = url; })).catch(() => null));
+    made.set(rec.id, p = taken(def));
   }
   p.then(done);
 }
+// the same for a whole piece (a mount in a shop, say), from its own thumbnail
+export const partPicture = (def, done) => (def?.buildMesh && !def.stub ? taken(def).then(done) : done(null));
 // only the thing itself, without the empty room around it, and the same shape all white for its rim
 function trim(img) {
   const W = img.naturalWidth, H = img.naturalHeight, all = document.createElement('canvas'); all.width = W; all.height = H; const q = all.getContext('2d', { willReadFrequently: true }); q.drawImage(img, 0, 0);

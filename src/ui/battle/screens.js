@@ -2,6 +2,7 @@
 // the starter picker. DOM modals under #ui through the shared domNav (keyboard only or keyboard + mouse; tabs = Q / R; Esc closes).
 // Each returns a Promise that resolves when the screen closes (the starter picker resolves with the chosen species or null).
 // Headless (no DOM): every screen resolves at once (the starter picker with the first option).
+import { mirror, units } from '../handheld/mirror.js';
 import { domNav, hintHTML, menuGlyph } from '../hud/menunav.js';
 import { typeLook, hex, statusLook, STAT_NAMES } from '../../kits/battle/world/look.js';
 import { typeChip, statusChip, hpClass } from './battleHud.js';
@@ -10,47 +11,27 @@ import { PARTY_MAX, BOXES, BOX_SIZE } from '../../kits/battle/world/store.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hasDom = () => typeof document !== 'undefined' && !!document.getElementById?.('ui') && !document.__qaStub;
 const CSS = `
-.bts { position: absolute; inset: 0; background: rgba(18,22,44,.55); display: flex; align-items: center; justify-content: center; pointer-events: auto; font-family: var(--font); color: #2a3252; z-index: 30; }
-.bts-card { width: min(1120px, 94vw); height: min(640px, 90vh); border-radius: 22px; background: #fbfcff; box-shadow: 0 10px 0 rgba(20,24,48,.25); display: flex; flex-direction: column; padding: 16px 18px; gap: 10px; }
-.bts-top { display: flex; align-items: center; gap: 10px; } .bts-top h2 { margin: 0; font: 900 24px var(--font); flex: 1; } .bts-top .sub { font: 800 13px var(--font); color: #8f97b8; }
-.bts-body { flex: 1; min-height: 0; display: flex; gap: 14px; }
-.bts-col { display: flex; flex-direction: column; gap: 7px; min-height: 0; } .bts-col.party { width: 300px; flex: none; } .bts-col.main { flex: 1; min-width: 0; }
-.bts-b { border: 0; border-radius: 13px; padding: 8px 10px; background: #eef1fa; font: 800 15px var(--font); color: #2a3252; cursor: pointer; text-align: left; box-shadow: 0 3px 0 rgba(20,24,48,.12); display: flex; align-items: center; gap: 8px; outline: none; }
-.bts-b:hover, .bts-b.tb-navfocus { box-shadow: 0 0 0 3px #4d8dff, 0 3px 0 rgba(20,24,48,.12); } .bts-b.sel { background: #dbe8ff; } .bts-b[disabled] { opacity: .45; cursor: default; }
-.bts-b .dot { width: 30px; height: 30px; border-radius: 50%; flex: none; box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); position: relative; }
-.bts-b .dot.sh::after { content: '\\2728'; position: absolute; right: -6px; top: -6px; font-size: 12px; }
-.bts-b .c { flex: 1; min-width: 0; } .bts-b .c > div { display: flex; justify-content: space-between; gap: 6px; } .bts-b small { font: 700 11.5px var(--font); color: #5b6488; }
-.bts-hp { height: 6px; border-radius: 4px; background: #e3e8f5; overflow: hidden; margin-top: 3px; } .bts-hp u { display: block; height: 100%; background: #34c768; } .bts-hp.mid u { background: #ffc61a; } .bts-hp.low u { background: #ff4d4d; }
-.bts-tabs { display: flex; gap: 6px; flex-wrap: wrap; } .bts-tabs .bts-b { padding: 6px 10px; font-size: 13px; } .bts-tabs .bts-b.on { background: #2a3252; color: #fff; }
-.bts-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; overflow-y: auto; }
-.bts-grid .bts-b { flex-direction: column; align-items: center; justify-content: center; text-align: center; height: 76px; padding: 4px; font-size: 12px; gap: 3px; }
-.bts-grid .bts-b.empty { background: #f4f6fb; box-shadow: inset 0 0 0 2px #e3e8f5; color: #b8bfd6; }
-.bts-detail { border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 2px #e9edf7; padding: 12px 14px; overflow-y: auto; font: 700 13px/1.45 var(--font); color: #5b6488; }
-.bts-detail h3 { margin: 0 0 4px; font: 900 20px var(--font); color: #2a3252; display: flex; justify-content: space-between; align-items: baseline; }
-.bts-detail .chips { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
-.bts-stats { display: grid; grid-template-columns: 70px 1fr 34px; gap: 2px 8px; align-items: center; margin: 6px 0; } .bts-stats i { height: 8px; border-radius: 4px; background: #e3e8f5; overflow: hidden; display: block; } .bts-stats i b { display: block; height: 100%; background: #4d8dff; }
-.bts-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; } .bts-moves div { border-left: 6px solid var(--tc); background: #f4f6fb; border-radius: 9px; padding: 5px 8px; } .bts-moves b { color: #2a3252; display: block; }
-.bts-actions { display: flex; gap: 8px; flex-wrap: wrap; } .bts-actions .bts-b { font-size: 14px; }
-.bts-foot { font: 700 12px var(--font); color: #8f97b8; display: flex; justify-content: space-between; }
-.bts-starters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; flex: 1; }
-.bts-starters .bts-b { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 16px; gap: 8px; font-size: 22px; }
-.bts-starters .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 4px; }
-.bts-starters .st { display: grid; grid-template-columns: 52px 1fr 26px; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #5a6380; }
-.bts-starters .st i { height: 8px; border-radius: 4px; background: #dfe4ef; overflow: hidden; display: block; }
-.bts-starters .st i b { display: block; height: 100%; border-radius: 4px; }
-.bts-starters .st em { font-style: normal; text-align: right; }
-.bts-starters .mvs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.bts-starters .mv { font-size: 12px; font-weight: 700; padding: 3px 8px; border: 2px solid; border-radius: 999px; color: #2a3150; background: #fff; }
-.bts-starters .cta { min-height: 18px; margin-top: auto; }
-.bts-starters .orb { height: 170px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 64px; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.2); }
-.bts-starters p { margin: 0; font: 700 13px/1.4 var(--font); color: #5b6488; }
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.bts { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; color: #5b3a2b; z-index: 30; --hh: veil #2a2140 .5; } .bts * { box-sizing: border-box; } .bts button { border: 0; background: none; cursor: pointer; }
+.bts-card { width: min(610u, 98vw); height: min(338u, 97vh); display: flex; flex-direction: column; padding: 14u 20u 14u; gap: 7u; --hh: sheet teal dots 0; } .bts-top { display: flex; align-items: baseline; gap: 10u; } .bts-top h2 { margin: 0; font-size: 22u; font-weight: 800; } .bts-top .sub { font-size: 14u; color: #8f6d5b; flex: 1; text-align: right; white-space: nowrap; overflow: hidden; } .bts-body { flex: 1; min-height: 0; display: flex; gap: 11u; }
+.bts-col { display: flex; flex-direction: column; gap: 4u; min-height: 0; } .bts-col.party { width: 184u; flex: none; } .bts-col.main { flex: 1; min-width: 0; }
+.bts-b { padding: 4u 9u 7u; font-size: 16u; text-align: left; display: flex; align-items: center; gap: 6u; --hh: card #fffaf0 paper 7; } .bts-b.sel { --hh: card #d9f0ea paper 7; } .bts-b:hover, .bts-b.tb-navfocus, .bts-b.nav-focus { --hh: card #ffe8a8 paper 7 | chosen gold 7; } .bts-b[disabled] { opacity: .45; cursor: default; } .bts-b .dot { width: 27u; height: 27u; flex: none; --hh: badge bg; } .bts-b .dot.sh { --hh: badge bg stars; } .bts-b .c { flex: 1; min-width: 0; } .bts-b .c > div { display: flex; justify-content: space-between; gap: 5u; } .bts-b small { font-size: 13u; color: #8f6d5b; }
+.bts-col.party .bts-b { flex: 0 1 40u; min-height: 0; } .bts-hp { height: 8u; margin: 3u 0 2u; --hh: sunk #ecd8ae 4; } .bts-hp u { display: block; height: 100%; --hh: plain leaf 4; } .bts-hp.mid u { --hh: plain gold 4; } .bts-hp.low u { --hh: plain red 4; }
+.bts-tabs { display: flex; gap: 3u; flex-wrap: wrap; } .bts-tabs .bts-b { padding: 3u 6u 6u; font-size: 13u; } .bts-tabs .bts-b.on { color: #fff; --hh: btn teal 7; } .bts-tabs .bts-b.on small { color: #fff; }
+.bts-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4u; overflow-y: auto; padding: 2u 12u 2u 2u; } .bts-grid .bts-b { flex-direction: column; align-items: center; justify-content: center; text-align: center; height: 44u; padding: 2u 2u 5u; font-size: 13u; gap: 1u; } .bts-grid .bts-b small { display: none; } .bts-grid .bts-b .dot { width: 22u; height: 22u; } .bts-b.empty { --hh: sunk #f6e6c4 7; }
+.bts-detail { padding: 7u 14u 8u 10u; min-height: 0 !important; overflow-y: auto; font-size: 14u; line-height: 1.1; color: #8f6d5b; --hh: card #fffaf0 paper 7; } .bts-detail h3 { margin: 0 0 4u; font-size: 19u; font-weight: 800; color: #5b3a2b; display: flex; justify-content: space-between; align-items: baseline; } .bts-detail h3 small { font-size: 14u; font-weight: 400; color: #8f6d5b; } .bts-detail .chips { display: flex; gap: 3u; flex-wrap: wrap; margin-bottom: 4u; } .bts-detail p { margin: 5u 0; } .bts-detail i { font-style: normal; }
+.btl-chip { display: inline-flex; align-items: center; padding: 2u 7u 4u; font-size: 14u; color: #fff; white-space: nowrap; --hh: btn bg 6; --hh-text: rim bg; } .btl-chip.lt { color: #5b3a2b; --hh-text: plain; } .btl-chip.st { background: none !important; --hh: card #ffffff paper 5; --hh-text: plain; } .btl-chip.tag { color: #5b3a2b; --hh: card #f0dcb0 paper 5; --hh-text: plain; }
+.bts-stats { display: grid; grid-template-columns: 58u 1fr 26u; gap: 3u 7u; align-items: center; margin: 5u 0; } .bts-stats i { height: 9u; display: block; --hh: sunk #ecd8ae 4; } .bts-stats i b { display: block; height: 100%; --hh: plain teal 4; } .bts-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 4u; margin-top: 5u; } .bts-moves div { padding: 3u 7u 6u; font-size: 13u; --hh: card #f3dfb6 paper 5; } .bts-moves b { color: #5b3a2b; display: block; font-size: 15u; font-weight: 400; margin-bottom: 1u; }
+.bts-actions { display: flex; gap: 5u; flex-wrap: wrap; justify-content: flex-end; } .bts-actions .bts-b { font-size: 15u; --hh: btn #f3dfb6 7; } .bts-actions .bts-b:last-child { color: #fff; --hh: btn teal 7; } .bts-actions .bts-b.tb-navfocus, .bts-actions .bts-b:hover { --hh: btn #f3dfb6 7 | chosen gold 7; } .bts-actions .bts-b:last-child.tb-navfocus, .bts-actions .bts-b:last-child:hover { --hh: btn teal 7 | chosen gold 7; } .bts-foot { font-size: 14u; color: #8f6d5b; display: flex; justify-content: center; }
+.bts-starters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9u; flex: 1; } .bts-starters .bts-b { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 9u 11u 11u; gap: 5u; font-size: 21u; font-weight: 800; } .bts-starters .bts-b > * { font-weight: 400; } .bts-starters .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 3u 9u; } .bts-starters .st { display: grid; grid-template-columns: 32u 1fr; align-items: center; gap: 4u; font-size: 13u; color: #8f6d5b; white-space: nowrap; overflow: hidden; } .bts-starters .st i { height: 8u; display: block; --hh: sunk #ecd8ae 4; } .bts-starters .st i b { display: block; height: 100%; --hh: plain bg 4; } .bts-starters .st em { display: none; }
+.bts-starters .mvs { display: flex; flex-wrap: wrap; gap: 3u; } .bts-starters .mv { font-size: 13u; padding: 2u 7u 5u; --hh: card #f3dfb6 paper 5; } .bts-starters .cta { min-height: 14u; margin-top: auto; color: #d1335b; } .bts-starters .orb { height: 62u; display: grid; place-items: center; font-size: 34u; color: #fff; --hh: badge var(--tc) stars; --hh-text: rim var(--tc); } .bts-starters p { margin: 0; font-size: 14u; line-height: 1.08; color: #8f6d5b; }
 `;
 let cssDone = false;
 function shell(title, sub) {
-  if (!cssDone) { cssDone = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
+  if (!cssDone) { cssDone = true; const s = document.createElement('style'); s.textContent = units(CSS); document.head.append(s); }
   const back = document.createElement('div'); back.className = 'bts';
   back.innerHTML = `<div class="bts-card"><div class="bts-top"><h2>${esc(title)}</h2><span class="sub">${esc(sub || '')}</span></div><div class="bts-body"></div><div class="bts-foot"></div></div>`;
-  document.getElementById('ui').append(back);
+  document.getElementById('ui').append(back); mirror(back);
   return { back, body: back.querySelector('.bts-body'), foot: back.querySelector('.bts-foot'), sub: back.querySelector('.sub') };
 }
 function runNav(root, o) {
@@ -160,7 +141,7 @@ export function openStorageScreen(B) {
       const det = document.createElement('div'); det.className = 'bts-detail'; det.style.minHeight = '150px';
       const acts = document.createElement('div'); acts.className = 'bts-actions';
       let start = null;
-      const head = document.createElement('div'); head.style.cssText = 'font:900 13px var(--font);color:#8f97b8;text-transform:uppercase;letter-spacing:.8px'; head.textContent = `Party ${S.party.length}/${PARTY_MAX}`; left.append(head);
+      const head = document.createElement('div'); head.style.color = '#8f6d5b'; head.textContent = `Party ${S.party.length}/${PARTY_MAX}`; left.append(head);
       for (let i = 0; i < PARTY_MAX; i++) {
         const r = S.party[i]; const me = { from: 'party', i };
         const b = btn((pick?.from === 'party' && pick.i === i ? 'sel ' : '') + (r ? '' : 'empty'), r ? petBtnHtml(B, r) : '<small>Empty slot</small>', () => act(me), { disabled: !r && !pick });
@@ -215,8 +196,8 @@ export function openStarterPicker(B, sps, level = 5, o = {}) {
       const base = sp.base || {};
       const bars = STATS.map((k) => `<div class="st"><span>${esc(E.STAT_NAMES?.[k] || k)}</span><i><b style="width:${Math.min(100, Math.round(((base[k] || 0) / 120) * 100))}%;background:${hex(L.c)}"></b></i><em>${base[k] ?? '?'}</em></div>`).join('');
       let moves = []; try { moves = (E.suggestMoves?.(sp.id, level, 1) || []).map((id) => E.MOVES?.[id]).filter(Boolean); } catch (e) {}
-      const mv = moves.map((m) => `<span class="mv" style="border-color:${hex(typeLook(m.type).c)}">${esc(typeLook(m.type).glyph)} ${esc(m.name)}</span>`).join('');
-      const b = btn('', `<span class="orb" style="background:linear-gradient(160deg, ${hex(L.c)}, ${hex(L.dark)})">${esc(L.glyph)}</span><span>${esc(sp.name)}</span><span class="chips">${ty.map(typeChip).join(' ')}</span><p>${esc(sp.entry || L.label + ' type')}</p><div class="stats">${bars}</div><div class="mvs">${mv}</div><p class="cta"></p>`, () => pick(i));
+      const mv = moves.map((m) => `<span class="mv" style="border-color:${hex(typeLook(m.type).c)}">${esc(m.name)}</span>`).join('');
+      const b = btn('', `<span class="orb" style="--tc:${hex(L.c)}">${esc(L.glyph)}</span><span>${esc(sp.name)}</span><span class="chips">${ty.map(typeChip).join(' ')}</span><p>${esc(sp.entry || L.label + ' type')}</p><div class="stats">${bars}</div><div class="mvs">${mv}</div><p class="cta"></p>`, () => pick(i));
       wrap.append(b); cards.push({ b, cta: b.querySelector('.cta') });
     });
     ui.body.append(wrap);

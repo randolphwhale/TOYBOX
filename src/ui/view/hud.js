@@ -1,25 +1,15 @@
 // k1_view HUD (kit chunk; imported only by src/kits/view/runtime.js): the screen flip between fixed rooms, the room name banner,
 // the depth-layer chip of a side-scroller with layers, and a short controls tip when a view starts (keys through the Bindings glyphs,
 // so both control schemes read their own keys). Headless (no document): every method is a no-op.
+import { mirror, units } from '../handheld/mirror.js';
 import { glyphText, glyphInfo, getFamily, onGlyphChange } from '../../input/glyphs.js';
 import { HudLayout } from '../hud/layout.js';
 
-const CSS = `.vw-hud{position:absolute;inset:0;pointer-events:none;z-index:6;font-family:inherit}
-.vw-flash{position:absolute;inset:0;background:#0b0a14;opacity:0;transition:opacity .1s linear}
-.vw-tip{position:absolute;left:50%;bottom:var(--hz-vwtip,92px);transform:translate(-50%,6px);opacity:0;transition:opacity .3s,transform .3s;background:rgba(18,16,34,.82);color:#fff;
-  padding:8px 16px;border-radius:14px;font-size:15px;font-weight:700;width:max-content;max-width:min(560px,64vw);text-align:center;box-sizing:border-box;line-height:1.4;box-shadow:0 4px 18px rgba(0,0,0,.35)}
-.vw-tip.on{opacity:1;transform:translate(-50%,0)} .vw-tip .sep{opacity:.45;margin:0 8px}
-.vw-tip.return{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 11px;background:rgba(26,21,51,.94);border:1px solid #ffffff45;line-height:1.35;padding:7px 13px}
-.vw-tip.return.north{top:var(--hz-vwreturn,18px);bottom:auto;max-width:min(560px,var(--hz-tc-w,62vw),80vw)}
-.vw-tip .vw-result{font-size:13px;color:#82ffe2;font-weight:800}
-.vw-tip .vw-result.alt{color:#ffdb79}.vw-tip .vw-result.warn{color:#ffa7b2}
-.vw-tip .vw-time{font-variant-numeric:tabular-nums;color:white;background:#ffffff24;padding:1px 7px;border-radius:7px}
-@media (max-width:950px){.vw-tip{font-size:13px;max-width:min(420px,53vw)}.vw-tip.return{gap:3px 7px}.vw-tip .vw-result{font-size:12px}}
-@media (prefers-reduced-motion:reduce){.vw-tip,.vw-layer,.vw-room{transition:none}}
-.vw-room{position:absolute;left:50%;top:84px;transform:translateX(-50%);opacity:0;transition:opacity .35s;color:#fff;font-size:22px;font-weight:800;letter-spacing:.04em;
-  text-shadow:0 2px 0 #3a2a5a,0 0 14px rgba(0,0,0,.5)} .vw-room.on{opacity:1}
-.vw-layer{position:absolute;right:18px;top:120px;display:flex;gap:5px;opacity:0;transition:opacity .3s} .vw-layer.on{opacity:1}
-.vw-layer i{width:26px;height:8px;border-radius:4px;background:rgba(255,255,255,.3);box-shadow:0 1px 0 rgba(0,0,0,.35)} .vw-layer i.cur{background:#8fd0ff}`;
+const CSS = `
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.vw-hud{position:fixed;inset:0;pointer-events:none;z-index:6;color:#5b3a2b} .vw-flash{position:absolute;inset:0;opacity:0;transition:opacity .1s linear;z-index:-1;--hh:veil #0b0a14 1} .vw-tip{position:absolute;left:50%;bottom:var(--hz-vwtip,92px);transform:translate(-50%,3u);opacity:0;transition:opacity .3s,transform .3s;padding:4u 12u 8u;font-size:15u;width:max-content;max-width:min(330u,64vw);text-align:center;box-sizing:border-box;line-height:1.25;--hh:card #fffaf0 paper 9} .vw-tip.on{opacity:1;transform:translate(-50%,0)} .vw-tip .sep{margin:0 5u;color:#8f6d5b}
+.vw-tip.return{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2u 8u} .vw-tip.return.north{top:var(--hz-vwreturn,18px);bottom:auto;max-width:min(330u,var(--hz-tc-w,62vw),80vw)} .vw-tip .vw-result{font-size:14u;color:#1f7a72} .vw-tip .vw-result.alt{color:#a8702a} .vw-tip .vw-result.warn{color:#c4283f} .vw-tip .vw-time{padding:1u 5u 3u;--hh:sunk #ecd8ae 5}
+@media (prefers-reduced-motion:reduce){.vw-tip,.vw-layer,.vw-room{transition:none}} .vw-room{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;top:var(--hz-vwroom,44u);opacity:0;transition:opacity .35s;color:#fff;font-size:25u;font-weight:800;--hh-text:bare} .vw-room.on{opacity:1} .vw-layer{position:absolute;right:9u;top:62u;display:flex;gap:3u;opacity:0;transition:opacity .3s} .vw-layer.on{opacity:1} .vw-layer i{width:15u;height:9u;--hh:sunk #ecd8ae 4} .vw-layer i.cur{--hh:btn teal 4}`;
 let cssDone = false;
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement;
 const TIPS = {
@@ -31,14 +21,15 @@ const TIPS = {
 export function createViewHud(ctx) {
   const api = { flash() {}, tip() {}, clearTips() {}, returnGuide() {}, room() {}, layer() {}, update() {}, dispose() {} };
   if (!hasDom()) return api;
-  if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
+  if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.textContent = units(CSS); document.head.appendChild(st); }
   const host = document.getElementById('ui') || document.body;
   const root = document.createElement('div'); root.className = 'vw-hud';
   root.innerHTML = '<div class="vw-flash"></div><div class="vw-tip" role="status" aria-live="polite"></div><div class="vw-room"></div><div class="vw-layer"></div>';
-  host.appendChild(root);
+  host.appendChild(root); const drawn = mirror(root, { hud: true });
   const $ = (s) => root.querySelector(s); const el = { flash: $('.vw-flash'), tip: $('.vw-tip'), room: $('.vw-room'), layer: $('.vw-layer') };
   const below=HudLayout.register('bc','vwtip','.vw-hud .vw-tip.on:not(.north)');
   const above=HudLayout.register('tc','vwreturn','.vw-hud .vw-tip.on.north');
+  const title=HudLayout.register('tc','vwroom','.vw-hud .vw-room.on'); // the room's name and messages take turns down the screen
   const shown = new Set(); let tipT = 0, roomT = 0, flashT = 0;
   api.flash = (sec = 0.28) => { flashT = sec; el.flash.style.transition = 'opacity .08s linear'; el.flash.style.opacity = '1'; };
   const queue = [];
@@ -125,6 +116,6 @@ export function createViewHud(ctx) {
     if (roomT > 0 && (roomT -= dt) <= 0) el.room.classList.remove('on');
     if (flashT > 0 && (flashT -= dt) <= 0) { el.flash.style.transition = 'opacity .2s linear'; el.flash.style.opacity = '0'; }
   };
-  api.dispose = () => { unwatch(); unbind?.(); try { root.remove(); } catch (e) {} below(); above(); };
+  api.dispose = () => { unwatch(); unbind?.(); try { drawn.stop(); root.remove(); } catch (e) {} below(); above(); title(); };
   return api;
 }

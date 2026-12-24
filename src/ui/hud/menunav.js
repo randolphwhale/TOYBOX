@@ -28,7 +28,7 @@
 //                                        globalThis.__tbMenuNav.tick(dt) to drive every live DOM panel at a chosen frame rate
 //   domNav(root, opts)          geometric keyboard focus over a DOM panel's controls (see below)
 import { createMenuNav } from '../../input/MenuNav.js';
-import { keyLabel, glyph, glyphHTML, codeHTML } from '../../input/glyphs.js';
+import { keyLabel, glyph, glyphHTML, glyphInfo, getFamily, codeHTML } from '../../input/glyphs.js';
 import { getBindings, MENU_DEFAULTS } from '../../input/Bindings.js';
 import { openModal } from '../../input/uiStack.js';
 import { padKeys } from '../../input/padKeys.js';
@@ -49,7 +49,8 @@ export const MENU_ACTIONS = ['menuUp', 'menuDown', 'menuLeft', 'menuRight', 'con
 const PREF = { confirm: ['KeyE', 'Enter'], menuUp: ['KeyW'], menuDown: ['KeyS'], menuLeft: ['KeyA'], menuRight: ['KeyD'], back: ['Escape'], tabPrev: ['KeyQ'], tabNext: ['KeyR'] };
 const prefCode = (a) => { a = ALIAS[a] || a; const cs = menuCodes(a); return (PREF[a] || []).find((x) => cs.includes(x)) || cs[0] || null; };
 export function menuGlyph(action) { const c = prefCode(action); return c ? keyLabel(c) : String(action); }
-export function menuKbd(action) { try { return codeHTML(prefCode(action), { size: 'inline' }); } catch (e) { return '<kbd class="tb-key">' + esc(menuGlyph(action)) + '</kbd>'; } }
+const PAD_AS = { up: 'menuUp', down: 'menuDown', left: 'menuLeft', right: 'menuRight' }; // in a menu the d-pad, not the stick
+export function menuKbd(action) { try { const p = PAD_AS[action] || action; if (getFamily() === 'pad' && glyphInfo(p, { context: 'menu' }).kind === 'pad') return glyphHTML(p, { context: 'menu', size: 'inline' }); return codeHTML(prefCode(action), { size: 'inline' }); } catch (e) { return '<kbd class="tb-key">' + esc(menuGlyph(action)) + '</kbd>'; } }
 // a gameplay action's key (horn, nitro, interact...) through the glyph helper; never throws
 export function actionGlyph(action, context = 'foot') {
   try { const g = glyph(action, { context }); if (g && g !== '?') return g; } catch (e) {}
@@ -61,7 +62,7 @@ export function actionKbd(action, context = 'foot') { try { return glyphHTML(act
 export function hintHTML(items) {
   return '<span class="tb-hintbar tb-menuhint">' + items.filter(Boolean).map(([k, label]) => {
     let keys;
-    if (Array.isArray(k)) keys = k.map(menuKbd).join('');
+    if (Array.isArray(k)) keys = [...new Set(k.map(menuKbd))].join(''); // one stick or d-pad for all four ways
     else if (typeof k === 'string' && k.startsWith('#')) { try { keys = codeHTML('Digit1', { size: 'inline', label: k.slice(1) }); } catch (e) { keys = '<kbd class="tb-key">' + esc(k.slice(1)) + '</kbd>'; } }
     else keys = menuKbd(k);
     return `<span>${keys} ${esc(label)}</span>`;

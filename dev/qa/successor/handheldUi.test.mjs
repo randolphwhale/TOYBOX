@@ -132,6 +132,10 @@ try {
     await ev(() => { window.__pad.axes = [0, 1, 0, 0]; }); await sleep(600); await ev(() => { window.__pad.axes = [0, 0, 0, 0]; }); const now = await at(); assert.ok(Math.hypot(...now.map((v, i) => v - was[i])) > 0.5, 'the left stick flies');
     await push(13); assert.equal(await ev(() => app.pause.photo.filter), 'vivid'); await push(0); assert.ok(await ev(() => !!app.pause.photo.prevEl), 'A takes the picture'); await push(1); assert.ok(await ev(() => !app.pause.photo.prevEl && app.pause.photo.active), 'B puts it away');
     await push(1); assert.deepEqual(await ev(() => [app.pause.photo.active, app.pause.visible]), [false, true], 'B goes back to the pause menu');
+    const hints = (q) => ev((x) => document.querySelector(x).textContent, q);
+    await ev(() => app.pause.openControls('foot')); await sleep(400); await push(13); assert.match(await hints('.tb-ctrl-hints'), /^\s*D-pad\s*Move/, 'one d-pad, named once'); await push(1); await until(() => !window.__tbControls.visible);
+    await ev(() => app.pause.openSettings()); await until(() => document.querySelector('.tbf-hints')?.textContent); await sleep(500); await push(13); assert.match(await hints('.tbf-hints'), /D-pad\s*move.*A\s*choose/, 'Settings names the buttons');
+    await tap('ArrowDown'); assert.doesNotMatch(await hints('.tbf-hints'), /D-pad/, 'and the keys again after a key'); await push(1); await sleep(400);
     const ctrl = () => ev(() => [window.__tbControls.visible, window.__tbControls.tab, window.__tbControls.cur.join()]); await ev(() => app.pause.openControls('scheme')); await sleep(400); const a = await ctrl(); await push(13); const b = await ctrl(); assert.notEqual(a[2], b[2], 'down moves'); await push(5); assert.equal((await ctrl())[1], 'foot', 'RB turns the page');
     await push(1); assert.deepEqual([(await ctrl())[0], await ev(() => app.pause.visible)], [false, true], 'B closes it'); await ev(() => { navigator.getGamepads = () => []; app.pause.resume(); }); await sleep(600); assert.ok(await ev(() => document.querySelector('.hud-timer').getBoundingClientRect().width > 0), 'the clock is still there after the Controls window');
   });
@@ -158,6 +162,16 @@ try {
         own.forEach((a, i) => { if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push('off the screen ' + i); all.forEach((b, j) => { if (j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) out.push(i + ' on ' + j); }); }); return out; });
       assert.deepEqual(bad, [], `${w}x${h} at ${z}`);
     }
+  });
+  await test('HUD size reaches every play display, inside the main play screen or beside it', async () => {
+    const units = []; await pg.keyboard.down('KeyR'); await sleep(250); await pg.keyboard.up('KeyR'); // the ring round the retry key stands beside the main play screen
+    await until(() => document.querySelector('.tb-retryall'));
+    for (const z of [1, 1.3]) {
+      await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); }, z); await sleep(700);
+      units.push(await ev(() => { const e = document.querySelector('.tb-retryall'); return [parseFloat(e.style.getPropertyValue('--u')), parseFloat(e.style.getPropertyValue('--u0'))]; }));
+    }
+    await ev(() => { const d = document.documentElement; delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); app.resize(); });
+    assert.ok(Math.abs(units[1][0] / units[0][0] - 1.3) < 0.01 && units[1][1] === units[0][1], `one unit is ${units[0]} and then ${units[1]}`);
   });
   assert.deepEqual(errors, []);
 } catch (e) { offenders.push(String(e.stack || e).slice(0, 400)); }

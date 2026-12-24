@@ -1,17 +1,16 @@
 // Lad's clothes for what he carries and can do: wool patches for powers and spells, thin strands for meters, and the gear in hand itself with a white rim.
 // xSize(...) -> { w, h } in units; x(g, ...) draws from 0, 0. Pictures (icons, the gear itself) are drawn by the caller through paint(g, x, y).
-import { C, fill, rr, disc, clipped, bare, drawKey, keyWidth } from './style.js';
+import { C, fill, face, sunk, edges, under, tone, rr, disc, clipped, bare, drawKey, keyWidth } from './style.js';
 import { drawText, textWidth } from './letters.js';
-export const tone = (c, k) => { const n = parseInt(String(c).slice(1), 16) || 0, f = (v) => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, '0')).join(''); };
-const under = (g, shape) => { g.save(); g.translate(2, 3); fill(g, C.shade, shape); g.restore(); };
+export { tone } from './style.js';
 const arc = (g, x, y, r, part, color, w) => { if (part <= 0) return; g.strokeStyle = color; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, part)); g.stroke(); };
 const stitches = (g, path, color) => { g.save(); g.strokeStyle = color; g.lineWidth = 1.5; g.setLineDash([3, 3]); g.beginPath(); path(g); g.stroke(); g.restore(); };
-const wool = (g, x, y, w, h, on) => { const r = h / 2; under(g, rr(x, y, w, h, r)); fill(g, on ? C.goldDark : C.tealDark, rr(x, y, w, h, r)); fill(g, on ? C.goldMid : C.teal, rr(x, y, w, h - 3, r)); };
+const wool = (g, x, y, w, h, on) => { const r = h / 2; under(g, rr(x, y, w, h, r)); fill(g, on ? C.goldDark : C.tealDark, rr(x, y, w, h, r)); face(g, on ? C.goldMid : C.teal, rr(x, y, w, h - 3, r), 'knit'); };
 // a strand with a white rim: how much is left, and hatched at its end what the next spell takes
 export function bar(g, x, y, w, h, part, color, cost = 0) {
-  const r = h / 2, inner = rr(x + 2, y + 2, w - 4, h - 4, r); under(g, rr(x, y, w, h, r)); fill(g, C.white, rr(x, y, w, h, r)); fill(g, '#3a3560', inner); if (part <= 0) return; const W = w - 4, full = Math.max(3, Math.round(W * part)), a = x + 2;
+  const r = h / 2, inner = rr(x + 2, y + 2, w - 4, h - 4, r); under(g, rr(x, y, w, h, r)); face(g, C.white, rr(x, y, w, h, r)); sunk(g, '#4a4270', inner); if (part <= 0) return; const W = w - 4, full = Math.max(3, Math.round(W * part)), a = x + 2;
   clipped(g, inner, () => {
-    fill(g, tone(color, -0.25), (c) => c.rect(a, y, full, h)); fill(g, color, (c) => c.rect(a, y, full, h - 4));
+    fill(g, tone(color, -0.25), (c) => c.rect(a, y, full, h)); face(g, color, (c) => c.rect(a, y + 2, full, h - 5), '', { low: 0, rim: false });
     if (cost > 0) { const cw = Math.max(4, Math.round(W * cost)), from = a + Math.max(0, full - cw); clipped(g, (c) => c.rect(from, y, Math.min(cw, full), h), () => { fill(g, tone(color, 0.55), (c) => c.rect(from, y, cw, h)); g.strokeStyle = tone(color, -0.45); g.lineWidth = 2; g.beginPath(); for (let i = -h; i < cw + h; i += 5) { g.moveTo(from + i, y + h); g.lineTo(from + i + h, y); } g.stroke(); }); }
   });
 }
@@ -19,21 +18,21 @@ export function bar(g, x, y, w, h, part, color, cost = 0) {
 // ---- a power for a while: a round patch; the time runs out around its rim. o = { color, left 0..1 (-1: no end), secs, blink }
 export const patchSize = (o) => ({ w: 42, h: o.secs ? 54 : 44 });
 export function patch(g, o, paint) {
-  const x = 20, y = 20; under(g, disc(x, y, 18)); fill(g, tone(o.color, -0.45), disc(x, y, 18)); fill(g, C.cream, disc(x, y, 18)); if (o.left >= 0) { fill(g, tone(o.color, -0.45), disc(x, y, 18)); arc(g, x, y, 16.2, o.left, o.blink ? C.red : C.cream, 3.6); }
-  fill(g, tone(o.color, -0.25), disc(x, y + 0.5, 14)); fill(g, o.color, disc(x, y - 0.5, 13.5)); stitches(g, disc(x, y, 11.2), tone(o.color, 0.45)); paint(g, x, y);
-  if (o.secs) { const w = Math.max(22, textWidth(o.secs) + 12); fill(g, C.tealDark, rr(x - w / 2, 33, w, 18, 9)); fill(g, o.blink ? C.red : C.teal, rr(x - w / 2, 33, w, 16, 8)); drawText(g, o.secs, x, 34, { align: 'center', color: C.white }); }
+  const x = 20, y = 20; under(g, disc(x, y, 18)); fill(g, tone(o.color, -0.45), disc(x, y, 18)); face(g, C.cream, disc(x, y, 18)); if (o.left >= 0) { fill(g, tone(o.color, -0.45), disc(x, y, 18)); arc(g, x, y, 16.2, o.left, o.blink ? C.red : C.cream, 3.6); }
+  fill(g, tone(o.color, -0.25), disc(x, y + 0.5, 14)); face(g, o.color, disc(x, y - 0.5, 13.5), 'knit'); stitches(g, disc(x, y, 11.2), tone(o.color, 0.45)); paint(g, x, y);
+  if (o.secs) { const w = Math.max(22, textWidth(o.secs) + 12); fill(g, C.tealDark, rr(x - w / 2, 33, w, 18, 9)); face(g, o.blink ? C.red : C.teal, rr(x - w / 2, 33, w, 16, 8)); drawText(g, o.secs, x, 34, { align: 'center', color: C.white }); }
 }
 // ---- stamina, fuel, throwing: a picture and a strand. o = { label (only when the picture does not say what it is), color, part 0..1, pips: [n, max] or null, warn }
 const TRACK = 92; export const meterSize = (o) => ({ w: Math.ceil(TRACK + (o.label ? textWidth(o.label) + 8 : 0) + 28), h: 27 });
 export function meter(g, o, paint) {
-  under(g, disc(13, 12, 11.5)); fill(g, C.white, disc(13, 12, 11.5)); paint(g, 13, 12);
-  if (o.pips) { const [n, max] = o.pips, s = Math.min(15, TRACK / max); under(g, rr(22, 6, max * s + 4, 13, 4)); fill(g, C.white, rr(22, 6, max * s + 4, 13, 4)); for (let i = 0; i < max; i++) fill(g, i < n ? o.color : '#3a3560', rr(25 + i * s, 8, s - 2, 9, 2)); }
+  under(g, disc(13, 12, 11.5)); face(g, C.white, disc(13, 12, 11.5)); paint(g, 13, 12);
+  if (o.pips) { const [n, max] = o.pips, s = Math.min(15, TRACK / max); under(g, rr(22, 6, max * s + 4, 13, 4)); face(g, C.white, rr(22, 6, max * s + 4, 13, 4)); for (let i = 0; i < max; i++) (i < n ? face : sunk)(g, i < n ? o.color : '#4a4270', rr(25 + i * s, 8, s - 2, 9, 2)); }
   else bar(g, 22, 6, TRACK, 13, o.part, o.warn ? C.red : o.color); if (o.label) bare(g, o.label, 22 + TRACK + 6, 5);
 }
 // ---- breath: a bubble that empties; the last seconds are counted
 export const AIR = { w: 40, h: 42 };
 export function air(g, part, secs) {
-  const x = 19, y = 19, low = !!secs; under(g, disc(x, y, 17)); fill(g, low ? C.redDark : C.blueDark, disc(x, y, 17)); arc(g, x, y, 14.5, part, C.cream, 4); fill(g, low ? C.red : C.blue, disc(x, y, 11));
+  const x = 19, y = 19, low = !!secs; under(g, disc(x, y, 17)); fill(g, low ? C.redDark : C.blueDark, disc(x, y, 17)); arc(g, x, y, 14.5, part, C.cream, 4); face(g, low ? C.red : C.blue, disc(x, y, 11));
   if (low) drawText(g, secs, x, y - 8, { size: 1.15, weight: 3.4, color: C.white, align: 'center' }); else { fill(g, '#b7ecff', disc(x, y, 8.5)); fill(g, C.blue, disc(x + 1.5, y + 1.5, 7.5)); fill(g, C.white, disc(x - 3.5, y - 3.5, 2.5)); }
 }
 // ---- the gear in hand, with nothing behind it: big, and whatever else he carries small beside it. o = { ammo, more, out, part (reload or charge, -1: none), color, n: how many small ones, small (narrow screens) }
@@ -56,15 +55,15 @@ export function spells(g, o) {
   if (cards) {
     o.cards.forEach((c, i) => {
       const x = Math.round(mid - cards / 2) + i * (CARD + STEP) + (c.shake || 0), Y = y + 5, col = c.poor ? '#a9a19d' : c.color, ringed = c.armed ? C.gold : c.last ? C.white : null; under(g, rr(x, Y, CARD, CARD, 7));
-      fill(g, tone(col, -0.35), rr(x, Y, CARD, CARD, 7)); fill(g, c.flash ? C.cream : col, rr(x, Y, CARD, CARD - 3, 7)); if (!ringed) stitches(g, rr(x + 3, Y + 3, CARD - 6, CARD - 8, 5), tone(col, 0.5));
+      fill(g, tone(col, -0.35), rr(x, Y, CARD, CARD, 7)); face(g, c.flash ? C.cream : col, rr(x, Y, CARD, CARD - 3, 7), 'knit'); if (!ringed) stitches(g, rr(x + 3, Y + 3, CARD - 6, CARD - 8, 5), tone(col, 0.5));
       const cx = x + CARD / 2, big = CARD > 30 ? 1.5 : 1.2, gy = Y + CARD / 2 - 7 * big; drawText(g, c.glyph, cx, gy + 1, { size: big, weight: 3.4, align: 'center', color: tone(col, -0.45) }); drawText(g, c.glyph, cx, gy - 1, { size: big, weight: 3.4, align: 'center', color: C.white });
       if (c.cool > 0) clipped(g, rr(x, Y, CARD, CARD, 7), () => { g.fillStyle = '#24305aa8'; g.fillRect(x, Y, CARD, Math.round(CARD * c.cool)); }); if (c.wait) drawText(g, c.wait, cx, Y + CARD / 2 - 9, { size: 1.3, weight: 3.4, align: 'center', color: C.white });
       if (ringed) { g.strokeStyle = ringed; g.lineWidth = c.armed ? 4 : 2.5; g.beginPath(); rr(x + 0.5, Y + 0.5, CARD - 1, CARD - 1, 7)(g); g.stroke(); }
-      if (c.level > 1) for (let k = 0; k < c.level; k++) fill(g, C.gold, disc(cx - (c.level - 1) * 4 + k * 8, Y + CARD - 5, 2.6)); fill(g, C.tealDark, disc(x + 3, Y + 4, 7.5)); fill(g, C.cream, disc(x + 3, Y + 3, 7.5)); drawText(g, c.key, x + 3, Y - 3, { size: 0.85, align: 'center', color: C.ink });
+      if (c.level > 1) for (let k = 0; k < c.level; k++) fill(g, C.gold, disc(cx - (c.level - 1) * 4 + k * 8, Y + CARD - 5, 2.6)); fill(g, C.tealDark, disc(x + 3, Y + 4, 7.5)); face(g, C.cream, disc(x + 3, Y + 3, 7.5)); drawText(g, c.key, x + 3, Y - 3, { size: 0.85, align: 'center', color: C.ink });
     }); y += CARD + 9;
   }
   if (!o.free) bar(g, Math.round(mid - W / 2), y, W, 10, o.mana, o.dry ? C.red : C.blue, o.cost);
 }
 // ---- the wardrobe: a patch with the shirt and its key beside it
 export const chipSize = (key) => ({ w: 40 + (key ? keyWidth(key) + 10 : 0), h: 42 });
-export function chip(g, key, paint) { const { w } = chipSize(key); if (key) { wool(g, 1, 6, w - 20, 27); drawKey(g, key, 8, 9, { face: C.cream, edge: C.creamDark, color: C.ink }); } under(g, disc(w - 21, 19, 17)); fill(g, C.redDark, disc(w - 21, 20, 17)); fill(g, C.red, disc(w - 21, 18.5, 17)); fill(g, C.cream, disc(w - 21, 18.5, 13.5)); paint(g, w - 21, 18.5); }
+export function chip(g, key, paint) { const { w } = chipSize(key); if (key) { wool(g, 1, 6, w - 20, 27); drawKey(g, key, 8, 9, { face: C.cream, edge: C.creamDark, color: C.ink }); } under(g, disc(w - 21, 19, 17)); fill(g, C.redDark, disc(w - 21, 20, 17)); face(g, C.red, disc(w - 21, 18.5, 17), 'knit'); fill(g, C.cream, disc(w - 21, 18.5, 13.5)); paint(g, w - 21, 18.5); }

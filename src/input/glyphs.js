@@ -128,7 +128,9 @@ export function shiftInfo(a, b, o = {}, o2 = o) {
 // Adjacent orbit directions represent distinct keys, but a single mouse or stick.
 // Resolve at display time so rebinding never changes the stored sign or dialogue.
 export function compactLookTokens(template, o = {}) {
-  const text = String(template ?? '');
+  let text = String(template ?? '');
+  // "{menuUp}{menuDown}" is one d-pad on a controller, not two
+  if (text.includes('}{') && (o.family || getFamily()) === 'pad') text = text.replace(/(?:\{(?:\w+:)?\w+\}){2,}/g, (group) => { let last = null; return group.replace(/\{(?:(\w+):)?(\w+)\}/g, (m, ctx, a) => { const g = glyphInfo(a, { ...o, context: ctx || o.context || 'foot' }), l = g.kind === 'pad' ? g.label : null, same = l && l === last; last = l; return same ? '' : m; }); });
   if (!text.includes('{look')) return text;
   return text.replace(/\{look(?:Left|Right|Up|Down)\}(?:[ \t]+\{look(?:Left|Right|Up|Down)\})+/g, group => {
     const first = group.split(/\s/)[0];

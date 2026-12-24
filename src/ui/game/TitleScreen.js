@@ -5,15 +5,12 @@
 import { mountScreen, navLoop, logoHTML, particlesHTML, esc, uiSound, listNav, addCss, hasDom, INERT, hex } from './common.js';
 
 const CSS = `
-.tbg.title{display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#0b062055 0,transparent 35%,transparent 60%,#0b0620b0 100%)}
-.tbg.title .lg{margin-top:-6vh;animation:tbgBob 4s ease-in-out 1.6s infinite;filter:drop-shadow(0 10px 18px #0006)}
-.tbg.title .sub{margin-top:18px;font:900 clamp(15px,1.7vw,22px) var(--font,system-ui);color:#fff;letter-spacing:.04em;text-shadow:0 2px 0 #0008;opacity:0;animation:tbgFade .6s ease 1.1s both}
-.tbg.title .press{margin-top:9vh;font:900 clamp(18px,2vw,26px) var(--font,system-ui);color:#fff;text-shadow:0 3px 0 #0008,0 0 18px #fff6;animation:tbgFade .5s ease 1.4s both,tbgPulse 1.4s ease-in-out 1.9s infinite;letter-spacing:.06em}
-.tbg.title .menu{margin-top:6vh;animation:tbgPop .45s cubic-bezier(.2,1.4,.4,1) backwards}
-.tbg.title .foot{position:absolute;left:18px;bottom:14px;font:800 12px var(--font,system-ui);color:#ffffffa0;text-shadow:0 1px 0 #0008}
-.tbg.title .flash{position:absolute;inset:0;background:#fff;pointer-events:none;opacity:0}
-.tbg.title .flash.go{animation:tbgFlash .45s ease-out}
-@keyframes tbgFlash{0%{opacity:.75}100%{opacity:0}}
+.tbg.title{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8u}
+.tbg.title .sub{padding:6u 28u 9u 16u;font-size:16u;--hh:ribbon var(--acc2)}
+.tbg.title .slot{min-height:150u;padding-top:22u;display:flex;justify-content:center;align-items:flex-start}
+.tbg.title .press{padding:10u 24u 14u;font-size:20u;color:#5b3a2b;--hh:patch gold stars 14;animation:tbgBob 1.6s ease-in-out infinite}
+.tbg.title .menu{animation:tbgPop .25s ease-out backwards}
+.tbg.title .foot{position:absolute;left:10u;bottom:8u;font-size:13u;--hh-text:bare}
 `;
 
 export function openTitleScreen(o = {}) {
@@ -22,10 +19,10 @@ export function openTitleScreen(o = {}) {
   const g = o.game || {}; const ts = g.titleScreen || {};
   const el = mountScreen('title');
   const sub = ts.sub || (g.author ? `A Toybox game by ${g.author}` : 'A Toybox game');
-  el.innerHTML = `${particlesHTML(ts.particles, ts.particles === 'stars' ? 38 : 28)}<div class="vig"></div>
+  el.innerHTML = `${particlesHTML(ts.particles, ts.particles === 'stars' ? 38 : 28)}
     <div class="lg">${logoHTML(ts, ts.logo || g.title)}</div><div class="sub">${esc(sub)}</div>
-    <div class="slot"></div><div class="foot">Made with Toybox</div><div class="flash"></div>`;
-  el.style.setProperty('--acc', hex(ts.color, '#ffc61a'));
+    <div class="slot"></div><div class="foot">Made with Toybox</div>`;
+  el.style.setProperty('--acc2', hex(ts.color2, '#ff5a7a'));
   const slot = el.querySelector('.slot');
   const items = [];
   if (o.canContinue && o.onContinue) items.push({ id: 'continue', label: 'Continue' });
@@ -42,7 +39,7 @@ export function openTitleScreen(o = {}) {
     });
   };
   const paint = () => slot.querySelectorAll('.mi').forEach((b, i) => b.classList.toggle('sel', i === sel));
-  const toMenu = () => { state = 'menu'; uiSound('powerup', 1.15, 0.8); const f = el.querySelector('.flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); render(); };
+  const toMenu = () => { state = 'menu'; uiSound('powerup', 1.15, 0.8); render(); };
   const choose = () => {
     const it = items[sel]; if (!it || closed) return;
     uiSound(it.id === 'quit' ? 'ui' : 'coin', 1.1);
