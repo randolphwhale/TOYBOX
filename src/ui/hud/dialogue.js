@@ -116,7 +116,7 @@ export class DialogueHud {
       const pp = ctx.player?.pos;
       for (const e of hub.inter) {
         if (e.alive === false || !e.pos || e._act === 2 || e.inactive) continue;
-        const near = hub.near === e && !hub.panel; if (hub.panel && hub.panel.owner === e) continue;
+        const near = hub.near === e && !hub.panel; if (hub.panel && (hub.panel.owner === e || hub.panel.kind === 'dialogue')) continue; // nobody talks over a conversation
         const feel = !e.bubble && EMOTE[e.emoteKind] ? e.emoteKind : '', word = !e.bubble && !feel && near ? wordOf(e) : ''; if (!e.bubble && !feel && !word) continue;
         const d = pp ? Math.sqrt(e.pos.distanceToSquared(pp)) : 8; if (d > 30 || !this._over(e, e.bubbleY ?? 2, cam)) continue;
         if (word) n = this._flag(n, word); else if (feel) n = this._note(n, 'emote ' + feel, EMOTE[feel], { big: true, color: EMOTE_INK[feel] || C.ink }); else n = this._note(n, 'say', d > FAR ? '...' : e.bubble);

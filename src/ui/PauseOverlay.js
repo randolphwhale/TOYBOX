@@ -219,7 +219,7 @@ export class PauseOverlay {
   _plan(G) {
     const moves = this.page === 'moves', rows = this.navRows, n = rows.length, two = rows.some((r) => r.length > 1), list = moves ? Math.ceil(this.moves.length / 2) * 23 + 8 : 0;
     const colW = two ? 212 : moves ? 476 : 214, w = two ? colW * 2 + 12 : colW, small = n > 5 || moves, hat = small ? 44 : 60, top = hat + 38, pitch = moves ? 32 : Math.max(26, Math.min(38, Math.floor((G.H - top - 44) / n)));
-    const height = 26 + list + n * pitch + 6, total = top + height + 12, k = Math.min(1, G.H / total), x = Math.round((G.W / k - w) / 2), y = Math.round(Math.max(0, (G.H / k - total) / 2)) + top;
+    const height = 26 + list + n * pitch + 6, total = top + height + 12, k = Math.min(1, G.H / total, G.W / (w + 34)), x = Math.round((G.W / k - w) / 2), y = Math.round(Math.max(0, (G.H / k - total) / 2)) + top;
     return { moves, rows, two, list, colW, w, hat, pitch, height, k, x, y, size: pitch >= 34 && !two ? 1.3 : pitch >= 30 ? 1.2 : 1.1, at: (r, c) => ({ x: x + c * (colW + 12), y: y + 24 + list + r * pitch }) };
   }
   paint() {

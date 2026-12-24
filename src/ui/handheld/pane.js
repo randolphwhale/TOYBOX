@@ -8,7 +8,7 @@
 //   snap(px, offset, hud)                      a CSS position moved onto the picture's own pixels
 // One unit is one picture pixel at the Fine setting. The interface is laid out for about 640 x 360 units and always gets at least
 // MIN_W x MIN_H: in a small window, or with the chunkier pixel settings, it keeps smaller pixels than the picture and stays readable.
-export const MIN_W = 480, MIN_H = 288, CONSOLE_H = 360;
+export const MIN_W = 440, MIN_H = 288, CONSOLE_H = 360, CONSOLE_W = 560;
 export const picture = { source: null };
 const cache = [{}, {}];
 function hudScale() { const d = globalThis.document?.documentElement; return d?.dataset?.tbHudScale != null ? parseFloat(d.style.getPropertyValue('--tb-hud-scale')) || 1 : 1; }
@@ -16,9 +16,9 @@ export function grid(hud = false) {
   const win = globalThis.window, cssW = win?.innerWidth || 1280, cssH = win?.innerHeight || 720, z = hud ? hudScale() : 1, slot = cache[hud ? 1 : 0];
   const s = picture.source?.() || { w: cssW, h: cssH, size: 0 }, key = s.w + 'x' + s.h + '@' + s.size + '/' + cssW + '*' + z; if (key === slot.key) return slot;
   const ratio = s.w / cssW || 1; let size = s.size, K = 1;
-  if (size) while (size > 1 && (s.h / size < MIN_H || s.w / size < MIN_W)) size--; else { size = 1; K = Math.min(s.h / CONSOLE_H, s.w / (MIN_W + 80)); }
-  K *= z; const px = size / ratio / z, over = (n) => (Math.ceil(n / size) * size - n) / 2 / ratio / z;
-  return Object.assign(slot, { key, K, px, u: K * px, W: Math.ceil(s.w / size) / K, H: Math.ceil(s.h / size) / K, ox: -over(s.w) || 0, oy: -over(s.h) || 0, sharp: !!s.size });
+  if (size) while (size > 1 && (s.h / size < MIN_H || s.w / size < MIN_W)) size--; else { size = 1; K = Math.min(s.h / CONSOLE_H, s.w / CONSOLE_W); }
+  K *= z; const px = size / ratio / z, over = (n, f) => f((Math.ceil(n / size) * size - n) / 2) / ratio / z; // whole screen pixels, rounded the way the enlarged picture falls
+  return Object.assign(slot, { key, K, px, u: K * px, W: Math.ceil(s.w / size) / K, H: Math.ceil(s.h / size) / K, ox: -over(s.w, Math.ceil) || 0, oy: -over(s.h, Math.floor) || 0, sharp: !!s.size });
 }
 export const snap = (v, o = 0, hud = false) => { const { px } = grid(hud); return o + Math.round((v - o) / px) * px; };
 export class Pane {
