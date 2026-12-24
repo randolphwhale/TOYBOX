@@ -39,7 +39,7 @@ export function areaSection(ed, level, sec) {
   const note = (t) => h('p', { class: 'tb-row-note', style: { margin: '0 0 6px', maxWidth: 'none', textAlign: 'left' } }, t);
   if (!followsLevel(level)) return sec('This area', note('This area was made before areas could follow their level, so it has its own copy of every setting.'),
     h('button', { class: 'tb-act', style: { width: '100%' }, onclick: () => ed.setSettings({ inherit: 'level' }, 'Follow the level') }, 'Follow the level where nothing is set'));
-  const keys = Object.keys(level.settings).filter((k) => k !== 'inherit' && k !== 'furniture' && !PLACE.has(k) && setHere(level, k)), ext = Object.keys(EXT).filter((k) => level.ext?.[k] && Object.keys(level.ext[k]).length);
+  const keys = Object.keys(level.settings).filter((k) => k !== 'inherit' && k !== 'furniture' && k !== 'pieces' && !PLACE.has(k) && setHere(level, k)), ext = Object.keys(EXT).filter((k) => level.ext?.[k] && Object.keys(level.ext[k]).length);
   const chip = (label, back) => h('span', { class: 'tb-loadchip' }, label, h('button', { 'aria-label': label + ': back to the level\u2019s setting', 'data-tip': 'Back to the level\u2019s setting', html: icon('close', 12), onclick: back }));
   return sec('This area', note(keys.length + ext.length ? 'Everything else is the same as the level. Changed in this area:' : 'Every setting is the same as the level until you change it here. Goals and the Death Zone belong to the area itself.'),
     keys.length + ext.length ? h('div', { class: 'tb-loadchips' }, keys.map((k) => chip(nameOf(k), () => clearHere(ed, [k], nameOf(k) + ': same as level'))), ext.map((k) => chip(EXT[k], () => clearHere(ed, [], EXT[k] + ': same as level', [k])))) : null);
