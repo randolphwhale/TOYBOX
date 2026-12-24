@@ -64,7 +64,7 @@ export default {
   // the large paper lifts in a small breeze, twice, then lies still
   animate(g, t) { const n = g.getObjectByName('note'); if (n) breeze(n, t); },
   variants: [],
-  palette: [{ key: 'roof', label: 'Roof', design: '#dc4331' }, { key: 'timber', label: 'Posts', design: '#8a5230' }, { key: 'board', label: 'Boards', design: '#dea75f' }, { key: 'cork', label: 'Cork', design: '#d09a5c' }],
+  palette: [{ key: 'roof', label: 'Roof', design: '#dc4331' }, { key: 'timber', label: 'Posts', design: '#8a5230' }, { key: 'board', label: 'Boards', design: '#dea75f' }],
   hitbox: [
     ...[-1, 1].map((s) => ({ type: 'box', size: [0.21, 1.6, 0.21], pos: [s * PX, 0, 0], note: 'post' })),
     { type: 'box', size: [W, 1.45, 0.18], pos: [0, 0.475, 0], note: 'cork, sill and gable' },

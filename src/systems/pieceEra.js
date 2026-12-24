@@ -21,7 +21,7 @@ export const SPLITS = [
   { v: 2, from: 'gear_base_wooden_sword', to: 'gear_wooden_sword', look: ['blade', 'handle'], gear: { from: 'base_wooden_sword', to: 'wooden_sword' } },
   { v: 3, from: 'gravity_planet', to: 'gravity_planetoid', look: ['grass'], drop: ['spots', 'spotSize', 'style'] },
   { v: 4, from: 'ground_slab', to: 'terrain_block', look: ['grass', 'earth'], sure: (p) => ['sides', 'grass', 'join'].some((k) => own(p, k)) },
-  { v: 5, from: 'home_noticeboard', to: 'village_noticeboard', look: ['roof', 'timber', 'cork'] },
+  { v: 5, from: 'home_noticeboard', to: 'village_noticeboard', look: ['roof', 'timber', 'board'] },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;

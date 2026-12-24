@@ -1,7 +1,7 @@
 import lectern from '../../../successor/models/world/home_f_base_lectern.js';
-import noticeboard from '../../../successor/models/world/home_noticeboard.js';
+import noticeboard, { COLOURS as noticeboardColours } from '../../../successor/models/world/home_noticeboard.js';
 import { template } from '../../../gfx/modelTemplate.js';
-import { pickedColour } from '../../../gfx/paletteShades.js';
+import { pickedColour, shadeOf } from '../../../gfx/paletteShades.js';
 import { booksOf, isReadable } from '../../../systems/books.js';
 import { NOTICEBOARD_PALETTE } from '../../../systems/noticeboard.js';
 import { lecternBook, lecternWood } from '../../../systems/lectern.js';
@@ -13,5 +13,6 @@ export function lecternMesh(variant, props) {
 }
 export function noticeboardMesh(part) {
   const picked = part.props?.$look?.palette || {}, c = Object.fromEntries(NOTICEBOARD_PALETTE.map(({ key }) => [key, picked[key] && pickedColour(picked[key])]).filter(([, v]) => v));
+  if (c.board) c.cork = shadeOf(noticeboardColours.cork, noticeboardColours.board, picked.board);
   return template('noticeboard' + JSON.stringify(c), () => noticeboard.build(c)).clone();
 }
