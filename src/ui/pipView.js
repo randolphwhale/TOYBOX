@@ -4,7 +4,7 @@
 //     view.wear(wear, gear)   dress him; gear = weapon ids, the first goes in his hand and a back item on his back
 //     view.hop()  view.turn(yaw)  view.stop()
 //   picture(canvas2d, wear, slot)   draws a piece of clothing on him, close up (slot null = all of him, with gear). Drawn later, a few per
-//                                   frame, and remembered
+//                                   frame, and remembered. Until then a soft round spot stands in for it
 import * as THREE from 'three';
 import { kit } from '../gfx/meshkit.js';
 import { PlayerModel } from '../play/PlayerModel.js';
@@ -49,7 +49,7 @@ export function pipView(canvas, { from = null, yaw = 0.35 } = {}) {
 
 // ---- pictures: one hidden renderer and one Pip for all of them
 const N = 168, SHOTS = { hat: [1.66, 1.75, 0.45], face: [1.45, 1.45, 0.25], neck: [1.02, 1.5, 0.35], top: [0.86, 1.95, 0.4], back: [0.95, 2.1, Math.PI + 0.6], hands: [0.78, 1.8, 0.5], bottom: [0.52, 1.6, 0.4], shoes: [0.16, 1.25, 0.6], all: [1.05, 2.75, 0.4] };
-const done = new Map(), queue = []; let booth = null, tick = 0;
+const done = new Map(), queue = []; let booth = null, tick = 0, css = null;
 function shoot({ key, wear, slot, gear }) {
   if (!booth) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(N, N, false); const scene = lit(), model = new PlayerModel(kit, {}); scene.add(model.root); booth = { r, scene, model, cam: new THREE.PerspectiveCamera(20, 1, 0.1, 30), held: [] }; }
   const { r, scene, model, cam, held } = booth, [y, size, yaw] = SHOTS[slot || 'all'], p = still(); p.yaw = yaw;
@@ -57,10 +57,11 @@ function shoot({ key, wear, slot, gear }) {
   const d = size / 2 / Math.tan(cam.fov * Math.PI / 360); cam.position.set(0, y + d * 0.12, d); cam.lookAt(0, y, 0); r.render(scene, cam);
   const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').drawImage(r.domElement, 0, 0); done.set(key, c); return c;
 }
-const paint = (to, c) => { const g = to.getContext('2d'); g.clearRect(0, 0, to.width, to.height); g.drawImage(c, 0, 0, to.width, to.height); };
+const paint = (to, c) => { delete to.dataset.wait; const g = to.getContext('2d'); g.clearRect(0, 0, to.width, to.height); g.drawImage(c, 0, 0, to.width, to.height); };
 export function picture(to, wear, slot = null, gear = null) {
   to.width = to.height = N; const key = JSON.stringify([wear, slot, gear]); if (done.has(key)) { paint(to, done.get(key)); return to; }
-  queue.push({ to, key, wear, slot, gear });
+  to.dataset.wait = ''; if (!css) { css = document.createElement('style'); css.textContent = 'canvas[data-wait]{background:radial-gradient(circle at 50% 54%,rgba(120,130,160,.22) 0 27%,transparent 28%);animation:pipWait 1s ease-in-out infinite alternate}@keyframes pipWait{to{opacity:.45}}'; document.head.append(css); }
+  queue[to.closest?.('.on') ? 'unshift' : 'push']({ to, key, wear, slot, gear }); // what is chosen is drawn first
   const work = () => {
     tick = 0; const t = performance.now();
     while (queue.length && performance.now() - t < 9) { const q = queue.shift(); if (!q.to.isConnected) continue; try { paint(q.to, done.get(q.key) || shoot(q)); } catch (e) { console.error('[picture]', e); } }
