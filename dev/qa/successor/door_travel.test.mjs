@@ -12,7 +12,7 @@ const ev = (f, ...a) => pg.evaluate(f, ...a), shot = (n) => (shots ? pg.screensh
 const st = () => ev(() => ({ mode: app.mode, world: !!app.world, name: app.world?.level?.name || '', t: app.world?.ctx.time || 0, trip: !!app.trip, busy: !!(app._travelling || app._travelWait) }));
 const until = async (f, ms = 40000) => { const t = Date.now(); let s; do { s = await st(); if (f(s)) return s; await sleep(80); } while (Date.now() - t < ms); return s; };
 const P = (id, type, pos, props = {}, scale = [1, 1, 1]) => ({ id, type, pos, rot: 0, yaw: 0, scale, props });
-const level = (name, ...parts) => ({ version: 1, name, settings: { sky: 'day', killY: -30 }, parts: [P('g', 'ground_slab', [0, 0, 0], {}, [12, 1, 12]), P('st', 'start', [0, 1, 0]), ...parts] });
+const level = (name, ...parts) => ({ version: 1, name, settings: { sky: 'day', killY: -30 }, parts: [P('g', 'terrain_block', [0, 0, 0], {}, [12, 1, 12]), P('st', 'start', [0, 1, 0]), ...parts] });
 const play = async (l) => { await ev((l) => { app.editor.ui.modal?.close?.(); app.editor.replaceLevel(l, 'door test'); document.activeElement?.blur?.(); }, l); await K.press('p'); return until((s) => s.mode === 'play' && s.t > 0.5); };
 // walk Lad into the door from `side` (the portal box opens towards +z only)
 const walkIn = async (id, side) => {

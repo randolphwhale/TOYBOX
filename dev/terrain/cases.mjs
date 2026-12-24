@@ -1,6 +1,6 @@
 // The combinations sheet.mjs draws and terrainLooks.test.mjs checks.
 let n = 0;
-const block = (w, h, d, props = {}, pos = [0, 0, 0]) => ({ id: 'b' + n++, type: 'ground_slab', pos, yaw: 0, rot: 0, scale: [w / 8, h, d / 8], props });
+const block = (w, h, d, props = {}, pos = [0, 0, 0]) => ({ id: 'b' + n++, type: 'terrain_block', pos, yaw: 0, rot: 0, scale: [w / 8, h, d / 8], props });
 const round = (type, k, props = {}) => ({ id: 'r' + n++, type, pos: [0, 0, 0], yaw: 0, rot: 0, scale: [].concat(k).length === 3 ? k : [k, k, k], props });
 export const LOOKS = [['Stepped', 'v2'], ['Strata', 'v1']], ALL = ['top', 'bottom', 'front', 'back', 'right', 'left'];
 export const COVERAGE = [['no grass', []], ['top only', ['top']], ['all six', ALL], ['all but the bottom', ALL.filter((f) => f !== 'bottom')], ['top and front', ['top', 'front']], ['front only', ['front']], ['bottom only', ['bottom']], ['top and bottom', ['top', 'bottom']], ['four sides, bare top', ALL.slice(2)]];

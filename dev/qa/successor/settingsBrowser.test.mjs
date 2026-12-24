@@ -13,7 +13,7 @@ const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); }
 const shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` });
 const ev = (f, a) => pg.evaluate(f, a);
 await ev(() => {
-  window.L = (o = {}) => ({ version: 1, name: o.name || 'T', settings: { sky: 'day', ...o.settings }, ext: o.ext || {}, parts: [['start', [0, 1.1, 0]], ['ground_slab', [0, 0, 0], {}, [6, 1, 6]], ...(o.parts || [])].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + (i + 1), type, pos, props, scale, rot: 0, yaw: 0 })) });
+  window.L = (o = {}) => ({ version: 1, name: o.name || 'T', settings: { sky: 'day', ...o.settings }, ext: o.ext || {}, parts: [['start', [0, 1.1, 0]], ['terrain_block', [0, 0, 0], {}, [6, 1, 6]], ...(o.parts || [])].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + (i + 1), type, pos, props, scale, rot: 0, yaw: 0 })) });
   window.solid = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0 && +getComputedStyle(e).opacity > 0.05);
   window.seen = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
 });

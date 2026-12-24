@@ -6,7 +6,7 @@ const { LessonRunner, STALL_S } = await import('../../../src/school/engine.js');
 let pass = 0, fail = 0;
 const ok = (n, c, d = '') => { c ? pass++ : fail++; process.stdout.write(`  ${c ? 'PASS' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}\n`); };
 const P = (id, type, pos, props = {}, scale = [1, 1, 1]) => ({ id, type, pos, rot: 0, yaw: 0, scale, props });
-const base = [P('s', 'start', [0, 0, 0]), P('g', 'ground_slab', [0, -1, 0], {}, [8, 1, 8])];
+const base = [P('s', 'start', [0, 0, 0]), P('g', 'terrain_block', [0, -1, 0], {}, [8, 1, 8])];
 const play = async (parts = []) => { const w = await makeWorld({ version: 1, name: 'long', settings: { killY: -40 }, parts: [...base, ...parts] }); setInput(w, stubInput()); for (let i = 0; i < 5; i++) w.update(1 / 60); return w; };
 const run = (w, s) => { for (let i = 0; i < s * 60; i++) w.update(1 / 60); };
 
