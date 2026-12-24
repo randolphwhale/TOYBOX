@@ -29,13 +29,14 @@ const check = async (what, least) => {
 };
 try {
   await ev(() => { app.store.load({ version: 1, name: 'T', settings: { sky: 'day' }, parts: [['start', [0, 1.1, 0]], ['terrain_block', [0, 0, 0], [5, 1, 5]], ['npc_meadow_baker', [-1.2, 1, 1.4], [1, 1, 1], { wander: 0 }]].map(([type, pos, scale = [1, 1, 1], props = {}], i) => ({ id: 'p' + i, type, pos, rot: 0, yaw: 0, scale, props })) }); app.enterPlay(); });
-  await until(() => app.mode === 'play' && !!app.world?.ctx._npcHub?.near); await ev(() => { app.world.ctx.game.coins = 47; }); await sleep(1500);
+  await until(() => app.mode === 'play' && !!app.world?.ctx._npcHub?.near); // a line he happens to call out would stand in the place of the prompt or the feeling, so the baker keeps quiet
+  await ev(() => { const e = app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); e.say = () => {}; e.bubble = null; app.world.ctx.game.coins = 47; }); await until(() => document.querySelector('.hud-count.coin')?.textContent === '47'); await sleep(1500);
   await test('hearts, coins and the flag over a neighbour are on the game\'s pixels', async () => {
     assert.equal((await check('play', 3)).find((d) => /hud-hearts/.test(d.of)).k, await ev(() => app._pixelSize()), 'the hearts have the picture\'s own resolution');
     assert.deepEqual(await ev(() => [document.querySelector('.hud-hearts').getAttribute('aria-label'), document.querySelector('.hud-count.coin').textContent, [...document.querySelectorAll('.hn-bubble.prompt')].map((b) => b.textContent)]), ['3 of 3 hearts', '47', ['Talk']]); await shot('play');
   });
   await test('losing and winning back a heart, and a "+N", redraw', async () => {
-    const look = () => ev(() => document.querySelector('.hud-hearts canvas').toDataURL()); const full = await look(); await ev(() => { app.world.ctx.game.hearts = 2; app.world.ctx.game.coins = 60; }); await sleep(200); assert.ok(await ev(() => app.hud.cCoin.gain === 13)); await sleep(1400); const two = await look(); assert.notEqual(two, full);
+    const look = () => ev(() => document.querySelector('.hud-hearts canvas').toDataURL()); const full = await look(); await ev(() => { app.world.ctx.game.hearts = 2; app.world.ctx.game.coins = 60; }); await sleep(200); assert.ok(await ev(() => app.hud.cCoin.gain === 13)); await until(() => document.querySelector('.hud-count.coin').textContent === '60'); await sleep(1400); const two = await look(); assert.notEqual(two, full);
     await ev(() => { app.world.ctx.game.hearts = 3; }); await sleep(1400); assert.equal(await look(), full); assert.equal(await ev(() => document.querySelector('.hud-count.coin').textContent), '60');
   });
   await test('the text box: words, answers by key and by mouse', async () => {
@@ -47,8 +48,8 @@ try {
     await ev(() => document.querySelectorAll('.hn-choice')[2].click()); await sleep(500); assert.deepEqual(await ev(() => got), [2]); await ev(() => app.world.ctx._npcHub.closePanel?.());
   });
   await test('a happy line smiles; only a loving one has the heart', async () => {
-    const mood = (m) => ev((x) => { const h = app.world.ctx._npcHub, e = h.npcs?.[0] || app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: 'Hello', emote: x }] }, e); const k = e.emoteKind; h.closePanel?.(); e.bubble = null; e.say = () => {}; return k; }, m); // a line he happens to call out would stand in the feeling's place, so he keeps quiet here
-    assert.equal(await mood('happy'), 'smile'); await sleep(500); assert.ok(await ev(() => !!document.querySelector('.hn-bubble.emote.smile'))); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000); await ev(() => { delete app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker').say; });
+    const mood = (m) => ev((x) => { const h = app.world.ctx._npcHub, e = h.npcs?.[0] || app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: 'Hello', emote: x }] }, e); const k = e.emoteKind; h.closePanel?.(); return k; }, m);
+    assert.equal(await mood('happy'), 'smile'); await sleep(500); assert.ok(await ev(() => !!document.querySelector('.hn-bubble.emote.smile'))); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000);
   });
   await test('text no letter of ours covers is still shown', async () => {
     await talk({ say: 'Où est Zoë? Привет 🍞 ñandú' }); await sleep(400); assert.ok(await ev(() => { const c = document.querySelector('.hn-dlg canvas'), g = c.getContext('2d'), k = c.width / 492; const d = g.getImageData(150 * k, 30 * k, 110 * k, 24 * k).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 140) dark++; return dark > 60; })); await ev(() => app.world.ctx._npcHub.closePanel?.());
