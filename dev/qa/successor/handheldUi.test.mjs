@@ -47,7 +47,7 @@ try {
     await ev(() => document.querySelectorAll('.hn-choice')[2].click()); await sleep(500); assert.deepEqual(await ev(() => got), [2]); await ev(() => app.world.ctx._npcHub.closePanel?.());
   });
   await test('a happy line smiles; only a loving one has the heart', async () => {
-    const mood = (m) => ev((x) => { const h = app.world.ctx._npcHub, e = h.npcs?.[0] || app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: 'Hello', emote: x }] }, e); const k = e.emoteKind; h.closePanel?.(); return k; }, m);
+    const mood = (m) => ev((x) => { const h = app.world.ctx._npcHub, e = h.npcs?.[0] || app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: 'Hello', emote: x }] }, e); const k = e.emoteKind; h.closePanel?.(); e.bubble = null; return k; }, m); // a line he happens to call out would stand in the feeling's place
     assert.equal(await mood('happy'), 'smile'); await sleep(500); assert.ok(await ev(() => !!document.querySelector('.hn-bubble.emote.smile'))); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000);
   });
   await test('text no letter of ours covers is still shown', async () => {
