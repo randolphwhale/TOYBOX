@@ -54,13 +54,13 @@ const tidy = (def, s) => {
   if (s.hint) o.hint = true;
   return !o.items.length && Object.keys(o).length === 1 && !def.inside?.old ? undefined : o; // an emptied Surprise Box says so, or its old contents would come back
 };
-export function edited(getDef, type, props, path, fn) {
-  const def = getDef(type), s = insideOf(def, props); if (!s) return props?.$inside;
+export function edited(getDef, type, props, path, fn, level) {
+  const def = getDef(type), s = insideOf(def, props, level); if (!s) return props?.$inside;
   s.items = structuredClone(s.items);
   if (!path.length) fn(s);
   else {
     const it = s.items[path[0]]; if (!it) return props?.$inside;
-    const v = edited(getDef, it.piece, it.props, path.slice(1), fn); it.props = { ...it.props };
+    const v = edited(getDef, it.piece, it.props, path.slice(1), fn, level); it.props = { ...it.props };
     if (v === undefined) delete it.props.$inside; else it.props.$inside = v;
   }
   return tidy(def, s);
@@ -83,9 +83,9 @@ function picker(c, holder, title, take) {
 
 // one holder: its slots, the settings of the open one, and how it gives them up
 function holder(el, c, type, props, path) {
-  const def = defOf(c, type), key = (i) => [...path, i].join('.'), name = path.length ? def.label : c.multi ? 'these pieces' : c.ed.nameOf(c.parts[0]);
-  const get = (id) => defOf(c, id), change = (fn, label) => c.set('$inside', (_, p) => edited(get, p.type, p.props, path, fn), label), live = (fn) => c.live('$inside', (_, p) => edited(get, p.type, p.props, path, fn));
-  const s = insideOf(def, props), mixed = !path.length && c.parts.some((p) => JSON.stringify(insideOf(defOf(c, p.type), p.props)?.items) !== JSON.stringify(s.items));
+  const def = defOf(c, type), level = c.ed.store.getLevel(), key = (i) => [...path, i].join('.'), name = path.length ? def.label : c.multi ? 'these pieces' : c.ed.nameOf(c.parts[0]);
+  const get = (id) => defOf(c, id), change = (fn, label) => c.set('$inside', (_, p) => edited(get, p.type, p.props, path, fn, level), label), live = (fn) => c.live('$inside', (_, p) => edited(get, p.type, p.props, path, fn, level));
+  const s = insideOf(def, props, level), mixed = !path.length && c.parts.some((p) => JSON.stringify(insideOf(defOf(c, p.type), p.props, c.ed.store.getLevel())?.items) !== JSON.stringify(s.items));
   const items = mixed ? [] : s.items, isOpen = (i) => open.id === c.parts[0].id && (open.path === key(i) || open.path.startsWith(key(i) + '.'));
   const add = (id) => {
     const d = get(id); if (!d) return;
@@ -143,9 +143,9 @@ function itemCard(c, it, i, { path, key, change, live, swap }) {
 export const insideSection = {
   id: 'inside', title: 'Inside', icon: 'inside', order: 5, first: true, color: '#ff8a3d', startsOpen: true,
   appliesTo: (c) => c.parts.every((p) => whenFor(defOf(c, p.type))),
-  isOn: (c) => c.parts.some((p) => insideOf(defOf(c, p.type), p.props)?.items.length),
+  isOn: (c) => c.parts.some((p) => insideOf(defOf(c, p.type), p.props, c.ed.store.getLevel())?.items.length),
   summary: (c) => {
-    const all = c.parts.map((p) => insideOf(defOf(c, p.type), p.props)?.items || []); if (all.some((x) => JSON.stringify(x) !== JSON.stringify(all[0]))) return 'Different things';
+    const all = c.parts.map((p) => insideOf(defOf(c, p.type), p.props, c.ed.store.getLevel())?.items || []); if (all.some((x) => JSON.stringify(x) !== JSON.stringify(all[0]))) return 'Different things';
     const [a, ...more] = all[0]; if (!a) return 'Nothing'; if (more.length) return `${all[0].length} different pieces`; const n = countOf(a); return (n > 1 ? n + ' × ' : '') + nameOf(c, a);
   },
   render(el, c) { style(); holder(el, c, c.parts[0].type, c.parts[0].props || {}, []); },

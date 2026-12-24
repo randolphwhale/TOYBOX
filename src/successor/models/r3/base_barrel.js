@@ -1,6 +1,6 @@
 // Barrel: the wooden crate's sibling. Twelve broad staves, a sunken head of three boards at each end, two flat iron hoops. One mesh, one painted texture, one draw call.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, TAU, clamp, mix } = K;
 const HALF = 0.47, H = HALF * 2, BELLY = 0.42, END = 0.345, STAVES = 12, SEG = STAVES * 2;   // half height, height, widest and end radius, staves, sides of the outline
 const Rof = (d) => BELLY - (BELLY - END) * Math.abs(d / HALF) ** 2.1;                       // radius at a distance d from the middle
@@ -117,7 +117,7 @@ const roll = (g, t) => rollPose(g.userData.model.rest().spin, REACH * Math.sin((
 const HOLD = V3(0, 0.7, 0.64), CUP = 0.62, GRIP = 0.44, PALM = 0.1, WRIST = 0.124;      // the middle of the barrel from his feet; how far below its back the mittens sit (radians); how far out; thickness of a mitten, palm to wrist
 const w0 = V3(), w1 = V3(), w2 = V3(), qb = new K.THREE.Quaternion(), mb = new K.THREE.Matrix4(), DOWN = V3(0, -1, 0);
 function hug(g, t) {
-  const { pip, box } = g.userData, J = pip.joints, D = pip.D, sc = pip.rig.root.scale.x, b = Math.sin(t * 2.1);
+  const { lad, box } = g.userData, J = lad.joints, D = lad.D, sc = lad.rig.root.scale.x, b = Math.sin(t * 2.1);
   const u = (t % 5.2) - 3.2, hitch = u > 0 && u < 0.7 ? Math.sin(u / 0.7 * TAU) * Math.sin(u / 0.7 * Math.PI) : 0;      // now and then he dips and hitches it up
   const dip = 0.8 + 0.3 * Math.max(0, hitch) + b * 0.02;
   const lean = -0.1 + b * 0.006, th = -0.62 * dip + 0.1, kn = 1.12 * dip, shin = D.hip - D.t1 - D.ankle;
@@ -128,13 +128,13 @@ function hug(g, t) {
     const arm = J['arm' + k], fore = J['fore' + k], hand = J['hand' + k]; arm.position.set(s * D.shX, D.shY - D.hip - 0.02, 0.07);      // shoulders forward
     const c = Math.cos(CUP), q = Math.sin(CUP), R = Rof(GRIP) + PALM; w1.set(-s * 0.1, -c, q).normalize();                              // the way the fingers point: down and under
     w0.set(s * GRIP, y - q * R, HOLD.z - c * R).addScaledVector(w1, -WRIST).applyMatrix4(g.matrixWorld);                              // the wrist
-    pip.root.updateMatrixWorld(true); arm.parent.worldToLocal(w0).sub(arm.position); const len = w0.length();
+    lad.root.updateMatrixWorld(true); arm.parent.worldToLocal(w0).sub(arm.position); const len = w0.length();
     fore.rotation.set(0, 0, 0); fore.position.y = -(len - D.a2); arm.quaternion.setFromUnitVectors(DOWN, w0.divideScalar(len));       // his sleeves give by 10 cm
     w1.negate(); w2.set(s, 0, 0).addScaledVector(w1, -s * w1.x).normalize(); mb.makeBasis(w0.crossVectors(w1, w2), w1, w2);             // thumb outwards, along the end
     arm.updateMatrixWorld(true); fore.getWorldQuaternion(qb).invert(); hand.quaternion.copy(qb.multiply(g.getWorldQuaternion(qa)).multiply(qa.setFromRotationMatrix(mb)));
   }
 }
-function buildCarried() { const g = new K.THREE.Group(), pip = makePip(), box = build(); g.add(pip.root, box); Object.assign(g.userData, { pip, box }); pip.pose(0, 'carry', 9); hug(g, 0); return g; }
+function buildCarried() { const g = new K.THREE.Group(), lad = makeLad(), box = build(); g.add(lad.root, box); Object.assign(g.userData, { lad, box }); lad.pose(0, 'carry', 9); hug(g, 0); return g; }
 
 // ---------- broken: the same twelve staves, two hoops and the three boards of the upper head, starting exactly where they sat. One bone each, one draw call
 const LOOP = 3.2, POP = 0.14, GONE = 1.9, BACK = 2.6, INNERR = END - WALL;
@@ -202,7 +202,7 @@ export default {
   views: [
     { label: 'On the ground', build, animate: idle, anims: ['idle'] },
     { label: 'Rolling', build: buildRolling, animate: roll, anims: ['roll'], hitbox: solid((h) => [0, BELLY, -h / 2], [Math.PI / 2, 0, 0]) },
-    { label: 'Carried', build: buildCarried, animate: (g, t, { dt = 1 / 60 } = {}) => { g.userData.pip.pose(t, 'carry', dt); hug(g, t); }, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }, ...solid((h) => [HOLD.x + h / 2, HOLD.y, HOLD.z], [0, 0, Math.PI / 2])] },
+    { label: 'Carried', build: buildCarried, animate: (g, t, { dt = 1 / 60 } = {}) => { g.userData.lad.pose(t, 'carry', dt); hug(g, t); }, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unchanged" }, ...solid((h) => [HOLD.x + h / 2, HOLD.y, HOLD.z], [0, 0, Math.PI / 2])] },
     { label: 'Broken', build: buildBroken, animate: animateBroken, anims: ['break'], hitbox: UPRIGHT.map((h) => ({ ...h, note: 'gone the moment it breaks; the staves are only for show' })) },
   ],
   notes: '0.94 m tall, 0.84 m wide, origin at the bottom centre. The game looks up `spin`: the middle of the belly, 0.47 m up. Joint `sway` is free for a landing squash. '

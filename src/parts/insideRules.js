@@ -5,7 +5,7 @@
 //   props  the held piece's own settings, `$` ones included, so it can hold something itself (MAX_DEPTH levels down)
 //   when   what makes it give them up (WHEN below). Absent: the first one its definition lists
 // On a definition:
-//   def.inside = { when: [ids], old?: (props) => items, oldPick?: 'one', oneLabel?: text for "one of them" }   it can hold something, and what sets it off
+//   def.inside = { when: [ids], old?: (props, level) => items, oldPick?: 'one', oneLabel?: text for "one of them" }   it can hold something, and what sets it off
 //   def.inside = false                                 it cannot, whatever its category says
 //   def.fitsInside = true | false                      it can or cannot be held, whatever fitsInside() would say
 // `old` reads the setting a piece had before Inside. It is what the editor shows until the maker changes it; play keeps
@@ -34,10 +34,11 @@ const NOT_BEATEN = /^(territory|formation|md_|wave_)|spawner/;
 const clean = (n, lo, hi, d) => (Number.isFinite(+n) ? Math.min(hi, Math.max(lo, +n)) : d);
 export const countOf = (it) => Math.round(clean(it?.count ?? 1, 1, MAX_COUNT, 1));
 // The setting as it holds now, with every blank filled in. `own` is false while it is still read from an older setting.
-export function insideOf(def, props) {
+// level: the level it is in, for `old` prizes that differ between legacy levels and new ones (systems/pieceEra.js)
+export function insideOf(def, props, level) {
   const list = whenFor(def); if (!list) return null;
   const s = props?.$inside, own = !!s && typeof s === 'object';
-  const items = (own ? s.items : def.inside?.old?.(props || {})) || [];
+  const items = (own ? s.items : def.inside?.old?.(props || {}, level)) || [];
   return {
     own, items: (Array.isArray(items) ? items : []).filter((i) => i && typeof i.piece === 'string').slice(0, MAX_SLOTS),
     when: own && list.includes(s.when) ? s.when : list[0], channel: (own && s.channel) || 'A',

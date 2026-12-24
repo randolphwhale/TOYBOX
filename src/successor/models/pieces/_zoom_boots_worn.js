@@ -1,10 +1,9 @@
-// THE ZOOM BOOTS ON PIP: wearBoots(pip), and the zoom kick that plays at his feet at zoom speed. The pickup is pu_boots.js. These are the same
-// plain product cut for Pip's short leg: red boot, thick yellow cuff, white sole with one heel step, a yellow bolt on each outside.
+// THE ZOOM BOOTS ON LAD: wearBoots(lad), and the zoom kick that plays at his feet at zoom speed. The pickup is _zoom_boots.js. These are the same
+// plain product cut for Lad's short leg: red boot, thick yellow cuff, white sole with one heel step, a yellow bolt on each outside.
 // Colours, painted texture and both materials are the pickup's own; nothing is painted here.
-// Lengths are in Pip's own units (times 1.25 = metres), sole on y = 0, his leg on x = z = 0, +Z the toe, +X the outside.
+// Lengths are in Lad's own units (times 1.25 = metres), sole on y = 0, his leg on x = z = 0, +Z the toe, +X the outside.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
-import { WHITE, MAP, UPPER as TALL, leatherMat, trimMat } from './pu_boots.js'; // the two files import each other: use these only inside functions
+import { WHITE, MAP, UPPER as TALL, plainMats } from './_zoom_boots.js';
 const { V3, THREE, sstep, mix, clamp, TAU } = K;
 
 export const LIFT = 0.10;      // the thick sole and the ankle of the boot raise him by this much
@@ -82,36 +81,41 @@ function shaftBone(foot, shin, leg) { const b = new THREE.Bone(); b.name = 'cuff
 
 // the cuff and the bolt cast no wider a shadow than the shaft, so there are no ragged stripes under them, as on the pickup
 let CAST;
-const caster = (x) => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `float c = sign(position.x) * ${x}; vec3 transformed = position.y < ${(0.13 - LIFT).toFixed(3)} ? position : vec3(c + (position.x - c) * 0.72, position.y, position.z * 0.72);`); }; m.customProgramCacheKey = () => 'pu_boots_worn_shadow'; return m; };
+export const caster = (x, low = 0.13 - LIFT) => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `float c = sign(position.x) * ${x.toFixed(4)}; vec3 transformed = position.y < ${low.toFixed(3)} ? position : vec3(c + (position.x - c) * 0.72, position.y, position.z * 0.72);`); }; m.customProgramCacheKey = () => 'pu_boots_worn_shadow' + x + low; return m; };
 
-// wearBoots(pip): hides his own boots, raises him by LIFT, adds one skinned mesh for the pair. Call before the first pose().
+// The pair, ready to skin: [leather, trim] of one boot, +1 the +X one. The origin is the ankle joint, each point weighted to [foot, shaft]
+export const wornGeos = (side) => [upperGeo(), K.merge([soleGeo(), cuffGeo(), boltGeo()])].map((g) => (side < 0 ? K.mirrorX(g) : g).translate(0, -ANKLE, 0));
+
+// wearBoots(lad): hides his own boots, raises him by LIFT, adds one skinned mesh for the pair. Call before the first pose().
 // mesh.userData.takeOff() undoes all of it
-export function wearBoots(pip) {
-  const J = pip.rig.J, D = pip.D, bones = [], own = [], shafts = [], parts = [[], []], src = [[0, upperGeo()], [1, soleGeo()], [1, cuffGeo()], [1, boltGeo()]];
+export function wearBoots(lad) {
+  const J = lad.rig.J, D = lad.D, bones = [], own = [], shafts = [], parts = [[], []], src = [[0, upperGeo()], [1, soleGeo()], [1, cuffGeo()], [1, boltGeo()]];
   for (const [k, s] of [['L', -1], ['R', 1]]) {
     for (const c of J['foot' + k].children) if (c.isMesh && c.visible) { c.visible = false; own.push(c); }
     const shaft = shaftBone(J['foot' + k], J['shin' + k], J['leg' + k]), b = bones.length; J['shin' + k].add(shaft); shafts.push(shaft); bones.push(J['foot' + k], shaft);
     for (const [m, g0] of src) { const g = s < 0 ? K.mirrorX(g0) : g0.clone(), I = g.attributes.skinIndex; for (let i = 0; i < I.count; i++) I.setXY(i, b, b + 1); parts[m].push(g.translate(s * D.hipX, -LIFT, 0)); }
   }
   const [A, B] = parts.map((l) => K.merge(l)), g = K.merge([A, B]); g.addGroup(0, A.index.count, 0); g.addGroup(A.index.count, B.index.count, 1);
-  const m = new THREE.SkinnedMesh(g, [leatherMat(), trimMat()]); m.name = 'zoomBoots'; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = CAST ??= caster(D.hipX); m.frustumCulled = false;
-  pip.rig.root.add(m); pip.root.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones), m.matrixWorld); D.hip += LIFT;
+  const m = new THREE.SkinnedMesh(g, plainMats()); m.name = 'zoomBoots'; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = CAST ??= caster(D.hipX); m.frustumCulled = false;
+  lad.rig.root.add(m); lad.root.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones), m.matrixWorld); D.hip += LIFT;
   m.userData.takeOff = () => { if (!m.parent) return; m.removeFromParent(); for (const b of shafts) b.removeFromParent(); for (const c of own) c.visible = true; D.hip -= LIFT; m.geometry.dispose(); m.skeleton.dispose(); }; return m;
 }
 
 // ---------- soles on the ground. The points of the sole that can touch the floor, seen from the ankle joint
 let LOW; const tmp = V3(), low = () => (LOW ??= RIM.flatMap((u) => { const p = ringAt(LINE, u, 0.017), q = ringAt(LINE, u); return [V3(p.x, floorAt(q.z) - ANKLE, p.z), V3(p.x, topAt(q.z) - 0.01 - ANKLE, p.z)]; }));
 // Call after every pose while he is on the ground: lifts him by whatever a sole would sink into the floor
-export function keepUp(pip) {
-  pip.root.position.y = 0; pip.root.updateMatrixWorld(true); let y = 0;
-  for (const k of ['L', 'R']) for (const q of low()) y = Math.min(y, tmp.set(k === 'L' ? -q.x : q.x, q.y, q.z).applyMatrix4(pip.rig.J['foot' + k].matrixWorld).y);
-  pip.root.position.y = -y; pip.root.updateMatrixWorld(true);
+export function keepUp(lad) {
+  lad.root.position.y = 0; lad.root.updateMatrixWorld(true); let y = 0;
+  for (const k of ['L', 'R']) for (const q of low()) y = Math.min(y, tmp.set(k === 'L' ? -q.x : q.x, q.y, q.z).applyMatrix4(lad.rig.J['foot' + k].matrixWorld).y);
+  lad.root.position.y = -y; lad.root.updateMatrixWorld(true);
 }
 // The zoom run: his own run from pose(), with new legs. Each sole lands flat, stays on the ground while it carries him, rolls over the
 // toe, kicks up behind and swings through clear of the floor. One stride is TAU of `w`; STEP is the part of it a sole is down
-const STEP = 0.42, LAG = 2.39, OFF = 0.32, LAND = -0.06, KEYS = [ // the swing: [time, ankle z, ankle y above what the sole needs, pitch (toe down)]. It starts and ends at the pose and speed of the sole on the ground
+export const STEP = 0.42, LAG = 2.39
+const OFF = 0.32, LAND = -0.06, KEYS = [ // the swing: [time, ankle z, ankle y above what the sole needs, pitch (toe down)]. It starts and ends at the pose and speed of the sole on the ground
   [0.505, -0.218, 0.022, 0.74], [0.625, -0.145, 0.020, 0.15], [0.755, 0.042, 0.020, -0.03], [0.915, 0.140, 0.036, -0.18]];
-const soleUnder = (p) => { let y = 9; for (const q of low()) y = Math.min(y, q.y * Math.cos(p) - q.z * Math.sin(p)); return -y; };
+// how high the ankle is when the sole, pitched by p, just touches the floor
+export const soleUnder = (p) => { let y = 9; for (const q of low()) y = Math.min(y, q.y * Math.cos(p) - q.z * Math.sin(p)); return -y; };
 function onGround(u) { const k = u / STEP, p = mix(LAND, 0, sstep(0, 0.15, k)) + OFF * clamp((k - 0.5) / 0.5, 0, 1.2) ** 2, roll = 0.24 * (1 - Math.cos(p)) + 0.17 * Math.sin(p); return [mix(0.098, -0.170, k) + roll * 0.55, 0, p]; }
 let PATH; // time, value and speed at every key: the ends from the ground, the rest smooth through their neighbours
 function path() {
@@ -124,14 +128,14 @@ export function ankleAt(u) { // [z, y, pitch]
   const [z, y, p] = [0, 1, 2].map((k) => (2 * t3 - 3 * t2 + 1) * a.v[k] + (t3 - 2 * t2 + t) * h * a.s[k] + (3 * t2 - 2 * t3) * b.v[k] + (t3 - t2) * h * b.s[k]); return [z, soleUnder(p) + Math.max(0, y), p];
 }
 const strideOf = (w, k) => { const u = (w - LAG) / TAU + (k === 'R' ? 0.5 : 0); return u - Math.floor(u); };
-export function zoomRun(pip, w) {
-  const J = pip.rig.J, D = pip.D, uL = strideOf(w, 'L'), a = D.t1, b = J.footL.position.y * -1; J.hips.position.y = D.hip - 0.010 + 0.010 * Math.cos((uL - 0.473) * 2 * TAU); J.hips.rotation.x = 0.2; J.hips.rotation.z *= 0.5; pip.rig.root.position.y = 0; J.hips.updateMatrix();
+export function zoomRun(lad, w) {
+  const J = lad.rig.J, D = lad.D, uL = strideOf(w, 'L'), a = D.t1, b = J.footL.position.y * -1; J.hips.position.y = D.hip - 0.010 + 0.010 * Math.cos((uL - 0.473) * 2 * TAU); J.hips.rotation.x = 0.2; J.hips.rotation.z *= 0.5; lad.rig.root.position.y = 0; J.hips.updateMatrix();
   const inv = J.hips.matrix.clone().invert();
   for (const [k, s] of [['L', -1], ['R', 1]]) {
     const [z, y, p] = ankleAt(strideOf(w, k)), q = tmp.set(s * D.hipX, y, z).applyMatrix4(inv), d = clamp(Math.hypot(q.y, q.z), 0.04, a + b - 0.0005), knee = Math.PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1)), hip = Math.atan2(-q.z, -q.y) - Math.asin(clamp(b * Math.sin(knee) / d, -1, 1));
     J['leg' + k].rotation.set(hip, 0, s * 0.03); J['shin' + k].rotation.x = knee; J['foot' + k].rotation.set(p - J.hips.rotation.x - hip - knee, 0, 0);
   }
-  pip.root.updateMatrixWorld(true);
+  lad.root.updateMatrixWorld(true);
 }
 
 
@@ -148,16 +152,4 @@ export function zoomKick() {
   const m = new THREE.Mesh(kickGeo(), new THREE.MeshBasicMaterial({ color: WHITE, side: THREE.DoubleSide })); m.name = 'zoomKick'; m.frustumCulled = false; m.visible = false;
   m.userData.play = (a) => { m.visible = a >= 0 && a < 1; if (!m.visible) return; const out = 0.6 + 0.6 * (1 - (1 - a) ** 3); m.scale.set(out, Math.max(0.02, Math.min(1, a * 5 + 0.4) * (1 - sstep(0.4, 1, a))), out); };
   return m;
-}
-const RUN = 17;
-export function buildWorn(run) { const pip = makePip(), g = new THREE.Group(); wearBoots(pip); g.add(pip.root); g.userData.pip = pip; if (run) { pip.rig.F.runSpeed = RUN; g.add(g.userData.kick = zoomKick()); } return g; }
-// in the view he runs on the spot, so the kick is carried backwards instead. The game leaves it where the foot pushed off
-const PUSH = STEP - 0.03, BACK = 3;
-function kickAt(m, t) { const n = ((t * RUN - LAG) / TAU - PUSH) * 2, i = Math.floor(n), age = (n - i) * Math.PI / RUN, side = i % 2 ? 1 : -1; m.position.set(side * 0.18, 0, -0.1 - BACK * age); m.userData.play(age / KICK); }
-export function wornViews() { // called while the two files are still loading, so it uses nothing from the top level
-  const PIP_BOX = [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }];
-  return [
-    { label: 'Worn, standing', build: () => buildWorn(false), animate: (g, t, { dt }) => { g.userData.pip.pose(t, 'stand', dt); keepUp(g.userData.pip); }, anims: ['stand'], hitbox: PIP_BOX },
-    { label: 'Worn, running', build: () => buildWorn(true), animate: (g, t, { dt }) => { const p = g.userData.pip; p.pose(t, 'run', dt); zoomRun(p, t * RUN); keepUp(p); kickAt(g.userData.kick, t); }, anims: ['run'], hitbox: PIP_BOX },
-  ];
 }

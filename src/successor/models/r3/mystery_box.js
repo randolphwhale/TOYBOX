@@ -1,7 +1,7 @@
 // Mystery Box: a plain orange frame with clear glass, and the prize inside changes on an even beat. Whoever bumps it gets the prize that is showing.
 // Twelve sturdy posts with narrow bevels that catch the light, one deeper shade on every inner side, a pale floor behind the prize. No textures but the small one on the glass. Two draw calls plus the prize.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 import { prizes, reveal, fit, face, ROOM } from './_mystery_box_prizes.js';
 export { fit, face, ROOM };
 const { V3, mix, clamp } = K;
@@ -126,27 +126,27 @@ function animateSolo(g, t, o = {}) {
   only(M.out, beat(t - f - OUT, o.speed).n % M.out.list.length, spin(f), 1 - lift(f)); M.out.position.y = mix(FLOAT, 1.3, lift(f)); M.out.scale.setScalar(Math.max(0.001, mix(1, 0.86, lift(f)) * gone(f - 1.1)));
 }
 
-// ---------- in use: Pip waits for the prize he wants, springs up and bumps it with his head; that very prize comes out of the lid and lands between his gloves
+// ---------- in use: Lad waits for the prize he wants, springs up and bumps it with his head; that very prize comes out of the lid and lands between his gloves
 const HANG = 3.3, REACH = 0.36, START = 1.44, TOUCH = START + 1.5 * 0.44, USE = 4.8; // REACH: how far he must rise until his bobble is pressed against the box. 4.8 s is 8 beats, so each loop gives another prize
 const DROP = 0.72, CATCH = 1.26, HOLD = 0.45, PALM = V3(0, 0.8, 0.7), HELD = 0.88; // seconds after OUT: starts down, is caught, stays in his hands; where his palms go (as far apart as the prize is wide), size of the prize there
 const qa = {}, w0 = V3(), w1 = V3();
 function buildUse(o) {
-  const g = new K.THREE.Group(), pip = makePip(), box = build(o), prize = makePrize(); box.position.y = HANG; g.add(pip.root, box, prize); pip.pose(0, 'stand', 10);
+  const g = new K.THREE.Group(), lad = makeLad(), box = build(o), prize = makePrize(); box.position.y = HANG; g.add(lad.root, box, prize); lad.pose(0, 'stand', 10);
   const top = new K.THREE.Mesh(K.ball(0.001, 0.001, 0.001, 4), K.mat('#ffffff')); top.position.y = HANG + 1.75; g.add(top); // a speck, so the picture leaves room for the prize
-  Object.assign(g.userData, { pip, box, prize }); return g;
+  Object.assign(g.userData, { lad, box, prize }); return g;
 }
 function animateUse(g, t, { anim = 'idle', dt = 1 / 60, speed = RATE } = {}) {
-  const { pip, box, prize } = g.userData, hit = anim === 'hit', s = t % USE - START, h = t % USE - TOUCH, f = hit ? h - OUT : -1, going = hit && s > 0 && s < 1.44, glad = f > CATCH + HOLD + 0.18 && f < 2.3; animate(box, t, { anim, at: TOUCH, loop: USE, speed });
-  pip.pose(going ? s : t, going ? 'jump' : glad ? 'cheer' : 'stand', dt); const a = clamp((s / 1.5 - 0.16) / 0.28, 0, 1), d = clamp((h - 0.05) / 0.31, 0, 1); pip.root.position.y = going ? REACH * (h < 0 ? a * (1.6 - 0.6 * a) : 1 - d * d) : 0;
-  K.squash(pip.root, going && h >= 0 && h < 0.2 ? 0.05 * Math.sin(h / 0.2 * Math.PI) : 0);
-  const push = hit && h > 0 ? 0.12 * (h < 0.07 ? Math.sin(h / 0.14 * Math.PI) : 1 - K.sstep(0.07, 0.2, h)) : 0; box.position.y = HANG + push; pip.root.position.y += push; // his head stays on the underside while it gives way
+  const { lad, box, prize } = g.userData, hit = anim === 'hit', s = t % USE - START, h = t % USE - TOUCH, f = hit ? h - OUT : -1, going = hit && s > 0 && s < 1.44, glad = f > CATCH + HOLD + 0.18 && f < 2.3; animate(box, t, { anim, at: TOUCH, loop: USE, speed });
+  lad.pose(going ? s : t, going ? 'jump' : glad ? 'cheer' : 'stand', dt); const a = clamp((s / 1.5 - 0.16) / 0.28, 0, 1), d = clamp((h - 0.05) / 0.31, 0, 1); lad.root.position.y = going ? REACH * (h < 0 ? a * (1.6 - 0.6 * a) : 1 - d * d) : 0;
+  K.squash(lad.root, going && h >= 0 && h < 0.2 ? 0.05 * Math.sin(h / 0.2 * Math.PI) : 0);
+  const push = hit && h > 0 ? 0.12 * (h < 0.07 ? Math.sin(h / 0.14 * Math.PI) : 1 - K.sstep(0.07, 0.2, h)) : 0; box.position.y = HANG + push; lad.root.position.y += push; // his head stays on the underside while it gives way
   // his hands come up as the prize falls, give a little when it lands, and let go after it has popped away
-  const land = f - CATCH, dip = land > 0 ? -0.05 * Math.exp(-land * 9) * Math.sin(Math.min(land * 16, Math.PI)) : 0, w = K.sstep(CATCH - 0.32, CATCH - 0.08, f) * (1 - K.sstep(CATCH + HOLD + 0.17, CATCH + HOLD + 0.32, f)), J = pip.joints;
+  const land = f - CATCH, dip = land > 0 ? -0.05 * Math.exp(-land * 9) * Math.sin(Math.min(land * 16, Math.PI)) : 0, w = K.sstep(CATCH - 0.32, CATCH - 0.08, f) * (1 - K.sstep(CATCH + HOLD + 0.17, CATCH + HOLD + 0.32, f)), J = lad.joints;
   const n = beat(t - h, speed).n % prize.list.length, wide = prize.list[n].userData.half * HELD;
-  if (w > 0) { g.updateMatrixWorld(true); for (const [k, sg] of [['L', -1], ['R', 1]]) { const parts = [J['arm' + k], J['fore' + k]]; parts.forEach((q, i) => (qa[k + i] ??= q.quaternion.clone()).copy(q.quaternion)); pip.reach(k, g.localToWorld(w0.set(sg * wide, PALM.y + dip, PALM.z))); parts.forEach((q, i) => q.quaternion.slerp(qa[k + i], 1 - w)); } }
+  if (w > 0) { g.updateMatrixWorld(true); for (const [k, sg] of [['L', -1], ['R', 1]]) { const parts = [J['arm' + k], J['fore' + k]]; parts.forEach((q, i) => (qa[k + i] ??= q.quaternion.clone()).copy(q.quaternion)); lad.reach(k, g.localToWorld(w0.set(sg * wide, PALM.y + dip, PALM.z))); parts.forEach((q, i) => q.quaternion.slerp(qa[k + i], 1 - w)); } }
   prize.visible = f >= 0 && f < CATCH + HOLD + 0.16; if (!prize.visible) return;
   only(prize, n, spin(f), 1 - lift(f));
-  if (w === 1) { g.updateMatrixWorld(true); g.worldToLocal(pip.J.handL.getWorldPosition(w0)); g.worldToLocal(pip.J.handR.getWorldPosition(w1)); w0.add(w1).multiplyScalar(0.5); w0.y += 0.06; w0.z += 0.1; } else w0.copy(PALM);
+  if (w === 1) { g.updateMatrixWorld(true); g.worldToLocal(lad.J.handL.getWorldPosition(w0)); g.worldToLocal(lad.J.handR.getWorldPosition(w1)); w0.add(w1).multiplyScalar(0.5); w0.y += 0.06; w0.z += 0.1; } else w0.copy(PALM);
   const v = clamp((f - DROP) / (CATCH - DROP), 0, 1), front = Math.sin(clamp(v / 0.4, 0, 1) * Math.PI / 2); // over the front edge, down past his face, into his hands
   prize.position.set(0, mix(mix(HANG + FLOAT, HANG + 1.35, lift(f)), w0.y, v * v), mix(1.0 * front, w0.z, K.sstep(0.75, 1, v))); prize.scale.setScalar(Math.max(0.001, mix(1, HELD, v) * gone(land - HOLD)));
 }
@@ -155,7 +155,7 @@ export default {
   id: 'mystery_box', label: 'Mystery Box', family: 'Items', old: 'mystery_box',
   blurb: 'A see-through orange display case whose prize keeps changing on an even beat: bump it at the right moment and you get the prize you see.',
   build, animate, anims: ['idle', 'hit'], variants: [{ label: 'Ready', opts: {} }, { label: 'Used', opts: { used: true } }],
-  views: [{ label: 'On its own', build: buildSolo, animate: animateSolo }, { label: 'Hit by Pip', build: buildUse, animate: animateUse, anims: ['hit', 'idle'], hitbox: [{ type: 'box', size: [1, 1, 1], pos: [0, HANG, 0], note: 'solid' }] }],
+  views: [{ label: 'On its own', build: buildSolo, animate: animateSolo }, { label: 'Hit by Lad', build: buildUse, animate: animateUse, anims: ['hit', 'idle'], hitbox: [{ type: 'box', size: [1, 1, 1], pos: [0, HANG, 0], note: 'solid' }] }],
   notes: "Same origin and 1 m size as before. The four sides are clear glass; lid and underside are solid orange with the question mark (upright on the lid for a player looking from the front, +z), the floor inside is pale so the prize stands out. build({ used }) is the only switch. "
     + "Nodes the game looks up: `body` (hop and squash; when used, take the contents of the `body` of build({ used: true }): dull, empty, and its lid is gone, because the prize left that way), `stage` and `placeholder` (this page's own prizes: hide or clear it, or hide the whole `stage` when used). "
     + "PREVIEWS: do not use a fixed scale. For each prize call fit(model, yaw) (exported here), add what it returns to `stage` at y 0.26 and it fills the case: at most 0.64 m high and 0.7 m wide, centred by its bounding box (for the present coin, heart and gem that is a scale of about 0.8, where the game now uses 0.55). It also makes the prize face every camera, and seen at a corner post it steps aside so the post does not hide its middle (set holder.userData.aside to 0 once the prize is out of the box), so stop spinning `stage`; yaw picks a prize's best side (boots and cape as listed in _mystery_box_prizes.js). See-through prizes need renderOrder -1, so they are drawn before the glass. "

@@ -136,10 +136,10 @@ export class Fall extends Soft {
 // a skirt, a coat or a robe hangs from the hips and opens wherever a leg pushes it. lift[i]: the angle at each of BINS directions round her
 const BINS = 24, BEADS = 5, LEGS = BINS + 6, SIZE = LEGS + 2 * BEADS * 3; // after the two boots: points down each leg, hip to ankle
 export class Drape extends Soft {
-  constructor(m, y0 = 0, B = HER) { super(m, 1.5); this.B = B; this.y0 = y0; this.air = 0; this.was = new Float32Array(SIZE); this.long = this.right = this.left = this.rear = 0; for (let i = 1; i < this.p.length; i += 3) this.long = Math.max(this.long, HINGE - y0 - this.p[i]); }
+  constructor(m, y0 = 0, B = HER) { super(m, 1.5); this.B = B; this.y0 = y0; this.air = this.more = 0; this.was = new Float32Array(SIZE); this.long = this.right = this.left = this.rear = 0; for (let i = 1; i < this.p.length; i += 3) this.long = Math.max(this.long, HINGE - y0 - this.p[i]); }
   set(lift, right = 0, left = 0, rear = 0) { // the angles, then where the tops of the two boots are: cloth never passes through them. right, left: that leg is tucked up, and it lies close over it; rear: over her seat as well
     let moved = Math.abs(right - this.right) + Math.abs(left - this.left) + Math.abs(rear - this.rear) > 3e-3; for (let i = 0; i < SIZE; i++) if (Math.abs(lift[i] - this.was[i]) > 3e-3) moved = true; if (!moved) return; this.was.set(lift); this.right = right; this.left = left; this.rear = rear;
-    const { p, n } = this, P = this.mesh.geometry.attributes.position.array, N = this.mesh.geometry.attributes.normal.array, top = HINGE - this.y0, { R, rest } = this.B, shaft = this.B.shaft + this.air, leg = this.B.leg + this.air; const side = this.y0 ? [0.05, 0.6] : [-0.5, 0.1]; if (this.y0 && this.B === HIS) rear = 0; // a top hangs over a pair of shorts, which are widest at the sides, and his behind too
+    const { p, n } = this, P = this.mesh.geometry.attributes.position.array, N = this.mesh.geometry.attributes.normal.array, top = HINGE - this.y0, { R, rest } = this.B, shaft = this.B.shaft + this.air + this.more, leg = this.B.leg + this.air + this.more; const side = this.y0 ? [0.05, 0.6] : [-0.5, 0.1]; if (this.y0 && this.B === HIS) rear = 0; // a top hangs over a pair of shorts, which are widest at the sides, and his behind too
     for (let i = 0; i < p.length; i += 3) {
       const y = p[i + 1] - top; if (y >= 0) { P[i] = p[i]; P[i + 1] = p[i + 1]; P[i + 2] = p[i + 2]; N[i] = n[i]; N[i + 1] = n[i + 1]; N[i + 2] = n[i + 2]; continue; }
       const r = Math.hypot(p[i], p[i + 2]) || 1e-6, dx = p[i] / r, dz = p[i + 2] / r, fold = right + (left - right) * step(-0.3, 0.3, dx), f = (Math.atan2(dx, dz) / (Math.PI * 2) + 1) * BINS, k = Math.floor(f), u = f - k;
@@ -207,13 +207,13 @@ export class LassCloth {
     // skirt: each direction opens as far as the nearer thigh, knee and boot top need
     if (!this.drapes.length) return;
     this.open += ((p.isSpinning ? 0.4 : fall * 0.3 + flutter * 0.05) - this.open) * (1 - Math.exp(-dt / 0.07));
-    const L = this.lift, S = this.S, { R, rest, fat: FAT } = this.B; let long = 0; for (const d of this.drapes) if (d.mesh.visible) long = Math.max(long, d.long); _q.copy(pm.torso.quaternion).invert(); _a.set(0, -1, 0).applyQuaternion(_q);
+    const L = this.lift, S = this.S, { R, rest, fat: FAT } = this.B, more = pm.powerWear?.boots?.on ? 0.03 : 0; let long = 0; for (const d of this.drapes) if (d.mesh.visible) long = Math.max(long, d.long); _q.copy(pm.torso.quaternion).invert(); _a.set(0, -1, 0).applyQuaternion(_q);
     for (let b = 0; b < BINS; b++) { const g = b / BINS * Math.PI * 2; L[b] = this.open + clamp((_a.x * Math.sin(g) + _a.z * Math.cos(g)) * 0.8, -0.4, 0.5); } // leaning over, it still hangs down
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 2; i++) { // more: the Zoom Boots are stouter than the shoes
       const limb = pm.limbs.leg[i], hip = pm.legs[i];
       _a.set(0, 0.015 * S, 0.03 * S).applyQuaternion(limb.end.quaternion).add(limb.end.position).applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S).toArray(L, BINS + i * 3);
       for (let n = 0; n < BEADS; n++) { const j = Math.round((n + 0.6) / BEADS * (limb.cy.length - 1)); _a.set(0, limb.cy[j], limb.cz[j]).applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S).toArray(L, LEGS + (i * BEADS + n) * 3); }
-      for (const [n, at] of [0.4, 0.75, 1, 2, 3].entries()) { const fat = FAT[n] + (n === 3 && this.lapMat && pm.skirt ? 0.03 : 0); // other clothes reach lower than her own skirt, over the heel of the boot
+      for (const [n, at] of [0.4, 0.75, 1, 2, 3].entries()) { const fat = FAT[n] + more + (n === 3 && this.lapMat && pm.skirt ? 0.03 : 0); // other clothes reach lower than her own skirt, over the heel of the boot
          // thigh, knee, ankle, the boot and its instep
         const j = Math.round(Math.min(1, at) * (limb.cy.length - 1)); if (at > 1) _a.set(0, -0.03 * S, (at > 2 ? 0.09 : 0.02) * S).applyQuaternion(limb.end.quaternion).add(limb.end.position); else _a.set(0, limb.cy[j], limb.cz[j]); _a.applyQuaternion(hip.quaternion).add(hip.position).sub(pm.torso.position).applyQuaternion(_q).divideScalar(S);
         for (let b = 0; b < BINS; b++) {
@@ -230,6 +230,6 @@ export class LassCloth {
     if (F[0] || F[1]) for (let b = 0; b < BINS; b++) { const f = F[0] + (F[1] - F[0]) * step(-0.3, 0.3, Math.sin(b / BINS * Math.PI * 2)); L[b] = L[b] * (1 - f) + clamp(L[b], -0.3, 0.25) * f; }
     pm.lap?.forEach((o, i) => { o.visible = (F[i] > 0.3 || high[i]) && (!!pm.skirt?.visible || !!this.lapMat); o.material = this.lapMat || pm.skirt?.material || o.material; }); // high: a knee in front that comes up past the waist. lapMat: of another skirt, or of a coat
     const a = L[0], z = L[BINS - 1]; let prev = z; for (let b = 0; b < BINS; b++) { const c = L[b], nx = b === BINS - 1 ? a : L[b + 1]; L[b] = Math.max(c, (prev + nx) / 2); prev = c; } // cloth stretches between two lifted places
-    for (const d of this.drapes) if (d.mesh.visible) d.set(L, F[0], F[1], step(0.6, 0.95, pm.torso.rotation.x));
+    for (const d of this.drapes) if (d.mesh.visible) { if (d.more !== more) { d.more = more; d.was.fill(99); } d.set(L, F[0], F[1], step(0.6, 0.95, pm.torso.rotation.x)); }
   }
 }

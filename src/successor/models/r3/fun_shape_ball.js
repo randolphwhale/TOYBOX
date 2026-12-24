@@ -1,6 +1,6 @@
 // Ball form, two separate jobs in one file:
 //   view 0, the PICKUP: a yellow-rimmed token with a big banded teal ball set through it, in _fun_shape_ball_pickup.js.
-//   views 1 and 2, Pip himself curled up into a ball, and changing into it, in _fun_shape_ball_form.js.
+//   views 1 and 2, Lad himself curled up into a ball, and changing into it, in _fun_shape_ball_form.js.
 // The game uses BALL_R (rolling radius) and pressStubs() (the bobble gives where the ball meets the floor).
 import { buildPickup, animatePickup } from './_fun_shape_ball_pickup.js';
 import { ballModel, animateBall, buildChange, animateChange, BALL_R, FORM_NOTES } from './_fun_shape_ball_form.js';
@@ -14,7 +14,7 @@ export default {
   hitbox: [{ type: 'cylinder', size: [0.55, 1.3], sensor: true, note: 'touch to become a ball (same as now)' }],
   views: [
     { label: 'In the field', build: buildPickup, animate: animatePickup, anims: ['idle'] },
-    { label: 'Pip as a ball', build: () => ballModel().bake(), animate: animateBall, anims: ['idle', 'roll', 'bounce'], hitbox: BALL_BOX },
+    { label: 'Lad as a ball', build: () => ballModel().bake(), animate: animateBall, anims: ['idle', 'roll', 'bounce'], hitbox: BALL_BOX },
     { label: 'Changing', build: buildChange, animate: animateChange, anims: ['change'], hitbox: BALL_BOX },
   ],
   notes: 'Pickup: joint `spin` (y 0.5) is the node Collectible spins and bobs; also turn `ballRoll` every frame (rotation.z = pickupRoll(t), exported by _fun_shape_ball_pickup.js) so the ball rolls in its seat and rests level. ' + FORM_NOTES,

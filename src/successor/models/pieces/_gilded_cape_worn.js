@@ -1,7 +1,6 @@
-// The Gilded Cape worn by Pip: standing, running, gliding. Same plain cloth, collar ring and red clasp as the pickup (pu_cape.js), cut for him, with one narrow gold band along the hem and front edges.
+// The Gilded Cape worn by Lad: standing, running, gliding. Same plain cloth, collar ring and red clasp as the pickup (_gilded_cape.js), cut for him, with one narrow gold band along the hem and front edges.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
-import { ClothSkin, STRIP, FOLDS, foldAt, collarGeo, claspGeo } from './pu_cape.js'; // used only inside functions: the two files import each other
+import { ClothSkin, STRIP, FOLDS, foldAt, collarGeo, claspGeo } from './_gilded_cape.js';
 const { V3, TAU, THREE, sstep, mix, clamp } = K, RAD = Math.PI / 180;
 
 // 17 columns, evenly spread, over two valleys and three wide ridges; 9 rows. Rows 2 and 3 round the shoulder, row 7 is the inner line of the border
@@ -9,7 +8,7 @@ const COLS = Array.from({ length: 17 }, (_, i) => 0.35 + 2.3 * i / 16);
 const ROWS = [0, 0.09, 0.17, 0.25, 0.38, 0.57, 0.77, 0.94, 1];
 const NU = COLS.length - 1, NV = ROWS.length - 1, W = NU + 1, NK = 6, TRIM = 0.052, HALF = 0.007, EDGE = 0.0145;
 // the cloth hangs as a chain of five stiff lengths from the nape to the hem. AT: the row each joint of the chain lands on; the second one is the bend at the shoulder, rounded off into rows 2 and 3
-const LEN = [0.09, 0.13, 0.16, 0.16, 0.2], AT = [1, 2, 4, 5, 6, 8];
+const LEN = [0.09, 0.13, 0.16, 0.16, 0.2], AT = [1, 2, 4, 5, 6, 8], OUT = ROWS.map(() => [0, 0]);
 // pitch of each length, degrees below level. Then per row of AT: half width, how far the sides come forward, how far they rise, fold depth
 const HANG = {
   stand: { pitch: [68, 76, 76, 74, 66], w: [0.335, 0.415, 0.452, 0.48, 0.52, 0.59], d: [0, 0, 0.268, 0.235, 0.25, 0.3], s: [0, 0, 0.03, 0.03, 0.02, 0], f: [0.008, 0.02, 0.036, 0.052, 0.07, 0.095] },
@@ -28,12 +27,12 @@ const EVEN = (() => {
 const U = COLS.map((s) => (s - 1.5) / 1.15), HEM = U.map((u) => EVEN(Math.abs(u))), SOFT = [], A = V3(), B = V3(), D = V3();
 
 export class WornCape {
-  constructor(M, parent) {
+  constructor(M, parent, mats) {
     this.neck = { rx: 0.292, rz: 0.292, y: 0.932, back: 0.024, front: -0.008, tight: 0.026 }; // rests round his scarf, closer at the throat so that a red roll shows below it
     const n = this.neck, ring = collarGeo(n.rx, 20), p = ring.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (z > 0) p.setZ(i, z * (1 - n.tight * z / r / n.rz)); p.setY(i, p.getY(i) * 0.85 + this.neckY(-z / r)); }
     const clasp = K.place(claspGeo(0.078), { p: [0, n.y - n.front - 0.03, n.rz - n.tight + 0.018], r: [Math.PI / 2 + 0.12, 0, 0], s: [1, 0.75, 1] });
     if (!SOFT.length) for (const s of COLS) { const f = foldAt(s); SOFT.push(1.4 * f - 0.4 * f * f * f); } // rounder ridges and valleys than a plain wave
-    const K0 = this.skin = new ClothSkin(M, parent, { cols: COLS, rows: ROWS, trim: TRIM, extra: [ring, clasp] }); this.cloth = K0.cloth; this.gold = K0.gold;
+    const K0 = this.skin = new ClothSkin(M, parent, { cols: COLS, rows: ROWS, trim: TRIM, extra: [ring, clasp], mats }); this.cloth = K0.cloth; this.gold = K0.gold;
     for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { K0.S[j * W + i] = COLS[i]; K0.T[j * W + i] = ROWS[j]; }
     this.weld();
     this.row = Array.from({ length: NK }, () => ({ y: 0, z: 0, ty: 0, tz: 0, w: 0, d: 0, s: 0, f: 0, yaw: 0 })); this.t = null; this.q1 = this.q2 = this.v1 = this.v2 = 0;
@@ -52,12 +51,13 @@ export class WornCape {
     let len = 0; E.forEach(([o], p) => { A.fromArray(P, o * 3); if (p) len += A.distanceTo(B); B.copy(A); ['trim', 'trim', 'edge', 'edge', 'trim', 'trim'].forEach((st, k) => gu.setXY(p * 6 + k, len / 0.45, y(st, k % 2))); });
   }
   // alone, without a rig: update(t, { run: 1 }, { yaw, hands }) works; wearCape() below fills in the rest from his joints.
-  // t seconds, w = { stand, run, glide, fall } weights in any mix. Options, all in the cape's own space (metres, Pip upright):
+  // t seconds, w = { stand, run, glide, fall } weights in any mix. Options, all in the cape's own space (metres, Lad upright):
   //   yaw: twist of the shoulders against the way he faces; heading: the way he faces in the world, so that turning swings the cloth
   //   lean: how far the shoulders pitch forward (the cloth still hangs straight down); hands: [left, right] fists for gliding
-  //   raise: [left, right] 0 to 1, arm lifted above level (the cloth slips off that shoulder); touch: [x, y, z, r, ...] limbs to stay clear of
+  //   raise: [left, right] 0 to 1, arm lifted above level (the cloth slips off that shoulder); touch: [x, y, z, r, ...] limbs to stay clear of; floor: [normal x, y, z, height along it] the cloth stays above;
+  //   legs: [x, y, z, r, ...] shins and boots that kick up behind him: the cloth is lifted over them, in every pose
   update(t, w, o = {}) { this.pose(t, w, o); }
-  pose(t, w, { yaw = 0, heading = 0, lean = 0, hands = null, raise = null, touch = null }) {
+  pose(t, w, { yaw = 0, heading = 0, lean = 0, hands = null, raise = null, touch = null, floor = null, legs = null }) {
     const K0 = this.skin, P = K0.P, R = this.row, ws = w.stand || 0, wr = w.run || 0, wf = w.fall || 0, wg = w.glide || 0, hang = ws + wr + wf, g = hands ? wg / (hang + wg) : 0;
     const k0 = hang ? ws / hang : 0, k1 = hang ? wr / hang : 1, k2 = hang ? wf / hang : 0, T = 13; // 13: his stride, two steps a cycle
     // the hem follows the shoulders late: two damped springs in a row
@@ -101,6 +101,8 @@ export class WornCape {
       const a = (W + i) * 3, b = a + W * 3, c = b + W * 3, d = c + W * 3; for (let q = 0; q < 3; q++) { const m = P[b + q]; P[b + q] = mix(m, P[a + q], 0.34); P[c + q] = mix(m, P[d + q], 0.34); } this.clear(b, touch, g); this.clear(c, touch, g);
     }
     if (touch && g < 1) for (let q = 0; q < 2; q++) for (let j = 1; j < NV; j++) if (j !== NV - 1) for (let i = 0; i <= NU; i++) if (i < 5 || i > NU - 5) this.span((j * W + i) * 3, ((j === NV - 2 ? NV : j + 1) * W + i) * 3, touch, g); // the stretch between two points must clear his arms too
+    if (legs) this.over(legs, g, dt);
+    if (floor) for (let o = W * 3; o < P.length; o += 3) { const m = floor[3] - (P[o] * floor[0] + P[o + 1] * floor[1] + P[o + 2] * floor[2]); if (m > 0) for (let q = 0; q < 3; q++) P[o + q] += floor[q] * m; }
     if (g !== this.lift) { // gliding pulls the collar up under his chin
       this.lift = g; const G = K0.gg.attributes.position.array, Q = this.metal, o = K0.L * 18; for (let i = 0; i < Q.length; i += 3) { const q = Math.max(0, Q[i + 2]) / 0.3; G[o + i + 1] = Q[i + 1] + g * 0.115 * q * q; G[o + i + 2] = Q[i + 2] - g * 0.03 * q; }
     }
@@ -109,6 +111,19 @@ export class WornCape {
   clear(o, touch, g) { // push one point of the cloth out of his arms and legs
     if (!touch || g >= 1) return; const P = this.skin.P;
     for (let q = 0; q < touch.length; q += 4) { const dx = P[o] - touch[q], dy = P[o + 1] - touch[q + 1], dz = P[o + 2] - touch[q + 2] - 0.03, l = Math.hypot(dx, dy, dz), m = touch[q + 3] - l; if (m > 0 && l > 1e-4) { const e = m * (1 - g) / l; P[o] += dx * e; P[o + 1] += dy * e; P[o + 2] += dz * e; } }
+  }
+  over(legs, g, dt) { // each point goes out along the cloth's own outside until it is clear, its neighbours part of the way, so a heel makes a tent and not a spike
+    const P = this.skin.P, up = this.up ||= new Float32Array(P.length / 3), want = this.goal ||= new Float32Array(P.length / 3), ease = 1 - Math.exp(-dt / 0.03);
+    for (let j = 2; j <= NV; j++) {
+      const r = this.row[AT.findLastIndex((a) => a <= j)], y = -r.tz * (1 - g), z = r.ty * (1 - g) - g, l = Math.hypot(y, z) || 1, ny = OUT[j][0] = y / l, nz = OUT[j][1] = z / l;
+      for (let i = 0; i <= NU; i++) {
+        const n = j * W + i, o = n * 3; let s = 0;
+        for (let q = 0; q < legs.length; q += 4) { const dx = P[o] - legs[q], dy = P[o + 1] - legs[q + 1], dz = P[o + 2] - legs[q + 2], a = dy * ny + dz * nz, c = legs[q + 3] ** 2 - (dx * dx + dy * dy + dz * dz - a * a); if (c > 0 && a > -0.34) s = Math.max(s, Math.sqrt(c) - a); }
+        want[n] = s;
+      }
+    }
+    for (let pass = 0; pass < 2; pass++) for (let j = 2; j <= NV; j++) for (let i = 0; i <= NU; i++) { const n = j * W + i; want[n] = Math.max(want[n], 0.8 * Math.max(i ? want[n - 1] : 0, i < NU ? want[n + 1] : 0, j > 2 ? want[n - W] : 0, j < NV ? want[n + W] : 0)); }
+    for (let j = 2; j <= NV; j++) for (let i = 0; i <= NU; i++) { const n = j * W + i; up[n] += (want[n] - up[n]) * (want[n] > up[n] ? 1 : ease); P[n * 3 + 1] += up[n] * OUT[j][0]; P[n * 3 + 2] += up[n] * OUT[j][1]; }
   }
   span(a, b, touch, g) {
     const P = this.skin.P, f = 1 - g;
@@ -141,10 +156,10 @@ export class WornCape {
   }
 }
 
-// ---------- fitted to Pip's rig: reads his joints, so every pose (and every blend of poses) tells the cape where his arms and legs are
-export function wearCape(M, pip) {
-  const J = pip.rig.J, DD = pip.D, S = 1.25, base = DD.hip + 0.02, g = M.joint('cape'); J.spine.add(g); g.scale.setScalar(1 / S); g.position.set(0, -base, 0); g.userData.rest = null;
-  for (const b of pip.rig.tails) b[0].visible = false; // the scarf tails sit where the cape hangs
+// ---------- fitted to Lad's rig: reads his joints, so every pose (and every blend of poses) tells the cape where his arms and legs are
+export function wearCape(M, lad) {
+  const J = lad.rig.J, DD = lad.D, S = 1.25, base = DD.hip + 0.02, g = M.joint('cape'); J.spine.add(g); g.scale.setScalar(1 / S); g.position.set(0, -base, 0); g.userData.rest = null;
+  for (const b of lad.rig.tails) b[0].visible = false; // the scarf tails sit where the cape hangs
   const cape = new WornCape(M, g), touch = new Float32Array(10 * 4), hands = [V3(), V3()], raise = [0, 0], v = V3(), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), opt = { yaw: 0, heading: 0, lean: 0, hands, raise, touch };
   const put = (n, p, r) => { const o = n * 4; touch[o] = p.x * S; touch[o + 1] = (p.y + base) * S; touch[o + 2] = p.z * S; touch[o + 3] = r; };
   cape.follow = (t, w, { heading = 0, pitch = 0 } = {}) => {
@@ -160,20 +175,3 @@ export function wearCape(M, pip) {
   };
   return cape;
 }
-export function wearer() { const M = new K.Model('cape_on_pip'), body = M.joint('body'), pip = makePip(); body.add(pip.root); M.pip = pip; M.cape = wearCape(M, pip); return M; }
-export function glidePose(M, t, w = { glide: 1 }) {
-  const { pip } = M, J = pip.joints, T = TAU / 4, b = Math.sin(T * t); M.rest(); pip.pose(t, 'stand', 10);
-  M.J.body.position.set(0, 0.75 + b * 0.05, -0.55); M.J.body.rotation.set(0.86 + 0.04 * Math.sin(T * t + 1), 0, 0.05 * Math.sin(T * t + 2));
-  J.head.rotation.set(-0.42, 0, 0); J.spine.rotation.set(0.05, 0, 0);
-  for (const [k, s] of [['L', -1], ['R', 1]]) { J['arm' + k].rotation.set(0, s * 0.35, s * (1.72 + 0.05 * Math.sin(T * 2 * t))); J['fore' + k].rotation.set(0, 0, 0); J['leg' + k].rotation.set(0.3 + 0.1 * Math.sin(T * 2 * t + s * 1.2), 0, s * 0.06); J['shin' + k].rotation.x = 0.3; J['foot' + k].rotation.set(0.5, 0, 0); }
-  M.cape.follow(t, w, { pitch: M.J.body.rotation.x });
-}
-const worn = (state, label) => ({
-  label, anims: [state], hitbox: [], build() { const M = wearer(); M.cape.follow(0, { [state]: 1 }); return M.root; },
-  animate(group, t, { dt }) { const M = group.userData.model; M.pip.pose(t, state, dt); M.cape.follow(t, { [state]: 1 }); },
-});
-export const wornViews = [
-  worn('stand', 'Worn, standing'),
-  worn('run', 'Worn, running'),
-  { label: 'Gliding', build() { const M = wearer(); glidePose(M, 0); return M.root; }, anims: ['glide'], hitbox: [], animate(group, t) { glidePose(group.userData.model, t); } },
-];

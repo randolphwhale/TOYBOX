@@ -1,7 +1,7 @@
 // Bomb: the classic one. A smooth round blue-black ball, one plain steel neck and a short thick cord with a yellow tip.
 // Lit, the tip is gone, the cord burns down to the neck and the ball flushes red in a quickening pulse.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 import { BLAST_R, BLAST_S, addBlast, setBlast } from './_base_bomb_blast.js';
 export { BLAST_R, BLAST_S, addBlast, setBlast };
 const { THREE, V3, TAU, clamp, mix, sstep } = K;
@@ -173,20 +173,20 @@ function worried(face) {
 }
 // both mittens go as far under and round the front of the ball as his arms allow, and rest exactly on it
 function hug(g, t, left = FUSE_S) {
-  const { pip, bomb } = g.userData, J = pip.joints, r = R * bomb.userData.model.J.swell.scale.x, fear = sstep(1.1, 0.8, left), b = Math.sin(t * 2.1) * 0.006 + fear * Math.sin(t * 55) * 0.004;
-  J.hips.position.y = pip.D.hip; J.spine.rotation.set(0.10 - fear * 0.05, 0, 0); J.head.rotation.set(-0.16 - fear * 0.07 + b, Math.sin(t * 0.7) * 0.06 * (1 - fear), fear * Math.sin(t * 40) * 0.012);
-  if (fear > 0.5) pip.rig.headMat.map = g.userData.worry ??= worried(pip.rig.faces[0]);
+  const { lad, bomb } = g.userData, J = lad.joints, r = R * bomb.userData.model.J.swell.scale.x, fear = sstep(1.1, 0.8, left), b = Math.sin(t * 2.1) * 0.006 + fear * Math.sin(t * 55) * 0.004;
+  J.hips.position.y = lad.D.hip; J.spine.rotation.set(0.10 - fear * 0.05, 0, 0); J.head.rotation.set(-0.16 - fear * 0.07 + b, Math.sin(t * 0.7) * 0.06 * (1 - fear), fear * Math.sin(t * 40) * 0.012);
+  if (fear > 0.5) lad.rig.headMat.map = g.userData.worry ??= worried(lad.rig.faces[0]);
   bomb.rotation.y = -0.55; bomb.position.set(0, HOLD.y - R + b, HOLD.z);
   for (const [k, s] of [['L', -1], ['R', 1]]) {
     const arm = J['arm' + k], hand = J['hand' + k]; arm.position.z = 0.075; arm.scale.y = STRETCH; hand.scale.y = 1 / STRETCH; g.updateMatrixWorld(true);
-    arm.getWorldPosition(S); g.worldToLocal(S); pip.J['hand' + k].localToWorld(C.set(0, 0, 0)); g.worldToLocal(C); const L = C.distanceTo(S), rho = r + PALM; C.set(HOLD.x, HOLD.y + b, HOLD.z);
+    arm.getWorldPosition(S); g.worldToLocal(S); lad.J['hand' + k].localToWorld(C.set(0, 0, 0)); g.worldToLocal(C); const L = C.distanceTo(S), rho = r + PALM; C.set(HOLD.x, HOLD.y + b, HOLD.z);
     U.copy(C).sub(S); const D = U.length(); U.divideScalar(D); const q = clamp((L * L - rho * rho + D * D) / (2 * D), -L, L), h = Math.sqrt(L * L - q * q); W.set(s * 0.5, -0.7, 0.8).addScaledVector(U, -W.dot(U)).normalize();
-    pip.reach(k, g.localToWorld(S.addScaledVector(U, q).addScaledVector(W, h)));
+    lad.reach(k, g.localToWorld(S.addScaledVector(U, q).addScaledVector(W, h)));
   }
 }
-function buildCarried() { const g = new THREE.Group(), pip = makePip(), bomb = build(); g.add(pip.root, bomb); Object.assign(g.userData, { pip, bomb }); pip.pose(0, 'carry', 9); hug(g, 0); return g; }
+function buildCarried() { const g = new THREE.Group(), lad = makeLad(), bomb = build(); g.add(lad.root, bomb); Object.assign(g.userData, { lad, bomb }); lad.pose(0, 'carry', 9); hug(g, 0); return g; }
 function animateCarried(g, t, { dt = 1 / 60 } = {}) {
-  const { pip, bomb } = g.userData; pip.pose(t, 'carry', dt); const J = bomb.userData.model.rest(); bomb.userData.bomb.cut = -1; setFuse(bomb, 1 - (t % FUSE_S) / FUSE_S, t); hug(g, t, FUSE_S - t % FUSE_S); // the mittens follow the swelling
+  const { lad, bomb } = g.userData; lad.pose(t, 'carry', dt); const J = bomb.userData.model.rest(); bomb.userData.bomb.cut = -1; setFuse(bomb, 1 - (t % FUSE_S) / FUSE_S, t); hug(g, t, FUSE_S - t % FUSE_S); // the mittens follow the swelling
   J.seat.position.y = -(J.swell.scale.y - 1) * R; // in his hands it swells from the middle
 }
 
@@ -198,7 +198,7 @@ export default {
   views: [
     { label: 'On the ground' },
     { label: 'Lit', build: withBlast(0.3), animate: animateLit, anims: ['fuse', 'explode'] },
-    { label: 'Carried', build: buildCarried, animate: animateCarried, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }, { ...BODY, pos: HOLD.toArray() }] },
+    { label: 'Carried', build: buildCarried, animate: animateCarried, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unchanged" }, { ...BODY, pos: HOLD.toArray() }] },
     { label: 'Explosion, real size', build: withBlast(1), animate: (g, t) => animateLit(g, t + 0.4, { anim: 'explode' }), anims: ['explode'], old: false, hitbox: [{ type: 'sphere', size: [BLAST_R], pos: [0, R, 0], sensor: true, note: 'the blast, radius 3.2 m' }] },
   ],
   notes: 'Node "spin" (y 0.32) is the one the game rolls. setFuse(group, k, t): k = fuseT / 3 from 1 to 0, null = not lit; it does the flame, the burning cord, colour and swelling, so drop the visScale pulse and hitFlash for this prop. '

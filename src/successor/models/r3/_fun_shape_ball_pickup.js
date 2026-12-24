@@ -5,7 +5,7 @@
 import * as K from '../kit.js';
 const { TAU, THREE } = K;
 
-// ---------- colours: two main ones, Pip's hat and bobble, each followed by its shades
+// ---------- colours: two main ones, Lad's hat and bobble, each followed by its shades
 const TEAL = '#2bd6c0', DISH = '#18a9ab', SOCKET = '#118c95';   // the same teal in shade, and deeper where it dips in under the ball
 const GOLD = '#ffd23f', GOLD_LO = '#fbbd36';                     // the belt's cut edges
 

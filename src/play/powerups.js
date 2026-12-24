@@ -3,6 +3,7 @@
 //          tuning(t) (mutates the per-step tuning copy; may run several times per substep: keep it pure),
 //          step(player, dt, ctx) (W4: once per physics substep, before tuning; may call player.removePowerup(id)),
 //          onAction(player, ctx) -> true if it consumed the action press }
+//          remade: what the remade pickup is called, where that differs. powerupName(def, remade) says the right one
 // player.removePowerup(id) removes one (onLose runs).
 // Pickup parts (stream D) call player.givePowerup(id). Taking a hit removes the newest non-timed powerup instead of a heart.
 import * as THREE from 'three';
@@ -75,13 +76,14 @@ export const POWERUPS = {
     onGain() {}, onLose() {},
   },
   cape: {
-    id: 'cape', label: 'Glide Cape', color: 0x9b6bff, duration: 0,
+    id: 'cape', label: 'Glide Cape', remade: 'Gilded Cape', color: 0x9b6bff, duration: 0,
     description: 'Hold jump while falling to glide',
     tuning(t) { t.glide = true; },
     onGain() {}, onLose() {},
   },
 };
 
+export const powerupName = (def, remade) => (remade && def?.remade) || def?.label;
 export const POWERUP_IDS = Object.keys(POWERUPS);
 export const getPowerup = (id) => POWERUPS[id] || null;
 // PLAN2: data-driven powerups from franchises / systems. def = {id, label, color, duration, description, tuning(t),
