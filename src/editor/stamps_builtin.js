@@ -1,7 +1,8 @@
 // W3-editor. Built-in Blueprint Stamps ("My Toys" palette tab): small ready-made scenes per franchise, as plain data.
 // Positions are relative to the stamp origin (bottom-centre, front = +Z); y is the bottom of each part.
 // Parts whose type is not registered are skipped; a stamp is hidden when fewer than half of its parts exist.
-const P = (type, pos, extra = {}) => ({ type, pos, rot: extra.rot ?? 0, yaw: extra.yaw ?? 0, scale: extra.scale ?? [1, 1, 1], props: extra.props ?? {} });
+import { newestPart } from '../systems/pieceEra.js';
+const P = (type, pos, extra = {}) => newestPart({ type, pos, rot: extra.rot ?? 0, yaw: extra.yaw ?? 0, scale: extra.scale ?? [1, 1, 1], props: extra.props ?? {} });
 const row = (type, n, x0, y, z0, dx, dz, extra) => Array.from({ length: n }, (_, i) => P(type, [x0 + dx * i, y, z0 + dz * i], extra));
 
 export const BUILTIN_STAMPS = [

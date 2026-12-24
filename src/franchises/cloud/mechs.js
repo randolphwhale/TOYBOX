@@ -107,7 +107,6 @@ export const weakDeck = mech('cloud_weak_deck', 'Weak Deck', 'Rotten cracked pla
 // ============================================================ DECK CANNON (player)
 class DeckCannon extends Mech {
   constructor(part, ctx) { super(part, ctx); this.cd = 0; this.talkRange = 2.2; this.bubbleY = 1.8; this.barrel = this.object3D.getObjectByName('barrel'); this.recoil = 0; }
-  get prompt() { return 'Fire the cannon'; }
   interact() { this.fire(); }
   fire() {
     if (this.cd > 0) return; this.cd = num(this.part, 'reload', 1.5); this.recoil = 0.35;
@@ -115,7 +114,7 @@ class DeckCannon extends Mech {
     const from = this.world(0, 1.0, 1.4); try { this.ctx.combat?.fire?.('cloud_cannonball', { from, dir, owner: this.ctx.player, speedMul: num(this.part, 'power', 1.4) }); } catch (e) {}
     this.sfx('cannon'); this.burst('smoke', from, { count: 10 }); this.burst('fire', from, { count: 6 }); try { this.ctx.camera?.shake?.(0.15, 120); } catch (e) {}
   }
-  step(dt, ctx) { if (this.cd > 0) this.cd -= dt; if (this.recoil > 0) this.recoil -= dt; if (this.barrel) this.barrel.position.z = 0.3 - Math.max(0, this.recoil) * 0.8; const ch = str(this.part, 'channel', ''); if (ch) { const on = sig(ctx, ch); if (on && !this._p) this.fire(); this._p = on; } linkInteract(this, ctx, dt, this.cd > 0 ? 'Reloading...' : 'E: FIRE!'); }
+  step(dt, ctx) { if (this.cd > 0) this.cd -= dt; if (this.recoil > 0) this.recoil -= dt; if (this.barrel) this.barrel.position.z = 0.3 - Math.max(0, this.recoil) * 0.8; const ch = str(this.part, 'channel', ''); if (ch) { const on = sig(ctx, ch); if (on && !this._p) this.fire(); this._p = on; } linkInteract(this, ctx, dt, this.cd > 0 ? '' : 'Fire'); }
   dispose() { unlinkInteract(this); }
 }
 export const deckCannon = mech('cloud_deck_cannon', 'Airship Deck Cannon', 'Brass deck cannon on a wooden carriage: press Action to fire a cannonball along +Z (or pulse its channel). Knocks down corsairs, engines and weak decks', [1.6, 1.4, 2.2],

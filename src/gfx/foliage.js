@@ -1,24 +1,14 @@
-import * as THREE from 'three';
-import { buildTree, buildBush, buildHideout, raise, LEAF, BARK } from '../successor/models/world/_foliage.js';
+import { Group } from 'three';
+import { buildTree, raise, LEAF, BARK } from '../successor/models/world/_foliage.js';
+import { buildBush, buildHideout, hideout, BUSH_LEAF } from '../successor/models/world/_bush.js';
 import { paletteShift, shiftColour } from './paletteShades.js';
-import { gameMaterial } from './modelMaterial.js';
+import { sensorCyl } from '../collision/shapes.js';
+import { template, own } from './modelTemplate.js';
 // Trees and bushes in the game and the editor. A look is built once for each palette and then shared; only a taller trunk is a
 // part's own. Every leaf colour follows the one Leaves colour, and the trunk follows Trunk.
-export const LEAVES_SLOT = { key: 'leaves', label: 'Leaves', design: (part) => LEAF[part?.props?.leaves] || LEAF.clumps };
+export const LEAVES_SLOT = { key: 'leaves', label: 'Leaves', design: (part) => (/^(land_bush|bush_hideout)$/.test(part?.type) ? BUSH_LEAF : LEAF[part?.props?.leaves] || LEAF.clumps) };
 export const TRUNK_SLOT = { key: 'trunk', label: 'Trunk', design: () => BARK };
 
-const built = new Map(), KEEP = 64;
-const own = (g, on) => { g.userData = { ...g.userData, shared: on, editorTemplate: on }; }; // a cloned geometry starts out with its source's own userData object
-function template(key, make) {
-  let t = built.get(key);
-  if (t) { built.delete(key); built.set(key, t); return t; } // newest last
-  t = make();
-  t.traverse((o) => { if (!o.isMesh) return; own(o.geometry, true); let leaf = false; for (let p = o; p; p = p.parent) leaf ||= p.name === 'crown';
-    o.material = gameMaterial(o.material, { leaf }); if (leaf) o.userData.passable = 'foliage'; });
-  built.set(key, t);
-  if (built.size > KEEP) { const [old, o] = built.entries().next().value; built.delete(old); o.traverse((m) => { if (m.isMesh) own(m.geometry, false); }); } // whoever still shows it frees it
-  return t;
-}
 const dyes = (part) => {
   const pal = part.props?.$look?.palette || {}, dye = (slot) => { const s = paletteShift(slot.design(part), pal[slot.key]); return s && ((c) => c.set(shiftColour('#' + c.getHexString(), s))); };
   return { key: (pal.leaves || '') + '|' + (pal.trunk || ''), colours: { leaf: dye(LEAVES_SLOT), bark: dye(TRUNK_SLOT) } };
@@ -31,19 +21,22 @@ function sameTexture(root, s) {
 }
 const sizeOf = (part) => Math.max(0.05, +part.scale?.[0] || 1);
 
+const BIG = 2; // from this size on, a tree gets rounder curves
 export function treeMesh(part, height) {
-  const { shape, leaves } = part.props || {}, d = dyes(part);
-  const g = template(['tree', shape, leaves, d.key].join(), () => buildTree({ shape, leaves, colours: d.colours })).clone();
-  return sameTexture(raise(g, height, (geo) => own(geo, false)), sizeOf(part));
+  const { shape, leaves } = part.props || {}, d = dyes(part), detail = sizeOf(part) >= BIG ? 2 : 1;
+  const g = template(['tree', shape, leaves, detail, d.key].join(), () => buildTree({ shape, leaves, colours: d.colours, detail }), true).clone();
+  return raise(g, height, (geo) => own(geo, false)); // the painted leaves grow with the tree
 }
 export function bushMesh(part) {
-  const { shape, leaves } = part.props || {}, d = dyes(part);
-  return sameTexture(template(['bush', shape, leaves, d.key].join(), () => buildBush({ shape, leaves, colours: d.colours })).clone(), sizeOf(part));
+  const d = dyes(part); return template('bush,' + d.key, () => buildBush({ colours: d.colours }), true).clone();
 }
-// Built at its real size, so a longer one grows more leaves. The group undoes the part's own stretch.
-export function hideoutMesh(part, [w, h, d]) {
-  const s = [0, 1, 2].map((i) => Math.max(0.05, +part.scale?.[i] || 1)), c = dyes(part), size = [w * s[0], h * s[1], d * s[2]].map((v) => +v.toFixed(2));
-  const root = new THREE.Group(), vis = template(['hideout', ...size, c.key].join(), () => buildHideout({ w: size[0], h: size[1], d: size[2], colours: c.colours })).clone();
-  vis.name = 'vis'; root.add(vis); root.scale.set(1 / s[0], 1 / s[1], 1 / s[2]);
-  const out = new THREE.Group(); out.add(root); return out;
+// The Bush Hideout is built at its real size, so a bigger one has more leaves, not bigger ones. You are inside it wherever its leaves are.
+const hideSize = (part) => [2.2, 1.6, 2.2].map((v, i) => +(v * Math.max(0.05, Math.abs(+part?.scale?.[i] || 1))).toFixed(2));
+export function hideoutMesh(part) {
+  const d = dyes(part), [w, h, l] = hideSize(part), vis = template(['hideout', w, h, l, d.key].join(), () => buildHideout({ w, h, d: l, colours: d.colours }), true).clone(), g = new Group();
+  vis.name = 'vis'; vis.scale.set(2.2 / w, 1.6 / h, 2.2 / l); g.add(vis); return g;
+}
+export function hideoutColliders(part) {
+  const [w, h, d] = hideSize(part), s = [w / 2.2, h / 1.6, d / 2.2], k = Math.max(s[0], s[2]);
+  return hideout({ w, h, d }).map(({ at, r }) => sensorCyl(r[0] / k, (at[1] + r[1]) / s[1], [at[0] / s[0], 0, at[2] / s[2]], { foliage: true }));
 }

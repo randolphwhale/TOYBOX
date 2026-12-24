@@ -1,7 +1,7 @@
-// Shield Bubble. The pickup is a clear soap bubble with a chubby shield inside. Cast, it is one big clean bubble round Pip.
+// Shield Bubble. The pickup is a clear soap bubble with a chubby shield inside. Cast, it is one big clean bubble round Lad.
 //   spellBubble(M, parent)  the pickup        shieldBubble()  the big bubble; drive it with setBubble(b, { ... })
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, THREE, TAU, clamp, mix, sstep } = K;
 const F32 = THREE.Float32BufferAttribute;
 
@@ -54,7 +54,7 @@ export function spellBubble(M, parent) {
 function buildField() { const M = new K.Model('spell_shield_bubble'); spellBubble(M, M.joint('float', null, [0, MY, 0])); return M.bake(); }
 function animateField(g, t) { const J = g.userData.model.rest(); J.float.position.y += 0.05 * Math.sin(t * 2); J.spin.rotation.y = t * 1.1; }
 
-// ---------- the big bubble, standing on y = 0 with Pip in the middle
+// ---------- the big bubble, standing on y = 0 with Lad in the middle
 const R_GAME = 1.15, AX = V3(1.24, 1.47, 1.24), CY = 1.24, HIT = V3(1, 0.12, -0.25).normalize();
 const VERT = `
   varying vec3 vN, vV; uniform vec3 uC, uAx, uHit; uniform float uS, uT, uWob, uDent, uFloor; uniform vec2 uLean;
@@ -84,9 +84,9 @@ export function setBubble(b, { t = 0, size = 1, alpha = 1, at = CY, wob = 0.006,
   const u = b.material.uniforms; b.visible = alpha > 0.01 && size > 0.01; u.uT.value = t; u.uS.value = size; u.uAlpha.value = alpha; u.uC.value.set(0, at, 0); u.uWob.value = wob; u.uDent.value = dent; u.uLean.value.set(0, lean); u.uFloor.value = ground;
 }
 
-function buildAround() { const g = new THREE.Group(), pip = makePip(), b = shieldBubble(); g.add(pip.root, b); g.userData = { pip, b }; return g; }
+function buildAround() { const g = new THREE.Group(), lad = makeLad(), b = shieldBubble(); g.add(lad.root, b); g.userData = { lad, b }; return g; }
 function animateAround(g, t, { anim = 'idle', dt = 1 / 60 }) {
-  const { pip, b } = g.userData, J = pip.rig.J; pip.pose(t, 'stand', dt);
+  const { lad, b } = g.userData, J = lad.rig.J; lad.pose(t, 'stand', dt);
   if (anim === 'appear') { // grows from his middle, a little too far, and settles
     const u = t % 2.4, k = clamp((u - 0.15) / 0.5, 0, 1) - 1, size = u < 0.15 ? 0 : 1 + 2.4 * k * k * k + 1.4 * k * k, j = K.jelly(u - 0.6, 2.2, 4);
     return setBubble(b, { t, size, at: mix(1.0, CY, clamp(size, 0, 1)), wob: 0.006 + 0.012 * Math.abs(j), alpha: sstep(0, 0.35, size) * (1 - sstep(2.15, 2.38, u)) });
@@ -107,13 +107,13 @@ function animateAround(g, t, { anim = 'idle', dt = 1 / 60 }) {
 const SPHERE = [{ type: 'sphere', size: [R_GAME], pos: [0, R_GAME, 0], sensor: true, note: 'the game radius, 1.15 m' }];
 export default {
   id: 'spell_shield_bubble', label: 'Shield Bubble', family: 'Spells', old: 'spell_shield_bubble',
-  blurb: 'A soap bubble with a little blue shield inside; cast it and one big clear bubble protects Pip.',
+  blurb: 'A soap bubble with a little blue shield inside; cast it and one big clear bubble protects Lad.',
   build: buildField, animate: animateField, anims: ['idle'], ground: 'grass',
   hitbox: [{ type: 'cylinder', size: [0.55, 1.3], sensor: true, note: 'collect sensor, same as the game now' }],
   views: [
     { label: 'Pickup', build: buildField, animate: animateField, anims: ['idle'], ground: 'grass' },
-    { label: 'Around Pip', build: buildAround, animate: animateAround, anims: ['idle', 'appear', 'hit', 'pop'], ground: 'grass', hitbox: SPHERE },
+    { label: 'Around Lad', build: buildAround, animate: animateAround, anims: ['idle', 'appear', 'hit', 'pop'], ground: 'grass', hitbox: SPHERE },
   ],
-  notes: 'shieldBubble() replaces shell and rim in magic.js shield_bubble; setBubble(b, { t, size, alpha, at, wob, dent, lean, ground }) drives it. Put it at Pip\'s feet, not 0.95 m up. It is drawn 1.24 m in radius and about 2.7 m tall so it clears his hat. '
+  notes: 'shieldBubble() replaces shell and rim in magic.js shield_bubble; setBubble(b, { t, size, alpha, at, wob, dent, lean, ground }) drives it. Put it at Lad\'s feet, not 0.95 m up. It is drawn 1.24 m in radius and about 2.7 m tall so it clears his hat. '
     + 'Pass ground: -9 in the air. No node is looked up by name.',
 };

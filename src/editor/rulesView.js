@@ -16,6 +16,7 @@
 // calls view.selectionChanged(), deactivate() calls view.hideDom(). Draws nothing in node.
 import * as THREE from 'three';
 import { PatchParts, xform } from './History.js';
+import { settingsOf, gameSettings } from '../game/forPlay.js';
 import { partGroups } from '../core/LevelStore.js';
 import { describeRule, autoTitle, defaultOnce } from '../logic/vocab.js';
 
@@ -44,11 +45,14 @@ export function pickColour(rules) {
   return best;
 }
 export function nextRuleId(rules) { let m = 0; for (const r of rules || []) { const k = /^r(\d+)/.exec(str(r?.id)); if (k) m = Math.max(m, +k[1]); } return 'r' + (m + 1); }
+// the outfits rules can name: the open level's, on top of its area's and game's
+export const outfitsHere = (level = viewState.ed?.store?.getLevel?.()) => (level ? settingsOf(level, gameSettings(viewState.game?.() || null)).wardrobe?.outfits : null) || {};
+const outfitName = (id) => outfitsHere()[id]?.name || id;
 // Private signals ("~Switch 1") read as "Switch 1" in sentences and titles.
 export function forDisplay(x) {
-  if (typeof x === 'string') return x.startsWith('~') ? x.slice(1) : x;
+  if (typeof x === 'string') return x.startsWith('~') ? x.slice(1) : x.startsWith('outfit:') ? 'outfit:' + outfitName(x.slice(7)) : x;
   if (Array.isArray(x)) return x.map(forDisplay);
-  if (x && typeof x === 'object') { const o = {}; for (const k in x) o[k] = forDisplay(x[k]); return o; }
+  if (x && typeof x === 'object') { const o = {}; for (const k in x) o[k] = k === 'outfits' && Array.isArray(x[k]) ? x[k].map(outfitName) : forDisplay(x[k]); return o; }
   return x;
 }
 export const ruleTitle = (r) => (r?.name && String(r.name).trim()) || autoTitle(forDisplay(r || {}));
@@ -226,7 +230,7 @@ export function partInfo(registry, part) {
   else if (BREAKABLE.test(id) || has('breakable') || has('destructible')) kind = 'breakable';
   else if (id === 'mystery_box' || id === 'item_box' || has('target')) kind = 'hittable';
   else if ((cat === 'items' || cat === 'powerups') && id !== 'start') kind = 'collectible';
-  else if (DOORISH.test(id) || id === 'bridge' || id === 'locked_door' || has('door') || has('gate')) kind = 'door';
+  else if (DOORISH.test(id) || id === 'bridge' || id === 'locked_door' || id === 'padlock_door' || has('door') || has('gate')) kind = 'door';
   else if (id === 'logic_bulb' || id === 'logic_buzzer' || id === 'logic_display' || /lamp|light|bulb|beacon/.test(id) && sig.listen.length) kind = 'power';
   else if (cat === 'obstacles' || HAZARD_TAG.some(has)) kind = 'hazard';
   else if (cat === 'vehicles' || cat === 'mounts') kind = 'vehicle';

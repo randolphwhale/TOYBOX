@@ -195,7 +195,7 @@ export function createSatchel(ctx) {
     if (owned(r)) return 'Already have it';
     const g = ctx.game;
     if (r.give.heal && g && g.hearts >= g.maxHearts) return 'Hearts already full';
-    if (r.give.maxHeart && g && g.maxHearts >= 6) return 'Max hearts reached';
+    if (r.give.maxHeart && g && g.baseHearts >= 6) return 'Max hearts reached';
     if (r.give.gear && !getWeapon(r.give.gear)) return 'Not available';
     return '';
   }
@@ -210,7 +210,7 @@ export function createSatchel(ctx) {
     if (G.bag && Object.keys(G.bag).some((k) => k.startsWith('trap_')) && !ctx.equipment?.has?.('making_trap_kit') && getWeapon('making_trap_kit')) { try { ctx.equipment.give('making_trap_kit'); bench.msgExtra = ' + a Trap Kit to place it (Attack)'; } catch (e) {} }
     if (G.gear) { try { ctx.equipment?.give?.(G.gear); } catch (e) { console.error(e); } }
     if (G.heal) { try { ctx.game?.heal?.(G.heal); } catch (e) {} if (p) fx(ctx, 'sparkle', p.pos.clone().setY(p.pos.y + 1.2), { count: 18, color: 0xff5f8f }); sfx(ctx, 'heal', p?.pos); }
-    if (G.maxHeart) { const g = ctx.game; if (g) { g.maxHearts = Math.min(6, g.maxHearts + 1); g.hearts = Math.min(g.maxHearts, g.hearts + 1); } sfx(ctx, 'oneup', p?.pos); }
+    if (G.maxHeart) { const g = ctx.game; if (g) { g.addHeart(); g.heal(1); } sfx(ctx, 'oneup', p?.pos); }
     if (G.ammo) {
       const eq = ctx.equipment; let n = 0;
       for (const id of [...(eq?.list || []), eq?.back].filter(Boolean)) { const w = getWeapon(id); if (w && w.kind === 'ranged' && Number.isFinite(eq.ammo(id))) { eq.addAmmo(id, G.ammo); n++; } }
@@ -318,7 +318,7 @@ export function createSatchel(ctx) {
     count, can, add, spend, dropAt, onBreak, flash, craft, openBench, closeBench,
     get bench() { return bench; },
     get recipeCount() { return bench.open ? tabRecipes(bench.tab).length : 0; },
-    benchNear(b) { nearText = 'Craft at the ' + (String(b?.part?.props?.title || '').trim() || 'Satchel Bench'); nearT = 0.25; },
+    benchNear(b) { nearText = 'Craft'; nearT = 0.25; },
     prompt(text) { nearText = String(text || ''); nearT = 0.25; },
     pickupFx(id, pos) {
       const c = MATERIALS[id]?.color ?? 0xffffff;

@@ -10,7 +10,7 @@ const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); }
 const ev = (f, a) => pg.evaluate(f, a);
 const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(100)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
 await ev(() => {
-  window.L = (parts = [], settings = {}) => ({ version: 1, name: 'T', settings: { sky: 'day', ...settings }, parts: [['start', [0, 0.1, 0]], ['ground_slab', [0, -1, 0], {}, [6, 1, 6]], ...parts].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + (i + 1), type, pos, props, scale, rot: 0, yaw: 0 })) });
+  window.L = (parts = [], settings = {}) => ({ version: 1, name: 'T', settings: { sky: 'day', ...settings }, parts: [['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], {}, [6, 1, 6]], ...parts].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + (i + 1), type, pos, props, scale, rot: 0, yaw: 0 })) });
   window.A = () => { const { S, engine: E } = __tbAudio, d = E.mainDeck(); return { state: S.ctx?.state, t: S.ctx?.currentTime, renewals: S.renewals, why: S.renewedFor, step: d?.step, playing: E.isPlaying(), errors: E.engineState.errors, gate: S.gate?.gain.value }; };
   window.loud = () => new Promise((res) => { const { S } = __tbAudio, an = S.ctx.createAnalyser(); an.fftSize = 32768; S.gate.connect(an); setTimeout(() => { const b = new Float32Array(32768); an.getFloatTimeDomainData(b); S.gate.disconnect(an); res(Math.sqrt(b.reduce((s, v) => s + v * v, 0) / b.length)); }, 900); });
   window.hide = (on) => { Object.defineProperty(document, 'hidden', { value: on, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
@@ -23,7 +23,7 @@ try {
   await pg.keyboard.press('ShiftLeft'); await load(); await play();
   await test('music plays, and goes quiet while the tab is hidden', async () => {
     await until(() => A().playing && A().state === 'running'); await sleep(2500); assert.ok(await ev(() => loud()) > 0.001, 'silent');
-    await ev(() => hide(true)); await until(() => A().state === 'suspended'); const a = await ev(() => A()); await sleep(1500); const b = await ev(() => A()); assert.equal(b.step, a.step);
+    await ev(() => hide(true)); await until(() => A().state === 'suspended'); await sleep(400); /* the step already being written may still land */ const a = await ev(() => A()); await sleep(1500); const b = await ev(() => A()); assert.equal(b.step, a.step);
     await ev(() => hide(false)); await until(() => A().state === 'running'); await sleep(2500); const c = await ev(() => A()); assert.ok(c.step > b.step && c.renewals === 0, JSON.stringify(c)); assert.ok(await ev(() => loud()) > 0.001, 'silent after coming back');
   });
   await test('an hour asleep: fresh sound, same place in the tune, effects too', async () => {

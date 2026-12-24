@@ -208,7 +208,7 @@ for(const [name,p,start,y] of [
  const l=course(p,start);await registry.ensureFor(l);const w=await makeWorld(l);
  try{
   for(let i=0;i<120;i++)w.update(1/60);
-  note(name,'Pip feet',r2(w.player.pos.y),'grounded',w.player.grounded);
+  note(name,'Lad feet',r2(w.player.pos.y),'grounded',w.player.grounded);
   assert.ok(w.player.grounded);near(w.player.pos.y,y,.03);
  }finally{w.dispose()}
 }
@@ -283,7 +283,7 @@ for(const type of ['kart','kart_racer','travel_trotter','travel_bounder','travel
  }finally{w.dispose()}
 }
 
-// Compare drift from first contact, not the offset accumulated while Pip
+// Compare drift from first contact, not the offset accumulated while Lad
 // falls onto the moving surface. Rotate the path for front and back gravity
 // so the ferry always travels across the hero's current support plane.
 for(const axis of ['down','up','left','right','front','back','planet']){

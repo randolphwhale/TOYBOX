@@ -2,34 +2,20 @@
 //   openCardShop({ctx, store, service, stock:[line ids], priceMul, title, singles, inPlay, onClose})
 //   openTradeUI({ctx, store, service, seed, sets, title, who, inPlay, onClose})
 //   openStarterPicker({ctx, store, inPlay, onClose(pickedId|null)})
+import { units } from '../handheld/mirror.js';
 import { overlay } from './overlay.js';
 import { cardEl, E, esc } from './style.js';
 import { K } from './lib.js';
 import { createRng, hashSeed } from '../../core/rng.js';
 
 const CSS = `
-.scs{flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 18px;overflow:auto;background:linear-gradient(#fdf3e3,#f3dfc0)}
-.scs h3{margin:2px 0;font:900 14px var(--font,system-ui);letter-spacing:.06em;text-transform:uppercase;color:#a07a50}
-.scs .row{display:flex;gap:14px;flex-wrap:wrap}
-.scs .item{width:200px;background:#fffaf2;border-radius:18px;box-shadow:0 4px 0 #e2c8a4;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
-.scs .item .pack{width:96px;height:136px;border-radius:10px 10px 14px 14px;background:linear-gradient(135deg,var(--pc),color-mix(in srgb,var(--pc) 55%,#fff) 45%,var(--pc) 55%,color-mix(in srgb,var(--pc) 60%,#000));box-shadow:0 8px 14px #0004;display:grid;place-items:center;color:#fff;font-size:40px;text-shadow:0 3px 0 #0003;position:relative;overflow:hidden}
-.scs .item .pack:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff88 45%,transparent 60%);background-size:300% 300%;animation:sccFoil 2.6s linear infinite}
-.scs .item b{font:900 14px var(--font,system-ui);color:#3a2a1a}
-.scs .item small{font:700 11.5px/1.3 var(--font,system-ui);color:#8a7a6a;min-height:30px}
-.scs .item .own{font:900 11px var(--font,system-ui);color:#7a4bd8}
-.scs .offer{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:14px;background:#fffaf2;border-radius:18px;box-shadow:0 4px 0 #e2c8a4;padding:12px 16px}
-.scs .offer .side{display:flex;align-items:center;gap:10px;font:800 13px/1.3 var(--font,system-ui);color:#4a3a2a}
-.scs .offer .arrow{font-size:30px;color:#7a4bd8}
-.scs .offer .tag{background:#efe2ff;color:#5a2a98;border-radius:12px;padding:10px;font:900 13px var(--font,system-ui);max-width:170px}
-.scs .msg{font:900 14px var(--font,system-ui);color:#2f9a45;min-height:20px}
-.scs .msg.bad{color:#c0392b}
-.scs .starter{width:250px;background:#fffaf2;border-radius:20px;box-shadow:0 4px 0 #e2c8a4;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;text-align:center}
-.scs .starter .fan{display:flex;justify-content:center;height:130px}
-.scs .starter .fan .scc{--cw:80px;margin:0 -16px}
-.scs .starter .fan .scc:nth-child(1){transform:rotate(-10deg) translateY(8px)}.scs .starter .fan .scc:nth-child(3){transform:rotate(10deg) translateY(8px)}
-.scs .starter b{font:900 17px var(--font,system-ui);color:#3a2a1a}.scs .starter small{font:700 12px/1.35 var(--font,system-ui);color:#8a7a6a}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.scs{flex:1;display:flex;flex-direction:column;gap:6u;padding:7u 14u 4u 2u;overflow:auto} .scs h3{margin:1u 0 0;font-size:16u;font-weight:800} .scs .row{display:flex;gap:8u;flex-wrap:wrap}
+.scs .item{width:132u;padding:8u 7u 11u;display:flex;flex-direction:column;align-items:center;gap:5u;text-align:center;--hh:card #fffaf0 paper 8} .scs .item .pack{width:58u;height:76u;display:grid;place-items:center;color:#fff;font-size:28u;--hh:patch var(--pc) stars 7;--hh-text:rim var(--pc)} .scs .item .btn{margin-top:auto} .scs .item b{font-size:16u;font-weight:800} .scs .item small{font-size:13u;line-height:1.05;color:#8f6d5b;min-height:28u} .scs .item .own{font-size:13u;color:#8a3fb8}
+.scs .offer{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:9u;padding:7u 11u 10u;--hh:card #fffaf0 paper 8} .scs .offer .side{flex-direction:row-reverse;justify-content:flex-end;display:flex;align-items:center;gap:7u;font-size:14u} .scs .offer .arrow{width:22u;height:22u;font-size:0;--hh-text:none;--hh-v:0;--hh:arrow teal} .scs .offer .tag{padding:7u 9u 10u;font-size:14u;max-width:110u;--hh:card #ffe3ee paper 6} .scs .msg{font-size:15u;color:#2c7a2a;min-height:15u} .scs .msg.bad{color:#c4283f}
+.scs .starter{width:128u;padding:9u 8u 12u !important;display:flex;flex-direction:column;align-items:center;gap:6u;text-align:center;--hh:card #fffaf0 paper 8} .scs .starter.tb-navfocus{--hh:card #ffe8a8 paper 8 | chosen gold 8} .scs .starter .fan{display:flex;justify-content:center;gap:3u;height:64u} .scs .starter b{font-size:18u;font-weight:800} .scs .starter small{font-size:13u;line-height:1.05;color:#8f6d5b}
 `;
-function ensureCss() { if (document.getElementById('scs-css')) return; const s = document.createElement('style'); s.id = 'scs-css'; s.textContent = CSS; document.head.appendChild(s); }
+function ensureCss() { if (document.getElementById('scs-css')) return; const s = document.createElement('style'); s.id = 'scs-css'; s.textContent = units(CSS); document.head.appendChild(s); }
 const sparksOf = (ctx) => (Number.isFinite(ctx?.game?.sparks) ? ctx.game.sparks : null);
 
 export function openCardShop(o = {}) {
@@ -48,14 +34,14 @@ export function openCardShop(o = {}) {
   let msg = '', bad = false;
   function render() {
     const sp = sparksOf(ctx);
-    wallet.textContent = `${sp != null ? sp + ' Sparks  \u00b7  ' : ''}${store.data.lint} Lint`;
+    wallet.textContent = `${sp != null ? '\u2726 ' + sp + ' \u00b7 ' : ''}${store.data.lint} Lint`;
     body.innerHTML = '';
     body.appendChild(E('h3', null, 'Packs'));
     const row = E('div', 'row'); body.appendChild(row);
     for (const id of stock) {
       const L = K.packLine(id); const price = Math.round(K.packPrice(id) * mul);
-      const it = E('div', 'item'); it.innerHTML = `<div class="pack" style="--pc:${L.color}">${esc(L.glyph || K.SET[L.id]?.glyph || '\u2665')}</div><b>${esc(L.label)}</b><small>${esc(L.desc)}</small><span class="own">${store.packCount(L.id) ? 'You have ' + store.packCount(L.id) : '&nbsp;'}</span>`;
-      const b = E('button', 'btn go', `Buy: ${price} Sparks`); b.disabled = sp == null || sp < price;
+      const it = E('div', 'item'); it.innerHTML = `<div class="pack" style="--pc:${L.color}">${esc(L.glyph || K.SET[L.id]?.glyph || '\u2665')}</div><b>${esc(L.label)}</b>${store.packCount(L.id) ? `<span class="own">You have ${store.packCount(L.id)}</span>` : ''}`;
+      const b = E('button', 'btn go', `Buy \u2726 ${price}`); b.disabled = sp == null || sp < price;
       b.onclick = () => { if (!ctx?.game?.spendSparks?.(price)) { msg = 'Not enough Sparks. Coins and quests earn them.'; bad = true; snd('hurt', 1.4); render(); return; } store.addPack(L.id, 1); msg = `Bought a ${L.label}!`; bad = false; snd('coin', 1.2); render(); };
       it.appendChild(b);
       if (store.packCount(L.id)) { const op = E('button', 'btn hot', 'Open one'); op.onclick = () => { ov.root.style.display = 'none'; o.service?.openPack(L.id, { onClose: () => { ov.root.style.display = ''; render(); } }); }; it.appendChild(op); }
@@ -119,10 +105,10 @@ export function openStarterPicker(o = {}) {
   const { ctx, store } = o; let picked = null;
   const ov = overlay({ id: 'cardstarter', title: 'Choose your starter deck', sub: 'Two copies each of ten Shelf Basics. Earn the others by duelling.', c1: '#ffb13d', c2: '#ff5fa8', inPlay: o.inPlay, onClose: () => o.onClose?.(picked), selector: '.scs button, .scx-hd button' });
   const body = E('div', 'scs'); ov.body.appendChild(body);
-  const row = E('div', 'row'); row.style.justifyContent = 'center'; row.style.marginTop = '20px'; body.appendChild(row);
+  const row = E('div', 'row'); row.style.justifyContent = 'center'; row.style.marginTop = 'calc(var(--u) * 8)'; body.appendChild(row);
   for (const st of K.STARTERS) {
     const b = E('button', 'starter'); const fan = E('div', 'fan');
-    const ids = [...new Set(st.cards)]; for (const id of [ids[1], ids[ids.length > 5 ? 5 : 0], ids[ids.length - 1]]) fan.appendChild(cardEl(K.getCard(id), { size: 80, tip: false, noFlavour: true }));
+    const ids = [...new Set(st.cards)]; for (const id of [ids[1], ids[ids.length > 5 ? 5 : 0], ids[ids.length - 1]]) fan.appendChild(cardEl(K.getCard(id), { size: 72, tip: false, noFlavour: true }));
     b.append(fan, E('b', null, st.name), E('small', null, st.plan));
     b.onclick = () => { store.chooseStarter(st.id); picked = st.id; try { ctx?.audio?.play?.('powerup', { volume: 0.6 }); } catch (e) {} ov.close(st.id); };
     row.appendChild(b);

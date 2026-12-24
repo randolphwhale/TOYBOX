@@ -1,6 +1,6 @@
 // "Make into a planet": plain solid land that gets a pull of its own. The pull and the solid surface both come from the
 // piece's inner shape (play/planetShapes.js), and the model is rounded to match (gfx/planetMesh.js).
-import {terrainOrbit} from './orbitSettings.js';
+import {terrainOrbit,uncoupledSetting} from './orbitSettings.js';
 import {number} from '../systems/tuning.js';
 import {cyl,surface} from '../collision/shapes.js';
 import {cylChain} from '../gfx/curvekit.js';
@@ -9,9 +9,9 @@ import {columnOf} from '../play/planetShapes.js';
 import {planetSkin} from '../gfx/planetMesh.js';
 
 // Whole blocks with one plain box for a hitbox
-const blocks=new Set(['block','grass_block','sand_block','snow_block','ground_slab','ice_block','vw_block','vw_dungeon_wall']);
-// Scenery that never made sense as a planet: thin, or a shape Pip cannot walk round. Old levels keep what they set.
-export const plainGravity=new Set(['fence','signpost','tree']);
+const blocks=new Set(['block','grass_block','sand_block','snow_block','ground_slab','terrain_block','ice_block','vw_block','vw_dungeon_wall']);
+// Scenery that never made sense as a planet: thin, or a shape Lad cannot walk round. Old levels keep what they set.
+export const plainGravity=new Set(['fence','signpost','tree','land_tree']);
 const own=new Set(['surfaceMoon','moonLink','rounding']);
 
 // Where a planet's usual settings differ from the older block moons
@@ -45,8 +45,9 @@ export function planetColliders(shape,k=[1,1,1],flags={}){
 export function planetOptions(d,more){
  if(blocks.has(d.id))d.planetKind='block';
  if(!d.planetKind)return;
- more.planet={type:'bool',label:'Make into a planet',default:false,tip:'Give this piece its own gravity: Pip can walk all the way round it. Its edges become round, more so on a bigger piece. Needs to be at least half a metre thick.',
-  showIf:p=>canBePlanet(p.props)&&!p.props?.surfaceMoon&&!p.props?.wrapGravity};
+ more.planet={type:'bool',label:'Make into a planet',default:false,tip:'Give this piece its own gravity: Lad can walk all the way round it. Its edges become round, more so on a bigger piece. Needs to be at least half a metre thick.',
+  showIf:p=>canBePlanet(p.props)&&!p.props?.surfaceMoon&&!p.props?.wrapGravity&&!p.props?.gravityUncoupled};
+ more.gravityUncoupled=uncoupledSetting;
  if(d.planetKind==='block')more.planetEdge=number('Edge rounding (m)',0,0,32,.1,'Zero picks it from the size.');
  if(more.planetEdge)more.planetEdge.showIf=p=>!!p.props?.planet;
  for(const [key,spec] of Object.entries(terrainOrbit))if(!own.has(key)){

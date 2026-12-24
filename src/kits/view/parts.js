@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { intoBody } from '../../play/actorFrame.js';
 import { Entity } from '../../play/Entity.js';
 import { npcHub } from '../../systems/npc.js';
-import { actionGlyph } from '../../ui/hud/menunav.js';
 import { anyOpen } from '../../input/uiStack.js';
 
 const DEG = Math.PI / 180;
@@ -57,7 +56,7 @@ export class LayerDoor extends Entity {
   constructor(part, ctx, V) {
     super(part, ctx); this.V = V; this.noSlow = true; this.isLayerDoor = true; this._range=new THREE.Vector3();
     this.to = str(part, 'to', 'next', ['next', '1', '2', '3']); this.name = str(part, 'name', '').trim(); this.locked = false;
-    this.talkRange = 1.7; this.bubbleY = 3.8; this.bubble = null; this.t = 0; this.pane = this.object3D.userData?.refs?.pane || null;
+    this.talkRange = 1.7; this.bubbleY = 3.8; this.bubble = null; this.prompt = 'Enter'; this.t = 0; this.pane = this.object3D.userData?.refs?.pane || null;
     this.hub = npcHub(ctx); this.hub.add(this); V.doors.push(this);
   }
   acceptsCarry() { return true; }
@@ -67,7 +66,6 @@ export class LayerDoor extends Entity {
   onRuleAction(verb) { if (verb === 'lock') { this.locked = true; return true; } if (verb === 'unlock') { this.locked = false; return true; } return false; }
   update(dt) {
     this.t += dt; const hub = npcHub(this.ctx); if (hub !== this.hub) { this.hub = hub; hub.add(this); } hub.tick(dt);
-    this.bubble = hub.near === this && !hub.panel && this.canInteract() ? actionGlyph('action') + '  Step through' : null;
     if (this.pane?.material) this.pane.material.opacity = this.locked ? 0.15 : 0.45 + Math.sin(this.t * 3) * 0.12;
     // Up in front of the door also steps through (side-scroller habit)
     const p = this.ctx.player, inp = this.ctx.input;

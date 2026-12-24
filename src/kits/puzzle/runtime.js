@@ -399,10 +399,10 @@ export function createPuzzle(ctx, world) {
     let target = null;
     if (near) {
       const fx = R.cells[nIdx].fixed; const b = blockAt(col, nIdx, h.level);
-      if (fx?.kind === 'mirror' || fx?.kind === 'crank') target = { kind: 'rotate', label: fx.kind === 'crank' ? 'Turn the crank' : 'Turn the mirror' };
-      else if (fx?.kind === 'hint' && allowHints) target = { kind: 'hint', label: 'Ask the hint stone' };
-      else if (b?.kind === 'mirror') target = { kind: 'rotate', label: 'Turn the mirror' };
-      else if (b && PULLABLE[b.kind]) target = { kind: 'grab', label: 'Grab (then back away to pull)' };
+      if (fx?.kind === 'mirror' || fx?.kind === 'crank') target = { kind: 'rotate', label: 'Turn' };
+      else if (fx?.kind === 'hint' && allowHints) target = { kind: 'hint', label: 'Ask' };
+      else if (b?.kind === 'mirror') target = { kind: 'rotate', label: 'Turn' };
+      else if (b && PULLABLE[b.kind]) target = { kind: 'grab', label: 'Grab' };
     }
     if (target) ctxHint = `{action} ${target.label}`;
     const act = btn(inp, 'action');
@@ -461,7 +461,7 @@ export function createPuzzle(ctx, world) {
     if (rr.anims.size) return;
     const col = columns(R, rr.S); const ni = h.i + DX[g.d], nj = h.j + DZ[g.d]; const b = inGrid(R, ni, nj) ? blockAt(col, nj * R.cols + ni, h.level) : null;
     if (!b || !PULLABLE[b.kind]) { endGrab(); stance(false); return; }
-    K.hud?.hint('Back away to pull · push to shove · {action} let go');
+    K.hud?.hint('{action} Let go');
     const w = p._w || { x: 0, z: 0, mag: 0 }; const m = inp?.move; let wx = w.x, wz = w.z, mag = w.mag;
     if (!(mag > 0) && m && Math.hypot(m.x || 0, m.z || 0) > 0.3) { const cam = ctx.camera; const cy = (Number.isFinite(cam?.inputYaw) ? cam.inputYaw : cam?.yaw) ?? p.yaw; const fx = Math.sin(cy), fz = Math.cos(cy); wx = -fz * m.x + fx * m.z; wz = fx * m.x + fz * m.z; mag = Math.hypot(wx, wz); }
     if (mag < 0.35) { g.pullT = 0; return; }

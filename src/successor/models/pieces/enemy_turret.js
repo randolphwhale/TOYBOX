@@ -82,7 +82,7 @@ function animate(group, t, { anim = 'idle' } = {}) {
       const m = new THREE.Matrix4(); for (const j of [J.stem1, J.stem2]) { j.updateMatrix(); m.multiply(j.matrix); } m.multiply(new THREE.Matrix4().setPosition(J.aim.position)).invert();
       J.puff.position.set(0, 0.48, 0.55 + 0.55 * Math.sqrt(p)).applyMatrix4(m); J.puff.quaternion.setFromRotationMatrix(m); J.puff.scale.setScalar(0.7 + 0.9 * Math.sqrt(p));
       M.puff.material.opacity = 0.95 * (1 - sstep(0.45, 1, p)); }
-  } else if (anim === 'bounced') { // Pip lands on the head: it dips, springs up and wobbles
+  } else if (anim === 'bounced') { // Lad lands on the head: it dips, springs up and wobbles
     const u = t % 1.6, k = u < 0.08 ? u / 0.08 : K.jelly(u - 0.08, 2.6, 4); sq(J.head, 0.38 * k); J.aim.position.y -= 0.1 * k; J.head.rotation.z = 0.12 * K.jelly(u - 0.2, 2, 3); leaves(J, -0.4 * k); sq(J.pot, 0.05 * k); if (u < 0.5) mode = 'shut';
   } else if (anim === 'stomped') { // plops into its own pot, sits there dizzy, then pops up again
     const u = t % 2.6, dn = back(u / 0.16) * (1 - back((u - 1.85) / 0.4)), hit = u > 0.1 ? K.jelly(u - 0.1, 3, 5) : 0, dz = sstep(0.2, 0.4, u) * (1 - sstep(1.7, 1.85, u));
@@ -102,7 +102,7 @@ const shot = {
 };
 const hitbox = ({ size = 'm' } = {}) => [
   { type: 'cylinder', size: [0.36, 0.36], note: 'the pot' }, { type: 'cylinder', size: [0.47, 0.16], pos: [0, 0.35, 0], note: 'the rim' }, { type: 'cylinder', size: [0.09, 0.32], pos: [0, 0.5, -0.03], note: 'the stem' },
-  { type: 'sphere', size: [0.36], pos: [0, 1.13, -0.05], bouncy: true, note: 'the head: landing here bounces Pip. Moves with the joint "head"' },
+  { type: 'sphere', size: [0.36], pos: [0, 1.13, -0.05], bouncy: true, note: 'the head: landing here bounces Lad. Moves with the joint "head"' },
   { type: 'box', size: size === 'xl' ? [0.46, 0.46, 0.24] : [0.37, 0.37, 0.22], pos: [0, size === 'xl' ? 0.72 : 0.765, 0.36], note: 'the mouth: turns with the head' },
 ];
 export default {
@@ -112,5 +112,5 @@ export default {
   sizes: { s: { scale: 0.6, label: 'Tiny Spitter', note: 'One leaf.' }, l: { scale: 1.6, label: 'Big Spitter', note: 'The same model, larger and slower.' }, xl: { scale: 2.5, label: 'Huge Spitter', note: 'A wider mouth.' } },
   views: [{ label: 'Spitter' }, { label: 'A whole shot', ...shot, anims: ['spit'] }],
   bounce: 'The head squashes and dips on its stem, springs up and wobbles, and the leaves flap.',
-  notes: 'After animate, set joint "turn" (rotation.y) to face Pip and "aim" (rotation.x, minus is up) to tilt. In "spit" the shot leaves at 0.6 s from the socket "ember". The seed is the exported buildSeed(). "stomped" recovers only so the gallery can loop.',
+  notes: 'After animate, set joint "turn" (rotation.y) to face Lad and "aim" (rotation.x, minus is up) to tilt. In "spit" the shot leaves at 0.6 s from the socket "ember". The seed is the exported buildSeed(). "stomped" recovers only so the gallery can loop.',
 };

@@ -50,14 +50,14 @@ function animate(group, t, { anim = 'idle' } = {}) {
 }
 export default {
   id: 'rpg_quest_giver', label: 'Quest Giver', family: 'People',
-  blurb: 'A kindly old wizard in one plain purple robe and one big pointed hat, with a short round white beard and a wooden walking staff. He keeps the purple, the beard and the staff of the original, and now stands on the same body as Pip.',
+  blurb: 'A kindly old wizard in one plain purple robe and one big pointed hat, with a short round white beard and a wooden walking staff. He keeps the purple, the beard and the staff of the original, and now stands on the same body as Lad.',
   build: () => make(HEADS.elder), animate, anims: ['idle', 'talk', 'wave', 'offer', 'cheer', 'bounced'],
-  views: [{ label: 'Quest Giver' }, { label: 'Pip in these clothes', build: () => make(HEADS.pip), animate, old: false }],
+  views: [{ label: 'Quest Giver' }, { label: 'Lad in these clothes', build: () => make(HEADS.lad), animate, old: false }],
   hitbox: [
     { type: 'cylinder', size: [0.45, 0.95], note: 'robe and shoes' },
     { type: 'cylinder', size: [0.48, 0.62], pos: [0, 0.95, 0], note: 'head and beard' },
     { type: 'cylinder', size: [0.74, 0.14], pos: [0, 1.56, -0.02], bouncy: true, note: 'hat brim' },
-    { type: 'cylinder', size: [0.34, 0.6], pos: [0, 1.7, -0.08], bouncy: true, note: 'hat: landing here bounces Pip' },
+    { type: 'cylinder', size: [0.34, 0.6], pos: [0, 1.7, -0.08], bouncy: true, note: 'hat: landing here bounces Lad' },
   ],
   bounce: 'He ducks, the tall hat squashes flat and springs back up.',
   notes: 'Uses models/people.js; clothes in wardrobe/rpg_quest_giver.js. No quest mark is built: the game shows its own above the hat. "idle" nods off once every 8 s, "offer" is 4 s with the empty left hand held out from 0.8 to 3 s (hang a reward on the handL socket), "wave" 2.8 s, "bounced" 1.6 s: start each from t = 0. The node "staff" always passes through the right hand and is walk-through on purpose.',

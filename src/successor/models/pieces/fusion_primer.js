@@ -1,6 +1,6 @@
 // The Fusion Primer: the Tome's thin little sibling for beginners. The same book, slimmer, with a smaller emblem; the cover colour tells which deck it gives.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 import { storybook, setOpen, openCycle } from './fusion_tome.js';
 const { V3, THREE } = K;
 
@@ -14,17 +14,17 @@ function animate(g, t, { anim = 'idle' } = {}) {
   if (anim === 'open') openCycle(M, t); else J.cards.rotation.y = t * 0.9;
 }
 
-// ---------- Pip reads it: the open book rests in both mittens, below his chin, its pages toward him
+// ---------- Lad reads it: the open book rests in both mittens, below his chin, its pages toward him
 const HOLD = { at: V3(0, 0.72, 0.68), tilt: 0.9, wide: 2.5 }, w0 = V3();
 function read(g, t) {
-  const { pip, book } = g.userData, M = book.userData.model, J = M.rest(), P = pip.joints, b = Math.sin(t * 2.1) * 0.006;
+  const { lad, book } = g.userData, M = book.userData.model, J = M.rest(), P = lad.joints, b = Math.sin(t * 2.1) * 0.006;
   J.cards.position.set(HOLD.at.x, HOLD.at.y + b, HOLD.at.z); J.cards.rotation.set(0, Math.PI, 0); J.lean.rotation.set(-HOLD.tilt, 0, 0); setOpen(M, 1, 0, HOLD.wide);
   P.head.rotation.set(0.1 + b, Math.sin(t * 0.8) * 0.07, 0); g.updateMatrixWorld(true);
-  for (const [k, s] of [['L', 'back'], ['R', 'cover']]) pip.reach(k, w0.set(BOOK.w + 0.02, -BOOK.h * 0.22, (s === 'back' ? -1 : 1) * BOOK.thick * 0.3).applyMatrix4(J[s].matrixWorld));
+  for (const [k, s] of [['L', 'back'], ['R', 'cover']]) lad.reach(k, w0.set(BOOK.w + 0.02, -BOOK.h * 0.22, (s === 'back' ? -1 : 1) * BOOK.thick * 0.3).applyMatrix4(J[s].matrixWorld));
 }
-const reading = { label: 'Pip reads it', anims: ['read'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }],
-  build(o) { const g = new THREE.Group(), pip = makePip(), book = build(o); g.add(pip.root, book); Object.assign(g.userData, { pip, book }); pip.pose(0, 'aim', 9); read(g, 0); return g; },
-  animate(g, t, { dt = 1 / 60 } = {}) { g.userData.pip.pose(t, 'aim', dt); read(g, t); } };
+const reading = { label: 'Lad reads it', anims: ['read'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unchanged" }],
+  build(o) { const g = new THREE.Group(), lad = makeLad(), book = build(o); g.add(lad.root, book); Object.assign(g.userData, { lad, book }); lad.pose(0, 'aim', 9); read(g, 0); return g; },
+  animate(g, t, { dt = 1 / 60 } = {}) { g.userData.lad.pose(t, 'aim', dt); read(g, t); } };
 
 export default {
   id: 'fusion_primer', label: 'Fusion Primer (practice deck)', family: 'Items', old: 'fusion_primer',
@@ -34,5 +34,5 @@ export default {
   variants: Object.entries(PRESETS).map(([preset, p]) => ({ label: p.label, opts: { preset } })),
   views: [{ label: 'Floating' }, reading],
   notes: 'opts.preset (elements, wild, trickster, guardian) sets the cover colour. Joint `cards` is the whole book, turned and bobbed as the game does now; rest height 0.9 instead of 1.0. '
-    + 'The solid floor pad is gone, so the 2.3 x 0.2 x 2.3 box can go too. When Pip takes the deck, hide it or play `open` (4 s), since he stands where it floats.',
+    + 'The solid floor pad is gone, so the 2.3 x 0.2 x 2.3 box can go too. When Lad takes the deck, hide it or play `open` (4 s), since he stands where it floats.',
 };

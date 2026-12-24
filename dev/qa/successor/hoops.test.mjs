@@ -1,12 +1,12 @@
 // Basketball hoops: the rim and backboard are solid where they are drawn, a ball drops through and scores, a ball that lands on the
-// rim rolls off, and Pip can stand on the rim, bump it from below and fall through the hole. Run: node dev/qa/successor/hoops.test.mjs
+// rim rolls off, and Lad can stand on the rim, bump it from below and fall through the hole. Run: node dev/qa/successor/hoops.test.mjs
 import * as THREE from 'three';
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
 const { registry } = await engine(); await registry.ensureAll();
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { if (c) pass++; else { fail++; console.log('  FAIL', m, d); } };
 const part = (type, pos, o = {}) => ({ id: type, type, pos, rot: 0, yaw: o.yaw || 0, scale: o.scale || [1, 1, 1], props: o.props || {} });
 async function stage(type, ball, o) {
-  const w = await makeWorld({ name: 'Hoop', version: 1, ext: {}, settings: { killY: -30 }, parts: [part('start', [-14, 0, 14]), part('ground_slab', [0, -1, 0], { scale: [4, 1, 4] }), part(type, [0, 0, 0], o), part(ball, [6, 0, 6])] });
+  const w = await makeWorld({ name: 'Hoop', version: 1, ext: {}, settings: { killY: -30 }, parts: [part('start', [-14, 0, 14]), part('terrain_block', [0, -1, 0], { scale: [4, 1, 4] }), part(type, [0, 0, 0], o), part(ball, [6, 0, 6])] });
   const input = stubInput(); setInput(w, input); for (let i = 0; i < 30; i++) w.update(1 / 60); return { w, input, p: w.player, b: w.entities.find((e) => e.part?.type === ball) };
 }
 for (const [type, ball, z] of [['sport_hoop', 'sport_ball', 0.83], ['champ_basketball_hoop', 'champ_basketball', 0.75]]) {
@@ -32,7 +32,7 @@ for (const [type, ball, z] of [['sport_hoop', 'sport_ball', 0.83], ['champ_baske
     }
     b.pos.set(20, 0, 20); b.setPose?.(b.pos, 0);
     const drop = (x, dz, y) => { p.teleport(at(x, y, dz), 0); let lowest = 9; for (let i = 0; i < 90; i++) { w.update(1 / 60); lowest = Math.min(lowest, p.pos.y); } return lowest; };
-    ok(Math.abs(drop(0.65, 0, rimY + 0.6) - rimY) < 0.08, name + ': Pip stands on the rim', p.pos.y.toFixed(2)); ok(drop(0, 0, rimY + 0.6) < 0.5 * k, name + ': Pip drops through the hole', p.pos.y.toFixed(2));
+    ok(Math.abs(drop(0.65, 0, rimY + 0.6) - rimY) < 0.08, name + ': Lad stands on the rim', p.pos.y.toFixed(2)); ok(drop(0, 0, rimY + 0.6) < 0.5 * k, name + ': Lad drops through the hole', p.pos.y.toFixed(2));
     p.teleport(at(0.65, 0, 0), 0); p.vel.y = 40; let top = 0; for (let i = 0; i < 40; i++) { w.update(1 / 60); top = Math.max(top, p.pos.y); } ok(top < 3.01 * k, name + ': the rim stops him from below', top.toFixed(2));
     if (process.argv.includes('--v')) console.log(name, tally.join(' '), 'head stop', top.toFixed(2)); w.dispose();
   }

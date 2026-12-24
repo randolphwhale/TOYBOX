@@ -1,7 +1,7 @@
 import { LevelBuilder } from '../_shared/build.js';
 
 export const drivers=[
-  ['Pip','','middle'],['Baker','npc_meadow_baker','middle'],['Cadet','npc_star_cadet','feather'],
+  ['Lad','','middle'],['Baker','npc_meadow_baker','middle'],['Cadet','npc_star_cadet','feather'],
   ['Smith','npc_realm_smith','hefty'],['Captain','npc_tide_captain','hefty'],['Sheriff','npc_gulch_sheriff','middle'],
   ['Witch','npc_gloom_witch','feather'],['Moa','npc_fern_moa','middle'],['Hacker','npc_volt_hacker','feather'],
   ['Coach','npc_champ_coach','hefty'],['Morsel','crumb_little_morsel','feather'],['Pippa','npc_frost_pippa','middle'],

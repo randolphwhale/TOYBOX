@@ -6,12 +6,15 @@
 // Esc / Backspace back) and with the mouse alone. Every change is saved at once (toybox.controls.v1).
 // Capturing: choose a slot, press a key (mouse slot: click a button or roll the wheel). Esc cancels, Backspace / Delete clears,
 // 6 s without input cancels. Browser keys are refused with a note. A clash shows inline: Swap / Replace / Cancel.
+import { mirror, units } from './handheld/mirror.js';
 import { h } from '../editor/dom.js';
 import { icon } from '../editor/icons.js';
 import { getBindings, ACTIONS, EDITOR_KEYS, MENU_DEFAULTS, refusalReason, isMouseCode, MOUSE_LOOK_ACTIONS, REQUIRED } from '../input/Bindings.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
 import { codeHTML, keyLabel, glyphText, ensureGlyphStyles, getFamily } from '../input/glyphs.js';
 import { openModal } from '../input/uiStack.js';
+import { padKeys } from '../input/padKeys.js';
+import { menuCodes } from './hud/menunav.js';
 
 const TABS = [
   { id: 'scheme', label: 'Scheme', ic: 'keyboard' },
@@ -38,106 +41,57 @@ const SCHEME_CARDS = [
 ];
 
 const CSS = `
-.tb-ctrl { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(26, 32, 66, 0.55); backdrop-filter: blur(4px); pointer-events: auto; font-family: var(--font); color: var(--ink); animation: tbFade .18s; }
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.tb-ctrl { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; pointer-events: auto; user-select: none; --hh: veil #2a2140 .5; } .tb-ctrl.tb-hidden { display: none; }
 .tb-ctrl * { box-sizing: border-box; }
-.tb-ctrl-card { width: min(1000px, calc(100vw - 32px)); height: min(680px, calc(100vh - 32px)); background: #fff; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden;
-  box-shadow: 0 8px 0 rgba(0,0,0,.14), 0 30px 80px rgba(0,0,0,.35); animation: tbPop .28s cubic-bezier(.3,1.5,.5,1); }
-.tb-ctrl-head { display: flex; align-items: center; gap: 14px; padding: 16px 18px 0 24px; }
-.tb-ctrl-head h2 { margin: 0; font: 900 26px var(--font); display: flex; align-items: center; gap: 10px; }
-.tb-ctrl-head h2 .tb-ico { color: var(--blue); }
-.tb-ctrl-saved { font: 800 12px var(--font); color: var(--play2); opacity: 0; transition: opacity .3s; display: flex; align-items: center; gap: 4px; }
-.tb-ctrl-saved.on { opacity: 1; }
-.tb-ctrl-close { margin-left: auto; width: 40px; height: 40px; border: 0; border-radius: 13px; background: var(--soft); color: var(--ink2); display: grid; place-items: center; cursor: pointer; }
-.tb-ctrl-close:hover { background: var(--soft2); color: var(--ink); }
-.tb-ctrl-tabs { display: flex; gap: 6px; padding: 12px 18px 10px 20px; border-bottom: 2px solid var(--line); align-items: center; }
-.tb-ctrl-tabs button { border: 0; background: transparent; border-radius: 12px; height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 6px; font: 800 14px var(--font); color: var(--ink2); cursor: pointer; transition: background .12s, color .12s; }
-.tb-ctrl-tabs button:hover { background: var(--soft); color: var(--ink); }
-.tb-ctrl-tabs button.on { background: var(--ink); color: #fff; box-shadow: 0 3px 0 #12182e; }
-.tb-ctrl-tabs .ro { font-size: 10px; font-weight: 800; opacity: .7; margin-left: -2px; }
-.tb-ctrl-tabs .tabkey { margin: 0 4px; opacity: .85; }
+.tb-ctrl button { border: 0; background: none; padding: 0; cursor: pointer; font-size: inherit; } .tb-ctrl p { margin: 0; }
+.tb-ctrl-card { width: min(624u, calc(100vw - 10u)); height: calc(100vh - 22u); margin-bottom: 8u; display: flex; flex-direction: column; padding: 0 16u 9u; --hh: cloth options; }
+.tb-ctrl-head { display: flex; align-items: center; gap: 10u; padding: 6u 0 2u; } .tb-ctrl-head h2 { margin: 0; font-size: 21u; font-weight: 800; display: flex; align-items: center; gap: 7u; }
+.tb-ctrl .tb-ico, .tb-ctrl-head svg { width: 20u; height: 20u; color: #1aa6a0; } .tb-ctrl svg { width: 14u; height: 14u; flex: none; } .tb-ctrl-head h2 svg { width: 21u; height: 21u; }
+.tb-ctrl-saved { font-size: 15u; color: #2c7a2a; opacity: 0; transition: opacity .3s; display: flex; align-items: center; gap: 4u; } .tb-ctrl-saved.on { opacity: 1; }
+.tb-ctrl .tb-ctrl-close { margin-left: auto; width: 24u; height: 25u; padding-bottom: 3u; display: grid; place-items: center; --hh: btn #f3dfb6 7; }
+.tb-ctrl-tabs { display: flex; gap: 2u; align-items: flex-end; padding-bottom: 0; margin-bottom: 5u; --hh: line; }
+.tb-ctrl .tb-ctrl-tabs button { height: 25u; padding: 5u 6u 0; display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 4u; font-size: 14u; color: #fff; white-space: nowrap; --k: blue; --hh: tab var(--k); } .tb-ctrl .tb-ctrl-tabs button.on { padding-top: 0; font-weight: 800; --hh: tab var(--k) on; } .tb-ctrl-tabs button svg { display: none; } .tb-ctrl-tabs button.on svg { display: block; }
+.tb-ctrl-tabs button:nth-of-type(6n+2) { --k: leaf; } .tb-ctrl-tabs button:nth-of-type(6n+3) { --k: orange; } .tb-ctrl-tabs button:nth-of-type(6n+4) { --k: violet; } .tb-ctrl-tabs button:nth-of-type(6n+5) { --k: pink; } .tb-ctrl-tabs button:nth-of-type(6n) { --k: teal; }
+.tb-ctrl-tabs .ro { display: none; } .tb-ctrl-tabs .tabkey { flex: none; padding-bottom: 3u; }
 .tb-ctrl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tb-ctrl-kb { flex: none; display: flex; gap: 14px; align-items: flex-end; justify-content: center; padding: 12px 18px 10px; background: linear-gradient(180deg, #f6f8fe, #eef2fb); border-bottom: 2px solid var(--line); }
-.tb-kb { display: flex; flex-direction: column; gap: 3px; }
-.tb-kb-row { display: flex; gap: 3px; }
-.tb-kb-k { --u: 25px; width: calc(var(--u) * var(--w, 1) + 3px * (var(--w, 1) - 1)); height: 22px; border-radius: 5px; background: #fff; box-shadow: 0 2px 0 #d5dcee; font: 800 9.5px/22px var(--font); color: #a2aac6; text-align: center; overflow: hidden; white-space: nowrap; transition: background .12s, color .12s, transform .08s; }
-.tb-kb-k.used { background: #dfe7ff; color: var(--blue2); box-shadow: 0 2px 0 #b9c8f5; }
-.tb-kb-k.off { background: repeating-linear-gradient(135deg, #f1f3f9 0 4px, #e8ebf4 4px 8px); color: #c3c9dc; box-shadow: none; }
-.tb-kb-k.hl { background: var(--sun); color: var(--ink); box-shadow: 0 2px 0 var(--sun2); transform: translateY(-1px); }
-.tb-kb-k.lit { background: var(--play); color: #fff; box-shadow: 0 2px 0 var(--play2); }
-.tb-kb-arrows { display: grid; grid-template-columns: repeat(3, 25px); grid-template-rows: 22px 22px; gap: 3px; align-self: flex-end; }
-.tb-kb-arrows .tb-kb-k { --w: 1; }
-.tb-kb-mouse { width: 52px; height: 74px; position: relative; align-self: center; }
-.tb-kb-mouse .m { position: absolute; background: #fff; box-shadow: 0 2px 0 #d5dcee; transition: background .12s; }
-.tb-kb-mouse .m0 { left: 0; top: 0; width: 25px; height: 30px; border-radius: 26px 4px 4px 4px; }
-.tb-kb-mouse .m2 { right: 0; top: 0; width: 25px; height: 30px; border-radius: 4px 26px 4px 4px; }
-.tb-kb-mouse .body { left: 0; top: 33px; width: 52px; height: 41px; border-radius: 4px 4px 26px 26px; }
-.tb-kb-mouse .m1 { left: 21px; top: 6px; width: 10px; height: 16px; border-radius: 5px; background: #e9edf7; box-shadow: none; z-index: 1; }
-.tb-kb-mouse .m.used { background: #dfe7ff; } .tb-kb-mouse .m.hl { background: var(--sun); } .tb-kb-mouse .m.lit { background: var(--play); } .tb-kb-mouse .m.off { background: #eceff6; }
-.tb-kb-legend { display: flex; flex-direction: column; gap: 5px; font: 800 11px var(--font); color: var(--ink2); align-self: center; min-width: 116px; }
-.tb-kb-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
-.tb-ctrl-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 18px 14px 22px; scroll-behavior: smooth; }
-.tb-ctrl-list::-webkit-scrollbar { width: 10px; } .tb-ctrl-list::-webkit-scrollbar-thumb { background: #dfe4f2; border-radius: 10px; border: 2px solid #fff; }
-.tb-ctrl-colhead { position: sticky; top: -8px; z-index: 2; display: grid; grid-template-columns: 1fr 128px 128px 128px; gap: 8px; padding: 10px 8px 6px; background: #fff; font: 900 11px var(--font); color: var(--ink3); text-transform: uppercase; letter-spacing: .7px; }
-.tb-ctrl-colhead span { text-align: center; display: flex; align-items: center; justify-content: center; gap: 5px; }
-.tb-ctrl-colhead span.dim { opacity: .45; }
-.tb-ctrl-group { font: 900 12px var(--font); color: var(--ink3); text-transform: uppercase; letter-spacing: .8px; margin: 12px 8px 4px; }
-.tb-ctrl-row { display: grid; grid-template-columns: 1fr 128px 128px 128px; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 14px; transition: background .1s; }
-.tb-ctrl-row:hover, .tb-ctrl-row.cur { background: var(--soft); }
-.tb-ctrl-row .lbl b { display: flex; align-items: center; gap: 6px; font: 800 14.5px var(--font); }
-.tb-ctrl-row .lbl small { display: block; font: 700 12px/1.3 var(--font); color: var(--ink2); margin-top: 1px; }
-.tb-ctrl-row .lbl .req { font: 800 10px var(--font); color: var(--ink3); background: #eef1f8; border-radius: 6px; padding: 1px 5px; }
-.tb-ctrl-row .lbl .chg { width: 7px; height: 7px; border-radius: 4px; background: var(--sun2); display: inline-block; }
-.tb-slot { height: 40px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 0 0 2px var(--line) inset; display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font: 800 12px var(--font); color: var(--ink3); transition: transform .08s, box-shadow .12s, background .12s; position: relative; }
-.tb-slot:hover { box-shadow: 0 0 0 2px #c9d3ee inset; background: #fbfcff; }
-.tb-slot.dim { opacity: .42; }
-.tb-slot.none::before { content: '—'; font-size: 15px; color: #c2c8dc; }
-.tb-slot.na { background: transparent; box-shadow: none; cursor: default; }
-.tb-slot.na::before { content: ''; }
-.tb-slot.fixedcap { cursor: default; }
-.tb-slot.cap { background: #fff7d6; box-shadow: 0 0 0 2.5px var(--sun) inset; color: var(--ink); animation: tbSlotPulse .9s ease-in-out infinite; }
-.tb-slot.shake { animation: tbShake .32s; }
-.tb-slot.flash { animation: tbSlotOk .5s; }
-.nav-focus.tb-slot, .tb-ctrl .nav-focus { outline: 3px solid var(--blue); outline-offset: 2px; z-index: 1; }
-.tb-ctrl-note { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 4px; padding: 8px 12px; border-radius: 12px; background: #fff3e0; font: 800 13px var(--font); color: #8a4b00; animation: tbFade .15s; }
-.tb-ctrl-note.err { background: #ffeded; color: var(--red2); }
-.tb-ctrl-note .tb-act { height: 32px; padding: 0 12px; font-size: 13px; }
-.tb-ctrl-note .tb-act.go { background: var(--blue); color: #fff; box-shadow: 0 3px 0 var(--blue2); }
-.tb-ctrl-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 18px 12px 22px; border-top: 2px solid var(--line); background: #fbfcff; }
-.tb-ctrl-try { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; overflow: hidden; font: 800 12px var(--font); color: var(--ink3); white-space: nowrap; }
-.tb-ctrl-try .chip { background: var(--play); color: #fff; border-radius: 10px; padding: 3px 9px; animation: tbPop .2s; }
-.tb-ctrl-try .chip.none { background: #e8ebf4; color: var(--ink2); }
-.tb-ctrl-hints { color: var(--ink2); }
-.tb-ctrl-tools { display: flex; gap: 8px; margin: 14px 8px 4px; }
-.tb-ctrl-tools .tb-act { height: 38px; padding: 0 14px; }
-.tb-ctrl-tools .tb-act.armed { background: var(--red); color: #fff; box-shadow: 0 3px 0 var(--red2); }
-.tb-schemes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 4px 6px; }
-.tb-scheme { border: 0; text-align: left; border-radius: 20px; padding: 12px 14px 14px; background: var(--soft); cursor: pointer; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 0 0 2.5px transparent inset; transition: transform .1s, box-shadow .12s, background .12s; }
-.tb-scheme:hover { background: var(--soft2); transform: translateY(-1px); }
-.tb-scheme.on { background: #eaf1ff; box-shadow: 0 0 0 3px var(--blue) inset; }
-.tb-scheme .art { height: 78px; border-radius: 14px; background: #fff; display: grid; place-items: center; }
-.tb-scheme b { font: 900 16px var(--font); display: flex; align-items: center; gap: 8px; }
-.tb-scheme b .pill { font: 800 10px var(--font); background: var(--play); color: #fff; border-radius: 7px; padding: 2px 6px; }
-.tb-scheme small { font: 700 12.5px/1.35 var(--font); color: var(--ink2); }
-.tb-opt { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 9px 8px; border-radius: 14px; }
-.tb-opt:hover { background: var(--soft); }
-.tb-opt .lbl b { font: 800 14.5px var(--font); display: block; } .tb-opt .lbl small { font: 700 12px var(--font); color: var(--ink2); }
-.tb-seg { display: flex; gap: 4px; background: var(--soft); padding: 4px; border-radius: 13px; }
-.tb-seg button { white-space: nowrap; border: 0; height: 32px; padding: 0 12px; border-radius: 10px; background: transparent; font: 800 13px var(--font); color: var(--ink2); cursor: pointer; display: flex; align-items: center; gap: 5px; }
-.tb-seg button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 0 #dfe5f3; }
-.tb-slider { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; cursor: pointer; padding: 4px 6px; border-radius: 12px; }
-.tb-slider .track { width: 220px; height: 10px; border-radius: 6px; background: #e6eaf5; position: relative; }
-.tb-slider .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: linear-gradient(90deg, var(--blue), #7aa8ff); }
-.tb-slider .knob { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 #c9d3ee, 0 0 0 2px var(--blue) inset; }
-.tb-slider .val { min-width: 44px; font: 900 14px var(--font); color: var(--ink); text-align: right; }
-.tb-ro { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 7px 8px; border-radius: 12px; font: 800 14px var(--font); }
-.tb-ro .keys { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-items: center; font: 800 12px var(--font); color: var(--ink2); }
-.tb-ro .keys .or { color: var(--ink3); margin: 0 2px; }
-.tb-ro small { display: block; font: 700 12px var(--font); color: var(--ink2); }
-.tb-ctrl-intro { margin: 10px 8px 2px; font: 700 13px/1.4 var(--font); color: var(--ink2); }
-@keyframes tbSlotPulse { 50% { box-shadow: 0 0 0 4px var(--sun) inset; } }
-@keyframes tbShake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
-@keyframes tbSlotOk { 0% { background: #d9f7e3; box-shadow: 0 0 0 2.5px var(--play) inset; } 100% { background: #fff; } }
-@media (max-height: 700px) { .tb-ctrl-kb { padding: 8px 18px 6px; } .tb-kb-k { height: 19px; line-height: 19px; --u: 23px; } .tb-kb-arrows { grid-template-columns: repeat(3, 23px); grid-template-rows: 19px 19px; } .tb-kb-mouse { transform: scale(.85); } .tb-ctrl-row { padding: 3px 8px; } .tb-slot { height: 36px; } }
+.tb-ctrl-kb { flex: none; display: flex; gap: 12u; align-items: flex-end; justify-content: center; padding: 4u 10u 5u; margin-bottom: 3u; --hh: sunk #c3def0 8; } .tb-ctrl-kb.tb-hidden, .tb-ctrl-card:has([data-tab=scheme].on) .tb-ctrl-kb { display: none; }
+.tb-kb { display: flex; flex-direction: column; gap: 1u; } .tb-kb-row { display: flex; gap: 1u; }
+.tb-kb-k { width: calc(19u * var(--w, 1) + 1u * (var(--w, 1) - 1)); height: 15u; font-size: 12u; line-height: 12u; text-align: center; overflow: hidden; white-space: nowrap; color: #b39f8c; --hh: btn #fbf1dc 3; }
+.tb-kb-k.used { color: #fff; --hh: btn #4f9fe0 3; } .tb-kb-k.off { color: #a9bfcd; --hh: plain #b4d1e4 3; } .tb-kb-k.hl { color: #5b3a2b; --hh: btn gold 3; } .tb-kb-k.lit { color: #fff; --hh: btn leaf 3; }
+.tb-kb-arrows { display: grid; grid-template-columns: repeat(3, 19u); grid-template-rows: 15u 15u; gap: 1u; align-self: flex-end; } .tb-kb-arrows .tb-kb-k { --w: 1; }
+/* mb, not m2: .m2 is the team match on the play screen, and the clock steps aside for it */
+.tb-kb-mouse { width: 38u; height: 54u; position: relative; align-self: center; } .tb-kb-mouse .m { position: absolute; --c: #fbf1dc; --hh: mouse var(--c); }
+.tb-kb-mouse .mb0 { left: 0; top: 0; width: 19u; height: 23u; } .tb-kb-mouse .mb2 { right: 0; top: 0; width: 19u; height: 23u; } .tb-kb-mouse .body { left: 0; top: 23u; width: 38u; height: 31u; } .tb-kb-mouse .mb1 { left: 15u; top: 5u; width: 8u; height: 13u; --c: #e6d3ae; --hh: btn var(--c) 4; }
+.tb-kb-mouse .m.used { --c: #4f9fe0; } .tb-kb-mouse .mb1.used { --c: #3a83c4; } .tb-kb-mouse .m.off { --c: #b4d1e4; } .tb-kb-mouse .m.hl { --c: gold; } .tb-kb-mouse .m.lit { --c: leaf; }
+.tb-kb-legend { display: flex; flex-direction: column; gap: 4u; font-size: 13u; align-self: center; } .tb-kb-legend i { display: inline-block; width: 11u; height: 11u; margin-right: 5u; vertical-align: -1u; background: none !important; box-shadow: none !important; --hh: btn var(--c) 3; }
+.tb-ctrl-list { flex: 1; min-height: 0; overflow-y: auto; padding: 2u 15u 6u 4u; margin-right: -8u; }
+.tb-ctrl-colhead { position: sticky; top: -2u; z-index: 2; display: grid; grid-template-columns: 1fr 84u 84u 84u; gap: 6u; padding: 2u 6u 4u; font-size: 14u; --hh: btn #f3e6cb 5; } .tb-ctrl-colhead span { white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 4u; } .tb-ctrl-colhead span.dim { opacity: .5; }
+.tb-ctrl-group { font-size: 16u !important; font-weight: 800; margin: 9u 6u 3u; }
+.tb-ctrl-row { display: grid; grid-template-columns: 1fr 84u 84u 84u; gap: 6u; align-items: center; padding: 4u 6u 6u; --hh: line; } .tb-ctrl-row.cur { --hh: card #fffaf0 paper 6; }
+.tb-ctrl-row .lbl b { display: flex; align-items: center; gap: 5u; font-size: 16u; font-weight: 800; } .tb-ctrl-row .lbl small { display: block; font-size: 14u; line-height: 1.05; color: #8f6d5b; margin-top: 2u; }
+.tb-ctrl-row .lbl .req { font-size: 13u; font-weight: 400; color: #8f6d5b; padding: 1u 5u 2u; --hh: sunk #f3dfb6 4; } .tb-ctrl-row .lbl .chg { width: 9u; height: 9u; display: inline-block; --hh: badge gold; }
+.tb-ctrl .tb-slot { height: 27u; display: flex; align-items: center; justify-content: center; gap: 3u; font-size: 14u; position: relative; --hh: sunk #fbf1dc 7; } .tb-ctrl .tb-slot.dim { opacity: .45; } .tb-ctrl .tb-slot.none { --hh: sunk #efe0c0 7; } .tb-ctrl .tb-slot.na { --hh: none; cursor: default; } .tb-ctrl .tb-slot.fixedcap { cursor: default; }
+.tb-ctrl .tb-slot.nav-focus { --hh: btn #ffe28a 7; } .tb-ctrl .tb-slot.cap { --hh: btn gold 7; animation: tbSlotPulse .9s ease-in-out infinite; } .tb-slot.shake { animation: tbShake .32s; } .tb-ctrl .tb-slot.flash { --hh: btn #a6dd8e 7; }
+.tb-ctrl-note { grid-column: 1 / -1; display: flex; align-items: center; gap: 7u; flex-wrap: wrap; margin: 2u 0 3u; padding: 6u 10u 8u; font-size: 15u; --hh: card #ffe9b8 paper 6; } .tb-ctrl-note.err { --hh: card #ffd3cc paper 6; }
+.tb-ctrl .tb-act { height: 26u; padding: 0 10u 3u; font-size: 15u; display: inline-flex; align-items: center; gap: 5u; color: #5b3a2b; --hh: btn #f3dfb6 7; } .tb-ctrl .tb-act.go { color: #fff; --hh: btn leaf 7; } .tb-ctrl .tb-act.danger { color: #fff; --hh: btn pink 7; } .tb-ctrl .tb-act.armed { color: #fff; --hh: btn red 7; } .tb-ctrl .tb-act.nav-focus { color: #5b3a2b; --hh: btn gold 7; }
+.tb-ctrl-foot { flex: none; display: flex; align-items: center; gap: 10u; padding: 6u 2u 0; font-size: 14u; }
+.tb-ctrl-try { display: flex; align-items: center; gap: 5u; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; color: #8f6d5b; } .tb-ctrl-try .idle { min-width: 0; display: flex; flex-wrap: wrap; gap: 5u; height: 20u; line-height: 20u; overflow: hidden; } .tb-ctrl-try .idle i { height: 20u; margin-right: -5u; } /* so the first words too drop whole when there is no room */ .tb-ctrl-try .chip { color: #fff; padding: 2u 8u 4u; --hh: btn leaf 6; } .tb-ctrl-try .chip.none { color: #5b3a2b; --hh: btn #e8d5af 6; }
+.tb-ctrl .tb-ctrl-hints .tb-hintbar { gap: 11u; flex-wrap: nowrap; }
+.tb-ctrl-tools { display: flex; gap: 8u; margin: 10u 6u 4u; }
+.tb-schemes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8u; margin: 6u 2u 6u; }
+.tb-ctrl .tb-scheme { text-align: left; padding: 8u 10u 12u; display: flex; flex-direction: column; gap: 5u; --hh: card #fffaf0 paper 8; } .tb-ctrl .tb-scheme.on { --hh: card #fffaf0 paper 8 | chosen teal 8; } .tb-ctrl .tb-scheme.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; }
+.tb-scheme .art { height: 50u; display: grid; place-items: center; --hh: sunk #d8edf9 6; } .tb-ctrl .tb-scheme .art svg { width: 108u; height: 46u; }
+.tb-scheme b { font-size: 16u; font-weight: 800; display: flex; align-items: center; gap: 6u; } .tb-scheme b .pill { font-size: 13u; font-weight: 400; color: #fff; padding: 2u 7u 4u; --hh: btn teal 6; } .tb-scheme small { font-size: 14u; line-height: 1.06; color: #8f6d5b; }
+.tb-ctrl .tb-opt { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10u; padding: 5u 6u 8u; --hh: line; } .tb-ctrl .tb-opt.cur { --hh: card #fffaf0 paper 6; }
+.tb-ctrl .tb-opt .lbl b { font-size: 16u; font-weight: 800; display: block; } .tb-ctrl .tb-opt .lbl small { display: block; margin-top: 2u; font-size: 14u; line-height: 1.05; color: #8f6d5b; }
+.tb-ctrl .tb-seg { display: flex; gap: 2u; padding: 3u; background: none; --hh: sunk #f7e6c2 9; } .tb-ctrl .tb-seg button { white-space: nowrap; height: 22u; padding: 0 9u 2u; font-size: 15u; color: #8f6d5b; display: flex; align-items: center; gap: 4u; } .tb-ctrl .tb-seg button.on { color: #fff; background: none; box-shadow: none; --hh: btn teal 7; } .tb-ctrl .tb-seg button.nav-focus { color: #5b3a2b; --hh: btn #ffe28a 7; } .tb-ctrl .tb-seg button.on.nav-focus { --hh: btn gold 7; }
+.tb-ctrl .tb-slider { display: flex; align-items: center; gap: 9u; padding: 6u 8u; } .tb-ctrl .tb-slider .track { width: 150u; height: 7u; position: relative; background: none; --hh: sunk #ecd8ae 3; } .tb-ctrl .tb-slider .fill { position: absolute; left: 0; top: 0; bottom: 0; background: none; --hh: plain teal 3; } .tb-ctrl .tb-slider .knob { position: absolute; top: 50%; width: 18u; height: 18u; margin: -9u 0 0 -9u; background: none; box-shadow: none; --hh: badge red; } .tb-ctrl .tb-slider.nav-focus .knob { --hh: badge gold; } .tb-ctrl .tb-slider .val { min-width: 38u; font-size: 15u; text-align: right; }
+.tb-ctrl .tb-ro { display: grid; grid-template-columns: 1fr auto; gap: 10u; align-items: center; padding: 5u 6u 7u; font-size: 16u; --hh: line; } .tb-ctrl .tb-ro.cur { --hh: card #fffaf0 paper 6; } .tb-ro .keys { display: flex; gap: 3u; flex-wrap: wrap; justify-content: flex-end; align-items: center; font-size: 14u; color: #8f6d5b; } .tb-ro small { display: block; margin-top: 2u; font-size: 14u; color: #8f6d5b; }
+.tb-ctrl .tb-ctrl-intro { margin: 5u 6u 3u; font-size: 15u; line-height: 1.08; color: #8f6d5b; }
+.tb-ctrl.tight .tb-ctrl-tabs button { padding-inline: 3u; font-size: 13u; } .tb-ctrl.tight .tb-ctrl-tabs button svg, .tb-ctrl.tight .tb-kb-legend, .tb-ctrl.tight .tb-ctrl-try, .tb-ctrl.tight .tabkey { display: none; } .tb-ctrl.tight .tb-kb-k { width: calc(16u * var(--w, 1) + 1u * (var(--w, 1) - 1)); } .tb-ctrl.tight :is(.tb-ctrl-row, .tb-ctrl-colhead) { grid-template-columns: 1fr 70u 70u 62u; }
+@keyframes tbSlotPulse { 50% { transform: translateY(-1u); } }
+@keyframes tbShake { 20% { transform: translateX(-5u); } 40% { transform: translateX(5u); } 60% { transform: translateX(-3u); } 80% { transform: translateX(3u); } }
 `;
 let cssDone = false;
 const ART = {
@@ -151,7 +105,7 @@ export class ControlsPanel {
     this.root = root || (typeof document !== 'undefined' ? document.getElementById('ui') || document.body : null);
     this.b = o.bindings || getBindings();
     this.tab = 'scheme'; this.focusMem = {}; this.rows = []; this.cur = [0, 0]; this.capture = null; this.prompt = null; this.armT = 0;
-    if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.dataset.tb = 'controls-panel'; st.textContent = CSS; document.head.append(st); }
+    if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.dataset.tb = 'controls-panel'; st.textContent = units(CSS); document.head.append(st); }
     ensureGlyphStyles();
     this.build();
     this._onKey = (e) => this.onKey(e, true); this._onKeyUp = (e) => this.onKey(e, false);
@@ -174,6 +128,7 @@ export class ControlsPanel {
       h('div', { class: 'tb-ctrl-body' }, this.kb, this.list),
       h('div', { class: 'tb-ctrl-foot' }, this.tryEl, this.hintEl));
     this.el = h('div', { class: 'tb-ctrl tb-hidden', role: 'dialog', 'aria-label': 'Controls', onmousedown: (e) => { if (e.target === this.el) this._bgDown = true; }, onclick: (e) => { if (e.target === this.el && this._bgDown && !this.capture) this.close(); this._bgDown = false; } }, this.card);
+    mirror(this.el);
     this.list.addEventListener('mousemove', (e) => {
       if (this.capture || this.prompt) return;
       const p = [e.clientX, e.clientY]; if (this._mxy && Math.hypot(p[0] - this._mxy[0], p[1] - this._mxy[1]) < 4) return; this._mxy = p;
@@ -188,6 +143,8 @@ export class ControlsPanel {
     this.keys = createKeyState(null);
     this.nav = createMenuNav({ keys: this.keys, items: 0, bindings: this.b, id: 'controls', onTab: (d) => this.cycleTab(d), sound: o.sound });
     this.nav.open();
+    // a controller walks the panel like the keys do. Slots are for keys: while one waits, B takes that back and nothing else counts
+    this.pad = padKeys((c, on) => { if (!this.capture) this.keys.feed(c, on); else if (on && c === 'Escape') this.backKey(); }, { 4: menuCodes('tabPrev')[0], 5: menuCodes('tabNext')[0], 9: 'Escape' });
     // F2: a modal of the shared stack (cursor free, play input neutral, world paused in play; Esc = backKey, never the pause menu)
     this.modal = openModal('controls', { pointer: true, block: true, pause: true, el: this.el, back: () => this.backKey(), close: () => this.close() });
     addEventListener('keydown', this._onKey, true); addEventListener('keyup', this._onKeyUp, true);
@@ -268,10 +225,10 @@ export class ControlsPanel {
     const opt = (title, sub, ctrl) => h('div', { class: 'tb-opt' }, h('div', { class: 'lbl' }, h('b', {}, title), h('small', {}, sub)), ctrl);
     let [s1, b1] = seg([['arrows', 'Arrow keys'], ['ijkl', 'I J K L']], b.thPreset, (v) => b.setPreset(v));
     this.list.append(opt('Two-hands camera keys', b.thPreset === 'ijkl' ? 'I J K L orbit, U spins, H attacks, semicolon aims, O interacts. Best on keyboards where arrows + Space jam.' : 'Arrows orbit, comma spins, slash attacks, full stop aims, Enter interacts, Right Shift puts the camera behind you.', s1)); this.addRow(b1);
-    const [r1, rb1] = seg([[false, 'Hold'], [true, 'Toggle']], b.opts.runToggle, (v) => b.setOpt('runToggle', v));
-    this.list.append(opt('Run', 'Hold the run key, or press it once to run until you stop', r1)); this.addRow(rb1);
     const [r2, rb2] = seg([[true, 'On'], [false, 'Off']], b.opts.doubleTapRun, (v) => b.setOpt('doubleTapRun', v));
-    this.list.append(opt('Double-tap to run', 'From a standstill, tap a direction twice and hold it to run until you stop', r2)); this.addRow(rb2);
+    this.list.append(opt('Double-tap to run', 'Tap a movement key twice and hold it: you run until you stop', r2)); this.addRow(rb2);
+    const [r1, rb1] = seg([[false, 'Hold'], [true, 'Toggle']], b.opts.runToggle, (v) => b.setOpt('runToggle', v));
+    this.list.append(opt('Run key', 'Only if you give Run a key under On foot: hold it, or press it once to run until you stop', r1)); this.addRow(rb1);
     const [s2, b2] = seg([[null, 'Automatic'], ['hold', 'Hold'], ['toggle', 'Toggle']], b.opts.aimMode, (v) => b.setOpt('aimMode', v));
     this.list.append(opt('Aim', 'Automatic: hold with the mouse, toggle with two hands', s2)); this.addRow(b2);
     const [s3, b3] = seg([[true, 'Hold'], [false, 'Instant']], b.opts.holdRetry, (v) => b.setOpt('holdRetry', v));
@@ -288,7 +245,7 @@ export class ControlsPanel {
     this.list.append(head);
     const ctxs = t.id === 'swimclimb' ? [['swim', SWIM_ROWS, 'Swimming'], ['climb', CLIMB_ROWS, 'Climbing']] : [[t.ctx, null, null]];
     for (const [ctx, only, title] of ctxs) {
-      if (title) this.list.append(h('div', { class: 'tb-ctrl-group', style: { fontSize: '13px', color: 'var(--ink)' } }, title));
+      if (title) this.list.append(h('div', { class: 'tb-ctrl-group' }, title));
       let group = '';
       const acts = (only || ACTIONS[ctx]).concat(ctx === 'foot' ? ACTIONS.global.filter((a) => a !== 'backToEditor' && a !== 'ruleLog') : []);
       for (const a of acts) {
@@ -470,8 +427,8 @@ export class ControlsPanel {
     const key = (code, w) => h('div', { class: 'tb-kb-k', 'data-code': code, style: { '--w': w }, title: keyLabel(code) }, KB_SHORT[code] ?? keyLabel(code));
     const kb = h('div', { class: 'tb-kb' }, KB_ROWS.map((r) => h('div', { class: 'tb-kb-row' }, r.map(([c, w]) => key(c, w)))));
     const arrows = h('div', { class: 'tb-kb-arrows' }, h('span'), key('ArrowUp', 1), h('span'), key('ArrowLeft', 1), key('ArrowDown', 1), key('ArrowRight', 1));
-    const mouse = h('div', { class: 'tb-kb-mouse', title: 'Mouse' }, h('div', { class: 'm m0', 'data-code': 'Mouse0' }), h('div', { class: 'm m2', 'data-code': 'Mouse2' }), h('div', { class: 'm m1', 'data-code': 'Mouse1' }), h('div', { class: 'm body', 'data-code': 'MouseMove' }));
-    const legend = h('div', { class: 'tb-kb-legend', html: '<span><i style="background:#dfe7ff"></i>in use</span><span><i style="background:#fff;box-shadow:0 0 0 1.5px #d5dcee inset"></i>free</span><span><i style="background:var(--sun)"></i>this row</span><span><i style="background:var(--play)"></i>pressed now</span>' });
+    const mouse = h('div', { class: 'tb-kb-mouse', title: 'Mouse' }, h('div', { class: 'm mb0', 'data-code': 'Mouse0' }), h('div', { class: 'm mb2', 'data-code': 'Mouse2' }), h('div', { class: 'm mb1', 'data-code': 'Mouse1' }), h('div', { class: 'm body', 'data-code': 'MouseMove' }));
+    const legend = h('div', { class: 'tb-kb-legend', html: '<span><i style="--c:#4f9fe0"></i>in use</span><span><i style="--c:#fbf1dc"></i>free</span><span><i style="--c:gold"></i>this row</span><span><i style="--c:leaf"></i>pressed now</span>' });
     this.kb.replaceChildren(kb, arrows, mouse, legend);
     this.kbKeys = new Map(); for (const el of this.kb.querySelectorAll('[data-code]')) this.kbKeys.set(el.dataset.code, el);
     this.renderKbUsage(); this.renderKbHighlight();
@@ -512,7 +469,7 @@ export class ControlsPanel {
     this.tryEl.innerHTML = `<span>Try it:</span>${codeHTML(code, { size: 'inline' })}` + (names.length ? names.map((n) => `<span class="chip">${n}</span>`).join('') : '<span class="chip none">not used here</span>');
     clearTimeout(this._tryT); this._tryT = setTimeout(() => this.renderTryIdle(), 2200);
   }
-  renderTryIdle() { this.tryEl.innerHTML = '<span>Try it: press any key to see what it does here</span>'; }
+  renderTryIdle() { this.tryEl.innerHTML = '<div class="idle"><i></i><span>Try any key</span><span>to see what it does here</span></div>'; }
   renderHints() {
     let s;
     if (this.prompt) s = '{menu:menuLeft}{menu:menuRight} Pick   {menu:confirm} Choose   {menu:back} Cancel';
@@ -521,7 +478,7 @@ export class ControlsPanel {
       const f = this.focused();
       const verb = f?.classList.contains('tb-slot') ? 'Change' : f?.dataset.slider ? 'Adjust' : 'Choose';
       s = '{menu:menuUp}{menu:menuDown} Move   ' + (f?.dataset.slider ? '{menu:menuLeft}{menu:menuRight} Adjust   ' : '{menu:confirm} ' + verb + '   ')
-        + (f?.classList.contains('tb-slot') ? '{menu:alt2} Reset row   ' : '') + '{menu:tabPrev}{menu:tabNext} Tabs   {menu:back} Back';
+        + (f?.classList.contains('tb-slot') && getFamily() !== 'pad' ? '{menu:alt2} Reset row   ' : '') + '{menu:tabPrev}{menu:tabNext} Tabs   {menu:back} Back';
     }
     this.hintEl.innerHTML = '<div class="tb-hintbar">' + glyphText(s).split('   ').map((x) => `<span>${x}</span>`).join('') + '</div>';
     if (!this.tryEl.innerHTML) this.renderTryIdle();
@@ -573,6 +530,8 @@ export class ControlsPanel {
     this.tryBind(e.deltaY < 0 ? 'WheelUp' : 'WheelDown');
   }
   tick(dt) {
+    if (this.modal?.isTop) this.pad.poll(); else this.pad.reset();
+    if (!this.nav) return;
     if (this.capture) { this.capture.t += dt; if (this.capture.t > 6) { this.cancelCapture(false); this.note('No key pressed: nothing changed', false); } return; }
     const r = this.nav.update(dt);
     if (this.prompt) {

@@ -87,7 +87,7 @@ export default {
   hitbox: [
     { type: 'cylinder', size: [0.24, 0.53], note: 'body and feet' },
     { type: 'cylinder', size: [0.39, 0.42], pos: [0, 0.53, 0], bouncy: true, note: 'head' },
-    { type: 'cylinder', size: [0.26, 0.14], pos: [0, 0.95, 0], bouncy: true, note: 'top of the head: landing here bounces Pip' },
+    { type: 'cylinder', size: [0.26, 0.14], pos: [0, 0.95, 0], bouncy: true, note: 'top of the head: landing here bounces Lad' },
   ],
   bounce: 'The head and body squash, the horns splay out and flick back, and the tail swings.',
   notes: 'Joints: hips, body, head, hornL, hornR, armL, armR, tail, tip, footL, footR. Socket hat. In "attack" the hex leaves at 0.66 s and flies 1.7 m; hide the mesh named "spell" if the game draws its own shot. "faint" is sitting by 1 s: hold any time from 1.6 to 3.4 to keep it down. Horns and tail have no collision. opts.shimmer is the rare colouring.',

@@ -16,7 +16,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const OUT = '/tmp/toybox-gate', DIST = path.join(OUT, 'dist'), KNOWN = path.join(HERE, 'gate.known.json');
 const args = process.argv.slice(2), has = (f) => args.includes('--' + f);
 const only = (args.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
-const LIMIT = 300; // seconds for one check
+const LIMIT = 480; // seconds for one check: the slowest takes about 200 alone, and more than 300 on a busy machine
 
 const QA = (names) => names.split(/\s+/).filter(Boolean).map((n) => `dev/qa/${n}.mjs`);
 const ALL = (dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith('.test.mjs')).map((f) => `${dir}/${f}`);
@@ -25,7 +25,7 @@ let checks = [
   ...QA('v1_ai.test replay menu.nav level.compat replay36 f3_aim'), // longest first
   ...ALL('dev/qa'), ...ALL('dev/qa/successor'), ...ALL('dev/A'),
   ...QA('determinism.lint originality.lint ribbon39 mesh39 actors39 gravity23 surface25 riders25 spin31 flip37 p2_movement k1_view k2_mode windows38 press38'),
-  `dev/qa/w3_chunks.mjs --dist ${DIST}`, 'dev/qa/sizes43.browser.mjs', `dev/qa/skySettingsBrowser.mjs --dist ${DIST}`, `dev/qa/skyboxBrowser.mjs --dist ${DIST}`,
+  `dev/qa/w3_chunks.mjs --dist ${DIST}`, 'dev/qa/sizes43.browser.mjs', 'dev/qa/rewind.sweep.mjs --slice', `dev/qa/skySettingsBrowser.mjs --dist ${DIST}`, `dev/qa/skyboxBrowser.mjs --dist ${DIST}`,
   ...['1/3', '2/3', '3/3'].map((s) => `dev/qa/sizes43.mjs --shard=${s}`),
 ];
 checks = [...new Set(checks)].filter((c) => (!has('quick') || !SLOW.has(c)) && (!only.length || only.some((o) => c.includes(o))));

@@ -45,8 +45,8 @@ await group('node', async () => {
   const measure = { title: () => 30, page(ch) { let l = 0; for (let i = 0; i < ch.length; i++) { const n = Math.max(1, Math.ceil(ch[i].text.length / 20)); if (l + n > 10) return { i, o: (10 - l) * 20 }; l += n; } return { i: ch.length, o: 0 }; } };
   for (const k in TEXTS) { const p = createPaginator({ book: book(k, 'old'), measure, lines: 10 }); let n = 0; while (!p.done && n++ < 1e5) p.next(); const got = p.pages.map((x) => x.chunks.map((c) => c.text).join('')).join(''); ok(`${k}: nothing lost`, got === flat(TEXTS[k]) && p.pages.length > 0, p.pages.length + ' pages'); }
   const lone = createPaginator({ book: { title: '', text: 'x '.repeat(97) + '\n\n# Head\n\nbody' }, measure, lines: 10 }); lone.ensure(9); ok('a heading is not left at the foot of a page', lone.pages.every((p) => p.chunks[p.chunks.length - 1].type !== 'heading'));
-  for (const [w, h, two] of [[1280, 720, true], [1920, 1080, true], [420, 800, false], [690, 500, false]]) ok(`geometry ${w}x${h}`, bookGeometry(w, h).two === two);
-  ok('body text is 18 px or more at 1280x720', bookGeometry(1280, 720).font >= 18, bookGeometry(1280, 720).font + ' px');
+  for (const [w, h, two] of [[640, 360, true], [560, 320, true], [440, 288, false], [440, 800, false]]) ok(`geometry of ${w}x${h} units`, bookGeometry(w, h).two === two);
+  ok('body text is at its full size at 1280x720', bookGeometry(640, 360).k === 1, bookGeometry(640, 360).k + ' times 14 picture pixels');
 });
 
 // ------------------------------------------------------------------ in the browser
@@ -67,22 +67,15 @@ async function newPage(w = 1280, h = 720, o = {}) {
   });
   await p.goto(URL0);
   await p.evaluate(async () => {
-    window.M = await import('/src/ui/books/reader.js'); window.G = await import('/src/input/keyGuard.js'); window.U = await import('/src/input/uiStack.js'); window.log = [];
+    window.M = await import('/src/ui/books/reader.js'); window.Y = await import('/src/ui/books/layout.js'); window.D = await import('/src/ui/books/draw.js'); window.T = await import('/src/ui/handheld/letters.js'); window.grid = (await import('/src/ui/handheld/pane.js')).grid; window.G = await import('/src/input/keyGuard.js'); window.U = await import('/src/input/uiStack.js'); window.log = [];
     window.openR = (o) => { window.log = []; window.R = M.openReader({ style: { wood: '#a4693a' }, ctx: { audio: { play: (n) => log.push('snd:' + n) } }, onOpenBook: (b, i) => log.push('book:' + i), onClose: () => log.push('close'), ...o }); return !!R; };
-    // every page of the open book: its text, and any letter outside its text box or its page
+    // every page of the open book: its text, and any letter outside its text box, as the page is drawn (books/layout.js layPage, layTitle)
     window.readAll = (view) => {
-      const out = { text: '', titles: [], bad: [], pages: 0, minFont: 1e9 }, { per } = view.geo;
-      for (let i = 0; view.cut.ensure(i); i += per) {
-        view.show(i);
-        for (const pg of view.el.querySelectorAll('.bk-slot .bk-page[data-page]')) {
-          out.pages++; const pr = pg.getBoundingClientRect(), z = pr.width / pg.offsetWidth, body = pg.querySelector('.bk-body'), tp = pg.querySelector('.bk-tpage');
-          if (tp) out.titles.push([tp.querySelector('.bk-tt').textContent, tp.querySelector('.bk-ta')?.textContent || '']);
-          if (body) { out.text += [...body.children].map((e) => e.textContent).join(''); out.minFont = Math.min(out.minFont, parseFloat(getComputedStyle(body).fontSize)); }
-          for (const box of [body, tp, pg.querySelector('.bk-num')]) { if (!box) continue; const b = box.getBoundingClientRect(), r = document.createRange(), w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), t = 2 * z;
-            while (w.nextNode()) { if (!w.currentNode.data.trim() || getComputedStyle(w.currentNode.parentNode).fontSize === '0px') continue; const n = w.currentNode, inTile = n.parentNode.closest('.bk-ini'), num = box.className === 'bk-num', rects = [];
-              if (inTile) rects.push(inTile.getBoundingClientRect()); else for (const m of n.data.matchAll(/\S+/g)) { r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); rects.push(...r.getClientRects()); } // words only: a space may hang past the end of a line
-              for (const q of rects) if (q.width > 0.01 && (!num && (q.left < b.left - t || q.right > b.right + t || q.top < b.top - t - (box === tp ? 12 * z : 0) || q.bottom > b.bottom + t + (box === tp ? 12 * z : 0)) || q.left < pr.left || q.right > pr.right || q.bottom > pr.bottom)) out.bad.push(`page ${pg.dataset.page} "${w.currentNode.data.slice(0, 24)}" ${[q.left - b.left, q.right - b.right, q.top - b.top, q.bottom - b.bottom].map((v) => v.toFixed(1))}`); } }
-        }
+      const out = { text: '', titles: [], bad: [], pages: 0 }, style = view.book.page, box = Y.BOX[style], tall = box.lines * box.pitch;
+      for (let i = 0, p; (p = view.cut.ensure(i)); i++) {
+        out.pages++; const L = p.kind === 'title' ? Y.layTitle(p.title, p.author, p.size, style) : Y.layPage(p.chunks, style); if (p.kind === 'title') out.titles.push([p.title, p.author]); else out.text += p.chunks.map((c) => c.text).join('');
+        for (const it of L.items) { const w = it.type ? T.typeWidth(it.t) * it.size : T.textWidth(it.t, { size: it.size }), y = it.y; if (it.x < -1 || (it.role !== 'mark' && it.x + w > box.width + 1.5) || y < -1 || y + 14 * it.size > tall + (p.kind === 'title' ? 12 : 4)) out.bad.push(`page ${i} "${it.t.slice(0, 24)}" ${[it.x, it.x + w - box.width, y, y + 14 * it.size - tall].map((v) => v.toFixed(1))}`); }
+        for (const t of L.tiles || []) if (t.x < 0 || t.x + t.n > box.width || t.y + t.n > tall + 2) out.bad.push(`page ${i} the big ${t.letter}`);
       }
       return out;
     };
@@ -121,16 +114,17 @@ await group('speed', async () => {
 
 await group('contrast', async () => {
   const p = await newPage();
-  for (const page of STYLES) { // the darkest paper under the text box against the ink
-    await p.evaluate((b) => openR({ books: [b], mode: 'book' }), book('prose', page)); await opened(p); const info = await p.evaluate(() => { const b = R.el.querySelector('.bk-slot.r .bk-body'), r = b.getBoundingClientRect(), ink = getComputedStyle(b).color; for (const x of b.children) x.style.visibility = 'hidden'; return { clip: { x: r.x, y: r.y, width: r.width, height: r.height }, ink }; });
-    const shot = (await p.screenshot({ clip: info.clip })).toString('base64');
-    const c = await p.evaluate(async ({ shot, ink }) => { const im = new Image(); im.src = 'data:image/png;base64,' + shot; await im.decode(); const k = document.createElement('canvas'); k.width = im.width >> 2; k.height = im.height >> 2; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, k.width, k.height); const d = g.getImageData(0, 0, k.width, k.height).data, L = (a) => { const [r, q, b] = a.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * q + 0.0722 * b; }; let lo = 1; for (let i = 0; i < d.length; i += 4) lo = Math.min(lo, L([d[i], d[i + 1], d[i + 2]])); return (lo + 0.05) / (L(ink.match(/\d+/g).slice(0, 3).map(Number)) + 0.05); }, { shot, ink: info.ink });
-    metrics['contrast ' + page] = c.toFixed(1); ok(`${page}: ink on its darkest paper`, c >= 7, c.toFixed(1) + ':1'); await p.evaluate(() => R.close());
+  for (const page of STYLES) { // the darkest speck of paper under the text against the ink
+    const c = await p.evaluate((page) => {
+      const c = document.createElement('canvas'), b = Y.BOX[page], hex = (v) => [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)), L = (a) => { const [r, q, z] = a.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * q + 0.0722 * z; }; c.width = Y.PAGE.W; c.height = Y.PAGE.H; const g = c.getContext('2d'); D.drawPage(g, null, 0, page, 'r', 0);
+      const d = g.getImageData(b.inner, b.top, b.width, b.lines * b.pitch).data; let lo = 1; for (let i = 0; i < d.length; i += 4) lo = Math.min(lo, L([d[i], d[i + 1], d[i + 2]])); return (lo + 0.05) / (L(hex(D.LOOK[page].ink)) + 0.05);
+    }, page);
+    metrics['contrast ' + page] = c.toFixed(1); ok(`${page}: ink on its darkest paper`, c >= 7, c.toFixed(1) + ':1');
   }
   await p.context().close();
 });
 
-const shelfBooks = (n) => Array.from({ length: n }, (_, i) => ({ id: 'b' + i, title: [`Book ${i + 1}`, LONG_TITLE, '庭の秘密と長い長い題名の本'.repeat(3), 'Supercalifragilisticexpialidocious'.repeat(3), ''][i % 5], author: i % 2 ? 'Pip' : '', text: TEXTS.prose, spine: ['thin', 'medium', 'thick'][i % 3], color: '#7a4a2a', page: STYLES[i % 3] }));
+const shelfBooks = (n) => Array.from({ length: n }, (_, i) => ({ id: 'b' + i, title: [`Book ${i + 1}`, LONG_TITLE, '庭の秘密と長い長い題名の本'.repeat(3), 'Supercalifragilisticexpialidocious'.repeat(3), ''][i % 5], author: i % 2 ? 'Lad' : '', text: TEXTS.prose, spine: ['thin', 'medium', 'thick'][i % 3], color: '#7a4a2a', page: STYLES[i % 3] }));
 await group('keyboard', async () => {
   const p = await newPage(), press = async (k) => { await p.keyboard.down(k); await p.waitForTimeout(60); await p.keyboard.up(k); await p.waitForTimeout(50); }, st = () => p.evaluate(() => ({ state: R.__qa.state, sel: R.__qa.sel, at: R.__qa.view?.at ?? -1, open: R.isOpen, log: log.join(' '), pause: U.pausesSim(), blocks: U.blocksInput() }));
   await p.evaluate(() => { window.leak = []; window.addEventListener('keydown', (e) => leak.push(e.code)); }); await p.evaluate((b) => openR({ books: b, index: 1 }), shelfBooks(40)); await p.waitForTimeout(250); let s = await st();
@@ -140,7 +134,7 @@ await group('keyboard', async () => {
   await press('ArrowRight'); await opened(p); s = await st(); const a = s.at; await press('KeyR'); await opened(p); const b = (await st()).at; await press('KeyE'); await opened(p); const c = (await st()).at; await press('KeyQ'); await opened(p); const d = (await st()).at; await press('KeyA'); await opened(p); const e = (await st()).at; ok('right, R, E forward; Q, left back', [a, b, c, d, e].join() === '2,4,6,4,2', [a, b, c, d, e].join());
   for (let i = 0; i < 4; i++) await press('KeyA'); await opened(p); ok('stops at the first page', (await st()).at === 0); for (let i = 0; i < 5; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(40); } await opened(p); ok('quick presses are not lost', (await st()).at === 10, 'at ' + (await st()).at);
   await p.keyboard.down('ArrowRight'); await p.waitForTimeout(1100); await p.keyboard.up('ArrowRight'); await opened(p); s = await st(); ok('holding leafs through', s.at >= 16, 'at ' + s.at);
-  await press('Escape'); ok('back returns to the shelf', await until(p, () => R.__qa.state === 'shelf') && (await st()).open); ok('hints use the key glyphs', await p.evaluate(() => R.el.querySelectorAll('.bk-foot kbd').length >= 4));
+  await press('Escape'); ok('back returns to the shelf', await until(p, () => R.__qa.state === 'shelf') && (await st()).open); ok('the keys at the foot say what they do', await p.evaluate(() => [...R.el.querySelectorAll('.bk-key')].map((b) => b.textContent).join() === 'Read,Leave'));
   await p.keyboard.down('Backspace'); await until(p, () => !R.isOpen); ok('back closes, and the key is dead for the game', await p.evaluate(() => !R.isOpen && G.isSwallowed('Backspace') && !U.anyOpen())); await p.keyboard.up('Backspace');
   ok('onClose once, no key reached the game', (await st()).log.split('close').length === 2 && (await p.evaluate(() => leak.length)) === 0, await p.evaluate(() => leak.join()));
   await p.keyboard.down('KeyE'); await p.evaluate((b) => openR({ books: b, mode: 'book', index: 2 }), shelfBooks(4)); await p.waitForTimeout(900); s = await st(); ok('lectern: opens its book at once; the held key does nothing', s.state === 'book' && s.at === 0 && s.log.includes('book:2')); await p.keyboard.up('KeyE'); await press('Escape'); ok('lectern: back closes', await until(p, () => !R.isOpen)); await p.context().close();
@@ -148,7 +142,7 @@ await group('keyboard', async () => {
 
 await group('mouse', async () => {
   const p = await newPage(), at = () => p.evaluate(() => R.__qa.view?.at ?? -1); await p.evaluate((b) => openR({ books: b }), shelfBooks(8)); await p.waitForTimeout(350);
-  await p.locator('.bk-spine').nth(4).click(); await opened(p); ok('a click on a spine opens it', await p.evaluate(() => log.includes('book:4'))); await p.mouse.click(900, 350); await opened(p); const a = await at(); await p.locator('.bk-arrow.r').click({ force: true }); await opened(p); const b = await at(); await p.mouse.click(350, 350); await opened(p); const c = await at(); await p.locator('.bk-arrow.l').click({ force: true }); await opened(p); ok('pages and arrows turn', [a, b, c, await at()].join() === '2,4,2,0', [a, b, c, await at()].join());
+  await p.locator('.bk-spine').nth(4).click(); await opened(p); ok('a click on a spine opens it', await p.evaluate(() => log.includes('book:4'))); await p.mouse.click(900, 350); await opened(p); const a = await at(); await p.locator('.bk-side.r').click(); await opened(p); const b = await at(); await p.mouse.click(350, 350); await opened(p); const c = await at(); await p.locator('.bk-side.l').click(); await opened(p); ok('the pages turn by a click', [a, b, c, await at()].join() === '2,4,2,0', [a, b, c, await at()].join());
   await p.mouse.wheel(0, 120); await p.waitForTimeout(100); await opened(p); ok('the wheel turns', (await at()) === 2); await p.mouse.click(20, 20); ok('a click beside the book returns to the shelf', await until(p, () => R.__qa.state === 'shelf')); await p.mouse.click(10, 400); ok('a click beside the shelf closes', await until(p, () => !R.isOpen));
   await p.evaluate((b) => openR({ books: b, mode: 'book' }), shelfBooks(1)); await opened(p); await p.locator('.bk-foot [data-act=back]').click(); ok('the hint plate can be clicked', await until(p, () => !R.isOpen)); await p.context().close();
 });
@@ -156,9 +150,11 @@ await group('mouse', async () => {
 await group('shelf', async () => {
   for (const [w, h] of [[1280, 720], [420, 800]]) {
     const p = await newPage(w, h, { reducedMotion: 'reduce' }); await p.evaluate((b) => openR({ books: b }), shelfBooks(60)); await p.waitForTimeout(250); const bad = [];
-    for (let i = 0; i < 60; i++) { const r = await p.evaluate(() => { const s = R.el.querySelector('.bk-spine.bk-on').getBoundingClientRect(), g = R.el.querySelector('.bk-label').getBoundingClientRect(), f = R.el.querySelector('.bk-foot').getBoundingClientRect(); return { i: R.__qa.sel, in: s.top > g.bottom - 2 && s.bottom < f.top + 12 && s.left >= 0 && s.right <= innerWidth, t: [s.top - g.bottom, f.top - s.bottom].map(Math.round) }; }); if (r.i !== i || !r.in) bad.push(`${i}: ${JSON.stringify(r)}`); await p.keyboard.down('ArrowRight'); await p.waitForTimeout(25); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(25); }
+    for (let i = 0; i < 60; i++) { const r = await p.evaluate(() => { const s = R.el.querySelector('.bk-spine.bk-on').getBoundingClientRect(), g = { bottom: 58 * grid().u }, f = R.el.querySelector('.bk-key').getBoundingClientRect(); return { i: R.__qa.sel, in: s.top > g.bottom - 2 && s.bottom < f.top + 12 * grid().u && s.left >= 0 && s.right <= innerWidth, t: [s.top - g.bottom, f.top - s.bottom].map(Math.round) }; }); if (r.i !== i || !r.in) bad.push(`${i}: ${JSON.stringify(r)}`); await p.keyboard.down('ArrowRight'); await p.waitForTimeout(25); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(25); }
     ok(`${w}x${h}: 60 books reached and in view`, !bad.length, bad.slice(0, 3).join(' | '));
-    const over = await p.evaluate(() => { const out = []; for (const s of R.el.querySelectorAll('.bk-spine:not(.bk-on)')) { const b = s.querySelector('.bk-st').getBoundingClientRect(), o = s.getBoundingClientRect(); for (const q of s.querySelectorAll('.bk-st span')) { const r = q.getBoundingClientRect(); if (r.top < b.top - 2 || r.bottom > b.bottom + 2 || r.left < o.left - 1 || r.right > o.right + 1) out.push(s.dataset.i + ':' + q.textContent.slice(0, 12) + [r.top - b.top, r.bottom - b.bottom, r.left - o.left, r.right - o.right].map(Math.round)); } } const g = R.el.querySelector('.bk-label'); if (g.scrollWidth > g.clientWidth + 1 || g.scrollHeight > g.clientHeight + 1) out.push('label'); return out; });
+    const over = await p.evaluate((books) => { // a spine drawn alone: nothing of it beside the book
+      const out = [], c = document.createElement('canvas'); c.width = 80; c.height = 140; const g = c.getContext('2d', { willReadFrequently: true }); R.__qa.shelf.at.forEach((a, i) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 80, 140); g.translate(15, 15); D.drawSpine(g, { ...books[i], title: books[i].title }, a.w, a.h, false); const d = g.getImageData(0, 0, 80, 140).data; for (let y = 0; y < 140; y++) for (let x = 0; x < 80; x++) if (d[(y * 80 + x) * 4 + 3] > 40 && (x < 14 || y < 14 || x > 15 + a.w || y > 15 + a.h)) { out.push(i + ' at ' + [x - 15, y - 15]); return; } }); return out;
+    }, shelfBooks(60));
     ok(`${w}x${h}: titles fit their spines`, !over.length, over.slice(0, 5).join(' | ')); await p.evaluate(() => R.close()); ok(`${w}x${h}: an empty shelf is fine`, await p.evaluate(() => { openR({ books: [] }); const x = R.isOpen; R.close(); return x; })); await p.context().close();
   }
 });
@@ -166,8 +162,8 @@ await group('shelf', async () => {
 await group('resize', async () => {
   const p = await newPage(); await p.evaluate((b) => openR({ books: [b], mode: 'book' }), book('prose', 'fancy')); await opened(p); for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(60); } await opened(p);
   const mark = () => p.evaluate(() => { const v = R.__qa.view, q = v.cut.pages[v.at].pos, e = v.cut.pages[v.at + v.geo.per]?.pos; return { q, e, two: v.geo.two, at: v.at }; }), inside = (m, q) => (m.q.b < q.b || (m.q.b === q.b && m.q.o <= q.o)) && (!m.e || q.b < m.e.b || (q.b === m.e.b && q.o < m.e.o)), a = await mark();
-  await p.setViewportSize({ width: 420, height: 800 }); await until(p, () => !R.__qa.view.geo.two); const b = await mark(); await p.setViewportSize({ width: 1000, height: 640 }); await until(p, () => R.__qa.view.geo.w === 1000); const c = await mark(); await p.setViewportSize({ width: 1280, height: 720 }); await until(p, () => R.__qa.view.geo.w === 1280); const d = await mark();
-  ok('one page below 700 px, the place is kept', !b.two && inside(b, a.q) && inside(c, a.q) && d.at === a.at, JSON.stringify([a.at, b.at, c.at, d.at])); await p.context().close();
+  await p.setViewportSize({ width: 420, height: 800 }); await until(p, () => !R.__qa.view.geo.two); const b = await mark(); await p.setViewportSize({ width: 1000, height: 640 }); await until(p, () => R.__qa.view?.geo.w === grid().W && Math.abs(grid().W * grid().u - 1000) < 9); const c = await mark(); await p.setViewportSize({ width: 1280, height: 720 }); await until(p, () => R.__qa.view?.geo.w === grid().W && Math.abs(grid().W * grid().u - 1280) < 9); const d = await mark();
+  ok('one page in a narrow window, the place is kept', !b.two && inside(b, a.q) && inside(c, a.q) && d.at === a.at, JSON.stringify([a.at, b.at, c.at, d.at])); await p.context().close();
 });
 
 await group('cleanup', async () => {
@@ -181,14 +177,14 @@ await group('cleanup', async () => {
 await group('preview', async () => {
   const p = await newPage(1200, 900), base = await p.evaluate(() => document.querySelectorAll('*').length);
   const r = await p.evaluate(async ({ b, c }) => {
-    const d = document.createElement('div'); d.style.cssText = 'width:420px;height:260px'; document.body.append(d); const css0 = !!document.getElementById('bk-css'), v = M.bookPreview(d, b, { spread: 2 }), k = d.querySelector('.bk-under').getBoundingClientRect(), o = d.getBoundingClientRect();
-    const first = { pages: v.pages, spread: v.spread, fits: k.left >= o.left && k.right <= o.right && k.top >= o.top && k.bottom <= o.bottom && k.width > 380 }; v.update({ ...b, text: 'Short.' }); const back = v.spread; v.update(c); const t = performance.now(); v.update(c); const ms = performance.now() - t; v.goTo(3); const sp = v.spread; await new Promise((q) => setTimeout(q, 60)); d.style.width = '800px'; d.style.height = '520px'; await new Promise((q) => setTimeout(q, 80)); const wide = d.querySelector('.bk-under').getBoundingClientRect().width; v.dispose(); v.dispose(); const left = d.children.length; d.remove(); return { first, back, ms, sp, wide, left, css0 };
+    const d = document.createElement('div'); d.style.cssText = 'width:420px;height:260px'; document.body.append(d); const css0 = !!document.getElementById('bk-css'), v = M.bookPreview(d, b, { spread: 2 }), k = d.querySelector('.bk-view canvas').getBoundingClientRect(), o = d.getBoundingClientRect();
+    const first = { pages: v.pages, spread: v.spread, fits: k.left >= o.left && k.right <= o.right && k.top >= o.top && k.bottom <= o.bottom && k.width > 340 }; v.update({ ...b, text: 'Short.' }); const back = v.spread; v.update(c); const t = performance.now(); v.update(c); const ms = performance.now() - t; v.goTo(3); const sp = v.spread; await new Promise((q) => setTimeout(q, 60)); d.style.width = '800px'; d.style.height = '520px'; await new Promise((q) => setTimeout(q, 80)); const wide = d.querySelector('.bk-view canvas').getBoundingClientRect().width; v.dispose(); v.dispose(); const left = d.children.length; d.remove(); return { first, back, ms, sp, wide, left, css0 };
   }, { b: book('prose', 'fancy'), c: { ...book('prose', 'fancy'), text: prose(2e5) } });
-  ok('shows the asked spread, scaled to fit', r.first.spread === 2 && r.first.pages > 4 && r.first.fits, JSON.stringify(r.first)); ok('update keeps a valid spread', r.back === 0 && r.sp === 3); ok('updating a 200k book is quick', r.ms < 250, Math.round(r.ms) + ' ms'); ok('follows its element', r.wide > 740, Math.round(r.wide) + ' px'); ok('dispose leaves nothing', r.left === 0 && (await p.evaluate(() => document.querySelectorAll('*').length)) - base <= 1);
-  // the same words on the same pages as in play
-  const same = await p.evaluate(async (b) => { const d = document.createElement('div'); d.style.cssText = 'width:300px;height:200px'; document.body.append(d); const v = M.bookPreview(d, b, { spread: 1 }), t = [...d.querySelectorAll('.bk-body')].map((e) => e.textContent).join('|'); v.dispose(); d.remove(); return t; }, book('prose', 'fancy')); const mine = {};
-  for (const [w, h] of [[1280, 720], [1920, 1080], [1366, 768]]) { await p.setViewportSize({ width: w, height: h }); mine[w] = await p.evaluate((b) => { openR({ books: [b], mode: 'book' }); R.__qa.view.show(2); const t = [...R.el.querySelectorAll('.bk-slot .bk-body')].map((e) => e.textContent).join('|'); R.close(); return t; }, book('prose', 'fancy')); }
-  ok('same page breaks as in play at 1280x720', mine[1280] === same); ok('same page breaks as in play at 1920x1080 and 1366x768', mine[1920] === same && mine[1366] === same); await p.context().close();
+  ok('shows the asked spread, scaled to fit', r.first.spread === 2 && r.first.pages > 4 && r.first.fits, JSON.stringify(r.first)); ok('update keeps a valid spread', r.back === 0 && r.sp === 3); ok('updating a 200k book is quick', r.ms < 250, Math.round(r.ms) + ' ms'); ok('follows its element', r.wide > 640, Math.round(r.wide) + ' px'); ok('dispose leaves nothing', r.left === 0 && (await p.evaluate(() => document.querySelectorAll('*').length)) - base <= 1);
+  // the same words on the same pages as in play, at every window size: pages are cut in units, not in pixels
+  const cuts = {}, all = (b) => { openR({ books: [b], mode: 'book' }); const v = R.__qa.view; while (!v.cut.done) v.cut.next(); const t = v.cut.pages.map((q) => q.chunks.map((c) => c.text.length).join('+')).join('|'); R.close(); return t; };
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1366, 768], [420, 800]]) { await p.setViewportSize({ width: w, height: h }); cuts[w] = await p.evaluate(all, book('prose', 'fancy')); }
+  ok('same page breaks at every window size', new Set(Object.values(cuts)).size === 1); ok('and in the preview', (await p.evaluate(async (b) => { const d = document.createElement('div'); d.style.cssText = 'width:300px;height:200px'; document.body.append(d); const v = M.bookPreview(d, b); while (!v.done) await new Promise((q) => setTimeout(q, 20)); const n = v.pages; v.dispose(); d.remove(); return n; }, book('prose', 'fancy'))) === cuts[1280].split('|').length); await p.context().close();
 });
 
 await browser.close(); server.close();

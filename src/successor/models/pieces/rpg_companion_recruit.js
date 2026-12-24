@@ -68,11 +68,11 @@ export default {
   id: 'rpg_companion_recruit', label: 'Companion', family: 'People',
   blurb: 'A stout old knight in one plain steel top, with a round helmet, an orange plume and a grey chin beard. He keeps the grey and orange of the old model and carries one chunky sword.',
   build: () => make(HEADS.oldknight, 1.18), animate, anims: ['idle', 'talk', 'join', 'walk', 'attack', 'faint', 'bounced'],
-  views: [{ label: 'Companion' }, { label: 'Pip in these clothes', build: () => make(HEADS.pip, 1), animate, old: false }],
+  views: [{ label: 'Companion' }, { label: 'Lad in these clothes', build: () => make(HEADS.lad, 1), animate, old: false }],
   hitbox: [
     { type: 'cylinder', size: [0.44, 0.95], note: 'body and boots' },
     { type: 'cylinder', size: [0.58, 0.6], pos: [0, 0.95, 0], note: 'head' },
-    { type: 'cylinder', size: [0.5, 0.42], pos: [0, 1.55, -0.03], bouncy: true, note: 'helmet: landing here bounces Pip' },
+    { type: 'cylinder', size: [0.5, 0.42], pos: [0, 1.55, -0.03], bouncy: true, note: 'helmet: landing here bounces Lad' },
   ],
   bounce: 'He ducks, his helmet squashes and springs back, and the plume flips up.',
   notes: 'Uses models/people.js; clothes in wardrobe/rpg_companion_recruit.js. Start each from t = 0: "idle" 6 s, "join" 2.6 s (when he is recruited), "attack" 1.5 s (the blade lands at 0.5 s and he hops 0.3 m forward and back, so add no lunge), "faint" 4 s loop (knocked out, sitting down). The nodes "sword" and "plume" move on their own; both are walk-through on purpose. This is only Sir Bramble (archetype retired_knight): the other companions need their own heads and clothes.',

@@ -1,7 +1,7 @@
 // Surprise box: a chunky rounded orange cube with blue panels and one big raised "?" on each side.
 // One vertex-coloured mesh with one small painted texture, one draw call. The spent box is the same mesh, dull and without the mark.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 import coin from './coin.js';
 const { V3 } = K;
 
@@ -97,15 +97,15 @@ export function animate(group, t, { anim = 'idle' } = {}) {
   else K.squash(J.body, 0.16 * K.jelly(h - 0.3, 3.6, 8) * k);
 }
 
-// ---------- in use: Pip jumps, his bobble bumps the box, a coin pops out
+// ---------- in use: Lad jumps, his bobble bumps the box, a coin pops out
 const HANG = 3.3, REACH = 0.36; // REACH: what his own jump lacks to touch the box
 function buildUse() {
-  const g = new K.THREE.Group(), pip = makePip(), box = build(), prize = coin.build(); box.position.y = HANG; g.add(pip.root, box, prize); pip.pose(0, 'stand', 10); prize.position.y = HANG + 1.2; prize.visible = false;
-  Object.assign(g.userData, { pip, box, prize }); return g;
+  const g = new K.THREE.Group(), lad = makeLad(), box = build(), prize = coin.build(); box.position.y = HANG; g.add(lad.root, box, prize); lad.pose(0, 'stand', 10); prize.position.y = HANG + 1.2; prize.visible = false;
+  Object.assign(g.userData, { lad, box, prize }); return g;
 }
 function animateUse(g, t, { anim = 'idle', dt = 1 / 60 } = {}) {
-  const { pip, box, prize } = g.userData, h = t % LOOP - HIT_AT, air = anim === 'hit' ? K.clamp((h + 0.28) / 0.56, 0, 1) : 0, up = air > 0 && air < 1;
-  animate(box, t, { anim }); pip.pose(up ? 1.5 * (0.16 + 0.56 * air) : t, up ? 'jump' : 'stand', dt); pip.root.position.y = 4 * air * (1 - air) * REACH;
+  const { lad, box, prize } = g.userData, h = t % LOOP - HIT_AT, air = anim === 'hit' ? K.clamp((h + 0.28) / 0.56, 0, 1) : 0, up = air > 0 && air < 1;
+  animate(box, t, { anim }); lad.pose(up ? 1.5 * (0.16 + 0.56 * air) : t, up ? 'jump' : 'stand', dt); lad.root.position.y = 4 * air * (1 - air) * REACH;
   const f = anim === 'hit' ? (h - 0.08) / 0.75 : -1; prize.visible = f > 0 && f < 1; if (prize.visible) { prize.position.y = HANG + 0.4 + Math.sin(Math.min(1, f * 1.15) * Math.PI * 0.62) * 0.8; prize.rotation.y = f * 9; }
 }
 
@@ -114,7 +114,7 @@ export default {
   blurb: 'A chunky orange box with blue panels and a big question mark on each side; once hit, it turns dull and blank.',
   build, animate, anims: ['idle', 'hit'],
   variants: [{ label: 'Full', opts: {} }, { label: 'Used', opts: { used: true } }],
-  views: [{ label: 'On its own' }, { label: 'Hit by Pip', build: buildUse, animate: animateUse, anims: ['hit', 'idle'], hitbox: [{ type: 'box', size: [1, 1, 1], pos: [0, HANG, 0], note: 'solid' }] }],
+  views: [{ label: 'On its own' }, { label: 'Hit by Lad', build: buildUse, animate: animateUse, anims: ['hit', 'idle'], hitbox: [{ type: 'box', size: [1, 1, 1], pos: [0, HANG, 0], note: 'solid' }] }],
   notes: 'Same origin and 1 m size as before. Nodes the game looks up: `body` (hop and squash; when used, take the contents of build({ used: true })\'s body), `stage` and `placeholder` (empty). '
     + 'The box is closed, so prizes put on `stage` are hidden inside: to keep "you get what is showing", raise `stage` to about y 1.05 so they float above the lid. Keep the mesh\'s customDepthMaterial.',
   hitbox: [{ type: 'box', size: [1, 1, 1], pos: [0, 0, 0], note: 'solid: stand on it, bump it from below' }],

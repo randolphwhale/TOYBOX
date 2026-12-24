@@ -1,5 +1,5 @@
 // Real Hero Camp A6, including the authored shaft, camera and collision world.
-// Only position Pip at the foot of the shaft. Every kick uses ordinary jump edges.
+// Only position Lad at the foot of the shaft. Every kick uses ordinary jump edges.
 import { openGame } from './lib_game.mjs';
 import { heavySlot, finish } from './lib.mjs';
 heavySlot('p3_wall_kicks');

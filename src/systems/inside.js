@@ -1,0 +1,153 @@
+import * as THREE from 'three';
+import { dress } from '../gfx/appearance.js';
+import { rustleAt } from '../gfx/modelMaterial.js';
+import { insideOf, countOf, fliesToLad, REPEATS } from '../parts/insideRules.js';
+import { partGroups } from '../core/LevelStore.js';
+// "Inside" in play: a piece that holds others gives them up at its moment (the setting: parts/insideRules.js).
+//   ctx.inside.fire(e, when, at?, only?) -> true when something comes out. A piece calls it at its own moment; nothing happens unless
+//     that is the moment its maker chose. `only` picks one slot (the Mystery Box gives what it is showing).
+//   ctx.inside.of(e) -> { items, when, given, ... } or null. `e.onInside(out)` is told when it empties (true) and refills (false).
+// What comes out is a picture of the piece until it lands: it cannot be touched, or touch Lad, on the way. The real piece is made
+// where it lands. Coins fly to Lad. All state is plain fields of this system, so a checkpoint rewind puts it back.
+const G = 26, GROW = 0.3, LIFT = 1.1, STAGGER = 0.14, HOLD = 0.45, CALM = 1; // m/s2; seconds to full size; metres over the higher end; seconds between pieces, of a coin's rise, of peace after landing
+const DELAY = { leaves: 0.15, broken: 0.06, bumped: 0.08, defeated: 0.22, signal: 0.1 }; // the holder reacts first
+const DROP = 40, NEAR = 3; // how far down it may land; how much lower or higher than the holder's own ground still counts as beside it
+const TURNS = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI];
+const V = THREE.Vector3, UP = new V(0, 1, 0), ID = new THREE.Quaternion();
+const back = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2; // grows a touch past full size and settles
+
+export function createInside(ctx) {
+  const S = { list: [], queue: [], flying: [], landed: [], t: 0, ready: false };
+  const w = () => ctx.world, play = (n, o) => { try { ctx.audio?.play(n, o); } catch (e) { /* no sound */ } }, fx = (k, at, o) => { try { ctx.particles?.burst(k, at, o); } catch (e) { /* no particles */ } };
+  const sizeOf = (def, part) => { const s = def?.sizeFor?.(part) || def?.size || [1, 1, 1], k = part.scale || [1, 1, 1]; return s.map((v, i) => (+v || 1) * (k[i] || 1)); };
+  const partOf = (it, pos, yaw) => {
+    const def = ctx.registry.getDef(it.piece), props = {}; for (const k in def.props || {}) if (def.props[k]?.default !== undefined) props[k] = structuredClone(def.props[k].default);
+    return { type: it.piece, pos, rot: 0, yaw, scale: it.scale || [1, 1, 1], props: { ...props, ...structuredClone(it.props || {}) } };
+  };
+  const recOf = (e) => S.list.find((r) => r.e === e) || null;
+
+  // ---- which way is down, and what is underfoot, there: on a planet both come from its gravity
+  const frameAt = (pos) => { const g = ctx.worldRef?.gravity; if (!g) return null; try { const f = g.sample({ pos, height: 1 }); return f.field ? f : null; } catch (e) { return null; } };
+  const upAt = (f) => (f ? UP.clone().applyQuaternion(f.q) : UP.clone());
+  function ground(pos, f, drop, ignore) {
+    if (!f) { const g = w().groundAt(pos.x, pos.z, pos.y, drop, { ignore }); return g && { pos: new V(pos.x, g.y, pos.z), c: g.collider }; }
+    const g = ctx.worldRef.gravity.groundAt(f, pos, drop, { ignore }); if (!g) return null;
+    const at = pos.clone().applyQuaternion(f.q.clone().invert()); at.y = g.y; return { pos: at.applyQuaternion(f.q), c: g.collider };
+  }
+  // A spot beside `base` where something of radius r and height h can stand and Lad can reach it. The side Lad is on comes first: the camera is behind him.
+  function spot(base, up, facing, reach, r, h, ignore, near) {
+    const p = ctx.player, q = new THREE.Quaternion().setFromUnitVectors(UP, up);
+    const dir = p?.pos ? p.pos.clone().sub(base) : new V(); dir.addScaledVector(up, -dir.dot(up));
+    // He is right under it: to his right, where neither he nor the holder hides it from the camera behind him
+    if (dir.length() < 0.6 && p?.pos) dir.set(-Math.cos(p.yaw || 0), 0, Math.sin(p.yaw || 0)).applyQuaternion(q);
+    else if (!p?.pos) dir.set(Math.sin(facing), 0, Math.cos(facing)).applyQuaternion(q);
+    dir.normalize();
+    for (const far of [reach, reach * 1.5 + 0.4, reach * 0.65]) for (const turn of TURNS) {
+      const way = dir.clone().applyAxisAngle(up, turn), over = base.clone().addScaledVector(way, far).addScaledVector(up, near);
+      const f = frameAt(over), g = ground(over, f, near * 2, ignore); if (!g || g.c?.flags?.hazard || g.c?.owner?.isActor) continue;
+      const u = upAt(f); if (p?.pos && Math.abs(p.pos.clone().sub(g.pos).dot(u)) < 2 && p.pos.distanceTo(g.pos) < 0.75 + r) continue; // never into his arms unseen
+      if (!f && (g.pos.y < w().killY + 1 || ctx.worldRef?.deathZones?.wallPast?.(g.pos)) || w().waterAt?.(g.pos.clone().addScaledVector(u, 0.1), 0)) continue;
+      if (f ? ctx.worldRef.gravity.standBlocker(f, g.pos, r, h, { ignore }) : !w().canStand(g.pos, r, h, { ignore })) continue;
+      const from = base.clone().addScaledVector(up, 0.6), to = g.pos.clone().addScaledVector(u, 0.6).sub(from); // no wall between
+      if (w().raycast(from, to, to.length(), undefined, { ignore })) continue;
+      return g.pos;
+    }
+    return null;
+  }
+
+  // ---- giving
+  function start(q) {
+    const def = ctx.registry?.getDef?.(q.item.piece); if (!def) { console.warn('[inside] unknown piece', q.item.piece); return true; }
+    const p = ctx.player, alive = p?.pos && !p.dead, coin = fliesToLad(q.item.piece) && alive;
+    let part = partOf(q.item, [0, 0, 0], 0); const [sx, sy, sz] = sizeOf(def, part), r = Math.min(2, Math.max(0.3, Math.max(sx, sz) / 2)), h = Math.min(4, Math.max(0.6, sy));
+    const m = { item: q.item, group: q.group, t: 0, coin, from: q.at.clone(), node: null, land: null, up: q.up.clone(), v: 0, T: HOLD, yaw: 0, turn: ['enemies', 'characters', 'mounts', 'vehicles'].includes(def.category) ? 0 : Math.PI * 2 };
+    if (!coin) {
+      let land = null;
+      if (!q.lost) land = spot(q.base, q.up, q.facing, q.reach + Math.max(0, r - 0.5), r * 0.85, h, q.skip, NEAR);
+      // nowhere beside the holder: beside Lad instead, as soon as he stands somewhere good
+      if (!land && alive && p.grounded) { const u = upAt(frameAt(p.pos)); land = spot(p.pos.clone(), u, p.yaw, 1.3 + r, r * 0.85, h, new Set([p]), NEAR); if (land) { m.from.copy(p.pos).addScaledVector(u, 1.2); m.up.copy(u); } }
+      if (!land) { q.lost = true; q.t = 0.4; return false; }
+      m.land = land; const d = land.clone().sub(m.from), rise = d.dot(m.up), top = Math.max(0, rise) + LIFT;
+      m.v = Math.sqrt(2 * G * top); m.T = m.v / G + Math.sqrt((2 * (top - rise)) / G);
+      const look = alive ? p.pos.clone().sub(land) : d; look.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(m.up, UP)); m.yaw = Math.atan2(look.x, look.z);
+    }
+    let mesh = null; try { mesh = def.buildMesh?.(part, ctx.kit); if (mesh && part.props.$look) dress(mesh, part.props.$look, true, def, part); } catch (e) { console.error('[inside] ' + part.type, e); }
+    m.node = new THREE.Group(); if (mesh) m.node.add(mesh); m.scale = part.scale.slice(); m.node.name = 'inside-flying'; pose(m); (ctx.root || ctx.scene)?.add(m.node);
+    S.flying.push(m);
+    const big = /star/.test(q.item.piece) && def.category === 'items'; m.big = big;
+    play('pop', { pos: m.from, pitch: coin ? 1.35 : 1 }); fx('sparkle', m.from.clone(), { count: big ? 16 : coin ? 3 : 7 }); if (big) { play('star', { pos: m.from }); fx('confetti', m.from.clone(), { count: 24 }); }
+    return true;
+  }
+  function pose(m) {
+    const n = m.node, k = Math.min(1, m.t / GROW), s = Math.max(0.15, back(k));
+    if (m.coin) n.position.copy(m.at || m.from).addScaledVector(m.up, m.at ? 0 : 1.1 * Math.sin((Math.min(1, m.t / HOLD) * Math.PI) / 2));
+    else { const u = Math.min(1, m.t / m.T), d = m.land.clone().sub(m.from), rise = d.dot(m.up), t = u * m.T; d.addScaledVector(m.up, -rise); n.position.copy(m.from).addScaledVector(d, u).addScaledVector(m.up, m.v * t - (G * t * t) / 2); }
+    n.scale.set(m.scale[0] * s, m.scale[1] * s, m.scale[2] * s);
+    n.quaternion.setFromUnitVectors(UP, m.up).multiply(new THREE.Quaternion().setFromAxisAngle(UP, m.yaw + (m.coin ? m.t * 14 : m.turn * (1 - Math.min(1, m.t / m.T)))));
+  }
+  function drop(m) { const n = m.node; n.parent?.remove(n); n.traverse((o) => { if (o.isMesh && !o.geometry?.userData?.shared && !o.userData?.sharedGeo) o.geometry?.dispose?.(); }); }
+  function arrive(m, pos) {
+    if (m.group) ctx.rules?.groups?.drop?.(m.group);
+    const e = ctx.spawn(m.item.piece, { pos: [pos.x, pos.y, pos.z], yawRad: m.yaw, scale: m.item.scale, props: structuredClone(m.item.props || {}) }); if (!e) return;
+    if (m.coin) return;
+    if (e.isActor) e._borrowGrace = ctx.time + CALM; // looks about before it acts, and cannot be bumped into on arrival
+    S.landed.push({ e, t: 0 }); fx('dust', pos.clone(), { count: 5, speed: 1.6 }); play('land', { pos, volume: 0.6 });
+  }
+  function fly(m, dt) {
+    m.t += dt; const p = ctx.player;
+    if (m.coin && m.t >= HOLD && p?.pos) { // the rest of the way in a rush, however fast he runs
+      const to = p.pos.clone().addScaledVector(m.up, (p.height || 1.6) * 0.5), at = (m.at ??= m.node.position.clone()), d = to.sub(at), step = (7 + (m.t - HOLD) * 60) * dt;
+      if (d.length() <= Math.max(0.35, step) || p.dead) { drop(m); arrive(m, p.pos); return false; }
+      at.addScaledVector(d.normalize(), step);
+    }
+    if (!m.coin && m.t >= m.T) { drop(m); const g = ground(m.land.clone().addScaledVector(m.up, 0.8), frameAt(m.land), 1.6); arrive(m, g ? g.pos : m.land); return false; } // the ground may have moved on a little
+    pose(m); return true;
+  }
+
+  // ---- the holders
+  const give = (r, at, only) => {
+    const e = r.e, f = frameAt(e.pos), up = upAt(f), [sx, sy, sz] = sizeOf(e.def, e.part), tall = e.isActor ? e.body?.height ?? sy : sy;
+    const from = at?.clone?.() || e.pos.clone().addScaledVector(up, Math.min(tall, 6) * 0.6);
+    const under = ground(e.pos.clone().addScaledVector(up, 0.3), f, DROP, new Set([e, ctx.player])), base = under ? under.pos : e.pos.clone(); // a flyer's things land below it
+    const reach = Math.min(6, Math.max(1.1, Math.max(sx, sz) / 2 + 0.6)), skip = new Set([e]);
+    let items = only != null ? [r.set.items[only]] : r.set.items; if (only == null && r.set.pick === 'one' && items.length) items = [items[Math.min(items.length - 1, Math.floor((ctx.rng?.() ?? 0) * items.length))]];
+    let t = DELAY[r.set.when] ?? 0.1; for (const [i, item] of items.entries()) if (item) for (let k = 0; k < countOf(item); k++, t += fliesToLad(item.piece) ? STAGGER / 2 : STAGGER) S.queue.push({ t, item, at: from, base, up, facing: e.yaw || 0, reach, skip, group: r.waiting?.find((g) => g.slot === i && !g.used && (g.used = true))?.m });
+    if (r.waiting && r.set.pick === 'one') r.waiting = null;
+  };
+  Object.assign(S, {
+    add(e) {
+      const set = insideOf(e.def, e.part?.props); if (!set?.own || !set.items.length || recOf(e)) return;
+      S.list.push({ e, set, given: false, t: 0, was: !!ctx.signals?.get?.(set.channel), hint: 2 + (S.list.length % 5) * 0.7, waiting: null });
+    },
+    of: (e) => { const r = recOf(e); return r && { ...r.set, given: r.given }; },
+    fire(e, when, at = null, only = null) {
+      const r = recOf(e); if (!r || r.given || r.set.when !== when || e.inactive) return false;
+      r.given = true; r.t = r.set.again && REPEATS.has(when) ? r.set.again : 0; give(r, at, only); try { e.onInside?.(true); } catch (err) { console.error('[inside]', err); }
+      return true;
+    },
+    update(dt) {
+      if (!S.ready) { // what is still inside counts in its groups, so "all collected" waits for it
+        S.ready = true; const groups = ctx.rules?.groups;
+        for (const r of S.list) if (r.set.pick === 'all' && !r.set.again) r.set.items.forEach((it, slot) => { if (partGroups({ props: it.props || {} }).length) for (let k = 0; k < countOf(it); k++) { const m = { alive: true, inactive: true, held: true, def: ctx.registry.getDef(it.piece), part: { type: it.piece, props: it.props } }; groups?.add?.(m); (r.waiting ??= []).push({ slot, m, used: false }); } });
+      }
+      for (let i = S.list.length - 1; i >= 0; i--) {
+        const r = S.list[i], e = r.e; if (e.alive === false) { S.list.splice(i, 1); continue; }
+        if (r.t > 0 && (r.t -= dt) <= 0) { r.given = false; try { e.onInside?.(false); } catch (err) { console.error('[inside]', err); } }
+        if (r.set.when === 'signal') { const on = !!ctx.signals?.get?.(r.set.channel); if (on && !r.was) S.fire(e, 'signal'); r.was = on; }
+        if (r.set.hint && !r.given && !e.inactive && (r.hint -= dt) <= 0) { r.hint = 3.5; hint(e); }
+        if (r.shake > 0) { r.shake = Math.max(0, r.shake - dt); const k = Math.sin(r.shake * 34) * r.shake * 0.22; e.visScale.set(1 + k, 1 - k, 1 + k); if (!r.shake) e.visScale.set(1, 1, 1); }
+      }
+      if (S.queue.length) for (const q of S.queue.splice(0)) { q.t -= dt; if (q.t > 0 || !start(q)) S.queue.push(q); }
+      if (S.flying.length) S.flying = S.flying.filter((m) => fly(m, dt));
+      if (S.landed.length) S.landed = S.landed.filter((l) => { // a little bounce on landing
+        l.t += dt; const k = Math.min(1, l.t / 0.32), a = Math.sin(k * Math.PI * 2) * (1 - k) * 0.28; if (l.e.alive === false) return false; l.e.visScale?.set(1 + a, 1 - a, 1 + a); if (k >= 1) l.e.visScale?.set(1, 1, 1); return k < 1;
+      });
+    },
+    dispose() { for (const m of S.flying) drop(m); S.list = []; S.queue = []; S.flying = []; S.landed = []; },
+  });
+  function hint(e) {
+    const p = ctx.player; if (!p?.pos || p.pos.distanceTo(e.pos) > 14) return;
+    if (e.def?.foliage) { const [, h] = sizeOf(e.def, e.part), at = e.pos.clone(); at.y += h * 0.7; rustleAt(at, 1); fx('leaves', at, { count: 2, color: new THREE.Color(e.def.foliage(e.part)).getHex() }); } else if (!e._static) recOf(e).shake = 0.4;
+  }
+  return S;
+}

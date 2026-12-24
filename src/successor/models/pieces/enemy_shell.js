@@ -74,7 +74,7 @@ function animate(group, t, { anim = 'idle' } = {}) {
     pose(M, { tip: up, out: 0, low: up, feet: 0, roll: wob, sq: j * 0.1, knob: j * 0.3, turn: look * 0.2, face: look < -0.5 ? 'left' : look > 0.5 ? 'right' : u > 1.12 && u < 1.24 ? 'shut' : 'open' });
   } else if (anim === 'spin') {
     const J = pose(M, { tip: 0, out: 0, feet: 0, lift: 0.015 + 0.015 * S(t * 13), sq: 0.05 }); J.spin.rotation.y = -t * 15; J.body.rotation.set(S(t * 8) * 0.03, 0, Math.cos(t * 8) * 0.03);
-  } else if (anim === 'stomped') { // Pip lands: straight down, shut, squash and ring. It opens again at 2 s only so the gallery can loop
+  } else if (anim === 'stomped') { // Lad lands: straight down, shut, squash and ring. It opens again at 2 s only so the gallery can loop
     const u = t % 2.6, hit = u - 0.15, shut = seg(u, 0.12, 0.2), back = over(u - 2), j = u < 2 ? K.jelly(hit - 0.05, 3.2, 4.5) : 0, press = seg(u, 0.12, 0.2) * (hit < 0.05 ? 1 : 0);
     pose(M, { tip: 1 - shut + back, out: 1 - seg(u, 0.1, 0.17) + clamp(back, 0, 1.05), feet: 1 - seg(u, 0.1, 0.17) + seg(u, 2, 2.15), sq: 0.42 * (press || j), knob: 0.6 * Math.max(0, press || j), roll: hit > 0.05 ? S(hit * 20) * 0.06 * Math.exp(-hit * 3.5) : 0, face: u < 2.3 ? 'wide' : 'open' });
   } else if (anim === 'bounced' || anim === 'shell') { // already shut: landed on, or just waiting with a shiver

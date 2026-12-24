@@ -6,32 +6,24 @@
 import { mountScreen, navLoop, esc, uiSound, addCss, hasDom, INERT, hex, starsHTML } from './common.js';
 
 const CSS = `
-.tbg.files{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#3b2370cc,#120a24ee 75%)}
-.tbg.files h1{margin:0 0 4px;font:900 clamp(30px,3.6vw,46px) var(--font,system-ui);text-shadow:0 4px 0 #0008;letter-spacing:.02em;animation:tbgPop .45s cubic-bezier(.2,1.4,.4,1) backwards}
-.tbg.files .gt{font:800 15px var(--font,system-ui);color:#ffdcae;margin-bottom:30px;opacity:.9}
-.tbg.files .row{display:flex;gap:26px;align-items:stretch}
-.tbg.files .card{position:relative;width:min(300px,27vw);min-height:330px;border-radius:28px;padding:22px 20px 18px;background:linear-gradient(180deg,#34205af0,#211339f0);box-shadow:0 0 0 4px #ffffff1c,0 12px 0 #0007;
-  transition:transform .18s cubic-bezier(.2,1.6,.4,1),box-shadow .18s;display:flex;flex-direction:column;animation:tbgPop .5s cubic-bezier(.2,1.4,.4,1) backwards;cursor:pointer}
-.tbg.files .card.sel{transform:translateY(-10px) scale(1.04);box-shadow:0 0 0 5px var(--acc),0 0 34px 6px color-mix(in srgb,var(--acc) 55%,transparent),0 18px 0 #0007}
-.tbg.files .card .no{display:flex;align-items:center;gap:10px;font:900 24px var(--font,system-ui)}
-.tbg.files .card .no b{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--acc);color:#2b1636;font-size:24px;box-shadow:inset 0 -4px 0 #0003}
-.tbg.files .card .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;margin-top:14px}
-.tbg.files .card .new{display:flex;flex-direction:column;align-items:center;gap:10px;color:#ffffffb8;font:900 20px var(--font,system-ui)}
-.tbg.files .card .new i{font-style:normal;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;border:4px dashed #ffffff55;font-size:44px;color:#ffffffa0}
-.tbg.files .card.sel .new i{border-color:var(--acc);color:var(--acc);animation:tbgBob 1.4s ease-in-out infinite}
-.tbg.files .card .where{font:900 19px var(--font,system-ui);line-height:1.15}
-.tbg.files .card .stat{display:flex;justify-content:space-between;align-items:center;font:800 14px var(--font,system-ui);color:#ffe9c9;background:#ffffff12;border-radius:12px;padding:7px 12px}
-.tbg.files .card .stat b{font:900 16px var(--font,system-ui);color:#fff}
-.tbg.files .card .bar{height:10px;border-radius:6px;background:#ffffff1a;overflow:hidden}
-.tbg.files .card .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--acc),#fff3a0)}
-.tbg.files .card .done{position:absolute;right:16px;top:18px;font:900 12px var(--font,system-ui);background:linear-gradient(180deg,#ffe066,#ffb21a);color:#5a3200;border-radius:999px;padding:4px 10px;box-shadow:0 3px 0 #0005}
-.tbg.files .card .ago{font:700 12px var(--font,system-ui);color:#ffffff80;text-align:center;margin-top:8px}
-.tbg.files .sub{position:absolute;left:14px;right:14px;bottom:14px;border-radius:20px;background:#130a24f4;box-shadow:0 0 0 3px #ffffff22;padding:12px;display:flex;flex-direction:column;gap:6px;animation:tbgPop .3s cubic-bezier(.2,1.5,.4,1) backwards}
-.tbg.files .sub p{margin:0 0 4px;text-align:center;font:900 15px var(--font,system-ui);line-height:1.25}
-.tbg.files .sub .mi{min-width:0;font-size:18px;padding:8px 38px}
-.tbg.files .sub .mi.danger.sel{--acc:#ff6b6b}
-.tbg.files .card.target{box-shadow:0 0 0 4px #4fd1ff,0 0 26px 4px #4fd1ff88,0 12px 0 #0007}
-.tbg.files .msg{height:26px;margin-top:22px;font:900 16px var(--font,system-ui);color:#bff0ff;text-shadow:0 2px 0 #0007}
+.tbg.files{display:flex;flex-direction:column;align-items:center;justify-content:center;--hh:field teal hats}
+.tbg.files h1{padding:6u 34u 10u;font-size:24u;font-weight:800;color:#fffaf0;margin-top:34u;--hh:hat}
+.tbg.files .gt{font-size:15u;margin:5u 0 11u;color:#e8fbf8}
+.tbg.files .row{display:flex;gap:12u;align-items:stretch}
+.tbg.files .card{position:relative;width:min(184u,31vw);min-height:172u;padding:12u 14u 13u;display:flex;flex-direction:column;cursor:pointer;color:#5b3a2b;--hh:card #fffaf0 paper 9}
+.tbg.files .card.sel{transform:translateY(-5u);--hh:card #fffaf0 paper 9 | chosen gold 9} .tbg.files .card.target{--hh:card #fffaf0 paper 9 | chosen blue 9}
+.tbg.files .card .no{display:flex;align-items:center;gap:8u;font-size:19u;font-weight:800} .tbg.files .card .no b{display:grid;place-items:center;width:28u;height:28u;font-size:17u;color:#fff;--hh:badge red}
+.tbg.files .card:nth-child(2) .no b{--hh:badge blue} .tbg.files .card:nth-child(3) .no b{--hh:badge leaf}
+.tbg.files .card .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:5u;margin-top:8u}
+.tbg.files .card .new{display:flex;flex-direction:column;align-items:center;gap:8u;font-size:18u} .tbg.files .card .new i{display:grid;place-items:center;width:52u;height:52u;font-size:34u;color:#c9a46a;--hh:hollow} .tbg.files .card.sel .new i{color:#c96a12;animation:tbgBob 1.4s ease-in-out infinite}
+.tbg.files .card .where{font-size:17u;line-height:1.05;font-weight:800;margin-bottom:2u}
+.tbg.files .card .stat{display:flex;justify-content:space-between;align-items:center;font-size:14u;padding:1u 0 5u;color:#8f6d5b;--hh:line} .tbg.files .card .stat b{font-size:16u;font-weight:400;color:#5b3a2b}
+.tbg.files .card .bar{height:9u;--hh:sunk #ecd8ae 4} .tbg.files .card .bar i{display:block;height:100%;min-width:9u;--hh:plain leaf 4}
+.tbg.files .card .done{position:absolute;right:-5u;top:-8u;padding:4u 9u 6u;font-size:13u;--hh:stamp gold}
+.tbg.files .card .ago{font-size:13u;color:#8f6d5b;text-align:center;margin-top:7u}
+.tbg.files .sub{position:absolute;left:8u;right:8u;bottom:9u;padding:9u;display:flex;flex-direction:column;gap:3u;--hh:card #f6e3bd paper 8} .tbg.files .sub p{margin:0 0 4u;text-align:center;font-size:16u;line-height:1.1} .tbg.files .sub p small{color:#d1335b !important;font-size:14u}
+.tbg.files .sub .mi{min-width:0;font-size:16u;padding:5u 16u 9u}
+.tbg.files .msg{height:18u;margin-top:10u;font-size:15u;margin-bottom:22u}
 `;
 
 export function openFileSelect(o = {}) {
@@ -53,16 +45,16 @@ export function openFileSelect(o = {}) {
     const done = s?.finished ? '<span class="done">★ Finished</span>' : '';
     let subH = '';
     if (i === sel && (mode === 'menu' || mode === 'erase' || mode === 'over')) {
-      const q = mode === 'erase' ? `<p>Erase File ${i + 1}?<br><small style="color:#ffb0b0">This cannot be undone</small></p>` : mode === 'over' ? `<p>Copy File ${copyFrom + 1} over File ${i + 1}?</p>` : '';
+      const q = mode === 'erase' ? `<p>Erase File ${i + 1}?<br><small>This cannot be undone</small></p>` : mode === 'over' ? `<p>Copy File ${copyFrom + 1} over File ${i + 1}?</p>` : '';
       subH = `<div class="sub">${q}${subItems().map(([id, l], k) => `<button class="mi${k === sub ? ' sel' : ''}${id === 'yes' && mode === 'erase' ? ' danger' : ''}" data-k="${k}">${l}</button>`).join('')}</div>`;
     }
-    return `<div class="card${i === sel ? ' sel' : ''}${mode === 'copy' && i === sel ? ' target' : ''}" data-i="${i}" style="animation-delay:${i * 0.07}s"><div class="no"><b>${i + 1}</b>File ${i + 1}</div>${done}<div class="body">${body}</div>${s ? `<div class="ago">${esc(s.savedAgo || '')}</div>` : ''}${subH}</div>`;
+    return `<div class="card${i === sel ? ' sel' : ''}${mode === 'copy' && i === sel ? ' target' : ''}" data-i="${i}" ><div class="no"><b>${i + 1}</b>File ${i + 1}</div>${done}<div class="body">${body}</div>${s ? `<div class="ago">${esc(s.savedAgo || '')}</div>` : ''}${subH}</div>`;
   };
   const hints = () => mode === 'cards' ? `<span><kbd>←</kbd><kbd>→</kbd> choose</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> back</span>`
     : mode === 'copy' ? `<span><kbd>←</kbd><kbd>→</kbd> copy to…</span><span><kbd>Enter</kbd> here</span><span><kbd>Esc</kbd> cancel</span>`
       : `<span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> ok</span><span><kbd>Esc</kbd> back</span>`;
   const render = () => {
-    el.innerHTML = `<div class="vig"></div><h1>${mode === 'copy' ? 'Copy to which file?' : 'Choose a file'}</h1><div class="gt">${esc(g.title || '')}</div>
+    el.innerHTML = `<h1>${mode === 'copy' ? 'Copy to which file?' : 'Choose a file'}</h1><div class="gt">${esc(g.title || '')}</div>
       <div class="row">${slots.map(cardHTML).join('')}</div><div class="msg">${esc(msg)}</div><div class="hints">${hints()}</div>`;
     el.querySelectorAll('.card').forEach((c) => {
       c.onmouseenter = () => { if (mode !== 'cards' && mode !== 'copy') return; const i = +c.dataset.i; if (i !== sel) { sel = i; uiSound('blip'); render(); } };
