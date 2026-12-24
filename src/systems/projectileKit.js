@@ -8,7 +8,7 @@
 // S1 extras: rec.returns (boomerang: flies out, comes back to its owner, pierces), rec.stick (arrows stay in walls for
 // rec.stick seconds), rec.spin (rad/s visual spin of the mesh), rec.hitsProps (pushes PhysProps), rec.pitch (default true:
 // the mesh pitches with its velocity), proj.damageMul / proj.hitOverride (set by combat.fire), player blocking/reflect via
-// player.loadout.tryBlock(proj). F3: player shots that hit an actor feed the crosshair hit / kill marker (aim.markHit); a
+// player.loadout.tryBlock(proj). F3: player shots that hit an actor feed the crosshair hit marker (aim.markHit); a
 // bouncing shot travels to the contact point before it reflects.
 // W4: static / mechanism parts opt in to projectile hits. When the step's raycast hits a SOLID collider whose owner (not an
 //   actor) has onProjectileHit(proj, info, ctx) or hittable:true:

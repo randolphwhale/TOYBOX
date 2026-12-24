@@ -1,15 +1,19 @@
 {
- "wooden_crate": {
-  "shows": "colour wood, size uniform",
-  "found": "Black was a flat silhouette: fixed. The rest looks right."
+ "brick_block": {
+  "shows": "colour color, colour mortar, size xyz",
+  "found": "Every size, tint and colour: right. Larger ones have more bricks. Black and white keep their joints and shade."
  },
- "brick": {
-  "shows": "size none",
-  "found": "Right in every colour, size and wash that it offers."
+ "bush_hideout": {
+  "shows": "colour leaves, size xyz",
+  "found": "Clean at every size and colour. Small ones have fewer leaves that look larger; the open underside only shows when it floats."
  },
- "land_bush": {
-  "shows": "colour leaves, size uniform",
-  "found": "Right in every colour, wash and size, from above and below."
+ "changing_room": {
+  "shows": "colour curtain, colour walls, colour wood, size uniform",
+  "found": "clothes_item: sizes only, nothing wrong. changing_room: sizes and three colourings, all parts follow, the hook and mirror keep their own colours."
+ },
+ "clothes_item": {
+  "shows": "size uniform",
+  "found": "clothes_item: sizes only, nothing wrong. changing_room: sizes and three colourings, all parts follow, the hook and mirror keep their own colours."
  },
  "gear_wooden_sword": {
   "shows": "colour blade, colour handle, size uniform",
@@ -19,10 +23,6 @@
   "shows": "colour grass, size uniform",
   "found": "Black was a flat silhouette, washed grass had orange blades: fixed. All sizes and looks are right."
  },
- "terrain_block": {
-  "shows": "planet, grass, sides=v2/v1, join=on/off, colour grass, colour earth, size xyz",
-  "found": "Bare Strata tops looked like planks (fixed on terrain/bare). Planets ignored grass on some sides, and Walk all faces showed the old look: fixed. Black and washed blades fixed."
- },
  "home_f_base_lectern": {
   "shows": "colour wood, colour book, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."
@@ -30,6 +30,10 @@
  "land_acorn": {
   "shows": "planet, colour nut, colour cap, size uniform",
   "found": "Black was a flat silhouette and greys came out brown: fixed. All sizes and looks are right."
+ },
+ "land_bush": {
+  "shows": "colour leaves, size uniform",
+  "found": "Right in every colour, wash and size, from above and below."
  },
  "land_cone": {
   "shows": "planet, sides=covered/stepped/strata, colour grass, colour earth, size xyz",
@@ -43,6 +47,10 @@
   "shows": "planet, colour bark, colour wood, size xyz",
   "found": "Black was a flat silhouette and greys came out brown: fixed. All sizes and looks are right."
  },
+ "land_tree": {
+  "shows": "shape=tiers/cloud/bell, leaves=clumps/smooth, colour leaves, colour trunk, size uniform",
+  "found": "Smooth leaves no longer repeat on large trees; black fixed. Height 16 is a small crown on a long thin pole: with the trees thread."
+ },
  "padlock_door": {
   "shows": "colour frame, colour boards, size xyz",
   "found": "Right in every colour and size. The padlock keeps its size, so it is small and low on a very large door."
@@ -51,8 +59,12 @@
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."
  },
- "land_tree": {
-  "shows": "shape=tiers/cloud/bell, leaves=clumps/smooth, colour leaves, colour trunk, size uniform",
-  "found": "Smooth leaves no longer repeat on large trees; black fixed. Height 16 is a small crown on a long thin pole: with the trees thread."
+ "terrain_block": {
+  "shows": "planet, grass, sides=v2/v1, join=on/off, colour grass, colour earth, size xyz",
+  "found": "Bare Strata tops looked like planks (fixed on terrain/bare). Planets ignored grass on some sides, and Walk all faces showed the old look: fixed. Black and washed blades fixed."
+ },
+ "wooden_crate": {
+  "shows": "colour wood, size uniform",
+  "found": "Black was a flat silhouette: fixed. The rest looks right."
  }
 }

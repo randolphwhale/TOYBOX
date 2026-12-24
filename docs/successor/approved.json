@@ -57,15 +57,25 @@
  },
  "locked_door": {
   "date": "2026-12-23",
-  "words": "Spring and door are good"
+  "words": "Spring and door are good",
+  "later": "2026-12-24, gallery note: \"almost good. maybe instead of those cartoony drawn on slightly curved line segments, there can be a *little* more subtle of a wood appearance?\" Then chose \"Yes, use it\" on a card showing the subtler wood."
  },
  "padlock_door": {
   "date": "2026-12-23",
-  "words": "Spring and door are good"
+  "words": "Spring and door are good",
+  "later": "2026-12-24, gallery note: \"almost good. maybe instead of those cartoony drawn on slightly curved line segments, there can be a *little* more subtle of a wood appearance?\" Then chose \"Yes, use it\" on a card showing the subtler wood."
  },
  "home_f_base_lectern": {
   "date": "2026-12-23",
   "words": "I should say that the lectern is good except for the fact that there's stuff in the book"
+ },
+ "changing_room": {
+  "date": "2026-12-24",
+  "words": "Yes"
+ },
+ "clothes_item": {
+  "date": "2026-12-24",
+  "words": "Yes"
  },
  "bush": {
   "date": "2026-12-24",
@@ -74,5 +84,17 @@
  "land_bush": {
   "date": "2026-12-24",
   "words": "Sure, this is the one. Only thing is the color palette, I think the bush should be darker overall. You can do that and add it right away"
+ },
+ "sneak_bush_hideout": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "bush_hideout": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "brick_block": {
+  "date": "2026-12-24",
+  "words": "The new would be good, but you unnecessarily added some liek extra cracks and so on onto it; without those, it's good"
  }
 }

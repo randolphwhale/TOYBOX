@@ -1,10 +1,10 @@
 // S2. Weapon & ammo widget (bottom right) and the aim / flight reticle (screen centre).
 // Reads ctx.equipment (S1: active, list, back, ammo(id), clip(id)) + ctx.player.loadout (reloadT, charge, fuel) and listens to
-// 'equip' / 'ammo' / 'enemyDied' (hit marker). Everything is feature-detected so the widget never throws.
+// 'equip' / 'ammo'. Everything is feature-detected so the widget never throws.
 // F3 crosshair: the reticle is placed in CSS px at the exact crosshair point of the aim service (systems/aim.js reticle()):
 // the canvas centre (canvas getBoundingClientRect, so devicePixelRatio / letterboxing / HUD-root offsets cannot shift it)
 // while aiming, the craft guns' convergence point while flying. Hot = an enemy under it (or soft-assisted), blocked ring =
-// the muzzle line hits something before the target, hit / kill markers from ProjectileEntity -> aim.markHit.
+// the muzzle line hits something before the target, hit marker from ProjectileEntity -> aim.markHit.
 import { h } from '../../editor/dom.js';
 import { getFranchise } from '../../core/constants.js';
 import { getWeapon } from '../../systems/api.js';
@@ -35,10 +35,10 @@ export class WeaponWidget {
     this.ctx = ctx; this.L = {}; this.sig = '';
     on('equip', () => { this.sig = ''; });
     on('ammo', (p) => { if (p?.id && p.id === this.ctx?.equipment?.active) { this.ammo.classList.remove('bump'); void this.ammo.offsetWidth; this.ammo.classList.add('bump'); } });
-    on('enemyDied', (p) => { const pl = this.ctx?.player; if (!pl || !p?.pos || p.pos.distanceTo?.(pl.pos) > 40) return; if (this.ctx?.aim?.hitT > 0) return; this.flashHit('kill'); });
   }
   detach() { this.ctx = null; this.ret.classList.remove('show'); this.blk.classList.remove('show'); }
-  flashHit(kind) { const el = this.hit; el.classList.remove('show'); el.classList.toggle('kill', kind === 'kill'); void el.offsetWidth; el.classList.add('show'); }
+  // a small white mark when a shot hits. A kill shows none: the enemy going down says it
+  flashHit(kind) { const el = this.hit; el.classList.remove('show'); if (kind === 'kill') return; void el.offsetWidth; el.classList.add('show'); }
   // canvas rect -> crosshair css point inside the HUD root
   _frame(ctx) {
     let cv = null; try { cv = ctx.worldRef?.deps?.dom || ctx.worldRef?.deps?.renderer?.domElement || null; } catch (e) { cv = null; }
@@ -102,7 +102,7 @@ export class WeaponWidget {
       const hot = !!rt?.hot;
       if (hot !== this.hot) { this.hot = hot; this.ret.classList.toggle('hot', hot); }
       if (this.L.as !== !!rt?.assisted) { this.ret.classList.toggle('assist', !!rt?.assisted); this.L.as = !!rt?.assisted; }
-      // shot pulse + hit / kill markers (aim service)
+      // shot pulse + hit marker (aim service)
       const svc = ctx.aim; const st = svc?.service?.lastShot?.t ?? svc?.lastShot?.t;
       const ha = svc?.service?.hitAt ?? -1, hk = svc?.service?.hitKind;
       if (ha !== this.hitAt && (svc?.service?.hitT || 0) > 0) { this.hitAt = ha; this.flashHit(hk); }
