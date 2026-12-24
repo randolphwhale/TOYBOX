@@ -3,6 +3,12 @@
  "dir": "r3",
  "batches": [
   {
+   "label": "The flame, the baseline for all fire",
+   "pieces": [
+    "flame"
+   ]
+  },
+  {
    "label": "Spikes, saws and heavy things",
    "pieces": [
     "spikes",
@@ -12,25 +18,22 @@
    ]
   },
   {
-   "label": "Fire, ice and oil",
+   "label": "Fire and oil",
    "pieces": [
     "flame_jet",
     "elem_brazier",
-    "elem_oil_puddle",
-    "lava",
-    "falling_icicle"
+    "elem_oil_puddle"
    ]
   }
  ],
  "labels": {
+  "flame": "Flame",
   "spikes": "Spike Trap",
   "saw": "Buzz Saw",
   "swing_hammer": "Swing Hammer",
   "thwomper": "Crusher Block",
   "flame_jet": "Flame Jet",
   "elem_brazier": "Brazier",
-  "elem_oil_puddle": "Oil Puddle",
-  "falling_icicle": "Icicle Drop",
-  "lava": "Lava Pool"
+  "elem_oil_puddle": "Oil Puddle"
  }
 }
