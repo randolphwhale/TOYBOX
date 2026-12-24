@@ -32,7 +32,9 @@ class ChangingRoomEntity extends Mech {
     super(part, ctx); this.k = 0; this.phase = 'idle'; this.wait = 0; this.left = true; this.cloth = ownCurtain(this.object3D);
     this.lock = { name: 'changingRoom', update: () => { if (this.phase === 'close' || this.phase === 'menu') lockInput(ctx.input); } }; this.unlock = ctx.registerSystem?.(this.lock, { phase: 'pre', name: 'changingRoom' });
   }
-  dispose() { this.unlock?.(); this.cloth?.dispose(); super.dispose?.(); }
+  // his outline does not show through while he changes. Only what this room switched off is switched on again
+  shy(on) { const s = this.player?.model?.silhouette; if (on === !!this.hid || (on && !s?.enabled)) return; if (s) s.enabled = !on; this.hid = on; }
+  dispose() { this.shy(false); this.unlock?.(); this.cloth?.dispose(); super.dispose?.(); }
   inside(l) { return !!l && Math.abs(l.x) < 0.78 && l.z > -0.85 && l.z < 0.55 && l.y > -0.1 && l.y < 1.2; }
   step(dt, ctx) {
     const W = ctx.wardrobe, p = this.player, l = this.playerLocal(), inn = !!p && !p.dead && !p.mounted && this.inside(l), was = this.k;
@@ -51,6 +53,7 @@ class ChangingRoomEntity extends Mech {
         this.phase = 'menu'; if (!W.open({ onClose: () => { this.phase = 'idle'; this.sfx('whoosh', { volume: 0.5 }); this.burst('sparkle', this.world(0, 1.2, 0.3), { count: 10, color: 0xfff2a8 }); } })) this.phase = 'idle';
       }
     }
+    this.shy(this.k > 0.4 && inn);
     if (this.k !== was) drawCurtain(this.object3D, this.k, (this.k - was) / dt * DRAW);
   }
 }
