@@ -18,6 +18,7 @@ import { barkOf } from './climb.js';
 import { lass, tired, weary } from './idles.js';
 import { LadSwoosh } from './ladswoosh.js';
 import { LadCarry } from './ladcarry.js';
+import { RIDE_GRIPS, gripFrom, hangsFrom, rideType, worksAt } from './ridegrips.js';
 
 export const LAD_JOINTS = ['headZ', 'armLY', 'armRY', 'elbL', 'elbR', 'legLY', 'legRY', 'kneeL', 'kneeR', 'footLX', 'footRX', 'footLY', 'footRY', 'handLX', 'handRX', 'handLZ', 'handRZ', 'bodyX', 'bodyZ', 'pivD', 'hatS', 'fistL', 'fistR', 'strL', 'strR'];
 const TAU = Math.PI * 2, PIV = 0.8;
@@ -388,12 +389,18 @@ export class LadAnim {
   }
   mounted(p, T, t, sp) {
     const rp = this.m.riderPose, br = Math.sin(t * 2.6), bob = Math.sin(t * 9) * 0.035 * sat(sp / 6), wind = 0.4 + sat(sp * 0.08);
-    switch (rp === 'hang' || p.mounted?.hang || p.mounted?.part?.type === 'zipline' ? 'hang' : rp) {
+    switch (hangsFrom(p.mounted) ? 'hang' : rp) {
       case 'ride': T.bodyY = -0.14 + bob; T.legLZ = 0; this.legs(-1.0, 1.15, 0.62, 0.0, 0.35); this.arms(-1.0, 0.18, 0.55, 0.45); T.torsoX = 0.24 + bob; T.headX = -0.18; T.capeX = wind; break;
       case 'stand': T.bodyY = -0.07 + bob * 0.5; T.spinY = 0.6; T.headY = -0.55; T.torsoX = 0.12; T.capeX = wind; this.foot(0, 0.15, -0.2, { yaw: 0.4, tag: 'board' }); this.foot(1, 0.15, 0.2, { yaw: 0.4, tag: 'board' }); this.arm(0, -0.35, 0.95 + bob * 3, 0.4); this.arm(1, -0.35, 0.95 - bob * 3, 0.4); break;
       case 'pilot': T.bodyY = -0.22; this.legs(-1.45, 0.55, 0.1, -0.1); this.arms(-1.15, 0.12, 0.6, 0.2); T.torsoX = 0.04; T.headX = -0.06; break;
       case 'prone': T.flipX = 1.4; T.pivD = -0.42; this.arms(-2.4, 0.5, 0.35); this.legs(0.15, 0.25, 0.08, 0.9); T.headX = -0.95; T.capeX = 1.2; break;
-      case 'hang': { const f = Math.sin(t * 5) * 0.12 + sat(sp / 9) * 0.45; this.arms(-2.75, 0.62, 0.12); this.stretch(0.3); this.leg(0, 0.05 + f, 0.45, 0.08, 0.6); this.leg(1, -0.15 + f * 0.8, 0.6, 0.08, 0.6); T.torsoX = 0.08; T.headX = -0.3; T.mouth = 0.7; T.capeX = 1.1; break; }
+      case 'hang': this.hang(p, T, t, sp); break;
+      case 'play': { // at an arcade cabinet, hands on the stick and the buttons. With his arms full he stands sideways, so what he carries is beside the machine and not in it
+        this.foot(0, 0.16, 0.02, { yaw: 0.3 }); this.foot(1, 0.16, -0.02, { yaw: 0.3 }); T.bodyY = -0.02 + 0.006 * br; T.mouth = 0.2; T.capeX = 0;
+        if (this.m.carryMode) { T.spinY = 1.5; T.headY = -0.85; T.bodyX = 0.14; break; }
+        T.torsoX = 0.1; T.headX = -0.12; const jig = Math.sin(t * 9) * 0.012;
+        this.hand(0, 0.14, 0.97 + jig, 0.36, { tag: 'play', dir: _a.set(0.1, -0.35, 1), palm: _b.set(0, -1, 0) }); this.hand(1, 0.24, 1.12, 0.36 + jig, { tag: 'play', dir: _a.set(-0.1, -0.3, 1), palm: _b.set(0, -1, 0) }); break;
+      }
       case 'seat': { // sitting on furniture: hands in his lap, boots swinging, an eye on the room
         const f = Math.sin(t * 2.1) * (Math.sin(t * 0.31) > -0.2 ? 1 : 0.15); T.bodyY = -0.02 + 0.006 * br; T.torsoX = 0.04 + 0.012 * br; T.headY = Math.sin(t * 0.55) * 0.4 * (Math.sin(t * 0.19) > 0 ? 1 : 0.25); T.headX = 0.03 * br; T.headZ = Math.sin(t * 0.8) * 0.05;
         this.leg(0, -1.45, 1.3 + 0.28 * f, 0.08, 0.05); this.leg(1, -1.45, 1.3 - 0.28 * f, 0.08, 0.05); for (const j of [0, 1]) this.hand(j, 0.14, 0.62, 0.34, { tag: 'lap', dir: _a.set(-SG[j] * 0.5, -0.25, 0.8), palm: _b.set(0, -1, 0) }); break;
@@ -403,6 +410,23 @@ export class LadAnim {
         this.hand(0, 0.06, 0.66, 0.31 + 0.02 * b, { tag: 'tummy', dir: _a.set(1, 0, 0.1), palm: _b.set(0, 0, -1) }); T.mouth = b > 0.4 ? 0.35 : 0.1; T.capeX = 0; break;
       }
       default: T.bodyY = -0.2; this.legs(-1.4, 0.8, 0.14, -0.05); this.arms(-0.95, 0.2, 0.6, 0.3); T.torsoX = 0.12 + bob; T.headX = -0.06; T.torsoZ = clamp(this.m.yawRate * -0.06, -0.2, 0.2); T.capeX = wind;
+    }
+  }
+  // Hanging from something that carries him along. A bar is in front of his face with his hands on it, a pole in front of his chest. With his
+  // arms full he holds on with his right hand and hugs the thing with his left: under the bar, or beside the pole.
+  hang(p, T, t, sp) {
+    const f = Math.sin(t * 5) * 0.12 + sat(sp / 9) * 0.45, ride = p.mounted, G = RIDE_GRIPS[rideType(ride)], full = !!this.m.carryMode, S = p.scale || 1;
+    this.arms(-2.75, 0.62, 0.12); this.leg(0, 0.05 + f, 0.45, 0.08, 0.6); this.leg(1, -0.15 + f * 0.8, 0.6, 0.08, 0.6); T.torsoX = 0.08; T.headX = -0.2; T.mouth = 0.7; T.capeX = 1.1;
+    if (!G) return this.stretch(0.3);
+    const y = typeof G.y === 'function' ? G.y(p) : G.y, sn = Math.sin(p.yaw), cs = Math.cos(p.yaw), at = gripFrom(p, ride, 0, y, G.z, _v).divideScalar(S), ahead = at.x * sn + at.z * cs, over = at.y;
+    if (G.bar) { T.bodyY = clamp(over - (full ? this.load.clear(p) : 1.14), -0.6, 0.6); T.bodyZ = clamp(ahead - 0.42, -0.7, 0.3); T.headX = -0.3; T.torsoX = 0.02; T.flipX = clamp(-(ride.th || 0) * 0.6, -0.7, 0.7); } // on a rope he leans the way it hangs
+    else if (G.pole) { if (full) { T.bodyX = 0.5; T.torsoZ = -0.12; } else T.bodyZ = ahead - 0.42; }
+    for (const j of full ? [0] : [0, 1]) {
+      const up = G.pole ? (j ? 0.08 : -0.08) : 0; gripFrom(p, ride, SG[j] * G.x, y + up, G.z, _w).add(p.pos);
+      if (G.bar) _w.y -= 0.03 * S; else if (G.pole) _w.addScaledVector(_s.set(cs, 0, -sn), full ? 0.04 * S : 0);
+      _a.set(0, 1, 0); if (G.pole) _a.set(sn, 0.35, cs); else if (!G.bar) _a.set(-sn, 0.2, -cs);
+      if (G.pole) _b.set(-SG[j] * cs, 0, SG[j] * sn); else if (G.bar) _b.set(sn, 0, cs); else _b.set(-SG[j] * cs, 0, SG[j] * sn);
+      this.hand(j, _w.x, _w.y, _w.z, { space: 'world', tag: 'ride', fast: p.mountT > 0.1, dir: _a, palm: _b, pole: _pole.set(SG[j] * cs, -0.3, -SG[j] * sn) });
     }
   }
   dead(p, T, t) {
@@ -562,7 +586,7 @@ export class LadAnim {
   gear(dt, p, T, st) {
     const m = this.m, held = m.held && m.heldRec;
     let gripX = m.gripRest ?? Math.PI * 0.75; const free = (j) => { this.hands[j].on = false; };
-    if (m.carryMode) { for (const j of [0, 1]) { this.hand(j, 0.4, 0.75, 0.5, { tag: 'carry', fast: true, dir: _a.set(0, 0, 1) }); this.hands[j].pole.set(SG[j], -0.55, -0.35); } this.load.pose(dt, p, T, this.feet, st); }
+    if (m.carryMode) { for (const j of hangsFrom(p.mounted) ? [1] : [0, 1]) { this.hand(j, 0.4, 0.75, 0.5, { tag: 'carry', fast: true, dir: _a.set(0, 0, 1) }); this.hands[j].pole.set(SG[j], -0.55, -0.35); } this.load.pose(dt, p, T, this.feet, st); }
     if (m.kickT > 0) { const f = 1 - m.kickT / 0.25, k = bump(f); this.feet[1].on = false; this.leg(1, lerp(0.7, -1.35, smooth(f * 2)) * (f < 0.5 ? 1 : k), 0.9 * (1 - smooth(f * 2.2)) + 0.1, 0.02, -0.2); this.foot(0, 0.12, 0); T.torsoX -= 0.22 * k; T.torsoY -= 0.3 * k; this.arm(0, -0.8 * k, 0.8, 0.5); this.arm(1, 0.5 * k, 0.8, 0.5); }
     if (m.castT > 0) { const f = 1 - m.castT / 0.4, k = smooth(f * 5) * (1 - smooth((f - 0.6) / 0.4)); for (const j of [0, 1]) this.hand(j, 0.16, 0.98, 0.62, { tag: 'cast', k, dir: _a.set(0, 0.75, 0.6), palm: _b.set(0, 0, 1) }); T.torsoX += 0.14 * k; T.headX -= 0.1 * k; T.mouth = Math.max(T.mouth, 0.5 * k); }
     if (!held || m.carryMode) { if (held) m.grip.rotation.x = gripX; return; }

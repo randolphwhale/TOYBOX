@@ -202,7 +202,7 @@ export const waveDancer = defineMount({
 
 // ---------------------------------------------------------------- craft
 export const gullGlider = defineCraft({
-  id: 'tide_gull_glider', franchise: FR, label: 'Gull Glider', model: 'plane', speed: { min: 6, cruise: 14, boost: 22 }, turn: { yaw: 1.8, pitch: 1.2 }, hull: 4, radius: 1.2, height: 1.0, tier: 2,
+  id: 'tide_gull_glider', riderPose: 'stand', franchise: FR, label: 'Gull Glider', model: 'plane', speed: { min: 6, cruise: 14, boost: 22 }, turn: { yaw: 1.8, pitch: 1.2 }, hull: 4, radius: 1.2, height: 1.0, tier: 2,
   tags: ['glider', 'plane', 'gull', 'kite', 'fly'], description: 'Canvas-and-driftwood glider with gull wings: soar over the bay, pop corks at foes',
   weapons: [{ projectile: 'tide_cork', rate: 4, mounts: [[-0.4, 0.4, 1.0], [0.4, 0.4, 1.0]] }],
   buildMesh: (kit) => {

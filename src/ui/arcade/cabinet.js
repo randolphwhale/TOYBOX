@@ -54,7 +54,7 @@ function screenGeo() { if (!_sg) { _sg = new THREE.PlaneGeometry(0.96, 0.82); _s
 class Cabinet extends Mech {
   constructor(part, ctx, games, color) {
     super(part, ctx);
-    this.mountable = true; this.seatOffset = [0, 0, .5+CAB.d*this.scale.z/2]; this.seatYaw = Math.PI; this.riderPose = 'stand'; this.usesJump = true; this.protectsPlayer = true;
+    this.mountable = true; this.seatOffset = [0, 0, .5+CAB.d*this.scale.z/2]; this.seatYaw = Math.PI; this.riderPose = 'play'; this.usesJump = true; this.protectsPlayer = true;
     this.color = color; this.mem = {}; this.playing = false; this.acc = 0; this.drawAcc = 0; this.texN = 0;
     this.target = Math.max(0, num(part, 'target', 0)); this.channel = chan(part, 'channel', 'A');
     this.desk = games.length > 1 && part.props?.prizeDesk === true;
