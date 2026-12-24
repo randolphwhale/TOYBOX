@@ -17,7 +17,7 @@ import { PUNCHES, KICKS, STRIKES } from './tuning.js';
 import { lastFoe } from '../../systems/brawl.js';
 
 const _c = new THREE.Vector3(), _d = new THREE.Vector3();
-const TOGETHER = 0.1; // seconds between the two mouse buttons that still count as pressed together
+const TOGETHER = 16; // steps (1/120 s) between the two buttons that still count as pressed together, the freeze of a hit included
 const RUN_OF_HITS = 1.3; // seconds without a hit before the rising notes start again
 
 export const FightMixin = {
@@ -54,20 +54,24 @@ export const FightMixin = {
   },
   // Both buttons within a moment of each other: the second press turns the first one's move into the spin punch. True = the presses are used up.
   _bothButtons(input, t) {
-    const a = !!input.attack?.pressed, s = !!input.spin?.pressed; if (!a && !s || !this.moveEnabled('punch') || !this.moveEnabled('spinPunch') || !this._unarmed()) return false;
+    if (this._whirlWait > 0 && !this.punch && !this.strike && (this.state === 'spin' || this.state === 'airspin')) { this._whirlWait = 0; return this._trySpinPunch(input, t); } // pressed while the spin's own hit froze him
+    const a = !!input.attack?.pressed, s = !!input.spin?.pressed, near = this._attackAge(a) <= TOGETHER; if (!a && !s || !this.moveEnabled('punch') || !this.moveEnabled('spinPunch') || !this._unarmed()) return false;
     const P = this.punch, spinning = this.state === 'spin' || this.state === 'airspin';
-    let yes = a && (s || this.state === 'spin' || spinning && this._chainRule('airSpin', 'punch') === undefined);
-    if (s && P && !P.landed && P.t < TOGETHER) yes = true;                                // attack first, spin right behind it
-    if (P && !(s && P.t < TOGETHER) && yes && P.t <= P.active[1]) { this._spinWait = this._whirlWait = 0.3; return true; } // after two punches: that punch lands first
-    if (P && ((a && this._spinWait > 0) || (s && this._punchWait > 0))) { this._whirlWait = 0.3; this._punchWait = 0; return true; }
+    if (s && P && near && P.n === 1 && !P.kick) return this._trySpinPunch(input, t);    // attack first, spin right behind it
+    const yes = a && (s || this.state === 'spin' || spinning && this._chainRule('airSpin', 'punch') === undefined) || s && P && near;
+    if (P && yes && P.t <= P.active[1]) { this._spinWait = this._whirlWait = 0.3; return true; } // after two punches: that punch lands first
+    if (P && ((a && this._spinWait > 0) || (s && this._punchWait > 0) || yes)) { this._whirlWait = 0.3; this._punchWait = 0; return true; }
     if (yes && this.strike) { this._whirlWait = 0.25; return true; }
     return yes && this._trySpinPunch(input, t);
   },
+  _attackAge(pressed) { return (this._sinceAttack = pressed ? 0 : (this._sinceAttack ?? 99) + 1); },
 
   // A press during the freeze of a hit is kept for the moment it ends (a jump is kept by its own buffer).
   _pressInStop(input, t) {
-    const a = !!input.attack?.pressed, s = !!input.spin?.pressed; if (!a && !s || !this.punch && !this.strike || !this._unarmed()) return;
-    if ((a && (s || this._spinWait > 0) || s && this._punchWait > 0) && this.moveEnabled('spinPunch')) { this._whirlWait = 0.3; this._punchWait = 0; return; }
+    const a = !!input.attack?.pressed, s = !!input.spin?.pressed, near = this._attackAge(a) <= TOGETHER, spinning = this.state === 'spin' || this.state === 'airspin' && this._chainRule('airSpin', 'punch') === undefined;
+    if (!a && !s || !this.punch && !this.strike && !spinning || !this._unarmed()) return;
+    if ((a && (s || spinning || this._spinWait > 0) || s && (near || this._punchWait > 0)) && this.moveEnabled('spinPunch') && this.moveEnabled('punch')) { this._whirlWait = 0.3; this._punchWait = this._spinWait = 0; return; }
+    if (spinning) return;
     if (a) { this._punchWait = t.punchBuffer; this._punchLow = !!input.crouch?.held; } if (s) this._spinWait = 0.3;
   },
 

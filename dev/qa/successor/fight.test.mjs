@@ -93,4 +93,10 @@ const hard = (hp) => ({ hp });
   S.run(400); far = 0; S.click(A); S.run(20, () => { far = Math.max(far, Math.hypot(b.tilt.x, b.tilt.z)); }); const soft = far; S.run(400); far = 0; S.mouse(A); S.mouse(Q); S.run(2); S.mouse(A, false); S.mouse(Q, false); S.run(60, () => { far = Math.max(far, Math.hypot(b.tilt.x, b.tilt.z)); });
   ok(soft < 0.12 && far > 0.4, 'a jab hardly rocks it, a spin punch rocks it far over', `${f2(soft)} ${f2(far)}`); S.run(500); ok(Math.hypot(b.tilt.x, b.tilt.z) < 0.01, 'and it stands up again'); S.key('ShiftLeft'); S.run(6); S.click(A); S.run(20); ok(S.hits.at(-1)[1] === 'sweep', 'sweeps reach it'); clean(S, 'bag'); delete globalThis.document;
 }
+{ // the two buttons are never pressed at the very same moment
+  const both = (first, second, gap) => { const S = stage([W(0, 1.2, hard(30))]); S.mouse(first); if (gap) S.run(gap); S.mouse(second); S.run(5); S.mouse(first, false); S.mouse(second, false); S.run(60); return S.moves; };
+  for (const g of [1, 3, 5, 7]) { const m = both(A, Q, g); ok(m.includes('spinPunch') && !m.includes('spin'), `attack, then spin ${g} frames later: spin punch`, m.join()); }
+  for (const g of [1, 3, 5, 12]) ok(both(Q, A, g).includes('spinPunch'), `spin, then attack ${g} frames later: spin punch`);
+  const late = both(A, Q, 14); ok(late.join() === 'punch,spin', 'attack, then spin much later: a punch and one spin', late.join());
+}
 console.log(`\n[fight] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
