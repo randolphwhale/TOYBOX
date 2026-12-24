@@ -117,6 +117,8 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
     deathZoneRow(ed),
     own('timeLimit', h('div', {}, row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
       h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'))),
+    own('foeTurns', h('div', {}, row('Foes at once', ui.controlNum({ min: 0, max: 8, step: 1 }, st.foeTurns ?? 0, (v) => set({ foeTurns: v }, 'Foes at once'))),
+      h('p', { class: 'tb-row-note' }, (st.foeTurns ?? 0) > 0 ? `At most ${st.foeTurns} go for the hero at once. The rest circle and wait` : '0 = they all come at once'))),
     own('music', row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off'))))));
   out.push(own('onDeath', deathSection(set, { ...lvl, settings: st })));
   out.push(own(SKY_KEYS, skySection(ui, ed, { ...lvl, settings: st }, st))); // look, skybox, time, days, weather, dates

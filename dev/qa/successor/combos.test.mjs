@@ -6,7 +6,7 @@
 //    done, and done again when the piece gets another look, colour or way of resizing. Write a record only after opening every sheet.
 // 2. Faults found on those sheets that a machine can recognise stay fixed.
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path';
-import { ROOT, engine, silence, opt } from '../lib.mjs';
+import { ROOT, engine, installDomStub, silence, opt } from '../lib.mjs';
 const { registry, THREE, kit } = await engine(); { const s = silence(); await registry.ensureAll(); s.restore(); }
 const { ensureKits } = await import('../../../src/kits/load.js'); await ensureKits(['home']);
 const { dress } = await import('../../../src/gfx/appearance.js');
@@ -47,11 +47,11 @@ attempt('black still shows light and shade', () => {
   }
 });
 attempt('every remade piece painted black keeps some light in its main colours', () => {
-  for (const id of pieces) { const d = registry.getDef(id); if (!Array.isArray(d.palette)) continue;
+  const stub = installDomStub(); try { for (const id of pieces) { const d = registry.getDef(id); if (!Array.isArray(d.palette)) continue;
     const look = { palette: Object.fromEntries(d.palette.map((s) => [s.key, '#000000'])) }, p = { id: 'x', type: id, pos: [0, 0, 0], scale: [1, 1, 1], props: { $look: look } }, g = d.buildMesh(p, kit); dress(g, look, d, p);
     let best = 0; g.traverse((o) => { if (!o.isMesh || o.name === 'grass-blades') return; const vc = o.geometry.attributes.color;
       for (const m of [].concat(o.material)) { if (!m.color || m.userData.terrain) continue; let k = 1; if (m.vertexColors && vc) { k = 0; for (let i = 0; i < vc.count; i++) k = Math.max(k, vc.getX(i), vc.getY(i), vc.getZ(i)); } best = Math.max(best, k * Math.max(m.color.r, m.color.g, m.color.b)); } });
-    if (best) assert(best > 0.006, `${id} is pure black (${best.toFixed(4)})`); }
+    if (best) assert(best > 0.006, `${id} is pure black (${best.toFixed(4)})`); } } finally { if (stub) delete globalThis.document; } // some pieces have a painted canvas
 });
 attempt('a grey log is grey', () => { // terrainMaterial.js warms painted-in colours: red to the power 0.75, green 0.9
   let seen = 0; build('land_log', { $look: { palette: { bark: '#707070', wood: '#707070' } } }).traverse((o) => { const c = o.isMesh && o.geometry.attributes.color; if (!c) return; seen++;

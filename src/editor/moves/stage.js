@@ -16,7 +16,10 @@ let pid = 0;
 const P = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: 'mv' + pid++, type, pos, rot: 0, yaw: 0, scale, props });
 const slab = (x, z, w, d, top = 0, h = 1) => P('terrain_block', [x, top - h, z], [w / 8, h, d / 8]);
 // Lad starts at z = 0 and goes toward +z (to the right in the side view)
+const foe = (z, x = 0) => P('enemy_walker', [x, 0, z], [1, 1, 1], { behavior: 'stand', speed: 0, chase: false, patrol: 0 });
 const SETS = {
+  foes: () => [slab(0, 34, 8, 120), foe(3.4)],
+  ring: () => [slab(0, 34, 8, 120), foe(3.5), foe(2.2, 1.1), foe(2.3, -1.1)],
   flat: () => [slab(0, 34, 8, 120)],
   walls: () => [slab(0, 6, 10, 30), slab(0, 9.4, 8, 3, 12, 12), slab(0, 2.2, 8, 3, 12, 9.4)],
   wall: () => [slab(0, 16, 10, 60), slab(0, 9.4, 8, 3, 9, 9)],
@@ -79,6 +82,14 @@ export const SHOWS = {
   punch: { set: 'flat', *run(a) { for (let k = 0; k < 2; k++) { yield* a.wait(0.5); a.tap('attack'); } yield* a.wait(0.7); } },
   punchCombo: { set: 'flat', *run(a) { yield* a.wait(0.35); for (let k = 0; k < 3; k++) { a.tap('attack'); yield* a.wait(0.22); } yield* a.wait(0.8); } },
   airPunch: { set: 'flat', *run(a) { yield* TAKEOFF.jump(a); yield* a.wait(0.12); a.tap('attack'); yield* a.wait(0.2); a.tap('attack'); yield* land(a); } },
+  sweepKick: { set: 'ring', *run(a) { a.go(1); yield* a.until(() => a.p.pos.z > 1.9, 1); a.go(0); yield* a.wait(0.25); a.hold('crouch'); yield* a.wait(0.12); a.tap('attack'); yield* a.wait(0.3); a.up('crouch'); yield* a.wait(1.2); } },
+  spinPunch: { set: 'foes', *run(a) { a.go(1); yield* a.until(() => a.p.pos.z > 2.1, 1); a.go(0); yield* a.wait(0.2); a.tap('attack'); a.spin(); yield* a.wait(1.7); } },
+  slideKick: { set: 'foes', *run(a) { a.go(1); yield* a.until(() => a.p.pos.z > 1.3 && a.p.hSpeed > 6, 1); a.hold('crouch'); a.tap('attack'); yield* a.wait(0.5); a.allUp(); yield* a.wait(1.2); } },
+  runPunch: { set: 'foes', *run(a) { a.go(1); yield* a.wait(0.07); a.go(0); yield* a.wait(0.08); a.go(1); a.hold('run'); yield* a.until(() => a.p.pos.z > 1.4, 1); a.tap('attack'); yield* a.wait(0.4); a.allUp(); yield* a.wait(1.2); } },
+  grabFoe: { set: 'foes', *run(a) { // the foe has the health to live through the trip
+    for (const e of a.p.ctx.worldRef.entities) if (e.isEnemy) e.hp = 5; const e = a.p.ctx.worldRef.entities.find((q) => q.isEnemy), carry = () => a.p.loadout?.carry?.item;
+    a.go(1); yield* a.until(() => a.p.pos.z > 2.2, 1); a.go(0); yield* a.wait(0.2); a.hold('crouch'); yield* a.wait(0.1); a.tap('attack'); yield* a.wait(0.2); a.up('crouch');
+    yield* a.until(() => e?.carryable, 1.5); a.go(1); yield* a.until(() => !e || e.pos.z - a.p.pos.z < 1.05, 1); a.go(0); a.tap('action'); yield* a.until(carry, 0.3); yield* a.wait(0.8); a.tap('attack'); yield* a.wait(1.4); } },
   weaponSpin: { set: 'flat', *run(a) {
     const lo = a.p.loadout; if (!lo?.wantsAttack?.()) { Promise.resolve(a.p.ctx.equipment?.give?.('base_steel_sword')).catch(() => {}); yield* a.until(() => lo?.wantsAttack?.(), 2); }
     yield* a.wait(0.3); a.tap('attack'); yield* a.wait(0.3); a.spin(); yield* a.wait(0.35); a.tap('attack'); yield* a.wait(1); } },
@@ -87,7 +98,7 @@ export const SHOWS = {
   swimDash: { set: 'pool', *run(a) { a.go(1); yield* a.wait(0.9); a.hold('crouch'); yield* a.wait(0.8); a.up('crouch'); a.spin(); yield* a.wait(1.2); a.allUp(); yield* a.wait(0.3); } },
 };
 // the moment a move looks most like itself: [controller state or a test, frames after it starts]
-const SHOT = { run: [(p) => p.sprinting, 12], punch: [(p) => !!p.punch, 5], punchCombo: [(p) => p.punch?.n === 3, 8], airPunch: [(p) => !!p.punch && !p.grounded, 5], weaponSpin: [(p) => p.state === 'spin' && !!p.loadout?.wantsAttack?.(), 9], jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
+const SHOT = { sweepKick: ['sweep', 10], spinPunch: ['whirl', 13], slideKick: ['slidekick', 9], runPunch: ['runpunch', 8], grabFoe: [(p) => !!p.loadout?.carry?.item, 26], run: [(p) => p.sprinting, 12], punch: [(p) => !!p.punch, 5], punchCombo: [(p) => p.punch?.n === 3, 8], airPunch: [(p) => !!p.punch && !p.grounded, 5], weaponSpin: [(p) => p.state === 'spin' && !!p.loadout?.wantsAttack?.(), 9], jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
   airSpin: ['airspin', 5], dive: ['dive', 9], groundPound: ['pound', 12], poundJump: ['poundjump', 14], twirl: ['twirl', 20], spin: ['spin', 6], wallKick: ['walljump', 5], ledgeGrab: ['ledge', 14], climb: ['ladder', 30], climbLeap: [(p) => p.state !== 'ladder' && !p.grounded && p.pos.y > 1.5, 7],
   swimDash: ['swim', 112], waterJump: [(p) => p.state !== 'swim' && p.pos.z > 6 && p.vel.y > 2, 7] };
 const FROM_RUN = {
@@ -147,7 +158,8 @@ export async function createStage(canvas, app) {
     world = new World({ version: 1, name: 'moves', settings: { killY: -30, music: false, gravity: level.gravity }, parts: [P('start', [0, 0.02, 0]), ...parts], ext: { player: { ...level.moveset, obstruction: 'opaque' } } },
       { scene, camera: dummy, dom: null, registry, kit, sfx: { play() {}, setListener() {}, stop() {}, loop() { return null; } }, particles: { burst() {} }, fixedStep: true });
     const own = world.input; input = scripted(own); try { own.dispose?.(); } catch (e) {} world._ownInput = null; world.input = world.ctx.input = input; api.i = input;
-    api.p = world.player; world.player.yaw = 0; restart();
+    api.p = world.player; world.player.yaw = 0; for (const e of world.entities) if (e.isEnemy) e.noContact = true; // they are there to be hit
+    restart();
   }
   let trail = [];
   function restart() {
@@ -155,12 +167,13 @@ export async function createStage(canvas, app) {
     try { p.respawn?.(new THREE.Vector3(0, 0.02, 0), 0); } catch (e) { p.teleport(new THREE.Vector3(0, 0.02, 0), 0); } p.iframes = 0; p.chain = 0;
     gen = null; rest = 18; fresh = true;
   }
+  const again = () => (/^(foes|ring)$/.test(show.set) ? build() : restart()); // beaten foes have to come back too
   function tick() {
     if (rest > 0) { if (--rest === 0) gen = show.run(api); }
-    else if (gen) { for (const t of api.tapped) if (--t[1] <= 0) input.up(t[0]); api.tapped = api.tapped.filter((t) => t[1] > 0); let r; try { r = gen.next(); } catch (e) { console.error('[moves stage]', id, e); r = { done: true }; } if (r.done) { restart(); return; } }
+    else if (gen) { for (const t of api.tapped) if (--t[1] <= 0) input.up(t[0]); api.tapped = api.tapped.filter((t) => t[1] > 0); let r; try { r = gen.next(); } catch (e) { console.error('[moves stage]', id, e); r = { done: true }; } if (r.done) { again(); return; } }
     world.camera.yaw = api.dir; if ('inputYaw' in world.camera) try { world.camera.inputYaw = api.dir; } catch (e) {}
     world.update(1 / 60); note(); aim();
-    if (api.p.pos.y < -20 || trail.length > 60 * 14) restart();
+    if (api.p.pos.y < -20 || trail.length > 60 * 14) again();
   }
   let fixed = null, near = 1, held = false;
   function size() {
@@ -177,7 +190,7 @@ export async function createStage(canvas, app) {
       cam = flat; const z = take?.z || 0, y = take?.y || 0; flat.left = win.left; flat.right = win.right; flat.bottom = win.bottom; flat.top = win.top; flat.updateProjectionMatrix();
       flat.position.set(id === 'ruler:wallKick' ? 40 : -40, y, z); flat.lookAt(0, y, z);
     } else {
-      const d = (show.set === 'flat' && !show.meets ? 9.5 : 12.5) * near;
+      const d = (/^(flat|foes|ring)$/.test(show.set) && !show.meets ? 9.5 : 12.5) * near;
       follow.position.set(look.x - d, look.y + d * 0.2, look.z - d * 0.3); follow.lookAt(look);
     }
     sun.target.position.set(0, 0, p.z); sun.position.set(-9, 18, p.z - 7); sun.target.updateMatrixWorld();
