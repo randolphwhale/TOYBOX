@@ -19,7 +19,7 @@ function sign(n) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false })); s.name = 'sign'; s.scale.setScalar(0.42); s.renderOrder = 9; return s;
 }
 function build(ids, o = {}) {
-  const g = new THREE.Group(), many = ids.length > 1; ids.forEach((id, i) => { const q = FIRES[id], w = new THREE.Group(); w.add(makeBlaze(o.thrown ? { ...q, body: null, ...q.ball } : q)); if (many) w.add(sign(i + 1)); g.add(w); });
+  const g = new THREE.Group(), many = ids.length > 1; ids.forEach((id, i) => { const q = FIRES[id], w = new THREE.Group(); w.add(makeBlaze(o.thrown ? { ...q, ...q.ball } : q)); if (many) w.add(sign(i + 1)); g.add(w); });
   // nothing to see: it only tells the camera how much room the flight needs
   if (o.thrown) { const r = (many ? RING : R) + 0.5, room = new THREE.Mesh(new THREE.BoxGeometry(r * 1.8, 1.7, r * 1.8).translate(0, 0.85, 0), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); room.name = 'room'; g.add(room); }
   pose(g, 0.6, o); return g;

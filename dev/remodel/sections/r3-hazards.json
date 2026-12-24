@@ -3,13 +3,13 @@
  "dir": "r3",
  "batches": [
   {
-   "label": "Fire, five options",
+   "label": "Fire, five styles",
    "pieces": [
     "fires",
     "fire_1_brush",
-    "fire_2_embers",
-    "fire_3_comet",
-    "fire_4_molten",
+    "fire_2_tongue",
+    "fire_3_flake",
+    "fire_4_boiling",
     "fire_5_lantern"
    ]
   },
@@ -34,9 +34,9 @@
  "labels": {
   "fires": "All five together",
   "fire_1_brush": "1 Brush fire",
-  "fire_2_embers": "2 Ember bed",
-  "fire_3_comet": "3 Comet",
-  "fire_4_molten": "4 Molten burst",
+  "fire_2_tongue": "2 Tongue fire",
+  "fire_3_flake": "3 Flake fire",
+  "fire_4_boiling": "4 Boiling fire",
   "fire_5_lantern": "5 Lantern flame",
   "spikes": "Spike Trap",
   "saw": "Buzz Saw",
