@@ -28,16 +28,26 @@ const LISTS = {
   heroes: () => HEROES.map((h) => [h.name, (m) => m.setHeroLook(h.look)]),
   suits: () => Object.values(SUITS).map((s) => [s.label, (m) => m.setSuit(s.id)]),
 };
-window.sheet = async ({ kind, cols = 8 }) => {
+window.sheet = async ({ kind, cols = 8, who = 'lad' }) => {
   if (/costumes|suits/.test(kind)) await registry.ensureAll();
   const list = LISTS[kind](), rows = Math.ceil(list.length / cols), c = document.createElement('canvas'); c.width = cols * W; c.height = rows * (H + LAB);
   const g = c.getContext('2d'); g.fillStyle = '#fffaf0'; g.fillRect(0, 0, c.width, c.height); g.font = '700 20px system-ui, sans-serif'; g.textAlign = 'center'; const bad = [];
   list.forEach(([label, dress, yaw = 0.45, state], i) => {
-    const m = new PlayerModel(kit, {}); try { dress(m); } catch (e) { bad.push(label + ': ' + e.message); }
+    const m = new PlayerModel(kit, {}, who); try { dress(m); } catch (e) { bad.push(label + ': ' + e.message); }
     scene.add(m.root); const p = still(yaw); if (state) { p.state = state; p.grounded = state === 'run'; p.vel.set(Math.sin(yaw) * 9, state === 'jump' ? 6 : 0, Math.cos(yaw) * 9); } for (let k = 0; k < 20; k++) m.update(1 / 60, p);
     const far = /costumes|suits/.test(kind); cam.position.set(0, far ? 1.55 : 1.4, far ? 7.6 : 6.4); cam.lookAt(0, far ? 1.42 : 1.2, 0); r.render(scene, cam);
     const x = (i % cols) * W, y = Math.floor(i / cols) * (H + LAB); g.imageSmoothingQuality = 'high'; g.drawImage(r.domElement, x, y, W, H); g.fillStyle = '#2a2f4a'; g.fillText(label, x + W / 2, y + H + 24);
     scene.remove(m.root); m.dispose();
   });
   return { url: c.toDataURL('image/jpeg', 0.88), n: list.length, labels: list.map((l) => l[0]), bad };
+};
+// Lad and Lass side by side, all the way round. bare: without the hat
+// wears: one outfit per picture instead, by name (OUTFITS)
+window.pair = async ({ wears = null, yaws = [0, 45, 90, 135, 180, 225, 270, 315], bare = false, w = 520, h = 500, cols = 4, y = 1.02, up = 1.25, far = 7.4, shade = false }) => {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = cols * w; c.height = Math.ceil(yaws.length / cols) * h; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  const two = ['lad', 'lass'].map((who) => { const m = new PlayerModel(kit, {}, who); if (bare) m.setOutfit({ hat: 'none', colors: {} }); return m; });
+  if (wears) yaws = wears.map(() => 25);
+  if (shade) scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0x223044 });
+  yaws.forEach((d, i) => { const a = d * Math.PI / 180; two.forEach((m, k) => { if (wears) m.setOutfit({ wear: { hat: null, neck: null, hands: null, ...OUTFITS[wears[i]] } }); const p = still(a || 0.001); p.pos.x = k ? 0.72 : -0.72; for (let q = 0; q < 40; q++) m.update(1 / 60, p); m.root.position.x = p.pos.x; scene.add(m.root); }); cam.position.set(0, up, far); cam.lookAt(0, y, 0); r.render(scene, cam); g.drawImage(r.domElement, (i % cols) * w, Math.floor(i / cols) * h); });
+  scene.overrideMaterial = null; two.forEach((m) => { scene.remove(m.root); m.dispose(); }); r.setSize(W * 2, H * 2, false); cam.aspect = W / H; cam.updateProjectionMatrix(); return { url: c.toDataURL('image/jpeg', 0.92) };
 };

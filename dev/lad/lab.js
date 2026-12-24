@@ -28,6 +28,7 @@ async function film(o) {
   const level = { version: 1, name: 'lab', settings: { killY: -40, ...(o.settings || {}) }, parts: (o.level || []).concat(o.noGround ? [] : FLAT) };
   if (o.start) level.parts.find((q) => q.type === 'start').pos = o.start;
   if (o.ext) level.ext = o.ext;
+  if (o.who) level.parts.find((q) => q.type === 'start').props.who = o.who;
   const w = new World(level, { scene, renderer: r, camera: cam, dom: r.domElement, registry, kit, sfx: { play() {}, setListener() {} }, particles, hud: null, env, onExit() {} });
   const p = w.player, inp = w.input; w.input.bindings?.setScheme?.('km');
   window.w = w; window.p = p; inp.testPointerLock = true;
