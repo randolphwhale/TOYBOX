@@ -31,6 +31,7 @@ import { titleDemos } from './attract.js';
 import { firstRunScreen } from './firstrun.js';
 import { hills } from './backdrop.js';
 import { mirror } from '../ui/handheld/mirror.js';
+import { picture } from '../ui/handheld/pane.js';
 
 const LOGO = [['T', '#ff5a5a'], ['O', '#ffb21a'], ['Y', '#34c768'], ['B', '#2ec4b6'], ['O', '#4d8dff'], ['X', '#9b6bff']];
 const FLAGSHIP = 'tb-unboxing', CAMP = 'tb-school';
@@ -76,7 +77,7 @@ class Front {
   // ---------------------------------------------------------------- visibility
   show(screen = 'menu', o = {}) {
     this.closeOverlayState();
-    this.root.classList.remove('tbf-hidden'); this.visible = true; this.bgKey = null;
+    picture.menu = true; this.root.classList.remove('tbf-hidden'); this.visible = true; this.bgKey = null;
     const fr = readFront();
     if (screen === 'title' || screen === 'menu') this.stack = [];
     else this.stack = [{ id: 'menu', params: {} }];
@@ -88,7 +89,7 @@ class Front {
   hide() {
     if (!this.visible) return;
     const wasOverlay = this.overlay, cb = this.onOverlayClose;
-    this.visible = false; this.cur?.dispose?.(); this.cur = null; this.capture = null;
+    picture.menu = false; this.visible = false; this.cur?.dispose?.(); this.cur = null; this.capture = null;
     this.root.classList.add('tbf-hidden'); this.stage.replaceChildren();
     this.nav?.stop(); this.nav = null; cancelAnimationFrame(this.raf); this.raf = 0;
     this.closeOverlayState();
@@ -256,7 +257,7 @@ const SCREENS = {
       legacyHidden() ? null : tile('sets', '#d9503f', 'toybox', 'Toy Sets', `${FRANCHISES.length} sets, the Attic and every showcase`, () => F.go('sets')),
       tile('settings', '#9b6bff', 'settings', 'Settings', 'Controls, camera, sound, display, data', () => F.go('settings')),
       tile('credits', '#2ec4b6', 'trophy', 'Credits', 'Who made Toybox, and how', () => F.go('credits')));
-    const guide = h('button', { class: 'tbf-link', 'data-link': 'guide', onclick: () => F.toEditor((ed, ui) => ui.openWorlds?.('guide')) }, ic('map', 17), h('span', { class: 'gtx' }, 'Field Guide'));
+    const guide = h('button', { class: 'tbf-link', 'data-link': 'guide', onclick: () => F.toEditor((ed, ui) => ui.openWorlds?.('guide')) }, ic('map', 17), h('span', { class: 'gtx', html: guideText(guideSeen) }));
     fieldGuideCount(F, guide);
     const foot = h('div', { class: 'tbf-foot' }, guide,
       h('button', { class: 'tbf-link', 'data-link': 'stickers', onclick: () => import('../ui/hud/stickers.js').then((m) => m.openStickerBook({})).catch((e) => { console.error(e); F.toast('The Sticker Book could not open', 'bad'); }) }, ic('star', 17), 'Sticker Book'),
@@ -340,10 +341,13 @@ const SCREENS = {
 };
 export function hintKey(action) { try { return menuKbd(action); } catch (e) { return 'Enter'; } }
 // Field Guide n / total (needs the registry with the editor's part metadata and the collection; filled in when the editor is in)
+// the count comes late: its place is kept from the start, so that nothing beside it moves
+let guideSeen = null;
+const guideText = (c) => `Field Guide <span class="n"${c ? '' : ' style="visibility:hidden"'}><b>${c ? c[0] : 0}</b>/${c ? c[1] : '0000'}</span>`;
 function fieldGuideCount(F, btn) {
   F.whenApp().then((app) => app.editorReady || app.loadEditor()).then(async (ed) => {
     const P = await import('../editor/Palette.js'); const c = P.col?.(); let seen = 0, total = 0;
     for (const d of ed.registry.allDefs?.() || []) { if (d.hidden || !d.franchise) continue; total++; if (c?.isSeen?.(d.id)) seen++; }
-    const t = btn.querySelector('.gtx'); if (t && total) t.innerHTML = `Field Guide <span class="n"><b>${seen}</b>/${total}</span>`;
+    const t = btn.querySelector('.gtx'); if (t && total) t.innerHTML = guideText(guideSeen = [seen, total]);
   }).catch(() => {});
 }
