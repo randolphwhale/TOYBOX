@@ -11,7 +11,7 @@ export function plan({ size: [w, h, d] = [3, 3.5, 0.7] } = {}) {
 export const leaves = (P) => (P.pairs ? [1, -1] : [1]).map((s) => ({ name: s > 0 ? 'door' : 'door2', s, x: -s * P.W / 2, w: P.pairs ? P.W / 2 : P.W }));
 export function swing(node, leaf, P, open, to = 1) { node.position.z = to * Math.min(1, open * 1.6) * P.d / 2; node.rotation.y = -leaf.s * to * open * OPEN; }
 function build(opts = {}) {
-  const P = plan(opts), { w, h, d, W, H, k, pairs, y, round: e } = P, m = new Model(), gold = goldMat(), wood = woodIn('boards', opts.wood);
+  const P = plan(opts), { w, h, d, W, H, k, pairs, y, round: e } = P, m = new Model(), gold = goldMat(), wood = woodIn('door', opts.wood);
   const arc = (half, y, r) => Array.from({ length: 7 }, (_, i) => { const x = -1 + i / 3; return [x * half, y - P.bow * x * x, i % 6 ? 0 : r]; }); // both heads bow up gently
   m.add(smooth(extrude([[-w / 2, 0, 0], [-W / 2, 0, 0], ...arc(W / 2, H, 0.1 * e), [W / 2, 0, 0], [w / 2, 0, 0], ...arc(w / 2 - 0.05 * e, h, 0.3 * e).reverse()], d, { bevel: Math.min(0.1, d * 0.15) * e, steps: 1, bseg: 2 }), 0.6), gold);
   for (const l of leaves(P)) { // hinge on the left; a wide doorway gets two
