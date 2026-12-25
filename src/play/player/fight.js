@@ -4,6 +4,8 @@
 //   ... in time            the combos (COMBO in tuning.js): each blow depends on the ones before it. Pressed too early it is only
 //                          another plain punch, so hammering the button never gives an ending
 //   Attack in the air      jump kick                             this.punch   (def KICKS), a kick that lands holds him up a moment, three times
+//   a button kept down     after its blow he winds up (state 'windup', this._charge), and letting go is the big punch, with both buttons
+//                          the tornado, with crouch the sky kick       this.strike  'bigpunch', 'tornado', 'skykick'
 //   tiptoe + either button a slap that no other foe hears                this.punch   (def SLAP)
 //   crouch + Attack        sweep kick (all round, low)           this.strike  state 'sweep'
 //   crouch + Attack, fast  slide kick                            this.strike  state 'slidekick'
@@ -18,7 +20,7 @@
 import * as THREE from 'three';
 import { angleApproach } from '../../core/math.js';
 import { PUNCH_GROUND, PUNCH_AIR, PUNCH_KEEP, LOW_STATES } from './states.js';
-import { PUNCHES, KICKS, STRIKES, COMBO, SLAP } from './tuning.js';
+import { PUNCHES, KICKS, STRIKES, COMBO, SLAP, CHARGE } from './tuning.js';
 import { lastFoe } from '../../systems/brawl.js';
 
 const _c = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -51,6 +53,27 @@ export const FightMixin = {
     if (this.state !== 'tiptoe' || !this.grounded || !this.moveEnabled('slap') || !this._unarmed()) return false;
     if (this.punch || this.strike) { this._punchWait = t.punchBuffer; return true; }
     this._combo = ''; this._startPunch(t, false, 0); return true;
+  },
+  // Holding the button. It never makes a tap wait: the blow comes at once, and only when that is over and the button is still down does he
+  // wind up. Any harm, a jump or a roll ends it. True = he is winding up, and the buttons do nothing else.
+  _chargeTick(dt, input, t) {
+    const a = this._heldA, s = this._heldS, C = this._charge; this._heldT = a ? (this._heldT || 0) + dt : 0;
+    if (this.state !== 'windup' || !C) {
+      this._charge = null; const st = this.state, low = input.crouch?.held || st === 'crouch' || st === 'crouchslide';
+      if (this._heldT < 0.15 || this.punch || this.strike || !this.grounded || this._isAir(st) || st === 'tiptoe' || !(PUNCH_GROUND.has(st) || low && LOW_STATES.has(st) && st !== 'roll' && st !== 'dive') || this.controlLock > 0 || this.held || this._forcedLow || this.suit || !this._unarmed() || !this.moveEnabled('punch')) return false;
+      const kind = s && this.moveEnabled('tornado') ? 'tornado' : low ? this.moveEnabled('bigKick') && 'skykick' : this.moveEnabled('bigPunch') && 'bigpunch'; if (!kind) return false;
+      this._charge = { kind, t: 0, k: 0 }; this._combo = ''; this.setState('windup'); this._audio('whoosh', { pitch: 0.55, volume: 0.25 }); return true;
+    }
+    C.t += dt; if (s && a && C.kind !== 'tornado' && this.moveEnabled('tornado')) { C.kind = 'tornado'; C.t = Math.min(C.t, CHARGE.min); }
+    const was = C.k; C.k = Math.max(0, Math.min(1, (C.t - CHARGE.min) / (CHARGE.full - CHARGE.min)));
+    if (C.k >= 1 && was < 1) { this._audio('beat_tick', { pitch: 1.4, volume: 1 }); this._burst('sparkle', _c.set(this.pos.x, this.pos.y + 1.1 * this.scale, this.pos.z), { count: 8, speed: 3, size: 0.3, color: 0xfff3a0 }); }
+    if (a && (s || C.kind !== 'tornado')) return true;
+    this._charge = null; this._recover = 0; this._next = null;
+    if (C.t < CHARGE.min || this._forcedLow) { this.setState(input.crouch?.held || this._forcedLow ? 'crouch' : this.hSpeed > 0.3 ? 'run' : 'idle'); return true; }
+    this._startStrike(C.kind, t); const S = this.strike; S.power = CHARGE.least + (1 - CHARGE.least) * C.k;
+    if (C.kind === 'tornado') { S.dur *= S.power; S.active = [S.active[0], S.active[1] * S.power]; }
+    if (C.kind === 'skykick') this.vel.y = CHARGE.rise * (0.7 + 0.3 * C.k);
+    return true;
   },
   // the next blow of a combo, pressed in time
   _follow(input, t) {
@@ -208,7 +231,8 @@ export const FightMixin = {
       const sp = Math.max(t.flyKickFwd, Math.min(this.hSpeed + 2, t.flyKickMax)); this.vel.x = Math.sin(this.yaw) * sp; this.vel.z = Math.cos(this.yaw) * sp;
       this.vel.y = this.grounded || was === 'dive' ? t.flyKickVy : Math.max(this.vel.y * 0.3, 0) + t.flyKickVy * 0.35;
       this.grounded = false; this.coyoteT = 1; this.diveUsed = this._dove = this._airPunched = true; this.jumpCutDone = true;
-    } else if (name === 'backkick') { this.vel.x *= 0.25; this.vel.z *= 0.25; this.vel.y = Math.min(Math.max(this.vel.y, 5), 9); this._airPunched = true; this.jumpCutDone = true; } // he turns on the spot, a little longer in the air
+    } else if (name === 'skykick') { this.vel.x = Math.sin(this.yaw) * 1.5; this.vel.z = Math.cos(this.yaw) * 1.5; this.vel.y = CHARGE.rise; this.grounded = false; this.coyoteT = 1; this.jumpCutDone = true; } // up after the foe
+    else if (name === 'backkick') { this.vel.x *= 0.25; this.vel.z *= 0.25; this.vel.y = Math.min(Math.max(this.vel.y, 5), 9); this._airPunched = true; this.jumpCutDone = true; } // he turns on the spot, a little longer in the air
     else if (air) { this._airWhirled = true; this.airSpinUsed = this._airSpun = true; this._airPunched = true; this.jumpCutDone = true; }
     else if (d.speed) { this.vel.x = Math.sin(this.yaw) * this.strike.speed; this.vel.z = Math.cos(this.yaw) * this.strike.speed; }
     if (name === 'whirl' && was === 'spin') this.strike.t = d.active[0] * 0.4; // the spin was the wind-up
@@ -217,7 +241,7 @@ export const FightMixin = {
     this.model?.squash?.(name === 'runpunch' ? 0.9 : 0.94);
     this._move_(d.move, d.move);
   },
-  _endStrike() { if (this.strike) { const d = this.strike.def; if (d.rest) { this._recover = d.rest; this._airRest = !!d.air; this._punchWait = this._spinWait = this._whirlWait = 0; } if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
+  _endStrike() { if (this.strike) { const d = this.strike.def; if (d.rest) { this._recover = d.rest; this._airRest = !!d.air; this._restPose = d.brawl === 'whirl'; this._punchWait = this._spinWait = this._whirlWait = 0; } if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
   // A spin punch and its recovery take no attack or spin, but they remember the last one asked for (the two buttons together count as one)
   // and do it as soon as they are over. One, so hammering the buttons doesn't go on after he lets go.
   _recoverView(dt, input) {
@@ -237,6 +261,7 @@ export const FightMixin = {
   // Its clock and its hits, on the ground and in the air. Returns true while it goes on.
   _strikeTick(dt, input, t) {
     const S = this.strike, d = S.def; S.t += dt;
+    if (d.every && S.t > (S.again ?? d.active[0] + d.every)) { S.again = S.t + d.every; S.hits.clear(); this._audio('whoosh', { pitch: 0.8 + S.t * 0.3, volume: 0.4 }); this._dust(3, 3); } // round and round
     if (S.t >= S.active[0] && S.t <= S.active[1] + dt) this._blow(S, t);
     this._missBeat(S, dt, t);
     if (S.t < S.dur && !(S.t >= (S.landed ? d.next : S.dur) && (this._punchWait > 0 || this._whirlWait > 0))) return true;
@@ -282,7 +307,7 @@ export const FightMixin = {
     const d = P.def, s = this.scale, before = P.hits.size;
     const move = d.brawl || (P.kick ? 'kick' : 'punch');
     const list = this.ctx.combat?.meleeArc?.(this.pos, yaw, { range: d.range * s, arcDeg: d.arcDeg, height: (d.height ?? 1.5) * s, below: (d.below ?? 0.6) * s, owner: this, exclude: P.hits, knock: 0, statics: true, staticKind: 'blunt', juice: false,
-      hit: { ...(dir && { toward: dir }), kind: 'blunt', damage: d.damage, knock: d.knock, launch: d.launch || 0, stun: d.stun, trip: d.trip, quiet: !!d.quiet, brawl: move, last: P.kick && P.n === KICKS.length, punch: P.kick || P.name ? 0 : P.n, big: s > 1.2 } }) || [];
+      hit: { ...(dir && { toward: dir }), kind: 'blunt', damage: d.damage, knock: d.knock * (P.power || 1), power: P.power || 1, launch: (d.launch || 0) * (P.power ? 0.4 + 0.6 * P.power : 1), stun: d.stun, trip: d.trip, quiet: !!d.quiet, brawl: move, last: P.kick && P.n === KICKS.length, punch: P.kick || P.name ? 0 : P.n, big: s > 1.2 } }) || [];
     if (P.hits.size === before || !list.length) return;
     const foe = list.find((e) => e.isActor && !e.isProp), hit = foe || list[0], first = !P.landed, heavy = !!d.heavy, end = foe && lastFoe(this.ctx, this, foe);
     P.landed = true;

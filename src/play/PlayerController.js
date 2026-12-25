@@ -60,7 +60,7 @@ import { POWERUPS } from './powerups.js';
 import { PlayerModel } from './PlayerModel.js';
 import { Loadout } from '../systems/loadout.js';
 import { crushPlayer } from '../systems/hazards.js';
-import { T0, STRIKES, derive } from './player/tuning.js';
+import { T0, STRIKES, CHARGE, derive } from './player/tuning.js';
 import { rockBack } from '../systems/brawl.js';
 import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, runBoostOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
 import { RUN_AIR, PUNCH_KEEP, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
@@ -281,7 +281,7 @@ export class PlayerController {
     }
     this.prevState = this.state; this.state = s; this.stateTime = 0;
     if (this.punch && !PUNCH_KEEP.has(s) && s !== this.punch.from) this._endPunch();
-    if (this.strike && s !== this.strike.def.state) this._endStrike();
+    if (this.strike && s !== this.strike.def.state) this._endStrike(); if (s !== 'windup') this._charge = null;
     if (!RUN_AIR.has(s)) { this.sprinting = this._runFade = false; this._airCap = 0; }
     this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1; if (s !== 'fall' && s !== 'glide' && s !== 'wallslide' || this.grounded) this._airPunched = false;
     this.model?.onState?.(s, this.prevState);
@@ -694,6 +694,7 @@ export class PlayerController {
     if (input.spin && !input.oldScheme) input = this._attackView(input, t);
     if (this.loadout) { try { this.loadout.step(dt, input); } catch (e) { if (!this._loErr) { this._loErr = true; console.error('[loadout]', e); } } }
 
+    this._heldA = !!input.attack?.held && !this.attackSpent && !input.oldScheme && !!input.spin; this._heldS = !!input.spin?.held;
     if (this._recover > 0 || this._next || this.strike?.def.rest) input = this._recoverView(dt, input);
     if (this.attackSpent) input = this._spentView(input); // that press put something down: no punch as well
 
@@ -735,6 +736,7 @@ export class PlayerController {
     // spin, and the empty-handed attack (armed attacks belong to the loadout; on a net both buttons belong to climb.js)
     const net = this.climb?.kind === 'net';
     if (flew) this._attackAge(false);
+    else if (!net && this._chargeTick(dt, input, t)) this._attackAge(false);
     else if (!input.spin || input.oldScheme) { if (input.attack?.pressed && !net && this._unarmed()) this._tryAttack(input, t); }
     else if (!net && !this._bothButtons(input, t)) {
       if (input.spin.pressed || this._spinWait > 0) this._spinPressed(input, t);
@@ -1023,6 +1025,11 @@ export class PlayerController {
     // V1-03 moves with their own ground physics
     if (st === 'roll') { this._rollStep(dt, input, w, t, n, ice); return; }
     if (this.strike) { this._strikeStep(dt, input, w, t); return; }
+    if (st === 'windup') { // a held button (fight.js _chargeTick): he can turn, with the fist he can walk as well
+      if (this.bufferT > 0 && this._tryJumpGround(input, t, w)) return;
+      this._accelH(dt, w, this._charge?.kind === 'bigpunch' && w.mag > 0 ? CHARGE.walk : 0, t.tiptoeAccel, t.groundDecel, t.groundGrip, t.tiptoeAccel);
+      if (w.mag > 0) this._faceToward(w.x, w.z, t.turnRate * dt); this._edgeGuard(dt, t, false); return;
+    }
     if (st === 'spin' && this._spinGroundStep(dt, input, w, t)) return;
 
     // jump

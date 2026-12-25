@@ -40,7 +40,7 @@ const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['lef
 // The Attacks page: [move id (player/moveset.js), steps, a word in front]; a step is the actions pressed together. Moves the maker took away are left out.
 const R = ['attack'], S = ['crouch', 'attack'];
 const COMBOS = [['punchCombo', [R, R, R], 'Upper hook'], ['burstKick', [R, R, S]], ['downPunch', [R, S, R]], ['flipKick', [R, S, S]]];
-const SINGLES = [['spinPunch', [['spin', 'attack']]], ['sweepKick', [S], 'Sweep, standing'], ['slideKick', [S], 'Slide, moving'], ['runPunch', [R], 'Punch, running'], ['flyKick', [['action', 'attack']]],
+const SINGLES = [['bigPunch', [R], 'Hold: big punch'], ['tornado', [['spin', 'attack']], 'Hold: tornado'], ['bigKick', [S], 'Hold: sky kick'], ['spinPunch', [['spin', 'attack']]], ['sweepKick', [S], 'Sweep, standing'], ['slideKick', [S], 'Slide, moving'], ['runPunch', [R], 'Punch, running'], ['flyKick', [['action', 'attack']]],
   ['slap', [['tiptoe', 'spin']]], ['airPunch', [['jump'], R]], ['backKick', [['crouch', 'jump'], R]], ['spin', [['spin']], 'Spin'], ['grabFoe', [['action']], 'Hold: lift a foe'], ['grabFoe', [['action']], 'Let go: throw it'], ['grabFoe', [R], 'Put it down']];
 // Keys pressed together, as one picture on the cream card: both mouse buttons filled in on one mouse, or the first key small over the lower left of the second
 const isMouse = (k) => /^Mouse[012]$/.test(k.code || ''), isShift = (k) => /^Shift/.test(k.code || ''), SMALL = 0.74;

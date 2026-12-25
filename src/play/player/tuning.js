@@ -107,6 +107,8 @@ export const KICKS = [
   { dur: 0.30, active: [0.05, 0.17], next: 0.17, range: 1.15, arcDeg: 110, height: 1.5, below: 0.95, damage: 1, knock: 1, stun: 0.7, stop: 0.05, pitch: 1.35 },
   { dur: 0.36, active: [0.07, 0.19], next: 0.36, range: 1.2, arcDeg: 120, height: 1.6, below: 0.95, damage: 2, knock: 12, launch: 4, stop: 0.08, pitch: 0.95, heavy: true },
 ];
+// Holding a button: seconds until letting go does something, until it is at its strongest, how fast he walks meanwhile (only with the fist), share of the strength at the least charge
+export const CHARGE = { min: 0.28, full: 0.65, walk: 2.6, least: 0.6, rise: 12.5 };
 // The moves that own his whole body. speed: what it moves at; push: for how long; end: what is left at the end; next: earliest follow-up once it landed.
 export const STRIKES = {
   sweep: { state: 'sweep', move: 'sweepKick', brawl: 'sweep', dur: 0.44, active: [0.07, 0.25], next: 0.32, range: 1.5, arcDeg: 360, height: 0.7, damage: 1, knock: 3, launch: 5, trip: true, drift: 1.2, stop: 0.07, pitch: 0.95, heavy: true },
@@ -123,6 +125,10 @@ export const STRIKES = {
   // (slowly at first), but not attack, spin, dive or roll (_recover in fight.js), while the fist swings out and comes down
   whirl: { state: 'whirl', move: 'spinPunch', brawl: 'whirl', dur: 0.42, active: [0.16, 0.27], next: 0.42, rest: 0.32, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, launch: 6, step: 5, drift: 2, stop: 0.1, pitch: 0.8, heavy: true },
   airwhirl: { state: 'airwhirl', move: 'spinPunch', brawl: 'whirl', dur: 0.42, rest: 0.32, active: [0.05, 0.3], next: 0.42, range: 1.5, arcDeg: 360, height: 1.7, below: 1.0, damage: 2, knock: 14, launch: 6, air: true, stop: 0.08, pitch: 0.9, heavy: true },
+  // charged (CHARGE): the button held after its blow, then let go. One sends a foe away, one takes the whole crowd round, one goes up with him
+  bigpunch: { state: 'bigpunch', move: 'bigPunch', brawl: 'smash', dur: 0.5, active: [0.04, 0.2], next: 0.42, range: 1.7, arcDeg: 90, height: 1.7, damage: 3, knock: 26, launch: 5, speed: 10, push: 0.12, end: 0, turn: 0.5, stop: 0.13, pitch: 0.7, heavy: true },
+  tornado: { state: 'tornado', move: 'tornado', brawl: 'twister', dur: 1.2, active: [0.03, 1.1], every: 0.24, next: 1.2, rest: 0.4, range: 1.75, arcDeg: 360, height: 1.9, damage: 1, knock: 2, launch: 7, stun: 0.6, drift: 6.5, stop: 0.04, pitch: 0.75, heavy: true },
+  skykick: { state: 'skykick', move: 'bigKick', brawl: 'sky', dur: 0.42, active: [0.03, 0.2], next: 0.42, range: 1.55, arcDeg: 130, height: 2.1, below: 0.9, damage: 2, knock: 1, launch: 17, stun: 1.2, air: true, stop: 0.1, pitch: 0.85, heavy: true },
 };
 
 // The combos: what the next press makes of the presses before it. R = attack, S = crouch + attack; a combo always starts with R.

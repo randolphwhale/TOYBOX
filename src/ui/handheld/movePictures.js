@@ -10,7 +10,7 @@ import { C, fill, rr, disc, poly, star } from './style.js';
 export const PIC = 34, RED = C.red, DARK = C.ink, JUST_KEYS = new Set(['punchCombo']);
 export const MOVE_KEYS = {
   jump: '{jump}', doubleJump: '{jump}+{jump}', tripleJump: '{jump}+{jump}+{jump}', longJump: '{crouch}+{jump}', flips: '{crouch}+{jump}', rollJump: '{jump}', twirl: '{spin}+{jump}', poundJump: '{jump}',
-  run: '{up}+{up}', roll: '{crouch}+{action}', airJump: '{jump}', airSpin: '{spin}', dive: '{action}', groundPound: '{crouch}', punch: '{attack}', slap: '{tiptoe}+{spin}', punchCombo: '{attack}+{attack}+{attack}', airPunch: '{attack}',
+  run: '{up}+{up}', roll: '{crouch}+{action}', airJump: '{jump}', airSpin: '{spin}', dive: '{action}', groundPound: '{crouch}', punch: '{attack}', slap: '{tiptoe}+{spin}', bigPunch: '{attack}', tornado: '{spin} {attack}', bigKick: '{crouch}+{attack}', punchCombo: '{attack}+{attack}+{attack}', airPunch: '{attack}',
   standKick: '{attack}+{crouch}+{attack}', burstKick: '{attack}+{attack}+{crouch}+{attack}', downPunch: '{attack}+{crouch}+{attack}+{attack}', flipKick: '{attack}+{crouch}+{attack}+{crouch}+{attack}',
   sweepKick: '{crouch}+{attack}', slideKick: '{crouch}+{attack}', runPunch: '{attack}', spinPunch: '{spin} {attack}', flyKick: '{action} {attack}', backKick: '{crouch}+{jump}+{attack}', runStop: '', grabFoe: '{action}',
   spin: '{spin}', weaponSpin: '{spin}', wallKick: '{jump}', ledgeGrab: '', climb: '', climbLeap: '{climb:jump}', swimDash: '{swim:spin}', waterJump: '{swim:jump}',
@@ -50,6 +50,9 @@ const DRAW = {
   dive(g) { ground(g); go(g, [2, 5], [17, 3], [29, 25]); },
   groundPound(g) { ground(g); go(g, [17, 1], [17, 8], [17, 25], { w: 6, head: 9 }); speed(g, [5, 24, 2, 18], [29, 24, 32, 18]); },
   punch(g) { hit(g, 28, 17, 7.5); glove(g, 13, 17); }, airPunch(g) { ground(g); hit(g, 27.5, 12, 6.5); boot(g, 10, 13, KICK, 0.95); }, // a kick in the air
+  bigPunch(g) { g.save(); g.translate(19, 18); g.scale(1.25, 1.25); glove(g, 0, 0); g.restore(); line(g, 3.2, RED, (q) => q.arc(17, 17, 14.5, 2.5, 4.75)); fill(g, RED, poly([24.5, 3.5], [15.5, -2], [16, 8])); }, // a big fist, wound up
+  tornado(g) { line(g, 3.6, RED, (q) => { q.ellipse(17, 6, 14, 4, 0, 0.35, Math.PI * 2.2); }); line(g, 3.4, DARK, (q) => { q.ellipse(17, 14.5, 9.5, 3.2, 0, 0.1, Math.PI * 1.25); }); line(g, 3.4, RED, (q) => { q.ellipse(17.5, 21.5, 6, 2.4, 0, 0, Math.PI * 1.2); }); line(g, 3.4, DARK, (q) => { q.moveTo(20, 27); q.quadraticCurveTo(17, 30, 15.5, 31.5); }); },
+  bigKick(g) { ground(g); boot(g, 11, 17, -0.9, 0.9); go(g, [27, 26], [27, 15], [27, 2], { w: 5, head: 8 }); },
   slap(g) { g.save(); g.translate(12.5, 21); g.rotate(-0.25); fill(g, DARK, rr(-7, -4, 13, 13, 5)); for (const [x, h] of [[-7, 10], [-3.4, 13], [0.2, 13], [3.8, 10.5]]) fill(g, DARK, rr(x, -4 - h + 4, 2.9, h + 2, 1.4)); fill(g, DARK, rr(4.5, 0, 7.5, 3.6, 1.8)); g.restore(); line(g, 3.2, RED, (q) => { q.arc(15, 17, 13, -0.95, 0.1); }); fill(g, RED, poly([22, 16.5], [33, 15], [28.5, 25])); }, // an open hand from the side
   standKick(g) { hit(g, 27, 17, 7.5); boot(g, 9, 18, KICK, 1.1); },
   burstKick(g) { go(g, [2, 17], [12, 17], [32, 17], { w: 6, head: 9 }); foe(g, 9, 6, 4.5); foe(g, 22, 4.5, 4); foe(g, 9, 28, 4.5); foe(g, 22, 29.5, 4); },
