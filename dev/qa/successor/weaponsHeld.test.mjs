@@ -1,5 +1,5 @@
 // The remade weapons on both heroes, in the real World: nothing of a leg shows through the clothes when he turns side-on to shoot, he
-// comes upright to shoot or strike in water, first person draws the moving parts, and the colours a maker picked go wherever the weapon goes.
+// comes upright to shoot or strike in water, hangs on the grappling hook's rope without a somersault, climbs with both hands, first person draws the moving parts, and the colours a maker picked go wherever the weapon goes.
 //   node dev/qa/successor/weaponsHeld.test.mjs
 import * as THREE from 'three';
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
@@ -28,6 +28,16 @@ for (const who of ['lad', 'lass']) {
   si.move.z = 1; tick(80); ok('swimming, he lies in the water', p.state === 'swim' && lean() > 0.8, lean().toFixed(2));
   for (const id of ['bow', 'boardwalk_shotgun']) { eq.reset(); eq.give(id); tick(5); const keep = m.aimPose; m.aimPose(true); m.aimPose = () => {}; tick(40); ok(`${id}: he comes upright to aim in the water`, p.state === 'swim' && Math.abs(lean()) < 0.25, lean().toFixed(2)); m.aimPose = keep; m.aimPose(false); eq.reset(); tick(60); }
   ok('and lies down to swim on', lean() > 0.8, lean().toFixed(2)); w.dispose();
+}
+{
+  const { w, p, si, tick, eq } = await play('lad', [ground, part('ladder', [0, 0, 1.2], [1, 2, 1]), part('block', [0, 0, 2.2], [1, 6, 1])]), m = p.model;
+  eq.give('squeaky_mallet'); tick(10); ok('the mallet is in his hand', m.held.visible); si.move.z = 1; tick(50);
+  ok('on a ladder it is put away, and both hands are on the rungs', p.state === 'ladder' && !m.held.visible && m.lad.hands.every((h) => h.on), p.state); w.dispose();
+}
+{
+  const { w, p, tick, eq } = await play('lad', [ground]), m = p.model; eq.give('grappling_hook'); tick(10); p.pos.y = 3; p.setState('launched'); p.controlLock = 1; let turned = 0;
+  const at = new V3(0, 8, 20); p.loadout.grapple = { point: at }; p.loadout._grappleStep = () => {}; for (let i = 0; i < 25; i++) { p.setState('launched'); p.vel.set(0, 2, 6); w.update(1 / 60); p.loadout.frame(1 / 60); if (i > 8) turned = Math.max(turned, Math.abs(m.flipG.rotation.x)); }
+  ok('pulled along by the hook he does not turn over', m.weaponLive.grapple && turned < 0.4, turned.toFixed(2)); w.dispose();
 }
 {
   const { w, p, tick, eq } = await play('lad', [ground]), fp = new FirstPerson(w), cam = new THREE.PerspectiveCamera(60, 1.6, 0.05, 100);

@@ -43,6 +43,7 @@ const N = ['L', 'R'], SG = [-1, 1];
 const _v = new V3(), _w = new V3(), _a = new V3(), _b = new V3(), _pole = new V3(), _q = new Q(), _q2 = new Q(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _e = new THREE.Euler(), _s = new V3();
 const _l = [0, 0], _l2 = [0, 0], RES = { q: new Q(), bend: 0, stretch: 1 };
 const ON_SOLES = new Set(['idle', 'land', 'getup', 'run', 'skid', 'crouch', 'jump', 'walljump', 'bounce', 'airjump', 'jump2', 'jump3', 'rollout', 'poundjump', 'backflip', 'sideflip', 'longjump', 'spin', 'airspin', 'twirl', 'tiptoe', 'slopeslide', 'hurt', 'bonk', 'fall', 'polePerch']); // the thick soles of the Zoom Boots raise him by LIFT; on his seat, his belly, a hold or a mount they do not
+const CLIMBS = new Set(['ladder', 'net', 'pole', 'bars', 'rope', 'ledge', 'climb', 'climbUp']); // both hands are on what he climbs
 const FLIPS = new Set(['roll', 'jump3', 'rollout', 'launched', 'pound', 'poundjump']);
 
 class Contact {
@@ -223,7 +224,10 @@ export class LadAnim {
         if (m.powerWear?.cape?.on) { T.flipX = 0.86; T.headX = -0.5; this.arms(-0.05, 1.7 + f, 0.05); this.leg(0, 0.1 + f, 0.25, 0.07, 0.7); this.leg(1, 0.24 - f, 0.35, 0.07, 0.7); } break; } // the Gilded Cape is his wing: it runs along both arms into his fists, over his feet
       case 'hurt': { const f = Math.sin(t * 26) * 0.25; T.torsoX = -0.4; T.headX = -0.3; T.flipX = -0.3; this.arm(0, -1.6 + f, 1.0, 0.7); this.arm(1, -1.6 - f, 1.0, 0.7); this.leg(0, -1.1 - f * 0.6, 0.5, 0.25, -0.4); this.leg(1, -0.7 + f * 0.6, 0.6, 0.25, -0.3); T.mouth = 1; T.capeX = 0.9; break; }
       case 'bonk': { const k = bump(s / 0.45); T.torsoX = -0.35; T.headX = -0.45 * k; T.headZ = Math.sin(t * 22) * 0.12; this.arms(-1.3, 1.1, 0.6); this.leg(0, -0.9, 0.5, 0.2, -0.3); this.leg(1, -0.6, 0.6, 0.2, -0.3); T.mouth = 1; T.capeX = 0.9; m.direct = { flipX: -0.75 * k }; break; }
-      case 'launched': this.ball(T, 1); m.direct = { flipX: (s * 13) % TAU }; break;
+      case 'launched': {
+        if (m.held && m.weaponLive?.grapple) { this.towed = s; const f = Math.sin(t * 11) * 0.12; T.torsoX = 0.2; T.capeX = 1.1; T.mouth = 0.6; this.arm(0, 0.5, 0.75 + f, 0.3); this.leg(0, 0.28 + f, 0.25, 0.1, 0.8); this.leg(1, 0.12 - f, 0.38, 0.1, 0.8); break; } // on the grappling hook's rope: arm out ahead, legs streaming behind
+        if (s < (this.towed || 0)) this.towed = 0; this.ball(T, 1); m.direct = { flipX: ((s - (this.towed || 0)) * 13) % TAU }; break;
+      }
       case 'swim': this.swim(dt, p, sp, T, t); break;
       case 'held': { const f = Math.sin(t * 9); this.arm(0, -1.9 + f * 0.25, 1.0, 0.7); this.arm(1, -1.9 - f * 0.25, 1.0, 0.7); this.leg(0, -0.35 + f * 0.55, 0.6, 0.12, 0.3); this.leg(1, -0.35 - f * 0.55, 0.6, 0.12, 0.3); T.headX = -0.2; T.headZ = f * 0.06; T.mouth = 0.8; T.capeX = 0.9; break; }
       case 'mounted': this.mounted(p, T, t, sp); break;
@@ -588,7 +592,7 @@ export class LadAnim {
     if (st === 'glide' && m.backRec?.tool === 'glider') { this.arm(1, -2.7, 0.5, 0.15); this.arm(0, -2.3, 0.6, 0.4); T.flipX = 0.45; T.headX = -0.35; }
     if (p.suit) { const keep = {}; for (const n of ['L', 'R']) for (const q of ['arm', 'leg']) keep[q + n] = T[q + n + 'X'] + T[q + n + 'Z'] * 7; m.suitMode(T, p); for (const [j, n] of N.entries()) { if (keep['arm' + n] !== T['arm' + n + 'X'] + T['arm' + n + 'Z'] * 7) this.hands[j].on = false; if (keep['leg' + n] !== T['leg' + n + 'X'] + T['leg' + n + 'Z'] * 7) this.feet[j].on = false; } }
     const busy = p.climb?.turn || st === 'climbUp' || st === 'climb' || st === 'ledge';
-    if (!busy) this.gear(dt, p, T, st);
+    if (busy) { m.stowed = !!m.held && !m.swingA; this.stance.restore(m); this.stance.w = 0; } else this.gear(dt, p, T, st);
     if (this.punch) this.punchLayer(dt, p, sp, T, st, busy);
   }
   gear(dt, p, T, st) {
@@ -597,7 +601,8 @@ export class LadAnim {
     if (m.carryMode) { for (const j of hangsFrom(p.mounted) ? [1] : [0, 1]) { this.hand(j, 0.4, 0.75, 0.5, { tag: 'carry', fast: true, dir: _a.set(0, 0, 1) }); this.hands[j].pole.set(SG[j], -0.55, -0.35); } this.load.pose(dt, p, T, this.feet, st); }
     if (m.kickT > 0) { const f = 1 - m.kickT / 0.25, k = bump(f); this.feet[1].on = false; this.leg(1, lerp(0.7, -1.35, smooth(f * 2)) * (f < 0.5 ? 1 : k), 0.9 * (1 - smooth(f * 2.2)) + 0.1, 0.02, -0.2); this.foot(0, 0.12, 0); T.torsoX -= 0.22 * k; T.torsoY -= 0.3 * k; this.arm(0, -0.8 * k, 0.8, 0.5); this.arm(1, 0.5 * k, 0.8, 0.5); }
     if (m.castT > 0) { const f = 1 - m.castT / 0.4, k = smooth(f * 5) * (1 - smooth((f - 0.6) / 0.4)); for (const j of [0, 1]) this.hand(j, 0.16, 0.98, 0.62, { tag: 'cast', k, dir: _a.set(0, 0.75, 0.6), palm: _b.set(0, 0, 1) }); T.torsoX += 0.14 * k; T.headX -= 0.1 * k; T.mouth = Math.max(T.mouth, 0.5 * k); }
-    if (!held || m.carryMode) { if (held) m.grip.rotation.x = gripX; return; }
+    m.stowed = !!held && CLIMBS.has(st) && !m.swingA && !m.aimOn && !m.drawOn && !(m.recoilT > 0); if (m.stowed) this.stance.w = 0; // climbing takes both hands: it is put away
+    if (!held || m.carryMode || m.stowed) { if (held) m.grip.rotation.x = gripX; return; }
     const rec = m.heldRec, sw = m.swingA, aimish = m.aimOn || m.drawOn || m.recoilT > 0, ranged = rec.kind === 'ranged' || rec.tool === 'grapple' || rec.tool === 'lasso', spinning = st === 'spin' || st === 'airspin' || st === 'twirl';
     if (sw) {
       const u = sw.t / sw.dur, a0 = (sw.active?.[0] ?? 0.08) / sw.dur, a1 = (sw.active?.[1] ?? 0.2) / sw.dur, w = smooth(u / Math.max(0.01, a0)), k = smooth((u - a0) / Math.max(0.01, a1 - a0)), b = 1 - smooth((u - a1) / Math.max(0.01, 1 - a1)), hv = sw.heavy ? 1.25 : 1;
