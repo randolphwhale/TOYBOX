@@ -22,6 +22,7 @@ import { lastFoe } from '../../systems/brawl.js';
 
 const _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const TOGETHER = 16; // steps (1/120 s) between the two buttons that still count as pressed together, the freeze of a hit included
+const MEETS = new Set(['runpunch', 'standkick']); // strikes that a foe can run into (_meetsFist)
 const RUN_OF_HITS = 1.3; // seconds without a hit before the rising notes start again
 
 export const FightMixin = {
@@ -137,8 +138,9 @@ export const FightMixin = {
     if (air) this._lift(foe, d, t);
     else { // lean in: at least this much speed along the punch, never past what the hero already had
       const w = this._w, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), along = this.vel.x * fx + this.vel.z * fz;
-      const gap = foe?.pos ? Math.hypot(foe.pos.x - this.pos.x, foe.pos.z - this.pos.z) - (foe.body?.radius ?? 0.4) * 0.7 - d.range * 0.8 * this.scale : 0;
-      const step = gap > 0 ? Math.max(d.step, Math.min(6.5, Math.sqrt(2 * t.groundDecel * gap))) : d.step; // a foe just out of reach: step in
+      const gap = foe?.pos ? Math.hypot(foe.pos.x - this.pos.x, foe.pos.z - this.pos.z) - (foe.body?.radius ?? 0.4) * 0.7 - d.near * this.scale : 0;
+      const v = foe?.body?.vel, comes = v ? -(v.x * fx + v.z * fz) : 0; // one that runs at him comes by itself: he stands his ground
+      const step = comes > 1.5 ? 0 : gap > 0 ? Math.max(d.step, Math.min(6.5, Math.sqrt(2 * t.groundDecel * gap))) : d.step; // a foe just out of reach: step in
       // a step the punch gave him stops at a ledge the way tiptoe does (_edgeGuard); speed the player brought himself does not
       this._lunge = along < step || !!this._lunge && !w.mag && this.hSpeed > 0.3;
       if (along < step) { this.vel.x += fx * (step - along); this.vel.z += fz * (step - along); }
@@ -172,6 +174,8 @@ export const FightMixin = {
     if (this._punchWait > 0) this._punchWait -= dt;
     if (!PUNCH_KEEP.has(this.state) && this.state !== P.from) { this._endPunch(); return; }
     if (P.t >= P.active[0] && P.t <= P.active[1] + dt) this._blow(P, t);
+    this._missBeat(P, dt, t);
+    if (P.rest > 0) { P.rest -= dt; P.t -= dt; return; }
     if (this._whirlWait > 0 && P.t > P.active[1]) { this._whirlWait = this._spinWait = 0; this._endPunch(); this._trySpinPunch(input, t); return; }
     if (this._spinWait > 0 && P.t > P.active[1]) return;
     const next = P.kick ? (P.landed ? P.def.next : P.dur) : P.def.next; // a kick that lands can be followed at once
@@ -208,6 +212,7 @@ export const FightMixin = {
   _strikeTick(dt, input, t) {
     const S = this.strike, d = S.def; S.t += dt;
     if (S.t >= S.active[0] && S.t <= S.active[1] + dt) this._blow(S, t);
+    this._missBeat(S, dt, t);
     if (S.t < S.dur && !(S.t >= (S.landed ? d.next : S.dur) && (this._punchWait > 0 || this._whirlWait > 0))) return true;
     const again = this._punchWait > 0, whirl = this._whirlWait > 0; this._endStrike();
     if (this.grounded) this.setState(input.crouch?.held || this._forcedLow ? 'crouch' : this.hSpeed > 0.3 ? 'run' : 'idle'); else this.setState('fall');
@@ -232,6 +237,13 @@ export const FightMixin = {
       else this._accelH(dt, w, d.drift ?? 1.2, 30, t.groundDecel, t.groundGrip, t.skidAccel);
     }
     this._strikeTick(dt, input, t);
+  },
+
+  // A blow that lands freezes him for a moment, and his combo's clock with it. One that misses takes the same moment off the clock, so the
+  // rhythm is the same against the air as against a foe.
+  _missBeat(P, dt, t) {
+    if (P.landed || P.kick || P.missed || P.t <= P.active[1] + dt) return;
+    P.missed = true; const stop = P.def.stop ?? (P.def.heavy ? 0.07 : t.punchHitstop); this._beat -= stop; if (P === this.punch) P.rest = stop;
   },
 
   // ---------- the hit itself ----------
@@ -262,6 +274,13 @@ export const FightMixin = {
     if (foe) { this._hitRun = Math.min(9, (this._hitRun || 0) + 1); this._hitRunT = RUN_OF_HITS; }
     this._audio('kick', { pitch: (heavy ? 0.85 : 1.05) + 0.075 * (this._hitRun || 1), volume: heavy ? 0.9 : 0.65 });
     if (heavy) this._audio('thump', { pitch: end ? 0.85 : 1, volume: end ? 1 : 0.8 });
+  },
+  // A foe runs into him while he punches at it: the blow lands there and then, and if that stops the foe it does no harm. So pressing a
+  // little late still works. What a punch does not stop (bosses, heavy foes) and what is thrown at him still hurts.
+  _meetsFist(foe, t) {
+    const P = this.strike || this.punch; if (!P || !foe?.isActor || P.t > P.active[1] || !(P === this.punch && !P.kick || MEETS.has(P.name))) return false;
+    if (!P.hits.has(foe)) this._blow(P, t);
+    return P.hits.has(foe) && !!(foe.dead || foe.dying || foe.alive === false || foe._brawl);
   },
   // A kick that lands holds him up for a moment, so that he can kick again. After the third he drops.
   _kickLands(P, foe, t) {

@@ -7,7 +7,7 @@
 //   suit: true ('suit_<id>'), one at a time; events suitGained / suitLost / suitAction. Hero signature moves (player/heromoves.js):
 //   heroMove = hero id (set by systems/heroes.js; null = Lad, unchanged); event heroMove {hero, move}. Suit HUD chip: player/suithud.js.
 // - hit objects passed to entity.onHit(hit) from the player: {kind, from: player, dir: Vector3, pos: Vector3, big: bool}
-//   kinds used: 'pound' (shockwave r 2.2 + the collider directly below), 'dive' (actors in front while diving/sliding),
+//   kinds used: 'pound' (what he lands on, poundable things within 2.2 m; foes close by are only rocked back), 'dive' (actors in front while diving/sliding),
 //   'head' (collider bonked from below while rising), 'crush' (additionally sent to bonked `brick` parts while grown).
 // - Mountables: entity.mountable, seatOffset [x,y,z] (default [0,0.5,0]), drive(input, dt, ctx), onMount/onDismount(player).
 //   Optional entity.hidePlayer (hide model while mounted, e.g. cannon) and entity.usesJump (jump is forwarded to drive()
@@ -61,6 +61,7 @@ import { PlayerModel } from './PlayerModel.js';
 import { Loadout } from '../systems/loadout.js';
 import { crushPlayer } from '../systems/hazards.js';
 import { T0, derive } from './player/tuning.js';
+import { rockBack } from '../systems/brawl.js';
 import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, runBoostOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
 import { RUN_AIR, PUNCH_KEEP, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
 import { MovesMixin } from './player/moves.js';
@@ -384,7 +385,7 @@ export class PlayerController {
       const local=opts.from?{...opts,from:toVec(opts.from).applyQuaternion(this.gravityFrame.inv)}:opts;
       return field.run(this,()=>this.hurt(n,local));
     }
-    if (this.dead || this.invincible || this.iframes > 0 || this.strike?.def.ghost) return false;
+    if (this.dead || this.invincible || this.iframes > 0 || this.strike?.def.ghost || this._meetsFist(opts.attacker, this._t)) return false;
     if (this.mounted?.protectsPlayer) { try { this.mounted.onRiderHurt?.(n, opts); } catch (e) { console.error(e); } return false; }
     try { if (this.loadout?.blocksHit?.(opts)) { this.iframes = 0.35; return false; } } catch (e) {}
     // W3-10: hero signature moves (Brightshield) and suits may turn a hit away ('immune'), count it without losing the suit
@@ -1714,7 +1715,7 @@ export class PlayerController {
     this._audio('pound');
     this._shake(0.45 * this.scale, 260);
     this._dust(14, 4);
-    this._burst('ring', this.pos, { count: 1, size: t.poundRadius * this.scale });
+    this._burst('ring', this.pos, { count: 1, size: (t.poundHurts ? t.poundRadius : t.poundShove) * this.scale / 1.5 }); // a ring ends 1.5 times its size: exactly as far as the blow is felt
     this.model?.squash?.(0.65);
     const hit = new Set();
     const hitObj = (dir) => ({ kind: 'pound', from: this, dir, pos: this.pos.clone(), big: this.scale > 1.2 });
@@ -1726,8 +1727,10 @@ export class PlayerController {
       if (hit.has(e) || typeof e.onHit !== 'function') continue;
       if (!e.isActor && !e.poundable || e === gOwner?.ride) continue; // a ride bounces the pound back (bouncy.js)
       if (Math.abs((e.pos?.y ?? this.pos.y) - this.pos.y) > 2.5 * this.scale) continue;
-      const d = new THREE.Vector3((e.pos?.x ?? 0) - this.pos.x, 0, (e.pos?.z ?? 0) - this.pos.z); if (d.lengthSq() > 1e-6) d.normalize(); d.y = 0.5;
+      const d = new THREE.Vector3((e.pos?.x ?? 0) - this.pos.x, 0, (e.pos?.z ?? 0) - this.pos.z), gap = d.length() - (e.body?.radius ?? 0.4); if (d.lengthSq() > 1e-6) d.normalize();
       hit.add(e);
+      if (e.isEnemy && !e.hidden && !t.poundHurts && gap > (this.radius ?? 0.4) + 0.08) { if (gap <= t.poundShove * this.scale) rockBack(e, d); continue; } // beside him, not under him
+      d.y = 0.5;
       try { e.onHit(hitObj(d), this.ctx); } catch (err) { console.error(err); }
     }
   }

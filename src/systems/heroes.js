@@ -36,7 +36,7 @@ export const PASSIVES = {
   wallgrip: { label: 'Vine Grip', text: 'Slower wall slides, springier wall jumps', tune: (t) => { t.wallSlideCap *= 0.55; t.wallJumpVy *= 1.06; } },
   sprint: { label: 'Neon Stride', text: 'Run 6% faster', tune: (t) => { t.runSpeed *= 1.06; } },
   bounce: { label: 'Bounce Back', text: 'Stomp bounces 20% higher', tune: (t) => { t.stompBounce *= 1.2; t.stompBounceHeld *= 1.12; } },
-  slam: { label: 'Rolling-Pin Slam', text: 'Ground pound shockwave 50% wider', tune: (t) => { t.poundRadius *= 1.5; } },
+  slam: { label: 'Rolling-Pin Slam', text: 'Ground pound shockwave 50% wider', tune: (t) => { t.poundRadius *= 1.5; t.poundHurts = 1; } },
   icegrip: { label: 'Snow Treads', text: 'Sure-footed on ice', tune: (t) => { t.iceAccel *= 2; t.iceDecel *= 2; t.iceGrip *= 2.5; } },
   floaty: { label: 'Paper Light', text: 'Fall 10% slower', tune: (t) => { t.gravityDown *= 0.9; t.terminal *= 0.9; } },
   mana: { label: 'Sun Battery', text: 'Mana refills 60% faster', regenMul: 1.6 },

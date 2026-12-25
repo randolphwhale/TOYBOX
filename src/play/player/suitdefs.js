@@ -282,7 +282,7 @@ defineSuit({
   course: 'Seabed walks under current lanes; wind tunnels',
   tune(t, p) {
     for (const k of ['jumpVel', 'jump2Vel', 'jump3Vel', 'backflipVy', 'sideflipVy', 'poundJumpVel', 'jumpCut']) t[k] *= 0.84;
-    t.noExt = true; t.knockH *= 0.25; t.knockV *= 0.5; t.poundRadius *= 1.6; t.poundVel *= 1.3;
+    t.noExt = true; t.knockH *= 0.25; t.knockV *= 0.5; t.poundRadius *= 1.6; t.poundHurts = 1; t.poundVel *= 1.3;
     if (p.suit?.data.slam) t.poundHang = 0.06;
   },
   hold(p, dt, input) {

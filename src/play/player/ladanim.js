@@ -602,7 +602,7 @@ export class LadAnim {
     m.grip.rotation.x += (gripX + (m.cur.elbR || 0) - m.grip.rotation.x) * (sw ? 1 : Math.min(1, dt * 14));
   }
   // Unarmed combo. n: 1 = left straight, 2 = right straight, 3 = left upper hook (rises from his knee to his hat). The fist is out from active[0] to active[1].
-  startPunch({ n = 1, hand = n === 2 ? 2 : 1, kick = false, range = 1, dur = n === 3 ? 0.36 : 0.24, active = n === 3 ? [0.1, 0.2] : [0.06, 0.13], heavy = n === 3 } = {}) { this.punch = { n, hand, kick, range, dur, a0: active[0], a1: active[1], heavy, t: 0 }; }
+  startPunch({ n = 1, hand = n === 2 ? 2 : 1, kick = false, range = 1, dur = n === 3 ? 0.36 : 0.26, active = n === 3 ? [0.1, 0.2] : [0.035, 0.16], heavy = n === 3 } = {}) { this.punch = { n, hand, kick, range, dur, a0: active[0], a1: active[1], heavy, t: 0 }; }
   punchLayer(dt, p, sp, T, st, busy) {
     const P = this.punch; P.t += dt; if (P.t >= P.dur + 0.1 || busy || st === 'spin' || st === 'airspin' || this.m.swingA) { this.punch = null; return; }
     if (P.kick) return this.kickLayer(P, p, T);
@@ -613,7 +613,7 @@ export class LadAnim {
     const pole = _pole.set(g, hook ? -0.6 : -0.3, -0.4);
     if (!hook) { // straight: hip, shoulder and the whole body go with the fist
       T.torsoY = lerp(0.6 * g, -0.75 * g, k) * end; T.bodyX -= 0.05 * g * k; T.torsoZ += 0.1 * g * k;
-      this.hand(j, lerp(0.46, 0.52, k), lerp(0.8, 0.7, k), lerp(0.0, 0.8, k), { tag: 'jab', fast: true, k: end, dir: _a.set(0, 0.02, 1), palm: _b.set(-g * 0.4, -1, 0), pole });
+      this.hand(j, lerp(0.46, 0.5, k), lerp(0.8, 0.72, k), lerp(0.0, 1.14, k), { tag: 'jab', fast: true, max: 1.95, k: end, dir: _a.set(0, 0.02, 1), palm: _b.set(-g * 0.4, -1, 0), pole });
     } else { // upper hook: he drops and coils, then the fist swings up from beside his knee to above his hat brim, lifting him onto his toes
       const u = sat(P.t / P.a1), coil = bump(u / 0.62), w = smooth((u - 0.28) / 0.62), up = w * (1 - back), a = lerp(2.0, 0.5, w), R = lerp(0.56, 0.76, bump(w * 0.8)); this.hookA = a * g;
       T.torsoY = lerp(1.0 * coil, -0.8, w) * g * (1 - back) * end; T.torsoX += 0.3 * coil * (1 - w) - 0.34 * up; T.torsoZ += 0.22 * g * coil * (1 - w) + 0.16 * g * up; T.bodyX += 0.05 * g * up;
@@ -621,8 +621,8 @@ export class LadAnim {
       const y = lerp(0.42, 1.5, w); this.hand(j, lerp(Math.sin(a) * R, 0.34, back), lerp(y, 0.85, back), lerp(Math.cos(a) * R, 0.3, back), { tag: 'hook', fast: true, k: end, dir: _a.set(-g * 0.25 * w, lerp(-0.4, 1, w), lerp(0.7, 0.35, w)), palm: _b.set(-g, 0, -0.5), pole });
     }
     this.hand(q, 0.1, 0.9, 0.36, { tag: 'guard', k: end * 0.9, dir: _a.set(0.2 * g, 0.9, 0.4), palm: _b.set(g, 0, 0) }); T.headY = -T.torsoY * 0.85; T.headX = -T.torsoX * 0.5 - (hook ? 0.12 * k : 0);
-    T['fist' + N[j]] = (hook ? 0.65 : 0.55) * k; m_direct(this.m, 'torsoY', T.torsoY, k > 0.05); if (hook) m_direct(this.m, 'bodyY', T.bodyY, k > 0.05); // the snap must not be eased away
-    if (p.grounded && sp < 2.5 && st !== 'crouch' && st !== 'tiptoe') { const f = end * (0.4 + 0.6 * out); this.foot(j, 0.17, (hook ? 0.17 : 0.2) * f, { yaw: hook ? -0.35 * k : 0.05, pitch: hook ? 0.6 * k : 0, tag: 'fight' }); this.foot(q, 0.19, -0.16 * f, { yaw: 0.45, pitch: (hook ? 0.35 + 0.25 * k : 0.35) * f, tag: 'fight' }); T.bodyZ += 0.09 * k; if (!hook) T.bodyY -= 0.05 * f; }
+    T['fist' + N[j]] = (hook ? 0.65 : 0.8) * k; m_direct(this.m, 'torsoY', T.torsoY, k > 0.05); if (hook) m_direct(this.m, 'bodyY', T.bodyY, k > 0.05); // the snap must not be eased away
+    if (p.grounded && sp < 2.5 && st !== 'crouch' && st !== 'tiptoe') { const f = end * (0.4 + 0.6 * out); this.foot(j, 0.17, (hook ? 0.17 : 0.2) * f, { yaw: hook ? -0.35 * k : 0.05, pitch: hook ? 0.6 * k : 0, tag: 'fight' }); this.foot(q, 0.19, -0.16 * f, { yaw: 0.45, pitch: (hook ? 0.35 + 0.25 * k : 0.35) * f, tag: 'fight' }); T.bodyZ += (hook ? 0.09 : 0.14) * k; if (!hook) T.bodyY -= 0.05 * f; }
   }
 
   // jump kick: one boot shoots out, the other knee stays tucked, arms thrown back for balance. Right, left, then a turning one.

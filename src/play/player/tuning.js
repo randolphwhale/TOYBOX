@@ -22,7 +22,9 @@ export const T0 = {
   // buffer before landing still counts), moving faster than tripleMinSpeed (was 3 m/s; 4.5 = 53 % of run speed), not turned back
   // more than 120 deg from the last chain jump (tripleTurnDot = skidDot; level.ext.player.tripleTurn lifts that)
   tripleWindow: 0.14, tripleMinSpeed: 4.5, tripleTurnDot: -0.5,
-  poundHang: 0.18, poundVel: 34, poundLock: 0.25, poundRadius: 2.2, poundJumpVel: 18, poundJumpWindow: 0.22,
+  // A pound harms the foes he lands on. Foes with their edge within poundShove of him are only rocked back. poundRadius: what else it sets off
+  // (switches, bricks), and with poundHurts (suits and heroes that sell a shockwave) the foes in it are harmed too.
+  poundHang: 0.18, poundVel: 34, poundLock: 0.25, poundRadius: 2.2, poundShove: 1.3, poundHurts: 0, poundJumpVel: 18, poundJumpWindow: 0.22,
   longJumpVy: 10.5, longJumpFwd: 15, longJumpGravity: 30, longJumpControl: 0.3,
   longJumpMinFwd: 11,       // long jump entered at 1.5..4 m/s scales its forward speed 11..15 (no knife edge with backflip)
   longJumpChainCap: 13.5,   // a long jump within the chain window of a long / roll jump landing uses at most this forward speed
@@ -90,10 +92,11 @@ export const T0 = {
 
 // Left, right, left upper hook. Seconds from the press; reach in metres from the hero's middle (x scale); next: earliest start of the
 // following punch; step: forward speed the punch leans into on the ground. The first two are quick and light, the hook sends foes off.
+// They reach farther in front of him than the spin does all round him. near: how close he steps to a foe, so that the next blow reaches too.
 export const PUNCHES = [
-  { hand: 'L', dur: 0.24, active: [0.06, 0.13], next: 0.16, open: 0.19, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.75, pitch: 1.35 },
-  { hand: 'R', dur: 0.24, active: [0.06, 0.13], next: 0.16, open: 0.19, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.75, pitch: 1.5 },
-  { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.0, arcDeg: 130, height: 1.9, damage: 2, knock: 1.2, launch: 14, stun: 0.9, step: 5, pitch: 1.0, heavy: true },
+  { hand: 'L', dur: 0.26, active: [0.035, 0.16], next: 0.17, open: 0.19, range: 1.4, near: 0.8, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.75, pitch: 1.35 },
+  { hand: 'R', dur: 0.26, active: [0.035, 0.16], next: 0.17, open: 0.19, range: 1.4, near: 0.8, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.75, pitch: 1.5 },
+  { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.2, near: 0.8, arcDeg: 130, height: 1.9, damage: 2, knock: 1.2, launch: 14, stun: 0.9, step: 5, pitch: 1.0, heavy: true },
 ];
 
 // The jump kick, once and again while it keeps landing (fight.js). The first two carry the foe along with him, the third sends it off.

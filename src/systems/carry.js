@@ -174,7 +174,7 @@ export class Carry {
     try { list = this.ctx.world?.entitiesInRadius?.(p.pos, 1.6, (e) => e.isProp && e.kickable && !e.carriedBy && !(e._kickCd > 0) && !(e._goneT > 0)) || []; } catch (e) { list = []; }
     for (const e of list) {
       const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz);
-      if (d > (p.radius ?? 0.4) + (e.rec?.radius ?? 0.4) + 0.12 || Math.abs(e.pos.y - p.pos.y) > 1) continue;
+      if (e.kickedBy && !e.kickedBy(p) || d > (p.radius ?? 0.4) + (e.rec?.radius ?? 0.4) + 0.12 || Math.abs(e.pos.y - p.pos.y) > 1) continue;
       if ((dx * p.vel.x + dz * p.vel.z) / (d || 1) < 1.5) continue; // must be moving into it
       // kick along the run direction, nudged by the contact normal
       const vx = p.vel.x / hs + (dx / (d || 1)) * 0.5, vz = p.vel.z / hs + (dz / (d || 1)) * 0.5;

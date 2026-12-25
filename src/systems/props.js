@@ -56,10 +56,11 @@ export class PhysProp extends Actor {
   set noSeparate(v) {}
   light() { if (!this.rec.fuse || this.fuseT >= 0 || this._goneT > 0) return; this.fuseT = this.rec.fuse; try { this.ctx.audio?.play('fire', { pos: this.pos, pitch: 1.6, volume: 0.5 }); } catch (e) {} }
   wake() { this.asleep = false; this.sleepT = 0; }
-  onPickedUp(player) { this.wake(); this.light(); this._hitSet.clear(); }
+  onPickedUp(player) { this.nudged = false; this.wake(); this.light(); this._hitSet.clear(); }
   onThrown(player) { this.wake(); this.thrownT = 1.5; this._hitSet.clear(); this.lastTouch = 'player'; this.light(); }
   get gravityScale() { return (this.rec.gravityScale ?? 1) * (this.ctx.gravityScale ?? 1); }
   impulse(v, from = null) {
+    this.nudged = false;
     this.wake();
     const k = 1 / Math.max(0.2, this.mass);
     this.body.vel.x += v.x * k; this.body.vel.y += v.y * k; this.body.vel.z += v.z * k;
@@ -87,6 +88,7 @@ export class PhysProp extends Actor {
     }
     if (this.carriedBy) return; // carry system positions us
     if (this._kickCd > 0) this._kickCd -= dt;
+    if (this._hopCd > 0) this._hopCd -= dt;
     if (this.thrownT > 0) this.thrownT -= dt;
     this.think(dt, ctx);
     this._rideStep();
@@ -100,6 +102,7 @@ export class PhysProp extends Actor {
     this.physicsStep(dt, ctx);
     this._propContacts(ctx);
     const b = this.body, sp2 = b.vel.x * b.vel.x + b.vel.z * b.vel.z;
+    if (this.nudged && b.grounded && sp2 < .04) this.nudged = false;
     if ((b.grounded || this._onProp) && sp2 < .01 && Math.abs(b.vel.y)<.05 &&
         !(this.fuseT>0) && !movingSupport(b.groundCollider)) {
       this.sleepT += dt;
@@ -243,7 +246,7 @@ export class PhysProp extends Actor {
     if (cv) { b.vel.x -= cv[0]; b.vel.z -= cv[1]; }
     // bounce on landing
     if (b.grounded && !wasG && vy0 < -2.5) {
-      b.vel.y = -vy0 * this.restitution; if (b.vel.y > 1) b.grounded = false;
+      b.vel.y = -vy0 * this.restitution * (this.nudged ? 0.6 : 1); if (b.vel.y > 1) b.grounded = false;
       this._impact(-vy0, b.groundNormal, b.groundCollider);
     } else if (b.grounded && b.vel.y < 0) b.vel.y = 0;
     // walls: reflect the horizontal velocity
@@ -255,7 +258,7 @@ export class PhysProp extends Actor {
     // friction (balls roll far, boxes stop quickly)
     const gf = b.grounded ? b.groundCollider?.flags : null;
     const ice = !!(gf && gf.ice);
-    const fr = b.grounded || this._onProp ? (ice ? (this.rec.roll ? 0.4 : 0.9) : this.rec.roll ? 3 : 9) : 0.15; // ice: props slide too
+    const fr = b.grounded || this._onProp ? (ice ? (this.rec.roll ? 0.4 : 0.9) : this.nudged ? 22 : this.rec.roll ? 3 : 9) : this.nudged ? 18 : 0.15; // ice: props slide too
     const h = Math.hypot(b.vel.x, b.vel.z);
     if (h > 1e-3) { const k = Math.max(0, h - fr * dt) / h; b.vel.x *= k; b.vel.z *= k; }
     const ng = b.grounded ? b.groundCollider : null;
@@ -287,18 +290,29 @@ export class PhysProp extends Actor {
     const sp = (5 + 5 * power) / Math.sqrt(Math.max(0.2, this.mass));
     const b = this.body; b.vel.x = _v.x * sp; b.vel.z = _v.z * sp; b.vel.y = Math.max(b.vel.y, (3 + 3 * power) / Math.sqrt(this.mass)); b.grounded = false;
     this.sleepT = 0; this.asleep = false; if (from) this.lastTouch = from;
-    this._kickCd = 0.25; this._hitSet.clear(); this.thrownT = 1; this.light();
+    this.nudged = false; this._kickCd = 0.25; this._hitSet.clear(); this.thrownT = 1; this.light();
     try { this.ctx.audio?.play('kick', { pos: this.pos }); this.ctx.particles?.burst('dust', this.pos.clone(), { count: 4 }); } catch (e) {}
+  }
+  // Does he kick it by running into it? Only at a run, in a dive or slide, or in a match, where walking dribbles are the game.
+  kickedBy(player) { const m = this.ctx.match; return !!(player.isDiving || player.sprinting || m && m.ctrl?.alive !== false); }
+  // Walked into: a small hop ahead of him, and it soon lies still again, so he can walk right up and pick it up. While he keeps walking he
+  // pushes it along.
+  nudge(x, z, speed, deep) {
+    const v = this.body.vel, along = v.x * x + v.z * z, want = deep ? speed + 0.5 : speed * 0.45;
+    if (along < want) { v.x += x * (want - along); v.z += z * (want - along); }
+    if (this.body.grounded && !(this._hopCd > 0) && speed > 3) { v.y = 3.2 / Math.sqrt(Math.max(1, this.mass)); this.body.grounded = false; this._hopCd = 0.5; this.light(); try { this.ctx.audio?.play('kick', { pos: this.pos, volume: 0.4, pitch: 1.25 }); } catch (e) {} }
+    this.nudged = true; this.lastTouch = 'player';
   }
   onPlayerContact(player, contact, ctx = this.ctx) {
     if (!player || this.carriedBy || this._goneT > 0) return;
     if (this.rec.stand) return; // solid for him (play/bouncy.js): he stands on it, and pushedBy() moves it
     this.wake();
     if (contact?.kind === 'stomp') { player.bounce?.(8); this.impulse(_v.set(0, -2, 0), 'player'); return; }
-    // side: running into it kicks it (dive/slide = power kick); slow walking just nudges
+    // side: running into it kicks it (dive/slide = power kick); walking just nudges
     const hs = Math.hypot(player.vel?.x ?? 0, player.vel?.z ?? 0);
     const dx = this.pos.x - player.pos.x, dz = this.pos.z - player.pos.z;
-    if (this._kickCd <= 0 && (hs > 3 || player.isDiving)) this.kick({ x: dx, z: dz }, player.isDiving ? 1.6 : Math.min(1, hs / 8), 'player');
+    if (this.kickable && !this.kickedBy(player)) { const l = Math.hypot(dx, dz) || 1; if (!(this._kickCd > 0 || this.thrownT > 0)) this.nudge(dx / l, dz / l, hs, l < ((player.radius ?? 0.4) + this.rec.radius) * 0.75); }
+    else if (this._kickCd <= 0 && (hs > 3 || player.isDiving)) this.kick({ x: dx, z: dz }, player.isDiving ? 1.6 : Math.min(1, hs / 8), 'player');
     else { const l = Math.hypot(dx, dz) || 1; this.body.vel.x += (dx / l) * 0.4; this.body.vel.z += (dz / l) * 0.4; }
   }
   // walking into a solid prop slides it along, up to a slow walk

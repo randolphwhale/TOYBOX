@@ -76,6 +76,12 @@ export function knockDown(e, dir, speed = 4) {
   e.body.vel.set(dir.x * speed * 0.6, 4.5, dir.z * speed * 0.6); e.body.grounded = false; e.poke(-0.4); return true;
 }
 
+// Rocked back on its heels, unharmed: a ground pound that came down beside it.
+export function rockBack(e, dir) {
+  if (tough(e) || e.dying || e.dead || e.carriedBy || !e.rig || e._brawl || !e.body?.grounded) return false;
+  e.yaw = Math.atan2(-dir.x, -dir.z); enter(e, 'stun', { t: 0.45, leanV: -8 }); e.body.vel.set(dir.x * 4, 0, dir.z * 4); return true;
+}
+
 // ------------------------------------------------------------------ the last hit (EnemyBase.die): beaten, but still flying
 export function brawlDeath(e, hit) {
   if (tough(e) || !e.rig) return false;
