@@ -122,7 +122,7 @@ export class PlayerController {
     // run and punches (player/moves.js)
     this.sprinting = false; this.sprintT = 0; this.skidHard = false; this._runFade = false; this._airCap = 0; this._puffCd = 0;
     this.punch = null; this._punchN = 0; this._punchGap = 9; this._punchWait = 0; this._spinWait = 0; this._attackWait = false; this._skidRun = false;
-    this.strike = null; this._recover = this._recA = this._recS = 0; this._whirlWait = 0; this._punchLow = false; this._kicks = 0; this._kickHang = 0; this._airWhirled = false; this._hitRun = 0; this._hitRunT = 0; // player/fight.js
+    this.strike = null; this._recover = 0; this._next = null; this._whirlWait = 0; this._punchLow = false; this._kicks = 0; this._kickHang = 0; this._airWhirled = false; this._hitRun = 0; this._hitRunT = 0; // player/fight.js
     this._pivotT = 0; this._pivotX = 0; this._pivotZ = 0; this._skidT = 0;
     this.lowered = false; this._forcedLow = false; this._lastLandKind = ''; this._ljKind = ''; this._rollAir = false;
     this._wsAwayT = 0; this._gripT = 0;
@@ -694,7 +694,7 @@ export class PlayerController {
     if (input.spin && !input.oldScheme) input = this._attackView(input, t);
     if (this.loadout) { try { this.loadout.step(dt, input); } catch (e) { if (!this._loErr) { this._loErr = true; console.error('[loadout]', e); } } }
 
-    if (this._recover > 0) input = this._recoverView(dt, input, t);
+    if (this._recover > 0 || this._next || this.strike?.def.rest) input = this._recoverView(dt, input);
     if (this.attackSpent) input = this._spentView(input); // that press put something down: no punch as well
 
     if (input.respawn?.pressed && !this.dead && this.ctx.rewind?.ready && this.ctx.rewind.active && !this.ctx.game?.finished) { this.ctx.worldRef._retryAsked = true; this.ext.set(0, 0, 0); return; } // World puts the level back at the end of this frame

@@ -207,14 +207,19 @@ export const FightMixin = {
     this.model?.squash?.(name === 'runpunch' ? 0.9 : 0.94);
     this._move_(d.move, d.move);
   },
-  _endStrike() { if (this.strike) { const d = this.strike.def; if (d.rest) { this._recover = d.rest; this._recA = this._recS = this._punchWait = this._spinWait = this._whirlWait = 0; } if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
-  // Attack, spin and what they lead to are off while a spin punch swings out. A press just before the end is kept for the end.
-  _recoverView(dt, input, t) {
-    const a = input.attack, s = input.spin; this._recover -= dt; this._recA -= dt; this._recS -= dt;
-    if (a?.pressed) this._recA = t.punchBuffer; if (s?.pressed) this._recS = t.punchBuffer;
-    const over = this._recover <= 0, v = Object.create(input), k = (b, wait) => ({ pressed: over && wait > 0, held: over && !!b?.held, released: over && !!b?.released });
-    if (a) v.attack = k(a, this._recA); if (s) v.spin = k(s, this._recS);
-    if (over) this._recover = this._recA = this._recS = 0;
+  _endStrike() { if (this.strike) { const d = this.strike.def; if (d.rest) { this._recover = d.rest; this._punchWait = this._spinWait = this._whirlWait = 0; } if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
+  // A spin punch and its recovery take no attack or spin, but they remember the last one asked for (the two buttons together count as one)
+  // and do it as soon as they are over. One, so hammering the buttons doesn't go on after he lets go.
+  _recoverView(dt, input) {
+    const a = input.attack, s = input.spin, pa = !!a?.pressed, ps = !!s?.pressed;
+    let N = this._next; if (N) N.age++;
+    if (pa || ps) N = this._next = { a: pa || !!N?.a && N.age <= TOGETHER, s: ps || !!N?.s && N.age <= TOGETHER, low: !!input.crouch?.held, age: 0 };
+    if (!this.strike) this._recover -= dt;
+    if (this.state === 'hurt' || this.dead) N = this._next = null; // what he meant to do no longer fits
+    const wait = N && N.a && N.s && this._airWhirled && !this.grounded && this._recover > -0.35; // one spin punch each time he is in the air: the next starts as he lands
+    const over = !this.strike && this._recover <= 0 && !wait, v = Object.create(input), k = (b, on) => ({ pressed: over && !!on, held: over && !!b?.held, released: over && !!b?.released });
+    if (a) v.attack = k(a, N?.a); if (s) v.spin = k(s, N?.s);
+    if (over) { if (N?.low && !(N.a && N.s) && input.crouch && !input.crouch.held) v.crouch = { ...input.crouch, held: true }; this._recover = 0; this._next = null; }
     return v;
   },
   // can what he is doing now be cut short? (its hits first; a spin punch never)
