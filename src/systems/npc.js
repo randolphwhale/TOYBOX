@@ -836,7 +836,7 @@ export class NPC extends Actor {
     if (this.bubbleT > 0) { this.bubbleT -= dt; if (this.bubbleT <= 0) this.bubble = null; }
     if (this.emoteT > 0) { this.emoteT -= dt; if (this.emoteT <= 0) this.emoteKind = null; }
     if (this.visScale.y < 1) { const k = Math.min(1, dt * 8); this.visScale.x += (1 - this.visScale.x) * k; this.visScale.y += (1 - this.visScale.y) * k; this.visScale.z += (1 - this.visScale.z) * k; }
-    const p = ctx.player, b = this.body; const pd = p && !p.dead ? Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) : Infinity;
+    const p = ctx.player, b = this.body; const pd = p && !p.dead ? Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z, this.gravityFrame ? p.pos.y - this.pos.y : 0) : Infinity; // on a planet, not straight through it
     // ambient barks when the hero wanders close
     if ((this._barkCd -= dt) <= 0 && !this.talking && this.fleeT <= 0) {
       const near = pd < 7;

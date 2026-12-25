@@ -58,9 +58,19 @@ put('jump up to a planet, toward the camera', [GROUND, planet('p', 'land_acorn',
 put('jump onto a planet beside him', [GROUND, planet('p', 'gravity_planet', [0, 4, 8])], { from: [0, 1, -8], keys: 'W', jumps: [45, 75], secs: 4 }, { tilted: 1.5, hidden: .8, close: 4, jump: .8, off: .2, lead: 60 });
 put('from planet to planet', [planet('p', 'gravity_planet', [0, 0, 0]), planet('q', 'gravity_planet', [0, 0, 19])], { from: [0, 11, 0], keys: 'W', jumps: [50, 85], secs: 6 }, { tilted: .3, hidden: .1, close: 8, jump: .6, off: .1, lead: 60 });
 for (const keys of ['W', 'S', 'D']) put(`a room whose walls all pull, ${keys}`, ROOM, { from: [0, 0, 0], keys, jumps: [60, 110, 160, 220, 280, 340], secs: 8 }, { tilted: 1.1, hidden: 1.6, close: .9, jump: .9, off: .15 });
+// Bent land: up a wall, round a tunnel, through a loop from level ground to level ground, and round the edge of an arch
+const BENT = { hidden: .5, close: 4, jump: 1, off: .3, lead: 35 }; // (a rim is round by a metre or so, and he is over it in a third of a second)
+for (const keys of ['W', 'S', 'D']) {
+  const most = { ...BENT, tilted: keys === 'D' ? 1.5 : .3 }; // running along a wall that curves away beside him, the picture rolls all the while
+  put(`through a tunnel and round it, ${keys}`, [planet('p', 'land_tunnel', [0, 0, 0], [1.4, 1.4, 1.6])], { from: [0, 2.9, 0], look: Math.PI / 2, keys, secs: 8 }, most);
+  put(`up the walls of a half-pipe, ${keys}`, [planet('p', 'land_half_pipe', [0, 0, 0], [1.4, 1.4, 1.6])], { from: [0, 3.2, 0], look: Math.PI / 2, keys, secs: 8 }, most);
+  put(`over and under an arch, ${keys}`, [planet('p', 'land_arch', [0, 0, 0], [1.6, 1.6, 1.6])], { from: [0, 16.2, 0], look: Math.PI / 2, keys, secs: 8 }, most);
+}
+for (const [n, look, keys] of [['ahead', Math.PI / 2, 'W'], ['toward the camera', -Math.PI / 2, 'S']])
+  put(`through a loop, running ${n}`, [slab('a', [-26, 0, -4.6], [30, 1.66, 10]), slab('b', [36, 0, 4.6], [50, 1.66, 10]), planet('p', 'land_loop', [0, 0, 0], [1, 1, 1])], { from: [-18, 1.8, -3.65], look, keys, secs: 9 }, { ...BENT, tilted: .3, lead: 12 });
 
 for (const [name, [parts, o, most]] of Object.entries(CASES)) {
-  if (only && !name.includes(only)) continue;
+  if (only && !only.split(',').some((o) => name.includes(o))) continue;
   const r = await play(parts, o), over = Object.entries(most).filter(([k, v]) => (k === 'close' ? r[k] < v : r[k] > v)).map(([k, v]) => `${k} ${r[k].toFixed(2)}, limit ${v}`), idle = r.gravity < 80;
   if (over.length || idle) bad++;
   console.log(over.length || idle ? '  FAIL' : '  ok  ', name, over.length ? `(${over.join('; ')})` : idle ? '(gravity never turned)' : '', list ? Object.entries(r).filter(([k]) => k !== 'end').map(([k, v]) => k + ' ' + v.toFixed(2)).join(' ') : '');

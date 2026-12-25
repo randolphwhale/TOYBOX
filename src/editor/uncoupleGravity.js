@@ -1,8 +1,11 @@
-// "Uncouple gravity fields" in the editor: a button in the settings of a planet, and a command. The work is in play/uncouple.js.
+// "Uncouple gravity fields" (play/uncouple.js) and "Fit to what it surrounds" (play/fitField.js) in the editor: each a button in the
+// settings and a command.
 import { h, svg } from './dom.js';
 import { registerPropSection } from './PropsPanel.js';
 import { Batch, PatchParts, AddParts, xform } from './History.js';
 import { canUncouple, uncouple } from '../play/uncouple.js';
+import { fitField } from '../play/fitField.js';
+import { fieldPiece } from '../play/surfaceMoon.js';
 
 const TIP = 'Takes the pull out of the planet and makes it a Gravity Shape piece of its own, in the same place, with the same settings and motion. The planet stays solid and round, and no longer pulls.';
 export const canUncoupleSelection = (ed) => ed.selectedParts().some((p) => canUncouple(p, ed.def(p.type)));
@@ -17,7 +20,21 @@ export function uncoupleSelection(ed) {
   ed.ui.toast(ids.length > 1 ? `${ids.length} planets gave up their pull. Each is a Gravity Shape now.` : 'The pull is a Gravity Shape of its own now', 'good', 2600); ed.sound('stamp');
   return ids;
 }
-export const registerGravitySection = () => registerPropSection({
+const FIT = 'Moves and resizes the Gravity Shape to fit the solid pieces it overlaps, with a little room round them. It only settles the size: with "Follow the piece" the pull has the right shape already. The pieces stay as they are.';
+export const canFitSelection = (ed) => ed.selectedParts().some(fieldPiece);
+export function fitSelection(ed) {
+  const fields = ed.selectedParts().filter(fieldPiece), done = fields.map((p) => ({ p, fit: fitField(p, ed.store.parts, (t) => ed.def(t)) })).filter((x) => x.fit);
+  if (!done.length) { ed.ui.toast(fields.length ? 'It does not overlap anything solid. Move it onto the piece first.' : 'Select a Gravity Shape', 'info', 2400); return false; }
+  const patch = (p, { pos, scale, yaw, rot, shape }) => ({ pos, scale, yaw, rot, ...(shape !== (p.props?.shape || 'ball') ? { props: { ...p.props, shape } } : {}) });
+  ed.history.push(new PatchParts(done.map(({ p }) => ({ id: p.id, patch: xform(p) })), done.map(({ p, fit }) => ({ id: p.id, patch: { ...xform(p), ...patch(p, fit) } })), 'Fit to what it surrounds'));
+  const on = done[0].fit.parts; ed.ui.toast(done.length > 1 ? `Fitted ${done.length} Gravity Shapes` : `Fitted to ${on.length > 1 ? `${on.length} pieces` : ed.def(on[0].type).label}`, 'good', 2200); ed.sound('stamp');
+  return true;
+}
+const fitSection = () => registerPropSection({
+  id: 'fitfield', title: 'Fit', icon: 'group', order: 3, appliesTo: (c) => c.parts.some(fieldPiece), isOn: () => true, summary: () => 'To what it surrounds',
+  render(el, c) { el.append(h('button', { class: 'tb-act', style: { width: '100%' }, 'data-tip': 'Fit to what it surrounds', 'data-sub': FIT, onclick: () => fitSelection(c.ed) }, svg('group', 17), 'Fit to what it surrounds'), h('p', { class: 'tb-xnote' }, FIT)); },
+});
+export const registerGravitySection = () => { fitSection(); registerPropSection({
   id: 'uncouple', title: 'Planet gravity', icon: 'group', order: 3,
   appliesTo: (c) => c.parts.some((p) => canUncouple(p, c.ed.def(p.type))),
   isOn: () => true, summary: () => 'Its own pull',
@@ -25,4 +42,4 @@ export const registerGravitySection = () => registerPropSection({
     el.append(h('button', { class: 'tb-act', style: { width: '100%' }, 'data-tip': 'Uncouple gravity fields', 'data-sub': TIP, onclick: () => uncoupleSelection(c.ed) }, svg('group', 17), 'Uncouple gravity fields'),
       h('p', { class: 'tb-xnote' }, TIP));
   },
-});
+}); };

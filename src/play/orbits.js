@@ -30,21 +30,21 @@ export function sources(e){
  return out;
 }
 export function sampleOrbit(field,pos,old,out,probe){
- const p=probe?shellControls(field):field.part.props||{},shape=field._surface?.shape,reach=p.reach??10;
+ const p=probe?shellControls(field):field.part.props||{},shape=field._surface?.shape,far=p.reach??10;
  // A planet's pull hardly fades, so a long jump off a small one comes round and back instead of drifting away
  const fade=p.falloff??(shape?.2:.55);
- for(const {center,r,tileGap=0,past,lost} of (probe?[probe]:field._surface?[support(field,pos,false,old?.q||identity)]:sources(field))){
-  const normal=pos.clone().sub(center),length=normal.length(),d=Math.max(0,length-r);
+ for(const {center,r,tileGap=0,past,lost,over=0,within=0} of (probe?[probe]:field._surface?[support(field,pos,false,old?.q||identity)]:sources(field))){
+  const normal=pos.clone().sub(center),length=normal.length(),d=Math.max(0,length-r),reach=Math.max(far,within); // within: inside a loop or a tunnel
   // Leaving takes a little more distance than arriving, so that nobody flickers between two pulls at the rim of a field
   const held=shape&&old?.field===field?Math.min(1.5,reach*.15):0;
   // A flat or hollow field ends at its own edge, and is as strong everywhere inside
   const own=past!==undefined;
-  if(own?past>(held?.5:0):d>reach+held||length<1e-6)continue;
+  if(own?past>(held?.5:0):d>reach+held||length<1e-6||over>(held?.4:0))continue; // over: past the open ends of a loop
   if(lost)normal.copy(Y).applyQuaternion(old?.q||identity);else normal.divideScalar(length);
   const force=(p.strength||1)*(own?1:1-fade*smooth(d/reach));
   // A narrow retention band prevents capture events chattering at a saddle.
   const weight=force*(own?1:1-smooth(d/reach))/((d+.45)**2);
-  const score=weight*(old?.field===field&&!field._surface?.neighbors?.length?1.12:1);
+  const score=weight*(old?.field===field&&!field._surface?.neighbors?.length&&!field._surface?.joined?1.12:1);
   out.push({field,ground:probe?.ground,tight:!!probe?.ground||!!field._surface?.tight,center,r,normal,d,weight,score,force,tileGap});
  }
 }
