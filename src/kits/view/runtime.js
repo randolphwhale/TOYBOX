@@ -29,6 +29,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const damp = (a, b, tau, dt) => (tau <= 0 ? b : a + (b - a) * (1 - Math.exp(-dt / tau)));
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const HINT_PRIORITY = 20; // above maker cam volumes (<= 9) and quest side rooms (2); below setMode shots (50) and glances
+const DEEP_REACH = 2; // m of depth that do not count when he uses or picks up something in a side view
 const CLIMBISH = new Set(['ladder', 'pole', 'hang', 'rope', 'climb', 'ledge', 'net', 'bars']);
 const ASPECT = 16 / 9, TAN30 = Math.tan(30 * DEG);
 // a narrower lens than the follow camera (flatter, more '2D'); distances are given for a 60 deg lens and scaled to keep the framing
@@ -448,6 +449,12 @@ export function createView(ctx, world) {
   // Native mounts use the same left/right convention in side view. Karts,
   // custom craft, wild rides and old levels retain their own steering.
   V.rideLane = r => rideAllowed(r) && R.kind==='side' && !excursion ? R.lane : null;
+  // In a side view he can only face along his line, so what stands a little behind or in front of it is at hand as well: how far off
+  // something is (dx, dz in his own frame) for using or picking it up, the first two metres of depth not counted. Null in any other view.
+  V.sideReach = (dx,dz) => {
+    const L=R.lane;if (!L || R.kind!=='side' || excursion) return null;
+    return Math.hypot(dx*L.ax+dz*L.az, Math.max(0,Math.abs(dx*L.cx+dz*L.cz)-DEEP_REACH));
+  };
   V.rideDepthSpeed = (r,L) => depthCorrection(r,L);
   V.rideClearance = r => rideAllowed(r) && (R.kind==='side' || !!excursion);
   V.canBoard = (p,r) => {
@@ -854,6 +861,9 @@ export function createView(ctx, world) {
     marker?.dispose();
     if (ring) { try { ring.parent?.remove(ring); ring.geometry.dispose(); ring.material.dispose(); } catch (e) {} }
   };
-  ctx.rewind?.add({ name: 'view', roots: [V, cam, R, tracked, gone, localMoves, owners], get: () => [BP.hold && { ...BP.hold }, BP.state.get(), forced, layerAnim, scroll, runK, runDir, runFull, lockYaw, lockT, scanned, carry, lastWish, excursion], set: (v) => { let band; [BP.hold, band, forced, layerAnim, scroll, runK, runDir, runFull, lockYaw, lockT, scanned, carry, lastWish, excursion] = v; BP.state.set(band); } }); // checkpoint rewind (play/rewind.js)
+  ctx.rewind?.add({ name: 'view', roots: [V, cam, R, tracked, gone, localMoves, owners], get: () => [BP.hold && { ...BP.hold }, BP.state.get(), forced, layerAnim, scroll, runK, runDir, runFull, lockYaw, lockT, scanned, carry, lastWish, excursion], set: (v) => { let band; [BP.hold, band, forced, layerAnim, scroll, runK, runDir, runFull, lockYaw, lockT, scanned, carry, lastWish, excursion] = v; BP.state.set(band); },
+    // The camera is not part of the level and does not go back. Which view it shows, and by which hint, stays as it is now, so that the next
+    // step sees whether it has to change: otherwise a death in 3D left him steering in 2D under a free camera.
+    keep: () => [cam.hint, cam.fov, R.kind, R.key], put: (v) => { [cam.hint, cam.fov, R.kind, R.key] = v; } }); // checkpoint rewind (play/rewind.js)
   return V;
 }

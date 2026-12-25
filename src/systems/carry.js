@@ -36,16 +36,17 @@ export class Carry {
   findNearby() {
     const p = this.player; const ctx = this.ctx;
     let list = [];
-    try { list = ctx.world?.entitiesInRadius?.(p.pos, 2.4 * (p.scale || 1), (e) => e.isProp && e.carryable && !e.carriedBy && e.alive !== false && !(e._goneT > 0)) || []; } catch (e) { list = []; }
+    try { list = ctx.world?.entitiesInRadius?.(p.pos, (ctx.kits?.view?.sideReach?.(0, 0) != null ? 3.6 : 2.4) * (p.scale || 1), (e) => e.isProp && e.carryable && !e.carriedBy && e.alive !== false && !(e._goneT > 0)) || []; } catch (e) { list = []; }
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     let best = null, bs = Infinity;
     for (const e of list) {
       const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, dy = e.pos.y - p.pos.y;
-      const d = Math.hypot(dx, dz) - (e.rec?.radius ?? 0.4);
+      const side = ctx.kits?.view?.sideReach?.(dx, dz); // a side view: he cannot turn to what is behind or in front of his line
+      const d = (side ?? Math.hypot(dx, dz)) - (e.rec?.radius ?? 0.4);
       if (d > 1.6 * (p.scale || 1) || dy > 1.4 || dy < -1.2) continue;
       const dl = Math.hypot(dx, dz) || 1;
       const ang = Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / dl)));
-      if (ang > Math.PI / 3 && d > 0.35) continue; // 120 deg cone in front (anything touching counts)
+      if (side == null && ang > Math.PI / 3 && d > 0.35) continue; // 120 deg cone in front (anything touching counts)
       const s = d + ang * 0.5;
       if (s < bs) { bs = s; best = e; }
     }

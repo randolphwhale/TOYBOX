@@ -110,6 +110,8 @@
    "cam_volume.camX": "setting the camera is what this piece is for",
    "cam_volume.camY": "setting the camera is what this piece is for",
    "cam_volume.camZ": "setting the camera is what this piece is for",
+   "vw_path.dist": "setting the camera is what this piece is for",
+   "vw_path.height": "setting the camera is what this piece is for",
    "vw_view_zone.dist": "setting the camera is what this piece is for",
    "vw_room_zone.camera": "setting the camera is what this piece is for",
    "pz_room.camera": "setting the camera is what this piece is for"
@@ -120,6 +122,7 @@
    "stable_apple": "collected by touching it"
   },
   "cost": {
+   "vw_path_land": "the terrain block's own grass and earth, bent along a path: ground that fills the screen",
    "terrain_block": "ground that fills the screen, approved by w",
    "gravity_planetoid": "ground that fills the screen, approved by w",
    "land_acorn": "ground that fills the screen, approved by w",

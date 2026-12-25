@@ -144,7 +144,7 @@ export function install(ctx, world) {
       if (it.when && !it.when()) continue;
       const pos = it.pos ? it.pos() : c.ent.pos; if (!pos) continue;
       const dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, dy = p.pos.y - pos.y; const r = it.range ?? 1.8;
-      if (dy < -2 || dy > 2.6) continue; const d2 = dx * dx + dz * dz; if (d2 > r * r) continue;
+      if (dy < -2 || dy > 2.6) continue; const side = ctx.kits?.view?.sideReach?.(dx, dz), d2 = side != null ? side * side : dx * dx + dz * dz; if (d2 > r * r) continue;
       const d = Math.sqrt(d2) || 1e-3; const facing = (dx * fx + dz * fz) / d; const s = d - facing * 0.6 + (it.priority || 0);
       if (s < bs) { bs = s; best = c; }
     }

@@ -216,7 +216,7 @@ export const VIEW_DEFS = [
       ahead: N('Look ahead (m)', 2.6, 0, 8, 0.2, 'How far in front of him the camera looks'),
       front: S('In front of the path', ['clear', 'keep'], 'clear', 'clear: whatever would stand between the camera and the path is left out of the picture. keep: it can hide him') },
     sizeFor: (part) => pathBox(part).size, baseFor: (part) => pathBox(part).base, buildMesh: pathMesh, colliders: () => [] }),
-  VW({ id: 'vw_path_land', category: 'land', label: 'Path Land', scaleMode: 'xyz', size: LAND, create: undefined,
+  VW({ id: 'vw_path_land', category: 'land', label: 'Path Land', hideWash: true, scaleMode: 'xyz', size: LAND, create: undefined,
     tags: ['ground', 'terrain', 'block', 'bend', 'curve', '2d', '2.5d', 'path', 'side', 'platform'],
     description: 'Ground that bends along a 2D Path. Make it longer, taller or deeper and it keeps following the line',
     props: { rise: N('Climb (m)', 0, -20, 20, 0.5, 'How much higher the far end is: a ramp along the path'), sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] } },

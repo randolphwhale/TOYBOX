@@ -40,6 +40,29 @@ for (const hz of [30, 60, 120]) {
 { const r = await play({ ends: 'wall' }, 24); check('a closed end stops him', !!r.v.band.hold && r.s > band.length - 1.5 && r.s <= band.length + 0.05 && r.p.pos.y > 5, r.s.toFixed(1)); }
 { const r = await play({}, 6, 60, [part('foe', 'enemy_walker', [band.pos(40).x, 0.1, band.pos(40).z], { patrol: 4 })]), e = r.w.entities.find((x) => x.part?.id === 'foe'); check('a foe standing on it walks along it', !!e?._band && Math.abs(band.nearest(e.pos.x, e.pos.z, e._band.s).side) < 0.3); }
 
+// ---- he swaps to 3D, walks off beside the path and dies there: back at the checkpoint he is on the path again, and so is the camera
+{
+  const cp = band.pos(12), w = await makeWorld({ version: 1, name: 't', settings: { killY: -20, timeLimit: 0 }, parts: [path({ flip: true }), part('start', 'start', [2, 0, 0], {}, { yaw: 90 }), ...ground, part('cp', 'checkpoint', [cp.x, 0, cp.z]),
+    part('yard', 'terrain_block', [12, -2, 9], {}, { scale: [3, 1, 2] })] }), k = stubInput(); setInput(w, k); k.flipView ||= {};
+  const v = w.ctx.kits.view, p = w.player, run = (n) => { for (let i = 0; i < n; i++) w.update(1 / 60); }, put = (x, y, z) => { p.pos.set(x, y, z); p.vel.set(0, 0, 0); }, shown = () => w.ctx.camera.rig.hints().some((h) => h.source === 'view');
+  run(30); put(cp.x, 0.05, cp.z); run(30); check('the checkpoint is reached in 2D', !!w.game.checkpoint && v.state().kind === 'side' && shown());
+  k.flipView.pressed = true; run(1); k.flipView.pressed = false; run(40); check('swapped to 3D', v.state().kind === 'free' && !shown());
+  for (let i = 0; i < 20; i++) { p.pos.z += 0.4; run(1); } p.pos.y = -30; run(400);
+  check('after dying in 3D he and the camera are back in 2D', !p.dead && v.state().kind === 'side' && !!v.band.hold && shown(), `${v.state().kind}, camera ${shown() ? '2D' : 'free'}`); w.dispose();
+}
+
+// ---- what stands behind or in front of the line can be used and picked up, whichever way he runs; off the path he has to face it
+{
+  const q = band.pos(12), at = (d) => { const o = band.pos(12, d); return [o.x, 0, o.z]; };
+  for (const [name, d] of [['behind', -1.7], ['in front of', 1.7]]) for (const on of [true, false]) {
+    const w = await makeWorld({ version: 1, name: 't', settings: { killY: -20, timeLimit: 0 }, parts: [...(on ? [path()] : []), part('start', 'start', [2, 0, 0], {}, { yaw: 90 }), part('floor', 'terrain_block', [12, -2, 0], {}, { scale: [6, 1, 4] }),
+      part('sign', 'signpost', at(d), { text: 'Hi' }), part('box', 'wooden_crate', band.pos(20, d) && [band.pos(20, d).x, 0, band.pos(20, d).z])] }), k = stubInput(); setInput(w, k); const p = w.player, run = (n) => { for (let i = 0; i < n; i++) w.update(1 / 60); };
+    if (!on && !w.ctx.kits?.view) { w.dispose(); continue; }
+    run(20); p.pos.set(q.x, 0.05, q.z); p.vel.set(0, 0, 0); run(20); const sign = !!w.ctx._npcHub?.near?.isSign; const c = band.pos(20); p.pos.set(c.x, 0.05, c.z); p.vel.set(0, 0, 0); run(20); const crate = !!p.loadout?.carry?.findNearby?.();
+    check(`${name} the line, ${on ? 'on the path' : 'in 3D'}: a short sign and a crate are ${on ? '' : 'not '}at hand`, sign === on && crate === on, `sign ${sign}, crate ${crate}`); w.dispose();
+  }
+}
+
 // ---- pieces go with their path
 const store = new LevelStore(); store.load({ version: 1, name: 't', settings: {}, parts: [path()] }); const ed = { store, ptr: null }, K = keepBands(ed), H = new History(store), id = store.parts[0].id, B = () => bandOf(store.get(id));
 const stands = (p) => { const r = K.recOf(p), q = poseOn(B(), r); return Math.hypot(p.pos[0] - q.pos[0], p.pos[2] - q.pos[1]) < 0.01 && Math.abs((((p.rot * 90 + p.yaw - q.deg) % 360) + 540) % 360 - 180) < 0.02; };
