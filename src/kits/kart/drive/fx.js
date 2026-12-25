@@ -1,7 +1,7 @@
 // What the new kart's driving looks and sounds like: sparks at the back wheels in the colour of the boost they are building,
 // flames and streaks of wind on a boost, dust off the road, and an engine that climbs through its gears.
 import * as THREE from 'three';
-import { SPARKS } from './feel.js';
+import { SPARKS } from '../../../play/kartFeel.js';
 
 const spark = () => { // a jagged four-pointed star, lying back from the wheel
   const p = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = i % 2 ? 0.1 : i % 4 ? 0.3 : 0.55; p.push([Math.cos(a) * r, Math.sin(a) * r]); }

@@ -350,7 +350,7 @@ export class Input {
     if(this._sample){this._lookDelta(this._sample);this._sample=null}
   }
   _lookDelta(e){
-    if (this.bindings.scheme !== 'th' && (this.pointerLocked || this._mouse.rmb)) {
+    if (this.bindings.scheme !== 'th' && (this.pointerLocked || this._mouse.rmb || drivesKart(this))) {
       const c = (v) => (v > MOVE_CLAMP ? MOVE_CLAMP : v < -MOVE_CLAMP ? -MOVE_CLAMP : v || 0);
       const dx = c(e.movementX), dy = c(e.movementY);
       this._mouse.dx += dx; this._mouse.dy += dy; this._lookT = now();
@@ -693,7 +693,7 @@ export class Input {
     if (this._recT > 0) { if (manual) this._recT = 0; else lx += this._recentreStep(dt); }
     this.look.dx = mdx + lx; this.look.dy = mdy + ly;
     this.lookActive = manual;
-    this._mouse.dx = 0; this._mouse.dy = 0;
+    this._mouse.side = this.enabled ? this._mouse.dx * ms : 0; this._mouse.dx = 0; this._mouse.dy = 0; // side: a kart steers by it
     if (this._captureFrames>0) this._captureFrames--;
     this.zoom = this.enabled ? zoom : 0; this._wheel = 0;
 

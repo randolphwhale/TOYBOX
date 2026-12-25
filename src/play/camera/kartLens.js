@@ -5,7 +5,7 @@
 // heading (rig.yaw) and the look behind (rig.kartBehind) from here.
 import * as THREE from 'three';
 import { MASK } from '../../core/constants.js';
-import { FEEL } from '../../kits/kart/drive/feel.js';
+import { FEEL } from '../kartFeel.js';
 
 const Y = new THREE.Vector3(0, 1, 0), DEG = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const U = new THREE.Vector3(), F = new THREE.Vector3(), R = new THREE.Vector3(), P = new THREE.Vector3(), D = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion();
@@ -17,7 +17,7 @@ export function kartLens(rig, dt, p, snap, pos, look) {
   const tilt = 1 - k.upV.y, w = clamp((tilt - 0.06) / 0.2, 0, 1), s = w * w * (3 - 2 * w); U.copy(Y).lerp(k.upV, s).normalize();
   // the way it travels, and a part of the way its nose has turned into a drift
   const speed = Math.abs(k.speed), top = Math.max(1, k.topBase()), moving = clamp((speed - 1) / 4, 0, 1) * (k.speed < 0 ? 0 : 1);
-  F.copy(k.fwd); const turn = k.airborne ? 0 : -k.slip * moving * (1 - (k.driftDir ? FEEL.camDrift : 0)); F.applyAxisAngle(k.up, turn);
+  F.copy(k.fwd); const turn = k.airborne ? 0 : -k.slip * moving * (1 - (k.driftDir ? FEEL.camDrift : 0)); F.applyAxisAngle(k.up, turn - 0.3 * clamp(k.aim || 0, -0.8, 0.8) * moving); // and it looks where the mouse points
   const along = F.dot(U); F.addScaledVector(U, -along * (s > 0 ? 1 : 0.45)).normalize();
   R.crossVectors(U, F).normalize(); D.crossVectors(F, R).normalize(); q.setFromRotationMatrix(m.makeBasis(R, D, F));
   if (first || jumped && k.mode !== 'crane') L.q.copy(q); else if (dt > 0) L.q.slerp(q, 1 - Math.exp(-dt * FEEL.camLag * (k.airborne ? 0.6 : 1)));

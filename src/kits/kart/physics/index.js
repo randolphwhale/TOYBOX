@@ -41,7 +41,7 @@ import { rewindTable } from '../../../play/rewindOrder.js';
 import { SafeSpots } from '../../../play/safeSpots.js';
 import { driveBody } from '../drive/body.js';
 import { DriveFx } from '../drive/fx.js';
-import { FEEL, USUAL, SLIDERS, SPARKS } from '../drive/feel.js';
+import { FEEL, USUAL, SLIDERS, SPARKS } from '../../../play/kartFeel.js';
 import { Recorder } from '../drive/record.js';
 
 export const TUNE = {

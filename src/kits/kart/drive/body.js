@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { clamp, damp, approach } from '../../../core/math.js';
 import { SURFACES, SURF, FLAG } from '../../../parts/kit_kart_track.js';
-import { FEEL, MIN_DRIFT, BRAKE, COAST, BACK } from './feel.js';
+import { FEEL, MIN_DRIFT, BRAKE, COAST, BACK } from '../../../play/kartFeel.js';
 
 const Y = new THREE.Vector3(0, 1, 0), WALLS = new Set(['wall', 'rail', 'bumper', 'ghost']), G = 34;
 const _r = new THREE.Vector3(), _e = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _w = new THREE.Vector3(), _v = new THREE.Vector3(), _p0 = new THREE.Vector3(), _u0 = new THREE.Vector3(), _m = new THREE.Matrix4();
@@ -18,7 +18,7 @@ const FOLD = 0.3; // how far down the wheels reach for ground beside a road's ed
 export const driveBody = (Base) => class DriveBody extends Base {
   constructor(owner, ctx, o) {
     super(owner, ctx, o);
-    this.drive = true; this.upV = this.up.clone(); this.lift = 0; this.off = 0; this.st = 0; this.slip = 0; this.pend = 0; this.wasDrift = false;
+    this.drive = true; this.upV = this.up.clone(); this.lift = 0; this.off = 0; this.st = 0; this.slip = 0; this.pend = 0; this.wasDrift = false; this.turned = 0;
     this.soft = false; this.stillT = 0; this.looseT = 0; this.roll = 0; this.wheelY = 0; this.recorder = null;
   }
   // ---------------------------------------------------------------- what others ask of it
@@ -52,7 +52,7 @@ export const driveBody = (Base) => class DriveBody extends Base {
     if (this.frozen) { this.speed = this.lat = 0; this._dropDrift(); }
     this._drift(dt, steer, !!ctl.drift, out);
     this._go(dt, out ? 0 : clamp(ctl.throttle || 0, 0, 1), out ? 0 : clamp(ctl.brake || 0, 0, 1), !!ctl.park, env);
-    const yaw = this._turn(dt);
+    const yaw = this._turn(dt); this.turned += (yaw * (this.speed < 0 ? -1 : 1) - (this.driftDir ? this.driftDir * FEEL.drift * this.n.hand : 0)) * dt; // the turning asked for by the wheel alone: the mouse steers by it
     this._spinning(dt, hk);
     if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
     if (this.gliding) super._free(dt, yaw, env, this.frozen, ctl, steer);

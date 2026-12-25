@@ -43,4 +43,19 @@ for (const f of [20, 144]) feel[f].forEach((r, i) => check(`the same turn at ${f
   check('messy driving stays finite and in the world', Number.isFinite(a.k.pos.x + a.k.speed) && a.k.pos.y > -5, a.k.pos.toArray());
   const data = JSON.parse(JSON.stringify(a.k.recorder.save(a.k, {}))), b = await one(), off = replay(b.k, data, SURFACES); check('a saved drive replays exactly', off < 1e-6, off);
 }
+{ // the mouse: a line to follow, small movements small corrections, the same at any picture rate; A and D: a tap is less than a hold
+  const { pollKart, NOT_IN_A_KART } = await import('../../../src/play/kartInput.js'), { FEEL } = await import('../../../src/play/kartFeel.js'); const ends = {};
+  const heading = (k) => -Math.atan2(k.fwd.x, k.fwd.z) * 57.29578;
+  for (const fps of [20, 60, 144]) for (const wheel of [0, 1]) {
+    FEEL.wheel = wheel; const { w, e, k, I } = await place(), keys = new Map(), B = () => ({ held: false, pressed: false, released: false }); I._hero = () => w.player; I._keys = keys; I.enabled = true; I._mouse = { side: 0 };
+    for (const n of [...NOT_IN_A_KART, 'jump', 'attack', 'lookBack', 'action']) I[n] ||= B();
+    const run = (s, px = 0) => { const n = Math.round(s * fps); for (let i = 0; i < n; i++) { I._mouse.side = px / n; pollKart(I, 1 / fps, null, NOT_IN_A_KART); w.update(1 / fps); } }, fresh = () => { keys.clear(); keys.set('KeyW', 1); e.respawnAt(V(0, 0.1, -100), 0); run(3); };
+    fresh(); const h0 = heading(k); run(0.1, 30); run(1.2); const small = heading(k) - h0; fresh(); const h1 = heading(k); run(0.3, 200); run(1.5); const big = heading(k) - h1, late = k.st;
+    if (!wheel) { check(`${fps}: 30 pixels turn the kart 6 degrees and it straightens up`, near(small, 6, 1.5), small); check(`${fps}: 200 pixels turn it 40`, near(big, 40, 5) && Math.abs(late) < 0.1, [big, late]); (ends.a ||= []).push(big); }
+    else check(`${fps}: a held wheel goes on turning`, late > 0.6 && big > 50, [big, late]);
+    fresh(); run(0.1, 60); keys.set('Mouse0', 2); run(0.6, 60); const drifting = k.driftDir; run(1.5, wheel ? 0 : 200); const tier = k.tier; keys.delete('Mouse0'); run(0.2); check(`${fps}: the left button drifts and lets go of a boost`, drifting === 1 && tier > 0 && k.boostT > 0, { drifting, tier });
+    if (!wheel) { fresh(); const h2 = heading(k); keys.set('KeyD', 3); run(0.1); keys.delete('KeyD'); run(0.5); const tap = heading(k) - h2; keys.set('KeyD', 4); run(0.5); check(`${fps}: a tap of D is a small correction`, tap > 0.3 && tap < 4.5 && k.st > 0.9, [tap, k.st]); }
+  }
+  FEEL.wheel = 0; check('the mouse turns it as far at every picture rate', Math.max(...ends.a) - Math.min(...ends.a) < 3, ends.a);
+}
 console.log(`${n - bad} of ${n} ok`); process.exit(bad ? 1 : 0);
