@@ -212,6 +212,7 @@ const R = {
   medal_silver: (o, t, p) => { arp(o, t, [7, 12, 16, 19], { step: 0.08, type: 'triangle', vol: 0.12, dur: 0.3, p }); R.bell(o, t + 0.32, p); },
   medal_gold: (o, t, p) => { arp(o, t, [7, 12, 16, 19, 24], { step: 0.08, type: 'square', vol: 0.07, dur: 0.25, p, filter: 4000 }); R.bell(o, t + 0.4, p * 1.26); [12, 16, 19].forEach((n) => tone(o, t + 0.4, { type: 'triangle', f: N(n + 12) * p, dur: 1.0, vol: 0.06, vib: 4 })); },
   medal_crown: (o, t, p) => { R.medal_gold(o, t, p); R.firework(o, t + 0.5, p); },
+  slap: (o, t, p) => { noise(o, t, { dur: 0.045, vol: 0.32, type: 'bandpass', f: 1900 * p, f2: 900 * p, q: 0.9, attack: 0.001 }); noise(o, t + 0.008, { dur: 0.03, vol: 0.14, type: 'highpass', f: 3800, attack: 0.001 }); }, // an open hand, small and dry
   beat_tick: (o, t, p) => tone(o, t, { type: 'sine', f: 1600 * p, dur: 0.03, vol: 0.06, attack: 0.001 }),
   beat_tock: (o, t, p) => tone(o, t, { type: 'sine', f: 1100 * p, dur: 0.04, vol: 0.07, attack: 0.001 }),
   timer_tick: (o, t, p) => { noise(o, t, { dur: 0.015, vol: 0.12, type: 'bandpass', f: 4000 * p, q: 4 }); },

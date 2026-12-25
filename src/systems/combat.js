@@ -40,6 +40,7 @@ import { MASK } from '../core/constants.js';
 import { getProjectile } from './api.js';
 import { getAim } from './aim.js';
 import { squadDirector } from './director.js';
+import { installAlarm } from './alarm.js';
 import { acquireFusion, releaseFusion } from './fusion.js';
 import { styleFromSettings, releaseStyle } from './style.js';
 
@@ -490,7 +491,7 @@ export function createCombat(ctx) {
     dispose() {
       for (const r of rims) { r.m.parent?.remove(r.m); r.m.material.dispose(); } rims.length = 0; tl.clear();
       if (softRing) { softRing.parent?.remove(softRing); softRing.material.dispose(); softRing = null; }
-      try { combat.squad?.dispose?.(); } catch (e) {}
+      try { combat.squad?.dispose?.(); combat.alarm?.dispose?.(); } catch (e) {}
       if (fusionOwned) { fusionOwned = false; try { releaseFusion(ctx); } catch (e) {} }
       if (styleOwned) { styleOwned = false; try { releaseStyle(ctx, 'settings'); } catch (e) {} }
       const hk = ctx.hitHooks, i = hk ? hk.indexOf(defenceHook) : -1; if (i >= 0) hk.splice(i, 1);
@@ -498,6 +499,7 @@ export function createCombat(ctx) {
   };
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(defenceHook);
   try { combat.squad = squadDirector(ctx, combat); } catch (e) { combat.squad = null; }
+  combat.alarm = installAlarm(ctx); // foes near one that is hit look up
   ctx.rewind?.add({ name: 'combat', roots: [damageMods], get: () => [stopT, stopPrev, stopVal, softT, soft, histT, fusionChecked, fusionOwned, styleOwned], set: (v) => { [stopT, stopPrev, stopVal, softT, soft, histT, fusionChecked, fusionOwned, styleOwned] = v; } }); // checkpoint rewind (play/rewind.js)
   return combat;
 }

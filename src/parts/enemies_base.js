@@ -13,6 +13,7 @@ import { ensureRig } from './enemies_models.js';
 import { angleApproach, wrapAngle } from '../core/math.js';
 import { attachBehavior, territoryAt, bounceVy } from '../systems/behaviors.js';
 import { createRng } from '../core/rng.js';
+import { notices, rousedStep, ROUSED } from '../systems/alarm.js';
 import { brawlHit, brawlDeath, brawlStep, foeHeld, foeThrown } from '../systems/brawl.js';
 import { crushPlayer, crushEnemiesIn } from '../systems/hazards.js';
 
@@ -73,7 +74,11 @@ export class EnemyBase extends Actor {
   onRuleAction(verb, args, ctx) { return !!this.behavior?.onRuleAction?.(verb, args, ctx); }
 
   // ---------- helpers ----------
-  plr() { const p = this.getTarget(); return p && !p.dead && p.pos ? p : null; }
+  // the hero as it knows him: null as well while he tiptoes behind its back (systems/alarm.js). any = wherever he is (what hurts him needs no eyes)
+  plr(any = false) { const p = this.getTarget(); return p && !p.dead && p.pos && (any || p !== this.ctx.player || this._w3st || notices(this, p, this.ctx.time || 0)) ? p : null; }
+  get roused() { return this._rouse > 0 && !!this._rouseSaid; } // it has looked up, and for a while it sees farther
+  // Lad has hit another foe d metres away. Those that never go for him don't mind.
+  rouse(d = 0) { if (this._rouse > 0 || this._brawl || this.carriedBy || this.frozenT > 0 || this._doze || this.props.chase === false || this.isClockwork) return; this._rouseLag = d * 0.05; this._rouse = ROUSED + this._rouseLag; this._rouseSaid = false; }
   // horizontal vector to player (in out), returns distance (Infinity if none)
   toPlayer(out = _v) { const p = this.plr(); if (!p) { out.set(0, 0, 0); return Infinity; } out.set(p.pos.x - this.pos.x, 0, p.pos.z - this.pos.z); const d = out.length(); if (d > 1e-4) out.divideScalar(d);
     const f=this.gravityFrame,o=f?.orbit;
@@ -121,9 +126,9 @@ export class EnemyBase extends Actor {
   shake(a, ms) { try { this.ctx.camera?.shake?.(a, ms); } catch (e) {} }
   center(out = new THREE.Vector3()) { return out.copy(this.pos).addScaledVector(UP, this.body.height * 0.5); }
   // kb is a multiplier of the player's standard knockback speed (8 m/s); PlayerController reads a number as m/s
-  hurtPlayer(n = 1, kb = 1, from = this.pos) { const p = this.plr(); if (!p || p.invincible) return false; try { return !!p.hurt?.(n, { attacker:this, from: from.clone(), knockback: typeof kb === 'number' ? 8 * kb : kb }); } catch (e) { return false; } }
+  hurtPlayer(n = 1, kb = 1, from = this.pos) { const p = this.plr(true); if (!p || p.invincible) return false; try { return !!p.hurt?.(n, { attacker:this, from: from.clone(), knockback: typeof kb === 'number' ? 8 * kb : kb }); } catch (e) { return false; } }
   // p1_function: shared flatten (systems/hazards.js crushPlayer): for anything that drops / stamps / rolls onto the hero
-  crushHero(from = this.pos, away = null) { const p = this.plr(); if (!p || p !== this.ctx.player) return this.hurtPlayer(1, 1, from); return crushPlayer(this.ctx, p, { from, away, by: this }); }
+  crushHero(from = this.pos, away = null) { const p = this.plr(true); if (!p || p !== this.ctx.player) return this.hurtPlayer(1, 1, from); return crushPlayer(this.ctx, p, { from, away, by: this }); }
   crushFoes(r, test) { return crushEnemiesIn(this.ctx, this, r, (l, e) => !e.isClockwork && test(e)); } // test(e): world-space, other clockworks are machinery
   bounceUp(height=3) { this.bouncePlayer(bounceVy(this.ctx.player,height)); }
   bouncePlayer(vy = 11) { try { this.ctx.player?.bounce?.(vy); } catch (e) {} }
@@ -145,7 +150,7 @@ export class EnemyBase extends Actor {
     this.fx('fire', c, { count: 26, speed: 7, size: 1.4 }); this.fx('smoke', c, { count: 14, speed: 4 }); this.fx('ring', c, { size: radius }); this.fx('debris', c, { count: 10, color: 0x52e0c4 });
     this.sfx('explode'); this.shake(0.5, 350);
     for (const e of this.nearbyActors(radius)) if (!e._exploding) e.onHit?.({ kind: 'explosion', from: this, dir: _v.copy(e.pos).sub(this.pos).setY(0).normalize().clone() }, this.ctx);
-    const p = this.plr(); if (p && dmgPlayer > 0 && p.pos.distanceTo(this.pos) < radius + 0.3) { if (p.invincible) {} else this.hurtPlayer(dmgPlayer, 1.5); }
+    const p = this.plr(true); if (p && dmgPlayer > 0 && p.pos.distanceTo(this.pos) < radius + 0.3) { if (p.invincible) {} else this.hurtPlayer(dmgPlayer, 1.5); }
   }
   nearbyActors(r, pos = this.pos) {
     const w = this.ctx.world; if (!w?.entitiesInRadius) return [];
@@ -183,7 +188,7 @@ export class EnemyBase extends Actor {
     if (this.frozenT > 0) { this._frozenStep(dt, ctx); this.updateVisualFx(dt); return; }
     if (this.stopT > 0) { this.stopT -= dt; this.updateVisualFx(dt); return; } // hitstop: brief freeze-frame on impact
     const beh = this.behavior;
-    if (this.knockT > 0 && !beh?.kinematic) { this.knockT -= dt; this.stopH(dt, 14); } else if (this._dozing(dt, ctx)) this.stopH(dt, 20); else if (!(beh && beh.update(dt, ctx))) this.think(dt, ctx);
+    if (this.knockT > 0 && !beh?.kinematic) { this.knockT -= dt; this.stopH(dt, 14); } else if (this._dozing(dt, ctx)) this.stopH(dt, 20); else if (!(beh && beh.update(dt, ctx)) && !rousedStep(this, dt)) this.think(dt, ctx);
     const kin = !!this.behavior?.kinematic;
     if (!this.dying && !this.noPhysics && !kin) { this.physicsStep(dt, ctx); this.followPlatform(dt); }
     if (!this.dying) { if (!kin) this.afterPhysics(dt, ctx); this.behavior?.afterPhysics?.(dt); }

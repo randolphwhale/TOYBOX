@@ -239,7 +239,7 @@ export function createStealth(ctx) {
       const pl = ctx.player;
       const src = hit?.from?.pos?.isVector3 ? hit.from.pos : pl?.pos;
       if (src) S.alert(e, src);
-      S.noise(e.pos, 6, { ring: false });
+      if (!hit?.quiet) S.noise(e.pos, 6, { ring: false });
     },
     // ---------------------------------------------------------------- state machine
     _set(e, s) {
@@ -267,7 +267,7 @@ export function createStealth(ctx) {
       if (p.mounted?.isSpectatorBooth || S.obscured() || e.visionDisabled || e.inactive) return false;
       const spot = S.hideSpot();
       const v = e.vision; let range = v.range;
-      const crouch = p.state === 'crouch' || p.state === 'crouchIdle' || p.state === 'crawl' || (ctx.input?.crouch?.held && p.grounded);
+      const crouch = p.state === 'crouch' || p.state === 'crouchIdle' || p.state === 'crawl' || p.state === 'tiptoe' || (ctx.input?.crouch?.held && p.grounded);
       if (crouch) range *= 0.65;
       // Trace the ray in the collision world's frame. Measure the cone in
       // the sentry's frame, where forward and local height are defined.

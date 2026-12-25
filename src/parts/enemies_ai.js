@@ -43,11 +43,12 @@ export class Wobbler extends Patroller {
   constructor(part, ctx) { super(part, ctx, { radius: 0.45, height: 1.0, speed: 2 }); this.chase = this.props.chase ?? true; }
   think(dt) {
     const d = this.toPlayer(v1); const dy = this.playerDY();
-    const sees = this.chase && d < 6 && Math.abs(dy) < 2.5;
+    const roused = this.roused, sees = this.chase && d < (roused ? 13 : 6) && Math.abs(dy) < 2.5; // roused: another foe near it was hit (systems/alarm.js)
+    if (this.state === 'patrol' && sees && roused) this.setState('chase');
     if (this.state === 'patrol' && sees) { this.setState('notice'); this.showAlert(); if (this.body.grounded) this.body.vel.y = 5; this.sfx('jump', { pitch: 1.8, volume: 0.4 }); }
     if (this.state === 'notice') { this.stopH(dt); this.turnToPlayer(10, dt); if (this.stateT > 0.45) this.setState('chase'); return; }
     if (this.state === 'chase') {
-      if (d > 9 || !this.plr()) { this.setState('patrol'); return; }
+      if (d > (roused ? 14 : 9) || !this.plr()) { this.setState('patrol'); return; }
       if (!this.myTurn()) { this.circleHero(dt); return; }
       this.turnToPlayer(4, dt);
       if (this.ledgeAhead(0.3)) this.stopH(dt, 40); else this.walk(this.speed * 1.7);
@@ -77,14 +78,14 @@ export class Ramrod extends EnemyBase {
         this.stopH(dt, 20);
         // lazy grazing wander around home
         if (this.stateT > 2.5) { this.setState('wander'); this.turnTarget = this.homeYaw + rnd(-1.2, 1.2); }
-        if (d < this.sight && Math.abs(dy) < 3 && this.cd <= 0 && this.myTurn(12)) { this.setState('aim'); this.showAlert(); this.sfx('whoosh', { pitch: 0.6, volume: 0.5 }); }
+        if (d < this.sight + (this.roused ? 4 : 0) && Math.abs(dy) < 3 && this.cd <= 0 && this.myTurn(12)) { this.setState('aim'); this.showAlert(); this.sfx('whoosh', { pitch: 0.6, volume: 0.5 }); }
         break;
       }
       case 'wander': {
         this.turnToward(this.turnTarget, 3, dt);
         if (this.ledgeAhead(0.4) || this.pos.distanceTo(this.home) > 3 && this.stateT > 0.4) { this.turnTarget = yawOf(this.home.x - this.pos.x, this.home.z - this.pos.z); }
         this.walk(1.2); if (this.stateT > 1.6) this.setState('idle');
-        if (d < this.sight && Math.abs(dy) < 3 && this.cd <= 0 && this.myTurn(12)) { this.setState('aim'); this.showAlert(); }
+        if (d < this.sight + (this.roused ? 4 : 0) && Math.abs(dy) < 3 && this.cd <= 0 && this.myTurn(12)) { this.setState('aim'); this.showAlert(); }
         break;
       }
       case 'aim': this.stopH(dt, 40); this.turnToPlayer(8, dt); if (this.stateT > 0.35) this.setState('paw'); break;

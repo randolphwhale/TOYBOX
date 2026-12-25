@@ -100,6 +100,8 @@ export const PUNCHES = [
 ];
 
 // The jump kick, once and again while it keeps landing (fight.js). The first two carry the foe along with him, the third sends it off.
+// out of tiptoeing: an open hand from the side. It makes no noise (systems/alarm.js)
+export const SLAP = { dur: 0.36, active: [0.08, 0.16], next: 0.3, range: 1.3, near: 0.8, arcDeg: 100, damage: 1, knock: 0.5, stun: 0.9, step: 1.6, stop: 0.05, pitch: 1.7, brawl: 'slap', quiet: true };
 export const KICKS = [
   { dur: 0.30, active: [0.05, 0.17], next: 0.17, range: 1.15, arcDeg: 110, height: 1.5, below: 0.95, damage: 1, knock: 1, stun: 0.7, stop: 0.05, pitch: 1.2 },
   { dur: 0.30, active: [0.05, 0.17], next: 0.17, range: 1.15, arcDeg: 110, height: 1.5, below: 0.95, damage: 1, knock: 1, stun: 0.7, stop: 0.05, pitch: 1.35 },
@@ -120,7 +122,7 @@ export const STRIKES = {
   // the spin punch hits hardest and widest, so it costs him: for `rest` seconds afterwards he can jump, and walk
   // (slowly at first), but not attack, spin, dive or roll (_recover in fight.js), while the fist swings out and comes down
   whirl: { state: 'whirl', move: 'spinPunch', brawl: 'whirl', dur: 0.42, active: [0.16, 0.27], next: 0.42, rest: 0.32, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, launch: 6, step: 5, drift: 2, stop: 0.1, pitch: 0.8, heavy: true },
-  airwhirl: { state: 'airwhirl', move: 'spinPunch', brawl: 'whirl', dur: 0.46, rest: 0.32, active: [0.12, 0.24], next: 0.46, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, launch: 5, air: true, stop: 0.1, pitch: 0.85, heavy: true },
+  airwhirl: { state: 'airwhirl', move: 'spinPunch', brawl: 'whirl', dur: 0.42, rest: 0.32, active: [0.05, 0.3], next: 0.42, range: 1.5, arcDeg: 360, height: 1.7, below: 1.0, damage: 2, knock: 14, launch: 6, air: true, stop: 0.08, pitch: 0.9, heavy: true },
 };
 
 // The combos: what the next press makes of the presses before it. R = attack, S = crouch + attack; a combo always starts with R.

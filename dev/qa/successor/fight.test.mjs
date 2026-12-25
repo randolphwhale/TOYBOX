@@ -162,6 +162,23 @@ const hard = (hp) => ({ hp });
   { const S = stage([]); S.key('Space'); S.run(10); whirl(S); S.key('Space', false); ok(after(S) && S.p._recover > 0.25, 'the same after one in the air', f2(S.p._recover)); }
   { const S = stage([]); whirl(S); after(S); ok(S.p.hurt(1, {}) !== false, 'and he can be hurt in it'); clean(S, 'recovery'); }
 }
+{ // the two buttons in a jump are the air spin attack, whichever comes first, and it goes all the way round
+  for (const [name, one, two] of [['attack first', A, Q], ['spin first', Q, A]]) for (const gap of [0, 2, 4, 6]) {
+    const S = stage([W(0, 1.2, hard(9)), W(0, -1.2, hard(9))]); S.key('Space'); S.run(3); S.key('Space', false); S.run(4); S.mouse(one); if (gap) S.run(gap); S.mouse(two); const f = S.until(() => S.p.state === 'airwhirl', 8); ok(f < 6 && !S.p.punch, `${name}, ${gap} frames apart: the air spin attack`, S.p.state + ' ' + f); S.run(20);
+    const by = (k) => S.hits.some((h) => h[0] === k && h[1] === 'whirl'); ok(by(0) && by(1), 'it hits in front and behind', JSON.stringify(S.hits)); ok(!S.moves.includes('airSpin') || one === Q, 'no other move is left over', S.moves.join(' ')); clean(S, name); }
+  const S = stage([W(0, 1.2, hard(9))]); S.key('Space'); S.run(3); S.key('Space', false); S.run(4); S.click(A); S.run(30); ok(S.hits[0]?.[1] === 'kick', 'attack alone is still the jump kick', JSON.stringify(S.hits));
+}
+{ // a foe that is hit alerts the calm ones round it; a slap out of tiptoeing does not
+  const foe = (x, z, yaw = 0, props = {}) => ({ ...P('enemy_walker', [x, 0, z], { behavior: 'patrol', patrol: 0, speed: 0.01, chase: true, ...props }), yaw });
+  const states = (S) => S.foes.map((e) => e.state).join(' '), far = [foe(1, 11.35), foe(-1, 11.35), foe(0, 22)];
+  const run = (press, set = {}) => { const S = stage([W(0, 6.5, { hp: 3 }), ...far.map((x) => ({ ...x }))], { settings: set }); S.p.pos.z = 5.3; S.p.vel.set(0, 0, 0); S.p.yaw = 0; S.run(3); const calm = S.foes.slice(1).every((e) => e.state === 'patrol'); press(S); let bang = 0; S.run(70, () => { S.foes.forEach((e, i) => { if (e.alertT > 0) bang |= 1 << i; }); }); return [S, calm, bang]; };
+  const loud = run((S) => S.click(A), {}); ok(loud[1] && loud[0].hits.length && (loud[2] & 6) === 6 && !(loud[2] & 8), 'a punch: the two foes near it look up, the far one does not', loud[2] + ' ' + states(loud[0])); ok(loud[0].foes[1].state === 'chase', 'and come for him', states(loud[0])); clean(loud[0], 'alarm');
+  const off = run((S) => S.click(A), { foeAlarm: 0 }); ok(!off[0].foes.slice(1).some((e) => e._rouse > 0), 'the level can switch that off');
+  const slap = run((S) => { S.key('KeyX'); S.run(4); S.click(Q); }, {}); ok(slap[0].hits[0]?.[1] === 'slap' && slap[0].moves.includes('slap') && !slap[0].moves.includes('spin'), 'tiptoeing, spin is a slap', JSON.stringify(slap[0].hits) + slap[0].moves); ok(!slap[0].foes.slice(1).some((e) => e._rouse > 0), 'and nobody hears it', slap[2] + ' ' + states(slap[0])); clean(slap[0], 'slap');
+  const r = run((S) => { S.key('KeyX'); S.run(4); S.click(A); }, {}); ok(r[0].hits[0]?.[1] === 'slap', 'attack is the slap too', JSON.stringify(r[0].hits));
+  // tiptoeing up behind a foe that would have noticed him walking
+  for (const [how, yaw, seen] of [['walking, behind it', 0, true], ['tiptoeing, behind it', 0, false], ['tiptoeing, in front of it', 180, true]]) { const S = stage([foe(0, 9, yaw)]); S.p.pos.z = 1.5; if (how[0] === 't') S.key('KeyX'); S.run(3); S.key('KeyW'); let up = 0; S.until(() => { up = Math.max(up, S.foes[0].alertT); return S.foes[0].pos.z - S.p.pos.z < 1.25; }, 240); ok((up > 0) === seen, `${how}: ${seen ? 'it notices him' : 'it does not'}`, f2(up) + ' ' + S.foes[0].state + ' yaw ' + f2(S.foes[0].yaw)); }
+}
 { // turns
   const ring = (foeTurns) => { const S = stage([0, 1, 2, 3, 4].map((k) => P('enemy_walker', [Math.sin(k * 1.25) * 4, 0, Math.cos(k * 1.25) * 4], hard(50))), { settings: { foeTurns } }); let most = 0, sum = 0; S.run(400, () => { S.p.iframes = 9; const near = S.foes.filter((e) => Math.hypot(e.pos.x - S.p.pos.x, e.pos.z - S.p.pos.z) < 1.5).length; most = Math.max(most, near); sum += near; }); return [sum / 400, S]; };
   const [a, S] = ring(2), [b] = ring(undefined); ok(a < 2.4 && b > 3.5, 'with turns on, about two are near him and the rest circle; without, all come', `${f2(a)} ${f2(b)}`); clean(S, 'turns');

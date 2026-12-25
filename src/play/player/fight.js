@@ -4,12 +4,13 @@
 //   ... in time            the combos (COMBO in tuning.js): each blow depends on the ones before it. Pressed too early it is only
 //                          another plain punch, so hammering the button never gives an ending
 //   Attack in the air      jump kick                             this.punch   (def KICKS), a kick that lands holds him up a moment, three times
+//   tiptoe + either button a slap that no other foe hears                this.punch   (def SLAP)
 //   crouch + Attack        sweep kick (all round, low)           this.strike  state 'sweep'
 //   crouch + Attack, fast  slide kick                            this.strike  state 'slidekick'
 //   Attack while running   running punch                         this.strike  state 'runpunch'
 //   Interact + Attack      flying kick, from the ground or in the air   this.strike  state 'flykick', until he lands
 //   Attack in a backflip   backflip kick                         this.strike  state 'backkick'
-//   spin + Attack          spin punch (hits hardest)             this.strike  state 'whirl', in the air 'airwhirl'
+//   spin + Attack          spin punch (hits hardest)             this.strike  state 'whirl'; in the air the air spin attack, 'airwhirl': all the way round
 //
 // A strike is a state of its own: it owns his legs until it ends, or until a jump cuts it short (as soon as it has landed, or its
 // hits are over). Numbers live in STRIKES / KICKS (tuning.js). What a hit does to a foe is systems/brawl.js: every hit made here
@@ -17,7 +18,7 @@
 import * as THREE from 'three';
 import { angleApproach } from '../../core/math.js';
 import { PUNCH_GROUND, PUNCH_AIR, PUNCH_KEEP, LOW_STATES } from './states.js';
-import { PUNCHES, KICKS, STRIKES, COMBO } from './tuning.js';
+import { PUNCHES, KICKS, STRIKES, COMBO, SLAP } from './tuning.js';
 import { lastFoe } from '../../systems/brawl.js';
 
 const _c = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -33,6 +34,7 @@ export const FightMixin = {
     if (this._powerupUse()) return true;
     if (!this.moveEnabled('punch')) return this._spinPressed(input, t);
     if (this.punch && !this.punch.kick && this.punch.landed && !this.grounded) this._endPunch(); // he jumped out of a punch that landed: straight on with a kick
+    if (this._trySlap(t)) return true;
     if (!waited && this._combo && !this.punch?.kick) { if (this._beat >= this._open) { if (this._follow(input, t)) return true; } this._combo = ''; }
     if (this.punch || this.strike) { this._punchWait = t.punchBuffer; this._punchLow = !!input.crouch?.held; return false; }
     const air = !this.grounded || this._isAir(this.state);
@@ -43,6 +45,12 @@ export const FightMixin = {
     if (air && this.moveEnabled('airPunch')) ok = this.canFollow('punch', ok); // on the ground a punch follows nothing
     if (!ok) return false;
     this._startPunch(t, air); return true;
+  },
+  // tiptoeing: whichever button he uses, a quiet slap. True = the press is used up
+  _trySlap(t) {
+    if (this.state !== 'tiptoe' || !this.grounded || !this.moveEnabled('slap') || !this._unarmed()) return false;
+    if (this.punch || this.strike) { this._punchWait = t.punchBuffer; return true; }
+    this._combo = ''; this._startPunch(t, false, 0); return true;
   },
   // the next blow of a combo, pressed in time
   _follow(input, t) {
@@ -84,6 +92,7 @@ export const FightMixin = {
   // spin and attack at once, or attack at any time during a spin
   _trySpinPunch(input, t) {
     if (!this.moveEnabled('spinPunch') || !this._unarmed() || this.controlLock > 0 || this.held || this._forcedLow) return false;
+    if (this._trySlap(t)) return true;
     const st = this.state, air = !this.grounded || this._isAir(st);
     if (air ? this._launchFlight || this._airWhirled || !(st === 'airspin' || PUNCH_AIR.has(st)) : !(st === 'spin' || PUNCH_GROUND.has(st))) return false;
     if (air && !this.moveEnabled('airPunch')) return false;
@@ -94,7 +103,7 @@ export const FightMixin = {
     if (this._whirlWait > 0 && !this.punch && !this.strike && (this.state === 'spin' || this.state === 'airspin')) { this._whirlWait = 0; return this._trySpinPunch(input, t); } // pressed while the spin's own hit froze him
     const a = !!input.attack?.pressed, s = !!input.spin?.pressed, near = this._attackAge(a) <= TOGETHER; if (!a && !s || !this.moveEnabled('punch') || !this.moveEnabled('spinPunch') || !this._unarmed()) return false;
     const P = this.punch, spinning = this.state === 'spin' || this.state === 'airspin';
-    if (s && P && near && P.seq.length === 1 && !P.kick) return this._trySpinPunch(input, t);    // attack first, spin right behind it
+    if (s && P && near && (P.kick ? P.n === 1 : P.seq.length === 1)) return this._trySpinPunch(input, t); // attack first, spin right behind it
     const yes = a && (s || this.state === 'spin' || spinning && this._chainRule('airSpin', 'punch') === undefined) || s && P && near;
     if (P && yes && P.t <= P.active[1]) { this._spinWait = this._whirlWait = 0.3; return true; } // after two punches: that punch lands first
     if (P && ((a && this._spinWait > 0) || (s && this._punchWait > 0) || yes)) { this._whirlWait = 0.3; this._punchWait = 0; return true; }
@@ -131,6 +140,7 @@ export const FightMixin = {
   _startPunch(t, air, step = 1, seq = 'R') {
     let n, d;
     if (air) { n = Math.min(KICKS.length, (this._kicks || 0) + 1); d = KICKS[n - 1]; this._airPunched = true; }
+    else if (!step) { n = 1; d = SLAP; seq = ''; this._hand = 1; }
     else { n = step; d = PUNCHES[n - 1]; this._comboAt(seq, d.open); this._hand = this._punchGap < 0.5 && this._hand === 1 ? 2 : 1; } // left and right take turns, in time or not
     this._punchWait = 0; this._punchLow = false; this._spinWait = 0;
     this.punch = { n, seq: air ? '' : seq, hand: air ? 0 : this._hand, kick: air, t: 0, dur: d.dur, active: d.active, def: d, hits: new Set(), landed: false, from: this.state };
@@ -145,9 +155,9 @@ export const FightMixin = {
       this._lunge = along < step || !!this._lunge && !w.mag && this.hSpeed > 0.3;
       if (along < step) { this.vel.x += fx * (step - along); this.vel.z += fz * (step - along); }
     }
-    this.model?.punchAnim?.({ n, hand: this._hand, kick: air, range: d.range, dur: d.dur, active: d.active, heavy: !!d.heavy });
-    this._audio('whoosh', { pitch: d.pitch, volume: d.heavy ? 0.6 : 0.42 });
-    this._move_(air ? 'airPunch' : n === 3 ? 'punchHook' : 'punch', air ? 'airPunch' : n === 3 ? 'punchCombo' : 'punch');
+    this.model?.punchAnim?.({ n, slap: !step && !air, hand: this._hand, kick: air, range: d.range, dur: d.dur, active: d.active, heavy: !!d.heavy });
+    this._audio('whoosh', { pitch: d.pitch, volume: d.quiet ? 0.12 : d.heavy ? 0.6 : 0.42 });
+    this._move_(!step && !air ? 'slap' : air ? 'airPunch' : n === 3 ? 'punchHook' : 'punch', !step && !air ? 'slap' : air ? 'airPunch' : n === 3 ? 'punchCombo' : 'punch');
   },
   // the second and third kick of a run follow the foe the last one carried off, and the first one a foe the upper hook threw up
   _lift(foe, d, t) {
@@ -176,7 +186,7 @@ export const FightMixin = {
     if (P.t >= P.active[0] && P.t <= P.active[1] + dt) this._blow(P, t);
     this._missBeat(P, dt, t);
     if (P.rest > 0) { P.rest -= dt; P.t -= dt; return; }
-    if (this._whirlWait > 0 && P.t > P.active[1]) { this._whirlWait = this._spinWait = 0; this._endPunch(); this._trySpinPunch(input, t); return; }
+    if (this._whirlWait > 0 && (P.t > P.active[1] || P.kick && P.n === 1)) { this._whirlWait = this._spinWait = 0; this._endPunch(); this._trySpinPunch(input, t); return; }
     if (this._spinWait > 0 && P.t > P.active[1]) return;
     const next = P.kick ? (P.landed ? P.def.next : P.dur) : P.def.next; // a kick that lands can be followed at once
     if (this._punchWait > 0 && P.t >= next && P.n < 3) { this._endPunch(); this._tryPunch(input, t, true); return; }
@@ -207,7 +217,7 @@ export const FightMixin = {
     this.model?.squash?.(name === 'runpunch' ? 0.9 : 0.94);
     this._move_(d.move, d.move);
   },
-  _endStrike() { if (this.strike) { const d = this.strike.def; if (d.rest) { this._recover = d.rest; this._punchWait = this._spinWait = this._whirlWait = 0; } if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
+  _endStrike() { if (this.strike) { const d = this.strike.def; if (d.rest) { this._recover = d.rest; this._airRest = !!d.air; this._punchWait = this._spinWait = this._whirlWait = 0; } if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
   // A spin punch and its recovery take no attack or spin, but they remember the last one asked for (the two buttons together count as one)
   // and do it as soon as they are over. One, so hammering the buttons doesn't go on after he lets go.
   _recoverView(dt, input) {
@@ -272,14 +282,14 @@ export const FightMixin = {
     const d = P.def, s = this.scale, before = P.hits.size;
     const move = d.brawl || (P.kick ? 'kick' : 'punch');
     const list = this.ctx.combat?.meleeArc?.(this.pos, yaw, { range: d.range * s, arcDeg: d.arcDeg, height: (d.height ?? 1.5) * s, below: (d.below ?? 0.6) * s, owner: this, exclude: P.hits, knock: 0, statics: true, staticKind: 'blunt', juice: false,
-      hit: { ...(dir && { toward: dir }), kind: 'blunt', damage: d.damage, knock: d.knock, launch: d.launch || 0, stun: d.stun, trip: d.trip, brawl: move, last: P.kick && P.n === KICKS.length, punch: P.kick || P.name ? 0 : P.n, big: s > 1.2 } }) || [];
+      hit: { ...(dir && { toward: dir }), kind: 'blunt', damage: d.damage, knock: d.knock, launch: d.launch || 0, stun: d.stun, trip: d.trip, quiet: !!d.quiet, brawl: move, last: P.kick && P.n === KICKS.length, punch: P.kick || P.name ? 0 : P.n, big: s > 1.2 } }) || [];
     if (P.hits.size === before || !list.length) return;
     const foe = list.find((e) => e.isActor && !e.isProp), hit = foe || list[0], first = !P.landed, heavy = !!d.heavy, end = foe && lastFoe(this.ctx, this, foe);
     P.landed = true;
     if (first || end) {
       const stop = end ? t.lastHitstop : d.stop ?? (heavy ? 0.07 : t.punchHitstop);
       if (this.ctx.combat?.hitstop) this.ctx.combat.hitstop(stop, end); else this._stopT = stop;
-      this._shake(heavy ? 0.24 : 0.09, heavy ? 180 : 80);
+      if (!d.quiet) this._shake(heavy ? 0.24 : 0.09, heavy ? 180 : 80);
     }
     if (foe && P.kick) this._kickLands(P, foe, t);
     if (foe && P.name === 'flykick' && first) { this.vel.x *= 0.6; this.vel.z *= 0.6; this.vel.y = Math.max(this.vel.y, 4.5); } // it stops him a little and lifts him over them
@@ -288,6 +298,7 @@ export const FightMixin = {
     this._burst('star', at, { count: heavy ? 9 : 4 }); if (heavy) this._burst('ring', at, { count: 1, size: 0.8 });
     // every hit in a row sounds a step higher; an ending lands with a deep thump under it
     if (foe) { this._hitRun = Math.min(9, (this._hitRun || 0) + 1); this._hitRunT = RUN_OF_HITS; }
+    if (d.quiet) { this._audio('slap', { pitch: 1, volume: 0.4 }); return; }
     this._audio('kick', { pitch: (heavy ? 0.85 : 1.05) + 0.075 * (this._hitRun || 1), volume: heavy ? 0.9 : 0.65 });
     if (heavy) this._audio('thump', { pitch: end ? 0.85 : 1, volume: end ? 1 : 0.8 });
   },

@@ -67,8 +67,8 @@ export class LadSwoosh {
   }
   // The other moves (fight.js). Outer edge = the real reach (def.range), at the height of the real hit, only while it hits.
   move(dt, p, anim) {
-    const S = p.strike, K = anim.punch?.kick ? anim.punch : null, name = S ? (S.name === 'airwhirl' ? 'whirl' : S.name) : K ? 'kick' : null, X = S || K;
-    const a0 = S ? S.active[0] : K?.a0, a1 = S ? S.active[1] : K?.a1, on = X && X.t >= a0 * (name === 'whirl' ? 0.75 : 0.5) && X.t <= a1 + 0.01;
+    const S = p.strike, K = anim.punch?.kick ? anim.punch : null, name = S ? S.name : K ? 'kick' : null, X = S || K;
+    const a0 = S ? S.active[0] : K?.a0, a1 = S ? S.active[1] : K?.a1, on = X && X.t >= a0 * (name === 'whirl' ? 0.75 : name === 'kick' && K.n === 1 ? 1 : 0.5) && X.t <= a1 + 0.01;
     if (on) { if (this.mn !== name || X.t < this.mt) this.mg = 0; this.mn = name; this.mt = X.t; this.mu = clamp((X.t - a0 * 0.5) / Math.max(0.02, a1 - a0 * 0.5), 0, 1); this.mr = S ? S.def.range : K.range; this.ms = K?.n || 0; this.mk = 1; this.mg = Math.min(1, (this.mg || 0) + dt / 0.05); }
     else this.mk = Math.max(0, (this.mk || 0) - dt / 0.1);
   }
@@ -84,7 +84,9 @@ export class LadSwoosh {
     else if (this.mn === 'downpunch') this.hoop(0, 2.1 - 2.75 * smooth(u * 1.6), -2.2 * g * k, R, -0.2, 0.85, 0.5 * k, 0.3);
     else if (this.mn === 'flipkick' || this.mn === 'backkick') { const a = this.mn === 'flipkick' ? -0.5 + (Math.PI + 1.0) * u : -0.6 + Math.PI * 2 * u; this.hoop(0, a, 2.5 * g * k, R, -0.12, 0.85, 0.5 * k, 0.3); }
     else if (this.mn === 'flykick') { this.arc(0, -0.05, 1.3 * g * k, R, 0.6, 0.75, 0.75, 0.34 * k, 0.26); this.arc(1, 0.05, -1.3 * g * k, R, 0.6, 0.75, 0.75, 0.34 * k, 0.26); }
-    else this.arc(0, -2.0 + 2.9 * smooth(u), 2.7 * g * k, R, R * 0.9, 0.86, 0.6, 0.62 * k, 0.24); // spin punch
+    else if (this.mn === 'airwhirl') { // two, each drawn once round half of him and then drifting on, as for the spin
+      const x = clamp(u * 1.9, 0, 1), go = 2.9 * x * (2 - x), a = go + 1.2 * u, L = Math.min(go + 0.3, 2.85) * k; for (const r of [0, 1]) this.arc(r, a + (r ? -1 : 1) * (Math.PI / 2), L, R, R, 0.88, 0.7, 0.62 * k * smooth(0.45 + u), 0.24);
+    } else this.arc(0, -2.0 + 2.9 * smooth(u), 2.7 * g * k, R, R * 0.9, 0.86, 0.6, 0.62 * k, 0.24); // spin punch
   }
   dispose() { this.root.remove(this.mesh); this.geo.dispose(); this.mat.dispose(); }
 }

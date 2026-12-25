@@ -6,7 +6,7 @@ import { Batch, SetExt, SetSettings } from './History.js';
 import { GAME_SETTINGS, PLACE } from '../game/forPlay.js';
 import { beneath, followsLevel, openGame } from './SystemsDisplays.js';
 
-const NAMES = { sky: 'Sky', gravity: 'Gravity', timeLimit: 'Time limit', foeTurns: 'Foes at once', music: 'Music', musicStyle: 'Music track', streaming: 'Scenery loading', look: 'Look', hero: 'Starting hero', heroKit: 'Hero kit',
+const NAMES = { sky: 'Sky', gravity: 'Gravity', timeLimit: 'Time limit', foeTurns: 'Foes at once', foeAlarm: 'Foes call for help', music: 'Music', musicStyle: 'Music track', streaming: 'Scenery loading', look: 'Look', hero: 'Starting hero', heroKit: 'Hero kit',
   costume: 'Costume', wardrobe: 'Lad\u2019s wardrobe', startPowerup: 'Powerup', startGear: 'Starting gear', startSpells: 'Starting spells', clock: 'Day & night', calendar: 'Calendar', time: 'What moves time', weather: 'Weather', tide: 'Rising tide', air: 'Air meter',
   stealth: 'Stealth', hostility: 'Who fights whom', mutators: 'Mutators', match: 'Team match', race: 'Race', systems: 'Systems & displays', skybox: 'Scenery', onDeath: 'When the hero dies' };
 const EXT = { view: 'View', rpg: 'RPG settings', quest: 'Exploration', puzzle: 'Puzzle rooms' };

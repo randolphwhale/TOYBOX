@@ -605,10 +605,11 @@ export class LadAnim {
     m.grip.rotation.x += (gripX + (m.cur.elbR || 0) - m.grip.rotation.x) * (sw ? 1 : Math.min(1, dt * 14));
   }
   // Unarmed combo. n: 1 = left straight, 2 = right straight, 3 = left upper hook (rises from his knee to his hat). The fist is out from active[0] to active[1].
-  startPunch({ n = 1, hand = n === 2 ? 2 : 1, kick = false, range = 1, dur = n === 3 ? 0.36 : 0.26, active = n === 3 ? [0.1, 0.2] : [0.035, 0.16], heavy = n === 3 } = {}) { this.punch = { n, hand, kick, range, dur, a0: active[0], a1: active[1], heavy, t: 0 }; }
+  startPunch({ n = 1, hand = n === 2 ? 2 : 1, kick = false, slap = false, range = 1, dur = n === 3 ? 0.36 : 0.26, active = n === 3 ? [0.1, 0.2] : [0.035, 0.16], heavy = n === 3 } = {}) { this.punch = { n, hand, kick, slap, range, dur, a0: active[0], a1: active[1], heavy, t: 0 }; }
   punchLayer(dt, p, sp, T, st, busy) {
-    const P = this.punch; P.t += dt; if (P.t >= P.dur + 0.1 || busy || st === 'spin' || st === 'airspin' || this.m.swingA) { this.punch = null; return; }
+    const P = this.punch; P.t += dt; if (P.t >= P.dur + 0.1 || busy || p.strike || st === 'spin' || st === 'airspin' || this.m.swingA) { this.punch = null; return; } // a new move takes over at once: nothing of the punch or kick shows through it
     if (P.kick) return this.kickLayer(P, p, T);
+    if (P.slap) return this.slapLayer(P, p, T);
     const j = P.hand === 2 ? 0 : 1, g = SG[j], q = 1 - j, hook = P.n === 3, out = easeOut(P.t / P.a0), back = smooth((P.t - P.a1) / Math.max(0.05, P.dur - P.a1)), end = 1 - smooth((P.t - P.dur) / 0.1), k = out * (1 - back);
     // Seen from behind (the game camera) his body hides whatever happens on the middle line, so each fist flies out on its own
     // side of the body and the other hand stays tucked under his chin, out of sight: left, right, left always reads.
@@ -628,9 +629,17 @@ export class LadAnim {
     if (p.grounded && sp < 2.5 && st !== 'crouch' && st !== 'tiptoe') { const f = end * (0.4 + 0.6 * out); this.foot(j, 0.17, (hook ? 0.17 : 0.2) * f, { yaw: hook ? -0.35 * k : 0.05, pitch: hook ? 0.6 * k : 0, tag: 'fight' }); this.foot(q, 0.19, -0.16 * f, { yaw: 0.45, pitch: (hook ? 0.35 + 0.25 * k : 0.35) * f, tag: 'fight' }); T.bodyZ += (hook ? 0.09 : 0.14) * k; if (!hook) T.bodyY -= 0.05 * f; }
   }
 
+  // the quiet slap: still up on his toes, an open mitten comes round from the side; the other is at his mouth
+  slapLayer(P, p, T) {
+    const u = sat(P.t / P.a1), wind = bump(u / 0.7), w = smooth((u - 0.3) / 0.7), back = smooth((P.t - P.a1) / Math.max(0.05, P.dur - P.a1)), end = 1 - smooth((P.t - P.dur) / 0.1), a = lerp(2.1, 0.12, w), R = lerp(0.55, 1.0, w) * (1 - 0.3 * back);
+    T.torsoY = (0.55 * wind - 0.6 * w * (1 - back)) * end; T.headY = -T.torsoY * 0.8; T.torsoX = lerp(T.torsoX, 0.2, w * (1 - back)); T.mouth = 0.1; T.fistR = 0.3 * w * (1 - back);
+    this.hand(1, Math.sin(a) * R, lerp(0.85, 0.98, w) - 0.2 * back, Math.cos(a) * R + 0.1, { tag: 'slap', fast: true, k: end * (1 - back * 0.7), dir: _a.set(Math.sin(a), 0.25, Math.cos(a)), palm: _b.set(-Math.cos(a), 0, Math.sin(a)), pole: _pole.set(1, -0.3, -0.4) });
+    this.hand(0, 0.06, 0.98, 0.34, { tag: 'hush', k: end * 0.9, dir: _a.set(0.3, 0.9, 0.2), palm: _b.set(0, 0, -1) }); m_direct(this.m, 'torsoY', T.torsoY, true);
+  }
+
   // jump kick: one boot shoots out, the other knee stays tucked, arms thrown back for balance. Right, left, then a turning one.
   kickLayer(P, p, T) {
-    const j = P.n === 2 ? 1 : 0, q = 1 - j, g = SG[j], last = P.n === 3, out = easeOut(P.t / P.a0), back = smooth((P.t - P.a1) / Math.max(0.05, P.dur - P.a1)), end = 1 - smooth((P.t - P.dur) / 0.1), k = out * (1 - back);
+    const j = P.n === 2 ? 1 : 0, q = 1 - j, g = SG[j], last = P.n === 3, out = easeOut((P.t - 0.025) / Math.max(0.02, P.a0 - 0.025)), back = smooth((P.t - P.a1) / Math.max(0.05, P.dur - P.a1)), end = 1 - smooth((P.t - P.dur) / 0.1), k = out * (1 - back); if (P.t < 0.05 && P.n === 1) return; // the other button may be on its way: then this is the air spin attack, and no kick is to be seen
     this.feet[q].on = false; T.flipX = lerp(T.flipX, -0.2, k); T.torsoX = lerp(T.torsoX, 0.1, k); T.torsoZ = -0.16 * g * k; T.torsoY = -0.7 * g * k * end; if (!last) m_direct(this.m, 'spinY', -0.45 * g * k * end, true); T.headY = -T.torsoY * 0.8; T.headX = 0.12 * k; T.bodyZ += 0.12 * k; T.mouth = Math.max(T.mouth, 0.8 * k); T.capeX = 0.9;
     this.leg(q, lerp(T['leg' + N[q] + 'X'], -1.05, end), lerp(T['knee' + N[q]] || 0.6, 1.75, end), 0.12, 0.35);
     this.leg(j, lerp(-1.2, -1.5, k), lerp(1.4, 0.1, k), 0.04, -0.35);
@@ -695,24 +704,32 @@ export class LadAnim {
       const k2 = easeOut(t / 0.07), nose = clamp(this.vy * 0.03, -0.35, 0.3), f = Math.sin(this.m.time * 22) * 0.05;
       T.flipX = (-1.08 - nose) * k2; T.torsoX = 0.22 * k2; T.headX = 0.72 * k2; T.headY = 0; T.mouth = 0.9; T.capeX = 1.4; T.bootR = 0.75 * k2; T.bootL = 0.5 * k2; T.bodyY = -0.12 * k2;
       this.leg(1, -0.42, 0.04, 0.08, -0.55); this.leg(0, -0.12 + f, 0.32, 0.08, -0.4); this.arm(0, -0.35 + f, 0.95, 0.35); this.arm(1, -0.35 - f, 0.95, 0.35); m_direct(this.m, 'flipX', T.flipX, true);
+    } else if (st === 'airwhirl') { // air spin attack: laid over a little, twice round behind one big fist held right out, legs swinging out after it
+      const u = sat((t + 0.02) / 0.4), e2 = 1 - (1 - u) ** 1.8, big = easeOut(t / 0.07), left = 1 - this.swingOut(t, S), g = SG[0], f = big * left;
+      if (this.awS !== S) { this.awS = S; this.aw0 = wrapAngle(this.m.cur.spinY); } // on from wherever the air spin has got to
+      T.torsoX = 0.12 * f; T.torsoZ = -0.2 * g * f; T.torsoY = -0.35 * g * f; T.headX = -0.12 * f; T.headY = 0.3 * g * f; T.mouth = 0.3 + 0.6 * f; T.capeX = 1.4; T.hatS = -0.05 * f; T.fistL = 1.15 * f; T.bodyY = 0.05 * f;
+      this.fistOut(p, left); this.arm(1, 0.25, lerp(0.6, 1.3, f), 0.35);
+      this.leg(0, lerp(-0.2, -0.75, f), lerp(0.5, 1.35, f), 0.14, 0.4); this.leg(1, 0.2 * f, lerp(0.4, 0.55, f), lerp(0.1, 0.5, f), 0.6);
+      this.m.direct = { spinY: u >= 1 ? 0 : this.aw0 + (TAU * 2 - this.aw0) * e2 };
     } else { // spin punch: wound up like a spring, then a whole turn into one fist
-      const air = st === 'airwhirl', u = sat(t / a1), coil = bump(u / 0.62), go = smooth((u - 0.3) / 0.7), back = this.swingOut(t, S), big = go * (1 - back), g = SG[0];
-      T.bodyY = (-0.16 * coil + 0.03 * big) * (air ? 0.3 : 1); T.torsoX = 0.16 * coil + 0.1 * big; T.torsoY = (lerp(1.0 * coil, -1.0, go) * g) * (1 - back); T.torsoZ = -0.14 * big * g; T.headY = -T.torsoY * 0.7; T.headX = -0.1; T.bodyZ = 0.08 * big; T.mouth = 0.4 + 0.6 * big; T.capeX = 1.3; T.fistL = 1.1 * Math.max(coil * 0.4, big);
+      const u = sat(t / a1), coil = bump(u / 0.62), go = smooth((u - 0.3) / 0.7), back = this.swingOut(t, S), big = go * (1 - back), g = SG[0];
+      T.bodyY = -0.16 * coil + 0.03 * big; T.torsoX = 0.16 * coil + 0.1 * big; T.torsoY = (lerp(1.0 * coil, -1.0, go) * g) * (1 - back); T.torsoZ = -0.14 * big * g; T.headY = -T.torsoY * 0.7; T.headX = -0.1; T.bodyZ = 0.08 * big; T.mouth = 0.4 + 0.6 * big; T.capeX = 1.3; T.fistL = 1.1 * Math.max(coil * 0.4, big);
       const a = lerp(-2.0, 0.42, go) + 0.35 * back, R = lerp(0.5, 0.98, go) * (1 - 0.35 * back); this.whirlA = a;
       this.hand(0, Math.sin(a) * R * g, lerp(0.7, 0.84, go), Math.cos(a) * R, { tag: 'hook', fast: true, k: 1 - smooth(back / 0.8), dir: _a.set(Math.sin(a), 0.05, Math.cos(a)), palm: _b.set(0, -1, 0), pole: _pole.set(-1, -0.2, -0.3) });
       this.arm(1, 0.35 + 0.6 * big, 1.15, 0.5);
-      if (air) { this.leg(0, -0.8, 1.6, 0.12, 0.5); this.leg(1, 0.25, 0.5, 0.14, 0.7); } else { this.foot(1, 0.17, 0.26 * big, { pitch: -0.1, yaw: -0.2, tag: 'whirl', fast: true }); this.foot(0, 0.19, -0.26 * big, { pitch: 0.75 * go * (1 - back), yaw: 0.5, tag: 'whirl', fast: true }); }
+      this.foot(1, 0.17, 0.26 * big, { pitch: -0.1, yaw: -0.2, tag: 'whirl', fast: true }); this.foot(0, 0.19, -0.26 * big, { pitch: 0.75 * go * (1 - back), yaw: 0.5, tag: 'whirl', fast: true });
       const turn = TAU * smooth(sat((t - 0.02) / (a0 + 0.05))); this.m.direct = { spinY: turn >= TAU - 1e-3 ? 0 : turn }; m_direct(this.m, 'torsoY', T.torsoY, true); m_direct(this.m, 'bodyY', T.bodyY, true);
     }
   }
 
   // After its blow a spin punch swings out in one movement, 0 to 1, that goes on under his next steps (_recover in fight.js).
   swingOut(t, d) { return smooth((t - d.active[1]) / (d.dur + 0.75 * (d.rest ?? d.def.rest) - d.active[1])); }
+  fistOut(p, left) { this.hand(0, 0.98, 0.74 + 0.08 * left, 0.1, { tag: 'hook', fast: true, k: smooth(left / 0.8), dir: _a.set(SG[0], 0.05, 0), palm: _b.set(0, -1, 0), pole: _pole.set(-0.3, -0.4, -1) }); }
   followThrough(p, T, st) {
     if (!(p._recover > 0) || p.strike || !SETTLES.has(st)) return;
-    const d = STRIKES.whirl, back = this.swingOut(d.dur + d.rest - p._recover, d), left = 1 - back, g = SG[0], a = 0.42 + 0.35 * back, R = 0.98 * (1 - 0.35 * back);
-    T.torsoY -= g * left; T.headY += 0.7 * g * left; T.torsoX += 0.1 * left; T.torsoZ -= 0.14 * left * g; T.fistL = 1.1 * left;
-    this.hand(0, Math.sin(a) * R * g, 0.84, Math.cos(a) * R, { tag: 'hook', fast: true, k: 1 - smooth(back / 0.8), dir: _a.set(Math.sin(a), 0.05, Math.cos(a)), palm: _b.set(0, -1, 0), pole: _pole.set(-1, -0.2, -0.3) });
+    const d = STRIKES.whirl, back = this.swingOut(d.dur + d.rest - p._recover, d), left = 1 - back, air = p._airRest, g = SG[0], a = 0.42 + 0.35 * back, R = 0.98 * (1 - 0.35 * back);
+    T.torsoY -= (air ? 0.35 : 1) * g * left; T.headY += (air ? 0.3 : 0.7) * g * left; T.torsoX += 0.1 * left; T.torsoZ -= 0.14 * left * g; T.fistL = 1.1 * left;
+    if (air) this.fistOut(p, left); else this.hand(0, Math.sin(a) * R * g, 0.84, Math.cos(a) * R, { tag: 'hook', fast: true, k: 1 - smooth(back / 0.8), dir: _a.set(Math.sin(a), 0.05, Math.cos(a)), palm: _b.set(0, -1, 0), pole: _pole.set(-1, -0.2, -0.3) });
   }
 
   // ------------------------------------------------------------ put the pose on the model
