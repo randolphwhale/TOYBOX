@@ -5,6 +5,8 @@
 const F = (flags) => ({ solid: true, ...flags });
 export const box = (w, h, d, offset = [0, 0, 0], flags = {}) => ({ shape: 'box', offset, half: [w / 2, d / 2], h, flags: F(flags) });
 export const cyl = (r, h, offset = [0, 0, 0], flags = {}) => ({ shape: 'cyl', offset, radius: r, h, flags: F(flags) });
+// a remade model's own hitbox list ([{type: 'box'|'cylinder', size, pos, bouncy}], src/successor/models) as colliders. bounce: the speed a bouncy one gives
+export const fromHitbox = (list, bounce = 9) => list.map((b) => { const f = b.bouncy ? { bouncy: bounce } : {}, at = [...(b.pos || [0, 0, 0])]; return b.type === 'cylinder' ? cyl(b.size[0], b.size[1], at, f) : box(...b.size, at, f); });
 export const surface = (w, h, d, top, offset = [0, 0, 0], flags = {}, bottom = null) => ({ shape: 'surface', offset, half: [w / 2, d / 2], h, top, bottom, flags: F(flags) });
 // ramp rising toward +Z (low edge at -Z)
 export const ramp = (w, h, d, offset, flags) => surface(w, h, d, (u, v) => (v + 1) / 2, offset, flags);

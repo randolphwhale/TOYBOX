@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { sceneToActive } from '../../play/actorFrame.js';
 import { PERSONALITIES, PERSONALITY_IDS, RAIN_OVERRIDE, LOOK_BY_NAME, VILLAGER_POOL, REQUEST_LABEL, LOST_ITEMS, GIFT_LINES, HEART_LINES, ACTIVITIES } from './data/folk.js';
 import { FISH, BUGS, FINDS, CROPS, HABITAT_LABEL, BUG_CLASSES, itemInfo, sellValue, SKELETON_SETS, timeMatches, weatherMatches } from './data/nature.js';
-import { FURNITURE, furn, HOME_SETS } from '../../parts/kit_home.js';
+import { FURNITURE, furnitureFor, furn, HOME_SETS } from '../../parts/kit_home.js';
 import { FINISHES } from './finishes.js';
 import { fishMesh, bugMesh, findMesh } from './models/critters.js';
 import { kindOf, seeded, pickWeighted } from './state.js';
@@ -175,7 +175,7 @@ export function attachVillage(H) {
     if (st.take && !H.bag.take(st.take, st.n || 1)) return false;
     r.done = true; H.earnCoins(r.reward, 'request'); V.addPts(c.name, 12); H.stat('requests');
     // friendship gifts: furniture from their favourite set at 4+ hearts
-    if (V.hearts(c.name) >= 4 && rand() < 0.6) { const pool = FURNITURE.filter((x) => !x.signature && x.price <= 1200); const g = pool[H.hash(c.name + H.day) % pool.length]; H.bag.add('f:' + g.id, 1); H.toast(`${c.name} gave you a ${g.label}!`); }
+    if (V.hearts(c.name) >= 4 && rand() < 0.6) { const pool = furnitureFor(ctx.level).filter((x) => !x.signature && x.price <= 1200); const g = pool[H.hash(c.name + H.day) % pool.length]; H.bag.add('f:' + g.id, 1); H.toast(`${c.name} gave you a ${g.label}!`); }
     H.sfx('win', { volume: 0.5 }); H.rule('requestDone', { who: c.name }); H.emit('homeRequest', { who: c.name, kind: r.kind }); H.commit();
     return true;
   };
@@ -192,7 +192,7 @@ export function attachVillage(H) {
       pre, name, t: 0,
       stock() {
         const key = name + '|' + pre + '|' + (str(ent, 'rotate', 'day') === 'never' ? 0 : H.day); const rnd = seeded(key);
-        const pool = H.decor?.catalogue?.() || FURNITURE; const out = [];
+        const pool = H.decor?.catalogue?.() || furnitureFor(ctx.level); const out = [];
         const take = (list, n, map) => { const a = list.slice(); for (let i = 0; i < n && a.length; i++) out.push(map(a.splice(Math.floor(rnd() * a.length), 1)[0])); };
         const fItem = (f) => ({ id: 'f:' + f.id, name: f.label, price: f.price, kind: 'furniture', f });
         if(pre==='seasonal'){
@@ -273,7 +273,7 @@ export function attachVillage(H) {
   H.factories.mailbox = (ent) => ({ interact: { range: 1.8, label: () => 'Open', act: () => H.panels?.mail?.() } });
   V.mailDay = () => {
     const rnd = seeded('mail|' + H.day);
-    for (const c of V.villagers()) { const h = V.hearts(c.name); if (h >= 3 && rnd() < 0.25) { const pool = FURNITURE.filter((f) => !f.signature && f.price <= 900); const f = pool[Math.floor(rnd() * pool.length)]; home.mail.push({ from: c.name, text: `Thought you might like this for your home! - ${c.name}`, item: 'f:' + f.id, day: H.day }); } }
+    for (const c of V.villagers()) { const h = V.hearts(c.name); if (h >= 3 && rnd() < 0.25) { const pool = furnitureFor(ctx.level).filter((f) => !f.signature && f.price <= 900); const f = pool[Math.floor(rnd() * pool.length)]; home.mail.push({ from: c.name, text: `Thought you might like this for your home! - ${c.name}`, item: 'f:' + f.id, day: H.day }); } }
     if (H.day % 3 === 0) { const sh = H.first('shop'); if (sh) home.mail.push({ from: sh.name, text: `New stock in today at ${sh.name}! Come and browse.`, item: null, day: H.day }); }
     if (home.mail.length > 30) home.mail.splice(0, home.mail.length - 30);
   };

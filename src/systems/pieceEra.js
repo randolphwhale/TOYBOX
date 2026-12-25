@@ -7,9 +7,10 @@
 // To split another piece: add a row with the next `v`, and raise PIECES_VERSION.
 //   look: palette keys only the remake has, so a part with one of them is the remake. sure(part): any other such sign
 //   keep(part): the legacy piece anyway      drop: props the remake does not have
+//   turn(part): moves an old setting to its new name, before `drop`
 //   word: the id is an ordinary word too, so only rules that bring in a piece are changed, not every text that says it
 //   gear: the weapon's own id, as starting gear, chests and rules name it: { from, to }
-export const PIECES_VERSION = 10;
+export const PIECES_VERSION = 11;
 const oldKind = (p) => ['pine', 'palm'].includes(p.props?.variant);
 const sized = (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {}));
 export const SPLITS = [
@@ -38,13 +39,17 @@ export const SPLITS = [
   { v: 10, from: 'md_goal_zone', to: 'md_finish_zone', look: ['dark', 'light', 'ball', 'foot'], drop: ['label', 'color'] },
   { v: 10, from: 'spell_fireball', to: 'spell_scroll_fireball', look: ['ink', 'light', 'paper'] },
   { v: 10, from: 'spell_shield_bubble', to: 'spell_scroll_shield_bubble', look: ['ink', 'light', 'paper'] },
+  { v: 11, from: 'signpost', to: 'wooden_signpost', turn: (p) => { if (p.props?.arrow) p.props.shape = 'arrow'; }, drop: ['arrow', 'display', 'read'], word: true },
+  { v: 11, from: 'fan', to: 'updraft_fan', word: true },
+  { v: 11, from: 'crumble_platform', to: 'crumble_block' },
+  ...['bookcase', 'dining_table', 'floor_lamp', 'pine_bed', 'stool', 'stove'].map((k) => ({ v: 11, from: 'home_f_base_' + k, to: 'home_f_' + k })),
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;
 const remade = (p, s) => !!s && (!!s.sure?.(p) || !!s.look?.some((k) => p.props?.$look?.palette?.[k]));
 const own = (p, k) => !!p.props && Object.hasOwn(p.props, k);
 
-function change(p, s) { p.type = s.to; for (const k of s.drop || []) if (p.props) delete p.props[k]; }
+function change(p, s) { p.type = s.to; s.turn?.(p); for (const k of s.drop || []) if (p.props) delete p.props[k]; }
 // a part that carries what only the remade piece had
 export function sortPart(p) { const s = BY_OLD.get(p?.type); if (remade(p, s)) change(p, s); return p; }
 
