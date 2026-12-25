@@ -36,18 +36,18 @@ const OVER = 0.15;
 const beam = () => template('beam', () => turned([[0, -0.2], [0.86, -0.2], [0.94, 0.86], [0.9, 0.96], [0.8, 1, 1], [0, 1]], 9));
 function beams({ runs, blocks }) {
   const B = newBatch(), wood = colour('#b57a47'), dark = colour('#8d5a33'), cut = colour('#e2b276'), frameC = colour('#fff3d9'), hole = colour('#5e3d2b'), blue = colour('#3fa9a4'), deep = colour('#2c8787');
-  for (const { p, out, R, run } of edgeSpots(runs, { every: 1.05, jitter: 0.07, ends: 0.3, max: 120 })) { if (run.drop < 1.1) continue; const r = 0.11 + 0.025 * R(), l = 0.27 + 0.1 * R(), q = p.map((x, i) => x - out[i] * OVER); q[1] = run.lip - 0.3; put(B, beam(), standing(q, out, [r, l, r], R() * 6), (x, y, z) => (y > 0.93 ? (Math.hypot(x, z) < 0.5 ? cut : wood) : y > 0.2 ? wood : dark)); }
+  for (const { p, out, R, run } of edgeSpots(runs, { every: 1.05, jitter: 0.07, ends: 0.3, max: 220 })) { if (run.drop < 1.1) continue; const r = 0.11 + 0.025 * R(), l = 0.27 + 0.1 * R(), q = p.map((x, i) => x - out[i] * OVER); q[1] = run.lip - 0.3; put(B, beam(), standing(q, out, [r, l, r], R() * 6), (x, y, z) => (y > 0.93 ? (Math.hypot(x, z) < 0.5 ? cut : wood) : y > 0.2 ? wood : dark)); }
   for (const { p, u, R, r } of wallSpots(blocks, { cell: [2.9, 2.9], chance: 0.7, r: [0.55, 0.72], top: 0.95, foot: 0.45, max: 16 })) { const k = r / 0.66, at = (x, y, z, turn = 0) => frame(p.map((c, i) => c + u[i] * x * k + (i === 1 ? y * k : 0)), u, [0, 1, 0], [k, k, 1], turn).premultiply(shift(z, u));
     put(B, slab('win1', archPoints(0.4, 0.6), 0.07, 0.03), at(0, 0, 0), frameC); put(B, slab('win2', archPoints(0.28, 0.46), 0.082, 0.004), at(0, 0.01, 0), hole); put(B, slab('sill', [[-0.48, -0.66], [0.48, -0.66], [0.48, -0.54], [-0.48, -0.54]], 0.15, 0.025), at(0, 0, 0), frameC);
     const open = R() < 0.5; for (const s of [-1, 1]) { put(B, slab('shut', [[-0.125, -0.44], [0.125, -0.44], [0.125, 0.2], [-0.125, 0.2]], 0.045, 0.014), at(s * (open ? 0.42 : 0.14), 0, 0.07), blue); for (const y of [-0.27, 0.03]) put(B, slab('bar', [[-0.1, -0.035], [0.1, -0.035], [0.1, 0.035], [-0.1, 0.035]], 0.02, 0.008), at(s * (open ? 0.42 : 0.14), y, 0.115), deep); } }
   return batchMesh(B);
 }
 const shift = (z, u) => new THREE.Matrix4().makeTranslation(-u[2] * z, 0, u[0] * z); // out of the wall whose level direction is u
-const brickBody = () => template('brick', () => turned([[0, -0.5], [0.62, -0.5], [0.7, -0.42], [0.7, 0.4], [0.62, 0.5], [0, 0.5]], 16, { shape: (a) => { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return 1 / (c ** 7 + s ** 7) ** (1 / 7); } }));
+const brickBody = () => template('brick', () => turned([[0, -0.5], [0.7, -0.5], [0.7, 0.4], [0.62, 0.5], [0, 0.5]], 12, { shape: (a) => { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return 1 / (c ** 7 + s ** 7) ** (1 / 7); } }));
 function toothed({ runs, blocks, shift: own }) { // bricks: a course of them set on edge under the lip, and a few that have slipped out of the wall
   const B = newBatch(), tones = ['#eabb80', '#d59b60', '#f3cf97', '#e2ad70'].map((c) => colour(c, 1, own.earth));
   const one = (p, u, n, w, h, d, turn, c) => put(B, brickBody(), standing(p, n, 1, 0).multiply(new THREE.Matrix4().makeRotationY(turn)).multiply(new THREE.Matrix4().makeScale(w / 1.4, d, h / 1.4)), c);
-  for (const { p, out, R, run } of edgeSpots(runs, { every: 0.42, jitter: 0.03, ends: 0.16, max: 260 })) { if (run.drop < 0.9) continue; const q = p.map((x, i) => x - out[i] * OVER); q[1] = run.lip - 0.13; one(q, null, out, 0.24, 0.24, 0.24 + 0.03 * R(), (R() - 0.5) * 0.08, tones[Math.floor(R() * 4)]); }
+  for (const { p, out, R, run } of edgeSpots(runs, { every: 0.42, jitter: 0.03, ends: 0.16, max: 420 })) { if (run.drop < 0.9) continue; const q = p.map((x, i) => x - out[i] * OVER); q[1] = run.lip - 0.13; one(q, null, out, 0.24, 0.24, 0.24 + 0.03 * R(), (R() - 0.5) * 0.08, tones[Math.floor(R() * 4)]); }
   for (const { p, n, R } of wallSpots(blocks, { cell: [1.7, 1.2], chance: 0.5, r: [0.26, 0.3], top: 0.6, foot: 0.05, max: 40 })) one(p, null, n, 0.5, 0.26, 0.16 + 0.1 * R(), (R() - 0.5) * 0.22, tones[Math.floor(R() * 4)]);
   return batchMesh(B);
 }

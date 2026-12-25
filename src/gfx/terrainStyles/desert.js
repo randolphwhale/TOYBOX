@@ -90,7 +90,7 @@ class Strips {
   mesh(material) {
     if (!this.idx.length) return null;
     const g = new THREE.BufferGeometry(), put = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); put('position', this.P, 3); put('normal', this.N, 3); put('uv', this.U, 2); put('color', this.C, 3); put('tbL', this.P, 3); put('tbN', this.N, 3); g.setIndex(this.idx);
-    const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; return m;
+    const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; m.userData.skin = true; return m; // skin: open at its rim, which is sunk into the ground: the check looks for its inside instead
   }
 }
 // Soft uneven waves along an edge, 0..1. They belong to the edge line, not to the block: a block made longer keeps the ones it had.
@@ -115,15 +115,15 @@ function dress({ runs, K, materials, stretches }) {
       const room = Math.min(0.66, r.drop * 0.55), lo = a + r.round[0] - 0.06, hi = b - r.round[1] + 0.06; if (room < 0.08 || t < 0.2 || hi - lo < 2) continue;
       const wave = waves(line, 1.5, 0.8, lo, hi), R0 = Math.min(K.capBevel, t / 2 - 0.004), top = r.top - R0;
       strips.add(r, lo, hi, step, (s) => { const w = wave(s); if (w < 0.004) return null;
-        const d = room * w, on = smooth(0, 0.3, w), R = mix(R0, 0.15, on), end = r.lip - d + R, pts = [], put = (x, y) => pts.push([x, y, y > top ? x : R0 * (Math.PI / 2 - 1) + top - y]);
+        const d = room * w, on = smooth(0, 0.3, w), R = mix(R0, 0.15, on), end = r.lip - d + R , pts = [], put = (x, y) => pts.push([x, y, y > top ? x : R0 * (Math.PI / 2 - 1) + top - y]);
         for (const q of [1.12, 0.98, 0.7, 0.42, 0.18]) { const g = Math.min(1, q) * Math.PI / 2, e = R0 + (q > 0.99 ? -0.012 : 0.014 * on - 0.012); put(q > 1 ? -R0 - 0.14 : -R0 + e * Math.cos(g), top + e * Math.sin(g)); }
         const thin = (y) => 0.002 - 0.014 * on + K.overhang * 0.42 * on * smooth(r.top - t * 0.55, r.top - t - 0.5, y); // how far the skin has drawn back towards the wall
         for (const q of [0, 0.5, 1]) { const y = mix(top, end, q); put(-thin(y) - 0.012 * (1 - on), y); }
         for (const g of [0.38, 0.75, 1.13, 1.57]) { const y = end - R * Math.sin(g), x = thin(end) + 0.012 * (1 - on); put(-x - (K.overhang - x + 0.05) * (1 - Math.cos(g)), y); }
         return pts; }, (ny) => { const q = Math.min(1, Math.max(0, (ny + 1) / 1.6)); return LIP + (1 - LIP) * q * q * (3 - 2 * q); });
     } else if (r.kind === 'wall') { // and sand the wind has piled against higher ground
-      const wave = waves([...line, 7], 2.3, 0.85), size = Math.min(1, groundBeside(r, stretches) * 0.75 / 0.82); if (b - a < 0.8 || size < 0.35) continue;
-      const lo = a + 0.26, hi = b - 0.26, ease = Math.min(1.1, (hi - lo) / 2); strips.add(r, lo, hi, step * 1.3, (s) => { const k = (0.3 + 0.7 * wave(s)) * smooth(lo, lo + ease, s) * smooth(hi, hi - ease, s) * size * size, h = 0.3 * k, w = 0.82 * Math.sqrt(k); if (s < lo || s > hi) return null;
+      const wave = waves([...line, 7], 2.3, 0.85), size = Math.min(1, groundBeside(r, stretches) * 0.75 / 0.82); if (b - a < 1.7 || size < 0.35) continue;
+      const lo = a + 0.6, hi = b - 0.6, ease = Math.min(1.1, (hi - lo) / 2); strips.add(r, lo, hi, step * 1.3, (s) => { const k = (0.3 + 0.7 * wave(s)) * smooth(lo, lo + ease, s) * smooth(hi, hi - ease, s) * size * size, h = 0.3 * k, w = 0.82 * Math.sqrt(k); if (s < lo || s > hi) return null;
         return [-0.06, 0.08, 0.25, 0.48, 0.72, 1, 1.2].map((f) => [f > 1 ? 0.05 : -K.overhang - w * (1 - f), r.top + (f > 0 ? h * Math.min(1, f) ** 1.9 : -0.012), f > 1 ? 0.05 : -K.overhang - w * (1 - f)]); }, () => 1);
     } }
   return strips.mesh(flat ? materials.cover : materials.wrapped());

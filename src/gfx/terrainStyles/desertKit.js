@@ -92,11 +92,12 @@ export function wallSpots(blocks, { cell = [2.6, 2], chance = 0.5, r = [0.3, 0.8
       const lo = b.lo[1] + foot, hi = b.hi[1] - (b.faces.includes('top') ? top : 0.1), fit = Math.min(want, (b.hi[k] - b.lo[k]) / 2 - 0.2, (hi - lo) / 2 - 0.02); if (fit < r[0]) continue; s = clamp(s, b.lo[k] + fit + 0.18, b.hi[k] - fit - 0.18); y = clamp(y, lo + fit, hi - fit);
       let ok = open(s, y); for (let q = 0; q < 8 && ok; q++) ok = open(s + Math.cos(q * TAU / 8) * fit, y + Math.sin(q * TAU / 8) * fit); if (!ok || out.some((o) => o.a === a && o.sg === sg && o.at === at && Math.hypot(o.s - s, o.y - y) < (o.r + fit) * 0.95)) continue;
       const u = [0, 0, 0]; u[k] = a === 2 ? sg : -sg; out.push({ p: point(s, y, 0), u, n: point(0, 0, 0).map((_, q) => (q === a ? sg : 0)), r: fit, R, a, sg, at, s, y }); } } });
-  if (out.length > max) out.sort((x, y) => hash(x.s, x.y) - hash(y.s, y.y)).length = max; return skip ? out.filter((q) => !skip(q)) : out;
+  const most = Math.round(max * Math.sqrt(blocks.length)); if (out.length > most) out.sort((x, y) => y.r + hash(y.s, y.y) / 2 ** 33 - x.r - hash(x.s, x.y) / 2 ** 33).length = most; // too many: rather the big ones
+  return skip ? out.filter((q) => !skip(q)) : out;
 }
 // Places along the open edges of the cover, about `every` metres apart: [{ p (on the outer edge, at the top), out, along, run, R, w (room along the edge) }]
 export function edgeSpots(runs, { every = 1, jitter = 0.35, chance = 1, ends = 0, max = 140, kinds = ['free'] }) {
-  const out = [], list = runs.filter((r) => r.face === 'top' && kinds.includes(r.kind)), total = list.reduce((s, r) => s + Math.hypot(r.to[0] - r.from[0], r.to[2] - r.from[2]), 0), keep = Math.min(1, max * every / Math.max(total, 1)) * chance;
+  const out = [], list = runs.filter((r) => r.face === 'top' && kinds.includes(r.kind)), total = list.reduce((s, r) => s + Math.hypot(r.to[0] - r.from[0], r.to[2] - r.from[2]), 0), keep = chance; every *= Math.max(1, Math.ceil(total / every / max - 0.15)); // very long edges: further apart, still even
   for (const r of list) { const k = r.out[0] ? 2 : 0, lo = r.from[k] + ends + r.round[0] * 0.5, hi = r.to[k] - ends - r.round[1] * 0.5, at = r.from[2 - k], along = [0, 0, 0]; along[k] = 1;
     for (let i = Math.floor(lo / every); i * every < hi; i++) { const R = rng(hash(i, k, at, r.top)), pass = R() < keep, s = (i + 0.5 + (R() - 0.5) * 2 * jitter) * every; if (!pass || s < lo || s > hi) continue; const p = [0, r.top, 0]; p[k] = s; p[2 - k] = at; out.push({ p, out: r.out, along, run: r, R, w: every }); } }
   return out;
