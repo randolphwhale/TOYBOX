@@ -404,7 +404,7 @@ export function createRpg(ctx, world) {
   // ------------------------------------------------------------------ loot and drops
   function luck() { return D().luck; }
   function roll(table, o = {}) {
-    const opts = { rng, luck: luck(), level: o.level || S.lvl, ext, pityState: S.pity, rarityBonus: S.luckRoll || 0, key: o.key };
+    const opts = { rng, luck: luck(), rare: ctx.effects?.total('rareDrops') ?? 1, level: o.level || S.lvl, ext, pityState: S.pity, rarityBonus: S.luckRoll || 0, key: o.key };
     let drops = rollLoot(table, opts);
     if (opts.usedBonus) S.luckRoll = Math.max(0, (S.luckRoll || 0) - opts.usedBonus);
     if (o.extraRoll && hasFx('lootRoll').length) drops = drops.concat(rollLoot(table, { ...opts, rarityBonus: 0 }).filter((d) => !(d.kind === 'piece' && d.sure)));
