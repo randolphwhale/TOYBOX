@@ -19,7 +19,7 @@ export default {
   sides: { glow: 0x2c1712, v1: { paint: () => mould(), plain: () => mould(true) }, v2: { paint: loam, layers: LOAM_LAYERS } },
   blades: { density: 0.055, max: 110, draw: fern, material: fernLeaf },
   dress({ stretches, blocks, K, materials }) {
-    const edges = freeEdges(stretches, blocks), out = [], add = (g, m) => { if (!g) return; const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; out.push(o); };
+    const edges = freeEdges(stretches, blocks), out = [], add = (g, m) => { if (!g) return; const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = o.userData.sunk = true; out.push(o); };
     add(hangingMoss(edges, { overhang: K.overhang, bevel: K.capBevel, tile: K.texM }), materials.cover); add(roots(edges), rootBark()); return out;
   },
 };

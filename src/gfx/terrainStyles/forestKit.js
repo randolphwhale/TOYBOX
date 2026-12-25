@@ -11,10 +11,17 @@ export const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (
 export function stamp(g, S, H, x, y, reach, a, draw) {
   for (const ox of [-S, 0, S]) for (const oy of [-H, 0, H]) { const X = x + ox, Y = y + oy; if (X < -reach || X > S + reach || Y < -reach || Y > H + reach) continue; g.save(); g.translate(X, Y); g.rotate(a); draw(g); g.restore(); }
 }
+// Take the broad light and dark parts out of a finished tile, so that nothing in it shows up again and again on a wide floor. Its leaves and their tones stay.
+export function level(g, S, N = 8) {
+  const im = g.getImageData(0, 0, S, S), d = im.data, low = new Float32Array(N * N * 3), mean = [0, 0, 0], q = S / N;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) for (let c = 0; c < 3; c++) { const v = d[(y * S + x) * 4 + c]; low[(((y / q) | 0) * N + ((x / q) | 0)) * 3 + c] += v / q / q; mean[c] += v / S / S; }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / q - 0.5 + N, v = y / q - 0.5 + N, i = u | 0, j = v | 0, a = u - i, b = v - j, at = (m, n, c) => low[((n % N) * N + (m % N)) * 3 + c]; for (let c = 0; c < 3; c++) { const k = (y * S + x) * 4 + c, l = (at(i, j, c) * (1 - a) + at(i + 1, j, c) * a) * (1 - b) + (at(i, j + 1, c) * (1 - a) + at(i + 1, j + 1, c) * a) * b; d[k] += mean[c] - l; } }
+  g.putImageData(im, 0, 0);
+}
 // a leaf lying along +y from its stalk at 0, l long and w wide
 export function leafPath(g, l, w, tip = 0.62) { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(w * 0.75, l * 0.08, w * 0.62, l * tip, 0, l); g.bezierCurveTo(-w * 0.62, l * tip, -w * 0.75, l * 0.08, 0, 0); g.closePath(); }
 
-// Even, slightly uneven spots on every bare wall: [{ p, n, s (along the wall), side (unit, along), y, up (metres to the cover's lip above, or to the wall's top), down (metres to the ground), R }].
+// Even, slightly uneven spots on every bare wall: [{ p, n, s (along the wall), side (unit, along), y, fits(w, h) (does something that wide and high, half of each, lie on open wall all round?), up (metres to the cover's lip above, or to the wall's top), down (metres to the ground), R }].
 // The lattice is fixed to the wall's plane, so resizing a block leaves the rest where they were.
 export function wallSpots(blocks, { cell, share = 1, room = 0.3, lip = 0.42, seed = 0 }) {
   const solid = (p) => blocks.some((b) => [0, 1, 2].every((a) => p[a] > b.lo[a] + 0.002 && p[a] < b.hi[a] - 0.002)), out = [];
@@ -24,7 +31,7 @@ export function wallSpots(blocks, { cell, share = 1, room = 0.3, lip = 0.42, see
       if (!go || s < b.lo[q] || s >= b.hi[q] || y < b.lo[1] || y >= b.hi[1]) continue;
       if ([[-room, 0], [room, 0], [0, -room], [0, room]].some(([x, z]) => solid(at(s + x, y + z, 0.1)) || !solid(at(s + x, y + z, -0.1)))) continue; // clear of corners, of the ground and of anything in front
       let top = 0; while (top < 8 && solid(at(s, y + top + 0.1, -0.1))) top += 0.1; const covered = blocks.some((c) => c.faces.includes('top') && Math.abs(c.hi[1] - y - top) < 0.12); if (covered) top -= lip; if (top < room * 0.8) continue;
-      const n = [0, 0, 0], side = [0, 0, 0]; n[a] = sg; side[q] = 1; let down = 0; while (down < 8 && !solid(at(s, y - down, 0.1)) && y - down > b.lo[1]) down += 0.1; out.push({ p: at(s, y, 0), n, side, s, y, up: top, down, R }); } }
+      const n = [0, 0, 0], side = [0, 0, 0]; n[a] = sg; side[q] = 1; let down = 0; while (down < 8 && !solid(at(s, y - down, 0.1)) && y - down > b.lo[1]) down += 0.1; if (b.faces.includes('bottom') && y - down < b.lo[1] + 0.1) down -= lip; out.push({ p: at(s, y, 0), n, side, s, y, up: top, down, R, fits: (w, h) => [0, 1, 2, 3, 4, 5, 6, 7].every((k) => { const u = s + w * Math.cos(k * 0.7854), v = y + h * Math.sin(k * 0.7854); return solid(at(u, v, -0.1)) && !solid(at(u, v, 0.1)); }) }); } }
   return out;
 }
 
