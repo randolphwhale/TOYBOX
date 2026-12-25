@@ -44,11 +44,12 @@ const ready = (pg) => until(pg, () => !!window.app && !!window.__tbFront?.app, 9
 async function shot(pg, name) { try { await pg.screenshot({ path: `${SHOTS}/${name}.png` }); } catch (e) {} }
 // focus the control matching sel by walking with the keyboard only (geometric nav), then press confirm
 async function keyTo(pg, sel, keys, max = 24) {
+  const been = new Set(); // back at a control it already left that way (a tall tile beside two short ones): it goes sideways first
   for (let i = 0; i < max; i++) {
-    const at = await pg.evaluate((sel) => { const c = window.__tbFront?.nav?.current; const t = document.querySelector('.tbf ' + sel); if (!t) return 'missing'; if (c === t || (c && t.contains(c))) return 'here'; const a = c?.getBoundingClientRect(), b = t.getBoundingClientRect(); if (!a) return 'down'; const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2); return Math.abs(dy) > 8 ? (dy > 0 ? 'down' : 'up') : dx > 0 ? 'right' : 'left'; }, sel);
+    const at = await pg.evaluate((sel) => { const c = window.__tbFront?.nav?.current; const t = document.querySelector('.tbf ' + sel); if (!t) return 'missing'; if (c === t || (c && t.contains(c))) return 'here'; const a = c?.getBoundingClientRect(), b = t.getBoundingClientRect(); if (!a) return ['down', 'down', '']; const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2); const across = dx > 0 ? 'right' : 'left', along = dy > 0 ? 'down' : 'up'; return Math.abs(dy) > 8 ? [along, Math.abs(dx) > 8 ? across : along, c.outerHTML] : [across, across, c.outerHTML]; }, sel);
     if (at === 'missing') return false;
     if (at === 'here') return true;
-    await tap(pg, keys[at]);
+    await tap(pg, keys[at[been.has(at[2]) ? 1 : 0]]); been.add(at[2]);
   }
   return false;
 }

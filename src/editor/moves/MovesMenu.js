@@ -15,6 +15,7 @@ import { MOVE_NAMES } from '../../play/player/states.js';
 import { balance } from '../../game/Balance.js';
 import { room, currentRoom } from '../../game/Areas.js';
 import { currentGame, editingLevel, editGame } from '../game/GameBoard.js';
+import { moveIcon } from '../../ui/handheld/movePictures.js';
 import { createStage } from './stage.js';
 import { MOVE_GROUPS, MOVE_ORDER, MOVE_HOWTO, moveLabel, moveTip, moveGroup, lockedBy, FOLLOW_FROM, FOLLOW_NEXT, followPossible, followStandard, chainKey,
   JUMPS, JUMP_LIMITS, movesetTuning, simJump, mergeMoveset, mainAreaMoveset, inArea, airJumpsOf } from '../../play/player/moveset.js';
@@ -104,20 +105,6 @@ function sizeRecord(m, k, w, want) {
   return out;
 }
 
-// ------------------------------------------------------------------ pictures of Lad doing each move (made once, kept for the session)
-const albums = { lad: new Map(), lass: new Map() }; let shooting = null;
-function takeShots(app, who, onShot, alive) {
-  const shots = albums[who];
-  if (shooting) { shooting.push(onShot); return; } shooting = [onShot];
-  (async () => {
-    const todo = MOVE_NAMES.filter((k) => !shots.has(k)); if (!todo.length) return; let st = null;
-    try {
-      st = await createStage(document.createElement('canvas'), app, who); st.pause();
-      for (const k of todo) { await new Promise((r) => setTimeout(r, 24)); if (!alive()) break; if (k === 'weaponSpin') await st.gear(k); const url = st.shot(k, 208, 148); if (url) { shots.set(k, url); shooting.forEach((f) => f(k, url)); } }
-    } finally { st?.dispose(); }
-  })().catch((e) => console.error('[moves shots]', e)).finally(() => { shooting = null; });
-}
-
 // ------------------------------------------------------------------ the window
 export function openMovesMenu(ed, opts = {}) {
   const said = heroWords(ed.store.getLevel()), who = heroOf(ed.store.getLevel()), app = ed.app || window.app; let scopes = movesetScopes(ed);
@@ -160,7 +147,7 @@ export function openMovesMenu(ed, opts = {}) {
   createStage(canvas, app, who).then((st) => {
     if (!open) { st.dispose(); return; } stage = st; wait.remove(); if (win) st.frame(win);
     st.onFrame = ({ keys }) => { for (const el of keyRow.children) { const k = el.dataset.k, on = k === 'go' ? Math.abs(keys.move.z) > 0.2 : keys[k]?.held || (k === 'attack' && keys.spin?.held); if (el.classList.contains('on') !== !!on) el.classList.toggle('on', !!on); } };
-    play(); takeShots(app, who, (k, url) => root.querySelectorAll(`[data-shot="${k}"]`).forEach((el) => el.replaceWith(shotEl(k, url))), () => open);
+    play();
   }).catch((e) => { console.error('[moves menu]', e); wait.textContent = 'The preview could not start. Everything else still works.'; });
   // what the preview plays: the open move with everything it needs switched on; follow-ups and sizes exactly as set
   function play() {
@@ -170,7 +157,6 @@ export function openMovesMenu(ed, opts = {}) {
   }
 
   // ---- small pieces
-  const shotEl = (k, url = albums[who].get(k)) => (url ? h('img', { class: 'mv-shot', src: url, alt: '', draggable: 'false' }) : h('span', { class: 'mv-shot mv-noshot', dataset: { shot: k }, html: icon('boots', 26) }));
   const back = (on, tip, run) => h('button', { class: 'mv-back' + (on ? '' : ' none'), disabled: !on, 'aria-label': tip, 'data-tip': on ? tip : null, 'data-sub': on ? `Back to: ${sc.base.toLowerCase()}` : null, html: icon('restart', 15), onclick: (e) => { e.stopPropagation(); run(); } });
   const seg = (items, cur, cls = '') => h('div', { class: 'tb-seg mv-seg ' + cls }, items.map(([v, l, run, tip]) => h('button', { class: same(cur, v) ? 'on' : '', 'aria-pressed': String(same(cur, v)), 'data-tip': tip || null, onclick: run }, l)));
   const tri = (cur, was, words, set) => seg([['', `${sc.base} (${words[was ? 0 : 1].toLowerCase()})`, () => set(undefined)], [true, words[0], () => set(true)], [false, words[1], () => set(false)]], cur ?? '', 'mv-tri');
@@ -185,7 +171,7 @@ export function openMovesMenu(ed, opts = {}) {
     }
     const m = U.move, need = lockedBy(m, isOn(eff)), jumps = Object.keys(JUMPS).filter((k) => JUMPS[k].move === m), from = FOLLOW_FROM.some((r) => r[0] === m), next = FOLLOW_NEXT.some((r) => r[0] === m);
     const side = h('div', { class: 'mv-side' }, stageEl,
-      h('h3', {}, moveLabel(m), h('small', { class: moveOn(m) ? 'on' : '' }, moveOn(m) ? 'On' : 'Off')), h('p', {}, moveTip(m) + '.'.repeat(/[.!?]$/.test(moveTip(m)) ? 0 : 1)),
+      h('h3', {}, moveIcon(m, 34), moveLabel(m), h('small', { class: moveOn(m) ? 'on' : '' }, moveOn(m) ? 'On' : 'Off')), h('p', {}, moveTip(m) + '.'.repeat(/[.!?]$/.test(moveTip(m)) ? 0 : 1)),
       MOVE_HOWTO[m] ? h('p', { class: 'mv-how', html: glyphText(MOVE_HOWTO[m]) }) : null,
       tri(own.moves?.[m], isOn(below)(m), ['On', 'Off'], (v) => setMove(m, v)),
       need ? h('p', { class: 'mv-need', html: icon('lock', 14) + `<span>Needs ${moveLabel(need).toLowerCase()}, which is off here.</span>` }) : null,
@@ -196,7 +182,7 @@ export function openMovesMenu(ed, opts = {}) {
   function card(m, c) {
     const on = moveOn(m), need = lockedBy(m, isOn(eff)), set = own.moves?.[m] !== undefined;
     return h('div', { class: 'mv-card' + (on ? ' on' : '') + (U.move === m ? ' sel' : ''), style: { '--c': c }, dataset: { move: m } },
-      h('button', { class: 'mv-face', 'aria-label': 'Show ' + moveLabel(m), onclick: () => { U.move = m; draw(); } }, shotEl(m), h('b', {}, moveLabel(m))),
+      h('button', { class: 'mv-face', 'aria-label': 'Show ' + moveLabel(m), onclick: () => { U.move = m; draw(); } }, moveIcon(m, 60), h('b', {}, moveLabel(m))),
       set ? h('i', { class: 'mv-dot', 'data-tip': `Set here: ${own.moves[m] ? 'on' : 'off'}` }) : null,
       need ? h('span', { class: 'mv-lock', 'data-tip': `Needs ${moveLabel(need).toLowerCase()}`, html: icon('lock', 15) })
         : h('button', { class: 'tb-toggle' + (on ? ' on' : ''), role: 'switch', 'aria-checked': String(on), 'aria-label': moveLabel(m), onclick: () => { U.move = m; flipMove(m); } }));
@@ -204,8 +190,8 @@ export function openMovesMenu(ed, opts = {}) {
 
   // ---- tab: follow-ups
   function followTab() {
-    const table = h('table', { class: 'mv-table' }, h('thead', {}, h('tr', {}, h('th', {}, h('span', { class: 'mv-corner' }, 'After…')), FOLLOW_NEXT.map(([n, l]) => h('th', { class: moveOn(n === 'rollout' ? 'dive' : n) ? '' : 'off' }, l)))),
-      h('tbody', {}, FOLLOW_FROM.map(([f, l]) => h('tr', {}, h('th', {}, l), FOLLOW_NEXT.map(([n, nl]) => {
+    const table = h('table', { class: 'mv-table' }, h('thead', {}, h('tr', {}, h('th', {}, h('span', { class: 'mv-corner' }, 'After…')), FOLLOW_NEXT.map(([n, l]) => h('th', { class: moveOn(n === 'rollout' ? 'dive' : n) ? '' : 'off' }, moveIcon(n, 30), l)))),
+      h('tbody', {}, FOLLOW_FROM.map(([f, l]) => h('tr', {}, h('th', {}, h('span', { class: 'mv-from' }, moveIcon(f, 24), l)), FOLLOW_NEXT.map(([n, nl]) => {
         if (!followPossible(f, n)) return h('td', {}, h('span', { class: 'mv-cell no', 'aria-label': 'Cannot happen' }, '·'));
         const key = chainKey(f, n), on = chainOn(key), set = own.chains?.[key] !== undefined;
         return h('td', {}, h('button', { class: 'mv-cell' + (on ? ' on' : '') + (set ? ' set' : '') + (U.pair === key ? ' sel' : ''), dataset: { pair: key }, 'aria-pressed': String(on), 'aria-label': pairName(key) + (on ? ': allowed' : ': blocked'), html: icon(on ? 'check' : 'close', 16), onclick: () => { U.pair = key; flipChain(key); } }));
@@ -231,7 +217,7 @@ export function openMovesMenu(ed, opts = {}) {
       const set = own.jumps?.[k], on = ready(k), num = (dim, v, what) => h('label', { class: 'mv-num' }, h('input', { type: 'number', step: 0.1, min: JUMP_LIMITS[dim][0], max: JUMP_LIMITS[dim][1], value: v.toFixed(1), disabled: !on, 'aria-label': `${J.label} ${what.toLowerCase()} in metres`,
         onfocus: () => { if (U.jump !== k) { U.jump = k; paint(); mark(); play(); } }, onchange: (e) => { const x = +e.target.value; if (x > 0 && Math.abs(x - v) > 0.04) saveSizes({ [k]: { [dim]: x } }, `${J.label}: ${m1(x)} ${dim === 'h' ? 'high' : 'across'}`); else draw(); } }), 'm');
       return h('div', { class: 'mv-jrow' + (U.jump === k ? ' sel' : '') + (on ? '' : ' off'), dataset: { jump: k }, style: { '--c': J.color }, onclick: (e) => { if (e.target.closest('input,.mv-back') || U.jump === k) return; U.jump = k; draw(); } },
-        h('i', { class: 'mv-swatch' }), h('div', { class: 'mv-jname' }, h('b', {}, J.label), J.note || !on ? h('small', {}, on ? J.note : `${moveLabel(JUMPS[k].move)} is off here`) : null), num('h', size[k].apex, 'High'), J.flat ? h('span', { class: 'mv-num mv-na' }, '–') : num('d', size[k].reach, 'Across'), back(!!set, 'Reset ' + J.label.toLowerCase(), () => write(mapSet('jumps', k, undefined), 'Reset ' + J.label.toLowerCase())));
+        h('i', { class: 'mv-swatch' }), moveIcon(JUMPS[k].move, 30), h('div', { class: 'mv-jname' }, h('b', {}, J.label), J.note || !on ? h('small', {}, on ? J.note : `${moveLabel(JUMPS[k].move)} is off here`) : null), num('h', size[k].apex, 'High'), J.flat ? h('span', { class: 'mv-num mv-na' }, '–') : num('d', size[k].reach, 'Across'), back(!!set, 'Reset ' + J.label.toLowerCase(), () => write(mapSet('jumps', k, undefined), 'Reset ' + J.label.toLowerCase())));
     });
     const list = h('div', { class: 'mv-jrows' }, h('div', { class: 'mv-jhead' }, h('span', {}, 'Jump'), h('span', {}, 'High'), h('span', {}, 'Across')), rows), mark = () => list.querySelectorAll('.mv-jrow').forEach((el) => el.classList.toggle('sel', el.dataset.jump === U.jump));
     const box = h('div', { class: 'mv-ruler' }, h('div', { class: 'mv-rmain' }, stageEl, h('div', { class: 'mv-rfoot' }, h('p', {}, h('b', {}, 'Drag a line'), ' to make that jump higher or longer. ', w.gravity !== 1 ? `Shown with this level’s gravity (×${r2(w.gravity)}).` : 'Shown at walking speed, from flat ground. Holding run carries a jump further.'),

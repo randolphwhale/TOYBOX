@@ -4,6 +4,7 @@ import { h } from '../editor/dom.js';
 import { PhotoMode } from './photo.js';
 import { openControls } from './ControlsPanel.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
+import { padKeys } from '../input/padKeys.js';
 import { glyphInfo, getFamily, onGlyphChange } from '../input/glyphs.js';
 import { getBindings } from '../input/Bindings.js';
 import { openModal } from '../input/uiStack.js';
@@ -11,9 +12,10 @@ import { sfx } from '../audio/Sfx.js';
 import { mixer } from '../audio/core.js';
 import { collectibleOf } from '../game/GameProject.js';
 import { Pane, grid } from './handheld/pane.js';
-import { C, fill, rr, drawKey, keyWidth } from './handheld/style.js';
+import { C, calm as still, fill, face, under, rr, drawKey, keyWidth } from './handheld/style.js';
 import { dome, pom, brim, cloth, band, button as wool, slider } from './handheld/clothes.js';
 import { drawText, textWidth, fitText } from './handheld/letters.js';
+import { movePicture, PIC } from './handheld/movePictures.js';
 
 // The pause menu: Lad's hat on a cloth with a few short pages, drawn on the picture's own pixels (ui/handheld/clothes.js).
 //   new PauseOverlay(uiRoot, {onResume, onRestart, onExit, getApp?, exitLabel?}); show(); hide();
@@ -22,7 +24,7 @@ import { drawText, textWidth, fitText } from './handheld/letters.js';
 // Every line is a real <button> laid over its drawing (invisible, it only catches the mouse and names itself to screen readers).
 // Keys: arrows / WASD move, left and right also slide a level, Enter / Space / E choose, Esc goes back a page and resumes on the first one,
 // P resumes. The menu is a modal of src/input/uiStack.js, which owns Esc, the cursor and the pointer: closing it re-grabs the pointer, or shows
-// a small "click to resume" chip when the browser refuses an Esc press. Gamepad: A / Start resume once released-then-pressed.
+// a small "click to resume" chip when the browser refuses an Esc press. Controller: d-pad or stick, A or X choose, B goes back, Start resumes.
 // The Moves page is GENERATED from the action map (input/Bindings.js + input/glyphs.js) for the active input family (keys + mouse / two
 // hands / gamepad) and what Lad is doing (on foot / riding / climbing / swimming), so it is right after any rebinding.
 const MUTATORS = [['lowGrav', 'Low gravity'], ['bigHeads', 'Big heads'], ['bouncy', 'Bouncy'], ['oneHit', 'One hit'], ['mirror', 'Mirror'], ['coinsplosion', 'Coinsplosion'], ['giantEnemies', 'Giant enemies'], ['tinyPlayer', 'Tiny hero']];
@@ -34,6 +36,8 @@ const FOOT_KEYS = [['Move', ['up', 'left', 'down', 'right'], ''], ['Run', ['run'
 const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['left', 'right'], '/'], ['Hop / rise', ['jump']], ['Special / descend', ['crouch']], ['Use / fire', ['attack']],
   ['Trick', ['trick']], ['Horn', ['whistle']], ['Look back', ['lookBack']], ['Get out', ['action']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
   ['Zoom', ['zoomIn', 'zoomOut'], '/'], ['Retry (hold)', ['respawn'], '', 'global'], ['Editor', ['backToEditor'], '', 'global']];
+// the picture of the move a line stands for, the same as everywhere else (ui/handheld/movePictures.js); lines that are no move have none
+const MOVE_OF = { foot: { run: 'run', jump: 'jump', crouch: 'groundPound', spin: 'spin', attack: 'punch' }, swim: { jump: 'waterJump', spin: 'swimDash' }, climb: { jump: 'climbLeap' } }, PICS = 24;
 const FAMILY_NAME = { km: 'Keys + mouse', th: 'Two hands on keys', pad: 'Gamepad' };
 const TITLES = { main: 'Paused', options: 'Options', sound: 'Sound', extras: 'Extras', muts: 'Mutators' }, PARENT = { options: 'main', extras: 'main', sound: 'options', moves: 'options', muts: 'extras' };
 export class PauseOverlay {
@@ -73,6 +77,7 @@ export class PauseOverlay {
     onGlyphChange(() => { if (this.visible) this.renderKeys(); });
     // keyboard: capture + stop so menu keys never reach the game's input
     this.navKeys = createKeyState(null);
+    this.pad = padKeys((c, on) => { if (c !== 'Start') this.navKeys.feed(c, on); else if (on && !this.storyModal) this._start = true; }, { 9: 'Start' });
     const handle = (e, down) => {
       if (!this.visible || !this.modal?.isTop) return;
       const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
@@ -86,6 +91,8 @@ export class PauseOverlay {
   _loop(t) {
     if (!this.visible) { this._raf = 0; return; }
     const dt = this._lt ? Math.min(0.1, (t - this._lt) / 1000) : 0; this._lt = t;
+    if (this.modal?.isTop) this.pad.poll(); else this.pad.reset();
+    if (this._start) { this._start = false; this._raf = 0; this.resume(); return; }
     const mine = !this.storyModal && !!this.modal?.isTop; // Controls / photo on top own the keys
     if(this.storyModal?.open && this.modal?.isTop){
       const d=this.storyModal,r=this.nav.update(dt);
@@ -104,12 +111,6 @@ export class PauseOverlay {
       if (r.back) this.backKey();
       if (this.navKeys.isDown('KeyP') && !this._pHeld && this._pArmed) { this._pHeld = true; this.resume(); return; }
       if (!this.navKeys.isDown('KeyP')) { this._pHeld = false; this._pArmed = true; }
-    }
-    let pad = null; try { for (const g of navigator.getGamepads?.() || []) if (g && g.connected !== false && g.buttons) { pad = g; break; } } catch (e) {}
-    if (pad && mine && !this.storyModal) {
-      const on = !!(pad.buttons[9]?.pressed);
-      if (on && this._padArmed) { this._padArmed = false; this._raf = 0; this.resume(); return; }
-      if (!on) this._padArmed = true;
     }
     if (this.visible) this.paint();
     this._raf = requestAnimationFrame((tt) => this._loop(tt));
@@ -190,7 +191,7 @@ export class PauseOverlay {
       const one = acts.length === 4 && acts[0].startsWith('look') && fam !== 'th' && getBindings().scheme !== 'th';
       const infos = run ? [glyphInfo('up', { context: c })] : (one ? ['lookLeft'] : acts).map((a) => glyphInfo(a, { context: c }));
       const keys = infos.filter((x, i) => !i || x.label !== infos[i - 1].label); // a stick or the mouse is named once
-      return { label: label === 'Editor' && this.handlers.exitLabel && /Attic/.test(this.handlers.exitLabel()) ? 'Attic' : label, keys, join, twice: run };
+      return { label: label === 'Editor' && this.handlers.exitLabel && /Attic/.test(this.handlers.exitLabel()) ? 'Attic' : label, keys, join, twice: run, pic: MOVE_OF[c]?.[acts[0]] || '' };
     });
     this.movesTitle = guide?.title || (ctx === 'vehicle' ? 'Riding' : 'On foot'); this.keysHead.textContent = `${this.movesTitle} · ${FAMILY_NAME[fam] || ''}`;
     this.keys.replaceChildren(...this.moves.map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.keys.map((k) => k.label).join(m.join ? ` ${m.join} ` : ' ') + (m.twice ? ' ×2' : ''))))); this._msig = this.keys.textContent;
@@ -211,14 +212,14 @@ export class PauseOverlay {
     this.nav?.dispose(); this.navKeys.clear();
     this.nav = createMenuNav({ keys: this.navKeys, items: 0, id: 'pause', modal: false, sound: () => {} }); this.nav.open();
     this._pArmed = false; this._pHeld = true; this.from = {}; this.open('main'); this.focusAt(0, 0);
-    this._padArmed = false; this._lt = 0; if (!this._raf && typeof requestAnimationFrame === 'function') this._raf = requestAnimationFrame((t) => this._loop(t));
+    this.pad.reset(); this._start = false; this._lt = 0; if (!this._raf && typeof requestAnimationFrame === 'function') this._raf = requestAnimationFrame((t) => this._loop(t));
   }
   hide() { this.el.classList.add('tb-hidden'); this._drag = null; if (this.nav) { this.nav.close({ swallow: true }); } const m = this.modal; this.modal = null; m?.close(); }
   get visible() { return !this.el.classList.contains('tb-hidden'); }
   // ---- the drawing. Everything is placed in units (one pixel of the picture); a page too tall for a small window is drawn smaller
   _plan(G) {
     const moves = this.page === 'moves', rows = this.navRows, n = rows.length, two = rows.some((r) => r.length > 1), list = moves ? Math.ceil(this.moves.length / 2) * 23 + 8 : 0;
-    const colW = two ? 212 : moves ? 476 : 214, w = two ? colW * 2 + 12 : colW, small = n > 5 || moves, hat = small ? 44 : 60, top = hat + 38, pitch = moves ? 32 : Math.max(26, Math.min(38, Math.floor((G.H - top - 44) / n)));
+    const colW = two ? 212 : moves ? 476 + PICS * 2 : Math.min(300, Math.max(214, ...rows.map(([b]) => Math.ceil(textWidth(b.label, { size: 1.3 })) + 36 + (b.o.on ? 26 : 0) + (b.o.level ? 90 : 0)))), w = two ? colW * 2 + 12 : colW, small = n > 5 || moves, hat = small ? 44 : 60, top = hat + 38, pitch = moves ? 32 : Math.max(26, Math.min(38, Math.floor((G.H - top - 44) / n)));
     const height = 26 + list + n * pitch + 6, total = top + height + 12, k = Math.min(1, G.H / total, G.W / (w + 34)), x = Math.round((G.W / k - w) / 2), y = Math.round(Math.max(0, (G.H / k - total) / 2)) + top;
     return { moves, rows, two, list, colW, w, hat, pitch, height, k, x, y, size: pitch >= 34 && !two ? 1.3 : pitch >= 30 ? 1.2 : 1.1, at: (r, c) => ({ x: x + c * (colW + 12), y: y + 24 + list + r * pitch }) };
   }
@@ -231,16 +232,17 @@ export class PauseOverlay {
       P.rows.forEach((row, r) => row.forEach((b, c) => { const a = P.at(r, c); Object.assign(b.style, { left: px(a.x - P.x), top: px(a.y - P.y + 20), width: px(P.colW), height: px(P.pitch) }); if (b.o.level) b.strand = { x: 104 * u, w: 90 * u }; }));
     }
     const state = P.rows.flat().map((b) => b.label + (b.o.on ? +!!b.o.on() : '') + (b.o.level ? b.o.level() : '')).join('|');
-    this.pane.draw(G.W, G.H, [lay, state, this.cur, drop, tip, title, this.kinds, P.moves && this._msig].join('~'), (g) => {
+    const drift = still() ? 0 : Math.floor(age / 260), bob = still() || hop < 200 ? 0 : [0, -1, -1, 0][Math.floor(hop / 260) % 4]; // the pattern wanders, the chosen line breathes
+    this.pane.draw(G.W, G.H, [lay, state, drift, bob, this.cur, drop, tip, title, this.kinds, P.moves && this._msig].join('~'), (g) => {
       g.save(); g.scale(P.k, P.k); g.translate(0, drop); const { x, y, w } = P, mid = Math.round(x + w / 2), hw = Math.min(w, 226);
-      cloth(g, x, y, w, P.height); dome(g, mid, y - 6, hw - 8, P.hat); pom(g, mid, y - P.hat - 11 - tip, 13); brim(g, mid - hw / 2 - 14, y - 18, hw + 28, 34); drawText(g, title, mid, y - 11, { size: 1.3, weight: 3.3, align: 'center' });
+      cloth(g, x, y, w, P.height, 18, this.page, drift); dome(g, mid, y - 6, hw - 8, P.hat); pom(g, mid, y - P.hat - 11 - tip, 13); brim(g, mid - hw / 2 - 14, y - 18, hw + 28, 34); drawText(g, title, mid, y - 11, { size: 1.3, weight: 3.3, align: 'center' });
       if (P.moves) this._drawMoves(g, x, y + 26, w);
       P.rows.forEach((row, r) => row.forEach((b, c) => {
-        const a = P.at(r, c), on = b === f, bh = Math.min(34, P.pitch - 1), ty = a.y + Math.round((bh - 5 - 14 * P.size) / 2), ink = on ? C.cream : C.ink; if (on) band(g, a.x - (c ? 4 : 12), a.y, P.colW + (c ? 8 : 16), bh);
+        const a = P.at(r, c), on = b === f, bh = Math.min(34, P.pitch - 1), ty = a.y + (on ? bob : 0) + Math.round((bh - 5 - 14 * P.size) / 2), ink = on ? C.cream : C.ink; if (on) { a.y += bob; band(g, a.x - (c ? 4 : 12), a.y, P.colW + (c ? 8 : 16), bh); }
         const room = (P.two && row.length < 2 ? P.w : P.colW) - 34 - (b.o.on ? 26 : 0) - (b.o.level ? 90 : 0); drawText(g, fitText(b.label, room, { size: P.size }), a.x + 20, ty, { size: P.size, color: ink });
         if (b.o.on) wool(g, a.x + P.colW - 30, a.y + (bh - 5) / 2, !!b.o.on(), on ? C.redDark : C.grey); if (b.o.level) slider(g, a.x + 104, a.y + Math.round((bh - 5) / 2), 90, b.o.level(), on);
       }));
-      if (this.kinds && this.page === 'main' && y + P.height + 40 < G.H / P.k) { const t = fitText(this.kinds, G.W - 80), tw = textWidth(t) + 32, ky = Math.round(G.H / P.k) - 30; fill(g, C.shade, rr(mid - tw / 2 + 1, ky + 3, tw, 24, 12)); fill(g, C.tealDark, rr(mid - tw / 2, ky, tw, 24, 12)); fill(g, C.teal, rr(mid - tw / 2, ky, tw, 21, 11)); drawText(g, t, mid, ky + 3, { align: 'center' }); }
+      if (this.kinds && this.page === 'main' && y + P.height + 40 < G.H / P.k) { const t = fitText(this.kinds, G.W - 80), tw = textWidth(t) + 32, ky = Math.round(G.H / P.k) - 30; under(g, rr(mid - tw / 2, ky, tw, 24, 12), 1, 3); fill(g, C.tealDark, rr(mid - tw / 2, ky, tw, 24, 12)); face(g, C.teal, rr(mid - tw / 2, ky, tw, 21, 11), 'knit'); drawText(g, t, mid, ky + 3, { align: 'center' }); }
       g.restore();
     });
   }
@@ -248,7 +250,7 @@ export class PauseOverlay {
     const half = Math.ceil(this.moves.length / 2), col = w / 2;
     this.moves.forEach((m, i) => {
       const cx = x + (i < half ? 0 : col), Y = y + (i % half) * 23, extra = m.twice ? textWidth('×2') + 4 : 0, jw = m.join ? textWidth(m.join) + 4 : 0; let kx = cx + col - 14 - extra - m.keys.reduce((s, k, j) => s + keyWidth(k) + (j ? 2 + jw : 0), 0);
-      drawText(g, fitText(m.label, kx - cx - 22), cx + 16, Y + 3, { color: C.ink }); if (m.twice) drawText(g, '×2', cx + col - 14, Y + 3, { color: C.ink, align: 'right' });
+      if (m.pic) { g.save(); g.translate(cx + 13, Y - 1); g.scale(21 / PIC, 21 / PIC); movePicture(g, m.pic, 0, 0); g.restore(); } drawText(g, fitText(m.label, kx - cx - 22 - PICS), cx + 16 + PICS, Y + 3, { color: C.ink }); if (m.twice) drawText(g, '×2', cx + col - 14, Y + 3, { color: C.ink, align: 'right' });
       m.keys.forEach((k, j) => { if (j && m.join) { drawText(g, m.join, kx + 1, Y + 3, { color: C.soft }); kx += jw; } kx += drawKey(g, k, kx, Y) + 2; });
     });
   }

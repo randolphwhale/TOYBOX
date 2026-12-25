@@ -41,6 +41,13 @@ if (want('uncouple')) {
     ok(p.grounded && upOf(p).y > .999 && !p._gravityField, 'an uncoupled planet has no pull of its own'); w.dispose?.();
     ok(!uncouple({ ...t, props: piece }, registry.getDef('land_acorn')) && !uncouple(part('t', 'land_acorn', [0, 0, 0]), registry.getDef('land_acorn')) && !uncouple(part('t', 'tree', [0, 0, 0], { planet: true }), registry.getDef('tree')), 'only a planet that still pulls can be uncoupled');
   }
+  // An enemy stands on the side of the planet, by its own pull and by the uncoupled one, whether or not the setting was ever touched
+  for (const [name, props, free, stays] of [['planet', {}, false, true], ['uncoupled planet', {}, true, true], ['uncoupled planet that spares enemies', { enemies: false }, true, false]]) {
+    const t = part('t', 'land_acorn', [0, 0, 0], { planet: true, ...props }, [4, 4, 4]), cut = uncouple(t, registry.getDef('land_acorn')), size = registry.getDef('land_acorn').size.map((v) => v * 4);
+    const w = await world([part('start', 'start', [0, size[1] + .1, 0]), ...(free ? [{ ...t, props: cut.piece }, { ...cut.field, id: 'f' }] : [t]), part('w', 'enemy_walker', [size[0] / 2 + .3, size[1] * .45, 0])]);
+    for (let i = 0; i < 120; i++) w.update(1 / 60); const e = ent(w, 'w'), gap = shapeGap(planetShape('acorn', size), e.pos.clone());
+    ok(!!e.gravityFrame === stays && Math.abs(gap) < .3 === stays, `${name}: an enemy on its side ${stays ? 'is held' : 'falls off'}`, `gap ${gap.toFixed(2)}`); w.dispose?.();
+  }
 }
 if (want('inside')) {
   const slab = (id, c, s) => part(id, 'ground_slab', [c[0], c[1] - s[1] / 2, c[2]], {}, [s[0] / 8, s[1], s[2] / 8]);

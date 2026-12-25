@@ -16,7 +16,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const OUT = '/tmp/toybox-gate', DIST = path.join(OUT, 'dist'), KNOWN = path.join(HERE, 'gate.known.json');
 const args = process.argv.slice(2), has = (f) => args.includes('--' + f);
 const only = (args.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
-const LIMIT = 300; // seconds for one check
+const LIMIT = 480; // seconds for one check: the slowest takes about 200 alone, and more than 300 on a busy machine
 
 const QA = (names) => names.split(/\s+/).filter(Boolean).map((n) => `dev/qa/${n}.mjs`);
 const ALL = (dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith('.test.mjs')).map((f) => `${dir}/${f}`);
@@ -28,7 +28,8 @@ let checks = [
   `dev/qa/w3_chunks.mjs --dist ${DIST}`, 'dev/qa/sizes43.browser.mjs', 'dev/qa/rewind.sweep.mjs --slice', `dev/qa/skySettingsBrowser.mjs --dist ${DIST}`, `dev/qa/skyboxBrowser.mjs --dist ${DIST}`,
   ...['1/3', '2/3', '3/3'].map((s) => `dev/qa/sizes43.mjs --shard=${s}`),
 ];
-checks = [...new Set(checks)].filter((c) => (!has('quick') || !SLOW.has(c)) && (!only.length || only.some((o) => c.includes(o))));
+const SPLIT = { footing: [4, ' --coarse'], stillCamera: [4, ''] }; // every piece in the game: in parts, side by side
+checks = [...new Set(checks)].flatMap((c) => { const s = SPLIT[path.basename(c, '.test.mjs')]; return s ? Array.from({ length: s[0] }, (_, i) => `${c} ${i + 1}/${s[0]}${s[1]}`) : [c]; }).filter((c) => (!has('quick') || !SLOW.has(c)) && (!only.length || only.some((o) => c.includes(o))));
 
 const run = (cmd, argv, log) => new Promise((done) => {
   const t0 = Date.now(); let text = '';
@@ -55,7 +56,7 @@ console.log(`build ok (${b.secs}s), ${checks.length} checks`);
 const results = {}; const queue = [...checks]; let bad = 0;
 await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length)) }, async () => {
   while (queue.length) {
-    const c = queue.shift(), name = c.replace(/ .*/, ''), log = path.join(OUT, name.replace(/\W+/g, '_') + '.log');
+    const c = queue.shift(), name = c.replace(/ .*/, ''), log = path.join(OUT, (/ \d+\/\d+/.test(c) ? c.replace(/ --.*/, '') : name).replace(/\W+/g, '_') + '.log');
     const r = await run(process.execPath, c.match(/--only=.*|\S+/g), log), f = failures(r), fresh = f.filter((x) => !(known[name] || []).includes(x));
     results[name] = f; if (fresh.length) bad++;
     console.log(`${!f.length ? 'ok   ' : fresh.length ? 'NEW  ' : 'known'} ${String(r.secs).padStart(3)}s ${name}`);

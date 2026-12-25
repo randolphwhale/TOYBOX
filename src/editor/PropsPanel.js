@@ -46,7 +46,8 @@ import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
 import { heroWords, heroOf } from './heroWords.js';
 import { goesOnWall } from './surfaces.js';
-import { POWERUPS } from '../play/powerups.js';
+import { POWERUPS, powerupName } from '../play/powerups.js';
+import { madeInLegacy } from '../systems/pieceEra.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
 import './wardrobe/wardrobe.css';
 import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
@@ -1035,9 +1036,9 @@ export function renderProps(ui, ed) {
       html: `<span style="display:inline-block;transform:rotate(${-r * 90}deg)">${icon('up', 16)}</span>`, onclick: () => { ed.placeRot = r; ed.refreshHover(); ui.schedulePanel(true); } })))),
       ...(goesOnWall(d) ? [row('Face out from walls', control({ type: 'bool' }, [ed.prefs.faceOut !== false], { commit: (v) => { ed.prefs.faceOut = v; ed.savePrefs(); ed.refreshHover(); ui.schedulePanel(true); } }))] : []),
       ...(hasFixedSizes(d) ? sizeRows([ed.placePart()], [d], (id) => { const s = sizePatch(d, id); ed.placeScale = s.scale; ed.placeProps = { ...ed.placeProps, ...s.props }; if (id === 'm') delete ed.placeProps.$size; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); }) : [])));
-    const ps = Object.entries(d?.props || {}).filter(([k]) => !k.startsWith('$') && !k.startsWith('_')).map(([k, s]) => [k, propSpec(s)]).filter(([, s]) => !s.hidden);
+    const cur = d && ed.defaultProps(d, ed.placeProps), next = { type: ed.placeType, props: cur, scale: ed.placeScale };
+    const ps = Object.entries(d?.props || {}).filter(([k]) => !k.startsWith('$') && !k.startsWith('_')).map(([k, s]) => [k, propSpec(s)]).filter(([, s]) => !s.hidden && propVisible(s, next));
     if (ps.length) {
-      const cur = ed.defaultProps(d, ed.placeProps);
       kids.push(sec('Settings', ...ps.map(([k, s]) => {
         const io = { live: (v) => { ed.placeProps[k] = v; ed.refreshGhostType(); ed.refreshHover(); }, commit: (v) => { Object.assign(ed.placeProps,s.presets?.[v]); ed.placeProps[k] = v; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); } };
         return propRow(k, s, [cur[k]], io, {}, d);
@@ -1067,7 +1068,7 @@ export function renderProps(ui, ed) {
 
 function startPowerupPicker(ed, cur) {
   const list = Object.values(POWERUPS || {}).filter((p) => p.id === cur || sliceList('powerup', [p]).length);
-  const opts = [{ id: '', label: 'Nothing' }, ...list.map((p) => ({ id: p.id, label: p.label || p.id }))];
+  const opts = [{ id: '', label: 'Nothing' }, ...list.map((p) => ({ id: p.id, label: powerupName(p, !madeInLegacy(ed.store.getLevel())) || p.id }))];
   return h('select', { class: 'tb-select', 'data-tip': 'Starting powerup', 'data-sub': 'The hero begins (and respawns) with it', onchange: (e) => { const o = opts[e.target.selectedIndex]; ed.setSettings({ startPowerup: o.id || '' }, 'Starting powerup'); } },
     opts.map((o) => h('option', { selected: o.id === cur }, o.label)));
 }

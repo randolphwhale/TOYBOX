@@ -1,5 +1,6 @@
 // tide gear: projectiles (defineProjectile) + weapons/tools (defineWeapon). Cutlasses, rapier, pistols, blunderbuss,
 // harpoon grapple, anchor flail, trident, shovel, net thrower, keg launcher, parrot scout, spyglass, diving helm.
+import { small } from '../../ui/handheld/small.js';
 import * as THREE from 'three';
 import { defineWeapon, defineProjectile } from '../../systems/api.js';
 import { ARCHETYPES } from '../../systems/weapons.js';
@@ -59,11 +60,8 @@ export function inkSplat(ctx, secs = 3) {
   if (typeof document === 'undefined') return;
   try {
     if (!inkEl || !inkEl.isConnected) {
-      inkEl = document.createElement('div'); inkEl.className = 'tide-ink';
-      inkEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;transition:opacity .25s;' +
-        'background:radial-gradient(circle at 30% 40%,rgba(42,35,64,.95) 0 14%,transparent 15%),radial-gradient(circle at 62% 55%,rgba(42,35,64,.92) 0 18%,transparent 19%),' +
-        'radial-gradient(circle at 48% 28%,rgba(42,35,64,.9) 0 9%,transparent 10%),radial-gradient(circle at 75% 30%,rgba(42,35,64,.85) 0 7%,transparent 8%),radial-gradient(circle at 25% 72%,rgba(42,35,64,.88) 0 10%,transparent 11%)';
-      (document.getElementById('app') || document.body).appendChild(inkEl);
+      const spots = [[30, 40, 150, 1], [62, 55, 190, 2], [48, 24, 95, 3], [78, 28, 75, 4], [22, 74, 105, 5]];
+      inkEl = small('ink', '.sm-ink>div{position:absolute;inset:0;opacity:0} .sm-ink i{position:absolute;transform:translate(-50%,-50%)}', `<div>${spots.map(([x, y, s, k]) => `<i style="left:${x}%;top:${y}%;width:calc(var(--u) * ${s});height:calc(var(--u) * ${s * 0.85});--hh:splat #3a3158 ${k}"></i>`).join('')}</div>`, { z: 40 })?.$('div'); if (!inkEl) return;
     }
     inkEl.style.transition = 'opacity .2s'; inkEl.style.opacity = '1';
     clearTimeout(inkTimer);

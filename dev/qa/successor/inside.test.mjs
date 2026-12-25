@@ -17,11 +17,25 @@ for (const o of [{}, { props: { height: 9 } }, { scale: [2, 2, 2] }]) {
   const S = o.scale?.[0] || 1, s = climb(mkWorld([...flat(), P('land_tree', [0, 0, 0], { ...o, props: { ...o.props, ...holds('key', 'enemy_walker') } })], [0, 0.05, -4 - S], 0));
   assert.equal(only(s, 'key').length, 0, 'nothing is out while he is on the bare trunk'); s.inp.move.z = 1;
   assert(until(s, () => s.w.ctx.inside.flying.length) > 0, 'something pops out in the leaves'); assert.equal(only(s, 'key').length, 0, 'it cannot be taken on the way');
+  { const f = s.w.ctx.inside.flying[0], c = only(s, 'land_tree')[0].colliders.filter((x) => x.flags.foliage), d = Math.min(...c.map((x) => x.sdf(f.from.x, f.from.y, f.from.z))); assert(d > -0.05 && d < 0.6 * S, 'it comes through the outside of the leaves: ' + d); }
   assert(until(s, () => only(s, 'key').length) > 0, 'it lands'); const k = only(s, 'key')[0]; assert(Math.abs(k.pos.y) < 0.05, 'on the ground: ' + k.pos.y); const d = Math.hypot(k.pos.x, k.pos.z); assert(d > S && d < 6 * S, 'beside the trunk: ' + d);
   assert(until(s, () => only(s, 'enemy_walker').length) >= 0); const e = only(s, 'enemy_walker')[0]; assert.equal(e.getTarget(), null, 'an enemy looks about first');
   s.run(400); assert.equal(only(s, 'key').length, 1, 'only once'); clean(s);
 }
+{ // dropping onto the very top counts too, once
+  const s = mkWorld([...flat(), P('land_tree', [0, 0, 0], { scale: [2, 2, 2], props: holds('key') })], [0, 14, 0]); s.run(260); assert(s.p.pos.y > 5, 'he stands on top: ' + s.p.pos.y); assert.equal(only(s, 'key').length, 1, 'landing on top'); clean(s);
+}
 ok('a tree: from the leaves to the ground beside the trunk, once, at three sizes');
+
+// ---- coins too: they plop out and wait for Lad, each in its own spot. Nothing is collected the moment it comes out (w, 24 December)
+{
+  const waits = (s, n, name) => { const was = s.w.game.coins; until(s, () => only(s, 'coin').length === n, 300); assert.equal(only(s, 'coin').length, n, name + ': they lie there'); assert.equal(s.w.game.coins, was, name + ': not taken by themselves'); const c = only(s, 'coin'); for (const a of c) for (const b of c) assert(a === b || a.pos.distanceTo(b.pos) > 0.6, name + ': not in a pile'); clean(s); return c; };
+  const five = holds({ piece: 'coin', count: 5 });
+  for (const S of [1, 2.6]) { const s = climb(mkWorld([...flat(), P('land_tree', [0, 0, 0], { scale: [S, S, S], props: five })], [0, 0.05, -4 - S], 0)); s.inp.move.z = 1; const c = waits(s, 5, 'tree'); for (const x of c) assert(Math.abs(x.pos.y) < 0.05, 'on the ground'); }
+  { const s = mkWorld([...flat(), P('wooden_crate', [0, 0, 1.4], { props: five })]); s.settle(5); only(s, 'wooden_crate')[0].onHit({ kind: 'slash', from: s.p, damage: 1 }, s.w.ctx); const c = waits(s, 5, 'crate')[0], was = s.w.game.coins; s.p.pos.copy(c.pos); s.run(5); assert(s.w.game.coins > was, 'and he picks them up'); }
+  { const s = mkWorld([...flat(), P('enemy_walker', [0, 0, 3], { props: five })]); s.settle(5); only(s, 'enemy_walker')[0].die('poof'); waits(s, 5, 'enemy'); }
+}
+ok('coins plop out and wait to be picked up');
 
 // ---- a crate is as tough as ever without anything inside, and breaks when it holds something
 {

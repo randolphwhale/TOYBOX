@@ -1,6 +1,25 @@
 import {h} from '../../editor/dom.js';
 import {sizedName} from '../../parts/sizes.js';
 import {glyphHTML,glyphInfo} from '../../input/glyphs.js';
+import {mirror,units} from '../handheld/mirror.js';
+
+const CSS=`
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.hb-all{position:absolute;inset:0;pointer-events:none;color:#5b3a2b;font-size:14.5u}
+.hud.has-host :is(.hud-controls,.hx-hints,.hx-spells,.hx-weapon,.hx-wardrobe,.hx-knack){display:none}
+.hx-host[hidden],.hx-borrow[hidden],.hb-hint[hidden]{display:none}
+.hx-host{position:absolute;left:8u;bottom:var(--hz-host,8u);width:176u;padding:6u 10u 10u;--hh:card #fffaf0 paper 9}
+.hx-host.hb-eye{top:var(--hz-eye-host,8u);right:8u;bottom:auto;left:auto}
+.hx-borrow{position:absolute;left:50%;bottom:25%;transform:translateX(-50%);display:flex;align-items:center;gap:5u;white-space:nowrap;padding:5u 11u 9u;font-size:16u;--hh:card #fffaf0 paper 8}
+.hb-head,.hb-row,.hb-hint,.hb-key{display:flex;align-items:center;gap:4u}
+.hb-head{justify-content:space-between;gap:8u} .hb-head b{font-size:17u;font-weight:800;line-height:1} .hb-mode{font-size:13u;color:#8f6d5b;text-align:right}
+.hb-row{margin-top:5u;gap:7u} .hb-row .hb-key{min-width:22u;justify-content:center} .hb-verb{flex:1;min-width:0} .hb-verb b{font-weight:400;line-height:1}
+.hb-meter{height:8u;margin-top:2u;--hh:sunk #ecd8ae 4} .hb-meter i{display:block;height:100%;width:0;--hh:plain gold 4} .hb-aim .hb-meter i{--hh:plain teal 4} .hb-state{display:none}
+.hb-chain{display:flex;flex-wrap:wrap;gap:1u 5u;margin-top:4u;font-size:13u;color:#8f6d5b} .hb-chain i{display:none} .hb-chain .now{color:#c4283f} .hb-chain .past{color:#cbb58f}
+.hb-moves{display:flex;flex-wrap:wrap;gap:3u 9u;margin-top:6u;padding-top:5u;font-size:13.5u;--hh:line} .hb-steer{gap:1u}
+.hud.has-host .hb-warning{bottom:auto!important;top:calc(50% + 42px);white-space:nowrap}
+`;
+function style(){if(document.getElementById('hb-css'))return;const s=document.createElement('style');s.id='hb-css';s.textContent=units(CSS);document.head.append(s)}
 
 const modes={
  walk:'Walk',waddle:'Waddle',creep:'Crawl',run:'Run',sidle:'Scuttle',tread:'Drive',
@@ -34,7 +53,7 @@ function meter(row,label,status,amount){
  write(row.name,label);write(row.state,status);
  const percent=Math.round(Math.max(0,Math.min(1,amount))*100);
  if(row.done!==percent){
-  row.fill.style.transform='scaleX('+percent/100+')';
+  row.fill.style.width=percent+'%';
   row.el.classList.toggle('ready',percent===100);
   row.done=percent;
  }
@@ -45,7 +64,8 @@ export class HostCard{
   this.root=root;this.el=box('hx-host');this.el.hidden=true;
   this.invite=box('hx-borrow');
   this.invite.hidden=true;
-  root.append(this.el,this.invite);
+  this.all=box('hb-all');this.all.append(this.el,this.invite);root.append(this.all);
+  if(!document.__qaStub){style();this.drawn=mirror(this.all,{hud:true})}
  }
  detach(){
   this.target=this.built=this.current=null;
@@ -56,7 +76,7 @@ export class HostCard{
   this.current=b.host;
   this.title=h('b',{},b.name);
   this.note=h('span',{class:'hb-mode'});
-  const head=h('div',{class:'hb-head'},h('i',{class:'hb-ring'}),this.title,this.note);
+  const head=h('div',{class:'hb-head'},this.title,this.note);
   this.attack=row('attack','hb-attack');
   this.aim=row('aim','hb-aim');
   const foot=box('hb-moves');

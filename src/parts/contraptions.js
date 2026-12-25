@@ -1061,7 +1061,7 @@ function zipMesh(part, kit) {
   const trolley = kit.group(); trolley.position.copy(a).lerp(b, 0.04); g.add(trolley);
   const wheelBox = kit.roundedBox(0.3, 0.25, 0.5, 0.06, 'yellow'); wheelBox.position.y = -0.1; trolley.add(wheelBox);
   const rod = kit.cyl(0.04, 0.04, 0.8, 'metal', 6); rod.position.y = -0.9; trolley.add(rod);
-  const bar = kit.cyl(0.06, 0.06, 0.8, 'red', 8); bar.rotation.z = Math.PI / 2; bar.position.set(0.4, -0.95, 0); const bw = kit.group(bar); bw.position.x = -0.4; trolley.add(bw);
+  const bar = kit.cyl(0.06, 0.06, 0.8, 'red', 8); bar.rotation.z = Math.PI / 2; bar.position.set(0.4, -0.95, 0); trolley.add(bar);
   g.userData.refs = { trolley, a, b };
   return g;
 }

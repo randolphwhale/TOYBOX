@@ -465,7 +465,7 @@ const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f); return 
   props: {
     ...own.props,
     solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
-    variant: { ...S('Colours', opts('0=Classic;1=Alt colour;2=Bright'), 0, 'Three colourways per piece'), ...(f.id === 'base_lectern' ? { legacy: true } : {}) }, // its palette takes over
+    variant: { ...S('Colours', opts('0=Classic;1=Alt colour;2=Bright').map((o) => ({ ...o, value: +o.value })), 0, 'Three colourways per piece'), ...(f.id === 'base_lectern' ? { legacy: true } : {}) }, // its palette takes over
     ...(f.verb === 'music' ? { song:T('Song', '', 'Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.') } : {}),
     ...(f.verb === 'light' ? { lit: BO('Lit', true, 'Initial state for manual lamps'),
       lightMode:S('Switch',['manual','after sunset','daytime','nearby','channel'],'manual','Automatic lamps follow the level clock, player or signal.'),

@@ -4,34 +4,16 @@
 //   ui.banner({label, color, a:{glyph,label,color}, b:{...}, desc}, isNew)  big fusion name card (auto-hides)
 //   ui.book({title, found, total, rows:[{label, color, a, b, desc, found, count}]} | null)  Fusion Tome list panel
 //   ui.reset()  hide everything (world dispose)
+import { mirror, units } from '../handheld/mirror.js';
 let inst = null;
 const CSS = `
-.w6fu{position:absolute;inset:0;pointer-events:none;z-index:38;font-family:var(--font,system-ui,sans-serif)}
-.w6fu .pend{position:absolute;left:50%;top:58%;transform:translate(-50%,0) scale(.85);opacity:0;transition:opacity .15s,transform .15s;display:flex;align-items:center;gap:8px;background:#1c2033dd;color:#fff;border-radius:999px;padding:5px 14px 5px 6px;box-shadow:0 3px 0 #0005;font-weight:900;font-size:13px}
-.w6fu .pend.on{opacity:1;transform:translate(-50%,0) scale(1)}
-.w6fu .pend .g{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--c);font-size:14px;box-shadow:0 0 10px var(--c)}
-.w6fu .pend .q{opacity:.75}
-.w6fu .pend .m{width:64px;height:6px;border-radius:9px;background:#fff2;overflow:hidden}.w6fu .pend .m i{display:block;height:100%;background:#ffd23f;transform-origin:left}
-.w6fu .ban{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;color:#fff;opacity:0;transition:opacity .25s}
-.w6fu .ban.on{opacity:1;animation:w6fupop .45s cubic-bezier(.2,1.6,.4,1)}
-.w6fu .ban .new{display:inline-block;background:#ffd23f;color:#2a1a00;font-weight:900;font-size:13px;letter-spacing:.12em;padding:3px 12px;border-radius:999px;margin-bottom:6px;box-shadow:0 3px 0 #0004}
-.w6fu .ban b{display:block;font-weight:900;font-size:clamp(30px,4.6vw,58px);letter-spacing:.03em;text-shadow:0 4px 0 #0007,0 0 26px var(--c)}
-.w6fu .ban .rec{display:inline-flex;gap:6px;align-items:center;margin-top:6px;font-weight:900;font-size:14px;text-shadow:0 2px 0 #0008}
-.w6fu .ban .rec span{background:var(--c);color:#14141f;padding:3px 10px;border-radius:999px;box-shadow:0 2px 0 #0004;text-shadow:none}
-.w6fu .ban .d{display:block;margin-top:6px;font-weight:700;font-size:14px;color:#fffd;text-shadow:0 2px 0 #000a}
-.w6fu .book{position:absolute;right:16px;top:57%;transform:translate(30px,-50%);opacity:0;transition:opacity .25s,transform .25s;width:min(340px,40vw);max-height:64vh;overflow:hidden;background:linear-gradient(#3b2a5a,#251a3c);border:3px solid #c9a24a;border-radius:16px;box-shadow:0 6px 0 #0006,0 0 30px #9b6bff55;color:#fff;padding:12px 12px 10px}
-.w6fu .book.on{opacity:1;transform:translate(0,-50%)}
-.w6fu .book h3{margin:0 0 2px;font-size:18px;font-weight:900;color:#ffe9a8;text-shadow:0 2px 0 #0006}
-.w6fu .book .sub{font-size:12px;font-weight:700;color:#d8c8ff;margin-bottom:8px}
-.w6fu .book .bar{height:6px;border-radius:9px;background:#fff2;margin-bottom:8px;overflow:hidden}.w6fu .book .bar i{display:block;height:100%;background:#ffd23f}
-.w6fu .book .rows{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:calc(64vh - 90px);overflow:hidden}
-.w6fu .book .r{display:flex;align-items:center;gap:5px;background:#ffffff14;border-radius:9px;padding:4px 6px;font-size:11.5px;font-weight:800;min-width:0}
-.w6fu .book .r.f{background:color-mix(in srgb,var(--c) 30%,#ffffff10);box-shadow:inset 0 0 0 1px var(--c)}
-.w6fu .book .r .gs{flex:none;font-size:12px;letter-spacing:-2px}
-.w6fu .book .r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w6fu .book .r.l{color:#fff8}
-.w6fu .book .foot{margin-top:7px;font-size:11px;font-weight:700;color:#cbb8ff}
-@keyframes w6fupop{0%{transform:translate(-50%,-50%) scale(.3)}100%{transform:translate(-50%,-50%) scale(1)}}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.w6fu{position:absolute;inset:0;pointer-events:none;z-index:38;color:#fff} .w6fu *{box-sizing:border-box}
+.w6fu .pend{position:absolute;left:50%;top:58%;transform:translate(-50%,0);opacity:0;transition:opacity .15s;display:flex;align-items:center;gap:7u;font-size:17u;--hh-text:bare} .w6fu .pend.on{opacity:1} .w6fu .pend .g{display:inline-flex;align-items:center;justify-content:center;width:26u;height:26u;font-size:15u;--hh:badge var(--c);--hh-text:rim var(--c)} .w6fu .pend .q{--hh-text:bare} .w6fu .pend .m{width:50u;height:10u;--hh:sunk #ecd8ae 5} .w6fu .pend .m i{display:block;height:100%;transform-origin:left;--hh:plain gold 5}
+.w6fu .ban{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6u;opacity:0;transition:opacity .25s} .w6fu .ban.on{opacity:1;animation:w6fupop .3s ease-out} .w6fu .ban .new{font-size:16u;padding:5u 20u 6u 13u;--hh:ribbon red;--hh-text:rim red} .w6fu .ban b{font-weight:800;font-size:38u;white-space:nowrap;--hh-text:bare} .w6fu .ban .rec{display:inline-flex;gap:6u;align-items:center;font-size:17u;--hh-text:bare} .w6fu .ban .rec span{padding:4u 10u 7u;--hh:btn var(--c) 8;--hh-text:rim var(--c)} .w6fu .ban .d{font-size:16u;color:#5b3a2b;padding:5u 14u 9u;--hh:strip var(--c)}
+.w6fu .book{--u:var(--u0);position:absolute;right:8u;top:54%;transform:translate(0,-50%);opacity:0;transition:opacity .25s;width:min(250u,50vw);color:#5b3a2b;padding:13u 17u 15u;--hh:sheet violet stars 0} .w6fu .book.on{opacity:1} .w6fu .book h3{margin:0 0 3u;font-size:20u;font-weight:800} .w6fu .book .sub{font-size:14u;line-height:1.05;color:#8f6d5b;margin-bottom:6u} .w6fu .book .bar{height:8u;margin-bottom:6u;--hh:sunk #ecd8ae 4} .w6fu .book .bar i{display:block;height:100%;min-width:7u;--hh:plain gold 4}
+.w6fu .book .rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3u;max-height:168u;overflow:hidden} .w6fu .book .r{display:flex;align-items:center;gap:4u;padding:2u 4u 5u;font-size:14u;--hh:card #fffaf0 paper 4} .w6fu .book .r .gs{flex:none} .w6fu .book .r .n{white-space:nowrap;overflow:hidden} .w6fu .book .r.l{color:#a48a78;--hh:none} .w6fu .book .foot{margin-top:5u;font-size:13u;color:#8f6d5b}
+@keyframes w6fupop{0%{transform:translate(-50%,-80%)}100%{transform:translate(-50%,-50%)}}
 `;
 const noop = () => {};
 const NOOP = { pending: noop, banner: noop, book: noop, reset: noop, get mounted() { return false; } };
@@ -41,11 +23,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '
 function build() {
   const doc = globalThis.document; if (!doc?.createElement) return null;
   const el = (cls, tag = 'div') => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; };
-  if (!doc.getElementById('w6fu-style')) { const s = el('', 'style'); s.id = 'w6fu-style'; s.textContent = CSS; doc.head?.appendChild(s); }
+  if (!doc.getElementById('w6fu-style')) { const s = el('', 'style'); s.id = 'w6fu-style'; s.textContent = units(CSS); doc.head?.appendChild(s); }
   const root = el('w6fu');
   const pend = el('pend'), pg = el('gs', 'span'), pl = el('q', 'span'), pm = el('m'), pmi = el('', 'i'); pm.append(pmi); pend.append(pg, pl, pm);
   const ban = el('ban'), book = el('book');
-  root.append(pend, ban, book);
+  root.append(pend, ban, book); mirror(root, { hud: true });
   const host = () => doc.getElementById('ui') || doc.body;
   const mount = () => { const h = host(); if (h && root.parentNode !== h) h.appendChild(root); };
   let banT = 0, pendKey = '', bookKey = '';
@@ -69,7 +51,7 @@ function build() {
       const c = hex(f.color);
       ban.style.setProperty('--c', c);
       const chip = (x) => `<span style="--c:${hex(x?.color)}">${esc(x?.glyph || '')} ${esc(x?.label || '')}</span>`;
-      ban.innerHTML = `${isNew ? '<div class="new">NEW FUSION!</div>' : ''}<b>${esc(f.label)}</b><div class="rec">${chip(f.a)}+${chip(f.b)}</div>${isNew && f.desc ? `<span class="d">${esc(f.desc)}</span>` : ''}`;
+      ban.innerHTML = `${isNew ? '<div class="new">New fusion!</div>' : ''}<b>${esc(f.label)}</b><div class="rec">${chip(f.a)}+${chip(f.b)}</div>${isNew && f.desc ? `<span class="d">${esc(f.desc)}</span>` : ''}`;
       ban.classList.remove('on'); void ban.offsetWidth; ban.classList.add('on');
       clearTimeout(banT); banT = setTimeout(() => ban.classList.remove('on'), isNew ? 2600 : 1500);
     },

@@ -79,6 +79,7 @@ export default defineConfig({
   plugins: [toyboxChunks(), preloadChunks()],
   build: {
     chunkSizeWarningLimit: 4000, assetsInlineLimit: 100000, modulePreload: false, cssCodeSplit: false, // one assets/index.css (no per-chunk css files)
-    rollupOptions: { input: 'index.html', output: { entryFileNames: 'assets/app.js', chunkFileNames: 'assets/[name].js', assetFileNames: (a) => (a.name === 'style.css' ? 'assets/index.css' : 'assets/[name][extname]'), manualChunks } },
+    // a model file also holds its gallery views; the game takes only what it uses
+    rollupOptions: { input: 'index.html', treeshake: { moduleSideEffects: (id) => !norm(id).includes('/src/successor/models/') }, output: { entryFileNames: 'assets/app.js', chunkFileNames: 'assets/[name].js', assetFileNames: (a) => (a.name === 'style.css' ? 'assets/index.css' : 'assets/[name][extname]'), manualChunks } },
   },
 });

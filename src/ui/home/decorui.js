@@ -2,6 +2,7 @@
 // A modal of input/uiStack (through menunav.panelNav): the mouse is free, the hero waits, Esc leaves. Keys come from the player's
 // bindings (menu context + the tiptoe action for free placement); every hint is drawn with the glyph helpers.
 // Mouse on the game canvas: point = move the piece, left = place / pick up, right = pick up / put away, wheel = turn.
+import { mirror, units } from '../handheld/mirror.js';
 import { panelNav, hintHTML, actionKbd } from '../hud/menunav.js';
 import { getBindings } from '../../input/Bindings.js';
 import { makeThumbnail, peekThumbnail } from '../../gfx/thumbnails.js';
@@ -11,28 +12,13 @@ const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement && !document.__qaStub;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const HOME_UI_CSS = `
-.hm-dec{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(1100px,96vw);background:#fff8eaee;border:3px solid #c48a52;border-radius:18px;
- box-shadow:0 8px 28px #0005;font:600 14px/1.25 system-ui,sans-serif;color:#4a3020;pointer-events:auto;padding:8px 10px 6px;z-index:40;user-select:none}
-.hm-dec .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.hm-dec .tt{font-weight:900;font-size:17px;color:#7a4a20}
-.hm-dec .pill{background:#f2e2c4;border-radius:999px;padding:2px 10px;font-size:13px}
-.hm-dec .msg{margin-left:auto;color:#b04030;font-weight:800;min-height:18px}
-.hm-dec .tabs{display:flex;gap:4px;margin:6px 0 4px;overflow-x:auto;scrollbar-width:thin}
-.hm-dec .tabs button{border:0;border-radius:10px;padding:4px 10px;background:#ead8b8;color:#5a3a20;font:700 13px system-ui;cursor:pointer;white-space:nowrap}
-.hm-dec .tabs button.on{background:#c48a52;color:#fff}
-.hm-dec .strip{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;scroll-behavior:smooth;min-height:96px}
-.hm-dec .it{flex:0 0 auto;width:84px;border:2px solid #e2cba4;border-radius:12px;background:#fffdf6;padding:3px;cursor:pointer;text-align:center;position:relative;font:700 11px/1.15 system-ui;color:#5a3a20}
-.hm-dec .it.on{border-color:#ffb020;box-shadow:0 0 0 3px #ffc61a88;background:#fff4d6}
-.hm-dec .it img,.hm-dec .it .sw{width:64px;height:56px;display:block;margin:0 auto 2px;object-fit:contain;border-radius:8px}
-.hm-dec .it .n{position:absolute;top:2px;right:4px;background:#c48a52;color:#fff;border-radius:999px;padding:0 5px;font-size:10px}
-.hm-dec .empty{padding:24px;color:#8a6a4a}
-.hm-dec .ft{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px dashed #e2cba4;padding-top:5px}
-.hm-dec .ft button{border:0;border-radius:10px;padding:5px 11px;background:#7fc65a;color:#fff;font:800 13px system-ui;cursor:pointer}
-.hm-dec .ft button.alt{background:#c4a074}.hm-dec .ft button:disabled{opacity:.45;cursor:default}
-.hm-dec .ft .kh{margin-left:auto;font-size:12px;color:#6a4a30}
-.hm-dec .tb-key{font-size:11px}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.hm-over{position:fixed;inset:0;z-index:40;pointer-events:none} .hm-dec{position:absolute;left:0;right:0;bottom:4u;margin:0 auto;width:min(620u,98vw);color:#5b3a2b;pointer-events:auto;padding:8u 13u 9u;user-select:none;-webkit-user-select:none;--hh:sheet gold paper 0} .hm-dec *{box-sizing:border-box} .hm-dec button{border:0;background:none;color:inherit;cursor:pointer}
+.hm-dec .hd{display:flex;gap:9u;align-items:center;font-size:14.5u} .hm-dec .tt{font-weight:800;font-size:17u} .hm-dec .pill{color:#8f6d5b} .hm-dec .pill b{font-weight:400;color:#5b3a2b} .hm-dec .msg{margin-left:auto;color:#c4283f} .hm-dec .tabs{display:flex;gap:3u;margin:4u 0 3u;overflow-x:auto} .hm-dec .tabs button{padding:2u 8u 6u;font-size:14u;white-space:nowrap;flex:none;--hh:btn #f3dfb6 6} .hm-dec .tabs button.on{color:#fff;--hh:btn pink 6}
+.hm-dec .strip{display:flex;gap:4u;overflow-x:auto;padding:2u 2u 3u;min-height:75u} .hm-dec .it{flex:none;width:58u;padding:3u 3u 6u;cursor:pointer;text-align:center;position:relative;font-size:12.5u;line-height:1;height:73u;overflow:hidden;--hh:card #fffaf0 paper 6} .hm-dec .it.on{--hh:card #ffe8a8 paper 6 | chosen gold 6} .hm-dec .it img{width:50u;height:36u;display:block;margin:0 auto 1u;object-fit:contain} .hm-dec .it img.sw{object-fit:cover} .hm-dec .it .n{position:absolute;top:1u;right:1u;min-width:15u;height:15u;display:grid;place-items:center;font-size:12.5u;color:#fff;--hh:badge pink} .hm-dec .empty{padding:18u;font-size:15u;color:#8f6d5b}
+.hm-dec .ft{display:flex;gap:3u 4u;align-items:center;flex-wrap:wrap} .hm-dec .ft button{padding:3u 9u 7u;font-size:14u;color:#fff;--hh:btn leaf 6} .hm-dec .ft button.alt{color:#5b3a2b;--hh:btn #f3dfb6 6} .hm-dec .ft button:disabled{opacity:.45;cursor:default} .hm-dec .ft .kh{width:100%;font-size:13u;color:#8f6d5b;display:flex;gap:11u} .hm-dec .ft .kh .tb-hintbar{justify-content:flex-start;gap:2u 10u;font-size:13u} .hm-dec .ft .kh>span{white-space:nowrap}
 `;
-export function ensureHomeCss(d = document) { if (!d.getElementById('hm-css')) { const s = d.createElement('style'); s.id = 'hm-css'; s.textContent = HOME_UI_CSS + (globalThis.__hmExtraCss || ''); d.head?.appendChild(s); } }
+export function ensureHomeCss(d = document) { if (!d.getElementById('hm-css')) { const s = d.createElement('style'); s.id = 'hm-css'; s.textContent = units(HOME_UI_CSS + (globalThis.__hmExtraCss || '')); d.head?.appendChild(s); } }
 
 export function createDecorUi(D, H) {
   const ctx = H.ctx;
@@ -56,7 +42,7 @@ export function createDecorUi(D, H) {
 
   const d = document; ensureHomeCss(d);
   const root = d.createElement('div'); root.className = 'hm-dec'; root.setAttribute('data-home', 'decorate');
-  (d.getElementById('ui') || d.body).appendChild(root);
+  const over = d.createElement('div'); over.className = 'hm-over'; over.append(root); (d.getElementById('ui') || d.body).appendChild(over); const drawn = mirror(over);
   api.root = root;
   nav.open({ pointer: true, pause: false, el: root });
   const canvas = ctx.worldRef?.deps?.dom || d.querySelector('canvas');
@@ -87,15 +73,15 @@ export function createDecorUi(D, H) {
     const hand = D.hand; const handName = hand ? (hand.f?.label || hand.fin?.name) : '';
     const stripKey = D.tab + '|' + list.map((x) => x.id + ':' + x.n).join(',') + '|' + D.sel + '|' + (hand?.id || '');
     root.innerHTML = `<div class="hd"><span class="tt">Decorating ${esc(z.key)}</span><span class="pill">${n} / ${D.maxItems()} pieces</span>
-      <span class="pill">✦ ${Math.round(H.sparks || 0)}</span>${hand ? `<span class="pill">In hand: <b>${esc(handName)}</b>${hand.src === 'world' ? ' (moving)' : ''}</span>` : ''}
+      <span class="pill">✦ ${Math.round(H.sparks || 0)}</span>${hand ? `<span class="pill">Holding <b>${esc(handName)}</b>${hand.src === 'world' ? ' (moving)' : ''}</span>` : ''}
       <span class="msg">${esc(D.msg || D.why || '')}</span></div>
       <div class="tabs">${tabs.map(([id, l]) => `<button data-tab="${id}" class="${D.tab === id ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
-      <div class="strip">${list.length ? list.map((x, i) => `<div class="it ${hand && hand.id === x.id ? 'on' : ''}" data-i="${i}" title="${esc(x.f?.desc || x.name)}">${x.fi ? `<span class="sw" style="background:url(${H.data?.finishSwatch?.(x.fi.id) || ''}) center/cover"></span>` : `<img data-t="${esc(x.f.part)}" alt="" src="${thumbOf(x.f) || BLANK}">`}${Number.isFinite(x.n) ? `<span class="n">${x.n}</span>` : ''}${esc(x.name)}</div>`).join('')
+      <div class="strip">${list.length ? list.map((x, i) => `<div class="it ${hand && hand.id === x.id ? 'on' : ''}" data-i="${i}" title="${esc(x.f?.desc || x.name)}">${x.fi ? `<img class="sw" alt="" src="${H.data?.finishSwatch?.(x.fi.id) || BLANK}">` : `<img data-t="${esc(x.f.part)}" alt="" src="${thumbOf(x.f) || BLANK}">`}${Number.isFinite(x.n) ? `<span class="n">${x.n}</span>` : ''}${esc(x.name)}</div>`).join('')
         : `<div class="empty">${D.tab === 'finishes' ? 'No wallpaper or flooring yet: buy some at a finishes shop.' : 'Storage is empty. Buy furniture at a shop, or pick pieces up from the room.'}</div>`}</div>
       <div class="ft"><button data-a="undo" class="alt" ${D.undo.length ? '' : 'disabled'}>Undo</button><button data-a="redo" class="alt" ${D.redo.length ? '' : 'disabled'}>Redo</button>
       <button data-a="rotL" class="alt">Turn left</button><button data-a="rotR" class="alt">Turn right</button><button data-a="store" class="alt">${hand?.src === 'world' ? 'Put away' : 'Pick up'}</button>
       <button data-a="view" class="alt">Turn view</button>${z.kind === 'room' ? `<button data-a="clrW" class="alt">Plain walls</button>` : ''}<button data-a="clrF" class="alt">Plain floor</button><button data-a="done">Done</button>
-      <span class="kh">${hintHTML([[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'place / pick up'], [['tabPrev', 'tabNext'], 'turn'], [['pagePrev', 'pageNext'], 'choose'], ['alt1', 'undo'], ['alt2', 'put away'], ['back', 'done']])} <span>${actionKbd(fineAct)} hold: free placement</span></span></div>`;
+      <span class="kh">${hintHTML([[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'place / pick up'], [['tabPrev', 'tabNext'], 'turn'], [['pagePrev', 'pageNext'], 'choose'], ['alt1', 'undo'], ['alt2', 'put away'], ['back', 'done']])} <span>${actionKbd(fineAct)} place freely</span></span></div>`;
     if (stripKey !== lastStrip) { lastStrip = stripKey; const on = root.querySelector('.it.on'); try { on?.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
   };
   root.addEventListener('click', (e) => {
@@ -110,7 +96,7 @@ export function createDecorUi(D, H) {
     clearInterval(timer); nav.close(); nav.dispose?.();
     globalThis.removeEventListener('pointermove', onMove, true); globalThis.removeEventListener('pointerdown', onDown, true);
     globalThis.removeEventListener('wheel', onWheel, { capture: true }); globalThis.removeEventListener('contextmenu', onCtx, true); canvas?.removeEventListener('pointerleave', onLeave);
-    root.remove();
+    drawn.stop(); over.remove();
   };
   api.render();
   return api;

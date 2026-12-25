@@ -83,6 +83,14 @@ rule('words', () => { // Invisible, Hidden and False each mean one thing, and ha
     if (/\bhid(e|den)\b/i.test(p.label || '') && /in play/i.test(p.label)) wrong('words', d.id + '.' + k, `"${p.label}": there but unseen is Invisible`);
   }
 });
+rule('choices', () => { // a drop-down list in the settings has a value and a name to read for every choice, and starts on one of them
+  for (const d of defs) for (const [k, p] of Object.entries(d.props || {})) {
+    if (p?.type !== 'select' || !Array.isArray(p.options)) continue;
+    const vals = p.options.map((o) => (o && typeof o === 'object' ? o.value : o)), blank = p.options.findIndex((o, i) => vals[i] === undefined || (o && typeof o === 'object' && vals[i] !== '' && !String(o.label ?? '').trim()));
+    if (blank >= 0) wrong('choices', d.id + '.' + k, `choice ${blank + 1} is blank: write {value, label}`);
+    else if (p.default !== undefined && !vals.includes(p.default)) wrong('choices', d.id + '.' + k, `starts on "${p.default}", which is not in the list`);
+  }
+});
 rule('camera', () => { // how the camera treats a piece is set in the Camera section only
   for (const d of defs) for (const [k, p] of Object.entries(d.props || {})) if (!k.startsWith('$') && /camera/i.test(p.label || '')) wrong('camera', d.id + '.' + k, `"${p.label}" is a camera setting among the piece's own`);
 });
@@ -129,7 +137,9 @@ rule('texture', () => { // the terrain block, and land shapes that wear its text
 
 // ---------------------------------------------------------------- rules that need the piece in a level
 // cost: a performance limit, not a style rule (w wants no piece plainer than its legacy version). Twice the guide in remodel/DETAIL.md, as remodel/CRAFT.md allows
-const DRAWS = 12, LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
+// pickups whose shape w approved as it is, in two draws each: the boot's thick bolts, and the cape's folded cloth with its lining (one cloth, worked out once for all of them)
+const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050 };
+const DRAWS = 12, LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : APPROVED[d.id] ? APPROVED[d.id] : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
   : ['items', 'powerups', 'spells'].includes(d.category) && !e?.colliders?.some((c) => c.solid) ? 250 : 500);
 const triangles = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) { const g = m.geometry; n += ((g.index || g.attributes.position).count / 3) * (m.isInstancedMesh ? m.count : 1); } }); return Math.round(n); };
 const draws = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) n += Array.isArray(m.material) ? Math.max(1, m.geometry.groups.length) : 1; }); return n; };

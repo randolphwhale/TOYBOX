@@ -2,55 +2,24 @@
 // along the top - the tear itself is the progress bar; cards fan out face down, the back glows with the rarity colour before the flip;
 // flip one by one (confirm / click) or all at once; NEW stamps; extras beyond the deck limit slide into the shredder for Lint.
 // One press of the panel verb skips the whole ceremony. openPackUI({ctx, store, line, inPlay, onOpened(pulls), onClose}) -> overlay
+import { units } from '../handheld/mirror.js';
 import { overlay } from './overlay.js';
 import { cardEl, cardBack, E, esc } from './style.js';
 import { K } from './lib.js';
 import { menuCodes } from '../hud/menunav.js';
 
 const CSS = `
-.scp{flex:1;display:grid;grid-template-columns:230px 1fr;min-height:0}
-.scp .shelf{background:#f6e7d2;border-right:2px dashed #ecd2ae;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:6px}
-.scp .shelf h4{margin:2px 0 6px;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#a07a50}
-.scp .pk{display:flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:7px 10px;background:#fff;box-shadow:0 2px 0 #e2c8a4;font:900 13px var(--font,system-ui);color:#4a3a2a;text-align:left}
-.scp .pk i{width:22px;height:30px;border-radius:5px;background:var(--pc);flex:none;box-shadow:inset 0 -4px 0 #0002}
-.scp .pk span{flex:1}.scp .pk em{font-style:normal;background:#1d2340;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px}
-.scp .pk.on{outline:3px solid #7a4bd8}
-.scp .stage{position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 85%,#c98a4b 0,#a86f35 40%,#6a4424 100%);overflow:hidden}
-.scp .stage:before{content:'';position:absolute;left:0;right:0;bottom:0;height:38%;background:repeating-linear-gradient(90deg,#00000010 0 60px,transparent 60px 120px)}
-.scp .wrap{position:relative;width:210px;height:300px;border-radius:16px 16px 22px 22px;background:linear-gradient(135deg,var(--pc) 0%,color-mix(in srgb,var(--pc) 55%,#fff) 45%,var(--pc) 55%,color-mix(in srgb,var(--pc) 60%,#000) 100%);box-shadow:0 18px 30px #0006,inset 0 0 0 4px #ffffff55;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;cursor:pointer;border:0;animation:scpBob 2.4s ease-in-out infinite;transform-origin:50% 100%}
-.scp .wrap:after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 30%,#ffffff88 45%,transparent 60%);background-size:300% 300%;animation:sccFoil 2.6s linear infinite;pointer-events:none}
-@keyframes scpBob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-8px) rotate(1.5deg)}}
-.scp .wrap .gl{font-size:64px;text-shadow:0 4px 0 #0003;line-height:1}
-.scp .wrap b{font-size:21px;font-weight:900;margin:10px 12px 4px;text-shadow:0 2px 0 #0004;line-height:1.1}
-.scp .wrap small{font-weight:800;font-size:12px;opacity:.9;padding:0 14px}
-.scp .wrap .tear{position:absolute;left:0;top:0;height:26px;width:100%;border-radius:16px 16px 0 0;overflow:hidden}
-.scp .wrap .tear i{position:absolute;left:0;top:0;bottom:0;width:0;background:repeating-linear-gradient(90deg,#fff 0 6px,#fff0 6px 10px);box-shadow:0 0 12px #fff}
-.scp .wrap.shake{animation:scpShake .08s linear infinite}
-@keyframes scpShake{0%{transform:translate(-2px,0) rotate(-1deg)}50%{transform:translate(2px,-1px) rotate(1deg)}100%{transform:translate(-1px,1px)}}
-.scp .wrap.burst{animation:scpBurst .45s ease-in forwards}
-@keyframes scpBurst{to{transform:translateY(-60px) scale(1.25);opacity:0}}
-.scp .hint{position:absolute;bottom:26px;left:0;right:0;text-align:center;color:#fff;font:900 15px var(--font,system-ui);text-shadow:0 2px 0 #0006}
-.scp .fan{display:flex;gap:16px;align-items:center;justify-content:center;perspective:1200px;flex-wrap:wrap;padding:20px}
-.scp .flp{position:relative;width:150px;height:213px;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.4,.5,1);cursor:pointer;border:0;background:none;padding:0;animation:scpDeal .45s cubic-bezier(.2,1.4,.5,1) backwards}
-@keyframes scpDeal{from{transform:translateY(160px) rotate(var(--rot,0deg)) scale(.6);opacity:0}}
-.scp .flp>*{position:absolute;inset:0;backface-visibility:hidden}
-.scp .flp .front{transform:rotateY(180deg)}
-.scp .flp.up{transform:rotateY(180deg)}
-.scp .flp>.front{visibility:hidden}.scp .flp.up>.front{visibility:visible}.scp .flp.up>.scc-back{visibility:hidden}
-.scp .flp .scc-back{--cw:150px}
-.scp .flp.g-R .scc-back{box-shadow:inset 0 0 0 6px #fff,0 0 24px 6px #3f8cff}
-.scp .flp.g-E .scc-back{box-shadow:inset 0 0 0 6px #fff,0 0 28px 8px #a35bff;animation:scpPulse 1s ease-in-out infinite alternate}
-.scp .flp.g-L .scc-back{box-shadow:inset 0 0 0 6px #fff,0 0 36px 12px #ffb81f;animation:scpPulse .6s ease-in-out infinite alternate}
-@keyframes scpPulse{to{filter:brightness(1.25)}}
-.scp .flp .lint{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%) rotateY(180deg);background:#9aa1ad;color:#fff;font:900 12px var(--font,system-ui);border-radius:999px;padding:2px 9px;white-space:nowrap;backface-visibility:visible;opacity:0;transition:opacity .3s .4s}
-.scp .flp.up .lint{opacity:1}
-.scp .res{display:flex;flex-direction:column;align-items:center;gap:10px}
-.scp .res .row{display:flex;gap:10px}
-.scp .burstfx{position:absolute;pointer-events:none;width:12px;height:12px;border-radius:3px;animation:scpConf 1.1s ease-out forwards}
-@keyframes scpConf{to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
-.scp .empty{color:#fff;text-align:center;font:900 18px var(--font,system-ui);text-shadow:0 2px 0 #0006;max-width:360px;line-height:1.4}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.scp{flex:1;display:grid;grid-template-columns:138u minmax(0,1fr);gap:10u;min-height:0;padding-top:7u} .scp .shelf{overflow:auto;display:flex;flex-direction:column;gap:4u;padding:1u 13u 2u 1u} .scp .shelf h4{display:none}
+.scp .pk{display:flex;align-items:center;gap:6u;padding:4u 7u 7u 6u !important;font-size:15u;text-align:left;--hh:card #fffaf0 paper 7} .scp .pk i{width:15u;height:20u;flex:none;--hh:btn var(--pc) 4} .scp .pk span{flex:1;overflow:hidden} .scp .pk em{font-style:normal;font-weight:800;font-size:15u} .scp .pk.on{--hh:card #ffe8a8 paper 7} .scp .pk.tb-navfocus{--hh:card #ffe8a8 paper 7 | chosen gold 7}
+.scp .stage{position:relative;display:grid;place-items:center;overflow:hidden;--hh:patch #58a8c8 dots 10} .scp .wrap{position:relative;width:132u;height:178u;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;--hh:patch var(--pc) stars 9;animation:scpBob 2.6s ease-in-out infinite} @keyframes scpBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5u)}}
+.scp .wrap .gl{font-size:44u;--hh-text:rim var(--pc)} .scp .wrap b{font-size:21u;font-weight:800;margin:9u 8u 5u;--hh-text:rim var(--pc)} .scp .wrap small{font-size:13u;padding:0 12u;line-height:1.05;--hh-text:rim var(--pc)} .scp .wrap .tear{position:absolute;left:4u;top:6u;height:9u;width:calc(100% - 8u)} .scp .wrap .tear i{position:absolute;left:0;top:0;bottom:0;width:0;--hh:plain #fffdf6 3}
+.scp .wrap.shake{animation:scpShake .08s linear infinite} @keyframes scpShake{0%{transform:translate(-2u,0)}50%{transform:translate(2u,-1u)}100%{transform:translate(-1u,1u)}} .scp .wrap.burst{animation:scpBurst .45s ease-in forwards} @keyframes scpBurst{to{transform:translateY(-60u);opacity:0}}
+.scp .hint{position:absolute;bottom:9u;left:0;right:0;text-align:center;color:#fff;font-size:16u;--hh-text:bare} .scp .hint *{--hh-text:bare} .scp .hint .tb-key{--hh-text:plain} .scp .fan{display:flex;gap:8u;align-items:center;justify-content:center;flex-wrap:wrap;padding:6u 6u 30u}
+.scp .flp{position:relative;width:75u;height:105u;transition:transform .55s ease-out;animation:scpDeal .45s ease-out backwards} @keyframes scpDeal{from{transform:translateY(100u);opacity:0}} .scp .flp>*{position:absolute;inset:0} .scp .flp>.front{visibility:hidden} .scp .flp.up>.front{visibility:visible} .scp .flp.up>.scc-back{visibility:hidden} .scp .flp.g-R .scc-back{--hh:patch #3f8cff hearts 6} .scp .flp.g-E .scc-back{--hh:patch #a35bff hearts 6} .scp .flp.g-L .scc-back{--hh:patch gold hearts 6} .scp .flp.tb-navfocus>*{--hh:none} .scp .flp.tb-navfocus>.scc-back{--hh:patch var(--sb1,#7a4bd8) hearts 6 | chosen gold 6}
+.scp .flp .lint{inset:auto 0 -15u;text-align:center;color:#fff;font-size:12u;white-space:nowrap;opacity:0;transition:opacity .3s .4s;--hh-text:bare} .scp .flp.up .lint{opacity:1} .scp .shelf .note{font-size:14u;line-height:1.1;color:#8f6d5b} .scp .res{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;bottom:9u !important} .scp .res .row{display:flex;gap:8u} .scp .burstfx{position:absolute;pointer-events:none;width:9u;height:9u;--hh:plain bg 2;animation:scpConf 1.1s ease-out forwards} @keyframes scpConf{to{transform:translate(var(--dx),var(--dy));opacity:0}} .scp .empty{color:#fff;text-align:center;font-size:18u;max-width:280u;line-height:1.2;--hh-text:bare} .scp .empty small{--hh-text:bare}
 `;
-function ensureCss() { if (document.getElementById('scp-css')) return; const s = document.createElement('style'); s.id = 'scp-css'; s.textContent = CSS; document.head.appendChild(s); }
+function ensureCss() { if (document.getElementById('scp-css')) return; const s = document.createElement('style'); s.id = 'scp-css'; s.textContent = units(CSS); document.head.appendChild(s); }
 const RSND = { C: ['ui', 0.9], U: ['coin', 1.0], R: ['star', 1.0], E: ['powerup', 1.05], L: ['win', 1.0] };
 export function openPackUI(o = {}) {
   ensureCss();
@@ -74,7 +43,7 @@ export function openPackUI(o = {}) {
   function renderShelf() {
     shelf.innerHTML = '<h4>Your packs</h4>';
     const lines = K.packLines().filter((l) => store.packCount(l.id) > 0);
-    if (!lines.length) shelf.insertAdjacentHTML('beforeend', '<div style="font:800 13px var(--font);color:#8a7a6a">No packs waiting. Earn them by clearing levels, beating duellists and at card shops.</div>');
+    if (!lines.length) shelf.insertAdjacentHTML('beforeend', '<div class="note">No packs waiting. Earn them by clearing levels, beating duellists and at card shops.</div>');
     for (const l of lines) {
       const b = E('button', 'pk' + (l.id === line ? ' on' : '')); b.innerHTML = `<i style="--pc:${l.color}"></i><span>${esc(l.label)}</span><em>${store.packCount(l.id)}</em>`;
       b.onclick = () => { if (phase === 'reveal' && flipped < pulls.length) return; line = l.id; phase = 'wrap'; renderShelf(); renderStage(); };
@@ -105,7 +74,7 @@ export function openPackUI(o = {}) {
         b.onclick = () => flip(i);
         fan.appendChild(b);
       });
-      const row = E('div', 'res'); row.style.cssText = 'position:absolute;bottom:18px;left:0;right:0'; stage.appendChild(row);
+      const row = E('div', 'res'); stage.appendChild(row);
       const r2 = E('div', 'row'); row.appendChild(r2);
       const all = E('button', 'btn hot', 'Flip all'); all.onclick = () => { for (let i = 0; i < pulls.length; i++) flip(i, true); }; r2.appendChild(all);
       ov.refocus(fan.firstChild);

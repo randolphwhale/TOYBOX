@@ -5,7 +5,7 @@
 // character's own clothes, hair and head are in wardrobe/<piece id>.js and join the same lists.
 import * as K from './kit.js';
 import { makeLad } from './lad.js';
-import { V3, INK, k0, put } from './wardrobe/parts.js';
+import { V3, INK, k0, put, legs, sleeves } from './wardrobe/parts.js';
 import { hatShell, tuckHair } from './wardrobe/fit.js';
 import { WARDROBE, OUTFITS, SETS, together } from './wardrobe/index.js';
 export { WARDROBE, OUTFITS };
@@ -43,8 +43,9 @@ export function makePerson({ head = HEADS.baker, wear = OUTFITS.baker, build = 1
     const before = new Set(H.children); HAIR[head.hair]?.(P, head.hairC, H, hide); for (const m of H.children) if (m.isMesh && !before.has(m)) { m.userData.isHair = true; m.receiveShadow = false; }
     if (head.moustache) put(P, K.tube([V3(-0.23, -0.12, 0.3), V3(-0.12, -0.19, 0.375), V3(0, -0.145, 0.39), V3(0.12, -0.19, 0.375), V3(0.23, -0.12, 0.3)], (v) => 0.02 + 0.05 * Math.pow(Math.sin(Math.PI * v), 0.7), (v) => 0.02 + 0.045 * Math.pow(Math.sin(Math.PI * v), 0.7), { seg: 5, rings: 8, up: V3(0, 0, 1) }), head.hairC, H, { recv: false });
   }
-  together(P, { top: WARDROBE.top[wear.top?.[0]], neck: wear.neck });
-  for (const slot of ['bottom', 'top', 'shoes', 'hands', 'neck', 'back', 'hat', 'face']) { const w = wear[slot] || (slot === 'hands' && ['mittens', head.skin || '#ffcf9e']); if (w) WARDROBE[slot][w[0]](P, w[1], build); }
+  together(P, { top: WARDROBE.top[wear.top?.[0]], neck: wear.neck, bottom: WARDROBE.bottom[wear.bottom?.[0]] });
+  const skin = head.skin || '#ffcf9e'; if (!wear.legs && WARDROBE.bottom[wear.bottom?.[0]]?.leaves.includes('legs')) legs(P, skin); if (WARDROBE.top[wear.top?.[0]]?.leaves.includes('arms')) sleeves(P, wear.shirt || skin, 1.12); // wear.shirt: the colour of a shirt under armour
+  for (const slot of ['bottom', 'legs', 'top', 'shoes', 'hands', 'neck', 'back', 'hat', 'face']) { const w = wear[slot] || (slot === 'hands' && ['mittens', head.skin || '#ffcf9e']); if (w) WARDROBE[slot][w[0]](P, w[1], build); }
   who.root.traverse((m) => { if (m.isMesh && m.name) m.userData.keep = true; }); P.G.hat.traverse((m) => { if (m.isMesh) m.receiveShadow = false; }); // a hat's own shadow falls on it in ragged patches
   if (wear.hat && !head.lad) tuck(P, `${head.hair}|${wear.hat[0]}`); if (bake) K.Model.prototype.bake.call({ root: who.root });
   const long = P.over > 1 || wear.bottom?.[0] === 'skirt';

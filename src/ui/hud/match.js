@@ -1,40 +1,19 @@
 // W3-12 Match Day HUD (W3-games stream). Mounted under #ui by the match controller (removed on dispose).
 // Top centre scoreboard (RED you | clock | BLUE), sport + golden-goal tag, centre banners (kickoff / goal / full time),
 // results card with Rematch / Continue.
+import { mirror, units } from '../handheld/mirror.js';
 import { SPORT_LABEL } from '../../systems/match.js';
 import { domNav, hintHTML } from './menunav.js';
 
 const CSS = `
-.m2 { position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: var(--font, system-ui); }
-.m2-top { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.m2-sb { display: flex; align-items: stretch; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
-.m2-sb > div { display: flex; align-items: center; gap: 10px; padding: 6px 16px; font: 900 15px var(--font); }
-.m2-sb .red { background: linear-gradient(180deg, #ff6b6b, #e03f3f); }
-.m2-sb .blue { background: linear-gradient(180deg, #5a95ff, #2f6fe6); flex-direction: row-reverse; }
-.m2-sb .sc { font: 900 34px/1 var(--font); text-shadow: 0 2px 0 rgba(0,0,0,.2); min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
-.m2-sb .sc.bump { animation: m2bump .5s cubic-bezier(.3,1.8,.5,1); }
-.m2-sb .clk { background: rgba(30,34,60,.85); font: 900 26px/1 var(--font); font-variant-numeric: tabular-nums; min-width: 120px; justify-content: center; flex-direction: column; gap: 2px !important; padding: 4px 12px !important; }
-.m2-sb .clk small { font: 800 10px var(--font); opacity: .85; letter-spacing: .4px; white-space: nowrap; }
-.m2-sb .clk small.gold { color: #ffd23f; }
-.m2-sb .clk.low { color: #ffb0b0; }
-@keyframes m2bump { from { transform: scale(1.8); } }
-@keyframes m2blink { to { filter: brightness(1.25); } }
-.m2-ban { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; }
-.m2-ban b { display: block; font: 900 92px/1 var(--font); text-shadow: 0 5px 0 rgba(0,0,0,.25), 0 0 30px rgba(0,0,0,.2); }
-.m2-ban small { display: block; font: 900 24px var(--font); margin-top: 6px; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
-.m2-ban.red b { color: #ff6b6b; } .m2-ban.blue b { color: #6aa1ff; }
-.m2-ban.pop { animation: m2pop .5s cubic-bezier(.3,1.6,.5,1); }
-@keyframes m2pop { from { transform: translate(-50%,-50%) scale(.3); opacity: 0; } }
-.m2-res { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20,24,48,.35); pointer-events: auto; }
-.m2-card { background: #fff; color: #2a3252; border-radius: 26px; padding: 22px 30px 18px; min-width: 340px; text-align: center; box-shadow: 0 8px 0 rgba(0,0,0,.15), 0 20px 60px rgba(0,0,0,.3); }
-.m2-card h2 { margin: 0; font: 900 30px var(--font); }
-.m2-card h2.win { color: #f0a800; } .m2-card h2.lose { color: #5b6488; }
-.m2-card .fs { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 12px 0 4px; font: 900 44px var(--font); }
-.m2-card .fs .r { color: #e03f3f; } .m2-card .fs .b { color: #2f6fe6; } .m2-card .fs i { font-style: normal; color: #c3c9de; font-size: 30px; }
-.m2-card .sub { font: 700 14px var(--font); color: #5b6488; }
-.m2-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
-.m2-btns button { pointer-events: auto; border: 0; border-radius: 14px; padding: 10px 18px; font: 900 15px var(--font); cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
-.m2-btns .again { background: #34c768; color: #fff; } .m2-btns .cont { background: #ffc61a; color: #2a3252; } .m2-btns .close { background: #e9eefa; color: #2a3252; }
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.m2 { position: absolute; inset: 0; pointer-events: none; color: #fff; } .m2 * { box-sizing: border-box; }
+.m2-top { position: absolute; top: 7u; left: 50%; transform: translateX(-50%); } .m2-sb { display: flex; align-items: flex-start; gap: 10u; } .m2-sb .red, .m2-sb .blue { width: 58u; height: 40u; padding-bottom: 5u; display: flex; align-items: center; justify-content: center; --hh: patch red knit 9; } .m2-sb .blue { --hh: patch #3b7bdc knit 9; } .m2-sb .red > :not(.sc), .m2-sb .blue > :not(.sc) { display: none; } .m2-sb .sc { font-size: 28u; font-weight: 800; --hh-text: rim red; } .m2-sb .blue .sc { --hh-text: rim #3b7bdc; } .m2-sb .sc.bump { animation: m2bump .35s ease-out; }
+.m2-sb .clk { min-width: 70u; display: flex; flex-direction: column; align-items: center; gap: 2u; font-size: 28u; font-weight: 800; padding-top: 2u; } .m2-sb .clk * { --hh-text: bare; } .m2-sb .clk small { font-size: 14u; font-weight: 400; white-space: nowrap; display: none; } .m2-sb .clk small.gold { display: block; color: #ffe08a; } .m2-sb .clk.low { color: #ffb3a8; } @keyframes m2bump { 40% { transform: translateY(-7u); } }
+.m2-ban { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 6u; } .m2-ban b { font-size: 54u; font-weight: 800; --hh-text: bare; } .m2-ban small { font-size: 18u; color: #5b3a2b; padding: 5u 14u 9u; --hh: strip gold; } .m2-ban.red b { color: #ff9a8c; } .m2-ban.blue b { color: #9cc4ff; } .m2-ban.pop { animation: m2pop .3s ease-out; } @keyframes m2pop { from { transform: translate(-50%,-80%); opacity: 0; } }
+.m2-res{--u:var(--u0);position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;--hh:veil #1c2450 .45} .m2-card{color:#5b3a2b;padding:16u 26u 16u;text-align:center;max-width:96vw;max-height:97vh;--hh:sheet teal stars 0} .m2-card h2{margin:0;font-size:25u;font-weight:800} .m2-card h2.win{color:#d1335b} .m2-card h2.lose{color:#6a5aa8} .m2-card .sub{font-size:15u;color:#8f6d5b;margin:5u 0 8u} .m2-res .kh{display:none}
+.m2-btns{display:flex;gap:9u;justify-content:center;margin-top:11u} .m2-btns button{pointer-events:auto;border:0;background:none;padding:6u 16u 10u;font-size:17u;cursor:pointer;--hh:btn #f3dfb6 8} .m2-btns button.nav-focus,.m2-btns button.tb-navfocus{--hh:btn #f3dfb6 8 | chosen gold 8} .m2-btns button:first-child{color:#fff;font-weight:800;--hh:btn red 8} .m2-btns button:first-child.nav-focus,.m2-btns button:first-child.tb-navfocus{--hh:btn red 8 | chosen gold 8}
+.m2-card .fs { display: flex; justify-content: center; align-items: center; gap: 14u; margin: 10u 0 4u; font-size: 40u; font-weight: 800; } .m2-card .fs .r { color: #d1335b; } .m2-card .fs .b { color: #2f66c4; } .m2-card .fs i { font-style: normal; color: #b79a80; font-size: 26u; }
 `;
 let cssDone = false;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -49,7 +28,7 @@ function resultKeys(res, a, b) {
     if (!res.isConnected || res.style.display === 'none') { stop(); return; }
     if (nav?.onKey(e, e.type === 'keydown')) { e.preventDefault(); e.stopImmediatePropagation(); }
   };
-  const hint = document.createElement('div'); hint.className = 'kh'; hint.style.cssText = 'margin-top:10px;font:700 12px var(--font, sans-serif);opacity:.75;text-align:center';
+  const hint = document.createElement('div'); hint.className = 'kh'; 
   try { hint.innerHTML = hintHTML([[['left', 'right'], 'choose'], ['confirm', 'pick']]); } catch (e) {}
   a.parentElement?.after?.(hint);
   res.addEventListener('click', stop, true); // any button closes / restarts the card: release the menu at once
@@ -64,8 +43,8 @@ export class MatchHud {
   constructor() {
     this.ok = typeof document !== 'undefined' && !!document.getElementById?.('ui');
     if (!this.ok) return;
-    if (!cssDone) { cssDone = true; const s = el('style'); s.textContent = CSS; document.head.append(s); }
-    this.root = el('div', 'm2'); document.getElementById('ui').append(this.root);
+    if (!cssDone) { cssDone = true; const s = el('style'); s.textContent = units(CSS); document.head.append(s); }
+    this.root = el('div', 'm2'); document.getElementById('ui').append(this.root); this.drawn = mirror(this.root, { hud: true });
     const top = el('div', 'm2-top'), sb = el('div', 'm2-sb');
     const red = el('div', 'red'), blue = el('div', 'blue');
     this.rs = el('span', 'sc', '0'); this.bs = el('span', 'sc', '0');
@@ -82,7 +61,7 @@ export class MatchHud {
     if (L.r !== M.score.red) { const bump = L.r != null; L.r = M.score.red; this.rs.textContent = String(L.r); if (bump) { this.rs.classList.remove('bump'); void this.rs.offsetWidth; this.rs.classList.add('bump'); } }
     if (L.b !== M.score.blue) { const bump = L.b != null; L.b = M.score.blue; this.bs.textContent = String(L.b); if (bump) { this.bs.classList.remove('bump'); void this.bs.offsetWidth; this.bs.classList.add('bump'); } }
     const ct = M.golden ? clock(M.goldenT) : clock(M.clock); if (L.c !== ct) { L.c = ct; this.clkT.textContent = ct; this.clk.classList.toggle('low', !M.golden && M.clock < 10.5 && M.state !== 'over'); }
-    const tg = M.golden && M.state !== 'over' ? 'GOLDEN GOAL' : M.state === 'kickoff' ? `KICK OFF IN ${Math.max(1, Math.ceil(3 - M.stateT))}` : `${SPORT_LABEL[M.sport].toUpperCase()} ${M.teamSize}v${M.teamSize}`;
+    const tg = M.golden && M.state !== 'over' ? 'Golden goal' : M.state === 'kickoff' ? `KICK OFF IN ${Math.max(1, Math.ceil(3 - M.stateT))}` : `${SPORT_LABEL[M.sport].toUpperCase()} ${M.teamSize}v${M.teamSize}`;
     if (L.tg !== tg) { L.tg = tg; this.tag.textContent = tg; this.tag.classList.toggle('gold', M.golden && M.state !== 'over'); }
     const bn = M.banner, bk = bn ? bn.text + '|' + (bn.sub || '') : '';
     if (L.bk !== bk) {
@@ -103,5 +82,5 @@ export class MatchHud {
     card.append(btns); this.res.append(card); this.root.append(this.res);
     resultKeys(this.res, btns.children[0], btns.children[1]);
   }
-  dispose() { if (this.root) this.root.remove(); this.root = null; this.ok = false; }
+  dispose() { this.drawn?.stop(); if (this.root) this.root.remove(); this.root = null; this.ok = false; }
 }

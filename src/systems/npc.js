@@ -31,6 +31,7 @@
 //   list ends, see menunav step()), adv / act (confirm), close (back), tabPrev, tabNext, jump:false, digit:-1 }. The per-substep
 //   tick still freezes the hero (lockInput) and calls panel.step(dt, k) with only the number-key press (digit) and timers.
 import * as THREE from 'three';
+import { padKeys } from '../input/padKeys.js';
 import { panelNav, frameHook, step as navStep } from '../ui/hud/menunav.js';
 import { intoBody } from '../play/actorFrame.js';
 import { Actor } from '../play/Actor.js';
@@ -513,10 +514,14 @@ function createHub(ctx) {
       }
     },
   };
+  // a controller's presses this frame. In a conversation B goes on, like the button that started it; in a shop it leaves
+  let padSet = null, padFor = null; const press = (c, on) => { if (on) (padSet ||= new Set()).add(c); }, pads = { talk: padKeys(press, { 1: 'Enter' }), other: padKeys(press) };
+  const padSteps = () => { const p = H.panel.kind === 'dialogue' ? pads.talk : pads.other; if (padFor !== H.panel || nav.covered) { padFor = nav.covered ? null : H.panel; p.reset(); } padSet = null; p.poll(); return padSet; };
   // once per render frame: MenuNav edges -> the open panel
   H.frame = (dt) => {
     if (!H.panel) { if (nav.isOpen) nav.close(); return; }
-    const e = nav.update(dt); if (!e.any && !(e.pick >= 0)) return;
+    const e = nav.update(dt), g = padSteps(); if (!e.any && !(e.pick >= 0) && !g) return;
+    if (g) { e.confirm ||= g.has('Enter'); e.back ||= g.has('Escape'); e.dx ||= +g.has('ArrowRight') - +g.has('ArrowLeft'); e.dy ||= +g.has('ArrowDown') - +g.has('ArrowUp'); }
     const k = { adv: e.confirm, act: e.confirm, close: e.back, jump: false, digit: e.pick, up: e.dy < 0, down: e.dy > 0, left: e.dx < 0, right: e.dx > 0,
       dx: e.dx, dy: e.dy, rx: e.rx, ry: e.ry, rep: e.dy ? e.ry : e.rx, tabPrev: e.tabPrev, tabNext: e.tabNext, frame: true };
     try { H.panel.step?.(0, k); } catch (err) { console.error('[npc panel]', err); H.closePanel(); }

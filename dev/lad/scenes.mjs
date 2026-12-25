@@ -1,6 +1,6 @@
 // Scenes for the Lad animation lab. Movement is real input in the real World wherever a state can be reached that way.
 const P = (id, type, pos, scale = [1, 1, 1], props = {}, yaw = 0) => ({ id, type, pos, scale, props, rot: 0, yaw });
-const S = 'ShiftLeft', W = 'KeyW', J = 'Space', M = 'Mouse0';
+const S = 'ShiftLeft', W = 'KeyW', J = 'Space', M = 'Mouse0', SHOOT = 'Mouse2', AIM = 'Mouse1';
 const still = (state, x = '') => ({ fake: `p.state='${state}';p.grounded=${/^(idle|land|crouch|poundLand|skid|roll|slide)/.test(state)};${x}` });
 // hang on the first ceiling grip of the level through the real grab
 const CATCH = `const c=[...(w.col?.all||w.ctx.world.all||w.ctx.world.colliders||[])].find((c)=>(c.desc?.climb||c.flags?.climb)==='bars');const y=c.maxY-(c.desc?.grip??0.3)-p._t.barsHang*p.scale-0.05;p.pos.set(c.cx,y,c.cz-1.5);p.vel.set(0,0,0);p.grounded=false;p.setState('fall');
@@ -9,6 +9,13 @@ const GIVE = (id) => `await w.ctx.equipment.give('${id}');for(let i=0;i<30;i++)s
 const punch = (n) => ({ ...still('idle', `if(i===2)p.model.punchAnim({n:${n}})`), from: 2, every: 2, count: 13, views: ['side', 'q', 'back', 'top'] });
 export const SCENES = {
   idle: { every: 20, count: 8 },
+  lass_idle: { who: 'lass', from: 60, every: 20, count: 8, views: ['front', 'side', 'back', 'q'] },
+  lass_hair: { who: 'lass', setup: 'p.model.lad.idleT=5', every: 15, count: 11, views: ['front', 'sideR', 'back'] },
+  lass_swish: { who: 'lass', setup: 'p.model.lad.idleT=11', every: 13, count: 11, views: ['front', 'side', 'back'] },
+  lass_wave: { who: 'lass', setup: 'p.model.lad.idleT=17', every: 14, count: 20, views: ['back', 'qb', 'front', [-2, 0.3, -3.6]] },
+  lass_toes: { who: 'lass', setup: 'p.model.lad.idleT=23', every: 12, count: 10, views: ['front', 'side'] },
+  lad_tired: { setup: 'if(w.ctx.game)w.ctx.game.hearts=1;p.hearts=1', from: 40, every: 25, count: 20, views: ['front', 'side', 'q', 'back'] },
+  lass_tired: { who: 'lass', setup: 'if(w.ctx.game)w.ctx.game.hearts=1;p.hearts=1', from: 40, every: 8, count: 10, views: ['front', 'side', 'back'] },
   walk: { keys: [[90, W + ' KeyX']], from: 30, every: 4 },
   run: { keys: [[90, W]], from: 50, every: 2, count: 10 },
   start_stop: { keys: [[25, W], [40, '']], from: 1, every: 5, count: 10 },
@@ -60,6 +67,25 @@ export const SCENES = {
   crate_colours: { level: [P('a', 'base_crate', [-1.1, 0, 1.2]), P('b', 'base_crate', [0, 0, 1.6], [1, 1, 1], { $look: { palette: { wood: '#6fa8dc' } } }), P('c', 'base_crate', [1.3, 0, 1.4], [1.5, 1.5, 1.5])], keys: [[60, '']], from: 6, every: 12, count: 4, views: ['q', 'back'] },
   crate_break: { level: [P('l', 'base_crate', [0.9, 3, 1.6], [1, 1, 1], { impactCount: 1, impactAction: 'break', impactSpeed: 1 })], keys: [[200, '']], from: 6, every: 6, count: 14, views: ['q', 'back'] },
   crate_stand: { level: [P('l', 'base_crate', [0, 0, 0])], setup: 'p.pos.y=2.2;p.vel.set(0,0,0)', keys: [[120, '']], from: 6, every: 10, count: 11, views: ['side', 'q'] },
+  // the remade weapons: at rest, aiming, shooting, running
+  new_bow: { setup: GIVE('bow'), keys: [[10, ''], [44, AIM + ' ' + SHOOT], [36, AIM], [30, '']], from: 8, every: 9, count: 10, views: ['side', 'q', 'back'] },
+  new_sling: { setup: GIVE('slingshot'), keys: [[10, ''], [44, AIM + ' ' + SHOOT], [36, AIM], [30, '']], from: 8, every: 9, count: 10, views: ['side', 'q', 'back'] },
+  new_blaster: { setup: GIVE('toy_blaster'), keys: [[20, ''], [3, SHOOT], [40, ''], [12, AIM], [3, AIM + ' ' + SHOOT], [30, AIM], [40, W]], from: 18, every: 4, count: 10, views: ['side', 'q', 'back'] },
+  new_pump: { setup: GIVE('boardwalk_shotgun'), keys: [[20, ''], [3, SHOOT], [40, ''], [12, AIM], [3, AIM + ' ' + SHOOT], [30, AIM], [40, W]], from: 18, every: 4, count: 10, views: ['side', 'q', 'back'] },
+  new_hook: { setup: GIVE('grappling_hook'), keys: [[20, ''], [3, SHOOT], [40, ''], [12, AIM], [3, AIM + ' ' + SHOOT], [30, AIM], [40, W]], from: 18, every: 4, count: 10, views: ['side', 'q', 'back'] },
+  new_mallet: { setup: GIVE('squeaky_mallet'), keys: [[10, ''], [3, SHOOT], [40, ''], [50, W]], from: 6, every: 4, count: 10, views: ['side', 'q', 'back'] },
+  new_pickups: { level: [['gear_bow', -2], ['gear_slingshot', -1.2], ['gear_squeaky_mallet', -0.4], ['gear_toy_blaster', 0.4], ['gear_grappling_hook', 1.2], ['gear_boardwalk_shotgun', 2]].map(([t, x], i) => P('g' + i, t, [x, 0, 1.6])), keys: [[60, '']], from: 6, every: 14, count: 4, views: ['q', 'back'] },
+  new_aim_up: { setup: GIVE('bow'), keys: [[60, AIM + ' ' + SHOOT]], from: 40, every: 8, count: 2, views: ['side', 'q', 'back'] },
+  new_pull: { level: [P('wall', 'ground_slab', [0, 0, 11], [6, 4, 2])], setup: GIVE('grappling_hook'), keys: [[6, ''], [3, SHOOT], [80, '']], from: 6, every: 4, count: 8, dist: 1.6, views: ['side', 'q', 'back'] },
+  new_reload: { setup: GIVE('toy_blaster') + `w.ctx.equipment.useAmmo('toy_blaster');p.loadout._startReload(p.loadout.activeRec);`, keys: [[6, ''], [3, 'KeyR'], [80, '']], from: 6, every: 8, count: 7, views: ['side', 'q', 'back'] },
+  // the new weapons in the other states: crouching, jumping, swimming and riding
+  ...Object.fromEntries(['bow', 'boardwalk_shotgun', 'grappling_hook', 'squeaky_mallet'].flatMap((id) => [
+    ['new_state_crouch_' + id, { setup: GIVE(id), keys: [[20, ''], [30, S], [60, S + ' ' + W]], from: 30, every: 12, count: 5, views: ['side', 'q'] }],
+    ['new_state_jump_' + id, { setup: GIVE(id), keys: [[10, W], [20, W + ' Space'], [50, W]], from: 12, every: 8, count: 5, views: ['side', 'q'] }],
+    ['new_state_swim_' + id, { setup: GIVE(id), ...still('swim', "p.swimSub='surface';p.waterSurface=p.pos.y+1;p.vel.z=5"), every: 8, count: 5, views: ['side', 'q'] }],
+    ['new_state_ride_' + id, { setup: GIVE(id), ...still('mounted', "p.mounted={part:{}};p.model.riderPose='seat'"), from: 20, every: 15, count: 3, views: ['side', 'q'] }],
+  ])),
+  new_run: { setup: GIVE('bow'), keys: [[120, W]], from: 60, every: 4, count: 5, views: ['side', 'q', 'back'] },
   gear_run: { setup: GIVE('base_steel_sword'), keys: [[120, W]], from: 30, every: 3, count: 8 },
   gear_bow: { setup: GIVE('base_bow'), keys: [[4, ''], [50, 'Mouse2'], [40, 'Mouse2 ' + M], [30, 'Mouse2']], from: 4, every: 8, count: 13 },
   gear_blaster: { setup: GIVE('base_toy_blaster'), keys: [[4, ''], [3, M], [12, ''], [90, 'Mouse2 ' + W]], from: 2, every: 6, count: 12 },
@@ -78,6 +104,7 @@ export const SCENES = {
     ];
   })),
   carry_mount: { level: [P('prop', 'base_crate', [0, 0, 1.2]), P('m', 'travel_trotter', [2.2, 0, 0])], setup: "p.loadout.carry.pickUp(w.entities.find(e=>e.isProp));for(let i=0;i<20;i++)step();const m=w.entities.find(e=>e.isMount);p.mount?.(m);for(let i=0;i<30;i++)step();", keys: [[40, ''], [60, W]], from: 5, every: 15, count: 6, dist: 1.5, views: ['side', 'q', 'back'] },
+  ...Object.fromEntries([['zipline', 'zipline'], ['glider', 'vh_hang_glider'], ['swing', 'swing_rope'], ['trolley', 'vh_spark_trolley'], ['kite', 'dune_glyph_kite'], ['rocket', 'vh_whizzbang'], ['arcade', 'fun_arcade_brick_bopper'], ['paper', 'vh_paper_glider'], ['gull', 'vh_gull_glider'], ['tether', 'vh_tether_kite'], ['dandelion', 'meadow_vh_dandelion_glider'], ['tide', 'tide_gull_glider'], ['dart', 'fold_vh_dart_glider'], ['cloud', 'cloud_thermal_sailplane'], ['travel', 'travel_paper_glider']].flatMap(([n, id]) => [['', "p.loadout.carry.pickUp(w.entities.find(e=>e.isProp));for(let i=0;i<20;i++)step();"], ['_free', '']].map(([x, take]) => ['hang_' + n + x, { level: [P('prop', 'wooden_crate', [0, 0, 1.2]), P('m', id, [3, 4, 0])], setup: take + "const m=w.entities.find(e=>e.part?.id==='m');p.pos.copy(m.pos);p.grounded=false;p.mount(m);", keys: [[60, '']], from: 8, every: 9, count: 5, dist: 1.4, views: ['side', 'front', 'q', 'back'] }]))),
   carry_steps: { level: [P('prop', 'base_crate', [0, 0, 1.2]), ...[1, 2, 3, 4, 5].map((k) => P('s' + k, 'block', [0, 0, 3 + k], [3, 0.35 * k, 1]))], keys: [[6, ''], [3, 'KeyE'], [30, ''], [70, W]], from: 30, every: 6, count: 12, dist: 1.5, views: ['side', 'q', 'back'] },
   ...Object.fromEntries([['crate', 'wooden_crate'], ['barrel', 'base_barrel'], ['bomb', 'base_bomb'], ['ball', 'base_beach_ball']].map(([n, id]) => ['carrystairs_' + n, { level: [P('prop', id, [0, 0, 1.2]), P('st', 'stairs', [0, 0, 4]), P('top', 'block', [0, 0, 7], [4, 2, 2])], keys: [[6, ''], [3, 'KeyE'], [30, ''], [80, W], [30, '']], from: 40, every: 6, count: 12, eyeY: 1.6, dist: 1.5, views: ['side', 'q', 'back'] }])),
   carry_small: { level: [P('prop', 'base_crate', [0, 0, 1.1])], setup: "p.scale=0.6;p.model.growScale=0.6;p.loadout.carry.pickUp(w.entities.find(e=>e.isProp))", keys: [[60, W]], from: 20, every: 6, count: 6, dist: 1.4 },

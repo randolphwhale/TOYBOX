@@ -31,7 +31,7 @@ for (const [name, o] of Object.entries(list)) {
     }
     const a = Math.max(...L.arm.map((l) => l.stretch)); if (a > arm) { arm = a; at = `${p.state} f${f}`; } leg = Math.max(leg, ...L.leg.map((l) => l.stretch));
     for (const j of [0, 1]) shrug = Math.max(shrug, m.arms[j].position.distanceTo(m.lad.shoulder[j]));
-    if (p.climb && !p.climb.top || p.state === 'ledge') { const g = Math.max(...gripGaps(m, S)); held++; off += g; gap = Math.max(gap, g); }
+    if (p.climb && !p.climb.top || p.state === 'ledge' || p.mounted && p.mountT > 0.35) { const g = Math.max(...gripGaps(m, S)); held++; off += g; gap = Math.max(gap, g); }
   });
   if (bars) ok(`${name}: arms within the limit for bars, hat under them, hands beside his head`, bars <= BARS.reach + 1e-3 && top < 0.28 && wide > 0.28, `arm ${bars.toFixed(2)}, hat ${top.toFixed(2)} m from the grip line, hands ${wide.toFixed(2)} out`);
   longest = Math.max(longest, arm, leg);

@@ -64,7 +64,7 @@ registerSuitLook('gloom_ghost_sheet', {
 });
 registerSuitLook('gloom_lamplighter', {
   colors: { shirt: 0x3a2a4a, shorts: 0x241638, hat: 0x241638, hatDark: 0x120a1c, pom: 0xffc24a, scarf: 0xd2344a, mitten: 0x5a4038, boot: 0x120a1c, badge: 0xffc24a },
-  hat(B, g, L) { B.cyl(0.32, 0.32, 0.05, L.hat, g, 0, 0.12, 0); B.cyl(0.22, 0.24, 0.4, L.hat, g, 0, 0.14, 0); B.tor(0.23, 0.025, L.pom, g, 0, 0.2, 0); },
+  hat(B, g, L) { B.cyl(0.36, 0.36, 0.05, L.hat, g, 0, 0.27, 0); B.cyl(0.23, 0.25, 0.4, L.hat, g, 0, 0.44, 0); B.tor(0.245, 0.025, L.pom, g, 0, 0.34, 0); },
   back(B, g, L) { B.cyl(0.03, 0.03, 1.4, 0x5a4038, g, 0.18, -0.4, -0.14); B.sph(0.1, L.pom, g, 0.18, 0.32, -0.14); for (const sx of [-1, 1]) { const t = B.box(0.18, 0.6, 0.05, L.shirt, g, sx * 0.12, -0.5, -0.12); t.rotation.z = sx * 0.1; } },
   extras() { return null; },
 });

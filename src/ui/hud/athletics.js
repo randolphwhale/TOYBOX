@@ -6,53 +6,19 @@
 //   bnb:     {state, inning, innings, half, you, rival, balls, strikes, outs, bases[3], runner, line{you[], rival[]}, hint, record} | null
 // Panels: event card (bottom centre), medal table (right), bat-and-base scoreboard (bottom centre), banner (upper centre).
 
+import { mirror, units } from '../handheld/mirror.js';
 const CSS = `
-.ath { position:absolute; inset:0; pointer-events:none; color:#fff; font-family:var(--font, system-ui, sans-serif); z-index:30; }
-.ath .off { display:none !important; }
-.ath-card { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); min-width:300px; max-width:560px; background:rgba(28,32,58,.86); border-radius:18px; padding:8px 16px 9px; box-shadow:0 4px 0 rgba(0,0,0,.2); text-align:center; }
-.ath-card .t { font:900 13px var(--font, system-ui); letter-spacing:1px; text-transform:uppercase; color:#ffd23f; }
-.ath-card .live { font:900 34px/1.05 var(--font, system-ui); font-variant-numeric:tabular-nums; text-shadow:0 2px 0 rgba(0,0,0,.25); min-height:4px; }
-.ath-card .sub { font:800 12px var(--font, system-ui); opacity:.9; }
-.ath-card .tries { display:flex; gap:5px; justify-content:center; margin-top:4px; flex-wrap:wrap; }
-.ath-card .tries span { font:800 11px var(--font, system-ui); background:rgba(255,255,255,.14); padding:2px 8px; border-radius:999px; }
-.ath-card .tries span.foul { background:rgba(255,77,77,.35); }
-.ath-card .row { display:flex; gap:6px; justify-content:center; align-items:center; margin-top:5px; font:800 11px var(--font, system-ui); }
-.ath-card .row i, .ath-tab i.m { display:inline-block; width:11px; height:11px; border-radius:50%; vertical-align:-1px; box-shadow:inset 0 -2px 0 rgba(0,0,0,.25); }
-.ath i.gold { background:#ffd23f; } .ath i.silver { background:#d7dde8; } .ath i.bronze { background:#d98a4e; } .ath i.none { background:rgba(255,255,255,.18); }
-.ath-card .hint { font:700 11px var(--font, system-ui); opacity:.75; margin-top:4px; }
-.ath-card .best { color:#9fe8ff; }
-.ath-ban { position:absolute; left:50%; top:26%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; opacity:0; transition:opacity .2s; }
-.ath-ban.on { opacity:1; }
-.ath-ban.pop { animation:athpop .45s cubic-bezier(.3,1.6,.5,1); }
-.ath-ban b { display:block; font:900 60px/1 var(--font, system-ui); text-shadow:0 5px 0 rgba(0,0,0,.25), 0 0 26px rgba(0,0,0,.2); }
-.ath-ban.big b { font-size:88px; }
-.ath-ban small { display:block; font:900 19px var(--font, system-ui); margin-top:6px; text-shadow:0 2px 0 rgba(0,0,0,.35); }
-.ath-ban.gold b { color:#ffd23f; } .ath-ban.silver b { color:#e6ebf5; } .ath-ban.bronze b { color:#f0a46a; } .ath-ban.none b { color:#ff8a8a; } .ath-ban.go b { color:#7dff9a; }
-.ath-tab { position:absolute; right:14px; top:50%; transform:translateY(-50%); width:236px; background:rgba(28,32,58,.86); border-radius:16px; padding:8px 10px; box-shadow:0 4px 0 rgba(0,0,0,.2); }
-.ath-tab h4 { margin:0 0 4px; font:900 13px var(--font, system-ui); letter-spacing:1px; color:#ffd23f; display:flex; justify-content:space-between; }
-.ath-tab .r { display:grid; grid-template-columns:14px 1fr auto 40px; gap:5px; align-items:center; font:800 11px var(--font, system-ui); padding:2px 4px; border-radius:8px; opacity:.6; }
-.ath-tab .r.done { opacity:1; } .ath-tab .r.cur { opacity:1; background:rgba(255,210,63,.22); }
-.ath-tab .r .p { text-align:right; font-variant-numeric:tabular-nums; }
-.ath-tab .tot { display:flex; justify-content:space-between; margin-top:5px; font:900 15px var(--font, system-ui); border-top:1px solid rgba(255,255,255,.2); padding-top:4px; }
-.ath-tab .goal { font:700 10px var(--font, system-ui); opacity:.8; margin-top:2px; display:flex; gap:7px; }
-.ath-sb { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:4px; }
-.ath-sb .box { display:flex; align-items:stretch; background:rgba(28,32,58,.9); border-radius:16px; overflow:hidden; box-shadow:0 4px 0 rgba(0,0,0,.2); }
-.ath-sb table { border-collapse:collapse; font:800 12px var(--font, system-ui); font-variant-numeric:tabular-nums; margin:6px 4px 6px 10px; }
-.ath-sb td { padding:1px 6px; text-align:center; min-width:14px; }
-.ath-sb td.n { text-align:left; font-weight:900; } .ath-sb td.R { font:900 18px var(--font, system-ui); color:#ffd23f; }
-.ath-sb tr.you td.n { color:#ff9a6b; } .ath-sb tr.riv td.n { color:#7fb0ff; } .ath-sb thead td { opacity:.6; font-size:10px; }
-.ath-sb td.cur { background:rgba(255,255,255,.12); border-radius:4px; }
-.ath-sb .cnt { display:flex; flex-direction:column; justify-content:center; gap:3px; padding:6px 10px; background:rgba(0,0,0,.18); font:900 11px var(--font, system-ui); }
-.ath-sb .cnt div { display:flex; gap:4px; align-items:center; } .ath-sb .cnt b { width:12px; }
-.ath-sb .cnt i { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.18); }
-.ath-sb .cnt i.b { background:#52d06a; } .ath-sb .cnt i.s { background:#ffd23f; } .ath-sb .cnt i.o { background:#ff4d4d; }
-.ath-sb .dia { position:relative; width:58px; margin:6px 10px; }
-.ath-sb .dia i { position:absolute; width:14px; height:14px; transform:rotate(45deg); background:rgba(255,255,255,.2); border:2px solid rgba(255,255,255,.5); }
-.ath-sb .dia i.on { background:#ff8a5c; border-color:#fff; box-shadow:0 0 8px #ff8a5c; }
-.ath-sb .dia i.me { background:#ffd23f; border-color:#fff; box-shadow:0 0 10px #ffd23f; }
-.ath-sb .inn { font:900 11px var(--font, system-ui); text-align:center; position:absolute; bottom:-2px; left:0; right:0; opacity:.8; }
-.ath-sb .hint { font:800 12px var(--font, system-ui); background:rgba(28,32,58,.65); padding:3px 12px; border-radius:999px; white-space:nowrap; }
-@keyframes athpop { from { transform:translate(-50%,-50%) scale(.3); opacity:0; } }
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.ath { position:absolute; inset:0; pointer-events:none; color:#fff; z-index:30; } .ath * { box-sizing:border-box; } .ath .off { display:none !important; }
+.ath i.gold { --hh:badge gold; } .ath i.silver { --hh:badge #cfd8e6; } .ath i.bronze { --hh:badge #d98a4e; } .ath i.none { --hh:hollow; }
+.ath-card { position:absolute; bottom:8u; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:4u; white-space:nowrap; } .ath-card * { --hh-text:bare; } .ath-card .t { display:none; } .ath-card .live { font-size:36u; font-weight:800; } .ath-card .live:empty { display:none; } .ath-card .sub { font-size:17u; } .ath-card .tries { display:flex; gap:9u; font-size:16u; } .ath-card .tries span.foul { color:#ffb3a8; }
+.ath-card .row { display:flex; gap:4u; justify-content:center; align-items:center; font-size:15u; padding:4u 12u 8u; color:#5b3a2b; --hh:strip gold; --hh-text:plain; } .ath-card .row * { --hh-text:plain; } .ath-card .row i, .ath-tab i.m { display:inline-block; width:14u; height:14u; flex:none; } .ath-card .row i:not(:first-child) { margin-left:8u; } .ath-card .hint { font-size:16u; } .ath-card .best { color:#1f7f96; }
+.ath-ban { position:absolute; left:50%; top:28%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:6u; white-space:nowrap; opacity:0; transition:opacity .2s; } .ath-ban.on { opacity:1; } .ath-ban.pop { animation:athpop .3s ease-out; } .ath-ban b { font-size:40u; font-weight:800; --hh-text:bare; } .ath-ban.big b { font-size:54u; } .ath-ban small { font-size:17u; color:#5b3a2b; padding:5u 14u 9u; --hh:strip gold; } .ath-ban small:empty { display:none; } .ath-ban.gold b { color:#ffd84a; } .ath-ban.silver b { color:#e6ebf5; } .ath-ban.bronze b { color:#f5b98a; } .ath-ban.none b { color:#ffb3a8; } .ath-ban.go b { color:#b9f08a; }
+.ath-tab { position:absolute; right:7u; top:50%; transform:translateY(-50%); width:176u; color:#5b3a2b; padding:7u 11u 12u; --hh:strip red; } .ath-tab h4 { margin:0 0 4u; font-size:16u; font-weight:800; display:flex; justify-content:space-between; } .ath-tab h4 span:first-child { display:none; } .ath-tab .r { display:grid; grid-template-columns:13u 1fr auto 30u; gap:4u; align-items:center; font-size:14u; padding:1u 2u 2u; color:#8f6d5b; } .ath-tab .r.done { color:#5b3a2b; } .ath-tab .r.cur { color:#5b3a2b; font-weight:800; --hh:plain #ffe8a8 4; } .ath-tab .r .m { width:12u; height:12u; } .ath-tab .r .p { text-align:right; } .ath-tab .tot { display:flex; justify-content:space-between; margin-top:4u; font-size:18u; font-weight:800; } .ath-tab .tot span:first-child { visibility:hidden; } .ath-tab .goal { display:none; }
+.ath-sb { position:absolute; bottom:8u; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:5u; color:#5b3a2b; } .ath-sb .box { display:flex; align-items:center; padding:6u 8u 10u; --hh:strip gold; } .ath-sb table { border-collapse:collapse; font-size:15u; } .ath-sb td { padding:2u 4u; text-align:center; min-width:12u; } .ath-sb td.n { text-align:left; } .ath-sb td.R { font-size:21u; font-weight:800; } .ath-sb tr.you td.n { color:#c4283f; } .ath-sb tr.riv td.n { color:#2f66c4; } .ath-sb thead td { font-size:13u; color:#8f6d5b; } .ath-sb td.cur { --hh:plain #ffe8a8 3; }
+.ath-sb .cnt { display:flex; flex-direction:column; justify-content:center; gap:2u; padding:0 9u; font-size:14u; } .ath-sb .cnt div { display:flex; gap:3u; align-items:center; } .ath-sb .cnt b { width:11u; font-weight:400; } .ath-sb .cnt i { width:12u; height:12u; --hh:hollow; } .ath-sb .cnt i.b { --hh:badge leaf; } .ath-sb .cnt i.s { --hh:badge gold; } .ath-sb .cnt i.o { --hh:badge red; }
+.ath-sb .dia { position:relative; width:58u; height:auto !important; aspect-ratio:1; zoom:1; } .ath-sb .dia i { position:absolute; width:16u; height:16u; margin-left:4u; --hh:hollow; } .ath-sb .dia i.on { --hh:badge orange; } .ath-sb .dia i.me { --hh:badge gold; } .ath-sb .inn { font-size:12u; text-align:center; position:absolute; top:42%; left:0; right:0; display:none; } .ath-sb .hint { color:#fff; font-size:16u; white-space:nowrap; --hh-text:bare; }
+@keyframes athpop { from { transform:translate(-50%,-80%); opacity:0; } }
 `;
 let cssDone = false;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -61,12 +27,12 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 export class AthleticsHud {
   constructor() {
     if (typeof document === 'undefined') { this.root = null; return; }
-    if (!cssDone || !document.getElementById('ath-style')) { const s = el('style'); s.id = 'ath-style'; s.textContent = CSS; document.head.appendChild(s); cssDone = true; }
+    if (!cssDone || !document.getElementById('ath-style')) { const s = el('style'); s.id = 'ath-style'; s.textContent = units(CSS); document.head.appendChild(s); cssDone = true; }
     const root = this.root = el('div', 'ath');
     this.card = el('div', 'ath-card off'); this.tab = el('div', 'ath-tab off'); this.sb = el('div', 'ath-sb off');
     this.ban = el('div', 'ath-ban'); this.banB = el('b'); this.banS = el('small'); this.ban.append(this.banB, this.banS);
     root.append(this.card, this.tab, this.sb, this.ban);
-    (document.getElementById('ui') || document.body).appendChild(root);
+    (document.getElementById('ui') || document.body).appendChild(root); this.drawn = mirror(root, { hud: true });
     this.sig = { card: '', tab: '', sb: '' }; this.banId = -1;
   }
   update(s, dt) {
@@ -95,14 +61,14 @@ export class AthleticsHud {
   }
   _tab(d) {
     const rows = d.rows.map((r) => `<div class="r ${r.cur ? 'cur' : ''} ${r.txt ? 'done' : ''}"><i class="m ${r.medal || 'none'}"></i><span>${esc(r.label)}</span><span>${esc(r.txt || (r.cur ? 'now' : ''))}</span><span class="p">${r.txt ? r.pts : ''}</span></div>`).join('');
-    const head = d.state === 'over' ? (d.medal ? d.medal.toUpperCase() + '!' : 'FINISHED') : `EVENT ${Math.min(d.idx + 1, d.n)} / ${d.n}`;
+    const head = d.state === 'over' ? (d.medal ? d.medal[0].toUpperCase() + d.medal.slice(1) + '!' : 'Finished') : `Event ${Math.min(d.idx + 1, d.n)} / ${d.n}`;
     const html = `<h4><span>DECATHLON</span><span>${head}</span></h4>${rows}<div class="tot"><span>TOTAL</span><span>${d.total}</span></div>`
       + `<div class="goal"><span><i class="m gold"></i> ${d.goal.gold}</span><span><i class="m silver"></i> ${d.goal.silver}</span><span><i class="m bronze"></i> ${d.goal.bronze}</span><span>best ${d.best}</span></div>`;
     if (html !== this.sig.tab) { this.sig.tab = html; this.tab.innerHTML = html; }
   }
   _sb(b) {
     const n = Math.max(b.innings, b.line.you.length, b.line.rival.length), cur = b.inning - 1;
-    let hd = '<td class="n"></td>', you = '<td class="n">YOU</td>', riv = '<td class="n">RIVAL</td>';
+    let hd = '<td class="n"></td>', you = '<td class="n">You</td>', riv = '<td class="n">Rival</td>';
     for (let i = 0; i < n; i++) {
       const c = i === cur && b.state !== 'idle' && b.state !== 'over' ? 'cur' : '';
       hd += `<td>${i + 1}</td>`; you += `<td class="${c && b.half === 'top' ? 'cur' : ''}">${b.line.you[i] ?? (i < cur || (i === cur && b.state !== 'idle') ? 0 : '')}</td>`;
@@ -111,13 +77,13 @@ export class AthleticsHud {
     hd += '<td>R</td>'; you += `<td class="R">${b.you}</td>`; riv += `<td class="R">${b.rival}</td>`;
     const dots = (n, k, c) => Array.from({ length: k }, (_, i) => `<i class="${i < n ? c : ''}"></i>`).join('');
     const pos = [[44, 22], [22, 0], [0, 22]]; // 1st (right), 2nd (top), 3rd (left)
-    const bases = pos.map(([x, y], i) => `<i class="${b.bases[i] ? 'on' : ''} ${b.runner === i + 1 ? 'me' : ''}" style="left:${x}px;top:${y}px"></i>`).join('') + `<i class="${b.runner === 0 ? 'me' : ''}" style="left:22px;top:44px;border-radius:3px"></i>`;
+    const bases = pos.map(([x, y], i) => `<i class="${b.bases[i] ? 'on' : ''} ${b.runner === i + 1 ? 'me' : ''}" style="left:calc(var(--u) * ${x * 0.85});top:calc(var(--u) * ${y * 0.85})"></i>`).join('') + `<i class="${b.runner === 0 ? 'me' : ''}" style="left:calc(var(--u) * 18.7);top:calc(var(--u) * 37.4)"></i>`;
     const inn = b.state === 'over' ? 'FINAL' : `${b.half === 'top' ? 'TOP' : 'BOT'} ${b.inning}`;
     const html = `<div class="box"><table><thead><tr>${hd}</tr></thead><tbody><tr class="you">${you}</tr><tr class="riv">${riv}</tr></tbody></table>`
       + `<div class="cnt"><div><b>B</b>${dots(b.balls, 3, 'b')}</div><div><b>S</b>${dots(b.strikes, 2, 's')}</div><div><b>O</b>${dots(b.outs, 2, 'o')}</div></div>`
-      + `<div class="dia" style="height:64px">${bases}<div class="inn">${inn}</div></div></div>`
+      + `<div class="dia">${bases}<div class="inn">${inn}</div></div></div>`
       + (b.hint ? `<div class="hint">${esc(b.hint)}</div>` : `<div class="hint">${esc(b.record)}</div>`);
     if (html !== this.sig.sb) { this.sig.sb = html; this.sb.innerHTML = html; }
   }
-  dispose() { this.root?.remove(); this.root = null; }
+  dispose() { this.drawn?.stop(); this.root?.remove(); this.root = null; }
 }
