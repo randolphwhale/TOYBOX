@@ -14,8 +14,10 @@ const table = (entries, guaranteed, rolls = 1) => ({ rolls, entries, ...(guarant
 
 // ---- the same seed gives the same loot as before the tables were shared (recorded with the code before that)
 {
-  const { default: was } = await import('./insideLoot.recorded.json', { with: { type: 'json' } });
+  // weapons made since then are left out, because gear is drawn from every weapon there is
+  const { default: { weapons, ...was } } = await import('./insideLoot.recorded.json', { with: { type: 'json' } }), { allWeapons } = await import('../../../src/systems/api.js'), known = new Set(weapons), later = allWeapons().filter((w) => !w.hidden && !known.has(w.id)); for (const w of later) w.hidden = true;
   for (const [name, list] of Object.entries(was)) { const rng = seeded(11), pityState = {}, got = []; for (let i = 0; i < 40; i++) got.push(L.rollLoot(name, { rng, luck: 4, level: 7, pityState, rarityBonus: i % 5 === 0 ? 1 : 0 }).map(({ gear, ...d }) => (gear ? { ...d, gear: { base: gear.base, rarity: gear.rarity } } : d))); assert.equal(JSON.stringify(got), JSON.stringify(list), name); }
+  for (const w of later) delete w.hidden;
 }
 ok('built-in tables roll exactly what they did');
 
