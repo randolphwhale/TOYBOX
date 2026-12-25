@@ -1664,6 +1664,7 @@ export class PlayerController {
     if (this._firm(t)) this._refill(t);
     this.controlLock = Math.min(this.controlLock, 0);
     this._lastLandKind = s === 'longjump' ? 'longjump' : s; this._hitCombo = 0; this._stompN = 0;
+    if (this.ctx.world?.rideCatches?.(this)) return; // a kart, mount or other ride bounces him this very step, as an NPC's head does (bouncy.js)
     const rollAir = this._rollAir; this._rollAir = false;
     if (this.suit && this._suitLand(preVy, t, s)) return;
     if (this.heroMove && this._heroLand(preVy, t, s)) return;

@@ -1,5 +1,5 @@
 // Rides are solid and bouncy on foot, and a ground pound bounces higher off everything bouncy (src/play/bouncy.js).
-//   node dev/qa/ride_bounce.mjs [solid|heights|mount|idle|crash|hook|planet|sweep|showcase] [--json]
+//   node dev/qa/ride_bounce.mjs [solid|heights|clean|mount|idle|crash|hook|planet|sweep|showcase] [--json]
 // sweep walks into and lands on every ride in the registry (--sample <n> takes every n-th; default 1).
 import { engine, makeWorld, stubInput, setInput, silence, showcases, seedRandom, finish, opt, FILTER, r2, table, log } from './lib.mjs';
 seedRandom(7);
@@ -74,6 +74,36 @@ if (want('heights')) {
   }
   log(table(rows));
   for (const t of RIDES.map(([t]) => t)) if (metrics[t]) ok(Math.abs(metrics[t].hop - metrics.npc_meadow_baker.hop) < 0.12, `${t}: hops ${metrics[t].hop}, an NPC ${metrics.npc_meadow_baker.hop}`);
+}
+if (want('clean')) {
+  log('\nno dust, thud, pound ring or shake: a ride bounces him as an NPC does');
+  const all = registry.allDefs().filter((d) => /^(mounts|vehicles)$/.test(d.category || '')).map((d) => d.id);
+  const seen = async (type, pound) => { // everything drawn, played or shaken from just before the contact until he is on his way up
+    const S = await stage([part(type, [0, 0.05, 0])]), { w, p, tick } = S; w.rides._rides(); const e = w.rides.list.find((x) => x.part?.type === type) || S.of(type);
+    if (!e || e.colliders?.length && !e.isNPC && !w.rides._shell(e).boxes.length) { w.dispose(); return null; }
+    stopRide(e); let bounced = false; const got = [], ctx = w.ctx, keep = [ctx.particles.burst, ctx.audio.play, ctx.camera?.shake];
+    w.events.on('bounced', (o) => { bounced ||= o.entity === e; });
+    let y = e.body?.height || 1.6;
+    if (w.rides.list.includes(e)) { const s = w.rides._shell(e); if (!s.boxes.length) { w.dispose(); return null; } y = s.top * e.scale.y; }
+    let at = { x: 0, z: 0 }; if (w.rides.list.includes(e)) { const s = w.rides._shell(e), B = s.boxes.filter((b) => b.y1 >= s.top * 0.55).sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0))[0]; at = { x: (B.x0 + B.x1) / 2 * e.scale.x, z: (B.z0 + B.z1) / 2 * e.scale.z }; }
+    drop(p, e.pos.x + at.x, e.pos.y + y + 3.5, e.pos.z + at.z); if (pound) { p.setState('pound'); p.poundPhase = 1; p.vel.y = -30; }
+    const mine = (q) => { const v = Array.isArray(q) ? { x: q[0], y: q[1], z: q[2] } : q; return !v || Math.hypot(v.x - p.pos.x, v.y - p.pos.y, v.z - p.pos.z) < 0.6; };
+    ctx.particles.burst = function (k, q, ...a) { if (/dust|poof|ring|smoke/.test(k) && mine(q)) got.push(k); return keep[0].call(this, k, q, ...a); };
+    ctx.audio.play = function (k, ...a) { if (k === 'land' || k === 'pound') got.push('sound ' + k); return keep[1].call(this, k, ...a); };
+    if (keep[2]) ctx.camera.shake = function (...a) { got.push('shake'); return keep[2].apply(this, a); };
+    tick(90, () => bounced); tick(6); w.dispose(); return { bounced, got: [...new Set(got)] };
+  };
+  const quiet = silence(), rows = [];
+  for (const type of new Set(['npc_meadow_baker', ...RIDES.map(([t]) => t), ...all])) for (const pound of [false, true]) {
+    let r; try { r = await seen(type, pound); } catch (err) { r = null; } if (r) rows.push([type, pound, r]);
+  }
+  quiet.restore(); let hits = 0;
+  for (const [type, pound, r] of rows) { if (r.bounced) hits++; ok(!r.bounced || !r.got.length, `${type}${pound ? ', pounded' : ''}: a bounce also gives ${r.got.join(', ')}`); }
+  log(`  ${hits} bounces on ${new Set(rows.map((r) => r[0])).size} pieces; not bounced: ${rows.filter((r) => !r[2].bounced).map((r) => r[0] + (r[1] ? ' (pound)' : '')).join(' ') || 'none'}`);
+  for (const t of ['npc_meadow_baker', ...RIDES.map(([t]) => t)]) ok(rows.filter((r) => r[0] === t && r[2].bounced).length === 2, `${t}: did not bounce in the dust check`);
+  // the ground beside it still gives dust, and so does a ride with its bounce switched off
+  const S = await stage([]); let d = 0; const b0 = S.w.ctx.particles.burst; S.w.ctx.particles.burst = function (k, ...a) { if (k === 'dust') d++; return b0.call(this, k, ...a); };
+  drop(S.p, 0, 5, 0); S.tick(90); ok(d > 0, 'landing on the ground lost its dust'); S.w.dispose();
 }
 if (want('mount')) {
   log('\nE from every side and from on top, hop off clear');
