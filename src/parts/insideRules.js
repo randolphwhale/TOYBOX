@@ -79,7 +79,7 @@ export const NOTHING = new Set([
   'start', 'checkpoint', 'goal_star', 'bonus_star', 'coin', 'big_coin', 'key', 'heart', 'gem', 'clothes_item', 'mana_crystal', 'pal_treat_meadow', 'card_pack', 'satchel_wood', 'satchel_stone', 'base_bomb',
   // places and stations that open a screen of their own
   'sticker_book', 'sticker_wall', 'satchel_bench', 'bt_zone', 'bt_healer', 'bt_starter', 'bt_world_pet', 'bt_arena', 'card_table', 'card_binder', 'home_plot', 'home_room', 'home_bug_spot', 'rpg_stat_shrine', 'mv_ability_shrine',
-  'md_goal_zone', 'md_guard_target', 'md_producer', 'md_seller', 'md_upgrade_station', 'territory', 'formation',
+  'md_goal_zone', 'md_finish_zone', 'md_guard_target', 'md_producer', 'md_seller', 'md_upgrade_station', 'territory', 'formation',
 ]);
 
 // ---------------------------------------------------------------- what may be held
