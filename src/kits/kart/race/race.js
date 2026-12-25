@@ -180,6 +180,7 @@ export class KartRace {
       const spot = this.opts.gridSpot === 'front' ? 0 : this.opts.gridSpot === 'middle' ? Math.floor(n / 2) : n - 1;
       order.splice(Math.min(spot, order.length), 0, pr);
     }
+    this._gridMarks(); // before the karts stand on them
     order.forEach((r, i) => {
       r.gridSlot = i; const g = this.gridPose(i, new THREE.Vector3());
       r.lap = 1; r.lapIdx = -1; r.finished = false; r.finishOrder = 0; r.time = 0; r.lapTimes = []; r.bestLap = null; r.item = null; r.roulette = null; r.trail = null; r.orbit = 0; r.fx = {}; r.coins = 0; r.out = false; r.balloons = this.opts.balloons; r.pops = 0; r.hits = 0; r.sector = 0; r.sectors = [];
@@ -189,6 +190,22 @@ export class KartRace {
     });
     // player: park their kart on the slot if they are already driving one; otherwise they get one at the countdown
     const pm = this.ctx.player?.mounted; if (pm) { const h = handleFor(pm); h.respawn(pr.gridPos, pr.gridYaw); }
+  }
+  // the painted slot marks lie on the road, round its bend and up its bank
+  _gridMarks() {
+    const T = this.track, C = this.ctrl, o = C?.object3D; if (!T?.closed || this.isBattle || !o || !this.ctx.world?.groundAt) return;
+    o.updateMatrixWorld(true); const q = o.getWorldQuaternion(new THREE.Quaternion()).invert(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), side = new THREE.Vector3(), ahead = new THREE.Vector3(), M = new THREE.Matrix4();
+    const lay = (m, yaw) => { // false: no road there
+      const g = this.ctx.world.groundAt(at.x, at.z, at.y + 1.5, 4); if (!g) return false;
+      const n = g.normal && g.normal.y > 0.5 ? g.normal : up; side.set(Math.cos(yaw), 0, -Math.sin(yaw)); side.addScaledVector(n, -side.dot(n)).normalize(); ahead.crossVectors(side, n);
+      m.quaternion.setFromRotationMatrix(M.makeBasis(side, n, ahead)).premultiply(q); m.position.copy(o.worldToLocal(at.setY(g.y).addScaledVector(n, 0.02))); return true;
+    };
+    for (let i = 0; i < 12; i++) { const m = o.getObjectByName('slot' + i); if (m) { const { yaw } = this.gridPose(i, at); m.visible = lay(m, yaw); } }
+    const line = o.getObjectByName('line'), road = this.ctx.level?.parts?.find((p) => p.type === 'terrain_ribbon' && p.props?.profile === 'track' && p.props.pts?.[0] && Math.hypot(...[0, 1, 2].map((k) => p.pos[k] + p.props.pts[0][k] - C.pos.toArray()[k])) < 1.5);
+    if (line) line.visible = !road; // a drawn track paints its own line, square to the road
+    const edge = (s) => { at.set(s * (T.halfWidth(0) - 1), 0, 0).applyQuaternion(o.quaternion).add(C.pos); return this.ctx.world.groundAt(at.x, at.z, at.y + 1.5, 4)?.y ?? C.pos.y; }, lean = edge(1) - edge(-1);
+    this._foot?.removeFromParent(); this._foot = null; // a post beside the low edge of a leaning road reaches down to it
+    const post = o.getObjectByName('post' + (lean < 0 ? 1 : -1)); if (Math.abs(lean) > 0.2 && post) { this._foot = post.clone(); this._foot.name = ''; this._foot.position.y -= 1.6; post.parent.add(this._foot); }
   }
   // ------------------------------------------------------------------ start
   start(spec) {

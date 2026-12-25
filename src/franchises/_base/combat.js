@@ -4,7 +4,8 @@
 // Held-item conventions (systems/weapons.js): grip at the origin; melee blades / handles along +Y; ranged barrels along +Z.
 import {drawString} from '../../systems/weaponMotion.js';
 import * as THREE from 'three';
-import { defineWeapon, defineProjectile, defineProp } from '../../systems/api.js';
+import { defineWeapon, defineProjectile, defineProp, getProjectile } from '../../systems/api.js';
+import { MUZZLES, PALETTES, arrowMesh, blasterMesh, boltMesh, bowMesh, corkMesh, hookMesh, malletMesh, pebbleMesh, shotgunMesh, slingshotMesh } from '../../gfx/weaponModels.js';
 import { CRATE_PALETTE, SWORD_PALETTE, breakCrate, crateMesh, swordMesh as woodenSword } from '../../gfx/itemModels.js';
 
 // ------------------------------------------------------------------ shared geometry helpers (cached, flagged shared)
@@ -77,8 +78,8 @@ function gunBody(kit, body, accent, len = 0.45, h = 0.16) {
 }
 
 // ------------------------------------------------------------------ WEAPONS
-const W = [];
-const def = (spec) => { const d = defineWeapon(spec); if (d) W.push(d); return d; };
+const W = [], SPECS = new Map();
+const def = (spec) => { const d = defineWeapon(spec); if (d) { W.push(d); SPECS.set(spec.id, spec); } return d; };
 
 // legacy: the Build 42 sword. The remade one is wooden_sword (systems/pieceEra.js)
 def({ id: 'base_wooden_sword', label: 'Wooden Sword', kind: 'melee', color: 0xffe7a0, tags: ['sword', 'melee', 'starter'],
@@ -88,7 +89,7 @@ def({ id: 'base_wooden_sword', label: 'Wooden Sword', kind: 'melee', color: 0xff
 def({ id: 'wooden_sword', label: 'Wooden Sword', kind: 'melee', color: 0xffe7a0, tags: ['sword', 'melee', 'starter'],
   description: 'Tap Attack as the tip flashes to power the next cut. Time the last cut for a wooden shockwave.',
   combo: [{ time: 0.3, active: [0.06, 0.17], range: 1.7, arcDeg: 120, damage: 1, anim: 'slashR', knock: 5 }, { time: 0.3, active: [0.06, 0.17], range: 1.7, arcDeg: 120, damage: 1, anim: 'slashL', knock: 5 }, { time: 0.45, active: [0.1, 0.22], range: 1.9, arcDeg: 90, damage: 2, anim: 'chop', knock: 9, lunge: 3 }],
-  palette: SWORD_PALETTE, buildMesh: (kit, part) => woodenSword(part) });
+  palette: SWORD_PALETTE, hideWash: true, buildMesh: (kit, part) => woodenSword(part) });
 def({ id: 'base_steel_sword', label: 'Steel Sword', kind: 'melee', color: 0x9fe8ff, reflect: true, tags: ['sword', 'melee'],
   description: '3-hit combo, reflects shots; hold attack to charge a spin slash', sfx: { hit: 'slash' },
   combo: [{ time: 0.28, active: [0.05, 0.16], range: 1.9, arcDeg: 125, damage: 1, anim: 'slashR', knock: 6 }, { time: 0.28, active: [0.05, 0.16], range: 1.9, arcDeg: 125, damage: 1, anim: 'slashL', knock: 6 }, { time: 0.42, active: [0.1, 0.22], range: 2.1, arcDeg: 70, damage: 2, anim: 'thrust', knock: 10, lunge: 5 }],
@@ -254,6 +255,19 @@ for(const [id,label,era,color,clip,ammo,reload,fireRate,spread,pellets,speed,dam
    return g;
   }});
 }
+
+// The remade six (systems/pieceEra.js): each plays exactly like the legacy one it is named after, with the approved model, a palette, a
+// muzzle where the new model has it, and the shot it is drawn with. `stance` is how Lad holds it (play/player/weaponStance.js)
+// `picture`: how the weapon is turned for its picture in the gear strip, where the usual turn would show it end on.
+const again = (from, id, buildMesh, palette, stance, more = {}) => def({ ...SPECS.get(from), muzzle: MUZZLES[stance], ...more, id, stance, palette, hideWash: true, buildMesh });
+const shotAgain = (from, id, buildMesh) => cartridges.push(defineProjectile({ ...getProjectile(from), id, buildMesh }));
+shotAgain('base_arrow', 'bow_arrow', arrowMesh); shotAgain('base_pebble', 'slingshot_pebble', pebbleMesh); shotAgain('base_laser', 'blaster_bolt', boltMesh); shotAgain('gallery_round_pump', 'shotgun_cork', corkMesh);
+again('base_bow', 'bow', bowMesh, PALETTES.bow, 'bow', { projectile: 'bow_arrow' });
+again('base_slingshot', 'slingshot', slingshotMesh, PALETTES.slingshot, 'slingshot', { projectile: 'slingshot_pebble', picture: [0, 0.3, 0.2] });
+again('base_toy_mallet', 'squeaky_mallet', malletMesh, PALETTES.mallet, 'mallet', { picture: [0, -0.6, 0.5] });
+again('base_toy_blaster', 'toy_blaster', blasterMesh, PALETTES.blaster, 'blaster', { projectile: 'blaster_bolt' });
+again('base_grappling_hook', 'grappling_hook', hookMesh, PALETTES.hook, 'hook', { picture: [0, -1.2, 0.35] });
+again('gallery_pump', 'boardwalk_shotgun', shotgunMesh, PALETTES.shotgun, 'shotgun', { projectile: 'shotgun_cork' });
 
 export const weapons = W;
 

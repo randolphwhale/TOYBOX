@@ -360,7 +360,9 @@ export class VehicleEntity extends Actor {
   _respawnCheck() {
     const ky = this.ctx.world?.killY ?? this.ctx.killY ?? -30;
     const zones = this.ctx.worldRef?.deathZones; // a rider past a side falls first, then the ride goes home
-    if (this.pos.y < Math.min(this.home.y - 40, ky - 2) || (!this.ridden && zones?.wallPast(zones.worldPos(this.pos))) || !Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) {
+    // heights as the world has them: beside a planet, y is measured along that planet's down
+    const f = this.ctx.worldRef?.gravity?.inFrame, high = (v) => (f ? _d.copy(v).applyQuaternion(f.q).y : v.y);
+    if (high(this.pos) < Math.min(high(this.home) - 40, ky - 2) || (!this.ridden && zones?.wallPast(zones.worldPos(this.pos))) || !Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) {
       const p = this.ctx.player; if (p && p.mounted === this && this.isCraft) { /* fliers keep the rider */ }
       if (this.respawnMode === 'never') { this._wreck(); return; }
       this.resetHome();
