@@ -66,7 +66,7 @@ const gap = (w, at) => { let best = 99; for (let i = 0; i < 40; i++) { const y =
     } else console.log('  --  ', type, 'has no home');
   }
 }
-for (const [type, at] of [['land_tunnel', [[0, 0, 180], [2, 0, 180], [10, -11, 270], [10, -11, 285]]], ['gravity_planetoid', [[0, 0, 180], [2, 0, 180]]], ['land_loop', [[0, 0, 180]]]]) if (registry.getDef(type)) { // held against a rounded side
+for (const [type, at] of [['land_tunnel', [[0, 0, 180], [1, 0, 180], [1.5, 0, 180], [2, 0, 180], [10, -11, 270], [10, -11, 285]]], ['gravity_planetoid', [[0, 0, 180], [2, 0, 180]]], ['land_loop', [[0, 0, 180]]]]) if (registry.getDef(type)) { // held against a rounded side
   const { w, p, si, get } = await play([part('g', 'terrain_block', [0, -1, 0], {}, [8, 2, 8]), part('t', type, [0, 0, -14], type === 'gravity_planetoid' ? { reach: 0 } : {}), part('k', 'kart_racer', [20, 0, 10])]), k = get('k'), kb = k.kb; p.mount(k);
   for (const [x, z, deg] of at) {
     k.respawnAt(new V(x, 0, z), deg * Math.PI / 180); let twitch = 0, pd = null; const ms = [];

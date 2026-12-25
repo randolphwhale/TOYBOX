@@ -493,10 +493,10 @@ export class CollisionWorld {
     // (a kart held against a tunnel rolled in 2 cm and was pushed out again, over and over).
     if (!c.fieldDiscHit(lx, lz, r, feet + step, head - 0.02, true)) return false;
     const tanM = flat ? 0 : Math.min(4, Math.sqrt(Math.max(0, 1 - cosMax * cosMax)) / Math.max(0.05, cosMax));
-    const N = 16; let best = -1, bestT = Infinity;
+    const N = 16; let best = -1, bestT = Infinity, keep = r;
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2, t = this._fieldRay(c, lx, lz, Math.cos(a), Math.sin(a), r, feet, head, step, tanM, flat);
-      if (t >= 0 && t < bestT) { bestT = t; best = a; }
+      if (t >= 0 && this._keep - t > keep - bestT) { bestT = t; best = a; keep = this._keep; }
     }
     if (best < 0) return false;
     // wall-face normal: fit the line through the boundary points of two rays either side of the deepest one
@@ -514,7 +514,7 @@ export class CollisionWorld {
         if (fx * nx + fz * nz > 0.7 && fd >= 0 && fd <= bestT + 1e-6) { nx = fx; nz = fz; D = fd; }
       }
     }
-    const push = r - D + 1e-4;
+    const push = keep - D + 1e-4;
     if (!(push > 1e-5)) return false;
     c.dirToWorld(nx, nz, _w);
     p.x += _w[0] * push; p.z += _w[1] * push;
@@ -522,6 +522,8 @@ export class CollisionWorld {
     return true;
   }
   // distance along local ray (ux,uz) from (lx,lz) to the first unwalkable rise of field c within maxT, or -1.
+  // _keep: how far off that rise has to stay. A wall: the whole radius. A flank too steep to roll up: only as far as it is too high for,
+  // or a body leaning on it is thrown clear, rolls in again and is thrown clear again.
   _fieldRay(c, lx, lz, ux, uz, maxT, feet, head, step, tanM, flat = false) {
     // At a new face the feet can spend one step of clearance over the entire ray.
     // Re-granting that step at every sample lets smooth, tall slopes reach into the
@@ -542,6 +544,8 @@ export class CollisionWorld {
           if (c.inFoot(mx, mz)) { const tp = c.topLocal(mx, mz), bt = c.bottomLocal(mx, mz); blk = bt < head - 0.02 && tp > feet + 1e-4 && tp > bt && (tp - h0 > step + (m - t0) * tanM || (flank && tp - feet > step + m * tanM)); }
           if (blk) hi = m; else lo = m;
         }
+        this._keep = maxT;
+        if (flank) { const tp = c.topLocal(lx + ux * hi, lz + uz * hi); if (tp - h0 <= step + (hi - t0) * tanM) this._keep = Math.min(maxT, hi + 0.002 + Math.max(0, tp - feet - step - hi * tanM) / tanM); }
         return hi;
       }
       if (!flat) { hPrev = top; tPrev = t; }
@@ -745,6 +749,9 @@ export class CollisionWorld {
     // side is a shorter way out, leave there.
     const went = Math.hypot(p.x - sx, p.z - sz), l2 = c.toLocal(sx, sz, _l);
     if (went > r && r - c.footprintSD(l2[0], l2[1], _q3) < went) { p.x = sx; p.z = sz; this._pushOutInside(body, c, l2, r, top - feet); return true; }
+    // The slope is felt a little way to both sides, which near the piece's edge says too much or too little: only as far as it takes
+    if (!useBottom) { const out = (t) => { const g = c.toLocal(sx + (p.x - sx) * t, sz + (p.z - sz) * t, _l); return !c.inFoot(g[0], g[1]) || c.topLocal(g[0], g[1]) <= feet + 1e-4; };
+      if (out(1)) { let a = 0, b = 1; for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (out(m)) b = m; else a = m; } p.x = sx + (p.x - sx) * b; p.z = sz + (p.z - sz) * b; } }
     const mx = p.x - sx, mz = p.z - sz, ml = Math.hypot(mx, mz);
     if (ml > 1e-6) this._wall(body, c, mx / ml, mz / ml);
     return ml > 1e-6;
