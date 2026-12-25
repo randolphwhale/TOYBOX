@@ -1,15 +1,16 @@
 // A shop in cut paper: a sheet with the shop's name on a ribbon and the goods side by side, each as its picture with a price tag under it.
 // Each lies in a badge; the chosen one floats over a gold one, its name and one line about it below. Sold out: an empty hollow.
 //   goodsSize(o), goods(g, o, paint)   o = { title, items: [{ price, left, out, poor, hop, shake }], sel, name, about, hot, purse, color, bob, drift }
+//   o.about is the line of the chosen one, o.lines are those of all of them: the sheet is wide enough for each, so it keeps its width
 //   paint(g, i, x, y, size)            draws thing i around x, y
 //   spot(o, i)                         { x, y, w, h } of thing i
 import { C, fill, face, under, edges, tone, rr, poly, turned } from './style.js';
-import { drawText, textWidth, fitText } from './letters.js';
+import { drawText, textWidth, fitText, wrapText } from './letters.js';
 import { sheet, ribbon } from './paper.js';
 import { counterIcon, badge } from './clothes.js';
 
 const TAG = 82, TOP = 34, HIGH = 88, AWN = 25;
-const inner = (o) => Math.max(o.items.length * TAG, 250, textWidth(o.title) + 60 + (o.purse ? textWidth(o.purse, { size: 1.1 }) + 50 : 0));
+const inner = (o) => Math.max(o.items.length * TAG, 250, ...(o.lines || []).map((t) => Math.min(380, Math.ceil(textWidth(t)) + 6)), textWidth(o.title) + 60 + (o.purse ? textWidth(o.purse, { size: 1.1 }) + 50 : 0));
 export const goodsSize = (o) => ({ w: inner(o) + 40, h: TOP + HIGH + 55 });
 export function spot(o, i) { const w = inner(o); return { x: Math.round(20 + (w - o.items.length * TAG) / 2 + i * TAG), y: TOP, w: TAG, h: HIGH }; }
 // the striped awning over a stall: cloth in the shop's colour and cream, every stripe with a round end
@@ -32,6 +33,6 @@ export function goods(g, o, paint) { // o.color: the shop's own colour; o.bob: h
       g.save(); g.translate(-tw / 2 + 15, 0); g.scale(0.62, 0.62); counterIcon(g, 'coin', 0, 0); g.restore(); drawText(g, it.price, tw / 2 - 7, -8, { size: 1.15, weight: 3.3, color: it.poor ? C.red : C.ink, align: 'right' });
     });
   });
-  const y = TOP + HIGH + 5, room = w - 44; if (o.hot) { drawText(g, fitText(o.hot, room, { size: 1.1 }), w / 2, y + 7, { size: 1.1, color: C.redDark, align: 'center' }); return; }
+  const y = TOP + HIGH + 5, room = w - 44; if (o.hot) { const l = wrapText(o.hot, room, { size: 1.1 }); if (l.length > 2) l.splice(1, l.length, fitText(l.slice(1).join(' '), room, { size: 1.1 })); l.forEach((t, i) => drawText(g, t, w / 2, y + (l.length > 1 ? -2 + i * 19 : 7), { size: 1.1, color: C.redDark, align: 'center' })); return; }
   drawText(g, fitText(o.name, room, { size: 1.1 }), w / 2, y - 1, { size: 1.1, weight: 3.4, color: C.ink, align: 'center' }); if (o.about) drawText(g, fitText(o.about, room), w / 2, y + 18, { color: C.soft, align: 'center' });
 }

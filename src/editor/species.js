@@ -42,9 +42,10 @@ export function mainColour(ed, part, def) {
   const family = one ? best(all).slice(0, 1) : colourFamilies(all).map(best).sort((a, b) => size(b[0]) - size(a[0]))[0]; return { keys: family, orig: '#' + family[0] };
 }
 // $look with the main colour of a species
-function painted(look, s, part, def) {
+// in the same box that its own colours would write to: legacy pieces are recoloured one material at a time (editor/appearance.js)
+function painted(look, s, part, def, legacy) {
   const n = { ...look }; for (const box of ['colors', 'palette']) if (n[box]) { n[box] = { ...n[box] }; for (const k of s.keys) delete n[box][k]; if (!Object.keys(n[box]).length) delete n[box]; }
-  if (s.hex) { const box = def.manyColours && !Array.isArray(def.palette) ? 'colors' : 'palette'; n[box] = { ...n[box], [s.keys[0]]: s.hex }; }
+  if (s.hex) { const box = (legacy || def.manyColours) && !Array.isArray(def.palette) ? 'colors' : 'palette'; n[box] = { ...n[box], [s.keys[0]]: s.hex }; }
   return Object.keys(n).length ? n : undefined;
 }
 
@@ -101,7 +102,7 @@ function render(el, c) {
   // the species of this kind, as colours
   const colour = mainColour(ed, p0, def), dot = (name, hex, on, go, extra = {}) => h('button', { class: 'tb-sp-one' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-tip': name, ...extra, onclick: go }, h('i', { style: { background: hex || '#ccc' } }), name);
   if (some.length) {
-    const asMade = some.some(([, x]) => !x.hex), become = (x) => () => { c.live('$species', undefined); c.set('$look', (old, p) => painted(old, x, p, c.ed.registry.getDef(p.type)), x.name || 'Recolour'); };
+    const asMade = some.some(([, x]) => !x.hex), become = (x) => () => { c.live('$species', undefined); c.set('$look', (old, p) => painted(old, x, p, c.ed.registry.getDef(p.type), c.ed.registry.isLegacy(p.type)), x.name || 'Recolour'); };
     el.append(h('div', { class: 'tb-sp-row', role: 'group', 'aria-label': 'Species' }, asMade ? null : dot('As made', colour.orig, !paintOf(p0.props?.$look, colour), become({ keys: colour.keys, hex: null }), { 'data-species': '' }), some.map(([k, x]) => dot(x.name, x.hex || x.orig, k === id, become(x), { 'data-species': k }))));
   }
   const like = c.parts.length === 1 && !s && speciesLike(p0, all);
