@@ -91,7 +91,7 @@ function headGeo(o) {
 }
 
 // ---- the original's face, painted (transparent around the features): 0 as ever, 1 blink, 2 open mouth. The idles mix others, painted
-// when first needed (LadAnim sets pm.mien): eyes open, shut, wink (her left one) or weary; mouth flat, open or smile
+// when first needed (LadAnim sets pm.mien): eyes open, shut, wink (her left one), weary or heavy (nearly asleep); mouth flat, open or smile
 function faceTextures(size = 256) {
   if (typeof document === 'undefined') return null;
   const make = (eyes, mouth) => {
@@ -104,7 +104,7 @@ function faceTextures(size = 256) {
       if (eyes === 'wink' && s === 1) { g.beginPath(); g.moveTo(-0.16, -0.05); g.quadraticCurveTo(0, 0.13, 0.16, -0.05); g.strokeStyle = '#15152a'; g.lineWidth = 0.06; g.stroke(); }
       else if (eyes === 'shut') { g.beginPath(); g.moveTo(-0.15, -0.02); g.quadraticCurveTo(0, -0.14, 0.15, -0.02); g.strokeStyle = '#15152a'; g.lineWidth = 0.055; g.stroke(); }
       else { oval(0, 0, 0.205, 0.295, '#ffffff'); oval(-s * 0.012, -0.012, 0.13, 0.19, '#15152a'); oval(-s * 0.012 + 0.036, 0.065, 0.05, 0.06, '#ffffff'); }
-      if (eyes === 'weary') { g.save(); g.beginPath(); g.ellipse(0, 0, 0.215, 0.305, 0, 0, TAU); g.clip(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(-0.3, 0.4); g.lineTo(0.3, 0.4); g.lineTo(0.3, 0.13 - s * 0.11); g.lineTo(-0.3, 0.13 + s * 0.11); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); g.moveTo(-0.3, 0.13 + s * 0.11); g.lineTo(0.3, 0.13 - s * 0.11); g.strokeStyle = '#15152a'; g.lineWidth = 0.045; g.stroke(); g.restore(); }
+      if (eyes === 'weary' || eyes === 'heavy') { const y = eyes === 'heavy' ? 0.0 : 0.13, tip = eyes === 'heavy' ? 0.07 : 0.11; g.save(); g.beginPath(); g.ellipse(0, 0, 0.215, 0.305, 0, 0, TAU); g.clip(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(-0.3, 0.4); g.lineTo(0.3, 0.4); g.lineTo(0.3, y - s * tip); g.lineTo(-0.3, y + s * tip); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); g.moveTo(-0.3, y + s * tip); g.lineTo(0.3, y - s * tip); g.strokeStyle = '#15152a'; g.lineWidth = 0.045; g.stroke(); g.restore(); }
       g.restore();
     }
     if (mouth === 'smile') { g.save(); g.beginPath(); g.moveTo(-0.17, -0.45); g.quadraticCurveTo(0, -0.49, 0.17, -0.45); g.bezierCurveTo(0.15, -0.68, -0.15, -0.68, -0.17, -0.45); g.fillStyle = '#15152a'; g.fill(); g.clip(); oval(0, -0.65, 0.11, 0.07, '#ff7a72'); g.restore(); }
@@ -213,6 +213,7 @@ export function buildSuccessorLad(pm, M) {
 export function updateSuccessorFace(pm) {
   const f = pm._faces; if (!f || !pm._faceMat) return;
   const shut = pm.eyes.scale.y < 0.5, wide = pm.mouth.scale.y > 0.75, mien = pm.mien;
-  const t = mien ? f.mix(mien === 'wink' ? 'wink' : shut ? 'shut' : mien === 'tired' ? 'weary' : 'open', mien !== 'tired' ? 'smile' : wide ? 'open' : 'flat') : shut ? f[1] : wide ? f[2] : f[0];
+  const worn = mien === 'tired' || mien === 'sleepy';
+  const t = mien ? f.mix(mien === 'wink' ? 'wink' : shut ? 'shut' : mien === 'tired' ? 'weary' : mien === 'sleepy' ? 'heavy' : 'open', !worn ? 'smile' : wide ? 'open' : 'flat') : shut ? f[1] : wide ? f[2] : f[0];
   if (pm._faceMat.map !== t) { pm._faceMat.map = t; }
 }
