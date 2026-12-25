@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {terrainMaterial} from './terrainMaterial.js';
 import {terrainEarth} from './terrainBlock.js';
+import {styleOf} from './terrainStyles/index.js';
 import {pickedColour} from './paletteShades.js';
 import {BARK,BARK_HALF,BARK_FLAT,WOOD,PLANKS,barkUV} from './inks.js';
 import {geometry,grassSkin,toPart,scaleOf} from './planetMesh.js';
@@ -229,7 +230,7 @@ export function coneModel(shape,part){
  skins.forEach((k,i)=>g.add(mesh(toPart(k,scale),layers[i].mat)));base(layers[0].mat);
  // Grass over the peak, with a scalloped, rounded lip
  const lobes=clamp(Math.round(o.find(capAt).q*TAU/2.1),6,11),drop=clamp(h*.06,.25,1.2),thick=clamp(h*.024,.13,.21);
- const lip=a=>capAt-drop*(.5+.5*Math.sin(a*lobes))-drop*.45*Math.sin(a*Math.max(2,Math.round(lobes*.4))+1),edge=[0,.1,.28,.55,.8,1.05],body=10;
+ const hang=styleOf(part?.props?.style).hang,lip=hang?a=>capAt-drop*1.2*hang(a/TAU,lobes):a=>capAt-drop*(.5+.5*Math.sin(a*lobes))-drop*.45*Math.sin(a*Math.max(2,Math.round(lobes*.4))+1),edge=[0,.1,.28,.55,.8,1.05],body=10;
  g.add(grassSkin(sheet(Math.max(cols,lobes*10),edge.length+body-1,(u,v)=>{
   const a=u*TAU,j=Math.round(v*(edge.length+body-1)),from=lip(a),m=j<edge.length?edge[j]*thick*1.4:thick*1.47+(o.total-from-thick*1.47)*(j-edge.length+1)/body;
   const s=from+m,fade=smooth((o.total-s)/(h*.25));

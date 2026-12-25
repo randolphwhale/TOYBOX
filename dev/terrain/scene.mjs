@@ -1,8 +1,10 @@
-// node scene.mjs style,sides,view[,pixel] ... -> one sheet, 2 per row
+// A small level in one style with Lad in it, from the play camera.  node dev/terrain/scene.mjs --style=canyon [--pixel] [--view=play] [--out=/tmp/scene]
 import { createRequire } from 'module'; import fs from 'fs'; import { serve } from '../remodel/serve.mjs';
-const out = process.argv[2], shots = process.argv.slice(3).map((s) => { const [style, sides, view, pixel] = s.split(','); return { style, sides, view, pixel: +pixel || 0 }; });
-const { chromium } = createRequire('/')('playwright'), s = await serve(), b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => /error|warn/.test(m.type()) && console.log(m.text().slice(0, 900)));
-await p.goto(`http://127.0.0.1:${s.address().port}/dev/terrain/scene.html`); await p.waitForFunction('window.ready');
-const u = []; for (const q of shots) { u.push(await p.evaluate((q) => window.scene(q), q)); console.log(q, await p.evaluate('window.tris')); }
-const j = await p.evaluate(async (u) => { const c = document.createElement('canvas'), n = Math.min(2, u.length); c.width = 960 * n; c.height = 540 * Math.ceil(u.length / n); const g = c.getContext('2d'); for (let i = 0; i < u.length; i++) { const m = new Image(); m.src = u[i]; await m.decode(); g.drawImage(m, (i % n) * 960, Math.floor(i / n) * 540); } return c.toDataURL('image/jpeg', .93); }, u);
-fs.writeFileSync(out, Buffer.from(j.split(',')[1], 'base64')); await b.close(); s.close();
+const a = process.argv.slice(2), opt = (k, d) => a.find((x) => x.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, dir = opt('out', '/tmp/scene'), style = opt('style', ''), n = { i: 0 };
+const B = (x, y, z, w, h, d, props = {}) => ({ id: 's' + n.i++, type: 'terrain_block', pos: [x, y, z], yaw: 0, rot: 0, scale: [w / 8, h, d / 8], props });
+const level = (sides) => [B(0, -3, 0, 22, 3, 14, { sides, style: style || undefined }), B(-7, 0, -4, 6, 2.5, 5, { sides, style: style || undefined }), B(-8.5, 2.5, -5, 3, 4, 3, { sides, style: style || undefined }), B(6, 0, -4.5, 5, 5, 4, { sides, style: style || undefined }), B(9, 0, -1, 3, 1.2, 3, { sides, style: style || undefined }), B(1, 3.2, -4, 3.5, 0.6, 2.5, { sides, style: style || undefined }), B(17, -2, 1, 6, 2, 6, { sides, style: style || undefined }), B(4, 0, 3, 1.6, 1, 1.6, { sides, style: style || undefined })];
+const VIEWS = { play: [0.12, 0.38, 22, 0, 1, 0], close: [0.5, 0.3, 9, -2, 0.6, 1.5], far: [-0.5, 0.5, 60, 2, 0, 0], cliff: [0.45, 0.12, 26, 0, -1, 4] };
+const { chromium } = createRequire('/')('playwright'), s = await serve(), b = await chromium.launch(), p = await b.newPage(); fs.mkdirSync(dir, { recursive: true });
+p.on('console', (m) => { if (/error/i.test(m.text())) console.log(m.text().slice(0, 900)); }); p.on('pageerror', (e) => console.log('PAGE ERROR', e.message)); await p.goto(`http://127.0.0.1:${s.address().port}/dev/terrain/sheet.html`); await p.waitForFunction('window.ready');
+for (const [v, look] of Object.entries(VIEWS)) { if (opt('view', v) !== v) continue; for (const [k, sides] of [['stepped', 'v2'], ['strata', 'v1']]) { if (opt('sides', k) !== k) continue; const url = await p.evaluate((q) => window.scene(q), { parts: level(sides), lad: [-1, 0, 2.5, 0.5], look, pixel: a.includes('--pixel') ? 360 : 0 }), f = `${dir}/${style || 'meadow'}-${v}-${k}.jpg`; fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); console.log(f); } }
+await b.close(); s.close();

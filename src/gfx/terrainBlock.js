@@ -8,6 +8,7 @@ import { canvasTexture as tex, rng } from './terrainPaint.js';
 import { STYLES, styleOf, styleId } from './terrainStyles/index.js';
 import { bladesFor } from './grassBlades.js';
 import { skin, skinGeometry, gridLines } from './skin.js';
+import { trim } from './terrainStyles/trim.js';
 // Fixed world-size details: none of these scale with the block. A style may set its own (terrainStyles/).
 const SHAPE = { overhang: 0.16, capT: 0.42, capR: 0.36, capBevel: 0.17, bodyR: 0.22, bodyBevel: 0.13, texM: 4 /* metres per texture tile */, bandM: 16 /* metres one Strata painting covers, top to bottom */, tuck: 0.1 /* how far the earth runs up into the grass */ };
 const sizes = new Map(), sizesOf = (st) => { let k = sizes.get(st); if (!k) sizes.set(st, k = { ...SHAPE, ...st.shape }); return k; };
@@ -18,9 +19,9 @@ const layerAt = (i, n) => { const seq = (sequences[n] ||= (() => { const R = rng
 const kept1 = {}, once = (k, f) => (kept1[k] ||= f()), plainTex = (cv) => { const t = tex(cv); if (t) t.colorSpace = THREE.NoColorSpace; return t; };
 const earthCut = (st, mode) => ({ grain: once(st.id + ':grain', () => plainTex(st.sides.grain())), layers: st.sides[mode].plain ? once(st.id + ':plain:' + mode, () => tex(st.sides[mode].plain())) : null });
 const sideMats = {};
-function sideMat(st, mode, color, shift = null) {
-  const id = [st.id, mode, color, shift ? shift.key : ''].join(); if (sideMats[id]) return sideMats[id];
-  const m = terrainMaterial({ map: once(st.id + ':side:' + mode, () => tex(st.sides[mode].paint())), color: color || 0xffffff, rotate: false, ...st.sides.tint, shift, cut: earthCut(st, mode), ...st.sides.material, ...st.sides[mode].material });
+function sideMat(st, mode, color, shift = null, curved = false) {
+  const id = [st.id, mode, color, shift ? shift.key : '', curved && st.curved ? 'curved' : ''].join(); if (sideMats[id]) return sideMats[id];
+  const m = terrainMaterial({ map: once(st.id + ':side:' + mode, () => tex(st.sides[mode].paint())), color: color || 0xffffff, rotate: false, ...st.sides.tint, shift, cut: earthCut(st, mode), ...st.sides.material, ...st.sides[mode].material, ...(curved && st.curved) });
   m.emissive.set(st.sides.glow);
   if (shift) { const y = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = y(m.emissive) / y(new THREE.Color(shift.design)); m.emissive.set(shift.picked).multiplyScalar(k); } // same share of self-light, in the picked colour
   return (sideMats[id] = m);
@@ -33,8 +34,9 @@ function styleMats(name, shift = null) {
   const ground = { map, rotate: true, ...tint, freq: [1 / patch, 1, 1 / patch], shift, ...material }, top = terrainMaterial(ground);
   // the same grass for a surface that turns corners (grass on several faces): made only when needed
   let wrap = null; const wrapped = () => (wrap ||= terrainMaterial({ ...ground, tri }));
-  let round = null; const ball = () => (round ||= terrainMaterial({ ...ground, freq: [1 / patch, 1 / patch, 1 / patch], tri, ball: true })); // and for a ball (terrainBall.js)
-  return (_tex[id] = { top, st, wrapped, ball, shift });
+  let round = null; const ball = () => (round ||= terrainMaterial({ ...ground, freq: [1 / patch, 1 / patch, 1 / patch], tri, ball: true, ...st.curved })); // and for a ball (terrainBall.js)
+  let bent = null; const curved = () => (st.curved ? (bent ||= terrainMaterial({ ...ground, tri, ...st.curved })) : wrapped()); // and for round land (planetMesh.js)
+  return (_tex[id] = { top, st, wrapped, ball, curved, shift });
 }
 // Design colours the maker's palette is measured from: a picked colour shifts the whole painted look by the same hue / saturation /
 // lightness step, so every subtle variation keeps its difference. Unset = exactly as designed.
@@ -119,7 +121,7 @@ function grassStretches(blocks, U, K) {
 }
 // One stretch as a rounded slab
 const OUT = { in: 0, joint: 0, flush: 0, low: 0.04 };
-function grassPrim(s, b, K, { outline, join: edge } = {}) {
+function grassPrim(s, b, K, { outline, join: edge, corner = (x, y) => Math.hypot(x, y) } = {}) {
   const o = K.overhang, ext = (k) => OUT[k] ?? o, round = new Set(), key = (u, v) => Math.round(u * 500) + ',' + Math.round(v * 500);
   const rects = s.cells.map((c) => { const [a0, a1, b0, b1] = c.e.map(ext), r = { lo: [c.p0 - a0, 0, c.q0 - b0], hi: [c.p1 + a1, 1, c.q1 + b1] };
     for (const [m, u] of [[0, r.lo[0]], [1, r.hi[0]]]) for (const [n, v] of [[2, r.lo[2]], [3, r.hi[2]]]) if (c.e[m] === 'free' && c.e[n] === 'free') round.add(key(u, v));
@@ -138,52 +140,54 @@ function grassPrim(s, b, K, { outline, join: edge } = {}) {
     look.set(id, l); return l; };
   const plain = (u, v) => { // signed distance to the outline
     const { in: solid, segs, corners } = nearCell(u < cu[0] ? -1 : u >= cu[cu.length - 1] ? cu.length - 1 : slot(cu, u), v < cv[0] ? -1 : v >= cv[cv.length - 1] ? cv.length - 1 : slot(cv, v));
-    for (const c of corners) { const x = c.r - (c.u - u) * c.su, y = c.r - (c.v - v) * c.sv; if (x > 0 && y > 0 && x < c.r * 2 + 0.3 && y < c.r * 2 + 0.3) return Math.hypot(x, y) - c.r; }
+    for (const c of corners) { const x = c.r - (c.u - u) * c.su, y = c.r - (c.v - v) * c.sv; if (x > 0 && y > 0 && x < c.r * 2 + 0.3 && y < c.r * 2 + 0.3) return corner(x, y, c.r, b) - c.r; }
     let best = FAR * FAR; for (const [t, w, m, n] of segs) { const x = t ? v - w : u - w, y = t ? u : v, e = y < m ? m - y : y > n ? y - n : 0, d = x * x + e * e; if (d < best) best = d; }
     best = Math.sqrt(best); return solid ? -best : best; };
   const flat = outline ? (u, v) => { const d = plain(u, v); return d > -1 ? d + outline(u, v) : d; } : plain;
   const mid = s.c - s.sg * s.t / 2, half = s.t / 2, join = (f, at) => { const h = Math.abs(at - mid) - half + b; return edge ? edge(f, h, b) : f <= 0 || h <= 0 ? Math.max(f, h) - b : Math.sqrt(f * f + h * h) - b; }, wide = (u, v) => flat(u, v) + b;
   const d = (x, y, z) => (s.a === 0 ? join(wide(y, z), x) : s.a === 1 ? join(wide(z, x), y) : join(wide(x, y), z));
   const lo = [], hi = []; lo[s.p] = cu[0]; hi[s.p] = cu[cu.length - 1]; lo[s.q] = cv[0]; hi[s.q] = cv[cv.length - 1]; lo[s.a] = mid - half; hi[s.a] = mid + half;
-  return { lo, hi, d, a: s.a, wide, join, s, segs, corners };
+  return { lo, hi, d, a: s.a, wide, edge: flat, join, s, segs, corners };
 }
 const extraLines = (own, feat, prims) => { if (own.lines) for (const a of [0, 1, 2]) for (const at of own.lines(a, Math.min(...prims.map((p) => p.lo[a])), Math.max(...prims.map((p) => p.hi[a])))) feat[a].push({ at, into: 0, steps: [] }); }; // a style's own grid lines
 const steps = (r) => [0.17, 0.48, 0.82, 1.13].map((k) => k * r); // grid spacing across a rounded edge of radius r
-function grassGeometry(stretches, st, K, wrap, bevel = K.capBevel) {
-  const b = Math.max(0.01, Math.min(bevel, ...stretches.map((s) => s.t / 2 - 0.004))), prims = stretches.map((s) => grassPrim(s, b, K, st.cover)), feat = [[], [], []];
+function grassGeometry(stretches, st, K, wrap, bevel = K.capBevel, round = false) { // round: the planet bends it all afterwards, so its edges are left plain
+  const cut = round ? {} : st.cover, b = Math.max(0.01, Math.min(bevel, ...stretches.map((s) => s.t / 2 - 0.004))), prims = stretches.map((s) => grassPrim(s, b, K, cut)), feat = [[], [], []];
   for (const { s, segs, corners } of prims) {
     feat[s.a].push({ at: s.c, into: -s.sg, steps: steps(b) }, { at: s.c - s.sg * s.t, into: s.sg, steps: steps(b) });
     const big = [new Set(), new Set()]; for (const c of corners) if (c.r > b + 0.01) { big[0].add(c.u + '|' + c.r); big[1].add(c.v + '|' + c.r); }
     for (const [t, w, , , d] of segs) feat[t ? s.q : s.p].push({ at: w, into: d, steps: steps(b) });
-    big.forEach((set, t) => { for (const x of set) { const [w, r] = x.split('|').map(Number), g = segs.find((q) => q[0] === t && q[1] === w); feat[t ? s.q : s.p].push({ at: w, into: g[4], steps: [0.36, 0.55, 0.78, 1.06].map((k) => k * r) }); } });
+    big.forEach((set, t) => { for (const x of set) { const [w, r] = x.split('|').map(Number), g = segs.find((q) => q[0] === t && q[1] === w); feat[t ? s.q : s.p].push({ at: w, into: g[4], steps: cut.steps?.(r, b) || [0.36, 0.55, 0.78, 1.06].map((k) => k * r) }); } });
   }
-  extraLines(st.cover, feat, prims); stretches.outline = prims.map((q) => q.corners);
-  const net = skin({ prims, lines: feat.map((f) => gridLines(f)) }), dirs = [...new Set(stretches.map((s) => s.f))].map((f) => FACE[f]);
-  return skinGeometry(net, { attributes: wrap, vertex: (x, y, z, nx, ny, nz, flat, who) => {
+  extraLines(cut, feat, prims); stretches.outline = prims.map((q) => q.corners);
+  const net = skin({ prims, lines: feat.map((f) => gridLines(f)), sharp: cut.sharp }); cut.carve?.(net, prims);
+  const dirs = [...new Set(stretches.map((s) => s.f))].map((f) => FACE[f]);
+  const G = skinGeometry(net, { attributes: wrap, vertex: (x, y, z, nx, ny, nz, flat, who) => {
     const n = [nx, ny, nz]; let up = -1; for (const [a, sg] of dirs) up = Math.max(up, n[a] * sg); // the lip's shading: full on the face, darker round and under it
     const t = Math.min(1, Math.max(0, (up + 1) / 1.6)), c = st.lipShade + (1 - st.lipShade) * t * t * (3 - 2 * t);
     // the top's world xz, continued outward over the lip by the distance travelled down it (the texture flows over without a seam)
     let e = 0; const l = Math.hypot(nx, nz), T = prims[who].s.c, B = T - prims[who].s.t;
     if (!wrap && l > 1e-4) { if (ny >= 0 && y > T - b - 1e-4) { const q = Math.acos(Math.min(1, ny)); e = b * (q - Math.sin(q)); } else { e = b * (Math.PI / 2 - 1) + Math.min(T - b, T - b) - Math.max(y, B + b); if (ny < 0) { const q = Math.asin(Math.min(1, -ny)); e += b * (q + 1 - Math.cos(q)); } } }
     return { uv: [(x + (l > 1e-4 ? nx / l * e : 0)) / K.texM, (z + (l > 1e-4 ? nz / l * e : 0)) / K.texM], c };
-  } });
+  } }); return cut.trim ? trim(G) : G;
 }
 // Earth: grown back round from its shrunken core. up / down: [y, y] range of a Stepped layer (null = the whole height)
-function earthPrims(boxes, r, bev, inset = 0, { outline, join: edge } = {}, layer = -1) {
+function earthPrims(boxes, r, bev, inset = 0, { outline, join: edge, corner } = {}, layer = -1) {
+  const far = corner || ((x, z) => Math.sqrt(x * x + z * z));
   const core = shrink(boxes, [r + inset, bev, r + inset]), g = r - bev;
-  return core.map((c) => ({ lo: c.lo.map((v, a) => v - (a === 1 ? bev : r)), hi: c.hi.map((v, a) => v + (a === 1 ? bev : r)),
-    a: 1, wide: (z, x) => { const dx = Math.max(c.lo[0] - x, x - c.hi[0], 0), dz = Math.max(c.lo[2] - z, z - c.hi[2], 0); return Math.max(0, Math.sqrt(dx * dx + dz * dz) - g + (outline ? outline(z, x, layer) : 0)); }, join: (h, y) => { const dy = Math.max(c.lo[1] - y, y - c.hi[1], 0); return edge ? edge(h, dy, bev, Math.min(1, Math.max(0, (y - c.lo[1] + bev) / (c.hi[1] - c.lo[1] + 2 * bev))), layer) : Math.sqrt(h * h + dy * dy) - bev; } }))
+  return core.map((c) => ({ layer, edge: (z, x) => far(Math.max(c.lo[0] - x, x - c.hi[0], 0), Math.max(c.lo[2] - z, z - c.hi[2], 0), r, bev) - r, lo: c.lo.map((v, a) => v - (a === 1 ? bev : r)), hi: c.hi.map((v, a) => v + (a === 1 ? bev : r)),
+    a: 1, wide: (z, x) => { const dx = Math.max(c.lo[0] - x, x - c.hi[0], 0), dz = Math.max(c.lo[2] - z, z - c.hi[2], 0); return Math.max(0, far(dx, dz, r, bev) - g + (outline ? outline(z, x, layer) : 0)); }, join: (h, y) => { const dy = Math.max(c.lo[1] - y, y - c.hi[1], 0); return edge ? edge(h, dy, bev, Math.min(1, Math.max(0, (y - c.lo[1] + bev) / (c.hi[1] - c.lo[1] + 2 * bev))), layer) : Math.sqrt(h * h + dy * dy) - bev; } }))
     .map((p) => Object.assign(p, { d: (x, y, z) => p.join(p.wide(z, x), y) }));
 }
 
 function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette: pal = {}, seed, tufts = 700, crisp = false } = {}) {
   style = styleId(style); const st = STYLES[style], K = sizesOf(st), layers = st.sides.v2.layers;
   const mode = sides === 'v1' ? 'v1' : 'v2', gShift = paletteShift(st.design.cover, pal?.grass), eShift = paletteShift(st.design.earth[mode], pal?.earth);
-  const capBevel = crisp ? 0.02 : K.capBevel; // crisp: nearly sharp edges, for a planet that rounds the whole block itself
-  const { top, wrapped } = styleMats(style, gShift), grp = new THREE.Group(), U = new Cells(blocks), S = grassStretches(blocks, U, K);
+  const bends = crisp && !!st.curved, capBevel = bends ? 0.055 : crisp ? 0.02 : K.capBevel; // crisp: nearly sharp edges, for a planet that rounds the whole block itself. (0.02 is finer than the grid keeps apart, so the lip's light smears over the top: styles with `curved` take a wider one)
+  const { top, wrapped, curved } = styleMats(style, gShift), grp = new THREE.Group(), U = new Cells(blocks), S = grassStretches(blocks, U, K);
   const topOnly = S.every((s) => s.f === 'top'), base = U.c[1][0], peak = U.c[1][U.c[1].length - 1];
   const add = (g, m, shadowed) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = shadowed; grp.add(o); };
-  if (S.length) add(grassGeometry(S, st, K, !topOnly, capBevel), topOnly ? top : wrapped(), true);
+  if (S.length) add(grassGeometry(S, st, K, !topOnly || bends, capBevel, crisp), bends ? curved() : topOnly ? top : wrapped(), true);
   let body = [];
   if (blocks.some((b) => b.faces.length < 6)) {
     // the earth: the blocks, cut back under the grass but still reaching up into it, and set a little into whatever they stand on (the lowest ones: an overhang ends where it ends)
@@ -209,22 +213,32 @@ function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette:
         // one direction of texture running round every corner; bands and layers sit at their own height
         return { uv: [(x + z) / K.texM, (y - base) / (mode === 'v1' ? K.bandM : K.texM)], c };
       };
-      const group = (a, sg, x, y, z) => (a === 1 ? 0 : lipsAt(x, y, z).map(([l, h]) => l.toFixed(3) + (h < 1 ? 'fades' : '')).join() || 'open'); // squares in one group share one even shade
+      const group = (a, sg, x, y, z) => (a === 1 ? 0 : lipsAt(x, y, z).map(([l, h]) => l.toFixed(3) + (h < 1 ? 'fades' + [x, y, z].map((v) => v.toFixed(2)) : '')).join() || 'open'); // squares in one group share one even shade; where it fades out, each square is on its own
       const mesh = (prims, r, bev, m) => { if (!prims.length) return; const feat = [[], [], []];
-        for (const p of prims) for (const a of [0, 1, 2]) { feat[a].push({ at: p.lo[a], into: 1, steps: steps(a === 1 ? bev : r) }, { at: p.hi[a], into: -1, steps: steps(a === 1 ? bev : r) }); }
+        for (const p of prims) for (const a of [0, 1, 2]) { feat[a].push({ at: p.lo[a], into: 1, steps: a === 1 ? steps(bev) : st.sides.steps?.(r, bev) || steps(r) }, { at: p.hi[a], into: -1, steps: a === 1 ? steps(bev) : st.sides.steps?.(r, bev) || steps(r) }); }
         extraLines(st.sides, feat, prims);
         const avoid = feat.map((f) => f.map((q) => q.at)); for (const l of lips) feat[1].push({ at: l.y - 0.5 + 0.047, into: 1, steps: [] }, { at: l.y - 0.25 + 0.047, into: 1, steps: [] });
-        for (const l of lips) for (const c of l.cells) c.e.forEach((kind, i) => { if (kind === 'wall' || kind === 'flush') { const sg = i & 1 ? 1 : -1; feat[i < 2 ? 2 : 0].push({ at: [c.p0, c.p1, c.q0, c.q1][i] + sg * (FADE + 0.047), into: sg, steps: [] }); } });
-        add(skinGeometry(skin({ prims, lines: feat.map((f, a) => gridLines(f, avoid[a])) }), { group, vertex }), m, !lips.length); };
+        for (const l of lips) for (const c of l.cells) c.e.forEach((kind, i) => { if (kind === 'wall' || kind === 'flush') { const sg = i & 1 ? 1 : -1; for (const f of [1, 0.4]) feat[i < 2 ? 2 : 0].push({ at: [c.p0, c.p1, c.q0, c.q1][i] + sg * (FADE * f + 0.047), into: sg, steps: [] }); } });
+        const net = skin({ prims, lines: feat.map((f, a) => gridLines(f, avoid[a])), sharp: st.sides.sharp }); st.sides.carve?.(net, prims); const G = skinGeometry(net, { group, vertex }); add(st.sides.trim && !crisp ? trim(G) : G, m, !lips.length); };
       if (mode === 'v1') mesh(earthPrims(body, R, bevMax, 0, st.sides), R, bevMax, sideMat(st, 'v1', undefined, eShift));
       else {
         // Stepped: layers of fixed height measured down from the highest ground, so blocks that join share them. A layer border that
         // falls near a block's own top or bottom moves onto it, so a ledge or an overhang never ends in a sliver of a layer.
+        // Where one block ends but the wall runs on into the next, the border stays well clear of that height: right on it, it looked like
+        // a seam between the two.
+        const BELOW = 0.75, ABOVE = 0.5, runs = E.c[1].slice(1, -1).filter((_, j) => { let ends = false, on = false; // j: the cells under this height, j + 1: over it
+          for (let i = 0; i < E.n[0]; i++) for (let k = 0; k < E.n[2]; k++) { const lo = E.get(i, j, k), hi = E.get(i, j + 1, k); if (lo !== hi) ends = true; else if (lo) for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!E.get(i + x, j, k + z) && !E.get(i + x, j + 1, k + z)) on = true; }
+          return ends && on; });
         const planes = uniq(body.flatMap((b) => [b.lo[1], b.hi[1]])), floor = planes[0], room = 0.2, byCol = new Map(); let y1 = planes[planes.length - 1], i = 0;
         while (y1 > floor + EPS) {
           const li = layerAt(i++, layers.length), [th, inset, col] = layers[li]; let y0 = y1 - th;
-          const near = planes.filter((p) => Math.abs(p - y0) < 0.5 && p > floor + EPS && y1 - p > 0.5), to = near.reduce((m, p) => (m === null || Math.abs(p - y0) < Math.abs(m - y0) ? p : m), null);
-          if (to !== null) y0 = Math.min(to, ...near.filter((p) => to - p < room)); // the lower of a pair: earth's edge under the grass and the ground line itself
+          if (!runs.some((p) => p - y0 < BELOW && y0 - p < ABOVE)) {
+            const near = planes.filter((p) => Math.abs(p - y0) < 0.5 && p > floor + EPS && y1 - p > 0.5), to = near.reduce((m, p) => (m === null || Math.abs(p - y0) < Math.abs(m - y0) ? p : m), null);
+            if (to !== null) y0 = Math.min(to, ...near.filter((p) => to - p < room)); // the lower of a pair: earth's edge under the grass and the ground line itself
+          }
+          if (runs.some((p) => p - y0 < BELOW && y0 - p < ABOVE)) { // clear of where blocks meet: rather lower than higher, so a low step stays one plain face
+            const y = y1 - th; let best = -Infinity; for (let v = y1 - 0.5; v > y1 - th - 1.2; v -= 0.05) { let clear = 1; for (const p of runs) clear = Math.min(clear, v < p ? (p - v) / BELOW : (v - p) / ABOVE); const score = clear * 4 - (v > y ? (v - y) * 2 : (y - v) * 0.5); if (score > best + 1e-9) { best = score; y0 = v; } }
+          }
           if (y0 < floor + 0.8) y0 = floor;
           const part = body.map((b) => ({ lo: [b.lo[0], Math.max(b.lo[1], y0), b.lo[2]], hi: [b.hi[0], Math.min(b.hi[1], y1 + (i > 1 ? EPS * 1.5 : 0)), b.hi[2]] })).filter((b) => b.hi[1] - b.lo[1] > EPS * 2);
           // Bare ground: where this layer stands on lower ground, sink it in a little, or its rounded foot leaves a dark crack along the wall
@@ -276,7 +290,7 @@ function cutBox(s, c, k) { const lo = [], hi = []; lo[s.p] = c.p0; hi[s.p] = c.p
 
 export { STYLES, styleOf, styleId };
 export const TERRAIN_BLOCK = { K: SHAPE, STYLES };
-// a style's grass materials, for other pieces made of the same ground: { top, wrapped(), ball(), shift }
+// a style's grass materials, for other pieces made of the same ground: { top, wrapped(), ball(), curved(), shift }
 export const terrainGrass = (palette, style) => { style = styleId(style); return styleMats(style, paletteShift(STYLES[style].design.cover, palette?.grass)); };
 // The same earth for other pieces. stepped(height): its layers from the top down, [{ from, to (m), inset, mat }]. strata(): one
 // material. Texture coordinates are metres divided by `tile` (along) and `tile` or `band` (down); `seam` picks a whole number of
@@ -285,8 +299,8 @@ export function terrainEarth(palette, style) {
   const st = styleOf(style), K = sizesOf(st), layers = st.sides.v2.layers, shift = (mode) => paletteShift(st.design.earth[mode], palette?.earth);
   return { tile: K.texM, band: K.bandM,
     seam: (metres) => [3, 8, 11, 19, 27, 35, 46].reduce((m, n) => (Math.abs(n * K.texM - metres) < Math.abs(m * K.texM - metres) ? n : m)),
-    strata: () => sideMat(st, 'v1', undefined, shift('v1')),
-    stepped(height) { const out = []; for (let y = 0, i = 0; y < height - 0.01; i++) { const [th, inset, color] = layers[layerAt(i, layers.length)]; let to = y + th; if (height - to < 0.8) to = height; out.push({ from: y, to, inset, mat: sideMat(st, 'v2', color, shift('v2')) }); y = to; } return out; } };
+    strata: () => sideMat(st, 'v1', undefined, shift('v1'), true),
+    stepped(height) { const out = []; for (let y = 0, i = 0; y < height - 0.01; i++) { const [th, inset, color] = layers[layerAt(i, layers.length)]; let to = y + th; if (height - to < 0.8) to = height; out.push({ from: y, to, inset, mat: sideMat(st, 'v2', color, shift('v2'), true) }); y = to; } return out; } };
 }
 export const SIDE_MODES = ['v1', 'v2'];
 // One block, its collision box w x h x d standing on y = 0. joined: instead, the boxes of every block that joins this one, in its own

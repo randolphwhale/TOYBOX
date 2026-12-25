@@ -28,14 +28,21 @@ window.sheet = ({ title, cells, per = 2, size = 230, pixel = 0, style = '' }) =>
 // 1 = no direction; soft = too faint to matter. backs: pixels where the inside of the piece shows (a hole or a turned face).
 const read = (n) => { const g = S.R.getContext(), d = new Uint8Array(n * n * 4); g.readPixels(0, 0, n, n, g.RGBA, g.UNSIGNED_BYTE, d); return d; }, N = 256;
 const inside = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main(){ gl_FragColor = gl_FrontFacing ? vec4(0,0,0,1) : vec4(1,0,1,1); }' });
+// A thin face seen edge-on can land the wrong way round in the graphics card's own rounding. Rays through the pixel tell that from a real leak
+const ray = new THREE.Raycaster(), leaks = (px, py) => { const ms = []; let hit = 0; S.models.traverse((o) => { if (o.isMesh && o.visible) ms.push(o); });
+  for (let a = 0.1; a < 1; a += 0.2) for (let b = 0.1; b < 1; b += 0.2) { ray.setFromCamera(new THREE.Vector2((px + a) / N * 2 - 1, (py + b) / N * 2 - 1), S.cam); const h = ray.intersectObjects(ms, false)[0]; if (h && h.face.normal.dot(ray.ray.direction.clone().transformDirection(h.object.matrixWorld.clone().invert())) > 0) hit++; } return hit > 2; };
 window.judge = (parts) => {
   S.R.setSize(N, N, false); S.setGround(1, 1, 0, 'none'); S.models.clear(); const m = build(parts); S.models.add(m); const b = boundsOf(m), mid = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3()), r = size.length() / 2, out = { grain: 1, backs: 0 };
   for (const el of [Math.PI / 2 - 1e-3, -Math.PI / 2 + 1e-3]) { const half = Math.min(2, Math.min(size.x, size.z) * 0.32); mid.y = el > 0 ? b.max.y : b.min.y; // a square of the face itself, clear of the edges, at one scale for every size
     S.look(0, el, half / Math.tan(14 * Math.PI / 180), mid); S.aimSun(0, r, mid); S.draw(0, 0, N, N); const d = read(N), L = (x, y) => { const k = (y * N + x) * 4; return d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11; }; let ex = 0, ey = 0;
     for (let y = 0; y < N - 4; y += 2) for (let x = 0; x < N - 4; x += 2) { ex += Math.abs(L(x + 4, y) - L(x, y)); ey += Math.abs(L(x, y + 4) - L(x, y)); } const k = (N / 2 - 2) ** 2; if (Math.max(ex, ey) / k > 1) out.grain = Math.max(out.grain, Math.max(ex, ey) / Math.max(1e-6, Math.min(ex, ey))); }
   b.getCenter(mid); const sky = S.scene.background; S.scene.background = new THREE.Color(0); m.traverse((o) => { if (o.isMesh) { if (o.name === 'grass-blades' || o.material.side === THREE.DoubleSide) o.visible = false; else o.material = inside; } });
-  for (const [, az, el] of VIEWS) { S.look(az, el, r / Math.sin(14 * Math.PI / 180), mid); S.draw(0, 0, N, N); const d = read(N); for (let k = 0; k < d.length; k += 4) if (d[k] > 128 && d[k + 2] > 128) out.backs++; }
+  for (const [, az, el] of VIEWS) { S.look(az, el, r / Math.sin(14 * Math.PI / 180), mid); S.draw(0, 0, N, N); const d = read(N); for (let k = 0, seen = 0; k < d.length; k += 4) if (d[k] > 128 && d[k + 2] > 128 && (seen++ > 60 || leaks((k / 4) % N, Math.floor(k / 4 / N)))) out.backs++; }
   S.scene.background = sky; m.traverse((o) => o.geometry?.dispose()); return out;
 };
+// A small level with Lad in it, as it is played: { parts, lad: [x, y, z], look: [az, el, dist, x, y, z], w, h, pixel }
+window.scene = ({ parts, lad, look: [az, el, dist, ...at], w = 1280, h = 720, pixel = 0 }) => { S.R.setSize(w, h, false); S.setGround(1, 1, 0, 'none'); S.models.clear(); const m = build(parts); S.models.add(m); const hero = S.lad.root || S.lad.group || S.lad; if (lad && hero.isObject3D) { hero.position.set(...lad); hero.rotation.y = lad[3] ?? 0.5; S.models.add(hero); }
+  const c = new THREE.Vector3(...at); S.look(az, el, dist, c); S.aimSun(az, Math.min(30, dist * 0.45), c); S.R.setScissorTest(false); S.R.clear(); S.draw(0, 0, w, h, pixel); return c && document.getElementById('c').toDataURL('image/jpeg', 0.93); };
+window.debug = { THREE, S, build, boundsOf, VIEWS, inside, read }; // for one-off checks from a script
 window.ready = true;
 </script>

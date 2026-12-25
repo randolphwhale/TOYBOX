@@ -101,7 +101,7 @@ vec3 tbBall(vec3 p, float m, float k){
 //         piece's own frame) is a plain cut through whatever layer lies at its height: that layer's colour from `layers` (the painting
 //         without its streaks, read at uv.y; null = one colour) and `grain`, a painting with no direction. It takes over round the edge.
 //         paint: { key, glsl, uniforms }: a style's own marks. glsl declares vec3 tbPaint(vec3 p, vec3 n, vec3 colour), called on the painted colour before
-//         it is recoloured. p = the place and n = the normal in the piece's own frame, p in metres. tbN(vec3) is noise, 0..1. Works on every surface.
+//         it is recoloured. p = the place and n = the normal in the piece's own frame, p in metres. tbN(vec3) is noise, 0..1. TB_TRI is defined on ground that turns corners (tri). Works on every surface.
 //         finish: { key, glsl, uniforms }: vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 colour, float facing), called on the lit result. facing = 1 looking straight at it.
 //         flat: every triangle one even shade, for cut faces.
 //         blades: no map; for small upright pieces whose normal is the ground's normal: the same broad tint as the ground under them.
@@ -136,7 +136,7 @@ vec4 tbTile(vec2 uv, float k){ vec2 b = ${rotate ? 'mat2(0.8, -0.6, 0.6, 0.8) * 
 #endif
 `;
     // the tile function needs the map uniform, so it goes in after the map chunk
-    sh.fragmentShader = '#define TB_SUN_VIS\nfloat tbSunVis = 1.0; float tbStrand = 0.5;\n' + (sheen ? `#define TB_SHEEN ${(+sheen).toFixed(3)}\n` : '') + (ink ? 'varying vec2 vTbI;\n' + ink.glsl : '') + (ball ? 'varying vec3 vTbL;\n' : tri ? 'varying vec3 vTbL; varying vec3 vTbN;\n' : '') + (own ? `varying vec3 vTbO; ${cut ? '' : 'varying vec3 vTbP; varying float vTbUp;'}\n` : '') + (cut ? `varying vec3 vTbP; varying float vTbUp; float tbFlat = 0.0; uniform sampler2D tbGrain;\n${cut.layers ? '#define TB_LAYERS\nuniform sampler2D tbLayers;\n' : ''}` : '') + (shift ? RECOLOUR : '') + NOISE + (paint ? paint.glsl + '\n' : '') + (finish ? finish.glsl + '\n' : '') + sh.fragmentShader
+    sh.fragmentShader = '#define TB_SUN_VIS\nfloat tbSunVis = 1.0; float tbStrand = 0.5;\n' + (tri ? '#define TB_TRI\n' : '') + (sheen ? `#define TB_SHEEN ${(+sheen).toFixed(3)}\n` : '') + (ink ? 'varying vec2 vTbI;\n' + ink.glsl : '') + (ball ? 'varying vec3 vTbL;\n' : tri ? 'varying vec3 vTbL; varying vec3 vTbN;\n' : '') + (own ? `varying vec3 vTbO; ${cut ? '' : 'varying vec3 vTbP; varying float vTbUp;'}\n` : '') + (cut ? `varying vec3 vTbP; varying float vTbUp; float tbFlat = 0.0; uniform sampler2D tbGrain;\n${cut.layers ? '#define TB_LAYERS\nuniform sampler2D tbLayers;\n' : ''}` : '') + (shift ? RECOLOUR : '') + NOISE + (paint ? paint.glsl + '\n' : '') + (finish ? finish.glsl + '\n' : '') + sh.fragmentShader
       .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + (ball ? '#ifdef USE_MAP' + BALL + '#endif\n' : tile))
       .replace('#include <map_fragment>', `
       float tbMix = smoothstep(0.46, 0.54, tbN(vTbW * vec3(0.21, 0.13, 0.21) + 7.0));${sampleTile}
