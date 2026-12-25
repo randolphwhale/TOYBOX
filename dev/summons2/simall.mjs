@@ -1,0 +1,14 @@
+// The same check on every processor at once: node dev/summons2/simall.mjs [battles] [sim.mjs arguments ...]
+import { spawn } from 'node:child_process'; import { cpus, tmpdir } from 'node:os'; import { readFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+const [N = 200, ...rest] = process.argv.slice(2), P = cpus().length, per = Math.ceil(N / P), sim = fileURLToPath(new URL('./sim.mjs', import.meta.url)), tag = process.pid;
+const parts = await Promise.all([...Array(P)].map((_, i) => new Promise((ok, no) => { const f = `${tmpdir()}/sm-${tag}-${i}.json`; spawn(process.execPath, [sim, per, ...(rest.length ? rest : ['speed'])], { env: { ...process.env, FROM: i * per, JSON_OUT: f }, stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error('sim ' + c)) : ok(JSON.parse(readFileSync(f))))); })));
+const S = {}, M = {}, T = {}, C = {}, bad = {}; let n = 0;
+for (const p of parts) { n += p.N; for (const k in p.stat) { S[k] ||= { n: 0, w: 0 }; S[k].n += p.stat[k].n; S[k].w += p.stat[k].w; } for (const k in p.cardStat) { C[k] ||= { n: 0, w: 0 }; C[k].n += p.cardStat[k].n; C[k].w += p.cardStat[k].w; } for (const k in p.bad) bad[k] = (bad[k] || 0) + p.bad[k]; for (const k in p.mvs) M[k] = (M[k] || 0) + p.mvs[k]; for (const k in p.T) T[k] = Array.isArray(p.T[k]) ? [...(T[k] || []), ...p.T[k]] : (T[k] || 0) + p.T[k]; }
+const avg = (l) => l.reduce((a, b) => a + b, 0) / l.length, q = (l, p) => l.slice().sort((a, b) => a - b)[Math.floor(l.length * p)], pc = (a, b) => (100 * a / b).toFixed(0) + '%', tt = T.turns.reduce((a, b) => a + b, 0);
+console.log(`${n} battles: ${rest.join(' ')}\nrounds ${avg(T.rounds).toFixed(1)} (${q(T.rounds, .1)}-${q(T.rounds, .9)}), turns ${avg(T.turns).toFixed(0)}, decided ${T.dec}, storm rounds ${(T.storm / n).toFixed(2)} | first side wins ${pc(T.first, T.dec)}, first KO wins ${pc(T.lead, T.leadN)}, winner has 1-2 left ${pc(T.close, T.dec)}, first level wins ${pc(T.levelWin, T.dec)}`);
+console.log(`per battle: bursts ${(T.burst / n).toFixed(1)}, bumps ${(T.bump / n).toFixed(1)}, builds ${(T.build / n).toFixed(1)}, items ${(T.item / n).toFixed(1)}; cowers ${pc(T.cower, tt)}; actions per turn ${(T.acts / tt).toFixed(1)}; ${(T.ms / tt).toFixed(0)} ms per turn`);
+console.log(Object.keys(S).map((i) => `${i} ${pc(S[i].w, S[i].n)}`).join('  '));
+if (process.env.MOVES) for (const i in S) console.log(i.padEnd(10), Object.entries(M).filter(([k]) => k.startsWith(i + ':')).sort((a, b) => b[1] - a[1]).map(([k, v]) => k.split(':')[1] + ' ' + v).join(', '));
+
+console.log('cards and gear:', Object.keys(C).sort((a, b) => C[b].w / C[b].n - C[a].w / C[a].n).map((i) => `${i} ${pc(C[i].w, C[i].n)}`).join('  '));
+console.log('events per battle:', Object.keys(M).filter((k) => k.startsWith('ev:')).map((k) => `${k.slice(3)} ${(M[k] / n).toFixed(2)}`).join('  '), 'refused', JSON.stringify(bad));
