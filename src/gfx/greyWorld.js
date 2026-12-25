@@ -38,7 +38,7 @@ export class GreyWorld {
     try {
       r.autoClear = false; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; r.render(this.scene, this.cam);
       const add = (o) => { on.push(o, o.layers.mask); o.layers.enable(LAYER); };
-      for (const l of this.lights) add(l); for (const o of keep) o.traverseVisible((m) => { if (m.isMesh || m.isLine || m.isPoints || m.isSprite) add(m); }); // his lights are the world's lights
+      for (const l of this.lights) add(l); for (const o of keep) o.traverseVisible((m) => { if (m.layers.mask && (m.isMesh || m.isLine || m.isPoints || m.isSprite)) add(m); }); // his lights are the world's lights
       scene.background = null; scene.matrixWorldAutoUpdate = false; camera.layers.set(LAYER); r.render(scene, camera);
     } finally {
       for (let i = 0; i < on.length; i += 2) on[i].layers.mask = on[i + 1];
