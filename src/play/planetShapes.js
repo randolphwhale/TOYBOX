@@ -133,3 +133,52 @@ export function columnOf(s,x,z){
  const edge=(a,b)=>{for(let i=0;i<22;i++){const m=(a+b)/2;v.y=m;if(shapeGap(s,v)<=0)a=m;else b=m}return a};
  return [edge(mid,h+1e-4)/h,s.foot?0:Math.max(0,edge(mid,-1e-4)/h)];
 }
+
+// The true surface where a straight line meets it. A collider made of flat faces or of heights on a grid is a few millimetres off,
+// and worse, it leans by several degrees from one face to the next: a kart, which lies as the ground does, then turned in clicks.
+// So the faces only say about where the line meets the piece, and this moves that point onto the curve the pull is made from.
+// Where the line only grazes the surface there is no telling: there the faces stay as they are, with a smooth change in between.
+// dip(shape): the radius toward d, for a piece whose skin is not everywhere as far from its inner shape as its pull says.
+const GRAZE=.12,CLEAR=.3; // how squarely a line has to meet the surface, as a cosine
+export function onSkin(s,dip=null){
+ const at=new V(),c=new V(),n=new V();
+ const off=()=>{s.core(at,c);n.copy(at).sub(c);const l=n.length();if(l<1e-6)return NaN;n.multiplyScalar(1/l);return l-(dip?dip(n):s.rad(at,c))};
+ // The point is p + v t (metres). most: how far from the faces the skin can be. -> the better t
+ return (px,py,pz,vx,vy,vz,t,most)=>{
+  const len=Math.hypot(vx,vy,vz);if(!(len>1e-9)||!Number.isFinite(t))return t;
+  let to=t,square=1;
+  for(let i=0;i<4;i++){
+   at.set(px+vx*to,py+vy*to,pz+vz*to);if(s.clip&&s.clip(at)>-.02)return t;
+   const gap=off(),along=(n.x*vx+n.y*vy+n.z*vz)/len;if(!(Math.abs(along)>GRAZE))return t;
+   square=Math.min(square,Math.abs(along));const by=gap/along/len;to-=by;
+   if(!(Math.abs(to-t)*len<most))return t;
+   if(Math.abs(by)*len<1e-5)break;
+  }
+  return t+(to-t)*smooth((square-GRAZE)/(CLEAR-GRAZE));
+ };
+}
+
+// Where any straight line goes into the solid and comes out of it, on the true surface: for a piece that lies on its side under a
+// turned gravity. Every step along the line is as long as the way to the surface, so none is stepped over.
+// -> (p, v, out): fills out with [in, out, in, out, ...] as parts of v, in order, and returns how many stretches there are.
+export function throughShape(s){
+ const at=new V(),mid=new V(0,s.size[1]/2,0),R=Math.hypot(...s.size)/2+.1,sure=s.kind==='acorn'?.7:1; // (an acorn's radius varies: no telling exactly how far)
+ const cut=s.foot?v=>Math.max(shapeGap(s,v),-v.y):v=>shapeGap(s,v);
+ return (px,py,pz,vx,vy,vz,out)=>{
+  const len=Math.hypot(vx,vy,vz);if(!(len>1e-9))return 0;const x=vx/len,y=vy/len,z=vz/len;
+  const b=(px-mid.x)*x+(py-mid.y)*y+(pz-mid.z)*z,c=(px-mid.x)**2+(py-mid.y)**2+(pz-mid.z)**2-R*R,h=b*b-c;if(h<=0)return 0;
+  const end=-b+Math.sqrt(h),gap=t=>cut(at.set(px+x*t,py+y*t,pz+z*t));let t=-b-Math.sqrt(h),n=0,inside=false;
+  for(let i=0;i<400&&t<end;i++){
+   const g=gap(t);
+   if(inside?g>=0:g<=0){inside=!inside;if(inside)out[n*2]=t/len;else out[n++*2+1]=t/len;t+=.002;continue}
+   const go=Math.abs(g)*sure;
+   if(go<.002){ // at the surface: over it if the line goes on through, along it if it only touches
+    if(gap(t+.002)<0===inside){t+=.002;continue}
+    let a=t,b=t+.002;for(let k=0;k<12;k++){const m=(a+b)/2;if(gap(m)<0===inside)a=m;else b=m}
+    inside=!inside;if(inside)out[n*2]=a/len;else out[n++*2+1]=a/len;t=b;continue;
+   }
+   t+=go;
+  }
+  if(inside)out[n++*2+1]=t/len;return n;
+ };
+}

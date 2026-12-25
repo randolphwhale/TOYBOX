@@ -6,7 +6,8 @@ import {cyl,surface} from '../collision/shapes.js';
 import {cylChain} from '../gfx/curvekit.js';
 import {sweptStrip} from '../collision/sweptSection.js';
 import {canBePlanet,planetOf,planetSize} from '../play/surfaceMoon.js';
-import {columnOf} from '../play/planetShapes.js';
+import {columnOf,onSkin,shapeGap,throughShape} from '../play/planetShapes.js';
+import {Vector3 as V} from 'three';
 import {planetSkin} from '../gfx/planetMesh.js';
 
 // Whole blocks with one plain box for a hitbox
@@ -18,6 +19,8 @@ const own=new Set(['surfaceMoon','moonLink','rounding']);
 // Where a planet's usual settings differ from the older block moons
 const usual={reach:10,falloff:.2,enemies:true};
 
+// At least how far a point is from the surface (metres). An acorn's radius varies, and the slices stand out a little from their curve
+const gapOf=shape=>{const at=new V();return (x,y,z)=>shapeGap(shape,at.set(x,y,z))*(shape.kind==='acorn'?.7:1)-.05};
 // A bent strip (play/bends.js) in short closed slices, because it can lie above or beside itself
 // bare: the face without grass on ordinary land, as {side, in}: it is drawn that much deeper, tucked under the grass lips
 function bentColliders(shape,k,flags,bare){
@@ -30,7 +33,13 @@ function bentColliders(shape,k,flags,bare){
  for(const g of strip.segs){const a=Math.max(strip.from,g.s0),b=Math.min(strip.to,g.s0+g.len),n=g.R?Math.ceil(Math.abs(g.sweep)/.13):1;for(let i=0;i<n;i++)rings.push(ring(a+(b-a)*i/n))}
  rings.push(ring(strip.to));
  if(open)for(const [on,rr] of cap)rings.push(ring(strip.to,on,rr));
- sweptStrip(out,rings,flags);
+ // Whoever stands on it stands on the curve itself, not on the flat slices. Its bare face lies a little deeper, as in ring() above
+ const up=new V(),dip=bare&&(n=>{
+  const c=n.dot(strip.up(up)),o=Math.sqrt(Math.max(0,1-c*c));if(c*bare.side<=0)return r;
+  let b=Math.abs(c);for(let i=0;i<5;i++)b=Math.cos(Math.atan2(o/r,Math.abs(c)/(r-bare.in*b)));
+  return Math.hypot(b*(r-bare.in*b),Math.sqrt(1-b*b)*r);
+ });
+ sweptStrip(out,rings,flags,{k,most:.05+r*.15,meet:onSkin(shape,dip),gap:gapOf(shape)});
  return out;
 }
 
@@ -38,11 +47,13 @@ function bentColliders(shape,k,flags,bare){
 // Written for a piece whose own scale is k, because the scale is applied again when they are placed.
 export function planetColliders(shape,k=[1,1,1],flags={},bare=null){
  if(shape.strip)return bentColliders(shape,k,flags,bare);
- const [w,h,d]=shape.size;
+ const [w,h,d]=shape.size,through=throughShape(shape),along=(ox,oy,oz,dx,dy,dz,out)=>through(ox*w/2,oy*h,oz*d/2,dx*w/2,dy*h,dz*d/2,out);
  if(shape.kind==='donut'){
   const r=shape.r,R=shape.ring,rise=(x,z)=>Math.sqrt(Math.max(0,r*r-(Math.hypot(x,z)-R)**2)),n=Math.max(20,Math.round(Math.PI*2*R/(r*.6)));
   const ring=Array.from({length:n},(_,i)=>[Math.cos(i/n*Math.PI*2)*R,Math.sin(i/n*Math.PI*2)*R]);
-  return cylChain(ring,r,{h,top:(x,z)=>r+rise(x,z),bottom:(x,z)=>r-rise(x,z),flags}).map(c=>({...c,offset:c.offset.map((v,i)=>v/k[i]),radius:c.radius/Math.max(k[0],k[2]),h:h/k[1]}));
+  // Standing on its side the ring is met as one piece, and not link by link
+  const flat=(u,v)=>rise(u*w/2,v*d/2)/h,whole=surface(w/k[0],h/k[1],d/k[2],(u,v)=>r/h+flat(u,v),[0,0,0],flags,(u,v)=>r/h-flat(u,v));whole.along=along;whole.gap=gapOf(shape);
+  return cylChain(ring,r,{h,top:(x,z)=>r+rise(x,z),bottom:(x,z)=>r-rise(x,z),flags}).map(c=>({...c,offset:c.offset.map((v,i)=>v/k[i]),radius:c.radius/Math.max(k[0],k[2]),h:h/k[1],whole}));
  }
  // Heights on a grid that is finer toward the edges, where the surface drops away
  const round=shape.kind==='acorn'||shape.kind==='cone',n=48,cache=new Map();
@@ -52,13 +63,14 @@ export function planetColliders(shape,k=[1,1,1],flags={},bare=null){
   if(c===undefined)cache.set(key,c=columnOf(shape,at(i)*w/2*.99999,round?0:at(j)*d/2*.99999)||(shape.foot?[0,0]:[.5,.5]));
   return c;
  };
- const height=m=>(u,v)=>{
+ const meet=onSkin(shape),exact=m=>{const near=heights(m);return (u,v)=>{const y=near(u,v);return y>0&&y<1?meet(u*w/2,0,v*d/2,0,h,0,y,.12):y}};
+ const heights=m=>(u,v)=>{
   const a=spot(round?Math.hypot(u,v):u),b=round?0:spot(v),i=Math.min(n-1,Math.floor(a)),j=Math.min(n-1,Math.floor(b)),s=a-i,t=b-j;
   const near=grid(i,j)[m]*(1-s)+grid(i+1,j)[m]*s;
   return round||t<1e-9?near:near*(1-t)+(grid(i,j+1)[m]*(1-s)+grid(i+1,j+1)[m]*s)*t;
  };
  const c=round?cyl(w/2/Math.max(k[0],k[2]),h/k[1],[0,0,0],flags):surface(w/k[0],h/k[1],d/k[2],null,[0,0,0],flags);
- c.top=height(0);c.bottom=height(1);return [c];
+ c.top=exact(0);c.bottom=exact(1);c.along=along;c.gap=gapOf(shape);return [c];
 }
 export function planetOptions(d,more){
  if(blocks.has(d.id))d.planetKind='block';

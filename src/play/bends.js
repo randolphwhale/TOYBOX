@@ -30,15 +30,27 @@ function nearestOn(g,x,y){
 function strip(kind,size,r,path,half,{drift=0,lean=0,closed=false,foot=false,cut=0,hold=0}={}){
  const segs=path.filter(g=>g.len>1e-6);let long=0;for(const g of segs){g.s0=long;long+=g.len;g.k=g.R?drift*(1-r/g.R):drift} // (Lad runs round the inside of a loop, which is shorter)
  let aside=0;for(const g of segs){g.z0=aside;aside+=g.k*g.len}
+ let last=segs[0],lastAt=0; // where core() found its last answer
  const cos=Math.cos(lean),sin=Math.sin(lean),q={},side=(g,s)=>g.z0+g.k*s-aside/2,v=new V();
  const inside=(p,o)=>o.set(p.x*cos-p.z*sin,p.y,p.x*sin+p.z*cos),outside=(p,o)=>o.set(p.x*cos+p.z*sin,p.y,-p.x*sin+p.z*cos);
  const far=(g,s,z)=>{spot(g,s,q);return (v.x-q.x)**2+(v.y-q.y)**2+Math.max(0,Math.abs(z-side(g,s))-half)**2};
+ // The same, straight to it by the slope of the distance, for a point near the lane. null when that is not sure to find the nearest
+ function along(g,s,z){
+  if(g.R){const ro=Math.hypot(v.x-g.cx,v.y-g.cy);if(ro<g.R*.6||ro>g.R*1.6||Math.abs(z-side(g,s))-half>g.R*.3)return null}
+  for(let i=0;i<8;i++){
+   spot(g,s,q);const dz=z-side(g,s),over=Math.max(0,Math.abs(dz)-half),x=q.x-v.x,y=q.y-v.y;
+   const slope=x*q.tx+y*q.ty-Math.sign(dz)*g.k*over,bend=(g.R?1-(x*(q.x-g.cx)+y*(q.y-g.cy))/(g.R*g.R):1)+(over>0?g.k*g.k:0);if(!(bend>.2))return null;
+   const to=clamp(s-slope/bend,0,g.len),by=Math.abs(to-s);s=to;if(by<1e-8)return s;
+  }
+  return s;
+ }
  function core(p,out=new V()){
   inside(p,v);let best=Infinity,seg=segs[0],at=0;
   for(const g of segs){
    let s=nearestOn(g,v.x,v.y),d=far(g,s,v.z);
-   if(drift&&Math.abs(v.z-side(g,s))>half){
+   if(drift&&Math.abs(v.z-side(g,s))>half&&(v.x-q.x)**2+(v.y-q.y)**2<best){ // (q: its nearest point as seen from the side. No other is nearer)
     // Past the edge of a lane that drifts, a little further along can be nearer
+    const quick=along(g,s,v.z);if(quick!==null){const e=far(g,quick,v.z);if(e<d){d=e;s=quick}if(d<best){best=d;seg=g;at=s}continue}
     const n=g.R?10:1;let lo=0,hi=g.len;
     if(n>1){let k=0,m=Infinity;for(let i=0;i<=n;i++){const e=far(g,g.len*i/n,v.z);if(e<m){m=e;k=i}}lo=g.len*Math.max(0,k-1)/n;hi=g.len*Math.min(n,k+1)/n}
     for(let i=0;i<34;i++){const a=lo+(hi-lo)*.382,b=lo+(hi-lo)*.618;if(far(g,a,v.z)<far(g,b,v.z))hi=b;else lo=a}
@@ -46,7 +58,7 @@ function strip(kind,size,r,path,half,{drift=0,lean=0,closed=false,foot=false,cut
    }
    if(d<best){best=d;seg=g;at=s}
   }
-  spot(seg,at,q);const z=side(seg,at);
+  spot(seg,at,q);last=seg;lastAt=at;const z=side(seg,at);
   return outside(v.set(q.x,q.y,clamp(v.z,z-half,z+half)),out);
  }
  // The middle sheet at s metres along and z metres across: the point, the way along the curve (t, without the drift), the way
@@ -59,7 +71,9 @@ function strip(kind,size,r,path,half,{drift=0,lean=0,closed=false,foot=false,cut
   return {p:turn(m.x,m.y,side(g,s-g.s0)+z),t:turn(m.tx,m.ty,0),n:turn(-m.ty,m.tx,0),o:turn(-m.tx*g.k/wide,-m.ty*g.k/wide,1/wide)};
  }
  // past(v): metres past the ends, where the pull stops. holds(v): inside a ring, where the pull reaches all the way across
- return {kind,size,r,rad:()=>r,core,strip:{from:spare,to:long-spare,half,closed,at,segs,flat:foot||!!cut},
+ return {kind,size,r,rad:()=>r,core,strip:{from:spare,to:long-spare,half,closed,at,segs,flat:foot||!!cut,
+  // the way up from the middle sheet at the last point that core() gave
+  up:out=>{spot(last,lastAt,q);return outside(new V(-q.ty,q.tx,0),out)}},
   clip:foot?p=>-p.y:cut?p=>Math.abs(p.x)-cut:null,past:cut?p=>Math.abs(p.x)-cut:null,
   hold,holds:hold?p=>(inside(p,v),Math.hypot(v.x,v.y-size[1]/2)<hold&&Math.abs(p.z)<size[2]/2):null};
 }

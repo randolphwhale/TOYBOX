@@ -148,9 +148,14 @@ class Space{
   };
   const leaning=1-2*(q.x*q.x+q.z*q.z)<.999;
   const eye=center.clone().applyQuaternion(inv).y+.8; // about his middle: between the floor and what is overhead
+  const strips=new Set();
   const twice=c=>{ // the same collider under two names
-   if(!leaning||!c.enabled||!c.flags.solid||c.owner?._surface||c.owner?._roundBody||!isHollow(c._tb?c._tbase.desc:c.desc))return [c];
-   let pair=this.halves.get(c);if(!pair)this.halves.set(c,pair=[-1,1].map(layer=>Object.create(c,{layer:{value:layer},whole:{value:c}})));return pair;
+   if(!leaning||!c.enabled||!c.flags.solid||c.owner?._surface||c.owner?._roundBody||!c.desc.whole&&!isHollow(c._tb?c._tbase.desc:c.desc))return [c];
+   // A closed strip is made of several stretches (a floor and a roof). On its side it is met as one, whichever of them is near
+   const desc=c.desc.whole,key=desc&&c.owner?c.owner:c;if(key!==c&&strips.has(key))return [];
+   let pair=this.halves.get(key);if(pair&&desc&&pair[0].desc!==desc)pair=null;
+   if(!pair)this.halves.set(key,pair=[-1,1].map(layer=>Object.create(c,{layer:{value:layer},whole:{value:c},...key!==c&&{desc:{value:desc},minY:{value:-Infinity},maxY:{value:Infinity}}})));
+   if(key!==c)strips.add(key);return pair;
   };
   for(const whole of near)for(const c of twice(whole)){
    if(c.removed||!c.enabled||c.minY>center.y+r||c.maxY<center.y-r)continue;

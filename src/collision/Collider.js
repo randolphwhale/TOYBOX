@@ -218,9 +218,9 @@ export class Collider {
   }
   // [bottom, top] (world y) of the tilted shape on the column at local footprint (lx, lz); cached for the last column asked
   _tCol(lx, lz) {
-    const C = this._tc || (this._tc = [NaN, NaN, -1, 0, 0]);
+    const C = this._tc || (this._tc = [NaN, NaN, -1, 0, 0, 0]);
     if (C[0] === lx && C[1] === lz && C[2] === this._tN) return C;
-    C[0] = lx; C[1] = lz; C[2] = this._tN;
+    C[0] = lx; C[1] = lz; C[2] = this._tN; C[5] = 0;
     if (this._tbase.desc.along && this._alongCol(C, this._tmx + lx, this._tmz + lz)) return C;
     if (this.layer) return this._layerCol(C, this._tmx + lx, this._tmz + lz);
     const Q = this._tq, B = this._tbase, X = this._tmx + lx, Z = this._tmz + lz, Y0 = this._tY0, Y1 = this._tY1, L = Y1 - Y0;
@@ -242,14 +242,19 @@ export class Collider {
   _alongCol(C, X, Z) {
     const Q = this._tq, B = this._tbase, iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
     const at = this.layer ? this._ly - this._tpy : 0, a = qrot(iq, X, at, Z, _ta), e = qrot(iq, 0, 1, 0, _td);
-    const n = B.desc.along((a[0] - B.cx) / B.hx, (a[1] - B.y0) / B.h, (a[2] - B.cz) / B.hz, e[0] / B.hx, e[1] / B.h, e[2] / B.hz, _along);
+    const ox = (a[0] - B.cx) / B.hx, oy = (a[1] - B.y0) / B.h, oz = (a[2] - B.cz) / B.hz, dx = e[0] / B.hx, dy = e[1] / B.h, dz = e[2] / B.hz, exact = B.desc.exact;
+    const n = B.desc.along(ox, oy, oz, dx, dy, dz, _along);
     if (n < 0) return null; C[3] = 1e9; C[4] = -1e9; if (!n) return C;
     let i = 0, j = n - 1;
     if (this.layer) { // stretches come lowest first: `under` = the last one that starts at or below the height asked about
       let under = n - 1; while (under >= 0 && _along[under * 2] > 0) under--;
       i = j = this.layer < 0 ? under : under + 1; if (i < 0 || i >= n) return C;
     }
-    C[3] = this._tpy + at + _along[i * 2]; C[4] = this._tpy + at + _along[j * 2 + 1]; return C;
+    C[3] = this._tpy + at + _along[i * 2]; C[4] = this._tpy + at + _along[j * 2 + 1];
+    if (exact) { // each end is moved onto the curve once somebody asks for it (_tTop, _tBot)
+      const E = this._ends || (this._ends = []); E[0] = ox; E[1] = oy; E[2] = oz; E[3] = dx; E[4] = dy; E[5] = dz; E[6] = this._tpy + at; C[5] = 3;
+    }
+    return C;
   }
   _layerCol(C, X, Z) {
     // Down the column is a straight line through the untilted shape, which is a height field there: sample how far each point lies in it
@@ -287,8 +292,9 @@ export class Collider {
     if (!this.tiltBase || !this.topFn && !this.bottomFn) return false;
     const r = reachOf(this.desc, lx / this.hx, lz / this.hz), f = (y - this.y0) / this.h; return f > r[0] || f < r[1];
   }
-  _tTop(lx, lz) { return this._tCol(lx, lz)[4]; }
-  _tBot(lx, lz) { return this._tCol(lx, lz)[3]; }
+  _tTop(lx, lz) { const C = this._tCol(lx, lz); return C[5] & 1 ? this._tEnd(C, 4, 1) : C[4]; }
+  _tBot(lx, lz) { const C = this._tCol(lx, lz); return C[5] & 2 ? this._tEnd(C, 3, 2) : C[3]; }
+  _tEnd(C, i, bit) { const E = this._ends; C[5] &= ~bit; return C[i] = E[6] + this._tbase.desc.exact(E[0], E[1], E[2], E[3], E[4], E[5], C[i] - E[6]); }
   // p2_moving: is the collider's material moving this substep (World._syncColliders: linear / yaw velocity, or a tilt change)
   get moving() { return this.vel.lengthSq() > 0.01 || this.angVel !== 0 || !!this._prev; }
   // displacement of the collider's material at world point (x,y,z) over the last substep (World._syncColliders records the
@@ -467,7 +473,9 @@ export class Collider {
   // samples for height fields. Round shapes (sphere / capsule) use the exact distance from the cylinder axis.
   cylOverlap(x, z, r, lo, hi) {
     if (x + r < this.minX || x - r > this.maxX || z + r < this.minZ || z - r > this.maxZ || this.maxY <= lo || this.minY >= hi) return false;
-    const l = this.toLocal(x, z, _l3); const lx = l[0], lz = l[1]; const d = this.closestLocal(lx, lz, _q3);
+    const l = this.toLocal(x, z, _l3); const lx = l[0], lz = l[1];
+    if (this._tb && hi > lo && this._clearOf(lx, lz, (lo + hi) / 2, Math.hypot(r, (hi - lo) / 2))) return false;
+    const d = this.closestLocal(lx, lz, _q3);
     // Radius zero is a vertical segment query (body axis), with no disc samples.
     if (r === 0) return d <= 1e-9 && Math.min(hi, this.topLocal(lx, lz)) > Math.max(lo, this.bottomLocal(lx, lz));
     if (d >= r) return false;
@@ -475,6 +483,13 @@ export class Collider {
     const top = this.topLocal(_q3[0], _q3[1]), bot = this.bottomLocal(_q3[0], _q3[1]);
     if (bot < hi && top > lo && top > bot) return true;
     return this.isField && this.fieldDiscHit(lx, lz, r, lo, hi);
+  }
+  // Tilted, and well clear of it: a piece made from a curve can tell at once how far off it is (desc.gap, metres), without a look at
+  // every column. The camera asks this about dozens of places in every picture.
+  _clearOf(lx, lz, y, r) {
+    const gap = this._tbase.desc.gap; if (!gap) return false;
+    const Q = this._tq, iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
+    const a = qrot(iq, this._tmx + lx, y - this._tpy, this._tmz + lz, _ta); return gap(a[0], a[1], a[2]) > r;
   }
   contains(x, z) { const l = this.toLocal(x, z, _l); return this.closestLocal(l[0], l[1], _q) <= 1e-9; }
   // 3D point inside the shape (footprint, between bottom and top)
