@@ -34,7 +34,7 @@ class RideBall extends Vehicle {
     super(part, ctx, { seat: [0, FLOOR, 0], radius: 1.15, height: 2 * R, step: 0.35, usesJump: true });
     this.max = num(part, 'speed', 11); this.acceleration = clamp(num(part, 'acceleration', 15), 4, 40); this.jump = clamp(num(part, 'jumpHeight', 1.8), 0, 6);
     this.downhill = bool(part, 'downhill', true); this.protectsPlayer = bool(part, 'protects', true); this.riderPose = 'run'; this.exitHop = 6; this.rideBoxes = BOXES; this.noGarage = true; this.bubbleY = 2 * R + 0.35;
-    this.axle = this.yaw; this.turned = 0; this.sq = 0; this.sv = 0; this.lift = 0; this.rise = 0; this.enter = null; this.doorL = this.doorR = 0; this.shut = 0; this.airT = 0; this._spd = 0; this.hitCd = 0; this.tone = 0; this.splashT = 0; this.bumped = new Map();
+    this.axle = this.yaw; this.turned = 0; this.sq = 0; this.sv = 0; this.lift = 0; this.rise = 0; this.enter = null; this.back = 0; this.dt = 0; this.doorL = this.doorR = 0; this.shut = 0; this.airT = 0; this._spd = 0; this.hitCd = 0; this.tone = 0; this.splashT = 0; this.bumped = new Map();
     const at = (n) => this.object3D.getObjectByName(n); this.J = { squash: at('squash'), roll: at('roll'), doorL: at('doorL'), doorR: at('doorR') };
   }
   get riderAir() { return !!this.enter && this.enter.t < IN - 0.06 || this.airT > 0.09; }
@@ -58,6 +58,8 @@ class RideBall extends Vehicle {
   onBounced({ pound }) { this.sv -= pound ? 5.5 : 3; return true; } // Lad landed on it from outside: it squashes and wobbles back
   seatRider() {
     if (!this.ridden) return; const p = this.player, e = this.enter; p.pos.set(this.pos.x, this.pos.y + FLOOR + Math.min(0.1, this.lift) + this.rise, this.pos.z);
+    this.back = damp(this.back, !e && p.loadout?.carry?.item ? 0.3 : 0, 0.08, this.dt); // with his arms full he runs further back, or the load would stick out through the glass
+    if (this.back > 0.001) { p.pos.x -= Math.sin(this.yaw) * this.back; p.pos.z -= Math.cos(this.yaw) * this.back; p.pos.y += R - Math.sqrt(R * R - this.back * this.back); }
     if (e) { // a curve from where he stood, by way of the open door
       const k = clamp((e.t - 0.06) / (IN - 0.12), 0, 1), q = 1 - k, top = Math.max(e.y, 0.35) + 0.45;
       p.pos.set(this.pos.x + q * q * e.x + 2 * q * k * e.dx * 1.15, this.pos.y + q * q * e.y + 2 * q * k * top + k * k * FLOOR, this.pos.z + q * q * e.z + 2 * q * k * e.dz * 1.15);
@@ -73,7 +75,7 @@ class RideBall extends Vehicle {
   }
   water() { try { const w = this.ctx.world?.waterAt?.(_c.set(this.pos.x, this.pos.y + 0.2, this.pos.z)); return w && Number.isFinite(w.surfaceY) ? w : null; } catch (e) { return null; } }
   step(dt) {
-    const b = this.body, v = b.vel, e = this.enter, inp = e ? null : this.input(), w = this.wish(inp), mag = w.length(), g = b.grounded, n = g ? b.groundNormal : null, flags = g ? b.groundCollider?.flags : null, wet = this.water(), deep = wet ? wet.surfaceY - this.pos.y : 0;
+    this.dt = dt; const b = this.body, v = b.vel, e = this.enter, inp = e ? null : this.input(), w = this.wish(inp), mag = w.length(), g = b.grounded, n = g ? b.groundNormal : null, flags = g ? b.groundCollider?.flags : null, wet = this.water(), deep = wet ? wet.surfaceY - this.pos.y : 0;
     if (e) { e.t += dt; if (e.t >= IN) { this.enter = null; this.shut = 0.12; this.sv -= 1.6; this.sfx('land', { pitch: 1.3, volume: 0.5 }); } }
     if (this.spd > this._spd + 0.5) { const s = Math.hypot(v.x, v.z), x = s > 0.5 ? v.x / s : Math.sin(this.yaw), z = s > 0.5 ? v.z / s : Math.cos(this.yaw); v.x = x * this.spd; v.z = z * this.spd; } // a speed pad
     // ---- rolling

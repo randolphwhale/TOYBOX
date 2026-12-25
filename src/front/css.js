@@ -17,7 +17,7 @@ const CSS = `
 @property --shown { syntax: '<number>'; inherits: false; initial-value: 1; } .tbf-dio { position: absolute; inset: 0; --shown: 1; transition: --shown 0.9s ease; } .tbf.live .tbf-dio { --shown: 0; } /* the hills behind the title until the live level is in are drawn: backdrop.js */
 .tbf-veil { position: absolute; inset: 0; pointer-events: none; }
 .tbf.overlay .tbf-veil { --hh: veil #2a2140 0.5; }
-body:has(.tbf.overlay:not(.tbf-hidden)) :is(.pause-card, .pause-pane) { visibility: hidden; } /* its hem showed behind the hints */
+body:has(.tbf.overlay:not(.tbf-hidden)) :is(.pause-card, .pause-pane, .tb-status, .tb-smallscreen) { visibility: hidden; } /* they showed behind the hints, or over the tabs */
 @keyframes tbfIn { from { transform: translateY(12u); } to { transform: none; } }
 @keyframes tbfLetter { 0% { transform: translateY(-90u); } 55% { transform: translateY(7u); } 78% { transform: translateY(-3u); } 100% { transform: none; } }
 @keyframes tbfHop { 0%, 86%, 100% { transform: none; } 92% { transform: translateY(-5u); } }

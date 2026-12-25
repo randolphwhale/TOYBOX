@@ -42,6 +42,7 @@ When a remade piece goes live: `db_write` op `set`, path `states/<gallery piece 
 
 ## Open faults
 
+- Villagers on the side or underside of a planet fall off (BUGS.md 105; with the gravity thread).
 - Rollabout: the door glass passes close to Lad's head for 2 to 3 frames when getting in or out.
 - `r3/base_bomb.js` still draws its own older fire (gallery only).
 - RPG `equip` may let one charm fill both charm slots (untested).
