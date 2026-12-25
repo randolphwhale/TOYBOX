@@ -1,5 +1,5 @@
 // tide scenery (no create): docks, ship pieces, islands, reef, wrecks, lighthouse, caves. Bleached wood + brass + coral.
-import { cylVolume, ellipsoid, box, cyl, surface, oneWay, hill, climbVolume } from '../../collision/shapes.js';
+import { cylVolume, ellipsoid, box, cyl, surface, oneWay, hill, climbVolume, netWeave } from '../../collision/shapes.js';
 import { T, C, plankDeck, rope, ropeCoil, barrel, keg, cannonOnCarriage, anchor, coralBranch, kelpStrand, palmTree, rockLump, goldHeap, chestMesh, shellFan, ball, cylC } from './models.js';
 
 const sc = (id, label, description, size, buildMesh, colliders, extra = {}) => ({
@@ -102,7 +102,7 @@ export const treasurePile = sc('tide_treasure_pile', 'Treasure Pile', 'Heap of g
 export const netWall = sc('tide_rope_net_wall', 'Rope Net Wall', 'Taut rigging net between posts', [4, 4, 0.4],
   (part, kit) => { const g = kit.group(); for (const x of [-1.9, 1.9]) { const p = kit.cyl(0.12, 0.14, 4, C.darkwood, 8); p.position.x = x; g.add(p); }
     for (let i = 0; i < 7; i++) { const h = rope(kit, 3.8, 0.035); h.rotation.z = Math.PI / 2; h.position.set(1.9, 0.4 + i * 0.55, 0); g.add(h); } for (let i = 0; i < 7; i++) { const v = rope(kit, 3.6, 0.035); v.position.set(-1.5 + i * 0.5, 0.3, 0); g.add(v); } return g; },
-  () => [cyl(0.14, 4, [-1.9, 0, 0]), cyl(0.14, 4, [1.9, 0, 0]), climbVolume('net', 3.8, 3.6, 0.5, [0, 0.2, 0])], { tags: ['wall', 'fence', 'rope', 'net', 'climb'] });
+  () => [cyl(0.14, 4, [-1.9, 0, 0]), cyl(0.14, 4, [1.9, 0, 0]), climbVolume('net', 3.8, 3.6, 0.5, [0, 0.2, 0]), netWeave(3.8, 3.8, [0, 0.2, 0])], { tags: ['wall', 'fence', 'rope', 'net', 'climb'] });
 
 export const lighthouse = sc('tide_lighthouse', 'Lighthouse', 'Striped lighthouse with a glowing lamp; flat lantern deck on top', [3.2, 12, 3.2],
   (part, kit) => { const F = T(kit); const g = kit.group(); for (let i = 0; i < 5; i++) { const s = kit.cyl(1.4 - (i + 1) * 0.08, 1.5 - i * 0.08, 2, i % 2 ? F.m('coral') : C.foam, 16); s.position.y = i * 2; g.add(s); }

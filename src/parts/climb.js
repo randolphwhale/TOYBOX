@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Mech, num, bool, str, hurtPlayer, distToPlayer, getPlayer, toWorld, V3 } from './mech_util.js';
-import { box, cyl } from '../collision/shapes.js';
+import { box, cyl, netWeave } from '../collision/shapes.js';
 
 const DEG = Math.PI / 180;
 const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -109,10 +109,13 @@ const netProps = (style) => ({
   frame: { type: 'bool', label: 'Frame', default: true, tip: 'Posts and a top bar around the net' },
 });
 const netColliders = (part) => { const W = P(part, 'width', 3, 0.6, 32), H = P(part, 'height', 4, 0.6, 32); return [sBox('net', W, H, 1.0, [0, 0, 0], { standoff: 0.42 })]; };
+// a rope net is solid: Lad climbs it, stands on its top bar and never falls through it. Vines are foliage and stay open.
+const weaveCols = (W, H, frame, z = 0) => netWeave(W + (frame ? 0.3 : 0), H + (frame ? 0.2 : 0), [0, 0, z]);
+const ropeNetColliders = (part) => [...netColliders(part), weaveCols(P(part, 'width', 3, 0.6, 32), P(part, 'height', 4, 0.6, 32), bool(part, 'frame', true))];
 const climbNet = {
   id: 'climb_net', goesOn: ['floor', 'wall'], category: 'contraptions', label: 'Climbing Net', tags: ['climb', 'vertical'], tier: 0,
-  description: 'Climb in any direction. Jump off or leap sideways, hold Crouch to slide and use Let go to drop. Attack spins through an open net.',
-  size: [3, 4, 0.2], scaleMode: 'none', props: netProps('rope'), buildMesh: (part, kit) => netMesh(part, kit), colliders: netColliders,
+  description: 'Climb in any direction. Jump off or leap sideways, hold Crouch to slide and use Let go to drop. Attack spins round to the other side. Nobody falls or runs through it.',
+  size: [3, 4, 0.2], scaleMode: 'none', props: netProps('rope'), buildMesh: (part, kit) => netMesh(part, kit), colliders: ropeNetColliders,
 };
 const climbVines = {
   id: 'climb_vines', goesOn: ['floor', 'wall'], category: 'contraptions', label: 'Climbing Vines', tags: ['climb', 'vertical', 'nature'], tier: 0,
@@ -397,7 +400,7 @@ const poleRowCols = (part) => { const n = Math.round(P(part, 'count', 4, 2, 16))
 
 // ---------- twin nets (two parallel nets facing each other: leap between them)
 function twinMesh(part, kit) { const gap = P(part, 'gap', 3, 1.5, 8), g = kit.group(); for (const sz of [-1, 1]) { const n = netMesh({ props: { width: P(part, 'width', 3, 0.6, 32), height: P(part, 'height', 6, 0.6, 32), style: str(part, 'style', 'rope', ['rope', 'vine', 'grid']), frame: true } }, kit); n.position.z = sz * gap / 2; g.add(n); } return g; }
-const twinCols = (part) => { const gap = P(part, 'gap', 3, 1.5, 8), W = P(part, 'width', 3, 0.6, 32), H = P(part, 'height', 6, 0.6, 32); return [sBox('net', W, H, 0.9, [0, 0, -gap / 2], { standoff: 0.42 }), sBox('net', W, H, 0.9, [0, 0, gap / 2], { standoff: 0.42 })]; };
+const twinCols = (part) => { const gap = P(part, 'gap', 3, 1.5, 8), W = P(part, 'width', 3, 0.6, 32), H = P(part, 'height', 6, 0.6, 32); return [sBox('net', W, H, 0.9, [0, 0, -gap / 2], { standoff: 0.42 }), sBox('net', W, H, 0.9, [0, 0, gap / 2], { standoff: 0.42 }), weaveCols(W, H, true, -gap / 2), weaveCols(W, H, true, gap / 2)]; };
 
 // ---------- ceiling net (hang under a rope net; nothing to stand on above)
 function ceilNetMesh(part, kit) {
