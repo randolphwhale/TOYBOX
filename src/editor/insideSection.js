@@ -10,8 +10,8 @@ import { clothesSection } from './wardrobe/clothesPick.js';
 import { SIZES, hasFixedSizes, sizeOf, sizePatch, sizedName } from '../parts/sizes.js';
 import { effective, speciesMark } from './species.js';
 import { rpgTools } from '../packs/heads/rpg.js';
-import { lootTable, TABLE_CSS } from './insideTable.js';
-import { tableFrom, itemsFrom, isTable, addEntry, sharedTable } from '../parts/lootRules.js';
+import { lootTable, tablesHere, TABLE_CSS } from './insideTable.js';
+import { tableFrom, itemsFrom, isTable, addEntry } from '../parts/lootRules.js';
 import { WHEN, REPEATS, MAX_DEPTH, MAX_SLOTS, MAX_COUNT, whenFor, insideOf, holdsAny, countOf, fitsInside } from '../parts/insideRules.js';
 
 const CSS = `
@@ -99,7 +99,7 @@ function holder(el, c, { type, props, path, put, slide, mixed = false, unloot = 
 
   if (s.table && !mixed) lootTable(el, c, {
     s, key, edit: put, live: slide, slot, isOpen, openAt, inset: path.join('.'), pieceName: (e) => nameOf(c, e), picker: (title, take, extra) => picker(c, title, take, extra),
-    plain: () => { const t = isTable(s.table) ? s.table : sharedTable(c.ed.store.getLevel(), s.table); open = { id: null, path: '' }; (unloot || put)((x) => { x.table = null; Object.assign(x, t ? itemsFrom(t) : { items: [], pick: 'all' }); x.items.length = Math.min(x.items.length, MAX_SLOTS); }, 'Plain slots'); },
+    plain: () => { const t = isTable(s.table) ? s.table : tablesHere(c.ed.store.getLevel())[s.table]; open = { id: null, path: '' }; (unloot || put)((x) => { x.table = null; Object.assign(x, t ? itemsFrom(t) : { items: [], pick: 'all' }); x.items.length = Math.min(x.items.length, MAX_SLOTS); }, 'Plain slots'); },
     itemCard: ({ entry, name, id: at, on, live, out, rows }) => itemCard(c, entry, { name, id: key(at), on, live, out, rows, nested: path.length + 1 < MAX_DEPTH && nested(entry, at, on, live), again: () => picker(c, `Instead of ${name}`, (id) => on((o) => { delete o.props; delete o.scale; delete o.give; o.piece = id; }, 'Another piece')) }),
   });
   else {
@@ -159,7 +159,7 @@ export const insideSection = {
   isOn: (c) => c.parts.some((p) => holdsAny(setOf(c, p))),
   summary: (c) => {
     const all = c.parts.map((p) => { const s = setOf(c, p); return s?.table || s?.items || []; }); if (all.some((x) => JSON.stringify(x) !== JSON.stringify(all[0]))) return 'Different things';
-    if (!Array.isArray(all[0])) return sharedTable(c.ed.store.getLevel(), all[0])?.label || 'A loot table';
+    if (!Array.isArray(all[0])) return tablesHere(c.ed.store.getLevel())[all[0]]?.label || 'A loot table';
     const [a, ...more] = all[0]; if (!a) return 'Nothing'; if (more.length) return `${all[0].length} different pieces`; const n = countOf(a); return (n > 1 ? n + ' × ' : '') + nameOf(c, a);
   },
   render(el, c) {

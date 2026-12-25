@@ -3,6 +3,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { SetExt, Batch } from './History.js';
+import { mainArea } from '../game/forPlay.js';
 import { rpgTools } from '../packs/heads/rpg.js';
 import { MAX_COUNT } from '../parts/insideRules.js';
 import { MAX_ROLLS, MAX_ENTRIES, tablesOf, isTable, isGear, giveOf, amounts, chanceOf, setChance, addEntry, dropEntry, rollPieces } from '../parts/lootRules.js';
@@ -28,19 +29,22 @@ let rolled = null; // the last Roll 100: { of: the table as it was, got }
 // Where a shared table is kept, and a change to it as one undo step
 const homeOf = (level, name) => (isTable(level?.ext?.tables?.[name]) ? 'tables' : isTable(level?.ext?.rpg?.loot?.[name]) ? 'rpg' : null);
 function changeShared(c, name, fn, label) {
-  const ext = c.ed.store.getLevel().ext, home = homeOf(c.ed.store.getLevel(), name) || 'tables', before = ext?.[home], after = structuredClone(before || {}), list = home === 'rpg' ? after.loot : after;
+  const ext = c.ed.store.getLevel().ext, home = homeOf(c.ed.store.getLevel(), name) || 'tables', before = ext?.[home], after = structuredClone(before || {}), list = home === 'rpg' ? after.loot : after, main = tablesHere(c.ed.store.getLevel())[name];
+  if (!list[name] && main) list[name] = structuredClone(main); // an area gets its own version of its level's table
   fn(list); c.ed.history.push(new SetExt(home, before, after, label)); c.ui.schedulePanel(true);
 }
 // two changes, one undo step
 const asOne = (c, label, fn) => { const H = c.ed.history, n = H.undoStack.length; fn(); const did = H.undoStack.splice(n); if (did.length) H.push(did.length > 1 ? new Batch(did, label) : did[0], false); };
+// the shared tables that count here: in an area, those of its level too
+export const tablesHere = (level) => ({ ...tablesOf(mainArea(level)), ...tablesOf(level) });
 const users = (level, name) => (level.parts || []).filter((p) => p.props?.$loot === name || (p.type === 'rpg_loot_chest' && p.props?.table === name && !p.props.$inside) || JSON.stringify(p.props?.$inside || '').includes(`"table":${JSON.stringify(name)}`)).length;
 const newName = (tables, label) => { const id = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'table'; let n = id, k = 2; while (tables[n]) n = id + '_' + k++; return n; };
 
-const pair = (vals, lo, hi, commit, label) => { const box = vals.map((v, i) => h('input', { class: 'tb-text', type: 'number', min: lo, max: hi, step: 1, value: v, 'aria-label': `${label} ${i ? 'to' : 'from'}`, onchange: () => { const n = box.map((b) => Math.round(Math.min(hi, Math.max(lo, +b.value || lo)))); if (n[1] < n[0]) n[i ? 0 : 1] = n[i]; commit(n); } })); return h('span', { class: 'tb-in-pair' }, box[0], 'to', box[1]); };
+const pair = (vals, lo, hi, commit, label) => { const box = vals.map((v, i) => h('input', { class: 'tb-text', type: 'number', min: lo, max: hi, step: 1, value: v, 'aria-label': `${label} ${i ? 'to' : 'from'}`, onkeydown: (e) => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }, onchange: () => { const n = box.map((b) => Math.round(Math.min(hi, Math.max(lo, +b.value || lo)))); if (n[1] < n[0]) n[i ? 0 : 1] = n[i]; commit(n); } })); return h('span', { class: 'tb-in-pair' }, box[0], 'to', box[1]); };
 
 // s: the setting (insideOf), edit(fn(setting), label): changes it, plain(): back to slots. The rest comes from insideSection.js
 export function lootTable(el, c, { s, key, edit, live, plain, slot, picker, pieceName, itemCard, isOpen, openAt, inset }) {
-  const level = c.ed.store.getLevel(), tables = tablesOf(level), again = () => c.ui.schedulePanel(true), shared = typeof s.table === 'string' ? s.table : null;
+  const level = c.ed.store.getLevel(), tables = tablesHere(level), again = () => c.ui.schedulePanel(true), shared = typeof s.table === 'string' ? s.table : null;
   const gives = (t) => [...(t?.guaranteed || []), ...(t?.entries || [])].some((e) => !e.piece && giveOf(e) !== 'nothing'), rpg = rpgTools(c.ed, again, !!shared && !tables[shared] || gives(isTable(s.table) ? s.table : tables[shared]));
   const G = rpg.kit?.gives, builtin = rpg.kit?.loot.BUILTIN_LOOT || {}, table = shared ? tables[shared] || rpg.kit?.loot.lootTable(shared) : s.table, mine = !shared || !!tables[shared];
   const change = (fn, label) => (shared ? changeShared(c, shared, (l) => fn(l[shared]), label) : edit((x) => fn(x.table), label)), slide = (fn) => { if (!shared) live((x) => fn(x.table)); };
