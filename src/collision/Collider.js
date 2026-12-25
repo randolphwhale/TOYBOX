@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { MASK } from '../core/constants.js';
 
 let _ids = 1;
+const _along = []; // (the stretches found by _alongCol)
 const LAYER_SPAN = 4, LAYER_STEP = 0.2; // metres above and below him that a hollow on its side is looked at, see setLayer
 const ZERO3 = [0, 0, 0];
 const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
@@ -202,6 +203,7 @@ export class Collider {
     const C = this._tc || (this._tc = [NaN, NaN, -1, 0, 0]);
     if (C[0] === lx && C[1] === lz && C[2] === this._tN) return C;
     C[0] = lx; C[1] = lz; C[2] = this._tN;
+    if (this._tbase.desc.along && this._alongCol(C, this._tmx + lx, this._tmz + lz)) return C;
     if (this.layer) return this._layerCol(C, this._tmx + lx, this._tmz + lz);
     const Q = this._tq, B = this._tbase, X = this._tmx + lx, Z = this._tmz + lz, Y0 = this._tY0, Y1 = this._tY1, L = Y1 - Y0;
     const iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
@@ -218,6 +220,19 @@ export class Collider {
   // A hollow lying on its side has several solid stretches over one spot. layer -1: only the one at or under height y (world);
   // layer 1: only the next one above that.
   setLayer(layer, y) { if (this.layer === layer && this._ly === y) return; this.layer = layer; this._ly = y; this._tN++; }
+  // the same for a swept strip, which knows where a line meets it (sweptSection.js). null when it cannot tell for once
+  _alongCol(C, X, Z) {
+    const Q = this._tq, B = this._tbase, iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
+    const at = this.layer ? this._ly - this._tpy : 0, a = qrot(iq, X, at, Z, _ta), e = qrot(iq, 0, 1, 0, _td);
+    const n = B.desc.along((a[0] - B.cx) / B.hx, (a[1] - B.y0) / B.h, (a[2] - B.cz) / B.hz, e[0] / B.hx, e[1] / B.h, e[2] / B.hz, _along);
+    if (n < 0) return null; C[3] = 1e9; C[4] = -1e9; if (!n) return C;
+    let i = 0, j = n - 1;
+    if (this.layer) { // stretches come lowest first: `under` = the last one that starts at or below the height asked about
+      let under = n - 1; while (under >= 0 && _along[under * 2] > 0) under--;
+      i = j = this.layer < 0 ? under : under + 1; if (i < 0 || i >= n) return C;
+    }
+    C[3] = this._tpy + at + _along[i * 2]; C[4] = this._tpy + at + _along[j * 2 + 1]; return C;
+  }
   _layerCol(C, X, Z) {
     // Down the column is a straight line through the untilted shape, which is a height field there: sample how far each point lies in it
     const Q = this._tq, B = this._tbase, iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
