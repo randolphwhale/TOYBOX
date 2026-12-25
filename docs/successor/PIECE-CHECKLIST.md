@@ -107,11 +107,12 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Leaves drop **one** burst when Lad goes in from outside, where he crosses in, with no sound. The piece declares `def.foliage` and flags its leaf sensors `foliage: true`; the rest happens by itself. [check: trees, by eye]
 - [ ] Something Lad climbs scales with its size: going round a thicker trunk takes longer, and his hands stay on it. Its pole collider gets a `girth`. [check: trees, by eye]
 - [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size. [check: planet, by eye]
+- [ ] A net Lad can climb is solid from both sides: list `netWeave()` after its climb volume. He passes it only while holding it, to switch sides. Vines are foliage and stay open. *(w: "they should be truly impermeable (although still let you switch sides while climbing")* [check: nets]
 
 ## 5. Planets and gravity
 
 - [ ] Decide whether it can be a planet. Only plain solid land can. Anything bouncy, one-way, climbable or otherwise special cannot. [check: planet, planets]
-- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (for now: w wants arches, tunnels, loops and half-pipes in later, but never buildings), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
+- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (the Arch, Tunnel, Half-pipe and Loop are the exceptions, each with its own fields; buildings never), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
 - [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull. [check: planet]
 - [ ] A piece that can float has a visible, solid underside. [check: solid, by eye]
 - [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. [check: planets]
@@ -129,6 +130,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Anything that changes gravity is checked in first person too. The view turns at the Gravity turns speed and never flips. *(ours)* [check: gravityRules, by eye]
 - [ ] Anything the hero can ride: getting off it on a planet's side leaves him standing on the planet, still or moving. *(ours, from w getting stuck inside one)* [check: hopOff]
 - [ ] A solid piece is quick to stand beside in a gravity field: `turnedSpeed.test.mjs` times every piece, so a new shape with a slow height function fails. *(ours, from w's game slowing to a crawl)* [check: turnedSpeed]
+- [ ] A curved piece is ridden on its true curve: no clicks in the lean, no bobbing. Add it to `smoothRide.test.mjs`. *(w: "choppy, like it's changing its angle by degrees")* [check: smoothRide]
+- [ ] A piece he can go over the lip of, from outside to inside, holds him both ways, on foot and in a kart. *(w)* Try it by hand with `lipCross.mjs` too. [check: curvedDrive, tunnelDrive, by eye]
+- [ ] Villagers stand on it when it is a planet. *(ours)* [check: villagersOnPlanets]
 
 ## 6. Size and names
 
@@ -218,6 +222,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Papers, notes and open books on a piece are blank unless the maker writes on them. *(ours, from w's notes on the Lectern and the Noticeboard)* [by eye]
 - [ ] Anything that changes what Lad can do (hearts, movement, moves, stats) goes through `ctx.effects` (`src/play/effects.js`) with its own source name, or `game.addHeart()` for a heart container he keeps. Taking it away gives back exactly what it gave. *(ours)* [check: effects, by eye]
 - [ ] Anything timed in play counts game time, never `setTimeout` or the wall clock, so pausing or sleep does not use it up. *(ours)* [check: timers, by eye]
+- [ ] Anything that moves by itself uses the `dt` it is given or `ctx.time`, never a clock of its own, so that it slows down with the world in the Zoom Boots. The hero's own timing uses `ctx.heroTime`. *(ours)* [check: zoomBoots, by eye]
 - [ ] Whatever the piece makes, it frees: playing a level ten times leaves no extra shapes or textures. *(ours)* [check: longrun, by eye]
 - [ ] Shaders never multiply the running time by a value that can change. Add the movement up frame by frame. *(ours)* [by eye]
 - [ ] Code the title screen uses does not import from the meadow, editor or play chunks; `dev/qa/w3_chunks.mjs` checks it. *(ours)* [check: w3_chunks]
