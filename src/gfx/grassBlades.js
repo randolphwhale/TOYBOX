@@ -16,6 +16,7 @@
 //   density   tufts per m2 (default 0.16). Big ground thins out softly: at most `max` tufts (default 700, about 21k triangles) in one mesh.
 //   scale     the part scale the mesh will sit under; positions are divided by it, so blades keep their size in metres
 //   keep      (point [x,y,z], normal) => boolean: false leaves a spot bare
+//   draw      (B, spot): what to stand on a spot instead of a tuft: push to B.pos, B.nor, B.col (three numbers a point, metres) and B.idx. spot = { p, n, R }: place, normal, random source
 //   margin    default edge margin for rectangles (0.32 m)
 // Cost: 15 triangles a blade, 1.95 blades a tuft on average; only position, normal and colour, so play merges blades of one colour into one
 // draw call per 48 m of level (play/staticBatch.js). geometry.boundingBox covers the feet only: selection boxes, snapping and
@@ -59,11 +60,11 @@ function scatterFree(sample, area, share, seed, out) {
   }
   out.push(...got);
 }
-const onSphere = ({ c, r }) => ({ area: 4 * Math.PI * r * r, sample: (R) => { const y = 1 - 2 * R(), a = R() * Math.PI * 2, q = Math.sqrt(1 - y * y), n = [Math.cos(a) * q, y, Math.sin(a) * q]; return { p: n.map((x, k) => c[k] + x * r), n }; } });
+export const onSphere = ({ c, r }) => ({ area: 4 * Math.PI * r * r, sample: (R) => { const y = 1 - 2 * R(), a = R() * Math.PI * 2, q = Math.sqrt(1 - y * y), n = [Math.cos(a) * q, y, Math.sin(a) * q]; return { p: n.map((x, k) => c[k] + x * r), n }; } });
 
 // One blade: three rings of three points (left, right, spine) and a tip, bending outwards as it rises.
 const RINGS = [[-0.1, 0.86, 1], [0.42, 1, 1.16], [0.8, 0.62, 1.45]], TIP = 1.65; // [height share, width share, brightness]: the foot is exactly the ground's colour
-function addBlade(B, f, side, face, up, tall, wide, bend, lean) {
+export function addBlade(B, f, side, face, up, tall, wide, bend, lean) {
   const first = B.pos.length / 3;
   const put = (t, x, z, k, away) => { // x across the blade, z towards the way it bends
     const out = lean * t * tall + bend * tall * Math.max(0, t) ** 2, rise = t * tall * (1 - 0.18 * bend * t); const blend = 0.22 * Math.max(0, t), nn = [0, 0, 0];
@@ -76,7 +77,7 @@ function addBlade(B, f, side, face, up, tall, wide, bend, lean) {
   for (const r of [0, 3]) for (let i = 0; i < 3; i++) { const a = first + r + i, b = first + r + (i + 1) % 3; B.idx.push(a, b, a + 3, b, b + 3, a + 3); }
   for (let i = 0; i < 3; i++) B.idx.push(first + 6 + i, first + 6 + (i + 1) % 3, first + 9);
 }
-function addTuft(B, { p, n, R }) {
+export function addTuft(B, { p, n, R }) {
   const a = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; let s = [a[1] * n[2] - a[2] * n[1], a[2] * n[0] - a[0] * n[2], a[0] * n[1] - a[1] * n[0]]; const l = Math.hypot(...s); s = s.map((x) => x / l);
   const t = [n[1] * s[2] - n[2] * s[1], n[2] * s[0] - n[0] * s[2], n[0] * s[1] - n[1] * s[0]];
   const r = R(), count = r < 0.34 ? 1 : r < 0.71 ? 2 : 3, turn = R() * Math.PI * 2, size = 0.8 + 0.45 * R();
@@ -105,15 +106,18 @@ export function bladeMaterial({ top, shift = null }) {
   mats.set(top, m); return m;
 }
 
+// Where they stand, without drawing anything: [{ p, n, R }]. density per m2.
+function scatterSpots(list, share, key, margin, keep) { let spots = []; list.forEach((P, i) => (P.sample ? scatterFree(P.sample, P.area, share, mixInt(key, i), spots) : scatterRect(P, share, key, margin, spots))); return keep ? spots.filter((s) => keep(s.p, s.n)) : spots; }
+export const scatter = (patches, { seed = 0, density = 0.16, margin = 0.32, keep = null } = {}) => scatterSpots(patches.map((P) => (P.sphere ? onSphere(P.sphere) : P)), density, bladeSeed(seed), margin, keep);
+
 class Blades extends THREE.Mesh { raycast() {} } // clicks and snapping go through to the ground (a class, so clones keep it)
 
-export function bladesFor(patches, { grass, material, seed = 0, density = 0.16, scale = [1, 1, 1], keep = null, max = 700, margin = 0.32 } = {}) {
+export function bladesFor(patches, { grass, material, seed = 0, density = 0.16, scale = [1, 1, 1], keep = null, max = 700, margin = 0.32, draw = addTuft } = {}) {
   const key = bladeSeed(seed), list = patches.map((P) => (P.sphere ? onSphere(P.sphere) : P)), area = list.reduce((a, P) => a + (P.area ?? P.w * P.h), 0);
   const soft = max * 0.45, n = area * density, total = n <= soft ? n : soft + (max - soft) * (1 - Math.exp(-(n - soft) / (max - soft))), share = density * total / Math.max(n, 1e-9);
-  let spots = []; list.forEach((P, i) => (P.sample ? scatterFree(P.sample, P.area, share, mixInt(key, i), spots) : scatterRect(P, share, key, margin, spots)));
-  if (keep) spots = spots.filter((s) => keep(s.p, s.n));
+  const spots = scatterSpots(list, share, key, margin, keep);
   if (!spots.length) return null;
-  const B = { pos: [], nor: [], col: [], idx: [], feet: [] }; for (const s of spots.slice(0, Math.ceil(max * 1.15))) addTuft(B, s);
+  const B = { pos: [], nor: [], col: [], idx: [], feet: [] }; for (const s of spots.slice(0, Math.ceil(max * 1.15))) { draw(B, s); if (draw !== addTuft) B.feet.push(s.p); }
   const [x, y, z] = scale, pos = B.pos, nor = B.nor;
   for (let i = 0; i < pos.length; i += 3) { pos[i] /= x; pos[i + 1] /= y; pos[i + 2] /= z; const a = nor[i] * x, b = nor[i + 1] * y, c = nor[i + 2] * z, l = Math.hypot(a, b, c) || 1; nor[i] = a / l; nor[i + 1] = b / l; nor[i + 2] = c / l; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3)); g.setIndex(B.idx);

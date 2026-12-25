@@ -14,7 +14,8 @@ const build = (parts) => { const g = new THREE.Group(); let clusters = joinClust
   for (const q of clusters) put(q.lead, q.blocks); for (const p of parts) if (!inside.has(p)) put(p); return g; };
 const VIEWS = [['', 0.6, 0.42], ['behind', 0.6 + Math.PI, 0.3], ['from above', 0.25, 1.25], ['from below', -0.7, -0.45]];
 // cells: [{ label, parts }] -> one row of views per cell, `per` cells side by side
-window.sheet = ({ title, cells, per = 2, size = 230, pixel = 0 }) => {
+window.sheet = ({ title, cells, per = 2, size = 230, pixel = 0, style = '' }) => {
+  if (style) { title = style + '. ' + title; cells = cells.map((q) => ({ ...q, parts: q.parts.map((p) => ({ ...p, props: { ...p.props, style } })) })); }
   const n = VIEWS.length, cols = per * n, rows = Math.ceil(cells.length / per), W = cols * size, H = rows * (size + 26); S.R.setSize(W, H, false); S.setGround(1, 1, 0, 'none'); S.R.setScissorTest(false); S.R.setClearColor(0x8fd3ff); S.R.clear();
   const out = document.createElement('canvas'); out.width = W; out.height = H + 44; const g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H + 44);
   cells.forEach((q, i) => { S.models.clear(); const m = build(q.parts); S.models.add(m); const b = boundsOf(m), mid = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2;

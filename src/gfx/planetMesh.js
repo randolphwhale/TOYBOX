@@ -1,7 +1,7 @@
 // Models of planets, built from the same shape as the pull and the hitbox (play/planetShapes.js), at real size.
 import * as THREE from 'three';
-import {terrainGrass,terrainEarth,grassFacesOf} from './terrainBlock.js';
-import {bladesFor,bladeSeed} from './grassBlades.js';
+import {terrainGrass,terrainEarth,grassFacesOf,styleBlades,dressed} from './terrainBlock.js';
+import {bladeSeed} from './grassBlades.js';
 
 const V=THREE.Vector3;
 // Push a point of a sharp box out to the rounded planet. Layers above or below the surface keep their distance from it.
@@ -30,7 +30,7 @@ export const scaleOf=part=>{const s=part?.scale;return Array.isArray(s)?s.map(v=
 
 // Terrain grass over a whole closed surface (geo in metres), with the occasional blade
 export function grassSkin(geo,part,scale){
- const grass=terrainGrass(part?.props?.$look?.palette),g=new THREE.Group();
+ const grass=terrainGrass(part?.props?.$look?.palette,part?.props?.style),g=new THREE.Group();
  const P=geo.attributes.position,N=geo.attributes.normal,I=geo.index.array,sums=[],a=new V(),b=new V(),c=new V();let area=0;
  for(let i=0;i<I.length;i+=3){
   a.fromBufferAttribute(P,I[i]);b.fromBufferAttribute(P,I[i+1]).sub(a);c.fromBufferAttribute(P,I[i+2]).sub(a);sums.push(area+=b.cross(c).length()/2);
@@ -41,8 +41,9 @@ export function grassSkin(geo,part,scale){
   const mix=A=>{a.fromBufferAttribute(A,I[lo*3]).multiplyScalar(1-u-v);b.fromBufferAttribute(A,I[lo*3+1]);c.fromBufferAttribute(A,I[lo*3+2]);return a.addScaledVector(b,u).addScaledVector(c,v)};
   return {p:mix(P).toArray(),n:mix(N).normalize().toArray()};
  };
- const blades=bladesFor([{sample,area}],{grass,seed:bladeSeed(part?.id)%8,scale,density:.1});
+ const seed=bladeSeed(part?.id)%8,blades=styleBlades(grass.st,[{sample,area}],{grass,seed,scale,density:.1});
  const mesh=new THREE.Mesh(toPart(geo,scale),grass.wrapped());mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);if(blades)g.add(blades);
+ if(grass.st.roundDress)dressed(g,grass.st.roundDress({sample,area,materials:grass,shift:{cover:grass.shift},seed,scale}),scale);
  return g;
 }
 
@@ -145,7 +146,7 @@ export function bendModel(root,shape,scale){
 // A small planet with grass on some sides: one smooth skin, each side in its own material
 function patchedBlock(shape,part,scale,faces){
  const bare=SIDES.flat().filter(f=>!faces.includes(f)),g=faces.length?grassSkin(roundedBlock(shape,faces),part,scale):new THREE.Group();
- const earth=terrainEarth(part.props?.$look?.palette),strata=part.props?.sides==='v1',geo=roundedBlock(shape,bare),P=geo.attributes.position,uv=geo.attributes.uv;
+ const earth=terrainEarth(part.props?.$look?.palette,part.props?.style),strata=part.props?.sides==='v1',geo=roundedBlock(shape,bare),P=geo.attributes.position,uv=geo.attributes.uv;
  for(let i=0;i<P.count;i++)uv.setXY(i,(P.getX(i)+P.getZ(i))/earth.tile,P.getY(i)/(strata?earth.band:earth.tile));
  const mesh=new THREE.Mesh(toPart(geo,scale),strata?earth.strata():earth.stepped(shape.size[1])[0].mat);mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);return g;
 }

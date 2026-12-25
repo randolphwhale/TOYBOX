@@ -1,0 +1,32 @@
+// Every style of terrain, one file each. A style is a plain object; whatever it leaves out comes from the meadow.
+//
+//   id, label          'ice', 'Ice'
+//   words              { cover: 'Snow', earth: 'Ice' }: what the two colours and the face picker are called. The palette keys stay grass and earth.
+//   design             { cover, earth: { v1, v2 } }: the colours the maker's palette is measured from
+//   shape              any of the sizes in terrainBlock.js SHAPE (metres): overhang, capT, capR, capBevel, bodyR, bodyBevel
+//   lipShade, sideTop, sideBottom   painted-in shade: under the lip, at the top and at the foot of the sides
+//   cover              { paint() -> canvas (one tile of SHAPE.texM metres), patch (metres), tint: { warm, cool, soft }, material, outline, join, lines }
+//   sides              { tint: { warm, cool, freq }, glow (self-light), grain() -> canvas, material, outline, join, lines,
+//                        v1: { paint(), plain(), material }, v2: { paint(), layers: [[thickness, inset, colour], ...], material } }
+//     material         more options for terrainMaterial: sheen, ink, paint, finish, flat
+//     outline(p, q, layer)      metres (0 or more) to cut into the outline there. cover: p, q = the two in-plane axes of the face; sides: z, x and the Stepped layer (-1 for Strata)
+//     join(f, h, bevel, y, layer)  replaces the round edge: f = distance outside the inner outline, h = the same past the flat top or bottom, y = 0..1 up the
+//                               layer (sides only) -> signed distance. Round is sqrt(f * f + h * h) - bevel.
+//     lines(axis, lo, hi) -> [coordinates]   extra grid lines, wherever outline or join needs points to bend at
+//   blades             true (the meadow's), false, or options for bladesFor: { density, max, draw(B, spot), material(materials) }
+//   dress(q)           -> Object3D, a list of them, or null: the style's own small models, in metres (hanging moss, icicles). q: { stretches, runs, blocks, body, base,
+//                      mode ('v1' | 'v2'), K, patches, materials: { cover, wrapped(), side(colour) }, shift, seed, scale, max }
+//       runs           every edge of the cover: { face, kind ('free' hangs over, 'low', 'wall', 'flush', 'joint'), from, to (points on the outline, lip included), out (unit),
+//                      top, lip (the height of the cover's face and of its underside), round: [r, r] (corner radius at each end, 0 = none), drop (metres of open wall below the lip) }
+//   roundDress(q)      the same for round land and planets: { sample(rand) -> { p, n }, area, materials, shift, seed, scale }
+//   offered            true once w has approved it: only then does the editor offer it
+import meadow from './meadow.js';
+import ice from './ice.js';
+
+const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && a[k] && typeof v === 'object' && !Array.isArray(v) && typeof a[k] === 'object' && !Array.isArray(a[k]) ? over(a[k], v) : v; return o; };
+const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the grass's sunlight on strands is not passed on
+export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
+export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
+for (const s of [ice]) addStyle(s); // one line per style: import it above and name it here
+export const styleOf = (name) => STYLES[name] || STYLES.meadow;
+export const styleId = (name) => (STYLES[name] ? name : 'meadow');

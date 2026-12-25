@@ -4,9 +4,9 @@ import {planetShape} from '../play/planetShapes.js';
 import {canBePlanet,planetSize} from '../play/surfaceMoon.js';
 import {planetColliders} from './planetOptions.js';
 import {acornModel,logModel,donutModel,coneModel} from '../gfx/planetModels.js';
-import {GRASS_DESIGN,EARTH_DESIGN} from '../gfx/terrainBlock.js';
+import {coverDesign,earthDesign} from '../gfx/terrainBlock.js';
 
-const grass=[{key:'grass',label:'Grass',design:()=>GRASS_DESIGN}];
+const grass=[{key:'grass',label:'Grass',design:coverDesign}];
 const piece=(id,kind,label,description,size,model,extra={})=>{
  const solid=part=>planetShape(kind,planetSize({size},part),{planet:!!part?.props?.planet&&canBePlanet(part.props)});
  const def={id,category:'land',label,description,size,scaleMode:extra.scaleTies?'xyz':'uniform',planetKind:kind,props:{},tags:['planet','round'],...extra};
@@ -33,5 +33,5 @@ export default [
  piece('land_cone','cone','Cone Hill','A steep hill, in the same looks as the Terrain Block. Its sides are too steep to climb: Lad slides down them. As a planet, he can run up the slope, over the rim and across the flat base.',[8,8,8],coneModel,
   {scaleTies:[0,2],props:{sides:{type:'select',hidden:true,options:['covered','stepped','strata'],default:'stepped'}},
    appearanceOptions:[{key:'sides',label:'Sides',options:[['covered','Covered'],['stepped','Stepped'],['strata','Strata']],tip:'Covered: grass all over. Stepped: chunky stepped layers. Strata: soft painted bands.'}],
-   palette:[...grass,{key:'earth',label:'Earth',design:()=>EARTH_DESIGN.v2}]})
+   palette:[...grass,{key:'earth',label:'Earth',design:part=>earthDesign(part,'v2')}]})
 ];
