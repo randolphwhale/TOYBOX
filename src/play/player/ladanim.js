@@ -380,7 +380,8 @@ export class LadAnim {
     const m = this.m; T.capeX = 1.0;
     if (p._dash) { const d = p._dash; T.flipX = Math.PI / 2 - Math.asin(clamp(d.y, -1, 1)); this.arms(-2.8, 0.38, 0.1); const f = Math.sin(t * 28) * 0.28; this.leg(0, 0.05 + f, 0.2 - f * 0.4, 0.03, 0.95); this.leg(1, 0.05 - f, 0.2 + f * 0.4, 0.03, 0.95); T.headX = -0.85; T.capeX = 1.4; T.mouth = 0.4; m.direct = { spinY: (p.stateTime * 9) % TAU }; return; }
     const blob = p.swimSub === 'blob', spd = blob ? p.vel.length() : sp, moving = spd > 1, deep = p.swimSub === 'under' || blob || (p.waterSurface != null && p.waterSurface - p.pos.y > 1.35 * (p.scale || 1));
-    if (moving || deep) { // breaststroke: arms reach, sweep out and round, then the legs whip together
+    const L = m.held && m.weaponLive, fight = !blob && (m.swingA || m.aimOn || m.drawOn || m.recoilT > 0 || m.reloadT > 0 || (L && (L.shot < 0.6 || L.grapple))); // with a weapon he comes upright: lying flat, it would point at the bottom
+    if ((moving || deep) && !fight) { // breaststroke: arms reach, sweep out and round, then the legs whip together
       const mv = sat(spd / 3.5); this.swimP = (this.swimP || 0) + dt * (m.strokeT > 0 ? 9 : 2.2 + 1.1 * spd); const u = (this.swimP / TAU) % 1;
       const pull = bump(u / 0.55), rec = u > 0.55 ? smooth((u - 0.55) / 0.45) : 0, reachK = u < 0.55 ? 1 - smooth(u / 0.5) : rec;
       T.flipX = blob ? lerp(0.3, Math.PI / 2 - (p.swimPitch || 0), mv) : moving ? 1.15 + 0.1 * pull : 0.5 + clamp(-p.vel.y * 0.12, -0.3, 0.6); T.headX = -0.35 - 0.45 * mv; T.bodyY = moving && !blob ? -0.1 : 0;
@@ -389,7 +390,7 @@ export class LadAnim {
       this.leg(0, -0.75 * kick + 0.12 + f * (1 - kick), 1.3 * kick + 0.25, 0.1 + 0.45 * kick - 0.05 * whip, 0.8 - 1.2 * kick, 0.6 * kick); this.leg(1, -0.75 * kick + 0.12 - f * (1 - kick), 1.3 * kick + 0.25, 0.1 + 0.45 * kick - 0.05 * whip, 0.8 - 1.2 * kick, 0.6 * kick);
       T.mouth = deep ? 0.1 : 0.4 * pull;
     } else { // treading water: mittens scull in and out, boots pedal
-      const a = t * 4.2; T.torsoX = 0.12; T.headX = -0.14; T.bodyY = 0.03 * Math.sin(a * 0.5); T.torsoZ = 0.05 * Math.sin(a * 0.5);
+      const a = t * 4.2; T.torsoX = 0.12 + 0.12 * sat(spd / 3.5); T.headX = -0.14; T.bodyY = 0.03 * Math.sin(a * 0.5); T.torsoZ = 0.05 * Math.sin(a * 0.5);
       for (const j of [0, 1]) { this.arm(j, -0.6 + 0.18 * Math.cos(a), 0.95 + 0.42 * Math.sin(a), 0.55 - 0.2 * Math.sin(a), 0.25, 0.2 * Math.cos(a)); const b = a * 1.3 + (j ? Math.PI : 0); this.leg(j, -0.5 + 0.55 * Math.sin(b), 0.9 + 0.5 * Math.cos(b), 0.2, 0.4 + 0.3 * Math.cos(b)); }
     }
   }
@@ -695,10 +696,11 @@ export class LadAnim {
     if (m.pom) { const u = this.duck = (this.duck || 0) + ((p.state === 'bars' ? 1 : 0) - (this.duck || 0)) * kf, o = (m.pom.userData.rest ??= m.pom.position.clone()); m.pom.position.set(o.x, lerp(o.y, 0.05, u), lerp(o.z, -0.41, u)); m.pom.scale.set(1, lerp(1, 1 / (1 + C.hatS), u), 1); } // under the bars the bobble flops down the back of his hat
     m.mouth.scale.y = 0.35 + clamp(C.mouth, 0, 1) * 0.9;
     const legs = m.limbs.leg, arms = m.limbs.arm; m.bodyG.updateMatrix(); m.torso.updateMatrix(); if (m.carryMode) this.load.solve(this.hands); this.drawIn(dt, p);
+    const side = smooth((Math.abs(m.torso.matrix.elements[8]) - 0.4) / 0.4); // chest turned side-on, as with a bow: the hips are less wide that way, so the tops of the legs draw in and stay under the clothes
     for (const j of [0, 1]) {
       // ---- leg
-      const n = N[j], hip = m.legs[j], L = legs[j], f = this.feet[j]; _q.setFromEuler(_e.set(C['leg' + n + 'X'], C['leg' + n + 'Y'], C['leg' + n + 'Z'], 'XZY')); let bend = C['knee' + n], st = 1, wf = 0;
-      if (this.blend(f, dt, 1)) { wf = f.w; _v.copy(f.last).sub(this.hip[j]); _v.sub(m.bodyG.position); _v.y -= PIV + this.thick; within(_v, L.length * LIMB_MAX * TAUT, _w.set(0, 1, 0), !f.slip); reach(L, _v, f.pole, RES); _q.slerp(RES.q, wf); bend = lerp(bend, RES.bend, wf); st = Math.min(LIMB_MAX, lerp(1, RES.stretch, wf)); }
+      const n = N[j], hip = m.legs[j], L = legs[j], f = this.feet[j]; hip.position.copy(this.hip[j]); hip.position.x *= 1 - 0.45 * side; _q.setFromEuler(_e.set(C['leg' + n + 'X'], C['leg' + n + 'Y'], C['leg' + n + 'Z'], 'XZY')); let bend = C['knee' + n], st = 1, wf = 0;
+      if (this.blend(f, dt, 1)) { wf = f.w; _v.copy(f.last).sub(hip.position); _v.sub(m.bodyG.position); _v.y -= PIV + this.thick; within(_v, L.length * LIMB_MAX * TAUT, _w.set(0, 1, 0), !f.slip); reach(L, _v, f.pole, RES); _q.slerp(RES.q, wf); bend = lerp(bend, RES.bend, wf); st = Math.min(LIMB_MAX, lerp(1, RES.stretch, wf)); }
       hip.quaternion.copy(_q); L.set(bend, st); _q2.setFromEuler(_e.set(L.tilt + C['foot' + n + 'X'], C['foot' + n + 'Y'], 0, 'XYZ'));
       if (wf) _q2.slerp(_qc.copy(_q).invert().multiply(_qa.setFromEuler(_e.set(f.lp, f.ly, 0, 'YXZ'))), wf); m.boots[j].quaternion.copy(_q2);
     }
