@@ -1101,8 +1101,8 @@ export class PlayerModel {
         else { this.backObj.scale.setScalar(0.5); this.backObj.rotation.set(0, 0, 0.5); this.backObj.position.set(0, -0.25, -0.05); }
       }
     }
-    // both hands full (carrying, or hanging from the umbrella): the weapon is put away until they are free, or it would stick through the load
-    if (this.held) this.held.visible = !this.carryMode && !(this.backRec?.tool === 'glider' && p.state === 'glide');
+    // both hands full (carrying, climbing, or hanging from the umbrella): the weapon is put away until they are free, or it would stick through the load
+    if (this.held) this.held.visible = !this.carryMode && !this.stowed && !(this.backRec?.tool === 'glider' && p.state === 'glide');
   }
   _effects(dt, p) {
     // i-frame blink
