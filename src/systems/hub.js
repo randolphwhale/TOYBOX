@@ -132,6 +132,7 @@ export function snapshotCarry(ctx) {
     const ids = (eq.list || []).filter((id) => !ctx.wardrobe?.lent(id)), tot = {}, spare = eq.back && !ctx.wardrobe?.lent(eq.back) ? eq.back : null; // an outfit brings its own again
     for (const id of [...ids, spare].filter(Boolean)) { const a = safe(() => eq.ammo(id), Infinity), c = safe(() => eq.clip(id), 0); if (Number.isFinite(a)) tot[id] = a + (c || 0); }
     out.gear = { list: ids, back: spare, active: eq.activeIndex | 0, ammo: tot };
+    const looks = [...ids, spare].filter((id) => id && eq.looks?.has(id)).map((id) => [id, clone(eq.looks.get(id))]); if (looks.length) out.gear.looks = Object.fromEntries(looks); // the colours its maker gave it
   }
   const S = ctx?.spells;
   if (S?.deck) out.deck = { cards: S.deck.filter((d) => !ctx.wardrobe?.lent(d.id, true)).map((d) => ({ id: d.id, level: d.level | 0 || 1 })), selected: S.selected | 0, mana: S.mana };
@@ -153,9 +154,9 @@ export function restoreCarry(ctx, snap) {
     for (const id of snap.gear.list || []) {
       if (!id || eq.has?.(id)) continue;
       if ((eq.list?.length || 0) >= 4) break; // keep the level's own starting gear; never push items onto the floor
-      try { if (eq.give(id)) n++; } catch (e) { console.error(e); }
+      try { if (eq.give(id, snap.gear.looks?.[id])) n++; } catch (e) { console.error(e); }
     }
-    if (snap.gear.back && !eq.back) { try { if (eq.give(snap.gear.back)) n++; } catch (e) { console.error(e); } }
+    if (snap.gear.back && !eq.back) { try { if (eq.give(snap.gear.back, snap.gear.looks?.[snap.gear.back])) n++; } catch (e) { console.error(e); } }
     for (const [id, total] of Object.entries(snap.gear.ammo || {})) {
       if (!eq.has?.(id)) continue;
       const a = safe(() => eq.ammo(id), Infinity), c = safe(() => eq.clip(id), 0); if (!Number.isFinite(a)) continue;

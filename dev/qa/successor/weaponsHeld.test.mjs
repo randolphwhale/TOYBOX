@@ -1,0 +1,45 @@
+// The remade weapons on both heroes, in the real World: nothing of a leg shows through the clothes when he turns side-on to shoot, he
+// comes upright to shoot or strike in water, first person draws the moving parts, and the colours a maker picked go wherever the weapon goes.
+//   node dev/qa/successor/weaponsHeld.test.mjs
+import * as THREE from 'three';
+import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
+const { registry } = await engine(); await registry.ensureAll();
+const { FirstPerson } = await import('../../../src/play/firstPerson.js');
+const { snapshotCarry, restoreCarry } = await import('../../../src/systems/hub.js'), V3 = THREE.Vector3;
+let fail = 0; const ok = (n, c, d = '') => { if (!c) fail++; console.log(`  ${c ? 'ok  ' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}`); };
+const part = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: type + pos.join(), type, pos, scale, props, rot: 0, yaw: 0 }), LOOK = { palette: { wood: '#2255ff', grip: '#ff2255' } };
+const WEAPONS = ['bow', 'slingshot', 'squeaky_mallet', 'toy_blaster', 'grappling_hook', 'boardwalk_shotgun'];
+const play = async (who, parts, ext = {}) => { const w = await makeWorld({ version: 1, name: 'weapons', settings: { killY: -40 }, ext, parts: [{ ...part('start', [0, 0, 0]), props: { who } }, ...parts] }), si = stubInput(); setInput(w, si); const tick = (n) => { while (n-- > 0) w.update(1 / 60); }; tick(20); return { w, p: w.player, si, tick, eq: w.ctx.equipment }; };
+const ground = part('block', [0, -1, 0], [40, 1, 40]), sea = [part('block', [0, -6, 0], [40, 1, 40]), part('water_sea', [0, 1.5, 0])];
+
+for (const who of ['lad', 'lass']) {
+  const { w, p, tick, eq } = await play(who, [ground]), m = p.model;
+  for (const id of ['bow', 'slingshot']) {
+    eq.reset(); eq.give(id); tick(10); m.aimPose(true); const keep = m.aimPose; m.aimPose = () => {}; tick(40);
+    // the top of each leg, seen from the hips: it has to stay inside the narrower side he now shows
+    const turn = Math.abs(m.torso.matrix.elements[8]), wide = Math.max(...m.legs.map((l) => Math.abs(l.position.x)));
+    ok(`${who}, ${id}: side-on, his legs draw in under his clothes`, turn > 0.8 && wide < 0.1, `${wide.toFixed(3)} m from the middle`);
+    m.aimPose = keep; m.aimPose(false); eq.reset(); tick(60); ok(`${who}, ${id}: put away, he stands as before`, Math.min(...m.legs.map((l) => Math.abs(l.position.x))) > 0.13);
+  }
+  w.dispose();
+}
+{
+  const { w, p, si, tick, eq } = await play('lad', sea), m = p.model, lean = () => m.flipG.rotation.x;
+  si.move.z = 1; tick(80); ok('swimming, he lies in the water', p.state === 'swim' && lean() > 0.8, lean().toFixed(2));
+  for (const id of ['bow', 'boardwalk_shotgun']) { eq.reset(); eq.give(id); tick(5); const keep = m.aimPose; m.aimPose(true); m.aimPose = () => {}; tick(40); ok(`${id}: he comes upright to aim in the water`, p.state === 'swim' && Math.abs(lean()) < 0.25, lean().toFixed(2)); m.aimPose = keep; m.aimPose(false); eq.reset(); tick(60); }
+  ok('and lies down to swim on', lean() > 0.8, lean().toFixed(2)); w.dispose();
+}
+{
+  const { w, p, tick, eq } = await play('lad', [ground]), fp = new FirstPerson(w), cam = new THREE.PerspectiveCamera(60, 1.6, 0.05, 100);
+  for (const id of WEAPONS) {
+    eq.reset(); eq.give(id, id === 'bow' ? LOOK : null); tick(5); fp.draw(cam, p, false); const g = fp.gun; let live = 0; const f = g.live; g.live = (s) => { live++; f(s); }; fp.draw(cam, p, false);
+    ok(`${id}: its parts move in first person`, live === 1);
+  }
+  eq.reset(); eq.give('bow'); tick(5); fp.draw(cam, p, false); const plain = fp.gun; eq.reset(); eq.give('bow', LOOK); tick(5); fp.draw(cam, p, false);
+  ok('first person: the same weapon in other colours is drawn in them', fp.gun !== plain && fp.gun.look === LOOK && !plain.parent); w.dispose();
+}
+{
+  const { w, eq } = await play('lad', [ground]); eq.give('bow', LOOK); eq.give('toy_blaster'); const snap = JSON.parse(JSON.stringify(snapshotCarry(w.ctx))); w.dispose();
+  const b = await play('lad', [ground]); restoreCarry(b.w.ctx, snap); ok('carried into the next level, a weapon keeps its colours', b.eq.looks.get('bow')?.palette.wood === '#2255ff' && b.eq.has('toy_blaster') && !b.eq.looks.has('toy_blaster')); b.w.dispose();
+}
+console.log(fail ? `${fail} failed` : 'all ok'); process.exit(fail ? 1 : 0);

@@ -26,6 +26,15 @@ const gap = (w, at) => { let best = 99; for (let i = 0; i < 40; i++) { const y =
   }
   say(!over, 'over a platform\'s edge: set down with ground under all four wheels', `(${over} times over the edge)`);
 }
+{ // off a platform that moves: it stops for a moment at each end, and is gone again before the claw could set him down there
+  const { w, p, si, get } = await play([part('g', 'terrain_block', [0, -1, 0], {}, [2, 2, 2]), part('m', 'moving_platform', [0, -0.25, 14], { offset: [30, 0, 0], speed: 4 }, [4, 1, 4]), part('k', 'kart_racer', [2, 0, 0])], { killY: -30 }), k = get('k'), kb = k.kb, m = get('m'); p.mount(k);
+  let sets = 0, over = 0;
+  for (let r = 0; r < 6; r++) {
+    k.respawnAt(m.pos.clone().add(new V(0, 0.5, 0)), 0); si.move.z = 0; for (let t = 0; t < 200; t++) w.update(1 / 60); si.move.z = 1;
+    for (let t = 0; t < 600; t++) { const was = kb.mode; w.update(1 / 60); if (was === 'crane' && kb.mode !== 'crane') { sets++; si.move.z = 0; if (gap(w, kb.pos) > 1.2) over++; } }
+  }
+  say(sets > 3 && !over, 'off a moving platform: set down on ground that stays', `(${over} of ${sets} over nothing)`);
+}
 { // round planets far from the middle of the level: their sides are "below the level" when measured along their own down
   const { w, p, si, get } = await play([part('g', 'terrain_block', [0, -1, 0], {}, [2, 2, 2]), part('m', 'gravity_planetoid', [90, -8, 0]), part('n', 'gravity_planetoid', [0, -8, -90], {}, [0.8, 0.8, 0.8]), part('k', 'kart_racer', [0, 0, 0])], { killY: -60 }), k = get('k'), kb = k.kb; p.mount(k);
   const r = rng(77); let set = 0, space = 0, taken = 0, lost = 0;
