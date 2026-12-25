@@ -11,14 +11,14 @@ const wrap = (S, H, draw) => { for (const ox of [-S, 0, S]) for (const oy of [-H
 function stars() {
   return canvas(512, 512, (g, S) => {
     g.fillStyle = '#9c3d3b'; g.fillRect(0, 0, S, S); softField(g, S, 7, 60, 30, 80, ['#b2503f', '#8c3440', '#a8443c'], '50');
-    const R = rng(19), N = 27, c = S / N, tones = ['#b24a42', '#ab4541', '#ba5447', '#a54044', '#bd5d49'], spots = [];
+    const R = rng(19), N = 27, c = S / N, tones = ['#ae4742', '#a94342', '#b54e46', '#a44043', '#b85548'], spots = [];
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) spots.push([(i + 0.5 + (R() - 0.5) * 0.8) * c, (j + 0.5 + (R() - 0.5) * 0.8) * c, R()]);
     spots.sort((a, b) => a[2] - b[2]); g.lineCap = 'round';
     for (const [x, y] of spots) { const n = 7 + (R() * 3 | 0), r = 9.5 + R() * 5, turn = R() * 6.28, col = tones[R() * tones.length | 0], arms = Array.from({ length: n }, (_, i) => [turn + (i + (R() - 0.5) * 0.35) / n * 6.2832, r * (0.82 + 0.3 * R())]);
       wrap(S, S, (ox, oy) => { const X = x + ox, Y = y + oy; if (X < -24 || X > S + 24 || Y < -24 || Y > S + 24) return;
         g.fillStyle = 'rgba(104,26,44,0.15)'; g.beginPath(); g.arc(X, Y, r * 1.12, 0, 6.2832); g.fill();
         g.strokeStyle = col; g.lineWidth = 4.4; for (const [a, l] of arms) { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); g.stroke(); }
-        g.fillStyle = 'rgba(218,134,104,0.42)'; g.beginPath(); g.arc(X, Y, r * 0.36, 0, 6.2832); g.fill(); }); }
+        g.fillStyle = 'rgba(214,128,104,0.30)'; g.beginPath(); g.arc(X, Y, r * 0.36, 0, 6.2832); g.fill(); }); }
     soften(g, S, S, 1.1);
   });
 }
@@ -65,19 +65,19 @@ const cotton = stand((S, R) => {
 const BARK = lin('#4a3029'), WOOD = [lin('#c08d58'), lin('#8a5a38'), lin('#d3a368'), lin('#9c6a42')];
 function oldWood(list) {
   const S = new Shapes(); let left = 60;
-  for (const e of list) along(e, 3.1, 0.35, 3, (s, R) => { const deep = e.drop; if (deep < 1.1 || R() < 0.22 || !left--) return; const r = Math.min(0.15 + 0.15 * R(), deep * 0.17), y = e.lip - 0.35 - r - R() * (deep - 0.75 - 2 * r), out = 0.1 + 0.12 * R(), turn = R() * 6.28, tilt = (R() - 0.5) * 0.35, sag = 0.1 * R(), N = 9;
+  for (const e of list) along(e, 3.1, 0.35, 3, (s, R) => { const deep = e.drop; if (deep < 1.1 || R() < 0.22 || !left--) return; const r = Math.min(0.15 + 0.15 * R(), deep * 0.17), y = e.lip - 0.35 - r - R() * (deep - 0.75 - 2 * r), out = 0.1 + 0.12 * R(), turn = R() * 6.28, tilt = (R() - 0.5) * 0.35, sag = 0.1 * R(), N = 11;
     const ring = (o, k) => Array.from({ length: N }, (_, i) => { const q = turn + i / N * 6.2832, w = r * k * (1 + 0.07 * Math.sin(q * 3 + turn)), a = Math.cos(q) * w, b = Math.sin(q) * w; return e.pt(s + a + tilt * o, o + a * tilt * 0.4 - b * sag, y + b - sag * o); });
     S.add([ring(-0.25, 1.08), ring(out - 0.02, 1), ring(out + 0.012, 0.9), ring(out + 0.02, 0.8), ring(out + 0.02, 0.56), ring(out + 0.022, 0.46), ring(out + 0.022, 0.2), [e.pt(s + tilt * out, out + 0.022, y - sag * out)]], [BARK, BARK, BARK, WOOD[0], WOOD[0], WOOD[1], WOOD[2], WOOD[3]]); });
   return S.mesh(plantMaterial(), 'old-wood');
 }
 
 export default {
-  id: 'bogPeat', label: 'Bog: Peat', words: { cover: 'Moss', earth: 'Peat', v2: 'Cut', v1: 'Old bank' },
+  id: 'bogPeat', label: 'Bog: Peat', words: { cover: 'Moss', earth: 'Peat' }, vary: { label: 'Bank', v2: { label: 'Cut' }, v1: { label: 'Old wood' } },
   design: { cover: MOSS, earth: PEAT },
   shape: { overhang: 0.18, capT: 0.5, capR: 0.42, capBevel: 0.23, bodyR: 0.2, bodyBevel: 0.09 },
   lipShade: 0.6, sideTop: 1.08, sideBottom: 0.8,
-  cover: { paint: stars, patch: 5, tint: { warm: [0.94, 1.95, 0.9], cool: [1.06, 0.86, 1.0], soft: [0.3, 0.9] }, glow: 0x160608, material: { shade: [0.75, 0.95, 0.9] } },
-  sides: { tint: { warm: [1.06, 1.02, 0.96], cool: [0.86, 0.84, 0.9], freq: [1 / 7, 1 / 2, 1 / 7] }, glow: 0x20120e, grain: crumb,
+  cover: { paint: stars, patch: 5, tint: { warm: [0.74, 2.6, 0.95], cool: [1.05, 0.84, 1.0], soft: [0.36, 0.92] }, glow: 0x160608, material: { shade: [0.75, 0.95, 0.9] } },
+  sides: { tint: { warm: [1.06, 1.02, 0.96], cool: [0.86, 0.84, 0.9], freq: [1 / 7, 1 / 2, 1 / 7] }, glow: 0x2a1711, grain: crumb,
     v1: { paint: () => bank(), plain: () => bank(true) },
     v2: { paint: spade, layers: [[1.35, 0, '#7a4e3b'], [1.0, 0.1, '#8a5a42'], [1.6, 0.02, '#6e4636'], [1.1, 0.11, '#82543e'], [1.45, 0.05, '#744a38']] } },
   blades: { density: 0.09, max: 170, margin: 0.4, draw: cotton, material: plantMaterial },

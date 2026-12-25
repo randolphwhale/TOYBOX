@@ -20,6 +20,8 @@
 //       runs           every edge of the cover: { face, kind ('free' hangs over, 'low', 'wall', 'flush', 'joint'), from, to (points on the outline, lip included), out (unit),
 //                      top, lip (the height of the cover's face and of its underside), round: [r, r] (corner radius at each end, 0 = none), drop (metres of open wall below the lip) }
 //   roundDress(q)      the same for round land and planets: { sample(rand) -> { p, n }, area, materials, shift, seed, scale }
+//   vary               { label, v2: { label, ...options }, v1: { label, ...options } }: what the maker's one-of-two choice is called and what each choice changes. A choice may set any
+//                      option above (cover, shape, blades, dress, slick, sides...), so the two can differ in anything, not only their sides. Left out: 'Sides', Stepped or Strata.
 //   slick              true: bare ground (a top without cover) is slippery, for Lad and for karts
 //   offered            true once w has approved it: only then does the editor offer it
 import meadow from './meadow.js';
@@ -34,5 +36,9 @@ const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the gra
 export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
 export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
 for (const s of [ice, bogPeat, bogReed, bogMire, bogLily]) addStyle(s); // one line per style: import it above and name it here
+const VARIED = {}; // 'ice~v1' -> the style with that choice's own options
+export const modeOf = (sides) => (sides === 'v1' || sides === 'strata' ? 'v1' : 'v2');
+// the style as it is under one of its two choices (sides: the part's own setting)
+export function lookOf(name, sides) { const st = styleOf(name), m = modeOf(sides), own = st.vary?.[m]; if (!own) return st; const id = st.id + '~' + m; return (VARIED[id] ||= { ...over(st, own), id, label: st.label }); }
 export const styleOf = (name) => STYLES[name] || STYLES.meadow;
 export const styleId = (name) => (STYLES[name] ? name : 'meadow');

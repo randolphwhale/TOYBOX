@@ -4,14 +4,14 @@ import { canvas, rng, softField, soften } from '../terrainPaint.js';
 import { terrainMaterial } from '../terrainMaterial.js';
 import { Shapes, stand, plantMaterial, groundMaterial, edges, lin, smooth } from './bogKit.js';
 
-const SEDGE = '#b7b84c', STRAW = { v1: '#a8794a', v2: '#c79a55' };
+const SEDGE = '#c4bb52', STRAW = { v1: '#a8794a', v2: '#d9b05c' };
 const wrap = (S, H, draw) => { for (const ox of [-S, 0, S]) for (const oy of [-H, 0, H]) draw(ox, oy); };
 
 // Trodden sedge: flat bundles of long blades lying across one another every way, soft and close in tone
 function laid() {
   return canvas(512, 512, (g, S) => {
-    const R = rng(13); g.fillStyle = '#a9ad45'; g.fillRect(0, 0, S, S); softField(g, S, 5, 40, 40, 100, ['#c0bd55', '#93a03c'], '50'); g.lineCap = 'round';
-    const tones = ['#b9b94e', '#c6c05a', '#a7ae43', '#d2c868', '#98a43e', '#beb950'];
+    const R = rng(13); g.fillStyle = '#b8b04b'; g.fillRect(0, 0, S, S); softField(g, S, 5, 40, 40, 100, ['#cfc25c', '#a4a644'], '50'); g.lineCap = 'round';
+    const tones = ['#c6bc53', '#d0c45f', '#b6b24a', '#dccc6e', '#a8aa45', '#cabd55'];
     for (let i = 0; i < 520; i++) { const x = R() * S, y = R() * S, a = R() * 6.2832, n = 4 + (R() * 4 | 0), l = 34 + R() * 44, bend = (R() - 0.5) * 18, c = Math.cos(a), s = Math.sin(a);
       for (let k = 0; k < n; k++) { const o = (k - n / 2) * 4.2, d = (R() - 0.5) * 16, col = tones[R() * tones.length | 0], q = (t, w) => [x + c * t - s * w, y + s * t + c * w], p0 = q(d, o), p1 = q(l / 2 + d, o + bend), p2 = q(l + d, o * 0.7);
         wrap(S, S, (ox, oy) => { if (x + ox < -100 || x + ox > S + 100 || y + oy < -100 || y + oy > S + 100) return; g.globalAlpha = 0.16; g.strokeStyle = '#5c6424'; g.lineWidth = 5.4; g.beginPath(); g.moveTo(p0[0] + ox, p0[1] + oy + 1); g.quadraticCurveTo(p1[0] + ox, p1[1] + oy + 1, p2[0] + ox, p2[1] + oy + 1); g.stroke();
@@ -19,13 +19,13 @@ function laid() {
     g.globalAlpha = 1; soften(g, S, S, 0.9);
   });
 }
-// Thatch: upright stems, side by side, in bundles that differ a little. White = the tier's own colour
+// Thatch: a crowd of fine upright stems, a little uneven, with a soft shade between one armful and the next. White = the tier's own colour
 function thatch() {
   return canvas(512, 512, (g, S) => {
-    const R = rng(17); g.fillStyle = '#e8e2d6'; g.fillRect(0, 0, S, S); let x = 0; const cols = []; while (x < S - 20) { const w = 26 + R() * 34; cols.push([x, w, R()]); x += w; } const k = S / x;
-    for (const [x0, w, t] of cols) { const X = x0 * k, W = w * k, gr = g.createLinearGradient(X, 0, X + W, 0), m = 216 + t * 26; gr.addColorStop(0, `rgb(${m - 38},${m - 48},${m - 62})`); gr.addColorStop(0.3, `rgb(${m + 12},${m + 8},${m})`); gr.addColorStop(0.75, `rgb(${m},${m - 6},${m - 16})`); gr.addColorStop(1, `rgb(${m - 38},${m - 48},${m - 62})`); g.fillStyle = gr; g.fillRect(X, 0, W + 0.5, S); }
-    g.lineCap = 'round'; for (let i = 0; i < 460; i++) { const a = R() * S, y = R() * S, l = 60 + R() * 150, d = (R() - 0.5) * 7; g.strokeStyle = R() < 0.55 ? 'rgba(255,250,232,0.30)' : 'rgba(112,76,40,0.20)'; g.lineWidth = 2 + R() * 2; wrap(S, S, (ox, oy) => { g.beginPath(); g.moveTo(a + ox, y + oy); g.lineTo(a + ox + d, y + oy + l); g.stroke(); }); }
-    soften(g, S, S, 1.0);
+    const R = rng(17); g.fillStyle = '#e6dfd0'; g.fillRect(0, 0, S, S); let x = 0; const cols = []; while (x < S - 30) { const w = 44 + R() * 46; cols.push([x, w]); x += w; } const k = S / x; g.lineCap = 'round';
+    for (let i = 0; i < 2600; i++) { const a = R() * S, y = R() * S, l = 26 + R() * 74, d = (R() - 0.5) * 9, t = R(); g.strokeStyle = t < 0.42 ? 'rgba(255,252,236,0.42)' : t < 0.8 ? 'rgba(196,160,104,0.30)' : 'rgba(120,78,44,0.26)'; g.lineWidth = 1.8 + R() * 1.6; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { if (y + oy > S + 5 || y + oy + l < -5 || a + ox < -14 || a + ox > S + 14) continue; g.beginPath(); g.moveTo(a + ox, y + oy); g.lineTo(a + ox + d, y + oy + l); g.stroke(); } }
+    for (const [x0] of cols) for (const ox of [0, S]) { const X = x0 * k + ox, gr = g.createLinearGradient(X - 9, 0, X + 9, 0); gr.addColorStop(0, 'rgba(96,58,34,0)'); gr.addColorStop(0.5, 'rgba(96,58,34,0.26)'); gr.addColorStop(1, 'rgba(96,58,34,0)'); g.fillStyle = gr; g.fillRect(X - 9, 0, 18, S); }
+    soften(g, S, S, 0.7);
   });
 }
 // Wattle: rods as thick as an arm, woven in front of one stake and behind the next, row by row the other way round
@@ -51,11 +51,12 @@ function cutEnds() {
 // Straw hanging over the lip: one ragged strip along every free edge, in teeth of uneven length
 const straw = groundMaterial((shift) => { const m = terrainMaterial({ color: '#c9bd5c', shift, shade: [0.9, 1, 1.2] }); m.emissive.set(0x1c1a08); return m; });
 function fringe(list, K, shift) {
-  const S = new Shapes();
-  for (const e of list) { const L = e.b - e.a; if (L < 0.5) continue; const n = Math.max(3, Math.round(L / 0.19)), w = L / n, rings = [], cols = [], R = rng(e.line), o = K.overhang, y = e.lip;
-    for (let i = 0; i <= n; i++) { const s = e.a + i * w, end = Math.min(1, Math.min(i, n - i) / 2), swell = 0.6 + 0.4 * Math.sin(s * 1.3 + e.line % 7) * Math.cos(s * 0.47), long = Math.min(e.drop * 0.6, (0.14 + 0.3 * R() * swell + (R() < 0.14 ? 0.22 : 0)) * (0.35 + 0.65 * end)), k = 0.88 + 0.24 * R();
-      const at = (q, d, c, up = 0.12) => { rings.push([e.pt(q, o - 0.03, y + up), e.pt(q, o + 0.025 - 0.1 * d, y - 0.03), e.pt(q + (c ? 0.03 * (R() - 0.5) : 0), o - 0.08 - 0.12 * d, y - d), e.pt(q, o - 0.13, y + 0.02)]); cols.push([[0.8, 0.8, 0.8], [1.02 * k, 1.02 * k, 1.02 * k], c ? [1.25, 1.25, 1.25] : [0.6, 0.6, 0.6], [0.45, 0.45, 0.45]]); };
-      at(s, long, true); if (i < n) at(s + w * (0.4 + 0.2 * R()), 0.05 + 0.03 * R(), false); }
+  const S = new Shapes(); const total = list.reduce((a, e) => a + e.end - e.start, 0), tooth = Math.max(0.18, total / 700);
+  for (const e of list) { const L = e.end - e.start; if (L < 0.4) continue; const n = Math.max(4, Math.round(L / tooth)), w = L / n, rings = [], cols = [], R = rng(e.line);
+    for (let i = 0; i <= n; i++) { const s = e.start + i * w, swell = 0.6 + 0.4 * Math.sin(s * 1.3 + e.line % 7) * Math.cos(s * 0.47), edge = i === 0 && !e.turns[0] || i === n && !e.turns[1] ? 0.25 : 1, long = Math.min(e.drop * 0.6, (0.16 + 0.3 * R() * swell + (R() < 0.14 ? 0.2 : 0)) * edge), k = 0.9 + 0.22 * R();
+      // tucked up inside the sedge at the top, out of sight; it leans back towards the wall as it hangs
+      const at = (q, d, c) => { const tip = q + (c ? 0.05 * (R() - 0.5) : 0); rings.push([e.rim(q, -0.07, e.lip + 0.1), e.rim(q, -0.055, e.lip - 0.02), e.rim(tip, -0.075 - 0.09 * d, e.lip - d), e.rim(q, -0.14, e.lip + 0.06)]); cols.push([[0.7, 0.7, 0.7], [0.88 * k, 0.88 * k, 0.88 * k], c ? [1.22, 1.22, 1.22] : [0.6, 0.6, 0.6], [0.45, 0.45, 0.45]]); };
+      at(s, long, true); if (i < n) at(s + w * (0.4 + 0.2 * R()), 0.06 + 0.03 * R(), false); }
     S.add(rings, cols); }
   return S.mesh(straw(shift), 'straw-fringe');
 }
@@ -70,7 +71,7 @@ const reeds = stand((S, R) => {
 }, 0.5);
 
 export default {
-  id: 'bogReed', label: 'Bog: Reeds', words: { cover: 'Sedge', earth: 'Straw', v2: 'Thatch', v1: 'Wattle' },
+  id: 'bogReed', label: 'Bog: Reeds', words: { cover: 'Sedge', earth: 'Straw' }, vary: { label: 'Sides', v2: { label: 'Thatch' }, v1: { label: 'Wattle' } },
   design: { cover: SEDGE, earth: STRAW },
   shape: { overhang: 0.2, capT: 0.44, capR: 0.36, capBevel: 0.16, bodyR: 0.3, bodyBevel: 0.17, bandM: 4 },
   lipShade: 0.64, sideTop: 1.04, sideBottom: 0.8,
@@ -78,7 +79,7 @@ export default {
   sides: { tint: { warm: [1.05, 1.02, 0.96], cool: [0.88, 0.86, 0.84], freq: [1 / 6, 1 / 3, 1 / 6] }, glow: 0x2a1c0c, grain: cutEnds,
     v1: { paint: () => wattle(), plain: () => wattle(true) },
     // each tier leans out towards its foot, like a skirt
-    v2: { paint: thatch, layers: [[1.0, 0, '#c79a55'], [0.95, 0.03, '#d3a862'], [1.1, 0, '#bd8f4e'], [0.9, 0.03, '#cda05a']] },
+    v2: { paint: thatch, layers: [[1.0, 0, '#d9b05c'], [0.95, 0.03, '#e3be6c'], [1.1, 0, '#cfa352'], [0.9, 0.03, '#ddb562']] },
     join: (f, h, b, y, layer) => { const g = layer < 0 ? f : f + b * 0.8 * smooth(y * 1.1); return Math.sqrt(g * g + h * h) - b; },
   },
   blades: { density: 0.11, max: 190, margin: 0.4, draw: reeds, material: plantMaterial },

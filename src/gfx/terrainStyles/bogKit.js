@@ -62,10 +62,14 @@ let plants = null; export const plantMaterial = () => { if (!plants) { plants = 
 export const groundMaterial = (make) => { const kept = new Map(); return (shift) => { const k = shift?.key || ''; if (!kept.has(k)) kept.set(k, make(shift)); return kept.get(k); }; };
 
 // Every free top edge with open wall below it. pt(along, out, y): a point `out` metres in front of the wall. a..b: clear of the round corners.
+// rim(along, out, y): the same measured from the cover's own outline, and it follows a round corner: start..end reaches half way round each
+// (turns: whether there is one), where the next edge takes over.
 export function edges(runs, K, seed = 0, room = 0.5) {
   return runs.filter((q) => q.face === 'top' && q.kind === 'free' && q.drop >= room).map((q) => {
-    const x = q.out[0] ? 0 : 2, k = 2 - x, sg = q.out[x], wall = q.from[x] - sg * K.overhang;
-    return { a: q.from[k] + Math.max(0.12, q.round[0]), b: q.to[k] - Math.max(0.12, q.round[1]), top: q.top, lip: q.lip, drop: q.drop, line: hash(x, sg, Math.round(wall * 16), Math.round(q.top * 16), seed), pt: (s, out, y) => { const p = [0, y, 0]; p[x] = wall + sg * out; p[k] = s; return p; } }; });
+    const x = q.out[0] ? 0 : 2, k = 2 - x, sg = q.out[x], wall = q.from[x] - sg * K.overhang, turns = q.round.map((r) => r > 0.14), [r0, r1] = q.round.map((r, i) => (turns[i] ? r : 0)), lo = q.from[k] + r0, hi = q.to[k] - r1, at = (s, out, y) => { const p = [0, y, 0]; p[x] = q.from[x] + sg * out; p[k] = s; return p; };
+    return { a: q.from[k] + Math.max(0.12, q.round[0]), b: q.to[k] - Math.max(0.12, q.round[1]), top: q.top, lip: q.lip, drop: q.drop, line: hash(x, sg, Math.round(wall * 16), Math.round(q.top * 16), seed), pt: (s, out, y) => at(s, K.overhang * -1 + out, y),
+      turns, start: turns[0] ? lo - r0 * 0.7854 : lo, end: turns[1] ? hi + r1 * 0.7854 : hi,
+      rim: (s, out, y) => { const d = s < lo ? s - lo : s > hi ? s - hi : 0, r = d < 0 ? r0 : r1; if (!d || !r) return at(s, out, y); const t = d / r; return at((d < 0 ? lo : hi) + Math.sin(t) * (r + out), Math.cos(t) * (r + out) - r, y); } }; });
 }
 // Uneven places along an edge, about one per `cell` metres: fn(place, random source)
 export function along(e, cell, pad, salt, fn) {
