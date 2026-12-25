@@ -46,7 +46,8 @@ import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
 import { heroWords, heroOf } from './heroWords.js';
 import { goesOnWall } from './surfaces.js';
-import { POWERUPS } from '../play/powerups.js';
+import { POWERUPS, powerupName } from '../play/powerups.js';
+import { madeInLegacy } from '../systems/pieceEra.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
 import './wardrobe/wardrobe.css';
 import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
@@ -1067,7 +1068,7 @@ export function renderProps(ui, ed) {
 
 function startPowerupPicker(ed, cur) {
   const list = Object.values(POWERUPS || {}).filter((p) => p.id === cur || sliceList('powerup', [p]).length);
-  const opts = [{ id: '', label: 'Nothing' }, ...list.map((p) => ({ id: p.id, label: p.label || p.id }))];
+  const opts = [{ id: '', label: 'Nothing' }, ...list.map((p) => ({ id: p.id, label: powerupName(p, !madeInLegacy(ed.store.getLevel())) || p.id }))];
   return h('select', { class: 'tb-select', 'data-tip': 'Starting powerup', 'data-sub': 'The hero begins (and respawns) with it', onchange: (e) => { const o = opts[e.target.selectedIndex]; ed.setSettings({ startPowerup: o.id || '' }, 'Starting powerup'); } },
     opts.map((o) => h('option', { selected: o.id === cur }, o.label)));
 }

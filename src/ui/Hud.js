@@ -210,7 +210,7 @@ export class Hud {
       }
     });
     on('playerAir', () => { this._airPing = wall(); });
-    on('powerup', (p) => this.addPowerup(typeof p === 'string' ? p : p?.id ?? p?.powerup, p?.duration));
+    on('powerup', (p) => this.addPowerup(typeof p === 'string' ? p : p?.id ?? p?.powerup, p?.duration, p?.label));
     on('rewind', () => { for (const p of this.ctx?.player?.powerups || []) this.addPowerup(p.id, Number.isFinite(p.t) ? p.t : 0); }); // a death gave back the powerups held at the checkpoint
     on('win', (p) => { if (this.handlers?.noWinCard || this.ctx.gameInfo) return; this.showWin(p); }); // a GameRunner shows its own level-clear card
     on('respawn', () => {
@@ -280,7 +280,7 @@ export class Hud {
   bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   flashHurt() { this.hurt.classList.add('show'); requestAnimationFrame(() => requestAnimationFrame(() => this.hurt.classList.remove('show'))); }
   showOops() { this._shout(this.oopsS, 'Oops!', 'bad', 4); this.oops.classList.remove('show'); void this.oops.offsetWidth; this.oops.classList.add('show'); clearTimeout(this.oopsT); this.oopsT = setTimeout(() => this.oops.classList.remove('show'), 1300); }
-  addPowerup(id, duration) {
+  addPowerup(id, duration, label) {
     if (!id) return;
     const def = PU.POWERUPS?.[id] || {};
     const dur = duration ?? def.duration ?? 0;
@@ -289,7 +289,7 @@ export class Hud {
     if (!st) {
       const sign = new Sign('hud-puitem'); sign.el.dataset.id = id; this.pu.append(sign.el); st = { el: sign.el, sign, ic, color, grace: 0.4 };
       this.puState.set(id, st);
-      this.toast((def.label || id.replace(/^pu_/, '')).replace(/^./, (c) => c.toUpperCase()) + '!', 1500, 'good');
+      this.toast((label || def.label || id.replace(/^pu_/, '')).replace(/^./, (c) => c.toUpperCase()) + '!', 1500, 'good');
     }
     st.dur = dur; st.left = dur; st.grace = 0.4;
   }
