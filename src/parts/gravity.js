@@ -15,7 +15,7 @@ const sel=(label,value,options=dirs)=>({type:'select',label,default:value,option
 const text=(label,value,tip)=>({type:'text',label,default:value,tip});
 const channel=label=>({type:'channel',label,default:''});
 const group=text('Gravity group','A','Link fields, switches and indicators by giving them the same name.');
-const control={group,signal:channel('Override while ON'),override:sel('Override direction','up'),enemies:{type:'bool',label:'Turn enemies too',default:false},strength:num('Pull ×',1,.25,3,.05),priority:num('Priority',0,-20,20)};
+const control={group,signal:channel('Override while ON'),override:sel('Override direction','up'),enemies:{type:'bool',label:'Turn enemies and villagers',default:false,tip:'Enemies, villagers and other characters stand on it as Lad does. In a level from the old game, its own planets still leave villagers alone.'},strength:num('Pull ×',1,.25,3,.05),priority:num('Priority',0,-20,20)};
 const place=(g,m,x,y,z)=>{m.position.set(x,y,z);g.add(m);return m};
 function arrow(k,dir,color=mint){
  const g=k.group(),m=k.mat(color,{emissive:color,emissiveIntensity:.28});
@@ -176,6 +176,8 @@ for(const id of ['gravity_planet','gravity_planetoid']){ // An uncoupled Planeto
  const q=gravityDefs.find(d=>d.id===id).props;
  for(const k of [...Object.keys(orbitSettings),'reach','strength','enemies','priority','enable','coreOnly'])q[k]={...q[k],showIf:p=>!p.props?.gravityUncoupled};
 }
+// A newly placed Planetoid holds everyone (the editor writes this into it). One placed before that says nothing, or Off, and stays as it was
+{const q=gravityDefs.find(d=>d.id==='gravity_planetoid').props;q.enemies={...q.enemies,default:true,defaultFor:p=>Object.hasOwn(p?.props||{},'enemies')}}
 Object.assign(gravityDefs.find(d=>d.id==='gravity_planetoid'),{palette:[{key:'grass',label:'Grass',design:()=>GRASS_DESIGN}],tags:['gravity','orbit','magnet','gravity lab','planet','moon','world','pocket planet','terrain','grass']});
 gravityDefs.find(d=>d.id==='gravity_ribbon').sizeFor=p=>p.props?.path==='eight'?[28*(p.props.lengthFactor||1)+4,12,22]:[18*(p.props?.lengthFactor||1)+4,4,22];
 for(const k of ['orbitTime','altitude','speed','lift','lock'])gravityDefs.find(d=>d.id==='gravity_sling').props[k].showIf=p=>!p.props?.target;

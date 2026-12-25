@@ -36,6 +36,8 @@ export const turnsEnemies=(p,part)=>p?.enemies??(!!p?.planet||fieldPiece(part));
 // "Uncouple gravity fields": the pull is a Gravity Shape piece of its own now, and this one is a plain solid of the same shape
 export const uncoupled=part=>part?.props?.gravityUncoupled===true;
 export const fieldPiece=part=>part?.type==='gravity_shape';
+// A planet or field of a kind the old game did not have
+export const newField=part=>fieldPiece(part)||!!part?.props?.planet||part?.type==='gravity_planetoid';
 export function surfaceMoon(e){
  return fieldPiece(e.part)||!!planetOf(e.def,e.part)&&!uncoupled(e.part)||e.part?.type==='gravity_ribbon'||(e.part?.props?.surfaceMoon&&!(e.part.props.sectionCount>1)&&tiles.includes(e.part.type));
 }
@@ -112,7 +114,12 @@ export function support(f,pos,project=false,was=null){
  const v=pos.clone().sub(f.pos).applyQuaternion(q===s.q?s.inv:q.clone().invert());
  let c;
  if(s.shape?.sense){const at=sensed(s.shape,v,s.shape.hollow&&was?y.clone().applyQuaternion(was).applyQuaternion(q.clone().invert()):undefined);at.center.applyQuaternion(q).add(f.pos);at.tileGap=0;return at}
- if(s.shape){c=s.shape.core(v,new V());return {r:s.shape.rad(v,c),center:c.applyQuaternion(q).add(f.pos),tileGap:0}}
+ if(s.shape){
+  c=s.shape.core(v,new V());const at={r:s.shape.rad(v,c),tileGap:0};
+  if(s.shape.past)at.over=s.shape.past(v);
+  if(s.shape.holds?.(v))at.within=s.shape.hold;
+  at.center=c.applyQuaternion(q).add(f.pos);return at;
+ }
  if(s.curve){
   let i=0,best=Infinity;
   for(let j=0;j<80;j++){const d=s.points[j].distanceToSquared(v);if(d<best){i=j;best=d}}
