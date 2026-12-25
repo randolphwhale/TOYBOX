@@ -36,7 +36,7 @@ export function propMesh(rec, kit, part) {
   return kit.group(spin);
 }
 
-const HOP = 4.6, SOFT = [18, 12]; // a ball he walked into: speed up of its hop, what it loses each second on the ground and in the air (m/s)
+const HOP = 5.6, SOFT = [18, 11]; // a ball he walked into: speed up of its hop, what it loses each second on the ground and in the air (m/s)
 export class PhysProp extends Actor {
   constructor(part, ctx, rec) {
     rec=propRecord(part,rec);
@@ -247,7 +247,7 @@ export class PhysProp extends Actor {
     if (cv) { b.vel.x -= cv[0]; b.vel.z -= cv[1]; }
     // bounce on landing
     if (b.grounded && !wasG && vy0 < -2.5) {
-      b.vel.y = -vy0 * this.restitution * (this.nudged ? 0.6 : 1); if (b.vel.y > 1) b.grounded = false;
+      b.vel.y = -vy0 * this.restitution * (this.nudged ? 0.8 : 1); if (b.vel.y > 1) b.grounded = false;
       this._impact(-vy0, b.groundNormal, b.groundCollider);
     } else if (b.grounded && b.vel.y < 0) b.vel.y = 0;
     // walls: reflect the horizontal velocity
