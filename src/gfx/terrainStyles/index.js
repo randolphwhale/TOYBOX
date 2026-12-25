@@ -3,6 +3,7 @@
 //   id, label          'ice', 'Ice'
 //   words              { cover: 'Snow', earth: 'Ice' }: what the two colours and the face picker are called. The palette keys stay grass and earth.
 //   design             { cover, earth: { v1, v2 } }: the colours the maker's palette is measured from
+//   row                true: a run of sections (Sections in Properties) is drawn as one piece of land instead of block after block
 //   shape              any of the sizes in terrainBlock.js SHAPE (metres): overhang, capT, capR, capBevel, bodyR, bodyBevel
 //   lipShade, sideTop, sideBottom   painted-in shade: under the lip, at the top and at the foot of the sides
 //   cover              { paint() -> canvas (one tile of SHAPE.texM metres), patch (metres), tint: { warm, cool, soft }, glow (self-light), material, outline, join, lines }
@@ -26,12 +27,16 @@
 //   offered            true once w has approved it: only then does the editor offer it
 import meadow from './meadow.js';
 import ice from './ice.js';
+import beachrocks from './beachRocks.js';
+import beachwood from './beachWood.js';
+import beachcastle from './beachCastle.js';
+import beachcoral from './beachCoral.js';
 
 const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && a[k] && typeof v === 'object' && !Array.isArray(v) && typeof a[k] === 'object' && !Array.isArray(a[k]) ? over(a[k], v) : v; return o; };
 const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the grass's sunlight on strands is not passed on
 export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
 export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
-for (const s of [ice]) addStyle(s); // one line per style: import it above and name it here
+for (const s of [ice, beachcastle, beachcoral, beachwood, beachrocks]) addStyle(s); // one line per style: import it above and name it here
 const VARIED = {}; // 'ice~v1' -> the style with that choice's own options
 export const modeOf = (sides) => (sides === 'v1' || sides === 'strata' ? 'v1' : 'v2');
 // the style as it is under one of its two choices (sides: the part's own setting)

@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8><title>terrain scene</title><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/":"/node_modules/three/"}}</script>
+<script type="module">
+// The page behind scene.mjs: one small landscape, the same for every style, on the shared stage with Lad in it.
+import * as THREE from 'three';
+import { createStage } from '/stage.js';
+import land from '/src/parts/land.js'; import round from '/src/parts/planetLand.js'; import { makerOptions } from '/src/parts/makerOptions.js'; import { joinClusters } from '/src/terrain/joins.js';
+const defs = [land, round].flatMap((x) => (Array.isArray(x) ? x : x.default || [])), def = (id) => defs.find((q) => q.id === id); for (const d of defs) makerOptions(d);
+const c = document.getElementById('c'), S = createStage(c, { shadow: 2048 }); S.R.setPixelRatio(1);
+let n = 0; const block = (w, h, d, pos, props = {}) => ({ id: 's' + n++, type: 'terrain_block', pos, yaw: 0, scale: [w / 8, h, d / 8], props });
+const PARTS = () => [block(24, 1.6, 20, [0, -1.6, 0]), block(6, 2, 4, [-7.5, 0, -4]), block(4, 4.2, 4, [-9, 0, -8]), block(5, 1, 4, [2.6, 0, -5.6]), block(5, 3.4, 4.4, [6.6, 0, -7]), block(3.2, 0.6, 3.2, [-1.6, 2.6, -8]), block(3, 1.8, 3, [9, 0, 0.6], { grass: [] }), block(3, 7, 3, [-3, 0, -13]), { id: 'cone', type: 'land_cone', pos: [2.4, 0, -15], yaw: 0, scale: [1.2, 1.2, 1.2], props: {} }];
+const CAMS = { wide: [[0.6, 4.2, 15.5], [-0.4, 1.0, -4], 38], left: [[-1.2, 1.9, 2.6], [-8, 1.4, -5], 40], right: [[1.6, 2.3, 2.6], [6.8, 1.3, -5], 44], low: [[13, -1.2, 19], [5, -0.6, 4], 34], top: [[2, 9, 7], [0, 0, -1], 40] };
+window.scene = ({ style, sides, cam = 'wide', w = 1000, h = 600, pixel = 0 }) => {
+  S.R.setSize(w, h, false); S.setGround(1, 1, 0, 'none'); S.models.clear(); const parts = PARTS().map((p) => ({ ...p, props: { ...p.props, style, sides: p.type === 'land_cone' ? (sides === 'v1' ? 'strata' : 'stepped') : sides } })), clusters = joinClusters(parts, (p) => def(p.type)), inside = new Set(clusters.flatMap((q) => q.members)); const t = performance.now();
+  const put = (p, boxes) => { const o = new THREE.Group(); o.add(def(p.type).buildMesh(p, {}, boxes)); o.scale.set(...p.scale); o.position.set(...p.pos); S.models.add(o); }; for (const q of clusters) put(q.lead, q.blocks); for (const p of parts) if (!inside.has(p)) put(p); const ms = performance.now() - t;
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x35b6e8 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -1.45; S.models.add(sea); S.lad.root ? S.models.add(S.lad.root) : 0; const lad = S.lad.root || S.lad; lad.position?.set(0.2, 0, 2.6); lad.rotation && (lad.rotation.y = Math.PI * 0.85);
+  const [from, to, fov] = CAMS[cam]; S.cam.position.set(...from); S.cam.fov = fov; S.cam.near = 0.1; S.cam.far = 300; S.cam.lookAt(...to); S.sun.position.set(-14, 26, 16); S.sun.target.position.set(0, 0, -4); const q = S.sun.shadow.camera; q.left = q.bottom = -20; q.right = q.top = 20; q.near = 1; q.far = 70; q.updateProjectionMatrix();
+  S.draw(0, 0, w, h, pixel); let tris = 0, meshes = 0; S.models.traverse((o) => { if (o.isMesh && o.visible) { tris += (o.geometry.index?.count || o.geometry.attributes.position.count) / 3; meshes++; } });
+  return { url: c.toDataURL('image/jpeg', 0.92), ms: Math.round(ms), tris: Math.round(tris), meshes };
+};
+window.count = (parts) => { const o = []; for (const p of parts) { const t = performance.now(), m = def(p.type).buildMesh(p, {}); const ms = Math.round(performance.now() - t); m.traverse((q) => q.isMesh && o.push([q.name || 'terrain', (q.geometry.index?.count || q.geometry.attributes.position.count) / 3])); o.push(['ms', ms]); } return o; };
+window.block = block; window.ready = true;
+</script>

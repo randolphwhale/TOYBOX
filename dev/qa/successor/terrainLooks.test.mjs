@@ -2,11 +2,12 @@
 //   no face that points up or down has a painting that runs one way (bare Strata once looked like a varnished plank), and
 //   the inside of a piece never shows. What it can't judge is whether it looks good: node dev/terrain/sheet.mjs draws the pictures. Look at them.
 // Every style of terrain (src/gfx/terrainStyles) goes through all of it.
-// Run: node dev/qa/successor/terrainLooks.test.mjs [--all: print every number]
+// Run: node dev/qa/successor/terrainLooks.test.mjs [--all: print every number] [--style=ice: only that style]
 import { createRequire } from 'module'; import { serve } from '../../remodel/serve.mjs'; import { SHEETS } from '../../terrain/cases.mjs';
 const LIMIT = 1.6, { chromium } = createRequire('/')('playwright'), s = await serve(), b = await chromium.launch(), p = await b.newPage(); let bad = 0, n = 0;
 p.on('pageerror', (e) => { bad++; console.log('FAIL page error', e.message); }); await p.goto(`http://127.0.0.1:${s.address().port}/dev/terrain/sheet.html`); await p.waitForFunction('window.ready');
-for (const style of await p.evaluate(() => window.styles)) for (const sheet of Object.values(SHEETS)) for (const cell of sheet.cells) { const label = (style === 'meadow' ? '' : style + ': ') + cell.label, parts = style === 'meadow' ? cell.parts : cell.parts.map((q) => ({ ...q, props: { ...q.props, style } })); n++; const flat = !/joined|Donut|small, top/.test(label) /* joined tops lie at several heights; on a metre of grass single strands are what you see */, r = await p.evaluate((q) => window.judge(q), parts);
+const one = process.argv.find((x) => x.startsWith('--style='))?.slice(8);
+for (const style of await p.evaluate(() => window.styles)) if (!one || style === one) for (const sheet of Object.values(SHEETS)) for (const cell of sheet.cells) { const label = (style === 'meadow' ? '' : style + ': ') + cell.label, parts = style === 'meadow' ? cell.parts : cell.parts.map((q) => ({ ...q, props: { ...q.props, style } })); n++; const flat = !/joined|Donut|small, top/.test(label) /* joined tops lie at several heights; on a metre of grass single strands are what you see */, r = await p.evaluate((q) => window.judge(q), parts);
   if (process.argv.includes('--all')) console.log(label, r.grain.toFixed(2), r.backs);
   if (flat && r.grain > LIMIT) { bad++; console.log(`FAIL ${label}: the painting on a flat face runs one way, ${r.grain.toFixed(1)} times stronger`); }
   if (r.open) { bad++; console.log(`FAIL ${label}: the style's small models have ${r.open} open edges or turned faces`); }
