@@ -654,9 +654,10 @@ export class LadAnim {
 
   // ------------------------------------------------------------ a button held: what he does until it is let go (fight.js _chargeTick)
   windup(dt, p, sp, T, s) {
-    const C = p._charge, k = C ? sat(C.t / 0.65) : 0, on = easeOut(s / 0.1), full = C?.k >= 1 ? 1 : 0, shake = full * Math.sin(this.m.time * 55) * 0.012, g = SG[0];
+    const C = p._charge, k = C ? C.k : 0, on = easeOut(s / 0.1), full = C?.k >= 1 ? 1 : 0, shake = full * Math.sin(this.m.time * 55) * 0.012, g = SG[0], hop = C ? Math.max(0, 1 - Math.abs(C.t - 0.66) / 0.08) : 0; // ready: a small start goes through him
+    T.hatS = 0.12 * hop;
     if (C?.kind === 'tornado') { // coiled up low, wound the wrong way round, straining to be let go
-      const w = on * (0.75 + 0.25 * k); T.bodyY = -0.17 * w; T.torsoY = -1.05 * w + shake * 2; T.torsoX = 0.3 * w; T.headY = 0.75 * w; T.headX = -0.22 * w; T.bodyX = shake; T.mouth = 0.15; T.capeX = 0.5; T.hatS = -0.08 * w;
+      const w = on * (0.75 + 0.25 * k); T.bodyY = -0.17 * w; T.torsoY = -1.05 * w + shake * 2; T.torsoX = 0.3 * w; T.headY = 0.75 * w; T.headX = -0.22 * w; T.bodyX = shake; T.mouth = 0.15; T.capeX = 0.5; T.hatS = -0.08 * w + 0.16 * hop; T.bodyY += 0.05 * hop;
       this.stand(0.23, 0.05, -0.05, { yaw: 0.3, tag: 'fight' });
       this.hand(0, 0.2, 0.74, 0.3, { tag: 'coil', max: 1.25, k: on, dir: _a.set(0.7, 0, 0.5), palm: _b.set(0, 0, -1) }); this.hand(1, 0.52, 0.74, -0.2, { tag: 'coil', max: 1.25, k: on, dir: _a.set(0.5, -0.1, -0.8), palm: _b.set(0, -1, 0) }); return;
     }

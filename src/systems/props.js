@@ -37,7 +37,7 @@ export function propMesh(rec, kit, part) {
 }
 
 // The same for a light ball that was hit or kicked ('hit': the air slows it too) or thrown ('thrown': its flight stays as it was aimed, it only goes on less after it lands).
-const STRUCK = [6, 3.5];
+const STRUCK = [5, 2.4], LANDED = [6, 3.5]; // hit, and thrown once it has come down
 const HOP = 5.6, SOFT = [18, 11]; // a ball he walked into: speed up of its hop, what it loses each second on the ground and in the air (m/s)
 export class PhysProp extends Actor {
   constructor(part, ctx, rec) {
@@ -251,7 +251,7 @@ export class PhysProp extends Actor {
     w.moveBody(b, dt);
     if (cv) { b.vel.x -= cv[0]; b.vel.z -= cv[1]; }
     // bounce on landing
-    if (b.grounded && this.nudged === 'thrown' && this.pos.y < this._from - 0.3) this.nudged = 'hit'; // it has come down where it was aimed (a hoop's rim is not the ground)
+    if (b.grounded && this.nudged === 'thrown' && this.pos.y < this._from - 0.3) this.nudged = 'landed'; // it has come down where it was aimed (a hoop's rim is not the ground)
     if (b.grounded && !wasG && vy0 < -2.5) {
       b.vel.y = -vy0 * this.restitution * (this.nudged && this.nudged !== 'thrown' ? 0.8 : 1); if (b.vel.y > 1) b.grounded = false;
       this._impact(-vy0, b.groundNormal, b.groundCollider);
@@ -266,7 +266,7 @@ export class PhysProp extends Actor {
     const gf = b.grounded ? b.groundCollider?.flags : null;
     const ice = !!(gf && gf.ice);
     if (this.nudged && this.nudged !== true && Math.hypot(b.vel.x, b.vel.z) > this._slowV + 1.5) this.nudged = false; // sent off by something else
-    const slow = this.nudged === true ? SOFT : this.nudged === 'hit' ? STRUCK : null;
+    const slow = this.nudged === true ? SOFT : this.nudged === 'hit' ? STRUCK : this.nudged === 'landed' ? LANDED : null;
     const fr = b.grounded || this._onProp ? (ice ? (this.rec.roll ? 0.4 : 0.9) : slow ? slow[0] : this.rec.roll ? 3 : 9) : slow ? slow[1] : 0.15; // ice: props slide too
     const h = Math.hypot(b.vel.x, b.vel.z);
     if (h > 1e-3) { const k = Math.max(0, h - fr * dt) / h; b.vel.x *= k; b.vel.z *= k; }
@@ -297,7 +297,7 @@ export class PhysProp extends Actor {
   kick(dir, power = 1, from = null) {
     if (!this.kickable) return;
     _v.set(dir.x, 0, dir.z); if (_v.lengthSq() < 1e-6) return; _v.normalize();
-    const light = this.lightBall, sp = light ? 7 + 2.5 * power : (5 + 5 * power) / Math.sqrt(Math.max(0.2, this.mass));
+    const light = this.lightBall, sp = light ? 8.5 + 2.8 * power : (5 + 5 * power) / Math.sqrt(Math.max(0.2, this.mass));
     const b = this.body; b.vel.x = _v.x * sp; b.vel.z = _v.z * sp; b.vel.y = Math.max(b.vel.y, light ? 3 + 2 * power : (3 + 3 * power) / Math.sqrt(this.mass)); b.grounded = false;
     this.sleepT = 0; this.asleep = false; if (from) this.lastTouch = from;
     this.nudged = false; this._kickCd = 0.25; this._hitSet.clear(); this.thrownT = 1; this.light(); if (light) this._slows('hit');
@@ -341,7 +341,7 @@ export class PhysProp extends Actor {
     const k = hit.kind === 'explosion' ? 14 : hit.kind === 'pound' ? 6 : hit.kind === 'water' ? 4 : 9 + (hit.knock ?? 0) * 0.5;
     const fromPlayer = hit.from === ctx?.player || hit.from?.isPlayer;
     if (this.lightBall && hit.kind !== 'water') { // how hard it is hit sets its speed, not how little it weighs: it used to leave the level
-      const n = hit.kind === 'explosion' ? 20 : hit.knock ?? 0, sp = 7.5 + 0.22 * n, up = Math.min(9, 4 + 0.12 * n + 0.3 * (hit.launch ?? 0)), v = this.body.vel;
+      const n = hit.kind === 'explosion' ? 20 : hit.knock ?? 0, sp = (hit.kind === 'fire' && !n ? 7.5 : 10.5) + 0.21 * n, up = Math.min(9, 4 + 0.12 * n + 0.3 * (hit.launch ?? 0)), v = this.body.vel;
       this.impulse({ x: 0, y: 0, z: 0 }, fromPlayer ? 'player' : hit.from ?? null); v.set(d.x * sp, Math.max(v.y, up), d.z * sp); this.body.grounded = false; this._slows('hit');
     } else this.impulse(d.set(d.x * k, hit.kind === 'water' ? 1.5 : 5 + Math.min(4, (hit.knock ?? 0) * 0.3), d.z * k), fromPlayer ? 'player' : hit.from ?? null);
     if ((fromPlayer || hit.kind === 'explosion') && hit.kind !== 'water' && this.opens) this._opening = true;

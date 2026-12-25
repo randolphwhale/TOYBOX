@@ -107,8 +107,10 @@ export const KICKS = [
   { dur: 0.30, active: [0.05, 0.17], next: 0.17, range: 1.15, arcDeg: 110, height: 1.5, below: 0.95, damage: 1, knock: 1, stun: 0.7, stop: 0.05, pitch: 1.35 },
   { dur: 0.36, active: [0.07, 0.19], next: 0.36, range: 1.2, arcDeg: 120, height: 1.6, below: 0.95, damage: 2, knock: 12, launch: 4, stop: 0.08, pitch: 0.95, heavy: true },
 ];
-// Holding a button: seconds until letting go does something, until it is at its strongest, how fast he walks meanwhile (only with the fist), share of the strength at the least charge
-export const CHARGE = { min: 0.28, full: 0.65, walk: 2.6, least: 0.6, rise: 12.5 };
+// Holding a button. ready: seconds until it is charged; let go before that and it is the plain blow, from then on the charged one, always at
+// its full strength. The moment is shown (chargelines.js) and heard. tap: up to here a press still counts as a mere press when something
+// interrupts it (a jump, a foe walking into his fist). walk: how fast he walks meanwhile, only with the fist.
+export const CHARGE = { ready: 0.6, tap: 0.28, walk: 2.6, rise: 12.5 };
 // The moves that own his whole body. speed: what it moves at; push: for how long; end: what is left at the end; next: earliest follow-up once it landed.
 export const STRIKES = {
   sweep: { state: 'sweep', move: 'sweepKick', brawl: 'sweep', dur: 0.44, active: [0.07, 0.25], next: 0.32, range: 1.5, arcDeg: 360, height: 0.7, damage: 1, knock: 3, launch: 5, trip: true, drift: 1.2, stop: 0.07, pitch: 0.95, heavy: true },

@@ -281,7 +281,7 @@ export class PlayerController {
     }
     this.prevState = this.state; this.state = s; this.stateTime = 0;
     if (this.punch && !PUNCH_KEEP.has(s) && s !== this.punch.from) this._endPunch();
-    if (this.strike && s !== this.strike.def.state) this._endStrike(); if (this._charge && s !== 'windup') { if (this._charge.t < CHARGE.min && PUNCH_AIR.has(s)) this._punchWait = this._t.punchBuffer; this._charge = null; } // he jumped before it was more than a press: a jump kick
+    if (this.strike && s !== this.strike.def.state) this._endStrike(); if (this._charge && s !== 'windup') { if (this._charge.t < CHARGE.tap && PUNCH_AIR.has(s)) this._punchWait = this._t.punchBuffer; this._charge = null; } // he jumped before it was more than a press: a jump kick
     if (!RUN_AIR.has(s)) { this.sprinting = this._runFade = false; this._airCap = 0; }
     this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1; if (s !== 'fall' && s !== 'glide' && s !== 'wallslide' || this.grounded) this._airPunched = false;
     this.model?.onState?.(s, this.prevState);
@@ -1029,6 +1029,7 @@ export class PlayerController {
     if (st === 'windup') { // a held button (fight.js _chargeTick): he can turn, with the fist he can walk as well
       if (this.bufferT > 0 && this._tryJumpGround(input, t, w)) return;
       const C = this._charge, fresh = C?.kind === 'bigpunch' && C.t < 0.14; // a tap at a run does not slow him
+      if (C?.tap === 'slidekick' && C.t < CHARGE.tap) { const k = Math.max(0, this.hSpeed - t.crouchSlideDecel * dt) / (this.hSpeed || 1); this.vel.x *= k; this.vel.z *= k; return; } // slides on: a tap is the slide kick
       this._accelH(dt, w, C?.kind === 'bigpunch' && w.mag > 0 ? fresh ? Math.max(CHARGE.walk, this.hSpeed) : CHARGE.walk : 0, t.tiptoeAccel, t.groundDecel, t.groundGrip, t.tiptoeAccel);
       if (w.mag > 0) this._faceToward(w.x, w.z, t.turnRate * dt); if (!fresh) this._edgeGuard(dt, t, false); return;
     }

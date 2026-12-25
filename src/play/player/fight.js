@@ -56,7 +56,7 @@ export const FightMixin = {
     this._combo = ''; this._startPunch(t, false, 0); return true;
   },
   // Holding the button. A press is either a blow or a charge, never one after the other (w): with the button down he winds up from the first
-  // step, and lets go of a plain blow (`tap`) if that was only a tap. What he had wound up by then counts as the blow's own wind-up, so it
+  // step, and lets go of a plain blow (`tap`) unless he was charged by then (CHARGE.ready). What he had wound up by then counts as the blow's own wind-up, so it
   // lands as soon as ever. Blows that answer another one (combos), the running punch, the slides and everything in the air come on the press.
   // True = he is winding up, and the buttons do nothing else.
   _windUp(kind, tap, at = 0) {
@@ -76,18 +76,17 @@ export const FightMixin = {
       const low = st === 'crouch' || st === 'crouchslide'; if (!low && !PUNCH_GROUND.has(st)) return false;
       return s && this.moveEnabled('spinPunch') && this._windUp('tornado', 'whirl') || (low ? this.moveEnabled('sweepKick') && this._windUp('skykick', 'sweep') : this._windUp('bigpunch', 'punch'));
     }
-    if (input.spin?.pressed && C.kind !== 'tornado' && C.t < CHARGE.min && !this.moveEnabled('tornado') && this.moveEnabled('spinPunch')) return this._tap('whirl', t, C.t);
-    C.t += dt; if (s && a && C.kind !== 'tornado' && this.moveEnabled('tornado')) { if (C.t < CHARGE.min && this.moveEnabled('spinPunch')) C.tap = 'whirl'; C.kind = 'tornado'; C.t = C.t < CHARGE.min ? Math.min(C.t, 0.03) : CHARGE.min; }
-    const was = C.k; C.k = Math.max(0, Math.min(1, (C.t - CHARGE.min) / (CHARGE.full - CHARGE.min)));
-    if (C.k >= 1 && was < 1) { this._audio('beat_tick', { pitch: 1.4, volume: 1 }); }
+    if (input.spin?.pressed && C.kind !== 'tornado' && C.t < CHARGE.tap && !this.moveEnabled('tornado') && this.moveEnabled('spinPunch')) return this._tap('whirl', t, C.t);
+    C.t += dt; if (s && a && C.kind !== 'tornado' && this.moveEnabled('tornado')) { if (this.moveEnabled('spinPunch')) C.tap = 'whirl'; C.kind = 'tornado'; } // what he has wound up already counts
+    if (input.crouch?.held && C.kind === 'bigpunch' && this.moveEnabled('bigKick')) { C.kind = 'skykick'; if (C.tap === 'punch' && this.moveEnabled('sweepKick')) C.tap = this.hSpeed >= t.slideKickMin && this.moveEnabled('slideKick') ? 'slidekick' : 'sweep'; } // crouch a moment after attack, or later: the boot
+    const was = C.k; C.k = Math.min(1, C.t / CHARGE.ready);
+    if (C.k >= 1 && was < 1) { this._audio('chime', { pitch: 1.5, volume: 0.8 }); this._audio('beat_tick', { pitch: 1.4, volume: 1 }); } // charged: the star lights up on it
     if (C.t >= 0.16 && C.t - dt < 0.16) this._audio('whoosh', { pitch: 0.55, volume: 0.25 });
     if (a && (s || C.kind !== 'tornado')) return true;
     this._charge = null; this._recover = 0; this._next = null;
-    if (C.t < CHARGE.min && !this._forcedLow) return this._tap(C.tap, t, C.t);
+    if (C.k < 1 && !this._forcedLow) return this._tap(C.tap === 'slidekick' && this.hSpeed < 2.5 && C.t > CHARGE.tap ? C.kind === 'skykick' ? 'sweep' : 'punch' : C.tap, t, C.t); // stood still by now: no slide
     if (this._forcedLow) { this.setState(input.crouch?.held || this._forcedLow ? 'crouch' : this.hSpeed > 0.3 ? 'run' : 'idle'); return true; }
-    this._startStrike(C.kind, t); const S = this.strike; S.power = CHARGE.least + (1 - CHARGE.least) * C.k;
-    if (C.kind === 'tornado') { S.dur *= S.power; S.active = [S.active[0], S.active[1] * S.power]; }
-    if (C.kind === 'skykick') this.vel.y = CHARGE.rise * (0.7 + 0.3 * C.k);
+    this._startStrike(C.kind, t); if (C.kind === 'skykick') this.vel.y = CHARGE.rise;
     return true;
   },
   // the next blow of a combo, pressed in time
@@ -106,7 +105,7 @@ export const FightMixin = {
   // attack while he skids to a stop out of a run: the slide kick, as from a crouch slide
   _trySkidKick(t) {
     if (this.state !== 'brake' || !this.moveEnabled('slideKick')) return false;
-    this._startStrike('slidekick', t); return true;
+    if (!this._windUp('bigpunch', 'slidekick')) this._startStrike('slidekick', t); return true;
   },
   // Interact and attack within a moment of each other: feet first. The dive or the punch the first press began turns into it.
   _tryFlyKick(input, t) {
@@ -114,7 +113,7 @@ export const FightMixin = {
     if (!(a && this._sinceAction <= TOGETHER || e && sinceA <= TOGETHER) || !input.spin && !input.oldScheme) return false;
     if (!this.moveEnabled('flyKick') || !this.moveEnabled('punch') || !this._unarmed() || this.controlLock > 0 || this.held || this._forcedLow || this.suit || this._launchFlight) return false;
     if (e && !a && this.loadout?.carry?.findNearby?.()) return false; // he means the foe at his feet
-    const st = this.state, air = !this.grounded || this._isAir(st), begun = st === 'dive' && this.stateTime < 0.16 || st === 'windup' && this._charge?.t < CHARGE.min;
+    const st = this.state, air = !this.grounded || this._isAir(st), begun = st === 'dive' && this.stateTime < 0.16 || st === 'windup' && this._charge?.t < CHARGE.tap;
     if (this.strike && !(this.strike.t < 0.14 && !this.strike.landed && !this.strike.def.air)) return false;
     if (!begun && (air ? this.diveUsed || !PUNCH_AIR.has(st) : !(this.strike || PUNCH_GROUND.has(st) || st === 'crouch' || st === 'crouchslide'))) return false;
     this._startStrike('flykick', t); this._sinceAction = this._sinceAttack = 99; return true;
@@ -123,7 +122,7 @@ export const FightMixin = {
   _tryLow(input, t) {
     const st = this.state, low = input.crouch?.held || this._forcedLow || this._punchLow && this._punchWait > 0;
     if (!low || !(PUNCH_GROUND.has(st) || st === 'crouch' || st === 'crouchslide')) return false;
-    if (this.hSpeed >= t.slideKickMin && this._punchGap >= t.punchChain && this.moveEnabled('slideKick')) { this._startStrike('slidekick', t); return true; }
+    if (this.hSpeed >= t.slideKickMin && this._punchGap >= t.punchChain && this.moveEnabled('slideKick')) { if (!this._windUp('skykick', 'slidekick')) this._startStrike('slidekick', t); return true; }
     if (!this.moveEnabled('sweepKick')) return false;
     if (this._windUp('skykick', 'sweep')) return true;
     this._startStrike('sweep', t); return true;
@@ -347,7 +346,7 @@ export const FightMixin = {
   // A foe runs into him while he punches at it: the blow lands there and then, and if that stops the foe it does no harm. So pressing a
   // little late still works. What a punch does not stop (bosses, heavy foes) and what is thrown at him still hurts.
   _meetsFist(foe, t) {
-    if (this.state === 'windup' && this._charge?.tap === 'punch' && this._charge.t < CHARGE.min && foe?.isActor) this._tap('punch', t, this._charge.t); // still only a press
+    if (this.state === 'windup' && this._charge?.tap === 'punch' && this._charge.t < CHARGE.tap && foe?.isActor) this._tap('punch', t, this._charge.t); // still only a press
     const P = this.strike || this.punch; if (!P || !foe?.isActor || P.t > P.active[1] || !(P === this.punch && !P.kick || MEETS.has(P.name))) return false;
     if (!P.hits.has(foe)) this._blow(P, t);
     return P.hits.has(foe) && !!(foe.dead || foe.dying || foe.alive === false || foe._brawl);
