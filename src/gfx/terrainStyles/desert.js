@@ -141,7 +141,7 @@ export function drawSpot(B, { p, n, R }) {
       for (let j = 0; j < 3; j++) B.idx.push(rows[2][j], tip, rows[2][(j + 1) % 3]); }
     return; }
   const count = 1 + Math.floor(R() * 3); // pebbles: low rounded stones, the first the biggest
-  for (let i = 0; i < count; i++) { const g = turn + i * 2.2 + R(), off = i ? 0.17 + 0.1 * R() : 0, cx = Math.cos(g) * off, cz = Math.sin(g) * off, r = (i ? 0.05 : 0.085) + 0.035 * R(), h = r * (0.6 + 0.2 * R()), stretch = 0.72 + 0.25 * R(), tone = 0.8 + 0.24 * R(), col = [tone * 0.95, tone * 0.98, tone * 1.5], SEG = 9, rings = [];
+  for (let i = 0; i < count; i++) { const g = turn + i * 2.2 + R(), off = i ? 0.17 + 0.1 * R() : 0, cx = Math.cos(g) * off, cz = Math.sin(g) * off, r = (i ? 0.05 : 0.085) + 0.035 * R(), h = r * (0.6 + 0.2 * R()), stretch = 0.72 + 0.25 * R(), tone = 0.98 + 0.24 * R(), col = [tone * 0.95, tone * 0.98, tone * 1.5], SEG = 9, rings = [];
     for (const [f, y] of [[1.02, -0.35], [1, 0.12], [0.8, 0.62], [0.42, 0.93]]) rings.push(Array.from({ length: SEG }, (_, k) => { const q = k / SEG * TAU, wob = 1 + 0.09 * Math.sin(q * 2 + g * 5), x = Math.cos(q) * r * f * wob, z = Math.sin(q) * r * f * wob * stretch, w = Math.cos(turn), v = Math.sin(turn); return put(cx + x * w - z * v, y * h, cz + x * v + z * w, [(x * w - z * v) / r, 0.35 + y * 0.9, (x * v + z * w) / r], col.map((m) => m * (0.8 + 0.2 * smooth(-0.1, 0.6, y)))); }));
     const top = put(cx, h, cz, [0, 1, 0], col);
     for (let q = 0; q < 3; q++) for (let k = 0; k < SEG; k++) { const k2 = (k + 1) % SEG, A = rings[q][k], B2 = rings[q][k2], c = rings[q + 1][k], d = rings[q + 1][k2]; B.idx.push(A, B2, c, B2, d, c); }
