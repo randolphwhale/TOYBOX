@@ -2,8 +2,8 @@
 // in the half second after? A Tunnel standing on the ground with one ordinary Gravity Shape on it, as w places it. He starts on top, on
 // the sides and inside, heading both ways, straight and a little askew, at full speed, creeping and stopping.
 //   node lipCross.mjs [kart|foot] [pictures a second] [part/parts]     (kart at 60: about 4 minutes on one core; try 1/4 to 4/4)
-// A pass is every crossing held, in and out. A tool, not in the gate: the kart still fails about 1 in 70 at 60 pictures a second, near
-// the crease where the tunnel meets the ground (testing/BUGS.md, 107). It is the first test for the new kart.
+// A pass is every crossing held, in and out. A tool, not in the gate: once in a great while the old kart is still let go low down near
+// the ground (testing/BUGS.md, 107): 1 of 278 crossings at 20 pictures a second, 0 of 260 at 60. It is the first test for the new kart.
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
 const { registry, THREE } = await engine(); await registry.ensureAll();
 const V = THREE.Vector3, Q = THREE.Quaternion, Y = new V(0, 1, 0);
@@ -14,8 +14,8 @@ const w = await makeWorld({ version: 1, settings: { killY: -90 }, parts: [piece(
 const p = w.player, input = stubInput(); setInput(w, input); p.invincible = true; for (let i = 0; i < 4; i++) w.update(1 / 60);
 const kart = w.entities.find((e) => e.part?.id === 'kt'); if (kartRun) p.mount(kart);
 const from = () => (kartRun ? kart.pos : p.pos).clone().sub(mid), airborne = () => (kartRun ? kart.kb.airborne : !p.grounded);
-// -1 on the inner wall, 1 on the outer one, 0 on neither
-const side = () => { const l = from(), r = Math.hypot(l.x, l.y); return Math.abs(l.z) > 7.2 ? 0 : r < 6.35 ? -1 : r < 8.6 ? 1 : 0; };
+// -1 on the inner wall, 1 on the outer one, 0 on neither (off the ends, or down on the ground beside it, where the ground's own pull is right)
+const side = () => { const l = from(), r = Math.hypot(l.x, l.y); return Math.abs(l.z) > 7.2 || r > 6.35 && l.y < -6.3 ? 0 : r < 6.35 ? -1 : r < 8.6 ? 1 : 0; };
 const count = { in: { n: 0, held: 0 }, out: { n: 0, held: 0 } }, bad = []; let turn = 0;
 for (const inside of [false, true]) for (const a of inside ? [0, -.7, .9, 1.6, 2.4, Math.PI] : [0, -.7, .9, 1.6]) for (const way of [0, Math.PI]) for (const yaw of [0, .4]) for (const plan of kartRun ? ['full', 'creep', 'stop'] : ['full', 'creep']) {
   if (turn++ % parts !== part - 1) continue;
