@@ -144,6 +144,12 @@ export function createBandPlay(V, ctx) {
     B.keep = snap || !B.keep ? near + 5.5 : damp(B.keep, near + 5.5, 0.4, dt);
     B.fov = (fov * 180) / Math.PI; B.yaw = yaw; B.dist = dist;
   };
+  // Ground he is on that comes out toward the lens further than that is not in his way: it stays whole, up to the height of his feet.
+  let sunk = 1; const DEEP = 40;
+  B.floor = (p, y, dt) => {
+    const n = B.keep + 1, wide = ctx.collision?.groundAt?.(p.pos.x - Math.cos(yaw) * n, p.pos.z + Math.sin(yaw) * n, y + 0.5, 1);
+    sunk = clamp(sunk + (wide ? -dt : dt) / 0.35, 0, 1); return y - DEEP * sunk * sunk;
+  };
   B.forget = (path) => { if (B.hold?.path === path) B.hold = null; };
   B.state = { get: () => [known, yaw, dist, fov, last.toArray()], set: (v) => { [known, yaw, dist, fov] = v; last.fromArray(v[4]); } };
   return B;

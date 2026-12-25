@@ -1,0 +1,58 @@
+// 2D Paths: the line's own maths; Lad on a bent, crossing path that is nothing but Path Land (he keeps to it, to his own strand at the
+// crossing, and to a steady run); its two kinds of end; and pieces that stay on their path when it is bent, pulled out, turned round,
+// renamed, undone. Run: node dev/qa/successor/paths2d.test.mjs
+import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
+const { registry } = await engine(); await registry.ensureAll();
+const { bandOf, makeBand } = await import('../../../src/motion/Band.js');
+const { keepBands, poseOn } = await import('../../../src/editor/bands/keep.js');
+const { LevelStore } = await import('../../../src/core/LevelStore.js');
+const { PatchParts, AddParts, History, xform } = await import('../../../src/editor/History.js');
+let bad = 0; const check = (name, ok, info = '') => { console.log((ok ? '  ok   ' : '  FAIL ') + name + (info !== '' ? '  (' + info + ')' : '')); if (!ok) bad++; };
+const DEG = Math.PI / 180, part = (id, type, pos, props = {}, o = {}) => ({ id, type, pos, rot: 0, yaw: 0, scale: [1, 1, 1], props, ...o });
+
+// ---- the line
+for (const [name, spec] of [['smooth', { pts: [[0, 0], [14, 0], [24, -9], [38, -9]] }], ['round', { pts: [[0, 0], [20, 0], [20, 20], [40, 20]], curve: 'round', radius: 5 }], ['joined', { pts: [[0, 0], [20, 0], [20, 20], [0, 20]], closed: true }]]) {
+  const b = makeBand(spec); let worst = 0, turn = 0;
+  for (let s = 0; s < b.length; s += 0.37) { const p = b.pos(s, 1.2), q = b.nearest(p.x, p.z, s, 3); worst = Math.max(worst, Math.abs(b.delta(q.s, s)), Math.abs(q.side - 1.2)); turn = Math.max(turn, Math.abs(b.heading(s + 0.2) - b.heading(s))); }
+  check(`${name} line: a spot beside it is found again`, worst < 0.12, worst.toFixed(3)); check(`${name} line: its heading never jumps`, turn < 0.3, turn.toFixed(2));
+}
+
+// ---- Lad on it: out, round and back over itself at 6 m
+const pts = [[0, 0], [20, 0], [34, -4], [42, -16], [34, -28], [20, -28], [12, -16], [20, -2], [34, 12], [54, 14]], path = (o = {}) => part('path', 'vw_path', [0, 0, 0], { name: 'Path', ends: 'open', $path: { pts: pts.map((p) => [p[0], 0, p[1]]) }, ...o });
+const band = bandOf(path()), over = band.strands(23, 1, 6).map((q) => q.s).sort((a, b) => a - b), high = over[1] - 22;
+const land = (id, s0, s1, y, rise = 0) => { const s = (s0 + s1) / 2, q = poseOn(band, { s, land: true }); return part(id, 'vw_path_land', [q.pos[0], y - 2, q.pos[1]], { rise, $band: { ...band.spec, s, path: 'Path' } }, { yaw: q.deg, scale: [(s1 - s0) / 8, 1, 1] }); };
+check('the test path crosses itself', over.length === 2, over.map((s) => s.toFixed(0)).join(' and '));
+const ground = [land('a', 0, high - 30, 0), land('b', high - 30, high, 0, 6), land('c', high, band.length, 6)];
+async function play(o, seconds, hz = 60, more = []) {
+  const w = await makeWorld({ version: 1, name: 't', settings: { killY: -20, timeLimit: 0 }, parts: [path(o), part('start', 'start', [2, 0, 0], {}, { yaw: 90 }), ...ground, ...more] }), k = stubInput(); setInput(w, k); k.flipView ||= { pressed: false, held: false };
+  const v = w.ctx.kits.view, p = w.player, r = { w, v, p, off: 0, slow: 99, back: 0, s: 0, turn: 0 }; let yaw = null;
+  for (let t = 0; t < seconds * hz; t++) {
+    k.move.x = 1; k.move.z = 0; w.update(1 / hz); const h = v.band.hold; if (!h) { if (r.s > band.length - 3) break; continue; }
+    r.off = Math.max(r.off, Math.abs(band.nearest(p.pos.x, p.pos.z, h.s).side)); if (t > hz && h.s < band.length - 3) r.slow = Math.min(r.slow, Math.hypot(p.vel.x, p.vel.z)); r.back = Math.min(r.back, h.s - r.s); r.s = h.s;
+    if (yaw != null && t > hz) r.turn = Math.max(r.turn, Math.abs(v.band.yaw - yaw) * hz / DEG); yaw = v.band.yaw;
+  }
+  return r;
+}
+for (const hz of [30, 60, 120]) {
+  const r = await play({}, 22, hz); check(`${hz} Hz: he runs the whole path, over the crossing, and off its open end into 3D`, r.s > band.length - 1.5 && !r.v.band.hold, `${r.s.toFixed(0)} of ${band.length.toFixed(0)} m`);
+  check(`${hz} Hz: he keeps to the line`, r.off < 0.06, r.off.toFixed(3) + ' m'); check(`${hz} Hz: no bend slows him`, r.slow > 6, r.slow.toFixed(1) + ' m/s'); check(`${hz} Hz: he never changes strand`, r.back > -0.5, r.back.toFixed(2)); check(`${hz} Hz: the camera swings, never jumps`, r.turn < 140, r.turn.toFixed(0) + ' deg/s');
+}
+{ const r = await play({ ends: 'wall' }, 24); check('a closed end stops him', !!r.v.band.hold && r.s > band.length - 1.5 && r.s <= band.length + 0.05 && r.p.pos.y > 5, r.s.toFixed(1)); }
+{ const r = await play({}, 6, 60, [part('foe', 'enemy_walker', [band.pos(40).x, 0.1, band.pos(40).z], { patrol: 4 })]), e = r.w.entities.find((x) => x.part?.id === 'foe'); check('a foe standing on it walks along it', !!e?._band && Math.abs(band.nearest(e.pos.x, e.pos.z, e._band.s).side) < 0.3); }
+
+// ---- pieces go with their path
+const store = new LevelStore(); store.load({ version: 1, name: 't', settings: {}, parts: [path()] }); const ed = { store, ptr: null }, K = keepBands(ed), H = new History(store), id = store.parts[0].id, B = () => bandOf(store.get(id));
+const stands = (p) => { const r = K.recOf(p), q = poseOn(B(), r); return Math.hypot(p.pos[0] - q.pos[0], p.pos[2] - q.pos[1]) < 0.01 && Math.abs((((p.rot * 90 + p.yaw - q.deg) % 360) + 540) % 360 - 180) < 0.02; };
+K.session = { id, s: 30 }; const spot = band.pos(30);
+const [coin, foe, slab] = H.push(new AddParts([part(null, 'coin', [spot.x, 3, spot.z]), part(null, 'enemy_walker', [band.pos(33, 1).x, 0, band.pos(33, 1).z]), part(null, 'vw_path_land', [spot.x, -2, spot.z])])).map((p) => p.id); K.session = null;
+const all = () => [coin, foe, slab].map((i) => store.get(i)), S = () => all().map((p) => K.recOf(p).s), now = () => JSON.stringify(all()), flat = (t) => JSON.parse(t).flatMap((p) => [...p.pos, p.rot * 90 + p.yaw, K.recOf(p).s]), sameAs = (t) => flat(now()).every((v, i) => Math.abs(v - flat(t)[i]) < 0.011); // a centimetre, a hundredth of a degree
+check('new pieces join the path they are built on', all().every((p) => K.recOf(p)?.path === 'Path' && stands(p)), S().map((s) => s.toFixed(1)).join(' '));
+const edit = (props, pos) => { const p = store.get(id); H.push(new PatchParts([{ id, patch: xform(p) }], [{ id, patch: { ...xform(p), ...(pos ? { pos } : {}), props: { ...p.props, ...props } } }], 'Edit')); };
+const was = now(), s0 = S(), P = () => store.get(id).props.$path.pts.map((p) => [...p]);
+const tries = { 'bent': () => { const q = P(); q[2][2] += 9; edit({ $path: { pts: q } }); return S().every((s, i) => s === s0[i]); }, 'moved as a whole': () => { edit({}, [5, 0, 7]); return S().every((s, i) => s === s0[i]); },
+  'pulled out at its start': () => { const L = B().length, q = P(); q[0][0] -= 12; edit({ $path: { pts: q } }); return Math.abs(S()[0] - s0[0] - (B().length - L)) < 0.01 && Math.hypot(store.get(coin).pos[0] - JSON.parse(was)[0].pos[0], store.get(coin).pos[2] - JSON.parse(was)[0].pos[2]) < 0.6; },
+  'turned round': () => { const q = P().reverse(); edit({ $path: { pts: q } }); return Math.abs(S()[0] - (band.length - s0[0])) < 0.05; }, 'renamed': () => { edit({ name: 'Tower' }); return all().every((p) => K.recOf(p).path === 'Tower'); } };
+for (const [name, go] of Object.entries(tries)) { const right = go(); check(`a path that is ${name} takes its pieces along`, right && all().every(stands)); H.undo(); check('  and undo puts them back', sameAs(was)); }
+store.patchParts([{ id: coin, patch: { pos: [0, 3, 80] } }]); check('a piece dragged far away leaves the path', !K.recOf(store.get(coin)));
+H.push(new AddParts([part(null, 'vw_path', [0, 0, 100], { name: 'Path' })])); check('two paths never share a name', new Set(K.paths().map((p) => p.name)).size === 2, K.paths().map((p) => p.name).join(', '));
+console.log(bad ? `${bad} failed` : 'all ok'); process.exit(bad ? 1 : 0);

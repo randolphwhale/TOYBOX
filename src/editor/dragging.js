@@ -57,7 +57,7 @@ export const dragMethods = {
   // Shift or Alt pressed or let go in the middle of a drag
   redrag() { const p = this.ptr; if (p?.kind !== 'move' || !p.started) return false; this.dragMove(p); return true; },
   dragMove(p) {
-    if (this._placePlane) return this.dragOnLane(p);
+    if (this._placePlane) return this._placePlane.drag ? this._placePlane.drag(p) : this.dragOnLane(p);
     const d = (p.drag ||= this.beginSurfaceDrag(p)), free = this.shift || !this.snap;
     // Alt began this drag when it makes a copy: it means "stay at this height" only once it has been let go
     if (!this.alt) p.altFree = true; const flat = this.alt && !(p.dupCmd && !p.altFree);

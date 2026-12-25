@@ -35,10 +35,27 @@ export function landTopAt(part, s) {
   return Math.abs(x) > len / 2 + 0.4 ? null : part.pos[1] + LAND[1] * k[1] + warpOf(part).warp({ x, y: 0, z: 0 }).y;
 }
 
+// Where one piece of ground runs on into the next ($band.join = [at its start, at its end], kept up by the editor) neither is rounded off:
+// each runs on a little way, just under the other's skin, so grass and earth go through without a notch.
+const ON = 0.7;
+function joinedWarp(part, w) {
+  const [l, r] = part.props.$band.join, end = w.len / 2, sx = LAND[2] * scaleOf(part)[2] / 2;
+  return { l: l ? ON : 0, r: r ? ON : 0, warp: (p, out) => { const over = Math.max(0, r ? p.x - end : 0, l ? -end - p.x : 0), k = Math.min(1, over * 12) * 0.025; return w.warp({ x: p.x, y: p.y + (p.y > 0.3 ? -k : k), z: p.z * (1 - k / sx) }, out); } };
+}
+// which ends meet another piece: [part, ...] -> Map(part -> [bool, bool])
+export function landJoins(parts) {
+  const ends = parts.filter((p) => Array.isArray(p.props?.$band?.pts)).map((p) => {
+    const k = scaleOf(p), half = (LAND[0] * k[0]) / 2, s = +p.props.$band.s || 0, rise = +p.props.rise || 0, low = p.pos[1] + LAND[1] * k[1] + (rise < 0 ? -rise : 0);
+    return { p, s0: s - half, s1: s + half, y0: low, y1: low + rise, deep: k[2], path: p.props.$band.path, L: keptBand({ pts: p.props.$band.pts, closed: !!p.props.$band.closed, curve: p.props.$band.curve, radius: p.props.$band.radius }) };
+  });
+  const meet = (a, sa, ya, b, sb, yb) => a !== b && a.path === b.path && Math.abs(a.L.delta(sa, sb)) < 0.15 && Math.abs(ya - yb) < 0.03 && Math.abs(a.deep - b.deep) < 0.01;
+  return new Map(ends.map((a) => [a.p, [ends.some((b) => meet(a, a.s0, a.y0, b, b.s1, b.y1)), ends.some((b) => meet(a, a.s1, a.y1, b, b.s0, b.y0))]]));
+}
 export function bandLandMesh(part, opts = {}) {
-  const s = scaleOf(part), w = warpOf(part), pr = part.props || {};
-  const root = terrainBlockMesh(w.len, LAND[1] * s[1], LAND[2] * s[2], { sides: pr.sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, tufts: 500, seed: bladeSeed(part.id) % 8, ...opts });
-  return w.straight ? root : bendModel(root, { warp: w.warp }, s);
+  const s = scaleOf(part), w = warpOf(part), pr = part.props || {}, on = part.props?.$band?.join?.some(Boolean) ? joinedWarp(part, w) : w;
+  const root = terrainBlockMesh(w.len, LAND[1] * s[1], LAND[2] * s[2], { sides: pr.sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, tufts: 500, seed: bladeSeed(part.id) % 8, ...opts,
+    ...(part.props?.$band?.join?.some(Boolean) ? { joined: [{ lo: [-w.len / 2 - (on.l || 0), 0, -LAND[2] * s[2] / 2], hi: [w.len / 2 + (on.r || 0), LAND[1] * s[1], LAND[2] * s[2] / 2], faces: pr.grass || ['top'] }] } : {}) });
+  return w.straight ? root : bendModel(root, { warp: on.warp }, s);
 }
 
 // one smooth solid through short rings: what you see is what you stand on

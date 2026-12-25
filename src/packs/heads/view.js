@@ -85,6 +85,11 @@ function settingsGroup(c) {
   const out = [row('View', sel(null, 'preset', cfg.preset, VIEW_PRESETS.map(([v, l]) => [v, l]), 'View preset'))];
   const note = (t) => h('p', { class: 'tb-row-note' }, t);
   out.push(note(VIEW_PRESETS.find((p) => p[0] === cfg.preset)[2] + '. View Zones (vw) switch the view in one area, with a smooth blend.'));
+  if (cfg.preset === 'free' || cfg.preset === 'side') {
+    const paths = (level.parts || []).filter((p) => p?.type === 'vw_path'), go = (fn) => () => { const t = c.ed?.bandTool; if (t) fn(t); };
+    out.push(row('2D along a line', h('button', { class: 'tb-btn', onclick: go((t) => (paths.length ? t.build(paths[0].id) : c.ed.setTool('band'))) }, paths.length ? 'Build along it' : 'Draw the line')));
+    if (!paths.length) out.push(note('The line can bend, loop and cross itself, and the camera swings round with Lad. It needs no other setting.'));
+  }
   if(cfg.preset==='first')out.push(row('Field of view (°)',num(null,'fov',cfg.fov,55,100,1,'Field of view')));
   out.push(row('Enemy possession',tog(null,'possession',cfg.possession,'Enemy possession')));
   if(cfg.possession)out.push(note('Hold Crouch and tap Interact within 5 m of a visible enemy. Use Attack for its ability, Aim for its special move and Interact to hop out. Tune each enemy under Part → Behaviour → While borrowed.'));

@@ -254,7 +254,7 @@ export function createView(ctx, world) {
   }
   function pose(p, dt, snap) { if (R.kind === 'side') sidePose(p, R, dt, snap); else if (R.kind === 'top') topPose(p, R, dt, snap); else if (R.kind === 'room') roomPose(p, R, dt, snap); }
   function camStep(p, dt) {
-    const rig = ctx.camera?.rig || ctx.camera; if (rig) rig.frontClear = R.path?.clear && BP.hold ? BP.keep : 0, rig.frontFloor = Math.min(cam.groundY ?? p.pos.y, p.pos.y);
+    const rig = ctx.camera?.rig || ctx.camera; if (rig) rig.frontClear = R.path?.clear && BP.hold ? BP.keep : 0, rig.frontFloor = R.path && BP.hold ? BP.floor(p, Math.min(cam.groundY ?? p.pos.y, p.pos.y), dt) : null;
     if (R.kind === 'free' || !cam.hint) return;
     pose(p, dt, false);
     if (R.path && Math.abs((cam.fov || 0) - BP.fov) > 0.05) { cam.fov = BP.fov; try { (ctx.camera?.rig?.updateHint ? ctx.camera.rig : ctx.camera)?.updateHint?.(cam.hint, { fov: BP.fov }); } catch (e) {} }

@@ -37,6 +37,7 @@ import './tools/wireTool.js';
 import './panels/rulesPanel.js';
 import './tools/volumeTool.js';
 import { zoneInfo } from './tools/deathZoneTool.js';
+import { bandTools } from './tools/bandTool.js'; // 2D Paths: draw and bend them, build along them, and what stands on them goes with them
 import { sameSpot } from './tools/duplicateHint.js'; // fx_overlap: hint + one-click fix for a part placed exactly on an identical one
 import './panels/behaviorPanel.js';
 import './panels/cameraPanel.js';
@@ -156,7 +157,8 @@ export class Editor {
     try { motionEditor(this); } catch (err) { console.warn('[Editor] motion layer', err); }
     try { watchSystems(this); } catch (err) { console.warn('[Editor] systems', err); }
     this.frameLevel(true);
-    try { installActionBus(this); } catch (err) { console.warn('[Editor] action bus', err); } // W5a-SCHOOL S1: ed.events / ed.onAction, parkLevel / restoreLevel
+    try { installActionBus(this); } catch (err) { console.warn('[Editor] action bus', err); }
+    try { bandTools(this); } catch (err) { console.warn('[Editor] 2D paths', err); } // W5a-SCHOOL S1: ed.events / ed.onAction, parkLevel / restoreLevel
   }
 
   // ---------------- lifecycle ----------------
@@ -700,7 +702,8 @@ export class Editor {
   // W4K placement plane (2D editing, view kit): setPlacementPlane(plane: THREE.Plane | null, snapFn?(r, hit, free, ed) -> placement)
   // makes the plane the work surface: planeHit(y) intersects it (keeping y), and computePlacement hands its surface result `r`
   // (or null) plus the cursor hit on the plane (Vector3 | null) to snapFn, which returns the final placement. null restores.
-  setPlacementPlane(plane, snapFn = null) { this._placePlane = plane?.isPlane ? { plane, snap: typeof snapFn === 'function' ? snapFn : null } : null; try { this.refreshHover?.(); } catch (e) {} }
+  // more = { drag(ptr), cells(from, to) } take over moving a piece and what a drag while placing lays down (bands/build.js)
+  setPlacementPlane(plane, snapFn = null, more = null) { this._placePlane = plane?.isPlane ? { plane, snap: typeof snapFn === 'function' ? snapFn : null, ...more } : null; try { this.refreshHover?.(); } catch (e) {} }
   computePlacement(free = false) {
     const held = this.keyPlacement(); if (held) return held;
     const pp = this._placePlane; if (!pp) return this._surfacePlacement(free);
@@ -741,6 +744,7 @@ export class Editor {
   }
   // cells between two placements (row or rect), stepping by footprint
   cellsBetween(a, b, area) {
+    if (this._placePlane?.cells) return this._placePlane.cells(a, b);
     const out = []; const sx = this.snap ? a.fx : Math.max(0.25, a.fx), sz = this.snap ? a.fz : Math.max(0.25, a.fz);
     let nx = Math.round((b.pos[0] - a.pos[0]) / sx), nz = Math.round((b.pos[2] - a.pos[2]) / sz);
     if (!area) { if (Math.abs(nx) >= Math.abs(nz)) nz = 0; else nx = 0; }
@@ -1292,10 +1296,10 @@ export const coreMethods = {
     const volPick = VOLUME_TOOLS.has(this.tool); this._volPick = volPick;
     for (const p of this.store.parts) {
       const lay = this.layerOf(p);
-      const hidden = this.hiddenIds.has(p.id) || (iso && !iso.has(p.id)) || this.layerHidden.has(lay);
+      const hidden = this.hiddenIds.has(p.id) || (iso && !iso.has(p.id)) || this.layerHidden.has(lay) || (this.bandBuild && p.type === 'vw_path'); // while building along a path its grid stands in for it
       const locked = !!p.props?.$lock || this.layerLocked(lay);
       const pass = !volPick && lay === 'volumes';
-      if (hidden) hiddenN++;
+      if (hidden && !(this.bandBuild && p.type === 'vw_path')) hiddenN++;
       if (hidden || locked || pass) map.set(p.id, { hidden, locked, pass });
     }
     this.hiddenCount = hiddenN;
