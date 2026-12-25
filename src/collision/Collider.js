@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { MASK } from '../core/constants.js';
 
 let _ids = 1;
+const _along = []; // (the stretches found by _alongCol)
 const ZERO3 = [0, 0, 0];
 const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -201,6 +202,7 @@ export class Collider {
     const C = this._tc || (this._tc = [NaN, NaN, -1, 0, 0]);
     if (C[0] === lx && C[1] === lz && C[2] === this._tN) return C;
     C[0] = lx; C[1] = lz; C[2] = this._tN;
+    if (this._tbase.desc.along && this._alongCol(C, this._tmx + lx, this._tmz + lz)) return C;
     const Q = this._tq, B = this._tbase, X = this._tmx + lx, Z = this._tmz + lz, Y0 = this._tY0, Y1 = this._tY1, L = Y1 - Y0;
     const iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
     const d = qrot(iq, 0, 1, 0, _td), a = qrot(iq, X, Y0, Z, _ta);
@@ -213,6 +215,7 @@ export class Collider {
     if (C[4] < C[3]) { C[3] = 1e9; C[4] = -1e9; }
     return C;
   }
+    if (this._tbase.desc.along && this._alongCol(C, this._tmx + lx, this._tmz + lz)) return C;
   _tTop(lx, lz) { return this._tCol(lx, lz)[4]; }
   _tBot(lx, lz) { return this._tCol(lx, lz)[3]; }
   // p2_moving: is the collider's material moving this substep (World._syncColliders: linear / yaw velocity, or a tilt change)
