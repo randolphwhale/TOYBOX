@@ -7,7 +7,7 @@
 //  Objective markers: race_ring (numbered), finish_line
 //  Hidden helpers: magic_fireball, magic_star_drop (projectiles), magic_bolt, magic_ice_block, magic_helper_sprite
 import * as THREE from 'three';
-import { defineSpell, defineProjectile, defineProp } from '../../systems/api.js';
+import { defineSpell, defineSpellScroll, defineProjectile, defineProp } from '../../systems/api.js';
 import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
 import { Entity } from '../../play/Entity.js';
 import { FRANCHISES, MASK } from '../../core/constants.js';
@@ -799,5 +799,7 @@ const finishLine = { id: 'finish_line', category: 'sports', label: 'Finish Line'
 
 // ------------------------------------------------------------------ export
 const projectiles = [fireballProj, starDropProj];
+// What the successor lays in a level (systems/pieceEra.js). To move another spell over, add its id here: every spell is the same scroll with its own rune
+const scrolls = ['fireball', 'shield_bubble'].map((id) => defineSpellScroll(id));
 export const MAGIC_SPELL_IDS = spells.filter(Boolean).map((d) => d.spellId);
-export default [...spells, ...projectiles, ...hiddenDefs, ...pickups, ...makeTokens(), ball, soccerGoal, hoop, target, pin, deliveryPad, raceRing, finishLine].filter(Boolean);
+export default [...spells, ...scrolls, ...projectiles, ...hiddenDefs, ...pickups, ...makeTokens(), ball, soccerGoal, hoop, target, pin, deliveryPad, raceRing, finishLine].filter(Boolean);

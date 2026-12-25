@@ -1,9 +1,8 @@
-// Fireball. The pickup is a scroll from _spells_scroll.js; the rest of this file is the spell when cast, in the game's own fire (w's Comet, from
+// Fireball. The pickup is a scroll from pieces/_spells_paper.js; the rest of this file is the spell when cast, in the game's own fire (w's Comet, from
 // _hazards_fire.js): one ball of fire with its tail, upright in the hand and laid along its path when thrown, and one that swells up and dies where it lands.
 import * as K from '../kit.js';
 import { makeLad } from '../lad.js';
-import { HITBOX } from './_spells_scroll.js';
-import { paperScroll, idlePaper, collectPaper } from './_spells_paper.js';
+import { paperScroll, idlePaper, collectPaper, HITBOX } from '../pieces/_spells_paper.js';
 import { addFire, burn as burnFire } from './_hazards_fire.js';
 const { THREE, V3, TAU, clamp, mix, sstep } = K;
 
@@ -38,7 +37,7 @@ export function setBurst(o, u) {
   burnFire(blast, 0.4 + u * 1.1, Math.max(1e-3, out * (1 - gone)), Math.max(1e-3, mix(0.35, 1, out) * (1 - gone))); blast.position.y = -0.4 + 0.35 * gone;
 }
 
-// ---------- view 0: the pickup is a scroll (_spells_scroll.js)
+// ---------- view 0: the pickup is a scroll (pieces/_spells_paper.js)
 const SPELL = { id: 'fireball', school: 'ember', type: 'bolt' };
 const buildField = (o = {}) => paperScroll({ ...SPELL, face: o.face || 'spell' });
 const animField = (g, t, { anim = 'idle' } = {}) => (anim === 'collect' ? collectPaper(g, t % 1.8) : idlePaper(g, t));

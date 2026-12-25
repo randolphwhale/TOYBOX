@@ -1,10 +1,9 @@
-// Shield Bubble. The pickup is a scroll from _spells_scroll.js; the rest of this file is the spell when cast: one big plain toy bubble round Lad.
+// Shield Bubble. The pickup is a scroll from pieces/_spells_paper.js; the rest of this file is the spell when cast: one big plain toy bubble round Lad.
 //   shieldBubble()            the bubble: stand it at Lad's feet        setBubble(b, { ... })   drives all of it; see the list above setBubble
 // The bubble is a flat graphic on a round shell: a pale rim of even width with one blue tone inside it, a clear middle, one highlight.
 import * as K from '../kit.js';
 import { makeLad } from '../lad.js';
-import { HITBOX } from './_spells_scroll.js';
-import { paperScroll, idlePaper, collectPaper } from './_spells_paper.js';
+import { paperScroll, idlePaper, collectPaper, HITBOX } from '../pieces/_spells_paper.js';
 const { THREE, V3, TAU, clamp, mix, sstep } = K;
 const F32 = THREE.Float32BufferAttribute;
 

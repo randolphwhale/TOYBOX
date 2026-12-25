@@ -87,6 +87,14 @@
   "shows": "colour boot, colour trim, colour sole, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; black keeps the shape readable, the inside of the shaft and the lining stay darker than the outside."
  },
+ "spell_scroll_fireball": {
+  "shows": "colour ink, colour light, colour paper, size uniform",
+  "found": "Every face with every old wash, all sizes, black, white and clashing colours were looked at. Rune, light and paper each follow their own colour, and black paper keeps its shading. Nothing wrong."
+ },
+ "spell_scroll_shield_bubble": {
+  "shows": "colour ink, colour light, colour paper, size uniform",
+  "found": "Every face with every old wash, all sizes, black, white and clashing colours were looked at. Rune, light and paper each follow their own colour, and black paper keeps its shading. Nothing wrong."
+ },
  "spring_pad": {
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."

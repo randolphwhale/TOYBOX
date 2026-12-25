@@ -186,5 +186,25 @@
  "gear_boardwalk_shotgun": {
   "date": "2026-12-24",
   "words": "(approved in the gallery without words)"
+ },
+ "_spells_paper": {
+  "date": "2026-12-24",
+  "words": "Yes",
+  "later": "Answer to: \"Shall I put the scrolls in the game like this?\""
+ },
+ "_spells_ink": {
+  "date": "2026-12-24",
+  "words": "Yes",
+  "later": "Answer to: \"Shall I put the scrolls in the game like this?\""
+ },
+ "spell_scroll_fireball": {
+  "date": "2026-12-24",
+  "words": "Yes",
+  "later": "Answer to: \"Shall I put the scrolls in the game like this?\""
+ },
+ "spell_scroll_shield_bubble": {
+  "date": "2026-12-24",
+  "words": "Yes",
+  "later": "Answer to: \"Shall I put the scrolls in the game like this?\""
  }
 }
