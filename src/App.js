@@ -21,6 +21,7 @@ import { tickCursor } from './input/cursor.js';
 import { getBindings } from './input/Bindings.js';
 import { ShaderWarmup } from './gfx/shaderWarmup.js';
 import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
+import { GreyWorld, greyFor, ownColours } from './gfx/greyWorld.js';
 import { isBuiltin, makeEditCopy } from './games/index.js';
 import { saveGame } from './game/GameProject.js';
 
@@ -228,6 +229,10 @@ export class App {
     }
     return this._pxRT;
   }
+  // no colours in a slowed world, except his own (gfx/greyWorld.js)
+  _greyWorld(linear = false) {
+    const k = this.mode === 'play' && !this.front ? greyFor(this.world) : 0; if (k > 0 || this._grey) (this._grey ||= new GreyWorld(this.renderer)).draw(this.scene, this.camera, k, k > 0 ? ownColours(this.world) : [], linear);
+  }
   _renderPixel(size) {
     const r = this.renderer, cw = r.domElement.width, ch = r.domElement.height, W2 = Math.ceil(cw / size), H2 = Math.ceil(ch / size);
     const rt = this._pixelTarget(); if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
@@ -235,7 +240,7 @@ export class App {
     const u = cw / (W2 * size), v = ch / (H2 * size), m = this._pxQuad.material.map;
     m.repeat.set(u, v); m.offset.set((1 - u) / 2, (1 - v) / 2);
     const aspect = this.camera.aspect; this.camera.aspect = W2 / H2; this.camera.updateProjectionMatrix();
-    r.setRenderTarget(rt); r.render(this.scene, this.camera); r.setRenderTarget(null);
+    r.setRenderTarget(rt); r.render(this.scene, this.camera); this._greyWorld(true); r.setRenderTarget(null);
     this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
     r.render(this._pxScene, this._pxCam);
   }
@@ -608,6 +613,6 @@ export class App {
       catch(err){console.error('[sling]',err);this._sling?.finish()}
     }
     this._applyLook(); const px = this._pixelSize(); this.env.setDotScale?.(px ? 1 / px : 1);
-    if (px) this._renderPixel(px); else this.renderer.render(this.scene, this.camera);
+    if (px) this._renderPixel(px); else { this.renderer.render(this.scene, this.camera); this._greyWorld(); }
   }
 }

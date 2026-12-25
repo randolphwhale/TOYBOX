@@ -57,6 +57,11 @@ ok('he is more than twice as fast', runs[true].top > 2 * runs[false].top); ok('a
   let wrong = 0; for (let i = 2; i < tail().pos.length; i += 3) if (tail().pos[i] > p.pos.z + 0.2) wrong++; ok('and none of it in front', !wrong, wrong);
   L.hold(); L.tick(90); ok('it goes when he stops', !tail().showing); L.hold(0, 1); L.tick(60); p.removePowerup('boots'); L.tick(2); ok('and when the boots do', !tail().showing); L.dispose();
 }
+// ---- the world without colours
+{
+  const { greyFor, ownColours } = await import('../../../src/gfx/greyWorld.js'), L = await level(), { w, p } = L; L.tick(10); ok('at full speed the world has its colours', greyFor(w) === 0); L.wear(); L.hold(0, 1); L.tick(90); ok('slowed it has none', greyFor(w) === 1);
+  const own = ownColours(w); ok('he and his tail keep theirs', own.includes(p.model.root) && own.includes(p.model.powerWear.boots.tail.mesh)); p.powerups[0].t = 0.6; L.tick(1); L.tick(12); ok('they come back as it wakes', greyFor(w) > 0 && greyFor(w) < 1, greyFor(w).toFixed(2)); L.tick(90); ok('all of them', greyFor(w) === 0); L.dispose();
+}
 // ---- Build 42
 {
   const L = await level([part('enemy_walker', [20, 0, 20])], true), { w, p } = L; L.wear(); L.hold(0, 1); L.tick(120); ok('a level from Build 42 has the old boots: half as fast again, and the world as it was', w.pace === 1 && near(p.hSpeed, T0.runSpeed * 1.5, 0.03) && !p.model.powerWear?.boots?.tail, p.hSpeed.toFixed(1)); L.dispose();

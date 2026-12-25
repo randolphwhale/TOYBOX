@@ -139,6 +139,7 @@ export function attachWorld(ctx) {
   }
   music.addZone = zone => { zones.add(zone); return () => zones.delete(zone); };
   let inside = null, requested = A.level, pending = null, override = '', quiet = false;
+  const slow = () => (ctx.worldRef?.pace ?? 1) < 1; // a bar of a slowed world lasts ten seconds or more: nothing waits for one
   function resolveZones(dt,opts={}) {
     const pos = ctx.player?.pos;
     heard.length=0;
@@ -165,11 +166,11 @@ export function attachWorld(ctx) {
     if (wanted!==requested) {
       requested=wanted;
       const grid = next ? next.musicSync : prev?.musicSync;
-      const div = opts.now || combat || override ? 0 : grid==='bar' ? clock.sig : grid==='beat'?1:0;
+      const div = opts.now || combat || override || slow() ? 0 : grid==='bar' ? clock.sig : grid==='beat'?1:0;
       pending={at:div?Math.ceil((clock.beats-1e-7)/div)*div:clock.beats, duration};
     }
     inside=winner;
-    if (pending && clock.beats+1e-7>=pending.at) {
+    if (pending && (slow() || clock.beats+1e-7>=pending.at)) {
       const fade=pending.duration;
       pending=null;
       if (wanted==='silence') {
@@ -276,7 +277,7 @@ export function attachWorld(ctx) {
       // speed: position delta (covers running, vehicles, mounts, flight)
       let spd = 0;
       if (p?.pos) { if (A.lastPos) { const dx = p.pos.x - A.lastPos.x, dy = p.pos.y - A.lastPos.y, dz = p.pos.z - A.lastPos.z; spd = Math.hypot(dx, dy * 0.5, dz) / dt; if (spd > 80) spd = 0; } A.lastPos = { x: p.pos.x, y: p.pos.y, z: p.pos.z }; }
-      const sTarget = clamp01((spd - 7.5) / 14);
+      const sTarget = slow() ? 0 : clamp01((spd - 7.5) / 14); // no racing drums over a world at a crawl
       A.inputs.speed += (sTarget - A.inputs.speed) * Math.min(1, dt / (sTarget > A.inputs.speed ? 0.6 : 1.5));
       // water
       const under = p && p.state === 'swim' ? (p.swimSub === 'surface' ? 0.3 : 1) : 0;

@@ -48,7 +48,7 @@ export class ZoomTail {
         this._was(ago, _p, _up); this._was(Math.max(0, ago - 0.02), _a, _u); this._was(ago + 0.02, _b, _u);
         _dir.subVectors(_a, _b); if (_dir.lengthSq() < 1e-7) _dir.set(0, 0, 1).applyQuaternion(body.quaternion); _dir.normalize();
         _side.crossVectors(_up, _dir); if (_side.lengthSq() < 1e-4) _side.set(1, 0, 0).applyQuaternion(body.quaternion); _side.normalize(); _u.crossVectors(_dir, _side);
-        const fat = scale * smooth(0, 0.16, f + 0.05) * Math.pow(1 - f, 0.75) * (0.5 + 0.5 * this.k), flick = 1 + 0.1 * Math.sin(this.t * 34 - f * 9 + q * 2);
+        const fat = scale * smooth(0, 0.16, f + 0.05) * Math.pow(1 - f, 0.75) * (0.5 + 0.5 * this.k), flick = 1 + 0.05 * Math.sin(this.t * 22 - f * 9 + q * 2);
         _p.addScaledVector(_side, x * scale * (1 - 0.35 * f)).addScaledVector(_up, y * scale); const o = (q * RINGS + r) * SIDES;
         for (let s = 0; s < SIDES; s++) {
           const a = s / SIDES * Math.PI * 2, c = Math.cos(a) * w * fat * flick, d = Math.sin(a) * h * fat * flick, i = o + s;
