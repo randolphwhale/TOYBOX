@@ -48,4 +48,10 @@ let walls = 0; for (const sides of ['v1', 'v2']) for (const off of [0, 0.004, 0.
   check(name, !bent, `${bent} bent spots at the join`); }
 is('0.25 m out of line is a step and stays one', String(joinClusters([put('a', 8, 2, 8, -4, 2, 0), put('b', 10, 2, 8, 2, 0, 0.25)], defOf)[0].blocks.map((b) => b.hi[2])), '4,4.25');
 { const c = joinClusters([put('a', 8, 2, 8, -4, 2, 0), put('b', 0.3, 2, 8, 0.1, 2, 0.1)], defOf)[0]; check('a thin block keeps its width', c.blocks.every((b) => b.hi[0] - b.lo[0] > 0.2)); check('tops stay where he stands', joinClusters([put('a', 8, 2, 8, -4, 0, 0), put('b', 8, 2.05, 8, 4, 0, 0)], defOf)[0].blocks.map((b) => b.hi[1]).join() === '2,2.05'); }
+// ---- no triangle so long that the ground tears open under the camera (a strip of bare earth on a block 1,120 m long) ----
+const box = (x0, y0, z0, x1, y1, z1) => ({ lo: [x0, y0, z0], hi: [x1, y1, z1], faces: ['top'] });
+for (const [name, joined] of [['one huge block', [box(-240, 0, -560, 240, 1, 560)]], ['huge blocks that join', [box(-256, 0, -256, 256, 3, 256), box(256, 0, -100, 700, 5, 90), box(-300, 0, 200, -100, 3, 900)]]]) for (const sides of ['v1', 'v2']) {
+  let long = 0, tris = 0; for (const m of terrainBlockMesh(1, 1, 1, { sides, joined }).children) { const g = m.geometry, p = g.attributes.position, ix = g.index?.array; if (!g.attributes.uv || !ix) continue; check(`${name}, ${sides}: closed`, !open(g)); tris += ix.length / 3;
+    for (let i = 0; i < ix.length; i++) { const a = ix[i], b = ix[i % 3 === 2 ? i - 2 : i + 1]; long = Math.max(long, Math.hypot(p.getX(a) - p.getX(b), p.getY(a) - p.getY(b), p.getZ(a) - p.getZ(b))); } }
+  check(`${name}, ${sides}: no overlong triangles`, long < 280, `${Math.round(long)} m`); check(`${name}, ${sides}: still cheap`, tris < 16000, `${tris} triangles`); }
 console.log(`${walls} walls without a seam; ${n} joined surfaces checked, ${bad} problems`); if (bad) process.exit(1);
