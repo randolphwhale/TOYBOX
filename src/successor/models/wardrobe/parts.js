@@ -29,14 +29,14 @@ const UNDER = '#2b2b36';
 // Briefs over a loft of the hips (rows bottom to top, as for K.loft): one thin layer, its waistband dipping a little in front and behind, and leg
 // openings cut high over the hips that sweep down in a smooth curve to a narrow middle in front and behind, and close under her. Returns the
 // shape for the layer only. side: how high the openings come at the sides, as a share of the way from the bottom of the hips (-cap) up to the
-// waistband; top: the waistband (1: the top of the hips); dip: how far it dips in front, as a share of the band at the sides; off: out from the skin
-export function briefs(rows, { seg = 48, rings = 9, side = 0.8, off = 1.03, cap = 0.3, top = 1, dip = 0.4 } = {}) {
+// waistband; top: the waistband (1: the top of the hips); dip: how far it dips in front, as a share of the band at the sides; gus: how wide the middle is; off: out from the skin
+export function briefs(rows, { seg = 48, rings = 9, side = 0.74, off = 1.03, cap = 0.3, top = 1, dip = 0.4, gus = 0.05, lap = 0.45 } = {}) {
   const n = rows.length - 1, at = (t) => { const x = Math.max(0, Math.min(1, t)) * n, i = Math.min(n - 1, Math.floor(x)), u = x - i, r = (q) => rows[Math.max(0, Math.min(n, q))]; return [0, 1, 2].map((k) => K.cr(r(i - 1)[k], r(i)[k], r(i + 1)[k], r(i + 2)[k], u)); };
   const Y = (t) => t < 0 ? at(0)[0] + 0.014 * t / cap : at(t)[0], T = (y) => { let a = -cap, b = 1; for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (Y(m) < y) a = m; else b = m; } return (a + b) / 2; }; // height on the hips, and back
   const yTop = Y(top), yLow = Y(-cap), ySide = yLow + (yTop - yLow) * side;
   return K.skinGrid(seg, rings, (u, v) => {
-    const a = u * Math.PI * 2, c = Math.cos(a) ** 2, s = (1 - c) ** 0.6, hi = yTop - dip * (yTop - ySide) * c, lo = yLow + (ySide - yLow) * s; // s: 0 in the middle in front and behind, 1 at the sides, rounded there
-    const t = T(hi + (lo - hi) * v), [y, rx, rz] = at(t), k = (t < 0 ? 1 + t / cap : 1) * off * (1 + 0.07 * Math.min(1, 1 - t));
+    const a = u * Math.PI * 2, c = Math.cos(a) ** 2, g = Math.max(0, (1 - c - gus) / (1 - gus)), s = g * g * (3 - 2 * g) * 0.35 + g ** 0.8 * 0.65, hi = yTop - dip * (yTop - ySide) * c, lo = yLow + (ySide - yLow) * s; // s: 0 across a narrow middle in front and behind (gus), 1 at the sides, rounded there
+    const t = T(hi + (lo - hi) * v), [y, rx, rz] = at(t), k = (t < 0 ? 1 + t / cap : 1) * off * (1 + 0.07 * Math.min(1, 1 - t) + lap * (1 - s) * Math.max(0, Math.min(1, (0.4 - t) / 0.4)) * Math.max(0, Math.min(1, (t + cap) / (cap * 0.6)))); // lap: down between the thighs it stands a little out, over them
     return K.V3(-Math.sin(a) * rx * k, y + (t < 0 ? 0.014 * t / cap : 0), -Math.cos(a) * rz * k);
   }, { capA: false, capB: false });
 }
@@ -56,7 +56,7 @@ export const BASE = {
   briefs(P, skin, b = 1) { // hers: hips, thighs, and black briefs over them (briefs above)
     const L = P.D.hip - P.D.ankle, hips = wide([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], b);
     put(P, K.loft(hips, { seg: 16, rings: 6 }), skin, P.J.hips); put(P, briefs(hips), UNDER, P.J.hips);
-    P.each((k) => put(P, K.loft([[-L - 0.02, 0.07, 0.07], [-L * 0.5, 0.076, 0.078], [-L * 0.2, 0.072, 0.073], [0.03, 0.036, 0.036]], { seg: 8, rings: 5 }), skin, P.J['leg' + k], { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }));
+    P.each((k) => put(P, K.loft([[-L - 0.02, 0.07, 0.07], [-L * 0.5, 0.076, 0.078], [-L * 0.2, 0.072, 0.073], [0.03, 0.036, 0.036]], { seg: 16, rings: 5 }), skin, P.J['leg' + k], { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }));
   },
   shorts(P, skin, b = 1, legs = 0.56) { // legs: how far down the thigh they come
     const L = P.D.hip - P.D.ankle; put(P, K.loft(wide([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], b), { seg: 12, rings: 3 }), UNDER, P.J.hips);
