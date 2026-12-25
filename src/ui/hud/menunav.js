@@ -285,6 +285,7 @@ export function domNav(root, o = {}) {
     if (k.back) { o.onBack?.(); return; }
     if ((k.tabPrev || k.tabNext) && o.onTab) { o.onTab(k.tabNext ? 1 : -1); return; }
     if (k.dx && c?.tagName === 'SELECT') { stepSelect(c, k.dx); return; }
+    if (k.dx && c?.type === 'range') { const was = c.value; if (k.dx > 0) c.stepUp(); else c.stepDown(); if (c.value !== was) c.dispatchEvent(new Event('input', { bubbles: true })); return; }
     let moved = false;
     if (k.dy) moved = move(0, k.dy, k.ry); else if (k.dx) moved = move(k.dx, 0, k.rx);
     if (moved) { moves++; o.onMove?.(cur); }

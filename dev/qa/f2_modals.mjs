@@ -9,7 +9,7 @@
 //   alt     closing it with a non-Esc key / button gives the pointer back at once (no chip, no pause)
 //   alive   afterwards nothing is stuck: empty stack, input live, the hero walks
 // Plus flows: Esc with nothing open pauses (whether or not the browser delivers the Esc keydown while locked), Esc on Pause ->
-// chip, Esc on the chip -> Pause, Enter (or a held W, which then walks) on the chip resumes; Pause > Controls / Photo nest (Esc closes only the top one); two-hands
+// chip, Esc on the chip -> Pause, Enter (or a held W, which then walks) on the chip resumes; Pause > Settings > Keys and Pause > Photo nest (Esc closes only the top one); two-hands
 // scheme (no pointer lock: Esc closes panels, never a chip); the level-clear card; a game's title screen.
 //
 // Headless Chrome grants pointer lock without user activation and ignores the Esc key for it, so a small pointer-lock emulator is
@@ -251,16 +251,17 @@ async function flows() {
   if (s.hint) { const w = await holdW(900); s = await st(); check(row, 'chipKey', s.locked && !s.stack.length && (w.moved > 0.2 || w.moveZ > 0.5), `locked=${s.locked} stack=${s.stack} moved=${w.moved.toFixed(2)} moveZ=${w.moveZ}`); } else check(row, 'chipKey', false, 'no chip');
   rows.push(row);
 
-  // ---- nested: Pause > Controls, Pause > Photo
+  // ---- nested: Pause > Settings > Keys, Pause > Photo
   const n = { panel: 'pause>controls>photo' };
   await ev(() => window.__tbUi.closeAll()); await grab(); await waitAct();
   await pg.keyboard.press('Escape'); await sleep(400);
   const clickBtn = (sel) => clickEl(sel);
-  await ev(() => app.pause.focusOn(app.pause.ctrlBtn)); await clickBtn('.pause-ctrl'); await sleep(400); s = await st();
-  check(n, 'controls', s.stack.join() === 'pause,controls' && (await ev(() => window.__tbControls?.visible)), `stack=${s.stack}`);
+  await clickBtn('.pause-settings'); await waitFor(() => !!document.querySelector('.tbf.overlay [data-opt=keys]'), 5000); await clickBtn('.tbf [data-opt=keys] button'); await waitFor(() => !!window.__tbControls?.visible, 3000); await sleep(300); s = await st();
+  check(n, 'controls', s.stack.join() === 'pause,front,controls' && (await ev(() => window.__tbControls?.visible)), `stack=${s.stack}`);
   const cc = await overPanel('.tb-ctrl-card, .tb-ctrl > div');
   check(n, 'ctrlCursor', cc.found && cc.inside && cc.cursor !== 'none', JSON.stringify(cc));
   await pg.keyboard.press('ArrowDown'); await sleep(100);
+  await pg.keyboard.press('Escape'); await sleep(300); s = await st(); check(n, 'keysEsc', s.stack.join() === 'pause,front', `stack=${s.stack}`);
   await pg.keyboard.press('Escape'); await sleep(300); s = await st();
   check(n, 'ctrlEsc', s.pause && s.stack.join() === 'pause' && !(await ev(() => window.__tbControls?.visible)), `pause=${s.pause} stack=${s.stack}`);
   await ev(() => app.pause.focusOn(app.pause.photoBtn)); await clickBtn('.pause-photo'); await sleep(400); s = await st();

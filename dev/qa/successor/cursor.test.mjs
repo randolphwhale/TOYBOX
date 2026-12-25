@@ -50,17 +50,16 @@ try {
 
   await keeps('the pause menu by P: point, press, page after page, Resume', async () => {
     await pg.keyboard.press('KeyP'); await until(() => app.pause.visible); assert.equal((await cursor()).shown, false, 'whoever plays with the keys sees no cursor');
-    const [x, y] = await spot('.pause-card button', '^Options'); await aim(pg, x, y); await sleep(80); const c = await cursor(); assert.ok(c.on && c.shown && c.kind === 'point', JSON.stringify(c)); await shot('pause');
+    const [x, y] = await spot('.pause-card button', '^Moves'); await aim(pg, x, y); await sleep(80); const c = await cursor(); assert.ok(c.on && c.shown && c.kind === 'point', JSON.stringify(c)); await shot('pause');
     assert.equal(await ev(() => getComputedStyle(document.elementFromPoint(640, 360)).cursor), 'none', 'the page shows no second cursor');
     assert.ok(await ev(() => !!document.querySelector('.pause-card button[data-tb-hover]')), 'the button knows that the cursor is over it');
-    await press(); assert.equal(await ev(() => app.pause.page), 'options');
-    await click('.pause-card button', '^Sound'); assert.equal(await ev(() => app.pause.page), 'sound'); await shot('sound');
+    await press(); assert.equal(await ev(() => app.pause.page), 'moves'); await click('.pause-card button', '^Back'); assert.equal(await ev(() => app.pause.page), 'main');
     await ev(() => app.pause.open('main')); const hits = await ev(() => { window.__hits = 0; const p = app.world.ctx.player; for (const k of ['punch', 'attack']) if (typeof p[k] === 'function') { const f = p[k]; p[k] = function (...a) { window.__hits++; return f.apply(this, a); }; } addEventListener('mousedown', (e) => { if (e.isTrusted && !window.__tbUi.list().length) window.__hits++; }); return 0; });
     await click('.pause-card button', '^Resume'); await until(() => !app.pause.visible); await sleep(200); assert.equal(await ev(() => window.__hits), hits, 'the press that closes the menu is not a punch');
     assert.equal((await cursor()).shown, false);
   });
   await keeps('the settings over play: sliders slide, lists scroll, switches switch', async () => {
-    await pg.keyboard.press('KeyP'); await until(() => app.pause.visible); await ev(() => app.pause.open('options')); await click('.pause-card button', '^Settings'); await sleep(500); await shot('settings');
+    await pg.keyboard.press('KeyP'); await until(() => app.pause.visible); await click('.pause-card button', '^Settings'); await sleep(500); await shot('settings');
     { const m = await ev(() => { const q = [...document.querySelectorAll('*')].filter((e) => e.getClientRects().length && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 40).pop(); if (!q) return null; q.setAttribute('data-qa-list', ''); return q.scrollTop; }); assert.notEqual(m, null, 'a list that scrolls'); const [x, y] = await spot('[data-qa-list]'); await aim(pg, x, y); await pg.mouse.wheel({ deltaY: 240 }); await sleep(120); assert.ok(await ev(() => document.querySelector('[data-qa-list]').scrollTop) > m, 'the wheel scrolls'); }
     await click('.tbf-back', 'Done'); await sleep(200); await ev(() => app.pause.open('main')); await click('.pause-card button', '^Resume');
   });
