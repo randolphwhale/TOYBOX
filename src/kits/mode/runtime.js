@@ -40,6 +40,7 @@ export function createMode(ctx, world) {
     stats: { points: 0, rival: 0, goals: 0, defeated: 0, spotted: 0, collected: 0, beats: { perfect: 0, good: 0, miss: 0 }, bestCombo: 0, earned: 0, spent: 0 },
     entities: new Set(), spawners: new Set(), captures: new Set(), guards: new Set(), producers: new Set(), hudParts: new Set(),
     hasHudParts: parts.some((p) => isHudType(p?.type)),
+    showsLives: parts.some((p) => isHudType(p?.type) && (p.props?.var ?? (p.type === 'md_hud_icon_row' ? 'Lives' : '')) === 'Lives'), // the maker's own counter takes the place of the one in the corner
     scoring: parts.some((p) => /^md_(score_zone|bumper_scorer|capture_point|seller)$/.test(p?.type)) || ['score', 'best', 'versus'].includes(cfg.win) || JSON.stringify(level.ext?.rules || []).includes('"addScore"'),
     usesRival: cfg.win === 'versus' || parts.some((p) => p?.props?.team === 'rival' || p?.props?.start === 'rival'),
     hud: null, _init: false, _offs: [], _lastBeatT: -9, _spotGrace: 0, _lastCheck: 0, _timeShown: null,

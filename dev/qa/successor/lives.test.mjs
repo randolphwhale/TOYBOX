@@ -69,6 +69,7 @@ try {
     const tower = P('vw_move_zone', 'tower', [30, -2, 0], { $dying: { ...FREE } }, [1, 1, 1]), t = await play({ a: LV([tower, P('checkpoint', 'out', [4, 0, 0]), P('checkpoint', 'floor2', [30, 0, 0])]), b: LV([], { dying: FREE }), c: LV([]) }, { dying: { lives: 5, per: 'game', coins: 10 } });
     if (t.G.levelId() !== 'a') t.G.travel('a'); t.step(5); t.give(100); t.at(4); t.die(); ok(t.L().left === 4 && t.coins() === 90, 'outside the tower a death costs', [t.L().left, t.coins()]); t.give(50);
     t.at(30); ok(!t.L().costly, 'in the tower it is free'); const back = t.coins(); t.w().player.teleport({ x: 90, y: -4, z: 0 }); t.step(20); t.step(150); ok(t.L().left === 4 && t.coins() === back && Math.abs(t.w().player.pos.x - 30) < 1.5, 'falling out of it is judged by where he stood: back at the floor, nothing lost', [t.L().left, t.coins(), t.w().player.pos.x.toFixed(1)]);
+    t.w().player.pos.x = 38.3; t.w().player.pos.z = 0; t.step(2); ok(!t.L().costly, 'with his toes over the edge of the zone he still stands in it', t.w().player.pos.x.toFixed(2));
     t.at(10); ok(t.L().costly, 'outside it counts again'); t.G.travel('b'); t.step(3); t.die(); ok(t.L().left === 4 && t.L().limited && !t.L().costly, 'a whole level can be free', t.L().left); t.G.travel('c'); t.step(3); t.die(); ok(t.L().left === 3, 'the next one is not'); t.G.close();
     // an area
     const main = LV([], { dying: { lives: 6, coins: 2 } }), cave = { ...LV([]), settings: { inherit: 'level', dying: { life: false } } };

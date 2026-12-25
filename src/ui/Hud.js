@@ -300,7 +300,7 @@ export class Hud {
     if (c.el.classList.contains('tb-hidden') === show) c.el.classList.toggle('tb-hidden', !show);
     if (v !== c.target) {
       if (this.last.init && (v > c.target || c.toll || c === this.cLives)) { if (c.gain && (c.gain > 0) !== (v > c.target)) c.gain = 0; c.gain += v - c.target; c.gainT = v > c.target ? 0.9 : 1.4; }
-      else if (!this.last.init) c.shown = v;
+      else if (!this.last.init) { c.shown = v; c.v.textContent = String(v); }
       c.target = v;
     }
     if (c.shown !== c.target) {
@@ -348,7 +348,7 @@ export class Hud {
     const early = (id) => !!ctx.displays?.early(id);
     this._counter(this.cKey, g.keys, (g.keys ?? 0) > 0 || early('keys'));
     this._counter(this.cStar, g.stars, (g.stars ?? 0) > 0);
-    this._counter(this.cLives, ctx.lives?.shown, !!ctx.lives?.limited);
+    this._counter(this.cLives, ctx.lives?.shown, !!ctx.lives?.limited && !ctx.kits?.mode?.showsLives);
     this.last.init = true;
     this._ruleWidgets();
     this.corner.update(this.rc?.values(), this._dtw);

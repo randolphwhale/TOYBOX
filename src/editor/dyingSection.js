@@ -12,14 +12,14 @@ export function dyingControls({ own, below = {}, scope, base = null, inGame = fa
   own = cleanDying(own) || {}; const now = mergeDying(below, own), r = fullDying(now, inGame), zone = scope === 'zone';
   if (scope === 'area' && own.lives !== undefined) r.per = 'area';
   const set = (patch, label) => put(cleanDying({ ...own, ...patch }), label);
-  const seg = (list, cur, on, off) => h('div', { class: 'tb-seg' }, list.map(([v, l, tip]) => h('button', { class: cur === v ? 'on' : '', disabled: off || null, 'aria-pressed': String(cur === v), 'data-tip': tip ? l : null, 'data-sub': tip || null, onclick: () => on(v) }, l)));
+  const wide = scope === 'game', seg = (list, cur, on, off) => h('div', { class: wide ? 'gb-seg' : 'tb-seg' }, list.map(([v, l, tip]) => h('button', { class: cur === v ? 'on' : '', disabled: off || null, 'aria-pressed': String(cur === v), 'data-tip': tip ? l : null, 'data-sub': tip || null, onclick: () => on(v) }, l)));
   const num = (v, min, max, label, on, off) => h('input', { class: 'tb-num', type: 'number', min, max, step: 1, value: v, disabled: off || null, 'aria-label': label, onkeydown: (e) => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }, onchange: (e) => on(Math.max(min, Math.min(max, Math.round(+e.target.value) || min))) });
   // one row; keys: what it sets. Rows that do nothing at the moment stay where they are, greyed out
-  const row = (id, title, keys, off, ...ctl) => h('div', { class: 'tb-row dy-row' + (off ? ' dy-off' : ''), 'data-dying': id }, h('label', {}, title), h('div', { class: 'tb-ctl' }, ctl,
+  const row = (id, title, keys, off, ...ctl) => h('div', { class: 'tb-row dy-row' + (off ? ' dy-off' : '') + (wide || id === 'overCoins' ? '' : ' dy-col'), 'data-dying': id }, h('label', {}, title), h('div', { class: 'tb-ctl' }, ctl,
     base && keys.some((k) => own[k] !== undefined) ? h('button', { class: 'dy-back', 'aria-label': `Back to the ${base}\u2019s setting`, 'data-tip': `Back to the ${base}\u2019s setting`, onclick: () => set(Object.fromEntries(keys.map((k) => [k, undefined])), LABEL[id] + ': same as ' + base), html: icon('undo', 13) }) : null));
   const out = [], same = !Object.keys(own).length, free = own.life === false && own.coins === 0 && Object.keys(own).length === 2;
-  if (base) out.push(seg([['same', 'Same as ' + base], ['free', 'Nothing is lost', `Dying only puts ${who} back at the checkpoint: no life and no coins`], ['own', 'Its own rule']], same ? 'same' : free ? 'free' : 'own',
-    (v) => put(v === 'same' ? undefined : v === 'free' ? { ...FREE } : free ? { life: true, coins: below.coins || 0 } : same ? { life: r.life, coins: r.coins } : own, v === 'same' ? 'Dying: same as ' + base : v === 'free' ? 'Dying costs nothing' : 'What dying costs')));
+  if (base) out.push(h('div', { class: 'dy-which' }, seg([['same', 'Same as ' + base], ['free', 'Free', `Nothing is lost: dying only puts ${who} back at the checkpoint: no life and no coins`], ['own', 'Own rule', 'Choose below what a death costs here']], same ? 'same' : free ? 'free' : 'own',
+    (v) => put(v === 'same' ? undefined : v === 'free' ? { ...FREE } : free ? { life: true, coins: below.coins || 0 } : same ? { life: r.life, coins: r.coins } : own, v === 'same' ? 'Dying: same as ' + base : v === 'free' ? 'Dying costs nothing' : 'What dying costs'))));
   const limited = r.lives > 0;
   if (!zone) {
     out.push(row('lives', 'Lives', ['lives'], false, seg([[false, 'Unlimited'], [true, 'Limited']], limited, (v) => { if (v !== limited) set({ lives: v ? 3 : 0 }, v ? '3 lives' : 'Unlimited lives'); }), num(limited ? r.lives : 3, 1, MAX_LIVES, 'How many lives', (v) => set({ lives: v }, `${v} lives`), !limited)));
@@ -28,7 +28,7 @@ export function dyingControls({ own, below = {}, scope, base = null, inGame = fa
   out.push(row('cost', 'Each death costs', ['life', 'coins'], false,
     h('button', { class: 'dy-chip' + (r.life && limited ? ' on' : ''), disabled: limited ? null : true, 'aria-pressed': String(r.life), 'data-tip': 'A life', 'data-sub': limited ? 'Off: dying here costs no life' : 'Lives are unlimited', onclick: () => set({ life: !r.life }, r.life ? 'Dying costs no life' : 'Dying costs a life') }, h('i', { html: icon(r.life && limited ? 'check' : 'close', 12) }), 'A life'),
     num(r.coins, 0, MAX_COINS, 'Coins for each death', (v) => set({ coins: v }, `${v} coins for each death`)), h('small', {}, 'coins')));
-  out.push(row('short', 'Too few coins', ['short'], !r.coins, seg([['take', 'Take the rest', `${who} loses what is left and goes on`], ['over', 'Game over', `Dying with fewer coins than the price is game over`]], r.short, (v) => set({ short: v }, LABEL.short), !r.coins)));
+  out.push(row('short', 'With too few coins', ['short'], !r.coins, seg([['take', 'Take the rest', `${who} loses what is left and goes on`], ['over', 'Game over', `Dying with fewer coins than the price is game over`]], r.short, (v) => set({ short: v }, LABEL.short), !r.coins)));
   if (!zone) {
     const end = canEnd(r), to = [['restart', 'Start the level again'], ...(inGame ? [['leave', 'Back to the hub or map']] : []), ['over', 'Game over screen']];
     out.push(row('overCoins', 'Game over costs', ['overCoins'], !end, num(r.overCoins, 0, MAX_COINS, 'Coins for a game over', (v) => set({ overCoins: v }, `${v} coins for a game over`), !end), h('small', {}, 'more coins')));

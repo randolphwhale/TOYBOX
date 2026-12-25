@@ -706,19 +706,23 @@ export function createView(ctx, world) {
     const apply=z=>{
       const {$moves:moves,$chains:chains,$jumps:jumps,$dying:cost}=z.part?.props||{};
       if(!(moves||chains||jumps||cost)||!z.enabled)return;
-      if(z.part.type==='vw_move_zone'){
+      const inside=pad=>{
+        if(z.part.type!=='vw_move_zone')return z.contains(p.pos,pad);
         const dx=p.pos.x-z.pos.x,dz=p.pos.z-z.pos.z,c=Math.cos(z.yaw),s=Math.sin(z.yaw);
-        if(Math.abs(dx*c-dz*s)>z.hx||Math.abs(dx*s+dz*c)>z.hz||p.pos.y<z.pos.y-.025||p.pos.y>z.pos.y+z.h)return;
-      }else if(!z.contains(p.pos))return;
+        return Math.abs(dx*c-dz*s)<=z.hx+pad&&Math.abs(dx*s+dz*c)<=z.hz+pad&&p.pos.y>=z.pos.y-.025&&p.pos.y<=z.pos.y+z.h;
+      },within=inside(0);
+      // his feet still stand on the edge of a floor the zone just covers: dying there is still dying in it
+      if(!within&&!(cost&&inside((p.radius||.4)+.2)))return;
       const wins=k=>{
         const prev=owners[k],priority=z.priority??1;
         if(prev&&!(priority>(prev.priority??1)||(priority===(prev.priority??1)&&z.volume<prev.volume)))return false;
         owners[k]=z;return true;
       };
+      const c=cleanDying(cost);if(c)for(const k of ZONE_KEYS)if(c[k]!==undefined&&wins('dying '+k))(dying||={})[k]=c[k];
+      if(!within)return;
       for(const k in moves)if(typeof moves[k]==='boolean'&&wins(k))localMoves[k]=moves[k];
       for(const k in chains)if(typeof chains[k]==='boolean'&&wins(k))localChains[k]=chains[k];
       for(const k in jumps)if(jumps[k]&&typeof jumps[k]==='object'&&wins('size '+k))sizes[k]=jumps[k];
-      const c=cleanDying(cost);if(c)for(const k of ZONE_KEYS)if(c[k]!==undefined&&wins('dying '+k))(dying||={})[k]=c[k];
     };
     V.zones.forEach(apply);V.rooms.forEach(apply);
     if((R.kind==='top'||R.kind==='room')&&!cfg.top.jump&&localMoves.jump===undefined)localMoves.jump=false;

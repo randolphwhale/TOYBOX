@@ -687,13 +687,15 @@
 .tb-crumb-game.tb-crumb-make:hover { background: #fff4d6; color: #a86a00; }
 .tb-crumb-plus { font: 900 13px var(--font); margin-left: -2px; }
 /* what dying costs (dyingSection.js) */
+.dy-which .tb-seg { flex-wrap: nowrap; } .dy-which .tb-seg button { flex: 1 1 auto; white-space: nowrap; font-size: 12px; padding: 0 4px; }
 .dy-row > label { width: 92px; }
-.dy-row .tb-seg { flex: 1; }
-.dy-row small { font: 700 11.5px var(--font); color: var(--ink3); }
+.dy-row :is(.tb-seg, .gb-seg) { flex: 1; } .dy-row .tb-seg button { white-space: nowrap; }
+.dy-row.dy-col { flex-direction: column; align-items: stretch; gap: 4px; margin: 6px 0 8px; } .tb-row.dy-row.dy-col > label { width: auto !important; max-width: none; align-self: stretch; } .dy-row.dy-col > .tb-ctl { flex: none; }
+.dy-row small { font: 700 11.5px var(--font, system-ui); color: var(--ink3); }
 .dy-row.dy-off { opacity: 0.42; }
 .dy-row.dy-off :is(button, input, select) { cursor: default; }
-.dy-chip { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px 0 8px; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink3); font: 800 12.5px var(--font); cursor: pointer; flex: none; }
-.dy-chip.on { border-color: var(--blue); color: var(--blue2); } .dy-chip[disabled] { opacity: 0.45; cursor: default; }
+.dy-row .dy-chip { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px 0 8px; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink3); font: 800 12.5px var(--font, system-ui) !important; cursor: pointer; flex: none; }
+.dy-row .dy-chip.on { border-color: var(--blue); color: var(--blue2); } .dy-row .dy-chip[disabled] { opacity: 0.45; cursor: default; }
 .dy-chip i { display: grid; }
 .dy-back { width: 26px; height: 26px; flex: none; margin-left: auto; border: 0; border-radius: 8px; background: var(--soft); color: var(--ink2); display: grid; place-items: center; cursor: pointer; }
 .dy-note { margin: 6px 4px 8px; font: 700 12px/1.35 var(--font); color: var(--ink2); }
