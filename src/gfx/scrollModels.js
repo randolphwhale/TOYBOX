@@ -34,7 +34,7 @@ export function scrollMesh(rec, school, part) {
   root.traverse((o) => { if (o.isMesh) o.userData.noBatch = true; }); return root;
 }
 
-const HAT = 2.05; // how tall Lad is with his bobble
+const HAT = 2.25; // Lad with his bobble, and a little room above it
 export class ScrollShow {
   constructor(root, rec, school, part) {
     this.P = Paper.partsOf(root); this.root = root; this.base = this.P.sheet.material; this.lit = this.P.glow.material; this.pooled = this.P.pool.material; this.own = null; this.colour = this.lit.uniforms.C.value.getHex();
