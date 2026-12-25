@@ -43,7 +43,7 @@ export const MOVE_INFO = {
   bigPunch: ['Charged punch', 'Hold the button and Lad winds up his fist. Let go for a punch that sends a foe very far', 'fight'],
   tornado: ['Whirl', 'Keep both buttons down and let go: Lad unwinds twice round and knocks back everyone close to him. You can steer him a little. He is open to attack while he winds up and just after', 'fight'],
   bigKick: ['Sky kick', 'Hold the buttons, then let go: a kick that sends a foe straight up, with Lad right behind it, ready to kick it again in the air', 'fight'],
-  slap: ['Quiet slap', 'A slap while tiptoeing. It makes no noise, so other foes do not notice. Tiptoe up from behind: a foe only sees Lad tiptoe in front of it', 'fight'],
+  slap: ['Quiet slap', 'A slap while tiptoeing. It makes no noise, so other foes do not notice. Foes that are not after Lad yet do not notice him tiptoe, however close he comes', 'fight'],
   standKick: ['Combo kick', 'A standing kick right after a punch. It leads into two more endings', 'fight'],
   burstKick: ['Burst kick', 'Ends punch, punch: a burst forward, right through a crowd. Nothing can hurt Lad during it', 'fight'],
   downPunch: ['Hammer punch', 'Ends punch, kick: a blow from above that sticks a foe half into the ground', 'fight'],

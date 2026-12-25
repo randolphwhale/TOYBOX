@@ -176,7 +176,7 @@ class HexSwapper extends Clockwork {
     if (this.spot && u < 1.6) { x = this.spot.x; y = this.spot.y; z = this.spot.z; dizzy = true; }
     else if (this.spot && u < 2.6) { const f = smooth(u - 1.6); x = this.spot.x + (this.home.x - this.spot.x) * f; z = this.spot.z + (this.home.z - this.spot.z) * f; y = this.spot.y + (this.home.y + this.hover - this.spot.y) * f; }
     const castT = P - 1.6;
-    if (u >= castT && !this.ring && p && !p.dead && Math.hypot(p.pos.x - this.home.x, p.pos.z - this.home.z) < this.range) { this.ring = p.pos.clone(); this.sfx('cast', { pitch: 0.8 }); }
+    if (u >= castT && !this.ring && p && !p.dead && this.plr() && Math.hypot(p.pos.x - this.home.x, p.pos.z - this.home.z) < this.range) { this.ring = p.pos.clone(); this.sfx('cast', { pitch: 0.8 }); }
     if (this.mark) { this.mark.visible = !!this.ring; if (this.ring) { this.mark.position.set(this.ring.x, this.ring.y + 0.05, this.ring.z); this.mark.rotation.y = T * 2; } }
     if (this.mark2) { this.mark2.visible = !!this.ring; if (this.ring) { const gy = this.groundY(this.home.x, this.home.z, this.home.y, 0.5, 3) ?? this.home.y; this.mark2.position.set(this.home.x, gy + 0.05, this.home.z); this.mark2.rotation.y = -T * 2; } }
     this.telegraph(this.ring ? clamp((u - castT) / 1.6, 0, 1) : 0);

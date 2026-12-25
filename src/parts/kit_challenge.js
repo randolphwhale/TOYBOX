@@ -1659,7 +1659,7 @@ class BashfulBlot extends Clockwork {
     if (this.run && p?.pos && !p.dead) {
       const tx = p.pos.x, ty = p.pos.y + 0.4, tz = p.pos.z, toB = Math.atan2(a.x - p.pos.x, a.z - p.pos.z); let da = toB - this.facingYaw(); da = Math.atan2(Math.sin(da), Math.cos(da)); const away = Math.abs(da) > Math.PI / 2;
       const homeD = Math.hypot(a.x - this.home.x, a.z - this.home.z), tHome = Math.hypot(tx - this.home.x, tz - this.home.z);
-      if (tHome > this.leash + 0.5) mode = homeD > 0.05 ? 'home' : 'freeze'; else if (away) mode = 'chase';
+      if (tHome > this.leash + 0.5) mode = homeD > 0.05 ? 'home' : 'freeze'; else if (away && this.plr()) { mode = 'chase'; this._trail = this.ctx.time || 0; } // not one who tiptoes up to it (systems/alarm.js)
       if (mode === 'chase') { const dx = tx - a.x, dy = ty - a.y, dz = tz - a.z, d = Math.hypot(dx, dy, dz); if (d > 0.3) { const k = Math.min(d, this.speed * dt) / d; a.x += dx * k; a.y += dy * k; a.z += dz * k; } }
     } else if (Math.hypot(a.x - this.home.x, a.z - this.home.z) > 0.05) mode = 'home';
     if (mode === 'home') { const dx = this.home.x - a.x, dy = this.home.y - a.y, dz = this.home.z - a.z, d = Math.hypot(dx, dy, dz); if (d > 1e-3) { const k = Math.min(d, this.speed * dt) / d; a.x += dx * k; a.y += dy * k; a.z += dz * k; } }

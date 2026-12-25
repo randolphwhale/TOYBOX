@@ -13,7 +13,7 @@ import { ensureRig } from './enemies_models.js';
 import { angleApproach, wrapAngle } from '../core/math.js';
 import { attachBehavior, territoryAt, bounceVy } from '../systems/behaviors.js';
 import { createRng } from '../core/rng.js';
-import { notices, rousedStep, ROUSED } from '../systems/alarm.js';
+import { notices, rousedStep, trailStep, aware, ROUSED } from '../systems/alarm.js';
 import { brawlHit, brawlDeath, brawlStep, foeHeld, foeThrown } from '../systems/brawl.js';
 import { crushPlayer, crushEnemiesIn } from '../systems/hazards.js';
 
@@ -74,7 +74,7 @@ export class EnemyBase extends Actor {
   onRuleAction(verb, args, ctx) { return !!this.behavior?.onRuleAction?.(verb, args, ctx); }
 
   // ---------- helpers ----------
-  // the hero as it knows him: null as well while he tiptoes behind its back (systems/alarm.js). any = wherever he is (what hurts him needs no eyes)
+  // the hero as it knows him: null as well while he tiptoes and it is not after him yet (systems/alarm.js). any = wherever he is (what hurts him needs no eyes)
   plr(any = false) { const p = this.getTarget(); return p && !p.dead && p.pos && (any || p !== this.ctx.player || this._w3st || notices(this, p, this.ctx.time || 0)) ? p : null; }
   get roused() { return this._rouse > 0 && !!this._rouseSaid; } // it has looked up, and for a while it sees farther
   // Lad has hit another foe d metres away. Those that never go for him don't mind.
@@ -96,14 +96,16 @@ export class EnemyBase extends Actor {
     }
     return d; }
   playerDY() { const p = this.plr(); return p ? p.pos.y - this.pos.y : 0; }
-  playerFacingMe(cosLimit = 0.35) {
+  playerFacingMe(cosLimit = 0.35) { this._shy = this.ctx.time || 0;
     const p = this.plr(); if (!p) return false;
     const fx = Math.sin(p.yaw ?? 0), fz = Math.cos(p.yaw ?? 0);
     const dx = this.pos.x - p.pos.x, dz = this.pos.z - p.pos.z; const d = Math.hypot(dx, dz) || 1;
     return (fx * dx + fz * dz) / d > cosLimit;
   }
-  turnToward(yaw, rate, dt) { this.yaw = angleApproach(this.yaw, yaw, rate * dt); this.facing = this.yaw; }
+  turnToward(yaw, rate, dt) { this._aimCheck(yaw); this.yaw = angleApproach(this.yaw, yaw, rate * dt); this.facing = this.yaw; }
   turnToPlayer(rate, dt) { const d = this.toPlayer(_v); if (d < Infinity && d > 0.01) this.turnToward(yawOf(_v.x, _v.z), rate, dt); }
+  // turning straight at the hero = after him (trailStep in systems/alarm.js)
+  _aimCheck(yaw) { const p = this.plr(); if (p && Math.cos(yaw - Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z)) > 0.9998) this._aim = this.ctx.time || 0; }
   walk(speed) { this.body.vel.x = Math.sin(this.yaw) * speed; this.body.vel.z = Math.cos(this.yaw) * speed; }
   stopH(dt, decel = 30) { const v = this.body.vel; const h = Math.hypot(v.x, v.z); if (h < 1e-3) { v.x = v.z = 0; return; } const k = Math.max(0, h - decel * dt) / h; v.x *= k; v.z *= k; }
   setState(s) { this.state = s; this.stateT = 0; }
@@ -188,7 +190,7 @@ export class EnemyBase extends Actor {
     if (this.frozenT > 0) { this._frozenStep(dt, ctx); this.updateVisualFx(dt); return; }
     if (this.stopT > 0) { this.stopT -= dt; this.updateVisualFx(dt); return; } // hitstop: brief freeze-frame on impact
     const beh = this.behavior;
-    if (this.knockT > 0 && !beh?.kinematic) { this.knockT -= dt; this.stopH(dt, 14); } else if (this._dozing(dt, ctx)) this.stopH(dt, 20); else if (!(beh && beh.update(dt, ctx)) && !rousedStep(this, dt)) this.think(dt, ctx);
+    if (this.knockT > 0 && !beh?.kinematic) { this.knockT -= dt; this.stopH(dt, 14); } else if (this._dozing(dt, ctx)) this.stopH(dt, 20); else if (!(beh && beh.update(dt, ctx)) && !rousedStep(this, dt)) { this.think(dt, ctx); trailStep(this, dt, ctx.time || 0); }
     const kin = !!this.behavior?.kinematic;
     if (!this.dying && !this.noPhysics && !kin) { this.physicsStep(dt, ctx); this.followPlatform(dt); }
     if (!this.dying) { if (!kin) this.afterPhysics(dt, ctx); this.behavior?.afterPhysics?.(dt); }
@@ -295,7 +297,7 @@ export class EnemyBase extends Actor {
     this.bouncePlayer(11);
     this.onHit({ kind: player.isPounding ? 'pound' : 'stomp', from: player, dir: new THREE.Vector3(0, -1, 0) }, ctx);
   }
-  onTouch(player, ctx) { if (this.contactDamage > 0) { this.hurtPlayer(this.contactDamage); this.releaseTurn(1.6); } }
+  onTouch(player, ctx) { aware(this, ctx?.time ?? this.ctx.time ?? 0); if (this.contactDamage > 0) { this.hurtPlayer(this.contactDamage); this.releaseTurn(1.6); } }
   onPickedUp() { foeHeld(this); }
   onThrown() { foeThrown(this); }
   // ---------- taking turns (level setting foeTurns: how many may go for the hero at once; systems/director.js) ----------
@@ -304,7 +306,8 @@ export class EnemyBase extends Actor {
     const sq = this.ctx.combat?.squad; if (!sq?.turns) return true;
     const now = this.ctx.time || 0; if (now < (this._turnCd || 0)) return false;
     if (!sq.request(this, { range })) { this._turnAt = null; return false; }
-    if (this._turnAt == null) this._turnAt = now; else if (now - this._turnAt > 2.6) { this.releaseTurn(1.2 + this.rng() * 0.8); return false; }
+    if (this._turnAt == null) this._turnAt = now; else if (now - this._turnAt > 2.6 && sq.waiting?.(this)) { // only if another one wants to
+      this.releaseTurn(1.2 + this.rng() * 0.8); return false; }
     return true;
   }
   releaseTurn(rest = 0) { const sq = this.ctx.combat?.squad; if (!sq?.turns) return; sq.release(this); this._turnAt = null; this._turnCd = (this.ctx.time || 0) + rest; }

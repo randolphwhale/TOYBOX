@@ -611,6 +611,7 @@ export function squadDirector(ctx) {
   const turns = Math.max(0, Math.min(8, Math.round(+st.foeTurns || 0))); // set: plain walkers and chargers take turns too (EnemyBase.myTurn)
   const tokens = Math.max(1, Math.min(8, turns || +st.squadTokens || PACE[st.combatPace] || 2));
   const held = new Map(); // entity -> time taken
+  let refused = null, refusedAt = -9; // the last one that was told to wait
   const prune = () => { const t = ctx.time || 0; for (const [e, t0] of held) if (!e || e.dead || e.alive === false || t - t0 > 4) held.delete(e); };
   return {
     tokens, turns,
@@ -620,10 +621,11 @@ export function squadDirector(ctx) {
       const p = ctx.player; const r = o.range ?? 12;
       if (p?.pos && e.pos && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) > r) return true; // far foes do not count
       let near = 0; for (const [x] of held) if (p?.pos && Math.hypot(x.pos.x - p.pos.x, x.pos.z - p.pos.z) <= r) near++;
-      if (near >= tokens) return false;
+      if (near >= tokens) { refused = e; refusedAt = ctx.time || 0; return false; }
       held.set(e, ctx.time || 0); return true;
     },
     release(e) { held.delete(e); },
+    waiting(e) { return !!refused && refused !== e && !refused.dead && (ctx.time || 0) - refusedAt < 0.3; }, // does somebody else want its turn?
     holders() { prune(); return [...held.keys()]; },
     circle(e, dt, o = {}) {
       const p = ctx.player; if (!p?.pos || !e?.pos) return { x: 0, z: 0 };
