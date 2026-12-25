@@ -24,6 +24,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] An option only legacy looks need gets `legacy: true` on its prop, and shows only with the legacy library on. *(ours)* [by eye]
 - [ ] If it replaces a legacy piece, list everything the old one could do, and keep all of it unless w said to drop it. [by eye]
 - [ ] When a new piece replaces an old one entirely, hide the old one (`hidden: true`, and out of the slice list), keep its code so that old levels play, and add it to `retired.test.mjs`. A remake that sits beside its legacy piece hides nothing. *(ours)* [check: retired]
+- [ ] Lad and Lass are abstract cartoon people, not children: a garment is judged as on an adult cartoon figure. Approved looks are never removed, replaced, toned down or left out without w's permission; ask w once and leave them in meanwhile. Full rule: `docs/successor/HEROES.md`. *(w, 24 Dec)* [check: approvedLooks]
 
 ## 2. Look
 

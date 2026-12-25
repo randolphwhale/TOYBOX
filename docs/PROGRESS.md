@@ -1,3 +1,5 @@
+> **Successor: read docs/successor/HEROES.md.** Lad and Lass are abstract cartoon people, not children, and looks w has approved (Lass's base layer to begin with) stay as approved unless w says otherwise.
+
 ## Build 24 • Moon crossings and orbital combat
 
 Development build for desktop browsers. Back up your levels before switching files. The HTML runs offline. This section supersedes the single-source gravity behaviour described in Build 23.
