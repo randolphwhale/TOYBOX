@@ -125,7 +125,7 @@ export function describeObjective(o) {
 const RING_TYPES = new Set(['race_ring']);
 const QUEST_TYPES = new Set(['talk', 'fetch', 'escort', 'photo', 'reach', 'flag', 'counter', 'have', 'watch']);
 const POLL_TYPES = new Set(['reach', 'flag', 'counter', 'have']);
-const FINISH_TYPES = new Set(['finish_line']);
+const FINISH_TYPES = new Set(['finish_line', 'race_finish']);
 function countInLevel(ctx, pred) {
   let n = 0; const reg = ctx.registry;
   for (const p of ctx.level?.parts || []) { if (!p || typeof p.type !== 'string') continue; let d = null; try { d = reg?.getDef?.(p.type); } catch (e) {} const k = pred(p, d); if (k) n += typeof k === 'number' ? k : 1; }

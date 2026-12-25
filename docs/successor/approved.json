@@ -186,5 +186,29 @@
  "gear_boardwalk_shotgun": {
   "date": "2026-12-24",
   "words": "(approved in the gallery without words)"
+ },
+ "finish_line": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "race_finish": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "ch_goal_flag": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "ch_goal_pole": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "md_goal_zone": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "md_finish_zone": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
  }
 }

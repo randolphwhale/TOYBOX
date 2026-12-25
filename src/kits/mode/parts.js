@@ -10,6 +10,7 @@ import { kickProp, isMatchBall } from '../../systems/sports.js';
 import { parseWaves, WAVE_PRESETS } from '../../systems/waves.js';
 import { anyOpen } from '../../input/uiStack.js';
 import { teamColor, colorOf, productColor } from '../../parts/kit_mode.js';
+import { RISE_SECONDS, moveFinishZone } from '../../gfx/endModels.js';
 import { isHudType } from '../../packs/heads/mode.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -52,15 +53,29 @@ function tickHome(ctx, ball, dt) {
 class GoalZone extends MPart {
   constructor(part, ctx, M) { super(part, ctx, M); this.w = this.n('width', 4, 2, 24); this.d = this.n('depth', 4, 2, 24); this.inside = false; this.ballsIn = new Set(); }
   step(dt) {
-    const f = this.refs.flag; if (f) f.rotation.y = Math.sin(this.t * 3) * 0.25;
+    this.wave(dt);
     const who = this.s('who', 'hero'); let entered = false;
     if (who !== 'ball') { const p = this.hero; let inn = false; if (p) { const l = this.local(p.pos); inn = Math.abs(l.x) <= this.w / 2 && Math.abs(l.z) <= this.d / 2 && l.y > -0.6 && l.y < 3.2; } if (inn && !this.inside) entered = true; this.inside = inn; }
     if (who !== 'hero') { const now = new Set(); for (const b of propsNear(this.ctx, this.pos, Math.hypot(this.w, this.d) / 2 + 1)) { if (!isMatchBall(b)) continue; const l = this.local(b.pos); if (Math.abs(l.x) <= this.w / 2 && Math.abs(l.z) <= this.d / 2 && l.y < 2) { now.add(b); if (!this.ballsIn.has(b)) { entered = true; sendHome(this.ctx, b, 1); } } tickHome(this.ctx, b, dt); } this.ballsIn = now; }
     if (!entered || !this.M.running) return;
+    this.arrived();
     this.burst('confetti', this.pos.clone().add(_a.set(0, 2, 0)), { count: 40 }); this.sfx('checkpoint', { pitch: 1.2 });
     if (this.M.reachGoal(this)) return;
     const pts = this.n('points', 0, 0, 999); if (pts > 0) this.M.addScore(pts, { source: this, pos: this.pos });
     try { this.ctx.rules?.fire?.('enter', { zone: this.mdName(), entity: this.ctx.player }); } catch (e) {}
+  }
+  wave() { const f = this.refs.flag; if (f) f.rotation.y = Math.sin(this.t * 3) * 0.25; }
+  arrived() {}
+}
+// the remade one: both flags shoot up when somebody arrives. Where the place is used again and again they sink once it is empty
+class FinishZone extends GoalZone {
+  constructor(part, ctx, M) { super(part, ctx, M); this.up = false; this.rise = 0; this.held = 0; this.rest = 0; }
+  arrived() { if (this.up) return; this.up = true; this.rise = 0; this.rest = 0; }
+  wave(dt) {
+    if (!this.up) this.held = Math.max(0, this.held - dt / 0.9);
+    else if (this.rise < 1) this.rise = Math.min(1, this.rise + dt / RISE_SECONDS);
+    else if (this.M.running && !this.inside && !this.ballsIn.size && (this.rest += dt) > 1) { this.up = false; this.rise = 0; this.held = 1; }
+    moveFinishZone(this, this.rise, this.held * this.held * (3 - 2 * this.held));
   }
 }
 
@@ -403,7 +418,7 @@ class HudWidget extends Entity {
   dispose() { this.M.remove(this); }
 }
 
-const MAKE = { md_goal_zone: GoalZone, md_score_zone: ScoreZone, md_capture_point: CapturePoint, md_bumper_scorer: BumperScorer, md_guard_target: GuardTarget,
+const MAKE = { md_goal_zone: GoalZone, md_finish_zone: FinishZone, md_score_zone: ScoreZone, md_capture_point: CapturePoint, md_bumper_scorer: BumperScorer, md_guard_target: GuardTarget,
   md_spawner: Spawner, md_producer: Producer, md_seller: Seller, md_upgrade_station: UpgradeStation };
 export function createModePart(part, ctx, M) {
   const def = ctx.registry?.getDef?.(part.type); if (def?.props) OWN.set(part, def.props);

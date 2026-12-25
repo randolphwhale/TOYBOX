@@ -147,7 +147,7 @@ const KITS_STYLE = { color: '#b0479a', bg: '#fbeaf6', icon: 'gear' };
 // Game kits (game.systems / level.settings.kits, V2-08) -> a "Kit parts" shelf. A def joins a kit by def.kit / def.kits / tag
 // 'kit:<k>' (for new content), else by the id patterns below (today's parts).
 export const KIT_SHELVES = {
-  kart: { label: 'Kart racing', re: /^(circuit_|garage_|kart$|race_ring$|finish_line$|boost_ring$|travel_landing_pad$)/ },
+  kart: { label: 'Kart racing', re: /^(circuit_|garage_|kart$|race_ring$|finish_line$|race_finish$|boost_ring$|travel_landing_pad$)/ },
   battle: { label: 'Pet battles', re: /^(pal_|hatch_|gear_pal_|arena_|team_flag$)/ },
   rpg: { label: 'RPG', re: /^(npc_|shop_|vendor_stall$|quest_|mana_|realm_(heart|mana)_potion$|realm_grand_elixir$|tinker_|fusion_)/ },
   cards: { label: 'Trading cards', re: /^(sticker_|boxgen_)/ },

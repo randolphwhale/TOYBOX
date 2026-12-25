@@ -12,6 +12,7 @@ import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
 import { Entity } from '../../play/Entity.js';
 import { FRANCHISES, MASK } from '../../core/constants.js';
 import { box, rim, sensorCyl } from '../../collision/shapes.js';
+import { ENDS_PALETTE, finishCols, finishMesh, moveFinish } from '../../gfx/endModels.js';
 import { makeGoalPart, makePinPart } from '../../systems/sports.js';
 
 // ------------------------------------------------------------------ shared helpers (no work at import time)
@@ -771,18 +772,26 @@ const raceRing = { id: 'race_ring', category: 'sports', label: 'Race Ring', tags
 class FinishLine extends Entity {
   constructor(part, ctx) { super(part, ctx); this.prevZ = null; this.t = 0; this.banner = this.object3D.getObjectByName('banner'); }
   update(dt, ctx) {
-    this.t += dt; if (this.banner) this.banner.rotation.x = Math.sin(this.t * 2.5) * 0.06;
+    this.t += dt; this.wave(dt);
     const p = ctx.player; if (!p?.pos || p.dead) { this.prevZ = null; return; }
     const s = this.scale.x || 1, c = Math.cos(-this.yaw), sn = Math.sin(-this.yaw);
     const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, lx = dx * c + dz * sn, lz = -dx * sn + dz * c, ly = p.pos.y - this.pos.y;
     const inside = Math.abs(lx) < 3 * s && ly > -1 && ly < 4.5 * s;
     if (this.prevZ != null && inside && Math.sign(lz) !== Math.sign(this.prevZ) && Math.abs(lz - this.prevZ) < 4) {
-      if (ctx.objectives?.finishPassed?.(this)) { const q = V(this.pos.x, this.pos.y + 3 * s, this.pos.z); burst(ctx, 'confetti', q, { count: 80 }); burst(ctx, 'star', q, { count: 10 }); }
+      if (ctx.objectives?.finishPassed?.(this)) { const q = V(this.pos.x, this.pos.y + 3 * s, this.pos.z); burst(ctx, 'confetti', q, { count: 80 }); burst(ctx, 'star', q, { count: 10 }); this.crossed(); }
     }
     this.prevZ = inside && Math.abs(lz) < 3 ? lz : null;
   }
+  wave() { if (this.banner) this.banner.rotation.x = Math.sin(this.t * 2.5) * 0.06; }
+  crossed() {}
 }
-const finishLine = { id: 'finish_line', category: 'sports', label: 'Finish Line', tags: ['race', 'finish', 'objective'],
+class RaceFinish extends FinishLine {
+  constructor(part, ctx) { super(part, ctx); this.since = 9; }
+  wave(dt) { this.since = Math.min(9, this.since + dt); moveFinish(this, this.since); }
+  crossed() { this.since = 0; }
+}
+const finishLine = { // legacy: the Build 42 arch. The remade one is race_finish
+  id: 'finish_line', category: 'sports', label: 'Finish Line', tags: ['race', 'finish', 'objective'],
   description: 'Race finish arch: cross it after all race rings to finish the race.', size: [6.4, 4.6, 0.6], scaleMode: 'uniform', props: {},
   buildMesh: (part, kit) => {
     const g = kit.group();
@@ -796,8 +805,10 @@ const finishLine = { id: 'finish_line', category: 'sports', label: 'Finish Line'
   },
   colliders: () => [box(0.4, 4.2, 0.4, [-3, 0, 0]), box(0.4, 4.2, 0.4, [3, 0, 0])],
   create: (part, ctx) => new FinishLine(part, ctx) };
+const raceFinish = { ...finishLine, id: 'race_finish', description: 'The end of a race: cross it after all race rings to finish.', size: [7.1, 4.8, 1.1], palette: ENDS_PALETTE,
+  buildMesh: finishMesh, colliders: finishCols, create: (part, ctx) => new RaceFinish(part, ctx) };
 
 // ------------------------------------------------------------------ export
 const projectiles = [fireballProj, starDropProj];
 export const MAGIC_SPELL_IDS = spells.filter(Boolean).map((d) => d.spellId);
-export default [...spells, ...projectiles, ...hiddenDefs, ...pickups, ...makeTokens(), ball, soccerGoal, hoop, target, pin, deliveryPad, raceRing, finishLine].filter(Boolean);
+export default [...spells, ...projectiles, ...hiddenDefs, ...pickups, ...makeTokens(), ball, soccerGoal, hoop, target, pin, deliveryPad, raceRing, finishLine, raceFinish].filter(Boolean);
