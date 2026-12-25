@@ -241,7 +241,7 @@ const SCREENS = {
       else F.stack = [{ id: 'menu', params: {} }];
       F.render();
     } }, 'Press ', h('span', { html: hintKey('confirm') }), ' to start');
-    const el = h('div', { class: 'tbf-title' }, logoEl(false), h('p', { class: 'tbf-tag' }, 'Build a world. Play it your way.'), press);
+    const el = h('div', { class: 'tbf-title' }, logoEl(false), h('p', { class: 'tbf-tag' }, 'Make anything, play everything'), press);
     if (!F.root.querySelector('.tbf-version')) F.root.append(h('span', { class: 'tbf-version' }, 'Toybox Builder'));
     const demos = titleDemos(F);
     return { el, wake:demos.wake, start: () => press, hints: [], backdrop: 'title', dispose() { demos.dispose(); F.root.querySelector('.tbf-version')?.remove(); } };

@@ -24,7 +24,7 @@ const SLOW = new Set(QA('v1_ai.test replay replay36 level.compat menu.nav f3_aim
 let checks = [
   ...QA('v1_ai.test replay menu.nav level.compat replay36 f3_aim'), // longest first
   ...ALL('dev/qa'), ...ALL('dev/qa/successor'), ...ALL('dev/A'),
-  ...QA('determinism.lint originality.lint ribbon39 mesh39 actors39 gravity23 surface25 riders25 spin31 flip37 p2_movement k1_view k2_mode windows38 press38'),
+  ...QA('determinism.lint originality.lint ribbon39 mesh39 actors39 gravity23 surface25 riders25 spin31 flip37 p2_movement k1_view k2_mode windows38 press38 uiLock40'),
   `dev/qa/w3_chunks.mjs --dist ${DIST}`, 'dev/qa/sizes43.browser.mjs', 'dev/qa/rewind.sweep.mjs --slice', `dev/qa/skySettingsBrowser.mjs --dist ${DIST}`, `dev/qa/skyboxBrowser.mjs --dist ${DIST}`,
   ...['1/3', '2/3', '3/3'].map((s) => `dev/qa/sizes43.mjs --shard=${s}`),
 ];

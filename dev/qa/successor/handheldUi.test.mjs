@@ -3,7 +3,7 @@
 //   npx vite build --outDir /tmp/qa/dist && node dev/qa/successor/handheldUi.test.mjs [--dist DIR] [--shots DIR]
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { openApp, DIST, opt, sleep, finish, log } from '../lib.mjs';
+import { openApp, DIST, opt, sleep, finish, log, aim } from '../lib.mjs';
 const shots = opt('shots', null); if (shots) mkdirSync(shots, { recursive: true });
 const { pg, errors, close } = await openApp(opt('dist', DIST), { width: 1280, height: 720 });
 const offenders = []; let n = 0; const ev = (f, a) => pg.evaluate(f, a), shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` });
@@ -87,7 +87,7 @@ try {
     await ev(() => app.pause.open('main')); await tap('ArrowDown'); await tap('ArrowDown'); await tap('Enter'); assert.equal(await ev(() => app.pause.page), 'options'); await tap('ArrowDown'); await tap('ArrowDown'); await tap('Enter'); assert.equal(await ev(() => app.pause.page), 'sound');
     await tap('ArrowDown'); const was = await ev(() => +app.pause.focused().getAttribute('aria-valuenow')); await tap('ArrowLeft'); assert.equal(await ev(() => +app.pause.focused().getAttribute('aria-valuenow')), was - 10); await tap('ArrowRight');
     await tap('Escape'); assert.deepEqual(await ev(() => [app.pause.page, app.pause.focused().label]), ['options', 'Sound']); await tap('Escape'); assert.equal(await ev(() => app.pause.page), 'main');
-    const at = await ev(() => { const r = app.pause.extraBtn.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await pg.mouse.click(...at); await sleep(250); assert.equal(await ev(() => app.pause.page), 'extras'); await tap('Escape'); await tap('Escape'); assert.equal(await ev(() => app.pause.visible), false);
+    const at = await ev(() => { const r = app.pause.extraBtn.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await aim(pg, ...at); await pg.mouse.down(); await pg.mouse.up(); await sleep(250); assert.equal(await ev(() => app.pause.page), 'extras'); await tap('Escape'); await tap('Escape'); assert.equal(await ev(() => app.pause.visible), false);
   });
   await test('a controller: the pause menu and a conversation', async () => {
     await ev(() => { const g = window.__pad = { index: 0, id: 'test pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [g]; });
