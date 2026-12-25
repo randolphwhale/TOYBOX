@@ -30,7 +30,7 @@ export const scaleOf=part=>{const s=part?.scale;return Array.isArray(s)?s.map(v=
 
 // Terrain grass over a whole closed surface (geo in metres), with the occasional blade
 export function grassSkin(geo,part,scale){
- const grass=terrainGrass(part?.props?.$look?.palette,part?.props?.style),g=new THREE.Group();
+ const grass=terrainGrass(part?.props?.$look?.palette,part?.props?.style,part?.props?.sides),g=new THREE.Group();
  const P=geo.attributes.position,N=geo.attributes.normal,I=geo.index.array,sums=[],a=new V(),b=new V(),c=new V();let area=0;
  for(let i=0;i<I.length;i+=3){
   a.fromBufferAttribute(P,I[i]);b.fromBufferAttribute(P,I[i+1]).sub(a);c.fromBufferAttribute(P,I[i+2]).sub(a);sums.push(area+=b.cross(c).length()/2);
@@ -146,7 +146,7 @@ export function bendModel(root,shape,scale){
 // A small planet with grass on some sides: one smooth skin, each side in its own material
 function patchedBlock(shape,part,scale,faces){
  const bare=SIDES.flat().filter(f=>!faces.includes(f)),g=faces.length?grassSkin(roundedBlock(shape,faces),part,scale):new THREE.Group();
- const earth=terrainEarth(part.props?.$look?.palette,part.props?.style),strata=part.props?.sides==='v1',geo=roundedBlock(shape,bare),P=geo.attributes.position,uv=geo.attributes.uv;
+ const earth=terrainEarth(part.props?.$look?.palette,part.props?.style,part.props?.sides),strata=part.props?.sides==='v1',geo=roundedBlock(shape,bare),P=geo.attributes.position,uv=geo.attributes.uv;
  for(let i=0;i<P.count;i++)uv.setXY(i,(P.getX(i)+P.getZ(i))/earth.tile,P.getY(i)/(strata?earth.band:earth.tile));
  const mesh=new THREE.Mesh(toPart(geo,scale),strata?earth.strata():earth.stepped(shape.size[1])[0].mat);mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);return g;
 }
