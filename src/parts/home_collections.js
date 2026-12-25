@@ -63,7 +63,7 @@ export function collectionFurniture(verbs){
         const price=Math.round((set==='luxury'?1.9:1)*(layer==='surface'?210:350+w*h*230)/10)*10;
         const what=verb==='petcare'?'Rest your lead battle pet':verbs[verb]||'Place small objects on top';
         result.push({id,set,fr:'meadow',style,label,builder:'collection',model,form,slot:form,size:[w,h,d],layer,verb,top,price,group:set,accent,
-          desc:collection+' • '+what+' • '+layer+' • '+price+' sparks at the furniture shop'});
+          desc:collection+' • '+what+' • '+layer+' • '+price+' coins at the furniture shop'});
       });
     }
   }

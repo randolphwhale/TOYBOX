@@ -1,4 +1,4 @@
-// Wave 3 content file (stream W3-npc): townsfolk (defineNPC, 2+ per franchise), vendor stalls (Sparks shops), quest items
+// Wave 3 content file (stream W3-npc): townsfolk (defineNPC, 2+ per franchise), vendor stalls (coin shops), quest items
 // (collect-for-NPC), deliverable props (carry to an NPC), quest flags (escort goals), the Snap Camera (photo quests) and the
 // "Town" showcase level exported as `townShowcase`.
 // Default export: array of part defs (shown under franchise 'meadow' unless a def sets franchise).
@@ -30,7 +30,7 @@ export const NPC_DEFS = [
     { idle: 'bob', voice: { pitch: 1.2 }, lines: 'Cadet Nova, Starhopper Squadron! First week on the job.|I\'m supposed to log the locals. Want to help? {Sure!>D>Great! Go say hi to Old Mossbeard and Cap\'n Barnaby for me!}{Busy, sorry}' }),
   // realm "Emberhold"
   N('realm_smith', 'realm', 'Mistress Ember', { shape: 'stout', body: 'green', legs: 'dark', accent: 'ember', extras: ['apron', 'belt'], apron: 0x6b4a32, beltC: 'metal', hair: 0xd8432e, hat: 'bandana', hatC: 'ember', prop: 'hammer', skin: SKIN[1] },
-    { idle: 'tap', voice: { pitch: 0.95 }, bark: 'Clang! Clang!', lines: 'Need something sharpened? Bring sparks, not sob stories.|Every blade I forge is a tiny bit wobbly. On purpose.' }),
+    { idle: 'tap', voice: { pitch: 0.95 }, bark: 'Clang! Clang!', lines: 'Need something sharpened? Bring coins, not sob stories.|Every blade I forge is a tiny bit wobbly. On purpose.' }),
   N('realm_wizard', 'realm', 'Old Mossbeard', { shape: 'tall', body: 'purple', legs: 'purple', sleeves: 'purple', accent: 'purple', hatC: 'purple', hatC2: 'ember', hat: 'wizard', extras: ['beard', 'cape'], capeC: 'green', beardC: 0xf2f2f2, hair: 0xd0d0d0, prop: 'staff', skin: SKIN[0] },
     { idle: 'sway', voice: { pitch: 0.72, rate: 0.85 }, bark: 'Hmm? Hmmmm.', lines: 'Ah, a young adventurer! I was young once. Tuesday, I think.|Magic is easy. Remembering where you left your hat is hard.' }),
   N('realm_squire', 'realm', 'Squire Wren', { shape: 'bean', h: 1.3, body: 'stone', legs: 'dark', sleeves: 'metal', accent: 'purple', hat: 'helmet', hatC: 'metal', hatC2: 'purple', extras: ['cape'], capeC: 'purple', hair: 0x8a5a2e, prop: 'flag', skin: SKIN[2] },
@@ -70,7 +70,7 @@ export const NPC_DEFS = [
 // ================================================================== vendor stalls (one generic + one per franchise)
 const ST = (fr, label, title, keeper, stock, extra = {}) => makeStall({ id: fr === 'meadow' && label === 'Vendor Stall' ? 'vendor_stall' : 'shop_' + fr, franchise: fr, label, title, keeper, stock, ...extra });
 export const STALL_DEFS = [
-  ST('meadow', 'Vendor Stall', 'Corner Shop', '', 'heart, key, auto, auto', { description: 'Vendor stall: sells anything for Sparks. Set its stock (gear_*, spell_*, heart, key, mana, any part id) and an optional shopkeeper.' }),
+  ST('meadow', 'Vendor Stall', 'Corner Shop', '', 'heart, key, auto, auto', { description: 'Vendor stall: sells anything for coins. Set its stock (gear_*, spell_*, heart, key, mana, any part id) and an optional shopkeeper.' }),
   ST('star', 'Supply Depot', 'Starhopper Supply Depot', 'npc_star_mechanic', 'auto, auto, mana, heart', { keeperLines: 'WELCOME, CUSTOMER. All items are 100% space-certified.|{Show me!>shop}{Bye}' }),
   ST('realm', 'Smithy Stall', 'The Ember Anvil', 'npc_realm_smith', 'auto, auto, auto, heart'),
   ST('tide', 'Dockside Stall', 'Barnacle Bargains', 'npc_tide_fishmonger', 'auto, auto, heart, key'),
@@ -216,7 +216,7 @@ export function buildTownShowcase() {
   const add = (type, pos, o = {}) => { const p = { id: o.id || 'tw' + (P.length + 1), type, pos, rot: 0, yaw: o.yaw || 0, scale: o.scale || [1, 1, 1], props: o.props || {} }; P.push(p); return p; };
   add('ground_slab', [0, 0, 0], { scale: [7, 1, 7] });
   add('start', [0, 1, -22]);
-  // plaza ring of coins (sparks to spend)
+  // plaza ring of coins (to spend)
   add('coin_ring', [0, 1, -12], { props: {} }); add('coin_line', [-8, 1, -16]); add('coin_line', [8, 1, -16]); add('coin_ring', [0, 1, 6]);
   add('coin_line', [-20, 1, 0]); add('coin_line', [20, 1, 0]); add('coin_ring', [14, 1, 18]); add('coin_ring', [-14, 1, 18]);
   // the town: trees, fences, lamps, flowers

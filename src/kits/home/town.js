@@ -42,7 +42,7 @@ export function startTown(H, board) {
     claim(i) {
       const g = this.report().goals[i];
       if (!g || g.paid || g.count < g.n) return false;
-      home.today.paid[g.label] = true; H.addSparks(g.prize,'noticeboard'); H.sfx('coin'); H.commit();
+      home.today.paid[g.label] = true; H.earnCoins(g.prize,'noticeboard'); H.sfx('coin'); H.commit();
       return true;
     },
     celebrate() { if (!this.report().celebrate) return false; H.commit(); ctx.game.win(); return true; },

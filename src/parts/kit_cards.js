@@ -3,7 +3,7 @@
 // (src/kits/cards/index.js header). Placing any card_ part makes the level load the kit.
 //   card_pack       Card Pack pickup: a foil booster (any of the 24 lines). Touch it: it goes to your pack shelf (or opens at once).
 //                   Once per save by default (collected packs come back as see-through ghosts)
-//   card_shop       Card Shop kiosk: boosters for Sparks, three featured singles for Lint
+//   card_shop       Card Shop kiosk: boosters for coins, three featured singles for Lint
 //   card_duelist    Duellist NPC: one of 20 rivals (own deck, difficulty and house rule) or your own; challenge on E; rewards
 //                   a pack and Lint the first time, Lint on rematches; pulses channels / sets a flag on a win
 //   card_table      Scuffle Table: a practice table; sit down for a duel against any rival you pick in its props
@@ -343,12 +343,12 @@ const defs = [
   },
   {
     ...common, id: 'card_shop', label: 'Card Shop', size: [2.2, 3.4, 1.2], scaleMode: 'uniform', scaleLimits: [0.6, 2.5],
-    tags: ['cards', 'card', 'shop', 'store', 'booster', 'kiosk', 'vending', 'trading cards', 'sparks', 'lint'],
-    description: 'A booster kiosk: buy packs with Sparks (opened on the spot with all the fanfare) and three featured singles a day with Lint',
+    tags: ['cards', 'card', 'shop', 'store', 'booster', 'kiosk', 'vending', 'trading cards', 'coins', 'lint'],
+    description: 'A booster kiosk: buy packs with coins (opened on the spot with all the fanfare) and three featured singles a day with Lint',
     props: {
       title: T('Name', 'Card Shop', 'Shown on the shop screen'),
       stock: T('Packs on sale', '', 'Comma separated pack ids, e.g. "basics, star, lucky, deluxe". Empty = Shelf Basics, the level\'s world, Toybox, Critter and Workshop'),
-      priceMul: N('Price x', 1, 0.25, 4, 0.25, 'Multiplies every pack price (Shelf Basics 30, world boosters 60, Deluxe 220 Sparks)'),
+      priceMul: N('Price x', 1, 0.25, 4, 0.25, 'Multiplies every pack price (Shelf Basics 30, world boosters 60, Deluxe 220 coins)'),
       singles: BO('Sell singles for Lint', true, 'Three featured cards a day for Lint (the dust you get from extra copies)'),
     },
     accepts: ['appear', 'vanish', 'toggle'],

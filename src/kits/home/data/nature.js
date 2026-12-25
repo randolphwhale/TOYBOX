@@ -166,8 +166,8 @@ SKELETONS.forEach(([sk, parts], i) => parts.forEach((p, j) => FINDS.push({ id: '
 for (const [name, value, fact] of [['Cracked Crown', 300, 'Worn by a forgotten toy king.'], ['Sun Dial Shard', 180, 'Still casts a shadow at noon.'], ['Tin Soldier Captain', 220, 'Stands to attention, even buried.'],
   ['Mossy Music Box', 260, 'Wind it and it plays a lost village tune.'], ['Painted Urn', 240, 'Painted with fish nobody has ever seen.'], ['Lost Compass', 200, 'Points not north, but toward something you have not found.']])
   FINDS.push({ id: 'find_' + slug(name), name, group: 'relic', value, fact, kind: 'find' });
-for (const [name, value, fact] of [['Spark Pouch', 0, 'Full of sparks! Opened on the spot.'], ['Gem Geode', 350, 'Crack it open for a sparkle.'], ['Old Card Tin', 150, 'Holds a few faded picture cards.'], ['Time Capsule', 100, 'A villager buried it years ago.']])
-  FINDS.push({ id: 'find_' + slug(name), name, group: 'goods', value, fact, kind: 'find' });
+for (const [name, value, fact, was] of [['Coin Pouch', 0, 'Full of coins! Opened on the spot.', 'spark_pouch'], ['Gem Geode', 350, 'Crack it open for a sparkle.'], ['Old Card Tin', 150, 'Holds a few faded picture cards.'], ['Time Capsule', 100, 'A villager buried it years ago.']])
+  FINDS.push({ id: 'find_' + (was || slug(name)), name, group: 'goods', value, fact, kind: 'find' });
 export const SKELETON_SETS = SKELETONS.map(([sk, parts]) => ({ id: slug(sk), name: sk, pieces: parts.map((p) => 'find_' + slug(sk + ' ' + p)) }));
 
 // crops (24): [name, days, regrow, sell, seedPrice, yield, soil, color, special]

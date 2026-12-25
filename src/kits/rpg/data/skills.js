@@ -72,7 +72,7 @@ const MOD_TEXT = {
   melee: (v) => `melee damage +${p(v)}`, ranged: (v) => `ranged damage +${p(v)}`, spell: (v) => `spell damage +${p(v)}`, move: (v) => `stomp, pound and dive damage +${p(v)}`,
   all: (v) => `all damage +${p(v)}`, crit: (v) => `crit chance +${p(v)}`, critDmg: (v) => `crit damage +${p(v)}`, def: (v) => `defence +${v}`, hp: (v) => `max HP +${v}`,
   regen: (v) => `regenerate ${v} HP a second`, lifesteal: (v) => `heal ${p(v)} of damage dealt`, thorns: (v) => `attackers take ${p(v)} of their hit back`,
-  xp: (v) => `XP +${p(v)}`, sparks: (v) => `sparks +${p(v)}`, luck: (v) => `loot luck +${v}`, magnet: (v) => `pick up coins and drops from ${v} m away`, dodge: (v) => `dodge chance +${p(v)}`,
+  xp: (v) => `XP +${p(v)}`, sparks: (v) => `coins +${p(v)}`, luck: (v) => `loot luck +${v}`, magnet: (v) => `pick up coins and drops from ${v} m away`, dodge: (v) => `dodge chance +${p(v)}`,
   cd: (v) => `spell cooldowns -${p(v)}`, mana: (v) => `mana regen +${p(v)}`, comp: (v) => `companions deal +${p(v)} damage`,
 };
 const p = (v) => Math.round(v * 100) + '%';

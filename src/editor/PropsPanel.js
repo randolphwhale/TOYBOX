@@ -1057,7 +1057,7 @@ export function renderProps(ui, ed) {
     kids.push(h('div', { class: 'tb-ph' }, h('div', { class: 'tb-thumb', style: { background: 'linear-gradient(160deg,#ffd84d,#ff9a2e)', color: '#fff' }, html: icon('flag', 28) }), h('div', {}, h('h3', {}, 'Level settings'), h('p', {}, 'Nothing selected. Click a part to edit it.'))));
     ui.controlNum = (spec, v, commit) => control({ type: 'number', ...spec }, [v], { live: () => {}, commit }, { ui });
     ui.controlBool = (v, commit) => control({ type: 'bool' }, [v], { live: () => {}, commit });
-    kids.push(...levelSettingsSections(ui, ed, startPowerupPicker));
+    kids.push(...levelSettingsSections(ui, ed, startPowerupPicker, () => powerupOptions(ed)));
     const has = (t) => lvl.parts.some((p) => { let y = p.type === t; eachInside(p.props, (i) => { y ||= i.piece === t; }); return y; });
     const tips = [];
     if (ed.def('start') && !has('start')) tips.push('Place <b>Lad</b> (Characters) where the level begins.');
@@ -1071,9 +1071,9 @@ export function renderProps(ui, ed) {
   actions.replaceChildren(...acts);
 }
 
+const powerupOptions = (ed, cur) => Object.values(POWERUPS || {}).filter((p) => p.id === cur || (!p.retired && sliceList('powerup', [p]).length)).map((p) => ({ id: p.id, label: powerupName(p, !madeInLegacy(ed.store.getLevel())) || p.id }));
 function startPowerupPicker(ed, cur) {
-  const list = Object.values(POWERUPS || {}).filter((p) => p.id === cur || (!p.retired && sliceList('powerup', [p]).length));
-  const opts = [{ id: '', label: 'Nothing' }, ...list.map((p) => ({ id: p.id, label: powerupName(p, !madeInLegacy(ed.store.getLevel())) || p.id }))];
+  const opts = [{ id: '', label: 'Nothing' }, ...powerupOptions(ed, cur)];
   return h('select', { class: 'tb-select', 'data-tip': 'Starting powerup', 'data-sub': 'The hero begins (and respawns) with it', onchange: (e) => { const o = opts[e.target.selectedIndex]; ed.setSettings({ startPowerup: o.id || '' }, 'Starting powerup'); } },
     opts.map((o) => h('option', { selected: o.id === cur }, o.label)));
 }

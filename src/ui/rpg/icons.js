@@ -3,6 +3,7 @@ const P = {
   fist: '<path d="M6 10V7.5a1.5 1.5 0 0 1 3 0V10M9 9.5V6.5a1.5 1.5 0 0 1 3 0v3M12 9.5V7a1.5 1.5 0 0 1 3 0v3M15 10V8.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 6.5-6 6.5S6 18 6 14v-4z" fill="#ffb08a" stroke="#a8452a" stroke-width="1.4"/>',
   target: '<circle cx="12" cy="12" r="8.5" fill="#fff" stroke="#e8792a" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="#ffb02e"/><circle cx="12" cy="12" r="2" fill="#e8492a"/>',
   star: '<path d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#b48bff" stroke="#6b3fd0" stroke-width="1.3"/>',
+  coin: '<circle cx="12" cy="12" r="8.5" fill="#ffd23f" stroke="#b87a08" stroke-width="1.4"/><circle cx="12" cy="12" r="5.6" fill="#ffc01f"/><path d="M12 8.5v7" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round"/>',
   shield: '<path d="M12 2.8l7.5 3v5.6c0 4.6-3.2 8.4-7.5 9.8-4.3-1.4-7.5-5.2-7.5-9.8V5.8z" fill="#5fd38a" stroke="#2a8a4a" stroke-width="1.4"/><path d="M12 6v12" stroke="#2a8a4a" stroke-width="1.2"/>',
   bolt: '<path d="M13.5 2.5L5 13.5h6l-1.5 8L19 10.5h-6z" fill="#6ee0ff" stroke="#1a8ab0" stroke-width="1.3" stroke-linejoin="round"/>',
   clover: '<g fill="#ff8ac0" stroke="#c0407a" stroke-width="1.2"><circle cx="9" cy="9" r="3.6"/><circle cx="15" cy="9" r="3.6"/><circle cx="9" cy="15" r="3.6"/><circle cx="15" cy="15" r="3.6"/></g><path d="M12 12l4 9" stroke="#2a8a4a" stroke-width="1.6"/>',

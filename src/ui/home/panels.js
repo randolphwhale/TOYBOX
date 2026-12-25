@@ -57,7 +57,7 @@ export function attachHomePanels(H) {
         if (closed) return;
         const tabs = o.tabs ? `<div class="tabs">${o.tabs.map(([id, l]) => `<button data-tab="${id}" class="${id === tab ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>` : '';
         let body = ''; try { body = o.body(api, tab); } catch (e) { console.error('[home panel ' + name + ']', e); body = 'Oops'; }
-        pn.innerHTML = `<div class="hh"><span class="t">${esc(typeof o.title === 'function' ? o.title() : o.title)}</span><span class="r">${o.right ? o.right() : `✦ ${Math.round(H.sparks || 0)}`}</span></div>${tabs}<div class="bd">${body}</div>
+        pn.innerHTML = `<div class="hh"><span class="t">${esc(typeof o.title === 'function' ? o.title() : o.title)}</span><span class="r">${o.right ? o.right() : `✦ ${Math.round(H.coins || 0)}`}</span></div>${tabs}<div class="bd">${body}</div>
           <div class="ft">${hintHTML([[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'choose'], o.tabs ? [['tabPrev', 'tabNext'], 'tab'] : null, ['back', 'close']])}</div>`;
       },
       close() {
@@ -100,19 +100,19 @@ export function attachHomePanels(H) {
     },
     click: (a, v, api) => {
       if (a === 'buy') { const it = c.stock()[+v]; const r = it ? c.buy(it) : 'Gone'; H.toast(r === 'ok' ? `Bought ${it.name}${it.kind === 'furniture' ? ' (in storage: decorate to place it)' : ''}` : r); }
-      else if (a === 'sell') { const g = c.sell(v, 1); if (g) H.toast(`Sold for ${g} sparks`); }
-      else if (a === 'sellall') { const n = H.bag.count(v); const g = c.sell(v, n); if (g) H.toast(`Sold ${n} for ${g} sparks`); }
+      else if (a === 'sell') { const g = c.sell(v, 1); if (g) H.toast(`Sold for ${g} coins`); }
+      else if (a === 'sellall') { const n = H.bag.count(v); const g = c.sell(v, n); if (g) H.toast(`Sold ${n} for ${g} coins`); }
     },
   });
 
   // ================================================================== museum
-  const DONATABLE = (idd) => ['fish', 'bug', 'find'].includes(kindOf(idd)) && !H.home.museum[idd] && itemInfo(idd)?.name !== 'Spark Pouch';
+  const DONATABLE = (idd) => ['fish', 'bug', 'find'].includes(kindOf(idd)) && !H.home.museum[idd] && itemInfo(idd)?.name !== 'Coin Pouch';
   P.museum = (kind) => open('museum', {
     title: () => H.first('museum')?.name || 'Museum',
     right: () => `${V()?.donatedCount?.() || 0} / ${V()?.total?.() || 0} donated`,
     tabs: [['fish', 'Fish'], ['bug', 'Bugs'], ['find', 'Finds']],
     body: (api, tab) => {
-      const k = tab || kind || 'fish'; const list = k === 'fish' ? FISH : k === 'bug' ? BUGS : FINDS.filter((f) => f.name !== 'Spark Pouch');
+      const k = tab || kind || 'fish'; const list = k === 'fish' ? FISH : k === 'bug' ? BUGS : FINDS.filter((f) => f.name !== 'Coin Pouch');
       const n = H.bag.list(DONATABLE).length; const got = list.filter((x) => H.home.museum[x.id]).length;
       const head = `<div class="hm-row"><span class="nm"><b>${got} / ${list.length}</b> ${k === 'fish' ? 'fish' : k === 'bug' ? 'bugs' : 'finds'} on display${n ? ` · you carry ${n} new thing${n > 1 ? 's' : ''}` : ''}</span><button class="b" data-a="donate" ${n ? '' : 'disabled'}>Donate all new</button></div>`;
       return head + `<div class="hm-grid">${list.map((x) => { const g = H.home.museum[x.id]; const seen = H.home.rec[x.id]; const where = x.kind === 'fish' ? `${HABITAT_LABEL[x.hab]}, ${WHEN[x.when]}${WXL[x.wx] || ''}` : x.kind === 'bug' ? `${BUG_HOST_LABEL[x.host] || x.host}, ${WHEN[x.when]}${WXL[x.wx] || ''}` : x.group;
