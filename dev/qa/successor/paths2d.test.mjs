@@ -108,6 +108,10 @@ for (const hz of [30, 60, 120]) {
     check(`${hz} Hz: the picture swings round evenly`, r.swing < 200, `${r.swing.toFixed(0)} deg/s`);
     r = await go([A(), cross], () => ({ x: 0.7, z: -0.7 }), 3, hz); check(`${hz} Hz: held Down brings him out of it`, r.on === 'B' && r.p.pos.z > 5, `${r.on}, z ${r.p.pos.z.toFixed(1)}`);
   }
+  for (const [side, stop] of [['before', 17], ['past', 21.2]]) for (const hz of [30, 120]) { // he stops near it, not on it, then holds Up alone
+    const r = await go([A(), cross], (t, o, h, p) => { if (h?.s > stop) o.stop = 1; if (!o.stop) return { x: 0.6 }; if (Math.hypot(p.vel.x, p.vel.z) < 0.1) { if (!o.stood) o.stood = p.pos.x; } if (h?.path.name === 'B') o.b = 1; return o.stood ? { z: 1 } : {}; }, 5, hz);
+    check(`${hz} Hz: stopped just ${side} a crossing, held Up walks him to it and in`, r.b && r.p.pos.z < -3 && Math.abs(r.stood - 20) > 0.8, `stood at ${r.stood?.toFixed(1)}, z ${r.p.pos.z.toFixed(0)}`);
+  }
   let r = await go([A({ cross: 'straight' }), cross], () => ({ x: 0.7, z: 0.7 }), 3); check('set to go straight on, Up does nothing', r.on === 'A' && !r.ways);
   r = await go([A(), tee], () => ({ x: 0.7, z: -0.7 }), 3); check('no way comes out of the picture: Down does nothing there', r.on === 'A' && r.s > 20);
   r = await go([A(), tee], (t, o, h, p) => (h?.path.name === 'A' && !o.b ? { x: 0.7, z: 0.7 } : p.pos.z < -6 || o.b ? (o.b = 1, h?.path.name === 'B' ? { x: -1 } : { x: 1 }) : { x: 0.7, z: 0.7 }), 5); check('back at the end of a side path he runs on along the main one', r.on === 'A' && r.s > 22, `${r.on} ${r.s?.toFixed(0)}`);

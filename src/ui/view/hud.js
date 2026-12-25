@@ -95,7 +95,8 @@ export function createViewHud(ctx) {
   api.cross=ways=>{
     const key=ways ? (ways.up ? '{up} ' : '')+(ways.down ? '{down} ' : '')+'Turn here' : '';
     if (key===crossing && (!key || curKind==='cross')) return;
-    if (key && tipT>0 && curKind!=='cross') return;
+    if (key && tipT>0 && curKind!=='cross' && curKind!=='sideFlip') return;
+    if (key && curKind==='sideFlip') tipT=0;
     crossing=key;
     if (key) {curKind='cross';el.tip.innerHTML=glyphText(key,keyOptions(false));el.tip.classList.add('on');}
     else if (curKind==='cross') {curKind='';el.tip.classList.remove('on');}

@@ -50,6 +50,7 @@ export function createBandPlay(V, ctx) {
   let held = null;
   B.steer = (x, up) => {
     const len = Math.hypot(x, up), tilt = B.hold?.tilt || 0; if (len < 0.16) { held = null; return 0; }
+    if (B.seek && Math.abs(x) < 0.3) { held = null; return B.seek * Math.min(1, len); }
     if (held && x * held.x + up * held.up > 0.9 * len) {
       const by = Math.cos(tilt - held.tilt); if (Math.abs(tilt - held.tilt) > 0.35 && by < -0.35) held.way = -held.way;
       held.tilt = tilt; return held.way * Math.min(1, len);
@@ -134,8 +135,9 @@ export function createBandPlay(V, ctx) {
   B.arrive = (p, to) => { B.hold = { path: to.path, s: to.s, tilt: 0 }; B.moved(p); held = null; B.swing = 0; };
 
   // ---- crossings: where another stretch, or another path, runs through the spot he stands on, Up takes the way that goes into the picture
-  // and Down the way that comes out of it. The key may be held on the way there. `ways` = { up, down } while there is something to take.
-  const MEET = 0.7, STEPS = [1.5, 3.2]; let wants = 0, spent = 0, clock = 0; B.ways = null; B.swing = 0;
+  // and Down the way that comes out of it. The key may be held on the way there, and from a few steps away it walks him to the turning.
+  // `ways` = { up, down } while there is something to take, each with `ahead`, the metres along his own path to it.
+  const MEET = 0.7, REACH = 2.6, STEPS = [1.5, 3.2]; let wants = 0, spent = 0, clock = 0; B.ways = null; B.swing = 0;
   // ground of its own that way, or any ground that goes on for longer than the piece he stands on is deep
   const leads = (path, s, dir, y) => {
     const { band } = path, room = band.closed ? Infinity : dir > 0 ? band.length - s : s; if (room < STEPS[0]) return false;
@@ -144,10 +146,14 @@ export function createBandPlay(V, ctx) {
   function waysAt(p) {
     const h = B.hold; if (!h.path.choose || !p.grounded || tilted()) return null;
     const a = h.path.band.heading(h.s), ix = Math.cos(a), iz = -Math.sin(a), out = {};
-    for (const path of V.bands) if (path.enabled && path.choose) for (const n of path.band.strands(p.pos.x, p.pos.z, MEET)) {
+    for (const path of V.bands) if (path.enabled && path.choose) for (const n of path.band.strands(p.pos.x, p.pos.z, REACH)) {
       if (path === h.path && Math.abs(path.band.delta(n.s, h.s)) < 3) continue;
       const b = path.band.heading(n.s), into = Math.sin(b) * ix + Math.cos(b) * iz; if (Math.abs(into) < 0.35) continue;
-      for (const dir of [1, -1]) { const key = into * dir > 0 ? 'up' : 'down'; if ((!out[key] || Math.abs(into) > out[key].into) && leads(path, n.s, dir, p.pos.y)) out[key] = { path, s: clamp(n.s, 0, path.band.closed ? Infinity : path.band.length), dir, into: Math.abs(into) }; }
+      // where the two lines meet, seen from here, and whether the other path really passes there
+      const o = path.band.pos(n.s, 0, q), dx = o.x - p.pos.x, dz = o.z - p.pos.z, tx = Math.sin(a), tz = Math.cos(a), bx = Math.sin(b), bz = Math.cos(b), k = tx * bz - tz * bx;
+      const ahead = (dx * bz - dz * bx) / k, at = path.band.wrap(n.s + (dx * tz - dz * tx) / k); if (Math.abs(ahead) > REACH) continue;
+      const m = path.band.pos(at, 0, q); if (Math.hypot(m.x - p.pos.x - tx * ahead, m.z - p.pos.z - tz * ahead) > MEET) continue;
+      for (const dir of [1, -1]) { const key = into * dir > 0 ? 'up' : 'down'; if ((!out[key] || Math.abs(into) > out[key].into) && leads(path, at, dir, p.pos.y)) out[key] = { path, ahead, s: clamp(at, 0, path.band.closed ? Infinity : path.band.length), dir, into: Math.abs(into) }; }
     }
     return out.up || out.down ? out : null;
   }
@@ -157,11 +163,12 @@ export function createBandPlay(V, ctx) {
     held = { x: move.x / len, up: move.z / len, way: w.dir, tilt: 0 }; B.ways = null; B.swing = 1.1; B.turned = (B.turned || 0) + 1;
   }
   B.cross = (p, move, dt) => {
-    if (!B.hold || !move) { B.ways = null; wants = 0; return; }
+    if (!B.hold || !move) { B.ways = null; B.seek = wants = 0; return; }
     const up = move.z > 0.5 ? 1 : move.z < -0.5 ? -1 : 0; clock += dt;
     if (!up) spent = 0; else if (up !== spent) wants = up; // one press takes one turning
     if (up) B.asked = clock; else if (clock - (B.asked || 0) > 0.2) wants = 0;
-    B.ways = waysAt(p); const w = wants && B.ways?.[wants > 0 ? 'up' : 'down']; if (!w) return;
+    B.ways = waysAt(p); const w = wants && B.ways?.[wants > 0 ? 'up' : 'down']; B.seek = 0; if (!w) return;
+    if (Math.abs(w.ahead) > MEET) { if (up && Math.abs(move.x) < 0.3) B.seek = Math.sign(w.ahead); return; }
     spent = wants; wants = 0; go(p, w, up ? move : { x: 0, z: spent });
   };
   // the end of a path that runs into another one: he goes on along that one
