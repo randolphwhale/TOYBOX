@@ -7,8 +7,12 @@ import {canBePlanet,fieldPiece,planetOf,planetSize,supportRotation} from './surf
 
 const FIELD=8; // the Gravity Shape's normal size (parts/gravityShape.js)
 const OVER=2; // metres that one block's pull goes on over the next, so that it has changed over before it bends
+const BESIDE=1; // metres away from a piece that still count as put on it
 const MANY=40; // round more pieces than this it stays one ball
-export const following=part=>fieldPiece(part)&&(part.props?.shape??'follow')==='follow'&&!part.props?.outward;
+// The editor writes every setting's usual value into a piece as it is placed. For the Gravity Shape that was 'ball', so a field that
+// says 'ball' is one that nobody chose a shape for, and it follows. A Ball that was chosen is a 'sphere'.
+export const plain=shape=>!shape||shape==='ball'||shape==='follow';
+export const following=part=>fieldPiece(part)&&plain(part.props?.shape)&&!part.props?.outward;
 
 // A piece's box in the field's own directions, from the field's bottom middle: [lo, hi]
 function boxOf(part,def,field){
@@ -25,16 +29,26 @@ export function overlaps(field,parts,getDef){
   const def=!part||part===field||part.id!=null&&part.id===field.id?null:getDef(part.type,part);if(!def||!part.pos)continue;
   const box=boxOf(part,def,field),lo=box[0].map((v,i)=>Math.max(v,own[0][i])),hi=box[1].map((v,i)=>Math.min(v,own[1][i]));
   if(hi.some((v,i)=>v-lo[i]<.02)||!solid(part,def))continue;
-  const shared=volume(lo,hi);found.push({part,def,box,shared,share:shared/volume(...box)});
+  const shared=volume(lo,hi);found.push({part,def,box,shared,share:shared/volume(...box),fills:shared/volume(...own)});
  }
  return found;
 }
 // What it is put round: whatever lies mostly inside it, and not ground that it only dips into
 export const surrounded=(field,parts,getDef)=>overlaps(field,parts,getDef).filter(f=>f.share>=.25);
-// Those whose shape it can take: solid land only
+// Those whose shape it can take: solid land only. A small field put into a big piece counts as well, and one that was only set down on a
+// piece or against it takes the nearest. But not wide ground, most of which lies beyond its pull.
 export function followed(field,parts,getDef){
- const on=following(field)?surrounded(field,parts,getDef).filter(f=>f.def.planetKind&&canBePlanet(f.part.props)):[];
- return on.length<=MANY?on:[];
+ if(!following(field))return [];
+ const land=parts.filter(p=>p&&p!==field&&p.pos&&getDef(p.type,p)?.planetKind&&canBePlanet(p.props)),all=overlaps(field,land,getDef);
+ const on=all.filter(f=>f.share>=.25||f.fills>=.5);if(on.length)return on.length<=MANY?on:[];
+ const [W,H,D]=planetSize({size:[FIELD,FIELD,FIELD]},field),lo=[-W/2,0,-D/2],hi=[W/2,H,D/2],reach=+(field.props?.reach??10),near=[];
+ for(const part of land){
+  const def=getDef(part.type,part),box=boxOf(part,def,field),gap=Math.max(...lo.map((v,i)=>Math.max(box[0][i]-hi[i],v-box[1][i])));
+  if(gap>BESIDE)continue;
+  const within=volume(box[0].map((v,i)=>Math.max(v,lo[i]-reach)),box[1].map((v,i)=>Math.min(v,hi[i]+reach)))/volume(...box);
+  if(within>=.5&&solid(part,def))near.push({part,def,box,gap:Math.max(0,gap),shared:all.find(f=>f.part===part)?.shared||0});
+ }
+ return near.sort((a,b)=>a.gap-b.gap||b.shared-a.shared).slice(0,1);
 }
 
 // Blocks that lie flush against one another pull as one, so that nothing tips at the joint

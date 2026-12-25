@@ -1097,10 +1097,12 @@ export class Gravity{
   }
   // On the ground of a planet the view may trail only a little: a kart takes an edge far faster than the turn speed, and a
   // camera left behind looks out from inside the planet. A flip of gravity (a jump of the target) still turns gently.
-  const was=this.aim?.angleTo(target)<.5&&(p.mounted?p.mounted.body?.grounded:p.grounded)?this.visual.angleTo(this.aim):Infinity;
+  // (At few pictures a second, a kart at full speed turns a long way over a rim from one picture to the next: still no flip.)
+  const ground=p.mounted?p.mounted.kb?.body||p.mounted.body:p,loose=p.mounted?.kb?rideTrail:trail;
+  const was=this.aim?.angleTo(target)<Math.max(.5,Math.min(1.6,(p.mounted?.kb?24:0)*dt))&&ground?.grounded&&!this.along?this.visual.angleTo(this.aim):Infinity;
   (this.aim??=new Q()).copy(target);
   this.turnSpeed=turnView(this.visual,target,this.turnSpeed,dt,turn);
-  const behind=this.visual.angleTo(target)-Math.max(trail,was);
+  const behind=this.visual.angleTo(target)-Math.max(loose,was);
   if(behind>0)this.visual.rotateTowards(target,behind);
   dir.normalize().applyQuaternion(this.visual);
   const hit=w.col.raycast(focus,dir,distance);
@@ -1118,6 +1120,6 @@ export class Gravity{
   this.shot={p:c.position.clone(),q:c.quaternion.clone()};
  }
 }
-const trail=.3; // rad
+const trail=.3,rideTrail=.75; // rad: on foot, and in a kart, which goes over a rim in a fifth of a second
 const reachOf=(hit,most)=>hit.dist??hit.distance??hit.t??most;
 const wtime=g=>g.w.ctx.time;

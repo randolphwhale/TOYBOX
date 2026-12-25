@@ -3,7 +3,7 @@ import {partYaw} from '../core/math.js';
 import {canTurnOutward} from './fieldShapes.js';
 import {BENDS} from './bends.js';
 import {planetSize} from './surfaceMoon.js';
-import {following,overlaps} from './followField.js';
+import {following,overlaps,plain} from './followField.js';
 
 const FIELD=8; // the Gravity Shape's normal size (parts/gravityShape.js)
 const ROOM=.25; // metres it stands proud of what it is fitted to
@@ -19,8 +19,8 @@ export function fitField(field,parts,getDef){
  if(!found.length)return null;
  // What lies mostly inside it. Ground it only dips into does not count, unless that is all there is.
  let on=found.filter(f=>f.share>=.25);if(!on.length)on=[found.reduce((a,b)=>b.shared>a.shared?b:a)];
- const p=field.props||{},only=on.length===1?on[0]:null,itself=only?.def.planetKind,open=following(field),was=open||!p.shape||p.shape==='follow'?'ball':p.shape,kind=itself&&(open||OPEN.has(itself)&&was!=='flat'&&!p.outward)?itself:was,turn={yaw:field.yaw,rot:field.rot};
- const result=(pos,size,at=turn)=>({pos:pos.map(v=>+v.toFixed(4)),scale:size.map(v=>+(Math.max(.1,v)/FIELD).toFixed(5)),...at,shape:open?'follow':kind,parts:on.map(f=>f.part)});
+ const p=field.props||{},only=on.length===1?on[0]:null,itself=only?.def.planetKind,open=following(field),was=plain(p.shape)||p.shape==='sphere'?'ball':p.shape,kind=itself&&(open||OPEN.has(itself)&&was!=='flat'&&!p.outward)?itself:was,turn={yaw:field.yaw,rot:field.rot};
+ const result=(pos,size,at=turn)=>({pos:pos.map(v=>+v.toFixed(4)),scale:size.map(v=>+(Math.max(.1,v)/FIELD).toFixed(5)),...at,shape:plain(p.shape)?'ball':kind==='ball'?'sphere':kind,parts:on.map(f=>f.part)});
  // One piece of just this shape: the very pull it has when it is made into a planet
  if(itself===kind&&!p.outward)return result(only.part.pos,planetSize(only.def,only.part),{yaw:only.part.yaw,rot:only.part.rot});
  const lo=[0,1,2].map(i=>Math.min(...on.map(f=>f.box[0][i]))),hi=[0,1,2].map(i=>Math.max(...on.map(f=>f.box[1][i])));

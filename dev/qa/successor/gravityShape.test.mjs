@@ -123,14 +123,14 @@ if (want('fit')) { // "Fit to what it surrounds": only the field changes, and it
   r = fit([[0, 1, 0], { shape: 'flat' }], part('t', 'terrain_block', [0, 0, 0], {}, [2, 2, 1]));
   ok(r && near(r.pos, [0, 0, 0]) && near(r.size, [18, 6, 10]), 'a flat field has headroom over the ground', JSON.stringify(r));
   r = fit([[0, -4, 0], { shape: 'flat', toward: 'up' }], part('t', 'terrain_block', [0, 3, 0], {}, [1, 2, 1])); ok(r && near(r.pos, [0, -1, 0]) && near(r.size, [10, 6, 10]), 'pulling up, the headroom is below', JSON.stringify(r));
-  r = fit([[0, 1, 0], { shape: 'ball' }], part('t', 'terrain_block', [0, 0, 0], {}, [2, 2, 1])); ok(r && near(r.size, [16.5, 16.5, 16.5]) && near([r.pos[1]], [1 - 8.25]), 'a ball covers the longest side, about the same middle', JSON.stringify(r));
+  r = fit([[0, 1, 0], { shape: 'sphere' }], part('t', 'terrain_block', [0, 0, 0], {}, [2, 2, 1])); ok(r && near(r.size, [16.5, 16.5, 16.5]) && near([r.pos[1]], [1 - 8.25]), 'a ball covers the longest side, about the same middle', JSON.stringify(r));
   r = fit([[0, 0, 0], { shape: 'loop' }, [2, 2, 2]], part('t', 'land_loop', [0, 0, 0])); ok(r && near(r.size, [22, 16, 14]), 'a loop on a loop');
   // A ball round something hollow pulled Lad to the middle of the hole and swung him from side to side in there (w, 25 December). Fitted, the
   // field has the shape of the piece, and he stands and walks inside, all the way round, on foot and with nothing pressed.
-  for (const [type, kind] of [['land_tunnel', 'tunnel'], ['land_arch', 'arch'], ['land_half_pipe', 'halfpipe'], ['land_loop', 'loop'], ['land_donut', 'donut']]) for (const shape of [undefined, 'ball', 'log', 'block']) {
-    r = fit([[0, 0, 0], shape ? { shape } : {}], part('t', type, [0, 0, 0])); ok(r?.shape === (shape ? kind : 'follow'), `${shape || 'follow'} fitted to ${type} ${shape ? 'takes its shape' : 'goes on following it'}`, r?.shape);
+  for (const [type, kind] of [['land_tunnel', 'tunnel'], ['land_arch', 'arch'], ['land_half_pipe', 'halfpipe'], ['land_loop', 'loop'], ['land_donut', 'donut']]) for (const shape of [undefined, 'ball', 'sphere', 'log', 'block']) {
+    r = fit([[0, 0, 0], shape ? { shape } : {}], part('t', type, [0, 0, 0])); ok(r?.shape === (shape && shape !== 'ball' ? kind : 'ball'), `${shape || 'nothing chosen'} fitted to ${type} ${shape && shape !== 'ball' ? 'takes its shape' : 'goes on following it'}`, r?.shape);
   }
-  ok(fit([[0, 0, 0], { shape: 'ball' }], part('t', 'land_cone', [0, 0, 0]))?.shape === 'ball' && fit([[0, 0, 0], { shape: 'flat' }], part('t', 'land_tunnel', [0, 0, 0]))?.shape === 'flat', 'a ball on a cone stays a ball, and Flat stays Flat on a tunnel');
+  ok(fit([[0, 0, 0], { shape: 'sphere' }], part('t', 'land_cone', [0, 0, 0]))?.shape === 'sphere' && fit([[0, 0, 0], { shape: 'flat' }], part('t', 'land_tunnel', [0, 0, 0]))?.shape === 'flat', 'a ball on a cone stays a ball, and Flat stays Flat on a tunnel');
   {
     const t = part('t', 'land_tunnel', [0, 0, 0]); r = fit([[0, 0, 0], {}], t); const H = registry.getDef('land_tunnel').size[1], f = part('f', 'gravity_shape', r.pos, { shape: r.shape }, r.scale);
     for (const [y, vx, vy] of [[.25, 0, 0], [.5, 9, 6], [.7, -9, 3], [.4, 4, -12]]) {

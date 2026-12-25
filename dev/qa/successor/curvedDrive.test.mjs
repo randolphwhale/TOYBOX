@@ -14,7 +14,7 @@ const sizeOf = (def, k) => { const s = typeof def.sizeFor === 'function' ? def.s
 async function go({ type, k, how, who, from, yaw, secs, lift = 0, motion, more = [], idle }) {
   const def = registry.getDef(type), s = Array.isArray(k) ? k : [k, k, k], [w, h, d] = sizeOf(def, s);
   const parts = [part('start', 'start', [0, 0, 60]), part('ground', 'terrain_block', [0, -1, 0], {}, [22, 1, 22]), part('it', type, [0, lift, 0], { ...(how === 'planet' ? { planet: true } : {}), ...(motion ? { $motion: motion } : {}) }, s), ...more];
-  if (how === 'field') parts.push(part('g', 'gravity_shape', [0, lift, 0], {}, [w / 8, h / 8, d / 8]));
+  if (how === 'field') parts.push(part('g', 'gravity_shape', [0, lift, 0], { shape: 'ball' }, [w / 8, h / 8, d / 8]));
   if (who === 'kart') parts.push(part('k', 'kart_racer', [0, .05, 50]));
   const W = await makeWorld({ v: 3, parts, settings: {} }, { noBatch: true }), p = W.player, si = stubInput(); setInput(W, si); p.invincible = true;
   for (let i = 0; i < 4; i++) W.update(dt);

@@ -25,7 +25,7 @@ export const canFitSelection = (ed) => ed.selectedParts().some(fieldPiece);
 export function fitSelection(ed) {
   const fields = ed.selectedParts().filter(fieldPiece), done = fields.map((p) => ({ p, fit: fitField(p, ed.store.parts, (t) => ed.def(t)) })).filter((x) => x.fit);
   if (!done.length) { ed.ui.toast(fields.length ? 'It does not overlap anything solid. Move it onto the piece first.' : 'Select a Gravity Shape', 'info', 2400); return false; }
-  const patch = (p, { pos, scale, yaw, rot, shape }) => ({ pos, scale, yaw, rot, ...(shape !== (p.props?.shape || 'follow') ? { props: { ...p.props, shape } } : {}) });
+  const patch = (p, { pos, scale, yaw, rot, shape }) => ({ pos, scale, yaw, rot, ...(shape !== (p.props?.shape || 'ball') ? { props: { ...p.props, shape } } : {}) });
   ed.history.push(new PatchParts(done.map(({ p }) => ({ id: p.id, patch: xform(p) })), done.map(({ p, fit }) => ({ id: p.id, patch: { ...xform(p), ...patch(p, fit) } })), 'Fit to what it surrounds'));
   const on = done[0].fit.parts; ed.ui.toast(done.length > 1 ? `Fitted ${done.length} Gravity Shapes` : `Fitted to ${on.length > 1 ? `${on.length} pieces` : ed.def(on[0].type).label}`, 'good', 2200); ed.sound('stamp');
   return true;
