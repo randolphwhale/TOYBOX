@@ -8,6 +8,7 @@ import { Entity } from '../play/Entity.js';
 import { Collectible, toWorld, playerTouches, burst, sound, P } from '../gfx/partkit.js';
 import { COLORS } from '../core/constants.js';
 import { insideOf } from './insideRules.js';
+import { idFor } from '../systems/pieceEra.js';
 import extra from './items_extra.js';
 import { spinProxy, bindInstance } from '../gfx/instancing.js';
 
@@ -209,12 +210,14 @@ class ItemBoxEntity extends Entity {
   onHit(hit, ctx) { if (['head', 'pound', 'dive', 'shell', 'explosion', 'crush', 'fire', 'star', 'spin', 'slash', 'blunt', 'shot'].includes(hit?.kind)) this.open(ctx); }
 }
 
-const CONTENTS = ['coins', 'coin', 'pu_grow', 'pu_wings', 'pu_boots', 'pu_blaster', 'pu_starshine', 'pu_cape', 'heart', 'key', 'big_coin', 'gem', 'balloon_1up', 'time_clock', 'star_shard', 'blue_coin', 'clothes_item'];
+const CONTENTS = ['coins', 'coin', 'pu_grow', 'pu_wings', 'pu_boots', 'pu_blaster', 'pu_starshine', 'pu_cape', 'pu_zoom_boots', 'pu_gilded_cape', 'heart', 'key', 'big_coin', 'gem', 'balloon_1up', 'time_clock', 'star_shard', 'blue_coin', 'clothes_item'];
 const POOLS = {
   powerups: ['pu_grow', 'pu_wings', 'pu_boots', 'pu_blaster', 'pu_starshine', 'pu_cape'],
   goodies: ['coins', 'heart', 'gem', 'big_coin', 'balloon_1up'],
   everything: ['coins', 'pu_grow', 'heart', 'pu_wings', 'gem', 'pu_boots', 'pu_blaster', 'balloon_1up', 'pu_starshine', 'pu_cape'],
 };
+
+const poolOf = (name, level) => (POOLS[name] || POOLS.powerups).map((id) => idFor(id, level)); // a level made in legacy keeps the legacy powerups
 
 // a prize in the old settings, as a piece inside
 const itemsOf = (list, props) => list.map((piece) => (piece === 'coins' ? { piece: 'coin', count: 5 } : { piece, ...(props && { props: JSON.parse(JSON.stringify(props)) }) }));
@@ -223,7 +226,7 @@ class MysteryBoxEntity extends ItemBoxEntity {
   constructor(part, ctx) {
     super(part, ctx);
     this.own = insideOf(this.def, P(part)); if (!this.own?.own) this.own = null; // the maker's own prizes instead of a set
-    this.pool = this.own ? this.own.items.map((i) => i.piece) : POOLS[P(part).pool] || POOLS.powerups; this.idx = 0; this.cycT = 0; this.rate = P(part).speed ?? 0.6;
+    this.pool = this.own ? this.own.items.map((i) => i.piece) : poolOf(P(part).pool, ctx.level); this.idx = 0; this.cycT = 0; this.rate = P(part).speed ?? 0.6;
     this.stage = this.object3D.getObjectByName('stage'); this.previews = [];
     const ph = this.object3D.getObjectByName('placeholder'); if (ph) ph.visible = false;
     if (this.stage) for (const type of this.pool) {
@@ -362,7 +365,7 @@ export default [
   },
   {
     id: 'mystery_box', category: 'items', label: 'Mystery Box', description: 'Glass box whose prize keeps changing: bonk it to get what is showing', size: [1, 1, 1], scaleMode: 'none',
-    inside: { when: ['bumped'], old: (p) => itemsOf(POOLS[p.pool] || POOLS.powerups), oldPick: 'one', oneLabel: 'The one it is showing' },
+    inside: { when: ['bumped'], old: (p, level) => itemsOf(poolOf(p.pool, level)), oldPick: 'one', oneLabel: 'The one it is showing' },
     props: { pool: { type: 'select', label: 'Prizes', options: Object.keys(POOLS), default: 'powerups', showIf: (p) => !p.props?.$inside }, speed: { type: 'number', label: 'Cycle (s)', default: 0.6, min: 0.2, max: 2, step: 0.1 } },
     buildMesh: (part, kit) => mysteryMesh(kit),
     colliders: () => [box(1, 1, 1, [0, 0, 0], { tag: 'item_box' })],

@@ -4,7 +4,7 @@
 // skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Lad <= ~1,500
 // tris for the body shapes). Raise DETAIL to regenerate rounder models without re-authoring (reversibility, ROADMAP 0.3).
 import { hairParts } from './ladHair.js';
-import { lassHair, skirt, figure, Fall, LassCloth, SLIM, CUT, UNDER, TAILS } from './lass.js';
+import { lassHair, skirt, figure, Fall, LassCloth, lapCloth, SLIM, CUT, UNDER, TAILS } from './lass.js';
 import * as THREE from 'three';
 import { Limb } from './ladrig.js';
 import { briefs } from '../../successor/models/wardrobe/parts.js';
@@ -140,7 +140,7 @@ export function buildSuccessorLad(pm, M) {
     add(loft([[-a * 0.8, w * 0.95, w * 1.3, 0.052], [-a * 0.5, w * 1.04, w * 1.42, 0.056], [-a * 0.05, w * 1.0, w * 1.3, 0.05], [a * 0.3, w * 0.86, w * 1.0, 0.026], [a * 0.58, w * 0.74, w * 0.78, 0.004], [a * 0.72, w * 0.7, w * 0.72, 0]], { seg: n(10), rings: n(5) }), M.boot, bi);
     add(loft([[-a, w * 0.98, w * 1.36, 0.054], [-a * 0.94, w * 1.05, w * 1.45, 0.056], [-a * 0.72, w * 1.05, w * 1.45, 0.056], [-a * 0.66, w * 0.98, w * 1.36, 0.054]], { seg: n(10), rings: 3 }), M.sole, bi);
     const leg = soft(trouser, lass ? M.skin : M.shorts, hip, boot, legL * S, -1); own(lass ? 'under' : 'bottom', leg.mesh);
-    if (lass) { const lap = loft([[-legL - 0.01, 0.088, 0.088], [-legL * 0.6, 0.1, 0.102], [-legL * 0.3, 0.094, 0.096], [0.03, 0.066, 0.066]], { seg: n(8), rings: n(6) }); lap.scale(S, S, S); const lm = add(lap, M.shorts, hip); lm.visible = false; leg.wear(lm); (pm.lap ||= []).push(lm); } // the skirt over a folded leg (LassCloth)
+    if (lass) { const lap = lapCloth(legL); lap.scale(S, S, S); const lm = add(lap, M.shorts, hip); lm.visible = false; leg.wear(lm); (pm.lap ||= []).push(lm); } // the skirt over a folded leg (LassCloth)
     own('shoes', bi); pm.limbs.leg.push(leg);
     pm.legs.push(hip); pm.boots.push(boot);
   }
@@ -152,7 +152,7 @@ export function buildSuccessorLad(pm, M) {
   own('top', add(fit(loft(sc([[-0.012, 0.268, 0.25], [-0.004, 0.298, 0.278], [0.03, 0.307, 0.286], [0.1, 0.297, 0.275], [0.2, 0.262, 0.24], [0.31, 0.206, 0.19], [0.39, 0.135, 0.13], [0.43, 0.08, 0.08]], (D.neck - D.hip) / 0.46), { seg: n(lass ? 16 : 12), rings: n(lass ? 10 : 7) }), 0.02), M.shirt, ti, { p: V3(0, 0.02, 0) }));
   const hips = sc([[-0.165, 0.08, 0.08], [-0.15, 0.17, 0.16], [-0.09, 0.268, 0.25], [-0.02, 0.294, 0.274], [0.03, 0.275, 0.255]], 0.8);
   const seat = own(lass ? 'under' : 'bottom', add(loft(hips, { seg: n(lass ? 16 : 12), rings: n(lass ? 6 : 4) }), lass ? M.skin : M.shorts, ti)); // his shorts; her hips, with black briefs over them (BASE in wardrobe/parts.js)
-  if (lass) { seat.geometry.scale(0.71, 0.72, 0.55); own('under', add(briefs(hips, { seg: n(26), rings: n(7), off: 1.08 }), M.under ||= pm._mat(UNDER), ti)).geometry.scale(0.71, 0.72, 0.55); } // clear of the skirt over it, and above its hem
+  if (lass) { seat.geometry.scale(0.71, 0.72, 0.55); own('under', add(briefs(hips, { seg: n(26), rings: n(7), off: 1.08, top: 0.72 }), M.under ||= pm._mat(UNDER), ti)).geometry.scale(0.71, 0.72, 0.55); } // clear of the skirt over it, and above its hem
   if (lass) pm.cloth.hang(pm.skirt = own('bottom', add(skirt(n(16)), M.shorts, ti)));
   own('top', add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, lass ? 0.216 - CUT.front : 0.248 * B), s: [1, 1, 0.45], r: [lass ? 0.15 : -0.25, 0, 0] }));
   // scarf: a ring and two tails (the tails hang from one group the animation swings)

@@ -56,7 +56,8 @@ import * as THREE from 'three';
 import { TUNING, MASK } from '../core/constants.js';
 import { clamp, approach, angleApproach, wrapAngle, DEG } from '../core/math.js';
 import { createRng } from '../core/rng.js';
-import { POWERUPS } from './powerups.js';
+import { POWERUPS, powerupName } from './powerups.js';
+import { madeInLegacy } from '../systems/pieceEra.js';
 import { PlayerModel } from './PlayerModel.js';
 import { Loadout } from '../systems/loadout.js';
 import { crushPlayer } from '../systems/hazards.js';
@@ -108,7 +109,7 @@ export class PlayerController {
     this._kickNormal = new THREE.Vector3(); this._kickHeld = false;
     this.ext = new THREE.Vector3();
     this.poundPhase = 0; this.deadT = 0; this.deathReason = '';
-    this.powerups = []; // [{id, t (remaining s or Infinity), order}]
+    this.powerups = []; // [{id, t (remaining s or Infinity), order, worn (see givePowerup)}]
     this.tuningMods = new Set(); // W4: fn(t) applied after powerups / loadout / gravity / effects
     this._puOrder = 0;
     this.fireballs = [];
@@ -180,10 +181,11 @@ export class PlayerController {
   get onHandhold() { return this.isClimbing || this.state==='ledge' || this.state==='climb'; }
   get isSpinning() { return this.state === 'spin' || (this.state === 'airspin' && this.stateTime < this._t.airSpinTime); }
   get stateClass() { return stateClassOf(this); }
-  // an armed spell card stands in for the attack (Input delivers attack presses as `cast` while this holds)
-  castsWithAttack() {
+  // an armed spell card stands in for the attack, and so does the marked one while he aims with nothing else to shoot
+  // (Input delivers attack presses as `cast` while this holds)
+  castsWithAttack(aimHeld = false) {
     const S = this.ctx.spells;
-    return !!S?.armed && S.deck?.length > 0 && !this.dead && !this.loadout?.carry?.item && !this.isHeldBy?.('borrow')
+    return !!(S?.armed || this.loadout?.aimsSpell?.(aimHeld)) && S.deck?.length > 0 && !this.dead && !this.loadout?.carry?.item && !this.isHeldBy?.('borrow')
       && (!this.mounted || !!this.mounted.allowLoadout) && !this.onHandhold;
   }
   castsWhileRiding() { return !!this.mounted?.allowLoadout; }
@@ -541,18 +543,19 @@ export class PlayerController {
     try { this.ctx.camera?.snapBehind?.(); } catch (e) {}
   }
   addExternalVelocity(v) { if (v) this.ext.add(_b.set(v.x ?? v[0] ?? 0, v.y ?? v[1] ?? 0, v.z ?? v[2] ?? 0)); }
-  givePowerup(id) {
+  // worn: how it looks on him, { palette } = the remade one in those colours, false = as in Build 42. Left out: as the level it is in
+  givePowerup(id, { worn = !madeInLegacy(this.ctx.level) && {} } = {}) {
     const def = POWERUPS[id];
     if (!def) { console.warn('unknown powerup', id); return false; }
     if (def.suit) this._suitBeforeGive(id); // one suit at a time (W3-10)
     const ex = this.powerups.find((p) => p.id === id);
-    if (ex) { ex.t = def.duration > 0 ? def.duration : Infinity; ex.order = ++this._puOrder; }
-    else { this.powerups.push({ id, t: def.duration > 0 ? def.duration : Infinity, order: ++this._puOrder }); try { def.onGain?.(this, this.ctx); } catch (e) { console.error(e); } }
+    if (ex) { ex.t = def.duration > 0 ? def.duration : Infinity; ex.order = ++this._puOrder; ex.worn = worn; }
+    else { this.powerups.push({ id, t: def.duration > 0 ? def.duration : Infinity, order: ++this._puOrder, worn }); try { def.onGain?.(this, this.ctx); } catch (e) { console.error(e); } }
     this._computeTuning();
     this._audio('powerup');
     this._burst('sparkle', _b.copy(this.pos).setY(this.pos.y + this.height * 0.6), { count: 16, color: def.color });
-    this._emit('powerup', { id, label: def.label, duration: def.duration, gained: true });
-    this.model?.setPowerups?.(this.powerups.map((p) => p.id));
+    this._emit('powerup', { id, label: powerupName(def, worn), duration: def.duration, gained: true });
+    this.model?.setPowerups?.(this.powerups.map((p) => p.id), Object.fromEntries(this.powerups.map((p) => [p.id, p.worn])));
     this.model?.squash?.(1.25);
     return true;
   }
@@ -561,10 +564,10 @@ export class PlayerController {
   _removePowerup(id) {
     const i = this.powerups.findIndex((p) => p.id === id);
     if (i < 0) return;
-    this.powerups.splice(i, 1);
+    const { worn } = this.powerups.splice(i, 1)[0];
     try { POWERUPS[id]?.onLose?.(this, this.ctx); } catch (e) { console.error(e); }
-    this._emit('powerup', { id, label: POWERUPS[id]?.label, gained: false });
-    this.model?.setPowerups?.(this.powerups.map((p) => p.id));
+    this._emit('powerup', { id, label: powerupName(POWERUPS[id], worn), gained: false });
+    this.model?.setPowerups?.(this.powerups.map((p) => p.id), Object.fromEntries(this.powerups.map((p) => [p.id, p.worn])));
     this._computeTuning();
   }
   _stepPowerups(dt) {
