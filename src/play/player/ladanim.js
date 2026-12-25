@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { clamp, wrapAngle } from '../../core/math.js';
 import { reach } from './ladrig.js';
 import { barkOf } from './climb.js';
-import { lass, tired, weary } from './idles.js';
+import { idles } from './idles.js';
 import { LadSwoosh } from './ladswoosh.js';
 import { LadCarry } from './ladcarry.js';
 import { LIFT, ZOOM, ankle } from './ladpowers.js';
@@ -56,7 +56,7 @@ export class LadAnim {
     this.hands = [new Contact(), new Contact()]; this.feet = [new Contact(), new Contact()];
     this.shoulder = m.arms.map((a) => a.position.clone()); this.hip = m.legs.map((a) => a.position.clone());
     this.grips = new Map(); this.punch = null; this.tug = new V3(); this.loose = [0, 0]; this.long = [LIMB_MAX, LIMB_MAX]; this.st = 'idle'; this.prev = 'idle'; this.landT = 9; this.landK = 0; this.air = false; this.vy = 0;
-    this.idleT = 0; this.fid = 0; this.turn = 0; this.shim = 0; this.lat = 0; this.last = new V3(); this.sprintK = 0; this.latV = 0; this.fwdV = 0; this.zoom = false; this.thick = 0; this.step = [0, 0];
+    this.idleT = 0; this.aloneT = 0; this.dozeK = 0; this.fid = 0; this.turn = 0; this.shim = 0; this.lat = 0; this.last = new V3(); this.sprintK = 0; this.latV = 0; this.fwdV = 0; this.zoom = false; this.thick = 0; this.step = [0, 0];
     m.sockets && this.placeSockets(); this.stance = new WeaponStance(); this.swoosh = new LadSwoosh(m.root); this.load = new LadCarry(m);
   }
   placeSockets() { for (const s of [this.m.sockets.handR, this.m.sockets.handL]) s.position.set(0, -HAND + 0.01, 0.01); }
@@ -131,7 +131,7 @@ export class LadAnim {
   }
   dispose() { this.swoosh.dispose(); }
   onState(st, prev, p) {
-    if (st === 'idle') this.idleT = 0;
+    if (st === 'idle') this.idleT = this.aloneT = this.dozeK = 0;
     if (st === 'ledge') { this.shim = 0; this.last.copy(p.pos); }
     if (st === 'roll') this.rollA = 0;
   }
@@ -274,27 +274,12 @@ export class LadAnim {
     }
   }
   idle(dt, p, sp, T) {
-    const m = this.m, t = m.time, br = Math.sin(t * 2.6), sway = Math.sin(t * 0.9), hurry = sat((sp - 0.3) / 0.8);
-    if (hurry > 0.3) { this.run(sp, dt); return; }
+    const hurry = sat((sp - 0.3) / 0.8);
+    if (hurry > 0.3) { this.idleT = 0; this.run(sp, dt); return; }
     this.idleT += dt;
-    if (weary(m, p)) tired(this, p, T); else if (m.who === 'lass') lass(this, p, T); else this.hero(T, t, br, sway);
+    idles(this, p, T, dt);
     // landing: the knees take the weight, then spring back
     const u = this.landT / 0.26; if (u < 1) { const k = Math.sin(Math.PI * Math.sqrt(u)) * (0.35 + 0.65 * this.landK); T.bodyY -= 0.17 * k; T.torsoX += 0.3 * k; T.headX -= 0.18 * k; this.arms(0.35 * k, 0.2 + 0.75 * k, 0.45); this.stand(0.165 + 0.05 * k, 0, 0); }
-  }
-  hero(T, t, br, sway) { // Lad's own idle
-    const m = this.m; this.stand(0.165, 0.0, 0.0); T.bodyY = -0.018 + 0.012 * br; T.bodyX = sway * 0.018; T.torsoZ = -sway * 0.025; T.torsoX = 0.03;
-    T.headY = Math.sin(t * 0.7) * 0.25 * (Math.sin(t * 0.23) > 0.3 ? 1 : 0.2); T.headX = 0.03 * br; T.headZ = sway * 0.03;
-    this.arms(0.02 - 0.03 * br, 0.2 + 0.025 * br, 0.42, 0.15);
-    // little habits when nobody moves him: look around, straighten the beanie, bounce on his toes
-    const q = this.idleT - 5; if (q > 0 && !m.held && !m.carryMode) {
-      const n = Math.floor(q / 6) % 3, u = (q % 6) / 2.4;
-      if (u < 1) {
-        const k = smooth(u * 5) * smooth((1 - u) * 5);
-        if (n === 0) { T.headY = Math.sin(u * TAU) * 0.75 * k; T.torsoY = T.headY * 0.3; T.headX = -0.08 * k; }
-        else if (n === 1) { const w = Math.sin(u * TAU * 3) * k; for (const j of [0, 1]) this.hand(j, 0.47, 1.62, 0.1, { k, tag: 'hat', dir: _a.set(-SG[j] * 0.2, 1, 0), palm: _b.set(-SG[j], 0, 0), pole: _pole.set(SG[j], -0.2, 0.3) }); T.headZ = w * 0.07; T.hatS = -0.05 * k; T.headX = 0.08 * k; }
-        else { const h = Math.abs(Math.sin(u * TAU * 2)) * k; this.stand(0.165, 0, 0, { pitch: 0.5 * h }); T.bodyY += 0.07 * h; this.arms(-0.25 * k, 0.2 + 0.25 * h, 0.6); T.mouth = 0.25 * k; }
-      }
-    }
   }
   // walking, the normal run and the fast run are one gait: planted feet move back at exactly the ground speed, so they never skate
   run(sp, dt) {
@@ -704,7 +689,7 @@ export class LadAnim {
     m.flipG.position.y = PIV + C.pivD + this.thick; m.flipG.rotation.set(C.flipX, 0, C.flipZ); m.spinG.rotation.y = C.spinY;
     m.bodyG.position.set(C.bodyX, C.bodyY - PIV, C.bodyZ);
     m.torso.rotation.set(C.torsoX, C.torsoY, C.torsoZ); m.head.rotation.set(C.headX, C.headY, C.headZ); this.stance.body(m);
-    const br = p.state === 'idle' ? 1 + 0.02 * Math.sin(m.time * 2.6) : m._sleep ? 1 + 0.035 * Math.sin(m.time * 1.5) : 1; m.torso.scale.set(1 / Math.sqrt(br), br, 1 / Math.sqrt(br));
+    const br = p.state === 'idle' && !m._sleep ? 1 + 0.02 * Math.sin(m.time * 2.6) : m._sleep ? 1 + 0.035 * Math.sin(m.time * 1.5) : 1; m.torso.scale.set(1 / Math.sqrt(br), br, 1 / Math.sqrt(br));
     m.hat.scale.set(1 - C.hatS * 0.12, 1 + C.hatS, 1 - C.hatS * 0.12);
     if (m.pom) { const u = this.duck = (this.duck || 0) + ((p.state === 'bars' ? 1 : 0) - (this.duck || 0)) * kf, o = (m.pom.userData.rest ??= m.pom.position.clone()); m.pom.position.set(o.x, lerp(o.y, 0.05, u), lerp(o.z, -0.41, u)); m.pom.scale.set(1, lerp(1, 1 / (1 + C.hatS), u), 1); } // under the bars the bobble flops down the back of his hat
     m.mouth.scale.y = 0.35 + clamp(C.mouth, 0, 1) * 0.9;
