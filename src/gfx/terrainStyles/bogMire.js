@@ -26,8 +26,9 @@ function rolls() { return canvas(256, 256, (g, S) => { g.fillStyle = '#f2eef2'; 
 function cut() { return canvas(512, 512, (g, S) => { g.fillStyle = '#808080'; g.fillRect(0, 0, S, S); softField(g, S, 57, 70, 30, 90, ['#9a949a', '#665f68', '#8e8890'], '44'); soften(g, S, S, 2); }); }
 
 // Shallow pools: smooth hollows of dark, still water with a wet shore. The pools stay where they are; only the sky in them moves with the view.
-// The place is bent by slower noise first, so that no pool follows the noise's own square grid
-const POOL = 'float mirePool(vec3 p, vec3 n){ vec3 w = p * 0.31 + 3.0, q = p + 1.5 * (vec3(tbN(w), 0.5, tbN(w + 40.0)) - 0.5); q = vec3(0.8 * q.x - 0.6 * q.z, q.y, 0.6 * q.x + 0.8 * q.z) * 0.44; float k = 0.8 * tbN(q + 5.0) + 0.2 * tbN(q * 2.6 + 17.0); return k * smoothstep(0.80, 0.98, n.y); }\n';
+// The place is bent by slower noise first and two grids are laid askew, so that the pools are round and follow no grid; slower noise still
+// leaves whole stretches dry
+const POOL = 'float mirePool(vec3 p, vec3 n){ vec3 w = p * 0.31 + 3.0, q = p + 1.5 * (vec3(tbN(w), 0.5, tbN(w + 40.0)) - 0.5); q = vec3(0.8 * q.x - 0.6 * q.z, q.y, 0.6 * q.x + 0.8 * q.z) * 0.44; vec3 r = vec3(0.6 * q.x - 0.8 * q.z, q.y, 0.8 * q.x + 0.6 * q.z) * 1.17; float k = 0.5 * tbN(q + 5.0) + 0.5 * tbN(r + 17.0) + 0.16 * (tbN(p * 0.085 + 2.0) - 0.5) + 0.038; return k * smoothstep(0.80, 0.98, n.y); }\n';
 const PAINT = { key: 'mirePool', glsl: POOL + /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float k = mirePool(p, n), w = max(0.012, fwidth(k)); c *= 1.0 - 0.34 * smoothstep(0.52, 0.66, k); return mix(c, vec3(0.012, 0.120, 0.150), 0.94 * smoothstep(0.665 - w, 0.665 + w, k)); }` };
 const WET = { key: 'mireWet', glsl: /* glsl */`

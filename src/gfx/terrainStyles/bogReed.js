@@ -26,7 +26,7 @@ const STEMS = { key: 'thatchStems', glsl: /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float side = 1.0 - smoothstep(0.55, 0.9, abs(n.y)), px = length(fwidth(p)), far = 1.0 - smoothstep(0.012, 0.05, px);
   vec3 q = p + 0.05 * vec3(sin(p.y * 2.1 + p.z), 0.0, sin(p.y * 1.7 + p.x)); // the stems lean a little
   float a = tbN(q * vec3(5.3, 0.55, 5.3)), b = tbN(q * vec3(14.0, 0.6, 14.0) + 9.0), s = tbN(q * vec3(31.0, 0.8, 31.0) + 21.0);
-  float k = (a - 0.5) * 0.22 + (b - 0.5) * 0.28 + far * (smoothstep(0.2, 0.8, s) - 0.5) * 0.44; return c * mix(vec3(1.0), vec3(1.0 + k * 0.85, 1.0 + k, 1.0 + k * 1.25), side); }` };
+  float k = (a - 0.5) * 0.24 + (smoothstep(0.15, 0.85, b) - 0.5) * 0.36 + far * (smoothstep(0.2, 0.8, s) - 0.5) * 0.44; return c * mix(vec3(1.0), vec3(1.0 + k * 0.85, 1.0 + k, 1.0 + k * 1.25), side); }` };
 // Wattle: rods as thick as an arm, woven in front of one stake and behind the next, row by row the other way round
 function wattle(plain = false) {
   if (plain) return canvas(8, 8, (g) => { g.fillStyle = '#a8794a'; g.fillRect(0, 0, 8, 8); });
@@ -76,7 +76,7 @@ export default {
   design: { cover: SEDGE, earth: STRAW },
   shape: { overhang: 0.2, capT: 0.44, capR: 0.36, capBevel: 0.16, bodyR: 0.3, bodyBevel: 0.17, bandM: 4 },
   lipShade: 0.64, sideTop: 1.04, sideBottom: 0.8,
-  cover: { paint: laid, patch: 4.6, tint: { warm: [1.08, 1.0, 0.95], cool: [0.74, 1.0, 0.86], soft: [0.2, 0.8] }, glow: 0x1c1605, material: { shade: [0.7, 0.92, 1.1] } },
+  cover: { paint: laid, patch: 4.6, tint: { warm: [1.08, 1.0, 0.95], cool: [0.74, 1.0, 0.86], soft: [0.2, 0.8] }, glow: 0x2a2208, material: { shade: [0.7, 0.92, 1.1] } },
   sides: { tint: { warm: [1.05, 1.02, 0.96], cool: [0.88, 0.86, 0.84], freq: [1 / 6, 1 / 3, 1 / 6] }, glow: 0x2a1c0c, grain: cutEnds,
     v1: { paint: () => wattle(), plain: () => wattle(true) },
     // each tier leans out towards its foot, like a skirt
