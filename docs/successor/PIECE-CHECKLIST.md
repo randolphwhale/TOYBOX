@@ -12,7 +12,7 @@ How to read it:
 
 When w gives a rule that holds for more than one piece, it goes in here in the same piece of work, with a check in the gate wherever a machine can tell. w never has to say it twice.
 
-The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` (both in the project's shared folder, `successor/` and `successor/plan/`). Only the "Combine all the successor changes" thread edits this file. Send it new rules.
+The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` (both in the project's shared folder, `successor/` and `successor/plan/`). Only the "Merge and publish the successor" thread edits this file. Send it new rules.
 
 ## 1. Before you start
 
@@ -179,6 +179,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Every window that opens over play can be used and closed with a controller, and the play screen is looked at with HUD size at 80% and 130%. The check covers the Noticeboard, the photo page, the Controls window and one message. *(ours)* [check: handheldUi, by eye]
 - [ ] A window over play opens with `openModal()` and never takes or gives back the mouse itself: the game's own cursor does the pointing. *(w)* [check: cursor]
 - [ ] Anything new on the play screen is a member of `src/ui/hud/layout.js`, so that messages, goals and a maker's own counters keep clear of it. It stands clear at HUD sizes from 80% to 130%, and it is hidden in photo mode. The check covers a maker's counters and messages. *(ours)* [check: handheldUi, by eye]
+- [ ] Nothing it shows in play is left in the editor or the menus, by any way out: Backspace, the pause menu, the end of a level, a death, the middle of a death, a restart. A display is drawn with `mirror(root, { hud: true })` or `small()`, or has the class `play-only`. [check: leavingPlay]
+- [ ] After a death its display matches the level again, and there is only one of it. An object that holds a display keeps the drawing in a field called `drawn`. A new kind of display is added to `PIECES` or `SHOW`, and to `EXPECT`, in `leavingPlay.test.mjs`. [check: leavingPlay]
 - [ ] A new part of the interface does not reuse a class name that the play screen looks for (such as `m2` or `r2`), or displays step aside for something that is not there. *(ours)* [by eye]
 - [ ] Every screen is laid out for 640 x 360 units, fits in that, and keeps one size from its first frame. What loads late has its place kept. [check: screenRoom]
 - [ ] Anything drawn on the play screen or in a menu uses the shared finish: no shadow, rounded box, gradient or typeface of its own. [check: finish]

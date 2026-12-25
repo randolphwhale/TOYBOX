@@ -1,6 +1,6 @@
 # Merging and publishing the successor: handover
 
-For the thread that merges every finished branch into `successor` and publishes it. Written 25 Dec 2026 at build a93874a (live).
+For the thread "Merge and publish the successor", which merges every finished branch into `successor` and publishes it. Written 25 Dec 2026 at build a93874a.
 
 ## Settled first
 
@@ -36,7 +36,7 @@ When a remade piece goes live: `db_write` op `set`, path `states/<gallery piece 
 
 ## Waiting
 
-- Ready, not merged: `claude/project-thread-usatsp` c6ed929 (nothing shown in play is left in the editor; new `leavingPlay.test.mjs`; two checklist lines in its note). Gum Glob fix: announced, not yet received.
+- Ready, not merged: nothing.
 - Waiting for w, do not merge: the four bent land pieces (arch, tunnel, half pipe, loop) on `claude/project-thread-esdiiy`; fire on Flame Jet, Brazier and Oil Puddle (`claude/project-thread-9vu7zd`; gallery state "look"); combo moves (`claude/project-thread-qoyqc1`); red and white checkpoints; the other round 3 gallery models; `terrain/glints` never.
 - Lass's thread (`claude/project-thread-28ho02`) matches successor; nothing to take.
 

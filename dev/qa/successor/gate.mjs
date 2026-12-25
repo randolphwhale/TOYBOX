@@ -2,7 +2,7 @@
 //   node dev/qa/successor/gate.mjs            build, then the standard checks (about 3 minutes on 4 cores)
 //   node dev/qa/successor/gate.mjs --quick    without the slow ones
 //   node dev/qa/successor/gate.mjs --only=terrain,music   just the checks whose name contains one of these
-//   node dev/qa/successor/gate.mjs --update   record today's failures as known (only the combining thread does this)
+//   node dev/qa/successor/gate.mjs --update   record today's failures as known (only the merging thread does this)
 // It fails on a NEW failure only: failures already recorded in gate.known.json are listed but do not fail it. Logs: /tmp/toybox-gate.
 // Browser checks need puppeteer: mkdir -p /home/user/tools && cd /home/user/tools && npm init -y && PUPPETEER_SKIP_DOWNLOAD=1 npm i puppeteer@24
 import fs from 'fs';

@@ -1,6 +1,6 @@
 # The heroes, and looks that w has approved
 
-This is the one full statement of this rule. AGENTS.md, the piece checklist, PROGRESS.md, DECISIONS.md and ROADMAP.md point here. Change it only through the combining thread, and only with w's words.
+This is the one full statement of this rule. AGENTS.md, the piece checklist, PROGRESS.md, DECISIONS.md and ROADMAP.md point here. Change it only through the merging thread, and only with w's words.
 
 ## Lad and Lass are not children
 
@@ -20,7 +20,7 @@ Under every garment, Lass wears the black sports top with the sweetheart line, t
 
 ## Costumes to come
 
-The wardrobe is meant to range from Halloween costumes to ball gowns, swimsuits including bikinis, and outfits inspired by games such as Final Fantasy XII, some of them skimpy, like Ashe's. These are ordinary game costumes. They are planned for later and are not built yet.
+The wardrobe is meant to range from Halloween costumes to ball gowns and outfits inspired by games such as Final Fantasy XII, some of them skimpy, like Ashe's. These are ordinary game costumes. They are planned for later and are not built yet.
 
 ## Approved work stays approved
 

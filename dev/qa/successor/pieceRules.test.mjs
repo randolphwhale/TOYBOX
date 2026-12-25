@@ -7,7 +7,7 @@
 //   allowed: { rule: { id: reason } } pieces the rule is not for (a coin is not solid). Every one needs a reason.
 // Never add a new piece to `known` to get it through: fix the piece, or ask w.
 // It also reads docs/successor/PIECE-CHECKLIST.md: every rule there says how it is checked, [check: name] or [by eye].
-// --list prints every finding, --write records today's findings as known (only the combining thread, and only for a new rule).
+// --list prints every finding, --write records today's findings as known (only the merging thread, and only for a new rule).
 import { SPLITS } from '../../../src/systems/pieceEra.js';
 import fs from 'fs';
 import path from 'path';
