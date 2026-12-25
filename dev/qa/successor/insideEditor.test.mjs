@@ -29,7 +29,7 @@ try {
   await add(TOP, 'heart'); eq(await inside('t'), { items: [{ piece: 'heart' }] }, 'a heart in the tree');
   await p.click('[data-item="0"] [aria-label="Take it out"]'); eq(await inside('t'), null, 'taken out again, nothing is left of the setting');
   await add(TOP, 'wooden crate'); await add('[data-inside-path="0"]', 'coin'); eq(await inside('t'), { items: [{ piece: 'wooden_crate', props: { $inside: { items: [{ piece: 'coin' }] } } }] }, 'a coin in a crate in the tree');
-  ok(await p.locator('[data-item="0.0"]').count() === 1, 'the coin\'s own settings are open'); await shot('3-nested');
+  ok(await p.waitForSelector('[data-item="0.0"]', { timeout: 10000 }).then(() => true, () => false), 'the coin\'s own settings are open'); // the panel draws itself again a frame later await shot('3-nested');
   await p.evaluate(() => app.editor.undo()); await p.waitForTimeout(150); eq(await inside('t'), { items: [{ piece: 'wooden_crate' }] }, 'undo takes the coin out');
   const n = p.locator('[data-item="0"] input').first(); await n.fill('3'); await n.press('Enter'); await p.waitForTimeout(150); eq((await inside('t')).items[0].count, 3, 'three of them');
   // dragging a palette piece over the 3D view into the slot

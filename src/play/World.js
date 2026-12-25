@@ -382,6 +382,7 @@ export class World {
       volumesAt: (pos, flag, opts) => col.volumesAt(pos, flag, opts),
       volumesNamed: (flag, name, opts) => col.volumesNamed(flag, name, opts),
       entitiesInRadius: (pos, r, filter) => this.entitiesInRadius(pos, r, filter),
+      rideNear: () => this.rides?.near || null, // the ride the hero stands against (bouncy.js)
       waterAt: (pos, above) => col.waterAt(pos, above),
       addCollider: (desc, owner = null) => col.add(desc, owner),
       removeCollider: (h) => col.remove(h),

@@ -271,7 +271,7 @@ export class Rides {
   // before the hero's step
   open(p, h, input) {
     const was = this.mounted; this.mounted = p.mounted || null;
-    this.stood = null;
+    this.stood = this.near = null;
     if (p.mounted && p.mounted !== was && isRide(p.mounted)) this._shell(p.mounted); // fitted now, before it banks and dives
     if (p.dead || p.mounted || this.w.borrow?.host || this.w.pipes?.ride) return;
     const pp = p.pos, w = this.w; let made = false, best = null, bg = (p.radius ?? 0.4) + 0.5;
@@ -309,6 +309,7 @@ export class Rides {
       this.stood = this.open_.includes(ground) ? ground : null; this.noCrush = p.invincibleCrush;
       if (this.stood) p.invincibleCrush = true;
     }
+    this.near = best && best.ride.alive !== false ? best.ride : null; // for the "Ride" sign
     if (best && input?.action?.pressed) this._board(best, p, input);
   }
   _enable(s, spin) {

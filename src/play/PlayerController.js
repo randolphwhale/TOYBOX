@@ -778,16 +778,20 @@ export class PlayerController {
     return v;
   }
 
+  // the ride that the action key gets on from here; the "Ride" sign asks the same question, so that it never shows where the key does nothing
+  _rideAt() {
+    let best = null, bd = 1.8 * this.scale + 0.2, list = [];
+    try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.5 * this.scale, (e) => e && e.mountable && e.alive !== false) || []; } catch (e) { list = []; }
+    for (const e of list) { const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z); if (d < bd && Math.abs(e.pos.y - this.pos.y) < 2.5) { bd = d; best = e; } }
+    return best;
+  }
+  rideInReach() { return this.mounted || this.dead ? null : this._rideAt() || this.ctx.world?.rideNear?.() || null; } // rideNear: he stands against a long or wide one (bouncy.js)
   _handleAction(input, t) {
     const st = this.state;
     if (CLIMB_STATES.has(st) || st === 'ledge') return; // the grip controller owns Let go
     // 1. mount a nearby vehicle
     if (this.mountCooldown <= 0 && st !== 'pound') {
-      let best = null, bd = 1.8 * this.scale + 0.2;
-      let list = [];
-      try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.5 * this.scale, (e) => e && e.mountable && e.alive !== false) || []; } catch (e) { list = []; }
-      for (const e of list) { const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z); if (d < bd && Math.abs(e.pos.y - this.pos.y) < 2.5) { bd = d; best = e; } }
-      if (best) { this.mount(best); return; }
+      const best = this._rideAt(); if (best) { this.mount(best); return; }
     }
     // 1b. carry: put down what we hold / pick up a prop in front of us
     const lo = this.loadout;
