@@ -60,7 +60,7 @@ export function bentLand(shape,part){
  // ---- grass
  const REST=.62; // where a lip ends, as an angle round the edge
  const own=styleOf(part?.props?.style).hang; // a style may break its lip off its own way
- const hang=(e,q,k)=>{const L=e.at(-1).m,n=Math.max(2,Math.round(L/LOBE)),x=q.m/L*Math.PI*2+(k>0?0:1.9);if(own)return REST-.24+.5*own(q.m/L,n);return REST+.2*Math.sin(x*n)+.09*Math.sin(x*Math.max(1,Math.round(n*.38))+1)};
+ const hang=(e,q,k)=>{const L=e.at(-1).m,n=Math.max(2,Math.round(L/LOBE)),x=q.m/L*Math.PI*2+(k>0?0:1.9);if(own)return REST-.12+.24*own(q.m/L,n);return REST+.2*Math.sin(x*n)+.09*Math.sin(x*Math.max(1,Math.round(n*.38))+1)};
  const turf=[];
  for(const k of [1,-1])if(grassy(k)){
   const m=new Mesh();face(k,m);
