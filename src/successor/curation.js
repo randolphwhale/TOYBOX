@@ -9,7 +9,7 @@ export const legacyHidden = () => !registry.showLegacy?.();
 
 // system content (not pieces) offered with the legacy library off
 const SLICE = {
-  weapon: new Set(['wooden_sword', 'base_toy_mallet', 'base_slingshot', 'base_bow', 'base_grappling_hook', 'base_toy_blaster', 'gallery_pump']),
+  weapon: new Set(['wooden_sword', 'squeaky_mallet', 'slingshot', 'bow', 'grappling_hook', 'toy_blaster', 'boardwalk_shotgun']),
   spell: new Set(['fireball', 'shield_bubble']),
   mount: new Set(['travel_bounder', 'travel_zoomstrut']),
   craft: new Set(['travel_paper_glider']),

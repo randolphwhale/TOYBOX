@@ -11,6 +11,7 @@
 // So nothing slides, at any speed or direction, and on moving supports too.
 //
 // Sides: index 0 = -X = Lad's right, index 1 = +X = Lad's left (the classic names armL / armR are the other way round).
+import { WeaponStance } from './weaponStance.js';
 import * as THREE from 'three';
 import { clamp, wrapAngle } from '../../core/math.js';
 import { reach } from './ladrig.js';
@@ -55,7 +56,7 @@ export class LadAnim {
     this.shoulder = m.arms.map((a) => a.position.clone()); this.hip = m.legs.map((a) => a.position.clone());
     this.grips = new Map(); this.punch = null; this.tug = new V3(); this.loose = [0, 0]; this.long = [LIMB_MAX, LIMB_MAX]; this.st = 'idle'; this.prev = 'idle'; this.landT = 9; this.landK = 0; this.air = false; this.vy = 0;
     this.idleT = 0; this.fid = 0; this.turn = 0; this.shim = 0; this.lat = 0; this.last = new V3(); this.sprintK = 0; this.latV = 0; this.fwdV = 0; this.zoom = false; this.thick = 0; this.step = [0, 0];
-    m.sockets && this.placeSockets(); this.swoosh = new LadSwoosh(m.root); this.load = new LadCarry(m);
+    m.sockets && this.placeSockets(); this.stance = new WeaponStance(); this.swoosh = new LadSwoosh(m.root); this.load = new LadCarry(m);
   }
   placeSockets() { for (const s of [this.m.sockets.handR, this.m.sockets.handL]) s.position.set(0, -HAND + 0.01, 0.01); }
 
@@ -590,7 +591,7 @@ export class LadAnim {
     if (this.punch) this.punchLayer(dt, p, sp, T, st, busy);
   }
   gear(dt, p, T, st) {
-    const m = this.m, held = m.held && m.heldRec;
+    const m = this.m, held = m.held && m.heldRec; this.stance.restore(m); if (!held || m.carryMode) this.stance.w = 0;
     let gripX = m.gripRest ?? Math.PI * 0.75; const free = (j) => { this.hands[j].on = false; };
     if (m.carryMode) { for (const j of hangsFrom(p.mounted) ? [1] : [0, 1]) { this.hand(j, 0.4, 0.75, 0.5, { tag: 'carry', fast: true, dir: _a.set(0, 0, 1) }); this.hands[j].pole.set(SG[j], -0.55, -0.35); } this.load.pose(dt, p, T, this.feet, st); }
     if (m.kickT > 0) { const f = 1 - m.kickT / 0.25, k = bump(f); this.feet[1].on = false; this.leg(1, lerp(0.7, -1.35, smooth(f * 2)) * (f < 0.5 ? 1 : k), 0.9 * (1 - smooth(f * 2.2)) + 0.1, 0.02, -0.2); this.foot(0, 0.12, 0); T.torsoX -= 0.22 * k; T.torsoY -= 0.3 * k; this.arm(0, -0.8 * k, 0.8, 0.5); this.arm(1, 0.5 * k, 0.8, 0.5); }
@@ -624,6 +625,7 @@ export class LadAnim {
       } else if (rec.tool === 'shield') { free(1); if (m.blockOn) { this.arm(1, -1.35, -0.2, 0.4, 0.3); T.torsoX = 0.16; T.bodyY = Math.min(T.bodyY, -0.09); T.torsoY = -0.2; T.headY = 0.2; } else this.arm(1, Math.min((T.armRX || 0) * 0.4 - 0.6, -0.4), 0.22, 0.5); }
       else if (!spinning) { free(1); this.arm(1, (T.armRX || 0) * 0.5 - 0.3, Math.max(0.24, T.armRZ || 0), 0.3); if (m.blockOn) { this.arm(1, -1.4, -0.1, 0.5, 0.3); T.torsoX += 0.1; } }
     }
+    this.stance.pose(this, dt, p, st); // the remade weapons are held as in their approved pictures
     // the grip angles above are measured from a straight arm: take the elbow back out of the wrist
     m.grip.rotation.x += (gripX + (m.cur.elbR || 0) - m.grip.rotation.x) * (sw ? 1 : Math.min(1, dt * 14));
   }
@@ -687,7 +689,7 @@ export class LadAnim {
     }
     m.flipG.position.y = PIV + C.pivD + this.thick; m.flipG.rotation.set(C.flipX, 0, C.flipZ); m.spinG.rotation.y = C.spinY;
     m.bodyG.position.set(C.bodyX, C.bodyY - PIV, C.bodyZ);
-    m.torso.rotation.set(C.torsoX, C.torsoY, C.torsoZ); m.head.rotation.set(C.headX, C.headY, C.headZ);
+    m.torso.rotation.set(C.torsoX, C.torsoY, C.torsoZ); m.head.rotation.set(C.headX, C.headY, C.headZ); this.stance.body(m);
     const br = p.state === 'idle' ? 1 + 0.02 * Math.sin(m.time * 2.6) : m._sleep ? 1 + 0.035 * Math.sin(m.time * 1.5) : 1; m.torso.scale.set(1 / Math.sqrt(br), br, 1 / Math.sqrt(br));
     m.hat.scale.set(1 - C.hatS * 0.12, 1 + C.hatS, 1 - C.hatS * 0.12);
     if (m.pom) { const u = this.duck = (this.duck || 0) + ((p.state === 'bars' ? 1 : 0) - (this.duck || 0)) * kf, o = (m.pom.userData.rest ??= m.pom.position.clone()); m.pom.position.set(o.x, lerp(o.y, 0.05, u), lerp(o.z, -0.41, u)); m.pom.scale.set(1, lerp(1, 1 / (1 + C.hatS), u), 1); } // under the bars the bobble flops down the back of his hat
@@ -721,6 +723,7 @@ export class LadAnim {
       sh.quaternion.copy(_q); L.set(bend, st, sat((lim - LIMB_MAX) / 0.1)); _q2.setFromEuler(_e.set(L.tilt + C['hand' + n + 'X'], 0, C['hand' + n + 'Z'], 'XYZ')); if (w && h.aim) _q2.slerp(_qc.copy(_q).invert().multiply(_qa), w); m.mittens[j].quaternion.copy(_q2);
       m.mittens[j].scale.setScalar(1 + C['fist' + n]);
     }
+    this.stance.weapon(m);
   }
 }
 const _qa = new Q(), _qc = new Q(), _ma = new THREE.Matrix4();
