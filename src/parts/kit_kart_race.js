@@ -16,6 +16,7 @@
 //   kartBalloon, kartBattleOver, kartEliminated; actions kartGiveItem, kartBoost, kartSlow, kartCoins, kartSetLaps, kartEndRace,
 //   kartRestart, kartTow, kartSetDifficulty (plus the core startRace). Registered at module load (see docs/HOOKS3.md W3-03).
 // Showcases: export `showcase` (the Acorn Cup Grand Prix: 4 tracks in one level) and `showcases` (+ single race, battle, time trial).
+import { pressHere } from '../input/pressPrompt.js';
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
@@ -603,13 +604,13 @@ const podiumDef = {
 
 // ---- cup kiosk: walk up and press interact to start a cup (travels to its first level, or starts the nearest controller)
 class CupKiosk extends Entity {
-  constructor(part, ctx) { super(part, ctx); this.alwaysActive = true; this.t = 0; this.sign = this.object3D.getObjectByName('sign'); this.prompt = false; }
+  constructor(part, ctx) { super(part, ctx); this.alwaysActive = true; this.t = 0; this.sign = this.object3D.getObjectByName('sign'); this.told = false; }
   update(dt, ctx) {
     this.t += dt; if (this.sign) this.sign.rotation.y = Math.sin(this.t * 0.8) * 0.15;
     const P = ctx.player; if (!P?.pos || P.dead) return;
     const near = P.pos.distanceToSquared(this.pos) < 9;
-    if (near && !this.prompt) { this.prompt = true; try { ctx.game?.toast?.(`${str(this.part, 'cup') || 'Grand Prix'}: press interact to race the cup`); } catch (e) {} }
-    if (!near) this.prompt = false;
+    if (near && !this.told) { this.told = true; try { ctx.game?.toast?.(str(this.part, 'cup') || 'Grand Prix'); } catch (e) {} }
+    this.told &&= near; if (near) pressHere(ctx, this, 'Race', 3);
     if (near && ctx.input?.action?.pressed) {
       const link = str(this.part, 'link');
       if (link) { import('../systems/hub.js').then((m) => m.travelVia(ctx, link, { title: str(this.part, 'cup') || 'Grand Prix' })).catch(() => {}); return; }
@@ -721,11 +722,12 @@ function trackDressing(add, pts, o = {}) {
 }
 // four Acorn Cup tracks (original layouts) around one meadow; each its own controller (rounds 1-4)
 const GY = 1.0; // grass top of a ground_slab at y 0 (road decks sit on it, never under it)
+// a banked corner leans about its middle, so its points stand high enough for the inner edge to clear the grass (dev/qa/successor/tracks.test.mjs)
 const TRACKS = [
-  { name: 'Clover Loop', at: [0, GY, 0], color: '#5fd35f', pts: [[0, 0, 0], [0, 0, 30], [6, 0, 52], [26, 0, 62], [48, 0, 54], [56, 0, 32], [52, 0, 8], [40, 0, -10], [24, 0, -14], [10, 0, -12]] },
-  { name: 'Trophy Park', at: [-150, GY, 0], color: '#ffc61a', pts: [[0, 0, 0], [0, 0, 26], [-8, 2, 46], [-28, 4, 54], [-48, 4, 46], [-54, 2, 26], [-44, 0, 8], [-30, 0, -6], [-36, 2, -26], [-24, 4, -44], [-4, 2, -40], [2, 0, -20]] },
-  { name: 'Picnic Run', at: [0, GY, -170], color: '#ff8ad8', pts: [[0, 0, 0], [0, 0, 24], [12, 1, 40], [32, 3, 40], [40, 5, 22], [56, 5, 10], [70, 3, 22], [78, 1, 44], [94, 0, 40], [100, 0, 14], [88, 0, -12], [62, 0, -22], [36, 0, -20], [14, 0, -14]] },
-  { name: 'Sandal Coast', at: [-160, GY, -170], color: '#3fc6ff', pts: [[0, 0, 0], [0, 0, 30], [-4, 0, 56], [-20, 2, 72], [-44, 4, 70], [-58, 6, 52], [-52, 6, 28], [-36, 4, 18], [-44, 2, -4], [-60, 0, -20], [-50, 0, -42], [-26, 0, -44], [-8, 0, -26]] },
+  { name: 'Clover Loop', at: [0, GY, 0], color: '#5fd35f', pts: [[0, 1.15, 0], [0, 0.55, 30], [6, 1.35, 52], [26, 1.15, 62], [48, 1.25, 54], [56, 0.8, 32], [52, 0.7, 8], [40, 1.25, -10], [24, 1.1, -14], [10, 1.2, -12]] },
+  { name: 'Trophy Park', at: [-150, GY, 0], color: '#ffc61a', pts: [[0, 0.35, 0], [0, 0.75, 26], [-8, 2.05, 46], [-28, 4, 54], [-48, 4, 46], [-54, 2, 26], [-44, 0.7, 8], [-30, 1.65, -6], [-36, 2, -26], [-24, 4, -44], [-4, 2.15, -40], [2, 0.7, -20]] },
+  { name: 'Picnic Run', at: [0, GY, -170], color: '#ff8ad8', pts: [[0, 1.15, 0], [0, 0.95, 24], [12, 1.6, 40], [32, 3, 40], [40, 5, 22], [56, 5, 10], [70, 3, 22], [78, 1.5, 44], [94, 1.35, 40], [100, 0.8, 14], [88, 1.05, -12], [62, 0.75, -22], [36, 0.4, -20], [14, 0.95, -14]] },
+  { name: 'Sandal Coast', at: [-160, GY, -170], color: '#3fc6ff', pts: [[0, 0.45, 0], [0, 0.4, 30], [-4, 1.1, 56], [-20, 2.1, 72], [-44, 4, 70], [-58, 6, 52], [-52, 6, 28], [-36, 4, 18], [-44, 2, -4], [-60, 1.25, -20], [-50, 1.2, -42], [-26, 1.2, -44], [-8, 0.75, -26]] },
 ];
 function cupLevel() {
   return showLevel('Kart Grand Prix: Acorn Cup', (add) => {

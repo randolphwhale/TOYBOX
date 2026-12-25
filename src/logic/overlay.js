@@ -3,21 +3,13 @@
 //  - counters marked "Show on HUD" in level.ext.vars ({value, hud: true | {label, icon, max}}): pill that pops when the value changes
 //  - F9: the rule debug HUD (src/ui/hud/rulesDebug.js: Log / Watch views; the last session's log feeds the editor's Rules tab)
 // Self-mounting under #ui (falls back to document.body); removed on dispose (World restart / exit).
+import { mirror, units } from '../ui/handheld/mirror.js';
 import { createRulesDebug, getLastRuleLog } from '../ui/hud/rulesDebug.js';
 export { getLastRuleLog };
 const CSS = `
-.tbr{position:absolute;inset:0;pointer-events:none;z-index:38;font-family:var(--font,system-ui,sans-serif)}
-.tbr .tm{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center}
-.tbr .tp{background:rgba(18,22,38,.82);color:#fff;border-radius:999px;padding:6px 18px 6px 14px;font-weight:900;font-size:22px;letter-spacing:.02em;box-shadow:0 3px 0 rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;transition:transform .15s}
-.tbr .tp i{font-style:normal;font-weight:800;font-size:13px;opacity:.75;text-transform:uppercase;letter-spacing:.08em}
-.tbr .tp b{font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}
-.tbr .tp.low{background:rgba(190,36,48,.9);transform:scale(1.06)}
-.tbr .cn{position:absolute;right:16px;top:120px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.tbr .cp{background:rgba(18,22,38,.78);color:#fff;border-radius:12px;padding:5px 12px;font-weight:900;font-size:17px;box-shadow:0 3px 0 rgba(0,0,0,.28);display:flex;gap:8px;align-items:center;transition:transform .18s cubic-bezier(.3,1.8,.5,1)}
-.tbr .cp i{font-style:normal;font-weight:800;font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}
-.tbr .cp b{font-variant-numeric:tabular-nums}
-.tbr .cp.pop{transform:scale(1.22)}
-.tbr .cp.full{background:rgba(46,150,84,.9)}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.tbr{position:absolute;inset:0;pointer-events:none;z-index:38;color:#5b3a2b;font-size:15u} .tbr .tm{position:absolute;left:0;right:0;top:7u;display:flex;flex-direction:column;gap:4u;align-items:center} .tbr .tp{padding:4u 11u 8u;display:flex;gap:7u;align-items:center;--hh:card #fffaf0 paper 9} .tbr i{font-style:normal;color:#8f6d5b} .tbr .tp b{font-size:21u;font-weight:800} .tbr .tp.low{color:#fff;--hh:card red paper 9} .tbr .tp.low i{color:#fff}
+.tbr .cn{position:absolute;right:8u;top:62u;display:flex;flex-direction:column;gap:4u;align-items:flex-end} .tbr .cp{padding:3u 10u 7u;display:flex;gap:6u;align-items:center;transition:transform .18s ease-out;--hh:card #fffaf0 paper 8} .tbr .cp b{font-size:17u;font-weight:800} .tbr .cp.pop{transform:translateY(-4u)} .tbr .cp.full{--hh:card #c9efb4 paper 8}
 `;
 const fmt = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
 
@@ -25,11 +17,11 @@ export function createOverlay(R, ctx) {
   const doc = globalThis.document;
   if (!doc?.createElement || doc.__qaStub || !doc.body || typeof globalThis.addEventListener !== 'function') return null;
   const host = doc.getElementById('ui') || doc.body;
-  if (!doc.getElementById('tbr-css')) { const st = doc.createElement('style'); st.id = 'tbr-css'; st.textContent = CSS; doc.head?.appendChild(st); }
+  if (!doc.getElementById('tbr-css')) { const st = doc.createElement('style'); st.id = 'tbr-css'; st.textContent = units(CSS); doc.head?.appendChild(st); }
   const root = doc.createElement('div'); root.className = 'tbr';
   const tm = doc.createElement('div'); tm.className = 'tm';
   const cn = doc.createElement('div'); cn.className = 'cn';
-  root.append(tm, cn); host.appendChild(root);
+  root.append(tm, cn); host.appendChild(root); const drawn = mirror(root, { hud: true });
   if (ctx.hud?.ownsRuleWidgets) { tm.hidden = cn.hidden = true; tm.style.display = cn.style.display = 'none'; } // the HUD shell draws them (V2-10)
   let acc = 0;
   let dbg = null; try { dbg = createRulesDebug(R, ctx, host); } catch (e) { console.error('[rules debug]', e); }
@@ -77,6 +69,6 @@ export function createOverlay(R, ctx) {
       acc += dt || 0; if (acc < 0.1) return; acc = 0;
       try { render(); } catch (e) { console.error('[rules overlay]', e); }
     },
-    dispose() { unLog?.(); unVar?.(); try { dbg?.dispose(); } catch (e) {} root.remove(); pills.clear(); counters.clear(); },
+    dispose() { unLog?.(); unVar?.(); try { dbg?.dispose(); } catch (e) {} drawn.stop(); root.remove(); pills.clear(); counters.clear(); },
   };
 }

@@ -346,7 +346,7 @@ class TimerSwitch extends Mech {
   flip() { if (this.cd > 0) return; this.cd = 0.5; const T = num(this.part, 'time', 8); const toggle = T <= 0; const ch = chan(this.part);
     if (toggle) { setSig(this.ctx, ch, !sig(this.ctx, ch)); } else { this.left = T; setSig(this.ctx, ch, true); } this.sfx('switch'); this.burst('sparkle', this.world(0, 1.6, 0), { count: 8, color: 0xedcf8e }); }
   step(dt, ctx) {
-    if (this.cd > 0) this.cd -= dt; linkInteract(this, ctx, dt, '⌛ Turn'); if (this.cd <= 0 && struckBy(this, ctx, 1.2, 1.0)) this.flip();
+    if (this.cd > 0) this.cd -= dt; linkInteract(this, ctx, dt, 'Turn'); if (this.cd <= 0 && struckBy(this, ctx, 1.2, 1.0)) this.flip();
     const T = num(this.part, 'time', 8);
     if (this.left > 0) { this.left -= dt; if (Math.floor(this.left) !== Math.floor(this.left + dt) && this.left < 3) this.sfx('ui', { pitch: 2 }); if (this.left <= 0) { setSig(ctx, chan(this.part), false); this.sfx('switch', { pitch: 0.6 }); } }
     if (this.glass) { setGlass(this.glass, T > 0 ? 1 - Math.max(0, this.left) / T : sig(ctx, chan(this.part)) ? 1 : 0); this.glass.rotation.z += ((this.left > 0 ? Math.PI : 0) - this.glass.rotation.z) * Math.min(1, dt * 8); }

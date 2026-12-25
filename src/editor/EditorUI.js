@@ -26,6 +26,7 @@ import { legacyHidden } from '../successor/curation.js';
 setLegacyFilter(legacyHidden);
 import { fmtM } from './placing.js';
 import { listSelectionActions, onSelectionActionsChange, registerTool, listTools, getTool, onToolsChange, registerCommand, listCommands, getCommand, onCommandsChange, runCommand, cmdEnabled, cmdChecked, matchScore, shortcutRows, keyConflicts } from './tools/registry.js';
+import { uncoupleSelection, canUncoupleSelection } from './uncoupleGravity.js';
 import { registerPanel, listPanels, getPanel, onPanelsChange, panelVisible, panelBadge } from './panels/registry.js';
 import { partGroups } from '../core/LevelStore.js';
 import { hasFixedSizes } from '../parts/sizes.js';
@@ -304,6 +305,7 @@ export class EditorUI {
     this.panelRaf = requestAnimationFrame(() => { this.panelRaf = 0; this.renderPanel(); });
   }
   renderPanel() {
+    if (this.paletteDrag?.keep) return; // a piece on its way to an Inside slot: see Editor.onUp
     // keep focus if the user is typing in the panel
     if (this.props.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'range') return;
     const st = this.propsScroll.scrollTop; renderProps(this, this.ed); this.propsScroll.scrollTop = st;
@@ -905,6 +907,7 @@ const shellMethods = {
     // editor core (V2-01): groups, lock / hide / isolate, layers, mirror / grow, settings clipboard, the Preview clock, games
     C('edit.group', 'Edit', 'Group selection', 'group', () => ed.groupSelection(), { order: ord(), keys: 'Ctrl G', enabled: sel, keywords: 'name set bundle tag' });
     C('edit.ungroup', 'Edit', 'Ungroup', 'group', () => ed.ungroupSelection(), { order: ord(), keys: 'Ctrl Shift G', enabled: () => !!ed.selectionGroup?.(), keywords: 'split break' });
+    C('edit.uncouple', 'Edit', 'Uncouple gravity fields', 'group', () => uncoupleSelection(ed), { order: ord(), enabled: () => canUncoupleSelection(ed), keywords: 'planet pull split separate gravity shape' });
     C('edit.lock', 'Edit', 'Lock selection', 'lock', () => ed.lockSelection(), { order: ord(), keys: 'Ctrl L', enabled: sel, keywords: 'freeze pin click through' });
     C('edit.unlockAll', 'Edit', 'Unlock all parts', 'unlock', () => ed.unlockAll(), { order: ord(), keys: 'Ctrl Shift L', keywords: 'unfreeze' });
     C('edit.copySettings', 'Edit', 'Copy settings', 'copy', () => ed.copySettings(), { order: ord(), keys: 'Ctrl Shift C', enabled: () => ed.selection.size === 1, keywords: 'properties style eyedropper', menu: false });

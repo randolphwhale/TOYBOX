@@ -97,7 +97,7 @@ test('beds: off by default; on, Lad lies down, sleeps and wakes', () => {
 });
 test('lamps, trampolines and radios as plain pieces', () => {
   let q = P('home_f_base_floor_lamp', [0, 0, 0], { props: { lightOutput: 'Z' } }), s = play([q], { start: [0, 0.05, 1] }); const glow = (s, q) => { let v = null; ent(s, q).object3D.traverse((m) => { if (/^glow/.test(m.name)) v = m.visible; }); return v; };
-  assert.equal(near(s)?.prompt, 'Switch off'); act(s); assert.equal(glow(s, q), false); act(s); assert.equal(s.w.ctx.signals.get('Z'), true);
+  assert.equal(near(s)?.prompt, 'Switch'); act(s); assert.equal(glow(s, q), false); act(s); assert.equal(s.w.ctx.signals.get('Z'), true);
   q = P('home_f_base_floor_lamp', [0, 0, 0], { props: { lightMode: 'channel', lightChannel: 'Q' } }); s = play([q], { start: [0, 0.05, 1] }); assert.equal(near(s), null); assert.equal(glow(s, q), false); s.w.ctx.signals.set('Q', true); s.run(3); assert.equal(glow(s, q), true);
   s = play([P('home_f_base_trampoline', [0, 0, 0])], { start: [0, 0.05, 1.2] }); act(s); assert.ok(s.p.vel.y > 10);
   s = play([P('home_f_clover_music', [0, 0, 0])], { start: [0, 0.05, 1] }); assert.equal(near(s), null, 'a radio is silent unless asked');
@@ -109,7 +109,7 @@ test('bookcase and lectern: readable only when asked and written, the clue signa
     assert.equal(near(play([P(type, [0, 0, 0], { props: { readable: true, $books: [] } })], { start: [0, 0.05, 1] })), null);
     assert.equal(near(play([P(type, [0, 0, 0], { props: { readable: false, $books: [book()] } })], { start: [0, 0.05, 1] })), null);
     const s = play([P(type, [0, 0, 0], { props: { readable: true, $books: [book({ signal: 'K' })] } })], { start: [0, 0.05, 1] });
-    assert.equal(near(s)?.prompt, 'Read “The Clue”'); act(s); okRun(s); if (type.includes('lectern')) assert.equal(s.w.ctx.signals.get('K'), true);
+    assert.equal(near(s)?.prompt, 'Read'); act(s); okRun(s); if (type.includes('lectern')) assert.equal(s.w.ctx.signals.get('K'), true);
   }
 });
 test('the maker’s books stand on the shelf in their colours', () => {
@@ -124,7 +124,7 @@ test('a plot takes in plain furniture, with its settings and books', () => {
   const s = play([P('home_plot', [0, 0, 0], { props: { layout: 'none' } }), shelf, out], { start: [1, 0.05, -1.2] }); s.run(30); okRun(s);
   const H = s.w.ctx.kits.home, z = H.decor.zones()[0]; assert.equal(z.data().items.length, 1); assert.equal(z.live.length, 1);
   assert.equal(z.live[0].ent.homeManaged, true); assert.deepEqual(z.live[0].ent.part.props.$books, shelf.props.$books);
-  assert.ok(/Clue/.test(H.near?.interact.label()), 'home shelf offers the book: ' + H.near?.interact.label()); assert.equal(ent(s, out).homeManaged, undefined, 'outside stays plain');
+  assert.equal(H.near?.interact.label(), 'Read', 'home shelf offers the book'); assert.equal(H.near?.part?.type ?? H.near?.ent?.part?.type, 'home_f_base_bookcase'); assert.equal(ent(s, out).homeManaged, undefined, 'outside stays plain');
   H.decor.open(z); H.decor.pickUp(z.data().items[0]); H.decor.cursor.x = 2; H.decor.place(); assert.deepEqual(z.live[0].ent.part.props.$books, shelf.props.$books, 'moving it keeps its books');
 });
 test('home furniture still sits, sleeps and gives its daily heart', () => {
@@ -166,7 +166,7 @@ test('stored, undone and grouped pieces keep what the maker set', () => {
   D.pickUp(z.data().items[0]); D.cursor.x = -2; assert.ok(D.place()); D.doUndo(); D.close(); assert.equal(z.data().items.length + H.bag.count('f:base_bookcase'), 1, 'undo then close keeps the piece'); okRun(s);
 });
 test('the nearer of a home piece and a plain one has the prompt', () => {
-  const s = play([P('home_f_base_chest', [0, 0, 0], { props: { homeUse: true } }), P('home_f_base_floor_lamp', [0.9, 0, 0])], { start: [0, 0.05, 0.9] }); s.run(5); assert.equal(near(s), null); assert.ok(/Chest/.test(s.w.ctx.kits.home.near?.interact.label()));
+  const s = play([P('home_f_base_chest', [0, 0, 0], { props: { homeUse: true } }), P('home_f_base_floor_lamp', [0.9, 0, 0])], { start: [0, 0.05, 0.9] }); s.run(5); assert.equal(near(s), null); assert.equal(s.w.ctx.kits.home.near?.part?.type ?? s.w.ctx.kits.home.near?.ent?.part?.type, 'home_f_base_chest');
   s.p.teleport([1.1, 0.05, 0.7]); s.run(20); assert.ok(near(s)); assert.equal(s.w.ctx.kits.home.near, null);
 });
 test('sleeping moves a running clock on', () => {

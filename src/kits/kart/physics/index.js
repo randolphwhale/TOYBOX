@@ -117,6 +117,7 @@ export class KartBody {
     if (H.up) { if (this.mode === 'track' && !(this._flags() & (FLAG.STICK | FLAG.MAG))) this._takeoff(H.up); else if (this.mode === 'free') this.vy = H.up; }
     return true;
   }
+  turnFrame(by) { this.fwd.applyAxisAngle(UPV, by); this.up.applyAxisAngle(UPV, by); this._orient(); } // the ground's own directions turned under it (play/gravity.js)
   jump(v) { if (this.mode === 'track') this._takeoff(v); else if (this.mode === 'free') { this.vy = Math.max(this.vy, v); this.v3.y = this.vy; } this.trickArm = TUNE.trickWindow * 2; }
   respawnAt(pos, yaw) {
     this._endCrane(); this.cannon = null; this.wheel = 0; this.autoT = 0;

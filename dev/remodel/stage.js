@@ -59,7 +59,7 @@ export function boundsOf(root) { const b = new THREE.Box3(), q = new THREE.Box3(
 // export default { id, label, family, build(opts) -> Group (or a Model's root), animate?(group, t, { anim, dt }), anims?: [names],
 //   variants?: [{ label, opts, old? }], views?: [{ label, build(opts), animate?, anims?, ground?, lad?: pose | false }], sizes?: { s | l | xl: { label, scale, opts, note } }, hitbox: [...] | fn(opts), ground?, lad? }
 export function makeShow(piece, { view = 0, variant = 0, size = 'm' } = {}) {
-  const V = piece.views?.[view] || {}, va = piece.variants?.[variant], sz = size === 'm' ? null : piece.sizes?.[size], opts = { ...(va?.opts || {}), ...(V.opts || {}), ...(sz?.opts || {}) }; opts.size ??= size; // a version may be a size of its own, [w, h, d]
+  const V = piece.views?.[view] || {}, va = piece.variants?.[variant], sz = size === 'm' ? null : piece.sizes?.[size], opts = { ...(va?.opts || {}), ...(V.opts || {}), ...(sz?.opts || {}), ...(piece.sizes ? { size } : {}) }; // only a piece with named sizes gets the name: others read size as [w, h, d], and a word would leave them empty
   const build = V.build || piece.build, group = build(opts), wrap = new THREE.Group(); wrap.add(group); const k = sz?.scale ?? 1; wrap.scale.setScalar(k);
   const anim = V.animate || piece.animate, hb = V.hitbox || sz?.hitbox || piece.hitbox;
   return { root: wrap, group, opts, scale: k, anims: V.anims || piece.anims || (anim ? ['idle'] : []), hitbox: typeof hb === 'function' ? hb(opts) : hb, animate: (t, name, dt = 1 / 60) => anim && anim(group, t, { anim: name, dt, ...opts }) };

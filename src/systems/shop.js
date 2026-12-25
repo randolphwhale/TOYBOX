@@ -1,7 +1,7 @@
 // W3-22 Sparks & vendors (stream W3-npc). Every coin adds to ctx.game.sparks (GameState); vendor stalls sell for sparks.
 // makeStall({id, franchise, label, title, stock, keeper, keeperName, keeperLines}) -> part def (category 'contraptions').
 // Props: title, stock (text: "gear_realm_short_sword:30, spell_realm_fireball:25, heart:5, key:10, mana:8, auto, auto"; an
-//   entry is <give>:<price>[x<qty>]; give = gear_<weapon> | spell_<spell> | heart | key | mana | any part id (spawned in front of
+//   entry is <give>:<price>[x<qty>], or clothes:hat:cap:20 and clothes:outfit:<id>:50 for something to wear; give = gear_<weapon> | spell_<spell> | heart | key | mana | any part id (spawned in front of
 //   the stall, e.g. a mount); 'auto' fills a slot with a gear / spell of the stall's franchise), style (franchise palette),
 //   keeper (townsfolk part id spawned behind the counter, '' = none). Up to 4 slots show on the buy card.
 // Action near the stall (or "Show me!" with its keeper) opens the buy card (hub.shop, ui/hud/shop.js):
@@ -17,6 +17,7 @@ import { box } from '../collision/shapes.js';
 import { fkit } from '../franchises/_shared/fkit.js';
 import { getWeapon, getSpell } from './api.js';
 import { npcHub } from './npc.js';
+import { garmentOf } from '../play/player/ladwear.js';
 import { FRANCHISE_IDS } from '../core/constants.js';
 
 const hex = (c) => '#' + ((+c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
@@ -34,6 +35,7 @@ export function resolveStock(ctx, stockStr, franchise, seed = 'x') {
     if (out.length >= 4) break;
     let [give, rest] = e.split(':').map((x) => x.trim());
     if (give === 'rpg') { const m = /^rpg:([^:]+)(?::(.*))?$/.exec(e.replace(/\s+/g, '')); give = 'rpg:' + (m?.[1] || ''); rest = m?.[2] || ''; }
+    if (give === 'clothes') { const m = /^clothes:(\w+:[\w-]+)(?::(.*))?$/.exec(e.replace(/\s+/g, '')); give = 'clothes:' + (m?.[1] || ''); rest = m?.[2] || ''; }
     if (give === 'auto' && ctx.kits?.rpg?.shopAuto && out.length >= 2) give = ctx.kits.rpg.shopAuto(seed + ':' + out.length, out.map((o) => o.give));
     if (give === 'auto') {
       if (!autoPool) {
@@ -64,6 +66,10 @@ export function describeGive(ctx, give) {
     const info = ctx.kits?.rpg?.itemInfo?.(give.slice(4)); if (!info) return null;
     return { kind: 'rpg', label: info.label, blurb: info.desc || 'Goes in your bag', color: info.color ?? 0xffb84d, glyph: info.glyph || '✚', price: Math.max(1, Math.round(info.value || 8)) };
   }
+  if (/^clothes:/.test(give)) {
+    const W = ctx.wardrobe, [, slot, id] = give.split(':'), o = slot === 'outfit' ? W?.rec.outfits?.[id] : garmentOf(slot, id); if (!o) return null;
+    return { kind: 'clothes', label: o.name && slot === 'outfit' ? o.name : o.label, blurb: slot === 'outfit' ? 'A whole outfit' : 'To wear', color: 0xff8a3d, glyph: '★', price: slot === 'outfit' ? 40 : 15 };
+  }
   const def = ctx.registry?.getDef?.(give);
   if (/^gear_/.test(give)) {
     const w = getWeapon(give.slice(5)); if (!w && !def) return null;
@@ -86,6 +92,7 @@ export function grant(ctx, stall, it) {
     case 'heart': if (g.hearts >= g.maxHearts) return "You're already full of hearts!"; g.heal(1); return '';
     case 'key': g.addKey(); return '';
     case 'mana': { const S = ctx.spells; if (!S || !(S.maxMana > 0)) return 'You have no spells yet!'; if (S.mana >= S.maxMana - 0.5) return 'Your mana is already full!'; if (typeof S.addMana === 'function') S.addMana(S.maxMana); else S.mana = S.maxMana; return ''; }
+    case 'clothes': { const W = ctx.wardrobe, key = it.give.slice(8); if (!W) return 'Out of stock'; if (W.owns(key)) return 'You already have this!'; W.give(key, { wear: true }); return ''; }
     case 'gear': return ctx.equipment?.give?.(it.give.slice(5)) ? '' : "Can't carry that right now";
     case 'spell': return ctx.spells?.add?.(it.give.slice(6)) ? '' : 'Your spell deck is full!';
     case 'rpg': return ctx.kits?.rpg?.addItem?.(it.give.slice(4), 1) ? '' : 'Your bag is full of those!';
@@ -195,7 +202,7 @@ export class VendorStall extends Entity {
     msg(`Bought ${it.label}!`, true);
     try { ctx.audio?.play('coin', { pitch: 0.8 }); ctx.audio?.play('unlock', { volume: 0.6 }); const p = ctx.player?.pos; if (p) ctx.particles?.burst('sparkle', _a.set(p.x, p.y + 1.2, p.z), { count: 16, color: it.color }); } catch (e) {}
     try { ctx.events?.emit('purchase', { give: it.give, price: it.price, sparks: ctx.game.sparks }); } catch (e) {}
-    S.keeper?.emote?.('heart', 1.2);
+    S.keeper?.emote?.('smile', 1.2);
     return true;
   }
   say(text, t = 2.5) { this.bubble = text; this.bubbleT = t; }
@@ -255,7 +262,7 @@ export function makeStall(spec) {
       title: { type: 'text', label: 'Shop name', default: spec.title || spec.label },
       opening: { type:'text', label:'Opening hours', default:'', tip:'Leave blank for always open. Try 08:00-18:00, winter weekend or dusk | night.' },
       restock: { type:'bool', label:'Restock every day', default:false, tip:'In Calendar levels, limited items return at the Home reset hour. Sales persist across visits in a saved game.' },
-      stock: { type: 'text', tip:'Separate items with commas. Add @ and a condition after the price, such as heart:4x2@winter, mana:3@night, key:9@flag:fair_open', label: 'Stock (give:price, … or auto)', default: spec.stock || 'heart, key, auto, auto' },
+      stock: { type: 'text', tip:'Separate items with commas. Add @ and a condition after the price, such as heart:4x2@winter, mana:3@night, key:9@flag:fair_open. Something to wear: clothes:hat:cap:20, or a whole outfit: clothes:outfit:outfit1:50', label: 'Stock (give:price, … or auto)', default: spec.stock || 'heart, key, auto, auto' },
       style: { type: 'select', label: 'Style', default: fr, options: FRANCHISE_IDS.map((f) => ({ value: f, label: f[0].toUpperCase() + f.slice(1) })) },
       keeper: { type: 'text', label: 'Shopkeeper (townsfolk id)', default: spec.keeper || '' },
     },

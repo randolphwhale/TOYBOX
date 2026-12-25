@@ -23,4 +23,9 @@ const drawn = w.entities.find((e) => e.part?.type === 'start')?.object3D.visible
 ok('play begins where he stands, the way he faces', Math.hypot(w.player.pos.x - 3, w.player.pos.z - 2) < 0.01 && Math.abs(Math.abs(w.player.yaw) - Math.PI / 2) < 0.01, `${w.player.pos.x}, ${w.player.pos.z}, ${w.player.yaw}`);
 ok('the standing one is gone in play', !drawn);
 ok('a level without him still plays, from the middle', none.player && Math.hypot(none.player.pos.x, none.player.pos.z) < 0.01);
+{ // Lass is a choice on the same piece
+  const q2 = silence(), lp = { ...part('s', 'start', [0, 1, 0]), props: { who: 'lass' } }, lw = await makeWorld({ version: 1, name: 'c', settings: { killY: -20 }, parts: [ground, lp] }); q2.restore();
+  const l = def.buildMesh(lp, kit), lb = box(l); let hidden = 0; l.traverse((m) => { if (m.isMesh && !m.visible) hidden++; });
+  ok('he can be Lass instead, standing and in play', lw.player.model.who === 'lass' && w.player.model.who === 'lad' && !hidden && Math.abs(lb.min.y) < 0.03 && Math.abs(lb.max.y - b.max.y) < 0.12, `${lb.max.y.toFixed(2)} tall`);
+}
 log(bad ? `\n${bad} of ${n} FAILED` : `\nAll ${n} checks passed.`); process.exit(bad ? 1 : 0);

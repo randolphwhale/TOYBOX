@@ -285,7 +285,7 @@ const ACTION_MENU = [
 const COND_MENU = [['item', 'Has an item', 'e.g. 6 acorns'], ['flag', 'Remembers', 'a flag is set'], ['noflag', "Hasn't done", 'a flag is not set'], ['var', 'Counter compare', 'e.g. lanterns ≥ 3'],
   ['first', 'First time talking', ''], ['notfirst', 'Talked before', ''], ['quest', 'Quest state', 'not started / active / done'], ['channel', 'Channel is on', '']];
 const EMOTES = ['', 'happy', 'worried', 'angry', 'surprised', 'sad', 'love', 'music'];
-const EMO_ICON = { happy: '♥', worried: '?', angry: '#!', surprised: '!', sad: '…', love: '❤', music: '♪' };
+const EMO_ICON = { happy: '☺', worried: '?', angry: '#!', surprised: '!', sad: '…', love: '♥', music: '♪' };
 
 function actionForm(ed, verb, a, onDone, el, close) {
   const quests = levelQuests(ed), cuts = Object.keys(ed.store.getExt().cutscenes || {});

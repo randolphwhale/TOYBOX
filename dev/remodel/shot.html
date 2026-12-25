@@ -9,7 +9,7 @@ window.run = async (o) => { // o: { id, kind, view, variant, size, anim, W, H }
   const anims = o.anim ? o.anim.split(',') : sh.anims, info = { ms: Math.round(ms), ...stats(sh.group), anims: sh.anims };
   sh.animate(0.35, sh.anims[0]); const box = boundsOf(sh.root), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()); info.size = size.toArray().map((x) => +x.toFixed(2)); info.minY = +box.min.y.toFixed(3);
   let old = null; if (o.old !== false) { try { const name = mod.variants?.[pick.variant]?.old || mod.old || o.id, r = await fetch('./old/' + name + '.json'); if (r.ok) old = loadOld(await r.json()); } catch (e) {} } await new Promise((r) => setTimeout(r, 60));
-  let last = null; if (o.dir === 'r3') { try { const m = (await import('./models/pieces/' + o.id + '.js')).default; last = makeShow(m); last.animate(0.35, last.anims[0]); } catch (e) { /* a new piece has no last round */ } }
+  let last = null; if (o.dir === 'r3') { try { const m = (await import('./models/pieces/' + o.id + '.js?last')).default; last = makeShow(m); last.animate(0.35, last.anims[0]); } catch (e) { /* a new piece has no last round */ } }
   const G = Math.max(6, size.x * 2 + 5, size.z * 2 + 4), rad = Math.max(0.35, size.length() / 2);
   const cell = (label, fn, set) => cells.push({ label, fn, set }); const fit = (r) => r / Math.sin(14 * Math.PI / 180) * 1.02;
   const one = (label, az, el, zoom = 1, c2 = mid, r = rad) => cell(label, () => { S.look(az, el, fit(r) * zoom, c2); S.aimSun(az, r * 1.4 + 0.6, c2); });

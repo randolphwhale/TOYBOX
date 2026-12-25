@@ -253,14 +253,14 @@ async function flows() {
   await ev(() => window.__tbUi.closeAll()); await grab(); await waitAct();
   await pg.keyboard.press('Escape'); await sleep(400);
   const clickBtn = (sel) => clickEl(sel);
-  await clickBtn('.pause-ctrl'); await sleep(400); s = await st();
+  await ev(() => app.pause.focusOn(app.pause.ctrlBtn)); await clickBtn('.pause-ctrl'); await sleep(400); s = await st();
   check(n, 'controls', s.stack.join() === 'pause,controls' && (await ev(() => window.__tbControls?.visible)), `stack=${s.stack}`);
   const cc = await ev(() => window.__qa.cursorAt('.tb-ctrl-card, .tb-ctrl > div'));
   check(n, 'ctrlCursor', cc.found && cc.inside && cc.cursor !== 'none', JSON.stringify(cc));
   await pg.keyboard.press('ArrowDown'); await sleep(100);
   await pg.keyboard.press('Escape'); await sleep(300); s = await st();
   check(n, 'ctrlEsc', s.pause && s.stack.join() === 'pause' && !(await ev(() => window.__tbControls?.visible)), `pause=${s.pause} stack=${s.stack}`);
-  await clickBtn('.pause-photo'); await sleep(400); s = await st();
+  await ev(() => app.pause.focusOn(app.pause.photoBtn)); await clickBtn('.pause-photo'); await sleep(400); s = await st();
   check(n, 'photo', s.stack.join() === 'photo' && !s.pause && !s.locked, `stack=${s.stack}`);
   await shot('photo');
   await pg.keyboard.press('Escape'); await sleep(700); s = await st();

@@ -51,7 +51,7 @@ export class VehicleEntity extends Actor {
     this.isCraft = !!cls?.air; // flight camera, dogfight targeting, aim reticle, HUD flight hints
     this.usesJump = true; this.usesAttack = true;
     this.seatOffset = extra.seat || rec.seat || this.object3D?.userData?.seat || bd.seat || [0, (bd.height ?? 1.2) * 0.55, 0]; this.seatOffset=this.seatOffset.map(v=>v*factor); this.seatYaw = 0;
-    this.riderPose = rec.riderPose || cls?.riderPose || 'sit';
+    const pose = rec.riderPose || cls?.riderPose || 'sit'; this.riderPose = pose === 'hang' && extra.legacy?.riderPose === 'stand' ? 'stand' : pose; // an older glider keeps its own model, and on some he stands on top
     this.protectsPlayer = rec.protectsPlayer ?? cls?.protects ?? true; this.hidePlayer = !!(rec.hidePlayer ?? cls?.hidePlayer);
     this.traits = new Set(rec.traits || []);
     const b = this.body; b.stepHeight = bd.step ?? 0.4; b.maxSlopeDeg = bd.slope ?? 46; b.snap = bd.snap ?? 0.35;

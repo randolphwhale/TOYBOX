@@ -29,6 +29,9 @@ import { gameSelectScreen, copyScreen } from './games.js';
 import { settingsScreen } from './settings.js';
 import { titleDemos } from './attract.js';
 import { firstRunScreen } from './firstrun.js';
+import { hills } from './backdrop.js';
+import { mirror } from '../ui/handheld/mirror.js';
+import { picture } from '../ui/handheld/pane.js';
 
 const LOGO = [['T', '#ff5a5a'], ['O', '#ffb21a'], ['Y', '#34c768'], ['B', '#2ec4b6'], ['O', '#4d8dff'], ['X', '#9b6bff']];
 const FLAGSHIP = 'tb-unboxing', CAMP = 'tb-school';
@@ -47,6 +50,7 @@ class Front {
     this.dio = diorama(); this.veil = h('div', { class: 'tbf-veil' });
     this.stage = h('div', { class: 'tbf-stage' }); this.hints = h('div', { class: 'tbf-hints' });
     this.root.append(this.dio, this.veil, this.stage, this.hints);
+    this.drawn = mirror(this.root, { under: (g, G, k) => { const a = this.overlay ? 0 : +getComputedStyle(this.dio).getPropertyValue('--shown') || 0; if (a <= 0) return; g.save(); g.globalAlpha = a; hills(g, G.W, G.H, k); g.restore(); } });
     this.root.addEventListener('click', (e) => { if (e.target.closest?.('button')) this.sound('confirm'); });
     for (const ev of ['pointerdown', 'wheel', 'contextmenu']) this.root.addEventListener(ev, (e) => e.stopPropagation()); // never reaches the editor canvas
     (document.getElementById('ui') || document.body).append(this.root);
@@ -73,7 +77,7 @@ class Front {
   // ---------------------------------------------------------------- visibility
   show(screen = 'menu', o = {}) {
     this.closeOverlayState();
-    this.root.classList.remove('tbf-hidden'); this.visible = true; this.bgKey = null;
+    picture.menu = true; this.root.classList.remove('tbf-hidden'); this.visible = true; this.bgKey = null;
     const fr = readFront();
     if (screen === 'title' || screen === 'menu') this.stack = [];
     else this.stack = [{ id: 'menu', params: {} }];
@@ -85,7 +89,7 @@ class Front {
   hide() {
     if (!this.visible) return;
     const wasOverlay = this.overlay, cb = this.onOverlayClose;
-    this.visible = false; this.cur?.dispose?.(); this.cur = null; this.capture = null;
+    picture.menu = false; this.visible = false; this.cur?.dispose?.(); this.cur = null; this.capture = null;
     this.root.classList.add('tbf-hidden'); this.stage.replaceChildren();
     this.nav?.stop(); this.nav = null; cancelAnimationFrame(this.raf); this.raf = 0;
     this.closeOverlayState();
@@ -207,9 +211,7 @@ class Front {
 
 // ------------------------------------------------------------------ helpers
 function diorama() {
-  const clouds = [0, 1, 2, 3].map((i) => h('i', { class: 'cl', style: { top: 8 + i * 9 + '%', width: 70 + (i % 2) * 40 + 'px', animationDuration: 70 + i * 23 + 's', animationDelay: -i * 19 + 's' } }));
-  const floaters = h('div', { class: 'tbf-float' }, FRANCHISES.map((f, i) => h('i', { style: { '--fr': hex(f.color), '--x': ((i * 37) % 100) + '%', '--d': (11 + (i % 5) * 2.3) + 's', '--dl': -(i * 1.9) + 's', '--s': (0.7 + ((i * 13) % 7) / 10).toFixed(2) } }, (f.glyph || '?') + '\uFE0E')));
-  return h('div', { class: 'tbf-dio', 'aria-hidden': 'true' }, h('i', { class: 'sun' }), clouds, h('i', { class: 'hill h1' }), h('i', { class: 'hill h2' }), h('i', { class: 'hill h3' }), floaters);
+  return h('div', { class: 'tbf-dio', 'aria-hidden': 'true' });
 }
 export function backdropLevel(g) {
   if (!g) return null;
@@ -251,11 +253,11 @@ const SCREENS = {
     const tiles = h('div', { class: 'tbf-tiles' },
       play,
       tile('make', '#34c768', 'place', 'Make', save ? `Continue “${save.name}”, start a level or a game` : 'Build a level or a whole game', () => F.go('make')),
-      tile('school', '#4d8dff', 'sparkles', 'Maker School', sc.done ? `${sc.done} of ${sc.total} lessons done` : 'Learn to play, then learn to build', () => F.go('school'), ring(sc.done, sc.total)),
+      tile('school', '#4d8dff', 'sparkles', 'Maker School', sc.done ? `${sc.done} of ${sc.total} lessons done` : 'Learn to play, then learn to build', () => F.go('school'), sc.done ? ring(sc.done, sc.total) : null),
       legacyHidden() ? null : tile('sets', '#d9503f', 'toybox', 'Toy Sets', `${FRANCHISES.length} sets, the Attic and every showcase`, () => F.go('sets')),
       tile('settings', '#9b6bff', 'settings', 'Settings', 'Controls, camera, sound, display, data', () => F.go('settings')),
       tile('credits', '#2ec4b6', 'trophy', 'Credits', 'Who made Toybox, and how', () => F.go('credits')));
-    const guide = h('button', { class: 'tbf-link', 'data-link': 'guide', onclick: () => F.toEditor((ed, ui) => ui.openWorlds?.('guide')) }, ic('map', 17), h('span', { class: 'gtx' }, 'Field Guide'));
+    const guide = h('button', { class: 'tbf-link', 'data-link': 'guide', onclick: () => F.toEditor((ed, ui) => ui.openWorlds?.('guide')) }, ic('map', 17), h('span', { class: 'gtx', html: guideText(guideSeen) }));
     fieldGuideCount(F, guide);
     const foot = h('div', { class: 'tbf-foot' }, guide,
       h('button', { class: 'tbf-link', 'data-link': 'stickers', onclick: () => import('../ui/hud/stickers.js').then((m) => m.openStickerBook({})).catch((e) => { console.error(e); F.toast('The Sticker Book could not open', 'bad'); }) }, ic('star', 17), 'Sticker Book'),
@@ -339,10 +341,13 @@ const SCREENS = {
 };
 export function hintKey(action) { try { return menuKbd(action); } catch (e) { return 'Enter'; } }
 // Field Guide n / total (needs the registry with the editor's part metadata and the collection; filled in when the editor is in)
+// the count comes late: its place is kept from the start, so that nothing beside it moves
+let guideSeen = null;
+const guideText = (c) => `Field Guide <span class="n"${c ? '' : ' style="visibility:hidden"'}><b>${c ? c[0] : 0}</b>/${c ? c[1] : '0000'}</span>`;
 function fieldGuideCount(F, btn) {
   F.whenApp().then((app) => app.editorReady || app.loadEditor()).then(async (ed) => {
     const P = await import('../editor/Palette.js'); const c = P.col?.(); let seen = 0, total = 0;
     for (const d of ed.registry.allDefs?.() || []) { if (d.hidden || !d.franchise) continue; total++; if (c?.isSeen?.(d.id)) seen++; }
-    const t = btn.querySelector('.gtx'); if (t && total) t.innerHTML = `Field Guide <b>${seen}</b>/${total}`;
+    const t = btn.querySelector('.gtx'); if (t && total) t.innerHTML = guideText(guideSeen = [seen, total]);
   }).catch(() => {});
 }

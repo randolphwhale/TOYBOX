@@ -18,7 +18,7 @@ import { TeamPlayer, teamPlayerMesh } from './match.js';
 import { kickProp } from './sports.js';
 import { director } from './director.js';
 import { partyHud } from '../ui/hud/party.js';
-import { actionGlyph } from '../ui/hud/menunav.js';
+import { actionKbd } from '../ui/hud/menunav.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -892,7 +892,7 @@ export class PartyCup {
     switch (this.state) {
       case 'idle': {
         const d = P && !P.dead ? P.pos.distanceTo(this.host.pos) : 99, near = d < 4.2;
-        this.hud.prompt(near ? (this.finalOrder ? `Press ${actionGlyph('action')} for a Party Cup rematch` : `Press ${actionGlyph('action')} to start the Party Cup!`) : d < 14 && !this.autoStart ? 'Walk up to the Party Host to play the Party Cup' : null);
+        this.hud.prompt(near ? `${actionKbd('action')} ${this.finalOrder ? 'Rematch' : 'Start'}` : d < 14 && !this.autoStart ? 'Walk up to the Party Host to play the Party Cup' : null);
         this._near = near; // E is read in the 'pre' phase (lockInput), before the hero, so the press does not also dive
         if (this.autoStart && !this.finalOrder && (this.autoT -= dt) <= 0) this.startCup();
         break;

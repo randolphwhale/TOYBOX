@@ -84,12 +84,12 @@ export class SportsMode {
   _intro(f) {
     const opts = TIER_IDS.map((k) => this.info.tiers[k].label);
     if (f?.leftE) this.pickI = (this.pickI + opts.length - 1) % opts.length; if (f?.rightE) this.pickI = (this.pickI + 1) % opts.length;
-    this.hud?.card({ title: this.info.label.toUpperCase(), sub: `vs ${this.cfg.rivalName} · ${this.info.rules(this.cfg)}`, pick: { options: opts, index: this.pickI }, lines: ['{left} {right} choose the rival\'s level', ...this.view.help()], choices: ['{attack} Play', 'Esc Leave'] });
+    this.hud?.card({ title: this.info.label, sub: `vs ${this.cfg.rivalName} · ${this.info.rules(this.cfg)}`, pick: { options: opts, index: this.pickI }, lines: ['{left} {right} choose the rival\'s level', ...this.view.help()], choices: ['{attack} Play', '{menu:back} Leave'] });
     if (f?.confirm) { this.tier = TIER_IDS[this.pickI]; this._newGame(); }
   }
   _showEnd() {
     const g = this.game, won = g.winner === 'player'; this.state = 'end'; this.endAt = this.t;
-    this.hud?.card({ title: won ? 'YOU WIN!' : `${String(this.cfg.rivalName).toUpperCase()} WINS`, sub: `${g.score.player} - ${g.score.rival}  ·  ${this.info.label} vs ${this.info.tiers[this.tier].label}`, lines: this.view.stats(), choices: ['{attack} Continue'] });
+    this.hud?.card({ title: won ? 'You win!' : `${this.cfg.rivalName} wins`, sub: `${g.score.player} - ${g.score.rival}  ·  ${this.info.label} vs ${this.info.tiers[this.tier].label}`, lines: this.view.stats(), choices: ['{attack} Continue'] });
     sound(this.ctx, won ? 'cheer' : 'whistle'); if (won) { try { this.ctx.particles?.burst?.('confetti', this.root.localToWorld(_v.set(0, 2, 0)), { count: 70 }); } catch (e) {} }
   }
   _event(type, d) { this.view.event?.(type, d); }
@@ -98,7 +98,7 @@ export class SportsMode {
     const want = this.root.localToWorld(_v.set(...c.pos)), look = this.root.localToWorld(_w.set(...c.look));
     const k = snap ? 1 : 1 - Math.exp(-dt * (c.rate || 4)); this.camPos.lerp(want, k); this.camLook.lerp(look, k); if (snap) { this.camPos.copy(want); this.camLook.copy(look); }
   }
-  _hud() { if (!this.hud || !this.game) { this.hud?.hints(['Esc leave']); return; } const g = this.game; const b = this.view.board(); this.hud.board({ you: 'YOU', rival: String(this.cfg.rivalName).slice(0, 16), mine: g.score.player, theirs: g.score.rival, title: this.cfg.title || this.info.label, mid: this.cfg.sub || this.info.tiers[this.tier].label, ...b }); this.hud.meter(this.view.meter?.() || null); this.hud.hints(this.state === 'play' ? [...this.view.hints(), 'Esc leave'] : []); }
+  _hud() { if (!this.hud || !this.game) { this.hud?.hints([]); return; } const g = this.game; const b = this.view.board(); this.hud.board({ you: 'You', rival: String(this.cfg.rivalName).slice(0, 16), mine: g.score.player, theirs: g.score.rival, title: this.cfg.title || this.info.label, mid: this.cfg.sub || this.info.tiers[this.tier].label, ...b }); this.hud.meter(this.view.meter?.() || null); this.hud.hints(this.state === 'play' ? this.view.hints() : []); }
   showHint() { const h = this.cfg.hint; return h === 'on' || (h !== 'off' && this.tier === 'easy'); }
 }
 
@@ -175,7 +175,7 @@ const VIEWS = {
         else if (type === 'result') {
           const me = d.kicker === 'player', T = { goal: me ? 'GOAL!' : 'GOAL', save: me ? 'SAVED' : 'SAVE!', miss: 'WIDE!', post: 'POST!' }[d.res] || '';
           const good = (d.res === 'goal') === me; M.hud?.banner(T, `${d.score.player} - ${d.score.rival}` + (d.read && d.res === 'save' && me ? ' · the keeper read your run-up' : ''), good ? 'player' : 'rival', 1.4); sound(ctx, good ? 'coin' : 'whistle', { volume: 0.6 }); void g;
-        } else if (type === 'kick') M.hud?.banner(d.kicker === 'player' ? 'YOUR KICK' : 'YOU KEEP', d.sudden ? 'sudden death' : `kick ${d.n} of 5`, '', 1.0);
+        } else if (type === 'kick') M.hud?.banner(d.kicker === 'player' ? 'Your kick' : 'You keep', d.sudden ? 'sudden death' : `kick ${d.n} of 5`, '', 1.0);
       },
       camera() { const g = M.game; if (!g) return { pos: [0, 2, -4], look: [0, 1, Z] }; if (g.kicker === 'player') return { pos: [0, 1.7, -3.4], look: [gx(g.k.aimX) * 0.3, 1.0, Z], rate: 4 }; return { pos: [0, 1.6, Z + 3.4], look: [0, 0.8, 0], rate: 4 }; },
       meter() { const g = M.game; if (g.kicker !== 'player' || g.state !== 'runup') return null; return { show: true, label: 'POWER', value: SKc.needle(Math.max(0, g.k.runT - 0.25)), zone: [0.7, 0.85], hot: 0.88 }; },
@@ -215,7 +215,7 @@ const VIEWS = {
         const ctx = M.ctx;
         if (type === 'release') sound(ctx, 'whoosh', { pitch: 0.6, volume: 0.5 });
         else if (type === 'settle') { if (d.out === 'hog') M.hud?.banner('HOGGED', 'it did not pass the red line', '', 1.1); else if (d.inHouse) sound(ctx, 'blip', { pitch: 1.4 }); }
-        else if (type === 'endScore') { M.hud?.banner(d.team ? (d.team === 'player' ? `+${d.pts} FOR YOU` : `+${d.pts} RIVAL`) : 'BLANK END', `end ${d.end}: ${d.score.player} - ${d.score.rival}`, d.team || '', 2); sound(ctx, d.team === 'player' ? 'coin' : 'whistle', { volume: 0.6 }); }
+        else if (type === 'endScore') { M.hud?.banner(d.team ? (d.team === 'player' ? `+${d.pts} for you` : `+${d.pts} for them`) : 'Blank end', `end ${d.end}: ${d.score.player} - ${d.score.rival}`, d.team || '', 2); sound(ctx, d.team === 'player' ? 'coin' : 'whistle', { volume: 0.6 }); }
         else if (type === 'end') M.hud?.banner(`END ${d.end}`, d.hammer === 'player' ? 'you have the hammer (last stone)' : 'the rival has the hammer', '', 1.4);
       },
       camera() {

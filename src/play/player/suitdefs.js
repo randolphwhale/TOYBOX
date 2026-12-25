@@ -944,7 +944,7 @@ function makeMirror(p) {
 function twinMake(p) {
   const d = p.suit.data; for (const q of p.suitPropsOf('twin')) q.remove();
   const g = new THREE.Group(); let model = null;
-  try { const PM = p.model?.constructor; if (PM) { model = new PM(p.ctx.kit, {}); model.setHeroLook?.(p.model?.look?.hero || null); model.setSuit?.('twinling'); model.setOpacity?.(0.75); g.add(model.root); } } catch (e) { model = null; }
+  try { const PM = p.model?.constructor; if (PM) { model = new PM(p.ctx.kit, {}, p.model.who); model.setHeroLook?.(p.model?.look?.hero || null); model.setSuit?.('twinling'); model.setOpacity?.(0.75); g.add(model.root); } } catch (e) { model = null; }
   const tw = p.suitProp({ type: 'twin', pos: p.pos, life: 1e9, mesh: g, presses: true, colliders: [{ shape: 'box', half: [0.35, 0.35], h: 1.5, flags: { solid: false, sensor: true, twin: true } }],
     onTick(q, dt) { q.mesh.position.copy(q.pos); if (model) { const fp = q._fp || (q._fp = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null, climbPhase: 0 }); fp.pos.copy(q.pos); fp.vel.copy(p.vel); fp.yaw = q.yaw; fp.state = p.state; fp.stateTime = p.stateTime; fp.grounded = p.grounded; fp.poundPhase = p.poundPhase; model.update(dt, fp); model.root.position.set(0, 0, 0); g.rotation.y = 0; model.root.rotation.y = q.yaw; model.setOpacity?.(q.synced === false ? 0.35 : 0.75); } },
     onEnd() { try { model?.dispose?.(); } catch (e) {} } });

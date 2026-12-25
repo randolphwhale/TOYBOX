@@ -8,7 +8,6 @@ import { Mech, toLocal, toWorld, dirWorld } from '../../parts/mech_util.js';
 import { npcHub } from '../../systems/npc.js';
 import { kickProp, isMatchBall } from '../../systems/sports.js';
 import { parseWaves, WAVE_PRESETS } from '../../systems/waves.js';
-import { actionGlyph } from '../../ui/hud/menunav.js';
 import { anyOpen } from '../../input/uiStack.js';
 import { teamColor, colorOf, productColor } from '../../parts/kit_mode.js';
 import { isHudType } from '../../packs/heads/mode.js';
@@ -376,7 +375,8 @@ class UpgradeStation extends MPart {
   step(dt) {
     const hub = npcHub(this.ctx); if (hub !== this.hub) { this.hub = hub; hub.add(this); } hub.tick(dt);
     const maxed = this.level >= this.maxLv; const word = STAT_WORD[this.stat] || 'Upgrade'; const nm = this.s('name', '') || word;
-    this.bubble = hub.near === this && !hub.panel ? (maxed ? `${nm}: max level` : `${actionGlyph('action')}  ${nm}: ${this.cost} ${this.currency}  (Lv ${this.level + 1}/${this.maxLv})`) : null;
+    this.prompt = maxed ? '' : 'Upgrade'; const near = hub.near === this && !hub.panel, said = near ? this.level : -1; // the price is told once on walking up, and again after each level
+    if (said !== this._said) { this._said = said; if (near) this.M.hud?.toast?.(maxed ? `${nm}: max level` : `${nm}, level ${this.level + 1} of ${this.maxLv}: ${this.cost} ${this.currency}`); }
     if (this._pips !== this.level) { this._pips = this.level; const kit = this.ctx.kit; const col = this.refs.col ?? 0x4d8dff; (this.refs.pips || []).forEach((p, i) => { p.visible = i < this.maxLv; if (kit?.mat) p.material = kit.mat(i < this.level ? col : 0x555a6e, { emissive: i < this.level ? col : 0x222233, emissiveIntensity: 0.7 }); }); }
   }
   interact() {

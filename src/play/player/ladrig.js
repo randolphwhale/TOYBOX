@@ -25,6 +25,7 @@ function chordTable() {
   return { len, ang };
 }
 const CH = chordTable();
+const SOFT0 = 0.8, SOFT1 = 1.1, HAIR = (3 / 40) * MAX_BEND, SOFT_BEND = (() => { let i = 3; while (CH.len[i + 1] > SOFT0) i++; return ((i + (CH.len[i] - SOFT0) / (CH.len[i] - CH.len[i + 1])) / 40) * MAX_BEND; })();
 
 export class Limb {
   // geo: a tube along -Y in the pivot's space (y 0 = joint, y -length = wrist / ankle); end: the hand or boot group
@@ -41,10 +42,11 @@ export class Limb {
     this.tilt = 0; // rotation about X of the limb's end
     this.set(0, 1);
   }
-  set(bend, stretch = 1) {
+  // even (0..1): a long stretch thins the whole limb alike, shoulder to wrist, instead of keeping the top half thick
+  set(bend, stretch = 1, even = 0) {
     bend = Math.min(MAX_BEND, Math.max(-0.6, bend)); stretch = Math.min(4, Math.max(0.55, stretch));
-    if (Math.abs(bend - this.bend) < 5e-4 && Math.abs(stretch - this.stretch) < 5e-4) return;
-    this.bend = bend; this.stretch = stretch;
+    if (Math.abs(bend - this.bend) < 5e-4 && Math.abs(stretch - this.stretch) < 5e-4 && Math.abs(even - this.even) < 5e-3) return;
+    this.bend = bend; this.stretch = stretch; this.even = even;
     const { cy, cz, ca, length: L, sign } = this, step = (L * stretch) / TABLE;
     cy[0] = cz[0] = ca[0] = 0;
     for (let k = 0; k < TABLE; k++) {
@@ -58,14 +60,14 @@ export class Limb {
   }
   // bend one tube (rest shape p, n) along the limb as it is now
   shape(g, p, n) {
-    const { cy, cz, ca, length: L, thin } = this, P = g.attributes.position.array, N = g.attributes.normal.array;
+    const { cy, cz, ca, length: L, thin, even } = this, P = g.attributes.position.array, N = g.attributes.normal.array;
     for (let i = 0; i < p.length; i += 3) {
       const y = p[i + 1];
-      let oy = 0, oz = 0, a = 0, extra = y, k0 = 1;
+      let oy = 0, oz = 0, a = 0, extra = y, k0 = 1 + (thin - 1) * even;
       if (y < 0) {
         const s = Math.min(1, -y / L), f = s * TABLE, j = Math.min(TABLE - 1, f | 0), u = f - j;
         oy = cy[j] + (cy[j + 1] - cy[j]) * u; oz = cz[j] + (cz[j + 1] - cz[j]) * u; a = ca[j] + (ca[j + 1] - ca[j]) * u;
-        extra = -y > L ? y + L : 0; k0 = 1 + (thin - 1) * smooth(s * 2);
+        extra = -y > L ? y + L : 0; k0 = 1 + (thin - 1) * Math.max(even, smooth(s * 2));
       }
       const c = Math.cos(a), q = Math.sin(a), z = p[i + 2] * k0;
       P[i] = p[i] * k0; P[i + 1] = oy + extra * c - z * q; P[i + 2] = oz + extra * q + z * c;
@@ -92,8 +94,10 @@ export function reach(limb, target, pole, out) {
   const L = limb.length;
   let r = d / L, bend = 0, ang = 0, stretch = 1;
   const { len, ang: an } = CH;
-  // a hair of bend is kept near full reach so the limb never snaps straight
-  if (r >= len[3]) { stretch = r / len[3]; bend = (3 / 40) * MAX_BEND; ang = an[3]; }
+  // Nearly straight, the elbow of a fixed-length arm snaps open or shut for a tiny change of distance. So the last part of the way
+  // is shared: it opens evenly while the limb gives a few percent. A hair of bend always stays.
+  const at = (B) => { const x = Math.min(39.999, (B / MAX_BEND) * 40), i = x | 0, f = x - i; ang = an[i] + (an[i + 1] - an[i]) * f; return len[i] + (len[i + 1] - len[i]) * f; };
+  if (r > SOFT0) { bend = SOFT_BEND + (HAIR - SOFT_BEND) * Math.min(1, (r - SOFT0) / (SOFT1 - SOFT0)); stretch = r / at(bend); }
   else {
     let i = 3; while (i < 39 && len[i + 1] > r) i++;
     if (len[i + 1] > r) { bend = MAX_BEND; ang = an[40]; stretch = r / len[40]; }

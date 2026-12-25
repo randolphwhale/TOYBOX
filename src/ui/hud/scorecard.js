@@ -7,49 +7,19 @@
 //   ui.pop(text, sub, color, sec) big centre callout (STRIKE!, Birdie!, ...)
 //   ui.final(data)               end-of-game card panel (auto hides after 8 s)
 //   ui.hide()                    remove everything (world dispose)
+import { mirror, units } from '../handheld/mirror.js';
 let inst = null;
 const CSS = `
-.w6sc{position:absolute;left:50%;top:12px;transform:translateX(-50%);pointer-events:none;z-index:35;font-family:var(--font,system-ui,sans-serif);color:#1c2033;display:flex;flex-direction:column;align-items:center;gap:6px}
-.w6sc .card{background:#fffdf5;border-radius:14px;box-shadow:0 4px 0 #0004,0 0 0 3px #1c2033;padding:6px 8px 7px;display:flex;align-items:stretch;gap:6px;opacity:0;transform:translateY(-12px);transition:opacity .3s,transform .3s}
-.w6sc .card.on{opacity:1;transform:none}
-.w6sc .ttl{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:900;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--sc,#6b2fd0);border-radius:8px;padding:6px 3px;text-align:center}
-.w6sc .fr{display:flex;flex-direction:column;min-width:38px;border-radius:7px;background:#f1ecdd;overflow:hidden}
-.w6sc .fr.cur{background:#ffe9a8;box-shadow:0 0 0 2px #ffb400 inset}
-.w6sc .fr .n{font-size:9px;font-weight:900;color:#8a8270;text-align:center;padding-top:1px}
-.w6sc .fr .rs{display:flex;justify-content:flex-end;gap:1px;padding:0 2px}
-.w6sc .fr .rs i{font-style:normal;width:13px;height:14px;font-size:11px;font-weight:900;text-align:center;line-height:14px;border:1px solid #c9c0a8;border-radius:3px;background:#fff}
-.w6sc .fr .rs i.x{background:#ffd23f;border-color:#d8a800}.w6sc .fr .rs i.s{background:#8fdcff;border-color:#3fa5d8}
-.w6sc .fr .t{font-weight:900;font-size:14px;text-align:center;min-height:18px}
-.w6sc .tot{display:flex;flex-direction:column;justify-content:center;align-items:center;background:#1c2033;color:#fff;border-radius:8px;padding:2px 10px;min-width:48px}
-.w6sc .tot b{font-size:20px;font-weight:900;line-height:1}.w6sc .tot small{font-size:9px;font-weight:800;opacity:.7;text-transform:uppercase}
-.w6sc .pins{display:grid;grid-template-columns:repeat(7,8px);grid-auto-rows:8px;gap:1px;align-self:center;padding:0 2px}
-.w6sc .pins span{width:8px;height:8px;border-radius:50%;background:#d8d1bf}.w6sc .pins span.up{background:#ff4d6d;box-shadow:0 0 0 1px #fff inset}.w6sc .pins span.gap{visibility:hidden}
-.w6sc table{border-collapse:separate;border-spacing:2px;font-weight:900;font-size:12px}
-.w6sc td,.w6sc th{min-width:22px;height:18px;text-align:center;border-radius:5px;padding:0 3px}
-.w6sc th{font-size:10px;color:#8a8270}.w6sc th.cur{background:#ffb400;color:#fff}
-.w6sc td.par{background:#e3f6dc;color:#2f7a3a;font-size:11px}.w6sc td.st{background:#f1ecdd}
-.w6sc td.ace{background:#ffd23f}.w6sc td.bird{background:#52d06a;color:#fff;border-radius:50%}.w6sc td.ev{background:#8fdcff}.w6sc td.bog{background:#ff9a2e;color:#fff}.w6sc td.dbl{background:#ff4d6d;color:#fff}
-.w6sc td.lbl,.w6sc th.lbl{font-size:9px;color:#8a8270;text-align:right;min-width:30px}
-.w6sc .status{background:#1c2033e6;color:#fff;border-radius:999px;padding:4px 14px;font-weight:900;font-size:13px;opacity:0;transition:opacity .3s;display:flex;gap:10px;align-items:center}
-.w6sc .status.on{opacity:1}.w6sc .status em{font-style:normal;color:#ffd23f}.w6sc .status .dots{display:flex;gap:3px}.w6sc .status .dots i{width:8px;height:8px;border-radius:50%;background:#fff3}.w6sc .status .dots i.on{background:#ffd23f}.w6sc .status .dots i.warn{background:#ff4d6d}
-.w6scpow{position:absolute;left:50%;bottom:16vh;transform:translateX(-50%);width:min(320px,60vw);pointer-events:none;z-index:35;opacity:0;transition:opacity .15s;font-family:var(--font,system-ui,sans-serif)}
-.w6scpow.on{opacity:1}
-.w6scpow .bar{height:16px;border-radius:999px;background:#1c2033cc;box-shadow:0 3px 0 #0005,0 0 0 3px #fff;overflow:hidden}
-.w6scpow .bar i{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,#52d06a,#ffd23f 55%,#ff4d6d)}
-.w6scpow .lbl{color:#fff;text-align:center;font-weight:900;font-size:12px;text-shadow:0 2px 0 #000;margin-top:5px}
-.w6scpop{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);pointer-events:none;z-index:36;text-align:center;color:#fff;opacity:0;font-family:var(--font,system-ui,sans-serif)}
-.w6scpop.on{animation:w6scpop var(--d,1.8s) cubic-bezier(.2,1.4,.4,1) forwards}
-.w6scpop b{display:block;font-weight:900;font-size:clamp(34px,6vw,76px);text-shadow:0 5px 0 #0007,0 0 26px var(--pc,#ffd23f);-webkit-text-stroke:2px #0003}
-.w6scpop i{font-style:normal;display:inline-block;margin-top:6px;font-weight:900;font-size:clamp(13px,1.6vw,19px);background:var(--pc,#ffd23f);color:#1c2033;border-radius:999px;padding:3px 14px;box-shadow:0 3px 0 #0004}
-.w6scpop i:empty{display:none}
-@keyframes w6scpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-6deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(2deg)}22%{transform:translate(-50%,-50%) scale(1) rotate(0)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(.96)}}
-.w6scfin{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%) scale(.8);pointer-events:none;z-index:37;opacity:0;transition:opacity .35s,transform .35s cubic-bezier(.2,1.4,.4,1);font-family:var(--font,system-ui,sans-serif)}
-.w6scfin.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.w6scfin .pan{background:#fffdf5;border-radius:20px;box-shadow:0 8px 0 #0005,0 0 0 4px #1c2033;padding:14px 18px;color:#1c2033;text-align:center}
-.w6scfin h2{margin:0 0 8px;font-size:24px;font-weight:900}.w6scfin .big{font-size:46px;font-weight:900;line-height:1}.w6scfin .sub{font-weight:800;color:#8a8270;margin-top:6px}
-.w6scfin .nb{display:inline-block;margin-top:8px;background:#ffd23f;border-radius:999px;padding:4px 14px;font-weight:900;animation:w6scnb .6s ease-in-out infinite alternate}
-.w6scfin .w6sc{position:static;transform:none;margin:10px auto 0}.w6scfin .w6sc .card{opacity:1;transform:none;box-shadow:none}
-@keyframes w6scnb{to{transform:scale(1.08)}}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.w6scall{position:absolute;inset:0;pointer-events:none;z-index:35;color:#5b3a2b} .w6scall *{box-sizing:border-box}
+.w6sc{position:absolute;left:50%;top:6u;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4u} .w6sc .card{padding:7u 10u 11u;display:flex;align-items:stretch;gap:4u;opacity:0;transition:opacity .3s;--hh:strip violet} .w6sc .card.on{opacity:1} .w6sc .ttl{display:none}
+.w6sc .fr{display:flex;flex-direction:column;align-items:center;min-width:26u;padding:2u 2u 3u;--hh:sunk #f6e6c4 4} .w6sc .fr.cur{--hh:card #ffe8a8 paper 4 | chosen gold 4} .w6sc .fr .n{display:none} .w6sc .fr .rs{display:flex;gap:1u;height:15u} .w6sc .fr .rs i{font-style:normal;min-width:9u;font-size:14u;text-align:center} .w6sc .fr .rs i.x{color:#d1335b;font-weight:800} .w6sc .fr .rs i.s{color:#1f9d90;font-weight:800} .w6sc .fr .t{font-weight:800;font-size:15u;min-height:15u}
+.w6sc .tot{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 6u;min-width:38u} .w6sc .tot b{font-size:23u;font-weight:800} .w6sc .tot small{font-size:12u;color:#8f6d5b} .w6sc .tot small:first-child{display:none} .w6sc .pins{display:grid;grid-template-columns:repeat(7,6u);grid-auto-rows:7u;align-self:center;padding:0 3u} .w6sc .pins span{width:8u;height:8u;--hh:plain #e2c998 4} .w6sc .pins span.up{--hh:plain red 4} .w6sc .pins span.gap{visibility:hidden}
+.w6sc table{border-collapse:separate;border-spacing:2u;font-size:15u} .w6sc td,.w6sc th{min-width:18u;height:18u;text-align:center;padding:0 2u;font-weight:400} .w6sc th{font-size:13u;color:#8f6d5b} .w6sc th.cur{color:#fff;--hh:btn red 4} .w6sc td.par{color:#8f6d5b} .w6sc td.st{--hh:sunk #f6e6c4 4} .w6sc td.ace{font-weight:800;--hh:plain gold 9} .w6sc td.bird{color:#fff;--hh:plain leaf 9} .w6sc td.ev{--hh:plain #bfe6f5 4} .w6sc td.bog{color:#fff;--hh:plain orange 4} .w6sc td.dbl{color:#fff;--hh:plain red 4} .w6sc td.lbl,.w6sc th.lbl{font-size:13u;color:#8f6d5b;text-align:right}
+.w6sc .status{color:#fff;font-size:16u;opacity:0;transition:opacity .3s;display:flex;gap:11u;align-items:center} .w6sc .status *{--hh-text:bare} .w6sc .status.on{opacity:1} .w6sc .status em{font-style:normal;font-weight:800;color:#ffe08a} .w6sc .status .dots{display:flex;gap:2u} .w6sc .status .dots i{width:9u;height:9u;--hh:hollow} .w6sc .status .dots i.on{--hh:badge gold} .w6sc .status .dots i.warn{--hh:badge red}
+.w6scpow{position:absolute;left:50%;bottom:34u;transform:translateX(-50%);width:min(200u,60vw);opacity:0;transition:opacity .15s} .w6scpow.on{opacity:1} .w6scpow .bar{height:16u;--hh:sunk #ecd8ae 8} .w6scpow .bar i{display:block;height:100%;width:100%;transform-origin:left;--hh:plain orange 8} .w6scpow .lbl{color:#fff;text-align:center;font-size:15u;margin-top:5u;white-space:nowrap;--hh-text:bare}
+.w6scpop{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6u;opacity:0;color:#fff} .w6scpop.on{animation:w6scpop var(--d,1.8s) ease-out forwards} .w6scpop b{font-weight:800;font-size:42u;white-space:nowrap;--hh-text:bare} .w6scpop i{font-style:normal;font-size:17u;color:#5b3a2b;padding:5u 14u 9u;--hh:strip var(--pc)} .w6scpop i:empty{display:none} @keyframes w6scpop{0%{opacity:0;transform:translate(-50%,-90%)}12%,82%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-70%)}}
+.w6scfin{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);opacity:0;transition:opacity .35s} .w6scfin.on{opacity:1} .w6scfin .pan{--u:var(--u0);padding:16u 26u 18u;text-align:center;--hh:sheet violet stars 0} .w6scfin h2{margin:0 0 5u;font-size:21u;font-weight:800} .w6scfin .big{font-size:42u;font-weight:800} .w6scfin .sub{font-size:15u;color:#8f6d5b;margin-top:4u} .w6scfin .nb{color:#d1335b;font-size:17u;font-weight:800;margin-top:5u} .w6scfin .w6sc{position:static;transform:none;margin:8u auto 0} .w6scfin .w6sc .card{opacity:1;padding:4u;--hh:none}
 `;
 const NOOP = { render() {}, power() {}, pop() {}, final() {}, hide() {}, get mounted() { return false; } };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -86,16 +56,17 @@ function golfHTML(s, final) {
 function build() {
   const doc = globalThis.document; if (!doc?.createElement) return null;
   const el = (cls, tag = 'div') => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; };
-  if (!doc.getElementById('w6sc-style')) { const st = el('', 'style'); st.id = 'w6sc-style'; st.textContent = CSS; doc.head?.appendChild(st); }
+  if (!doc.getElementById('w6sc-style')) { const st = el('', 'style'); st.id = 'w6sc-style'; st.textContent = units(CSS); doc.head?.appendChild(st); }
   const root = el('w6sc'), card = el('card'), status = el('status'); root.append(card, status);
-  const pow = el('w6scpow'), bar = el('bar'), bi = el('', 'i'), plbl = el('lbl'); bar.append(bi); pow.append(bar, plbl); plbl.textContent = 'Release to putt  -  left / right to aim';
+  const pow = el('w6scpow'), bar = el('bar'), bi = el('', 'i'), plbl = el('lbl'); bar.append(bi); pow.append(bar, plbl); plbl.textContent = 'Release to putt';
   const pop = el('w6scpop'), popB = el('', 'b'), popI = el('', 'i'); pop.append(popB, popI);
   const fin = el('w6scfin');
   let sig = '', statusSig = '', finT = null, powOn = false;
+  const all = el('w6scall'); all.append(root, pow, pop, fin); mirror(all, { hud: true });
   const host = () => doc.getElementById('ui') || doc.body;
-  const mount = () => { const h = host(); if (!h) return; for (const n of [root, pow, pop, fin]) if (n.parentNode !== h) h.appendChild(n); };
+  const mount = () => { const h = host(); if (h && all.parentNode !== h) h.appendChild(all); };
   return {
-    get mounted() { return !!root.parentNode; },
+    get mounted() { return !!all.parentNode; },
     render(s) {
       if (!s) return; mount();
       const html = s.mode === 'bowling' ? bowlHTML(s, false) : golfHTML(s, false);
@@ -122,12 +93,12 @@ function build() {
     },
     final(d) {
       mount(); let inner;
-      if (d.mode === 'bowling') inner = `<h2>${esc(d.title)} - final</h2><div class="big">${d.card.total}</div><div class="sub">${d.best ? 'Best ' + d.best : ''}</div>${d.isBest ? '<div class="nb">NEW BEST!</div>' : ''}<div class="w6sc"><div class="card">${bowlHTML({ ...d.card, title: 'Card', best: 0 }, true)}</div></div>`;
-      else inner = `<h2>${esc(d.title)} - ${d.complete ? 'round complete' : 'round over'}</h2><div class="big">${d.total}</div><div class="sub">${fmtPar(d.total - d.par)} vs par${d.best ? '  -  best ' + d.best : ''}</div>${d.isBest ? '<div class="nb">NEW BEST!</div>' : ''}<div class="w6sc"><div class="card">${golfHTML({ title: 'Card', rows: d.rows, total: d.total, toPar: d.total - d.par }, true)}</div></div>`;
+      if (d.mode === 'bowling') inner = `<h2>${esc(d.title)} - final</h2><div class="big">${d.card.total}</div><div class="sub">${d.best ? 'Best ' + d.best : ''}</div>${d.isBest ? '<div class="nb">New best!</div>' : ''}<div class="w6sc"><div class="card">${bowlHTML({ ...d.card, title: 'Card', best: 0 }, true)}</div></div>`;
+      else inner = `<h2>${esc(d.title)} - ${d.complete ? 'round complete' : 'round over'}</h2><div class="big">${d.total}</div><div class="sub">${fmtPar(d.total - d.par)} vs par${d.best ? '  -  best ' + d.best : ''}</div>${d.isBest ? '<div class="nb">New best!</div>' : ''}<div class="w6sc"><div class="card">${golfHTML({ title: 'Card', rows: d.rows, total: d.total, toPar: d.total - d.par }, true)}</div></div>`;
       fin.innerHTML = `<div class="pan">${inner}</div>`; fin.classList.add('on');
       clearTimeout(finT); finT = setTimeout(() => fin.classList.remove('on'), 8000);
     },
-    hide() { clearTimeout(finT); for (const n of [root, pow, pop, fin]) { n.classList?.remove('on'); n.parentNode?.removeChild(n); } card.classList.remove('on'); sig = ''; statusSig = ''; powOn = false; },
+    hide() { clearTimeout(finT); for (const n of [root, pow, pop, fin]) { n.classList?.remove('on'); } all.parentNode?.removeChild(all); card.classList.remove('on'); sig = ''; statusSig = ''; powOn = false; },
   };
 }
 export function scorecardUI() { if (!inst) inst = build() || NOOP; return inst; }

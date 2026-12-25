@@ -9,6 +9,13 @@ const GIVE = (id) => `await w.ctx.equipment.give('${id}');for(let i=0;i<30;i++)s
 const punch = (n) => ({ ...still('idle', `if(i===2)p.model.punchAnim({n:${n}})`), from: 2, every: 2, count: 13, views: ['side', 'q', 'back', 'top'] });
 export const SCENES = {
   idle: { every: 20, count: 8 },
+  lass_idle: { who: 'lass', from: 60, every: 20, count: 8, views: ['front', 'side', 'back', 'q'] },
+  lass_hair: { who: 'lass', setup: 'p.model.lad.idleT=5', every: 15, count: 11, views: ['front', 'sideR', 'back'] },
+  lass_swish: { who: 'lass', setup: 'p.model.lad.idleT=11', every: 13, count: 11, views: ['front', 'side', 'back'] },
+  lass_wave: { who: 'lass', setup: 'p.model.lad.idleT=17', every: 14, count: 20, views: ['back', 'qb', 'front', [-2, 0.3, -3.6]] },
+  lass_toes: { who: 'lass', setup: 'p.model.lad.idleT=23', every: 12, count: 10, views: ['front', 'side'] },
+  lad_tired: { setup: 'if(w.ctx.game)w.ctx.game.hearts=1;p.hearts=1', from: 40, every: 25, count: 20, views: ['front', 'side', 'q', 'back'] },
+  lass_tired: { who: 'lass', setup: 'if(w.ctx.game)w.ctx.game.hearts=1;p.hearts=1', from: 40, every: 8, count: 10, views: ['front', 'side', 'back'] },
   walk: { keys: [[90, W + ' KeyX']], from: 30, every: 4 },
   run: { keys: [[90, W]], from: 50, every: 2, count: 10 },
   start_stop: { keys: [[25, W], [40, '']], from: 1, every: 5, count: 10 },
@@ -43,6 +50,7 @@ export const SCENES = {
   pole: { level: [P('l', 'climb_pole', [0, 0, 3], [1, 1, 1], { height: 5 })], keys: [[12, W], [8, W + ' ' + J], [200, W]], from: 24, every: 9, count: 14 },
   bars_game: { level: [P('l', 'monkey_bars', [0, 0, 3], [1, 1, 1], { length: 6 }, 90)], setup: CATCH, keys: [[4, J], [30, J], [240, J + ' ' + W]], from: 44, every: 5, count: 10, dist: 1.2, views: ['side', 'chase', 'q'] },
   bars: { level: [P('l', 'monkey_bars', [0, 0, 3], [1, 1, 1], { length: 6 }, 90)], setup: CATCH, keys: [[4, J], [30, J], [240, J + ' ' + W]], from: 8, every: 6, count: 14, views: ['side', 'back', 'q'] },
+  bars_all: { level: [P('l', 'monkey_bars', [0, 0, 3], [1, 1, 1], { length: 6 }, 90)], setup: CATCH, keys: [[4, ''], [60, ''], [70, W], [30, ''], [40, 'KeyA'], [60, 'KeyD'], [20, ''], [3, S], [60, '']], from: 8, every: 14, count: 22, dist: 1.3, eyeY: 0.8, views: ['side', 'back', 'q'] }, // still, along, back and forth, let go
   // up, stop, down, stop, up again: on a pole, a normal tree and a big one, and a ladder
   ...Object.fromEntries([['pole', 'climb_pole', [0, 0, 3], 1, { height: 9 }], ['tree', 'land_tree', [0, 0, 3], 1, { height: 8 }], ['bigtree', 'land_tree', [0, 0, 4], 2.2, {}], ['ladder', 'ladder', [0, 0, 3], 1, { length: 9 }]].map(([n, type, pos, k, props]) => ['updown_' + n, { level: [P('l', type, pos, [k, k, k], props)], keys: [[n.includes('tree') ? 16 : 12, W], [8, W + ' ' + J], [96, W], [20, ''], [70, 'KeyS'], [20, ''], [30, W]], from: 90, every: 5, count: 30, views: ['side', 'back'] }])),
   ...Object.fromEntries([['pole', 'climb_pole', [0, 0, 3], 1, { height: 9 }], ['tree', 'land_tree', [0, 0, 3], 1, { height: 8 }], ['bigtree', 'land_tree', [0, 0, 5], 4, { height: 6 }], ['bigpole', 'climb_pole', [0, 0, 3], 3, { height: 4 }]].map(([n, type, pos, k, props]) => ['around_' + n, { level: [P('l', type, pos, [k, k, k], props)], keys: [[k > 3 ? 24 : n === 'tree' ? 16 : 12, W], [8, W + ' ' + J], [50, W], [14, ''], [50, 'KeyD'], [16, ''], [50, 'KeyA'], [20, '']], from: 82, every: 4, count: 34, views: ['back', 'side', 'top'] }])),
@@ -77,6 +85,9 @@ export const SCENES = {
     ];
   })),
   carry_mount: { level: [P('prop', 'base_crate', [0, 0, 1.2]), P('m', 'travel_trotter', [2.2, 0, 0])], setup: "p.loadout.carry.pickUp(w.entities.find(e=>e.isProp));for(let i=0;i<20;i++)step();const m=w.entities.find(e=>e.isMount);p.mount?.(m);for(let i=0;i<30;i++)step();", keys: [[40, ''], [60, W]], from: 5, every: 15, count: 6, dist: 1.5, views: ['side', 'q', 'back'] },
+  ...Object.fromEntries([['zipline', 'zipline'], ['glider', 'vh_hang_glider'], ['swing', 'swing_rope'], ['trolley', 'vh_spark_trolley'], ['kite', 'dune_glyph_kite'], ['rocket', 'vh_whizzbang'], ['arcade', 'fun_arcade_brick_bopper'], ['paper', 'vh_paper_glider'], ['gull', 'vh_gull_glider'], ['tether', 'vh_tether_kite'], ['dandelion', 'meadow_vh_dandelion_glider'], ['tide', 'tide_gull_glider'], ['dart', 'fold_vh_dart_glider'], ['cloud', 'cloud_thermal_sailplane'], ['travel', 'travel_paper_glider']].flatMap(([n, id]) => [['', "p.loadout.carry.pickUp(w.entities.find(e=>e.isProp));for(let i=0;i<20;i++)step();"], ['_free', '']].map(([x, take]) => ['hang_' + n + x, { level: [P('prop', 'wooden_crate', [0, 0, 1.2]), P('m', id, [3, 4, 0])], setup: take + "const m=w.entities.find(e=>e.part?.id==='m');p.pos.copy(m.pos);p.grounded=false;p.mount(m);", keys: [[60, '']], from: 8, every: 9, count: 5, dist: 1.4, views: ['side', 'front', 'q', 'back'] }]))),
+  carry_steps: { level: [P('prop', 'base_crate', [0, 0, 1.2]), ...[1, 2, 3, 4, 5].map((k) => P('s' + k, 'block', [0, 0, 3 + k], [3, 0.35 * k, 1]))], keys: [[6, ''], [3, 'KeyE'], [30, ''], [70, W]], from: 30, every: 6, count: 12, dist: 1.5, views: ['side', 'q', 'back'] },
+  ...Object.fromEntries([['crate', 'wooden_crate'], ['barrel', 'base_barrel'], ['bomb', 'base_bomb'], ['ball', 'base_beach_ball']].map(([n, id]) => ['carrystairs_' + n, { level: [P('prop', id, [0, 0, 1.2]), P('st', 'stairs', [0, 0, 4]), P('top', 'block', [0, 0, 7], [4, 2, 2])], keys: [[6, ''], [3, 'KeyE'], [30, ''], [80, W], [30, '']], from: 40, every: 6, count: 12, eyeY: 1.6, dist: 1.5, views: ['side', 'q', 'back'] }])),
   carry_small: { level: [P('prop', 'base_crate', [0, 0, 1.1])], setup: "p.scale=0.6;p.model.growScale=0.6;p.loadout.carry.pickUp(w.entities.find(e=>e.isProp))", keys: [[60, W]], from: 20, every: 6, count: 6, dist: 1.4 },
   carry_triple: { level: [P('prop', 'base_beach_ball', [0, 0, 1.1])], keys: [[6, ''], [3, 'KeyE'], [40, W], [14, W + ' ' + J], [22, W], [14, W + ' ' + J], [30, W], [14, W + ' ' + J], [60, W]], from: 124, every: 4, count: 13, views: ['side', 'q'] },
   small: { setup: 'p.scale=0.6;p.model.growScale=0.6', keys: [[60, W], [3, W + ' ' + M], [60, W]], from: 50, every: 3, count: 12 },

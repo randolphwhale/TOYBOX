@@ -28,7 +28,7 @@
 //   early    true: "From the start" can be chosen, because the display has something to show before it is needed
 //   alone    true: one of the basic displays, listed even when nothing in the level calls for it
 
-import { clothesHere } from './wardrobeRecord.js';
+import { clothesFor, whenHere } from './wardrobeRecord.js';
 
 const outfitHas = (l, key, f = () => true) => Object.values(l.settings?.wardrobe?.outfits || {}).some((o) => (o?.[key] || []).some(f)); // an outfit that brings weapons or spells
 const has = (re) => (l) => (l.parts || []).some((p) => re.test(p?.type || ''));
@@ -81,7 +81,7 @@ export const SYSTEMS = [
     now: (c) => !!c.spells && !c.spells.free && (c.spells.deck?.length > 0 || c.spells.mana < c.spells.maxMana - 0.5),
     matters: 'Lad casts, picks a spell, has too little mana, or mana refills', watch: (c) => { const S = c.spells; return S ? [S.deck?.map((d) => d.id + d.level), S.selected, Math.round(S.mana), S.lastCast?.t, S.lastFail?.t].join() : ''; }, hold: (c) => !!c.spells?.armed },
   { id: 'wardrobe', label: 'Wardrobe', icon: 'costume', blurb: 'A shirt and its key: opens the menu where Lad changes clothes. When he may change is set in Lad\u2019s wardrobe', el: ['.hud .hx-wardrobe'], first: 'needed', needs: (c) => !!c.wardrobe?.something(),
-    uses: (l) => (l.settings?.wardrobe && l.settings.wardrobe.when !== 'never' && 'Lad\u2019s wardrobe') || (!!clothesHere(l) && 'clothes to find'), need: (l) => !!clothesHere(l) && 'Lad finds clothes here, and this is how he puts them on',
+    uses: (l) => (l.settings?.wardrobe && l.settings.wardrobe.when !== 'never' && 'Lad\u2019s wardrobe') || (!!clothesFor(l) && 'clothes to find'), need: (l) => !!clothesFor(l) && !['never', 'events'].includes(whenHere(l.settings?.wardrobe, l)) && 'Lad finds clothes here, and this is how he puts them on',
     now: (c) => !!c.wardrobe?.something() && c.wardrobe.when !== 'never', matters: 'Lad gets or changes clothes', watch: (c) => c.wardrobe?.version },
   { id: 'quests', label: 'Townsfolk quests', icon: 'characters', blurb: 'The list of errands from townsfolk', el: ['.hud .hn-quests'], first: 'needed', uses: (l) => has(/^npc_|^quest_/)(l) && 'townsfolk placed',
     free: 'A reminder. Townsfolk repeat what they want', matters: 'an errand starts, moves on or is done' },
@@ -114,7 +114,7 @@ export const SYSTEMS = [
     need: (l, k) => first(l, k, /^ch_(start_gate|time_gate)$/, 'is timed'), now: (c) => !!c.kits?.challenge?.courses?.all?.().some((x) => x.state === 'running'),
     matters: 'the run starts, passes a split or ends, and the last 10 seconds of a limit', hold: (c) => !!c.kits?.challenge?.courses?.all?.().some((x) => x.state === 'running' && +x.cfg?.limit > 0 && x.cfg.limit - x.time <= 10) },
   { id: 'view', label: 'Views', icon: 'camera', kit: 'view', blurb: 'Side-on, top-down and fixed-room cameras' },
-  { id: 'stealth', label: 'Stealth', icon: 'moon', quiet: true, piece: /^sneak_/, blurb: 'Ordinary enemies must see or hear the hero before they attack', uses: (l) => l.settings?.stealth && 'turned on for this level' },
+  { id: 'stealth', label: 'Stealth', icon: 'moon', quiet: true, piece: /^sneak_|^bush_hideout$/, blurb: 'Ordinary enemies must see or hear the hero before they attack', uses: (l) => l.settings?.stealth && 'turned on for this level' },
   { id: 'crafting', label: 'Crafting', icon: 'backpack', piece: /^satchel_/, blurb: 'Materials to gather and a bench to use them at', el: ['.w7sa .strip'], first: 'needed', early: true, needs: (c) => Object.values(c._satchelBag || {}).some((n) => n > 0),
     need: (l, k) => first(l, k, /^satchel_/, 'needs materials counted'), matters: 'Lad gathers or uses a material' },
   { id: 'style', label: 'Style ranks', icon: 'sparkle', piece: /^style_/, blurb: 'Points for varied moves and fights', el: ['.w6sty .top'], first: 'needed',
@@ -141,7 +141,7 @@ export const SYSTEMS = [
     free: 'Pals look after themselves', matters: 'a pal joins, grows or is knocked out' },
   { id: 'garage', label: 'Vehicle details', icon: 'vehicles', quiet: true, piece: /^garage_/, blurb: 'The name, engine and horn of the ride', el: ['.w7ga .ch', '.w7ga .hl'], first: 'needed', uses: (l) => has(/^travel_|^boat$|glider|^kart$/)(l) && 'a ride placed',
     need: (l, k) => first(l, k, /^garage_nitro_tank$/, 'runs out'), matters: 'Lad gets in, or nitro is used or refills', html: true },
-  { id: 'hype', label: 'Hype', icon: 'sparkle', quiet: true, blurb: 'The crowd warming up to the play', el: ['body > div:has(> div > span[data-s])'], first: 'needed', uses: (l) => has(/^champ_/)(l) && 'crowd pieces placed',
+  { id: 'hype', label: 'Hype', icon: 'sparkle', quiet: true, blurb: 'The crowd warming up to the play', el: ['.sm-hype'], first: 'needed', uses: (l) => has(/^champ_/)(l) && 'crowd pieces placed',
     free: 'Only applause', matters: 'the crowd warms up or cools down' },
 ];
 export const SYSTEM = Object.fromEntries(SYSTEMS.map((s) => [s.id, s]));

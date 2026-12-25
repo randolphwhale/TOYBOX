@@ -2,6 +2,7 @@
 // silhouettes with their set number, set completion meter with its three rewards, filters, card detail with Stitch (craft from Lint) and
 // Shred; the Deck builder (8 decks, 20 cards, curve, legality in plain words, Auto-finish, text deck codes); the Packs shelf.
 // openBinder({ctx, store, service, tab:'sets'|'decks'|'packs', set, readOnly, inPlay, onClose}) -> overlay
+import { units } from '../handheld/mirror.js';
 import { overlay } from './overlay.js';
 import { cardEl, E, esc, tipHTML } from './style.js';
 import { K } from './lib.js';
@@ -9,56 +10,20 @@ import { openPackUI } from './packs.js';
 import { openStarterPicker } from './shop.js';
 
 const CSS = `
-.scb{flex:1;display:grid;grid-template-columns:clamp(138px,17vw,190px) minmax(0,1fr) clamp(230px,25vw,270px);min-height:0;min-width:0;container-type:inline-size}
-.scb .side{background:#f6e7d2;border-right:2px dashed #ecd2ae;padding:10px;overflow:auto;display:flex;flex-direction:column;gap:4px}
-.scb .side h4{margin:8px 2px 4px;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#a07a50}
-.scb .setb{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:6px;border:0;border-radius:12px;padding:5px 8px;background:#fff;box-shadow:0 2px 0 #e2c8a4;font:900 12px var(--font,system-ui);color:#4a3a2a;text-align:left}
-.scb .setb i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:12px;background:var(--sc)}
-.scb .setb small{font-size:11px;color:#8a7a6a}
-.scb .setb .bar{grid-column:1/-1;height:4px;border-radius:2px;background:#eee;overflow:hidden}.scb .setb .bar b{display:block;height:100%;background:var(--sc)}
-.scb .setb.on{outline:3px solid #7a4bd8;background:#fff6ff}
-.scb .setb.done{background:linear-gradient(90deg,#fff,#fff4c8)}
-.scb .flt{display:flex;flex-wrap:wrap;gap:4px}
-.scb .flt button{border:0;border-radius:999px;padding:3px 9px;font:900 11px var(--font,system-ui);background:#fff;color:#7a5a3a;box-shadow:0 2px 0 #e2c8a4}
-.scb .flt button.on{background:#7a4bd8;color:#fff;box-shadow:0 2px 0 #4a2a98}
-.scb .side>*,.scb .det>*{flex-shrink:0;max-width:100%}
-.scb .mid{min-width:0;display:flex;flex-direction:column;min-height:0;padding:10px 12px;gap:8px;background:linear-gradient(#fdf3e3,#f6e4c8)}
-.scb .meter{display:flex;align-items:center;gap:10px;font:900 13px var(--font,system-ui);color:#5a4a3a}
-.scb .meter .track{position:relative;flex:1;height:14px;border-radius:7px;background:#e9d6b8;box-shadow:inset 0 2px 0 #0001}
-.scb .meter .track b{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,var(--sc),color-mix(in srgb,var(--sc) 60%,#fff))}
-.scb .meter .track u{position:absolute;top:-5px;width:4px;height:24px;border-radius:2px;background:#8a6a4a;text-decoration:none}
-.scb .meter .track u.got{background:#52d06a}
-.scb .meter .track u span{position:absolute;top:24px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;color:#8a6a4a}
-.scb .spread{flex:1;display:grid;overflow:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));grid-auto-rows:max-content;gap:16px;min-height:0;padding-top:8px}
-.scb .page{background:#fffaf2;border-radius:14px;box-shadow:0 3px 0 #e2c8a4,inset 0 0 0 2px #f0dcc0;padding:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));grid-auto-rows:max-content;gap:8px;place-items:center}
-.scb .pocket{border:0;background:#f3e6d2;border-radius:10px;padding:3px;box-shadow:inset 0 2px 4px #0001;display:grid;place-items:center;width:100%;height:100%;min-height:0}
-.scb .pocket .scc{--cw:min(96px,100%)}
-.scb .pocket .ghost{width:92px;height:128px;border-radius:9px;border:2px dashed #d8c0a0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#b09070;font:900 12px var(--font,system-ui);gap:4px;text-align:center}
-.scb .nav{display:flex;align-items:center;justify-content:center;gap:12px;font:900 13px var(--font,system-ui);color:#7a5a3a}
-.scb .det{background:#fffaf0;border-left:2px dashed #ecd2ae;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px;align-items:center}
-.scb .det .info{width:100%;font:700 12.5px/1.4 var(--font,system-ui);color:#4a3a2a}
-.scb .det .info b{color:#5a2a98}
-.scb .det .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.scb .det .kw{width:100%;font:700 12px/1.35 var(--font,system-ui);background:#f3ecff;border-radius:10px;padding:6px 8px;color:#3a2a5a}
-.scb .det .kw b{color:#5a2a98}
-.scb .grid{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));grid-auto-rows:min-content;gap:8px;overflow:auto;padding:3px 3px 8px;align-content:start}
-.scb .grid .scc{--cw:96px}
-.scb .grid button{border:0;background:none;padding:0;position:relative}
-.scb .deckl{flex-shrink:0;width:100%;display:flex;flex-direction:column;gap:3px;overflow:auto;max-height:300px}
-.scb .deckl button{display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:center;border:0;border-radius:9px;padding:3px 7px;background:#fff;box-shadow:0 2px 0 #eadcc6;font:800 12px var(--font,system-ui);color:#3a2a1a;text-align:left}
-.scb .deckl button i{font-style:normal;width:22px;height:22px;border-radius:6px;background:#ffc61a;display:grid;place-items:center;font-weight:900}
-.scb .curve{display:flex;align-items:flex-end;gap:3px;height:54px;width:100%;padding:0 4px}
-.scb .curve div{flex:1;background:#7a4bd8;border-radius:4px 4px 0 0;position:relative;min-height:2px}
-.scb .curve div span{position:absolute;bottom:-15px;left:0;right:0;text-align:center;font:900 10px var(--font,system-ui);color:#8a7a6a}
-.scb .why{width:100%;font:800 12px/1.35 var(--font,system-ui);color:#c0392b}
-.scb .why.ok{color:#2f9a45}
-.scb .decks{display:flex;flex-direction:column;gap:4px}
-.scb .decks button{text-align:left}
-.scb input.code{width:100%;box-sizing:border-box;border:2px solid #e2c8a4;border-radius:10px;padding:6px 8px;font:800 12px var(--font,system-ui)}
-@container (max-width:950px){.scb .mid,.scb .side,.scb .det{padding:6px}.scb .meter{flex-wrap:wrap;gap:5px}.scb .meter .track{min-width:85px}.scb .nav{gap:4px;flex-wrap:wrap}.scb .setb{padding:5px 3px;gap:3px;font-size:11px}}
-.scb .note{font:800 12px/1.4 var(--font,system-ui);color:#8a7a6a}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.scb{flex:1;display:grid;grid-template-columns:128u minmax(0,1fr) 138u;gap:9u;min-height:0;min-width:0;padding-top:7u} .scx.tight .scb{grid-template-columns:100u minmax(0,1fr) 128u}
+.scb .side{overflow:auto;display:flex;flex-direction:column;gap:3u;padding:1u 12u 2u 1u} .scb .side h4{margin:5u 2u 2u;font-size:14u;font-weight:400;color:#8f6d5b} .scb .side>*,.scb .det>*{flex-shrink:0;max-width:100%}
+.scb .setb{display:grid;grid-template-columns:18u 1fr auto;align-items:center;gap:4u;padding:3u 6u 6u 4u !important;font-size:14u;text-align:left;--hh:card #fffaf0 paper 6} .scb .setb span{line-height:1;min-width:0} .scb .setb i{width:18u;height:18u;display:grid;place-items:center;font-style:normal;font-size:11u;color:#fff;--hh:badge var(--sc,gold);--hh-text:rim var(--sc)} .scb .setb small{display:none} .scb .setb .bar{display:none} .scb .setb.on{--hh:card #ffe8a8 paper 6} .scb .setb.done small{color:#2c7a2a} .scb .setb.tb-navfocus{--hh:card #ffe8a8 paper 6 | chosen gold 6}
+.scb .flt{display:flex;flex-wrap:wrap;gap:3u} .scb .flt button{padding:2u 7u 5u;font-size:13u;--hh:btn #f3dfb6 6} .scb .flt button.on{color:#fff;--hh:btn pink 6} .scb .flt button.tb-navfocus{--hh:btn #f3dfb6 6 | chosen gold 6} .scb .flt button.on.tb-navfocus{--hh:btn pink 6 | chosen gold 6}
+.scb .mid{min-width:0;display:flex;flex-direction:column;min-height:0;gap:5u} .scb .meter{display:flex;align-items:center;gap:7u;font-size:15u;white-space:nowrap} .scb .meter .track{position:relative;flex:1;height:10u;--hh:sunk #ecd8ae 5} .scb .meter .track b{position:absolute;left:0;top:0;bottom:0;min-width:9u;--hh:plain var(--sc) 5} .scb .meter .track u{position:absolute;top:-2u;width:4u;height:14u;--hh:plain #a48a78 2} .scb .meter .track u.got{--hh:plain leaf 2} .scb .meter .track u span{display:none}
+.scb .spread{flex:1;display:grid;overflow:auto;grid-template-columns:1fr;gap:5u;min-height:0;padding:3u 13u 3u 3u} .scb .page{display:grid;grid-template-columns:repeat(auto-fill,minmax(52u,1fr));grid-auto-rows:max-content;gap:5u;place-items:center} .scb .pocket{display:grid;place-items:center;padding:3u !important;--hh:sunk #f6e6c4 6} .scb .pocket .ghost{width:48u;height:67u;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3u;color:#b79a80;font-size:13u;text-align:center} .scb .pocket .ghost span{font-size:13u !important} .scb .pocket.tb-navfocus{--hh:sunk #f6e6c4 6 | chosen gold 6}
+.scb .nav{display:flex;align-items:center;justify-content:center;gap:10u;font-size:14u;color:#8f6d5b} .scb .det{overflow:auto;display:flex;flex-direction:column;gap:5u;align-items:center;padding:2u 12u 2u 2u} .scb .det .info{width:100%;font-size:13u;line-height:1.08;color:#8f6d5b} .scb .det .info b{color:#5b3a2b;font-weight:400} .scb .det .row{display:flex;gap:4u;flex-wrap:wrap;justify-content:center} .scb .det .kw{width:100%;font-size:13u;line-height:1.05;padding:5u 7u 8u;--hh:card #ffe3ee paper 6} .scb .det .kw b{color:#8a3fb8;font-weight:400}
+.scb .grid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(52u,1fr));grid-auto-rows:min-content;gap:6u;overflow:auto;padding:4u 14u 5u 4u;align-content:start;justify-items:center} .scb .grid button{position:relative} .scb .grid button>span{position:absolute;left:3u !important;right:3u;bottom:auto !important;top:24u;font-size:12u !important;text-align:center;color:#fff;background:none !important;padding:2u 0 4u !important;--hh:btn pink 5}
+.scb .deckl{flex-shrink:0;width:100%;display:flex;flex-direction:column;gap:2u} .scb .deckl button{display:grid;grid-template-columns:18u 1fr auto;gap:4u;align-items:center;padding:2u 6u 4u 3u !important;font-size:13u;text-align:left;--hh:card #fffaf0 paper 5} .scb .deckl button span{white-space:nowrap;overflow:hidden} .scb .deckl button i{font-style:normal;width:17u;height:17u;display:grid;place-items:center;font-size:12u;--hh:badge gold} .scb .deckl button.tb-navfocus{--hh:card #ffe8a8 paper 5 | chosen gold 5}
+.scb .curve{display:flex;align-items:flex-end;gap:2u;height:34u;width:100%;padding:0 3u;margin-bottom:13u} .scb .curve div{flex:1;position:relative;min-height:2u;--hh:plain pink 2} .scb .curve div span{position:absolute;bottom:-14u;left:0;right:0;text-align:center;font-size:12u;color:#8f6d5b}
+.scb .why{width:100%;font-size:13u;line-height:1.05;color:#c4283f} .scb .why.ok{color:#2c7a2a} .scb .decks{display:flex;flex-direction:column;gap:3u} .scb input.code{width:100%;border:0;padding:4u 6u;height:23u;font-size:14u} .scb .note{font-size:14u;line-height:1.1;color:#8f6d5b}
 `;
-function ensureCss() { if (document.getElementById('scb-css')) return; const s = document.createElement('style'); s.id = 'scb-css'; s.textContent = CSS; document.head.appendChild(s); }
+function ensureCss() { if (document.getElementById('scb-css')) return; const s = document.createElement('style'); s.id = 'scb-css'; s.textContent = units(CSS); document.head.appendChild(s); }
 const TYPE_F = [['all', 'All'], ['toy', 'Toys'], ['trick', 'Tricks'], ['gadget', 'Gadgets'], ['scene', 'Scenes']];
 const OWN_F = [['all', 'All'], ['own', 'Owned'], ['miss', 'Missing'], ['foil', 'Foil'], ['craft', 'Can stitch']];
 
@@ -134,7 +99,7 @@ export function openBinder(o = {}) {
     const s = K.SET[set]; const pr = store.setProgress(set); const th = K.SET_THRESHOLDS(set); const got = store.data.rewards[set] || {};
     mid.innerHTML = '';
     const meter = E('div', 'meter'); meter.style.setProperty('--sc', s.color);
-    meter.innerHTML = `<span>${esc(s.glyph)} ${esc(s.label)}</span><span class="track"><b style="width:${(pr.got / pr.total) * 100}%"></b>${th.map((t, i) => `<u class="${got[K.SET_REWARDS[i].at] ? 'got' : ''}" style="left:calc(${(t / pr.total) * 100}% - 2px)" title="${esc(K.SET_REWARDS[i].label + ': ' + K.SET_REWARDS[i].text)}"><span>${t}: ${esc(K.SET_REWARDS[i].label)}</span></u>`).join('')}</span><span>${pr.got}/${pr.total}${pr.foil ? ` &middot; ${pr.foil} foil` : ''}</span>`;
+    meter.innerHTML = `<span>${esc(s.glyph)} ${esc(s.label)}</span><span class="track"><b style="width:${(pr.got / pr.total) * 100}%"></b>${th.map((t, i) => `<u class="${got[K.SET_REWARDS[i].at] ? 'got' : ''}" style="left:calc(${(t / pr.total) * 100}% - var(--u) * 2)" title="${esc(K.SET_REWARDS[i].label + ': ' + K.SET_REWARDS[i].text)}"><span>${t}: ${esc(K.SET_REWARDS[i].label)}</span></u>`).join('')}</span><span>${pr.got}/${pr.total}${pr.foil ? ` &middot; ${pr.foil} foil` : ''}</span>`;
     mid.appendChild(meter);
     const list = filtered(); const np = pages(); page = Math.min(page, np - 1);
     const spread = E('div', 'spread'); mid.appendChild(spread);
@@ -145,7 +110,7 @@ export function openBinder(o = {}) {
         pk.dataset.cid = c.id;
         const own = store.countAll(c.id);
         if (own > 0 || store.seen(c.id)) pk.appendChild(cardEl(c, { size: 96, foil: store.foils(c.id) > 0, count: own > 1 ? own : null, dim: own === 0, noFlavour: true }));
-        else { const g = E('div', 'ghost'); g.innerHTML = `<span style="font-size:20px">${esc(s.glyph)}</span><span>${c.n}/${c.of}</span><span style="font-size:10px">${esc(K.RARITY[c.rarity].label)}</span>`; pk.appendChild(g); }
+        else { const g = E('div', 'ghost'); g.innerHTML = `<span class="gl">${esc(s.glyph)}</span><span>${c.n}</span>`; pk.appendChild(g); }
         pk.onclick = () => { focusId = c.id; renderDetail(); };
         pk.onfocus = () => { focusId = c.id; renderDetail(); };
         pageEl.appendChild(pk);
@@ -195,7 +160,7 @@ export function openBinder(o = {}) {
     for (const c of pool.slice(dPage * per, dPage * per + per)) {
       const inDeck = d.cards.filter((x) => x === c.id).length; const lim = Math.min(K.RARITY[c.rarity].limit, store.countAll(c.id));
       const b = E('button'); b.dataset.cid = c.id; const el = cardEl(c, { size: 96, count: store.countAll(c.id), noFlavour: true }); if (inDeck >= lim) el.classList.add('cant'); b.appendChild(el);
-      if (inDeck) { const tag = E('span', null, `${inDeck} in deck`); tag.style.cssText = 'position:absolute;left:4px;bottom:4px;z-index:4;background:#7a4bd8;color:#fff;border-radius:999px;padding:0 7px;font:900 11px var(--font,system-ui)'; b.appendChild(tag); }
+      if (inDeck) { const tag = E('span', null, `${inDeck} in deck`); b.appendChild(tag); }
       b.onclick = () => { if (d.cards.length >= K.DECK_SIZE + 10) return; if (inDeck >= lim) { snd('hurt', 1.5); return; } d.cards.push(c.id); saveDraft(); snd('ui', 1.4); render(); ov.refocus(mid.querySelector(`[data-cid="${c.id}"]`)); };
       grid.appendChild(b);
     }
