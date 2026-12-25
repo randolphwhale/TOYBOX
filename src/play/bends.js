@@ -78,6 +78,23 @@ function strip(kind,size,r,path,half,{drift=0,lean=0,closed=false,foot=false,cut
   hold,holds:hold?p=>(inside(p,v),Math.hypot(v.x,v.y-size[1]/2)<hold&&Math.abs(p.z)<size[2]/2):null};
 }
 
+// How much deeper the earth is drawn than the grass (gfx/bentLand.js), and on which face of ordinary land there is no grass at all
+// (1 the upper or outer one, -1 the other). `covered` land is grass all over.
+export const turfOf=(shape,props)=>props?.sides==='covered'?0:clamp(shape.r*.16,.05,.16),grassFace=shape=>shape.kind==='tunnel'?-1:1;
+// The earth that lies deeper: {side: the face without grass, 0 when both have it, in: how much deeper}. It does so round the edge as well,
+// between the lips of the grass, and that is where he stands there: on what is drawn.
+export const bareFace=(shape,props)=>shape.strip&&turfOf(shape,props)?{side:props?.planet?0:-grassFace(shape),in:turfOf(shape,props)}:null;
+// How deep at a spot of the surface. c: 1 on the upper face, 0 at the rim, -1 on the lower face. A lip ends .62 round the edge, more or less.
+export function earthAt(bare,c){
+ const a=Math.acos(clamp(bare.side?-c*bare.side:Math.abs(c),-1,1)),t=clamp((a-.45)/.4,0,1);return bare.in*t*t*(3-2*t);
+}
+// The same for the pull of one that is a planet, which carries him on its surface
+export function lipped(shape,props){
+ const bare=bareFace(shape,props),up=new V(),d=new V();
+ if(bare)shape.rad=(v,c)=>{const l=d.copy(v).sub(c).length();return l<1e-9?shape.r:shape.r-earthAt(bare,d.dot(shape.strip.up(up))/l)};
+ return shape;
+}
+
 // size: the piece's real size in metres. planet false: an arch stands on feet cut flat
 export function bentShape(kind,size,planet=true){
  const [w,h,d]=size;

@@ -427,7 +427,8 @@ export class Gravity{
   if(orbit&&old?.orbit&&f===old.field&&(f._surface?.shape||isPlanetoid(f.part.type))&&player&&(e.mounted?e.mounted.isMount&&air:!e.grounded&&e.state!=='launched')&&speedOf(e)?.isVector3){
    speedOf(e).applyQuaternion(old.inv).applyQuaternion(q);
   }
-  if(f!==e._gravityField){
+  const taken=f!==e._gravityField; // another pull has him now
+  if(taken){
    const seam=f?._surface?.shell&&e._gravityField?._surface?.shell===f._surface.shell;
    e._gravityField=f;
    if(!seam&&e===this.w.player&&f&&props(f).entered)this.w.signals.pulse(props(f).entered);
@@ -439,7 +440,11 @@ export class Gravity{
   const captured=planet&&e===this.w.player&&(!keepFeet||spawn)&&flip>.35;
   const changed=flip>.01&&(!planet||captured)&&!e.isProjectile;
   const stood=e.grounded;
-  if(e===this.w.player&&!keepFeet&&!spawn){
+  const rolled=e===this.w.player?this.lane()?.rolled?.():null;
+  if(rolled&&(flip>.35||taken)&&!keepFeet&&!spawn){ // on a 2D path he rolls over in the picture, and goes on facing the way he was going
+   const yaw=this.turn.tumble(rolled,up.clone().applyQuaternion(q),e.yaw,Math.cos(e.yaw-rolled.path)>=0);
+   if(e.model)e.model.prevYaw+=yaw-e.yaw;e.yaw=yaw;
+  }else if(e===this.w.player&&!keepFeet&&!spawn){
    // Over a crease the view follows along with him. Until it has caught up, looking on the old way would turn him back into it
    if(this.along&&this.visual.angleTo(q)<.9)this.along=false;
    const by=flip>(this.along?.35:.01)?this.lookOn(q,old?.q||id):0;
@@ -1055,11 +1060,19 @@ export class Gravity{
   for(const m of [o,p.model.shadow])if(m){m.position.applyQuaternion(f.q);m.quaternion.premultiply(f.q)}
   this.lean(p,dt);
  }
+ // Seconds until he comes down, as he is falling now (1 = not soon)
+ landing(p,dt){
+  if(p.grounded||p.mounted)return p.grounded?0:1;
+  const u=up.clone().applyQuaternion(p.gravityFrame?.q||id),v=-p.vel.dot(u),was=this.turn.fell;this.turn.fell=v;
+  const g=this.groundAt(p.gravityFrame||{q:id},p.pos,12,{ignore:p});if(!g)return 1;
+  const far=Math.max(0,p.pos.dot(u)-g.y),a=Number.isFinite(was)&&dt>0?Math.min(80,Math.max(15,(v-was)/dt)):40;
+  return Math.min(1,(Math.sqrt(Math.max(0,v*v+2*a*far))-v)/a);
+ }
  // The drawn body eases out of its old pose, about its middle
  lean(p,dt){
   const t=this.turn;if(!t.active)return;
   if(p.dead)return t.clear();
-  t.step(dt);if(!t.active)return;
+  t.step(dt,t.sight&&this.landing(p,dt));if(!t.active)return;
   const o=p.model.root,c=this.leanRide(p)||middle(p,p.gravityFrame?.q);
   o.position.sub(c).applyQuaternion(t.off).add(c);o.quaternion.premultiply(t.off);this.oriented=true;
  }

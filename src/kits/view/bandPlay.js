@@ -32,7 +32,16 @@ export function createBandPlay(V, ctx) {
     const x = _u.dot(_t), y = _u.y; let to = Math.hypot(x, y) < 0.2 ? old : Math.atan2(x, y); // pulled straight at or away from the lens: as he was
     to += TURN * Math.round((old - to) / TURN); if (Math.abs(to) < 1e-6) to = 0;
     const was = about(a, old, new THREE.Quaternion()); if (!e.pathSpot) on.tilt = to;
+    if (e === ctx.player && Math.abs(to - old) > 0.1) flipped = to - old;
     return { q: to ? about(a, to, new THREE.Quaternion()) : new THREE.Quaternion(), was };
+  };
+  // Gravity has turned under him at once: what BodyTurn.tumble needs to draw it as one roll in the picture. `sight` is the line it turns about,
+  // `by` how far he has turned, `lens` the way that faces the camera, `about` whether he also has to turn round to go on the same way.
+  let flipped = 0, leapt = false;
+  B.rolled = () => {
+    const by = flipped, h = B.hold; flipped = 0; if (!by || !h) return null; leapt = true;
+    const a = h.path.band.heading(h.s), look = yaw ?? a;
+    return { by, sight: new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), lens: Math.atan2(-Math.cos(look), Math.sin(look)), path: a, about: Math.cos(by) < -0.35 };
   };
   const tilted = () => !!B.hold && !!ctx.player?.gravityFrame && (Math.abs(Math.sin(B.hold.tilt || 0)) > 0.02 || Math.cos(B.hold.tilt || 0) < 0 || !!ctx.player.gravityFrame.orbit);
   // how fast he goes to the right of the picture
@@ -234,14 +243,38 @@ export function createBandPlay(V, ctx) {
   // Where the path bends round the camera it cannot stand its full distance back without running into the path on the other side, so
   // it comes closer and widens the lens by the same measure: Lad stays the same size on the screen.
   // With gravity turned (`free` goes to 1) there is no level ground to frame by: it looks at a point beside and above him, in his own directions.
-  let free = 0; const off = { x: 0, y: 0 };
+  // The pull turns at once, and his feet with it, so it follows his middle, and everything that would jump is eased by springs: where it
+  // looks from there (`off`), how far it trails him as he falls and lands (`lag`), and what is left of the picture before (`slip`).
+  let free = 0, lastTilt = 0, wasX = null, wasY = 0; const off = { x: 0, y: 0 }, offV = { x: 0, y: 0 }, lag = { x: 0, y: 0 }, lagV = { x: 0, y: 0 }, slip = { x: 0, y: 0 }, slipV = { x: 0, y: 0 }, mid0 = { s: 0, y: 0 }, went = { x: 0, y: 0 };
+  // critically damped: from a to b in about `time` seconds, with no jolt at either end
+  const spring = (at, v, key, to, time, dt) => {
+    const w = 2 / time, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), d = at[key] - to, k = (v[key] + w * d) * dt;
+    v[key] = (v[key] - w * k) * e; at[key] = to + (d + k) * e;
+  };
+  const still = (...all) => { for (const v of all) v.x = v.y = 0; };
   B.pose = (cam, focusY, height, snap, dt, k, pos, look) => {
-    const { path, s, tilt = 0 } = B.hold, band = path.band, p = ctx.player, turned = tilted(), lead = cam.la * Math.cos(tilt);
-    const ox = lead + height * Math.sin(tilt), oy = -cam.la * Math.sin(tilt) + height * Math.cos(tilt);
-    if (snap) { free = turned ? 1 : 0; off.x = ox; off.y = oy; }
-    else { free = clamp(free + (turned ? dt : -dt) / 0.6, 0, 1); off.x = damp(off.x, ox, 0.22, dt); off.y = damp(off.y, oy, 0.22, dt); }
-    const f = free * free * (3 - 2 * free), at = s + lead + (off.x - lead) * f, mid = s + (at - s) * 0.6;
-    focusY += (p.pos.y + off.y - focusY) * f;
+    const { path, tilt = 0 } = B.hold, band = path.band, p = ctx.player, s = band.nearest(p.pos.x, p.pos.z, B.hold.s, 4).s, turned = tilted(), half = (p.height || 1.6) / 2, sn = Math.sin(tilt), cs = Math.cos(tilt);
+    const ms = s + sn * half, my = p.pos.y + cs * half, by = tilt - lastTilt, jump = !snap && (leapt ? Math.abs(by) > 0.1 : Math.abs(by) > 0.35) && Math.abs(Math.abs(by) - TURN) > 0.35; lastTilt = tilt; leapt = false;
+    // turned right over, his right is the picture's left: what he was looking ahead at stays where it is
+    if (jump && Math.cos(by) < -0.35) { cam.la = -cam.la; cam.laDir = -cam.laDir; }
+    const lead = cam.la * cs, ox = lead + (height - half) * sn, oy = -cam.la * sn + (height - half) * cs;
+    if (snap || (!free && !turned)) { free = turned ? 1 : 0; off.x = ox; off.y = oy; still(offV, lag, lagV); if (snap) still(slip, slipV); }
+    else {
+      // until he has landed the right way up again it goes on following him, not the ground he left
+      free = clamp(free + (turned || !p.grounded ? dt : -dt) / 0.6, 0, 1); spring(off, offV, 'x', ox, 0.34, dt); spring(off, offV, 'y', oy, 0.34, dt);
+      // it trails only what he does along his own up: falling, jumping, landing
+      const ds = band.delta(mid0.s, ms), dy = my - mid0.y, up = ds * sn + dy * cs; if (Math.hypot(ds, dy) > JUMPED) still(lag, lagV); else { lag.x -= up * sn; lag.y -= up * cs; }
+      spring(lag, lagV, 'x', 0, 0.2, dt); spring(lag, lagV, 'y', 0, 0.2, dt);
+    }
+    mid0.s = ms; mid0.y = my;
+    const f = free * free * (3 - 2 * free); let at = s + lead + (ms + off.x + lag.x - s - lead) * f; const high0 = my + off.y + lag.y; focusY += (high0 - focusY) * f;
+    if (!snap && wasX != null) {
+      if (jump) { slip.x = band.delta(at, wasX) + went.x * dt; slip.y = wasY + went.y * dt - focusY; } // on as it was going
+      spring(slip, slipV, 'x', 0, 0.3, dt); spring(slip, slipV, 'y', 0, 0.3, dt); if (Math.hypot(slip.x, slip.y) < 1e-4) still(slip, slipV); if (Math.hypot(slip.x, slip.y) > 12) still(slip, slipV);
+    }
+    at += slip.x; focusY += slip.y; if (!(dt > 0)) /* paused */; else if (wasX != null && !snap) { went.x = band.delta(wasX, at) / dt; went.y = (focusY - wasY) / dt; } else still(went);
+    wasX = at; wasY = focusY; if (free === 1) { cam.focusY = focusY; cam.groundY = p.pos.y; }
+    const mid = s + (at - s) * 0.6;
     const goal = band.mean(mid, EASE);
     if (snap || yaw == null) yaw = goal;
     else {
@@ -270,6 +303,6 @@ export function createBandPlay(V, ctx) {
     sunk = clamp(sunk + (wide ? -dt : dt) / 0.35, 0, 1); return y - DEEP * sunk * sunk;
   };
   B.forget = (path) => { if (B.hold?.path === path) B.hold = null; };
-  B.state = { get: () => [known, yaw, dist, fov, last.toArray(), free], set: (v) => { [known, yaw, dist, fov] = v; last.fromArray(v[4]); free = v[5]; } };
+  B.state = { get: () => [known, yaw, dist, fov, last.toArray(), free, lastTilt, wasX, wasY, [off, offV, lag, lagV, slip, slipV, mid0, went].map((v) => ({ ...v }))], set: (v) => { [known, yaw, dist, fov] = v; last.fromArray(v[4]); free = v[5]; lastTilt = v[6]; wasX = v[7]; wasY = v[8]; [off, offV, lag, lagV, slip, slipV, mid0, went].forEach((o, i) => Object.assign(o, v[9][i])); flipped = 0; } };
   return B;
 }
