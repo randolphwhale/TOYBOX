@@ -1,4 +1,4 @@
-import { Model, M, THREE, V3, extrude, lathe, panel, paint, picture, css, rng, turnUV, shiftUV } from '../worldkit.js';
+import { Model, M, THREE, V3, extrude, lathe, paint, picture, css, rng, turnUV, shiftUV } from '../worldkit.js';
 import { crisp, solid } from './_gates_craft.js';
 import { portal, ripple, SIZE } from './_gates_portal.js';
 // A plain wooden front door that stands by itself: two posts, a lintel, a yellow board on top, a step and a painted door.
@@ -14,10 +14,6 @@ const BANDS = [[20, 9, 1, 0], [45, 3, 2.6, 0], [70, 12, 4.1, 0], [95, 4, 5.3, 1]
 const woodTex = () => paint('r3linkwood', 128, 256, [0.9, 1.8], (g, w, h) => {
   g.fillStyle = WOOD; g.fillRect(0, 0, w, h); const at = (x, y, s) => x + 2.6 * Math.sin(y / h * Math.PI * 2 + s);
   for (const [x, k0, s, lit] of BANDS) { const k = k0; g.fillStyle = css(lit ? '#ffd493' : '#9c5420', 0.13); g.beginPath(); for (let y = 0; y <= h; y += 8) g.lineTo(at(x, y, s) - k, y); for (let y = h; y >= 0; y -= 8) g.lineTo(at(x, y, s) + k, y); g.fill(); }
-});
-const signTex = (c) => picture('r3linksign' + c, 128, 64, (g, w, h) => {
-  g.fillStyle = css(c); g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.beginPath();
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 7.5 : 28; g.lineTo(w / 2 + Math.sin(a) * r, h / 2 - Math.cos(a) * r); } g.fill();
 });
 // a sawn beam: four corners (front view, counter-clockwise) and a depth, with one narrow cut on every edge
 const beam = (pts, d, b = 0.028) => crisp(extrude(pts, d, { bevel: b, bseg: 1, round: b * 1.4, steps: 1 }));
@@ -55,10 +51,6 @@ function build({ state = 'closed', color = RED, link = SKY } = {}) {
   for (const s of [-1, 1]) { const o = s > 0 ? [[IN, STEP - 0.04], [OUT + 0.07, STEP - 0.04], [OUT, TOP + 0.04], [IN, TOP + 0.04]] : [[-OUT - 0.07, STEP - 0.04], [-IN, STEP - 0.04], [-IN, TOP + 0.04], [-OUT, TOP + 0.04]]; m.add(shiftUV(beam(o, DEEP), s * 0.2, s * 0.35), wood); }
   m.add(turnUV(beam(box(-1.48, TOP, 1.48, HEAD + 0.03), DEEP + 0.12)), wood);
   m.add(flat(beam(box(-1.66, HEAD, 1.66, CAP), DEEP + 0.34), YELLOW), wood);
-  // the sign goes through the lintel and shows on both sides; the node `emblem` holds its two pictures
-  const mid = (TOP + HEAD) / 2, face = DEEP / 2 + 0.105, E = m.node('emblem');
-  m.add(flat(beam(box(-0.42, mid - 0.2, 0.42, mid + 0.2), face * 2, 0.014), link), wood, { ao: false });
-  for (const f of [1, -1]) m.add(panel(0.812, 0.372), M(0xffffff, { tex: signTex(link), kind: 'glow' }), { in: E, p: [0, mid, f * (face + 0.004)], r: [0, f > 0 ? 0 : Math.PI, 0], ao: false, shadow: false });
   const d = m.node('door', [HX, FOOT, HZ], m.root, [0, open ? OPEN : 0, 0]);
   m.add(dye(leafGeo(), 0.25), gloss, { in: d, ao: false });
   for (const f of [0, 1]) { const k = lathe([[0.05, -0.01], [0.05, 0.05], [0.09, 0.07], [0.117, 0.108], [0.12, 0.155], [0.1, 0.2], [0.06, 0.23], [0, 0.24]], { seg: 14, fillet: 0, cos: 0.4 }); k.rotateX(Math.PI / 2); m.add(dye(k, 0.75), gloss, { in: d, p: [LEAF.w - 0.135, 1.34, f ? -LEAF.t : 0], r: [0, f ? Math.PI : 0, 0], ao: false }); }
@@ -80,7 +72,7 @@ export default {
     ripple(g, t); const d = g.getObjectByName('door'); if (d) d.rotation.y = OPEN + 0.03 * Math.sin(t * 0.9);
   },
   variants: [{ label: 'Closed', opts: {} }, { label: 'Open', opts: { state: 'open' } }, { label: 'Blue, closed', opts: { color: 0x3f74d6 } }, { label: 'Blue, open', opts: { color: 0x3f74d6, state: 'open' } }],
-  palette: [{ key: 'door', label: 'Door', design: '#d9503f' }, { key: 'link', label: 'Sign and way through', design: '#6a6be0' }],
+  palette: [{ key: 'door', label: 'Door', design: '#d9503f' }, { key: 'link', label: 'Way through', design: '#6a6be0' }],
   hitbox: ({ state } = {}) => {
     const open = state === 'open', c = Math.cos(OPEN), n = Math.sin(OPEN), L = LEAF.w / 2, k = -LEAF.t / 2;
     return [
@@ -90,6 +82,6 @@ export default {
       { type: 'box', size: [LEAF.w, LEAF.h, LEAF.t], pos: open ? [HX + c * L + n * k, FOOT, HZ - n * L + c * k] : [HX + L, FOOT, HZ + k], rot: [0, open ? OPEN : 0, 0], note: open ? 'open door' : 'shut door' },
     ];
   },
-  blurb: 'A wooden front door that stands on its own and leads to another level. Two posts, a lintel with a yellow board on top, and a painted door with two big panels.',
-  notes: 'A plain front door standing by itself on a wooden step. The sign on the lintel, front and back, is where the game shows the level it leads to. When it is linked the door stands open and the way through shows, from both sides, as doorways inside doorways.',
+  blurb: 'The same wooden front door, without the blue and white sign.',
+  notes: 'A plain front door standing by itself on a wooden step. It carries no sign. When it is linked the door stands open and the way through shows, from both sides, as doorways inside doorways.',
 };
