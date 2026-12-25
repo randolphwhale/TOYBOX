@@ -43,7 +43,8 @@ import { inForce, levelList, openGame } from './SystemsDisplays.js';
 import { areaSection, ownership, scopedSelect } from './scope.js';
 import { skySection } from './SkySettings.js';
 import { musicSection } from './MusicRoom.js';
-import { COIN_BONUS, coinBonus } from '../core/coinBonus.js';
+import { coinBonus } from '../core/coinBonus.js';
+import { coinBonusControls } from './coinBonusControls.js';
 import { deathZoneRow } from './tools/deathZoneTool.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
 
@@ -161,7 +162,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   out.push(...worldSections(ui, ed, st, own));
   // ---- Goals (objectives)
   out.push(objectivesSection(ui, ed, st));
-  out.push(own('coinBonus', coinSection(ui, set, st, powerupList?.() || [])));
+  out.push(own('coinBonus', coinSection(set, st, powerupList?.() || [])));
   // ---- the one list of game systems and on-screen displays (SystemsDisplays.js)
   out.push(own('systems', sec('Systems & displays', levelList(ui, ed))));
   // ---- W4K: groups registered by kits (src/editor/levelSettingsRegistry.js)
@@ -174,17 +175,9 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   Object.keys(frc).length ? h('div', { class: 'tb-frstats' }, FRANCHISES.filter((f) => frc[f.id]).map((f) => h('button', { class: 'tb-frstat', style: { '--fr': hex(f.color) }, 'data-tip': f.label, 'data-sub': `${frc[f.id]} parts • click to select them`, onclick: () => ed.selectFranchise?.(f.id) }, h('i', {}, glyph(f)), h('b', {}, String(frc[f.id]))))) : null));
   return out;
 }
-// what so many coins give him. The usual (a heart every 100) is stored as nothing
-function coinSection(ui, set, st, powers) {
-  const b = coinBonus(st), id = b.give.startsWith('power:') ? b.give.slice(6) : '';
-  const put = (patch, label) => { const n = { ...b, ...patch }; if (n.give !== 'channel') delete n.channel; set({ coinBonus: n.every === COIN_BONUS.every && n.give === COIN_BONUS.give ? undefined : n }, label); };
-  const opt = (v, l) => h('option', { value: v, selected: b.give === v }, l);
-  const what = h('select', { class: 'tb-select', 'data-coin-bonus': '', onchange: (e) => put({ give: e.target.value }, 'Coin bonus') }, opt('heart', 'A heart'), opt('key', 'A key'), opt('channel', 'Turn on a channel'), opt('none', 'Nothing'),
-    h('optgroup', { label: 'A powerup' }, powers.map((p) => opt('power:' + p.id, p.label)), id && !powers.some((p) => p.id === id) ? opt(b.give, id) : null));
-  const note = { heart: `Every ${b.every} coins heal one heart, or add one more when all are full (up to six).`, none: 'Coins are only money here.', channel: `Every ${b.every} coins turn channel ${b.channel} on for a moment. A rule or a piece that listens to it can then do anything.` }[b.give] || `Lad gets this every ${b.every} coins.`;
-  return sec('Coins', row('Bonus', what), b.give === 'none' ? null : row('Every', ui.controlNum({ min: 1, max: 9999, soft: [1, 300], hard: [1, 9999], step: 1 }, b.every, (v) => put({ every: Math.max(1, Math.round(v)) }, 'Coin bonus'))),
-    b.give === 'channel' ? row('Channel', h('select', { class: 'tb-select', onchange: (e) => put({ channel: e.target.value }, 'Coin bonus') }, CHANNELS.map((c) => h('option', { value: c, selected: b.channel === c }, 'Channel ' + c)))) : null,
-    h('p', { class: 'tb-row-note' }, note), b.give === 'none' ? null : h('p', { class: 'tb-row-note' }, 'It goes by coins picked up in the level, so spending them never sets Lad back.'));
+function coinSection(set, st, powers) {
+  const c = coinBonusControls(coinBonus(st), (coins, label) => set({ coinBonus: coins }, label), powers);
+  return sec('Coins', row('Bonus', c.what), c.every && row('Every', [c.every, h('small', {}, 'coins')]), c.channel && row('Channel', c.channel), h('p', { class: 'tb-row-note' }, c.note));
 }
 function gravityNote(g) { return g < 0.45 ? 'Floaty: big moon jumps' : g < 0.8 ? 'Low gravity (space levels use ×0.6)' : g > 1.25 ? 'Heavy: short, snappy jumps' : g > 1.02 ? 'A little heavier than normal' : 'Normal gravity'; }
 

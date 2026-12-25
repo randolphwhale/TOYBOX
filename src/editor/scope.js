@@ -24,13 +24,18 @@ export function storable(level, patch) {
   for (const k in out) if ((out[k] === undefined || out[k] === '') && k !== 'systems' && k !== 'wardrobe' && k !== 'species' && (area || GAME_SETTINGS.includes(k)) && below[k] != null && below[k] !== '') out[k] = null;
   return out;
 }
+// a setting with the line that says whose it is, and the way back
+const under = (node, own, changed, back, base, key = own) => h('div', { class: 'ls-own', 'data-own': own }, node, h('div', { style: { display: 'flex', justifyContent: 'flex-end', margin: '1px 0 5px' } }, changed
+  ? h('button', { class: 'tb-act', style: { height: '22px', padding: '0 8px', fontSize: '11px' }, 'data-back': key, onclick: back }, `Back to the ${base}\u2019s setting`)
+  : h('small', { style: { font: '700 11px var(--font)', color: 'var(--ink3)' } }, 'Same as ' + base)));
 export function ownership(ed, level) {
-  if (!followsLevel(level)) return (keys, node) => node;
+  if (!followsLevel(level)) return (keys, node) => { // a level under a game that sets this for all its levels
+    if (!GAME_SETTINGS.includes(keys) || beneath(level)[keys] == null) return node;
+    return under(node, keys, setHere(level, keys), () => clearHere(ed, [keys], nameOf(keys) + ': same as game'), 'game');
+  };
   return (keys, node) => {
     const mine = [].concat(keys).filter((k) => setHere(level, k));
-    return h('div', { class: 'ls-own', 'data-own': [].concat(keys).join(' ') }, node, h('div', { style: { display: 'flex', justifyContent: 'flex-end', margin: '1px 0 5px' } }, mine.length
-      ? h('button', { class: 'tb-act', style: { height: '22px', padding: '0 8px', fontSize: '11px' }, 'data-back': mine[0], onclick: () => clearHere(ed, mine, nameOf(mine[0]) + ': same as level') }, 'Back to the level\u2019s setting')
-      : h('small', { style: { font: '700 11px var(--font)', color: 'var(--ink3)' } }, 'Same as level')));
+    return under(node, [].concat(keys).join(' '), !!mine.length, () => clearHere(ed, mine, nameOf(mine[0]) + ': same as level'), 'level', mine[0]);
   };
 }
 // the first section while an area other than the main one is open

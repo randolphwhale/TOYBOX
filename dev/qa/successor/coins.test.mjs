@@ -7,6 +7,7 @@ import { mkWorld, P, flat, registry } from '../../A/movement.lib.mjs';
 await registry.ensureAll?.();
 const { prepareJourney } = await import('../../../src/game/Journey.js'), { createDisplays } = await import('../../../src/play/displays.js'), { describeAction } = await import('../../../src/logic/vocab.js');
 const { balance } = await import('../../../src/game/Balance.js'), { resolveStock } = await import('../../../src/systems/shop.js'), { neededIn } = await import('../../../src/game/systems.js'), { storable } = await import('../../../src/editor/scope.js');
+const { validateGame, makeGame } = await import('../../../src/game/GameProject.js'), { giveGame, settle } = await import('../../../src/game/forPlay.js'), { coinBonus } = await import('../../../src/core/coinBonus.js');
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 let n = 0; const ok = (name) => { n++; console.log('ok ' + name); };
 const play = (parts = [], settings = {}, ext) => { const s = mkWorld([...flat(), ...parts], undefined, undefined, { settings, ext }); s.settle(5); s.g = s.w.game; s.toasts = []; s.w.ctx.events.on('toast', (t) => s.toasts.push(t)); return s; };
@@ -31,6 +32,8 @@ const one = (s, type) => s.w.entities.find((e) => e.part?.type === type);
   s = b({ every: 5, give: 'channel', channel: 'C' }); let on = 0; const set = s.w.ctx.signals.pulse; s.w.ctx.signals.pulse = function (c, ...a) { if (c === 'C') on++; return set.call(this, c, ...a); }; const at = s.w.ctx.signals.set; s.w.ctx.signals.set = function (c, v, ...a) { if (c === 'C' && v) on++; return at.call(this, c, v, ...a); }; s.g.addCoins(5); assert(on > 0, 'the channel'); assert.deepEqual(s.errs, []);
   s = b({ every: 0 }); s.g.addCoins(100); assert.equal(s.g.hearts, 2, 'nonsense falls back to 100');
   const l = { settings: { inherit: 'level' }, ext: { atlas: { current: 'b', rooms: [{ id: 'main', level: { settings: { coinBonus: { every: 5, give: 'key' } } } }, { id: 'b' }] } } }; assert.equal(storable(l, { coinBonus: undefined }).coinBonus, null, 'an area can go back to the usual');
+  const game = validateGame({ ...makeGame({ title: 'G', levels: { a: { version: 1, name: 'a', settings: {}, parts: [] } } }), options: { coinBonus: { every: 20, give: 'key', x: 1 } } }).game; assert.deepEqual(game.options.coinBonus, { every: 20, give: 'key' });
+  const under = (settings) => coinBonus(settle(giveGame({ settings, ext: {}, parts: [] }, game)).settings); assert.deepEqual([under({}).give, under({ coinBonus: { every: 7, give: 'none' } }).give], ['key', 'none'], 'the level wins over the game'); assert.deepEqual([under({ coinBonus: null }).give, under({ coinBonus: null }).every], ['heart', 100], 'and can go back to the usual');
 } ok('how many coins, and what they give');
 
 { // ---- levels and saves from when shops took sparks

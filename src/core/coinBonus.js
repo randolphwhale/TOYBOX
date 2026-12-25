@@ -1,4 +1,5 @@
-// The coin bonus: what Lad gets each time he has picked up another so many coins. The maker sets both in Level Settings (Coins).
+// The coin bonus: what Lad gets each time he has picked up another so many coins. The maker sets both in Level Settings (Coins), for
+// the whole game in the Title Designer (game.options.coinBonus), and as an exception in a level or area (game/forPlay.js).
 //   settings.coinBonus = { every: 1..9999, give: 'heart' | 'none' | 'key' | 'power:<id>' | 'channel', channel?: 'A' }
 // Absent = a heart every 100, as it always was. 'heart' heals one heart, or adds one more when all are full (up to six).
 export const COIN_BONUS = { every: 100, give: 'heart' };
