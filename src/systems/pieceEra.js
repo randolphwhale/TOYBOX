@@ -9,7 +9,7 @@
 //   keep(part): the legacy piece anyway      drop: props the remake does not have
 //   word: the id is an ordinary word too, so only rules that bring in a piece are changed, not every text that says it
 //   gear: the weapon's own id, as starting gear, chests and rules name it: { from, to }
-export const PIECES_VERSION = 8;
+export const PIECES_VERSION = 9;
 const oldKind = (p) => ['pine', 'palm'].includes(p.props?.variant);
 const sized = (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {}));
 export const SPLITS = [
@@ -26,6 +26,7 @@ export const SPLITS = [
   { v: 7, from: 'home_noticeboard', to: 'village_noticeboard', look: ['roof', 'timber', 'board'] },
   { v: 8, from: 'pu_boots', to: 'pu_zoom_boots', look: ['boot', 'trim', 'sole'] },
   { v: 8, from: 'pu_cape', to: 'pu_gilded_cape', look: ['cloth', 'gold', 'clasp'] },
+  { v: 9, from: 'spikes', to: 'spike_trap', look: ['body', 'warning', 'spikes'], word: true },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;

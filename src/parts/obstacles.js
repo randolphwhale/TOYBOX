@@ -10,6 +10,8 @@ import {
   glow, setMat, gear, gearUpright, lamp, rivets, stripes, arrowMesh, chanColor, spawnPart, capsuleHitsPlayer, segSegDist,
 } from './mech_util.js';
 import { line, dashed, arc, arrowHead, ghost, unscaled, track, channelLinks } from './mech_gizmo.js';
+import { gameMaterial } from '../gfx/modelMaterial.js';
+import spikeModel, { poseSpikes, spikeScale, spikesAcross, PLATE } from '../successor/models/pieces/spike_trap.js';
 import moreHazards from './mech_hazards.js';
 
 // Creation (e.g. the first sixteen wind streaks) also runs outside a world
@@ -73,6 +75,43 @@ const spikes = {
   buildMesh: spikesMesh,
   colliders: () => [box(2, 0.3, 2), box(1.9, 0.55, 1.9, [0, 0.3, 0], { solid:false, sensor:true, hazard: 'spike' })],
   create: (part, ctx) => new SpikesEnt(part, ctx),
+};
+
+// The remade Spike Trap. Its width and depth stretch the plate, which then has more spikes of the same size; its height is how large the
+// whole thing is, spikes included (def.repeats: terrain/index.js clampScale, and the size rows in editor/PropsPanel.js).
+// The model is built in units of one spike's size and scaled back to metres.
+function trapSize(part) {
+  const s = [0, 1, 2].map((i) => Math.abs(+part?.scale?.[i]) || 1), k = spikeScale(s);
+  return { s, k, w: 2 * s[0] / k, d: 2 * s[2] / k };
+}
+function spikeTrapMesh(part, kit) {
+  const g = kit.group(), { s, k, w, d } = trapSize(part), trap = spikeModel.build({ size: [w, spikeModel.size[1], d], $look: part?.props?.$look });
+  trap.traverse((m) => { if (m.isMesh) m.material = gameMaterial(m.material); });
+  trap.name = 'trap'; trap.scale.set(k / s[0], k / s[1], k / s[2]); g.add(trap); return g;
+}
+const FALL = 0.3, STRIKE = 0.08; // seconds
+class SpikeTrapEnt extends SpikesEnt {
+  constructor(part, ctx) { super(part, ctx); this.trap = this.object3D.getObjectByName('trap'); }
+  step() {
+    const c = this.timed ? cycle(this, this.onT, this.offT, this.phase) : { on: true, k: 1 };
+    if (c.on !== this.was) { this.was = c.on; this.setColEnabled(1, c.on); if (c.on && this.player && this.player.pos.distanceTo(this.pos) < 14) this.sfx('shoot', { pitch: 1.6, volume: 0.4 }); }
+    if (!this.trap || !this.timed) return;
+    if (c.on) { const t = c.k * this.onT, r = t - STRIKE; return poseSpikes(this.trap, r < 0 ? t / STRIKE : 1 + Math.exp(-r * 9) * Math.sin(r * 32) * 0.15); }
+    // down, then half a second of rattling and a short crouch before they strike again
+    const t = c.k * this.offT, left = this.offT - t, fall = Math.min(FALL, this.offT * 0.6), f = Math.min(1, t / fall);
+    poseSpikes(this.trap, left < 0.07 ? -0.06 * Math.min(1, (0.07 - left) / 0.04) : 1 - f * f, f === 1 && left < 0.5 && left > 0.07 ? Math.min(1, (0.5 - left) / 0.12) : 0, timeOf(this));
+  }
+}
+const whenTimed = (props) => Object.fromEntries(Object.entries(props).map(([k, q]) => [k, { ...q, showIf: (part) => part.props?.mode === 'timed' }]));
+const spikeTrap = {
+  id: 'spike_trap', category: 'obstacles', label: 'Spike Trap', description: 'Ouch! Wider ones have more spikes, bigger ones have larger spikes. They can pop in and out on a timer',
+  size: spikeModel.size, scaleMode: 'xyz', repeats: { what: 'spikes', count: (part) => { const { w, d } = trapSize(part); return spikesAcross(w, d); } },
+  sizeFor: (part) => { const { s, k } = trapSize(part); return [2, spikeModel.size[1] * k / s[1], 2]; },
+  palette: spikeModel.palette,
+  props: { mode: { type: 'select', label: 'Mode', options: [{ value: 'static', label: 'Always up' }, { value: 'timed', label: 'Up and down' }], default: 'static' }, ...whenTimed(timedProps(2, 2)) },
+  buildMesh: spikeTrapMesh,
+  colliders: (part) => { const { s, k } = trapSize(part), y = k / s[1], in2 = 2 * PLATE.hurt * k; return [box(2, PLATE.top * y, 2), box(2 - in2 / s[0], PLATE.high * y, 2 - in2 / s[2], [0, PLATE.top * y, 0], { solid: false, sensor: true, hazard: 'spike' })]; },
+  create: (part, ctx) => new SpikeTrapEnt(part, ctx),
 };
 
 // =====================================================================================
@@ -710,4 +749,4 @@ const elecFloor = {
   create: (part, ctx) => new ElecFloor(part, ctx),
 };
 
-export default [spikes, lava, rollingLog, swingHammer, pendulumAxe, fireBar, saw, thwomper, flameJet, laserGate, icicles, launcher, windZone, elecFloor, logDef, cannonballDef, ...moreHazards];
+export default [spikes, spikeTrap, lava, rollingLog, swingHammer, pendulumAxe, fireBar, saw, thwomper, flameJet, laserGate, icicles, launcher, windZone, elecFloor, logDef, cannonballDef, ...moreHazards];

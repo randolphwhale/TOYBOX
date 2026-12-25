@@ -138,5 +138,13 @@
  "_gilded_cape_worn": {
   "date": "2026-12-24",
   "words": "(approved in the gallery without words)"
+ },
+ "spikes": {
+  "date": "2026-12-24",
+  "words": "yes. By the way, this is a piece I will want game-makers to be able to resize in width and depth such that the spikes stay the same size and there are more of them (but I will also want them to be able to just plain make it bigger such that the spikes get larger)"
+ },
+ "spike_trap": {
+  "date": "2026-12-24",
+  "words": "yes. By the way, this is a piece I will want game-makers to be able to resize in width and depth such that the spikes stay the same size and there are more of them (but I will also want them to be able to just plain make it bigger such that the spikes get larger)"
  }
 }

@@ -63,6 +63,10 @@
   "shows": "colour boot, colour trim, colour sole, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; black keeps the shape readable, the inside of the shaft and the lining stay darker than the outside."
  },
+ "spike_trap": {
+  "shows": "colour body, colour warning, colour spikes, size xyz",
+  "found": "Looks fine at every size, stretched and in black, white and clashing colours: stripes, holes and spikes stay whole and the underside is closed"
+ },
  "spring_pad": {
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."
