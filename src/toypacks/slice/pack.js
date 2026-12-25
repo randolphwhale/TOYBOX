@@ -19,7 +19,7 @@ export default {
     'spell_shield_bubble', 'mana_crystal', 'elem_brazier', 'elem_oil_puddle', 'mod_bouncer', 'fusion_primer', 'style_hoop',
     'sneak_lantern_guard', 'bush_hideout', 'sneak_alarm_bell', 'boat', 'hang_glider', 'garage_paint_lime', 'stable_apple',
     'dogfight_raider', 'dogfight_slalom_gate', 'race_ring', 'kt_straight', 'kt_curve_30', 'kt_bank_45', 'kt_ramp_up',
-    'finish_line', 'kart_item_box', 'bt_starter', 'bt_healer', 'bt_world_pet', 'pal_treat_meadow', 'card_pack', 'card_duelist',
+    'race_finish', 'kart_item_box', 'bt_starter', 'bt_healer', 'bt_world_pet', 'pal_treat_meadow', 'card_pack', 'card_duelist',
     'home_bug_spot', 'home_fishing_spot', 'rpg_stat_shrine', 'rpg_companion_recruit', 'mv_ability_shrine', 'mv_map_station',
     'mv_save_station', 'ch_split_gate', 'ch_record_board', 'sport_hoop', 'match_goal_red', 'match_goal_blue', 'fun_bowling_lane',
     'fun_bowling_pin', 'fun_bowling_ball', 'volley_net', 'volley_pingpong_ball', 'ath_sprint_lane', 'fun_arcade_hop_lane',

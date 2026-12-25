@@ -204,5 +204,29 @@
  "spike_trap": {
   "date": "2026-12-24",
   "words": "yes. By the way, this is a piece I will want game-makers to be able to resize in width and depth such that the spikes stay the same size and there are more of them (but I will also want them to be able to just plain make it bigger such that the spikes get larger)"
+ },
+ "finish_line": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "race_finish": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "ch_goal_flag": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "ch_goal_pole": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "md_goal_zone": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "md_finish_zone": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
  }
 }

@@ -23,6 +23,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A remake's new id belongs to the same system as the legacy piece (home, stealth and so on). Code that finds pieces by the first word of their id does not know the new one. Use the piece in play, not only look at it. *(ours)* [check: systems, by eye]
 - [ ] An option only legacy looks need gets `legacy: true` on its prop, and shows only with the legacy library on. *(ours)* [by eye]
 - [ ] If it replaces a legacy piece, list everything the old one could do, and keep all of it unless w said to drop it. [by eye]
+- [ ] When a new piece replaces an old one entirely, hide the old one (`hidden: true`, and out of the slice list), keep its code so that old levels play, and add it to `retired.test.mjs`. A remake that sits beside its legacy piece hides nothing. *(ours)* [check: retired]
 
 ## 2. Look
 
@@ -70,6 +71,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A different **style** (meadow, desert, ice...) is a genuinely different material, not a recolour. Styles apply to all kinds of pieces, not only terrain, and a style does not need a gimmick mechanic. *(planned beyond meadow)* [by eye]
 - [ ] Fire has two approved baselines in the Remodel gallery: **Comet** (3: flat nested colours with round billows) and **Molten lantern, light** (7: soft surging sheets with a white-hot heart). Every fire, new or remade, may vary freely in look and effects, as long as it stays between those two. *(w: "Our design language for fires will be 3 and 7"; "they simply must stay within the convex hull of the baselines")* [by eye]
 - [ ] A fire's style lives in the flame itself, not in a thing attached to it. The flame is modelled and stays on a handheld budget, at most about 3,000 triangles a fire, and about 900 for a small or repeated one. *(ours, from w's notes on the options: "really modeled instead of drawn", "you've attached like a *thing* to each")* [by eye]
+- [ ] A model with a material of its own (its own shader) is looked at in the game: one that clashes with the game's shader is not drawn there, though the gallery shows it. The combos sheets show it. *(ours)* [by eye]
+- [ ] Whatever ends a level or a race wears black and white checks. *(w; approved on the Finish Line, Goal Pole and Finish Zone)* [by eye]
 
 ## 3. Colours and the Appearance menu
 
@@ -133,6 +136,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Land, terrain, decoration and the like keep a free size slider. [check: sizes]
 - [ ] The hero is called **Lad** in text, code and file names. Late branches: merge successor, then run `node dev/qa/successor/heroName.mjs --fix`. [check: heroName]
 - [ ] Words in the editor about the hero go through `heroWords(level)`, so they say Lass and she when Lass is chosen. *(ours)* [check: hero_words]
+- [ ] A piece made of repeated parts can offer both ways of resizing: `def.repeats` makes wider and deeper add parts, and Size enlarges everything. *(w asked for this on the Spike Trap)* [check: spikeTrap]
 
 ## 7. Settings
 
@@ -209,6 +213,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Shaders never multiply the running time by a value that can change. Add the movement up frame by frame. *(ours)* [by eye]
 - [ ] Code the title screen uses does not import from the meadow, editor or play chunks; `dev/qa/w3_chunks.mjs` checks it. *(ours)* [check: w3_chunks]
 - [ ] Sound goes through `sfx` or the music engine, never its own AudioContext. Code that keeps audio nodes listens to `onRenew`. *(ours)* [check: audio]
+- [ ] A sign over a piece shows only where its key works: the sign and the key ask the same function. For rides that is `rideInReach()`. *(ours)* [check: rideSign]
 
 ## 9. Moves, attacks and animation
 
@@ -255,7 +260,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 Not rules yet. The first comes from the settings report, which w has not ruled on in detail. The others are w's ideas whose designs are not approved yet. Follow them where it costs nothing, and do not present them to w as decided.
 
 - [ ] One idea has one display. [by eye]
-- [ ] Checkpoints and endings share one visual language: black and white checks on whatever ends a level or race, red and white checks on checkpoints. *(w asked for this, with a "maybe" about the red. The designs wait for w.)* [by eye]
+- [ ] Checkpoints wear red and white checks, in the same family as the endings (section 2). *(w asked for this, with a "maybe" about the red. The designs wait for w.)* [by eye]
 
 ## 13. Finishing
 

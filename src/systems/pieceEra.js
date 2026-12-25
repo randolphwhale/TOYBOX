@@ -33,6 +33,9 @@ export const SPLITS = [
   { v: 9, from: 'gear_base_grappling_hook', to: 'gear_grappling_hook', look: ['body', 'band', 'grip', 'steel'], gear: { from: 'base_grappling_hook', to: 'grappling_hook' } },
   { v: 9, from: 'gear_gallery_pump', to: 'gear_boardwalk_shotgun', look: ['body', 'trim', 'cream', 'sight'], gear: { from: 'gallery_pump', to: 'boardwalk_shotgun' } },
   { v: 10, from: 'spikes', to: 'spike_trap', look: ['body', 'warning', 'spikes'], word: true },
+  { v: 10, from: 'finish_line', to: 'race_finish', look: ['dark', 'light', 'ball', 'foot'], word: true }, // also the name of a sound
+  { v: 10, from: 'ch_goal_flag', to: 'ch_goal_pole', look: ['dark', 'light', 'ball', 'foot'] },
+  { v: 10, from: 'md_goal_zone', to: 'md_finish_zone', look: ['dark', 'light', 'ball', 'foot'], drop: ['label', 'color'] },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;
