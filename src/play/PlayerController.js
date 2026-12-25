@@ -63,7 +63,7 @@ import { crushPlayer } from '../systems/hazards.js';
 import { T0, STRIKES, CHARGE, derive } from './player/tuning.js';
 import { rockBack } from '../systems/brawl.js';
 import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, runBoostOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
-import { RUN_AIR, PUNCH_KEEP, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
+import { RUN_AIR, PUNCH_KEEP, PUNCH_AIR, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
 import { MovesMixin } from './player/moves.js';
 import { FightMixin } from './player/fight.js';
 import { planOver, advanceOver, followRim } from './player/climbOver.js';
@@ -281,7 +281,7 @@ export class PlayerController {
     }
     this.prevState = this.state; this.state = s; this.stateTime = 0;
     if (this.punch && !PUNCH_KEEP.has(s) && s !== this.punch.from) this._endPunch();
-    if (this.strike && s !== this.strike.def.state) this._endStrike(); if (s !== 'windup') this._charge = null;
+    if (this.strike && s !== this.strike.def.state) this._endStrike(); if (this._charge && s !== 'windup') { if (this._charge.t < CHARGE.min && PUNCH_AIR.has(s)) this._punchWait = this._t.punchBuffer; this._charge = null; } // he jumped before it was more than a press: a jump kick
     if (!RUN_AIR.has(s)) { this.sprinting = this._runFade = false; this._airCap = 0; }
     this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1; if (s !== 'fall' && s !== 'glide' && s !== 'wallslide' || this.grounded) this._airPunched = false;
     this.model?.onState?.(s, this.prevState);
@@ -695,6 +695,7 @@ export class PlayerController {
     if (this.loadout) { try { this.loadout.step(dt, input); } catch (e) { if (!this._loErr) { this._loErr = true; console.error('[loadout]', e); } } }
 
     this._heldA = !!input.attack?.held && !this.attackSpent && !input.oldScheme && !!input.spin; this._heldS = !!input.spin?.held;
+    if (!this._heldA) this._unspent = false; else if (input.attack.pressed) this._unspent = true; // a press that has not become a blow yet
     if (this._recover > 0 || this._next || this.strike?.def.rest) input = this._recoverView(dt, input);
     if (this.attackSpent) input = this._spentView(input); // that press put something down: no punch as well
 
@@ -1027,8 +1028,9 @@ export class PlayerController {
     if (this.strike) { this._strikeStep(dt, input, w, t); return; }
     if (st === 'windup') { // a held button (fight.js _chargeTick): he can turn, with the fist he can walk as well
       if (this.bufferT > 0 && this._tryJumpGround(input, t, w)) return;
-      this._accelH(dt, w, this._charge?.kind === 'bigpunch' && w.mag > 0 ? CHARGE.walk : 0, t.tiptoeAccel, t.groundDecel, t.groundGrip, t.tiptoeAccel);
-      if (w.mag > 0) this._faceToward(w.x, w.z, t.turnRate * dt); this._edgeGuard(dt, t, false); return;
+      const C = this._charge, fresh = C?.kind === 'bigpunch' && C.t < 0.14; // a tap at a run does not slow him
+      this._accelH(dt, w, C?.kind === 'bigpunch' && w.mag > 0 ? fresh ? Math.max(CHARGE.walk, this.hSpeed) : CHARGE.walk : 0, t.tiptoeAccel, t.groundDecel, t.groundGrip, t.tiptoeAccel);
+      if (w.mag > 0) this._faceToward(w.x, w.z, t.turnRate * dt); if (!fresh) this._edgeGuard(dt, t, false); return;
     }
     if (st === 'spin' && this._spinGroundStep(dt, input, w, t)) return;
 

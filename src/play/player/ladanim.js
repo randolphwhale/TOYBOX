@@ -667,9 +667,9 @@ export class LadAnim {
     }
     // the fist held out beside him goes round and round like a crank, faster and bigger
     if (sp > 0.4) this.run(sp, dt); else { this.stand(0.2, 0.15, -0.14, { yaw: 0.25, tag: 'fight' }); T.bodyY = -0.06 * on; }
-    this.crank = (s < 0.03 ? 0 : this.crank || 0) + dt * (11 + 13 * k); const a = this.crank, r = 0.27 * on;
+    this.crank = (s < 0.03 ? 0 : this.crank || 0) + dt * (11 + 13 * k); const a = this.crank, r = 0.27 * smooth((s - 0.06) / 0.2);
     T.torsoY = (0.3 + 0.08 * Math.sin(a)) * g * on; T.torsoZ = (-0.1 + 0.05 * Math.cos(a)) * g * on; T.headY = -T.torsoY * 0.9; T.bodyY += 0.025 * Math.sin(a) * on; T.mouth = 0.15 + 0.25 * k;
-    this.hand(0, 0.72 + shake, 0.86 + Math.sin(a) * r, 0.12 + Math.cos(a) * r, { tag: 'crank', fast: true, k: on, dir: _a.set(g * 0.75, Math.sin(a) * 0.35, 0.45 + Math.cos(a) * 0.3), palm: _b.set(0, -1, 0), pole: _pole.set(-0.2, -0.9, -0.5) });
+    this.hand(0, lerp(0.42, 0.72, smooth((s - 0.06) / 0.2)) + shake, 0.84 + Math.sin(a) * r, lerp(-0.02, 0.12, smooth((s - 0.06) / 0.2)) + Math.cos(a) * r, { tag: 'crank', fast: true, k: on, dir: _a.set(g * 0.75, Math.sin(a) * 0.35, 0.45 + Math.cos(a) * 0.3), palm: _b.set(0, -1, 0), pole: _pole.set(-0.2, -0.9, -0.5) });
     this.hand(1, 0.16, 0.86, 0.36, { tag: 'guard', k: on * 0.9, dir: _a.set(-0.2, 0.9, 0.4), palm: _b.set(-1, 0, 0) });
   }
 

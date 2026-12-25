@@ -195,14 +195,14 @@ const hard = (hp) => ({ hp });
   const both = (first, second, gap) => { const S = stage([W(0, 1.2, hard(30))]); S.mouse(first); if (gap) S.run(gap); S.mouse(second); S.run(5); S.mouse(first, false); S.mouse(second, false); S.run(60); return S.moves; };
   for (const g of [1, 3, 5, 7]) { const m = both(A, Q, g); ok(m.includes('spinPunch') && !m.includes('spin'), `attack, then spin ${g} frames later: spin punch`, m.join()); }
   for (const g of [1, 3, 5, 12]) ok(both(Q, A, g).includes('spinPunch'), `spin, then attack ${g} frames later: spin punch`);
-  const late = both(A, Q, 14); ok(late.join() === 'punch,spin', 'attack, then spin much later: a punch and one spin', late.join());
+  const late = both(A, Q, 14); ok(late.join() === 'spinPunch', 'attack still down, then spin: a spin punch', late.join());
 }
 { // charge attacks: a button kept down after its blow, then let go
   const hold = (S, keys, frames) => { for (const k of keys) typeof k === 'string' ? S.key(k) : S.mouse(k); S.run(frames); for (const k of keys) typeof k === 'string' ? S.key(k, false) : S.mouse(k, false); S.run(1); };
   const tap = stage(); tap.click(A); tap.run(60); ok(tap.moves.join() === 'punch', 'a tap is still a plain punch', tap.moves.join());
   const far = (frames) => { const S = stage([W(0, 4, hard(30))]), e = S.foes[0]; S.mouse(A); S.run(frames - 1); e.pos.set(0, e.pos.y, 1.3); S.run(1); S.mouse(A, false); S.run(50); clean(S, `held ${frames}`); return [e.pos.z, S]; };
-  const [z0, S0] = far(28), [z1, S1] = far(46), [z2, S2] = far(95); ok(!S0.moves.includes('bigPunch') && S0.p.state === 'idle', 'let go too early: nothing', S0.moves.join() + ' ' + S0.p.state);
-  ok(S1.moves.includes('bigPunch') && S2.moves.includes('bigPunch'), 'held and let go: big punch', S2.moves.join()); ok(z2 > z1 + 1 && z2 > 8, 'the longer the wind-up the farther it goes', `${f2(z1)} ${f2(z2)}`);
+  const [z0, S0] = far(12), [z1, S1] = far(20), [z2, S2] = far(95); ok(S0.moves.join() === 'punch', 'let go early: a punch', S0.moves.join() + ' ' + S0.p.state);
+  ok(S1.moves.join() === 'bigPunch' && S2.moves.join() === 'bigPunch', 'held and let go: big punch, with no punch before it', S2.moves.join()); ok(z2 > z1 + 1 && z2 > 8, 'the longer the wind-up the farther it goes', `${f2(z1)} ${f2(z2)}`);
   const plain = stage([W(0, 1.3, hard(30))]); plain.click(A); plain.run(50); ok(z2 - 1.3 > 3 * (plain.foes[0].pos.z - 1.3), 'much farther than a plain punch', f2(plain.foes[0].pos.z));
   const row = stage([W(0, 4), W(0, 5.5), W(0.3, 7)]); row.mouse(A); row.run(90); row.foes[0].pos.z = 1.3; row.mouse(A, false); row.run(60); ok(row.bowled >= 1, 'and it takes others along', row.bowled);
   const walk = stage(); walk.mouse(A); walk.run(40); const zw = walk.p.pos.z; walk.key('KeyW'); walk.run(60); ok(walk.p.state === 'windup' && walk.p.pos.z - zw > 1.2 && walk.p.pos.z - zw < 3.2, 'he can walk slowly meanwhile', f2(walk.p.pos.z - zw));
@@ -218,6 +218,12 @@ const hard = (hp) => ({ hp });
   const up = stage(); up.mouse(A); up.run(50); up.mouse(Q); up.run(30); ok(up.p._charge?.kind === 'tornado', 'spin added to the fist: tornado', up.p._charge?.kind);
   const K = stage([W(0, 4, hard(30))]), e = K.foes[0]; K.key('ShiftLeft'); K.run(4); K.mouse(A); K.run(95); ok(K.p._charge?.kind === 'skykick', 'crouch and attack held: the boot', K.p.state); e.pos.z = 1.2; const y0 = e.pos.y; K.mouse(A, false); K.key('ShiftLeft', false); let top = 0, me = 0, gap = 9; K.run(26, () => { top = Math.max(top, e.pos.y - y0); me = Math.max(me, K.p.pos.y); if (e.pos.y - y0 > 1.5) gap = Math.min(gap, Math.hypot(e.pos.x - K.p.pos.x, e.pos.z - K.p.pos.z)); });
   ok(K.moves.includes('bigKick') && top > 3 && me > 1.8, 'sky kick: foe and Lad go up', `foe ${f2(top)}, Lad ${f2(me)}, apart ${f2(gap)}`); const h0 = K.hits.length; for (let k = 0; k < 3; k++) { K.click(A); K.run(9); } ok(K.hits.slice(h0).some((h) => h[1] === 'kick'), 'and he can kick it again up there', JSON.stringify(K.hits)); clean(K, 'sky kick');
+  ok(K.moves[0] === 'bigKick', 'with no sweep before it', K.moves.join()); const sw = stage([W(0, 1.3, hard(9))]); sw.key('ShiftLeft'); sw.run(5); sw.click(A, 5); let sf = 0; while (!sw.hits.length && sf++ < 30) sw.run(1); ok(sw.moves.join() === 'sweepKick' && sf < 8, 'a tap is still the sweep, at once', `${sw.moves} ${sf}`);
+  for (const len of [2, 5, 8]) { const S = stage([W(0, 1.2, hard(9))]); S.mouse(A); S.run(len); S.mouse(A, false); let f = 0; while (!S.hits.length && f++ < 30) S.run(1); ok(f <= 3 && S.moves.join() === 'punch', `a tap of ${len} frames: the punch lands as he lets go`, `${f} ${S.moves}`); }
+  const jk = stage(); jk.mouse(A); jk.run(3); jk.key('Space'); jk.run(8); ok(jk.moves.includes('airPunch'), 'a press just before a jump is a jump kick', jk.moves.join());
+  const jog = stage(); jog.key('KeyW'); jog.run(40); const v0 = jog.p.hSpeed; jog.mouse(A); jog.run(6); const v1 = jog.p.hSpeed; jog.mouse(A, false); ok(v1 > v0 * 0.9, 'a tap while moving does not slow him', `${f2(v0)} ${f2(v1)}`);
+  const au = stage(); au.p.hurt(1, {}); au.run(2); au.mouse(A); au.run(4); ok(!au.p._charge, 'hurt: no wind-up'); au.run(120); ok(au.p._charge?.kind === 'bigpunch', 'but a button held through it winds up as soon as he can', au.p.state);
+  const go = stage(); go.key('KeyW'); go.key('KeyC'); go.run(40); go.mouse(A); go.run(3); ok(go.moves.includes('runPunch'), 'the running punch comes on the press', go.moves.join()); go.run(90); ok(!go.p._charge && !go.moves.includes('bigPunch'), 'and that press does not charge afterwards', go.p.state);
   const no = stage([], { moves: { bigPunch: false, tornado: false, bigKick: false } }); hold(no, [A], 80); hold(no, [A, Q], 80); hold(no, ['ShiftLeft', A], 80); ok(!no.moves.some((m) => /big|tornado/.test(m)), 'the maker can take all three away', no.moves.join());
   const alone = stage([], { moves: { tornado: false } }); hold(alone, [A, Q], 90); ok(!alone.errs.length, 'tornado off: no harm', alone.moves.join());
 }
