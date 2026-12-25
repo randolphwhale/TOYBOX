@@ -799,7 +799,8 @@ const finishLine = { id: 'finish_line', category: 'sports', label: 'Finish Line'
 
 // ------------------------------------------------------------------ export
 const projectiles = [fireballProj, starDropProj];
-// What the successor lays in a level (systems/pieceEra.js). To move another spell over, add its id here: every spell is the same scroll with its own rune
+// What the successor lays in a level (systems/pieceEra.js). Every spell is the same scroll with its own rune. To move another one over, add its id here, to
+// SPLITS and to the toyset, draw its rune in DRAWN (successor/models/pieces/_spells_ink.js) and give it a gallery piece (spell_scroll_fireball.js, one line)
 const scrolls = ['fireball', 'shield_bubble'].map((id) => defineSpellScroll(id));
 export const MAGIC_SPELL_IDS = spells.filter(Boolean).map((d) => d.spellId);
 export default [...spells, ...scrolls, ...projectiles, ...hiddenDefs, ...pickups, ...makeTokens(), ball, soccerGoal, hoop, target, pin, deliveryPad, raceRing, finishLine].filter(Boolean);

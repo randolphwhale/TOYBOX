@@ -6,6 +6,7 @@ import { gameMaterial } from './modelMaterial.js';
 // The approved spell scroll in the game and the editor: one sheet of old parchment for every spell, with the spell's own rune.
 //   scrollPalette(rec, school)       its three main colours: ink, light and paper
 //   scrollMesh(rec, school, part)    nodes spin > body > sheet, and glow; halo > ring, pool
+//   scrollPicture(rec, school, part) its picture in the palette
 //   new ScrollShow(root, rec, school, part)      moves one scroll: float(), take(), and hide() while it waits to come back
 // Waiting scrolls share one sheet, which breathes once a frame however many there are. A scroll that is picked up gets a sheet of its own.
 export const scrollPalette = (school) => { const { ink, light } = Paper.shown(null, school, 'school'); return [{ key: 'ink', label: 'Rune', design: ink }, { key: 'light', label: 'Light', design: light }, { key: 'paper', label: 'Paper', design: PAPER }]; };
@@ -32,6 +33,11 @@ const shapes = () => { if (!geo) { geo = { ...Paper.lightGeos(), sheet: Paper.sh
 export function scrollMesh(rec, school, part) {
   const face = faceOf(part), root = Paper.assemble(shapes(), { sheet: sheetLook(rec, school, part, face), ...lightLook(school, part, face) });
   root.traverse((o) => { if (o.isMesh) o.userData.noBatch = true; }); return root;
+}
+
+// For the palette: the sheet alone, turned nearly to the picture's eye, so that the rune is as large as it can be
+export function scrollPicture(rec, school, part) {
+  const root = scrollMesh(rec, school, part), P = Paper.partsOf(root); P.halo.removeFromParent(); P.spin.rotation.set(-0.1, 0.2, 0, 'YXZ'); return root;
 }
 
 const HAT = 2.25; // Lad with his bobble, and a little room above it

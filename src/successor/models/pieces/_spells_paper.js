@@ -107,3 +107,10 @@ export function collectPose(P, t, setOpen, { face = 0, from = 0, base = SPIN_Y, 
   const run = part(0.1, 0.5), k = mix(1, 2.1, 1 - (1 - run) * (1 - run)); P.halo.scale.set(k, 1, k); P.ring.scale.set(1, Math.max(0.001, 1 - run), 1); P.ring.visible = P.pool.visible = run < 1; P.pool.material.uniforms.A.value = 1 - run; P.glow.material.uniforms.A.value = 1 - gone; P.glow.scale.setScalar(1 + 0.4 * sstep(0.3, 0.55, u)); return t >= COLLECT;
 }
 export function collectPaper(root, t, o) { const P = root.userData.paper; P.sheet.material = P.look; return collectPose(P, t, (k) => setCurl(root, k), o); }
+
+// A whole gallery piece for one spell, in one line: export default scrollPiece({ id: 'fireball', label: 'Fireball', school: 'ember' })
+export const scrollPiece = ({ id, label, school }) => ({
+  id: 'spell_scroll_' + id, label, family: 'Spells', old: 'spell_' + id, blurb: `A curl of old parchment with the ${label} rune drawn on it in ink.`, hitbox: HITBOX,
+  build: (o = {}) => paperScroll({ id, school, face: o.face || 'spell' }), anims: ['idle', 'collect'], animate: (g, t, { anim = 'idle' } = {}) => (anim === 'collect' ? collectPaper(g, t % 1.8) : idlePaper(g, t)),
+  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }],
+});

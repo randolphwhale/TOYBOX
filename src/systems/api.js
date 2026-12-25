@@ -28,7 +28,7 @@ import { Craft, craftMesh } from './flight.js';
 import { ProjectileEntity, projectileMesh } from './projectileKit.js';
 import { GearPickup, gearPickupMesh, normalizeWeapon } from './weapons.js';
 import { SpellPickup, SpellScroll, spellPickupMesh, spellMeta } from './spells.js';
-import { scrollMesh, scrollPalette } from '../gfx/scrollModels.js';
+import { scrollMesh, scrollPalette, scrollPicture } from '../gfx/scrollModels.js';
 
 const R = { weapon: new Map(), projectile: new Map(), spell: new Map(), prop: new Map(), mount: new Map(), craft: new Map(), costume: new Map() };
 const ID_RE = /^[a-z0-9_]+$/;
@@ -108,6 +108,7 @@ export function defineSpellScroll(id, more = {}) {
       revealCard: { type: 'select', label: 'What it shows', default: 'full', options: [{ value: 'full', label: 'The spell' }, { value: 'school', label: 'Only its school' }, { value: 'mystery', label: 'A question mark' }], tip: 'A scroll can keep its spell a secret until it is picked up.' },
     }, ...meta({ ...rec, palette: scrollPalette(school), hideWash: true }), ...more, spellId: id,
     buildMesh: (part) => scrollMesh(rec, school, part),
+    thumbnail: (_, part) => scrollPicture(rec, school, part),
     colliders: () => [sensorCyl(0.55, 1.3)],
     create: (part, ctx) => new SpellScroll(part, ctx, rec),
   };
