@@ -95,6 +95,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A kart held against any side of the piece stays still. The check tries the tunnel, planetoid and loop, so test new curved pieces by hand. *(ours)* [check: putBack, by eye]
 - [ ] Lad never comes to rest where a piece is too steep to stand on: he slides, on every piece and at every size. A curved piece is one smooth solid, not slices, and the solid follows what you see. *(w: "general fix not bandaid")* [check: footing, bentSolid]
 - [ ] If it bounces Lad (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**. [check: bounce, ride_bounce]
+- [ ] Bouncing off a kart, mount, vehicle or anything else Lad can ride looks like bouncing off an NPC: no dust, landing thud, pound ring or shake. The piece's own reaction is the feedback. [check: ride_bounce]
 - [ ] A loose object with a flat top that looks solid can be stood on and does not bounce Lad (`stand: true`). *(ours)* [check: crate_stand, by eye]
 - [ ] A loose box-shaped piece stays exactly as placed when stacked, and rides a moving platform with its stack. *(ours)* [check: crate_stand, by eye]
 - [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Lad. Parts left walk-through on purpose are named in the notes. *(ours)* [check: solid, by eye]
