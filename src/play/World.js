@@ -396,7 +396,7 @@ export class World {
       despawn: (e) => this.despawn(e),
       events: this.events,
       signals: this.signals,
-      audio: { play: (name, opts) => { try { deps.sfx?.play?.(name, opts || {}); } catch (e) {} } },
+      audio: { play: (name, opts) => { try { deps.sfx?.play?.(name, opts || {}); } catch (e) {} }, engine: (on, opts) => { try { deps.sfx?.engine?.(on, opts); } catch (e) {} } },
       particles: { burst: (kind, pos, opts) => { try { if (pos) deps.particles?.burst?.(kind, pos.isVector3 ? pos : new THREE.Vector3(...toArr3(pos)), opts || {}); } catch (e) {} } },
       game: this.game,
       camera: null,

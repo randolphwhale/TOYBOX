@@ -43,9 +43,8 @@ export class DriveFx {
     const a = ctx.audio; if (typeof a?.engine !== 'function') return;
     if (!this.kart.ridden || k.mode === 'crane') { this.quiet(); return; }
     const q = Math.min(1.35, sp / Math.max(1, k.topBase())), gear = q < 0.33 ? 0 : q < 0.66 ? 1 : 2, within = Math.min(1.4, (q - gear * 0.33) / 0.34); // each gear climbs, then drops back into the next
-    a.engine(true, { pitch: 0.75 + gear * 0.28 + within * 0.62 + (boost ? 0.35 : 0) }); this.audio = a;
-    clearTimeout(this.hush); this.hush = setTimeout(() => this.quiet(), 250); // paused, or play is over
+    a.engine(true, { pitch: 0.75 + gear * 0.28 + within * 0.62 + (boost ? 0.35 : 0), hold: 0.25 }); this.audio = a;
   }
-  quiet() { clearTimeout(this.hush); if (this.audio) { try { this.audio.engine(false); } catch (e) { /* */ } this.audio = null; } }
+  quiet() { if (this.audio) { try { this.audio.engine(false); } catch (e) { /* */ } this.audio = null; } }
   dispose() { this.quiet(); this.group.removeFromParent(); for (const g of this.shapes) g.dispose(); this.wind.geometry.dispose(); this.wind.material.dispose(); this.wind.dispose(); for (const m of [this.hot, this.white, this.orange, this.yellow]) m.dispose(); }
 }
