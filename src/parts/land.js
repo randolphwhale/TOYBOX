@@ -25,6 +25,9 @@ import themes from './land_themes.js';
 const H = (w, h, d) => [w, h, d];
 const darker = (c, f = 0.86) => new THREE.Color(c).multiplyScalar(f).getHex();
 
+// ground made of slippery ice: bare tops, or every top if the style says 'all' (gfx/terrainStyles)
+const slippery = (part) => { const slick = lookOf(part.props?.style, part.props?.sides).slick; return slick === 'all' || (slick && !grassFacesOf(part.props?.grass ?? ['top']).includes('top')); };
+
 // ---------- shared visual builders ----------
 function soilBlock(kit, part, w, h, d, style) { return kit.group(kit.landBlock(w, h, d, style, { scale: scaleOf(part) })); }
 
@@ -130,7 +133,7 @@ const land = [
     buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { style: pr.style, sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
       tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8, joined }); },
     meshVariant: (part) => bladeSeed(part.id) % 8, // equal blocks share one built mesh: eight scatters of grass blades between them
-    colliders: (part) => [box(8, 1, 8, [0, 0, 0], lookOf(part?.props?.style, part?.props?.sides).slick && !grassFacesOf(part.props.grass ?? ['top']).includes('top') ? { ice: true } : undefined)],
+    colliders: (part) => [box(8, 1, 8, [0, 0, 0], slippery(part) ? { ice: true } : undefined)],
   },
   {
     id: 'block', repeatMesh: true, category: 'land', label: 'Toy Block', description: 'Solid block in any colour', size: H(2, 1, 2), scaleMode: 'xyz',
