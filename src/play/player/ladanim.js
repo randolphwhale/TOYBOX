@@ -340,14 +340,15 @@ export class LadAnim {
     const m = this.m, mv = smooth((sp - 0.25) / 0.9), t = m.time, br = Math.sin(t * 2.6);
     if (mv < 0.02) m.phase = 0;
     // still: folded right down between his knees, fists on the floor. Moving: a crawl on hands and feet, opposite pairs together
-    const cyc = 0.95; m.phase += (sp / cyc) * TAU * dt; const u0 = m.phase / TAU, duty = 0.6, A = 0.17 * mv;
-    T.bodyY = lerp(-0.215, -0.15, mv) + 0.006 * br; T.bodyZ = lerp(-0.08, -0.2, mv); T.torsoX = lerp(0.52, 1.0, mv); T.headX = lerp(-0.34, -0.8, mv); T.hatS = -0.08; T.capeX = 0.15;
+    const cyc = 0.95; m.phase += (sp / cyc) * TAU * dt; const u0 = m.phase / TAU, duty = 0.6, A = (m.cloth || m.hem ? 0.08 : 0.17) * mv;
+    const skirt = m.cloth || m.hem; // in a skirt, a coat or a robe he crawls a little more upright with his boots trailing, so that it hangs down over them
+    T.bodyY = lerp(-0.215, skirt ? -0.1 : -0.15, mv) + 0.006 * br; T.bodyZ = lerp(-0.08, skirt ? -0.12 : -0.2, mv); T.torsoX = lerp(0.52, skirt ? 0.8 : 1.0, mv); T.headX = lerp(-0.34, skirt ? -0.42 : -0.8, mv); T.hatS = -0.08; T.capeX = 0.15;
     const c = Math.sin(m.phase); T.torsoZ = c * 0.08 * mv; T.torsoY = c * 0.12 * mv; T.headZ = -c * 0.07 * mv; T.headY = -c * 0.1 * mv;
     for (const j of [0, 1]) {
-      const go = (u) => { u = ((u % 1) + 1) % 1; if (u < duty) return [A - (2 * A * u) / duty, 0]; const v = (u - duty) / (1 - duty); return [lerp(-A, A, smooth(v)), bump(v) * 0.09 * mv]; };
+      const go = (u) => { u = ((u % 1) + 1) % 1; if (u < duty) return [A - (2 * A * u) / duty, 0]; const v = (u - duty) / (1 - duty); return [lerp(-A, A, smooth(v)), bump(v) * (skirt ? 0.04 : 0.09) * mv]; };
       const [fz, fy] = go(u0 + (j ? 0.5 : 0)), [hz, hy] = go(u0 + (j ? 0 : 0.5));
-      this.foot(j, lerp(0.2, 0.22, mv), lerp(0.02, -0.2, mv) + fz, { y: fy, pitch: 0.55 * mv * (fy ? 1 : 0.8), yaw: lerp(0.5, 0.3, mv), knee: lerp(1.3, 1.1, mv), tag: 'crouch', fast: mv > 0.6 });
-      this.hand(j, lerp(0.22, 0.3, mv), 0.125 + hy, lerp(0.4, 0.4, mv) + hz, { space: 'foot', tag: 'floor', fast: mv > 0.6, dir: _a.set(-SG[j] * lerp(0.35, 0, mv), -0.35, 1), palm: _b.set(0, -1, 0) });
+      this.foot(j, lerp(0.2, skirt ? 0.14 : 0.22, mv), lerp(0.02, skirt ? -0.32 : -0.2, mv) + fz, { y: fy, pitch: 0.55 * mv * (fy ? 1 : 0.8), yaw: lerp(0.5, 0.3, mv), knee: lerp(1.3, 1.1, mv), tag: 'crouch', fast: mv > 0.6 });
+      this.hand(j, lerp(0.22, 0.3, mv), 0.125 + hy, 0.4 + hz, { space: 'foot', tag: 'floor', fast: mv > 0.6, dir: _a.set(-SG[j] * lerp(0.35, 0, mv), -0.35, 1), palm: _b.set(0, -1, 0) });
     }
   }
   roll(dt, p, sp, T) { // a real ball: everything tucked round one centre that rolls along the floor without slipping
