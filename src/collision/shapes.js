@@ -63,6 +63,9 @@ export function volume(spec = {}, flags = {}) {
 export const climbVolume = (kind, w, h, d, offset = [0, 0, 0], flags = {}) => (kind === 'pole' || kind === 'rope')
   ? cylVolume(Math.max(w, d) / 2, h, offset, { climb: kind, camIgnore: true, ...flags })
   : boxVolume(w, h, d, offset, { climb: kind, climbDir: [0, 1], ...flags });
+// the ropes of a climbing net: solid from both sides, in the plane of its 'net' climb volume (same centre). Only a hero who is
+// holding that net passes, when he turns round to its other side (ClimbMixin._weaveOf). List it after the climb volume.
+export const netWeave = (w, h, offset = [0, 0, 0], flags = {}) => box(w, h, 0.14, offset, { weave: true, camIgnore: true, ...flags });
 // ---- p1_collide: shells you can see the top of are solid on top, clear underneath ----
 // Tunnel / arch along Z (offset = bottom centre): inner clear width wi, straight walls (thickness t) up to the spring line hs,
 // then an elliptic vault rising `rise` more (inner crown hs + rise, outer crown hs + rise + t). Returns the two wall boxes (exact
