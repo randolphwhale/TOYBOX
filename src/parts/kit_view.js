@@ -214,6 +214,7 @@ export const VIEW_DEFS = [
       flip: B('Swap to 3D', false, 'The Flip button lets him leave the path for a while and step back onto it anywhere'),
       dist: N('Camera distance (m)', 15, 6, 40, 0.5, 'Inside a tight bend the camera comes closer by itself'), height: N('Camera height (m)', 1.8, -4, 8, 0.2, 'How far above his feet the camera looks'),
       ahead: N('Look ahead (m)', 2.6, 0, 8, 0.2, 'How far in front of him the camera looks'),
+      turns: S('When gravity turns', ['level', 'roll'], 'level', 'level: the picture stays as it is, and Lad walks up walls and along ceilings in it. roll: the picture turns over with him, so that he always stands upright in it'),
       front: S('In front of the path', ['clear', 'keep'], 'clear', 'clear: whatever would stand between the camera and the path is left out of the picture. keep: it can hide him') },
     sizeFor: (part) => pathBox(part).size, baseFor: (part) => pathBox(part).base, buildMesh: pathMesh, colliders: () => [] }),
   VW({ id: 'vw_path_land', category: 'land', label: 'Path Land', hideWash: true, scaleMode: 'xyz', size: LAND, create: undefined,

@@ -74,7 +74,7 @@ export function checkDestination(world, p, at, L, accepts, onlySupported = false
   let frame = seed || WORLD;
   let group = groupAt(p,at,L,frame.q,facing);
   if (gravity) {
-    const probe = {pos:group.feet, height:p.height, gravityFrame:p.gravityFrame,
+    const probe = {pathSpot:L.pathSpot, pos:group.feet, height:p.height, gravityFrame:p.gravityFrame,
       mounted:ride ? {pos:at,body:ride.body} : null};
     frame = gravity.sample(probe);
     group = groupAt(p,at,L,frame.q,facing);

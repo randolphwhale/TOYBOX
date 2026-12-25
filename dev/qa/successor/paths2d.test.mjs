@@ -63,6 +63,36 @@ for (const hz of [30, 60, 120]) {
   }
 }
 
+// ---- pulls from the gravity pieces, on a path that bends: along a ceiling, round a planet, up a wall; he never leaves the line
+{
+  const P = (list) => part('path', 'vw_path', [0, 0, 0], { name: 'Path', ends: 'open', flip: true, $path: { pts: list.map(([x, z]) => [x, 0, z]) } });
+  const bent = P([[0, 0], [20, 0], [34, -6], [40, -20], [30, -34], [10, -36]]), round = P([[0, 0], [20, 0], [40, -6], [60, -20], [70, -40]]), line = P([[0, 0], [80, 0]]);
+  const slab = (b, id, s0, s1, y) => { const s = (s0 + s1) / 2, q = poseOn(b, { s, land: true }); return part(id, 'vw_path_land', [q.pos[0], y - 2, q.pos[1]], { rise: 0, $band: { ...b.spec, s, path: 'Path' } }, { yaw: q.deg, scale: [(s1 - s0) / 8, 1, 1] }); };
+  const at = (b, s, y) => { const q = b.pos(s); return [q.x, y, q.z]; };
+  const go = async (p0, parts, seconds, hz, watch) => {
+    const b = bandOf(p0), w = await makeWorld({ version: 1, name: 't', settings: { killY: -40, timeLimit: 0 }, parts: [p0, part('start', 'start', [2, 0, 0], {}, { yaw: 90 }), ...parts(b)] }), k = stubInput(); setInput(w, k); k.flipView ||= {};
+    const v = w.ctx.kits.view, p = w.player, o = { off: 0, w, k, v, p, b, tilt: 0 };
+    for (let t = 0; t < seconds * hz; t++) { k.move.x = 1; w.update(1 / hz); k.clearEdges?.(); const h = v.band.hold; if (!h) break; o.off = Math.max(o.off, Math.abs(b.nearest(p.pos.x, p.pos.z, h.s).side)); o.tilt = h.tilt || 0; if (watch?.(o, t / hz) === false) break; }
+    return o;
+  };
+  const up = (b) => [slab(b, 'a', 0, 20, 0), slab(b, 'c', 14, b.length, 10), part('f', 'gravity_field', [28, -1, -18], { direction: 'up', enemies: true }, { scale: [2.4, 1.2, 4] }), part('foe', 'enemy_walker', at(b, 60, 7), { patrol: 3 })];
+  for (const hz of [30, 60, 120]) {
+    let on = 0; const r = await go(bent, up, 7, hz, (o) => { if (o.p.grounded && o.p.pos.y > 7 && Math.cos(o.tilt) < -0.99) on = Math.max(on, o.v.band.hold.s); });
+    check(`${hz} Hz: he runs along a ceiling and round its bend`, on > 45 && r.off < 0.06, `${on.toFixed(0)} m, ${r.off.toFixed(3)} m off the line`); r.w.dispose();
+    let laps = 0, was = null; const g = await go(round, (b) => [slab(b, 'a', 0, 14, 0), part('p1', 'gravity_planetoid', at(b, 26, -8), { reach: 6, enemies: true }, { scale: [0.6, 0.6, 0.6] }), part('foe', 'enemy_walker', at(b, 26, 1.7), { patrol: 3 })], 9, hz, (o) => { if (was != null) laps += o.tilt - was; was = o.tilt; });
+    check(`${hz} Hz: one held key takes him round a planet`, Math.abs(laps) > 7 && g.off < 0.06, `${(laps * 180 / Math.PI).toFixed(0)} degrees, ${g.off.toFixed(3)} m off the line`);
+    const e = g.w.entities.find((x) => x.part?.id === 'foe'); if (e && !e.dead) { const q = g.b.nearest(e.pos.x, e.pos.z, 26), d = Math.hypot(q.s - 26, e.pos.y + 8 - 4.8); check(`${hz} Hz: a foe on that planet stays on it and on the line`, Math.abs(q.side) < 0.1 && d < 6.2, `${q.side.toFixed(2)} m aside, ${d.toFixed(1)} m from its middle`); } g.w.dispose();
+    let top = 0; const c = await go(line, (b) => [slab(b, 'a', 0, 30, 0), part('w', 'terrain_block', [32, -2, 0], {}, { scale: [0.5, 15, 1] }), part('f', 'gravity_field', [27, 0, 0], { direction: 'right' }, { scale: [0.9, 3, 1] })], 6, hz, (o) => { top = Math.max(top, o.p.pos.y); });
+    check(`${hz} Hz: he runs up a 13 m wall and over its top`, top > 12.9 && c.off < 0.06, `${top.toFixed(1)} m up`); c.w.dispose();
+  }
+  // swapped to 3D on the ceiling and back; then dying in 3D from there
+  const r = await go(bent, (b) => up(b).slice(0, 3), 20, 60, (o) => !(o.p.grounded && o.p.pos.y > 7 && o.v.band.hold.s > 24)), run = (n) => { for (let i = 0; i < n; i++) { r.k.move.x = 0; r.w.update(1 / 60); r.k.flipView.pressed = false; } };
+  r.k.flipView.pressed = true; run(50); const free = r.v.state().kind === 'free' && r.p.pos.y > 7; r.k.flipView.pressed = true; run(60);
+  check('on a ceiling he can swap to 3D and back', free && r.v.state().kind === 'side' && Math.cos(r.v.band.hold?.tilt || 0) < -0.99 && r.p.pos.y > 7, `${r.v.state().kind}, ${r.p.pos.y.toFixed(1)} m`);
+  r.k.flipView.pressed = true; run(50); r.p.pos.set(5, -60, 9); run(400);
+  check('and dying there puts him back upright on the path', !r.p.dead && r.v.state().kind === 'side' && Math.abs(Math.cos(r.v.band.hold?.tilt || 0) - 1) < 0.01 && Math.abs(r.p.pos.y) < 0.2); r.w.dispose();
+}
+
 // ---- pieces go with their path
 const store = new LevelStore(); store.load({ version: 1, name: 't', settings: {}, parts: [path()] }); const ed = { store, ptr: null }, K = keepBands(ed), H = new History(store), id = store.parts[0].id, B = () => bandOf(store.get(id));
 const stands = (p) => { const r = K.recOf(p), q = poseOn(B(), r); return Math.hypot(p.pos[0] - q.pos[0], p.pos[2] - q.pos[1]) < 0.01 && Math.abs((((p.rot * 90 + p.yaw - q.deg) % 360) + 540) % 360 - 180) < 0.02; };

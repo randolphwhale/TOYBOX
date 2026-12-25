@@ -1,6 +1,9 @@
 // Playing on a 2D Path (vw_path): who is on it, where along it, and the camera that travels with him.
 // runtime.js keeps one straight lane (makeLane) as the source of truth for steering, holding the depth, aiming and doors. On a path that
 // lane is laid afresh every substep along the line where Lad stands, so all of it follows the bends without knowing about them.
+// Gravity (play/gravity.js): the path is a sheet standing upright, and any pull is taken along that sheet. So "up" is one angle in it, `tilt`:
+// 0 = the world's up, a quarter turn = the way the path runs, half a turn = on the ceiling. His frame turns about the line of sight only,
+// so planets are walked round in the picture. The picture stays level, or rolls with him (path setting `turns`; `roll` then follows `tilt`).
 //   createBandPlay(V, ctx) -> { hold: { path, s } | null, track(p, fresh), drop(), take(path, x, z), lane(makeLane), probe(pos), actors(dt), pose(...) }
 import * as THREE from 'three';
 import { landTopAt } from '../../gfx/bandLand.js';
@@ -18,6 +21,45 @@ export function createBandPlay(V, ctx) {
   const B = { hold: null }, last = new THREE.Vector3(), q = {}, c = {};
   let known = false, yaw = null, dist = null, fov = LENS;
   const lane = (band, s, make) => { const p = band.pos(s, 0, q); return make(band.heading(s), p.x, p.z); };
+
+  // ---------------------------------------------------------------- gravity
+  const _t = new THREE.Vector3(), _u = new THREE.Vector3(), _ax = new THREE.Vector3(), TURN = Math.PI * 2;
+  const onOf = (e) => (e === ctx.player ? B.hold : e.pathSpot || e._band || null);
+  const about = (heading, tilt, out) => out.setFromAxisAngle(_ax.set(Math.cos(heading), 0, -Math.sin(heading)), tilt);
+  // The frame a pull q gives whoever is on a path: { q, was: his last frame, carried along the bend }. Null for anyone else.
+  B.frame = (e, q0) => {
+    const on = onOf(e); if (!on?.path?.band) return null;
+    const a = on.path.band.heading(on.s), old = on.tilt || 0; _t.set(Math.sin(a), 0, Math.cos(a)); _u.set(0, 1, 0).applyQuaternion(q0);
+    const x = _u.dot(_t), y = _u.y; let to = Math.hypot(x, y) < 0.2 ? old : Math.atan2(x, y); // pulled straight at or away from the lens: as he was
+    to += TURN * Math.round((old - to) / TURN); if (Math.abs(to) < 1e-6) to = 0;
+    const was = about(a, old, new THREE.Quaternion()); if (!e.pathSpot) on.tilt = to;
+    return { q: to ? about(a, to, new THREE.Quaternion()) : new THREE.Quaternion(), was };
+  };
+  const tilted = () => !!B.hold && !!ctx.player?.gravityFrame && (Math.abs(Math.sin(B.hold.tilt || 0)) > 0.02 || Math.cos(B.hold.tilt || 0) < 0 || !!ctx.player.gravityFrame.orbit);
+  // how fast he goes to the right of the picture
+  B.along = (p) => { const h = B.hold, a = h.path.band.heading(h.s), k = h.tilt || 0; return (p.vel.x * Math.sin(a) + p.vel.z * Math.cos(a)) * Math.cos(k) - p.vel.y * Math.sin(k); };
+  B.roll = 0; let rollV = 0;
+  // the picture rolls after him: at a capped speed that builds up gently, like the ordinary gravity camera (gravityView.js)
+  B.rollStep = (dt, turn, snap) => {
+    const to = B.hold?.path.turns ? B.hold.tilt || 0 : 0, by = to - B.roll;
+    if (snap || !turn || Math.abs(by) < 1e-6) { B.roll = to; rollV = 0; } else { rollV = Math.min(turn.speed * 1.2, Math.abs(by) * turn.gain, rollV + turn.build * dt); B.roll += Math.sign(by) * Math.min(Math.abs(by), rollV * dt); }
+    if (Math.abs(B.roll) > TURN && Math.abs(to) > TURN) { const n = TURN * Math.trunc(to / TURN); B.roll -= n; if (B.hold) B.hold.tilt -= n; }
+    return B.roll;
+  };
+  // Which way along the ground a push means, seen in the picture: +1 is his own right. On a wall, up and down work as well. Whoever keeps
+  // holding goes on the way he was going, round a planet or over onto the ceiling, until he lets go or pushes another way.
+  let held = null;
+  B.steer = (x, up) => {
+    const len = Math.hypot(x, up), tilt = B.hold?.tilt || 0; if (len < 0.16) { held = null; return 0; }
+    if (held && x * held.x + up * held.up > 0.9 * len) {
+      const by = Math.cos(tilt - held.tilt); if (Math.abs(tilt - held.tilt) > 0.35 && by < -0.35) held.way = -held.way;
+      held.tilt = tilt; return held.way * Math.min(1, len);
+    }
+    const k = tilt - B.roll, c = Math.cos(k), s = -Math.sin(k), wall = Math.abs(s) > 0.6; let d = x * c + (wall ? up * s : 0);
+    if (Math.abs(d) < 0.35 * len) d = Math.abs(x) > 0.3 ? x : 0; if (!d) { held = null; return 0; }
+    held = { x: x / len, up: up / len, way: Math.sign(d), tilt }; return held.way * Math.min(1, len);
+  };
+  B.visual = (out) => about(yaw ?? 0, B.roll, out);
 
   // ---------------------------------------------------------------- on or off
   // Beyond an open end, or before it: how far past the end line, and how far to the side
@@ -47,8 +89,8 @@ export function createBandPlay(V, ctx) {
     for (const path of V.bands) if (path.enabled) { const n = strand(path, pos, within); if (n && Math.abs(n.side) < d) { d = Math.abs(n.side); best = { path, s: clamp(n.s, 0, path.band.length) }; } }
     return best;
   }
-  B.drop = () => { B.hold = null; };
-  B.take = (path, pos) => { B.hold = { path, s: (strand(path, pos, 1) || path.band.nearest(pos.x, pos.z)).s }; };
+  B.drop = () => { if (B.hold) B.left = B.hold.tilt || 0; B.hold = null; };
+  B.take = (path, pos) => { B.hold = { path, tilt: B.left || 0, s: (strand(path, pos, 1) || path.band.nearest(pos.x, pos.z)).s }; };
   B.near = (path, pos) => { const n = path.band.nearest(pos.x, pos.z); return strand(path, pos, Math.abs(n.side) + 0.6) || n; };
   B.moved = (p) => { last.copy(p.pos); known = true; };
   B.probe = (pos) => closest(pos, 0.5);
@@ -63,7 +105,7 @@ export function createBandPlay(V, ctx) {
       const band = h.path.band, n = band.nearest(p.pos.x, p.pos.z, h.s, 4); h.s = n.s;
       if (h.path.ends === 'open' && beyond(band, n.s) > 0.3) B.hold = null;
       // he has come down on another stretch of it (off a bridge, down a lap): that is the one he is on now
-      else if (p.grounded && under(h.path, h.s, p.pos.y) > 1.2) { const m = strand(h.path, p.pos, 1.2); if (m && Math.abs(band.delta(m.s, h.s)) > 3 && under(h.path, m.s, p.pos.y) < 0.7) h.s = m.s; }
+      else if (p.grounded && !tilted() && under(h.path, h.s, p.pos.y) > 1.2) { const m = strand(h.path, p.pos, 1.2); if (m && Math.abs(band.delta(m.s, h.s)) > 3 && under(h.path, m.s, p.pos.y) < 0.7) h.s = m.s; }
       return B.hold;
     }
     for (const path of V.bands) if (path.enabled && !path.band.closed && path.ends === 'open') {
@@ -81,8 +123,8 @@ export function createBandPlay(V, ctx) {
   B.stop = (p) => {
     const h = B.hold; if (!h || h.path.ends !== 'wall' || h.path.band.closed) return;
     const band = h.path.band, end = h.s <= 0.35 ? 0 : h.s >= band.length - 0.35 ? 1 : -1; if (end < 0) return;
-    const a = band.heading(h.s), go = p.vel.x * Math.sin(a) + p.vel.z * Math.cos(a);
-    if (end ? go > 0 : go < 0) { p.vel.x -= go * Math.sin(a); p.vel.z -= go * Math.cos(a); }
+    const a = band.heading(h.s); _t.set(Math.sin(a), 0, Math.cos(a)); if (p.gravityFrame) _t.applyQuaternion(p.gravityFrame.inv); // called in his own frame
+    const go = p.vel.dot(_t); if (end ? go > 0 : go < 0) p.vel.addScaledVector(_t, -go);
   };
 
   // ---------------------------------------------------------------- foes and shots
@@ -92,7 +134,7 @@ export function createBandPlay(V, ctx) {
     let best = null, d = e.isProjectile ? 1.6 : 1.1;
     for (const path of e.isProjectile ? [B.hold.path] : V.bands) if (path.enabled) {
       const n = e.isProjectile ? path.band.nearest(e.pos.x, e.pos.z, B.hold.s, 14) : strand(path, e.pos, d);
-      if (n && Math.abs(n.side) < d && !beyond(path.band, n.s)) { d = Math.abs(n.side); best = { path, s: n.s, toPlayer }; }
+      if (n && Math.abs(n.side) < d && !beyond(path.band, n.s)) { d = Math.abs(n.side); best = { path, s: n.s, y: e.pos.y, tilt: 0, toPlayer }; }
     }
     return best;
   };
@@ -100,7 +142,8 @@ export function createBandPlay(V, ctx) {
   const way = { x: 0, z: 0, d: 0 };
   function toPlayer() {
     const h = B.hold; if (!h || h.path !== this.path) return null;
-    const by = this.path.band.delta(this.s, h.s), a = this.path.band.heading(this.s), k = by < 0 ? -1 : 1;
+    const run = this.path.band.delta(this.s, h.s), rise = (ctx.player.pos.y - this.y) || 0, a = this.path.band.heading(this.s);
+    const by = this.tilt ? run * Math.cos(this.tilt) - rise * Math.sin(this.tilt) : run, k = by < 0 ? -1 : 1;
     way.x = Math.sin(a) * k; way.z = Math.cos(a) * k; way.d = Math.abs(by); return way;
   }
   B.actors = (dt) => {
@@ -112,7 +155,7 @@ export function createBandPlay(V, ctx) {
       if (!on.path.enabled || e.mounted || e._borrowed) { e._band = undefined; continue; }
       const band = on.path.band, n = band.nearest(e.pos.x, e.pos.z, on.s, 2.5);
       if (beyond(band, n.s) > 0 || Math.abs(n.side) > 3) { e._band = null; continue; }
-      const da = band.heading(on.s + band.delta(on.s, n.s)) - band.heading(on.s); on.s = n.s;
+      const da = band.heading(on.s + band.delta(on.s, n.s)) - band.heading(on.s); on.s = n.s; on.y = e.pos.y;
       if (Math.abs(da) > 1e-6) {
         const cs = Math.cos(da), sn = Math.sin(da), turn = (v) => { const x = v.x; v.x = x * cs + v.z * sn; v.z = -x * sn + v.z * cs; };
         turn(e.body.vel); if (e.dir?.isVector3) turn(e.dir);
@@ -127,8 +170,15 @@ export function createBandPlay(V, ctx) {
   // It looks across the path at a point ahead of him, square to the path averaged over a few metres, so it swings early and softly.
   // Where the path bends round the camera it cannot stand its full distance back without running into the path on the other side, so
   // it comes closer and widens the lens by the same measure: Lad stays the same size on the screen.
+  // With gravity turned (`free` goes to 1) there is no level ground to frame by: it looks at a point beside and above him, in his own directions.
+  let free = 0; const off = { x: 0, y: 0 };
   B.pose = (cam, focusY, height, snap, dt, k, pos, look) => {
-    const { path, s } = B.hold, band = path.band, at = s + cam.la, mid = s + cam.la * 0.6;
+    const { path, s, tilt = 0 } = B.hold, band = path.band, p = ctx.player, turned = tilted(), lead = cam.la * Math.cos(tilt);
+    const ox = lead + height * Math.sin(tilt), oy = -cam.la * Math.sin(tilt) + height * Math.cos(tilt);
+    if (snap) { free = turned ? 1 : 0; off.x = ox; off.y = oy; }
+    else { free = clamp(free + (turned ? dt : -dt) / 0.6, 0, 1); off.x = damp(off.x, ox, 0.22, dt); off.y = damp(off.y, oy, 0.22, dt); }
+    const f = free * free * (3 - 2 * free), at = s + lead + (off.x - lead) * f, mid = s + (at - s) * 0.6;
+    focusY += (p.pos.y + off.y - focusY) * f;
     const goal = band.mean(mid, EASE);
     if (snap || yaw == null) yaw = goal;
     else yaw = damp(yaw + Math.PI * 2 * Math.round((goal - yaw) / (Math.PI * 2)), goal, 0.16, dt);
@@ -138,7 +188,8 @@ export function createBandPlay(V, ctx) {
     fov = Math.min(WIDEST, 2 * Math.atan((full / dist) * Math.tan(LENS / 2)));
     band.pos(band.closed ? at : clamp(at, 0, band.length), 0, c);
     const nx = -Math.cos(yaw), nz = Math.sin(yaw);
-    look.set(c.x, focusY, c.z); pos.set(c.x + nx * dist, focusY + dist * Math.tan(7 * Math.PI / 180), c.z + nz * dist);
+    const high = dist * Math.tan(7 * Math.PI / 180), over = high * Math.sin(B.roll); // a little above him, whichever way that is
+    look.set(c.x, focusY, c.z); pos.set(c.x + nx * dist + Math.sin(yaw) * over, focusY + high * Math.cos(B.roll), c.z + nz * dist + Math.cos(yaw) * over);
     // how far toward the lens the path itself comes within the picture: that much is always shown, and the ground's own depth with it
     let near = 0; for (let d = -12; d <= 12; d += 4) { const n = band.pos(band.closed ? at + d : clamp(at + d, 0, band.length), 0, q); near = Math.max(near, (n.x - c.x) * nx + (n.z - c.z) * nz); }
     B.keep = snap || !B.keep ? near + 5.5 : damp(B.keep, near + 5.5, 0.4, dt);
@@ -147,10 +198,11 @@ export function createBandPlay(V, ctx) {
   // Ground he is on that comes out toward the lens further than that is not in his way: it stays whole, up to the height of his feet.
   let sunk = 1; const DEEP = 40;
   B.floor = (p, y, dt) => {
+    if (tilted()) { sunk = 0; return ctx.player.gravityFrame.orbit ? 1e4 : -1e4; } // a planet he walks on stays whole
     const n = B.keep + 1, wide = ctx.collision?.groundAt?.(p.pos.x - Math.cos(yaw) * n, p.pos.z + Math.sin(yaw) * n, y + 0.5, 1);
     sunk = clamp(sunk + (wide ? -dt : dt) / 0.35, 0, 1); return y - DEEP * sunk * sunk;
   };
   B.forget = (path) => { if (B.hold?.path === path) B.hold = null; };
-  B.state = { get: () => [known, yaw, dist, fov, last.toArray()], set: (v) => { [known, yaw, dist, fov] = v; last.fromArray(v[4]); } };
+  B.state = { get: () => [known, yaw, dist, fov, last.toArray(), free], set: (v) => { [known, yaw, dist, fov] = v; last.fromArray(v[4]); free = v[5]; } };
   return B;
 }

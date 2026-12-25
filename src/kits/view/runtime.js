@@ -141,7 +141,7 @@ export function createView(ctx, world) {
   }
   function sidePose(p, R, dt, snap) {
     const L = R.lane, S = R.path || cfg.side, dist = (R.dist || S.dist) * lensK('side');
-    const sAlong = laneS(L, p.pos), vA = p.vel.x * L.ax + p.vel.z * L.az;
+    const sAlong = laneS(L, p.pos), vA = R.path && BP.hold ? BP.along(p) : p.vel.x * L.ax + p.vel.z * L.az;
     if (Math.abs(vA) > 1.6) cam.laDir = vA > 0 ? 1 : -1;
     const laT = cam.laDir * (R.path ? S.ahead : S.lookAhead) * clamp(Math.abs(vA) / 4, 0.35, 1);
     cam.la = snap ? laT : damp(cam.la, laT, 0.75, dt);
@@ -505,6 +505,9 @@ export function createView(ctx, world) {
       ? cfg.side.flipPitch * DEG : null,
     wish(pl, w, move) {
       const len=Math.hypot(move.x,move.z);
+      if (R.path && BP.hold && world.gravity) { // gravity may be turned on this path
+        carry=null;sideWish(w,{x:BP.steer(move.x,move.z),z:0},R.lane.a);if(w.mag>.08)Object.assign(lastWish??={},{mx:move.x/len,mz:move.z/len,x:w.x,z:w.z});return w;
+      }
       if(aligned(move,carry)){
         w.x=carry.x;w.z=carry.z;w.mag=!(w.x||w.z)?0:Math.min(1,len*(R.kind==='side'||cfg.top.eight?1.42:1));
       }else{
@@ -623,7 +626,7 @@ export function createView(ctx, world) {
   function liveLane(source) {
     if (source.path) { // the nearest stretch of it, wherever he has walked to in 3D
       const p=P(), band=source.path.band, n=BP.near(source.path,p.pos), s=band.closed?n.s:clamp(n.s,.4,band.length-.4), o=band.pos(s,0,{});
-      return makeLane(band.heading(s),o.x,o.z);
+      return Object.assign(makeLane(band.heading(s),o.x,o.z),{pathSpot:{path:source.path,s,tilt:BP.left||0}});
     }
     if (source.zone) {
       const z=source.zone;
@@ -703,7 +706,7 @@ export function createView(ctx, world) {
       look.multiplyScalar(dist).add(pos);
       // Gravity rotates authored shots on output. Undo that rotation on the
       // outgoing lens so that the same pose is not rotated a second time.
-      if (world.gravity?.visual) {
+      if (world.gravity?.visual && !f.path) { // (on a path the lens is where the view puts it, and only rolls)
         const inverse=world.gravity.visual.clone().invert();
         pos.sub(look).applyQuaternion(inverse).add(look);
       }

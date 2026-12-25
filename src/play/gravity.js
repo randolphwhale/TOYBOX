@@ -318,7 +318,8 @@ export class Gravity{
   const orbit=samples.length?orbitFrame(samples,old,e):null;
   if(orbit&&this.footholds.keep(e,orbit.field))return {field:null,q:id,orbit:null}; // on or nearer to the ordinary ground it stands on
   if(orbit)f=orbit.field;
-  const q=orbit?.q||(f?qByDir[this.direction(f)]||id:id);
+  let q=orbit?.q||(f?qByDir[this.direction(f)]||id:id);
+  if(e.pathSpot)q=this.lane()?.frame(e,q)?.q||q; // a look at a spot on a 2D path (kits/view/laneReturn.js)
   return {field:f,q,orbit};
  }
  // Use the same wall, ceiling and curved support proxies as movement.
@@ -375,6 +376,7 @@ export class Gravity{
   v.add(d.multiplyScalar(1/this.step));if(sign>0)e._stoodOn=null;
   if(e===this.w.player&&sign>0)e.airBase?.copy(d).applyQuaternion(e.gravityFrame?.inv||id).setY(0); // his own steering still counts from there
  }
+ lane(){return this.w.ctx.kits?.view?.band}
  select(e,enemy=false,{keepFeet=false,spawn=false}={}){
   if(!keepFeet)this.cross(e,enemy);
   const pos=e.pos,old=e.gravityFrame,player=e===this.w.player;
@@ -388,7 +390,10 @@ export class Gravity{
   const probe=carry?{isNPC:e.isNPC,def:e.def,pos:carry.move(pos),height:e.height,body:e.body,
    gravityFrame:{field:old.field,orbit:old.orbit,q:carry.rotation.clone().multiply(old.q).normalize()},
    mounted:e.mounted&&{pos:carry.move(e.mounted.pos),body:e.mounted.body}}:e;
-  const {field:f,q,orbit}=this.sample(probe,enemy);
+  let {field:f,q,orbit}=this.sample(probe,enemy);
+  // On a 2D path the pull is taken along the path. A bend turns his frame with it, and that is no change of gravity
+  const flat=this.lane()?.frame(e,q);
+  const from=flat?flat.was:old?.q||id;if(flat)q=flat.q;
   if(carry&&orbit&&sameSurface(carry.owner,f))orbit.carry=carry;
   if((spawn||!known)&&orbit)e._stoodOn=f; // whatever starts out on a planet belongs to it
   const within=orbit&&carriesAir(f)&&(air||ridesPlanet(e,f)&&!onRoute(e))?f:null;
@@ -428,7 +433,7 @@ export class Gravity{
    if(!seam&&e===this.w.player&&f&&props(f).entered)this.w.signals.pulse(props(f).entered);
   }
   const placed=enemy && this.placedEnemies.delete(e);
-  const flip=(old?.q||id).angleTo(q);
+  const flip=from.angleTo(q);
   // Pulled onto a planet: turn over about the middle, as in any other change of field. Turning about the soles would
   // swing the head through the floor he was standing on.
   const captured=planet&&e===this.w.player&&(!keepFeet||spawn)&&flip>.35;
@@ -1074,12 +1079,18 @@ export class Gravity{
    return;
   }
   this.shot=null;
-  const turn=turnOf(rig.settings?.gravityTurn);
+  const turn=turnOf(rig.settings?.gravityTurn),fresh=this.arrived;
   if(this.arrived||w.ctx.time-(this.seen??-9)>.3){ // a spawn, or back from another lens: start clean
    this.arrived=false;this.blend.reset();this.boom=null;this.lift=this.rise=0;this.visual.copy(p.gravityFrame?.q||id);this.turnSpeed=0;
   }
   this.seen=w.ctx.time;
-  const target=p.gravityFrame?.q||id;
+  const target=p.gravityFrame?.q||id,lane=this.lane();
+  if(lane?.hold&&w.ctx.kits.view.kind==='side'){ // on a 2D path the view has placed the lens: it only rolls with him
+   const roll=lane.rollStep(dt,turn,fresh);lane.visual(this.visual);this.turnSpeed=0;this.boom=null;
+   if(roll){c.quaternion.multiply(lens.setFromAxisAngle(zAxis,-roll));c.updateMatrixWorld(true)}
+   this.blend.apply(c,middle(p,target),'rig',dt,turn);
+   this.shot={p:c.position.clone(),q:c.quaternion.clone()};return;
+  }
   const view=w.ctx.kits?.view,top=view?.kind==='top'||rig.activeMode==='topdown'||rig.level?.style==='topdown';
   if(!p.gravityFrame&&this.visual.angleTo(id)<.0005){
    this.visual.identity();
@@ -1135,6 +1146,7 @@ export class Gravity{
   this.shot={p:c.position.clone(),q:c.quaternion.clone()};
  }
 }
+const lens=new Q(),zAxis=new V(0,0,1);
 const trail=.3,rideTrail=.75; // rad: on foot, and in a kart, which goes over a rim in a fifth of a second
 const reachOf=(hit,most)=>hit.dist??hit.distance??hit.t??most;
 const wtime=g=>g.w.ctx.time;
