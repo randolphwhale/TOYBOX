@@ -782,7 +782,7 @@ class CrumbleBlock extends CrumbleEnt {
     if (this.state === 'shake') {
       const l = this.playerLocal(); if (l) this.at = [clamp(l.x, -1, 1) * sx, clamp(l.z, -1, 1) * sz]; // the pieces under him go first
       m.poseShake(g, Math.min(1, this.timer / this.delay), this.t);
-      if (Math.random() < dt * 12) this.burst('dust', this.world((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2), { count: 2 });
+      { const n = Math.floor(this.timer * 12); if (n !== Math.floor((this.timer - dt) * 12)) this.burst('dust', this.world(Math.sin(n * 7.3), 0, Math.cos(n * 4.1)), { count: 2 }); }
       if (this.timer >= this.delay) { this.state = 'fall'; this.timer = 0; this.setColEnabled(0, false); this.sfx('break'); this.burst('dust', this.world(0, 0.3, 0), { count: 8 }); }
     } else if (this.state === 'fall') {
       if (this.timer < T_FALL) m.poseFall(g, this.timer, this.at); else m.poseGone(g);
@@ -845,7 +845,7 @@ class FanEnt extends Mech {
 }
 // the remade one: the same lift, with its own blades and strokes of air (src/successor/models/pieces/updraft_fan.js)
 class UpdraftFan extends FanEnt {
-  constructor(part, ctx) { super(part, ctx); this.freeWind = ownWind(this.object3D); this.air = Math.random() * 9; }
+  constructor(part, ctx) { super(part, ctx); this.freeWind = ownWind(this.object3D); this.air = Math.abs(this.pos.x * 1.7 + this.pos.z * 0.9) % 9; }
   show(dt, lifting) {
     this.spin = damp(this.spin, lifting ? SPIN_LIFT : SPIN, 0.3, dt); this.air += dt * this.strength / 12;
     const p = this.ctx.player?.pos; if (p && p.distanceToSquared(this.pos) > 80 * 80) return;

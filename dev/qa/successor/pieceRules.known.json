@@ -64,7 +64,6 @@
    "gravity_sling": "a launcher: touching it throws the hero",
    "gravity_relay": "a floating dial to fly through",
    "cannon": "Lad gets into the barrel",
-   "updraft_fan": "solid; only its light, air or balloons are open",
    "teleporter": "solid; only its light, air or balloons are open",
    "party_host": "solid; only its light, air or balloons are open",
    "vw_layer_door": "the frame is solid; the magic pane is the way through",
