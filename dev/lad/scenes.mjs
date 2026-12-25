@@ -23,6 +23,7 @@ export const SCENES = {
   f_slide: { keys: [[25, W], [2, W + ' ' + S], [2, W + ' ' + S + ' ' + A], [60, W]], from: 27, every: 3, count: 14, views: ['side', 'q', 'chase'] },
   f_lunge: { keys: [...RUN, [2, W + ' ' + A], [60, W]], from: 34, every: 2, count: 15, views: ['side', 'sideR', 'q', 'chase'] },
   f_whirl: { keys: [[4, ''], [2, A + ' ' + Q], [60, '']], from: 4, every: 2, count: 17, views: ['side', 'q', 'chase', 'top'] },
+  f_whirlrest: { keys: [[4, ''], [2, A + ' ' + Q], [60, '']], from: 28, every: 2, count: 14, views: ['side', 'q', 'chase'] },
   f_airwhirl: { keys: [[9, J], [2, J + ' ' + A + ' ' + Q], [60, J]], from: 9, every: 2, count: 15, views: ['side', 'q', 'chase'] },
   f_bag: { level: [P('b', 'punching_bag', [0, 0, 1.15])], keys: [[4, ''], [2, A], [14, ''], [2, A], [14, ''], [2, A + ' ' + Q], [90, '']], from: 3, every: 4, count: 24, views: ['side', 'q', 'chase'], dist: 1.4 },
   f_grab: { setup: "for(const e of w.entities)if(e.isActor&&e!==p){e.hp=e.maxHp=30}", level: [P('e', 'enemy_walker', [0, 0, 1.4], [1, 1, 1], { behavior: 'stand', speed: 0, hp: 9 })], keys: [[4, ''], [6, S], [2, S + ' ' + A], [30, ''], [9, W], [3, 'KeyE'], [45, ''], [2, A], [60, '']], from: 22, every: 7, count: 22, views: ['side', 'q', 'chase'], dist: 1.4 },

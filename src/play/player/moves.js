@@ -34,7 +34,7 @@ export const MovesMixin = {
     const lo = this.loadout;
     if (lo?.carry?.item || lo?.blocking || lo?.grapple) return false;
     if (lo?.wantsAttack?.() && !this.moveEnabled('weaponSpin')) return false;
-    if (this.strike) { if (this.strike.t <= this.strike.active[1]) { this._spinWait = 0.3; return false; } this._endStrike(); this.setState(this.grounded ? 'idle' : 'fall'); }
+    if (this.strike) { if (this._strikeHeld()) { this._spinWait = 0.3; return false; } this._endStrike(); this.setState(this.grounded ? 'idle' : 'fall'); }
     if (lo?.swingLanding?.() || this.punch && this.punch.t < this.punch.active[1]) { this._spinWait = 0.3; return false; }
     if (!this._trySpin(input, t)) return false;
     this._spinWait = 0; lo?.cancelSwing?.(); this._endPunch();

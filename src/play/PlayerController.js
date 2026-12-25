@@ -800,7 +800,7 @@ export class PlayerController {
 
   _handleAction(input, t) {
     const st = this.state;
-    if (this.strike) { if (this.strike.t <= this.strike.active[1]) return; this._endStrike(); this.setState(this.grounded ? 'idle' : 'fall'); return this._handleAction(input, t); }
+    if (this.strike) { if (this._strikeHeld()) return; this._endStrike(); this.setState(this.grounded ? 'idle' : 'fall'); return this._handleAction(input, t); }
     if (CLIMB_STATES.has(st) || st === 'ledge') return; // the grip controller owns Let go
     // 1. mount a nearby vehicle
     if (this.mountCooldown <= 0 && st !== 'pound') {
@@ -1697,6 +1697,7 @@ export class PlayerController {
     if (s === 'pound') { this._poundLand(); return; }
     if (rollAir && this._lastInput?.crouch?.held && this.moveEnabled('roll')) { this.setState('fall'); this.grounded = true; this._startRoll(t, false); return; }
     if (s === 'dive') { this.setState('slide'); this._dust(6, 2); this._audio('land', { pitch: 0.8, volume: 0.6 }); this.model?.squash?.(0.8); return; }
+    if (this._restDue()) { this.chain = 0; this._startRest(); this._dust(4, 1.5); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
     if (s === 'flykick') { this.setState(this.moveEnabled('runStop') ? 'brake' : 'land'); this.chain = 0; this._dust(6, 2); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
     if (s === 'jump3') this.chain = 3;
     if (s === 'longjump' || s === 'backflip' || s === 'sideflip' || s === 'walljump' || s === 'rollout' || s === 'poundjump' || s === 'bounce' || s === 'airjump' || s === 'launched' || s === 'hurt' || s === 'bonk' || s === 'twirl' || s === 'airspin' || s === 'backkick') this.chain = 0;

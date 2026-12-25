@@ -147,6 +147,13 @@ const hard = (hp) => ({ hp });
   for (const type of ['base_beach_ball', 'sport_ball', 'champ_basketball', 'champ_bowling_ball']) { const [S, b, d] = go(type, 'walk'); const far = go(type, 'run')[2]; ok(d > 1.5 && d < 4 && far > d && far < d + 2.5, `${type}: walked into, it stops close by, and a little farther when he runs`, `${f2(d)} ${f2(far)}`); S.key('KeyW'); S.until(() => S.p.loadout.carry.findNearby() === b, 90); S.key('KeyE'); S.run(8); S.key('KeyW', false); ok(S.p.loadout.carry.item === b, 'and he walks up and picks it up'); const z = S.p.pos.z; S.run(20); S.key('KeyE', false); S.run(60); ok(b.pos.distanceTo(S.p.pos) > 3.5, 'a throw still flies', f2(b.pos.distanceTo(S.p.pos))); clean(S, type); }
   ok(go('sport_ball', 'punch')[2] > 6, 'a punch still sends it off');
 }
+{ // the spin punch leaves him open for a moment: nothing he presses cuts that short, on the ground or after one in the air
+  const whirl = (S) => { S.mouse(A); S.mouse(Q); S.run(2); S.mouse(A, false); S.mouse(Q, false); };
+  for (const [name, press] of [['the spin punch again', whirl], ['a punch', (S) => S.click(A)], ['a spin', (S) => S.click(Q)], ['a jump', (S) => { S.key('Space'); S.run(2); S.key('Space', false); }], ['a dive', (S) => { S.key('KeyE'); S.run(2); S.key('KeyE', false); }]]) {
+    const S = stage([]); whirl(S); S.until(() => S.p.state === 'whirlrest', 60); const t0 = S.p.time; for (let n = 0; n < 20 && S.p.state === 'whirlrest'; n++) press(S), S.run(1); ok(S.p.time - t0 > 0.29, `no way out of its recovery with ${name}`, f2(S.p.time - t0)); clean(S, name); }
+  { const S = stage([]); S.key('Space'); S.run(10); whirl(S); S.key('Space', false); S.until(() => S.p.state === 'whirlrest', 90); ok(S.p.state === 'whirlrest' && S.p.grounded, 'after one in the air he staggers where he lands', S.p.state); const f = S.until(() => S.p.state !== 'whirlrest', 60); ok(f > 14 && f < 24, 'for a third of a second', f); }
+  { const S = stage([]); whirl(S); S.until(() => S.p.state === 'whirlrest', 60); ok(S.p.hurt(1, {}) !== false, 'and he can be hurt in it'); clean(S, 'recovery'); }
+}
 { // turns
   const ring = (foeTurns) => { const S = stage([0, 1, 2, 3, 4].map((k) => P('enemy_walker', [Math.sin(k * 1.25) * 4, 0, Math.cos(k * 1.25) * 4], hard(50))), { settings: { foeTurns } }); let most = 0, sum = 0; S.run(400, () => { S.p.iframes = 9; const near = S.foes.filter((e) => Math.hypot(e.pos.x - S.p.pos.x, e.pos.z - S.p.pos.z) < 1.5).length; most = Math.max(most, near); sum += near; }); return [sum / 400, S]; };
   const [a, S] = ring(2), [b] = ring(undefined); ok(a < 2.4 && b > 3.5, 'with turns on, about two are near him and the rest circle; without, all come', `${f2(a)} ${f2(b)}`); clean(S, 'turns');

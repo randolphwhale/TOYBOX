@@ -223,7 +223,7 @@ export class LadAnim {
       case 'mounted': this.mounted(p, T, t, sp); break;
       case 'dead': this.dead(p, T, t); break;
       case 'spin': case 'airspin': this.spin(p, T, st, s); break;
-      case 'sweep': case 'slidekick': case 'runpunch': case 'whirl': case 'airwhirl': case 'standkick': case 'burstkick': case 'downpunch': case 'flipkick': case 'flykick': case 'backkick': this.strike(p, T, st, s); break;
+      case 'sweep': case 'slidekick': case 'runpunch': case 'whirl': case 'whirlrest': case 'airwhirl': case 'standkick': case 'burstkick': case 'downpunch': case 'flipkick': case 'flykick': case 'backkick': this.strike(p, T, st, s); break;
       case 'twirl': {
         T.mouth = 0.5; T.capeX = 1.3; T.headX = 0.08; const up = vy > 0;
         if (up) { this.arms(-2.6, 0.62, 0.35, 0.25); this.legs(0.08, 0.2, 0.0, 0.95); } else { this.arms(-0.25, 1.5 + Math.sin(t * 20) * 0.07, 0.1); this.leg(0, -0.75, 1.4, 0.05, 0.6, 0.5); this.leg(1, 0.1, 0.2, 0.02, 0.9); }
@@ -692,6 +692,11 @@ export class LadAnim {
       const k2 = easeOut(t / 0.07), nose = clamp(this.vy * 0.03, -0.35, 0.3), f = Math.sin(this.m.time * 22) * 0.05;
       T.flipX = (-1.08 - nose) * k2; T.torsoX = 0.22 * k2; T.headX = 0.72 * k2; T.headY = 0; T.mouth = 0.9; T.capeX = 1.4; T.bootR = 0.75 * k2; T.bootL = 0.5 * k2; T.bodyY = -0.12 * k2;
       this.leg(1, -0.42, 0.04, 0.08, -0.55); this.leg(0, -0.12 + f, 0.32, 0.08, -0.4); this.arm(0, -0.35 + f, 0.95, 0.35); this.arm(1, -0.35 - f, 0.95, 0.35); m_direct(this.m, 'flipX', T.flipX, true);
+    } else if (st === 'whirlrest') { // the fist was too heavy for him: he staggers after it, bent over, arms hanging, head going round
+      const u = sat(t / dur), w = easeOut(t / 0.08) * (1 - smooth((u - 0.72) / 0.28)), sway = Math.sin(u * TAU * 1.25), g = SG[0];
+      T.bodyY = -0.09 * w; T.bodyZ = 0.05 * w; T.bodyX = 0.07 * sway * w; T.torsoX = 0.5 * w; T.torsoY = -0.35 * g * w * (1 - u); T.torsoZ = 0.2 * sway * w; T.headX = (0.12 + 0.16 * Math.cos(u * TAU * 1.25)) * w; T.headZ = 0.34 * sway * w; T.mouth = 0.75 * w; T.capeX = 0.3; T.hatS = -0.05 * w;
+      this.arm(0, -0.75 * w + 0.25 * sway, 0.3, 0.25); this.arm(1, -0.6 * w - 0.25 * sway, 0.3, 0.25);
+      this.foot(0, 0.2, 0.14 * w * Math.cos(u * 3), { yaw: 0.4, tag: 'fight' }); this.foot(1, 0.2, -0.14 * w * Math.cos(u * 3), { yaw: 0.4, tag: 'fight' });
     } else { // spin punch: wound up like a spring, then a whole turn into one fist
       const air = st === 'airwhirl', u = sat(t / a1), coil = bump(u / 0.62), go = smooth((u - 0.3) / 0.7), big = go * (1 - back), g = SG[0], end = 1 - smooth((t - dur + 0.08) / 0.08);
       T.bodyY = (-0.16 * coil + 0.03 * big) * (air ? 0.3 : 1); T.torsoX = 0.16 * coil + 0.1 * big; T.torsoY = (lerp(1.0 * coil, -1.0, go) * g) * (1 - back); T.torsoZ = -0.14 * big * g; T.headY = -T.torsoY * 0.7; T.headX = -0.1; T.bodyZ = 0.08 * big; T.mouth = 0.4 + 0.6 * big; T.capeX = 1.3; T.fistL = 1.1 * Math.max(coil * 0.4, big);
@@ -735,7 +740,7 @@ export class LadAnim {
     for (const key in T) {
       if (D && key in D) { C[key] = D[key]; continue; }
       const ang = key === 'flipX' || key === 'spinY' || key === 'flipZ';
-      if (ang) { let a = wrapAngle(C[key]); if (key === 'flipX' && fwd && a > 0.9 * Math.PI * 0.5 && T.flipX < 0.5) a -= TAU; if (key === 'spinY' && a > 0.6 && T.spinY < 0.1 && (this.prev === 'spin' || this.prev === 'airspin' || this.prev === 'twirl' || this.prev === 'sweep' || this.prev === 'whirl' || this.prev === 'airwhirl')) a -= TAU; C[key] = a; } // finish a roll or spin forwards, never unwind it
+      if (ang) { let a = wrapAngle(C[key]); if (key === 'flipX' && fwd && a > 0.9 * Math.PI * 0.5 && T.flipX < 0.5) a -= TAU; if (key === 'spinY' && a > 0.6 && T.spinY < 0.1 && (this.prev === 'spin' || this.prev === 'airspin' || this.prev === 'twirl' || this.prev === 'sweep' || this.prev === 'whirl' || this.prev === 'whirlrest' || this.prev === 'airwhirl')) a -= TAU; C[key] = a; } // finish a roll or spin forwards, never unwind it
       C[key] += (T[key] - C[key]) * (ang ? flipR : kf);
     }
     m.flipG.position.y = PIV + C.pivD; m.flipG.rotation.set(C.flipX, 0, C.flipZ); m.spinG.rotation.y = C.spinY;

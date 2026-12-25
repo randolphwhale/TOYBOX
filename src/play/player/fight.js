@@ -208,6 +208,14 @@ export const FightMixin = {
     this._move_(d.move, d.move);
   },
   _endStrike() { if (this.strike) { if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
+  // Out of breath and off balance after a spin punch. After one in the air it begins when he lands, if that is soon.
+  _startRest() {
+    this._endPunch(); this.setState('whirlrest'); const d = STRIKES.whirlrest; this._combo = '';
+    this.strike = { name: 'whirlrest', t: 0, def: d, dur: d.dur, active: d.active, hits: new Set(), landed: false, from: 'whirl', speed: 0 };
+  },
+  _restDue() { return this.strike?.name === 'airwhirl' || this._airWhirled && this.time - (this._restAt ?? -9) < 0.3; },
+  // can what he is doing now be cut short? (its hits first; a spin punch and its recovery never)
+  _strikeHeld() { const S = this.strike; return !!S && (S.t <= S.active[1] || !!S.def.rest); },
   // Its clock and its hits, on the ground and in the air. Returns true while it goes on.
   _strikeTick(dt, input, t) {
     const S = this.strike, d = S.def; S.t += dt;
@@ -215,6 +223,7 @@ export const FightMixin = {
     this._missBeat(S, dt, t);
     if (S.t < S.dur && !(S.t >= (S.landed ? d.next : S.dur) && (this._punchWait > 0 || this._whirlWait > 0))) return true;
     const again = this._punchWait > 0, whirl = this._whirlWait > 0; this._endStrike();
+    if (d.rest) { this._restAt = this.time; if (this.grounded) { this._startRest(); return false; } }
     if (this.grounded) this.setState(input.crouch?.held || this._forcedLow ? 'crouch' : this.hSpeed > 0.3 ? 'run' : 'idle'); else this.setState('fall');
     if (whirl) { this._whirlWait = 0; this._trySpinPunch(input, t); } else if (again) this._tryPunch(input, t, true);
     return false;
@@ -222,7 +231,7 @@ export const FightMixin = {
   _strikeStep(dt, input, w, t) {
     const S = this.strike, d = S.def, s = S.t;
     // a jump cuts it short: as soon as it lands, or once its hits are over
-    if (this.bufferT > 0 && (S.landed || s > S.active[1]) && !this._ceilingLow()) {
+    if (this.bufferT > 0 && (S.landed || s > S.active[1]) && !d.rest && !this._ceilingLow()) {
       const st = this.state; this._endStrike(); this.setState(LOW_STATES.has(st) && input.crouch?.held ? 'crouch' : 'run'); if (this._tryJumpGround(input, t, w)) return;
       return;
     }
