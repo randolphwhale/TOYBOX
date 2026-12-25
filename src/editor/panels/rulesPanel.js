@@ -11,7 +11,7 @@ import { FOLLOW_FROM, FOLLOW_NEXT, JUMPS } from '../../play/player/moveset.js';
 import { registerPanel } from './registry.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
-import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, ACTION_UI_SPECS, CLOTHES_HOW } from '../../logic/vocab.js';
+import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, ACTION_UI_SPECS, CLOTHES_HOW, itemWord } from '../../logic/vocab.js';
 import { MUSIC_STYLES } from '../../audio/Sfx.js';
 import { getLastRuleLog } from '../../ui/hud/rulesDebug.js';
 import {
@@ -46,7 +46,7 @@ const MOVES = MOVE_NAMES.map((m) => [m, m.replace(/([A-Z])/g, ' $1').toLowerCase
 const lower = (l) => l.map(([k, t]) => [k, t.toLowerCase()]);
 const EFFECTS = Object.entries(EFFECT_KINDS).map(([k, e]) => [k, e.label.toLowerCase() + (e.kind === 'percent' ? ' (%)' : '')]);
 const JUMP_SIZES = Object.entries(JUMPS).map(([k, j]) => [k, j.label.toLowerCase()]);
-const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts'], ['star', 'stars'], ['spark', 'sparks']];
+const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts'], ['star', 'stars']];
 const TOD = [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night'], ['6', '6:00'], ['12', '12:00'], ['18', '18:00'], ['0', 'midnight']];
 const FAMS = ['Collecting', 'Fighting', 'Places', 'Switches', 'Time', 'Story', 'Game'];
 
@@ -516,7 +516,7 @@ function chipFor(ctx, slot, obj, set, o = {}) {
     case 'signal': chip = mk(v == null || v === '' ? 'pick…' : signalLabel(String(v)), v == null || v === '' ? 'empty' : ''); break;
     case 'counter': chip = mk(v || 'pick…', v ? '' : 'empty'); break;
     case 'flag': chip = mk(v ? `“${v}”` : 'pick…', v ? '' : 'empty'); break;
-    case 'item': { const o2 = ITEMS.find((x) => x[0] === v); chip = mk(o2 ? o2[1] : v || 'pick…', v ? '' : 'empty'); break; }
+    case 'item': { const o2 = ITEMS.find((x) => x[0] === itemWord(v)); chip = mk(o2 ? o2[1] : v || 'pick…', v ? '' : 'empty'); break; }
     case 'n': case 'num': chip = mk(v == null || v === '' ? fmtNum(slot.d ?? 1) + (slot.unit || '') : fmtNum(v) + (slot.unit || '')); break;
     case 'sec': chip = mk(`${fmtNum(v ?? slot.d ?? 1)} s`); break;
     case 'dur': chip = +v > 0 ? mk(`${slot.word || 'for'} ${fmtNum(v)} s${slot.tail ? ' ' + slot.tail : ''}`) : mk(slot.none || 'set time', 'faint'); break;

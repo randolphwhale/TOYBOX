@@ -35,7 +35,7 @@ function hub(){
   at(b,'volt_neon_gate',0,1,-7,{text:'CADETS'});
   for(const [type,who,x,z,say] of [
     ['cloud_npc_isobar','Isobar',-5,-9,'My students wired a whole skyline together. I asked for a kite.'],
-    ['npc_volt_nyx','Nyx',-4,5,'Three sparks above the cable light the landing lamp. Collect them all.'],
+    ['npc_volt_nyx','Nyx',-4,5,'Three coins above the cable light the landing lamp. Collect them all.'],
     ['npc_volt_dash','Dash',6,-3,'Wind earns a medal too. Take the golden lane behind the academy.'],
     ['cloud_npc_bosun_jo','Jo',-9,0,'The Quartermaster guards the deck. His hat is softer than his sword.'],
     ['cloud_npc_wrenna','Wrenna',5,8,'The rail starts at the pink end. Jump onto the wire, then let go.'],
@@ -49,7 +49,7 @@ function hub(){
   at(b,'cloud_wind_lane',-14,1,19,{length:28,rise:4,color:'gold'},90);
   roof(b,16,19,5,5,5,gold); b.star('w7-hub-wind','Flight school',[16,5,19]);
   skyline(b,-20,24,31);
-  notes(b,-10,1,2,'One group links the three rail sparks. The destination lamp appears on a fixed roof.','Move the landing and the lane end together to change the final exam.');
+  notes(b,-10,1,2,'One group links the three rail coins. The destination lamp appears on a fixed roof.','Move the landing and the lane end together to change the final exam.');
   return b.level();
 }
 
@@ -97,12 +97,12 @@ function rail(){
   roof(b,0,86,1,16,12,mint); roof(b,0,79.5,0,9,1,gold);
   at(b,'volt_neon_gate',0,1,87,{text:'LAST TRAIN'});
   b.star('w7-c2-high','High voltage',[-5,1,88],{hidden:true,group:'high-prize'});
-  b.rule({on:'collectedN',group:'high-line',n:14},{do:'appear',group:'high-prize'},{name:'Fourteen high sparks'});
+  b.rule({on:'collectedN',group:'high-line',n:14},{do:'appear',group:'high-prize'},{name:'Fourteen high coins'});
   roof(b,10,34,-1,10,8,pink);at(b,'volt_noodle_stand',13,-1,36);
   b.star('w7-c2-stop','Midnight noodles',[10,-1,34]);
   b.goal([0,1,90]);buttons(b,2,[[5,1,5],[14,-1,31],[4,-1,66]]);
   skyline(b,0,94,23);
-  notes(b,0,2,27,'The rails overlap by one metre, leaving a jump window before the outgoing cable ends.','Fourteen of twenty sparks earn the upper prize. The lower street gives a second chance after a missed transfer.');
+  notes(b,0,2,27,'The rails overlap by one metre, leaving a jump window before the outgoing cable ends.','Fourteen of twenty coins earn the upper prize. The lower street gives a second chance after a missed transfer.');
   return b.level();
 }
 function power(){
@@ -236,4 +236,4 @@ function storm(){
 }
 export const world={n:7,id:'w7',name:'Wind and Wire',hub:'w7-hub',need:72,color:0x4aceda,map:{style:'island',nodes:{}},
  levels:{'w7-hub':hub(),'w7-c1':islands(),'w7-c2':rail(),'w7-c3':power(),'w7-c4':rhythm(),'w7-c5':deck(),'w7-boss':mainframe(),'w7-secret':storm()},
- missions:Object.fromEntries(['Catch the wind to the academy beacon.','Grind above the lasers. Fourteen sparks earn the high prize.','Hack the terminals or leave the skyline dark.','Match the courier’s rooftop record in a minute.','Board a grounded galleon and duel its quartermaster.','Break the tower’s shield to claim the seventh Lid Key.','Climb the storm tower in a single run.'].map((blurb,i)=>['w7-'+(['c1','c2','c3','c4','c5','boss','secret'][i]),{blurb}]))};
+ missions:Object.fromEntries(['Catch the wind to the academy beacon.','Grind above the lasers. Fourteen coins earn the high prize.','Hack the terminals or leave the skyline dark.','Match the courier’s rooftop record in a minute.','Board a grounded galleon and duel its quartermaster.','Break the tower’s shield to claim the seventh Lid Key.','Climb the storm tower in a single run.'].map((blurb,i)=>['w7-'+(['c1','c2','c3','c4','c5','boss','secret'][i]),{blurb}]))};

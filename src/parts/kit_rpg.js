@@ -167,7 +167,7 @@ class Companion extends NPC {
       return;
     }
     const cost = this.joinCost, lvl = this.joinLevel;
-    const yes = cost ? `Join me! (${cost} Sparks)` : 'Join me!';
+    const yes = cost ? `Join me! (${cost} coins)` : 'Join me!';
     this._talkTree({ nodes: [
       { id: 'a', say: `${a.blurb}`, emote: 'happy' },
       { id: 'b', say: `{gold}${role}{/}: ${roleText(a.role)}${lvl > 1 ? ` I only travel with heroes of level ${lvl} or more.` : ''}`, choices: [{ label: yes, do: [{ do: 'rpgJoin' }], goto: '$end' }, { label: 'Maybe later', goto: 'n' }] },
@@ -560,7 +560,7 @@ const defs = [
   {
     ...common, id: 'rpg_loot_chest', category: 'items', inside: { when: ['opened'], old: ({ contents, table = 'treasure_s', gives = 'hat:cap', colours, dress }) => (contents === 'clothes_item' ? [{ piece: 'clothes_item', props: { gives, ...(colours && { colours }), ...(dress && { dress }) } }] : { table }) }, label: 'Loot Chest', size: [1.3, 1.0, 0.9], scaleMode: 'none',
     tags: ['rpg', 'loot', 'chest', 'treasure', 'drop', 'kit:rpg'],
-    description: 'A chest that bursts open with a loot table (gear with rarities, consumables, sparks). Lock it to need a key; once = stays open in this save',
+    description: 'A chest that bursts open with a loot table (gear with rarities, consumables, coins). Lock it to need a key; once = stays open in this save',
     props: {
       contents: { type: 'select', label: 'Contents', options: [{ value: 'table', label: 'Loot table' }, { value: 'clothes_item', label: 'Clothes' }], default: 'table', showIf: (p) => !p.props?.$inside, tip: 'A loot table, or clothes you pick: Lad puts them on, and they go into his wardrobe' },
       gives: { type: 'text', label: 'Clothes', default: 'hat:cap', hidden: true, tip: 'What is inside' }, colours: { type: 'object', label: 'Colours', hidden: true, tip: 'Its colours' }, dress: { type: 'object', label: 'What the outfit looks like', hidden: true, tip: 'Kept with the piece' },
@@ -597,7 +597,7 @@ const defs = [
       archetype: S('Companion', RPG_ARCHETYPES.map((a) => a.id), 'retired_knight', RPG_ARCHETYPES.map((a) => `${a.id}: ${a.label} (${ROLE_LABEL[a.role]})`).join(' | ')),
       name: T('Name', '', 'Empty = the companion\'s own name'),
       look: S('Palette', ['', ...STYLE_OPTS], '', 'Empty = their own colours'),
-      cost: N('Price (sparks)', 0, 0, 999, 5, 'Sparks to hire them (0 = joins for free)'),
+      cost: N('Price (coins)', 0, 0, 999, 5, 'Coins to hire them (0 = joins for free)'),
       minLevel: N('Needs level', 0, 0, 50, 1, 'Joins only heroes of this level or more'),
       wander: N('Wander radius', 1.5, 0, 10, 0.5, 'How far they stroll before joining'),
     },

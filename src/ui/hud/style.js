@@ -1,4 +1,4 @@
-// W6-06 Style meter HUD: corner badge (rank letter + name), draining meter, sparks multiplier chip and a gain feed.
+// W6-06 Style meter HUD: corner badge (rank letter + name), draining meter, coin multiplier chip and a gain feed.
 // Self-mounting under #ui (falls back to document.body); every method is a no-op without a DOM (node smoke tests).
 // API (singleton): const h = styleHud(); h.show(state) (once per frame: {points, rank, frac, holdLeft, cfg, mult, combo})
 //   h.feed(label, pts, color)  h.rankUp(rank, bonusSparks)  h.drop(rank)  h.hide()
@@ -66,7 +66,7 @@ function build() {
         sig = s2; root.style.setProperty('--rc', info.color);
         letter.textContent = info.id || '-';
         name.textContent = info.name || 'Warming up';
-        chip.textContent = (r > 0 ? 'x' + info.mult + ' sparks · ' : '') + S.combo + ' hits';
+        chip.textContent = (r > 0 ? 'x' + info.mult + ' coins · ' : '') + S.combo + ' hits';
       }
       const f = Math.round(S.frac * 200) / 200; if (f !== lastFill) { lastFill = f; fill.style.transform = 'scaleX(' + f + ')'; }
       const h = Math.round(Math.max(0, S.holdLeft / (S.cfg?.hold || 3)) * 100) / 100; if (h !== lastHold) { lastHold = h; hold.style.transform = 'scaleX(' + h + ')'; }
@@ -84,7 +84,7 @@ function build() {
       mount(); replay(badge, 'pop');
       const info = RANKS_UI[r];
       root.style.setProperty('--rc', info.color);
-      burst.textContent = info.name + '!' + (bonus > 0 ? '  +' + bonus + ' sparks' : '');
+      burst.textContent = info.name + '!' + (bonus > 0 ? '  +' + bonus + ' coins' : '');
       replay(burst, 'on');
     },
     drop() { mount(); replay(badge, 'shk'); },

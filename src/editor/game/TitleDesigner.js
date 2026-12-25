@@ -1,3 +1,6 @@
+import { coinBonus } from '../../core/coinBonus.js';
+import { coinBonusControls } from '../coinBonusControls.js';
+import { POWERUPS, powerupName } from '../../play/powerups.js';
 import {obstructionChoices} from '../../gfx/passage.js';
 import {balanceStudio} from './BalanceStudio.js';
 import {threadStudio} from './ThreadStudio.js';
@@ -207,6 +210,8 @@ export function openTitleDesigner(host, ctx, o = {}) {
       kids.push(whole('hero', 'Starting hero', [['', G.options.playerChanges ? 'Player\u2019s pick' : 'Lad'], ...HEROES.filter((x) => x.id === G.options.hero || (x.id !== 'lad' && inSlice('hero', x.id))).map((x) => [x.id, x.name])], '', 'Every level starts as this hero unless it picks its own'));
       const costumes = sliceList('costume', allCostumes() || [], G.options.costume);
       if (costumes.length) kids.push(whole('costume', 'Costume', [['', 'Classic hero'], ...costumes.map((c) => [c.id, c.label || c.id])], '', 'Every level uses this unless it picks its own'));
+      const coins = coinBonusControls(coinBonus(G.options), (v, label) => { if (v) G.options.coinBonus = v; else delete G.options.coinBonus; commit(label); body(); }, sliceList('powerup', Object.values(POWERUPS).filter((p) => !p.retired)).map((p) => ({ id: p.id, label: powerupName(p, true) || p.id })), { select: 'gb-select', num: 'gb-input gb-narrow' });
+      kids.push(field('Coin bonus', h('div', { class: 'gb-row' }, coins.what, coins.every, coins.every && h('small', {}, 'coins'), coins.channel), h('small', {}, coins.note + ' For every level that sets none of its own.')));
       const time = G.options.time;
       kids.push(field('Time of day', time ? h('button', { class: 'gb-btn', 'data-key': 'time', onclick: () => { delete G.options.time; commit('Time of day'); body(); } }, 'Let each level have its own') : null,
         h('small', {}, time ? `Every level shares it: ${skySummary({ settings: { time } })}` : 'Each level has its own. To share one, open a level\u2019s Sky settings and choose \u201cUse this time in every level\u201d')));

@@ -6,7 +6,7 @@
 //
 // Parts (every type starts with home_, so a level that uses one loads the kit):
 //   home_plot          the player's plot: decorate zone (grid / free placement, rotate, stack, wall items, rugs, finishes, undo),
-//                      day clock, starting sparks, tools, starter layout. A level with a plot is a cosy game.
+//                      day clock, starting coins, tools, starter layout. A level with a plot is a cosy game.
 //   home_room          an indoor room shell (cut-away front wall, door gap) with wall / floor finishes; decorate inside it
 //   home_f_<piece>     the furniture. As a piece it is plain furniture: Lad can sit, switch a lamp, read, sleep if the maker allows it.
 //                      Placed by a player while decorating (or with homeUse on) it has its home verbs: sleep, store, display, cook...
@@ -258,7 +258,7 @@ const PLOT = {
     layout: S('Starting layout', opts('none=Empty;starter=Starter (bed, table, chest, campfire);cosy=Cosy cottage (Clover set)'), 'starter', 'Placed the first time the game runs (only when you did not put furniture inside yourself)'),
     furniture: S('Furniture', opts('owned=Bought pieces only (game);free=Every piece, free (sandbox)'), 'owned', 'Game: players place what they bought or were given. Sandbox: the whole catalogue is free to place'),
     storage: S('Start storage', opts('starter=Starter pieces;empty=Empty'), 'starter', 'A few starter pieces in storage on the first visit'),
-    sparks: N('Starting sparks', 500, 0, 99999, 50, 'Given once per save, to spend at the shops'),
+    sparks: N('Starting coins', 500, 0, 99999, 50, 'Given once per save, to spend at the shops'),
     tools: S('Tools', opts('all=All four;none=None (buy them);rod=Fishing rod;net=Bug net;shovel=Shovel;can=Watering can'), 'all', 'Cosy tools handed out at the start (players can also buy them at a general store)'),
     dayMinutes: N('Day length (min)', 24, 0, 240, 1, 'Real minutes per in-game day; 0 = the clock stands still. Sleeping in a bed always skips to morning'),
     startHour: N('Start hour', 8, 0, 23, 1, 'Time of day when play starts'),
@@ -415,7 +415,7 @@ const BOARD = { // legacy: the Build 42 board. The remade one is village_noticeb
     town: BO('Town goals', false, 'Enable daily tasks and a shared town rank. Gives tools on levels without a plot.'),
     ceremony: BO('Rank 3 ceremony', false, 'Offer a level victory at this board when the town reaches rank 3'),
     festivalDays: N('Days between festivals', 7, 1, 60, 1, 'Fish, bug, dig and harvest contests in rotation'),
-    reward: N('Daily task sparks', 50, 1, 9999, 1, 'Reward per task'),
+    reward: N('Daily task coins', 50, 1, 9999, 1, 'Reward per task'),
     dayMinutes: N('Minutes per day', 20, 1, 240, 1, 'Used in towns without a Home Plot'),
   },
   buildMesh: meshFor(() => [1.6, 2.2, 0.4]), colliders: () => [box(1.4, 2, 0.2)], create: make('board'),

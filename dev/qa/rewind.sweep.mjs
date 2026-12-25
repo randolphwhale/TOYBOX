@@ -19,7 +19,7 @@ function look(w) { // everything a player could notice, by entity
     if (!e._static && e.object3D) { let h = 0, n = 0; e.object3D.traverseVisible((k) => { if (k.userData?.actorBatch) return; n++; h += k.position.x * 3 + k.position.y * 5 + k.position.z * 7 + k.scale.x * 11 + k.scale.y * 13 + k.quaternion.x * 17 + k.quaternion.w * k.quaternion.w * 19; }); o.meshes = n; o.pose = Math.round(h * 50) / 50; o.shown = !!e.object3D.parent; }
     m.set((e.part?.type || '?') + '#' + (e.id ?? ''), o);
   }
-  const g = w.game, sys = { coins: g.coins, keys: g.keys, stars: g.stars, sparks: g.sparks, maxHearts: g.maxHearts, sig: JSON.stringify(w.signals.active()), vars: JSON.stringify(w.ctx.rules?.vars?.all?.() || {}),
+  const g = w.game, sys = { coins: g.coins, keys: g.keys, stars: g.stars, found: g.found, maxHearts: g.maxHearts, sig: JSON.stringify(w.signals.active()), vars: JSON.stringify(w.ctx.rules?.vars?.all?.() || {}),
     ammo: (w.ctx.equipment?.list || []).map((x) => w.ctx.equipment.ammo?.(x) + '/' + w.ctx.equipment.clip?.(x)).join(' '), mana: r(w.ctx.spells?.mana), bag: JSON.stringify(w.ctx._satchelBag || {}), gear: JSON.stringify((w.ctx.equipment?.list || []).map((x) => x && (x.id || x))), deck: JSON.stringify((w.ctx.spells?.deck || []).map((x) => x && (x.id || x))), goals: JSON.stringify((w.ctx.objectives?.list || []).map((x) => x.n)), pow: JSON.stringify([...(w.player?.powerups?.keys?.() || [])]) };
   m.set('@game', sys);
   const p = w.player; m.set('@hero', { x: r(p.pos.x), y: r(p.pos.y), z: r(p.pos.z), state: p.state, hearts: g.hearts });
@@ -37,7 +37,7 @@ const back = (w) => { w.player.dead = false; w._respawnPlayer(); };
 function chaos(w, inp) {
   const ents = w.entities.filter((e) => !e._static || e.onPlayerContact); const p = w.player; let k = 0;
   const safe = (f) => { try { f(); } catch (e) { /* the piece's own problem */ } };
-  safe(() => w.game.addCoins(7)); safe(() => w.game.addKey()); safe(() => w.game.addSparks(30));
+  safe(() => w.game.addCoins(7)); safe(() => w.game.addKey()); safe(() => w.game.earnCoins(30));
   for (const ch of ['A', 'B', 'C', 'D']) safe(() => w.signals.set(ch, true));
   for (let i = 0; i < CHAOS; i++) {
     const e = ents[k % Math.max(1, ents.length)];

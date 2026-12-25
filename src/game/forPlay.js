@@ -19,7 +19,7 @@ import { mergeWardrobe, waysIn } from './wardrobeRecord.js';
 const clone = (v) => (v === undefined ? undefined : structuredClone(v));
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // what one game can set for all its levels, and stays a plain level setting in each of them ('' = not set)
-export const GAME_SETTINGS = ['look', 'hero', 'costume', 'time'];
+export const GAME_SETTINGS = ['look', 'hero', 'costume', 'time', 'coinBonus'];
 // These belong to the place they are set in. An area never picks up a second copy of the level's goals, and the level's Death Zone is
 // drawn around the level's own ground: in a cave below it, it would be deadly.
 export const PLACE = new Set(['objectives', 'objectiveMode', 'deathZones', 'killY']);

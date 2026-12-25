@@ -35,7 +35,7 @@ const O = (id, page, label, desc, event, test, icon, shape, extra = {}) => F.pus
 C('first_steps', 'gen1', 'First Steps', 'Start playing any level', 'play', 'plays', 1, 'boot', 'circle');
 C('first_coin', 'gen1', 'Shiny!', 'Grab your very first coin', 'coin', 'coins', 1, 'coin', 'scallop');
 C('coin_500', 'gen1', 'Coin Collector', 'Collect 500 coins in total', 'coin', 'coins', 500, 'coin', 'burst');
-O('coin_100_level', 'gen1', 'Pocket Full', 'Hold 100 coins in a single level', 'coin', (S, p) => (p?.coins || 0) >= 100, 'bag', 'shield', { stat: 'maxCoinsLevel', goal: 100 });
+O('coin_100_level', 'gen1', 'Pocket Full', 'Collect 100 coins in a single level', 'coin', (S, p) => (p?.found || 0) >= 100, 'bag', 'shield', { stat: 'maxCoinsLevel', goal: 100 });
 C('stomp_first', 'gen1', 'Boing!', 'Stomp a foe flat', 'enemyDied', 'stomps', 1, 'boot', 'star');
 C('stomp_50', 'gen1', 'Bounce House', 'Stomp 50 foes', 'enemyDied', 'stomps', 50, 'boot', 'burst');
 C('foes_100', 'gen1', 'Toy Defender', 'Defeat 100 foes', 'enemyDied', 'kills', 100, 'sword', 'shield');
@@ -49,7 +49,7 @@ C('win_first', 'gen2', 'Level Clear!', 'Finish a level', 'win', 'wins', 1, 'trop
 C('win_10', 'gen2', 'Box Champion', 'Finish 10 levels', 'win', 'wins', 10, 'trophy', 'burst');
 O('win_flawless', 'gen2', 'Not a Scratch', 'Finish a level without getting hurt', 'win', (S, p, c, T) => T && T.sess.hurt === 0, 'heart', 'heart');
 O('win_speedy', 'gen2', 'Speedy Toes', 'Finish a level in under 60 seconds', 'win', (S, p) => p && p.time > 0 && p.time < 60, 'clock', 'circle');
-O('win_rich', 'gen2', 'Treasure Run', 'Finish a level holding 50+ coins', 'win', (S, p) => (p?.coins || 0) >= 50, 'coin', 'scallop');
+O('win_rich', 'gen2', 'Treasure Run', 'Finish a level with 50+ coins collected', 'win', (S, p) => (p?.coins || 0) >= 50, 'coin', 'scallop');
 C('deaths_25', 'gen2', 'Never Give Up', 'Bounce back from 25 knock-outs', 'playerDied', 'deaths', 25, 'bandage', 'cloud');
 C('falls_10', 'gen2', 'Gravity Tester', 'Fall off the world 10 times', 'playerDied', 'falls', 10, 'drop', 'diamond');
 C('air_2', 'gen2', 'Hang Time', 'Stay in the air for 2 seconds', 'tick', 'maxAir10', 20, 'wings', 'cloud');
@@ -232,7 +232,7 @@ export function installStickers(ctx) {
 
   // ---- event handlers (stat bookkeeping; the feats' tests run right after each one)
   const sess = T.sess;
-  T.on('coin', (p) => { const n = +p?.added || 0; if (n > 0) S.bump('coins', n); S.max('maxCoinsLevel', p?.coins || 0); });
+  T.on('coin', (p) => { const n = +p?.added || 0; if (n > 0) S.bump('coins', n); S.max('maxCoinsLevel', p?.found || 0); });
   T.on('key', () => S.bump('keys'));
   T.on('star', () => S.bump('stars'));
   T.on('checkpoint', () => S.bump('checkpoints'));

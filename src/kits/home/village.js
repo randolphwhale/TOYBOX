@@ -173,7 +173,7 @@ export function attachVillage(H) {
   V.completeRequest = (c) => {
     const f = friend(c.name); const r = f.req; const st = V.reqStatus(c); if (!r || !st.ok) return false;
     if (st.take && !H.bag.take(st.take, st.n || 1)) return false;
-    r.done = true; H.addSparks(r.reward, 'request'); V.addPts(c.name, 12); H.stat('requests');
+    r.done = true; H.earnCoins(r.reward, 'request'); V.addPts(c.name, 12); H.stat('requests');
     // friendship gifts: furniture from their favourite set at 4+ hearts
     if (V.hearts(c.name) >= 4 && rand() < 0.6) { const pool = FURNITURE.filter((x) => !x.signature && x.price <= 1200); const g = pool[H.hash(c.name + H.day) % pool.length]; H.bag.add('f:' + g.id, 1); H.toast(`${c.name} gave you a ${g.label}!`); }
     H.sfx('win', { volume: 0.5 }); H.rule('requestDone', { who: c.name }); H.emit('homeRequest', { who: c.name, kind: r.kind }); H.commit();
@@ -217,11 +217,11 @@ export function attachVillage(H) {
       },
       buy(it) {
         if (it.kind === 'tool' && ctx.equipment?.has?.(it.id.slice(5))) return 'You already have one';
-        if (!H.spend(it.price)) return 'Not enough sparks';
+        if (!H.spend(it.price)) return 'Not enough coins';
         if (it.kind === 'tool') { ctx.equipment?.give?.(it.id.slice(5)); } else H.bag.add(it.id, 1);
         H.sfx('coin'); H.emit('purchase', { give: it.id, price: it.price }); H.commit(); return 'ok';
       },
-      sell(idd, n = 1) { const pr = c.price(idd); if (!H.bag.take(idd, n)) return 0; H.addSparks(pr * n, 'sell'); H.stat('sold', n); H.emit('homeSell', { id: idd, price: pr }); H.sfx('coin'); H.commit(); return pr * n; },
+      sell(idd, n = 1) { const pr = c.price(idd); if (!H.bag.take(idd, n)) return 0; H.earnCoins(pr * n, 'sell'); H.stat('sold', n); H.emit('homeSell', { id: idd, price: pr }); H.sfx('coin'); H.commit(); return pr * n; },
       tick(dt) { c.t += dt; if (krefs.armR) krefs.armR.rotation.x = Math.sin(c.t * 1.3) * 0.15; if (krefs.head) krefs.head.rotation.y = Math.sin(c.t * 0.5) * 0.3; },
       interact: { range: 3, label: () => 'Shop', act: () => { if (!c.open()) { H.toast(`${name} is closed. Open ${num(ent, 'open', 6)}:00 to ${num(ent, 'close', 22)}:00`); return; } H.panels?.shop?.(c); } },
     };
@@ -229,8 +229,8 @@ export function attachVillage(H) {
   };
 
   // ================================================================== museum
-  const donatable = (idd) => ['fish', 'bug', 'find'].includes(kindOf(idd)) && !home.museum[idd] && itemInfo(idd)?.name !== 'Spark Pouch';
-  V.total = () => FISH.length + BUGS.length + FINDS.filter((f) => f.name !== 'Spark Pouch').length;
+  const donatable = (idd) => ['fish', 'bug', 'find'].includes(kindOf(idd)) && !home.museum[idd] && itemInfo(idd)?.name !== 'Coin Pouch';
+  V.total = () => FISH.length + BUGS.length + FINDS.filter((f) => f.name !== 'Coin Pouch').length;
   V.donatedCount = (kind) => Object.keys(home.museum).filter((k) => !kind || kindOf(k) === kind).length;
   V.donateAll = () => {
     const list = H.bag.list(donatable).map((x) => x.id); const got = [];
@@ -239,7 +239,7 @@ export function attachVillage(H) {
     for (const sk of SKELETON_SETS) if (sk.pieces.every((p) => home.museum[p]) && !home.museum['skel_' + sk.id]) { home.museum['skel_' + sk.id] = H.day; H.toast(`The ${sk.name} skeleton stands complete!`); }
     return got;
   };
-  V.milestones = () => { const n = V.donatedCount() - Object.keys(home.museum).filter((k) => k.startsWith('skel_')).length; for (const [at, fid, sp] of MILESTONES) { const key = 'ms' + at; if (n >= at && !home.given[key]) { home.given[key] = true; H.bag.add('f:' + fid, 1); H.addSparks(sp, 'museum'); H.toast(`Museum milestone ${at}! You got a ${furn(fid)?.label} and ${sp} sparks`); } } };
+  V.milestones = () => { const n = V.donatedCount() - Object.keys(home.museum).filter((k) => k.startsWith('skel_')).length; for (const [at, fid, sp] of MILESTONES) { const key = 'ms' + at; if (n >= at && !home.given[key]) { home.given[key] = true; H.bag.add('f:' + fid, 1); H.earnCoins(sp, 'museum'); H.toast(`Museum milestone ${at}! You got a ${furn(fid)?.label} and ${sp} coins`); } } };
   H.factories.museum = (ent) => {
     const keeper = ent.object3D.getObjectByName?.('animKeeper'); const krefs = keeper?.userData?.refs || {}; let t = 0;
     return { name: str(ent, 'name', 'Village Museum'), tick(dt) { t += dt; if (krefs.head) krefs.head.rotation.x = Math.sin(t * 0.8) * 0.08; },

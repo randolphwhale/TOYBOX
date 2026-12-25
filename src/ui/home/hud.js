@@ -1,6 +1,6 @@
 // W3-07 Home: the cosy HUD. createHomeHud(H) -> { dirty(), frame(dt), toast(text), banner(title, sub), fade(cb), catchCard(o),
 //   fishing(F | null), fishingCue(name), timingGame({title, rounds, onDone(score)}), dispose() }
-// Status pill (day, time, weather, sparks), the interact prompt ('{action} Talk to Pippa', glyphs from the player's bindings),
+// Status pill (day, time, weather), the interact prompt ('{action} Talk to Pippa', glyphs from the player's bindings),
 // tool hints, villager speech bubbles over heads, the fishing meters (cast power, bite flash, tension + catch progress, fight cues),
 // the catch card, toasts, the day banner, the sleep fade and the arcade / hoop timing game. Headless (no DOM): a quiet stub with
 // the same API (fade runs its callback at once, timing games score 0).
@@ -70,7 +70,7 @@ export function createHomeHud(H) {
     frame(dt) {
       // status pill (4x a second)
       statT -= dt; if (dirty || statT <= 0) { statT = 0.25; dirty = false; const h = H.hour; const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 6) * 10; const wx = WX[H.weatherKind] || WX.clear;
-        if (ctx.hud) ctx.hud.showSparks = true; /* the gem counter under the hearts shows them */ const own = !!H.ctx?.sky?.owns; stat.style.display = own ? 'none' : ''; stat.innerHTML = `${own ? '' : `<span><b>Day ${H.day}</b></span><span>${hh}:${String(mm).padStart(2, '0')}</span><span>${WXI(wx[0])}</span>`}`; }
+        const own = !!H.ctx?.sky?.owns; stat.style.display = own ? 'none' : ''; stat.innerHTML = `${own ? '' : `<span><b>Day ${H.day}</b></span><span>${hh}:${String(mm).padStart(2, '0')}</span><span>${WXI(wx[0])}</span>`}`; }
       // prompt
       const busy = H.busy?.() && !H.act?.locked?.();
       const near = !busy && !F && !H.panelOpen && !H.decor?.active ? H.near : null;
