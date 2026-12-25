@@ -397,7 +397,6 @@ export class GameRunner {
   levelCleared(result = {}) {
     const id = result.levelId || this.cur?.levelId; if (!id || !this.levelExists(id)) return;
     this.phase = 'clear';
-    try { document.exitPointerLock?.(); } catch (e) {}
     const S = this.save; const hub = isHub(this.game, id); const w = worldOf(this.game, id);
     const all = [...allLevelIds(this.game), ...this.game.worlds.map((x) => x.id)];
     const before = new Set(all.filter((x) => this.isUnlocked(x)));

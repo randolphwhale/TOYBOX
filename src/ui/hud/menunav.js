@@ -7,7 +7,7 @@
 //   Backspace, tabs = Q / R; MenuNav's open guard (keys held at open must be released, confirm / back ignored for 120 ms), its modal
 //   flag (play/Input reports neutral values while the menu is open) and its close guard (the key that closed the menu is swallowed for
 //   gameplay until released: no jump when Space leaves a shop).
-//   F2: every panelNav / domNav is a modal of src/input/uiStack.js while open: the cursor shows and the pointer is free (pointer
+//   F2: every panelNav / domNav is a modal of src/input/uiStack.js while open: a cursor shows and the panel can be clicked (pointer
 //   panels), Esc reaches only the topmost panel (as `back`), a panel under another one reads no keys, and closing the last panel
 //   gives the pointer back to the game (or the stack's "click to resume" chip). No panel frees / grabs the mouse itself.
 //
@@ -18,7 +18,7 @@
 //                              Enter / Esc / Backspace / PgUp ... that play/Input does not track); MenuNav key-state interface
 //   manualKeys()               MenuNav key state fed by a DOM panel's own capturing key handler (.feed / .set(code, down))
 //   panelNav({ keys | input, id, pointer = true, pause = false, el?, modal = true }) -> nav
-//     nav.open({ pointer?, pause?, el? })  when the panel opens: pushes the modal (pointer: frees the mouse and shows the cursor;
+//     nav.open({ pointer?, pause?, el? })  when the panel opens: pushes the modal (pointer: shows the cursor, input/cursor.js;
 //                                    pause: the world waits; el: the panel root, made clickable under #ui while open)
 //     nav.close()                    when it closes (pops the modal; the stack restores the pointer)
 //     nav.update(dt) -> { dx, dy, rx, ry (true = held repeat), confirm, back, tabPrev, tabNext, pick, any }
@@ -31,6 +31,7 @@ import { createMenuNav } from '../../input/MenuNav.js';
 import { keyLabel, glyph, glyphHTML, glyphInfo, getFamily, codeHTML } from '../../input/glyphs.js';
 import { getBindings, MENU_DEFAULTS } from '../../input/Bindings.js';
 import { openModal } from '../../input/uiStack.js';
+import { cursorOn } from '../../input/cursor.js';
 import { padKeys } from '../../input/padKeys.js';
 import { subscribe as subscribeKeys } from '../../input/keyState.js'; // FX-input
 
@@ -123,7 +124,7 @@ export function manualKeys() { return latchKeys(null); }
 
 // ------------------------------------------------------------------ the panel navigator
 const doc = () => (typeof document !== 'undefined' ? document : null);
-const locked = () => { try { return !!doc()?.pointerLockElement; } catch (e) { return false; } };
+const locked = () => { try { return !!doc()?.pointerLockElement && !cursorOn(); } catch (e) { return false; } };
 const NONE = { dx: 0, dy: 0, rx: false, ry: false, confirm: false, back: false, tabPrev: false, tabNext: false, pick: -1, any: false };
 const DIRS = { up: 'menuUp', down: 'menuDown', left: 'menuLeft', right: 'menuRight' };
 let SEQ = 0;
@@ -284,6 +285,7 @@ export function domNav(root, o = {}) {
     if (k.back) { o.onBack?.(); return; }
     if ((k.tabPrev || k.tabNext) && o.onTab) { o.onTab(k.tabNext ? 1 : -1); return; }
     if (k.dx && c?.tagName === 'SELECT') { stepSelect(c, k.dx); return; }
+    if (k.dx && c?.type === 'range') { const was = c.value; if (k.dx > 0) c.stepUp(); else c.stepDown(); if (c.value !== was) c.dispatchEvent(new Event('input', { bubbles: true })); return; }
     let moved = false;
     if (k.dy) moved = move(0, k.dy, k.ry); else if (k.dx) moved = move(k.dx, 0, k.rx);
     if (moved) { moves++; o.onMove?.(cur); }

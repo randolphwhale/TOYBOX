@@ -60,7 +60,7 @@ class Front {
       if (e.type === 'keydown' && this.cur?.wake?.(e)) return;
       if (this.capture && this.capture(e)) { if (e.type === 'keyup') this.nav.onKey(e, false); e.preventDefault(); e.stopImmediatePropagation(); return; } // releases always reach the menu keys (no stuck key)
       if (this.nav.onKey(e, e.type === 'keydown')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-      if (!this.overlay && e.type === 'keydown' && !/^(Tab|F5|F11|F12)$/.test(e.code) && !e.ctrlKey && !e.metaKey) e.stopImmediatePropagation(); // no editor shortcut under the menus
+      if ((!this.overlay || this.app?.mode === 'edit') && e.type === 'keydown' && !/^(Tab|F5|F11|F12)$/.test(e.code) && !e.ctrlKey && !e.metaKey) e.stopImmediatePropagation(); // no editor shortcut under the menus
     };
     addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true);
     onGlyphChange(() => { if (this.visible) this.paintHints(); });
@@ -96,7 +96,7 @@ class Front {
     if (wasOverlay) { try { cb?.(); } catch (e) { console.error(e); } }
   }
   closeOverlayState() { this.overlay = false; this.onOverlayClose = null; this.root.classList.remove('overlay'); }
-  // the same screens over a running level (pause card > Settings). Back from the first screen closes it and calls o.onClose.
+  // the same screens over a running level (pause card, the editor's Help, a rule that asks how you play). Back from the first screen closes it and calls o.onClose.
   openOverlay(screen = 'settings', o = {}) {
     if (this.visible && !this.overlay) { this.go(screen, o.params || {}); return this; }
     this.visible = true; this.overlay = true; this.onOverlayClose = o.onClose || null;
@@ -106,7 +106,7 @@ class Front {
   }
   ensureNav() {
     if (this.nav) { this.nav.focus?.(this.startEl() || null, false); return; }
-    this.nav = domNav(this.root, { id: 'front', immediate: true, selector: 'button:not([disabled]),[data-nav]', start: () => this.startEl(), onBack: () => this.back(), onTab: (d) => this.cur?.onTab?.(d), onMove: () => this.sound('move') });
+    this.nav = domNav(this.root, { id: 'front', pause: this.overlay, immediate: true, selector: 'button:not([disabled]),[data-nav]', start: () => this.startEl(), onBack: () => this.back(), onTab: (d) => this.cur?.onTab?.(d), onMove: () => this.sound('move') });
   }
   startEl() { try { return this.cur?.start?.() || this.stage.querySelector('[autofocus]') || this.stage.querySelector('button:not([disabled])'); } catch (e) { return null; } }
   // the front end steps aside when anything else takes the screen (a game, a level started by the Library, the editor); the CSS
@@ -241,7 +241,7 @@ const SCREENS = {
       else F.stack = [{ id: 'menu', params: {} }];
       F.render();
     } }, 'Press ', h('span', { html: hintKey('confirm') }), ' to start');
-    const el = h('div', { class: 'tbf-title' }, logoEl(false), h('p', { class: 'tbf-tag' }, 'Build a world. Play it your way.'), press);
+    const el = h('div', { class: 'tbf-title' }, logoEl(false), h('p', { class: 'tbf-tag' }, 'Make anything, play everything'), press);
     if (!F.root.querySelector('.tbf-version')) F.root.append(h('span', { class: 'tbf-version' }, 'Toybox Builder'));
     const demos = titleDemos(F);
     return { el, wake:demos.wake, start: () => press, hints: [], backdrop: 'title', dispose() { demos.dispose(); F.root.querySelector('.tbf-version')?.remove(); } };

@@ -35,6 +35,11 @@ export function rimAt(e, at, dir, out) {
   for (let i = 0; e.object3D && i < 3; i++) { _eye.copy(out).addScaledVector(_way, -best.r * 2); _eye.y += i * 0.4; _ray.set(_eye, _way); const hit = _ray.intersectObject(e.object3D, true)[0]; if (hit) r = Math.max(r, best.r * 2 - hit.distance + 0.15); }
   out.addScaledVector(_way, -r); return true;
 }
+// He is properly in when his chest is, or in a bush lower than that his middle: then what is inside comes out
+export function deepIn(s, e, p, k, ctx) {
+  const c = k.collider; _at.copy(p.pos); _at.y = Math.max(Math.min(_at.y + (p.height || 1.6) * 0.6, c.y0 + c.h - 0.05), p.pos.y); if (c.sdf(_at.x, _at.y, _at.z) > 0) return;
+  const now = ctx.time; if (!(s.deep <= now)) s.deep = -9; if (now - s.deep > OUT) ctx.inside?.fire(e, 'leaves', _at); s.deep = now;
+}
 export function attachFoliage(e, def) {
   const s = newBrush(); s.deep = s.top = -9;
   // Dropping onto the very top is getting into the leaves too: his weight shakes them, and what is inside pops out just below his feet
@@ -49,7 +54,6 @@ export function attachFoliage(e, def) {
     brush(s, p, k, ctx, def.foliage(e.part));
     // What is inside waits until he is properly in: his chest, not just his hat from the ground under a low tree
     if (!e.part.props?.$inside || k.kind !== 'overlap') return;
-    _at.copy(p.pos); _at.y += (p.height || 1.6) * 0.6; if (k.collider.sdf(_at.x, _at.y, _at.z) > 0) return;
-    const now = ctx.time; if (s.deep > now) s.deep = -9; if (now - s.deep > OUT) ctx.inside?.fire(e, 'leaves', _at); s.deep = now;
+    deepIn(s, e, p, k, ctx);
   };
 }

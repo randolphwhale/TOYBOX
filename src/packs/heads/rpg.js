@@ -18,11 +18,16 @@ const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '_');
   registerAction('giveRpgItem', (X, a) => { const k = X.ctx.kits?.rpg; if (k) k.addItem(String(a.value ?? a.item ?? ''), Math.max(1, Math.round(+a.n || 1))); });
 })();
 
-// ------------------------------------------------------------------ editor (lazy: the panel and section bodies live in the kit chunk)
+// ------------------------------------------------------------------ editor (lazy: the panel's body lives in the kit chunk). An enemy's level and rank: editor/species.js
 // kits/load.js is reached lazily (its Node @eager block imports every kit engine; see CONTRACTS3 19)
 let L = null; const loadL = () => import('../../kits/load.js').then((m) => (L = m));
 const getKit = (n) => L?.getKit(n) || null;
-const usesRpg = (ed) => { try { return !!L?.kitUsed('rpg', ed?.store?.getLevel?.()); } catch (e) { return false; } };
+// the kit's editor side: { on: this level or its game uses RPG, kit } (null until it is here; `ready` is called then). Used by editor/insideTable.js
+export function rpgTools(ed, ready, needed = false) {
+  if (!L) { loadL().then(ready).catch(() => {}); return { on: false, kit: null }; }
+  const on = L.kitsFor(ed.store.getLevel(), true).includes('rpg'), kit = getKit('rpg') || null; if ((on || needed) && !kit) withKit(ready);
+  return { on, kit };
+}
 const withKit = (fn) => loadL().then(() => L.ensureKits(['rpg'])).then(() => { const k = getKit('rpg'); if (k) fn(k); }).catch((e) => console.warn('[rpg] editor failed to load', e));
 try {
   // keep the (wide) float window inside the viewport once it has been placed
@@ -35,13 +40,4 @@ try {
   });
   registerCommand({ id: 'rpg.open', label: 'Open RPG tools (quests, loot, settings)', group: 'Build', icon: 'star', keywords: 'rpg quest loot stats', run: (ed) => ed?.ui?.openPanel?.('rpg') });
 } catch (e) { /* editor registries unavailable (headless) */ }
-if (typeof window !== 'undefined') {
-  loadL().catch(() => {}); import('../../editor/PropsPanel.js').then((m) => {
-    m.registerPropSection?.({
-      id: 'rpg_enemy', title: 'RPG', icon: 'star', order: 40,
-      appliesTo: (c) => c.defs?.length > 0 && c.defs.every((d) => d?.category === 'enemies'),
-      summary: (c) => { if(!usesRpg(c.ed))return 'Set enemy level'; const k = getKit('rpg'); return k?.enemySummary ? k.enemySummary(c) : ''; },
-      render(el, c) { const k = getKit('rpg'); if (k) k.renderEnemySection(el, c); else { el.textContent = 'Loading...'; withKit((kk) => kk.renderEnemySection(el, c)); } },
-    });
-  }).catch(() => {});
-}
+if (typeof window !== 'undefined') loadL().catch(() => {});

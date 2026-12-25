@@ -325,6 +325,7 @@ function pump() {
   const d = doc();
   const more = `${store().count()} of ${store().total()}`, sign = new Sign('t', 'div', false), t = sign.el, s = stickerSize(feat.label);
   sign.draw(s.w, s.h, feat.id, (g) => sticker(g, feat.label, (c, x, y, k) => { const p = pic('sticker-' + feat.id, () => sign.pane.again(), '', stickerSVG(feat)); if (p) { c.imageSmoothingQuality = 'high'; c.drawImage(p, x - k / 2, y - k / 2, k, k); } }), `New sticker! ${feat.label} ${more}`);
+  if (ctx) t.classList.add('play-only'); // earned in play: it does not follow him into the editor (the editor's own stickers have no ctx)
   TOASTS.appendChild(t); chirp('pop', ctx);
 
   setTimeout(() => { t.classList.add('off'); setTimeout(() => { t.remove(); showing--; pump(); }, 420); }, 3400);

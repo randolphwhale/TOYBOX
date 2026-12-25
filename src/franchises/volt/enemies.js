@@ -351,8 +351,8 @@ export const courier = E({ id: 'volt_courier_bot', label: 'Courier Bot', descrip
 const POP = new WeakMap();
 function popupOverlay(ctx, on) {
   if (typeof document === 'undefined') return;
-  let s = POP.get(ctx); if (!s) { s = { el: null, n: 0 }; POP.set(ctx, s); }
-  s.n = Math.max(0, s.n + (on ? 1 : -1));
+  let s = POP.get(ctx); if (!s) { s = { el: null, n: 0 }; POP.set(ctx, s); ctx.rewind?.add({ name: 'spam', get: () => s.n, set: (n) => { s.n = n; popupOverlay(ctx); } }); }
+  if (on !== undefined) s.n = Math.max(0, s.n + (on ? 1 : -1));
   if (s.n > 0 && !s.el) {
     s.sm = small('spam', `.sm-spam div{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:210u;padding:16u 18u 20u;text-align:center;color:#fff;font-size:20u;font-weight:800;line-height:1.1;--hh:patch pink stars 9;--hh-text:rim pink}`, '<div>You won a free Neon Noodle!</div>'); s.el = s.sm?.root;
   }

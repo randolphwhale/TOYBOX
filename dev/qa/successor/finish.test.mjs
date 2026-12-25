@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), SRC = path.join(ROOT, 'src');
 // Maker's tools keep the editor's look. A new entry needs a reason here.
-const MAKER = [/^editor\//, /^ui\/library\//, /^school\//, /^ui\/(quest|rpg|puzzle)\/editor\.js$/, /^ui\/hud\/(rulesDebug|playtest)\.js$/, /^audio\/mixerUi\.js$/, /^gfx\/playDiagnostics\.js$/];
+const MAKER = [/^editor\//, /^ui\/library\//, /^school\//, /^ui\/(quest|rpg|puzzle)\/editor\.js$/, /^ui\/hud\/(rulesDebug|playtest)\.js$/, /^gfx\/playDiagnostics\.js$/];
 const PART = {
   'ui/mode/css.js': 'the Level Settings card and layout panel below the play part',
   'input/glyphs.js': 'key pictures in the editor and on signs; mirror.js draws them itself in play',

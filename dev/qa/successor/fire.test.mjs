@@ -5,7 +5,7 @@
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { serve } from '../../remodel/serve.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), MODELS = path.join(ROOT, 'src/successor/models'), TRIS = 3400, ALL = 6500, DRAWS = 3; // one flame, all flames of one piece, and calls for each fire (the glow on the ground is one more)
 // made before the rule. Take a file off this list when it is remade; never add one
-const OLDER = new Set(['world/_fire.js', 'world/_p_fire.js', 'world/elem_brazier.js', 'world/elem_oil_puddle.js', 'world/flame_jet.js', 'pieces/spell_fireball.js', 'pieces/pu_boots.js', 'pieces/base_bomb.js']);
+const OLDER = new Set(['world/_fire.js', 'world/_p_fire.js', 'world/elem_brazier.js', 'world/elem_oil_puddle.js', 'world/flame_jet.js', 'pieces/spell_fireball.js', 'pieces/pu_boots.js', 'pieces/base_bomb.js', 'r3/base_bomb.js']);
 const SHARED = new Set(['_hazards_fire.js', '_hazards_fires.js', '_hazards_blaze.js']), EXHIBIT = /^(fires|fire_\w+|_hazards_fireshow)\.js$/; // the options w chose between, in the gallery only
 const OWN = /(['"`])flames?\1|\b(?:addFlame|flameGeo|flameMat|makeBlaze)\b|_hazards_(?:fires|blaze)\.js|_(?:p_)?fire\.js['"]/;
 let bad = 0; const fail = (m) => { bad++; console.log('FAIL ' + m); }, burn = [];

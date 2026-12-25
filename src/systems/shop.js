@@ -190,17 +190,17 @@ export class VendorStall extends Entity {
     const msg = (m, ok) => { S.msg = m; S.msgT = 2.2; S.flash = { i, ok, t: ctx.time }; };
     const current = this.stock.find(row => row.slot === it.slot);
     if (!this.isOpen() || !current || current.give !== it.give || current.price !== it.price) {
-      msg('The counter changed. Reopen to see today’s stock.', false); return false;
+      msg('The stock changed. Open the shop again.', false); return false;
     }
     it.sold = current.sold;
     if (it.sold >= it.qty) { msg('Sold out!', false); ctx.audio?.play('empty'); return false; }
-    if (!ctx.game?.canAfford?.(it.price)) { msg(`Not enough Sparks (need ${it.price})`, false); ctx.audio?.play('empty'); return false; }
+    if (!ctx.game?.canAfford?.(it.price)) { msg(`You need ${it.price} Sparks`, false); ctx.audio?.play('empty'); return false; }
     const why = grant(ctx, this, it);
     if (why) { msg(why, false); ctx.audio?.play('empty'); return false; }
     ctx.game.spendSparks(it.price); it.sold++; S.bought = true;
     const slots = this.daily && ctx.clock?.calendar && ctx.save?.active ? ctx.save.data.vars : this.sold;
     slots['@stall/' + (ctx.gameInfo?.levelId || ctx.level?.name || '') + '/' + this.part.id + '/' + it.slot] = it.sold;
-    msg(`Bought ${it.label}!`, true);
+    msg(`Bought ${it.label}!`, true); ctx.inside?.fire(this, 'bought');
     try { ctx.audio?.play('coin', { pitch: 0.8 }); ctx.audio?.play('unlock', { volume: 0.6 }); const p = ctx.player?.pos; if (p) ctx.particles?.burst('sparkle', _a.set(p.x, p.y + 1.2, p.z), { count: 16, color: it.color }); } catch (e) {}
     try { ctx.events?.emit('purchase', { give: it.give, price: it.price, sparks: ctx.game.sparks }); } catch (e) {}
     S.keeper?.emote?.('smile', 1.2);
@@ -255,7 +255,7 @@ export function stallMesh(kit, franchise) {
 export function makeStall(spec) {
   const fr = spec.franchise || 'meadow';
   return {
-    id: spec.id, category: 'contraptions', label: spec.label, franchise: fr, tier: spec.tier ?? 0,
+    id: spec.id, category: 'contraptions', inside: { when: ['bought'] }, label: spec.label, franchise: fr, tier: spec.tier ?? 0,
     tags: ['shop', 'vendor', 'store', 'sparks', 'stall', 'buy', ...(spec.tags || [])],
     description: spec.description || `${spec.label}: press Action at the counter to buy gear, spells, hearts and keys with Sparks (every coin is a Spark).`,
     size: [3.2, 3.6, 2.4], scaleMode: 'none',

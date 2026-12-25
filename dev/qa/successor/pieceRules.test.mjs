@@ -7,7 +7,7 @@
 //   allowed: { rule: { id: reason } } pieces the rule is not for (a coin is not solid). Every one needs a reason.
 // Never add a new piece to `known` to get it through: fix the piece, or ask w.
 // It also reads docs/successor/PIECE-CHECKLIST.md: every rule there says how it is checked, [check: name] or [by eye].
-// --list prints every finding, --write records today's findings as known (only the combining thread, and only for a new rule).
+// --list prints every finding, --write records today's findings as known (only the merging thread, and only for a new rule).
 import { SPLITS } from '../../../src/systems/pieceEra.js';
 import fs from 'fs';
 import path from 'path';
@@ -138,7 +138,8 @@ rule('texture', () => { // the terrain block, and land shapes that wear its text
 // ---------------------------------------------------------------- rules that need the piece in a level
 // cost: a performance limit, not a style rule (w wants no piece plainer than its legacy version). Twice the guide in remodel/DETAIL.md, as remodel/CRAFT.md allows
 // pickups whose shape w approved as it is, in two draws each: the boot's thick bolts, and the cape's folded cloth with its lining (one cloth, worked out once for all of them)
-const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050 };
+// Two of the black and white endings: two whole poles, and a cloth of checks cut finely enough to wave
+const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050, race_finish: 600, md_finish_zone: 700 };
 const DRAWS = 12, LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : APPROVED[d.id] ? APPROVED[d.id] : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
   : ['items', 'powerups', 'spells'].includes(d.category) && !e?.colliders?.some((c) => c.solid) ? 250 : 500);
 const triangles = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) { const g = m.geometry; n += ((g.index || g.attributes.position).count / 3) * (m.isInstancedMesh ? m.count : 1); } }); return Math.round(n); };

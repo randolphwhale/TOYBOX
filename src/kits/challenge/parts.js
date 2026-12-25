@@ -15,6 +15,7 @@ import { Clock, levelBpm, bounceVy } from '../../systems/behaviors.js';
 import { num, bool, str, heroSegDist, heroDist, arcY, jumpCount } from '../../parts/kit_challenge.js';
 import { routePath } from '../../parts/enemies_more.js';
 import { clamp } from '../../core/math.js';
+import { GOAL_FOOT, moveGoalPole } from '../../gfx/endModels.js';
 
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const mod = (a, n) => (n > 0 ? ((a % n) + n) % n : 0);
@@ -105,15 +106,21 @@ class CourseGoal extends ChPart {
   step() { if (this.crossed(this.hw, 4.8, true)) this.C.finish(this); }
 }
 class GoalFlag extends ChPart {
-  constructor(part, ctx, K) { super(part, ctx, K); this.C = K.course(this.s('course', '')); this.C.addGoal(this); this.H = this.n('height', 8, 3, 32); this.slide = 0; this.grabbed = false; }
+  constructor(part, ctx, K) { super(part, ctx, K); this.C = K.course(this.s('course', '')); this.C.addGoal(this); this.H = this.n('height', 8, 3, 32); this.slide = 0; this.grabbed = false; this.foot = 0.6; }
   step(dt) {
-    const l = this.local(); const f = this.refs.flag;
-    if (l && !this.grabbed && Math.hypot(l.x, l.z) < 0.75 && l.y > -0.2 && l.y < this.H + 0.7) {
-      const k = clamp((l.y + 1.2 - 0.6) / this.H, 0, 1), bonus = Math.round(this.n('bonus', 1000, 0, 10000) * k * k / 50) * 50;
+    const l = this.local();
+    if (l && !this.grabbed && Math.hypot(l.x, l.z) < 0.75 && l.y > -0.2 && l.y < this.H + this.foot + 0.1) {
+      const k = clamp((l.y + 1.2 - this.foot) / this.H, 0, 1), bonus = Math.round(this.n('bonus', 1000, 0, 10000) * k * k / 50) * 50;
       if (this.C.finish(this, { bonus })) { this.grabbed = true; this.slide = 0; this.sfx('coin', { pitch: 0.6 + k }); this.burst('confetti', this.w(0, l.y + 1.2, 0), { count: 30 }); }
     }
-    if (this.grabbed && f) { this.slide = Math.min(1, this.slide + dt * 0.8); f.position.y = this.H + 0.4 - this.slide * (this.H - 0.8); }
+    if (this.grabbed) this.slide = Math.min(1, this.slide + dt * 0.8);
+    this.show();
   }
+  show() { const f = this.refs.flag; if (f && this.grabbed) f.position.y = this.H + 0.4 - this.slide * (this.H - 0.8); }
+}
+class GoalPole extends GoalFlag {
+  constructor(part, ctx, K) { super(part, ctx, K); this.foot = GOAL_FOOT; }
+  show() { moveGoalPole(this, this.slide); }
 }
 class SplitGate extends ChPart {
   constructor(part, ctx, K) { super(part, ctx, K); this.C = K.course(this.s('course', '')); this.C.addSplit(this); this.hw = this.n('width', 6, 2, 24) / 2; this.passed = false; ownMat(this.refs.lamp); }
@@ -804,7 +811,7 @@ class PistonSteps extends ChPart {
 
 // ===================================================================================================================== dispatch
 export const CH_CLASSES = {
-  ch_start_gate: CourseStart, ch_goal_gate: CourseGoal, ch_goal_flag: GoalFlag, ch_split_gate: SplitGate, ch_record_board: RecordBoard, ch_beat_conductor: BeatConductor,
+  ch_start_gate: CourseStart, ch_goal_gate: CourseGoal, ch_goal_flag: GoalFlag, ch_goal_pole: GoalPole, ch_split_gate: SplitGate, ch_record_board: RecordBoard, ch_beat_conductor: BeatConductor,
   ch_course_sign: CourseSign, ch_ghost_lamp: GhostLamp, ch_timer_bell: TimerBell, ch_timer_coin: TimerCoin, ch_gem_ring: GemRing, ch_gem: CourseGem, ch_hoop: Hoop,
   ch_stopwatch: Stopwatch, ch_clock_switch: ClockSwitch, ch_time_gate: TimeGate,
   ch_path_saw: PathSaw, ch_groove_saw: [LineSaw, 'groove'], ch_wall_saw: [LineSaw, 'wall'], ch_giant_saw: [LineSaw, 'giant'], ch_saw_ring: SawRing, ch_saw_pendulum: SawPendulum, ch_hopping_saw: HoppingSaw, ch_saw_arm: SawArm,

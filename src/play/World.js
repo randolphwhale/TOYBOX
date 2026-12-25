@@ -113,6 +113,7 @@ import { createStealth } from '../systems/stealth.js';
 import { createPals } from '../systems/pals.js';
 import { createHazards } from '../systems/hazards.js';
 import { createInside } from '../systems/inside.js';
+import { shakes } from '../parts/insideRules.js';
 import { director } from '../systems/director.js';
 import { mutators } from '../systems/mutators.js';
 import { installHitDispatch } from './Actor.js';
@@ -134,6 +135,7 @@ import { sceneryType } from '../game/systems.js';
 import { createDisplays } from './displays.js';
 import { createEffects } from './effects.js';
 import { createWardrobe } from '../systems/wardrobe.js';
+import { asSpecies } from '../parts/speciesRules.js';
 import { toughen } from '../systems/toughness.js';
 import { Rides } from './bouncy.js';
 import { attachFixtures } from '../systems/fixtures.js'; // sit, sleep, read
@@ -380,6 +382,7 @@ export class World {
       volumesAt: (pos, flag, opts) => col.volumesAt(pos, flag, opts),
       volumesNamed: (flag, name, opts) => col.volumesNamed(flag, name, opts),
       entitiesInRadius: (pos, r, filter) => this.entitiesInRadius(pos, r, filter),
+      rideNear: () => this.rides?.near || null, // the ride the hero stands against (bouncy.js)
       waterAt: (pos, above) => col.waterAt(pos, above),
       addCollider: (desc, owner = null) => col.add(desc, owner),
       removeCollider: (h) => col.remove(h),
@@ -506,6 +509,7 @@ export class World {
   _create(part, fromLevel) {
     const reg = this.deps.registry; const def = reg?.getDef?.(part.type);
     if (!def) { if (fromLevel) console.warn('[World] unknown part type', part.type); return null; }
+    if (this.level.settings?.species && def.category === 'enemies') part = asSpecies(part, this.level.settings.species); // its kind and colour say how strong it is and what it holds
     let e;
     // the piece of a system that is off is scenery: its model and its solid shape, nothing else
     if (typeof def.create === 'function' && !sceneryType(part.type, this.level.settings, part.props)) {
@@ -515,7 +519,7 @@ export class World {
     }
     if (!e) {
       try { e = new Entity(part, this.ctx); } catch (err) { console.error('[static ' + part.type + ']', err); return null; }
-      e._static = true;
+      e._static = !shakes(def, part.props); // systems/inside.js
       if (def.foliage) attachFoliage(e, def); // leaves to brush through (play/foliage.js)
     }
     setMakerClock(e,def,part.props);

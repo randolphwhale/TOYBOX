@@ -19,7 +19,7 @@ import { partGroups } from '../../core/LevelStore.js';
 const r2 = (v) => Math.round(v * 100) / 100;
 const fmt = (v, d = 2) => String(+(+v).toFixed(d));
 const ACTOR_CATS = new Set(['enemies', 'characters']);
-const RIDER_TYPES = ['coin', 'moving_platform', 'block', 'saw', 'enemy_walker', 'water_blob', 'spikes', 'fire_bar', 'big_coin', 'cloud_platform'];
+const RIDER_TYPES = ['coin', 'moving_platform', 'block', 'saw', 'enemy_walker', 'water_blob', 'spike_trap', 'fire_bar', 'big_coin', 'cloud_platform'];
 
 injectCss('tb-motionpanel-css', `
 .tbmp { padding: 2px 0 6px; }

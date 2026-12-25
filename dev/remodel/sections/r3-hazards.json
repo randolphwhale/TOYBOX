@@ -1,0 +1,69 @@
+{
+ "title": "Hazards",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "The fire of the game: Comet, and Molten lantern, light",
+   "pieces": [
+    "fire_3_comet",
+    "fire_7_light"
+   ]
+  },
+  {
+   "label": "New: pieces with the chosen fire",
+   "pieces": [
+    "flame_jet",
+    "elem_brazier",
+    "elem_oil_puddle"
+   ]
+  },
+  {
+   "label": "Fire, the other styles",
+   "pieces": [
+    "fires",
+    "fire_1_brush",
+    "fire_2_embers",
+    "fire_4_molten",
+    "fire_5_lantern",
+    "fire_6_merger"
+   ]
+  },
+  {
+   "label": "Spare fire ideas",
+   "pieces": [
+    "fire_x_tongue",
+    "fire_x_flake",
+    "fire_x_boiling"
+   ]
+  },
+  {
+   "label": "Spikes, saws and heavy things",
+   "pieces": [
+    "spikes",
+    "saw",
+    "swing_hammer",
+    "thwomper"
+   ]
+  }
+ ],
+ "labels": {
+  "fires": "All five together",
+  "fire_1_brush": "1 Brush fire",
+  "fire_2_embers": "2 Ember bed",
+  "fire_3_comet": "3 Comet",
+  "fire_4_molten": "4 Molten burst",
+  "fire_5_lantern": "5 Lantern flame",
+  "spikes": "Spike Trap",
+  "saw": "Buzz Saw",
+  "swing_hammer": "Swing Hammer",
+  "thwomper": "Crusher Block",
+  "flame_jet": "Flame Jet",
+  "elem_brazier": "Brazier",
+  "elem_oil_puddle": "Oil Puddle",
+  "fire_x_tongue": "Tongue fire",
+  "fire_x_flake": "Flake fire",
+  "fire_x_boiling": "Boiling fire",
+  "fire_6_merger": "6 Molten lantern",
+  "fire_7_light": "7 Molten lantern, light"
+ }
+}

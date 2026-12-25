@@ -2,7 +2,7 @@
 //   node dev/qa/successor/gate.mjs            build, then the standard checks (about 3 minutes on 4 cores)
 //   node dev/qa/successor/gate.mjs --quick    without the slow ones
 //   node dev/qa/successor/gate.mjs --only=terrain,music   just the checks whose name contains one of these
-//   node dev/qa/successor/gate.mjs --update   record today's failures as known (only the combining thread does this)
+//   node dev/qa/successor/gate.mjs --update   record today's failures as known (only the merging thread does this)
 // It fails on a NEW failure only: failures already recorded in gate.known.json are listed but do not fail it. Logs: /tmp/toybox-gate.
 // Browser checks need puppeteer: mkdir -p /home/user/tools && cd /home/user/tools && npm init -y && PUPPETEER_SKIP_DOWNLOAD=1 npm i puppeteer@24
 import fs from 'fs';
@@ -24,7 +24,7 @@ const SLOW = new Set(QA('v1_ai.test replay replay36 level.compat menu.nav f3_aim
 let checks = [
   ...QA('v1_ai.test replay menu.nav level.compat replay36 f3_aim'), // longest first
   ...ALL('dev/qa'), ...ALL('dev/qa/successor'), ...ALL('dev/A'),
-  ...QA('determinism.lint originality.lint ribbon39 mesh39 actors39 gravity23 surface25 riders25 spin31 flip37 p2_movement k1_view k2_mode windows38 press38'),
+  ...QA('determinism.lint originality.lint ribbon39 mesh39 actors39 gravity23 surface25 riders25 spin31 flip37 p2_movement k1_view k2_mode windows38 press38 uiLock40'),
   `dev/qa/w3_chunks.mjs --dist ${DIST}`, 'dev/qa/sizes43.browser.mjs', 'dev/qa/rewind.sweep.mjs --slice', `dev/qa/skySettingsBrowser.mjs --dist ${DIST}`, `dev/qa/skyboxBrowser.mjs --dist ${DIST}`,
   ...['1/3', '2/3', '3/3'].map((s) => `dev/qa/sizes43.mjs --shard=${s}`),
 ];

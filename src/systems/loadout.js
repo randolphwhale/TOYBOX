@@ -1071,10 +1071,13 @@ export class Loadout {
     if (this.activeRec?.tool === 'grapple') {
       const g = this.grapple, to = g ? g.point : this._ropeFlash?.to, p = this.player, H = this._hook ||= { k: 0, at: new THREE.Vector3() }; L.grapple = !!g;
       if (to) { H.at.copy(to); H.k = Math.min(1, H.k + dt / 0.07); } else H.k = Math.max(0, H.k - dt / 0.16); // out in a few frames, then the reel brings it home
-      if (H.k > 0) { w.updateWorldMatrix(true, false); L.hook = w.worldToLocal((H.v ||= new THREE.Vector3()).copy(H.at)).lerp(HOOK_HOME, 1 - H.k); const y = H.at.y - (p.pos.y + 0.8); L.up = Math.atan2(y, Math.hypot(H.at.x - p.pos.x, H.at.z - p.pos.z)); }
+      if (H.k > 0) { L.hook = this._hookIn(w); const y = H.at.y - (p.pos.y + 0.8); L.up = Math.atan2(y, Math.hypot(H.at.x - p.pos.x, H.at.z - p.pos.z)); }
     }
     w.live(L);
   }
+  _hookIn(w) { const H = this._hook; w.updateWorldMatrix(true, false); return w.worldToLocal((H.v ||= new THREE.Vector3()).copy(H.at)).lerp(HOOK_HOME, 1 - H.k); } // where the hook is, in the space of the weapon it is drawn with
+  // the same weapon as first person draws it (play/firstPerson.js): the hook is measured from there
+  liveOn(w) { const L = this._liveS; if (!L || !w.live) return; const was = L.hook; if (was) L.hook = this._hookIn(w); w.live(L); L.hook = was; }
   frame(dt) {
     this._timingCue(); this._live(dt);
     if (this.lasso) this._drawLasso(this.lasso);

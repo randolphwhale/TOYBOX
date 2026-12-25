@@ -7,6 +7,10 @@
   "shows": "colour leaves, size xyz",
   "found": "Clean at every size and colour. Small ones have fewer leaves that look larger; the open underside only shows when it floats."
  },
+ "ch_goal_pole": {
+  "shows": "colour dark, colour light, colour ball, colour foot, size none",
+  "found": "The flag was not drawn in the game, as on the Finish Line: fixed. The flag keeps its size on short and tall poles; every colour shows on its own part."
+ },
  "changing_room": {
   "shows": "colour curtain, colour walls, colour wood, size uniform",
   "found": "clothes_item: sizes only, nothing wrong. changing_room: sizes and three colourings, all parts follow, the hook and mirror keep their own colours."
@@ -75,6 +79,10 @@
   "shows": "shape=tiers/cloud/bell, leaves=clumps/smooth, colour leaves, colour trunk, size uniform",
   "found": "Smooth leaves no longer repeat on large trees; black fixed. Height 16 is a small crown on a long thin pole: with the trees thread."
  },
+ "md_finish_zone": {
+  "shows": "colour dark, colour light, colour ball, colour foot, size none",
+  "found": "The mat's checks and the flags were not drawn in the game: fixed. The mat gets more squares, not larger ones, from 2 x 2 to 16 x 16 m. Black still shows the folds."
+ },
  "padlock_door": {
   "shows": "colour frame, colour boards, size xyz",
   "found": "Right in every colour and size. The padlock keeps its size, so it is small and low on a very large door."
@@ -86,6 +94,18 @@
  "pu_zoom_boots": {
   "shows": "colour boot, colour trim, colour sole, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; black keeps the shape readable, the inside of the shaft and the lining stay darker than the outside."
+ },
+ "ride_ball": {
+  "shows": "colour tread, colour panel, colour latch, size none",
+  "found": "Right in black, white and clashing colours, from above and below. The other settings do not change how it looks."
+ },
+ "spike_trap": {
+  "shows": "colour body, colour warning, colour spikes, size xyz",
+  "found": "Looks fine at every size, stretched and in black, white and clashing colours: stripes, holes and spikes stay whole and the underside is closed"
+ },
+ "race_finish": {
+  "shows": "colour dark, colour light, colour ball, colour foot, size uniform",
+  "found": "First look: the cloth and the painted checks were not drawn at all in the game (its shader clashed with the game's): fixed. Now right at every size and in black, white and clashing colours."
  },
  "spell_scroll_fireball": {
   "shows": "colour ink, colour light, colour paper, size uniform",

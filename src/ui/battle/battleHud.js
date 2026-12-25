@@ -56,7 +56,7 @@ export function createBattleHud() {
   let foe, me, field, log, menu, wipeEl, onKey = null;
   function build() {
     if (!H.ok || H.root) return;
-    H.root = el('div', 'btl off');
+    H.root = el('div', 'btl off play-only');
     foe = el('div', 'btl-plate foe'); me = el('div', 'btl-plate me'); field = el('div', 'btl-field');
     const bottom = el('div', 'btl-bottom'); log = el('div', 'btl-log'); menu = el('div', 'btl-menu'); bottom.append(log, menu);
     wipeEl = el('div', 'btl-wipe hh-keep'); wipeEl.style.display = 'none';

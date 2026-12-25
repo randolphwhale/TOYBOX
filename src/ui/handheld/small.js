@@ -8,5 +8,5 @@ export function small(id, css, html, { z = 30 } = {}) {
   if (!styled.has(id)) { styled.add(id); const s = document.createElement('style'); s.dataset.tb = 'sm-' + id; s.textContent = units(`.sm-${id}{position:fixed;inset:0;pointer-events:none;z-index:${z};color:#5b3a2b;font-size:15u}` + css); document.head.append(s); }
   const root = document.createElement('div'); root.className = 'sm-' + id; root.innerHTML = html;
   (document.getElementById('ui') || document.body).append(root); const drawn = mirror(root, { hud: true });
-  return { root, $: (q) => root.querySelector(q), stop() { drawn.stop(); root.remove(); } };
+  return { root, drawn, $: (q) => root.querySelector(q), stop() { drawn.stop(); root.remove(); } };
 }

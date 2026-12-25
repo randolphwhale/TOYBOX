@@ -17,6 +17,7 @@ const CSS = `
 @property --shown { syntax: '<number>'; inherits: false; initial-value: 1; } .tbf-dio { position: absolute; inset: 0; --shown: 1; transition: --shown 0.9s ease; } .tbf.live .tbf-dio { --shown: 0; } /* the hills behind the title until the live level is in are drawn: backdrop.js */
 .tbf-veil { position: absolute; inset: 0; pointer-events: none; }
 .tbf.overlay .tbf-veil { --hh: veil #2a2140 0.5; }
+body:has(.tbf.overlay:not(.tbf-hidden)) :is(.pause-card, .pause-pane, .tb-status, .tb-smallscreen) { visibility: hidden; } /* they showed behind the hints, or over the tabs */
 @keyframes tbfIn { from { transform: translateY(12u); } to { transform: none; } }
 @keyframes tbfLetter { 0% { transform: translateY(-90u); } 55% { transform: translateY(7u); } 78% { transform: translateY(-3u); } 100% { transform: none; } }
 @keyframes tbfHop { 0%, 86%, 100% { transform: none; } 92% { transform: translateY(-5u); } }
@@ -93,6 +94,7 @@ const CSS = `
 .tbf-opt { display: flex; align-items: center; gap: 12u; padding: 6u 2u 8u; --hh: line; } .tbf-opt:last-child { --hh: none; }
 .tbf-opt .lbl { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3u; } .tbf-opt .lbl b { font-size: 17u; font-weight: 800; } .tbf-opt .lbl small { font-size: 14u; line-height: 1.05; color: #8f6d5b; }
 .tbf-seg { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2u; padding: 3u; flex: none; max-width: 62%; --hh: sunk #f7e6c2 9; }
+.tbf-slide { display: flex; align-items: center; gap: 9u; flex: none; } .tbf-slide input { width: 150u; height: 22u; margin: 0; cursor: pointer; } .tbf-slide b { min-width: 40u; font-size: 15u; font-weight: 400; text-align: right; }
 .tbf .tbf-seg button { height: 22u; min-width: 30u; padding: 0 8u 2u; font-size: 15u; text-align: center; white-space: nowrap; color: #8f6d5b; }
 .tbf .tbf-seg button.on { color: #ffffff; --hh: btn teal 7; } .tbf .tbf-seg button.nav-focus { color: #5b3a2b; --hh: btn #ffe28a 7; } .tbf .tbf-seg button.on.nav-focus { color: #5b3a2b; --hh: btn gold 7; }
 .tbf-meter { height: 11u; width: 130u; --hh: sunk #ecd8ae 5; } .tbf-meter i { display: block; height: 100%; min-width: 11u; background: none !important; --hh: plain leaf 5; }

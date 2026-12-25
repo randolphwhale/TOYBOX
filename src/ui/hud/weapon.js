@@ -61,13 +61,13 @@ export class WeaponWidget {
     const ctx = this.ctx; if (!ctx) return;
     const eq = ctx.equipment, pl = ctx.player, lo = pl?.loadout;
     const list = Array.isArray(eq?.list) ? eq.list : [], back = eq?.back ?? null, act = eq?.active ?? null;
-    const sig = list.join(',') + '|' + back + '|' + act;
+    const sig = list.join(',') + '|' + back + '|' + act + '|' + (eq?.looks?.size ? JSON.stringify([...eq.looks]) : '');
     if (sig !== this.sig) {
       this.sig = sig; const old = this.order || [];
       const rec = act || back ? getWeapon(act || back) : null;
       this.el.classList.toggle('empty', !rec); const first = act || back; this.order = [first, ...list, back].filter((x, i, a) => x && a.indexOf(x) === i); // in hand first, then what is small beside it
       this.was = old[0] && old[0] !== this.order[0] ? old : null; this.swapAt = performance.now(); this.pics = {};
-      for (const id of this.order) gearPicture(getWeapon(id), (img) => { if (this.pics) this.pics[id] = img; this.sign.pane.redraw(); });
+      for (const id of this.order) gearPicture(getWeapon(id), (img) => { if (this.pics) this.pics[id] = img; this.sign.pane.redraw(); }, eq.looks?.get(id));
       this.L = {};
     }
     const id = act || back, rec = id ? getWeapon(id) : null;
