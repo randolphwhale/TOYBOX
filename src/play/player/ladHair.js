@@ -34,6 +34,12 @@ function shell(pressed) {
     else if (i) strip(prev, at, true);
     prev = at;
   });
+  // the lobes that stand off his neck get an underside, from their edge in to the skin: from low down you would look up into them. Its corners are its own, so the edge stays crisp
+  HEM.forEach(([a, y, lift = 0], i) => {
+    const [a0, y0, lift0 = 0] = HEM[i - 1] || []; if (a0 === undefined || a0 === a || (lift <= 0 && lift0 <= 0)) return;
+    const at = pos.length / 3; for (const [q, h, out] of [[a0, y0, 0.995 + lift0], [a0, y0, 0.96], [a, y, 0.995 + lift], [a, y, 0.96]]) { const p = onHead(q, h, out); pos.push(p.x, p.y, p.z); }
+    idx.push(at, at + 2, at + 3, at, at + 3, at + 1);
+  });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals();
   // the first and last columns meet at the forehead: share their normals so that no seam shows
   const n = g.attributes.normal, last = prev; for (let j = 0; j < W; j++) { const s = V3().fromBufferAttribute(n, 1 + j).add(V3().fromBufferAttribute(n, last + j)).normalize(); n.setXYZ(1 + j, s.x, s.y, s.z); n.setXYZ(last + j, s.x, s.y, s.z); }

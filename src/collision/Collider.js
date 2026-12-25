@@ -18,6 +18,25 @@ import * as THREE from 'three';
 import { MASK } from '../core/constants.js';
 
 let _ids = 1;
+// How high the solid of a height field reaches, and how low, in each of 32 x 32 cells: enough to tell that a point is well clear of it
+// without asking for the exact height there, which is slow for some pieces. Shared by every collider made from the same shape.
+const GRID = 32, grids = new WeakMap();
+function reachOf(desc, u, v) {
+  let g = grids.get(desc); if (!g) grids.set(desc, g = new Float64Array(GRID * GRID * 2).fill(NaN));
+  const i = Math.min(GRID - 1, Math.max(0, Math.floor((u + 1) / 2 * GRID))), j = Math.min(GRID - 1, Math.max(0, Math.floor((v + 1) / 2 * GRID))), k = (i * GRID + j) * 2;
+  if (g[k] !== g[k]) {
+    let hi = -Infinity, lo = Infinity, top0 = Infinity, bot1 = -Infinity;
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) {
+      const p = (i + a / 3) / GRID * 2 - 1, q = (j + b / 3) / GRID * 2 - 1; let t = 1, l = 0;
+      try { if (desc.top) t = clamp01(fin(desc.top(p, q), 1)); if (desc.bottom) l = clamp01(fin(desc.bottom(p, q), 0)); } catch (e) { t = 1; l = 0; }
+      if (t > hi) hi = t; if (t < top0) top0 = t; if (l < lo) lo = l; if (l > bot1) bot1 = l;
+    }
+    g[k] = hi + (hi - top0) * 0.5 + 0.005; g[k + 1] = lo - (bot1 - lo) * 0.5 - 0.005; // with room for what lies between the points looked at
+  }
+  _reach[0] = g[k]; _reach[1] = g[k + 1]; return _reach;
+}
+const _reach = [0, 0];
+const _along = []; // (the stretches found by _alongCol)
 const ZERO3 = [0, 0, 0];
 const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -172,7 +191,7 @@ export class Collider {
     const o = this.owner;
     if (!this._tb) this._tb = { shape: this.shape, k: this.k, topFn: this.topFn, bottomFn: this.bottomFn, curvedTop: this.curvedTop, curvedBot: this.curvedBot };
     const B = this._tbase || (this._tbase = new Collider(this.desc, { pos: { x: 0, y: 0, z: 0 }, yaw: 0, scale: null }));
-    B.owner.scale = o.scale || null; B.flags = this.flags; B.updateTransform();
+    B.tiltBase = true; B.owner.scale = o.scale || null; B.flags = this.flags; B.updateTransform();
     const px = fin(o.pos.x, 0), py = fin(o.pos.y, 0), pz = fin(o.pos.z, 0), yaw = fin(o.yaw, 0);
     const qx = q[0], qy = q[1], qz = q[2], qw = q[3], ql = Math.hypot(qx, qy, qz, qw) || 1;
     const Q = this._tq || (this._tq = [0, 0, 0, 1]); Q[0] = qx / ql; Q[1] = qy / ql; Q[2] = qz / ql; Q[3] = qw / ql;
@@ -201,6 +220,7 @@ export class Collider {
     const C = this._tc || (this._tc = [NaN, NaN, -1, 0, 0]);
     if (C[0] === lx && C[1] === lz && C[2] === this._tN) return C;
     C[0] = lx; C[1] = lz; C[2] = this._tN;
+    if (this._tbase.desc.along && this._alongCol(C, this._tmx + lx, this._tmz + lz)) return C;
     const Q = this._tq, B = this._tbase, X = this._tmx + lx, Z = this._tmz + lz, Y0 = this._tY0, Y1 = this._tY1, L = Y1 - Y0;
     const iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
     const d = qrot(iq, 0, 1, 0, _td), a = qrot(iq, X, Y0, Z, _ta);
@@ -212,6 +232,19 @@ export class Collider {
     C[3] = this._tpy + Y0 + t0; C[4] = this._tpy + Y1 - t1;
     if (C[4] < C[3]) { C[3] = 1e9; C[4] = -1e9; }
     return C;
+  }
+  // the same for a swept strip, which knows where a line meets it (sweptSection.js). null when it cannot tell for once
+  _alongCol(C, X, Z) {
+    const Q = this._tq, B = this._tbase, iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
+    const a = qrot(iq, X, 0, Z, _ta), e = qrot(iq, 0, 1, 0, _td);
+    const n = B.desc.along((a[0] - B.cx) / B.hx, (a[1] - B.y0) / B.h, (a[2] - B.cz) / B.hz, e[0] / B.hx, e[1] / B.h, e[2] / B.hz, _along);
+    if (n < 0) return null; C[3] = 1e9; C[4] = -1e9; if (!n) return C;
+    C[3] = this._tpy + _along[0]; C[4] = this._tpy + _along[n * 2 - 1]; return C;
+  }
+  // a tilted piece's own shape: is height y on this spot well clear of its solid?
+  _clear(lx, lz, y) {
+    if (!this.tiltBase || !this.topFn && !this.bottomFn) return false;
+    const r = reachOf(this.desc, lx / this.hx, lz / this.hz), f = (y - this.y0) / this.h; return f > r[0] || f < r[1];
   }
   _tTop(lx, lz) { return this._tCol(lx, lz)[4]; }
   _tBot(lx, lz) { return this._tCol(lx, lz)[3]; }
@@ -411,12 +444,22 @@ export class Collider {
   }
   worldTop(x, z) { const l = this.toLocal(x, z, _l); this.closestLocal(l[0], l[1], _q); return this.topLocal(_q[0], _q[1]); }
   worldBottom(x, z) { const l = this.toLocal(x, z, _l); this.closestLocal(l[0], l[1], _q); return this.bottomLocal(_q[0], _q[1]); }
-  // surface normal of the top at world (x,z) by finite differences
+  // is there solid in the column at world (x,z)?
+  _filled(x, z) { const l = this.toLocal(x, z, _l); return this.closestLocal(l[0], l[1], _q) <= 1e-6 && this.topLocal(l[0], l[1]) - this.bottomLocal(l[0], l[1]) > 1e-6; }
+  // surface normal of the top at world (x,z) by finite differences. Beside an edge only the side that has a surface is measured:
+  // across the edge a steep face would come out half as steep, and Lad could stand on every joint of a curved piece
   normalAt(x, z, out = new THREE.Vector3()) {
     if (!this.curvedTop) return out.set(0, 1, 0);
-    const e = 0.04;
-    const gx = (this.worldTop(x + e, z) - this.worldTop(x - e, z)) / (2 * e);
-    const gz = (this.worldTop(x, z + e) - this.worldTop(x, z - e)) / (2 * e);
+    const e = 0.04, l = this.toLocal(x, z, _l);
+    if (this.round) { // a ball has no joints, and its rim holds him as it always did
+      const gx = (this.worldTop(x + e, z) - this.worldTop(x - e, z)) / (2 * e), gz = (this.worldTop(x, z + e) - this.worldTop(x, z - e)) / (2 * e); return out.set(-gx, 1, -gz).normalize();
+    }
+    if (this.closestLocal(l[0], l[1], _q) > 0) { this.dirToWorld(_q[0] - l[0], _q[1] - l[1], _nw); x += _nw[0]; z += _nw[1]; }
+    const here = this.worldTop(x, z), slope = (dx, dz) => {
+      const a = this.worldTop(x + dx, z + dz), b = this.worldTop(x - dx, z - dz), fa = this._filled(x + dx, z + dz), fb = this._filled(x - dx, z - dz);
+      return fa === fb ? (a - b) / (2 * e) : fa ? (a - here) / e : (here - b) / e;
+    };
+    const gx = slope(e, 0), gz = slope(0, e);
     return out.set(-gx, 1, -gz).normalize();
   }
   // gradient (dh/dx, dh/dz) of top or bottom in world space
@@ -524,6 +567,7 @@ export class Collider {
     const round = this.shape === 'capsule';
     const inside = (t) => {
       const lx = lox + ldx * t, lz = loz + ldz * t, y = oy + dy * t;
+      if (this._clear(lx, lz, y)) return false;
       if (round && this.closestLocal(lx, lz, _q2) > 1e-9) return false;
       const tp = this.topLocal(lx, lz), bt = this.bottomLocal(lx, lz);
       return (tp > bt || (tp === bt && !this.bottomFn)) && y <= tp + 1e-6 && y >= bt - 1e-6; // p1_collide: a column a bottom() closes (top = bottom) holds no solid
@@ -601,7 +645,7 @@ export class Collider {
     return t;
   }
 }
-const _l = [0, 0], _q = [0, 0], _l2 = [0, 0], _q2 = [0, 0], _l3 = [0, 0], _q3 = [0, 0];
+const _nw = [0, 0], _l = [0, 0], _q = [0, 0], _l2 = [0, 0], _q2 = [0, 0], _l3 = [0, 0], _q3 = [0, 0];
 // p2_moving tilt helpers: rotate (x,y,z) by unit quaternion q into out
 const _tv = [0, 0, 0], _tiq = [0, 0, 0, 1], _td = [0, 0, 0], _ta = [0, 0, 0], _tn = new THREE.Vector3();
 const TILT_FN = () => 0.5;

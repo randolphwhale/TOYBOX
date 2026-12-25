@@ -24,6 +24,7 @@ import * as Mdl from './enemies_models.js';
 import { Clock, levelBpm, bounceVy, buildTimeline, evalTimeline } from '../systems/behaviors.js';
 import { makePath } from '../motion/Path.js';
 import { clamp } from '../core/math.js';
+import { ENDS_PALETTE, goalPoleCols, goalPoleMesh } from '../gfx/endModels.js';
 import '../packs/heads/challenge.js';
 
 const TAU = Math.PI * 2;
@@ -342,6 +343,12 @@ function timeGateMesh(part, kit) {
 const gatePosts = (part) => { const w = P(part, 'width', 6, 2, 24); return [box(0.4, 4.2, 0.4, [-w / 2, 0, 0]), box(0.4, 4.2, 0.4, [w / 2, 0, 0])]; };
 const COURSE_T = T('Course name', '', 'Gates, boards and medals with the same course name belong together (empty = the level\'s only course)');
 
+const GOAL_FLAG = { // legacy: the Build 42 pole. The remade one is ch_goal_pole
+  id: 'ch_goal_flag', category: 'logic', label: 'Goal Pole', tags: ['goal', 'flag', 'finish', 'pole'], size: [1.6, 9, 1.6],
+  description: 'Grab the pole to finish the course: the higher you catch it, the bigger the score bonus. The flag slides down as you clear',
+  props: { course: COURSE_T, height: N('Pole height (m)', 8, 3, 32, 0.5, 'Taller poles reward bigger jumps'), bonus: N('Top bonus (points)', 1000, 0, 10000, 50, 'Score for grabbing the very top (scaled by height)'),
+    winLevel: B('Wins the level', true, 'Off: the course clears and play goes on'), channel: CH('Clear signal', '', 'Pulsed when the course is cleared') },
+  buildMesh: goalFlagMesh, colliders: (part) => [box(1.6, 0.6, 1.6, [0, 0, 0]), cyl(0.12, P(part, 'height', 8, 3, 32) + 0.6, [0, 0, 0])], emits: ['courseClear'] };
 const COURSE_DEFS = [
   CHD({ id: 'ch_start_gate', category: 'logic', label: 'Course Start', tags: ['start', 'timer', 'medals', 'time trial'], size: [6.8, 4.7, 0.7],
     description: 'Starting gate of a timed course: the clock starts when you run through it (or at level start). Pick the clear condition, the medal times and instant retry here; your best run comes back as a ghost to race',
@@ -364,11 +371,8 @@ const COURSE_DEFS = [
       channel: CH('Clear signal', '', 'Pulsed when the course is cleared'), medalChannel: CH('Gold signal', '', 'Pulsed when the run earns gold or better (unlock a bonus room)') },
     buildMesh: goalGateMesh, colliders: gatePosts, emits: ['courseClear'],
     editorGizmo: (part) => { const w = P(part, 'width', 6, 2, 24); return gLine([[-w / 2, 0.1, 0], [w / 2, 0.1, 0]], 0xffd84a); } }),
-  CHD({ id: 'ch_goal_flag', category: 'logic', label: 'Goal Pole', tags: ['goal', 'flag', 'finish', 'pole'], size: [1.6, 9, 1.6],
-    description: 'Grab the pole to finish the course: the higher you catch it, the bigger the score bonus. The flag slides down as you clear',
-    props: { course: COURSE_T, height: N('Pole height (m)', 8, 3, 32, 0.5, 'Taller poles reward bigger jumps'), bonus: N('Top bonus (points)', 1000, 0, 10000, 50, 'Score for grabbing the very top (scaled by height)'),
-      winLevel: B('Wins the level', true, 'Off: the course clears and play goes on'), channel: CH('Clear signal', '', 'Pulsed when the course is cleared') },
-    buildMesh: goalFlagMesh, colliders: (part) => [box(1.6, 0.6, 1.6, [0, 0, 0]), cyl(0.12, P(part, 'height', 8, 3, 32) + 0.6, [0, 0, 0])], emits: ['courseClear'] }),
+  CHD(GOAL_FLAG),
+  CHD({ ...GOAL_FLAG, id: 'ch_goal_pole', size: [1.6, 9, 1.6], palette: ENDS_PALETTE, buildMesh: goalPoleMesh, colliders: (part) => goalPoleCols(P(part, 'height', 8, 3, 32)) }),
   CHD({ id: 'ch_split_gate', category: 'logic', label: 'Split Gate', tags: ['checkpoint', 'split', 'timer'], size: [6.8, 4.3, 0.7],
     description: 'Midway gate: shows your split time against your best (green ahead, red behind) and can act as a checkpoint for the Retry key',
     props: { course: COURSE_T, width: N('Width (m)', 6, 2, 24, 0.5, 'Distance between the posts'), checkpoint: B('Checkpoint', true, 'Retry (checkpoint mode) and falls bring you back here'), channel: CH('Split signal', '', 'Pulsed when you pass') },

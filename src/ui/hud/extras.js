@@ -99,7 +99,7 @@ export class Hints {
   update(dt, controlsVisible) {
     const ctx = this.ctx; if (!ctx) return; const p = ctx.player; if (!p) return;
     this.t += dt; this.scanT -= dt;
-    if (this.scanT <= 0) { this.scanT = 0.25; this.nearMount = null; if (!p.mounted && !p.dead) { try { const l = ctx.world?.entitiesInRadius?.(p.pos, 2.6, (e) => e.mountable && e.alive !== false && e !== p) || []; this.nearMount = l[0] || null; } catch (e) {} } }
+    if (this.scanT <= 0) { this.scanT = 0.25; this.nearMount = p.rideInReach?.() || null; }
     if (this.nearMount && !p.mounted && !p.dead) pressHere(ctx, this.nearMount, this.nearMount.rideWord || (this.nearMount.isCraft ? 'Fly' : 'Ride'), this.nearMount.bubbleY ?? (this.nearMount.body?.height || 1.4) + 0.5);
     const t = now(); const rows = this.rows();
     const shown = [];

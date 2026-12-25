@@ -146,7 +146,7 @@ function step(p, dt, ctx) {
 // ------------------------------------------------------------------ registration
 function base(id, label, color, description, tune, action) {
   return registerPowerup({
-    id, label, color, duration: 0, description,
+    id, label, color, duration: 0, description, retired: id === 'shape_ball', // the Rollabout took its place: plays in old levels, not offered as a starting powerup
     onGain(p, ctx) {
       for (const o of SHAPE_IDS) if (o !== id && p.hasPowerup?.(o)) p.removePowerup(o);
       S.p = p; S.id = id; S.t = DURATION; S.prevG = !!p.grounded; S.airVy = 0; S.cd = 0;

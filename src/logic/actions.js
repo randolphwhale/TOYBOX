@@ -216,7 +216,7 @@ export const ACTIONS = {
   resetMoves(X) { X.ctx.player?.resetMoveset?.(); },
   askControlMode() {
     if (typeof document === 'undefined' || document.__qaStub) return;
-    globalThis.window?.app?.pause?.openControls?.('scheme');
+    globalThis.window?.app?.openSettings?.({ params: { tab: 'controls' } });
   },
   toast(X, a) { X.ctx.game?.toast?.(String(a.text ?? a.value ?? '')); },
   playCutscene(X, a) {

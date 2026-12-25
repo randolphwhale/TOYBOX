@@ -1,15 +1,15 @@
 // Fix round F2 (Modal UI). Opens EVERY in-play panel / overlay / screen in the real build (puppeteer, 1280x720) and checks the
 // modal contract of src/input/uiStack.js:
-//   open    the panel is up, the pointer is NOT locked, the cursor shows over the panel (computed cursor != none) and the panel
-//           is what a click hits (not the canvas under it), the modal stack lists it, a click on any visible game view does not
-//           grab the pointer, and the hero ignores held W (play input blocked) [arcade: keeps the play keys on purpose]
+//   open    the panel is up, the pointer STAYS locked (no second notice from the browser), the drawn cursor shows over the panel and
+//           the panel is what a click hits (not the canvas under it), the modal stack lists it, a click on any visible game view
+//           neither grabs nor drops the pointer, and the hero ignores held W (play input blocked) [arcade: keeps the play keys on purpose]
 //   nav     its keyboard navigation (MenuNav) still moves the selection
 //   esc     Esc closes it (only it) WITHOUT opening the pause menu; with keys + mouse the pointer cannot come back from an Esc press,
 //           so the small "click to resume" chip shows (never the full pause card); a click resumes with the pointer locked
 //   alt     closing it with a non-Esc key / button gives the pointer back at once (no chip, no pause)
 //   alive   afterwards nothing is stuck: empty stack, input live, the hero walks
 // Plus flows: Esc with nothing open pauses (whether or not the browser delivers the Esc keydown while locked), Esc on Pause ->
-// chip, Esc on the chip -> Pause, Enter (or a held W, which then walks) on the chip resumes; Pause > Controls / Photo nest (Esc closes only the top one); two-hands
+// chip, Esc on the chip -> Pause, Enter (or a held W, which then walks) on the chip resumes; Pause > Settings > Keys and Pause > Photo nest (Esc closes only the top one); two-hands
 // scheme (no pointer lock: Esc closes panels, never a chip); the level-clear card; a game's title screen.
 //
 // Headless Chrome grants pointer lock without user activation and ignores the Esc key for it, so a small pointer-lock emulator is
@@ -17,7 +17,7 @@
 // mouse press; 1 s window here), is refused for 1 s after the user left a lock, and Esc while locked drops the lock (keydown
 // swallowed, or delivered with --esc-delivers). pointerLockElement updates asynchronously like the real thing.
 // Usage: node dev/qa/f2_modals.mjs [--json] [filter] [--build] [--dist /tmp/f2/dist] [--shots] [--v]
-import { ensureDist, puppeteer, serve, sleep, finish, flag, opt, log, table, FILTER } from './lib.mjs';
+import { ensureDist, puppeteer, serve, sleep, finish, flag, opt, log, table, FILTER, aim } from './lib.mjs';
 
 const DIST = ensureDist({ rebuild: flag('build') });
 const V = flag('v'), SHOTS = flag('shots');
@@ -58,8 +58,8 @@ const HELPERS = `(() => {
   Q.cursorAt = (sel) => {
     const root = sel ? document.querySelector(sel) : null; if (!root) return { found: false };
     const r = root.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 120);
-    const hit = document.elementFromPoint(x, y); const cur = hit ? getComputedStyle(hit).cursor : 'none';
-    return { found: true, inside: !!hit && (root === hit || root.contains(hit)), hitTag: hit?.tagName || '', cursor: cur, canvasCursor: getComputedStyle(app.renderer.domElement).cursor };
+    const hit = document.elementFromPoint(x, y); const cur = window.__tbUi.uiState().cursor;
+    return { found: true, at: [x, y], inside: !!hit && (root === hit || root.contains(hit)), hitTag: hit?.tagName || '', cursor: cur.shown ? cur.kind : 'none', on: cur.on };
   };
   // a point where the game view (canvas) is what a click hits, if any
   Q.canvasPoint = () => { const c = app.renderer.domElement; for (const [x, y] of [[8, 8], [1270, 8], [8, 710], [1270, 710], [640, 40], [40, 360], [1240, 360]]) { if (document.elementFromPoint(x, y) === c) return [x, y]; } return null; };
@@ -82,11 +82,13 @@ async function clickEl(sel, match) {
   for (let i = 0; i < 30; i++) {
     const r = await ev((q, m) => { const els = [...document.querySelectorAll(q)]; const el = m ? els.find((x) => new RegExp(m).test(x.textContent)) : els[0]; if (!el) return null; el.scrollIntoView?.({ block: 'nearest' }); const b = el.getBoundingClientRect(); return [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2)]; }, sel, match || null);
     if (!r) { await sleep(80); continue; }
-    if (prev && prev[0] === r[0] && prev[1] === r[1]) { await pg.mouse.click(r[0], r[1]); return true; }
+    if (prev && prev[0] === r[0] && prev[1] === r[1]) { await aim(pg, r[0], r[1]); await pg.mouse.down(); await pg.mouse.up(); return true; }
     prev = r; await sleep(90);
   }
   return false;
 }
+// the cursor the game draws, brought over the panel
+async function overPanel(sel) { const a = await ev((q) => window.__qa.cursorAt(q), sel); if (!a.found) return a; await aim(pg, a.at[0], a.at[1]); await sleep(60); return ev((q) => window.__qa.cursorAt(q), sel); }
 async function grab() {
   // a real click on the game view grabs the pointer (play/Input), like a player would
   let s = await st(); if (s.locked) return true;
@@ -126,7 +128,7 @@ const CASES = [
     isOpen: () => app.world?.ctx?._npcHub?.panel?.kind === 'dialogue',
     nav: ['ArrowDown', () => app.world.ctx._npcHub.dlg?.sel ?? -1], navWait: 1400,
     alt: async () => { for (let i = 0; i < 10 && (await ev(() => app.world?.ctx?._npcHub?.panel?.kind === 'dialogue')); i++) { await pg.keyboard.press('Enter'); await sleep(450); } } }, // finish the line, pick, done
-  { panel: 'shop', root: '.hn-shop', foot: true,
+  { panel: 'shop', root: '.hn-shop .hn-slot:nth-of-type(2)', foot: true,
     open: () => { const e = window.__qa.ent('vendor_stall'); if (!e?.interact) return false; e.interact(); return app.world.ctx._npcHub?.panel?.kind === 'shop'; },
     isOpen: () => app.world?.ctx?._npcHub?.panel?.kind === 'shop',
     nav: ['ArrowRight', () => app.world.ctx._npcHub.shop?.sel ?? -1],
@@ -166,15 +168,15 @@ async function runCase(c) {
   if (!(await waitFor(c.isOpen, 3000))) { check(row, 'open', false, 'panel never opened'); rows.push(row); return; }
   await sleep(450);
   let s = await st();
-  const cur = c.root ? await ev((sel) => window.__qa.cursorAt(sel), c.root) : { found: true, inside: true, cursor: 'n/a' };
+  const cur = c.root ? await overPanel(c.root) : { found: true, inside: true, cursor: 'n/a' };
   if (c.keepsInput) {
     // the arcade keeps the pointer lock and the play keys (its joystick), but Esc must still leave it instead of pausing
     check(row, 'open', s.stack.includes('arcade') && s.locked, JSON.stringify(s.stack) + ' locked=' + s.locked);
   } else {
     check(row, 'open', s.stack.length > 0, 'stack empty');
-    check(row, 'cursor', !s.locked && cur.found && cur.inside && cur.cursor !== 'none', `locked=${s.locked} root=${cur.found} hit=${cur.hitTag} inside=${cur.inside} cursor=${cur.cursor}`);
+    check(row, 'cursor', s.locked && cur.on && cur.found && cur.inside && cur.cursor !== 'none', `locked=${s.locked} root=${cur.found} hit=${cur.hitTag} inside=${cur.inside} cursor=${cur.cursor}`);
     const pt = await ev(() => window.__qa.canvasPoint());
-    if (pt) { await pg.mouse.click(pt[0], pt[1]); await sleep(150); s = await st(); check(row, 'noGrab', !s.locked && (await ev(c.isOpen)), 'a click on the game view grabbed the pointer / closed the panel'); }
+    if (pt) { const r0 = await ev(() => window.__pl.requests); await aim(pg, pt[0], pt[1]); await pg.mouse.down(); await pg.mouse.up(); await sleep(150); s = await st(); check(row, 'noGrab', s.locked && (await ev(() => window.__pl.requests)) === r0 && (await ev(c.isOpen)), 'a click on the game view asked for / dropped the pointer or closed the panel'); }
     else row.noGrab = 'n/a';
     if (c.foot) { const w = await holdW(); check(row, 'blocked', w.moved < 0.05 && !w.moveZ, `moved ${w.moved.toFixed(2)} moveZ ${w.moveZ}`); if (!(await ev(c.isOpen))) { check(row, 'blocked', false, 'W closed the panel'); } }
     if (c.nav) {
@@ -201,12 +203,13 @@ async function runCase(c) {
   // ---- close with a non-Esc key / button: the pointer comes straight back
   await ev(() => { window.__tbUi.closeAll(); });
   if (!(await grab())) check(row, 'alt', false, 're-grab failed');
+  const asked = await ev(() => window.__pl.requests);
   await ev(c.open);
   if (await waitFor(c.isOpen, 3000)) {
     await sleep(450);
     await c.alt(); await sleep(450);
     s = await st(); const cl = !(await ev(c.isOpen));
-    check(row, 'alt', cl && s.locked && !s.hint && !s.pause && !s.stack.length, `closed=${cl} locked=${s.locked} chip=${s.hint} pause=${s.pause} stack=${s.stack}`);
+    check(row, 'alt', cl && s.locked && !s.hint && !s.pause && !s.stack.length && (await ev(() => window.__pl.requests)) === asked, `closed=${cl} locked=${s.locked} chip=${s.hint} pause=${s.pause} stack=${s.stack}`);
   } else check(row, 'alt', false, 'did not reopen');
   // ---- nothing stuck
   await ev(() => window.__tbUi.closeAll()); await grab();
@@ -224,7 +227,7 @@ async function flows() {
   await pg.keyboard.press('Escape'); await sleep(450);
   let s = await st();
   check(row, 'esc', s.pause && s.stack.includes('pause') && !s.locked, `pause=${s.pause} stack=${s.stack}`);
-  const cur = await ev(() => window.__qa.cursorAt('.pause-card'));
+  const cur = await overPanel('.pause-card');
   check(row, 'cursor', cur.inside && cur.cursor !== 'none', JSON.stringify(cur));
   await shot('pause');
   // Esc on Pause: resume -> pointer refused from an Esc press -> chip (not the full card)
@@ -248,16 +251,17 @@ async function flows() {
   if (s.hint) { const w = await holdW(900); s = await st(); check(row, 'chipKey', s.locked && !s.stack.length && (w.moved > 0.2 || w.moveZ > 0.5), `locked=${s.locked} stack=${s.stack} moved=${w.moved.toFixed(2)} moveZ=${w.moveZ}`); } else check(row, 'chipKey', false, 'no chip');
   rows.push(row);
 
-  // ---- nested: Pause > Controls, Pause > Photo
+  // ---- nested: Pause > Settings > Keys, Pause > Photo
   const n = { panel: 'pause>controls>photo' };
   await ev(() => window.__tbUi.closeAll()); await grab(); await waitAct();
   await pg.keyboard.press('Escape'); await sleep(400);
   const clickBtn = (sel) => clickEl(sel);
-  await ev(() => app.pause.focusOn(app.pause.ctrlBtn)); await clickBtn('.pause-ctrl'); await sleep(400); s = await st();
-  check(n, 'controls', s.stack.join() === 'pause,controls' && (await ev(() => window.__tbControls?.visible)), `stack=${s.stack}`);
-  const cc = await ev(() => window.__qa.cursorAt('.tb-ctrl-card, .tb-ctrl > div'));
+  await clickBtn('.pause-settings'); await waitFor(() => !!document.querySelector('.tbf.overlay [data-opt=keys]'), 5000); await clickBtn('.tbf [data-opt=keys] button'); await waitFor(() => !!window.__tbControls?.visible, 3000); await sleep(300); s = await st();
+  check(n, 'controls', s.stack.join() === 'pause,front,controls' && (await ev(() => window.__tbControls?.visible)), `stack=${s.stack}`);
+  const cc = await overPanel('.tb-ctrl-card, .tb-ctrl > div');
   check(n, 'ctrlCursor', cc.found && cc.inside && cc.cursor !== 'none', JSON.stringify(cc));
   await pg.keyboard.press('ArrowDown'); await sleep(100);
+  await pg.keyboard.press('Escape'); await sleep(300); s = await st(); check(n, 'keysEsc', s.stack.join() === 'pause,front', `stack=${s.stack}`);
   await pg.keyboard.press('Escape'); await sleep(300); s = await st();
   check(n, 'ctrlEsc', s.pause && s.stack.join() === 'pause' && !(await ev(() => window.__tbControls?.visible)), `pause=${s.pause} stack=${s.stack}`);
   await ev(() => app.pause.focusOn(app.pause.photoBtn)); await clickBtn('.pause-photo'); await sleep(400); s = await st();
@@ -288,8 +292,8 @@ async function flows() {
   await ev(() => { const g = app.world.ctx.game; (g.win || g.finish)?.call(g); });
   if (await waitFor(() => !!document.querySelector('.hud-win'), 3000)) {
     await sleep(600); s = await st();
-    const cw = await ev(() => window.__qa.cursorAt('.hud-wincard'));
-    check(wc, 'cursor', !s.locked && cw.inside && cw.cursor !== 'none' && s.stack.includes('hud-card'), `locked=${s.locked} ${JSON.stringify(cw)} stack=${s.stack}`);
+    const cw = await overPanel('.hud-wincard');
+    check(wc, 'cursor', s.locked && cw.inside && cw.cursor !== 'none' && s.stack.includes('hud-card'), `locked=${s.locked} ${JSON.stringify(cw)} stack=${s.stack}`);
     await shot('wincard');
     await waitAct(); await pg.keyboard.press('Escape'); await sleep(300); s = await st();
     check(wc, 'esc', !s.pause && (await ev(() => !!document.querySelector('.hud-win'))), `pause=${s.pause}`);
@@ -310,17 +314,17 @@ async function garageCase() {
   await ev(open); await sleep(150); await ev(open);
   if (!(await waitFor(isOpen, 2000))) { check(row, 'open', false, 'garage panel never opened'); rows.push(row); return; }
   await sleep(450); let s = await st();
-  const cur = await ev(() => window.__qa.cursorAt('.w7ga .pn'));
+  const cur = await overPanel('.w7ga .pn');
   check(row, 'open', s.stack.includes('garage'), `stack=${s.stack}`);
-  check(row, 'cursor', !s.locked && cur.inside && cur.cursor !== 'none', `locked=${s.locked} ${JSON.stringify(cur)}`);
+  check(row, 'cursor', s.locked && cur.inside && cur.cursor !== 'none', `locked=${s.locked} ${JSON.stringify(cur)}`);
   const pt = await ev(() => window.__qa.canvasPoint());
-  if (pt) { await pg.mouse.click(pt[0], pt[1]); await sleep(150); s = await st(); check(row, 'noGrab', !s.locked && (await ev(isOpen)), 'click on the game view grabbed the pointer'); }
+  if (pt) { await aim(pg, pt[0], pt[1]); await pg.mouse.down(); await pg.mouse.up(); await sleep(150); s = await st(); check(row, 'noGrab', s.locked && (await ev(isOpen)), 'click on the game view dropped the pointer or closed the panel'); }
   const before = await ev(() => app.world.ctx.garage.panel.row); await pg.keyboard.press('ArrowDown'); await sleep(120); const after = await ev(() => app.world.ctx.garage.panel?.row);
   check(row, 'nav', after !== before, `${before} -> ${after}`);
   await shot('open_garage');
   await waitAct(); await pg.keyboard.press('Escape'); await sleep(400); s = await st();
   check(row, 'esc', !(await ev(isOpen)) && !s.pause && s.stack.every((id) => id === 'resume'), `pause=${s.pause} stack=${s.stack}`);
-  if (s.hint) { row.chip = 'chip'; await pg.mouse.click(640, 360); await sleep(250); s = await st(); check(row, 'resume', s.locked && !s.stack.length, `locked=${s.locked}`); }
+  if (s.hint) { row.chip = 'chip'; await pg.mouse.click(640, 360); await waitFor(() => !!document.pointerLockElement, 1600); await sleep(80); s = await st(); check(row, 'resume', s.locked && !s.stack.length, `locked=${s.locked}`); } // the browser gives the mouse only about 1 s after its Esc; the click waits for that
   await ev(open); await waitFor(isOpen, 2000); await sleep(450);
   await pg.keyboard.press('Backspace'); await sleep(400); s = await st();
   check(row, 'alt', !(await ev(isOpen)) && s.locked && !s.hint && !s.stack.length, `locked=${s.locked} chip=${s.hint} stack=${s.stack}`);
@@ -333,8 +337,8 @@ async function gameScreens() {
   await ev((lvl) => { app.playGame({ format: 'toybox-game', title: 'QA Game', levels: { l1: { name: 'First', level: lvl } }, worlds: [{ id: 'w1', name: 'World', levels: ['l1'] }], saveSlots: 1 }); }, level);
   if (!(await waitFor(() => !!document.querySelector('.tbg.title'), 8000))) { check(row, 'open', false, 'no title screen'); rows.push(row); return; }
   await sleep(1500); let s = await st();
-  const cur = await ev(() => window.__qa.cursorAt('.tbg.title'));
-  check(row, 'cursor', !s.locked && cur.inside && cur.cursor !== 'none' && s.stack.some((id) => id.startsWith('game-')), `locked=${s.locked} ${JSON.stringify(cur)} stack=${s.stack}`);
+  const cur = await overPanel('.tbg.title');
+  check(row, 'cursor', cur.inside && cur.cursor !== 'none' && s.stack.some((id) => id.startsWith('game-')), `locked=${s.locked} ${JSON.stringify(cur)} stack=${s.stack}`);
   await shot('game_title');
   await pg.keyboard.press('Escape'); await sleep(300); s = await st();
   check(row, 'esc', !s.pause && !s.hint, `pause=${s.pause} chip=${s.hint}`);

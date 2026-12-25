@@ -29,15 +29,13 @@
 //
 // MIXER
 //   mixer.levels() -> {muted, master, music, sfx, ui}; mixer.set('master'|'music'|'sfx'|'ui'|'muted', v); mixer.onChange(fn)
-//   Persisted in localStorage 'toybox.audio.v1' (try/catch). mixerControls({compact}) -> HTMLElement with four sliders and a
-//   mute toggle, ready to drop into a pause / settings panel.
+//   Persisted in localStorage 'toybox.audio.v1' (try/catch). Its one place on screen is Settings > Sound (front/settings.js).
 import { sfx, NOTE_VOICES, MUSIC_STYLES, SFX_NAMES } from './Sfx.js';
 import { mixer, audioAvailable } from './core.js';
 import { SFX_GROUPS, SFX_ALIAS } from './sfxLib.js';
 import * as E from './musicEngine.js';
 import { pickTrack, attachWorld } from './director.js';
 import { createBeatClock } from './beat.js';
-export { mixerControls } from './mixerUi.js';
 
 export { sfx, mixer, NOTE_VOICES, MUSIC_STYLES, SFX_NAMES, SFX_GROUPS, SFX_ALIAS, pickTrack, attachWorld, createBeatClock, audioAvailable };
 export const TRACK_LIST = E.TRACK_LIST;

@@ -115,7 +115,7 @@ function restoreStash() {
 }
 
 export function installGameEditor(edArg) {
-  viewState.game = () => (editingLevel() ? currentGame() : null); // the rules' lists also show what the whole game has (its outfits)
+  viewState.game = () => (editingLevel() ? currentGame() : null); viewState.editGame = editGame; // the rules' lists also show what the whole game has (its outfits); species.js keeps enemy species in it
   const ed = edOf(edArg); if (!ed || S.installed || !hasDom()) { if (ed) S.ed = ed; return !!S.installed; }
   S.ed = ed; S.installed = true;
   try { installNotes(ed); } catch (e) { console.warn('[notes]', e); }

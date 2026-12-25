@@ -1,0 +1,10 @@
+// Look at the fire recipes (src/successor/models/r3/_hazards_fires.js):  node dev/models/fire.mjs [ids] [--night] [--ball] [--strip=0,0.1] [--az --el --d --x --y] [--w=1400 --h=600] [--tag=x]
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { build } from 'esbuild'; import { fileURLToPath } from 'url';
+const { chromium } = createRequire('/')('playwright'), DIR = path.dirname(fileURLToPath(import.meta.url)), a = process.argv.slice(2), opt = (k, d) => { const m = a.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return m ? m.split('=')[1] ?? true : d; }, ids = (a.find((x) => !x.startsWith('--')) || 'brush,embers,comet,molten,lantern').split(',');
+const js = (await build({ entryPoints: [path.join(DIR, 'firepage.js')], bundle: true, write: false, format: 'iife', logLevel: 'error' })).outputFiles[0].text, br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), pg = await br.newPage(), errs = new Set();
+pg.on('pageerror', (e) => errs.add(e.stack)); pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) errs.add(m.text().slice(0, 1500)); });
+await pg.setContent('<body></body>'); await pg.addScriptTag({ content: js }); const w = +opt('w', 1400), h = +opt('h', 520), num = Object.fromEntries(['az', 'el', 'd', 'x', 'y'].filter((k) => opt(k)).map((k) => [k, +opt(k)]));
+fs.mkdirSync('/tmp/shots', { recursive: true }); const tag = opt('tag', 'fires'), strip = String(opt('strip', '0.6')).split(',').map(Number);
+await pg.evaluate((o) => window.setup(o), { w, h, ids, night: !!opt('night', false), ball: !!opt('ball', false), solo: !!opt('solo', false), gap: +opt('gap', 2.6) });
+for (let i = 0; i < strip.length; i++) fs.writeFileSync(`/tmp/shots/${tag}-${String(i).padStart(3, '0')}.jpg`, Buffer.from((await pg.evaluate((o) => window.shot(o), { t: strip[i], ...num })).split(',')[1], 'base64'));
+console.log(`/tmp/shots/${tag}-*.jpg`, JSON.stringify(await pg.evaluate(() => window.info()))); if (errs.size) console.log([...errs].join('\n')); await br.close(); process.exit();

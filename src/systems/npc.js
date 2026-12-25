@@ -510,6 +510,7 @@ function createHub(ctx) {
         if (!lo?.carry?.item || best.acceptsCarry?.(lo.carry.item)) {
           inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false; if (inp.spin) inp.spin.pressed = false;
           try { best.interact(); } catch (e) { console.error('[npc interact]', e); }
+          ctx.inside?.used(best.isFixture ? best.entity : best);
         }
       }
     },
@@ -797,7 +798,7 @@ export class NPC extends Actor {
     if (!d) done(null);
   }
   // W3-08: every finished talk -> ctx.events 'npcTalk' {npc, tag, tags, name} (RPG quest Talk / Bring steps listen)
-  _emitTalk() { try { this.ctx.events?.emit('npcTalk', { npc: this, tag: this.tag, tags: this.tags, name: this.displayName }); } catch (e) { console.error(e); } }
+  _emitTalk() { this.ctx.inside?.fire(this, 'talked'); try { this.ctx.events?.emit('npcTalk', { npc: this, tag: this.tag, tags: this.tags, name: this.displayName }); } catch (e) { console.error(e); } }
   openShop() {
     const st = this.stallRef || (this.shopId ? this.ctx.getEntity?.(this.shopId) : null);
     if (st?.openShop && st.alive !== false) st.openShop(this); else this.say('Sorry, my stall is closed today.', 2.5);
@@ -984,7 +985,7 @@ export function defineNPC(spec) {
     return townsfolk(kit, { fr: rec.franchise, ...(rec.look || {}) });
   };
   return {
-    id: rec.id, category: 'items', label: rec.label, franchise: rec.franchise, tier: rec.tier ?? 0,
+    id: rec.id, category: 'items', inside: { when: ['talked', 'hit'] }, label: rec.label, franchise: rec.franchise, tier: rec.tier ?? 0,
     tags: ['npc', 'townsfolk', 'people', 'quest', ...(rec.tags || [])], npc: true,
     description: rec.description || `${rec.label}: a friendly local. Walk up and interact to talk. Give them a conversation (Story ▸ Talk), a quest, wants or escort.`,
     size: [1, rec.height ?? 1.5, 1], scaleMode: 'uniform',

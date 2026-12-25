@@ -17,6 +17,7 @@ import { sampleLevel } from './sampleLevel.js';
 import { stampSkybox, wantsSkybox } from './skybox/spec.js';
 import { picture, pixelSize, PIXEL_LINES } from './ui/handheld/pane.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
+import { tickCursor } from './input/cursor.js';
 import { getBindings } from './input/Bindings.js';
 import { ShaderWarmup } from './gfx/shaderWarmup.js';
 import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
@@ -144,6 +145,8 @@ export class App {
       canPause: () => !this.world?.finished && !this._travelling && !this._inMenu(),
       wantLock: () => { if (this.world?.finished || this._inMenu() || this._travelling) return false; try { return getBindings().scheme !== 'th'; } catch (e) { return true; } },
       pause: () => this.pauseGame(),
+      menus: () => this.mode === 'front' || (this.mode === 'play' && !!this.front), // the game's own title, files and map
+      styled: () => this.mode !== 'edit', // the editor keeps the system's cursor
     });
     this.clock = new THREE.Clock();
     r.setAnimationLoop(() => this.frame());
@@ -366,7 +369,6 @@ export class App {
   // v3 game front end: show `level` (JSON, or null for none) behind the title / file select / map screens. Builds a World without HUD
   // and never simulates it: the camera circles the level's start. Enters play mode (editor hidden) if needed.
   showBackdrop(level) {
-    try { document.exitPointerLock?.(); } catch (e) {}
     try { PLAY.hubUI().hide(); } catch (e) {}
     if (this.mode === 'play') { this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this._clearFront(); this.particles.clear(); closeAllModals('play'); }
     else { sfx.unlock?.(); this.editor?.deactivate(); this.mode = 'play'; this.resize(); this.trip = null; this.arrival = null; }
@@ -406,7 +408,7 @@ export class App {
     // keep pickups and the hero alive-looking without simulating anything
     const w = f.world; if (w) for (const e of w.entities) { const n = e.spinNode; if (n && !e.collected) n.rotation.y += dt * (e.spinRate || 2); }
   }
-  // the pause card is a pointer modal: opening it frees the mouse (uiStack), closing it gives the pointer back (or a click-to-resume chip)
+  // the pause card is a pointer modal: a captured mouse stays captured under it and draws its own cursor (cursor.js); after Esc it is free, and closing the card takes it back (or a click-to-resume chip)
   makerPinsAllowed() {
     return !this.runner || this.runner.disposed || this.runner.game?.options?.allowMakerPins === true;
   }
@@ -565,6 +567,7 @@ export class App {
     return this.warmup.poll();
   }
   frame() {
+    tickCursor();
     const dt = Math.min(this.clock.getDelta(), 1 / 20);
     if (!this._sceneHold && this._warming()) return;
     // W5: the pause menu really pauses (the world used to keep running behind it)

@@ -245,7 +245,7 @@ function challenge(self, k, o = {}) {
       const won = res.winner === 0;
       try { if (won && winCh) self.ctx.signals?.pulse?.(winCh); if (!won && loseCh) self.ctx.signals?.pulse?.(loseCh); } catch (e) {}
       try { if (won && flag) self.ctx.rules?.flags?.set?.(flag, true); } catch (e) {}
-      if (won) { self.burst?.('confetti', self.world(0, 2, 0), { count: 40 }); self.sfx?.('win', { pitch: 1.1 }); }
+      if (won) { self.ctx.inside?.fire(self, 'won'); self.burst?.('confetti', self.world(0, 2, 0), { count: 40 }); self.sfx?.('win', { pitch: 1.1 }); }
       self.onResult?.(won);
     } });
 }
@@ -357,7 +357,7 @@ const defs = [
     create: (part, ctx) => new Shop(part, ctx),
   },
   {
-    ...common, id: 'card_duelist', label: 'Card Duellist', size: [1, 1.9, 1], scaleMode: 'none', npc: true,
+    ...common, id: 'card_duelist', inside: { when: ['won'] }, label: 'Card Duellist', size: [1, 1.9, 1], scaleMode: 'none', npc: true,
     tags: ['cards', 'card', 'duel', 'duellist', 'rival', 'npc', 'game', 'scuffle', 'tabletop', 'challenge', 'people'],
     description: 'A Shelf Scuffle rival: press Action to duel. 20 rivals from easy to tough, each with a deck and a house rule. First win: a pack and Lint. Rules: "wins a card duel against NAME"',
     props: duelProps(false),

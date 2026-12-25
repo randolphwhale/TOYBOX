@@ -22,10 +22,10 @@ export class BrickEntity extends Entity {
     const c = toWorld(this, 0, 0.5, 0);
     this.shatter(ctx, c, hit); sound(ctx, 'break', { pos: c });
     try { ctx.camera?.shake?.(0.15, 120); } catch (e) {}
-    try { this.setCollidersEnabled(false); } catch (e) {}
+    ctx.inside?.fire(this, 'broken'); try { this.setCollidersEnabled(false); } catch (e) {}
     this.object3D.visible = false; this.destroy();
   }
-  bump(ctx) { if (this.bumpT <= 0) { this.bumpT = 0.22; sound(ctx, 'kick', { pitch: 0.7, pos: toWorld(this, 0, 0.5, 0) }); } }
+  bump(ctx) { ctx.inside?.fire(this, 'bumped', toWorld(this, 0, 1, 0)); if (this.bumpT <= 0) { this.bumpT = 0.22; sound(ctx, 'kick', { pitch: 0.7, pos: toWorld(this, 0, 0.5, 0) }); } }
   onHit(hit, ctx) {
     const k = hit?.kind;
     if (k === 'head') { if (hit.big || ctx?.player?.hasPowerup?.('grow')) this.breakApart(ctx, hit); else this.bump(ctx); return; }
@@ -103,7 +103,7 @@ class BrickBits extends Entity {
 
 export const brickDefs = [
   {
-    id: 'brick_block', category: 'land', label: 'Brick', description: 'Breaks when ground pounded, hit by a shell or blown up, and when a grown Lad bumps it from below. Made larger, it has more bricks', size: [1, 1, 1], scaleMode: 'xyz', props: {},
+    id: 'brick_block', category: 'land', inside: { when: ['broken', 'bumped'] }, label: 'Brick', description: 'Breaks when ground pounded, hit by a shell or blown up, and when a grown Lad bumps it from below. Made larger, it has more bricks', size: [1, 1, 1], scaleMode: 'xyz', props: {},
     palette: SLOTS, joins: true, hideWash: true, buildMesh, colliders: () => [box(1, 1, 1, [0, 0, 0], { tag: 'brick' })], create: (part, ctx) => new BrickBlock(part, ctx),
   },
   { id: 'brick_bits', hidden: true, category: 'land', label: 'Loose bricks', description: 'The bricks of a broken Brick', size: [1, 1, 1], scaleMode: 'none', props: {}, buildMesh: () => new THREE.Group(), colliders: () => [], create: (part, ctx) => new BrickBits(part, ctx) },

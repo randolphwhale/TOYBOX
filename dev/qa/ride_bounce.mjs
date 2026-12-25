@@ -32,7 +32,7 @@ function bounceHeight(S, x, y, z, { pound = false, hold = false } = {}) {
   }
   i.jump.held = false; return up ? high - low : 0;
 }
-const RIDES = [['kart', 1], ['kart_racer', 1], ['kart_rival', 1], ['hoverboard', 1], ['travel_bounder', 1], ['travel_zoomstrut', 1], ['travel_trotter', 2], ['vh_churnbelle', 1], ['vh_unity_megabot', 1]].filter(([t]) => registry.getDef(t) || void notes.push('no part ' + t));
+const RIDES = [['kart', 1], ['kart_racer', 1], ['kart_rival', 1], ['hoverboard', 1], ['travel_bounder', 1], ['travel_zoomstrut', 1], ['travel_trotter', 2], ['vh_churnbelle', 1], ['vh_unity_megabot', 1], ['ride_ball', 1]].filter(([t]) => registry.getDef(t) || void notes.push('no part ' + t));
 
 if (want('solid')) {
   log('\nsolid from 8 directions, scaled and rotated');

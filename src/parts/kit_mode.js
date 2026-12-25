@@ -18,6 +18,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { cyl, box } from '../collision/shapes.js';
 import { ANCHORS, ANCHOR_LABEL, MD_ICON_IDS, arenaLevel, sportsLevel, scoreLevel, tycoonLevel } from '../packs/heads/mode.js';
 import '../packs/heads/mode.js';
+import { ENDS_PALETTE, finishZoneCols, finishZoneMesh } from '../gfx/endModels.js';
 import { drawSignText } from '../gfx/signText.js';
 
 const TAU = Math.PI * 2;
@@ -308,12 +309,17 @@ export const HUD_DEFS = [
 ];
 
 // ================================================================================================================ part defs
+const GOAL_ZONE = { // legacy: the Build 42 arch. The remade one is md_finish_zone, whose colours are in Appearance and which has no banner
+  id: 'md_goal_zone', label: 'Finish Zone', category: 'items', size: [4.4, 3.6, 4.4], tags: ['goal', 'finish', 'end', 'exit', 'zone', 'reach'],
+  description: 'Reach it to win (How to win \u25B8 Reach the goal). In other modes it scores its Points each time the hero (or a ball) arrives',
+  props: { width: N('Width', 4, 2, 24, 0.5), depth: N('Depth', 4, 2, 24, 0.5), who: S('Who', [{ value: 'hero', label: 'The hero' }, { value: 'ball', label: 'A ball' }, { value: 'any', label: 'Hero or ball' }], 'hero'),
+    points: N('Points (other modes)', 0, 0, 999, 1, 'Scored when the mode is not "Reach the goal"'), label: T('Banner', 'FINISH'), color: C('Colour', '#52d06a'), name: NAME },
+  buildMesh: goalZoneMesh, colliders: (part) => { const w = clamp(num(part, 'width', 4), 2, 24); return [cyl(0.22, 3.4, [-(w / 2 + 0.1), 0, 0]), cyl(0.22, 3.4, [w / 2 + 0.1, 0, 0])]; } };
+const { label: _banner, color: _colour, ...FINISH_PROPS } = GOAL_ZONE.props;
 export const ZONE_DEFS = [
-  MD({ id: 'md_goal_zone', label: 'Finish Zone', category: 'items', size: [4.4, 3.6, 4.4], tags: ['goal', 'finish', 'end', 'exit', 'zone', 'reach'],
-    description: 'Reach it to win (How to win \u25B8 Reach the goal). In other modes it scores its Points each time the hero (or a ball) arrives',
-    props: { width: N('Width', 4, 2, 24, 0.5), depth: N('Depth', 4, 2, 24, 0.5), who: S('Who', [{ value: 'hero', label: 'The hero' }, { value: 'ball', label: 'A ball' }, { value: 'any', label: 'Hero or ball' }], 'hero'),
-      points: N('Points (other modes)', 0, 0, 999, 1, 'Scored when the mode is not "Reach the goal"'), label: T('Banner', 'FINISH'), color: C('Colour', '#52d06a'), name: NAME },
-    buildMesh: goalZoneMesh, colliders: (part) => { const w = clamp(num(part, 'width', 4), 2, 24); return [cyl(0.22, 3.4, [-(w / 2 + 0.1), 0, 0]), cyl(0.22, 3.4, [w / 2 + 0.1, 0, 0])]; } }),
+  MD(GOAL_ZONE),
+  MD({ ...GOAL_ZONE, id: 'md_finish_zone', size: [6, 3.6, 4.4], palette: ENDS_PALETTE, props: FINISH_PROPS,
+    buildMesh: finishZoneMesh, colliders: (part) => finishZoneCols(clamp(num(part, 'width', 4), 2, 24), clamp(num(part, 'depth', 4), 2, 24)) }),
   MD({ id: 'md_score_zone', label: 'Score Zone', category: 'sports', size: [6, 2.6, 1.6], tags: ['score', 'goal', 'net', 'hoop', 'basket', 'target', 'sports', 'team'],
     description: 'A goal that scores: a Net (ball over the line), a Hoop (ball through the ring) or a floor Pad. Team decides who gets the points; the ball flies home after a goal',
     props: { shape: S('Shape', [{ value: 'net', label: 'Net (goal box)' }, { value: 'hoop', label: 'Hoop (ring)' }, { value: 'pad', label: 'Floor pad' }], 'net'), team: TEAM,
@@ -336,7 +342,7 @@ export const ZONE_DEFS = [
     buildMesh: guardMesh, colliders: () => [cyl(1.3, 0.7)] }),
 ];
 export const SPAWN_DEFS = [
-  MD({ id: 'md_spawner', label: 'Wave Spawner', category: 'enemies', size: [3.5, 3, 3.5], tags: ['spawner', 'waves', 'horde', 'arena', 'survival', 'tower defense', 'gate'],
+  MD({ id: 'md_spawner', inside: { when: ['timer', 'cleared'], old: ({ reward }) => ({ items: reward === 'heart' ? [{ piece: 'heart' }] : reward === 'coin' ? [{ piece: 'big_coin' }] : [], ...(reward && reward !== 'none' && { when: 'cleared', again: 0.5 }) }) }, label: 'Wave Spawner', category: 'enemies', size: [3.5, 3, 3.5], tags: ['spawner', 'waves', 'horde', 'arena', 'survival', 'tower defense', 'gate'],
     description: 'Sends waves of enemies: a wave table ("enemy_walker*3 | enemy_bouncer*2"), a cap on how many are out at once, an optional path to walk, a difficulty ramp and endless looping',
     props: { waves: T('Wave table', 'enemy_walker*2 | enemy_walker*3 | enemy_walker*2, enemy_bouncer*2', 'Waves split by |, parts by commas, *N for counts. Any enemy part id works', 'enemy_walker*3 | enemy_bouncer*2'),
       start: S('Starts', [{ value: 'level', label: 'When play starts' }, { value: 'channel', label: 'When its signal turns on' }, { value: 'near', label: 'When the hero comes near' }], 'level'), channel: { type: 'channel', label: 'Signal', default: 'A' },
@@ -344,7 +350,7 @@ export const SPAWN_DEFS = [
       ramp: N('Difficulty ramp', 0.15, 0, 1, 0.05, 'Each wave (and each loop) adds this share of extra enemies and spawns a little faster'), loop: B('Loop forever', false, 'After the last wave, start again (harder)'),
       track: T('Walk a path', '', 'Name of a Path Track: spawned enemies walk it (tower defense)'),
       advance: S('Enemies head for', [{ value: 'target', label: 'The Guard Core (else the Start)' }, { value: 'none', label: 'Nowhere: they wander' }], 'target', 'Spawned enemies march there, and chase the hero when they spot you'), radius: N('Spread (m)', 1.2, 0, 6, 0.1),
-      reward: S('Wave reward', [{ value: 'none', label: 'None' }, { value: 'heart', label: 'A heart' }, { value: 'coin', label: 'A big coin' }], 'none'), color: C('Colour', '#ff6b4a'), name: NAME },
+      reward: { ...S('Wave reward', [{ value: 'none', label: 'None' }, { value: 'heart', label: 'A heart' }, { value: 'coin', label: 'A big coin' }], 'none'), showIf: (p) => !p.props?.$inside }, color: C('Colour', '#ff6b4a'), name: NAME },
     buildMesh: spawnerMesh, colliders: () => [cyl(1.6, 0.3), box(0.5, 2.8, 0.5, [-1.35, 0, 0]), box(0.5, 2.8, 0.5, [1.35, 0, 0])] }),
 ];
 export const ECON_DEFS = [

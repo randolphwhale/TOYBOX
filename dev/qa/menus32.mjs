@@ -24,7 +24,7 @@ try{
  console.log(state);assert.equal(state[0],20);assert.ok(state[1]>=8);assert.equal(state[2].obstruction,'outline');assert.equal(state[2].moves.jump,false);
  await p.evaluate(()=>document.querySelector('.tb-moves').scrollIntoView({block:'center'}));await p.screenshot({path:'../pass32/moves.png'});
  await p.evaluate(()=>{const b=window.__tbGameBoard;b.newGame('blank');b.openGameBoard(app.editor,{sheet:'settings'})});
- await p.waitForFunction(()=>[...document.querySelectorAll('.gb-select')].some(x=>x.options[0]?.text==='Peephole + silhouette'));
- await p.evaluate(()=>{const x=[...document.querySelectorAll('.gb-select')].find(x=>x.options[0]?.text==='Peephole + silhouette');x.value='opaque';x.dispatchEvent(new Event('change'));x.scrollIntoView({block:'center'})});
+ await p.waitForFunction(()=>[...document.querySelectorAll('.gb-select')].some(x=>x.options[0]?.text==='Dark shape, and a hole close up'));
+ await p.evaluate(()=>{const x=[...document.querySelectorAll('.gb-select')].find(x=>x.options[0]?.text==='Dark shape, and a hole close up');x.value='opaque';x.dispatchEvent(new Event('change'));x.scrollIntoView({block:'center'})});
  await p.screenshot({path:'../pass32/game.png'});console.log(errors);assert.equal(errors.length,0);
 }finally{await b.close()}

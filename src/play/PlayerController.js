@@ -54,6 +54,7 @@
 //   edit the wish (side-scroller / top-down / fixed rooms); no profile = unchanged. Not called while there is no stick input.
 import * as THREE from 'three';
 import { TUNING, MASK } from '../core/constants.js';
+import { powerOf } from '../systems/toughness.js';
 import { clamp, approach, angleApproach, wrapAngle, DEG } from '../core/math.js';
 import { createRng } from '../core/rng.js';
 import { POWERUPS, powerupName } from './powerups.js';
@@ -425,7 +426,7 @@ export class PlayerController {
     return true;
   }
   _loseHearts(n,attacker) {
-    const g = this.ctx.game;
+    const g = this.ctx.game, k = powerOf(this.ctx, attacker); if (k !== 1) n = this.ctx.kits?.rpg ? n * k : Math.max(1, Math.round(n * k)); // hearts are whole
     if (g) {
       if (typeof g.damage === 'function') { g.damage(n,attacker); return g.hearts ?? 1; }
       g.hearts = Math.max(0, (g.hearts ?? 3) - n); return g.hearts;
@@ -777,16 +778,20 @@ export class PlayerController {
     return v;
   }
 
+  // the ride that the action key gets on from here; the "Ride" sign asks the same question, so that it never shows where the key does nothing
+  _rideAt() {
+    let best = null, bd = 1.8 * this.scale + 0.2, list = [];
+    try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.5 * this.scale, (e) => e && e.mountable && e.alive !== false) || []; } catch (e) { list = []; }
+    for (const e of list) { const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z); if (d < bd && Math.abs(e.pos.y - this.pos.y) < 2.5) { bd = d; best = e; } }
+    return best;
+  }
+  rideInReach() { return this.mounted || this.dead ? null : this._rideAt() || this.ctx.world?.rideNear?.() || null; } // rideNear: he stands against a long or wide one (bouncy.js)
   _handleAction(input, t) {
     const st = this.state;
     if (CLIMB_STATES.has(st) || st === 'ledge') return; // the grip controller owns Let go
     // 1. mount a nearby vehicle
     if (this.mountCooldown <= 0 && st !== 'pound') {
-      let best = null, bd = 1.8 * this.scale + 0.2;
-      let list = [];
-      try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.5 * this.scale, (e) => e && e.mountable && e.alive !== false) || []; } catch (e) { list = []; }
-      for (const e of list) { const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z); if (d < bd && Math.abs(e.pos.y - this.pos.y) < 2.5) { bd = d; best = e; } }
-      if (best) { this.mount(best); return; }
+      const best = this._rideAt(); if (best) { this.mount(best); return; }
     }
     // 1b. carry: put down what we hold / pick up a prop in front of us
     const lo = this.loadout;

@@ -1,14 +1,16 @@
-// A picture of a weapon or tool from its own model, for the gear strip: gearPicture(record, done) -> done(image), or done(null) when it has none.
+// A picture of a weapon or tool from its own model, for the gear strip: gearPicture(record, done, look) -> done(image), or done(null) when it has none. look: the colours its maker gave it.
 // Uses the editor's thumbnail studio and its store (gfx/thumbnails.js); a new picture is taken when the browser is idle, never in the middle of a frame.
 import { makeThumbnail, loadThumbnail } from '../../gfx/thumbnails.js';
 const made = new Map(), later = (fn) => (globalThis.requestIdleCallback ? requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 60));
 const taken = (def) => loadThumbnail(def).then((url) => url || new Promise((res) => later(() => res(makeThumbnail(def))))).then((url) => new Promise((res) => { if (!url || url === 'empty') return res(null); const img = new Image(); img.onload = () => res(trim(img)); img.onerror = () => res(null); img.src = url; })).catch(() => null);
-export function gearPicture(rec, done) {
+export function gearPicture(rec, done, look = null) {
   if (!rec?.buildMesh) return done(null);
-  let p = made.get(rec.id);
+  const id = rec.id + (look ? ' ' + JSON.stringify(look) : ''); let p = made.get(id);
   if (!p) {
-    const def = { id: 'held:' + rec.id, buildMesh: (part, kit) => { const m = rec.buildMesh(kit, null), g = kit.group(m); m.rotation.set(rec.kind === 'ranged' ? 0 : -0.25, rec.kind === 'ranged' ? -0.9 : 0.5, rec.kind === 'ranged' ? 0.35 : -0.75); return g; } };
-    made.set(rec.id, p = taken(def));
+    // how it is turned for its picture: a weapon whose usual turn hides its shape brings its own (`picture` in its record)
+    const turn = rec.picture || (rec.kind === 'ranged' ? [0, -0.9, 0.35] : [-0.25, 0.5, -0.75]);
+    const def = { id: 'held:' + id, thumbProps: rec.picture && { turn }, buildMesh: (part, kit) => { const m = rec.buildMesh(kit, look ? { props: { $look: look } } : null), g = kit.group(m); m.rotation.set(...turn); return g; } };
+    made.set(id, p = taken(def));
   }
   p.then(done);
 }

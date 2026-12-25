@@ -943,7 +943,7 @@ const shellMethods = {
     C('level.deathZones', 'Level', 'Death zones', 'volume', () => ui.ed.setTool('deathzones'), { order: ord(), keywords: 'fall floor walls ceiling kill bottom pit' });
     C('help.sheet', 'Help', 'Help & shortcuts', 'help', () => ui.openHelp(), { order: ord(), keys: '? / F1', keywords: 'keys cheat sheet controls hotkeys' });
     C('help.coach', 'Help', 'First Level lesson', 'sparkle', () => ui.showCoach(), { order: ord(), keywords: 'tutorial tips intro how to build school' });
-    C('help.controls', 'Help', 'Game controls…', 'keyboard', () => import('../ui/ControlsPanel.js').then((m) => m.openControls({ root: ui.uiRoot })).catch((e) => console.error('[controls]', e)), { order: ord(), tip: 'Keys + mouse or two hands on keys; change any key', keywords: 'rebind keyboard mouse bindings' });
+    C('help.controls', 'Help', 'Settings…', 'settings', () => Promise.resolve(globalThis.app?.openSettings?.()).catch((e) => console.error('[settings]', e)), { order: ord(), tip: 'Controls, camera, sound and display, the same as in play', keywords: 'game controls rebind keyboard mouse bindings sound volume camera display' });
   },
   showLevelSettings() { this.setMode('level'); for (const q of listPanels('right')) this.closePanel(q.id); this.ed.clearSelection(); this.schedulePanel(true); requestAnimationFrame(() => { this.propsScroll.scrollTop = 0; this.flashEl(this.props); }); },
   showSkySettings() {
@@ -1179,7 +1179,7 @@ const shellMethods = {
       field, grid);
     this.modal.show({ title: 'Help & shortcuts', iconName: 'help', color: '#ffb21a', size: 'wide tb-helpmodal', body,
       foot: [h('button', { class: 'tb-act', onclick: (e) => { this.ed.toggleSounds(); e.currentTarget.lastChild.textContent = this.ed.prefs.sounds === false ? 'Sounds: off' : 'Sounds: on'; } }, h('span', { html: icon('sound', 18) }), h('span', {}, this.ed.prefs.sounds === false ? 'Sounds: off' : 'Sounds: on')),
-        h('button', { class: 'tb-act', onclick: () => { this.modal.close(); runCommand('help.controls', this.ed, this); } }, h('span', { html: icon('keyboard', 18) }), 'Game controls'),
+        h('button', { class: 'tb-act', onclick: () => { this.modal.close(); runCommand('help.controls', this.ed, this); } }, h('span', { html: icon('settings', 18) }), 'Settings'),
         h('button', { class: 'tb-act', onclick: () => { this.modal.close(); import('../school/index.js').then((m) => { m.installSchool(this.ed); m.openSchoolBook(this.ed); }); } }, h('span', { html: icon('sparkle', 18) }), 'Maker School'),
         h('button', { class: 'tb-act', onclick: () => { this.modal.close(); this.showTitle?.(); } }, h('span', { html: icon('home', 18) }), 'Title screen'),
         h('button', { class: 'tb-act primary', onclick: () => this.modal.close() }, 'Close')] });
