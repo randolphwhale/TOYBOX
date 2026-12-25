@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lass's skirt, before and after</title>
+<meta name="claude:search" content="A side-by-side 3D viewer of a cartoon game hero in two versions of the game, before and after fixes to how her skirt and coats hang. Pick a move such as crawling or climbing, scrub or play it frame by frame, and drag to turn one camera that both views share. Bright toy-like game look on a sky-blue page.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1ff,#0f2135);--ink:light-dark(#12304f,#e6f2ff);--card:light-dark(#ffffff,#1a3150);--line:light-dark(#b9dcf5,#2c4a6e);--red:#e8434b;--slate:light-dark(#5b6b80,#9fb1c7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{padding:14px 16px 6px;max-width:1500px;margin:auto}
+h1{font-size:clamp(24px,3.4vw,38px);line-height:1.05;margin:0 0 4px;font-weight:900}
+header p{margin:0;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;padding:10px 16px;max-width:1500px;margin:auto}
+label{display:grid;gap:2px;font-size:13px;font-weight:700}
+select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+button{cursor:pointer;font-weight:700}button:hover{border-color:var(--red)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.cams{display:flex;gap:6px;flex-wrap:wrap}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 16px;max-width:1500px;margin:auto}
+.view{position:relative;border-radius:14px;overflow:hidden;background:#8fc8ef;height:min(62vh,640px);border:3px solid var(--slate)}
+.view.after{border-color:var(--red)}
+.view iframe{border:0;width:100%;height:100%;display:block}
+.tag{position:absolute;left:10px;top:10px;background:var(--slate);color:#fff;font-weight:900;padding:4px 12px;border-radius:999px;pointer-events:none;font-size:15px}
+.after .tag{background:var(--red)}
+.wait{position:absolute;inset:0;display:grid;place-items:center;background:#8fc8efcc;color:#12304f;font-weight:700;text-align:center;padding:20px;pointer-events:none}
+.time{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px 18px;max-width:1500px;margin:auto}
+.time input[type=range]{flex:1 1 260px;height:44px;accent-color:var(--red)}
+#at{font-variant-numeric:tabular-nums;font-weight:700;min-width:12em}
+#err{color:var(--red);font-weight:700;padding:0 16px;max-width:1500px;margin:auto}
+@media(max-width:700px){.views{grid-template-columns:minmax(0,1fr)}.view{height:42vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lass's skirt, before and after</h1>
+  <p>The same move in the game before the skirt fixes (left) and now (right). Drag on either view to turn the camera, and scroll or pinch to zoom. Both views move together.</p>
+</header>
+<div class="bar">
+  <label>Move<select id="pose"></select></label>
+  <label>Wearing<select id="wear"></select></label>
+  <div><div style="font-size:13px;font-weight:700">Camera</div><div class="cams" id="cams"></div></div>
+</div>
+<div class="views">
+  <div class="view before"><iframe id="A" src="before/view.html" title="Before the fixes"></iframe><span class="tag">Before</span><div class="wait" id="waitA">Loading the game…</div></div>
+  <div class="view after"><iframe id="B" src="after/view.html" title="After the fixes"></iframe><span class="tag">After</span><div class="wait" id="waitB">Loading the game…</div></div>
+</div>
+<div class="time">
+  <button id="play" aria-label="Play">▶ Play</button>
+  <button id="back" aria-label="One frame back">◀</button>
+  <button id="next" aria-label="One frame on">▶</button>
+  <input type="range" id="f" min="0" max="100" value="0" aria-label="Frame">
+  <span id="at"></span>
+  <label>Speed<select id="speed"><option value="1">Full</option><option value="0.5">Half</option><option value="0.25" selected>Quarter</option></select></label>
+</div>
+<div id="err"></div>
+<script>
+{
+const WEAR = [
+  ['lass', 'Lass, her own skirt', 'lass', null],
+  ['lass-coat', 'Lass, long coat', 'lass', { top: ['longcoat'] }],
+  ['lass-robe', 'Lass, robe', 'lass', { top: ['robe'] }],
+  ['lad-coat', 'Lad, long coat', 'lad', { top: ['longcoat'] }],
+  ['lad-robe', 'Lad, robe', 'lad', { top: ['robe'] }],
+];
+const CAMS = [['Front', 0, 0.15, 4], ['Side', 1.57, 0.12, 4], ['Behind', 3.14, 0.2, 4], ['Low behind', 3.5, -0.05, 3], ['Close', 0.6, 0.15, 2.2], ['From above', 0.6, 1.1, 4.5]];
+const $ = (i) => document.getElementById(i), A = $('A'), B = $('B'), frames = [A, B];
+let SC = [], cur = null, ready = 0, pending = 0, want = null, playing = false, last = 0, f = 0, orbit = { az: 0.6, el: 0.2, dist: 4 }, loaded = [false, false];
+$('wear').innerHTML = WEAR.map(([id, l]) => `<option value="${id}">${l}</option>`).join('');
+$('cams').innerHTML = CAMS.map(([l], i) => `<button data-i="${i}">${l}</button>`).join('');
+const send = (m) => frames.forEach((x) => x.contentWindow.postMessage(m, '*'));
+const show = () => { $('f').value = f; };
+function ask(m) { if (pending) { want = m; return; } pending = 2; send(m); }
+function load() {
+  const s = SC.find((x) => x.id === $('pose').value), w = WEAR.find((x) => x[0] === $('wear').value); if (!s || ready < 2) return;
+  cur = s; f = Math.min(Math.max(f, 0), s.end); if (f < s.start || f > s.end) f = s.start;
+  $('f').min = 0; $('f').max = s.end; show(); want = null; pending = 0;
+  ask({ load: { scene: s.scene, who: w[2], wear: w[3] }, frame: f });
+  save();
+}
+function save() { try { window.claude?.hot?.snapshot?.(() => ({ pose: $('pose').value, wear: $('wear').value, f, orbit })); } catch (e) { /* no snapshot */ } }
+addEventListener('message', (e) => {
+  const i = frames.findIndex((x) => x.contentWindow === e.source); if (i < 0) return; const m = e.data || {};
+  if (m.ready) { ready++; send({ orbit }); load(); }
+  if (m.orbit) { orbit = m.orbit; frames[1 - i].contentWindow.postMessage({ orbit }, '*'); save(); }
+  if (m.error) $('err').textContent = (i ? 'After' : 'Before') + ': ' + m.error;
+  if (m.at != null) {
+    if (!loaded[i]) { loaded[i] = true; $(i ? 'waitB' : 'waitA').remove(); }
+    if (i === 1) $('at').textContent = `Frame ${m.at}, ${m.state}`;
+    if (--pending <= 0) { pending = 0; if (want) { const w = want; want = null; ask(w); } else if (playing) tick(); }
+  }
+});
+function tick() {
+  const gap = 1000 / 60 / +$('speed').value, wait = Math.max(0, gap - (performance.now() - last));
+  setTimeout(() => { if (!playing) return; last = performance.now(); f = f >= cur.end ? cur.start : f + 1; show(); ask({ frame: f }); }, wait);
+}
+function setPlay(on) { playing = on; $('play').textContent = on ? '❚❚ Pause' : '▶ Play'; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on && !pending) { last = performance.now(); tick(); } }
+function to(n) { setPlay(false); f = Math.min(cur.end, Math.max(0, n)); show(); ask({ frame: f }); save(); }
+$('play').onclick = () => setPlay(!playing);
+$('back').onclick = () => to(f - 1);
+$('next').onclick = () => to(f + 1);
+$('f').oninput = () => to(+$('f').value);
+$('pose').onchange = () => { f = -1; setPlay(false); load(); };
+$('wear').onchange = () => { setPlay(false); load(); };
+$('cams').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const [, az, el, dist] = CAMS[+b.dataset.i]; orbit = { az, el, dist }; send({ orbit }); save(); };
+addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT' || !cur) return; if (e.key === ' ') { e.preventDefault(); setPlay(!playing); } if (e.key === 'ArrowLeft') to(f - 1); if (e.key === 'ArrowRight') to(f + 1); });
+const start = (d) => fetch('scenes.json').then((r) => r.json()).then((list) => {
+  SC = list; $('pose').innerHTML = SC.map((s) => `<option value="${s.id}">${s.label}</option>`).join('');
+  if (d?.pose && SC.some((s) => s.id === d.pose)) $('pose').value = d.pose; if (d?.wear) $('wear').value = d.wear; f = d?.f ?? -1; if (d?.orbit) orbit = d.orbit;
+  load();
+}).catch((x) => { $('err').textContent = 'Could not load the list of moves: ' + x.message; });
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
