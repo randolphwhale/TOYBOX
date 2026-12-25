@@ -4,14 +4,14 @@ import * as THREE from 'three';
 import { canvas, rng, softField, soften } from '../terrainPaint.js';
 import { Shapes, stand, plantMaterial, edges, along, lin } from './bogKit.js';
 
-const MOSS = '#b04a42', PEAT = { v1: '#6a4334', v2: '#6e4636' };
+const MOSS = '#b95345', PEAT = { v1: '#7a4c38', v2: '#7a4e3b' };
 const wrap = (S, H, draw) => { for (const ox of [-S, 0, S]) for (const oy of [-H, 0, H]) draw(ox, oy); };
 
 // Bog moss from above: small soft stars, crowded so that they touch, each with a paler heart
 function stars() {
   return canvas(512, 512, (g, S) => {
-    g.fillStyle = '#9c3d3b'; g.fillRect(0, 0, S, S); softField(g, S, 7, 60, 30, 80, ['#b2503f', '#8c3440', '#a8443c'], '50');
-    const R = rng(19), N = 27, c = S / N, tones = ['#ae4742', '#a94342', '#b54e46', '#a44043', '#b85548'], spots = [];
+    g.fillStyle = '#a84a40'; g.fillRect(0, 0, S, S); softField(g, S, 7, 60, 30, 80, ['#bd5f45', '#984042', '#b25040'], '50');
+    const R = rng(19), N = 27, c = S / N, tones = ['#ba5446', '#b44e45', '#c25c49', '#ae4a45', '#c6644b'], spots = [];
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) spots.push([(i + 0.5 + (R() - 0.5) * 0.8) * c, (j + 0.5 + (R() - 0.5) * 0.8) * c, R()]);
     spots.sort((a, b) => a[2] - b[2]); g.lineCap = 'round';
     for (const [x, y] of spots) { const n = 7 + (R() * 3 | 0), r = 9.5 + R() * 5, turn = R() * 6.28, col = tones[R() * tones.length | 0], arms = Array.from({ length: n }, (_, i) => [turn + (i + (R() - 0.5) * 0.35) / n * 6.2832, r * (0.82 + 0.3 * R())]);
@@ -37,7 +37,7 @@ function spade() {
 // The old bank: thick soft layers, almost black to warm brown, with pale threads of moss that never rotted away
 function bank(plain = false) {
   return canvas(plain ? 8 : 512, 1024, (g, S, H) => {
-    const R = rng(37), tones = ['#6a4334', '#593729', '#7a5039', '#50312a', '#644030', '#73492f'], bands = []; let y = 0, prev = -1;
+    const R = rng(37), tones = ['#7a4c38', '#663e2f', '#8e5c40', '#5a372e', '#724734', '#855234'], bands = []; let y = 0, prev = -1;
     while (y < H) { const h = 24 + R() * 42; let c; do { c = R() * tones.length | 0; } while (c === prev); prev = c; bands.push([y, tones[c], R() * 6.28, R() * 6.28]); y += h; } const k = H / y;
     g.fillStyle = tones[0]; g.fillRect(0, 0, S, H); const wave = (x, p, q) => (plain ? 0 : Math.sin(x / S * 6.2832 + p) * 6 + Math.sin(x / S * 18.85 + q) * 2);
     for (const [y0, c, p, q] of bands) { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= S; x += 8) g.lineTo(x, y0 * k + wave(x, p, q)); g.lineTo(S, H); g.closePath(); g.fill(); }
@@ -64,8 +64,8 @@ const cotton = stand((S, R) => {
 // The end of a sunken tree sticking out of the bank: dark bark, pale wood with two rings
 const BARK = lin('#4a3029'), WOOD = [lin('#c08d58'), lin('#8a5a38'), lin('#d3a368'), lin('#9c6a42')];
 function oldWood(list) {
-  const S = new Shapes(); let left = 60;
-  for (const e of list) along(e, 3.1, 0.35, 3, (s, R) => { const deep = e.drop; if (deep < 1.1 || R() < 0.22 || !left--) return; const r = Math.min(0.15 + 0.15 * R(), deep * 0.17), y = e.lip - 0.35 - r - R() * (deep - 0.75 - 2 * r), out = 0.1 + 0.12 * R(), turn = R() * 6.28, tilt = (R() - 0.5) * 0.35, sag = 0.1 * R(), N = 11;
+  const S = new Shapes(); let left = 70;
+  for (const e of list) along(e, 2.3, 0.35, 3, (s, R) => { const deep = e.drop; if (deep < 1.1 || R() < 0.22 || !left--) return; const r = Math.min(0.16 + 0.17 * R(), deep * 0.17), y = e.lip - 0.35 - r - R() * (deep - 0.75 - 2 * r), out = 0.1 + 0.12 * R(), turn = R() * 6.28, tilt = (R() - 0.5) * 0.35, sag = 0.1 * R(), N = 11;
     const ring = (o, k) => Array.from({ length: N }, (_, i) => { const q = turn + i / N * 6.2832, w = r * k * (1 + 0.07 * Math.sin(q * 3 + turn)), a = Math.cos(q) * w, b = Math.sin(q) * w; return e.pt(s + a + tilt * o, o + a * tilt * 0.4 - b * sag, y + b - sag * o); });
     S.add([ring(-0.25, 1.08), ring(out - 0.02, 1), ring(out + 0.012, 0.9), ring(out + 0.02, 0.8), ring(out + 0.02, 0.56), ring(out + 0.022, 0.46), ring(out + 0.022, 0.2), [e.pt(s + tilt * out, out + 0.022, y - sag * out)]], [BARK, BARK, BARK, WOOD[0], WOOD[0], WOOD[1], WOOD[2], WOOD[3]]); });
   return S.mesh(plantMaterial(), 'old-wood');
@@ -76,10 +76,10 @@ export default {
   design: { cover: MOSS, earth: PEAT },
   shape: { overhang: 0.18, capT: 0.5, capR: 0.42, capBevel: 0.23, bodyR: 0.2, bodyBevel: 0.09 },
   lipShade: 0.6, sideTop: 1.08, sideBottom: 0.8,
-  cover: { paint: stars, patch: 5, tint: { warm: [0.74, 2.6, 0.95], cool: [1.05, 0.84, 1.0], soft: [0.36, 0.92] }, glow: 0x160608, material: { shade: [0.75, 0.95, 0.9] } },
+  cover: { paint: stars, patch: 5, tint: { warm: [0.62, 2.75, 0.9], cool: [1.06, 0.86, 1.06], soft: [0.34, 0.86] }, glow: 0x160608, material: { shade: [0.75, 0.95, 0.9] } },
   sides: { tint: { warm: [1.06, 1.02, 0.96], cool: [0.86, 0.84, 0.9], freq: [1 / 7, 1 / 2, 1 / 7] }, glow: 0x2a1711, grain: crumb,
     v1: { paint: () => bank(), plain: () => bank(true) },
-    v2: { paint: spade, layers: [[1.35, 0, '#7a4e3b'], [1.0, 0.1, '#8a5a42'], [1.6, 0.02, '#6e4636'], [1.1, 0.11, '#82543e'], [1.45, 0.05, '#744a38']] } },
+    v2: { paint: spade, layers: [[1.35, 0, '#865540'], [1.0, 0.1, '#986348'], [1.6, 0.02, '#7a4e3b'], [1.1, 0.11, '#8f5d44'], [1.45, 0.05, '#80513d']] } },
   blades: { density: 0.09, max: 170, margin: 0.4, draw: cotton, material: plantMaterial },
   dress: ({ runs, K, seed, mode }) => (mode === 'v1' ? oldWood(edges(runs, K, seed)) : null),
 };

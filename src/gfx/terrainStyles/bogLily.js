@@ -4,12 +4,12 @@ import { canvas, rng, softField, soften } from '../terrainPaint.js';
 import { terrainMaterial } from '../terrainMaterial.js';
 import { Shapes, stand, plantMaterial, groundMaterial, edges, along, lin, smooth, mixed } from './bogKit.js';
 
-const PAD = '#3f9a68', CLAY = { v1: '#6faea6', v2: '#74b0a8' };
+const PAD = '#46a868', CLAY = { v1: '#6faea6', v2: '#74b0a8' };
 const wrap = (S, H, draw) => { for (const ox of [-S, 0, S]) for (const oy of [-H, 0, H]) draw(ox, oy); };
 
 function duckweed() { // what shows between the pads
-  return canvas(512, 512, (g, S) => { const R = rng(61); g.fillStyle = '#2f7f5c'; g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 2600; i++) { const x = R() * S, y = R() * S, r = 3.4 + R() * 3, c = ['#3f9a68', '#4aa566', '#37906a', '#5bb066'][R() * 4 | 0]; wrap(S, S, (ox, oy) => { if (x + ox < -9 || x + ox > S + 9 || y + oy < -9 || y + oy > S + 9) return; g.globalAlpha = 0.75; g.fillStyle = c; g.beginPath(); g.ellipse(x + ox, y + oy, r, r * 0.8, i, 0, 6.2832); g.fill(); }); }
+  return canvas(512, 512, (g, S) => { const R = rng(61); g.fillStyle = '#3b9161'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 2600; i++) { const x = R() * S, y = R() * S, r = 3.4 + R() * 3, c = ['#48a86a', '#53b068', '#3f9c6c', '#62ba68'][R() * 4 | 0]; wrap(S, S, (ox, oy) => { if (x + ox < -9 || x + ox > S + 9 || y + oy < -9 || y + oy > S + 9) return; g.globalAlpha = 0.75; g.fillStyle = c; g.beginPath(); g.ellipse(x + ox, y + oy, r, r * 0.8, i, 0, 6.2832); g.fill(); }); }
     g.globalAlpha = 1; soften(g, S, S, 1.4); });
 }
 // The pads: balls in space, so that any surface cuts them into whole round pads, on a wall or a planet as well as on flat ground, and no two
@@ -24,15 +24,15 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){
   float near = 1.0 - smoothstep(0.03, 0.12, px);
   if (at >= 0) { vec3 u = abs(n.y) < 0.8 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); u = normalize(u - n * dot(u, n)); vec3 v = cross(n, u); vec2 e = vec2(dot(best.xyz, u), dot(best.xyz, v)); float len = length(e), rim = -rad[at], t = best.w;
     float turn = t * 40.0, a = atan(e.y, e.x) + turn; a = abs(mod(a, 6.2831853) - 3.1415927); // 0 at the slit
-    vec3 leaf = mix(vec3(0.036, 0.275, 0.120), vec3(0.092, 0.385, 0.105), fract(t * 9.7)); leaf = mix(leaf, vec3(0.030, 0.290, 0.180), 0.55 * step(0.72, fract(t * 5.3)));
-    leaf *= 0.88 + 0.30 * smoothstep(0.30, 0.0, rim); // rises towards its rim
-    leaf = mix(leaf, leaf * 1.55 + vec3(0.015, 0.03, 0.0), 0.65 * smoothstep(0.055 + px, 0.02, rim) );
+    vec3 leaf = mix(vec3(0.050, 0.345, 0.135), vec3(0.115, 0.440, 0.110), fract(t * 9.7)); leaf = mix(leaf, vec3(0.040, 0.340, 0.200), 0.5 * step(0.72, fract(t * 5.3)));
+    leaf *= 0.92 + 0.20 * smoothstep(0.30, 0.0, rim); // rises towards its rim
+    leaf = mix(leaf, leaf * 1.35 + vec3(0.015, 0.03, 0.0), 0.6 * smoothstep(0.055 + px, 0.02, rim) );
     float ribs = abs(fract(a * 1.75) - 0.5) * 2.0; leaf *= 1.0 + near * 0.16 * smoothstep(0.75, 1.0, ribs) * smoothstep(0.06, 0.16, len) * smoothstep(0.02, 0.12, rim);
-    float slit = smoothstep(0.02 + px, 0.0, a * len - 0.05 * len) * smoothstep(0.02, 0.06, len); leaf = mix(leaf, vec3(0.018, 0.130, 0.080), 0.8 * slit);
+    float slit = smoothstep(0.02 + px, 0.0, a * len - 0.05 * len) * smoothstep(0.02, 0.06, len); leaf = mix(leaf, vec3(0.025, 0.200, 0.100), 0.75 * slit);
     c = mix(c, leaf, smoothstep(0.0, max(0.012, px), rim)); }
-  return c * (1.0 - 0.42 * shade); }` };
+  return c * (1.0 - 0.34 * shade); }` };
 
-function clay() { return canvas(256, 256, (g, S) => { g.fillStyle = '#f4f6f4'; g.fillRect(0, 0, S, S); softField(g, S, 71, 30, 20, 56, ['#ffffff', '#d3dcd8'], '55'); const R = rng(73); for (let i = 0; i < 26; i++) { const x = R() * S, y = R() * S, l = 40 + R() * 70; g.strokeStyle = 'rgba(70,104,106,0.12)'; g.lineWidth = 3; for (const ox of [-S, 0, S]) { g.beginPath(); g.moveTo(x + ox, y); g.quadraticCurveTo(x + ox + l / 2, y + 3, x + ox + l, y); g.stroke(); } } soften(g, S, S, 1.6); }); }
+function clay() { return canvas(256, 256, (g, S) => { g.fillStyle = '#f4f6f4'; g.fillRect(0, 0, S, S); softField(g, S, 71, 30, 20, 56, ['#ffffff', '#d3dcd8'], '55'); soften(g, S, S, 1.6); }); }
 function waterlines(plain = false) { // cool clay, stained darker or paler where the water once stood
   return canvas(plain ? 8 : 512, 1024, (g, S, H) => {
     const R = rng(79), tones = ['#6faea6', '#5f9f9c', '#82bcae', '#569498', '#78b4aa', '#68a7a2'], bands = []; let y = 0, prev = -1;
