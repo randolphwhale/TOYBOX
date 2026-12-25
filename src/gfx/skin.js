@@ -26,7 +26,7 @@ export function gridLines(features, avoid = features.map((f) => f.at)) {
   return out;
 }
 
-const T = 24; // the grid is walked in tiles of T cells, so empty space costs nothing
+const SOFT = 0.04, T = 24; // the grid is walked in tiles of T cells, so empty space costs nothing
 export function skin({ prims, lines, sharp = false }) {
   const [X, Y, Z] = lines, n = lines.map((l) => l.length), pos = [], nor = [], prim = [], quads = [], cell = new Map();
   const id = (i, j, k) => i + n[0] * (j + n[1] * k);
@@ -80,7 +80,12 @@ export function skin({ prims, lines, sharp = false }) {
           if (ok && Math.abs(P.d(...c)) < 2e-4 && Math.abs(Q.d(...c)) < 2e-4 && Math.abs(sdf(...c)) < 3e-4 && c[0] >= x0 && c[0] <= x1 && c[1] >= y0 && c[1] <= y1 && c[2] >= z0 && c[2] <= z1) [x, y, z] = c; } }
       // stay in the cell: a point pulled over a border would fold the surface
       x = Math.min(x1, Math.max(x0, x)); y = Math.min(y1, Math.max(y0, y)); z = Math.min(z1, Math.max(z0, z));
-      g = grad(x, y, z) || g || [0, 1, 0]; let who = by[0], best = Infinity; for (const q of by) { const d = prims[q].d(x, y, z); if (d < best) { best = d; who = q; } }
+      g = grad(x, y, z) || g || [0, 1, 0];
+      if (by.length > 1 && Math.max(Math.abs(g[0]), Math.abs(g[1]), Math.abs(g[2])) < 0.9995) { // beside a crease the light on a rounded edge turns from one side to the other within SOFT: picking a side point by point gave a ragged edge. Flat faces keep their own light
+        const m = sdf(x, y, z), h = 0.004, n = [0, 0, 0]; let c = 0;
+        for (const q of by) { const { d } = prims[q], w = 1 - (d(x, y, z) - m) / SOFT; if (w <= 0) continue; const v = [d(x + h, y, z) - d(x - h, y, z), d(x, y + h, z) - d(x, y - h, z), d(x, y, z + h) - d(x, y, z - h)], l = Math.hypot(...v); if (l < 1e-9) continue; c++; for (let a = 0; a < 3; a++) n[a] += v[a] / l * w; }
+        const l = Math.hypot(...n); if (c > 1 && l > 0.2) g = n.map((v) => v / l); }
+      let who = by[0], best = Infinity; for (const q of by) { const d = prims[q].d(x, y, z); if (d < best) { best = d; who = q; } }
       cell.set(id(i, j, k), prim.length); prim.push(who); pos.push(x, y, z); nor.push(g[0], g[1], g[2]);
       // squares round the three grid edges that start at this cell's first corner; their other cells may lie in tiles still to come
       if (j > 0 && k > 0 && cut(0, 1)) quads.push([0, v[0] < 0 ? 1 : -1, i, j, k]);
