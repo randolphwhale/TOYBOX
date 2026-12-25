@@ -52,7 +52,7 @@ function build() {
   const wave = el('wave'), wn = el('n'), wl = el('l', 'span'), ws = el('s', 'span'), wm = el('m'), wmi = el('', 'i'); wm.append(wmi); wave.append(wn, wl, ws, wm);
   const cd = el('cd'), ban = el('ban'), banB = el('', 'b'), banI = el('', 'i'); ban.append(banB, banI);
   const chips = el('chips');
-  root.append(fadeov, bt, bb, wave, chips, cd, ban, card, cap, say, skip); mirror(root);
+  root.append(fadeov, bt, bb, wave, chips, cd, ban, card, cap, say, skip); root.classList.add('play-only'); mirror(root);
   let titleT = 0, banT = 0, lastChips = '', lastCd = null, lastWave = '', sayRaf = 0, sayCur = null, lastFade = -1, lastP = -1;
   const host = () => doc.getElementById('ui') || doc.body;
   const mount = () => { const h = host(); if (h && root.parentNode !== h) h.appendChild(root); return h; };

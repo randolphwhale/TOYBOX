@@ -8,6 +8,7 @@
 }
 #ui { position: fixed; inset: 0; pointer-events: none; z-index: 10; font-family: var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; }
 #ui * { box-sizing: border-box; }
+body[data-play=off] .play-only { display: none !important; } /* the play screen ends with play (App.mode, handheld/shown.js) */
 :where(#ui) button { font-family: inherit; color: inherit; }
 /* one keyboard focus ring for every button (title, editor, modals, pause, HUD cards): browser defaults differed per panel */
 :where(#ui) :is(button, [role=button], .tb-toggle):focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }

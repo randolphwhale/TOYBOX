@@ -13,6 +13,7 @@
 import { Pane, grid } from './pane.js';
 import { C, FINISH, calm, fill, flat, face, sunk, under, edges, material, dashes, tone, rr, disc, poly, clipped, scallops, star, bare, heart } from './style.js';
 import { LETTERS } from './finish.js';
+import { shownHandle } from './shown.js';
 import { drawText, textWidth, canWrite, drawType, typeWidth } from './letters.js';
 import { cloth, dome, pom, brim, band, badge, slider, button, counterIcon, PAGES } from './clothes.js';
 import { sheet } from './paper.js';
@@ -111,8 +112,8 @@ const TRI = { '\u25c0': [[0.1, 0.5], [0.9, 0], [0.9, 1]], '\u25b6': [[0.9, 0.5],
 const shown = new Set(), KEEP = /^(SCRIPT|STYLE|TEMPLATE|OPTION)$/;
 // ---- one page
 export function mirror(root, { hud = false, under: back = null } = {}) {
-  if (typeof MutationObserver === 'undefined') return { pane: null, paint() {}, dirty() {}, stop() {} }; // no page to draw (node checks)
-  setup(); const pane = new Pane('hh-mirrored', hud); root.classList.add('hh-mirror'); root.prepend(pane.el);
+  if (typeof MutationObserver === 'undefined') return shownHandle({ pane: null, paint() {}, dirty() {}, stopped: false, stop() { this.stopped = true; } }); // no page to draw (node checks)
+  setup(); const pane = new Pane('hh-mirrored', hud); root.classList.add('hh-mirror'); if (hud) root.classList.add('play-only'); root.prepend(pane.el);
   let raf = 0, stopped = false, lively = false, need = true, last = 0, tick = -1, hot = null, down = null, G = null; const dirty = () => { need = true; };
   const units = () => { G = grid(pane.hud = hud && !root.closest('.hud') ? 'own' : hud); if (root._u !== G.u) { root.style.setProperty('--u0', grid().u + 'px'); root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } root.classList.toggle('tight', G.W < 559); }; units();
   const paint = () => {
@@ -159,7 +160,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
   const over = (e) => { const t = e.target.closest?.('button,[data-nav]'); if (t !== hot) { hot = t; dirty(); } }, press = (e) => { down = e.type === 'pointerdown' ? e.target.closest?.('button') : null; dirty(); };
   const mo = new MutationObserver((l) => { if (pane.el.parentNode !== root) root.prepend(pane.el); if (l.some((m) => m.target !== pane.el && m.target !== root || m.type === 'childList' || m.attributeName === 'class')) dirty(); }); mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
   root.addEventListener('scroll', dirty, true); root.addEventListener('pointermove', over); root.addEventListener('pointerdown', press); addEventListener('pointerup', press); root.addEventListener('input', dirty, true); root.addEventListener('focusin', dirty); document.fonts?.addEventListener?.('loadingdone', dirty);
-  raf = requestAnimationFrame(loop); const m = { pane, paint, dirty, stop() { if (stopped) return; stopped = true; cancelAnimationFrame(raf); mo.disconnect(); removeEventListener('pointerup', press); document.fonts?.removeEventListener?.('loadingdone', dirty); root.removeEventListener('scroll', dirty, true); root.removeEventListener('pointermove', over); root.removeEventListener('pointerdown', press); root.removeEventListener('input', dirty, true); root.removeEventListener('focusin', dirty); shown.delete(m); root.classList.remove('hh-mirror'); pane.el.remove(); } }; shown.add(m); return m;
+  raf = requestAnimationFrame(loop); const m = shownHandle({ pane, paint, dirty, get stopped() { return stopped; }, stop() { if (stopped) return; stopped = true; cancelAnimationFrame(raf); mo.disconnect(); removeEventListener('pointerup', press); document.fonts?.removeEventListener?.('loadingdone', dirty); root.removeEventListener('scroll', dirty, true); root.removeEventListener('pointermove', over); root.removeEventListener('pointerdown', press); root.removeEventListener('input', dirty, true); root.removeEventListener('focusin', dirty); shown.delete(m); root.classList.remove('hh-mirror'); pane.el.remove(); } }); shown.add(m); return m;
 }
 function picture(g, img, w, h, b, fit) { const k = (fit === 'cover' ? Math.max : fit === 'fill' ? () => 0 : Math.min)(b.w / w, b.h / h); g.save(); if (fit === 'cover') { g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); } const W = k ? w * k : b.w, H = k ? h * k : b.h; g.imageSmoothingQuality = 'high'; try { g.drawImage(img, b.x + (b.w - W) / 2, b.y + (b.h - H) / 2, W, H); } catch (e) { /* a picture that failed to load */ } g.restore(); }
 function field(g, el, b, cs, G) { // a text field, a slider, a tick box, a list to choose from
