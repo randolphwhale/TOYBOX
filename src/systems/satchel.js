@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { satchelUI } from '../ui/hud/satchel.js';
 import { createMaking, GADGETS } from './making.js';
 import { getWeapon } from './api.js';
+import { idFor } from './pieceEra.js';
 import { lockInput } from './npc.js';
 import { panelNav, step as navStep } from '../ui/hud/menunav.js';
 
@@ -218,7 +219,7 @@ export function createSatchel(ctx) {
       sfx(ctx, 'reload', p?.pos);
     }
     if (G.spawn) {
-      const reg = ctx.registry; const ids = (Array.isArray(G.spawn) ? G.spawn : [G.spawn]).filter((id) => reg?.getDef?.(id));
+      const reg = ctx.registry; const ids = (Array.isArray(G.spawn) ? G.spawn : [G.spawn]).map((id) => idFor(id, ctx.level)).filter((id) => reg?.getDef?.(id));
       const at = trayPos(owner), toP = p ? new THREE.Vector3(p.pos.x - at.x, 0, p.pos.z - at.z) : new THREE.Vector3(0, 0, 1);
       if (toP.lengthSq() > 1e-4) toP.normalize();
       for (let i = 0; i < (G.n || 1) && ids.length; i++) {

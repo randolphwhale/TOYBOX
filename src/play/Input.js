@@ -5,7 +5,7 @@
 //   Keys + Mouse: WASD (tap twice: run) / Space / Shift (crouch) / E / Q / F ..., mouse looks, LMB spin, RMB attack, MMB aim, wheel zoom
 //   Two Hands on Keys: the same left hand, right hand on arrows (or IJKL): orbit, / attack, . aim, , spin, Enter interact, R-Shift recentre
 // The player's context (foot / vehicle / swim / climb) picks the map; global actions (pause, hold-to-retry) always apply.
-// Interact ('action'), spin and attack are SEPARATE. While a spell card is armed (its number key pressed) attack is delivered as cast.
+// Interact ('action'), spin and attack are SEPARATE. While a spell card is armed (its number key pressed), or aim is up for a spell, attack is delivered as cast.
 //
 // Fields (kept from v2):
 //   move:{x,z}            x right, z forward, |move|<=1, raw (NOT camera relative); opposite keys: the LAST pressed wins
@@ -722,11 +722,11 @@ export class Input {
     this.spellSel = -1; this.spellCycle = 0;
   }
   _hero() { if (this.player) return this.player; const app = appRef(); return app?.world?.input === this ? app.world.player : null; }
-  // An armed spell card stands in for the attack: the whole press (edge, hold, release) goes to `cast`. Decided when the button goes
+  // An armed spell card, or the marked one while aiming for it, stands in for the attack: the whole press (edge, hold, release) goes to `cast`. Decided when the button goes
   // down, so arming or putting away a card in the middle of a hold never turns one into the other.
   _routeAttack(held, padHeld) {
     const la = this._latch.attack, lc = this._latch.cast, h = held.attack || !!padHeld.attack;
-    if (la.down) this._attackCasts = this.enabled && !!this._hero()?.castsWithAttack?.();
+    if (la.down) this._attackCasts = this.enabled && !!this._hero()?.castsWithAttack?.(this._latch.aim.down || held.aim || !!padHeld.aim);
     if (!this._attackCasts) return;
     if (la.down) lc.down = true; if (la.up) lc.up = true;
     if (h) held.cast = true; else this._attackCasts = false;

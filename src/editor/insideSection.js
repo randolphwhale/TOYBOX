@@ -60,8 +60,8 @@ const tidy = (def, s) => {
   return !s.table && !o.items.length && Object.keys(o).length === 1 && !def.inside?.old ? undefined : o; // an emptied Surprise Box says so, or its old contents would come back
 };
 // what $inside becomes when fn changes the setting of a piece with these props
-export function edited(def, props, fn) {
-  const s = insideOf(def, props); if (!s) return props?.$inside;
+export function edited(def, props, fn, level) {
+  const s = insideOf(def, props, level); if (!s) return props?.$inside;
   s.items = structuredClone(s.items); s.table = structuredClone(s.table); fn(s); return tidy(def, s);
 }
 const setProp = (o, k, v) => { o.props = { ...o.props }; if (v === undefined || v === null) delete o.props[k]; else o.props[k] = v; if (!Object.keys(o.props).length) delete o.props; };
@@ -86,7 +86,7 @@ function picker(c, title, take, extra = []) {
 // type and props: the piece that holds. path: the slots that lead to it, [] for the placed piece. put and slide change its $inside
 function holder(el, c, { type, props, path, put, slide, mixed = false, unloot = null }) {
   const def = defOf(c, type), key = (i) => [...path, i].join('.'), name = path.length ? def.label : c.multi ? 'these pieces' : c.ed.nameOf(c.parts[0]);
-  const s = insideOf(def, props), items = mixed ? [] : s.items, id = c.parts[0].id, isOpen = (i) => open.id === id && (open.path === key(i) || open.path.startsWith(key(i) + '.'));
+  const level = c.ed.store.getLevel(), s = insideOf(def, props, level), items = mixed ? [] : s.items, id = c.parts[0].id, isOpen = (i) => open.id === id && (open.path === key(i) || open.path.startsWith(key(i) + '.'));
   const openAt = (i) => { open = i == null || (isOpen(i) && open.path === key(i)) ? { id: null, path: '' } : { id, path: key(i) }; c.ui.schedulePanel(true); };
   const fits = (id) => { const d = defOf(c, id); if (d && fitsInside(d)) return d; if (d) c.toast(`${d.label || d.id} can’t go inside another piece`, 'info', 2600); return null; };
   const add = (id) => {
@@ -95,7 +95,7 @@ function holder(el, c, { type, props, path, put, slide, mixed = false, unloot = 
   };
   const swap = (i, id) => { const d = fits(id); if (d) put((x) => { const n = countOf(x.items[i]); x.items[i] = { piece: id, ...(n > 1 && { count: n }) }; }, `Put ${d.label} inside`); };
   const slot = (props2, drop, ...kids) => { const b = h('button', { class: 'tb-in-slot', 'data-inside-drop': '', ...props2 }, ...kids); b._drop = (id) => { if (fits(id)) drop(id); }; return b; }; // Editor.onUp drops a palette piece here
-  const nested = (o, i, on, live) => (host, d) => holder(host, c, { type: o.piece, props: o.props || {}, path: [...path, i], put: (fn, label) => on((x) => setProp(x, '$inside', edited(d, x.props, fn)), label), slide: (fn) => live((x) => setProp(x, '$inside', edited(d, x.props, fn))) });
+  const nested = (o, i, on, live) => (host, d) => holder(host, c, { type: o.piece, props: o.props || {}, path: [...path, i], put: (fn, label) => on((x) => setProp(x, '$inside', edited(d, x.props, fn, level)), label), slide: (fn) => live((x) => setProp(x, '$inside', edited(d, x.props, fn, level))) });
 
   if (s.table && !mixed) lootTable(el, c, {
     s, key, edit: put, live: slide, slot, isOpen, openAt, inset: path.join('.'), pieceName: (e) => nameOf(c, e), picker: (title, take, extra) => picker(c, title, take, extra),
@@ -104,7 +104,7 @@ function holder(el, c, { type, props, path, put, slide, mixed = false, unloot = 
   });
   else {
     el.append(h('div', { class: 'tb-in-slots', 'data-inside-path': path.join('.') },
-      items.map((it, i) => { const d = defOf(c, it.piece), n = countOf(it), more = holdsAny(d && insideOf(d, it.props)) && it.props?.$inside; return slot({ class: 'tb-in-slot' + (isOpen(i) ? ' on' : ''), 'data-slot': key(i), 'aria-pressed': String(isOpen(i)), 'data-tip': (n > 1 ? n + ' × ' : '') + nameOf(c, it), 'data-sub': 'Click to change it', onclick: () => openAt(i) }, (id) => swap(i, id),
+      items.map((it, i) => { const d = defOf(c, it.piece), n = countOf(it), more = holdsAny(d && insideOf(d, it.props, level)) && it.props?.$inside; return slot({ class: 'tb-in-slot' + (isOpen(i) ? ' on' : ''), 'data-slot': key(i), 'aria-pressed': String(isOpen(i)), 'data-tip': (n > 1 ? n + ' × ' : '') + nameOf(c, it), 'data-sub': 'Click to change it', onclick: () => openAt(i) }, (id) => swap(i, id),
         d ? c.ui.thumbEl(d, 48) : '?', n > 1 ? h('b', {}, '×' + n) : null, more ? h('i', { html: icon('inside', 13) }) : null); }),
       items.length < MAX_SLOTS ? slot({ class: 'tb-in-slot empty', 'data-slot': 'add', 'aria-label': 'Put a piece inside', 'data-tip': 'Put a piece inside', 'data-sub': 'Click to choose one, or drag one here from the pieces on the left', html: icon('plus', 24), onclick: () => picker(c, `What goes inside ${path.length ? 'the ' + name : c.multi ? name : 'the ' + name}?`, add) }, add) : null));
     if (mixed) el.append(h('p', { class: 'tb-xnote' }, 'These hold different things. What you add goes into each of them.'));
@@ -152,7 +152,7 @@ function itemCard(c, it, { name, id, on, live: slide, out, again, nested, rows: 
   return card;
 }
 
-const propsOf = (c, p) => effective(c.ed, p).props || {}, setOf = (c, p) => insideOf(defOf(c, p.type), propsOf(c, p)); // what a species gives counts
+const propsOf = (c, p) => effective(c.ed, p).props || {}, setOf = (c, p) => insideOf(defOf(c, p.type), propsOf(c, p), c.ed.store.getLevel()); // what a species gives counts
 export const insideSection = {
   id: 'inside', title: 'Inside', icon: 'inside', order: 5, first: true, color: '#ff8a3d', startsOpen: true,
   appliesTo: (c) => c.parts.every((p) => whenFor(defOf(c, p.type))),
@@ -163,7 +163,7 @@ export const insideSection = {
     const [a, ...more] = all[0]; if (!a) return 'Nothing'; if (more.length) return `${all[0].length} different pieces`; const n = countOf(a); return (n > 1 ? n + ' × ' : '') + nameOf(c, a);
   },
   render(el, c) {
-    style(); const p0 = c.parts[0], shape = (p) => { const s = setOf(c, p); return JSON.stringify([s?.items, s?.table]); }, next = (fn) => (_, p) => { const props = propsOf(c, p); return edited(defOf(c, p.type), props, fn) ?? (props.$inside && !p.props?.$inside ? { items: [] } : undefined); }; // emptied on this one, while its species holds something
+    style(); const p0 = c.parts[0], shape = (p) => { const s = setOf(c, p); return JSON.stringify([s?.items, s?.table]); }, next = (fn) => (_, p) => { const props = propsOf(c, p); return edited(defOf(c, p.type), props, fn, c.ed.store.getLevel()) ?? (props.$inside && !p.props?.$inside ? { items: [] } : undefined); }; // emptied on this one, while its species holds something
     const mark = speciesMark(c, '$inside'); if (mark) el.append(mark);
     holder(el, c, { type: p0.type, props: propsOf(c, p0), path: [], put: (fn, label) => c.set('$inside', next(fn), label), slide: (fn) => c.live('$inside', next(fn)), mixed: c.parts.some((p) => shape(p) !== shape(p0)),
       unloot: (fn, label) => { c.live('$inside', next(fn)); c.set('$loot', undefined, label); } }); // an enemy's older table setting goes with its table
