@@ -42,7 +42,7 @@ export function grassSkin(geo,part,scale){
   return {p:mix(P).toArray(),n:mix(N).normalize().toArray()};
  };
  const seed=bladeSeed(part?.id)%8,blades=styleBlades(grass.st,[{sample,area}],{grass,seed,scale,density:.1});
- const mesh=new THREE.Mesh(toPart(geo,scale),grass.wrapped());mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);if(blades)g.add(blades);
+ const mesh=new THREE.Mesh(toPart(geo,scale),grass.curved());mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);if(blades)g.add(blades);
  if(grass.st.roundDress)dressed(g,grass.st.roundDress({sample,area,materials:grass,shift:{cover:grass.shift},seed,scale}),scale);
  return g;
 }

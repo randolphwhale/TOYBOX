@@ -12,7 +12,14 @@
 //     outline(p, q, layer)      metres (0 or more) to cut into the outline there. cover: p, q = the two in-plane axes of the face; sides: z, x and the Stepped layer (-1 for Strata)
 //     join(f, h, bevel, y, layer)  replaces the round edge: f = distance outside the inner outline, h = the same past the flat top or bottom, y = 0..1 up the
 //                               layer (sides only) -> signed distance. Round is sqrt(f * f + h * h) - bevel.
-//     lines(axis, lo, hi) -> [coordinates]   extra grid lines, wherever outline or join needs points to bend at
+//     corner(x, z, r, bevel)    replaces the round corner of the outline, radius r: distance from the corner's inner centre, both 0 or more. Round is Math.hypot.
+//     sharp: true               put points exactly on cut edges and corners (skin.js), for corner and join hooks that cut instead of round
+//     steps(r, bevel)           grid lines a corner of the outline needs: metres in from its edges
+//     carve(net, prims)         moves the finished surface's points (net.pos) before it becomes triangles, for chipped rock (chip.js). prims[net.prim[v]].edge(p, q) = metres
+//                               outside the outline there. A point on a flat top or bottom must stay in its plane.
+//     lines(axis, lo, hi) -> [coordinates]   extra grid lines, wherever outline, join or carve needs points to bend at
+//   curved             options for terrainMaterial that replace a surface's own on round land and planets, such as { flat: false }
+//   hang(t, lobes)     how low the cover's lip hangs on a Cone Hill, 0..1, t = 0..1 round it (left out: soft scallops)
 //   blades             true (the meadow's), false, or options for bladesFor: { density, max, draw(B, spot), material(materials) }
 //   dress(q)           -> Object3D, a list of them, or null: the style's own small models, in metres (hanging moss, icicles). q: { stretches, runs, blocks, body, base,
 //                      mode ('v1' | 'v2'), K, patches, materials: { cover, wrapped(), side(colour) }, shift, seed, scale, max }
@@ -22,11 +29,12 @@
 //   offered            true once w has approved it: only then does the editor offer it
 import meadow from './meadow.js';
 import ice from './ice.js';
+import canyon from './canyon.js';
 
 const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && a[k] && typeof v === 'object' && !Array.isArray(v) && typeof a[k] === 'object' && !Array.isArray(a[k]) ? over(a[k], v) : v; return o; };
 const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the grass's sunlight on strands is not passed on
 export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
 export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
-for (const s of [ice]) addStyle(s); // one line per style: import it above and name it here
+for (const s of [ice, canyon]) addStyle(s); // one line per style: import it above and name it here
 export const styleOf = (name) => STYLES[name] || STYLES.meadow;
 export const styleId = (name) => (STYLES[name] ? name : 'meadow');

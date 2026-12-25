@@ -37,5 +37,8 @@ window.judge = (parts) => {
   for (const [, az, el] of VIEWS) { S.look(az, el, r / Math.sin(14 * Math.PI / 180), mid); S.draw(0, 0, N, N); const d = read(N); for (let k = 0; k < d.length; k += 4) if (d[k] > 128 && d[k + 2] > 128) out.backs++; }
   S.scene.background = sky; m.traverse((o) => o.geometry?.dispose()); return out;
 };
+// A small level with Lad in it, as it is played: { parts, lad: [x, y, z], look: [az, el, dist, x, y, z], w, h, pixel }
+window.scene = ({ parts, lad, look: [az, el, dist, ...at], w = 1280, h = 720, pixel = 0 }) => { S.R.setSize(w, h, false); S.setGround(1, 1, 0, 'none'); S.models.clear(); const m = build(parts); S.models.add(m); const hero = S.lad.root || S.lad.group || S.lad; if (lad && hero.isObject3D) { hero.position.set(...lad); hero.rotation.y = lad[3] ?? 0.5; S.models.add(hero); }
+  const c = new THREE.Vector3(...at); S.look(az, el, dist, c); S.aimSun(az, Math.min(30, dist * 0.45), c); S.R.setScissorTest(false); S.R.clear(); S.draw(0, 0, w, h, pixel); return c && document.getElementById('c').toDataURL('image/jpeg', 0.93); };
 window.ready = true;
 </script>
