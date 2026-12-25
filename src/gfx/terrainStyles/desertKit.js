@@ -35,11 +35,16 @@ export const flatPaint = (hex) => () => { const n = soft(120, 120, 3), m = soft(
 // boulders). base: the plain colour it was painted for. where: 'ground' = laid on whichever way a face points; 'wall' = runs round the
 // corners of upright faces and leaves level ones plain.
 const textures = new Map();
-export function overlay(key, make, size, base, where = 'ground') {
+export function overlay(key, make, size, base, where = 'ground', lip = 0.94, tall = 1) {
   const tex = { get value() { let t = textures.get(key); if (!t && typeof document !== 'undefined') { t = new THREE.CanvasTexture(make()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; textures.set(key, t); } return t || null; } };
   const ground = `vec3 a = abs(n); if (a.y >= max(a.x, a.z) - 0.02) c = textureGrad(tbOver, q.xz, dx.xz, dy.xz).rgb; else if (a.x > a.z) c = textureGrad(tbOver, q.zy, dx.zy, dy.zy).rgb; else c = textureGrad(tbOver, q.xy, dx.xy, dy.xy).rgb;`;
-  const wall = `vec2 g = vec2(q.x + q.z, -q.y); c = mix(textureGrad(tbOver, g, vec2(dx.x + dx.z, -dx.y), vec2(dy.x + dy.z, -dy.y)).rgb, tbBase, smoothstep(0.75, 0.95, abs(n.y)));`;
-  return { key: key + where + size, uniforms: { tbOver: tex, tbBase: { value: new THREE.Color(base) } }, glsl: `uniform sampler2D tbOver; uniform vec3 tbBase; vec3 tbPaint(vec3 p, vec3 n, vec3 colour){ vec3 q = p / ${size.toFixed(2)}, dx = dFdx(q), dy = dFdy(q), c; ${where === 'wall' ? wall : ground} return colour * c / tbBase; }` };
+  const edge = where === 'ground' ? `
+#ifndef TB_TRI
+c = mix(tbBase * ${lip.toFixed(2)}, c, smoothstep(0.45, 0.85, abs(n.y)));
+#endif
+` : '';
+  const wall = `vec2 g = vec2(q.x + q.z, -q.y / ${tall.toFixed(2)}); c = mix(textureGrad(tbOver, g, vec2(dx.x + dx.z, -dx.y / ${tall.toFixed(2)}), vec2(dy.x + dy.z, -dy.y / ${tall.toFixed(2)})).rgb, tbBase, smoothstep(0.75, 0.95, abs(n.y)));`;
+  return { key: key + where + size + lip + tall, uniforms: { tbOver: tex, tbBase: { value: new THREE.Color(base) } }, glsl: `uniform sampler2D tbOver; uniform vec3 tbBase; vec3 tbPaint(vec3 p, vec3 n, vec3 colour){ vec3 q = p / ${size.toFixed(2)}, dx = dFdx(q), dy = dFdy(q), c; ${where === 'wall' ? wall : ground} ${edge}return colour * c / tbBase; }` };
 }
 // The sky's blue light turns pale yellows grey and olive where the sun does not reach. This warms shaded sand and stone again, by as much
 // as they have a colour of their own: a maker's white stays white.
@@ -89,4 +94,25 @@ export function edgeSpots(runs, { every = 1, jitter = 0.35, chance = 1, ends = 0
   for (const r of list) { const k = r.out[0] ? 2 : 0, lo = r.from[k] + ends + r.round[0] * 0.5, hi = r.to[k] - ends - r.round[1] * 0.5, at = r.from[2 - k], along = [0, 0, 0]; along[k] = 1;
     for (let i = Math.floor(lo / every); i * every < hi; i++) { const R = rng(hash(i, k, at, r.top)), pass = R() < keep, s = (i + 0.5 + (R() - 0.5) * 2 * jitter) * every; if (!pass || s < lo || s > hi) continue; const p = [0, r.top, 0]; p[k] = s; p[2 - k] = at; out.push({ p, out: r.out, along, run: r, R, w: every }); } }
   return out;
+}
+// A closed round body from its profile, bottom to top: rows [radius, height, hard?]. The first and last row close to a point. A hard row
+// has a crease. shape(angle, row) scales the radius there; bend(x, y, z) -> [x, y, z] moves the finished points.
+export function turned(rows, seg = 12, { shape = () => 1, bend = null } = {}) {
+  const pos = [], idx = [], ring = (r, y, i) => { const at = pos.length / 3; for (let k = 0; k < seg; k++) { const a = k / seg * TAU, q = r * shape(a, i); const p = [Math.cos(a) * q, y, Math.sin(a) * q]; pos.push(...(bend ? bend(...p) : p)); } return at; };
+  const dot = (y) => { const p = [0, y, 0]; pos.push(...(bend ? bend(...p) : p)); return pos.length / 3 - 1; };
+  let last = null; const body = rows.slice(1, -1), low = dot(rows[0][1]);
+  body.forEach(([r, y, hard], i) => { let here = ring(r, y, i); if (last === null) for (let k = 0; k < seg; k++) idx.push(low, here + k, here + (k + 1) % seg); else for (let k = 0; k < seg; k++) { const j = (k + 1) % seg; idx.push(last + k, here + k, last + j, last + j, here + k, here + j); }
+    if (hard) here = ring(r, y, i); last = here; });
+  const top = dot(rows[rows.length - 1][1]); for (let k = 0; k < seg; k++) idx.push(last + k, top, last + (k + 1) % seg);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// A closed tube along points [x, y, z], radius r(t) with t = 0..1; both ends are rounded off. squash flattens it along `up`.
+export function tube(points, r, { seg = 8, up = [0, 0, 1], squash = 1 } = {}) {
+  const pos = [], idx = [], n = points.length, v = points.map((p) => new THREE.Vector3(...p)), U = new THREE.Vector3(...up), T = new THREE.Vector3(), A = new THREE.Vector3(), W = new THREE.Vector3(); let last = null, first = null;
+  const row = (c, t, rad) => { A.crossVectors(U, t).normalize(); W.crossVectors(t, A).normalize(); const at = pos.length / 3; for (let k = 0; k < seg; k++) { const a = k / seg * TAU, x = Math.cos(a) * rad, y = Math.sin(a) * rad * squash; pos.push(c.x + A.x * x + W.x * y, c.y + A.y * x + W.y * y, c.z + A.z * x + W.z * y); }
+    if (last !== null) for (let k = 0; k < seg; k++) { const j = (k + 1) % seg; idx.push(last + k, last + j, at + k, last + j, at + j, at + k); } else first = at; last = at; };
+  const C = new THREE.Vector3(); for (let i = 0; i < n; i++) { T.subVectors(v[Math.min(n - 1, i + 1)], v[Math.max(0, i - 1)]).normalize(); const R = r(i / (n - 1)); if (i === 0) row(C.copy(v[0]).addScaledVector(T, -R * 0.55), T, R * 0.66); row(v[i], T, R); if (i === n - 1) row(C.copy(v[i]).addScaledVector(T, R * 0.55), T, R * 0.66); }
+  const e = (c, d, R) => { T.subVectors(v[c], v[d]).normalize(); C.copy(v[c]).addScaledVector(T, R * 0.8); pos.push(C.x, C.y, C.z); return pos.length / 3 - 1; }, a = e(0, 1, r(0)), b = e(n - 1, n - 2, r(1));
+  for (let k = 0; k < seg; k++) { const j = (k + 1) % seg; idx.push(a, first + j, first + k, b, last + k, last + j); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
