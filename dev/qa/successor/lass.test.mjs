@@ -38,7 +38,7 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
   const band = () => garment('Test top', ['#d8437a'], (P, [c], b) => put(P, K.loft(wide([[0.1, 0.3, 0.28], [0.3, 0.23, 0.21]], b), { seg: 14, rings: 3 }), c, P.J.spine), { leaves: ['body'] });
   T.t_a = band(); const see = [[lass, null], [lad, null], [lass, ['t_a']], [lad, ['t_a']], [lass, ['tee']]].map(([pm, top]) => shapes(pm, { top }) - shapes(pm, {})); delete T.t_a;
   ok('her sports top is on under every top and he has a bare chest', see.join() === '1,0,1,0,0', see.join());
-  ok('no clothes at all: the same black shorts for both', shapes(lad, { bottom: null }) === 3 && shapes(lass, { bottom: null }) === 3, [shapes(lad, { bottom: null }), shapes(lass, { bottom: null })].join()); }
+  ok('no clothes at all: shorts for him, briefs for her', shapes(lad, { bottom: null }) === 3 && shapes(lass, { bottom: null }) === 1, [shapes(lad, { bottom: null }), shapes(lass, { bottom: null })].join()); }
 { // her hair is closed over the top of her head: no holes for the scalp to flicker through (where one lock lies over the next, too)
   const { lassHair } = await import('../../../src/play/player/lass.js'), holes = [];
   for (const { part, geo } of lassHair()) { const p = geo.attributes.position, ix = geo.index.array, id = new Map(), m = new Map(), at = [];
@@ -82,6 +82,11 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
     if (hit) out.push(`${state} ${hit}`);
   }
   ok('no boot comes through her skirt when she runs, jumps and falls', !out.length, out.join()); }
+{ // her briefs are cut high over the hips: the leg openings come up at the sides in a smooth curve, and down to a narrow middle in front and behind
+  const { briefs } = await import('../../../src/successor/models/wardrobe/parts.js'), P = briefs([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]]).attributes.position, low = new Map();
+  for (let i = 0; i < P.count; i++) { const a = Math.round(Math.abs(Math.atan2(P.getX(i), P.getZ(i))) * 180 / Math.PI / 15) * 15; low.set(a, Math.min(low.get(a) ?? 9, P.getY(i))); }
+  const at = (a) => low.get(a), smooth = [15, 30, 45, 60, 75, 90].every((a) => at(a) > at(a - 15));
+  ok('her briefs are cut high over the hips and come down in front and behind', at(90) - at(0) > 0.1 && at(45) - at(0) > 0.03 && smooth, [0, 45, 90].map((a) => at(a).toFixed(3)).join()); }
 { const hung = (top) => { lass.setOutfit({ wear: { top: [top], bottom: ['skirt'] } }); return lass.cloth.drapes.filter((d) => d.mesh !== lass.skirt).map((d) => +(d.air > 0)).join(''); }, got = ['robe', 'smock', 'longcoat', 'tee'].map(hung).join(); lass.setOutfit(null);
   ok('a skirt under a robe is out of sight, a smock or a long coat keeps clear of the skirt under it, and her own skirt is as before', !lass.cloth.drapes[0].air && got === '0,10,10,0', got); }
 { await registry.ensureAll?.(); const { SUITS } = await import('../../../src/play/player/suits.js'), ids = ['anchor', 'realm_knight', 'star_comet', 'star_moonwalk', 'pearl_diver', 'volt_circuit'], hair = () => Object.keys(lass.hair).filter((k) => lass.hair[k][0].visible).join();
