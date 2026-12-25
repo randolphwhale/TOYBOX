@@ -26,8 +26,9 @@ For the thread "Merge and publish the successor", which merges every finished br
 ## Known failures and flaky checks
 
 - Known (recorded): `level.compat`, `v2_palette`, `v2_shell`, `dev/A/movement`.
-- Timing checks that fail only on a busy machine: `collision` (speed lines), `turnedSpeed` (milliseconds a frame near loops), sometimes `skyboxBrowser`, `handheldUi`, `placing.browser` ("make a group"). Tell them apart by rerunning the one check alone with nothing else running: if it passes 2 or 3 times, it was the load.
+- Timing checks that fail only on a busy machine: `collision` (speed lines, in `dev/A` too), `turnedSpeed` (milliseconds a frame near loops), sometimes `skyboxBrowser`, `handheldUi`, `placing.browser` ("make a group"). Tell them apart by rerunning the one check alone with nothing else running: if it passes 2 or 3 times, it was the load.
 - Playwright's full headless Chromium (the default of `chromium.launch()`) paints the play screen so slowly here that the page stops answering and memory climbs into gigabytes, in older builds too. Use the headless shell (`dev/qa/lib.mjs`, `dev/merge/live.mjs`). On a real graphics card this is not known to happen, but nobody has measured it.
+- Playwright's Chromium may freeze when Play starts because the game asks to capture the mouse (seen by the gravity thread; not with `openApp`). For a page that does not test the cursor: `addInitScript(() => { Element.prototype.requestPointerLock = () => Promise.reject(new Error('no mouse here')); })`.
 - The machine has 4 cores, no graphics card and a shared memory limit: at most two heavy browser checks at once.
 
 ## The gallery (Remodel gallery, artifact `66a5a096-964f-421a-9f50-40293483e37d`)

@@ -12,7 +12,7 @@ DISPLAY_NAMES.sparks = DISPLAY_NAMES.coins; // rules from when shops took sparks
 export const itemWord = (s) => (/^sparks?$/i.test(String(s ?? '').trim()) ? 'coin' : s);
 
 // P2 additions (rules_vocab.md 3.1 / 4.2), implemented by Rules.js. timerEnd pairs with the timerShow action.
-export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed', 'clothes'];
+export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'gameOver', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed', 'clothes'];
 export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves', 'effect', 'effectOff', 'wear', 'takeOff', 'ownClothes', 'loseClothes', 'openWardrobe'];
 export const ALL_TRIGGERS = [...new Set([...RULE_TRIGGERS, ...EXTRA_TRIGGERS])];
 export const ALL_ACTIONS = [...new Set([...RULE_ACTIONS, ...EXTRA_ACTIONS])];
@@ -21,7 +21,7 @@ export const ACTION_UI_SPECS = Object.create(null);
 
 // Switch-style triggers repeat by default ("Every time"); reward-style ones fire once (rules_vocab.md 2 / 3 / 6.5).
 export const REPEATS = new Set(['every', 'collectedAny', 'enter', 'leave', 'stoodOn', 'hit', 'channelOn', 'channelOff', 'itemHeld', 'talkedTo',
-  'controlMode', 'moverArrived', 'checkpoint', 'heroHurt', 'heroDown', 'delivered', 'enemyEnters', 'powerChanged', 'timeOfDay', 'timerEnd', 'varChanged', 'moveUsed', 'clothes']);
+  'controlMode', 'moverArrived', 'checkpoint', 'heroHurt', 'heroDown', 'gameOver', 'delivered', 'enemyEnters', 'powerChanged', 'timeOfDay', 'timerEnd', 'varChanged', 'moveUsed', 'clothes']);
 export const defaultOnce = (on) => !REPEATS.has(on);
 
 // Trigger families (card picker grouping) and the slot keys each trigger reads.
@@ -51,6 +51,7 @@ export const TRIGGERS = {
   gameFlag: { fam: 'Game', label: 'the game remembers FLAG', slots: ['flag'] },
   heroHurt: { fam: 'Fighting', label: 'the hero is hurt' },
   heroDown: { fam: 'Fighting', label: 'the hero is knocked out' },
+  gameOver: { fam: 'Fighting', label: 'it is game over' },
   delivered: { fam: 'Places', label: 'GROUP is brought into ZONE', slots: ['group', 'zone'] },
   enemyEnters: { fam: 'Places', label: 'any of GROUP enters ZONE', slots: ['group', 'zone'] },
   inOrder: { fam: 'Switches', label: 'GROUP are hit in order', slots: ['group', 'how'] },
@@ -134,6 +135,7 @@ export function describeTrigger(w = {}) {
     case 'gameFlag': return `When the game remembers "${q(w.flag)}"`;
     case 'heroHurt': return 'When the hero is hurt';
     case 'heroDown': return 'When the hero is knocked out';
+    case 'gameOver': return 'When it is game over';
     case 'delivered': return `When ${g} is brought into ${q(w.zone)}`;
     case 'enemyEnters': return `When any of ${g} enters ${q(w.zone)}`;
     case 'inOrder': return `When ${g} are ${w.how === 'stoodOn' ? 'stood on' : w.how === 'collected' ? 'collected' : 'hit'} in order`;
@@ -218,6 +220,7 @@ export function describeAction(a = {}) {
     case 'timerShow': s = `start a ${sec(a.value, 30)} countdown` + (a.name ? ` "${a.name}"` : ''); break;
     case 'timerStop': s = `stop the countdown${a.name ? ' "' + a.name + '"' : ''}`; break;
     case 'objective': s = a.text ? `show the goal "${a.text}"` : `tick the goal ${q(a.id)}`; break;
+    case 'dying': s = a.value === 'back' ? 'make dying cost what the level says again' : 'make dying cost nothing'; break;
     case 'display': s = `set the display ${DISPLAY_NAMES[a.display] || q(a.display)} to ${a.value === 'back' ? 'the level\'s setting' : a.value === 'hide' ? 'hidden' : 'shown'}`; break;
     case 'gravity': s = `set gravity to ${q(a.value)}`; break;
     case 'stopRule': s = `turn the rule ${q(a.rule)} off`; break;

@@ -81,7 +81,12 @@ export class GameState {
   _giveBonus(B) {
     if (B.give === 'none') return;
     const said = `${this._bonuses * B.every} coins!`, rules = this.ctx?.rules;
-    if (B.give === 'heart') {
+    if (B.give === 'life') {
+      const got = this.ctx?.lives?.bonus(this._bonuses);
+      if (got === null) return; // these coins gave their life before the rewind
+      if (got) { this.toast(said + ' +1 life'); this._sound('oneup'); return; }
+    }
+    if (B.give === 'heart' || B.give === 'life') { // lives without a limit: a heart instead
       if (this.recovery) { this.heal(); return; }
       if (this.hearts >= this.maxHearts) this.addHeart();
       this.hearts = Math.min(this.maxHearts, this.hearts + 1);

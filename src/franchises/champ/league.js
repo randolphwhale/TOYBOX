@@ -73,7 +73,7 @@ export class League {
       else if (this.done) { try { ctx.game?.win?.(); } catch (e) {} }
     } else {
       this.lost++;
-      if (M?.loseLife && M.cfg?.lives > 0) M.loseLife(`Knocked out in the ${name}`);
+      if (M?.loseLife && ctx.lives?.limited) M.loseLife(`Knocked out in the ${name}`);
       else if (M?.endGame && M.cfg?.on) M.endGame(false, `Knocked out in the ${name}`);
       else toast(ctx, `Knocked out in the ${name}... shake hands and try again!`);
     }

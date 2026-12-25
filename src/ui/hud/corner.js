@@ -5,7 +5,8 @@ import { h } from '../../editor/dom.js';
 import { Pane, grid } from '../handheld/pane.js';
 import { C } from '../handheld/style.js';
 import { pic } from '../handheld/icons.js';
-import { scarf, scarfSize, counter, counterSize } from '../handheld/clothes.js';
+import { scarf, scarfSize, counter, counterSize, counterIcon } from '../handheld/clothes.js';
+import { calm } from '../handheld/finish.js';
 import { drawText, textWidth } from '../handheld/letters.js';
 
 export class Corner {
@@ -13,7 +14,7 @@ export class Corner {
     this.hearts = h('div', { class: 'hud-hearts', role: 'img' }); this.pane = new Pane('', true); this.hearts.append(this.pane.el);
     this.counters = h('div', { class: 'hud-counters' }); this.el = h('div', { class: 'hud-top' }, this.hearts, this.counters); this.list = []; this.reset();
   }
-  reset() { this.pop = []; this.shake = this.sway = this.t = 0; this.max = this.cur = undefined; for (const c of this.list) c.spinT = c.hopT = 0; }
+  reset() { this.pop = []; this.shake = this.sway = this.t = 0; this.max = this.cur = undefined; for (const c of this.list) { c.spinT = c.hopT = 0; if (c.falls?.length) { c.falls = []; this._falling(c, 0); } } }
   counter(kind, tip, hidden = false) {
     const v = h('b', { class: 'hx-num' }, '0'), pane = new Pane('', true), el = h('div', { class: 'hud-count ' + kind + (hidden ? ' tb-hidden' : ''), 'data-tip': tip || null }, h('span', { class: 'hh-text' }, v), pane.el);
     const c = { kind, el, v, pane, shown: 0, target: 0, gain: 0, gainT: 0, spinT: 0, hopT: 0 }; this.list.push(c); return c;
@@ -32,9 +33,19 @@ export class Corner {
     this.pane.draw(s.w, s.h, `${n}/${cur}/${pop}/${a.shake}/${a.sway}/${a.beat}`, (g) => scarf(g, n, cur, a)); // cur, not this.cur: the pane may draw this again later, when a new play has cleared it
     for (const c of this.list) if (!c.el.classList.contains('tb-hidden')) this._draw(c, dt); for (const c of rules || []) this._draw(c, dt);
   }
+  // n of what c counts fall out of it (coins that a death costs)
+  drop(c, n = 1) {
+    if (calm() || !c.pane) return; if (!c.fall) { c.fall = new Pane('hud-fall', true); c.fall.el.style.cssText = 'position:absolute;left:0;top:0;z-index:2'; c.el.append(c.fall.el); }
+    for (let i = 0; i < n && (c.falls ||= []).length < 14; i++) { const k = (c.fallN = (c.fallN || 0) + 1); c.falls.push({ t: -i * 0.05, x: 15, vx: 14 + ((k * 23) % 34), vy: -50 - ((k * 31) % 40) }); }
+  }
+  _falling(c, dt) {
+    for (const f of c.falls) f.t += dt; c.falls = c.falls.filter((f) => f.t < 0.75); const t = this._ft = (this._ft || 0) + 1;
+    c.fall.draw(64, 130, c.falls.length ? t : '', (g) => { for (const f of c.falls) if (f.t > 0) { g.globalAlpha = Math.min(1, (0.75 - f.t) * 6); g.save(); g.translate(f.x + f.vx * f.t, 14 + f.vy * f.t + 230 * f.t * f.t); g.scale(0.62, 0.62); counterIcon(g, c.kind, 0, 0, Math.abs(Math.cos(f.t * 11 + f.vx))); g.restore(); } g.globalAlpha = 1; });
+  }
   _draw(c, dt) {
+    if (c.falls?.length) this._falling(c, dt);
     c.spinT = Math.max(0, c.spinT - dt); c.hopT = Math.max(0, c.hopT - dt);
-    const o = { kind: c.kind, text: c.v ? String(c.shown) : c.txt || '', label: c.label || '', full: !!c.full, gain: c.gainT > 0 && c.gain > 1 ? '+' + c.gain : '', spin: Math.round((c.spinT / 0.3) * 8) / 8, hop: c.hopT > 0 ? (c.hopT > 0.06 ? 2 : 1) : 0 };
+    const o = { kind: c.kind, text: c.v ? String(c.shown) : c.txt || '', label: c.label || '', full: !!c.full, gain: c.gainT > 0 && (c.gain > 1 || c.gain < 0 || (c.gain && c.kind === 'lives')) ? (c.gain < 0 ? '\u2212' : '+') + Math.abs(c.gain) : '', spin: Math.round((c.spinT / 0.3) * 8) / 8, hop: c.hopT > 0 ? (c.hopT > 0.06 ? 2 : 1) : 0 };
     if (c.kind === 'rule') { const ic = c.icv || '#', p = /^[a-z]+$/i.test(ic) ? pic(ic, () => { c.pane.redraw(); }) : null; o.icon = (g, x, y) => (p ? g.drawImage(p, x - 8.5, y - 8.5, 17, 17) : /^[a-z]{2,}$/i.test(ic) ? null : drawText(g, ic, x - textWidth(ic) / 2, y - 7, { color: C.tealDark })); }
     const s = counterSize(o); c.pane.draw(s.w, s.h, JSON.stringify(o) + (c.icv || ''), (g, G) => { c.el.style.width = Math.ceil(s.room * G.K) * G.px + 'px'; c.el.style.zIndex = o.gain ? 1 : ''; counter(g, o); });
   }
