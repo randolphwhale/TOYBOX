@@ -222,7 +222,9 @@ export const paletteMethods = {
     writeUiPrefs({ recent: this._recents });
     if (render) this.refreshRecent();
   },
-  recentDefs() { return this.recentIds().map((id) => this.ed.def(id)).filter(Boolean); },
+  // a piece taken off the shelf since it was last used or starred is not offered again (the stored lists are left alone)
+  offeredDefs(ids) { return [...ids].map((id) => this.ed.def(id)).filter((d) => d && !(d.hidden && d.category !== 'stub')); },
+  recentDefs() { return this.offeredDefs(this.recentIds()); },
   refreshRecent() {
     if (!this.recentRow) return;
     const ed = this.ed; const defs = this.recentDefs().slice(0, 8);
@@ -385,7 +387,7 @@ export const paletteMethods = {
   railCats() {
     const cats = this.ed.registry.byCategory?.({ franchise: this.frFilterArg() }) || CATEGORIES.map((c) => ({ ...c, defs: [] }));
     const kits = this.activeKits();
-    return [{ id: 'favs', label: 'Favourites', short: 'Faves', defs: [...this.ed.favs].map((id) => this.ed.def(id)).filter(Boolean) },
+    return [{ id: 'favs', label: 'Favourites', short: 'Faves', defs: this.offeredDefs(this.ed.favs) },
       { id: 'recent', label: 'Recent', short: 'Recent', defs: this.recentDefs() },
       ...(kits.length ? [{ id: 'kits', label: 'Kit parts', short: 'Kits', kits, defs: this.kitDefs(kits) }] : []), ...cats,
       { id: 'templates', label: 'Templates', short: 'Templates', defs: [...this.ed.tplDefs.values()] },
