@@ -336,7 +336,7 @@ export const ZONE_DEFS = [
     buildMesh: guardMesh, colliders: () => [cyl(1.3, 0.7)] }),
 ];
 export const SPAWN_DEFS = [
-  MD({ id: 'md_spawner', label: 'Wave Spawner', category: 'enemies', size: [3.5, 3, 3.5], tags: ['spawner', 'waves', 'horde', 'arena', 'survival', 'tower defense', 'gate'],
+  MD({ id: 'md_spawner', inside: { when: ['timer', 'cleared'], old: ({ reward }) => ({ items: reward === 'heart' ? [{ piece: 'heart' }] : reward === 'coin' ? [{ piece: 'big_coin' }] : [], ...(reward && reward !== 'none' && { when: 'cleared', again: 0.5 }) }) }, label: 'Wave Spawner', category: 'enemies', size: [3.5, 3, 3.5], tags: ['spawner', 'waves', 'horde', 'arena', 'survival', 'tower defense', 'gate'],
     description: 'Sends waves of enemies: a wave table ("enemy_walker*3 | enemy_bouncer*2"), a cap on how many are out at once, an optional path to walk, a difficulty ramp and endless looping',
     props: { waves: T('Wave table', 'enemy_walker*2 | enemy_walker*3 | enemy_walker*2, enemy_bouncer*2', 'Waves split by |, parts by commas, *N for counts. Any enemy part id works', 'enemy_walker*3 | enemy_bouncer*2'),
       start: S('Starts', [{ value: 'level', label: 'When play starts' }, { value: 'channel', label: 'When its signal turns on' }, { value: 'near', label: 'When the hero comes near' }], 'level'), channel: { type: 'channel', label: 'Signal', default: 'A' },
@@ -344,7 +344,7 @@ export const SPAWN_DEFS = [
       ramp: N('Difficulty ramp', 0.15, 0, 1, 0.05, 'Each wave (and each loop) adds this share of extra enemies and spawns a little faster'), loop: B('Loop forever', false, 'After the last wave, start again (harder)'),
       track: T('Walk a path', '', 'Name of a Path Track: spawned enemies walk it (tower defense)'),
       advance: S('Enemies head for', [{ value: 'target', label: 'The Guard Core (else the Start)' }, { value: 'none', label: 'Nowhere: they wander' }], 'target', 'Spawned enemies march there, and chase the hero when they spot you'), radius: N('Spread (m)', 1.2, 0, 6, 0.1),
-      reward: S('Wave reward', [{ value: 'none', label: 'None' }, { value: 'heart', label: 'A heart' }, { value: 'coin', label: 'A big coin' }], 'none'), color: C('Colour', '#ff6b4a'), name: NAME },
+      reward: { ...S('Wave reward', [{ value: 'none', label: 'None' }, { value: 'heart', label: 'A heart' }, { value: 'coin', label: 'A big coin' }], 'none'), showIf: (p) => !p.props?.$inside }, color: C('Colour', '#ff6b4a'), name: NAME },
     buildMesh: spawnerMesh, colliders: () => [cyl(1.6, 0.3), box(0.5, 2.8, 0.5, [-1.35, 0, 0]), box(0.5, 2.8, 0.5, [1.35, 0, 0])] }),
 ];
 export const ECON_DEFS = [

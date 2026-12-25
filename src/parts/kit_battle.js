@@ -352,7 +352,7 @@ const defs = [
     create: (part, ctx) => new Zone(part, ctx),
   },
   {
-    ...common, id: 'bt_trainer', label: 'Pet Trainer', size: [1, 1.8, 1], scaleMode: 'none', npc: true,
+    ...common, id: 'bt_trainer', inside: { when: ['won'] }, label: 'Pet Trainer', size: [1, 1.8, 1], scaleMode: 'none', npc: true,
     tags: ['battle', 'pet', 'trainer', 'npc', 'rival', 'challenge', 'people'],
     description: 'A trainer with up to 6 pets. Spots you along its sight line, walks over and challenges you (or battles when you talk). Rewards coins, an item or a game flag; rules can react with "wins a pet battle against <name>"',
     props: trainerProps(false),
@@ -362,7 +362,7 @@ const defs = [
     create: (part, ctx) => new Trainer(part, ctx, false),
   },
   {
-    ...common, id: 'bt_leader', label: 'Type Leader', size: [2, 2.1, 2], scaleMode: 'none', npc: true,
+    ...common, id: 'bt_leader', inside: { when: ['won'] }, label: 'Type Leader', size: [2, 2.1, 2], scaleMode: 'none', npc: true,
     tags: ['battle', 'pet', 'leader', 'captain', 'gym', 'badge', 'boss', 'npc', 'trainer'],
     description: 'A gym-style captain on a podium: a full party of one type, a field gimmick and a badge. Pair it with a gate and a "wins a pet battle against <name>" rule',
     props: trainerProps(true),

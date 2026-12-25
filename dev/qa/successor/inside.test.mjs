@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkWorld, P, flat, registry, THREE } from '../../A/movement.lib.mjs';
 await registry.ensureAll?.();
-const { insideOf, whenFor, fitsInside, eachInside, WHEN } = await import('../../../src/parts/insideRules.js');
+const { insideOf, whenFor, fitsInside, eachInside, WHEN, NOTHING, NOTHING_IN } = await import('../../../src/parts/insideRules.js');
 const { kitsFor } = await import('../../../src/kits/load.js');
 let n = 0; const ok = (name) => { n++; console.log('ok ' + name); };
 const holds = (...items) => ({ $inside: { items: items.map((i) => (typeof i === 'string' ? { piece: i } : i)) } });
@@ -71,6 +71,42 @@ ok('boxes: coins, old contents, one of several, again, signal');
 }
 ok('every enemy of the toysets');
 
+// ---- the other holders, each at its own moment
+{
+  const out = (s, id, n = 1) => { s.run(150); assert.equal(only(s, 'key').length, n, id); clean(s); };
+  const at = (id, props = {}, pos = [0, 0, 2], o = {}) => { const s = mkWorld([...flat(60), P(id, pos, { ...o, props: { ...props, $inside: { items: [{ piece: 'key' }], ...props.$inside } } })]); s.settle(10); assert.equal(only(s, 'key').length, 0, id + ': inside at first'); return [s, only(s, id)[0]]; };
+  const swing = (s) => s.w.ctx.combat.meleeArc(s.p.pos, s.p.yaw, { range: 1.8, arcDeg: 120, statics: true, hit: { kind: 'slash', damage: 1 } });
+  // walking through leaves
+  for (const id of ['bush', 'land_bush', 'bush_hideout']) for (const k of [1, 0.5]) { const [s] = at(id, {}, [0, 0, 3], { scale: [k, k, k] }); s.run(60, (f, p, i) => { i.move.z = 1; }); s.inp.move.z = 0; out(s, id + ' x' + k); }
+  // breaking
+  { const [s, e] = at('base_barrel'); e.onHit({ kind: 'slash', from: s.p, damage: 1 }, s.w.ctx); out(s, 'barrel'); }
+  for (const id of ['brick', 'brick_block']) {
+    let [s, e] = at(id); e.onHit({ kind: 'pound', from: s.p }, s.w.ctx); out(s, id); assert.equal(only(s, id).length, 0);
+    [s, e] = at(id, { $inside: { when: 'bumped' } }, [0, 2.4, 0]); e.onHit({ kind: 'head', from: s.p }, s.w.ctx); out(s, id + ' bumped'); assert.equal(only(s, id).length, 1, 'it stays');
+  }
+  // a swing or a ground pound, whatever the size; one that holds nothing takes no notice
+  for (const id of ['rock', 'fence', 'lamp_post', 'signpost', 'village_noticeboard', 'polygon_decor']) { const [s] = at(id, {}, [0, 0, 1.5]); swing(s); out(s, id); swing(s); out(s, id + ' once'); }
+  { const [s] = at('rock', {}, [0, 0, 9.5], { scale: [8, 6, 8] }); s.run(90, (f, p, i) => { i.move.z = 1; }); s.inp.move.z = 0; swing(s); out(s, 'a cliff'); assert(only(s, 'key')[0].pos.distanceTo(s.p.pos) < 3, 'beside Lad'); }
+  { const [s] = at('fence', {}, [5, 0, 1.2], { scale: [8, 1, 1] }); swing(s); out(s, 'the far end of a long fence'); }
+  for (const id of ['rock', 'signpost', 'land_tree']) { const [s] = at(id, { $inside: { when: 'hit' } }, [0, 0, 1.4]); s.inp.press('attack'); s.run(2); s.inp.release('attack'); s.run(30); out(s, id + ': his spin'); }
+  { const [s] = at('rock', {}, [0, 0, 0]); s.p.pos.set(0, 1.3, 0); s.settle(20); s.p._poundLand(); out(s, 'a pound on top'); }
+  { const s = mkWorld([...flat(), P('land_tree', [0, 0, 0], { props: { $inside: { items: [{ piece: 'key' }], when: 'hit' } } })], [0, 0.05, -1]); s.settle(5); swing(s); out(s, 'a tree trunk'); }
+  { const s = mkWorld([...flat(), P('rock', [0, 0, 1.5])]); s.settle(5); assert.equal(only(s, 'rock')[0].onHit, undefined); assert(only(s, 'rock')[0]._static); }
+  // furniture: a prompt of its own, or what it does already
+  for (const id of ['home_f_base_dining_table', 'home_f_base_stool', 'home_f_base_floor_lamp', 'home_f_base_bookcase']) { const [s] = at(id, {}, [0, 0, 1.4]); s.run(4); assert(s.w.ctx._npcHub?.near, id + ': a prompt'); s.inp.action.pressed = true; out(s, id); }
+  // characters, shops
+  for (const id of ['npc_meadow_baker', 'rpg_quest_giver', 'rpg_companion_recruit']) { const [s, e] = at(id); e._emitTalk(); out(s, id); }
+  for (const id of ['bt_trainer', 'card_duelist']) { const [s, e] = at(id); s.w.ctx.inside.fire(e, 'won'); out(s, id); }
+  { const [s, e] = at('vendor_stall', { stock: 'key:0' }); e.openShop(); assert(e.buy(0), 'bought'); s.w.ctx._npcHub.closePanel(); // the game waits while the shop is open
+    out(s, 'vendor_stall'); }
+  // a challenge. Its old reward still comes by itself, and is what the editor shows
+  const spot = (props) => { const s = mkWorld([...flat(), P('coin', [0, 0, 6], { props: { $group: 'red' } }), P('reward_spot', [5, 0, 5], { props: { watch: 'red', showIt: false, ...props } })]); s.settle(10); s.p.pos.set(0, 0.05, 6); s.run(200); clean(s); return s; };
+  { let s = spot(holds('gem')); assert.equal(only(s, 'gem').length, 1); assert.equal(only(s, 'goal_star').length, 0, 'not the old reward as well'); s = spot({ reward: 'heart' }); assert.equal(only(s, 'heart').length, 1); }
+  const D = (id, p) => insideOf(registry.getDef(id), p); assert.deepEqual(D('reward_spot', {}).items, [{ piece: 'goal_star' }]); assert.deepEqual(D('reward_spot', { reward: 'coins' }).items, [{ piece: 'coin', count: 8 }]);
+  assert.deepEqual([D('md_spawner', { reward: 'heart' }).when, D('md_spawner', { reward: 'heart' }).items], ['cleared', [{ piece: 'heart' }]]); assert.equal(D('md_spawner', {}).when, 'timer'); assert.equal(D('rpg_loot_chest', { contents: 'clothes_item' }).items[0].piece, 'clothes_item');
+}
+ok('leaves, breaking, hits, furniture, characters, shops, challenges');
+
 // ---- it never gets lost
 {
   const tower = [P('block', [0, -1, 0], { scale: [0.3, 1, 0.3] })]; // a post in the void: nowhere beside the box to land
@@ -106,4 +142,12 @@ ok('dying, and groups');
   for (const d of registry.allDefs()) for (const w of whenFor(d) || []) assert(WHEN[w], `${d.id}: "${w}" is not in WHEN`);
 }
 ok('what may hold and be held');
+
+// ---- the rule for new and remade pieces (docs/successor/PIECE-CHECKLIST.md): each says what sets it off, or that nothing goes inside
+{
+  const all = registry.allDefs().filter((d) => registry.toypackOf(d.id) && !d.hidden), silent = all.filter((d) => !whenFor(d) && d.inside !== false && !NOTHING_IN.has(d.category) && !NOTHING.has(d.id)).map((d) => d.id);
+  assert.deepEqual(silent, [], 'say whether these can hold something: `inside: { when: [...] }` or `inside: false` on the piece, or NOTHING in src/parts/insideRules.js');
+  for (const id of NOTHING) { const d = registry.getDef(id); assert(d, 'no such piece: ' + id); assert(!whenFor(d), id + ' holds something and is listed as holding nothing'); }
+}
+ok('every piece says whether it can hold something');
 console.log(`\n${n} checks passed`);
