@@ -249,7 +249,7 @@ const camVolume = {
     pitchLo: N('Lowest view (deg)', NO_PITCH_LO, NO_PITCH_LO, 85, 1, 'The camera never looks from lower than this (0 = level with the hero, 45 = from well above). -30 = no limit. Raise it so players can\'t peek under a floor or ledge'),
     pitchHi: N('Highest view (deg)', NO_PITCH_HI, NO_PITCH_LO, NO_PITCH_HI, 1, 'The camera never looks from higher than this. 85 = no limit. Lower it so players can\'t peek over a wall into a secret'),
     zoomMax: N('Max distance (m)', 0, 0, 40, 0.5, 'The camera never pulls back farther than this (zoom included). 0 = no limit. Keeps a wide view from showing what lies beyond a wall'),
-    seeThrough: S('See-through', ['auto', 'never'], 'auto', 'never: while the hero is inside, nothing is faded away in front of the camera, the hero\'s silhouette is not shown through walls, and the camera never looks through a wall. Use it around secrets'),
+    seeThrough: S('See-through', ['auto', 'never'], 'auto', 'never: while the hero is inside, no hole opens in front of the camera, the hero\'s dark shape is not shown through walls, and the camera never looks through a wall. Use it around secrets'),
     once: B('Only once', false, 'Works the first visit only (reveals)'),
     channel: T('Only while channel on', '', 'Channel name: the shot is active only while this channel is on (rules can switch shots)'),
   },
@@ -311,7 +311,7 @@ const camBlocker = {
   description: 'Invisible box the camera can\'t enter or look through. The hero walks through it freely. Wrap it around a secret room so nobody can peek in, or use it to keep the camera out of places it should not go.',
   props: {
     name: T('Name', '', 'Rules can switch it by this name or its group'),
-    blocksView: B('Hides what\'s inside', true, 'On: nothing inside is ever faded away for the camera and the hero\'s silhouette is not shown through it. Off: it only keeps the camera out'),
+    blocksView: B('Hides what\'s inside', true, 'On: no hole ever opens in it for the camera and the hero\'s dark shape is not shown through it. Off: it only keeps the camera out'),
     channel: T('Only while channel on', '', 'Channel name: it works only while this channel is on (blank = always). Switch it off when the secret is found'),
   },
   emits: [], accepts: ['appear', 'vanish', 'toggle'],
@@ -392,7 +392,7 @@ export class CamCurtain extends Entity {
 const camCurtain = {
   id: 'cam_curtain', goesOn: ['floor', 'wall'], category: 'land', decor: true, label: 'Secret Curtain', scaleMode: 'xyz', size: CUR, camSolid: true, noBatch: true,
   tags: ['camera', 'secret', 'curtain', 'drape', 'vines', 'hedge', 'hide', 'door', 'passage', 'decor'],
-  description: 'A curtain, vine veil or hedge the hero walks straight through, that the camera never sees through: no fading, no silhouette behind it. Hang it over a secret passage.',
+  description: 'A curtain, vine veil or hedge the hero walks straight through, that the camera never sees through: no hole in it, no dark shape behind it. Hang it over a secret passage.',
   props: {
     look: S('Look', CURTAIN_LOOKS, 'drape', 'drape: a cloth curtain on a rod. vines: hanging vines over a leafy sheet. hedge: a bushy wall of leaves'),
     color: { type: 'color', label: 'Colour', default: CURTAIN_COLORS.drape, tip: 'Main colour (vines and hedge keep their greens until you pick another colour)' },

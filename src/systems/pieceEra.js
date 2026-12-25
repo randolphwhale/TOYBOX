@@ -9,7 +9,7 @@
 //   keep(part): the legacy piece anyway      drop: props the remake does not have
 //   word: the id is an ordinary word too, so only rules that bring in a piece are changed, not every text that says it
 //   gear: the weapon's own id, as starting gear, chests and rules name it: { from, to }
-export const PIECES_VERSION = 9;
+export const PIECES_VERSION = 10;
 const oldKind = (p) => ['pine', 'palm'].includes(p.props?.variant);
 const sized = (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {}));
 export const SPLITS = [
@@ -26,7 +26,13 @@ export const SPLITS = [
   { v: 7, from: 'home_noticeboard', to: 'village_noticeboard', look: ['roof', 'timber', 'board'] },
   { v: 8, from: 'pu_boots', to: 'pu_zoom_boots', look: ['boot', 'trim', 'sole'] },
   { v: 8, from: 'pu_cape', to: 'pu_gilded_cape', look: ['cloth', 'gold', 'clasp'] },
-  { v: 9, from: 'spikes', to: 'spike_trap', look: ['body', 'warning', 'spikes'], word: true },
+  { v: 9, from: 'gear_base_bow', to: 'gear_bow', look: ['wood', 'grip', 'tip'], gear: { from: 'base_bow', to: 'bow' } },
+  { v: 9, from: 'gear_base_slingshot', to: 'gear_slingshot', look: ['wood', 'rubber', 'leather', 'stone'], gear: { from: 'base_slingshot', to: 'slingshot' } },
+  { v: 9, from: 'gear_base_toy_mallet', to: 'gear_squeaky_mallet', look: ['head', 'caps', 'handle'], gear: { from: 'base_toy_mallet', to: 'squeaky_mallet' } },
+  { v: 9, from: 'gear_base_toy_blaster', to: 'gear_toy_blaster', look: ['shell', 'navy', 'glow'], gear: { from: 'base_toy_blaster', to: 'toy_blaster' } },
+  { v: 9, from: 'gear_base_grappling_hook', to: 'gear_grappling_hook', look: ['body', 'band', 'grip', 'steel'], gear: { from: 'base_grappling_hook', to: 'grappling_hook' } },
+  { v: 9, from: 'gear_gallery_pump', to: 'gear_boardwalk_shotgun', look: ['body', 'trim', 'cream', 'sight'], gear: { from: 'gallery_pump', to: 'boardwalk_shotgun' } },
+  { v: 10, from: 'spikes', to: 'spike_trap', look: ['body', 'warning', 'spikes'], word: true },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;
@@ -43,6 +49,9 @@ export const newestId = (id) => BY_OLD.get(id)?.to || id;
 // pieces a part of the game brings in by itself (a box's own prizes, a recipe): a level made in legacy gets the legacy ones
 export const madeInLegacy = (level) => level?.settings?.pieces?.from === 'legacy';
 export const idFor = (id, level) => (madeInLegacy(level) ? id : newestId(id));
+// a weapon that a system hands out by itself (the crafting bench): in a level made here, the remade one
+const GEAR = new Map(SPLITS.filter((s) => s.gear).map((s) => [s.gear.from, s.gear.to]));
+export const gearHere = (level, id) => (level?.settings?.pieces?.from === 'successor' && GEAR.get(id)) || id;
 
 // Was this level, from before the stamp, made in the successor? A level begun there has its skybox. Without one, it has a sign of the
 // successor's editor, and no piece from the legacy library. isLegacy(id): is this piece only in the legacy library?
