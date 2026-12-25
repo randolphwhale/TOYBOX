@@ -763,6 +763,11 @@ export class LadAnim {
   fistOut(p, left) { this.hand(0, 0.98, 0.74 + 0.08 * left, 0.1, { tag: 'hook', fast: true, k: smooth(left / 0.8), dir: _a.set(SG[0], 0.05, 0), palm: _b.set(0, -1, 0), pole: _pole.set(-0.3, -0.4, -1) }); }
   followThrough(p, T, st) {
     if (!(p._recover > 0) || !p._restPose || p.strike || !SETTLES.has(st)) return;
+    if (p._restPose === 'twister') { // both arms sink to his sides while he gets his balance back
+      const u = 1 - p._recover / STRIKES.tornado.rest, left = 1 - smooth(u / 0.85); T.torsoX += 0.1 * bump(u); T.bodyY -= 0.05 * bump(u); T.headX += 0.06 * bump(u); T.fistL = T.fistR = 0.14 * left;
+      for (const j of [0, 1]) this.hand(j, lerp(0.5, 0.86, left), lerp(0.55, 0.84, left), 0.04, { tag: 'hook', fast: true, max: 1.25, k: smooth(left / 0.7), dir: _a.set(SG[j], -0.7 * (1 - left), 0), palm: _b.set(0, -1, 0) }); return;
+    }
+    if (p._restPose !== 'whirl') return;
     const d = STRIKES.whirl, back = this.swingOut(d.dur + d.rest - p._recover, d), left = 1 - back, air = p._airRest, g = SG[0], a = 0.42 + 0.35 * back, R = 0.98 * (1 - 0.35 * back);
     T.torsoY -= (air ? 0.35 : 1) * g * left; T.headY += (air ? 0.3 : 0.7) * g * left; T.torsoX += 0.1 * left; T.torsoZ -= 0.14 * left * g; T.fistL = 1.1 * left;
     if (air) this.fistOut(p, left); else this.hand(0, Math.sin(a) * R * g, 0.84, Math.cos(a) * R, { tag: 'hook', fast: true, k: 1 - smooth(back / 0.8), dir: _a.set(Math.sin(a), 0.05, Math.cos(a)), palm: _b.set(0, -1, 0), pole: _pole.set(-1, -0.2, -0.3) });

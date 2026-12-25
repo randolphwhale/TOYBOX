@@ -127,7 +127,7 @@ export const STRIKES = {
   airwhirl: { state: 'airwhirl', move: 'spinPunch', brawl: 'whirl', dur: 0.42, rest: 0.32, active: [0.05, 0.3], next: 0.42, range: 1.5, arcDeg: 360, height: 1.7, below: 1.0, damage: 2, knock: 14, launch: 6, air: true, stop: 0.08, pitch: 0.9, heavy: true },
   // charged (CHARGE): the button held after its blow, then let go. One sends a foe away, one is a longer spin that clears the ring round him, one goes up with him
   bigpunch: { state: 'bigpunch', move: 'bigPunch', brawl: 'smash', dur: 0.5, active: [0.04, 0.2], next: 0.42, range: 1.7, arcDeg: 90, height: 1.7, damage: 3, knock: 26, launch: 5, speed: 10, push: 0.12, end: 0, turn: 0.5, stop: 0.13, pitch: 0.7, heavy: true },
-  tornado: { state: 'tornado', move: 'tornado', brawl: 'twister', dur: 0.68, active: [0.07, 0.5], every: 0.2, next: 0.68, rest: 0.32, range: 1.65, arcDeg: 360, height: 1.7, damage: 1, knock: 2, launch: 5, stun: 0.5, drift: 4.5, stop: 0.04, pitch: 0.75, heavy: true },
+  tornado: { state: 'tornado', move: 'tornado', brawl: 'twister', dur: 0.68, active: [0.07, 0.5], every: 0.2, next: 0.68, rest: 0.48, range: 1.65, arcDeg: 360, height: 1.7, damage: 1, knock: 2, launch: 5, stun: 0.5, drift: 4.5, stop: 0.04, pitch: 0.75, heavy: true },
   skykick: { state: 'skykick', move: 'bigKick', brawl: 'sky', dur: 0.42, active: [0.03, 0.2], next: 0.42, range: 1.55, arcDeg: 130, height: 2.1, below: 0.9, damage: 2, knock: 1, launch: 17, stun: 1.2, air: true, stop: 0.1, pitch: 0.85, heavy: true },
 };
 

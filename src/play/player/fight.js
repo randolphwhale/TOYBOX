@@ -250,7 +250,7 @@ export const FightMixin = {
     this.model?.squash?.(name === 'runpunch' ? 0.9 : 0.94);
     this._move_(d.move, d.move);
   },
-  _endStrike() { if (this.strike) { const d = this.strike.def; if (d.rest) { this._recover = d.rest; this._airRest = !!d.air; this._restPose = d.brawl === 'whirl'; this._punchWait = this._spinWait = this._whirlWait = 0; } if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
+  _endStrike() { if (this.strike) { const d = this.strike.def; if (d.rest) { this._recover = d.rest; this._airRest = !!d.air; this._restPose = d.brawl; this._punchWait = this._spinWait = this._whirlWait = 0; } if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
   // A spin punch and its recovery take no attack or spin, but they remember the last one asked for (the two buttons together count as one)
   // and do it as soon as they are over. One, so hammering the buttons doesn't go on after he lets go.
   _recoverView(dt, input) {
