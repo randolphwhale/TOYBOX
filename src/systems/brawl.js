@@ -18,7 +18,7 @@ export const HOLD = 2.6; // seconds Lad can carry a foe before it is out of his 
 const BURIED = 1.35, SUNK = 0.52; // seconds stuck in the ground, share of its height that is under it
 const G = 32, DOWN = 1.9, UP = 0.3, KEEP = 0.62; // gravity while tumbling, seconds on its back, seconds to get up, share of the speed a bowled foe takes on
 // a foe beaten by this move leaves with: speed along the blow, speed up, turns (radians a second)
-const FLING = { smash: [27, 6, 22], twister: [8, 11, 24], sky: [1, 19, 9], slap: [1.3, 3.6, 9], punch: [6, 6.5, 11], hook: [2.6, 14, 15], kick: [8, 5, 12], kickLast: [15, 4, 15], sweep: [3.4, 8, 17], slide: [4.5, 10, 16], lunge: [18, 3.6, 15], boot: [7, 6, 12], burst: [13, 8, 17], over: [9.5, 12, 14], fly: [18, 5, 15], flip: [9, 12, 17], bury: [4, 9, 12], whirl: [21, 6, 21], bowl: [0, 6, 13], thrown: [5, 7, 13] };
+const FLING = { smash: [27, 6, 22], twister: [10, 7, 18], sky: [1, 19, 9], slap: [1.3, 3.6, 9], punch: [6, 6.5, 11], hook: [2.6, 14, 15], kick: [8, 5, 12], kickLast: [15, 4, 15], sweep: [3.4, 8, 17], slide: [4.5, 10, 16], lunge: [18, 3.6, 15], boot: [7, 6, 12], burst: [13, 8, 17], over: [9.5, 12, 14], fly: [18, 5, 15], flip: [9, 12, 17], bury: [4, 9, 12], whirl: [21, 6, 21], bowl: [0, 6, 13], thrown: [5, 7, 13] };
 const _d = new THREE.Vector3(), _c = new THREE.Vector3();
 const rigOf = (e) => e.rig;
 const mid = (r) => -(r.inner?.position.y ?? r.spin.children[0]?.position.y ?? 0); // how high the middle of its body is when it stands

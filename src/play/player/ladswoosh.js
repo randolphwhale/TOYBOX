@@ -86,8 +86,8 @@ export class LadSwoosh {
     else if (this.mn === 'flykick') { this.arc(0, -0.05, 1.3 * g * k, R, 0.6, 0.75, 0.75, 0.34 * k, 0.26); this.arc(1, 0.05, -1.3 * g * k, R, 0.6, 0.75, 0.75, 0.34 * k, 0.26); }
     else if (this.mn === 'bigpunch') { this.arc(0, -0.02, 1.9 * g * k, R, 0.6, 0.8, 0.45, 0.62 * k, 0.3); this.arc(1, -0.12, -1.7 * g * k, R, 0.6, 0.8, 0.45, 0.62 * k, 0.3); }
     else if (this.mn === 'skykick') this.hoop(0, -1.1 + 2.7 * smooth(u * 1.5), 2.2 * g * k, R, -0.14, 0.8, 0.6 * k, 0.3);
-    else if (this.mn === 'tornado') { // a funnel: three rings, each wider and slower than the one under it. Slow enough that none of them is seen twice
-      for (const [r, y, q, w, o] of [[0, 0.22, 0.55, 11, 0], [1, 0.8, 0.8, -0, 2.2], [2, 1.42, 1, 8, 4.1]]) this.arc(r, o + (w || 9.5) * this.mt, 4.6 * g * k, R * q, R * q, y + 0.05, y - 0.05, (0.3 + 0.2 * q) * k, 0.24);
+    else if (this.mn === 'tornado') { // one ring at the reach of his fists, wound up a little, and a small one at his feet; slow enough that neither is seen twice
+      this.arc(0, 1.6 + 11 * this.mt, 4.4 * g * k, R, R, 0.92, 0.72, 0.4 * k, 0.2); this.arc(1, 4.4 + 11 * this.mt, 2.6 * g * k, R * 0.6, R * 0.6, 0.24, 0.16, 0.2 * k, 0.2); this.hide(2);
     } else if (this.mn === 'airwhirl') { // two, each drawn once round half of him and then drifting on, as for the spin
       const x = clamp(u * 1.9, 0, 1), go = 2.9 * x * (2 - x), a = go + 1.2 * u, L = Math.min(go + 0.3, 2.85) * k; for (const r of [0, 1]) this.arc(r, a + (r ? -1 : 1) * (Math.PI / 2), L, R, R, 0.88, 0.7, 0.62 * k * smooth(0.45 + u), 0.24);
     } else this.arc(0, -2.0 + 2.9 * smooth(u), 2.7 * g * k, R, R * 0.9, 0.86, 0.6, 0.62 * k, 0.24); // spin punch

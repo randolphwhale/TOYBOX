@@ -41,7 +41,7 @@ export const MOVE_INFO = {
   punch: ['Punch', 'Attack with empty hands. With this off, that button spins instead', 'fight'],
   punchCombo: ['Punch combo', 'Punch, punch, upper hook: the hook knocks foes into the air. Press each time a punch has landed. Hammering the button only gives plain punches', 'fight'],
   bigPunch: ['Charged punch', 'Keep the button down after a punch: Lad winds up his fist. Let go for a punch that sends a foe very far', 'fight'],
-  tornado: ['Tornado', 'Keep both buttons down after a spin punch and let go: Lad whirls through a crowd for a second. You can steer him. He is open to attack while he winds up and just after', 'fight'],
+  tornado: ['Whirl', 'Keep both buttons down and let go: Lad unwinds twice round and knocks back everyone close to him. You can steer him a little. He is open to attack while he winds up and just after', 'fight'],
   bigKick: ['Sky kick', 'Keep the buttons down after a sweep and let go: a kick that sends a foe straight up, with Lad right behind it, ready to kick it again in the air', 'fight'],
   slap: ['Quiet slap', 'A slap while tiptoeing. It makes no noise, so other foes do not notice. Tiptoe up from behind: a foe only sees Lad tiptoe in front of it', 'fight'],
   standKick: ['Combo kick', 'A standing kick right after a punch. It leads into two more endings', 'fight'],

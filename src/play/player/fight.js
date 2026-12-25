@@ -54,21 +54,29 @@ export const FightMixin = {
     if (this.punch || this.strike) { this._punchWait = t.punchBuffer; return true; }
     this._combo = ''; this._startPunch(t, false, 0); return true;
   },
-  // Holding the button. It never makes a tap wait: the blow comes at once, and only when that is over and the button is still down does he
-  // wind up. Any harm, a jump or a roll ends it. True = he is winding up, and the buttons do nothing else.
+  _windUp(kind, at = 0, both = false) {
+    this._endPunch(); this._punchWait = this._spinWait = this._whirlWait = 0; this._spinQueued = false;
+    this.setState('windup'); this._charge = { kind, t: at, k: 0, both }; this._combo = ''; return true;
+  },
+  // Holding the button. One button never makes a tap wait: the blow comes at once, and only when that is over and the button is still down
+  // does he wind up. With both he winds up at once (w: no spin attack before it), and a tap is the spin attack: the bit of winding up he
+  // has done counts as its own, so it lands as soon as ever.
+  // Any harm, a jump or a roll ends it. True = he is winding up, and the buttons do nothing else.
   _chargeTick(dt, input, t) {
     const a = this._heldA, s = this._heldS, C = this._charge; this._heldT = a ? (this._heldT || 0) + dt : 0;
     if (this.state !== 'windup' || !C) {
       this._charge = null; const st = this.state, low = input.crouch?.held || st === 'crouch' || st === 'crouchslide';
       if (this._heldT < 0.15 || this.punch || this.strike || !this.grounded || this._isAir(st) || st === 'tiptoe' || !(PUNCH_GROUND.has(st) || low && LOW_STATES.has(st) && st !== 'roll' && st !== 'dive') || this.controlLock > 0 || this.held || this._forcedLow || this.suit || !this._unarmed() || !this.moveEnabled('punch')) return false;
       const kind = s && this.moveEnabled('tornado') ? 'tornado' : low ? this.moveEnabled('bigKick') && 'skykick' : this.moveEnabled('bigPunch') && 'bigpunch'; if (!kind) return false;
-      this._charge = { kind, t: 0, k: 0 }; this._combo = ''; this.setState('windup'); this._audio('whoosh', { pitch: 0.55, volume: 0.25 }); return true;
+      return this._windUp(kind);
     }
     C.t += dt; if (s && a && C.kind !== 'tornado' && this.moveEnabled('tornado')) { C.kind = 'tornado'; C.t = Math.min(C.t, CHARGE.min); }
     const was = C.k; C.k = Math.max(0, Math.min(1, (C.t - CHARGE.min) / (CHARGE.full - CHARGE.min)));
-    if (C.k >= 1 && was < 1) { this._audio('beat_tick', { pitch: 1.4, volume: 1 }); this._burst('sparkle', _c.set(this.pos.x, this.pos.y + 1.1 * this.scale, this.pos.z), { count: 8, speed: 3, size: 0.3, color: 0xfff3a0 }); }
+    if (C.k >= 1 && was < 1) { this._audio('beat_tick', { pitch: 1.4, volume: 1 }); }
+    if (C.t >= 0.16 && C.t - dt < 0.16) this._audio('whoosh', { pitch: 0.55, volume: 0.25 });
     if (a && (s || C.kind !== 'tornado')) return true;
     this._charge = null; this._recover = 0; this._next = null;
+    if (C.both && C.t < CHARGE.min && !this._forcedLow) { this._startStrike('whirl', t); this.strike.t = Math.min(C.t, this.strike.active[0] * 0.75); return true; }
     if (C.t < CHARGE.min || this._forcedLow) { this.setState(input.crouch?.held || this._forcedLow ? 'crouch' : this.hSpeed > 0.3 ? 'run' : 'idle'); return true; }
     this._startStrike(C.kind, t); const S = this.strike; S.power = CHARGE.least + (1 - CHARGE.least) * C.k;
     if (C.kind === 'tornado') { S.dur *= S.power; S.active = [S.active[0], S.active[1] * S.power]; }
@@ -119,6 +127,7 @@ export const FightMixin = {
     const st = this.state, air = !this.grounded || this._isAir(st);
     if (air ? this._launchFlight || this._airWhirled || !(st === 'airspin' || PUNCH_AIR.has(st)) : !(st === 'spin' || PUNCH_GROUND.has(st))) return false;
     if (air && !this.moveEnabled('airPunch')) return false;
+    if (!air && this._heldA && this._heldS && this.moveEnabled('tornado')) return this._windUp('tornado', st === 'spin' ? 0.05 : 0, true); // which of the two it is shows when he lets go
     this._startStrike(air ? 'airwhirl' : 'whirl', t); return true;
   },
   // Both buttons within a moment of each other: the second press turns the first one's move into the spin punch. True = the presses are used up.
