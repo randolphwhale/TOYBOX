@@ -47,7 +47,7 @@ const w=await makeWorld(l);
 try{
  const [offer]=resolveStock(w.ctx,'heart:8x3');
  assert.equal(offer.price,4);assert.equal(offer.qty,6);
- w.game.addCoins(4);assert.equal(w.game.coins,4);assert.equal(w.game.sparks,12);
+ w.game.addCoins(4);assert.equal(w.game.found,4);assert.equal(w.game.coins,12);
  const i=stubInput();setInput(w,i);
  for(let k=0;k<10;k++)w.update(1/60);
  i.attack.pressed=i.attack.released=true;

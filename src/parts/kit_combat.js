@@ -294,14 +294,14 @@ const gearCaseDef = {
 };
 
 // =====================================================================================================================
-// cb_rank_bench: Upgrade Bench (B2.2) - rank perks (sparks), tier upgrades, trigger slot, mod list
+// cb_rank_bench: Upgrade Bench (B2.2) - rank perks (coins), tier upgrades, trigger slot, mod list
 // =====================================================================================================================
 const RANK_COST = [5, 10, 20], TIER_COST = { tuned: 15, prime: 30, fabled: 60 }, TRIGGER_COST = 20;
-function spend(ctx, n) { const g = ctx.game; if (!g) return true; if (typeof g.spendSparks === 'function') return !!g.spendSparks(n, 'bench'); return true; }
+function spend(ctx, n) { const g = ctx.game; if (!g) return true; if (typeof g.spendCoins === 'function') return !!g.spendCoins(n, 'bench'); return true; }
 function benchPanel(ctx, free) {
   const eq = ctx.equipment;
   openCombatPanel(ctx, {
-    id: 'cb-bench', title: 'Upgrade Bench', sub: free ? 'Free upgrades on this bench (maker setting).' : 'Spend sparks: each rank picks one of two perks; tiers add traits and slots.',
+    id: 'cb-bench', title: 'Upgrade Bench', sub: free ? 'Free upgrades on this bench (maker setting).' : 'Spend coins: each rank picks one of two perks; tiers add traits and slots.',
     build(render) {
       const out = []; const ids = (eq?.list || []).filter((id) => weaponInfo(getWeapon(id))?.combat);
       if (!ids.length) return [el('p', { text: 'Hold or carry a combat weapon to upgrade it.' })];
@@ -311,12 +311,12 @@ function benchPanel(ctx, free) {
         const sec = el('div', { class: 'sec' }, el('div', { class: 'row' }, el('b', { class: 'lbl', text: `${rec.label} - ${FAMILIES[inf.family]?.label} / ${ARCHETYPES[inf.archetype]?.label || ''}` }), el('span', { class: 'chip', text: tier.label }), ...(eq.traitsOf?.(id) || []).map((t) => el('span', { class: 'chip', text: TRAITS[t]?.label || t }))));
         tree.forEach((pair, r) => {
           const locked = r >= tier.ranks;
-          sec.append(el('div', { class: 'row' }, el('span', { class: 'lbl', text: `Rank ${r + 1}${locked ? ' (needs a higher tier)' : ''}` }), ...pair.map((pk, c) => el('button', { class: ranks[r] === c ? 'on' : '', disabled: locked || undefined, title: pk.desc, on: { click: () => { if (ranks[r] === c) return; if (!free && ranks[r] < 0 && !spend(ctx, RANK_COST[r])) { toast(ctx, `Needs ${RANK_COST[r]} sparks`); return; } eq.setRank(id, r, c); sfx(ctx, 'unlock', ctx.player?.pos); render(); } } }, `${pk.label}${ranks[r] < 0 && !free ? ' (' + RANK_COST[r] + ')' : ''}`))));
+          sec.append(el('div', { class: 'row' }, el('span', { class: 'lbl', text: `Rank ${r + 1}${locked ? ' (needs a higher tier)' : ''}` }), ...pair.map((pk, c) => el('button', { class: ranks[r] === c ? 'on' : '', disabled: locked || undefined, title: pk.desc, on: { click: () => { if (ranks[r] === c) return; if (!free && ranks[r] < 0 && !spend(ctx, RANK_COST[r])) { toast(ctx, `Needs ${RANK_COST[r]} coins`); return; } eq.setRank(id, r, c); sfx(ctx, 'unlock', ctx.player?.pos); render(); } } }, `${pk.label}${ranks[r] < 0 && !free ? ' (' + RANK_COST[r] + ')' : ''}`))));
         });
         const next = TIERS[TIERS.indexOf(tier) + 1];
         const row = el('div', { class: 'row' });
-        if (next) row.append(el('button', { on: { click: () => { if (!free && !spend(ctx, TIER_COST[next.id])) { toast(ctx, `Needs ${TIER_COST[next.id]} sparks`); return; } eq.setTier(id, next.id); sfx(ctx, 'powerup', ctx.player?.pos); render(); } } }, `Upgrade to ${next.label}${free ? '' : ' (' + TIER_COST[next.id] + ')'}`));
-        if (!triggerOpen(ctx, id)) row.append(el('button', { on: { click: () => { if (!free && !spend(ctx, TRIGGER_COST)) { toast(ctx, `Needs ${TRIGGER_COST} sparks`); return; } unlockTrigger(ctx, id); render(); } } }, `Open Trigger slot${free ? '' : ' (' + TRIGGER_COST + ')'}`));
+        if (next) row.append(el('button', { on: { click: () => { if (!free && !spend(ctx, TIER_COST[next.id])) { toast(ctx, `Needs ${TIER_COST[next.id]} coins`); return; } eq.setTier(id, next.id); sfx(ctx, 'powerup', ctx.player?.pos); render(); } } }, `Upgrade to ${next.label}${free ? '' : ' (' + TIER_COST[next.id] + ')'}`));
+        if (!triggerOpen(ctx, id)) row.append(el('button', { on: { click: () => { if (!free && !spend(ctx, TRIGGER_COST)) { toast(ctx, `Needs ${TRIGGER_COST} coins`); return; } unlockTrigger(ctx, id); render(); } } }, `Open Trigger slot${free ? '' : ' (' + TRIGGER_COST + ')'}`));
         const sl = slotsOf(ctx, id); row.append(...['core', 'payload', 'trigger'].map((k) => el('span', { class: 'chip', text: `${SLOT_INFO[k].label}: ${sl[k] ? getMod(sl[k])?.label : '-'}` })));
         sec.append(row); out.push(sec);
       }
@@ -337,7 +337,7 @@ class RankBench extends Mech {
 const rankBenchDef = {
   id: 'cb_rank_bench', category: 'gear', label: 'Upgrade Bench', tier: 2, size: [2.2, 1.4, 1.2], scaleMode: 'none', tags: ['tinker', 'upgrade', 'rank', 'tier', 'mods'],
   description: 'Stand close and press Action: pick rank perks, raise tiers and open the Trigger mod slot for the weapons you carry.',
-  props: { free: B('Free upgrades', false, 'No sparks needed (tutorials, sandbox levels)') },
+  props: { free: B('Free upgrades', false, 'No coins needed (tutorials, sandbox levels)') },
   buildMesh: (part, kit) => {
     const g = kit.group(); const top = kit.roundedBox(2.2, 0.16, 1.2, 0.05, 0xb07a48); top.position.y = 0.95; g.add(top);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const leg = kit.box(0.14, 0.95, 0.14, 0x6a4a2a); leg.position.set(sx * 0.95, 0, sz * 0.45); g.add(leg); }
@@ -1176,7 +1176,7 @@ function buildCombatShowcase() {
   const picks = familyPicks(); const tiers = ['stock', 'tuned', 'prime', 'fabled'];
   Object.keys(FAMILIES).forEach((fam, i) => { const id = picks[fam]; if (!id) return; const row = i < 8 ? 0 : 1; const x = -17.5 + (i % 8) * 5; add('cb_gear_case', [x, 1, row ? -2 : 3], { yaw: row ? 0 : 180, props: { weapon: id, tier: tiers[i % 4], respawn: 3 } }); });
   add('cb_rank_bench', [20, 1, 8], { yaw: -90, props: { free: true } });
-  sign([17.5, 1, 9.5], 'Tinker Bench: spend sparks on rank perks (free here), open the Trigger mod slot, raise a weapon tier.', -90);
+  sign([17.5, 1, 9.5], 'Tinker Bench: spend coins on rank perks (free here), open the Trigger mod slot, raise a weapon tier.', -90);
   ['mod_tether_coil', 'mod_orbit_ring', 'mod_marker', 'mod_sugarcoat', 'mod_dazzle', 'mod_on_parry'].forEach((m, i) => add(m, [-20 + i * 1.6, 1.3, 8.5]));
   // 2 spell garden
   add('cb_deck_table', [-6, 1, -18], { yaw: 180 }); sign([-8.5, 1, -16.5], 'Deck Table: build a deck, pick level-3 twists and your opening card. Cast spells with the spell button while aiming.');

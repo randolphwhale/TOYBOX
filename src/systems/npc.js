@@ -295,7 +295,7 @@ function talkEnv(ctx, d) {
       if (c.channel != null) return !!ctx.signals?.get?.(c.channel) === (c.on !== false && c.value !== false);
       if (c.first) return !mem.get('talked:' + d.key);
       if (c.quest != null) { const rpg = ctx.kits?.rpg; const st = (rpg?.quests?.has?.(String(c.quest)) ? rpg.questState(String(c.quest)) : ctx.objectives?.questState?.(c.quest)) || 'none'; const want = String(c.state || 'active'); return want === 'started' ? st !== 'none' : st === want; }
-      if (c.stat != null) { const rpg = ctx.kits?.rpg; const s = String(c.stat).toLowerCase(); let v; if (rpg?.stat && /^(might|aim|spark|grit|zip|luck|level)$/.test(s)) v = rpg.stat(s); else { const g = ctx.game || {}; v = +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; } return (OPS[c.op] || OPS['>='])(v, +(c.value ?? 1) || 0); }
+      if (c.stat != null) { const rpg = ctx.kits?.rpg; const s = String(c.stat).toLowerCase(); let v; if (rpg?.stat && /^(might|aim|spark|grit|zip|luck|level)$/.test(s)) v = rpg.stat(s); else if (/^sparks?$/.test(s)) v = +ctx.game?.coins || 0; else { const g = ctx.game || {}; v = +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; } return (OPS[c.op] || OPS['>='])(v, +(c.value ?? 1) || 0); }
       if (c.level != null) { const v = ctx.kits?.rpg?.level ?? 1; return (OPS[c.op] || OPS['>='])(v, +c.level || 1); }
       return true;
     },

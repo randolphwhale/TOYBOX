@@ -560,7 +560,7 @@ class TaxCollector extends RealmFoe {
   }
   steal(ctx) {
     const g = ctx.game; const n = Math.min(5, g?.coins ?? 0); this.cd = 2;
-    if (n > 0) { g.coins -= n; this.loot += n; try { g._emit?.('coin', { coins: g.coins, n: -n }); } catch (e) {} g.toast?.(`The Tax Collector took ${n} coins! Catch him!`); this.sfx('coin', { pitch: 0.6 }); }
+    if (n > 0) { g.found = Math.max(0, g.found - n); g.addCoins(-n); this.loot += n; /* he drops them again: found twice is found once */ g.toast?.(`The Tax Collector took ${n} coins! Catch him!`); this.sfx('coin', { pitch: 0.6 }); }
     else this.hurtPlayer(1);
     this.setState('flee'); this.showAlert();
   }

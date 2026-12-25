@@ -20,7 +20,7 @@ function awning(g, x, y, w, color) {
 export function goods(g, o, paint) { // o.color: the shop's own colour; o.bob: how far the chosen thing floats; o.drift: how far the pattern has wandered
   const { w, h } = goodsSize(o), color = o.color || C.red, dark = tone(color, -0.3); sheet(g, 11, 13, w - 23, h - 26, 0.006, { back: color, motif: 'gems', drift: o.drift }); awning(g, 4, 4, w - 9, color);
   ribbon(g, 16, 5, o.title, { color: dark, dark: tone(dark, -0.3) });
-  if (o.purse) { const pw = Math.ceil(textWidth(o.purse, { size: 1.1 })) + 32, x = w - 18 - pw; under(g, rr(x, 6, pw, 21, 10)); face(g, C.cream, rr(x, 6, pw, 21, 10), 'paper'); g.save(); g.translate(x + 13, 16); g.scale(0.62, 0.62); counterIcon(g, 'spark', 0, 0); g.restore(); drawText(g, o.purse, x + pw - 9, 9, { size: 1.1, color: C.ink, align: 'right' }); }
+  if (o.purse) { const pw = Math.ceil(textWidth(o.purse, { size: 1.1 })) + 32, x = w - 18 - pw; under(g, rr(x, 6, pw, 21, 10)); face(g, C.cream, rr(x, 6, pw, 21, 10), 'paper'); g.save(); g.translate(x + 13, 16); g.scale(0.62, 0.62); counterIcon(g, 'coin', 0, 0); g.restore(); drawText(g, o.purse, x + pw - 9, 9, { size: 1.1, color: C.ink, align: 'right' }); }
   o.items.forEach((it, i) => {
     const s = spot(o, i), on = i === o.sel, x = s.x + s.w / 2 + (it.shake || 0), up = (on ? 2 + (o.bob || 0) : 0) + (it.hop || 0), y = s.y + 34;
     if (it.out) { badge(g, x, y, 28, '#f3dfb6', { empty: true }); return; }
@@ -29,7 +29,7 @@ export function goods(g, o, paint) { // o.color: the shop's own colour; o.bob: h
     if (it.left) { const lw = textWidth(it.left) + 10; fill(g, C.redDark, rr(x + 36 - lw, s.y + 1, lw, 19, 9)); face(g, C.red, rr(x + 36 - lw, s.y + 1, lw, 17, 8)); drawText(g, it.left, x + 36 - lw / 2, s.y + 3, { color: C.cream, align: 'center' }); }
     const pw = textWidth(it.price, { size: 1.15 }), tw = pw + 36; turned(g, x, s.y + 74, i % 2 ? 0.03 : -0.03, () => { // the tag: a slip with a hole, hung a little crooked
       const p = (d) => poly([-tw / 2 + 5, -11], [tw / 2, -11], [tw / 2, 10 + d], [-tw / 2 + 5, 10 + d], [-tw / 2 - 1, d / 2]); under(g, p(2)); fill(g, C.creamDark, p(2)); face(g, '#ffffff', p(0), 'paper');
-      g.save(); g.translate(-tw / 2 + 15, 0); g.scale(0.62, 0.62); counterIcon(g, 'spark', 0, 0); g.restore(); drawText(g, it.price, tw / 2 - 7, -8, { size: 1.15, weight: 3.3, color: it.poor ? C.red : C.ink, align: 'right' });
+      g.save(); g.translate(-tw / 2 + 15, 0); g.scale(0.62, 0.62); counterIcon(g, 'coin', 0, 0); g.restore(); drawText(g, it.price, tw / 2 - 7, -8, { size: 1.15, weight: 3.3, color: it.poor ? C.red : C.ink, align: 'right' });
     });
   });
   const y = TOP + HIGH + 5, room = w - 44; if (o.hot) { drawText(g, fitText(o.hot, room, { size: 1.1 }), w / 2, y + 7, { size: 1.1, color: C.redDark, align: 'center' }); return; }

@@ -1,16 +1,20 @@
 // Stream A. Per-play-session game state (ctx.game). Events (ctx.events) emitted with one payload object:
-//   'coin' {coins, added}  'key' {keys}  'star' {stars}  'checkpoint' {pos, yaw}  'win' {time, coins, stars, score}  'toast' (text: string)
+//   'coin' (below)  'key' {keys}  'star' {stars}  'checkpoint' {pos, yaw}  'win' {time, coins (found), stars, score}  'toast' (text: string)
 // S2 (PLAN2 3f): ctx.game.score = { add(team:'player'|'rival', n=1, tag), get(team), set(team,n), reset() } emits 'score'
 //   {team, n, tag, player, rival}. Win gate: when settings.objectives is non-empty, win() (e.g. the goal star) reports
 //   'reach_goal' and only wins once ctx.objectives.allDone; win({force:true}) always wins (objectives call it when done).
 //   W4K: setWinGate(fn(opts) -> undefined | bool) -> unset(); consulted first by win() (cleared by reset()).
 //   Mana passthrough: game.mana / game.maxMana read ctx.spells.
-// 100 coins => +1 heart (if already full: maxHearts +1, up to 6) and the 'oneup' sound.
-// W3-22 Sparks: the per-level wallet every coin feeds (addCoins(n) also adds n sparks; quests / addSparks add more).
-//   game.sparks, addSparks(n, why?), spendSparks(n) -> bool (false = can't afford), canAfford(n). Emits 'sparks'
-//   {sparks, added, why}. Coins never go down when you spend (they still count for collect goals and the 100-coin heart).
+// Coins are the only money (w, 25 December 2026). Two numbers:
+//   game.coins  what Lad has: the counter on screen, and what shops take
+//   game.found  every coin picked up in this level. Spending never lowers it, so the coin bonus and the level's result go by it
+// addCoins(n) = n coins picked up (goals and the bonus count them; n < 0 takes coins away). earnCoins(n, why) = he is paid: a quest, loot,
+// something sold; no goal or bonus counts that. spendCoins(n) -> bool (false = can't afford), canAfford(n).
+// Events: 'coin' {coins, found, added} for coins picked up or taken, 'purse' {coins, added, why} for every change of the counter.
+// The coin bonus (settings.coinBonus, core/coinBonus.js): every 100 found => +1 heart unless the maker chose otherwise.
 // checkpoint is {pos: Vector3, yaw} or null (PlayerController falls back to its spawn point).
 import * as THREE from 'three';
+import { coinBonus } from '../core/coinBonus.js';
 
 const toV = (p) => (p && p.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(+p[0] || 0, +p[1] || 0, +p[2] || 0) : new THREE.Vector3());
 
@@ -20,11 +24,11 @@ export class GameState {
   }
   reset() {
     try { this.host?.sim?.reset?.(); } catch (e) {}
-    this.coins = 0; this.keys = 0; this.stars = 0; this.sparks = 0;
+    this.coins = 0; this.keys = 0; this.stars = 0; this.found = 0;
     this.recovery=0;this.wound=0;
     this.baseHearts = 3; this._heartDebt = 0; this.hearts = 3; this.time = 0;
     this.finished = false; this.checkpoint = null; this._cpPrev = []; this.deaths = 0;
-    this._coinMilestone = 0;
+    this._bonuses = 0;
     const sc = { player: 0, rival: 0 }, self = this;
     this.score = {
       add(team = 'player', n = 1, tag) {
@@ -62,32 +66,38 @@ export class GameState {
   get ctx() { return this.host?.ctx; }
   _emit(name, payload) { try { this.ctx?.events?.emit(name, payload); } catch (e) { console.error(e); } }
   _sound(name, opts) { try { this.ctx?.audio?.play(name, opts || {}); } catch (e) {} }
+  _purse(n, why) { const was = this.coins; this.coins = Math.max(0, was + n); if (this.coins !== was) this._emit('purse', { coins: this.coins, added: this.coins - was, why }); }
   addCoins(n = 1) {
     n = Number.isFinite(+n) ? +n : 1;
-    this.coins = Math.max(0, this.coins + n);
-    this._emit('coin', { coins: this.coins, added: n });
-    if (n > 0) this.addSparks(n*(this.host?.level?.ext?.balance?.sparks??1), 'coin');
-    while (this.coins >= (this._coinMilestone + 1) * 100) {
-      this._coinMilestone++;
-      if(this.recovery){this.heal();continue}
-      if (this.hearts >= this.maxHearts) this.addHeart();
-      this.hearts = Math.min(this.maxHearts, this.hearts + 1);
-      this._sound('oneup');
-      this.toast(`${this._coinMilestone * 100} coins! +1 heart`);
-    }
+    if (n > 0) this.found += n;
+    this._purse(n > 0 ? Math.round(n * Math.max(1, this.host?.level?.ext?.balance?.sparks ?? 1)) : n, n > 0 ? 'coin' : 'lost');
+    this._emit('coin', { coins: this.coins, found: this.found, added: n });
+    const B = coinBonus(this.ctx?.settings);
+    while (this.found >= (this._bonuses + 1) * B.every) { this._bonuses++; this._giveBonus(B); }
     return this.coins;
   }
-  addSparks(n = 1, why = null) {
-    n = Number.isFinite(+n) ? Math.round(+n) : 1;
-    this.sparks = Math.max(0, this.sparks + n);
-    this._emit('sparks', { sparks: this.sparks, added: n, why });
-    return this.sparks;
+  // coins picked up in an earlier visit: their bonuses were given then
+  countFound(n) { this.found = Math.max(0, +n || 0); this._bonuses = Math.floor(this.found / coinBonus(this.ctx?.settings).every); }
+  _giveBonus(B) {
+    if (B.give === 'none') return;
+    const said = `${this._bonuses * B.every} coins!`, rules = this.ctx?.rules;
+    if (B.give === 'heart') {
+      if (this.recovery) { this.heal(); return; }
+      if (this.hearts >= this.maxHearts) this.addHeart();
+      this.hearts = Math.min(this.maxHearts, this.hearts + 1);
+      this.toast(said + ' +1 heart');
+    } else if (B.give === 'channel') { this.toast(said); rules?.run?.({ do: 'pulse', channel: B.channel }); } else {
+      this.toast(said); rules?.run?.({ do: 'give', value: B.give, n: 1 });
+      return; // the rule brings its own sound and words
+    }
+    this._sound('oneup');
   }
-  canAfford(n) { return this.sparks >= Math.max(0, +n || 0); }
-  spendSparks(n) {
+  earnCoins(n = 1, why = null) { this._purse(Math.max(0, Number.isFinite(+n) ? Math.round(+n) : 1), why); return this.coins; }
+  canAfford(n) { return this.coins >= Math.max(0, +n || 0); }
+  spendCoins(n) {
     n = Math.max(0, Math.round(+n || 0));
-    if (this.sparks < n) return false;
-    this.sparks -= n; this._emit('sparks', { sparks: this.sparks, added: -n, why: 'spend' });
+    if (this.coins < n) return false;
+    this._purse(-n, 'spend');
     return true;
   }
   addKey() { this.keys++; this._emit('key', { keys: this.keys }); return this.keys; }
@@ -183,7 +193,7 @@ export class GameState {
     if (this.host) this.host.finished = true;
     this._sound('win');
     try { const p = this.ctx?.player?.pos; if (p) this.ctx.particles.burst('confetti', p.clone().setY(p.y + 1.5), { count: 60 }); } catch (e) {}
-    this._emit('win', { time: this.time, coins: this.coins, stars: this.stars, score: this.score.get('player'), rival: this.score.get('rival') });
+    this._emit('win', { time: this.time, coins: this.found, stars: this.stars, score: this.score.get('player'), rival: this.score.get('rival') });
     return true;
   }
   toast(text) { this._emit('toast', String(text ?? '')); }
