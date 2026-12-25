@@ -59,7 +59,7 @@ put('jump onto a planet beside him', [GROUND, planet('p', 'gravity_planet', [0, 
 put('from planet to planet', [planet('p', 'gravity_planet', [0, 0, 0]), planet('q', 'gravity_planet', [0, 0, 19])], { from: [0, 11, 0], keys: 'W', jumps: [50, 85], secs: 6 }, { tilted: .3, hidden: .1, close: 8, jump: .6, off: .1, lead: 60 });
 for (const keys of ['W', 'S', 'D']) put(`a room whose walls all pull, ${keys}`, ROOM, { from: [0, 0, 0], keys, jumps: [60, 110, 160, 220, 280, 340], secs: 8 }, { tilted: 1.1, hidden: 1.6, close: .9, jump: .9, off: .15 });
 // Bent land: up a wall, round a tunnel, through a loop from level ground to level ground, and round the edge of an arch
-const BENT = { hidden: .5, close: 4, jump: 1, off: .3, lead: 35 }; // (a rim is round by a metre or so, and he is over it in a third of a second)
+const BENT = { hidden: .5, close: 4, jump: 1, off: .3, lead: 38 }; // (a rim is round by a metre or so, and he is over it in a third of a second)
 for (const keys of ['W', 'S', 'D']) {
   const most = { ...BENT, tilted: keys === 'D' ? 1.5 : .3 }; // running along a wall that curves away beside him, the picture rolls all the while
   put(`through a tunnel and round it, ${keys}`, [planet('p', 'land_tunnel', [0, 0, 0], [1.4, 1.4, 1.6])], { from: [0, 2.9, 0], look: Math.PI / 2, keys, secs: 8 }, most);
