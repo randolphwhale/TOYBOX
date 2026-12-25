@@ -26,18 +26,13 @@ export const bareNeck = (P, skin) => put(P, K.loft([[0.33, 0.1, 0.1], [0.46, 0.0
 // The body, and what is always on it under all clothes: plain black shorts for both, and a plain black sports top without straps for Lass. Garments go over it. Not
 // in any menu.
 const UNDER = '#2b2b36';
-// Briefs over a loft of the hips (rows bottom to top, as for K.loft): one thin layer, its waistband dipping a little in front and behind, and leg
-// openings cut high over the hips that sweep down in a smooth curve to a narrow middle in front and behind, and close under her. Returns the
-// shape for the layer only. side: how high the openings come at the sides, as a share of the way from the bottom of the hips (-cap) up to the
-// waistband; top: the waistband (1: the top of the hips); dip: how far it dips in front, as a share of the band at the sides; gus: how wide the middle is; off: out from the skin
-export function briefs(rows, { seg = 48, rings = 9, side = 0.74, off = 1.03, cap = 0.3, top = 1, dip = 0.4, gus = 0.05, lap = 0.45 } = {}) {
+// Briefs over a loft of the hips (rows bottom to top, as for K.loft): a thin layer cut high over each hip and coming down to the middle in
+// front and behind, under her as well, so her thighs come out of two curved openings. Returns the shape for the layer only.
+export function briefs(rows, { seg = 36, rings = 9, side = 0.66, off = 1.03, cap = 0.3, top = 1 } = {}) {
   const n = rows.length - 1, at = (t) => { const x = Math.max(0, Math.min(1, t)) * n, i = Math.min(n - 1, Math.floor(x)), u = x - i, r = (q) => rows[Math.max(0, Math.min(n, q))]; return [0, 1, 2].map((k) => K.cr(r(i - 1)[k], r(i)[k], r(i + 1)[k], r(i + 2)[k], u)); };
-  const Y = (t) => t < 0 ? at(0)[0] + 0.014 * t / cap : at(t)[0], T = (y) => { let a = -cap, b = 1; for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (Y(m) < y) a = m; else b = m; } return (a + b) / 2; }; // height on the hips, and back
-  const yTop = Y(top), yLow = Y(-cap), ySide = yLow + (yTop - yLow) * side;
   return K.skinGrid(seg, rings, (u, v) => {
-    const a = u * Math.PI * 2, c = Math.cos(a) ** 2, g = Math.max(0, (1 - c - gus) / (1 - gus)), s = g * g * (3 - 2 * g) * 0.35 + g ** 0.8 * 0.65, hi = yTop - dip * (yTop - ySide) * c, lo = yLow + (ySide - yLow) * s; // s: 0 across a narrow middle in front and behind (gus), 1 at the sides, rounded there
-    const t = T(hi + (lo - hi) * v), [y, rx, rz] = at(t), k = (t < 0 ? 1 + t / cap : 1) * off * (1 + 0.07 * Math.min(1, 1 - t) + lap * (1 - s) * Math.max(0, Math.min(1, (0.4 - t) / 0.4)) * Math.max(0, Math.min(1, (t + cap) / (cap * 0.6)))); // lap: down between the thighs it stands a little out, over them
-    return K.V3(-Math.sin(a) * rx * k, y + (t < 0 ? 0.014 * t / cap : 0), -Math.cos(a) * rz * k);
+    const a = u * Math.PI * 2, c = Math.abs(Math.cos(a)), end = side + (-cap - side) * c ** 1.25, t = top - (top - end) * v; // from the waistband down to the edge of the opening
+    const [y, rx, rz] = at(t), k = (t < 0 ? 1 + t / cap : 1) * off * (1 + 0.07 * Math.min(1, 1 - t)); return K.V3(-Math.sin(a) * rx * k, y + (t < 0 ? 0.014 * t / cap : 0), -Math.cos(a) * rz * k);
   }, { capA: false, capB: false });
 }
 export const BASE = {
@@ -47,16 +42,16 @@ export const BASE = {
     const at = (v) => { const x = v * 4, i = Math.min(3, Math.floor(x)), t = x - i, r = (q) => S[Math.max(0, Math.min(4, q))]; return [0, 1, 2].map((k) => K.cr(r(i - 1)[k], r(i)[k], r(i + 1)[k], r(i + 2)[k], t)); };
     const prof = Array.from({ length: 201 }, (_, n) => at(n / 200)), body = (y) => { let n = 1; while (n < 200 && prof[n][0] < y) n++; const [p, q] = [prof[n - 1], prof[n]], t = (y - p[0]) / (q[0] - p[0]); return [p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; };
     const N = 9, rows = [[0, -0.01], ...Array.from({ length: N }, (_, n) => [n / (N - 1), 0.011 + 0.003 * Math.sin(n / (N - 1) * Math.PI)]), [1, -0.01]];
-    put(P, K.skinGrid(64, rows.length - 1, (u, v) => { // u = 0 is the middle of her back
+    put(P, K.skinGrid(44, rows.length - 1, (u, v) => { // u = 0 is the middle of her back
       const a = u * Math.PI * 2, c = -Math.cos(a), f = Math.min(1, Math.max(0, (0.5 + c / 2 - 0.2) / 0.74)), k = f * f * (3 - 2 * f), [t, off] = rows[Math.round(v * (rows.length - 1))];
-      const fr = Math.abs(Math.atan2(Math.sin(a), c)), q = Math.min(1, Math.max(0, (fr - 0.4) / 1.95)), lo = 0.158, hi = lo + 0.034 + 0.1 * (1 - q * q * (3 - 2 * q)) - 0.045 * Math.max(0, 1 - fr / 0.4) ** 1.7, y = lo + (hi - lo) * t, [rx, rz] = body(y); // in front its top edge is two rounded curves over her bust, meeting in a dip in the middle (fr: the angle from the middle in front), and it falls evenly along her sides to the strap across her back
+      const lo = 0.158, hi = lo + 0.034 + (0.1 - 0.016 * Math.max(0, c) ** 16) * k, y = lo + (hi - lo) * t, [rx, rz] = body(y); // the front's top edge dips a little between the two sides of her bust
       return V3(-Math.sin(a) * (rx * B * b + off), y, c * (rz * B * b + off));
     }, { capA: false, capB: false }), UNDER, P.J.spine);
   },
   briefs(P, skin, b = 1) { // hers: hips, thighs, and black briefs over them (briefs above)
     const L = P.D.hip - P.D.ankle, hips = wide([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], b);
     put(P, K.loft(hips, { seg: 16, rings: 6 }), skin, P.J.hips); put(P, briefs(hips), UNDER, P.J.hips);
-    P.each((k) => put(P, K.loft([[-L - 0.02, 0.07, 0.07], [-L * 0.5, 0.076, 0.078], [-L * 0.2, 0.072, 0.073], [0.03, 0.036, 0.036]], { seg: 16, rings: 5 }), skin, P.J['leg' + k], { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }));
+    P.each((k) => put(P, K.loft([[-L - 0.02, 0.07, 0.07], [-L * 0.5, 0.076, 0.078], [-L * 0.2, 0.072, 0.073], [0.03, 0.036, 0.036]], { seg: 8, rings: 5 }), skin, P.J['leg' + k], { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }));
   },
   shorts(P, skin, b = 1, legs = 0.56) { // legs: how far down the thigh they come
     const L = P.D.hip - P.D.ankle; put(P, K.loft(wide([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], b), { seg: 12, rings: 3 }), UNDER, P.J.hips);
