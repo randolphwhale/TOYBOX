@@ -7,6 +7,7 @@ import { Entity } from '../play/Entity.js';
 import { bounceOn, poundNow } from '../play/bouncy.js';
 import { springMesh, springSize, SPRING_PALETTE, lockedDoorMesh, doorSize, DOOR_PALETTE } from '../gfx/remade.js';
 import { pose as springPose } from '../successor/models/world/spring.js';
+import { FAN_PALETTE, SPIN, SPIN_LIFT, driveWind, ownWind, updraftFanMesh, CRUMBLE_PALETTE, crumbleBlockMesh, crumblePose } from '../gfx/contraptionModels.js';
 import { leaves, swing, rattle, OPEN } from '../successor/models/world/locked_door.js';
 import {
   Mech, strokeStep, V3, num, bool, str, vec3, chan, toWorld, dirWorld, getPlayer, hurtPlayer, sfx, burst, shake, toast,
@@ -767,6 +768,31 @@ class CrumbleEnt extends Mech {
     }
   }
 }
+// the remade one: a cracked slab whose own pieces lean, fall and climb back (src/successor/models/pieces/crumble_block.js). Same times, same solid
+const T_FALL = 1.8, NEAR = 60 * 60;
+class CrumbleBlock extends CrumbleEnt {
+  constructor(part, ctx) { super(part, ctx); this.slab = this.object3D.getObjectByName('slab'); this.whole = this.slab?.getObjectByName('whole'); this.at = [0, 0]; }
+  step(dt) {
+    const g = this.slab, m = crumblePose; if (!g) return;
+    if (this.state === 'idle') {
+      if (this.standing({ hx: 1, hz: 1, top: 0.5 })) { this.state = 'shake'; this.timer = 0; this.sfx('break', { pitch: 1.6, volume: 0.4 }); }
+      else { const p = this.player?.pos; if (!this.whole.visible || (p && p.distanceToSquared(this.pos) < NEAR)) m.poseIdle(g, this.t); return; }
+    }
+    this.timer += dt; const sx = this.scale.x, sz = this.scale.z;
+    if (this.state === 'shake') {
+      const l = this.playerLocal(); if (l) this.at = [clamp(l.x, -1, 1) * sx, clamp(l.z, -1, 1) * sz]; // the pieces under him go first
+      m.poseShake(g, Math.min(1, this.timer / this.delay), this.t);
+      if (Math.random() < dt * 12) this.burst('dust', this.world((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2), { count: 2 });
+      if (this.timer >= this.delay) { this.state = 'fall'; this.timer = 0; this.setColEnabled(0, false); this.sfx('break'); this.burst('dust', this.world(0, 0.3, 0), { count: 8 }); }
+    } else if (this.state === 'fall') {
+      if (this.timer < T_FALL) m.poseFall(g, this.timer, this.at); else m.poseGone(g);
+      if (this.timer >= this.respawn) { this.state = 'grow'; this.timer = 0; }
+    } else {
+      m.poseRegrow(g, Math.min(1, this.timer / m.times.regrow));
+      if (this.timer >= m.times.regrow) { this.state = 'idle'; this.setColEnabled(0, true); this.burst('dust', this.world(0, 0.1, 0), { count: 5 }); }
+    }
+  }
+}
 const crumble = {
   id: 'crumble_platform', category: 'contraptions', label: 'Crumble Block', description: 'Shakes then falls when stood on, regrows later',
   size: [2, 0.5, 2], scaleMode: 'xz',
@@ -774,6 +800,8 @@ const crumble = {
   buildMesh: crumbleMesh, colliders: () => [box(2, 0.5, 2)],
   create: (part, ctx) => new CrumbleEnt(part, ctx),
 };
+const crumbleBlock = { ...crumble, id: 'crumble_block', description: 'Cracked stone: it shakes and falls apart when stood on, and grows back later. A larger one has more pieces',
+  palette: CRUMBLE_PALETTE, hideWash: true, buildMesh: crumbleBlockMesh, create: (part, ctx) => new CrumbleBlock(part, ctx) };
 
 // =====================================================================================
 // Fan (wind column)
@@ -791,8 +819,10 @@ function fanMesh(part, kit) {
 }
 class FanEnt extends Mech {
   constructor(part, ctx) {
-    super(part, ctx); this.height = num(part, 'height', 8); this.strength = num(part, 'strength', 12); this.r = 1.3; this.spin = 0; this._up = new THREE.Vector3();
-    const kit = ctx.kit; this.streaks = []; const m = kit.mat(0xffffff, { transparent: true, opacity: 0.45 });
+    super(part, ctx); this.height = num(part, 'height', 8); this.strength = num(part, 'strength', 12); this.r = 1.3; this.spin = 0; this._up = new THREE.Vector3(); this.streaksFor(ctx.kit);
+  }
+  streaksFor(kit) {
+    this.streaks = []; const m = kit.mat(0xffffff, { transparent: true, opacity: 0.45 });
     this.sg = new THREE.BoxGeometry(0.05, 1.2, 0.05);
     for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(this.sg, m); const a = Math.random() * Math.PI * 2, r = Math.random() * 1.1; s.position.set(Math.sin(a) * r, 0.6 + Math.random() * this.height, Math.cos(a) * r); s.userData.v = 0.7 + Math.random() * 0.6; this.object3D.add(s); this.streaks.push(s); }
   }
@@ -804,11 +834,25 @@ class FanEnt extends Mech {
       if (p.addExternalVelocity) { if (target > 0.05) p.addExternalVelocity(this._up.set(0, target, 0)); } else if (p.vel && p.vel.y < target) p.vel.y += Math.min(target - p.vel.y, 70 * dt);
       if (Math.random() < dt * 3) this.sfx('whoosh', { volume: 0.25, pitch: 0.8 + Math.random() * 0.3 });
     }
-    this.spin = damp(this.spin, inCol ? 30 : 18, 0.3, dt);
+    this.show(dt, inCol);
+  }
+  show(dt, lifting) {
+    this.spin = damp(this.spin, lifting ? 30 : 18, 0.3, dt);
     if (this.refs.blades) this.refs.blades.rotation.y += this.spin * dt;
     for (const s of this.streaks) { s.position.y += this.strength * s.userData.v * dt; if (s.position.y > this.height) s.position.y = 0.6; s.scale.y = 0.6 + (1 - s.position.y / this.height) * 0.8; }
   }
   dispose() { this.sg?.dispose(); }
+}
+// the remade one: the same lift, with its own blades and strokes of air (src/successor/models/pieces/updraft_fan.js)
+class UpdraftFan extends FanEnt {
+  constructor(part, ctx) { super(part, ctx); this.freeWind = ownWind(this.object3D); this.air = Math.random() * 9; }
+  show(dt, lifting) {
+    this.spin = damp(this.spin, lifting ? SPIN_LIFT : SPIN, 0.3, dt); this.air += dt * this.strength / 12;
+    const p = this.ctx.player?.pos; if (p && p.distanceToSquared(this.pos) > 80 * 80) return;
+    this.refs.blades.rotation.y = (this.refs.blades.rotation.y + this.spin * dt) % (Math.PI * 2); driveWind(this.object3D, this.air);
+  }
+  streaksFor() {}
+  dispose() { this.freeWind(); }
 }
 const fan = {
   id: 'fan', category: 'contraptions', label: 'Updraft Fan', description: 'Blows a column of wind that lifts you up',
@@ -818,6 +862,8 @@ const fan = {
   create: (part, ctx) => new FanEnt(part, ctx),
   editorGizmo: (part, kit) => { const h = num(part, 'height', 8); const g = kit.group(); for (const y of [0.7, h / 2, h]) g.add(arc([0, y, 0], 1.3, 0, Math.PI * 2, 'xz', 0xbff6ff, 32)); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; g.add(dashed(V3(Math.sin(a) * 1.3, 0.7, Math.cos(a) * 1.3), V3(Math.sin(a) * 1.3, h, Math.cos(a) * 1.3), 0xbff6ff)); } g.add(arrowHead(kit, V3(0, h, 0), V3(0, 1, 0), 0xbff6ff, 0.6)); return unscaled(g); },
 };
+const updraftFan = { ...fan, id: 'updraft_fan', description: 'Blows a column of air that lifts Lad up. The pale strokes show how high it reaches', size: [2.6, 0.6, 2.6],
+  palette: FAN_PALETTE, buildMesh: updraftFanMesh, colliders: () => [cyl(1.29, 0.6)], create: (part, ctx) => new UpdraftFan(part, ctx) };
 
 // =====================================================================================
 // Teleporter pads + warp tubes (pair by channel)
@@ -1126,6 +1172,6 @@ const zipline = {
 
 export default [
   movingPlatform, elevator, signalPlatform, rotatingPlatform, ferrisWheel, tiltPlatform, seesaw, spring, oldSpring, trampoline, conveyor, cannon,
-  switchDef, door, lockedDoor, oldLockedDoor, bridge, crumble, fan, teleporter, warpTube, timedBlocks, bumper, zipline, carriage,
+  switchDef, door, lockedDoor, oldLockedDoor, bridge, crumble, crumbleBlock, fan, updraftFan, teleporter, warpTube, timedBlocks, bumper, zipline, carriage,
   ...moreParts,
 ];

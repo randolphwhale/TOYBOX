@@ -21,6 +21,7 @@ import { clamp, damp, approach, wrapAngle } from '../../core/math.js';
 import { getClass } from './registry.js';
 import { neutralInput, rotOffset, steerTo, localVel } from './common.js';
 import { getAim } from '../aim.js';
+import { isFan } from '../updraft.js';
 import { getProjectile } from '../api.js';
 import { vehicleHud } from './hud.js';
 
@@ -481,7 +482,7 @@ function makeEnv(v) {
     lift(pos) { // thermals / fans / updraft volumes: upward m/s at pos
       let up = 0;
       if (ctx._vhLifts) for (const e of ctx._vhLifts) { if (e.alive === false || e._removed) { ctx._vhLifts.delete(e); continue; } up = Math.max(up, e.liftAt(pos) || 0); }
-      for (const e of env.near(14, (e) => (e.liftAt && !ctx._vhLifts?.has(e)) || e.part?.type === 'fan')) {
+      for (const e of env.near(14, (e) => (e.liftAt && !ctx._vhLifts?.has(e)) || isFan(e))) {
         if (e.liftAt) { up = Math.max(up, e.liftAt(pos) || 0); continue; }
         const dy = pos.y - e.pos.y, H = e.height ?? 8; if (dy > -0.5 && dy < H + 4 && Math.hypot(pos.x - e.pos.x, pos.z - e.pos.z) < (e.r ?? 1.3) + 0.8) up = Math.max(up, (e.strength ?? 12) * 0.8 * clamp(1 - dy / (H + 4), 0.25, 1));
       }

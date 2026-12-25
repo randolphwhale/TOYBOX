@@ -7,6 +7,7 @@ import { colorOf, scaleOf, P, burst, sound, toWorld } from '../gfx/partkit.js';
 import { COLORS } from '../core/constants.js';
 import { sweepGeo } from '../gfx/curvekit.js';
 import { signFace, signProps, readInfo } from '../gfx/signText.js';
+import { woodenSignpost } from './signposts.js';
 
 const lift = (geo, h) => { geo.translate(0, h / 2, 0); return geo; };
 const darker = (c, f = 0.86) => new THREE.Color(c).multiplyScalar(f).getHex();
@@ -310,6 +311,7 @@ const themes = [
     },
     colliders: () => [cyl(0.2, 3.3)],
     create: (part, ctx) => new LampEntity(part, ctx) },
+  woodenSignpost,
   { id: 'signpost', goesOn: ['floor', 'wall'], category: 'land', inside: { when: ['hit'] }, label: 'Signpost', description: 'Wooden sign with your own text', size: [1.6, 2, 0.3], scaleMode: 'uniform',
     props: { text: { type: 'text', label: 'Text', default: 'This way!', tip: 'Any length: long text ends in … on the board and is read in full with the interact key. | starts a new line (a new page when read). {cast} / {action} show the player\'s current key' }, arrow: { type: 'bool', label: 'Arrow shape', default: false }, ...signProps() },
     buildMesh: (part, kit) => {

@@ -5,7 +5,7 @@
 // named 'anim*' (moving bits) and 'glow*' (lamp light: verbs switch them) stay separate. Everything is built from rounded
 // solids with real thickness and detail at 1x, so pieces read as finished at any size (no textures that stretch).
 import { collection } from './collections.js';
-import { lecternMesh } from './remade.js';
+import { lecternMesh, remadeFurniture, bookcaseMesh, BOOKCASE_ROWS } from './remade.js';
 import { shelfBooks, manyBooks } from './books.js';
 import { booksOf, hasContent } from '../../../systems/books.js';
 import * as THREE from 'three';
@@ -471,6 +471,12 @@ export const NOUN_LOOK = {
 // furniture remade for the successor: record id -> (variant, props) => model
 const REMADE = { base_lectern: lecternMesh };
 export function buildFurniture(k, f, variant = 0, o = {}) {
+  if (f.remade) {
+    const part = { props: { ...o.props, variant } }, own = f.remade === 'bookcase' && part.props.readable === true ? booksOf(part).filter(hasContent) : [];
+    const g = f.remade === 'bookcase' ? bookcaseMesh(part, own.length > 0) : remadeFurniture(f.remade, part);
+    if (own.length) { const C = ctxFor(k, styleFor('base', 0), f.size), { main, more, w, ...at } = BOOKCASE_ROWS; shelfBooks(C, own, { ...at, w, rows: [...main, ...(manyBooks(own, w) ? more : [])] }); mergeByMaterial(C.g); g.add(C.g); }
+    g.userData.furn = f.id; return g;
+  }
   if (REMADE[f.id]) { const g = REMADE[f.id](variant, o.props || {}); g.userData.furn = f.id; return g; }
   const S = styleFor(f.style || f.set, variant);
   const C = ctxFor(k, S, f.size);

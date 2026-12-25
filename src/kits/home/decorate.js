@@ -12,7 +12,7 @@
 //   picks up, tab keys turn, page keys pick from Storage, alt1 undo, alt2 picks up / puts away, back leaves. Mouse: point,
 //   left-click place / pick up, right-click pick up / put away, wheel turns.
 import * as THREE from 'three';
-import { FURNITURE, furn } from '../../parts/kit_home.js';
+import { furnitureFor, furnHere, furn } from '../../parts/kit_home.js';
 import { buildFurniture } from './models/furniture.js';
 import { liftPage } from '../../successor/models/world/_page.js';
 import { finishMat, finishInfo, metreUV } from './finishes.js';
@@ -82,7 +82,7 @@ export function attachDecor(H) {
   D.zoneAt = (pos) => { let best = null; for (const z of zones.values()) if (z.contains(pos) && (!best || z.area() < best.area())) best = z; return best; };
   D.placedCount = () => { let n = 0; for (const z of zones.values()) n += z.data().items.length; return n; };
   D.isPlaced = (fid) => { for (const z of zones.values()) if (z.data().items.some((r) => r[0] === fid)) return true; return false; };
-  D.catalogue = () => { const plot = H.first('plot'); const sets = plot ? str(plot.ent, 'sets', 'all') : 'all'; if (sets === 'all') return FURNITURE; const ok = new Set(sets.split(',').map((s) => s.trim()).concat('base')); return FURNITURE.filter((f) => ok.has(f.set)); };
+  D.catalogue = () => { const plot = H.first('plot'); const sets = plot ? str(plot.ent, 'sets', 'all') : 'all'; const all = furnitureFor(ctx.level); if (sets === 'all') return all; const ok = new Set(sets.split(',').map((s) => s.trim()).concat('base')); return all.filter((f) => ok.has(f.set)); };
   D.freeMode = () => { if(D.zone?.ent.part.type.startsWith('home_house_')) return str(D.zone.ent,'furniture','free')==='free'; const plot = H.first('plot'); return !!plot && str(plot.ent, 'furniture', 'owned') === 'free'; };
   D.maxItems = () => { const plot = H.first('plot'); return plot ? num(plot.ent, 'maxItems', 80, 5, 200) : 80; };
 
@@ -122,7 +122,7 @@ export function attachDecor(H) {
     if (first) {
       d.items = adopted;
       const lay = LAYOUTS[str(z.ent,'layout',z.ent.part.type==='home_house_bakery'?'bakery':'none')];
-      if (lay && !adopted.length) for (const [fid, x, zz, yawD, onTop] of lay) { const f = furn(fid); if (!f || Math.abs(x) > z.W / 2 - 0.3 || Math.abs(zz) > z.D / 2 - 0.3) continue; let y = z.floorY; if (onTop) { const under = d.items.find((r) => furn(r[0])?.top > 0 && Math.abs(r[1] - x) < 0.5 && Math.abs(r[3] - zz) < 0.5); if (under) y = under[2] + furn(under[0]).top; } d.items.push([fid, x, y, zz, yawD, f.layer, 0]); }
+      if (lay && !adopted.length) for (const [fid, x, zz, yawD, onTop] of lay) { const f = furnHere(fid, ctx.level); if (!f || Math.abs(x) > z.W / 2 - 0.3 || Math.abs(zz) > z.D / 2 - 0.3) continue; let y = z.floorY; if (onTop) { const under = d.items.find((r) => furn(r[0])?.top > 0 && Math.abs(r[1] - x) < 0.5 && Math.abs(r[3] - zz) < 0.5); if (under) y = under[2] + furn(under[0]).top; } d.items.push([f.id, x, y, zz, yawD, f.layer, 0]); }
     }
     rebuild(z);
   }
@@ -158,7 +158,7 @@ export function attachDecor(H) {
         if (!home.given[gk]) {
           home.given[gk] = true;
           const sp = num(ent, 'sparks', 500, 0, 99999); if (sp) H.earnCoins(sp, 'start');
-          if (str(ent, 'storage', 'starter') === 'starter') for (const fid of STARTER_BAG) H.bag.add('f:' + fid, 1);
+          if (str(ent, 'storage', 'starter') === 'starter') for (const fid of STARTER_BAG) H.bag.add('f:' + furnHere(fid, ctx.level).id, 1);
           for (const s of ['seed_turnip', 'seed_turnip', 'seed_sunflower', 'seed_strawberry']) if (H.factories.garden && H.list('garden').length) H.bag.add(s, 1);
         }
         H.applyWeather();
