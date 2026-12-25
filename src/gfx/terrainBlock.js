@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { terrainMaterial, paletteShift } from './terrainMaterial.js';
 import { canvasTexture as tex, rng } from './terrainPaint.js';
-import { STYLES, styleOf, styleId } from './terrainStyles/index.js';
+import { STYLES, styleOf, styleId, lookOf, modeOf } from './terrainStyles/index.js';
 import { bladesFor } from './grassBlades.js';
 import { skin, skinGeometry, gridLines } from './skin.js';
 // Fixed world-size details: none of these scale with the block. A style may set its own (terrainStyles/).
@@ -26,9 +26,9 @@ function sideMat(st, mode, color, shift = null, crisp = false) {
   return (sideMats[id] = m);
 }
 const _tex = {};
-function styleMats(name, shift = null) {
-  const id = name + (shift ? shift.key : ''); if (_tex[id]) return _tex[id];
-  const st = STYLES[name], { patch, tint, material } = st.cover, map = once(name + ':cover', () => tex(st.cover.paint())), tri = sizesOf(st).texM;
+function styleMats(st, shift = null) {
+  const name = st.id, id = name + (shift ? shift.key : ''); if (_tex[id]) return _tex[id];
+  const { patch, tint, material } = st.cover, map = once(name + ':cover', () => tex(st.cover.paint())), tri = sizesOf(st).texM;
   // broad variation: a warm/cool drift from world noise (never repeats, never scales with the block)
   const ground = { map, rotate: true, ...tint, freq: [1 / patch, 1, 1 / patch], shift, ...material }, top = terrainMaterial(ground);
   const lit = (m) => { if (st.cover.glow) { m.emissive.set(st.cover.glow); if (shift) m.emissive.multiply(new THREE.Color(shift.picked)); } return m; }; lit(top); if (material.finish || material.shade) top.userData.small = { sheen: 0, finish: material.finish, shade: material.shade }; // self-light, in the picked colour
@@ -40,7 +40,7 @@ function styleMats(name, shift = null) {
 // Design colours the maker's palette is measured from: a picked colour shifts the whole painted look by the same hue / saturation /
 // lightness step, so every subtle variation keeps its difference. Unset = exactly as designed.
 export const GRASS_DESIGN = STYLES.meadow.design.cover, EARTH_DESIGN = STYLES.meadow.design.earth;
-export const coverDesign = (part) => styleOf(part?.props?.style).design.cover, earthDesign = (part, mode) => styleOf(part?.props?.style).design.earth[mode];
+export const coverDesign = (part) => lookOf(part?.props?.style, part?.props?.sides).design.cover, earthDesign = (part, mode) => lookOf(part?.props?.style, mode).design.earth[mode];
 export const GRASS_FACES = ['top', 'bottom', 'front', 'back', 'right', 'left']; // opposite faces in pairs
 const FACE = { top: [1, 1], bottom: [1, -1], front: [2, 1], back: [2, -1], right: [0, 1], left: [0, -1] }; // [axis, sign]
 export function grassFacesOf(v) { const a = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[\s,]+/) : ['top']; return GRASS_FACES.filter((f) => a.includes(f)); }
@@ -178,10 +178,10 @@ function earthPrims(boxes, r, bev, inset = 0, { outline, join: edge } = {}, laye
 }
 
 function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette: pal = {}, seed, tufts = 700, crisp = false } = {}) {
-  style = styleId(style); const st = STYLES[style], K = sizesOf(st), layers = st.sides.v2.layers;
-  const mode = sides === 'v1' ? 'v1' : 'v2', gShift = paletteShift(st.design.cover, pal?.grass), eShift = paletteShift(st.design.earth[mode], pal?.earth);
+  const mode = modeOf(sides), st = lookOf(style, mode), K = sizesOf(st), layers = st.sides.v2.layers, gShift = paletteShift(st.design.cover, pal?.grass), eShift = paletteShift(st.design.earth[mode], pal?.earth);
+  const stand = crisp && st.dress ? st.sides.inset || 0 : 0; // round land has no dress in front of its walls, so they don't stand back for one
   const capBevel = crisp ? 0.02 : K.capBevel; // crisp: nearly sharp edges, for a planet that rounds the whole block itself
-  const { top, wrapped } = styleMats(style, gShift), grp = new THREE.Group(), U = new Cells(blocks), S = grassStretches(blocks, U, K);
+  const { top, wrapped } = styleMats(st, gShift), grp = new THREE.Group(), U = new Cells(blocks), S = grassStretches(blocks, U, K);
   const topOnly = S.every((s) => s.f === 'top'), base = U.c[1][0], peak = U.c[1][U.c[1].length - 1];
   const add = (g, m, shadowed) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = shadowed; grp.add(o); };
   if (S.length) add(grassGeometry(S, st, K, !topOnly, capBevel), topOnly ? top : wrapped(), true);
@@ -217,7 +217,7 @@ function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette:
         const avoid = feat.map((f) => f.map((q) => q.at)); for (const l of lips) feat[1].push({ at: l.y - 0.5 + 0.047, into: 1, steps: [] }, { at: l.y - 0.25 + 0.047, into: 1, steps: [] });
         for (const l of lips) for (const c of l.cells) c.e.forEach((kind, i) => { if (kind === 'wall' || kind === 'flush') { const sg = i & 1 ? 1 : -1; feat[i < 2 ? 2 : 0].push({ at: [c.p0, c.p1, c.q0, c.q1][i] + sg * (FADE + 0.047), into: sg, steps: [] }); } });
         add(skinGeometry(skin({ prims, lines: feat.map((f, a) => gridLines(f, avoid[a])) }), { group, vertex }), m, !lips.length); };
-      if (mode === 'v1') mesh(earthPrims(body, R, bevMax, 0, st.sides), R, bevMax, sideMat(st, 'v1', undefined, eShift, crisp));
+      if (mode === 'v1') mesh(earthPrims(body, R, bevMax, Math.max(0, Math.min((st.sides.inset || 0) - stand, wide - R)), st.sides), R, bevMax, sideMat(st, 'v1', undefined, eShift, crisp));
       else {
         // Stepped: layers of fixed height measured down from the highest ground, so blocks that join share them. A layer border that
         // falls near a block's own top or bottom moves onto it, so a ledge or an overhang never ends in a sliver of a layer.
@@ -231,7 +231,7 @@ function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette:
           // Bare ground: where this layer stands on lower ground, sink it in a little, or its rounded foot leaves a dark crack along the wall
           const upper = part.length; if (body.some((b) => Math.abs(b.hi[1] - y0) < EPS)) for (let k = 0; k < upper; k++) { const a = part[k]; if (a.lo[1] > y0 + EPS) continue;
             for (const b of body) if (b.lo[1] < y0 - K.bodyBevel - EPS && b.hi[1] > y0 - EPS) { const lo = [Math.max(a.lo[0], b.lo[0]), y0 - K.bodyBevel, Math.max(a.lo[2], b.lo[2])], hi = [Math.min(a.hi[0], b.hi[0]), a.hi[1], Math.min(a.hi[2], b.hi[2])]; if (hi[0] - lo[0] > EPS && hi[2] - lo[2] > EPS) part.push({ lo, hi }); } }
-          const ins = Math.max(0, Math.min(inset, wide - 0.09)), r = Math.max(0.03, Math.min(R, Math.max(0.05, K.bodyR - ins), wide - ins)), thin = part.length ? Math.min(...part.map((b) => b.hi[1] - b.lo[1])) : 1, bev = Math.max(0.008, Math.min(bevMax, r - 0.001, thin / 2 - 0.004));
+          const ins = Math.max(0, Math.min(inset - stand, wide - 0.09)), r = Math.max(0.03, Math.min(R, Math.max(0.05, K.bodyR - ins), wide - ins)), thin = part.length ? Math.min(...part.map((b) => b.hi[1] - b.lo[1])) : 1, bev = Math.max(0.008, Math.min(bevMax, r - 0.001, thin / 2 - 0.004));
           if (part.length) { if (!byCol.has(col)) byCol.set(col, { prims: [], r: 0.01, bev: 0.01 }); const c = byCol.get(col); c.prims.push(...earthPrims(part, r, bev, ins, st.sides, li)); c.r = Math.max(c.r, r); c.bev = Math.max(c.bev, bev); }
           y1 = y0;
         }
@@ -244,7 +244,7 @@ function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette:
   for (const m of grp.children) unscale(m, scale);
   // the occasional blade of grass on every uncovered stretch (it brings its own scaling)
   const unit = (k, s = 1) => [0, 1, 2].map((i) => (i === k ? s : 0)), keepOff = { in: 0, wall: 0.3, joint: 0.32, free: 0.32, low: 0.32, flush: 0.2 };
-  const patches = S.flatMap((s) => s.cells.map((c) => { const o = []; o[s.a] = s.c; o[s.p] = c.p0; o[s.q] = c.q0; return { origin: o, u: unit(s.p), v: unit(s.q), n: unit(s.a, s.sg), w: c.p1 - c.p0, h: c.q1 - c.q0, margin: c.e.map((k) => keepOff[k]) }; })), mats = styleMats(style, gShift);
+  const patches = S.flatMap((s) => s.cells.map((c) => { const o = []; o[s.a] = s.c; o[s.p] = c.p0; o[s.q] = c.q0; return { origin: o, u: unit(s.p), v: unit(s.q), n: unit(s.a, s.sg), w: c.p1 - c.p0, h: c.q1 - c.q0, margin: c.e.map((k) => keepOff[k]) }; })), mats = styleMats(st, gShift);
   const blades = styleBlades(st, patches, { grass: mats, seed, scale, max: tufts * blocks.length });
   if (blades) grp.add(blades);
   if (st.dress && !crisp) dressed(grp, st.dress({ stretches: S, runs: coverRuns(S, U, K), blocks, body, base, mode, K, patches, materials: { cover: top, wrapped, side: (col) => sideMat(st, mode, mode === 'v1' ? undefined : col, eShift) }, shift: { cover: gShift, earth: eShift }, seed, scale, max: tufts * blocks.length }), scale);
@@ -277,19 +277,19 @@ function coverRuns(S, U, K) {
 }
 function cutBox(s, c, k) { const lo = [], hi = []; lo[s.p] = c.p0; hi[s.p] = c.p1; lo[s.q] = c.q0; hi[s.q] = c.q1; lo[s.a] = s.sg > 0 ? s.c - k : s.c; hi[s.a] = s.sg > 0 ? s.c : s.c + k; return { lo, hi }; }
 
-export { STYLES, styleOf, styleId };
+export { STYLES, styleOf, styleId, lookOf };
 export const TERRAIN_BLOCK = { K: SHAPE, STYLES };
 // a style's grass materials, for other pieces made of the same ground: { top, wrapped(), ball(), shift }
-export const terrainGrass = (palette, style) => { style = styleId(style); return styleMats(style, paletteShift(STYLES[style].design.cover, palette?.grass)); };
+export const terrainGrass = (palette, style, sides) => { const st = lookOf(style, sides); return styleMats(st, paletteShift(st.design.cover, palette?.grass)); };
 // The same earth for other pieces. stepped(height): its layers from the top down, [{ from, to (m), inset, mat }]. strata(): one
 // material. Texture coordinates are metres divided by `tile` (along) and `tile` or `band` (down); `seam` picks a whole number of
 // tiles round a closed shape at which both copies the material mixes meet without a cut.
-export function terrainEarth(palette, style) {
-  const st = styleOf(style), K = sizesOf(st), layers = st.sides.v2.layers, shift = (mode) => paletteShift(st.design.earth[mode], palette?.earth);
+export function terrainEarth(palette, style, sides) {
+  const st = lookOf(style, sides), K = sizesOf(st), layers = st.sides.v2.layers, shift = (mode) => paletteShift(st.design.earth[mode], palette?.earth);
   return { tile: K.texM, band: K.bandM,
     seam: (metres) => [3, 8, 11, 19, 27, 35, 46].reduce((m, n) => (Math.abs(n * K.texM - metres) < Math.abs(m * K.texM - metres) ? n : m)),
     strata: () => sideMat(st, 'v1', undefined, shift('v1'), true),
-    stepped(height) { const out = []; for (let y = 0, i = 0; y < height - 0.01; i++) { const [th, inset, color] = layers[layerAt(i, layers.length)]; let to = y + th; if (height - to < 0.8) to = height; out.push({ from: y, to, inset, mat: sideMat(st, 'v2', color, shift('v2'), true) }); y = to; } return out; } };
+    stepped(height) { const out = []; for (let y = 0, i = 0; y < height - 0.01; i++) { const [th, inset, color] = layers[layerAt(i, layers.length)]; let to = y + th; if (height - to < 0.8) to = height; out.push({ from: y, to, inset: Math.max(0, inset - (st.dress ? st.sides.inset || 0 : 0)), mat: sideMat(st, 'v2', color, shift('v2'), true) }); y = to; } return out; } };
 }
 export const SIDE_MODES = ['v1', 'v2'];
 // One block, its collision box w x h x d standing on y = 0. joined: instead, the boxes of every block that joins this one, in its own
