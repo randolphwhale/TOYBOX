@@ -13,7 +13,7 @@ r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); document.body.appendChild(r
 const eye = new THREE.PerspectiveCamera(32, 1, 0.05, 300), V = THREE.Vector3;
 const P = (id, type, pos, scale = [1, 1, 1], props = {}) => ({ id, type, pos, scale, props, rot: 0, yaw: 0 });
 const POSED = ['state', 'stateTime', 'vel', 'pos', 'yaw', 'grounded', 'poundPhase', 'climb', 'climbPhase', 'ledge', 'swimSub', 'waterSurface', 'mounted', 'iframes', 'dead', 'deadT', 'wallN'];
-let S = null, orbit = { az: 0.6, el: 0.2, dist: 4 }, busy = Promise.resolve();
+let S = null, args = null, orbit = { az: 0.6, el: 0.2, dist: 4 }, busy = Promise.resolve();
 const tell = (m) => parent.postMessage(m, '*');
 
 async function load({ scene: o, who, wear }) {
@@ -52,14 +52,14 @@ function draw() {
   S.env.update?.(1 / 60, S.p.pos); root.updateMatrixWorld(true); r.render(S.scene, eye);
 }
 async function goto(n) {
-  if (!S) return; if (n < S.f) await load(S.args);
+  if (!S) return; if (n < S.f) await load(args); // back in time: play it again from the start
   while (S.f < n) frame();
   draw(); const q = S.st || S.p; tell({ at: S.f, state: q.state });
 }
 addEventListener('message', (e) => {
   const m = e.data || {};
   if (m.orbit) { orbit = { ...m.orbit }; draw(); }
-  if (m.load) busy = busy.then(async () => { await load(m.load); S.args = m.load; await goto(m.frame || 0); }).catch((x) => tell({ error: String(x?.message || x) }));
+  if (m.load) busy = busy.then(async () => { args = m.load; await load(args); await goto(m.frame || 0); }).catch((x) => tell({ error: String(x?.message || x) }));
   else if (m.frame != null) busy = busy.then(() => goto(m.frame)).catch((x) => tell({ error: String(x?.message || x) }));
 });
 // turning the camera: drag; nearer or further: the wheel or a pinch

@@ -87,7 +87,7 @@ addEventListener('message', (e) => {
   const i = frames.findIndex((x) => x.contentWindow === e.source); if (i < 0) return; const m = e.data || {};
   if (m.ready) { ready++; send({ orbit }); load(); }
   if (m.orbit) { orbit = m.orbit; frames[1 - i].contentWindow.postMessage({ orbit }, '*'); save(); }
-  if (m.error) $('err').textContent = (i ? 'After' : 'Before') + ': ' + m.error;
+  if (m.error) { $('err').textContent = (i ? 'After' : 'Before') + ': ' + m.error; pending = 0; want = null; setPlay(false); }
   if (m.at != null) {
     if (!loaded[i]) { loaded[i] = true; $(i ? 'waitB' : 'waitA').remove(); }
     if (i === 1) $('at').textContent = `Frame ${m.at}, ${m.state}`;
