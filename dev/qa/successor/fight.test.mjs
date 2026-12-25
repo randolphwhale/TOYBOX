@@ -242,4 +242,24 @@ const hard = (hp) => ({ hp });
   const no = stage([], { moves: { bigPunch: false, tornado: false, bigKick: false } }); hold(no, [A], 80); hold(no, [A, Q], 80); hold(no, ['ShiftLeft', A], 80); ok(!no.moves.some((m) => /big|tornado/.test(m)), 'the maker can take all three away', no.moves.join());
   const alone = stage([], { moves: { tornado: false } }); hold(alone, [A, Q], 90); ok(!alone.errs.length, 'tornado off: no harm', alone.moves.join());
 }
+{ // an attack begun in a crouch keeps him low from start to finish (w: a spiky ceiling must not reach him), and the hitbox view shows what is really tested
+  const { hitview } = await import('../../../src/systems/hitview.js');
+  const crouched = (roof, buttons, held, move) => {
+    const S = stage([W(1.2, 0.2, { hp: 90 })]), seen = { high: 0, names: new Set() }; S.key('ShiftLeft'); S.run(20);
+    if (roof === 'spikes') S.ctx.world.addCollider({ shape: 'box', offset: [0, 1.02, 0], half: [6, 6], h: 0.5, flags: { solid: false, sensor: true, hazard: 'spike' } });
+    else if (roof) S.ctx.world.addCollider({ shape: 'box', offset: [0, 1.02, 0], half: [6, 6], h: 0.5, flags: { solid: true } });
+    let hurt = 0; const o = S.p.hurt; S.p.hurt = function (...a) { hurt++; return o.apply(this, a); }; const watch = () => { if (S.p.body.height > 0.95) seen.high++; }; hitview.on = true;
+    const go = (k) => S.run(k, () => { watch(); for (const h of hitview.shapes) if (h.owner === S.p) seen.names.add(h.name); });
+    for (const b of buttons) S.mouse(b); go(held); for (const b of buttons) S.mouse(b, false); go(80); hitview.on = false; hitview.shapes.length = 0;
+    const tag = `${move}, ${roof || 'open'}`;
+    ok(S.moves.includes(move), tag + ': the move comes', S.moves.join()); ok(!seen.high, tag + ': never at full height', seen.high + ' frames');
+    ok(!hurt && !S.p.dead, tag + ': unhurt', hurt); ok(S.hits.length > 0, tag + ': it hits'); ok(seen.names.size > 0, tag + ': the view shows it', [...seen.names].join()); clean(S, tag);
+  };
+  for (const roof of ['', 'spikes', 'solid']) { crouched(roof, [A], 3, 'sweepKick'); crouched(roof, [Q], 3, 'spin'); crouched(roof, [A, Q], 60, 'tornado'); }
+  crouched('solid', [A], 60, 'sweepKick'); // no room for the kick into the sky
+  { const S = stage([]); S.key('ShiftLeft'); S.run(20); S.ctx.world.addCollider({ shape: 'box', offset: [0, 1.02, 0], half: [6, 6], h: 0.5, flags: { solid: false, sensor: true, hazard: 'spike' } }); let hurt = 0; const o = S.p.hurt; S.p.hurt = function (...a) { hurt++; return o.apply(this, a); }; S.run(20); ok(!hurt, 'crouched under them he is safe'); S.key('ShiftLeft', false); S.run(20); ok(hurt > 0, 'the spikes of this test do hurt when he stands up'); }
+  { // the picture and the hits agree: a foe is struck exactly when its body reaches the drawn slice
+    for (const [x, z] of [[0, 1.4], [0, 1.9], [0, 2.6], [1.2, 0.6], [-1.6, 0], [0, -1.2]]) { const S = stage([W(x, z, { hp: 90 })]); S.p.yaw = 0; hitview.on = true; hitview.shapes.length = 0; let reach = false; const f = S.foes[0], see = () => { const h = hitview.shapes.find((s) => s.owner === S.p && s.name === 'spin'); if (h && Math.hypot(f.pos.x - h.x, f.pos.z - h.z) <= h.r) reach = true; }; S.mouse(Q); S.run(3, see); S.mouse(Q, false); S.run(20, see); hitview.on = false; ok(reach === S.hits.length > 0, `spin at ${x}, ${z}: drawn and struck agree`, `${reach} ${S.hits.length}`); }
+  }
+}
 console.log(`\n[fight] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

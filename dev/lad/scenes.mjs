@@ -29,6 +29,8 @@ export const SCENES = {
   f_cpunch: { keys: [[4, ''], [60, A], [40, '']], from: 24, every: 3, count: 24, views: ['side', 'q', 'chase'] },
   f_early: { keys: [[4, ''], [30, A], [40, '']], from: 24, every: 3, count: 12, views: ['side', 'chase'] },
   f_ctornado: { keys: [[4, ''], [56, A + ' ' + Q], [90, '']], from: 34, every: 3, count: 26, views: ['side', 'q', 'chase'] },
+  f_lowspin: { keys: [[10, S], [2, S + ' ' + Q], [60, S]], from: 9, every: 2, count: 16, views: ['side', 'q', 'chase'] },
+  f_lowtornado: { keys: [[10, S], [50, S + ' ' + A + ' ' + Q], [80, S]], from: 34, every: 3, count: 26, views: ['side', 'q', 'chase'] },
   f_ckick: { keys: [[10, 'ShiftLeft'], [50, 'ShiftLeft ' + A], [60, '']], from: 40, every: 3, count: 24, views: ['side', 'q', 'chase'] },
   f_slap: { keys: [[24, 'KeyX KeyW'], [2, 'KeyX ' + Q], [40, 'KeyX']], from: 20, every: 2, count: 16, views: ['side', 'q', 'chase'] },
   f_airwhirl: { keys: [[9, J], [2, J + ' ' + A], [3, J + ' ' + A + ' ' + Q], [60, J]], from: 9, every: 2, count: 20, views: ['side', 'q', 'chase'] }, // the two buttons two frames apart

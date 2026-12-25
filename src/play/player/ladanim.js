@@ -243,7 +243,15 @@ export class LadAnim {
       case 'rope': this.rope(dt, p, T, t); break;
       default: this.airPose(p, T, st);
     }
+    if (p._squat) this.squat(T, st);
     this.layers(dt, p, sp, T, st);
+  }
+  // an attack begun in a crouch: the same movement with his knees folded and his head down, inside the low capsule
+  squat(T, st) {
+    const down = 0.3; T.bodyY = Math.min(T.bodyY, -0.22); T.bodyZ -= 0.06; T.torsoX = Math.max(T.torsoX, 0.42); T.headX = Math.min(T.headX, -0.28); T.hatS = -0.08;
+    if (st === 'spin') { this.stand(0.2, 0.06, -0.06, { pitch: 0.3, yaw: 0.3, tag: 'crouch' }); T.mouth *= 0.6; }
+    for (const h of this.hands) if (h.on) h.pos.y -= down * 0.8;
+    if (this.m.direct && 'bodyY' in this.m.direct) this.m.direct.bodyY = T.bodyY; if (this.m.direct && 'torsoX' in this.m.direct) this.m.direct.torsoX = T.torsoX;
   }
   flipEase(f) { f = sat(f); return f < 0.5 ? 0.5 * (2 * f) ** 1.6 : 1 - 0.5 * (2 * (1 - f)) ** 1.6; }
   // tucked ball for flips: chin down, knees up, mittens on the shins
@@ -662,7 +670,7 @@ export class LadAnim {
       this.hand(0, 0.2, 0.74, 0.3, { tag: 'coil', max: 1.25, k: on, dir: _a.set(0.7, 0, 0.5), palm: _b.set(0, 0, -1) }); this.hand(1, 0.52, 0.74, -0.2, { tag: 'coil', max: 1.25, k: on, dir: _a.set(0.5, -0.1, -0.8), palm: _b.set(0, -1, 0) }); return;
     }
     if (C?.kind === 'skykick') { // on one leg, the other boot drawn far back and up, arms out to keep his balance
-      const sw = Math.sin(this.m.time * (5 + 9 * k)) * 0.035; T.bodyY = -0.1 * on; T.bodyZ = 0.06 * on; T.torsoX = 0.34 * on; T.headX = -0.32 * on; T.torsoZ = sw + shake; T.mouth = 0.2; T.capeX = 0.4;
+      const sw = Math.sin(this.m.time * (5 + 9 * k)) * 0.035; T.bodyY = -0.21 * on; T.bodyZ = 0.02 * on; T.torsoX = 0.48 * on; T.headX = -0.42 * on; T.torsoZ = sw + shake; T.mouth = 0.2; T.capeX = 0.4;
       this.foot(0, 0.09, 0.05, { yaw: 0.25, knee: 0.8, tag: 'fight' }); this.foot(1, 0.17, (-0.42 - 0.08 * k) * on + sw, { y: (0.2 + 0.12 * k) * on, pitch: 1.0 * on, tag: 'draw', fast: true });
       this.arm(0, -0.75 * on, 1.05 + sw * 3, 0.35); this.arm(1, 0.35 * on, 1.2 - sw * 3, 0.35); return;
     }

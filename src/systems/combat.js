@@ -34,6 +34,7 @@
 //   addDamageMod(fn(hit, target, ctx) -> hit|void) -> remove   damage modifier stage (RPG kit: ctx.kits.rpg.modifyDamage too).
 //   emit(name, payload)            ctx.events: weaponSwing, weaponShot, weaponHit, parry, weaponSwap, chargeFull, guarded,
 //       weakHit, poiseBreak, combatKill {entity, hit, source}, telegraph {entity, counter, windup}.  squad (director.js squadDirector): commit tokens (B9.2).
+import { hitview, seeHit } from './hitview.js';
 import * as THREE from 'three';
 import { bodyPoint } from '../play/actorFrame.js';
 import { MASK } from '../core/constants.js';
@@ -242,6 +243,7 @@ export function createCombat(ctx) {
       if (!origin || !ctx.world?.entitiesInRadius) return out;
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       const owner = o.owner ?? ctx.player;
+      if (hitview.on) seeHit(owner, 'arc', { fan: Math.min(Math.PI, arc), x: origin.x, y: origin.y, z: origin.z, yaw, r: range, lo: -(o.below ?? 0.6), hi: hgt });
       const inArc = (e, extra = 0) => {
         const dx = e.pos.x - origin.x, dz = e.pos.z - origin.z, d = Math.hypot(dx, dz);
         const r = e.body?.radius ?? e.radius ?? 0.4;
@@ -327,6 +329,7 @@ export function createCombat(ctx) {
         ctx.audio?.play(hit.sfx || 'explode', { pos: p });
         const pl = ctx.player; const d = pl?.pos ? pl.pos.distanceTo(p) : 99; ctx.camera?.shake?.(Math.max(0.12, 0.5 - d * 0.02), 320);
       } catch (e) {}
+      if (hitview.on) seeHit(hit.owner ?? hit.from ?? combat, 'blast', { ball: r, x: p.x, y: p.y, z: p.z });
       const list = ctx.world?.entitiesInRadius?.(p, r, (e) => e.isActor && !e.dead && !e.dying && !e.isProjectile && e !== hit.owner && !e.carriedBy) || [];
       for (const e of list) {
         const dir = new THREE.Vector3(e.pos.x - p.x, 0, e.pos.z - p.z); if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
@@ -391,6 +394,13 @@ export function createCombat(ctx) {
       else if (shape === 'trail') { const a = o.prevTip || origin, b = o.tip || { x: origin.x + fx * range, y: origin.y + 1, z: origin.z + fz * range }; const w = o.width ?? 0.7; cx = (a.x + b.x) / 2; cz = (a.z + b.z) / 2;
         test = (e) => { const abx = b.x - a.x, abz = b.z - a.z, L2 = abx * abx + abz * abz || 1e-6; const t = Math.max(0, Math.min(1, ((e.pos.x - a.x) * abx + (e.pos.z - a.z) * abz) / L2)); return Math.hypot(e.pos.x - (a.x + abx * t), e.pos.z - (a.z + abz * t)) - radius(e) < w && yOk(e); }; }
       else return combat.meleeArc(origin, yaw, o);
+      if (hitview.on) {
+        const at = { x: origin.x, y: origin.y, z: origin.z, yaw, r: range, lo: -0.6, hi: hgt };
+        if (shape === 'line' || shape === 'cleave') Object.assign(at, { box: o.width ?? (shape === 'line' ? 0.65 : 1.4), back: shape === 'line' ? 0.3 : 0.2 });
+        else if (shape === 'trail') { const a = o.prevTip || origin, b = o.tip || { x: origin.x + fx * range, z: origin.z + fz * range }, w = o.width ?? 0.7; Object.assign(at, { box: w, back: w, x: a.x, z: a.z, r: Math.hypot(b.x - a.x, b.z - a.z) + w, yaw: Math.atan2(b.x - a.x, b.z - a.z) }); }
+        else { at.fan = Math.PI; if (shape === 'slam') Object.assign(at, { x: cx, z: cz, y: o.point?.y ?? origin.y, r: o.radius ?? 2.2, lo: -1.4, hi: 1.4 }); else if (shape === 'rise') Object.assign(at, { x: cx, z: cz, r: o.width ?? 1.2, hi: 3.6 }); }
+        seeHit(owner, 'sweep', at);
+      }
       const reach = shape === 'slam' ? (o.radius ?? 2.2) + 1.5 : range + 2;
       const c = _w.set(cx, origin.y, cz);
       for (const e of ctx.world.entitiesInRadius(c, reach + (shape === 'trail' ? range : 0), actorFilter(owner)) || []) {

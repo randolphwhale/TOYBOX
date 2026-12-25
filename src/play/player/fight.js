@@ -82,7 +82,7 @@ export const FightMixin = {
     C.k = Math.min(1, C.t / CHARGE.ready); // at 1 the star lights up on it (chargelines.js), without a sound (w)
     if (C.t >= 0.16 && C.t - dt < 0.16) this._audio('whoosh', { pitch: 0.55, volume: 0.25 });
     if (a && (s || C.kind !== 'tornado')) return true;
-    this._charge = null; this._recover = 0; this._next = null;
+    this._charge = null; this._recover = 0; this._next = null; if (C.kind === 'skykick' && this._ceilingLow()) return this._tap('sweep', t, C.t); // no room to go up
     if (C.k < 1 && !this._forcedLow) return this._tap(C.tap === 'slidekick' && this.hSpeed < 2.5 && C.t > CHARGE.tap ? C.kind === 'skykick' ? 'sweep' : 'punch' : C.tap, t, C.t); // stood still by now: no slide
     if (this._forcedLow) { this.setState(input.crouch?.held || this._forcedLow ? 'crouch' : this.hSpeed > 0.3 ? 'run' : 'idle'); return true; }
     this._startStrike(C.kind, t); if (C.kind === 'skykick') this.vel.y = CHARGE.rise;
@@ -321,7 +321,7 @@ export const FightMixin = {
   _hitAt(P, t, yaw, dir = null) {
     const d = P.def, s = this.scale, before = P.hits.size;
     const move = d.brawl || (P.kick ? 'kick' : 'punch');
-    const list = this.ctx.combat?.meleeArc?.(this.pos, yaw, { range: d.range * s, arcDeg: d.arcDeg, height: (d.height ?? 1.5) * s, below: (d.below ?? 0.6) * s, owner: this, exclude: P.hits, knock: 0, statics: true, staticKind: 'blunt', juice: false,
+    const list = this.ctx.combat?.meleeArc?.(this.pos, yaw, { range: d.range * s, arcDeg: d.arcDeg, height: (this._squat ? Math.min(1, d.height ?? 1.5) : d.height ?? 1.5) * s, below: (d.below ?? 0.6) * s, owner: this, exclude: P.hits, knock: 0, statics: true, staticKind: 'blunt', juice: false,
       hit: { ...(dir && { toward: dir }), kind: 'blunt', damage: d.damage, knock: d.knock * (P.power || 1), power: P.power || 1, launch: (d.launch || 0) * (P.power ? 0.4 + 0.6 * P.power : 1), stun: d.stun, trip: d.trip, quiet: !!d.quiet, brawl: move, last: P.kick && P.n === KICKS.length, punch: P.kick || P.name ? 0 : P.n, big: s > 1.2 } }) || [];
     if (P.hits.size === before || !list.length) return;
     const foe = list.find((e) => e.isActor && !e.isProp), hit = foe || list[0], first = !P.landed, heavy = !!d.heavy, end = foe && lastFoe(this.ctx, this, foe);

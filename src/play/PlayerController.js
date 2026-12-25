@@ -52,6 +52,7 @@
 //   custom, air}. No Math.random in this file (cosmetic PRNG).
 // - W4K: _wish() ends with applyViewProfile(this, w, move, cam) (./player/viewProfile.js): the view kit's per-World profile may
 //   edit the wish (side-scroller / top-down / fixed rooms); no profile = unchanged. Not called while there is no stick input.
+import { hitview, seeHit } from '../systems/hitview.js';
 import * as THREE from 'three';
 import { TUNING, MASK } from '../core/constants.js';
 import { clamp, approach, angleApproach, wrapAngle, DEG } from '../core/math.js';
@@ -63,7 +64,7 @@ import { crushPlayer } from '../systems/hazards.js';
 import { T0, STRIKES, CHARGE, derive } from './player/tuning.js';
 import { rockBack } from '../systems/brawl.js';
 import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, runBoostOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
-import { RUN_AIR, PUNCH_KEEP, PUNCH_AIR, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
+import { RUN_AIR, PUNCH_KEEP, PUNCH_AIR, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, SQUAT_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
 import { MovesMixin } from './player/moves.js';
 import { FightMixin } from './player/fight.js';
 import { planOver, advanceOver, followRim } from './player/climbOver.js';
@@ -279,6 +280,7 @@ export class PlayerController {
     if ((this.state==='ledge' || this.state==='climb') && s!=='climb' && s!=='ledge') {
       this.ledge.col = null; this.ledge.path = null; this.ledge.pending = null;
     }
+    this._squat = SQUAT_STATES.has(s) && (this._squat || this.state === 'crouch' || this.state === 'crouchslide');
     this.prevState = this.state; this.state = s; this.stateTime = 0;
     if (this.punch && !PUNCH_KEEP.has(s) && s !== this.punch.from) this._endPunch();
     if (this.strike && s !== this.strike.def.state) this._endStrike(); if (this._charge && s !== 'windup') { if (this._charge.t < CHARGE.tap && PUNCH_AIR.has(s)) this._punchWait = this._t.punchBuffer; this._charge = null; } // he jumped before it was more than a press: a jump kick
@@ -1339,7 +1341,7 @@ export class PlayerController {
   }
   _ceilingLow() { return this.lowered && !this._canStand(); }
   _capsule(t) {
-    const want = LOW_STATES.has(this.state);
+    const want = LOW_STATES.has(this.state) || this._squat || this._charge?.kind === 'skykick'; // the boot drawn back is wound up low, whatever he did before
     if (want) { this.lowered = true; this._forcedLow = false; }
     else if (this.lowered) {
       if (this._canStand()) { this.lowered = false; this._forcedLow = false; }
@@ -1734,6 +1736,8 @@ export class PlayerController {
     const hitObj = (dir) => ({ kind: 'pound', from: this, dir, pos: this.pos.clone(), big: this.scale > 1.2 });
     const gOwner = this.groundCollider?.owner;
     if (gOwner && gOwner !== this && typeof gOwner.onHit === 'function') { hit.add(gOwner); try { gOwner.onHit(hitObj(_down.clone()), this.ctx); } catch (e) { console.error(e); } }
+    if (hitview.on) { const at = { fan: Math.PI, x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: 0, lo: 0, hi: 1 * this.scale }; // things break as far as poundRadius; foes are only hurt under him, and shoved a little further out
+      seeHit(this, 'pound', { ...at, r: t.poundHurts ? t.poundRadius * this.scale : (this.radius ?? 0.4) + 0.08 }); if (!t.poundHurts) seeHit(this, 'shove', { ...at, r: t.poundShove * this.scale, hi: 0.4 * this.scale, soft: true }); }
     let list = [];
     try { list = this.ctx.world?.entitiesInRadius?.(this.pos, t.poundRadius * this.scale, (e) => e && e !== this && e.alive !== false) || []; } catch (e) { list = []; }
     for (const e of list) {

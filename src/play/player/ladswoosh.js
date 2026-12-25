@@ -45,6 +45,7 @@ export class LadSwoosh {
     if (on) { if (this.k < 0.99 || s < this.s) this.ang = anim.m.cur.spinY; this.k = 1; this.R = t.spinRadius ?? 1.3; this.age = Math.max(0, s - a0) + 1 / 60; } else this.k = Math.max(0, this.k - dt / 0.12);
     this.s = s;
     this.move(dt, p, anim);
+    this.mesh.position.y = p._squat ? -0.32 : p.state === 'crouch' ? this.mesh.position.y : 0; // begun in a crouch: the whole blow is lower
     const P = anim.punch?.kick ? null : anim.punch, jab = P && P.t >= P.a0 * 0.4 && P.t <= P.a1 + (P.n === 3 ? 0.02 : -0.03); this.fist = jab ? 1 : Math.max(0, this.fist - dt / 0.09);
     const show = this.k > 0 || this.fist > 0 || this.mk > 0; this.mesh.visible = show; if (!show) return;
     this.mesh.scale.setScalar((p.scale || 1) / (this.root.scale.x || 1)); // the hitbox has his final size from the first frame of a power-up

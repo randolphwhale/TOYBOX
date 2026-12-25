@@ -2,6 +2,7 @@
 // Installed on PlayerController.prototype (methods use `this` = the controller). Numbers live in ./tuning.js (feel.md 5.3-5.5).
 // Hit kinds sent to entity.onHit: 'spin' (ring r 1.3, band 0.2-1.4 m), 'roll' and 'dive' (contact in front), damage 1.
 // Every hit freezes the hero alone for 3 f (loadout.hitstopT) and confirms with a star burst.
+import { hitview, seeHit } from '../../systems/hitview.js';
 import * as THREE from 'three';
 import { angleApproach } from '../../core/math.js';
 import { AIRSPIN_FROM } from './states.js';
@@ -126,7 +127,7 @@ export const MovesMixin = {
     this._accelH(dt, w, t.runSpeed * t.spinRunMul, t.groundAccel, t.groundDecel, t.groundGrip, t.skidAccel);
     if (w.mag > 0) this._faceToward(w.x, w.z, t.turnRate * dt);
     if (s >= t.spinActive0 && s <= t.spinActive1) this._spinRing(t);
-    if (s >= t.spinTime) { this._spinCd = t.spinCooldown; this.setState(this.hSpeed > 0.3 || w.mag > 0 ? 'run' : 'idle'); if (this._spinQueued) { this._spinCd = 0; this._startSpin(t); } }
+    if (s >= t.spinTime) { this._spinCd = t.spinCooldown; this.setState(this._squat ? 'crouch' : this.hSpeed > 0.3 || w.mag > 0 ? 'run' : 'idle'); if (this._spinQueued) { this._spinCd = 0; this._startSpin(t); } }
     return true;
   },
   _startTwirl(t) {
@@ -141,9 +142,10 @@ export const MovesMixin = {
     this.model?.squash?.(1.2);
     this._move_('twirl');
   },
-  // ring hitbox: radius spinRadius, height band 0.2-1.4 m (x scale); each target once per spin
+  // ring hitbox: radius spinRadius, height band 0.2-1.4 m, from a crouch 0-0.9 m (x scale); each target once per spin
   _spinRing(t) {
-    const s = this.scale, R = t.spinRadius * s;
+    const s = this.scale, R = t.spinRadius * s, lo = (this._squat ? 0 : 0.2) * s, hi = (this._squat ? 0.9 : 1.4) * s;
+    if (hitview.on) seeHit(this, 'spin', { fan: Math.PI, x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: this.yaw, r: R, lo, hi });
     let list = [];
     try { list = this.ctx.world?.entitiesInRadius?.(_c.copy(this.pos).setY(this.pos.y + 0.8 * s), R + 1, (e) => e && e !== this && e.alive !== false && !e.dead) || []; } catch (e) { list = []; }
     for (const e of list) {
@@ -151,7 +153,7 @@ export const MovesMixin = {
       const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz);
       if (d > R + (e.spinContactRadius || 0)) continue;
       const eh = e.height ?? e.body?.height ?? 1;
-      if (e.pos.y > this.pos.y + 1.4 * s || e.pos.y + eh < this.pos.y + 0.2 * s) continue;
+      if (e.pos.y > this.pos.y + hi || e.pos.y + eh < this.pos.y + lo) continue;
       if (typeof e.collect === 'function' && e.collected === false) { this._spinHits.add(e); try { e.collect(this.ctx); } catch (err) { console.error(err); } continue; }
       if (typeof e.onHit !== 'function' || !(e.isActor || e.breakable || e.poundable || e.spinnable)) continue;
       this._spinHits.add(e);
@@ -247,6 +249,7 @@ export const MovesMixin = {
     let list = [];
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), s = this.scale;
     const c = _c.set(this.pos.x + fx * 0.55 * s, this.pos.y + 0.4 * s, this.pos.z + fz * 0.55 * s);
+    if (hitview.on) seeHit(this, 'dive', { ball: 0.95 * s, x: c.x, y: c.y, z: c.z });
     try { list = this.ctx.world?.entitiesInRadius?.(c, 0.95 * s, (e) => e && ((e.isActor && e.alive !== false && !e.dead) || (kind === 'roll' && (e.breakable || e.spinnable) && typeof e.onHit === 'function'))) || []; } catch (e) { list = []; }
     for (const e of list) {
       if (this._diveHits.has(e)) continue; this._diveHits.add(e);
