@@ -22,11 +22,12 @@
 //   offered            true once w has approved it: only then does the editor offer it
 import meadow from './meadow.js';
 import ice from './ice.js';
+import desert from './desert.js';
 
 const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && a[k] && typeof v === 'object' && !Array.isArray(v) && typeof a[k] === 'object' && !Array.isArray(a[k]) ? over(a[k], v) : v; return o; };
 const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the grass's sunlight on strands is not passed on
 export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
 export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
-for (const s of [ice]) addStyle(s); // one line per style: import it above and name it here
+for (const s of [ice, desert]) addStyle(s); // one line per style: import it above and name it here
 export const styleOf = (name) => STYLES[name] || STYLES.meadow;
 export const styleId = (name) => (STYLES[name] ? name : 'meadow');
