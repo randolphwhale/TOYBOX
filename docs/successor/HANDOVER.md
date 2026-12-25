@@ -38,6 +38,7 @@ When a remade piece goes live: `db_write` op `set`, path `states/<gallery piece 
 ## Waiting
 
 - Ready, not merged: nothing.
+- The Zoom Boots that slow the world (`claude/project-thread-l1dpxj`, 6affb5ff) wait for a new commit: w saw the tail flicker and stretch to the horizon, and wants the music slowed properly. Their checklist line (things that move by themselves use `dt` or `ctx.time`; the hero uses `ctx.heroTime`) goes in with them.
 - Waiting for w, do not merge: fire on Flame Jet, Brazier and Oil Puddle (`claude/project-thread-9vu7zd`; gallery state "look"); combo moves (`claude/project-thread-qoyqc1`); red and white checkpoints; the other round 3 gallery models; `terrain/glints` never.
 - Lass's thread (`claude/project-thread-28ho02`) matches successor; nothing to take.
 
