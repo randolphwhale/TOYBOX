@@ -51,7 +51,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] People and creatures of one family can be told apart as black shapes at handheld size. *(ours)* [by eye]
 - [ ] w sees it in the gallery beside its old model and Lad, with every movement, size and version. *(ours)* [by eye]
 - [ ] One main idea, and every part has a job. Nothing thinner than about 8 cm. *(ours)* [by eye]
-- [ ] A **spell** is picked up as a **scroll**, legacy ones still to come included. Build it with `spellPiece()` or `scroll()` from `_spells_scroll.js`, and draw it a print of its own in `EMBLEMS`. Its school gives the silk colour. *(planned: the scroll model waits for w's yes)* [check: scrolls, by eye]
+- [ ] A **spell** is picked up as a **parchment scroll**, legacy ones still to come included. Use `defineSpellScroll(id)`, never a model of its own. Its rune is flat brushwork in one colour of ink, drawn in `DRAWN` in `_spells_ink.js`; its school picks the ink and the light in `TONE`. The scroll itself stays the same for every spell. *(w: "the rune is just a flat drawing on the scroll", "lightly worn is good")* [check: scrolls, by eye]
 - [ ] A **spell** answers aim and attack straight after it is picked up, with no number key first: it casts, or it shows why not. [check: run_punch]
 - [ ] Letters and numbers are plain sans serif. A 1 is a single straight bar. [by eye]
 - [ ] Pieces with a similar job differ in outline, not only in colour. *(ours)* [by eye]

@@ -107,6 +107,14 @@
   "shows": "colour dark, colour light, colour ball, colour foot, size uniform",
   "found": "First look: the cloth and the painted checks were not drawn at all in the game (its shader clashed with the game's): fixed. Now right at every size and in black, white and clashing colours."
  },
+ "spell_scroll_fireball": {
+  "shows": "colour ink, colour light, colour paper, size uniform",
+  "found": "Every face with every old wash, all sizes, black, white and clashing colours were looked at. Rune, light and paper each follow their own colour, and black paper keeps its shading. Nothing wrong."
+ },
+ "spell_scroll_shield_bubble": {
+  "shows": "colour ink, colour light, colour paper, size uniform",
+  "found": "Every face with every old wash, all sizes, black, white and clashing colours were looked at. Rune, light and paper each follow their own colour, and black paper keeps its shading. Nothing wrong."
+ },
  "spring_pad": {
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."

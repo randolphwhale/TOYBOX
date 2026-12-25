@@ -137,7 +137,7 @@ ok('dying, and groups');
 {
   const box = registry.getDef('item_box'), tree = registry.getDef('land_tree'); assert.deepEqual(insideOf(box, {}).items, [{ piece: 'coin', count: 5 }]); assert.equal(insideOf(box, {}).own, false); assert.equal(insideOf(tree, {}).items.length, 0); assert.equal(insideOf(registry.getDef('terrain_block'), holds('key')), null);
   for (const id of ['terrain_block', 'water', 'gravity_field', 'trigger_zone', 'start', 'checkpoint', 'kt_straight', 'land_tree', 'md_spawner']) assert(!fitsInside(registry.getDef(id)), id + ' may not go inside');
-  for (const id of ['coin', 'goal_star', 'pu_cape', 'gear_wooden_sword', 'spell_fireball', 'clothes_item', 'wooden_crate', 'enemy_walker', 'npc_meadow_baker', 'travel_bounder', 'spring_pad']) assert(fitsInside(registry.getDef(id)), id + ' may go inside');
+  for (const id of ['coin', 'goal_star', 'pu_cape', 'gear_wooden_sword', 'spell_scroll_fireball', 'clothes_item', 'wooden_crate', 'enemy_walker', 'npc_meadow_baker', 'travel_bounder', 'spring_pad']) assert(fitsInside(registry.getDef(id)), id + ' may go inside');
   const deep = P('wooden_crate', [0, 0, 0], { props: holds({ piece: 'wooden_crate', props: holds({ piece: 'wooden_crate', props: holds('card_pack') }) }) }); let k = 0; eachInside(deep.props, () => k++); assert.equal(k, 3); assert(kitsFor({ parts: [deep], settings: {}, ext: {} }, true).includes('cards'));
   for (const d of registry.allDefs()) for (const w of whenFor(d) || []) assert(WHEN[w], `${d.id}: "${w}" is not in WHEN`);
 }

@@ -36,6 +36,8 @@ export const SPLITS = [
   { v: 10, from: 'finish_line', to: 'race_finish', look: ['dark', 'light', 'ball', 'foot'], word: true }, // also the name of a sound
   { v: 10, from: 'ch_goal_flag', to: 'ch_goal_pole', look: ['dark', 'light', 'ball', 'foot'] },
   { v: 10, from: 'md_goal_zone', to: 'md_finish_zone', look: ['dark', 'light', 'ball', 'foot'], drop: ['label', 'color'] },
+  { v: 10, from: 'spell_fireball', to: 'spell_scroll_fireball', look: ['ink', 'light', 'paper'] },
+  { v: 10, from: 'spell_shield_bubble', to: 'spell_scroll_shield_bubble', look: ['ink', 'light', 'paper'] },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;
