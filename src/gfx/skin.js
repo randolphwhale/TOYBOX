@@ -15,7 +15,7 @@ import * as THREE from 'three';
 
 //   Anything longer than SPAN is also cut every SPAN metres (lines.cuts). Triangles hundreds of metres long get so inexact when they pass
 //   right under the camera that two of them can come apart along their shared edge: the grass showed a strip of bare earth.
-const SPAN = 128;
+const SPAN = 300;
 export function gridLines(features, avoid = features.map((f) => f.at)) {
   let L = [], from = Infinity, to = -Infinity; for (const { at } of features) { from = Math.min(from, at); to = Math.max(to, at); }
   const parts = Math.max(1, Math.ceil((to - from) / SPAN)) || 1, cuts = Array.from({ length: parts - 1 }, (_, i) => from + (to - from) * (i + 1) / parts); L.push(...cuts);
