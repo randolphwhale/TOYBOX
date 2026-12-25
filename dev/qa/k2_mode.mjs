@@ -1,5 +1,5 @@
 // k2_mode: the 'mode' kit (how to win / lose, HUD widgets, score zones, spawners, economy). Headless, ~60 s.
-//   1. data: card schema (normMode / packMode / describeMode / presets), 15 md_ defs, rule vocabulary, templates (Mode Arcade validates)
+//   1. data: card schema (normMode / packMode / describeMode / presets), 16 md_ defs, rule vocabulary, templates (Mode Arcade validates)
 //   2. rules in small crafted levels: score target, combos, versus + sudden death, best-of rounds, lives, collect, reach the goal,
 //      last one standing, protect the Core, spotted, beat judge, the win gate on the goal star, endGame / addScore / setRound actions,
 //      onScore / onRoundEnd triggers, Score Zone (net + pad, ball reset), Capture Point, Wave Spawner (cap, ramp, loop, march)
@@ -40,7 +40,7 @@ try {
     ok(/3 lives/.test(head.describeMode({ win: 'goal', lives: 3 })) && /best of 3/i.test(head.describeMode({ win: 'versus', rounds: 3 })), 'describe names lose rules');
     for (const p of head.MODE_PRESETS) ok(p.cfg === null || head.normMode(p.cfg).on, 'preset ' + p.id);
     const defs = km.default; const ids = defs.map((d) => d.id);
-    ok(defs.length === 15 && ids.every((i) => i.startsWith('md_')), '15 md_ defs', ids.length);
+    ok(defs.length === 16 && ids.every((i) => i.startsWith('md_')), '16 md_ defs', ids.length);
     for (const t of ['md_goal_zone', 'md_score_zone', 'md_spawner', 'md_producer', 'md_seller', 'md_upgrade_station', 'md_capture_point', 'md_bumper_scorer', 'md_hud_counter', 'md_hud_checklist', 'md_hud_timer', 'md_hud_bar', 'md_hud_message', 'md_hud_icon_row'])
       ok(E.registry.getDef(t)?.kit === 'mode' || E.registry.getDef(t), 'registry has ' + t);
     for (const t of ['onScore', 'onRoundEnd', 'onSpotted', 'onBeatPress']) ok(!!vocab.TRIGGERS[t] && vocab.ALL_TRIGGERS.includes(t), 'trigger ' + t);

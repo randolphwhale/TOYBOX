@@ -46,17 +46,19 @@ import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
 import { heroWords, heroOf } from './heroWords.js';
 import { goesOnWall } from './surfaces.js';
-import { POWERUPS } from '../play/powerups.js';
+import { POWERUPS, powerupName } from '../play/powerups.js';
+import { madeInLegacy } from '../systems/pieceEra.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
 import './wardrobe/wardrobe.css';
 import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
 import { insideSection } from './insideSection.js';
+import { speciesSection } from './species.js';
 import { eachInside } from '../parts/insideRules.js';
 import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/WardrobeMenu.js';
 import { garmentOf, ownOf } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
 import { levelSettingsSections } from './LevelSettings.js';
-import { scaleLimitsOf } from '../terrain/index.js';
+import { scaleLimitsOf, clampScale } from '../terrain/index.js';
 import { normalizeMotion, legacyMotion } from '../motion/Mover.js';
 import { getPanel, listPanels } from './panels/registry.js';
 import { getTool } from './tools/registry.js';
@@ -969,14 +971,18 @@ export function renderProps(ui, ed) {
       const p = parts[0]; const sm = d0?.scaleMode ?? 'none'; const sc = p.scale || [1, 1, 1];
       const [smin, smax] = scaleLimitsOf(d0); // one limit source with the gizmo (def.scaleLimits, default [0.25, 64])
       const sspec = { type: 'number', min: smin, max: smax, soft: [smin, Math.min(smax, 8)], hard: [smin, smax], hardWhy: smax < 64 ? 'this part\'s size limit' : 'the size limit for every part', step: ed.snap ? 0.25 : 0.05, unit: 'x' };
-      const S = (label, idxs) => { const ctl = control(sspec, [sc[idxs[0]]], xIO((pp, v) => { const n = [...(pp.scale || [1, 1, 1])]; for (const i of idxs) n[i] = v; return { scale: d0.scaleFit ? d0.scaleFit(n) : n }; }, 'Resize'), { key: '_s' + idxs.join(''), label, ui }); const r = row(label, ctl, false, 'A multiplier: 1 = normal size, 2 = twice as big. Type 150% or x2 too.', { scrub: true }); ctl._scrub?.(r.querySelector('label')); const n = noteFor('_s' + idxs.join('')); return n ? [r, n] : r; };
+      const S = (label, idxs, tip = 'A multiplier: 1 = normal size, 2 = twice as big. Type 150% or x2 too.') => { const ctl = control(sspec, [sc[idxs[0]]], xIO((pp, v) => { const n = [...(pp.scale || [1, 1, 1])]; for (const i of idxs) n[i] = v; return { scale: d0.scaleFit ? d0.scaleFit(n) : n }; }, 'Resize'), { key: '_s' + idxs.join(''), label, ui }); const r = row(label, ctl, false, tip, { scrub: true }); ctl._scrub?.(r.querySelector('label')); const n = noteFor('_s' + idxs.join('')); return n ? [r, n] : r; };
       if (hasFixedSizes(d0)) tf.push(...sizeRows(parts, [d0], (id) => ed.editSelected(() => sizePatch(d0, id), 'Resize')));
       else if (sm === 'uniform') tf.push(S('Size', [0, 1, 2]));
       else if (sm === 'radial') tf.push(S('Radius', [0, 2]));
       else if (sm === 'xz') { tf.push(S('Width', [0])); tf.push(S('Depth', [2])); }
-      else if (sm === 'xyz' && d0.scaleTies) { const [i, j] = d0.scaleTies, k = 3 - i - j; tf.push(S(k === 2 ? 'Thickness' : 'Width', [i, j])); tf.push(S(k === 2 ? 'Length' : 'Height', [k])); }
+      else if (d0.repeats) { // wider or deeper: more of its parts. Size: the whole of it, parts included
+        const what = d0.repeats.what, whole = control({ ...sspec, hard: [smin, smax] }, [sc[1]], xIO((pp, v) => { const n = pp.scale || [1, 1, 1]; return { scale: clampScale(d0, [n[0], v, n[2]], n).map((x) => +x.toFixed(3)) }; }, 'Resize'), { key: '_s1', label: 'Size', ui });
+        const r = row('Size', whole, false, `Makes all of it bigger or smaller, ${what} included. 1 = normal size, 2 = twice as big.`, { scrub: true }); whole._scrub?.(r.querySelector('label')); tf.push(r); const n = noteFor('_s1'); if (n) tf.push(n);
+        tf.push(S('Width', [0], `Wider: more ${what} of the same size.`), S('Depth', [2], `Deeper: more ${what} of the same size.`), h('p', { class: 'tb-row-note' }, `Size makes the ${what} larger. Width and Depth add more of them.`));
+      } else if (sm === 'xyz' && d0.scaleTies) { const [i, j] = d0.scaleTies, k = 3 - i - j; tf.push(S(k === 2 ? 'Thickness' : 'Width', [i, j])); tf.push(S(k === 2 ? 'Length' : 'Height', [k])); }
       else if (sm === 'xyz') { tf.push(S('Width', [0])); tf.push(S('Height', [1])); tf.push(S('Depth', [2])); }
-      if (sm !== 'none') { const ds = ed.scene3d.sizeOf?.(p) || d0?.size; if (ds) tf.push(h('p', { class: 'tb-row-note' }, `Size now ${+(+ds[0]).toFixed(2)} × ${+(+ds[2]).toFixed(2)} m, ${+(+ds[1]).toFixed(2)} m tall${hasFixedSizes(d0) ? '' : ' (1 = normal)'}`)); }
+      if (sm !== 'none') { const ds = ed.scene3d.sizeOf?.(p) || d0?.size; if (ds) tf.push(h('p', { class: 'tb-row-note' }, `Size now ${+(+ds[0]).toFixed(2)} × ${+(+ds[2]).toFixed(2)} m, ${+(+ds[1]).toFixed(2)} m tall${d0?.repeats ? `, ${d0.repeats.count(p).join(' × ')} ${d0.repeats.what}` : hasFixedSizes(d0) ? '' : ' (1 = normal)'}`)); }
     } else {
       const sized = parts.filter((p) => hasFixedSizes(ed.def(p.type)));
       if (sized.length) tf.push(...sizeRows(sized, sized.map((p) => ed.def(p.type)), (id) => ed.editSelected((p) => { const dd = ed.def(p.type); return hasFixedSizes(dd) ? sizePatch(dd, id) : {}; }, 'Resize ' + sized.length), sized.length < parts.length ? `${sized.length} of ${parts.length}` : ''));
@@ -1066,8 +1072,8 @@ export function renderProps(ui, ed) {
 }
 
 function startPowerupPicker(ed, cur) {
-  const list = Object.values(POWERUPS || {}).filter((p) => p.id === cur || sliceList('powerup', [p]).length);
-  const opts = [{ id: '', label: 'Nothing' }, ...list.map((p) => ({ id: p.id, label: p.label || p.id }))];
+  const list = Object.values(POWERUPS || {}).filter((p) => p.id === cur || (!p.retired && sliceList('powerup', [p]).length));
+  const opts = [{ id: '', label: 'Nothing' }, ...list.map((p) => ({ id: p.id, label: powerupName(p, !madeInLegacy(ed.store.getLevel())) || p.id }))];
   return h('select', { class: 'tb-select', 'data-tip': 'Starting powerup', 'data-sub': 'The hero begins (and respawns) with it', onchange: (e) => { const o = opts[e.target.selectedIndex]; ed.setSettings({ startPowerup: o.id || '' }, 'Starting powerup'); } },
     opts.map((o) => h('option', { selected: o.id === cur }, o.label)));
 }
@@ -1116,6 +1122,7 @@ registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
 registerPropSection(insideSection);
+registerPropSection(speciesSection);
 
 // Lad himself: his clothes and his moves
 let lassDef=null;const lassStart=(d)=>lassDef||={...d,id:'start:lass',thumbProps:{...d.thumbProps,who:'lass'}}; // the start piece, for its picture with Lass

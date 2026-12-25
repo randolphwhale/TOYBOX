@@ -1,3 +1,4 @@
+import {colourNote} from './species.js';
 import {palette,coverage} from '../gfx/appearance.js';
 import {colourFamilies,recolouring,shiftColour,paletteShift,slotDesign} from '../gfx/paletteShades.js';
 // Appearance section (props panel). Successor layout, top to bottom:
@@ -157,6 +158,7 @@ export const appearance = {
     }
     const names=slots.size>0&&colours.length<=6; for(const p of colours)p.named=names;
     host.append(paintPalette(colours));
+    {const note=colourNote(c);if(note)host.append(note);} // an enemy's colour may make it a species
     // ---- visibility, shadow, camera, false terrain (unchanged)
     host.append(el('div',{class:'tb-apsub'},'In play'));
     function control(title,type,val,save,opts) {

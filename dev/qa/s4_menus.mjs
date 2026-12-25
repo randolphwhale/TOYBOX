@@ -114,16 +114,18 @@ async function page({ w = 1280, h = 720, storageThrows = false } = {}) {
   await ev(() => { app.trip = null; });
   // sound toggle
   await pauseNow();
-  await ev(() => { app.pause.focusOn(app.pause.sndBtn); }); await pressUntil('Enter', () => /Muted/.test(app.pause.sndBtn?.textContent || ''), 1); await sleep(150);
-  const snd = await ev(() => { let saved = null; try { saved = localStorage.getItem('toybox.audio.v1'); } catch (e) {} return { label: app.pause.sndBtn.textContent.trim(), saved }; });
-  check('pause: Sound toggles to Muted and is saved', /Muted/.test(snd.label) && /"muted":true/.test(snd.saved || ''), JSON.stringify(snd));
-  await key('Enter'); // back on
-  // ---- Controls: tabs, rebinding by keys
-  await ev(() => app.pause.focusOn(app.pause.ctrlBtn)); await pressUntil('Enter', () => !!window.__tbControls?.visible); await sleep(200);
-  check('controls: opens from pause by keys', await ev(() => !!window.__tbControls?.visible));
+  await ev(() => { app.pause.focusOn(app.pause.setBtn); }); await pressUntil('Enter', () => !!document.querySelector('.tbf.overlay [data-settings]')); await sleep(200);
+  await ev(() => document.querySelector('.tbf [data-tab=sound]').click()); await sleep(150); await layout('settings: sound', '.tbf'); await shot('settings_sound');
+  await ev(() => document.querySelector('.tbf [data-opt=muted] button').click()); await sleep(150);
+  const snd = await ev(() => { let saved = null; try { saved = localStorage.getItem('toybox.audio.v1'); } catch (e) {} return { label: document.querySelector('.tbf [data-opt=muted] .on').textContent, saved }; });
+  check('settings: Sound turns off and is saved', snd.label === 'Off' && /"muted":true/.test(snd.saved || ''), JSON.stringify(snd));
+  await ev(() => document.querySelectorAll('.tbf [data-opt=muted] button')[1].click()); // back on
+  // ---- the list of keys: tabs, rebinding by keys
+  await key('Escape'); await until(() => !document.querySelector('.tbf.overlay:not(.tbf-hidden)')); await ev(() => app.pause.openSettings()); await until(() => !!document.querySelector('.tbf.overlay [data-opt=keys]')); await ev(() => document.querySelector('.tbf [data-opt=keys] button').click()); await until(() => !!window.__tbControls?.visible); await sleep(200);
+  check('keys: opens from Settings', await ev(() => !!window.__tbControls?.visible));
   const tabs = [];
-  for (let i = 0; i < 7; i++) { const t = await ev(() => document.querySelector('.tb-ctrl-tab.on')?.dataset.tab); tabs.push(t); await layout('controls tab ' + t, '.tb-ctrl'); await shot('controls_' + t); await key('KeyR'); }
-  check('controls: R cycles through all 7 tabs', new Set(tabs).size === 7, tabs.join(','));
+  for (let i = 0; i < 5; i++) { const t = await ev(() => document.querySelector('.tb-ctrl-tab.on')?.dataset.tab); tabs.push(t); await layout('controls tab ' + t, '.tb-ctrl'); await shot('controls_' + t); await key('KeyR'); }
+  check('keys: R cycles through all 5 tabs', new Set(tabs).size === 5, tabs.join(','));
   // On foot tab: Jump row keys slot
   for (let i = 0; i < 8 && (await ev(() => document.querySelector('.tb-ctrl-tab.on')?.dataset.tab)) !== 'foot'; i++) await key('KeyR');
   for (let i = 0; i < 12; i++) { const f = await ev(() => document.querySelector('.tb-ctrl .nav-focus')?.closest('.tb-ctrl-row')?.textContent || ''); if (/^Jump/.test(f.trim())) break; await key('ArrowDown'); }
@@ -131,7 +133,7 @@ async function page({ w = 1280, h = 720, storageThrows = false } = {}) {
   const jk = await ev(() => window.__tbControls.b.codesFor('jump', 'foot'));
   check('controls: Jump rebound to K with keys only', jk.includes('KeyK'), jk.join(','));
   await key('Escape'); await sleep(250); await key('Escape'); await sleep(400);
-  await ev(() => { if (app.pause.visible) app.pause.resume(); }); await sleep(500);
+  await ev(() => { if (window.__tbFront.visible) window.__tbFront.back(); if (app.pause.visible) app.pause.resume(); }); await sleep(500);
   await until(()=>!app.pause.visible && app.world.ctx.player.grounded && !window.__tbControls.visible);
   const y0 = await ev(() => app.world.ctx.player.pos.y); await pg.keyboard.down('KeyK'); await until(y=>app.world.ctx.player.pos.y>y+.2,5000,y0); const vy = await ev(() => app.world.ctx.player.vel.y); const y1 = await ev(() => app.world.ctx.player.pos.y); await pg.keyboard.up('KeyK');
   check('controls: K jumps in play after rebinding', vy > 0.5 || y1 > y0 + 0.2, `vy ${vy.toFixed(2)} dy ${(y1 - y0).toFixed(2)}`);
@@ -148,9 +150,10 @@ async function page({ w = 1280, h = 720, storageThrows = false } = {}) {
   await ev(() => { window.__tbControls.b.resetAction('jump', 'foot'); });
   // ---- two-hands scheme by keys: arrows orbit
   await play();
-  await pauseNow(); await ev(() => app.pause.focusOn(app.pause.ctrlBtn)); await key('Enter'); await sleep(400);
-  for (let i = 0; i < 8 && (await ev(() => document.querySelector('.tb-ctrl-tab.on')?.dataset.tab)) !== 'scheme'; i++) await key('KeyQ');
-  for (let i = 0; i < 3; i++) { const t = await ev(() => document.querySelector('.tb-ctrl .nav-focus')?.textContent || ''); if (/Two Hands/.test(t)) break; await key('ArrowRight'); }
+  await pauseNow(); await ev(() => app.pause.focusOn(app.pause.setBtn)); await key('Enter'); await until(() => !!document.querySelector('.tbf.overlay [data-opt=scheme]')); await sleep(200);
+  const onScheme = () => ev(() => { const f = document.querySelector('.tbf .nav-focus'); return f?.closest('[data-opt=scheme]') ? f.textContent : ''; });
+  for (let i = 0; i < 6 && !(await onScheme()); i++) await key('ArrowDown');
+  for (let i = 0; i < 3 && (await onScheme()) !== 'Two Hands'; i++) await key((await onScheme()) === 'Both' ? 'ArrowLeft' : 'ArrowRight');
   await key('Enter'); await sleep(200);
   check('controls: two-hands scheme picked with keys', (await ev(() => window.__tbControls.b.scheme)) === 'th');
   await key('Escape'); await sleep(250); await ev(() => { if (app.pause.visible) app.pause.resume(); }); await sleep(500);
@@ -193,8 +196,7 @@ async function page({ w = 1280, h = 720, storageThrows = false } = {}) {
   const { ev, key, play, until, pressUntil, pauseNow } = P;
   await play();
   await pauseNow();
-  await ev(() => app.pause.focusOn(app.pause.sndBtn)); await key('Enter'); await key('Enter'); // sound off / on (saving refused)
-  await ev(() => app.pause.focusOn(app.pause.ctrlBtn)); await pressUntil('Enter', () => !!window.__tbControls?.visible);
+  await ev(() => app.pause.openSettings({})); await until(() => !!document.querySelector('.tbf.overlay [data-tab=sound]')); await ev(() => { document.querySelector('.tbf [data-tab=sound]').click(); for (const i of [0, 1]) document.querySelectorAll('.tbf [data-opt=muted] button')[i].click(); document.querySelector('.tbf [data-tab=controls]').click(); document.querySelector('.tbf [data-opt=keys] button').click(); }); await until(() => !!window.__tbControls?.visible); // sound off / on (saving refused)
   check('storage throwing: Controls opens', await ev(() => !!window.__tbControls?.visible), P.errors.slice(0, 2).join(' | '));
   await ev(() => { const b = window.__tbControls?.b; if (!b) return; b.assign('jump', 'KeyK', { context: 'foot', slot: 'a', mode: 'replace' }); b.resetAction('jump', 'foot'); });
   await key('Escape'); await sleep(200);

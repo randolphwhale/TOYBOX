@@ -1,0 +1,15 @@
+{
+ "title": "Rides",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "The rideable ball",
+   "pieces": [
+    "ride_ball"
+   ]
+  }
+ ],
+ "labels": {
+  "ride_ball": "Rollabout"
+ }
+}

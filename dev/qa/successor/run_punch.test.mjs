@@ -120,6 +120,22 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   casts.length = 0; S.click(2); S.run(3); ok(S.p.loadout.swing && !casts.length, 'attack is the weapon again');
   S.run(60); S.tap('BracketRight'); S.run(2); ok(D.armed && D.selected === 0, 'cycling arms the first card'); S.tap('BracketRight'); S.run(2); S.tap('BracketRight'); S.run(2); ok(!D.armed, 'and ends with none');
   S.key('KeyF'); S.run(2); S.key('KeyF', false); S.run(3); ok(casts.length === 1, 'F still casts the marked card', casts.join()); clean(S, 'spells');
+  { // aiming for a spell: the crosshair is up for nothing else, so attack casts the marked card without a number key first
+    const aimed = (setup, { sameFrame = false, opts } = {}) => {
+      const A = stage([], { opts }), got = []; A.ctx.events.on('spell', (e) => { if (e.cast) got.push(e.cast); }); setup(A); A.run(5); A.moves.length = 0;
+      A.mouse(1); if (!sameFrame) A.run(15); A.click(2); let shots = 0; A.run(12, () => { shots = Math.max(shots, A.ctx.projectiles?.length || 0); }); return { A, got: got.join(), shots };
+    };
+    const a = aimed((s) => s.ctx.spells.add('fireball')); ok(a.got === 'fireball' && a.shots === 1 && !a.A.ctx.spells.armed, 'aim and attack shoots a spell nobody selected', `${a.got} ${a.shots}`);
+    a.A.mouse(1, false); a.A.run(40); a.A.moves.length = 0; a.A.click(2); a.A.run(3); ok(a.got === 'fireball' && a.A.moves.includes('punch'), 'and attack is a punch again afterwards', a.A.moves.join()); clean(a.A, 'aimed spell');
+    const b = aimed((s) => s.ctx.spells.add('fireball'), { sameFrame: true }); ok(b.got === 'fireball', 'also when both buttons go down together', b.got);
+    const g = aimed((s) => s.ctx.spells.add('fireball'), { opts: { aimMode: 'toggle' } }); ok(g.got === 'fireball', 'also with aim as a switch', g.got);
+    const c = aimed((s) => { s.ctx.spells.add('fireball'); s.ctx.equipment.give('wooden_sword'); }); ok(c.got === 'fireball' && !c.A.p.loadout.swing, 'also with a sword, which cannot be aimed', c.got);
+    const d = aimed((s) => { s.ctx.spells.add('fireball'); s.ctx.equipment.give('base_toy_blaster'); }); ok(!d.got && d.shots > 0, 'a blaster still shoots itself', `${d.got} ${d.shots}`);
+    const e = aimed(() => {}); ok(!e.got && e.A.moves.includes('punch'), 'without a spell, attack is still the punch', e.A.moves.join());
+    const { allSpells } = await import('../../../src/systems/api.js'), dead = [];
+    for (const r of allSpells()) { const x = stage(); let heard = false; x.ctx.events.on('spell', (ev) => { if (ev.cast || ev.fail) heard = true; }); if (!x.ctx.spells.add(r.id)) continue; x.mouse(1); x.run(4); x.click(2); x.run(3); if (!heard) dead.push(r.id); }
+    ok(allSpells().length > 100 && !dead.length, 'every spell answers aim and attack, by casting or by saying why not', dead.join() || allSpells().length);
+  }
   const O = stage(); O.ctx.spells.add('fireball'); let over = 0; O.ctx.events.on('spell', (e) => { if (e.overcast) over++; }); O.tap('Digit1'); O.run(2); O.mouse(2); O.run(75); O.mouse(2, false); O.run(3); ok(over === 1, 'holding attack overcasts', over);
 }
 // ------------------------------------------------------------------------------------------------ the step of a punch stops at a ledge, as tiptoe does

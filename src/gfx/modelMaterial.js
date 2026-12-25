@@ -25,9 +25,12 @@ const SHAKE = `#include <begin_vertex>
     transformed += inverse(mat3(modelMatrix)) * off * 0.055; }
   #endif`;
 
-function patch(m, leaf) {
+// own: a material with a shader of its own (userData.ownShader), such as the weapons' shine. That runs first. 'lit': it keeps its colour at night
+function patch(m, leaf, own = null) {
   const rim = m.userData.rim ?? 0, flat = !!m.isMeshBasicMaterial; // 'glow' paint has no normals or light: it keeps its own colour, with no rim and no grading
-  m.onBeforeCompile = (sh) => {
+  const grade = !own ? GRADE_GLSL : GRADE_GLSL.replaceAll('totalEmissiveRadiance', own.userData.ownShader === 'lit' ? '(diffuseColor.rgb * 0.35)' : 'vec3(0.0)');
+  m.onBeforeCompile = (sh, r) => {
+    own?.onBeforeCompile(sh, r);
     Object.assign(sh.uniforms, { uGrade: shared.grade, uNight: shared.night, uWet: shared.wet, uRimC: RIM });
     if (leaf) {
       Object.assign(sh.uniforms, { tbTime: shared.time, tbRustle: rustles, tbRustleK: strengths });
@@ -37,12 +40,12 @@ function patch(m, leaf) {
       outgoingLight *= 1.0 - 0.16 * uWet;
       { vec3 rn = normalize(vNormal); float up = (vec4(rn, 0.0) * viewMatrix).y * 0.5 + 0.5, rf = pow(1.0 - clamp(dot(rn, normalize(vViewPosition)), 0.0, 1.0), 2.6);
         outgoingLight += (diffuseColor.rgb * 0.75 + 0.25) * uRimC * rf * up * ${rim.toFixed(3)}; }
-      ${GRADE_GLSL}
+      ${grade}
       #include <opaque_fragment>`);
     patchOccShader(sh);
   };
   markOccPatched(m.onBeforeCompile);
-  m.customProgramCacheKey = () => 'tbModel' + (flat ? 'G' : rim) + (leaf ? 'L' : '');
+  m.customProgramCacheKey = () => 'tbModel' + (flat ? 'G' : rim) + (leaf ? 'L' : '') + (own ? own.customProgramCacheKey() : '');
   m.clone = keepPatch;
   m.userData.tbAo = 0; // batches may merge it (materials.js materialKey)
   m.shadowSide = THREE.DoubleSide;
@@ -55,5 +58,5 @@ function keepPatch() { // Material.copy drops the shader patch
 }
 export function gameMaterial(m, { leaf = false } = {}) {
   let both = done.get(m); if (!both) done.set(m, (both = []));
-  return (both[+leaf] ||= patch(m.clone(), leaf));
+  return (both[+leaf] ||= patch(m.clone(), leaf, m.userData.ownShader ? m : null));
 }

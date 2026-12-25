@@ -266,7 +266,7 @@ export function openBook(ctx, rpg, o = {}) {
       if (!open) return;
       if (st.msgT > 0) { st.msgT -= dt; if (st.msgT <= 0) renderFoot(); }
       if (st.tab === 'map') { mapT += dt; if (mapT > 0.05) { mapT = 0; drawMap(); } }
-      else if (R.version !== ver && !pane.matches(':hover')) render();
+      else if (R.version !== ver && !pane.matches(':hover,[data-tb-hover]')) render();
     },
   };
 }

@@ -14,7 +14,7 @@ const PLANETS = {
   log: ['land_log', [3, 3, 3]], moon: ['gravity_planetoid', [1, 1, 1]], 'flat cone': ['land_cone', [4, 1.6, 4]], 'long log': ['land_log', [2.4, 2.4, 6]],
   arch: ['land_arch', [2, 2, 2]], tunnel: ['land_tunnel', [2, 2, 2]], 'half-pipe': ['land_half_pipe', [2, 2, 2]],
 };
-const RIDES = process.env.RIDES?.split(',') || ['kart', 'fern_raptor_mount'];
+const RIDES = process.env.RIDES?.split(',') || ['kart', 'fern_raptor_mount', 'ride_ball'];
 const only = (process.argv[2] || '').split(',').filter(Boolean);
 
 for (const [name, [type, sc]] of Object.entries(PLANETS)) {

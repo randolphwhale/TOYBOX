@@ -93,13 +93,13 @@ export class Hints {
       const use = rec?.tool === 'lasso' ? 'lasso and reel' : rec?.kind === 'ranged' ? (rec.charge > 0 ? 'hold to charge' : 'fire') : rec?.tool === 'grapple' ? 'grapple' : rec?.tool === 'shield' ? 'block' : 'attack';
       rows.push(['', 'gear', `${key('attack')} ${use}${guide?.context==='swim' ? '' : DOT+key('aim')+' aim'}${eq.list?.length > 1 ? `${DOT}${key('swap')} swap` : ''}${bound('drop',gameContext) ? `${DOT}${key('drop')} drop` : ''}`]);
     }
-    if (S?.deck?.length) rows.push(S.armed ? ['', 'spells', `${key('attack')} cast (hold: overcast)${DOT}${key('spell' + (S.selected + 1))} put away`] : ['', 'spells', `${key('spell1')}–${key('spell' + Math.min(5, S.deck.length))} pick${DOT}${key('cast')} quick cast`]);
+    if (S?.deck?.length) rows.push(S.armed ? ['', 'spells', `${key('attack')} cast (hold: overcast)${DOT}${key('spell' + (S.selected + 1))} put away`] : p.castsWithAttack?.() ? ['', 'spells', `${key('attack')} cast (hold: overcast)`] : ['', 'spells', `${key('spell1')}${S.deck.length > 1 ? '–' + key('spell' + Math.min(5, S.deck.length)) : ''} pick${DOT}${key('cast')} quick cast`]);
     return rows;
   }
   update(dt, controlsVisible) {
     const ctx = this.ctx; if (!ctx) return; const p = ctx.player; if (!p) return;
     this.t += dt; this.scanT -= dt;
-    if (this.scanT <= 0) { this.scanT = 0.25; this.nearMount = null; if (!p.mounted && !p.dead) { try { const l = ctx.world?.entitiesInRadius?.(p.pos, 2.6, (e) => e.mountable && e.alive !== false && e !== p) || []; this.nearMount = l[0] || null; } catch (e) {} } }
+    if (this.scanT <= 0) { this.scanT = 0.25; this.nearMount = p.rideInReach?.() || null; }
     if (this.nearMount && !p.mounted && !p.dead) pressHere(ctx, this.nearMount, this.nearMount.rideWord || (this.nearMount.isCraft ? 'Fly' : 'Ride'), this.nearMount.bubbleY ?? (this.nearMount.body?.height || 1.4) + 0.5);
     const t = now(); const rows = this.rows();
     const shown = [];

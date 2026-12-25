@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { satchelUI } from '../ui/hud/satchel.js';
 import { createMaking, GADGETS } from './making.js';
 import { getWeapon } from './api.js';
+import { gearHere, idFor } from './pieceEra.js';
 import { lockInput } from './npc.js';
 import { panelNav, step as navStep } from '../ui/hud/menunav.js';
 
@@ -208,17 +209,17 @@ export function createSatchel(ctx) {
     if (G.bag) for (const k in G.bag) add(k, G.bag[k], null, true);
     // first gadget crafted: hand over a Trap Kit so it can be placed
     if (G.bag && Object.keys(G.bag).some((k) => k.startsWith('trap_')) && !ctx.equipment?.has?.('making_trap_kit') && getWeapon('making_trap_kit')) { try { ctx.equipment.give('making_trap_kit'); bench.msgExtra = ' + a Trap Kit to place it (Attack)'; } catch (e) {} }
-    if (G.gear) { try { ctx.equipment?.give?.(G.gear); } catch (e) { console.error(e); } }
+    if (G.gear) { try { ctx.equipment?.give?.(gearHere(ctx.level, G.gear)); } catch (e) { console.error(e); } }
     if (G.heal) { try { ctx.game?.heal?.(G.heal); } catch (e) {} if (p) fx(ctx, 'sparkle', p.pos.clone().setY(p.pos.y + 1.2), { count: 18, color: 0xff5f8f }); sfx(ctx, 'heal', p?.pos); }
     if (G.maxHeart) { const g = ctx.game; if (g) { g.addHeart(); g.heal(1); } sfx(ctx, 'oneup', p?.pos); }
     if (G.ammo) {
       const eq = ctx.equipment; let n = 0;
       for (const id of [...(eq?.list || []), eq?.back].filter(Boolean)) { const w = getWeapon(id); if (w && w.kind === 'ranged' && Number.isFinite(eq.ammo(id))) { eq.addAmmo(id, G.ammo); n++; } }
-      if (!n && getWeapon('base_slingshot')) { eq?.give?.('base_slingshot'); bench.msgExtra = ' (you had no ammo weapon: here is a Slingshot!)'; }
+      if (!n && getWeapon('base_slingshot')) { eq?.give?.(gearHere(ctx.level, 'base_slingshot')); bench.msgExtra = ' (you had no ammo weapon: here is a Slingshot!)'; }
       sfx(ctx, 'reload', p?.pos);
     }
     if (G.spawn) {
-      const reg = ctx.registry; const ids = (Array.isArray(G.spawn) ? G.spawn : [G.spawn]).filter((id) => reg?.getDef?.(id));
+      const reg = ctx.registry; const ids = (Array.isArray(G.spawn) ? G.spawn : [G.spawn]).map((id) => idFor(id, ctx.level)).filter((id) => reg?.getDef?.(id));
       const at = trayPos(owner), toP = p ? new THREE.Vector3(p.pos.x - at.x, 0, p.pos.z - at.z) : new THREE.Vector3(0, 0, 1);
       if (toP.lengthSq() > 1e-4) toP.normalize();
       for (let i = 0; i < (G.n || 1) && ids.length; i++) {

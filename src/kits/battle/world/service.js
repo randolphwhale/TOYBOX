@@ -517,7 +517,7 @@ export function createBattleWorld(ctx, world) {
     const names = [spec?.name, spec?.trainer?.trainerName, spec?.zone?.zoneName, spec?.wild?.species, ...(spec?.trainer ? (spec.trainer.part?.props?.$group ? [].concat(spec.trainer.part.props.$group) : []) : [])].filter(Boolean).map(String);
     const payload = { group: names[0] || null, groups: names, entity: spec?.trainer || spec?.entity || null, zone: spec?.zone?.zoneName || null, trainer: spec?.trainer?.trainerName || null };
     try { ctx.rules?.fire?.(trig, payload); } catch (e) { console.error('[battle] rule', trig, e); }
-    if (trig === 'battleWon' && spec?.trainer) { try { ctx.rules?.fire?.('defeatedN', { entity: spec.trainer }); } catch (e) {} }
+    if (trig === 'battleWon' && spec?.trainer) { ctx.inside?.fire(spec.trainer, 'won'); try { ctx.rules?.fire?.('defeatedN', { entity: spec.trainer }); } catch (e) {} }
   }
 
   // ------------------------------------------------------------------ overworld screens

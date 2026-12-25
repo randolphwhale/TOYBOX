@@ -166,7 +166,7 @@ const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI
 const defIdOf = (e) => e?.part?.type || e?.rec?.id || null;
 const alive = (e) => !!e && e.alive !== false && !e._removed && !e.dead;
 export function isRide(e, ctx) {
-  if (!e || !e.mountable || !e.object3D) return false;
+  if (!e || !e.mountable || !e.object3D || e.noGarage) return false; // noGarage: a ride with no place for a horn, wheels or a spoiler
   if (e.isCraft || e.isVehicle) return true;
   if (e.isMount) { const tags = e.rec?.tags || []; return tags.some((t) => MACHINE_RE.test(String(t))); }
   let def = null; try { def = ctx?.registry?.getDef?.(e.part?.type); } catch (er) {}

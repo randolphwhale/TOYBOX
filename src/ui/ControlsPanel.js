@@ -1,5 +1,6 @@
-// Wave 1 Controls stream (V1-02). The Controls panel: scheme picker, rebinding with conflict handling, sensitivities.
-// Design: docs/design/controls.md section 6. Opened from Pause -> Controls and Title -> Controls (docs/HOOKS3.md).
+// Wave 1 Controls stream (V1-02). The list of keys: which key does what, and rebinding with conflict handling. Everything else about the
+// controls (keys + mouse or two hands, hold or toggle, speeds) is in Settings > Controls and Camera (src/front/settings.js), and only there.
+// Design: docs/design/controls.md section 6. Opened from Settings > Controls > Change any key.
 //   openControls({ root?, tab?, onClose?, bindings? }) -> ControlsPanel   (one shared instance)
 //   new ControlsPanel(root, { bindings? }); panel.open({ tab, onClose }); panel.close(); panel.visible
 // Fully usable with keys alone (MenuNav timing: arrows / WASD move, Enter / Space / E choose, Q / R tabs, X resets a row,
@@ -17,11 +18,9 @@ import { padKeys } from '../input/padKeys.js';
 import { menuCodes } from './hud/menunav.js';
 
 const TABS = [
-  { id: 'scheme', label: 'Scheme', ic: 'keyboard' },
   { id: 'foot', label: 'On foot', ic: 'boots', ctx: 'foot' },
   { id: 'vehicle', label: 'Vehicles', ic: 'vehicles', ctx: 'vehicle' },
   { id: 'swimclimb', label: 'Swim & climb', ic: 'water', ctx: 'swim' },
-  { id: 'camera', label: 'Camera', ic: 'camera' },
   { id: 'menu', label: 'Menus', ic: 'grid', ro: true },
   { id: 'editor', label: 'Editor', ic: 'pencil', ro: true },
 ];
@@ -34,11 +33,6 @@ const KB_ROWS = [
   [['ControlLeft', 1.5], ['MetaLeft', 1.25], ['AltLeft', 1.25], ['Space', 6.25], ['AltRight', 1.25], ['ControlRight', 1.5]],
 ];
 const KB_SHORT = { Backquote: '`', Backspace: '⌫', Tab: 'Tab', CapsLock: 'Caps', Enter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', MetaLeft: '⌘', AltLeft: 'Alt', Space: '', AltRight: 'Alt', ControlRight: 'Ctrl' };
-const SCHEME_CARDS = [
-  { id: 'auto', title: 'Both at once', sub: 'Keys + mouse and two hands both work. Prompts follow what you touch.', art: 'both' },
-  { id: 'km', title: 'Keys + Mouse', sub: 'Left hand on WASD, mouse to look. Left button spins, right attacks, middle aims.', art: 'km' },
-  { id: 'th', title: 'Two Hands on Keys', sub: 'No mouse needed: right hand orbits the camera, spins and attacks from the keyboard.', art: 'th' },
-];
 
 const CSS = `
 /* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
@@ -55,7 +49,7 @@ const CSS = `
 .tb-ctrl-tabs button:nth-of-type(6n+2) { --k: leaf; } .tb-ctrl-tabs button:nth-of-type(6n+3) { --k: orange; } .tb-ctrl-tabs button:nth-of-type(6n+4) { --k: violet; } .tb-ctrl-tabs button:nth-of-type(6n+5) { --k: pink; } .tb-ctrl-tabs button:nth-of-type(6n) { --k: teal; }
 .tb-ctrl-tabs .ro { display: none; } .tb-ctrl-tabs .tabkey { flex: none; padding-bottom: 3u; }
 .tb-ctrl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tb-ctrl-kb { flex: none; display: flex; gap: 12u; align-items: flex-end; justify-content: center; padding: 4u 10u 5u; margin-bottom: 3u; --hh: sunk #c3def0 8; } .tb-ctrl-kb.tb-hidden, .tb-ctrl-card:has([data-tab=scheme].on) .tb-ctrl-kb { display: none; }
+.tb-ctrl-kb { flex: none; display: flex; gap: 12u; align-items: flex-end; justify-content: center; padding: 4u 10u 5u; margin-bottom: 3u; --hh: sunk #c3def0 8; } .tb-ctrl-kb.tb-hidden { display: none; }
 .tb-kb { display: flex; flex-direction: column; gap: 1u; } .tb-kb-row { display: flex; gap: 1u; }
 .tb-kb-k { width: calc(19u * var(--w, 1) + 1u * (var(--w, 1) - 1)); height: 15u; font-size: 12u; line-height: 12u; text-align: center; overflow: hidden; white-space: nowrap; color: #b39f8c; --hh: btn #fbf1dc 3; }
 .tb-kb-k.used { color: #fff; --hh: btn #4f9fe0 3; } .tb-kb-k.off { color: #a9bfcd; --hh: plain #b4d1e4 3; } .tb-kb-k.hl { color: #5b3a2b; --hh: btn gold 3; } .tb-kb-k.lit { color: #fff; --hh: btn leaf 3; }
@@ -79,14 +73,7 @@ const CSS = `
 .tb-ctrl-try { display: flex; align-items: center; gap: 5u; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; color: #8f6d5b; } .tb-ctrl-try .idle { min-width: 0; display: flex; flex-wrap: wrap; gap: 5u; height: 20u; line-height: 20u; overflow: hidden; } .tb-ctrl-try .idle i { height: 20u; margin-right: -5u; } /* so the first words too drop whole when there is no room */ .tb-ctrl-try .chip { color: #fff; padding: 2u 8u 4u; --hh: btn leaf 6; } .tb-ctrl-try .chip.none { color: #5b3a2b; --hh: btn #e8d5af 6; }
 .tb-ctrl .tb-ctrl-hints .tb-hintbar { gap: 11u; flex-wrap: nowrap; }
 .tb-ctrl-tools { display: flex; gap: 8u; margin: 10u 6u 4u; }
-.tb-schemes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8u; margin: 6u 2u 6u; }
-.tb-ctrl .tb-scheme { text-align: left; padding: 8u 10u 12u; display: flex; flex-direction: column; gap: 5u; --hh: card #fffaf0 paper 8; } .tb-ctrl .tb-scheme.on { --hh: card #fffaf0 paper 8 | chosen teal 8; } .tb-ctrl .tb-scheme.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; }
-.tb-scheme .art { height: 50u; display: grid; place-items: center; --hh: sunk #d8edf9 6; } .tb-ctrl .tb-scheme .art svg { width: 108u; height: 46u; }
-.tb-scheme b { font-size: 16u; font-weight: 800; display: flex; align-items: center; gap: 6u; } .tb-scheme b .pill { font-size: 13u; font-weight: 400; color: #fff; padding: 2u 7u 4u; --hh: btn teal 6; } .tb-scheme small { font-size: 14u; line-height: 1.06; color: #8f6d5b; }
-.tb-ctrl .tb-opt { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10u; padding: 5u 6u 8u; --hh: line; } .tb-ctrl .tb-opt.cur { --hh: card #fffaf0 paper 6; }
-.tb-ctrl .tb-opt .lbl b { font-size: 16u; font-weight: 800; display: block; } .tb-ctrl .tb-opt .lbl small { display: block; margin-top: 2u; font-size: 14u; line-height: 1.05; color: #8f6d5b; }
-.tb-ctrl .tb-seg { display: flex; gap: 2u; padding: 3u; background: none; --hh: sunk #f7e6c2 9; } .tb-ctrl .tb-seg button { white-space: nowrap; height: 22u; padding: 0 9u 2u; font-size: 15u; color: #8f6d5b; display: flex; align-items: center; gap: 4u; } .tb-ctrl .tb-seg button.on { color: #fff; background: none; box-shadow: none; --hh: btn teal 7; } .tb-ctrl .tb-seg button.nav-focus { color: #5b3a2b; --hh: btn #ffe28a 7; } .tb-ctrl .tb-seg button.on.nav-focus { --hh: btn gold 7; }
-.tb-ctrl .tb-slider { display: flex; align-items: center; gap: 9u; padding: 6u 8u; } .tb-ctrl .tb-slider .track { width: 150u; height: 7u; position: relative; background: none; --hh: sunk #ecd8ae 3; } .tb-ctrl .tb-slider .fill { position: absolute; left: 0; top: 0; bottom: 0; background: none; --hh: plain teal 3; } .tb-ctrl .tb-slider .knob { position: absolute; top: 50%; width: 18u; height: 18u; margin: -9u 0 0 -9u; background: none; box-shadow: none; --hh: badge red; } .tb-ctrl .tb-slider.nav-focus .knob { --hh: badge gold; } .tb-ctrl .tb-slider .val { min-width: 38u; font-size: 15u; text-align: right; }
+
 .tb-ctrl .tb-ro { display: grid; grid-template-columns: 1fr auto; gap: 10u; align-items: center; padding: 5u 6u 7u; font-size: 16u; --hh: line; } .tb-ctrl .tb-ro.cur { --hh: card #fffaf0 paper 6; } .tb-ro .keys { display: flex; gap: 3u; flex-wrap: wrap; justify-content: flex-end; align-items: center; font-size: 14u; color: #8f6d5b; } .tb-ro small { display: block; margin-top: 2u; font-size: 14u; color: #8f6d5b; }
 .tb-ctrl .tb-ctrl-intro { margin: 5u 6u 3u; font-size: 15u; line-height: 1.08; color: #8f6d5b; }
 .tb-ctrl.tight .tb-ctrl-tabs button { padding-inline: 3u; font-size: 13u; } .tb-ctrl.tight .tb-ctrl-tabs button svg, .tb-ctrl.tight .tb-kb-legend, .tb-ctrl.tight .tb-ctrl-try, .tb-ctrl.tight .tabkey { display: none; } .tb-ctrl.tight .tb-kb-k { width: calc(16u * var(--w, 1) + 1u * (var(--w, 1) - 1)); } .tb-ctrl.tight :is(.tb-ctrl-row, .tb-ctrl-colhead) { grid-template-columns: 1fr 70u 70u 62u; }
@@ -94,17 +81,12 @@ const CSS = `
 @keyframes tbShake { 20% { transform: translateX(-5u); } 40% { transform: translateX(5u); } 60% { transform: translateX(-3u); } 80% { transform: translateX(3u); } }
 `;
 let cssDone = false;
-const ART = {
-  km: `<svg width="150" height="64" viewBox="0 0 150 64"><rect x="4" y="16" width="96" height="40" rx="8" fill="#e9eefa"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${10 + i * 11}" y="22" width="9" height="8" rx="2" fill="#fff"/>`).join('')}${[0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${14 + i * 11}" y="33" width="9" height="8" rx="2" fill="${i < 3 ? '#4d8dff' : '#fff'}"/>`).join('')}<rect x="25" y="44" width="40" height="7" rx="2" fill="#fff"/><rect x="21" y="22" width="9" height="8" rx="2" fill="#4d8dff"/><rect x="116" y="14" width="26" height="40" rx="13" fill="#e9eefa"/><path d="M116 30 H142 M129 14 V30" stroke="#fff" stroke-width="2.5"/><path d="M117 29 V26 A12 12 0 0 1 129 15 V29 Z" fill="#4d8dff"/></svg>`,
-  th: `<svg width="150" height="64" viewBox="0 0 150 64"><rect x="4" y="14" width="142" height="42" rx="8" fill="#e9eefa"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `<rect x="${10 + i * 11.5}" y="20" width="9.5" height="8" rx="2" fill="#fff"/>`).join('')}${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<rect x="${14 + i * 11.5}" y="31" width="9.5" height="8" rx="2" fill="${i < 3 ? '#4d8dff' : i > 6 ? '#ffb21a' : '#fff'}"/>`).join('')}<rect x="25.5" y="20" width="9.5" height="8" rx="2" fill="#4d8dff"/><rect x="40" y="42" width="56" height="8" rx="2" fill="#fff"/><rect x="108" y="42" width="9.5" height="8" rx="2" fill="#ffb21a"/><rect x="119.5" y="42" width="9.5" height="8" rx="2" fill="#ffb21a"/><rect x="131" y="42" width="9.5" height="8" rx="2" fill="#ffb21a"/><rect x="119.5" y="31" width="9.5" height="8" rx="2" fill="#ffb21a"/></svg>`,
-};
-ART.both = `<svg width="150" height="64" viewBox="0 0 150 64"><g transform="translate(-2 9) scale(.7)">${ART.th.replace(/<\/?svg[^>]*>/g, '')}</g><text x="104" y="40" font-size="16" font-weight="900" fill="#8f97b8" font-family="system-ui">+</text><rect x="120" y="14" width="24" height="38" rx="12" fill="#e9eefa"/><path d="M120 29 H144 M132 14 V29" stroke="#fff" stroke-width="2.2"/><path d="M121 28 V25 A11 11 0 0 1 132 15 V28 Z" fill="#4d8dff"/></svg>`;
 
 export class ControlsPanel {
   constructor(root, o = {}) {
     this.root = root || (typeof document !== 'undefined' ? document.getElementById('ui') || document.body : null);
     this.b = o.bindings || getBindings();
-    this.tab = 'scheme'; this.focusMem = {}; this.rows = []; this.cur = [0, 0]; this.capture = null; this.prompt = null; this.armT = 0;
+    this.tab = 'foot'; this.focusMem = {}; this.rows = []; this.cur = [0, 0]; this.capture = null; this.prompt = null; this.armT = 0;
     if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.dataset.tb = 'controls-panel'; st.textContent = units(CSS); document.head.append(st); }
     ensureGlyphStyles();
     this.build();
@@ -122,12 +104,12 @@ export class ControlsPanel {
     this.tryEl = h('div', { class: 'tb-ctrl-try' });
     this.hintEl = h('div', { class: 'tb-ctrl-hints' });
     this.card = h('div', { class: 'tb-ctrl-card', onclick: (e) => e.stopPropagation() },
-      h('div', { class: 'tb-ctrl-head' }, h('h2', { html: icon('keyboard', 28) + 'Controls' }), this.saved,
+      h('div', { class: 'tb-ctrl-head' }, h('h2', { html: icon('keyboard', 28) + 'Keys' }), this.saved,
         h('button', { class: 'tb-ctrl-close', 'aria-label': 'Close', onclick: () => this.close(), html: icon('close', 20) })),
       this.tabsEl = h('div', { class: 'tb-ctrl-tabs' }, this.tabPrevKey = h('span', { class: 'tabkey' }), this.tabBtns, this.tabNextKey = h('span', { class: 'tabkey' })),
       h('div', { class: 'tb-ctrl-body' }, this.kb, this.list),
       h('div', { class: 'tb-ctrl-foot' }, this.tryEl, this.hintEl));
-    this.el = h('div', { class: 'tb-ctrl tb-hidden', role: 'dialog', 'aria-label': 'Controls', onmousedown: (e) => { if (e.target === this.el) this._bgDown = true; }, onclick: (e) => { if (e.target === this.el && this._bgDown && !this.capture) this.close(); this._bgDown = false; } }, this.card);
+    this.el = h('div', { class: 'tb-ctrl tb-hidden', role: 'dialog', 'aria-label': 'Keys', onmousedown: (e) => { if (e.target === this.el) this._bgDown = true; }, onclick: (e) => { if (e.target === this.el && this._bgDown && !this.capture) this.close(); this._bgDown = false; } }, this.card);
     mirror(this.el);
     this.list.addEventListener('mousemove', (e) => {
       if (this.capture || this.prompt) return;
@@ -149,7 +131,7 @@ export class ControlsPanel {
     this.modal = openModal('controls', { pointer: true, block: true, pause: true, el: this.el, back: () => this.backKey(), close: () => this.close() });
     addEventListener('keydown', this._onKey, true); addEventListener('keyup', this._onKeyUp, true);
     addEventListener('mousedown', this._onMouse, true); addEventListener('wheel', this._onWheel, { capture: true, passive: false }); addEventListener('click', this._onClick, true);
-    this.setTab(o.tab || this.tab || 'scheme');
+    this.setTab(o.tab || this.tab || 'foot');
     this.lastT = 0; const loop = (t) => { if (!this.visible) { if (this.nav) this.close(); return; } /* removed with its host (title overlay): release the menu */ const dt = this.lastT ? Math.min(0.1, (t - this.lastT) / 1000) : 0; this.lastT = t; this.tick(dt); this.raf = requestAnimationFrame(loop); };
     this.raf = requestAnimationFrame(loop);
     return this;
@@ -189,9 +171,7 @@ export class ControlsPanel {
     const t = TABS.find((x) => x.id === this.tab);
     this.rows = []; this.list.replaceChildren();
     this.tabPrevKey.innerHTML = glyphText('{menu:tabPrev}'); this.tabNextKey.innerHTML = glyphText('{menu:tabNext}');
-    if (t.id === 'scheme') this.renderScheme();
-    else if (t.ctx) this.renderBinds(t);
-    else if (t.id === 'camera') this.renderCamera();
+    if (t.ctx) this.renderBinds(t);
     else if (t.id === 'menu') this.renderMenus();
     else if (t.id === 'editor') this.renderEditor();
     this.renderKb(); this.renderHints();
@@ -202,39 +182,18 @@ export class ControlsPanel {
   setFocus(r, c, scroll = true) {
     if (!this.rows.length) return;
     r = Math.max(0, Math.min(this.rows.length - 1, r)); c = Math.max(0, Math.min(this.rows[r].length - 1, c));
-    const prev = this.focused(); prev?.classList.remove('nav-focus'); prev?.closest('.tb-ctrl-row, .tb-opt, .tb-ro')?.classList.remove('cur');
+    const prev = this.focused(); prev?.classList.remove('nav-focus'); prev?.closest('.tb-ctrl-row, .tb-ro')?.classList.remove('cur');
     this.cur = [r, c]; this.wantCol = c;
-    const el = this.focused(); el.classList.add('nav-focus'); el.closest('.tb-ctrl-row, .tb-opt, .tb-ro')?.classList.add('cur');
+    const el = this.focused(); el.classList.add('nav-focus'); el.closest('.tb-ctrl-row, .tb-ro')?.classList.add('cur');
     if (scroll) this.scrollToFocus();
     this.renderKbHighlight(); this.renderHints();
   }
   scrollToFocus() {
-    const el = this.focused(); if (!el) return; const box = el.closest('.tb-ctrl-row, .tb-opt, .tb-ro, .tb-schemes, .tb-ctrl-tools') || el;
-    const r = box.getBoundingClientRect(), p = this.list.getBoundingClientRect(); const m = r.height * 0.9 + 6, head = this.tab !== 'scheme' && TABS.find((t) => t.id === this.tab)?.ctx ? 40 : 0;
+    const el = this.focused(); if (!el) return; const box = el.closest('.tb-ctrl-row, .tb-ro, .tb-ctrl-tools') || el;
+    const r = box.getBoundingClientRect(), p = this.list.getBoundingClientRect(); const m = r.height * 0.9 + 6, head = TABS.find((t) => t.id === this.tab)?.ctx ? 40 : 0;
     if (r.top - m - head < p.top) this.list.scrollTop += r.top - m - head - p.top; else if (r.bottom + m > p.bottom) this.list.scrollTop += r.bottom + m - p.bottom;
   }
 
-  // ---------------------------------------------------------------- scheme tab
-  renderScheme() {
-    const b = this.b;
-    this.list.append(h('p', { class: 'tb-ctrl-intro' }, 'Play with two hands on the keyboard, or one on the keyboard and one on the mouse. Both work at the same time unless you pick one.'));
-    const cards = SCHEME_CARDS.map((c) => h('button', { class: 'tb-scheme' + (b.scheme === c.id ? ' on' : ''), 'data-scheme': c.id, onclick: () => { b.setScheme(c.id); this.rerender(); } },
-      h('div', { class: 'art', html: ART[c.art] }), h('b', { html: c.title + (b.scheme === c.id ? '<span class="pill">On</span>' : '') }), h('small', {}, c.sub)));
-    this.list.append(h('div', { class: 'tb-schemes' }, cards)); this.addRow(cards);
-    const seg = (items, cur, on) => { const btns = items.map(([v, label, ic]) => h('button', { class: cur === v ? 'on' : '', onclick: () => { on(v); this.rerender(); }, html: (ic ? icon(ic, 14) : '') + label })); return [h('div', { class: 'tb-seg' }, btns), btns]; };
-    const opt = (title, sub, ctrl) => h('div', { class: 'tb-opt' }, h('div', { class: 'lbl' }, h('b', {}, title), h('small', {}, sub)), ctrl);
-    let [s1, b1] = seg([['arrows', 'Arrow keys'], ['ijkl', 'I J K L']], b.thPreset, (v) => b.setPreset(v));
-    this.list.append(opt('Two-hands camera keys', b.thPreset === 'ijkl' ? 'I J K L orbit, U spins, H attacks, semicolon aims, O interacts. Best on keyboards where arrows + Space jam.' : 'Arrows orbit, comma spins, slash attacks, full stop aims, Enter interacts, Right Shift puts the camera behind you.', s1)); this.addRow(b1);
-    const [r2, rb2] = seg([[true, 'On'], [false, 'Off']], b.opts.doubleTapRun, (v) => b.setOpt('doubleTapRun', v));
-    this.list.append(opt('Double-tap to run', 'Tap a movement key twice and hold it: you run until you stop', r2)); this.addRow(rb2);
-    const [r1, rb1] = seg([[false, 'Hold'], [true, 'Toggle']], b.opts.runToggle, (v) => b.setOpt('runToggle', v));
-    this.list.append(opt('Run key', 'Only if you give Run a key under On foot: hold it, or press it once to run until you stop', r1)); this.addRow(rb1);
-    const [s2, b2] = seg([[null, 'Automatic'], ['hold', 'Hold'], ['toggle', 'Toggle']], b.opts.aimMode, (v) => b.setOpt('aimMode', v));
-    this.list.append(opt('Aim', 'Automatic: hold with the mouse, toggle with two hands', s2)); this.addRow(b2);
-    const [s3, b3] = seg([[true, 'Hold'], [false, 'Instant']], b.opts.holdRetry, (v) => b.setOpt('holdRetry', v));
-    this.list.append(opt('Retry from checkpoint', 'Hold the key for a moment so a stray tap never warps you back', s3)); this.addRow(b3);
-    this.addTools(['all']);
-  }
   rerender() { const c = this.cur.slice(); this.render(); this.setFocus(c[0], c[1], false); }
 
   // ---------------------------------------------------------------- binding tabs
@@ -340,45 +299,12 @@ export class ControlsPanel {
   paintPrompt() { const p = this.prompt; if (!p) return; p.btns.forEach((b, i) => b.classList.toggle('nav-focus', i === p.i)); }
   note(msg, err) {
     this.clearNote();
-    const row = (this.capture?.el || this.focused())?.closest('.tb-ctrl-row, .tb-opt');
+    const row = (this.capture?.el || this.focused())?.closest('.tb-ctrl-row');
     const n = h('div', { class: 'tb-ctrl-note' + (err ? ' err' : ''), html: icon(err ? 'warn' : 'info', 16) }, msg);
     if (row) row.append(n); else this.list.prepend(n);
     this._note = n; clearTimeout(this._noteT); this._noteT = setTimeout(() => { if (this._note === n) this.clearNote(); }, 3200);
   }
   clearNote() { this._note?.remove(); this._note = null; }
-
-  // ---------------------------------------------------------------- camera tab
-  renderCamera() {
-    const b = this.b;
-    this.list.append(h('p', { class: 'tb-ctrl-intro' }, 'How fast the camera turns, for the mouse and for the orbit keys. Changes apply right away.'));
-    const slider = (title, sub, key, lo, hi, step) => {
-      const v = b.opts[key]; const k = (v - lo) / (hi - lo);
-      const el = h('button', { class: 'tb-slider', 'data-slider': key, html: `<span class="track"><span class="fill" style="width:${k * 100}%"></span><span class="knob" style="left:${k * 100}%"></span></span><span class="val">${v.toFixed(2)}×</span>` });
-      el.dataset.lo = lo; el.dataset.hi = hi; el.dataset.step = step;
-      el.addEventListener('pointerdown', (e) => {
-        const tr = el.querySelector('.track').getBoundingClientRect();
-        const set = (x) => { const u = Math.max(0, Math.min(1, (x - tr.left) / tr.width)); b.setOpt(key, Math.round((lo + u * (hi - lo)) / step) * step); this.paintSlider(el); };
-        set(e.clientX); const mv = (ev) => set(ev.clientX), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
-        addEventListener('pointermove', mv); addEventListener('pointerup', up);
-      });
-      this.list.append(h('div', { class: 'tb-opt' }, h('div', { class: 'lbl' }, h('b', {}, title), h('small', {}, sub)), el)); this.addRow([el]);
-    };
-    const toggle = (title, sub, key) => {
-      const btns = [[false, 'Off'], [true, 'On']].map(([v, l]) => h('button', { class: b.opts[key] === v ? 'on' : '', onclick: () => { b.setOpt(key, v); this.rerender(); } }, l));
-      this.list.append(h('div', { class: 'tb-opt' }, h('div', { class: 'lbl' }, h('b', {}, title), h('small', {}, sub)), h('div', { class: 'tb-seg' }, btns))); this.addRow(btns);
-    };
-    slider('Mouse sensitivity', 'How far the camera turns per inch of mouse travel', 'mouseSens', 0.2, 3, 0.05);
-    slider('Orbit key speed', 'Two hands: how fast the orbit keys turn the camera (they start gentle and speed up while held)', 'keyLook', 0.5, 2, 0.05);
-    toggle('Invert left / right', 'Flip the horizontal look direction', 'invertX');
-    toggle('Invert up / down', 'Flip the vertical look direction (flight-stick style)', 'invertY');
-    toggle('Hide the cursor with two hands', 'The pointer fades after 2 seconds when you are not using the mouse', 'cursorHide');
-    this.addTools(['camera']);
-  }
-  paintSlider(el) {
-    const key = el.dataset.slider, lo = +el.dataset.lo, hi = +el.dataset.hi; const v = this.b.opts[key]; const k = (v - lo) / (hi - lo);
-    el.querySelector('.fill').style.width = k * 100 + '%'; el.querySelector('.knob').style.left = k * 100 + '%'; el.querySelector('.val').textContent = v.toFixed(2) + '×';
-  }
-  nudgeSlider(el, d, big) { const step = +el.dataset.step * (big ? 5 : 1); this.b.setOpt(el.dataset.slider, Math.round((this.b.opts[el.dataset.slider] + d * step) / +el.dataset.step) * +el.dataset.step); this.paintSlider(el); }
 
   // ---------------------------------------------------------------- read-only tabs
   renderMenus() {
@@ -403,7 +329,6 @@ export class ControlsPanel {
   addTools(which) {
     const btns = [];
     if (which.includes('tab')) btns.push(this.armBtn('Reset this tab', () => { const t = TABS.find((x) => x.id === this.tab); if (t.id === 'swimclimb') this.b.resetContext('swimclimb'); else this.b.resetContext(t.ctx); }));
-    if (which.includes('camera')) btns.push(this.armBtn('Reset camera options', () => { for (const k of ['mouseSens', 'keyLook']) this.b.setOpt(k, 1); for (const k of ['invertX', 'invertY']) this.b.setOpt(k, false); this.b.setOpt('cursorHide', true); }));
     if (which.includes('all')) btns.push(this.armBtn('Reset everything', () => this.b.reset(), true));
     this.list.append(h('div', { class: 'tb-ctrl-tools' }, btns)); this.addRow(btns);
   }
@@ -422,7 +347,7 @@ export class ControlsPanel {
   ctxForTab() { const t = TABS.find((x) => x.id === this.tab); return t?.ctx || (this.tab === 'menu' ? 'menu' : 'foot'); }
   renderKb() {
     const t = TABS.find((x) => x.id === this.tab);
-    if (t.id === 'editor' || t.id === 'camera') { this.kb.classList.add('tb-hidden'); return; }
+    if (t.id === 'editor') { this.kb.classList.add('tb-hidden'); return; }
     this.kb.classList.remove('tb-hidden');
     const key = (code, w) => h('div', { class: 'tb-kb-k', 'data-code': code, style: { '--w': w }, title: keyLabel(code) }, KB_SHORT[code] ?? keyLabel(code));
     const kb = h('div', { class: 'tb-kb' }, KB_ROWS.map((r) => h('div', { class: 'tb-kb-row' }, r.map(([c, w]) => key(c, w)))));
@@ -436,16 +361,14 @@ export class ControlsPanel {
   renderKbUsage() {
     if (!this.kbKeys) return;
     const b = this.b; const ctx = this.ctxForTab(); const used = new Set();
-    const schemeView = this.tab === 'scheme' ? (this.focused()?.dataset.scheme || b.scheme) : null;
     if (ctx === 'menu') { for (const a of ACTIONS.menu) for (const c of b.codesFor(a, 'menu')) used.add(c); }
     else {
       const ctxs = this.tab === 'swimclimb' ? ['swim', 'climb'] : [ctx];
       for (const cx of ctxs) for (const u of b.usage(cx, { allSlots: true })) {
-        if (schemeView === 'km' && u.slot === 'b' || schemeView === 'th' && u.slot === 'm') continue;
-        if (!schemeView && !b.slotLive(u.slot) && u.slot !== 'fixed') continue;
+        if (!b.slotLive(u.slot) && u.slot !== 'fixed') continue;
         used.add(u.code);
       }
-      if ((schemeView || b.scheme) !== 'th') used.add('MouseMove');
+      if (b.scheme !== 'th') used.add('MouseMove');
     }
     for (const [code, el] of this.kbKeys) {
       el.classList.toggle('used', used.has(code) || (code === 'Mouse1' && (used.has('WheelUp') || used.has('WheelDown'))));
@@ -455,7 +378,6 @@ export class ControlsPanel {
   renderKbHighlight() {
     if (!this.kbKeys) return;
     for (const el of this.kbKeys.values()) el.classList.remove('hl');
-    if (this.tab === 'scheme') { this.renderKbUsage(); return; }
     const f = this.focused(); const row = f?.closest('.tb-ctrl-row');
     let codes = [];
     if (row) { const s = this.b.slots(row.dataset.action, row.dataset.ctx); codes = [s.a, s.b, s.m, ...this.b.codesFor(row.dataset.action, row.dataset.ctx)].filter(Boolean); if (MOUSE_LOOK_ACTIONS.includes(row.dataset.action)) codes.push('MouseMove'); }
@@ -476,8 +398,8 @@ export class ControlsPanel {
     else if (this.capture) s = this.capture.slot === 'm' ? '{menu:back} Cancel   Click a mouse button or roll the wheel' : '{menu:back} Cancel   ' + codeHTML('Delete', { size: 'inline' }) + ' Clear';
     else {
       const f = this.focused();
-      const verb = f?.classList.contains('tb-slot') ? 'Change' : f?.dataset.slider ? 'Adjust' : 'Choose';
-      s = '{menu:menuUp}{menu:menuDown} Move   ' + (f?.dataset.slider ? '{menu:menuLeft}{menu:menuRight} Adjust   ' : '{menu:confirm} ' + verb + '   ')
+      const verb = f?.classList.contains('tb-slot') ? 'Change' : 'Choose';
+      s = '{menu:menuUp}{menu:menuDown} Move   ' + '{menu:confirm} ' + verb + '   '
         + (f?.classList.contains('tb-slot') && getFamily() !== 'pad' ? '{menu:alt2} Reset row   ' : '') + '{menu:tabPrev}{menu:tabNext} Tabs   {menu:back} Back';
     }
     this.hintEl.innerHTML = '<div class="tb-hintbar">' + glyphText(s).split('   ').map((x) => `<span>${x}</span>`).join('') + '</div>';
@@ -549,13 +471,11 @@ export class ControlsPanel {
       if (nr !== this.cur[0]) { const want = this.wantCol ?? this.cur[1]; this.setFocus(nr, want); this.wantCol = want; }
     }
     if (r.dx) {
-      if (f?.dataset.slider) this.nudgeSlider(f, r.dx, r.shift);
-      else { const row = this.rows[this.cur[0]] || []; let nc = this.cur[1] + r.dx; if (nc >= 0 && nc < row.length) this.setFocus(this.cur[0], nc); }
+      const row = this.rows[this.cur[0]] || [], nc = this.cur[1] + r.dx; if (nc >= 0 && nc < row.length) this.setFocus(this.cur[0], nc);
     }
-    if (r.confirm && f) { if (f.classList.contains('tb-slot')) this.activateSlot(f); else if (!f.dataset.slider) f.click(); }
+    if (r.confirm && f) { if (f.classList.contains('tb-slot')) this.activateSlot(f); else f.click(); }
     if (r.alt2 && f?.dataset.action) { this.b.resetAction(f.dataset.action, f.dataset.ctx === 'global' ? 'global' : f.dataset.ctx); const p = this.cur.slice(); this.render(); this.setFocus(p[0], p[1]); this.note(this.b.describe(f.dataset.action, f.dataset.ctx).label + ': back to the default', false); }
     if (r.back) this.close();
-    if (r.pick >= 0 && this.tab === 'scheme' && r.pick < 3) { this.b.setScheme(SCHEME_CARDS[r.pick].id); this.rerender(); }
   }
 }
 

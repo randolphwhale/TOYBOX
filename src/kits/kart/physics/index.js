@@ -511,7 +511,7 @@ export class KartBody {
       const road=f?.kartGrip||(f?.makerFloor==='ice'?'ice':null);
       this.surface=SURFACES[SURF[road]] || (T && T.segs.length ? SURFACES[SURF.grass] : SURFACES[0]);
       if(!frozen&&f?.makerFloor==='spring')this.jump(f.bouncy);
-      if (b.groundNormal?.y > 0.9 && !b.groundCollider?.vel?.lengthSq?.()) this.safe.note(this.pos, this.fwd, dt);
+      if (b.platformVel?.lengthSq() > 1e-6) this.safe.moves(b.groundCollider); if (b.groundNormal?.y > 0.9) this.safe.note(this.pos, this.fwd, dt, b.groundCollider);
       this.v3.copy(b.vel);
     } else if (!air && !this.afloat) {
       if (this.vy < -3 || this.groundT > 0.12) { this.airborne = true; this.v3.copy(b.vel); this.airT = 0; }

@@ -1,7 +1,7 @@
 import { following, followKey } from '../play/followField.js';
 import {dress} from "../gfx/appearance.js";
 import * as THREE from 'three';
-import { whenFor } from '../parts/insideRules.js';
+import { insideOf, holdsAny } from '../parts/insideRules.js';
 import { partYaw } from '../core/math.js';
 import { mergeStatic } from '../gfx/actorBatch.js';
 import { aiGizmo, Behavior, normalizeAI, CLOCKWORK_MODES } from '../systems/behaviors.js';
@@ -204,7 +204,7 @@ export class EditorScene {
     try { g = def?.editorGizmo?.(part, this.kit) || null; } catch (e) { console.warn('editorGizmo failed for', part.type, e); }
     // $ai previews (V1-10): ghost route with one tick per second, sentry cone, guard / leash rings
     if (part.props?.$ai) { try { const a = aiGizmo(part); if (a?.children?.length) { g = g || new THREE.Group(); g.add(a); } } catch (e) { console.warn('aiGizmo failed for', part.type, e); } }
-    if (part.props?.$inside?.items?.length && whenFor(def)) { g = g || new THREE.Group(); g.add(insideBadge(part, defSize(def, part)[1])); }
+    if (part.props?.$inside && holdsAny(insideOf(def, part.props))) { g = g || new THREE.Group(); g.add(insideBadge(part, defSize(def, part)[1])); }
     return g;
   }
   applyXform(obj, part) {

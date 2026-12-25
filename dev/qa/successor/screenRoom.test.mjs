@@ -52,7 +52,7 @@ try {
   await test('the main menus: nothing on top of anything else, nothing cut off', () => everywhere('front', (s) => ev((x) => { const F = window.__tbFront; if (F.screen !== x) F.go(x); }, s), ['menu', 'games', 'make', 'school', 'settings']));
   await test('the pause menu: the same', async () => {
     await pg.goto(url, { waitUntil: 'load' }); await until(() => !!window.app?.editor); await ev(() => app.enterPlay({})); await until(() => app.mode === 'play' && !!app.world?.player); await ev(() => app.pauseGame()); await until(() => app.pause.visible);
-    await everywhere('pause', (s) => ev((x) => app.pause.open(x), s), ['main', 'options', 'sound', 'extras', 'moves']);
+    await everywhere('pause', (s) => ev((x) => app.pause.open(x), s), ['main', 'extras', 'moves']);
   });
   assert.deepEqual(errors, []);
 } catch (e) { offenders.push(String(e.stack || e).slice(0, 400)); }
