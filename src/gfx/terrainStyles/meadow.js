@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { canvas, rng, softField } from '../terrainPaint.js';
 
 // Grass microtexture: many thin soft strands; colour drifts slowly between a warm and a cool green (tileable, no dark "dirty" marks)
-function grassTop(o) {
+export function grassTop(o) {
   return canvas(512, 512, (g, S) => {
     g.fillStyle = o.base; g.fillRect(0, 0, S, S);
     if (o.sheen) softField(g, S, 3, 14, 70, 150, o.sheen.cols, o.sheen.a);

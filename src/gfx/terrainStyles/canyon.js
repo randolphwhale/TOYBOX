@@ -6,8 +6,8 @@ import { addBlade } from '../grassBlades.js';
 import { chipped } from './chip.js';
 
 const TOP = '#f2986c', V1 = '#c8553a', V2 = '#c4523a';
-const tiles = (W, H, fn) => { for (const x of [-W, 0, W]) for (const y of [-H, 0, H]) fn(x, y); };
-const blotches = (g, W, H, seed, n, r0, r1, cols, alpha, flat = 1) => { const R = rng(seed); // soft patches, wider than tall when flat < 1
+export const tiles = (W, H, fn) => { for (const x of [-W, 0, W]) for (const y of [-H, 0, H]) fn(x, y); };
+export const blotches = (g, W, H, seed, n, r0, r1, cols, alpha, flat = 1) => { const R = rng(seed); // soft patches, wider than tall when flat < 1
   for (let i = 0; i < n; i++) { const x = R() * W, y = R() * H, r = r0 + R() * (r1 - r0), c = cols[(R() * cols.length) | 0]; tiles(W, H, (a, b) => { g.save(); g.translate(x + a, y + b); g.scale(1, flat); const q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, c + alpha); q.addColorStop(1, c + '00'); g.fillStyle = q; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); }); } };
 
 // Caprock: calm stone with a fine grain that has no direction
@@ -78,28 +78,33 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){
 
 // Small things that stand about on the slab: a dry sage tuft, or a flat stone or two. Only tufts cling to a wall.
 const SAGE = ['#8fb27a', '#a3bd80', '#7fa57c'], STONE = ['#d9704e', '#e58a62', '#c25d45'], col = new THREE.Color();
-function sage(B, { p, n, R }, u, v) {
-  const from = B.col.length, count = 5 + (R() * 3 | 0), turn = R() * 6.28, big = 0.85 + 0.4 * R(); col.set(SAGE[R() * 3 | 0]);
-  for (let i = 0; i < count; i++) { const a = turn + i / count * 6.2832 + (R() - 0.5) * 0.7, c = Math.cos(a), s = Math.sin(a), face = u.map((x, k) => x * c + v[k] * s), side = [n[1] * face[2] - n[2] * face[1], n[2] * face[0] - n[0] * face[2], n[0] * face[1] - n[1] * face[0]]; addBlade(B, p.map((x, k) => x + face[k] * 0.03), side, face, n, (0.2 + 0.1 * R()) * big, 0.1, 0.35 + 0.3 * R(), 0.35 + 0.5 * R()); }
+export const tuft = (cols = SAGE, high = 1) => (B, { p, n, R }, u, v) => {
+  const from = B.col.length, count = 5 + (R() * 3 | 0), turn = R() * 6.28, big = 0.85 + 0.4 * R(); col.set(cols[R() * cols.length | 0]);
+  for (let i = 0; i < count; i++) { const a = turn + i / count * 6.2832 + (R() - 0.5) * 0.7, c = Math.cos(a), s = Math.sin(a), face = u.map((x, k) => x * c + v[k] * s), side = [n[1] * face[2] - n[2] * face[1], n[2] * face[0] - n[0] * face[2], n[0] * face[1] - n[1] * face[0]]; addBlade(B, p.map((x, k) => x + face[k] * 0.03), side, face, n, (0.2 + 0.1 * R()) * big * high, 0.1, 0.35 + 0.3 * R(), 0.35 + 0.5 * R()); }
   for (let i = from; i < B.col.length; i += 3) { const k = Math.min(1.2, B.col[i] * 0.85); B.col[i] = col.r * k; B.col[i + 1] = col.g * k; B.col[i + 2] = col.b * k; }
-}
-function stones(B, { p, n, R }, u, v) {
+};
+export const stones = (cols = STONE) => (B, { p, n, R }, u, v) => {
   const count = R() < 0.55 ? 1 : 2; let at = [0, 0];
   for (let i = 0; i < count; i++) {
-    const r = (i ? 0.1 : 0.17) + 0.08 * R(), h = r * (0.36 + 0.22 * R()), sides = 5, turn = R() * 6.28, long = 0.7 + 0.3 * R(); col.set(STONE[R() * 3 | 0]);
+    const r = (i ? 0.1 : 0.17) + 0.08 * R(), h = r * (0.36 + 0.22 * R()), sides = 5, turn = R() * 6.28, long = 0.7 + 0.3 * R(); col.set(cols[R() * cols.length | 0]);
     const P = (a, k, up) => { const x = at[0] + Math.cos(a) * r * k, y = at[1] + Math.sin(a) * r * k * long; return p.map((q, j) => q + u[j] * x + v[j] * y + n[j] * up); };
     const low = [], top = []; for (let k = 0; k < sides; k++) { const a = turn + (k + (R() - 0.5) * 0.5) / sides * 6.2832; low.push(P(a, 1, -0.03)); top.push(P(a + 0.1, 0.7, h * (0.85 + 0.3 * R()))); }
     const tri = (a, b, c) => { const x = b.map((q, j) => q - a[j]), y = c.map((q, j) => q - a[j]), m = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], l = Math.hypot(...m) || 1; for (const q of [a, b, c]) { B.idx.push(B.pos.length / 3); B.pos.push(...q); B.nor.push(...m.map((t) => t / l)); B.col.push(col.r, col.g, col.b); } };
     for (let k = 0; k < sides; k++) { const o = (k + 1) % sides; tri(low[k], low[o], top[o]); tri(low[k], top[o], top[k]); if (k > 0 && k < sides - 1) tri(top[0], top[k], top[o]); }
     const a = R() * 6.28; at = [Math.cos(a) * 0.24, Math.sin(a) * 0.24];
   }
-}
-function litter(B, spot) { const { n, R } = spot, a = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; let u = [a[1] * n[2] - a[2] * n[1], a[2] * n[0] - a[0] * n[2], a[0] * n[1] - a[1] * n[0]]; const l = Math.hypot(...u); u = u.map((x) => x / l); const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]; (R() < 0.45 || n[1] < 0.6 ? sage : stones)(B, spot, u, v); }
+};
+// draws: [[share, draw], ...]. Only the first one clings to a wall
+export const scatter = (draws) => (B, spot) => { const { n, R } = spot, a = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; let u = [a[1] * n[2] - a[2] * n[1], a[2] * n[0] - a[0] * n[2], a[0] * n[1] - a[1] * n[0]]; const l = Math.hypot(...u); u = u.map((x) => x / l); const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]; let r = R(); for (const [share, draw] of draws) if ((r -= share) < 0 || n[1] < 0.6) return draw(B, spot, u, v); };
+const litter = scatter([[0.45, tuft()], [0.55, stones()]]);
 let litterMat = null;
+export const litterMaterial = () => (litterMat ||= new THREE.MeshLambertMaterial({ vertexColors: true }));
 
 const LAYERS = [ // hard beds stand out as ledges, weak ones sink back: [thickness, inset, colour]
   [1.45, 0.02, '#c4523a'], [0.55, 0.14, '#e08a66'], [1.7, 0.0, '#b84733'], [0.95, 0.16, '#a04852'], [1.3, 0.05, '#cf6245']];
 const LEAN = [0, 0.03, 0.02, 0.07, 0];
+
+export const brokenLip = (t, lobes) => { const n = lobes * 2, x = t * n, i = Math.floor(x), f = x - i, h = (k) => ((k % n) * 7 % 11) / 11 * 0.55 + (k & 1 ? 0.45 : 0); return h(i) + (h((i + 1) % n) - h(i)) * Math.min(1, Math.max(0, (f - 0.62) / 0.38)); }; // broken off in steps
 
 export default {
   id: 'canyon', label: 'Canyon', words: { cover: 'Caprock', earth: 'Cliff' },
@@ -113,6 +118,6 @@ export default {
     v1: { paint: () => strata(), plain: () => strata(true) }, v2: { paint: stepped, layers: LAYERS },
   },
   curved: { flat: false }, // round land is worn smooth
-  hang: (t, lobes) => { const n = lobes * 2, x = t * n, i = Math.floor(x), f = x - i, h = (k) => ((k % n) * 7 % 11) / 11 * 0.55 + (k & 1 ? 0.45 : 0); return h(i) + (h((i + 1) % n) - h(i)) * Math.min(1, Math.max(0, (f - 0.62) / 0.38)); }, // broken off in steps
-  blades: { density: 0.05, draw: litter, material: () => (litterMat ||= new THREE.MeshLambertMaterial({ vertexColors: true })) },
+  hang: brokenLip,
+  blades: { density: 0.05, draw: litter, material: litterMaterial },
 };

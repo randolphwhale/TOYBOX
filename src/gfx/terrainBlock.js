@@ -182,7 +182,8 @@ function earthPrims(boxes, r, bev, inset = 0, { outline, join: edge, corner } = 
 
 function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette: pal = {}, seed, tufts = 700, crisp = false } = {}) {
   style = styleId(style); const st = STYLES[style], K = sizesOf(st), layers = st.sides.v2.layers;
-  const mode = sides === 'v1' ? 'v1' : 'v2', gShift = paletteShift(st.design.cover, pal?.grass), eShift = paletteShift(st.design.earth[mode], pal?.earth);
+  const mode = sides === 'v1' ? 'v1' : 'v2', cliff = { ...st.sides, ...st.sides[mode] }, // each side look may bring its own shape hooks
+    gShift = paletteShift(st.design.cover, pal?.grass), eShift = paletteShift(st.design.earth[mode], pal?.earth);
   const bends = crisp && !!st.curved, capBevel = bends ? 0.055 : crisp ? 0.02 : K.capBevel; // crisp: nearly sharp edges, for a planet that rounds the whole block itself. (0.02 is finer than the grid keeps apart, so the lip's light smears over the top: styles with `curved` take a wider one)
   const { top, wrapped, curved } = styleMats(style, gShift), grp = new THREE.Group(), U = new Cells(blocks), S = grassStretches(blocks, U, K);
   const topOnly = S.every((s) => s.f === 'top'), base = U.c[1][0], peak = U.c[1][U.c[1].length - 1];
@@ -215,12 +216,12 @@ function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette:
       };
       const group = (a, sg, x, y, z) => (a === 1 ? 0 : lipsAt(x, y, z).map(([l, h]) => l.toFixed(3) + (h < 1 ? 'fades' + [x, y, z].map((v) => v.toFixed(2)) : '')).join() || 'open'); // squares in one group share one even shade; where it fades out, each square is on its own
       const mesh = (prims, r, bev, m) => { if (!prims.length) return; const feat = [[], [], []];
-        for (const p of prims) for (const a of [0, 1, 2]) { feat[a].push({ at: p.lo[a], into: 1, steps: a === 1 ? steps(bev) : st.sides.steps?.(r, bev) || steps(r) }, { at: p.hi[a], into: -1, steps: a === 1 ? steps(bev) : st.sides.steps?.(r, bev) || steps(r) }); }
-        extraLines(st.sides, feat, prims);
+        for (const p of prims) for (const a of [0, 1, 2]) { feat[a].push({ at: p.lo[a], into: 1, steps: a === 1 ? steps(bev) : cliff.steps?.(r, bev) || steps(r) }, { at: p.hi[a], into: -1, steps: a === 1 ? steps(bev) : cliff.steps?.(r, bev) || steps(r) }); }
+        extraLines(cliff, feat, prims);
         const avoid = feat.map((f) => f.map((q) => q.at)); for (const l of lips) feat[1].push({ at: l.y - 0.5 + 0.047, into: 1, steps: [] }, { at: l.y - 0.25 + 0.047, into: 1, steps: [] });
         for (const l of lips) for (const c of l.cells) c.e.forEach((kind, i) => { if (kind === 'wall' || kind === 'flush') { const sg = i & 1 ? 1 : -1; for (const f of [1, 0.4]) feat[i < 2 ? 2 : 0].push({ at: [c.p0, c.p1, c.q0, c.q1][i] + sg * (FADE * f + 0.047), into: sg, steps: [] }); } });
-        const net = skin({ prims, lines: feat.map((f, a) => gridLines(f, avoid[a])), sharp: st.sides.sharp }); st.sides.carve?.(net, prims); const G = skinGeometry(net, { group, vertex }); add(st.sides.trim && !crisp ? trim(G) : G, m, !lips.length); };
-      if (mode === 'v1') mesh(earthPrims(body, R, bevMax, 0, st.sides), R, bevMax, sideMat(st, 'v1', undefined, eShift));
+        const net = skin({ prims, lines: feat.map((f, a) => gridLines(f, avoid[a])), sharp: cliff.sharp }); cliff.carve?.(net, prims); const G = skinGeometry(net, { group, vertex }); add(cliff.trim && !crisp ? trim(G) : G, m, !lips.length); };
+      if (mode === 'v1') mesh(earthPrims(body, R, bevMax, 0, cliff), R, bevMax, sideMat(st, 'v1', undefined, eShift));
       else {
         // Stepped: layers of fixed height measured down from the highest ground, so blocks that join share them. A layer border that
         // falls near a block's own top or bottom moves onto it, so a ledge or an overhang never ends in a sliver of a layer.
@@ -245,7 +246,7 @@ function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette:
           const upper = part.length; if (body.some((b) => Math.abs(b.hi[1] - y0) < EPS)) for (let k = 0; k < upper; k++) { const a = part[k]; if (a.lo[1] > y0 + EPS) continue;
             for (const b of body) if (b.lo[1] < y0 - K.bodyBevel - EPS && b.hi[1] > y0 - EPS) { const lo = [Math.max(a.lo[0], b.lo[0]), y0 - K.bodyBevel, Math.max(a.lo[2], b.lo[2])], hi = [Math.min(a.hi[0], b.hi[0]), a.hi[1], Math.min(a.hi[2], b.hi[2])]; if (hi[0] - lo[0] > EPS && hi[2] - lo[2] > EPS) part.push({ lo, hi }); } }
           const ins = Math.max(0, Math.min(inset, wide - 0.09)), r = Math.max(0.03, Math.min(R, Math.max(0.05, K.bodyR - ins), wide - ins)), thin = part.length ? Math.min(...part.map((b) => b.hi[1] - b.lo[1])) : 1, bev = Math.max(0.008, Math.min(bevMax, r - 0.001, thin / 2 - 0.004));
-          if (part.length) { if (!byCol.has(col)) byCol.set(col, { prims: [], r: 0.01, bev: 0.01 }); const c = byCol.get(col); c.prims.push(...earthPrims(part, r, bev, ins, st.sides, li)); c.r = Math.max(c.r, r); c.bev = Math.max(c.bev, bev); }
+          if (part.length) { if (!byCol.has(col)) byCol.set(col, { prims: [], r: 0.01, bev: 0.01 }); const c = byCol.get(col); c.prims.push(...earthPrims(part, r, bev, ins, cliff, li)); c.r = Math.max(c.r, r); c.bev = Math.max(c.bev, bev); }
           y1 = y0;
         }
         for (const [col, c] of byCol) mesh(c.prims, c.r, c.bev, sideMat(st, 'v2', col, eShift));

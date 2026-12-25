@@ -101,7 +101,8 @@ export function skin({ prims, lines, sharp = false }) {
 export function skinGeometry(net, { group = () => 0, vertex, attributes }) {
   const p = net.pos, N0 = net.nor, count = net.prim.length, looks = new Array(count);
   const near = (x, y, tol) => Math.abs(x - y) < tol, same = (m, o, a) => { for (let k = 0; k < 3; k++) if ((k !== a && !near(p[m * 3 + k], p[o * 3 + k], 2e-5)) || !near(N0[m * 3 + k], N0[o * 3 + k], 2e-3)) return false; return true; };
-  const look = (v) => (looks[v] ||= vertex(p[v * 3], p[v * 3 + 1], p[v * 3 + 2], N0[v * 3], N0[v * 3 + 1], N0[v * 3 + 2], false, net.prim[v]));
+  const shaded = (v, a) => { if (net.shade) a.c *= net.shade[v]; return a; }; // painted-in shade that a style's relief brings: darker in its grooves
+  const look = (v) => (looks[v] ||= shaded(v, vertex(p[v * 3], p[v * 3 + 1], p[v * 3 + 2], N0[v * 3], N0[v * 3 + 1], N0[v * 3 + 2], false, net.prim[v])));
   // 1. what each square is: flat, or straight along one axis (a rounded edge), or neither
   const flats = new Map(), used = new Uint8Array(count), runs = [0, 1, 2].map(() => new Uint8Array(count)), prev = [0, 1, 2].map(() => new Int32Array(count).fill(-1)), next = [0, 1, 2].map(() => new Int32Array(count).fill(-1)), soft = [], strips = new Map(), tilt = [0, 1, 2].map(() => new Float64Array(count)); // tilt: 0 when the flat faces before and after a point along an axis are the same ones
   for (const q of net.quads) {
