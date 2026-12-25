@@ -353,12 +353,18 @@ export function createView(ctx, world) {
   }
   V.canUseDoor = door => {
     const p = P();
+    if (BP.hold) return !busy(p) && !excursion && !!door && !door.locked && door.alive!==false && !door.inactive && !!BP.beyondDoor(door);
     if (busy(p) || excursion || R.key!=='side' || levelLane.layers<2 || !door || door.locked ||
         door.alive===false || door.inactive) return false;
     return Math.abs(laneError(door.pos,laneBasis(levelLane,p.gravityFrame),layerDepth(levelLane,V.layer)))<1.6;
   };
   V.useDoor = door => {
     if (!V.canUseDoor(door)) return false;
+    if (BP.hold) {
+      const p = P(), to = BP.beyondDoor(door); if (!to.at) { toast('The other path is blocked.'); return false; }
+      const far = p.pos.distanceTo(to.at); layerAnim = { t: 0, dur: clamp(far / 16, 0.5, 1.1), from: p.pos.clone(), to: to.at, onto: to, yaw: Math.atan2(to.at.x - p.pos.x, to.at.z - p.pos.z) };
+      p.hold('view-layer', { hide: false }); sfx('door', { pitch: 1.1 }); return true;
+    }
     const n = levelLane.layers;
     const to = door.to==='next' ? (V.layer+1)%n : clamp((+door.to||1)-1,0,n-1);
     return V.setLayer((to===V.layer ? (V.layer+1)%n : to)+1,door);
@@ -380,6 +386,7 @@ export function createView(ctx, world) {
     if (!layerAnim) return;
     const A=layerAnim;layerAnim=null;
     p.release('view-layer');
+    if (A.onto) return;
     if (!retreat || p.dead || p.mounted || p._holds?.size) return;
     // An intervening lock or moving wall can invalidate a previously safe
     // doorway. Return to the source without emitting an arrival trigger.
@@ -402,6 +409,11 @@ export function createView(ctx, world) {
     const A=layerAnim;if (!A) return;
     if (p.dead || p.mounted || !p.isHeldBy('view-layer') || p._holds?.size>1) {
       stopLayer(p,false);return;
+    }
+    if (A.onto) {
+      if (ctx.paused || ctx.cutscene) return; A.t += dt; const k = smooth(A.t / A.dur);
+      if (A.t >= A.dur) { stopLayer(p, false); p.teleport(A.to, p.yaw, true); p.vel.set(0, 0, 0); BP.arrive(p, A.onto); fire('layerChanged', { group: A.onto.path.name, value: A.onto.path.name }); return; }
+      _v.copy(A.from).lerp(A.to, k); _v.y += Math.sin(k * Math.PI) * 0.5; p.hold('view-layer', { hide: false, pos: _v }); p.yaw = A.yaw; return;
     }
     const door=A.door, L=levelLane;
     if (door && (door.alive===false || door.inactive || door.locked)) {
@@ -764,7 +776,8 @@ export function createView(ctx, world) {
     hud.clearTips();
   });
   function applyView(p,respawned,dt=1/60) {
-    if (!excursion) { BP.track(p,respawned||first); BP.cross(p,respawned||first||busy(p,true)?null:ctx.input?.move,dt); hud.cross(BP.ways); } else { BP.drop(); BP.ways=null; hud.cross(null); }
+    if (layerAnim?.onto && !respawned) { BP.ways=null; hud.cross(null); }
+    else if (!excursion) { BP.track(p,respawned||first); BP.cross(p,respawned||first||busy(p,true)?null:ctx.input?.move,dt); hud.cross(BP.ways); } else { BP.drop(); BP.ways=null; hud.cross(null); }
     const N=resolve(p);
     if (excursion) Object.assign(N,{kind:'free',key:'excursion',lane:null,zone:null,blend:.45});
     else if (R.key==='excursion') N.blend=.45;

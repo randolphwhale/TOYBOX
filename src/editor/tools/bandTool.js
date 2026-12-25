@@ -5,9 +5,10 @@ import { BAND_TYPE, bandSpecOf } from '../../motion/Band.js';
 import { registerTool, registerCommand } from './registry.js';
 import { registerPropSection } from '../PropsPanel.js';
 import { PathWidget } from './pathWidget.js';
-import { PatchParts, xform } from '../History.js';
+import { AddParts, Batch, PatchParts, RemoveParts, ReplaceLevel, xform } from '../History.js';
 import { keepBands } from '../bands/keep.js';
 import { buildAlong, leaveBuild, building } from '../bands/build.js';
+import { bendable, asPathLand, canConvert, convertTo2dPaths } from '../bands/convert.js';
 import { h, svg } from '../dom.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000, LIVE = 90; // ms between live redraws of a level that follows its path
@@ -33,6 +34,19 @@ class BandTool {
       actions: [{ label: 'Build along it', icon: 'land', tip: 'Go and stand beside the path, and put ground and pieces on it', run: () => this.build(id) }],
       onChange: (st, info) => this.change(st, info) });
     this.widget.setState(this.stateOf(part)); this.sig = JSON.stringify(bandSpecOf(part)); this.ed.ui?.schedulePanel?.(true); this.ed.ui?.refreshStatus?.();
+  }
+  // a level, or areas of it, made 2D the older way -> 2D Paths; one step to undo
+  canConvert() { return canConvert(this.ed.store.getLevel()); }
+  convert() {
+    const can = this.canConvert(), ed = this.ed; if (!can.level && !can.zones) { ed.ui.toast('There is no other 2D view in this level to turn into a path.', 'info'); return; }
+    const before = ed.store.getLevel(), r = convertTo2dPaths(before); ed.history.push(new ReplaceLevel(before, r.level, 'Turn into a 2D path'));
+    ed.ui.toast(`${r.paths.length > 1 ? r.paths.length + ' paths' : 'The path'} now ${r.paths.length > 1 ? 'run' : 'runs'} where the 2D view ran, with ${r.attached} pieces on ${r.paths.length > 1 ? 'them' : 'it'}. Drag a point to bend ${r.paths.length > 1 ? 'one' : 'it'}.${r.kept.length ? ' ' + r.kept.join('. ') + '.' : ''}`, 'good', 5200);
+    this.shape(r.paths[0].id);
+  }
+  straight(id) { const name = this.K.path(id)?.name; return this.ed.store.parts.filter((p) => p.props?.$on?.path === name && bendable(p)); }
+  bendGround(id) {
+    const path = this.K.path(id), old = this.straight(id); if (!path || !old.length) return; const now = old.map((p) => asPathLand(p, path));
+    this.ed.history.push(new Batch([new RemoveParts(old), new AddParts(now)], 'Ground that bends')); this.ed.setSelection([id]); this.ed.ui.toast(`${old.length} block${old.length > 1 ? 's' : ''} of ground now ${old.length > 1 ? 'bend' : 'bends'} with the path.`, 'good');
   }
   draw() {
     this.drop(); this.drawing = true; this.ed.clearSelection();
@@ -97,11 +111,12 @@ export function bandTools(ed) {
     hint: (d) => (bandTools(d).drawing ? '<b>Click</b> to add points · <kbd>Enter</kbd> or double-click to finish · click the first point to make a loop' : '<b>Drag</b> points to bend the path · click the line to add one · <kbd>Del</kbd> removes it · <kbd>R</kbd> run the other way'),
     help: [['Bend a 2D path', 'Drag a point'], ['Add a point', 'Click the line']] });
   registerCommand({ id: 'view.band', label: 'Draw a 2D path (bends, loops, spirals)', group: 'View', icon: 'pathBrush', keywords: '2d 2.5d side scroller path band curve', tip: 'The line Lad runs along in 2D', run: (d) => { const t = bandTools(d); if (t.active) t.draw(); else { d.setTool('band'); t.draw(); } } });
+  registerCommand({ id: 'view.toBand', label: 'Turn the 2D view into a 2D path', group: 'View', icon: 'pathBrush', keywords: 'convert side scroller view zone lane path bend 2d 2.5d', tip: 'The Side-scroller view, or side View Zones, become paths you can bend', run: (d) => bandTools(d).convert() });
   registerPropSection({ id: 'band', title: '2D Path', icon: 'pathBrush', order: 1, color: '#2f8cff', isOn: () => true, appliesTo: (c) => !c.multi && c.parts.length === 1 && (c.parts[0].type === BAND_TYPE || !!c.ed.bands?.recOf(c.parts[0])),
     summary: (c) => { const p = c.parts[0], K = c.ed.bands; if (p.type === BAND_TYPE) return Math.round(K.path(p.id)?.band.length || 0) + ' m'; const r = K.recOf(p); return `${r.path}, ${Math.round(r.s)} m`; },
     render(el, c) {
       const p = c.parts[0], T2 = bandTools(c.ed), K = T2.K;
-      if (p.type === BAND_TYPE) { el.append(btn('land', 'Build along it', () => T2.build(p.id), true), ...(T2.active ? [btn('restart', 'Run the other way', () => T2.turnRound()), btn('plus', 'Draw another path', () => T2.draw())] : [btn('pathBrush', 'Bend it', () => T2.shape(p.id))])); return; }
+      if (p.type === BAND_TYPE) { el.append(btn('land', 'Build along it', () => T2.build(p.id), true), ...(T2.active ? [btn('restart', 'Run the other way', () => T2.turnRound()), btn('plus', 'Draw another path', () => T2.draw())] : [btn('pathBrush', 'Bend it', () => T2.shape(p.id))])); const n = T2.straight(p.id).length; if (n) el.append(btn('land', `Make its ground bend (${n})`, () => T2.bendGround(p.id)), h('p', { class: 'tb-xnote' }, 'Straight blocks on the path become Path Land of the same size, which follows its bends.')); return; }
       const rec = K.recOf(p), path = K.path(rec.path); el.append(h('p', { class: 'tb-xnote' }, path ? `Stands on “${rec.path}”, ${Math.round(rec.s)} m along. It goes with the path when that is bent.` : `Its path “${rec.path}” is gone. It stays as it is.`));
       if (path) el.append(btn('eye', 'See it from the path', () => { const id = p.id; if (T2.active) c.ed.setTool('select'); buildAlong(c.ed, path.id, rec.s); c.ed.setSelection([id]); }));
       el.append(btn('unlink', 'Take it off the path', () => c.ed.history.push(new PatchParts([{ id: p.id, patch: xform(p) }], [{ id: p.id, patch: K.free(p) }], 'Take off the path'))));

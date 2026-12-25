@@ -88,6 +88,8 @@ function settingsGroup(c) {
   if (cfg.preset === 'free' || cfg.preset === 'side') {
     const paths = (level.parts || []).filter((p) => p?.type === 'vw_path'), go = (fn) => () => { const t = c.ed?.bandTool; if (t) fn(t); };
     out.push(row('2D along a line', h('button', { class: 'tb-btn', onclick: go((t) => (paths.length ? t.build(paths[0].id) : c.ed.setTool('band'))) }, paths.length ? 'Build along it' : 'Draw the line')));
+    const can = c.ed?.bandTool?.canConvert?.();
+    if (can?.level || can?.zones) out.push(row(can.level ? 'This 2D level' : `2D areas (${can.zones})`, h('button', { class: 'tb-btn', onclick: go((t) => t.convert()) }, 'Turn into a path you can bend')));
     if (!paths.length) out.push(note('The line can bend, loop and cross itself, and the camera swings round with Lad. It needs no other setting.'));
   }
   if(cfg.preset==='first')out.push(row('Field of view (°)',num(null,'fov',cfg.fov,55,100,1,'Field of view')));
@@ -111,6 +113,7 @@ function settingsGroup(c) {
     out.push(note('Flip to explore in 3D and back. Set 0 for manual return. The marker checks space for you and anything you carry. A ring marks the direct route, a diamond an alternate, and a cross a blocked lane. Watch for gaps.'));
     out.push(note(cfg.side.rideFlip ? 'On a tamed mount, steer left or right along the lane. Karts and vehicles pause the return timer.' : 'Riding pauses the return timer. Dismount to flip.'));
   }
+  if (cfg.preset === 'side' || (level.parts || []).some((p) => p?.type === 'vw_path')) out.push(row('Wall jump', tog('side', 'wallJump', cfg.side.wallJump, 'Side wall jump')), row('Run builds speed', tog('side', 'run', cfg.side.run, 'Side run ramp')));
   if (cfg.preset === 'side') {
     const S = cfg.side;
     out.push(row('Run direction (°)', num('side', 'axis', S.axis, -180, 180, 15, 'Side run direction')));
@@ -118,8 +121,6 @@ function settingsGroup(c) {
     if (S.layers > 1) out.push(row('Layer spacing (m)', num('side', 'spacing', S.spacing, 2, 20, 0.5, 'Layer spacing')));
     out.push(row('Look ahead (m)', num('side', 'lookAhead', S.lookAhead, 0, 8, 0.2, 'Side look-ahead')));
     out.push(row('Camera distance (m)', num('side', 'dist', S.dist, 6, 40, 0.5, 'Side camera distance')));
-    out.push(row('Wall jump', tog('side', 'wallJump', S.wallJump, 'Side wall jump')));
-    out.push(row('Run builds speed', tog('side', 'run', S.run, 'Side run ramp')));
     out.push(row('Edit in 2D', h('button', { class: 'tb-btn', onclick: () => withKit((k) => k.edit2d?.toggle?.(c.ed)) }, edit2dState.on ? 'Leave 2D editing' : 'Side-on, snap to the lane')));
     out.push(note('The lane runs through the Start. Layer Doors move the hero between depth layers; 2D editing places parts on the current layer.'));
   } else if (cfg.preset === 'top') {

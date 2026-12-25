@@ -12,7 +12,6 @@ import { registry } from '../../registry.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const damp = (a, b, tau, dt) => (tau <= 0 ? b : a + (b - a) * (1 - Math.exp(-dt / tau)));
 const GRAB = 1.6;    // m either side of the line within which he starts on it (level start, checkpoint, pipe)
-const GATE = 2.4;    // half width of an open end
 const JUMPED = 6;    // m moved in one substep that mean he was carried, not walked
 const EASE = 5;      // m of path either side whose heading the camera averages: corners ease in before he reaches them
 const LENS = 34 * Math.PI / 180, WIDEST = 58 * Math.PI / 180;
@@ -116,11 +115,24 @@ export function createBandPlay(V, ctx) {
       for (const end of [0, 1]) {
         const a = band.heading(end ? band.length : 0), o = band.pos(end ? band.length : 0, 0, q), dx = p.pos.x - o.x, dz = p.pos.z - o.z, sign = end ? -1 : 1;
         const into = sign * (dx * Math.sin(a) + dz * Math.cos(a)), side = -dx * Math.cos(a) + dz * Math.sin(a), go = sign * (p.vel.x * Math.sin(a) + p.vel.z * Math.cos(a));
-        if (into > 0 && into < 1.6 && Math.abs(side) < GATE && go > 0.4) return (B.hold = { path, s: end ? band.length - into : into });
+        if (into > 0 && into < 1.6 && Math.abs(side) < path.gate && go > 0.4) return (B.hold = { path, s: end ? band.length - into : into });
       }
     }
     return null;
   };
+  // ---- doors between paths: { path, s, at: feet } where a Layer Door on his path lets him out, or null
+  B.beyondDoor = (door) => {
+    const h = B.hold; if (!h || tilted() || Math.abs(h.path.band.nearest(door.pos.x, door.pos.z, h.s, 6).side) > 1.6) return null;
+    let best = null; for (const path of V.bands) if (path.enabled && path !== h.path && (door.path ? path.name === door.path : true)) { const n = path.band.nearest(door.pos.x, door.pos.z); if (!best || n.dist < best.n.dist) best = { path, n }; }
+    if (!best || (!door.path && best.n.dist > 40)) return null; const { path } = best;
+    // at the door that leads back, where there is one; otherwise straight across
+    let s = path.band.closed ? best.n.s : clamp(best.n.s, 0.5, path.band.length - 0.5), y = door.pos.y, near = Infinity;
+    for (const d of V.doors) if (d !== door && d.alive !== false && (!d.path || d.path === h.path.name)) { const n = path.band.nearest(d.pos.x, d.pos.z), far = Math.abs(path.band.delta(n.s, s)) + Math.abs(d.pos.y - door.pos.y); if (Math.abs(n.side) < 1.6 && far < near) { near = far; best.back = { s: n.s, y: d.pos.y }; } }
+    if (best.back) { s = best.back.s; y = best.back.y; }
+    const o = path.band.pos(s, 0, {}), g = ctx.world?.groundAt?.(o.x, o.z, y + 1.6, 5); return g ? { path, s, at: new THREE.Vector3(o.x, g.y, o.z) } : { path, s, at: null };
+  };
+  B.arrive = (p, to) => { B.hold = { path: to.path, s: to.s, tilt: 0 }; B.moved(p); held = null; B.swing = 0; };
+
   // ---- crossings: where another stretch, or another path, runs through the spot he stands on, Up takes the way that goes into the picture
   // and Down the way that comes out of it. The key may be held on the way there. `ways` = { up, down } while there is something to take.
   const MEET = 0.7, STEPS = [1.5, 3.2]; let wants = 0, spent = 0, clock = 0; B.ways = null; B.swing = 0;

@@ -115,6 +115,29 @@ for (const hz of [30, 60, 120]) {
   const bridge = part('bridge', 'terrain_block', [20, 4, 0], {}, { scale: [0.5, 0.5, 5] }); r = await go([A(), mk('b', 'B', [[20, 15], [20, -15]])], () => ({ x: 0.7, z: 0.7 }), 3, 60, [part('strip', 'terrain_block', [20, -2, 0], {}, { scale: [6, 2, 0.5] }), bridge]); check('a path that passes over him is no crossing', r.on === 'A' && !r.ways);
 }
 
+// ---- the older 2D views as paths: played with the same keys, the level goes exactly as before; doors lead from path to path
+{
+  const { convertTo2dPaths, canConvert, bendable, asPathLand } = await import('../../../src/editor/bands/convert.js'), { buildSideLevel } = await import('../../../src/packs/heads/view.js');
+  const trace = async (level, seconds) => {
+    const w = await makeWorld(structuredClone(level)), k = stubInput(); setInput(w, k); const p = w.player, v = w.ctx.kits.view, out = [];
+    for (let t = 0; t < seconds * 60; t++) { k.move.x = t % 400 < 330 ? 1 : -1; const j = t % 55; k.jump.pressed = j === 0; k.jump.held = j < 22; w.update(1 / 60); k.clearEdges?.(); if (t % 6 === 0) out.push([p.pos.x, p.pos.y, p.pos.z]); }
+    const kind = v.state().kind, key = v.key; w.dispose(); return { out, kind, key };
+  };
+  const apart = (a, b) => a.out.reduce((m, q, i) => Math.max(m, Math.hypot(q[0] - b.out[i][0], q[1] - b.out[i][1], q[2] - b.out[i][2])), 0);
+  const old = buildSideLevel({}), r = convertTo2dPaths(old), a = await trace(old, 14), b = await trace(r.level, 14);
+  check('a side-scroller becomes one path for each of its layers', canConvert(old).level && r.paths.length === 2 && !canConvert(r.level).level && old.ext.view.preset === 'side', `${r.paths.map((p) => p.props.name).join(', ')}; ${r.attached} pieces on them`);
+  check('and plays just as it did', apart(a, b) < 0.05 && b.key === 'pathpath1' && Math.max(...a.out.map((q) => q[0])) > 15, `${apart(a, b).toFixed(3)} m apart, over ${Math.max(...a.out.map((q) => q[0])).toFixed(0)} m`);
+  const doors = r.level.parts.filter((p) => p.type === 'vw_layer_door'), names = r.paths.map((p) => p.props.name);
+  { const w = await makeWorld(structuredClone(r.level)), k = stubInput(); setInput(w, k); const p = w.player, v = w.ctx.kits.view, run = (n) => { for (let i = 0; i < n; i++) w.update(1 / 60); }; run(20); const seen = [];
+    const use = () => { const h = v.band.hold.path, d = v.doors.find((e) => Math.abs(h.band.nearest(e.pos.x, e.pos.z).side) < 1); p.pos.set(d.pos.x, d.pos.y + 0.05, d.pos.z); v.band.moved(p); v.band.hold.s = h.band.nearest(d.pos.x, d.pos.z).s; run(10); const ok = d.canInteract(); d.interact(); run(90); seen.push(ok && v.band.hold?.path.name, Math.abs(v.band.hold.path.band.nearest(p.pos.x, p.pos.z).side) < 0.05 && p.grounded); }; use(); use();
+    check('its Layer Doors lead from path to path and back', doors.length > 1 && seen[0] === names[1] && seen[1] && seen[2] === names[0] && seen[3], seen.join(', ')); w.dispose(); }
+  const zoned = { version: 1, name: 'z', settings: { killY: -20, timeLimit: 0 }, parts: [part('start', 'start', [-20, 0, 1], {}, { yaw: 90 }), part('f', 'terrain_block', [0, -2, 0], {}, { scale: [9, 2, 4] }), part('z', 'vw_view_zone', [0, 0, 0], { name: 'Cave', view: 'side', direction: 90 }, { scale: [2, 1, 1] })] }, z = convertTo2dPaths(zoned), za = await trace(zoned, 4), zb = await trace(z.level, 4);
+  check('a side View Zone becomes a path he walks onto and off', canConvert(zoned).zones === 1 && z.paths[0].props.name === 'Cave' && !z.level.parts.some((p) => p.type === 'vw_view_zone') && Math.abs(bandOf(z.paths[0]).length - 32) < 0.01, `${bandOf(z.paths[0]).length.toFixed(0)} m`);
+  { const w = await makeWorld(structuredClone(z.level)), k = stubInput(); setInput(w, k); const kinds = []; for (let t = 0; t < 360; t++) { const yaw = w.ctx.camera?.inputYaw ?? 0; if (w.ctx.kits.view.state().kind === 'side') k.move.x = 1, k.move.z = 0; else { k.move.x = -Math.cos(yaw); k.move.z = Math.sin(yaw); } w.update(1 / 60); const s = w.ctx.kits.view.state().kind; if (kinds.at(-1) !== s) kinds.push(s); } check('he comes in from the side of its end too', kinds.join() === 'free,side,free', kinds.join(', ')); w.dispose(); }
+  const path = { name: r.paths[0].props.name, band: bandOf(r.paths[0]) }, blocks = r.level.parts.filter(bendable).filter((p) => p.props.$on.path === path.name), bent = structuredClone(r.level); bent.parts = bent.parts.map((p) => (blocks.some((q) => q.id === p.id) ? asPathLand(p, path) : p));
+  const c = await trace(bent, 14); check('its ground can be made to bend, and still plays as it did', blocks.length > 4 && apart(a, c) < 0.3, `${blocks.length} blocks, ${apart(a, c).toFixed(2)} m apart`);
+}
+
 // ---- whatever can be given movement follows the bends of the path it stands on, and carries him along; switched off, it goes straight on
 {
   const { PRESETS, presetSpec, evaluatorFor, poseAt } = await import('../../../src/editor/tools/motionTool.js');
