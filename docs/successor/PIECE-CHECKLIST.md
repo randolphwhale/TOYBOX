@@ -90,6 +90,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A road or track laid on the ground stays above it, at banked corners too. *(ours)* [check: tracks]
 - [ ] Where the hero waits at a race track is on the road, not beside or under it. *(ours)* [check: tracks]
 - [ ] Anything that puts Lad or a ride back somewhere uses `src/play/safeSpots.js`, or converts from world coordinates, and never sets him over nothing. *(w: "another bug that needs to be fixed game-wide")* [check: putBack]
+- [ ] Nothing is put back onto a platform that moves. *(ours)* [check: putBack]
 - [ ] A kart held against any side of the piece stays still. The check tries the tunnel, planetoid and loop, so test new curved pieces by hand. *(ours)* [check: putBack, by eye]
 - [ ] Lad never comes to rest where a piece is too steep to stand on: he slides, on every piece and at every size. A curved piece is one smooth solid, not slices, and the solid follows what you see. *(w: "general fix not bandaid")* [check: footing, bentSolid]
 - [ ] If it bounces Lad (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**. [check: bounce, ride_bounce]
@@ -214,6 +215,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Code the title screen uses does not import from the meadow, editor or play chunks; `dev/qa/w3_chunks.mjs` checks it. *(ours)* [check: w3_chunks]
 - [ ] Sound goes through `sfx` or the music engine, never its own AudioContext. Code that keeps audio nodes listens to `onRenew`. *(ours)* [check: audio]
 - [ ] A sign over a piece shows only where its key works: the sign and the key ask the same function. For rides that is `rideInReach()`. *(ours)* [check: rideSign]
+- [ ] Every setting of the player is in Settings, once. Other menus open it (`app.openSettings`) and hold no switch or level of their own. *(w: Options and Settings held the same things twice)* [check: oneSettings]
 
 ## 9. Moves, attacks and animation
 
@@ -237,6 +239,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A move reads from behind, where the game camera is. Lad's body and big head hide whatever happens on the middle line. *(ours)* [by eye]
 - [ ] Look at a move in both directions, and at its start and stop: climbing down, not only up. *(w: "climbing down looks buggy")* [check: climb_down, by eye]
 - [ ] Film a new animation of Lad's from at least three angles with `dev/lad` and look at the frames. A mesh whose vertices change every frame sets `userData.noBatch`. *(ours)* [by eye]
+- [ ] A weapon is looked at in both heroes' hands: aiming, swimming, riding, climbing and in first person. Its moving parts and picked colours show in each. *(ours)* [check: weaponsHeld, by eye]
 
 ## 10. Dying and coming back
 
