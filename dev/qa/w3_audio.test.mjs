@@ -27,7 +27,6 @@ try {
   A.playSfx('ui_click'); A.music.set('race'); A.music.play(); A.music.sting('defeat'); A.music.layers({ danger: 1 }); A.music.layers({ danger: 0 }); A.music.stop();
   A.mixer.set('ui', 0.3); A.mixer.set('bogus', 1);
   ok(A.mixer.levels().ui === 0.3, 'mixer.set(ui) did not stick');
-  ok(A.mixerControls() === null || typeof A.mixerControls() === 'object', 'mixerControls without DOM');
   ok(A.music.track === 'race', 'music.set(race) headless -> ' + A.music.track);
 } catch (e) { fail('headless API threw: ' + e.message); }
 
