@@ -53,7 +53,10 @@ for (const f of [20, 144]) feel[f].forEach((r, i) => check(`the same turn at ${f
     fresh(); const h0 = heading(k); run(0.1, 30); run(1.2); const small = heading(k) - h0; fresh(); const h1 = heading(k); run(0.3, 200); run(1.5); const big = heading(k) - h1, late = k.st;
     if (!wheel) { check(`${fps}: 30 pixels turn the kart 6 degrees and it straightens up`, near(small, 6, 1.5), small); check(`${fps}: 200 pixels turn it 40`, near(big, 40, 5) && Math.abs(late) < 0.1, [big, late]); (ends.a ||= []).push(big); }
     else check(`${fps}: a held wheel goes on turning`, late > 0.6 && big > 50, [big, late]);
-    fresh(); run(0.1, 60); keys.set('Mouse0', 2); run(0.6, 60); const drifting = k.driftDir; run(1.5, wheel ? 0 : 200); const tier = k.tier; keys.delete('Mouse0'); run(0.2); check(`${fps}: the left button drifts and lets go of a boost`, drifting === 1 && tier > 0 && k.boostT > 0, { drifting, tier });
+    fresh(); run(0.1, 60); keys.set('Mouse2', 2); run(0.6, 60); const drifting = k.driftDir; run(1.5, wheel ? 0 : 200); const tier = k.tier; keys.delete('Mouse2'); run(0.2); check(`${fps}: the right button drifts and lets go of a boost`, drifting === 1 && tier > 0 && k.boostT > 0, { drifting, tier });
+    fresh(); keys.set('Mouse0', 2); run(0.6); const left = k.driftDir; fresh(); keys.set('Mouse2', 2); run(0.6); const right = k.driftDir; fresh(); run(0.1, 60); keys.set('Mouse0', 2); run(0.6); const against = k.driftDir;
+    check(`${fps}: each button drifts to its own side, from a straight line or steering the other way`, left === -1 && right === 1 && against === -1, [left, right, against]);
+    fresh(); keys.set('Mouse0', 2); run(3, wheel ? 0 : -200); const built = k.tier; keys.set('Mouse2', 3); run(0.1); const paid = k.boostT > 0; run(0.6); keys.delete('Mouse0'); run(0.2); check(`${fps}: pressing the other button takes the boost and drifts the other way`, built > 0 && paid && k.driftDir === 1, [built, paid, k.driftDir]);
     if (!wheel) { fresh(); const h2 = heading(k); keys.set('KeyD', 3); run(0.1); keys.delete('KeyD'); run(0.5); const tap = heading(k) - h2; keys.set('KeyD', 4); run(0.5); check(`${fps}: a tap of D is a small correction`, tap > 0.3 && tap < 4.5 && k.st > 0.9, [tap, k.st]); }
   }
   FEEL.wheel = 0; check('the mouse turns it as far at every picture rate', Math.max(...ends.a) - Math.min(...ends.a) < 3, ends.a);

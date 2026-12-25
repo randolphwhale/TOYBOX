@@ -2,11 +2,11 @@
 // the pad do, and nothing of the foot or vehicle layout leaks in. Play still reads the same fields (Input.js), filled from here.
 //   Go W, Up / RT, A · Brake, then back S, Down / LT, B · Steer A D, Left Right / left stick · Drift (in the air: a trick) Space / RB, LB
 //   Item Left Shift / X · Look behind C / Y · Get out E / hold View
-//   With the mouse: move it sideways to steer, left button drift, right button item (w, 25 December 2026: keys alone are too coarse)
+//   With the mouse: move it sideways to steer, hold the left button to drift left, the right button to drift right (w, 25 December 2026)
 // Not rebindable yet: the kart gets its own page in Controls when it goes into the game (plan step 5).
 import { FEEL } from './kartFeel.js';
 
-export const KART_KEYS = { go: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], drift: ['Space', 'Mouse0'], item: ['ShiftLeft', 'Mouse2'], look: ['KeyC'] };
+export const KART_KEYS = { go: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], drift: ['Space'], driftL: ['Mouse0'], driftR: ['Mouse2'], item: ['ShiftLeft'], look: ['KeyC'] };
 const HOLD_OUT = 0.4, PIXEL = 0.0035, FULL = 0.25, FAR = 1, WHEEL = 1 / 260; // radians a pixel; full steering this far off its line; never asked further round than this
 export const drivesKart = (input) => !!input._hero()?.mounted?.kb?.drive;
 const dead = (x) => { const m = Math.abs(x); return m < 0.14 ? 0 : Math.sign(x) * Math.min(1, (m - 0.14) / 0.8); };
@@ -30,14 +30,17 @@ export function pollKart(input, dt, pad, others) {
   if (!on) { if (input.kart) { input.kart = null; input._kartWas = null; } return; }
   const K = input._keys, seq = (codes) => Math.max(0, ...codes.map((c) => K.get(c) || 0)), key = (codes) => codes.some((c) => K.has(c));
   const v = (i) => { const b = pad?.buttons?.[i]; return b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0; }, down = (i) => v(i) > 0.35;
-  const l = seq(KART_KEYS.left), r = seq(KART_KEYS.right), live = input.enabled, was = input._kartWas || (input._kartWas = { out: 0, aim: 0, wheel: 0, push: 0, key: 0, keyT: 0 });
+  const l = seq(KART_KEYS.left), r = seq(KART_KEYS.right), live = input.enabled, was = input._kartWas || (input._kartWas = { out: 0, aim: 0, wheel: 0, push: 0, key: 0, keyT: 0, button: 0 });
   const c = { go: 0, brake: 0, steer: 0, drift: false, item: false, look: false }, trig = (i) => (v(i) > 0.06 ? Math.min(1, v(i) * 1.1) : 0);
   if (live) {
     c.go = key(KART_KEYS.go) ? 1 : Math.max(trig(7), down(0) ? 1 : 0); c.brake = key(KART_KEYS.brake) ? 1 : Math.max(trig(6), down(1) ? 1 : 0);
-    c.drift = key(KART_KEYS.drift) || down(5) || down(4); c.item = key(KART_KEYS.item) || down(2); c.look = key(KART_KEYS.look) || down(3);
+    // a button drifts to its own side, whichever way he steers; the other one, pressed meanwhile, lets go (with the boost) and hops over to its side
+    const L = seq(KART_KEYS.driftL), R = seq(KART_KEYS.driftR), button = L || R ? (R > L ? 1 : -1) : 0, over = button && was.button && button !== was.button; was.button = button;
+    c.drift = !over && (!!button || key(KART_KEYS.drift) || down(5) || down(4)); c.item = key(KART_KEYS.item) || down(2); c.look = key(KART_KEYS.look) || down(3);
     const side = l || r ? (r > l ? 1 : -1) : 0, stick = dead(pad?.axes?.[0] || 0); was.keyT = side && side === was.key ? was.keyT + dt : 0; was.key = side; // the last one pressed wins
     const m = mouseSteer(was, input._hero().mounted.kb, input._mouse.side || 0, !!(side || stick), dt, c.drift && !was.jump);
     c.steer = side ? side * Math.min(1, 0.3 + (0.7 * was.keyT) / Math.max(0.001, FEEL.keys)) : stick || m;
+    if (button && input._hero().mounted.kb.driftDir !== button && (c.drift && !was.jump || was.lean > 0)) { was.lean = c.drift && !was.jump ? 0.5 : was.lean - dt; c.steer = button * Math.max(0.3, c.steer * button); } else was.lean = 0;
   }
   was.out = live && down(8) ? was.out + dt : 0; const out = was.out >= HOLD_OUT && !was.outDone; was.outDone = was.out >= HOLD_OUT;
   if (c.go || c.brake || c.steer) for (const b of [0, 1, 2, 3, 4, 5, 6, 7]) if (down(b)) input.usingGamepad = true;
