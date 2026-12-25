@@ -154,7 +154,7 @@ export function buildSuccessorLad(pm, M) {
   const seat = own(lass ? 'under' : 'bottom', add(loft(hips, { seg: n(lass ? 16 : 12), rings: n(lass ? 6 : 4) }), lass ? M.skin : M.shorts, ti)); // his shorts; her hips, with black briefs over them (BASE in wardrobe/parts.js)
   if (lass) { seat.geometry.scale(0.71, 0.72, 0.55); own('under', add(briefs(hips, { seg: n(26), rings: n(7), off: 1.08, top: 0.72 }), M.under ||= pm._mat(UNDER), ti)).geometry.scale(0.71, 0.72, 0.55); } // clear of the skirt over it, and above its hem
   if (lass) pm.cloth.hang(pm.skirt = own('bottom', add(skirt(n(16)), M.shorts, ti)));
-  own('top', add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, lass ? 0.216 - CUT.front : 0.248 * B), s: [1, 1, 0.45], r: [lass ? 0.15 : -0.25, 0, 0] }));
+  own('top', pm.badge = add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, lass ? 0.216 - CUT.front : 0.248 * B), s: [1, 1, 0.45], r: [lass ? 0.15 : -0.25, 0, 0] }));
   // scarf: a ring and two tails (the tails hang from one group the animation swings)
   const ny = D.neck - D.hip - 0.015;
   pm.scarfRing = add(ring(ny, 0.165 * B, 0.158 * B, 0.074, 0.066, { rings: n(14), seg: n(7) }), M.scarf, ti);

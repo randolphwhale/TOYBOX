@@ -179,6 +179,7 @@ export function lapCloth(l, k = 1, wide = 0.074) {
 const BOOT = 0.18; // how far her skirt keeps from the top of a boot that is kicked up
 const TUCK = 0.85; // how close the front of the skirt lies when her legs are folded
 const HINGE = 0.035;
+const SQUAT = new Set(['crouch', 'polePerch', 'crouchslide', 'slopeslide']); // both legs are folded in front of her, however far down the hips are
 // what hangs is fitted to who wears it. R: how far out it turns at the hips; rest: how far it stands out by itself; shaft, leg: a boot's top, a leg, and a
 // little air; fat: how thick the leg is at the thigh, knee and ankle, then the boot, its instep and (hers only) its heel. Lad is wider and his boots are bigger
 const HER = { R: 0.225 * LEAN - 0.022, shaft: 0.17, leg: 0.115, fat: [0.09, 0.1, 0.11, 0.14, 0.12, 0.13] }; HER.rest = Math.atan2(0.326 * LEAN - 0.022 - HER.R, 0.1 + HINGE);
@@ -243,7 +244,7 @@ export class LassCloth {
     }
     // both knees up (crouching, crawling, a ground pound, a seat): there is no room for a bell round her boots, so it settles over her thighs
     const knee = (i) => { const l = pm.limbs.leg[i], j = (l.cy.length - 1) >> 1; return _a.set(0, l.cy[j], l.cz[j]).applyQuaternion(pm.legs[i].quaternion).add(pm.legs[i].position).sub(pm.torso.position).applyQuaternion(_q).y / S; };
-    const squat = p.state === 'crouch' || p.state === 'polePerch', k0 = knee(0), z0 = _a.z / S, k1 = knee(1), z1 = _a.z / S, high = [k0 > -0.07 && z0 > 0.04, k1 > -0.07 && z1 > 0.04], both = squat ? 1 : step(-0.065, -0.03, Math.min(k0, k1)), F = [k0, k1].map((k, i) => { const up = squat ? 1 : Math.max(both, step(0.0, 0.05, k)) * step(-0.04, 0.02, i ? z1 : z0), v = this.fold[i] += (up - this.fold[i]) * (1 - Math.exp(-dt / 0.05)); return v < 0.01 ? 0 : v; }); // or one knee, very high. A leg that is kicked back is not folded: the cloth lies on it
+    const squat = SQUAT.has(p.state), k0 = knee(0), z0 = _a.z / S, k1 = knee(1), z1 = _a.z / S, high = [k0 > -0.07 && z0 > 0.04, k1 > -0.07 && z1 > 0.04], both = squat ? 1 : step(-0.065, -0.03, Math.min(k0, k1)), F = [k0, k1].map((k, i) => { const up = squat ? 1 : Math.max(both, step(0.0, 0.05, k)) * step(-0.04, 0.02, i ? z1 : z0), v = this.fold[i] += (up - this.fold[i]) * (1 - Math.exp(-dt / 0.05)); return v < 0.01 ? 0 : v; }); // or one knee, very high. A leg that is kicked back is not folded: the cloth lies on it
     if (F[0] || F[1]) for (let b = 0; b < BINS; b++) { const f = F[0] + (F[1] - F[0]) * step(-0.3, 0.3, Math.sin(b / BINS * Math.PI * 2)); L[b] = L[b] * (1 - f) + clamp(L[b], -0.3, 0.25) * f; }
     pm.lap?.forEach((o, i) => { o.visible = (F[i] > 0.3 || high[i]) && (!!pm.skirt?.visible || !!this.lapMat); o.material = this.lapMat || pm.skirt?.material || o.material; }); // high: a knee in front that comes up past the waist. lapMat: of another skirt, or of a coat
     const a = L[0], z = L[BINS - 1]; let prev = z; for (let b = 0; b < BINS; b++) { const c = L[b], nx = b === BINS - 1 ? a : L[b + 1]; L[b] = Math.max(c, (prev + nx) / 2); prev = c; } // cloth stretches between two lifted places

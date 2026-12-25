@@ -86,9 +86,9 @@ export const sunBarge = defineCraft({
 export const glyphKite = defineCraft({
   id: 'dune_glyph_kite', franchise: FR, label: 'Glyph Kite', model: 'plane', speed: { min: 6, cruise: 14, boost: 22 }, turn: { yaw: 1.8, pitch: 1.2 }, hull: 4, radius: 1.2, height: 0.8, riderPose: 'hang', tier: 1,
   tags: ['kite', 'glider', 'plane', 'flying'], description: 'A great painted kite you hang beneath: soars on desert thermals',
-  buildMesh: (kit) => { const F = D(kit); const vis = kit.group(); vis.name = 'vis'; const geo = new THREE.CylinderGeometry(1.6, 1.6, 0.04, 4); geo.scale(1, 1, 0.75); const w = kit.mesh(geo, F.m('lapis')); w.position.y = 1.4; vis.add(w);
-    for (const rz of [0, Math.PI / 2]) { const spar = kit.box(3.1, 0.05, 0.05, F.m('gold')); spar.rotation.y = rz; spar.position.y = 1.43; vis.add(spar); } const gl = glyph(kit, 'eye', 1.6, 'gold'); gl.rotation.x = -Math.PI / 2; gl.position.set(0, 1.46, 0.5); vis.add(gl);
-    const bar = cylC(kit, 0.03, 0.03, 1.0, F.m('clay'), 6); bar.rotation.z = Math.PI / 2; bar.position.y = 0.55; vis.add(bar); for (const sx of [-1, 1]) { const r = kit.cyl(0.01, 0.01, 0.9, F.m('linen'), 4); r.position.set(sx * 0.45, 0.55, 0); vis.add(r); } const tail = kit.box(0.2, 0.02, 1.6, F.m('turq')); tail.position.set(0, 1.4, -1.8); vis.add(tail); return kit.group(vis); },
+  buildMesh: (kit) => { const F = D(kit); const vis = kit.group(); vis.name = 'vis'; const geo = new THREE.CylinderGeometry(1.6, 1.6, 0.04, 4); geo.scale(1, 1, 0.75); const w = kit.mesh(geo, F.m('lapis')); w.position.y = 3.15; vis.add(w);
+    for (const rz of [0, Math.PI / 2]) { const spar = kit.box(3.1, 0.05, 0.05, F.m('gold')); spar.rotation.y = rz; spar.position.y = 3.18; vis.add(spar); } const gl = glyph(kit, 'eye', 1.6, 'gold'); gl.rotation.x = -Math.PI / 2; gl.position.set(0, 3.21, 0.5); vis.add(gl);
+    const bar = cylC(kit, 0.03, 0.03, 1.3, F.m('clay'), 6); bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.695, 0.325); vis.add(bar); for (const sx of [-1, 1]) { const r = kit.cyl(0.01, 0.01, 1.455, F.m('linen'), 4); r.position.set(sx * 0.6, 1.695, 0.325); vis.add(r); } const tail = kit.box(0.2, 0.02, 1.6, F.m('turq')); tail.position.set(0, 3.15, -1.8); vis.add(tail); return kit.group(vis); },
 });
 export const MOUNTS = [camelStrider, sandSkiff, giantScarab, sunFalcon, sunBarge, glyphKite];
 

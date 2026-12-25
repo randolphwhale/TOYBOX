@@ -91,5 +91,9 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
   ok('a skirt under a robe is out of sight, a smock or a long coat keeps clear of the skirt under it, and her own skirt is as before', !lass.cloth.drapes[0].air && got === '0,10,10,0', got); }
 { await registry.ensureAll?.(); const { SUITS } = await import('../../../src/play/player/suits.js'), ids = ['anchor', 'realm_knight', 'star_comet', 'star_moonwalk', 'pearl_diver', 'volt_circuit'], hair = () => Object.keys(lass.hair).filter((k) => lass.hair[k][0].visible).join();
   lass.setOutfit(null); const was = hair(), out = ids.filter((id) => { if (!SUITS[id]) return true; lass.setSuit(id); return hair(); }); lass.setSuit(null); ok('all her hair is inside a closed suit helmet, and it comes back', !out.length && was && hair() === was, [...out, was, hair()].join()); }
+{ // the button of her own sweater shows on a bib, as it does on him, and goes back when the bib comes off
+  const z = lass.badge.position.z, out = (id) => { lass.setOutfit({ wear: { top: ['sweater', '#ffd23f'], bottom: [id] } }); lass.root.updateMatrixWorld(true); const b = lass.badge.getWorldPosition(new THREE.Vector3()), f = new THREE.Vector3(0, 0, 1).transformDirection(lass.torso.matrixWorld), r = new THREE.Raycaster(b.clone().addScaledVector(f, 1), f.clone().negate(), 0, 1.2); for (const o of look(lass)) o.geometry.computeBoundingSphere(); return r.intersectObjects(look(lass), false)[0]?.object === lass.badge; };
+  const ids = ['dungarees', 'bibdungarees'].filter((id) => WARDROBE.bottom[id]), hid = ids.filter((id) => !out(id)); lass.setOutfit(null);
+  ok('the button of her sweater shows on dungarees', ids.length === 2 && !hid.length && lass.badge.position.z === z, [ids, hid].join(' | ')); }
 ok('no errors', !errs.length, errs.slice(0, 3).join(' | '));
 log(bad ? `\n${bad} of ${n} FAILED` : `\nAll ${n} checks passed.`); process.exit(bad ? 1 : 0);
