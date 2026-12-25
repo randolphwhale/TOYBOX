@@ -18,6 +18,24 @@ import * as THREE from 'three';
 import { MASK } from '../core/constants.js';
 
 let _ids = 1;
+// How high the solid of a height field reaches, and how low, in each of 32 x 32 cells: enough to tell that a point is well clear of it
+// without asking for the exact height there, which is slow for some pieces. Shared by every collider made from the same shape.
+const GRID = 32, grids = new WeakMap();
+function reachOf(desc, u, v) {
+  let g = grids.get(desc); if (!g) grids.set(desc, g = new Float64Array(GRID * GRID * 2).fill(NaN));
+  const i = Math.min(GRID - 1, Math.max(0, Math.floor((u + 1) / 2 * GRID))), j = Math.min(GRID - 1, Math.max(0, Math.floor((v + 1) / 2 * GRID))), k = (i * GRID + j) * 2;
+  if (g[k] !== g[k]) {
+    let hi = -Infinity, lo = Infinity, top0 = Infinity, bot1 = -Infinity;
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) {
+      const p = (i + a / 3) / GRID * 2 - 1, q = (j + b / 3) / GRID * 2 - 1; let t = 1, l = 0;
+      try { if (desc.top) t = clamp01(fin(desc.top(p, q), 1)); if (desc.bottom) l = clamp01(fin(desc.bottom(p, q), 0)); } catch (e) { t = 1; l = 0; }
+      if (t > hi) hi = t; if (t < top0) top0 = t; if (l < lo) lo = l; if (l > bot1) bot1 = l;
+    }
+    g[k] = hi + (hi - top0) * 0.5 + 0.005; g[k + 1] = lo - (bot1 - lo) * 0.5 - 0.005; // with room for what lies between the points looked at
+  }
+  _reach[0] = g[k]; _reach[1] = g[k + 1]; return _reach;
+}
+const _reach = [0, 0];
 const _along = []; // (the stretches found by _alongCol)
 const ZERO3 = [0, 0, 0];
 const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
@@ -173,7 +191,7 @@ export class Collider {
     const o = this.owner;
     if (!this._tb) this._tb = { shape: this.shape, k: this.k, topFn: this.topFn, bottomFn: this.bottomFn, curvedTop: this.curvedTop, curvedBot: this.curvedBot };
     const B = this._tbase || (this._tbase = new Collider(this.desc, { pos: { x: 0, y: 0, z: 0 }, yaw: 0, scale: null }));
-    B.owner.scale = o.scale || null; B.flags = this.flags; B.updateTransform();
+    B.tiltBase = true; B.owner.scale = o.scale || null; B.flags = this.flags; B.updateTransform();
     const px = fin(o.pos.x, 0), py = fin(o.pos.y, 0), pz = fin(o.pos.z, 0), yaw = fin(o.yaw, 0);
     const qx = q[0], qy = q[1], qz = q[2], qw = q[3], ql = Math.hypot(qx, qy, qz, qw) || 1;
     const Q = this._tq || (this._tq = [0, 0, 0, 1]); Q[0] = qx / ql; Q[1] = qy / ql; Q[2] = qz / ql; Q[3] = qw / ql;
@@ -215,7 +233,19 @@ export class Collider {
     if (C[4] < C[3]) { C[3] = 1e9; C[4] = -1e9; }
     return C;
   }
-    if (this._tbase.desc.along && this._alongCol(C, this._tmx + lx, this._tmz + lz)) return C;
+  // the same for a swept strip, which knows where a line meets it (sweptSection.js). null when it cannot tell for once
+  _alongCol(C, X, Z) {
+    const Q = this._tq, B = this._tbase, iq = _tiq; iq[0] = -Q[0]; iq[1] = -Q[1]; iq[2] = -Q[2]; iq[3] = Q[3];
+    const a = qrot(iq, X, 0, Z, _ta), e = qrot(iq, 0, 1, 0, _td);
+    const n = B.desc.along((a[0] - B.cx) / B.hx, (a[1] - B.y0) / B.h, (a[2] - B.cz) / B.hz, e[0] / B.hx, e[1] / B.h, e[2] / B.hz, _along);
+    if (n < 0) return null; C[3] = 1e9; C[4] = -1e9; if (!n) return C;
+    C[3] = this._tpy + _along[0]; C[4] = this._tpy + _along[n * 2 - 1]; return C;
+  }
+  // a tilted piece's own shape: is height y on this spot well clear of its solid?
+  _clear(lx, lz, y) {
+    if (!this.tiltBase || !this.topFn && !this.bottomFn) return false;
+    const r = reachOf(this.desc, lx / this.hx, lz / this.hz), f = (y - this.y0) / this.h; return f > r[0] || f < r[1];
+  }
   _tTop(lx, lz) { return this._tCol(lx, lz)[4]; }
   _tBot(lx, lz) { return this._tCol(lx, lz)[3]; }
   // p2_moving: is the collider's material moving this substep (World._syncColliders: linear / yaw velocity, or a tilt change)
@@ -537,6 +567,7 @@ export class Collider {
     const round = this.shape === 'capsule';
     const inside = (t) => {
       const lx = lox + ldx * t, lz = loz + ldz * t, y = oy + dy * t;
+      if (this._clear(lx, lz, y)) return false;
       if (round && this.closestLocal(lx, lz, _q2) > 1e-9) return false;
       const tp = this.topLocal(lx, lz), bt = this.bottomLocal(lx, lz);
       return (tp > bt || (tp === bt && !this.bottomFn)) && y <= tp + 1e-6 && y >= bt - 1e-6; // p1_collide: a column a bottom() closes (top = bottom) holds no solid

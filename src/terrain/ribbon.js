@@ -153,20 +153,20 @@ export function profileLoops(name, w = 4, thick = 0.5, height = 1) {
     }
   }
 }
+const tops = new WeakMap(); // the upper edges of a cross-section: [lowest l, highest l, start l, start y, rise, run, end y] each, looked up very often
 export function topAtLateral(loops, l) {
-  let best = -Infinity, nearest = null, nd = Infinity;
-  for (const lp of loops) {
-    const p = lp.pts, k = p.length;
-    for (let i = 0; i < k; i++) {
-      if (!lp.top[i]) continue; const a = p[i], b = p[(i + 1) % k];
-      const lo = Math.min(a[0], b[0]), hi = Math.max(a[0], b[0]);
-      if (l >= lo - 1e-6 && l <= hi + 1e-6 && hi - lo > 1e-6) { const t = (l - a[0]) / (b[0] - a[0]); best = Math.max(best, a[1] + (b[1] - a[1]) * t); }
-      for (const q of [a, b]) { const d = Math.abs(q[0] - l); if (d < nd) { nd = d; nearest = q[1]; } }
-    }
+  let E = tops.get(loops);
+  if (!E) {
+    const e = []; for (const lp of loops) { const p = lp.pts, k = p.length; for (let i = 0; i < k; i++) if (lp.top[i]) { const a = p[i], b = p[(i + 1) % k], d = b[0] - a[0]; e.push(Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[0], a[1], b[1] - a[1], d, b[1]); } }
+    tops.set(loops, E = new Float64Array(e));
   }
-  return best > -Infinity ? best : nearest ?? 0;
+  let best = -Infinity;
+  for (let i = 0; i < E.length; i += 7) if (l >= E[i] - 1e-6 && l <= E[i + 1] + 1e-6 && E[i + 1] - E[i] > 1e-6) { const y = E[i + 3] + E[i + 4] * ((l - E[i + 2]) / E[i + 5]); if (y > best) best = y; }
+  if (best > -Infinity) return best;
+  let nearest = null, nd = Infinity;
+  for (let i = 0; i < E.length; i += 7) { const da = Math.abs(E[i + 2] - l), db = Math.abs(E[i + 2] + E[i + 5] - l); if (da < nd) { nd = da; nearest = E[i + 3]; } if (db < nd) { nd = db; nearest = E[i + 6]; } }
+  return nearest ?? 0;
 }
-// underside of a shell section at lateral l (p1_collide): segments flagged lp.bot[i] (a vault's inner curve); null when none spans l
 export function bottomAtLateral(loops, l) {
   let best = null;
   for (const lp of loops) {
@@ -217,20 +217,26 @@ export function ribbonColliders(spec, { flags = {}, maxColliders = 1500 } = {}) 
   const out = [];
   const isTube = spec.profile === 'tube', isWall = spec.profile === 'wall' || spec.profile === 'fence';
   // surface height (local y) at local (x, z) near sample window [a, b]
+  // (plain numbers in one reused record: a ribbon in a turned gravity is asked this many thousands of times a frame)
+  const Q = { cy: 0, ry: 0, uy: 0, w: 0, l: 0, past: false, x: NaN, z: NaN, a: -1, b: -1 };
   const project = (x, z, a, b) => {
-    let best = Infinity, bi = a, bt = 0, braw = 0;
-    for (let i = a; i < b; i++) {
-      const p = P[i], q = P[i + 1]; const dx = q[0] - p[0], dz = q[2] - p[2]; const L2 = dx * dx + dz * dz || 1e-9;
-      const raw = ((x - p[0]) * dx + (z - p[2]) * dz) / L2, t = clamp(raw, 0, 1); const ex = p[0] + dx * t - x, ez = p[2] + dz * t - z; const d = ex * ex + ez * ez;
-      if (d < best) { best = d; bi = i; bt = t; braw = (raw - t) * Math.sqrt(L2); }
+    if (x === Q.x && z === Q.z && a === Q.a && b === Q.b) return Q; Q.x = x; Q.z = z; Q.a = a; Q.b = b; // the top and the underside of one spot are asked for together
+    let best = Infinity, i = a, t = 0, braw = 0;
+    for (let j = a; j < b; j++) {
+      const p = P[j], q = P[j + 1]; const dx = q[0] - p[0], dz = q[2] - p[2]; const L2 = dx * dx + dz * dz || 1e-9;
+      const raw = ((x - p[0]) * dx + (z - p[2]) * dz) / L2, c = raw < 0 ? 0 : raw > 1 ? 1 : raw; const ex = p[0] + dx * c - x, ez = p[2] + dz * c - z; const d = ex * ex + ez * ez;
+      if (d < best) { best = d; i = j; t = c; braw = (raw - c) * Math.sqrt(L2); }
     }
-    const i = bi, t = bt; const lerp = (A, B) => add(A[i], mul(sub(B ? B[i + 1] : A[i + 1], A[i]), t));
-    const c = lerp(P), r = norm(lerp(R)), u = norm(lerp(U)); const w = W[i] + (W[i + 1] - W[i]) * t;
-    const rxz = Math.hypot(r[0], r[2]) || 1e-6; let l = ((x - c[0]) * r[0] + (z - c[2]) * r[2]) / (rxz * rxz);
+    const A = P[i], B = P[i + 1], r0 = R[i], r1 = R[i + 1], u0 = U[i], u1 = U[i + 1];
+    const cx = A[0] + (B[0] - A[0]) * t, cz = A[2] + (B[2] - A[2]) * t;
+    let rx = r0[0] + (r1[0] - r0[0]) * t, ry = r0[1] + (r1[1] - r0[1]) * t, rz = r0[2] + (r1[2] - r0[2]) * t; const rl = Math.hypot(rx, ry, rz) || 1; rx /= rl; ry /= rl; rz /= rl;
+    const ux = u0[0] + (u1[0] - u0[0]) * t, uy = u0[1] + (u1[1] - u0[1]) * t, uz = u0[2] + (u1[2] - u0[2]) * t, ul = Math.hypot(ux, uy, uz) || 1;
+    const rxz = Math.hypot(rx, rz) || 1e-6;
+    Q.cy = A[1] + (B[1] - A[1]) * t; Q.ry = ry; Q.uy = uy / ul; Q.w = W[i] + (W[i + 1] - W[i]) * t; Q.l = ((x - cx) * rx + (z - cz) * rz) / (rxz * rxz);
     // p1_collide: past either END of the ribbon (not just of this window) there is no surface: a disc overhanging the end must
     // not extrapolate the end height flat (a box floating over the next sloped piece / over thin air past a loop's exit)
-    const past = (i === 0 && braw < -0.02) || (i === n - 2 && braw > 0.02);
-    return { c, r, u, w, l, past };
+    Q.past = (i === 0 && braw < -0.02) || (i === n - 2 && braw > 0.02);
+    return Q;
   };
   const spacingBase = Math.max(0.3, Math.min(...W.map((w) => w)) / 3);
   const totalLen = spec.path.length; let spacing = Math.max(spacingBase, totalLen / maxColliders);
@@ -254,19 +260,19 @@ export function ribbonColliders(spec, { flags = {}, maxColliders = 1500 } = {}) 
     if (spec.supports === 'fill') y0 = Math.min(y0, 0);
     if (!(y1 > y0)) continue;
     const a = sA, b = Math.max(sA + 1, sB);
+    const L = loopsFor(spec, Math.min(n - 1, a)), [plo, phi] = lateralSpan(L), under = hasBot(L), least = under ? Math.min(...L.flatMap((lp) => lp.pts.map((q) => q[1]))) : 0;
     const surf = (x, z, which) => {
-      const q = project(x, z, a, b); const L = loopsFor(spec, Math.min(n - 1, a)); const [plo, phi] = lateralSpan(L);
-      const l = clamp(q.l, plo, phi);
+      const q = project(x, z, a, b), l = clamp(q.l, plo, phi);
       if (q.past) return null;
       let yl;
       if (isTube) { // p1_collide: the outside follows the outer circle (was a flat lid at the crown: a box over a round pipe)
         const Rb = q.w / 2, Ro = Rb + (spec.thick || 0); const ll = clamp(l, -Rb, Rb); const dz = Math.sqrt(Math.max(0, Rb * Rb - ll * ll)), dzo = Math.sqrt(Math.max(0, Ro * Ro - l * l));
         yl = which === 'floorTop' ? Rb - dz : which === 'floorBot' ? Rb - dzo : which === 'ceilBot' ? Rb + dz : Rb + dzo;
       }
-      else if (which === 'bottom' && hasBot(L)) { const b = bottomAtLateral(L, l); yl = b == null ? Math.min(...L.flatMap((lp) => lp.pts.map((q) => q[1]))) : b; } // shell: inner curve / down to its feet
+      else if (which === 'bottom' && under) { const b = bottomAtLateral(L, l); yl = b == null ? least : b; } // shell: inner curve / down to its feet
       else if (which === 'bottom') yl = isWall ? 0 : topAtLateral(L, l) - Math.max(0.2, spec.thick || 0.5);
       else yl = isWall ? spec.height : topAtLateral(L, l);
-      return q.c[1] + q.r[1] * l + q.u[1] * yl;
+      return q.cy + q.ry * l + q.uy * yl;
     };
     const H = y1 - y0; const ox = cx, oz = cz;
     // a column past the ribbon's ends gets top = bottom = base (no solid there)
