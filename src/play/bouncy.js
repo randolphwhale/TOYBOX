@@ -6,6 +6,9 @@
 // heads, stompable foes, props and rides therefore all agree. Pieces that carry their own pound number (OWN_POUND) keep it.
 // Something new and bouncy only has to call player.bounce(n), or bounceOn(player, entity, n) to get the reaction hook as well.
 //
+// NO LANDING ON THE WAY. A bounce off a ride looks like a bounce off an NPC's head: the hero never touches down, so there is no dust,
+// landing thud, pound ring or shake (Rides.catches(), asked by PlayerController._land). The ride's own reaction is the feedback.
+//
 // THE REACTION HOOK. bounceOn() calls entity.onBounced?.({ player, pound, speed, local:{x,y,z} }) (local = the point that was landed
 // on, in the entity's own unscaled frame, +z forward) and emits the event 'bounced' { entity, pound, player }. Return true from
 // onBounced to replace the default ride reaction, anything else plays it too. The default reaction: the body dips toward the contact
@@ -370,14 +373,23 @@ export class Rides {
     this.open_.length = 0;
     if (this.stood) { p.invincibleCrush = this.noCrush; this.stood = null; }
   }
+  // does this contact bounce him off a ride?
+  _springs(p, k, e, s) {
+    if (k.kind !== 'ground' || isStand(e) || e.part?.props?.rideBouncy === false) return false;
+    if (!s && (!e.isVehicle || e.state && e.state !== 'idle')) return false; // a moving rail cart is a platform
+    return poundNow(p) || !!p.body.landed && p.body.landingSpeed > 3.5;
+  }
+  // asked by the hero as he touches down: a ride is about to bounce him, so he does not land on it (no dust, thud or pound shock)
+  catches(p) {
+    if (this.w.borrow?.host) return false;
+    return !!p.body.contacts?.some((k) => { const o = k.collider?.owner, s = o instanceof Shell ? o : null, e = s ? s.ride : isRide(o) ? o : null; return !!e && this._springs(p, k, e, s); });
+  }
   // the hero touched a collider this substep. Returns true when it belonged to a ride's hitbox (nothing else to route).
   contact(p, k, c) {
     const o = c.owner, s = o instanceof Shell ? o : null, e = s ? s.ride : isRide(o) ? o : null;
     if (!e) return false;
     if (isStand(e)) { if (k.kind === 'side') e.pushedBy?.(p, k.normal); return true; }
-    if (k.kind !== 'ground' || e.part?.props?.rideBouncy === false) return !!s;
-    if (!s && (!e.isVehicle || e.state && e.state !== 'idle')) return false; // a moving rail cart is a platform
-    if (!poundNow(p) && !(p.body.landed && p.body.landingSpeed > 3.5)) return !!s;
+    if (!this._springs(p, k, e, s)) return !!s;
     const own = e.isRival && e.isActor && typeof e.onPlayerContact === 'function';
     const local = localPoint(e, p.pos), pound = poundNow(p);
     const n0 = p._stompN | 0; let handled = false;
@@ -389,7 +401,6 @@ export class Rides {
       r.hit(local, this.shells.get(e)?.half || { x: 0.8, z: 1.2 }, pound);
     }
     try { this.w.ctx.audio.play('bounce', { pos: e.pos, pitch: pound ? 0.75 : 1 }); } catch (err) { /* */ }
-    try { this.w.ctx.particles.burst('dust', p.pos.clone(), { count: pound ? 10 : 5 }); } catch (err) { /* */ }
     return !!s;
   }
   frame(dt) { for (const r of this.reactions.values()) if (r.on) r.apply(dt); }
