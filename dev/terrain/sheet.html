@@ -34,7 +34,8 @@ window.judge = (parts) => {
     S.look(0, el, half / Math.tan(14 * Math.PI / 180), mid); S.aimSun(0, r, mid); S.draw(0, 0, N, N); const d = read(N), L = (x, y) => { const k = (y * N + x) * 4; return d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11; }; let ex = 0, ey = 0;
     for (let y = 0; y < N - 4; y += 2) for (let x = 0; x < N - 4; x += 2) { ex += Math.abs(L(x + 4, y) - L(x, y)); ey += Math.abs(L(x, y + 4) - L(x, y)); } const k = (N / 2 - 2) ** 2; if (Math.max(ex, ey) / k > 1) out.grain = Math.max(out.grain, Math.max(ex, ey) / Math.max(1e-6, Math.min(ex, ey))); }
   b.getCenter(mid); const sky = S.scene.background; S.scene.background = new THREE.Color(0); m.traverse((o) => { if (o.isMesh) { if (o.name === 'grass-blades' || o.material.side === THREE.DoubleSide) o.visible = false; else o.material = inside; } });
-  for (const [, az, el] of VIEWS) { S.look(az, el, r / Math.sin(14 * Math.PI / 180), mid); S.draw(0, 0, N, N); const d = read(N); for (let k = 0; k < d.length; k += 4) if (d[k] > 128 && d[k + 2] > 128) out.backs++; }
+  const backs = (n) => { S.R.setSize(n, n, false); let c = 0; for (const [, az, el] of VIEWS) { S.look(az, el, r / Math.sin(14 * Math.PI / 180), mid); S.draw(0, 0, n, n); const d = read(n); for (let k = 0; k < d.length; k += 4) if (d[k] > 128 && d[k + 2] > 128) c++; } return c; };
+  out.backs = backs(N); if (out.backs > 2) out.backs = Math.min(out.backs, Math.round(backs(N * 4) / 16)); // a real opening grows with the picture. A triangle thinner than a pixel can be rounded to face the wrong way, and does not
   S.scene.background = sky; m.traverse((o) => o.geometry?.dispose()); return out;
 };
 window.ready = true;
