@@ -19,7 +19,7 @@ const TIPS = {
   top: (o) => (o.jump ? '{jump} Jump<span class="sep">·</span>' : '') + '{attack} Attack<span class="sep">·</span>' + (getFamily() === 'th' ? 'Aim with {lookLeft} {lookUp} {lookDown} {lookRight}' : 'Aim with the mouse'),
 };
 export function createViewHud(ctx) {
-  const api = { flash() {}, tip() {}, clearTips() {}, returnGuide() {}, room() {}, layer() {}, update() {}, dispose() {} };
+  const api = { flash() {}, tip() {}, clearTips() {}, returnGuide() {}, room() {}, layer() {}, cross() {}, update() {}, dispose() {} };
   if (!hasDom()) return api;
   if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.textContent = units(CSS); document.head.appendChild(st); }
   const host = document.getElementById('ui') || document.body;
@@ -89,6 +89,16 @@ export function createViewHud(ctx) {
     el.tip.innerHTML='<span>'+label+'</span>'+note+where+clock;
     el.tip.classList.toggle('north',north);
     el.tip.classList.add('on','return');
+  };
+  // At a crossing: which key turns off there. It comes and goes with the crossing, and never pushes another message away.
+  let crossing='';
+  api.cross=ways=>{
+    const key=ways ? (ways.up ? '{up} ' : '')+(ways.down ? '{down} ' : '')+'Turn here' : '';
+    if (key===crossing && (!key || curKind==='cross')) return;
+    if (key && tipT>0 && curKind!=='cross') return;
+    crossing=key;
+    if (key) {curKind='cross';el.tip.innerHTML=glyphText(key,keyOptions(false));el.tip.classList.add('on');}
+    else if (curKind==='cross') {curKind='';el.tip.classList.remove('on');}
   };
   // World input is attached after the HUD. Subscribe once the actual
   // Bindings instance is available, and follow scheme/layout changes too.

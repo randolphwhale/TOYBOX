@@ -93,6 +93,28 @@ for (const hz of [30, 60, 120]) {
   check('and dying there puts him back upright on the path', !r.p.dead && r.v.state().kind === 'side' && Math.abs(Math.cos(r.v.band.hold?.tilt || 0) - 1) < 0.01 && Math.abs(r.p.pos.y) < 0.2); r.w.dispose();
 }
 
+// ---- crossings: Up and Down turn off, he keeps his speed, and one press takes one turning; a path that ends on another runs on into it
+{
+  const mk = (id, name, pts, o = {}) => part(id, 'vw_path', [0, 0, 0], { name, ends: 'open', $path: { pts: pts.map(([x, z]) => [x, 0, z]) }, ...o }), floor = part('floor', 'terrain_block', [20, -2, 0], {}, { scale: [10, 2, 10] });
+  const A = (o) => mk('a', 'A', [[0, 0], [40, 0]], o), cross = mk('b', 'B', [[20, 15], [20, -15]]), tee = mk('b', 'B', [[20, 0], [20, -15]]), knot = [[0, 0], [20, 0], [32, -8], [24, -18], [14, -8], [14, 14]];
+  const go = async (paths, keys, seconds, hz = 60, more = [floor]) => {
+    const w = await makeWorld({ version: 1, name: 't', settings: { killY: -20, timeLimit: 0 }, parts: [...paths, part('start', 'start', [2, 0, 0], {}, { yaw: 90 }), ...more] }), k = stubInput(); setInput(w, k); const v = w.ctx.kits.view, p = w.player, o = { ways: 0, slow: 99, w, v, p, swing: 0, was: null };
+    for (let t = 0; t < seconds * hz; t++) { const m = keys(t / hz, o, v.band.hold, p) || {}; k.move.x = m.x || 0; k.move.z = m.z || 0; w.update(1 / hz); if (v.band.ways) o.ways++; if (t > hz) o.slow = Math.min(o.slow, Math.hypot(p.vel.x, p.vel.z)); if (v.band.yaw != null) { if (o.was != null) o.swing = Math.max(o.swing, Math.abs(v.band.yaw - o.was) * hz * 57.3); o.was = v.band.yaw; } }
+    o.on = v.band.hold?.path.name; o.s = v.band.hold?.s; o.turned = v.band.turned || 0; w.dispose(); return o;
+  };
+  for (const hz of [30, 60, 120]) {
+    let r = await go([A(), cross], () => ({ x: 1 }), 3, hz); check(`${hz} Hz: at a crossing he goes straight on by himself, and is told he can turn`, r.on === 'A' && r.s > 25 && r.ways > 0, `${r.on} ${r.s?.toFixed(0)}`);
+    r = await go([A(), cross], (t, o, h) => (h?.path.name === 'A' ? { x: 0.7, z: 0.7 } : { x: 0.7, z: 0.7 }), 3, hz); check(`${hz} Hz: held Up takes him into the picture at full speed`, r.on === 'B' && r.p.pos.z < -5 && r.slow > 8 && r.turned === 1, `${r.on}, z ${r.p.pos.z.toFixed(1)}, ${r.slow.toFixed(1)} m/s, ${r.turned} turn`);
+    check(`${hz} Hz: the picture swings round evenly`, r.swing < 200, `${r.swing.toFixed(0)} deg/s`);
+    r = await go([A(), cross], () => ({ x: 0.7, z: -0.7 }), 3, hz); check(`${hz} Hz: held Down brings him out of it`, r.on === 'B' && r.p.pos.z > 5, `${r.on}, z ${r.p.pos.z.toFixed(1)}`);
+  }
+  let r = await go([A({ cross: 'straight' }), cross], () => ({ x: 0.7, z: 0.7 }), 3); check('set to go straight on, Up does nothing', r.on === 'A' && !r.ways);
+  r = await go([A(), tee], () => ({ x: 0.7, z: -0.7 }), 3); check('no way comes out of the picture: Down does nothing there', r.on === 'A' && r.s > 20);
+  r = await go([A(), tee], (t, o, h, p) => (h?.path.name === 'A' && !o.b ? { x: 0.7, z: 0.7 } : p.pos.z < -6 || o.b ? (o.b = 1, h?.path.name === 'B' ? { x: -1 } : { x: 1 }) : { x: 0.7, z: 0.7 }), 5); check('back at the end of a side path he runs on along the main one', r.on === 'A' && r.s > 22, `${r.on} ${r.s?.toFixed(0)}`);
+  r = await go([mk('a', 'A', knot)], (t, o, h) => (h?.s < 16 ? { x: 0.7, z: 0.7 } : { x: 0.7, z: 0.7 }), 3); check('where a path crosses itself he can turn onto the other stretch', r.turned === 1 && r.on === 'A', `${r.turned} turn`);
+  const bridge = part('bridge', 'terrain_block', [20, 4, 0], {}, { scale: [0.5, 0.5, 5] }); r = await go([A(), mk('b', 'B', [[20, 15], [20, -15]])], () => ({ x: 0.7, z: 0.7 }), 3, 60, [part('strip', 'terrain_block', [20, -2, 0], {}, { scale: [6, 2, 0.5] }), bridge]); check('a path that passes over him is no crossing', r.on === 'A' && !r.ways);
+}
+
 // ---- whatever can be given movement follows the bends of the path it stands on, and carries him along; switched off, it goes straight on
 {
   const { PRESETS, presetSpec, evaluatorFor, poseAt } = await import('../../../src/editor/tools/motionTool.js');

@@ -103,7 +103,10 @@ export function createBandPlay(V, ctx) {
     const h = B.hold;
     if (h) {
       const band = h.path.band, n = band.nearest(p.pos.x, p.pos.z, h.s, 4); h.s = n.s;
-      if (h.path.ends === 'open' && beyond(band, n.s) > 0.3) B.hold = null;
+      const end = band.closed ? -1 : n.s < 0.4 ? 0 : n.s > band.length - 0.4 ? 1 : -1, out = end < 0 ? 0 : (p.vel.x * Math.sin(band.heading(n.s)) + p.vel.z * Math.cos(band.heading(n.s))) * (end ? 1 : -1);
+      const next = !fresh && out > 0.4 && p.grounded && !tilted() ? onward(h, end) : null;
+      if (next) { B.hold = next; held = null; B.swing = 1.1; }
+      else if (h.path.ends === 'open' && beyond(band, n.s) > 0.3) B.hold = null;
       // he has come down on another stretch of it (off a bridge, down a lap): that is the one he is on now
       else if (p.grounded && !tilted() && under(h.path, h.s, p.pos.y) > 1.2) { const m = strand(h.path, p.pos, 1.2); if (m && Math.abs(band.delta(m.s, h.s)) > 3 && under(h.path, m.s, p.pos.y) < 0.7) h.s = m.s; }
       return B.hold;
@@ -118,6 +121,47 @@ export function createBandPlay(V, ctx) {
     }
     return null;
   };
+  // ---- crossings: where another stretch, or another path, runs through the spot he stands on, Up takes the way that goes into the picture
+  // and Down the way that comes out of it. The key may be held on the way there. `ways` = { up, down } while there is something to take.
+  const MEET = 0.7, STEPS = [1.5, 3.2]; let wants = 0, spent = 0, clock = 0; B.ways = null; B.swing = 0;
+  // ground of its own that way, or any ground that goes on for longer than the piece he stands on is deep
+  const leads = (path, s, dir, y) => {
+    const { band } = path, room = band.closed ? Infinity : dir > 0 ? band.length - s : s; if (room < STEPS[0]) return false;
+    return under(path, band.wrap(s + dir * STEPS[0]), y) < 0.9 || STEPS.every((d) => { const o = band.pos(s + dir * Math.min(d, room), 0, q); return !!ctx.world?.groundAt?.(o.x, o.z, y + 0.8, 1.6); });
+  };
+  function waysAt(p) {
+    const h = B.hold; if (!h.path.choose || !p.grounded || tilted()) return null;
+    const a = h.path.band.heading(h.s), ix = Math.cos(a), iz = -Math.sin(a), out = {};
+    for (const path of V.bands) if (path.enabled && path.choose) for (const n of path.band.strands(p.pos.x, p.pos.z, MEET)) {
+      if (path === h.path && Math.abs(path.band.delta(n.s, h.s)) < 3) continue;
+      const b = path.band.heading(n.s), into = Math.sin(b) * ix + Math.cos(b) * iz; if (Math.abs(into) < 0.35) continue;
+      for (const dir of [1, -1]) { const key = into * dir > 0 ? 'up' : 'down'; if ((!out[key] || Math.abs(into) > out[key].into) && leads(path, n.s, dir, p.pos.y)) out[key] = { path, s: clamp(n.s, 0, path.band.closed ? Infinity : path.band.length), dir, into: Math.abs(into) }; }
+    }
+    return out.up || out.down ? out : null;
+  }
+  function go(p, w, move) {
+    const v = p.vel, run = Math.hypot(v.x, v.z), a = w.path.band.heading(w.s), len = Math.hypot(move.x, move.z) || 1; // he keeps his speed round the corner
+    B.hold = { path: w.path, s: w.s, tilt: 0 }; v.x = Math.sin(a) * run * w.dir; v.z = Math.cos(a) * run * w.dir; p.yaw = a + (w.dir < 0 ? Math.PI : 0);
+    held = { x: move.x / len, up: move.z / len, way: w.dir, tilt: 0 }; B.ways = null; B.swing = 1.1; B.turned = (B.turned || 0) + 1;
+  }
+  B.cross = (p, move, dt) => {
+    if (!B.hold || !move) { B.ways = null; wants = 0; return; }
+    const up = move.z > 0.5 ? 1 : move.z < -0.5 ? -1 : 0; clock += dt;
+    if (!up) spent = 0; else if (up !== spent) wants = up; // one press takes one turning
+    if (up) B.asked = clock; else if (clock - (B.asked || 0) > 0.2) wants = 0;
+    B.ways = waysAt(p); const w = wants && B.ways?.[wants > 0 ? 'up' : 'down']; if (!w) return;
+    spent = wants; wants = 0; go(p, w, up ? move : { x: 0, z: spent });
+  };
+  // the end of a path that runs into another one: he goes on along that one
+  function onward(h, end) {
+    const o = h.path.band.pos(end ? h.path.band.length : 0, 0, {}), y = ctx.player.pos.y;
+    for (const path of V.bands) if (path.enabled) for (const n of path.band.strands(o.x, o.z, 0.8)) {
+      if (path === h.path && Math.abs(path.band.delta(n.s, h.s)) < 3) continue;
+      if (beyond(path.band, n.s) < 0.3 && [1, -1].some((d) => leads(path, n.s, d, y))) return { path, s: clamp(n.s, 0, path.band.length), tilt: 0 };
+    }
+    return null;
+  }
+
   B.lane = (make) => lane(B.hold.path.band, B.hold.s, make);
   // An end that is a wall: no way on past it
   B.stop = (p) => {
@@ -181,7 +225,11 @@ export function createBandPlay(V, ctx) {
     focusY += (p.pos.y + off.y - focusY) * f;
     const goal = band.mean(mid, EASE);
     if (snap || yaw == null) yaw = goal;
-    else yaw = damp(yaw + Math.PI * 2 * Math.round((goal - yaw) / (Math.PI * 2)), goal, 0.16, dt);
+    else {
+      const from = yaw + Math.PI * 2 * Math.round((goal - yaw) / (Math.PI * 2)), to = damp(from, goal, 0.16, dt); B.swing = Math.max(0, B.swing - dt);
+      // he has turned off at a crossing: the picture swings round at an even pace instead of whipping after him
+      const most = B.swing > 0 ? (0.6 + 2.6 * Math.min(1, (1.1 - B.swing) / 0.25)) * dt : Infinity; yaw = from + clamp(to - from, -most, most);
+    }
     const full = path.dist * k, curl = Math.max(band.curl(mid, EASE), band.curl(mid, EASE * 2));
     const room = curl > 0.005 ? Math.max(8, 0.9 / curl) : Infinity, want = Math.min(full, room);
     dist = snap || dist == null ? want : damp(dist, want, 0.45, dt);
@@ -199,7 +247,7 @@ export function createBandPlay(V, ctx) {
   let sunk = 1; const DEEP = 40;
   B.floor = (p, y, dt) => {
     if (tilted()) { sunk = 0; return ctx.player.gravityFrame.orbit ? 1e4 : -1e4; } // a planet he walks on stays whole
-    const n = B.keep + 1, wide = ctx.collision?.groundAt?.(p.pos.x - Math.cos(yaw) * n, p.pos.z + Math.sin(yaw) * n, y + 0.5, 1);
+    const n = B.keep + 1, wide = ctx.world?.groundAt?.(p.pos.x - Math.cos(yaw) * n, p.pos.z + Math.sin(yaw) * n, y + 0.5, 1);
     sunk = clamp(sunk + (wide ? -dt : dt) / 0.35, 0, 1); return y - DEEP * sunk * sunk;
   };
   B.forget = (path) => { if (B.hold?.path === path) B.hold = null; };

@@ -48,7 +48,7 @@ export class PathBand extends Entity {
     super(part, ctx, { object3D: new THREE.Group(), colliders: [] });
     this.V = V; this.noSlow = true; this.alwaysActive = true; this.band = bandOf(part); this.name = bandName(part);
     this.dist = clamp(num(part, 'dist', 15), 6, 40); this.height = clamp(num(part, 'height', 1.8), -4, 8); this.ahead = clamp(num(part, 'ahead', 2.6), 0, 8);
-    this.ends = str(part, 'ends', 'open', ['open', 'wall']); this.flip = part?.props?.flip === true; this.turns = part?.props?.turns === 'roll'; this.clear = part?.props?.front !== 'keep';
+    this.ends = str(part, 'ends', 'open', ['open', 'wall']); this.flip = part?.props?.flip === true; this.turns = part?.props?.turns === 'roll'; this.choose = part?.props?.cross !== 'straight'; this.clear = part?.props?.front !== 'keep';
     V.bands.push(this);
   }
   get enabled() { return !this.inactive && this.alive !== false; }

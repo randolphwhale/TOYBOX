@@ -505,7 +505,7 @@ export function createView(ctx, world) {
       ? cfg.side.flipPitch * DEG : null,
     wish(pl, w, move) {
       const len=Math.hypot(move.x,move.z);
-      if (R.path && BP.hold && world.gravity) { // gravity may be turned on this path
+      if (R.path && BP.hold) { // he may have turned off a crossing, or gravity may be turned
         carry=null;sideWish(w,{x:BP.steer(move.x,move.z),z:0},R.lane.a);if(w.mag>.08)Object.assign(lastWish??={},{mx:move.x/len,mz:move.z/len,x:w.x,z:w.z});return w;
       }
       if(aligned(move,carry)){
@@ -763,8 +763,8 @@ export function createView(ctx, world) {
     cancelTransition(P());
     hud.clearTips();
   });
-  function applyView(p,respawned) {
-    if (!excursion) BP.track(p,respawned||first); else BP.drop();
+  function applyView(p,respawned,dt=1/60) {
+    if (!excursion) { BP.track(p,respawned||first); BP.cross(p,respawned||first||busy(p,true)?null:ctx.input?.move,dt); hud.cross(BP.ways); } else { BP.drop(); BP.ways=null; hud.cross(null); }
     const N=resolve(p);
     if (excursion) Object.assign(N,{kind:'free',key:'excursion',lane:null,zone:null,blend:.45});
     else if (R.key==='excursion') N.blend=.45;
@@ -786,13 +786,14 @@ export function createView(ctx, world) {
     // direction through it, but release it when another controller takes over.
     const otherHold=p._holds?.size && !p.isHeldBy('view-room');
     handoff(ctx.input?.move,N,first||respawned||p.dead||p.mounted||otherHold||layerAnim);
-    if (first || N.key!==R.key || N.kind!==R.kind) {
+    const onto=N.path && R.path && N.path!==R.path && BP.swing>0; // walked from one path onto another: the same view goes on
+    if (!onto && (first || N.key!==R.key || N.kind!==R.kind)) {
       if (respawned && !first) N.blend=0;
       enter(N,p,first);first=false;
     } else {
       const old=V.room;
       Object.assign(R,N);
-      V.lane=N.lane;V.zone=N.zone;V.room=N.room;
+      V.key=N.key;V.lane=N.lane;V.zone=N.zone;V.room=N.room;
       if (old!==V.room) onRoomChange(old,V.room,p,false);
       if (respawned && N.key==='side') hud.layer(V.layer,levelLane.layers);
     }
@@ -805,7 +806,7 @@ export function createView(ctx, world) {
           (excursion?.room?.alive===false && excursion?.key==='r'+excursion.room.key)) cancelTransition(p);
       prepareFlip(p,dt);
       const respawned=cam.respawned;cam.respawned=false;
-      applyView(p,respawned);
+      applyView(p,respawned,dt);
       const inp=ctx.input;
       moveFields(p);
       // facing lock while attacking (top-down): face the aim, keep that facing through the swing
