@@ -21,7 +21,8 @@
 // A ride never crushes: one that ends up overlapping the hero (it was driven into them, they just hopped off) is passable until clear.
 // A prop with `stand: true` in its record (the Wooden Crate) uses the same shells with one plain box and no bounce: Lad can stand on
 // it, and pushes it by walking into it. While it flies out of his hands he passes through it.
-// Part props rideSolid / rideBouncy (default on) switch either half off; entity.rideSolid = false opts a class out.
+// Part props rideSolid / rideBouncy (default on) switch either half off; entity.rideSolid = false opts a class out, entity.rideBoxes is a
+// list of its own boxes.
 import * as THREE from 'three';
 import { isPassableObject } from '../collision/passable.js';
 
@@ -230,6 +231,7 @@ export class Rides {
     let s = this.shells.get(e); if (s) return s;
     let boxes = [];
     if (isStand(e)) { const S = e.scale, x = e.rec.radius / S.x, z = e.rec.radius / S.z; boxes = [{ x0: -x, x1: x, z0: -z, z1: z, y0: 0, y1: e.rec.height / S.y }]; }
+    else if (e.rideBoxes) boxes = e.rideBoxes; // a shape that columns cannot follow, such as a ball: the ride brings its own
     else if (!e.colliders?.length && e.rideSolid !== false) { // a ride with its own colliders (rocket cart) is solid already
       const key = JSON.stringify([e.part?.type, e.part?.props || null, e.scale.y]); boxes = fits.get(key);
       if (!boxes) {

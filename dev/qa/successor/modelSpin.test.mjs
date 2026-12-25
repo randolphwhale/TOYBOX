@@ -5,9 +5,9 @@
 //   node dev/qa/successor/modelSpin.test.mjs [id...] [--out=/tmp/shots]
 import fs from 'fs'; import path from 'path'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), args = process.argv.slice(2), out = args.find((a) => a.startsWith('--out=')) || '--out=/tmp/shots/gate';
-const DIRS = ['world', 'pieces'].map((d) => path.join(ROOT, 'src/successor/models', d)), there = (id) => DIRS.some((d) => fs.existsSync(path.join(d, id + '.js')));
+const DIRS = ['world', 'pieces', 'r3'].map((d) => path.join(ROOT, 'src/successor/models', d)), there = (id) => DIRS.some((d) => fs.existsSync(path.join(d, id + '.js')));
 // _files hold the shape; the piece that shows it in the gallery has its own name
-const SHOWN = { _foliage: 'tree', _bush: ['bush', 'sneak_bush_hideout'], _crate: 'base_crate', _sword: 'gear_base_wooden_sword', _zoom_boots: 'pu_zoom_boots', _zoom_boots_worn: 'pu_zoom_boots', _gilded_cape: 'pu_gilded_cape', _gilded_cape_worn: 'pu_gilded_cape' }, PARTS = new Set(['_page', '_plain']);
+const SHOWN = { _foliage: 'tree', _bush: ['bush', 'sneak_bush_hideout'], _crate: 'base_crate', _sword: 'gear_base_wooden_sword', _ride_ball: 'ride_ball', _zoom_boots: 'pu_zoom_boots', _zoom_boots_worn: 'pu_zoom_boots', _gilded_cape: 'pu_gilded_cape', _gilded_cape_worn: 'pu_gilded_cape' }, PARTS = new Set(['_page', '_plain']);
 const js = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? js(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []));
 const live = js(path.join(ROOT, 'src')).filter((f) => !f.includes('/successor/models/')).flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/successor\/models\/(?:world|pieces)\/(\w+)\.js['"]/g)].map((m) => m[1])).filter((n) => !PARTS.has(n)).flatMap((n) => SHOWN[n] || n);
 const asked = args.filter((a) => !a.startsWith('--')), ids = [...new Set(asked.length ? asked : live)].sort(), missing = ids.filter((i) => !there(i));

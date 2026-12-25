@@ -87,6 +87,10 @@
   "shows": "colour boot, colour trim, colour sole, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; black keeps the shape readable, the inside of the shaft and the lining stay darker than the outside."
  },
+ "ride_ball": {
+  "shows": "colour tread, colour panel, colour latch, size none",
+  "found": "Right in black, white and clashing colours, from above and below. The other settings do not change how it looks."
+ },
  "spring_pad": {
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."

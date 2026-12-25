@@ -7,6 +7,7 @@ const CATCH = `const c=[...(w.col?.all||w.ctx.world.all||w.ctx.world.colliders||
 if(!p._tryAttach(c,'bars',true,{move:{x:0,z:0},jump:{held:true},crouch:{},action:{}},{x:0,z:0,mag:0},p._t))console.error('bars refused');`;
 const GIVE = (id) => `await w.ctx.equipment.give('${id}');for(let i=0;i<30;i++)step();`;
 const punch = (n) => ({ ...still('idle', `if(i===2)p.model.punchAnim({n:${n}})`), from: 2, every: 2, count: 13, views: ['side', 'q', 'back', 'top'] });
+const BALL = { level: [P('ball', 'ride_ball', [0, 0.02, 3])], setup: 'p.teleport({x:1.9,y:0.05,z:3});for(let i=0;i<20;i++)step();', dist: 1.9, w: 260, h: 240, views: ['chase', 'side', 'q'] };
 export const SCENES = {
   idle: { every: 20, count: 8 },
   lass_idle: { who: 'lass', from: 60, every: 20, count: 8, views: ['front', 'side', 'back', 'q'] },
@@ -17,6 +18,12 @@ export const SCENES = {
   lad_tired: { setup: 'if(w.ctx.game)w.ctx.game.hearts=1;p.hearts=1', from: 40, every: 25, count: 20, views: ['front', 'side', 'q', 'back'] },
   lass_tired: { who: 'lass', setup: 'if(w.ctx.game)w.ctx.game.hearts=1;p.hearts=1', from: 40, every: 8, count: 10, views: ['front', 'side', 'back'] },
   walk: { keys: [[90, W + ' KeyX']], from: 30, every: 4 },
+  ball_in: { ...BALL, keys: [[2, 'KeyE'], [60, '']], from: 0, every: 4, count: 12 },
+  ball_roll: { ...BALL, keys: [[2, 'KeyE'], [40, ''], [120, W]], from: 60, every: 5, count: 12 },
+  ball_turn: { ...BALL, keys: [[2, 'KeyE'], [40, ''], [60, W], [60, 'KeyD'], [60, 'KeyS']], from: 95, every: 8, count: 12 },
+  ball_jump: { ...BALL, keys: [[2, 'KeyE'], [50, ''], [20, J], [60, '']], from: 50, every: 4, count: 12 },
+  ball_float: { ...BALL, level: [P('w', 'water', [0, 0, 6], [6, 0.8, 6]), P('ball', 'ride_ball', [0, 2.5, 3])], setup: 'p.teleport({x:1.7,y:3.2,z:3});for(let i=0;i<2;i++)step();p.mount(w.entities.find((e)=>e.part.type==="ride_ball"));for(let i=0;i<60;i++)step();', keys: [[60, W], [60, '']], from: 0, every: 9, count: 12 },
+  ball_out: { ...BALL, keys: [[2, 'KeyE'], [50, ''], [2, 'KeyE'], [60, '']], from: 51, every: 4, count: 12 },
   run: { keys: [[90, W]], from: 50, every: 2, count: 10 },
   start_stop: { keys: [[25, W], [40, '']], from: 1, every: 5, count: 10 },
   skid: { keys: [[45, W], [40, 'KeyS']], from: 44, every: 3, count: 9 },
