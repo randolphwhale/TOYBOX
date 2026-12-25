@@ -36,6 +36,8 @@ export function propMesh(rec, kit, part) {
   return kit.group(spin);
 }
 
+// The same for a light ball that was hit or kicked ('hit': the air slows it too) or thrown ('thrown': its flight stays as it was aimed, it only goes on less after it lands).
+const STRUCK = [6, 3.5];
 const HOP = 5.6, SOFT = [18, 11]; // a ball he walked into: speed up of its hop, what it loses each second on the ground and in the air (m/s)
 export class PhysProp extends Actor {
   constructor(part, ctx, rec) {
@@ -58,7 +60,10 @@ export class PhysProp extends Actor {
   light() { if (!this.rec.fuse || this.fuseT >= 0 || this._goneT > 0) return; this.fuseT = this.rec.fuse; try { this.ctx.audio?.play('fire', { pos: this.pos, pitch: 1.6, volume: 0.5 }); } catch (e) {} }
   wake() { this.asleep = false; this.sleepT = 0; }
   onPickedUp(player) { this.nudged = false; this.wake(); this.light(); this._hitSet.clear(); }
-  onThrown(player) { this.wake(); this.thrownT = 1.5; this._hitSet.clear(); this.lastTouch = 'player'; this.light(); }
+  onThrown(player) { this.wake(); this.thrownT = 1.5; this._hitSet.clear(); this.lastTouch = 'player'; this.light(); if (this.lightBall) { this._slows('thrown'); this._from = this.pos.y; } }
+  // hits, kicks and throws send it only so far, except in a match, where shooting far is the game
+  get lightBall() { return this.rec.shape === 'ball' && !!this.rec.roll && !this.rec.golf && this.mass < 1 && !this.ctx.match; }
+  _slows(how) { this.nudged = how; this._slowFor = this.lastTouch; this._slowV = 99; }
   get gravityScale() { return (this.rec.gravityScale ?? 1) * (this.ctx.gravityScale ?? 1); }
   impulse(v, from = null) {
     this.nudged = false;
@@ -103,7 +108,7 @@ export class PhysProp extends Actor {
     this.physicsStep(dt, ctx);
     this._propContacts(ctx);
     const b = this.body, sp2 = b.vel.x * b.vel.x + b.vel.z * b.vel.z;
-    if (this.nudged && b.grounded && sp2 < .04) this.nudged = false;
+    if (this.nudged && (b.grounded && sp2 < .04 || this.nudged !== true && this.lastTouch !== this._slowFor)) this.nudged = false; // at rest, or a game has taken it over
     if ((b.grounded || this._onProp) && sp2 < .01 && Math.abs(b.vel.y)<.05 &&
         !(this.fuseT>0) && !movingSupport(b.groundCollider)) {
       this.sleepT += dt;
@@ -246,8 +251,9 @@ export class PhysProp extends Actor {
     w.moveBody(b, dt);
     if (cv) { b.vel.x -= cv[0]; b.vel.z -= cv[1]; }
     // bounce on landing
+    if (b.grounded && this.nudged === 'thrown' && this.pos.y < this._from - 0.3) this.nudged = 'hit'; // it has come down where it was aimed (a hoop's rim is not the ground)
     if (b.grounded && !wasG && vy0 < -2.5) {
-      b.vel.y = -vy0 * this.restitution * (this.nudged ? 0.8 : 1); if (b.vel.y > 1) b.grounded = false;
+      b.vel.y = -vy0 * this.restitution * (this.nudged && this.nudged !== 'thrown' ? 0.8 : 1); if (b.vel.y > 1) b.grounded = false;
       this._impact(-vy0, b.groundNormal, b.groundCollider);
     } else if (b.grounded && b.vel.y < 0) b.vel.y = 0;
     // walls: reflect the horizontal velocity
@@ -259,9 +265,12 @@ export class PhysProp extends Actor {
     // friction (balls roll far, boxes stop quickly)
     const gf = b.grounded ? b.groundCollider?.flags : null;
     const ice = !!(gf && gf.ice);
-    const fr = b.grounded || this._onProp ? (ice ? (this.rec.roll ? 0.4 : 0.9) : this.nudged ? SOFT[0] : this.rec.roll ? 3 : 9) : this.nudged ? SOFT[1] : 0.15; // ice: props slide too
+    if (this.nudged && this.nudged !== true && Math.hypot(b.vel.x, b.vel.z) > this._slowV + 1.5) this.nudged = false; // sent off by something else
+    const slow = this.nudged === true ? SOFT : this.nudged === 'hit' ? STRUCK : null;
+    const fr = b.grounded || this._onProp ? (ice ? (this.rec.roll ? 0.4 : 0.9) : slow ? slow[0] : this.rec.roll ? 3 : 9) : slow ? slow[1] : 0.15; // ice: props slide too
     const h = Math.hypot(b.vel.x, b.vel.z);
     if (h > 1e-3) { const k = Math.max(0, h - fr * dt) / h; b.vel.x *= k; b.vel.z *= k; }
+    if (this.nudged) this._slowV = h;
     const ng = b.grounded ? b.groundCollider : null;
     if (ng?.flags?.bouncy) b.vel.y = typeof ng.flags.bouncy === 'number' ? ng.flags.bouncy * 0.8 : 14;
     // rolling spin (visual)
@@ -288,10 +297,10 @@ export class PhysProp extends Actor {
   kick(dir, power = 1, from = null) {
     if (!this.kickable) return;
     _v.set(dir.x, 0, dir.z); if (_v.lengthSq() < 1e-6) return; _v.normalize();
-    const sp = (5 + 5 * power) / Math.sqrt(Math.max(0.2, this.mass));
-    const b = this.body; b.vel.x = _v.x * sp; b.vel.z = _v.z * sp; b.vel.y = Math.max(b.vel.y, (3 + 3 * power) / Math.sqrt(this.mass)); b.grounded = false;
+    const light = this.lightBall, sp = light ? 7 + 2.5 * power : (5 + 5 * power) / Math.sqrt(Math.max(0.2, this.mass));
+    const b = this.body; b.vel.x = _v.x * sp; b.vel.z = _v.z * sp; b.vel.y = Math.max(b.vel.y, light ? 3 + 2 * power : (3 + 3 * power) / Math.sqrt(this.mass)); b.grounded = false;
     this.sleepT = 0; this.asleep = false; if (from) this.lastTouch = from;
-    this.nudged = false; this._kickCd = 0.25; this._hitSet.clear(); this.thrownT = 1; this.light();
+    this.nudged = false; this._kickCd = 0.25; this._hitSet.clear(); this.thrownT = 1; this.light(); if (light) this._slows('hit');
     try { this.ctx.audio?.play('kick', { pos: this.pos }); this.ctx.particles?.burst('dust', this.pos.clone(), { count: 4 }); } catch (e) {}
   }
   // Does he kick it by going into it? Only in a dive or slide, or in a match, where dribbling at a walk is the game.
@@ -331,7 +340,10 @@ export class PhysProp extends Actor {
     if (hit.prop === this) return false;
     const k = hit.kind === 'explosion' ? 14 : hit.kind === 'pound' ? 6 : hit.kind === 'water' ? 4 : 9 + (hit.knock ?? 0) * 0.5;
     const fromPlayer = hit.from === ctx?.player || hit.from?.isPlayer;
-    this.impulse(d.set(d.x * k, hit.kind === 'water' ? 1.5 : 5 + Math.min(4, (hit.knock ?? 0) * 0.3), d.z * k), fromPlayer ? 'player' : hit.from ?? null);
+    if (this.lightBall && hit.kind !== 'water') { // how hard it is hit sets its speed, not how little it weighs: it used to leave the level
+      const n = hit.kind === 'explosion' ? 20 : hit.knock ?? 0, sp = 7.5 + 0.22 * n, up = Math.min(9, 4 + 0.12 * n + 0.3 * (hit.launch ?? 0)), v = this.body.vel;
+      this.impulse({ x: 0, y: 0, z: 0 }, fromPlayer ? 'player' : hit.from ?? null); v.set(d.x * sp, Math.max(v.y, up), d.z * sp); this.body.grounded = false; this._slows('hit');
+    } else this.impulse(d.set(d.x * k, hit.kind === 'water' ? 1.5 : 5 + Math.min(4, (hit.knock ?? 0) * 0.3), d.z * k), fromPlayer ? 'player' : hit.from ?? null);
     if ((fromPlayer || hit.kind === 'explosion') && hit.kind !== 'water' && this.opens) this._opening = true;
     if (fromPlayer) { this.thrownT = 1; this._hitSet.clear(); }
     if (this.rec.fuse) { if (hit.kind === 'explosion' || hit.kind === 'fire') { if (this.fuseT < 0 || this.fuseT > 0.15) this.fuseT = 0.15; } else this.light(); }
