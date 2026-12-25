@@ -116,7 +116,7 @@ class RemadeEntity extends PickupEntity {
   update(dt, ctx) { super.update(dt, ctx); if (this.blows && !this.collected) blowCapes(ctx.time ?? this.t); }
 }
 const REMADE = [
-  { id: 'pu_zoom_boots', power: 'boots', label: 'Zoom Boots', description: 'Run 1.5x faster for 15 seconds', color: 0xff4d4d, mesh: bootsMesh, palette: BOOTS_PALETTE, bob: 0.05, spin: 1.8, tags: ['run', 'fast', 'speed', 'shoes'] },
+  { id: 'pu_zoom_boots', power: 'boots', label: 'Zoom Boots', description: 'For 15 seconds the world slows to a crawl and Lad runs super fast, so fast that he is hard to steer', color: 0xff4d4d, mesh: bootsMesh, palette: BOOTS_PALETTE, bob: 0.05, spin: 1.8, tags: ['run', 'fast', 'speed', 'shoes', 'slow', 'time'] },
   { id: 'pu_gilded_cape', power: 'cape', label: 'Gilded Cape', description: 'Hold jump while falling to glide', color: 0x9b6bff, mesh: capeMesh, palette: CAPE_PALETTE, bob: 0.04, spin: 1.57, tags: ['glide', 'fly', 'cloak'] },
 ];
 

@@ -482,7 +482,9 @@ function killDeck(d, fade = 1.2) {
   d.stopAt = t + fade + 0.1;
 }
 function dropDeck(d) { d.alive = false; try { d.gain.disconnect(); for (const L of LAYERS) d.stems[L].disconnect(); d.buses?.release(); } catch (e) {} }
-const stepDur = (d) => 60 / (d.bpm * d.rate) / 4;
+const stepDur = (d) => 60 / (d.bpm * d.rate * drag) / 4;
+let drag = 1; // the tune drags while the world is slow (World.pace), but it stays a tune: never under half its tempo
+export const setPace = (pace) => { drag = pace < 1 ? 0.5 + 0.5 * pace : 1; };
 export function deckBeat(d, t) { return (d.step + (t - d.next) / stepDur(d)) / 4; }
 // the deck that defines "the beat" (newest live one)
 export function mainDeck() { for (let i = st.decks.length - 1; i >= 0; i--) if (st.decks[i].stopAt === Infinity) return st.decks[i]; return null; }

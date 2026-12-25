@@ -281,7 +281,7 @@ export class PlayerController {
   }
   _computeTuning() {
     const t = this._t = { ...T0 };
-    for (const p of this.powerups) POWERUPS[p.id]?.tuning?.(t);
+    for (const p of this.powerups) POWERUPS[p.id]?.tuning?.(t, p);
     if (this.suit) this._suitTune(t);
     if (this.heroMove) this._heroTune(t);
     if (this.loadout) { try { this.loadout.tuning(t); } catch (e) { console.error(e); } }

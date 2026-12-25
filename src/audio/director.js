@@ -289,6 +289,7 @@ export function attachWorld(ctx) {
       resolveZones(dt);
       if(active===A)sceneMix();
       A.inputs.intensity = Math.max(A.ruleIntensity,A.zoneIntensity);
+      E.setPace(ctx.worldRef?.pace ?? 1);
       E.lock();
     },
     dispose() {
@@ -296,7 +297,7 @@ export function attachWorld(ctx) {
       stopMotif?.();
       for (const off of A.offs) { try { off(); } catch (e) {} } A.offs = [];
       try { clock.dispose(); } catch (e) {}
-      if (active === A) { active = null; E.setSceneMix(null); E.attachClock(null); E.setInputs({ danger: 0, speed: 0, water: 0, intensity: 0 }); E.setDuck(1, 18000); }
+      if (active === A) { active = null; E.setSceneMix(null); E.setPace(1); E.attachClock(null); E.setInputs({ danger: 0, speed: 0, water: 0, intensity: 0 }); E.setDuck(1, 18000); }
     },
   };
   return sys;

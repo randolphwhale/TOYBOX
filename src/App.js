@@ -585,10 +585,11 @@ export class App {
     if(frozen && this._pauseFrame===this.world && this._pauseUntil>performance.now())return;
     this._pauseFrame=frozen?this.world:null;
     if(frozen)this._pauseUntil=performance.now()+1500;
-    this.particles.update(frozen?0:dt);
+    const pace=this.mode==='play' && !this.front && this.world?.pace || 1; // the world's own speed (the Zoom Boots slow it)
+    this.particles.update(frozen?0:dt*Math.max(pace,.35)); // his own puffs hang in the air for a moment, not for ten seconds
     this.env.setRoom(room(this.mode==='play'?this.world?.level:this.front?.level||this.store.getLevel()));
     if ((this._bigT = (this._bigT || 0) - dt) <= 0) { this._bigT = 0.25; this.env.setBigCasters?.(this._bigCasters()); }
-    this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3());
+    this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3(), pace);
     if(this.env.interior){this.scene.background?.set?.(this.env.interior);this.scene.fog?.color?.set?.(this.env.interior)}
     if (this._sceneHold) { if (this._sceneHold === 1) { this._sceneHold = 2; setTimeout(() => { this._sceneHold = 0; }, 60); } return; }
     if(holdStudioBackdrop(this))return;
