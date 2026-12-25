@@ -122,6 +122,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If Lad can ride it, drive it round a planet: he boards on every side, tilts with it, and the camera stays outside. *(ours)* [by eye]
 - [ ] Anything that changes gravity is checked in first person too. The view turns at the Gravity turns speed and never flips. *(ours)* [check: gravityRules, by eye]
 - [ ] Anything the hero can ride: getting off it on a planet's side leaves him standing on the planet, still or moving. *(ours, from w getting stuck inside one)* [check: hopOff]
+- [ ] A solid piece is quick to stand beside in a gravity field: `turnedSpeed.test.mjs` times every piece, so a new shape with a slow height function fails. *(ours, from w's game slowing to a crawl)* [check: turnedSpeed]
 
 ## 6. Size and names
 
@@ -143,6 +144,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Wherever Lad stands still, the picture rests too. Beside every solid piece the camera may glide to its place, but it never jumps to and fro. *(w: "can you generalize so this doesn't happen again")* [check: stillCamera]
 - [ ] Lad behind the piece: partly covered shows nothing, mostly covered shows only his dark shape, and a hole opens only when the piece fills most of the screen right at the camera. No piece brings its own see-through effect for this. *(w)* [check: coveredLad, by eye]
 - [ ] If it can hold, give or spawn other pieces, it uses the shared Inside setting: `inside: { when: [...] }` on the definition, and `ctx.inside.fire(e, when, at)` at that moment. If it should or should not be held by others against the default, it says `fitsInside` (`src/parts/insideRules.js`). [check: inside]
+- [ ] Every new, moved or remade piece says what sets Inside off (`inside: { when: [...] }`), or that nothing goes in it (`inside: false`, or the NOTHING lists in `src/parts/insideRules.js`). *(ours)* [check: inside]
 - [ ] What a piece gives lands where Lad sees it, and he picks it up himself. *(w: it must visibly plop out and wait, never be collected at once)* Only a box bumped from below gives its coins straight to him. [check: inside, trees]
 - [ ] A piece that can hold others is full again after a rewind, and gives the same again. *(ours)* [check: rewind.inside]
 - [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level". [check: settings_order]
