@@ -75,6 +75,7 @@ export class EnemyBase extends Actor {
   plr() { const p = this.getTarget(); return p && !p.dead && p.pos ? p : null; }
   // horizontal vector to player (in out), returns distance (Infinity if none)
   toPlayer(out = _v) { const p = this.plr(); if (!p) { out.set(0, 0, 0); return Infinity; } out.set(p.pos.x - this.pos.x, 0, p.pos.z - this.pos.z); const d = out.length(); if (d > 1e-4) out.divideScalar(d);
+    const along = this._band?.toPlayer(); if (along) { out.set(along.x, 0, along.z); return along.d; } // both on a 2D Path: along its bends (kits/view/bandPlay.js)
     const f=this.gravityFrame,o=f?.orbit;
     if(o&&p.gravityFrame?.orbit?.field===o.field&&this.ctx.worldRef?.gravity?.inFrame===f){
       if(o.field._surface){

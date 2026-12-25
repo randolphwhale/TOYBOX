@@ -1,0 +1,150 @@
+// Playing on a 2D Path (vw_path): who is on it, where along it, and the camera that travels with him.
+// runtime.js keeps one straight lane (makeLane) as the source of truth for steering, holding the depth, aiming and doors. On a path that
+// lane is laid afresh every substep along the line where Lad stands, so all of it follows the bends without knowing about them.
+//   createBandPlay(V, ctx) -> { hold: { path, s } | null, track(p, fresh), drop(), take(path, x, z), lane(makeLane), probe(pos), actors(dt), pose(...) }
+import * as THREE from 'three';
+import { landTopAt } from '../../gfx/bandLand.js';
+import { registry } from '../../registry.js';
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const damp = (a, b, tau, dt) => (tau <= 0 ? b : a + (b - a) * (1 - Math.exp(-dt / tau)));
+const GRAB = 1.6;    // m either side of the line within which he starts on it (level start, checkpoint, pipe)
+const GATE = 2.4;    // half width of an open end
+const JUMPED = 6;    // m moved in one substep that mean he was carried, not walked
+const EASE = 5;      // m of path either side whose heading the camera averages: corners ease in before he reaches them
+const LENS = 34 * Math.PI / 180, WIDEST = 58 * Math.PI / 180;
+
+export function createBandPlay(V, ctx) {
+  const B = { hold: null }, last = new THREE.Vector3(), q = {}, c = {};
+  let known = false, yaw = null, dist = null, fov = LENS;
+  const lane = (band, s, make) => { const p = band.pos(s, 0, q); return make(band.heading(s), p.x, p.z); };
+
+  // ---------------------------------------------------------------- on or off
+  // Beyond an open end, or before it: how far past the end line, and how far to the side
+  const beyond = (band, s) => (band.closed ? 0 : s < 0 ? -s : s > band.length ? s - band.length : 0);
+  // Which stretch, where the path passes over itself: the one whose ground is under his feet. Pieces built on a path say where on it they
+  // stand (land: $band.s, anything else: $on.s).
+  const lands = new Map();
+  function landsOf(path) {
+    let L = lands.get(path); if (L) return L;
+    lands.set(path, L = []);
+    for (const part of ctx.level?.parts || []) {
+      const pr = part?.props; if ((pr?.$band || pr?.$on)?.path !== path.name) continue;
+      if (pr.$band) { L.push((s) => landTopAt(part, s)); continue; }
+      const def = registry.getDef?.(part.type); if (def?.category !== 'land' || !def.size) continue;
+      const half = (def.size[0] * Math.abs(part.scale?.[0] || 1)) / 2 + 0.4, top = part.pos[1] + def.size[1] * Math.abs(part.scale?.[1] || 1);
+      L.push((s) => (Math.abs(path.band.delta(+pr.$on.s, s)) > half ? null : top));
+    }
+    return L;
+  }
+  const under = (path, s, y) => { let d = 30; for (const top of landsOf(path)) { const t = top(s); if (t != null) d = Math.min(d, t > y + 0.6 ? 4 + t - y : Math.abs(y - t)); } return d; };
+  function strand(path, pos, within) {
+    const all = path.band.strands(pos.x, pos.z, within).filter((n) => beyond(path.band, n.s) < 0.5); if (all.length < 2) return all[0] || null;
+    let best = null, d = Infinity; for (const n of all) { const v = under(path, n.s, pos.y) + Math.abs(n.side) * 0.2; if (v < d) { d = v; best = n; } } return best;
+  }
+  function closest(pos, within) {
+    let best = null, d = within;
+    for (const path of V.bands) if (path.enabled) { const n = strand(path, pos, within); if (n && Math.abs(n.side) < d) { d = Math.abs(n.side); best = { path, s: clamp(n.s, 0, path.band.length) }; } }
+    return best;
+  }
+  B.drop = () => { B.hold = null; };
+  B.take = (path, pos) => { B.hold = { path, s: (strand(path, pos, 1) || path.band.nearest(pos.x, pos.z)).s }; };
+  B.near = (path, pos) => { const n = path.band.nearest(pos.x, pos.z); return strand(path, pos, Math.abs(n.side) + 0.6) || n; };
+  B.moved = (p) => { last.copy(p.pos); known = true; };
+  B.probe = (pos) => closest(pos, 0.5);
+  // fresh: he has just been put here (start, checkpoint, pipe), so anywhere along a path will do. Otherwise only its open ends let him on.
+  B.track = (p, fresh) => {
+    if (!known || last.distanceToSquared(p.pos) > JUMPED * JUMPED) { fresh = true; known = true; }
+    last.copy(p.pos);
+    if (B.hold && !B.hold.path.enabled) B.hold = null;
+    if (fresh) B.hold = closest(p.pos, GRAB);
+    const h = B.hold;
+    if (h) {
+      const band = h.path.band, n = band.nearest(p.pos.x, p.pos.z, h.s, 4); h.s = n.s;
+      if (h.path.ends === 'open' && beyond(band, n.s) > 0.3) B.hold = null;
+      // he has come down on another stretch of it (off a bridge, down a lap): that is the one he is on now
+      else if (p.grounded && under(h.path, h.s, p.pos.y) > 1.2) { const m = strand(h.path, p.pos, 1.2); if (m && Math.abs(band.delta(m.s, h.s)) > 3 && under(h.path, m.s, p.pos.y) < 0.7) h.s = m.s; }
+      return B.hold;
+    }
+    for (const path of V.bands) if (path.enabled && !path.band.closed && path.ends === 'open') {
+      const band = path.band;
+      for (const end of [0, 1]) {
+        const a = band.heading(end ? band.length : 0), o = band.pos(end ? band.length : 0, 0, q), dx = p.pos.x - o.x, dz = p.pos.z - o.z, sign = end ? -1 : 1;
+        const into = sign * (dx * Math.sin(a) + dz * Math.cos(a)), side = -dx * Math.cos(a) + dz * Math.sin(a), go = sign * (p.vel.x * Math.sin(a) + p.vel.z * Math.cos(a));
+        if (into > 0 && into < 1.6 && Math.abs(side) < GATE && go > 0.4) return (B.hold = { path, s: end ? band.length - into : into });
+      }
+    }
+    return null;
+  };
+  B.lane = (make) => lane(B.hold.path.band, B.hold.s, make);
+  // An end that is a wall: no way on past it
+  B.stop = (p) => {
+    const h = B.hold; if (!h || h.path.ends !== 'wall' || h.path.band.closed) return;
+    const band = h.path.band, end = h.s <= 0.35 ? 0 : h.s >= band.length - 0.35 ? 1 : -1; if (end < 0) return;
+    const a = band.heading(h.s), go = p.vel.x * Math.sin(a) + p.vel.z * Math.cos(a);
+    if (end ? go > 0 : go < 0) { p.vel.x -= go * Math.sin(a); p.vel.z -= go * Math.cos(a); }
+  };
+
+  // ---------------------------------------------------------------- foes and shots
+  // Everyone steers in a straight line. A foe or a shot that belongs to the path is turned with it as it goes, and kept on it.
+  const fits = (e) => {
+    if (e.isProjectile && !B.hold) return null;
+    let best = null, d = e.isProjectile ? 1.6 : 1.1;
+    for (const path of e.isProjectile ? [B.hold.path] : V.bands) if (path.enabled) {
+      const n = e.isProjectile ? path.band.nearest(e.pos.x, e.pos.z, B.hold.s, 14) : strand(path, e.pos, d);
+      if (n && Math.abs(n.side) < d && !beyond(path.band, n.s)) { d = Math.abs(n.side); best = { path, s: n.s, toPlayer }; }
+    }
+    return best;
+  };
+  // the way to Lad along the path, for a foe on the same one: { x, z, d }
+  const way = { x: 0, z: 0, d: 0 };
+  function toPlayer() {
+    const h = B.hold; if (!h || h.path !== this.path) return null;
+    const by = this.path.band.delta(this.s, h.s), a = this.path.band.heading(this.s), k = by < 0 ? -1 : 1;
+    way.x = Math.sin(a) * k; way.z = Math.cos(a) * k; way.d = Math.abs(by); return way;
+  }
+  B.actors = (dt) => {
+    if (!V.bands.length) return;
+    for (const e of ctx.entities || []) {
+      if (!(e.isEnemy || e.isProjectile) || e.dead || e.alive === false || !e.body?.vel) continue;
+      if (e._band === undefined) e._band = e.part?.props?.offPath ? null : fits(e);
+      const on = e._band; if (!on) continue;
+      if (!on.path.enabled || e.mounted || e._borrowed) { e._band = undefined; continue; }
+      const band = on.path.band, n = band.nearest(e.pos.x, e.pos.z, on.s, 2.5);
+      if (beyond(band, n.s) > 0 || Math.abs(n.side) > 3) { e._band = null; continue; }
+      const da = band.heading(on.s + band.delta(on.s, n.s)) - band.heading(on.s); on.s = n.s;
+      if (Math.abs(da) > 1e-6) {
+        const cs = Math.cos(da), sn = Math.sin(da), turn = (v) => { const x = v.x; v.x = x * cs + v.z * sn; v.z = -x * sn + v.z * cs; };
+        turn(e.body.vel); if (e.dir?.isVector3) turn(e.dir);
+        e.yaw += da; if (Number.isFinite(e.homeYaw)) e.homeYaw += da; if (Number.isFinite(e.turnTarget)) e.turnTarget += da;
+      }
+      const pull = -n.side * (1 - Math.exp(-dt * (e.isProjectile ? 30 : 9))), a = band.heading(n.s);
+      e.pos.x += -Math.cos(a) * pull; e.pos.z += Math.sin(a) * pull;
+    }
+  };
+
+  // ---------------------------------------------------------------- camera
+  // It looks across the path at a point ahead of him, square to the path averaged over a few metres, so it swings early and softly.
+  // Where the path bends round the camera it cannot stand its full distance back without running into the path on the other side, so
+  // it comes closer and widens the lens by the same measure: Lad stays the same size on the screen.
+  B.pose = (cam, focusY, height, snap, dt, k, pos, look) => {
+    const { path, s } = B.hold, band = path.band, at = s + cam.la, mid = s + cam.la * 0.6;
+    const goal = band.mean(mid, EASE);
+    if (snap || yaw == null) yaw = goal;
+    else yaw = damp(yaw + Math.PI * 2 * Math.round((goal - yaw) / (Math.PI * 2)), goal, 0.16, dt);
+    const full = path.dist * k, curl = Math.max(band.curl(mid, EASE), band.curl(mid, EASE * 2));
+    const room = curl > 0.005 ? Math.max(8, 0.9 / curl) : Infinity, want = Math.min(full, room);
+    dist = snap || dist == null ? want : damp(dist, want, 0.45, dt);
+    fov = Math.min(WIDEST, 2 * Math.atan((full / dist) * Math.tan(LENS / 2)));
+    band.pos(band.closed ? at : clamp(at, 0, band.length), 0, c);
+    const nx = -Math.cos(yaw), nz = Math.sin(yaw);
+    look.set(c.x, focusY, c.z); pos.set(c.x + nx * dist, focusY + dist * Math.tan(7 * Math.PI / 180), c.z + nz * dist);
+    // how far toward the lens the path itself comes within the picture: that much is always shown, and the ground's own depth with it
+    let near = 0; for (let d = -12; d <= 12; d += 4) { const n = band.pos(band.closed ? at + d : clamp(at + d, 0, band.length), 0, q); near = Math.max(near, (n.x - c.x) * nx + (n.z - c.z) * nz); }
+    B.keep = snap || !B.keep ? near + 5.5 : damp(B.keep, near + 5.5, 0.4, dt);
+    B.fov = (fov * 180) / Math.PI; B.yaw = yaw; B.dist = dist;
+  };
+  B.forget = (path) => { if (B.hold?.path === path) B.hold = null; };
+  B.state = { get: () => [known, yaw, dist, fov, last.toArray()], set: (v) => { [known, yaw, dist, fov] = v; last.fromArray(v[4]); } };
+  return B;
+}

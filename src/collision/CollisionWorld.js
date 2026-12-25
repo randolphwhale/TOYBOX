@@ -713,6 +713,7 @@ export class CollisionWorld {
   _surfaceInside(body, c, l, r, H, step, cosMax) {
     const p = body.pos, feet = p.y, head = p.y + H;
     const top = c.topLocal(l[0], l[1]), bot = c.bottomLocal(l[0], l[1]);
+    if (top <= bot) return false; // nothing here: a corner of the box round a bent piece (it lifted him by a step, again and again: he hung on its end for good)
     if (bot >= head - 0.02) return false; // passing underneath
     if (top <= feet + 1e-4) return false; // on / above it
     const penTop = top - feet, penBot = c.curvedBot ? head - bot : Infinity;

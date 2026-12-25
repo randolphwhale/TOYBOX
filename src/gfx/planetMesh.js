@@ -6,6 +6,7 @@ import {bladesFor,bladeSeed} from './grassBlades.js';
 const V=THREE.Vector3;
 // Push a point of a sharp box out to the rounded planet. Layers above or below the surface keep their distance from it.
 export function bend(shape,p,out=new V()){
+ if(shape.warp)return shape.warp(p,out); // land that follows a 2D Path (gfx/bandLand.js)
  const {lo,hi}=shape;out.copy(p).clamp(lo,hi);
  const x=p.x-out.x,y=p.y-out.y,z=p.z-out.z,l=Math.hypot(x,y,z);
  if(l<1e-9)return out;

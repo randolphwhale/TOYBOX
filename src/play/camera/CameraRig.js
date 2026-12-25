@@ -1019,7 +1019,11 @@ export class CameraRig {
     capH = Math.max(capH, Math.min(X.h + 0.05 * sc, (m ? 8 : 4) * sc));
     capR = Math.max(capR, Math.min(X.rr + 0.05 * sc, (m ? 3 : 1.1) * sc));
     hb.height = capH; hb.r = capR;
-    fade.setSight(camPos, chest, { scale: sc, feetY: hb.pos.y + 0.12 * sc, heroR, coneR: m ? 2.6 : undefined, near: hole && this.settings.nearDissolve !== false && col.postNear(camPos), reach: near, hero: hb });
+    // front clear: a view may ask for whatever stands further in front of him than `frontClear` metres to be taken out of the picture
+    const clear = this._clear || (this._clear = { k: 0, keep: 6, floor: 0 });
+    if (this.frontClear > 0) { clear.keep = this.frontClear; clear.floor = this.frontFloor ?? p.pos.y; }
+    clear.k = clamp(clear.k + (this.frontClear > 0 && !reading ? dt : -dt) / 0.4, 0, 1);
+    fade.setSight(camPos, chest, { scale: sc, feetY: hb.pos.y + 0.12 * sc, heroR, coneR: m ? 2.6 : undefined, near: hole && this.settings.nearDissolve !== false && col.postNear(camPos), reach: near, hero: hb, clear });
     // hero near-lens fade: distance from the lens to the hero capsule's surface; one coverage for the whole hero
     const hy = clamp(camPos.y, hb.pos.y + 0.05, hb.pos.y + capH);
     const dSurf = Math.hypot(camPos.x - hb.pos.x, camPos.y - hy, camPos.z - hb.pos.z) - capR;

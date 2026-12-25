@@ -15,6 +15,9 @@
 // dungeon with scrolling screens, a lock-in guard room and a side-on well room)].
 import * as THREE from 'three';
 import { box, oneWay } from '../collision/shapes.js';
+import { bandOf, DEFAULT_BAND } from '../motion/Band.js';
+import { LAND, bandLandMesh, bandLandColliders, bandLandBox } from '../gfx/bandLand.js';
+import { GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
 import { buildSideLevel, buildDungeonLevel } from '../packs/heads/view.js';
 import '../packs/heads/view.js';
 
@@ -148,6 +151,33 @@ function shutterMesh(part, kit) {
   root.userData.refs = { bars, lamp }; return root;
 }
 
+// The 2D Path as the editor shows it: a see-through curtain standing on the line, arrows running the way "right" goes, and a post at each
+// open end. Metres; the part is not resized (its points are its shape).
+const PATH_BLUE = 0x6f8cff, PATH_TALL = 3;
+function pathMesh(part, kit) {
+  const root = new THREE.Group(), b = bandOf(part), yaw = (((+part.rot || 0) * 90 + (+part.yaw || 0)) * Math.PI) / 180, [ox, , oz] = part.pos || [0, 0, 0], c = Math.cos(yaw), s = Math.sin(yaw);
+  const at = (d, side = 0) => { const p = b.pos(d, side), x = p.x - ox, z = p.z - oz; return [x * c - z * s, x * s + z * c]; };
+  const n = Math.max(2, Math.ceil(b.length / 0.6)), pos = [], idx = [], strip = [], sidx = [];
+  for (let i = 0; i <= n; i++) {
+    const d = (b.length * i) / n, [x, z] = at(d), [x0, z0] = at(d, -0.09), [x1, z1] = at(d, 0.09);
+    pos.push(x, 0, z, x, PATH_TALL, z); strip.push(x0, 0.05, z0, x1, 0.05, z1);
+    if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); sidx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const geo = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
+  const flat = (opacity, color = PATH_BLUE) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, side: THREE.DoubleSide, depthWrite: opacity >= 1 });
+  root.add(new THREE.Mesh(geo(pos, idx), flat(0.13)), new THREE.Mesh(geo(strip, sidx), flat(1)));
+  const arrow = new THREE.Shape(); arrow.moveTo(-0.7, 0.16); arrow.lineTo(0.15, 0.16); arrow.lineTo(0.15, 0.48); arrow.lineTo(0.8, 0); arrow.lineTo(0.15, -0.48); arrow.lineTo(0.15, -0.16); arrow.lineTo(-0.7, -0.16); arrow.closePath();
+  const ag = new THREE.ShapeGeometry(arrow), am = flat(0.75), k = Math.max(1, Math.round(b.length / 7));
+  for (let i = 0; i < k; i++) { const d = (b.length * (i + 0.5)) / k, [x, z] = at(d), m = new THREE.Mesh(ag, am); m.position.set(x, 1.6, z); m.rotation.y = b.heading(d) - yaw - Math.PI / 2; root.add(m); }
+  if (!b.closed) for (const [d, color] of [[0, 0x37c978], [b.length, 0xff7d5c]]) { const [x, z] = at(d), m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, PATH_TALL, 10), flat(1, color)); m.position.set(x, PATH_TALL / 2, z); root.add(m); }
+  root.userData.editorOnly = true; return root;
+}
+function pathBox(part) {
+  const b = bandOf(part), yaw = (((+part.rot || 0) * 90 + (+part.yaw || 0)) * Math.PI) / 180, [ox, , oz] = part.pos || [0, 0, 0], c = Math.cos(yaw), s = Math.sin(yaw), lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+  for (let d = 0; d <= b.length + 0.99; d++) { const p = b.pos(Math.min(d, b.length)), x = p.x - ox, z = p.z - oz, q = [x * c - z * s, x * s + z * c]; for (const k of [0, 1]) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); } }
+  return { size: [Math.max(0.5, hi[0] - lo[0]), PATH_TALL, Math.max(0.5, hi[1] - lo[1])], base: [(lo[0] + hi[0]) / 2, 0, (lo[1] + hi[1]) / 2] };
+}
+
 // ---------------------------------------------------------------------------------------------------------------- defs
 const VIEWS = ['side', 'top', 'free','first'];
 const ZONE = [16, 10, 16], ROOM = [20, 8, 14];
@@ -173,6 +203,27 @@ export const VIEW_DEFS = [
       lock: S('Lock-in', ['off', 'clear'], 'off', 'clear: Shutters in this room close behind you until every enemy inside is defeated'),
       reset: S('Enemies reset', ['level', 'yes', 'no'], 'level', 'Defeated enemies come back when you leave and re-enter') },
     buildMesh: (part, kit) => volumeMesh(kit, ROOM[0], ROOM[1], ROOM[2], VIEW_COLORS.rooms, viewGlyph(kit, 'rooms', VIEW_COLORS.rooms)), colliders: () => [] }),
+  VW({ id: 'vw_path', category: 'logic', label: '2D Path', scaleMode: 'none', size: [38, PATH_TALL, 9], accepts: ['appear', 'vanish'],
+    tags: ['2d', '2.5d', 'path', 'band', 'side', 'scroller', 'curve', 'bend', 'loop', 'spiral', 'tower', 'paper', 'lane', 'platformer', 'section', 'level'],
+    description: 'Turns the game 2D along a line you draw. The line can bend, loop and cross itself. Lad runs left and right on it and the camera swings round with him. Put him on it for a whole 2D level, or let him walk onto an end for a 2D section',
+    props: { name: T('Name', '', 'Rules (viewChanged) and the pieces built on it use this'),
+      closed: B('Joined into a loop', false, 'The end runs straight back into the start'),
+      corners: S('Corners', ['smooth', 'round'], 'smooth', 'smooth: one flowing curve through every point. round: straight runs with rounded corners'),
+      radius: N('Corner size (m)', 6, 1, 30, 0.5, 'round corners: how wide they swing'),
+      ends: S('At the ends', ['open', 'wall'], 'open', 'open: he steps off into 3D, and back on the same way. wall: he can go no further'),
+      flip: B('Swap to 3D', false, 'The Flip button lets him leave the path for a while and step back onto it anywhere'),
+      dist: N('Camera distance (m)', 15, 6, 40, 0.5, 'Inside a tight bend the camera comes closer by itself'), height: N('Camera height (m)', 1.8, -4, 8, 0.2, 'How far above his feet the camera looks'),
+      ahead: N('Look ahead (m)', 2.6, 0, 8, 0.2, 'How far in front of him the camera looks'),
+      front: S('In front of the path', ['clear', 'keep'], 'clear', 'clear: whatever would stand between the camera and the path is left out of the picture. keep: it can hide him') },
+    sizeFor: (part) => pathBox(part).size, baseFor: (part) => pathBox(part).base, buildMesh: pathMesh, colliders: () => [] }),
+  VW({ id: 'vw_path_land', category: 'land', label: 'Path Land', scaleMode: 'xyz', size: LAND, create: undefined,
+    tags: ['ground', 'terrain', 'block', 'bend', 'curve', '2d', '2.5d', 'path', 'side', 'platform'],
+    description: 'Ground that bends along a 2D Path. Make it longer, taller or deeper and it keeps following the line',
+    props: { rise: N('Climb (m)', 0, -20, 20, 0.5, 'How much higher the far end is: a ramp along the path'), sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] } },
+    appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' }],
+    palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[part?.props?.sides === 'v1' ? 'v1' : 'v2'] }], grassFaces: true,
+    sizeFor: (part) => bandLandBox(part).size, baseFor: (part) => bandLandBox(part).base,
+    buildMesh: (part) => bandLandMesh(part), colliders: (part) => bandLandColliders(part) }),
   VW({ id: 'vw_layer_door', category: 'contraptions', label: 'Layer Door', scaleMode: 'none', size: [2.4, 3.4, 0.8], accepts: ['lock', 'unlock'],
     tags: ['door', 'layer', 'depth', 'back', 'front', 'side', 'scroller', '2d', 'path'],
     description: 'Side-scroller doorway between depth layers: press Interact (or Up) in front of it and the hero steps to the next layer (front -> back -> front). Put one on each layer at the same spot',
