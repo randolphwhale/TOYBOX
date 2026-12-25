@@ -190,11 +190,11 @@ export class VendorStall extends Entity {
     const msg = (m, ok) => { S.msg = m; S.msgT = 2.2; S.flash = { i, ok, t: ctx.time }; };
     const current = this.stock.find(row => row.slot === it.slot);
     if (!this.isOpen() || !current || current.give !== it.give || current.price !== it.price) {
-      msg('The counter changed. Reopen to see today’s stock.', false); return false;
+      msg('The stock changed. Open the shop again.', false); return false;
     }
     it.sold = current.sold;
     if (it.sold >= it.qty) { msg('Sold out!', false); ctx.audio?.play('empty'); return false; }
-    if (!ctx.game?.canAfford?.(it.price)) { msg(`Not enough Sparks (need ${it.price})`, false); ctx.audio?.play('empty'); return false; }
+    if (!ctx.game?.canAfford?.(it.price)) { msg(`You need ${it.price} Sparks`, false); ctx.audio?.play('empty'); return false; }
     const why = grant(ctx, this, it);
     if (why) { msg(why, false); ctx.audio?.play('empty'); return false; }
     ctx.game.spendSparks(it.price); it.sold++; S.bought = true;
