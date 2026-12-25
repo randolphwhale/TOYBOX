@@ -96,9 +96,9 @@ export function attachFixtures(ent, ctx) {
   if (typeof ent.fixtures === 'function') ent.fixtures(ctx); // a piece with uses of its own adds them here
   if (!(def.seat || def.bed || def.books)) return;
   const list = ent._fixtures = [];
-  if (def.books && isReadable(ent.part)) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: () => readLabel(ent), act: () => readBooks(ent, ctx) }));
+  if (def.books && isReadable(ent.part)) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: 'Read', act: () => readBooks(ent, ctx) }));
   if (def.seat && P(ent).canSit !== false) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: 'Sit', act: () => sitOn(ent, ctx) }));
-  if (def.bed && P(ent).sleepable === true) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: spec(def.bed).hours ? 'Take a nap' : 'Sleep', act: () => sleepOn(ent, ctx) }));
+  if (def.bed && P(ent).sleepable === true) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: spec(def.bed).hours ? 'Nap' : 'Sleep', act: () => sleepOn(ent, ctx) }));
 }
 
 // ------------------------------------------------------------------ resting places
@@ -238,9 +238,6 @@ function fadeTo(ctx, v) {
 }
 
 // ------------------------------------------------------------------ reading
-const readLabel = (ent) => { const l = booksOf(ent.part).filter(hasContent); return l.length === 1 ? `Read “${short(bookTitle(l[0]))}”` : 'Look at the books'; };
-const short = (s) => (s.length > 34 ? s.slice(0, 32).trimEnd() + '…' : s);
-export { readLabel };
 export function readBooks(ent, ctx) {
   const sys = fixtureSystem(ctx); if (sys.open || sys.loading) return false;
   const books = booksOf(ent.part).filter(hasContent); if (!books.length) return false;

@@ -115,17 +115,3 @@ export function raise(root, height = 4, mine = () => {}) {
 }
 export const TOP = { clumps: { tiers: 2.38, cloud: 2.26, bell: 2.38 }, smooth: { tiers: 2.62, cloud: 2.42, bell: 2.41 } }; // where Lad stands, in crown space
 export const girth = (height = 4) => 0.26 + 0.016 * Math.min(12, Math.max(0, height - 4)); // trunk radius
-// Thick shrub to hide in: a low bell of large leaves with a dark doorway in front. w, h, d in metres: a bigger one grows more leaves, never bigger ones.
-export function buildHideout({ w = 2.2, h = 1.6, d = 2.2, colours = {} } = {}) {
-  const m = new Model(), t = m.node('crown'), R = w / 2 * 0.9, sz = d / w, was = dye; dye = colours.leaf || same;
-  try {
-    const prof = [[1, 0.03], [0.93, 0.38], [0.74, 0.7], [0.42, 0.93], [0.03, 1]].map(([y, q]) => [y * (h - 0.05), q * R]), len = Math.hypot(h, R) * 1.12, rows = Math.max(3, Math.round(len / 0.52)), out = [];
-    for (let i = rows - 1; i >= 0; i--) { const u = i / rows * 0.86, q = Math.sin(Math.min(1, u + 0.42) * Math.PI / 2); out.push([u, Math.max(5, Math.round(q * R * (1 + sz) / 2 * TAU / 0.74)), 0.82 * len / rows * 1.45 / 1.2, (i % 2) * 0.5]); }
-    const door = Math.min(0.62, R * 0.6), high = Math.min(1.05, h * 0.68), radius = (y) => { let i = prof.length - 2; while (i > 0 && y > prof[i][0]) i--; const [a, b] = [prof[i + 1], prof[i]], k = clamp((y - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * k; };
-    pads(m, t, prof, out, { span: [0, h], sz, skip: (a, y) => Math.cos(a) > 0 && Math.abs(Math.sin(a) * radius(y)) < door * 0.85 && y < high * 0.98 });
-    const pos = [], idx = [], N = 8, K = 8; // the doorway is a dark arch lying on the dome, just under the leaves
-    for (let j = 0; j <= K; j++) for (let q = 0; q <= N; q++) { const y = 0.02 + (high - 0.02) * j / K, x = (q / N * 2 - 1) * door * Math.sqrt(Math.max(0, 1 - (j / K) ** 3)), k = radius(y) * 0.985; pos.push(x, y, Math.sqrt(Math.max(0, k * k - x * x)) * sz); if (j < K && q < N) { const A = j * (N + 1) + q; idx.push(A, A + 1, A + N + 1, A + 1, A + N + 2, A + N + 1); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); m.add(metreUV(g), M(dye(C(0x0f3f28)).getHex(), { rim: 0 }), { in: t, ao: false });
-    return m.done({ ao: 0 });
-  } finally { dye = was; }
-}

@@ -10,13 +10,16 @@
 // (upgradeFurniture turns homeUse on for the furniture it already has). Pure data: no imports, usable from any chunk.
 export const FURNITURE_VERSION = 2;
 export const isFurniture = (type) => typeof type === 'string' && type.startsWith('home_f_');
+// the home system's pieces: by their id's first word, and the remade ones whose new id has another
+const REMADE = new Set(['village_noticeboard']);
+export const isHomePiece = (type) => typeof type === 'string' && (type.startsWith('home_') || REMADE.has(type));
 export const oldFurniture = (level) => !((level?.settings?.furniture | 0) >= FURNITURE_VERSION);
 
 // does this piece of furniture take part in the home system?
 export const isHomeFurniture = (part, level) => part?.props?.homeUse === true || !!part?.props?.placed || (part?.props?.homeUse !== false && oldFurniture(level));
 // does this piece type, with these props, need the Home service (day clock, bag, shops, villagers)?
 export function needsHome(type, props, level) {
-  if (typeof type !== 'string' || !type.startsWith('home_')) return false;
+  if (!isHomePiece(type)) return false;
   if (isFurniture(type)) return isHomeFurniture({ props }, level);
   // building modules (walls, roofs, steps) are only terrain
   return !type.startsWith('home_build_') || oldFurniture(level);
@@ -26,7 +29,7 @@ export function upgradeFurniture(level) {
   if (!level || !oldFurniture(level)) return level;
   let build = false, home = false;
   for (const p of level.parts || []) {
-    if (typeof p?.type !== 'string' || !p.type.startsWith('home_')) continue;
+    if (!isHomePiece(p?.type)) continue;
     if (isFurniture(p.type)) { p.props = p.props && typeof p.props === 'object' ? p.props : {}; if (p.props.homeUse === undefined) p.props.homeUse = true; home ||= p.props.homeUse; }
     else if (p.type.startsWith('home_build_')) build = true; else home = true;
   }
@@ -34,7 +37,7 @@ export function upgradeFurniture(level) {
   let later = (level.parts || []).some((p) => typeof p?.props?.stock === 'string' && p.props.stock.includes('home_'));
   const seen = new Set(), scan = (x) => {
     if (!x || typeof x !== 'object' || seen.has(x)) return; seen.add(x);
-    if (x.do === 'spawn') { const type = x.part ?? x.type ?? x.value; if (typeof type === 'string' && type.startsWith('home_')) { later = true; if (isFurniture(type)) x.props = { homeUse: true, ...(x.props || {}) }; } }
+    if (x.do === 'spawn') { const type = x.part ?? x.type ?? x.value; if (isHomePiece(type)) { later = true; if (isFurniture(type)) x.props = { homeUse: true, ...(x.props || {}) }; } }
     for (const v of Object.values(x)) scan(v);
   };
   scan(level.ext?.rules); scan(level.ext?.dialogues); if (later) build = true;

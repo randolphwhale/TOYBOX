@@ -1,6 +1,6 @@
 // "Make into a planet": plain solid land that gets a pull of its own. The pull and the solid surface both come from the
 // piece's inner shape (play/planetShapes.js), and the model is rounded to match (gfx/planetMesh.js).
-import {terrainOrbit} from './orbitSettings.js';
+import {terrainOrbit,uncoupledSetting} from './orbitSettings.js';
 import {number} from '../systems/tuning.js';
 import {cyl,surface} from '../collision/shapes.js';
 import {cylChain} from '../gfx/curvekit.js';
@@ -46,7 +46,8 @@ export function planetOptions(d,more){
  if(blocks.has(d.id))d.planetKind='block';
  if(!d.planetKind)return;
  more.planet={type:'bool',label:'Make into a planet',default:false,tip:'Give this piece its own gravity: Lad can walk all the way round it. Its edges become round, more so on a bigger piece. Needs to be at least half a metre thick.',
-  showIf:p=>canBePlanet(p.props)&&!p.props?.surfaceMoon&&!p.props?.wrapGravity};
+  showIf:p=>canBePlanet(p.props)&&!p.props?.surfaceMoon&&!p.props?.wrapGravity&&!p.props?.gravityUncoupled};
+ more.gravityUncoupled=uncoupledSetting;
  if(d.planetKind==='block')more.planetEdge=number('Edge rounding (m)',0,0,32,.1,'Zero picks it from the size.');
  if(more.planetEdge)more.planetEdge.showIf=p=>!!p.props?.planet;
  for(const [key,spec] of Object.entries(terrainOrbit))if(!own.has(key)){

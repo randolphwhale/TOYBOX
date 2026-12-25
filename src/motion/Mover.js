@@ -361,7 +361,8 @@ function hasSolid(e) { return (e.colliders || []).some((c) => c && c.solid && c.
 // A grab volume is the physical face of an otherwise non-solid piece.
 // Looking for it separately keeps the existing swing orientation defaults.
 function hasGrip(e) {
-  return e.colliders?.some(c => c?.flags?.climb || c?.desc?.climb) ||
+  return e.movesAir || // a pull with nothing solid of its own turns as well (parts/gravityShape.js)
+    e.colliders?.some(c => c?.flags?.climb || c?.desc?.climb) ||
     e.colliderDescs?.some(d => d?.flags?.climb || d?.climb);
 }
 function unstatic(e, ctx) {

@@ -1,7 +1,8 @@
 // gulch rail network: rail pieces (scenery exposing railPaths), switch lever, bumper, and the rideable Minecart / Handcar.
 // Rail pieces declare `railPaths(part) -> [{pts:[[x,y,z]...], branch?}]` in local space. Carts (and the Minecart Bandit)
 // build a per-ctx RailNet lazily from ctx.entities, then roll along polylines and hop to any rail end within 0.8 m.
-import { consumePress, hintOnce } from '../../play/Input.js';
+import { pressHere } from '../../input/pressPrompt.js';
+import { consumePress } from '../../play/Input.js';
 import * as THREE from 'three';
 import { rand } from '../../parts/enemies_base.js';
 import { box, ramp, cyl, sensorCyl } from '../../collision/shapes.js';
@@ -176,7 +177,7 @@ class LeverEnt extends Mech {
   onHit() { this.flip(); return true; }
   step(dt, ctx) {
     this.cd -= dt; const p = this.player;
-    const nr = p && p.pos.distanceTo(this.pos) < 1.8; if (nr) hintOnce(ctx, 'gulch_switch_lever', 'Switch Lever: press {action} to throw it'); if (nr && consumePress(ctx.input)) this.flip();
+    const nr = p && p.pos.distanceTo(this.pos) < 1.8; if (nr) pressHere(ctx, this, 'Pull'); if (nr && consumePress(ctx.input)) this.flip();
     if (this.standing({ hx: 0.6, hz: 0.6, top: 0.3 }) && !this._st) this.flip(); this._st = this.standing({ hx: 0.6, hz: 0.6, top: 0.3 });
     this.ang += ((this.on ? 0.6 : -0.6) - this.ang) * Math.min(1, dt * 12);
     if (this.refs.arm) this.refs.arm.rotation.x = this.ang;

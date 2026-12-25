@@ -1,3 +1,4 @@
+import { pressHere } from '../input/pressPrompt.js';
 import {pickupFields} from '../systems/tuning.js';
 // W3-10 Power suits: maker parts (docs/design/mech_combat.md B8). Always loaded (pre-wired in src/franchises/meadow/index.js).
 //   suit_<id> x24      the suit pickups (a floating suit capsule: the suit's own hat and back piece on a little bust in a glass
@@ -177,8 +178,7 @@ class Wardrobe extends Mech {
     if (!near) return;
     const next = this.list[this.i % this.list.length];
     this._show(next);
-    hint(ctx, 'suit_wardrobe', '{action} Wear the suit on show (again for the next one)');
-    try { ctx.heroes?.prompt?.('Wear ' + (SUITS[next]?.label || next)); } catch (e) {}
+    pressHere(ctx, this, 'Wear', 3); if (this._told !== next) { this._told = next; hint(ctx, 'suit_' + next, SUITS[next]?.label || next); }
     if (press(ctx)) {
       p.giveSuit(next); this.i = (this.i + 1) % this.list.length; this._show(this.list[this.i]);
       this.sfx('equip'); this.burst('confetti', toWorld(this, 0, 2, 0.6), { count: 16 });
@@ -420,7 +420,7 @@ class GrowDot extends Mech {
   step(dt, ctx) {
     const p = player(ctx); const l = this.playerLocal(); const near = !!(l && Math.hypot(l.x, l.z) < 1.1 && Math.abs(l.y) < 1.2);
     const d = p?.suit?.id === 'thimble' ? p.suit.data : null;
-    if (d) { if (near) { d.atDot = this; hint(ctx, 'suit_growdot', '{action} on a grow dot: shrink or grow (Thimble)'); } else if (d.atDot === this) d.atDot = false; }
+    if (d) { if (near) { d.atDot = this; pressHere(ctx, this, 'Resize', 1.6); } else if (d.atDot === this) d.atDot = false; }
     const r = this.object3D.getObjectByName('dotRing'); if (r) { r.rotation.z += dt * (near ? 4 : 1); r.scale.setScalar(1 + Math.sin(this.t * 3) * 0.05); }
   }
 }

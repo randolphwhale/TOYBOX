@@ -63,11 +63,12 @@
 .mv-card.sel { box-shadow: 0 0 0 3px var(--c) inset; }
 .mv-face { display: block; width: 100%; padding: 6px 6px 11px; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; border-radius: 16px; }
 .mv-face b { display: block; padding: 5px 50px 0 6px; font: 800 13px/1.2 var(--font); min-height: 32px; display: flex; align-items: center; }
-.mv-shot { display: block; width: 100%; aspect-ratio: 208 / 148; object-fit: cover; border-radius: 12px; background: linear-gradient(#a9dbff, #eaf7ff); }
-.mv-noshot { display: grid; place-items: center; color: #8fc0e6; }
-.mv-card:not(.on) .mv-shot { filter: grayscale(1) opacity(0.45); }
+/* the pictures of the moves (ui/handheld/movePictures.js): red and dark, on something light */
+.mv-face .move-pic { display: block; margin: 6px auto 2px; }
+.mv-card:not(.on) .move-pic, .mv-table .off .move-pic, .mv-side h3:has(small:not(.on)) .move-pic { opacity: 0.4; }
+.mv-table thead .move-pic { display: block; margin: 0 auto 2px; } .mv-from { display: flex; align-items: center; gap: 7px; } .mv-jrow .move-pic, .mv-from .move-pic { flex: none; } .mv-side h3 .move-pic { margin: -4px 4px -4px 0; }
 .mv-card:not(.on) b { color: var(--ink2); }
-.mv-face:hover .mv-shot { transform: translateY(-1px); }
+.mv-face:hover .move-pic { transform: translateY(-1px); }
 .mv-card .tb-toggle { position: absolute; right: 9px; bottom: 13px; transform: scale(0.78); transform-origin: right center; }
 .mv-lock { position: absolute; right: 14px; bottom: 16px; color: var(--ink3); }
 .mv-dot { position: absolute; top: 11px; right: 11px; width: 12px; height: 12px; border-radius: 50%; background: #ffb020; box-shadow: 0 0 0 2.5px #fff; }

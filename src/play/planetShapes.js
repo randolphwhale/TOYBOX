@@ -46,6 +46,12 @@ function outline(points){
   return inside?[q-away[0]*NUDGE,y-away[1]*NUDGE]:out;
  };
 }
+// Ball: a point. Disc or pillar: a smaller one of the same, upright
+function ball(size){const r=Math.min(...size)/2;return {kind:'ball',size:[2*r,2*r,2*r],r,rad:()=>r,core:(v,out=new V())=>out.set(0,r,0)}}
+function disc([w,h,d]){
+ const R=Math.min(w,d)/2,r=Math.min(h,R)/2-NUDGE;
+ return turned('disc',[2*R,h,2*R],r,outline([[-R+r,r],[R-r,r],[R-r,h-r],[-R+r,h-r]]));
+}
 // Donut: a ring through the middle of the tube
 function donut([w,h]){
  const r=Math.min(h/2,w*.235),R=w/2-r;
@@ -93,6 +99,8 @@ function acorn([w]){
 export function planetShape(kind,size,{edge=0,planet=true}={}){
  switch(kind){
   case 'block':return Math.min(...size)>=.5?block(size,planet?edge:Math.min(.1,Math.min(...size)*.1)):null;
+  case 'ball':return ball(size);
+  case 'disc':return disc(size);
   case 'donut':return donut(size);
   case 'cone':return cone(size,planet);
   case 'log':return log(size,planet?.5:.1);

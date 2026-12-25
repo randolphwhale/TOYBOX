@@ -176,11 +176,11 @@ export const calliope = mech('carni_calliope_organ', 'Calliope Organ', 'SIGNATUR
 // Press E at it to cycle the level tempo: slow / medium / fast. Every beat-synced thing in the level speeds up or slows down.
 class TempoLever extends Mech {
   constructor(part, ctx) { super(part, ctx); this.tempi = [num(part, 'slow', 90), num(part, 'mid', 120), num(part, 'fast', 160)]; this.i = 1; this.arm = this.object3D.getObjectByName('arm'); this.ang = 0; this.ch = str(part, 'channel', ''); this.cd = 0;
-    this.proxy = { pos: new THREE.Vector3(), alive: true, talkRange: 1.8, bubbleY: 0.4, bubble: '', canInteract: () => true, interact: () => this.pull() }; }
+    this.proxy = { pos: new THREE.Vector3(), alive: true, talkRange: 1.8, bubbleY: 0.4, bubble: '', prompt: 'Pull', canInteract: () => true, interact: () => this.pull() }; }
   pull() { if (this.cd > 0) return; this.cd = 0.4; this.i = (this.i + 1) % 3; const b = this.tempi[this.i]; try { this.ctx.beat?.setBpm?.(b); } catch (e) {} this.sfx('switch', { pitch: 0.8 + this.i * 0.3 }); toast(this.ctx, `Tempo: ${['Slow', 'Steady', 'Fast'][this.i]} (${b} bpm)`); if (this.ch) setSig(this.ctx, this.ch, this.i === 2); }
   step(dt) {
     if (this.cd > 0) this.cd -= dt;
-    try { const h = npcHubOf(this.ctx); if (h) { if (h !== this._hub) { this._hub?.remove?.(this.proxy); h.add(this.proxy); this._hub = h; } this.proxy.pos.copy(this.world(0, 1, 0.5)); h.tick(dt); this.proxy.bubble = h.near === this.proxy && !h.panel ? `[E] Tempo lever (${['slow', 'steady', 'fast'][this.i]})` : ''; } } catch (e) {}
+    try { const h = npcHubOf(this.ctx); if (h) { if (h !== this._hub) { this._hub?.remove?.(this.proxy); h.add(this.proxy); this._hub = h; } this.proxy.pos.copy(this.world(0, 1, 0.5)); h.tick(dt); } } catch (e) {}
     const target = (this.i - 1) * 0.6; this.ang += (target - this.ang) * Math.min(1, dt * 10); if (this.arm) this.arm.rotation.x = this.ang;
     const B = beatsNow(this.ctx); const pend = this.object3D.getObjectByName('tick'); if (pend) pend.rotation.z = Math.sin(B * Math.PI) * 0.5;
   }

@@ -99,6 +99,8 @@ const V2_LAYERS = [ // from the top of the earth down: [thickness m, inset m, co
 const LAYER_SEQ = (() => { const R = rng(57), out = []; let prev = -1; for (let i = 0; i < 64; i++) { let k; do { k = (R() * V2_LAYERS.length) | 0; } while (k === prev); out.push((prev = k)); } out[0] = 0; if (out[1] === 0) out[1] = 1; return out; })();
 const layerAt = (i) => (i < LAYER_SEQ.length ? LAYER_SEQ[i] : (i * 7 + ((i * i) >> 3)) % V2_LAYERS.length);
 const sideMats = {};
+// The large light and dark patches on top of the ground: PATCH metres across. w, 2026-12-24: the older, smaller and stronger ones looked "like a cow's spots".
+const PATCH = 3.75, GROUND = { warm: [1.155, 1.0375, 0.9625], cool: [0.885, 0.9625, 1.0375], freq: [1 / PATCH, 1, 1 / PATCH], soft: [0.22, 0.78] };
 const EARTH = { rotate: false, warm: [1.04, 1.0, 0.94], cool: [0.84, 0.8, 0.78], freq: [1 / 7, 1 / 1.6, 1 / 7] };
 function sideMat(key, make, color, shift = null) {
   const id = key + color + (shift ? shift.key : ''); if (sideMats[id]) return sideMats[id];
@@ -113,10 +115,10 @@ function styleMats(name, shift = null) {
   const id = name + (shift ? shift.key : ''); if (_tex[id]) return _tex[id];
   const st = STYLES[name];
   // broad variation: the approved warm/cool drift at its approved strength, ~2.5x larger, from world noise (never repeats, never scales with the block)
-  const top = terrainMaterial({ map: tex(sideTex('top:' + name, st.top)), rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5], sheen: 1, shift });
+  const top = terrainMaterial({ map: tex(sideTex('top:' + name, st.top)), rotate: true, ...GROUND, sheen: 1, shift });
   // the same grass for a surface that turns corners (grass on several faces): made only when needed
-  let wrap = null; const wrapped = () => (wrap ||= terrainMaterial({ map: top.map, rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5], sheen: 1, shift, tri: K.texM }));
-  let round = null; const ball = () => (round ||= terrainMaterial({ map: top.map, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1 / 2.5, 1 / 2.5], sheen: 1, shift, tri: K.texM, ball: true })); // and for a ball (terrainBall.js)
+  let wrap = null; const wrapped = () => (wrap ||= terrainMaterial({ map: top.map, rotate: true, ...GROUND, sheen: 1, shift, tri: K.texM }));
+  let round = null; const ball = () => (round ||= terrainMaterial({ map: top.map, ...GROUND, freq: [1 / PATCH, 1 / PATCH, 1 / PATCH], sheen: 1, shift, tri: K.texM, ball: true })); // and for a ball (terrainBall.js)
   return (_tex[id] = { top, st, wrapped, ball, shift });
 }
 // Design colours the maker's palette is measured from: a picked colour shifts the whole painted look by the same hue / saturation /

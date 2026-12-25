@@ -1,7 +1,7 @@
 // Stream B owns. Original procedural hero "Lad": round kid in a teal pom-pom beanie, red scarf, orange top,
 // navy shorts, yellow mittens and round brown boots. Fully procedural animation driven by PlayerController state.
 // API: new PlayerModel(kit, ctx); root (Object3D, placed at player feet); shadow (blob disc, added to the same parent);
-//      update(dt, player); squash(sy); setPowerups(ids); setOpacity(a); stroke(); throwAnim(); snap(player); dispose()
+//      update(dt, player); squash(sy); setPowerups(ids, worn); setOpacity(a); stroke(); throwAnim(); snap(player); dispose()
 // PLAN2 (S1): sockets {handR, handL, overhead, back, head} (Groups; this.sockets), setHeld(obj, rec, info) (item in handR,
 //   grip conventions in systems/weapons.js), setBackItem(obj, rec) (back items: origin on the hero's back, item extends to -Z),
 //   swingAnim({anim:'slashR'|'slashL'|'chop'|'thrust'|'spin'|'bash', dur, active, color, heavy}) (+ swing trail ribbon),
@@ -36,6 +36,7 @@ import { softShadowTexture } from '../gfx/particles.js';
 import { attachSilhouette } from '../gfx/silhouette.js';
 import { buildSuccessorLad, updateSuccessorFace, LAD_COLORS } from './player/ladkit.js';
 import { dressLad, garmentOf, isOwn, ownColours } from './player/ladwear.js'; // clothes from the shared wardrobe
+import { LadPowers } from './player/ladpowers.js'; // the remade Zoom Boots and Gilded Cape on him
 import { LadAnim, LAD_JOINTS } from './player/ladanim.js'; // the successor's poses, soft limbs and hand / foot contacts
 // TOYBOX successor: the Wind Waker + 3DS Lad (player/ladkit.js). false rebuilds the classic Build 42 model.
 export const SUCCESSOR_LAD = { on: true };
@@ -53,8 +54,8 @@ const ANGLE_KEYS = new Set(['flipX', 'flipZ', 'spinY']);
 
 const BACK_HEIGHT = 0.72; // of the back socket above the ground, standing
 export class PlayerModel {
-  constructor(kit, ctx) {
-    this.kit = kit || defaultKit;
+  constructor(kit, ctx, who = 'lad') { // who: 'lad' or 'lass' (player/lass.js)
+    this.kit = kit || defaultKit; this.who = who;
     this.ctx = ctx || {};
     this.mats = [];
     this.geos = [];
@@ -121,10 +122,12 @@ export class PlayerModel {
   }
   setBackItem(obj, rec) {
     if (this.backObj && this.backObj !== obj) this.backObj.parent?.remove(this.backObj);
+    if (this.backRec && this.backRec !== rec) this.setOpacity?.(1); // the shadow cloak's see-through look goes with the cloak
     this.backObj = obj || null; this.backRec = rec || null;
     if (!obj) return;
     obj.position.set(0, 0, 0); obj.rotation.set(0, 0, 0); obj.scale.setScalar(1);
     if (rec?.tool === 'glider') { obj.scale.setScalar(0.5); obj.rotation.set(0, 0, 0.5); obj.position.set(0, -0.25, -0.05); }
+    if (this.hair?.tucked) obj.position.z -= 0.15; // it hangs outside Lass's long hair, not in it
     this.sockets.back.add(obj);
   }
   heldTipWorld(out) {
@@ -218,7 +221,7 @@ export class PlayerModel {
     for (const l of layers) {
       if (!l) continue;
       if (l === ly.suit) wear = {}; // a suit is worn instead of clothes
-      const col = l.wear ? { ...l.colors, ...ownColours(l.wear) } : l.colors || {};
+      const col = l.wear ? { ...l.colors, ...ownColours(l.wear, this.who) } : l.colors || {};
       if (col.body != null) L.shirt = col.body;
       if (col.accent != null) L.hat = col.accent;
       if (col.trim != null) L.scarf = col.trim;
@@ -237,12 +240,13 @@ export class PlayerModel {
     set(M.scarf, L.scarf); set(M.hair, L.hair); set(M.badge, L.badge); set(M.stripe, L.hatStripe);
     set(M.cheek, L.skin === C.skin ? C.cheek : new THREE.Color(L.skin).lerp(_cheekTint, 0.45).getHex());
     this.setPowerups([...(this.powerups || [])]); // boots / mittens (respect powerup colours)
-    this._undress?.(); this._undress = null; this._clearLookObjs(); this._resetSuitBits();
-    const headwear = isOwn('hat', wear.hat) ? null : garmentOf('hat', wear.hat); // a hat from the wardrobe
+    this.powerWear?.off(); this._undress?.(); this._undress = null; this._clearLookObjs(); this._resetSuitBits();
+    const headwear = isOwn('hat', wear.hat, this.who) ? null : garmentOf('hat', wear.hat); // a hat from the wardrobe
     this.hat.visible = hat === 'beanie';
     if (this.hair) { // a bare head shows loose hair; a hat presses it flat and, unless it is the bobble hat, covers the fringe (see ladHair.js)
       const bare = !hatFn && !(hat === 'beanie' || hat === 'suit' || HAT_BUILD[hat]), none = bare || wear.hat === null;
-      const show = { loose: none, top: none, pressed: !none, fringe: none || (headwear ? !headwear.hides.includes('fringe') : this.hat.visible) };
+      const inside = !!this.hair.tucked && !headwear && hat === 'suit' && CLOSED_SUITS.has(ly.suit?.suit), tucked = !none && !!this.hair.tucked && !!headwear?.hides.includes('sides');
+      const show = { loose: none, top: none, pressed: !none && !tucked && !inside, tucked, fringe: none || (headwear ? !headwear.hides.includes('fringe') : this.hat.visible) };
       for (const part in this.hair) for (const m of this.hair[part]) m.visible = show[part];
     }
     this.scarfRing.visible = this.scarfTail.visible = scarf;
@@ -259,6 +263,8 @@ export class PlayerModel {
     if (SL && hat === 'suit') { try { const g = onHead(); SL.hat(capB, g, L); this.hatObj = g; this._suitFlashObjs.push(g); } catch (e) { console.error('[suit hat ' + ly.suit.suit + ']', e); } }
     else if (hatFn) { try { const h = hatFn(this.kit); if (h) { const g = keep(B.group(this.head, 0, fit.y + (this.headFit ? 0.28 : 0.42) * fit.k, 0)); g.scale.setScalar(fit.k); g.add(h); } } catch (e) { console.error(e); } }
     else if (hat && HAT_BUILD[hat]) { try { HAT_BUILD[hat](capB, onHead(), L); } catch (e) { console.error('[hat ' + hat + ']', e); } }
+    const topped = this.headFit && (hatFn || (hat && hat !== 'beanie')); if (topped) this._clearEyes(this._lookObjs.at(-1), fit);
+    this.cloth?.tuck(topped && !headwear && !hatFn && (LOW_HATS.has(hat) || (hat === 'suit' && !HIGH_SUITS.has(ly.suit?.suit))) ? this._lookObjs.at(-1) : null, hat === 'suit' ? 'suit ' + ly.suit?.suit : hat); // Lass's longer hair goes in under the older hats that come down over it
     if (SL && back === 'suit') { try { const g = keep(B.group(this.sockets.back, 0, 0, 0)); SL.back(B, g, L); this._suitFlashObjs.push(g); } catch (e) { console.error('[suit back ' + ly.suit.suit + ']', e); } }
     else if (backFn) { try { const b = backFn(this.kit); if (b) { const g = keep(B.group(this.sockets.back, 0, 0, 0)); if (this.headFit) this._fitBack(g, b); g.add(b); } } catch (e) { console.error(e); } }
     else if (back && BACK_BUILD[back]) { try { BACK_BUILD[back](B, keep(B.group(this.sockets.back, 0, 0, 0)), L); } catch (e) { console.error('[back ' + back + ']', e); } }
@@ -270,8 +276,25 @@ export class PlayerModel {
       for (const o of track) this._lookObjs.push(o);
       for (const o of this._lookObjs) o.traverse?.((c) => { if (c.name && !this._suitObjs[c.name]) this._suitObjs[c.name] = c; });
     }
-    if (this.opacity < 0.99) { const a = this.opacity; this.opacity = 1; this.setOpacity(a); }
+    this.powerWear?.on(); this._fade();
     this.silhouette?.update(1); // now, not at its next look round: until then new clothes count as something hiding him, and he shows through them
+  }
+  // Old hats and suit caps were drawn for smaller eyes and came down over his. One that does is tipped back round the middle of his head until
+  // both eyes are free. A helmet that covers the whole face is meant to, and stays as it is.
+  _clearEyes(hat, fit) {
+    if (!hat || hat.parent !== this.head) return; const from = hat.position.clone(), k = fit.k, meshes = [], o = new THREE.Vector3(), to = new THREE.Vector3(), ray = new THREE.Raycaster();
+    hat.traverse((m) => { if (m.isMesh && m.visible && !([].concat(m.material)[0].opacity < 0.9)) meshes.push(m); });
+    const over = (a) => { // how many of the points on his eyes lie behind it
+      hat.rotation.x = -a; const h = from.y - fit.y; hat.position.set(from.x, fit.y + h * Math.cos(a) + from.z * Math.sin(a), from.z * Math.cos(a) - h * Math.sin(a)); hat.updateWorldMatrix(true, true); let n = 0;
+      for (const [x, y] of EYES) for (const s of [-1, 1]) { o.set(s * x * k, fit.y + y * k, 1.2 * k); to.set(s * x * k, fit.y + y * k, FACE(x, y) * k); this.head.localToWorld(o); this.head.localToWorld(to); ray.set(o, to.clone().sub(o).normalize()); ray.far = o.distanceTo(to); if (ray.intersectObjects(meshes, false).length) n++; }
+      return n;
+    };
+    if (!over(0)) return;
+    // teeth or a tongue below his eyes belong to the face: they stay where they are
+    const inv = this.head.matrixWorld.clone().invert(), box = new THREE.Box3(), M = new THREE.Matrix4(), below = (n) => { box.makeEmpty(); n.traverse((m) => { if (m.isMesh) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, m.matrixWorld))); } }); return !box.isEmpty() && box.max.y < fit.y - 0.03 * k && box.max.z > 0.2 * k; };
+    const low = (hat.children[0]?.isGroup ? hat.children[0] : hat).children.filter(below);
+    if (low.length) { const g = new THREE.Group(); g.position.copy(from); g.scale.copy(hat.scale); this.head.add(g); g.add(...low); this._lookObjs.push(g); if (this._suitFlashObjs.length) this._suitFlashObjs.push(g); for (const n of low) n.traverse((m) => { const i = meshes.indexOf(m); if (i >= 0) meshes.splice(i, 1); }); }
+    for (let a = 0.05; a < 0.66; a += 0.05) if (!over(a)) return; over(0);
   }
   // smaller and higher than drawn, and off the ground however long it is
   _fitBack(g, b) {
@@ -486,13 +509,17 @@ export class PlayerModel {
   stroke() { this.strokeT = 0.45; }
   throwAnim(down = false, two = false) { this.throwDown = down; this.throwTwo = two && !!this.lad; this.throwT = this.throwTwo ? 0.38 : 0.25; }
   onState(s, prev) { if (s === 'jump' || s === 'jump2' || s === 'jump3') this.mouthOpen = 0.4; }
-  setPowerups(ids) {
-    this.powerups = new Set(ids || []);
+  // worn: { boots: { palette } | false, ... } how each looks on him (PlayerController.givePowerup)
+  setPowerups(ids, worn = this.wornAs) {
+    this.powerups = new Set(ids || []); this.wornAs = worn || {};
+    const remade = (id) => (this.limbs && this.powerups.has(id) && this.wornAs[id]) || false, want = { boots: remade('boots'), cape: remade('cape') };
+    if (want.boots || want.cape || this.powerWear) { (this.powerWear ||= new LadPowers(this)).set(want); this.silhouette?.update(1); this._fade(); }
+    const redBoots = this.powerups.has('boots') && !want.boots;
     this.wings.visible = this.powerups.has('wings');
-    this.cape.visible = this.powerups.has('cape');
-    const bootC = this.powerups.has('boots') ? C.bootsPU : (this.L?.boot ?? C.boot);
+    this.cape.visible = this.powerups.has('cape') && !want.cape;
+    const bootC = redBoots ? C.bootsPU : (this.L?.boot ?? C.boot);
     this.M.boot.color.setHex(bootC); this.M.boot.userData.baseColor.setHex(bootC);
-    this.M.boot.emissive?.setHex(this.powerups.has('boots') ? 0x330008 : 0); this.M.boot.userData.baseEmissive.setHex(this.powerups.has('boots') ? 0x330008 : 0);
+    this.M.boot.emissive?.setHex(redBoots ? 0x330008 : 0); this.M.boot.userData.baseEmissive.setHex(redBoots ? 0x330008 : 0);
     const mitC = this.powerups.has('blaster') ? C.blaster : (this.L?.mitten ?? C.mitten);
     this.M.mitten.color.setHex(mitC); this.M.mitten.userData.baseColor.setHex(mitC);
     this.M.mitten.emissive?.setHex(this.powerups.has('blaster') ? 0x552200 : 0); this.M.mitten.userData.baseEmissive.setHex(this.powerups.has('blaster') ? 0x552200 : 0);
@@ -505,6 +532,7 @@ export class PlayerModel {
     this.formMesh = obj || null;
     if (obj) { this.root.add(obj); this.squashG.visible = false; } else this.squashG.visible = true;
   }
+  _fade() { if (this.opacity < 0.99) { const a = this.opacity; this.opacity = 1; this.setOpacity(a); } } // what is new on him is as faded as the rest
   setOpacity(a) {
     a = clamp(a, 0, 1);
     if (Math.abs(a - this.opacity) < 0.01) return;
@@ -709,7 +737,7 @@ export class PlayerModel {
       case 'mounted': {
         const rp = this.riderPose;
         if (rp === 'ride') { T.bodyY = -0.18; T.legLX = T.legRX = -1.15; T.legLZ = -0.55; T.legRZ = 0.55; T.armLX = T.armRX = -1.15; T.armLZ = -0.1; T.armRZ = 0.1; T.torsoX = 0.3 + Math.sin(t * 9) * 0.04 * clamp(sp / 6, 0, 1); T.capeX = 0.4 + clamp(sp * 0.08, 0, 1); break; }
-        if (rp === 'stand') { T.bodyY = -0.06; T.legLX = -0.25; T.legRX = 0.25; T.legLZ = -0.15; T.legRZ = 0.15; T.armLZ = -0.6; T.armRZ = 0.6; T.torsoX = 0.1; T.spinY = 0.6; T.headY = -0.5; T.capeX = 0.3 + clamp(sp * 0.08, 0, 1); break; }
+        if (rp === 'stand' || rp === 'play') { T.bodyY = -0.06; T.legLX = -0.25; T.legRX = 0.25; T.legLZ = -0.15; T.legRZ = 0.15; T.armLZ = -0.6; T.armRZ = 0.6; T.torsoX = 0.1; T.spinY = 0.6; T.headY = -0.5; T.capeX = 0.3 + clamp(sp * 0.08, 0, 1); break; }
         if (rp === 'pilot') { T.bodyY = -0.25; T.legLX = T.legRX = -1.5; T.armLX = T.armRX = -1.35; T.armLZ = -0.05; T.armRZ = 0.05; T.torsoX = 0.05; T.headX = -0.1; break; }
         if (rp === 'prone') { T.flipX = 1.35; T.bodyY = -0.5; T.armLX = T.armRX = -2.6; T.armLZ = -0.3; T.armRZ = 0.3; T.legLX = 0.1; T.legRX = 0.2; T.headX = -1.0; T.capeX = 1.2; break; }
       }
@@ -1028,11 +1056,13 @@ export class PlayerModel {
     const fl = clamp(sp / 9 + Math.max(0, -p.vel.y) / 20, 0, 1.4);
     this.scarfTail.rotation.x = 0.15 + fl * 1.0 + Math.sin(t * (8 + fl * 10)) * (0.05 + 0.15 * fl);
     this.scarfTail.rotation.z = Math.sin(t * 6.3) * 0.08 * fl;
+    (this.cloth || this.hem)?.update(dt, p, fl); // Lass's hair and skirt, or a skirt, a coat or a robe on Lad
     // cape
     if (this.cape.visible) {
       const cx = this.cur.capeX + fl * 0.3 + Math.sin(t * (6 + fl * 8)) * 0.06 * (0.5 + fl);
       this.cape.rotation.x = clamp(cx, -0.3, 1.5);
     }
+    this.powerWear?.update(dt, p);
     // wings
     if (this.wings.visible) {
       const flapping = this.cur.wingFlap > 0.3 || !p.grounded;
@@ -1088,7 +1118,7 @@ export class PlayerModel {
       if (this._rng() < dt * 20) try { this.ctx.particles?.burst?.('sparkle', new THREE.Vector3(p.pos.x + (this._rng() - 0.5) * 0.8, p.pos.y + this._rng() * 1.6 * (p.scale || 1), p.pos.z + (this._rng() - 0.5) * 0.8), { count: 1, color: new THREE.Color().setHSL(this._rng(), 1, 0.6).getHex(), size: 0.2 }); } catch (e) {}
     } else if (this._rainbow) { for (const m of this.mats) m.emissive?.copy(m.userData.baseEmissive); this._rainbow = false; }
     // boots: little sparks when running with zoom boots
-    if (this.powerups.has('boots') && p.grounded && Math.hypot(p.vel.x, p.vel.z) > 9 && this._rng() < dt * 15) {
+    if (this.powerups.has('boots') && !this.wornAs.boots && p.grounded && Math.hypot(p.vel.x, p.vel.z) > 9 && this._rng() < dt * 15) {
       try { this.ctx.particles?.burst?.('fire', p.pos, { count: 1, size: 0.18, speed: 0.6 }); } catch (e) {}
     }
     // death by lava: darken
@@ -1129,7 +1159,7 @@ export class PlayerModel {
     for (const h of MODEL_HOOKS) { try { h.dispose?.(this, this.ctx); } catch (e) {} }
     this._clearLookObjs(); this._resetSuitBits(); this._lash?.mesh.parent?.remove(this._lash.mesh); this._lash?.mesh.material.dispose();
     this.silhouette?.dispose(); this.silhouette = null;
-    this.lad?.dispose();
+    this.lad?.dispose(); this.powerWear?.dispose();
     this.root.parent?.remove(this.root);
     this.shadow.parent?.remove(this.shadow);
     this.trail?.parent?.remove(this.trail);
@@ -1187,6 +1217,8 @@ export const MODEL_HOOKS = new Set(); // {live(model, ctx) when a play world (re
 const LOOK_KEYS = ['skin', 'shirt', 'shorts', 'hat', 'hatDark', 'pom', 'scarf', 'mitten', 'boot', 'hair', 'badge', 'hatStripe'];
 const _cheekTint = new THREE.Color(0xff6a6a);
 const GOLD = 0xffc61a, METAL = 0xb9c2cf, DARK = 0x2a2a3a, WHITE = 0xfffbf0, LEAF = 0x4fbf4a;
+const EYES = [[0.07, 0.1], [0.13, 0.13], [0.19, 0.1], [0.13, 0.04], [0.13, -0.03]]; // points on his right eye, on the classic head (centre 0, radius 0.36)
+const FACE = (x, y) => Math.sqrt(0.36 * 0.36 - x * x - y * y) * 0.94 + 0.01; // just in front of his skin there
 const HAT_BUILD = {
   cap(B, g, L) {
     B.hemi(0.375, L.hat, g, 0, 0.02, -0.01, 1.02, 0.9, 1.02);
@@ -1324,6 +1356,9 @@ const FACE_BUILD = {
   blush(B, g, L) { for (const sx of [-1, 1]) B.sph(0.075, 0xff7a9a, g, sx * 0.21, -0.1, 0.275, 1, 0.65, 0.35, 10); },
 };
 // labels for pickers (Costume Workshop)
+const LOW_HATS = new Set(['cap', 'space', 'knight', 'headwrap', 'horns', 'aviator', 'safari']);
+const CLOSED_SUITS = new Set(['anchor', 'realm_knight', 'star_comet', 'star_moonwalk', 'pearl_diver', 'volt_circuit']); // a helmet all round her head: all her hair is inside it, because what hung out would lie on the outside of it
+const HIGH_SUITS = new Set(['foldling', 'nimbus', 'fern_frond_glider', 'gloom_lamplighter', 'fold_crane', 'fold_popup', 'gulch_marshal']); // what these have on their heads sits on top of the hair
 export const HAT_STYLES = [['beanie', 'Pom Beanie'], ['none', 'No hat'], ['cap', 'Ball Cap'], ['space', 'Star Helmet'], ['crown', 'Tiny Crown'], ['knight', 'Plumed Helm'],
   ['tricorn', 'Tricorn'], ['cowboy', 'Ten-Gallon'], ['witch', 'Pointy Hat'], ['leafcrown', 'Leaf Circlet'], ['visor', 'Sport Visor'], ['chef', 'Chef Toque'],
   ['earmuffs', 'Earmuffs'], ['paperboat', 'Paper Hat'], ['headwrap', 'Sun Wrap'], ['horns', 'Monster Hood'], ['tophat', 'Showman Topper'], ['aviator', 'Aviator Cap'],

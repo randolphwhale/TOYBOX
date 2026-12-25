@@ -59,6 +59,9 @@ export class FirstPerson{
   this.was={subject,pos:subject.pos.clone(),q:now.clone()};
   return this.turn.off.clone().multiply(now);
  }
+ get level(){return this.was?this.turn.off.clone().multiply(this.was.q):identity}
+ // gravity.js turned the ground's own directions under him: what the eye sees stays as it was
+ turnFrame(by,back){this.yaw+=by;this.was?.q.multiply(back)}
  prepare(dt,input){
   const w=this.w,p=w.player,rig=w.camera.rig,c=w.camera.camera,ctx=w.ctx;
   if(!this.canLook()){if(this.active)this.leave();return false}

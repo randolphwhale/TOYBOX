@@ -147,7 +147,7 @@ function franchisesFor(level, all = false, packs = null) {
   const add = (fr) => { if (fr && (all || !loadedFr.has(fr))) out.add(fr); };
   if (!loadedFr.has('meadow')) out.add('meadow'); // P3: every level needs the meadow chunk (assets/meadow.js) first
   const visit = (v, depth) => {
-    if (v == null || depth > 12 || --budget < 0) return;
+    if (v == null || depth > 24 || --budget < 0) return; // deep enough for a piece inside a piece inside a piece
     if (typeof v === 'string') {
       if (packs) { const pk = packOf(v); if (pk && !isPackLoaded(pk)) packs.add(pk); }
       const fr = ID2FR.get(v); if (fr) add(fr); else if (!defs.has(v)) { const m = PREFIX_RE.exec(v); if (m && LAZY_SET.has(m[1])) add(m[1]); } // stale manifest: 'star_new_part'

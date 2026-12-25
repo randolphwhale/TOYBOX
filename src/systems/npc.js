@@ -31,6 +31,7 @@
 //   list ends, see menunav step()), adv / act (confirm), close (back), tabPrev, tabNext, jump:false, digit:-1 }. The per-substep
 //   tick still freezes the hero (lockInput) and calls panel.step(dt, k) with only the number-key press (digit) and timers.
 import * as THREE from 'three';
+import { padKeys } from '../input/padKeys.js';
 import { panelNav, frameHook, step as navStep } from '../ui/hud/menunav.js';
 import { intoBody } from '../play/actorFrame.js';
 import { Actor } from '../play/Actor.js';
@@ -88,7 +89,7 @@ export function parseScript(src) {
 //            a choice without goto continues where its node would.
 // Legacy '|' scripts ({Label>A>Reply}) and arrays of {text, choices} convert through legacyToTree and play unchanged.
 export const DIALOGUE_END = '$end';
-export const EMOTE_KINDS = { happy: 'heart', love: 'heart', worried: 'question', confused: 'question', angry: 'angry', surprised: 'alarm', sad: 'sad', music: 'note', wave: 'wave' };
+export const EMOTE_KINDS = { happy: 'smile', love: 'heart', worried: 'question', confused: 'question', angry: 'angry', surprised: 'alarm', sad: 'sad', music: 'note', wave: 'wave' };
 export const TEXT_FX = ['shake', 'wave', 'big', 'bold', 'slow', 'small'];
 export const TEXT_COLORS = { red: '#ff4d4d', blue: '#3d8bff', green: '#2fbf5b', gold: '#e8a400', purple: '#9b5bff', pink: '#ff5fa8', grey: '#8a8fa8' };
 const DEFERRED_VERBS = new Set(['playCutscene', 'startBattle', 'startRace', 'teleport', 'win', 'lose', 'shop']);
@@ -513,10 +514,14 @@ function createHub(ctx) {
       }
     },
   };
+  // a controller's presses this frame. In a conversation B goes on, like the button that started it; in a shop it leaves
+  let padSet = null, padFor = null; const press = (c, on) => { if (on) (padSet ||= new Set()).add(c); }, pads = { talk: padKeys(press, { 1: 'Enter' }), other: padKeys(press) };
+  const padSteps = () => { const p = H.panel.kind === 'dialogue' ? pads.talk : pads.other; if (padFor !== H.panel || nav.covered) { padFor = nav.covered ? null : H.panel; p.reset(); } padSet = null; p.poll(); return padSet; };
   // once per render frame: MenuNav edges -> the open panel
   H.frame = (dt) => {
     if (!H.panel) { if (nav.isOpen) nav.close(); return; }
-    const e = nav.update(dt); if (!e.any && !(e.pick >= 0)) return;
+    const e = nav.update(dt), g = padSteps(); if (!e.any && !(e.pick >= 0) && !g) return;
+    if (g) { e.confirm ||= g.has('Enter'); e.back ||= g.has('Escape'); e.dx ||= +g.has('ArrowRight') - +g.has('ArrowLeft'); e.dy ||= +g.has('ArrowDown') - +g.has('ArrowUp'); }
     const k = { adv: e.confirm, act: e.confirm, close: e.back, jump: false, digit: e.pick, up: e.dy < 0, down: e.dy > 0, left: e.dx < 0, right: e.dx > 0,
       dx: e.dx, dy: e.dy, rx: e.rx, ry: e.ry, rep: e.dy ? e.ry : e.rx, tabPrev: e.tabPrev, tabNext: e.tabNext, frame: true };
     try { H.panel.step?.(0, k); } catch (err) { console.error('[npc panel]', err); H.closePanel(); }
@@ -770,7 +775,7 @@ export class NPC extends Actor {
         if (mode === 'main' && this.questCh && !hasChoices && first) { try { ctx.signals?.set?.(this.questCh, true); } catch (e) {} }
         const O = ctx.objectives;
         try { O?.report?.('talk', { tag: this.tag, tags: this.tags }); } catch (e) { console.error(e); }
-        try { if (O?.report?.('fetch', { to: this.tag, toTags: this.tags })) { this.emote('heart'); this.say(HAPPY[(Math.random() * HAPPY.length) | 0], 2.5); } } catch (e) { console.error(e); }
+        try { if (O?.report?.('fetch', { to: this.tag, toTags: this.tags })) { this.emote('smile'); this.say(HAPPY[(Math.random() * HAPPY.length) | 0], 2.5); } } catch (e) { console.error(e); }
         this._emitTalk();
         if (picked?.ch && picked.ch !== 'shop') this.emote('note', 1.2);
       },
@@ -784,7 +789,7 @@ export class NPC extends Actor {
       this.talking = false; this.state = 'idle'; this.stateT = 0; this.pauseT = 2; this._spoken = true;
       const O = ctx.objectives;
       try { O?.report?.('talk', { tag: this.tag, tags: this.tags }); } catch (e) { console.error(e); }
-      try { if (O?.report?.('fetch', { to: this.tag, toTags: this.tags })) { this.emote('heart'); this.say(HAPPY[(Math.random() * HAPPY.length) | 0], 2.5); } } catch (e) { console.error(e); }
+      try { if (O?.report?.('fetch', { to: this.tag, toTags: this.tags })) { this.emote('smile'); this.say(HAPPY[(Math.random() * HAPPY.length) | 0], 2.5); } } catch (e) { console.error(e); }
       this._emitTalk();
       if (picked && (picked.ch || picked.do?.length) && picked.ch !== 'shop') this.emote('note', 1.2);
     };
@@ -804,7 +809,7 @@ export class NPC extends Actor {
     try { item.object3D.visible = false; ctx.despawn?.(item); } catch (e) {}
     this.delivered++;
     let ok = false; try { ok = !!ctx.objectives?.report?.('deliver', { tag: this.wants, tags, to: this.tag, toTags: this.tags }); } catch (e) { console.error(e); }
-    this.emote('heart', 2); this.say(ok ? HAPPY[(Math.random() * HAPPY.length) | 0] : 'For me? How kind!', 2.5); this.hopT = 0.5;
+    this.emote('smile', 2); this.say(ok ? HAPPY[(Math.random() * HAPPY.length) | 0] : 'For me? How kind!', 2.5); this.hopT = 0.5;
     try { ctx.audio?.play('coin', { pos: this.pos, pitch: 1.3 }); ctx.particles?.burst('sparkle', this.pos.clone().setY(this.pos.y + this.body.height), { count: 14 }); } catch (e) {}
   }
   onHit(hit, ctx = this.ctx) {
@@ -887,7 +892,7 @@ export class NPC extends Actor {
   wallAhead() { try { const h = this.ctx.world.raycast(_w.set(this.pos.x, this.pos.y + 0.4, this.pos.z), _v.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), this.body.radius + 0.4); return !!h && h.collider?.owner !== this && !(h.collider?.owner?.isActor); } catch (e) { return false; } }
   _arrive(f) {
     this.arrived = true; this.escorting = false; this.home.copy(this.pos); this.wanderR = Math.min(this.wanderR, 1.5);
-    this.emote('heart', 2.5); this.say(this.rec.arrived || 'We made it! Thank you!', 3); this.hopT = 0.5;
+    this.emote('smile', 2.5); this.say(this.rec.arrived || 'We made it! Thank you!', 3); this.hopT = 0.5;
     try { this.ctx.objectives?.report?.('escort', { tag: this.tag, tags: this.tags }); this.ctx.audio?.play('cheer', { pos: this.pos }); this.ctx.particles?.burst('confetti', this.pos.clone().setY(this.pos.y + 1.6), { count: 24 }); } catch (e) {}
     try { f.onArrive?.(this); } catch (e) {}
   }
@@ -951,7 +956,7 @@ export class NPC extends Actor {
       }
       y = rest * y + moving * rise;
       rz *= rest;
-      if (this.emoteKind === 'heart' || this.emoteKind === 'note') { zL = -2.6 + Math.sin(t * 10) * 0.2; zR = 2.6 - Math.sin(t * 10) * 0.2; aL = aR = 0; }
+      if (this.emoteKind === 'smile' || this.emoteKind === 'heart' || this.emoteKind === 'note') { zL = -2.6 + Math.sin(t * 10) * 0.2; zR = 2.6 - Math.sin(t * 10) * 0.2; aL = aR = 0; }
       if (this.emoteKind === 'alarm' || this.fleeT > 0) { zL = -2.9; zR = 2.9; aL = aR = Math.sin(t * 20) * 0.3; }
       R.bod.position.y = y; R.bod.rotation.z = rz;
     }

@@ -1,5 +1,6 @@
 // Starhopper mechanisms: gravity lift, low-grav bubble, planetoids, energy bridge, laser grid, tractor beam, launch rail,
 // ring station, airlock/hangar doors, warp gates, oxygen (signature mechanic), turret emplacement, reactor, comm dish...
+import { small } from '../../ui/handheld/small.js';
 import { readInfo } from '../../gfx/signText.js';
 import * as THREE from 'three';
 import { Mech, num, bool, str, chan, hurtPlayer, liveSet, spawnPart, despawn, chanColor, capsuleHitsPlayer } from '../../parts/mech_util.js';
@@ -32,11 +33,9 @@ export function refillO2(ctx, amt = 1) { const s = o2State(ctx); s.o2 = Math.min
 function o2Hud(s, on) {
   if (typeof document === 'undefined') return;
   if (on && !s.el) {
-    const el = document.createElement('div'); el.className = 'star-o2';
-    el.style.cssText = 'position:fixed;left:18px;bottom:110px;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 13px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.35)';
-    document.body.appendChild(el); s.el = el; s.shown = -1;
+    s.sm = small('o2', `.sm-o2 .g{position:absolute;left:9u;bottom:var(--hz-o2,52u);width:44u;height:44u;--hh:ring teal;--hh-v:1} .sm-o2 .g.mid{--hh:ring orange} .sm-o2 .g.low{--hh:ring red} .sm-o2 .t{position:absolute;left:9u;bottom:calc(var(--hz-o2,52u) + 15u);width:44u;text-align:center;font-size:13u;font-weight:800;z-index:1}`, '<div class="g"></div><div class="t">O₂</div>', { z: 20 }); s.el = s.sm?.root; s.shown = -1;
   }
-  if (!on && s.el) { s.el.remove(); s.el = null; }
+  if (!on && s.el) { s.sm.stop(); s.el = null; }
 }
 class VacuumField extends Mech {
   constructor(part, ctx) { super(part, ctx); this.s = o2State(ctx); this.s.on = true; this.s.max = Math.max(10, num(part, 'seconds', 60)); this.s.o2 = 1; this.object3D.visible = !!ctx.editing; }
@@ -49,9 +48,8 @@ class VacuumField extends Mech {
     else s.hurtT = 0.6;
     const pct = Math.round(s.o2 * 100);
     if (s.el && pct !== s.shown) {
-      s.shown = pct; const col = pct > 40 ? '#39e6ff' : pct > 15 ? '#ff8a1f' : '#ff4d5e';
-      s.el.style.background = `radial-gradient(circle,#1f2a5c 55%,transparent 57%),conic-gradient(${col} ${pct * 3.6}deg,rgba(31,42,92,.5) 0)`;
-      s.el.textContent = 'O₂ ' + pct;
+      s.shown = pct; const g = s.el.querySelector('.g');
+      g.className = 'g' + (pct > 40 ? '' : pct > 15 ? ' mid' : ' low'); g.style.setProperty('--hh-v', (pct / 100).toFixed(2));
     }
   }
   dispose() { o2Hud(this.s, false); this.s.on = false; }

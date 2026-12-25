@@ -1,6 +1,7 @@
 // w4_quest HUD: ability chips + energy pips + map key (top-left, under the hearts), the "Needs ..." hint chip (bottom centre), toasts,
 // the big ability banner (how to use it, with the player's own key glyphs), area name banners and a corner minimap.
 // The map opens on the Journal key (Bindings action 'journal') when the level has no RPG journal; see HOOKS3 for a 'map' action.
+import { mirror } from '../handheld/mirror.js';
 import { ensureQuestCss } from './css.js';
 import { drawQuestMap } from './draw.js';
 import { questIconSVG, hexCss, ABILITIES, getAbility } from '../../parts/kit_quest.js';
@@ -29,7 +30,7 @@ export function createQuestHud(ctx, Q) {
   root.innerHTML = `<div class="mvq-bar"><div class="mvq-row mvq-abs"></div><div class="mvq-row mvq-mk"><span class="mvq-mapk"></span></div></div>
     <div class="mvq-hint"><span class="ic"></span><span class="tx"></span><span class="pr"><b></b></span></div><div class="mvq-flash"></div>
     <div class="mvq-banner"><div class="ring"></div><small></small><b></b><p></p></div><div class="mvq-area"><b></b><span></span></div><canvas class="mvq-mini" width="150" height="118"></canvas>`;
-  host.appendChild(root);
+  host.appendChild(root); const drawn = mirror(root, { hud: true });
   const $ = (s) => root.querySelector(s);
   const el = { abs: $('.mvq-abs'), mk: $('.mvq-mapk'), hint: $('.mvq-hint'), hic: $('.mvq-hint .ic'), htx: $('.mvq-hint .tx'), hpr: $('.mvq-hint .pr'), hprb: $('.mvq-hint .pr b'), flash: $('.mvq-flash'), ban: $('.mvq-banner'), area: $('.mvq-area'), mini: $('.mvq-mini') };
   const mapOn = Q.cfg.map !== false; const rpgOwnsKey = () => !!ctx.kits?.rpg && !(getBindings()?.codesFor?.('map', 'foot') || []).length;
@@ -40,7 +41,7 @@ export function createQuestHud(ctx, Q) {
     el.abs.innerHTML = owned.map((id) => { const d = ABILITIES[id]; return `<span class="mvq-ab${Q._newAb === id ? ' new' : ''}" title="${esc(d.label)}" style="background:${hexCss(d.color)}">${questIconSVG(d.icon, 16, '#fff')}</span>`; }).join('')
       + (energyNeeded ? `<span class="mvq-en">${Array.from({ length: Q.energy.max }, () => '<i><b></b></i>').join('')}</span>` : '');
     el.abs.style.display = owned.length ? '' : 'none';
-    el.mk.innerHTML = mapOn && !rpgOwnsKey() ? `${mapKeyHTML()} Map ${Q.pct()}%` : `${questIconSVG('map', 14, '#f3c86b')} ${Q.pct()}%`;
+    el.mk.innerHTML = mapOn && !rpgOwnsKey() ? `${mapKeyHTML()}${questIconSVG('map', 16, '#a8702a')} ${Q.pct()}%` : `${questIconSVG('map', 16, '#a8702a')} ${Q.pct()}%`;
     Q._newAb = null;
   }
   function energyFrame() {
@@ -93,10 +94,10 @@ export function createQuestHud(ctx, Q) {
       // minimap (10 fps)
       mapT -= dt; if (mapT <= 0 && el.mini) {
         mapT = 0.1; const show = Q.rooms.length > 1 && Q.rooms.some((r) => !r.auto) && !anyOpen(); el.mini.style.display = show ? '' : 'none';
-        const p = Q.player; if (show && p) { const g = el.mini.getContext('2d'); if (g) drawQuestMap(g, Q, { cx: p.pos.x, cz: p.pos.z, scale: 1.6, w: el.mini.width, h: el.mini.height }, { mini: true, t }); }
+        const p = Q.player; if (show && p) { const g = el.mini.getContext('2d'); if (g) drawQuestMap(g, Q, { cx: p.pos.x, cz: p.pos.z, scale: 1.6, w: el.mini.width, h: el.mini.height }, { mini: true, t }); drawn.dirty(); }
       }
     },
-    dispose() { removeEventListener('keydown', onKey); root.remove(); },
+    dispose() { removeEventListener('keydown', onKey); drawn.stop(); root.remove(); },
   };
   return api;
 }

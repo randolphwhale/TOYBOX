@@ -15,13 +15,13 @@ const cups = [
   ['Crown', 'Big Stomp Boulevard: Rush Hour Rampage', 'Cogwork Carnival: Calliope Loop', 'Cloudcastle Cadets: Jetstream Jubilee', 'Bell Tower Switchbacks'],
 ];
 const circuits = {
-  'Copper Kettle': ['sunset', [[0,0,0],[0,0,42],[20,1,62],[52,3,60],[72,4,36],[56,2,16],[30,1,12],[30,0,-12],[60,0,-28],[50,0,-56],[12,0,-48]]],
-  'Northlight Bend': ['night', [[0,0,0],[0,0,40],[-20,3,70],[-56,6,72],[-92,3,38],[-84,0,6],[-58,0,14],[-44,2,38],[-22,3,30],[-34,5,-14],[-60,5,-38],[-38,1,-68],[0,0,-42]]],
-  'Bell Tower Switchbacks': ['day', [[0,0,0],[0,0,50],[28,3,80],[66,7,68],[82,10,40],[62,8,20],[40,5,38],[22,4,18],[48,2,-8],[86,2,-4],[104,6,-38],[78,8,-64],[52,4,-42],[34,1,-64],[4,0,-50]]],
+  'Copper Kettle': ['sunset', [[0,0.3,0],[0,0.9,42],[20,1.35,62],[52,3,60],[72,4,36],[56,2,16],[30,1.45,12],[30,1.1,-12],[60,1.1,-28],[50,1.1,-56],[12,1.1,-48]]],
+  'Northlight Bend': ['night', [[0,0.35,0],[0,0.9,40],[-20,3,70],[-56,6,72],[-92,3,38],[-84,1.35,6],[-58,1.1,14],[-44,2,38],[-22,3,30],[-34,5,-14],[-60,5,-38],[-38,1.5,-68],[0,1.1,-42]]],
+  'Bell Tower Switchbacks': ['day', [[0,0.3,0],[0,0.95,50],[28,3,80],[66,7,68],[82,10,40],[62,8,20],[40,5,38],[22,4,18],[48,2,-8],[86,2,-4],[104,6,-38],[78,8,-64],[52,4,-42],[34,1.45,-64],[4,1.15,-50]]],
 };
 function ribbon(name, sky, pts) {
   const b = new LevelBuilder(name, {sky});
-  b.start([-4,1.2,-10]);
+  b.start([-4,1.6,-10]);
   b.add('ground_slab',[0,0,0],{scale:[24,1,22]});
   b.add('terrain_ribbon',[0,1,0],{props:{name,profile:'track',preset:'custom',pts,closed:true,width:14,thick:.6,autoBank:24,supports:'fill',smooth:true}});
   b.add('kart_gp_gate',[0,1.05,0],{props:{trackName:name}});

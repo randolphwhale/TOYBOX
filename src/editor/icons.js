@@ -5,6 +5,7 @@ const P = {
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   select: '<path d="M5 3.5 18.5 10l-6 1.8-2.3 6.2z" fill="currentColor" fill-opacity=".18" stroke-linejoin="round"/><path d="m12.6 12 5.4 5.4"/>',
+  inside: '<path d="M4 11.5h4.5L10 14h4l1.5-2.5H20V20H4z" stroke-linejoin="round"/><path d="M12 10.5V3M8.5 6.2 12 2.8l3.5 3.4"/>',
   place: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" stroke-linejoin="round"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
   erase: '<path d="m7 21-3.6-3.6a2 2 0 0 1 0-2.8L13.8 4.2a2 2 0 0 1 2.8 0l4.2 4.2a2 2 0 0 1 0 2.8L11 21z" stroke-linejoin="round"/><path d="M7 21h13M9 10.5l6.5 6.5"/>',
   paint: '<rect x="3" y="3" width="15" height="6" rx="2"/><path d="M18 6h2.5v5H11v3"/><rect x="9" y="14" width="4" height="7" rx="1.5"/>',

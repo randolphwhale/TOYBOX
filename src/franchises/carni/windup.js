@@ -5,6 +5,8 @@
 // needs a short rest. Optional level-wide wind allowance (Key Keeper's Booth) makes winds a limited resource.
 //   const w = new Winder(ent, { per: 8, key, pips, belt: 'B', onBurst, onWind, label });  w.step(dt) each frame;
 //   w.rate (0 / 1 / 2), w.running, w.over, w.wind(src, free), w.tryHit(hit), w.dispose()
+import { HudLayout } from '../../ui/hud/layout.js';
+import { small } from '../../ui/handheld/small.js';
 import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { npcHub } from '../../systems/npc.js';
@@ -36,17 +38,15 @@ function updatePill(ctx, pulse) {
   try {
     if (typeof document === 'undefined') return;
     if (!s.pill) {
-      const root = document.getElementById('ui'); if (!root) return;
-      const el = document.createElement('div'); el.className = 'carni-wind-pill';
-      el.style.cssText = 'position:absolute;top:calc(var(--hz-tc-end, 56px) + 8px);left:50%;translate:-50% 0;padding:6px 14px 6px 10px;border-radius:18px;background:#173a44;color:#fff6e6;font:700 15px/1.2 system-ui,sans-serif;border:3px solid #c9963a;box-shadow:0 3px 0 #8a6424;pointer-events:none;transition:transform .15s;z-index:5';
-      root.appendChild(el); s.pill = el;
+      s.sm = small('winds', `.sm-winds div{position:absolute;left:50%;top:var(--hz-winds,56px);transform:translateX(-50%);display:flex;gap:5u;padding:4u 11u 8u;--hh:card #fffaf0 paper 8} .sm-winds b{font-weight:800} .sm-winds .no b{color:#c4283f}`, '<div>Winds <b></b></div>', { z: 5 }); s.pill = s.sm?.root; if (!s.pill) return;
+      try { HudLayout.register('tc', 'winds', '.sm-winds div'); } catch (e) {}
     }
     const n = Math.max(0, s.left);
-    s.pill.innerHTML = `<span style="color:#ffd23a;margin-right:6px">&#10022;</span>Winds left: <b style="color:${n ? '#ffd23a' : '#ff6a6a'}">${n}</b>`;
-    if (pulse) { s.pill.style.transform = 'scale(1.18)'; setTimeout(() => { if (s.pill) s.pill.style.transform = ''; }, 150); }
+    const row = s.pill.querySelector('div'); row.classList.toggle('no', !n); row.querySelector('b').textContent = n;
+    if (pulse) { row.style.marginTop = '-6px'; setTimeout(() => { row.style.marginTop = ''; }, 150); }
   } catch (e) {}
 }
-export function removePill(ctx) { const s = ctx?._carniWind; if (!s) return; try { s.pill?.remove(); } catch (e) {} s.pill = null; s.limit = null; s.left = Infinity; }
+export function removePill(ctx) { const s = ctx?._carniWind; if (!s) return; try { if (s.pill) s.sm.stop(); } catch (e) {} s.pill = null; s.limit = null; s.left = Infinity; }
 
 // ---------------------------------------------------------------- Winder
 export class Winder {
@@ -129,7 +129,7 @@ export class Winder {
         const h = npcHub(ctx); if (h !== this._hub) { this._hub?.remove?.(this.proxy); h.add(this.proxy); this._hub = h; }
         this.keyPos(this.proxy.pos); this.proxy.pos.y -= 0.4; h.tick(dt);
         const near = h.near === this.proxy && !h.panel;
-        this.proxy.bubble = near ? (this.sprung > 0 ? 'Sprung! (resting)' : `[E] ${this.label} ${this.lit}/3${this.lit >= 2 && !this.over ? ' - next one OVERWINDS' : ''}`) : '';
+        this.proxy.prompt = this.sprung > 0 ? '' : 'Wind'; // the lamps on the key show how far it is wound
         if (near && ctx.input?.action?.held) { this.holdT -= dt; if (this.holdT <= 0) { this.holdT = 0.6; this.wind('hand'); } } else this.holdT = 0.55;
         // bare-handed bonk: attack pressed right next to the key
         const pl = ctx.player;

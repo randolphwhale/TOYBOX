@@ -9,7 +9,7 @@
 //   keep(part): the legacy piece anyway      drop: props the remake does not have
 //   word: the id is an ordinary word too, so only rules that bring in a piece are changed, not every text that says it
 //   gear: the weapon's own id, as starting gear, chests and rules name it: { from, to }
-export const PIECES_VERSION = 4;
+export const PIECES_VERSION = 8;
 const oldKind = (p) => ['pine', 'palm'].includes(p.props?.variant);
 const sized = (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {}));
 export const SPLITS = [
@@ -21,6 +21,11 @@ export const SPLITS = [
   { v: 2, from: 'gear_base_wooden_sword', to: 'gear_wooden_sword', look: ['blade', 'handle'], gear: { from: 'base_wooden_sword', to: 'wooden_sword' } },
   { v: 3, from: 'gravity_planet', to: 'gravity_planetoid', look: ['grass'], drop: ['spots', 'spotSize', 'style'] },
   { v: 4, from: 'ground_slab', to: 'terrain_block', look: ['grass', 'earth'], sure: (p) => ['sides', 'grass', 'join'].some((k) => own(p, k)) },
+  { v: 5, from: 'sneak_bush_hideout', to: 'bush_hideout', look: ['leaves'] },
+  { v: 6, from: 'brick', to: 'brick_block', word: true },
+  { v: 7, from: 'home_noticeboard', to: 'village_noticeboard', look: ['roof', 'timber', 'board'] },
+  { v: 8, from: 'pu_boots', to: 'pu_zoom_boots', look: ['boot', 'trim', 'sole'] },
+  { v: 8, from: 'pu_cape', to: 'pu_gilded_cape', look: ['cloth', 'gold', 'clasp'] },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;
@@ -34,6 +39,9 @@ export function sortPart(p) { const s = BY_OLD.get(p?.type); if (remade(p, s)) c
 // for ready-made scenes the successor's palette and lessons offer (templates, blueprint stamps): their old ids are the remade pieces
 export function newestPart(p) { const s = BY_OLD.get(p?.type); if (s && !s.keep?.(p)) change(p, s); return p; }
 export const newestId = (id) => BY_OLD.get(id)?.to || id;
+// pieces a part of the game brings in by itself (a box's own prizes, a recipe): a level made in legacy gets the legacy ones
+export const madeInLegacy = (level) => level?.settings?.pieces?.from === 'legacy';
+export const idFor = (id, level) => (madeInLegacy(level) ? id : newestId(id));
 
 // Was this level, from before the stamp, made in the successor? A level begun there has its skybox. Without one, it has a sign of the
 // successor's editor, and no piece from the legacy library. isLegacy(id): is this piece only in the legacy library?

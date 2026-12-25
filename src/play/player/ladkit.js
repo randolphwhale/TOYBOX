@@ -4,8 +4,10 @@
 // skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Lad <= ~1,500
 // tris for the body shapes). Raise DETAIL to regenerate rounder models without re-authoring (reversibility, ROADMAP 0.3).
 import { hairParts } from './ladHair.js';
+import { lassHair, skirt, figure, Fall, LassCloth, lapCloth, SLIM, CUT, UNDER, TAILS } from './lass.js';
 import * as THREE from 'three';
 import { Limb } from './ladrig.js';
+import { briefs } from '../../successor/models/wardrobe/parts.js';
 
 // his own colours, by material: PlayerModel's look layers change them, the piece in the editor (ladStand.js) starts from them
 export const LAD_COLORS = {
@@ -88,25 +90,29 @@ function headGeo(o) {
   return g;
 }
 
-// ---- the original's face, painted (transparent around the features): 0 open, 1 blink, 2 open mouth
+// ---- the original's face, painted (transparent around the features): 0 as ever, 1 blink, 2 open mouth. The idles mix others, painted
+// when first needed (LadAnim sets pm.mien): eyes open, shut, wink (her left one) or weary; mouth flat, open or smile
 function faceTextures(size = 256) {
   if (typeof document === 'undefined') return null;
-  const make = (mode) => {
+  const make = (eyes, mouth) => {
     const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
     g.translate(size / 2, size / 2); g.scale(size / 2.4, -size / 2.4); g.lineCap = g.lineJoin = 'round';
     const oval = (x, y, rx, ry, fill) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = fill; g.fill(); };
     for (const s of [-1, 1]) {
       oval(s * 0.62, -0.27, 0.165, 0.12, 'rgba(255,154,138,0.85)');
       g.save(); g.translate(s * 0.335, 0.08);
-      if (mode === 1) { g.beginPath(); g.moveTo(-0.15, -0.02); g.quadraticCurveTo(0, -0.14, 0.15, -0.02); g.strokeStyle = '#15152a'; g.lineWidth = 0.055; g.stroke(); }
+      if (eyes === 'wink' && s === 1) { g.beginPath(); g.moveTo(-0.16, -0.05); g.quadraticCurveTo(0, 0.13, 0.16, -0.05); g.strokeStyle = '#15152a'; g.lineWidth = 0.06; g.stroke(); }
+      else if (eyes === 'shut') { g.beginPath(); g.moveTo(-0.15, -0.02); g.quadraticCurveTo(0, -0.14, 0.15, -0.02); g.strokeStyle = '#15152a'; g.lineWidth = 0.055; g.stroke(); }
       else { oval(0, 0, 0.205, 0.295, '#ffffff'); oval(-s * 0.012, -0.012, 0.13, 0.19, '#15152a'); oval(-s * 0.012 + 0.036, 0.065, 0.05, 0.06, '#ffffff'); }
+      if (eyes === 'weary') { g.save(); g.beginPath(); g.ellipse(0, 0, 0.215, 0.305, 0, 0, TAU); g.clip(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(-0.3, 0.4); g.lineTo(0.3, 0.4); g.lineTo(0.3, 0.13 - s * 0.11); g.lineTo(-0.3, 0.13 + s * 0.11); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); g.moveTo(-0.3, 0.13 + s * 0.11); g.lineTo(0.3, 0.13 - s * 0.11); g.strokeStyle = '#15152a'; g.lineWidth = 0.045; g.stroke(); g.restore(); }
       g.restore();
     }
-    if (mode === 2) { oval(0, -0.54, 0.16, 0.14, '#15152a'); g.save(); g.beginPath(); g.ellipse(0, -0.54, 0.16, 0.14, 0, 0, TAU); g.clip(); oval(0, -0.66, 0.12, 0.08, '#ff7a72'); g.restore(); }
+    if (mouth === 'smile') { g.save(); g.beginPath(); g.moveTo(-0.17, -0.45); g.quadraticCurveTo(0, -0.49, 0.17, -0.45); g.bezierCurveTo(0.15, -0.68, -0.15, -0.68, -0.17, -0.45); g.fillStyle = '#15152a'; g.fill(); g.clip(); oval(0, -0.65, 0.11, 0.07, '#ff7a72'); g.restore(); }
+    else if (mouth === 'open') { oval(0, -0.54, 0.16, 0.14, '#15152a'); g.save(); g.beginPath(); g.ellipse(0, -0.54, 0.16, 0.14, 0, 0, TAU); g.clip(); oval(0, -0.66, 0.12, 0.08, '#ff7a72'); g.restore(); }
     else oval(0, -0.485, 0.155, 0.052, '#15152a');
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.NearestFilter; return t; // like the style test: no mipmap averaging, so pupils stay crisp at low resolution
   };
-  return [make(0), make(1), make(2)];
+  const all = [make('open', 'flat'), make('shut', 'flat'), make('open', 'open')], more = {}; all.mix = (eyes, mouth) => (more[eyes + mouth] ||= all[all.push(make(eyes, mouth)) - 1]); return all;
 }
 
 // Build the successor Lad into a PlayerModel (`pm`): fills the same fields as the classic _build (legs, boots, torso, arms,
@@ -117,35 +123,43 @@ export function buildSuccessorLad(pm, M) {
   const D = { hip: 0.345, neck: 0.755, shX: 0.205, shY: 0.655, a1: 0.11, a2: 0.1, hipX: 0.128, ankle: 0.115, head: 0.35 }, B = 0.86;
   const inner = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(S); parent.add(g); return g; };
   const add = (geo, mat, parent, o = {}) => { const m = pm._mesh(geo, mat, parent); if (o.p) m.position.copy(o.p); if (o.r) m.rotation.set(...o.r); if (o.s) m.scale.set(...o.s); return m; };
-  const body = pm.bodyG, W = pm.wearParts = { hat: [], neck: [], top: [], hands: [], bottom: [], shoes: [] }; // his own clothes by slot, so that others can take their place (ladwear.js)
+  const lass = pm.who === 'lass', slim = lass ? SLIM : { arm: 1, hand: 1, foot: 1 }; // Lass shares his skeleton, head, arms and boots (see lass.js)
+  if (lass) pm.cloth = new LassCloth(pm, S);
+  const body = pm.bodyG, W = pm.wearParts = { hat: [], neck: [], top: [], hands: [], bottom: [], shoes: [], under: [] }; // his own clothes by slot, so that others can take their place (ladwear.js)
   const own = (slot, m) => { W[slot].push(m); return m; };
   // legs and boots (rigid segments on the classic hip pivots)
   // (each trouser leg and sleeve is a tube in its joint's own space that ladrig.js bends; the boot or mitten rides on its end)
-  const soft = (geo, mat, parent, end, len, sign) => { geo.scale(S, S, S); return new Limb(add(geo, mat, parent), end, len, sign); };
+  const soft = (geo, mat, parent, end, len, sign, k = 1) => { geo.scale(S * k, S, S * k); return new Limb(add(geo, mat, parent), end, len, sign); };
   pm.legs = []; pm.boots = []; pm.limbs = { leg: [], arm: [] };
   const legL = D.hip - D.ankle, lr = 0.092, a = D.ankle, w = 0.135;
   for (const s of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(s * D.hipX * S, D.hip * S, 0); body.add(hip);
-    const trouser = loft([[-legL - 0.02, lr * 0.9, lr * 0.9], [-legL * 0.7, lr * 1.02, lr * 1.04], [-legL * 0.35, lr * 1.02, lr * 1.05], [0.03, lr, lr]], { seg: n(8), rings: n(6) });
+    const trouser = loft([[-legL - 0.02, lr * (lass ? 0.7 : 0.9), lr * (lass ? 0.7 : 0.9)], [-legL * 0.7, lr * (lass ? 0.78 : 1.02), lr * (lass ? 0.78 : 1.04)], [-legL * 0.35, lr * (lass ? 0.7 : 1.02), lr * (lass ? 0.7 : 1.05)], [0.03, lr * (lass ? 0.3 : 1), lr * (lass ? 0.3 : 1)]], { seg: n(8), rings: n(6) });
     const boot = new THREE.Group(); boot.position.set(0, -(D.hip - D.ankle) * S, 0); hip.add(boot);
-    const bi = inner(boot);
+    const bi = inner(boot); bi.scale.set(S * slim.foot, S, S * slim.foot);
     add(loft([[-a * 0.8, w * 0.95, w * 1.3, 0.052], [-a * 0.5, w * 1.04, w * 1.42, 0.056], [-a * 0.05, w * 1.0, w * 1.3, 0.05], [a * 0.3, w * 0.86, w * 1.0, 0.026], [a * 0.58, w * 0.74, w * 0.78, 0.004], [a * 0.72, w * 0.7, w * 0.72, 0]], { seg: n(10), rings: n(5) }), M.boot, bi);
     add(loft([[-a, w * 0.98, w * 1.36, 0.054], [-a * 0.94, w * 1.05, w * 1.45, 0.056], [-a * 0.72, w * 1.05, w * 1.45, 0.056], [-a * 0.66, w * 0.98, w * 1.36, 0.054]], { seg: n(10), rings: 3 }), M.sole, bi);
-    const leg = soft(trouser, M.shorts, hip, boot, legL * S, -1); own('bottom', leg.mesh); own('shoes', bi); pm.limbs.leg.push(leg);
+    const leg = soft(trouser, lass ? M.skin : M.shorts, hip, boot, legL * S, -1); own(lass ? 'under' : 'bottom', leg.mesh);
+    if (lass) { const lap = lapCloth(legL); lap.scale(S, S, S); const lm = add(lap, M.shorts, hip); lm.visible = false; leg.wear(lm); (pm.lap ||= []).push(lm); } // the skirt over a folded leg (LassCloth)
+    own('shoes', bi); pm.limbs.leg.push(leg);
     pm.legs.push(hip); pm.boots.push(boot);
   }
   // torso: one round bean over the shorts
   const torso = (pm.torso = new THREE.Group()); torso.position.y = D.hip * S; body.add(torso);
   const ti = inner(torso);
   const sc = (l, k) => l.map((r) => [r[0] * k, r[1] * B, r[2] * B]);
-  own('top', add(loft(sc([[-0.012, 0.268, 0.25], [-0.004, 0.298, 0.278], [0.03, 0.307, 0.286], [0.1, 0.297, 0.275], [0.2, 0.262, 0.24], [0.31, 0.206, 0.19], [0.39, 0.135, 0.13], [0.43, 0.08, 0.08]], (D.neck - D.hip) / 0.46), { seg: n(12), rings: n(7) }), M.shirt, ti, { p: V3(0, 0.02, 0) }));
-  own('bottom', add(loft(sc([[-0.165, 0.08, 0.08], [-0.15, 0.17, 0.16], [-0.09, 0.268, 0.25], [-0.02, 0.294, 0.274], [0.03, 0.275, 0.255]], 0.8), { seg: n(12), rings: n(4) }), M.shorts, ti));
-  own('top', add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, 0.248 * B), s: [1, 1, 0.45], r: [-0.25, 0, 0] }));
+  const fit = (g, y0 = 0) => (lass ? figure(g, y0) : g);
+  own('top', add(fit(loft(sc([[-0.012, 0.268, 0.25], [-0.004, 0.298, 0.278], [0.03, 0.307, 0.286], [0.1, 0.297, 0.275], [0.2, 0.262, 0.24], [0.31, 0.206, 0.19], [0.39, 0.135, 0.13], [0.43, 0.08, 0.08]], (D.neck - D.hip) / 0.46), { seg: n(lass ? 16 : 12), rings: n(lass ? 10 : 7) }), 0.02), M.shirt, ti, { p: V3(0, 0.02, 0) }));
+  const hips = sc([[-0.165, 0.08, 0.08], [-0.15, 0.17, 0.16], [-0.09, 0.268, 0.25], [-0.02, 0.294, 0.274], [0.03, 0.275, 0.255]], 0.8);
+  const seat = own(lass ? 'under' : 'bottom', add(loft(hips, { seg: n(lass ? 16 : 12), rings: n(lass ? 6 : 4) }), lass ? M.skin : M.shorts, ti)); // his shorts; her hips, with black briefs over them (BASE in wardrobe/parts.js)
+  if (lass) { seat.geometry.scale(0.71, 0.72, 0.55); own('under', add(briefs(hips, { seg: n(26), rings: n(7), off: 1.08, top: 0.72 }), M.under ||= pm._mat(UNDER), ti)).geometry.scale(0.71, 0.72, 0.55); } // clear of the skirt over it, and above its hem
+  if (lass) pm.cloth.hang(pm.skirt = own('bottom', add(skirt(n(16)), M.shorts, ti)));
+  own('top', add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, lass ? 0.216 - CUT.front : 0.248 * B), s: [1, 1, 0.45], r: [lass ? 0.15 : -0.25, 0, 0] }));
   // scarf: a ring and two tails (the tails hang from one group the animation swings)
   const ny = D.neck - D.hip - 0.015;
   pm.scarfRing = add(ring(ny, 0.165 * B, 0.158 * B, 0.074, 0.066, { rings: n(14), seg: n(7) }), M.scarf, ti);
   own('neck', pm.scarfRing); pm.scarfTail = new THREE.Group(); own('neck', pm.scarfTail); pm.scarfTail.position.set(0.03 * S, ny * S, -0.225 * B * S); torso.add(pm.scarfTail);
-  const tl = inner(pm.scarfTail);
+  const tl = inner(pm.scarfTail); if (lass) tl.scale.y *= TAILS;
   for (const [x, len] of [[0.03, 0.34], [-0.05, 0.26]]) {
     add(loft([[-len, 0.07, 0.016, 0, 3.4], [-len * 0.6, 0.068, 0.02, 0, 3.2], [-len * 0.2, 0.056, 0.026, 0, 2.6], [0.01, 0.04, 0.03]], { seg: n(8), rings: n(4) }), M.scarf, tl, { p: V3(x, 0, 0), r: [0.12, 0, x * 2] });
     add(loft([[-len - 0.004, 0.072, 0.018, 0, 3.4], [-len * 0.84, 0.071, 0.019, 0, 3.4]], { seg: n(8), rings: 1 }), M.badge, tl, { p: V3(x, len * 0.06, 0), r: [0.12, 0, x * 2] });
@@ -157,11 +171,11 @@ export function buildSuccessorLad(pm, M) {
     const sh = new THREE.Group(); sh.position.set(s * D.shX * S, (D.shY - D.hip) * S, 0); torso.add(sh);
     const sleeve = loft([[-L, 0.062, 0.064], [-L * 0.6, 0.07, 0.073], [-L * 0.25, 0.079, 0.083], [0.02, 0.08, 0.084], [0.07, 0.045, 0.05], [0.082, 0.01, 0.01]], { seg: n(8), rings: n(9) });
     const mit = new THREE.Group(); mit.position.set(0, -L * S, 0); sh.add(mit);
-    const mi = inner(mit);
+    const mi = inner(mit); mi.scale.setScalar(S * slim.hand);
     add(new THREE.SphereGeometry(r, n(9), n(7)), M.mitten, mi, { p: V3(0, -r * 0.92, 0), s: [0.9, 1.08, 1] });
     add(new THREE.SphereGeometry(r * 0.42, n(6), n(5)), M.mitten, mi, { p: V3(-s * r * 0.35, -r * 0.6, r * 0.92), s: [0.9, 1.25, 1], r: [-0.5, 0, 0] });
     add(ring(-0.005, 0.058, 0.06, 0.026, 0.026, { rings: n(9), seg: n(5) }), M.mitten, mi);
-    const limb = soft(sleeve, M.shirt, sh, mit, L * S, 1); own('top', limb.mesh); own('hands', mi); pm.limbs.arm.push(limb); pm.sleeves.push(limb.mesh);
+    const limb = soft(sleeve, M.shirt, sh, mit, L * S, 1, slim.arm); own('top', limb.mesh); own('hands', mi); pm.limbs.arm.push(limb); pm.sleeves.push(limb.mesh);
     pm.arms.push(sh); pm.mittens.push(mit);
   }
   // head (neck pivot) with the painted face on a shell
@@ -179,9 +193,10 @@ export function buildSuccessorLad(pm, M) {
     pm._faceMat = fm; pm._faces = faces;
   }
   add(new THREE.SphereGeometry(nr, n(8), n(6)), M.cheek, H, { p: V3(0, -0.055 * k0, hr[2] * 0.985 + nr * 0.3), s: [1.12, 0.95, 0.9] });
-  for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.075 * k0, n(7), n(6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8] });
+  if (!lass) for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.075 * k0, n(7), n(6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8] });
+  // (Lass's ears are under her hair)
   // hair: a whole head of it (ladHair.js). PlayerModel._applyLook shows the parts that suit what he wears on his head
-  pm.hair = {}; for (const { part, geo } of hairParts((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); } // he starts in his bobble hat
+  pm.hair = {}; for (const { part, geo } of lass ? lassHair() : hairParts((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); if (lass) pm.cloth.falls.push(new Fall(m)); } // he starts in his bobble hat
   // beanie: tall dome tipping back, fat rolled cuff, white stripe, bobble on its own pivot
   const hat = (pm.hat = new THREE.Group()); own('hat', hat); hat.position.set(0, (D.head + 0.165 * k0) * S, -0.015 * S); hat.rotation.x = -0.17; head.add(hat);
   const hi = inner(hat);
@@ -197,6 +212,7 @@ export function buildSuccessorLad(pm, M) {
 // called each frame after the classic eye / mouth animation: pick the painted face that matches it
 export function updateSuccessorFace(pm) {
   const f = pm._faces; if (!f || !pm._faceMat) return;
-  const t = pm.eyes.scale.y < 0.5 ? f[1] : pm.mouth.scale.y > 0.75 ? f[2] : f[0];
+  const shut = pm.eyes.scale.y < 0.5, wide = pm.mouth.scale.y > 0.75, mien = pm.mien;
+  const t = mien ? f.mix(mien === 'wink' ? 'wink' : shut ? 'shut' : mien === 'tired' ? 'weary' : 'open', mien !== 'tired' ? 'smile' : wide ? 'open' : 'flat') : shut ? f[1] : wide ? f[2] : f[0];
   if (pm._faceMat.map !== t) { pm._faceMat.map = t; }
 }

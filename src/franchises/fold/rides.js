@@ -120,7 +120,7 @@ function withEntity(def, Cls) { if (!def) return null; const rec = getVehicle(de
 export const corrugator = withEntity(defineVehicle({ id: 'fold_vh_corrugator', label: 'Corrugator', class: 'kart', franchise: 'fold', stats: { top: 19, acc: 3.8, turn: 2.1, mass: 2, hull: 3 }, traits: [], tier: 1,
   description: 'Corrugated-card drift kart: the lightest kart on the grid, top acceleration, easily shoved. Aim folds it flat for 1 s: item hits pass through and it slips under Scissor Gates. Press Interact next to it to get in',
   tags: ['fold', 'paper', 'kart', 'cardboard', 'signature'], buildMesh: (kit) => corrugatorMesh(kit) }), CorrugatorEntity);
-export const dartGlider = withEntity(defineVehicle({ id: 'fold_vh_dart_glider', label: 'Dart Glider', class: 'glider', franchise: 'fold', stats: { top: 22, acc: 2, turn: 1.7, mass: 1, hull: 1, ratio: 4.5, stall: 7 }, traits: ['paper'], tier: 1,
+export const dartGlider = withEntity(defineVehicle({ id: 'fold_vh_dart_glider', riderPose: 'stand', label: 'Dart Glider', class: 'glider', franchise: 'fold', stats: { top: 22, acc: 2, turn: 1.7, mass: 1, hull: 1, ratio: 4.5, stall: 7 }, traits: ['paper'], tier: 1,
   description: 'A paper plane big enough to ride. No engine: dive for speed, find fans and updrafts to climb. Aim refolds it in flight between Dart (fast, sinks) and Wide Wing (slow, floats). Any hit folds it up. Press Interact next to it to get on',
   tags: ['fold', 'paper', 'plane', 'glider', 'signature'], buildMesh: (kit) => dartMesh(kit) }), DartGliderEntity);
 export const inkRoller = withEntity(defineVehicle({ id: 'fold_vh_ink_roller', label: 'Ink Roller', class: 'hover', franchise: 'fold', stats: { top: 15, acc: 2.6, turn: 2.0, mass: 3, hull: 4 }, traits: [], tier: 2,

@@ -1,7 +1,7 @@
 import {targetOptions} from '../systems/hub.js';
 import {MoonPath} from '../play/surfaceMoon.js';
 import shotIds from './orbitShots.json' with {type:'json'};
-import {orbitSettings} from './orbitSettings.js';
+import {orbitSettings,uncoupledSetting} from './orbitSettings.js';
 import * as T from 'three';
 import {terrainBall} from '../gfx/terrainBall.js';
 import {GRASS_DESIGN} from '../gfx/terrainBlock.js';
@@ -62,13 +62,14 @@ function robot(k){
  place(g,k.cone(.29,.42,0xe4ecff,8),0,1.43,0);
  return g;
 }
-class GravityPart extends Entity{
+export class GravityPart extends Entity{
  constructor(part,ctx){
   super(part,ctx);
   this.noBatch=true;this.alwaysActive=true;
   this.needle=this.object3D.getObjectByName('needle');
   this.halo=this.object3D.getObjectByName('halo');
   this.hp=part.props?.hits||1;
+  this.movesAir=part.type==='gravity_shape'||!!part.props?.coreOnly; // a pull with nothing solid, see World._syncColliders
  }
 }
 const def=(id,label,description,size,scaleMode,props,buildMesh,colliders,category='contraptions')=>({
@@ -126,7 +127,7 @@ const gravityDefs=[
  {hits:num('Core hits',1,1,8),damage:num('Armour damage',1,0,5),range:num('Patrol distance',0,0,20,.5),period:num('Patrol seconds',5,1,30,.5),output:channel('On defeat')},(p,k)=>robot(k),()=>[],'enemies'),
  // legacy: the Build 42 planet. The remade one is gravity_planetoid (systems/pieceEra.js)
  def('gravity_planet','Pocket Planet','Walk all the way around a little round world. Place Lad just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
- {...orbitSettings,spots:num('Surface spots',44,0,80),spotSize:num('Spot size ×',1,.35,1.2,.05),coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,priority:control.priority,enable:channel('Only active while ON'),style:sel('Landscape','orchard',['orchard','moon','candy'])},(p,k)=>{
+ {...orbitSettings,spots:num('Surface spots',44,0,80),spotSize:num('Spot size ×',1,.35,1.2,.05),coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,priority:control.priority,enable:channel('Only active while ON'),gravityUncoupled:uncoupledSetting,style:sel('Landscape','orchard',['orchard','moon','candy'])},(p,k)=>{
   if(p.props?.coreOnly){
    const g=k.group(),wire=new T.Mesh(new T.SphereGeometry(8,16,12),new T.MeshBasicMaterial({color:mint,wireframe:true,transparent:true,opacity:.28}));
    place(g,wire,0,8,0);place(g,k.cyl(.45,.45,.8,gold,12),0,7.6,0);
@@ -159,7 +160,7 @@ const gravityDefs=[
   return g;
  },p=>p.props?.coreOnly?[]:[sphere(8)],'land'),
  def('gravity_planetoid','Planetoid','Walk all the way around a little round world of grassy ground. Place Lad just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
- {...orbitSettings,coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,priority:control.priority,enable:channel('Only active while ON')},(p,k)=>{
+ {...orbitSettings,coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,priority:control.priority,enable:channel('Only active while ON'),gravityUncoupled:uncoupledSetting},(p,k)=>{
   if(p.props?.coreOnly){
    const g=k.group(),wire=new T.Mesh(new T.SphereGeometry(8,16,12),new T.MeshBasicMaterial({color:mint,wireframe:true,transparent:true,opacity:.28}));
    place(g,wire,0,8,0);place(g,k.cyl(.45,.45,.8,gold,12),0,7.6,0);
@@ -171,6 +172,10 @@ const gravityDefs=[
  },p=>p.props?.coreOnly?[]:[sphere(8)],'land')
 ];
 
+for(const id of ['gravity_planet','gravity_planetoid']){ // An uncoupled Planetoid has no pull left to set
+ const q=gravityDefs.find(d=>d.id===id).props;
+ for(const k of [...Object.keys(orbitSettings),'reach','strength','enemies','priority','enable','coreOnly'])q[k]={...q[k],showIf:p=>!p.props?.gravityUncoupled};
+}
 Object.assign(gravityDefs.find(d=>d.id==='gravity_planetoid'),{palette:[{key:'grass',label:'Grass',design:()=>GRASS_DESIGN}],tags:['gravity','orbit','magnet','gravity lab','planet','moon','world','pocket planet','terrain','grass']});
 gravityDefs.find(d=>d.id==='gravity_ribbon').sizeFor=p=>p.props?.path==='eight'?[28*(p.props.lengthFactor||1)+4,12,22]:[18*(p.props?.lengthFactor||1)+4,4,22];
 for(const k of ['orbitTime','altitude','speed','lift','lock'])gravityDefs.find(d=>d.id==='gravity_sling').props[k].showIf=p=>!p.props?.target;
