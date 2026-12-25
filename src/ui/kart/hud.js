@@ -36,6 +36,9 @@ const CSS = `
 .kh-card { min-width: 380u; overflow: auto; } .kh-podium { display: flex; justify-content: center; align-items: flex-end; gap: 3u; margin: 6u auto; } .kh-podium div { width: 100u; font-size: 15u; text-align: center; padding: 6u 3u; color: #5b3a2b; background: none !important; --hh: btn var(--c) 5; } .kh-rr { display: grid; grid-template-columns: 36u 15u 1fr 78u 76u; gap: 7u; align-items: center; padding: 4u 8u 6u; font-size: 16u; text-align: left; --hh: line; } .kh-rr.me { font-weight: 800; --hh: card #ffe8a8 paper 6; } .kh-rr .t, .kh-rr .b, .kh-rr .pts { text-align: right; } .kh-rr .b { font-size: 14u; color: #8f6d5b; } .kh-rr .pts em { font-style: normal; font-size: 13u; color: #2c7a2a; margin-left: 3u; } .kh-rr .dot { width: 15u; height: 15u; background: none !important; --hh: badge var(--c); }
 .kh-code { width: 100%; height: 36u; border: 0; padding: 4u 6u; font-size: 13u; resize: none; margin-top: 5u; } .kh-kh { margin-top: 7u; font-size: 14u; color: #8f6d5b; } .kh-btns + .kh-kh { display: none; }
 `;
+// a kart with the new driving has keys of its own (play/kartInput.js)
+const isNew = (R) => !!R.ctx?.player?.mounted?.kb?.drive;
+const itemKey = (R) => (isNew(R) ? `<kbd class="tb-key">${R.ctx.input?.usingGamepad ? 'X' : 'Shift'}</kbd>` : actionKbd('attack', 'vehicle'));
 let cssDone = false, regDone = false;
 function registerLayout() {
   if (regDone) return; regDone = true;
@@ -116,7 +119,7 @@ export class KartHud {
     } else if (racing && st === 'countdown') hint = `<small>Hold ${actionKbd('up', 'vehicle')} as the “2” shows for a rocket start (too early stalls)</small>`;
     else if (racing && st === 'racing' && R.mission) hint='<small>'+esc(R.mission.label)+'</small>';
     else if (racing && st === 'racing' && R.crown) hint='<small>'+esc(R.crown.owner.isPlayer?'Hold the crown! Dodge the other karts.':'Bump '+R.crown.owner.name+' to steal the crown. Most time wins.')+'</small>';
-    else if (racing && st === 'racing' && R.raceT < 6 && !R.isBattle) hint = `<small>${actionKbd('jump', 'vehicle')} hop + steer to drift (sparks: blue, orange, violet) · ${actionKbd('attack', 'vehicle')} use item · hold ${actionKbd('down', 'vehicle')} + ${actionKbd('attack', 'vehicle')} to throw back</small>`;
+    else if (racing && st === 'racing' && R.raceT < 6 && !R.isBattle) hint = `<small>${actionKbd('jump', 'vehicle')} hop + steer to drift (sparks: ${isNew(R) ? 'red, blue' : 'blue, orange'}, violet) · ${itemKey(R)} use item · hold ${actionKbd('down', 'vehicle')} + ${actionKbd('attack', 'vehicle')} to throw back</small>`;
     else if (racing && st === 'racing' && R.isBattle && R.raceT < 6) hint = `<small>${R.mode === 'balloon' ? 'Pop everyone\'s balloons with items. Last kart with balloons wins.' : 'Grab the most coins. Hits spill half of yours.'} · ${actionKbd('attack', 'vehicle')} use item</small>`;
     if (L.hint !== hint) { L.hint = hint; this.hint.innerHTML = hint; this.hint.style.display = hint ? '' : 'none'; }
     // ---- threat (Tax Collector hovering over you, a Wasp closing in)
@@ -138,7 +141,7 @@ export class KartHud {
       this.slot.parentElement.style.display = show ? '' : 'none';
       this.slot.className = 'kh-slot' + (it ? '' : ' empty') + (pr.roulette ? ' roll' : '') + (!pr.roulette && wasRoll ? ' got' : '');
       if (it) this.slot.style.setProperty('--c', it.color);
-      this.slot.innerHTML = (it ? esc(it.icon) : '?') + (uses > 1 ? `<span class="n">x${uses}</span>` : '') + (it && !pr.roulette ? `<span class="k">${actionKbd('attack', 'vehicle')}</span>` : '') + (pr.item?.id === 'golden_fizz' ? '<span class="tm"><i></i></span>' : '');
+      this.slot.innerHTML = (it ? esc(it.icon) : '?') + (uses > 1 ? `<span class="n">x${uses}</span>` : '') + (it && !pr.roulette ? `<span class="k">${itemKey(R)}</span>` : '') + (pr.item?.id === 'golden_fizz' ? '<span class="tm"><i></i></span>' : '');
       this.slotName.textContent = it && !pr.roulette ? (pr.trail ? it.label + ' (held behind)' : it.label) : pr.roulette ? '...' : '';
     }
     if (pr.item?.id === 'golden_fizz') { const bar = this.slot.querySelector('.tm i'); if (bar) bar.style.width = `${Math.max(0, (pr.fx.golden ?? 7) / 7) * 100}%`; }

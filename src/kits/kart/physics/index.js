@@ -782,7 +782,7 @@ export class KartEntity extends Entity {
     if (on) k.recorder = new Recorder(); else { this.fx?.dispose(); this.fx = null; }
     if (was) { const { speed, coins, home, homeYaw, topMul, frozen } = was; const yaw = was.yaw; was.dispose(); Object.assign(k, { coins, home, homeYaw, topMul, frozen }); k.respawnAt(this.pos.clone(), yaw); k.speed = speed; k.invulnT = 0; }
     k.onTier = (t) => { burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.3), { count: 8, color: (k.drive ? SPARKS : TIER_COLORS)[t] }); if (self.ridden) sfx(ctx, 'ui', { pitch: 1 + t * 0.2, volume: 0.3 }); };
-    k.onMiniTurbo = (t) => { burst(ctx, 'fire', self._behind(1.3), { count: 6 + t * 4 }); sfx(ctx, 'whoosh', { pos: self.pos, pitch: 1 + t * 0.15 }); };
+    k.onMiniTurbo = (t) => { if (!k.drive) burst(ctx, 'fire', self._behind(1.3), { count: 6 + t * 4 }); sfx(ctx, 'whoosh', { pos: self.pos, pitch: 1 + t * 0.15 }); };
     k.onWall = (hard) => { if (hard) burst(ctx, 'star', self.pos.clone().setY(self.pos.y + 0.6), { count: 5 }); else if (Math.random() < 0.3) burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.3), { count: 1, color: 0xffd23f }); };
     k.onTrick = () => { burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.8), { count: 6, color: 0xffffff }); };
     k.onCrane = () => { if (self.ridden) { try { ctx.ui?.toast?.('Crane lift! (-2 coins)', 'info', 1200); } catch (e) { /* */ } } };
