@@ -476,7 +476,7 @@ const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f), made = 
     ...own.props,
     solidity:S('Collision',made?[{value:'automatic',label:'Its own shape'},FALSE_WORDS,{value:'full box',label:'Full box'},{value:'top only',label:'Top only'}]:['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
     variant: { ...S('Colours', opts('0=Classic;1=Alt colour;2=Bright').map((o) => ({ ...o, value: +o.value })), 0, 'Three colourways per piece'), ...(f.id === 'base_lectern' ? { legacy: true } : {}), ...(made ? { hidden: true } : {}) }, // its palette takes over
-    ...(look ? { [look.key]: { ...S(look.label, look.options.map(([value, label]) => ({ value, label })), look.options[0][0]), hidden: true } } : {}),
+    ...(look ? { [look.key]: { ...S(look.label, look.options.map(([value, label]) => ({ value, label })), look.options[0][0], look.tip), hidden: true } } : {}),
     ...(f.verb === 'music' ? { song:T('Song', '', 'Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.') } : {}),
     ...(f.verb === 'light' ? { lit: BO('Lit', true, 'Initial state for manual lamps'),
       lightMode:S('Switch',['manual','after sunset','daytime','nearby','channel'],'manual','Automatic lamps follow the level clock, player or signal.'),

@@ -10,12 +10,12 @@ const legs = (x, z, h) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => b
 export const REMADE_FURNITURE = {
   bookcase: {
     size: [1, 1.8, 0.4], palette: [slot('wood', 'Wood', '#e6b272'), slot('inside', 'Inside', '#80502f'), slot('books', 'Books', '#ea5240'), slot('books2', 'More books', '#22b0ac')],
-    look: { key: 'fill', label: 'Books', options: [['full', 'Full'], ['half', 'Half full'], ['empty', 'Empty']] },
+    look: { key: 'fill', label: 'Books', tip: 'How many books stand on it when you have written none yourself', options: [['full', 'Full'], ['half', 'Half full'], ['empty', 'Empty']] },
     cols: () => [box(0.94, 1.69, 0.378, [0, 0, -0.011]), box(1, 0.11, 0.4, [0, 1.69, 0])],
   },
   dining_table: {
     size: [1.5, 0.78, 1], palette: [slot('wood', 'Wood', '#dea75f'), slot('runner', 'Runner', by('#6db4e6', '#d9443c')), slot('vase', 'Vase', '#2f62b8')],
-    look: { key: 'runner', label: 'Table top', options: [['laid', 'Runner and vase'], ['bare', 'Bare wood']] },
+    look: { key: 'runner', label: 'Table top', tip: 'With a cloth and a vase of flowers, or bare so that things can stand on all of it', options: [['laid', 'Runner and vase'], ['bare', 'Bare wood']] },
     cols: (part) => [box(1.5, 0.09, 1, [0, 0.69, 0]), ...legs(0.653, 0.411, 0.69), ...(part?.props?.runner === 'bare' ? [] : [cyl(0.096, 0.235, [-0.37, 0.78, 0])])],
   },
   floor_lamp: {
@@ -32,7 +32,7 @@ export const REMADE_FURNITURE = {
   },
   stove: {
     size: [0.8, 1, 0.6], palette: [slot('enamel', 'Enamel', by('#0899e2', '#d92a35', '#74c795')), slot('trim', 'Control strip', '#ffeabc'), slot('pot', 'Saucepan', by('#f04a30', '#2f6fc4', '#f04a30'))],
-    look: { key: 'state', label: 'Stove', options: [['cooking', 'Cooking'], ['off', 'Off']] },
+    look: { key: 'state', label: 'Stove', tip: 'Cooking: the window glows and the pan steams', options: [['cooking', 'Cooking'], ['off', 'Off']] },
     cols: () => [box(0.8, 0.95, 0.58, [0, 0, -0.01]), box(0.74, 0.115, 0.035, [0, 0.95, -0.2725]), cyl(0.12, 0.2, [0.185, 0.964, 0])],
   },
 };
