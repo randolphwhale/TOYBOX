@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { rng } from '../terrainPaint.js';
 import { terrainMaterial } from '../terrainMaterial.js';
+import { shiftColour } from '../paletteShades.js';
 
 export const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -22,29 +23,33 @@ export function soft(nx, ny, seed) {
     return mix(mix(t[i + nx * j], t[I + nx * j], a), mix(t[i + nx * J], t[I + nx * J], a), b); };
 }
 // uneven cells that repeat: at(u, v) -> { id, edge (distance to the nearest border, in cells), x, y (from the cell's middle, in cells) }
-export function cells(nx, ny, seed, jitter = 0.8) {
+// round: how much the corners are rounded off (then `edge` is a smooth distance)
+export function cells(nx, ny, seed, jitter = 0.8, round = 0) {
   const R = rng(seed), P = Array.from({ length: nx * ny }, () => [0.5 + (R() - 0.5) * jitter, 0.5 + (R() - 0.5) * jitter]);
   return (u, v) => { const x = (((u % 1) + 1) % 1) * nx, y = (((v % 1) + 1) % 1) * ny, i = Math.floor(x), j = Math.floor(y); let best = 1e9, bx = 0, by = 0, id = 0; const near = [];
     for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const k = ((i + a + nx) % nx) + nx * ((j + b + ny) % ny), dx = i + a + P[k][0] - x, dy = j + b + P[k][1] - y, d = dx * dx + dy * dy; near.push(dx, dy); if (d < best) { best = d; bx = dx; by = dy; id = k; } }
-    let edge = 9; for (let q = 0; q < near.length; q += 2) { const ex = near[q] - bx, ey = near[q + 1] - by, l = ex * ex + ey * ey; if (l > 1e-6) edge = Math.min(edge, ((near[q] + bx) * ex + (near[q + 1] + by) * ey) / 2 / Math.sqrt(l)); }
+    let edge = 9, sum = 0; for (let q = 0; q < near.length; q += 2) { const ex = near[q] - bx, ey = near[q + 1] - by, l = ex * ex + ey * ey; if (l > 1e-6) { const d = ((near[q] + bx) * ex + (near[q + 1] + by) * ey) / 2 / Math.sqrt(l); edge = Math.min(edge, d); if (round && d < 1.5) sum += Math.exp(-d / round); } }
+    if (round) edge = -round * Math.log(sum);
     return { id, edge, x: -bx, y: -by }; };
 }
-export const flatPaint = (hex) => () => { const n = soft(120, 120, 3), m = soft(14, 14, 4), c = rgb(hex); return picture(256, 256, (u, v) => { const k = 1 + (n(u, v) - 0.5) * 0.06 + (m(u, v) - 0.5) * 0.04; return c.map((x) => Math.min(255, x * k)); }); };
+export const flatPaint = (hex, tall = 1) => () => { const n = soft(120, 120 * tall, 3), m = soft(14, 14 * tall, 4), c = rgb(hex); return picture(256, 256 * tall, (u, v) => { const k = 1 + (n(u, v) - 0.5) * 0.06 + (m(u, v) - 0.5) * 0.04; return c.map((x) => Math.min(255, x * k)); }); };
 
 // A painting laid over the ground's own plain colour, `size` metres to a repeat (the shared tile is 4 m, too small for plates, bricks and
 // boulders). base: the plain colour it was painted for. where: 'ground' = laid on whichever way a face points; 'wall' = runs round the
 // corners of upright faces and leaves level ones plain.
 const textures = new Map();
+// tall: how high the picture is for its width. On round land a wall painting follows the surface's own coordinates (uv, metres / 4 along).
 export function overlay(key, make, size, base, where = 'ground', lip = 0.94, tall = 1) {
   const tex = { get value() { let t = textures.get(key); if (!t && typeof document !== 'undefined') { t = new THREE.CanvasTexture(make()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; textures.set(key, t); } return t || null; } };
-  const ground = `vec3 a = abs(n); if (a.y >= max(a.x, a.z) - 0.02) c = textureGrad(tbOver, q.xz, dx.xz, dy.xz).rgb; else if (a.x > a.z) c = textureGrad(tbOver, q.zy, dx.zy, dy.zy).rgb; else c = textureGrad(tbOver, q.xy, dx.xy, dy.xy).rgb;`;
-  const edge = where === 'ground' ? `
+  const code = where === 'ground' ? `vec3 q = p / ${size.toFixed(2)}, dx = dFdx(q), dy = dFdy(q), a = abs(n), c; if (a.y >= max(a.x, a.z) - 0.02) c = textureGrad(tbOver, q.xz, dx.xz, dy.xz).rgb; else if (a.x > a.z) c = textureGrad(tbOver, q.zy, dx.zy, dy.zy).rgb; else c = textureGrad(tbOver, q.xy, dx.xy, dy.xy).rgb;
 #ifndef TB_TRI
-c = mix(tbBase * ${lip.toFixed(2)}, c, smoothstep(0.45, 0.85, abs(n.y)));
-#endif
-` : '';
-  const wall = `vec2 g = vec2(q.x + q.z, -q.y / ${tall.toFixed(2)}); c = mix(textureGrad(tbOver, g, vec2(dx.x + dx.z, -dx.y / ${tall.toFixed(2)}), vec2(dy.x + dy.z, -dy.y / ${tall.toFixed(2)})).rgb, tbBase, smoothstep(0.75, 0.95, abs(n.y)));`;
-  return { key: key + where + size + lip + tall, uniforms: { tbOver: tex, tbBase: { value: new THREE.Color(base) } }, glsl: `uniform sampler2D tbOver; uniform vec3 tbBase; vec3 tbPaint(vec3 p, vec3 n, vec3 colour){ vec3 q = p / ${size.toFixed(2)}, dx = dFdx(q), dy = dFdy(q), c; ${where === 'wall' ? wall : ground} ${edge}return colour * c / tbBase; }` };
+c = mix(tbBase * ${lip.toFixed(2)}, c, smoothstep(0.45, 0.85, a.y)); // on plain ground the lip shows the slab's own thickness
+#endif` : (g, level) => `vec2 m = ${g}, g = m / vec2(${size.toFixed(2)}, ${(size * tall).toFixed(2)}); vec3 c = mix(texture2D(tbOver, g).rgb, tbBase, ${level});`;
+  const paint = (id, glsl) => ({ key: key + where + size + lip + tall + id, uniforms: { tbOver: tex, tbBase: { value: new THREE.Color(base) } }, glsl: `uniform sampler2D tbOver; uniform vec3 tbBase; vec3 tbLay(vec3 p, vec3 n, vec3 colour, vec2 uv){ ${glsl}
+return colour * c / tbBase; }
+#define tbPaint(P, N, C) tbLay(P, N, C, vMapUv) // the uv is declared further down` });
+  if (where === 'ground') return paint('', code);
+  return { ...paint('', code('vec2(p.x + p.z, -p.y)', 'smoothstep(0.75, 0.95, abs(n.y))')), round: (band) => paint('round' + band, code(`vec2(uv.x * 4.0, uv.y * ${(-band).toFixed(1)})`, '1.0 - smoothstep(0.35, 0.6, abs(determinant(mat2(dFdx(m), dFdy(m)))) / max(length(cross(dFdx(p), dFdy(p))), 1e-9))' /* plain where the coordinates would smear */)) };
 }
 // The sky's blue light turns pale yellows grey and olive where the sun does not reach. This warms shaded sand and stone again, by as much
 // as they have a colour of their own: a maker's white stays white.
@@ -54,7 +59,8 @@ export const warm = (k) => ({ key: 'desert' + k, glsl: `vec3 tbFinish(vec3 p, ve
 // ---- small models, each point with a colour of its own ----
 let plain = null; export const plainMaterial = () => (plain ||= terrainMaterial({ amp: 0, finish: warm(0.6) }));
 const POW = [0.75, 0.9, 1], paints = new Map();
-export const colour = (hex, k = 1) => { const id = hex + k; let c = paints.get(id); if (!c) { const q = new THREE.Color(hex); paints.set(id, c = [q.r, q.g, q.b].map((v, i) => (v * k) ** (1 / POW[i]))); } return c; }; // the shared material bends point colours a little: bend them back
+// shift: the maker's own colour for the ground or the walls (dress gets it): models made of the same stuff turn with it
+export const colour = (hex, k = 1, shift = null) => { if (shift) hex = shiftColour(hex, shift); const id = hex + k; let c = paints.get(id); if (!c) { const q = new THREE.Color(hex); paints.set(id, c = [q.r, q.g, q.b].map((v, i) => (v * k) ** (1 / POW[i]))); } return c; }; // the shared material bends point colours a little: bend them back
 export const newBatch = () => ({ pos: [], nor: [], col: [], idx: [], feet: [] });
 const V = new THREE.Vector3(), N3 = new THREE.Matrix3();
 // geo: any indexed geometry; tint: a colour, or (x, y, z) in the geometry's own frame -> colour
@@ -116,3 +122,9 @@ export function tube(points, r, { seg = 8, up = [0, 0, 1], squash = 1 } = {}) {
   for (let k = 0; k < seg; k++) { const j = (k + 1) % seg; idx.push(a, first + j, first + k, b, last + k, last + j); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+// Sides that look the same whatever `sides` says: one plain colour with a painting laid over it, and no ledges
+export const oneWall = (hex, paint) => ({ crisp: null, v1: { paint: flatPaint(hex, 4), plain: flatPaint(hex), material: { paint } }, v2: { paint: flatPaint(hex), plain: flatPaint(hex), layers: [[40, 0, '#ffffff']], material: { paint } } });
+export const wallFor = (mode, hex, paint) => ({ ...oneWall(hex, paint), crisp: { paint: paint.round(mode === 'v1' ? 16 : 4) } }); // for one of the two choices
+// A flat outline [[x, y], ...] given thickness, with softened rims: closed, facing +z, its back at z = -0.04
+export const slab = (key, points, depth, bevel = 0.02) => template('slab' + key, () => { const s = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), g = new THREE.ExtrudeGeometry(s, { depth: depth + 0.04 - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 1 }); g.translate(0, 0, bevel - 0.04); return g; });
+export const archPoints = (w, h, n = 10) => [[-w, -h], [w, -h], ...Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI; return [w * Math.cos(a), h - w + w * Math.sin(a)]; })];
