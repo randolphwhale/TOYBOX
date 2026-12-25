@@ -97,6 +97,7 @@ class Kart extends Vehicle {
       frameUpdate: () => {
         const q = p.mounted === this && p.model?.root?.quaternion; if (!q) return;
         q.copy(this.chassis); if (p.gravityFrame) q.premultiply(p.gravityFrame.q); // the chassis tilt is measured on the ground he rides on
+        this.ctx.worldRef?.gravity?.turning(q);
       }
     }, { phase: 'post' });
   }

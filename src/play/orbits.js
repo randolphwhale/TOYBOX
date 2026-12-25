@@ -44,7 +44,7 @@ export function sampleOrbit(field,pos,old,out,probe){
   const force=(p.strength||1)*(own?1:1-fade*smooth(d/reach));
   // A narrow retention band prevents capture events chattering at a saddle.
   const weight=force*(own?1:1-smooth(d/reach))/((d+.45)**2);
-  const score=weight*(old?.field===field&&!field._surface?.neighbors?.length?1.12:1);
+  const score=weight*(old?.field===field&&!field._surface?.neighbors?.length&&!field._surface?.joined?1.12:1);
   out.push({field,ground:probe?.ground,tight:!!probe?.ground||!!field._surface?.tight,center,r,normal,d,weight,score,force,tileGap});
  }
 }

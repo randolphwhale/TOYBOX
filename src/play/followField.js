@@ -1,0 +1,73 @@
+// "Follow the piece": a Gravity Shape that was given no shape of its own takes the shape of whatever solid piece it is put round, and
+// goes on having it when that piece moves, turns or is switched off. So a field round a tunnel pulls just as the tunnel does once it
+// is made into a planet, and nobody has to pick a shape. Round several pieces, each of them pulls. Round none, the field is a ball.
+import {partYaw} from '../core/math.js';
+import {planetShape} from './planetShapes.js';
+import {canBePlanet,fieldPiece,planetOf,planetSize,supportRotation} from './surfaceMoon.js';
+
+const FIELD=8; // the Gravity Shape's normal size (parts/gravityShape.js)
+const OVER=2; // metres that one block's pull goes on over the next, so that it has changed over before it bends
+const MANY=40; // round more pieces than this it stays one ball
+export const following=part=>fieldPiece(part)&&(part.props?.shape??'follow')==='follow'&&!part.props?.outward;
+
+// A piece's box in the field's own directions, from the field's bottom middle: [lo, hi]
+function boxOf(part,def,field){
+ const [w,h,d]=planetSize(def,part),a=partYaw(part)-partYaw(field),b=-partYaw(field),x=part.pos[0]-field.pos[0],z=part.pos[2]-field.pos[2];
+ const cx=x*Math.cos(b)+z*Math.sin(b),cz=-x*Math.sin(b)+z*Math.cos(b),y=part.pos[1]-field.pos[1],c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
+ const hx=(c*w+s*d)/2,hz=(s*w+c*d)/2;return [[cx-hx,y,cz-hz],[cx+hx,y+h,cz+hz]];
+}
+const volume=(lo,hi)=>lo.reduce((v,l,i)=>v*Math.max(0,hi[i]-l),1);
+const solid=(part,def)=>{try{return !!def&&!fieldPiece(part)&&!def.isVolume&&def.colliders?.(part)?.some(c=>c.flags?.solid!==false&&!c.flags?.sensor&&!c.flags?.water)}catch{return false}};
+// The solid pieces a field overlaps -> [{part, def, box, shared: cubic metres, share: how much of the piece lies inside}]
+export function overlaps(field,parts,getDef){
+ const [W,H,D]=planetSize({size:[FIELD,FIELD,FIELD]},field),own=[[-W/2,0,-D/2],[W/2,H,D/2]],found=[];
+ for(const part of parts){
+  const def=!part||part===field||part.id!=null&&part.id===field.id?null:getDef(part.type,part);if(!def||!part.pos)continue;
+  const box=boxOf(part,def,field),lo=box[0].map((v,i)=>Math.max(v,own[0][i])),hi=box[1].map((v,i)=>Math.min(v,own[1][i]));
+  if(hi.some((v,i)=>v-lo[i]<.02)||!solid(part,def))continue;
+  const shared=volume(lo,hi);found.push({part,def,box,shared,share:shared/volume(...box)});
+ }
+ return found;
+}
+// What it is put round: whatever lies mostly inside it, and not ground that it only dips into
+export const surrounded=(field,parts,getDef)=>overlaps(field,parts,getDef).filter(f=>f.share>=.25);
+// Those whose shape it can take: solid land only
+export function followed(field,parts,getDef){
+ const on=following(field)?surrounded(field,parts,getDef).filter(f=>f.def.planetKind&&canBePlanet(f.part.props)):[];
+ return on.length<=MANY?on:[];
+}
+
+// Blocks that lie flush against one another pull as one, so that nothing tips at the joint
+function join(all){
+ const blocks=all.filter(f=>f._surface.shape.lo);
+ const was=blocks.map(f=>{const {lo,hi,r}=f._surface.shape;return {f,r,lo:lo.clone().addScalar(-r),hi:hi.clone().addScalar(r)}});
+ for(const a of was)for(const b of was){
+  if(a===b||a.f._surface.q.angleTo(b.f._surface.q)>.0001)continue;
+  const off=b.f.pos.clone().sub(a.f.pos).applyQuaternion(a.f._surface.inv),L=off.clone().add(b.lo),H=off.add(b.hi),S=a.f._surface.shape;
+  for(const k of ['x','y','z']){
+   if(!['x','y','z'].every(j=>j===k||L[j]<=a.lo[j]+.01&&H[j]>=a.hi[j]-.01))continue;
+   if(Math.min(Math.abs(L[k]-a.hi[k]),Math.abs(H[k]-a.lo[k]))<.01)a.f._surface.joined=true; // neither holds on to him over the joint
+   if(Math.abs(L[k]-a.hi[k])<.01)S.hi[k]=Math.max(S.hi[k],Math.min(a.hi[k]+OVER,H[k]-b.r)); // (as far as the other is flat itself)
+   if(Math.abs(H[k]-a.lo[k])<.01)S.lo[k]=Math.min(S.lo[k],Math.max(a.lo[k]-OVER,L[k]+b.r));
+  }
+ }
+}
+// The pull of one of them. A piece that kept its own edges has nearly as sharp a turn of gravity round them.
+const shapeOf=(field,{part,def})=>planetShape(def.planetKind,planetSize(def,part),{edge:+field.props?.edge||+part.props?.planetEdge||0,planet:planetOf(def,part)?true:'sharp'});
+// For the editor's picture of it (parts/gravityShape.js): where each of them is, and its shape
+export const followShapes=(field,parts,getDef)=>followed(field,parts,getDef).map(f=>({part:f.part,shape:shapeOf(field,f)}));
+export const followKey=(field,parts,getDef)=>JSON.stringify(followed(field,parts,getDef).map(({part:p})=>[p.type,p.pos,p.rot,p.yaw,p.scale,p.props?.planet,p.props?.planetEdge,p.props?.sectionCount]));
+// In play: the fields that stand in for one that follows, one for each piece. Such a field is the piece itself (where it is, how it
+// lies, how it moves) with the pull and the settings of the Gravity Shape.
+export function makeFollowers(field,entities){
+ const at=new Map();for(const e of entities)if(e.part&&!at.has(e.part))at.set(e.part,e);
+ const all=followed(field.part,[...at.keys()],(type,part)=>at.get(part)?.def).map(({part,def})=>{
+  const piece=at.get(part),q=supportRotation(piece),shape=shapeOf(field.part,{part,def});
+  return Object.defineProperties(Object.create(piece),{
+   part:{value:field.part},_follows:{value:piece},
+   alive:{get:()=>field.alive!==false&&piece.alive!==false},inactive:{get:()=>!!field.inactive||!!piece.inactive},
+   _surface:{value:{q,inv:q.clone().invert(),yaw:piece.yaw,tilt:piece._colTilt,shape,r:shape.r,tight:shape.r<1.6}}
+  });
+ });
+ join(all);return all;
+}

@@ -127,10 +127,10 @@ if (want('fit')) { // "Fit to what it surrounds": only the field changes, and it
   r = fit([[0, 0, 0], { shape: 'loop' }, [2, 2, 2]], part('t', 'land_loop', [0, 0, 0])); ok(r && near(r.size, [22, 16, 14]), 'a loop on a loop');
   // A ball round something hollow pulled Lad to the middle of the hole and swung him from side to side in there (w, 25 December). Fitted, the
   // field has the shape of the piece, and he stands and walks inside, all the way round, on foot and with nothing pressed.
-  for (const [type, kind] of [['land_tunnel', 'tunnel'], ['land_arch', 'arch'], ['land_half_pipe', 'halfpipe'], ['land_loop', 'loop'], ['land_donut', 'donut']]) for (const shape of [undefined, 'log', 'block']) {
-    r = fit([[0, 0, 0], shape ? { shape } : {}], part('t', type, [0, 0, 0])); ok(r?.shape === kind, `${shape || 'ball'} fitted to ${type} takes its shape`, r?.shape);
+  for (const [type, kind] of [['land_tunnel', 'tunnel'], ['land_arch', 'arch'], ['land_half_pipe', 'halfpipe'], ['land_loop', 'loop'], ['land_donut', 'donut']]) for (const shape of [undefined, 'ball', 'log', 'block']) {
+    r = fit([[0, 0, 0], shape ? { shape } : {}], part('t', type, [0, 0, 0])); ok(r?.shape === (shape ? kind : 'follow'), `${shape || 'follow'} fitted to ${type} ${shape ? 'takes its shape' : 'goes on following it'}`, r?.shape);
   }
-  ok(fit([[0, 0, 0], {}], part('t', 'land_cone', [0, 0, 0]))?.shape === 'ball' && fit([[0, 0, 0], { shape: 'flat' }], part('t', 'land_tunnel', [0, 0, 0]))?.shape === 'flat', 'a ball on a cone stays a ball, and Flat stays Flat on a tunnel');
+  ok(fit([[0, 0, 0], { shape: 'ball' }], part('t', 'land_cone', [0, 0, 0]))?.shape === 'ball' && fit([[0, 0, 0], { shape: 'flat' }], part('t', 'land_tunnel', [0, 0, 0]))?.shape === 'flat', 'a ball on a cone stays a ball, and Flat stays Flat on a tunnel');
   {
     const t = part('t', 'land_tunnel', [0, 0, 0]); r = fit([[0, 0, 0], {}], t); const H = registry.getDef('land_tunnel').size[1], f = part('f', 'gravity_shape', r.pos, { shape: r.shape }, r.scale);
     for (const [y, vx, vy] of [[.25, 0, 0], [.5, 9, 6], [.7, -9, 3], [.4, 4, -12]]) {

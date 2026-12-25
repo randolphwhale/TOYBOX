@@ -66,7 +66,7 @@ function cone([w,h],planet){
   const x=Math.cos(a)*far;return {foot:true,...turned('cone',[w,h,w],r,outline([[-x,-2*r],[x,-2*r],[0,low]]))};
  }
  // Rounding trims the tip and the rim. Start from a slightly larger cone, so that the result still fills its size.
- const round=.5,k=1-round;let b=w/2,t=h,r=0;
+ const round=planet==='sharp'?.15:.5,k=1-round;let b=w/2,t=h,r=0;
  for(let i=0;i<60;i++){r=b*t/(b+Math.hypot(b,t))*round;b=(w/2-r)/k;t=(h-2*r)/k}
  return turned('cone',[w,h,w],r,outline([[-b*k,r],[b*k,r],[0,r+t*k]]));
 }
@@ -97,15 +97,17 @@ function acorn([w]){
 }
 
 // size = the piece's real size in metres. planet:false gives the same solid with small, ordinary edges.
+// planet: true for one made into a planet, false for the piece as ordinary land, 'sharp' for the pull round a piece that has kept its
+// own edges: it turns there almost as sharply as the ground does, so that he never leans on a flat face
 export function planetShape(kind,size,{edge=0,planet=true}={}){
  if(BENDS.includes(kind))return bentShape(kind,size,planet);
  switch(kind){
-  case 'block':return Math.min(...size)>=.5?block(size,planet?edge:Math.min(.1,Math.min(...size)*.1)):null;
+  case 'block':return Math.min(...size)>=.5?block(size,planet?edge||(planet==='sharp'?Math.min(.6,Math.min(...size)*.2):0):Math.min(.1,Math.min(...size)*.1)):null;
   case 'ball':return ball(size);
   case 'disc':return disc(size);
   case 'donut':return donut(size);
   case 'cone':return cone(size,planet);
-  case 'log':return log(size,planet?.5:.1);
+  case 'log':return log(size,planet==='sharp'?.2:planet?.5:.1);
   case 'acorn':return acorn(size);
  }
  return null;

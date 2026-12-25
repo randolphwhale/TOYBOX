@@ -5,7 +5,7 @@ import {Vector3 as V} from 'three';
 import {planetShape} from './planetShapes.js';
 import {BENDS} from './bends.js';
 
-export const FIELD_SHAPES=[['flat','Flat'],['ball','Ball'],['block','Block'],['log','Log'],['donut','Ring'],['cone','Cone'],['disc','Disc or pillar'],['acorn','Acorn'],
+export const FIELD_SHAPES=[['follow','Follow the piece'],['flat','Flat'],['ball','Ball'],['block','Block'],['log','Log'],['donut','Ring'],['cone','Cone'],['disc','Disc or pillar'],['acorn','Acorn'],
  ['arch','Arch'],['tunnel','Tunnel'],['halfpipe','Half-pipe'],['loop','Loop']];
 export const canTurnOutward=kind=>kind!=='flat'&&!BENDS.includes(kind); // a bent strip already pulls on both its sides
 // Names a Flat field can pull toward, in the piece's own directions: they turn when the piece turns
@@ -61,7 +61,7 @@ function level(size,way){
 const made=new WeakMap();
 // The pull of a Gravity Shape piece. size is its real size in metres
 export function fieldShape(part,size){
- const p=part.props||{},kind=p.shape||'ball',key=[kind,p.outward?1:0,p.open?1:0,p.toward,p.edge,...size].join();
+ const p=part.props||{},kind=!p.shape||p.shape==='follow'?'ball':p.shape,key=[kind,p.outward?1:0,p.open?1:0,p.toward,p.edge,...size].join();
  let m=made.get(part);
  if(m?.key!==key)made.set(part,m={key,shape:kind==='flat'?level(size,p.toward):p.outward&&canTurnOutward(kind)?hollow(kind,size,kind==='block'&&!!p.open):planetShape(kind,size,{edge:+p.edge||0})||planetShape('ball',size)});
  return m.shape;

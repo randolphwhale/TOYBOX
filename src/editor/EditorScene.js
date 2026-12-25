@@ -1,3 +1,4 @@
+import { following, followKey } from '../play/followField.js';
 import {dress} from "../gfx/appearance.js";
 import * as THREE from 'three';
 import { whenFor } from '../parts/insideRules.js';
@@ -178,7 +179,7 @@ export class EditorScene {
             cache.set(key,m.clone());
           }
         }
-      } else m = def?.buildMesh?.(part.type === 'start' && !part.props?.who && this.hero ? { ...part, props: { ...part.props, who: this.hero() } } : part, this.kit) || null; // in an area, the main area's hero
+      } else m = def?.buildMesh?.(part.type === 'start' && !part.props?.who && this.hero ? { ...part, props: { ...part.props, who: this.hero() } } : part, this.kit, ...(following(part) ? [this.around(), (t) => this.registry.getDef(t)] : [])) || null; // in an area, the main area's hero
     } catch (e) { console.warn('buildMesh failed for', part.type, e); }
     if (!m) { m = this.kit.box(1, 1, 1, def ? 0xb9c2cf : 0xff4fd8); }
     dress(m,part.props?.$look,false,def,part);
@@ -188,6 +189,15 @@ export class EditorScene {
       const [w, h, d] = defSize(def, part); const box = dashedBox(w + 0.06, h + 0.06, d + 0.06); if (def?.baseFor) box.position.set(...def.baseFor(part)); box.position.y -= 0.03; const g = new THREE.Group(); g.add(m, box); m = g;
     }
     return m;
+  }
+  // A Gravity Shape that follows what it is put round is drawn in the shape of that, and drawn again once those pieces have changed
+  around() { return [...this.entries.values()].map((e) => e.part); }
+  followKey(part, all = this.around()) { return followKey(part, all, (t) => this.registry.getDef(t)); }
+  syncFollowers() {
+    if (!this.followAt || performance.now() - this.followAt < 160) return; this.followAt = 0;
+    let all; for (const e of [...this.entries.values()]) if (following(e.part)) {
+      if (this.followKey(e.part, all ||= this.around()) !== e.follows) { this.add(e.part); this.followAt = 0; }
+    }
   }
   buildGizmo(part) {
     const def = this.defOf(part); let g = null;
@@ -216,7 +226,8 @@ export class EditorScene {
     const prev = this.state?.get(part.id);
     const entry = { holder, model, gizmo, part, sig: this.sig(part), builtAt: performance.now(), dirty: false, box: new THREE.Box3(), boxDirty: true, hidden: !!prev?.hidden, locked: !!prev?.locked };
     if (entry.hidden) holder.visible = false;
-    this.entries.set(part.id, entry); this.previewDirty = true; this.motionDirty = true;
+    if (following(part)) entry.follows = this.followKey(part);
+    this.entries.set(part.id, entry); this.previewDirty = true; this.followAt = performance.now(); this.motionDirty = true;
     (this.mergeQ ||= []).push(entry); // R4-A: merged into few draw calls shortly after (see flushMerges)
     this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1;
     this._depthAt = performance.now(); this.unjoin(part.id, def_(this, part));
@@ -250,12 +261,13 @@ export class EditorScene {
   sig(p) { const pr = p.props || {}; let props = pr; for (const k of SIG_SKIP) if (k in pr) { props = { ...pr }; for (const q of SIG_SKIP) delete props[q]; break; } return JSON.stringify([p.type, props, p.scale]); }
   remove(id) {
     const e = this.entries.get(id); if (!e) return; this.unjoin(id, def_(this, e.part));
-    this.partsGroup.remove(e.holder); disposeTree(e.holder); this.entries.delete(id); this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; this._depthAt = performance.now();
+    this.partsGroup.remove(e.holder); disposeTree(e.holder); this.entries.delete(id); this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; this._depthAt = this.followAt = performance.now();
     this.previewDirty = true; this.motionDirty = true;
   }
   change(part) {
     const e = this.entries.get(part.id); if (!e) return this.add(part);
     if (def_(this, part)) this.unjoin(part.id, true);
+    this.followAt = performance.now();
     // geometry depends on props/scale for many defs (texture tiling on scaled land): rebuild when they changed,
     // throttled while a slider / gizmo drag streams changes (the holder scale keeps the size right meanwhile)
     if (e.sig !== this.sig(part)) {
@@ -291,7 +303,7 @@ export class EditorScene {
   }
   removeAnimated(id) {
     const e = this.entries.get(id); if (!e) return; this.unjoin(id, def_(this, e.part));
-    this.entries.delete(id); this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; this.previewDirty = true; this.motionDirty = true;
+    this.entries.delete(id); this.followAt = performance.now(); this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; this.previewDirty = true; this.motionDirty = true;
     e.holder.traverse((o) => { o.raycast = () => {}; });
     (this.anims ||= []).push({ kind: 'out', holder: e.holder, id, t: 0, dur: 0.18, base: e.holder.scale.clone(), y: e.holder.position.y });
   }
@@ -822,7 +834,7 @@ export class EditorScene {
     this.t += dt;
     this.stepAnims(dt);
     this.flushDirty();
-    this.flushMerges(); this.syncJoins();
+    this.flushMerges(); this.syncJoins(); this.syncFollowers();
     if (this._depthAt && performance.now() - this._depthAt > 180) this.syncDepth();
     if (this.spawnMarker?.visible) this.spawnMarker.children[2].position.y = 2.2 + Math.sin(this.t * 5) * 0.15;
     this._camT = cameraTarget; this.stepFlashes(dt); this._fitHandles();

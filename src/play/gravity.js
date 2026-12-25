@@ -8,6 +8,8 @@ import {Vector3 as V,Quaternion as Q,Euler} from 'three';
 import {tiltedContact} from './contactShape.js';
 import {CollisionWorld} from '../collision/CollisionWorld.js';
 import {box,sphere} from '../collision/shapes.js';
+import {following,makeFollowers} from './followField.js';
+import {Footholds} from './groundPull.js';
 import {sampleOrbit,orbitFrame,orbitalPart,markOnPlanet,sphereCenter} from './orbits.js';
 import {vectors} from '../parts/gravity.js';
 import {BodyTurn,ViewBlend,turnView,turnOf,middle,heading} from './gravityView.js';
@@ -17,8 +19,10 @@ function boundsNear(c,p,r){
 const up=new V(0,1,0),id=new Q(),qByDir={};
 for(const [key,v]of Object.entries(vectors))qByDir[key]=new Q().setFromUnitVectors(up,new V(...v).negate());
 const props=e=>e._surface?.shell?shellControls(e):e.part.props||{},group=e=>String(props(e).group||'A').trim(),active=e=>e.alive!==false&&!e.inactive;
+// A field that follows a piece is one with it
+const itself=e=>e?._follows||e;
 function sameSurface(a,b){
- return a===b||!!(a?._surface?.shell&&a._surface.shell===b?._surface?.shell||a?._surface?.neighbors?.includes(b));
+ return itself(a)===itself(b)||!!(a?._surface?.shell&&a._surface.shell===b?._surface?.shell||a?._surface?.neighbors?.includes(b));
 }
 // Maker motion moves the solid before gravity selects a frame. Predict only
 // the support query at the carried point. Collision still applies the actual
@@ -241,6 +245,8 @@ export class Gravity{
    }
   }
   prepareSurfaces(this.fields);makeShells(this.fields);
+  this.fields=this.fields.flatMap(f=>{const all=following(f.part)?makeFollowers(f,w.entities):[];return all.length?all:[f]});
+  this.footholds=new Footholds(w,this.fields);
   for(const f of this.fields)if(f._surface?.shell){
    f._surface.shell.enabled=a=>!props(a).enable||w.signals.get(props(a).enable);
   }
@@ -300,6 +306,7 @@ export class Gravity{
    f=field;priority=rank;
   }
   const orbit=samples.length?orbitFrame(samples,old,e):null;
+  if(orbit&&this.footholds.keep(e,orbit.field))return {field:null,q:id,orbit:null}; // on or nearer to the ordinary ground it stands on
   if(orbit)f=orbit.field;
   const q=orbit?.q||(f?qByDir[this.direction(f)]||id:id);
   return {field:f,q,orbit};
@@ -325,6 +332,7 @@ export class Gravity{
  // Crates and balls lie and roll all the way round a piece that was made into a planet, whatever their own gravity setting says
  heldByPlanet(e){
   const hold=this.fields.some(f=>{
+   if(this.footholds.keep(e,f))return false;
    if(!f._surface?.shape||!active(f)||props(f).enable&&!this.w.signals.get(props(f).enable))return false;
    const {center,r,past}=support(f,e.pos),slack=e._onPlanet?.5:0;if(past!==undefined)return past<=slack;
    return e.pos.distanceTo(center)-r<(props(f).reach??10)+(e._onPlanet?1.5:0);
@@ -358,6 +366,7 @@ export class Gravity{
   if(e===this.w.player&&sign>0)e.airBase?.copy(d).applyQuaternion(e.gravityFrame?.inv||id).setY(0); // his own steering still counts from there
  }
  select(e,enemy=false,{keepFeet=false,spawn=false}={}){
+  if(!keepFeet)this.cross(e,enemy);
   const pos=e.pos,old=e.gravityFrame,player=e===this.w.player;
   const air=!keepFeet&&airborne(e,player),known=e._gravityField!==undefined;
   if(!air)e._stoodOn=footing(e);
@@ -416,7 +425,9 @@ export class Gravity{
   const changed=flip>.01&&(!planet||captured)&&!e.isProjectile;
   const stood=e.grounded;
   if(e===this.w.player&&!keepFeet&&!spawn){
-   const by=flip>.01?this.lookOn(q,old?.q||id):0;
+   // Over a crease the view follows along with him. Until it has caught up, looking on the old way would turn him back into it
+   if(this.along&&this.visual.angleTo(q)<.9)this.along=false;
+   const by=flip>(this.along?.35:.01)?this.lookOn(q,old?.q||id):0;
    if(flip>.35||by)this.turn.flip(old?.q||id,by?q.clone().multiply(new Q().setFromAxisAngle(up,by)):q);
   }
   if(changed){
@@ -464,6 +475,24 @@ export class Gravity{
   const frame=e.gravityFrame=old?.of===e?old:{of:e,space:new Space(this.w)};
   if(keepFeet)frame.space.tick=null;
   frame.q=q;frame.inv=q.clone().invert();frame.field=f;frame.orbit=orbit;frame.strength=orbit?.strength??Math.max(.25,Math.min(3,+props(f).strength||1));
+ }
+ // Driving or walking into the crease between a piece and the ground it stands on: he goes on along the other one, and does not stop.
+ // He is mirrored over the crease, so he is as far from both as he was, and everything that he did goes on in the turned frame.
+ cross(e,enemy){
+  if(e.isProjectile||onRoute(e))return;
+  const to=this.footholds.crossing(e,f=>active(f)&&(!enemy||turnsEnemies(props(f),f.part))&&(!props(f).enable||this.w.signals.get(props(f).enable)));
+  if(!to)return;
+  const old=e.gravityFrame,ride=e.mounted,b=ride?.kb?.body||ride?.body,by=new Q().setFromUnitVectors(to.from,to.up),q=by.clone().multiply(old?.q||id).normalize();
+  const orbit=to.field&&{field:to.field},tall=b||e.body||e,at=v=>v.sub(to.mid).applyQuaternion(by).add(to.at);
+  const feet=at((ride||e).pos.clone());
+  if(this.standBlocker({q,orbit:null},feet.clone().addScaledVector(to.up,.12),(tall.radius||.4)*.8,(tall.height||1)-.2,{ignore:e,filter:c=>c.owner!==ride}))return;
+  const seen=new Set();for(const v of [e.vel,e.body?.vel,ride?.vel,b?.vel])if(v?.isVector3&&!seen.has(v)){seen.add(v);v.applyQuaternion(by)}
+  for(const v of new Set([e.pos,e.body?.pos,ride?.pos,b?.pos]))if(v?.isVector3)at(v);
+  for(const a of new Set([e,e.body,b]))if(a)a.groundCollider=null;
+  if(e===this.w.player){e._apiMoved=true;this.turn.flip(old?.q||id,q);this.along=true}
+  if(!to.field){e.gravityFrame=null;return}
+  const frame=e.gravityFrame=old?.of===e?old:{of:e,space:new Space(this.w)};
+  frame.space.tick=null;frame.q=q;frame.inv=q.clone().invert();frame.field=to.field;frame.orbit=orbit;frame.strength=1;
  }
  // Gravity has turned a long way: choose which way to look from here (gravityView.js). Lad and his ride keep their place in the
  // picture, and held forward goes on leading into it. The picture itself does not move yet. Returns how far "yaw" was turned.
@@ -997,7 +1026,7 @@ export class Gravity{
   }
  }
  drawPlayer(dt){
-  if(dt<=0)return; // Already in scene space when animation time is paused.
+  if(dt<=0)return this.leanRide(this.w.player); // Lad is already in scene space when animation time is paused. His ride has been placed afresh
   const p=this.w.player,f=p.gravityFrame,o=p.model.root;
   if(this.oriented)o.quaternion.identity();
   this.oriented=!!f;
@@ -1009,10 +1038,18 @@ export class Gravity{
  // The drawn body eases out of its old pose, about its middle
  lean(p,dt){
   const t=this.turn;if(!t.active)return;
-  if(p.dead||p.mounted)return t.clear();
+  if(p.dead)return t.clear();
   t.step(dt);if(!t.active)return;
-  const o=p.model.root,c=middle(p,p.gravityFrame?.q);
+  const o=p.model.root,c=this.leanRide(p)||middle(p,p.gravityFrame?.q);
   o.position.sub(c).applyQuaternion(t.off).add(c);o.quaternion.premultiply(t.off);this.oriented=true;
+ }
+ // The same for whoever poses the rider after that (a kart's roll)
+ turning(q){if(this.turn.active)q.premultiply(this.turn.off);return q}
+ // What he rides turns over with him, about its own middle. Returns that point
+ leanRide(p){
+  const k=p?.mounted,o=k?.object3D;if(!o||!this.turn.active||p.dead)return null;
+  const c=up.clone().applyQuaternion(p.gravityFrame?.q||id).multiplyScalar(((k.kb?.body||k.body)?.height||1)*.5).add(k.pos);
+  o.position.sub(c).applyQuaternion(this.turn.off).add(c);o.quaternion.premultiply(this.turn.off);k._oriented=true;return c;
  }
  camera(dt){
   const w=this.w,p=w.player,c=w.camera.camera,rig=w.camera.rig;
