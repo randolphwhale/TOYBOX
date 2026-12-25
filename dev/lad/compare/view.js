@@ -15,6 +15,8 @@ const P = (id, type, pos, scale = [1, 1, 1], props = {}) => ({ id, type, pos, sc
 const POSED = ['state', 'stateTime', 'vel', 'pos', 'yaw', 'grounded', 'poundPhase', 'climb', 'climbPhase', 'ledge', 'swimSub', 'waterSurface', 'mounted', 'iframes', 'dead', 'deadT', 'wallN'];
 let S = null, args = null, orbit = { az: 0.6, el: 0.2, dist: 4 }, busy = Promise.resolve();
 const tell = (m) => parent.postMessage(m, '*');
+// the browser may take a view's graphics away when it runs short: say so instead of standing still
+addEventListener('webglcontextlost', (e) => tell({ error: 'the browser took this view\'s graphics away. Reload the page.' }), true);
 
 async function load({ scene: o, who, wear }) {
   if (S) { try { S.w.input.simulateBlur?.(); S.w.dispose?.(); S.env.dispose?.(); } catch (e) { /* gone */ } }
@@ -51,16 +53,16 @@ function draw() {
   eye.position.set(at.x + Math.sin(a) * Math.cos(orbit.el) * d, at.y + Math.sin(orbit.el) * d, at.z + Math.cos(a) * Math.cos(orbit.el) * d); eye.lookAt(at);
   S.env.update?.(1 / 60, S.p.pos); root.updateMatrixWorld(true); r.render(S.scene, eye);
 }
-async function goto(n) {
-  if (!S) return; if (n < S.f) await load(args); // back in time: play it again from the start
+async function goto(n, seq) {
+  if (!S) return tell({ at: 0, state: 'not loaded', seq }); if (n < S.f) await load(args); // back in time: play it again from the start
   while (S.f < n) frame();
-  draw(); const q = S.st || S.p; tell({ at: S.f, state: q.state });
+  draw(); const q = S.st || S.p; tell({ at: S.f, state: q.state, seq });
 }
 addEventListener('message', (e) => {
   const m = e.data || {};
   if (m.orbit) { orbit = { ...m.orbit }; draw(); }
-  if (m.load) busy = busy.then(async () => { args = m.load; await load(args); await goto(m.frame || 0); }).catch((x) => tell({ error: String(x?.message || x) }));
-  else if (m.frame != null) busy = busy.then(() => goto(m.frame)).catch((x) => tell({ error: String(x?.message || x) }));
+  if (m.load) busy = busy.then(async () => { args = m.load; await load(args); await goto(m.frame || 0, m.seq); }).catch((x) => tell({ error: String(x?.message || x) }));
+  else if (m.frame != null) busy = busy.then(() => goto(m.frame, m.seq)).catch((x) => tell({ error: String(x?.message || x) }));
 });
 // turning the camera: drag; nearer or further: the wheel or a pinch
 const c = r.domElement, pts = new Map(); let pinch = 0;

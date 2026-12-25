@@ -31,6 +31,7 @@ button{cursor:pointer;font-weight:700}button:hover{border-color:var(--red)}
 .time{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px 18px;max-width:1500px;margin:auto}
 .time input[type=range]{flex:1 1 260px;height:44px;accent-color:var(--red)}
 #at{font-variant-numeric:tabular-nums;font-weight:700;min-width:12em}
+.slow{position:absolute;right:10px;top:10px;background:#12304fcc;color:#fff;font-weight:700;padding:4px 12px;border-radius:999px;pointer-events:none;font-size:14px}
 #err{color:var(--red);font-weight:700;padding:0 16px;max-width:1500px;margin:auto}
 @media(max-width:700px){.views{grid-template-columns:minmax(0,1fr)}.view{height:42vh}}
 </style>
@@ -46,8 +47,8 @@ button{cursor:pointer;font-weight:700}button:hover{border-color:var(--red)}
   <div><div style="font-size:13px;font-weight:700">Camera</div><div class="cams" id="cams"></div></div>
 </div>
 <div class="views">
-  <div class="view before"><iframe id="A" src="before/view.html" title="Before the fixes"></iframe><span class="tag">Before</span><div class="wait" id="waitA">Loading the game…</div></div>
-  <div class="view after"><iframe id="B" src="after/view.html" title="After the fixes"></iframe><span class="tag">After</span><div class="wait" id="waitB">Loading the game…</div></div>
+  <div class="view before"><iframe id="A" src="before/view.html" title="Before the fixes"></iframe><span class="tag">Before</span><div class="wait" id="waitA">Loading the game…</div><div class="slow" id="slowA" hidden>Still working…</div></div>
+  <div class="view after"><iframe id="B" src="after/view.html" title="After the fixes"></iframe><span class="tag">After</span><div class="wait" id="waitB">Loading the game…</div><div class="slow" id="slowB" hidden>Still working…</div></div>
 </div>
 <div class="time">
   <button id="play" aria-label="Play">▶ Play</button>
@@ -69,16 +70,19 @@ const WEAR = [
 ];
 const CAMS = [['Front', 0, 0.15, 4], ['Side', 1.57, 0.12, 4], ['Behind', 3.14, 0.2, 4], ['Low behind', 3.5, -0.05, 3], ['Close', 0.6, 0.15, 2.2], ['From above', 0.6, 1.1, 4.5]];
 const $ = (i) => document.getElementById(i), A = $('A'), B = $('B'), frames = [A, B];
-let SC = [], cur = null, ready = 0, pending = 0, want = null, playing = false, last = 0, f = 0, orbit = { az: 0.6, el: 0.2, dist: 4 }, loaded = [false, false];
+let SC = [], cur = null, ready = 0, seq = 0, done = [0, 0], sentAt = 0, want = null, playing = false, last = 0, f = 0, orbit = { az: 0.6, el: 0.2, dist: 4 }, loaded = [false, false];
 $('wear').innerHTML = WEAR.map(([id, l]) => `<option value="${id}">${l}</option>`).join('');
 $('cams').innerHTML = CAMS.map(([l], i) => `<button data-i="${i}">${l}</button>`).join('');
 const send = (m) => frames.forEach((x) => x.contentWindow.postMessage(m, '*'));
 const show = () => { $('f').value = f; };
-function ask(m) { if (pending) { want = m; return; } pending = 2; send(m); }
+// every request has a number, and each view answers with it: the next request goes out only once BOTH views have answered the
+// last one, so a late answer from an earlier request can never let one view run ahead of the other
+const waiting = () => done[0] < seq || done[1] < seq;
+function ask(m) { if (waiting()) { want = m; return; } seq++; sentAt = performance.now(); send({ ...m, seq }); }
 function load() {
   const s = SC.find((x) => x.id === $('pose').value), w = WEAR.find((x) => x[0] === $('wear').value); if (!s || ready < 2) return;
   cur = s; f = Math.min(Math.max(f, 0), s.end); if (f < s.start || f > s.end) f = s.start;
-  $('f').min = 0; $('f').max = s.end; show(); want = null; pending = 0;
+  $('f').min = 0; $('f').max = s.end; show(); want = null;
   ask({ load: { scene: s.scene, who: w[2], wear: w[3] }, frame: f });
   save();
 }
@@ -87,18 +91,19 @@ addEventListener('message', (e) => {
   const i = frames.findIndex((x) => x.contentWindow === e.source); if (i < 0) return; const m = e.data || {};
   if (m.ready) { ready++; send({ orbit }); load(); }
   if (m.orbit) { orbit = m.orbit; frames[1 - i].contentWindow.postMessage({ orbit }, '*'); save(); }
-  if (m.error) { $('err').textContent = (i ? 'After' : 'Before') + ': ' + m.error; pending = 0; want = null; setPlay(false); }
+  if (m.error) { $('err').textContent = (i ? 'After' : 'Before') + ': ' + m.error; done[i] = seq; want = null; setPlay(false); }
   if (m.at != null) {
     if (!loaded[i]) { loaded[i] = true; $(i ? 'waitB' : 'waitA').remove(); }
     if (i === 1) $('at').textContent = `Frame ${m.at}, ${m.state}`;
-    if (--pending <= 0) { pending = 0; if (want) { const w = want; want = null; ask(w); } else if (playing) tick(); }
+    done[i] = Math.max(done[i], m.seq || 0); $(i ? 'slowB' : 'slowA').hidden = true;
+    if (!waiting()) { if (want) { const w = want; want = null; ask(w); } else if (playing) tick(); }
   }
 });
 function tick() {
   const gap = 1000 / 60 / +$('speed').value, wait = Math.max(0, gap - (performance.now() - last));
   setTimeout(() => { if (!playing) return; last = performance.now(); f = f >= cur.end ? cur.start : f + 1; show(); ask({ frame: f }); }, wait);
 }
-function setPlay(on) { playing = on; $('play').textContent = on ? '❚❚ Pause' : '▶ Play'; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on && !pending) { last = performance.now(); tick(); } }
+function setPlay(on) { playing = on; $('play').textContent = on ? '❚❚ Pause' : '▶ Play'; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on && !waiting()) { last = performance.now(); tick(); } }
 function to(n) { setPlay(false); f = Math.min(cur.end, Math.max(0, n)); show(); ask({ frame: f }); save(); }
 $('play').onclick = () => setPlay(!playing);
 $('back').onclick = () => to(f - 1);
@@ -113,6 +118,8 @@ const start = (d) => fetch('scenes.json').then((r) => r.json()).then((list) => {
   if (d?.pose && SC.some((s) => s.id === d.pose)) $('pose').value = d.pose; if (d?.wear) $('wear').value = d.wear; f = d?.f ?? -1; if (d?.orbit) orbit = d.orbit;
   load();
 }).catch((x) => { $('err').textContent = 'Could not load the list of moves: ' + x.message; });
+// a view that has not answered for two seconds says so, so that a slow view never looks like a stuck one
+setInterval(() => { if (!waiting() || performance.now() - sentAt < 2000) return; [0, 1].forEach((i) => { $(i ? 'slowB' : 'slowA').hidden = done[i] >= seq; }); }, 500);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
