@@ -3,7 +3,7 @@
 import { canvas, soften } from '../terrainPaint.js';
 import { blotches, scatter, stones, litterMaterial, brokenLip } from './canyon.js';
 import { chipped } from './chip.js';
-import { relief, spot } from './relief.js';
+import { relief, spot, crease, gap } from './relief.js';
 
 const TOP = '#c9805a', WALL = '#4a9488';
 const plain = (c) => canvas(8, 8, (g, S) => { g.fillStyle = c; g.fillRect(0, 0, S, S); });
@@ -16,16 +16,17 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){
   for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 g = vec3(float(x), float(y), float(z)), q = i + g, r = g + 0.1 + 0.8 * fract(tbH(q + 3.0) * vec3(1.0, 57.31, 113.7)) - f; float d = dot(r, r);
     if (d < d1) { d2 = d1; b = a; ib = ia; d1 = d; a = r; ia = q; } else if (d < d2) { d2 = d; b = r; ib = q; } }
   vec3 m = normalize(b - a); float d = dot(0.5 * (a + b), m) / 0.33 / max(0.3, length(m - n * dot(m, n))), px = length(fwidth(p)) * 0.6, rich = smoothstep(${(0.72 - share).toFixed(2)}, ${(0.9 - share).toFixed(2)}, tbN(p * 0.19 + 11.0));
+  vec3 w0 = abs(n), ax = w0.y > max(w0.x, w0.z) ? vec3(0.0, 1.0, 0.0) : w0.x > w0.z ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0); rich *= smoothstep(0.5, 0.75, length(m - ax * dot(m, ax))); // a crack lying almost flat in the wall would spread into a patch
   float w = 0.055 * (0.55 + 0.9 * tbN(p * 0.9 + 8.0)) * rich, fade = smoothstep(0.004, 0.02, w) * min(1.0, 0.1 / px), vein = (1.0 - smoothstep(w - px * 0.5, w + px * 0.5 + 0.008, d)) * fade, rim = (1.0 - smoothstep(w, w + 0.05 + px, d)) * fade;
   c *= 0.95 + 0.1 * tbH(ia + 21.0);
   return mix(c * (1.0 - 0.32 * rim), vec3(${ore}) * (0.85 + 0.4 * tbN(p * 3.1 + 5.0)), vein);
 }` });
 
-const A = 1.15, H = 1.05, knot = (i, j, s) => ((i + j) & 1 ? 0.28 + 0.27 * spot(i + s, j * 3 + 7) : 0.16 * spot(i + s, j * 3 + 7));
-const crags = relief({ along: A, up: H, reach: 0.8, mean: 0.24, depth(t, h, side) { const x = t / A, y = h / H, i = Math.floor(x + 1e-6), j = Math.floor(y + 1e-6), f = x - i, g = y - j, s = side * 57, a = knot(i, j, s), b = knot(i + 1, j, s), c = knot(i, j + 1, s), d = knot(i + 1, j + 1, s);
+const knots = (s) => (lo, hi) => { const o = []; for (let i = Math.ceil(lo / s); i * s <= hi; i++) o.push(...crease(i * s)); return o; }, A = 1.15, H = 1.05, knot = (i, j, s) => ((i + j) & 1 ? 0.28 + 0.27 * spot(i + s, j * 3 + 7) : 0.16 * spot(i + s, j * 3 + 7));
+const crags = relief({ along: knots(A), up: knots(H), reach: 0.8, mean: 0.24, depth(t, h, side) { const x = t / A, y = h / H, i = Math.floor(x + 1e-6), j = Math.floor(y + 1e-6), f = x - i, g = y - j, s = side * 57, a = knot(i, j, s), b = knot(i + 1, j, s), c = knot(i, j + 1, s), d = knot(i + 1, j + 1, s);
   return [(a + (b - a) * f) * (1 - g) + (c + (d - c) * f) * g, 1]; } });
 const at = (i) => (i + 0.7 * (spot(i, 51) - 0.5)) * 0.8, seat = (t) => { let i = Math.floor(t / 0.8); while (at(i) > t) i--; while (at(i + 1) <= t) i++; return i; };
-const splinters = relief({ trim: true, along: (lo, hi) => { const o = []; for (let i = seat(lo) - 1; at(i) <= hi; i++) o.push(at(i) - 0.016, at(i) + 0.016); return o.filter((x) => x > lo && x < hi); }, up: 1.1, reach: 0.85, mean: 0.22,
+const splinters = relief({ trim: true, along: (lo, hi) => { const o = []; for (let i = seat(lo) - 1; at(i) <= hi; i++) o.push(...gap(at(i))); return o.filter((x) => x > lo && x < hi); }, up: 1.1, reach: 0.85, mean: 0.22,
   depth(t, h, side) { const i = seat(t), a = at(i), f = (t - a) / (at(i + 1) - a), s = side * 57, back = 0.3 * spot(i + s, 52), turn = (spot(i + s, 53) < 0.5 ? -1 : 1) * (0.24 + 0.24 * spot(i + s, 56)), lean = (spot(i + s, 54) - 0.5) * 0.09, d = back + turn * (f - 0.5) + lean * ((h % 6) - 3); return [Math.max(0, Math.min(0.6, d + 0.06)), 0.84 + 0.32 * spot(i + s, 55)]; } });
 
 export default {

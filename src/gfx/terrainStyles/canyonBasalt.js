@@ -3,18 +3,18 @@
 import { canvas, soften } from '../terrainPaint.js';
 import { grassTop } from './meadow.js';
 import { blotches, scatter, tuft, litterMaterial } from './canyon.js';
-import { relief, spot, wander } from './relief.js';
+import { relief, spot, wander, crease, gap } from './relief.js';
 
 const TOP = '#e2b843', WALL = '#787a94';
 const plain = (c) => canvas(8, 8, (g, S) => { g.fillStyle = c; g.fillRect(0, 0, S, S); });
 const stone = (base, light, dark, seed) => canvas(512, 512, (g, S) => { g.fillStyle = base; g.fillRect(0, 0, S, S); blotches(g, S, S, seed, 50, 24, 70, [light, dark], '30'); blotches(g, S, S, seed + 1, 220, 2, 5, [light, dark], '38'); soften(g, S, S, 0.7); });
 
 const W = 0.95, at = (i) => (i + 0.5 * (spot(i, 11) - 0.5)) * W, seat = (t) => { let i = Math.floor(t / W); while (at(i) > t) i--; while (at(i + 1) <= t) i++; return i; };
-const SHOULDER = 0.27, columns = (lo, hi) => { const o = []; for (let i = seat(lo) - 1; at(i) <= hi; i++) { const a = at(i), w = at(i + 1) - a; o.push(a - 0.016, a + 0.016, a + w * SHOULDER, a + w * (1 - SHOULDER)); } return o.filter((x) => x > lo && x < hi); };
+const SHOULDER = 0.27, columns = (lo, hi) => { const o = []; for (let i = seat(lo) - 1; at(i) <= hi; i++) { const a = at(i), w = at(i + 1) - a; o.push(...gap(a), ...crease(a + w * SHOULDER), ...crease(a + w * (1 - SHOULDER))); } return o.filter((x) => x > lo && x < hi); };
 // each column shows three of its faces: one square on and a slanting one either side
 const column = (t, own) => { const i = seat(t), a = at(i), w = at(i + 1) - a, f = (t - a) / w, m = Math.min(f, 1 - f), out = m < SHOULDER ? (1 - m / SHOULDER) : 0; return [own(i) + 0.2 * out, i, out]; };
 const upright = relief({ trim: true, along: columns, up: 3, reach: 0.65, mean: 0.17, depth(t, h, side) { const s = side * 40, [d, i, out] = column(t, (i) => 0.26 * spot(i, 12 + s)); return [d, (0.93 + 0.16 * spot(i, 13 + s)) * (1 - 0.2 * out)]; } });
-const STEP = 0.85, levels = (lo, hi) => { const o = []; for (let j = Math.floor(lo / STEP); j * STEP <= hi; j++) o.push(j * STEP - 0.02, j * STEP + 0.02); return o.filter((x) => x > lo && x < hi); };
+const STEP = 0.85, levels = (lo, hi) => { const o = []; for (let j = Math.floor(lo / STEP); j * STEP <= hi; j++) o.push(...gap(j * STEP)); return o.filter((x) => x > lo && x < hi); };
 const drum = (i, j, s) => { while (spot(i * 7 + s, j + 500) < 0.45) j--; return j; }; // a column is not snapped at every level
 const broken = relief({ trim: true, along: columns, up: levels, reach: 0.75, mean: 0.25, depth(t, h, side) { const s = side * 40; let j = 0; const [d, i, out] = column(t, (i) => { j = drum(i, Math.floor(h / STEP), s); return 0.42 * spot(i + s * 3, j + 90); }); return [d, (0.9 + 0.2 * spot(i + s, j + 40)) * (1 - 0.18 * out)]; } });
 

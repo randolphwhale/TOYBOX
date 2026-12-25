@@ -220,7 +220,7 @@ function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette:
         extraLines(cliff, feat, prims);
         const avoid = feat.map((f) => f.map((q) => q.at)); for (const l of lips) feat[1].push({ at: l.y - 0.5 + 0.047, into: 1, steps: [] }, { at: l.y - 0.25 + 0.047, into: 1, steps: [] });
         for (const l of lips) for (const c of l.cells) c.e.forEach((kind, i) => { if (kind === 'wall' || kind === 'flush') { const sg = i & 1 ? 1 : -1; for (const f of [1, 0.4]) feat[i < 2 ? 2 : 0].push({ at: [c.p0, c.p1, c.q0, c.q1][i] + sg * (FADE * f + 0.047), into: sg, steps: [] }); } });
-        const net = skin({ prims, lines: feat.map((f, a) => gridLines(f, avoid[a])), sharp: cliff.sharp }); cliff.carve?.(net, prims); const G = skinGeometry(net, { group, vertex }); add(cliff.trim && !crisp ? trim(G) : G, m, !lips.length); };
+        const net = skin({ prims, lines: feat.map((f, a) => gridLines(f, avoid[a])), sharp: cliff.sharp }); cliff.carve?.(net, prims, crisp ? 0.6 : 1); const G = skinGeometry(net, { group, vertex }); add(cliff.trim && !crisp ? trim(G) : G, m, !lips.length); };
       if (mode === 'v1') mesh(earthPrims(body, R, bevMax, 0, cliff), R, bevMax, sideMat(st, 'v1', undefined, eShift, false, crisp));
       else {
         // Stepped: layers of fixed height measured down from the highest ground, so blocks that join share them. A layer border that

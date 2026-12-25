@@ -24,7 +24,7 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){
 const GROUND = { key: 'slotGround', glsl: FLOW + /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){
   float v = 5.0 * tbN(p * 0.12 + 4.0) + 1.1 * tbN(p * 0.31 + 9.0), px = fwidth(v), t = tbBed(v * 1.5, px * 1.5);
-  vec3 k = mix(vec3(0.965, 0.84, 0.85), vec3(1.0), smoothstep(0.28, 0.42, t)); k = mix(k, vec3(1.02, 1.06, 1.08), smoothstep(0.58, 0.76, t));
+  vec3 k = mix(vec3(0.98, 0.89, 0.90), vec3(1.0), smoothstep(0.28, 0.42, t)); k = mix(k, vec3(1.02, 1.06, 1.08), smoothstep(0.58, 0.76, t));
   return c * k;
 }` };
 
