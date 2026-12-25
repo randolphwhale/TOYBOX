@@ -4,7 +4,7 @@
 import { createRequire } from 'module'; import fs from 'fs'; import { ensureDist, serve } from '../qa/lib.mjs';
 const opt = (k, d) => process.argv.find((x) => x.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, dir = opt('out', '/tmp/terrain-play'), style = opt('style', undefined), look = opt('look', 'handheld'), sky = opt('sky', 'day'), sides = opt('sides', 'v2'); fs.mkdirSync(dir, { recursive: true });
 const { srv, url } = serve(ensureDist()); // --dist=<folder>: a build that is there already
-const b = await createRequire('/')('playwright').chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.setDefaultTimeout(60000); let bad = 0;
+const b = await createRequire('/')('playwright').chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: +opt('scale', 1) }); p.setDefaultTimeout(60000); let bad = 0;
 await p.addInitScript(() => { Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no mouse here')); }; }); p.on('pageerror', (e) => { bad++; console.log('PAGE ERROR', e.message.slice(0, 300)); });
 await p.goto(url + '?notitle'); await p.waitForFunction(() => window.app?.editor); await p.keyboard.press('Escape');
 await p.evaluate(async ([style, sides, look, sky]) => { let n = 0; const T = (x, y, z, w, h, d, props = {}, type = 'terrain_block', more = {}) => ({ id: 't' + n++, type, pos: [x, y, z], rot: 0, yaw: 0, scale: [w / 8, h, d / 8], props: { style, sides, ...props }, ...more });

@@ -49,6 +49,6 @@ window.judge = (parts) => {
 window.scene = ({ parts, lad, look: [az, el, dist, ...at], w = 1280, h = 720, pixel = 0 }) => { S.R.setSize(w, h, false); S.setGround(1, 1, 0, 'none'); S.models.clear(); const m = build(parts); S.models.add(m); const hero = S.lad.root || S.lad.group || S.lad; if (lad && hero.isObject3D) { hero.position.set(...lad); hero.rotation.y = lad[3] ?? 0.5; S.models.add(hero); }
   const c = new THREE.Vector3(...at); S.look(az, el, dist, c); S.aimSun(az, Math.min(30, dist * 0.45), c); S.R.setScissorTest(false); S.R.clear(); S.draw(0, 0, w, h, pixel); return c && document.getElementById('c').toDataURL('image/jpeg', 0.93); };
 window.debug = { THREE, S, build, boundsOf, VIEWS, inside, read }; // for one-off checks from a script
-window.styles = Object.keys(STYLES);
+window.styles = Object.keys(STYLES); window.offered = window.styles.filter((k) => STYLES[k].offered);
 window.ready = true;
 </script>
