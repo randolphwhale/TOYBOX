@@ -79,8 +79,7 @@ export const FightMixin = {
     if (input.spin?.pressed && C.kind !== 'tornado' && C.t < CHARGE.tap && !this.moveEnabled('tornado') && this.moveEnabled('spinPunch')) return this._tap('whirl', t, C.t);
     C.t += dt; if (s && a && C.kind !== 'tornado' && this.moveEnabled('tornado')) { if (this.moveEnabled('spinPunch')) C.tap = 'whirl'; C.kind = 'tornado'; } // what he has wound up already counts
     if (input.crouch?.held && C.kind === 'bigpunch' && this.moveEnabled('bigKick')) { C.kind = 'skykick'; if (C.tap === 'punch' && this.moveEnabled('sweepKick')) C.tap = this.hSpeed >= t.slideKickMin && this.moveEnabled('slideKick') ? 'slidekick' : 'sweep'; } // crouch a moment after attack, or later: the boot
-    const was = C.k; C.k = Math.min(1, C.t / CHARGE.ready);
-    if (C.k >= 1 && was < 1) { this._audio('chime', { pitch: 1.5, volume: 0.8 }); this._audio('beat_tick', { pitch: 1.4, volume: 1 }); } // charged: the star lights up on it
+    C.k = Math.min(1, C.t / CHARGE.ready); // at 1 the star lights up on it (chargelines.js), without a sound (w)
     if (C.t >= 0.16 && C.t - dt < 0.16) this._audio('whoosh', { pitch: 0.55, volume: 0.25 });
     if (a && (s || C.kind !== 'tornado')) return true;
     this._charge = null; this._recover = 0; this._next = null;

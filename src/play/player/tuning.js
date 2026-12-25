@@ -108,7 +108,7 @@ export const KICKS = [
   { dur: 0.36, active: [0.07, 0.19], next: 0.36, range: 1.2, arcDeg: 120, height: 1.6, below: 0.95, damage: 2, knock: 12, launch: 4, stop: 0.08, pitch: 0.95, heavy: true },
 ];
 // Holding a button. ready: seconds until it is charged; let go before that and it is the plain blow, from then on the charged one, always at
-// its full strength. The moment is shown (chargelines.js) and heard. tap: up to here a press still counts as a mere press when something
+// its full strength. The moment is shown (chargelines.js), not heard. tap: up to here a press still counts as a mere press when something
 // interrupts it (a jump, a foe walking into his fist). walk: how fast he walks meanwhile, only with the fist.
 export const CHARGE = { ready: 0.6, tap: 0.28, walk: 2.6, rise: 12.5 };
 // The moves that own his whole body. speed: what it moves at; push: for how long; end: what is left at the end; next: earliest follow-up once it landed.
