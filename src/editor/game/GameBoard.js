@@ -476,7 +476,7 @@ function renderBoard() {
       h('div', { class: 'tbg gb-mini-logo', html: logoHTML({ ...ts }, ts.logo || g.title) })), h('b', {}, 'Title screen'), h('small', {}, ts.pressStart !== false ? `“${ts.prompt || 'Press Enter'}”` : 'Straight to the menu'));
   const filesCard = h('div', { class: 'gb-fe', 'data-tip': 'Save files', 'data-sub': 'Slots, lives, when the game saves', onclick: () => openSheet('saves') },
     h('div', { class: 'gb-fe-slots' }, (g.saveSlots ? Array.from({ length: g.saveSlots }, (_, i) => h('i', {}, String(i + 1))) : [h('em', {}, 'Arcade')])),
-    h('b', {}, g.saveSlots ? `File select · ${g.saveSlots} slot${g.saveSlots === 1 ? '' : 's'}` : 'No saving'), h('small', {}, g.options.lives ? `${g.options.lives} lives` : 'Retry freely'));
+    h('b', {}, g.saveSlots ? `File select · ${g.saveSlots} slot${g.saveSlots === 1 ? '' : 's'}` : 'No saving'), h('small', {}, g.options.dying?.lives ? `${g.options.dying.lives} ${g.options.dying.lives === 1 ? 'life' : 'lives'}` : g.options.dying?.coins ? `${g.options.dying.coins} coins a death` : 'Retry freely'));
   flow.append(h('div', { class: 'gb-col gb-col-fe' }, titleCard, h('div', { class: 'gb-fe-arrow', html: icon('down', 16) }), filesCard));
   g.worlds.forEach((w, wi) => flow.append(renderWorld(w, wi)));
   flow.append(h('div', { class: 'gb-col gb-col-add' }, h('button', { class: 'gb-addworld', onclick: addWorld, 'data-tip': 'Add a world', 'data-sub': 'Starts with one course; opens with 60 % of the previous world’s stars', html: icon('plus', 22) + '<span>World</span>' })));

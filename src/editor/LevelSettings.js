@@ -39,12 +39,14 @@ import { JUMPS, measureJumps, movesetOf, lockedBy } from '../play/player/moveset
 import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
 import { openMovesMenu, setLevelMoveset, movesetCounts, gameMoveset, gameBalance, ZONE_TYPES } from './moves/MovesMenu.js';
 import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, levelCode } from './game/GameBoard.js';
-import { inForce, levelList, openGame } from './SystemsDisplays.js';
+import { beneath, followsLevel, inForce, levelList, openGame } from './SystemsDisplays.js';
 import { areaSection, ownership, scopedSelect } from './scope.js';
 import { skySection } from './SkySettings.js';
 import { musicSection } from './MusicRoom.js';
 import { coinBonus } from '../core/coinBonus.js';
 import { coinBonusControls } from './coinBonusControls.js';
+import { dyingControls } from './dyingSection.js';
+import { mergeDying, ownDying } from '../game/dying.js';
 import { deathZoneRow } from './tools/deathZoneTool.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
 
@@ -122,7 +124,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
     own('timeLimit', h('div', {}, row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
       h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'))),
     own('music', row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off'))))));
-  out.push(own('onDeath', deathSection(set, { ...lvl, settings: st })));
+  out.push(own('onDeath', deathSection(set, { ...lvl, settings: st })), dyingSection(ed, lvl, set));
   out.push(own(SKY_KEYS, skySection(ui, ed, { ...lvl, settings: st }, st))); // look, skybox, time, days, weather, dates
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
@@ -361,6 +363,15 @@ function deathSection(set, lvl) {
     h('div', { class: 'tb-seg', style: SEG_WRAP }, rows.map(([id, label, tip]) => h('button', { style: NOWRAP, class: rule === id ? 'on' : '', 'aria-pressed': String(rule === id), 'data-tip': label, 'data-sub': tip, onclick: () => set({ onDeath: id }, 'When the hero dies: ' + label) }, label))),
     h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, note),
     !chosen && matchLike(lvl) ? h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, 'Chosen automatically: in a match, a score game or a survival game the play goes on after a death.') : null);
+}
+
+// what a death costs, and game over: lives and coins (game/dying.js)
+function dyingSection(ed, lvl, set) {
+  const area = followsLevel(lvl), game = !!openGame(), zones = lvl.parts.filter((p) => p.props?.$dying).length, W = heroWords(lvl);
+  const below = beneath(lvl).dying || {}, card = area ? {} : ownDying({ ext: lvl.ext }); // the Game mode card's lives are the level's own
+  return sec('What dying costs', ...dyingControls({ own: lvl.settings.dying, below: { ...mergeDying(below, card), per: card.lives ? 'level' : below.per }, scope: area ? 'area' : 'level', base: area ? 'level' : game ? 'game' : null, inGame: game, who: W('Lad'), put: (v, label) => set({ dying: v }, label) }),
+    h('button', { class: 'tb-act', style: { width: '100%' }, 'data-tip': 'Give one spot its own rule', 'data-sub': W('Places a Move Zone. Falling out of it counts as dying in it, so a whole tower can be free'), onclick: () => { ed.pickType('vw_move_zone'); ed.ui.toast('Click where dying should cost something else, then choose it under \u201cDying here\u201d', 'info', 4200); }, html: icon('plus', 15) + ' Another rule for one spot' }),
+    zones ? h('p', { class: 'dy-note' }, `${zones} zone${zones === 1 ? ' has its' : 's have their'} own rule.`) : null);
 }
 
 const SEG_WRAP = { flexWrap: 'wrap', rowGap: '4px' }; const NOWRAP = { whiteSpace: 'nowrap', flex: '1 0 auto' };

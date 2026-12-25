@@ -8,7 +8,7 @@ import { beneath, followsLevel, openGame } from './SystemsDisplays.js';
 
 const NAMES = { sky: 'Sky', gravity: 'Gravity', timeLimit: 'Time limit', music: 'Music', musicStyle: 'Music track', streaming: 'Scenery loading', look: 'Look', hero: 'Starting hero', heroKit: 'Hero kit',
   costume: 'Costume', wardrobe: 'Lad\u2019s wardrobe', species: 'Species', startPowerup: 'Powerup', startGear: 'Starting gear', startSpells: 'Starting spells', clock: 'Day & night', calendar: 'Calendar', time: 'What moves time', weather: 'Weather', tide: 'Rising tide', air: 'Air meter',
-  stealth: 'Stealth', hostility: 'Who fights whom', mutators: 'Mutators', match: 'Team match', race: 'Race', systems: 'Systems & displays', skybox: 'Scenery', onDeath: 'When the hero dies', coinBonus: 'Coin bonus' };
+  stealth: 'Stealth', hostility: 'Who fights whom', mutators: 'Mutators', match: 'Team match', race: 'Race', systems: 'Systems & displays', skybox: 'Scenery', onDeath: 'When the hero dies', coinBonus: 'Coin bonus', dying: 'What dying costs' };
 const EXT = { view: 'View', rpg: 'RPG settings', quest: 'Exploration', puzzle: 'Puzzle rooms' };
 const nameOf = (k) => NAMES[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 const setHere = (l, k) => l.settings[k] !== undefined && l.settings[k] !== '';
@@ -21,7 +21,7 @@ export function clearHere(ed, keys, label, ext = []) {
 // what Editor.setSettings must store: "nothing" over something the level (or the game) sets is a choice of its own, kept as null
 export function storable(level, patch) {
   const below = beneath(level), out = { ...patch }, area = followsLevel(level);
-  for (const k in out) if ((out[k] === undefined || out[k] === '') && k !== 'systems' && k !== 'wardrobe' && k !== 'species' && (area || GAME_SETTINGS.includes(k)) && below[k] != null && below[k] !== '') out[k] = null;
+  for (const k in out) if ((out[k] === undefined || out[k] === '') && k !== 'systems' && k !== 'wardrobe' && k !== 'species' && k !== 'dying' && (area || GAME_SETTINGS.includes(k)) && below[k] != null && below[k] !== '') out[k] = null;
   return out;
 }
 // a setting with the line that says whose it is, and the way back

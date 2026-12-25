@@ -45,6 +45,8 @@ import { CHANNELS, AI_MODES, AI_AGGRO, AI_FACING } from '../core/constants.js';
 import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
 import { heroWords, heroOf } from './heroWords.js';
+import { dyingControls, dyingSummary } from './dyingSection.js';
+import { inForce, openGame } from './SystemsDisplays.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS, powerupName } from '../play/powerups.js';
 import { madeInLegacy } from '../systems/pieceEra.js';
@@ -1153,6 +1155,18 @@ registerPropSection({
     const when=wardrobeWhen(c.ed.store.getLevel()),W=heroWords(c.ed.store.getLevel()),off=when==='never'||when==='events';
     el.append(h('p',{class:'tb-xnote'},W(off?'It is only for looks now: this level does not let Lad change '+(when==='never'?'his clothes.':'except when a rule opens the wardrobe.'):when==='rooms'?'Lad can only change in a changing room here.':'Lad can also change outside it, with the shirt button.')),
       h('button',{class:'tb-act primary',style:{width:'100%'},onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'change'}),html:icon('sliders',16)+W(' When he can change')}));
+  }
+});
+
+// what dying costs in a zone ($dying, game/dying.js): goes by where he last stood, so falling out of it counts as well
+registerPropSection({
+  id:'zoneDying',title:'Dying here',order:2,color:'#e0533f',
+  appliesTo:c=>c.parts.every(p=>ZONE_TYPES.includes(p.type)),
+  isOn:c=>c.has('$dying'),summary:c=>dyingSummary(c.parts[0].props?.$dying)||'Same as level',
+  render(el,c){
+    const l=c.ed.store.getLevel(),st=inForce(l).dying||{};
+    el.append(...dyingControls({own:c.parts[0].props?.$dying,below:st,scope:'zone',base:'level',inGame:!!openGame(),who:heroWords(l)('Lad'),put:(v,label)=>{c.ed.beginEdit();c.ed.liveEdit(()=>({props:{$dying:v}}));c.ed.commitEdit(label)}}),
+      h('p',{class:'dy-note'},heroWords(l)('It goes by where Lad last stood, so falling out of this zone still counts. A checkpoint inside brings him back to that spot.')));
   }
 });
 
