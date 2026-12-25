@@ -3,6 +3,7 @@
 // depth(t, h, side, P) -> metres (0 or more) behind the outline. t = metres along the wall, h = height, side = which way the wall faces, 0 or 1. Round a corner the
 //   two are blended, so t may run on for ever: the relief lies at fixed places in the piece's own metres, and resizing a block uncovers more of it.
 //   It may return [depth, shade]: shade under 1 paints that place darker.
+// slide(t, h, side) -> [e, a, b]: at this height the slanting edge between two flat facets lies at e, in the cell from a to b. Points along the wall move so that some lie right on it
 // along, up: [spacing] or a function (lo, hi) -> coordinates of the grid lines it needs that way; up left out = one line every 0.5 m
 // mean: the usual depth. A block's corners lie back by just that much, so they stay whole and neither stick out nor crumble
 // carve(net, prims, much): much under 1 = shallower, for a block that is bent round afterwards
@@ -12,7 +13,7 @@ const every = (s) => (lo, hi) => { const o = []; for (let i = Math.ceil(lo / s);
 const LEVELS = [0, -0.25, 0.25, -0.5, 0.5];
 // The surface has its points halfway between grid lines. crease(x): a point exactly at x, where the slope changes. gap(x): one just before and one just after, where the depth jumps
 export const crease = (x) => [x - 0.02, x + 0.02], gap = (x) => [x - 0.04, x, x + 0.04];
-export function relief({ depth, mean = 0.2, reach = 0.5, along = 0.4, up = 0.5, ...rest }) {
+export function relief({ depth, mean = 0.2, reach = 0.5, along = 0.4, up = 0.5, slide = null, ...rest }) {
   const across = asLines(along), high = asLines(up);
   return {
     ...rest,
@@ -34,13 +35,20 @@ export function relief({ depth, mean = 0.2, reach = 0.5, along = 0.4, up = 0.5, 
       const freed = (i, s, c, h, far) => { let m = 1; for (const b of near[i]) { const { a, lo, hi } = prims[b], up = Math.max(lo[a] - h, h - hi[a], 0); if (up > 0.6) continue; const level = Math.min(hi[a] - 0.05, Math.max(lo[a] + 0.05, h));
         for (const dh of LEVELS) for (let k = 0; k < 4; k++) { const o = corner(b, k, level + dh); if (!o) continue; const back = Math.abs(c[s] - o[s]); if (back > far) continue; const f = Math.min(1, Math.max(0, (Math.abs(c[1 - s] - o[1 - s]) - back - 0.2) / 0.55)), e = f * f * (3 - 2 * f); m = Math.min(m, e + (1 - e) * Math.min(1, Math.max(0, up + Math.abs(dh) - 0.1) * 2)); } } return m; };
       // Walls stand on boxes. Each side of the box moves in on its own, and what lies behind it gives way less and less, so nothing can fold over, however tight the corner
+      // slide: in each cell of a wall one column of points goes onto the slanting edge and the others spread out evenly either side of it. Not where another block begins or ends
+      const cols = new Map(), cells = new Map(), wall = (i, s, sg) => i * 4 + s * 2 + (sg > 0 ? 1 : 0);
+      if (slide) for (let v = 0; v < n; v++) { const i = prim[v], P = prims[i]; if (P.s) continue; for (const s of [0, 1]) { const x = (P.a + 1 + s) % 3, sg = Math.sign(nor[v * 3 + x]); if (Math.abs(nor[v * 3 + x]) < 0.99) continue; const k = wall(i, s, sg); if (!cols.has(k)) cols.set(k, new Set()); cols.get(k).add(Math.round(pos[v * 3 + (P.a + 2 - s) % 3] * 1000)); } }
+      const pivot = (i, s, sg, h, a, b) => { const key = [wall(i, s, sg), Math.round(a * 50), Math.round(h * 2)].join(); let c = cells.get(key); if (c !== undefined) return c; const P = prims[i], x = (P.a + 1 + s) % 3, y = (P.a + 2 - s) % 3, edge = sg > 0 ? P.hi[x] : P.lo[x];
+        const busy = prims.some((Q) => [Q.lo[y], Q.hi[y]].some((e) => e > a - 0.75 && e < b + 0.75) && Q.lo[x] < edge + 0.15 && Q.hi[x] > edge - 0.15 && h > Q.lo[P.a] - 0.8 && h < Q.hi[P.a] + 0.8); c = 0;
+        if (!busy) for (const q of cols.get(wall(i, s, sg)) || []) if (q / 1000 > a + 0.05 && q / 1000 < b - 0.05 && (!c || Math.abs(q / 1000 - (a + b) / 2) < Math.abs(c - (a + b) / 2))) c = q / 1000; cells.set(key, c); return c; };
+      const slid = (i, s, sg, h, t) => { const [e, a, b] = slide(t, h, s), c = pivot(i, s, sg, h, a, b); return !c ? t : t < c ? a + (t - a) / (c - a) * (e - a) : b - (b - t) / (b - c) * (b - e); };
       // (in1: the height just inside the block, or, at the foot of a wall, just above the ground it stands on)
       for (let v = 0; v < n; v++) {
         const i = prim[v], P = prims[i]; if (P.s) continue; const a = P.a, ax = [(a + 1) % 3, (a + 2) % 3], c = ax.map((x) => pos[v * 3 + x]), h = pos[v * 3 + a], tilt = nor[v * 3 + a], own = tilt > 0 ? h > P.hi[a] - 0.35 : h < P.lo[a] + 0.35, in1 = Math.abs(tilt) > 0.3 ? h + Math.sign(tilt) * (own ? -0.12 : 0.06) : h, { k: thin, far } = small[i]; let tone = 1, face = 0;
         for (const s of [0, 1]) { const x = ax[s], t = c[1 - s]; for (const sg of [-1, 1]) { const edge = sg > 0 ? P.hi[x] : P.lo[x], dist = (edge - c[s]) * sg; if (dist >= far) continue;
           const out = edge + sg * 0.06; if (s ? inside(i, t, out, in1) : inside(i, out, t, in1)) continue; // another block carries on here
           const free = freed(i, s, c, in1, far);
-          const o = depth(t, h, s, P), [d, dark] = typeof o === 'number' ? [o, 1] : o, k = Math.min(1, 1 - (dist - 0.03) / far); move[v * 3 + x] -= sg * (mean + (d - mean) * free * much) * thin * k;
+          const k = Math.min(1, 1 - (dist - 0.03) / far), go = slide ? slid(i, s, sg, h, t) : t, o = depth(go, h, s, P), [d, dark] = typeof o === 'number' ? [o, 1] : o; move[v * 3 + ax[1 - s]] += (go - t) * k; move[v * 3 + x] -= sg * (mean + (d - mean) * free * much) * thin * k;
           const f = Math.max(0, nor[v * 3 + x] * sg); if (f > face) { face = f; tone = 1 + (dark - 1) * f * (0.3 + 0.7 * free * thin); } } }
         net.shade[v] = tone;
       }
