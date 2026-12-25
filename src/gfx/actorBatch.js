@@ -162,21 +162,6 @@ function mergeRig(rec, items, track, stats) {
       const sp = new THREE.Sphere(); box.getBoundingSphere(sp); sp.radius = sp.radius * 1.3 + 0.3; mesh.boundingSphere = sp;
       mesh.raycast = () => {}; // the originals stay the pick targets
       root.add(mesh); mesh.updateMatrixWorld(true);
-      // All pieces must share one silhouette pass. Its colour and self-depth
-      // uniforms remain owned by the player; only the vertex work is batched.
-      const masks=L.items.map(it=>it.mesh.children.find(n=>n.userData.tbGhost));
-      if(masks[0] && masks.every(g=>g?.material===masks[0].material)){
-        const gh=new THREE.SkinnedMesh(mesh.geometry,masks[0].material);
-        gh.bindMode=THREE.DetachedBindMode;gh.bind(skeleton,new THREE.Matrix4());
-        gh.boundingSphere=sp;gh.frustumCulled=mesh.frustumCulled;
-        gh.name='silhouette';gh.userData.tbGhost=true;gh.userData.noBatch=true;
-        gh.raycast=mesh.raycast;gh.renderOrder=masks[0].renderOrder;
-        gh.onBeforeRender=masks[0].onBeforeRender;
-        let active=true;Object.defineProperty(gh,'visible',{get:()=>active && masks[0].visible && mesh.layers.mask!==0,set:v=>{active=v}});
-        mesh.add(gh);gh.updateMatrixWorld(true);
-        for(const g of masks)g.layers.mask=0;
-        (rec.ghosts??=[]).push(...masks);
-      }
       rec.merged.push(mesh);
       for (const it of L.items) { it.mesh.layers.mask = 0; rec.hidden.push(it.mesh); for (const n of it.path) track.set(n, true); }
       if (stats) { stats.meshesIn += L.items.length; stats.meshesOut++; }
@@ -378,7 +363,6 @@ export function createActorBatcher(world, scene, opts = {}) {
     if (rec.merged.length) stats.merged++;
   }
   function restore(rec) {
-    if(rec.ghosts){for(const g of rec.ghosts)g.layers.mask=1;rec.ghosts=null;}
     for (const m of rec.merged) { m.parent?.remove(m); m.geometry.dispose(); }
     if (rec.rig) { rec.rig.skeleton.dispose(); rec.rig = null; }
     for (const o of rec.hidden) if (o.layers.mask === 0) o.layers.mask = 1;
@@ -446,7 +430,6 @@ export function createActorBatcher(world, scene, opts = {}) {
     suspend(e, on) {
       const rec = recs.get(e); if (!rec || rec.state !== 'merged' || !!rec.suspended === !!on) return false;
       rec.suspended = !!on;
-      if(rec.ghosts)for(const g of rec.ghosts)g.layers.mask=on?1:0;
       for (const m of rec.merged) m.layers.mask = on ? 0 : 1;
       for (const o of rec.hidden) o.layers.mask = on ? 1 : 0;
       if (!on && rec.track) { const T = rec.track; T.mats.forEach((m, i) => matSig(T.msig, i, m)); }
@@ -454,6 +437,8 @@ export function createActorBatcher(world, scene, opts = {}) {
     },
     // debug: one row per watched entity
     inspect: () => [...recs.values()].map((r) => ({ type: r.e === world.player ? 'player' : r.e.part?.type, state: r.state, plans: r.plans, merged: r.merged.length, hidden: r.hidden.length, bones: r.rig ? r.rig.anchors.length : 0, moving: r.moving.size })),
+    // checkpoint rewind: every entity shows its own meshes again and is planned afresh
+    release() { for (const rec of recs.values()) restore(rec); recs.clear(); roots.clear(); frameN = 0; },
     dispose() {
       disposeAll();
       if (scene.onBeforeRender === hook) scene.onBeforeRender = prev; // (if someone chained after us, frame() is a no-op now)

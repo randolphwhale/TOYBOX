@@ -23,11 +23,14 @@ import { matchesSchedule } from '../../systems/calendar.js';
 //   rpg.incoming(amount, sourceLevel) -> HP lost, rpg.enemyLevel(e) -> {lvl, rank} | null, rpg.giveXp(n, why), rpg.addItem(id, n),
 //   rpg.count(id), rpg.takeItem(id, n), rpg.useItem(id), rpg.giveGear(inst), rpg.equip(uid), rpg.startQuest(id), rpg.questState(id),
 //   rpg.openBook(tab), rpg.onChange(fn) -> off. Events: ctx.events 'rpg' {kind: 'xp'|'level'|'item'|'quest'|'equip'|'skill'|'party', ...}.
+import { CLASSIC_HERO, heroIdNow, renameSkills } from '../../core/heroIds.js';
+import { clothesName } from '../../play/player/ladwear.js';
 import * as THREE from 'three';
 import { STAT_IDS, STATS, BASE_STAT, LEVEL_CAP, POINTS_PER_LEVEL, SKILL_POINTS_PER_LEVEL, HP_PER_HEART, xpToNext, enemyHpMul, enemyDmgMul, killXp,
-  DISPLAY_SCALE, derive, hitFamily, gearBlock, rollGear, SLOTS, wearableFor, RARITY, AFFIX } from './data/stats.js';
+  DISPLAY_SCALE, derive, hitFamily, gearBlock, gearEffects, statLine, rollGear, SLOTS, wearableFor, RARITY, AFFIX } from './data/stats.js';
 import { CONSUMABLE, KEY_ITEM, itemInfo, STACK } from './data/items.js';
 import { rollLoot, lootTable } from './data/loot.js';
+import { tablesOf, tableKey } from '../../parts/lootRules.js';
 import { STEP, normalizeQuest, stepSentence, setItemNamer } from './data/quests.js';
 import { SKILL_NODES, nodeById, CAPSTONE_LEVEL } from './data/skills.js';
 import { ROLES, ARCHETYPE, bondRank } from './data/companions.js';
@@ -66,11 +69,12 @@ export function createRpg(ctx, world) {
   const tune=level.ext?.balance||{};
   cfg.xpRate*=tune.xp??1;cfg.lootRate*=tune.loot??1;
   const required=lv=>Math.max(1,Math.round(xpToNext(lv)*(tune.curve??1)));
-  const ext = level.ext?.rpg || {};
+  const ext = { ...level.ext?.rpg, loot: tablesOf(level) }; // shared tables made in Inside too
   const save = ctx.save; const sd = save?.data || (ctx._rpgMem ||= {});
   if (!sd.rpg || sd.rpg.v !== 1) sd.rpg = freshState(cfg);
   const S = sd.rpg;
   for (const k of Object.keys(freshState())) if (S[k] === undefined) S[k] = freshState()[k];
+  renameSkills(S.skills); // a save from when the hero had another name
   const levelKey = ctx.gameInfo?.levelId || level.name || 'level';
   const rng = ctx.rng?.fork ? ctx.rng.fork('rpg') : Math.random;
   const R = { // runtime only
@@ -87,10 +91,16 @@ export function createRpg(ctx, world) {
   const statLabel = (s) => (cfg.statNames && cfg.statNames[s]) || STATS[s].label;
 
   // ------------------------------------------------------------------ stats and modifiers
-  function heroId() { return ctx.heroes?.hero?.id || ctx.settings?.hero || 'pip'; }
+  function heroId() { return ctx.heroes?.hero?.id || heroIdNow(ctx.settings?.hero) || CLASSIC_HERO; }
+  // what he wears (hat, outfit, boots, charms): [RPG slot, stat block, uid]
+  function wornGear() { const out = []; for (const sl of SLOTS) { const uid = S.equip[sl.id], inst = uid && S.gear.find((g) => g.uid === uid), b = inst && gearBlock(inst); if (b) out.push([sl.id, b, uid]); } return out; }
+  // its numbers go through the one list of effects, like those of any clothes: source 'gear:<slot>'
+  function wornEffects() {
+    const E = ctx.effects; if (!E) return; const on = Object.fromEntries(wornGear().map(([id, b]) => [id, gearEffects(b)]));
+    for (const sl of SLOTS) { const src = 'gear:' + sl.id, l = on[sl.id]; if (!l) E.clear(src); else if (JSON.stringify(E.get(src)) !== JSON.stringify(l)) E.set(src, l); }
+  }
   function equippedBlocks() {
-    const out = [];
-    for (const sl of SLOTS) { const uid = S.equip[sl.id]; const inst = uid && S.gear.find((g) => g.uid === uid); const b = inst && gearBlock(inst); if (b) out.push(b); }
+    const out = wornGear().map(([, b]) => b);
     const eq = ctx.equipment; const act = eq?.active, back = eq?.back;
     for (const wid of [act, back]) { if (!wid) continue; const uid = S.weaponGear[wid]; const inst = uid && S.gear.find((g) => g.uid === uid); const b = gearBlock(inst || { base: 'gear:' + wid, rarity: 'plain' }); if (b) out.push(b); }
     return out;
@@ -100,9 +110,11 @@ export function createRpg(ctx, world) {
     const mods = {}; const fx = [];
     const addS = (o) => { for (const [k, v] of Object.entries(o || {})) if (k in st) st[k] += +v || 0; };
     const addM = (o) => { for (const [k, v] of Object.entries(o || {})) mods[k] = (mods[k] || 0) + (+v || 0); };
-    for (const b of equippedBlocks()) { addS(b.stats); addM(b.mods); for (const a of b.affixes) if (a.fx) fx.push({ ...a, src: 'affix' }); }
+    wornEffects(); const worn = ctx.effects ? wornGear().length : 0; // the first ones: they count with the effects below
+    equippedBlocks().forEach((b, i) => { if (i >= worn) { addS(b.stats); addM(b.mods); } for (const a of b.affixes) if (a.fx) fx.push({ ...a, src: 'affix' }); });
     for (const id of S.skills[heroId()] || []) { const n = nodeById(id); if (!n) continue; addS(n.effect.stats); addM(n.effect.mods); if (n.effect.fx) fx.push({ ...n.effect, src: n.id }); }
     for (const b of R.buffs) { addS(b.stats); addM(b.mods); }
+    addS(ctx.effects?.amounts('stat:')); addM(ctx.effects?.amounts('mod:')); R.effectsV = ctx.effects?.version; // clothes, rules (play/effects.js)
     for (const c of R.companions) { if (c.dead || !c.entity || !ctx.player) continue; const near = c.entity.pos.distanceTo(ctx.player.pos) < 14; if (c.role === 'bard' && near) addM({ all: 0.1 }); if (c.role === 'scout') addM({ luck: 3 }); if (c.rally > 0) addM({ all: 0.3, def: 5 }); }
     for (const s of STAT_IDS) st[s] = Math.max(0, st[s]);
     const d = derive(st, S.lvl, mods);
@@ -112,7 +124,7 @@ export function createRpg(ctx, world) {
     else if (d.maxHp !== oldMax) R.hp = clamp(R.hp + Math.max(0, d.maxHp - oldMax), 0, d.maxHp);
     R.dirty = false; syncHearts();
   }
-  const D = () => { if (R.dirty || !R.d) recompute(); return R.d; };
+  const D = () => { if (R.dirty || !R.d || R.effectsV !== ctx.effects?.version) recompute(); return R.d; };
   const hasFx = (name) => { D(); return R.fx.filter((f) => f.fx === name); };
   const dirty = () => { R.dirty = true; R.version++; };
 
@@ -160,6 +172,7 @@ export function createRpg(ctx, world) {
   // someone set the hearts directly (respawn = full, 100 coins = +1 heart, a mutator): follow them
   function watchHearts() {
     const g = G(); if (!g || !R.maxHp) return;
+    if (R.effectsV !== ctx.effects?.version) return recompute(); // clothes or a rule changed how many hearts show the HP, not the HP
     if (g.hearts !== R.lastHearts || (g.maxHearts || 3) !== R.lastMaxHearts) {
       const mh = g.maxHearts || 3;
       if (g.hearts >= mh) R.hp = R.maxHp;
@@ -192,7 +205,7 @@ export function createRpg(ctx, world) {
     lvl = clamp(lvl, 1, LEVEL_CAP);
     const rank = rankOf(e);
     const hp0 = Number.isFinite(e.hp) ? e.hp : 1;
-    const mul = enemyHpMul(lvl) * ((rank==='boss'?tune.boss:tune.health)??1) * (rank === 'elite' ? 2.2 : rank === 'boss' ? 1.5 : 1);
+    const mul = enemyHpMul(lvl) * ((rank==='boss'?tune.boss:tune.health)??1) * (rank === 'elite' ? 2.2 : rank === 'boss' ? 1.5 : 1) * (P.$hp > 0 ? +P.$hp : 1);
     if (Number.isFinite(hp0) && hp0 > 0) { e.hp = Math.max(1, Math.round(hp0 * mul)); if ('maxHp' in e || e.isBoss) e.maxHp = e.hp; if (e._w3maxHp != null) e._w3maxHp = e.hp; if (e._bbMax != null) e._bbMax = e.hp; }
     const info = { lvl, rank, maxHp: e.hp, hp0, loot: P.$loot || null };
     e.rpg = info; R.enemies.set(e, info);
@@ -285,7 +298,7 @@ export function createRpg(ctx, world) {
     if (p) { fxb('ring', _v.copy(p.pos).setY(p.pos.y + 0.1), { color: 0xffd23f, size: 2.2 }); fxb('confetti', _v.copy(p.pos).setY(p.pos.y + 1.4), { count: 36 }); fxb('sparkle', _v.copy(p.pos).setY(p.pos.y + 1), { count: 24 }); }
     snd('oneup'); snd('cheer', { volume: 0.6 });
     R.slowT = 0.6;
-    banner('Level ' + lv + '!', `Max HP ${before} → ${R.maxHp} · +${POINTS_PER_LEVEL} stat points · +${SKILL_POINTS_PER_LEVEL} skill point${lv === CAPSTONE_LEVEL ? ' · capstones unlocked' : ''}`, 'level');
+    banner('Level ' + lv + '!', `${R.maxHp > before ? `+${R.maxHp - before} HP · ` : ''}+${POINTS_PER_LEVEL} stats · +${SKILL_POINTS_PER_LEVEL} skill${lv === CAPSTONE_LEVEL ? ' · capstones unlocked' : ''}`, 'level');
     emit('level', { lvl: lv });
     try { ctx.rules?.fire?.('levelReached', { value: lv, n: lv, group: String(lv), groups: Array.from({ length: lv }, (_, i) => String(i + 1)) }); } catch (e) {}
   }
@@ -330,9 +343,18 @@ export function createRpg(ctx, world) {
       let slot = b.slot === 'charm' ? (!S.equip.charm1 ? 'charm1' : !S.equip.charm2 ? 'charm2' : 'charm1') : b.slot;
       S.equip[slot] = uid;
     }
-    dirty(); recompute(); emit('equip', { uid }); snd('equip'); return '';
+    dirty(); recompute(); ctx.wardrobe?.gearMoved(); emit('equip', { uid }); snd('equip'); return '';
   }
-  function unequip(slot) { if (!S.equip[slot]) return; S.equip[slot] = null; dirty(); recompute(); emit('equip', { slot }); }
+  function unequip(slot) { if (!S.equip[slot]) return; S.equip[slot] = null; dirty(); recompute(); ctx.wardrobe?.gearMoved(); emit('equip', { slot }); }
+  // the same gear for Lad's wardrobe (systems/wardrobe.js): what shows on him, by the slot on his body, and what the menu can offer there
+  const looks = (b) => [b.wear[1], b.wear[2]], wearables = {
+    worn: () => Object.fromEntries(wornGear().filter(([, b]) => b.wear).map(([, b]) => [b.wear[0], looks(b)])),
+    list: (slot) => S.gear.map((g) => [g, gearBlock(g)]).filter(([, b]) => b?.wear?.[0] === slot).map(([g, b]) => ({ uid: g.uid, label: b.label, color: b.color, rarity: RARITY[b.rarity]?.label, wear: looks(b), on: S.equip[b.slot] === g.uid, does: [statLine(b.stats), ...b.affixes.filter((a) => !a.stats).map((a) => a.text)].filter(Boolean) })),
+    any: () => S.gear.some((g) => gearBlock(g)?.wear),
+    wear: (uid) => equip(uid),
+    off(slots) { for (const [id, b] of wornGear()) if (b.wear && slots.includes(b.wear[0])) unequip(id); },
+  };
+  ctx.wearables = wearables;
   function isEquipped(uid) { return Object.values(S.equip).includes(uid) || Object.values(S.weaponGear).includes(uid) && Object.entries(S.weaponGear).some(([w, u]) => u === uid && (ctx.equipment?.has?.(w))); }
   function salvage(uid) { const i = S.gear.findIndex((g) => g.uid === uid); if (i < 0 || isEquipped(uid)) return 0; const inst = S.gear[i]; S.gear.splice(i, 1); const v = 4 * ((RARITY[inst.rarity]?.rank || 0) + 1) + Math.round((inst.lvl || 1) / 2); try { G()?.addSparks?.(v, 'salvage'); } catch (e) {} emit('gear'); return v; }
   function addBuff(b) {
@@ -382,16 +404,23 @@ export function createRpg(ctx, world) {
   // ------------------------------------------------------------------ loot and drops
   function luck() { return D().luck; }
   function roll(table, o = {}) {
-    const opts = { rng, luck: luck(), level: o.level || S.lvl, ext, pityState: S.pity, rarityBonus: S.luckRoll || 0 };
+    const opts = { rng, luck: luck(), level: o.level || S.lvl, ext, pityState: S.pity, rarityBonus: S.luckRoll || 0, key: o.key };
     let drops = rollLoot(table, opts);
     if (opts.usedBonus) S.luckRoll = Math.max(0, (S.luckRoll || 0) - opts.usedBonus);
-    if (o.extraRoll && hasFx('lootRoll').length) drops = drops.concat(rollLoot(table, { ...opts, rarityBonus: 0 }));
+    if (o.extraRoll && hasFx('lootRoll').length) drops = drops.concat(rollLoot(table, { ...opts, rarityBonus: 0 }).filter((d) => !(d.kind === 'piece' && d.sure)));
     return drops;
+  }
+  // What a loot table in "Inside" gives (systems/inside.js). A beaten enemy also follows the level's loot rate, but never keeps back an "always" piece
+  function rollInside(e, table) {
+    const info = e.rpg, o = e.lootOpts?.() || (info ? { level: info.lvl, extraRoll: info.rank !== 'normal' } : {}), t = typeof table === 'string' ? lootTable(table, ext) : table; if (!t) return [];
+    if (info && rng() >= cfg.lootRate) return roll({ entries: [], guaranteed: (t.guaranteed || []).filter((x) => x.piece) });
+    return roll(table, { ...o, key: typeof table === 'object' ? tableKey(table) : undefined });
   }
   // drops burst out of `pos` as rpg_drop pickups that fly to the hero; without a spawnable part they go straight to the bag
   function spawnDrops(pos, drops) {
     let i = 0;
     for (const d of drops) {
+      if (d.kind === 'piece') { ctx.inside?.toss(d.item, pos); continue; }
       const a = (i++ / Math.max(1, drops.length)) * Math.PI * 2 + rng() * 0.6;
       const vel = new THREE.Vector3(Math.cos(a) * 2.6, 6.5 + rng() * 2, Math.sin(a) * 2.6);
       let e = null; try { e = ctx.spawn?.('rpg_drop', { pos: [pos.x, pos.y + 0.6, pos.z], props: { drop: d }, vel }); } catch (er) { e = null; }
@@ -400,17 +429,19 @@ export function createRpg(ctx, world) {
   }
   function pickup(d) {
     if (!d) return;
+    if (d.kind === 'piece') { ctx.inside?.toss(d.item); return; }
     if (d.kind === 'sparks') { const n = Math.round(d.n * D().sparks); try { G()?.addSparks?.(n, 'loot'); } catch (e) {} feed(`+${n} Sparks`, '#ffd23f'); snd('coin', { pitch: 1.2 }); }
     else if (d.kind === 'xp') giveXp(d.n, 'loot');
     else if (d.kind === 'item') { if (!addItem(d.id, d.n)) { try { G()?.addSparks?.((itemInfo(d.id)?.value || 2) * d.n, 'full bag'); } catch (e) {} } snd('pickup'); }
     else if (d.kind === 'gear') { giveGear(d.gear); const r = RARITY[d.gear.rarity]; snd(r?.rank >= 2 ? 'unlock' : 'pickup', { pitch: 1 + (r?.rank || 0) * 0.1 }); if (r?.rank >= 3) banner(gearBlock(d.gear).label, `${r.label} ${gearBlock(d.gear).slot}`, 'loot'); }
+    else if (d.kind === 'clothes') { const W = ctx.wardrobe, had = W?.owns(d.key); W?.give(d.key, { colours: d.colours || null, wear: true }); snd(had ? 'pickup' : 'unlock'); const n = clothesName(d.key, W?.rec.outfits).replace(/^the /, ''); feed(n[0].toUpperCase() + n.slice(1), '#ff8a3d', 'gear'); }
   }
   function onEnemyDied(p) {
     const e = p?.entity; const info = e && R.enemies.get(e); if (!info) return; e._rpgDefeatCounted = true;
     const xp = killXp(info.lvl, info.rank, S.lvl); giveXp(xp, 'defeat');
     const fr = e.def?.franchise || e.part?.franchise || 'meadow';
     const table = info.loot || (info.rank === 'boss' ? 'boss' : info.rank === 'elite' ? fr + '_elite' : fr + '_common');
-    if (rng() < cfg.lootRate) { const drops = roll(lootTable(table, ext) ? table : 'meadow_common', { level: info.lvl, extraRoll: info.rank !== 'normal' }); if (drops.length) spawnDrops(e.pos, drops); }
+    if (!ctx.inside?.replacesLoot(e) && rng() < cfg.lootRate) { const drops = roll(lootTable(table, ext) ? table : 'meadow_common', { level: info.lvl, extraRoll: info.rank !== 'normal' }); if (drops.length) spawnDrops(e.pos, drops); }
     for (const f of hasFx('killHeal')) healHp(f.n, true);
     for (const f of hasFx('manaOnKill')) { const Sp = ctx.spells; if (Sp?.addMana) Sp.addMana(f.n); }
     for (const c of R.companions) { if (c.entity && c.entity.pos.distanceTo(e.pos) < 18) c.bond = (c.bond || 0) + 1; }
@@ -510,7 +541,7 @@ export function createRpg(ctx, world) {
         case 'defeat': if (s.type === 'defeat' && enemyMatch(p.e, s.enemy) && (!s.with || s.with === p.fam)) bump(id); break;
         case 'collect': if (s.type === 'collect' && s.item === p.tag) bump(id, p.n || 1); break;
         case 'talk': if (s.type === 'talk' && npcMatches(p.npc, s.who || quests.get(id).giver)) advance(id);
-          else if (s.type === 'bring' && npcMatches(p.npc, s.who || quests.get(id).giver)) { const n = +s.n || 1; if (count(s.item) >= n) { if (s.keep !== false) takeItem(s.item, n); p.npc?.emote?.('heart', 2); advance(id); } else p.npc?.say?.(`Still waiting on ${n - count(s.item)} ${itemLabel(s.item)}...`, 3); }
+          else if (s.type === 'bring' && npcMatches(p.npc, s.who || quests.get(id).giver)) { const n = +s.n || 1; if (count(s.item) >= n) { if (s.keep !== false) takeItem(s.item, n); p.npc?.emote?.('smile', 2); advance(id); } else p.npc?.say?.(`Still waiting on ${n - count(s.item)} ${itemLabel(s.item)}...`, 3); }
           break;
         case 'make': if (s.type === 'make' && (!s.item || norm(p.id).includes(norm(s.item)))) bump(id); break;
         case 'catch': if (s.type === 'catch' && (!s.what || norm(p.what).includes(norm(s.what)))) bump(id); break;
@@ -534,7 +565,7 @@ export function createRpg(ctx, world) {
       if (q.n !== count) { q.n = count; emit('quest', { id, progress: count }); }
       if (count >= (s.type === 'donate' && s.what ? 1 : (+s.n || 1))) advance(id);
     } else if ((s.type === 'goto' || (s.type === 'visit' && available(s.during))) && p) { const t = findPlace(s.where); if (t && t.pos.distanceTo(p.pos) < (+s.radius || 4) + (t.radius || 0)) advance(id); }
-    else if (s.type === 'escort') { const npc = findNpc(s.who); const t = findPlace(s.where) || findNpc(s.where); if (npc && t && npc !== t && npc.pos.distanceTo(t.pos) < (+s.radius || 3) + 1.5) { npc.rpgEscort = null; npc.escorting = false; npc.home?.copy?.(npc.pos); npc.say?.('We made it! Thank you!', 3); npc.emote?.('heart', 2.5); fxb('confetti', npc.pos.clone().setY(npc.pos.y + 1.6), { count: 20 }); advance(id); } }
+    else if (s.type === 'escort') { const npc = findNpc(s.who); const t = findPlace(s.where) || findNpc(s.where); if (npc && t && npc !== t && npc.pos.distanceTo(t.pos) < (+s.radius || 3) + 1.5) { npc.rpgEscort = null; npc.escorting = false; npc.home?.copy?.(npc.pos); npc.say?.('We made it! Thank you!', 3); npc.emote?.('smile', 2.5); fxb('confetti', npc.pos.clone().setY(npc.pos.y + 1.6), { count: 20 }); advance(id); } }
     else if (s.type === 'waitFor') { if (condMet(s)) advance(id); }
     else if (s.type === 'collect' && !['coin', 'star', 'key'].includes(s.item)) { if (count(s.item) >= (+s.n || 1)) advance(id); }
   }
@@ -788,9 +819,9 @@ export function createRpg(ctx, world) {
     derived() { return { ...D() }; }, mods() { D(); return { ...R.mods }; }, fx() { D(); return R.fx.slice(); }, buffs() { return R.buffs.slice(); },
     outgoing: (hit, target) => outgoing(hit || {}, target, false), incoming: (amount, srcLvl = S.lvl) => Math.max(1, Math.round(amount * HP_PER_HEART * enemyDmgMul(srcLvl)*(tune.damage??1) - D().defence * 0.5)),
     enemyLevel: (e) => { levelEnemy(e); return e?.rpg ? { lvl: e.rpg.lvl, rank: e.rpg.rank } : null; }, enemies: R.enemies,
-    giveXp, allocate, resetStats, canLearn, learn, respec, heroId, nodes: () => SKILL_NODES[heroId()] || SKILL_NODES.pip,
+    giveXp, allocate, resetStats, canLearn, learn, respec, heroId, nodes: () => SKILL_NODES[heroId()] || SKILL_NODES[CLASSIC_HERO],
     count, addItem, takeItem, useItem, giveGear, equip, unequip, isEquipped, salvage, gearBlock, equippedBlocks, addBuff, heal: healHp,
-    roll, spawnDrops, pickup, questState, curStep, startQuest, advance, choose, track(id) { S.tracked = id; emit('quest', { id }); }, stepTarget, giverTalk, giverMarker, talkTargetMarker, useAtSpot, useAtPrompt,
+    roll, rollInside, spawnDrops, pickup, questState, curStep, startQuest, advance, choose, track(id) { S.tracked = id; emit('quest', { id }); }, stepTarget, giverTalk, giverMarker, talkTargetMarker, useAtSpot, useAtPrompt,
     questEvent, recruit, dismiss, companions: R.companions, companionThink, compDamage, revealAround, isRevealed, mapPct, pins, travelTo, fog,
     registerZone(z) { R.zones.push(z); return () => { const i = R.zones.indexOf(z); if (i >= 0) R.zones.splice(i, 1); }; },
     registerMarker(name, e) { if (name) R.markers.set(norm(name), e); return () => { if (R.markers.get(norm(name)) === e) R.markers.delete(norm(name)); }; },
@@ -862,6 +893,7 @@ export function createRpg(ctx, world) {
   on('respawn', () => { questEvent('died'); R.hp = R.maxHp; syncHearts(); });
   try { ctx.registerSystem?.(sys, { phase: 'post', name: 'rpg', pausable: true, builtin: true }); /* builtin: World disposes it on restart */ } catch (e) { console.error('[rpg] registerSystem', e); }
   for (const [id, d] of quests) if (d.autoStart && !d.requires && questState(id) === 'none') startQuest(id, true);
+  ctx.rewind?.add({ name: 'rpg', roots: [S, R, later], get: () => [fogArr, partyDone, wrapped], set: (v) => { [fogArr, partyDone, wrapped] = v; }, after: () => { R.dirty = true; R.mapRev++; fogDirty = true; } }); // checkpoint rewind (play/rewind.js)
   return api;
 }
 

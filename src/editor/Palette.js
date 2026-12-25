@@ -15,6 +15,8 @@
 //   entry lists their parts (KIT_SHELVES / kitOf: def.kit, def.kits, tag 'kit:<k>', else id patterns); follows store 'settings'
 // - locked tiles (core/Collection.js, read defensively): silhouette + padlock; "Unlock everything" toggle
 // Pure helpers exported for tests: parseQuery(q), expandSynonyms(words), PAL_SYN, RECENT_MAX, suggestFor(q, defs), KIT_SHELVES, kitOf(def).
+import { inForce } from './SystemsDisplays.js';
+import { isToypackId } from '../toypacks/index.js';
 import { CATEGORIES, FRANCHISES, getFranchise } from '../core/constants.js';
 import * as COL from '../core/Collection.js';
 import { makeThumbnail, peekThumbnail, loadThumbnail, thumbnailStats } from '../gfx/thumbnails.js';
@@ -145,7 +147,7 @@ const KITS_STYLE = { color: '#b0479a', bg: '#fbeaf6', icon: 'gear' };
 // Game kits (game.systems / level.settings.kits, V2-08) -> a "Kit parts" shelf. A def joins a kit by def.kit / def.kits / tag
 // 'kit:<k>' (for new content), else by the id patterns below (today's parts).
 export const KIT_SHELVES = {
-  kart: { label: 'Kart racing', re: /^(circuit_|garage_|kart$|race_ring$|finish_line$|boost_ring$|travel_landing_pad$)/ },
+  kart: { label: 'Kart racing', re: /^(circuit_|garage_|kart$|race_ring$|finish_line$|race_finish$|boost_ring$|travel_landing_pad$)/ },
   battle: { label: 'Pet battles', re: /^(pal_|hatch_|gear_pal_|arena_|team_flag$)/ },
   rpg: { label: 'RPG', re: /^(npc_|shop_|vendor_stall$|quest_|mana_|realm_(heart|mana)_potion$|realm_grand_elixir$|tinker_|fusion_)/ },
   cards: { label: 'Trading cards', re: /^(sticker_|boxgen_)/ },
@@ -163,7 +165,7 @@ export const paletteMethods = {
   initPaletteState() {
     injectCss();
     const p = readUiPrefs();
-    this.frFilter = new Set((Array.isArray(p.franchises) ? p.franchises : []).filter((id) => getFranchise(id)));
+    this.frFilter = new Set((Array.isArray(p.franchises) ? p.franchises : []).filter((id) => getFranchise(id) || isToypackId(id)));
     this.frLoading = new Set(); // before ensureFr: a saved Toy Sets filter used to throw here at boot ("reading 'add'")
     if (this.frFilter.size) this.ensureFr([...this.frFilter]); // 0C: the saved Toy Sets chips' chunks
     this.vDefs = []; this.vKey = ''; this.vRange = [-1, -1]; this.rowH = 0; this.tileCache = new Map(); this.kIdx = -1;
@@ -220,7 +222,9 @@ export const paletteMethods = {
     writeUiPrefs({ recent: this._recents });
     if (render) this.refreshRecent();
   },
-  recentDefs() { return this.recentIds().map((id) => this.ed.def(id)).filter(Boolean); },
+  // a piece taken off the shelf since it was last used or starred is not offered again (the stored lists are left alone)
+  offeredDefs(ids) { return [...ids].map((id) => this.ed.def(id)).filter((d) => d && !(d.hidden && d.category !== 'stub')); },
+  recentDefs() { return this.offeredDefs(this.recentIds()); },
   refreshRecent() {
     if (!this.recentRow) return;
     const ed = this.ed; const defs = this.recentDefs().slice(0, 8);
@@ -234,7 +238,7 @@ export const paletteMethods = {
   palCatStyle(id) { return id === 'recent' ? RECENT_STYLE : id === 'kits' ? KITS_STYLE : this.catStyle(id); },
   // kits switched on for what is being edited: the open game's systems while editing one of its levels, else level.settings.kits
   activeKits() {
-    let sys = null;
+    let sys = null, rows = null; try { rows = inForce(this.ed.store.getLevel()).systems; } catch (e) {} // turned on in Systems & displays
     try { const GB = window.__tbGameBoard; const g = GB?.currentGame?.(); if (g && GB.editingLevel?.()) sys = g.systems; } catch (e) {}
     if (!sys) { try { sys = this.ed.store?.getLevel?.()?.settings?.kits; } catch (e) {} }
     if (!this._kitSub && this.ed.store?.on) { // Level Settings writes kits through the store's 'settings' event
@@ -242,7 +246,7 @@ export const paletteMethods = {
       try { this.ed.store.on('settings', () => { const sig = this.activeKits().join(); if (sig !== this._kitSig) { this._kitSig = sig; this.renderGrid(); } }); } catch (e) {}
     }
     const on = Array.isArray(sys) ? new Set(sys) : sys && typeof sys === 'object' ? new Set(Object.keys(sys).filter((k) => sys[k])) : null; // ['kart'] or { kart: true }
-    const kits = on ? Object.keys(KIT_SHELVES).filter((k) => on.has(k)) : [];
+    const kits = Object.keys(KIT_SHELVES).filter((k) => on?.has(k) || rows?.[k]?.on === true);
     this._kitSig = kits.join(); return kits;
   },
   kitDefs(kits = this.activeKits()) {
@@ -289,7 +293,7 @@ export const paletteMethods = {
     if (this.kIdx < 0 || !this.vDefs.length) return;
     const n = this.vDefs.length; let i = this.kIdx;
     if (e.key === 'ArrowRight') i++; else if (e.key === 'ArrowLeft') i--; else if (e.key === 'ArrowDown') i += COLS; else if (e.key === 'ArrowUp') { if (i < COLS) { this.setKIdx(-1); this.searchInput.focus(); e.preventDefault(); e.stopPropagation(); return; } i -= COLS; }
-    else if (e.key === 'Enter' || e.key === ' ') { const d = this.vDefs[i]; if (d) { if (isLocked(d)) this.lockedClick(d); else this.ed.pickType(d.id); } e.preventDefault(); e.stopPropagation(); return; }
+    else if (e.key === 'Enter' || e.key === ' ') { const d = this.vDefs[i]; if (d) { if (isLocked(d)) this.lockedClick(d); else { this.ed.pickType(d.id); this.setKIdx(-1); this.grid.blur(); } } e.preventDefault(); e.stopPropagation(); return; } // the arrow keys move the piece now
     else if (e.key === 'Escape') { this.setKIdx(-1); this.searchInput.focus(); e.preventDefault(); e.stopPropagation(); return; }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { this.setKIdx(-1); this.searchInput.focus(); return; } // typing goes back to the box
     else return;
@@ -383,7 +387,7 @@ export const paletteMethods = {
   railCats() {
     const cats = this.ed.registry.byCategory?.({ franchise: this.frFilterArg() }) || CATEGORIES.map((c) => ({ ...c, defs: [] }));
     const kits = this.activeKits();
-    return [{ id: 'favs', label: 'Favourites', short: 'Faves', defs: [...this.ed.favs].map((id) => this.ed.def(id)).filter(Boolean) },
+    return [{ id: 'favs', label: 'Favourites', short: 'Faves', defs: this.offeredDefs(this.ed.favs) },
       { id: 'recent', label: 'Recent', short: 'Recent', defs: this.recentDefs() },
       ...(kits.length ? [{ id: 'kits', label: 'Kit parts', short: 'Kits', kits, defs: this.kitDefs(kits) }] : []), ...cats,
       { id: 'templates', label: 'Templates', short: 'Templates', defs: [...this.ed.tplDefs.values()] },
@@ -555,7 +559,7 @@ export const paletteMethods = {
     return h('button', { class: 'tb-tile' + (d.isTemplate ? ' tpl' : '') + (ed.placeType === d.id && ed.tool !== 'select' ? ' on' : '') + (maxed ? ' maxed' : '') + (locked ? ' locked' : ''), dataset: { id: d.id }, 'aria-label': d.label || d.id,
       onclick: () => { if (locked) return this.lockedClick(d); if (ed.placeType === d.id && (ed.tool === 'place' || ed.tool === 'paint')) return; ed.pickType(d.id); },
       oncontextmenu: (e) => { e.preventDefault(); if (!d.isTemplate) ed.toggleFav(d.id); },
-      onpointerdown: (e) => { if (!locked && e.button === 0) this.paletteDrag = { id: d.id, x: e.clientX, y: e.clientY, moved: false }; },
+      onpointerdown: (e) => { if (!locked && e.button === 0) this.paletteDrag = { id: d.id, x: e.clientX, y: e.clientY, moved: false, keep: ed.selection.size && this.propsScroll.querySelector('[data-inside-drop]') ? [...ed.selection] : null }; },
       onmouseenter: () => this.setInfo(d), onmouseleave: () => this.setInfo(null) },
     this.thumbEl(d), h('span', { class: 'tb-tile-label' }, d.label || d.id), d.max ? h('span', { class: 'tb-badge' }, 'max ' + d.max) : null,
     d.isTemplate ? h('span', { class: 'tb-badge tpl' + (d.isStamp ? ' stamp' : '') + (d.userStamp ? ' mine' : ''), 'data-tip': d.parts.length + ' parts' }, d.userStamp ? 'yours' : d.parts.length + (d.isStamp ? '' : ' parts')) : null,

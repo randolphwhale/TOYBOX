@@ -14,7 +14,7 @@
 //   slots fill the length exactly (pitch stretches by at most half a slot) so decor repeats instead of stretching.
 //   kit.repeatAlong (meshkit) wraps this into a THREE.Group laid along an axis, counter-scaled against the part scale.
 // scaleLimitsOf(def) -> [min, max]   def.scaleLimits ?? DEFAULT_SCALE_LIMITS ([0.25, 64]). The gizmo AND the props panel read this.
-// clampScale(def, scale[3]) -> scale[3]
+// clampScale(def, scale[3], before[3]?) -> scale[3]
 // propRange(spec) -> { soft:[min,max] (slider range), hard:[min,max] (typed values) }   number props gain soft / hard (fallback min/max).
 //   (+) clampProp(spec, v) -> v clamped to hard (typed values beyond soft are legal).
 // triangleCount(object3D) -> number;  checkBudget(n) -> 'ok'|'warn'|'stop'  (TRI_BUDGET.warn 20k / max 60k per part)
@@ -136,6 +136,8 @@ export function tileToScale(obj, scale) {
     const qx = Array.isArray(done) ? sx / (done[0] || 1) : sx, qy = Array.isArray(done) ? sy / (done[1] || 1) : sy, qz = Array.isArray(done) ? sz / (done[2] || 1) : sz;
     if (Math.abs(qx - 1) < 1e-4 && Math.abs(qy - 1) < 1e-4 && Math.abs(qz - 1) < 1e-4) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
+    // successor terrain (gfx/terrainMaterial.js) is always mapped in world metres: never rescale it, whatever piece it is on
+    if (mats.some((m) => m?.userData?.terrain)) return;
     const rep = (m) => m && m.map && !m.userData?.decal && m.map.wrapS === THREE.RepeatWrapping && m.map.wrapT === THREE.RepeatWrapping;
     if (!mats.some(rep) || mats.some((m) => m && m.map && !rep(m))) return; // mixed tiled / fixed images on one geometry: leave it
     // mesh-local -> part-local linear part (rotations / scales of the sub-tree), so the part scale acts in the right frame
@@ -224,7 +226,7 @@ export function reroundToScale(obj, scale) {
 export function autoTile(def) {
   if (!def || def.__autoTile || typeof def.buildMesh !== 'function' || def.fixedUV || !/^(xyz|radial|xz)$/.test(def.scaleMode || '')) return def;
   const orig = def.buildMesh;
-  def.buildMesh = function (part, kit) { const m = orig.call(this, part, kit); try { const sc = partScale(part); return tileToScale(reroundToScale(m, sc), sc); } catch (e) { return m; } };
+  def.buildMesh = function (part, kit, ...more) { const m = orig.call(this, part, kit, ...more); try { const sc = partScale(part); return tileToScale(reroundToScale(m, sc), sc); } catch (e) { return m; } };
   def.__autoTile = true;
   return def;
 }
@@ -259,7 +261,19 @@ export function repeatAlong(builder, length, pitch) {
 }
 
 export function scaleLimitsOf(def) { const l = def?.scaleLimits; return Array.isArray(l) && l.length === 2 && l[0] > 0 && l[1] >= l[0] ? [+l[0], +l[1]] : [...DEFAULT_SCALE_LIMITS]; }
-export function clampScale(def, scale) { const [a, b] = scaleLimitsOf(def); return (scale || [1, 1, 1]).map((v) => Math.min(b, Math.max(a, Number.isFinite(+v) ? +v : 1))); }
+// from = the scale before this change. A round piece keeps two of its sides equal (def.scaleTies, e.g. a log's width and height):
+// the side that was changed most leads. A piece that repeats its parts when it is widened (def.repeats) grows as a whole when only its height
+// is changed: a taller Spike Trap is a larger one. def.scaleFit has the last word where a shape stops making sense (a donut with no hole).
+export function clampScale(def, scale, from = null) {
+  const [a, b] = scaleLimitsOf(def), s = (scale || [1, 1, 1]).map((v) => (Number.isFinite(+v) ? +v : 1)), t = def?.scaleTies;
+  if (t) {
+    const by = (i) => Math.abs(Math.log(Math.max(1e-6, s[i]) / (from?.[i] || 1)));
+    s[t[0]] = s[t[1]] = !from ? Math.min(s[t[0]], s[t[1]]) : by(t[1]) > by(t[0]) + 1e-9 ? s[t[1]] : s[t[0]];
+  }
+  const same = (i) => Math.abs(s[i] - from[i]) < 0.006; // drags round to two places
+  if (def?.repeats && from && !same(1) && same(0) && same(2)) { const h = Math.min(b / Math.max(s[0], s[2]), Math.max(a / Math.min(s[0], s[2]), s[1] / (from[1] || 1))); s[0] *= h; s[2] *= h; s[1] = from[1] * h; }
+  return (def?.scaleFit ? def.scaleFit(s) : s).map((v) => Math.min(b, Math.max(a, v)));
+}
 export function propRange(spec = {}) {
   const lo = Number.isFinite(spec.min) ? spec.min : 0, hi = Number.isFinite(spec.max) ? spec.max : 10;
   const okR = (r) => Array.isArray(r) && r.length === 2 && Number.isFinite(+r[0]) && Number.isFinite(+r[1]) && +r[1] >= +r[0];

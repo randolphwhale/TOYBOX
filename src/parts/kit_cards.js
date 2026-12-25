@@ -18,7 +18,6 @@ import * as THREE from 'three';
 import { Mech, num, str, bool, chan, distToPlayer } from './mech_util.js';
 import { box, cyl, sensorCyl } from '../collision/shapes.js';
 import { npcHub, townsfolk } from '../systems/npc.js';
-import { actionGlyph } from '../ui/hud/menunav.js';
 import '../packs/heads/cards.js';
 import { FRANCHISES } from '../core/constants.js';
 // the kit loader is reached through a dynamic import: a static one would close the registry -> load.js -> kit -> registry cycle
@@ -195,14 +194,13 @@ function figurineMesh(part, kit) {
 // ------------------------------------------------------------------ behaviour
 // interactable station (npc hub: prompt bubble, press the action key)
 class Station extends Mech {
-  constructor(part, ctx, prompt, range = 2.6) { super(part, ctx); this.talkRange = range; this.bubbleY = 2.4; this.prompt = prompt; this.bubble = null; this.hub = npcHub(ctx); this.hub.add(this); }
+  constructor(part, ctx, prompt, range = 2.6) { super(part, ctx); this.talkRange = range; this.bubbleY = 2.4; this.word = this.prompt = prompt; this.bubble = null; this.hub = npcHub(ctx); this.hub.add(this); }
   canInteract() { return !anyOpen(); }
-  verb() { return this.prompt; }
+  verb() { return this.word; }
   step(dt, ctx) {
     const hub = npcHub(ctx); if (hub !== this.hub) { this.hub = hub; hub.add(this); }
     hub.tick(dt);
-    const near = hub.near === this && !hub.panel;
-    this.bubble = near ? actionGlyph('action') + '  ' + this.verb() : null;
+    this.prompt = this.verb();
     const sp = this.refs.spin; if (sp) { sp.rotation.y += dt * 1.4; sp.position.y += Math.sin(this.t * 2.2) * 0.002; }
   }
   interact() {
@@ -216,8 +214,7 @@ class Station extends Mech {
   dispose() { try { this.hub?.remove(this); } catch (e) {} super.dispose?.(); }
 }
 class Shop extends Station {
-  constructor(part, ctx) { super(part, ctx, str(part, 'title', 'Card Shop') || 'Card Shop', 2.8); }
-  verb() { return 'Browse the ' + (str(this.part, 'title', 'Card Shop') || 'Card Shop'); }
+  constructor(part, ctx) { super(part, ctx, 'Shop', 2.8); }
   use(k) {
     let stock = str(this.part, 'stock', '').split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
     if (!stock.length) { const fr = this.ctx.level?.franchise || this.ctx.level?.settings?.franchise; stock = ['basics', 'any', 'critter', 'workshop']; if (fr && LINE_COL[fr]) stock.splice(1, 0, fr); }
@@ -225,11 +222,11 @@ class Shop extends Station {
   }
 }
 class Binder extends Station {
-  constructor(part, ctx) { super(part, ctx, 'Open your binder', 2.6); }
+  constructor(part, ctx) { super(part, ctx, 'Open', 2.6); }
   use(k) { k.openBinder({ tab: str(this.part, 'tab', 'binder') }); }
 }
 class SwapBoard extends Station {
-  constructor(part, ctx) { super(part, ctx, 'Check the Swap Board', 2.8); }
+  constructor(part, ctx) { super(part, ctx, 'Swap', 2.8); }
   use(k) { k.openTrade({ title: str(this.part, 'title', 'Swap Board') }); }
 }
 // duellist NPC and practice table share the challenge logic
@@ -248,7 +245,7 @@ function challenge(self, k, o = {}) {
       const won = res.winner === 0;
       try { if (won && winCh) self.ctx.signals?.pulse?.(winCh); if (!won && loseCh) self.ctx.signals?.pulse?.(loseCh); } catch (e) {}
       try { if (won && flag) self.ctx.rules?.flags?.set?.(flag, true); } catch (e) {}
-      if (won) { self.burst?.('confetti', self.world(0, 2, 0), { count: 40 }); self.sfx?.('win', { pitch: 1.1 }); }
+      if (won) { self.ctx.inside?.fire(self, 'won'); self.burst?.('confetti', self.world(0, 2, 0), { count: 40 }); self.sfx?.('win', { pitch: 1.1 }); }
       self.onResult?.(won);
     } });
 }
@@ -259,7 +256,6 @@ class Duelist extends Station {
     this.displayName = str(part, 'name', '') || DUELISTS[str(part, 'duelist', 'nan_thimble')]?.[0] || 'Rival';
   }
   canInteract() { return !anyOpen() && !this.busy; }
-  verb() { const k = K(this.ctx); const n = k?.store?.beaten?.(str(this.part, 'duelist', 'nan_thimble')) | 0; return `Duel ${this.displayName}${n ? ` (won ${n}x)` : ''}`; }
   step(dt, ctx) {
     super.step(dt, ctx);
     const b = this.refs.bod; if (b) b.position.y = Math.sin(this.t * 2) * 0.012;
@@ -272,9 +268,8 @@ class Duelist extends Station {
   onRuleAction(verb, a, ctx) { if (verb !== 'startDuel') return false; const k = K(ctx); if (k && !anyOpen() && !this.busy) challenge(this, k); return true; }
 }
 class Table extends Station {
-  constructor(part, ctx) { super(part, ctx, 'Sit down for a duel', 2.4); this.busy = false; }
+  constructor(part, ctx) { super(part, ctx, 'Duel', 2.4); this.busy = false; }
   canInteract() { return !anyOpen() && !this.busy; }
-  verb() { const id = str(this.part, 'duelist', 'nan_thimble'); return `${this.part.props?.practice ? 'Practice' : 'Scuffle'} vs ${str(this.part, 'name', '') || DUELISTS[id]?.[0] || 'a rival'}`; }
   use(k) { challenge(this, k, { table: str(this.part, 'table', 'felt') }); }
   onRuleAction(verb, a, ctx) { if (verb !== 'startDuel') return false; const k = K(ctx); if (k && !anyOpen() && !this.busy) challenge(this, k, { table: str(this.part, 'table', 'felt') }); return true; }
 }
@@ -362,7 +357,7 @@ const defs = [
     create: (part, ctx) => new Shop(part, ctx),
   },
   {
-    ...common, id: 'card_duelist', label: 'Card Duellist', size: [1, 1.9, 1], scaleMode: 'none', npc: true,
+    ...common, id: 'card_duelist', inside: { when: ['won'] }, label: 'Card Duellist', size: [1, 1.9, 1], scaleMode: 'none', npc: true,
     tags: ['cards', 'card', 'duel', 'duellist', 'rival', 'npc', 'game', 'scuffle', 'tabletop', 'challenge', 'people'],
     description: 'A Shelf Scuffle rival: press Action to duel. 20 rivals from easy to tough, each with a deck and a house rule. First win: a pack and Lint. Rules: "wins a card duel against NAME"',
     props: duelProps(false),

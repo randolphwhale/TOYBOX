@@ -35,7 +35,7 @@ add('cloud_platform', [9, 4, 0]); add('cloud_platform', [9, 6.5, -4]);
 add('big_coin', [9, 7, -4]);
 // spell card right on the path before the hill (spikies ahead can't be stomped)
 add('spell_fireball', [0, 1, 18.2]);
-add('signpost', [-3, 1, 18.6], { yaw: 0.35, props: { text: 'Spikies? {cast} Cast a spell!' } });
+add('signpost', [-3, 1, 18.6], { yaw: 0.35, props: { text: 'Spikies? Press {spell1} to pick a spell, then {attack} to cast it. {spell1} again puts it away.' } });
 
 // 2. Ramp hill plateau (top y=3)
 add('ramp', [0, 1, 22], { scale: [2, 2, 2] });

@@ -8,6 +8,7 @@
 //                  leaves a burning slick at its foot for a while (scalds ladder crews and goblins: and you)
 //   Gate Winch     a ratchet winch: each hit (or Interact) cranks it up a notch, it slips back down on its own; its channel is on
 //                  while it is wound high: run the portcullis before it drops
+import { pressHere } from '../../input/pressPrompt.js';
 import * as THREE from 'three';
 import { box, cyl } from '../../collision/shapes.js';
 import { Mech, num, str, chan, toast, getPlayer, hurtPlayer } from '../../parts/mech_util.js';
@@ -81,15 +82,16 @@ class TrebuchetEnt extends Mech {
     for (let i = this.stones.length - 1; i >= 0; i--) {
       const s = this.stones[i]; s.t += dt; const k = Math.min(1, s.t / s.T);
       _a.lerpVectors(s.from, s.to, k); _a.y += Math.sin(k * Math.PI) * (4 + this.range * 0.35); if (s.mesh) { s.mesh.position.copy(_a); s.mesh.rotation.x += dt * 6; }
-      if (k >= 1) { blastAt(this.ctx, this, s.to.clone().setY(s.to.y + 0.5), 2.4, this.dmg); s.mesh?.parent?.remove(s.mesh); this.stones.splice(i, 1); }
+      if (k >= 1) { blastAt(this.ctx, this, s.to.clone().setY(s.to.y + 0.5), 2.4, this.dmg); this.scrap(s.mesh); this.stones.splice(i, 1); }
     }
     const l = this.playerLocal();
     if (l && l.z < -1.4 && l.z > -3.6 && Math.abs(l.x) < 1.6 && Math.abs(l.y) < 1.5) {
-      if (!this.hinted) { this.hinted = true; toast(ctx, 'Trebuchet: press {action} to loose a stone at the red ring'); }
+      if (this.cd <= 0) pressHere(this.ctx, this, 'Fire', 3);
       const inp = ctx.input || {}; if (inp.action?.pressed && this.cd <= 0) { consumePress(inp); this.fire(); }
     }
   }
-  dispose() { for (const s of this.stones) s.mesh?.parent?.remove(s.mesh); this.stones.length = 0; this._ring?.parent?.remove(this._ring); }
+  scrap(m) { if (!m) return; m.parent?.remove(m); m.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); }
+  dispose() { for (const s of this.stones) this.scrap(s.mesh); this.stones.length = 0; this.scrap(this._ring); this._ring?.material.dispose(); }
 }
 const trebuchet = M({ id: 'realm_trebuchet', label: 'Trebuchet', size: [3, 5.5, 4.4], tags: ['siege', 'engine', 'catapult', 'lob', 'breach', 'artillery'], linkGroup: 'receiver',
   description: 'A counterweight siege engine that lobs a stone onto its target ring (Range ahead; the ring brightens while a stone flies). Stand behind it and press Interact, hit it, or fire it on its channel; with Every (s) set it fires on its own (an enemy crew). The stone bursts: it breaks Fort Walls and Hollow Walls and hurts foes and heroes in the ring',
@@ -147,7 +149,7 @@ class WinchEnt extends Mech {
     const on = this.on ? this.k > 0.55 : this.k > 0.95; if (on !== this.on) { this.on = on; sigSet(ctx, this.ch, on); this.sfx(on ? 'unlock' : 'clang', { pitch: 0.6 }); }
     if (this.refs.drum) this.refs.drum.rotation.x = -this.k * Math.PI * 4; if (this.refs.needle) this.refs.needle.rotation.z = 1.2 - this.k * 2.4;
     if (((this.t * 6) | 0) !== this._tk && this.k > 0 && this.k < 1) { this._tk = (this.t * 6) | 0; if (this.fall > 0) this.sfx('blip', { pitch: 0.5, volume: 0.25 }); }
-    const l = this.playerLocal(); if (l && l.x * l.x + l.z * l.z < 4 && Math.abs(l.y) < 1.5) { const inp = ctx.input || {}; if (inp.action?.pressed) { consumePress(inp); this.crank(); } }
+    const l = this.playerLocal(); if (l && l.x * l.x + l.z * l.z < 4 && Math.abs(l.y) < 1.5) { pressHere(ctx, this, 'Crank'); const inp = ctx.input || {}; if (inp.action?.pressed) { consumePress(inp); this.crank(); } }
   }
 }
 const winch = M({ id: 'realm_gate_winch', label: 'Gate Winch', size: [1.6, 2, 1.4], tags: ['winch', 'crank', 'ratchet', 'portcullis', 'timer', 'switch'], linkGroup: 'switch',

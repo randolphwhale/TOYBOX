@@ -179,7 +179,7 @@ export function createCombat(ctx) {
       if (data.mark && !e.dead) { e._cbMarked = true; fxb('sparkle', new THREE.Vector3(e.pos.x, top(e) + 0.2, e.pos.z), { count: 5, color: 0xff4dc4 }); }
       if (hit.status?.id && !e.dead) { try { ctx.elements?.setStatus?.(e, hit.status.id, hit.status.t ?? 3); } catch (err) {} }
       if (!e.dead && e.body?.vel && !e.heavy && !e.isBoss) {
-        if (hit.launch > 0) { e.body.vel.y = Math.max(e.body.vel.y, hit.launch); e.body.grounded = false; e._cbAirT = 1.2; if(!e.isActor && !e.isEnemy)genericTimers=true; if ('stopT' in e) e.stopT = Math.max(e.stopT || 0, 0.9); }
+        if (hit.launch > 0) { e.body.vel.y = Math.max(e.body.vel.y, hit.launch); e.body.grounded = false; e._cbAirT = 1.2; if(!e.isActor && !e.isEnemy)genericTimers=true; if ('knockT' in e) e.knockT = Math.max(e.knockT || 0, 0.9); else if ('stopT' in e) e.stopT = Math.max(e.stopT || 0, 0.9); } // knockT: helpless but flying; stopT would hold him still on the ground first
         if (hit.pull > 0 && hit.from?.pos) { const dx = hit.from.pos.x - e.pos.x, dz = hit.from.pos.z - e.pos.z, l = Math.hypot(dx, dz) || 1; e.body.vel.x = (dx / l) * hit.pull; e.body.vel.z = (dz / l) * hit.pull; }
       }
       const p = new THREE.Vector3(e.pos.x, e.pos.y + (e.body?.height ?? 1) * 0.6, e.pos.z);
@@ -263,9 +263,10 @@ export function createCombat(ctx) {
         for (const p of ps) if (inArc(p, 1)) { combat.reflect(p, owner); out.push(p); }
       }
       if (o.statics) {
-        const st = ctx.world.entitiesInRadius(origin, range + 1, (e) => !e.isActor && e !== owner && typeof e.onHit === 'function' && e.alive !== false && !o.exclude?.has(e)) || [];
-        for (const e of st) {
-          if (!inArc(e, 0.6)) continue;
+        const far = ctx.inside?.reached(origin, yaw, range).filter((e) => !out.includes(e) && !o.exclude?.has(e)) || []; // wide pieces with something inside
+        const st = ctx.world.entitiesInRadius(origin, range + 1, (e) => !e.isActor && e !== owner && typeof e.onHit === 'function' && e.alive !== false && !o.exclude?.has(e) && !far.includes(e)) || [];
+        for (const e of [...far, ...st]) {
+          if (!far.includes(e) && !inArc(e, 0.6)) continue;
           try { e.onHit({ ...(o.hit || {}), kind: o.staticKind || o.hit?.kind || 'blunt', from: owner, dir: new THREE.Vector3(fx, 0, fz), pos: e.pos.clone(), melee: true }, ctx); } catch (err) { console.error(err); }
           o.exclude?.add(e); out.push(e);
         }
@@ -401,8 +402,9 @@ export function createCombat(ctx) {
         out.push(e); o.exclude?.add(e);
       }
       if (o.reflect) for (const p of ctx.world.entitiesInRadius(c, reach, (e) => e.isProjectile && e.alive !== false && !e.fromPlayer) || []) if (test(p)) { combat.reflect(p, owner); out.push(p); }
-      if (o.statics) for (const e of ctx.world.entitiesInRadius(c, reach, (x) => !x.isActor && x !== owner && typeof x.onHit === 'function' && x.alive !== false && !o.exclude?.has(x)) || []) {
-        if (!test(e)) continue;
+      const far = o.statics && ctx.inside?.reached(origin, yaw, range).filter((e) => !out.includes(e) && !o.exclude?.has(e)) || []; // wide pieces with something inside
+      if (o.statics) for (const e of [...far, ...(ctx.world.entitiesInRadius(c, reach, (x) => !x.isActor && x !== owner && typeof x.onHit === 'function' && x.alive !== false && !o.exclude?.has(x) && !far.includes(x)) || [])]) {
+        if (!far.includes(e) && !test(e)) continue;
         try { e.onHit({ ...(o.hit || {}), kind: o.staticKind || o.hit?.kind || 'blunt', from: owner, dir: new THREE.Vector3(fx, 0, fz), pos: e.pos.clone(), melee: true }, ctx); } catch (err) { console.error(err); }
         o.exclude?.add(e); out.push(e);
       }
@@ -498,6 +500,7 @@ export function createCombat(ctx) {
   };
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(defenceHook);
   try { combat.squad = squadDirector(ctx, combat); } catch (e) { combat.squad = null; }
+  ctx.rewind?.add({ name: 'combat', roots: [damageMods], get: () => [stopT, stopPrev, stopVal, softT, soft, histT, fusionChecked, fusionOwned, styleOwned], set: (v) => { [stopT, stopPrev, stopVal, softT, soft, histT, fusionChecked, fusionOwned, styleOwned] = v; } }); // checkpoint rewind (play/rewind.js)
   return combat;
 }
 

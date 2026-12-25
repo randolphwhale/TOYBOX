@@ -4,7 +4,9 @@
 // Held-item conventions (systems/weapons.js): grip at the origin; melee blades / handles along +Y; ranged barrels along +Z.
 import {drawString} from '../../systems/weaponMotion.js';
 import * as THREE from 'three';
-import { defineWeapon, defineProjectile, defineProp } from '../../systems/api.js';
+import { defineWeapon, defineProjectile, defineProp, getProjectile } from '../../systems/api.js';
+import { MUZZLES, PALETTES, arrowMesh, blasterMesh, boltMesh, bowMesh, corkMesh, hookMesh, malletMesh, pebbleMesh, shotgunMesh, slingshotMesh } from '../../gfx/weaponModels.js';
+import { CRATE_PALETTE, SWORD_PALETTE, breakCrate, crateMesh, swordMesh as woodenSword } from '../../gfx/itemModels.js';
 
 // ------------------------------------------------------------------ shared geometry helpers (cached, flagged shared)
 const G = new Map();
@@ -76,13 +78,18 @@ function gunBody(kit, body, accent, len = 0.45, h = 0.16) {
 }
 
 // ------------------------------------------------------------------ WEAPONS
-const W = [];
-const def = (spec) => { const d = defineWeapon(spec); if (d) W.push(d); return d; };
+const W = [], SPECS = new Map();
+const def = (spec) => { const d = defineWeapon(spec); if (d) { W.push(d); SPECS.set(spec.id, spec); } return d; };
 
+// legacy: the Build 42 sword. The remade one is wooden_sword (systems/pieceEra.js)
 def({ id: 'base_wooden_sword', label: 'Wooden Sword', kind: 'melee', color: 0xffe7a0, tags: ['sword', 'melee', 'starter'],
   description: 'Tap Attack as the tip flashes to power the next cut. Time the last cut for a wooden shockwave.',
   combo: [{ time: 0.3, active: [0.06, 0.17], range: 1.7, arcDeg: 120, damage: 1, anim: 'slashR', knock: 5 }, { time: 0.3, active: [0.06, 0.17], range: 1.7, arcDeg: 120, damage: 1, anim: 'slashL', knock: 5 }, { time: 0.45, active: [0.1, 0.22], range: 1.9, arcDeg: 90, damage: 2, anim: 'chop', knock: 9, lunge: 3 }],
   buildMesh: (kit) => swordMesh(kit, { blade: 0xd9a066, guard: 0x8a5a2e, pommel: 0x8a5a2e, grip: 0x5a3a1a, wood: true, len: 0.75, w: 0.14 }) });
+def({ id: 'wooden_sword', label: 'Wooden Sword', kind: 'melee', color: 0xffe7a0, tags: ['sword', 'melee', 'starter'],
+  description: 'Tap Attack as the tip flashes to power the next cut. Time the last cut for a wooden shockwave.',
+  combo: [{ time: 0.3, active: [0.06, 0.17], range: 1.7, arcDeg: 120, damage: 1, anim: 'slashR', knock: 5 }, { time: 0.3, active: [0.06, 0.17], range: 1.7, arcDeg: 120, damage: 1, anim: 'slashL', knock: 5 }, { time: 0.45, active: [0.1, 0.22], range: 1.9, arcDeg: 90, damage: 2, anim: 'chop', knock: 9, lunge: 3 }],
+  palette: SWORD_PALETTE, hideWash: true, buildMesh: (kit, part) => woodenSword(part) });
 def({ id: 'base_steel_sword', label: 'Steel Sword', kind: 'melee', color: 0x9fe8ff, reflect: true, tags: ['sword', 'melee'],
   description: '3-hit combo, reflects shots; hold attack to charge a spin slash', sfx: { hit: 'slash' },
   combo: [{ time: 0.28, active: [0.05, 0.16], range: 1.9, arcDeg: 125, damage: 1, anim: 'slashR', knock: 6 }, { time: 0.28, active: [0.05, 0.16], range: 1.9, arcDeg: 125, damage: 1, anim: 'slashL', knock: 6 }, { time: 0.42, active: [0.1, 0.22], range: 2.1, arcDeg: 70, damage: 2, anim: 'thrust', knock: 10, lunge: 5 }],
@@ -249,6 +256,19 @@ for(const [id,label,era,color,clip,ammo,reload,fireRate,spread,pellets,speed,dam
   }});
 }
 
+// The remade six (systems/pieceEra.js): each plays exactly like the legacy one it is named after, with the approved model, a palette, a
+// muzzle where the new model has it, and the shot it is drawn with. `stance` is how Lad holds it (play/player/weaponStance.js)
+// `picture`: how the weapon is turned for its picture in the gear strip, where the usual turn would show it end on.
+const again = (from, id, buildMesh, palette, stance, more = {}) => def({ ...SPECS.get(from), muzzle: MUZZLES[stance], ...more, id, stance, palette, hideWash: true, buildMesh });
+const shotAgain = (from, id, buildMesh) => cartridges.push(defineProjectile({ ...getProjectile(from), id, buildMesh }));
+shotAgain('base_arrow', 'bow_arrow', arrowMesh); shotAgain('base_pebble', 'slingshot_pebble', pebbleMesh); shotAgain('base_laser', 'blaster_bolt', boltMesh); shotAgain('gallery_round_pump', 'shotgun_cork', corkMesh);
+again('base_bow', 'bow', bowMesh, PALETTES.bow, 'bow', { projectile: 'bow_arrow' });
+again('base_slingshot', 'slingshot', slingshotMesh, PALETTES.slingshot, 'slingshot', { projectile: 'slingshot_pebble', picture: [0, 0.3, 0.2] });
+again('base_toy_mallet', 'squeaky_mallet', malletMesh, PALETTES.mallet, 'mallet', { picture: [0, -0.6, 0.5] });
+again('base_toy_blaster', 'toy_blaster', blasterMesh, PALETTES.blaster, 'blaster', { projectile: 'blaster_bolt' });
+again('base_grappling_hook', 'grappling_hook', hookMesh, PALETTES.hook, 'hook', { picture: [0, -1.2, 0.35] });
+again('gallery_pump', 'boardwalk_shotgun', shotgunMesh, PALETTES.shotgun, 'shotgun', { projectile: 'shotgun_cork' });
+
 export const weapons = W;
 
 // ------------------------------------------------------------------ PROPS
@@ -256,7 +276,8 @@ const P = [];
 const prop = (spec) => { const d = defineProp(spec); if (d) P.push(d); return d; };
 const ballMesh = (r, build) => (kit) => { const spin = new THREE.Group(); spin.name = 'spin'; spin.position.y = r; build(kit, spin); return new THREE.Group().add(spin); };
 
-prop({ id: 'base_crate', label: 'Wooden Crate', category: 'items', radius: 0.45, mass: 3, bounce: 0.15, shape: 'box', carry: 'overhead', kickable: false, throwSpeed: 13, hit: { kind: 'blunt', damage: 2 }, roll: false, tags: ['crate', 'box', 'throw'],
+// legacy: the Build 42 crate. The remade one is wooden_crate
+prop({ id: 'base_crate', inside: { when: ['broken'] }, label: 'Wooden Crate', category: 'items', radius: 0.45, mass: 3, bounce: 0.15, shape: 'box', carry: 'overhead', kickable: false, throwSpeed: 13, hit: { kind: 'blunt', damage: 2 }, roll: false, tags: ['crate', 'box', 'throw'],
   description: 'Pick up (action), throw (attack) at enemies',
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0xc98a4b), d = M(kit, 0x8a5a2e);
     add(g, place(mesh(boxG(0.84, 0.84, 0.84), w), 0, 0.45, 0));
@@ -264,7 +285,10 @@ prop({ id: 'base_crate', label: 'Wooden Crate', category: 'items', radius: 0.45,
       add(g, place(mesh(boxG(0.9, 0.1, 0.05), d), x, 0.08, z, 0, ry), place(mesh(boxG(0.9, 0.1, 0.05), d), x, 0.82, z, 0, ry), place(mesh(boxG(1.1, 0.09, 0.04), d), x, 0.45, z, 0, ry, Math.PI / 4.4));
     }
     return g; } });
-prop({ id: 'base_barrel', label: 'Barrel', category: 'items', radius: 0.4, height: 0.95, mass: 2.5, bounce: 0.2, shape: 'oval', roll: false, carry: 'overhead', kickable: true, throwSpeed: 12, hit: { kind: 'blunt', damage: 2 }, tags: ['barrel', 'throw'],
+prop({ id: 'wooden_crate', inside: { when: ['broken'] }, label: 'Wooden Crate', category: 'items', radius: 0.45, mass: 3, bounce: 0.15, shape: 'box', stand: true, carry: 'overhead', kickable: false, throwSpeed: 13, hit: { kind: 'blunt', damage: 2 }, roll: false, tags: ['crate', 'box', 'throw'],
+  description: 'Pick up (action), throw (attack) at enemies. Lad can stand on it and push it.',
+  palette: CRATE_PALETTE, onBreak: breakCrate, buildMesh: (kit, part) => crateMesh(part) });
+prop({ id: 'base_barrel', inside: { when: ['broken'] }, label: 'Barrel', category: 'items', radius: 0.4, height: 0.95, mass: 2.5, bounce: 0.2, shape: 'oval', roll: false, carry: 'overhead', kickable: true, throwSpeed: 12, hit: { kind: 'blunt', damage: 2 }, tags: ['barrel', 'throw'],
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0xb57a43), band = M(kit, 0x5d6673);
     add(g, place(mesh(geo('barrel', () => { const pts = []; for (let i = 0; i <= 8; i++) { const v = i / 8; pts.push(new THREE.Vector2(0.33 + Math.sin(v * Math.PI) * 0.07, v * 0.92)); } return new THREE.LatheGeometry(pts, 16); }), w), 0, 0.01, 0),
       place(mesh(cylG(0.335, 0.335, 0.02, 16), M(kit, 0x8a5a2e)), 0, 0.93, 0));

@@ -1,0 +1,184 @@
+{
+ "title": "Creatures, characters and vehicles",
+ "batches": [
+  {
+   "label": "First three",
+   "pieces": [
+    "enemy_walker",
+    "npc_meadow_baker",
+    "kart_racer"
+   ]
+  },
+  {
+   "label": "Enemies",
+   "pieces": [
+    "enemy_charger",
+    "enemy_flyer",
+    "enemy_turret",
+    "enemy_shell",
+    "cw_flipshell",
+    "sneak_lantern_guard",
+    "dogfight_raider",
+    "boss_core"
+   ]
+  },
+  {
+   "label": "Mounts and vehicles",
+   "pieces": [
+    "travel_bounder",
+    "travel_zoomstrut",
+    "kart_rival",
+    "boat",
+    "hang_glider",
+    "travel_paper_glider"
+   ]
+  },
+  {
+   "label": "People",
+   "pieces": [
+    "npc_meadow_farmer",
+    "rpg_quest_giver",
+    "bt_trainer",
+    "card_duelist",
+    "rpg_companion_recruit"
+   ]
+  },
+  {
+   "label": "Pets",
+   "pieces": [
+    "pet_tumblet",
+    "pet_heximp",
+    "pet_deckcrab"
+   ]
+  },
+  {
+   "label": "Legacy karts (to look at)",
+   "pieces": [
+    {
+     "id": "legacy_kart_pacer",
+     "label": "Sprocket",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_bully",
+     "label": "Brick",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_drifter",
+     "label": "Tub",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_sniper",
+     "label": "Needle",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_hoarder",
+     "label": "Soapbox",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_rabbit",
+     "label": "Pipsqueak",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_closer",
+     "label": "Roller",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_shortcut",
+     "label": "Buggy",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_clown",
+     "label": "Trolley",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_leech",
+     "label": "Dart",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_showboat",
+     "label": "Cycle",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_blocker",
+     "label": "Coach",
+     "legacy": true
+    },
+    {
+     "id": "legacy_go_kart",
+     "label": "Go-Kart",
+     "legacy": true
+    },
+    {
+     "id": "legacy_race_kart_2",
+     "label": "Race Kart 2",
+     "legacy": true
+    }
+   ]
+  }
+ ],
+ "labels": {
+  "enemy_walker": "Wobbler",
+  "enemy_charger": "Ramrod",
+  "enemy_flyer": "Flit",
+  "enemy_turret": "Spitter",
+  "enemy_shell": "Shellby",
+  "cw_flipshell": "Flipshell",
+  "sneak_lantern_guard": "Lantern Guard",
+  "dogfight_raider": "Raider Fighter",
+  "boss_core": "Boss Builder",
+  "travel_bounder": "Bounder Toad",
+  "travel_zoomstrut": "Zoomstrut",
+  "boat": "Motorboat",
+  "hang_glider": "Hang Glider",
+  "kart_racer": "Ladmobile",
+  "kart_rival": "Kart Rival",
+  "travel_paper_glider": "Paper Glider",
+  "npc_meadow_baker": "Baker",
+  "npc_meadow_farmer": "Farmer",
+  "rpg_quest_giver": "Quest Giver",
+  "bt_trainer": "Trainer",
+  "card_duelist": "Card Duelist",
+  "rpg_companion_recruit": "Companion",
+  "pet_tumblet": "Tumblet",
+  "pet_heximp": "Heximp",
+  "pet_deckcrab": "Deckcrab"
+ },
+ "rounds": {
+  "enemy_walker": 4,
+  "npc_meadow_baker": 4,
+  "kart_racer": 4,
+  "enemy_charger": 2,
+  "enemy_flyer": 2,
+  "enemy_turret": 2,
+  "enemy_shell": 2,
+  "cw_flipshell": 2,
+  "sneak_lantern_guard": 3,
+  "dogfight_raider": 2,
+  "boss_core": 2,
+  "travel_bounder": 2,
+  "travel_zoomstrut": 2,
+  "kart_rival": 3,
+  "boat": 2,
+  "hang_glider": 2,
+  "travel_paper_glider": 2,
+  "npc_meadow_farmer": 3,
+  "rpg_quest_giver": 3,
+  "bt_trainer": 3,
+  "card_duelist": 3,
+  "rpg_companion_recruit": 3,
+  "pet_tumblet": 2,
+  "pet_heximp": 2,
+  "pet_deckcrab": 2
+ }
+}

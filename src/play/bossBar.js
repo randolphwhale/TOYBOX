@@ -15,6 +15,7 @@
 // from franchise bosses also drive the bar. Set entity.noBossBar = true to opt a boss out.
 // Several bosses (multi-boss levels, HOOKS3 w4_realm / w4_champ): the bar follows the ENGAGED boss: one that lost hp in the last 4 s
 // counts as 5x nearer; while auto-tracking, the bar switches when another boss scores at least twice as close (engaged / nearer).
+import { sizedName } from '../parts/sizes.js';
 const SHOW_R = 26, KEEP_R = 42;
 
 export function createBossBar(ctx) {
@@ -43,7 +44,7 @@ export function createBossBar(ctx) {
     if (e.bossName || e.displayName) return e.bossName || e.displayName;
     const t = e.part?.type; const d = t && ctx.registry?.getDef?.(t);
     if (d?.bossName) return d.bossName;
-    return (d?.label && tidy(d.label)) || (t ? String(t).replace(/^[a-z]+_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Boss');
+    return (d?.label && tidy(sizedName(d, e.part))) || (t ? String(t).replace(/^[a-z]+_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Boss');
   };
   const maxOf = (e) => { const m = +(e.maxHp ?? e._w3maxHp ?? e.hpMax); if (m > 0) return m; if (e._bbMax == null || e.hp > e._bbMax) e._bbMax = Math.max(1, +e.hp || 1); return e._bbMax; };
   const extrasOf = (e) => ({ subtitle: e.bossSubtitle ?? e.def?.bossSubtitle ?? '', phases: e.bossPhases ?? e.def?.bossPhases ?? null });
@@ -108,5 +109,6 @@ export function createBossBar(ctx) {
     dispose() { try { offLegacy?.(); } catch (e) {} if (st.visible) { st.visible = false; emit(); } },
   };
   api._system = sys;
+  ctx.rewind?.add({ name: 'bossBar', roots: [st, lastHp, hitAt], get: () => [manual, track, scanT, hideT, legacyT, now], set: (v) => { [manual, track, scanT, hideT, legacyT, now] = v; } }); // checkpoint rewind (play/rewind.js)
   return api;
 }

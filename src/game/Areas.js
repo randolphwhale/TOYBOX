@@ -1,8 +1,14 @@
 // Only the open area occupies level.parts. Other areas are flat snapshots.
 // Switching swaps the document in one undoable operation, without nesting atlases.
+import {FURNITURE_VERSION} from '../systems/furniture.js';
 export const currentRoom=l=>l?.ext?.atlas?.current||'main';
 export const rooms=l=>Array.isArray(l?.ext?.atlas?.rooms)?l.ext.atlas.rooms:[];
 export const room=(l,id=currentRoom(l))=>rooms(l).find(r=>r.id===id);
+// who the player is here: 'lad' or 'lass'. An area that does not say follows the level's main area, so nobody changes on the way through a door
+export function whoPlays(l){
+ const says=parts=>parts?.find(p=>p?.type==='start')?.props?.who,main=room(l,'main')||rooms(l)[0];
+ return says(l?.parts)||says(main?.level?.parts)||'lad';
+}
 export function atlas(l){
  l.ext ||= {};
  return l.ext.atlas ||= {current:'main',entry:'main',rooms:[{id:'main',label:'Main area'}]};
@@ -22,7 +28,7 @@ export function newRoom(l,label,inside=true){
  const a=atlas(l),id='room_'+crypto.randomUUID().slice(0,12);
  const piece=(type,n,y,s)=>({type,id:'p'+n,pos:[0,y,0],scale:s||[1,1,1],yaw:0,rot:0,props:{}});
  const parts=[piece('start',1,1.1),piece('block',2,0,[12,1,12])];
- a.rooms.push({id,label,inside,colour:'#181b32',level:{settings:{sky:'day',music:true},ext:{},parts}});
+ a.rooms.push({id,label,inside,colour:'#181b32',level:{settings:{inherit:'level',furniture:FURNITURE_VERSION},ext:{player:{inherit:'level'}},parts}}); // every setting starts as the level's (forPlay.js)
  return id;
 }
 export function areaParts(l){
@@ -48,11 +54,13 @@ export const localMemories=[
  ['loot','Pickups','Keep collected items gone'],
  ['foes','Enemies','Keep defeated enemies gone']
 ];
+// These belong to the story, not to one level: adding an area must not cut a level off from them.
+const wholeGame=new Set(['rpg','pets','home','flags']);
 export function memoryPolicy(l,game){
  const policy={...(game||{}),...l.ext?.atlas?.memory};
  const a=room(l);
  if(a)for(const [k]of [...memories,...localMemories]){
-  if(!policy[k])policy[k]=localMemories.some(([n])=>n===k)?'area':'level';
+  if(!policy[k])policy[k]=localMemories.some(([n])=>n===k)?'area':wholeGame.has(k)?'game':'level';
  }
  return {...policy,...a?.memory};
 }
@@ -80,7 +88,7 @@ export function roomLinks(l){
  if(!room(l,start))issues.push('Choose an existing start area.');
  for(const r of list){
    const parts=body(r)?.parts||[];
-   if(!parts.some(p=>p.type==='start'))issues.push(r.label+' needs a Start.');
+   if(!parts.some(p=>p.type==='start'))issues.push(r.label+' needs Lad.');
    for(const p of parts){
      const t=p.type==='hub_portal'?p.props?.showcase:p.props?.target;
      if(p.type.startsWith('gateway_')&&!t)issues.push(r.label+' has an unlinked gateway.');

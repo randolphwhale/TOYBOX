@@ -7,10 +7,11 @@ import { clamp, damp, approach, wrapAngle } from '../core/math.js';
 import { Mech, V3, num, bool, toWorld, toLocal, dirWorld, getPlayer, sfx, burst, shake, glow, lamp, stripes, setMat } from './mech_util.js';
 import { pedalGain, wheelInput } from './kart_axes.js';
 import { box } from '../collision/shapes.js';
+import { rideBodyFields } from '../play/bouncy.js';
 import { line, dashed, unscaled } from './mech_gizmo.js';
 
 const GRAV = 40;
-class Vehicle extends Mech {
+export class Vehicle extends Mech {
   constructor(part, ctx, o) {
     super(part, ctx);
     this.mountable = true; this.seatOffset = o.seat; this.isVehicle = true; this.usesJump = !!o.usesJump;
@@ -34,7 +35,9 @@ class Vehicle extends Mech {
   }
   respawnCheck() {
     const ky = this.ctx.world?.killY ?? -30;
-    if (this.pos.y < Math.min(this.home.y - 40, ky - 2) || !Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) this.resetHome();
+    const zones = this.ctx.worldRef?.deathZones; // a rider past a side falls first, then the ride goes home
+    const f = this.ctx.worldRef?.gravity?.inFrame, high = (v) => (f ? v.clone().applyQuaternion(f.q).y : v.y); // (as the world has it)
+    if (high(this.pos) < Math.min(high(this.home) - 40, ky - 2) || (!this.ridden && zones?.wallPast(zones.worldPos(this.pos))) || !Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) this.resetHome();
     // land vehicles can't swim: deep water dunks them (rider hops off) and they pop back home
     if (this.sinks) { let w = null; try { w = this.ctx.world?.waterAt?.(V3(this.pos.x, this.pos.y + 0.3, this.pos.z), 0); } catch (e) { /* */ }
       if (w && w.surfaceY - this.pos.y > 0.75) { this.sinkT = (this.sinkT || 0) + 1 / 100; if (this.sinkT > 0.15) { this.burst('splash', V3(this.pos.x, w.surfaceY, this.pos.z), { count: 16 }); this.sfx('splash'); const p = this.player; if (p && p.mounted === this) { try { p.dismount?.(); } catch (e) { /* */ } } this.resetHome(); } } else this.sinkT = 0; }
@@ -92,7 +95,8 @@ class Kart extends Vehicle {
     this.offRide = this.ctx.registerSystem?.({
       name: 'terrainKartRider', update() {},
       frameUpdate: () => {
-        if (p.mounted === this) p.model?.root?.quaternion.copy(this.chassis);
+        const q = p.mounted === this && p.model?.root?.quaternion; if (!q) return;
+        q.copy(this.chassis); if (p.gravityFrame) q.premultiply(p.gravityFrame.q); // the chassis tilt is measured on the ground he rides on
       }
     }, { phase: 'post' });
   }
@@ -323,7 +327,7 @@ function gliderMesh(part, kit) {
   return g;
 }
 class Glider extends Vehicle {
-  constructor(part, ctx) { super(part, ctx, { seat: [0, 0, 0], radius: 0.45, height: 1.6, step: 0.35, usesJump: true }); this.max = num(part, 'speed', 11); this.sinkBase = num(part, 'sink', 2.2); this.bank = 0; this.pitch = 0; this.airT = 0; this.windT = 0; this.cd = 0; this.sinks = true; }
+  constructor(part, ctx) { super(part, ctx, { seat: [0, 0, 0], radius: 0.45, height: 1.6, step: 0.35, usesJump: true }); this.flies = true; this.max = num(part, 'speed', 11); this.sinkBase = num(part, 'sink', 2.2); this.bank = 0; this.pitch = 0; this.airT = 0; this.windT = 0; this.cd = 0; this.sinks = true; }
   lift() {
     let up = 0; let list = [];
     try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.2, (e) => e.part?.type === 'fan') || []; } catch (e) { list = []; }
@@ -441,7 +445,7 @@ class RocketCart extends Mech {
   }
 }
 
-const mountProps = (sp, lbl) => ({ speed: { type: 'number', label: lbl, default: sp, min: 4, max: 30, step: 0.5 } });
+const mountProps = (sp, lbl) => ({ ...rideBodyFields(), speed: { type: 'number', label: lbl, default: sp, min: 4, max: 30, step: 0.5 } });
 export default [
   { id: 'kart', category: 'vehicles', label: 'Go-Kart', description: 'Hop in (action). Steer with move; hold jump/crouch while turning to drift, release for a boost. Bonks enemies!',
     size: [1.8, 1.2, 2.8], scaleMode: 'none', props: {...mountProps(16,'Top speed'),

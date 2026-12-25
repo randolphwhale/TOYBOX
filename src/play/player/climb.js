@@ -24,7 +24,23 @@ const _l = [0, 0], _d2 = [0, 0], _v = new THREE.Vector3(), _ov = { out: [] };
 // a climb-flagged SOLID wall / column (CONTRACTS3 2: `climb` on a solid desc): the hero hangs off its face, not its centre plane
 const solidClimb = (c) => !!c && (c.mask & MASK.SOLID) !== 0 && c.flags?.solid !== false;
 const planeOffset = (c,s) => (c.desc?.standoff ?? .42)*s + (solidClimb(c) ? c.hz || 0 : 0);
-const poleOffset = (c,s) => solidClimb(c) ? (c.r || c.hx || .1)+.42*s : Math.max((c.desc?.standoff ?? .5)*s, .11+.38*s);
+// A trunk is a pole with a girth: desc.girth = [[height, radius], ...] from its roots up, before scaling. Lad hangs off its
+// bark however thick it is there.
+export function girthOf(c,y=c?.maxY) {
+  const G=c?.desc?.girth; if (!G) return 0;
+  const k=c.r/c.desc.radius, h=(y-c.minY)/k; let i=0;
+  while (i<G.length-1 && h>G[i+1][0]) i++;
+  const [a,ra]=G[i], [b,rb]=G[i+1] || G[i];
+  return k*(b>a ? ra+(rb-ra)*clamp((h-a)/(b-a),0,1) : ra);
+}
+// How thick the thing in his arms is, when it is too thick to close a mitten round: a trunk, a solid column, or a pole made
+// larger in the editor (its reach grows with it). 0 = a thin pole.
+export function barkOf(c,y) {
+  if (!c) return 0; if (c.desc?.girth) return girthOf(c,y);
+  const r=solidClimb(c) ? c.r || 0 : .15*(c.desc?.radius ? c.r/c.desc.radius : 1);
+  return r>.2 ? r : 0;
+}
+const poleOffset = (c,s,y) => c.desc?.girth ? girthOf(c,y)+.38*s : solidClimb(c) ? (c.r || c.hx || .1)+.42*s : Math.max((c.desc?.standoff ?? .5)*s, (barkOf(c) || .11)+.38*s);
 const ease = k => k*k*(3-2*k);
 export const climbKindOf = (c) => (c && (c.desc?.climb || c.flags?.climb)) || null;
 const HANDS = 1.55; // hands above the feet while hanging on a ladder / net / pole (x scale)
@@ -112,7 +128,9 @@ export const ClimbMixin = {
       const grip = p.y + (kind === 'rope' ? 1.7 : HANDS) * s;
       if (grip < c.minY + 0.2 || grip > c.maxY + 0.1) return false;
       if (kind === 'pole' && p.y > c.maxY - 0.6 * s) return false;
-      if (!air) { if (w.mag < 0.3 || d < 1e-3 || -(w.x * dx + w.z * dz) / d < 0.5) return false; }
+      if (c.desc?.girth && d > poleOffset(c,s,p.y) + .1*s + this.radius) return false; // the sensor is as wide as the roots
+      if (!air) { if (w.mag < 0.3 || d < 1e-3 || -(w.x * dx + w.z * dz) / d < 0.5) return false;
+        if (c.desc?.girth && Math.abs(w.x * dz - w.z * dx) > .65 * girthOf(c, p.y)) return false; } // he runs past a trunk unless he heads for its middle
       return this._attach(c, kind, { theta: d > 1e-3 ? Math.atan2(dx, dz) : this.yaw + Math.PI }, t);
     }
     if (kind === 'bars') {
@@ -230,7 +248,7 @@ export const ClimbMixin = {
       this.pos.set(c.cx + _d2[0], C.y, c.cz + _d2[1]);
       this.yaw = Math.atan2(-C.normal.x, -C.normal.z);
     } else if (k === 'pole') {
-      const so = poleOffset(c,s);
+      const so = poleOffset(c,s,C.y);
       C.normal.set(Math.sin(C.theta), 0, Math.cos(C.theta));
       this.pos.set(c.cx + C.normal.x * so, C.y, c.cz + C.normal.z * so);
       this.yaw = C.theta + Math.PI;
@@ -363,7 +381,7 @@ export const ClimbMixin = {
       C.checkSpace=C.t+.1;
       C.crossable=this._canTurnNet(C);
     }
-    if (net && (input.turnNet || input.attack?.pressed) && !(C.turn?.f<.75) && this.moveEnabled('spin')) C.turnQueued=true;
+    if (net && (input.turnNet || input.spin?.pressed || input.attack?.pressed) && !(C.turn?.f<.75) && this.moveEnabled('spin')) C.turnQueued=true;
     if (C.turnQueued && !C.turn && !C.pull && this._spinCd<=0) {
       C.turnQueued=false;
       C.turn={cross:this._canTurnNet(C),f:0};
@@ -442,7 +460,7 @@ export const ClimbMixin = {
     // Pole controls are cylindrical. Projecting camera-relative movement
     // onto the tangent stalls at a quarter turn and makes climbing spiral.
     const side = clamp(input.move?.x || 0, -1, 1);
-    if (Math.abs(side) > 0.15) C.theta += Math.sign(side) * Math.min(1, Math.abs(side) * 1.3) * t.poleOrbit * dt;
+    if (Math.abs(side) > 0.15) C.theta += Math.sign(side) * Math.min(1, Math.abs(side) * 1.3) * t.poleOrbit * dt * Math.min(1, .5*s/poleOffset(c,s,C.y)); // the same pace over the bark: a thicker trunk takes longer to go round
     if (c.vel?.y) C.y += c.vel.y * dt;
     if (c.angVel) C.theta += c.angVel * dt;
     const limit=c.maxY-(HANDS-.05)*s;
@@ -450,7 +468,7 @@ export const ClimbMixin = {
     this._climbPose(t,dt);
     if (C.y>=limit-.001 && vy>0 && !C.pull && !(C.retry>C.t)) {
       C.retry=C.t+.09;
-      const T=planOver(this,C,this.pos,_pose.set(c.cx,c.maxY,c.cz),c,t);
+      const T=planOver(this,C,this.pos,this._polePeak(C,_pose),c,t);
       if (T) { beginOver(this,C,T); return true; }
     }
     if (vy<0) {
@@ -461,9 +479,16 @@ export const ClimbMixin = {
     if (crouch && C.slideV > 2 && (this._sparkT = (this._sparkT || 0) - dt) <= 0) { this._sparkT = 0.07; this._burst('spark', _v.set(this.pos.x, this.pos.y + HANDS * s, this.pos.z), { count: 1, speed: 1.2, size: 0.2 }); }
     return false;
   },
+  // where he balances at the end of the climb: the tip of a pole, or the near side of a wide tree top
+  _polePeak(C,out) {
+    const c=C.collider,s=this.scale,over=girthOf(c) ? Math.max(0,poleOffset(c,s)-1.5*s) : 0;
+    out.set(c.cx+C.normal.x*over,c.maxY,c.cz+C.normal.z*over);
+    const g=c.desc?.footing && this._ground(out.x,out.z,c.maxY+.3,1.5*s+over);
+    if (g) out.y=g.y;
+    return out;
+  },
   _lowerPole(t,release=false) {
-    const C=this.climb,c=C.collider,r=poleOffset(c,this.scale);
-    const y=c.maxY-HANDS*this.scale;
+    const C=this.climb,c=C.collider,y=c.maxY-HANDS*this.scale,r=poleOffset(c,this.scale,y);
     for (const angle of [0,Math.PI/2,-Math.PI/2,Math.PI]) {
       const theta=this.yaw+Math.PI+angle;
       const low=_pose.set(c.cx+Math.sin(theta)*r,y,c.cz+Math.cos(theta)*r);
@@ -476,7 +501,19 @@ export const ClimbMixin = {
   },
   _perchStep(dt, input, w, t, mz) {
     const C = this.climb, c = C.collider, s = this.scale;
-    this.pos.set(c.cx, c.maxY, c.cz);
+    this._polePeak(C, this.pos);
+    // A top wide enough to stand on (a tree): letting go of the stick, then moving, walks off across it.
+    if (c.desc?.footing) {
+      if (w.mag < .2) C.loose = true;
+      const g = C.loose && w.mag > .3 && this._ground(this.pos.x, this.pos.z, this.pos.y+.1, .3);
+      if (g) {
+        this.pos.y=g.y; this._leaveClimb();
+        this.grounded=this.body.grounded=true; this.groundCollider=this.body.groundCollider=g.collider;
+        if (g.normal) this.groundNormal.copy(g.normal);
+        this.vel.set(0,0,0); this.coyoteT=0; this.setState('run');
+        return true;
+      }
+    }
     if (w.mag > 0.3) this._faceToward(w.x, w.z, 10 * dt);
     if (this.bufferT > 0 && this.moveEnabled('climbLeap')) { // pole-top jump
       this.bufferT = 0; this._leaveClimb();

@@ -361,7 +361,8 @@ function hasSolid(e) { return (e.colliders || []).some((c) => c && c.solid && c.
 // A grab volume is the physical face of an otherwise non-solid piece.
 // Looking for it separately keeps the existing swing orientation defaults.
 function hasGrip(e) {
-  return e.colliders?.some(c => c?.flags?.climb || c?.desc?.climb) ||
+  return e.movesAir || // a pull with nothing solid of its own turns as well (parts/gravityShape.js)
+    e.colliders?.some(c => c?.flags?.climb || c?.desc?.climb) ||
     e.colliderDescs?.some(d => d?.flags?.climb || d?.climb);
 }
 function unstatic(e, ctx) {
@@ -638,6 +639,7 @@ export function attachMover(entity, spec, ctx) {
       return false;
     });
   }
+  ctx.rewind?.add({ name: 'mover', roots: [m, saved], get: () => [E, lastTarget, lastYaw], set: (v) => { [E, lastTarget, lastYaw] = v; } }); // checkpoint rewind (play/rewind.js)
   return m;
 }
 
@@ -725,5 +727,6 @@ export function createMotion(ctx) {
     },
     dispose() { for (const m of movers) { try { m.dispose(); } catch (e) { /* ignore */ } if (m.entity.mover === m) m.entity.mover = null; } movers.length = 0; byEnt.clear(); trackCache.clear(); },
   };
+  ctx.rewind?.add({ name: 'motion', roots: [movers, byEnt], get: () => [layoutDirty, pruneT], set: (v) => { [layoutDirty, pruneT] = v; } }); // checkpoint rewind (play/rewind.js)
   return api;
 }

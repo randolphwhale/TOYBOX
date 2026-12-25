@@ -1,4 +1,5 @@
 import {Frustum,Matrix4} from 'three';
+import { inForce } from './SystemsDisplays.js';
 import {trialFor} from './tryPart.js';
 import { CATEGORIES, SKIES } from '../core/constants.js';
 import { LevelStore } from '../core/LevelStore.js';
@@ -20,10 +21,19 @@ import { GRID_SIZES } from './Editor.js';
 import { titleMethods } from './TitleScreen.js';
 import { openBuddy } from './Buddy.js';
 import { openStickerBook } from '../ui/hud/stickers.js';
+import { setLegacyFilter } from './tools/registry.js';
+import { legacyHidden } from '../successor/curation.js';
+setLegacyFilter(legacyHidden);
+import { fmtM } from './placing.js';
 import { listSelectionActions, onSelectionActionsChange, registerTool, listTools, getTool, onToolsChange, registerCommand, listCommands, getCommand, onCommandsChange, runCommand, cmdEnabled, cmdChecked, matchScore, shortcutRows, keyConflicts } from './tools/registry.js';
+import { uncoupleSelection, canUncoupleSelection } from './uncoupleGravity.js';
 import { registerPanel, listPanels, getPanel, onPanelsChange, panelVisible, panelBadge } from './panels/registry.js';
 import { partGroups } from '../core/LevelStore.js';
+import { hasFixedSizes } from '../parts/sizes.js';
 import { listGames } from '../game/GameProject.js';
+import { openMusicRoom } from './MusicRoom.js';
+import { openMovesMenu } from './moves/MovesMenu.js';
+import { openWardrobeMenu } from './wardrobe/WardrobeMenu.js';
 import { openGameBoard, makeLevelAGame } from './game/GameBoard.js';
 
 // Stream F. All editor DOM: top bar, palette, property panel host, status bar, coach card, modals, toasts.
@@ -43,7 +53,7 @@ export const catStyle = (id) => CAT_STYLE[id] || { color: '#4d8dff', bg: '#e8f0f
 const CAT_TIPS = {
   land: 'Point at the top of a part to stack on it; parts rest on slopes and hills automatically. Resizable parts stretch with the Size gizmo (3).',
   water: 'Stretch water with the Size gizmo to make lakes. The hero swims in it; boats and fish need it.',
-  items: 'Collectibles float where you put them. Every level needs a Start; a Goal Star lets you win.',
+  items: 'Collectibles float where you put them. A Goal Star lets you win.',
   powerups: 'Touch to gain an ability. You can also give the hero a starting powerup in Level settings.',
   enemies: 'Most enemies can be stomped. Give them some flat ground to walk on.',
   contraptions: 'Switches and doors on the same channel letter are linked. Moving parts show their path when selected.',
@@ -53,7 +63,7 @@ const CAT_TIPS = {
   spells: 'Spell cards add a spell to the hero\'s deck (up to 5). Picking up a duplicate levels it up.',
   sports: 'Balls and goals: kick or throw balls into goals to score. Add a Score objective in Level settings.',
   mounts: 'Walk up and press E to ride. Mounts have their own jumps and abilities.',
-  characters: 'Townsfolk chat, hand out quests and run shops. Select one to edit its lines, quest and what it wants.',
+  characters: 'Every level needs Lad: he begins where he stands. Townsfolk chat, hand out quests and run shops. Select one to edit its lines, quest and what it wants.',
   logic: 'Gates, timers, sensors, cutscene cameras and enemy waves. Wire them up with channel letters: an output channel drives every input on the same letter.',
   templates: 'Places a whole group at once. Press R to rotate before placing; one Ctrl+Z removes the whole group.',
   stamps: 'Blueprint stamps place a whole group at once (one Ctrl+Z removes it). Make your own: select parts and press Save as stamp (Ctrl+Shift+S).',
@@ -131,10 +141,12 @@ export class EditorUI {
     this.snapBtn = this.btn('magnet', 'Snap', 'Snap to grid on/off', 'G', () => ed.toggleSnap(), 'tb-snap');
     this.snapCaret = h('button', { class: 'tb-snapcaret', 'data-tip': 'Grid size & snap axes', html: icon('caret', 16), onclick: (e) => { e.stopPropagation(); this.toggleSnapPop(); } });
     const snapWrap = h('div', { class: 'tb-snapwrap' }, this.snapBtn, this.snapCaret);
+    // the slice: the yellow grid new pieces go on. Click the number to type any height
     this.layerVal = h('b', {}, '0.0 m');
-    const layer = h('div', { class: 'tb-layer', 'data-tip': 'Build height (layer)', 'data-sub': 'New parts go on this height when nothing is under the cursor', 'data-key': '[ ]' },
-      h('div', { class: 'tb-layer-val' }, h('small', {}, 'Layer'), this.layerVal),
-      h('div', { class: 'tb-layer-btns' }, h('button', { class: 'tb-mini', 'data-tip': 'Layer up', 'data-key': ']', html: icon('up', 15), onclick: () => ed.setLayer(ed.layerY + 0.5) }), h('button', { class: 'tb-mini', 'data-tip': 'Layer down', 'data-key': '[', html: icon('down', 15), onclick: () => ed.setLayer(ed.layerY - 0.5) })));
+    const sliceVal = h('div', { class: 'tb-layer-val', role: 'button', tabindex: '0', 'aria-label': 'Slice height: click to type one', onclick: () => this.editSlice(sliceVal), onkeydown: (e) => { if (e.target === sliceVal && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); this.editSlice(sliceVal); } } }, h('small', {}, 'Slice'), this.layerVal);
+    const layer = h('div', { class: 'tb-layer', 'data-tip': 'Slice (the height you build on)', 'data-sub': 'New pieces go here when nothing is under the pointer; hold Alt to stay on it. Shift + [ ] moves it freely, Alt + [ ] five steps. Click the number to type a height.', 'data-key': '[ ]' },
+      sliceVal,
+      h('div', { class: 'tb-layer-btns' }, h('button', { class: 'tb-mini', 'data-tip': 'Slice up', 'data-key': ']', html: icon('up', 15), onclick: () => ed.stepSlice(1) }), h('button', { class: 'tb-mini', 'data-tip': 'Slice down', 'data-key': '[', html: icon('down', 15), onclick: () => ed.stepSlice(-1) })));
     this.skyBtns = {};
     this.skyBtn = h('button', { class: 'tb-skybtn', 'data-tip': 'Sky', 'data-sub': 'Pick from 8 skies (also in Level settings)', onclick: (e) => { e.stopPropagation(); this.toggleSkyPop(); } });
     const sky = h('div', { class: 'tb-sky tb-sky2' }, this.skyBtn);
@@ -155,8 +167,8 @@ export class EditorUI {
       this.extrasEl, this.searchBtn, this.helpBtn, this.moreBtn, this.testBtn, play);
     // overflow candidates: [element, priority (lower hides first), menu items when hidden]
     this.overflow = [
-      { el: sky, prio: 10, items: () => [{ label: 'Sky…', icon: 'sun', sub: SKY_INFO[ed.store.getLevel().settings.sky]?.label || 'Day', run: () => this.toggleSkyPop(this.moreBtn) }] },
-      { el: layer, prio: 20, items: () => [{ label: 'Layer up', icon: 'up', keys: ']', sub: ed.layerY.toFixed(1) + ' m now', run: () => ed.setLayer(ed.layerY + 0.5) }, { label: 'Layer down', icon: 'down', keys: '[', run: () => ed.setLayer(ed.layerY - 0.5) }] },
+      { el: sky, prio: 10, items: () => [{ label: 'Sky…', icon: 'sun', sub: SKY_INFO[inForce(ed.store.getLevel()).sky]?.label || 'Day', run: () => this.toggleSkyPop(this.moreBtn) }] },
+      { el: layer, prio: 20, items: () => [{ label: 'Slice up', icon: 'up', keys: ']', sub: fmtM(ed.layerY) + ' m now', run: () => ed.stepSlice(1) }, { label: 'Slice down', icon: 'down', keys: '[', run: () => ed.stepSlice(-1) }] },
       { el: this.helpBtn, prio: 30, items: () => [{ label: 'Help & shortcuts', icon: 'help', keys: '? / F1', run: () => this.openHelp() }] },
       { el: snapWrap, prio: 40, items: () => [{ label: ed.snap ? 'Snap to grid: on' : 'Snap to grid: off', icon: 'magnet', keys: 'G', checked: ed.snap, run: () => ed.toggleSnap() }, { label: 'Grid size & axes…', icon: 'grid', run: () => this.toggleSnapPop(this.moreBtn) }] },
       { el: this.searchBtn, prio: 50, items: () => [{ label: 'Find anything…', icon: 'search', keys: 'Ctrl K / /', run: () => this.openCmdk() }] },
@@ -230,7 +242,7 @@ export class EditorUI {
   renderToolButtons(refresh = true) {
     const ed = this.ed;
     const groups = new Map([['build', Object.entries(TOOL_INFO).map(([id, t]) => [id, t, true])]]);
-    for (const t of listTools()) { const g = t.group || 'shape'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([t.id, t, false]); }
+    for (const t of listTools()) { if (t.rail === false) continue; const g = t.group || 'shape'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([t.id, t, false]); }
     const kids = []; this.toolBtns = {}; this.customToolBtns = {};
     for (const [g, list] of groups) {
       if (!list.length) continue;
@@ -276,7 +288,7 @@ export class EditorUI {
       locked ? h('p', { class: 'tb-info-lock', html: icon('lock', 14) + `Locked: collect <b>${li.left || li.need}</b> more ${esc(li.fr?.label ?? '')} token${(li.left || li.need) === 1 ? '' : 's'} (${li.have}/${li.need})` }) : h('p', {}, d.description || ''),
       h('div', { class: 'tb-info-meta' }, fr ? h('span', { class: 'tb-chip tb-chip-fr', style: { '--fr': hex(fr.color) } }, glyph(fr) + ' ' + fr.label) : null,
         h('span', { class: 'tb-chip' }, `${s[0]} × ${s[2]} m`), d.max ? h('span', { class: 'tb-chip' }, `max ${d.max}`) : null,
-        d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, 'resizable') : null, d.isTemplate ? h('span', { class: 'tb-chip' }, `${d.parts.length} parts`) : null,
+        d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, hasFixedSizes(d) ? 'S / Normal / L / XL' : 'resizable') : null, d.isTemplate ? h('span', { class: 'tb-chip' }, `${d.parts.length} parts`) : null,
         locked ? h('button', { class: 'tb-chip tb-chip-btn', onclick: () => { this.stickyInfo = null; this.toggleUnlockAll(); }, html: icon('unlock', 12) + 'Unlock everything' }) : null,
         h('button', { class: 'tb-chip tb-chip-btn', onclick: () => this.openPartInfo(d), html: icon('qmark', 12) + 'More' })));
   }
@@ -293,6 +305,7 @@ export class EditorUI {
     this.panelRaf = requestAnimationFrame(() => { this.panelRaf = 0; this.renderPanel(); });
   }
   renderPanel() {
+    if (this.paletteDrag?.keep) return; // a piece on its way to an Inside slot: see Editor.onUp
     // keep focus if the user is typing in the panel
     if (this.props.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'range') return;
     const st = this.propsScroll.scrollTop; renderProps(this, this.ed); this.propsScroll.scrollTop = st;
@@ -312,16 +325,17 @@ export class EditorUI {
     const ed = this.ed, k = (s) => kbdHtml(s), S = '<span class="sep">•</span>';
     if (ed.ptr?.kind === 'paint') return ed.ptr.area ? `Drag to grow the area ${S} release to place ${S} ${k('Esc')} cancel` : `Drag to paint a row ${S} release to place ${S} ${k('Esc')} cancel`;
     if (ed.ptr?.kind === 'marquee') return `Release to select everything in the box ${S} hold ${k('Shift')} to add`;
-    if (ed.ptr?.kind === 'move' && ed.ptr.started) return `Moving ${S} hold ${k('Shift')} to move off-grid`;
+    if (ed.ptr?.kind === 'move' && ed.ptr.started) return `Moving ${S} it goes on whatever you point at ${S} hold ${k('Alt')} to stay at this height ${S} ${k('Shift')} off-grid`;
     if (ed.spaceDown) return 'Drag to pan the view';
     if (this.mode && this.mode !== 'level') { const p = getPanel(this.mode); return `${esc(p?.title || 'Workspace')} ${S} click <b>&nbsp;Level&nbsp;</b> in the top bar or press ${k('Esc')} to go back to building`; }
     const t = ed.tool;
     const ct = TOOL_INFO[t] ? null : getTool(t);
     if (ct) { try { const hh = typeof ct.hint === 'function' ? ct.hint(ed) : ct.hint; if (hh) return /Esc/.test(hh) ? hh : hh + ` ${S} ${k('Esc')} done`; } catch (e) {} return `${esc(ct.tip || ct.label)} ${S} ${k('Esc')} done`; } // a hint that already says what Esc does ("Esc cancel") keeps it
     if (t === 'place' || t === 'paint') {
-      const lbl = ed.def(ed.placeType)?.label ?? 'part';
+      const lbl = ed.placeName() || 'part';
+      if (ed.keyPlace) return `${k('←')}${k('→')}${k('↑')}${k('↓')} move ${S} ${k('Shift')}${k('↑')}${k('↓')} height ${S} ${k('Alt')} finer ${S} ${k('Enter')} place <b>&nbsp;${esc(lbl)}&nbsp;</b> ${S} ${k('R')} rotate ${S} ${k('Esc')} done`;
       const bad = ed.maxReached(ed.placeType) ? `<b style="color:var(--red2)">Only ${ed.def(ed.placeType)?.max} allowed: select the existing one to move it</b>${S}` : '';
-      return `${bad}${t === 'paint' ? 'Drag to fill an area with' : 'Click to place'} <b>&nbsp;${esc(lbl)}&nbsp;</b>${t === 'place' ? `${S} drag for a row` : ''} ${S} ${k('R')} rotate ${S} ${k('Q')}${k('E')} turn ${S} ${k('[')}${k(']')} layer ${S} ${k('Shift')} free ${S} ${k('Esc')} done`;
+      return `${bad}${t === 'paint' ? 'Drag to fill an area with' : 'Click to place'} <b>&nbsp;${esc(lbl)}&nbsp;</b>${t === 'place' ? `${S} drag for a row` : ''} ${S} ${k('R')} rotate ${S} ${k('[')}${k(']')} slice ${S} ${k('Alt')} stay on slice ${S} ${k('Shift')} free ${S} ${k('←')}${k('→')} place by keys ${S} ${k('Esc')} done`;
     }
     if (t === 'path') { const n = ed.pathPts?.length || 0; return n ? `Click to add points ${S} ${k('Enter')} or double-click to place ${S} ${k('Backspace')} undo point ${S} ${k('-')}${k('=')} spacing ${S} ${k('R')} turn ${S} ${k('Esc')} cancel` : `Path brush: click to start a path of <b>&nbsp;${esc(ed.def(ed.placeType)?.label ?? 'parts')}&nbsp;</b> ${S} ${k('Shift')} free ${S} ${k('Esc')} done`; }
     if (t === 'scatter') return ed.ptr?.kind === 'scatter' ? `Scattering… release to finish (one undo step)` : `Drag to scatter ${S} click palette parts to add them to the mix ${S} ${k('-')}${k('=')} radius ${S} ${k('Esc')} done`;
@@ -335,7 +349,7 @@ export class EditorUI {
     this.toolChip.style.background = ti.color; this.toolChip.innerHTML = icon(ti.icon, 16) + ti.label;
     const hint = this.hintFor(); if (hint !== this._hint) { this._hint = hint; this.hint.innerHTML = hint; }
     const c = ed.cursorWorld; this.sCursor.innerHTML = c && ed.mouse.in ? `x <b>${+c[0].toFixed(2)}</b> y <b>${+c[1].toFixed(2)}</b> z <b>${+c[2].toFixed(2)}</b>` : '';
-    this.sLayer.innerHTML = `Layer <b>${ed.layerY.toFixed(1)} m</b>`;
+    this.sLayer.innerHTML = `Slice <b>${fmtM(ed.layerY)} m</b>`;
   }
   refreshStats() {
     const n = this.ed.store.parts.length; this.sCount.innerHTML = `<b>${n}</b> part${n === 1 ? '' : 's'}`; this.viewHint.classList.toggle('tb-hidden', n > 0 || !!this.coach || this.ed.tool !== 'select');
@@ -573,11 +587,12 @@ export class EditorUI {
     if (this.snapPop) { this.snapPop.remove(); this.snapPop = null; document.removeEventListener('pointerdown', this._popAway, true); this.refreshTools(); return true; } return false; }
   toggleSkyPop(anchor) {
     if (this.closePopovers()) return;
-    const ed = this.ed; const cur = ed.store.getLevel().settings.sky || 'day';
+    const ed = this.ed; const cur = inForce(ed.store.getLevel()).sky || 'day';
     const r = (anchor && anchor.offsetParent ? anchor : this.skyBtn.offsetParent ? this.skyBtn : this.moreBtn).getBoundingClientRect();
     this.skyPop = h('div', { class: 'tb-popover tb-skypop', style: { left: Math.max(8, Math.min(innerWidth - 300, r.left - 120)) + 'px', top: r.bottom + 10 + 'px' } },
       h('div', { class: 'tb-pop-lbl' }, 'Sky'),
-      h('div', { class: 'tb-skycards tb-skycards2' }, SKIES.map((s) => h('button', { class: cur === s ? 'on' : '', style: { background: SKY_INFO[s]?.bg }, onclick: () => { ed.setSettings({ sky: s }, 'Sky'); this.closePopovers(); }, html: icon(SKY_INFO[s]?.icon ?? 'sun', 20) + (SKY_INFO[s]?.label ?? s) }))));
+      h('div', { class: 'tb-skycards tb-skycards2' }, SKIES.map((s) => h('button', { class: cur === s ? 'on' : '', style: { background: SKY_INFO[s]?.bg }, onclick: () => { ed.setSettings({ sky: s }, 'Sky'); this.closePopovers(); }, html: icon(SKY_INFO[s]?.icon ?? 'sun', 20) + (SKY_INFO[s]?.label ?? s) }))),
+      h('button', { class: 'tb-act', style: { width: '100%', height: '34px', marginTop: '10px', fontSize: '13px' }, onclick: () => { this.closePopovers(); this.showSkySettings(); } }, 'All sky settings'));
     this.root.append(this.skyPop);
     this._skyAway = (e) => { if (this.skyPop && !this.skyPop.contains(e.target) && !this.skyBtn.contains(e.target)) this.closePopovers(); };
     document.addEventListener('pointerdown', this._skyAway, true);
@@ -612,7 +627,7 @@ export class EditorUI {
     const frd = (!d.isTemplate || d.isStamp) && getFranchise(d.franchise); const lockedD = isLocked(d);
     const chips = [frd ? h('span', { class: 'tb-chip tb-chip-fr', style: { '--fr': hex(frd.color) } }, glyph(frd) + ' ' + frd.label) : null, lockedD ? h('span', { class: 'tb-chip', html: icon('lock', 12) + `Locked: ${lockInfo(d).left || lockInfo(d).need} more tokens` }) : null,
       h('span', { class: 'tb-chip', style: { background: cs.bg, color: cs.color } }, catLabel), h('span', { class: 'tb-chip' }, `${+s[0].toFixed(1)} × ${+s[2].toFixed(1)} m, ${+s[1].toFixed(1)} m tall`),
-      d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, 'resizable') : null, d.max ? h('span', { class: 'tb-chip' }, `max ${d.max} per level`) : null,
+      d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, hasFixedSizes(d) ? 'S / Normal / L / XL' : 'resizable') : null, d.max ? h('span', { class: 'tb-chip' }, `max ${d.max} per level`) : null,
       inLevel ? h('span', { class: 'tb-chip' }, `${inLevel} in this level`) : null];
     const parts = d.isTemplate ? Object.entries(d.parts.reduce((o, p) => { o[p.type] = (o[p.type] || 0) + 1; return o; }, {})).map(([t, n]) => `${n} × ${ed.def(t)?.label ?? t}`) : null;
     const fav = ed.favs.has(d.id);
@@ -624,7 +639,7 @@ export class EditorUI {
           this.modal.close();ed.cancelGesture();ed.autosave.flush();if(ed.preview?.on)ed.setPreview(false);
           ed.deps.onPlay?.({level:trial.level});
         }},h('span',{html:icon('play',16)}),selected?'Try selected part':'Try this part'),
-        h('p',{},trial.help+' Test on a separate floor. Tab returns to your level.')):null,
+        h('p',{},trial.help+' Test on a separate floor. Backspace returns to your level.')):null,
         d.userStamp ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Name'), h('input', { class: 'tb-text tb-stamp-rename', type: 'text', maxlength: 40, value: d.label })) : null,
         parts ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Contains'), h('p', {}, parts.join(', '))) : null,
         props.length ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Settings you can change'), h('p', {}, props.join(' • '))) : null,
@@ -663,11 +678,21 @@ export class EditorUI {
   refreshHistory() { this.undoBtn.disabled = !this.ed.history.canUndo; this.redoBtn.disabled = !this.ed.history.canRedo;
     const u = this.ed.history.undoStack.at(-1), r = this.ed.history.redoStack.at(-1);
     this.undoBtn.dataset.tip = u ? 'Undo: ' + u.label : 'Undo'; this.redoBtn.dataset.tip = r ? 'Redo: ' + r.label : 'Redo'; }
-  refreshLayer() { this.layerVal.textContent = this.ed.layerY.toFixed(1) + ' m'; this.refreshStatus(); }
+  refreshLayer() { this.layerVal.textContent = fmtM(this.ed.layerY) + ' m'; this.refreshStatus(); }
+  // type a slice height in place of the number
+  editSlice(host) {
+    if (host.querySelector('input')) return;
+    const input = h('input', { type: 'text', inputmode: 'decimal', class: 'tb-slice-in', value: String(this.ed.layerY), 'aria-label': 'Slice height in metres' });
+    let open = true;
+    const close = (save) => { if (!open) return; open = false; const v = parseFloat(input.value.replace(',', '.')); input.replaceWith(this.layerVal); if (save && Number.isFinite(v)) this.ed.setLayer(v, true); };
+    input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); close(true); } if (e.key === 'Escape') close(false); });
+    input.addEventListener('blur', () => close(true));
+    this.layerVal.replaceWith(input); input.focus(); input.select();
+  }
   refreshLevel() {
     const lvl = this.ed.store.getLevel();
     if (document.activeElement !== this.nameInput) this.nameInput.value = lvl.name;
-    const sk = SKY_INFO[lvl.settings.sky] ? lvl.settings.sky : 'day';
+    const sky = inForce(lvl).sky, sk = SKY_INFO[sky] ? sky : 'day';
     if (this.skyBtn) { this.skyBtn.style.background = SKY_INFO[sk].bg; this.skyBtn.innerHTML = icon(SKY_INFO[sk].icon, 20); this.skyBtn.dataset.tip = 'Sky: ' + SKY_INFO[sk].label; }
     this.renderGrid(); this.schedulePanel(true); this.refreshStats?.();
   }
@@ -812,11 +837,12 @@ const writeShell = (patch) => { try { setItem(SHELL_KEY, JSON.stringify({ ...rea
 const GESTURES = [
   { group: 'Mouse & camera', rows: [['Orbit the view', 'Right-drag / Alt drag'], ['Pan the view', 'Middle-drag / Space drag / Shift right-drag'], ['Pan with keys (Shift = faster)', 'W A S D'],
     ['Zoom', 'Wheel'], ['Focus the selection', 'F / Double-click']] },
-  { group: 'Selecting', rows: [['Select a part', 'Click'], ['Add or remove a part', 'Shift click / Ctrl click'], ['Box select', 'Drag empty space, or Shift drag anywhere'], ['Copy a part\u2019s type (eyedropper)', 'Alt click'],
-    ['Back to Select, deselect', 'Esc / Right-click'], ['Nudge the selection', '← → ↑ ↓']] },
-  { group: 'Building', rows: [['Place off-grid', 'Shift (held)'], ['Paint a row', 'Drag (Place tool)']] },
+  { group: 'Selecting', rows: [['Select a part', 'Click'], ['Add or remove a part', 'Shift click / Ctrl click'], ['Box select', 'Drag empty space, or Shift drag anywhere'], ['Copy a part\u2019s type (eyedropper)', 'I / Alt click'],
+    ['Back to Select, deselect', 'Esc / Right-click'], ['Nudge the selection', '← → ↑ ↓'], ['Nudge it up or down', 'Shift ↑ / Shift ↓'], ['Nudge by 0.1 m', 'Alt with the arrow keys']] },
+  { group: 'Building', rows: [['Place off-grid', 'Shift (held)'], ['Stay on the slice, whatever is in the way', 'Alt (held)'], ['Paint a row', 'Drag (Place tool)'], ['Keep a dragged piece at its height', 'Alt (held while dragging)'],
+    ['Move the piece you are placing', '← → ↑ ↓'], ['Raise or lower it', 'Shift ↑ / Shift ↓'], ['Place it', 'Enter'], ['Orbit while placing (trackpad)', 'Alt Shift drag']] },
   { group: 'Line brush & Scatter', rows: [['Finish the line', 'Enter / Double-click'], ['Remove the last point', 'Backspace'], ['Cancel the line', 'Esc'], ['Spacing or scatter radius', '- / =']] },
-  { group: 'Play', rows: [['Back to the editor', 'Tab'], ['Rule log while playing', 'F9']] },
+  { group: 'Play', rows: [['Back to the editor', 'Backspace'], ['Rule log while playing', 'F9']] },
 ];
 const KIND = {
   tool: { label: 'Tools', icon: 'select', color: '#4d8dff', w: 34 }, cmd: { label: 'Actions', icon: 'sparkle', color: '#8a5cf6', w: 26 }, panel: { label: 'Panels', icon: 'panelRight', color: '#16a99c', w: 22 },
@@ -862,8 +888,12 @@ const shellMethods = {
     B('build.raise', 'Raise 0.5 m', 'up', () => ed.raise(0.5), 'PgUp', { enabled: sel });
     B('build.lower', 'Lower 0.5 m', 'down', () => ed.raise(-0.5), 'PgDn', { enabled: sel });
     B('build.drop', 'Drop to the ground', 'drop', () => ed.dropToGround(), 'End', { enabled: sel });
-    B('build.layerUp', 'Build layer up', 'up', () => ed.setLayer(ed.layerY + 0.5), ']', { keywords: 'height level' });
-    B('build.layerDown', 'Build layer down', 'down', () => ed.setLayer(ed.layerY - 0.5), '[', { keywords: 'height level' });
+    B('build.layerUp', 'Slice up 0.5 m', 'up', () => ed.stepSlice(1), ']', { keywords: 'height level layer grid' });
+    B('build.layerDown', 'Slice down 0.5 m', 'down', () => ed.stepSlice(-1), '[', { keywords: 'height level layer grid' });
+    B('build.sliceFineUp', 'Slice up 0.1 m', 'up', () => ed.stepSlice(1, 'fine'), 'Shift ]', { keywords: 'height free fine layer grid' });
+    B('build.sliceFineDown', 'Slice down 0.1 m', 'down', () => ed.stepSlice(-1, 'fine'), 'Shift [', { keywords: 'height free fine layer grid' });
+    B('build.sliceJumpUp', 'Slice up five steps', 'up', () => ed.stepSlice(1, 'jump'), 'Alt ]', { keywords: 'height fast layer grid' });
+    B('build.sliceJumpDown', 'Slice down five steps', 'down', () => ed.stepSlice(-1, 'jump'), 'Alt [', { keywords: 'height fast layer grid' });
     B('build.snap', 'Snap to grid', 'magnet', () => ed.toggleSnap(), 'G', { checked: () => ed.snap, keywords: 'grid align' });
     B('build.gizmoMove', 'Move gizmo', 'move', () => { ed.setTool('select'); ed.setGizmoMode('translate'); }, '1');
     B('build.gizmoRotate', 'Rotate gizmo', 'rotate', () => { ed.setTool('select'); ed.setGizmoMode('rotate'); }, '2');
@@ -877,6 +907,7 @@ const shellMethods = {
     // editor core (V2-01): groups, lock / hide / isolate, layers, mirror / grow, settings clipboard, the Preview clock, games
     C('edit.group', 'Edit', 'Group selection', 'group', () => ed.groupSelection(), { order: ord(), keys: 'Ctrl G', enabled: sel, keywords: 'name set bundle tag' });
     C('edit.ungroup', 'Edit', 'Ungroup', 'group', () => ed.ungroupSelection(), { order: ord(), keys: 'Ctrl Shift G', enabled: () => !!ed.selectionGroup?.(), keywords: 'split break' });
+    C('edit.uncouple', 'Edit', 'Uncouple gravity fields', 'group', () => uncoupleSelection(ed), { order: ord(), enabled: () => canUncoupleSelection(ed), keywords: 'planet pull split separate gravity shape' });
     C('edit.lock', 'Edit', 'Lock selection', 'lock', () => ed.lockSelection(), { order: ord(), keys: 'Ctrl L', enabled: sel, keywords: 'freeze pin click through' });
     C('edit.unlockAll', 'Edit', 'Unlock all parts', 'unlock', () => ed.unlockAll(), { order: ord(), keys: 'Ctrl Shift L', keywords: 'unfreeze' });
     C('edit.copySettings', 'Edit', 'Copy settings', 'copy', () => ed.copySettings(), { order: ord(), keys: 'Ctrl Shift C', enabled: () => ed.selection.size === 1, keywords: 'properties style eyedropper', menu: false });
@@ -893,22 +924,32 @@ const shellMethods = {
     C('game.make', 'File', 'Make this level a game', 'game', () => makeLevelAGame(ed), { order: ord(), enabled: () => !ed.editingGame, keywords: 'project title screen worlds save files' });
     C('game.board', 'File', 'Game Board', 'game', () => openGameBoard(ed), { order: ord(), enabled: () => !!ed.editingGame, keywords: 'project worlds levels unlocks' });
     // Play
-    C('play.play', 'Play', 'Play from the Start', 'play', () => ed.play(), { order: ord(), keys: 'P', menu: false, keywords: 'test run' });
+    C('play.play', 'Play', 'Play from where Lad stands', 'play', () => ed.play(), { order: ord(), keys: 'P', menu: false, keywords: 'test run' });
     C('play.here', 'Play', 'Test from here', 'testhere', () => ed.playFromHere(), { order: ord(), keys: 'Shift P', menu: false, keywords: 'test run spawn' });
     // Browse (Toy Sets = the franchise browser; "World" now means a world of the maker's game)
-    C('browse.showcase', 'Browse', 'Showcase levels', 'flag', () => ui.openWorlds('showcase', null), { order: ord(), tip: 'Built-in levels from every Toy Set to play or remix', keywords: 'examples demo play remix' });
-    C('browse.toysets', 'Browse', 'Toy Sets', 'toybox', () => ui.openWorlds('worlds'), { order: ord(), tip: 'Every franchise and its part pack', keywords: 'franchise worlds sets packs' });
+    C('browse.showcase', 'Browse', 'Showcase levels', 'flag', () => ui.openWorlds('showcase', null), { legacy: true, order: ord(), tip: 'Built-in levels from every Toy Set to play or remix', keywords: 'examples demo play remix' });
+    C('browse.toysets', 'Browse', 'Toy Sets', 'toybox', () => ui.openWorlds('worlds'), { legacy: true, order: ord(), tip: 'Every franchise and its part pack', keywords: 'franchise worlds sets packs' });
     C('browse.guide', 'Browse', 'Field Guide', 'map', () => ui.openWorlds('guide'), { order: ord(), tip: 'Every part you have spotted while playing', keywords: 'collection encyclopedia' });
-    C('browse.buddy', 'Browse', 'Build Buddy', 'sparkles', () => openBuddy(ed), { order: ord(), tip: 'Ready-made set pieces for any Toy Set', keywords: 'recipes generate set piece helper' });
+    C('browse.buddy', 'Browse', 'Build Buddy', 'sparkles', () => openBuddy(ed), { legacy: true, order: ord(), tip: 'Ready-made set pieces for any Toy Set', keywords: 'recipes generate set piece helper' });
     C('browse.stickers', 'Browse', 'Sticker Book', 'star', () => openStickerBook(), { order: ord(), keywords: 'rewards achievements' });
     C('browse.daily', 'Browse', 'Play the Daily Box', 'dice', () => import('../systems/boxgen.js').then((m) => m.playDailyBox(ui)).catch((e) => console.error('[boxgen]', e)), { order: ord(), tip: 'A fresh generated level every day', keywords: 'random generated challenge' });
     C('browse.title', 'Browse', 'Title screen', 'home', () => ui.showTitle?.(), { order: ord(), keywords: 'home main menu attic games' });
     // Help
+    C('sky.settings', 'Level', 'Sky settings', 'sun', () => ui.showSkySettings(), { order: ord(), keywords: 'day night weather time clock calendar days countdown season skybox' });
+    C('sky.skybox', 'Level', 'Open skybox editor', 'land', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky scenery hills clouds background horizon' });
+    C('music.room', 'Level', 'Music Room', 'music', () => openMusicRoom(ui.ed), { order: ord(), keywords: 'song tune soundtrack melody compose instrument' });
+    C('wardrobe.menu', 'Level', "Lad's wardrobe", 'costume', () => openWardrobeMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'clothes outfit costume hat class weapon dress wear' });
+    C('moves.menu', 'Level', "Lad's moves", 'motion', () => openMovesMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'moveset jump run spin punch crouch abilities follow-ups ruler' });
+    C('level.deathZones', 'Level', 'Death zones', 'volume', () => ui.ed.setTool('deathzones'), { order: ord(), keywords: 'fall floor walls ceiling kill bottom pit' });
     C('help.sheet', 'Help', 'Help & shortcuts', 'help', () => ui.openHelp(), { order: ord(), keys: '? / F1', keywords: 'keys cheat sheet controls hotkeys' });
     C('help.coach', 'Help', 'First Level lesson', 'sparkle', () => ui.showCoach(), { order: ord(), keywords: 'tutorial tips intro how to build school' });
-    C('help.controls', 'Help', 'Game controls…', 'keyboard', () => import('../ui/ControlsPanel.js').then((m) => m.openControls({ root: ui.uiRoot })).catch((e) => console.error('[controls]', e)), { order: ord(), tip: 'Keys + mouse or two hands on keys; change any key', keywords: 'rebind keyboard mouse bindings' });
+    C('help.controls', 'Help', 'Settings…', 'settings', () => Promise.resolve(globalThis.app?.openSettings?.()).catch((e) => console.error('[settings]', e)), { order: ord(), tip: 'Controls, camera, sound and display, the same as in play', keywords: 'game controls rebind keyboard mouse bindings sound volume camera display' });
   },
   showLevelSettings() { this.setMode('level'); for (const q of listPanels('right')) this.closePanel(q.id); this.ed.clearSelection(); this.schedulePanel(true); requestAnimationFrame(() => { this.propsScroll.scrollTop = 0; this.flashEl(this.props); }); },
+  showSkySettings() {
+    (this.ed.prefs.skyFolds ||= {}).all = true; this.ed.savePrefs(); this.showLevelSettings();
+    setTimeout(() => { const el = this.props?.querySelector('.tbsky'); if (el) { this.propsScroll.scrollTop += el.getBoundingClientRect().top - this.propsScroll.getBoundingClientRect().top - 8; } }, 80);
+  },
   flashEl(el) { el?.animate?.([{ boxShadow: '0 0 0 4px #4d8dff' }, { boxShadow: '0 0 0 0 rgba(77,141,255,0)' }], { duration: 700 }); },
   // ---------------- Menu (one button at far left: everything that used to crowd the top bar) ----------------
   toggleMainMenu() {
@@ -1138,7 +1179,7 @@ const shellMethods = {
       field, grid);
     this.modal.show({ title: 'Help & shortcuts', iconName: 'help', color: '#ffb21a', size: 'wide tb-helpmodal', body,
       foot: [h('button', { class: 'tb-act', onclick: (e) => { this.ed.toggleSounds(); e.currentTarget.lastChild.textContent = this.ed.prefs.sounds === false ? 'Sounds: off' : 'Sounds: on'; } }, h('span', { html: icon('sound', 18) }), h('span', {}, this.ed.prefs.sounds === false ? 'Sounds: off' : 'Sounds: on')),
-        h('button', { class: 'tb-act', onclick: () => { this.modal.close(); runCommand('help.controls', this.ed, this); } }, h('span', { html: icon('keyboard', 18) }), 'Game controls'),
+        h('button', { class: 'tb-act', onclick: () => { this.modal.close(); runCommand('help.controls', this.ed, this); } }, h('span', { html: icon('settings', 18) }), 'Settings'),
         h('button', { class: 'tb-act', onclick: () => { this.modal.close(); import('../school/index.js').then((m) => { m.installSchool(this.ed); m.openSchoolBook(this.ed); }); } }, h('span', { html: icon('sparkle', 18) }), 'Maker School'),
         h('button', { class: 'tb-act', onclick: () => { this.modal.close(); this.showTitle?.(); } }, h('span', { html: icon('home', 18) }), 'Title screen'),
         h('button', { class: 'tb-act primary', onclick: () => this.modal.close() }, 'Close')] });

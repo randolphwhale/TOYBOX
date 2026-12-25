@@ -17,7 +17,8 @@
 import { makeGame, validateGame, WORLD_COLORS, levelStats, putLevel } from '../../game/GameProject.js';
 import { LevelStore } from '../../core/LevelStore.js';
 import { registeredGameTemplates, registeredLevelTemplates } from './templateRegistry.js';
-import { LevelBuilder } from '../../games/_shared/build.js';
+import { LevelBuilder as BaseBuilder } from '../../games/_shared/build.js';
+import { freshSkybox, stampSkybox } from '../../skybox/spec.js';
 
 // ------------------------------------------------------------------ tiny deterministic helpers
 function rng(seed = 1) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -25,6 +26,8 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const hashStr = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 // LevelBuilder lives in the built-in game builder library (W5a-INFRA, V3_WAVE5 1.3): same output as the class that was here.
+// Successor: every level made from a starter begins in the grass world (settings.skybox). Built-in games use the base class and keep theirs.
+class LevelBuilder extends BaseBuilder { constructor(name, settings) { super(name, { skybox: freshSkybox(), ...settings }); } }
 
 const THEMES = [
   { sky: 'day', block: 'grass_block', deco: ['tree', 'flowers', 'bush'] },
@@ -339,14 +342,14 @@ export const GAME_STARTERS = [
 // W4K: built-ins + templates registered by kits (./templateRegistry.js); a registered id never shadows a built-in
 export { registerGameTemplate, registerLevelTemplate } from './templateRegistry.js';
 export function gameStarters() { const ids = new Set(GAME_STARTERS.map((x) => x.id)); return [...GAME_STARTERS, ...registeredGameTemplates().filter((x) => !ids.has(x.id))]; }
-export function levelStarters() { const ids = new Set(LEVEL_STARTERS.map((x) => x.id)); return [...LEVEL_STARTERS, ...registeredLevelTemplates().filter((x) => !ids.has(x.id))]; }
+export function levelStarters() { const ids = new Set(LEVEL_STARTERS.map((x) => x.id)); return [...LEVEL_STARTERS, ...registeredLevelTemplates().filter((x) => !ids.has(x.id)).map((x) => ({ ...x, build: (...a) => stampSkybox(x.build(...a)) }))]; }
 export function starterById(id) { return gameStarters().find((s) => s.id === id) || GAME_STARTERS[0]; }
 // W4K: build(o, helpers): registered templates get the GameProject helpers so a pack head need not import the editor chunk
 export const TEMPLATE_HELPERS = Object.freeze({ makeGame, validateGame, WORLD_COLORS, levelStats, putLevel });
 export function buildStarter(id, o = {}) { return starterById(id).build(o, TEMPLATE_HELPERS); }
 
 export const LEVEL_STARTERS = [
-  { id: 'pad', label: 'Blank pad', icon: 'land', blurb: 'A 20 m pad with a Start and a Goal', build: (o) => makePad(o) },
+  { id: 'pad', label: 'Blank pad', icon: 'land', blurb: 'A 20 m pad with Lad and a Goal', build: (o) => makePad(o) },
   { id: 'course', label: 'Short course', icon: 'flag', blurb: 'Jumps, coins, a checkpoint and a bonus star', build: (o) => makeCourse({ difficulty: 0.3, ...o }) },
   { id: 'hard', label: 'Tricky course', icon: 'enemies', blurb: 'Wider gaps, movers and clockwork enemies', build: (o) => makeCourse({ difficulty: 0.8, themeIndex: 2, ...o }) },
   { id: 'race', label: 'Race track', icon: 'vehicles', blurb: 'A closed loop with rings, a finish line and a kart', build: (o) => makeRace(o) },

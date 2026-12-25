@@ -162,6 +162,12 @@ function keepPatch() {
 //     turned away from the sun, an interior and a cast shadow read the same; lit faces keep the 3-step ramp.
 // SHADOW_TONE (exported for dev/qa/p1_shadow.mjs): toon ramp value used for unlit surfaces (x (1 - shadow intensity)).
 export const SHADOW_TONE = 1.0;
+// Soft light: what the parts of a scene that the sun does not reach look like (every lit material, no extra light or pass).
+//   shadow: tint of the little sunlight left in a shadow (cool, so shadows read blue-green / violet, never black);
+//   fill:   sky light on upright faces, strongest on the side away from the sun: the dark side keeps its form and its colour;
+//   air:    share of the ambient light that ignores the surface's own hue, so a pure green or brown never goes to a dead dark tone.
+export const SOFT_LIGHT = { shadow: [0.9, 1.1, 1.7], fill: [0.95, 0.8, 0.82], air: 0.08 };
+const glv = (a) => a.map((v) => v.toFixed(3)).join(', ');
 let shadowShading = false;
 export function installShadowShading() {
   if (shadowShading) return; shadowShading = true;
@@ -183,12 +189,27 @@ export function installShadowShading() {
   if (!C.lights_fragment_begin.includes(line) || !C.lights_toon_pars_fragment.includes('vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;')) { console.warn('installShadowShading: three.js shader chunks changed; facing-shadow patch skipped'); return; }
   C.lights_fragment_begin = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef TB_TOON_SUN\n\t\ttbSunLit = -1.0;\n\t\t#endif').replace(line, `{
 			float tbVis = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, 1.0, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
+			if ( receiveShadow ) tbVis = mix( tbVis, 1.0, smoothstep( 0.86, 1.0, length( vDirectionalShadowCoord[ i ].xy * 2.0 - 1.0 ) ) ); // shadows thin out toward the edge of the map, never a straight cut
 			if ( receiveShadow ) tbVis *= smoothstep( 0.0, 0.06, dot( geometryNormal, directLight.direction ) );
 			#ifdef TB_TOON_SUN
 			if ( receiveShadow ) tbSunLit = tbVis;
 			#endif
-			directLight.color *= mix( 1.0 - directionalLightShadow.shadowIntensity, 1.0, tbVis );
+			#ifdef TB_SUN_VIS
+			tbSunVis = tbVis;
+			#endif
+			directLight.color *= mix( vec3( ${glv(SOFT_LIGHT.shadow)} ) * ( 1.0 - directionalLightShadow.shadowIntensity ), vec3( 1.0 ), tbVis );
 		}`);
+  // soft light (see SOFT_LIGHT): runs after every direct light, before the ambient is applied
+  C.lights_fragment_begin += `
+#if defined( RE_IndirectDiffuse ) && NUM_HEMI_LIGHTS > 0 && NUM_DIR_LIGHTS > 0
+	{
+		vec3 tbUp = hemisphereLights[ 0 ].direction, tbSun = directionalLights[ 0 ].direction;
+		vec3 tbAway = tbUp * dot( tbSun, tbUp ) - tbSun; tbAway /= max( length( tbAway ), 0.001 ); // level direction away from the sun
+		float tbFill = 0.5 + 0.5 * dot( geometryNormal, tbAway ), tbSide = 1.0 - abs( dot( geometryNormal, tbUp ) );
+		irradiance += hemisphereLights[ 0 ].skyColor * vec3( ${glv(SOFT_LIGHT.fill)} ) * tbFill * tbSide;
+		material.diffuseColor = mix( material.diffuseColor, vec3( dot( material.diffuseColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${SOFT_LIGHT.air.toFixed(3)} );
+	}
+#endif`;
   C.lights_toon_pars_fragment = C.lights_toon_pars_fragment.replace('varying vec3 vViewPosition;', 'varying vec3 vViewPosition;\n#define TB_TOON_SUN\nfloat tbSunLit = -1.0; // < 0: no shadow info for this light (plain ramp)')
     .replace('vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;', `vec3 tbRamp = getGradientIrradiance( geometryNormal, directLight.direction );
 	if ( tbSunLit >= 0.0 ) tbRamp = mix( vec3( ${SHADOW_TONE.toFixed(3)} ), tbRamp, tbSunLit );
@@ -259,6 +280,37 @@ function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 10139
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 
 const painters = {
+  // ---- TOYBOX successor soils (Wind Waker + 3DS look): big soft shapes, few details, tinted by the material colour
+  // 3 m tile of soft grass: broad light and dark patches and a scatter of small tufts (no checker)
+  tbgrass() {
+    const S = 128; const [cv, g] = canvas(S, S); const r = rng(17);
+    g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, S, S);
+    const blob = (x, y, rx, ry, c) => { g.fillStyle = c; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, 0, 0, 6.3); g.fill(); } };
+    for (let i = 0; i < 9; i++) blob(r() * S, r() * S, 14 + r() * 18, 10 + r() * 12, r() < 0.5 ? '#ffffff' : '#e2e2e2');
+    for (let i = 0; i < 34; i++) { const x = r() * S, y = r() * S, c = r() < 0.75 ? '#cfcfcf' : '#ffffff'; g.fillStyle = c; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); g.moveTo(x + ox - 3, y + oy + 2); g.lineTo(x + ox - 1, y + oy - 3); g.lineTo(x + ox, y + oy + 1); g.lineTo(x + ox + 1.5, y + oy - 4); g.lineTo(x + ox + 3, y + oy + 2); g.closePath(); g.fill(); } }
+    return cv;
+  },
+  // side: 4 m tall like 'soil'. Thick scalloped grass lip with a light rim; soil body with rounded pebbles and two soft bands
+  tbsoil(ctx, c, lip = 0x79c94e, body = 0xb98250) {
+    const W = 64, H = 256; const [cv, g] = canvas(W, H); const r = rng(23);
+    g.fillStyle = hex(body); g.fillRect(0, 0, W, H);
+    for (const y of [48, 112, 176, 240]) { g.fillStyle = shade(body, 0.9); g.fillRect(0, y, W, 10); }
+    for (let i = 0; i < 16; i++) { const x = r() * W, y = 20 + r() * 108, rx = 3 + r() * 4, ry = 2 + r() * 2.5; for (const oy of [0, 128]) for (const ox of [-W, 0, W]) { g.fillStyle = shade(body, 0.78); g.beginPath(); g.ellipse(x + ox, y + oy + 1, rx, ry, 0, 0, 6.3); g.fill(); g.fillStyle = shade(body, 1.12); g.beginPath(); g.ellipse(x + ox, y + oy, rx * 0.8, ry * 0.7, 0, 0, 6.3); g.fill(); } }
+    g.fillStyle = hex(lip); g.fillRect(0, 0, W, 14);
+    for (let x = 0; x < W; x += 16) { g.beginPath(); g.ellipse(x + 8, 14, 9, 7 + r() * 6, 0, 0, 6.3); g.fill(); }
+    g.fillStyle = shade(lip, 1.14); g.fillRect(0, 0, W, 3);
+    return cv;
+  },
+  // 2 m tile of big rounded flagstones with soft dark joints
+  tbstone() {
+    const S = 128; const [cv, g] = canvas(S, S); const r = rng(29);
+    g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, S, S);
+    for (let row = 0; row < 4; row++) for (let col = -1; col < 4; col++) {
+      const x = col * 40 + (row % 2 ? 20 : 0) + 3, y = row * 32 + 3, w = 34 + r() * 4, h = 26, v = 0.92 + r() * 0.1;
+      for (const ox of [-S, 0, S]) { g.fillStyle = shade(0xffffff, v); g.beginPath(); g.roundRect(x + ox, y, w, h, 9); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.roundRect(x + ox + 3, y + 2, w - 6, 5, 3); g.fill(); }
+    }
+    return cv;
+  },
   // 2 m x 2 m: two-tone checker (1 m cells), grayscale (tinted by material colour)
   checker(ctx, c) {
     const [cv, g] = canvas(64, 64); const r = rng(7);
@@ -441,7 +493,7 @@ export function tex(kind = 'checker') {
     t = new THREE.CanvasTexture(cv);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     t.userData.kind = name;
-    if (name === 'soil') { t.wrapT = THREE.ClampToEdgeWrapping; t.userData.soil = true; }
+    if (name === 'soil' || name === 'tbsoil') { t.wrapT = THREE.ClampToEdgeWrapping; t.userData.soil = true; }
   } catch (e) { t = null; } // no DOM (tests) => untextured
   texCache.set(kind, t); return t;
 }

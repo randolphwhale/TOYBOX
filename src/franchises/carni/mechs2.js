@@ -1,3 +1,4 @@
+import { strikeBtn } from '../../input/strike.js';
 import { awningTop } from "./canopies.js";
 // carni Wave 4 mechanisms: the RHYTHM half of the carnival (everything here keys off the level Beat Clock, ctx.beat, so it
 // is deterministic and speeds up when the tempo changes: see the Tempo Lever and Maestro Metronome).
@@ -175,11 +176,11 @@ export const calliope = mech('carni_calliope_organ', 'Calliope Organ', 'SIGNATUR
 // Press E at it to cycle the level tempo: slow / medium / fast. Every beat-synced thing in the level speeds up or slows down.
 class TempoLever extends Mech {
   constructor(part, ctx) { super(part, ctx); this.tempi = [num(part, 'slow', 90), num(part, 'mid', 120), num(part, 'fast', 160)]; this.i = 1; this.arm = this.object3D.getObjectByName('arm'); this.ang = 0; this.ch = str(part, 'channel', ''); this.cd = 0;
-    this.proxy = { pos: new THREE.Vector3(), alive: true, talkRange: 1.8, bubbleY: 0.4, bubble: '', canInteract: () => true, interact: () => this.pull() }; }
+    this.proxy = { pos: new THREE.Vector3(), alive: true, talkRange: 1.8, bubbleY: 0.4, bubble: '', prompt: 'Pull', canInteract: () => true, interact: () => this.pull() }; }
   pull() { if (this.cd > 0) return; this.cd = 0.4; this.i = (this.i + 1) % 3; const b = this.tempi[this.i]; try { this.ctx.beat?.setBpm?.(b); } catch (e) {} this.sfx('switch', { pitch: 0.8 + this.i * 0.3 }); toast(this.ctx, `Tempo: ${['Slow', 'Steady', 'Fast'][this.i]} (${b} bpm)`); if (this.ch) setSig(this.ctx, this.ch, this.i === 2); }
   step(dt) {
     if (this.cd > 0) this.cd -= dt;
-    try { const h = npcHubOf(this.ctx); if (h) { if (h !== this._hub) { this._hub?.remove?.(this.proxy); h.add(this.proxy); this._hub = h; } this.proxy.pos.copy(this.world(0, 1, 0.5)); h.tick(dt); this.proxy.bubble = h.near === this.proxy && !h.panel ? `[E] Tempo lever (${['slow', 'steady', 'fast'][this.i]})` : ''; } } catch (e) {}
+    try { const h = npcHubOf(this.ctx); if (h) { if (h !== this._hub) { this._hub?.remove?.(this.proxy); h.add(this.proxy); this._hub = h; } this.proxy.pos.copy(this.world(0, 1, 0.5)); h.tick(dt); } } catch (e) {}
     const target = (this.i - 1) * 0.6; this.ang += (target - this.ang) * Math.min(1, dt * 10); if (this.arm) this.arm.rotation.x = this.ang;
     const B = beatsNow(this.ctx); const pend = this.object3D.getObjectByName('tick'); if (pend) pend.rotation.z = Math.sin(B * Math.PI) * 0.5;
   }
@@ -246,7 +247,7 @@ class WhackACog extends Mech {
     for (const c of this.cogs) { if (c.up > 0) c.up -= dt / (spb * 1.6); const h = c.hit ? Math.max(0, c.up) * 0.3 : Math.max(0, Math.min(1, c.up * 4)); if (c.o) { c.o.position.y = 0.9 + h * 0.7 - 0.7; c.o.rotation.y += dt * (c.hit ? 12 : 0); } }
   }
 }
-const ctx_attack = (ctx) => !!ctx.input?.attack?.pressed;
+const ctx_attack = (ctx) => !!strikeBtn(ctx.input)?.pressed;
 export const whackACog = mech('carni_whack_a_cog', 'Whack-a-Cog Booth', 'Midway game: walk up and five brass cogs pop out of the counter on the beat. Whack them (attack next to them, or hit them) while they are up; reach the target for channel + tickets', [6, 3.6, 2.4],
   { tags: ['game', 'booth', 'stall', 'rhythm', 'prize', 'switch', 'midway'], props: { target: NUM('Cogs to win', 8, 1, 30, 1), beats: NUM('Beats per round', 32, 8, 96, 1), prize: NUM('Tickets prize', 3, 0, 10, 1), channel: CH('A'), pulse: { type: 'boolean', label: 'Channel off after round', default: false } } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const counter = F.panel(5.6, 0.9, 1.4, 'crimson', 0.06); counter.position.z = -0.3; g.add(counter); const top = kit.box(5.8, 0.1, 1.5, F.m('brass')); top.position.set(0, 0.9, -0.3); g.add(top);

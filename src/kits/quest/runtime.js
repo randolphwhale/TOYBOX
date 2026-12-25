@@ -73,6 +73,7 @@ export function createQuest(ctx, world) {
   }
   const COLLECT = new Set(['ability', 'item', 'heart', 'energy', 'shard']);
 
+  const vessels = () => ctx.effects?.set('quest:hearts', [{ id: 'hearts', value: S.hearts }]);
   // ------------------------------------------------------------------------------------------------ the service
   const Q = {
     id: 'quest', ctx, world, S, cfg, levelKey, inGame, rooms, roomById, markers, room: null, area: null, disposed: false,
@@ -81,8 +82,8 @@ export function createQuest(ctx, world) {
     get player() { const p = ctx.player; return p && p.pos && !p.dead ? p : null; },
     create(part, c) { try { return createPart(part, c || ctx, Q); } catch (e) { console.error('[quest] create ' + part?.type, e); return undefined; } },
     // ---- abilities
-    has(id) { id = norm(id); return S.abilities.includes(id) || startAb.includes(id); },
-    owned() { return [...new Set([...startAb, ...S.abilities])].filter((id) => ABILITIES[id]); },
+    has(id) { id = norm(id); return S.abilities.includes(id) || startAb.includes(id) || !!ctx.effects?.has('ability:' + id); }, // found, there from the start, or lent by clothes or a rule
+    owned() { return [...new Set([...startAb, ...S.abilities, ...Object.keys(ctx.effects?.amounts('ability:') || {})])].filter((id) => ABILITIES[id]); },
     grant(id, o = {}) {
       id = norm(id); const def = ABILITIES[id]; if (!def) return false;
       const had = Q.has(id); if (!S.abilities.includes(id)) S.abilities.push(id);
@@ -102,7 +103,7 @@ export function createQuest(ctx, world) {
     hasItem(id) { return (S.items[norm(id)] || 0) > 0; },
     items() { return Object.keys(S.items).filter((k) => S.items[k] > 0); },
     giveItem(id, n = 1, o = {}) { id = norm(id); S.items[id] = (S.items[id] || 0) + n; Q.version++; try { ctx.rules?.inventory?.add?.(id, n); } catch (e) {} const d = KEY_ITEMS[id]; if (!o.silent) Q.hud?.gotItem(d?.label || id, d?.color, d?.icon || 'key', d?.blurb || 'A key item: it opens every gate marked with it.'); emit('item', { id }); commit(); return true; },
-    addHeart(o = {}) { S.hearts++; const g = ctx.game; if (g) { g.maxHearts = Math.min(10, (g.maxHearts || 3) + 1); g.hearts = g.maxHearts; } Q.version++; if (!o.silent) Q.hud?.gotItem('Heart Vessel', 0xff5d73, 'heart', `+1 heart for good (${g?.maxHearts ?? ''} now)`); emit('upgrade', { kind: 'heart' }); commit(); },
+    addHeart(o = {}) { S.hearts++; const g = ctx.game; vessels(); if (g) g.hearts = g.maxHearts; Q.version++; if (!o.silent) Q.hud?.gotItem('Heart Vessel', 0xff5d73, 'heart', `+1 heart for good (${g?.maxHearts ?? ''} now)`); emit('upgrade', { kind: 'heart' }); commit(); },
     addEnergy(o = {}) { S.energy++; Q.energy.max = baseEnergy() + S.energy; Q.energy.cur = Q.energy.max; Q.version++; if (!o.silent) Q.hud?.gotItem('Energy Cell', 0x5ad8ff, 'energy', `+1 energy for good (${Q.energy.max} now)`); emit('upgrade', { kind: 'energy' }); commit(); },
     addShard(area, pid) {
       area = area || 'Area'; const list = (S.shards[area] ||= []); if (pid && !list.includes(pid)) list.push(pid); else if (!pid) list.push('x' + list.length);
@@ -213,19 +214,18 @@ export function createQuest(ctx, world) {
   const startMode = ['basic', 'all', 'auto'].includes(cfg.start) ? cfg.start : 'auto';
   const lockable = new Set(startMode === 'all' ? [] : startMode === 'basic' ? GATED_MOVES : [...placedAb].flatMap((id) => ABILITIES[id]?.moves || []));
   const moveUnlocked = (m) => Q.owned().some((id) => ABILITIES[id]?.moves?.includes(m));
-  let P = null, hold = 0, holdLatch = false, dashUsed = false, dragT = 0, safeT = 0; const safe = new THREE.Vector3(); let haveSafe = false;
+  let lent = 0, P = null, hold = 0, holdLatch = false, dashUsed = false, dragT = 0, safeT = 0; const safe = new THREE.Vector3(); let haveSafe = false;
   const tuneMod = (t, p) => {
     for (const id of Q.owned()) { const d = ABILITIES[id]; if (d?.tune) { try { d.tune(t, p); } catch (e) {} } }
     if (S.shrunk) { t.scale = Math.min(t.scale, SHRINK_SCALE); t.runSpeed *= 0.85; }
   };
   function applyHero(coach, gainedDef) {
     const p = P; if (!p?.setMove) return;
-    for (const m of lockable) { const on = moveUnlocked(m); const cur = p.moveEnabled(m); if (on !== cur && !(on && p.suit?.def?.noMoves?.includes(m))) { if (on && !coach) { p._moves?.set?.(m, true); } else p.setMove(m, on); } }
+    for (const m of lockable) { const on = moveUnlocked(m); const cur = p.knowsMove(m); if (on !== cur && !(on && p.suit?.def?.noMoves?.includes(m))) { if (on && !coach) { p._moves?.set?.(m, true); } else p.setMove(m, on); } }
     if (gainedDef && coach) for (const m of gainedDef.moves || []) if (!lockable.has(m) && !p.moveEnabled(m)) p.setMove(m, true);
   }
   function attach(p) {
-    if (P && P !== p) P.tuningMods?.delete?.(tuneMod);
-    P = p; P.tuningMods?.add?.(tuneMod); applyHero(false); dashUsed = false; Q.zip = null; Q.dashT = 0;
+    P = p; ctx.effects?.set('quest:abilities', [{ tune: tuneMod }]); lent = ctx.effects?.version; applyHero(false); dashUsed = false; Q.zip = null; Q.dashT = 0;
     if (S.shrunk && !Q.has('shrink')) S.shrunk = false;
   }
   const npcNear = () => { const h = ctx._npcHub; return !!(h && (h.near || h.panel)); };
@@ -233,7 +233,7 @@ export function createQuest(ctx, world) {
   function heroStep(dt) {
     Q.t = (Q.t || 0) + dt;
     const p = ctx.player; if (!p || !p.pos) return;
-    if (p !== P) attach(p);
+    if (p !== P) attach(p); else if (ctx.effects && lent !== ctx.effects.version) { lent = ctx.effects.version; applyHero(false); }
     if (p.dead) { Q.zip = null; Q.dashT = 0; return; }
     const inp = ctx.input; const grounded = !!p.grounded;
     // energy refills on the ground / in water
@@ -372,7 +372,7 @@ export function createQuest(ctx, world) {
     lash.geometry.attributes.position.needsUpdate = true; lash.visible = true;
   }
   function firstFrame() {
-    const g = ctx.game; if (g && S.hearts > 0) { g.maxHearts = Math.min(10, (g.maxHearts || 3) + S.hearts); g.hearts = g.maxHearts; }
+    const g = ctx.game; if (g && S.hearts > 0) { vessels(); g.hearts = g.maxHearts; }
     const arrival = S.arrival;
     delete S.arrival;
     if (arrival?.level === levelKey && Q.player) {
@@ -387,13 +387,14 @@ export function createQuest(ctx, world) {
     if (Q.disposed) return; Q.disposed = true;
     for (const f of offs) { try { f(); } catch (e) {} } offs.length = 0;
     if (camHint) { try { ctx.camera?.clearHint?.(camHint); } catch (e) {} }
-    if (P) P.tuningMods?.delete?.(tuneMod);
+    ctx.effects?.clear('quest:abilities');
     if (lash) { try { lash.parent?.remove(lash); lash.geometry.dispose(); lash.material.dispose(); } catch (e) {} }
     try { Q.hud?.dispose(); } catch (e) {} try { Q.closeMap(); } catch (e) {}
   };
   try { ctx.registerSystem?.(sys, { phase: 'pre', name: 'quest', pausable: true, builtin: true }); } catch (e) { console.error('[quest] registerSystem', e); }
   Q.system = sys;
   try { if (typeof document !== 'undefined' && document.body && !document.__qaStub) Q.hud = createQuestHud(ctx, Q); } catch (e) { console.error('[quest hud]', e); }
+  ctx.rewind?.add({ name: 'quest', roots: [S, safe], get: () => [hold, holdLatch, dashUsed, dragT, safeT, haveSafe, camHint, camRoom, roomT, started, lash], set: (v) => { [hold, holdLatch, dashUsed, dragT, safeT, haveSafe, camHint, camRoom, roomT, started, lash] = v; } }); // checkpoint rewind (play/rewind.js)
   return Q;
 }
 

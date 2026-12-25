@@ -321,7 +321,8 @@ class ShapeToken extends Collectible {
 const shapeTokens = SHAPE_IDS.map((pid) => {
   const [label, c] = SHAPE_INFO[pid];
   return {
-    id: 'fun_' + pid, category: 'powerups', label, tier: pid === 'shape_ball' ? 0 : 1, tags: ['shapeshift', 'transform', 'form', 'powerup', pid.slice(6)],
+    id: 'fun_' + pid, category: 'powerups', label, hidden: pid === 'shape_ball', // Ball: replaced by the Rollabout (ride_ball); not offered to makers, old levels still load and play it
+    tier: pid === 'shape_ball' ? 0 : 1, tags: ['shapeshift', 'transform', 'form', 'powerup', pid.slice(6)],
     description: `Shape-Shift: become a ${pid.slice(6)} for 20 s (a hit turns you back)`, size: [1, 1.3, 1], scaleMode: 'none',
     props: { respawn: { type: 'bool', label: 'Comes back after 8 s', default: true } },
     buildMesh: (part, kit) => {

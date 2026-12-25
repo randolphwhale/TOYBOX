@@ -154,7 +154,7 @@ const ZONE = [16, 10, 16], ROOM = [20, 8, 14];
 export const VIEW_DEFS = [
   VW({id:'vw_move_zone',category:'logic',label:'Move Zone',scaleMode:'xyz',size:ZONE,accepts:['appear','vanish','toggle'],
     tags:['moves','zone','abilities','jump','restrict','field','movement'],
-    description:'Change Pip’s moves inside this volume without changing the camera. Open Local moves below. Higher priority wins for each move.',
+    description:'Change Lad’s moves inside this volume without changing the camera. Open Local moves below. Higher priority wins for each move.',
     props:{name:T('Name','','Optional label'),priority:N('Priority',1,0,9,1,'Smaller fields win ties')},
     buildMesh:(part,kit)=>volumeMesh(kit,...ZONE,0xb083ef,viewGlyph(kit,'side',0xb083ef)),colliders:()=>[]}),
   VW({ id: 'vw_view_zone', category: 'logic', label: 'View Zone', scaleMode: 'xyz', size: ZONE, accepts: ['appear', 'vanish', 'toggle'],
@@ -189,7 +189,7 @@ export const VIEW_DEFS = [
     description: 'Terrain block made to read side-on: a crisp lip under the top edge marks every ledge. Stretch it into floors, walls and pillars; the tiles stay square',
     props: { style: S('Style', STYLES, 'grass', 'Surface'), lip: B('Edge lip', true, 'The bright edge line under the top') },
     buildMesh: blockMesh, colliders: () => [box(2, 2, 3)] }),
-  VW({ id: 'vw_ledge', category: 'land', label: 'Ledge Platform', scaleMode: 'xyz', size: [3, 0.4, 2], create: undefined,
+  VW({ id: 'vw_ledge', goesOn: ['floor', 'wall'], category: 'land', label: 'Ledge Platform', scaleMode: 'xyz', size: [3, 0.4, 2], create: undefined,
     tags: ['ledge', 'platform', 'jump', 'through', 'semisolid', 'oneway', 'side', 'scroller', '2d'],
     description: 'Jump up through it from below, land on top. Support posts (Posts) reach down behind it so it reads as a ledge side-on',
     props: { legs: N('Posts (m)', 3, 0, 24, 0.5, 'How far the support posts reach down (0 = floating)'), look: S('Look', ['wood', 'stone', 'metal', 'candy'], 'wood', 'Material') },

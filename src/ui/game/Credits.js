@@ -7,25 +7,18 @@
 import { mountScreen, navLoop, esc, uiSound, addCss, hasDom, INERT, logoHTML, particlesHTML } from './common.js';
 
 const CSS = `
-.tbg.credits{background:radial-gradient(ellipse at 50% 120%,#3b2370 0,#0a0618 70%);animation:tbgFade .8s both}
-.tbg.credits .roll{position:absolute;left:0;right:0;top:62%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;will-change:transform}
-.tbg.credits .roll .logo{margin-bottom:40px}
-.tbg.credits h2{margin:44px 0 10px;font:900 15px var(--font,system-ui);letter-spacing:.22em;text-transform:uppercase;color:#ffd23f;text-shadow:0 2px 0 #0008}
-.tbg.credits .n{font:900 28px var(--font,system-ui);text-shadow:0 3px 0 #0008;line-height:1.35}
-.tbg.credits .res{margin-top:46px;padding:20px 34px;border-radius:24px;background:#ffffff10;box-shadow:inset 0 0 0 3px #ffffff22;display:flex;gap:30px}
-.tbg.credits .res.gold{box-shadow:inset 0 0 0 4px #ffd23f,0 0 40px #ffd23f66}
-.tbg.credits .res div{display:flex;flex-direction:column;gap:2px} .tbg.credits .res b{font:900 26px var(--font,system-ui)} .tbg.credits .res small{font:800 12px var(--font,system-ui);color:#ffffff99;text-transform:uppercase;letter-spacing:.06em}
-.tbg.credits .end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px}
-.tbg.credits .end.on{display:flex;animation:tbgFade 1s both}
-.tbg.credits .end b{font:900 clamp(54px,8vw,104px) Georgia,'Times New Roman',serif;font-style:italic;color:#fff6dc;text-shadow:0 5px 0 #ff5a7a,0 10px 0 #0007}
-.tbg.credits .end small{font:900 18px var(--font,system-ui);color:#ffffffc0;animation:tbgPulse 1.4s ease-in-out infinite}
-.tbg.credits .sp{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:tbgFade .6s both}
-.tbg.credits .sp h1{margin:0;font:900 clamp(30px,4vw,46px) var(--font,system-ui);text-shadow:0 4px 0 #0008}
-.tbg.credits .sp .grid{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:12px;width:min(720px,90vw)}
-.tbg.credits .sp .grid div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;border-radius:18px;background:#ffffff12;box-shadow:inset 0 0 0 2px #ffffff1f;animation:tbgPop .45s cubic-bezier(.2,1.6,.4,1) backwards}
-.tbg.credits .sp .grid b{font:900 26px var(--font,system-ui)} .tbg.credits .sp .grid small{font:800 12px var(--font,system-ui);color:#ffffff99;text-transform:uppercase;letter-spacing:.06em}
-.tbg.credits .sp > small{font:900 16px var(--font,system-ui);color:#ffffffb0;animation:tbgPulse 1.4s ease-in-out infinite}
-.tbg.credits .stamp{padding:8px 26px;border:5px solid #ffd23f;border-radius:16px;font:900 44px var(--font,system-ui);color:#ffd23f;transform:rotate(-8deg);text-shadow:0 3px 0 #0008;box-shadow:0 0 30px #ffd23f66;animation:tbgPop .6s cubic-bezier(.2,1.8,.4,1) .4s backwards}
+.tbg.credits{--hh:field #5b4a94 stars;animation:tbgFade .8s both}
+.tbg.credits .roll{position:absolute;left:0;right:0;top:62%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4u}
+.tbg.credits .roll .logo{margin-bottom:26u} .tbg.credits .roll .logo .l{animation:none}
+.tbg.credits h2{margin:28u 0 7u;font-size:17u;color:#ffd84a} .tbg.credits .n{font-size:21u;line-height:1.3}
+.tbg.credits .res{margin-top:30u;padding:14u 26u 18u;color:#5b3a2b;display:flex;gap:24u;--hh:card #fffaf0 paper 9} .tbg.credits .res.gold{--hh:card #fffaf0 paper 9 | chosen gold 9}
+.tbg.credits .res div{display:flex;flex-direction:column;gap:3u} .tbg.credits .res b{font-size:20u;font-weight:800} .tbg.credits .res small{font-size:14u;color:#8f6d5b}
+.tbg.credits .end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18u} .tbg.credits .end.on{display:flex;animation:tbgFade 1s both}
+.tbg.credits .end b{font-size:62u;font-weight:400;padding:12u 70u 22u 46u;--hh:ribbon red} .tbg.credits .end small{font-size:17u}
+.tbg.credits .sp{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14u;animation:tbgFade .6s both} .tbg.credits .sp h1{font-size:24u;font-weight:800;padding:6u 34u 10u;margin-top:30u;--hh:hat}
+.tbg.credits .sp .grid{display:grid;grid-template-columns:repeat(3,minmax(110u,1fr));gap:8u;width:min(500u,94vw)}
+.tbg.credits .sp .grid div{display:flex;flex-direction:column;align-items:center;gap:4u;padding:11u 8u 14u;color:#5b3a2b;--hh:card #fffaf0 paper 8;animation:tbgPop .3s ease-out backwards} .tbg.credits .sp .grid b{font-size:20u;font-weight:800;text-align:center} .tbg.credits .sp .grid small{font-size:14u;color:#8f6d5b}
+.tbg.credits .sp > small{font-size:16u} .tbg.credits .stamp{padding:9u 24u 12u;font-size:32u;color:#5b3a2b;--hh:stamp gold}
 `;
 
 export function openCredits(o = {}) {

@@ -10,6 +10,7 @@
 //     in the field turns up clay or worms sometimes.
 //   Gardening (Watering Can + seeds): home_garden_bed tiles: interact to plant (seed picker) or harvest; attack with the can waters
 //     the tiles in front of you (rain waters all); growth advances per in-game day, never dies (unless the bed is harsh).
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { FISH, BUGS, FINDS, CROPS, JUNK, timeMatches, weatherMatches, itemInfo, HABITATS } from './data/nature.js';
 import { fishMesh, shadowMesh, bugMesh, findMesh, cropMesh, crackMesh, holeMesh } from './models/critters.js';
@@ -126,7 +127,7 @@ export function attachActivities(H) {
     anchor: { pull: (F, t) => (F.rest > 0 ? 0.25 : 1.25), rate: 0.14, ev: (F, dt) => { F.restT -= dt; if (F.restT <= 0) { if (F.rest > 0) { F.rest = 0; F.restT = 2.2 + rand(); H.hud?.fishingCue('pull'); } else { F.rest = 1.4 + rand() * 0.6; F.restT = F.rest; H.hud?.fishingCue('rest'); } } F.rest = Math.max(0, F.rest - dt); } },
   };
   function fishingStep(dt, p, inp) {
-    const F = A.fish; const atk = inp?.attack;
+    const F = A.fish; const atk = strikeBtn(inp);
     if (!F) {
       if (A.cool > 0) { A.cool -= dt; return; }
       if (atk?.pressed && !H.nearBlocks()) { atk.pressed = false; A.fish = { st: 'charge', charge: 0, t: 0 }; H.hud?.fishing(A.fish); }
@@ -238,7 +239,7 @@ export function attachActivities(H) {
         const p = player(); for (const b of c.live) stepBug(c, b, dt, p);
         for (let i = c.live.length - 1; i >= 0; i--) if (c.live[i].dead) { unscene(c.live[i].mesh); c.live.splice(i, 1); }
       },
-      interact: { range: 2, label: () => 'Lift the rock', when: () => host === 'rock' && c.live.some((b) => b.hidden), act: () => { for (const b of c.live) if (b.hidden) { b.hidden = false; b.st = 'run'; b.t = 0; b.mesh.visible = true; } H.sfx('break', { pitch: 1.5, volume: 0.4 }); H.fx('dust', ent.pos.clone(), { count: 8 }); } },
+      interact: { range: 2, label: () => 'Lift', when: () => host === 'rock' && c.live.some((b) => b.hidden), act: () => { for (const b of c.live) if (b.hidden) { b.hidden = false; b.st = 'run'; b.t = 0; b.mesh.visible = true; } H.sfx('break', { pitch: 1.5, volume: 0.4 }); H.fx('dust', ent.pos.clone(), { count: 8 }); } },
       dispose() { for (const b of c.live) unscene(b.mesh); c.live.length = 0; },
     };
     return c;
@@ -286,7 +287,7 @@ export function attachActivities(H) {
   }
   function netStep(dt, p, inp) {
     if (A.cool > 0) { A.cool -= dt; return; }
-    const atk = inp?.attack; if (!atk?.pressed || H.nearBlocks()) return;
+    const atk = strikeBtn(inp); if (!atk?.pressed || H.nearBlocks()) return;
     atk.pressed = false; A.cool = 0.45; A.swingT = 0.3;
     fwd(p, _w); H.sfx('swing', { pitch: 1.2 });
     const reach = 2.0; let got = null, gd = 99;
@@ -350,7 +351,7 @@ export function attachActivities(H) {
   A.anims = [];
   function shovelStep(dt, p, inp) {
     if (A.cool > 0) { A.cool -= dt; return; }
-    const atk = inp?.attack; if (!atk?.pressed || H.nearBlocks()) return; atk.pressed = false; A.cool = 0.55;
+    const atk = strikeBtn(inp); if (!atk?.pressed || H.nearBlocks()) return; atk.pressed = false; A.cool = 0.55;
     fwd(p, _w); const x = p.pos.x + _w.x * 0.9, z = p.pos.z + _w.z * 0.9;
     for (const c of H.things.dig || []) if (c.contains(x, z)) { c.dig(x, z); return; }
     // tilling a garden tile with the shovel clears it
@@ -414,8 +415,8 @@ export function attachActivities(H) {
         range: 2.6, priority: 0.3,
         pos: () => { const p = player(); const k = p ? c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6) : -1; return k >= 0 ? c.tilePos(k, _w.clone()) : ent.pos; },
         when: () => { const p = player(); return !!p && c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6) >= 0; },
-        label: () => { const p = player(); const k = c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6); const t = c.tiles()[k]; if (!t) return 'Garden'; if (!t[0]) return 'Plant'; const st = c.stage(t); const cr = CROPS.find((x) => x.id === t[0]); return st >= 3 ? 'Harvest ' + cr.name : `${cr.name}: ${Math.max(0, cr.days - t[1])} day${cr.days - t[1] === 1 ? '' : 's'} to go${t[2] ? ' (watered)' : ''}`; },
-        act: () => { const p = player(); const k = c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6); const t = c.tiles()[k]; if (!t) return; if (!t[0]) { H.panels?.seedPicker?.((seed) => c.plant(k, seed)); return; } if (c.stage(t) >= 3) c.harvest(k); else H.toast(t[2] ? 'Growing nicely. Come back tomorrow' : 'Thirsty! Water it with the watering can'); },
+        label: () => { const p = player(); const k = c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6); const t = c.tiles()[k]; if (!t?.[0]) return 'Plant'; return c.stage(t) >= 3 ? 'Harvest' : 'Inspect'; },
+        act: () => { const p = player(); const k = c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6); const t = c.tiles()[k]; if (!t) return; if (!t[0]) { H.panels?.seedPicker?.((seed) => c.plant(k, seed)); return; } if (c.stage(t) >= 3) c.harvest(k); else { const cr = CROPS.find((x) => x.id === t[0]), left = Math.max(0, cr.days - t[1]); H.toast(`${cr.name}: ${left} day${left === 1 ? '' : 's'} to go${t[2] ? '' : '. Thirsty! Water it with the watering can'}`); } },
       },
       dispose() { for (const m of c.meshes) unscene(m); },
     };
@@ -425,7 +426,7 @@ export function attachActivities(H) {
   };
   function canStep(dt, p, inp) {
     if (A.cool > 0) { A.cool -= dt; return; }
-    const atk = inp?.attack; if (!atk?.pressed || H.nearBlocks()) return; atk.pressed = false; A.cool = 0.4;
+    const atk = strikeBtn(inp); if (!atk?.pressed || H.nearBlocks()) return; atk.pressed = false; A.cool = 0.4;
     fwd(p, _w); let n = 0;
     for (const c of H.things.garden || []) { const seen = new Set(); for (const [ox, oz] of [[0, 0.8], [0.5, 0.8], [-0.5, 0.8], [0, 1.4]]) { const x = p.pos.x + _w.x * oz + _w.z * ox, z = p.pos.z + _w.z * oz - _w.x * ox; const k = c.tileAt(x, z); if (k >= 0 && !seen.has(k)) { seen.add(k); if (c.water(k)) n++; } } if (seen.size) c.refresh(); }
     H.fx('splash', _v.set(p.pos.x + _w.x * 1, p.pos.y + 0.4, p.pos.z + _w.z * 1), { count: 10 }); H.sfx('splash', { pitch: 1.6, volume: 0.4 });
@@ -443,5 +444,6 @@ export function attachActivities(H) {
   };
   A.cancel = () => { if (A.fish) endFishing(null); };
   A.dispose = () => { endFishing(null); };
+  H.ctx?.rewind?.add({ name: 'activities', roots: [A] }); // checkpoint rewind (play/rewind.js)
   return A;
 }

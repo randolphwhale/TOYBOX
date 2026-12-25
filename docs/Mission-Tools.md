@@ -4,7 +4,7 @@
 
 ## One example
 
-Nell wants Pip to light two beacons. Pip lights the east beacon **before meeting Nell**. When they finally talk, should her request start at **1 of 2** or **0 of 2**?
+Nell wants Lad to light two beacons. Lad lights the east beacon **before meeting Nell**. When they finally talk, should her request start at **1 of 2** or **0 of 2**?
 
 - **1 of 2** makes sense if Nell cares whether the harbour is lit. The goal, her request and the gate can all use the **same record of which beacons are lit**. A player who explored early gets credit. Lighting the same beacon twice never counts as two.
 - **0 of 2** makes sense if Nell is timing a new challenge. The harbour gate might already be open, but her challenge counts **only new actions since accepting it**. The player needs a way to repeat those actions, or the challenge could become impossible.
@@ -16,7 +16,7 @@ A single editor could offer both behaviours. Separate editors could too. The imp
 | Where to look | What you control |
 | --- | --- |
 | Level Settings → Goals | What counts towards clearing this level. An optional photo can sit alongside the required goals. |
-| Exploration | Where Pip can go. A gate can check an ability, item or saved fact and can remember opening. |
+| Exploration | Where Lad can go. A gate can check an ability, item or saved fact and can remember opening. |
 | RPG → Quests | The steps in a character’s request, choices, prerequisites and rewards. |
 | Story paths and dialogue | What a character says, which decisions change the world and which ending is recorded. |
 

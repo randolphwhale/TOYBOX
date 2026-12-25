@@ -11,6 +11,7 @@ import {number,pickupFields,propFields,ridingFields} from '../systems/tuning.js'
 //   defineWeapon(spec)     -> pickup part `gear_<id>` (category 'gear')            + weapon record  (getWeapon(id))
 //   defineProjectile(spec) -> hidden part `<id>` (spawned by ctx.combat.fire(id))   + projectile record
 //   defineSpell(spec)      -> pickup part `spell_<id>` (category 'spells')          + spell record   (getSpell(id))
+//   defineSpellScroll(id)  -> pickup part `spell_scroll_<id>`: the successor's parchment scroll, for a spell that defineSpell() has made
 //   defineProp(spec)       -> part `<id>` (category spec.category | 'sports' for balls/champ | 'items'), PhysProp entity
 //   defineMount(spec)      -> part `<id>` (category 'mounts'), rideable Mount entity
 //   defineCraft(spec)      -> part `<id>` (category 'vehicles', tags flying), rideable Craft entity
@@ -26,7 +27,8 @@ import { Mount, mountMesh } from './mounts.js';
 import { Craft, craftMesh } from './flight.js';
 import { ProjectileEntity, projectileMesh } from './projectileKit.js';
 import { GearPickup, gearPickupMesh, normalizeWeapon } from './weapons.js';
-import { SpellPickup, spellPickupMesh } from './spells.js';
+import { SpellPickup, SpellScroll, spellPickupMesh, spellMeta } from './spells.js';
+import { scrollMesh, scrollPalette, scrollPicture } from '../gfx/scrollModels.js';
 
 const R = { weapon: new Map(), projectile: new Map(), spell: new Map(), prop: new Map(), mount: new Map(), craft: new Map(), costume: new Map() };
 const ID_RE = /^[a-z0-9_]+$/;
@@ -45,7 +47,8 @@ function store(map, kind, rec) {
 const n = (v, d, lo = -Infinity, hi = Infinity) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 const pick = (v, list, d) => (list.includes(v) ? v : d);
 const labelOf = (s) => (typeof s.label === 'string' && s.label ? s.label : s.id);
-const meta = (s) => ({ franchise: s.franchise, tier: n(s.tier, 0, 0, 3), tags: Array.isArray(s.tags) ? s.tags : [] });
+const meta = (s) => ({ franchise: s.franchise, tier: n(s.tier, 0, 0, 3), tags: Array.isArray(s.tags) ? s.tags : [],
+  ...(s.palette && { palette: s.palette }), ...(s.paletteKeeps && { paletteKeeps: s.paletteKeeps }), ...(s.hideWash && { hideWash: true }), ...('inside' in s && { inside: s.inside }) }); // its main colours (gfx/paletteShades.js); its colours are in Appearance, so no colour wash
 
 // ------------------------------------------------------------------ weapons
 export function defineWeapon(spec) {
@@ -93,6 +96,23 @@ export function defineSpell(spec) {
     create: (part, ctx) => new SpellPickup(part, ctx, rec),
   };
 }
+// The remade pickup (systems/pieceEra.js). The spell itself is the same one; only what lies in the level is new
+export function defineSpellScroll(id, more = {}) {
+  const rec = R.spell.get(id); if (!rec) { console.error(`[defineSpellScroll] no spell "${id}"`); return null; }
+  const { school } = spellMeta(rec), stock = stockFields();
+  return {
+    id: 'spell_scroll_' + id, category: 'spells', label: rec.label, description: `Spell scroll: adds ${rec.label} to your spells`,
+    size: [1, 1.3, 1], scaleMode: 'uniform', scaleLimits: [.25, 12], props: { ...stock,
+      spellCount: number('Levels granted', 1, 1, 3, 1, 'Give up to three levels of this spell in one pickup.'),
+      manaGift: number('Bonus mana', 0, 0, 300, 5, 'Restore mana when the spell is learned.'),
+      revealCard: { type: 'select', label: 'What it shows', default: 'full', options: [{ value: 'full', label: 'The spell' }, { value: 'school', label: 'Only its school' }, { value: 'mystery', label: 'A question mark' }], tip: 'A scroll can keep its spell a secret until it is picked up.' },
+    }, ...meta({ ...rec, palette: scrollPalette(school), hideWash: true }), ...more, spellId: id,
+    buildMesh: (part) => scrollMesh(rec, school, part),
+    thumbnail: (_, part) => scrollPicture(rec, school, part),
+    colliders: () => [sensorCyl(0.55, 1.3)],
+    create: (part, ctx) => new SpellScroll(part, ctx, rec),
+  };
+}
 // ------------------------------------------------------------------ props
 export function defineProp(spec) {
   if (!check('Prop', spec)) return null;
@@ -100,7 +120,7 @@ export function defineProp(spec) {
   const radius = n(spec.radius, 0.4, 0.08, 3);
   const rec = store(R.prop, 'Prop', {
     ...spec, label: labelOf(spec), shape, radius, height: n(spec.height, shape === 'ball' ? radius * 2 : radius * 2), mass: n(spec.mass, 1, 0.2, 8), bounce: n(spec.bounce, 0.4, 0, 0.9),
-    roll: spec.roll ?? shape === 'ball', carry: pick(spec.carry, ['overhead', 'hand', 'none'], 'overhead'), kickable: spec.kickable ?? true,
+    roll: spec.roll ?? shape === 'ball', carry: spec.carry === 'overhead' ? 'front' : pick(spec.carry, ['front', 'hand', 'none'], 'front'), kickable: spec.kickable ?? true,
     throwSpeed: n(spec.throwSpeed, 14, 0, 60), hit: { kind: spec.hit?.kind || 'ball', damage: n(spec.hit?.damage, 1, 0) }, gravityScale: n(spec.gravityScale, 1, 0, 3),
   });
   const s = rec.radius * 2;

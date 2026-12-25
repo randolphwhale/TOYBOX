@@ -49,6 +49,7 @@ function shown(n, top) { for (let p = n; p; p = p.parent) { if (!p.visible) retu
 
 export class InstanceSet {
   constructor(template, { capacity = 32, castShadow = true, receiveShadow = false, name = 'instances', cull = false, colors = false, merge = false, ownsTemplate = false } = {}) {
+    this.rewindSkip = true; // render buffers only: bound nodes drive them (play/rewind.js)
     this.object = new THREE.Group(); this.object.name = name; this.object.userData.instanceSet = this;
     this.capacity = Math.max(1, capacity | 0); this.count = 0; this.cull = cull; this.useColors = colors;
     this.free = []; this.top = 0; // slots [0, top) have been handed out at some point
@@ -256,9 +257,20 @@ export function instanceSets(host) { const m = pools.get(host); return m ? [...m
 export function bindInstance(host, key, buildTemplate, node, opts = {}) {
   if (!host || !node) return null;
   const set = acquireInstanceSet(host, key, buildTemplate, opts);
-  const id = set.add(); set.bind(id, node);
-  let done = false;
-  return { set, id, dispose() { if (done) return; done = true; set.remove(id); releaseInstanceSet(host, key); } };
+  return new InstanceHandle(host, key, buildTemplate, node, opts, set);
+}
+// The handle remembers how it was made, so a piece that comes back (checkpoint rewind) gets an instance again.
+class InstanceHandle {
+  constructor(host, key, build, node, opts, set) {
+    this._make = { host, key, build, node, opts }; this.done = false; this.set = set; this.id = set.add(); set.bind(this.id, node);
+  }
+  dispose() { if (this.done) return; this.done = true; this.set.remove(this.id); releaseInstanceSet(this._make.host, this._make.key); }
+  revive() {
+    if (!this.done) return; const { host, key, build, node, opts } = this._make;
+    this.set = acquireInstanceSet(host, key, build, opts); if (opts.packed && !this.set.useColors && !this.set.cull) this.set.packed = true;
+    this.id = this.set.add(); this.set.bind(this.id, node); this.done = false;
+  }
+  captureRewind() { const live = !this.done; return () => { if (live) this.revive(); }; }
 }
 
 // Instanced look for Collectible-style parts (root > node named 'spin' > meshes, the gfx/partkit spinWrap layout).
@@ -269,20 +281,19 @@ export function bindInstance(host, key, buildTemplate, node, opts = {}) {
 export function spinProxy(ctx, key, build, opts = {}) {
   const host = ctx?.root; if (!host || ctx.settings?.noInstancing) return null;
   let set;
-  try {
-    set = acquireInstanceSet(host, key, () => {
+  const template = () => {
       const full = build(); const spin = full.getObjectByName('spin') || full;
       full.updateMatrixWorld(true);
       const y = spin === full ? 0 : spin.position.y;
       spin.removeFromParent?.(); spin.position.set(0, 0, 0); spin.rotation.set(0, 0, 0); spin.scale.set(1, 1, 1);
       spin.userData.spinY = y; // (meshes outside the spin node are not part of the look: use bindInstance for those)
       return spin;
-    }, { merge: true, castShadow: opts.castShadow ?? true, ...opts });
-  } catch (e) { console.error('[instancing] ' + key, e); return null; }
+  };
+  const how = { merge: true, castShadow: opts.castShadow ?? true, ...opts };
+  try { set = acquireInstanceSet(host, key, template, how); } catch (e) { console.error('[instancing] ' + key, e); return null; }
   if(!set.useColors&&!set.cull)set.packed=true;
   const root = new THREE.Group(); root.name = 'inst-proxy:' + key;
   const spin = new THREE.Group(); spin.name = 'spin'; spin.position.y = set.template?.userData?.spinY ?? 0; root.add(spin);
-  const id = set.add(); set.bind(id, spin);
-  let done = false;
-  return { object3D: root, spin, set, id, dispose() { if (done) return; done = true; set.remove(id); releaseInstanceSet(host, key); } };
+  const handle = new InstanceHandle(host, key, template, spin, { ...how, packed: !!set.packed }, set);
+  return { object3D: root, spin, handle, get set() { return handle.set; }, get id() { return handle.id; }, dispose() { handle.dispose(); } };
 }

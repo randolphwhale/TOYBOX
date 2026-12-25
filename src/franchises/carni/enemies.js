@@ -1,6 +1,8 @@
 // carni enemies: Juggle Jack, Stilt Strider, Cannon Clown, Pie Flinger, Mirror Mime, Tightrope Tabby, Popcorn Popper (+ the
 // Popcorn Kettle that pops them out), Strongbot, Balloon Hound, Tin Drummer (wind-up: wind it while it is run down and it
 // marches FOR you), Hoop Lion, Gallery Duck, Wobble Cyclist. Enemy projectiles live here too.
+import { small } from '../../ui/handheld/small.js';
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf, num, styleFor } from '../../parts/enemies_base.js';
 import { spawnPart } from '../../parts/mech_util.js';
@@ -80,17 +82,14 @@ export const enemy = (id, label, description, size, extra, buildMesh, Cls) => ({
 // ---------------------------------------------------------------- pie splat on the HUD edge (DOM under #ui, self-removing)
 export function pieSplat(ctx) {
   try {
-    if (typeof document === 'undefined') return; const root = document.getElementById('ui'); if (!root) return;
-    const n = 2 + Math.floor(Math.random() * 2);
+    if (typeof document === 'undefined') return;
+    const n = 2 + Math.floor(Math.random() * 2), at = () => 10 + Math.random() * 70; let html = '';
     for (let i = 0; i < n; i++) {
-      const el = document.createElement('div'); const side = Math.floor(Math.random() * 4); const sz = 160 + Math.random() * 140;
-      const pos = side === 0 ? `left:${-sz * 0.35}px;top:${10 + Math.random() * 70}%` : side === 1 ? `right:${-sz * 0.35}px;top:${10 + Math.random() * 70}%` : side === 2 ? `top:${-sz * 0.35}px;left:${10 + Math.random() * 70}%` : `bottom:${-sz * 0.35}px;left:${10 + Math.random() * 70}%`;
-      el.style.cssText = `position:absolute;${pos};width:${sz}px;height:${sz * 0.85}px;pointer-events:none;z-index:4;border-radius:46% 54% 40% 60% / 55% 45% 55% 45%;background:radial-gradient(circle at 40% 40%,#fffdf4 0 40%,#f6ecd2 60%,#e8d6a8 100%);box-shadow:0 0 0 10px rgba(255,250,235,.85),${sz * 0.3}px ${sz * 0.1}px 0 -${sz * 0.25}px #fff8e6,-${sz * 0.25}px ${sz * 0.3}px 0 -${sz * 0.28}px #fff8e6;opacity:.95;transition:opacity 1.4s ease, transform 3s ease-in;transform:rotate(${Math.random() * 360}deg)`;
-      const cherry = document.createElement('div'); cherry.style.cssText = 'position:absolute;left:44%;top:40%;width:18%;height:18%;border-radius:50%;background:#e0303a;box-shadow:inset -4px -4px 0 #9a1020'; el.appendChild(cherry);
-      root.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transform += ' translateY(40px)'; }, 2200 + i * 200);
-      setTimeout(() => { try { el.remove(); } catch (e) {} }, 3800 + i * 200);
+      const side = ['left:-8%;top:', 'right:-8%;top:', 'top:-14%;left:', 'bottom:-14%;left:'][Math.floor(Math.random() * 4)] + at() + '%', sz = Math.round(95 + Math.random() * 70);
+      html += `<div style="${side};width:calc(var(--u) * ${sz});height:calc(var(--u) * ${Math.round(sz * 0.85)});--hh:splat #fff6de ${i + 1}"><i></i></div>`;
     }
+    const s = small('pie', '.sm-pie div{position:absolute;transition:opacity 1.4s ease} .sm-pie i{position:absolute;left:44%;top:40%;width:17u;height:17u;--hh:badge red}', html, { z: 4 }); if (!s) return;
+    s.root.querySelectorAll('div').forEach((el, i) => setTimeout(() => { el.style.opacity = '0'; }, 2200 + i * 200)); setTimeout(() => s.stop(), 3800 + n * 200);
     tellOnce(ctx, 'pie', 'SPLAT! Cream pie in the face!');
   } catch (e) {}
 }
@@ -120,7 +119,7 @@ class JuggleJack extends Foe {
   think(dt, ctx) {
     const d = this.toPlayer(_v); this.cd -= dt;
     // the hero can BAT pins back: attack while a pin is close
-    const p = this.plr(); if (p && ctx.input?.attack?.pressed) for (const pin of this.thrown) { if (pin && pin.alive !== false && !pin._batted && pin.pos.distanceTo(p.pos) < 2.4) { pin._batted = true; try { ctx.combat?.reflect?.(pin, p); } catch (e) {} pin.damageMul = 2; this.sfx('clang', { pitch: 1.6 }); this.fx('star', pin.pos.clone(), { count: 6 }); tellOnce(ctx, 'bat', 'Batted it back! Juggle Jack hates that.'); } }
+    const p = this.plr(); if (p && strikeBtn(ctx.input)?.pressed) for (const pin of this.thrown) { if (pin && pin.alive !== false && !pin._batted && pin.pos.distanceTo(p.pos) < 2.4) { pin._batted = true; try { ctx.combat?.reflect?.(pin, p); } catch (e) {} pin.damageMul = 2; this.sfx('clang', { pitch: 1.6 }); this.fx('star', pin.pos.clone(), { count: 6 }); tellOnce(ctx, 'bat', 'Batted it back! Juggle Jack hates that.'); } }
     this.thrown = this.thrown.filter((x) => x && x.alive !== false);
     if (this.state === 'juggle') {
       if (d < 5) this.chase(dt, this.speed, -1, 4); else if (d > 12 && d < 22) this.chase(dt, this.speed, 1, 4); else { this.stopH(dt); this.turnToPlayer(4, dt); }
@@ -226,7 +225,7 @@ class MirrorMime extends Foe {
   constructor(part, ctx) { super(part, ctx, { radius: 0.4, height: 1.6, hp: 2, speed: 8 }); this.buf = []; this.armL = this.object3D.getObjectByName('mArmL'); this.armR = this.object3D.getObjectByName('mArmR'); this.punch = 0; this.lag = num(this.props.delay, 1); }
   think(dt, ctx) {
     const p = this.plr(); const now = this.t;
-    if (p) { this.buf.push({ t: now, x: p.pos.x, z: p.pos.z, vy: p.vel?.y ?? 0, atk: !!ctx.input?.attack?.pressed }); while (this.buf.length > 2 && this.buf[1].t < now - this.lag - 0.05) this.buf.shift(); }
+    if (p) { this.buf.push({ t: now, x: p.pos.x, z: p.pos.z, vy: p.vel?.y ?? 0, atk: !!strikeBtn(ctx.input)?.pressed }); while (this.buf.length > 2 && this.buf[1].t < now - this.lag - 0.05) this.buf.shift(); }
     const b0 = this.buf[0], b1 = this.buf[1];
     const near = p && this.toPlayer(_v) < num(this.props.range, 16);
     if (!near || !b0 || !b1 || b0.t > now - this.lag) { this.stopH(dt); this.turnToPlayer(3, dt); return; }

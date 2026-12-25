@@ -5,6 +5,9 @@
 // named 'anim*' (moving bits) and 'glow*' (lamp light: verbs switch them) stay separate. Everything is built from rounded
 // solids with real thickness and detail at 1x, so pieces read as finished at any size (no textures that stretch).
 import { collection } from './collections.js';
+import { lecternMesh } from './remade.js';
+import { shelfBooks, manyBooks } from './books.js';
+import { booksOf, hasContent } from '../../../systems/books.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -145,7 +148,9 @@ const SLOT = {
   shelf(C) { const { W, H, D, S } = C; const n = Math.max(3, Math.round(H / 0.42));
     for (const sx of [-1, 1]) C.box(0.05, H, D, S.wood, sx * (W / 2 - 0.025), 0, 0);
     C.sharp(W - 0.06, H - 0.01, 0.02, S.wood2, 0, 0.005, -D / 2 + 0.013);
-    for (let i = 0; i <= n; i++) { const y = i === n ? H - 0.04 : 0.02 + (i * (H - 0.06)) / n; C.box(W - 0.02, 0.04, D - 0.01, S.wood, 0, y, 0.004); if (i < n && i % 2 === 0) C.books(W - 0.1, y + 0.04, 0.0, 9 + i); }
+    for (let i = 0; i <= n; i++) { const y = i === n ? H - 0.04 : 0.02 + (i * (H - 0.06)) / n; C.box(W - 0.02, 0.04, D - 0.01, S.wood, 0, y, 0.004); if (i < n && i % 2 === 0 && !C.readable) C.books(W - 0.1, y + 0.04, 0.0, 9 + i); }
+    // the maker's own books: the two book shelves first (upper one first), then the shelves between them
+    if (C.readable) { const at = (i) => 0.06 + (i * (H - 0.06)) / n, all = [...Array(n).keys()]; const rows = [...all.filter((i) => i % 2 === 0).reverse(), ...(manyBooks(C.readable, W - 0.12) ? all.filter((i) => i % 2) : [])]; shelfBooks(C, C.readable, { w: W - 0.12, rows: rows.map(at), h: Math.min(0.3, (H - 0.06) / n - 0.08), d: D * 0.55 }); }
     C.motif(0, H - 0.02, D / 2 - 0.02, 0.1); },
   wardrobe(C) { const { W, H, D, S } = C;
     C.box(W, H - 0.1, D, S.wood, 0, 0.08, 0); C.legs(W, D, 0.1, 0.06); C.box(W + 0.06, 0.06, D + 0.05, S.wood2, 0, H - 0.06, 0);
@@ -463,9 +468,15 @@ export const NOUN_LOOK = {
     for (const [x, y, r] of [[-W * 0.24, H * 0.55, H * 0.25], [W * 0.18, H * 0.62, H * 0.18], [W * 0.22, H * 0.25, H * 0.12]]) { const f = C.cyl(r, r, 0.03, S.metal, x, y, z + 0.03, 18); f.rotation.x = Math.PI / 2; const fc = C.cyl(r * 0.82, r * 0.82, 0.035, 0xf6eedc, x, y, z + 0.035, 18); fc.rotation.x = Math.PI / 2; C.sharp(0.01, r * 0.7, 0.01, 0xc8301c, x, y - 0.02, z + 0.06, 0); }
     C.rod(0.012, W * 0.8, S.metal, -W * 0.4, H * 0.12, z + 0.05, 'x', 6); },
 };
+// furniture remade for the successor: record id -> (variant, props) => model
+const REMADE = { base_lectern: lecternMesh };
 export function buildFurniture(k, f, variant = 0, o = {}) {
+  if (REMADE[f.id]) { const g = REMADE[f.id](variant, o.props || {}); g.userData.furn = f.id; return g; }
   const S = styleFor(f.style || f.set, variant);
   const C = ctxFor(k, S, f.size);
+  // the maker's books show on the piece as soon as reading is on (props: the placed part's)
+  C.props = o.props || {};
+  const own = C.props.readable === true ? booksOf(o).filter(hasContent) : []; C.readable = own.length ? own : null;
   if(f.builder==='collection')S.acc=variant?S.fab:f.accent;
   const fn = f.builder==='collection'?()=>collection(C,f):(f.signature ? SIG[f.builder] : null) || NOUN_LOOK[lookFor(f)] || (f.set === 'base' ? BASE[f.builder] : SLOT[f.builder]) || BASE[f.builder] || SLOT.side;
   try { fn(C); } catch (e) { console.error('[home] furniture ' + f.id, e); }

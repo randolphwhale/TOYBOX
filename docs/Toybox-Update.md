@@ -2,21 +2,27 @@
 
 Open Toybox-Builder.html in a desktop browser. Export your levels from the older build before moving files. Browsers can keep local saves separate for different paths.
 
+## Successor • Dying rewinds the level
+
+When Lad dies, the level now goes back to how it was when the checkpoint was first reached: coins and the coin count, enemies, boxes, doors, keys, goals, gear and powerups. Before any checkpoint it goes back to the start of the level. Holding Retry does the same without counting a death.
+
+To keep the earlier behaviour, open **Level → When the hero dies** and choose **Keep progress**. Older levels have no saved choice, so they rewind too. Matches, score games and survival games keep progress unless you choose otherwise.
+
 ## Build 42 • Borrowed Wings and Melt and Set
 
-**Borrowed Wings** is a short flying course. Stand by Flit, press Shift + E, release Shift and fly forward with W. Hold Space to climb, let go to hover and press E over the garden to come back as Pip. These are the default bindings. Use the on-screen prompts with remapped controls. The [maker guide](qa/release/build42/hosts/Maker-guide.md) explains how to build a course and the [exceptions list](qa/release/build42/hosts/Exceptions.md) explains protected actors.
+**Borrowed Wings** is a short flying course. Stand by Flit, press Shift + E, release Shift and fly forward with W. Hold Space to climb, let go to hover and press E over the garden to come back as Lad. These are the default bindings. Use the on-screen prompts with remapped controls. The [maker guide](qa/release/build42/hosts/Maker-guide.md) explains how to build a course and the [exceptions list](qa/release/build42/hosts/Exceptions.md) explains protected actors.
 
 - Hosts use movement, abilities and poses drawn from their species. First-person view, control prompts, exit clearance and the return to ordinary enemy behaviour have changed.
 - In **Melt and Set**, solid ice keeps its outline against the lake. Ice still lets some colour through, water in front can cover it, and thin ice shows an advancing fracture. Its collision, breaking and refreezing remain part of the challenge.
-- On **Sunny Side Sprint**, clicking Play Again no longer leaves the character frozen. The game also filters the abrupt mouse movement some browsers send on recapture. In **Clover Common**, ledge grips sit closer to the rim and portal labels scale down at close range. A turning ledge releases Pip if it would drag the character through another solid.
-- Reading signs now takes the lettering and Pip’s hat into account. During the Mascot challenge, reading takes priority over boss tracking. Base movement speed has not been increased.
+- On **Sunny Side Sprint**, clicking Play Again no longer leaves the character frozen. The game also filters the abrupt mouse movement some browsers send on recapture. In **Clover Common**, ledge grips sit closer to the rim and portal labels scale down at close range. A turning ledge releases Lad if it would drag the character through another solid.
+- Reading signs now takes the lettering and Lad’s hat into account. During the Mascot challenge, reading takes priority over boss tracking. Base movement speed has not been increased.
 - [Test record and limits](qa/release/build42/README.md) · [Where the roadmap stands](ROADMAP-STATUS.md) · [Wednesday handoff](CLAUDE-HANDOFF.md)
 
 ## Build 41 • Mothlight Lane and Polygon Studio
 
 Import [Mothlight Lane](qa/release/build41/polygon/mothlight-lane.level.toybox) and run through the arch. Jump beneath the moth, then jump beyond the lamps. Open the level in the editor and inspect the blue step, the arch and the lamps. The step is solid. The arch is safe to walk through. One drawing supplies three lamps with different glass colours.
 
-Select **Custom Decor → Polygon Studio** to draw your own prop. Move a corner, click an edge to add another, or drag an entire layer. Give it depth, a finish and a pivot. Preview the shape from the side and at its actual size before deciding which parts Pip can stand on. The [drawing guide](qa/release/build41/polygon/README.md) explains pivots, collisions, shortcuts, the design shelf and linked copies. Export a file to take a design to another computer.
+Select **Custom Decor → Polygon Studio** to draw your own prop. Move a corner, click an edge to add another, or drag an entire layer. Give it depth, a finish and a pivot. Preview the shape from the side and at its actual size before deciding which parts Lad can stand on. The [drawing guide](qa/release/build41/polygon/README.md) explains pivots, collisions, shortcuts, the design shelf and linked copies. Export a file to take a design to another computer.
 
 Very long runs of stepping stones keep individual landing surfaces. The terrain renderer spends more detail near the camera. You can inspect [the close rim](qa/release/build41/sections/lip.png) and [the full field](qa/release/build41/sections/overview.png). Wind streaks and other trap effects now start consistently when you retry.
 
@@ -26,19 +32,19 @@ Very long runs of stepping stones keep individual landing surfaces. The terrain 
 
 ### Trying again
 
-**Play again** returns control to Pip. If a menu needs the mouse just as the browser asks you to click to resume, you can use the menu directly. Retrying from a kit also closes the editor's old victory card.
+**Play again** returns control to Lad. If a menu needs the mouse just as the browser asks you to click to resume, you can use the menu directly. Retrying from a kit also closes the editor's old victory card.
 
 ### Climbing and jumping
 
 - Jump off, slide down and let go work on ladders, poles and nets. Release the slide button to brake. After letting go, you can keep holding forward without catching the same grip immediately. Follow the prompts for your current controls. Pause while hanging to see the full list.
 - Move sideways on a net. Spin through when the other side is clear. Against a wall you can still spin in place. At the top of a pole, press down to lower yourself back onto it.
-- Pip reaches over the lip and shifts weight onto the landing. Running straight into a ledge gives you a quicker vault. From a hang you can shuffle along the edge and then pull yourself up.
-- The white jump trail follows Pip around curved worlds. The running speed, jump physics and gravity range in saved levels are unchanged.
+- Lad reaches over the lip and shifts weight onto the landing. Running straight into a ledge gives you a quicker vault. From a hang you can shuffle along the edge and then pull yourself up.
+- The white jump trail follows Lad around curved worlds. The running speed, jump physics and gravity range in saved levels are unchanged.
 
-### In Pip and the Great Unboxing
+### In Lad and the Great Unboxing
 
-- You can choose **Play again** after a win and run straight from the start. The result card gives control back to Pip and keeps your best result.
-- At Sunny Side Sprint’s door in Clover Common, Pip can draw up his feet over the topiary and finish a vault. If the path above is blocked, you can shimmy or let go.
+- You can choose **Play again** after a win and run straight from the start. The result card gives control back to Lad and keeps your best result.
+- At Sunny Side Sprint’s door in Clover Common, Lad can draw up his feet over the topiary and finish a vault. If the path above is blocked, you can shimmy or let go.
 - When you read, the camera finds the lettering on your side of the sign. It keeps your approach angle during a boss encounter, including at Dot’s sign in The Unbeaten Mascot.
 - Townsfolk ease into their stride and slow down before standing still. Look for Grubb in Clover Common.
 - The narrow strip of earth that crossed some grassy edges is gone. The patterned sides and the soil underneath stay visible.
@@ -68,7 +74,7 @@ This is a development checkpoint. [Test notes and open work](qa/release/build40/
 
 ## Build 39 • Ribbon Moon visual alignment
 
-Corrected the moving-player sink/hover issue on the figure-eight Ribbon Moon. Step smoothing now respects the rotating gravity frame; mounted Pip stays aligned with the seat. Ordinary step animation remains supported. Tested the ring, figure eight, enlarged and translated variants at 20–120 FPS, and measured both model and physical position, including the actual rendered tube. Four enemy types and four ride types passed targeted alignment tests. Offline Chromium run passed. See docs/qa/release/build39 for evidence; broader gravity and release work remains open.
+Corrected the moving-player sink/hover issue on the figure-eight Ribbon Moon. Step smoothing now respects the rotating gravity frame; mounted Lad stays aligned with the seat. Ordinary step animation remains supported. Tested the ring, figure eight, enlarged and translated variants at 20–120 FPS, and measured both model and physical position, including the actual rendered tube. Four enemy types and four ride types passed targeted alignment tests. Offline Chromium run passed. See docs/qa/release/build39 for evidence; broader gravity and release work remains open.
 
 ## Build 38 • Six new Orbit Trials and a gravity checkpoint
 
@@ -87,14 +93,14 @@ Choose **Orbit Trials** when creating a game. It now includes 26 editable first-
 
 - Shock rings from the Vanguard Walker, Blender Baron, Soufflé Sultan, Chief Yodelmop and Grandmother Glacier use the curved surface for both the visible wave and its hit test. A passing wave can hit only once. The kart’s chassis matters when the rider is above it.
 - The Twin Tugs tether now meets both partners on a planet. Fire hits register against Glacier’s joints in the same coordinates as her model. Grumblejaw’s leap stays closer to the planet and the reward returns to its surface even after an airborne defeat.
-- The Sultan can feel a nearby burner on a curved world. His cream-puff platforms follow his gravity. The Baron’s button rises when it is ready, and the motor gives Pip a safe rebound after a successful stomp.
+- The Sultan can feel a nearby burner on a curved world. His cream-puff platforms follow his gravity. The Baron’s button rises when it is ready, and the motor gives Lad a safe rebound after a successful stomp.
 - Pulsar Press and Slamjack align their warning marks and strikes on curved and moving supports. Sweepbot pushes at its rotating brush, including a kart’s wider body. Pop-up rewards settle closer to the surface for collection.
 
 ### Evidence and limitations
 
 All 67 tracked boss and mini-boss encounters reached their tested finish on a sphere and a cylinder. Across those 134 runs, 106 ended with stars and 26 with other pickups. Both Twin Tugs runs ended with both partners defeated. Some arenas use selected equipment, a particular arena radius or additional healing. These runs cannot establish every optional phase, custom configuration or difficulty curve.
 
-The 116 entries skipped in the previous initial contact test received four-second approaches on foot and in a kart. Seventy-one produced a damage request in at least one approach. Twenty-seven showed no damage request, newly spawned entity or active parent body during the short runs. Eight of these supported Pip in separate landing tests. Some are deliberately harmless or need supporting pieces. The source archive contains the individual results and roadmap.
+The 116 entries skipped in the previous initial contact test received four-second approaches on foot and in a kart. Seventy-one produced a damage request in at least one approach. Twenty-seven showed no damage request, newly spawned entity or active parent body during the short runs. Eight of these supported Lad in separate landing tests. Some are deliberately harmless or need supporting pieces. The source archive contains the individual results and roadmap.
 
 The offline Chromium checks cover opening views and HUD spacing across the 26 trials. Firefox, broad performance, balance and full playthrough testing remain outstanding.
 
@@ -111,7 +117,7 @@ Choose **Orbit Trials** when creating a game. The template now has 20 editable l
 | Double Oven | Shoot each resting mitt and use the short opening when both are dazed. |
 | Board the Anvilhead | Find all four engines under the raised ship. Fight the Admiral after it sinks. |
 | Power Spiral | Use the neon ledges to reach the nodes. Hit the core between sets. |
-| Return Match | Face the incoming purple orb. Tap attack just before it reaches Pip, then close the distance. |
+| Return Match | Face the incoming purple orb. Tap attack just before it reaches Lad, then close the distance. |
 | Brass Sunset | Fire rockets at the armour and jump the steam rings. |
 
 ### Changes outside the trials
@@ -127,7 +133,7 @@ The previous foot and kart contact table exercised 415 unique types. This pass s
 
 416 ordinary types passed 14,976 simulated boundary checks. They compare just-inside and just-outside contacts at nine relative angles on foot and in a kart. These tests intercept the contact callback. They do not measure whether damage, immunity or knockback happens at the right moment. The 116 entries skipped at startup received longer movement checks, up to ten seconds each. Attack-specific checks remain open.
 
-Pip reached the intended reward in all 94 previously tracked boss and surface pairs, including 86 stars, six tokens and two Golden Spoons. Another 20 bosses and mini-bosses emerged during live inspection. Across their 40 extra runs, eight reached a Goal Star, 15 recorded a defeat without proving the intended reward and 17 remained unresolved. Those runs used a generic prism arena. Some fights need their own supports or a different objective. This is automated coverage. Difficulty and fairness still need player testing.
+Lad reached the intended reward in all 94 previously tracked boss and surface pairs, including 86 stars, six tokens and two Golden Spoons. Another 20 bosses and mini-bosses emerged during live inspection. Across their 40 extra runs, eight reached a Goal Star, 15 recorded a defeat without proving the intended reward and 17 remained unresolved. Those runs used a generic prism arena. Some fights need their own supports or a different objective. This is automated coverage. Difficulty and fairness still need player testing.
 
 The source archive includes the roadmap, test programs, encounter table, individual enemy results and offline browser evidence under docs/qa/release/build37. Build 37 remains a development build.
 
@@ -148,7 +154,7 @@ Simulated controls verified 70 Goal Stars, six tokens and two Golden Spoons acro
 
 **Exploration** is the new name for the former Quest panel. It handles gates, abilities, maps and reachability. Use **RPG → Quests** for missions. Existing data and commands retain their keys. The roadmap calls for a decision together about combining mission tools after reviewing the advantages and drawbacks. No migration has taken place.
 
-**Water Blob** now uses Pip’s chest consistently. A manual leap can clear the same blob without immediately starting a new swim. A neighbouring blob can catch Pip straight away. A downward swim can leave through the bottom. Bubbles rise without making splash rings. One crossing produces one bounded spray and a small ripple oriented to the water surface.
+**Water Blob** now uses Lad’s chest consistently. A manual leap can clear the same blob without immediately starting a new swim. A neighbouring blob can catch Lad straight away. A downward swim can leave through the bottom. Bubbles rise without making splash rings. One crossing produces one bounded spray and a small ripple oriented to the water surface.
 
 **After Midnight** is a sixth editable level in the Orbit Trials game template. Jump the clock hand, evade each act and fire at Ringmaster Overwind while he winds down. The hand follows the surface and uses the same path to draw and check contact. The arena has hearts and supply caches.
 
@@ -156,8 +162,8 @@ Automated tests covered 24 blob exits at 30, 60 and 120 fps, three pool shapes, 
 
 ## Build 34 • Returning to the lane
 
-- Returning from 3D now starts from the live camera position and viewing direction. The camera arcs back to the lane, with extra time for longer crossings. Pip's model and shadow ease through the depth change. Gameplay uses the checked landing point immediately, so a hazard there can still hit during the transition.
-- Holding a diagonal into a wall preserves movement along the wall. Pip braces when pushing hard into it. The quick check under a curved ceiling now samples the same rim as the detailed collision check.
+- Returning from 3D now starts from the live camera position and viewing direction. The camera arcs back to the lane, with extra time for longer crossings. Lad's model and shadow ease through the depth change. Gameplay uses the checked landing point immediately, so a hazard there can still hit during the transition.
+- Holding a diagonal into a wall preserves movement along the wall. Lad braces when pushing hard into it. The quick check under a curved ceiling now samples the same rim as the detailed collision check.
 - The new tests cover five return depths up to 16 metres, rotations and frame rates on walls and an enlarged Arch Bridge, an offline keyboard flip and a mission that opens a gate. The terrain suite passed 47 checks and failed its mesh budget sweep for some high section counts and scales. See docs/qa/release/build34 for logs.
 
 ### Which quest tool?
@@ -192,21 +198,21 @@ For a local rule, place **Logic → Move Zone**, stretch the volume over the roo
 
 Try a no-jump gallery with a single springboard alcove. Block Jump at level scope. Put a Move Zone over the alcove and choose Allow for Jump. Set Wall kick to Block there if the walls should be impassable. You can make a zone appear or vanish through rules.
 
-### Choose what happens when scenery hides Pip
+### Choose what happens when scenery hides Lad
 
-Set **Camera obstruction** in Game Board → Settings → Game settings. Override it in **Level Settings → Hero moves**, or select an individual piece and open **Appearance**. The piece takes priority over the level, which takes priority over the game.
+Set **When scenery blocks Lad** in Game Board → Settings → Game settings. Override it in **Level Settings → Hero moves**, or select an individual piece and open **Camera**. The piece takes priority over the level, which takes priority over the game.
 
-- **Peephole + silhouette** keeps the familiar automatic reveal.
-- **Silhouette only** keeps the scenery intact and shows Pip’s outline.
-- **Opaque • hide Pip** lets solid scenery obscure him completely.
+- **See-through hole + silhouette** keeps the familiar automatic reveal.
+- **Silhouette only** keeps the scenery intact and shows Lad’s outline.
+- **Solid: Lad is out of sight** lets solid scenery obscure him completely.
 
-Existing secret blockers and camera limits still protect secrets. These options affect occlusion, leaving the piece’s normal material and collision intact.
+A piece has one more choice, **Secret**, which also stops the camera from ever looking past it (this was the separate switch “Camera can't see through”). Existing secret blockers and camera limits still protect secrets. These options affect occlusion, leaving the piece’s normal material and collision intact.
 
 ### Build a hidden passage
 
-- **Starts hidden** in Visibility leaves a piece inactive until an event brings it into play.
+- **Starts hidden** in Existence leaves a piece inactive until an event brings it into play.
 - **Invisible in play** in Appearance hides the model. The piece can still block movement, respond to events and cast a shadow.
-- **False** in Appearance → Terrain collision leaves the model visible and removes collision. Its own reveal takes priority over normal camera obstruction. Use **False • reveal nearby** for a soft-edged opening around Pip with a 0.5–12 m radius, or **False • fade whole piece** for a translucent wall. The surface returns as Pip leaves. Place a solid floor underneath the passage.
+- **False** in Appearance → Terrain collision leaves the model visible and removes collision. Its own reveal takes priority over the Camera setting. Use **False • reveal nearby** for a soft-edged opening around Lad with a 0.5–12 m radius, or **False • fade whole piece** for a translucent wall. The surface returns as Lad leaves. Place a solid floor underneath the passage.
 
 The reveal samples the interior of each piece’s collision shapes. Pieces without shapes use an approximate mesh bounding box. Very thin surfaces and irregular decorative outlines may need a thicker surrounding false wall. A false piece still exists for rules.
 
@@ -239,7 +245,7 @@ The roadmap contains the acceptance criteria for all five stages. The source arc
 **Stages 1 and 2 remain open.** The roadmap records the acceptance criteria. The source archive includes the individual results in docs/qa/release/build31/boss-matrix.md.
 
 - Gravity now follows moving anchors and curved scripted routes. Rotated belts, rebound direction, wind rounding and target-relative weak spots received fixes. The focused runs passed 432 size and movement cases and 120 directional defence checks. The 3,930 short placements screen for immediate simulation faults only.
-- Pip beat 60 of 98 boss and surface combinations through simulated controls. Start the next pass with the 38 open rows. Build suitable arenas and give each fight the required switches, objectives and attacks. Trace phase transitions, damage sources, vulnerability and rewards. Recheck successful fights too. Record exclusions individually.
+- Lad beat 60 of 98 boss and surface combinations through simulated controls. Start the next pass with the 38 open rows. Build suitable arenas and give each fight the required switches, objectives and attacks. Trace phase transitions, damage sources, vulnerability and rewards. Recheck successful fights too. Record exclusions individually.
 - Extend gravity trials to moving groups, concave seams, changing fields, mixed vehicle and mount transitions, spells, camera changes, saves and recovery. Compare attacks on screen with actual collision volumes throughout.
 - Stage 2 gained game-wide tuning, deeper story conditions and inheritance, portable polygon designs, moving pipe updates, flip return feedback, equipment models and three host attacks. Remaining work includes species-specific movement and animation review, extreme model and collision cases, moving and tilted junctions, blocked flip returns, remapping, older saves and complete campaign playthroughs.
 
@@ -791,9 +797,9 @@ Default attacks and signature moves in Build 31. Search by enemy name or piece I
 
 Open the **Borrowed Wings** template. Hold Crouch and tap Interact near Flit (Shift + E with the default keyboard controls). Release Shift. Steer toward the coin trail and hold Jump to climb. Fly high enough to clear the far ledge. Tap Interact again to hop out. Try the same move with the rooted Spitter and the spring-loaded Boing.
 
-To build your own course, enable **Level Settings → View → Enemy possession**. Select an enemy and open **Behaviour → Possession**. Use the species default, select another ability, or choose Never. The closest eligible, visible host within approximately five metres wins. Solid walls block the transfer. A gold ring marks the host and turns orange while its action recharges. Attack triggers the action named on the card. Ground walkers cannot jump. Flyers use Jump and Crouch for altitude. Aquatic forms get vertical control in water. Using Detonate sacrifices the host. Hop out before changing to a mount or using Pip's own equipment.
+To build your own course, enable **Level Settings → View → Enemy possession**. Select an enemy and open **Behaviour → Possession**. Use the species default, select another ability, or choose Never. The closest eligible, visible host within approximately five metres wins. Solid walls block the transfer. A gold ring marks the host and turns orange while its action recharges. Attack triggers the action named on the card. Ground walkers cannot jump. Flyers use Jump and Crouch for altitude. Aquatic forms get vertical control in water. Using Detonate sacrifices the host. Hop out before changing to a mount or using Lad's own equipment.
 
-The host keeps its collision body. While occupied it uses player steering and the local gravity experienced by Pip, even inside a field set to affect only Pip. Its normal behaviour resumes on release. Scripted creatures may return to an authored route. There are 26 shared control profiles assigned by catalogue ID to 498 enemy entries. This is a playable selection of attacks. Complex foes still need individual animation and attack work. Bosses, non-actor devices, generators, formations and other unsuitable entries are excluded. See src/play/borrowForms.js for the assignments and docs/qa/release/build29/borrow-orbit for exceptions.
+The host keeps its collision body. While occupied it uses player steering and the local gravity experienced by Lad, even inside a field set to affect only Lad. Its normal behaviour resumes on release. Scripted creatures may return to an authored route. There are 26 shared control profiles assigned by catalogue ID to 498 enemy entries. This is a playable selection of attacks. Complex foes still need individual animation and attack work. Bosses, non-actor devices, generators, formations and other unsuitable entries are excluded. See src/play/borrowForms.js for the assignments and docs/qa/release/build29/borrow-orbit for exceptions.
 
 ### Tell a branching story
 
@@ -809,7 +815,7 @@ Open **Game Board → Settings → Game settings → Story paths**. In a game wi
 ### Gravity and Build 28 refinements
 
 - Fixed Ser Cinder's mounted phase when a changing field tried to rotate his mount flag as a vehicle. Grounded actor motion can now follow the changing tangent of a curved surface.
-- Shared point and segment hazard checks now measure along Pip's current body axis. Damage from outside the gravity simulation now applies knockback in his local frame.
+- Shared point and segment hazard checks now measure along Lad's current body axis. Damage from outside the gravity simulation now applies knockback in his local frame.
 - A Glass Pipe Courier patrols connected pipes. Set a speed, travel limit and sleep channel. The pipe panel reports the selected network's size, loops, conflicts and open ends. Shutters hold riders before the barrier. Dock entry, rider alignment and exit lift use local up. Pipe routes still use stationary sockets.
 - Polygon Studio can fit a simple collision volume to a drawing. Layer depth offsets reduce flicker. Check extreme outlines against the size limits.
 - Pet moves can copy another species’ lesson list for editing. Scoped weapons use a circular sight when aiming at high zoom. Other weapon models scale down as the view narrows.
@@ -824,9 +830,9 @@ Possession checks exercised 498 eligible entries in a sideways field and on a pl
 
 ### Four things to try
 
-**Build a branching ride.** Open Glassworks • The High Road, or search for Glass Pipe and place a Dock. Select an open socket in Properties to extend the run. Connect matching rings on a 4 m grid. Straights and shafts can stretch to 24 m. Try a fork with a short route through an inflating Puffer and a longer route over a treasure trail. Set a decision time, a preferred branch and a switch channel to change the route. Hold a movement direction before the junction to choose. Pip rides automatically. A shutter can either send Pip back or hold him until it opens. Jets change speed, exits can launch Pip and passage pulses can operate other parts.
+**Build a branching ride.** Open Glassworks • The High Road, or search for Glass Pipe and place a Dock. Select an open socket in Properties to extend the run. Connect matching rings on a 4 m grid. Straights and shafts can stretch to 24 m. Try a fork with a short route through an inflating Puffer and a longer route over a treasure trail. Set a decision time, a preferred branch and a switch channel to change the route. Hold a movement direction before the junction to choose. Lad rides automatically. A shutter can either send Lad back or hold him until it opens. Jets change speed, exits can launch Lad and passage pulses can operate other parts.
 
-The twelve pieces use fixed socket positions when play begins. Build stationary routes. Open ends let Pip out. After 45 seconds a repeated entry into the same socket more than three times can send Pip back to the dock. Moving networks, closed-loop diagnostics, roaming pipe enemies and interactions between tubes and unusual gravity fields still need work.
+The twelve pieces use fixed socket positions when play begins. Build stationary routes. Open ends let Lad out. After 45 seconds a repeated entry into the same socket more than three times can send Lad back to the dock. Moving networks, closed-loop diagnostics, roaming pipe enemies and interactions between tubes and unusual gravity fields still need work.
 
 **Design a decoration.** Place Custom Decor and open Polygon Studio from its properties. Start with Sunwheel, Mint crystal or Mountain hut. Drag corners, click edges to insert points and right-click a point to remove it. Hold Shift for finer placement. Stack coloured outlines with different thicknesses and depths, mirror or duplicate layers and inspect the model in 3D. Each design supports up to 24 layers of 64 corners. Crossed outlines cannot be saved.
 
@@ -840,9 +846,9 @@ For your own course choose First person in Level Settings under View, or use a v
 
 ### Gravity and verification
 
-The surface calculation for swept terrain now follows the actual faces of its cross-sections. The previous approximation could pull Pip toward empty corners of a loop. On the reverse loop test, unsupported ticks dropped from 47 to zero. The forward run also stayed grounded. The surface audit sampled 1,736 definitions at six positions each. It found no invalid numerical results. That test cannot tell whether the shape feels good to play.
+The surface calculation for swept terrain now follows the actual faces of its cross-sections. The previous approximation could pull Lad toward empty corners of a loop. On the reverse loop test, unsupported ticks dropped from 47 to zero. The forward run also stayed grounded. The surface audit sampled 1,736 definitions at six positions each. It found no invalid numerical results. That test cannot tell whether the shape feels good to play.
 
-The boss checks covered 120 attack-module executions, 49 position cases and 50 scripted victories. The victory harness protects Pip and supplies hits. It checks that encounters can progress through their gates. Human difficulty, all unusual terrain combinations and natural wins remain open. Browser checks used offline Chromium. Firefox on Windows, large-level frame pacing, the complete menu sweep and a fresh collection playthrough are still pending.
+The boss checks covered 120 attack-module executions, 49 position cases and 50 scripted victories. The victory harness protects Lad and supplies hits. It checks that encounters can progress through their gates. Human difficulty, all unusual terrain combinations and natural wins remain open. Browser checks used offline Chromium. Firefox on Windows, large-level frame pacing, the complete menu sweep and a fresh collection playthrough are still pending.
 
 ## Build 27 • The Hidden Bend
 
@@ -852,9 +858,9 @@ Open **Level Settings → View**, choose **Side-scroller** or place a side-view 
 
 Try the Meadow showcase **The Hidden Bend**. Follow the gold trail behind the wall. Flip back after you pass the wall and continue toward the star.
 
-The return projects Pip's current position onto the saved lane, including its angle and depth layer. He keeps his speed along the lane and his vertical velocity. If the point is solid, the game searches along that lane in 25 cm increments up to 3 m, then tries the original location. If the entire return is blocked, Pip stays in 3D and gets a warning. A gap is still a gap. Clear space does not guarantee a floor or protection from hazards. The move waits during climbing, riding, scripted holds and battles. Respawning clears it. A scripted view change takes priority.
+The return projects Lad's current position onto the saved lane, including its angle and depth layer. He keeps his speed along the lane and his vertical velocity. If the point is solid, the game searches along that lane in 25 cm increments up to 3 m, then tries the original location. If the entire return is blocked, Lad stays in 3D and gets a warning. A gap is still a gap. Clear space does not guarantee a floor or protection from hazards. The move waits during climbing, riding, scripted holds and battles. Respawning clears it. A scripted view change takes priority.
 
-The offline Chromium run used V twice and checked the view and the on-screen prompt after each press. The test suite covers the default off setting, manual and timed return, a second depth layer, a 37° lane, a blocked return and a side-view zone. The test moves Pip off the lane before returning. Test unusual combinations separately, particularly rotating gravity, moving scenery and overlapping rule-controlled zones. The blocked-return test uses an upright cylinder.
+The offline Chromium run used V twice and checked the view and the on-screen prompt after each press. The test suite covers the default off setting, manual and timed return, a second depth layer, a 37° lane, a blocked return and a side-view zone. The test moves Lad off the lane before returning. Test unusual combinations separately, particularly rotating gravity, moving scenery and overlapping rule-controlled zones. The blocked-return test uses an upright cylinder.
 
 ### Planetary movement
 
@@ -868,7 +874,7 @@ The wall ledge and overhang now include their vertical faces when calculating pu
 
 Homing, marked-target and returning projectiles calculate the aim point along the target's own up direction. Reflections account for the target orientation and compensate for the shot's gravitational drop. The boss tests now wait for invulnerability to expire. They use stomps, light, support destruction, reflected projectiles, drain signals or clock alignment according to the fight.
 
-All 25 tested bosses reached defeat on both a sphere and a cylinder without directly opening a vulnerability window. The Mascot test uses a live orb, calls combat reflection and waits for actual collision. The harness protects Pip and injects attacks. It does not test player parry timing, dodging, accessibility of every weak point or natural victories. Separate checks covered 120 module activations and the positions of 49 encounter definitions. Setup-only encounters still need authored arenas.
+All 25 tested bosses reached defeat on both a sphere and a cylinder without directly opening a vulnerability window. The Mascot test uses a live orb, calls combat reflection and waits for actual collision. The harness protects Lad and injects attacks. It does not test player parry timing, dodging, accessibility of every weak point or natural victories. Separate checks covered 120 module activations and the positions of 49 encounter definitions. Setup-only encounters still need authored arenas.
 
 ### Scope
 
@@ -882,10 +888,10 @@ Try **Harbour Moon • Two Shores**. Follow the coins straight across the join b
 
 1. Start with a thick stationary piece. Select **Gravity follows terrain**. If an existing planet mode such as **Walk all faces** is active, turn that mode off first. Existing courses retain their original gravity by default.
 2. For a larger island, overlap the solids a little, enable the option on each one and type the same **Gravity island** name on each. A blank name keeps a piece independent. Match activation signals, priority, reach and pull across the join. Naming pieces together does not fill gaps.
-3. Set **Edge smoothing (m)** to control how early Pip starts turning. Start at 1.05 m. Reduce it to preserve smaller details. Increase it for wide corners. Leave room below the underside before the level's death plane.
+3. Set **Edge smoothing (m)** to control how early Lad starts turning. Start at 1.05 m. Reduce it to preserve smaller details. Increase it for wide corners. Leave room below the underside before the level's death plane.
 4. Enable **Turn enemies too** on every member where enemies should follow the surface. Check projectile curvature, launch space, attack range and the locations of any required switches. Test the route from both directions with the fastest movement available in your level.
 
-The field follows the combined solid collision surfaces. It samples nearby slopes and blends their outward directions while carrying Pip's movement around corners. Sharp edges slow Pip slightly. The artwork keeps its original shape. A visual detail without a collider will not redirect gravity. Sculpted and drawn land are supported. Thin shells, gaps, deep inward folds, very small islands and many overlapping colliders can still give poor footing or be expensive. Use solid backing for one-way platforms. Moving scenery is outside this mode.
+The field follows the combined solid collision surfaces. It samples nearby slopes and blends their outward directions while carrying Lad's movement around corners. Sharp edges slow Lad slightly. The artwork keeps its original shape. A visual detail without a collider will not redirect gravity. Sculpted and drawn land are supported. Thin shells, gaps, deep inward folds, very small islands and many overlapping colliders can still give poor footing or be expensive. Use solid backing for one-way platforms. Moving scenery is outside this mode.
 
 ### Orbit Sling flights
 
@@ -893,16 +899,16 @@ Try **Sky Ferry • Sugar Landing**. Walk through the sling at Meadow Dock to re
 
 Create another area in **Areas**. Put down an **Orbit Sling**, choose **Flight destination** and select the area Start or a named Entrance. Set flight time (0.8–6 seconds) and height (2–60 m). Leave space around the landing and use a second sling for a return trip. **Local launch** keeps the original arrow and orbit behaviour.
 
-During the arc, the outgoing sky and terrain dissolve together into the destination. Pip renders separately so there is only one traveller. The game pauses play and holds one frame of the departing world during the blend. Only one simulation needs to be live. A large area can still take time to load at the handover. Ordinary area memory and campaign routing apply.
+During the arc, the outgoing sky and terrain dissolve together into the destination. Lad renders separately so there is only one traveller. The game pauses play and holds one frame of the departing world during the blend. Only one simulation needs to be live. A large area can still take time to load at the handover. Ordinary area memory and campaign routing apply.
 
 ### Combat and verification
 
 Enemy targeting now distinguishes a local approximation of a curved floor from a planet's actual centre. Ground spell effects and their contact checks use the local surface orientation. Dune Leviathan and Sundial Sentinel waves follow the surface, and the Sentinel's plate turns with it.
 
 - 1,736 terrain definitions returned finite results at six sample locations each. These 10,416 checks cover field calculations only. Fourteen initially considered definitions lacked suitable default solid support.
-- Eight movement routes included a concave outline, sculpted land and mixed solids. The Harbour Moon run collected 13 coins and reached the star. On 68 separate 300-tick forward runs with shapes scaled to 3×, Pip survived and retained a field on all 68. Three had airborne frames, including four ticks on the rounded corner, 45 on the ledge and 68 on the stepping stones.
+- Eight movement routes included a concave outline, sculpted land and mixed solids. The Harbour Moon run collected 13 coins and reached the star. On 68 separate 300-tick forward runs with shapes scaled to 3×, Lad survived and retained a field on all 68. Three had airborne frames, including four ticks on the rounded corner, 45 on the ledge and 68 on the stepping stones.
 - A cylinder run tracked 49 boss and encounter definitions for 36 simulated seconds each. All stayed within the test bounds. Some remained in setup or trial states.
-- Scripted defeats completed for 25 bosses on both a sphere and a cylinder, 50 runs total. Boss Builder exercised 20 attack modules at three settings on two arena shapes. These checks verify attack execution and position. Scripted phase tests protect Pip and inject damage. For modular bosses they also force vulnerability. The Sentinel test moves the clock to satisfy the plate puzzle. The Leviathan test activates the drains. Arena-specific objectives, player timing, fairness and natural victories still need individual playtesting.
+- Scripted defeats completed for 25 bosses on both a sphere and a cylinder, 50 runs total. Boss Builder exercised 20 attack modules at three settings on two arena shapes. These checks verify attack execution and position. Scripted phase tests protect Lad and inject damage. For modular bosses they also force vulnerability. The Sentinel test moves the clock to satisfy the plate puzzle. The Leviathan test activates the drains. Arena-specific objectives, player timing, fairness and natural victories still need individual playtesting.
 - The editor layout check covered 971 measurements on ten property panels. Area memory, combat, battle, workshop and earlier gravity regression suites ran separately. The flight test confirmed travel in both directions and captured the sky and terrain blend. It uses an offline Chromium browser with scripted placement and animation stepping. It does not measure frame pacing on Windows or Firefox.
 
 This is a gravity development build. The wider catalogue audit, balance pass and release sign-off remain open. Test scripts are in dev/qa and selected results are in docs/qa/release/surface26.
@@ -914,7 +920,7 @@ This is a development build. Keep an export of existing levels. The two new leve
 ### Try it
 
 * **Mint Parcel • Around the Corner** joins two Toy Blocks. Follow the coins straight ahead, over the front wall and round to the underside to get the star.
-* **Ribbon Moon • Over and Under** uses the new figure eight. Steer along the coins and follow the bend around either lobe to reach the bridge above the start. Holding forward alone can carry Pip around the underside of the tube.
+* **Ribbon Moon • Over and Under** uses the new figure eight. Steer along the coins and follow the bend around either lobe to reach the bridge above the start. Holding forward alone can carry Lad around the underside of the tube.
 * On Toy Block, Grass Block, Big Ground, Sand Block, Snow Block or Ice Block, select a single section and enable **Walk all faces**. Increase the thickness first. For a first experiment, use a block at least 4 metres thick with a 1.6 metre corner radius. Larger radii spread a turn over more steps. Radius is capped at half the shortest dimension. The rounded planet uses a simplified checker skin in the block colour.
 * **Join planet** accepts a shared name. Fit entire faces together with matching rotations, cross sections, corner radii and field settings. Use separate static pieces. Joined edges close up at play time. A linked piece that is moved or switched off separately can expose a seam. Avoid partial joins, concave junctions, moving groups and repeated sections. Use ordinary scenery around these gravity surfaces to add detail.
 * Search for **Ribbon Moon** for a loop or a figure eight with a raised crossing. Try changing the length, palette, pull, reach, capture pulse, projectile curvature or enemy participation. Uniform scale changes the whole tube. Keep the central hole open and leave headroom underneath the crossing.
@@ -930,7 +936,7 @@ This is a development build. Keep an export of existing levels. The two new leve
 ### What was tested
 
 * Both new routes reached their goal stars via movement inputs (10 and 23 coins). Four 520-tick runs on a block, a joined pair, a loop and a figure eight retained ground contact. The figure eight check covers part of the route. Six face tests checked the rendered instance matrices of 12 triple-jump and pound rings, then tested reuse in ordinary gravity. The editor pattern test checked 48 orbit placements.
-* 49 boss definitions ran on each of two offset 16 m test arenas, a sphere and a rounded block. The 36-second simulations held Pip's damage immunity timer up and changed health at 12 and 24 seconds. The 23 Boss Builder definitions reached their 49 declared phases per arena. The harness records which modules were requested. Some phases ended before all attacks ran. Other bosses use bespoke progression. The tests forced selected gates, including marking engines and envelopes defeated, and checked the resulting boarding and duel states. This is a position, progression and stability check. It does not demonstrate that all weak spots are reachable or each boss can be beaten by normal controls.
+* 49 boss definitions ran on each of two offset 16 m test arenas, a sphere and a rounded block. The 36-second simulations held Lad's damage immunity timer up and changed health at 12 and 24 seconds. The 23 Boss Builder definitions reached their 49 declared phases per arena. The harness records which modules were requested. Some phases ended before all attacks ran. Other bosses use bespoke progression. The tests forced selected gates, including marking engines and envelopes defeated, and checked the resulting boarding and duel states. This is a position, progression and stability check. It does not demonstrate that all weak spots are reachable or each boss can be beaten by normal controls.
 * No general mesh-to-gravity converter is included. Nearby support is approximated by a moving sphere in controller space. Long raycasts, sharp geometry, complex mounted motion, boss-specific props, unusual terrain, liquid volumes, race loops and combinations of multiple fields still need playtesting. The existing collision neighbourhood is 32 metres. Large collections of active gravity sources or independently moving characters can be expensive.
 * Release sign-off remains open. In particular, full collection playthroughs, Windows Firefox, arcade frame pacing on player hardware, bespoke encounter objectives, catalogue review and balance remain open.
 
@@ -959,8 +965,8 @@ The earlier Gravity Lab and Sugar Orbit examples are still available. Search the
 
 1. Start with a **Pocket Planet**, or turn on **Planetary gravity** on **Planetoid**, **Planetoid Rock**, **Half Moon** or **Peanut Moon**. The switch is off by default on those four to preserve old levels. Half Moon grows a dark lower hemisphere with the switch on. Peanut Moon has two sources. Decorative models and Planetoid Wrap's kart-specific track physics are separate.
 2. For a simple first crossing, put two 3 m radius globes 11 m apart at the same height. Give them both a 14 m atmosphere, equal priority, strength 1 and **Blend nearby pulls**. On Pocket Planet the radius is 8 times uniform scale. Atmosphere is measured beyond the surface. Keep the level's fall limit well below the lowest intended flight.
-3. **High altitude fade** weakens attraction above the surface. During flight, distance and strength govern the combined direction. Near a surface, its normal takes over so Pip has a stable landing. A small preference for the previous source prevents repeated captures around the midpoint. A higher priority overrides the lower group. Use **On capture** to pulse a signal when Pip changes source.
-4. Put an **Orbit Sling** near the starting surface, centred around Pip's chest. Rotate its arrow toward the destination. Try tangent speed 19, lift speed 10 and steering delay 0.65 seconds. Slower launches can fall back. Turn on **Coast in flight** to preserve horizontal momentum when you release movement. Sling launches apply to Pip on foot.
+3. **High altitude fade** weakens attraction above the surface. During flight, distance and strength govern the combined direction. Near a surface, its normal takes over so Lad has a stable landing. A small preference for the previous source prevents repeated captures around the midpoint. A higher priority overrides the lower group. Use **On capture** to pulse a signal when Lad changes source.
+4. Put an **Orbit Sling** near the starting surface, centred around Lad's chest. Rotate its arrow toward the destination. Try tangent speed 19, lift speed 10 and steering delay 0.65 seconds. Slower launches can fall back. Turn on **Coast in flight** to preserve horizontal momentum when you release movement. Sling launches apply to Lad on foot.
 5. For a guided circuit set **Orbit assist** to a duration in seconds and choose **Orbit altitude**. Try a 3 m moon, altitude 2, speed 13, and 5 seconds. Press jump to release early. Timed assist deliberately steers toward a circular path. Normal transfers use weighted gravity and player control. The forces are tuned for platforming.
 6. For a custom surface use **Gravity only** and build around the centre. Use **Surface spots** and **Spot size** on a solid globe to vary the pattern. The new patches follow its curvature in two mesh batches.
 
@@ -973,8 +979,8 @@ Turn on **Turn enemies too** on each moon used by the encounter. Start by placin
 ### What was tested
 
 - Verified continuous running across the south pole on five planet types and checked six launch speeds between two moons. At the tested spacing 7 and 10 returned to the starting moon. Speeds 13, 16, 19 and 22 reached the second. Other positions and angles change the outcome. A timed circuit held a target radius of 5 m within 0.001 m in the sampled interval.
-- Tested 49 boss definitions at three locations on an offset 16 m sphere for five seconds per placement. All 147 stayed active, acquired a gravity frame and passed the radial bounds check. Nine extended checks covered Emberjaw, the Head Chef and Wormcaller Azet. The sweep holds off damage to Pip. Some bosses remained in an introductory or waiting state. These are placement tests, not 147 completed fights.
-- The crossing test drives movement input through to victory. The Big Grumble test repositions Pip over the boss before three simulated landings, then checks reward creation and collection. It does not play the encounter unaided.
+- Tested 49 boss definitions at three locations on an offset 16 m sphere for five seconds per placement. All 147 stayed active, acquired a gravity frame and passed the radial bounds check. Nine extended checks covered Emberjaw, the Head Chef and Wormcaller Azet. The sweep holds off damage to Lad. Some bosses remained in an introductory or waiting state. These are placement tests, not 147 completed fights.
+- The crossing test drives movement input through to victory. The Big Grumble test repositions Lad over the boss before three simulated landings, then checks reward creation and collection. It does not play the encounter unaided.
 - Checked player and enemy shot trajectories, wave clearance, 735 projectile size and body combinations, a full circuit with both kart types, Trotter and Bounder, and the previous gravity suite. The broader enemy test ran 13,232 contact checks with 166 skipped placements. It tests dispatch separately from damage and special attacks.
 - The existing pet battle test passed 1,379 checks. The three ladder win rates were 68.7%, 68.0% and 63.3%, within the 60–70% design range. This did not require pet stat changes.
 - The original 595 resize builds had zero build failures. 58 of 164 types retain findings, down from 64. Changes addressed the oil slick, spinner hub, two fern models, Pumpkin Patch and Glass Tube Corridor. The gravity name filter found no warnings across 35 builds of nine scalable definitions. That filter does not cover every legacy moon.
@@ -995,11 +1001,11 @@ This is a development build. In the editor's showcase levels, open **Gravity Lab
 ### Build a chamber
 
 1. Give the room solid walls, floor and roof. Stretch a **Gravity Field** slightly past all six surfaces. Its normal dimensions are 12 × 10 × 12 metres and its placement pivot is at the bottom. The field checks the centre of the body. It has no solid walls of its own.
-2. Choose a starting pull and set **Pull ×** between 0.25 and 3. Left and right use world X, front and back use +Z and −Z, and up means toward the ceiling. The direction stays fixed when you rotate the field footprint. **Turn enemies too** starts off. A mount ridden by Pip follows him either way.
-3. Give a field and a **Gravity Dial** the same group name. Enter a comma-separated sequence such as `down, right, up, left`. Each step advances one position and wraps around. The dial shows the next pull. **Brake on contact** helps Pip aim for a target above him. Turn it off for running launches. A floating **Orbit Relay** can trigger in midair and from any approach.
+2. Choose a starting pull and set **Pull ×** between 0.25 and 3. Left and right use world X, front and back use +Z and −Z, and up means toward the ceiling. The direction stays fixed when you rotate the field footprint. **Turn enemies too** starts off. A mount ridden by Lad follows him either way.
+3. Give a field and a **Gravity Dial** the same group name. Enter a comma-separated sequence such as `down, right, up, left`. Each step advances one position and wraps around. The dial shows the next pull. **Brake on contact** helps Lad aim for a target above him. Turn it off for running launches. A floating **Orbit Relay** can trigger in midair and from any approach.
 4. Place a **Gravity Compass** to show the group's current pull. Its channel can hold a door open while the room is upside down. Give each independently controlled chamber its own group. If the group has several fields, keep the initial direction and override channel consistent for accurate previews.
 5. Use **Only active while ON** to enable a field, or **Override while ON** to temporarily force a chosen direction. A dial's advance and reset channels respond to rising edges. Use Remote only for an offstage controller. One remote dial per advance signal avoids double advances. Higher priority wins in overlapping fields, with the first placed winning ties. Leaving all fields restores ordinary gravity.
-6. Place a **Rivet Warden** above the dial. Its armour hurts. With gravity up, approach the red underside feet first while moving upward. A successful hit bounces Pip back and can open a route on defeat. Adjust patrol distance, period, damage and core hits. This robot deliberately holds its world orientation.
+6. Place a **Rivet Warden** above the dial. Its armour hurts. With gravity up, approach the red underside feet first while moving upward. A successful hit bounces Lad back and can open a route on defeat. Adjust patrol distance, period, damage and core hits. This robot deliberately holds its world orientation.
 
 ### Build a small planet
 
@@ -1071,7 +1077,7 @@ Development build for desktop browsers. Export saves and authored projects befor
 - **Enemy levels.** Select an enemy and expand RPG. A positive Level from 1 to 50 overrides area settings. A level, special rank or loot override activates RPG mechanics even on a blank map. Zero inherits the first applicable Level Zone, then the level-wide setting. Search for Open RPG tools, choose Settings, and use Enemy levels for a fixed default from 1 to 30 or Follow the hero. The latter rolls a spread at enemy setup, normally ±1. Set Spread to 0 for repeatability. Level Zone supports a minimum and maximum and can make enemies elite. Choose equal endpoints for a predictable room. Resetting one override does not remove other RPG settings or pieces.
 - **Example.** Place two ordinary enemies with the same base health. Set one to level 1 and the other to 10. The health multiplier is 1 + 0.22 × (level − 1), then ×2.2 for an elite or ×1.5 for a boss, rounded to at least 1 HP. A 1 HP foe becomes 3 HP at 10 or 7 HP as a level 10 elite. Level 10 multiplies incoming damage by 2.35 before defence. Standard levelled enemies can turn a stomp into 2 base damage and a pound into 3. Player stats, critical hits and special enemy rules affect the final hit count. Boss rank changes scaling and rewards, without adding an attack script. Tagged direct hits now carry the actual attacker. Untagged sources still use a nearby foe or the area as an estimate. Pet battles have their own levels.
 - **Contact.** The Pace a ledge preset could suppress damage because its AI could not acquire the player as a target. The contact handler now receives the player who actually touched the body. This restores touch damage and keeps patrols from chasing. It does not make every enemy a solid wall. Blob shadows use the already scaled physics dimensions once. Contact damage and an output channel are available on 415 body-contact definitions. Special attacks, projectiles and harmless states can have their own rules.
-- **Cameras.** The default side or overhead camera now blends back after leaving a blended volume. Authored changes reset stale rotational spring velocity. Fixed, rail and cutscene returns orbit a blended focus, avoiding a chord through the subject and abrupt reversals across 180°. View Zones use the same focus arc and track Pip during side and overhead transitions. All 45 view checks passed, including the distance and turn per frame across the Courtyard transition. A maker's explicit zero-second cut is preserved. The test covered 42 entries and returns at 30, 60 and 144 Hz. No exact user level file was supplied with the videos. Narrow walls, intersecting limits and interrupting a shot during a loop remain manual checks.
+- **Cameras.** The default side or overhead camera now blends back after leaving a blended volume. Authored changes reset stale rotational spring velocity. Fixed, rail and cutscene returns orbit a blended focus, avoiding a chord through the subject and abrupt reversals across 180°. View Zones use the same focus arc and track Lad during side and overhead transitions. All 45 view checks passed, including the distance and turn per frame across the Courtyard transition. A maker's explicit zero-second cut is preserved. The test covered 42 entries and returns at 30, 60 and 144 Hz. No exact user level file was supplied with the videos. Narrow walls, intersecting limits and interrupting a shot during a loop remain manual checks.
 - **Pets.** The 180 species have assigned body plans and signature features, with lineage colours, animated crests, facial and tail changes. Seven simple body families are shared. The shelf, wild models and companions use the common builder. Every model built, and the editor shelf and selection were checked in Chromium. Individual visual approval of all 180 is pending.
 
 ### Spell and mount design review
@@ -1158,7 +1164,7 @@ See docs/qa/release/arcade20 in the source archive. The log keeps earlier failed
 
 With nothing selected, open **Scenery loading → Streaming**. Automatic uses streaming for levels with at least 1,200 entities, 12 static regions and more than 210 m of static extent on one axis. Stream forces it for smaller maps. All at once restores eager scenery batching. The setting is stored in the level. Settings → Display → Frame meter shows resident and total regions during streaming.
 
-- The renderer makes merged geometry and instance buffers for nearby and in-view regions. It also prepares regions just beyond the camera and around Pip, up to four per render within a soft 1 ms background budget. It retires up to four per render after 90 renders outside the guard band. This avoids repeatedly building a region when the camera hovers at its edge.
+- The renderer makes merged geometry and instance buffers for nearby and in-view regions. It also prepares regions just beyond the camera and around Lad, up to four per render within a soft 1 ms background budget. It retires up to four per render after 90 renders outside the guard band. This avoids repeatedly building a region when the camera hovers at its edge.
 - It tests actual transformed mesh bounds, including stretched or tall pieces, and preserves whole-level bounds for fog and shadows. Abrupt turns and teleports synchronously build the newly visible regions. That prioritises a complete picture and can still cause a frame spike.
 - Collision shapes, source models, actors, music, quests and logic remain loaded. The game still constructs entities at entry. Very dense levels, long sight lines, expensive materials and heavy simulation can still stall. Separate indoor areas remain useful. Browser performance on the player's hardware needs separate verification.
 
@@ -1361,7 +1367,7 @@ Building the worlds took 1.55–2.41 seconds. There is no demonstrated overall s
 
 ### Try these in the editor
 
-- In **Items → World Pet**, click the pet name beside **Species**. Search all 180 pets by name, number or role, or filter by type. Place one to watch Pip without starting a battle. **Legend Ring** places a specific battle encounter. **Starter Pedestals** lets you choose three candidates. Both share the new picker.
+- In **Items → World Pet**, click the pet name beside **Species**. Search all 180 pets by name, number or role, or filter by type. Place one to watch Lad without starting a battle. **Legend Ring** places a specific battle encounter. **Starter Pedestals** lets you choose three candidates. Both share the new picker.
 - **Three Cracks** resizes by diameter and takes 1–12 landings. Choose whether ground pounds break it instantly and whether it repairs itself. Round parts keep a circular footprint. **Secret Wall** and **Cracked Floor** can show a branching crack, a subtle hint or no crack. The floor emblem can be hidden independently.
 - **Storybook Steps** supports 2–32 books with five layouts, spacing, rise, number of open pages, reverse direction and page turns on jump or departure. Unzip the Sky, Concertina Keys and Shy Lilies share the layout controls. Check your jumps after changing the spacing.
 - **Beam Gate** supports a height of 1–32 m on all eight patterns. The posts, moving beams, editor bounds and kart contacts use the same height. Other changes include wind direction and gust timing, slingshot lift, rail takeoff speeds and spinner turn angles, colours and easing.
@@ -1378,7 +1384,7 @@ Building the worlds took 1.55–2.41 seconds. There is no demonstrated overall s
 
 Unboxing reached credits with 170 stars and all 235 tracked pickups. These tests use simulated controls and some game commands, including puzzle actions. They verify progress and collection from fresh saves. They do not measure how intuitive or enjoyable each challenge feels.
 
-Pip's spin can hit the train strongbox, Yodel Bells and Crystal Switches. The Moonlight puzzle now sends the correct signal after two mirror turns. The collection report excludes internal save markers. No reward was granted by modifying the save to satisfy the test.
+Lad's spin can hit the train strongbox, Yodel Bells and Crystal Switches. The Moonlight puzzle now sends the correct signal after two mirror turns. The collection report excludes internal save markers. No reward was granted by modifying the save to satisfy the test.
 
 ### Performance and balancing
 
@@ -1421,7 +1427,7 @@ The following sections are historical records of earlier builds.
 
 - Enlarge **Zap Floor** along just one axis. Its arcs should stay narrow and spread across the plate. Its warning now pulses regularly before the damage window. The new spark animation passed four motion tests, including 64×64 and 1×48 floor footprints.
 - Look along a **Checker** board at a low angle. The colours now occupy separate areas of the board. I also separated surfaces on moving platforms, mirrors, drums, lamps, stripes and other details. Maker note pins still default to off in Settings → Display.
-- In **Unboxing**, return to the first world's halfpipe. A button and star previously sat inside the slope. They now sit on the lips. In the attic, jump onto the spring and steer towards the lid as it launches Pip. In Hull Breach Dash, a ground pound over an outside island can stop a low-gravity jump from carrying Pip past the pickup.
+- In **Unboxing**, return to the first world's halfpipe. A button and star previously sat inside the slope. They now sit on the lips. In the attic, jump onto the spring and steer towards the lid as it launches Lad. In Hull Breach Dash, a ground pound over an outside island can stop a low-gravity jump from carrying Lad past the pickup.
 - Try holding Jump through a brief frame hitch. Releasing the key or dying should cancel stale input. When paused, the game reuses the scene image between refreshes. Photo mode keeps updating.
 
 ### Test results
@@ -1455,7 +1461,7 @@ A separate 24,001-piece mixed scene had a 2.42 ms median and 9.93 ms maximum acr
 
 ### Remaining release work
 
-1. Review the scale queue in motion and test the flagged collisions with Pip and vehicles. Check readability and play feel for individual pieces. Automated checks cannot tell whether a move feels distinct or a challenge is enjoyable.
+1. Review the scale queue in motion and test the flagged collisions with Lad and vehicles. Check readability and play feel for individual pieces. Automated checks cannot tell whether a move feels distinct or a challenge is enjoyable.
 2. Complete the remaining Unboxing routes and verify each through player input. Retest the other campaigns after gameplay changes.
 3. Trace the intermittent long updates on desktop hardware and check large-level loading.
 4. Finish the full screen, state, keyboard, controller, language and browser checklist below. The following Build 13 notes preserve the feature guide and earlier test results. Use Build 14 results above for current status.
@@ -1475,7 +1481,7 @@ A separate 24,001-piece mixed scene had a 2.42 ms median and 9.93 ms maximum acr
 
 The isolated placement check ran 6,415 definitions. The hazard tests checked the 48 saved patterns, moving colliders on 18 structures and traversal of 20 reactive courses at 30, 60 and 144 updates per second. The suit smoke test covers 56 changes of costume and actions. Those checks leave individual animation, difficulty and enjoyment for playtesting.
 
-The School and Buttonwood routes reached 100%. The full-collection tests still fail in Unboxing and Gauntlet. The route bots reached credits with 104 of 170 stars and 78 of 235 items in Unboxing, and 60 of 60 stars and 1,295 of 2,124 items in Gauntlet. A separate test placed Pip near pickups and activated some triggers directly. All 235 and 2,124 items recorded correctly and stayed collected after re-entry. Reaching every one through normal play is still unverified.
+The School and Buttonwood routes reached 100%. The full-collection tests still fail in Unboxing and Gauntlet. The route bots reached credits with 104 of 170 stars and 78 of 235 items in Unboxing, and 60 of 60 stars and 1,295 of 2,124 items in Gauntlet. A separate test placed Lad near pickups and activated some triggers directly. All 235 and 2,124 items recorded correctly and stayed collected after re-entry. Reaching every one through normal play is still unverified.
 
 ### Interface and input
 
@@ -1597,7 +1603,7 @@ Only markers in the level theme drive gameplay. The clock keeps running when mut
 - In **Automation**, choose a step and set its level. A point at step 1 with 20% and another at step 17 with 100% make a crescendo. The engine interpolates the level when each note begins.
 - In **Edit notes**, transpose, reverse, shift or align the current pattern to eighths. If a moved note falls outside the stamp rows, use **Find hidden notes**.
 - In **Play with**, try a snare that joins on the last lap, a flute for first place or a harp when a pet travels with you. Other layers follow low health, day, night, rain, snow and the seasons. Open **Layer test** to simulate these inputs during preview.
-- After saving a tune choose pet battle and boss themes in level settings. **Event music** plays the first bar of a chosen tune when a pet joins, a card duel is won, Pip finishes a race or dawn arrives.
+- After saving a tune choose pet battle and boss themes in level settings. **Event music** plays the first bar of a chosen tune when a pet joins, a card duel is won, Lad finishes a race or dawn arrives.
 - In a Trigger Zone, set **Layer fade distance** to 2 for a two-metre rise in the extra intensity. A **Music schedule** such as `winter friday 17-23 | rain` also checks the calendar and weather.
 
 ## Exchange music
@@ -1710,7 +1716,7 @@ Cast two spells from matching schools within three seconds. Both must spend mana
 |---|---|---|
 | Tide | Ember | Steam vent makes an updraft a short distance ahead for five seconds. |
 | Ember | Tide | Cool spring forms a puddle and refunds up to eight mana. |
-| Tempest | Rime | Sky steps forms three icy platforms in front of Pip for six seconds. |
+| Tempest | Rime | Sky steps forms three icy platforms in front of Lad for six seconds. |
 | Rime | Tempest | Thunderclap pushes nearby light enemies out and up. |
 | Clockwork | Grove | Second spring takes two seconds off Clockwork cooldowns. |
 | Grove | Clockwork | Amber pause briefly stops nearby susceptible enemies. |
@@ -1826,7 +1832,7 @@ A separate offline Chromium test compared one identical 800×600 view of 10,047 
 ## Revisit the original gear
 
 - **Springtail** keeps bouncing. Steer while airborne. Hold Jump for a high hop or time a press near touchdown for more height. Hold Crouch through short skips, then release for a charged launch. Watch the shoes and charge lights.
-- **Gecko** catches a pickup or a small foe with its tongue. The tongue now starts at Pip’s animated mouth. Contact happens as it reaches the target. A wall blocks the catch. The two frog mounts also aim from their heads.
+- **Gecko** catches a pickup or a small foe with its tongue. The tongue now starts at Lad’s animated mouth. Contact happens as it reaches the target. A wall blocks the catch. The two frog mounts also aim from their heads.
 - **Lilyhop** lets you steer while skipping across water. Hold Jump for higher bounds. The charged land leap has visual and sound cues.
 - **Ember Orb** fires with unarmed Attack. While descending, hold Jump and fire for an upward kick. Land to reset it. Only two fireballs can be active at once.
 - **Gulch Lasso** pulls small enemies toward you and briefly stuns them. It can fetch light carryable props. Fused explosives are excluded. Heavy targets and bosses resist it. You can still pull yourself across a gap using a brass hitching rail. Use the grappling hook for ordinary walls. Levels built around free grappling with the old lasso may need a hook or rail.
@@ -1876,7 +1882,7 @@ Use hours with minutes for clarity. Two padded numbers like `08-16` mean a month
 
 Place Encounter Grass. Set **Wild pets** to `Tumblet 3, Heximp 1`, choose **Change encounters during → dusk**, select **multiply**, and enter `Heximp 3` in **Visiting pets**. In **Extra schedules** enter `rain > add > Deckcrab 2; winter > close`.
 
-At rainy dusk outside winter the weights are now 3, 3 and 2. Preview at 18:00 with rain selected to see 37.5%, 37.5% and 25%. The winter closure stops new encounters. Existing visible pets stay themselves until caught or retired away from Pip. The same schedules work on hidden and rustling grass.
+At rainy dusk outside winter the weights are now 3, 3 and 2. Preview at 18:00 with rain selected to see 37.5%, 37.5% and 25%. The winter closure stops new encounters. Existing visible pets stay themselves until caught or retired away from Lad. The same schedules work on hidden and rustling grass.
 
 Extra rows run in order after the main selector. Each row uses a condition, change and pet list separated by `>`. Choose replace, add, multiply, remove or close. Close needs no list. A pet entry can also specify levels, for example `Tumblet 3 4-7`.
 

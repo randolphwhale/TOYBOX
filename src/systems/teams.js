@@ -179,5 +179,6 @@ export function createTeams(ctx) {
   ctx.targetProvider = provider;
   let off = null;
   try { off = ctx.events?.on?.('entitySpawned', (e) => T.patch(e)); } catch (e) {}
+  ctx.rewind?.add({ name: 'teams', roots: [patched], get: () => [retT, contT, winT, lastTeams, ringsOn], set: (v) => { [retT, contT, winT, lastTeams, ringsOn] = v; } }); // checkpoint rewind (play/rewind.js)
   return T;
 }

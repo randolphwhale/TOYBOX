@@ -180,6 +180,7 @@ export class KartRace {
       const spot = this.opts.gridSpot === 'front' ? 0 : this.opts.gridSpot === 'middle' ? Math.floor(n / 2) : n - 1;
       order.splice(Math.min(spot, order.length), 0, pr);
     }
+    this._gridMarks(); // before the karts stand on them
     order.forEach((r, i) => {
       r.gridSlot = i; const g = this.gridPose(i, new THREE.Vector3());
       r.lap = 1; r.lapIdx = -1; r.finished = false; r.finishOrder = 0; r.time = 0; r.lapTimes = []; r.bestLap = null; r.item = null; r.roulette = null; r.trail = null; r.orbit = 0; r.fx = {}; r.coins = 0; r.out = false; r.balloons = this.opts.balloons; r.pops = 0; r.hits = 0; r.sector = 0; r.sectors = [];
@@ -189,6 +190,22 @@ export class KartRace {
     });
     // player: park their kart on the slot if they are already driving one; otherwise they get one at the countdown
     const pm = this.ctx.player?.mounted; if (pm) { const h = handleFor(pm); h.respawn(pr.gridPos, pr.gridYaw); }
+  }
+  // the painted slot marks lie on the road, round its bend and up its bank
+  _gridMarks() {
+    const T = this.track, C = this.ctrl, o = C?.object3D; if (!T?.closed || this.isBattle || !o || !this.ctx.world?.groundAt) return;
+    o.updateMatrixWorld(true); const q = o.getWorldQuaternion(new THREE.Quaternion()).invert(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), side = new THREE.Vector3(), ahead = new THREE.Vector3(), M = new THREE.Matrix4();
+    const lay = (m, yaw) => { // false: no road there
+      const g = this.ctx.world.groundAt(at.x, at.z, at.y + 1.5, 4); if (!g) return false;
+      const n = g.normal && g.normal.y > 0.5 ? g.normal : up; side.set(Math.cos(yaw), 0, -Math.sin(yaw)); side.addScaledVector(n, -side.dot(n)).normalize(); ahead.crossVectors(side, n);
+      m.quaternion.setFromRotationMatrix(M.makeBasis(side, n, ahead)).premultiply(q); m.position.copy(o.worldToLocal(at.setY(g.y).addScaledVector(n, 0.02))); return true;
+    };
+    for (let i = 0; i < 12; i++) { const m = o.getObjectByName('slot' + i); if (m) { const { yaw } = this.gridPose(i, at); m.visible = lay(m, yaw); } }
+    const line = o.getObjectByName('line'), road = this.ctx.level?.parts?.find((p) => p.type === 'terrain_ribbon' && p.props?.profile === 'track' && p.props.pts?.[0] && Math.hypot(...[0, 1, 2].map((k) => p.pos[k] + p.props.pts[0][k] - C.pos.toArray()[k])) < 1.5);
+    if (line) line.visible = !road; // a drawn track paints its own line, square to the road
+    const edge = (s) => { at.set(s * (T.halfWidth(0) - 1), 0, 0).applyQuaternion(o.quaternion).add(C.pos); return this.ctx.world.groundAt(at.x, at.z, at.y + 1.5, 4)?.y ?? C.pos.y; }, lean = edge(1) - edge(-1);
+    this._foot?.removeFromParent(); this._foot = null; // a post beside the low edge of a leaning road reaches down to it
+    const post = o.getObjectByName('post' + (lean < 0 ? 1 : -1)); if (Math.abs(lean) > 0.2 && post) { this._foot = post.clone(); this._foot.name = ''; this._foot.position.y -= 1.6; post.parent.add(this._foot); }
   }
   // ------------------------------------------------------------------ start
   start(spec) {
@@ -550,7 +567,7 @@ export class KartRace {
     if (r.isPlayer && !r.ent) return; // on foot: no tow
     if (h.ent?.kb?.mode === 'crane') { r.stuckT = 0; r.belowT = 0; r.underT = 0; r.noProgT = 0; return; } // the toy crane is already carrying it back
     const surfY = T.world(r.s, Math.min(Math.abs(r.u), T.halfWidth(r.s)) * Math.sign(r.u || 1), _b).y;
-    const fell = h.pos.y < surfY - 9 || h.pos.y < (this.ctx.world?.killY ?? -30) + 4;
+    const fell = h.pos.y < surfY - 9 || h.pos.y < (this.ctx.world?.killY ?? -30) + 4 || !!this.ctx.worldRef?.deathZones?.wallPast(h.pos, h.ent?.kb?.airborne ? -3 : -0.4);
     const far = r.d > T.halfWidth(r.s) + 34;
     if (!r.isPlayer) {
       if (Math.abs(h.speed) < 1.2 && !r.hitKindNow) r.stuckT += dt; else r.stuckT = Math.max(0, r.stuckT - dt * 2);
@@ -742,7 +759,7 @@ export class KartRace {
       g.children.forEach((b, i) => { b.visible = i < r.balloons; const a = (i - (this.opts.balloons - 1) / 2) * 0.5; b.position.set(Math.sin(a) * 0.5, 0, -0.7 + Math.cos(a) * 0.1); b.rotation.z = a * 0.6 + Math.sin(t * 2 + i) * 0.08; b.rotation.x = -0.25; });
     }
   }
-  _dropBalloons(r) { const g = this.balloonMeshes.get(r); if (!g) return; g.parent?.remove(g); this.balloonMeshes.delete(r); }
+  _dropBalloons(r) { const g = this.balloonMeshes.get(r); if (!g) return; g.parent?.remove(g); this.balloonMeshes.delete(r); g.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); }
   _elimTick(dt) {
     if (this.state !== 'racing' || this.raceT < 8) return;
     this.elimT = (this.elimT ?? 25) - dt;

@@ -11,7 +11,7 @@ import { crushActor } from '../systems/hazards.js';
 // - PLAN2: gravity is multiplied by ctx.gravityScale (level settings.gravity; opt out with this.ignoreGravityScale).
 //   onHit honours resist/weak maps (damageMult) and hit.knock (m/s knockback, default KNOCK = 5, shared with EnemyBase.onDamaged: same shove, hop and
 //   short knock stun (knockT: think() is skipped while it runs) for every actor).
-// - Default onPlayerContact: stomp => onHit stomp (pound if player.isPounding) + player.bounce(11) (non-stompable: hurt player);
+// - Default onPlayerContact: stomp => onHit stomp (pound if player.isPounding) + player.bounce(11), higher for a pound (non-stompable: hurt player);
 //   side => onHit dive if player.isDiving, else player.hurt(contactDamage).
 // - V1-11: hitFlash suspends the actor batcher's merge for this actor while it blinks (originals drawn, merge kept), so a
 //   hit enemy keeps its batched draw calls instead of being restored / re-planned on every hit.
@@ -208,7 +208,7 @@ export class Actor extends Entity {
     if (mult <= 0) { try { ctx?.audio?.play('clang', { pos: this.pos }); ctx?.particles?.burst('sparkle', this._center(), { count: 4 }); } catch (e) {} return false; }
     this.hp -= lethal ? Infinity : (Number.isFinite(hit?.damage) ? hit.damage : 1) * mult;
     if (this.hp <= 0) { this.die(deathStyleFor(kind), hit); return true; }
-    this.invuln = 0.6; this.hitFlash(0.45);
+    this.invuln = hit?.punch === 1 || hit?.punch === 2 ? 0.12 : 0.6; this.hitFlash(0.45);
     let dir = hit?.dir?.isVector3 ? _v.copy(hit.dir) : _v.copy(this.pos).sub(ctx?.player?.pos ?? this.pos);
     const kn = Number.isFinite(hit?.knock) ? hit.knock : KNOCK;
     dir.y = 0; if (kn > 0 && dir.lengthSq() > 1e-6) { dir.normalize(); this.body.vel.x = dir.x * kn; this.body.vel.z = dir.z * kn; this.body.vel.y = Math.max(this.body.vel.y, knockLift(kn)); this.body.grounded = false; this.knockT = knockStun(kn); }
@@ -220,8 +220,9 @@ export class Actor extends Entity {
     const kind = contact?.kind;
     if (kind === 'stomp') {
       if (this.stompable) {
-        this.onHit({ kind: player.isPounding ? 'pound' : 'stomp', from: player, dir: new THREE.Vector3(0, -1, 0) }, ctx);
-        if (!player.isPounding) player.bounce?.(11);
+        const pound = player.isPounding;
+        this.onHit({ kind: pound ? 'pound' : 'stomp', from: player, dir: new THREE.Vector3(0, -1, 0) }, ctx);
+        player.bounce?.(11); // a pound bounces higher (bouncy.js poundLift)
       } else player.hurt?.(this.contactDamage || 1, { from: this.pos.clone(), knockback: true });
     } else if (kind === 'side') {
       if (player.isDiving) this.onHit({ kind: 'dive', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx);

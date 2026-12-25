@@ -5,15 +5,12 @@
 import { mountScreen, navLoop, esc, uiSound, addCss, hasDom, INERT, hex } from './common.js';
 
 const CSS = `
-.tbg.story{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 50%,#3b2a1acc,#0b0620f0 80%);animation:tbgFade .4s both}
-.tbg.story .book{position:relative;width:min(760px,90vw);min-height:300px;padding:44px 56px 64px;border-radius:18px 28px 28px 18px;background:linear-gradient(90deg,#efe0bf 0,#fff6df 6%,#fff6df 94%,#e9d6ae 100%);color:#3a2616;
-  box-shadow:0 0 0 6px var(--acc),0 0 0 10px #2b1636,0 18px 0 #0008,0 30px 60px #000a;animation:tbgPop .5s cubic-bezier(.2,1.4,.4,1) backwards}
-.tbg.story .who{font:900 15px var(--font,system-ui);letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--acc) 70%,#3a2616);margin-bottom:12px}
-.tbg.story .txt{font:600 clamp(20px,2.2vw,27px)/1.5 Georgia,'Times New Roman',serif;min-height:3em;white-space:pre-wrap}
-.tbg.story .txt:first-letter{font-size:2.1em;font-weight:900;color:color-mix(in srgb,var(--acc) 80%,#3a2616);float:left;line-height:.9;margin:6px 8px 0 0}
-.tbg.story .pg{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;gap:8px}
-.tbg.story .pg i{width:10px;height:10px;border-radius:50%;background:#3a261633} .tbg.story .pg i.on{background:var(--acc);transform:scale(1.3)}
-.tbg.story .nx{position:absolute;right:24px;bottom:16px;font:900 14px var(--font,system-ui);color:#3a2616aa;animation:tbgPulse 1.2s ease-in-out infinite}
+.tbg.story{display:grid;place-items:center;--hh:veil #2a2140 .5}
+.tbg.story .book{position:relative;width:min(500u,94vw);min-height:190u;padding:26u 38u 42u;color:#5b3a2b;--hh:sheet var(--acc) stars .004}
+.tbg.story .who{display:inline-block;font-size:16u;color:#fffaf0;margin:-42u 0 14u -24u;padding:7u 26u 11u 14u;--hh:ribbon var(--acc)} .tbg.story .who:empty{visibility:hidden}
+.tbg.story .txt{font-size:19u;line-height:1.3;min-height:3em;white-space:pre-wrap}
+.tbg.story .pg{position:absolute;left:0;right:0;bottom:20u;display:flex;justify-content:center;gap:6u} .tbg.story .pg i{width:9u;height:9u;--hh:sunk #ecd8ae 5} .tbg.story .pg i.on{--hh:plain var(--acc) 5}
+.tbg.story .nx{position:absolute;right:26u;bottom:15u;font-size:15u;animation:tbgBob 1.2s ease-in-out infinite}
 `;
 
 export function openStoryCard(o = {}) {
@@ -24,7 +21,7 @@ export function openStoryCard(o = {}) {
   let i = 0, shown = 0, closed = false;
   const render = () => {
     const p = pages[i];
-    el.innerHTML = `<div class="book"><div class="who">${esc(p.who || '')}</div><div class="txt"></div><div class="pg">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><div class="nx" style="visibility:hidden">${i < pages.length - 1 ? 'Next ▸' : 'Begin ▸'} <kbd style="background:#3a261622;color:#3a2616">Enter</kbd></div></div>`;
+    el.innerHTML = `<div class="book"><div class="who">${esc(p.who || '')}</div><div class="txt"></div><div class="pg">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><div class="nx" style="visibility:hidden">${i < pages.length - 1 ? 'Next' : 'Begin'} <kbd>Enter</kbd></div></div>`;
     shown = 0;
   };
   const full = () => shown >= pages[i].text.length;

@@ -1,5 +1,7 @@
 import {balance} from './Balance.js';
+import { heroIdNow } from '../core/heroIds.js';
 import {areaParts} from './Areas.js';
+import {cleanMoveset} from '../play/player/moveset.js';
 // Wave 1 Game-core stream (V1-09). A Game = several levels + front end + progression, playable as a whole (CONTRACTS3.md section 7).
 // Stored one key per game, 'toybox.game.<id>', with an index under STORAGE_KEYS.games ('toybox.games.v1') = { [gameId]: { title, author,
 // savedAt, levels, bytes } } (W5a-INFRA I2; the older single-key layout migrates on first read) and an in-memory fallback when
@@ -22,6 +24,8 @@ import {areaParts} from './Areas.js';
 //   story: { dialogues: {}, cutscenes: {}, intro: [{ text, who? }], outro: [{ text, who? }] }  game-wide; levels may carry their own
 //   credits: { sections: [{ title, names: [] }], after: levelId|null }  (after = the finale; default: last level of the last world)
 //   options: { lives: 0 (off), onFinish: 'credits'|'roam', savesWhen: 'clear+hub'|'clear'|'always' }
+//     + look, hero, costume, time, systems (rows of systemsRecord.js), wardrobe (wardrobeRecord.js): the same settings a level has, for every level that sets none
+//     + playerChanges: true = players may change mutators and hero (absent = off)
 //   collectibles: [{ id, label, icon, color, perLevel }]   (labels for the HUD / cards; 'stars' always exists)
 //   saveSlots: 1..3 (0 = arcade, no saving) }
 //
@@ -48,6 +52,10 @@ import {areaParts} from './Areas.js';
 // + W5a I3: kindOf(part) ($kind or def.collectible), setDefLookup(getDef), gotByKind(save, levelId?) -> {kind: n}, collectibleOf(game, kind)
 //   levelStats(...) also gives starList [{pid, label, hidden}], kinds {kind: [pids]}, blurb, medals
 import { STORAGE_KEYS } from '../core/constants.js';
+import { cleanRows } from './systemsRecord.js';
+import { eachInside } from '../parts/insideRules.js';
+import { cleanSpecies, mergeSpecies, asSpecies } from '../parts/speciesRules.js';
+import { cleanWardrobe } from './wardrobeRecord.js';
 import { LevelStore, minifyLevel, unminifyLevel } from '../core/LevelStore.js';
 import { readShare, exportGame as shareExportGame, ShareError } from '../core/share/index.js';
 
@@ -133,6 +141,18 @@ function normNeeds(n, errors, where) {
   return o;
 }
 
+// options that hold for every level until a level says otherwise (game/forPlay.js giveGame)
+function wholeGame(op) {
+  const o = {};
+  if (op.look === 'console' || op.look === 'handheld') o.look = op.look;
+  for (const k of ['hero', 'costume']) if (typeof op[k] === 'string' && op[k]) o[k] = k === 'hero' ? heroIdNow(op[k]).slice(0, 60) : op[k].slice(0, 60);
+  if (isObj(op.time) && Object.keys(op.time).length) o.time = clone(op.time);
+  const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
+  const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
+  const species = cleanSpecies(op.species); if (species) o.species = species;
+  if (op.playerChanges === true) o.playerChanges = true;
+  return o;
+}
 export function validateGame(json) {
   let src = json; const errors = [];
   if (typeof src === 'string') { try { src = JSON.parse(src); } catch (e) { return { ok: false, errors: ['Not valid JSON'], game: emptyGame() }; } }
@@ -189,7 +209,7 @@ export function validateGame(json) {
   const cr = isObj(g.credits) ? g.credits : {};
   g.credits = { sections: (Array.isArray(cr.sections) ? cr.sections : []).filter(isObj).map((s) => ({ title: str(s.title), names: arr(s.names).map((n) => str(n)).filter(Boolean) })), after: has(cleanId(cr.after)) ? cleanId(cr.after) : null };
   const op = isObj(g.options) ? g.options : {};
-  g.options = { ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), lives: Math.max(0, Math.min(99, Math.round(+op.lives || 0))), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
+  g.options = { ...wholeGame(op), ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(cleanMoveset(op.player)?{player:cleanMoveset(op.player)}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), lives: Math.max(0, Math.min(99, Math.round(+op.lives || 0))), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
   // W5a I6: what the game OFFERS (players switch it on per save in Settings; off by default): extra hearts, a slower level clock,
   // "Helping Hand: skip this level" after `skipAfter` failures in one level (0 = never)
   if (isObj(op.assist)) { const a = op.assist; const as = { extraHearts: Math.max(0, Math.min(5, Math.round(+a.extraHearts || 0))), slowClock: !!a.slowClock, skipAfter: Math.max(0, Math.min(20, Math.round(+a.skipAfter || 0))) }; if (as.extraHearts || as.slowClock || as.skipAfter) g.options.assist = as; }
@@ -246,6 +266,7 @@ export function levelStats(game, levelId) {
   let level = null; try { level = e.min ? unminifyLevel(e.min) : e.level; } catch (err) { level = null; }
   const pids = [], stars = [], entrances = [], starList = [], kinds = {}; let hasGoal = false, hasStart = false;
   if(level?.ext?.atlas)level={...level,parts:areaParts(level)};
+  const species = mergeSpecies(game.options?.species, level?.settings?.species);
   for (const [index,p] of (level?.parts || []).entries()) {
     const pid = p.props?.$pid != null && p.props.$pid !== '' ? String(p.props.$pid) :
       STAR_TYPES.includes(p.type) ? 'auto' + index : null;
@@ -253,6 +274,7 @@ export function levelStats(game, levelId) {
       pids.push(pid); if (STAR_TYPES.includes(p.type)) { stars.push(pid); starList.push({ pid, label: str(p.props?.label).trim(), hidden: !!p.props?.$hidden }); }
       const k = kindOf(p); if (k) (kinds[k] || (kinds[k] = [])).push(pid);
     }
+    eachInside(asSpecies(p, species).props, (i, depth, sure) => { if (sure && i.piece === 'goal_star') hasGoal = true; });
     if (p.type === ENTRY_TYPE) entrances.push({ name: str(p.props?.name, 'entrance').trim() || 'entrance', pos: [...p.pos], yaw: +p.yaw || 0 });
     if (p.type === 'goal_star' || p.type === 'goal_flag' || /goal|finish|^kart_(gp_gate|race_controller|time_trial_gate|battle_controller)$/.test(p.type)) hasGoal = true;
     if (p.type === 'start') { hasStart = true; if (+p.props?.exploreDistance > 0 && !isHub(game,levelId) && finaleLevel(game)!==levelId) hasGoal = true; }
@@ -432,7 +454,7 @@ export function gameDoctor(game) {
   for (const id of allLevelIds(game)) {
     const s = levelStats(game, id); if (!s) { add(`Level ${id} cannot be read`, 'error', id); continue; }
     if (!s.parts) add(`${s.name} is empty`, 'error', id);
-    else if (!s.hasStart) add(`${s.name} has no Start: the hero appears at the middle`, 'warn', id);
+    else if (!s.hasStart) add(`${s.name} has no Lad: he appears at the middle`, 'warn', id);
     if (!isHub(game, id) && !s.hasGoal) add(`${s.name} has no goal marker. Check how players complete or leave it.`, 'warn', id);
   }
   // reachability: with every level cleared and every flag set, is each level reachable? (catches loops and impossible star counts)

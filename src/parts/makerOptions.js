@@ -1,12 +1,14 @@
 import scalable22 from './scalable22.json' with {type:'json'};
 const scalableMechanisms=new Set(scalable22);
 import {terrainRuns} from './terrainRuns.js';
+import {installSizes} from './sizes.js';
+import {planetOptions,plainGravity} from './planetOptions.js';
 import directClockActors from './clockActors.json' with {type:'json'};
 const clockActors=new Set(directClockActors);
 import buildings from './scaleArchitecture.json' with {type:'json'};
 import actors from './contactActors.json' with {type:'json'};
 const bodyContacts=new Set(actors);
-const nonSolidLand=new Set(["meadow_clover_patch", "meadow_reed_clump", "star_glow_lichen", "star_comet_tail", "star_nebula_card", "star_gas_giant", "realm_chandelier", "realm_bone_pile", "tide_kelp", "tide_sunken_hull", "tide_mast_bridge", "gloom_glow_shrooms", "gloom_portrait", "gloom_rug", "gloom_mist_pool", "gloom_cobweb_corner", "fern_giant_fern", "fern_glow_mushrooms", "fern_horsetail_reeds", "fern_amber_crystals", "champ_court_lines", "fold_w4_quilled_flower", "fold_w4_backdrop", "cloud_propeller_nacelle", "cloud_rudder_fin", "cloud_figurehead", "cloud_telescope", "cloud_sky_lantern", "cloud_windsock", "cloud_cloud_sheep", "cloud_signal_flag_line"]);
+const nonSolidLand=new Set(["bush", "land_bush", "meadow_clover_patch", "meadow_reed_clump", "star_glow_lichen", "star_comet_tail", "star_nebula_card", "star_gas_giant", "realm_chandelier", "realm_bone_pile", "tide_kelp", "tide_sunken_hull", "tide_mast_bridge", "gloom_glow_shrooms", "gloom_portrait", "gloom_rug", "gloom_mist_pool", "gloom_cobweb_corner", "fern_giant_fern", "fern_glow_mushrooms", "fern_horsetail_reeds", "fern_amber_crystals", "champ_court_lines", "fold_w4_quilled_flower", "fold_w4_backdrop", "cloud_propeller_nacelle", "cloud_rudder_fin", "cloud_figurehead", "cloud_telescope", "cloud_sky_lantern", "cloud_windsock", "cloud_cloud_sheep", "cloud_signal_flag_line"]);
 import items from './collectibleIds.json' with {type:'json'};
 const pickups=new Set(items),architecture=new Set(buildings);
 import {pickupFields} from '../systems/tuning.js';
@@ -22,7 +24,8 @@ function finish(m,tone){
  const copy=m.clone(),c=m.color;
  // Keep shadows, eyes and drawn outlines dark. Keep the original procedural maps.
  const light=.21*c.r+.72*c.g+.07*c.b;
- copy.color.setHex(tones[tone]).multiplyScalar(Math.sqrt(light)).lerp(c,.35);
+ if(m.userData.mapColor)copy.color.setHex(tones[tone]).lerp(c.clone().set(0xffffff),.35).multiply(c); // this colour stands in for a texture: tint it as the texture beside it is tinted
+ else copy.color.setHex(tones[tone]).multiplyScalar(Math.sqrt(light)).lerp(c,.35);
  store.set(tone,copy);return copy;
 }
 const openTerrain=new Set(["oneway_platform", "vw_ledge", "meadow_vine_curtain", "star_truss_beam", "gulch_mine_scaffold", "volt_catwalk", "volt_scaffold_bay", "crumb_shelf", "frost_ice_ledge", "frost_rope_bridge", "fold_paper_cloud", "stomp_construction_scaffold", "cloud_cloud_shelf", "cloud_rope_ladder"]);
@@ -46,6 +49,7 @@ export function makerOptions(d){
  }
  if(decorated&&d.buildMesh){
   more.paletteWash=select('Colour wash',['original',...Object.keys(tones)],'Tint this model while retaining its texture and shading.');
+  if(d.hideWash)more.paletteWash.hidden=true; // its colours are in Appearance; a tint from an older level stays
   const build=d.buildMesh;
   d.buildMesh=function(part,...args){
     const root=build.call(this,part,...args),tone=part?.props?.paletteWash;
@@ -56,16 +60,16 @@ export function makerOptions(d){
   };
  }
  if(ground){
-  more.footing=select('Surface',['original','ice','spring','moving belt'],'Change how Pip and free-driving karts move on the surface.');
+  more.footing=select('Surface',['original','ice','spring','moving belt'],'Change how Lad and free-driving karts move on the surface.');
   more.launchSpeed={...number('Bounce speed',18,4,32,.5,'Upward launch speed when landing on a spring surface.'),showIf:p=>p.props?.footing==='spring'};
   more.beltSpeed={...number('Belt speed',6,-24,24,.5,'Moves along the local forward axis. Use a negative speed for reverse.'),showIf:p=>p.props?.footing==='moving belt'};
-  more.passage=select('Passage',['original','one way','scenery'],'One way supports landings from above. Scenery lets the player walk through.');
+  more.passage=select('Passage',['original','one way',{value:'scenery',label:'False (walk through)'}],'One way supports landings from above. False looks solid but lets the player walk through, and never reveals itself. For false terrain that reveals the path, use Terrain collision under Appearance.');
   more.kartGrip=select('Kart surface',['automatic','tarmac','grass','sand','mud','ice','tar','rubber'],'Free driving only. Authored racetracks use their own surfaces.');
  }
- if((enemy||mechanics)&&!d.id.startsWith('gravity_')){
+ if((enemy||mechanics)&&!d.id.startsWith('gravity_')&&!d.noTempo){
   more.playRate=number(enemy?'Enemy tempo ×':'Mechanism tempo ×',1,.25,2,.05,'Changes the local update clock. Music, signals and level timers keep their normal time.');
   more.startDelay=number('Start delay (s)',0,0,120,.25,'Hold the starting pose before the first update. Solids remain in place.');
-  more.wakeRange=number('Start within (m)',0,0,150,1,'Zero starts immediately. Otherwise the delay begins when Pip first approaches.');
+  more.wakeRange=number('Start within (m)',0,0,150,1,'Zero starts immediately. Otherwise the delay begins when Lad first approaches.');
  }
  if(enemy&&clockActors.has(d.id)){
    if(!bodyContacts.has(d.id))more.hitPolicy=select('Defeat rule',['original','ground pound only','explosions only','star only'],'Restricts attacks against this pattern. Structural enemies keep their built-in protection.');
@@ -74,18 +78,19 @@ export function makerOptions(d){
  }
  if(enemy && bodyContacts.has(d.id)){
   more.touchDamage=number('Contact damage',-1,-1,8,1,'−1 keeps the original contact damage. Special attacks are separate.');
-  more.contactSignal={type:'channel',label:'On contact',default:'',tip:'Send a signal when Pip or a kart first touches the body.'};
+  more.contactSignal={type:'channel',label:'On contact',default:'',tip:'Send a signal when Lad or a kart first touches the body.'};
   more.hitRule=select('Accepted hits',['original','from above','ground pound','spin','explosion'],'Filters incoming attacks before normal enemy defences. Star power bypasses the filter and shield.');
   more.shieldHits=number('Shield rings',0,0,8,1,'Each accepted hit removes a ring. After the last ring the next attack reaches the enemy. Rings return on level load.');
   more.breakSignal={type:'text',label:'Shield breaks → ON',tip:'Turn on this channel when the shield absorbs its final hit.',default:'',showIf:p=>p.props?.shieldHits>0};
-  more.contactRule=select('Body contact',['original','harmless','stompable','springboard','armoured'],'For ordinary enemies. Landing on stompable enemies delivers a spin hit. Springboards launch Pip without taking a hit. Attacks keep their own rules.');
+  more.contactRule=select('Body contact',['original','harmless','stompable','springboard','armoured'],'For ordinary enemies. Landing on stompable enemies delivers a spin hit. Springboards launch Lad without taking a hit. Attacks keep their own rules.');
   more.stompLift={...number('Stomp rebound',12,4,30,.5,'Upward speed after bouncing off this enemy.'),showIf:p=>['stompable','springboard'].includes(p.props?.contactRule)};
-  more.armourDamage={...number('Armour damage',1,1,5,1,'Damage dealt when Pip touches the armoured body.'),showIf:p=>p.props?.contactRule==='armoured'};
+  more.armourDamage={...number('Armour damage',1,1,5,1,'Damage dealt when Lad touches the armoured body.'),showIf:p=>p.props?.contactRule==='armoured'};
  }
  if(ground)terrainRuns(d,more);
- if(ground&&!openTerrain.has(d.id)){
+ if(ground)planetOptions(d,more);
+ if(ground&&!openTerrain.has(d.id)&&!plainGravity.has(d.id)){
   const enabled=p=>!!p.props?.wrapGravity;
-  more.wrapGravity={type:'bool',label:'Gravity follows terrain',default:false,tip:'Use the solid collision surface as a planet. Best on thick, stationary pieces. Thin sheets and one-way platforms need solid backing.',showIf:p=>!p.props?.surfaceMoon&&!p.props?.radial};
+  more.wrapGravity={type:'bool',label:'Gravity follows terrain',default:false,tip:'Use the solid collision surface as a planet. Best on thick, stationary pieces. Thin sheets and one-way platforms need solid backing.',showIf:p=>!p.props?.surfaceMoon&&!p.props?.radial&&(!d.planetKind||!!p.props?.wrapGravity)};
   const fields={
    wrapGroup:{type:'text',label:'Gravity island',default:'',tip:'Use the same name to join touching or overlapping pieces. Match pull and activation settings.'},
    wrapEase:number('Edge smoothing (m)',1.05,.15,1.5,.05,'Distance over which gravity turns near a corner. Use less on narrow ledges.'),
@@ -101,6 +106,7 @@ export function makerOptions(d){
  }
 
  if(Object.keys(more).length)d.props={...more,...d.props};
+ installSizes(d);
 }
 export function terrainOptions(part,descs){
  const p=part.props;

@@ -22,7 +22,7 @@ export class GameState {
     try { this.host?.sim?.reset?.(); } catch (e) {}
     this.coins = 0; this.keys = 0; this.stars = 0; this.sparks = 0;
     this.recovery=0;this.wound=0;
-    this.maxHearts = 3; this.hearts = 3; this.time = 0;
+    this.baseHearts = 3; this._heartDebt = 0; this.hearts = 3; this.time = 0;
     this.finished = false; this.checkpoint = null; this._cpPrev = []; this.deaths = 0;
     this._coinMilestone = 0;
     const sc = { player: 0, rival: 0 }, self = this;
@@ -40,6 +40,22 @@ export class GameState {
       get rival() { return sc.rival; },
     };
     this._gateToastT = -10; this._winGate = null;
+    this._scoreBox = sc; // the two team scores, reachable for the checkpoint rewind
+  }
+  // Hearts he can have: his own (baseHearts: 3, plus the containers he found, for good) and what ctx.effects adds while it lasts.
+  // Setting maxHearts sets his own share, so that the total comes out as asked.
+  get maxHearts() { const e = this.ctx?.effects, own = this.baseHearts; return Math.max(1, Math.min(own + (e?.total('hearts') || 0), Math.max(10, own), e?.total('heartLimit') ?? Infinity)); }
+  set maxHearts(v) { this.baseHearts = Math.max(1, (+v || 1) - (this.ctx?.effects?.total('hearts') || 0)); }
+  // one more heart container of his own, up to `most`; false when he has that many
+  addHeart(most = 6) { if (this.baseHearts >= most) return false; this.baseHearts++; return true; }
+  fillHearts() { this._heartDebt = 0; this.hearts = this.maxHearts; }
+  // an effect gave or took hearts: they come and go filled. Taking never knocks him out, and what was let off is owed, so that putting
+  // a hat off and on again never heals.
+  heartsMoved(d) {
+    if (d && this.hearts > 0 && !this.wound) {
+      const want = this.hearts + d - this._heartDebt; this.hearts = Math.max(1, want); this._heartDebt = this.hearts - want;
+    }
+    this.hearts = Math.min(this.hearts, this.maxHearts);
   }
   get mana() { return this.ctx?.spells?.mana ?? 0; }
   get maxMana() { return this.ctx?.spells?.maxMana ?? 100; }
@@ -54,7 +70,7 @@ export class GameState {
     while (this.coins >= (this._coinMilestone + 1) * 100) {
       this._coinMilestone++;
       if(this.recovery){this.heal();continue}
-      if (this.hearts >= this.maxHearts && this.maxHearts < 6) this.maxHearts++;
+      if (this.hearts >= this.maxHearts) this.addHeart();
       this.hearts = Math.min(this.maxHearts, this.hearts + 1);
       this._sound('oneup');
       this.toast(`${this._coinMilestone * 100} coins! +1 heart`);
@@ -98,6 +114,7 @@ export class GameState {
     if (this.checkpoint) { (this._cpPrev ||= []).push(this.checkpoint); if (this._cpPrev.length > 6) this._cpPrev.shift(); }
     this.checkpoint = { pos: p, yaw: Number.isFinite(yaw) ? yaw : 0 };
     Object.defineProperty(this.checkpoint, 'anchor', { value: this._anchorFor(p), enumerable: false, writable: true });
+    this.ctx?.rewind?.reached(this.checkpoint);
     this._emit('checkpoint', { pos: p.clone(), yaw: this.checkpoint.yaw });
     return true;
   }
@@ -112,7 +129,7 @@ export class GameState {
   }
   // live {pos, yaw} of a checkpoint record, or null when it is no longer a safe place to stand
   _resolveCheckpoint(cp) {
-    if (!cp?.pos?.isVector3) return null;
+    if (!cp?.pos?.isVector3 || this.host?.deathZones?.wallPast(cp.pos)) return null;
     const a = cp.anchor, col = this.host?.col;
     if (a) {
       const c = a.collider, o = a.owner;
@@ -188,7 +205,8 @@ export class GameState {
 //    Opt out per level: settings.realRandom = true.
 // 2. Replay: world.sim.record() starts recording the input facade each render frame; world.sim.stopRecording() -> rec
 //    { v:1, level, seed, dt (number, or one per frame when it varied), frames:[[mx, mz, held, lookDx, lookDy]], hashes:[[frame, hash]] } (format shared with
-//    dev/qa/replay.mjs; held bits in REPLAY_BUTTONS order). world.sim.play(rec, {onEnd}) feeds the rows back into the input
+//    dev/qa/replay.mjs; held bits in REPLAY_BUTTONS order). scheme:2 marks recordings made since running and the spin button: two more
+//    held bits (REPLAY_EXTRA) and, on frames that pick a spell, [.., spellSel, spellCycle]. Without it the old attack = spin rule plays. world.sim.play(rec, {onEnd}) feeds the rows back into the input
 //    facade (World's real Input keeps polling but its values are overwritten before every frame) and checks hashes;
 //    world.sim.playing / .replayFrame / .mismatch. stateHash(world) hashes hero + entity poses (32-bit).
 // 3. Perf counters: world._perf gains {frame ms, subs (substeps last frame), ents, awake, slow, frozen, statics, sys:{pre,
@@ -197,6 +215,7 @@ export class GameState {
 //    known)}; world.sim.perf() returns a fresh snapshot.
 // =====================================================================================================================
 export const REPLAY_BUTTONS = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn'];
+const REPLAY_EXTRA = ['run', 'spin'], REPLAY_ALL = [...REPLAY_BUTTONS, ...REPLAY_EXTRA];
 const MIX = (h) => { h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); return (h ^ (h >>> 16)) >>> 0; };
 const strHash = (s) => { s = String(s); let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; };
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -292,13 +311,15 @@ export function installSimServices(world) {
   // ---- replay
   const R = { rec: null, play: null };
   const snap = (inp) => {
-    let held = 0; REPLAY_BUTTONS.forEach((k, i) => { if (inp?.[k]?.held) held |= 1 << i; });
-    return [r3(inp?.move?.x || 0), r3(inp?.move?.z || 0), held, r3(inp?.look?.dx || 0), r3(inp?.look?.dy || 0)];
+    let held = 0; REPLAY_ALL.forEach((k, i) => { if (inp?.[k]?.held) held |= 1 << i; });
+    const pick = inp?.spellSel >= 0 || inp?.spellCycle ? [inp.spellSel ?? -1, inp.spellCycle || 0] : [];
+    return [r3(inp?.move?.x || 0), r3(inp?.move?.z || 0), held, r3(inp?.look?.dx || 0), r3(inp?.look?.dy || 0), ...pick];
   };
-  const feed = (inp, row, prev) => {
-    const [mx, mz, held, ldx, ldy] = row;
+  const feed = (inp, row, prev, scheme) => {
+    const [mx, mz, held, ldx, ldy, sel = -1, cycle = 0] = row, old = !(scheme >= 2);
+    inp.oldScheme = old; if (!old) { inp.spellSel = sel; inp.spellCycle = cycle; }
     inp.move.x = mx; inp.move.z = mz; if (inp.look) { inp.look.dx = ldx; inp.look.dy = ldy; } inp.lookActive = !!(ldx || ldy);
-    REPLAY_BUTTONS.forEach((k, i) => { const b = inp[k]; if (!b) return; const bit = 1 << i, h = !!(held & bit), was = !!(prev & bit); b.held = h; if (h && !was) b.pressed = true; if (!h && was && 'released' in b) b.released = true; });
+    REPLAY_ALL.forEach((k, i) => { const b = inp[k]; if (!b) return; if (old && i >= REPLAY_BUTTONS.length) { b.held = b.pressed = b.released = false; return; } const bit = 1 << i, h = !!(held & bit), was = !!(prev & bit); b.held = h; if (h && !was) b.pressed = true; if (!h && was && 'released' in b) b.released = true; });
     return held;
   };
   const upd0 = world.update;
@@ -309,7 +330,7 @@ export function installSimServices(world) {
     subs = 0;
     const P = R.play;
     if (P && inp) {
-      if (P.i < P.rec.frames.length) { const poll = inp.poll; inp.poll = (d) => { try { poll?.call(inp, d); } catch (e) {} P.prev = feed(inp, P.rec.frames[P.i], P.prev); }; try { upd.call(this, typeof P.rec.dt === 'number' ? P.rec.dt : P.rec.dt?.[P.i] ?? dt); } finally { inp.poll = poll; } }
+      if (P.i < P.rec.frames.length) { const poll = inp.poll; inp.poll = (d) => { try { poll?.call(inp, d); } catch (e) {} P.prev = feed(inp, P.rec.frames[P.i], P.prev, P.rec.scheme); }; try { upd.call(this, typeof P.rec.dt === 'number' ? P.rec.dt : P.rec.dt?.[P.i] ?? dt); } finally { inp.poll = poll; } }
       else upd.call(this, dt);
       const hs = P.rec.hashes; while (P.h < hs.length && hs[P.h][0] === P.i) { const got = stateHash(world); if (got !== hs[P.h][1] && P.mismatch < 0) P.mismatch = P.i; P.h++; }
       P.i++;
@@ -362,7 +383,7 @@ export function installSimServices(world) {
     rekey(key) { if (depth > 0) enter(MIX(base ^ (typeof key === 'number' ? key : strHash(key ?? 'rekey'))), 0); },
     reset() { spawnN = 0; frames = 0; seedC = null; },
     stateHash: () => stateHash(world),
-    record(o = {}) { if (o.restart) restartClean(); R.play = null; R.rec = { v: 1, level: world.level?.name ?? '', seed: seed0(), every: o.hashEvery || 30, dt: [], frames: [], hashes: [] }; return true; },
+    record(o = {}) { if (o.restart) restartClean(); R.play = null; R.rec = { v: 1, scheme: 2, level: world.level?.name ?? '', seed: seed0(), every: o.hashEvery || 30, dt: [], frames: [], hashes: [] }; return true; },
     stopRecording() { const r = R.rec; R.rec = null; if (r) { delete r.every; if (r.dt.length && r.dt.every((d) => d === r.dt[0])) r.dt = r.dt[0]; } return r; },
     get recording() { return !!R.rec; },
     play(rec, o = {}) {

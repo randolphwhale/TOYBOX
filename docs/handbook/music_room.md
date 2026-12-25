@@ -2,20 +2,22 @@
 
 Open **Level Settings → Music Room → Open Music Room**. Your music travels with the level, including the offline edition and shared level codes.
 
+Instruments are on the left, the note grid is in the middle, and the settings of the selected note and instrument are on the right. The clips of the arrangement run along the top. The tools under the grid open in a panel that you can drag taller or shorter.
+
 ## Paint a first tune
 
 1. On Toy marimba, stamp C4, E4, G4 and A4 on beats 1, 2, 3 and 4 of the first bar. Click **Answer** to reverse those pitches into bar two. Press **Play** or P.
 2. Add a kick on beats 1 and 3 and a snare on 2 and 4. Choose Humming lantern and drag horizontally for sustained notes. You can keep stamping while the loop plays.
-3. Click a note to remove it. Right-drag to erase. Shift-click a note to select it, then change its velocity, delay or length. In the grid, arrows move focus, Space auditions, Enter stamps and Delete erases. Undo reverses one stroke.
-4. Name your song. **Use in level** saves it, enables music and sets the level tempo. **Save only** keeps a new tune available for zones. Note the ID beside the title, for example `song:tune1`. Cancel discards changes. To start a second tune, reopen a saved one and choose **New tune**.
+3. Click a note to remove it. Right-drag to erase. Drag a note's right end to resize it. Shift-click a note to select it, then change its velocity, delay or length on the right. Shift-drag to move it to another step or pitch. To strike a pitch again under a note that is still held, move there with the arrows and press Enter. In the grid, arrows move focus, Space auditions, Enter stamps and Delete erases. Undo reverses one stroke.
+4. Name your song. **Use in level** saves it, enables music and sets the level tempo. **Save only** keeps a new tune available for zones. Note the ID beside the title, for example `song:tune1`. Cancel discards changes, after asking if you made any. To start a second tune, reopen a saved one and choose **New tune**.
 
 ## Arrange and mix
 
 Each letter is a two-bar pattern, initially in 4/4. **Link** repeats the same pattern, **Duplicate** copies it for independent editing, and **Blank** inserts an empty one. Select a letter to edit it. Playback loops the entire arrangement. Up to 32 clips share up to 26 patterns and 12 instrument lanes.
 
-**Piano roll** shows semitones and sixteenth notes. Octave arrows scroll pitch, while the Octave number changes what the lane sounds like. Notes outside the visible range still play. Length is in sixteenths and delay is a percentage of one sixteenth. Tap record captures clicks on the pitch labels during playback. Select Tin drums to expose all eight percussion sounds.
+**Piano roll** shows semitones and sixteenth notes. Octave arrows and the mouse wheel scroll pitch, while the Octave number changes what the lane sounds like. Notes outside the visible range still play. Length is in sixteenths and delay is a percentage of one sixteenth. Tap record captures clicks on the pitch labels during playback. Select Tin drums to expose all eight percussion sounds.
 
-Try **Remix a theme** to adapt a built-in melody with editable accompaniment. This replaces your working arrangement. Undo brings it back. Solo isolates lanes, Mute silences them, Pan moves them across stereo, and Filter softens high frequencies. **Play with** ties a layer to speed, danger, submersion or intensity. The editor auditions all unmuted layers together. Try the game to hear them respond.
+Try **Remix a theme** to adapt a built-in melody with editable accompaniment. This replaces your working arrangement. Undo brings it back. M mutes and S solos any instrument from the list, and the slider under its name sets its level. **Remove lane** removes the selected instrument from every pattern. You can hear changes to levels, effects and tempo while the loop keeps playing. Solo isolates lanes, Mute silences them, Pan moves them across stereo, and Filter softens high frequencies. **Play with** ties a layer to speed, danger, submersion or intensity. The editor auditions all unmuted layers together. Try the game to hear them respond.
 
 ## Score a place
 
@@ -27,15 +29,15 @@ For an extra drum part, assign its lane to Intensity and set Extra intensity in 
 
 Click a beat number above the notes or open **Markers & signals**. Name a marker, choose a step from 1 to 32 in 4/4 and optionally pulse one of the eight signal channels. Try a marker named `Bridge` on step 17 with channel A. Connect an A-controlled bridge or use a Music rule for the group `Bridge`. The marker fires at the start of the second bar every time its pattern plays. **Unlink** makes an independent copy of the notes, volume curves and markers for the selected repeat.
 
-Only markers in the level theme drive gameplay. The clock keeps running when muted, and switching to a different theme in a zone leaves the level's timing alone. At the bottom of Music Room, choose whether to adopt your tune's tempo or fit it to the existing level. Adopting the new tempo also changes the timing of beat blocks.
+Only markers in the level theme drive gameplay. The clock keeps running when muted, and switching to a different theme in a zone leaves the level's timing alone. Under **Tempo when used**, choose whether to adopt your tune's tempo or fit it to the existing level. Adopting the new tempo also changes the timing of beat blocks.
 
 ## Sound design and responsive scoring
 
 - In **Synth**, choose an oscillator and adjust attack, tail, vibrato and tuning. Your custom voice saves with its lane.
-- In **Automation**, choose a step and set its level. A point at step 1 with 20% and another at step 17 with 100% make a crescendo. The engine interpolates the level when each note begins.
+- In **Automation**, choose a step and set its level. A point at step 1 with 20% and another at step 17 with 100% make a crescendo. You can also draw the shape straight across the graph. The engine interpolates the level when each note begins.
 - In **Edit notes**, transpose, reverse, shift or align the current pattern to eighths. If a moved note falls outside the stamp rows, use **Find hidden notes**.
 - In **Play with**, try a snare that joins on the last lap, a flute for first place or a harp when a pet travels with you. Other layers follow low health, day, night, rain, snow and the seasons. Open **Layer test** to simulate these inputs during preview.
-- After saving a tune choose pet battle and boss themes in level settings. **Event music** plays the first bar of a chosen tune when a pet joins, a card duel is won, Pip finishes a race or dawn arrives.
+- After saving a tune choose pet battle and boss themes in level settings. **Event music** plays the first bar of a chosen tune when a pet joins, a card duel is won, Lad finishes a race or dawn arrives.
 - In a Trigger Zone, set **Layer fade distance** to 2 for a two-metre rise in the extra intensity. A **Music schedule** such as `winter friday 17-23 | rain` also checks the calendar and weather.
 
 ## Exchange music

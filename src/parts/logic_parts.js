@@ -11,6 +11,7 @@
 import { fitLine } from '../gfx/signText.js';
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
+import { toWorld } from '../gfx/partkit.js';
 import { box } from '../collision/shapes.js';
 
 const P = (label, type, def, tip, extra = {}) => ({ type, default: def, label, tip, ...extra });
@@ -299,6 +300,8 @@ function rewardMesh(part, kit) {
   return g;
 }
 const REWARD_PART = { goal_star: 'goal_star', key: 'key', coins: 'coin', heart: 'heart', gem: 'gem' };
+// the old Reward setting as pieces inside
+const rewardItems = ({ reward = 'goal_star', rewardPart = 'goal_star' }) => { const piece = reward === 'custom' ? rewardPart : REWARD_PART[reward] || (reward === 'none' ? '' : reward); return piece ? [{ piece, ...(reward === 'coins' && { count: 8 }) }] : []; };
 class RewardSpot extends Entity {
   constructor(part, ctx) {
     super(part, ctx); this.refs = this.object3D.userData.refs || {};
@@ -308,10 +311,11 @@ class RewardSpot extends Entity {
   partRules() {
     const pr = this.part.props || {}; if (!this.watch) return [];
     const show = bool(this.part, 'showIt', true); const reward = str(this.part, 'reward', 'goal_star');
-    const type = reward === 'custom' ? str(this.part, 'rewardPart', '') : REWARD_PART[reward] || (reward === 'none' ? '' : reward);
+    const own = !!pr.$inside, type = own ? '' : reward === 'custom' ? str(this.part, 'rewardPart', '') : REWARD_PART[reward] || (reward === 'none' ? '' : reward);
     const then = [];
     if (type) then.push({ do: 'spawn', part: type, n: reward === 'coins' ? 8 : 1, at: '@owner', pop: reward === 'coins', lift: 0.25, show });
-    const app = str(this.part, 'appear', ''); if (app) then.push({ do: 'appear', group: app, show: show && !type });
+    if (own && show) then.push({ do: 'appear', target: '@owner', show }); // the camera looks here while it comes out
+    const app = str(this.part, 'appear', ''); if (app) then.push({ do: 'appear', group: app, show: show && !type && !own });
     const opn = str(this.part, 'open', ''); if (opn) then.push({ do: 'open', group: opn });
     const ch = str(this.part, 'channel', ''); if (ch) then.push({ do: 'setChannel', channel: ch, value: true });
     const say = str(this.part, 'say', ''); if (say) then.push({ do: 'say', text: say, delay: show ? 1 : 0 });
@@ -325,7 +329,6 @@ class RewardSpot extends Entity {
       default: when = { on: 'collectedAll', group: this.watch };
     }
     this.ruleId = `reward:${this.part.id ?? this.watch}`;
-    void pr;
     return [{ id: this.ruleId, name: `Reward for ${this.watch}`, when, then, once: true }];
   }
   progress() {
@@ -344,11 +347,12 @@ class RewardSpot extends Entity {
     this.t += dt; const { orb, ring, scr } = this.refs;
     if (orb?.visible) { orb.position.y = 1.35 + Math.sin(this.t * 2.2) * 0.1; orb.rotation.y += dt * 1.5; }
     if (ring) ring.rotation.z += dt * (this.done ? 3 : 0.8);
+    if (this.giveT > 0 && (this.giveT -= dt) <= 0) this.ctx.inside?.fire(this, 'challenge', toWorld(this, 0, 1.35, 0));
     if (this.done) { if (orb?.visible && (this.doneT += dt) > 0.05) { orb.visible = false; } return; }
     if ((this.acc += dt) < 0.12) return; this.acc = 0;
     const fired = this.ruleId && this.ctx.rules?.get?.(this.ruleId)?.fired > 0;
     if (fired) {
-      this.done = true; const at = _v.set(this.pos.x, this.pos.y + 1.4 * this.scale.y, this.pos.z);
+      this.done = true; this.giveT = bool(this.part, 'showIt', true) ? 0.9 : 0.01; const at = _v.set(this.pos.x, this.pos.y + 1.4 * this.scale.y, this.pos.z);
       burst(this.ctx, 'confetti', at, { count: 36 }); burst(this.ctx, 'sparkle', at, { count: 20, color: this.color }); sfx(this.ctx, 'star', at);
       if (scr?.mesh) scr.mesh.visible = false;
       return;
@@ -495,7 +499,7 @@ export default [
     buildMesh: zoneMesh, create: (part, ctx) => new ZoneEntity(part, ctx),
   },
   {
-    id: 'counter_display', category: 'logic', label: 'Group Progress Sign', size: [1.9, 2.6, 0.3], scaleMode: 'uniform', nameIsGroup: false,
+    id: 'counter_display', goesOn: ['floor', 'wall'], category: 'logic', label: 'Group Progress Sign', size: [1.9, 2.6, 0.3], scaleMode: 'uniform', nameIsGroup: false,
     description: 'Sign that counts a group live, like "3 / 6" coins or "2 foes left", and cheers when the group is done. Put it next to a coin trail or an arena.',
     tags: [...LOGIC_TAGS, 'counter', 'progress', 'sign', 'display', 'score', 'hud'],
     props: {
@@ -511,7 +515,7 @@ export default [
     create: (part, ctx) => new ProgressEntity(part, ctx),
   },
   {
-    id: 'var_display', category: 'logic', label: 'Counter Board', size: [1.9, 2.6, 0.3], scaleMode: 'uniform', nameIsGroup: false,
+    id: 'var_display', goesOn: ['floor', 'wall'], category: 'logic', label: 'Counter Board', size: [1.9, 2.6, 0.3], scaleMode: 'uniform', nameIsGroup: false,
     description: 'Scoreboard for a rule counter (a named number such as Switches or Boss hits). Rules add to it; it pops on every change and lights up at its goal.',
     tags: [...LOGIC_TAGS, 'counter', 'variable', 'number', 'scoreboard', 'display', 'hud'],
     props: {
@@ -547,15 +551,15 @@ export default [
     buildMesh: poofMesh, colliders: () => [box(BW, BH, BD)], create: (part, ctx) => new PoofBlock(part, ctx),
   },
   {
-    id: 'reward_spot', category: 'logic', label: 'Reward Spot', size: [1.8, 2.5, 1.8], scaleMode: 'uniform',
+    id: 'reward_spot', category: 'logic', inside: { when: ['challenge'], old: (p) => rewardItems(p) }, label: 'Reward Spot', size: [1.8, 2.5, 1.8], scaleMode: 'uniform',
     description: 'Pedestal that watches a group: collect all of it (or defeat, break or stand on all of it) and a reward pops out with a camera glance. Shows "3 / 6" while you work on it; can also open, reveal or signal more.',
     tags: [...LOGIC_TAGS, 'reward', 'star', 'red coins', 'challenge', 'pedestal', 'prize'], accepts: ['appear', 'vanish', 'toggle'],
     props: {
       watch: P('Group', 'text', '', 'The group to watch (e.g. "Red coins")'),
       when: P('When', 'select', 'collectedAll', 'What finishes the challenge', { options: opts(['collectedAll', 'All collected'], ['defeatedAll', 'All defeated'], ['collectedN', 'N collected'], ['defeatedN', 'N defeated'], ['brokenAll', 'All broken'], ['stoodOnAll', 'All stood on at once']) }),
       n: P('N', 'number', 3, 'For "N collected / defeated"', { min: 1, max: 999, step: 1 }),
-      reward: P('Reward', 'select', 'goal_star', 'What pops out', { options: opts(['goal_star', 'Goal star'], ['key', 'Key'], ['coins', 'Coin shower'], ['heart', 'Heart'], ['gem', 'Gem'], ['custom', 'Another part...'], ['none', 'Nothing']) }),
-      rewardPart: P('Custom reward part', 'parttype', 'goal_star', 'Reward "Another part": which part pops out'),
+      reward: P('Reward', 'select', 'goal_star', 'What pops out', { showIf: (p) => !p.props?.$inside, options: opts(['goal_star', 'Goal star'], ['key', 'Key'], ['coins', 'Coin shower'], ['heart', 'Heart'], ['gem', 'Gem'], ['custom', 'Another part...'], ['none', 'Nothing']) }),
+      rewardPart: P('Custom reward part', 'parttype', 'goal_star', 'Reward "Another part": which part pops out', { showIf: (p) => !p.props?.$inside && p.props?.reward === 'custom' }),
       appear: P('Also make appear', 'text', '', 'A group that appears at the same time (blank = none)'),
       open: P('Also open', 'text', '', 'A door / gate group that opens at the same time (blank = none)'),
       channel: P('Also turn on signal', 'channel', '', 'A signal turned ON at the same time (blank = none)'),

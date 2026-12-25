@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "node dev/build/build.mjs",
+    "preview": "vite preview",
+    "test:terrain": "node dev/qa/terrainScale.test.mjs && node dev/qa/terrainFaces.test.mjs && node dev/qa/successor/terrainLooks.test.mjs"
   },
   "keywords": [],
   "author": "",

@@ -113,7 +113,6 @@ const weatherCloud = mech('cloud_weather_cloud', 'Weather Cloud', 'A cloud platf
 // ------------------------------------------------------------------ cloud seeder
 class Seeder extends Mech {
   constructor(part, ctx) { super(part, ctx); this.k = 0; this.barrel = this.refs.barrel; this.talkRange = 2.2; this.bubbleY = 2.2; }
-  get prompt() { return 'Fire the seeder'; }
   interact() { this.fire(); }
   onHit() { this.fire(); }
   fire() {
@@ -126,7 +125,7 @@ class Seeder extends Mech {
     if (this.k > 0) this.k -= dt; if (this.barrel) this.barrel.position.z = 0.5 - Math.max(0, this.k) * 0.3;
     const ch = str(this.part, 'channel', ''); if (ch) { const on = sig(ctx, ch); if (on && !this._on) this.fire(); this._on = on; }
     const P = num(this.part, 'period', 0); if (P > 0) { const n = Math.floor((ctx.time || 0) / P); if (this._n != null && n !== this._n) this.fire(); this._n = n; }
-    if (!ch && !(P > 0)) linkInteract(this, ctx, dt, 'E: seed the clouds');
+    if (!ch && !(P > 0)) linkInteract(this, ctx, dt, 'Seed');
   }
   dispose() { unlinkInteract(this); }
 }
@@ -148,7 +147,6 @@ const cloudSeeder = mech('cloud_cloud_seeder', 'Cloud Seeder', 'A copper seeding
 class Valve extends Mech {
   constructor(part, ctx) { super(part, ctx); this.wheel = this.refs.wheel; this.needle = this.refs.needle; this.talkRange = 2; this.bubbleY = 2; this.cd = 0; this.spin = 0;
     const init = num(part, 'start', -1); if (init >= 0 && !skyState(ctx)._pressureInit) { skyState(ctx)._pressureInit = true; setPressure(ctx, init, str(part, 'var', 'pressure')); } }
-  get prompt() { return 'Turn the valve'; }
   interact() { this.turn(); }
   onHit() { this.turn(); }
   turn() {
@@ -158,7 +156,7 @@ class Valve extends Mech {
     toast(this.ctx, `Pressure ${Math.round(v * 100)}%`); const ch = str(this.part, 'channel', ''); if (ch) setSig(this.ctx, ch, v >= 0.999);
   }
   step(dt, ctx) {
-    if (this.cd > 0) this.cd -= dt; linkInteract(this, ctx, dt, 'E: turn the valve');
+    if (this.cd > 0) this.cd -= dt; linkInteract(this, ctx, dt, 'Turn');
     if (this.wheel) this.wheel.rotation.z += (this.spin - this.wheel.rotation.z) * Math.min(1, dt * 6);
     if (this.needle) this.needle.rotation.z = 1.2 - pressureOf(ctx, str(this.part, 'var', 'pressure')) * 2.4;
   }
@@ -220,12 +218,11 @@ class Junction extends Mech {
     super(part, ctx); this.outs = String(str(part, 'outlets', '-60,0,60')).split(/[ ,]+/).map(Number).filter(Number.isFinite).slice(0, 4); if (!this.outs.length) this.outs = [0];
     this.sel = clamp(Math.round(num(part, 'start', 0)), 0, this.outs.length - 1); this.arrows = this.refs.arrows; this.talkRange = 3; this.bubbleY = 2.5; this.cd = 0; this.flung = new WeakMap();
   }
-  get prompt() { return 'Switch the outlet'; }
   interact() { this.switchTo(this.sel + 1); }
   switchTo(i) { this.sel = mod(i, this.outs.length); this.sfx('switch', { pitch: 1.3 }); toast(this.ctx, 'Skyway outlet ' + (this.sel + 1) + ' of ' + this.outs.length); }
   step(dt, ctx) {
     const vch = str(this.part, 'vaneChannel', ''); if (vch) { const k = skyState(ctx).vanes.get(vch); if (k != null) { const i = clamp(Math.round(k + (this.outs.length - 1) / 2), 0, this.outs.length - 1); if (i !== this.sel) this.sel = i; } }
-    else linkInteract(this, ctx, dt, 'E: switch outlet');
+    else linkInteract(this, ctx, dt, 'Switch');
     const sp = CLASS_SPEED[str(this.part, 'speed', 'gale')] || 13; const R = num(this.part, 'radius', 2);
     // the ring flings: the hero, light props, enemies that fly (anything with vel and no heavy flag)
     const a = this.yaw + (this.outs[this.sel] * Math.PI) / 180, fx = Math.sin(a), fz = Math.cos(a);

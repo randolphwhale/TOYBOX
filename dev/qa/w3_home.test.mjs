@@ -1,5 +1,5 @@
 // W3-07 Home and cosy life: headless checks (node dev/qa/w3_home.test.mjs [--json] [--soft]).
-//   counts      640 furniture (16 sets x 20 + 80 base + 240 collection models), 60+ fish, 60+ bugs, 30 finds, 24 crops, 60 finishes, every home_ def registered
+//   counts      641 furniture (16 sets x 20 + 81 base + 240 collection models), 60+ fish, 60+ bugs, 30 finds, 24 crops, 60 finishes, every home_ def registered
 //   models      every furniture piece builds (no NaN) at 3 colourways; every cosy part builds a mesh
 //   showcase    Thimble Green builds and plays 6 s with no errors: plot layout + adopted cottage furniture, villagers, shops, tools
 //   decorate    place from storage, blocked spots, turning, stacking on a table, wall + ceiling items in a room, finishes, pick up,
@@ -47,13 +47,13 @@ function world(parts, o = {}) {
 
 // ------------------------------------------------------------------ counts
 section('counts', (bad) => {
-  // 640 built-in pieces + franchise furniture (defineFurniture, CONTRACTS3 19: joins FURNITURE, may join a built-in set)
+  // 641 built-in pieces + franchise furniture (defineFurniture, CONTRACTS3 19: joins FURNITURE, may join a built-in set)
   const ALL = KH.FURNITURE, EXTRA = new Set(KD.kitData('furniture').map((f) => f.id)), F = ALL.filter((f) => !EXTRA.has(f.id));
-  expect(bad, F.length === 640, 'built-in furniture ' + F.length + ' != 640');
-  expect(bad, ALL.length === 640 + EXTRA.size, 'franchise furniture missing from the catalogue: ' + ALL.length + ' != 640 + ' + EXTRA.size);
+  expect(bad, F.length === 641, 'built-in furniture ' + F.length + ' != 641');
+  expect(bad, ALL.length === 641 + EXTRA.size, 'franchise furniture missing from the catalogue: ' + ALL.length + ' != 641 + ' + EXTRA.size);
   expect(bad, KH.HOME_SETS.length === 16, 'sets ' + KH.HOME_SETS.length);
   for (const [sid] of KH.HOME_SETS) expect(bad, F.filter((f) => f.set === sid).length === 20, 'set ' + sid + ' has ' + F.filter((f) => f.set === sid).length);
-  expect(bad, F.filter((f) => f.set === 'base').length === 80, 'base ' + F.filter((f) => f.set === 'base').length);
+  expect(bad, F.filter((f) => f.set === 'base').length === 81, 'base ' + F.filter((f) => f.set === 'base').length);
   expect(bad, new Set(ALL.map((f) => f.id)).size === ALL.length, 'duplicate furniture ids');
   expect(bad, FISH.length >= 60, 'fish ' + FISH.length); expect(bad, BUGS.length >= 60, 'bugs ' + BUGS.length);
   expect(bad, FINDS.length === 30, 'finds ' + FINDS.length); expect(bad, CROPS.length === 24, 'crops ' + CROPS.length);
@@ -184,6 +184,7 @@ section('fishing', (bad) => {
     s.inp.press('attack'); s.run(30); s.inp.release('attack'); s.run(40); // cast ~0.5 s of charge
     let st = H.act.fish?.st; if (!H.act.fish) { bad.push('cast ended at once: ' + H.hud?.toasts?.slice(-1)); continue; }
     for (let f = 0; f < 60 * 40 && H.act.fish && H.act.fish.st !== 'bite'; f++) s.run(1);
+    if (H.act.fish && H.act.fish.st !== 'bite') { s.inp.press('attack'); s.run(1); s.inp.release('attack'); s.run(30); } // nothing bit for 40 s: reel in before the next cast
     if (H.act.fish?.st !== 'bite') continue; bites++;
     s.run(6); s.inp.press('attack'); s.run(1); s.inp.release('attack');
     for (let f = 0; f < 60 * 40 && H.act.fish && H.act.fish.st === 'reel'; f++) {

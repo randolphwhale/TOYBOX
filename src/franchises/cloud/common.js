@@ -1,4 +1,5 @@
 // cloud shared helpers: part-def factories, signal access, "struck by the player", E-interactables, per-play wind state.
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { npcHub } from '../../systems/npc.js';
 
@@ -24,14 +25,14 @@ const _c = new THREE.Vector3();
 export function struckBy(ent, ctx, r = 1.6, cy = 0.6) {
   const c = ent.world ? ent.world(0, cy, 0) : _c.copy(ent.pos);
   if ((ctx.world?.entitiesInRadius?.(c, r, (e) => e.isProjectile && (e.fromPlayer || e.owner === ctx.player) && e.alive !== false) || []).length) return true;
-  const p = ctx.player; if (p && !p.dead && ctx.input?.attack?.pressed && p.pos.distanceTo(c) < r + 1.2) return true;
+  const p = ctx.player; if (p && !p.dead && strikeBtn(ctx.input)?.pressed && p.pos.distanceTo(c) < r + 1.2) return true;
   return false;
 }
 // make a Mech an E-press interactable. Call each step; call unlinkInteract in dispose. Entity needs interact() + talkRange/prompt.
 export function linkInteract(ent, ctx, dt, label) {
   try {
     const h = npcHub(ctx); if (h !== ent._hub) { ent._hub?.remove?.(ent); h.add(ent); ent._hub = h; }
-    h.tick(dt); ent.bubble = h.near === ent && !h.panel ? label : '';
+    h.tick(dt); ent.prompt = label;
   } catch (e) { /* hub unavailable */ }
 }
 export function unlinkInteract(ent) { try { ent._hub?.remove?.(ent); } catch (e) {} ent._hub = null; }

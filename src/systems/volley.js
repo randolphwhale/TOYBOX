@@ -19,6 +19,7 @@
 //   fires the win channel. Controller props: minigame (off = the old walk-around rules), difficulty, bestOf, personality,
 //   pace, hint. ctx.settings.volley may override them (QA).
 // Events: ctx.events 'volley' {court, sport, kind:'start'|'hit'|'point'|'over', side, won, player, rival}.
+import { strikeBtn } from '../input/strike.js';
 import * as THREE from 'three';
 import { Actor } from '../play/Actor.js';
 import { angleApproach, approach, clamp } from '../core/math.js';
@@ -221,7 +222,7 @@ export class Court {
     if (this.disposed) return;
     const ctx = this.ctx; this.t += dt; this.stateT += dt; this.frame();
     if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null;
-    const atk = ctx.input?.attack?.pressed; if (atk) { this.swingT = SWING_BUF; } else if (this.swingT > 0) this.swingT -= dt;
+    const atk = strikeBtn(ctx.input)?.pressed; if (atk) { this.swingT = SWING_BUF; } else if (this.swingT > 0) this.swingT -= dt;
     this.balls = (this.balls || []).filter((b) => b && b.alive !== false);
     if (!this.balls.length) { if (this.stateT > 1) { this.started = false; this.start(); } return; }
     this.ball = this.balls[0];
@@ -240,14 +241,14 @@ export class Court {
   }
   // ================================================= minigame station (table tennis)
   get rivalName() { const a = this.aisHere.find((x) => x.side === 'rival'); return a?.name && a.name !== 'Rival' ? a.name : 'Rival'; }
-  miniPrompt() { const c = this.miniCfg; return { title: 'Table Tennis', sub: `vs ${this.rivalName} · to ${c.points}${c.bestOf > 1 ? ', best of ' + c.bestOf : ''}`, key: '{action}', verb: 'Play' }; }
+  miniPrompt() { const c = this.miniCfg; return { key: '{action}', verb: 'Play' }; }
   _stationStep(dt) {
     const ctx = this.ctx, p = ctx.player, b = this.ball;
     if (this.mini) { this.mini.step(dt); return; }
     // the ball waits on the near half of the table
     if (b && !b.carriedBy) { const q = this.toCourt(b.pos, _q); if (Math.abs(q.a) > this.D.halfLen || Math.abs(q.l) > this.D.halfW || b.pos.y < this.surfY - 0.3) this._holdAt(b, this.fromCourt(-this.D.halfLen * 0.4, 0, this.surfY + (b.rec?.radius ?? 0.12) + 0.02, _a)); }
     if (!p?.pos || p.dead || this._opening) return;
-    const inp = ctx.input; if (!(inp?.action?.pressed || inp?.attack?.pressed)) return;
+    const inp = ctx.input; if (!(inp?.action?.pressed || strikeBtn(inp)?.pressed)) return;
     if (!this.contains(p.pos, 0.5)) return;
     this.openMinigame();
   }

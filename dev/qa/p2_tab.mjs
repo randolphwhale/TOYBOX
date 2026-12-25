@@ -2,13 +2,14 @@
 // Pip doesn't have the blinking animation / i-frames ... it's every camera style".
 // Root cause: App's window keydown listener left play on Tab, then the Editor's own window keydown listener (registered later, so it
 // runs next on the SAME event) found itself active again and took the same fresh Tab as "Play": a tap = editor -> play at once, a fresh
-// World with Pip at the start and no respawn. Holding: the auto-repeat (ignored by the editor) then left play for real.
-// Design now: Tab (tap or hold, no difference) switches play-test <-> editor exactly once per press; Play from the editor always starts
-// the level fresh from the start (no mid-play teleport); auto-repeats never switch again; in a built game (GameRunner) Tab does nothing
-// (players leave from the pause menu; no Tab hint is shown there); restarts inside play (pause Restart, hold R) are real respawns
+// World with Lad at the start and no respawn. Holding: the auto-repeat (ignored by the editor) then left play for real.
+// Since 23 Dec 2026 Tab is crouch and Backspace goes back to the editor (Tab in the editor still starts play).
+// Design now: Tab in the editor starts play, Backspace in play goes back, tap or hold, exactly once per press; Play from the editor always starts
+// the level fresh from the start (no mid-play teleport); auto-repeats never switch again; in a built game (GameRunner) Backspace does nothing
+// (players leave from the pause menu; no hint is shown there); restarts inside play (pause Restart, hold R) are real respawns
 // (player.iframes > 0 = blink + i-frames).
 // Real build (puppeteer), real key events, for: free camera, side2d, topdown camera styles, view-kit side / rooms showcases, a kart
-// showcase, a minigame showcase, from under the pause menu, under another panel (ignored), and a built game.
+// showcase, a minigame showcase, from the pause menu (it resumes first), under another panel (ignored), and a built game.
 // Usage: node dev/qa/p2_tab.mjs [--json] [--dist /tmp/p2_tabpick/dist] [--build] [--shots] [--out /tmp/p2_tabpick/tab]
 import fs from 'fs';
 import { openApp, ensureDist, sleep, finish, flag, opt, log } from './lib.mjs';
@@ -50,27 +51,27 @@ async function cycle(label) {
   let s0 = await st(); await tap(); let s = await waitMode('play'); await sleep(500); s = await st();
   ok(s.mode === 'play' && s.worlds === s0.worlds + 1, `${label}: Tab in the editor starts play once`, JSON.stringify(s));
   await walkAway(); const away = await st();
-  // tap Tab in play -> editor, nothing else (before the fix: a new World at the start)
-  s0 = away; await tap(); await sleep(900); s = await st();
+  // tap Backspace in play -> editor, nothing else (before the fix: a new World at the start)
+  s0 = away; await tap('Backspace'); await sleep(900); s = await st();
   row.tap = s.mode;
-  ok(s.mode === 'edit' && s.exit === s0.exit + 1 && s.enter === s0.enter && s.worlds === s0.worlds, `${label}: a Tab tap in play goes back to the editor once (no restart)`, JSON.stringify({ before: s0, after: s }));
+  ok(s.mode === 'edit' && s.exit === s0.exit + 1 && s.enter === s0.enter && s.worlds === s0.worlds, `${label}: a Backspace tap in play goes back to the editor once (no restart)`, JSON.stringify({ before: s0, after: s }));
   await shot(label + '-tap');
   // Tab again -> play from the start (fresh)
   s0 = s; await tap(); s = await waitMode('play'); await sleep(500); s = await st();
   row.again = s.mode;
   ok(s.mode === 'play' && s.worlds === s0.worlds + 1 && d3(s.pos, s.start) < 1.5, `${label}: Tab again plays from the start`, JSON.stringify(s));
-  // hold Tab in play: exactly one switch to the editor
-  await walkAway(); s0 = await st(); await hold(); await sleep(700); s = await st();
+  // hold Backspace in play: exactly one switch to the editor
+  await walkAway(); s0 = await st(); await hold('Backspace'); await sleep(700); s = await st();
   row.hold = s.mode;
-  ok(s.mode === 'edit' && s.exit === s0.exit + 1 && s.worlds === s0.worlds, `${label}: holding Tab in play = one switch to the editor`, JSON.stringify({ before: s0, after: s }));
+  ok(s.mode === 'edit' && s.exit === s0.exit + 1 && s.worlds === s0.worlds, `${label}: holding Backspace in play = one switch to the editor`, JSON.stringify({ before: s0, after: s }));
   // hold Tab in the editor: exactly one switch to play (the repeats do not come back)
   s0 = s; await hold(); await sleep(900); s = await st();
   row.holdEd = s.mode;
   ok(s.mode === 'play' && s.worlds === s0.worlds + 1 && s.exit === s0.exit, `${label}: holding Tab in the editor = one switch to play`, JSON.stringify({ before: s0, after: s }));
-  // from the pause menu: Tab leaves play
-  await ev(() => window.app.pauseGame()); await sleep(400); s0 = await st(); await tap(); await sleep(800); s = await st();
+  // from the pause menu: Backspace is the menu's Back, the next one leaves play
+  await ev(() => window.app.pauseGame()); await sleep(400); s0 = await st(); await tap('Backspace'); await sleep(800); s = await st(); ok(s0.top !== 'pause' || s.mode === 'play' && s.top !== 'pause', `${label}: Backspace in the pause menu resumes`, JSON.stringify(s)); await tap('Backspace'); await sleep(800); s = await st();
   row.pause = s.mode;
-  ok(s0.top === 'pause' ? s.mode === 'edit' && s.exit === s0.exit + 1 : true, `${label}: Tab from the pause menu goes back to the editor`, JSON.stringify({ before: s0, after: s }));
+  ok(s0.top === 'pause' ? s.mode === 'edit' && s.exit === s0.exit + 1 : true, `${label}: Backspace after the pause menu goes back to the editor`, JSON.stringify({ before: s0, after: s }));
   // restarts inside play are respawns (blink + i-frames): pause Restart, hold R
   await tap(); await waitMode('play'); await sleep(600); await walkAway();
   await ev(() => window.app.restartPlay()); await sleep(80); s = await st();
@@ -79,15 +80,15 @@ async function cycle(label) {
   const r2 = s.mode === 'play' && s.iframes > 0 && d3(s.pos, s.start) < 2.5;
   row.restart = (r1 ? 'ok' : 'NO') + '/' + (r2 ? 'ok' : 'NO');
   ok(r1, `${label}: pause Restart respawns with i-frames`, JSON.stringify(s)); ok(r2, `${label}: holding R respawns with i-frames`, JSON.stringify(s));
-  // another panel open in play: Tab does nothing under it
+  // another panel open in play: Backspace does nothing under it
   const opened = await ev(() => { try { const m = window.__tbUi?.openModal?.('p2-panel', { pointer: true }); window.__p2.m = m; return !!m; } catch (e) { return false; } });
   if (opened) {
-    s0 = await st(); await tap(); await sleep(600); s = await st(); await ev(() => { window.__p2.m?.close?.(); }); await sleep(200);
+    s0 = await st(); await tap('Backspace'); await sleep(600); s = await st(); await ev(() => { window.__p2.m?.close?.(); }); await sleep(200);
     row.panel = s.mode;
-    ok(s.mode === 'play' && s.exit === s0.exit, `${label}: Tab under an open panel does nothing`, JSON.stringify(s));
+    ok(s.mode === 'play' && s.exit === s0.exit, `${label}: Backspace under an open panel does nothing`, JSON.stringify(s));
   }
   // back to the editor for the next case
-  await tap(); await waitMode('edit');
+  await tap('Backspace'); await waitMode('edit');
   rows.push(row);
 }
 
@@ -106,23 +107,23 @@ for (const [label, load] of cases) {
   try { await cycle(label); } catch (e) { ok(false, `${label}: harness error`, e.message); }
 }
 
-// built game: Tab does nothing (no hint for it there; the pause menu leaves)
+// built game: Backspace does nothing (no hint for it there; the pause menu leaves)
 {
   await ev(() => { const Q = window.__p2; if (window.app.mode === 'play') window.app.exitPlay(); Q.idle(); window.app.playGame({ format: 'toybox-game', title: 'P2 Game', levels: { l1: { name: 'First', level: Q.base() }, l2: { name: 'Second', level: Q.base() } }, worlds: [{ id: 'w1', name: 'World', levels: ['l1', 'l2'] }], saveSlots: 1 }, { skipTitle: true, from: 'l1' }); });
   const t0 = Date.now(); let s; while (Date.now() - t0 < 10000) { s = await st(); if (s.phase === 'play' && s.world) break; await sleep(150); }
   await sleep(800); const s0 = await st(); const hint = await ev(() => { const h = document.querySelector('.hud-tabhint'); return h && !h.classList.contains('tb-hidden') && h.offsetParent ? h.textContent : ''; });
-  await tap(); await sleep(1200); s = await st();
-  ok(s0.phase === 'play' && s.phase === 'play' && s.mode === 'play' && s.worlds === s0.worlds && !s.front, 'built game: Tab does nothing in a level', JSON.stringify({ before: s0, after: s }));
-  ok(!hint, 'built game: no Tab hint on the HUD', hint);
+  await tap('Backspace'); await sleep(1200); s = await st();
+  ok(s0.phase === 'play' && s.phase === 'play' && s.mode === 'play' && s.worlds === s0.worlds && !s.front, 'built game: Backspace does nothing in a level', JSON.stringify({ before: s0, after: s }));
+  ok(!hint, 'built game: no back-to-editor hint on the HUD', hint);
   rows.push({ case: 'game', tap: s.phase, again: '', hold: '', holdEd: '', pause: '', panel: '', restart: '' });
   await ev(() => { try { window.app.runner?.dispose(); } catch (e) {} window.app.runner = null; window.app.exitPlay(); });
 }
-// HUD: the Tab hint is on screen in an editor play-test
+// HUD: the back-to-editor hint is on screen in an editor play-test
 {
   await ev(() => window.__p2.load(window.__p2.base())); await sleep(600); await tap(); await waitMode('play'); await sleep(500);
   const hint = await ev(() => { const h = document.querySelector('.hud-tabhint'); return h && !h.classList.contains('tb-hidden') ? h.textContent : ''; });
-  ok(/editor/i.test(hint), 'play-test: the HUD shows the Tab hint', hint); await shot('hud-hint');
-  await tap(); await waitMode('edit');
+  ok(/editor/i.test(hint), 'play-test: the HUD shows the back-to-editor hint', hint); await shot('hud-hint');
+  await tap('Backspace'); await waitMode('edit');
 }
 const errs = A.errors.filter((e) => !/favicon|404/.test(e));
 await A.close();

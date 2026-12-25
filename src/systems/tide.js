@@ -12,6 +12,7 @@
 //   Air: bubble streams refill it (ctx.water zones), and so does being within 1 m of a floating blob's boundary.
 // Air meter (any water): head under water > 2 s drains air over 10 s, then 1 heart every 1.5 s. On when the tide is active or
 //   settings.air === true; off with settings.air === false. meterUI(ctx, id, colour, label) is the tiny shared HUD meter.
+import { small } from '../ui/handheld/small.js';
 import * as THREE from 'three';
 import { waterVolume } from '../collision/shapes.js';
 import { waterMaterial, seaSurface } from '../water/render.js';
@@ -141,6 +142,7 @@ export function createTide(ctx, deps = {}) {
 
   const c = S.tide;
   if (c && typeof c === 'object' && (c.low != null || c.high != null || c.period != null)) T.configure({ ...c, low: c.low ?? -2, high: c.high ?? 2 });
+  ctx.rewind?.add({ name: 'tide', get: () => [airV, subT, hurtT], set: (v) => { [airV, subT, hurtT] = v; } }); // checkpoint rewind (play/rewind.js)
   return T;
 }
 
@@ -157,17 +159,10 @@ let host = null; const meters = new Map();
 export function meterUI(ctx, id, colour, label) {
   if (typeof document === 'undefined') return null;
   if (meters.has(id)) return meters.get(id);
-  if (!host || !host.isConnected) {
-    host = document.createElement('div');
-    host.style.cssText = 'position:fixed;left:50%;bottom:118px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;z-index:30;font:800 11px/1 system-ui,sans-serif;letter-spacing:.08em';
-    document.body.appendChild(host);
-  }
-  const row = document.createElement('div');
-  row.style.cssText = 'display:none;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:rgba(18,24,40,.55);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);transition:opacity .3s';
-  const lb = document.createElement('span'); lb.textContent = label;
-  const bar = document.createElement('div'); bar.style.cssText = 'width:150px;height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden';
-  const fill = document.createElement('div'); fill.style.cssText = `height:100%;width:100%;border-radius:6px;background:${colour};transition:width .12s linear`;
-  bar.appendChild(fill); row.append(lb, bar); host.appendChild(row);
+  if (!host || !host.root.isConnected) host = small('meters', `.sm-meters>div{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--hz-tide,56u);display:flex;flex-direction:column;gap:4u;align-items:center} .sm-meters .r{display:none;align-items:center;gap:7u;color:#fff;font-size:15u;--hh-text:bare} .sm-meters .t{width:90u;height:11u;--hh:sunk #ecd8ae 5} .sm-meters .t b{display:block;height:100%;width:100%;--hh:plain bg 5}`, '<div></div>');
+  if (!host) return null; const rows = host.$('div');
+  const row = document.createElement('div'); row.className = 'r'; row.innerHTML = '<span></span><div class="t"><b></b></div>'; rows.append(row);
+  const cap = String(label); row.querySelector('span').textContent = cap[0].toUpperCase() + cap.slice(1).toLowerCase(); const fill = row.querySelector('b'); fill.style.background = colour;
   let lastW = -1, lastShow = null;
   const m = {
     set(v, show) {
@@ -175,7 +170,7 @@ export function meterUI(ctx, id, colour, label) {
       if (!show) return;
       const w = Math.round(Math.max(0, Math.min(1, v)) * 100); if (w !== lastW) { lastW = w; fill.style.width = w + '%'; fill.style.background = w < 25 ? '#ff5a5a' : colour; }
     },
-    dispose() { row.remove(); meters.delete(id); if (host && !host.children.length) { host.remove(); host = null; } },
+    dispose() { row.remove(); meters.delete(id); if (host && !rows.children.length) { host.stop(); host = null; } },
   };
   meters.set(id, m); return m;
 }

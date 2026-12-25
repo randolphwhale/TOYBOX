@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { sensorCyl } from '../collision/shapes.js';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { spinProxy, bindInstance } from '../gfx/instancing.js';
+import { pickedColour } from '../gfx/paletteShades.js';
+import { bootsMesh, capeMesh, blowCapes, BOOTS_PALETTE, CAPE_PALETTE } from '../gfx/powerModels.js';
 
 const EM = (c) => ({ emissive: new THREE.Color(c).multiplyScalar(0.25).getHex() });
 
@@ -73,16 +75,17 @@ function pickupProxy(part, ctx, power, color) {
   const v = spinProxy(ctx, 'pu:' + power, () => designsMesh(power, ctx.kit, color)); if (!v) return null;
   const halo = new THREE.Group(); halo.name = 'halo'; halo.position.y = 0.06; v.object3D.add(halo);
   const disc = new THREE.Group(); disc.position.y = 0.04; v.object3D.add(disc);
-  const hs = [bindInstance(ctx.root, 'pu:halo:' + color, () => ctx.kit.sparkleRing(0.42, color), halo, { castShadow: false }),
-    bindInstance(ctx.root, 'pu:disc:' + color, () => glowDisc(ctx.kit, color), disc, { castShadow: false })];
-  const d = v.dispose;
+  const hs = [bindInstance(ctx.root, 'pu:halo:' + color, () => ctx.kit.sparkleRing(0.42, color), halo, { castShadow: false, ownsTemplate: true }),
+    bindInstance(ctx.root, 'pu:disc:' + color, () => glowDisc(ctx.kit, color), disc, { castShadow: false, ownsTemplate: true })];
+  const d = v.dispose; v.handles = hs;
   v.dispose = () => { d(); for (const h of hs) h?.dispose(); };
   return v;
 }
 const glowDisc = (kit, color) => new THREE.Mesh(new THREE.CircleGeometry(0.42, 24).rotateX(-Math.PI / 2), kit.glow(color, { opacity: 0.35 }));
 const designsMesh = (power, kit, color) => { const item = designs[power](kit); const spin = kit.group(item); spin.name = 'spin'; spin.position.y = 0.2; return kit.group(spin); };
 class PickupEntity extends Collectible {
-  constructor(part, ctx, power, color) { const v = pickupProxy(part, ctx, power, color); super(part, ctx, { spinRate: 1.8, bobAmp: 0.13, radius: 0.55, centerY: 0.6, ...(v ? { object3D: v.object3D } : {}) }); this._iv = v; this.power = power; this.color = color; this.rainbow = this.object3D.getObjectByName('rainbow'); if (this.rainbow) this.rainbow.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); }); this.sp = 0; }
+  get worn() { return false; } // how it looks on Lad: false = as in Build 42
+  constructor(part, ctx, power, color, own = null) { const v = own ? null : pickupProxy(part, ctx, power, color); super(part, ctx, { spinRate: 1.8, bobAmp: 0.13, ...own, radius: 0.55, centerY: 0.6, ...(v ? { object3D: v.object3D } : {}) }); this._iv = v; this.power = power; this.color = color; this.rainbow = this.object3D.getObjectByName('rainbow'); if (this.rainbow) this.rainbow.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); }); this.sp = 0; }
   update(dt, ctx) {
     super.update(dt, ctx);
     if (this.rainbow) this.rainbow.traverse((o) => { if (o.isMesh) { o.material.color.setHSL((this.t * 0.6) % 1, 0.9, 0.6); o.material.emissive.setHSL((this.t * 0.6) % 1, 0.9, 0.25); } });
@@ -90,7 +93,7 @@ class PickupEntity extends Collectible {
     this.sp += dt; if (!this.collected && this.sp > 0.6) { this.sp = 0; burst(ctx, 'sparkle', toWorld(this, 0, 0.6, 0), { count: 1, color: this.color, speed: 0.4 }); }
   }
   onCollect(ctx) {
-    try { ctx.player?.givePowerup?.(this.power); } catch (e) { console.error(e); }
+    try { ctx.player?.givePowerup?.(this.power, { worn: this.worn }); } catch (e) { console.error(e); }
     const p = toWorld(this, 0, 0.6, 0);
     sound(ctx, 'powerup', { pos: p }); burst(ctx, 'sparkle', p, { count: 16, color: this.color }); burst(ctx, 'ring', p, { color: this.color, size: 1.2 });
   }
@@ -106,7 +109,18 @@ const LIST = [
   ['cape', 'Glide Cape', 'Hold jump while falling to glide', 0x9b6bff],
 ];
 
-export default LIST.map(([power, label, description, color]) => ({
+// The remade ones have no halo or disc. Lad wears what he picked up, in its own colours (play/player/ladpowers.js)
+class RemadeEntity extends PickupEntity {
+  constructor(part, ctx, r) { super(part, ctx, r.power, pickedColour(part.props?.$look?.palette?.[r.palette[0].key]) || r.color, { bobAmp: r.bob, spinRate: r.spin }); this.blows = r.power === 'cape'; }
+  get worn() { return { palette: this.part.props?.$look?.palette || null }; }
+  update(dt, ctx) { super.update(dt, ctx); if (this.blows && !this.collected) blowCapes(ctx.time ?? this.t); }
+}
+const REMADE = [
+  { id: 'pu_zoom_boots', power: 'boots', label: 'Zoom Boots', description: 'Run 1.5x faster for 15 seconds', color: 0xff4d4d, mesh: bootsMesh, palette: BOOTS_PALETTE, bob: 0.05, spin: 1.8, tags: ['run', 'fast', 'speed', 'shoes'] },
+  { id: 'pu_gilded_cape', power: 'cape', label: 'Gilded Cape', description: 'Hold jump while falling to glide', color: 0x9b6bff, mesh: capeMesh, palette: CAPE_PALETTE, bob: 0.04, spin: 1.57, tags: ['glide', 'fly', 'cloak'] },
+];
+
+export default [...LIST.map(([power, label, description, color]) => ({
   id: 'pu_' + power, category: 'powerups', label, description, size: [1, 1.2, 1], scaleMode:'uniform',scaleLimits:[.25,12],props:pickupFields(),
   buildMesh: (part, kit) => {
     const g = designsMesh(power, kit, color);
@@ -117,4 +131,9 @@ export default LIST.map(([power, label, description, color]) => ({
   },
   colliders: () => [sensorCyl(0.55, 1.2)],
   create: (part, ctx) => new PickupEntity(part, ctx, power, color),
-}));
+})), ...REMADE.map((r) => ({
+  id: r.id, category: 'powerups', label: r.label, description: r.description, tags: r.tags, size: [1, 1.2, 1], scaleMode: 'uniform', scaleLimits: [0.25, 12], props: pickupFields(), palette: r.palette,
+  buildMesh: (part) => r.mesh(part),
+  colliders: () => [sensorCyl(0.55, 1.2)],
+  create: (part, ctx) => new RemadeEntity(part, ctx, r),
+}))];

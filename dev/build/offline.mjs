@@ -27,6 +27,7 @@ const loader = `<script>
 </script>
 <script type="module">import 'toybox/app.js';</script>`;
 const html=read('index.html').replace(/<script type="module"[^>]+><\/script>/,'')
+  .replace(/<link rel="modulepreload"[^>]*>\s*/g,'')
   .replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+read('assets/index.css')+'</style>')
   .replace('</body>',()=>loader+'\n</body>');
 fs.writeFileSync(dest,html);

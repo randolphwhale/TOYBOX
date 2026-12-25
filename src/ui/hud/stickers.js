@@ -8,8 +8,14 @@
 //       Left/Right/A/D/W/S/Q/R/PageUp/PageDown turn (shared MenuNav timing), Home index, Esc/E/Enter close.
 //   closeStickerBook(), isStickerBookOpen()
 //   showStickerToast(feat) — queued "New sticker!" slap-on card.
+import { blocksInput, onChange } from '../../input/uiStack.js';
+import { mirror, units } from '../handheld/mirror.js';
+import { Sign } from '../handheld/sign.js';
+import { sticker, stickerSize } from '../handheld/notices.js';
+import { pic } from '../handheld/icons.js';
 import { FEATS, PAGES, FR_ICON, getFeat, store } from '../../systems/stickers.js';
 import { collection } from '../../core/Collection.js';
+import { sfx } from '../../audio/Sfx.js';
 import { panelNav, manualKeys, domLoop, hintHTML, MENU_ACTIONS, menuCodes, registerPanelOpener } from './menunav.js';
 
 const INK = '#2a2238';
@@ -127,106 +133,40 @@ export function stickerSVG(feat, opts = {}) {
 
 // ------------------------------------------------------------------ CSS
 const CSS = `
-.stkb{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(30,20,50,.55),rgba(10,8,20,.82));font-family:var(--font,system-ui,sans-serif);opacity:0;transition:opacity .25s;pointer-events:auto;user-select:none}
-.stkb.on{opacity:1}
-.stkb .book{position:relative;width:min(1040px,94vw);height:min(660px,86vh);perspective:2400px;transform:scale(.82) rotateX(8deg);transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
-.stkb.on .book{transform:scale(1) rotateX(0)}
-.stkb .cover{position:absolute;inset:-14px -16px -18px -16px;border-radius:22px;background:linear-gradient(135deg,#7a3fd8,#4b2a9a);box-shadow:0 30px 60px rgba(0,0,0,.5),inset 0 0 0 4px rgba(255,255,255,.12),inset 0 -8px 0 rgba(0,0,0,.25)}
-.stkb .cover::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:30px;transform:translateX(-50%);background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(255,255,255,.08),rgba(0,0,0,.25))}
-.stkb .pg{position:absolute;top:0;bottom:0;width:50%;box-sizing:border-box;padding:28px 30px 44px;overflow:hidden;background:#fffaf0;background-image:radial-gradient(rgba(150,120,80,.08) 1px,transparent 1.2px);background-size:14px 14px}
-.stkb .pg.l{left:0;border-radius:14px 4px 4px 14px;box-shadow:inset -26px 0 30px -18px rgba(90,60,30,.35)}
-.stkb .pg.r{right:0;border-radius:4px 14px 14px 4px;box-shadow:inset 26px 0 30px -18px rgba(90,60,30,.35)}
-.stkb .edge{position:absolute;top:6px;bottom:6px;width:8px;background:repeating-linear-gradient(90deg,#efe6d2 0 1px,#fffaf0 1px 3px)}
-.stkb .edge.l{left:-7px;border-radius:6px 0 0 6px}.stkb .edge.r{right:-7px;border-radius:0 6px 6px 0}
-.stkb .leaf{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;z-index:5;transition:transform .62s cubic-bezier(.45,.05,.3,1)}
-.stkb .leaf.fwd{left:50%;transform-origin:left center}.stkb .leaf.back{left:0;transform-origin:right center}
-.stkb .leaf .pg{width:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.stkb .leaf .pg.bk{transform:rotateY(180deg)}
-.stkb .leaf.fwd .pg.fr{left:0}.stkb .leaf.fwd .pg.bk{left:0}
-.stkb .leaf.back .pg.fr{right:0;left:auto}.stkb .leaf.back .pg.bk{right:0;left:auto}
-.stkb .leaf .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.0),rgba(0,0,0,.18));opacity:0;transition:opacity .62s}
-.stkb .leaf.turning .shade{opacity:1}
-.stkb .hd{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-.stkb .hd .em{flex:none;width:62px;height:62px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.12))}
-.stkb .hd b{display:block;font-weight:900;font-size:clamp(18px,2.1vw,26px);color:#2a2238;line-height:1.05}
-.stkb .hd i{display:block;font-style:normal;font-weight:700;font-size:12.5px;color:#7a6d5a;margin-top:3px;line-height:1.25}
-.stkb .bar{height:12px;border-radius:9px;background:#eadfc8;overflow:hidden;box-shadow:inset 0 2px 0 rgba(0,0,0,.08);margin:2px 0 12px}
-.stkb .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--c,#ff7a59),var(--a,#ffd23f));transition:width .5s}
-.stkb .cnt{font-weight:900;font-size:12px;color:#7a6d5a;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between}
-.stkb .grid{display:grid;gap:8px 10px;grid-template-columns:repeat(var(--cols,4),1fr)}
-.stkb .cell{position:relative;text-align:center;padding:4px 2px 2px;border-radius:12px}
-.stkb .cell .art{display:block;margin:0 auto;width:var(--sz,78px);height:var(--sz,78px);transform:rotate(var(--rot,0deg));transition:transform .2s}
-.stkb .cell .art svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 1px rgba(0,0,0,.12))}
-.stkb .cell:not(.lk):hover .art{transform:rotate(0deg) scale(1.08)}
-.stkb .cell .shine{transform:translateX(-60%);transition:transform .8s}
-.stkb .cell:hover .shine,.stkb .cell.new .shine{transform:translateX(60%)}
-.stkb .cell.new .art{animation:stkwig 1.2s ease-in-out 2}
-.stkb .cell.new::after{content:'NEW';position:absolute;top:2px;right:6px;background:#ff4d6d;color:#fff;font-weight:900;font-size:10px;padding:2px 6px;border-radius:9px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
-.stkb .cell b{display:block;font-weight:900;font-size:12.5px;color:#2a2238;margin-top:3px;line-height:1.1}
-.stkb .grid.gbig{gap:22px 14px;margin-top:14px}
-.stkb .cell em{display:block;font-style:normal;font-weight:600;font-size:10.5px;color:#8a7c66;line-height:1.2;margin-top:2px;min-height:2.4em}
-.stkb .cell.lk b{color:#a39782}
-.stkb .lk .ic *{fill:#ddd3bf!important;stroke:#d2c7b0!important}
-.stkb .cell .pr{height:5px;width:60%;margin:3px auto 0;border-radius:4px;background:#eadfc8;overflow:hidden}.stkb .cell .pr i{display:block;height:100%;background:#c9b48a}
-.stkb .idx{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
-.stkb .row{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:10px;cursor:pointer}
-.stkb .row:hover{background:rgba(0,0,0,.05)}
-.stkb .row .mi{flex:none;width:34px;height:34px}.stkb .row .mi svg{width:100%;height:100%}
-.stkb .row b{flex:1;font-weight:800;font-size:12.5px;color:#2a2238;line-height:1.1}
-.stkb .row span{font-weight:900;font-size:11.5px;color:#7a6d5a}
-.stkb .row .done{color:#2ea84a}
-.stkb .title{font-weight:900;font-size:clamp(28px,3.6vw,46px);color:#2a2238;text-align:center;margin:8px 0 2px;letter-spacing:.01em;text-shadow:0 3px 0 #f3d36b}
-.stkb .tsub{text-align:center;font-weight:800;color:#8a7c66;font-size:13px;margin-bottom:14px}
-.stkb .endp{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;opacity:.75}
-.stkb .endp b{font-weight:900;font-size:20px;color:#2a2238}.stkb .endp i{font-style:normal;font-weight:700;font-size:13px;color:#8a7c66;max-width:70%}
-.stkb .pno{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-weight:900;font-size:11px;color:#b5a78c;letter-spacing:.1em}
-.stkb .nav{position:absolute;bottom:-4px;width:52px;height:52px;border-radius:50%;border:0;background:#ffd23f;color:#2a2238;font-size:24px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #c99a00;z-index:9;display:flex;align-items:center;justify-content:center}
-.stkb .nav:hover{transform:translateY(-2px)}.stkb .nav:disabled{opacity:.35;cursor:default;transform:none}
-.stkb .nav.p{left:-26px}.stkb .nav.n{right:-26px}
-.stkb .x{position:absolute;top:-30px;right:-30px;width:44px;height:44px;border-radius:50%;border:0;background:#ff4d6d;color:#fff;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #b8283f;z-index:9}
-.stkb .tabs{position:absolute;right:-44px;top:20px;bottom:20px;display:flex;flex-direction:column;gap:3px;z-index:1}
-.stkb .tab{flex:1 1 0;min-height:0;max-height:34px;width:40px;border:0;border-radius:0 10px 10px 0;cursor:pointer;padding:0 0 0 12px;display:flex;align-items:center;box-shadow:inset 3px 0 0 rgba(0,0,0,.15);transition:width .15s}
-.stkb .tab:hover,.stkb .tab.on{width:50px}
-.stkb .tab svg{width:min(22px,2.6vh);height:min(22px,2.6vh)}
-.stkb .hint{position:absolute;bottom:-46px;left:0;right:0;text-align:center;color:#fffc;font-weight:800;font-size:13px;text-shadow:0 2px 0 #0008}
-@media (max-height:800px){.stkb .idx{gap:2px 12px}.stkb .row{padding:2px 6px}.stkb .row .mi{width:28px;height:28px}.stkb .title{font-size:clamp(26px,3.2vw,40px);margin-top:2px}.stkb .tsub{margin-bottom:8px}.stkb .pg{padding:22px 26px 40px}}
-.stkb .hint kbd{background:#fff2;border-radius:5px;padding:1px 6px;font-family:inherit}
-@keyframes stkwig{0%,100%{transform:rotate(var(--rot,0deg))}25%{transform:rotate(calc(var(--rot,0deg) - 8deg)) scale(1.1)}75%{transform:rotate(calc(var(--rot,0deg) + 8deg)) scale(1.1)}}
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.stkb{position:fixed;inset:0;z-index:95;display:grid;place-items:center;pointer-events:auto;opacity:0;transition:opacity .22s;--hh:veil #2a2140 .5}.stkb.on{opacity:1} .stkb *{box-sizing:border-box} .stkb button{border:0;background:none;padding:0;cursor:pointer}
+.stkb .book{position:relative;width:min(560u,calc(100vw - 70u));height:min(306u,calc(100vh - 44u));margin:0 26u 18u 0;perspective:1200px}
+.stkb .cover{position:absolute;inset:-6u -7u -8u;--hh:patch #d1335b hearts 11} .stkb .edge{display:none}
+.stkb .pg{position:absolute;top:0;bottom:0;width:50%;padding:12u 14u 18u;overflow:hidden} .stkb .pg.l{left:0;--hh:page l} .stkb .pg.r{right:0;--hh:page r}
+.stkb .leaf{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;transition:transform .6s ease-in-out;z-index:5} .stkb .leaf.fwd{right:0;transform-origin:0 50%} .stkb .leaf.back{left:0;transform-origin:100% 50%} .stkb .leaf .pg{width:100%;left:0;right:0} .stkb .leaf .pg *{visibility:hidden} .stkb .leaf .shade{display:none}
+.stkb .hd{display:flex;align-items:center;gap:8u} .stkb .hd .em{width:36u;height:36u;flex:none} .stkb .hd .em svg{width:100%;height:100%} .stkb .hd b{display:block;font-weight:800;font-size:19u} .stkb .hd i{display:block;font-style:normal;margin-top:2u;font-size:14u;color:#8f6d5b}
+.stkb .cb{display:flex;align-items:center;gap:7u;margin:6u 0 5u} .stkb .cb .bar{flex:1;margin:0} .stkb .cnt{display:flex;gap:9u;font-size:13.5u;color:#8f6d5b;white-space:nowrap} .stkb .bar{height:8u;margin-bottom:7u;--hh:sunk #ecd8ae 4} .stkb .bar i{display:block;height:100%;min-width:8u;--hh:plain var(--c) 4}
+.stkb .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3u 8u} .stkb .cell{position:relative;display:grid;grid-template-columns:30u minmax(0,1fr);column-gap:5u;align-items:center;min-height:30u}
+.stkb .cell .art{grid-row:1/4;width:30u;height:30u} .stkb .cell .art svg{width:100%;height:100%;display:block} .stkb .cell.lk .art{--hh:hollow} .stkb .cell b{font-weight:400;font-size:14u;line-height:1;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .stkb .cell em{font-style:normal;font-size:12u;line-height:1.1;color:#8f6d5b;align-self:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .stkb .cell.lk b{color:#8f6d5b}
+.stkb .cell.new b{color:#d1335b} .stkb .cell .pr{height:5u;--hh:sunk #ecd8ae 2} .stkb .cell .pr i{display:block;height:100%;--hh:plain goldMid 2}
+.stkb .grid.gbig{grid-template-columns:1fr;gap:1u} .stkb .gbig .cell{grid-template-columns:36u minmax(0,1fr);min-height:0;height:35u} .stkb .gbig .cell .art{width:34u;height:34u} .stkb .gbig .cell b{font-size:15.5u} .stkb .gbig .cell em{font-size:12u} .stkb .gbig .cell .art{grid-row:1/3} .stkb .gbig .cell:has(.pr){grid-template-columns:36u auto minmax(0,1fr)} .stkb .gbig .cell:has(.pr) b{grid-column:2/4} .stkb .gbig .cell .pr{align-self:center;margin:0 6u 0 3u;min-width:40u}
+.stkb .idx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:1u 3u;margin:0 -12u 0 -11u} .stkb .row{display:flex;align-items:center;gap:2u;height:18u;cursor:pointer} .stkb .row .mi{flex:none;width:14u;height:14u} .stkb .row .mi svg{width:100%;height:100%} .stkb .row b{flex:1;font-weight:400;font-size:11.4u;white-space:nowrap;overflow:hidden} .stkb .row span:not(.mi){display:none} .stkb .row:hover b{color:#d1335b} .stkb .row .done{color:#2c7a2a}
+.stkb.tight .book{width:calc(100vw - 48u);height:calc(100vh - 40u);margin-right:22u} .stkb.tight .pg{padding:10u 11u 12u} .stkb.tight .row .mi{display:none} .stkb.tight .row{height:15u} .stkb.tight .row b{font-size:10.5u} .stkb.tight .idx{margin:0 -9u 0 -8u} .stkb.tight .tsub{font-size:12.5u} .stkb.tight .hd i{display:none} .stkb.tight .hd .em{width:28u;height:28u} .stkb.tight .gbig .cell{grid-template-columns:27u minmax(0,1fr);min-height:0;height:30u} .stkb.tight .gbig .cell .art{width:27u;height:27u} .stkb.tight .gbig .cell b{font-size:13.5u} .stkb.tight .gbig .cell em{font-size:11u} .stkb.tight .cell .pr{display:none}
+.stkb .title{font-weight:800;font-size:24u;text-align:center;margin:0 0 3u} .stkb .tsub{text-align:center;font-size:14u;color:#8f6d5b;margin-bottom:5u}
+.stkb .endp{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8u} .stkb .endp svg{width:80u;height:80u} .stkb .endp b{font-weight:800;font-size:19u} .stkb .endp i{font-style:normal;font-size:15u;line-height:1.1;color:#8f6d5b;max-width:80%} .stkb .pno{display:none}
+.stkb .nav{position:absolute;bottom:-4u;width:28u;height:28u;font-size:24u;line-height:20u;text-align:center;--hh:badge gold;z-index:9} .stkb .nav:disabled{opacity:.4} .stkb .nav.p{left:-18u} .stkb .nav.n{right:-18u} .stkb .x{position:absolute;top:-14u;right:-16u;width:26u;height:26u;font-size:15u;color:#fff;--hh:badge red;z-index:9}
+.stkb .tabs{position:absolute;right:-27u;top:16u;bottom:28u;display:flex;flex-direction:column;gap:1u} .stkb .tab{flex:1 1 0;min-height:0;max-height:24u;width:21u;background:none !important;display:grid;place-items:center end;--hh:none} .stkb .tab:not(:first-child):not(.on){display:none} .stkb .tab svg{width:18u;height:18u} .stkb .tab.on svg{width:18u;height:18u}
+.stkb .hint{position:absolute;bottom:-31u;left:0;right:-26u;color:#fff} .stkb .hint .tb-hintbar>span{--hh-text:bare}
 .stkt{position:fixed;right:18px;top:96px;z-index:70;display:flex;flex-direction:column;gap:10px;pointer-events:none;font-family:var(--font,system-ui,sans-serif)}
-.stkt .t{display:flex;align-items:center;gap:10px;background:#fffaf0;border-radius:16px;padding:8px 16px 8px 8px;box-shadow:0 6px 0 rgba(0,0,0,.18),0 10px 30px rgba(0,0,0,.25);box-sizing:border-box;max-width:min(360px,calc(100vw - 36px));overflow-wrap:anywhere;animation:stkenter .38s cubic-bezier(.2,1.5,.4,1);transition:opacity .4s;border:3px solid #fff}
-@keyframes stkenter{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1;transform:none}}
-.stkt .t.off{opacity:0}
-@media(prefers-reduced-motion:reduce){.stkt .t,.stkt .t .art,.stkt .t .shine{animation:none!important}}
-.stkt .t .art{width:66px;height:66px;flex:none;animation:stkslap .7s cubic-bezier(.2,1.6,.4,1) both}
-.stkt .t .art svg{width:100%;height:100%}
-.stkt .t .shine{animation:stkshine 1.4s .5s ease-out both}
-.stkt .t small{display:block;font-weight:900;font-size:11px;letter-spacing:.12em;color:#ff4d6d;text-transform:uppercase}
-.stkt .t b{display:block;font-weight:900;font-size:18px;color:#2a2238;line-height:1.1}
-.stkt .t i{display:block;font-style:normal;font-weight:700;font-size:12px;color:#8a7c66}
-@keyframes stkslap{0%{transform:scale(2.6) rotate(-40deg);opacity:0}60%{transform:scale(.9) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(-4deg)}}
-@keyframes stkshine{0%{transform:translateX(-70%)}100%{transform:translateX(70%)}}
 `;
 const doc = () => globalThis.document;
-function ensureCss() { const d = doc(); if (!d?.head || d.getElementById('stk-style')) return; const s = d.createElement('style'); s.id = 'stk-style'; s.textContent = CSS; d.head.appendChild(s); }
+function ensureCss() { const d = doc(); if (!d?.head || d.getElementById('stk-style')) return; const s = d.createElement('style'); s.id = 'stk-style'; s.textContent = units(CSS); d.head.appendChild(s); }
 const host = () => doc().getElementById('ui') || doc().body;
-let audioCtx = null; // tiny local page-flip / pop sounds (the editor has no ctx.audio)
+
 function chirp(kind, ctx) {
   try { if (ctx?.audio?.play) { ctx.audio.play(kind === 'flip' ? 'ui' : 'unlock', { pitch: kind === 'flip' ? 0.7 : 1.2, volume: 0.5 }); return; } } catch (e) {}
-  try {
-    const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
-    audioCtx ||= new AC(); const a = audioCtx, t = a.currentTime;
-    if (kind === 'flip') {
-      const len = 0.18, buf = a.createBuffer(1, Math.floor(a.sampleRate * len), a.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) { const k = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * k) * 0.35; }
-      const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1800; s.buffer = buf; g.gain.value = 0.5; s.connect(f).connect(g).connect(a.destination); s.start(t);
-    } else {
-      for (const [i, fr] of [[0, 660], [1, 990], [2, 1320]]) { const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = fr; g.gain.setValueAtTime(0, t + i * 0.07); g.gain.linearRampToValueAtTime(0.12, t + i * 0.07 + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.25); o.connect(g).connect(a.destination); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.3); }
-    }
-  } catch (e) {}
+  sfx.play(kind === 'flip' ? 'ui' : 'unlock', { pitch: kind === 'flip' ? 0.7 : 1.2, volume: 0.5, bus: 'ui' }); // the editor has no ctx.audio; its own AudioContext here ignored mute and never closed
 }
 
 // ------------------------------------------------------------------ page content
-const BOOK_PAGES = () => [{ id: 'index', kind: 'index', label: 'Contents' }, ...PAGES];
+const PER_PAGE = 6; // more than six on a page and their lines no longer fit in Handheld: a long page goes on over the next ones
+const BOOK_PAGES = () => [{ id: 'index', kind: 'index', label: 'Contents' }, ...PAGES.flatMap((p) => Array.from({ length: Math.max(1, Math.ceil(p.feats.length / PER_PAGE)) }, (_, k) => ({ ...p, whole: p, part: k, feats: p.feats.slice(k * PER_PAGE, (k + 1) * PER_PAGE) })))];
+const pageOf = (i) => BOOK_PAGES().findIndex((p) => p.id === PAGES[i].id);
 const fmtProg = (f, cur, goal) => {
   if (f.stat === 'dist') return `${(cur / 1000).toFixed(1)} / ${goal / 1000} km`;
   if (f.stat === 'playSec') return `${Math.floor(cur / 60)} / ${goal / 60} min`;
@@ -239,12 +179,12 @@ function pageHTML(page, n, total) {
   if (!page) return `<div class="endp">${stickerSVG({ id: 'end', icon: 'star', shape: 'burst', color: 0xffd23f, accent: 0xff7a59 }, { size: 120 })}<b>More worlds coming soon!</b><i>Keep exploring the toy box: every world hides new stickers.</i></div>`;
   if (page.kind === 'index') {
     const got = S.count(), all = S.total();
-    const rows = PAGES.map((p, i) => { const pp = S.pageProgress(p); return `<div class="row" data-go="${i + 1}"><span class="mi">${stickerSVG({ id: p.id, icon: p.icon, shape: 'circle', color: p.color, accent: p.accent }, { size: 34 })}</span><b>${esc(p.label)}</b><span class="${pp.got === pp.total ? 'done' : ''}">${pp.got}/${pp.total}</span></div>`; }).join('');
+    const rows = PAGES.map((p, i) => { const pp = S.pageProgress(p); return `<div class="row" data-go="${pageOf(i)}"><span class="mi">${stickerSVG({ id: p.id, icon: p.icon, shape: 'circle', color: p.color, accent: p.accent }, { size: 34 })}</span><b>${esc(p.label)}</b><span class="${pp.got === pp.total ? 'done' : ''}">${pp.got ? pp.got + '/' + pp.total : ''}</span></div>`; }).join('');
     return `<div class="title">Sticker Book</div><div class="tsub">${got} of ${all} stickers collected</div>
 <div class="bar" style="--c:#ff7a59;--a:#ffd23f"><i style="width:${((got / all) * 100).toFixed(1)}%"></i></div>
 <div class="idx">${rows}</div><div class="pno">CONTENTS</div>`;
   }
-  const pp = S.pageProgress(page), fr = page.kind === 'franchise';
+  const pp = S.pageProgress(page.whole || page), fr = page.kind === 'franchise';
   const feats = page.feats.map(getFeat).filter(Boolean);
   const big = feats.length <= 6, cols = big ? 3 : 4, sz = big ? 'min(124px,15vh)' : 'min(70px,8vh)';
   const cells = feats.map((f) => {
@@ -259,8 +199,7 @@ function pageHTML(page, n, total) {
     try { const t = collection().progress(page.fr); extra = `<span>Tokens ${t.tokens}${t.nextAt != null ? '/' + t.nextAt : ' (max)'}</span>`; } catch (e) {}
   }
   return `<div class="hd"><span class="em">${stickerSVG({ id: page.id + 'em', icon: page.icon, shape: fr ? 'scallop' : 'burst', color: page.color, accent: page.accent }, { size: 62 })}</span><div><b>${esc(page.label)}</b><i>${esc(page.sub || '')}</i></div></div>
-<div class="cnt"><span>${pp.got} / ${pp.total} stickers</span>${extra}</div>
-<div class="bar" style="--c:${page.css};--a:${page.cssAccent}"><i style="width:${((pp.got / Math.max(1, pp.total)) * 100).toFixed(1)}%"></i></div>
+<div class="cb"><div class="bar" style="--c:${page.css};--a:${page.cssAccent}"><i style="width:${((pp.got / Math.max(1, pp.total)) * 100).toFixed(1)}%"></i></div><div class="cnt"><span>${pp.got} / ${pp.total}</span>${extra}</div></div>
 <div class="grid ${big ? 'gbig' : ''}" style="--cols:${cols};--sz:${sz}">${cells}</div><div class="pno">PAGE ${n} OF ${total}</div>`;
 }
 
@@ -284,7 +223,7 @@ export function openStickerBook(opts = {}) {
 <div class="hint">${opts.ctx ? hintHTML([[['left', 'right'], 'turn pages'], ['#1-9', 'jump'], ['confirm', 'close']]) : hintHTML([[['left', 'right'], 'turn pages'], ['back', 'close']])}</div></div>`;
   const book = el.querySelector('.book'), L = el.querySelector('.pg.l'), R = el.querySelector('.pg.r'), tabs = el.querySelector('.tabs');
   const bp = el.querySelector('.nav.p'), bn = el.querySelector('.nav.n');
-  tabs.innerHTML = PAGES.map((p, i) => `<button class="tab" data-go="${i + 1}" title="${esc(p.label)}" style="background:${p.css}">${stickerSVG({ id: 't' + p.id, icon: p.icon, shape: 'circle', color: p.color, accent: p.accent }, { size: 22 })}</button>`).join('');
+  tabs.innerHTML = PAGES.map((p, i) => `<button class="tab" data-go="${pageOf(i)}" title="${esc(p.label)}" style="background:${p.css}">${stickerSVG({ id: 't' + p.id, icon: p.icon, shape: 'circle', color: p.color, accent: p.accent }, { size: 22 })}</button>`).join('');
   const render = () => {
     L.innerHTML = pageHTML(pages[sp * 2], sp * 2, total - 1); R.innerHTML = pageHTML(pages[sp * 2 + 1], sp * 2 + 1, total - 1);
     bp.disabled = sp <= 0; bn.disabled = sp >= spreads - 1;
@@ -359,12 +298,12 @@ export function openStickerBook(opts = {}) {
       try { navLoop?.stop(); mnav?.dispose(); } catch (e) {}
       if (watch) { clearInterval(watch); watch = 0; }
       chirp('flip', ctx); store().clearFresh();
-      setTimeout(() => el.remove(), 260);
+      setTimeout(() => { drawn.stop(); el.remove(); }, 260);
       try { opts.onClose?.(); } catch (e) { console.error(e); }
     },
   };
   BOOK = api;
-  render(); (opts.ctx ? host() : d.body).appendChild(el);
+  const drawn = mirror(el); render(); (opts.ctx ? host() : d.body).appendChild(el);
   requestAnimationFrame(() => el.classList.add('on'));
   chirp('flip', ctx);
   return api;
@@ -380,15 +319,17 @@ export function showStickerToast(feat, ctx = null) {
   queue.push({ feat, ctx }); pump();
 }
 function pump() {
-  if (showing >= 3 || !queue.length) return;
+  if (TOASTS) TOASTS.style.visibility = blocksInput() ? 'hidden' : ''; // not over an open shop, wardrobe or menu: they wait until it closes
+  if (showing >= 3 || !queue.length || blocksInput()) return;
   const { feat, ctx } = queue.shift(); showing++;
-  const d = doc(), page = PAGES.find((p) => p.id === feat.page);
-  const t = d.createElement('div'); t.className = 't';
-  t.innerHTML = `<span class="art">${stickerSVG(feat)}</span><div><small>New sticker!</small><b>${esc(feat.label)}</b><i>${esc(page?.label || '')} &middot; ${store().count()}/${store().total()}</i></div>`;
+  const d = doc();
+  const more = `${store().count()} of ${store().total()}`, sign = new Sign('t', 'div', false), t = sign.el, s = stickerSize(feat.label);
+  sign.draw(s.w, s.h, feat.id, (g) => sticker(g, feat.label, (c, x, y, k) => { const p = pic('sticker-' + feat.id, () => sign.pane.again(), '', stickerSVG(feat)); if (p) { c.imageSmoothingQuality = 'high'; c.drawImage(p, x - k / 2, y - k / 2, k, k); } }), `New sticker! ${feat.label} ${more}`);
   TOASTS.appendChild(t); chirp('pop', ctx);
 
   setTimeout(() => { t.classList.add('off'); setTimeout(() => { t.remove(); showing--; pump(); }, 420); }, 3400);
   setTimeout(pump, 650); // stagger several unlocks
 }
+onChange(() => { if (TOASTS) pump(); });
 export const _all = { FEATS, PAGES, FR_ICON };
 registerPanelOpener('stickerBook', openStickerBook); // V1-12: dev/qa/menu.nav.mjs opens it in the browser

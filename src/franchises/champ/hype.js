@@ -5,6 +5,7 @@
 // Sources wired here: enemyDied events, 'score' events (from any goal), big air (>1.1 s airborne), long throws
 // (champ props report impacts), plus direct calls from champ goals / tricks / ramps.
 // The HUD (a small DOM star bar) is created lazily and hides itself when no champ entity has ticked for 0.6 s.
+import { small } from '../../ui/handheld/small.js';
 import * as THREE from 'three';
 
 const local = new WeakMap();
@@ -12,14 +13,9 @@ let dom = null, lastTick = 0, watchdog = null;
 
 function ensureDom() {
   if (dom || typeof document === 'undefined') return dom;
-  const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:30;pointer-events:none;font:800 14px/1.1 system-ui,sans-serif;color:#fff;text-align:center;display:none;text-shadow:0 2px 0 #0007;';
-  el.innerHTML = '<div style="display:flex;align-items:center;gap:8px;background:#1f6b2ccc;border:3px solid #ffc61a;border-radius:16px;padding:4px 10px 4px 8px;box-shadow:0 3px 0 #0005">'
-    + '<span style="letter-spacing:1px">HYPE</span><span data-s style="font-size:20px;letter-spacing:2px;color:#ffc61a">☆☆☆☆☆</span>'
-    + '<span style="width:90px;height:10px;background:#0006;border-radius:6px;overflow:hidden;display:inline-block"><span data-f style="display:block;height:100%;width:0;background:linear-gradient(90deg,#e0453a,#ffc61a)"></span></span></div>'
-    + '<div data-r style="margin-top:4px;font-size:18px;color:#ffe066;opacity:0;transition:opacity .25s"></div>';
-  document.body.appendChild(el);
-  dom = { el, stars: el.querySelector('[data-s]'), fill: el.querySelector('[data-f]'), reason: el.querySelector('[data-r]'), box: el.firstChild, shown: false, rT: 0, lastStars: -1, lastFill: -1, gold: false };
+  const el = small('hype', `.sm-hype .bx{position:absolute;left:var(--hz-hype-x,50%);top:var(--hz-hype,46u);transform:translateX(-50%);display:flex;align-items:center;gap:3u;padding:5u 9u 9u;--hh:card #fffaf0 paper 9} .sm-hype .bx.gold{--hh:card #ffe08a paper 9} .sm-hype .bx i{width:15u;height:15u;--hh:star} .sm-hype .bx i.on{--hh:star on} .sm-hype .tr{width:56u;height:9u;margin-left:4u;--hh:sunk #ecd8ae 4} .sm-hype .tr b{display:block;height:100%;width:0;--hh:plain red 4} .sm-hype .rs{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:18u;font-weight:800;color:#ffe066;opacity:0;transition:opacity .25s;--hh-text:bare}`,
+    '<div class="bx"><i></i><i></i><i></i><i></i><i></i><span class="tr"><b></b></span></div><div class="rs"></div>'); if (!el) return null;
+  dom = { el: el.root, stars: [...el.root.querySelectorAll('.bx i')], fill: el.$('.tr b'), reason: el.$('.rs'), box: el.$('.bx'), shown: true, rT: 0, lastStars: -1, lastFill: -1, gold: false };
   watchdog = setInterval(() => { if (dom && dom.shown && performance.now() - lastTick > 600) { dom.el.style.display = 'none'; dom.shown = false; } }, 300);
   return dom;
 }
@@ -101,9 +97,9 @@ function createHype(ctx) {
       const d = ensureDom(); if (!d) return;
       if (!d.shown) { d.el.style.display = 'block'; d.shown = true; }
       const st = H.stars;
-      if (st !== d.lastStars) { d.lastStars = st; d.stars.textContent = '★★★★★'.slice(0, st) + '☆☆☆☆☆'.slice(0, 5 - st); }
+      if (st !== d.lastStars) { d.lastStars = st; d.stars.forEach((s, k) => s.classList.toggle('on', k < st)); }
       const f = Math.round(H.value); if (f !== d.lastFill) { d.lastFill = f; d.fill.style.width = f + '%'; }
-      const gold = H.golden > 0; if (gold !== d.gold) { d.gold = gold; d.box.style.background = gold ? '#b8860bdd' : '#1f6b2ccc'; d.box.style.borderColor = gold ? '#fff6a0' : '#ffc61a'; }
+      const gold = H.golden > 0; if (gold !== d.gold) { d.gold = gold; d.box.classList.toggle('gold', gold); }
       if (d.rT > 0) { d.rT -= dt; if (d.rT <= 0) d.reason.style.opacity = '0'; }
     },
   };
@@ -111,6 +107,7 @@ function createHype(ctx) {
     ctx.events?.on?.('enemyDied', (ev) => { H.add(ev?.style === 'launch' ? 10 : 6, ev?.style === 'launch' ? 'Sent Flying' : ev?.style === 'squash' ? 'Pancaked' : 'Takedown'); });
     ctx.events?.on?.('score', () => { if (ctx.time > H.suppressScore) H.add(12, 'Score'); });
   } catch (e) {}
+  ctx.rewind?.add({ name: 'hype', roots: [H] });
   return H;
 }
 

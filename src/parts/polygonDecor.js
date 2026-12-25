@@ -212,7 +212,7 @@ function dimensions(p){
  return measured.get(raw);
 }
 export const polygonDecor={
- id:'polygon_decor',category:'decor',label:'Custom Decor',tags:['polygon','draw','workshop','sculpt','custom','decoration'],
+ id:'polygon_decor',manyColours:'The maker drew it and chose each colour, so each one stays separate.',category:'decor',inside:{when:['hit']},label:'Custom Decor',tags:['polygon','draw','workshop','sculpt','custom','decoration'],
  description:'Place and select to open the Polygon Studio. Draw layered shapes or reuse saved designs.',size:[3,4,1],scaleMode:'xyz',props:{},
  repeatMesh:true,
  sizeFor:p=>dimensions(p).size,

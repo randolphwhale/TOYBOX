@@ -6,8 +6,10 @@
 //   Loot     level tables (rolls, pity, entries give / weight / count) next to the 39 built-in ones; "Roll 100" previews any table.
 //   Settings level cap, enemy level band ('auto' follows the hero or a number, spread), starting level / points, XP and loot
 //            rates, damage numbers, level badges, rarity beams, map + fog, minimap.
-// renderEnemySection(el, pctx) is the "RPG" prop section for enemies ($lvl, $rank, $loot); enemySummary(pctx) its header text.
+// An enemy's own level, rank and loot are in its "Level & species" and "Inside" sections (src/editor/species.js, insideSection.js).
 import { STEP_TYPES, STEP, stepSentence, stepDefaults, normalizeQuest, lintQuest, QUEST_TEMPLATES } from '../../kits/rpg/data/quests.js';
+import { giveLabel } from './gives.js';
+import { giveOf, tablesOf } from '../../parts/lootRules.js';
 import { BUILTIN_LOOT, BUILTIN_LOOT_NAMES, listTables, previewTable } from '../../kits/rpg/data/loot.js';
 import { CONSUMABLES, KEY_ITEMS, itemInfo, franchiseBagItems } from '../../kits/rpg/data/items.js';
 import { LEVEL_CAP } from '../../kits/rpg/data/stats.js';
@@ -131,9 +133,9 @@ export function buildEditor(el, ed) {
     const r0 = q.rewards || {}; const card = h('div', { class: 'rpe-card' }, h('div', { class: 'say' }, 'Rewards'));
     const setR = (k, v) => edit((r) => { (r.quests[S.q].rewards ||= {})[k] = v; }, 'Edit rewards');
     const num = (k, label, w = 60) => h('label', {}, label + ' ', h('input', { type: 'number', min: 0, value: r0[k] || 0, style: `width:${w}px`, onchange: (e) => setR(k, Math.max(0, +e.target.value || 0)) }));
-    const tables = listTables(getRpg(ed));
+    const own = tablesOf(ed.store.getLevel()), tables = listTables({ loot: own });
     card.append(h('div', { class: 'flds' }, num('xp', 'XP'), num('sparks', 'Sparks'), num('skill', 'Skill points', 44), num('stat', 'Stat points', 44),
-      h('label', {}, 'Treasure ', h('select', { onchange: (e) => setR('table', e.target.value) }, h('option', { value: '' }, 'None'), ...tables.map((n) => { const o = h('option', { value: n }, BUILTIN_LOOT[n]?.label || n); if (n === r0.table) o.selected = true; return o; }))),
+      h('label', {}, 'Treasure ', h('select', { onchange: (e) => setR('table', e.target.value) }, h('option', { value: '' }, 'None'), ...tables.map((n) => { const o = h('option', { value: n }, own[n]?.label || BUILTIN_LOOT[n]?.label || n); if (n === r0.table) o.selected = true; return o; }))),
       h('label', {}, 'Items ', h('input', { value: (r0.items || []).map((x) => x.id + (x.n > 1 ? ' x' + x.n : '')).join(', '), style: 'width:200px', title: 'Item ids, comma separated, e.g. "heart_tonic x2, fish_pie"', onchange: (e) => setR('items', String(e.target.value).split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const m = /^(\S+)(?:\s*x\s*(\d+))?$/.exec(x); return m && itemInfo(m[1]) ? { id: m[1], n: +m[2] || 1 } : null; }).filter(Boolean)) })),
       h('label', {}, 'Game flag ', h('input', { value: r0.flag || '', style: 'width:110px', title: 'Turned on when the quest is done (doors, rules)', onchange: (e) => setR('flag', e.target.value) })),
       h('label', {}, 'Channel ', h('input', { value: r0.channel || '', style: 'width:40px', title: 'Channel switched on when the quest is done (A-H)', onchange: (e) => setR('channel', e.target.value) }))));
@@ -161,7 +163,7 @@ export function buildEditor(el, ed) {
     const tb = h('table', {}, h('tr', {}, h('th', {}, 'Gives'), h('th', {}, 'Weight'), h('th', {}, 'Count'), h('th', {}, '')));
     (t.entries || []).forEach((en, j) => {
       const setE = (fn) => edit((r) => fn(r.loot[S.table].entries[j]), 'Edit loot entry');
-      tb.append(h('tr', {}, h('td', {}, own ? h('input', { value: en.give, style: 'width:170px', title: 'Item id, sparks, xp, nothing, gear:@any, gear:@<franchise>, gear:<weapon>, wear:@hat / @boots / @charm / @outfit / @any, table:<name>', onchange: (e) => setE((x) => { x.give = e.target.value.trim(); }) }) : giveLabel(en.give)),
+      tb.append(h('tr', {}, h('td', {}, own ? h('input', { value: en.piece ? giveOf(en) : en.give, disabled: !!en.piece, style: 'width:170px', title: 'Item id, sparks, xp, nothing, gear:@any, gear:@<franchise>, gear:<weapon>, wear:@hat / @boots / @charm / @outfit / @any, clothes:hat:cap (ordinary clothes) or clothes:outfit:<id>, table:<name>', onchange: (e) => setE((x) => { x.give = e.target.value.trim(); }) }) : giveLabel(en.give)),
         h('td', {}, own ? h('input', { type: 'number', min: 0, value: en.w, style: 'width:56px', onchange: (e) => setE((x) => { x.w = Math.max(0, +e.target.value || 0); }) }) : String(en.w)),
         h('td', {}, own ? h('input', { value: (en.n || [1, 1]).join('-'), style: 'width:56px', onchange: (e) => setE((x) => { const m = String(e.target.value).split('-').map((v) => Math.max(1, +v || 1)); x.n = [m[0], m[1] ?? m[0]]; }) }) : (en.n || [1, 1]).join('-')),
         h('td', {}, own ? h('button', { class: 'del', onclick: () => edit((r) => r.loot[S.table].entries.splice(j, 1), 'Delete loot entry') }, '✕') : '')));
@@ -170,7 +172,7 @@ export function buildEditor(el, ed) {
     const row = h('div', { class: 'rpe-row' });
     if (own) row.append(h('button', { onclick: () => edit((r) => r.loot[S.table].entries.push({ give: 'heart_tonic', w: 10, n: [1, 1] }), 'Add loot entry') }, '+ Entry'), h('button', { class: 'del', onclick: () => edit((r) => { delete r.loot[S.table]; S.table = null; }, 'Delete loot table') }, 'Delete table'));
     else row.append(h('button', { onclick: () => edit((r) => { const n = S.table + '_mine'; (r.loot ||= {})[n] = { ...clone(BUILTIN_LOOT[S.table]), label: (BUILTIN_LOOT[S.table].label || S.table) + ' (mine)' }; S.table = n; }, 'Copy loot table') }, 'Copy to my tables'));
-    row.append(h('button', { onclick: () => { S.preview = previewTable(S.table, getRpg(ed), 100, (Date.now() & 0xffff) | 1); render(); } }, '🎲 Roll 100 times'));
+    row.append(h('button', { onclick: () => { S.preview = previewTable(S.table, { loot: tablesOf(ed.store.getLevel()) }, 100, (Date.now() & 0xffff) | 1); render(); } }, '🎲 Roll 100 times'));
     main.append(row);
     if (S.preview) {
       const rows = Object.entries(S.preview).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...rows.map((r) => r[1]));
@@ -198,28 +200,4 @@ export function buildEditor(el, ed) {
   render();
   try { ed.store.on?.('ext', () => { if (!root.contains(document.activeElement)) render(); }); ed.store.on?.('reset', () => render()); } catch (e) {}
   return { render, root };
-}
-function giveLabel(g) {
-  g = String(g || ''); if (g === 'sparks') return 'Sparks'; if (g === 'xp') return 'XP'; if (g === 'nothing') return 'Nothing';
-  if (g.startsWith('gear:@')) return 'Weapon (' + g.slice(6) + ')'; if (g.startsWith('gear (')) return 'Gear ' + g.slice(5); if (g.startsWith('gear:')) return 'Weapon: ' + g.slice(5).replace(/_/g, ' ');
-  if (g.startsWith('wear:@')) return 'Wearable (' + g.slice(6) + ')'; if (g.startsWith('wear:')) return 'Wearable: ' + g.slice(5).replace(/_/g, ' ');
-  if (g.startsWith('table:')) return 'Roll ' + (BUILTIN_LOOT[g.slice(6)]?.label || g.slice(6));
-  return itemInfo(g)?.label || g.replace(/_/g, ' ');
-}
-
-// ------------------------------------------------------------------ enemy prop section ($lvl / $rank / $loot)
-export function enemySummary(pctx) { const l = pctx.values('$lvl')[0], r = pctx.values('$rank')[0]; return [l ? 'Level ' + l : 'Level: area', r && r !== 'normal' ? r : ''].filter(Boolean).join(' · '); }
-export function renderEnemySection(el, pctx) {
-  ensureCss(); el.textContent = '';
-  const box = h('div', { class: 'rpe', style: 'min-width:0;gap:6px' });
-  const v = (k) => pctx.values(k)[0];
-  box.append(h('div',{class:'rpe-tip'},'Setting a level, special rank or loot table enables RPG combat for this level. Use 0 to follow Level Zones or RPG settings.'));
-  const lvl=clampEnemy(v('$lvl')),rank=v('$rank');
-  function clampEnemy(n){return Math.max(0,Math.min(LEVEL_CAP,Math.round(+n||0)))}
-  if(lvl)box.append(h('div',{class:'rpe-tip'},'Base HP × '+((1+.22*(lvl-1))*(rank==='elite'?2.2:rank==='boss'?1.5:1)).toFixed(2)+' before rounding. Damage × '+(1+.15*(lvl-1)).toFixed(2)+' before defence.'));
-  box.append(h('div', { class: 'rpe-row' }, h('label', {}, 'Level'), h('input', { type: 'number', min: 0, max: LEVEL_CAP, value: v('$lvl') || 0, style: 'width:64px', title: '0 = the level band or a Level Zone decides', onchange: (e) => pctx.set('$lvl', clampEnemy(e.target.value) || undefined, 'Enemy level') }), h('span', { class: 'rpe-tip' }, '0 = area level')));
-  box.append(h('div', { class: 'rpe-row' }, h('label', {}, 'Rank'), h('select', { onchange: (e) => pctx.set('$rank', e.target.value === 'normal' ? undefined : e.target.value, 'Enemy rank') }, ...[['normal', 'Normal'], ['elite', 'Elite (x2.2 HP, better loot)'], ['boss', 'Boss (×1.5 HP, big loot)']].map(([id, l]) => { const o = h('option', { value: id }, l); if ((v('$rank') || 'normal') === id) o.selected = true; return o; }))));
-  const tables = listTables(pctx.ed?.store?.getExt?.().rpg || {});
-  box.append(h('div', { class: 'rpe-row' }, h('label', {}, 'Loot'), h('select', { onchange: (e) => pctx.set('$loot', e.target.value || undefined, 'Enemy loot') }, h('option', { value: '' }, 'Franchise table'), ...tables.map((n) => { const o = h('option', { value: n }, BUILTIN_LOOT[n]?.label || n); if (v('$loot') === n) o.selected = true; return o; }))));
-  el.append(box);
 }

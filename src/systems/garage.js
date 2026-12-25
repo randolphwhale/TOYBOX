@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import { garageUI } from '../ui/hud/garage.js';
 import { lockInput } from './npc.js';
 import { panelNav, step as navStep } from '../ui/hud/menunav.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 export const STORE_KEY = 'toybox.garage.v1';
 export const NITRO_COST = 34, NITRO_REGEN = 7, NITRO_TIME = 1.2;
@@ -118,7 +119,7 @@ export const CLASS_PARTS = {
 export const CATS = { paint: PAINTS, wheels: WHEELS, engine: ENGINES, exhaust: EXHAUSTS, horn: HORNS, nitro: NITRO, part: CLASS_PARTS };
 export const ROWS = [
   { key: 'paint', label: 'Paint' }, { key: 'wheels', label: 'Wheels' }, { key: 'engine', label: 'Engine' },
-  { key: 'exhaust', label: 'Exhaust' }, { key: 'horn', label: 'Horn' }, { key: 'nitro', label: 'Nitro' }, { key: 'part', label: 'Class part' },
+  { key: 'exhaust', label: 'Exhaust' }, { key: 'horn', label: 'Horn' }, { key: 'nitro', label: 'Nitro' }, { key: 'part', label: 'Class' },
 ];
 export const STATS = [['top', 'Top speed'], ['accel', 'Acceleration'], ['handling', 'Handling'], ['boost', 'Boost']];
 const STAT_MAX = { top: 1.45, accel: 1.75, handling: 1.7, boost: 1.75 };
@@ -165,7 +166,7 @@ const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI
 const defIdOf = (e) => e?.part?.type || e?.rec?.id || null;
 const alive = (e) => !!e && e.alive !== false && !e._removed && !e.dead;
 export function isRide(e, ctx) {
-  if (!e || !e.mountable || !e.object3D) return false;
+  if (!e || !e.mountable || !e.object3D || e.noGarage) return false; // noGarage: a ride with no place for a horn, wheels or a spoiler
   if (e.isCraft || e.isVehicle) return true;
   if (e.isMount) { const tags = e.rec?.tags || []; return tags.some((t) => MACHINE_RE.test(String(t))); }
   let def = null; try { def = ctx?.registry?.getDef?.(e.part?.type); } catch (er) {}
@@ -259,7 +260,7 @@ export function ensureGarage(ctx) {
 }
 
 export function createGarage(ctx) {
-  const data = loadGarage();
+  const data = rewindKeep(loadGarage());
   const field = new Set(); const offs = []; const ui = garageUI();
   const hornQ = []; let riding = null, panel = null, flashT = 0, flashText = '', clock = 0, hue = 0;
   const nav = panelNav({ input: () => ctx.input, id: 'garage' });
@@ -695,5 +696,6 @@ export function createGarage(ctx) {
       if (ctx.garage === S) ctx.garage = null;
     },
   };
+  ctx.rewind?.add({ name: 'garage', roots: [field, hornQ], get: () => [riding, panel, flashT, flashText, clock, hue], set: (v) => { [riding, panel, flashT, flashText, clock, hue] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }

@@ -1,11 +1,12 @@
 // Stream D owns. Pooled particles. new Particles(scene): burst(kind, pos, opts), update(dt), clear(), dispose()
-// kinds: dust, sparkle, splash, poof, fire, debris, star, confetti, smoke, ring
+// kinds: leaves, dust, sparkle, splash, poof, fire, debris, star, confetti, smoke, ring
 // opts: {count, color, speed, size, dir:[x,y,z] (bias direction), spread}
 // Rendering: one InstancedMesh per shape (puff/glowPuff/cube/flake/star/ring/soft); particles shrink out instead of fading.
 // W3: 'soft' = camera-facing additive glow sprites (billboarded in the vertex shader, bloom-free glow) added under fire,
 //   sparkle, magic, shock; new kinds: glow, raindrop, snowpuff, lightning, wind (opts.dir = wind direction), steam.
 import * as THREE from 'three';
 import { gradientMap } from './materials.js';
+import { HERO_ORDER } from './silhouette.js';
 
 const CAP = 384;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -20,6 +21,13 @@ function starGeo() {
   const s = new THREE.Shape();
   for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 ? 0.45 : 1; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
   const g = new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false }); g.translate(0, 0, -0.15); g.scale(0.5, 0.5, 0.5); return g;
+}
+
+// one leaf: a pointed oval folded a little along its middle
+function leafGeo() {
+  const g = new THREE.BufferGeometry(), rim = [[0, 0.5], [0.2, 0.22], [0.23, -0.05], [0, -0.42]], pos = [];
+  for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const [ax, ay] = rim[i], [bx, by] = rim[i + 1]; for (const [x, y] of [[0, 0], [ax * s, ay], [bx * s, by]]) pos.push(x, y, Math.abs(x) * 0.5); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 }
 
 // additive radial sprite that always faces the camera (instance scale = sprite size)
@@ -50,6 +58,7 @@ export class Particles {
       glowPuff: this.makePool(new THREE.IcosahedronGeometry(0.5, 0), glow()),
       cube: this.makePool(new THREE.BoxGeometry(0.5, 0.5, 0.5), toon(), true),
       flake: this.makePool(new THREE.PlaneGeometry(0.5, 0.32), toon({ side: THREE.DoubleSide })),
+      leaf: this.makePool(leafGeo(), toon({ side: THREE.DoubleSide })),
       star: this.makePool(starGeo(), glow()),
       soft: this.makePool(new THREE.PlaneGeometry(1, 1), softMaterial()),
       ring: this.makePool((() => { const g = new THREE.TorusGeometry(1, 0.06, 6, 40); g.rotateX(Math.PI / 2); return g; })(), glow({ transparent: true, opacity: 0.85, depthWrite: false })),
@@ -59,6 +68,7 @@ export class Particles {
     const mesh = new THREE.InstancedMesh(geo, material, CAP);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = shadows; mesh.count = 0; mesh.visible = false;
     mesh.setColorAt(0, new THREE.Color(1, 1, 1));
+    if (!material.transparent) mesh.renderOrder = HERO_ORDER + 1; // after Lad: a spark or a puff in front of him must not count as something hiding him (gfx/silhouette.js)
     this.group.add(mesh);
     return { mesh, list: [] };
   }
@@ -128,6 +138,7 @@ export class Particles {
       case 'debris': for (let i = 0, c = n(8); i < c; i++) { const v = tv(rand(-1, 1), rand(0.6, 1.5), rand(-1, 1)).multiplyScalar(rand(3, 6) * sp); const k = color ? tc().copy(color).multiplyScalar(rand(0.8, 1.1)) : pick([0xd8743a, 0xc4602c, 0xe88a50]); this.spawn('cube', P({ vel: v, max: rand(0.8, 1.2), size: rand(0.25, 0.45) * sz, gravity: 30, spin: tv(rand(-10, 10), rand(-10, 10), rand(-10, 10)), color: k, hold: 0.75 })); } break;
       case 'star': for (let i = 0, c = n(6); i < c; i++) { const a = (i / c) * Math.PI * 2; this.spawn('star', P({ vel: tv(Math.cos(a) * 4 * sp, rand(3, 6) * sp, Math.sin(a) * 4 * sp), max: rand(0.6, 0.9), size: rand(0.35, 0.5) * sz, gravity: 12, drag: 1, spin: tv(0, rand(-6, 6), rand(-6, 6)), color: color || pick([0xffd23f, 0xffe680]) })); } break;
       case 'confetti': for (let i = 0, c = n(30); i < c; i++) { const v = tv(rand(-1, 1), rand(1, 2.2), rand(-1, 1)).multiplyScalar(rand(2.5, 5) * sp); this.spawn('flake', P({ vel: v, max: rand(1.2, 2), size: rand(0.3, 0.45) * sz, gravity: 9, drag: 2.5, spin: tv(rand(-9, 9), rand(-9, 9), rand(-9, 9)), color: color || pick([0xff4d4d, 0xffd23f, 0x52d06a, 0x4d8dff, 0xff7ab8, 0x9b6bff, 0x2ec4b6]), hold: 0.8 })); } break;
+      case 'leaves': for (let i = 0, c = n(7); i < c; i++) { const a = Math.random() * 6.283, k = tc().copy(color || tc(0x66d04c)).multiplyScalar(rand(0.7, 1.15)); this.spawn('leaf', P({ vel: tv(Math.cos(a) * rand(0.8, 2.2) * sp, rand(0.6, 2.4) * sp, Math.sin(a) * rand(0.8, 2.2) * sp), max: rand(0.9, 1.5), size: rand(0.3, 0.44) * sz, gravity: 4.5, drag: 1.9, hold: 0.75, spin: tv(rand(-4, 4), rand(-3, 3), rand(-5, 5)), color: k })); } break;
       case 'smoke': for (let i = 0, c = n(8); i < c; i++) { this.spawn('puff', P({ vel: tv(rand(-0.8, 0.8) * sp, rand(1.2, 2.5) * sp, rand(-0.8, 0.8) * sp), max: rand(0.8, 1.3), size: rand(0.3, 0.5) * sz, grow: 1.2, drag: 1.5, color: color || pick([0x8a8f99, 0x9aa0aa, 0x70757f]) })); } break;
       case 'ring': this.spawn('ring', P({ max: opts.life ?? 0.45, size: 0.3 * sz, grow: 9 * sp, flat: true, color: color || tc(0xffffff) })); break;
       default: {
@@ -166,7 +177,8 @@ export class Particles {
         else { _q.setFromEuler(_e.set(p.rot.x, p.rot.y, p.rot.z)); _s.set(s, s, s); if (P === this.pools.puff || P === this.pools.glowPuff) _s.multiplyScalar(2); }
         _m.compose(p.pos, _q, _s); mesh.setMatrixAt(i, _m); mesh.setColorAt(i, p.color);
       }
-      mesh.count = w; mesh.visible = w > 0; mesh.instanceMatrix.needsUpdate = true; // R3-C: idle pools skip the render list (and shadow pass) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.count = w; mesh.visible = w > 0; mesh.instanceMatrix.needsUpdate = true; // R3-C: idle pools skip the render list (and shadow pass)
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
   clear() { for (const P of Object.values(this.pools)) { for (const p of P.list) this._free.push(p); P.list.length = 0; P.mesh.count = 0; } }

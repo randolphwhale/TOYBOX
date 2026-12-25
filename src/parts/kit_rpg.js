@@ -17,6 +17,7 @@
 // and the Hollow Keep dungeon below it (levelled foes, an elite, a boss, chests and a level gate).
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
+import { clothesMesh } from '../gfx/remadeWardrobe.js';
 import { Mech, num, str, bool } from './mech_util.js';
 import { box, cyl } from '../collision/shapes.js';
 import { NPC, townsfolk, npcHub } from '../systems/npc.js';
@@ -317,6 +318,7 @@ function dropMesh(part, kit) {
   const rar = d.kind === 'gear' ? d.gear?.rarity || 'plain' : 'plain'; const c = RARITY_COL[rar] ?? 0xffffff;
   if (d.kind === 'sparks') { for (let i = 0; i < 3; i++) { const coin = kit.cyl(0.16, 0.16, 0.05, 0xffd23f, 14); coin.position.y = i * 0.06; spin.add(coin); } }
   else if (d.kind === 'xp') { spin.add(new THREE.Mesh(G('xporb', () => new THREE.IcosahedronGeometry(0.18, 1)), kit.glow ? kit.glow(0x7fd8ff) : kit.mat(0x7fd8ff))); }
+  else if (d.kind === 'clothes') { const m = clothesMesh({ props: { gives: d.key, colours: d.colours, dress: d.dress } }); m.scale.setScalar(0.6); m.position.y = -0.25; spin.add(m); }
   else if (d.kind === 'gear') {
     const blade = kit.box(0.08, 0.5, 0.03, 0xe8ecf6); blade.position.y = 0.12; spin.add(blade);
     const guard = kit.box(0.26, 0.05, 0.06, c); guard.position.y = 0.1; spin.add(guard);
@@ -369,10 +371,13 @@ class LootChest extends Mech {
     this.burst('sparkle', this.world(0, 0.8, 0), { count: 24, color: 0xfff2b0 });
     try { this.ctx.rules?.fire?.('chestOpened', { group: this.label, entity: this }); } catch (e) {}
   }
+  lootOpts() { const lvl = Math.round(num(this.part, 'level', 0)); return { level: lvl > 0 ? lvl : R(this.ctx)?.level, extraRoll: str(this.part, 'look', 'wooden') === 'royal' }; }
   spill() {
+    if (this.part.props?.$inside) { this.ctx.inside?.fire(this, 'opened', this.world(0, 0.7, 0)); if (this.ctx.inside?.of(this)?.none) say(this, 'Empty... just dust.', 2); return; }
     const r = R(this.ctx); if (!r) return;
-    const table = str(this.part, 'table', 'treasure_s') || 'treasure_s'; const lvl = Math.round(num(this.part, 'level', 0));
-    const drops = r.roll(table, { level: lvl > 0 ? lvl : r.level, extraRoll: str(this.part, 'look', 'wooden') === 'royal' });
+    if (str(this.part, 'contents', 'table') === 'clothes_item') { const { gives = 'hat:cap', colours = null, dress = null } = this.part.props || {}; r.spawnDrops(this.world(0, 0.7, 0.3), [{ kind: 'clothes', key: gives, colours, dress }]); return; }
+    const table = str(this.part, 'table', 'treasure_s') || 'treasure_s';
+    const drops = r.roll(table, this.lootOpts());
     r.spawnDrops(this.world(0, 0.7, 0.3), drops);
     if (!drops.length) say(this, 'Empty... just dust.', 2);
   }
@@ -535,7 +540,7 @@ const common = { tier: 0, kits: ['rpg'], kit: 'rpg' };
 const STYLE_OPTS = FRS;
 const defs = [
   {
-    ...common, id: 'rpg_quest_giver', category: 'items', label: 'Quest Giver', size: [1, 1.6, 1], scaleMode: 'uniform', npc: true,
+    ...common, id: 'rpg_quest_giver', category: 'items', inside: { when: ['talked', 'hit'] }, label: 'Quest Giver', size: [1, 1.6, 1], scaleMode: 'uniform', npc: true,
     tags: ['rpg', 'quest', 'giver', 'npc', 'townsfolk', 'people', 'kit:rpg'],
     description: 'A villager with a quest: shows a gold ! until you accept, a grey ? while it runs and a green ? when you can hand it in. Make quests in RPG ▸ Quests and name them here (or set the quest\'s Giver to this villager\'s name)',
     props: {
@@ -553,11 +558,13 @@ const defs = [
     create: (part, ctx) => new QuestGiver(part, ctx),
   },
   {
-    ...common, id: 'rpg_loot_chest', category: 'items', label: 'Loot Chest', size: [1.3, 1.0, 0.9], scaleMode: 'none',
+    ...common, id: 'rpg_loot_chest', category: 'items', inside: { when: ['opened'], old: ({ contents, table = 'treasure_s', gives = 'hat:cap', colours, dress }) => (contents === 'clothes_item' ? [{ piece: 'clothes_item', props: { gives, ...(colours && { colours }), ...(dress && { dress }) } }] : { table }) }, label: 'Loot Chest', size: [1.3, 1.0, 0.9], scaleMode: 'none',
     tags: ['rpg', 'loot', 'chest', 'treasure', 'drop', 'kit:rpg'],
     description: 'A chest that bursts open with a loot table (gear with rarities, consumables, sparks). Lock it to need a key; once = stays open in this save',
     props: {
-      table: T('Loot table', 'treasure_s', LOOT_TIP),
+      contents: { type: 'select', label: 'Contents', options: [{ value: 'table', label: 'Loot table' }, { value: 'clothes_item', label: 'Clothes' }], default: 'table', showIf: (p) => !p.props?.$inside, tip: 'A loot table, or clothes you pick: Lad puts them on, and they go into his wardrobe' },
+      gives: { type: 'text', label: 'Clothes', default: 'hat:cap', hidden: true, tip: 'What is inside' }, colours: { type: 'object', label: 'Colours', hidden: true, tip: 'Its colours' }, dress: { type: 'object', label: 'What the outfit looks like', hidden: true, tip: 'Kept with the piece' },
+      table: { ...T('Loot table', 'treasure_s', LOOT_TIP), showIf: (p) => !p.props?.$inside && p.props?.contents !== 'clothes_item' },
       look: S('Look', Object.keys(LOOKS), 'wooden', 'Wooden, iron, royal (rolls the table twice for gear) or crystal'),
       level: N('Loot level', 0, 0, 50, 1, 'Level of the gear inside (0 = the hero\'s level)'),
       locked: BO('Locked', false, 'Needs one key to open'),
@@ -583,7 +590,7 @@ const defs = [
     create: (part, ctx) => new StatShrine(part, ctx),
   },
   {
-    ...common, id: 'rpg_companion_recruit', category: 'items', label: 'Companion', size: [1, 1.6, 1], scaleMode: 'uniform', npc: true,
+    ...common, id: 'rpg_companion_recruit', category: 'items', inside: { when: ['talked', 'hit'] }, label: 'Companion', size: [1, 1.6, 1], scaleMode: 'uniform', npc: true,
     tags: ['rpg', 'companion', 'party', 'ally', 'follower', 'recruit', 'npc', 'people', 'kit:rpg'],
     description: 'Someone who can join your party (2 at once): they follow, fight by role and use a skill. Bruiser, Ranger, Mender, Tinker, Scout or Bard. They travel with you to other levels of the game',
     props: {

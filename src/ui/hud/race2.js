@@ -1,59 +1,25 @@
 // W3-11 Grand Circuit HUD (W3-games stream). Mounted under #ui by the circuit start gate (removed on dispose).
 // Top centre: position / lap / race time / best lap. Left: live standings. Centre: countdown + lap flashes.
-// Bottom left: kart item (G) or timed item-box grants. Grid prompt. Results board with Race again / Continue.
+// Bottom left: kart item (with its key) or timed item-box grants. Grid prompt. Results board with Race again / Continue.
+import { mirror, units } from '../handheld/mirror.js';
 import { ordinal, fmtRace, activeGrants } from '../../systems/racing.js';
 import { domNav, hintHTML } from './menunav.js';
+import { glyphHTML } from '../../input/glyphs.js';
 
 const CSS = `
-.r2 { position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: var(--font, system-ui); }
-.r2 .pn { background: rgba(30, 34, 60, 0.5); backdrop-filter: blur(4px); border-radius: 18px; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
-.r2-top { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; gap: 4px; padding: 4px 8px; }
-.r2-top > div { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; min-width: 70px; }
-.r2-top small { font: 800 11px var(--font); opacity: .8; letter-spacing: .6px; text-transform: uppercase; }
-.r2-top b { font: 900 20px/1.05 var(--font); text-shadow: 0 2px 0 rgba(0,0,0,.25); font-variant-numeric: tabular-nums; }
-.r2-top .pos b { font-size: 30px; color: #ffd23f; }
-.r2-top .pos b i { font-style: normal; font-size: 18px; opacity: .9; }
-.r2-top .pos b em { font-style: normal; font-size: 16px; color: #fff; opacity: .75; margin-left: 3px; }
-.r2-top .sep { width: 2px; min-width: 2px; padding: 0; background: rgba(255,255,255,.18); border-radius: 2px; margin: 6px 0; }
-.r2-list { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; }
-.r2-row { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; border-radius: 12px; background: rgba(30,34,60,.45); font: 800 13px var(--font); transition: transform .25s; min-width: 150px; }
-.r2-row .pl { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: rgba(255,255,255,.92); color: #2a3252; font: 900 13px var(--font); }
-.r2-row .dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
-.r2-row .nm { flex: 1; white-space: nowrap; }
-.r2-row .lp { opacity: .7; font-size: 11px; }
-.r2-row.me { background: rgba(255, 198, 26, .85); color: #2a3252; transform: scale(1.06); }
-.r2-row.fin .lp { color: #8dffb0; opacity: 1; }
-.r2-flash { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); font: 900 64px var(--font); text-shadow: 0 4px 0 rgba(0,0,0,.25), 0 0 30px rgba(0,0,0,.2); white-space: nowrap; }
-.r2-flash.big { font-size: 140px; color: #ffd23f; }
-.r2-flash.mid { font-size: 88px; color: #ffd23f; }
-.r2-flash.go { color: #6cf08a; }
-.r2-flash.pop { animation: r2pop .45s cubic-bezier(.3,1.6,.5,1); }
-@keyframes r2pop { from { transform: translate(-50%,-50%) scale(.3); opacity: 0; } to { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
-.r2-hint { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); padding: 10px 18px; font: 900 18px var(--font); text-align: center; }
-.r2-hint small { display: block; font: 700 13px var(--font); opacity: .85; margin-top: 2px; }
-.r2-item { position: absolute; left: 18px; top: calc(50% - 196px); display: flex; gap: 8px; align-items: flex-end; }
-.r2-slot { width: 74px; height: 74px; border-radius: 18px; display: grid; place-items: center; font: 900 38px var(--font); border: 3px solid #fff; box-shadow: inset 0 -5px 0 rgba(0,0,0,.2), 0 4px 0 rgba(0,0,0,.18); position: relative; animation: r2pop2 .4s; }
-.r2-slot .n { position: absolute; right: -6px; bottom: -6px; background: #fff; color: #2a3252; border-radius: 9px; font: 900 13px/20px var(--font); min-width: 22px; text-align: center; }
-.r2-slot .k { position: absolute; left: -6px; top: -6px; background: #2a3252; color: #fff; border-radius: 7px; font: 900 11px/18px var(--font); padding: 0 6px; }
-.r2-chip { padding: 5px 12px; border-radius: 12px; background: rgba(30,34,60,.55); font: 800 13px var(--font); }
-.r2-chip b { color: #ffd23f; margin-left: 4px; }
-@keyframes r2pop2 { from { transform: scale(.2) rotate(-30deg); } to { transform: none; } }
-.r2-res { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20, 24, 48, .35); pointer-events: auto; animation: r2fade .4s; }
-@keyframes r2fade { from { opacity: 0; } }
-.r2-card { background: #fff; color: #2a3252; border-radius: 26px; padding: 22px 26px 18px; min-width: 380px; box-shadow: 0 8px 0 rgba(0,0,0,.15), 0 20px 60px rgba(0,0,0,.3); }
-.r2-card h2 { margin: 0 0 4px; font: 900 30px var(--font); text-align: center; }
-.r2-card h2.win { color: #f0a800; } .r2-card h2.lose { color: #5b6488; }
-.r2-card .sub { text-align: center; font: 700 14px var(--font); color: #5b6488; margin-bottom: 12px; }
-.r2-rr { display: grid; grid-template-columns: 38px 16px 1fr 90px 80px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 12px; font: 800 14px var(--font); }
-.r2-rr:nth-child(odd) { background: #f3f6fd; }
-.r2-rr.me { background: #fff1c2; }
-.r2-rr .p { font: 900 16px var(--font); }
-.r2-rr .t { text-align: right; font-variant-numeric: tabular-nums; }
-.r2-rr .b { text-align: right; font-size: 12px; color: #8f97b8; }
-.r2-rr .dot { width: 14px; height: 14px; border-radius: 50%; }
-.r2-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
-.r2-btns button { pointer-events: auto; border: 0; border-radius: 14px; padding: 10px 18px; font: 900 15px var(--font); cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
-.r2-btns .again { background: #34c768; color: #fff; } .r2-btns .cont { background: #ffc61a; color: #2a3252; } .r2-btns .close { background: #e9eefa; color: #2a3252; }
+/* laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element */
+.r2 { position: absolute; inset: 0; pointer-events: none; color: #fff; } .r2 * { box-sizing: border-box; }
+.r2-top { position: absolute; top: 8u; right: 10u; display: flex; align-items: center; gap: 13u; } .r2-top > div { display: flex; flex-direction: column; align-items: flex-end; gap: 1u; } .r2-top * { --hh-text: bare; } .r2-top small { font-size: 14u; } .r2-top b { font-size: 20u; font-weight: 800; }
+.r2-top .best, .r2-top .sep, .r2-top .pos small { display: none; } .r2-top .pos { order: 3; } .r2-top .pos b { font-size: 44u; color: #ffd84a; display: flex; align-items: flex-end; } .r2-top .pos b i { font-style: normal; font-size: 22u; padding-bottom: 4u; } .r2-top .pos b em { display: none; }
+.r2-list { position: absolute; left: 8u; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 3u; }
+.r2-row { display: flex; align-items: center; gap: 5u; height: 23u; padding: 0 14u 0 2u; font-size: 15u; } .r2-row * { --hh-text: bare; } .r2-row .pl { display: none; } .r2-row .dot { width: 17u; height: 17u; background: none !important; --hh: badge var(--c); } .r2-row .nm { white-space: nowrap; } .r2-row .lp { display: none; } .r2-row.fin .lp { display: inline; color: #ffe08a; } .r2-row.me { --hh: ribbon red; } .r2-row.me * { --hh-text: rim red; } .r2-row.me .dot { --hh: badge #fffdf6; }
+.r2-flash { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); font-weight: 800; font-size: 38u; white-space: nowrap; --hh-text: bare; } .r2-flash.big { font-size: 76u; color: #ffd84a; } .r2-flash.mid { font-size: 50u; color: #ffd84a; } .r2-flash.go { color: #b9f08a; } .r2-flash.pop { animation: r2pop .3s ease-out; } @keyframes r2pop { from { transform: translate(-50%,-80%); opacity: 0; } to { transform: translate(-50%,-50%); opacity: 1; } }
+.r2-hint { position: absolute; left: 50%; bottom: 40u; transform: translateX(-50%); padding: 6u 16u 10u; font-size: 18u; color: #5b3a2b; text-align: center; white-space: nowrap; --hh: strip gold; } .r2-hint small { display: block; font-size: 15u; color: #8f6d5b; margin-top: 3u; }
+.r2-item { position: absolute; left: 10u; top: 44u; display: flex; gap: 7u; align-items: flex-end; } .r2-slot { width: 48u; height: 48u; display: grid; place-items: center; font-weight: 800; font-size: 24u; background: none !important; position: relative; --hh: badge var(--c); --hh-text: rim var(--c); animation: r2pop2 .3s; } .r2-slot .n { position: absolute; right: -4u; bottom: -1u; font-size: 16u; --hh-text: bare; } .r2-slot .k { position: absolute; left: 34u; top: -2u; }
+.r2-chip { font-size: 16u; --hh-text: bare; } .r2-chip b { color: #ffe08a; margin-left: 4u; --hh-text: bare; } @keyframes r2pop2 { from { transform: translateY(-14u); } to { transform: none; } }
+.r2-res{--u:var(--u0);position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;--hh:veil #1c2450 .45} .r2-card{color:#5b3a2b;padding:16u 26u 16u;text-align:center;max-width:96vw;max-height:97vh;--hh:sheet teal stars 0} .r2-card h2{margin:0;font-size:25u;font-weight:800} .r2-card h2.win{color:#d1335b} .r2-card h2.lose{color:#6a5aa8} .r2-card .sub{font-size:15u;color:#8f6d5b;margin:5u 0 8u} .r2-res .kh{display:none}
+.r2-btns{display:flex;gap:9u;justify-content:center;margin-top:11u} .r2-btns button{pointer-events:auto;border:0;background:none;padding:6u 16u 10u;font-size:17u;cursor:pointer;--hh:btn #f3dfb6 8} .r2-btns button.nav-focus,.r2-btns button.tb-navfocus{--hh:btn #f3dfb6 8 | chosen gold 8} .r2-btns button:first-child{color:#fff;font-weight:800;--hh:btn red 8} .r2-btns button:first-child.nav-focus,.r2-btns button:first-child.tb-navfocus{--hh:btn red 8 | chosen gold 8}
+.r2-rr { display: grid; grid-template-columns: 34u 15u 1fr 74u 82u; gap: 7u; align-items: center; padding: 4u 8u 6u; font-size: 16u; text-align: left; min-width: 340u; --hh: line; } .r2-rr.me { font-weight: 800; --hh: card #ffe8a8 paper 6; } .r2-rr .t, .r2-rr .b { text-align: right; } .r2-rr .b { font-size: 14u; color: #8f6d5b; } .r2-rr .dot { width: 15u; height: 15u; background: none !important; --hh: badge var(--c); }
 `;
 let cssDone = false;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -67,7 +33,7 @@ function resultKeys(res, a, b) {
     if (!res.isConnected || res.style.display === 'none') { stop(); return; }
     if (nav?.onKey(e, e.type === 'keydown')) { e.preventDefault(); e.stopImmediatePropagation(); }
   };
-  const hint = document.createElement('div'); hint.className = 'kh'; hint.style.cssText = 'margin-top:10px;font:700 12px var(--font, sans-serif);opacity:.75;text-align:center';
+  const hint = document.createElement('div'); hint.className = 'kh'; 
   try { hint.innerHTML = hintHTML([[['left', 'right'], 'choose'], ['confirm', 'pick']]); } catch (e) {}
   a.parentElement?.after?.(hint);
   res.addEventListener('click', stop, true); // any button closes / restarts the card: release the menu at once
@@ -82,8 +48,8 @@ export class RaceHud {
   constructor() {
     this.ok = typeof document !== 'undefined' && !!document.getElementById?.('ui');
     if (!this.ok) return;
-    if (!cssDone) { cssDone = true; const s = el('style'); s.textContent = CSS; document.head.append(s); }
-    this.root = el('div', 'r2'); document.getElementById('ui').append(this.root);
+    if (!cssDone) { cssDone = true; const s = el('style'); s.textContent = units(CSS); document.head.append(s); }
+    this.root = el('div', 'r2'); document.getElementById('ui').append(this.root); this.drawn = mirror(this.root, { hud: true });
     this.top = el('div', 'r2-top pn');
     const cell = (cls, label) => { const d = el('div', cls); const b = el('b'); d.append(el('small', null, label), b); this.top.append(d); return b; };
     this.posB = cell('pos', 'Pos'); this.top.append(el('div', 'sep')); this.lapB = cell('lap', 'Lap'); this.timeB = cell('time', 'Time'); this.bestB = cell('best', 'Best lap');
@@ -108,7 +74,7 @@ export class RaceHud {
       const o = this.rows[i]; const lapTxt = rec.finished ? 'FIN' : `L${Math.min(rec.lap, R.laps)}`;
       const sig = rec.name + rec.color + lapTxt + (rec.isPlayer ? 1 : 0) + i;
       if (o.sig === sig) return; o.sig = sig;
-      o.pl.textContent = String(i + 1); o.dot.style.background = rec.isPlayer ? '#ffffff' : rec.color; o.nm.textContent = rec.name; o.lp.textContent = lapTxt;
+      o.pl.textContent = String(i + 1); o.dot.style.setProperty('--c', rec.isPlayer ? '#ffffff' : rec.color); o.nm.textContent = rec.name; o.lp.textContent = lapTxt;
       o.el.classList.toggle('me', !!rec.isPlayer); o.el.classList.toggle('fin', !!rec.finished);
     });
     // flash
@@ -130,7 +96,7 @@ export class RaceHud {
     const ik = (ki ? ki.id + ki.n : '') + '|' + gr.map((g) => g.label + Math.ceil(g.t)).join(',');
     if (L.item !== ik) {
       L.item = ik; this.item.replaceChildren();
-      if (ki) { const s = el('div', 'r2-slot', ki.glyph); s.style.background = ki.color; if (ki.n > 1) s.append(el('span', 'n', 'x' + ki.n)); s.append(el('span', 'k', 'G')); this.item.append(s); }
+      if (ki) { const s = el('div', 'r2-slot', ki.glyph); s.style.setProperty('--c', ki.color); if (ki.n > 1) s.append(el('span', 'n', 'x' + ki.n)); { const k = el('span', 'k'); k.innerHTML = glyphHTML('cast', { context: 'vehicle', size: 'inline', noUnboundNote: true }); s.append(k); } this.item.append(s); }
       for (const g of gr) { const c = el('div', 'r2-chip', g.label); c.append(el('b', null, Math.ceil(g.t) + 's')); this.item.append(c); }
     }
     // results
@@ -141,7 +107,7 @@ export class RaceHud {
     const h = el('h2', res.won ? 'win' : 'lose', res.place === 1 ? 'You won the Grand Circuit!' : `You finished ${ordinal(res.place)}`);
     card.append(h, el('div', 'sub', res.won ? `Top ${R.winPlace} finish • ${fmtRace(res.time)} • best lap ${res.best != null ? fmtRace(res.best) : '--'}` : `Finish in the top ${R.winPlace} to win. Try again!`));
     res.rows.forEach((r, i) => {
-      const row = el('div', 'r2-rr' + (r.isPlayer ? ' me' : '')); const dot = el('span', 'dot'); dot.style.background = r.isPlayer ? '#ffc61a' : r.color;
+      const row = el('div', 'r2-rr' + (r.isPlayer ? ' me' : '')); const dot = el('span', 'dot'); dot.style.setProperty('--c', r.isPlayer ? '#ffc62e' : r.color);
       row.append(el('span', 'p', ordinal(i + 1)), dot, el('span', 'n', r.name), el('span', 't', (r.est ? '~' : '') + fmtRace(r.time)), el('span', 'b', r.best != null ? 'best ' + fmtRace(r.best).replace(/^0:/, '') : ''));
       card.append(row);
     });
@@ -153,5 +119,5 @@ export class RaceHud {
     card.append(btns); this.res.append(card); this.root.append(this.res);
     resultKeys(this.res, btns.children[0], btns.children[1]);
   }
-  dispose() { if (this.root) this.root.remove(); this.root = null; this.ok = false; }
+  dispose() { this.drawn?.stop(); if (this.root) this.root.remove(); this.root = null; this.ok = false; }
 }

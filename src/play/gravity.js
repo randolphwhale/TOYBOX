@@ -1,7 +1,7 @@
 import {makeShells,shellControls,shellProbe} from './terrainGravity.js';
 import {wrapAngle} from '../core/math.js';
 import {travelVia} from '../systems/hub.js';
-import {prepareSurfaces,supportRotation} from './surfaceMoon.js';
+import {isPlanetoid,prepareSurfaces,supportRotation,support,turnsEnemies,uncoupled,bodyOf} from './surfaceMoon.js';
 // Gameplay space stays Y-up inside a controller. At its boundary rotate
 // positions and velocities back, so the level, signals and saves stay put.
 import {Vector3 as V,Quaternion as Q,Euler} from 'three';
@@ -10,6 +10,7 @@ import {CollisionWorld} from '../collision/CollisionWorld.js';
 import {box,sphere} from '../collision/shapes.js';
 import {sampleOrbit,orbitFrame,orbitalPart,markOnPlanet,sphereCenter} from './orbits.js';
 import {vectors} from '../parts/gravity.js';
+import {BodyTurn,ViewBlend,turnView,turnOf,middle,heading} from './gravityView.js';
 function boundsNear(c,p,r){
  return c.minX<p.x+r&&c.maxX>p.x-r&&c.minY<p.y+r&&c.maxY>p.y-r&&c.minZ<p.z+r&&c.maxZ>p.z-r;
 }
@@ -27,12 +28,17 @@ function supportMotion(e){
  const ground=body.groundCollider||e.groundCollider,c=ground?.original||ground;
  // Kinematic patrols author their own position and have no ground collider.
  // A named track instead has fixed world coordinates.
- const scripted=e.behavior?.kinematic&&!e.behavior.spec?.track||
-  e.isClockwork&&e.path?.at&&!(e.props?.shape==='track'&&e.props.track);
+ const scripted=onRoute(e);
  if(!scripted&&(!(mount?body.grounded:e.grounded??body.grounded)||!c?.enabled||c.removed||c.flags.noCarry))return null;
- const owner=scripted?e.gravityFrame.field:c.owner,prev=owner?._lp;
- if(!prev||owner._static||
-    !sameSurface(owner,e.gravityFrame.field)||!active(owner))return null;
+ const owner=scripted?e.gravityFrame.field:c.owner;
+ return sameSurface(owner,e.gravityFrame.field)?ownMotion(owner):null;
+}
+const onRoute=e=>!!(e.behavior?.kinematic&&!e.behavior.spec?.track||
+  e.isClockwork&&e.path?.at&&!(e.props?.shape==='track'&&e.props.track));
+// How a mover has gone since the last step, as a turn and a shift that any point fixed to it shares
+function ownMotion(owner){
+ const prev=owner?._lp;
+ if(!prev||owner._static||!active(owner)||owner.colliders?.[0]?.flags?.noCarry)return null;
  const yaw=owner._ly||0,tilt=owner._lq||null,dyaw=wrapAngle((owner.yaw||0)-yaw);
  const square=owner.pos.distanceToSquared(prev);
  // Match World._syncColliders' teleport rule, never attach a jump.
@@ -42,9 +48,31 @@ function supportMotion(e){
  const move=p=>p.clone().sub(origin).applyQuaternion(rotation).add(target);
  return {owner,rotation,move};
 }
+// A planet takes whatever is in the air round it along as it moves or turns, as if its air went with it. So a jump is the same
+// on a moving planet as on a still one, and speeds in its air are measured from the planet.
+export const carriesAir=e=>!!(e?._surface?.shape||isPlanetoid(e?.part?.type)&&!uncoupled(e.part));
+const footing=e=>{const c=((e.mounted?.kb?.body||e.mounted?.body)||e.body)?.groundCollider||e.groundCollider;return (c?.original||c)?.owner||null};
+const speedOf=e=>(e.mounted?.kb?.body||e.mounted?.body||e).vel||e.body?.vel;
+function airborne(e,player){
+ if(e.isProjectile||e._gravityProjectile)return !e.stuckT&&(!e.noPhysics||e.part?.type==='proj_boomerang');
+ if(e.isCollectible)return !!(e.vel||e.pop);
+ if(player){
+  if(e.dead||e.climb||e.ledge?.col||e.held||e.onHandhold||e.state==='swim')return false;
+  const ride=e.mounted;if(ride)return !!(ride.kb?.body||ride.body)&&!(ride.kb?.body||ride.body).grounded;
+  return !e.grounded;
+ }
+ return (e.isActor||e.isProp||e.mountable)&&!e.carriedBy&&!e.noPhysics&&!onRoute(e)&&!!e.body&&!e.body.grounded;
+}
+// Standing on the planet itself, or on a house that travels with it
+function ridesPlanet(e,f){
+ const on=e._stoodOn;if(!on||!f||sameSurface(on,f))return !!on&&!!f;
+ const m=ownMotion(f);if(!m)return !ownMotion(on);
+ return !!on._lp&&!on._static&&m.move(on._lp).distanceToSquared(on.pos)<1e-6;
+}
+const withPlanet=(drift,e,vel,h)=>drift.move(e.pos.clone().addScaledVector(vel,-h)).distanceToSquared(e.pos)<1e-6;
 function contains(e,p){
  const s=e.scale,x=p.x-e.pos.x,y=p.y-e.pos.y,z=p.z-e.pos.z;
- if(e.part.type==='gravity_planet')return Math.hypot(x,y-8*s.y,z)<=8*s.x+(props(e).reach??10);
+ if(isPlanetoid(e.part.type))return Math.hypot(x,y-8*s.y,z)<=8*s.x+(props(e).reach??10);
  const c=Math.cos(e.yaw),a=Math.sin(e.yaw);
  return y>=-.01&&y<=10*s.y+.01&&Math.abs(c*x-a*z)<=6*s.x+.01&&Math.abs(a*x+c*z)<=6*s.z+.01;
 }
@@ -80,7 +108,7 @@ class Space{
     if(this.col[k])api[k]=this.col[k].bind(this.col);
   api.entitiesInRadius=(p,r,filter)=>{
     const list=w.entitiesInRadius(p,r,filter);
-    if(this.localize)for(const a of list)if(a.isActor)this.localize(a);
+    if(this.localize)for(const a of list)if(a.isActor||a.mountable)this.localize(a); // karts are not actors
     return list;
   };
  }
@@ -89,8 +117,15 @@ class Space{
   const changed=!this.q||this.q.angleTo(q)>1e-7;this.q=q;
   const near=world.col.query(center.x-r,center.z-r,center.x+r,center.z+r,this.near??=[]);
   const mark=this.mark=(this.mark||0)+1;
-  this.patch=null;this.carry=orbit?.carry;
+  this.patch=null;this.carry=orbit?.carry;const drift=orbit?.drift; // the planet whose air he is in, on the move
   let proxy=false;
+  // A planet's own colliders are upright height fields: fine from afar, steep and stepped once turned. Up close every
+  // planet stands in as the ball that touches its real surface nearest to the body, like the one being walked on.
+  const balls=new Map(),ballOf=o=>{
+   if(!(o?._surface||o?._roundBody)?.shape||o===orbit?.field)return null;
+   if(!balls.has(o)){const b=support(o,center);b.near=center.distanceTo(b.center)-b.r<2.5;b.used=false;balls.set(o,b)}
+   const b=balls.get(o);return b.near?b:null;
+  };
   for(const c of near){
    if(c.removed||!c.enabled||c.minY>center.y+r||c.maxY<center.y-r)continue;
    if(orbit?.field?._surface?.neighbors?.includes(c.owner)&&active(c.owner)&&(!props(c.owner).enable||world.signals.get(props(c.owner).enable)))continue;
@@ -99,17 +134,22 @@ class Space{
    if(member&&c!==orbit.ground&&boundsNear(c,center,1.2))continue;
    const patch=shell?c===orbit.ground:orbit?.field?._surface&&c.owner===orbit.field;
    if(patch&&proxy)continue;
+   const ball=!patch&&c.flags.solid?ballOf(c.owner):null;
+   if(ball){if(ball.used)continue;ball.used=true}
    let a=this.entries.get(c);
-   if(patch||a?.patch||!a||changed||a.desc!==c.desc||a.width!==c.maxX-c.minX||a.depth!==c.maxZ-c.minZ||a.x!==c.cx||a.z!==c.cz||a.y!==c.y0||a.h!==c.h||a.angle!==c.yaw||c.owner?._colTilt){
+   if(patch||ball||a?.patch||!a||changed||a.desc!==c.desc||a.width!==c.maxX-c.minX||a.depth!==c.maxZ-c.minZ||a.x!==c.cx||a.z!==c.cz||a.y!==c.y0||a.h!==c.h||a.angle!==c.yaw||c.owner?._colTilt){
     if(a){a.local.owner=null;this.col.remove(a.local)}
     let projection;
     if(patch){
      proxy=true;
      const pos=orbit.center.clone().applyQuaternion(inv);pos.y-=orbit.r;
      projection={d:sphere(orbit.r,[0,0,0],c.flags),owner:{pos,yaw:0}};
+    }else if(ball){
+     const pos=ball.center.clone().applyQuaternion(inv);pos.y-=ball.r;
+     projection={d:sphere(ball.r,[0,0,0],c.flags),owner:{pos,yaw:0}};
     }else projection=project(c,inv);
     const local=this.col.add(projection.d,projection.owner);
-    local.owner=c.owner;local.flags=c.flags;local.original=c;
+    local.owner=c.owner;local.flags=c.flags;local.original=c;local.carriesAir=carriesAir(c.owner);
     // A moving support's previous pose is expressed in world coordinates.
     // Transform the actual contact displacement, including its pivot and tilt.
     local.pointDelta=(x,y,z,dt,out)=>{
@@ -126,7 +166,7 @@ class Space{
      source.pointDelta(pt.x,pt.y,pt.z,dt,out);
      pt.fromArray(out).applyQuaternion(this.inv).toArray(out);return out;
     };
-    a={patch,desc:c.desc,width:c.maxX-c.minX,depth:c.maxZ-c.minZ,x:c.cx,z:c.cz,y:c.y0,h:c.h,angle:c.yaw,local};this.entries.set(c,a);
+    a={patch:patch||!!ball,desc:c.desc,width:c.maxX-c.minX,depth:c.maxZ-c.minZ,x:c.cx,z:c.cz,y:c.y0,h:c.h,angle:c.yaw,local};this.entries.set(c,a);
    }
    a.mark=mark;a.local.vel.copy(c.vel).applyQuaternion(inv);
    if(patch)this.patch=a.local;
@@ -142,21 +182,29 @@ class Space{
    // Its heading is already in the transported frame. Do not yaw twice.
    if(this.carry&&sameSurface(this.carry.owner,c.owner))
     a.local._prev=[0,0,0,c.owner.yaw||0];
+   // Seen from its own air, a moving planet stands still, and so does whatever travels with it
+   if(drift&&(sameSurface(drift.owner,c.owner)||c.owner?.pos&&!c.owner._static&&withPlanet(drift,c.owner,c.vel,world.gravity.step))){
+    a.local.vel.set(0,0,0);a.local.angVel=0;a.local._prev=null;a.local.carriesAir=true;
+   }
   }
   for(const [c,a]of this.entries)if(a.mark!==mark){a.local.owner=null;this.col.remove(a.local);this.entries.delete(c)}
  }
 }
 export class Gravity{
  constructor(w){
-  this.w=w;this.groups=new Map();this.fields=[];this.devices=[];this.dials=[];this.bots=[];this.off=[];
+  this.w=w;this.step=1/60;this.groups=new Map();this.fields=[];this.devices=[];this.dials=[];this.bots=[];this.off=[];
   this.spawnFeet=true;
   // Only an author's first placement can use the surface as the spawn
   // anchor. A later field toggle or a launched actor keeps its centre.
   this.placedEnemies=new WeakSet(w.entities.filter(e=>e.isEnemy&&e.body&&!e.spawned));
-  this.off.push(w.events.on('respawn',()=>{this.spawnFeet=true}));
+  this.off.push(w.events.on('respawn',()=>{this.spawnFeet=true}),
+   // A teleport names the spot for his feet too. Turning him about his middle there would put him up to a body's height off it.
+   w.events.on('playerTeleported',()=>{this.sentFeet=true}));
   this.visual=new Q();this.lastUp=up.clone();
+  this.turn=new BodyTurn();this.blend=new ViewBlend();this.turnSpeed=this.lift=this.rise=0;
   for(const e of w.entities){
    const type=e.part?.type;
+   e._roundBody=bodyOf(e);
    if(type==='gravity_field'||orbitalPart(e))this.fields.push(e);
    if(type==='gravity_sling'||type==='gravity_battery')this.devices.push(e);
    if(type==='gravity_bot'){this.bots.push(e);e.origin=e.pos.clone()}
@@ -213,12 +261,12 @@ export class Gravity{
      if(seen?.has(shell))continue;
      (seen??=new Set()).add(shell);
     }
-    probe=shellProbe(shell,e.mounted?.pos||pos,a=>shell.enabled(a)&&(!enemy||props(a).enemies)&&(+props(a).priority||0)>=priority,101);
+    probe=shellProbe(shell,e.mounted?.pos||pos,a=>shell.enabled(a)&&(!enemy||turnsEnemies(props(a),a.part))&&(+props(a).priority||0)>=priority,101);
     if(!probe)continue;
     field=probe.field;
    }
    const p=props(field),rank=p.priority||0;
-   if(rank<priority||!active(field)||enemy&&!p.enemies||p.enable&&!this.w.signals.get(p.enable))continue;
+   if(rank<priority||!active(field)||enemy&&!turnsEnemies(p,field.part)||p.enable&&!this.w.signals.get(p.enable))continue;
    if(field.part.type==='gravity_field'){
     if(!contains(field,center)||rank===priority)continue;
     samples.length=0;
@@ -253,9 +301,47 @@ export class Gravity{
   if(hit)hit.collider=hit.collider.original;
   return hit;
  }
+ // Crates and balls lie and roll all the way round a piece that was made into a planet, whatever their own gravity setting says
+ heldByPlanet(e){
+  const hold=this.fields.some(f=>{
+   if(!f._surface?.shape||!active(f)||props(f).enable&&!this.w.signals.get(props(f).enable))return false;
+   const {center,r,past}=support(f,e.pos),slack=e._onPlanet?.5:0;if(past!==undefined)return past<=slack;
+   return e.pos.distanceTo(center)-r<(props(f).reach??10)+(e._onPlanet?1.5:0);
+  });
+  if(!hold&&e._onPlanet){this.select(e);e.gravityFrame=null;e._gravityField=null;e._propFrameReady=false}
+  return e._onPlanet=hold;
+ }
+ // A moving planet takes everyone on it and in its air along before they do anything else, so that to them it stands still.
+ // That includes those who are not updated this time: far away, or held in a freeze after a hit.
+ take(e){
+  const f=e._air,g=e.gravityFrame,player=e===this.w.player;
+  if(e.carriedBy||e===this.w.player?.mounted){e._air=null;return} // goes with whoever holds or rides it
+  if(!f||e.alive===false||g?.orbit?.field!==f||onRoute(e))return;
+  if(!airborne(e,player)){e._stoodOn=footing(e);if(!ridesPlanet(e,f))return}
+  const motion=ownMotion(f);if(!motion)return;
+  e._taken={n:this.n,motion};
+  const to=motion.move(e.pos),turn=v=>{if(v?.isVector3)v.applyQuaternion(motion.rotation)};
+  if(player)e._endPos?.add(to).sub(e.pos); // carried, not moved by some piece that holds him
+  e.pos.copy(to);if(e.mounted)e.mounted.pos.copy(motion.move(e.mounted.pos));
+  if(!player&&e.home?.isVector3&&!e.isClockwork)e.home.copy(motion.move(e.home)); // a home is a place on its planet
+  turn(speedOf(e));if(e.part?.type==='proj_boomerang')turn(e.dir);
+  g.q=motion.rotation.clone().multiply(g.q).normalize();g.inv=g.q.clone().invert();
+ }
+ // Someone leaves a planet's air, or comes into it: the speed is measured anew, so that the flight itself does not change
+ changeAir(e,to,sign){
+  const v=speedOf(e),m=v?.isVector3&&ownMotion(to);if(!m)return;
+  const d=m.move(e.pos).sub(e.pos).multiplyScalar(sign);
+  // The planet has moved already in this step. Its share is in the speed on one side and in the place on the other: never in both
+  e.pos.sub(d);if(e.mounted)e.mounted.pos.sub(d);if(e===this.w.player)e._endPos?.sub(d);
+  v.add(d.multiplyScalar(1/this.step));if(sign>0)e._stoodOn=null;
+  if(e===this.w.player&&sign>0)e.airBase?.copy(d).applyQuaternion(e.gravityFrame?.inv||id).setY(0); // his own steering still counts from there
+ }
  select(e,enemy=false,{keepFeet=false,spawn=false}={}){
-  const pos=e.pos,old=e.gravityFrame;
-  const carry=!keepFeet&&old?.orbit&&!e.isProjectile&&supportMotion(e);
+  const pos=e.pos,old=e.gravityFrame,player=e===this.w.player;
+  const air=!keepFeet&&airborne(e,player),known=e._gravityField!==undefined;
+  if(!air)e._stoodOn=footing(e);
+  const drift=!keepFeet&&e._taken?.n===this.n&&e._taken.motion.owner===old?.field?e._taken.motion:null;
+  const carry=!keepFeet&&!drift&&old?.orbit&&!e.isProjectile&&supportMotion(e);
   // Transport the grounding frame with the material before applying the
   // turn from walking. Otherwise a spin about the current normal changes
   // where held forward leads as the player crosses a rotating world.
@@ -264,11 +350,20 @@ export class Gravity{
    mounted:e.mounted&&{pos:carry.move(e.mounted.pos),body:e.mounted.body}}:e;
   const {field:f,q,orbit}=this.sample(probe,enemy);
   if(carry&&orbit&&sameSurface(carry.owner,f))orbit.carry=carry;
+  if((spawn||!known)&&orbit)e._stoodOn=f; // whatever starts out on a planet belongs to it
+  const within=orbit&&carriesAir(f)&&(air||ridesPlanet(e,f)&&!onRoute(e))?f:null;
+  if(within!==(e._air||null)){
+   if(e._air&&(air||e._flew))this.changeAir(e,e._air,1);
+   if(within&&air&&known&&!ridesPlanet(e,within))this.changeAir(e,within,-1);
+   e._air=within;
+  }
+  e._flew=air;
+  if(within)orbit.drift=drift&&f===drift.owner?drift:ownMotion(f);
   const planet=!!orbit;
   // Keep ground traction across convex edges. A jump or an airborne
   // transfer retains its world velocity until the next contact.
   const ride=e===this.w.player?e.mounted:null;
-  const chassis=ride?.body||ride?.kb?.body||(orbit?.ground||orbit?.carry?(e===this.w.player?e:!e.isProjectile&&e.isActor?e.body:null):null);
+  const chassis=ride?.body||ride?.kb?.body||(orbit?.ground||orbit?.carry||f?._surface?.shape?(e===this.w.player?e:!e.isProjectile&&e.isActor?e.body:null):null);
   if(orbit&&(f._surface||orbit.carry)&&old?.orbit&&chassis?.grounded&&chassis.vel?.isVector3&&orbit.d<.18){
    const v=chassis.vel.clone().applyQuaternion(old.inv);
    if(v.y<.35){
@@ -281,13 +376,28 @@ export class Gravity{
     chassis.vel.copy(v.applyQuaternion(q));
    }
   }
+  // In the air round one planet, a jump keeps its shape: what was rising or falling stays so as down turns with him.
+  // Otherwise every fall round an edge became extra running speed, and a few hops in a row flung him off into space.
+  // Launches keep their straight line, and so does any flight from one field to another.
+  if(orbit&&old?.orbit&&f===old.field&&(f._surface?.shape||isPlanetoid(f.part.type))&&player&&(e.mounted?e.mounted.isMount&&air:!e.grounded&&e.state!=='launched')&&speedOf(e)?.isVector3){
+   speedOf(e).applyQuaternion(old.inv).applyQuaternion(q);
+  }
   if(f!==e._gravityField){
    const seam=f?._surface?.shell&&e._gravityField?._surface?.shell===f._surface.shell;
    e._gravityField=f;
    if(!seam&&e===this.w.player&&f&&props(f).entered)this.w.signals.pulse(props(f).entered);
   }
   const placed=enemy && this.placedEnemies.delete(e);
-  const changed=(old?.q||id).angleTo(q)>.01&&!planet&&!e.isProjectile;
+  const flip=(old?.q||id).angleTo(q);
+  // Pulled onto a planet: turn over about the middle, as in any other change of field. Turning about the soles would
+  // swing the head through the floor he was standing on.
+  const captured=planet&&e===this.w.player&&(!keepFeet||spawn)&&flip>.35;
+  const changed=flip>.01&&(!planet||captured)&&!e.isProjectile;
+  const stood=e.grounded;
+  if(e===this.w.player&&!keepFeet&&!spawn){
+   const by=flip>.01?this.lookOn(q,old?.q||id):0;
+   if(flip>.35||by)this.turn.flip(old?.q||id,by?q.clone().multiply(new Q().setFromAxisAngle(up,by)):q);
+  }
   if(changed){
    // Rotate about the body centre, not the feet. This also puts the new
    // soles just inside a chamber when leaving a ceiling.
@@ -307,7 +417,11 @@ export class Gravity{
     // Some legacy inverted starts are authored just above a normal
     // floor. Keep the old pivot only if it clears an embedded body.
     const blocked=at=>this.standBlocker({q,orbit},at,e.radius||.4,2*offset,{ignore:e});
-    if(blocked(pos)&&!blocked(pivot(pos.clone())))keepFeet=false;
+    if(blocked(pos)){
+     // A start on ordinary ground under a planet turns him head down: with a little room he clears the floor he stood on
+     const above=k=>pivot(pos.clone()).addScaledVector(up.clone().applyQuaternion(old?.q||id),k),clear=[0,.15,.4].find(k=>!blocked(above(k)));
+     if(clear!=null){keepFeet=false;pos.addScaledVector(up.clone().applyQuaternion(old?.q||id),clear)}
+    }
    }
    if(!keepFeet)pivot(pos);
    e.grounded=false;e.groundCollider=null;
@@ -321,15 +435,37 @@ export class Gravity{
    if(e.body){e.body.grounded=false;e.body.groundCollider=null}
    if(e===this.w.player){
     e._apiMoved=true;e.ledge.col=null;e.climb=null;
-    if(!e.dead&&!e.mounted)e.setState('fall');
+    if(!e.dead&&!e.mounted&&(!captured||stood))e.setState('fall'); // a jump, spin or flight goes on into the new field
    }
   }
   if(!f||!planet&&q.angleTo(id)<1e-8&&(+props(f).strength||1)===1){e.gravityFrame=null;return}
-  const frame=e.gravityFrame=old||{space:new Space(this.w)};
+  // A rider and his ride share one frame. Once he is off, each needs its own, or the one would set which way is down for the other
+  const frame=e.gravityFrame=old?.of===e?old:{of:e,space:new Space(this.w)};
   if(keepFeet)frame.space.tick=null;
   frame.q=q;frame.inv=q.clone().invert();frame.field=f;frame.orbit=orbit;frame.strength=orbit?.strength??Math.max(.25,Math.min(3,+props(f).strength||1));
  }
- tick(){
+ // Gravity has turned a long way: choose which way to look from here (gravityView.js). Lad and his ride keep their place in the
+ // picture, and held forward goes on leading into it. The picture itself does not move yet. Returns how far "yaw" was turned.
+ lookOn(q,old){
+  const w=this.w,p=w.player,rig=w.camera?.rig,view=w.ctx.kits?.view,eyes=w.ctx.firstPerson?.active?w.ctx.firstPerson:null;
+  if(!rig||p.dead||w.ctx.cutscene||!eyes&&(rig.lane||rig.activeMode==='topdown'||['side','room','top'].includes(view?.kind)))return 0;
+  const way=heading(eyes?eyes.level:this.visual,q,rig.yaw||0,eyes?0:Math.max(-.3,Math.min(1.45,rig.pitch||.38)));
+  if(!way)return 0;
+  const by=way.by,push=way.over&&rig.pushing(w.input)?.applyQuaternion(old); // the way he is being steered, in the world
+  if(by)this.turnFrames(by,rig,eyes);
+  // Seen upside down, left and right change places. Whoever is holding a direction meant a way in the world: it stays that way until he lets go
+  if(push){push.applyQuaternion(q.clone().invert()).setY(0);if(push.length()>.3)rig.holdPush(w.input,push)}
+  return by;
+ }
+ turnFrames(by,rig,eyes){
+  const p=this.w.player;
+  const back=new Q().setFromAxisAngle(up,-by);
+  rig.turnFrame(by);eyes?.turnFrame(by,back);this.visual.multiply(back);p.yaw+=by;
+  const ride=p.mounted;
+  if(ride){if(Number.isFinite(ride.yaw))ride.yaw+=by;ride.kb?.turnFrame?.(by)}
+ }
+ tick(h=1/60){
+  this.step=h||1/60;this.n=(this.n||0)+1;
   const w=this.w,p=w.player;if(!p)return;
   for(const e of this.dials)if(active(e)){
    const field=this.fields.find(f=>f.part.type==='gravity_field'&&group(f)===group(e)),a=props(e);
@@ -352,11 +488,18 @@ export class Gravity{
    }
    if(e.halo)e.halo.rotation.y=w.ctx.time*1.7;
   }
+  for(const e of w.entities)if(e._air)this.take(e);
+  if(p._air&&!w.entities.includes(p))this.take(p);
   // Starts and checkpoints supply exact feet coordinates. Only a live
   // change of gravity should pivot a player about the body centre.
   if(!p.dead){
-   if(this.spawnFeet){this.spawnFeet=false;this.select(p,false,{keepFeet:true,spawn:true})}
+   if(this.spawnFeet){this.spawnFeet=false;this.select(p,false,{keepFeet:true,spawn:true});this.turn.clear();this.arrived=true}
+   else if(this.sentFeet){
+    const was=(p.gravityFrame?.q||id).clone();this.select(p,false,{keepFeet:true,spawn:true});
+    if(was.angleTo(p.gravityFrame?.q||id)>.35){this.turn.clear();this.arrived=true} // another way up: start the view clean
+   }
    else this.select(p);
+   this.sentFeet=false;
   }
   if(p._orbitRide&&(p.dead||p.mounted||p.grounded||p.state!=='launched'||p._orbitRide.field!==p.gravityFrame?.field))p._orbitRide=null;
   if(p.mounted){
@@ -422,7 +565,7 @@ export class Gravity{
   if(upside&&r<s*.62+p.radius&&dy<=.35*s&&p.vel.y>0&&!p.mounted){
    p.vel.y=-13;p.grounded=false;p.setState('jump');
    this.w.ctx.particles?.burst?.('sparkle',e.pos,{count:12,color:0xffc04a});
-   if(--e.hp<=0){if(a.output)this.w.signals.set(a.output,true);this.w.despawn(e)}
+   if(--e.hp<=0){if(a.output)this.w.signals.set(a.output,true);this.w.ctx.inside?.fire(e,'defeated');this.w.despawn(e)}
   }else if(a.damage!==0)p.hurt(a.damage||1,{from:e.pos.clone()});
  }
  // Route builders cache absolute coordinates. Convert each sample from
@@ -551,7 +694,8 @@ export class Gravity{
    if(a.isEnemy||a.isProp)turn(a.home);
   };
   space.localize=body;
-  body(e);body(p);body(p?.mounted);body(p?.loadout?.carry?.item);
+  body(e);body(p);body(p?.mounted);turn(p?.mounted?.home); // (what he rides goes home from inside this frame too)
+  body(p?.loadout?.carry?.item);
   const refresh=new Set();
   const follow=a=>{
    if(!a||a.alive===false)return;
@@ -576,6 +720,7 @@ export class Gravity{
   }
   // A locally moved deck must never write temporary positions to the global collision grid.
   space.api._refreshOwner=a=>refresh.add(a);
+  if(e.part?.type==='proj_boomerang')turn(e.dir);
   if(e.part?.type==='fern_grumblejaw')turn(e.target);
   if(e.part?.type==='fold_great_unraveller')turn(e.jv);
   if(e.part?.type==='fold_bookworm')turn(e.under);
@@ -680,7 +825,7 @@ export class Gravity{
     refresh.add(a);
    }
    if(a?.isProjectile||a?.isActor){
-    body(a);
+    body(a);if(type==='proj_boomerang')turn(a.dir);
     if(a.isProjectile)a._gravityProjectile=true;
    }
    return a;
@@ -803,7 +948,7 @@ export class Gravity{
    // These mechanisms are bolted at authored feet and explicitly opt in
    // to the same enemy participation switch as their moving actors.
    this.select(e,true,{keepFeet:true});
-  }else if(e.isProp&&e.rec?.localGravity){
+  }else if(e.isProp&&(e.rec?.localGravity||this.heldByPlanet(e))){
    this.select(e,false,{keepFeet:!e._propFrameReady});
    e._propFrameReady=true;
   }else if(e.isMount&&e!==p?.mounted&&!e._mountFrameReady){
@@ -835,18 +980,37 @@ export class Gravity{
   const p=this.w.player,f=p.gravityFrame,o=p.model.root;
   if(this.oriented)o.quaternion.identity();
   this.oriented=!!f;
-  if(!f)return p.frameUpdate(dt);
+  if(!f){p.frameUpdate(dt);return this.lean(p,dt)}
   this.run(p,()=>p.frameUpdate(dt));
   for(const m of [o,p.model.shadow])if(m){m.position.applyQuaternion(f.q);m.quaternion.premultiply(f.q)}
+  this.lean(p,dt);
+ }
+ // The drawn body eases out of its old pose, about its middle
+ lean(p,dt){
+  const t=this.turn;if(!t.active)return;
+  if(p.dead||p.mounted)return t.clear();
+  t.step(dt);if(!t.active)return;
+  const o=p.model.root,c=middle(p,p.gravityFrame?.q);
+  o.position.sub(c).applyQuaternion(t.off).add(c);o.quaternion.premultiply(t.off);this.oriented=true;
  }
  camera(dt){
   const w=this.w,p=w.player,c=w.camera.camera,rig=w.camera.rig;
-  if(!p||!c||!rig||w.ctx.cutscene)return;
+  if(!p||!c||!rig||w.ctx.cutscene){this.blend.reset();return}
+  if(!(dt>0)){ // no time has passed: the ordinary rig has just moved the lens, so put this camera's picture back
+   if(this.shot&&(p.gravityFrame||this.blend.blending)&&w.ctx.time===this.seen){c.position.copy(this.shot.p);c.quaternion.copy(this.shot.q);c.updateMatrixWorld(true)}
+   return;
+  }
+  this.shot=null;
+  const turn=turnOf(rig.settings?.gravityTurn);
+  if(this.arrived||w.ctx.time-(this.seen??-9)>.3){ // a spawn, or back from another lens: start clean
+   this.arrived=false;this.blend.reset();this.boom=null;this.lift=this.rise=0;this.visual.copy(p.gravityFrame?.q||id);this.turnSpeed=0;
+  }
+  this.seen=w.ctx.time;
   const target=p.gravityFrame?.q||id;
   const view=w.ctx.kits?.view,top=view?.kind==='top'||rig.activeMode==='topdown'||rig.level?.style==='topdown';
   if(!p.gravityFrame&&this.visual.angleTo(id)<.0005){
    this.visual.identity();
-   if(!p._gravityField||!top)return;
+   if(!p._gravityField||!top){this.boom=null;this.lift=this.rise=0;this.blend.apply(c,middle(p),'rig',dt,turn);return}
   }
   const authored=view?.kind==='side'||view?.kind==='room'||view?.kind==='top';
   let dir=authored?view.pos.clone().sub(view.look):null;
@@ -860,14 +1024,42 @@ export class Gravity{
   let distance=dir?.length()||(top?15:Math.max(5,Math.min(15,rig.M?.dist||8)));
   if(!dir||dir.lengthSq()<.01){
    const az=yaw+(read?read.turn*read.k:0),el=pitch+(read?read.tilt*read.k:0);
-   dir=new V(-Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
+   const from=a=>new V(-Math.sin(az)*Math.cos(a),Math.sin(a),-Math.cos(az)*Math.cos(a));
+   // A wall close behind him: look over his head rather than out of it. Judged by the ground he is on, once the view has come round to it
+   if(this.visual.angleTo(target)<.6){
+    let best=0;this.rise=0;
+    for(const a of [0,.35,.7,1.05])if(el+a<1.5){
+     const hit=w.col.raycast(focus,from(el+a).applyQuaternion(target),distance),room=hit?reachOf(hit,distance)-.22:distance;
+     if(room>best+.3){best=room;this.rise=a}
+     if(room>=Math.min(distance,4))break;
+    }
+   }
+   this.lift+=((this.rise||0)-this.lift)*(1-Math.exp(-dt*5));
+   dir=from(el+this.lift);
   }
-  this.visual.slerp(target,1-Math.exp(-dt*7));
+  // On the ground of a planet the view may trail only a little: a kart takes an edge far faster than the turn speed, and a
+  // camera left behind looks out from inside the planet. A flip of gravity (a jump of the target) still turns gently.
+  const was=this.aim?.angleTo(target)<.5&&(p.mounted?p.mounted.body?.grounded:p.grounded)?this.visual.angleTo(this.aim):Infinity;
+  (this.aim??=new Q()).copy(target);
+  this.turnSpeed=turnView(this.visual,target,this.turnSpeed,dt,turn);
+  const behind=this.visual.angleTo(target)-Math.max(trail,was);
+  if(behind>0)this.visual.rotateTowards(target,behind);
   dir.normalize().applyQuaternion(this.visual);
   const hit=w.col.raycast(focus,dir,distance);
-  if(hit)distance=Math.max(.5,Math.min(distance,(hit.dist??hit.distance??hit.t??distance)-.22));
+  if(hit)distance=Math.max(.5,Math.min(distance,reachOf(hit,distance)-.22));
+  // Something comes between: close in on him quickly, but never in one jump. While the view turns, the ground just left can cut
+  // across for a moment, so take it more slowly then.
+  if(this.boom!=null){
+   const gap=distance-this.boom,slow=this.turnSpeed>.8||this.blend.blending;
+   this.boom=distance=gap<0&&!slow?Math.max(distance,this.boom-40*dt):this.boom+gap*(1-Math.exp(-dt*(gap<0?6:4)));
+  }
+  else this.boom=distance;
   c.position.copy(focus).addScaledVector(dir,distance);
   c.up.copy(up).applyQuaternion(this.visual);c.lookAt(focus);c.up.copy(up);c.updateMatrixWorld(true);
+  this.blend.apply(c,middle(p,target),'gravity',dt,turn);
+  this.shot={p:c.position.clone(),q:c.quaternion.clone()};
  }
 }
+const trail=.3; // rad
+const reachOf=(hit,most)=>hit.dist??hit.distance??hit.t??most;
 const wtime=g=>g.w.ctx.time;

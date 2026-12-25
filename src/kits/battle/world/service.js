@@ -517,7 +517,7 @@ export function createBattleWorld(ctx, world) {
     const names = [spec?.name, spec?.trainer?.trainerName, spec?.zone?.zoneName, spec?.wild?.species, ...(spec?.trainer ? (spec.trainer.part?.props?.$group ? [].concat(spec.trainer.part.props.$group) : []) : [])].filter(Boolean).map(String);
     const payload = { group: names[0] || null, groups: names, entity: spec?.trainer || spec?.entity || null, zone: spec?.zone?.zoneName || null, trainer: spec?.trainer?.trainerName || null };
     try { ctx.rules?.fire?.(trig, payload); } catch (e) { console.error('[battle] rule', trig, e); }
-    if (trig === 'battleWon' && spec?.trainer) { try { ctx.rules?.fire?.('defeatedN', { entity: spec.trainer }); } catch (e) {} }
+    if (trig === 'battleWon' && spec?.trainer) { ctx.inside?.fire(spec.trainer, 'won'); try { ctx.rules?.fire?.('defeatedN', { entity: spec.trainer }); } catch (e) {} }
   }
 
   // ------------------------------------------------------------------ overworld screens
@@ -567,5 +567,6 @@ export function createBattleWorld(ctx, world) {
   // the level's starter rule: mode 'give' hands the pet over on load
   if (!store.party.length && ext.starter?.mode === 'give' && ext.starter.species?.length) B.givePet(ext.starter.species[0], ext.starter.level || 5, { how: 'starter', toast: false });
   void allRecs; void roomFor; void PARTY_MAX;
+  ctx.rewind?.add({ name: 'battle', roots: [reg], get: () => [store, battleN, starterAsked, dirty], set: (v) => { [store, battleN, starterAsked, dirty] = v; } }); // checkpoint rewind (play/rewind.js)
   return B;
 }

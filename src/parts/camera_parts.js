@@ -16,7 +16,7 @@
 // cam_blocker: an invisible box the camera can't enter or pass (unless the hero is inside it); with "Hides what's inside"
 // nothing inside it is ever dithered or ghosted either. cam_curtain: a visible drape / vine / hedge curtain the hero walks
 // through and the camera never sees through (no dither, no silhouette through it). Any part: the Camera section of the
-// part settings has "Camera can't see through" ($camSolid): a secret wall that never dithers and that the lens never
+// part settings (src/editor/cameraSection.js) has the choice "Secret" ($camSolid): a secret wall that never dithers and that the lens never
 // looks through. The runtime side lives in play/camera (collision.secretHit / boxes, CameraRig._secrets / _applyLimits) and
 // gfx (occluderFade safe boxes, silhouette).
 import * as THREE from 'three';
@@ -249,7 +249,7 @@ const camVolume = {
     pitchLo: N('Lowest view (deg)', NO_PITCH_LO, NO_PITCH_LO, 85, 1, 'The camera never looks from lower than this (0 = level with the hero, 45 = from well above). -30 = no limit. Raise it so players can\'t peek under a floor or ledge'),
     pitchHi: N('Highest view (deg)', NO_PITCH_HI, NO_PITCH_LO, NO_PITCH_HI, 1, 'The camera never looks from higher than this. 85 = no limit. Lower it so players can\'t peek over a wall into a secret'),
     zoomMax: N('Max distance (m)', 0, 0, 40, 0.5, 'The camera never pulls back farther than this (zoom included). 0 = no limit. Keeps a wide view from showing what lies beyond a wall'),
-    seeThrough: S('See-through', ['auto', 'never'], 'auto', 'never: while the hero is inside, nothing is faded away in front of the camera, the hero\'s silhouette is not shown through walls, and the camera never looks through a wall. Use it around secrets'),
+    seeThrough: S('See-through', ['auto', 'never'], 'auto', 'never: while the hero is inside, no hole opens in front of the camera, the hero\'s dark shape is not shown through walls, and the camera never looks through a wall. Use it around secrets'),
     once: B('Only once', false, 'Works the first visit only (reveals)'),
     channel: T('Only while channel on', '', 'Channel name: the shot is active only while this channel is on (rules can switch shots)'),
   },
@@ -311,7 +311,7 @@ const camBlocker = {
   description: 'Invisible box the camera can\'t enter or look through. The hero walks through it freely. Wrap it around a secret room so nobody can peek in, or use it to keep the camera out of places it should not go.',
   props: {
     name: T('Name', '', 'Rules can switch it by this name or its group'),
-    blocksView: B('Hides what\'s inside', true, 'On: nothing inside is ever faded away for the camera and the hero\'s silhouette is not shown through it. Off: it only keeps the camera out'),
+    blocksView: B('Hides what\'s inside', true, 'On: no hole ever opens in it for the camera and the hero\'s dark shape is not shown through it. Off: it only keeps the camera out'),
     channel: T('Only while channel on', '', 'Channel name: it works only while this channel is on (blank = always). Switch it off when the secret is found'),
   },
   emits: [], accepts: ['appear', 'vanish', 'toggle'],
@@ -390,9 +390,9 @@ export class CamCurtain extends Entity {
   }
 }
 const camCurtain = {
-  id: 'cam_curtain', category: 'land', decor: true, label: 'Secret Curtain', scaleMode: 'xyz', size: CUR, camSolid: true, noBatch: true,
+  id: 'cam_curtain', goesOn: ['floor', 'wall'], category: 'land', decor: true, label: 'Secret Curtain', scaleMode: 'xyz', size: CUR, camSolid: true, noBatch: true,
   tags: ['camera', 'secret', 'curtain', 'drape', 'vines', 'hedge', 'hide', 'door', 'passage', 'decor'],
-  description: 'A curtain, vine veil or hedge the hero walks straight through, that the camera never sees through: no fading, no silhouette behind it. Hang it over a secret passage.',
+  description: 'A curtain, vine veil or hedge the hero walks straight through, that the camera never sees through: no hole in it, no dark shape behind it. Hang it over a secret passage.',
   props: {
     look: S('Look', CURTAIN_LOOKS, 'drape', 'drape: a cloth curtain on a rod. vines: hanging vines over a leafy sheet. hedge: a bushy wall of leaves'),
     color: { type: 'color', label: 'Colour', default: CURTAIN_COLORS.drape, tip: 'Main colour (vines and hedge keep their greens until you pick another colour)' },
@@ -401,25 +401,5 @@ const camCurtain = {
   buildMesh: (part, kit) => curtainMesh(part, kit),
   create: (part, ctx) => new CamCurtain(part, ctx),
 };
-
-// ------------------------------------------------------------------ F5: "Camera can't see through" on any part
-// A part settings section (editor only; loaded lazily so the play build never pulls the editor in): $camSolid on the part.
-const CAM_OWN = new Set(['cam_volume', 'cam_blocker', 'cam_curtain']);
-if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  setTimeout(() => {
-    import('../editor/PropsPanel.js').then(({ registerPropSection }) => {
-      registerPropSection({
-        id: 'camsecret', title: 'Camera', icon: 'camera', order: 55,
-        appliesTo: (c) => c.parts.length > 0 && c.parts.every((p) => !CAM_OWN.has(p.type) && (c.defs?.find?.((d) => d?.id === p.type)?.category ?? '') !== 'logic'),
-        summary: (c) => { const v = c.values('$camSolid').filter(Boolean).length; return v ? (v === c.parts.length ? 'Camera can\'t see through' : `${v} hide from the camera`) : 'Normal'; },
-        render(el, c) {
-          const vs = c.values('$camSolid').map((v) => !!v);
-          el.append(c.row('Camera can\'t see through', c.control({ type: 'bool' }, vs, { live() {}, commit: (v) => c.set('$camSolid', v ? true : undefined, v ? 'Camera can\'t see through' : 'Camera sees through') }), !vs.every((x) => x === vs[0]),
-            'For secret walls: the camera never fades this part away, never shows the hero\'s silhouette through it and never looks through it. Hidden rooms behind it stay hidden. (Tip: a Camera Blocker around the room keeps the camera out too.)', { cls: 'tb-row-toggle' }));
-        },
-      });
-    }).catch(() => {});
-  }, 0);
-}
 
 export default [camVolume, camBlocker, camCurtain];

@@ -1,7 +1,7 @@
 // Camera stream. Line of sight, whiskers, standoff (camera.md section 10; F1 redesign of occlusion handling).
 //
-// F1 rule: things BETWEEN the lens and the hero never pull the lens in -- they are dithered (gfx/occluderFade.js, shader
-// level, works on batches / instances) and the hero's silhouette shows through (gfx/silhouette.js). The lens moves in only
+// F1 rule: things BETWEEN the lens and the hero never pull the lens in -- a covered hero shows as a dark shape through them
+// (gfx/silhouette.js; a peephole only for what fills the screen, gfx/occluderFade.js). The lens moves in only
 // when its own spot would be INSIDE solid geometry, or when a genuine enclosing wall (indoors: ceiling + walls around,
 // a big wall-like face) stands between, and never closer than minDist() unless the only alternative is a lens in a solid.
 //
@@ -17,8 +17,6 @@
 //   .standoff(pos, fc, clipDist, dt) keeps the lens >= 0.24 m off faces, rises over the hero when pinned, never into a ceiling
 //   .solidPoint(p) / .solidAt(p) : point (9 cm) / lens-sized (25 cm) inside a solid (narrow posts excepted: lensBlock)
 //   .postNear(p) -> a narrow post within 0.9 m of the lens and nothing else (near-lens dissolve on)
-//   .blockers(cam, pts, out) -> number of lens -> hero rays blocked by a solid; out = owners hit (occluder dither gate)
-//   .clampFree(from, to, pad) pulls a probe point back out of the solid it would end in (p1_camera)
 //   .enclosure(fc, scale) -> true when the hero is indoors (ceiling overhead and walls on >= 2 sides); cached 4 frames
 //   .isThin(collider) -> 'narrow' | 'thin' | 'small' | false ; .rays = rays cast this frame (budget metric)
 // F5 (maker camera control, secrets):
@@ -27,8 +25,7 @@
 //   .boxes = [{min, max, lens, view}]  camera blocker volumes (cam_blocker, set by the rig each frame): lens: the lens can't
 //      enter or pass them (unless the hero is inside); view: nothing inside is dithered / ghosted (the rig's safe boxes)
 //   .secretHit(fc, d, max) -> distance to the first secret solid / lens-blocking box along the ray (or null)
-//   .inBlocker(pt) -> a lens-blocking box holds pt (and not the hero) ; .blockers(..., info) fills info.nearest (m from the
-//      lens to the nearest dither-able hit), info.mask (bit per blocked point), info.secret (a secret solid stopped a ray)
+//   .inBlocker(pt) -> a lens-blocking box holds pt (and not the hero)
 import * as THREE from 'three';
 import { MASK } from '../../core/constants.js';
 import { clamp, smoothDamp, DEG } from './springs.js';
@@ -36,7 +33,7 @@ import { clamp, smoothDamp, DEG } from './springs.js';
 export const SECRET_R = 0.2;
 export const CAST_R = 0.3, MIN_CLIP = 0.35, STAND = 0.24, MIN_DIST = 2.2, MIN_IN = 3.0, LIFT_MAX = 2.7;
 const PROBES = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 1, 0]].map((a) => new THREE.Vector3(...a));
-const _up = new THREE.Vector3(0, 1, 0);
+const _up = new THREE.Vector3(0, 1, 0), _dn = new THREE.Vector3(0, -1, 0);
 const _o = new THREE.Vector3(), _o2 = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Vector3();
 
 // a pole / post / thin trunk: the lens may graze through it (see lensBlock)
@@ -89,7 +86,7 @@ export class CameraCollision {
   }
   get world() { return this.rig.ctx.world; }
   get player() { return this.rig.ctx.player; }
-  _ray(o, d, max, opts) { const w = this.world; if (!w?.raycast || !(max > 0)) return null; this.rays++; try { return w.raycast(o, d, max, MASK.SOLID, opts || { skipOneWay: true }); } catch (e) { return null; } }
+  _ray(o, d, max, opts) { const w = this.world; if (!w?.raycast || !(max > 0)) return null; this.rays++; try { return w.raycast(o, d, max, MASK.SOLID, opts || { skipOneWay: true, camera: true }); } catch (e) { return null; } }
   ignoredCollider(c) {
     if (!c) return true;
     if (c.flags?.oneWay || c.desc?.flags?.oneWay) return true;
@@ -170,6 +167,15 @@ export class CameraCollision {
   _freeBeyond(fc, d, a, b, step = 0.5) {
     for (let t = a + step; t <= b + 1e-6; t += step) if (!this.solidAt(_q.copy(fc).addScaledVector(d, t))) return t;
     return null;
+  }
+  // how far the lens spot pt must rise to be back above a wide floor (8 m or more each way) that lies between it and the
+  // height of the hero's feet (0: it is not under one). A platform the lens can see past the edge of does not count:
+  // looking up at that from below is a fair view.
+  underFloor(pt) {
+    const p = this.player?.pos, top = p ? p.y + 0.3 : 0; if (!p || pt.y > top) return 0;
+    const h = this._ray(_o.set(pt.x, top, pt.z), _dn, top - pt.y), c = h?.collider;
+    if (!c || !((h.normal?.y ?? 0) > 0.5) || this.ignoredCollider(c) || Math.min(c.maxX - c.minX, c.maxZ - c.minZ) < 8) return 0;
+    return top - h.dist + 0.27 - pt.y;
   }
   // lens distance along d from fc (see header)
   // out (optional): out.lift = metres the lens must rise to clear a solid instead of coming in (0 when not needed)
@@ -353,18 +359,6 @@ export class CameraCollision {
     for (let i = 1; i <= n; i++) { _o.set(pt.x, pt.y + (h * i) / n, pt.z); if (this.solidAt(_o)) return false; }
     return true;
   }
-  // (p1_camera) pull `to` back toward `from` so it stays in free space: the first solid on from -> to stops it `pad` short.
-  // Probe points around / ahead of the hero (side rays, predicted chest / feet / head) must never end inside the wall he
-  // presses into: a lens -> point ray would then be "blocked" by that wall, the dither gate opened (mostly hidden!) and the
-  // peephole stippled the very wall beside him. Returns true when it was clamped.
-  clampFree(from, to, pad = 0.1) {
-    _w.copy(to).sub(from); const L = _w.length(); if (L < 1e-4) return false;
-    _w.divideScalar(L);
-    const h = this._ray(from, _w, L + pad);
-    if (!h || this.ignoredCollider(h.collider)) return false;
-    to.copy(from).addScaledVector(_w, Math.max(0, Math.min(L, h.dist - pad)));
-    return true;
-  }
   // nothing solid (one-way / camIgnore / mount excluded) on the segment a -> b (stops 0.25 m short of b)
   sightClear(a, b) {
     _w.copy(b).sub(a); const L = _w.length(); if (L < 0.4) return true;
@@ -376,33 +370,5 @@ export class CameraCollision {
       from += h.dist + 0.05;
     }
     return true;
-  }
-  // lens -> hero rays blocked by a solid; owners hit go to out (null owner -> the collider). info (optional):
-  // { nearest: m from the lens to the nearest blocking (dither-able) hit, mask: bit i = pts[i] blocked, secret: a secret
-  // solid stopped a ray }. Secret solids stop the ray but never count as blocking (they are never dithered).
-  blockers(cam, pts, out = new Set(), ground = null, feetY = -Infinity, info = null) {
-    out.clear(); if (info) { info.nearest = Infinity; info.mask = 0; info.secret = false; }
-    const w = this.world; if (!w?.raycast) return 0;
-    let n = 0;
-    for (let i = 0; i < pts.length; i++) {
-      const pt = pts[i];
-      _w.copy(pt).sub(cam); const L = _w.length(); if (L < 0.3) continue;
-      let from = 0, blocked = false;
-      for (let k = 0; k < 4; k++) {
-        const h = this._ray(from ? _o.copy(cam).addScaledVector(_w, from / L) : cam, _w, L - from - 0.25);
-        if (!h) break;
-        const c = h.collider, e = c?.owner;
-        // the floor the hero stands on only counts above the feet (its own top face is never 'between')
-        const floorHit = ground && c === ground && cam.y + (_w.y * (from + h.dist)) / L < feetY + 0.3;
-        if (!this.ignoredCollider(c) && !floorHit) {
-          if (isSecretCollider(c)) { if (info) info.secret = true; break; }
-          blocked = true; out.add(e || c);
-          if (info && from + h.dist < info.nearest) info.nearest = from + h.dist;
-        }
-        from += h.dist + 0.05;
-      }
-      if (blocked) { n++; if (info) info.mask |= 1 << i; }
-    }
-    return n;
   }
 }

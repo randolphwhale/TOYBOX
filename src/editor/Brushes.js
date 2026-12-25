@@ -11,6 +11,7 @@ import { AddParts } from './History.js';
 import { defSize, partBase, footprint } from './EditorScene.js';
 import { currentDrawingProps } from './PolygonLibrary.js';
 import { clampScale } from '../terrain/index.js';
+import { hasFixedSizes, nearestSize, sizePatch } from '../parts/sizes.js';
 import { readStamps, writeStamps } from './Storage.js';
 import { availableBuiltinStamps } from './stamps_builtin.js';
 import { h } from './dom.js';
@@ -83,7 +84,7 @@ export const brushMethods = {
     const out = []; const tan = new THREE.Vector3(1, 0, 0), pt = new THREE.Vector3();
     const part = this.placePart(), sz = defSize(def, part), sc = this.placeScale;
     const fx = sz[0] * sc[0], fz = sz[2] * sc[2];
-    const objs = this.pathFollow ? this.surfacePickables(null) : null;
+    const objs = this.pathFollow && !this.alt && !this.pathOnSlice ? this.surfacePickables(null) : null;
     const offs = this.placeRot * 90 + this.placeYaw;
     for (let i = 0; i < n; i++) {
       if (curve) { const u = L > 0 ? Math.min(1, (i * step) / L) : 0; curve.getPointAt(u, pt); curve.getTangentAt(u, tan); } else pt.copy(v[0]);
@@ -134,6 +135,8 @@ export const brushMethods = {
     if (e.detail >= 2 && this.pathPts.length >= 2) { this.finishPath(); return; }
     if (last && Math.hypot(last[0] - pl.pos[0], last[2] - pl.pos[2]) < 0.3) return;
     if (this.pathPts.length >= 256) { this.ui.toast('That is a lot of points! Press Enter to place the path.', 'info'); return; }
+    if (!this.pathPts.length) this.pathOnSlice = false;
+    if (this.alt) this.pathOnSlice = true; // a point set with Alt keeps the whole line at the heights clicked
     this.pathPts.push(pl.pos); this.sound('point'); this.refreshHover(); this.ui.refreshStatus(); this.ui.schedulePanel(true);
   },
   finishPath() {
@@ -199,10 +202,13 @@ export const brushMethods = {
         const sm = def.scaleMode ?? 'none', j = this.scatterOpt.jitter;
         const f = sm === 'uniform' || sm === 'xyz' ? r2(clamp(1 + (Math.random() * 2 - 1) * j, 0.25, 4)) : 1;
         let scale = [f, f, f];
+        const own = type === this.placeType ? this.placeScale[0] : 1;
+        const size = hasFixedSizes(def) ? sizePatch(def, nearestSize(def, own * f)) : null; // a strong jitter mixes neighbouring sizes
+        if (size) scale = size.scale;
         if (brush) scale = f === 1 ? [...brush.scale] : clampScale(def, brush.scale.map((v) => r2(v * f)));
         const turn = this.scatterOpt.yaw ? splitYaw(Math.random() * 360)
           : brush ? { rot: brush.rot, yaw: brush.yaw } : { rot: this.placeRot, yaw: this.placeYaw };
-        return { ...turn, scale };
+        return { ...turn, scale, size };
       };
       // A sampled drawing keeps its proportions. Apply the jitter and turn
       // before ground and spacing tests so they match the mesh actually placed.
@@ -219,7 +225,10 @@ export const brushMethods = {
         if (ground !== null && ground < c.y - 4) continue;
         const y = ground === null ? c.y : ground - oy;
         const props = brush ? brush.props : type === this.placeType ? this.placeProps : {};
-        out.push({ type, pos: [x, r2(y), z], ...(transform || pose()), props: this.defaultProps(def, props) });
+        const { size, ...pose1 } = transform || pose();
+        const made = this.defaultProps(def, props);
+        if (size) { delete made.$size; if (size.props.$size) made.$size = size.props.$size; }
+        out.push({ type, pos: [x, r2(y), z], ...pose1, props: made });
         centres.push([x + ox, y + oy, z + oz]);
         break;
       }
@@ -327,7 +336,7 @@ export function surfaceAt(ed, { exclude = null, water = false, layer = true } = 
   if (!water) objs = objs.filter((m) => ed.def(ed.store.get(m.userData.partId)?.type)?.category !== 'water');
   objs = ed.scene3d.cullForRay(ed.raycaster.ray, objs);
   for (const h of ed.raycaster.intersectObjects(objs, true)) {
-    let o = h.object; while (o && o.userData.partId === undefined) o = o.parent; if (!o || o.visible === false) continue;
+    let o = h.object; while (o && o.userData.partId === undefined) o = o.parent; if (!o || (o.visible === false && !o.userData.inJoin)) continue;
     const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
     return { point: [h.point.x, h.point.y, h.point.z], normal: [n.x, n.y, n.z], id: o.userData.partId, onLayer: false };
   }

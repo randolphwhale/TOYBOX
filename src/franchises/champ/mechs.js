@@ -6,6 +6,7 @@ import { box, cyl, ramp, sensor, quarterPipe, surface } from '../../collision/sh
 import { C, F, pole, ballMesh, netGrid, chalkLine } from './models.js';
 import { hype, hypeTick, hypeScore } from './hype.js';
 import { champScore } from './goals.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 const _l = new THREE.Vector3(), _v = new THREE.Vector3();
 const safe = (f) => { try { return f(); } catch (e) { return undefined; } };
@@ -108,7 +109,7 @@ export const treadmill = M({ id: 'champ_treadmill', label: 'Treadmill', descript
   create: (part, ctx) => { const e = new Treadmill(part, ctx); e.sp = num(part, 'speed', -4); return e; } });
 
 // ------------------------------------------------------------------ race: starting gate + finish arch + checkpoint ring
-const raceState = new WeakMap(); // ctx -> {t0, running, best}
+const raceState = rewindTable(new WeakMap()); // ctx -> {t0, running, best}
 const raceOf = (ctx) => { let r = raceState.get(ctx); if (!r) { r = { t0: 0, running: false, best: null }; raceState.set(ctx, r); } return r; };
 class StartGate extends Mech {
   constructor(part, ctx) { super(part, ctx); this.open = 0; this.state = 'wait'; this.countT = 0; this.ch = str(part, 'channel', ''); }

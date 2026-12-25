@@ -12,6 +12,7 @@
 // lost one loseLife() (the round is replayed against the same rival while lives remain); with no mode card the final wins the
 // level (ctx.game.win) and a loss just lets you try again. Stations also work alone (no board): pick the level on the intro card;
 // a win pulses the station's channel. Rules: ctx.events 'champLeague' {kind: 'match' | 'champion', won, round, sport, rival}.
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { Mech, num, str, chan, toast } from '../../parts/mech_util.js';
 import { box } from '../../collision/shapes.js';
@@ -138,17 +139,18 @@ class Station extends Mech {
     if (near && !this.prompt && typeof document !== 'undefined') this.prompt = new MinigamePrompt();
     if (this.prompt) {
       if (!near) this.prompt.show(null);
-      else if (L && !L.done && !host) this.prompt.show({ title: SPORTS[this.sport], sub: `Cup: the ${L.roundName} is at ${SPORTS[L.sportOf()]}`, key: '{action}', verb: 'Practise' });
-      else if (L && host) { const o = L.opponent(); this.prompt.show({ title: `${L.roundName}: ${SPORTS[this.sport]}`, sub: `vs ${o?.name} (${TIER_LABEL[L.tierOf()]})`, key: '{action}', verb: 'Play' }); }
-      else this.prompt.show({ title: SPORTS[this.sport], sub: 'a match against a rival of your choice', key: '{action}', verb: 'Play' });
+      else this.prompt.show({ key: '{action}', verb: L && !L.done && !host ? 'Practise' : 'Play' });
+      // which match this is goes in a toast, once on walking up
+      const says = !near || !L || L.done ? '' : host ? `${L.roundName}: ${L.opponent()?.name} (${TIER_LABEL[L.tierOf()]})` : `Cup: the ${L.roundName} is at ${SPORTS[L.sportOf()]}`;
+      if (says !== this._says) { this._says = says; if (says) ctx.game?.toast?.(says); }
     }
-    const inp = ctx.input; if (near && (inp?.action?.pressed || inp?.attack?.pressed)) this.open();
+    const inp = ctx.input; if (near && (inp?.action?.pressed || strikeBtn(inp)?.pressed)) this.open();
   }
   open() {
     if (this.mini || this._opening) return; this._opening = true; const ctx = this.ctx, L = leagueOf(ctx), host = this.hostsLeague && L, p = this.part.props || {};
     const tierProp = str(this.part, 'tier', 'auto'); const opp = host ? L.opponent() : null;
     const cfg = { sport: this.sport, tier: host ? L.tierOf() : tierProp === 'auto' ? 'choose' : tierProp, rivalName: opp?.name || p.rival || 'Rival', target: num(this.part, 'target', host ? 5 : 7), ends: num(this.part, 'ends', 2), hint: str(this.part, 'hint', 'auto'),
-      seed: (num(this.part, 'seed', 1) * 7919 + (host ? L.round * 31 + L.lost * 7 : 0) + (this._plays = (this._plays || 0) + 1)) | 0, title: host ? L.roundName.toUpperCase() : '', sub: host ? `${L.cup.label} · ${TIER_LABEL[L.tierOf()]}` : '' };
+      seed: (num(this.part, 'seed', 1) * 7919 + (host ? L.round * 31 + L.lost * 7 : 0) + (this._plays = (this._plays || 0) + 1)) | 0, title: host ? L.roundName : '', sub: host ? `${L.cup.label} · ${TIER_LABEL[L.tierOf()]}` : '' };
     import('./sports/mode.js').then(({ SportsMode }) => {
       this._opening = false; if (this.disposed) return;
       this.mini = new SportsMode(this, ctx, { ...cfg, onExit: (res) => this._done(res, !!host) }); this.mini.open();

@@ -43,8 +43,8 @@ for (const id of SUIT_IDS) {
 const act = async (name, setup, fn, wait = 600) => { await ev(setup); await sleep(200); await fn(); await sleep(wait); await shot(name); };
 await act('move_kite', () => { const p = app.world.ctx.player; p.takeSuit(); p.giveSuit('kite'); p.pos.set(0, 14, 6); p.vel.set(0, 0, -6); p.setState('fall'); }, async () => { await pg.keyboard.down('Space'); await sleep(900); }, 100);
 await pg.keyboard.up('Space');
-await act('move_springtail_coil', () => { const p = app.world.ctx.player; p.takeSuit(); p.pos.set(0, 1.05, 6); p.vel.set(0, 0, 0); p.giveSuit('springtail'); }, async () => { await pg.keyboard.down('ShiftLeft'); await pg.keyboard.down('KeyC'); await sleep(1300); }, 0);
-await pg.keyboard.up('ShiftLeft'); await pg.keyboard.up('KeyC');
+await act('move_springtail_coil', () => { const p = app.world.ctx.player; p.takeSuit(); p.pos.set(0, 1.05, 6); p.vel.set(0, 0, 0); p.giveSuit('springtail'); }, async () => { await pg.keyboard.down('ShiftLeft'); await sleep(1300); }, 0);
+await pg.keyboard.up('ShiftLeft');
 await act('move_pillbug_curl', () => { const p = app.world.ctx.player; p.takeSuit(); p.pos.set(0, 1.05, 6); p.giveSuit('pillbug'); }, async () => { await pg.keyboard.press('KeyE'); await hold('KeyW', 700); }, 0);
 await act('move_fizz_rocket', () => { const p = app.world.ctx.player; p.takeSuit(); p.pos.set(0, 1.05, 6); p.giveSuit('fizzrocket'); }, async () => { await pg.keyboard.down('KeyE'); await sleep(700); await pg.keyboard.up('KeyE'); await sleep(250); }, 0);
 await act('move_umbra_shade', () => { const p = app.world.ctx.player; p.takeSuit(); p.giveSuit('umbra'); p.pos.set(0, 1.05, 6); p.setState('shade'); p.unseen = true; }, async () => {}, 300);

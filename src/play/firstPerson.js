@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {HostView} from './hostView.js';
+import {BodyTurn,turnOf} from './gravityView.js';
 const y=new T.Vector3(0,1,0),x=new T.Vector3(1,0,0),identity=new T.Quaternion();
 const up=p=>p.gravityFrame?.q||identity;
 export function eye(p){
@@ -11,7 +12,7 @@ export function sightLine(p,from,dir,fp){
  dir.set(Math.sin(fp.yaw)*Math.cos(fp.pitch),-Math.sin(fp.pitch),Math.cos(fp.yaw)*Math.cos(fp.pitch));
 }
 export class FirstPerson{
- constructor(w){this.w=w;this.pitch=.03;this.yaw=0;this.active=false;this.models=new Map()}
+ constructor(w){this.w=w;this.pitch=.03;this.yaw=0;this.active=false;this.models=new Map();this.turn=new BodyTurn();this.was=null}
  canLook(){
   const {player:p,ctx,borrow,pipes,camera}=this.w;
   if(!p||p.dead||p.mounted||!camera.camera||!camera.rig||pipes?.ride||ctx.cutscene||ctx.battle?.active||ctx.kits?.view?.key!=='first')return false;
@@ -45,11 +46,27 @@ export class FirstPerson{
    if(o.layers){saved.push([o.layers,o.layers.mask]);o.layers.mask=0}
   });
  }
+ // Which way is up for the eye. Walking round a planet is followed exactly, so the crosshair stays true. A sudden change of
+ // gravity eases in at the player's own Gravity turns speed. A respawn, a teleport or another body starts level.
+ upright(subject,dt){
+  const now=up(subject),was=this.was,turn=turnOf(this.w.camera.rig.settings?.gravityTurn);
+  if(!turn||!was||was.subject!==subject||was.pos.distanceToSquared(subject.pos)>36)this.turn.clear();
+  else{
+   const jump=was.q.angleTo(now);
+   if(jump>.2){this.turn.flip(was.q,now);this.turn.time=turn.blend*(.35+.65*Math.min(1,this.turn.from.angleTo(identity)/Math.PI))}
+   this.turn.step(dt);
+  }
+  this.was={subject,pos:subject.pos.clone(),q:now.clone()};
+  return this.turn.off.clone().multiply(now);
+ }
+ get level(){return this.was?this.turn.off.clone().multiply(this.was.q):identity}
+ // gravity.js turned the ground's own directions under him: what the eye sees stays as it was
+ turnFrame(by,back){this.yaw+=by;this.was?.q.multiply(back)}
  prepare(dt,input){
   const w=this.w,p=w.player,rig=w.camera.rig,c=w.camera.camera,ctx=w.ctx;
   if(!this.canLook()){if(this.active)this.leave();return false}
   if(!this.active){
-   this.yaw=p.yaw;this.pitch=.03;this.near=c.near;this.oldFov=c.fov;this.active=true;
+   this.yaw=p.yaw;this.pitch=.03;this.near=c.near;this.oldFov=c.fov;this.active=true;this.was=null;
   }
   const host=w.borrow?.host,subject=host||p,aim=!host&&!!p.loadout?.aiming;
   this.mask(host);
@@ -61,7 +78,7 @@ export class FirstPerson{
   c.fov=T.MathUtils.lerp(c.fov,fov*zoom,1-Math.exp(-dt*16));
   c.near=.035;c.updateProjectionMatrix();
   c.position.copy(subject.pos).addScaledVector(y.clone().applyQuaternion(up(subject)),eye(subject));
-  c.quaternion.copy(up(subject)).multiply(new T.Quaternion().setFromAxisAngle(y,this.yaw+Math.PI)).multiply(new T.Quaternion().setFromAxisAngle(x,-this.pitch));
+  c.quaternion.copy(this.upright(subject,dt)).multiply(new T.Quaternion().setFromAxisAngle(y,this.yaw+Math.PI)).multiply(new T.Quaternion().setFromAxisAngle(x,-this.pitch));
   c.updateMatrixWorld();
   p.object3D.visible=false;
   if(host){
@@ -78,17 +95,19 @@ export class FirstPerson{
   this.scoped=aim&&rec?.kind==='ranged'&&rec.zoom<=.5;
   if(this.scoped)return;
   if(!rec?.buildMesh)return;
+  const look=p.loadout.eq?.looks?.get(rec.id);
+  if(this.models.get(rec.id)&&this.models.get(rec.id).look!==look){this.models.get(rec.id).removeFromParent();this.models.delete(rec.id)} // the same weapon in other colours
   if(!this.models.has(rec.id)){
    let model;
    this.models.set(rec.id,null);
-   try{model=rec.buildMesh(w.ctx.kit)}catch(err){console.warn('First person model',rec.id,err);return}
+   try{model=rec.buildMesh(w.ctx.kit,look?{props:{$look:look}}:undefined)}catch(err){console.warn('First person model',rec.id,err);return}
    if(!model?.isObject3D)return;
    model.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=false;m.frustumCulled=false}});
    const bounds=new T.Box3().setFromObject(model);
    model.userData.gripExtent=Math.max(.15,Math.hypot(...['x','y','z'].map(k=>Math.max(Math.abs(bounds.min[k]),Math.abs(bounds.max[k])))));
    const probes=model.userData.coverProbes=[];
    for(const a of [bounds.min.x,bounds.max.x])for(const b of [bounds.min.y,bounds.max.y])for(const d of [bounds.min.z,bounds.max.z])probes.push(new T.Vector3(a,b,d));
-   w.ctx.root.add(model);this.models.set(rec.id,model);
+   w.ctx.root.add(model);this.models.set(rec.id,model);model.look=look;
   }
   const g=this.gun=this.models.get(rec.id);if(!g)return;g.visible=true;
   const reload=Math.sin(Math.PI*Math.min(1,(p.loadout.reloadT||0)/Math.max(.1,rec.reload)));
@@ -112,12 +131,12 @@ export class FirstPerson{
     .multiplyScalar(factor).applyQuaternion(c.quaternion).add(c.position);
    g.quaternion.copy(c.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(
     (block?0:.38)+(chop?1.12:thrust ? .85:.3)*attack-lift,Math.PI+.17-.36*arc,.22-arc*1.38,'YXZ')));
-   this.fitCover(g,c,p);return;
+   this.fitCover(g,c,p);p.loadout.liveOn(g);return;
   }
   g.scale.setScalar(factor*Math.min(.52,.97/g.userData.gripExtent)*Math.min(1,k/.68));
   g.position.set((aim ? .115 : .32)*k,-.29*k+bob-.14*reload,-.46+kick*.045).multiplyScalar(factor).applyQuaternion(c.quaternion).add(c.position);
   g.quaternion.copy(c.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.11-kick*.13+.5*reload,Math.PI+(aim ? .04 : .16),-.46*reload,'YXZ')));
-  this.fitCover(g,c,p);
+  this.fitCover(g,c,p);p.loadout.liveOn(g);
  }
  fitCover(g,c,p){
   // A centred ray misses door jambs, sloping cover and the leading edge

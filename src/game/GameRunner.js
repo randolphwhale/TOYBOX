@@ -1,4 +1,4 @@
-import {balance} from './Balance.js';
+import {giveGame,settle} from './forPlay.js';
 import {threads} from './Threads.js';
 import {bringSystems,areaParts,currentRoom,switchRoom,room} from './Areas.js';
 import { projectTrack } from '../audio/musicEngine.js';
@@ -22,7 +22,7 @@ import { projectTrack } from '../audio/musicEngine.js';
 //   got, max}], blurb, medals, best, skipped (I3 / I4 / I5); kindTotals() -> {kind: n}; assist (I6): assistOffer(), assistOn(),
 //   setAssist(on), canSkip(levelId?), skipLevel(levelId?) (pause card "Helping Hand: skip this level"); a resumed file is reconciled
 //   with game.rev (unknown $pids dropped, reconcileSave)
-// + runner.showMap(focus?), runner.quitToTitle(), runner.leaveLevel() (pause menu / Tab), runner.exitLabel() (pause menu text),
+// + runner.showMap(focus?), runner.quitToTitle(), runner.leaveLevel() (pause menu), runner.exitLabel() (pause menu text),
 //   runner.levelExists(id), runner.levelFor(id) (play-ready level JSON), runner.doorInfo(id) -> {name, unlocked, reason, cleared, stars,
 //   starsMax, color}, runner.attachWorld(world) (App calls it after every World build / restart), runner.tick(dt) (play time),
 //   runner.phase ('title'|'files'|'story'|'map'|'play'|'clear'|'out' (lives ran out)|'credits'|'off'), runner.menuOpen (a front-end screen has the keys).
@@ -231,13 +231,7 @@ export class GameRunner {
       level.ext.dialogues={...st.dialogues,...level.ext.dialogues};
       level.ext.cutscenes={...st.cutscenes,...level.ext.cutscenes};
     }
-    if(this.game.options.obstruction){level.ext??={};level.ext.gameObstruction=this.game.options.obstruction}
-    if(this.game.options.balance){level.ext??={};level.ext.balance=balance(this.game.options.balance)}
-    if(this.game.options.evolutions){level.ext??={};level.ext.battle??={};level.ext.battle.evolutions=clone(this.game.options.evolutions)}
-    if(this.game.options.learnsets){
-      level.ext??={};level.ext.battle??={};
-      level.ext.battle.learnsets=clone(this.game.options.learnsets);
-    }
+    giveGame(level,this.game);settle(level); // game, then level, then area (forPlay.js)
     bringSystems(level,this.save);
     raceOptions(this.game,this.save)?.prepare(level);
     if (this.assistOn() && this.game.options.assist.slowClock && +level.settings?.timeLimit > 0) level.settings.timeLimit = Math.round(+level.settings.timeLimit * 1.5); // I6
@@ -265,6 +259,11 @@ export class GameRunner {
     if (ok === false) { this.phase = 'off'; return false; }
     return true;
   }
+  // what systems may ask about the game while a level of it plays (ctx.gameInfo); App hands it to the World before it builds
+  gameInfo() {
+    const id = this.cur?.levelId; if (!id) return undefined;
+    return { runner: this, game: this.game, levelId: id, worldId: worldOf(this.game, id)?.id || null, isHub: isHub(this.game, id), systems: this.game.systems, entrance: this.cur.entrance || null };
+  }
   // App calls this after building a World for a game level (travel, restart)
   attachWorld(world) {
     const ctx = world?.ctx; if (!ctx || this.phase !== 'play' && this.phase !== 'clear' || !this.cur) return;
@@ -276,7 +275,7 @@ export class GameRunner {
     this._boundWorld = world;
     for (const off of this._offs) { try { off(); } catch (e) {} } this._offs = [];
     const id = this.cur.levelId; const w = worldOf(this.game, id);
-    ctx.gameInfo = { runner: this, game: this.game, levelId: id, worldId: w?.id || null, isHub: isHub(this.game, id), systems: this.game.systems, entrance: this.cur?.levelId === id ? this.cur.entrance || null : null };
+    ctx.gameInfo = this.gameInfo();
     if(this._areaTransfer&&this.run?.levelId===id)this.run.world=world;
     this._areaTransfer=false;
     if(ctx.journey){
@@ -285,7 +284,7 @@ export class GameRunner {
     const again = this.run && this.run.levelId === id && this.run.world === world; // a restart keeps this visit's tallies
     // W5a I6: extra hearts while the player's assist switch is on
     const xh = this.assistOn() ? this.game.options.assist.extraHearts | 0 : 0;
-    if (xh && ctx.game && Number.isFinite(ctx.game.maxHearts)) { ctx.game.maxHearts += xh; ctx.game.hearts = ctx.game.maxHearts; }
+    if (xh) { ctx.effects.set('assist', [{ id: 'hearts', value: xh }]); ctx.game.hearts = ctx.game.maxHearts; }
     this.run = again ? { ...this.run } : { levelId: id, fresh: 0, freshStars: 0, world, startStars: this.save.stars(id) };
     const distance = +(ctx.level?.parts?.find(p=>p.type==='start')?.props?.exploreDistance || 0);
     this.discovery = distance > 0 && !isHub(this.game,id) && finaleLevel(this.game)!==id && !this.save.isCleared(id)
@@ -317,6 +316,12 @@ export class GameRunner {
       },
     };
     try { ctx.registerSystem?.(sys, { phase: 'post', name: 'gamePersist', pausable: false, builtin: true }); } catch (e) { console.error('[game] persist system', e); }
+    // checkpoint rewind (play/rewind.js): one-time things collected since the checkpoint can be collected again. Tries are not given back.
+    ctx.rewind?.add({
+      name: 'game', roots: [tracked], get: () => [this.run?.fresh, this.run?.freshStars],
+      set: ([a, b]) => { if (this.run?.world === world) { this.run.fresh = a; this.run.freshStars = b; } },
+      after: () => { if (this.run?.world !== world) return; this.recount(id); if (this.game.options.savesWhen === 'always' && this.save.active) this.save.commit(); },
+    });
     const ev = ctx.events;
     if (ev?.on) {
       const restart = () => {
@@ -392,7 +397,6 @@ export class GameRunner {
   levelCleared(result = {}) {
     const id = result.levelId || this.cur?.levelId; if (!id || !this.levelExists(id)) return;
     this.phase = 'clear';
-    try { document.exitPointerLock?.(); } catch (e) {}
     const S = this.save; const hub = isHub(this.game, id); const w = worldOf(this.game, id);
     const all = [...allLevelIds(this.game), ...this.game.worlds.map((x) => x.id)];
     const before = new Set(all.filter((x) => this.isUnlocked(x)));

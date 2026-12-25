@@ -96,7 +96,7 @@ defineAbility({ id: 'spring', label: 'Spring Heels', color: 0x9be15a, kind: 'mov
 defineAbility({ id: 'dash', label: 'Comet Dash', color: 0xff8a2a, kind: 'active', moves: ['dive', 'roll'], cost: 1, verb: 'Press {action} in mid-air to dash straight ahead (1 energy). Dashing smashes Rush panels', blurb: 'A burst of comet-light: an air dash that shatters orange Rush panels. Dive and roll come with it.', gateWord: 'Rush panels and wide gaps' });
 defineAbility({ id: 'wall_kick', label: 'Gripclaw Gloves', color: 0x2ec4a6, kind: 'move', moves: ['wallKick'], verb: 'Jump into a wall, then press {jump} to kick off it', blurb: 'Grippy gloves: slide down walls and kick off them to climb shafts.', gateWord: 'shafts' });
 defineAbility({ id: 'ground_pound', label: 'Anvil Drop', color: 0xd8553a, kind: 'move', moves: ['groundPound'], verb: 'Press {crouch} in mid-air to slam down. Cracked floors break under it', blurb: 'Fall like an anvil: ground pound through cracked floors and press heavy switches.', gateWord: 'cracked floors' });
-defineAbility({ id: 'swim', label: 'Tidefins', color: 0x3a7dff, kind: 'passive', moves: ['swimDash'], verb: 'Swim through deep water and undertows; {attack} dashes under water', blurb: 'Webbed fins: deep water and undertows no longer drag you back.', gateWord: 'deep water' });
+defineAbility({ id: 'swim', label: 'Tidefins', color: 0x3a7dff, kind: 'passive', moves: ['swimDash'], verb: 'Swim through deep water and undertows; {spin} dashes under water', blurb: 'Webbed fins: deep water and undertows no longer drag you back.', gateWord: 'deep water' });
 defineAbility({ id: 'glide', label: 'Wisp Cape', color: 0xc8a8ff, kind: 'tuning', verb: 'Hold {jump} while falling to glide; ride updrafts up', blurb: 'A cape that catches the air. Glide over long gaps and ride updraft columns.', tune: (t) => { t.glide = true; }, gateWord: 'long gaps and updrafts' });
 defineAbility({ id: 'grapple', label: 'Snaplash', color: 0x52d06a, kind: 'active', cost: 1, verb: 'Near a hook anchor, press {action} to zip to it (1 energy)', blurb: 'A springy vine-lash that snaps you to green hook anchors.', gateWord: 'hook anchors' });
 defineAbility({ id: 'phase', label: 'Veilstep', color: 0xd05ae8, kind: 'passive', verb: 'Walk straight through violet phase veils', blurb: 'Step half out of the world: violet veils let you through.', gateWord: 'phase veils' });
@@ -592,14 +592,14 @@ const GATE_DEFS = [
     buildMesh: undertowMesh, colliders: (part) => [waterVolume(clamp(num(part, 'width', 6), 2, 40), clamp(num(part, 'deep', 4), 1, 30), clamp(num(part, 'length', 8), 2, 60))] }),
   gateDef({ id: 'mv_hidden_ledge', label: 'Hidden Ledge', category: 'land', size: [3, 0.5, 3], tags: ['hidden', 'secret', 'platform', 'reveal', 'invisible'],
     passable: 'not solid until the hero carries the Truesight Lantern (its collider is disabled, by design)', // dev/qa/f4_walls: intentionally passable
-    description: 'A ledge that is not there for the naked eye: invisible and not solid until the hero carries the Truesight Lantern. Golden in the editor',
+    description: 'A hidden ledge: it is not there at all until the hero carries the Truesight Lantern. Golden in the editor',
     props: { width: N('Width (m)', 3, 0.5, 16, 0.5, 'Size along X'), depth: N('Depth (m)', 3, 0.5, 16, 0.5, 'Size along Z'), name: NAME_T },
     buildMesh: ledgeMesh, colliders: (part) => [box(clamp(num(part, 'width', 3), 0.5, 16), 0.5, clamp(num(part, 'depth', 3), 0.5, 16))] }),
   gateDef({ id: 'mv_secret_wall', label: 'Secret Wall', category: 'land', size: [3, 3, 1], tags: ['secret', 'breakable', 'fake', 'wall', 'hidden room'],
-    description: 'Looks like any wall (pick the terrain look), but hairline cracks give it away: it crumbles to a spin, a ground pound or a dash, or is fake and lets you walk through. The Truesight Lantern outlines it',
+    description: 'Looks like any wall (pick the terrain look), but hairline cracks give it away: it crumbles to a spin, a ground pound or a dash, or is false and lets you walk through. The Truesight Lantern outlines it',
     props: { width: N('Width (m)', 3, 0.5, 20, 0.5, 'Size along X'), height: N('Height (m)', 3, 0.5, 20, 0.5, 'Size along Y'), depth: N('Depth (m)', 1, 0.3, 20, 0.25, 'Size along Z'),
       cracks:S('Crack hint',['visible','subtle','none'],'visible','Show a branching fissure, a hairline hint or a perfectly plain wall. Does not change what opens it.'),
-      look: S('Looks like', SOIL_STYLES, 'stone', 'Match the walls around it'), by: S('Opens to', ['spin', 'pound', 'dash', 'any', 'fake'], 'any', 'spin: the spin attack; pound: a ground pound on or next to it; dash: Comet Dash; any: any hit; fake: walk through'),
+      look: S('Looks like', SOIL_STYLES, 'stone', 'Match the walls around it'), by: S('Opens to', ['spin', 'pound', 'dash', 'any', 'fake'], 'any', 'spin: the spin attack; pound: a ground pound on or next to it; dash: Comet Dash; any: any hit; fake: a false wall, walk through it'),
       remember: B('Stays open', true, 'Remembered for the rest of the game'), name: NAME_T },
     sizeFor:part=>[clamp(num(part,"width",3),.5,20),clamp(num(part,"height",3),.5,20),clamp(num(part,"depth",1),.3,20)],
     buildMesh: secretMesh, colliders: (part) => [box(clamp(num(part, 'width', 3), 0.5, 20), clamp(num(part, 'height', 3), 0.5, 20), clamp(num(part, 'depth', 1), 0.3, 20))] }),

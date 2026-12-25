@@ -46,7 +46,7 @@
 import * as THREE from 'three';
 import { RULE_LIMITS } from '../core/constants.js';
 import { createGroups, goneKind } from './Groups.js';
-import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, compare, opOf, describeRule, describeCondition, autoTitle } from './vocab.js';
+import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, compare, opOf, describeRule, describeCondition, autoTitle, dayMatches } from './vocab.js';
 import { zoneHas, topAt, centreOf, topOf } from './zones.js';
 import { matchesSchedule } from '../systems/calendar.js';
 import { runAction, haveItem } from './actions.js';
@@ -272,7 +272,7 @@ export function createRules(ctx) {
     try { C.events?.emit?.('ruleLoop', { rules: crs.map((c) => c.r.id), ring }); } catch (e) {}
   }
   function exec(cr, p, trigger) {
-    const each = cr.r.eachOnce && p.entity ? (cr.st.each ||= new WeakSet()) : null;
+    const each = cr.r.eachOnce && p.entity ? (cr.st.each ||= new Set()) : null;
     const past=each&&p.entity.part?.id;
     if (each?.has(p.entity)||past&&cr.remembered?.includes(past)) return;
     if (time - (cr.winT ?? -9) >= 1) { cr.winT = time; cr.winN = 0; }
@@ -338,6 +338,7 @@ export function createRules(ctx) {
       case 'objectiveDone': return idMatch(w.id ?? w.goal, p);
       case 'checkpoint': return gm(w.group, p, cr);
       case 'gameFlag': return str(w.flag) === str(p.flag);
+      case 'clothes': return (w.how || 'on') === p.how && (!w.value || str(w.value) === str(p.key));
       case 'powerChanged': { const want = str(w.power ?? w.value); if (want && want !== str(p.id)) return false; return w.lost ? p.gained === false : p.gained !== false; }
       case 'timerEnd': return !str(w.name) || str(w.name) === str(p.name);
       // rhythm rules (Beat Clock, ctx.events 'beat'): every N beats (n / every), optionally only on beat B of the bar (1..sig) or on 'bar'
@@ -373,9 +374,13 @@ export function createRules(ctx) {
       const have = which === 'gone' ? groups.collected(g) : which === 'collected' ? groups.got(g) : which === 'defeated' ? groups.defeated(g) : which === 'broken' ? groups.broken(g) : groups.alive(g);
       return compare(have, opOf(c.op, '>='), v);
     }
+    if (c.wearing != null) return !!C.wardrobe?.wearing(str(c.wearing)) === (c.is !== false);
+    if (c.owns != null) return !!C.wardrobe?.owns(str(c.owns)) === (c.is !== false);
     if (c.power != null) return !!C.player?.hasPowerup?.(str(c.power));
     // quest kit ability (ctx.kits.quest); without the kit, the 'ability:<id>' flag / item it mirrors
     if (c.ability != null) { const id = lc(c.ability).replace(/\s+/g, '_'); const Q = C.kits?.quest; const has = Q?.has ? !!Q.has(id) : flags.get('ability:' + id) === true || haveItem(X, 'ability:' + id) > 0; return has === (c.has !== false); }
+    if (c.day != null) return !!C.clock?.days?.count && dayMatches(c.day, C.clock.days.day);
+    if (c.daysLeft != null) return C.clock?.days?.left != null && C.clock.days.left <= +c.daysLeft;
     if (c.calendar != null) return matchesSchedule(c.calendar, C.clock, C.weather?.kind, C.save);
     if (c.time != null) { const k = C.clock; const t = lc(c.time); if (!k) return t === 'day'; if (t === 'night') return !!k.isNight; if (t === 'day') return !k.isNight; return lc(k.phase) === t; }
     if (c.chance != null) return rng() * 100 < num(c.chance, 50);
@@ -497,6 +502,7 @@ export function createRules(ctx) {
   on('playerHurt', (d) => { if ((d?.amount ?? 1) > 0) fireRaw('heroHurt', { amount: d?.amount ?? 1, from: d?.from ?? null }); });
   on('playerDied', (d) => fireRaw('heroDown', { reason: d?.reason ?? null }));
   on('powerup', (d) => fireRaw('powerChanged', { id: d?.id, gained: d?.gained !== false }));
+  on('clothes', (d) => { if (byTrig.get('clothes')?.length) fireRaw('clothes', { key: d?.key, how: d?.how }); });
   on('beat', (d) => { if (byTrig.get('onBeat')?.length) fireRaw('onBeat', { n: d?.n | 0, beat: d?.beat | 0, bar: d?.bar | 0 }); });
   on('playerMove', (d) => { if (byTrig.get('moveUsed')?.length) fireRaw('moveUsed', { name: d?.name, ability: d?.ability, basic: d?.basic }); });
   on('checkpoint', (d) => {
@@ -841,6 +847,15 @@ export function createRules(ctx) {
     },
   };
   X.R = R;
+  // checkpoint rewind (play/rewind.js): rules, timers, counters, flags and tokens go back; counters marked "keep" and lost lives do not
+  C.rewind?.add({
+    name: 'rules', roots: [vals, vspec, flagMap, keep.flags, tokens, timers, anims, stand, talk, stats],
+    get: () => [rng, ready, time, frame, seq, started, overflow, showUntil, capTok, lastControl, queue, deferred, compiled, byTrig, byId, hitGroups, orderGroups],
+    set: (v) => { [rng, ready, time, frame, seq, started, overflow, showUntil, capTok, lastControl, queue, deferred, compiled, byTrig, byId, hitGroups, orderGroups] = v; },
+    keep: () => Object.keys(vals).filter((k) => vspec[k]?.keep || vspec[k]?.tries).map((k) => [k, vals[k]]),
+    put: (list) => { for (const [k, v] of list) vals[k] = v; },
+    after: () => { try { overlay?.refresh?.(); } catch (e) {} },
+  });
   try { overlay = createOverlay(R, C); } catch (e) { console.error('[rules] overlay', e); overlay = null; }
   return R;
 }

@@ -140,9 +140,9 @@ await T('options survive validate / minify / unminify', () => {
   const pl = back.ext?.player || {};
   return ok(pl.wallRefresh === true && pl.tripleTurn === true, JSON.stringify(pl));
 });
-await T('Level Settings > Hero moves offers both options; HUD tip describes the chain', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'src/editor/LevelSettings.js'), 'utf8'), hud = fs.readFileSync(path.join(ROOT, 'src/ui/Hud.js'), 'utf8');
-  return ok(/wallRefresh/.test(src) && /tripleTurn/.test(src) && /tripleJump: '[^']*land/.test(hud), 'LevelSettings + Hud text');
+await T("Lad's moves offers both options; the how-to describes the chain", () => {
+  const src = fs.readFileSync(path.join(ROOT, 'src/editor/moves/MovesMenu.js'), 'utf8'), how = fs.readFileSync(path.join(ROOT, 'src/play/player/moveset.js'), 'utf8');
+  return ok(/wallRefresh/.test(src) && /tripleTurn/.test(src) && /tripleJump: '[^']*land/.test(how), 'moves menu + how-to text');
 });
 
 finish({ name: 'p2_movement', status: fail ? 'FAIL' : 'PASS', summary: `${pass} passed, ${fail} failed`, metrics, offenders });

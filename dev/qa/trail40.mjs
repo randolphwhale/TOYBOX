@@ -48,7 +48,7 @@ async function check(label,level,hz,act){
      maxWidthError=Math.max(maxWidthError,Math.abs(a.distanceTo(b)-.3*p.scale));
     }
     // Distance to a recent *segment* of the rendered path. Accommodates
-    // interpolation between two frame samples but no distance from Pip.
+    // interpolation between two frame samples but no distance from Lad.
     let nearest=mid.distanceTo(pt);
     for(let k=1;k<pts.length&&pts[0].t-pts[k-1].t<.27;++k){
      const q=pts[k].pos,r=pts[k-1].pos;

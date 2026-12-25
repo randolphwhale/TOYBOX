@@ -351,8 +351,8 @@ Files: `src/systems/heroes.js` (299), `src/franchises/_base/w7_heroes.js` (272),
 
 | What | Count | Honest assessment |
 |---|---|---|
-| Heroes | 17 (Pip + 16) | Good names, looks, barks. |
-| Passives | 16 | Almost all are one multiplier (run +6 %, dive +12 %, fall −10 %). In play most are imperceptible. Pip correctly has none. |
+| Heroes | 17 (Lad + 16) | Good names, looks, barks. |
+| Passives | 16 | Almost all are one multiplier (run +6 %, dive +12 %, fall −10 %). In play most are imperceptible. Lad correctly has none. |
 | Starting kit | 1 gear + 1 spell | Fine. |
 | Growth | none | A hero never changes. PLAN3 wants 17 × 12 skill nodes. |
 | Workshop | hats, backs, faces, 17-colour palette, costume presets, randomise | Purely visual. Everything is unlocked from the start, so nothing to earn. |
@@ -361,8 +361,8 @@ Files: `src/systems/heroes.js` (299), `src/franchises/_base/w7_heroes.js` (272),
 ### 3.2 Signature Moves: one new verb per hero (P1)
 
 Each hero keeps a (rebalanced, perceptible) trait and gains a **signature move** on a dedicated input (new action
-`special`, default `G` / `;` — or double-tap jump for air moves where noted). Pip gains nothing by default and remains
-the regression baseline; makers can lend Pip any move via level settings.
+`special`, default `G` / `;` — or double-tap jump for air moves where noted). Lad gains nothing by default and remains
+the regression baseline; makers can lend Lad any move via level settings.
 
 | Hero | Trait (felt, not measured) | Signature move | Ability tag |
 |---|---|---|---|
@@ -385,7 +385,7 @@ the regression baseline; makers can lend Pip any move via level settings.
 
 Tuning note for implementers: traits should be raised until a blind tester can name the hero from feel (e.g. Zip run
 +12 % with a longer accel curve rather than +6 %). The Feel stream owns numbers; `dev/A/movement.test.mjs` stays pinned
-to Pip.
+to Lad.
 
 ### 3.3 Skill Sprouts: 12 nodes per hero (P2)
 

@@ -120,8 +120,8 @@ export default [
   E({ id: 'enemy_crab', label: 'Sidesnap', description: 'Beach crab: scuttles sideways to line up with you, raises its claws, then pinches. Stomp it after the snap.',
     size: [1.6, 0.85, 1.2], props: { patrol: N('Patrol distance', 3, 0, 20), speed: N('Scuttle speed', 3, 1, 6), reach: N('Pinch reach', 1.7, 1, 3, 0.1), sight: N('Sight range', 7, 2, 16, 1) },
     buildMesh: (part, kit) => Mdl2.buildCrab(kit), create: (part, ctx) => new AI2.Sidesnap(part, ctx), editorGizmo: (part) => sideGizmo(part) }),
-  E({ id: 'enemy_golem', label: 'Frostmaul', description: 'Ice golem mini-boss (4 HP): lobs ice boulders and slams lines of ice spikes. After a slam its fists are stuck: stomp the glowing crystal!',
-    size: [2.6, 3.6, 2], scaleMode: 'none', props: { hp: N('Hit points', 4, 1, 9, 1), aggro: N('Wake range', 16, 6, 40, 1), drop: { type: 'select', label: 'Drops', options: ['big_coin', 'heart', 'goal_star', 'key', 'none'], default: 'big_coin' } },
+  E({ id: 'enemy_golem', inside: { when: ['defeated'], old: ({ drop = 'big_coin' }) => (drop === 'none' ? [] : [{ piece: drop }]) }, label: 'Frostmaul', description: 'Ice golem mini-boss (4 HP): lobs ice boulders and slams lines of ice spikes. After a slam its fists are stuck: stomp the glowing crystal!',
+    size: [2.6, 3.6, 2], scaleMode: 'none', props: { hp: N('Hit points', 4, 1, 9, 1), aggro: N('Wake range', 16, 6, 40, 1), drop: { type: 'select', label: 'Drops', options: ['big_coin', 'heart', 'goal_star', 'key', 'none'], default: 'big_coin', showIf: () => false } },
     buildMesh: (part, kit) => Mdl2.buildFrostmaul(kit, part), create: (part, ctx) => new AI2.Frostmaul(part, ctx), editorGizmo: (part) => ringGizmo(part.props?.aggro ?? 16, 0x7ff3ff) }),
   ...CLOCKWORK_DEFS,
 ];
