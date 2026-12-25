@@ -37,9 +37,10 @@ export function buildCard(el, c) {
     note(cfg.time > 0 ? `${Math.floor(cfg.time / 60)}:${String(cfg.time % 60).padStart(2, '0')} on the clock.${W === 'score' || W === 'collect' || W === 'goal' || W === 'last' || W === 'goals' ? ' Running out of time loses.' : ''}` : 'No clock (0).'));
   if (W === 'best') card.append(row('Medals', h('span', { style: 'display:flex;gap:4px' }, cfg.medals.map((m, i) => num(m, 1, 99999, 5, (v) => { const md = cfg.medals.slice(); md[i] = v; put({ medals: md }, 'Medal scores'); }, 64)))), note('Bronze, silver and gold scores.'));
   if (W === 'versus') card.append(row('Sudden death on a tie', tog(cfg.sudden, (v) => put({ sudden: v }, 'Sudden death'))));
-  // lose rules
+  // lose rules. The lives are the level's own (game/dying.js): once the level says a number itself, that is the one
+  const own = c.level?.settings?.dying, lives = own?.lives ?? cfg.lives;
   card.append(head('How to lose'));
-  card.append(row('Lives', num(cfg.lives, 0, 99, 1, (v) => put({ lives: v }, 'Lives'))), note(cfg.lives > 0 ? `Every fall or defeat costs a life; at 0 the game is over.` : '0 = unlimited (the hero just respawns).'));
+  card.append(row('Lives', num(lives, 0, 99, 1, (v) => (own?.lives === undefined ? put({ lives: v }, 'Lives') : c.set({ dying: { ...own, lives: v } }, 'Lives')))), note(lives > 0 ? `Every fall or defeat costs a life; at 0 the game is over. More under \u201cWhat dying costs\u201d.` : '0 = unlimited (the hero just respawns).'));
   card.append(row('Protect the Guard Core', tog(cfg.protect, (v) => put({ protect: v }, 'Protect target'))));
   if (cfg.protect) card.append(note('Place a Guard Core (md_guard_target): if enemies wear it down, you lose.'));
   card.append(row('Getting spotted', sel(cfg.spotted, [['off', 'Nothing happens'], ['life', 'Costs a life'], ['fail', 'Game over']], (v) => put({ spotted: v }, 'Spotted rule'))));

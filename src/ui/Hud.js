@@ -72,7 +72,7 @@ export function applyLevelStart(ctx, { music = true } = {}) {
 //   TC  level timer (settings.timeLimit countdown | settings.timer 'up' | race / survive goals), rule countdowns (timerShow), mode
 //       scoreboards, boss bar, knack badge ("New move"), then toasts
 //   TR  powerups, objective tracker (compacts to the current goal when nothing changes), style meter, quest log, sticker toasts
-//   C   reticle, callouts ("Time's up!", "Out of tries!"), unlock card, air meter (floats beside the hero's head)
+//   C   reticle, callouts ("Time's up!", "Game over"), unlock card, air meter (floats beside the hero's head)
 //   BC  spell bar, meters, prompts, dialogue      BL  controls card (first visit), context strip      BR  editor hint, weapon
 // Z-order (inside #ui, z 10): HUD 0 < system widgets 30-38 < cutscene 40 < modal panels 60-80 < win / lose card 85 < pause 90
 // < mouse panels 95. While the pause card or a result card is up the HUD dims behind it. Every key name on screen comes from
@@ -90,6 +90,8 @@ const titleCase = (s) => String(s || '').replace(/([a-z])([A-Z])/g, '$1 $2').rep
 // Knack badge: how to do each move (feel.md 7), glyph tokens expanded for the live bindings
 export { MOVE_HOWTO };
 const seenControls = new Set(); // the controls card shows on the first visit of a level per session (it lives in the pause card too)
+
+const OVER_WHY = { lives: 'No lives left', coins: 'Not enough coins' };
 
 export class Hud {
   constructor(root) {
@@ -165,7 +167,7 @@ export class Hud {
     this.detach();
     this.ctx = ctx || {}; this.handlers = handlers; this.el.classList.remove('tb-hidden');
     this.t = 0; this.puState.clear(); this.pu.replaceChildren(); this.last = {}; this.hideWin(); this.hideLose();
-    for (const c of [this.cCoin, this.cKey, this.cStar, this.cLives]) { c.shown = c.target = 0; c.gain = 0; c.gainT = 0; c.v.textContent = '0'; c.bumpAt = 0; }
+    for (const c of [this.cCoin, this.cKey, this.cStar, this.cLives]) { c.shown = c.target = 0; c.gain = 0; c.gainT = 0; c.toll = false; c.v.textContent = '0'; c.bumpAt = 0; }
     this.corner.reset();
     this.rcount.replaceChildren(); this.rtimers.replaceChildren(); this.rc = new Map(); this.rt = new Map();
     this.knackQ = []; this.knackT = 0; this.knack.classList.remove('on'); this.knackSeen = new Set(); this.learned = new Set();
@@ -192,9 +194,11 @@ export class Hud {
     on('star', () => { this.cStar.spinT = 0.6; this.cStar.hopT = 0.2; });
     on('playerHurt', () => this.flashHurt());
     on('playerDied', () => {
-      this.showOops(); clearTimeout(this._checkT);
-      this._checkT = setTimeout(() => this._checkOut(), 0);
+      this.showOops();
     });
+    // game over (play/lives.js): a card that leaves by itself while he is sent on, or the Game over screen (showGameOver) a moment later
+    on('gameOver', (p) => { if (p.to !== 'match') this.showLose({ title: 'Game over', sub: OVER_WHY[p.reason], stay: p.to === 'over' }); });
+    on('purse', (p) => { if (p.why === 'lost' && p.added < 0) this.cCoin.toll = true; }); // coins taken from him are counted off one by one
     // Knack badge (feel.md 7): a move unlocked by a rule / pickup; the first use of a freshly learned move gets a small cheer
     on('playerKnack', (p) => { if (p?.on && !p.reset && p.name && !this.knackSeen.has(p.name)) { this.knackSeen.add(p.name); this.learned.add(p.name); if (this._coachOk(p.name)) this.knackQ.push(p.name); } });
     on('playerMove', (p) => {
@@ -218,7 +222,7 @@ export class Hud {
     // A kit or the move lab can restart directly, without pressing the card's
     // button. Drop its input modal along with the old attempt's result.
     on('worldRestart', () => {
-      clearTimeout(this._checkT); clearTimeout(this.oopsT);
+      clearTimeout(this.oopsT);
       this.oops.classList.remove('show'); this.hideWin(); this.hideLose();
     });
     for (const w of this.widgets) { try { w.attach(this.ctx, on); } catch (e) { console.error('[hud widget attach]', e); } }
@@ -233,7 +237,6 @@ export class Hud {
   toast(text, ms = 2400, kind) {
     text = String(text ?? '').trim(); if (!text) return;
     if (/^time'?s up!?$/i.test(text)) { this.callout("Time's up!", { kind: 'bad', ms: 1500 }); return; } // World's time-limit toast -> callout
-    if (/^out of tries/i.test(text)) return; // the lose card says it
     const box = this.toastBox;
     this._tm ??= new Map();
     const cur = this._tm.get(text);
@@ -254,7 +257,7 @@ export class Hud {
   clearToasts() { for (const v of this._tm?.values() || []) clearTimeout(v.t); this._tm?.clear(); this.toastBox.replaceChildren(); }
   // editor hint label ('back to the Attic', a game's exit label): shown as the place alone; null = Editor
   setExitLabel(label) { this.exitLabel = label; this.renderControls(); }
-  // big centre callout ("Time's up!", "Out of tries!"): one at a time, newest wins
+  // big centre callout ("Time's up!", "Game over"): one at a time, newest wins
   callout(text, { kind = '', ms = 1400 } = {}) {
     const c = this.calloutEl; clearTimeout(this._callT);
     this._shout(this.call, String(text), kind); c.className = 'hz-callout'; void c.offsetWidth; c.className = 'hz-callout on ' + kind;
@@ -296,25 +299,25 @@ export class Hud {
     v = Math.max(0, Math.floor(+v || 0));
     if (c.el.classList.contains('tb-hidden') === show) c.el.classList.toggle('tb-hidden', !show);
     if (v !== c.target) {
-      if (v > c.target && this.last.init) { c.gain += v - c.target; c.gainT = 0.9; }
+      if (this.last.init && (v > c.target || c.toll || c === this.cLives)) { if (c.gain && (c.gain > 0) !== (v > c.target)) c.gain = 0; c.gain += v - c.target; c.gainT = v > c.target ? 0.9 : 1.4; }
       else if (!this.last.init) c.shown = v;
       c.target = v;
     }
     if (c.shown !== c.target) {
       const now = wall(); const diff = c.target - c.shown;
-      if (diff < 0) c.shown = c.target; // spending is instant
-      else {
+      if (diff < 0 && !c.toll) c.shown = c.target; // spending is instant
+      else if (diff < 0) { // ... what dying costs is seen going, coin by coin
+        c.acc = (c.acc || 0) + this._dtw * Math.max(14, -diff * 1.4);
+        const step = Math.min(-diff, Math.floor(c.acc)); if (step > 0) { c.acc -= step; c.shown -= step; c.spinT ||= 0.3; if (now - (c.bumpAt || 0) > 0.07) { c.bumpAt = now; c.hopT = 0.1; this.corner.drop(c, Math.min(3, step)); try { sfx.play('coin', { pitch: 0.62, volume: 0.35 }); } catch (e) {} } }
+      } else {
         // ~0.6 s for any gain whatever the frame rate: at least 16 steps a second, more for big jumps
         c.acc = (c.acc || 0) + this._dtw * Math.max(16, diff * 1.8);
         const step = Math.min(diff, Math.floor(c.acc)); if (step > 0) { c.acc -= step; c.shown += step; if (now - (c.bumpAt || 0) > 0.09) { c.bumpAt = now; c.hopT = 0.12; if (!c.spinT) c.spinT = 0.3; } }
       }
       c.v.textContent = String(c.shown);
+      if (c.shown === c.target) c.toll = false;
     }
     if (c.gainT > 0 && (c.gainT -= this._dtw) <= 0) c.gain = 0; // the corner shows "+N" meanwhile
-  }
-  _checkOut() {
-    const r = this.ctx?.gameInfo?.runner; if (!r) return;
-    if (r.phase === 'out') this.showLose({ title: 'Out of tries!', sub: 'Have another go!' });
   }
   update(dt) {
     const ctx = this.ctx; if (!ctx) return;
@@ -345,8 +348,7 @@ export class Hud {
     const early = (id) => !!ctx.displays?.early(id);
     this._counter(this.cKey, g.keys, (g.keys ?? 0) > 0 || early('keys'));
     this._counter(this.cStar, g.stars, (g.stars ?? 0) > 0);
-    const runner = ctx.gameInfo?.runner, maxL = runner?.game?.options?.lives | 0;
-    this._counter(this.cLives, runner?.run?.lives ?? maxL, maxL > 0 && !ctx.gameInfo?.isHub);
+    this._counter(this.cLives, ctx.lives?.shown, !!ctx.lives?.limited);
     this.last.init = true;
     this._ruleWidgets();
     this.corner.update(this.rc?.values(), this._dtw);
@@ -525,13 +527,24 @@ export class Hud {
     if (this._winKey) { removeEventListener('keydown', this._winKey, true); this._winKey = null; }
     if (!this.loseEl) this.el.classList.remove('hz-dim');
   }
-  // lose card: a game's tries ran out (GameRunner sends you back after 1.6 s); no buttons, it leaves by itself
-  showLose({ title = 'Out of tries!', sub = '' } = {}) {
+  // no buttons: it leaves by itself, or stays until the Game over screen takes its place
+  showLose({ title = 'Game over', sub = '', stay = false } = {}) {
     this.hideLose();
     this.loseEl = h('div', { class: 'hud-lose' }, h('div', { class: 'hh-text ban' }, title), sub ? h('p', { class: 'hh-text' }, sub) : null);
     this.el.append(this.loseEl); this.el.classList.add('hz-dim'); this.lost = new Result(this.loseEl, { title, sub, lost: true, hud: true });
     try { sfx.play('die', { pitch: 0.8, volume: 0.6 }); } catch (e) {}
-    this._loseT = setTimeout(() => this.hideLose(), 2400);
+    if (!stay) this._loseT = setTimeout(() => this.hideLose(), 2400);
+  }
+  // the Game over screen. again: start the level over (null in a game, which goes on to its title)
+  showGameOver({ reason, again, leave }) {
+    this.hideLose(); this.hideWin();
+    const label = again ? (this.exitLabel || 'Back to editor').split(' \u00b7 ')[0].replace(/^./, (c) => c.toUpperCase()) : 'Continue';
+    const act = (fn) => () => { this.hideWin(); fn(); }, list = [...(again ? [['Try again', act(again)]] : []), [label, act(leave)]];
+    const btns = list.map(([t, fn], i) => h('button', { class: 'tb-act hz-mi ' + (i ? 'primary' : 'go'), onclick: fn }, t));
+    const card = h('div', { class: 'hud-wincard over' }, h('div', { class: 'hh-text' }, `Game over. ${OVER_WHY[reason]}.`), h('div', { class: 'hud-winbtns' }, btns));
+    this.winEl = h('div', { class: 'hud-win' }, card); this.el.append(this.winEl); this.el.classList.add('hz-dim');
+    const r = this.result = new Result(card, { title: 'Game over', name: OVER_WHY[reason], calm: true, buttons: btns.map((el, i) => ({ el, label: list[i][0] })), hud: true }); r.show({ menu: true });
+    this._winNav = this._cardNav(card, btns, { onBack: () => {}, el: this.winEl, onSelect: (sel) => r.show({ sel }) });
   }
   // a new day (systems/sky.js): a short title that leaves by itself
   dayBanner(text) {

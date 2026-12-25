@@ -44,7 +44,7 @@ const wool = [C.red, C.gold, C.teal, C.cream, C.blue];
 export class Result {
   constructor(root, o) {
     this.root = root; this.o = { items: [], news: [], buttons: [], ...o }; this.at = { stars: 0, items: 0, news: 0, menu: false, sel: 0 }; this.born = performance.now();
-    this.rain = new Pane('result-rain', !!o.hud); this.pane = new Pane('result-pane', !!o.hud); this.dots = o.lost || calm() ? [] : Array.from({ length: 34 }, (_, i) => ({ x: ((i * 61.8) % 100) / 100, t: ((i * 37) % 34) / 10, v: 70 + (i % 5) * 14, r: 2.5 + (i % 3), c: wool[i % 5], s: i }));
+    this.rain = new Pane('result-rain', !!o.hud); this.pane = new Pane('result-pane', !!o.hud); this.dots = o.lost || o.calm || calm() ? [] : Array.from({ length: 34 }, (_, i) => ({ x: ((i * 61.8) % 100) / 100, t: ((i * 37) % 34) / 10, v: 70 + (i % 5) * 14, r: 2.5 + (i % 3), c: wool[i % 5], s: i }));
     root.prepend(this.rain.el, this.pane.el); const tick = () => { if (this.gone) return; this.draw(); this.raf = requestAnimationFrame(tick); }; this.raf = requestAnimationFrame(tick);
   }
   show(at) { Object.assign(this.at, at); this.draw(); }
@@ -80,7 +80,7 @@ export class Result {
       let n = 0; for (const r of P.rows) { let ix = Math.round(mid - r.w / 2); for (const it of r.list) { if (n < a.items) item(g, it, ix, y - (n === a.items - 1 ? this.hop(age) : 0)); ix += itemW(it) + 20; n++; } y += 30; }
       P.news.forEach((t, i) => { if (i < a.news) { const w = textWidth(t) + 34, l = Math.round(mid - w / 2); fill(g, C.tealDark, rr(l, y, w, 22, 11)); face(g, C.teal, rr(l, y, w, 20, 10), 'knit'); fill(g, C.gold, star(l + 13, y + 10, 7)); drawText(g, t, l + 24, y + 3, { color: C.cream }); } y += 25; });
       if (a.menu) P.names.forEach((t, i) => { const l = P.line(i), on = i === a.sel; if (on) band(g, l.x - 6, l.y, l.w + 6, 28); drawText(g, t, l.x + l.w / 2, l.y + 3, { size: 1.2, color: on ? C.cream : C.ink, align: 'center' }); });
-      g.restore(); g.save(); g.scale(P.k, P.k); banner(g, this.o.title, x, P.y + drop, { size: P.size, sway }); g.restore();
+      g.restore(); g.save(); g.scale(P.k, P.k); banner(g, this.o.title, x, P.y + drop, { size: P.size, sway, sad: !!this.o.calm }); g.restore();
     });
   }
   hop(age) { if (this.was !== this.at.items) { this.was = this.at.items; this.hopAt = age; } const t = age - this.hopAt; return t < 60 ? 4 : t < 120 ? 2 : 0; }

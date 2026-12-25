@@ -12,6 +12,7 @@ import {dress} from "../gfx/appearance.js";
 import {paletteBuiltIn} from "../gfx/paletteShades.js";
 import {kartOf,touches} from './contactShape.js';
 import {prepareJourney} from '../game/Journey.js';
+import { createLives } from './lives.js';
 import {setMakerClock} from '../parts/makerOptions.js';
 // Stream A owns. Play-mode world: builds ctx, entities, player, camera; fixed-substep simulation; contact routing.
 // deps: { scene, renderer, camera, dom, registry, kit, sfx, particles, hud, env, onExit(reason) }
@@ -420,6 +421,7 @@ export class World {
     const safe = (name, fn, fallback) => { try { return fn(); } catch (e) { console.error('[World] ' + name, e); return fallback; } };
     this._disposeSystems(); // previous run's systems (restart)
     this.rewind.reset(); this.rewind.add({ name: 'random', get: () => [ctx.rng, ctx.rng?.state?.()], set: ([r, a]) => { r?.setState?.(a); } });
+    ctx.lives = createLives(ctx, this); this.registerSystem(ctx.lives, { phase: 'post', name: 'lives', pausable: false, builtin: true }); // what dying costs (play/lives.js); before the kits, which ask it
     ctx.hitHooks = []; ctx.targetProvider = null;
     ctx.effects = createEffects(ctx); // what clothes, rules, abilities and modifiers change about Lad
     this.rewind.add({ name: 'effects', get: () => ctx.effects.image(), set: (img) => ctx.effects.restore(img) });
@@ -1309,6 +1311,7 @@ export class World {
     if (p.dead) {
       this.game.wound=0;
       if (!this._wasDead) { this._wasDead = true; this._deathT = 0; this.game.deaths++; }
+      if (this.ctx.lives?.holding) return; // game over: he stays down
       this._deathT += dt;
       if (this._deathT >= RESPAWN_DELAY) this._respawnPlayer();
     } else if (this._wasDead) { // respawned by someone else (PlayerController's own timer)

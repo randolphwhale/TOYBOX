@@ -17,6 +17,7 @@ const INTRO = 2.6, ROUND_GAP = 3.2;
 export function createMode(ctx, world) {
   const level = world?.level || ctx.level || {};
   const cfg = normMode(level.ext?.mode);
+  if (cfg.lives > 0 && ctx.lives) cfg.lives = ctx.lives.base.lives; // the card's lives are the level's: one stock, counted by play/lives.js
   const parts = Array.isArray(level.parts) ? level.parts : [];
   const rulesOn = new Set((Array.isArray(level.ext?.rules) ? level.ext.rules : []).map((r) => r?.when?.on).filter(Boolean));
   const local = Object.create(null); // vars before ctx.rules exists (first substep) / headless without rules
@@ -34,7 +35,7 @@ export function createMode(ctx, world) {
 
   const M = {
     id: 'mode', ctx, world, cfg, V,
-    state: 'boot', t: 0, clock: 0, round: 1, wins: { player: 0, rival: 0 }, rounds: [], lives: cfg.lives, sudden: false, result: null,
+    state: 'boot', t: 0, clock: 0, round: 1, wins: { player: 0, rival: 0 }, rounds: [], get lives() { return ctx.lives?.left ?? 0; }, sudden: false, result: null,
     combo: { n: 0, last: -99, best: 0 }, wave: 0,
     stats: { points: 0, rival: 0, goals: 0, defeated: 0, spotted: 0, collected: 0, beats: { perfect: 0, good: 0, miss: 0 }, bestCombo: 0, earned: 0, spent: 0 },
     entities: new Set(), spawners: new Set(), captures: new Set(), guards: new Set(), producers: new Set(), hudParts: new Set(),
@@ -104,10 +105,8 @@ export function createMode(ctx, world) {
     reachGoal(src) { if (!M.running) return false; if (cfg.win === 'goal') { M.endRound(true, 'You made it!'); return true; } return false; },
     guardDown(g) { if (cfg.protect && M.running) M.endRound(false, `${g.mdName?.() || 'The Core'} fell!`); },
     loseLife(reason) {
-      if (!(cfg.lives > 0) || !M.running) return;
-      M.lives = Math.max(0, M.lives - 1); V.set('Lives', M.lives); M.comboBreak();
-      if (M.lives <= 0) M.endRound(false, reason || 'Out of lives');
-      else M.hud?.banner(M.lives === 1 ? 'Last life!' : `${M.lives} lives left`, '', '#ff5d73', 1.4);
+      if (!M.running || !ctx.lives?.lose(1, reason)) return;
+      M.comboBreak();
     },
     endRound(won, reason) {
       if (!M.running && M.state !== 'boot') return;
@@ -156,7 +155,7 @@ export function createMode(ctx, world) {
     _start() {
       M._init = true;
       V.declare(cfg.scoreVar, 0); if (M.usesRival) V.declare(cfg.rivalVar, 0);
-      if (cfg.lives > 0) { ctx.rules?.vars?.declare?.('Lives', { value: cfg.lives, tries: true }); V.set('Lives', cfg.lives); } if (cfg.rounds > 1) V.set('Round', 1); if (cfg.combo.on) V.declare('Combo', 0);
+      if (ctx.lives?.limited) { ctx.rules?.vars?.declare?.('Lives', { value: M.lives, tries: true }); V.set('Lives', M.lives); } if (cfg.rounds > 1) V.set('Round', 1); if (cfg.combo.on) V.declare('Combo', 0);
       V.declare('Defeated', 0); V.declare('Wave', 0); if (cfg.time > 0) V.set('Time', cfg.time); else V.declare('Time', 0);
       if (cfg.currency !== cfg.scoreVar && M.producers.size) V.declare(cfg.currency, 0);
       for (const g of M.guards) g.declare?.();
@@ -170,6 +169,7 @@ export function createMode(ctx, world) {
     _nextRound(title) { if (cfg.countIn) M._toIntro(title); else { M._toPlay(); M.hud?.banner(title, '', '#ffd23f', 1.4); } },
     _toPlay() { M.state = cfg.on ? 'play' : 'free'; M.t = 0; M._hold(false); for (const s of M.spawners) s.onModeStart?.(); },
     _resetRound() {
+      ctx.lives?.nextRound(); if (ctx.lives?.limited) V.set('Lives', M.lives);
       M.clock = 0; M.sudden = false; M.combo.n = 0; M.combo.last = -99; V.set(cfg.scoreVar, 0); if (M.usesRival) V.set(cfg.rivalVar, 0); if (cfg.combo.on) V.set('Combo', 0); if (cfg.time > 0) V.set('Time', cfg.time);
       for (const e of M.entities) { try { e.resetRound?.(); } catch (err) { console.error('[mode] reset', err); } }
       const p = ctx.player, sp = world?.spawnPoint;
@@ -216,10 +216,11 @@ export function createMode(ctx, world) {
       const ev = ctx.events; if (!ev?.on) return;
       const on = (n, fn) => { const w = (...a) => { if (ctx.kits?.mode !== M) return; try { fn(...a); } catch (e) { console.error('[mode] ' + n, e); } }; const off = ev.on(n, w); M._offs.push(typeof off === 'function' ? off : () => ev.off?.(n, w)); };
       // the score target is re-checked whenever the score / rival var changes by any route (rule actions, franchise stations)
-      on('ruleVar', (p) => { if (M._adding || !p) return; if (p.name === cfg.scoreVar) M.checkScore('player'); else if (M.usesRival && p.name === cfg.rivalVar) M.checkScore('rival'); });
+      on('lives', (p) => V.set('Lives', p.left));
+      on('ruleVar', (p) => { if (M._adding || !p) return; if (p.name === 'Lives' && M.running && p.value !== M.lives) ctx.lives?.set(p.value); if (p.name === cfg.scoreVar) M.checkScore('player'); else if (M.usesRival && p.name === cfg.rivalVar) M.checkScore('rival'); });
       on('entitySpawned', (e) => { if (e?.def?.modeRole) M.adopt(e); });
       on('entityRemoved', (e) => { if (e && M.adopted.has(e)) M.unadopt(e); });
-      on('playerDied', () => { M._spotGrace = 2; if (M.running) M.loseLife('Out of lives'); });
+      on('playerDied', () => { M._spotGrace = 2; if (cfg.lives > 0) M.comboBreak(); });
       on('enemyDied', (p) => { const e = p?.entity; if (e && (e.isProp || e.isProjectile || e.friendly || e.isSummon)) return; M.stats.defeated++; V.add('Defeated', 1); });
       const got = (what, n = 1) => { if (cfg.win !== 'collect' || cfg.what !== what || !M.running) return; M.stats.collected += n; V.set('Collected', M.stats.collected); if (M.stats.collected >= cfg.target) M.endRound(true, `${cfg.target} collected!`); };
       on('coin', (p) => { const n = +p?.added || 0; if (n > 0) got('coin', n); });
@@ -278,8 +279,7 @@ export function createMode(ctx, world) {
   function stationRows() { const out = []; for (const e of M.adopted.keys()) { try { const r = e.modeStat?.(); if (Array.isArray(r) && r.length >= 2 && r[1] !== '' && r[1] != null) out.push([String(r[0]), String(r[1])]); } catch (err) {} } return out.slice(0, 4); }
   function isFoe(e) { return !!e && !e.M && !e.isSpawner && e.alive !== false && !e.dead && !e.dying && !e.inactive && (e.isEnemy || e.def?.category === 'enemies') && !e.friendly && !e.isProjectile && !e.isProp && !e.isSummon && !e.def?.clockwork && !e.def?.structural; }
   M.isFoe = isFoe;
-  // checkpoint rewind (play/rewind.js): lives that were lost stay lost
-  ctx.rewind?.add({ name: 'mode', roots: [local], keep: () => M.lives, put: (n) => { M.lives = n; if ('Lives' in local) local.Lives = n; } });
+  ctx.rewind?.add({ name: 'mode', roots: [local], put: () => { if ('Lives' in local) local.Lives = M.lives; }, keep: () => null }); // lives that were lost stay lost
   try { ctx.registerSystem?.(M, { phase: 'pre', name: 'mode', pausable: true, builtin: true }); } catch (e) { console.error('[mode] registerSystem', e); }
   return M;
 }

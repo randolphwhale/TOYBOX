@@ -682,6 +682,7 @@ export class PlayerController {
     if (input.spin && !input.oldScheme) input = this._attackView(input, t);
     if (this.loadout) { try { this.loadout.step(dt, input); } catch (e) { if (!this._loErr) { this._loErr = true; console.error('[loadout]', e); } } }
 
+    if (input.respawn?.pressed && !this.dead && this.ctx.lives?.costly && !this.ctx.game?.finished) { this.kill('retry'); this.ext.set(0, 0, 0); return; } // where dying costs something, trying again is a death
     if (input.respawn?.pressed && !this.dead && this.ctx.rewind?.ready && this.ctx.rewind.active && !this.ctx.game?.finished) { this.ctx.worldRef._retryAsked = true; this.ext.set(0, 0, 0); return; } // World puts the level back at the end of this frame
     if (input.respawn?.pressed && !this.dead) { this.respawn(); this.ext.set(0, 0, 0); return; }
     if (this.dead) { this._deadStep(dt); this.ext.set(0, 0, 0); return; }
@@ -1252,7 +1253,7 @@ export class PlayerController {
 
   _deadStep(dt) {
     this.deadT += dt;
-    if (this.deadT > 1.7) this.respawn();
+    if (this.deadT > 1.7 && !this.ctx.lives?.holding) this.respawn();
   }
 
   _seat() {

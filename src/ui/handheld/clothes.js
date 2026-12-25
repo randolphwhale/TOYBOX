@@ -36,7 +36,7 @@ export function counter(g, c) { // c = { kind, text, label, gain, spin 0..1, hop
   const t = counterText(c), lw = c.label ? textWidth(c.label) + 6 : 0, k = c.spin ? Math.abs(Math.cos(c.spin * Math.PI)) : 1;
   if (ICON[c.kind]) ICON[c.kind](g, 15, 14.5, k); else { fill(g, C.redDark, disc(15, 15.5, 12.5)); face(g, C.cream, disc(15, 14, 12.5)); c.icon?.(g, 15, 14); }
   if (c.label) bare(g, c.label, 32, 7); bare(g, t, 32 + lw, 4 - (c.hop || 0), { size: 1.4, weight: 3.4, color: c.full ? C.gold : C.white });
-  if (c.gain) bare(g, c.gain, 32 + lw + textWidth(t, { size: 1.4 }) + 7, 7, { color: C.gold });
+  if (c.gain) bare(g, c.gain, 32 + lw + textWidth(t, { size: 1.4 }) + 7, 7, { color: c.gain[0] === '+' ? C.gold : '#ff8a94' });
 }
 
 // ---- hat, brim, pompom and the cloth card that hangs below
