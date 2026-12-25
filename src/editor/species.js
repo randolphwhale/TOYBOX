@@ -3,7 +3,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { SetSettings, Batch } from './History.js';
-import { currentGame, editingLevel, editGame } from './game/GameBoard.js';
+import { viewState } from './rulesView.js'; // the game board sets game and editGame there
 import { mainArea } from '../game/forPlay.js';
 import { palette, coverage } from '../gfx/appearance.js';
 import { colourFamilies, slotDesign } from '../gfx/paletteShades.js';
@@ -26,7 +26,7 @@ const CSS = `
 `;
 let styled = false;
 const style = () => { if (!styled) { styled = true; document.head.append(h('style', { id: 'tb-species' }, CSS)); } };
-const inGame = () => (currentGame() && editingLevel() ? currentGame() : null), NAMES = { $lvl: 'level', $rank: 'rank', $hp: 'health', $power: 'power', $inside: 'what is inside' };
+const inGame = () => viewState.game?.() || null, NAMES = { $lvl: 'level', $rank: 'rank', $hp: 'health', $power: 'power', $inside: 'what is inside' };
 
 // every species that counts in this level
 export const speciesHere = (level) => mergeSpecies(inGame()?.options?.species, mainArea(level)?.settings?.species, level?.settings?.species);
@@ -54,7 +54,7 @@ function write(ed, id, rec, label, level = inLevel(ed.store.getLevel(), id)) {
   const put = (all) => cleanSpecies(all) || undefined, was = structuredClone(level ? ed.store.getLevel().settings?.species : inGame().options?.species), next = { ...was };
   if (rec === undefined) delete next[id]; else next[id] = rec; const to = put(next);
   if (level) return ed.history.push(new SetSettings({ species: was }, { species: to }, label));
-  const set = (v) => () => editGame(label, (g) => { g.options ||= {}; if (v) g.options.species = structuredClone(v); else delete g.options.species; }); ed.history.push({ label, do: set(to), undo: set(was) });
+  const set = (v) => () => viewState.editGame(label, (g) => { g.options ||= {}; if (v) g.options.species = structuredClone(v); else delete g.options.species; }); ed.history.push({ label, do: set(to), undo: set(was) });
 }
 function asOne(ed, label, fn) { const H = ed.history, n = H.undoStack.length; fn(); const did = H.undoStack.splice(n); if (did.length) H.push(did.length > 1 ? new Batch(did, label) : did[0], false); ed.ui.schedulePanel(true); }
 const drop = (c, keys, label) => { for (const k of keys.slice(1)) c.live(k, undefined); c.set(keys[0], undefined, label); };
