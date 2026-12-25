@@ -11,7 +11,7 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 // Stream D owns. Land parts: static terrain pieces, breakable bricks, decoration.
 import * as THREE from 'three';
 import { bladeSeed } from '../gfx/grassBlades.js';
-import { terrainBlockMesh, coverDesign, earthDesign } from '../gfx/terrainBlock.js';
+import { terrainBlockMesh, coverDesign, earthDesign, lookOf, grassFacesOf } from '../gfx/terrainBlock.js';
 import { SHAPES, LEAVES, PIVOT, TOP, girth } from '../successor/models/world/_foliage.js';
 import { treeMesh, bushMesh, LEAVES_SLOT, TRUNK_SLOT } from '../gfx/foliage.js';
 import { box, cyl, sensorCyl, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
@@ -130,7 +130,7 @@ const land = [
     buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { style: pr.style, sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
       tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8, joined }); },
     meshVariant: (part) => bladeSeed(part.id) % 8, // equal blocks share one built mesh: eight scatters of grass blades between them
-    colliders: () => [box(8, 1, 8)],
+    colliders: (part) => [box(8, 1, 8, [0, 0, 0], lookOf(part?.props?.style, part?.props?.sides).slick && !grassFacesOf(part.props.grass ?? ['top']).includes('top') ? { ice: true } : undefined)],
   },
   {
     id: 'block', repeatMesh: true, category: 'land', label: 'Toy Block', description: 'Solid block in any colour', size: H(2, 1, 2), scaleMode: 'xyz',

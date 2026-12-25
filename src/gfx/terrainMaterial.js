@@ -103,9 +103,10 @@ vec3 tbBall(vec3 p, float m, float k){
 //         paint: { key, glsl, uniforms }: a style's own marks. glsl declares vec3 tbPaint(vec3 p, vec3 n, vec3 colour), called on the painted colour before
 //         it is recoloured. p = the place and n = the normal in the piece's own frame, p in metres. tbN(vec3) is noise, 0..1. TB_TRI is defined on ground that turns corners (tri). Works on every surface.
 //         finish: { key, glsl, uniforms }: vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 colour, float facing), called on the lit result. facing = 1 looking straight at it.
+//         shade: how strongly each colour channel takes the painted-in shade; a lower number keeps more of that colour in the shade.
 //         flat: every triangle one even shade, for cut faces.
 //         blades: no map; for small upright pieces whose normal is the ground's normal: the same broad tint as the ground under them.
-export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, warm = [1, 1, 1], cool = [1, 1, 1], freq = [1 / 9, 1 / 9, 1 / 9], amp = 1, soft = [0.3, 0.7], vertexColors = true, shift = null, tri = 0, ball = false, blades = false, sheen = 0, cut = null, ink = null, paint = null, finish = null, flat = false } = {}) {
+export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, warm = [1, 1, 1], cool = [1, 1, 1], freq = [1 / 9, 1 / 9, 1 / 9], amp = 1, soft = [0.3, 0.7], vertexColors = true, shift = null, tri = 0, ball = false, blades = false, sheen = 0, cut = null, ink = null, paint = null, finish = null, flat = false, shade = sheen ? [0.9, 0.8, 0.75] : [0.75, 0.9, 1] } = {}) {
   const m = new THREE.MeshLambertMaterial({ map, color, vertexColors, flatShading: flat }), own = !!(paint || finish);
   const u = { tbA: { value: new THREE.Vector3(...warm) }, tbB: { value: new THREE.Vector3(...cool) }, tbFreq: { value: new THREE.Vector3(...freq) }, tbAmp: { value: amp }, tbSoft: { value: new THREE.Vector2(...soft) } };
   if (shift) { u.tbFrom = { value: new THREE.Vector3(...shift.from) }; u.tbTo = { value: new THREE.Vector3(...shift.to) }; u.tbTurn = { value: new THREE.Vector4(...shift.turn, 0) }; }
@@ -143,7 +144,7 @@ vec4 tbTile(vec2 uv, float k){ vec2 b = ${rotate ? 'mat2(0.8, -0.6, 0.6, 0.8) * 
       { vec3 q = vTbW * tbFreq; float n = 0.62 * tbN(q) + 0.38 * tbN(q * 2.31 + 3.7);
 ${tri || blades ? `        vec3 qs = vTbW * tbFreq.xxz; n = mix(0.62 * tbN(qs) + 0.38 * tbN(qs * 2.31 + 3.7), n, tbWt.y); // upright faces: the same broad patches, not squashed` : ''}
         diffuseColor.rgb *= mix(vec3(1.0), mix(tbB, tbA, smoothstep(tbSoft.x, tbSoft.y, n)), tbAmp${cut ? ' * (1.0 - 0.5 * tbFlat)' : ''}); }${paint ? '\n      diffuseColor.rgb = tbPaint(vTbP, normalize(vTbO), diffuseColor.rgb);' : ''}${shift ? '\n      diffuseColor.rgb = tbRecolour(diffuseColor.rgb);' : ''}`)
-      .replace('#include <color_fragment>', !vertexColors ? '' : `diffuseColor.rgb *= pow(vColor.rgb, vec3(${sheen ? '0.9, 0.8, 0.75' : '0.75, 0.9, 1.0'})); // the painted-in shade, cool on grass and warm on earth${ink ? '\ndiffuseColor.rgb = tbInk(vTbI, diffuseColor.rgb);' : ''}`)
+      .replace('#include <color_fragment>', !vertexColors ? '' : `diffuseColor.rgb *= pow(vColor.rgb, vec3(${shade.map((x) => x.toFixed(3)).join()})); // the painted-in shade, cool on grass and warm on earth${ink ? '\ndiffuseColor.rgb = tbInk(vTbI, diffuseColor.rgb);' : ''}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (ink?.bump ? `
       { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; // as three's bump maps
         normal = normalize(abs(det) * normal - sign(det) * (tbBump.x * r1 + tbBump.y * r2)); }` : ''))
@@ -151,7 +152,7 @@ ${tri || blades ? `        vec3 qs = vTbW * tbFreq.xxz; n = mix(0.62 * tbN(qs) +
   };
   if (tri) m.userData.noBatch = true; // merged batches keep only position, normal, uv and colour
   if (cut) m.userData.flatCut = true;   // flat faces are painted in metres, not through the uv (v1_terrain's density check reads this)
-  m.customProgramCacheKey = () => 'tbTerrain' + (rotate ? 'R' : 'S') + (shift ? 'H' : '') + (tri ? 'T' + tri : '') + (ball ? 'B' : '') + (blades ? 'K' : '') + (cut ? (cut.layers ? 'CL' : 'C') : '') + (sheen ? 'G' + sheen : '') + (ink ? 'I' + ink.key : '') + (paint ? 'P' + paint.key : '') + (finish ? 'F' + finish.key : '') + (flat ? 'f' : '');
+  m.customProgramCacheKey = () => 'tbTerrain' + (rotate ? 'R' : 'S') + (shift ? 'H' : '') + (tri ? 'T' + tri : '') + (ball ? 'B' : '') + (blades ? 'K' : '') + (cut ? (cut.layers ? 'CL' : 'C') : '') + (sheen ? 'G' + sheen : '') + (ink ? 'I' + ink.key : '') + (paint ? 'P' + paint.key : '') + (finish ? 'F' + finish.key : '') + (flat ? 'f' : '') + 'c' + shade.join();
   m.clone = function () { const c = THREE.MeshLambertMaterial.prototype.clone.call(this); c.onBeforeCompile = this.onBeforeCompile; c.customProgramCacheKey = this.customProgramCacheKey; c.clone = this.clone; return c; }; // Material.copy drops the shader patch
   return m;
 }
