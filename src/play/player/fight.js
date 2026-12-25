@@ -207,14 +207,17 @@ export const FightMixin = {
     this.model?.squash?.(name === 'runpunch' ? 0.9 : 0.94);
     this._move_(d.move, d.move);
   },
-  _endStrike() { if (this.strike) { if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
-  // Out of breath and off balance after a spin punch. After one in the air it begins when he lands, if that is soon.
-  _startRest() {
-    this._endPunch(); this.setState('whirlrest'); const d = STRIKES.whirlrest; this._combo = '';
-    this.strike = { name: 'whirlrest', t: 0, def: d, dur: d.dur, active: d.active, hits: new Set(), landed: false, from: 'whirl', speed: 0 };
+  _endStrike() { if (this.strike) { const d = this.strike.def; if (d.rest) { this._recover = d.rest; this._recA = this._recS = this._punchWait = this._spinWait = this._whirlWait = 0; } if (this.strike.def.ghost) this.iframes = Math.max(this.iframes, 0.15); this.strike = null; this._punchGap = 0; this._spinCd = 0; } },
+  // Attack, spin and what they lead to are off while a spin punch swings out. A press just before the end is kept for the end.
+  _recoverView(dt, input, t) {
+    const a = input.attack, s = input.spin; this._recover -= dt; this._recA -= dt; this._recS -= dt;
+    if (a?.pressed) this._recA = t.punchBuffer; if (s?.pressed) this._recS = t.punchBuffer;
+    const over = this._recover <= 0, v = Object.create(input), k = (b, wait) => ({ pressed: over && wait > 0, held: over && !!b?.held, released: over && !!b?.released });
+    if (a) v.attack = k(a, this._recA); if (s) v.spin = k(s, this._recS);
+    if (over) this._recover = this._recA = this._recS = 0;
+    return v;
   },
-  _restDue() { return this.strike?.name === 'airwhirl' || this._airWhirled && this.time - (this._restAt ?? -9) < 0.3; },
-  // can what he is doing now be cut short? (its hits first; a spin punch and its recovery never)
+  // can what he is doing now be cut short? (its hits first; a spin punch never)
   _strikeHeld() { const S = this.strike; return !!S && (S.t <= S.active[1] || !!S.def.rest); },
   // Its clock and its hits, on the ground and in the air. Returns true while it goes on.
   _strikeTick(dt, input, t) {
@@ -222,8 +225,7 @@ export const FightMixin = {
     if (S.t >= S.active[0] && S.t <= S.active[1] + dt) this._blow(S, t);
     this._missBeat(S, dt, t);
     if (S.t < S.dur && !(S.t >= (S.landed ? d.next : S.dur) && (this._punchWait > 0 || this._whirlWait > 0))) return true;
-    const again = this._punchWait > 0, whirl = this._whirlWait > 0; this._endStrike();
-    if (d.rest) { this._restAt = this.time; if (this.grounded) { this._startRest(); return false; } }
+    const again = this._punchWait > 0 && !d.rest, whirl = this._whirlWait > 0 && !d.rest; this._endStrike();
     if (this.grounded) this.setState(input.crouch?.held || this._forcedLow ? 'crouch' : this.hSpeed > 0.3 ? 'run' : 'idle'); else this.setState('fall');
     if (whirl) { this._whirlWait = 0; this._trySpinPunch(input, t); } else if (again) this._tryPunch(input, t, true);
     return false;

@@ -117,10 +117,9 @@ export const STRIKES = {
   flipkick: { state: 'flipkick', move: 'flipKick', brawl: 'over', dur: 0.56, active: [0.06, 0.34], next: 0.5, range: 1.6, arcDeg: 120, height: 2.2, damage: 2, knock: 10, launch: 9, back: 0.2, step: 0, drift: 0.8, stop: 0.09, pitch: 1.0, heavy: true },
   flykick: { state: 'flykick', move: 'flyKick', brawl: 'fly', dur: 9, active: [0.03, 9], next: 9, range: 1.05, arcDeg: 130, height: 1.5, below: 0.7, damage: 2, knock: 15, launch: 4, air: true, stop: 0.07, pitch: 1.1, heavy: true },
   backkick: { state: 'backkick', move: 'backKick', brawl: 'flip', dur: 0.46, active: [0.04, 0.34], next: 0.46, range: 1.45, arcDeg: 360, height: 1.9, below: 1.6, damage: 2, knock: 9, launch: 10, air: true, stop: 0.08, pitch: 1.05, heavy: true },
-  // the spin punch hits hardest and widest, so it costs him: `rest` seconds afterwards (a strike of its own, 'whirlrest') in which he staggers,
-  // open to any foe, and can't attack, jump, dive or roll
+  // the spin punch hits hardest and widest, so it costs him: for `rest` seconds afterwards he can jump, and walk
+  // (slowly at first), but not attack, spin, dive or roll (_recover in fight.js), while the fist swings out and comes down
   whirl: { state: 'whirl', move: 'spinPunch', brawl: 'whirl', dur: 0.42, active: [0.16, 0.27], next: 0.42, rest: 0.32, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, launch: 6, step: 5, drift: 2, stop: 0.1, pitch: 0.8, heavy: true },
-  whirlrest: { state: 'whirlrest', dur: 0.32, active: [9, 9], next: 0.32, range: 0, drift: 2 },
   airwhirl: { state: 'airwhirl', move: 'spinPunch', brawl: 'whirl', dur: 0.46, rest: 0.32, active: [0.12, 0.24], next: 0.46, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, launch: 5, air: true, stop: 0.1, pitch: 0.85, heavy: true },
 };
 

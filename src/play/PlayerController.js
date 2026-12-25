@@ -60,7 +60,7 @@ import { POWERUPS } from './powerups.js';
 import { PlayerModel } from './PlayerModel.js';
 import { Loadout } from '../systems/loadout.js';
 import { crushPlayer } from '../systems/hazards.js';
-import { T0, derive } from './player/tuning.js';
+import { T0, STRIKES, derive } from './player/tuning.js';
 import { rockBack } from '../systems/brawl.js';
 import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, runBoostOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
 import { RUN_AIR, PUNCH_KEEP, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
@@ -122,7 +122,7 @@ export class PlayerController {
     // run and punches (player/moves.js)
     this.sprinting = false; this.sprintT = 0; this.skidHard = false; this._runFade = false; this._airCap = 0; this._puffCd = 0;
     this.punch = null; this._punchN = 0; this._punchGap = 9; this._punchWait = 0; this._spinWait = 0; this._attackWait = false; this._skidRun = false;
-    this.strike = null; this._whirlWait = 0; this._punchLow = false; this._kicks = 0; this._kickHang = 0; this._airWhirled = false; this._hitRun = 0; this._hitRunT = 0; // player/fight.js
+    this.strike = null; this._recover = this._recA = this._recS = 0; this._whirlWait = 0; this._punchLow = false; this._kicks = 0; this._kickHang = 0; this._airWhirled = false; this._hitRun = 0; this._hitRunT = 0; // player/fight.js
     this._pivotT = 0; this._pivotX = 0; this._pivotZ = 0; this._skidT = 0;
     this.lowered = false; this._forcedLow = false; this._lastLandKind = ''; this._ljKind = ''; this._rollAir = false;
     this._wsAwayT = 0; this._gripT = 0;
@@ -694,6 +694,7 @@ export class PlayerController {
     if (input.spin && !input.oldScheme) input = this._attackView(input, t);
     if (this.loadout) { try { this.loadout.step(dt, input); } catch (e) { if (!this._loErr) { this._loErr = true; console.error('[loadout]', e); } } }
 
+    if (this._recover > 0) input = this._recoverView(dt, input, t);
     if (this.attackSpent) input = this._spentView(input); // that press put something down: no punch as well
 
     if (input.respawn?.pressed && !this.dead && this.ctx.rewind?.ready && this.ctx.rewind.active && !this.ctx.game?.finished) { this.ctx.worldRef._retryAsked = true; this.ext.set(0, 0, 0); return; } // World puts the level back at the end of this frame
@@ -746,6 +747,7 @@ export class PlayerController {
     if (this.heroMove && this._heroStep(dt, input, t)) { this.ext.set(0, 0, 0); return; }
 
     const w = this._wish(input);
+    if (this._recover > 0 && this.grounded) w.mag *= 1 - 0.75 * Math.min(1, this._recover / STRIKES.whirl.rest); // the swing of the fist still carries him: he gets back up to speed over it
     this._brace = this._wallProbe = 0;
     // W7: pressing diagonally into a wall we touched last substep: steer along it instead of into it. Without this the
     // grip term ate the along-wall speed every substep (45 deg into a wall decayed to ~1.4 m/s: "sticky walls").
@@ -816,6 +818,7 @@ export class PlayerController {
       if (lo.carry?.item) { if (input.oldScheme) lo.carry.drop(); else { lo.carry.grip(input.action); this.actionSpent = !!input.action.held; } return; }
       if (st !== 'pound' && st !== 'swim' && st !== 'hurt' && !this.isDiving) { try { if (lo.tryPickup()) { if (!input.oldScheme) { lo.carry.grip(input.action); this.actionSpent = !!input.action.held; } return; } } catch (e) { console.error(e); } }
     }
+    if (this._recover > 0) return; // a spin punch is still swinging out: no dive or roll
     // W3-10: the suit owns the Action press after Interact; inside a suit state nothing else uses it. Then hero moves.
     if (this.suit && st !== 'hurt') { if (this._suitAction(input, t)) return; if (SUIT_STATES.has(st)) return; }
     if (this.heroMove && st !== 'hurt' && this._heroAction(input, t)) return;
@@ -1697,7 +1700,6 @@ export class PlayerController {
     if (s === 'pound') { this._poundLand(); return; }
     if (rollAir && this._lastInput?.crouch?.held && this.moveEnabled('roll')) { this.setState('fall'); this.grounded = true; this._startRoll(t, false); return; }
     if (s === 'dive') { this.setState('slide'); this._dust(6, 2); this._audio('land', { pitch: 0.8, volume: 0.6 }); this.model?.squash?.(0.8); return; }
-    if (this._restDue()) { this.chain = 0; this._startRest(); this._dust(4, 1.5); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
     if (s === 'flykick') { this.setState(this.moveEnabled('runStop') ? 'brake' : 'land'); this.chain = 0; this._dust(6, 2); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
     if (s === 'jump3') this.chain = 3;
     if (s === 'longjump' || s === 'backflip' || s === 'sideflip' || s === 'walljump' || s === 'rollout' || s === 'poundjump' || s === 'bounce' || s === 'airjump' || s === 'launched' || s === 'hurt' || s === 'bonk' || s === 'twirl' || s === 'airspin' || s === 'backkick') this.chain = 0;
