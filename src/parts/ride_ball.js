@@ -34,7 +34,7 @@ class RideBall extends Vehicle {
     super(part, ctx, { seat: [0, FLOOR, 0], radius: 1.15, height: 2 * R, step: 0.35, usesJump: true });
     this.max = num(part, 'speed', 11); this.acceleration = clamp(num(part, 'acceleration', 15), 4, 40); this.jump = clamp(num(part, 'jumpHeight', 1.8), 0, 6);
     this.downhill = bool(part, 'downhill', true); this.protectsPlayer = bool(part, 'protects', true); this.riderPose = 'run'; this.exitHop = 6; this.rideBoxes = BOXES; this.noGarage = true; this.bubbleY = 2 * R + 0.35;
-    this.axle = this.yaw; this.turned = 0; this.sq = 0; this.sv = 0; this.lift = 0; this.rise = 0; this.enter = null; this.doorL = this.doorR = 0; this.shut = 0; this.airT = 0; this._spd = 0; this.hitCd = 0; this.tone = 0; this.bumped = new Map();
+    this.axle = this.yaw; this.turned = 0; this.sq = 0; this.sv = 0; this.lift = 0; this.rise = 0; this.enter = null; this.doorL = this.doorR = 0; this.shut = 0; this.airT = 0; this._spd = 0; this.hitCd = 0; this.tone = 0; this.splashT = 0; this.bumped = new Map();
     const at = (n) => this.object3D.getObjectByName(n); this.J = { squash: at('squash'), roll: at('roll'), doorL: at('doorL'), doorR: at('doorR') };
   }
   get riderAir() { return !!this.enter && this.enter.t < IN - 0.06 || this.airT > 0.09; }
@@ -89,7 +89,7 @@ class RideBall extends Vehicle {
     // ---- up and down
     if (inp?.jump?.pressed && this.jump > 0 && (g || this.airT < 0.08 || deep > 0 && deep < R)) { v.y = Math.sqrt(2 * GRAV * this.jump); this.airT = 1; b.grounded = false; this.sv += 1.6; this.sfx('jump', { pitch: 0.8 }); this.burst(deep > 0 ? 'splash' : 'dust', this.pos.clone(), { count: 6 }); }
     v.y -= GRAV * dt;
-    if (deep > 0) { v.y += GRAV * clamp(deep / DRAFT, 0, 2.2) * dt; v.y *= Math.exp(-3.2 * dt); if (s0 > 3 && Math.random() < dt * 12) this.burst('splash', _c.set(this.pos.x, wet.surfaceY, this.pos.z).clone(), { count: 2, size: 0.5 }); }
+    if (deep > 0) { v.y += GRAV * clamp(deep / DRAFT, 0, 2.2) * dt; v.y *= Math.exp(-3.2 * dt); if (s0 > 3 && (this.splashT -= dt) <= 0) { this.splashT = 0.09; this.burst('splash', _c.set(this.pos.x, wet.surfaceY, this.pos.z).clone(), { count: 2, size: 0.5 }); } }
     const vx = v.x, vz = v.z, vy = v.y; if (flags?.makerFloor === 'moving belt' && b.groundCollider.conveyorWorld) { v.x += b.groundCollider.conveyorWorld[0]; v.z += b.groundCollider.conveyorWorld[1]; }
     const belt = v.x !== vx || v.z !== vz, x0 = this.pos.x, z0 = this.pos.z;
     this.move(dt); if (belt) { v.x = vx; v.z = vz; }
