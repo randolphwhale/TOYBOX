@@ -77,7 +77,7 @@ vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float facing){ float f = 1.0 - f
 
 // Snow in the shade is blue, never grey. By night it stays a dim blue: k = how much light falls here
 const COLD = { key: 'snowCold', glsl: /* glsl */`
-vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float facing){ float k = dot(lit, vec3(0.3, 0.59, 0.11)) / max(0.05, dot(c, vec3(0.3, 0.59, 0.11))); return lit * mix(mix(vec3(0.72, 0.80, 0.88), vec3(0.88, 1.10, 1.42), smoothstep(0.3, 0.65, k)), vec3(1.0), smoothstep(0.5, 1.0, k)); }` };
+vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float facing){ float k = dot(lit, vec3(0.3, 0.59, 0.11)) / max(0.05, dot(c, vec3(0.3, 0.59, 0.11))); return lit * mix(mix(vec3(0.60, 0.80, 1.12), vec3(0.88, 1.10, 1.42), smoothstep(0.3, 0.65, k)), vec3(1.0), smoothstep(0.5, 1.0, k)); }` };
 
 const icicleMats = new Map();
 function icicleMat(shift) {
@@ -127,7 +127,7 @@ export default {
   design: { cover: SNOW, earth: ICE },
   shape: { overhang: 0.2, capT: 0.5, capR: 0.44, capBevel: 0.225, bodyR: 0.22, bodyBevel: 0.09 },
   lipShade: 0.66, sideTop: 1.06, sideBottom: 0.8,
-  cover: { paint: snow, patch: 4.5, tint: { warm: [1.02, 1.01, 0.99], cool: [0.9, 0.96, 1.0], soft: [0.2, 0.8] }, glow: 0x0c1826, material: { finish: COLD, shade: [1.1, 0.75, 0.4] } },
+  cover: { paint: snow, patch: 4.5, tint: { warm: [1.02, 1.01, 0.99], cool: [0.9, 0.96, 1.0], soft: [0.2, 0.8] }, glow: 0x0c1c36, material: { finish: COLD, shade: [1.1, 0.75, 0.4] } },
   sides: {
     tint: { warm: [1.06, 1.03, 1.0], cool: [0.86, 0.94, 1.0], freq: [1 / 7, 1 / 3, 1 / 7] }, glow: 0x06304a, grain: sheet,
     crisp: { paint: null }, // round land has no cut edges

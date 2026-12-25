@@ -9,5 +9,6 @@ p.on('pageerror', (e) => { bad++; console.log('FAIL page error', e.message); });
 for (const style of await p.evaluate(() => window.styles)) for (const sheet of Object.values(SHEETS)) for (const cell of sheet.cells) { const label = (style === 'meadow' ? '' : style + ': ') + cell.label, parts = style === 'meadow' ? cell.parts : cell.parts.map((q) => ({ ...q, props: { ...q.props, style } })); n++; const flat = !/joined|Donut|small, top/.test(label) /* joined tops lie at several heights; on a metre of grass single strands are what you see */, r = await p.evaluate((q) => window.judge(q), parts);
   if (process.argv.includes('--all')) console.log(label, r.grain.toFixed(2), r.backs);
   if (flat && r.grain > LIMIT) { bad++; console.log(`FAIL ${label}: the painting on a flat face runs one way, ${r.grain.toFixed(1)} times stronger`); }
+  if (r.open) { bad++; console.log(`FAIL ${label}: the style's small models have ${r.open} open edges or turned faces`); }
   if (r.backs > 2) { bad++; console.log(`FAIL ${label}: the inside shows in ${r.backs} pixels`); } }
 await b.close(); s.close(); console.log(`${n} looks checked, ${bad} problems`); process.exit(bad ? 1 : 0);
