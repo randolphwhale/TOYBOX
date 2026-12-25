@@ -38,14 +38,13 @@ When a remade piece goes live: `db_write` op `set`, path `states/<gallery piece 
 ## Waiting
 
 - Ready, not merged: nothing.
-- The Zoom Boots that slow the world (`claude/project-thread-l1dpxj`, 6affb5ff) wait for a new commit: w saw the tail flicker and stretch to the horizon, and wants the music slowed properly. Their checklist line (things that move by themselves use `dt` or `ctx.time`; the hero uses `ctx.heroTime`) goes in with them.
 - Waiting for w, do not merge: fire on Flame Jet, Brazier and Oil Puddle (`claude/project-thread-9vu7zd`; gallery state "look"); combo moves (`claude/project-thread-qoyqc1`); red and white checkpoints; the other round 3 gallery models; `terrain/glints` never.
+- The new kart driving (`claude/project-thread-wfrltq`, 3b7bd724; off unless a level's `kartDrive` is 'new') waits until w has judged the feel on the Kart test track page. `manifest.meta.gen.js` conflicts: regenerate it.
 - Lass's thread (`claude/project-thread-28ho02`) matches successor; nothing to take.
 
 ## Open faults
 
 - A kart let go for a moment near the ground, very rarely (BUGS.md 107; left for the new kart).
-- A strip of bare ground flashes for single frames on a very large Terrain Block (60 x 1 x 140), in older builds too. Picture: `successor/moves/zoom-boots/bare-strip-not-the-boots.jpg` in the shared folder.
 - Rollabout: the door glass passes close to Lad's head for 2 to 3 frames when getting in or out.
 - `r3/base_bomb.js` still draws its own older fire (gallery only).
 - RPG `equip` may let one charm fill both charm slots (untested).
