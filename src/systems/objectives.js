@@ -77,7 +77,7 @@ export const OBJECTIVE_COMMON_FIELDS = [{ key: 'label', label: 'Custom text (opt
   { key: 'activate', label: 'Starts when', kind: 'select', options: [...CH_OPTS('At level start'), ['story', 'A talk or rule starts the quest']], default: '' },
   { key: 'seq', label: 'Quest steps', kind: 'select', options: [['', 'All at once'], ['yes', 'One after another']], default: '' },
   { key: 'reward', label: 'When done, switch on', kind: 'select', options: CH_OPTS('Nothing'), default: '' },
-  { key: 'sparks', label: 'Sparks reward', kind: 'number', min: 0, max: 999, step: 5, default: 0 },
+  { key: 'sparks', label: 'Coins reward', kind: 'number', min: 0, max: 999, step: 5, default: 0 },
   { key: 'optional', label: 'Side quest (not needed to win)', kind: 'select', options: [['', 'Needed to win'], ['yes', 'Optional side quest']], default: '' }];
 export const OBJECTIVE_MODES = [{ id: 'all', label: 'Complete all goals' }, { id: 'any', label: 'Complete any one goal' }];
 // Objective types that systems report but the editor's picker does not list (set from level data: showcases, presets).
@@ -234,7 +234,7 @@ export function createObjectives(ctx) {
     _complete(ob, i) {
       if (ob.doneAt != null) return; ob.doneAt = ctx.game?.time ?? 0;
       sound('checkpoint'); toast('✔ ' + describeObjective(ob));
-      if (ob.sparks > 0) { try { ctx.game?.addSparks?.(ob.sparks, 'quest'); } catch (e) {} }
+      if (ob.sparks > 0) { try { ctx.game?.earnCoins?.(ob.sparks, 'quest'); } catch (e) {} }
       if (ob.reward) { try { ctx.signals?.set?.(ob.reward, true); } catch (e) { console.error(e); } }
       const q = ob.group ? qmap.get(ob.group) : null;
       if (q && q.idx.every((k) => list[k].n >= list[k].count)) { q.doneAt = ctx.game?.time ?? 0; sound('cheer'); toast(`Quest complete: ${ob.group}!`); emit({ list, quest: q.name, done: true, questDone: true }); }

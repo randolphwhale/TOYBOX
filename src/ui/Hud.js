@@ -68,7 +68,7 @@ export function applyLevelStart(ctx, { music = true } = {}) {
 // Every widget belongs to one screen region of hud/layout.js (tl, tc, tr, bc, bl, br + centre); HudLayout stacks the visible
 // members of each region and publishes --hz-<slot> offsets that hud2.css uses. New widgets pick a region and register a slot
 // (HudLayout.register) instead of a hard-coded px offset. The region map:
-//   TL  hearts, counters (coins, sparks, keys, stars, lives in a game with tries, rule counters "Show on HUD"), token / mount cards
+//   TL  hearts, counters (coins, keys, stars, lives in a game with tries, rule counters "Show on HUD"), token / mount cards
 //   TC  level timer (settings.timeLimit countdown | settings.timer 'up' | race / survive goals), rule countdowns (timerShow), mode
 //       scoreboards, boss bar, knack badge ("New move"), then toasts
 //   TR  powerups, objective tracker (compacts to the current goal when nothing changes), style meter, quest log, sticker toasts
@@ -107,9 +107,9 @@ export class Hud {
     this.injury.append(this.warning);this.el.append(this.injury);
     this.corner = new Corner(); // hearts and counters, top left
     this.cCoin = this.corner.counter('coin'); this.cKey = this.corner.counter('key', null, true); this.cStar = this.corner.counter('star', null, true);
-    this.cSpark = this.corner.counter('spark', 'Sparks: spend them at vendor stalls', true); this.cLives = this.corner.counter('lives', null, true);
+    this.cLives = this.corner.counter('lives', null, true);
     this.rcount = h('div', { class: 'hz-rcounters' }); // rule vars marked "Show on HUD"
-    this.corner.counters.append(this.cCoin.el, this.cSpark.el, this.cKey.el, this.cStar.el, this.cLives.el, this.rcount);
+    this.corner.counters.append(this.cCoin.el, this.cKey.el, this.cStar.el, this.cLives.el, this.rcount);
     this.el.append(this.corner.el);
     this.clock = new Sign('hud-timer tb-hidden'); this.timer = this.clock.el;
     this.rtimers = h('div', { class: 'hz-rtimers' });
@@ -165,7 +165,7 @@ export class Hud {
     this.detach();
     this.ctx = ctx || {}; this.handlers = handlers; this.el.classList.remove('tb-hidden');
     this.t = 0; this.puState.clear(); this.pu.replaceChildren(); this.last = {}; this.hideWin(); this.hideLose();
-    for (const c of [this.cCoin, this.cKey, this.cStar, this.cSpark, this.cLives]) { c.shown = c.target = 0; c.gain = 0; c.gainT = 0; c.v.textContent = '0'; c.bumpAt = 0; }
+    for (const c of [this.cCoin, this.cKey, this.cStar, this.cLives]) { c.shown = c.target = 0; c.gain = 0; c.gainT = 0; c.v.textContent = '0'; c.bumpAt = 0; }
     this.corner.reset();
     this.rcount.replaceChildren(); this.rtimers.replaceChildren(); this.rc = new Map(); this.rt = new Map();
     this.knackQ = []; this.knackT = 0; this.knack.classList.remove('on'); this.knackSeen = new Set(); this.learned = new Set();
@@ -189,8 +189,6 @@ export class Hud {
       this.offs.push(()=>{window.removeEventListener('keydown',toggle);this.lab?.dispose();this.lab=null;});
     }
     on('toast', (p) => this.toast(typeof p === 'string' ? p : p?.text ?? '', p?.ms || 2400, p?.kind));
-    this.showSparks = (this.ctx.level?.parts || []).some((p) => p && (p.type === 'vendor_stall' || /^shop_/.test(p.type || '')));
-    on('sparks', (p) => { if (p?.why && p.why !== 'coin') this.showSparks = true; });
     on('star', () => { this.cStar.spinT = 0.6; this.cStar.hopT = 0.2; });
     on('playerHurt', () => this.flashHurt());
     on('playerDied', () => {
@@ -347,7 +345,6 @@ export class Hud {
     const early = (id) => !!ctx.displays?.early(id);
     this._counter(this.cKey, g.keys, (g.keys ?? 0) > 0 || early('keys'));
     this._counter(this.cStar, g.stars, (g.stars ?? 0) > 0);
-    this._counter(this.cSpark, g.sparks, !!this.showSparks || early('sparks') || (g.sparks ?? 0) !== (g.coins ?? 0));
     const runner = ctx.gameInfo?.runner, maxL = runner?.game?.options?.lives | 0;
     this._counter(this.cLives, runner?.run?.lives ?? maxL, maxL > 0 && !ctx.gameInfo?.isHub);
     this.last.init = true;
@@ -508,7 +505,7 @@ export class Hud {
     const g = this.ctx?.game || {}, race = this.ctx?.objectives?.race, stars = p?.stars ?? g.stars ?? 0;
     const again = () => { this.hideWin(); this.handlers?.onRestart?.(); }; // the modal stack re-grabs the pointer as the card closes
     const leave = () => { this.hideWin(); this.handlers?.onExit?.(); };
-    const items = [{ kind: 'time', text: fmtTime(p?.time ?? g.time ?? 0) }, { kind: 'coin', text: String(p?.coins ?? g.coins ?? 0) }];
+    const items = [{ kind: 'time', text: fmtTime(p?.time ?? g.time ?? 0) }, { kind: 'coin', text: String(p?.coins ?? g.found ?? 0) }];
     if (stars) items.push({ kind: 'star', text: String(stars) });
     if (p?.score || p?.rival) items.push({ kind: 'score', text: p.rival ? `${p.score} : ${p.rival}` : String(p.score) });
     if (race?.finished) items.push({ kind: 'race', text: race.t.toFixed(2) + 's', note: 'race' });

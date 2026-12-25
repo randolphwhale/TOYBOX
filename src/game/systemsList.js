@@ -36,6 +36,7 @@ const near = (ctx, p, r) => !!p && !!ctx.player?.pos && ctx.player.pos.distanceT
 const objective = (l, ...t) => (l.settings?.objectives || []).some((o) => t.includes(o?.type));
 
 const KEY = (t) => /(^|_)key(_|$)|keycard/.test(t || '') && !/^(mv|gear|spell|home|kt)_/.test(t);
+const SHOP = /^vendor_stall$|^shop_|^card_shop$|^home_plot$/;
 const HURTS = new Set(['enemies', 'obstacles', 'hazards']);
 // "Fireball uses mana": the first piece of the level that `is` picks (a pattern, or a function of the type)
 const first = (l, k, is, text) => { const p = (l.parts || []).find((x) => x?.type && (is.test ? is.test(x.type) : is(x.type))); return !!p && `${k.name(p.type)} ${text}`; };
@@ -52,7 +53,8 @@ export const SYSTEMS = [
     need: (l, k) => first(l, k, (t) => HURTS.has(k.cat(t)), 'can hurt Lad') || (rule(l, /"do":"hurt"/) && 'a rule can hurt Lad'), now: (c) => (c.game?.hearts ?? 0) < (c.game?.maxHearts ?? 0),
     matters: 'Lad is hurt or healed. Stays while only one heart is left', watch: (c) => c.game?.hearts + '/' + c.game?.maxHearts, hold: (c) => c.game?.hearts <= 1 && c.game?.maxHearts > 1 },
   { id: 'coins', label: 'Coins', icon: 'coin', blurb: 'How many coins the hero holds', el: ['.hud .hud-count.coin'], first: 'needed', early: true, alone: true, needs: (c) => c.game?.coins > 0,
-    need: (l) => rule(l, /"stat":"coins"/) && 'a rule asks how many coins Lad has', matters: 'Lad gets or loses coins', watch: (c) => c.game?.coins },
+    need: (l, k) => first(l, k, SHOP, 'is paid in coins') || (rule(l, /"stat":"(coins|sparks)"/) && 'a rule asks how many coins Lad has'), matters: 'Lad gets or spends coins, or stands at a shop', watch: (c) => c.game?.coins,
+    hold: (c) => (c.entities || []).some((e) => /^vendor_stall$|^shop_/.test(e.part?.type || '') && near(c, e.pos, 4)) },
   { id: 'keys', label: 'Keys and stars', icon: 'key', blurb: 'Counters for keys and stars', el: ['.hud .hud-count.key', '.hud .hud-count.star'], first: 'needed', early: true,
     uses: (l) => (l.parts || []).some((p) => KEY(p?.type) || (/(^|_)stars?(_|$)/.test(p?.type || '') && !/^(npc|spell|gear|shop|hatch|mv|pal)_/.test(p.type))) && 'keys or stars placed', needs: (c) => c.game?.keys > 0 || c.game?.stars > 0,
     need: (l, k) => first(l, k, KEY, 'needs keeping count of') || (rule(l, /"stat":"(keys|stars)"/) && 'a rule asks for keys or stars'), now: (c) => c.game?.keys > 0,
@@ -68,9 +70,6 @@ export const SYSTEMS = [
   { id: 'countdowns', label: 'Countdowns', icon: 'clock', blurb: 'Timers started by rules', el: ['.hud .hz-rtimers'], first: 'needed', uses: (l) => /"do":"timerShow"/.test(rulesText(l)) && 'a rule starts a timer',
     need: (l) => /"do":"timerShow"/.test(rulesText(l)) && 'a rule puts Lad against the clock', now: (c) => c.rules?.timers?.length > 0,
     matters: 'a timer starts, every full minute, and its last 10 seconds', watch: (c) => (c.rules?.timers || []).map((t) => t.name + Math.ceil(t.left / 60)).join(), hold: (c) => (c.rules?.timers || []).some((t) => t.left <= 10) },
-  { id: 'sparks', label: 'Sparks', icon: 'sparkle', blurb: 'The money that shops take', el: ['.hud .hud-count.spark'], first: 'needed', early: true, uses: (l) => has(/^vendor_stall$|^shop_|^home_plot$/)(l) && 'a shop placed',
-    need: (l, k) => first(l, k, /^vendor_stall$|^shop_|^home_plot$/, 'is paid in Sparks'), matters: 'Lad earns or spends Sparks, or stands at a shop', watch: (c) => c.game?.sparks,
-    hold: (c) => (c.entities || []).some((e) => /^vendor_stall$|^shop_/.test(e.part?.type || '') && near(c, e.pos, 4)) },
   { id: 'lives', label: 'Lives', icon: 'heart', blurb: 'Tries left in this game', el: ['.hud .hud-count.lives'], first: 'start', early: true, uses: (l, g) => g?.options?.lives > 0 && 'the game has lives',
     need: (l, k, g) => g?.options?.lives > 0 && 'Lad can run out of lives', matters: 'Lad loses or gains a life. Stays while one is left', watch: (c) => c.gameInfo?.runner?.run?.lives, hold: (c) => c.gameInfo?.runner?.run?.lives === 1 },
   { id: 'weapon', label: 'Gear in hand', icon: 'gear', blurb: 'The weapon or tool being held, and its ammo', el: ['.hud .hx-weapon'], first: 'needed', uses: (l) => (l.settings?.startGear?.length > 0 && 'starting gear') || (outfitHas(l, 'gear') && 'an outfit with a weapon') || (has(/^gear_/)(l) && 'gear placed'),

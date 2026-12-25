@@ -99,7 +99,7 @@ section('showcase', (bad) => {
   expect(bad, H.list('villager').length === 4, 'villagers ' + H.list('villager').length);
   expect(bad, H.list('shop').length === 4 && H.list('shop').every((c) => c.stock().length >= 5), 'shops / stock');
   expect(bad, ['home_rod', 'home_net', 'home_shovel', 'home_can'].every((t) => s.w.ctx.equipment.has(t)), 'tools not handed out');
-  expect(bad, H.sparks >= 800, 'starting sparks ' + H.sparks);
+  expect(bad, H.coins >= 800, 'starting coins ' + H.coins);
   expect(bad, s.w.ctx.clock?.active, 'clock not configured');
   for (const c of H.list('villager')) expect(bad, fin(c.ent.pos), c.name + ' NaN');
   // villagers walk their schedule over 20 s
@@ -222,10 +222,10 @@ section('bugs_dig_garden', (bad) => {
   expect(bad, got >= 1, 'no bug caught'); n++;
   // dig every crack
   eq.select(eq.list.indexOf('home_shovel')); const dg = H.first('dig'); expect(bad, dg.cracks.length === 4, 'cracks ' + dg.cracks.length);
-  const before = H.bag.list((i) => i.startsWith('find_')).length; const sp0 = H.sparks;
+  const before = H.bag.list((i) => i.startsWith('find_')).length; const sp0 = H.coins;
   for (const k of [...dg.cracks]) { s.p.teleport([k.x, 0.05, k.z - 0.8], 0); s.run(3); s.inp.press('attack'); s.run(1); s.inp.release('attack'); s.run(45); }
   expect(bad, dg.cracks.length === 0, 'cracks left ' + dg.cracks.length);
-  expect(bad, H.bag.list((i) => i.startsWith('find_')).length > before || H.sparks > sp0, 'digging found nothing'); n++;
+  expect(bad, H.bag.list((i) => i.startsWith('find_')).length > before || H.coins > sp0, 'digging found nothing'); n++;
   // garden: plant, water, grow two days, harvest
   const gb = H.first('garden'); H.bag.add('seed_turnip', 3);
   expect(bad, gb.plant(0, 'seed_turnip') && gb.plant(1, 'seed_turnip'), 'plant failed');
@@ -248,9 +248,9 @@ section('village', (bad) => {
   s.run(30); const H = s.H, V = H.village; let n = 0;
   // shop: buy a furniture piece, sell a fish (Hot Item rules)
   const shop = H.list('shop').find((c) => c.pre === 'furniture'); const st = shop.stock(); expect(bad, st.length >= 8, 'stock ' + st.length);
-  const sp = H.sparks; const it = st.find((x) => x.price <= sp); expect(bad, !!it && shop.buy(it) === 'ok' && H.sparks === sp - it.price && H.bag.count(it.id) >= 1, 'buy failed'); n++;
+  const sp = H.coins; const it = st.find((x) => x.price <= sp); expect(bad, !!it && shop.buy(it) === 'ok' && H.coins === sp - it.price && H.bag.count(it.id) >= 1, 'buy failed'); n++;
   const stock2 = shop.stock().map((x) => x.id).join(); H.newDay('test'); expect(bad, shop.stock().map((x) => x.id).join() !== stock2, 'stock did not rotate'); n++;
-  H.bag.add(FISH[0].id, 2); const sp2 = H.sparks; const got = shop.sell(FISH[0].id, 2); expect(bad, got > 0 && H.sparks === sp2 + got, 'sell failed'); n++;
+  H.bag.add(FISH[0].id, 2); const sp2 = H.coins; const got = shop.sell(FISH[0].id, 2); expect(bad, got > 0 && H.coins === sp2 + got, 'sell failed'); n++;
   const gen = H.list('shop').find((c) => c.pre === 'general'); expect(bad, gen.stock().some((x) => x.kind === 'tool' && x.owned), 'general store does not know you own the tools'); n++;
   // museum
   H.bag.add(FISH[1].id, 1); H.bag.add(BUGS[0].id, 1); H.bag.add(FINDS[0].id, 1); const don = V.donateAll(); expect(bad, don.length === 3 && H.home.museum[FISH[1].id], 'donate ' + don.length); n++;
@@ -264,7 +264,7 @@ section('village', (bad) => {
   const r = fr.req; const need = { catch: () => H.bag.add(FISH.find((f) => f.hab === r.hab).id, 1), fish: () => H.bag.add(FISH.find((f) => f.size >= r.size).id, 1), bug: () => H.bag.add(BUGS.find((b) => b.cls === r.cls).id, 1), find: () => H.bag.add(FINDS.find((f) => f.group === r.group).id, 1),
     crop: () => H.bag.add(r.id, r.n), grow: () => { H.home.stats.harvested = (H.home.stats.harvested || 0) + r.n; }, cook: () => H.bag.add('good_meal', 1), deliver: () => { r.delivered = true; }, lost: () => { r.found = true; },
     decorate: () => { H.decor.placedCount = () => 99; }, set: () => { for (const f of KH.FURNITURE.filter((x) => x.set === r.set).slice(0, 3)) H.bag.add('f:' + f.id, 1); }, donate: () => { H.home.stats.donated = (H.home.stats.donated || 0) + r.n; } }[r.kind];
-  need?.(); const sp3 = H.sparks; expect(bad, V.reqStatus(pip).ok && V.completeRequest(pip) && H.sparks === sp3 + r.reward, `request ${r.kind} did not complete`); n++;
+  need?.(); const sp3 = H.coins; expect(bad, V.reqStatus(pip).ok && V.completeRequest(pip) && H.coins === sp3 + r.reward, `request ${r.kind} did not complete`); n++;
   // schedule: at 13:00 Pippa (sunny) eats at the bench (falls back near the board), at 2:00 she sleeps at home
   expect(bad, pip.block()[3] === 'exercise' || pip.block()[3] === 'eat' || typeof pip.block()[3] === 'string', 'schedule block');
   s.w.ctx.clock.set(2); s.run(60 * 8); expect(bad, pip.asleep || pip.act === 'sleep', 'not asleep at 2:00 (' + pip.act + ')'); n++;
@@ -283,12 +283,12 @@ section('days_and_save', (bad) => {
   const d0 = H.day; s.run(60 * 3); expect(bad, H.day === d0 + 1, 'clock passing 6:00 did not roll the day (' + H.day + ')'); n++;
   H.sleep(); expect(bad, H.day === d0 + 2 && Math.abs(H.hour - 7) < 0.2, 'sleep did not skip to the next morning'); n++;
   const z = H.decor.zones()[0]; const nItems = z.data().items.length; expect(bad, nItems >= 5, 'starter layout ' + nItems);
-  D_place(H, z, 'base_plain_sofa', 3, 3, bad); H.bag.add('fish_' + FISH[3].id.slice(5), 1); H.addSparks(123);
-  const sparks = H.sparks, day = H.day, bagFish = H.bag.count(FISH[3].id); H.commit(); s.dispose();
+  D_place(H, z, 'base_plain_sofa', 3, 3, bad); H.bag.add('fish_' + FISH[3].id.slice(5), 1); H.earnCoins(123);
+  const sparks = H.coins, day = H.day, bagFish = H.bag.count(FISH[3].id); H.commit(); s.dispose();
   const s2 = mk(); s2.run(30); const H2 = s2.H; const z2 = H2.decor.zones()[0];
   expect(bad, z2.data().items.length === nItems + 1 && z2.live.length === nItems + 1, 'layout not restored: ' + z2.data().items.length); n++;
   expect(bad, H2.day === day && H2.bag.count(FISH[3].id) === bagFish, 'day / bag not restored'); n++;
-  expect(bad, Math.abs(H2.sparks - sparks) < 1, `sparks not restored (${H2.sparks} vs ${sparks})`); n++;
+  expect(bad, Math.abs(H2.coins - sparks) < 1, `coins not restored (${H2.coins} vs ${sparks})`); n++;
   expect(bad, !s.errs.length && !s2.errs.length, 'errors: ' + [...s.errs, ...s2.errs].slice(0, 3).join(' | ').slice(0, 300));
   s2.dispose(); return n;
 });

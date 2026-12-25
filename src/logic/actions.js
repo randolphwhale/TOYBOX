@@ -67,7 +67,7 @@ function openClose(X, e, open, i, a) {
 }
 // Items: special names map to the game state, the rest live in the rule inventory (collected parts count automatically).
 export function itemKey(s) { const k = low(s).replace(/\s+/g, ' '); return k; }
-const SPECIAL = { coin: 'coin', coins: 'coin', heart: 'heart', hearts: 'heart', key: 'key', keys: 'key', star: 'star', stars: 'star', spark: 'spark', sparks: 'spark' };
+const SPECIAL = { coin: 'coin', coins: 'coin', heart: 'heart', hearts: 'heart', key: 'key', keys: 'key', star: 'star', stars: 'star', spark: 'spark', sparks: 'spark' }; // sparks: money in levels from before coins were the only one. Paid in coins, which no goal or bonus counts
 export function haveItem(X, item) {
   const k = itemKey(item), g = X.ctx.game;
   switch (SPECIAL[k]) {
@@ -75,7 +75,7 @@ export function haveItem(X, item) {
     case 'heart': return g?.hearts ?? 0;
     case 'key': return g?.keys ?? 0;
     case 'star': return g?.stars ?? 0;
-    case 'spark': return g?.sparks ?? 0;
+    case 'spark': return g?.coins ?? 0;
   }
   if (k.startsWith('power:')) return X.ctx.player?.hasPowerup?.(k.slice(6)) ? 1 : 0;
   let n = X.inv.get(k);
@@ -90,7 +90,7 @@ function give(X, item, n) {
     case 'heart': g?.heal?.(n); return true;
     case 'key': for (let i = 0; i < n; i++) g?.addKey?.(); return true;
     case 'star': for (let i = 0; i < n; i++) g?.addStar?.(); return true;
-    case 'spark': g?.addSparks?.(n, 'rule'); return true;
+    case 'spark': g?.earnCoins?.(n, 'rule'); return true;
   }
   const pid = k.startsWith('power:') ? String(item).trim().slice(6) : POWERUPS[String(item).trim()] ? String(item).trim() : null;
   if (pid && POWERUPS[pid]) { try { return p?.givePowerup?.(pid) !== false; } catch (err) { return false; } }
@@ -105,14 +105,14 @@ function take(X, item, n) {
     case 'heart': g?.damage?.(n); return true;
     case 'key': for (let i = 0; i < n; i++) g?.useKey?.(); return true;
     case 'star': if (g) g.stars = Math.max(0, g.stars - n); g?._emit?.('star', { stars: g.stars }); return true;
-    case 'spark': return !!g?.spendSparks?.(n);
+    case 'spark': return !!g?.spendCoins?.(n);
   }
   if (k.startsWith('power:')) { X.ctx.player?.removePowerup?.(k.slice(6)); return true; }
   if (X.inv.get(k) >= n) { X.inv.add(k, -n); return true; }
   try { X.ctx.equipment?.remove?.(String(item).trim()); } catch (err) {}
   return true;
 }
-const pretty = (item, n) => { const s = String(item ?? '').trim(); return (n > 1 ? n + ' x ' : '') + (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'something'); };
+const pretty = (item, n) => { const s = SPECIAL[itemKey(item)] === 'spark' ? 'coin' + (n > 1 ? 's' : '') : String(item ?? '').trim(); return (n > 1 ? n + ' x ' : '') + (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'something'); };
 function fanfare(X, sound) { const p = X.ctx.player; if (!p?.pos) return; try { X.ctx.audio?.play?.(sound, { pos: p.pos }); X.ctx.particles?.burst?.('sparkle', _v.set(p.pos.x, p.pos.y + 1.4, p.pos.z), { count: 14 }); } catch (err) {} }
 
 // Linear dialogue tree -> npc hub script (choices shown; 'goto' followed for the first path). Full trees belong to the Story stream.

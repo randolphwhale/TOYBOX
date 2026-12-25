@@ -1,6 +1,6 @@
-// W3-22 (stream W3-npc). A vendor's goods in cut paper (ui/handheld/goods.js): up to four things as pictures with their price in Sparks, the
+// W3-22 (stream W3-npc). A vendor's goods in cut paper (ui/handheld/goods.js): up to four things as pictures with their price in coins, the
 // chosen one named below. Reads ctx._npcHub.shop (systems/shop.js); clicks set shop.click (slot index, -1 = close) for the hub to act on.
-// The purse is the Sparks counter of the play screen; the sheet shows it only when that counter is not there.
+// The purse is the coin counter of the play screen; the sheet shows it only when that counter is not there.
 import { h } from '../../editor/dom.js';
 import { menuGlyph } from './menunav.js';
 import { Sign, say } from '../handheld/sign.js';
@@ -48,8 +48,8 @@ export class ShopHud {
   update() {
     const ctx = this.ctx; if (!ctx) return; const hub = ctx._npcHub, S = hub && hub.panel?.kind === 'shop' ? hub.shop : null;
     if (!S) { if (this.S) { this.el.classList.add('tb-hidden'); this.S = null; } return; }
-    if (this.S !== S) { this.S = S; this.lay = ''; this.el.classList.remove('tb-hidden'); this.purse = !this.root.querySelector('.hud-count.spark')?.getClientRects().length; }
-    const still = calm(), G = grid(true), sp = ctx.game?.sparks ?? 0, now = S.flash ? ctx.time - S.flash.t : 9, it = S.items[S.sel], hot = S.msgT > 0 ? S.msg : '';
+    if (this.S !== S) { this.S = S; this.lay = ''; this.el.classList.remove('tb-hidden'); this.purse = !this.root.querySelector('.hud-count.coin')?.getClientRects().length; }
+    const still = calm(), G = grid(true), sp = ctx.game?.coins ?? 0, now = S.flash ? ctx.time - S.flash.t : 9, it = S.items[S.sel], hot = S.msgT > 0 ? S.msg : '';
     const items = S.items.map((x, i) => ({ price: String(x.price), left: Number.isFinite(x.qty) && x.sold < x.qty ? '\u00d7' + (x.qty - x.sold) : '', out: x.sold >= x.qty, poor: sp < x.price, hop: S.flash?.ok && S.flash.i === i ? (now < 0.07 ? 6 : now < 0.14 ? 9 : now < 0.24 ? 4 : 0) : 0, shake: S.flash && !S.flash.ok && S.flash.i === i && now < 0.3 ? (Math.floor(now * 16) % 2 ? 2 : -2) : 0 }));
     const o = { title: S.title, items, sel: S.sel, name: it?.label || '', about: it?.blurb || '', lines: S.items.map((x) => x.blurb || ''), hot, purse: this.purse ? String(sp) : '', color: S.color ? hex(S.color) : C.red, bob: still ? 0 : [0, 1, 2, 1][Math.floor(ctx.time * 3) % 4], drift: still ? 0 : Math.floor(ctx.time * 4) }, size = goodsSize(o);
     this.sheet.draw(size.w, size.h, JSON.stringify(o) + S.items.map((x) => x.give + (this.pics.get(x.give) ? 1 : 0)), (g) => goods(g, o, (q, i, x, y, z) => this.paint(q, S.items[i], x, y, z)), `${S.title}. ${S.items.map((x, i) => `${x.label} ${items[i].out ? 'sold out' : x.price}`).join(', ')}. ${hot || o.about}`);

@@ -59,7 +59,7 @@ try {
   await ev(() => app.world.ctx.kits.cards.openBinder({ tab: 'packs' })); await sleep(800); await shot('binder_packs'); await key('Escape'); await sleep(300);
 
   // ---- shop + swap board
-  await ev(() => { app.world.ctx.game?.addSparks?.(500); app.world.ctx.kits.cards.openShop({ stock: ['basics', 'meadow', 'star', 'lucky', 'deluxe'] }); });
+  await ev(() => { app.world.ctx.game?.earnCoins?.(500); app.world.ctx.kits.cards.openShop({ stock: ['basics', 'meadow', 'star', 'lucky', 'deluxe'] }); });
   await sleep(1000); if (!(await open('.scx'))) probs.push('shop did not open'); await shot('shop'); await key('Escape'); await sleep(300);
   await ev(() => app.world.ctx.kits.cards.openTrade({})); await sleep(900); if (!(await open('.scx'))) probs.push('swap board did not open'); await shot('swap_board'); await key('Escape'); await sleep(300);
 

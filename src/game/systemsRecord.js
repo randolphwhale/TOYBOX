@@ -18,7 +18,7 @@ export function legacyRows(level) {
   const s = level?.settings, out = {}, hud = isObj(s?.hud) ? s.hud : {}, timer = hud.timer || s?.timer;
   const hide = (...ids) => { for (const id of ids) out[id] = { show: 'never' }; };
   if (hud.hearts === false) hide('hearts');
-  if (hud.counters === false) hide('coins', 'keys', 'sparks', 'lives', 'counters');
+  if (hud.counters === false) hide('coins', 'keys', 'lives', 'counters');
   if (hud.goals === false) hide('goals');
   if (timer === 'off') hide('clock'); else if (timer === 'up') out.clock = { first: 'start' };
   if (level?.ext?.mode?.autoHud === false) hide('mode');

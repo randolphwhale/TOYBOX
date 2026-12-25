@@ -1,4 +1,4 @@
-// W3-06 Cards UI: card shop (packs for Sparks, featured singles for Lint), trade table (NPC trades), starter-deck picker.
+// W3-06 Cards UI: card shop (packs for coins, featured singles for Lint), trade table (NPC trades), starter-deck picker.
 //   openCardShop({ctx, store, service, stock:[line ids], priceMul, title, singles, inPlay, onClose})
 //   openTradeUI({ctx, store, service, seed, sets, title, who, inPlay, onClose})
 //   openStarterPicker({ctx, store, inPlay, onClose(pickedId|null)})
@@ -16,14 +16,14 @@ const CSS = `
 .scs .starter{width:128u;padding:9u 8u 12u !important;display:flex;flex-direction:column;align-items:center;gap:6u;text-align:center;--hh:card #fffaf0 paper 8} .scs .starter.tb-navfocus{--hh:card #ffe8a8 paper 8 | chosen gold 8} .scs .starter .fan{display:flex;justify-content:center;gap:3u;height:64u} .scs .starter b{font-size:18u;font-weight:800} .scs .starter small{font-size:13u;line-height:1.05;color:#8f6d5b}
 `;
 function ensureCss() { if (document.getElementById('scs-css')) return; const s = document.createElement('style'); s.id = 'scs-css'; s.textContent = units(CSS); document.head.appendChild(s); }
-const sparksOf = (ctx) => (Number.isFinite(ctx?.game?.sparks) ? ctx.game.sparks : null);
+const coinsOf = (ctx) => (Number.isFinite(ctx?.game?.coins) ? ctx.game.coins : null);
 
 export function openCardShop(o = {}) {
   ensureCss();
   const { ctx, store } = o; const mul = Number.isFinite(+o.priceMul) && +o.priceMul > 0 ? +o.priceMul : 1;
   const stock = (Array.isArray(o.stock) && o.stock.length ? o.stock : ['basics', 'any', 'critter', 'workshop']).map((l) => K.packLine(l).id);
   const snd = (n, p = 1) => { try { ctx?.audio?.play?.(n, { pitch: p, volume: 0.55 }); } catch (e) {} };
-  const ov = overlay({ id: 'cardshop', title: o.title || 'Card Shop', sub: 'Packs for Sparks, singles for Lint', c1: '#2a9db0', c2: '#52d06a', inPlay: o.inPlay, onClose: o.onClose, selector: '.scs button:not([disabled]), .scx-hd button' });
+  const ov = overlay({ id: 'cardshop', title: o.title || 'Card Shop', sub: 'Packs for coins, singles for Lint', c1: '#2a9db0', c2: '#52d06a', inPlay: o.inPlay, onClose: o.onClose, selector: '.scs button:not([disabled]), .scx-hd button' });
   const wallet = E('span', 'pill'); ov.pills.appendChild(wallet);
   const body = E('div', 'scs'); ov.body.appendChild(body);
   const day = Math.floor(Date.now() / 864e5);
@@ -33,7 +33,7 @@ export function openCardShop(o = {}) {
   for (const c of singles) store.markSeen(c.id); // shown cards become craftable
   let msg = '', bad = false;
   function render() {
-    const sp = sparksOf(ctx);
+    const sp = coinsOf(ctx);
     wallet.textContent = `${sp != null ? '\u2726 ' + sp + ' \u00b7 ' : ''}${store.data.lint} Lint`;
     body.innerHTML = '';
     body.appendChild(E('h3', null, 'Packs'));
@@ -42,7 +42,7 @@ export function openCardShop(o = {}) {
       const L = K.packLine(id); const price = Math.round(K.packPrice(id) * mul);
       const it = E('div', 'item'); it.innerHTML = `<div class="pack" style="--pc:${L.color}">${esc(L.glyph || K.SET[L.id]?.glyph || '\u2665')}</div><b>${esc(L.label)}</b>${store.packCount(L.id) ? `<span class="own">You have ${store.packCount(L.id)}</span>` : ''}`;
       const b = E('button', 'btn go', `Buy \u2726 ${price}`); b.disabled = sp == null || sp < price;
-      b.onclick = () => { if (!ctx?.game?.spendSparks?.(price)) { msg = 'Not enough Sparks. Coins and quests earn them.'; bad = true; snd('hurt', 1.4); render(); return; } store.addPack(L.id, 1); msg = `Bought a ${L.label}!`; bad = false; snd('coin', 1.2); render(); };
+      b.onclick = () => { if (!ctx?.game?.spendCoins?.(price)) { msg = 'Not enough coins. Pick some up, or do a quest.'; bad = true; snd('hurt', 1.4); render(); return; } store.addPack(L.id, 1); msg = `Bought a ${L.label}!`; bad = false; snd('coin', 1.2); render(); };
       it.appendChild(b);
       if (store.packCount(L.id)) { const op = E('button', 'btn hot', 'Open one'); op.onclick = () => { ov.root.style.display = 'none'; o.service?.openPack(L.id, { onClose: () => { ov.root.style.display = ''; render(); } }); }; it.appendChild(op); }
       row.appendChild(it);

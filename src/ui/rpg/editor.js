@@ -134,7 +134,7 @@ export function buildEditor(el, ed) {
     const setR = (k, v) => edit((r) => { (r.quests[S.q].rewards ||= {})[k] = v; }, 'Edit rewards');
     const num = (k, label, w = 60) => h('label', {}, label + ' ', h('input', { type: 'number', min: 0, value: r0[k] || 0, style: `width:${w}px`, onchange: (e) => setR(k, Math.max(0, +e.target.value || 0)) }));
     const own = tablesOf(ed.store.getLevel()), tables = listTables({ loot: own });
-    card.append(h('div', { class: 'flds' }, num('xp', 'XP'), num('sparks', 'Sparks'), num('skill', 'Skill points', 44), num('stat', 'Stat points', 44),
+    card.append(h('div', { class: 'flds' }, num('xp', 'XP'), num('sparks', 'Coins'), num('skill', 'Skill points', 44), num('stat', 'Stat points', 44),
       h('label', {}, 'Treasure ', h('select', { onchange: (e) => setR('table', e.target.value) }, h('option', { value: '' }, 'None'), ...tables.map((n) => { const o = h('option', { value: n }, own[n]?.label || BUILTIN_LOOT[n]?.label || n); if (n === r0.table) o.selected = true; return o; }))),
       h('label', {}, 'Items ', h('input', { value: (r0.items || []).map((x) => x.id + (x.n > 1 ? ' x' + x.n : '')).join(', '), style: 'width:200px', title: 'Item ids, comma separated, e.g. "heart_tonic x2, fish_pie"', onchange: (e) => setR('items', String(e.target.value).split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const m = /^(\S+)(?:\s*x\s*(\d+))?$/.exec(x); return m && itemInfo(m[1]) ? { id: m[1], n: +m[2] || 1 } : null; }).filter(Boolean)) })),
       h('label', {}, 'Game flag ', h('input', { value: r0.flag || '', style: 'width:110px', title: 'Turned on when the quest is done (doors, rules)', onchange: (e) => setR('flag', e.target.value) })),
@@ -163,7 +163,7 @@ export function buildEditor(el, ed) {
     const tb = h('table', {}, h('tr', {}, h('th', {}, 'Gives'), h('th', {}, 'Weight'), h('th', {}, 'Count'), h('th', {}, '')));
     (t.entries || []).forEach((en, j) => {
       const setE = (fn) => edit((r) => fn(r.loot[S.table].entries[j]), 'Edit loot entry');
-      tb.append(h('tr', {}, h('td', {}, own ? h('input', { value: en.piece ? giveOf(en) : en.give, disabled: !!en.piece, style: 'width:170px', title: 'Item id, sparks, xp, nothing, gear:@any, gear:@<franchise>, gear:<weapon>, wear:@hat / @boots / @charm / @outfit / @any, clothes:hat:cap (ordinary clothes) or clothes:outfit:<id>, table:<name>', onchange: (e) => setE((x) => { x.give = e.target.value.trim(); }) }) : giveLabel(en.give)),
+      tb.append(h('tr', {}, h('td', {}, own ? h('input', { value: en.piece ? giveOf(en) : en.give, disabled: !!en.piece, style: 'width:170px', title: 'Item id, sparks (= coins), xp, nothing, gear:@any, gear:@<franchise>, gear:<weapon>, wear:@hat / @boots / @charm / @outfit / @any, clothes:hat:cap (ordinary clothes) or clothes:outfit:<id>, table:<name>', onchange: (e) => setE((x) => { x.give = e.target.value.trim(); }) }) : giveLabel(en.give)),
         h('td', {}, own ? h('input', { type: 'number', min: 0, value: en.w, style: 'width:56px', onchange: (e) => setE((x) => { x.w = Math.max(0, +e.target.value || 0); }) }) : String(en.w)),
         h('td', {}, own ? h('input', { value: (en.n || [1, 1]).join('-'), style: 'width:56px', onchange: (e) => setE((x) => { const m = String(e.target.value).split('-').map((v) => Math.max(1, +v || 1)); x.n = [m[0], m[1] ?? m[0]]; }) }) : (en.n || [1, 1]).join('-')),
         h('td', {}, own ? h('button', { class: 'del', onclick: () => edit((r) => r.loot[S.table].entries.splice(j, 1), 'Delete loot entry') }, '✕') : '')));

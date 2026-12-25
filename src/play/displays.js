@@ -35,7 +35,7 @@ export function createDisplays(ctx) {
     version: 0, ruled,
     row: (id) => rows[id] || {},
     needed: (id) => here().has(id) || late.has(id),
-    set(id, on) { if (!SYSTEM[id]) return false; if (on == null) ruled.delete(id); else { ruled.set(id, !!on); if (on) until.set(id, time + MOMENT); else until.delete(id); } D.version++; return true; },
+    set(id, on) { if (id === 'sparks' && on !== false) id = 'coins'; /* rules from when shops took sparks */ if (!SYSTEM[id]) return false; if (on == null) ruled.delete(id); else { ruled.set(id, !!on); if (on) until.set(id, time + MOMENT); else until.delete(id); } D.version++; return true; },
     state(id) {
       const s = SYSTEM[id], row = rows[id] || {}; if (!s) return 'on'; if (row.on === false) return 'off';
       const moment = () => (time < (until.get(id) ?? -1) || ask(s.hold, ctx) ? 'on' : 'rest');

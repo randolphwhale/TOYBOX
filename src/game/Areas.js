@@ -38,7 +38,7 @@ export function areaParts(l){
 }
 export const memories=[
  ['health','Health','Current and maximum hearts'],
- ['purse','Pocket items','Coins, keys and sparks'],
+ ['purse','Pocket items','Coins and keys'],
  ['elapsed','Level timer','Elapsed play time across visits'],
  ['gear','Equipment','Weapons, ammunition and selected slot'],
  ['deck','Magic','Deck, spell levels and mana'],

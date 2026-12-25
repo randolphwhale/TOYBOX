@@ -4,13 +4,13 @@
 // Feeds (all existing hooks, no shared-file edits):
 //   * ctx.hitHooks post   -> player-owned hits on enemies (variety: weapon id / spell id / stomp / pound / dive / head)
 //   * ctx.events 'enemyDied' (takedowns, air takedowns, multi-kills), 'score' (team player), 'spell' (cast tag for the
-//     next hits), 'playerHurt' (drop a rank), 'playerDied' / 'respawn' (reset), 'sparks' (banked for the rank-up bonus)
+//     next hits), 'playerHurt' (drop a rank), 'playerDied' / 'respawn' (reset), 'purse' (banked for the rank-up bonus)
 //   * movement: player.state transitions polled each substep: double / triple jump, long jump (and long-jump chains),
 //     back / side flip, wall jump chains, ledge grab, pound jump, dive roll, big air, air combos (several moves without
 //     touching the ground), grind rail / zipline / rope swing rides (points per second + hop-off bonus), stomp chains.
 // Rules: the meter holds for `hold` s (default 3) after the last gain, then drains. Repeating the same move or weapon is
 // worth less; something different from the last one is worth more. Five ranks (D C B A S). On every rank-up the
-// sparks earned during the combo are multiplied by the rank's multiplier (paid as bonus sparks, why 'style') plus a
+// coins earned during the combo are multiplied by the rank's multiplier (paid as bonus coins, why 'style') plus a
 // flat rank bonus. Taking damage drops one rank; dying resets.
 //
 // API: getStyle(ctx) -> sys | null.  sys.{points, rank, rankInfo, best, combo, mult, frac, holdLeft, gain(pts, label, o),
@@ -106,12 +106,12 @@ function createStyle(ctx) {
     if (up) S.pipsUsed = 0;
     if (r > S.best) S.best = r;
     if (up && r > S.payRank) {
-      // sparks multiplier: bonus = sparks earned this combo x (mult - 1) + flat rank bonus, paid once per rank per combo
+      // coin multiplier: bonus = coins earned this combo x (mult - 1) + flat rank bonus, paid once per rank per combo
       let bonus = 0;
       if (S.cfg.sparks) {
         for (let k = S.payRank + 1; k <= r; k++) bonus += RANKS[k].bonus;
         bonus += Math.floor(S.comboSparks * (info.mult - 1)); S.comboSparks = 0;
-        if (bonus > 0) { S._paying = true; try { ctx.game?.addSparks?.(bonus, 'style'); } catch (e) {} S._paying = false; }
+        if (bonus > 0) { S._paying = true; try { ctx.game?.earnCoins?.(bonus, 'style'); } catch (e) {} S._paying = false; }
       }
       S.payRank = r;
       if (S.cfg.hud) hud.rankUp(r, bonus);
@@ -186,7 +186,7 @@ function createStyle(ctx) {
   });
   on('score', (ev) => { if (S.cfg.combat && ev && ev.team !== 'rival' && ev.n > 0) S.gain(15 * Math.min(5, ev.n), 'Score!', { color: '#7dffb0' }); });
   on('spell', (ev) => { if (ev?.cast) { spellTag = ev.cast; spellT = now(); } });
-  on('sparks', (ev) => { if (!S._paying && ev && ev.added > 0 && ev.why !== 'style' && ev.why !== 'spend' && S.rank + S.combo > 0) S.comboSparks += ev.added; });
+  on('purse', (ev) => { if (!S._paying && ev && ev.added > 0 && ev.why !== 'style' && ev.why !== 'spend' && S.rank + S.combo > 0) S.comboSparks += ev.added; });
   on('playerHurt', () => {
     if (S.points <= 0) return;
     const r = S.rank; S.points = r > 0 ? Math.max(0, RANKS[r].at - 1) : 0; S.combo = 0;
@@ -296,7 +296,7 @@ export const RANK_PERKS = [
   { id: 'C', label: 'Cool', desc: 'Charge times -15%' },
   { id: 'B', label: 'Bold', desc: '1 Flourish pip (Attack + Special)' },
   { id: 'A', label: 'Awesome', desc: '2 pips; perfect windows +0.04 s' },
-  { id: 'S', label: 'Superstar', desc: '3 pips; trails and footsteps sparkle; defeats drop double sparks' },
+  { id: 'S', label: 'Superstar', desc: '3 pips; trails and footsteps sparkle; defeats drop double coins' },
 ];
 export const FLOURISHES = {
   blades: { label: 'Curtain Call', desc: 'Dash through up to 6 foes within 6 m' }, greats: { label: 'Earthsplitter', desc: 'An 8 m fissure slam that launches' },
@@ -334,7 +334,7 @@ function installW3Style(S, ctx, H) {
   on('weaponSwap', () => { if (S.combo > 0) S.gain(8, 'Swap Strike'); });
   on('fusion', (p) => S.gain(p?.grand ? 80 : 30, p?.grand ? 'Grand Fusion!' : 'Fusion!', { color: '#c58cff' }));
   on('imbueRelease', () => S.gain(15, 'Imbue!', { color: '#c58cff' }));
-  on('combatKill', (p) => { const h = p?.hit; if (h?._el || h?.surface || h?.env) S.gain(25, 'Environment Kill!', { color: '#7dffb0' }); if (full() && S.rank >= 5) { try { ctx.game?.addSparks?.(1, 'style-s'); } catch (e) {} } });
+  on('combatKill', (p) => { const h = p?.hit; if (h?._el || h?.surface || h?.env) S.gain(25, 'Environment Kill!', { color: '#7dffb0' }); if (full() && S.rank >= 5) { try { ctx.game?.earnCoins?.(1, 'style-s'); } catch (e) {} } });
   on('styleBonus', (p) => S.gain(p?.pts || 10, p?.label || 'Bonus!'));
   // perks tick: D mana regen, S sparkle feet / trail
   const up0 = H.sys.update;

@@ -55,7 +55,7 @@ export function rollSlots(table, o, key = '') {
   };
   roll(table, 0, key);
 }
-// A roll without RPG: its pieces only, [{ item, entry, sure }]. XP, Sparks, potions and gear wait until RPG is on.
+// A roll without RPG: its pieces only, [{ item, entry, sure }]. XP, purse coins, potions and gear wait until RPG is on.
 export function rollPieces(table, level, rng) {
   const out = []; rollSlots(table, { rng, find: (n) => sharedTable(level, n), one: (e, n, sure) => { if (e.piece) out.push({ item: itemOf(e, n), entry: e, sure }); } }); return out;
 }

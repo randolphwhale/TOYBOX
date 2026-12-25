@@ -356,7 +356,7 @@ export function createRpg(ctx, world) {
   };
   ctx.wearables = wearables;
   function isEquipped(uid) { return Object.values(S.equip).includes(uid) || Object.values(S.weaponGear).includes(uid) && Object.entries(S.weaponGear).some(([w, u]) => u === uid && (ctx.equipment?.has?.(w))); }
-  function salvage(uid) { const i = S.gear.findIndex((g) => g.uid === uid); if (i < 0 || isEquipped(uid)) return 0; const inst = S.gear[i]; S.gear.splice(i, 1); const v = 4 * ((RARITY[inst.rarity]?.rank || 0) + 1) + Math.round((inst.lvl || 1) / 2); try { G()?.addSparks?.(v, 'salvage'); } catch (e) {} emit('gear'); return v; }
+  function salvage(uid) { const i = S.gear.findIndex((g) => g.uid === uid); if (i < 0 || isEquipped(uid)) return 0; const inst = S.gear[i]; S.gear.splice(i, 1); const v = 4 * ((RARITY[inst.rarity]?.rank || 0) + 1) + Math.round((inst.lvl || 1) / 2); try { G()?.earnCoins?.(v, 'salvage'); } catch (e) {} emit('gear'); return v; }
   function addBuff(b) {
     if (b.meal) R.buffs = R.buffs.filter((x) => !x.meal);
     else R.buffs = R.buffs.filter((x) => x.id !== b.id);
@@ -430,9 +430,9 @@ export function createRpg(ctx, world) {
   function pickup(d) {
     if (!d) return;
     if (d.kind === 'piece') { ctx.inside?.toss(d.item); return; }
-    if (d.kind === 'sparks') { const n = Math.round(d.n * D().sparks); try { G()?.addSparks?.(n, 'loot'); } catch (e) {} feed(`+${n} Sparks`, '#ffd23f'); snd('coin', { pitch: 1.2 }); }
+    if (d.kind === 'sparks') { const n = Math.round(d.n * D().sparks); try { G()?.earnCoins?.(n, 'loot'); } catch (e) {} feed(`+${n} coins`, '#ffd23f'); snd('coin', { pitch: 1.2 }); }
     else if (d.kind === 'xp') giveXp(d.n, 'loot');
-    else if (d.kind === 'item') { if (!addItem(d.id, d.n)) { try { G()?.addSparks?.((itemInfo(d.id)?.value || 2) * d.n, 'full bag'); } catch (e) {} } snd('pickup'); }
+    else if (d.kind === 'item') { if (!addItem(d.id, d.n)) { try { G()?.earnCoins?.((itemInfo(d.id)?.value || 2) * d.n, 'full bag'); } catch (e) {} } snd('pickup'); }
     else if (d.kind === 'gear') { giveGear(d.gear); const r = RARITY[d.gear.rarity]; snd(r?.rank >= 2 ? 'unlock' : 'pickup', { pitch: 1 + (r?.rank || 0) * 0.1 }); if (r?.rank >= 3) banner(gearBlock(d.gear).label, `${r.label} ${gearBlock(d.gear).slot}`, 'loot'); }
     else if (d.kind === 'clothes') { const W = ctx.wardrobe, had = W?.owns(d.key); W?.give(d.key, { colours: d.colours || null, wear: true }); snd(had ? 'pickup' : 'unlock'); const n = clothesName(d.key, W?.rec.outfits).replace(/^the /, ''); feed(n[0].toUpperCase() + n.slice(1), '#ff8a3d', 'gear'); }
   }
@@ -489,7 +489,7 @@ export function createRpg(ctx, world) {
     const q = qs(id), def = quests.get(id); if (!q || !def) return;
     q.st = 'done'; q.doneAt = ctx.time || 0;
     const r = def.rewards; const lines = [];
-    if (r.sparks) { try { G()?.addSparks?.(r.sparks, 'quest'); } catch (e) {} lines.push(`+${r.sparks} Sparks`); }
+    if (r.sparks) { try { G()?.earnCoins?.(r.sparks, 'quest'); } catch (e) {} lines.push(`+${r.sparks} coins`); }
     for (const it of r.items || []) { addItem(it.id, it.n || 1, true); lines.push(`${itemLabel(it.id)}${(it.n || 1) > 1 ? ' x' + it.n : ''}`); }
     if (r.table) { const drops = roll(r.table); for (const d of drops) pickup(d); lines.push('a reward chest'); }
     if (r.gear) { const inst = giveGear(rollGear(rng, r.gear.includes(':') || r.gear.startsWith('hat_') || r.gear.startsWith('boots_') || r.gear.startsWith('charm_') ? r.gear : 'gear:' + r.gear, { luck: luck(), lvl: S.lvl, rarity: 'rare' }), true); if (inst) lines.push(gearBlock(inst).label); }
@@ -603,7 +603,7 @@ export function createRpg(ctx, world) {
     if (st === 'none') {
       if (!available(def.available)) return {nodes:[{id:'a', say:'Come back during ' + def.available + ' for “' + name + '”.'}]};
       if (def.requires && questState(def.requires) !== 'done') return { nodes: [{ id: 'a', say: def.busy || 'Come back when you have a little more experience.' }] };
-      const r = def.rewards; const rw = [r.xp && `${r.xp} XP`, r.sparks && `${r.sparks} Sparks`, ...(r.items || []).map((i) => itemLabel(i.id)), r.table && 'a treasure', r.gear && 'gear', r.skill && 'a skill point'].filter(Boolean).join(', ');
+      const r = def.rewards; const rw = [r.xp && `${r.xp} XP`, r.sparks && `${r.sparks} coins`, ...(r.items || []).map((i) => itemLabel(i.id)), r.table && 'a treasure', r.gear && 'gear', r.skill && 'a skill point'].filter(Boolean).join(', ');
       return { nodes: [
         { id: 'a', say: def.offer || def.summary || 'I could use a hand.', emote: 'worried' },
         { id: 'b', say: `{gold}${name}{/}: ${def.summary || stepSentence(def.steps[0] || {}, true)}${rw ? ` Reward: ${rw}.` : ''}`, choices: [{ label: 'I\'ll do it!', do: [{ do: 'rpgQuest', value: questId }], goto: 'y' }, { label: 'Not right now', goto: 'n' }] },
@@ -846,7 +846,7 @@ export function createRpg(ctx, world) {
           if (!npc) return 'No one to recruit';
           if (npc.joinLevel > S.lvl) { npc.say?.(`Come back at level ${npc.joinLevel}!`, 3); return 'level'; }
           if (R.companions.length >= partyCap()) { npc.say?.('Your party is full. Ask someone to wait first.', 3); return 'full'; }
-          if (npc.joinCost > 0) { const g = G(); if (!g?.canAfford?.(npc.joinCost)) { npc.say?.(`That's ${npc.joinCost} Sparks, friend.`, 3); return 'sparks'; } g.spendSparks(npc.joinCost); }
+          if (npc.joinCost > 0) { const g = G(); if (!g?.canAfford?.(npc.joinCost)) { npc.say?.(`That's ${npc.joinCost} coins, friend.`, 3); return 'coins'; } g.spendCoins(npc.joinCost); }
           return recruit(npc, { arch: npc.archId });
         }
         case 'rpgLeave': { const i = R.companions.findIndex((c) => c.entity === npc); if (i >= 0) dismiss(i); return ''; }
@@ -878,7 +878,7 @@ export function createRpg(ctx, world) {
     try { giveXp(killXp(+(e.part?.props?.$lvl) || S.lvl, 'boss', S.lvl), 'defeat'); } catch (err) {}
     questEvent('defeat', { e, fam: 'melee' });
   });
-  on('coin', (p) => { const n = +p?.added || 0; if (n > 0) { questEvent('collect', { tag: 'coin', n }); const extra = (D().sparks - 1) * n; R.sparkAcc += extra; if (R.sparkAcc >= 1) { const k = Math.floor(R.sparkAcc); R.sparkAcc -= k; try { G()?.addSparks?.(k, 'luck'); } catch (e) {} } } });
+  on('coin', (p) => { const n = +p?.added || 0; if (n > 0) { questEvent('collect', { tag: 'coin', n }); const extra = (D().sparks - 1) * n; R.sparkAcc += extra; if (R.sparkAcc >= 1) { const k = Math.floor(R.sparkAcc); R.sparkAcc -= k; try { G()?.earnCoins?.(k, 'luck'); } catch (e) {} } } });
   on('star', () => questEvent('collect', { tag: 'star', n: 1 }));
   on('key', (p) => { if (p && p.keys > (R._keys | 0)) questEvent('collect', { tag: 'key', n: 1 }); R._keys = p?.keys | 0; });
   on('npcTalk', (p) => questEvent('talk', p));

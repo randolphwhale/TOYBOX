@@ -1,4 +1,4 @@
-// W3-22 Sparks & vendors (stream W3-npc). Every coin adds to ctx.game.sparks (GameState); vendor stalls sell for sparks.
+// W3-22 vendors (stream W3-npc): vendor stalls sell for coins (ctx.game.coins, GameState).
 // makeStall({id, franchise, label, title, stock, keeper, keeperName, keeperLines}) -> part def (category 'contraptions').
 // Props: title, stock (text: "gear_realm_short_sword:30, spell_realm_fireball:25, heart:5, key:10, mana:8, auto, auto"; an
 //   entry is <give>:<price>[x<qty>], or clothes:hat:cap:20 and clothes:outfit:<id>:50 for something to wear; give = gear_<weapon> | spell_<spell> | heart | key | mana | any part id (spawned in front of
@@ -128,7 +128,7 @@ export class VendorStall extends Entity {
     if (kid && ctx.registry?.getDef?.(kid)) {
       const p = this.world(0, 0, -0.5);
       try {
-        this.keeper = ctx.spawn(kid, { pos: [p.x, p.y, p.z], yawRad: this.yaw, props: { wander: 0, name: P.keeperName || spec.keeperName || '', lines: spec.keeperLines || `Welcome to ${this.title}! Sparks only, no haggling.`, bark: spec.keeperBark || 'Bargains! Shiny bargains!', flee: true } });
+        this.keeper = ctx.spawn(kid, { pos: [p.x, p.y, p.z], yawRad: this.yaw, props: { wander: 0, name: P.keeperName || spec.keeperName || '', lines: spec.keeperLines || `Welcome to ${this.title}! Coins only, no haggling.`, bark: spec.keeperBark || 'Bargains! Shiny bargains!', flee: true } });
         if (this.keeper) { this.keeper.stallRef = this; if (!P.keeperName && !spec.keeperName) this.keeper.displayName = this.keeper.displayName; }
       } catch (e) { console.error('[stall keeper]', e); }
     }
@@ -194,15 +194,15 @@ export class VendorStall extends Entity {
     }
     it.sold = current.sold;
     if (it.sold >= it.qty) { msg('Sold out!', false); ctx.audio?.play('empty'); return false; }
-    if (!ctx.game?.canAfford?.(it.price)) { msg(`You need ${it.price} Sparks`, false); ctx.audio?.play('empty'); return false; }
+    if (!ctx.game?.canAfford?.(it.price)) { msg(`You need ${it.price} coin${it.price === 1 ? '' : 's'}`, false); ctx.audio?.play('empty'); return false; }
     const why = grant(ctx, this, it);
     if (why) { msg(why, false); ctx.audio?.play('empty'); return false; }
-    ctx.game.spendSparks(it.price); it.sold++; S.bought = true;
+    ctx.game.spendCoins(it.price); it.sold++; S.bought = true;
     const slots = this.daily && ctx.clock?.calendar && ctx.save?.active ? ctx.save.data.vars : this.sold;
     slots['@stall/' + (ctx.gameInfo?.levelId || ctx.level?.name || '') + '/' + this.part.id + '/' + it.slot] = it.sold;
     msg(`Bought ${it.label}!`, true); ctx.inside?.fire(this, 'bought');
     try { ctx.audio?.play('coin', { pitch: 0.8 }); ctx.audio?.play('unlock', { volume: 0.6 }); const p = ctx.player?.pos; if (p) ctx.particles?.burst('sparkle', _a.set(p.x, p.y + 1.2, p.z), { count: 16, color: it.color }); } catch (e) {}
-    try { ctx.events?.emit('purchase', { give: it.give, price: it.price, sparks: ctx.game.sparks }); } catch (e) {}
+    try { ctx.events?.emit('purchase', { give: it.give, price: it.price, coins: ctx.game.coins }); } catch (e) {}
     S.keeper?.emote?.('smile', 1.2);
     return true;
   }
@@ -256,8 +256,8 @@ export function makeStall(spec) {
   const fr = spec.franchise || 'meadow';
   return {
     id: spec.id, category: 'contraptions', inside: { when: ['bought'] }, label: spec.label, franchise: fr, tier: spec.tier ?? 0,
-    tags: ['shop', 'vendor', 'store', 'sparks', 'stall', 'buy', ...(spec.tags || [])],
-    description: spec.description || `${spec.label}: press Action at the counter to buy gear, spells, hearts and keys with Sparks (every coin is a Spark).`,
+    tags: ['shop', 'vendor', 'store', 'coins', 'stall', 'buy', ...(spec.tags || [])],
+    description: spec.description || `${spec.label}: press Action at the counter to buy gear, spells, hearts and keys with coins.`,
     size: [3.2, 3.6, 2.4], scaleMode: 'none',
     props: {
       title: { type: 'text', label: 'Shop name', default: spec.title || spec.label },

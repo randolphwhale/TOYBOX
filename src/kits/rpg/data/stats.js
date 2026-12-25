@@ -10,7 +10,7 @@ export const STATS = {
   spark: { id: 'spark', label: 'Spark', short: 'SPK', color: '#9b6bff', icon: 'star', tip: 'Spell power +4% and mana regen +3% per point.' },
   grit: { id: 'grit', label: 'Grit', short: 'GRT', color: '#4caf6a', icon: 'shield', tip: 'Max HP +6 and defence +1 per point.' },
   zip: { id: 'zip', label: 'Zip', short: 'ZIP', color: '#2ec4e6', icon: 'bolt', tip: 'Spell cooldowns -1% and dodge chance +0.6% per point (max 30%).' },
-  luck: { id: 'luck', label: 'Luck', short: 'LCK', color: '#ff7ab8', icon: 'clover', tip: 'Rarer loot, +1% sparks and +2% crit damage per point.' },
+  luck: { id: 'luck', label: 'Luck', short: 'LCK', color: '#ff7ab8', icon: 'clover', tip: 'Rarer loot, +1% coins and +2% crit damage per point.' },
 };
 export const BASE_STAT = 3;           // every stat starts at 3
 export const LEVEL_CAP = 50;
@@ -103,7 +103,7 @@ export const AFFIXES = [
   { id: 'arcane', label: 'Arcane', text: '+4 Spark', stats: { spark: 4 } },
   { id: 'sturdy', label: 'Sturdy', text: '+4 Grit', stats: { grit: 4 } },
   { id: 'nimble', label: 'Nimble', text: '+4 Zip', stats: { zip: 4 } },
-  { id: 'greedy', label: 'Greedy', text: 'Sparks +20%, max HP -10%', mods: { sparks: 0.2, hpPct: -0.1 } },
+  { id: 'greedy', label: 'Greedy', text: 'Coins +20%, max HP -10%', mods: { sparks: 0.2, hpPct: -0.1 } },
   { id: 'studious', label: 'Studious', text: 'XP +12%', mods: { xp: 0.12 } },
   { id: 'gambler', label: 'Gambler\'s', text: 'Each hit deals 50-170% damage', fx: 'gamble' },
   { id: 'brutal', label: 'Brutal', text: '+25% crit damage', mods: { critDmg: 0.25 } },
