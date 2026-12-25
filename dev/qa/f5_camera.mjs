@@ -4,13 +4,11 @@
 // the hero's head itself, so that you can see the ear on the other side of his face". And: camera pieces must be "powerful
 // enough to e.g. be able to prevent players from seeing something secret".
 // Every check below fails on the F1 code:
-//   A. dither rules: a corner clipping the hero far from the lens never opens the gate (F1: any blocked ray did); a post at
-//      the lens and a wall hiding most of the hero do; the stipple only reaches `reach` metres from the lens; no flicker
-//      walking along an edge (hysteresis)
+//   A. when his dark shape shows and when the peephole opens (w, 24 December 2026), with a gap between on and off
 //   B. hero never see-through: every vertex of the real hero model (head, ears, hat, held item, the mount) has coverage 1
 //      while the dither is on (F1: the head lay inside the cone); the near-lens fade is one coverage for the whole hero
 //      (coherent screen door; F1 alpha-blended his materials so the far ear showed through the face); the camera never
-//      makes hero materials transparent; every hero mesh draws after the ghosts; ghost body = complement of the stipple
+//      makes hero materials transparent; every hero mesh draws after the dark shape
 //   C. secrets: $camSolid wall never dithers, never counts as covered, lens never ends up beyond it; camera blocker keeps
 //      the lens out (unless the hero is inside); limits volume clamps turn / pitch / distance against manual look and the
 //      squeeze, eased in; see-through 'never' turns the dither and silhouette off; level-wide limits; photo mode can't fly
@@ -45,39 +43,21 @@ function vertsOf(root, step = 3) {
   return out;
 }
 
-console.log('A. dither rules: only close to the lens, or when the hero is mostly hidden');
+console.log('A. when the peephole opens (the measuring itself needs a picture: successor/coveredLad.test.mjs)');
+// what the picture would say, given by hand
+const measure = (S, hidden, fill) => { const c = S.rig.cover; c.update = () => c.take(hidden, fill); };
 {
-  // pillar 1.6 x 8 x 1.6 at z = -3.5 (4.8 m from the lens, 3.5 m in front of the hero), and a low wall (1.4 m) 1.5 m
-  // in front of a second spot: from the default lens it cuts off only the hero's feet
-  const S = await world(level([P('pil', 'block', [0, 0, -3.5], [0.8, 8, 0.8]), P('low', 'block', [20, 0, -1.5], [3, 1.4, 0.3])]));
-  S.rig.settings.align = 'off';
-  for (const [name, x] of [['the pillar\'s edge clips the hero\'s side', 1.0], ['a low wall cuts off his feet', 20]]) {
-    place(S, [x, 0, 0], 0); S.rig.manualT = 0;
-    let kMax = 0, rays = 0, frames = 0; run(S, 90, () => { S.rig.manualT = 0; }, () => { kMax = Math.max(kMax, S.rig.fade.k); rays = Math.max(rays, S.rig.occlusion?.rays || 0); if (S.rig.occluded) frames++; });
-    ok(kMax < 0.01 && rays <= 2, `${name} far from the lens: the dither never starts (F1: any clipped ray opened it); silhouette shows the hidden part`, `gate max ${kMax.toFixed(2)}, rays ${rays}, occluded frames ${frames}`);
-    if (x === 20) ok(rays === 1 && frames > 80, 'the low wall really hides part of the hero (1 of 5 rays)', `rays ${rays}, lens ${S.rig.camera.position.toArray().map((v) => v.toFixed(2))}`);
-  }
-  // sliding from the clear, past the corner, to fully behind the pillar: the gate switches on once, never flickers
-  place(S, [2.4, 0, 0], 0); let toggles = 0, prev = 0;
-  run(S, 160, (i) => { S.p.pos.x = 2.4 - (2.4 * Math.min(i, 140)) / 140; S.p.vel.set(-1, 0, 0); S.rig.manualT = 0; }, () => { const on = S.rig.fade.k > 0.5 ? 1 : 0; if (on !== prev) toggles++; prev = on; });
-  ok(toggles === 1 && prev === 1, 'sliding from clear past the corner to fully behind the pillar: the gate switches on once, no flicker', `toggles ${toggles}`);
-  // fully behind the pillar (mostly hidden): dithered, along the whole sight line
-  place(S, [0, 0, 0], 0); run(S, 30, () => { S.rig.manualT = 0; });
-  ok(S.rig.fade.k > 0.95 && S.rig.occlusion.most, 'hero mostly hidden (>= 3 of 5 rays): the stipple opens', `k ${S.rig.fade.k.toFixed(2)}, rays ${S.rig.occlusion.rays}`);
-  const cp = S.rig.camera.position, chest = new THREE.Vector3(0, 1, 0), pt = cp.clone().lerp(chest, (cp.distanceTo(chest) - 3.8) / cp.distanceTo(chest));
-  ok(S.rig.fade.coverAt(pt) < 0.5, 'and it reaches the pillar 4 m from the lens', S.rig.fade.coverAt(pt).toFixed(2));
-}
-{
-  // a thin bar right in front of the lens (1.25 m), hiding only the hero's legs: near -> dithered, but only near the lens
-  // (default lens at (0, 4.57, -8.34) for a hero at the origin facing +Z)
-  const S = await world(level([P('bar', 'block', [0, 3.86, -7.09], [1.5, 0.06, 0.05])]));
-  S.rig.settings.align = 'off'; place(S, [0, 0, 0], 0); run(S, 40, () => { S.rig.manualT = 0; });
-  const o = S.rig.occlusion;
-  ok(o.near && !o.most && S.rig.fade.k > 0.95, 'bar within the near reach of the lens: dithered even though it hides little', `nearest ${o.nearest?.toFixed(2)} m, reach ${o.reach?.toFixed(2)}, rays ${o.rays}`);
-  const cp = S.rig.camera.position;
-  const farPt = new THREE.Vector3(0, 1, -1.5); // on the sight line, 1.5 m in front of the hero
-  const L = cp.distanceTo(new THREE.Vector3(0, 1, 0));
-  ok(S.rig.fade.reach < L - 3 && S.rig.fade.coverAt(farPt) === 1, 'the stipple stops at the near reach: nothing near the hero is cut away', `reach ${S.rig.fade.reach.toFixed(2)} of ${L.toFixed(2)} m`);
+  const S = await world(level([P('pil', 'block', [0, 0, -3.5], [0.8, 8, 0.8])]));
+  S.rig.settings.align = 'off'; place(S, [0, 0, 0], 0);
+  let sil; const look = (hidden, fill, n = 40) => { measure(S, hidden, fill); run(S, n, () => { S.rig.manualT = 0; }); sil = S.p.model.silhouette; return `gate ${S.rig.fade.k.toFixed(2)}, shape ${sil.k.toFixed(2)}`; };
+  let i = look(0.6, 1); ok(S.rig.fade.k === 0 && sil.k === 0, 'partly covered: neither the shape nor the peephole, however full the screen is', i);
+  i = look(1, 0.4); ok(S.rig.fade.k === 0 && sil.k === 1, 'mostly covered: the dark shape, no peephole', i);
+  i = look(1, 0.9); ok(S.rig.fade.k === 1 && sil.k === 1, 'and something at the lens fills most of the screen: the peephole opens', i);
+  const cp = S.rig.camera.position, L = cp.distanceTo(new THREE.Vector3(0, 1, 0));
+  ok(S.rig.fade.reach <= 3 && S.rig.fade.coverAt(new THREE.Vector3(0, 1, -1.5)) === 1, 'it cuts only what is close to the lens', `reach ${S.rig.fade.reach.toFixed(2)} of ${L.toFixed(2)} m`);
+  i = look(1, 0.5); ok(S.rig.fade.k === 1, 'a little less of the screen: it stays (no flicker)', i);
+  i = look(0.65, 0.5); ok(S.rig.fade.k === 1 && sil.k === 1, 'a little less of him: both stay', i);
+  i = look(0.5, 0.9); ok(S.rig.fade.k === 0 && sil.k === 0, 'mostly in view again: both go', i);
 }
 {
   // CPU mirror: reach
@@ -91,7 +71,7 @@ console.log('B. the hero is never see-through (head, ears, hat, held item, mount
 {
   const S = await world(level([P('post', 'block', [0, 0, -6.5], [0.6, 6, 0.6]), P('pil', 'block', [3, 0, -2.5], [0.8, 8, 0.8])]));
   S.rig.settings.align = 'off'; place(S, [0, 0, 0], 0); run(S, 40, () => { S.rig.manualT = 0; });
-  ok(S.rig.fade.k > 0.95, 'the dither is on (post at the lens)', S.rig.fade.k.toFixed(2));
+  measure(S, 1, 1); run(S, 20); ok(S.rig.fade.k > 0.95, 'the peephole is open', S.rig.fade.k.toFixed(2));
   // look from above and from the side too (the head / ears nearer to the lens than the chest)
   let worst = 1, n = 0;
   for (const [yaw, pitch] of [[0, 22], [0, 60], [90, 10], [200, 35]]) {
@@ -122,16 +102,15 @@ console.log('B. the hero is never see-through (head, ears, hat, held item, mount
   ok((T.rig.heroFade ?? 1) === 1, 'at a normal distance the hero is solid', String(T.rig.heroFade));
 }
 {
-  // silhouette ordering: every hero mesh (ghosted or not: eyes, effects) draws after the ghosts; a ridden mount too
+  // silhouette ordering: every hero mesh (eyes and effects too) draws after the dark shape; a ridden mount too
   const root = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(), new THREE.MeshLambertMaterial()); root.add(body);
   const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9 })); body.add(eye);
   const sil = attachSilhouette(root);
-  ok(body.renderOrder >= HERO_ORDER && eye.renderOrder >= HERO_ORDER, 'meshes without a ghost (eyes, effects) also draw after the ghosts (F1: they drew before, so the head ghost painted over them)');
+  ok(body.renderOrder >= HERO_ORDER && eye.renderOrder >= HERO_ORDER, 'eyes and effects draw after the dark shape too, so it never paints over them');
   const kart = new THREE.Group(); const kb = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial()); kart.add(kb);
-  sil.adopt(kart); ok(kb.renderOrder >= HERO_ORDER, 'the mount being ridden draws after the ghosts (legs inside a kart never ghost over it)');
+  sil.adopt(kart); ok(kb.renderOrder >= HERO_ORDER, 'the mount being ridden draws after it as well');
   sil.release(kart); ok(kb.renderOrder === 0, 'and gets its order back on dismount');
-  const fs = sil.material.fragmentShader;
-  ok(fs.includes('< 1.0 - uBody') && fs.includes('sSeg(cameraPosition'), 'ghost body uses the complement of the stipple cells (clean hero through a dithered occluder) and skips safe boxes');
+  ok(sil.material.fragmentShader.includes('crosses(cameraPosition'), 'the dark shape skips safe boxes');
   sil.dispose();
 }
 
@@ -144,7 +123,7 @@ console.log('C. maker camera control: secrets');
   const secretBetween = () => { const c = S.rig.camera.position, ch = new THREE.Vector3(S.p.pos.x, S.p.pos.y + 1, S.p.pos.z), d = c.clone().sub(ch); const L = d.length(); const h = S.w.col.raycast(ch, d, L, MASK.SOLID, { filter: (k) => !!k.owner?.part?.props?.$camSolid }); return !!h; };
   run(S, 120, (i) => { S.rig.manualT = 0; S.inp.look.dx = i > 30 && i < 110 ? 8 : 0; S.inp.lookActive = !!S.inp.look.dx; }, () => { const c = S.rig.camera.position; if (secretBetween()) through++; if (c.z > -2.85 && c.z < -2.15 && Math.abs(c.x) < 8) inWall++; });
   ok(through === 0 && inWall === 0, 'hero with his back to a secret wall, camera orbiting: the wall never stands between the lens and the hero', `${through} frames looking through, ${inWall} in the wall`);
-  ok(S.rig.fade.safeBoxes.length === 1, 'the secret wall is a safe box for the shader and the ghost', String(S.rig.fade.safeBoxes.length));
+  ok(S.rig.fade.safeBoxes.length === 1, 'the secret wall is a safe box for the peephole and the dark shape', String(S.rig.fade.safeBoxes.length));
   // now hero beyond the wall, lens forced outside: no dither of the wall, not counted as covered
   const f = S.rig.fade; f.setSight(new THREE.Vector3(0, 3, -9), new THREE.Vector3(0, 1, 0), { pixel: 1 }); for (let i = 0; i < 10; i++) { f.occlude(true); f.update(1 / 60); }
   const wallPt = new THREE.Vector3(0, 1.6, -2.5); const c0 = S.w.col.raycast(new THREE.Vector3(0, 3, -9), new THREE.Vector3(0, -2, 9), 9.3, MASK.SOLID, {});
@@ -237,7 +216,7 @@ console.log('D. parts, props, previews');
   place(S, [0, 0, 0], 0); S.rig.settings.align = 'off';
   let crossed = false, swayed = 0; run(S, 120, () => { S.inp.move.z = 1; }, () => { if (S.p.pos.z > 4) crossed = true; swayed = Math.max(swayed, ...ce.strips.map((s) => Math.abs(s.a))); });
   ok(crossed && swayed > 0.05, 'the hero walks through it and it sways', `sway ${swayed.toFixed(2)}`);
-  ok(S.rig.fade.safeBoxes.length === 1, 'and it is a safe box (no dither, no ghost through it)');
+  ok(S.rig.fade.safeBoxes.length === 1, 'and it is a safe box (no dither, no dark shape through it)');
 }
 
 console.log(`\nf5_camera: ${passes} passed, ${fails} failed`);

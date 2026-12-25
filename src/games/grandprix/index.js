@@ -21,10 +21,11 @@ const circuits = {
 };
 function ribbon(name, sky, pts) {
   const b = new LevelBuilder(name, {sky});
-  b.start([-4,1.6,-10]);
+  const line = 1+pts[0][1]; // the road's height at the line. He waits on the road, in front of the karts
+  b.start([-2,line+.45,-2]);
   b.add('ground_slab',[0,0,0],{scale:[24,1,22]});
   b.add('terrain_ribbon',[0,1,0],{props:{name,profile:'track',preset:'custom',pts,closed:true,width:14,thick:.6,autoBank:24,supports:'fill',smooth:true}});
-  b.add('kart_gp_gate',[0,1.05,0],{props:{trackName:name}});
+  b.add('kart_gp_gate',[0,line+.05,0],{props:{trackName:name}});
   b.add('kart_grandstand',[-14,1,8],{yaw:90});
   b.add('kart_lap_board',[10,1,12]);
   for (let i=1;i<pts.length;i+=2) {

@@ -7,7 +7,9 @@ export function gearPicture(rec, done) {
   if (!rec?.buildMesh) return done(null);
   let p = made.get(rec.id);
   if (!p) {
-    const def = { id: 'held:' + rec.id, buildMesh: (part, kit) => { const m = rec.buildMesh(kit, null), g = kit.group(m); m.rotation.set(rec.kind === 'ranged' ? 0 : -0.25, rec.kind === 'ranged' ? -0.9 : 0.5, rec.kind === 'ranged' ? 0.35 : -0.75); return g; } };
+    // how it is turned for its picture: a weapon whose usual turn hides its shape brings its own (`picture` in its record)
+    const turn = rec.picture || (rec.kind === 'ranged' ? [0, -0.9, 0.35] : [-0.25, 0.5, -0.75]);
+    const def = { id: 'held:' + rec.id, thumbProps: rec.picture && { turn }, buildMesh: (part, kit) => { const m = rec.buildMesh(kit, null), g = kit.group(m); m.rotation.set(...turn); return g; } };
     made.set(rec.id, p = taken(def));
   }
   p.then(done);
