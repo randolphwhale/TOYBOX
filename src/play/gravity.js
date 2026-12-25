@@ -1,7 +1,8 @@
 import {makeShells,shellControls,shellProbe} from './terrainGravity.js';
 import {wrapAngle} from '../core/math.js';
 import {travelVia} from '../systems/hub.js';
-import {isPlanetoid,prepareSurfaces,supportRotation,support,turnsEnemies,uncoupled,bodyOf} from './surfaceMoon.js';
+import {madeInLegacy} from '../systems/pieceEra.js';
+import {isPlanetoid,prepareSurfaces,supportRotation,support,turnsEnemies,newField,uncoupled,bodyOf} from './surfaceMoon.js';
 // Gameplay space stays Y-up inside a controller. At its boundary rotate
 // positions and velocities back, so the level, signals and saves stay put.
 import {Vector3 as V,Quaternion as Q,Euler} from 'three';
@@ -57,6 +58,7 @@ function ownMotion(owner){
 export const carriesAir=e=>!!(e?._surface?.shape||isPlanetoid(e?.part?.type)&&!uncoupled(e.part));
 const footing=e=>{const c=((e.mounted?.kb?.body||e.mounted?.body)||e.body)?.groundCollider||e.groundCollider;return (c?.original||c)?.owner||null};
 const speedOf=e=>(e.mounted?.kb?.body||e.mounted?.body||e).vel||e.body?.vel;
+const isFolk=e=>!!(e.isNPC||e.def?.npc);
 function airborne(e,player){
  if(e.isProjectile||e._gravityProjectile)return !e.stuckT&&(!e.noPhysics||e.part?.type==='proj_boomerang');
  if(e.isCollectible)return !!(e.vel||e.pop);
@@ -221,7 +223,7 @@ export class Gravity{
   this.spawnFeet=true;
   // Only an author's first placement can use the surface as the spawn
   // anchor. A later field toggle or a launched actor keeps its centre.
-  this.placedEnemies=new WeakSet(w.entities.filter(e=>e.isEnemy&&e.body&&!e.spawned));
+  this.placedEnemies=new WeakSet(w.entities.filter(e=>(e.isEnemy||e.isNPC)&&e.body&&!e.spawned));
   this.off.push(w.events.on('respawn',()=>{this.spawnFeet=true}),
    // A teleport names the spot for his feet too. Turning him about his middle there would put him up to a body's height off it.
    w.events.on('playerTeleported',()=>{this.sentFeet=true}));
@@ -275,6 +277,9 @@ export class Gravity{
  // A preview can ask about a hypothetical position without committing a
  // field change, altering the actor's velocity or pulsing a capture signal.
  // The returned orientation may be a shared axis. Treat it as read-only.
+ // Whether this field turns this creature. The one switch covers enemies, villagers and everyone else who is not Lad. In a level
+ // from the old game its own planets and fields leave villagers alone, as they always did.
+ turns(f,e){return turnsEnemies(props(f),f.part)&&!(isFolk(e)&&madeInLegacy(this.w.ctx.level)&&!newField(f.part))}
  sample(e,enemy=false){
   const pos=e.pos,old=e.gravityFrame;let f=null;
   const center=pos.clone().addScaledVector(up.clone().applyQuaternion(old?.q||id),(e.height||e.body?.height||1)*.5);
@@ -288,12 +293,12 @@ export class Gravity{
      if(seen?.has(shell))continue;
      (seen??=new Set()).add(shell);
     }
-    probe=shellProbe(shell,e.mounted?.pos||pos,a=>shell.enabled(a)&&(!enemy||turnsEnemies(props(a),a.part))&&(+props(a).priority||0)>=priority,101);
+    probe=shellProbe(shell,e.mounted?.pos||pos,a=>shell.enabled(a)&&(!enemy||this.turns(a,e))&&(+props(a).priority||0)>=priority,101);
     if(!probe)continue;
     field=probe.field;
    }
    const p=props(field),rank=p.priority||0;
-   if(rank<priority||!active(field)||enemy&&!turnsEnemies(p,field.part)||p.enable&&!this.w.signals.get(p.enable))continue;
+   if(rank<priority||!active(field)||enemy&&!this.turns(field,e)||p.enable&&!this.w.signals.get(p.enable))continue;
    if(field.part.type==='gravity_field'){
     if(!contains(field,center)||rank===priority)continue;
     samples.length=0;
@@ -375,7 +380,7 @@ export class Gravity{
   // Transport the grounding frame with the material before applying the
   // turn from walking. Otherwise a spin about the current normal changes
   // where held forward leads as the player crosses a rotating world.
-  const probe=carry?{pos:carry.move(pos),height:e.height,body:e.body,
+  const probe=carry?{isNPC:e.isNPC,def:e.def,pos:carry.move(pos),height:e.height,body:e.body,
    gravityFrame:{field:old.field,orbit:old.orbit,q:carry.rotation.clone().multiply(old.q).normalize()},
    mounted:e.mounted&&{pos:carry.move(e.mounted.pos),body:e.mounted.body}}:e;
   const {field:f,q,orbit}=this.sample(probe,enemy);
@@ -480,7 +485,7 @@ export class Gravity{
  // He is mirrored over the crease, so he is as far from both as he was, and everything that he did goes on in the turned frame.
  cross(e,enemy){
   if(e.isProjectile||onRoute(e))return;
-  const to=this.footholds.crossing(e,f=>active(f)&&(!enemy||turnsEnemies(props(f),f.part))&&(!props(f).enable||this.w.signals.get(props(f).enable)));
+  const to=this.footholds.crossing(e,f=>active(f)&&(!enemy||this.turns(f,e))&&(!props(f).enable||this.w.signals.get(props(f).enable)));
   if(!to)return;
   const old=e.gravityFrame,ride=e.mounted,b=ride?.kb?.body||ride?.body,by=new Q().setFromUnitVectors(to.from,to.up),q=by.clone().multiply(old?.q||id).normalize();
   const orbit=to.field&&{field:to.field},tall=b||e.body||e,at=v=>v.sub(to.mid).applyQuaternion(by).add(to.at);
@@ -787,6 +792,11 @@ export class Gravity{
    }
    e.spots.forEach((v,j)=>v.copy(e._mirrorSites[j]).applyQuaternion(inv));
   }
+  if(e.isNPC){
+   turn(e.target);turn(e.fleeDir);
+   // One who floats keeps his height above the surface, wherever he drifts to
+   if(f.orbit&&e.home&&e.rec?.idle==='float'){e._hover??=Math.max(0,f.orbit.d);turn(e.home);e.home.y=e.pos.y-f.orbit.d+e._hover}
+  }
   if(e.isClockwork){
    turn(e.cur);
    if(e.part.type==='gulch_cw_bounty_hound'){turn(e.from);turn(e.tgt)}
@@ -994,7 +1004,7 @@ export class Gravity{
    const q=e._deckFrame;
    if(e._mast?.alive&&!e.dying&&!e.dead)e.pos.copy(e._mast.pos).addScaledVector(up.clone().applyQuaternion(q),4.6);
    e.gravityFrame??={q,inv:q.clone().invert(),space:new Space(this.w),strength:1};
-  }else if(e.surfaceFixture){
+  }else if(e.surfaceFixture||isFolk(e)&&!e.isNPC&&!e.body){ // (a trainer or a duellist stays where he was put, and stands up straight there)
    // These mechanisms are bolted at authored feet and explicitly opt in
    // to the same enemy participation switch as their moving actors.
    this.select(e,true,{keepFeet:true});
@@ -1008,7 +1018,7 @@ export class Gravity{
    const placed=!e.spawned&&!e.part.props?.$motion&&!e.part.props?.$ai&&!e.body?.vel?.lengthSq();
    this.select(e,true,{keepFeet:placed});
   }else if(e.isCollectible&&(e.vel||e.pop||e.gravityFrame)||['goal_star','watch_relay','watch_supplies'].includes(e.part?.type))this.select(e);
-  else if(e!==p?.mounted&&(e.isEnemy||e.isAlly&&e.isActor||e.isProjectile||e._gravityProjectile||e.mountable))this.select(e,!(e.isProjectile||e._gravityProjectile));
+  else if(e!==p?.mounted&&(e.isEnemy||e.isNPC||e.isAlly&&e.isActor||e.isProjectile||e._gravityProjectile||e.mountable))this.select(e,!(e.isProjectile||e._gravityProjectile));
   if(!e.gravityFrame){if(e._stations)this.sampleStations(e,null);if(e._clockTilt){e._colTilt=null;e._clockTilt=false}return e.update(dt,ctx)}
   this.run(e,()=>{
    const f=e.gravityFrame;

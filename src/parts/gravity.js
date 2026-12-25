@@ -15,7 +15,7 @@ const sel=(label,value,options=dirs)=>({type:'select',label,default:value,option
 const text=(label,value,tip)=>({type:'text',label,default:value,tip});
 const channel=label=>({type:'channel',label,default:''});
 const group=text('Gravity group','A','Link fields, switches and indicators by giving them the same name.');
-const control={group,signal:channel('Override while ON'),override:sel('Override direction','up'),enemies:{type:'bool',label:'Turn enemies too',default:false},strength:num('Pull ×',1,.25,3,.05),priority:num('Priority',0,-20,20)};
+const control={group,signal:channel('Override while ON'),override:sel('Override direction','up'),enemies:{type:'bool',label:'Turn enemies and villagers',default:false,tip:'Enemies, villagers and other characters stand on it as Lad does. In a level from the old game, its own planets still leave villagers alone.'},strength:num('Pull ×',1,.25,3,.05),priority:num('Priority',0,-20,20)};
 const place=(g,m,x,y,z)=>{m.position.set(x,y,z);g.add(m);return m};
 function arrow(k,dir,color=mint){
  const g=k.group(),m=k.mat(color,{emissive:color,emissiveIntensity:.28});

@@ -36,6 +36,8 @@ export const turnsEnemies=(p,part)=>p?.enemies??(!!p?.planet||fieldPiece(part));
 // "Uncouple gravity fields": the pull is a Gravity Shape piece of its own now, and this one is a plain solid of the same shape
 export const uncoupled=part=>part?.props?.gravityUncoupled===true;
 export const fieldPiece=part=>part?.type==='gravity_shape';
+// A planet or field of a kind the old game did not have
+export const newField=part=>fieldPiece(part)||!!part?.props?.planet||part?.type==='gravity_planetoid';
 export function surfaceMoon(e){
  return fieldPiece(e.part)||!!planetOf(e.def,e.part)&&!uncoupled(e.part)||e.part?.type==='gravity_ribbon'||(e.part?.props?.surfaceMoon&&!(e.part.props.sectionCount>1)&&tiles.includes(e.part.type));
 }

@@ -4,6 +4,7 @@
 // (tank, vivarium, plinth show what you donated), noticeboard, mailbox and spots.
 import { breeze } from '../../successor/models/world/home_noticeboard.js';
 import * as THREE from 'three';
+import { sceneToActive } from '../../play/actorFrame.js';
 import { PERSONALITIES, PERSONALITY_IDS, RAIN_OVERRIDE, LOOK_BY_NAME, VILLAGER_POOL, REQUEST_LABEL, LOST_ITEMS, GIFT_LINES, HEART_LINES, ACTIVITIES } from './data/folk.js';
 import { FISH, BUGS, FINDS, CROPS, HABITAT_LABEL, BUG_CLASSES, itemInfo, sellValue, SKELETON_SETS, timeMatches, weatherMatches } from './data/nature.js';
 import { FURNITURE, furn, HOME_SETS } from '../../parts/kit_home.js';
@@ -11,7 +12,7 @@ import { FINISHES } from './finishes.js';
 import { fishMesh, bugMesh, findMesh } from './models/critters.js';
 import { kindOf, seeded, pickWeighted } from './state.js';
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _t = new THREE.Vector3();
 const P = (ent) => ent?.part?.props || {};
 const str = (ent, k, d) => (typeof P(ent)[k] === 'string' && P(ent)[k] ? P(ent)[k] : d);
 const num = (ent, k, d, lo = -Infinity, hi = Infinity) => { const v = Number(P(ent)[k]); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
@@ -56,10 +57,13 @@ export function attachVillage(H) {
         if (wet && b[3] !== 'sleep') { const ov = RAIN_OVERRIDE[pers]; if (ov !== null) b = [b[0], b[1], ov || 'home', ov ? b[3] : 'read']; }
         return b;
       },
-      tick(dt) {
+      // on a planet the whole of this happens in that planet's own directions
+      tick(dt) { const g = ctx.worldRef?.gravity; g?.select(ent, true, { keepFeet: true }); if (ent.gravityFrame) g.run(ent, () => c.step(dt)); else c.step(dt); },
+      step(dt) {
         if (!c.arrived()) { ent.object3D.visible = false; return; }
         const [, , spot, act] = c.block(); c.act = act;
-        const tgt = spot === 'home' ? (V.spotPos('home', str(ent, 'home', ''), c) || c.homePos) : V.spotPos(spot, null, c) || c.homePos;
+        const place = spot === 'home' ? (V.spotPos('home', str(ent, 'home', ''), c) || c.homePos) : V.spotPos(spot, null, c) || c.homePos;
+        const tgt = place && sceneToActive(ctx, _t.copy(place));
         const p = player(); const far = p ? p.pos.distanceTo(ent.pos) > 45 : true;
         c.asleep = act === 'sleep' && tgt && ent.pos.distanceTo(tgt) < 1.5;
         ent.object3D.visible = !c.asleep || ent.pos.distanceTo(tgt) > 1.5;
