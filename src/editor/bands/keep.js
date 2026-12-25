@@ -9,7 +9,7 @@
 //     K.free(part) -> patch     K.session = null | { id, s }  (bands/build.js: new pieces join the path being built)
 //   poseOn(band, rec) -> { pos: [x, z], deg }
 import { BAND_TYPE, bandName, bandOf } from '../../motion/Band.js';
-import { landJoins } from '../../gfx/bandLand.js';
+import { draft, landJoins } from '../../gfx/bandLand.js';
 import { splitYaw, totalYawDeg } from '../surfaces.js';
 
 export const LAND_TYPE = 'vw_path_land';
@@ -40,10 +40,10 @@ export function keepBands(ed) {
     const pr = part?.props, own = pr?.$band?.path ? pr.$band : pr?.$on?.path ? pr.$on : null;
     return own ? { path: own.path, s: +own.s || 0, side: own.side, turn: own.turn, land: own === pr.$band } : null;
   };
-  const spec = (path, s) => ({ ...structuredClone(path.band.spec), s: r3(s), path: path.name });
+  const spec = (path, s, join) => ({ ...structuredClone(path.band.spec), s: r3(s), path: path.name, ...(join ? { join } : {}) });
   K.at = (part, path, s, side = 0, turn = 0) => {
     const land = part.type === LAND_TYPE, q = poseOn(path.band, { s, side, turn, land });
-    return { pos: [q.pos[0], part.pos[1], q.pos[1]], ...splitYaw(q.deg), props: land ? { $band: spec(path, s) } : { $on: { path: path.name, s: r3(s), side: r3(side), turn: r2(norm(turn)) } } };
+    return { pos: [q.pos[0], part.pos[1], q.pos[1]], ...splitYaw(q.deg), props: land ? { $band: spec(path, s, part.props?.$band?.join) } : { $on: { path: path.name, s: r3(s), side: r3(side), turn: r2(norm(turn)) } } };
   };
   K.put = (part, path, near = null, reach = 30) => {
     const b = path.band, q = b.nearest(part.pos[0], part.pos[2], near, reach);
@@ -51,7 +51,14 @@ export function keepBands(ed) {
   };
   K.free = (part) => ({ props: { [part.type === LAND_TYPE ? '$band' : '$on']: undefined, ...(part.type === LAND_TYPE ? { $band: { ...part.props.$band, path: undefined } } : {}) } });
 
-  const apply = (list) => { if (!list.length) return; busy = true; try { store.patchParts(list); } finally { busy = false; } };
+  // Ground takes a moment to model. When a lot of it changes at once it is drawn plainly, then built properly one piece at a time.
+  const rough = new Set(); let timer = 0;
+  const build = () => { const id = rough.values().next().value; if (id === undefined) return; rough.delete(id); const p = store.get(id); if (p) ed.scene3d.add(p); if (rough.size) timer = setTimeout(build, 16); else { ed.updateGizmo?.(); ed.refreshHover?.(); } };
+  const apply = (list) => {
+    if (!list.length) return; const lands = ed.scene3d ? list.filter((q) => q.patch.props?.$band?.pts) : [];
+    if (lands.length > 2 || rough.size) { draft.on = true; clearTimeout(timer); timer = setTimeout(build, 260); for (const q of lands) { rough.add(q.id); const e = ed.scene3d.entries.get(q.id); if (e) e.builtAt = 0; } }
+    busy = true; try { store.patchParts(list); } finally { busy = false; draft.on = false; }
+  };
   const rejoin = () => { // ground that runs on into ground is drawn as one
     const lands = store.parts.filter((p) => p.type === LAND_TYPE && p.props?.$band?.path), list = [];
     for (const [p, join] of landJoins(lands)) if (String(p.props.$band.join || [false, false]) !== String(join)) list.push({ id: p.id, patch: { props: { $band: { ...p.props.$band, join } } } });

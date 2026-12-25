@@ -2,7 +2,7 @@
 // middle of the block stands ($band = { pts, closed, curve, radius, s }), so it needs nothing else to draw or to be solid, and stays
 // as it is if the path is taken away. Without $band it is a straight block.
 // Frame: +X runs along the path, +Z points at the camera, y = 0 is the underside at the low end.
-import { Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { keptBand } from '../motion/Band.js';
 import { sweptStrip } from '../collision/sweptSection.js';
 import { terrainBlockMesh } from './terrainBlock.js';
@@ -51,7 +51,20 @@ export function landJoins(parts) {
   const meet = (a, sa, ya, b, sb, yb) => a !== b && a.path === b.path && Math.abs(a.L.delta(sa, sb)) < 0.15 && Math.abs(ya - yb) < 0.03 && Math.abs(a.deep - b.deep) < 0.01;
   return new Map(ends.map((a) => [a.p, [ends.some((b) => meet(a, a.s0, a.y0, b, b.s1, b.y1)), ends.some((b) => meet(a, a.s1, a.y1, b, b.s0, b.y0))]]));
 }
+// While a path is being bent, every piece of ground on it changes many times a second: a plain stand-in until it comes to rest
+// (editor/bands/keep.js turns this on and builds the real ones afterwards, a few at a time).
+export const draft = { on: false }; let plain = null;
+function draftMesh(part) {
+  plain ||= [new MeshLambertMaterial({ color: 0x45c234 }), new MeshLambertMaterial({ color: 0xb8793c })];
+  const R = rings(part), g = new BufferGeometry(), pos = []; const quad = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let i = 1; i < R.length; i++) quad(R[i - 1][0], R[i - 1][1], R[i][1], R[i][0]);
+  const top = pos.length / 3; for (let i = 1; i < R.length; i++) { const a = R[i - 1], b = R[i]; quad(a[1], a[2], b[2], b[1]); quad(a[3], a[0], b[0], b[3]); quad(a[2], a[3], b[3], b[2]); }
+  const s = R[0], e = R[R.length - 1]; quad(s[0], s[3], s[2], s[1]); quad(e[1], e[2], e[3], e[0]);
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); g.addGroup(0, top, 0); g.addGroup(top, pos.length / 3 - top, 1);
+  return new Group().add(new Mesh(g, plain));
+}
 export function bandLandMesh(part, opts = {}) {
+  if (draft.on) return draftMesh(part);
   const s = scaleOf(part), w = warpOf(part), pr = part.props || {}, on = part.props?.$band?.join?.some(Boolean) ? joinedWarp(part, w) : w;
   const root = terrainBlockMesh(w.len, LAND[1] * s[1], LAND[2] * s[2], { sides: pr.sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, tufts: 500, seed: bladeSeed(part.id) % 8, ...opts,
     ...(part.props?.$band?.join?.some(Boolean) ? { joined: [{ lo: [-w.len / 2 - (on.l || 0), 0, -LAND[2] * s[2] / 2], hi: [w.len / 2 + (on.r || 0), LAND[1] * s[1], LAND[2] * s[2] / 2], faces: pr.grass || ['top'] }] } : {}) });
