@@ -47,9 +47,9 @@ export const BASE = {
     const at = (v) => { const x = v * 4, i = Math.min(3, Math.floor(x)), t = x - i, r = (q) => S[Math.max(0, Math.min(4, q))]; return [0, 1, 2].map((k) => K.cr(r(i - 1)[k], r(i)[k], r(i + 1)[k], r(i + 2)[k], t)); };
     const prof = Array.from({ length: 201 }, (_, n) => at(n / 200)), body = (y) => { let n = 1; while (n < 200 && prof[n][0] < y) n++; const [p, q] = [prof[n - 1], prof[n]], t = (y - p[0]) / (q[0] - p[0]); return [p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; };
     const N = 9, rows = [[0, -0.01], ...Array.from({ length: N }, (_, n) => [n / (N - 1), 0.011 + 0.003 * Math.sin(n / (N - 1) * Math.PI)]), [1, -0.01]];
-    put(P, K.skinGrid(44, rows.length - 1, (u, v) => { // u = 0 is the middle of her back
+    put(P, K.skinGrid(64, rows.length - 1, (u, v) => { // u = 0 is the middle of her back
       const a = u * Math.PI * 2, c = -Math.cos(a), f = Math.min(1, Math.max(0, (0.5 + c / 2 - 0.2) / 0.74)), k = f * f * (3 - 2 * f), [t, off] = rows[Math.round(v * (rows.length - 1))];
-      const lo = 0.158, hi = lo + 0.034 + (0.1 - 0.016 * Math.max(0, c) ** 16) * k, y = lo + (hi - lo) * t, [rx, rz] = body(y); // the front's top edge dips a little between the two sides of her bust
+      const fr = Math.abs(Math.atan2(Math.sin(a), c)), q = Math.min(1, Math.max(0, (fr - 0.4) / 1.95)), lo = 0.158, hi = lo + 0.034 + 0.1 * (1 - q * q * (3 - 2 * q)) - 0.045 * Math.max(0, 1 - fr / 0.4) ** 1.7, y = lo + (hi - lo) * t, [rx, rz] = body(y); // in front its top edge is two rounded curves over her bust, meeting in a dip in the middle (fr: the angle from the middle in front), and it falls evenly along her sides to the strap across her back
       return V3(-Math.sin(a) * (rx * B * b + off), y, c * (rz * B * b + off));
     }, { capA: false, capB: false }), UNDER, P.J.spine);
   },
