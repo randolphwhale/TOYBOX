@@ -20,13 +20,13 @@ export function uncoupleSelection(ed) {
   ed.ui.toast(ids.length > 1 ? `${ids.length} planets gave up their pull. Each is a Gravity Shape now.` : 'The pull is a Gravity Shape of its own now', 'good', 2600); ed.sound('stamp');
   return ids;
 }
-const FIT = 'Moves and resizes the Gravity Shape to fit the solid pieces it overlaps, with a little room round them. The pieces stay as they are.';
+const FIT = 'Moves and resizes the Gravity Shape to fit the solid pieces it overlaps, with a little room round them. On a tunnel, arch, half-pipe, loop or ring it also takes that shape, so that Lad can walk inside. The pieces stay as they are.';
 export const canFitSelection = (ed) => ed.selectedParts().some(fieldPiece);
 export function fitSelection(ed) {
   const fields = ed.selectedParts().filter(fieldPiece), done = fields.map((p) => ({ p, fit: fitField(p, ed.store.parts, (t) => ed.def(t)) })).filter((x) => x.fit);
   if (!done.length) { ed.ui.toast(fields.length ? 'It does not overlap anything solid. Move it onto the piece first.' : 'Select a Gravity Shape', 'info', 2400); return false; }
-  const patch = ({ pos, scale, yaw, rot }) => ({ pos, scale, yaw, rot });
-  ed.history.push(new PatchParts(done.map(({ p }) => ({ id: p.id, patch: xform(p) })), done.map(({ p, fit }) => ({ id: p.id, patch: { ...xform(p), ...patch(fit) } })), 'Fit to what it surrounds'));
+  const patch = (p, { pos, scale, yaw, rot, shape }) => ({ pos, scale, yaw, rot, ...(shape !== (p.props?.shape || 'ball') ? { props: { ...p.props, shape } } : {}) });
+  ed.history.push(new PatchParts(done.map(({ p }) => ({ id: p.id, patch: xform(p) })), done.map(({ p, fit }) => ({ id: p.id, patch: { ...xform(p), ...patch(p, fit) } })), 'Fit to what it surrounds'));
   const on = done[0].fit.parts; ed.ui.toast(done.length > 1 ? `Fitted ${done.length} Gravity Shapes` : `Fitted to ${on.length > 1 ? `${on.length} pieces` : ed.def(on[0].type).label}`, 'good', 2200); ed.sound('stamp');
   return true;
 }

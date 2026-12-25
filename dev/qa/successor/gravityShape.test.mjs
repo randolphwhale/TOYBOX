@@ -125,6 +125,21 @@ if (want('fit')) { // "Fit to what it surrounds": only the field changes, and it
   r = fit([[0, -4, 0], { shape: 'flat', toward: 'up' }], part('t', 'terrain_block', [0, 3, 0], {}, [1, 2, 1])); ok(r && near(r.pos, [0, -1, 0]) && near(r.size, [10, 6, 10]), 'pulling up, the headroom is below', JSON.stringify(r));
   r = fit([[0, 1, 0], { shape: 'ball' }], part('t', 'terrain_block', [0, 0, 0], {}, [2, 2, 1])); ok(r && near(r.size, [16.5, 16.5, 16.5]) && near([r.pos[1]], [1 - 8.25]), 'a ball covers the longest side, about the same middle', JSON.stringify(r));
   r = fit([[0, 0, 0], { shape: 'loop' }, [2, 2, 2]], part('t', 'land_loop', [0, 0, 0])); ok(r && near(r.size, [22, 16, 14]), 'a loop on a loop');
+  // A ball round something hollow pulled Lad to the middle of the hole and swung him from side to side in there (w, 25 December). Fitted, the
+  // field has the shape of the piece, and he stands and walks inside, all the way round, on foot and with nothing pressed.
+  for (const [type, kind] of [['land_tunnel', 'tunnel'], ['land_arch', 'arch'], ['land_half_pipe', 'halfpipe'], ['land_loop', 'loop'], ['land_donut', 'donut']]) for (const shape of [undefined, 'log', 'block']) {
+    r = fit([[0, 0, 0], shape ? { shape } : {}], part('t', type, [0, 0, 0])); ok(r?.shape === kind, `${shape || 'ball'} fitted to ${type} takes its shape`, r?.shape);
+  }
+  ok(fit([[0, 0, 0], {}], part('t', 'land_cone', [0, 0, 0]))?.shape === 'ball' && fit([[0, 0, 0], { shape: 'flat' }], part('t', 'land_tunnel', [0, 0, 0]))?.shape === 'flat', 'a ball on a cone stays a ball, and Flat stays Flat on a tunnel');
+  {
+    const t = part('t', 'land_tunnel', [0, 0, 0]); r = fit([[0, 0, 0], {}], t); const H = registry.getDef('land_tunnel').size[1], f = part('f', 'gravity_shape', r.pos, { shape: r.shape }, r.scale);
+    for (const [y, vx, vy] of [[.25, 0, 0], [.5, 9, 6], [.7, -9, 3], [.4, 4, -12]]) {
+      const w = await world([part('start', 'start', [0, H + 1, 0]), t, f]), p = w.player; p.respawn(new V(0, H * y, 0), 0); p.grounded = false; p.vel.set(vx, vy, 0); let air = 0; for (let i = 0; i < 300; i++) { w.update(1 / 60); if (i > 120 && !p.grounded) air++; }
+      ok(air < 5, `inside a tunnel with a fitted field, thrown in at ${vx}, ${vy}: he comes to rest`, `${air} of 180 steps off the ground`);
+      if (y === .25) { let low = 1, off = 0, far = 0; steer(p, new V(1, 0, 0)); for (let i = 0; i < 600; i++) { w.update(1 / 60); low = Math.min(low, upOf(p).y); if (!p.grounded) off++; far = Math.max(far, Math.hypot(p.pos.x, p.pos.y - H / 2)); } ok(low < -.9 && off < 60 && far < H / 2, 'and he runs all the way round the inside', `lowest up ${low.toFixed(2)}, ${off} steps off the ground, at most ${far.toFixed(1)} m from the middle`); }
+      w.dispose?.();
+    }
+  }
   ok(fit([[0, 0, 0], {}], part('t', 'terrain_block', [40, 0, 0])) === null && fit([[0, 0, 0], {}], part('g2', 'gravity_shape', [0, 0, 0])) === null, 'nothing solid there: nothing happens');
   // Fitted, it works: Lad walks right round a tower that had no pull
   r = fit([[0, 3, 0], { shape: 'block' }], part('t', 'terrain_block', [0, 0, 0], {}, [1.5, 12, 1.5])); const w = await world([part('start', 'start', [0, 12.3, 0]), part('t', 'terrain_block', [0, 0, 0], {}, [1.5, 12, 1.5]), { ...part('f', 'gravity_shape', r.pos, { shape: 'block' }, r.scale) }]), p = w.player; let low = 1, off = 0;

@@ -1,6 +1,7 @@
 // "Fit to what it surrounds": gives a Gravity Shape piece the size and place of the solid pieces it overlaps.
 import {partYaw} from '../core/math.js';
 import {canTurnOutward} from './fieldShapes.js';
+import {BENDS} from './bends.js';
 import {fieldPiece,planetSize} from './surfaceMoon.js';
 
 const FIELD=8; // the Gravity Shape's normal size (parts/gravityShape.js)
@@ -13,10 +14,13 @@ function boxOf(part,def,field){
  const cx=x*Math.cos(b)+z*Math.sin(b),cz=-x*Math.sin(b)+z*Math.cos(b),y=part.pos[1]-field.pos[1],c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
  const hx=(c*w+s*d)/2,hz=(s*w+c*d)/2;return [[cx-hx,y,cz-hz],[cx+hx,y+h,cz+hz]];
 }
+// Shapes with a way through: a pull toward the middle, as from a ball or a log, leaves nothing underfoot in there and swings Lad from side
+// to side. Fitted to one of these, the field takes over its shape, so that he can walk on every face of it, inside and out.
+const OPEN=new Set([...BENDS,'donut']);
 const volume=(lo,hi)=>lo.reduce((v,l,i)=>v*Math.max(0,hi[i]-l),1);
 const solid=(part,def)=>{try{return !!def&&!fieldPiece(part)&&!def.isVolume&&def.colliders?.(part)?.some(c=>c.flags?.solid!==false&&!c.flags?.sensor&&!c.flags?.water)}catch{return false}};
 
-// -> {pos, scale, yaw, rot, parts: the pieces it was fitted to}, or null when it overlaps nothing solid
+// -> {pos, scale, yaw, rot, shape: the one it should have, parts: the pieces it was fitted to}, or null when it overlaps nothing solid
 export function fitField(field,parts,getDef){
  const [W,H,D]=planetSize({size:[FIELD,FIELD,FIELD]},field),own=[[-W/2,0,-D/2],[W/2,H,D/2]],found=[];
  for(const part of parts){
@@ -28,10 +32,10 @@ export function fitField(field,parts,getDef){
  if(!found.length)return null;
  // What lies mostly inside it. Ground it only dips into does not count, unless that is all there is.
  let on=found.filter(f=>f.share>=.25);if(!on.length)on=[found.reduce((a,b)=>b.shared>a.shared?b:a)];
- const p=field.props||{},kind=p.shape||'ball',only=on.length===1?on[0]:null,turn={yaw:field.yaw,rot:field.rot};
- const result=(pos,size,at=turn)=>({pos:pos.map(v=>+v.toFixed(4)),scale:size.map(v=>+(Math.max(.1,v)/FIELD).toFixed(5)),...at,parts:on.map(f=>f.part)});
+ const p=field.props||{},only=on.length===1?on[0]:null,itself=only?.def.planetKind,was=p.shape||'ball',kind=OPEN.has(itself)&&was!=='flat'&&!p.outward?itself:was,turn={yaw:field.yaw,rot:field.rot};
+ const result=(pos,size,at=turn)=>({pos:pos.map(v=>+v.toFixed(4)),scale:size.map(v=>+(Math.max(.1,v)/FIELD).toFixed(5)),...at,shape:kind,parts:on.map(f=>f.part)});
  // One piece of just this shape: the very pull it has when it is made into a planet
- if(only?.def.planetKind===kind&&!p.outward)return result(only.part.pos,planetSize(only.def,only.part),{yaw:only.part.yaw,rot:only.part.rot});
+ if(itself===kind&&!p.outward)return result(only.part.pos,planetSize(only.def,only.part),{yaw:only.part.yaw,rot:only.part.rot});
  const lo=[0,1,2].map(i=>Math.min(...on.map(f=>f.box[0][i]))),hi=[0,1,2].map(i=>Math.max(...on.map(f=>f.box[1][i])));
  if(kind==='flat'){
   const way=p.toward||'down',up={down:[1,1],up:[1,-1],left:[0,1],right:[0,-1],front:[2,-1],back:[2,1]}[way]||[1,1];
