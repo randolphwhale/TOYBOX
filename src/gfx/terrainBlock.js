@@ -18,9 +18,9 @@ const layerAt = (i, n) => { const seq = (sequences[n] ||= (() => { const R = rng
 const kept1 = {}, once = (k, f) => (kept1[k] ||= f()), plainTex = (cv) => { const t = tex(cv); if (t) t.colorSpace = THREE.NoColorSpace; return t; };
 const earthCut = (st, mode) => ({ grain: once(st.id + ':grain', () => plainTex(st.sides.grain())), layers: st.sides[mode].plain ? once(st.id + ':plain:' + mode, () => tex(st.sides[mode].plain())) : null });
 const sideMats = {};
-function sideMat(st, mode, color, shift = null) {
-  const id = [st.id, mode, color, shift ? shift.key : ''].join(); if (sideMats[id]) return sideMats[id];
-  const m = terrainMaterial({ map: once(st.id + ':side:' + mode, () => tex(st.sides[mode].paint())), color: color || 0xffffff, rotate: false, ...st.sides.tint, shift, cut: earthCut(st, mode), ...st.sides.material, ...st.sides[mode].material });
+function sideMat(st, mode, color, shift = null, crisp = false) {
+  crisp &&= !!st.sides.crisp; const id = [st.id, mode, color, shift ? shift.key : '', crisp].join(); if (sideMats[id]) return sideMats[id];
+  const m = terrainMaterial({ map: once(st.id + ':side:' + mode, () => tex(st.sides[mode].paint())), color: color || 0xffffff, rotate: false, ...st.sides.tint, shift, cut: earthCut(st, mode), ...st.sides.material, ...st.sides[mode].material, ...(crisp ? st.sides.crisp : null) });
   m.emissive.set(st.sides.glow);
   if (shift) { const y = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = y(m.emissive) / y(new THREE.Color(shift.design)); m.emissive.set(shift.picked).multiplyScalar(k); } // same share of self-light, in the picked colour
   return (sideMats[id] = m);
@@ -31,9 +31,10 @@ function styleMats(name, shift = null) {
   const st = STYLES[name], { patch, tint, material } = st.cover, map = once(name + ':cover', () => tex(st.cover.paint())), tri = sizesOf(st).texM;
   // broad variation: a warm/cool drift from world noise (never repeats, never scales with the block)
   const ground = { map, rotate: true, ...tint, freq: [1 / patch, 1, 1 / patch], shift, ...material }, top = terrainMaterial(ground);
+  const lit = (m) => { if (st.cover.glow) { m.emissive.set(st.cover.glow); if (shift) m.emissive.multiply(new THREE.Color(shift.picked)); } return m; }; lit(top); if (material.finish || material.shade) top.userData.small = { sheen: 0, finish: material.finish, shade: material.shade }; // self-light, in the picked colour
   // the same grass for a surface that turns corners (grass on several faces): made only when needed
-  let wrap = null; const wrapped = () => (wrap ||= terrainMaterial({ ...ground, tri }));
-  let round = null; const ball = () => (round ||= terrainMaterial({ ...ground, freq: [1 / patch, 1 / patch, 1 / patch], tri, ball: true })); // and for a ball (terrainBall.js)
+  let wrap = null; const wrapped = () => (wrap ||= lit(terrainMaterial({ ...ground, tri })));
+  let round = null; const ball = () => (round ||= lit(terrainMaterial({ ...ground, freq: [1 / patch, 1 / patch, 1 / patch], tri, ball: true }))); // and for a ball (terrainBall.js)
   return (_tex[id] = { top, st, wrapped, ball, shift });
 }
 // Design colours the maker's palette is measured from: a picked colour shifts the whole painted look by the same hue / saturation /
@@ -216,7 +217,7 @@ function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette:
         const avoid = feat.map((f) => f.map((q) => q.at)); for (const l of lips) feat[1].push({ at: l.y - 0.5 + 0.047, into: 1, steps: [] }, { at: l.y - 0.25 + 0.047, into: 1, steps: [] });
         for (const l of lips) for (const c of l.cells) c.e.forEach((kind, i) => { if (kind === 'wall' || kind === 'flush') { const sg = i & 1 ? 1 : -1; feat[i < 2 ? 2 : 0].push({ at: [c.p0, c.p1, c.q0, c.q1][i] + sg * (FADE + 0.047), into: sg, steps: [] }); } });
         add(skinGeometry(skin({ prims, lines: feat.map((f, a) => gridLines(f, avoid[a])) }), { group, vertex }), m, !lips.length); };
-      if (mode === 'v1') mesh(earthPrims(body, R, bevMax, 0, st.sides), R, bevMax, sideMat(st, 'v1', undefined, eShift));
+      if (mode === 'v1') mesh(earthPrims(body, R, bevMax, 0, st.sides), R, bevMax, sideMat(st, 'v1', undefined, eShift, crisp));
       else {
         // Stepped: layers of fixed height measured down from the highest ground, so blocks that join share them. A layer border that
         // falls near a block's own top or bottom moves onto it, so a ledge or an overhang never ends in a sliver of a layer.
@@ -234,7 +235,7 @@ function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette:
           if (part.length) { if (!byCol.has(col)) byCol.set(col, { prims: [], r: 0.01, bev: 0.01 }); const c = byCol.get(col); c.prims.push(...earthPrims(part, r, bev, ins, st.sides, li)); c.r = Math.max(c.r, r); c.bev = Math.max(c.bev, bev); }
           y1 = y0;
         }
-        for (const [col, c] of byCol) mesh(c.prims, c.r, c.bev, sideMat(st, 'v2', col, eShift));
+        for (const [col, c] of byCol) mesh(c.prims, c.r, c.bev, sideMat(st, 'v2', col, eShift, crisp));
       }
     }
   }
@@ -255,7 +256,9 @@ function unscale(m, scale) {
     g.computeBoundingBox(); g.computeBoundingSphere();
 }
 // The small things standing on the cover: the meadow's blades, or what the style has instead
-export function styleBlades(st, patches, opts) { if (!st.blades) return null; const own = st.blades === true ? {} : st.blades; return bladesFor(patches, { ...opts, ...own, max: own.max ? Math.min(own.max, opts.max ?? 700) : opts.max, material: own.material?.(opts.grass) }); }
+export function styleBlades(st, patches, opts) { if (!st.blades || (st.blades.round === false && patches.some((P) => P.sample || P.sphere))) return null; const own = st.blades === true ? {} : st.blades;
+  patches = patches.filter((P) => !own.least || !P.w || Math.min(P.w, P.h) >= own.least).map((P) => (own.margin && P.margin ? { ...P, margin: P.margin.map((m) => (m ? own.margin : 0)) } : P));
+  return bladesFor(patches, { ...opts, ...own, max: own.max ? Math.min(own.max, opts.max ?? 700) : opts.max, material: own.material?.(opts.grass) }); }
 // A style's own small models, made in metres, put under the part's scale
 export function dressed(grp, made, scale) {
   for (const o of [].concat(made || [])) { o.updateMatrixWorld(true); const list = []; o.traverse((m) => { if (m.isMesh) list.push(m); });
@@ -285,8 +288,8 @@ export function terrainEarth(palette, style) {
   const st = styleOf(style), K = sizesOf(st), layers = st.sides.v2.layers, shift = (mode) => paletteShift(st.design.earth[mode], palette?.earth);
   return { tile: K.texM, band: K.bandM,
     seam: (metres) => [3, 8, 11, 19, 27, 35, 46].reduce((m, n) => (Math.abs(n * K.texM - metres) < Math.abs(m * K.texM - metres) ? n : m)),
-    strata: () => sideMat(st, 'v1', undefined, shift('v1')),
-    stepped(height) { const out = []; for (let y = 0, i = 0; y < height - 0.01; i++) { const [th, inset, color] = layers[layerAt(i, layers.length)]; let to = y + th; if (height - to < 0.8) to = height; out.push({ from: y, to, inset, mat: sideMat(st, 'v2', color, shift('v2')) }); y = to; } return out; } };
+    strata: () => sideMat(st, 'v1', undefined, shift('v1'), true),
+    stepped(height) { const out = []; for (let y = 0, i = 0; y < height - 0.01; i++) { const [th, inset, color] = layers[layerAt(i, layers.length)]; let to = y + th; if (height - to < 0.8) to = height; out.push({ from: y, to, inset, mat: sideMat(st, 'v2', color, shift('v2'), true) }); y = to; } return out; } };
 }
 export const SIDE_MODES = ['v1', 'v2'];
 // One block, its collision box w x h x d standing on y = 0. joined: instead, the boxes of every block that joins this one, in its own

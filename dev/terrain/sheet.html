@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { createStage, boundsOf } from '/stage.js';
 import land from '/src/parts/land.js'; import round from '/src/parts/planetLand.js'; import gravity from '/src/parts/gravity.js';
-import { makerOptions } from '/src/parts/makerOptions.js'; import { joinClusters } from '/src/terrain/joins.js';
+import { makerOptions } from '/src/parts/makerOptions.js'; import { joinClusters } from '/src/terrain/joins.js'; import { STYLES } from '/src/gfx/terrainStyles/index.js';
 const defs = [land, round, gravity].flatMap((x) => (Array.isArray(x) ? x : x.default || [])), def = (id) => { const d = defs.find((q) => q.id === id); if (!d) throw new Error('no piece ' + id); return d; };
 for (const d of defs) makerOptions(d); // planets are made there, as in the game's registry
 const c = document.getElementById('c'), S = createStage(c, { shadow: 1024 }); S.R.setPixelRatio(1);
@@ -37,5 +37,6 @@ window.judge = (parts) => {
   for (const [, az, el] of VIEWS) { S.look(az, el, r / Math.sin(14 * Math.PI / 180), mid); S.draw(0, 0, N, N); const d = read(N); for (let k = 0; k < d.length; k += 4) if (d[k] > 128 && d[k + 2] > 128) out.backs++; }
   S.scene.background = sky; m.traverse((o) => o.geometry?.dispose()); return out;
 };
+window.styles = Object.keys(STYLES);
 window.ready = true;
 </script>
