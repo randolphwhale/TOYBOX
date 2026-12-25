@@ -111,8 +111,8 @@ export class FirstPerson{
   }
   const g=this.gun=this.models.get(rec.id);if(!g)return;g.visible=true;
   const reload=Math.sin(Math.PI*Math.min(1,(p.loadout.reloadT||0)/Math.max(.1,rec.reload)));
-  const kick=Math.max(0,1-(w.ctx.time-(this.shotAt??-1))/.14);
-  const bob=.008*Math.sin(w.ctx.time*11)*Math.min(1,p.vel.length()/5);
+  const kick=Math.max(0,1-((w.ctx.heroTime??w.ctx.time)-(this.shotAt??-1))/.14);
+  const bob=.008*Math.sin((w.ctx.heroTime??w.ctx.time)*11)*Math.min(1,p.vel.length()/5);
   const k=Math.tan(c.fov*Math.PI/360);
   // Shrink the entire camera-relative pose against cover. Scaling position
   // and model together preserves their apparent size through the lens.
