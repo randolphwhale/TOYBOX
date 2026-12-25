@@ -1,0 +1,25 @@
+{
+ "title": "Weapons",
+ "dir": "pieces",
+ "batches": [
+  {
+   "label": "Remade weapons",
+   "pieces": [
+    "gear_base_bow",
+    "gear_base_slingshot",
+    "gear_base_toy_mallet",
+    "gear_base_toy_blaster",
+    "gear_base_grappling_hook",
+    "gear_gallery_pump"
+   ]
+  }
+ ],
+ "labels": {
+  "gear_base_bow": "Bow",
+  "gear_base_slingshot": "Slingshot",
+  "gear_base_toy_mallet": "Squeaky Mallet",
+  "gear_base_toy_blaster": "Toy Blaster",
+  "gear_base_grappling_hook": "Grappling Hook",
+  "gear_gallery_pump": "Boardwalk Shotgun"
+ }
+}

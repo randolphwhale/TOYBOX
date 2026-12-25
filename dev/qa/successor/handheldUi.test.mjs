@@ -182,7 +182,7 @@ try {
   });
   await test('HUD size reaches every play display, inside the main play screen or beside it', async () => {
     await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [8, 1, 8]]]);
-    const units = []; await sleep(800); for (let i = 0; i < 5 && !(await ev(() => !!document.querySelector('.tb-retryall'))); i++) { await pg.keyboard.down('KeyR'); await sleep(900); await pg.keyboard.up('KeyR'); await sleep(400); } await until(() => document.querySelector('.tb-retryall'), undefined, 1000); /* a press during a frame longer than a second does not count, so it is pressed again */ // the ring round the retry key stands beside the main play screen
+    const units = []; for (let i = 0; i < 6 && !(await ev(() => !!document.querySelector('.tb-retryall'))); i++) { await ev(() => { if (app.pause.visible) app.pause.resume(); }); await sleep(800); await pg.keyboard.down('KeyR'); await sleep(1200); await pg.keyboard.up('KeyR'); } await until(() => document.querySelector('.tb-retryall')); /* a slow machine opens the pause menu of the level before late */ // the ring round the retry key stands beside the main play screen
     for (const z of [1, 1.3]) {
       await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); }, z); await sleep(700);
       units.push(await ev(() => { const e = document.querySelector('.tb-retryall'); return [parseFloat(e.style.getPropertyValue('--u')), parseFloat(e.style.getPropertyValue('--u0'))]; }));

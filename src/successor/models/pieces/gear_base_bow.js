@@ -2,8 +2,12 @@
 // Bare weapon: origin in the middle of the fist, limbs along Y, shoots along +Z. The arrow lies on the fist, beside the wood.
 import * as K from '../kit.js';
 import { makeLad } from '../lad.js';
+import { colours, kept } from './_weapons_gear.js';
 const { V3, THREE, mix, clamp, sstep, TAU } = K;
 const WOOD = '#bd7b41', DARK = '#7d4522', PALE = '#eac891', LEATHER = '#a34d41', FIN = '#d4553f', STEEL = '#c9d3da', STRING = '#fff1cf';
+// the maker's colours. The string stays pale
+export const palette = [{ key: 'wood', label: 'Wood', design: WOOD }, { key: 'grip', label: 'Grip and fins', design: LEATHER }, { key: 'tip', label: 'Arrowhead', design: STEEL }];
+const DESIGN = Object.fromEntries(palette.map((q) => [q.key, q.design]));
 export const ARROW_Y = 0.17, DRAW = 0.3, ARROW_LEN = 0.84;
 const ARROW_X = -0.082, NOCK_X = -0.035; // the arrow passes the wood on its -X side
 
@@ -12,15 +16,16 @@ const PX = 128, STRIP = { wood: [22, 18], shaft: [57, 8], leather: [81, 8], stee
 function grain(g, x, y0, y1, w, color, a, bend = 0) { // a soft-edged stroke, thin at both ends
   for (let k = 3; k >= 1; k--) { const h = w * k / 3 / 2, m = (y0 + y1) / 2, l = (y1 - y0) * (0.8 + 0.2 * k / 3) / 2; K.poly(g, [[x, m - l], [x + bend + h * 2, m, x, m + l], [x + bend - h * 2, m, x, m - l]], K.hex(color, a / 3)); }
 }
-const texture = () => K.paint(PX, PX, (g) => {
+const texture = (c) => typeof document === 'undefined' ? null : K.paint(PX, PX, (g) => {
+  const w = (hex) => c('wood', hex);
   const strip = (x0, x1, c, fn) => { g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, PX); g.clip(); g.fillStyle = c; g.fillRect(x0, 0, x1 - x0, PX); fn?.(); g.restore(); };
   const down = (x0, x1, y0, y1, color, a) => { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, K.hex(color, 0)); q.addColorStop(1, K.hex(color, a)); g.fillStyle = q; g.fillRect(x0, Math.min(y0, y1), x1 - x0, Math.abs(y1 - y0)); };
-  strip(0, 46, WOOD, () => {
-    grain(g, 10, -30, 84, 9, DARK, 0.34, 1); grain(g, 34, 40, 158, 9, DARK, 0.34, -1); grain(g, 22, -40, 78, 7, '#e9b273', 0.5, 1); grain(g, 20, 66, 160, 7, '#e9b273', 0.5, -1);
-    down(0, 46, 30, 52, '#5c2f18', 0.5); down(0, 46, 98, 76, '#5c2f18', 0.5); // soft shade beside the grip
+  strip(0, 46, w(WOOD), () => {
+    grain(g, 10, -30, 84, 9, w(DARK), 0.34, 1); grain(g, 34, 40, 158, 9, w(DARK), 0.34, -1); grain(g, 22, -40, 78, 7, w('#e9b273'), 0.5, 1); grain(g, 20, 66, 160, 7, w('#e9b273'), 0.5, -1);
+    down(0, 46, 30, 52, w('#5c2f18'), 0.5); down(0, 46, 98, 76, w('#5c2f18'), 0.5); // soft shade beside the grip
   });
-  strip(46, 69, PALE, () => { grain(g, 54, 10, 120, 6, '#b0723a', 0.4, 1); grain(g, 61, -20, 70, 5, '#fff2cc', 0.5, -1); down(46, 69, 40, 10, '#8a4a20', 0.5); });
-  strip(69, 92, LEATHER, () => { g.fillStyle = FIN; g.fillRect(69, 0, 23, 40); }); strip(92, 112, STEEL, () => down(92, 112, 60, 128, '#7f8f9c', 0.7)); strip(112, PX, STRING);
+  strip(46, 69, w(PALE), () => { grain(g, 54, 10, 120, 6, w('#b0723a'), 0.4, 1); grain(g, 61, -20, 70, 5, w('#fff2cc'), 0.5, -1); down(46, 69, 40, 10, w('#8a4a20'), 0.5); });
+  strip(69, 92, c('grip'), () => { g.fillStyle = c('grip', FIN); g.fillRect(69, 0, 23, 40); }); strip(92, 112, c('tip'), () => down(92, 112, 60, 128, c('tip', '#7f8f9c'), 0.7)); strip(112, PX, STRING);
 });
 const setUV = (g, fn) => { const p = g.attributes.position, a = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const [x, y] = fn(p.getX(i), p.getY(i), p.getZ(i)); a[i * 2] = x / PX; a[i * 2 + 1] = y; } g.setAttribute('uv', new THREE.BufferAttribute(a, 2)); return g; };
 const flat = (g, k, y = 0.5) => setUV(g, () => [STRIP[k][0], y]);
@@ -37,7 +42,7 @@ function around(R, seg, capA, capB) { // rounded skin through a list of rings, e
 }
 const JY = [0.17, 0.3, 0.42], FLEX = [0.36, 0.36, 0.28], Z0 = TIE[1], SIDES = 5;
 function stringGeo(s) { // from the tie to the middle, following the nock
-  const g = new THREE.CylinderGeometry(0.0135, 0.0135, 1, SIDES, 1, true), p = g.attributes.position;
+  const g = new THREE.CylinderGeometry(0.0135, 0.0135, 1, SIDES), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), p.getY(i) > 0 === s > 0 ? s * TIE[0] : ARROW_Y, p.getZ(i) + Z0);
   return flat(g, 'string');
 }
@@ -57,17 +62,19 @@ export function arrowGeo(len = ARROW_LEN) {
   const fin = flat(K.extrude([[0.02, 0.01], [0.17, 0.01], [0.13, 0.082], [0.02, 0.095]], 0.028, { bevel: 0.009, bevelSeg: 1 }), 'leather', 0.85); fin.rotateY(-Math.PI / 2);
   return K.merge([shaft, tip, ...[0, 1, 2].map((i) => fin.clone().rotateZ((i + 0.5) * TAU / 3))]);
 }
-let MAT; const wood = () => (MAT ??= K.mat('#ffffff', { finish: 'matte', spec: 0.02, map: texture() })); // shared by every copy
+const LOOKS = new Map(); // shared by every copy of the same colours
+const wood = (picked) => kept(LOOKS, palette.map((q) => picked?.[q.key] || '').join(), () => K.mat('#ffffff', { finish: 'matte', spec: 0.02, map: texture(colours(DESIGN, picked)), unique: true }));
+let ARROW;
 
 // root.userData.setDraw(k, { arrow, ring }): k 0 to 1; ring shakes the string after a shot (metres)
-export function weapon({ arrow = true } = {}) {
+export function weapon({ arrow = true, palette: picked } = {}) {
   const M = new K.Model('base_bow'), names = ['grip', 'nock'], tie = {}; M.joint('grip'); M.joint('nock', M.root, [0, ARROW_Y, Z0]);
   for (const [s, k] of [[1, 'U'], [-1, 'D']]) { let par = 'grip', last = [0, 0]; JY.forEach((y, i) => { const n = `limb${k}${i + 1}`, z = zAt(y); M.joint(n, par, [0, s * y - last[0], z - last[1]]); last = [s * y, z]; par = n; names.push(n); }); tie[k] = M.socket('string' + k, par, [0, s * TIE[0] - last[0], TIE[1] - last[1]]); }
-  const g = bowGeo(), mark = g.attributes.color; g.deleteAttribute('color'); let i = 0;
-  M.skin(g, wood(), names, { name: 'bowBody', weight: (x, y) => {
+  const g = bowGeo(), mark = g.attributes.color, mat = wood(picked); g.deleteAttribute('color'); let i = 0;
+  M.skin(g, mat, names, { name: 'bowBody', weight: (x, y) => {
     const line = mark.getX(i++) > 0.5, k = y > 0 ? 'U' : 'D', h = Math.abs(y), w = {}, b = 0.045; if (line) return h > 0.4 ? { [`limb${k}3`]: 1 } : { nock: 1 };
     let left = 1; for (let j = 2; j >= 0; j--) { const t = sstep(JY[j] - b, JY[j] + b, h) * left; if (t > 0) w[`limb${k}${j + 1}`] = t; left -= t; } if (left > 1e-4) w.grip = left; return w; } });
-  const load = M.joint('load', M.root), lines = [0, 1].map((q) => M.joint('line' + q, M.root)); M.add(arrowGeo(), wood(), load, { name: 'loadArrow' });
+  const load = M.joint('load', M.root), lines = [0, 1].map((q) => M.joint('line' + q, M.root)); M.add(ARROW ??= arrowGeo(), mat, load, { name: 'loadArrow' });
   const root = M.root, chain = (o) => { const q = V3(0, 0, 0); for (let p = o; p && p !== root; p = p.parent) { p.updateMatrix(); q.applyMatrix4(p.matrix); } return q; };
   const bend = (f) => { for (const [s, k] of [[-1, 'U'], [1, 'D']]) for (let j = 0; j < 3; j++) M.J[`limb${k}${j + 1}`].rotation.x = s * f * FLEX[j]; };
   const need = (z) => { const n = V3(0, ARROW_Y, z); return chain(tie.U).distanceTo(n) + chain(tie.D).distanceTo(n); };
@@ -80,10 +87,10 @@ export function weapon({ arrow = true } = {}) {
   Object.assign(root.userData, { setDraw, load, z0: Z0, flex: table[24] }); root.stockDraw = { load, lines, setDraw }; setDraw(0); return root;
 }
 // the projectile as the game has it: centred, 0.12 above its origin
-export function arrow({ len = ARROW_LEN } = {}) { const M = new K.Model('base_arrow'); M.add(arrowGeo(len), wood(), M.joint('pivot', M.root, [0, 0.12, 0]), { p: [0, 0, -len / 2], name: 'arrow' }); return M.root; }
+export function arrow({ palette: picked } = {}) { const M = new K.Model('bow_arrow'), len = ARROW_LEN; M.add(ARROW ??= arrowGeo(), wood(picked), M.joint('pivot', M.root, [0, 0.12, 0]), { p: [0, 0, -len / 2], name: 'arrow' }); return M.root; }
 
 // ---------- view 0: floating over its shadow
-function field() { const M = new K.Model('gear_base_bow'), f = M.joint('float', null, [0, 0.82, 0]), w = weapon(); w.rotation.set(-0.2, Math.PI / 2, 0, 'YXZ'); w.position.x = -0.08; f.add(w); M.root.updateMatrixWorld(true); return M.root; }
+export function field(opts) { const M = new K.Model('gear_base_bow'), f = M.joint('float', null, [0, 0.82, 0]), w = weapon(opts); w.rotation.set(-0.2, Math.PI / 2, 0, 'YXZ'); w.position.x = -0.08; f.add(w); M.root.updateMatrixWorld(true); return M.root; }
 function animField(g, t) { const f = g.userData.model.rest().float; f.position.y += 0.035 * Math.sin(t * 2.2); f.rotation.y = t * 1.1; g.updateMatrixWorld(true); }
 
 // ---------- view 1: Lad shoots
@@ -99,8 +106,8 @@ function grab(lad, k, target, roll = 0) {
 // pushes the bow out while he pulls. yaw: turn of the body, cant: lean of the bow away from his face, lean / tip: spine
 export const AIM = { yaw: [-1.162, -1.622], hand: [[-0.2, 0.7, 0.569], [-0.3, 0.7, 0.663]], cant: [0.41, 0.33], lean: [0.391, 0.344], tip: [-0.131, 0], look: [0.05, -0.5, -0.08], palm: 0.095, rollR: 1.2, rollL: -1.1 };
 const FACE = 1.25; // the whole scene is turned so his chest, face and bow are seen from the front
-function buildAim() {
-  const g = new THREE.Group(), lad = makeLad(), bow = weapon(); const turn = new THREE.Group(); turn.rotation.y = FACE; g.add(turn); turn.add(lad.root, bow); const shot = arrow(); shot.name = 'shot'; turn.add(shot); Object.assign(g.userData, { turn, lad, bow, shot }); return g;
+function buildAim(opts) {
+  const g = new THREE.Group(), lad = makeLad(), bow = weapon(opts); const turn = new THREE.Group(); turn.rotation.y = FACE; g.add(turn); turn.add(lad.root, bow); const shot = arrow(opts); shot.name = 'shot'; turn.add(shot); Object.assign(g.userData, { turn, lad, bow, shot }); return g;
 }
 const LOOP = 3.2;
 function animAim(g, t, { anim = 'shoot', dt = 1 / 60 } = {}) {
@@ -131,7 +138,7 @@ const HELD = [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unch
 export default {
   id: 'gear_base_bow', label: 'Bow', family: 'Weapons', old: 'gear_base_bow',
   blurb: 'A thick wooden bow with a leather grip, and a stout arrow with red fins.',
-  build: field, anims: ['idle'], animate: animField,
+  build: field, anims: ['idle'], animate: animField, palette,
   hitbox: [{ type: 'cylinder', size: [0.5, 1.5], sensor: true, note: 'walk into it to pick it up' }],
   views: [
     { label: 'In the field' },
