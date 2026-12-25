@@ -1,0 +1,46 @@
+// The new kart driving (kits/kart/drive): what it promises, at 20, 60 and 144 pictures a second.
+import fs from 'node:fs'; import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
+const { registry, THREE } = await engine(); await registry.ensureAll();
+const { replay } = await import('../../../src/kits/kart/drive/record.js'), { SURFACES } = await import('../../../src/parts/kit_kart_track.js');
+let bad = 0, n = 0; const check = (what, ok, saw) => { n++; if (!ok) { bad++; console.log('FAIL', what, saw); } };
+const near = (a, b, by) => Math.abs(a - b) <= by, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const place = async (extra = []) => {
+  const w = await makeWorld({ version: 1, settings: { kartDrive: 'new' }, parts: [{ id: 's', type: 'start', pos: [3, 0, 0] }, { id: 'g', type: 'terrain_block', pos: [0, -2, 0], scale: [150, 2, 150], props: {} }, { id: 'k', type: 'kart_racer', pos: [0, 0.1, 0], yaw: 0 }, ...extra] }, { noBatch: true, scene: false });
+  const I = stubInput(); setInput(w, I); const e = w.entities.find((x) => x.isKart); w.update(1 / 60); w.player.mount(e); w.update(1 / 60); return { w, I, e, k: e.kb };
+};
+const feel = {};
+for (const fps of [20, 60, 144]) {
+  const { w, I, e, k } = await place(), dt = 1 / fps, secs = (s, f) => { for (let i = 0; i < Math.round(s * fps); i++) { w.update(dt); f?.(); } };
+  check('the new driving is on', !!k.drive); I.move.z = 1; let t = 0; while (k.speed < 19 && t < 6) { w.update(dt); t += dt; } check(`${fps}: near top speed in 1.7 s`, t > 1.4 && t < 2, t);
+  const turn = (steer, drift) => {
+    I.move.x = 0; I.jump.held = false; e.respawnAt(V(0, 0.1, 0), 0); secs(3); I.move.x = 1; I.jump.held = drift; secs(0.5); I.move.x = steer; secs(0.3);
+    const head = () => Math.atan2(k.v3.x, k.v3.z); let a = head(), d = 0, round = 0; secs(1, () => { const b = head(); round += Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))); a = b; d += Math.hypot(k.speed, k.lat) * dt; });
+    const tier = k.tier; I.jump.held = false; I.move.x = 0; secs(0.15); return { r: d / round, tier, boost: k.boostT > 0 };
+  };
+  const grip = turn(1, false), into = turn(1, true), hold = turn(0, true), out = turn(-1, true); feel[fps] = [grip.r, into.r, hold.r, out.r];
+  check(`${fps}: steering in is the tightest, out the widest`, into.r < hold.r && hold.r < out.r && into.r < grip.r * 0.8, feel[fps]);
+  check(`${fps}: a drift gives sparks, and letting go a boost`, into.tier > 0 && into.boost && !grip.boost, into);
+  I.move.z = 0; I.move.x = 0; e.respawnAt(V(0, 0.1, 0), 0); I.move.z = -1; secs(2); check(`${fps}: S from a standstill goes backwards`, k.speed < -4, k.speed); I.move.z = 1; secs(2); check(`${fps}: and W forwards again`, k.speed > 15, k.speed);
+}
+for (const f of [20, 144]) feel[f].forEach((r, i) => check(`the same turn at ${f} pictures a second`, near(r, feel[60][i], feel[60][i] * 0.06), [r, feel[60][i]]));
+{ // off a road's 25 cm edge and back on, at a shallow and a steep angle: no hop, no knock
+  const { w, e, k, I } = await place([{ id: 'r', type: 'kt_straight', pos: [0, -0.1, 20], props: { length: 100, width: 16, edgeL: 'kerb', edgeR: 'kerb' } }]); I.move.z = 1;
+  for (const deg of [8, 30, 90, 150]) { const a = deg / 57.29578, d = V(Math.sin(a), 0, Math.cos(a)); for (const side of [0, -25]) {
+    e.respawnAt(V(side, side ? 0.1 : 0.3, 70).addScaledVector(d, side ? 0 : -4), a); k.speed = 10; let air = 0, py = null, step = 0, low = 99; const surfaces = new Set();
+    for (let i = 0; i < 150; i++) { w.update(1 / 60); if (i < 3) { py = k.pos.y + k.lift; continue; } surfaces.add(k.mode); air += k.airborne ? 1 : 0; step = Math.max(step, Math.abs(k.pos.y + k.lift - py)); py = k.pos.y + k.lift; low = Math.min(low, k.speed); }
+    check(`road edge at ${deg}°`, step < 0.06 && low > 8 && air < 3, { side, air, step, low, on: [...surfaces] });
+  } }
+}
+{ // walls: head on it stops without sticking (it can back away), at a slant it slides along
+  const { w, e, k, I } = await place([{ id: 'b', type: 'terrain_block', pos: [0, 0, 30], scale: [60, 4, 2], props: {} }]); const go = (a, s) => { e.respawnAt(V(-10, 0.1, 0), a); k.speed = 20; I.move.z = 1; for (let i = 0; i < s * 60; i++) w.update(1 / 60); };
+  go(0, 3); check('never through the wall', k.pos.z < 26, k.pos.z); I.move.z = -1; for (let i = 0; i < 90; i++) w.update(1 / 60); check('it backs away from a wall', k.pos.z < 18, k.pos.z); go(75 / 57.3, 3); check('a slanted touch keeps its speed', k.speed > 17, k.speed);
+}
+{ // messy hands for half a minute, then the saved drive played back exactly
+  const lv = { version: 1, settings: { kartDrive: 'new' }, parts: [{ id: 's', type: 'start', pos: [3, 0, 0] }, { id: 'g', type: 'terrain_block', pos: [0, -2, 0], scale: [40, 2, 40], props: {} }, { id: 'h', type: 'land_cone', pos: [30, 0, 30], scale: [5, 0.5, 5], props: {} }, { id: 'r', type: 'kt_straight', pos: [-20, -0.1, -30], props: { length: 60, width: 16 } }, { id: 'k', type: 'kart_racer', pos: [0, 0.1, 0] }] };
+  const one = async () => { const w = await makeWorld(structuredClone(lv), { noBatch: true, scene: false }), I = stubInput(); setInput(w, I); const e = w.entities.find((x) => x.isKart); w.update(1 / 60); w.player.mount(e); w.update(1 / 60); return { w, I, k: e.kb }; };
+  const a = await one(); let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2000; i++) { if (i % 17 === 0) { a.I.move.x = Math.round(rnd() * 2 - 1); a.I.move.z = rnd() < 0.85 ? 1 : -1; a.I.jump.held = rnd() < 0.6; } a.w.update([1 / 60, 1 / 30, 1 / 144][Math.floor(rnd() * 3)]); }
+  check('messy driving stays finite and in the world', Number.isFinite(a.k.pos.x + a.k.speed) && a.k.pos.y > -5, a.k.pos.toArray());
+  const data = JSON.parse(JSON.stringify(a.k.recorder.save(a.k, {}))), b = await one(), off = replay(b.k, data, SURFACES); check('a saved drive replays exactly', off < 1e-6, off);
+}
+console.log(`${n - bad} of ${n} ok`); process.exit(bad ? 1 : 0);

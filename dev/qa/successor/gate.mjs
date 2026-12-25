@@ -28,7 +28,7 @@ let checks = [
   `dev/qa/w3_chunks.mjs --dist ${DIST}`, 'dev/qa/sizes43.browser.mjs', 'dev/qa/rewind.sweep.mjs --slice', `dev/qa/skySettingsBrowser.mjs --dist ${DIST}`, `dev/qa/skyboxBrowser.mjs --dist ${DIST}`,
   ...['1/3', '2/3', '3/3'].map((s) => `dev/qa/sizes43.mjs --shard=${s}`),
 ];
-const SPLIT = { footing: [4, ' --coarse'], stillCamera: [4, ''], tunnelDrive: [4, ''] }; // every piece in the game: in parts, side by side
+const SPLIT = { footing: [4, ' --coarse'], stillCamera: [4, ''], tunnelDrive: [4, ''], newKartTunnel: [4, ''] }; // every piece in the game: in parts, side by side
 checks = [...new Set(checks)].flatMap((c) => { const s = SPLIT[path.basename(c, '.test.mjs')]; return s ? Array.from({ length: s[0] }, (_, i) => `${c} ${i + 1}/${s[0]}${s[1]}`) : [c]; }).filter((c) => (!has('quick') || !SLOW.has(c)) && (!only.length || only.some((o) => c.includes(o))));
 
 const run = (cmd, argv, log) => new Promise((done) => {
