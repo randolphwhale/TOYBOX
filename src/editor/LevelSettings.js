@@ -7,6 +7,7 @@ import {editAreas} from './AreaStudio.js';
 //   costume (costume id from defineCostume, '' = classic), startPowerup (legacy), startGear: [weaponId] (max 5; ids as in
 //   defineWeapon, i.e. WITHOUT the 'gear_' part prefix), startSpells: [spellId] (max 5; WITHOUT 'spell_'),
 //   objectives: [{type, tag?, count?, time?, label?}], objectiveMode ('all'|'any'), killY, timeLimit, music.
+//   coinBonus: { every, give, channel? } what Lad gets each time he has picked up another so many coins (core/coinBonus.js); absent = a heart every 100
 //   onDeath: 'checkpoint' (everything goes back to how it was at the checkpoint) | 'keep' (only the hero goes back);
 //            absent = 'checkpoint', or 'keep' in match-like modes (play/rewind.js deathRule)
 // Wave 3/4 (editor writes, runtime streams read; a missing key = feature off). Names match the systems exactly:
@@ -42,6 +43,8 @@ import { inForce, levelList, openGame } from './SystemsDisplays.js';
 import { areaSection, ownership, scopedSelect } from './scope.js';
 import { skySection } from './SkySettings.js';
 import { musicSection } from './MusicRoom.js';
+import { coinBonus } from '../core/coinBonus.js';
+import { coinBonusControls } from './coinBonusControls.js';
 import { deathZoneRow } from './tools/deathZoneTool.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
 
@@ -100,7 +103,7 @@ function chipList(ids, recOf, onRemove, emptyText) {
 const SKY_KEYS = ['sky', 'skybox', 'time', 'clock', 'calendar', 'weather']; // the Sky settings section goes back to the level's as one
 // what a level with no hero of its own means: in a game players only bring their saved hero when the maker allows it
 const heroUnset = () => { const g = openGame(); return g && !g.options?.playerChanges ? 'Not set (Lad)' : 'Player\u2019s pick'; };
-export function levelSettingsSections(ui, ed, startPowerupPicker) {
+export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   const lvl = ed.store.getLevel(); const st = inForce(lvl); // what is in force: the area's own, else the level's, else the game's
   const own = ownership(ed, lvl);
   const set = (patch, label) => ed.setSettings(patch, label);
@@ -159,6 +162,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   out.push(...worldSections(ui, ed, st, own));
   // ---- Goals (objectives)
   out.push(objectivesSection(ui, ed, st));
+  out.push(own('coinBonus', coinSection(set, st, powerupList?.() || [])));
   // ---- the one list of game systems and on-screen displays (SystemsDisplays.js)
   out.push(own('systems', sec('Systems & displays', levelList(ui, ed))));
   // ---- W4K: groups registered by kits (src/editor/levelSettingsRegistry.js)
@@ -170,6 +174,10 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
     lvl.parts.length ? null : h('div', { class: 'tb-stat', style: { gridColumn: '1/-1' } }, 'No parts yet')),
   Object.keys(frc).length ? h('div', { class: 'tb-frstats' }, FRANCHISES.filter((f) => frc[f.id]).map((f) => h('button', { class: 'tb-frstat', style: { '--fr': hex(f.color) }, 'data-tip': f.label, 'data-sub': `${frc[f.id]} parts • click to select them`, onclick: () => ed.selectFranchise?.(f.id) }, h('i', {}, glyph(f)), h('b', {}, String(frc[f.id]))))) : null));
   return out;
+}
+function coinSection(set, st, powers) {
+  const c = coinBonusControls(coinBonus(st), (coins, label) => set({ coinBonus: coins }, label), powers);
+  return sec('Coins', row('Bonus', c.what), c.every && row('Every', [c.every, h('small', {}, 'coins')]), c.channel && row('Channel', c.channel), h('p', { class: 'tb-row-note' }, c.note));
 }
 function gravityNote(g) { return g < 0.45 ? 'Floaty: big moon jumps' : g < 0.8 ? 'Low gravity (space levels use ×0.6)' : g > 1.25 ? 'Heavy: short, snappy jumps' : g > 1.02 ? 'A little heavier than normal' : 'Normal gravity'; }
 

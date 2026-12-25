@@ -85,14 +85,14 @@ class StyleJudge extends Mech {
   dispose() { releaseStyle(this.ctx, this); }
 }
 const styleJudge = {
-  id: 'style_judge', category: 'logic', label: 'Style Judge', description: 'Turns on the style meter for this level: combos, variety and slick moves earn ranks D to S and bonus sparks',
+  id: 'style_judge', category: 'logic', label: 'Style Judge', description: 'Turns on the style meter for this level: combos, variety and slick moves earn ranks D to S and bonus coins',
   size: [2.8, 2.4, 1.2], scaleMode: 'none', tags: ['style', 'combo', 'rules'],
   props: {
     hold: { type: 'number', label: 'Hold seconds', default: 3, min: 1, max: 10, step: 0.5 },
     gain: { type: 'number', label: 'Gain multiplier', default: 1, min: 0.25, max: 4, step: 0.25 },
     movement: { type: 'bool', label: 'Movement style', default: true },
     combat: { type: 'bool', label: 'Combat style', default: true },
-    sparks: { type: 'bool', label: 'Rank-up sparks', default: true },
+    sparks: { type: 'bool', label: 'Rank-up coins', default: true },
   },
   buildMesh: judgeMesh,
   colliders: () => [box(2.8, 1.1, 1.15)],

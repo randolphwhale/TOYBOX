@@ -1,4 +1,5 @@
 import {balance} from './Balance.js';
+import { coinBonus } from '../core/coinBonus.js';
 import { heroIdNow } from '../core/heroIds.js';
 import {areaParts} from './Areas.js';
 import {cleanMoveset} from '../play/player/moveset.js';
@@ -147,6 +148,7 @@ function wholeGame(op) {
   if (op.look === 'console' || op.look === 'handheld') o.look = op.look;
   for (const k of ['hero', 'costume']) if (typeof op[k] === 'string' && op[k]) o[k] = k === 'hero' ? heroIdNow(op[k]).slice(0, 60) : op[k].slice(0, 60);
   if (isObj(op.time) && Object.keys(op.time).length) o.time = clone(op.time);
+  if (isObj(op.coinBonus)) { const b = coinBonus(op); if (b.give !== 'channel') delete b.channel; o.coinBonus = b; }
   const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
   const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
   const species = cleanSpecies(op.species); if (species) o.species = species;

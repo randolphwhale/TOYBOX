@@ -336,7 +336,7 @@ export function attachActivities(H) {
           const key = c.key(); const rec = H.home.cracks[key]?.day === H.day ? H.home.cracks[key] : (H.home.cracks[key] = { day: H.day, dug: [] }); rec.dug.push(best.i);
           if (best.lost) { H.village?.foundLost?.(best.lost); return true; }
           const f = itemInfo(best.find);
-          if (f?.name === 'Spark Pouch') { const n = 50 + Math.floor(rand() * 10) * 50; H.addSparks(n, 'dig'); H.hud?.catchCard({ id: f.id, name: f.name, kind: 'find', fact: `+${n} sparks!` }); H.sfx('coin'); return true; }
+          if (f?.name === 'Coin Pouch') { const n = 50 + Math.floor(rand() * 10) * 50; H.earnCoins(n, 'dig'); H.hud?.catchCard({ id: f.id, name: f.name, kind: 'find', fact: `+${n} coins!` }); H.sfx('coin'); return true; }
           const m = scene(findMesh(kit, f)); m.position.copy(hole.position); let t = 0; const up = { tick(dt) { t += dt; m.position.y = hole.position.y + Math.min(1, t * 2) * 1.2; m.rotation.y += dt * 4; if (t > 0.8) { unscene(m); return false; } return true; } }; A.anims.push(up);
           H.gotCatch(f.id, 0, 'find'); return true;
         }

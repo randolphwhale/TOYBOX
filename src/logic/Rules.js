@@ -6,7 +6,7 @@
 //                           branch?, power?, lost?, name?, dist? },
 //          if?:  [ {var, op, value} | {flag, is} | {item, n} | {zone, inside} | {channel, on} | {group, alive|gone|collected|defeated, op?, value|n}
 //                  | {group, state:'open'|'closed'|'moving'|'stopped'|'there'|'gone'} | {power} | {time:'day'|'night'|phase} | {chance: %}
-//                  | {stat:'coins'|'hearts'|'keys'|'stars'|'sparks'|'score', op, value} | {rule, fired?} ]   (each may add not:true)
+//                  | {stat:'coins'|'hearts'|'keys'|'stars'|'score', op, value} | {rule, fired?} ]   (each may add not:true)
 //          any?: true (conditions joined by OR; default AND),
 //          then: [ { do, group?|target?, channel?, value?, delay?, for?, show?, fx?, text?, n?, ... } ],  else?: [ ...actions ],
 //          once?: bool (default: false for switch-style triggers, true for reward-style ones; vocab.REPEATS), enabled?: true,
@@ -384,7 +384,7 @@ export function createRules(ctx) {
     if (c.calendar != null) return matchesSchedule(c.calendar, C.clock, C.weather?.kind, C.save);
     if (c.time != null) { const k = C.clock; const t = lc(c.time); if (!k) return t === 'day'; if (t === 'night') return !!k.isNight; if (t === 'day') return !k.isNight; return lc(k.phase) === t; }
     if (c.chance != null) return rng() * 100 < num(c.chance, 50);
-    if (c.stat != null) { const g = C.game || {}; const s = lc(c.stat); const v = s === 'score' ? g.score?.get?.('player') ?? 0 : s === 'time' ? g.time ?? time : +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; return compare(v, opOf(c.op, '>='), num(c.value, 1)); }
+    if (c.stat != null) { const g = C.game || {}; const s = /^sparks?$/.test(lc(c.stat)) ? 'coins' : lc(c.stat); const v = s === 'score' ? g.score?.get?.('player') ?? 0 : s === 'time' ? g.time ?? time : +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; return compare(v, opOf(c.op, '>='), num(c.value, 1)); }
     if (c.rule != null) { const cr = findRule(c.rule); return !!cr && (cr.fired > 0) === (c.fired !== false); }
     return true;
   }
