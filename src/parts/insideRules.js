@@ -72,7 +72,7 @@ export function eachInside(props, f, depth = 1, sure = true) {
 export const NOTHING_IN = new Set(['water', 'powerups', 'gear', 'spells', 'vehicles', 'mounts', 'sports', 'logic', 'contraptions', 'obstacles']);
 export const NOTHING = new Set([
   // ground, planets and walls
-  'gravity_planetoid', 'terrain_block', 'land_acorn', 'land_log', 'land_donut', 'land_cone', 'vw_block', 'vw_ledge', 'vw_dungeon_wall', 'vw_backdrop', 'cam_curtain',
+  'gravity_planetoid', 'terrain_block', 'land_acorn', 'land_log', 'land_donut', 'land_cone', 'vw_block', 'vw_ledge', 'vw_path_land', 'vw_dungeon_wall', 'vw_backdrop', 'cam_curtain',
   // parts of a puzzle: what they do is the puzzle
   'pz_block', 'pz_crate', 'pz_goal', 'pz_plate', 'pz_emitter', 'pz_mirror', 'pz_receiver',
   // things Lad collects, and the marks of a level
