@@ -16,7 +16,7 @@ export function moss(o = MOSS) {
     const at = (x, y) => { const u = ((x / S * N) % N + N) % N, v = ((y / S * N) % N + N) % N, i = u | 0, j = v | 0, a = u - i, b = v - j, q = (m, n) => H[(n % N) * N + (m % N)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
     g.fillStyle = css(tmp.copy(deep).lerp(base, 0.6)); g.fillRect(0, 0, S, S); g.lineCap = 'round';
     for (let k = 0; k < o.strokes; k++) { const x = R() * S, y = R() * S, h = at(x, y), a = R() * 6.2832, l = 3 + R() * 5, j = (R() - 0.5) * 0.17;
-      tmp.copy(deep).lerp(base, Math.min(1, 0.38 + h * 1.15)); if (h > 0.2) tmp.lerp(crown, Math.min(0.32, (h - 0.2) * 0.42)); tmp.setRGB(...[tmp.r + j, tmp.g + j, tmp.b + j * 0.6].map((v) => Math.min(1, Math.max(0, v))));
+      tmp.copy(deep).lerp(base, Math.min(1, 0.6 + h * 0.75)); if (h > 0.2) tmp.lerp(crown, Math.min(0.28, (h - 0.2) * 0.38)); tmp.setRGB(...[tmp.r + j, tmp.g + j, tmp.b + j * 0.6].map((v) => Math.min(1, Math.max(0, v))));
       g.strokeStyle = css(tmp, 0.6); g.lineWidth = 1.3 + R() * 1.1; const dx = Math.cos(a) * l, dy = Math.sin(a) * l; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const X = x + ox, Y = y + oy; if (X < -10 || X > S + 10 || Y < -10 || Y > S + 10) continue; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + dx, Y + dy); g.stroke(); } }
     soften(g, S, S, 0.6);
   });
