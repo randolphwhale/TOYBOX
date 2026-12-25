@@ -694,7 +694,8 @@ export class Gravity{
    if(a.isEnemy||a.isProp)turn(a.home);
   };
   space.localize=body;
-  body(e);body(p);body(p?.mounted);body(p?.loadout?.carry?.item);
+  body(e);body(p);body(p?.mounted);turn(p?.mounted?.home); // (what he rides goes home from inside this frame too)
+  body(p?.loadout?.carry?.item);
   const refresh=new Set();
   const follow=a=>{
    if(!a||a.alive===false)return;

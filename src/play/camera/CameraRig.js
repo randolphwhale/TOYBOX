@@ -630,6 +630,7 @@ export class CameraRig {
     const wr = !snap && dt > 0 && this._wantPrev != null ? clamp((want - this._wantPrev) / dt, -PULL_MAX, 0) : 0;
     const wantRate = (this._wantRate = !snap && dt > 0 ? (this._wantRate || 0) + (wr - (this._wantRate || 0)) * (1 - Math.exp(-dt / 0.05)) : 0);
     this._wantPrev = snap || dt === 0 ? null : want;
+    const clip0 = this.clipDist;
     if (snap || dt === 0) { this.clipDist = want; this._cd.v = 0; }
     else if (Math.min(easeT, easeM) < this.clipDist - 1e-4) {
       if (this._cdOut) { this._cd.v = 0; this._cdOut = false; }
@@ -642,7 +643,7 @@ export class CameraRig {
       if (!this._cdOut) { this._cd.v = 0; this._cdOut = true; }
       // (p3_motion_cam: a lens crowding the hero (< 2.6 m) with a metre or more of room opened behind it starts out after 0.08 s)
       const hold = this.clipDist < 2.6 && want > this.clipDist + 1 ? 0.08 : 0.25;
-      if (this.clearT > hold || want - this.clipDist > 6) this.clipDist = Math.min(want, smoothDamp(this.clipDist, want, this._cd, 0.3, dt, 4));
+      if (this.clearT > hold || want - this.clipDist > 6 && this.clearT >= 0) this.clipDist = Math.min(want, smoothDamp(this.clipDist, want, this._cd, 0.3, dt, 4));
     }
     // whatever the easing did (in or out), the lens spot never rests inside a solid (a thin wall the eased spot crosses):
     // the nearest free spot, in front of it or just past it, whichever moves the lens less
@@ -659,6 +660,12 @@ export class CameraRig {
       const hop = !(Math.min(easeT, easeM) < want) && (!(this._clipIn > 0) || c0 - a > 0.6);
       const b = c0 < lim && hop ? col._freeBeyond(_fc, _d, c0, lim, 0.15) : null;
       this.clipDist = b != null && (b - c0 < c0 - a || (c0 - a > 0.1 && b - c0 < 0.6)) ? b : a; this._cd.v = 0;
+      // easing into a solid and being put back the other way from where it was: every try would do that again, a tremble. It
+      // rests where it was, if that is still free, and the next try outward waits a moment
+      if ((c0 - clip0) * (this.clipDist - clip0) < 0) {
+        if (c0 > clip0) this.clearT = -0.4;
+        if (!col.solidAt(_t.copy(_fc).addScaledVector(_d, clip0))) this.clipDist = clip0;
+      }
     }
     // (how long the lens has been coming in: frames in a row it got nearer, for the hop rule above)
     if (!snap && dt > 0 && this._clipL != null) this._clipIn = this.clipDist < this._clipL - 0.005 ? 0.15 : Math.max(0, (this._clipIn || 0) - dt);
