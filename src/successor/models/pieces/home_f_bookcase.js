@@ -76,7 +76,7 @@ function carcass() {
 // ------------------------------------------------------------------ books
 // One book standing on y = 0 from x = 0 to w, spine at z = 0: cloth boards standing proud of a sunk block of pages.
 // lying: the foot and the open side are drawn too, because they can be seen.
-function book([w, h, d, col, band], lying) {
+function book([w, h, d, col, band, lean], lying) {
   const k = new Skin(), r = cloth(col, band), b = 0.018, t = 0.015, sink = 0.014, v = (x, y) => [0.5, 1 - y / h], cl = (P) => k.add(P, r, v, (x, y) => mix(0.82, 1, y / h)), zi = -b - 0.012, S = [[0, -b], [b, 0], [w - b, 0], [w, -b]], end = lying ? -d + sink : -d;
   for (let i = 0; i < 3; i++) { const [a, za] = S[i], [e, ze] = S[i + 1]; cl([[a, 0, za], [e, 0, ze], [e, h, ze], [a, h, za]]); }
   cl([[w, 0, -b], [w, 0, -d], [w, h, -d], [w, h, -b]]); cl([[0, 0, -d], [0, 0, -b], [0, h, -b], [0, h, -d]]);
@@ -86,6 +86,7 @@ function book([w, h, d, col, band], lying) {
     cl(f([[t, y, zi], [w - t, y, zi], [w - t, yi, zi], [t, yi, zi]])); cl(f([[t, y, -d], [t, y, zi], [t, yi, zi], [t, yi, -d]])); cl(f([[w - t, y, zi], [w - t, y, -d], [w - t, yi, -d], [w - t, yi, zi]]));
     k.add(f([[t, yi, zi], [w - t, yi, zi], [w - t, yi, end], [t, yi, end]]), R.page);
   }
+  if (lean) cl([[0, 0, -b], [0, 0, -d], [w, 0, -d], [w, 0, -b], [w - b, 0, 0], [b, 0, 0]]); // one side of its foot is off the shelf
   if (lying) { k.add([[w - t, sink, end], [t, sink, end], [t, h - sink, end], [w - t, h - sink, end]], R.page); for (const [x, e] of [[0, t], [w - t, w]]) cl([[e, 0, -d], [x, 0, -d], [x, h, -d], [e, h, -d]]); for (const [x, s] of [[t, 1], [w - t, -1]]) { const P = [[x, 0, end], [x, 0, -d], [x, h, -d], [x, h, end]]; cl(s > 0 ? P : P.reverse()); } }
   return k.geo();
 }

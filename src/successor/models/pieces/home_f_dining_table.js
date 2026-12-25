@@ -108,7 +108,7 @@ function vase(m, mat, gloss) {
   m.add(tone(lathe([[0.04, 0.008], [0, 0.008]], { seg: 10, fillet: 0 }), 'inside'), mat, { in: F });
   m.add(tone(tube([[0, 0, 0], [0.006, 0.09, 0.006], [0.026, 0.176, 0.03]], 0.0095, 0.0095, { seg: 5, rings: 3, caps: false }), 'green'), mat, { in: F });
   // five broad petals cut from one shallow dish; the same light on both sides, as thin petals have
-  const disc = (pts, k, dn) => { const s = sheet(); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], c = V3(0, 0, 0); s.face([c, a, b], dot(k)); s.face([c, b, a], dot(k)); } const g = s.done(-2), N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, ...dn); return g; };
+  const disc = (pts, k, dn) => { const s = sheet(); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], c = V3(0, 0, 0), up = a.z * b.x > a.x * b.z ? 0.001 : -0.001, under = (p) => V3(p.x, p.y - up, p.z); s.face([c, a, b], dot(k)); s.face([under(c), under(b), under(a)], dot(k)); /* a hair apart, so the two sides never flicker */ } const g = s.done(-2), N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, ...dn); return g; };
   const petals = []; for (let i = 0; i < 5; i++) for (const [t, r] of [[0, 0.046], [0.12, 0.076], [0.3, 0.096], [0.5, 0.102], [0.7, 0.096], [0.88, 0.076]]) { const a = (i + t) / 5 * TAU; petals.push(V3(Math.sin(a) * r, r * 0.22, Math.cos(a) * r)); }
   const tilt = { in: F, p: [0.027, 0.178, 0.032], r: [0.75, 0.45, 0, 'YXZ'] };
   m.add(disc(petals, 'white', [0, 1, 0]), mat, tilt); m.add(tone(lathe([[0.034, 0.004], [0.03, 0.018], [0, 0.027]], { seg: 8, fillet: 0 }), 'eye'), mat, tilt);

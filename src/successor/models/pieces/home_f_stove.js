@@ -45,6 +45,7 @@ const sheet = ([A, z]) => soup(A.slice(1, -1).flatMap((p, i) => [...A[0], z, ...
 function without(g, test) { const P = g.attributes.position, N = g.attributes.normal, keep = []; for (let i = 0; i < P.count; i += 3) { const n = [N.getX(i), N.getY(i), N.getZ(i)]; if (!test(...n)) keep.push(i, i + 1, i + 2); } const h = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) h.setAttribute(k, new THREE.Float32BufferAttribute(keep.flatMap((i) => Array.from({ length: a.itemSize }, (_, j) => a.array[i * a.itemSize + j])), a.itemSize)); return h; }
 const turned = (profile, seg) => smooth(lathe(profile, { seg, fillet: 0 }).toNonIndexed(), 0.7); // unshared corners first, or flat caps shade like balls
 
+class Steam extends THREE.Sprite { raycast() {} } // never in the way of the pointer, and its copies are not either
 function steamTex(i) { return paint('stoveSteam' + i, 64, 128, 0, (g) => { // one soft wisp, fading out at both ends
   g.translate(32, 0); for (let k = 0; k <= 90; k++) { const v = k / 90, y = 116 - v * 100, x = Math.sin(v * 4.4 + i * 2.4) * (4 + 11 * v), a = Math.sin(Math.min(1, v * 1.08) * Math.PI) ** 0.9, q = 7 + 11 * Math.sin(v * Math.PI * 0.85), c = g.createRadialGradient(x, y, 0, x, y, q); c.addColorStop(0, `rgba(255,255,255,${0.2 * a})`); c.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = c; g.fillRect(x - q, y - q, q * 2, q * 2); } }, { repeat: false }); }
 
@@ -88,7 +89,7 @@ function build(opts = {}) {
   const L = m.node('lid', [POT[0], LID, POT[2]]);
   m.add(at(turned([[0, 0.002], [LR, 0.002], [LR, 0.012], [0.095, 0.03], [0, 0.038]], 18), R.lid, (X, Y) => [0.5, Y / 0.04]), en, { in: L, ...o });
   m.add(at(turned([[0.015, 0.034], [0.024, 0.056], [0.018, 0.066], [0, 0.066]], 8), R.dark, () => [0.5, 0.6]), en, { in: L, ...o });
-  if (on) for (let i = 0; i < 2; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex(i), transparent: true, depthWrite: false })); s.name = 'steam'; s.scale.set(0.2, 0.4, 1); s.raycast = () => {}; m.node('puff' + i).add(s); }
+  if (on) for (let i = 0; i < 2; i++) { const s = new Steam(new THREE.SpriteMaterial({ map: steamTex(i), transparent: true, depthWrite: false })); s.name = 'steam'; s.scale.set(0.2, 0.4, 1); m.node('puff' + i).add(s); }
   const g = m.done({ ao: 0 }); pose(g, 0.6, opts); return g;
 }
 export default {
