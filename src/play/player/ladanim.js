@@ -18,6 +18,7 @@ import { barkOf } from './climb.js';
 import { lass, tired, weary } from './idles.js';
 import { LadSwoosh } from './ladswoosh.js';
 import { LadCarry } from './ladcarry.js';
+import { LIFT, ZOOM, ankle } from './ladpowers.js';
 import { RIDE_GRIPS, gripFrom, rideSize, hangsFrom, rideType, worksAt } from './ridegrips.js';
 
 export const LAD_JOINTS = ['headZ', 'armLY', 'armRY', 'elbL', 'elbR', 'legLY', 'legRY', 'kneeL', 'kneeR', 'footLX', 'footRX', 'footLY', 'footRY', 'handLX', 'handRX', 'handLZ', 'handRZ', 'bodyX', 'bodyZ', 'pivD', 'hatS', 'fistL', 'fistR', 'strL', 'strR'];
@@ -40,6 +41,7 @@ const bump = (x) => Math.sin(Math.PI * sat(x));
 const N = ['L', 'R'], SG = [-1, 1];
 const _v = new V3(), _w = new V3(), _a = new V3(), _b = new V3(), _pole = new V3(), _q = new Q(), _q2 = new Q(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _e = new THREE.Euler(), _s = new V3();
 const _l = [0, 0], _l2 = [0, 0], RES = { q: new Q(), bend: 0, stretch: 1 };
+const ON_SOLES = new Set(['idle', 'land', 'getup', 'run', 'skid', 'crouch', 'jump', 'walljump', 'bounce', 'airjump', 'jump2', 'jump3', 'rollout', 'poundjump', 'backflip', 'sideflip', 'longjump', 'spin', 'airspin', 'twirl', 'tiptoe', 'slopeslide', 'hurt', 'bonk', 'fall', 'polePerch']); // the thick soles of the Zoom Boots raise him by LIFT; on his seat, his belly, a hold or a mount they do not
 const FLIPS = new Set(['roll', 'jump3', 'rollout', 'launched', 'pound', 'poundjump']);
 
 class Contact {
@@ -52,7 +54,7 @@ export class LadAnim {
     this.hands = [new Contact(), new Contact()]; this.feet = [new Contact(), new Contact()];
     this.shoulder = m.arms.map((a) => a.position.clone()); this.hip = m.legs.map((a) => a.position.clone());
     this.grips = new Map(); this.punch = null; this.tug = new V3(); this.loose = [0, 0]; this.long = [LIMB_MAX, LIMB_MAX]; this.st = 'idle'; this.prev = 'idle'; this.landT = 9; this.landK = 0; this.air = false; this.vy = 0;
-    this.idleT = 0; this.fid = 0; this.turn = 0; this.shim = 0; this.lat = 0; this.last = new V3(); this.sprintK = 0; this.latV = 0; this.fwdV = 0;
+    this.idleT = 0; this.fid = 0; this.turn = 0; this.shim = 0; this.lat = 0; this.last = new V3(); this.sprintK = 0; this.latV = 0; this.fwdV = 0; this.zoom = false; this.thick = 0; this.step = [0, 0];
     m.sockets && this.placeSockets(); this.swoosh = new LadSwoosh(m.root); this.load = new LadCarry(m);
   }
   placeSockets() { for (const s of [this.m.sockets.handR, this.m.sockets.handL]) s.position.set(0, -HAND + 0.01, 0.01); }
@@ -69,7 +71,7 @@ export class LadAnim {
   foot(j, x, z, { y = 0, pitch = 0, yaw = 0.12, tag = 'stand', knee = 0.35, fast = false, slip = false } = {}) {
     const c = this.feet[j], g = SG[j]; c.on = true; c.space = 'body'; c.fast = fast; c.k = 1; c.slip = slip;
     const lift = pitch > 0 ? Math.sin(pitch) * 0.2 : -Math.sin(pitch) * 0.09;
-    c.set = tag; c.pos.set(g * x, y + ANKLE + lift, z); c.pitch = pitch; c.yaw = g * yaw; c.pole.set(g * knee, 0.1, 1);
+    c.set = tag; c.pos.set(g * x, y + (this.zoom ? ankle(pitch) : ANKLE + lift), z); c.pitch = pitch; c.yaw = g * yaw; c.pole.set(g * knee, 0.1, 1);
   }
   stand(w = 0.165, z0 = 0, z1 = 0, o = {}) { this.foot(0, w, z0, o); this.foot(1, w, z1, o); }
   // hand contact: the middle of the mitten goes to (x, y, z). dir = where the fingers point, palm = where the palm faces
@@ -109,6 +111,7 @@ export class LadAnim {
   // ------------------------------------------------------------ frame
   frame(dt, p, sp) {
     const m = this.m, T = m.tgt, st = p.state;
+    this.zoom = !!m.powerWear?.boots?.on; this.thick += ((this.zoom && ON_SOLES.has(st) ? LIFT : 0) - this.thick) * (1 - Math.exp(-dt / 0.05)); if (this.thick < 1e-4) this.thick = 0;
     this.frameN = (this.frameN || 0) + 1; this.dt = dt; this.p = p; this.sp = sp;
     if (st !== this.st) { this.prev = this.st; this.st = st; this.onState(st, this.prev, p); }
     const air = !p.grounded; if (!air && this.air) { this.landT = 0; this.landK = sat((-this.vy - 3) / 17); } this.air = air; if (air) this.vy = p.vel.y; this.landT += dt;
@@ -215,7 +218,8 @@ export class LadAnim {
         T.bodyY = -0.24 + g; T.torsoX = -0.2; T.headX = 0.05; T.torsoZ = f * 0.08; T.mouth = 0.7; T.capeX = 0.8; this.stand(0.17, 0.33, 0.24, { pitch: -0.22, tag: 'slope' });
         this.arm(0, -0.75, 1.15 + f * 0.25, 0.5); this.arm(1, -0.75, 1.15 - f * 0.25, 0.5); break;
       }
-      case 'glide': { const b = clamp(m.yawRate * -0.18, -0.4, 0.4), f = Math.sin(t * 5) * 0.05; T.flipX = 1.0; T.torsoZ = b; T.headX = -0.88; T.capeX = 0.45 + Math.sin(t * 14) * 0.05; T.wingFlap = 0.6; this.arms(-0.35, 1.4 + f, 0.12); this.leg(0, 0.25 + f, 0.4, 0.07, 0.9); this.leg(1, 0.42 - f, 0.6, 0.07, 0.9); break; }
+      case 'glide': { const b = clamp(m.yawRate * -0.18, -0.4, 0.4), f = Math.sin(t * 5) * 0.05; T.flipX = 1.0; T.torsoZ = b; T.headX = -0.88; T.capeX = 0.45 + Math.sin(t * 14) * 0.05; T.wingFlap = 0.6; this.arms(-0.35, 1.4 + f, 0.12); this.leg(0, 0.25 + f, 0.4, 0.07, 0.9); this.leg(1, 0.42 - f, 0.6, 0.07, 0.9);
+        if (m.powerWear?.cape?.on) { T.flipX = 0.86; T.headX = -0.5; this.arms(-0.05, 1.7 + f, 0.05); this.leg(0, 0.1 + f, 0.25, 0.07, 0.7); this.leg(1, 0.24 - f, 0.35, 0.07, 0.7); } break; } // the Gilded Cape is his wing: it runs along both arms into his fists, over his feet
       case 'hurt': { const f = Math.sin(t * 26) * 0.25; T.torsoX = -0.4; T.headX = -0.3; T.flipX = -0.3; this.arm(0, -1.6 + f, 1.0, 0.7); this.arm(1, -1.6 - f, 1.0, 0.7); this.leg(0, -1.1 - f * 0.6, 0.5, 0.25, -0.4); this.leg(1, -0.7 + f * 0.6, 0.6, 0.25, -0.3); T.mouth = 1; T.capeX = 0.9; break; }
       case 'bonk': { const k = bump(s / 0.45); T.torsoX = -0.35; T.headX = -0.45 * k; T.headZ = Math.sin(t * 22) * 0.12; this.arms(-1.3, 1.1, 0.6); this.leg(0, -0.9, 0.5, 0.2, -0.3); this.leg(1, -0.6, 0.6, 0.2, -0.3); T.mouth = 1; T.capeX = 0.9; m.direct = { flipX: -0.75 * k }; break; }
       case 'launched': this.ball(T, 1); m.direct = { flipX: (s * 13) % TAU }; break;
@@ -299,6 +303,7 @@ export class LadAnim {
       const u = (u0 + (j ? 0.5 : 0)) % 1; let z, y = 0, a;
       if (u < duty) { const v = u / duty; z = A - 2 * A * v; a = v < 0.25 ? -0.3 * (1 - v * 4) * (0.4 + 0.6 * k) : v > 0.55 ? 0.75 * ((v - 0.55) / 0.45) ** 1.5 * (0.5 + 0.5 * k) : 0; }
       else { const v = (u - duty) / (1 - duty), e = smooth(v); z = lerp(-A, A, e) - 0.2 * k * heel * bump(v * 1.5) * (1 - v) + 0.1 * k * bump((v - 0.35) / 0.65); y = H * bump(v ** 0.8); a = lerp(0.75 * (0.5 + 0.5 * k), -0.3 * (0.4 + 0.6 * k), smooth(v * 1.1)) + (0.55 + 0.25 * fast) * k * bump(v * 1.7) * heel; }
+      if (this.zoom && this.step[j] < duty && u >= duty && u < duty + 0.3 && sp > ZOOM && p.grounded) m.powerWear.push(j, -A - 0.1); this.step[j] = u; // the kick of the zoom run
       this.foot(j, lerp(0.14, 0.11, k), z, { y, pitch: a, yaw: 0.08, tag: 'gait', fast: true, knee: 0.15 });
       const c = Math.cos(TAU * (u - duty * 0.5 + 0.25) - Math.PI / 2 + 0.35), fwd = -c; // arms swing against the leg on the same side
       const amp = lerp(0.45, 0.95 + 0.25 * fast, k);
@@ -687,7 +692,7 @@ export class LadAnim {
       if (ang) { let a = wrapAngle(C[key]); if (key === 'flipX' && fwd && a > 0.9 * Math.PI * 0.5 && T.flipX < 0.5) a -= TAU; if (key === 'spinY' && a > 0.6 && T.spinY < 0.1 && (this.prev === 'spin' || this.prev === 'airspin' || this.prev === 'twirl')) a -= TAU; C[key] = a; } // finish a roll or spin forwards, never unwind it
       C[key] += (T[key] - C[key]) * (ang ? flipR : kf);
     }
-    m.flipG.position.y = PIV + C.pivD; m.flipG.rotation.set(C.flipX, 0, C.flipZ); m.spinG.rotation.y = C.spinY;
+    m.flipG.position.y = PIV + C.pivD + this.thick; m.flipG.rotation.set(C.flipX, 0, C.flipZ); m.spinG.rotation.y = C.spinY;
     m.bodyG.position.set(C.bodyX, C.bodyY - PIV, C.bodyZ);
     m.torso.rotation.set(C.torsoX, C.torsoY, C.torsoZ); m.head.rotation.set(C.headX, C.headY, C.headZ);
     const br = p.state === 'idle' ? 1 + 0.02 * Math.sin(m.time * 2.6) : m._sleep ? 1 + 0.035 * Math.sin(m.time * 1.5) : 1; m.torso.scale.set(1 / Math.sqrt(br), br, 1 / Math.sqrt(br));
@@ -698,7 +703,7 @@ export class LadAnim {
     for (const j of [0, 1]) {
       // ---- leg
       const n = N[j], hip = m.legs[j], L = legs[j], f = this.feet[j]; _q.setFromEuler(_e.set(C['leg' + n + 'X'], C['leg' + n + 'Y'], C['leg' + n + 'Z'], 'XZY')); let bend = C['knee' + n], st = 1, wf = 0;
-      if (this.blend(f, dt, 1)) { wf = f.w; _v.copy(f.last).sub(this.hip[j]); _v.sub(m.bodyG.position); _v.y -= PIV; within(_v, L.length * LIMB_MAX * TAUT, _w.set(0, 1, 0), !f.slip); reach(L, _v, f.pole, RES); _q.slerp(RES.q, wf); bend = lerp(bend, RES.bend, wf); st = Math.min(LIMB_MAX, lerp(1, RES.stretch, wf)); }
+      if (this.blend(f, dt, 1)) { wf = f.w; _v.copy(f.last).sub(this.hip[j]); _v.sub(m.bodyG.position); _v.y -= PIV + this.thick; within(_v, L.length * LIMB_MAX * TAUT, _w.set(0, 1, 0), !f.slip); reach(L, _v, f.pole, RES); _q.slerp(RES.q, wf); bend = lerp(bend, RES.bend, wf); st = Math.min(LIMB_MAX, lerp(1, RES.stretch, wf)); }
       hip.quaternion.copy(_q); L.set(bend, st); _q2.setFromEuler(_e.set(L.tilt + C['foot' + n + 'X'], C['foot' + n + 'Y'], 0, 'XYZ'));
       if (wf) _q2.slerp(_qc.copy(_q).invert().multiply(_qa.setFromEuler(_e.set(f.lp, f.ly, 0, 'YXZ'))), wf); m.boots[j].quaternion.copy(_q2);
     }
@@ -709,7 +714,7 @@ export class LadAnim {
       const sc = h.on && h.space === 'world' ? p.scale || 1 : 1;
       if (this.blend(h, dt, sc)) {
         w = h.w; const W = h.space === 'world'; if (W && !world) { m.torso.updateWorldMatrix(true, false); world = true; }
-        if (W) _inv.copy(m.torso.matrixWorld).invert(); else { _inv.copy(m.torso.matrix).invert(); if (h.space === 'foot') _inv.multiply(_ma.makeTranslation(-m.bodyG.position.x, -m.bodyG.position.y - PIV, -m.bodyG.position.z)); }
+        if (W) _inv.copy(m.torso.matrixWorld).invert(); else { _inv.copy(m.torso.matrix).invert(); if (h.space === 'foot') _inv.multiply(_ma.makeTranslation(-m.bodyG.position.x, -m.bodyG.position.y - PIV - this.thick, -m.bodyG.position.z)); }
         _v.copy(h.last).applyMatrix4(_inv);
         const dir = _a.copy(h.dir), palm = _b.copy(h.palm); if (h.aim) { dir.transformDirection(_inv); palm.transformDirection(_inv); palm.addScaledVector(dir, -palm.dot(dir)).normalize(); _v.addScaledVector(dir, -HAND * h.big); }
         const pole = _pole.copy(h.pole).transformDirection(_inv), most = L.length * lerp(lim, 4, loose);

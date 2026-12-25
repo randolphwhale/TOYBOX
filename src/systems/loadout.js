@@ -282,7 +282,7 @@ export class Loadout {
     model.setHeld?.(a ? a.obj : null, a?.rec ?? null, a);
     model.setBackItem?.(b ? b.obj : null, b?.rec ?? null);
     this.fuelMax = b?.rec?.tool === 'jetpack' ? 1 : this.fuelMax;
-    if (a?.rec?.kind !== 'ranged' && a?.rec?.tool !== 'lasso' && a?.rec?.tool !== 'grapple' && a?.rec?.tool !== 'shield' && !this.carry.item && !this._spellAim()) this._setAim(false);
+    if (!this._gearAims(a?.rec) && !this.carry.item && !this._spellAim()) this._setAim(false);
     this.swing = null; this.holding = false; this.charge = 0; this.reloadT = 0; this.blocking = false;
   }
 
@@ -304,6 +304,14 @@ export class Loadout {
       }
     } catch (e) {}
     return fy;
+  }
+  // gear that has a use for aim by itself; with anything else in hand, or nothing, aim is only raised for the spells
+  _gearAims(rec) { return !!rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield'); }
+  // the crosshair is up for a spell and nothing else, so the attack button casts it, armed or not (PlayerController.castsWithAttack).
+  // aimHeld: the aim button is going down in this very poll, before step() has raised aim.
+  aimsSpell(aimHeld = false) {
+    const p = this.player, rec = this.activeRec;
+    return (this.aiming || (aimHeld && !p.mounted && p.state !== 'swim' && this._canUseGear())) && !this.carry.item && (!rec || rec.kind === 'melee') && this._spellAim();
   }
   // spells aim with the crosshair too: RMB / aim key raises aim when a spell is in the deck (a shield keeps aim = block)
   _spellAim() { const rec = this.activeRec; return rec?.tool !== 'shield' && (this.ctx.spells?.deck?.length || 0) > 0; }
@@ -353,7 +361,7 @@ export class Loadout {
     rec = this.activeRec;
     if (this.lasso && rec?.tool !== 'lasso') this._endLasso();
     // aim
-    const aimable = this.carry.item || (rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield')) || this._spellAim();
+    const aimable = this.carry.item || this._gearAims(rec) || this._spellAim();
     const wantAim = !!input.aim?.held && !!aimable && !p.mounted && p.state !== 'swim';
     this._setAim(wantAim);
     if (this.aiming) { this.faceLock = this._aimFacing(); if (ctx.aim) ctx.aim.yaw = this.faceLock; }
@@ -1222,7 +1230,7 @@ export const FamilyVerbs = {
     this._specialHeld = !!input.attack?.held && !!rec; // Imbue: cast while holding Attack with a weapon out
     // special = quick tap of aim (melee without a spell deck: the press)
     let special = false;
-    const aimable = (rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield')) || this._spellAim();
+    const aimable = this._gearAims(rec) || this._spellAim();
     if (input.aim?.pressed) { F.aimDownT = 0; if (!aimable) special = true; }
     if (input.aim?.held) F.aimDownT += dt;
     if (input.aim?.released && aimable && F.aimDownT < 0.22) special = true;

@@ -1,7 +1,7 @@
 // Stream B owns. Original procedural hero "Lad": round kid in a teal pom-pom beanie, red scarf, orange top,
 // navy shorts, yellow mittens and round brown boots. Fully procedural animation driven by PlayerController state.
 // API: new PlayerModel(kit, ctx); root (Object3D, placed at player feet); shadow (blob disc, added to the same parent);
-//      update(dt, player); squash(sy); setPowerups(ids); setOpacity(a); stroke(); throwAnim(); snap(player); dispose()
+//      update(dt, player); squash(sy); setPowerups(ids, worn); setOpacity(a); stroke(); throwAnim(); snap(player); dispose()
 // PLAN2 (S1): sockets {handR, handL, overhead, back, head} (Groups; this.sockets), setHeld(obj, rec, info) (item in handR,
 //   grip conventions in systems/weapons.js), setBackItem(obj, rec) (back items: origin on the hero's back, item extends to -Z),
 //   swingAnim({anim:'slashR'|'slashL'|'chop'|'thrust'|'spin'|'bash', dur, active, color, heavy}) (+ swing trail ribbon),
@@ -36,6 +36,7 @@ import { softShadowTexture } from '../gfx/particles.js';
 import { attachSilhouette } from '../gfx/silhouette.js';
 import { buildSuccessorLad, updateSuccessorFace, LAD_COLORS } from './player/ladkit.js';
 import { dressLad, garmentOf, isOwn, ownColours } from './player/ladwear.js'; // clothes from the shared wardrobe
+import { LadPowers } from './player/ladpowers.js'; // the remade Zoom Boots and Gilded Cape on him
 import { LadAnim, LAD_JOINTS } from './player/ladanim.js'; // the successor's poses, soft limbs and hand / foot contacts
 // TOYBOX successor: the Wind Waker + 3DS Lad (player/ladkit.js). false rebuilds the classic Build 42 model.
 export const SUCCESSOR_LAD = { on: true };
@@ -239,7 +240,7 @@ export class PlayerModel {
     set(M.scarf, L.scarf); set(M.hair, L.hair); set(M.badge, L.badge); set(M.stripe, L.hatStripe);
     set(M.cheek, L.skin === C.skin ? C.cheek : new THREE.Color(L.skin).lerp(_cheekTint, 0.45).getHex());
     this.setPowerups([...(this.powerups || [])]); // boots / mittens (respect powerup colours)
-    this._undress?.(); this._undress = null; this._clearLookObjs(); this._resetSuitBits();
+    this.powerWear?.off(); this._undress?.(); this._undress = null; this._clearLookObjs(); this._resetSuitBits();
     const headwear = isOwn('hat', wear.hat, this.who) ? null : garmentOf('hat', wear.hat); // a hat from the wardrobe
     this.hat.visible = hat === 'beanie';
     if (this.hair) { // a bare head shows loose hair; a hat presses it flat and, unless it is the bobble hat, covers the fringe (see ladHair.js)
@@ -275,7 +276,7 @@ export class PlayerModel {
       for (const o of track) this._lookObjs.push(o);
       for (const o of this._lookObjs) o.traverse?.((c) => { if (c.name && !this._suitObjs[c.name]) this._suitObjs[c.name] = c; });
     }
-    if (this.opacity < 0.99) { const a = this.opacity; this.opacity = 1; this.setOpacity(a); }
+    this.powerWear?.on(); this._fade();
     this.silhouette?.update(1); // now, not at its next look round: until then new clothes count as something hiding him, and he shows through them
   }
   // Old hats and suit caps were drawn for smaller eyes and came down over his. One that does is tipped back round the middle of his head until
@@ -508,13 +509,17 @@ export class PlayerModel {
   stroke() { this.strokeT = 0.45; }
   throwAnim(down = false, two = false) { this.throwDown = down; this.throwTwo = two && !!this.lad; this.throwT = this.throwTwo ? 0.38 : 0.25; }
   onState(s, prev) { if (s === 'jump' || s === 'jump2' || s === 'jump3') this.mouthOpen = 0.4; }
-  setPowerups(ids) {
-    this.powerups = new Set(ids || []);
+  // worn: { boots: { palette } | false, ... } how each looks on him (PlayerController.givePowerup)
+  setPowerups(ids, worn = this.wornAs) {
+    this.powerups = new Set(ids || []); this.wornAs = worn || {};
+    const remade = (id) => (this.limbs && this.powerups.has(id) && this.wornAs[id]) || false, want = { boots: remade('boots'), cape: remade('cape') };
+    if (want.boots || want.cape || this.powerWear) { (this.powerWear ||= new LadPowers(this)).set(want); this.silhouette?.update(1); this._fade(); }
+    const redBoots = this.powerups.has('boots') && !want.boots;
     this.wings.visible = this.powerups.has('wings');
-    this.cape.visible = this.powerups.has('cape');
-    const bootC = this.powerups.has('boots') ? C.bootsPU : (this.L?.boot ?? C.boot);
+    this.cape.visible = this.powerups.has('cape') && !want.cape;
+    const bootC = redBoots ? C.bootsPU : (this.L?.boot ?? C.boot);
     this.M.boot.color.setHex(bootC); this.M.boot.userData.baseColor.setHex(bootC);
-    this.M.boot.emissive?.setHex(this.powerups.has('boots') ? 0x330008 : 0); this.M.boot.userData.baseEmissive.setHex(this.powerups.has('boots') ? 0x330008 : 0);
+    this.M.boot.emissive?.setHex(redBoots ? 0x330008 : 0); this.M.boot.userData.baseEmissive.setHex(redBoots ? 0x330008 : 0);
     const mitC = this.powerups.has('blaster') ? C.blaster : (this.L?.mitten ?? C.mitten);
     this.M.mitten.color.setHex(mitC); this.M.mitten.userData.baseColor.setHex(mitC);
     this.M.mitten.emissive?.setHex(this.powerups.has('blaster') ? 0x552200 : 0); this.M.mitten.userData.baseEmissive.setHex(this.powerups.has('blaster') ? 0x552200 : 0);
@@ -527,6 +532,7 @@ export class PlayerModel {
     this.formMesh = obj || null;
     if (obj) { this.root.add(obj); this.squashG.visible = false; } else this.squashG.visible = true;
   }
+  _fade() { if (this.opacity < 0.99) { const a = this.opacity; this.opacity = 1; this.setOpacity(a); } } // what is new on him is as faded as the rest
   setOpacity(a) {
     a = clamp(a, 0, 1);
     if (Math.abs(a - this.opacity) < 0.01) return;
@@ -1057,6 +1063,7 @@ export class PlayerModel {
       const cx = this.cur.capeX + fl * 0.3 + Math.sin(t * (6 + fl * 8)) * 0.06 * (0.5 + fl);
       this.cape.rotation.x = clamp(cx, -0.3, 1.5);
     }
+    this.powerWear?.update(dt, p);
     // wings
     if (this.wings.visible) {
       const flapping = this.cur.wingFlap > 0.3 || !p.grounded;
@@ -1112,7 +1119,7 @@ export class PlayerModel {
       if (this._rng() < dt * 20) try { this.ctx.particles?.burst?.('sparkle', new THREE.Vector3(p.pos.x + (this._rng() - 0.5) * 0.8, p.pos.y + this._rng() * 1.6 * (p.scale || 1), p.pos.z + (this._rng() - 0.5) * 0.8), { count: 1, color: new THREE.Color().setHSL(this._rng(), 1, 0.6).getHex(), size: 0.2 }); } catch (e) {}
     } else if (this._rainbow) { for (const m of this.mats) m.emissive?.copy(m.userData.baseEmissive); this._rainbow = false; }
     // boots: little sparks when running with zoom boots
-    if (this.powerups.has('boots') && p.grounded && Math.hypot(p.vel.x, p.vel.z) > 9 && this._rng() < dt * 15) {
+    if (this.powerups.has('boots') && !this.wornAs.boots && p.grounded && Math.hypot(p.vel.x, p.vel.z) > 9 && this._rng() < dt * 15) {
       try { this.ctx.particles?.burst?.('fire', p.pos, { count: 1, size: 0.18, speed: 0.6 }); } catch (e) {}
     }
     // death by lava: darken
@@ -1153,7 +1160,7 @@ export class PlayerModel {
     for (const h of MODEL_HOOKS) { try { h.dispose?.(this, this.ctx); } catch (e) {} }
     this._clearLookObjs(); this._resetSuitBits(); this._lash?.mesh.parent?.remove(this._lash.mesh); this._lash?.mesh.material.dispose();
     this.silhouette?.dispose(); this.silhouette = null;
-    this.lad?.dispose();
+    this.lad?.dispose(); this.powerWear?.dispose();
     this.root.parent?.remove(this.root);
     this.shadow.parent?.remove(this.shadow);
     this.trail?.parent?.remove(this.trail);
