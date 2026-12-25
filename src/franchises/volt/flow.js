@@ -7,7 +7,7 @@ import { small } from '../../ui/handheld/small.js';
 import { rewindTable } from '../../play/rewindOrder.js';
 const FLOW = new WeakMap();
 const KEY = {};
-function st(ctx) { const k = ctx || KEY; let s = FLOW.get(k); if (!s) { s = { v: 0, idle: 0, lastT: -1, el: null, pips: -1, chain: 0 }; FLOW.set(k, s); const m = s; ctx?.rewind?.add({ name: 'flow', roots: [m], after: () => { m.pips = -1; } }); } return s; }
+function st(ctx) { const k = ctx || KEY; let s = FLOW.get(k); if (!s) { s = { v: 0, idle: 0, lastT: -1, el: null, pips: -1, chain: 0 }; FLOW.set(k, s); const m = s; ctx?.rewind?.add({ name: 'flow', roots: [m], after: () => { m.pips = -1; if (m.el) draw(ctx, m); } }); } return s; }
 
 export function addFlow(ctx, n, why) {
   const s = st(ctx); const before = Math.floor(s.v / 20);

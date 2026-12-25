@@ -19,6 +19,7 @@
 //   rewindKeep(data)  records and profile data an entity or system points at: never entered, never put back
 // An object with captureRewind() handles itself: the method returns a function that puts it back.
 // An object with rewindSkip === true is never entered (the reference to it is still restored).
+// A display is never entered either, and one that was made since the image stays with its owner (ui/handheld/shown.js).
 // object3D.userData.keepOnRewind = true: a mesh pool added to the play root after the image was taken stays there.
 //
 // Setting: level.settings.onDeath
@@ -31,6 +32,7 @@ import * as THREE from 'three';
 import { Collider } from '../collision/Collider.js';
 import { CollisionWorld } from '../collision/CollisionWorld.js';
 import { orderedClear, isKept, REWIND_TABLES } from './rewindOrder.js';
+import { isDisplay, afterRewind } from '../ui/handheld/shown.js';
 import { deathRule } from './deathRule.js';
 export { DEATH_RULES, deathRule, matchLike } from './deathRule.js';
 
@@ -45,7 +47,7 @@ const NO_FOLLOW = new Set(['def', '_motionRecord']);
 
 // (a proxy or a derived copy of ctx / its registry / its world queries is a service too)
 const service = (o) => !!o.worldRef || typeof o.getDef === 'function' || typeof o.entitiesInRadius === 'function';
-const opaque = (o) => service(o) || o.rewindSkip === true || typeof o.nodeType === 'number' || o.isBufferGeometry || o.isTexture || o.isBufferAttribute || o.isInterleavedBuffer
+const opaque = (o) => service(o) || o.rewindSkip === true || isDisplay(o) || typeof o.nodeType === 'number' || o.isBufferGeometry || o.isTexture || o.isBufferAttribute || o.isInterleavedBuffer
   || o.isRenderTarget || o.isWebGLRenderer || o.isCamera || o.isScene || o.isSkeleton
   || o instanceof Promise || o instanceof RegExp || o instanceof ArrayBuffer
   || (typeof o.dispatchEvent === 'function' && !o.isObject3D && !o.isMaterial) || typeof o.connect === 'function' && !!o.context;
@@ -125,9 +127,9 @@ class Image {
       const now = Object.keys(o);
       if (now.length !== keys.length || now.some((k, i) => k !== keys[i])) {
         const had = new Set(keys); // newest first: V8 keeps fast objects when the last-added field goes
-        for (let i = now.length - 1; i >= 0; i--) if (!had.has(now[i]) && !o[now[i]]?.nodeType) { try { delete o[now[i]]; } catch (e) { /* sealed */ } }
+        for (let i = now.length - 1; i >= 0; i--) if (!had.has(now[i]) && afterRewind(o[now[i]], undefined) === undefined) { try { delete o[now[i]]; } catch (e) { /* sealed */ } }
       }
-      for (let i = 0; i < keys.length; i++) if (!Object.is(o[keys[i]], vals[i]) && !(vals[i] == null && o[keys[i]]?.nodeType)) Reflect.set(o, keys[i], vals[i]); // (a page element made since is kept)
+      for (let i = 0; i < keys.length; i++) { const v = o[keys[i]]; if (Object.is(v, vals[i])) continue; const to = afterRewind(v, vals[i]); if (!Object.is(v, to)) Reflect.set(o, keys[i], to); }
     };
     for (let i = 0; i < this.objs.length; i += 3) put(this.objs[i], this.objs[i + 1], this.objs[i + 2]);
     for (let i = 0; i < this.arrs.length; i += 2) { const a = this.arrs[i], b = this.arrs[i + 1]; a.length = b.length; for (let k = 0; k < b.length; k++) if (!Object.is(a[k], b[k])) a[k] = b[k]; }

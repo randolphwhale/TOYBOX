@@ -236,6 +236,9 @@ export class App {
     this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
     r.render(this._pxScene, this._pxCam);
   }
+  // 'edit' | 'play' | 'front'. Every way out of play comes through here, so nothing that belongs to the play screen is left over the editor or the menus (ui.css, .play-only)
+  get mode() { return this._mode; }
+  set mode(m) { this._mode = m; if (typeof document !== 'undefined' && document.body) document.body.dataset.play = m === 'play' ? 'on' : 'off'; }
   // a game front-end screen (title, files, map, level clear, credits) owns the keys and the mouse
   _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
   enterPlay(opts) {
