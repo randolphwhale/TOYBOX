@@ -35,6 +35,14 @@ for (const [name, field, settings, stays] of [
   ['a planet of today in an old level holds him', part('p', 'terrain_block', [0, 12, 0], { planet: true }, [1, 6, 1]), { pieces: { v: 10, from: 'legacy' } }, true]]) {
   const w = await sit([field, part('n', WHO, under)], settings), e = get(w, 'n'); if (e) e.alwaysActive = true; run(w, 3); ok(stays === (!!e?.alive && e.pos.y > 8), name, e?.pos.y.toFixed(1)); w.dispose?.();
 }
+// ---- newly placed, a Planetoid holds everyone (the editor writes the usual values in). One that says nothing is from before that, and does not
+{
+  const spec = registry.getDef('gravity_planetoid').props.enemies, old = part('p', 'gravity_planetoid', [0, 12, 0]);
+  ok(spec.default === true && spec.defaultFor(old) === false && registry.getDef('gravity_planet').props.enemies.default === false, 'the switch starts On for a new Planetoid, and shows Off on an older one');
+  for (const [name, p, stays] of [['on a newly placed Planetoid he stays', part('p', 'gravity_planetoid', [0, 12, 0], { enemies: spec.default }), true], ['off one from before he falls, as he did', old, false]]) {
+    const w = await sit([p, part('n', WHO, under)]), e = get(w, 'n'); if (e) e.alwaysActive = true; run(w, 3); ok(stays === (!!e?.alive && e.pos.y > 8), name, e?.pos.y.toFixed(1)); w.dispose?.();
+  }
+}
 // ---- one on the ordinary ground a planet stands on stays on that ground
 {
   const w = await sit([part('l', 'terrain_block', [0, -1, 0], {}, [4, 1, 4]), part('p', 'land_acorn', [0, 0, 0], { planet: true }), part('n', WHO, [6, .05, 0], { wander: 0 })]), e = get(w, 'n'); e.alwaysActive = true; run(w, 4);
