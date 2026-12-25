@@ -26,13 +26,18 @@ export const bareNeck = (P, skin) => put(P, K.loft([[0.33, 0.1, 0.1], [0.46, 0.0
 // The body, and what is always on it under all clothes: plain black shorts for both, and a plain black sports top without straps for Lass. Garments go over it. Not
 // in any menu.
 const UNDER = '#2b2b36';
-// Briefs over a loft of the hips (rows bottom to top, as for K.loft): a thin layer cut high over each hip and coming down to the middle in
-// front and behind, under her as well, so her thighs come out of two curved openings. Returns the shape for the layer only.
-export function briefs(rows, { seg = 36, rings = 9, side = 0.66, off = 1.03, cap = 0.3, top = 1 } = {}) {
+// Briefs over a loft of the hips (rows bottom to top, as for K.loft): one thin layer, its waistband dipping a little in front and behind, and leg
+// openings cut high over the hips that sweep down in a smooth curve to a narrow middle in front and behind, and close under her. Returns the
+// shape for the layer only. side: how high the openings come at the sides, as a share of the way from the bottom of the hips (-cap) up to the
+// waistband; top: the waistband (1: the top of the hips); dip: how far it dips in front, as a share of the band at the sides; off: out from the skin
+export function briefs(rows, { seg = 48, rings = 9, side = 0.8, off = 1.03, cap = 0.3, top = 1, dip = 0.4 } = {}) {
   const n = rows.length - 1, at = (t) => { const x = Math.max(0, Math.min(1, t)) * n, i = Math.min(n - 1, Math.floor(x)), u = x - i, r = (q) => rows[Math.max(0, Math.min(n, q))]; return [0, 1, 2].map((k) => K.cr(r(i - 1)[k], r(i)[k], r(i + 1)[k], r(i + 2)[k], u)); };
+  const Y = (t) => t < 0 ? at(0)[0] + 0.014 * t / cap : at(t)[0], T = (y) => { let a = -cap, b = 1; for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (Y(m) < y) a = m; else b = m; } return (a + b) / 2; }; // height on the hips, and back
+  const yTop = Y(top), yLow = Y(-cap), ySide = yLow + (yTop - yLow) * side;
   return K.skinGrid(seg, rings, (u, v) => {
-    const a = u * Math.PI * 2, c = Math.abs(Math.cos(a)), end = side + (-cap - side) * c ** 1.25, t = top - (top - end) * v; // from the waistband down to the edge of the opening
-    const [y, rx, rz] = at(t), k = (t < 0 ? 1 + t / cap : 1) * off * (1 + 0.07 * Math.min(1, 1 - t)); return K.V3(-Math.sin(a) * rx * k, y + (t < 0 ? 0.014 * t / cap : 0), -Math.cos(a) * rz * k);
+    const a = u * Math.PI * 2, c = Math.cos(a) ** 2, s = (1 - c) ** 0.6, hi = yTop - dip * (yTop - ySide) * c, lo = yLow + (ySide - yLow) * s; // s: 0 in the middle in front and behind, 1 at the sides, rounded there
+    const t = T(hi + (lo - hi) * v), [y, rx, rz] = at(t), k = (t < 0 ? 1 + t / cap : 1) * off * (1 + 0.07 * Math.min(1, 1 - t));
+    return K.V3(-Math.sin(a) * rx * k, y + (t < 0 ? 0.014 * t / cap : 0), -Math.cos(a) * rz * k);
   }, { capA: false, capB: false });
 }
 export const BASE = {

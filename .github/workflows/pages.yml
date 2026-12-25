@@ -1,0 +1,44 @@
+# Publishes playable builds to GitHub Pages:
+#   /            legacy Build 42 (the frozen `legacy` branch, regression baseline)
+#   /successor/  the reimagined TOYBOX (`successor` branch), once it differs from legacy
+name: Pages
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: legacy, path: legacy }
+      - uses: actions/checkout@v4
+        with: { ref: successor, path: successor }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build legacy
+        working-directory: legacy
+        run: npm ci && npm run build -- --outDir ../site
+      - name: Build successor
+        working-directory: successor
+        run: |
+          if [ "$(git -C ../legacy rev-parse HEAD)" != "$(git rev-parse HEAD)" ]; then
+            npm ci && npm run build -- --outDir ../site/successor
+          fi
+      - run: touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

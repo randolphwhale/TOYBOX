@@ -82,6 +82,11 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
     if (hit) out.push(`${state} ${hit}`);
   }
   ok('no boot comes through her skirt when she runs, jumps and falls', !out.length, out.join()); }
+{ // her briefs are cut high over the hips: the leg openings come up at the sides in a smooth curve, and down to a narrow middle in front and behind
+  const { briefs } = await import('../../../src/successor/models/wardrobe/parts.js'), P = briefs([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]]).attributes.position, low = new Map();
+  for (let i = 0; i < P.count; i++) { const a = Math.round(Math.abs(Math.atan2(P.getX(i), P.getZ(i))) * 180 / Math.PI / 15) * 15; low.set(a, Math.min(low.get(a) ?? 9, P.getY(i))); }
+  const at = (a) => low.get(a), smooth = [15, 30, 45, 60, 75, 90].every((a) => at(a) > at(a - 15));
+  ok('her briefs are cut high over the hips and come down in front and behind', at(90) - at(0) > 0.1 && at(45) - at(0) > 0.03 && smooth, [0, 45, 90].map((a) => at(a).toFixed(3)).join()); }
 { const hung = (top) => { lass.setOutfit({ wear: { top: [top], bottom: ['skirt'] } }); return lass.cloth.drapes.filter((d) => d.mesh !== lass.skirt).map((d) => +(d.air > 0)).join(''); }, got = ['robe', 'smock', 'longcoat', 'tee'].map(hung).join(); lass.setOutfit(null);
   ok('a skirt under a robe is out of sight, a smock or a long coat keeps clear of the skirt under it, and her own skirt is as before', !lass.cloth.drapes[0].air && got === '0,10,10,0', got); }
 { await registry.ensureAll?.(); const { SUITS } = await import('../../../src/play/player/suits.js'), ids = ['anchor', 'realm_knight', 'star_comet', 'star_moonwalk', 'pearl_diver', 'volt_circuit'], hair = () => Object.keys(lass.hair).filter((k) => lass.hair[k][0].visible).join();

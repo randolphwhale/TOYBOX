@@ -11,11 +11,11 @@
 // whole effect is gated by one strength uniform that eases in (0.08 s) when the rig decides the view needs it and out
 // (0.35 s, after a 0.2 s hold) when it no longer does. Shadow maps are untouched (depth materials are separate), so dithered
 // occluders keep their shadows. Depth write is kept: no sorting, no transparency, no extra draw calls.
-// F5 rules (the user: "only when something is sufficiently close to the camera"; "it always dithers the hero's head"):
-//  - reach: the cone only works within `reach` metres of the lens (setSight reach; 0 = the whole way to the hero). The rig
-//    uses a near reach (things right in front of the lens, big on screen) and widens it to the whole sight line only when
-//    an occluder hides most of the hero (rig._fades: 5 body rays, hysteresis). A corner clipping the hero far from the lens
-//    never dithers: the silhouette shows the hidden part instead.
+// When (w, 24 December 2026): the peephole opens ONLY when Lad is mostly covered AND a piece very close to the lens fills most of the
+// screen (measured in cover.js, decided in CameraRig._fades). Everything else that hides him leaves the piece whole; silhouette.js shows
+// his dark shape through it. Further rules:
+//  - reach: the cone only works within `reach` metres of the lens (setSight reach; 0 = the whole way to the hero): it cuts what is that
+//    close, never a wall farther on.
 //  - hero capsule: fragments inside a capsule around the hero (feet .. head, radius heroR: body, held items, the mount, a
 //    pal pressed against the hero) are never cone-dithered, whatever material they use. No more stippled head with the far
 //    ear showing through the holes. F6: the capsule is sized from the hero's real shape (heroExtent: the top of a top hat,
@@ -31,10 +31,10 @@
 //    wide the peephole cone is. (The user: "the peephole transparency thing appears on terrain that isn't even between
 //    Pip and the camera".) coverAt(pt, n) / covers(c, pt, n) mirror it when given the surface normal.
 //  - safe boxes (setSafeBoxes): up to 8 world AABBs (maker "camera can't see through" parts: secret walls, curtains, camera
-//    blockers with blocksView) inside which nothing is ever dithered or dissolved. silhouette.js reads the same boxes so the
-//    hero ghost never shows through them either.
-// Near-lens dissolve (setSight near: true): the rig switches it on while the lens grazes a narrow post / pole / trunk and
-// nothing else is within 0.9 m, so the post dissolves instead of slicing on the near plane (settings.nearDissolve = false
+//    blockers with blocksView) inside which nothing is ever dithered or dissolved. silhouette.js reads the same boxes so his
+//    dark shape never shows through them either.
+// Near-lens dissolve (setSight near: true): with the peephole open, the rig switches it on while the lens grazes a narrow post / pole /
+// trunk and nothing else is within 0.9 m, so the post dissolves instead of slicing on the near plane (settings.nearDissolve = false
 // turns it off).
 //
 // const fade = createOccluderFade();
@@ -200,11 +200,11 @@ export function installOccluder(m) {
 
 const _ab = new THREE.Vector3(), _ap = new THREE.Vector3(), _hc = new THREE.Vector3(), _hs = new THREE.Vector3();
 // world top / horizontal reach of the visible, solid meshes under roots (bounding spheres: cheap, a little generous).
-// Skips hidden subtrees, silhouette ghosts, effects (transparent without depth write), sprites, points, lines.
+// Skips hidden subtrees, the silhouette quad, effects (transparent without depth write), sprites, points, lines.
 export function heroExtent(roots, x, z, out = { top: -Infinity, r: 0 }) {
   out.top = -Infinity; out.r = 0;
   const visit = (o) => {
-    if (!o || o.visible === false || o.userData?.tbGhost) return;
+    if (!o || o.visible === false || o.userData?.tbShape) return;
     if (o.isMesh && o.geometry?.attributes?.position && !o.isInstancedMesh) {
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       if (m && m.visible !== false && !(m.transparent && !m.depthWrite) && !m.isSpriteMaterial) {

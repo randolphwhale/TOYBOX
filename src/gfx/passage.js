@@ -1,17 +1,17 @@
 import {Box3,Matrix4,Vector3,Vector4} from 'three';
 import {patchOccShader,markOccPatched,OCC} from './occluderFade.js';
 
-export const obstructionChoices=[['auto','See-through hole + silhouette'],['outline','Silhouette only'],['opaque','Solid: Lad is out of sight']];
+export const obstructionChoices=[['auto','Dark shape, and a hole close up'],['outline','Dark shape only'],['opaque','Solid: Lad is out of sight']];
 export const modeOf=level=>level.ext?.player?.obstruction||level.ext?.gameObstruction||'auto';
 
-// Opaque blockers draw between Lad's ghost (10) and the real hero (20).
+// Opaque blockers draw between Lad's dark shape (10) and the real hero (20).
 // The depth test therefore cuts the silhouette to the exact visible mesh.
 export function setupPassage(w,e){
   const look=e.part?.props?.$look, mode=look?.obstruction||modeOf(w.level);
   const reveal=look?.passage, root=e.object3D;
   if(!root)return;
   if(reveal||mode==='opaque')root.traverse(o=>{
-    if(o.isMesh&&!o.userData.tbGhost&&o.renderOrder<10)o.renderOrder=15;
+    if(o.isMesh&&!o.userData.tbShape&&o.renderOrder<10)o.renderOrder=15;
   });
   if(!reveal&&!look?.obstruction)return;
   const copies=new Map(), center=new Vector4(),radius=Math.min(12,Math.max(.5,+look.radius||2.3));
@@ -59,7 +59,7 @@ export function setupPassage(w,e){
     });
     copies.set(m,copy);return copy;
   };
-  root.traverse(o=>{if(o.isMesh&&!o.userData.tbGhost)o.material=Array.isArray(o.material)?o.material.map(paint):paint(o.material)});
+  root.traverse(o=>{if(o.isMesh&&!o.userData.tbShape)o.material=Array.isArray(o.material)?o.material.map(paint):paint(o.material)});
   e._releasePassage=()=>{for(const m of copies.values())m.dispose();copies.clear();w._passages.delete(e)};
 }
 const axis=new Vector3(),mid=new Vector3(),point=new Vector3(),matrix=new Matrix4();
