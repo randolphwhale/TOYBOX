@@ -11,6 +11,7 @@ import {number,pickupFields,propFields,ridingFields} from '../systems/tuning.js'
 //   defineWeapon(spec)     -> pickup part `gear_<id>` (category 'gear')            + weapon record  (getWeapon(id))
 //   defineProjectile(spec) -> hidden part `<id>` (spawned by ctx.combat.fire(id))   + projectile record
 //   defineSpell(spec)      -> pickup part `spell_<id>` (category 'spells')          + spell record   (getSpell(id))
+//   defineSpellScroll(id)  -> pickup part `spell_scroll_<id>`: the successor's parchment scroll, for a spell that defineSpell() has made
 //   defineProp(spec)       -> part `<id>` (category spec.category | 'sports' for balls/champ | 'items'), PhysProp entity
 //   defineMount(spec)      -> part `<id>` (category 'mounts'), rideable Mount entity
 //   defineCraft(spec)      -> part `<id>` (category 'vehicles', tags flying), rideable Craft entity
@@ -26,7 +27,8 @@ import { Mount, mountMesh } from './mounts.js';
 import { Craft, craftMesh } from './flight.js';
 import { ProjectileEntity, projectileMesh } from './projectileKit.js';
 import { GearPickup, gearPickupMesh, normalizeWeapon } from './weapons.js';
-import { SpellPickup, spellPickupMesh } from './spells.js';
+import { SpellPickup, SpellScroll, spellPickupMesh, spellMeta } from './spells.js';
+import { scrollMesh, scrollPalette, scrollPicture } from '../gfx/scrollModels.js';
 
 const R = { weapon: new Map(), projectile: new Map(), spell: new Map(), prop: new Map(), mount: new Map(), craft: new Map(), costume: new Map() };
 const ID_RE = /^[a-z0-9_]+$/;
@@ -92,6 +94,23 @@ export function defineSpell(spec) {
     buildMesh: (part, kit) => spellPickupMesh(rec, kit, part),
     colliders: () => [sensorCyl(0.55, 1.3)],
     create: (part, ctx) => new SpellPickup(part, ctx, rec),
+  };
+}
+// The remade pickup (systems/pieceEra.js). The spell itself is the same one; only what lies in the level is new
+export function defineSpellScroll(id, more = {}) {
+  const rec = R.spell.get(id); if (!rec) { console.error(`[defineSpellScroll] no spell "${id}"`); return null; }
+  const { school } = spellMeta(rec), stock = stockFields();
+  return {
+    id: 'spell_scroll_' + id, category: 'spells', label: rec.label, description: `Spell scroll: adds ${rec.label} to your spells`,
+    size: [1, 1.3, 1], scaleMode: 'uniform', scaleLimits: [.25, 12], props: { ...stock,
+      spellCount: number('Levels granted', 1, 1, 3, 1, 'Give up to three levels of this spell in one pickup.'),
+      manaGift: number('Bonus mana', 0, 0, 300, 5, 'Restore mana when the spell is learned.'),
+      revealCard: { type: 'select', label: 'What it shows', default: 'full', options: [{ value: 'full', label: 'The spell' }, { value: 'school', label: 'Only its school' }, { value: 'mystery', label: 'A question mark' }], tip: 'A scroll can keep its spell a secret until it is picked up.' },
+    }, ...meta({ ...rec, palette: scrollPalette(school), hideWash: true }), ...more, spellId: id,
+    buildMesh: (part) => scrollMesh(rec, school, part),
+    thumbnail: (_, part) => scrollPicture(rec, school, part),
+    colliders: () => [sensorCyl(0.55, 1.3)],
+    create: (part, ctx) => new SpellScroll(part, ctx, rec),
   };
 }
 // ------------------------------------------------------------------ props

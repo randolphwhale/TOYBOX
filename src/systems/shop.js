@@ -16,6 +16,7 @@ import { Entity } from '../play/Entity.js';
 import { box } from '../collision/shapes.js';
 import { fkit } from '../franchises/_shared/fkit.js';
 import { getWeapon, getSpell } from './api.js';
+import { SPELL_PART } from './spells.js';
 import { npcHub } from './npc.js';
 import { garmentOf } from '../play/player/ladwear.js';
 import { FRANCHISE_IDS } from '../core/constants.js';
@@ -76,7 +77,7 @@ export function describeGive(ctx, give) {
     return { kind: 'gear', label: w?.label || def?.label || give, blurb: w ? `${w.kind === 'ranged' ? 'Ranged' : w.kind === 'tool' ? 'Tool' : 'Melee'}${w.slot === 'back' ? ' (back)' : ''}` : 'Gear', color: frColor(w?.franchise || def?.franchise), glyph: w?.kind === 'ranged' ? '➹' : w?.kind === 'tool' ? '⚙' : '⚔', price: w?.kind === 'tool' ? 20 : 25, franchise: w?.franchise || def?.franchise };
   }
   if (/^spell_/.test(give)) {
-    const s = getSpell(give.slice(6)); if (!s && !def) return null;
+    const s = getSpell(give.replace(SPELL_PART, '')); if (!s && !def) return null;
     return { kind: 'spell', label: s?.label || def?.label || give, blurb: `Spell card · ${s?.mana ?? '?'} mana`, color: s?.color ?? 0x9b6bff, glyph: s?.glyph || '✶', price: 20, franchise: s?.franchise || def?.franchise };
   }
   if (!def) return null;
@@ -94,7 +95,7 @@ export function grant(ctx, stall, it) {
     case 'mana': { const S = ctx.spells; if (!S || !(S.maxMana > 0)) return 'You have no spells yet!'; if (S.mana >= S.maxMana - 0.5) return 'Your mana is already full!'; if (typeof S.addMana === 'function') S.addMana(S.maxMana); else S.mana = S.maxMana; return ''; }
     case 'clothes': { const W = ctx.wardrobe, key = it.give.slice(8); if (!W) return 'Out of stock'; if (W.owns(key)) return 'You already have this!'; W.give(key, { wear: true }); return ''; }
     case 'gear': return ctx.equipment?.give?.(it.give.slice(5)) ? '' : "Can't carry that right now";
-    case 'spell': return ctx.spells?.add?.(it.give.slice(6)) ? '' : 'Your spell deck is full!';
+    case 'spell': return ctx.spells?.add?.(it.give.replace(SPELL_PART, '')) ? '' : 'Your spell deck is full!';
     case 'rpg': return ctx.kits?.rpg?.addItem?.(it.give.slice(4), 1) ? '' : 'Your bag is full of those!';
     default: {
       const p = stall.world(0, 0, 2.4);

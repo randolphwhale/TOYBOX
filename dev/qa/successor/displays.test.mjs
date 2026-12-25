@@ -25,7 +25,7 @@ const go = (D, s, words) => { for (let t = 0; t < s; t += 0.05) D.tick(0.05, wor
 const NEEDS = {
   hearts: level(['enemy_walker']), coins: level([], {}, { rules: [{ when: { on: 'start' }, if: [{ stat: 'coins', op: '>=', value: 5 }], do: [] }] }), keys: level(['key']), clock: level([], { timeLimit: 60 }),
   goals: level([], { objectives: [{ type: 'collect', count: 3 }] }), countdowns: level([], {}, { rules: [{ when: { on: 'start' }, do: [{ do: 'timerShow', name: 'a' }] }] }), sparks: level(['vendor_stall']), lives: level(),
-  wardrobe: level(['clothes_item']), weapon: level(['gear_bow']), spells: level(['spell_fireball']), score: level([], { objectives: [{ type: 'score', count: 3 }] }), time: level([], { time: { v: 1, mode: 'run', count: 'down', total: 3, start: 8 } }),
+  wardrobe: level(['clothes_item']), weapon: level(['gear_bow']), spells: level(['spell_scroll_fireball']), score: level([], { objectives: [{ type: 'score', count: 3 }] }), time: level([], { time: { v: 1, mode: 'run', count: 'down', total: 3, start: 8 } }),
   rpg: level([], row('rpg', { on: true })), kart: level(['kart_race_controller']), quest: level(['mv_gate']), mode: level([], {}, { mode: { win: 'score', target: 5 } }), puzzle: level(['pz_room']), challenge: level(['ch_start_gate']),
   crafting: level(['satchel_bench']), style: level(['style_gate']), circuit: level(['circuit_start_gate']), match: level(['match_controller']), volley: level(['volley_controller']), athletics: level(['ath_long_jump']),
   party: level(['party_host']), dogfight: level(['dogfight_raider']), fusion: level(['fusion_tome']), garage: level(['garage_nitro_tank']),
@@ -54,7 +54,7 @@ for (const [id, l] of Object.entries(NEEDS)) test(`${id}: needed, so Hidden give
   const [N] = open(set({ show: 'never' }), {}, g); assert.equal(N.state(id), 'off');
 });
 test('waiting for a rule gives way when Lad can already use it', () => {
-  const deck = [{ id: 'fireball', level: 1 }], l = level(['spell_fireball'], row('spells', { first: 'rule' })), [D, c] = open(l, { spells: { deck: [] } });
+  const deck = [{ id: 'fireball', level: 1 }], l = level(['spell_scroll_fireball'], row('spells', { first: 'rule' })), [D, c] = open(l, { spells: { deck: [] } });
   assert.equal(D.state('spells'), 'off'); c.spells.deck = deck; go(D, 0.2); assert.equal(D.state('spells'), 'on'); c.spells.deck = []; assert.equal(D.state('spells'), 'on');
 });
 test('what Lad brings along counts too', () => {
@@ -63,7 +63,7 @@ test('what Lad brings along counts too', () => {
   const [H, h] = open(level([], row('hearts', { show: 'hide' }))); go(H, 0.3); assert.equal(H.state('hearts'), 'off'); h.game.hearts = 2; go(H, 0.3); assert.equal(H.state('hearts'), 'on');
 });
 test('a real watch: mana shows while it changes, hearts stay at one left', () => {
-  const S = { deck: [{ id: 'fireball', level: 1 }], selected: 0, mana: 100 }, [D] = open(level(['spell_fireball'], row('spells', { show: 'matters' })), { spells: S });
+  const S = { deck: [{ id: 'fireball', level: 1 }], selected: 0, mana: 100 }, [D] = open(level(['spell_scroll_fireball'], row('spells', { show: 'matters' })), { spells: S });
   D.state('spells'); go(D, 4); assert.equal(D.state('spells'), 'rest'); S.mana = 70; go(D, 0.3); assert.equal(D.state('spells'), 'on'); go(D, 4); assert.equal(D.state('spells'), 'rest');
   const [H, c] = open(level(['enemy_walker'], row('hearts', { show: 'matters' }))); H.state('hearts'); go(H, 4); assert.equal(H.state('hearts'), 'rest'); c.game.hearts = 1; go(H, 9); assert.equal(H.state('hearts'), 'on');
 });
@@ -71,12 +71,12 @@ test('the clock comes back for the end, even where an older level hides it', () 
   for (const show of ['matters', 'never']) { const [D, c] = open(level([], { timeLimit: 60, ...row('clock', { show }) })); D.state('clock'); go(D, 4); assert.notEqual(D.state('clock'), 'on'); c.game.time = 55; go(D, 0.3); assert.equal(D.state('clock'), 'on'); }
 });
 test('locally: hidden in the game or level, on screen in the one area that needs it', () => {
-  const l = level(); l.ext.gameSettings = undefined; const id = newRoom(l, 'Cave'); switchRoom(l, id, true); l.parts.push(part('spell_fireball'));
+  const l = level(); l.ext.gameSettings = undefined; const id = newRoom(l, 'Cave'); switchRoom(l, id, true); l.parts.push(part('spell_scroll_fireball'));
   const g = { options: { systems: { spells: { show: 'hide' } } } }, [D] = (() => { const c = { ...plain(), level: settle(giveGame(l, g)) }; c.settings = c.level.settings; return [createDisplays(c)]; })(); assert.equal(D.state('spells'), 'on');
   const m = level(); const [E] = (() => { const c = { ...plain(), level: settle(giveGame(m, g)) }; return [createDisplays(c)]; })(); assert.equal(E.state('spells'), 'off');
 });
 test('spells that cost nothing need no display, and cost nothing', () => {
-  const l = level(['spell_fireball'], row('spells', { free: true, show: 'hide' })); assert.equal(need(l).has('spells'), false); assert.equal(open(l)[0].state('spells'), 'off');
+  const l = level(['spell_scroll_fireball'], row('spells', { free: true, show: 'hide' })); assert.equal(need(l).has('spells'), false); assert.equal(open(l)[0].state('spells'), 'off');
   for (const free of [true, false]) { const S = createSpells({ settings: row('spells', { free }), level: {}, events: { emit() {} } }), id = registry.allSpells().find((x) => x.mana > 10).id; S.add(id); assert.equal(S.costOf(0) === 0, free); }
 });
 test('screen pieces of the maker\u2019s own free the mode bar', () => { const l = structuredClone(NEEDS.mode); l.parts.push(part('md_hud_counter')); assert.equal(need(l).has('mode'), false); });

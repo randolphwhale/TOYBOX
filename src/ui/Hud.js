@@ -54,7 +54,7 @@ export function applyLevelStart(ctx, { music = true } = {}) {
   const S = ctx?.spells;
   if (S && Array.isArray(st.startSpells) && st.startSpells.length && !S._startGiven && typeof S.add === 'function') {
     S._startGiven = true;
-    if (!S.deck?.length) { for (const id of st.startSpells) if (typeof id === 'string') { try { S.add(id.replace(/^spell_/, '')); } catch (e) {} } S.selected = 0; }
+    if (!S.deck?.length) { for (const id of st.startSpells) if (typeof id === 'string') { try { S.add(id.replace(/^spell_(?:scroll_)?/, '')); } catch (e) {} } S.selected = 0; }
   }
   // costume (idempotent; re-applied on respawn in case the model was rebuilt)
   const cos = st.costume ? getCostume(st.costume) : null;
