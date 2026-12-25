@@ -7,18 +7,31 @@ import { rng as random } from '../terrainPaint.js';
 const hash = (...a) => { let t = 0x9e3779b9; for (const v of a) { t = Math.imul(t ^ (v | 0), 0x5bd1e995); t ^= t >>> 13; t = Math.imul(t, 0x2c1b3c6d); t ^= t >>> 15; } return t >>> 0; };
 const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
-// ---- a mesh under construction: position, normal (worked out from the faces), uv, brightness ----
+// ---- a mesh under construction: position, uv, brightness ----
+// Every shape is a row of rings. Its light is worked out from all of them, closed and complete; what is then drawn leaves out the rings and
+// ring points that lie on a straight line between their neighbours (to within `tol` metres), and the strips that face the earth.
 class Sheet {
-  constructor() { this.pos = []; this.uv = []; this.col = []; this.idx = []; }
+  constructor() { this.pos = []; this.uv = []; this.col = []; this.full = []; this.idx = []; }
   put(p, u, v, c) { this.pos.push(...p); this.uv.push(u, v); this.col.push(c, c, c); return this.pos.length / 3 - 1; }
-  // rows of equal length, joined into a skin; wrap closes each row into a ring, and both ends with it; flip turns it inside out
-  loft(rows, { wrap = false, flip = false } = {}) {
-    for (let i = 0; i < rows.length - 1; i++) { const a = rows[i], b = rows[i + 1], n = a.length; for (let k = 0; k < (wrap ? n : n - 1); k++) { const l = (k + 1) % n; if (flip) this.idx.push(a[k], b[k], a[l], a[l], b[k], b[l]); else this.idx.push(a[k], a[l], b[k], a[l], b[l], b[k]); } }
-    if (wrap) for (const [row, turn] of [[rows[0], !flip], [rows[rows.length - 1], flip]]) for (let k = 1; k < row.length - 1; k++) this.idx.push(row[0], ...(turn ? [row[k + 1], row[k]] : [row[k], row[k + 1]]));
+  off(q, a, b) { const P = this.pos, at = (i, k) => P[i * 3 + k]; let d = 0, l = 0; for (let k = 0; k < 3; k++) { const e = at(b, k) - at(a, k); l += e * e; d += e * (at(q, k) - at(a, k)); } const t = l ? Math.min(1, Math.max(0, d / l)) : 0; let r = 0; for (let k = 0; k < 3; k++) r += (at(q, k) - at(a, k) - t * (at(b, k) - at(a, k))) ** 2; return Math.sqrt(r); }
+  // the lines (each a list of points) that have to stay, going as far as each step allows
+  needed(lines, tol) { const keep = [0]; for (let a = 0; a < lines.length - 1;) { let b = a + 1; while (b + 1 < lines.length) { let ok = true; for (let m = a + 1; ok && m <= b; m++) ok = lines[m].every((q, k) => this.off(q, lines[a][k], lines[b + 1][k]) <= tol); if (!ok) break; b++; } keep.push(b); a = b; } return keep; }
+  // rings: lists of points of equal length. flip turns the skin inside out; hidden: the strips (from point k to the next) that nobody can see;
+  // caps: whether the first and the last ring can be seen, and so have to be closed; across: also thin out the points along each ring (for a ring that is an open curve but for its hidden strip)
+  loft(rings, { flip = false, hidden = [], tol = 0.012, across = false, caps = [false, false] } = {}) {
+    const n = rings[0].length, quad = (out, a, b, c, d) => (flip ? out.push(a, c, b, b, c, d) : out.push(a, b, c, b, d, c));
+    for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < n; k++) { const l = (k + 1) % n; quad(this.full, rings[i][k], rings[i][l], rings[i + 1][k], rings[i + 1][l]); }
+    const close = (out, ring, turn) => { for (let k = 1; k < ring.length - 1; k++) out.push(ring[0], ...(turn ? [ring[k + 1], ring[k]] : [ring[k], ring[k + 1]])); };
+    close(this.full, rings[0], !flip); close(this.full, rings[rings.length - 1], flip);
+    const R = this.needed(rings, tol).map((i) => rings[i]), C = across ? this.needed(rings[0].map((_, k) => R.map((r) => r[k])), tol) : rings[0].map((_, k) => k);
+    for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < C.length; k++) { if (hidden.includes(C[k])) continue; const l = C[(k + 1) % C.length]; quad(this.idx, R[i][C[k]], R[i][l], R[i + 1][C[k]], R[i + 1][l]); }
+    [0, R.length - 1].forEach((i, end) => { if (caps[end]) close(this.idx, C.map((k) => R[i][k]), end ? flip : !flip); });
   }
   geometry() {
     if (!this.idx.length) return null;
-    const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', f(this.pos, 3)); g.setAttribute('uv', f(this.uv, 2)); g.setAttribute('color', f(this.col, 3)); g.setIndex(this.idx); g.computeVertexNormals(); return g;
+    const f = (a, n) => new THREE.Float32BufferAttribute(a, n), whole = new THREE.BufferGeometry(); whole.setAttribute('position', f(this.pos, 3)); whole.setIndex(this.full); whole.computeVertexNormals();
+    const used = [...new Set(this.idx)], at = new Map(used.map((v, i) => [v, i])), pick = (a, n) => f(used.flatMap((v) => Array.from({ length: n }, (_, k) => a[v * n + k])), n), g = new THREE.BufferGeometry();
+    g.setAttribute('position', pick(this.pos, 3)); g.setAttribute('normal', pick(whole.attributes.normal.array, 3)); g.setAttribute('uv', pick(this.uv, 2)); g.setAttribute('color', pick(this.col, 3)); g.setIndex(this.idx.map((v) => at.get(v))); return g;
   }
 }
 
@@ -53,13 +66,13 @@ export function hangingMoss(edges, { overhang, bevel, tile, seed = 0 }) {
     if (!lobes.length) continue;
     const hang = (s) => { let h = 0; for (const l of lobes) { const d = Math.abs(s - l.c) / l.w; if (d < 1) h = Math.max(h, l.L * Math.pow(1 - d * d, 0.62)); } return h; };
     const at = [...new Set(lobes.flatMap((l) => [-1, -0.88, -0.5, 0, 0.5, 0.88, 1].map((k) => +(l.c + l.w * k).toFixed(4))))].sort((x, y) => x - y).filter((x, i, q) => !i || x - q[i - 1] > 0.035);
-    let rows = []; const flush = () => { if (rows.length > 1) S.loft(rows, { wrap: true, flip: (e.across === 0) === (e.sg > 0) }); rows = []; };
+    let rows = [], ends = []; const flush = () => { if (rows.length > 1) S.loft(rows, { flip: (e.across === 0) === (e.sg > 0), hidden: [6], across: true, caps: [ends[0], ends[ends.length - 1]] }); rows = []; ends = []; };
     for (let i = 0; i < at.length; i++) { const s = at[i], h = hang(s);
       // the profile, from the lip's face out over the tongue's belly, round its tip and back to the earth. On the lip it swells out of the moss
       // without an edge, and where a tongue ends all of it lies just under the lip's skin.
       const fat = smooth(h / 0.17), o = overhang, b = Math.min(bevel, e.t / 2 - 0.004), skin = (y) => (y >= b ? o : o - b + Math.sqrt(Math.max(0, b * b - (b - y) * (b - y)))) - 0.012 - 0.03 * (1 - fat), mix = (a, c) => a + (c - a) * fat;
       const prof = [[skin(e.t * 0.5), e.t * 0.5, 0.86], [mix(skin(e.t * 0.24), o + 0.022), e.t * 0.24, 0.86], [mix(skin(0.06), o + 0.03), mix(0.06, -0.12 * h), 0.86], [mix(skin(0.03) - 0.02, o * 0.78 + 0.06), mix(0.03, -0.55 * h), 0.88], [mix(0.05, o * 0.55 + 0.05), mix(0.015, -0.86 * h), 0.82], [mix(0.0, 0.06), mix(0.015, -h), 0.68], [-0.04, mix(0.05, -h * 0.9 + 0.01), 0.55]];
-      rows.push(prof.map(([out, y, c]) => { const p = e.point(s, out, e.lip + y), run = e.t + overhang - y; const uv = e.across === 0 ? [e.at + e.sg * run, s] : [s, e.at + e.sg * run]; return S.put(p, uv[0] / tile, uv[1] / tile, c); }));
+      ends.push(h > 0.001); rows.push(prof.map(([out, y, c]) => { const p = e.point(s, out, e.lip + y), run = e.t + overhang - y; const uv = e.across === 0 ? [e.at + e.sg * run, s] : [s, e.at + e.sg * run]; return S.put(p, uv[0] / tile, uv[1] / tile, c); }));
       if (i + 1 < at.length && hang((s + at[i + 1]) / 2) <= 0) flush(); }
     flush();
   }
@@ -76,7 +89,7 @@ export function roots(edges, { seed = 0, max = 60 } = {}) {
       const r = r0 + (r1 - r0) * Math.pow(t, 0.8), out = r * 0.18 - tuck * (1 - smooth(t / 0.22)) - sink * smooth((t - 0.7) / 0.3), ring = [];
       for (let k = 0; k < M; k++) { const g = k / M * Math.PI * 2, side = Math.cos(g) * r, up = Math.sin(g) * r * 0.92; ring.push(S.put(e.point(s + td * side, out + up, e.lip - (d - ts * side)), k / M, d / 1.6, (0.7 + 0.38 * smooth(0.5 + 0.6 * Math.sin(g))) * (0.72 + 0.28 * smooth(d / 0.45)))); }
       rows.push(ring); }
-    S.loft(rows, { wrap: true, flip: (e.across === 0) === (e.sg > 0) });
+    S.loft(rows, { flip: (e.across === 0) === (e.sg > 0), hidden: [4], tol: 0.006 });
   };
   for (const e of edges) { const a = e.from + 0.7, b = e.to - 0.7; if (b - a < 0.4) continue; const line = hash(e.across, e.sg, Math.round(e.at * 16), Math.round(e.top * 16), seed, 7);
     for (let i = Math.floor(a / CELL); i * CELL < b; i++) { const R = random(hash(line, i)); if (R() < 0.3 || n >= max) continue; const s0 = (i + 0.15 + 0.7 * R()) * CELL; if (s0 < a || s0 > b) continue;
