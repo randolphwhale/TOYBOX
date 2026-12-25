@@ -1,0 +1,39 @@
+// The view from behind a kart with the new driving: always ahead of it, never turned by hand (w, 25 December 2026). It follows the way
+// the kart travels, leans a little into a drift so the corner shows, falls back and widens with speed, and turns over with a loop or a
+// wall. The look-behind button cuts straight to the view back, and straight ahead again.
+// CameraRig calls kartLens() just before it places the camera. Inside a gravity field Gravity.camera still places it; it takes the
+// heading (rig.yaw) and the look behind (rig.kartBehind) from here.
+import * as THREE from 'three';
+import { MASK } from '../../core/constants.js';
+import { FEEL } from '../../kits/kart/drive/feel.js';
+
+const Y = new THREE.Vector3(0, 1, 0), DEG = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const U = new THREE.Vector3(), F = new THREE.Vector3(), R = new THREE.Vector3(), P = new THREE.Vector3(), D = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion();
+export function kartLens(rig, dt, p, snap, pos, look) {
+  const e = p.mounted, k = e?.kb; if (!k?.drive) { rig._lens = null; rig.kartBehind = false; return null; }
+  let L = rig._lens; const first = snap || !L || L.k !== k; if (first) L = rig._lens = { k, q: new THREE.Quaternion(), lift: 0, dist: FEEL.camDistance, fov: FEEL.camFov, free: 99, at: k.pos.clone() };
+  const jumped = L.at.distanceTo(k.pos) > 6; L.at.copy(k.pos);
+  // which way is up for the picture: the world's on ordinary hills, the road's where it stands on its side
+  const tilt = 1 - k.upV.y, w = clamp((tilt - 0.06) / 0.2, 0, 1), s = w * w * (3 - 2 * w); U.copy(Y).lerp(k.upV, s).normalize();
+  // the way it travels, and a part of the way its nose has turned into a drift
+  const speed = Math.abs(k.speed), top = Math.max(1, k.topBase()), moving = clamp((speed - 1) / 4, 0, 1) * (k.speed < 0 ? 0 : 1);
+  F.copy(k.fwd); const turn = k.airborne ? 0 : -k.slip * moving * (1 - (k.driftDir ? FEEL.camDrift : 0)); F.applyAxisAngle(k.up, turn);
+  const along = F.dot(U); F.addScaledVector(U, -along * (s > 0 ? 1 : 0.45)).normalize();
+  R.crossVectors(U, F).normalize(); D.crossVectors(F, R).normalize(); q.setFromRotationMatrix(m.makeBasis(R, D, F));
+  if (first || jumped && k.mode !== 'crane') L.q.copy(q); else if (dt > 0) L.q.slerp(q, 1 - Math.exp(-dt * FEEL.camLag * (k.airborne ? 0.6 : 1)));
+  F.set(0, 0, 1).applyQuaternion(L.q); D.set(0, 1, 0).applyQuaternion(L.q);
+  const pull = clamp(speed / top, 0, 1.4), boost = k.boostT > 0, ease = (from, to, t) => (first ? to : from + (to - from) * (1 - Math.exp(-dt / t)));
+  L.dist = ease(L.dist, FEEL.camDistance + 0.9 * Math.min(1, pull) + (boost ? 0.8 : 0), boost ? 0.12 : 0.3);
+  L.fov = ease(L.fov, FEEL.camFov + FEEL.camFovSpeed * Math.min(1, pull) + (boost ? 9 : 0), boost ? 0.09 : 0.3); L.lift = ease(L.lift, k.off, 0.05);
+  const back = !!rig.ctx.input?.lookBack?.held, way = back ? -1 : 1; rig.kartBehind = back;
+  P.copy(k.pos).addScaledVector(k.upV, L.lift + 1.05);
+  look.copy(P).addScaledVector(F, way * 4.2).addScaledVector(D, 0.15);
+  pos.copy(P).addScaledVector(F, -way * L.dist).addScaledVector(D, FEEL.camHeight - 1.05);
+  // a wall or a hill behind it: come in at once, go out again slowly
+  R.copy(pos).sub(P); const far = R.length(); R.multiplyScalar(1 / far); const world = rig.ctx.world; let free = far;
+  try { const h = world?.raycast?.(P, R, far + 0.35, MASK.SOLID, { ignore: e, filter: (c) => !c.owner?.isKart && !c.owner?.isRival && !c.flags?.camIgnore }); if (h) free = Math.max(0.9, h.dist - 0.35); } catch (err) { /* */ }
+  L.free = first || free < L.free ? free : Math.min(far, L.free + dt * 9); if (L.free < far) pos.copy(P).addScaledVector(R, L.free);
+  rig.yaw = Math.atan2(F.x, F.z); rig.pitch = 16 * DEG;
+  return { up: D, fov: L.fov };
+}
+export function turnLens(rig, by) { if (rig._lens) rig._lens.q.premultiply(q.setFromAxisAngle(Y, by)); }

@@ -10,6 +10,7 @@
 .hx-wardrobe { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; transition: opacity 0.25s; }
 .hx-wardrobe.empty { opacity: 0; pointer-events: none; }
 .hx-weapon.empty { opacity: 0; }
+.hx-speedo { position: absolute; right: 14px; bottom: var(--hz-speedo, 14px); } .hx-speedo.empty { display: none; }
 
 /* the sight: weapon.js places these at the exact crosshair point; the drawing is centred on it */
 .hx-reticle, .hx-hitmark, .hx-aimblock { position: absolute; left: 50%; top: 50%; width: 0; height: 0; display: grid; place-content: center; place-items: center; opacity: 0; pointer-events: none; }
@@ -41,7 +42,7 @@
 .hn-bubble { position: absolute; left: 0; top: 0; }
 .hn-dlg { position: absolute; pointer-events: auto; cursor: pointer; }
 /* a conversation has the bottom of the screen to itself */
-.hud:has(> .hn-dlg:not(.tb-hidden)) :is(.hud-tabhint, .hx-spells, .hx-weapon, .hx-wardrobe, .hx-hints, .hx-meters) { visibility: hidden; }
+.hud:has(> .hn-dlg:not(.tb-hidden)) :is(.hud-tabhint, .hx-spells, .hx-speedo, .hx-weapon, .hx-wardrobe, .hx-hints, .hx-meters) { visibility: hidden; }
 /* a shop stands over everything else on the play screen: the displays of the other kits are drawn above .hud, so they wait */
 html:has(.hud .hn-shop:not(.tb-hidden)) :is(.rpg-hud, .mvq-hud, .hm-hud, .kh) { visibility: hidden; }
 .hn-choice { position: absolute; border: 0; padding: 0; opacity: 0; cursor: pointer; }

@@ -1096,7 +1096,7 @@ export class Gravity{
   if(p._laneOffset)focus.add(p._laneOffset);
   let distance=dir?.length()||(top?15:Math.max(5,Math.min(15,rig.M?.dist||8)));
   if(!dir||dir.lengthSq()<.01){
-   const az=yaw+(read?read.turn*read.k:0),el=pitch+(read?read.tilt*read.k:0);
+   const az=yaw+(read?read.turn*read.k:0)+(rig.kartBehind?Math.PI:0),el=pitch+(read?read.tilt*read.k:0);
    const from=a=>new V(-Math.sin(az)*Math.cos(a),Math.sin(a),-Math.cos(az)*Math.cos(a));
    // A wall close behind him: look over his head rather than out of it. Judged by the ground he is on, once the view has come round to it
    if(this.visual.angleTo(target)<.6){

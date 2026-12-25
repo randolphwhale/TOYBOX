@@ -787,6 +787,7 @@ export class KartEntity extends Entity {
     k.onTrick = () => { burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.8), { count: 6, color: 0xffffff }); };
     k.onCrane = () => { if (self.ridden) { try { ctx.ui?.toast?.('Crane lift! (-2 coins)', 'info', 1200); } catch (e) { /* */ } } };
   }
+  rideHint() { return this.kb.drive ? [['jump', 'drift, in the air a trick'], ['lookBack', 'look behind'], ['action', 'get out']] : null; }
   get ridden() { const p = this.ctx.player; return !!p && (this.rider === p || p.mounted === this); }
   // race-facing API -------------------------------------------------
   get speed() { return this.kb.speed; } set speed(v) { this.kb.speed = v; }

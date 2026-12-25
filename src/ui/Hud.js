@@ -22,6 +22,7 @@ import { sfx } from '../audio/Sfx.js';
 import { getCostume } from '../systems/api.js';
 import './hud/hud2.css';
 import { SpellBar } from './hud/spellbar.js';
+import { Speedo } from './hud/speedo.js';
 import { HostCard } from './hud/host.js';
 import { WeaponWidget } from './hud/weapon.js';
 import { WardrobeChip } from './hud/wardrobeChip.js';
@@ -134,7 +135,7 @@ export class Hud {
     this.ownsRuleWidgets = true; this.ownsAir = true; // logic/overlay.js and systems/tide.js step aside (HOOKS3 V2-10)
     this.widgets = [];
     const mk = (C) => { try { this.widgets.push(new C(this.el)); } catch (e) { console.error('[hud widget]', e); } };
-    mk(Unlocks); mk(RulesHud); mk(Meters); mk(SpellBar); mk(WeaponWidget); mk(WardrobeChip); mk(Hints);
+    mk(Unlocks); mk(RulesHud); mk(Meters); mk(SpellBar); mk(Speedo); mk(WeaponWidget); mk(WardrobeChip); mk(Hints);
     mk(QuestLog); mk(DialogueHud); mk(ShopHud); // W3 townsfolk, quests, vendors
     mk(FieldGuideScan); // W4 Field Guide: marks parts seen during play
     mk(BossBarHud); // W5 boss HP bar (ctx.events 'bossbar' from play/bossBar.js)

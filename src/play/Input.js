@@ -40,6 +40,7 @@
 // STALE_MS: expire old presses, look and wheel data after a polling gap.
 // Still-held actions may survive a stalled render in an unchanged world.
 // Pausing, changing input owners, focus loss and respawns clear all holds.
+import { pollKart, drivesKart, NOT_IN_A_KART } from './kartInput.js';
 import { getBindings, PLAY_CONTEXTS } from '../input/Bindings.js';
 import { setGlyphBindings, setFamily, getFamily } from '../input/glyphs.js';
 import { createRetryRing } from '../input/retryRing.js';
@@ -612,6 +613,7 @@ export class Input {
       else { if (this._padYT > 0 && !this._padYDrop) { this._press('swap', true); this._press('swap', false); } this._padYT = 0; this._padYDrop = false; }
       if (!bt(3)) this._padIgnoreY = false;
       padHeld.respawn = bt(8);
+      if (drivesKart(this)) for (const n in padHeld) padHeld[n] = false; // a kart reads the pad its own way
       const start = bt(9);
       if (start && !this._padPrev._start && (this.enabled || uiAnyOpen())) this._padPause();
       this._padPrev._start = start;
@@ -698,6 +700,7 @@ export class Input {
     // two hands: hide an idle cursor (the mouse is not used); keys + mouse: pointer lock hides it anyway
     if (this.family === 'th' && o.cursorHide && !this.pointerLocked) { this._cursorT += dt; if (this._cursorT > 2) this._showCursor(false); }
     this._updateRing(dt);
+    pollKart(this, dt, pad, NOT_IN_A_KART);
     if (this._untilUp?.size) {
       for (const key of this._untilUp) {
         const b = this[key];
