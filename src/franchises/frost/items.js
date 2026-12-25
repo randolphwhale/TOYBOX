@@ -46,7 +46,7 @@ export const iceKey = item('frost_ice_key', 'Ice Key', 'A key carved from blue i
   { r: 0.45, spin: 2, tags: ['key'] });
 export const ticket = item('frost_festival_ticket', 'Festival Ticket', 'A golden ticket for the Frostfiddle festival (collect them for quests)', [0.7, 0.9, 0.2],
   (part, kit) => { const g = kit.group(); const t = kit.roundedBox(0.55, 0.32, 0.04, 0.03, C.gold, { emissive: 0x553300 }); t.position.y = -0.16; g.add(t); const s = kit.box(0.4, 0.06, 0.05, C.wool); s.position.y = 0.02; g.add(s); const f = flakeMesh(kit, 0.07, C.wool, 0.2); f.position.set(-0.18, 0, 0.03); g.add(f); return kit.group(spinG(kit, 0.45, g)); },
-  (ctx, it) => { ctx.game?.addSparks?.(2, 'ticket'); const p = toWorld(it, 0, 0.5, 0); sound(ctx, 'pickup', { pos: p, pitch: 1.2 }); burst(ctx, 'confetti', p, { count: 12 }); report(ctx, 'ticket'); },
+  (ctx, it) => { ctx.game?.earnCoins?.(2, 'ticket'); const p = toWorld(it, 0, 0.5, 0); sound(ctx, 'pickup', { pos: p, pitch: 1.2 }); burst(ctx, 'confetti', p, { count: 12 }); report(ctx, 'ticket'); },
   { r: 0.45, spin: 2, tags: ['ticket', 'quest', 'festival'] });
 export const woolScarf = item('frost_wool_scarf', 'Wool Scarf', 'POWERUP: a toasty knitted scarf. Your warmth stays full for 30 s, even in a blizzard', [0.8, 1, 0.8],
   (part, kit) => { const s = scarf(kit, 0.26, C.wool); s.position.y = -0.1; return kit.group(spinG(kit, 0.45, s)); },

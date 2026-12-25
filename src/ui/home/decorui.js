@@ -73,7 +73,7 @@ export function createDecorUi(D, H) {
     const hand = D.hand; const handName = hand ? (hand.f?.label || hand.fin?.name) : '';
     const stripKey = D.tab + '|' + list.map((x) => x.id + ':' + x.n).join(',') + '|' + D.sel + '|' + (hand?.id || '');
     root.innerHTML = `<div class="hd"><span class="tt">Decorating ${esc(z.key)}</span><span class="pill">${n} / ${D.maxItems()} pieces</span>
-      <span class="pill">✦ ${Math.round(H.sparks || 0)}</span>${hand ? `<span class="pill">Holding <b>${esc(handName)}</b>${hand.src === 'world' ? ' (moving)' : ''}</span>` : ''}
+      <span class="pill">✦ ${Math.round(H.coins || 0)}</span>${hand ? `<span class="pill">Holding <b>${esc(handName)}</b>${hand.src === 'world' ? ' (moving)' : ''}</span>` : ''}
       <span class="msg">${esc(D.msg || D.why || '')}</span></div>
       <div class="tabs">${tabs.map(([id, l]) => `<button data-tab="${id}" class="${D.tab === id ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
       <div class="strip">${list.length ? list.map((x, i) => `<div class="it ${hand && hand.id === x.id ? 'on' : ''}" data-i="${i}" title="${esc(x.f?.desc || x.name)}">${x.fi ? `<img class="sw" alt="" src="${H.data?.finishSwatch?.(x.fi.id) || BLANK}">` : `<img data-t="${esc(x.f.part)}" alt="" src="${thumbOf(x.f) || BLANK}">`}${Number.isFinite(x.n) ? `<span class="n">${x.n}</span>` : ''}${esc(x.name)}</div>`).join('')

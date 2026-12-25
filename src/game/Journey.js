@@ -1,7 +1,7 @@
 import {currentRoom,memoryPolicy} from './Areas.js';
 import {snapshotCarry,restoreCarry} from '../systems/hub.js';
 const kitKeys={pets:['party','battle'],rpg:['rpg'],home:['home'],flags:['flags','vars']};
-const fields={elapsed:['time'],health:['baseHearts','hearts'],purse:['coins','keys','sparks']};
+const fields={elapsed:['time'],health:['baseHearts','hearts'],purse:['coins','keys','found']};
 const clone=structuredClone;
 function key(e){return JSON.stringify([e.part.type,e.part.id])}
 export function prepareJourney(ctx,source){
@@ -44,10 +44,12 @@ export function prepareJourney(ctx,source){
  j.restore=()=>{
    const g=ctx.game,old=store('health')?.maxHearts;
    if(Number.isFinite(old))g.maxHearts=old; // a save from before effects kept the total; now his own hearts are kept, and what effects add is given again
+   const purse=store('purse');
+   if(purse&&'sparks' in purse){purse.found=purse.coins;purse.coins=purse.sparks;delete purse.sparks} // a save from when shops took sparks: those are his coins now
    for(const [name,keys] of Object.entries(fields))for(const k of keys){
     const v=store(name)?.[k];if(Number.isFinite(v))g[k]=v;
    }
-   g._coinMilestone=Math.floor(g.coins/100);
+   g.countFound(g.found);
    const snap={};for(const k of ['gear','deck','pals'])if(store(k)?.value)snap[k]=clone(store(k).value);
    if(Object.keys(snap).length)restoreCarry(ctx,snap);
    const saved=store('signals');

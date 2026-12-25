@@ -92,7 +92,7 @@ export function lootTable(el, c, { s, key, edit, live, plain, slot, picker, piec
   if (mine) {
     if ((table.entries || []).length) row('Draws', c.control({ type: 'number', min: 1, max: MAX_ROLLS, soft: [1, MAX_ROLLS], hard: [1, MAX_ROLLS], step: 1, int: true }, [table.rolls || 1], { live: (v) => slide((t) => { t.rolls = v; }), commit: (v) => change((t) => { t.rolls = Math.round(v); }, 'Draws') }, { key: 'inside_rolls' + inset, label: 'Draws' }), 'How many times it draws one of the slots above.');
     if ((table.entries || []).some(isGear)) row('Gear at least', c.control({ type: 'select', options: [0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20].concat(table.pity || []).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b).map((v) => ({ value: v, label: v ? (v === 1 ? 'Every draw' : `Every ${v} draws`) : 'Only by chance' })) }, [table.pity || 0], { commit: (v) => change((t) => { if (v) t.pity = v; else delete t.pity; }, 'Gear at least') }), 'After this many draws without a weapon or clothes, the next one is.');
-    if (gives(table) && !rpg.on) el.append(h('p', { class: 'tb-xnote' }, 'XP, Sparks, potions and gear wait until RPG is on in this level. The pieces come out anyway.'));
+    if (gives(table) && !rpg.on) el.append(h('p', { class: 'tb-xnote' }, 'XP, purse coins, potions and gear wait until RPG is on in this level. The pieces come out anyway.'));
   }
   const of = JSON.stringify(table), roll = () => {
     const got = {}; if (rpg.on && rpg.kit) Object.assign(got, rpg.kit.loot.previewTable(table, { loot: tables }, 100, (Date.now() & 0xffff) | 1)); else for (let i = 0; i < 100; i++) for (const d of rollPieces(table, level, Math.random)) { const k = 'piece:' + d.item.piece; got[k] = (got[k] || 0) + (d.item.count || 1); }

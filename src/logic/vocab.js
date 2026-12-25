@@ -8,6 +8,8 @@ import { EFFECT_KINDS, effectText } from '../play/effects.js';
 import { clothesName } from '../play/player/ladwear.js';
 export const CLOTHES_HOW = { on: 'puts on', off: 'takes off', own: 'gets', lost: 'loses' };
 const DISPLAY_NAMES = Object.fromEntries(DISPLAYS.map((d) => [d.id, d.label]));
+DISPLAY_NAMES.sparks = DISPLAY_NAMES.coins; // rules from when shops took sparks
+export const itemWord = (s) => (/^sparks?$/i.test(String(s ?? '').trim()) ? 'coin' : s);
 
 // P2 additions (rules_vocab.md 3.1 / 4.2), implemented by Rules.js. timerEnd pairs with the timerShow action.
 export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed', 'clothes'];
@@ -176,8 +178,8 @@ export function describeAction(a = {}) {
     case 'setVar': s = `set ${q(a.var ?? a.name)} to ${a.value ?? 0}`; break;
     case 'addVar': s = (+a.value < 0 ? `take ${-a.value} from ` : `add ${a.value ?? 1} to `) + q(a.var ?? a.name); break;
     case 'spawn': s = `spawn ${a.n ?? 1} x ${q(a.part ?? a.type ?? a.value)}` + (a.at || a.target || a.group ? ` at ${q(a.at ?? a.target ?? a.group)}` : ''); break;
-    case 'give': s = `give the hero ${a.n ?? 1} x ${q(a.value ?? a.item)}`; break;
-    case 'take': s = `take ${a.n ?? 1} x ${q(a.value ?? a.item)} from the hero`; break;
+    case 'give': s = `give the hero ${a.n ?? 1} x ${q(itemWord(a.value ?? a.item))}`; break;
+    case 'take': s = `take ${a.n ?? 1} x ${q(itemWord(a.value ?? a.item))} from the hero`; break;
     case 'heal': s = `heal the hero by ${a.value ?? 1}`; break;
     case 'knack': s = `${a.on === false ? 'take away' : 'teach the hero'} the ${q(a.value ?? a.name)} move`; break;
     case 'effect': s = `change the hero: ${effectText([{ id: a.effect, value: a.value }]) || '?'}` + (+a.seconds > 0 ? ` for ${sec(a.seconds, 0)}` : ''); break;
@@ -229,7 +231,7 @@ export function describeCondition(c = {}) {
   let s;
   if (c.var != null) s = `${c.var} ${OP_TEXT[opOf(c.op)] || 'is at least'} ${c.value ?? 0}`;
   else if (c.flag != null) s = `the game ${c.is === false || c.on === false ? 'does not remember' : 'remembers'} "${c.flag}"`;
-  else if (c.item != null) s = `the hero has ${c.n ?? 1} x ${c.item}`;
+  else if (c.item != null) s = `the hero has ${c.n ?? 1} x ${itemWord(c.item)}`;
   else if (c.zone != null) s = `the hero is ${c.inside === false ? 'not ' : ''}inside ${c.zone}`;
   else if (c.channel != null) s = `signal ${c.channel} is ${c.on === false ? 'off' : 'on'}`;
   else if (c.group != null && c.state) s = `${grp(c.group)} is ${c.state}`;

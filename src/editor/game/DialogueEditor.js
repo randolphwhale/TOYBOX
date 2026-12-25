@@ -274,7 +274,7 @@ export function popForm(el, title, fields, onDone, close) {
 
 // ------------------------------------------------------------------ vocabularies for menus
 function levelQuests(ed) { const ob = ed.store.getLevel().settings?.objectives || []; return [...new Set(ob.map((o) => o?.group).filter(Boolean))]; }
-const ITEMS = ['coin', 'star', 'key', 'heart', 'spark'];
+const ITEMS = ['coin', 'star', 'key', 'heart'];
 const ACTION_MENU = [
   ['give', 'Give', 'an item, coins, a star…'], ['take', 'Take', 'an item from the hero'], ['setGameFlag', 'Remember', 'set a flag ("helped Mossby")'],
   ['forget', 'Forget', 'clear a flag'], ['addVar', 'Change a counter', 'add to (or take from) a rule counter'], ['setVar', 'Set a counter', 'to a number'],
