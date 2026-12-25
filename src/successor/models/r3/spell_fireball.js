@@ -2,7 +2,7 @@
 // _hazards_fire.js): one ball of fire with its tail, upright in the hand and laid along its path when thrown, and one that swells up and dies where it lands.
 import * as K from '../kit.js';
 import { makeLad } from '../lad.js';
-import { scroll, idle, collect, SPIN_Y, HITBOX } from './_spells_scroll.js';
+import { HITBOX } from './_spells_scroll.js';
 import { paperScroll, idlePaper, collectPaper } from './_spells_paper.js';
 import { addFire, burn as burnFire } from './_hazards_fire.js';
 const { THREE, V3, TAU, clamp, mix, sstep } = K;
@@ -40,20 +40,14 @@ export function setBurst(o, u) {
 
 // ---------- view 0: the pickup is a scroll (_spells_scroll.js)
 const SPELL = { id: 'fireball', school: 'ember', type: 'bolt' };
-const buildField = (o = {}) => (o.wood ? scroll : paperScroll)({ ...SPELL, face: o.face || 'spell', age: o.age }); // wood: the version before, on wooden rollers, kept to compare
-const animField = (g, t, { anim = 'idle' } = {}) => { const paper = !!g.userData.paper; if (anim === 'collect') (paper ? collectPaper : collect)(g, t % 1.8); else (paper ? idlePaper : idle)(g, t); };
+const buildField = (o = {}) => paperScroll({ ...SPELL, face: o.face || 'spell' });
+const animField = (g, t, { anim = 'idle' } = {}) => (anim === 'collect' ? collectPaper(g, t % 1.8) : idlePaper(g, t));
 
 // ---------- view 2: every spell of the base set, then a school scroll and a mystery scroll
 const FAMILY = [['fireball', 'ember', 'bolt'], ['ice_bolt', 'rime', 'bolt'], ['chain_lightning', 'tempest', 'bolt'], ['heal', 'dawn', 'ward'], ['shield_bubble', 'dawn', 'ward'], ['blink', 'dusk', 'move'], ['levitate', 'clockwork', 'move'], ['gust', 'tempest', 'bolt'], ['quake', 'grove', 'zone'],
   ['time_slow', 'clockwork', 'charm'], ['summon_sprite', 'dawn', 'summon'], ['star_rain', 'dawn', 'zone'], ['bubble_trap', 'tide', 'charm'], ['spring_leap', 'clockwork', 'move'], ['treasure_magnet', 'clockwork', 'trick'], ['sparkle_nova', 'dawn', 'bolt'], ['gust', 'tempest', 'bolt', 'school'], ['blink', 'dusk', 'move', 'mystery']];
-function buildFamily({ make = scroll } = {}) { const g = new THREE.Group(), all = FAMILY.map(([id, school, type, face], i) => { const o = make({ id, school, type, face, halo: false }), w = new THREE.Group(); w.position.set((i % 6 - 2.5) * 1.32, (2 - Math.floor(i / 6)) * 1.24, 0); w.add(o); g.add(w); return o; }); g.userData.all = all; return g; }
-const animFamily = (g, t) => g.userData.all.forEach((o, i) => { idle(o, t + i * 0.7); const J = o.userData.J; J.spin.position.y = SPIN_Y; J.spin.rotation.y = 0.32 * Math.sin((t - 0.35) * 1.3); });
-// the same family, all paper. Wider apart, for the rings
-const buildPapers = () => { const g = buildFamily({ make: paperScroll }); g.children.forEach((w, i) => w.position.set((i % 6 - 2.5) * 1.6, (2 - Math.floor(i / 6)) * 1.65, 0)); return g; };
-const animPapers = (g, t) => g.userData.all.forEach((o, i) => { idlePaper(o, t + i * 0.7); o.userData.J.spin.rotation.y = 0.32 * Math.sin((t - 0.35) * 1.3); });
-// the same scroll at three ages
-function buildAges() { const g = new THREE.Group(), all = ['worn', 'old', 'ancient'].map((age, i) => { const o = paperScroll({ ...SPELL, age }); o.position.x = (i - 1) * 1.35; g.add(o); return o; }); g.userData.all = all; return g; }
-const animAges = (g, t) => g.userData.all.forEach((o) => { idlePaper(o, t); o.userData.J.spin.rotation.y = 0.45 * Math.sin((t - 0.35) * 1.3); });
+function buildFamily() { const g = new THREE.Group(), all = FAMILY.map(([id, school, type, face], i) => { const o = paperScroll({ id, school, type, face }), w = new THREE.Group(); w.position.set((i % 6 - 2.5) * 1.6, (2 - Math.floor(i / 6)) * 1.65, 0); w.add(o); g.add(w); return o; }); g.userData.all = all; return g; }
+const animFamily = (g, t) => g.userData.all.forEach((o, i) => { idlePaper(o, t + i * 0.7); o.userData.J.spin.rotation.y = 0.32 * Math.sin((t - 0.35) * 1.3); });
 
 // ---------- view 1: Lad throws it. One loop: the flame lights in his mitten, he coils away with it, lifts his front foot, steps into the throw, the body
 // turns first and the arm whips after it, and he follows through before stepping back
@@ -108,13 +102,11 @@ export default {
   blurb: 'A curl of old parchment with a flame drawn on it in ink. The rune, the ring and the glow have the colour of its school, Ember. Cast, Lad steps in and throws a ball of fire that leaps up into flames where it lands. All its fire is the Comet style you chose.',
   build: buildField, anims: ['idle', 'collect'], animate: animField,
   hitbox: HITBOX,
-  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }, { label: 'Less aged', opts: { age: 'worn' } }, { label: 'More aged', opts: { age: 'ancient' } }, { label: 'The first version, with wood', opts: { wood: true } }],
+  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }],
   views: [
     { label: 'The scroll' },
     { label: 'Cast', build: buildCast, animate: animCast, anims: ['cast'], hitbox: [] },
-    { label: 'The whole family', build: buildPapers, animate: animPapers, anims: ['idle'], hitbox: [] },
-    { label: 'The first version of the family, with wood', build: buildFamily, animate: animFamily, anims: ['idle'], hitbox: [] },
-    { label: 'Three degrees of ageing', build: buildAges, animate: animAges, anims: ['idle'], ground: 'grass', hitbox: [] },
+    { label: 'The whole family', build: buildFamily, animate: animFamily, anims: ['idle'], hitbox: [] },
   ],
   notes: 'Pickup: _spells_paper.js and _spells_ink.js. Nodes `spin` (rests at y 0.7) and `halo` as the game expects. `revealCard` maps to face. Run idlePaper(g, t), and collectPaper(g, t, { face, from }) when taken: 1.25 s, longer than the 0.22 s shrink the game has now. Animate each frame only near the camera: idle moves the paper on the CPU. '
     + 'flame() is the upright one: burn(flame, t, fly) moves it, fly 0..1 streams it out behind. fireball() is the projectile: origin in the middle of the ball, radius 0.32 m as now, flies along +Z; run flyFireball(ball, t). burst() is the impact, about 1 m in radius, with its origin at the point of impact: setBurst(burst, u), u = 0..1 over 0.6 s. Its fire comes from _hazards_fire.js: unlit, and moved by the graphics card. '

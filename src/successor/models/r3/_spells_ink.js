@@ -1,16 +1,11 @@
 // The picture on the paper scrolls: old parchment, and a rune drawn on it flat, with a brush, in one colour of ink. All of it is painted here; nothing is loaded.
-//   parchment(key, ink, age) -> canvas texture, WIDE x TALL. The flat part of the sheet is its middle FLATV, the two loops share the rest
+//   parchment(key, ink) -> canvas texture, WIDE x TALL. The flat part of the sheet is its middle FLATV, the two loops share the rest
 //   hasRune(key)      key: a spell id, a school, or 'mystery'
-//   AGES              how far gone the paper is: 'worn', 'old' (what the game uses) or 'ancient'
 import * as K from '../kit.js';
 const { THREE, TAU, clamp, mix, sstep } = K;
-export const WIDE = 384, TALL = 768, FLATV = 0.5, LOOP = 2.1, RUNE = 0.8, SQUASH = 0.78; // LOOP: how much longer a loop is than its share of the picture. RUNE: the rune's size against the width of the sheet. SQUASH: a square on the sheet is this much lower in the picture
+export const WIDE = 384, TALL = 768, FLATV = 0.5, LOOP = 2.1, RUNE = 0.8, SQUASH = 0.78, RAGGED = 0.45; // LOOP: how much longer a loop is than its share of the picture. RUNE: the rune's size against the width of the sheet. RAGGED: how much its sides have worn away. SQUASH: a square on the sheet is this much lower in the picture
 
-export const AGES = {
-  worn: { light: '#fff1cb', dark: '#f0cf92', stain: '#d8a45e', edge: '#b97a3a', blot: 0.35, rim: 15, crease: 0.35, fade: 0.06, ragged: 0.45 },
-  old: { light: '#fdeab9', dark: '#e3b970', stain: '#c08646', edge: '#84491f', blot: 0.55, rim: 23, crease: 0.6, fade: 0.16, ragged: 1 },
-  ancient: { light: '#eccb8c', dark: '#c18f50', stain: '#925e30', edge: '#542c15', blot: 0.8, rim: 34, crease: 0.9, fade: 0.32, ragged: 1.7 },
-};
+const A = { light: '#fff1cb', dark: '#f0cf92', stain: '#d8a45e', edge: '#b97a3a', blot: 0.35, rim: 15, crease: 0.35, fade: 0.02 }; // lightly worn: w chose this over an older and an ancient one
 
 // ---------- soft noise, 0..1, w x h values
 const rng = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -24,10 +19,10 @@ function noise(w, h, step, seed, octaves = 3) {
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
 const rgb = (c) => { const q = new THREE.Color(c).convertLinearToSRGB(); return [q.r * 255, q.g * 255, q.b * 255]; };
 
-// ---------- the parchment, painted once for each age
-const sheets = new Map();
-function paper(age) {
-  if (sheets.has(age)) return sheets.get(age); const A = AGES[age], [c, g] = canvas(WIDE, TALL), im = g.createImageData(WIDE, TALL), d = im.data, L = rgb(A.light), D = rgb(A.dark), S = rgb(A.stain), E = rgb(A.edge);
+// ---------- the parchment, painted once and shared
+let sheet = null;
+function paper() {
+  if (sheet) return sheet; const [c, g] = canvas(WIDE, TALL), im = g.createImageData(WIDE, TALL), d = im.data, L = rgb(A.light), D = rgb(A.dark), S = rgb(A.stain), E = rgb(A.edge);
   const y0 = TALL * (1 - FLATV) / 2, y1 = TALL - y0, H = Math.ceil(TALL + 2 * y0 * (LOOP - 1)), big = noise(WIDE, H, 150, 7), mid = noise(WIDE, H, 46, 21), fine = noise(WIDE, H, 11, 5, 2);
   const row = (y) => Math.min(H - 1, (y < y0 ? y * LOOP : y > y1 ? y0 * LOOP + y1 - y0 + (y - y1) * LOOP : y0 * LOOP + y - y0) | 0); // the loops are squeezed in the picture, so that they come out right on the sheet
   for (let y = 0; y < TALL; y++) for (let x = 0; x < WIDE; x++) {
@@ -40,8 +35,8 @@ function paper(age) {
   for (let i = 0; i < 70; i++) { const x = r() * WIDE, y = r() * TALL, l = 14 + r() * 34, up = (r() - 0.5) * 9; g.strokeStyle = K.hex(r() < 0.5 ? A.edge : '#fff4d2', 0.1 + r() * 0.1); g.lineWidth = 1 + r(); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y + up, x + l, y + up * 0.4); g.stroke(); } // fibres
   for (const [y, a] of [[0.3, 0.7], [0.365, 1], [0.475, 0.5], [0.605, 1], [0.67, 0.8]]) { // creases from years of being rolled: a dark line with light on its lower lip, that comes and goes
     const wob = [r() * 9, r() * 9]; for (let x = 0; x < WIDE; x += 5) { const f = (q) => y * TALL + 3.5 * Math.sin(q * 0.021 + wob[0]) + 2 * Math.sin(q * 0.057 + wob[1]), k = A.crease * a * sstep(0.32, 0.62, mid[row(y * TALL) * WIDE + x]); if (k < 0.03) continue; for (const [dy, col, w, m] of [[0, A.edge, 2.4, 0.6], [2.6, '#fff1c8', 2.2, 0.55]]) { g.strokeStyle = K.hex(col, k * m); g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x, f(x) + dy); g.lineTo(x + 5, f(x + 5) + dy); g.stroke(); } } }
-  for (let i = 0; i < 9 * A.ragged; i++) { const left = r() < 0.5, y = y0 + r() * (y1 - y0), l = (9 + r() * 22) * (0.6 + A.ragged * 0.4), h = 2 + r() * 3, s = left ? 1 : -1, x = left ? 0 : WIDE; g.fillStyle = K.hex(A.edge, 0.85); g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + s * l * 0.5, y + (r() - 0.5) * 5); g.lineTo(x + s * l, y + (r() - 0.5) * 9); g.lineTo(x + s * l * 0.45, y + h * 0.8); g.lineTo(x, y + h); g.fill(); } // splits in the edge
-  sheets.set(age, c); return c;
+  for (let i = 0; i < 9 * RAGGED; i++) { const left = r() < 0.5, y = y0 + r() * (y1 - y0), l = (9 + r() * 22) * (0.6 + RAGGED * 0.4), h = 2 + r() * 3, s = left ? 1 : -1, x = left ? 0 : WIDE; g.fillStyle = K.hex(A.edge, 0.85); g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + s * l * 0.5, y + (r() - 0.5) * 5); g.lineTo(x + s * l, y + (r() - 0.5) * 9); g.lineTo(x + s * l * 0.45, y + h * 0.8); g.lineTo(x, y + h); g.fill(); } // splits in the edge
+  return sheet = c;
 }
 
 // ---------- the brush. A stroke is [width, how, x, y, x, y, ...] in a box of 100 x 100, y down.
@@ -50,11 +45,11 @@ const PX = 300, SC = PX / 116;
 function trail(p, straight) { const out = [], n = p.length - 1, at = (i) => p[clamp(i, 0, n)]; for (let i = 0; i < n; i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * 1.6)); for (let k = 0; k < m; k++) { const t = k / m; out.push(straight ? [mix(b[0], c[0], t), mix(b[1], c[1], t)] : [0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t))); } } out.push(p[n]); return out; }
 function stroke(to, [thick, how, ...q], seed) {
   const w = thick * (how.includes('x') ? 1 : 1.14);
-  const r = rng(seed * 977 + 3), pts = []; for (let i = 0; i < q.length; i += 2) pts.push([q[i], q[i + 1]]); const [c, g] = canvas(PX, PX), way = trail(pts, how.includes('z')), n = way.length - 1, a = r() * 9, b = r() * 9; g.translate(PX / 2, PX / 2); g.scale(SC, SC); g.translate(-50, -50);
-  const size = (t) => { let k = 1 + 0.09 * Math.sin(t * 9 + a) + 0.05 * Math.sin(t * 23 + b); if (/[eb]/.test(how)) k *= mix(1.08, 0.3, Math.pow(sstep(0.45, 1, t), 1.5)); if (how.includes('b')) k *= mix(0.2, 1, sstep(0, 0.4, t)); return w / 2 * k; };
+  const r = rng(seed * 977 + 3), pts = []; for (let i = 0; i < q.length; i += 2) pts.push([q[i], q[i + 1]]); const [c, g] = canvas(PX, PX), way = trail(pts, how.includes('z')), n = way.length - 1, a = r() * 9; g.translate(PX / 2, PX / 2); g.scale(SC, SC); g.translate(-50, -50);
+  const size = (t) => { let k = 1 + 0.05 * Math.sin(t * 7 + a); if (/[eb]/.test(how)) k *= mix(1.08, 0.3, Math.pow(sstep(0.45, 1, t), 1.5)); if (how.includes('b')) k *= mix(0.2, 1, sstep(0, 0.4, t)); return w / 2 * k; };
   way.forEach(([x, y], i) => { g.beginPath(); g.arc(x, y, size(i / n), 0, TAU); g.fill(); });
-  g.globalCompositeOperation = 'destination-out'; g.lineCap = 'round'; for (let k = 0; k < w * 0.4; k++) { // where the brush runs dry, its hairs part
-    const side = (r() * 2 - 1) * 0.86, from = mix(0.55, 0.9, r()), till = Math.min(1, from + 0.15 + r() * 0.4); g.lineWidth = 0.5 + r() * 0.9; g.beginPath(); for (let i = Math.ceil(from * n), first = true; i <= till * n; i++, first = false) { const u = way[Math.max(0, i - 1)], v = way[Math.min(n, i + 1)], l = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1, s = side * size(i / n); g[first ? 'moveTo' : 'lineTo'](way[i][0] - (v[1] - u[1]) / l * s, way[i][1] + (v[0] - u[0]) / l * s); } g.stroke();
+  g.globalCompositeOperation = 'destination-out'; g.lineCap = 'round'; const long = n / 1.6, hairs = !/[eb]/.test(how) || w < 9 || long < 40 ? 0 : long < 110 ? 1 : 2; for (let k = 0; k < hairs; k++) { // where the brush runs dry, a clean line or two of paper shows. Only in the long strokes: the rune should stay calm
+    const side = (k ? -0.35 : 0.3) + (r() - 0.5) * 0.2, from = mix(0.58, 0.68, r()) + k * 0.1, till = 0.93 - k * 0.06; g.lineWidth = 1.5; g.beginPath(); for (let i = Math.ceil(from * n), first = true; i <= till * n; i++, first = false) { const u = way[Math.max(0, i - 1)], v = way[Math.min(n, i + 1)], l = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1, s = side * size(i / n); g[first ? 'moveTo' : 'lineTo'](way[i][0] - (v[1] - u[1]) / l * s, way[i][1] + (v[0] - u[0]) / l * s); } g.stroke();
   }
   to.globalCompositeOperation = how.includes('x') ? 'destination-out' : 'source-over'; to.drawImage(c, 0, 0);
 }
@@ -95,14 +90,14 @@ const runes = new Map(); // how much ink lies where, 0..1
 function inked(key) {
   if (runes.has(key)) return runes.get(key); const [, g] = canvas(PX, PX); DRAWN[key].forEach((s, i) => stroke(g, s, key.length * 31 + i)); const a = g.getImageData(0, 0, PX, PX).data, m = new Float32Array(PX * PX); for (let i = 0; i < m.length; i++) m[i] = a[i * 4 + 3] / 255; runes.set(key, m); return m;
 }
-export function parchment(key, ink, age = 'old') {
-  const A = AGES[age], size = Math.round(WIDE * RUNE * 1.16), sy = Math.round(size * SQUASH), I = rgb(ink), grain = noise(size, size, 7, 41, 2), pool = noise(size, size, 60, 17), m = inked(key);
+export function parchment(key, ink) {
+  const size = Math.round(WIDE * RUNE * 1.16), sy = Math.round(size * SQUASH), I = rgb(ink), grain = noise(size, size, 7, 41, 2), pool = noise(size, size, 60, 17), m = inked(key);
   return K.paint(WIDE, TALL, (g) => {
-    g.drawImage(paper(age), 0, 0); const x0 = Math.round((WIDE - size) / 2), y0 = Math.round((TALL - sy) / 2), im = g.getImageData(x0, y0, size, sy), d = im.data;
+    g.drawImage(paper(), 0, 0); const x0 = Math.round((WIDE - size) / 2), y0 = Math.round((TALL - sy) / 2), im = g.getImageData(x0, y0, size, sy), d = im.data;
     const at = (x, y) => { const fx = clamp(x / size * PX, 0, PX - 1.01), fy = clamp(y / sy * PX, 0, PX - 1.01), ix = fx | 0, iy = fy | 0, i = iy * PX + ix; return mix(mix(m[i], m[i + 1], fx - ix), mix(m[i + PX], m[i + PX + 1], fx - ix), fy - iy); };
     for (let y = 0; y < sy; y++) for (let x = 0; x < size; x++) { const i = y * size + x, a = at(x, y); if (a < 0.01) continue;
-      const rim = 1 - (at(x - 5, y) + at(x + 5, y) + at(x, y - 5) + at(x, y + 5)) / 4, rub = A.fade * sstep(0.5, 0.66, grain[i] * 0.55 + pool[i] * 0.45), k = a * (0.97 - 0.14 * pool[i] - 0.85 * rub); // ink gathers at the rim of a stroke, and has rubbed off the high spots
-      for (let c = 0; c < 3; c++) { const p = d[i * 4 + c], soak = I[c] * (0.62 + 0.38 * p / 255) * (1 - 0.22 * rim); d[i * 4 + c] = mix(p, soak, k); } }
+      const rim = 1 - (at(x - 5, y) + at(x + 5, y) + at(x, y - 5) + at(x, y + 5)) / 4, rub = A.fade * sstep(0.5, 0.66, grain[i] * 0.55 + pool[i] * 0.45), k = a * (0.97 - 0.07 * pool[i] - 0.85 * rub); // ink gathers at the rim of a stroke, and has rubbed off the high spots
+      for (let c = 0; c < 3; c++) { const p = d[i * 4 + c], soak = I[c] * (0.62 + 0.38 * p / 255) * (1 - 0.12 * rim); d[i * 4 + c] = mix(p, soak, k); } }
     g.putImageData(im, x0, y0);
   });
 }

@@ -2,12 +2,11 @@
 // of one colour, with a glow of that colour behind the scroll and a ring of it on the ground that swells and draws in, as the old spell cards had.
 //   const g = paperScroll({ id: 'gust', school: 'tempest' })      about 1.2 m tall, origin on the floor. id and school as in _spells_scroll.js
 //     face    'spell' | 'school' (the school's rune) | 'mystery' (a question mark, until it is collected)
-//     age     'worn' | 'old' | 'ancient'
 //   idlePaper(g, t)      collectPaper(g, t, { face, from })       bob, sway and pulse; curl shut, leap, open, curl up and go (COLLECT seconds)
 //   setCurl(g, 0..1)     0 = curled up tight, 1 = open            joints in g.userData.J: spin > body; and halo, which holds the ring
 import * as K from '../kit.js';
 import { COLLECT, SPIN_Y } from './_spells_scroll.js';
-import { parchment, hasRune, AGES, FLATV } from './_spells_ink.js';
+import { parchment, hasRune, FLATV, RAGGED } from './_spells_ink.js';
 const { THREE, TAU, clamp, mix, sstep } = K;
 
 // ---------- one colour for each school: the ink it is written in, and the light it gives
@@ -27,7 +26,7 @@ function sheetGeo() {
 }
 // open 1 = open. Below that the flat part winds up into the loops. bow: how far the middle swells forward and back again, a lazy S
 const RAG = (() => { const f = (i, k) => 0.5 * Math.sin(i * 2.3 + k * 4.1) + 0.5 * Math.sin(i * 1.13 + k * 1.7), nick = { 1: { 12: 1.5, 26: 1.8 }, '-1': { 16: 1.9, 22: 1.2, 9: 1.1 } }; return (i, side) => -0.0075 * (1 + f(i, side)) - 0.011 * (nick[side][i] || 0); })(); // how much of each edge has worn away
-function lay(g, open, ragged = 1, bow = 0.025) {
+function lay(g, open, bow = 0.025) {
   const p = g.attributes.position.array, n = g.attributes.normal.array, t = g.attributes.uv.array, h = Math.max(0.02, H * open), wound = TAIL + H - h, turn = TURN * mix(1.7, 1, open), r0 = mix(R * 0.95, R, open), r1 = clamp(2 * wound / turn - r0, r0 * 0.3, r0 * 0.68);
   const at = (i) => { // y, z, tangent, how far along the paper (0..1 over the flat part, more in the loops), half width
     const e = Math.sign(i - FLAT - CURL), a = Math.abs(i - FLAT - CURL); if (a <= FLAT) { const s = a / FLAT * h * e, u = s / h * Math.PI; return [s, bow * open * Math.sin(u), 1, bow * open * Math.PI / h * Math.cos(u), a / FLAT * e, W * (1 + FLARE * (a / FLAT) ** 2)]; }
@@ -37,17 +36,17 @@ function lay(g, open, ragged = 1, bow = 0.025) {
     const [y, z, ty, tz, s, half] = at(i), l = Math.hypot(ty, tz), ny = -tz / l, nz = ty / l;
     for (let k = 0; k < 8; k++) {
       const front = k < 2 || k === 4 || k === 7, edge = k > 3, side = [0, 1, 1, 0, 1, 1, 0, 0][k] ? 1 : -1, c = front ? 1 : -1, j = (i * 8 + k) * 3, o = (i * 8 + k) * 2;
-      p[j] = side * (half + ragged * RAG(i, side)); p[j + 1] = y + c * ny * TH / 2; p[j + 2] = z + c * nz * TH / 2; n[j] = edge ? side : 0; n[j + 1] = edge ? 0 : c * ny; n[j + 2] = edge ? 0 : c * nz;
+      p[j] = side * (half + RAGGED * RAG(i, side)); p[j + 1] = y + c * ny * TH / 2; p[j + 2] = z + c * nz * TH / 2; n[j] = edge ? side : 0; n[j + 1] = edge ? 0 : c * ny; n[j + 2] = edge ? 0 : c * nz;
       t[o] = edge ? 0.006 : (side * c * 0.98 + 1) / 2; t[o + 1] = clamp(0.5 + Math.sign(s) * (Math.min(1, Math.abs(s)) * FLATV + Math.max(0, Math.abs(s) - 1) * (1 - FLATV)) / 2, 0.006, 0.994); // the rune is written on both sides, the right way round on each
     }
   }
   for (const k of ['position', 'normal', 'uv']) g.attributes[k].needsUpdate = true; g.computeBoundingSphere(); g.boundingBox = null;
 }
-export const setCurl = (root, k) => lay(root.userData.sheet, k, root.userData.paper.ragged);
+export const setCurl = (root, k) => lay(root.userData.sheet, k);
 
 const looks = new Map();
-function lookOf(key, school, age) {
-  const id = [key, school, age].join(); if (!looks.has(id)) looks.set(id, K.mat('#ffffff', { finish: 'matte', map: parchment(key, TONE[school].ink, age), rim: 0, spec: 0, env: 0, emissive: '#ffb27a', glow: 0.16 })); return looks.get(id);
+function lookOf(key, school) {
+  const id = [key, school].join(); if (!looks.has(id)) looks.set(id, K.mat('#ffffff', { finish: 'matte', map: parchment(key, TONE[school].ink), rim: 0, spec: 0, env: 0, emissive: '#ffb27a', glow: 0.16 })); return looks.get(id);
 }
 
 // ---------- the light: a soft disc behind the paper that always faces the eye, and a pool of light round the ring. It covers less than it shines, so it brightens what is behind it
@@ -61,12 +60,12 @@ function lightGeos() {
   ringGeo = new THREE.BufferGeometry(); ringGeo.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); ringGeo.setIndex(F); ringGeo.computeVertexNormals();
 }
 
-export function paperScroll({ id = null, school = 'clockwork', face = 'spell', age = 'old' } = {}) {
-  const hidden = face === 'mystery', sch = TONE[school] ? school : 'clockwork', open = lookOf(hasRune(id) && face !== 'school' ? id : sch, sch, age), look = hidden ? lookOf('mystery', 'mystery', age) : open, light = TONE[hidden ? 'mystery' : sch].light; lightGeos();
+export function paperScroll({ id = null, school = 'clockwork', face = 'spell' } = {}) {
+  const hidden = face === 'mystery', sch = TONE[school] ? school : 'clockwork', open = lookOf(hasRune(id) && face !== 'school' ? id : sch, sch), look = hidden ? lookOf('mystery', 'mystery') : open, light = TONE[hidden ? 'mystery' : sch].light; lightGeos();
   const M = new K.Model('scroll'); M.joint('spin', null, [0, SPIN_Y + 0.12, 0]); M.joint('body', 'spin'); M.J.body.scale.setScalar(BIG); M.J.body.userData.rest.s.setScalar(BIG); M.joint('halo', null, [0, 0.06, 0]);
   const add = (geo, m, name, parent) => { const o = new THREE.Mesh(geo, m); o.name = name; o.userData.keep = true; parent.add(o); return o; };
   const sheet = add(sheetGeo(), look, 'sheet', M.J.body), glow = add(quad, soft(light, FACING, '0.9 * e * e * (3.0 - 2.0 * e)'), 'glow', M.J.spin), pool = add(ground, soft(light, 'u = position.xz / 0.9; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', '0.75 * pow(e, 1.4)'), 'pool', M.J.halo), ring = add(ringGeo, K.glow(light, { side: THREE.DoubleSide }), 'ring', M.J.halo); sheet.castShadow = true; pool.position.y = -0.03;
-  Object.assign(M.root.userData, { sheet: sheet.geometry, paper: { sheet, glow, pool, ring, look, open, ragged: AGES[age].ragged } }); setCurl(M.root, 1); return M.root;
+  Object.assign(M.root.userData, { sheet: sheet.geometry, paper: { sheet, glow, pool, ring, look, open } }); setCurl(M.root, 1); return M.root;
 }
 export function idlePaper(root, t) {
   const J = root.userData.model.rest(), P = root.userData.paper, k = Math.sin(t * 2.6); P.sheet.material = P.look; setCurl(root, 1 + 0.03 * Math.sin(t * 2.6 - 0.9)); P.ring.visible = P.pool.visible = true; P.ring.scale.y = 1;

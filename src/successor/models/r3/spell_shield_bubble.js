@@ -3,7 +3,7 @@
 // The bubble is a flat graphic on a round shell: a pale rim of even width with one blue tone inside it, a clear middle, one highlight.
 import * as K from '../kit.js';
 import { makeLad } from '../lad.js';
-import { scroll, idle, collect, HITBOX } from './_spells_scroll.js';
+import { HITBOX } from './_spells_scroll.js';
 import { paperScroll, idlePaper, collectPaper } from './_spells_paper.js';
 const { THREE, V3, TAU, clamp, mix, sstep } = K;
 const F32 = THREE.Float32BufferAttribute;
@@ -105,8 +105,8 @@ export function popAt(a) { // a quick swell, then the rim breaks into arcs and f
 
 // ---------- view 0: the pickup is a scroll
 const SPELL = { id: 'shield_bubble', school: 'dawn', type: 'ward' };
-const buildField = (o = {}) => (o.wood ? scroll : paperScroll)({ ...SPELL, face: o.face || 'spell', age: o.age }); // wood: the version before, on wooden rollers, kept to compare
-const animField = (g, t, { anim = 'idle' } = {}) => { const paper = !!g.userData.paper; if (anim === 'collect') (paper ? collectPaper : collect)(g, t % 1.8); else (paper ? idlePaper : idle)(g, t); };
+const buildField = (o = {}) => paperScroll({ ...SPELL, face: o.face || 'spell' });
+const animField = (g, t, { anim = 'idle' } = {}) => (anim === 'collect' ? collectPaper(g, t % 1.8) : idlePaper(g, t));
 
 // ---------- view 1: round Lad
 function buildAround() { const g = new THREE.Group(), lad = makeLad(), b = shieldBubble(); g.add(lad.root, b); g.userData = { lad, b }; return g; }
@@ -123,7 +123,7 @@ export default {
   id: 'spell_shield_bubble', label: 'Shield Bubble', family: 'Spells', old: 'spell_shield_bubble',
   blurb: 'A curl of old parchment with a shield in a bubble drawn on it in ink. Cast, one plain round bubble closes over Lad and dents wherever it is hit.',
   build: buildField, anims: ['idle', 'collect'], animate: animField, hitbox: HITBOX,
-  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }, { label: 'Less aged', opts: { age: 'worn' } }, { label: 'More aged', opts: { age: 'ancient' } }, { label: 'The first version, with wood', opts: { wood: true } }],
+  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }],
   views: [
     { label: 'The scroll' },
     { label: 'Around Lad', build: buildAround, animate: animAround, anims: ['idle', 'appear', 'hit', 'pop'], ground: 'grass', hitbox: [{ type: 'sphere', size: [R_GAME], pos: [0, R_GAME, 0], sensor: true, note: 'the game radius, 1.15 m' }] },
