@@ -12,7 +12,7 @@ export const RIDE_GRIPS = {
   meadow_vh_dandelion_glider: { pole: true, x: 0.03, y: 1.08, z: 0 },
   vh_spark_trolley: { pole: true, x: 0.03, y: 1.08, z: 0 },
   vh_whizzbang: { x: 0.49, y: 0.8, z: -0.28 },
-  dune_glyph_kite: { x: 0.45, y: 0.62, z: -0.24 },
+  dune_glyph_kite: { bar: true, x: 0.3, y: 1.25, z: 0.325 },
 };
 export const rideType = (ride) => ride?.part?.type || ride?.type || '';
 // Hanging by his hands, whatever he is hanging from.

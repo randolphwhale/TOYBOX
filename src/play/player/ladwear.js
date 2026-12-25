@@ -45,6 +45,7 @@ export function ownColours(wear, who) {
 }
 export const isOwn = (slot, v, who) => v === undefined || (Array.isArray(v) && (ownOf(who)[slot]?.[0] === v[0] || !!HERS[slot]?.[v[0]]));
 
+const _ray = new THREE.Raycaster(), _from = new THREE.Vector3(), _in = new THREE.Vector3(0, 0, -1);
 export function dressLad(pm, wear, skin = 0xffcf9e) {
   let slot = null; const lets = [], lass = pm.who === 'lass';
   const objs = [], geos = [], extras = [], mats = new Map(), hidden = [], parts = pm.wearParts || {}, skinC = '#' + new THREE.Color(skin).getHexString();
@@ -62,6 +63,11 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
     lets.push(cloth.hang(mesh, y0));
     if (!cloth.lapMat) { let m = mat; if (m.vertexColors) { m = pm._mat(mat.color.getHex()); mats.set('lap', m); } cloth.lapMat = m; lets.push(() => { cloth.lapMat = null; }); if (!lass) lap(m); } // the outer one: a coat before the skirt under it
     if (slot === 'top' && pm.skirt?.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); }
+  };
+  const overBib = (mesh) => { // the button of her own sweater comes out over a bib, as it does on him
+    const b = pm.badge, z = b.position.z, at = mesh.matrixWorld; let out = -1; mesh.updateMatrix(); mesh.matrixWorld = mesh.matrix; mesh.geometry.computeBoundingSphere();
+    for (const y of [-0.04, 0, 0.04]) { _ray.set(_from.set(b.position.x, b.position.y + y, 1), _in); out = Math.max(out, _ray.intersectObject(mesh, false)[0]?.point.z ?? -1); }
+    mesh.matrixWorld = at; if (out > z - 0.02) { b.position.z = out + 0.004; lets.push(() => { b.position.z = z; }); }
   };
   const lap = (mat) => { // his skirt over a folded leg, as hers is built in (ladkit.js)
     const l = D.hip - D.ankle; pm.lap = pm.limbs.leg.map((L) => { const geo = lapCloth(l, 1.18, 0.09); geo.scale(S, S, S); const o = new THREE.Mesh(geo, mat); o.castShadow = true; o.visible = false; geos.push(geo); objs.push(o); L.mesh.parent.add(o); L.wear(o); extras.push([L, o]); return o; }); lets.push(() => { pm.lap = null; });
@@ -84,6 +90,7 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
         const y0 = parent === J.spine ? 0.02 : 0, open = !P.base && hangs(geo, y0); if (open) finer(geo, y0);
         if (lass) { figure(geo, y0); if (slot === 'bottom' && P.over > 1 && hangs(geo, y0)) geo.scale(0.94, 1, 0.94); if (y0 && slot === 'bottom') { geo.scale(1.06, 1, 1.06); const q = geo.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, q.getZ(i) + 0.03 * Math.min(1, Math.max(0, q.getZ(i) / 0.08))); } } // a bib stays over the shirt
         if (open) hang(mesh, y0, m);
+        if (lass && y0 && slot === 'bottom') overBib(mesh);
       }
       return mesh;
     },
