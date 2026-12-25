@@ -69,7 +69,9 @@ export function skin({ prims, lines, sharp = false }) {
           const M = [0, 1, 2].map((q) => H.reduce((w, [p]) => w + p[q], 0) / H.length), S = [0.004, 0, 0, 0.004, 0, 0.004], R = [0, 0, 0];
           for (const [p, n] of H) { const w = n[0] * (p[0] - M[0]) + n[1] * (p[1] - M[1]) + n[2] * (p[2] - M[2]); S[0] += n[0] * n[0]; S[1] += n[0] * n[1]; S[2] += n[0] * n[2]; S[3] += n[1] * n[1]; S[4] += n[1] * n[2]; S[5] += n[2] * n[2]; for (let q = 0; q < 3; q++) R[q] += n[q] * w; }
           const [a, b, c, d, e, h] = S, A = d * h - e * e, B = c * e - b * h, C = b * e - c * d, D = a * A + b * B + c * C;
-          if (Math.abs(D) > 1e-12) { const X = M[0] + (A * R[0] + B * R[1] + C * R[2]) / D, Y = M[1] + (B * R[0] + (a * h - c * c) * R[1] + (b * c - a * e) * R[2]) / D, Z = M[2] + (C * R[0] + (b * c - a * e) * R[1] + (a * d - b * b) * R[2]) / D; if (X > x0 - 1e-6 && X < x1 + 1e-6 && Y > y0 - 1e-6 && Y < y1 + 1e-6 && Z > z0 - 1e-6 && Z < z1 + 1e-6) { x = X; y = Y; z = Z; } } } }
+          if (Math.abs(D) > 1e-12) { const X = M[0] + (A * R[0] + B * R[1] + C * R[2]) / D, Y = M[1] + (B * R[0] + (a * h - c * c) * R[1] + (b * c - a * e) * R[2]) / D, Z = M[2] + (C * R[0] + (b * c - a * e) * R[1] + (a * d - b * b) * R[2]) / D; const spot = [Math.min(x1, Math.max(x0, X)), Math.min(y1, Math.max(y0, Y)), Math.min(z1, Math.max(z0, Z))];
+            for (let it = 0; it < 6; it++) { const w = sdf(...spot); if (Math.abs(w) < 1e-6) break; const n = grad(...spot); if (!n) break; for (let q = 0; q < 3; q++) spot[q] -= n[q] * w; } // a spot past the cell's border comes back onto the surface inside it
+            if (Math.abs(sdf(...spot)) < 0.003) [x, y, z] = spot; } } }
       // where two solids cross, the point belongs on the crease itself: straight and clean instead of a ragged line
       if (by.length > 1 && !sharp) { let P = null, Q = null, dp = Infinity, dq = Infinity; const reach = Math.max(0.03, Math.min(0.12, Math.max(x1 - x0, y1 - y0, z1 - z0)));
         for (const q of by) { const v = prims[q].d(x, y, z); if (v < dp) { dq = dp; Q = P; dp = v; P = prims[q]; } else if (v < dq) { dq = v; Q = prims[q]; } }

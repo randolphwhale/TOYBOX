@@ -14,6 +14,7 @@
 //                               layer (sides only) -> signed distance. Round is sqrt(f * f + h * h) - bevel.
 //     corner(x, z, r, bevel)    replaces the round corner of the outline, radius r: distance from the corner's inner centre, both 0 or more. Round is Math.hypot.
 //     sharp: true               put points exactly on cut edges and corners (skin.js), for corner and join hooks that cut instead of round
+//     trim: true                take out the points inside flat facets afterwards (trim.js), for shapes made of large facets
 //     steps(r, bevel)           grid lines a corner of the outline needs: metres in from its edges
 //     carve(net, prims)         moves the finished surface's points (net.pos) before it becomes triangles, for chipped rock (chip.js). prims[net.prim[v]].edge(p, q) = metres
 //                               outside the outline there. A point on a flat top or bottom must stay in its plane.

@@ -21,7 +21,7 @@ export function chipped({ joints = 1.6, depth = 0.2, wide = 0.14, wobble = 0.1, 
   };
   const wall = (x, y, face) => { if (!rise) return along(x, face); let j = Math.floor(y / rise - 0.5); while (atY(j) > y) j--; while (atY(j + 1) <= y) j++; const t = (y - atY(j)) / (atY(j + 1) - atY(j)); return lerp(along(x, face + 64 * j), along(x, face + 64 * (j + 1)), t); };
   return {
-    sharp: true,
+    sharp: true, trim: true,
     corner: (x, z, r, b) => Math.max(x, z, (x + z) * (r > b + 1e-6 ? CUT : 1)), // cut off straight. The smallest corners are cut like the edges, so that three faces meet in one clean facet
     steps: (r, b) => { const at = 2 - 1 / CUT, a = at * r, c = a + (1 - at) * b, w = Math.min(0.018, (c - a) / 2); return [0.85 * b, 1.15 * b, a - w, (a + c) / 2, c + w, 1.1 * r]; }, // either side of the creases the cut leaves on the outline and on the inner edge of the bevel
     join: (f, h, b) => Math.max(f, h, f > 0 && h > 0 ? f + h : 0) - b,
