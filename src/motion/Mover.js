@@ -22,6 +22,9 @@
 //   center?: [x,y,z] (orbit centre, local to the part's facing; default: radius metres ahead, so the part starts on the circle)
 //   pivot?: [x,y,z] (pivot hinge point, local), angle? (pivot deg, 90), time? (pivot seconds per leg, 1.2)
 //   length?, wavelength? (wave: travel length 6 m along the facing, sine wavelength 3 m), dir?: 1|-1 (orbit/spin sense)
+//   way?: deg (wave)              turns the way it travels away from the part's facing
+//   bend?: false                  for a piece standing on a 2D Path (props.$on): its route no longer follows the path's bends. The route
+//                                 is written as if the path ran straight on from the piece, and laid along it (Band.js bendAt)
 //   ease?: 'linear'|'smooth'|'in'|'out'|'inOut'  applied per run between stops (legs) or per cycle (cyclic kinds)
 //   phase?: 0..1 (fraction of a cycle), delay?: s (holds at the start), sync?: true (clock = level clock: movers placed at
 //                                 different times stay in step; false = each starts at 0 when it starts)
@@ -63,6 +66,7 @@ import * as THREE from 'three';
 import { MOTION_KINDS, MOTION_MODES, MOTION_ORIENT, MOTION_EASES } from '../core/constants.js';
 import { partGroups } from '../core/LevelStore.js';
 import { makePath } from './Path.js';
+import { bendOf } from './Band.js';
 import { TRACK_TYPE, trackPathOf, trackName } from './tracks.js';
 
 export const KINDS = MOTION_KINDS.includes('pivot') ? MOTION_KINDS.slice() : [...MOTION_KINDS, 'pivot'];
@@ -271,6 +275,7 @@ export function makeEvaluator(sp, base, opts = {}) {
   const pv = vec(sp.pivot, [0, 0, 0]);
   const off = vec(sp.offset, [0, 0, 0]);
   const te = { s: 0, dir: 0, nextDir: 1 }, _pa = { x: 0, y: 0, z: 0 }, _pt = { x: 0, y: 0, z: 1 }, _tan = [0, 0, 1];
+  const bend = !E.world && opts.bend || null, _b = { x: 0, z: 0, turn: 0 }; E.bend = bend; // laid along a 2D Path (Band.js bendAt)
   // cyclic fraction for time t
   const cyc = (t) => {
     const T = E.T; if (!(T > 0)) return 0;
@@ -279,6 +284,12 @@ export function makeEvaluator(sp, base, opts = {}) {
   };
   // pose(t, out): out = {pos:[x,y,z] world target, yawD (rad about world Y), tilt:[x,y,z,w] local or null, tan:[x,y,z] world | null, s, dir, curv}
   E.pose = (t, out) => {
+    flat(t, out); if (!bend) return out;
+    bend.to(out.pos[0], out.pos[2], _b); out.pos[0] = _b.x; out.pos[2] = _b.z; out.yawD += _b.turn;
+    if (out.tan) { const c = Math.cos(_b.turn), s = Math.sin(_b.turn), x = out.tan[0], z = out.tan[2]; out.tan = [x * c + z * s, out.tan[1], -x * s + z * c]; }
+    return out;
+  };
+  const flat = (t, out) => {
     out.tilt = null; out.yawD = 0; out.tan = null; out.dir = 0; out.curv = 0; out.s = 0;
     const P = out.pos;
     if (E.tl) {
@@ -295,7 +306,7 @@ export function makeEvaluator(sp, base, opts = {}) {
         _tan[0] = g.x * tdir; _tan[1] = g.y * tdir; _tan[2] = g.z * tdir; out.tan = _tan; out.curv = sp.orient === 'bank' ? E.path.curvatureAt(te.s) * tdir : 0;
       } else if (kind === 'wave') {
         const k = TAU / sp.wavelength, s = te.s, amp = sp.amp;
-        const fwd = toWorldDir([0, 0, 1], byaw, tmp), up = axisW;
+        const fwd = toWorldDir([0, 0, 1], byaw + num(sp.way, 0) * DEG, tmp), up = axisW;
         const w = Math.sin(s * k) * amp, dw = Math.cos(s * k) * amp * k;
         P[0] = bp[0] + fwd[0] * s + up[0] * w; P[1] = bp[1] + fwd[1] * s + up[1] * w; P[2] = bp[2] + fwd[2] * s + up[2] * w;
         const tx = fwd[0] + up[0] * dw, ty = fwd[1] + up[1] * dw, tz = fwd[2] + up[2] * dw, l = Math.hypot(tx, ty, tz) || 1;
@@ -429,7 +440,8 @@ export function attachMover(entity, spec, ctx) {
   if (rawSpec?.orient === undefined && isActor && LEG_KINDS.has(sp.kind) && sp.kind !== 'pivot') sp.orient = 'follow';
   const base = { pos: [entity.pos.x, entity.pos.y, entity.pos.z], yaw: num(entity.yaw, 0) };
   const trackFn = (name) => ctx.motion?.track?.(name) || null;
-  let E = makeEvaluator(sp, base, { track: trackFn });
+  const bend = bendOf(entity.part, (ctx.level || ctx.world?.level)?.parts);
+  let E = makeEvaluator(sp, base, { track: trackFn, bend });
   // rail for gravity actors
   let rail = null;
   if (isActor) {
@@ -464,7 +476,7 @@ export function attachMover(entity, spec, ctx) {
     reset() { m.clock = sp.sync && !sp.startOn && sp.mode !== 'onSignal' ? num(ctx.time, 0) : 0; m.dir = 1; m.speedK = 1; m.done = false; m._armed = !sp.startOn; m.playing = !sp.startOn; m._lastT = null; return true; },
     sample(t) { const o = newPose(); E.pose(t, o); return { pos: o.pos.slice(), yawD: o.yawD, tilt: o.tilt && o.tilt.slice(), s: o.s }; },
     dispose() { restore(); },
-    rebuild() { E = makeEvaluator(sp, base, { track: trackFn }); m.cycle = E.T; },
+    rebuild() { E = makeEvaluator(sp, base, { track: trackFn, bend }); m.cycle = E.T; },
   };
   const _te = { s: 0, dir: 0, nextDir: 1 };
   m.clock = sp.sync && !sp.startOn && sp.mode !== 'onSignal' ? num(ctx.time, 0) : 0;

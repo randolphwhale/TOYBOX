@@ -28,6 +28,7 @@ import * as THREE from 'three';
 import { registerTool } from './registry.js';
 import { PathWidget, injectCss, screenOf, tubeAlong, freeCenter, stackTop } from './pathWidget.js';
 import { normalizeMotion, makeEvaluator, legacyMotion, KINDS } from '../../motion/Mover.js';
+import { bendAt, bendOf } from '../../motion/Band.js';
 import { makePath, transformPts } from '../../motion/Path.js';
 import { TRACK_TYPE, trackLocalSpec, trackPathOf, trackName, presetPts } from '../../motion/tracks.js';
 import { partGroups } from '../../core/LevelStore.js';
@@ -132,7 +133,7 @@ export function evaluatorFor(part, level, opts = {}) {
   const sp = defaultsFor(normalizeMotion(raw), raw, opts.def);
   const base = { pos: [...part.pos], yaw: yawOf(part) };
   const cache = opts.cache || new Map();
-  let E; try { E = makeEvaluator(sp, base, { track: (name) => trackWorldPath(level, name, cache) }); } catch (e) { return null; }
+  let E; try { E = makeEvaluator(sp, base, { track: (name) => trackWorldPath(level, name, cache), bend: bendOf({ ...part, props: { ...part.props, $motion: raw } }, level?.parts) }); } catch (e) { return null; }
   return { part, sp, E, base, raw, T: E.T, out: { pos: [0, 0, 0], yawD: 0, tilt: null, tan: null, s: 0, dir: 0, curv: 0 } };
 }
 // pose at preview time t (seconds). once / onSignal / startOn loop with a short rest so the preview keeps showing them.
@@ -176,20 +177,24 @@ export function motionInfo(part, level, opts = {}) {
 }
 
 // ---------------------------------------------------------------- presets (editor_ux 4.1 defaults; size aware)
-const fwdOf = (part, d) => toWorldDir([0, 0, d], yawOf(part)).map(r3);
+// On a 2D Path "forward" is along the path, and a route is laid out in the upright sheet he plays in, not flat on the ground
+const onPath = (part) => (part?.props?.$on?.path ? part.props.$on : null);
+const pathYaw = (part) => yawOf(part) + (90 - num(onPath(part).turn, 0)) * DEG; // the way the path runs under the piece
+const lens = (part) => { const v = toLocalDir(toWorldDir([-1, 0, 0], pathYaw(part)), yawOf(part)).map(r3); return v[2] > 0.999 ? 'z' : v; }; // toward the camera, for turning in the picture
+const fwdOf = (part, d) => toWorldDir([0, 0, d], onPath(part) ? pathYaw(part) : yawOf(part)).map(r3);
 const sizeOf = (def, part) => { const s = def?.size || [1, 1, 1], sc = part?.scale || [1, 1, 1]; return [s[0] * (sc[0] || 1), s[1] * (sc[1] || 1), s[2] * (sc[2] || 1)]; };
-const shapePts = (shape, part, L, W, rise = 0, turns = 2) => { const p = presetPts(shape, L, W, rise, turns); return { ...p, pts: transformPts(p.pts, [0, 0, 0], yawOf(part)).map((q) => q.map(r3)) }; };
+const shapePts = (shape, part, L, W, rise = 0, turns = 2) => { const p = presetPts(shape, L, W, rise, turns); return { ...p, pts: (onPath(part) ? transformPts(p.pts.map((q) => [0, q[0] + q[1], q[2]]), [0, 0, 0], pathYaw(part)) : transformPts(p.pts, [0, 0, 0], yawOf(part))).map((q) => q.map(r3)) }; };
 export const PRESETS = [
   { id: 'line', label: 'Back & forth', icon: 'move', tip: '6 m forward and back, the classic moving platform', make: (p) => ({ kind: 'line', pts: [[0, 0, 0], fwdOf(p, 6)], speed: 3, pause: 0.5 }) },
   { id: 'path', label: 'Draw a path', icon: 'pathBrush', tip: 'Click points in the world; Enter to finish', draw: true },
   { id: 'lift', label: 'Lift', icon: 'up', tip: 'Up 6 m and back down, resting at each end', make: () => ({ kind: 'line', pts: [[0, 0, 0], [0, 6, 0]], speed: 2.5, pause: 1.2 }) },
-  { id: 'orbit', label: 'Orbit', icon: 'restart', tip: 'Circles a point 4 m ahead, 6 s per lap', make: () => ({ kind: 'orbit', radius: 4, period: 6 }) },
+  { id: 'orbit', label: 'Orbit', icon: 'restart', tip: 'Circles a point 4 m ahead, 6 s per lap', make: (p) => ({ kind: 'orbit', radius: 4, period: 6, ...(onPath(p) ? { axis: lens(p), center: [0, 4, 0] } : {}) }) },
   { id: 'spin', label: 'Spin', icon: 'rotate', tip: 'One turn every 4 s', make: () => ({ kind: 'spin', period: 4 }) },
   { id: 'bob', label: 'Bob', icon: 'up', tip: 'Floats 0.5 m up and down every 2 s', make: () => ({ kind: 'bob', amp: 0.5, period: 2 }) },
-  { id: 'swing', label: 'Swing', icon: 'clock', tip: 'Hangs from a pivot 3 m above and swings 45° each way, staying level', make: () => ({ kind: 'swing', amp: 45, period: 3, radius: 3, orient: 'keep' }) },
-  { id: 'pendulum', label: 'Pendulum', icon: 'clock', tip: 'A long arm that swings 70° each way and tilts with it (axes, wrecking balls)', make: () => ({ kind: 'swing', amp: 70, period: 2.6, radius: 4, orient: 'follow', ease: 'linear' }) },
+  { id: 'swing', label: 'Swing', icon: 'clock', tip: 'Hangs from a pivot 3 m above and swings 45° each way, staying level', make: (p) => ({ kind: 'swing', amp: 45, period: 3, radius: 3, orient: 'keep', ...(onPath(p) ? { axis: lens(p) } : {}) }) },
+  { id: 'pendulum', label: 'Pendulum', icon: 'clock', tip: 'A long arm that swings 70° each way and tilts with it (axes, wrecking balls)', make: (p) => ({ kind: 'swing', amp: 70, period: 2.6, radius: 4, orient: 'follow', ease: 'linear', ...(onPath(p) ? { axis: lens(p) } : {}) }) },
   { id: 'sweep', label: 'Sweep', icon: 'rotateL', tip: 'Turns 60° left and right on the spot (sweepers, searchlights)', make: () => ({ kind: 'swing', axis: 'y', amp: 60, period: 3 }) },
-  { id: 'wave', label: 'Wave', icon: 'water', tip: 'Glides 6 m forward on a 1 m wave and back (flying fish, clouds)', make: () => ({ kind: 'wave', amp: 1, length: 6, wavelength: 3, speed: 2 }) },
+  { id: 'wave', label: 'Wave', icon: 'water', tip: 'Glides 6 m forward on a 1 m wave and back (flying fish, clouds)', make: (p) => ({ kind: 'wave', amp: 1, length: 6, wavelength: 3, speed: 2, ...(onPath(p) ? { way: r3(90 - num(onPath(p).turn, 0)) } : {}) }) },
   { id: 'loop', label: 'Loop', icon: 'restart', tip: 'Goes round a 6 m circle path', make: (p) => ({ kind: 'path', ...shapePts('circle', p, 6, 6), speed: 2.5 }) },
   { id: 'figure8', label: 'Figure 8', icon: 'pathBrush', tip: 'A figure-eight route 8 by 6 m', make: (p) => ({ kind: 'path', ...shapePts('figure8', p, 8, 6), speed: 3 }) },
   { id: 'square', label: 'Patrol', icon: 'grid', tip: 'A 4 m square with rounded corners (walkers face where they go)', make: (p) => ({ kind: 'path', ...shapePts('square', p, 4, 4), speed: 2 }) },
@@ -247,7 +252,8 @@ export function planShare(level, ownerId, ids, opts = {}) {
   if (!name) {
     if (sp.kind !== 'path' && sp.kind !== 'line') return null;
     const en = evaluatorFor(owner, level, { def: opts.defOf?.(owner.type) }); if (!en?.E.path) return null;
-    const P = en.E.path; const world = P.pts.map((q) => [q[0] + owner.pos[0], q[1] + owner.pos[1], q[2] + owner.pos[2]]);
+    const P = en.E.path, bend = en.E.bend; const world = (bend ? P.sample(2) : P.pts).map((q) => [q[0] + owner.pos[0], q[1] + owner.pos[1], q[2] + owner.pos[2]]);
+    if (bend) for (const q of world) { const w = bend.to(q[0], q[2]); q[0] = w.x; q[2] = w.z; }
     name = uniqueTrackName(level);
     const origin = world[0].map(r3);
     const tdef = opts.defOf?.(TRACK_TYPE); const dflt = {}; for (const [k, s] of Object.entries(tdef?.props || {})) dflt[k] = s && typeof s === 'object' && 'default' in s ? structuredClone(s.default) : s;
@@ -508,12 +514,13 @@ class MotionLayer {
     if (previewTime(this.ed).on) return;
     const sp = en.sp; let at = null;
     if ((sp.kind === 'line' || sp.kind === 'path') && en.E.path && !en.E.path.closed) { const q = en.E.path.pts[en.E.path.pts.length - 1]; at = en.E.world ? q : [q[0] + en.base.pos[0], q[1] + en.base.pos[1], q[2] + en.base.pos[2]]; }
-    else if (sp.kind === 'wave') { const f = toWorldDir([0, 0, sp.length], en.base.yaw); at = [en.base.pos[0] + f[0], en.base.pos[1] + f[1], en.base.pos[2] + f[2]]; }
+    else if (sp.kind === 'wave') { const f = toWorldDir([0, 0, sp.length], en.base.yaw + num(sp.way, 0) * DEG); at = [en.base.pos[0] + f[0], en.base.pos[1] + f[1], en.base.pos[2] + f[2]]; }
     if (!at || e.track) return;
+    let turn = 0; if (en.E.bend) { const q = en.E.bend.to(at[0], at[2]); at = [q.x, at[1], q.z]; turn = q.turn; }
     const ent = this.ed.scene3d.entries.get(e.id); if (!ent?.model) return;
     let g; try { g = ent.model.clone(true); } catch (err) { return; }
     g.traverse((o) => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } o.raycast = () => {}; });
-    const holder = new THREE.Group(); holder.add(g); holder.position.set(...at); holder.rotation.y = partYaw(en.part); const sc = en.part.scale || [1, 1, 1]; holder.scale.set(sc[0] || 1, sc[1] || 1, sc[2] || 1);
+    const holder = new THREE.Group(); holder.add(g); holder.position.set(...at); holder.rotation.y = partYaw(en.part) + turn; const sc = en.part.scale || [1, 1, 1]; holder.scale.set(sc[0] || 1, sc[1] || 1, sc[2] || 1);
     g.traverse((o) => { o.userData.sharedGeo = true; }); holder.userData.sharedGeo = true; G.add(holder);
   }
   // screen-space hit test against routes (unselected movers too): returns entry id or null
@@ -760,10 +767,11 @@ class MotionController {
   bindOwn(p) {
     const sp = specOf(p); const def = this.defOf(p.type);
     const en = evaluatorFor(p, this.level(), { def }); if (!en?.E.path) return;
-    const pts = en.E.path.pts.map((q) => [q[0] + p.pos[0], q[1] + p.pos[1], q[2] + p.pos[2]]);
+    const pts = en.E.path.pts.map((q) => [q[0] + p.pos[0], q[1] + p.pos[1], q[2] + p.pos[2]]), bend = en.E.bend;
+    if (bend) for (const q of pts) { const w = bend.to(q[0], q[2]); q[0] = w.x; q[2] = w.z; } // its points stand where it goes, on the bent path
     const line = sp.kind === 'line';
     this.bind = { kind: 'own', id: p.id };
-    this.layer.hideRoute.add(p.id);
+    if (!bend) this.layer.hideRoute.add(p.id);
     this.widget = new PathWidget(this.ed, this.widgetOpts({
       label: (def?.label || 'Part') + (line ? ': back & forth' : ': path'), curve: line ? 'line' : sp.curve || 'smooth', minPoints: 2, allowClose: true,
       snapOrigin: p.pos, exclude: new Set([p.id]), hover: ACTOR_CATS.has(def?.category) ? 0 : 0, place: ACTOR_CATS.has(def?.category) ? 'surface' : 'plane',
@@ -773,9 +781,13 @@ class MotionController {
     }));
     this.widget.setState({ pts, closed: !line && !!sp.closed, curve: line ? 'line' : sp.curve || 'smooth', radius: sp.radius ?? 1, nodes: sp.nodes, sharp: sp.sharp });
   }
-  ownSpecFrom(p, st) {
+  ownSpecFrom(p, st, final) {
     const sp = structuredClone(specOf(p)); const o = st.pts[0]; const pos = [r3(o[0]), r3(o[1]), r3(o[2])];
-    const rel = st.pts.map((q) => [r3(q[0] - pos[0]), r3(q[1] - pos[1]), r3(q[2] - pos[2])]);
+    const bend = bendOf(p, this.level().parts), now = bend && bendAt(bend.band, bend.band.nearest(pos[0], pos[2], bend.s, 12).s, pos[0], pos[2]);
+    // once it is put down, the path turns the piece and its route with it by as much as it bends in between (bands/keep.js)
+    const by = now && final ? bend.band.heading(bend.s) - bend.band.heading(now.s) : 0;
+    const flat = now ? st.pts.map((q) => { const w = now.from(q[0], q[2]), d = toWorldDir([w.x - pos[0], q[1] - pos[1], w.z - pos[2]], by); return [pos[0] + d[0], q[1], pos[2] + d[2]]; }) : st.pts;
+    const rel = flat.map((q) => [r3(q[0] - pos[0]), r3(q[1] - pos[1]), r3(q[2] - pos[2])]);
     if (sp.kind === 'line' && (rel.length > 2 || st.curve !== 'line' || st.closed)) { sp.kind = 'path'; if (!sp.mode && !st.closed) sp.mode = 'pingpong'; }
     sp.pts = rel;
     if (sp.kind === 'path') { sp.closed = !!st.closed; sp.curve = st.curve; sp.radius = st.radius; if (st.nodes) sp.nodes = st.nodes; else delete sp.nodes; if (st.sharp) sp.sharp = st.sharp; else delete sp.sharp; }
@@ -786,7 +798,7 @@ class MotionController {
   }
   onOwnChange(id, st, info) {
     const p = this.ed.store.get(id); if (!p) return;
-    const { sp, pos } = this.ownSpecFrom(p, st);
+    const { sp, pos } = this.ownSpecFrom(p, st, info.final);
     if (!info.final) { this.layer.override.set(id, { ...p, pos, props: { ...p.props, $motion: sp } }); this.layer.markFull(); return; }
     this.commit([{ id, props: legacyPatch(p, sp), pos }], info.label || 'Edit path');
   }
@@ -856,7 +868,7 @@ class MotionController {
       const R = sp.radius ?? 3; const pv = [base[0], base[1] + R, base[2]];
       out.push({ id: 'pivot', pos: pv, color: 0xff7ab8, shape: 'pin', drag: 'vertical', tip: 'Pivot: drag up or down for a longer or shorter arm', line: [base, pv], ...write((s, w) => { s.radius = r3(clamp(w[1] - base[1], 0, 80)); return s; }, 'Swing arm') });
     } else if (sp.kind === 'wave') {
-      const f = toWorldDir([0, 0, 1], yaw); const end = [base[0] + f[0] * sp.length, base[1], base[2] + f[2] * sp.length];
+      const f = toWorldDir([0, 0, 1], yaw + num(sp.way, 0) * DEG); const end = [base[0] + f[0] * sp.length, base[1], base[2] + f[2] * sp.length];
       out.push({ id: 'len', pos: end, color: 0x9b8cff, shape: 'ball', drag: 'plane', tip: 'How far it travels: drag', line: [base, end], ...write((s, w) => { s.length = r3(clamp((w[0] - base[0]) * f[0] + (w[2] - base[2]) * f[2], 0.5, 400)); return s; }, 'Wave length') });
       const mid = [base[0] + f[0] * sp.length / 2, base[1] + sp.amp, base[2] + f[2] * sp.length / 2];
       out.push({ id: 'amp', pos: mid, color: 0x9b8cff, shape: 'ball', drag: 'vertical', tip: 'Wave height: drag', ...write((s, w) => { s.amp = r3(clamp(Math.abs(w[1] - base[1]), 0, 60)); return s; }, 'Wave height') });

@@ -13,6 +13,7 @@ import { draft, landJoins } from '../../gfx/bandLand.js';
 import { splitYaw, totalYawDeg } from '../surfaces.js';
 
 export const LAND_TYPE = 'vw_path_land';
+const SLIDERS = new Set(['moving_platform', 'signal_platform']);
 const DEG = Math.PI / 180, r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) / 100;
 const NEAR = 1.5, FAR = 25; // m from the line: a new piece this close joins it; one dragged this far leaves it
 const norm = (d) => ((d % 360) + 540) % 360 - 180;
@@ -28,6 +29,14 @@ export function carried(was, now) {
   const k = Math.min(n, m) - (n === m ? 1 : 0); // the points at the far end that did not move
   if (!now.closed && k > 0 && !same(a[0], b[0]) && a.slice(n - k).every((p, i) => same(p, b[m - k + i]))) return { s: (s) => s + now.length - was.length }; // pulled out, or cut short, at its start
   return { s: (s) => s };
+}
+
+// a piece that is turned by its path takes its route along: the points of a $motion are not relative to the way the piece faces
+function turnRoute(part, patch) {
+  const m = part?.props?.$motion; if (patch.yaw === undefined || (!m?.pts && !m?.to) || m.track) return;
+  const by = norm(totalYawDeg(patch) - totalYawDeg(part)) * DEG; if (Math.abs(by) < 1e-5) return;
+  const c = Math.cos(by), s = Math.sin(by), turn = (v) => [r3(v[0] * c + v[2] * s), v[1], r3(-v[0] * s + v[2] * c)];
+  patch.props = { ...patch.props, $motion: { ...m, ...(m.pts ? { pts: m.pts.map(turn) } : {}), ...(m.to ? { to: turn(m.to) } : {}) } };
 }
 
 export function keepBands(ed) {
@@ -57,6 +66,7 @@ export function keepBands(ed) {
   const apply = (list) => {
     if (!list.length) return; const lands = ed.scene3d ? list.filter((q) => q.patch.props?.$band?.pts) : [];
     if (lands.length > 2 || rough.size) { draft.on = true; clearTimeout(timer); timer = setTimeout(build, 260); for (const q of lands) { rough.add(q.id); const e = ed.scene3d.entries.get(q.id); if (e) e.builtAt = 0; } }
+    for (const q of list) turnRoute(store.get(q.id), q.patch);
     busy = true; try { store.patchParts(list); } finally { busy = false; draft.on = false; }
   };
   const rejoin = () => { // ground that runs on into ground is drawn as one
@@ -87,6 +97,11 @@ export function keepBands(ed) {
       else if (S) list.push({ id: p.id, patch: K.put(p, S, K.session.s, 60) });
       else if (!rec) { let best = null; for (const path of known.values()) { const q = path.band.nearest(p.pos[0], p.pos[2]); if (Math.abs(q.side) < (p.type === LAND_TYPE ? 6 : NEAR) && q.s > -1 && q.s < path.band.length + 1 && (!best || Math.abs(q.side) < best.d)) best = { d: Math.abs(q.side), path, s: q.s }; } if (best) list.push({ id: p.id, patch: K.put(p, best.path, best.s) }); }
     }
+    // a new moving platform runs along the path, not across it toward the camera
+    for (const q of list) {
+      const p = store.get(q.id), o = p?.props?.offset, on = q.patch.props?.$on; if (!on || p.props.$on || p.props.$motion || !SLIDERS.has(p.type) || !Array.isArray(o) || o[0] || !o[2]) continue;
+      const a = (90 - (on.turn || 0)) * DEG; q.patch.props.offset = [r3(o[2] * Math.sin(a)), o[1], r3(o[2] * Math.cos(a))];
+    }
     apply(list); rejoin();
   }
   function changed(parts) {
@@ -109,7 +124,8 @@ export function keepBands(ed) {
       }
       let q = path.band.nearest(p.pos[0], p.pos[2], rec.s, 12); if (q.dist > 4) q = path.band.nearest(p.pos[0], p.pos[2]);
       if (Math.abs(q.side) > FAR || q.s < -FAR || q.s > path.band.length + FAR) { list.push({ id: p.id, patch: K.free(p) }); continue; }
-      list.push({ id: p.id, patch: K.put(p, path, q.s, 4) });
+      // moved along without being turned itself: it goes on facing the path as it did, round the bend too
+      list.push({ id: p.id, patch: deg < 0.06 && rec.turn !== undefined ? K.at(p, path, q.s, q.side, rec.turn) : K.put(p, path, q.s, 4) });
     }
     apply(list); if (known.size) rejoin();
   }

@@ -6,6 +6,7 @@ import { partYaw } from '../core/math.js';
 import { mergeStatic } from '../gfx/actorBatch.js';
 import { aiGizmo, Behavior, normalizeAI, CLOCKWORK_MODES } from '../systems/behaviors.js';
 import { normalizeMotion, makeEvaluator, legacyMotion } from '../motion/Mover.js';
+import { BAND_TYPE, bendOf } from '../motion/Band.js';
 import { TRACK_TYPE, trackPathOf, trackName } from '../motion/tracks.js';
 import { partGroups } from '../core/LevelStore.js';
 import { assignDepthOrder } from '../gfx/depthOrder.js';
@@ -568,6 +569,7 @@ export class EditorScene {
     const tracks = new Map(); const pathCache = new Map();
     for (const e of this.entries.values()) if (e.part.type === TRACK_TYPE) { const n = trackName(e.part); if (n && !tracks.has(n)) tracks.set(n, e.part); }
     const trackFn = (name) => { name = String(name || '').trim(); if (!name) return null; if (pathCache.has(name)) return pathCache.get(name); const tp = tracks.get(name); let p = null; try { p = tp ? trackPathOf(tp) : null; } catch (err) { p = null; } pathCache.set(name, p); return p; };
+    const bands = [...this.entries.values()].map((e) => e.part).filter((p) => p.type === BAND_TYPE);
     const list = []; const byId = new Map();
     for (const e of this.entries.values()) {
       const p = e.part, pr = p.props || {}, def = this.defOf(p);
@@ -590,7 +592,7 @@ export class EditorScene {
         if (spec0.orient === undefined && sp.kind === 'swing') sp.orient = SOLID_CATS.has(def?.category) ? 'keep' : 'follow';
         if (spec0.orient === undefined && actor && ['path', 'line', 'wave'].includes(sp.kind)) sp.orient = 'follow';
         const base = { pos: [p.pos[0], p.pos[1], p.pos[2]], yaw: partYaw(p) };
-        let E; try { E = makeEvaluator(sp, base, { track: trackFn }); } catch (err) { continue; }
+        let E; try { E = makeEvaluator(sp, base, { track: trackFn, bend: bendOf(p, bands) }); } catch (err) { continue; }
         const waits = !!sp.startOn || sp.mode === 'onSignal' || !!sp.channel;
         const a = { e, kind: 'motion', sp, E, base, waits, raw, legacy: !raw, phase: sp.phase };
         list.push(a); byId.set(p.id, a);

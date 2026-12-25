@@ -17,6 +17,7 @@
 // (upOf, below), so a reworked gravity system has a single line to answer.
 import { Vector3 } from 'three';
 import { makeEvaluator, normalizeMotion, legacyMotion } from '../motion/Mover.js';
+import { bendOf } from '../motion/Band.js';
 import { TRACK_TYPE, trackName, trackPathOf } from '../motion/tracks.js';
 
 export const FACES = [
@@ -88,7 +89,7 @@ function route(part, level, tracks, yaw) {
     return tracks.get(key);
   };
   if (raw.track) { const path = track(raw.track); return path ? { points: path.sample(0.5), turns: false } : null; }
-  const sp = normalizeMotion(raw), E = makeEvaluator(sp, { pos: [...part.pos], yaw }, { track });
+  const sp = normalizeMotion(raw), E = makeEvaluator(sp, { pos: [...part.pos], yaw }, { track, bend: bendOf(part, level.parts) });
   const o = { pos: [0, 0, 0], yawD: 0, tilt: null, tan: null, s: 0, dir: 0, curv: 0 };
   if (!(E.T > 0) || !Number.isFinite(E.T)) {
     const at = E.world ? [0, 0, 0] : part.pos;

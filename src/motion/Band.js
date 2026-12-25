@@ -103,3 +103,23 @@ export function keptBand(spec) {
   return b;
 }
 export const bandName = (part) => String(part?.props?.name || '').trim();
+
+// ---- movement that follows the bend. A piece's $motion is written as if the path ran straight on from where the piece stands; bendAt lays
+// that flat route along the line. -> { to(x, z, out) -> out {x, z, turn: rad}, from(x, z, near?) -> {x, z} }
+export function bendAt(band, s, x0, z0) {
+  const q = band.nearest(x0, z0, s, 4), s0 = q.s, a = band.heading(s0), tx = Math.sin(a), tz = Math.cos(a), cx = -tz, cz = tx;
+  return {
+    band, s: s0,
+    to(x, z, out = {}) { const dx = x - x0, dz = z - z0, along = s0 + dx * tx + dz * tz; band.pos(along, q.side + dx * cx + dz * cz, out); out.turn = band.heading(band.closed ? along : Math.max(0, Math.min(band.length, along))) - a; return out; },
+    from(x, z) {
+      let n = null; for (const m of band.strands(x, z, 12)) if (!n || Math.abs(band.delta(s0, m.s)) + 4 * Math.abs(m.side) < Math.abs(band.delta(s0, n.s)) + 4 * Math.abs(n.side)) n = m;
+      n ||= band.nearest(x, z); const along = band.delta(s0, n.s), side = n.side - q.side; return { x: x0 + tx * along + cx * side, z: z0 + tz * along + cz * side };
+    },
+  };
+}
+// the bend a piece's movement follows: that of the path it stands on, unless its maker switched it off ($motion.bend = false)
+export function bendOf(part, parts) {
+  const pr = part?.props, on = pr?.$on?.path ? pr.$on : pr?.$band?.path ? pr.$band : null; if (!on || pr.$motion?.bend === false || pr.$motion?.track) return null;
+  const path = (parts || []).find((p) => p?.type === BAND_TYPE && bandName(p) === on.path); if (!path) return null;
+  const p = part.pos || [0, 0, 0]; return bendAt(bandOf(path), +on.s || 0, +p[0] || 0, +p[2] || 0);
+}

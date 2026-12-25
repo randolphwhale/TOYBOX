@@ -93,6 +93,29 @@ for (const hz of [30, 60, 120]) {
   check('and dying there puts him back upright on the path', !r.p.dead && r.v.state().kind === 'side' && Math.abs(Math.cos(r.v.band.hold?.tilt || 0) - 1) < 0.01 && Math.abs(r.p.pos.y) < 0.2); r.w.dispose();
 }
 
+// ---- whatever can be given movement follows the bends of the path it stands on, and carries him along; switched off, it goes straight on
+{
+  const { PRESETS, presetSpec, evaluatorFor, poseAt } = await import('../../../src/editor/tools/motionTool.js');
+  const s0 = 8, q0 = poseOn(band, { s: s0 }), mover = (type, motion, turn = 0) => { const q = poseOn(band, { s: s0, turn }); return part('m', type, [q.pos[0], 3, q.pos[1]], { ...(motion ? { $motion: motion } : {}), $on: { path: 'Path', s: s0, side: 0, turn } }, { yaw: q.deg }); };
+  const a0 = band.heading(s0), run = { kind: 'line', pts: [[0, 0, 0], [30 * Math.sin(a0), 0, 30 * Math.cos(a0)]], speed: 6, mode: 'once' };
+  for (const type of ['moving_platform', 'vw_block', 'coin', 'enemy_walker', 'signpost']) for (const bend of [true, false]) {
+    const w = await makeWorld({ version: 1, name: 't', settings: { killY: -40, timeLimit: 0 }, parts: [path(), part('start', 'start', [2, 0, 0], {}, { yaw: 90 }), land('g', 0, 50, 0), mover(type, { ...run, rail: 'fly', ...(bend ? {} : { bend: false }) })] }), k = stubInput(); setInput(w, k);
+    const e = w.entities.find((x) => x.part?.id === 'm'); let off = 0, s = s0; for (let i = 0; i < 300; i++) { w.update(1 / 60); const n = band.nearest(e.pos.x, e.pos.z, s, 6); s = n.s; off = Math.max(off, Math.abs(n.side)); }
+    check(`${type}: its movement ${bend ? 'follows the bend' : 'goes straight on when that is switched off'}`, bend ? off < 0.1 && Math.abs(s - s0 - 30) < 0.2 : off > 2, `${off.toFixed(2)} m off, ${(s - s0).toFixed(1)} m along`); w.dispose();
+  }
+  { // he stands on it and is carried round
+    const w = await makeWorld({ version: 1, name: 't', settings: { killY: -40, timeLimit: 0 }, parts: [path(), part('start', 'start', [2, 0, 0], {}, { yaw: 90 }), land('g', 0, 50, 0), mover('vw_block', { ...run, delay: 1 })] }), k = stubInput(); setInput(w, k); const p = w.player, v = w.ctx.kits.view;
+    for (let i = 0; i < 20; i++) w.update(1 / 60); p.pos.set(q0.pos[0], 5.05, q0.pos[1]); p.vel.set(0, 0, 0); for (let i = 0; i < 340; i++) w.update(1 / 60);
+    check('he is carried round the bend on it', p.pos.y > 4.5 && Math.abs((v.band.hold?.s ?? 0) - s0 - 30) < 1, `${(v.band.hold?.s - s0).toFixed(1)} m along, ${p.pos.y.toFixed(1)} m up`); w.dispose();
+  }
+  const level = { parts: [path(), mover('vw_block')] };
+  for (const turn of [0, -90, 180]) for (const P of PRESETS.filter((x) => x.make && !['spin', 'sweep', 'hinge'].includes(x.id))) {
+    const m = mover('vw_block', null, turn), en = evaluatorFor(m, level, { spec: presetSpec(P.id, m, {}) }); let off = 0, moved = 0; for (let i = 0; i < 60; i++) { const o = poseAt(en, (en.T * i) / 60, {}).pos, n = band.nearest(o[0], o[2], s0, 20); off = Math.max(off, Math.abs(n.side)); moved = Math.max(moved, Math.hypot(n.s - s0, o[1] - 3)); }
+    if (off > 0.05 || moved < 0.4) check(`preset ${P.label}, facing ${turn}: moves in the picture`, false, `${off.toFixed(2)} m aside, ${moved.toFixed(1)} m`);
+  }
+  check('every ready-made movement stays in the picture on a path', true);
+}
+
 // ---- pieces go with their path
 const store = new LevelStore(); store.load({ version: 1, name: 't', settings: {}, parts: [path()] }); const ed = { store, ptr: null }, K = keepBands(ed), H = new History(store), id = store.parts[0].id, B = () => bandOf(store.get(id));
 const stands = (p) => { const r = K.recOf(p), q = poseOn(B(), r); return Math.hypot(p.pos[0] - q.pos[0], p.pos[2] - q.pos[1]) < 0.01 && Math.abs((((p.rot * 90 + p.yaw - q.deg) % 360) + 540) % 360 - 180) < 0.02; };
