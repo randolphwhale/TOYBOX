@@ -58,6 +58,7 @@ function bodyLines(w){
    drum(o,s.y,s.lo,s.hi,[s.x,s.z]);
  }
  return {layer,refresh(){
+   if(layer.parent!==w.root)w.root.add(layer); // coming back to life takes everything off the root that the level did not put there (rewind.js)
    L.start();F.start();const p=w.player,now=w.ctx.time;
    draw(p,LAD);draw(kartOf(p),LAD);
    for(const e of w._combatCandidates||[]){

@@ -258,6 +258,12 @@ const hard = (hp) => ({ hp });
   for (const roof of ['', 'spikes', 'solid']) { crouched(roof, [A], 3, 'sweepKick'); crouched(roof, [Q], 3, 'spin'); crouched(roof, [A, Q], 60, 'tornado'); }
   crouched('solid', [A], 60, 'sweepKick'); // no room for the kick into the sky
   { const S = stage([]); S.key('ShiftLeft'); S.run(20); S.ctx.world.addCollider({ shape: 'box', offset: [0, 1.02, 0], half: [6, 6], h: 0.5, flags: { solid: false, sensor: true, hazard: 'spike' } }); let hurt = 0; const o = S.p.hurt; S.p.hurt = function (...a) { hurt++; return o.apply(this, a); }; S.run(20); ok(!hurt, 'crouched under them he is safe'); S.key('ShiftLeft', false); S.run(20); ok(hurt > 0, 'the spikes of this test do hurt when he stands up'); }
+  { // the hitbox view outlives him, and starting the level over
+    const { guides } = await import('../../../src/gfx/playDiagnostics.js'); const S = stage([W(0, 3)]), app = { world: S.w, bodyGuide: true }, G = () => { guides(app, true); return S.w._bodyLines.layer; }, seen = () => { const l = G(); return l.parent === S.w.root && l.visible && l.children[1].geometry.drawRange.count >= 144; };
+    ok(seen(), 'hitbox view: Lad and the foe are outlined'); for (let i = 0; i < 2; i++) { S.p.kill('test'); S.run(200, G); ok(!S.p.dead && seen(), 'hitbox view: still there after death ' + (i + 1)); }
+    S.w.restart(); S.run(5, G); ok(seen(), 'hitbox view: still there after a restart');
+    S.mouse(Q); S.run(3, G); S.mouse(Q, false); S.run(2, G); ok(S.w._bodyLines.layer.children[0].geometry.drawRange.count > 0, 'hitbox view: and still draws attacks'); hitview.on = false; hitview.shapes.length = 0;
+  }
   { // the picture and the hits agree: a foe is struck exactly when its body reaches the drawn slice
     for (const [x, z] of [[0, 1.4], [0, 1.9], [0, 2.6], [1.2, 0.6], [-1.6, 0], [0, -1.2]]) { const S = stage([W(x, z, { hp: 90 })]); S.p.yaw = 0; hitview.on = true; hitview.shapes.length = 0; let reach = false; const f = S.foes[0], see = () => { const h = hitview.shapes.find((s) => s.owner === S.p && s.name === 'spin'); if (h && Math.hypot(f.pos.x - h.x, f.pos.z - h.z) <= h.r) reach = true; }; S.mouse(Q); S.run(3, see); S.mouse(Q, false); S.run(20, see); hitview.on = false; ok(reach === S.hits.length > 0, `spin at ${x}, ${z}: drawn and struck agree`, `${reach} ${S.hits.length}`); }
   }
