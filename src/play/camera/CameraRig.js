@@ -19,11 +19,11 @@ import { blendView } from './blendView.js';
 // Per-frame order (camera.md section 4): modes + volumes -> manual input -> follow (focus) -> auto yaw (align, whiskers,
 // hints, boss, chase: ONE rate channel, spring-smoothed, accel-limited, zero during / 2.5 s after look input) -> pitch
 // assists -> distance (mode, zoom, gearing, volume) -> collision (line of sight, squeeze, delayed ease-out, standoff) ->
-// compose (framing guard, authored pose blends) -> FOV -> cosmetic shake on the THREE camera only -> occluder dither gate.
-// F1 occlusion model: occluders between lens and hero are dithered in the shared shader (gfx/occluderFade.js) and the hero's
-// silhouette shows through (gfx/silhouette.js); the lens only comes in when its own spot would be inside a solid or an
+// compose (framing guard, authored pose blends) -> FOV -> cosmetic shake on the THREE camera only -> what shows of a covered hero.
+// Occlusion model: a mostly covered hero shows as a dark shape through what hides him (gfx/cover.js, gfx/silhouette.js); only something
+// right at the lens that fills most of the screen gets a peephole (gfx/occluderFade.js). See _fades. The lens only comes in when its own spot would be inside a solid or an
 // enclosing interior wall stands between (collision.js los), eased and rate-limited, preferring a cramp swing / raise.
-//   rig.occluded (hero hidden this frame), rig.indoor, rig.fade.k (dither gate), settings.dither / settings.silhouette (default on)
+//   rig.occluded (some of the hero is hidden), rig.cover { hidden, fill, covered, filled }, rig.indoor, rig.fade.k (peephole), settings.dither / settings.silhouette (default on)
 //
 // attachCameraHints(camera, ctx): kept for World; the facade provides hint/clearHint/hints natively, so this is a no-op then.
 import * as THREE from 'three';
@@ -37,6 +37,7 @@ import { CameraCollision, MIN_CLIP, LIFT_MAX, CAST_R } from './collision.js';
 import { ModeBlend, resolveMode } from './modes.js';
 import { Volumes } from './volumes.js';
 import { createOccluderFade, heroExtent } from '../../gfx/occluderFade.js';
+import { createCover } from '../../gfx/cover.js';
 
 const PAD_RAD_PER_S = 1100 * 0.0025; // full right stick, matches Input's legacy fold
 const MOUSE_RAD_PER_PX = 0.0025;
@@ -52,10 +53,8 @@ const SQUEEZE_DIST = 2.4, SQUEEZE_PITCH = 24 * DEG, SQUEEZE_PITCH_MAX = 60 * DEG
 function gearAt(p, tbl) { if (p <= GEAR_P[0]) return tbl[0]; for (let i = 1; i < GEAR_P.length; i++) if (p <= GEAR_P[i]) { const t = (p - GEAR_P[i - 1]) / (GEAR_P[i] - GEAR_P[i - 1]); return tbl[i - 1] + (tbl[i] - tbl[i - 1]) * t; } return tbl[tbl.length - 1]; }
 const btnPressed = (b) => !!(b && (b === true || b.pressed));
 const _d = new THREE.Vector3(), _d2 = new THREE.Vector3(), _fc = new THREE.Vector3(), _pos = new THREE.Vector3(), _look = new THREE.Vector3(), _chest = new THREE.Vector3(), _side = new THREE.Vector3(), _t = new THREE.Vector3(), _ndc = new THREE.Vector3(), _q = new THREE.Vector3();
-const _pts = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+const _up = new THREE.Vector3();
 const _Y = new THREE.Vector3(0, 1, 0), _rp = new THREE.Vector3(), _rl = new THREE.Vector3(), _lp = new THREE.Vector3();
-const _pts1 = [_pts[1]]; // one ray (predicted chest / predicted lens probes)
-const _pts3 = [_pts[0], _pts[1], _pts[2]], _ptsS = [new THREE.Vector3(), new THREE.Vector3()]; _pts[3] = _ptsS[0]; _pts[4] = _ptsS[1]; // centre rays / side rays (F5)
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
 export class CameraRig {
@@ -81,7 +80,7 @@ export class CameraRig {
     this.keys = { x: { on: false, t: 0, applied: 0, sign: 0, tw: null, decay: 0, rate: 0, rep: 0 }, y: { on: false, t: 0, applied: 0, sign: 0, tw: null, decay: 0, rate: 0, rep: 0 } };
     this.shakeAmp = 0; this.shakeT = 0; this.shakeDur = 0; this._noise = new SeededNoise(0x7b1d); this.letterbox = 0;
     this.follow = new Follow(); this.align = new AutoAlign(); this.collision = new CameraCollision(this);
-    this.modes = new ModeBlend(); this.volumes = new Volumes(this); this.fade = createOccluderFade(); this._fadeSet = new Set();
+    this.modes = new ModeBlend(); this.volumes = new Volumes(this); this.fade = createOccluderFade(); this.cover = createCover();
     this.stats = { rays: 0, ms: 0, active: false }; this.initialized = false; this._modeHint = 0; this._styleHint = 0;
     this.M = this.modes.update(0, 'follow', this, null);
     this.focus = this.follow.focus;
@@ -733,8 +732,8 @@ export class CameraRig {
       }
     }
     this._llPrev = this.lensLift; this._llPrevY = this.lensLift > 0.002 ? _pos.y : -Infinity;
-    // (F1: no lateral dodge, sight clamp or occlusion tilt any more: whatever stands between the lens and the hero is
-    // dithered and the hero's silhouette shows through, so the lens never jumps in front of it)
+    // (F1: no lateral dodge, sight clamp or occlusion tilt any more: a covered hero shows as a dark shape through what hides
+    // him, so the lens never jumps in front of it)
     if (dt > 0 && M.flyK < 0.5) col.standoff(_pos, _fc, this.clipDist, dt);
     // look target: the focus; pulled in close -> frame the hero's chest instead of the road ahead
     this.closeK = clamp((2.6 - this.clipDist) / 2, 0, 1);
@@ -966,18 +965,15 @@ export class CameraRig {
     else cam.lookAt(look);
     cam.updateMatrixWorld(true);
   }
-  // Occluder dither + silhouette (F1; F5 rules). Five lens -> hero rays (feet + 0.3, chest, head, chest ± 0.38 m sideways)
-  // measure how much of the hero is hidden, and how far from the lens the nearest blocker is. The dither gate opens when
-  //  - NEAR: something blocks a ray within `reach` of the lens (0.4 x the lens distance, 1.8 .. 4.5 m; +1.2 m to let go):
-  //    an occluder right in front of the lens is big on screen, it is stippled (only within that reach), or
-  //  - MOSTLY HIDDEN: >= 3 of the 5 rays are blocked (stays on while >= 2): the stipple then reaches the whole sight line.
-  // A corner clipping one or two rays far from the lens never dithers: the silhouette shows the hidden part. Predicted
-  // chest (hero 0.15 s ahead) and predicted lens (0.15 s ahead) probes open the near gate early so it is there in time.
-  // Never on: settings.dither false, a 'never see-through' limit (level or volume; the silhouette is off then too).
-  // Hero: never cone-dithered (capsule in the shader); when the lens is pressed into him (< 0.5 m from his capsule) he fades
-  // as one coherent screen door (no alpha blending: he can never be seen through himself).
+  // What helps the player when something hides Lad (w, 24 December 2026). How covered he is comes from the picture (gfx/cover.js).
+  //  - Not mostly covered: nothing at all, however near the piece is.
+  //  - MOSTLY COVERED: his darkened shape shows through the piece (gfx/silhouette.js).
+  //  - and one or more pieces very close to the lens FILL MOST OF THE SCREEN: the peephole opens in what is that close, and only there.
+  // Never: settings.dither / settings.silhouette false, a 'never see-through' limit (level or volume), a board being read.
+  // Lad himself is never cut by the peephole (capsule in the shader). With the lens pressed into him (< 0.5 m from his capsule) he
+  // fades as one coherent screen door (no alpha blending: he can never be seen through himself).
   _fades(dt, p, camPos, sc) {
-    const col = this.collision, set = this._fadeSet, fade = this.fade;
+    const col = this.collision, fade = this.fade, cover = this.cover;
     // patch the materials of meshes that are not kit-shaded (once per material; kit / static-batch ones already are)
     if ((this._sweepT -= dt) <= 0) { this._sweepT = 1.5; try { fade.sweep(this.ctx.scene || this.ctx.world?.root || this.camera?.parent); } catch (e) { /* ignore */ } }
     const never = this.limits?.seeThrough === 'never';
@@ -987,60 +983,21 @@ export class CameraRig {
     const silWant = this.settings.silhouette !== false && !never && !reading;
     if (typeof p.model?.enableSilhouette === 'function' && (!this._silOn || this._silWant !== silWant)) { this._silOn = true; this._silWant = silWant; try { p.model.enableSilhouette(silWant); } catch (e) { /* ignore */ } }
     this._adoptRide(dt, p);
-    const up = p.mounted?.camUp?.isVector3 ? p.mounted.camUp : _Y;
-    const chest = _pts[1].copy(p.pos).addScaledVector(up, sc);
-    _pts[0].copy(p.pos).addScaledVector(up, 0.3 * sc); _pts[2].copy(p.pos).addScaledVector(up, 1.6 * sc);
-    _side.subVectors(chest, camPos).cross(up).normalize();
-    _pts[3].copy(chest).addScaledVector(_side, 0.38 * sc); _pts[4].copy(chest).addScaledVector(_side, -0.38 * sc);
-    const L = camPos.distanceTo(chest);
-    const reachIn = clamp(0.4 * L, 1.8, 4.5) * Math.min(1.5, Math.max(1, sc)), reachOut = reachIn + 1.2;
-    const ground = p.groundCollider || p.body?.groundCollider || null;
-    const info = this._occI || (this._occI = { nearest: Infinity, mask: 0, secret: false });
-    let n = 0, near = false, most = false;
-    if (this.settings.dither !== false && !never) {
-      // (ray budget: the two side rays only when a centre ray is blocked or the hero was mostly hidden last frame)
-      n = col.blockers(camPos, _pts3, set, ground, p.pos.y, info);
-      if (n > 0 || this._occMost) {
-        const IS = this._occIS || (this._occIS = { nearest: Infinity, mask: 0, secret: false }), SS = this._occSS || (this._occSS = new Set());
-        // (p1_camera) the side points stay in free space: pressed into a wall at an angle, chest + 0.38 m sideways lies
-        // INSIDE that wall and its ray counted as blocked -- by the wall the hero touches, which is not between lens and hero
-        col.clampFree(chest, _pts[3]); col.clampFree(chest, _pts[4]);
-        const ns = col.blockers(camPos, _ptsS, SS, ground, p.pos.y, IS);
-        if (ns) { n += ns; info.nearest = Math.min(info.nearest, IS.nearest); info.mask |= IS.mask << 3; for (const e of SS) set.add(e); }
-      }
-      const reach = this._occNear ? reachOut : reachIn;
-      near = info.nearest < reach;
-      most = n >= (this._occMost ? 2 : 3);
-      // predicted hero (feet, chest, head where he will be in 0.15 s) and predicted lens: occluders sliding into the sight
-      // line open the gate a few frames early (near: any of them within reach; mostly hidden: 2 of the 3)
-      if (!near && !most && dt > 0) {
-        const fx = p.vel.x * 0.15, fy = clamp(p.vel.y, -10, 10) * 0.15, fz = p.vel.z * 0.15, I2 = this._occI2 || (this._occI2 = { nearest: Infinity, mask: 0, secret: false });
-        const P1 = this._pp1 || (this._pp1 = [new THREE.Vector3()]), P2 = this._pp2 || (this._pp2 = [new THREE.Vector3(), new THREE.Vector3()]);
-        const moving = fx * fx + fz * fz + fy * fy > 0.0004;
-        P1[0].set(chest.x + fx, chest.y + fy, chest.z + fz); P2[0].set(_pts[0].x + fx, _pts[0].y + fy, _pts[0].z + fz); P2[1].set(_pts[2].x + fx, _pts[2].y + fy, _pts[2].z + fz);
-        // (p1_camera) where he WILL be, not where his velocity points: running into a wall, chest + v * 0.15 s lies inside
-        // it, and 2 of 3 "blocked" predicted rays opened the gate with full reach (the whole wall around him stippled)
-        if (moving) col.clampFree(chest, P1[0]);
-        const S2 = this._fadeSet2 || (this._fadeSet2 = new Set()); S2.clear();
-        // predicted chest first; feet / head only when it is blocked by something beyond the near reach
-        let n2 = moving ? col.blockers(camPos, P1, S2, ground, p.pos.y + fy, I2) : 0;
-        if (n2 && !(I2.nearest < reach)) { col.clampFree(_pts[0], P2[0]); col.clampFree(_pts[2], P2[1]); const near2 = I2.nearest; const S3 = this._fadeSet3 || (this._fadeSet3 = new Set()); n2 += col.blockers(camPos, P2, S3, ground, p.pos.y + fy, I2); I2.nearest = Math.min(near2, I2.nearest); for (const e of S3) S2.add(e); }
-        if (n2 && (I2.nearest < reach || n2 >= 2)) { if (I2.nearest < reach) near = true; else most = true; for (const e of this._fadeSet2) set.add(e); }
-        const lp = this._lensPrev;
-        if (!near && !most && lp) {
-          _lp.copy(camPos).sub(lp).multiplyScalar(0.15 / dt);
-          if (_lp.lengthSq() > 0.0025 && _lp.lengthSq() < 9) { _lp.add(camPos); _pts1[0] = chest; if (col.blockers(_lp, _pts1, this._fadeSet2, ground, p.pos.y, I2) && I2.nearest < reach) { near = true; for (const e of this._fadeSet2) set.add(e); } }
-        }
-      }
+    const chest = _chest.copy(p.pos).addScaledVector(p.mounted?.camUp?.isVector3 ? p.mounted.camUp : _Y, sc);
+    const L = camPos.distanceTo(chest), sil = p.model?.silhouette, root = p.model?.root;
+    const near = clamp(0.35 * L, 1, 3) * clamp(sc, 1, 1.5); // "very close to the lens"
+    // his own up (gravity can turn him)
+    const up = p.mounted?.camUp?.isVector3 ? _up.copy(p.mounted.camUp) : p.gravityFrame ? _up.copy(_Y).applyQuaternion(p.gravityFrame.q) : _up.copy(_Y);
+    _side.subVectors(p.pos, camPos).cross(up).normalize();
+    cover.update(dt, { scene: this.ctx.scene || root?.parent, camera: this.camera, foot: p.pos, up, side: _side, scale: sc, height: clamp((this._heroX?.h || 0) - (p.mounted?.pos ? Math.max(0, p.pos.y - p.mounted.pos.y) : 0), p.height, 1.5 * p.height), near, open: fade.k > 0.02, live: !never && !!root?.visible });
+    if (sil?.setFeet) {
+      const ride = p.mounted?.pos;
+      sil.setFeet(ride && _d.subVectors(ride, p.pos).dot(up) < 0 ? ride : p.pos, up);
+      sil.shown = cover.covered;
     }
-    (this._lensPrev || (this._lensPrev = new THREE.Vector3())).copy(camPos);
-    this._occNear = near; this._occMost = most;
-    this.occluded = n > 0; this.occlusion = { rays: n, near, most, nearest: info.nearest, reach: reachIn };
-    if (near || most) { fade.occlude(true); for (const e of set) if (e && e.object3D) fade.want(e); }
-    // reach of the stipple: near -> reachOut; mostly hidden -> the whole sight line (eased so it sweeps, never pops)
-    const reachT = most ? L + 2 : reachOut;
-    if (this._reach == null || fade.k < 0.02 || !(dt > 0)) this._reach = reachT;
-    else this._reach += clamp(reachT - this._reach, -10 * dt, 30 * dt);
+    this.occluded = cover.hidden > 0;
+    const hole = cover.filled && this.settings.dither !== false && !never;
+    if (hole) fade.occlude(true);
     const m = p.mounted, heroR = m ? Math.max(1.2, (m.body?.radius || 1) + 0.5) : 0.4 * sc;
     let capR = m ? Math.max(0.6 * sc, (m.body?.radius || 0.8) + 0.25) : 0.6 * sc, capH = m ? Math.max(1.95 * sc, (m.body?.height || 1) + 1.6 * sc) : 1.95 * sc;
     const hb = this._heroB || (this._heroB = { pos: new THREE.Vector3(), height: 1.9, r: 0.6 });
@@ -1055,7 +1012,7 @@ export class CameraRig {
     capH = Math.max(capH, Math.min(X.h + 0.05 * sc, (m ? 8 : 4) * sc));
     capR = Math.max(capR, Math.min(X.rr + 0.05 * sc, (m ? 3 : 1.1) * sc));
     hb.height = capH; hb.r = capR;
-    fade.setSight(camPos, chest, { scale: sc, feetY: hb.pos.y + 0.12 * sc, heroR, coneR: m ? 2.6 : undefined, near: !never && this.settings.nearDissolve !== false && col.postNear(camPos), reach: this._reach, hero: hb });
+    fade.setSight(camPos, chest, { scale: sc, feetY: hb.pos.y + 0.12 * sc, heroR, coneR: m ? 2.6 : undefined, near: hole && this.settings.nearDissolve !== false && col.postNear(camPos), reach: near, hero: hb });
     // hero near-lens fade: distance from the lens to the hero capsule's surface; one coverage for the whole hero
     const hy = clamp(camPos.y, hb.pos.y + 0.05, hb.pos.y + capH);
     const dSurf = Math.hypot(camPos.x - hb.pos.x, camPos.y - hy, camPos.z - hb.pos.z) - capR;
@@ -1185,7 +1142,7 @@ export class CameraRig {
     this.bossLift = smoothDamp(this.bossLift, wantLift, this._bl, 0.35, dt);
     return rate;
   }
-  dispose() { try { this.fade.dispose(); } catch (e) { /* ignore */ } try { this._unsub?.(); } catch (e) { /* ignore */ } this.volumes.clear(); }
+  dispose() { this.cover.dispose(); try { this.fade.dispose(); } catch (e) { /* ignore */ } try { this._unsub?.(); } catch (e) { /* ignore */ } this.volumes.clear(); }
 }
 
 // classify is re-exported for HUD / tests
