@@ -91,6 +91,10 @@
   "shows": "colour tread, colour panel, colour latch, size none",
   "found": "Right in black, white and clashing colours, from above and below. The other settings do not change how it looks."
  },
+ "spike_trap": {
+  "shows": "colour body, colour warning, colour spikes, size xyz",
+  "found": "Looks fine at every size, stretched and in black, white and clashing colours: stripes, holes and spikes stay whole and the underside is closed"
+ },
  "spring_pad": {
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."
