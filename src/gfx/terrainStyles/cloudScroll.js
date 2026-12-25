@@ -36,18 +36,18 @@ const bead = (up) => 0.8 + 0.24 * smooth((up + 0.85) / 1.2), tone = (h, up) => 0
 function body(q, field) { const W = new Skin(); puff(W, openWalls(q.body, q.blocks), { field, out: 0.06, back: 0.16, head: 0.45, foot: 0.4, round: 0.6, base: q.base, shade: tone }); return W.mesh(q.materials.side(SIDE), 'cloud-side'); }
 function curls(q) {
   const own = coverWalls(q, 0.2), C = new Skin(), P = new Skin(); puff(P, own.up, { field: swells([1.8, 1.6, 1.8], 5), out: 0.1, back: 0.03, head: 0.4, shade: tone });
-  beads(C, own.lip, { r: [0.42, 0.92], out: 0.36, lift: -0.03, flat: 0.94, every: 1.42, seed: 2, turn: true, shade: bead });
+  beads(C, own.lip, { r: [0.42, 0.92], out: 0.36, lift: -0.1, flat: 0.94, every: 1.42, seed: 2, turn: true, shade: bead });
   return [body(q, swells([2.2, 1.7, 2.2], 3)), P.mesh(q.materials.cover, 'cloud-top'), C.mesh(puffMaterial('scroll:curl', TOP, q.shift.cover, { ...PUFF, ink: CURL }, 0x14120a), 'cloud-curls')].filter(Boolean);
 }
 function rolled(q) {
   const own = coverWalls(q, 0.1), P = new Skin(), C = new Skin(); puff(P, own.up, { field: swells([1.8, 1.6, 1.8], 5), out: 0.1, back: 0.03, head: 0.4, shade: tone });
-  beads(C, own.lip, { r: [0.36, 0.56], out: 0.28, lift: -0.03, flat: 0.92, every: 1.5, seed: 2, turn: true, shade: bead });
+  beads(C, own.lip, { r: [0.36, 0.56], out: 0.28, lift: -0.1, flat: 0.92, every: 1.5, seed: 2, turn: true, shade: bead });
   return [body(q, swells([3, 2.4, 3], 3, 7)), P.mesh(q.materials.cover, 'cloud-top'), C.mesh(puffMaterial('scroll:curl', TOP, q.shift.cover, { ...PUFF, ink: CURL }, 0x14120a), 'cloud-lip')].filter(Boolean);
 }
 export default {
   id: 'cloud_scroll', label: 'Cloud: Scroll', words: { cover: 'Cloud top', earth: 'Cloud' },
   design: { cover: TOP, earth: { v1: SIDE, v2: SIDE } },
-  shape: { overhang: 0.06, capT: 0.46, capR: 0.55, capBevel: 0.21, bodyR: 0.44, bodyBevel: 0.14 },
+  shape: { overhang: 0.06, capT: 0.46, capR: 0.55, capBevel: 0.21, bodyR: 0.44, bodyBevel: 0.14, bandM: 4 },
   lipShade: 0.74, sideTop: 1.0, sideBottom: 0.86,
   cover: { paint: ground, patch: 6, tint: { ...tint, soft: [0.2, 0.8] }, glow: 0x14120a, material: { finish: LIGHT, shade: SHADE } },
   sides: { tint: { ...tint, freq: [1 / 7, 1 / 5, 1 / 7] }, glow: 0x0c1e18, grain: under, inset: 0.3, material: { finish: LIGHT, shade: SHADE }, v1: { paint: waves, plain: null, material: { color: SIDE } }, v2: { paint: quiet, layers: [[999, 0.3, SIDE]] } },

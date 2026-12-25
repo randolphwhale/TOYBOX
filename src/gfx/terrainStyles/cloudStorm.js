@@ -34,7 +34,7 @@ const GOLD = { key: 'stormBolt', glsl: 'vec3 tbFinish(vec3 p, vec3 n, vec3 lit, 
 const dress = (thunder) => (q) => {
   const { blocks, body, base, materials, shift, seed } = q, W = new Skin(), C = new Skin(), P = new Skin(), B = new Skin(), own = coverWalls(q, 0.25), walls = openWalls(body, blocks);
   puff(W, walls, { field: swells([1.8, 1.5, 1.8], 3), out: 0.2, back: 0.2, head: 0.5, base, shade: tone }); puff(C, own.up, { field: swells([1.5, 1.35, 1.5], 5), out: 0.16, back: 0.04, head: 0.4, shade: tone });
-  beads(P, own.lip, { r: [0.42, 0.95], out: 0.36, lift: -0.03, flat: 0.8, every: 1.12, seed: 3, shade: bead });
+  beads(P, own.lip, { r: [0.42, 0.95], out: 0.36, lift: -0.1, flat: 0.8, every: 1.12, seed: 3, shade: bead });
   if (thunder) for (const w of walls) { const H = w.t1 - w.t0, L = w.s1 - w.s0; if (H < 1.3 || L < 1.6) continue; const s = 2 - w.a, S = [0, 0, 0], n = [0, 0, 0], R = random(hash(w.at * 40, w.a * 3 + w.sg, seed)), many = Math.max(1, Math.round(L / 6)); S[s] = 1; n[w.a] = w.sg;
     for (let i = 0; i < many; i++) { const len = Math.min(H * 0.66, 1.5 + 0.8 * R()), at = [0, w.t1 - 0.3, 0]; at[s] = w.s0 + (i + 0.3 + 0.4 * R()) * L / many; at[w.a] = w.at + w.sg * 0.1; bolt(B, at, S, n, len, len * 0.3, R() < 0.5 ? 1 : -1); } }
   return [W.mesh(materials.side('#ffffff'), 'cloud-side'), C.mesh(materials.cover, 'cloud-top'), P.mesh(puffMaterial('storm:top', TOP, shift.cover, PUFF, 0x0c0a18), 'cloud-lip'), B.mesh(puffMaterial('storm:bolt', '#ffd24a', null, { finish: GOLD }, 0x000000), 'cloud-bolts')].filter(Boolean);
@@ -42,7 +42,7 @@ const dress = (thunder) => (q) => {
 export default {
   id: 'cloud_storm', label: 'Cloud: Storm', words: { cover: 'Cloud top', earth: 'Cloud' },
   design: { cover: TOP, earth: { v1: SIDE, v2: SIDE } },
-  shape: { overhang: 0.05, capT: 0.5, capR: 0.5, capBevel: 0.22, bodyR: 0.44, bodyBevel: 0.14 },
+  shape: { overhang: 0.05, capT: 0.5, capR: 0.5, capBevel: 0.22, bodyR: 0.44, bodyBevel: 0.14, bandM: 4 },
   lipShade: 0.8, sideTop: 1.0, sideBottom: 0.8,
   cover: { paint: ground, patch: 5, tint: { ...tint, soft: [0.2, 0.8] }, glow: 0x0c0a18, material: { finish: LIGHT, shade: SHADE } },
   sides: { tint: { ...tint, freq: [1 / 6, 1 / 4, 1 / 6] }, glow: 0x0c0a18, grain: under, inset: 0.3, material: { paint: FOLDS, finish: GLOW, shade: SHADE }, v1: { paint: heaped, plain: bare }, v2: { paint: heaped, plain: bare, layers: [[999, 0.3, '#ffffff']] } },

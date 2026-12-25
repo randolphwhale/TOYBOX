@@ -31,9 +31,9 @@ const smoothWalls = (q) => { const { blocks, body, base, materials } = q, W = ne
 // Rolls: each wall in bands, every band a round bolster of its own colour, some further out than others. Bands are counted down from the highest ground, so blocks that join share them
 const ROLLS = [[0.95, 0.12, '#ffdcb4'], [0.78, -0.06, '#ffcabf'], [1.1, 0.16, '#fcbfd0'], [0.72, -0.05, '#dac2ee'], [0.98, 0.08, '#ffd0b4'], [0.84, 0.0, '#f8bcd6']];
 function rolls(q) {
-  const { blocks, body, base, materials } = q, walls = openWalls(body, blocks), top = Math.max(...body.map((b) => b.hi[1])), field = swells([3.2, 0.9, 3.2], 3, 7), by = new Map(), cuts = [...new Set(walls.flatMap((w) => [w.y0, w.y1]))].filter((y) => y < top - 0.01); let y1 = top, i = 0;
+  const { blocks, body, base, materials } = q, walls = openWalls(body, blocks), top = Math.max(...body.map((b) => b.hi[1])), field = swells([3.2, 0.9, 3.2], 3, 7), by = new Map(), cuts = [...new Set(walls.flatMap((w) => [w.t0, w.t1]))].filter((y) => y < top - 0.01); let y1 = top, i = 0;
   const floor = Math.min(...cuts); while (y1 > floor + 0.01) { const [th, out, col] = ROLLS[i++ % ROLLS.length]; let y0 = y1 - th; const near = cuts.filter((y) => Math.abs(y - y0) < 0.35 && y1 - y > 0.3).sort((a, b) => a - b)[0]; if (near !== undefined) y0 = near; if (y0 < floor + 0.35) y0 = floor;
-    const band = walls.map((w) => ({ ...w, y0: Math.max(w.y0, y0 - (y0 > floor ? 0.13 : 0)), y1: Math.min(w.y1, y1 + (i > 1 ? 0.13 : 0)) })).filter((w) => w.y1 - w.y0 > 0.1); if (!by.has(col)) by.set(col, new Skin());
+    const band = walls.map((w) => ({ ...w, y0: Math.max(w.y0, y0 - (y0 > floor ? 0.13 : 0)), y1: Math.min(w.y1, y1 + (i > 1 ? 0.13 : 0)) })).filter((w) => w.y1 - w.y0 > 0.1 && y1 > w.t0 + 0.02 && y0 < w.t1 - 0.02); if (!by.has(col)) by.set(col, new Skin());
     puff(by.get(col), band, { field, out: 0.1 + out, back: 0.22 - out, head: 0.6, foot: 0.6, most: 0.48, round: 0.75, base, soft: 0.1, grid: 0.4, arc: [[90, 68, 48, 30, 14], [14, 30, 48, 68, 88]], shade: (h, up) => 0.8 + 0.26 * smooth((up + 0.95) / 1.5) }); y1 = y0; }
   return [...by].map(([col, W]) => W.mesh(materials.side(col), 'cloud-side')).filter(Boolean);
 }
@@ -46,6 +46,6 @@ export default {
   cover: { paint: ground, patch: 6, tint: { ...tint, soft: [0.2, 0.8] }, glow: 0x1c0e0a, material: { finish: LIGHT, shade: SHADE } },
   sides: { inset: 0.3, tint: { ...tint, freq: [1 / 8, 1 / 3, 1 / 8] }, glow: 0x260f14, grain: under, material: { finish: LIGHT, shade: SHADE },
     v1: { paint: () => dusk(), plain: () => dusk(true) },
-    v2: { paint: roll, layers: [[999, 0.3, '#ffd0b4']] } },
-  vary: { label: 'Cloud', v2: { label: 'Rolls', dress: rolls }, v1: { label: 'Glow', dress: smoothWalls } },
+    v2: { paint: roll, layers: [[999, 0.38, '#ffd0b4']] } },
+  vary: { label: 'Cloud', v2: { label: 'Rolls', shape: { bodyR: 0.7 }, sides: { inset: 0.38 }, dress: rolls }, v1: { label: 'Glow', dress: smoothWalls } },
 };
