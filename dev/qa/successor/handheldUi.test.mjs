@@ -80,13 +80,11 @@ try {
     await ev(() => { app.hud.clearToasts(); app.hud.knackQ.push('wallKick'); app.hud.callout("Time's up!", { kind: 'bad', ms: 1500 }); }); await sleep(700); const big = (await check('badge', 10)).map((d) => d.of).join(' '); assert.ok(/hz-knack on/.test(big) && /hz-callout on/.test(big), big); await shot('badge'); await quiet(); await sleep(400);
     const look = () => ev(() => document.querySelector('.hx-weapon canvas').toDataURL()), was = await look(); await ev(() => app.world.ctx.equipment.cycle()); await sleep(1500); assert.notEqual(await look(), was, 'another tool, another picture');
   });
-  const PAGES = ['main', 'options', 'sound', 'extras', 'muts', 'moves'];
-  await test('the pause menu: pages, keys and levels', async () => {
+  const PAGES = ['main', 'extras', 'muts', 'moves'];
+  await test('the pause menu: pages and keys', async () => {
     await ev(() => app.pauseGame()); await sleep(500);
     for (const p of PAGES) { await ev((x) => app.pause.open(x), p); await sleep(200); await check('pause ' + p, 1); await shot('pause-' + p); }
-    await ev(() => app.pause.open('main')); await tap('ArrowDown'); await tap('ArrowDown'); await tap('Enter'); assert.equal(await ev(() => app.pause.page), 'options'); await tap('ArrowDown'); await tap('ArrowDown'); await tap('Enter'); assert.equal(await ev(() => app.pause.page), 'sound');
-    await tap('ArrowDown'); const was = await ev(() => +app.pause.focused().getAttribute('aria-valuenow')); await tap('ArrowLeft'); assert.equal(await ev(() => +app.pause.focused().getAttribute('aria-valuenow')), was - 10); await tap('ArrowRight');
-    await tap('Escape'); assert.deepEqual(await ev(() => [app.pause.page, app.pause.focused().label]), ['options', 'Sound']); await tap('Escape'); assert.equal(await ev(() => app.pause.page), 'main');
+    await ev(() => app.pause.open('main')); await tap('ArrowDown'); await tap('ArrowDown'); await tap('Enter'); assert.equal(await ev(() => app.pause.page), 'moves'); await tap('Escape'); assert.deepEqual(await ev(() => [app.pause.page, app.pause.focused().label]), ['main', 'Moves']); // the levels: oneSettings.test.mjs
     const at = await ev(() => { const r = app.pause.extraBtn.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await aim(pg, ...at); await pg.mouse.down(); await pg.mouse.up(); await sleep(250); assert.equal(await ev(() => app.pause.page), 'extras'); await tap('Escape'); await tap('Escape'); assert.equal(await ev(() => app.pause.visible), false);
   });
   await test('a controller: the pause menu and a conversation', async () => {
@@ -94,7 +92,7 @@ try {
     const hold = (b, on) => ev(([i, v]) => { window.__pad.buttons[i] = { pressed: v, value: +v }; }, [b, on]), push = async (b) => { await hold(b, true); await sleep(300); await hold(b, false); await sleep(300); };
     const at = () => ev(() => [app.pause.visible, app.pause.page, app.pause.focused()?.label]);
     await sleep(400); await push(9); await until(() => app.pause.visible); await sleep(300); assert.deepEqual(await at(), [true, 'main', 'Resume']);
-    await push(13); assert.equal((await at())[2], 'Restart'); await push(13); await push(0); assert.deepEqual(await at(), [true, 'options', 'Controls']); await push(1); assert.deepEqual(await at(), [true, 'main', 'Options']);
+    await push(13); assert.equal((await at())[2], 'Restart'); await push(13); await push(0); assert.deepEqual(await at(), [true, 'moves', 'Back']); await push(1); assert.deepEqual(await at(), [true, 'main', 'Moves']);
     await ev(() => { window.__pad.axes[1] = -1; }); await sleep(200); await ev(() => { window.__pad.axes[1] = 0; }); await sleep(200); assert.equal((await at())[2], 'Restart');
     await push(9); await sleep(400); assert.equal(await ev(() => app.pause.visible), false, 'Start closes the menu and it stays closed');
     await talk({ say: 'Press the button to go on.' }); await until(() => app.world.ctx._npcHub.panel); await sleep(500); await push(1); await until(() => !app.world.ctx._npcHub.panel);
@@ -135,11 +133,12 @@ try {
     await push(13); assert.equal(await ev(() => app.pause.photo.filter), 'vivid'); await push(0); assert.ok(await ev(() => !!app.pause.photo.prevEl), 'A takes the picture'); await push(1); assert.ok(await ev(() => !app.pause.photo.prevEl && app.pause.photo.active), 'B puts it away');
     await push(1); assert.deepEqual(await ev(() => [app.pause.photo.active, app.pause.visible]), [false, true], 'B goes back to the pause menu');
     const hints = (q) => ev((x) => document.querySelector(x).textContent, q);
-    await ev(() => app.pause.openControls('foot')); await sleep(400); await push(13); assert.match(await hints('.tb-ctrl-hints'), /^\s*D-pad\s*Move/, 'one d-pad, named once'); await push(1); await until(() => !window.__tbControls.visible);
+    const keysWindow = async () => { await ev(() => app.pause.openSettings()); await until(() => !!document.querySelector('.tbf.overlay [data-opt=keys]')); await ev(() => document.querySelector('.tbf [data-opt=keys] button').click()); await until(() => !!window.__tbControls?.visible); await sleep(200); }, leave = async () => { await push(1); await until(() => !window.__tbFront.visible); };
+    await keysWindow(); await sleep(200); await push(13); assert.match(await hints('.tb-ctrl-hints'), /^\s*D-pad\s*Move/, 'one d-pad, named once'); await push(1); await until(() => !window.__tbControls.visible); await leave();
     await ev(() => app.pause.openSettings()); await until(() => document.querySelector('.tbf-hints')?.textContent); await sleep(500); await push(13); assert.match(await hints('.tbf-hints'), /D-pad\s*move.*A\s*choose/, 'Settings names the buttons');
     await tap('ArrowDown'); assert.doesNotMatch(await hints('.tbf-hints'), /D-pad/, 'and the keys again after a key'); await push(1); await sleep(400);
-    const ctrl = () => ev(() => [window.__tbControls.visible, window.__tbControls.tab, window.__tbControls.cur.join()]); await ev(() => app.pause.openControls('scheme')); await sleep(400); const a = await ctrl(); await push(13); const b = await ctrl(); assert.notEqual(a[2], b[2], 'down moves'); await push(5); assert.equal((await ctrl())[1], 'foot', 'RB turns the page');
-    await push(1); assert.deepEqual([(await ctrl())[0], await ev(() => app.pause.visible)], [false, true], 'B closes it'); await ev(() => { navigator.getGamepads = () => []; app.pause.resume(); }); await sleep(600); assert.ok(await ev(() => document.querySelector('.hud-timer').getBoundingClientRect().width > 0), 'the clock is still there after the Controls window');
+    const ctrl = () => ev(() => [window.__tbControls.visible, window.__tbControls.tab, window.__tbControls.cur.join()]); await keysWindow(); await sleep(200); const a = await ctrl(); await push(13); const b = await ctrl(); assert.notEqual(a[2], b[2], 'down moves'); await push(5); assert.equal((await ctrl())[1], 'vehicle', 'RB turns the page');
+    await push(1); await leave(); assert.deepEqual([(await ctrl())[0], await ev(() => app.pause.visible)], [false, true], 'B closes it'); await ev(() => { navigator.getGamepads = () => []; app.pause.resume(); }); await sleep(600); assert.ok(await ev(() => document.querySelector('.hud-timer').getBoundingClientRect().width > 0), 'the clock is still there after the Controls window');
   });
   await test('the boss\'s bar stays at the top beside an open list of goals', async () => {
     for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 640], [667, 375]]) {
