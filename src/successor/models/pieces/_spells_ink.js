@@ -1,10 +1,11 @@
-// The picture on the paper scrolls: old parchment, and a rune drawn on it flat, with a brush, in one colour of ink. All of it is painted here; nothing is loaded.
-//   parchment(key, ink, paper) -> canvas texture, WIDE x TALL. The flat part of the sheet is its middle FLATV, the two loops share the rest
+// What is on the paper scrolls: old parchment, painted here, and the runes, drawn with a brush in one colour of ink. Nothing is loaded.
+//   parchment(paper) -> canvas texture, WIDE x TALL. The flat part of the sheet is its middle FLATV, the two loops share the rest
 //     paper    another colour of paper: { key, dye(hex) }, dye giving the new shade of each of the paper's own
+//   runeShape(key)    the rune's own triangles, laid on the sheet by layRune() in _spells_paper.js
 //   hasRune(key)      key: a spell id, a school, or 'mystery'
 import * as K from '../kit.js';
 const { THREE, TAU, clamp, mix, sstep } = K;
-export const WIDE = 384, TALL = 768, FLATV = 0.5, LOOP = 2.1, RUNE = 0.8, SQUASH = 0.78, RAGGED = 0.45; // LOOP: how much longer a loop is than its share of the picture. RUNE: the rune's size against the width of the sheet. RAGGED: how much its sides have worn away. SQUASH: a square on the sheet is this much lower in the picture
+export const WIDE = 384, TALL = 768, FLATV = 0.5, LOOP = 2.1, RAGGED = 0.45; // LOOP: how much longer a loop is than its share of the picture. RAGGED: how much its sides have worn away
 
 export const PAPER = '#fff1cb';
 const A = { light: PAPER, dark: '#f0cf92', stain: '#d8a45e', edge: '#b97a3a', blot: 0.35, rim: 15, crease: 0.35, fade: 0.02 }; // lightly worn: w chose this over an older and an ancient one
@@ -42,30 +43,41 @@ function paper({ key, dye }) {
 }
 
 // ---------- the brush. A stroke is [width, how, x, y, x, y, ...] in a box of 100 x 100, y down.
-// how: 'o' round at both ends, 'e' runs out thin at its end, 'b' thin at both ends, with 'z' for straight lines between the points in place of a curve, and 'x' to leave bare paper instead
-export const PX = 300;
-const SC = PX / 116;
-function trail(p, straight) { const out = [], n = p.length - 1, at = (i) => p[clamp(i, 0, n)]; for (let i = 0; i < n; i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * 1.6)); for (let k = 0; k < m; k++) { const t = k / m; out.push(straight ? [mix(b[0], c[0], t), mix(b[1], c[1], t)] : [0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t))); } } out.push(p[n]); return out; }
-function stroke(to, [thick, how, ...q], seed) {
-  const w = thick * (how.includes('x') ? 1 : 1.14);
-  const r = rng(seed * 977 + 3), pts = []; for (let i = 0; i < q.length; i += 2) pts.push([q[i], q[i + 1]]); const [c, g] = canvas(PX, PX), way = trail(pts, how.includes('z')), n = way.length - 1, a = r() * 9; g.translate(PX / 2, PX / 2); g.scale(SC, SC); g.translate(-50, -50);
-  const size = (t) => { let k = 1 + 0.05 * Math.sin(t * 7 + a); if (/[eb]/.test(how)) k *= mix(1.08, 0.3, Math.pow(sstep(0.45, 1, t), 1.5)); if (how.includes('b')) k *= mix(0.2, 1, sstep(0, 0.4, t)); return w / 2 * k; };
-  way.forEach(([x, y], i) => { g.beginPath(); g.arc(x, y, size(i / n), 0, TAU); g.fill(); });
-  g.globalCompositeOperation = 'destination-out'; g.lineCap = 'round'; const long = n / 1.6, hairs = !/[eb]/.test(how) || w < 9 || long < 40 ? 0 : long < 110 ? 1 : 2; for (let k = 0; k < hairs; k++) { // where the brush runs dry, a clean line or two of paper shows. Only in the long strokes: the rune should stay calm
-    const side = (k ? -0.35 : 0.3) + (r() - 0.5) * 0.2, from = mix(0.58, 0.68, r()) + k * 0.1, till = 0.93 - k * 0.06; g.lineWidth = 1.5; g.beginPath(); for (let i = Math.ceil(from * n), first = true; i <= till * n; i++, first = false) { const u = way[Math.max(0, i - 1)], v = way[Math.min(n, i + 1)], l = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1, s = side * size(i / n); g[first ? 'moveTo' : 'lineTo'](way[i][0] - (v[1] - u[1]) / l * s, way[i][1] + (v[0] - u[0]) / l * s); } g.stroke();
-  }
-  to.globalCompositeOperation = how.includes('x') ? 'destination-out' : 'source-over'; to.drawImage(c, 0, 0);
+// how: 'o' round at both ends, 'e' runs out thin at its end, 'b' thin at both ends, with 'z' for straight lines between the points in place of a curve.
+// Every stroke is a shape of its own on the paper, not paint in its picture: the game draws few and large pixels, and paint would blur there
+function trail(p, straight) { const out = [], n = p.length - 1, at = (i) => p[clamp(i, 0, n)]; for (let i = 0; i < n; i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 2)); for (let k = 0; k < m; k++) { const t = k / m; out.push(straight ? [mix(b[0], c[0], t), mix(b[1], c[1], t)] : [0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t))); } } out.push(p[n]); return out; }
+// Only the points that matter, of a line of [x, y, half width]: what is left out is never more than `off` away
+function thin(p, off) {
+  const keep = new Set([0, p.length - 1]), cut = (a, b) => {
+    let far = off, at = -1; const A = p[a], D = p[b].map((v, k) => v - A[k]), l = D[0] * D[0] + D[1] * D[1] || 1; for (let i = a + 1; i < b; i++) { const t = clamp(((p[i][0] - A[0]) * D[0] + (p[i][1] - A[1]) * D[1]) / l, 0, 1), d = Math.hypot(...p[i].map((v, k) => v - A[k] - D[k] * t)); if (d > far) { far = d; at = i; } }
+    if (at < 0 && b - a > 1 && Math.abs(D[1]) > LONG) at = (a + b) >> 1; if (at > 0) { keep.add(at); cut(a, at); cut(at, b); }
+  }; cut(0, p.length - 1); return [...keep].sort((a, b) => a - b).map((i) => p[i]);
+}
+const THIN = 11; // the thinnest a stroke may be: at normal distance the handheld picture has two or three pixels for it
+const LONG = 20, MOST = 146; // the sheet is not quite flat, so no triangle may reach far up or down it. MOST triangles in one rune: with the paper that is a pickup's 500
+// one stroke as a ribbon of triangles, added to { P: [x, y, ...], I }
+function stroke(to, [thick, how, ...q], seed, off) {
+  const w = Math.max(thick, THIN) * 1.14, a = rng(seed * 977 + 3)() * 9, pts = []; for (let i = 0; i < q.length; i += 2) pts.push([q[i], q[i + 1]]); const way = trail(pts, how.includes('z')), n = way.length - 1, thinEnd = /[eb]/.test(how), thinStart = how.includes('b');
+  const size = (t) => { let k = 1 + 0.05 * Math.sin(t * 7 + a); if (thinEnd) k *= mix(1.08, 0.5, Math.pow(sstep(0.55, 1, t), 1.5)); if (thinStart) k *= mix(0.45, 1, sstep(0, 0.35, t)); return w / 2 * k; };
+  const line = thin(way.map(([x, y], i) => [x, y, size(i / n)]), off), m = line.length - 1, dir = (i) => { const u = line[clamp(i, 0, m - 1)], v = line[clamp(i, 0, m - 1) + 1], l = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; return [(v[0] - u[0]) / l, (v[1] - u[1]) / l]; };
+  const row = (x, y, nx, ny, h) => { to.P.push(x + nx * h, y + ny * h, x - nx * h, y - ny * h); return to.P.length / 2 - 2; }, join = (u, v) => to.I.push(u, v, u + 1, u + 1, v, v + 1), tip = (x, y) => { to.P.push(x, y); return to.P.length / 2 - 1; };
+  let last = null; line.forEach(([x, y, h], i) => {
+    const d = dir(i - (i ? 1 : 0)), e = dir(i), c = Math.max(0.55, (1 + d[0] * e[0] + d[1] * e[1]) / 2) ** 0.5; let nx = -(d[1] + e[1]), ny = d[0] + e[0]; const l = Math.hypot(nx, ny) || 1; nx /= l * c; ny /= l * c; // a corner keeps the stroke's width
+    if (!i) { if (thinStart) { const r = row(x, y, nx, ny, h), t = tip(x - e[0] * h * 2.4, y - e[1] * h * 2.4); to.I.push(t, r, r + 1); last = r; return; } last = row(x - e[0] * h * 0.8, y - e[1] * h * 0.8, nx, ny, h * 0.6); }
+    const r = row(x, y, nx, ny, h); if (last !== null) join(last, r); last = r;
+    if (i === m) { if (thinEnd) { const t = tip(x + d[0] * h * 2, y + d[1] * h * 2); to.I.push(r, t, r + 1); } else join(r, row(x + d[0] * h * 0.8, y + d[1] * h * 0.8, nx, ny, h * 0.6)); }
+  });
 }
 const twin = (...s) => [s, [s[0], s[1], ...s.slice(2).map((v, i) => (i % 2 ? v : 100 - v))]]; // the same on the right
 const round = (w, x, y, r, a = 0.4, turn = 6.15) => [w, 'e', ...Array.from({ length: 13 }, (_, i) => { const q = a + i / 12 * turn, k = r * (1 + 0.03 * Math.sin(q * 2 + 1)); return [x + Math.sin(q) * k, y - Math.cos(q) * k]; }).flat()]; // one sweep of the brush, not quite closed
 const spin = (w, x, y, r, a, turn, small = 0.3) => Array.from({ length: 14 }, (_, i) => { const q = a + i / 13 * turn, k = mix(r, r * small, i / 13); return [x + Math.sin(q) * k, y - Math.cos(q) * k]; }).flat();
 const rays = (n, w, r0, r1, r2 = r1, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i * TAU / n, r = i % 2 ? r2 : r1; return [w, 'e', 50 + Math.sin(a) * r0, 50 - Math.cos(a) * r0, 50 + Math.sin(a) * r, 50 - Math.cos(a) * r]; });
 const DRAWN = {
-  fireball: [[14, 'b', 56, 0, 47, 21, 24, 42, 13, 66, 26, 90, 50, 97, 75, 90, 88, 67, 82, 45, 72, 28], [11, 'e', 50, 80, 38, 72, 40, 58, 53, 40], [9, 'e', 60, 78, 67, 68, 64, 55]],
+  fireball: [[17, 'b', 58, 0, 49, 21, 25, 42, 14, 66, 26, 90, 50, 96, 74, 90, 87, 67, 82, 44, 72, 24], [13, 'b', 59, 40, 47, 56, 45, 70, 52, 88], [12, 'b', 67, 60, 65, 72, 56, 88]],
   ice_bolt: [[11, 'z', 50, 0, 30, 28, 36, 76, 50, 100], [11, 'z', 50, 0, 70, 28, 64, 76, 50, 100], [8, 'ez', 50, 32, 50, 82], [8, 'z', 30, 28, 50, 34, 70, 28], ...twin(9, 'ez', 17, 40, 7, 56, 15, 84)],
   chain_lightning: [[15, 'z', 52, 2, 20, 52, 50, 49], [15, 'ez', 50, 49, 18, 99], [11, 'z', 85, 20, 66, 55, 86, 53], [11, 'ez', 86, 53, 65, 90]],
   heal: [[15, 'e', 50, 30, 40, 11, 20, 8, 7, 26, 14, 52, 32, 74, 51, 94], [15, 'e', 50, 30, 61, 10, 80, 8, 93, 27, 86, 52, 69, 73, 50, 92]],
-  shield_bubble: [round(11, 50, 50, 46, 0.5), [10, 'o', 50, 25, 38, 32, 27, 33, 30, 54, 50, 76], [10, 'o', 50, 25, 62, 32, 73, 33, 70, 54, 50, 76]],
+  shield_bubble: [round(11, 50, 50, 47, 0.5), [19, 'z', 33, 33, 67, 33], ...twin(20, 'z', 35, 33, 37, 51, 49, 68), [18, 'z', 50, 36, 50, 60]],
   blink: [[16, 'z', 60, 12, 92, 50, 60, 88], [12, 'z', 34, 22, 57, 50, 34, 78], [8, 'z', 13, 32, 27, 50, 13, 68]],
   levitate: [[7, 'e', 90, 4, 66, 28, 38, 60, 10, 99], ...[[78, 14, 54, 10], [68, 25, 38, 22], [57, 38, 25, 37], [46, 51, 18, 54]].map(([a, b, c, d]) => [11, 'e', a, b, (a + c) / 2, (b + d) / 2 - 3, c, d]), ...[[83, 14, 90, 36], [73, 25, 82, 52], [61, 38, 68, 67], [49, 53, 52, 79]].map(([a, b, c, d]) => [11, 'e', a, b, (a + c) / 2 + 3, (b + d) / 2, c, d])],
   gust: [[13, 'e', 4, 50, 30, 52, 56, 51, ...spin(0, 68, 27, 24, 3.2, -4.9, 0.4)], [12, 'e', 12, 70, 34, 69, 56, 70, ...spin(0, 66, 84, 14, 0, 4.3, 0.5)]],
@@ -75,7 +87,7 @@ const DRAWN = {
   star_rain: [[11, 'z', 36, 28, 45, 52, 70, 54, 50, 69, 56, 94, 35, 80, 14, 94, 21, 69, 2, 54, 27, 52, 36, 28], [11, 'e', 50, 34, 74, 4], [11, 'e', 68, 42, 98, 12], [10, 'e', 78, 62, 100, 40]],
   bubble_trap: [round(12, 38, 40, 34, 0.6), round(10, 78, 80, 17, 2), round(8, 88, 34, 10, 1), [8, 'b', 22, 38, 26, 27, 36, 23]],
   spring_leap: [[15, 'z', 14, 40, 50, 6, 86, 40], [15, 'o', 50, 12, 50, 50], [12, 'o', 26, 62, 50, 69, 74, 62], [11, 'o', 30, 78, 50, 84, 70, 78], [9, 'o', 35, 92, 50, 97, 65, 92]],
-  treasure_magnet: [[21, 'o', 46.5, 8.2, 30.5, 28.7, 17.8, 46.6, 14.6, 67.0, 24.5, 83.6, 42.9, 89.1, 61.9, 81.1, 76.2, 64.4, 92.2, 43.9], [6, 'xz', 22.4, 14.7, 46.0, 33.2], [6, 'xz', 68.1, 50.4, 91.8, 68.9], [8, 'e', 53.4, 46.5, 73.1, 21.3]],
+  treasure_magnet: [[21, 'o', 37.5, 19.7, 30.5, 28.7, 17.8, 46.6, 14.6, 67, 24.5, 83.6, 42.9, 89.1, 61.9, 81.1, 76.2, 64.4, 83.4, 54.7], [21, 'z', 46.5, 8.2, 43.2, 12.4], [21, 'z', 92.2, 43.9, 89, 48.1], [10, 'e', 53.4, 46.5, 73.1, 21.3]],
   sparkle_nova: [...rays(8, 13, 9, 52, 36)],
   ember: [[15, 'b', 56, 0, 47, 21, 24, 42, 13, 66, 26, 90, 50, 97, 75, 90, 88, 67, 80, 44], [13, 'e', 50, 82, 40, 70, 46, 54, 60, 38]],
   rime: [...rays(6, 11, 0, 51), ...[0, 1, 2, 3, 4, 5].flatMap((i) => [-1, 1].map((s) => { const a = i * TAU / 6, b = a + s * 0.75, x = 50 + Math.sin(a) * 25, y = 50 - Math.cos(a) * 25; return [8, 'e', x, y, x + Math.sin(b) * 17, y - Math.cos(b) * 17]; }))],
@@ -89,18 +101,13 @@ const DRAWN = {
 };
 export const hasRune = (key) => !!DRAWN[key], RUNES = Object.keys(DRAWN);
 
-const runes = new Map(); // how much ink lies where, 0..1
-export function inked(key) {
-  if (runes.has(key)) return runes.get(key); const [, g] = canvas(PX, PX); DRAWN[key].forEach((s, i) => stroke(g, s, key.length * 31 + i)); const a = g.getImageData(0, 0, PX, PX).data, m = new Float32Array(PX * PX); for (let i = 0; i < m.length; i++) m[i] = a[i * 4 + 3] / 255; runes.set(key, m); return m;
+const runes = new Map();
+// The rune as flat triangles: { P: [x, y, ...] in the box of 100 x 100, I: corners, turned to face the reader }
+export function runeShape(key) {
+  if (!runes.has(key)) { let to, off = 0.22; do { to = { P: [], I: [] }; DRAWN[key].forEach((s, i) => stroke(to, s, key.length * 31 + i, off)); off *= 1.2; } while (to.I.length > MOST * 3 && off < 4); // as round as it may be
+    const far = Math.max(...to.P.map((v, i) => (i % 2 ? 0 : Math.abs(v - 50)))); if (far > 50) to.P = to.P.map((v) => 50 + (v - 50) * 50 / far); // nothing hangs over the sides of the paper
+    for (let i = 0; i < to.I.length; i += 3) { const [a, b, c] = to.I.slice(i, i + 3).map((k) => [to.P[k * 2], to.P[k * 2 + 1]]); if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0) [to.I[i + 1], to.I[i + 2]] = [to.I[i + 2], to.I[i + 1]]; } runes.set(key, to); } // y runs down
+  return runes.get(key);
 }
-export function parchment(key, ink, tint = PLAIN) {
-  const size = Math.round(WIDE * RUNE * 1.16), sy = Math.round(size * SQUASH), I = rgb(ink), grain = noise(size, size, 7, 41, 2), pool = noise(size, size, 60, 17), m = inked(key);
-  return K.paint(WIDE, TALL, (g) => {
-    g.drawImage(paper(tint), 0, 0); const x0 = Math.round((WIDE - size) / 2), y0 = Math.round((TALL - sy) / 2), im = g.getImageData(x0, y0, size, sy), d = im.data;
-    const at = (x, y) => { const fx = clamp(x / size * PX, 0, PX - 1.01), fy = clamp(y / sy * PX, 0, PX - 1.01), ix = fx | 0, iy = fy | 0, i = iy * PX + ix; return mix(mix(m[i], m[i + 1], fx - ix), mix(m[i + PX], m[i + PX + 1], fx - ix), fy - iy); };
-    for (let y = 0; y < sy; y++) for (let x = 0; x < size; x++) { const i = y * size + x, a = at(x, y); if (a < 0.01) continue;
-      const rim = 1 - (at(x - 5, y) + at(x + 5, y) + at(x, y - 5) + at(x, y + 5)) / 4, rub = A.fade * sstep(0.5, 0.66, grain[i] * 0.55 + pool[i] * 0.45), k = a * (0.97 - 0.07 * pool[i] - 0.85 * rub); // ink gathers at the rim of a stroke, and has rubbed off the high spots
-      for (let c = 0; c < 3; c++) { const p = d[i * 4 + c], soak = I[c] * (0.62 + 0.38 * p / 255) * (1 - 0.12 * rim); d[i * 4 + c] = mix(p, soak, k); } }
-    g.putImageData(im, x0, y0);
-  });
-}
+const sheetsPainted = new Map();
+export function parchment(tint = PLAIN) { let t = sheetsPainted.get(tint.key); if (!t) { t = K.paint(WIDE, TALL, (g) => g.drawImage(paper(tint), 0, 0)); sheetsPainted.set(tint.key, t); if (sheetsPainted.size > 24) sheetsPainted.delete(sheetsPainted.keys().next().value); } return t; }
