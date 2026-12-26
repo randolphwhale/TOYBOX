@@ -16,6 +16,7 @@ const WEAR = [
   ['lass-robe', 'Lass, robe', 'lass', { top: ['robe'] }],
   ['lad-coat', 'Lad, long coat', 'lad', { top: ['longcoat'] }],
   ['lad-robe', 'Lad, robe', 'lad', { top: ['robe'] }],
+  ['lad-kilt', 'Lad, skirt (as a kilt)', 'lad', { bottom: ['skirt'] }],
 ];
 const CAMS = [['Front', 0, 0.15, 6.5], ['Side', 1.57, 0.12, 6.5], ['Behind', 3.14, 0.2, 6.5], ['Low behind', 3.5, -0.05, 5], ['Close', 0.6, 0.15, 3.6], ['From above', 0.6, 1.1, 7]];
 const POSED = ['state', 'stateTime', 'vel', 'pos', 'yaw', 'grounded', 'poundPhase', 'climb', 'climbPhase', 'ledge', 'swimSub', 'waterSurface', 'mounted', 'iframes', 'dead', 'deadT', 'wallN'];
@@ -123,7 +124,7 @@ function draw() {
   const c = r.domElement, W = c.clientWidth, H = c.clientHeight; if (!W || !H) return;
   r.setSize(W, H, false); const tall = W < 700, w = tall ? W : W / 2, h = tall ? H / 2 : H;
   eye.aspect = w / h; eye.updateProjectionMatrix();
-  const at = F.at.clone().add(new V(0, 0.7, 0)), a = F.yaw + orbit.az, d = orbit.dist;
+  const at = F.at.clone().add(new V(0, orbit.y ?? 0.7, 0)), a = F.yaw + orbit.az, d = orbit.dist;
   eye.position.set(at.x + Math.sin(a) * Math.cos(orbit.el) * d, at.y + Math.sin(orbit.el) * d, at.z + Math.cos(a) * Math.cos(orbit.el) * d); eye.lookAt(at);
   S.env.update?.(0.0001, S.p.pos);
   const shows = [S.old, S.now], seen = shows.map((m) => [m.root.visible, m.shadow?.visible]);
@@ -180,5 +181,6 @@ const begin = (d) => fetch('scenes.json').then((x) => x.json()).then((list) => {
   return load();
 }).catch(fail);
 window.claude?.hot?.ready ? window.claude.hot.ready(begin) : begin(window.claude?.hot?.data ?? {});
+window.__orbit = (o) => { orbit = { ...o }; draw(); };
 window.__S = () => S && { ...S, tape: T, eye };
 window.__cmp = () => ({ f, playing, ready: !!T, start: S?.s?.start, end: S?.s?.end, state: T?.frames.get(f)?.state, err: $('err').textContent });
