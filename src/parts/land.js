@@ -132,6 +132,9 @@ const land = [
     // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
     buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { style: pr.style, sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
       tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8, joined }); },
+    // a run of sections in a style that asks for it (row: true) is drawn as one piece of land, so that its stones or posts never meet in a seam
+    buildSections(part, at, kit) { const s = scaleOf(part), pr = part.props || {}; if (!lookOf(pr.style, P(part).sides).row) return null; const faces = grassFacesOf(pr.grass ?? ['top']);
+      return terrainBlockMesh(8 * s[0], s[1], 8 * s[2], { style: pr.style, sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, tufts: 700, seed: bladeSeed(part.id) % 8, joined: at.map((o) => { const p = o.map((v, k) => v * s[k]); return { lo: [p[0] - 4 * s[0], p[1], p[2] - 4 * s[2]], hi: [p[0] + 4 * s[0], p[1] + s[1], p[2] + 4 * s[2]], faces }; }) }); },
     meshVariant: (part) => bladeSeed(part.id) % 8, // equal blocks share one built mesh: eight scatters of grass blades between them
     colliders: (part) => [box(8, 1, 8, [0, 0, 0], slippery(part) ? { ice: true } : undefined)],
   },
