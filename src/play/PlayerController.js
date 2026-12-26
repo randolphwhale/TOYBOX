@@ -1718,7 +1718,7 @@ export class PlayerController {
     if (s === 'pound') { this._poundLand(); return; }
     if (rollAir && this._lastInput?.crouch?.held && this.moveEnabled('roll')) { this.setState('fall'); this.grounded = true; this._startRoll(t, false); return; }
     if (s === 'dive') { this.setState('slide'); this._dust(6, 2); this._audio('land', { pitch: 0.8, volume: 0.6 }); this.model?.squash?.(0.8); return; }
-    if (s === 'flykick') { const free = this._ofSkid; this.setState(!free ? 'slide' : this.moveEnabled('runStop') ? 'brake' : 'land'); this._feetFirst = !free; this.chain = 0; // on his seat, and it costs him as much as the end of a dive; out of a skid he lands on his feet and can run straight on (w)
+    if (s === 'flykick') { const free = this._ofSkid, K = this.strike; this.setState(!free ? 'slide' : this.moveEnabled('runStop') ? 'brake' : 'land'); this._feetFirst = !free; this._landKick(K); this.chain = 0; // on his seat, and it costs him as much as the end of a dive; out of a skid he lands on his feet and can run straight on (w)
       this._dust(6, 2); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
     if (s === 'jump3') this.chain = 3;
     if (s === 'longjump' || s === 'backflip' || s === 'sideflip' || s === 'walljump' || s === 'rollout' || s === 'poundjump' || s === 'bounce' || s === 'airjump' || s === 'launched' || s === 'hurt' || s === 'bonk' || s === 'twirl' || s === 'airspin' || s === 'backkick') this.chain = 0;

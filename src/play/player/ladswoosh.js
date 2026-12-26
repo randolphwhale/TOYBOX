@@ -45,7 +45,7 @@ export class LadSwoosh {
     if (on) { if (this.k < 0.99 || s < this.s) this.ang = anim.m.cur.spinY; this.k = 1; this.R = t.spinRadius ?? 1.3; this.age = Math.max(0, s - a0) + 1 / 60; } else this.k = Math.max(0, this.k - dt / 0.12);
     this.s = s;
     this.move(dt, p, anim);
-    this.mesh.position.y = p._squat ? -0.32 : p.state === 'crouch' ? this.mesh.position.y : 0; // begun in a crouch: the whole blow is lower
+    this.mesh.position.y = p._squat ? -0.32 : p._skidKick ? -0.42 : p.state === 'crouch' ? this.mesh.position.y : 0; // begun in a crouch: the whole blow is lower
     const P = anim.punch?.kick ? null : anim.punch, jab = P && P.t >= P.a0 * 0.4 && P.t <= P.a1 + (P.n === 3 ? 0.02 : -0.03); this.fist = jab ? 1 : Math.max(0, this.fist - dt / 0.09);
     const show = this.k > 0 || this.fist > 0 || this.mk > 0; this.mesh.visible = show; if (!show) return;
     this.mesh.scale.setScalar((p.scale || 1) / (this.root.scale.x || 1)); // the hitbox has his final size from the first frame of a power-up
@@ -68,7 +68,7 @@ export class LadSwoosh {
   }
   // The other moves (fight.js). Outer edge = the real reach (def.range), at the height of the real hit, only while it hits.
   move(dt, p, anim) {
-    const S = p.strike, K = anim.punch?.kick ? anim.punch : null, name = S ? S.name : K ? 'kick' : null, X = S || K;
+    const S = p.strike || p._skidKick, K = anim.punch?.kick ? anim.punch : null, name = S ? S.name : K ? 'kick' : null, X = S || K;
     const a0 = S ? S.active[0] : K?.a0, a1 = S ? S.active[1] : K?.a1, on = X && X.t >= a0 * (name === 'whirl' ? 0.75 : name === 'kick' && K.n === 1 ? 1 : 0.5) && X.t <= a1 + 0.01;
     if (on) { if (this.mn !== name || X.t < this.mt) this.mg = 0; this.mn = name; this.mt = X.t; this.mu = clamp((X.t - a0 * 0.5) / Math.max(0.02, a1 - a0 * 0.5), 0, 1); this.mr = S ? S.def.range : K.range; this.ms = K?.n || 0; this.mk = 1; this.mg = Math.min(1, (this.mg || 0) + dt / 0.05); }
     else this.mk = Math.max(0, (this.mk || 0) - dt / 0.1);

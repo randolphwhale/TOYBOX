@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { angleApproach } from '../../core/math.js';
 import { PUNCH_GROUND, PUNCH_AIR, PUNCH_KEEP, LOW_STATES } from './states.js';
-import { PUNCHES, KICKS, STRIKES, COMBO, SLAP, CHARGE } from './tuning.js';
+import { PUNCHES, KICKS, STRIKES, BOOTS, COMBO, SLAP, CHARGE } from './tuning.js';
 import { lastFoe } from '../../systems/brawl.js';
 
 const _c = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -212,6 +212,7 @@ export const FightMixin = {
     if (this._hitRunT > 0 && (this._hitRunT -= dt) <= 0) this._hitRun = 0;
     if (this._whirlWait > 0) this._whirlWait -= dt;
     if (this.grounded) { this._kicks = 0; this._kickHang = 0; this._airWhirled = false; } else if (this._kickHang > 0) this._kickHang -= dt;
+    if (this._skidKick) this._bootsOut(dt, t);
     if (this.strike) { if (this._punchWait > 0) this._punchWait -= dt; return; } // _strikeStep runs it
     if (!this.punch) { // a spin between two punches does not break the combo
       if (!this.isSpinning) this._punchGap = Math.min(9, this._punchGap + dt);
@@ -312,6 +313,15 @@ export const FightMixin = {
     P.missed = true; const stop = P.def.stop ?? (P.def.heavy ? 0.07 : t.punchHitstop); this._beat -= stop; if (P === this.punch) P.rest = stop;
   },
 
+  // A flying kick has landed: the boots go on in front of him along the ground, and hit for as long as they have speed. Landed on his feet
+  // (a kick out of a skid) that is the skid, and the first moment of it if he runs straight off.
+  _landKick(K) { this._skidKick = { name: 'flykick', slides: true, def: BOOTS, t: 0, dur: 9, active: [0, 9], hits: K?.hits || new Set(), landed: !!K?.landed }; },
+  _bootsOut(dt, t) {
+    const K = this._skidKick, st = this.state, out = st === 'slide' && this._feetFirst || st === 'brake'; K.t += dt;
+    if (!this.grounded || this.punch || this.strike || !(out && this.hSpeed > t.bootSpeed || K.t < 0.12 && (out || st === 'run' || st === 'land' || st === 'idle'))) { this._skidKick = null; return; }
+    this._blow(K, t);
+  },
+
   // ---------- the hit itself ----------
   _blow(P, t) {
     // the backflip on the spot: first the foes in front of him, over his head, then the ones behind
@@ -332,7 +342,7 @@ export const FightMixin = {
       if (!d.quiet) this._shake(heavy ? 0.24 : 0.09, heavy ? 180 : 80);
     }
     if (foe && P.kick) this._kickLands(P, foe, t);
-    if (foe && P.name === 'flykick' && first) { this.vel.x *= 0.6; this.vel.z *= 0.6; this.vel.y = Math.max(this.vel.y, 4.5); } // it stops him a little and lifts him over them
+    if (foe && P.name === 'flykick' && first && !P.slides) { this.vel.x *= 0.6; this.vel.z *= 0.6; this.vel.y = Math.max(this.vel.y, 4.5); } // it stops him a little and lifts him over them
     const y = foe ? foe.pos.y + (foe.body?.height ?? 1) * (move === 'sweep' || move === 'slide' ? 0.25 : 0.55) : this.pos.y + 0.85 * s;
     const at = _d.set((hit.pos.x + this.pos.x) / 2 + Math.sin(yaw) * 0.25, y, (hit.pos.z + this.pos.z) / 2 + Math.cos(yaw) * 0.25);
     this._burst('star', at, { count: heavy ? 9 : 4 }); if (heavy) this._burst('ring', at, { count: 1, size: 0.8 });

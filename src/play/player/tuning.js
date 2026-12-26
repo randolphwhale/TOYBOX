@@ -46,7 +46,7 @@ export const T0 = {
   kickHang: 0.3, kickLift: 2.2, kickGravity: 0.22, // a jump kick that lands: hangs this long at this share of gravity
   slideKickMin: 6,          // crouch + attack at this speed or more slides, below it he sweeps
   comboWindow: 0.45,        // a combo goes on when the next press comes between a blow's `open` and this long after it (the freeze of a hit not counted)
-  flyKickFwd: 14, flyKickMax: 16, flyKickVy: 6,
+  bootSpeed: 3.5, flyKickFwd: 14, flyKickMax: 16, flyKickVy: 6,
   runStopMin: 0.3, runStopDecel: 26, // let go after running at least this long: a short skid (a crouch slide brakes at 14)
   // ---- spin ----
   spinTime: 20 * F, spinActive0: 2 * F, spinActive1: 12 * F, spinCooldown: 6 * F, spinRadius: 1.3, spinRunMul: 0.85,
@@ -132,6 +132,8 @@ export const STRIKES = {
   tornado: { state: 'tornado', move: 'tornado', brawl: 'twister', dur: 0.68, active: [0.07, 0.5], every: 0.2, next: 0.68, rest: 0.48, range: 1.65, arcDeg: 360, height: 1.7, damage: 1, knock: 2, launch: 5, stun: 0.5, drift: 4.5, stop: 0.04, pitch: 0.75, heavy: true },
   skykick: { state: 'skykick', move: 'bigKick', brawl: 'sky', dur: 0.42, active: [0.03, 0.2], next: 0.42, range: 1.55, arcDeg: 130, height: 2.1, below: 0.9, damage: 2, knock: 1, launch: 17, stun: 1.2, air: true, stop: 0.1, pitch: 0.85, heavy: true },
 };
+// what the flying kick's boots still do while he slides or skids out of it: the same blow, low
+export const BOOTS = { ...STRIKES.flykick, height: 0.9, below: 0.3 };
 
 // The combos: what the next press makes of the presses before it. R = attack, S = crouch + attack; a combo always starts with R.
 // { move: what it needs, punch: PUNCHES number | strike: STRIKES name }. A sequence that is not listed starts afresh.
