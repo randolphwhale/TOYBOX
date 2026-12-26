@@ -189,6 +189,8 @@ export class PlayerController {
   // ---------- derived flags ----------
   get isPounding() { return this.state === 'pound'; }
   get isDiving() { return this.state === 'dive' || this.state === 'slide' || this.state === 'roll' || (this.state === 'swim' && !!this._dash); }
+  // does running into a foe like this harm it? A roll and a swim dash do. A plain dive only gets him somewhere (w); the flying kick is the dive that hits.
+  get diveHurts() { return this.isDiving && !((this.state === 'dive' || this.state === 'slide') && !this._t.diveHurts); }
   get isSwimming() { return this.state === 'swim'; }
   get isClimbing() { return CLIMB_STATES.has(this.state); }
   get onHandhold() { return this.isClimbing || this.state==='ledge' || this.state==='climb'; }
@@ -280,6 +282,7 @@ export class PlayerController {
     if ((this.state==='ledge' || this.state==='climb') && s!=='climb' && s!=='ledge') {
       this.ledge.col = null; this.ledge.path = null; this.ledge.pending = null;
     }
+    if (s !== 'getup') this._feetFirst = this._skidJump = false;
     this._squat = SQUAT_STATES.has(s) && (this._squat || this.state === 'crouch' || this.state === 'crouchslide');
     this.prevState = this.state; this.state = s; this.stateTime = 0;
     if (this.punch && !PUNCH_KEEP.has(s) && s !== this.punch.from) this._endPunch();
@@ -992,12 +995,14 @@ export class PlayerController {
           this.vel.x = Math.sin(na) * s2; this.vel.z = Math.cos(na) * s2;
         }
         if (Math.hypot(this.vel.x, this.vel.z) > 0.5) this.yaw = Math.atan2(this.vel.x, this.vel.z);
-        this._diveHitCheck();
+        if (t.diveHurts) this._diveHitCheck();
         this._dustTick(dt, 0.06, 2);
-        if ((this.bufferT > 0 || input.action?.pressed) && !this._ceilingLow()) { this._rollout(t); return; } // V1-03: rollout at any time
+        if (this._feetFirst) { if (this.bufferT > 0) this._skidJump = true; } // the end of a flying kick is paid in full: no way out, but a jump asked for comes as he gets up
+        else if ((this.bufferT > 0 || input.action?.pressed) && !this._ceilingLow()) { this._rollout(t); return; } // V1-03: rollout at any time
         if (Math.hypot(this.vel.x, this.vel.z) < 0.6 && this.stateTime > 0.2) this.setState('getup');
       } else {
         this.vel.x = approach(this.vel.x, 0, 30 * dt); this.vel.z = approach(this.vel.z, 0, 30 * dt);
+        if (this._skidJump) { this._skidJump = false; this.bufferT = Math.max(this.bufferT, dt); }
         if (this.bufferT > 0 && !this._ceilingLow()) { this.setState('idle'); if (this._tryJumpGround(input, t, w)) return; }
         if (this.stateTime > 0.22) this.setState(this._forcedLow ? 'crouch' : 'idle');
       }
@@ -1266,7 +1271,7 @@ export class PlayerController {
       }
     }
     if (cs === 'twirl') { const hx = this.vel.x - this.airBase.x, hz = this.vel.z - this.airBase.z, hs = Math.hypot(hx, hz); if (hs > t.twirlSpeedCap) { const k = t.twirlSpeedCap / hs; this.vel.x = this.airBase.x + hx * k; this.vel.z = this.airBase.z + hz * k; } }
-    if (cs === 'dive') this._diveHitCheck();
+    if (cs === 'dive' && t.diveHurts) this._diveHitCheck();
   }
 
   _startPound() {
@@ -1454,7 +1459,7 @@ export class PlayerController {
       this.grounded = false;
       if (wasGrounded && !AIR_STATES.has(this.state) && this.state !== 'swim' && !SUIT_KEEP.has(this.state) && !SUIT_AIR.has(this.state)) {
         this._rollAir = this.state === 'roll';
-        if (this.state === 'slide') this.setState('dive'); else this.setState('fall');
+        if (this.state === 'slide' && !this._feetFirst) this.setState('dive'); else this.setState('fall');
         // walked / slid off moving ground: keep its momentum
         if (pv && (pv.x || pv.z) && !onPlanet) { this.vel.x += pv.x; this.vel.z += pv.z; this.airBase.set(pv.x, 0, pv.z); }
         // ran off the top of a steep ramp: keep the upward momentum the slope gave us
@@ -1712,7 +1717,8 @@ export class PlayerController {
     if (s === 'pound') { this._poundLand(); return; }
     if (rollAir && this._lastInput?.crouch?.held && this.moveEnabled('roll')) { this.setState('fall'); this.grounded = true; this._startRoll(t, false); return; }
     if (s === 'dive') { this.setState('slide'); this._dust(6, 2); this._audio('land', { pitch: 0.8, volume: 0.6 }); this.model?.squash?.(0.8); return; }
-    if (s === 'flykick') { this.setState(this.moveEnabled('runStop') ? 'brake' : 'land'); this.chain = 0; this._dust(6, 2); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
+    if (s === 'flykick') { this.setState('slide'); this._feetFirst = true; this.chain = 0; // on his seat, and it costs him as much as the end of a dive
+      this._dust(6, 2); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
     if (s === 'jump3') this.chain = 3;
     if (s === 'longjump' || s === 'backflip' || s === 'sideflip' || s === 'walljump' || s === 'rollout' || s === 'poundjump' || s === 'bounce' || s === 'airjump' || s === 'launched' || s === 'hurt' || s === 'bonk' || s === 'twirl' || s === 'airspin' || s === 'backkick') this.chain = 0;
     this.prevState = s; this.state = 'land'; this.stateTime = 0; this.model?.onState?.('land', s);

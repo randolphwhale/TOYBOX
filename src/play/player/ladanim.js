@@ -147,7 +147,7 @@ export class LadAnim {
     if (m.suitPose(st, T, p, dt, { air: () => this.airPose(p, T), tuck: () => this.ball(T) })) return this.layers(dt, p, sp, T, st);
     switch (st) {
       case 'idle': case 'land': this.idle(dt, p, sp, T); break;
-      case 'getup': { // push up off the belly: hands on the floor, feet gather underneath
+      case 'getup': if (p._feetFirst) { const k = 1 - smooth(s / 0.22); T.bodyY = -0.25 * k; T.torsoX = lerp(0.12, -0.32, k * k); T.headX = 0.1 * k; T.torsoY = 0.3 * k; this.stand(0.19, 0.3 * k, 0.08 * k); this.arm(0, -0.3 * k, 0.4 + 0.5 * k, 0.5); this.arm(1, -0.8 * k, 0.4 + 0.6 * k, 0.6); break; } { // push up off the belly: hands on the floor, feet gather underneath
         const f = sat(s / 0.22), k = 1 - smooth(f);
         T.torsoX = 0.95 * k + 0.1; T.headX = -0.5 * k; T.bodyY = -0.2 * k; T.bodyZ = -0.1 * k; this.stand(0.19, -0.1 * k, 0.05 * k);
         for (const j of [0, 1]) this.hand(j, 0.3, 0.12, 0.42, { k, space: 'foot', tag: 'floor', dir: _a.set(0, -0.25, 1), palm: _b.set(0, -1, 0) });
@@ -189,7 +189,7 @@ export class LadAnim {
         break;
       }
       case 'dive': { const nose = clamp(vy * 0.035, -0.45, 0.3); T.flipX = 1.4 - nose; T.headX = -0.95; T.mouth = 0.5; T.capeX = 1.3; this.arms(-2.75, 0.42, 0.12); this.stretch(0.3); const f = Math.sin(t * 20) * 0.1; this.leg(0, 0.18 + f, 0.18, 0.06, 0.95); this.leg(1, 0.18 - f, 0.18, 0.06, 0.95); break; }
-      case 'slide': { // on his belly, arms out in front, boots kicking behind
+      case 'slide': if (p._feetFirst) { this.pose(dt, p, sp, T, 'crouchslide'); return; } { // on his belly, arms out in front, boots kicking behind
         const b = Math.abs(Math.sin(t * 17)) * 0.025 * sat(sp / 6);
         T.flipX = 1.5; T.pivD = -0.45 + b; T.headX = -1.12; T.capeX = 1.4; T.mouth = 0.6; this.arms(-2.6, 0.62, 0.2); this.stretch(0.3);
         const f = Math.sin(t * 15) * 0.22 * sat(sp / 5); this.leg(0, 0.12, 0.45 + f, 0.1, 0.9); this.leg(1, 0.12, 0.45 - f, 0.1, 0.9); break;

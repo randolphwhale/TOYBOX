@@ -12,7 +12,7 @@ import { crushActor } from '../systems/hazards.js';
 //   onHit honours resist/weak maps (damageMult) and hit.knock (m/s knockback, default KNOCK = 5, shared with EnemyBase.onDamaged: same shove, hop and
 //   short knock stun (knockT: think() is skipped while it runs) for every actor).
 // - Default onPlayerContact: stomp => onHit stomp (pound if player.isPounding) + player.bounce(11), higher for a pound (non-stompable: hurt player);
-//   side => onHit dive if player.isDiving, else player.hurt(contactDamage).
+//   side => onHit dive if player.diveHurts (a roll, a swim dash), else player.hurt(contactDamage).
 // - V1-11: hitFlash suspends the actor batcher's merge for this actor while it blinks (originals drawn, merge kept), so a
 //   hit enemy keeps its batched draw calls instead of being restored / re-planned on every hit.
 // - this.dead becomes true as soon as die() starts (World stops routing contacts); the entity is removed when the animation ends.
@@ -225,7 +225,7 @@ export class Actor extends Entity {
         player.bounce?.(11); // a pound bounces higher (bouncy.js poundLift)
       } else player.hurt?.(this.contactDamage || 1, { from: this.pos.clone(), knockback: true });
     } else if (kind === 'side') {
-      if (player.isDiving) this.onHit({ kind: 'dive', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx);
+      if (player.diveHurts) this.onHit({ kind: 'dive', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx);
       else if (this.contactDamage > 0) player.hurt?.(this.contactDamage, { from: this.pos.clone(), knockback: true });
     }
   }

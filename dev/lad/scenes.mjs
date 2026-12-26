@@ -17,6 +17,7 @@ export const SCENES = {
   c_fly: { setup: TOUGH, level: [P('e', 'enemy_walker', [0, 0, 3.2], [1, 1, 1], { behavior: 'stand', speed: 0, hp: 9 })], keys: [[4, ''], [2, 'KeyE ' + A], [90, '']], from: 3, every: 3, count: 16, views: ['side', 'q', 'chase'], dist: 1.8 },
   c_back: { setup: TOUGH, level: [P('e', 'enemy_walker', [0, 0, 1.3], [1, 1, 1], { behavior: 'stand', speed: 0, hp: 9 })], keys: [[12, S], [5, S + ' ' + J], [2, J + ' ' + A], [90, '']], from: 13, every: 2, count: 18, views: ['side', 'q', 'chase'], dist: 1.6 },
   c_brake: { keys: [...RUN, [60, '']], from: 33, every: 3, count: 12, views: ['side', 'q', 'chase'], dist: 1.3 },
+  f_fly: { keys: [[25, W], [2, W + ' KeyE ' + A], [90, W]], from: 28, every: 4, count: 22, views: ['side', 'q', 'chase'] },
   f_kick: { keys: [[8, J], [2, J + ' ' + A], [40, J]], from: 8, every: 2, count: 12, views: ['side', 'sideR', 'q', 'chase'] },
   f_kicks: { setup: 'p.vel.y=0;const m=p.model;', fake: "p.state=i<60?'jump':'fall';p.grounded=false;p.vel.y=1;const n={4:1,16:2,28:3}[i];if(n)p.model.punchAnim({n,kick:true,range:1.15,dur:n===3?.36:.3,active:n===3?[.07,.19]:[.05,.17]})", from: 4, every: 3, count: 16, views: ['side', 'sideR', 'chase'] },
   f_sweep: { keys: [[10, S], [2, S + ' ' + A], [60, S]], from: 9, every: 2, count: 16, views: ['side', 'q', 'chase', 'top'] },

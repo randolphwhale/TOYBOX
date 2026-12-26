@@ -46,7 +46,7 @@ export const T0 = {
   kickHang: 0.3, kickLift: 2.2, kickGravity: 0.22, // a jump kick that lands: hangs this long at this share of gravity
   slideKickMin: 6,          // crouch + attack at this speed or more slides, below it he sweeps
   comboWindow: 0.45,        // a combo goes on when the next press comes between a blow's `open` and this long after it (the freeze of a hit not counted)
-  flyKickFwd: 14, flyKickMax: 16, flyKickVy: 6,
+  flyKickFwd: 13, flyKickMax: 15, flyKickVy: 5,
   runStopMin: 0.3, runStopDecel: 26, // let go after running at least this long: a short skid (a crouch slide brakes at 14)
   // ---- spin ----
   spinTime: 20 * F, spinActive0: 2 * F, spinActive1: 12 * F, spinCooldown: 6 * F, spinRadius: 1.3, spinRunMul: 0.85,
@@ -54,7 +54,7 @@ export const T0 = {
   airSpinFloat: 16 * F,     // half gravity lasts 16 f (hitbox 10 f): M10 measured +1.27 m reach with 10 f, +1.70 m with 16 f (target 1.7)
   hitstop: 3 * F,
   // ---- dive / slide / roll ----
-  diveFwd: 13, diveMaxFwd: 16, diveVy: 5, slideFriction: 18, rolloutVy: 10, rolloutMax: 9.5, diveMinSpeed: 4, diveRolloutMin: 7 * F,
+  diveFwd: 13, diveMaxFwd: 16, diveVy: 5, slideFriction: 18, rolloutVy: 10, rolloutMax: 9.5, diveHurts: 0, diveMinSpeed: 4, diveRolloutMin: 7 * F,
   poundDiveVy: 6, poundDiveFwd: 13,
   rollSpeed: 11, rollFloor: 9, rollDecay: 3, rollTurn: 2.4, rollTime: 30 * F, rollBoost: 2.5, rollCap: 12, // M5: cap 12.5 gave an 11.7 m/s chain (target ~11, 1.3x run)
   rollSlopeCap: 18,

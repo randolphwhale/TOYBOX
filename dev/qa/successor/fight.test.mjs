@@ -242,6 +242,15 @@ const hard = (hp) => ({ hp });
   const no = stage([], { moves: { bigPunch: false, tornado: false, bigKick: false } }); hold(no, [A], 80); hold(no, [A, Q], 80); hold(no, ['ShiftLeft', A], 80); ok(!no.moves.some((m) => /big|tornado/.test(m)), 'the maker can take all three away', no.moves.join());
   const alone = stage([], { moves: { tornado: false } }); hold(alone, [A, Q], 90); ok(!alone.errs.length, 'tornado off: no harm', alone.moves.join());
 }
+{ // the dive gets him somewhere, the flying kick hits, and both cost him his speed (w)
+  const go = (keys, z, air) => { const S = stage(z ? [W(0, z, hard(9))] : [], { floor: [200, 1, 200] }); if (z) S.foes[0].update = () => {}; let hurt = 0; const o = S.p.hurt; S.p.hurt = function (...a) { hurt++; return o.apply(this, a); };
+    S.key('KeyW'); S.run(z ? 20 : 40); if (air) { S.key('Space'); S.run(18); } const from = S.p.pos.z, seen = []; if (keys !== 'A') S.key('KeyE'); if (keys === 'E,A') S.run(4); if (keys !== 'E') S.mouse(A); S.run(2); S.key('KeyE', false); S.mouse(A, false); S.key('Space', false);
+    let land = 0, still = 0; S.run(90, () => { if (seen.at(-1) !== S.p.state) seen.push(S.p.state); if (!land && S.p.grounded) land = Math.abs(S.p.pos.z - from); if (S.p.hSpeed < 1) still++; }); clean(S, 'dive ' + keys); return { S, land, still, far: Math.abs(S.p.pos.z - from), seen, hurt }; };
+  const d = go('E', 4.6); ok(d.S.moves.includes('dive') && !d.S.hits.length && d.S.foes[0].hp === 9, 'a dive into a foe does it no harm', JSON.stringify(d.S.hits)); ok(d.hurt > 0, 'running into one is as bad in a dive as on foot', d.hurt);
+  const k = go('E+A', 4.6); ok(k.S.hits.some((h) => h[2] >= 2), 'the flying kick does', JSON.stringify(k.S.hits));
+  for (const air of [false, true]) { const D = go('E', 0, air); for (const keys of ['E+A', 'E,A']) { const K = go(keys, 0, air), t = `${keys} ${air ? 'in the air' : 'on the ground'}`; ok(K.seen.includes('flykick') && K.seen.includes('slide') && K.still > 5, t + ': it ends in a slide, down to nothing', K.seen.join('>')); ok(K.land <= D.land + 0.1 && K.far < D.far + 1, t + ': no further than the dive', `${f2(K.land)} ${f2(D.land)}, ${f2(K.far)} ${f2(D.far)}`); } }
+  const J = stage([], { floor: [200, 1, 200] }); J.key('KeyE'); J.click(A); J.key('KeyE', false); J.until(() => J.p.state === 'slide'); J.run(8); J.key('Space'); J.run(3); J.key('Space', false); ok(J.p.state === 'slide', 'no jump cuts the slide short', J.p.state); ok(J.until(() => /^jump/.test(J.p.state), 90) < 80, '... it comes as he gets up');
+}
 { // an attack begun in a crouch keeps him low from start to finish (w: a spiky ceiling must not reach him), and the hitbox view shows what is really tested
   const { hitview } = await import('../../../src/systems/hitview.js');
   const crouched = (roof, buttons, held, move) => {

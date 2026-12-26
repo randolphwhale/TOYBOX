@@ -259,7 +259,7 @@ export class EnemyBase extends Actor {
   onPlayerContact(player, contact, ctx = this.ctx) {
     if (this.dying || this.dead || !player || this.frozenT > 0) return;
     const kind = contact?.kind ?? 'side';
-    if (this.carriedBy || this._brawl && kind === 'side' && !player.invincible && !player.isDiving) return; // reeling, on its back or in his arms: harmless
+    if (this.carriedBy || this._brawl && kind === 'side' && !player.invincible && !player.diveHurts) return; // reeling, on its back or in his arms: harmless
     if (player.invincible) { this.onHit({ kind: 'star', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx); return; }
     // forgiving stomp window: World only reports 'stomp' when the feet are in the top 35% of the body; we also accept
     // a falling player whose feet are above ~45% of our height (glancing / late stomps feel fair).
@@ -289,7 +289,7 @@ export class EnemyBase extends Actor {
       }
     }
     if (kind === 'stomp') return this.onStomp(player, ctx);
-    if (player.isDiving && this.diveable) { this.onHit({ kind: 'dive', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx); return; }
+    if (player.diveHurts && this.diveable) { this.onHit({ kind: 'dive', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx); return; }
     return this.onTouch(player, ctx);
   }
   onStomp(player, ctx) {

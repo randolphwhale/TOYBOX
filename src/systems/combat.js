@@ -244,6 +244,7 @@ export function createCombat(ctx) {
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       const owner = o.owner ?? ctx.player;
       if (hitview.on) seeHit(owner, 'arc', { fan: Math.min(Math.PI, arc), x: origin.x, y: origin.y, z: origin.z, yaw, r: range, lo: -(o.below ?? 0.6), hi: hgt });
+      if (hitview.on && arc < Math.PI - 0.01) seeHit(owner, 'near', { fan: Math.PI, x: origin.x, y: origin.y, z: origin.z, yaw, r: 0.5, lo: -(o.below ?? 0.6), hi: hgt }); // a foe that reaches this close is struck on any side (inArc)
       const inArc = (e, extra = 0) => {
         const dx = e.pos.x - origin.x, dz = e.pos.z - origin.z, d = Math.hypot(dx, dz);
         const r = e.body?.radius ?? e.radius ?? 0.4;
