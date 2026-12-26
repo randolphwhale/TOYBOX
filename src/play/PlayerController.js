@@ -64,7 +64,7 @@ import { crushPlayer } from '../systems/hazards.js';
 import { T0, STRIKES, CHARGE, derive } from './player/tuning.js';
 import { rockBack } from '../systems/brawl.js';
 import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, runBoostOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
-import { RUN_AIR, PUNCH_KEEP, PUNCH_AIR, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, SQUAT_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
+import { RUN_AIR, PUNCH_KEEP, PUNCH_AIR, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, SQUAT_STATES, OF_SKID, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
 import { MovesMixin } from './player/moves.js';
 import { FightMixin } from './player/fight.js';
 import { planOver, advanceOver, followRim } from './player/climbOver.js';
@@ -283,6 +283,7 @@ export class PlayerController {
       this.ledge.col = null; this.ledge.path = null; this.ledge.pending = null;
     }
     if (s !== 'getup') this._feetFirst = this._skidJump = false;
+    this._ofSkid = OF_SKID.has(s) && (this._ofSkid || this.state === 'brake' && this.prevState !== 'flykick'); // begun while skidding to a stop; the skid that ends such a kick does not count again
     this._squat = SQUAT_STATES.has(s) && (this._squat || this.state === 'crouch' || this.state === 'crouchslide');
     this.prevState = this.state; this.state = s; this.stateTime = 0;
     if (this.punch && !PUNCH_KEEP.has(s) && s !== this.punch.from) this._endPunch();
@@ -1717,7 +1718,7 @@ export class PlayerController {
     if (s === 'pound') { this._poundLand(); return; }
     if (rollAir && this._lastInput?.crouch?.held && this.moveEnabled('roll')) { this.setState('fall'); this.grounded = true; this._startRoll(t, false); return; }
     if (s === 'dive') { this.setState('slide'); this._dust(6, 2); this._audio('land', { pitch: 0.8, volume: 0.6 }); this.model?.squash?.(0.8); return; }
-    if (s === 'flykick') { this.setState('slide'); this._feetFirst = true; this.chain = 0; // on his seat, and it costs him as much as the end of a dive
+    if (s === 'flykick') { const free = this._ofSkid; this.setState(!free ? 'slide' : this.moveEnabled('runStop') ? 'brake' : 'land'); this._feetFirst = !free; this.chain = 0; // on his seat, and it costs him as much as the end of a dive; out of a skid he lands on his feet and can run straight on (w)
       this._dust(6, 2); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
     if (s === 'jump3') this.chain = 3;
     if (s === 'longjump' || s === 'backflip' || s === 'sideflip' || s === 'walljump' || s === 'rollout' || s === 'poundjump' || s === 'bounce' || s === 'airjump' || s === 'launched' || s === 'hurt' || s === 'bonk' || s === 'twirl' || s === 'airspin' || s === 'backkick') this.chain = 0;

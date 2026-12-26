@@ -46,7 +46,7 @@ export const T0 = {
   kickHang: 0.3, kickLift: 2.2, kickGravity: 0.22, // a jump kick that lands: hangs this long at this share of gravity
   slideKickMin: 6,          // crouch + attack at this speed or more slides, below it he sweeps
   comboWindow: 0.45,        // a combo goes on when the next press comes between a blow's `open` and this long after it (the freeze of a hit not counted)
-  flyKickFwd: 13, flyKickMax: 15, flyKickVy: 5,
+  flyKickFwd: 14, flyKickMax: 16, flyKickVy: 6,
   runStopMin: 0.3, runStopDecel: 26, // let go after running at least this long: a short skid (a crouch slide brakes at 14)
   // ---- spin ----
   spinTime: 20 * F, spinActive0: 2 * F, spinActive1: 12 * F, spinCooldown: 6 * F, spinRadius: 1.3, spinRunMul: 0.85,

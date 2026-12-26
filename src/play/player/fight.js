@@ -242,9 +242,9 @@ export const FightMixin = {
     else this._faceFoe((d.range + 0.5) * this.scale, 180);
     const run = this.sprinting; this.setState(d.state);
     this.strike = { name, t: 0, def: d, dur: d.dur, active: d.active, hits: new Set(), landed: false, from: was, speed: Math.max(d.speed || 0, name === 'slidekick' ? Math.min(this.hSpeed, d.speed + 2) : 0), run };
-    if (name === 'flykick') { // it never takes him further than the dive
-      const dived = was === 'dive', lift = t.flyKickVy * 0.35, sp = Math.max(t.flyKickFwd, Math.min(this.hSpeed + (dived ? 0 : 2), t.flyKickMax)); this.vel.x = Math.sin(this.yaw) * sp; this.vel.z = Math.cos(this.yaw) * sp;
-      this.vel.y = dived ? this._airDive ? Math.min(this.vel.y, lift) : this.vel.y : this.grounded ? t.flyKickVy : Math.max(this.vel.y * 0.3, 0) + lift;
+    if (name === 'flykick') { // it flies further than a dive (w); the slide it ends in is the price
+      const sp = Math.max(t.flyKickFwd, Math.min(this.hSpeed + 2, t.flyKickMax)); this.vel.x = Math.sin(this.yaw) * sp; this.vel.z = Math.cos(this.yaw) * sp;
+      this.vel.y = this.grounded || was === 'dive' ? t.flyKickVy : Math.max(this.vel.y * 0.3, 0) + t.flyKickVy * 0.35;
       this.grounded = false; this.coyoteT = 1; this.diveUsed = this._dove = this._airPunched = true; this.jumpCutDone = true;
     } else if (name === 'skykick') { this.vel.x = Math.sin(this.yaw) * 1.5; this.vel.z = Math.cos(this.yaw) * 1.5; this.vel.y = CHARGE.rise; this.grounded = false; this.coyoteT = 1; this.jumpCutDone = true; } // up after the foe
     else if (name === 'backkick') { this.vel.x *= 0.25; this.vel.z *= 0.25; this.vel.y = Math.min(Math.max(this.vel.y, 5), 9); this._airPunched = true; this.jumpCutDone = true; } // he turns on the spot, a little longer in the air

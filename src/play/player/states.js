@@ -22,6 +22,8 @@ export const RUN_AIR = S('idle', 'run', 'land', 'skid', 'jump', 'jump2', 'jump3'
 export const LOW_STATES = S('crouch', 'crouchslide', 'roll', 'dive', 'slide', 'getup', 'sweep', 'slidekick', 'curl', 'shade', 'burrow', 'coil', 'plane');
 // attacks that stay as low as the crouch they were begun in (player._squat), so that they are safe under a low or spiky ceiling
 export const SQUAT_STATES = S('spin', 'windup', 'whirl', 'tornado');
+// what a flying kick can come out of when the first of its two buttons was pressed in the skid that ends a run
+export const OF_SKID = S('dive', 'windup', 'slidekick', 'flykick');
 export const CLIMB_STATES = S('ladder', 'net', 'pole', 'polePerch', 'bars', 'rope', 'climbUp');
 // W3-10 power suits (src/play/player/suits.js): states owned by the suit engine. SUIT_AIR are airborne (camera 'air'), SUIT_WALL
 // cling to a wall (camera 'wall'), SUIT_KEEP survive walking off a ledge / landing (the suit decides), SUIT_LOW use the low capsule.

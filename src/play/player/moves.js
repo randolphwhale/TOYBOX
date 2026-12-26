@@ -237,7 +237,6 @@ export const MovesMixin = {
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
     const sp = fromPound ? t.poundDiveFwd : Math.max(t.diveFwd, Math.min(this.hSpeed + 2, t.diveMaxFwd));
     this.vel.x = fx * sp; this.vel.z = fz * sp;
-    this._airDive = !this.grounded;
     this.vel.y = fromPound ? t.poundDiveVy : this.grounded ? t.diveVy : Math.max(this.vel.y * 0.3, 0) + t.diveVy * 0.85;
     this.grounded = false; this.diveUsed = this._dove = true; this.airSpinUsed = true; this.coyoteT = 1; this.poundPhase = 0;
     this._diveHits.clear();
