@@ -10,6 +10,8 @@
 //                      bodyR less the deepest inset, and bodyBevel, stay at 0.09 or more: a tighter edge is finer than the mesh, and its shine spreads over the wall
 //   sides              { tint: { warm, cool, freq }, glow (self-light), grain() -> canvas, material, crisp (material options for round land, and for a block that is bent into a planet), outline, join, lines,
 //                        v1: { paint(), plain(), material }, v2: { paint(), layers: [[thickness, inset, colour, material of its own (may be left out)], ...], material } }
+//   sides              { tint: { warm, cool, freq }, glow (self-light), grain() -> canvas, material, inset (metres the Strata wall stands back from the edge, for a style whose dress() covers it; Stepped has it in its layers), crisp (material options for round land, and for a block that is bent into a planet), outline, join, lines,
+//                        v1: { paint(), plain(), material }, v2: { paint(), layers: [[thickness, inset, colour], ...], material } }
 //     material         more options for terrainMaterial: sheen, ink, paint, finish, flat
 //     outline(p, q, layer)      metres (0 or more) to cut into the outline there. cover: p, q = the two in-plane axes of the face; sides: z, x and the Stepped layer (-1 for Strata)
 //     join(f, h, bevel, y, layer)  replaces the round edge: f = distance outside the inner outline, h = the same past the flat top or bottom, y = 0..1 up the
@@ -56,12 +58,16 @@ import forest from './forest.js';
 import forestTrees from './forestTrees.js';
 import forestAutumn from './forestAutumn.js';
 import forestCanopy from './forestCanopy.js';
+import cloudBillow from './cloudBillow.js';
+import cloudSunset from './cloudSunset.js';
+import cloudScroll from './cloudScroll.js';
+import cloudStorm from './cloudStorm.js';
 
 const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && a[k] && typeof v === 'object' && !Array.isArray(v) && typeof a[k] === 'object' && !Array.isArray(a[k]) ? over(a[k], v) : v; return o; };
 const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the grass's sunlight on strands is not passed on
 export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
 export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
-for (const s of [ice, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo, bogPeat, bogReed, bogMire, bogLily, beachrocks, beachwood, beachcastle, beachcoral, forest, forestTrees, forestAutumn, forestCanopy]) addStyle(s); // one line per style: import it above and name it here
+for (const s of [ice, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo, bogPeat, bogReed, bogMire, bogLily, beachrocks, beachwood, beachcastle, beachcoral, forest, forestTrees, forestAutumn, forestCanopy, cloudBillow, cloudSunset, cloudScroll, cloudStorm]) addStyle(s); // one line per style: import it above and name it here
 const VARIED = {}; // 'ice~v1' -> the style with that choice's own options
 export const modeOf = (sides) => (sides === 'v1' || sides === 'strata' ? 'v1' : 'v2');
 // the style as it is under one of its two choices (sides: the part's own setting)
