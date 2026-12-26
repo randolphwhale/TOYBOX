@@ -315,7 +315,7 @@ export function terrainBlockMesh(w, h, d, { style, sides, scale, palette, grass,
   return buildTerrain(joined || [{ lo: [-w / 2, 0, -d / 2], hi: [w / 2, h, d / 2], faces: grass === undefined ? ['top'] : grassFacesOf(grass) }], { style, sides, scale, palette, seed, tufts, crisp });
 }
 // Big joined shapes take a moment to work out, and the editor, undo and play all ask for the same ones: keep the last few.
-const kept = new Map(), KEEP = 48;
+const kept = new Map(), KEEP = 160;
 function joinedMesh(blocks, opts) {
   const key = JSON.stringify([blocks, opts]), had = kept.get(key), model = had || buildTerrain(blocks, opts);
   kept.delete(key); kept.set(key, model); if (kept.size > KEEP) kept.delete(kept.keys().next().value);
