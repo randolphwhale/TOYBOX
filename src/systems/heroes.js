@@ -30,7 +30,7 @@ export const PASSIVES = {
   airjump: { label: 'Spring Heels', text: '+1 air jump', tune: (t) => { t.airJumps += 1; } },
   dive: { label: 'Rocket Dive', text: 'Dives go 12% and long jumps 8% further', tune: (t) => { t.diveFwd *= 1.12; t.longJumpFwd *= 1.08; } },
   stalwart: { label: 'Stalwart', text: 'Safe 50% longer after a hit', tune: (t) => { t.iframes *= 1.5; } },
-  swim: { label: 'Sea Legs', text: 'Swim 35% faster', tune: (t) => { t.swimSpeed *= 1.35; t.swimAccel *= 1.3; t.swimStroke *= 1.1; } },
+  swim: { label: 'Sea Legs', text: 'Swim 35% faster', tune: (t) => { t.swimSpeed *= 1.35; t.swimAccel *= 1.3; t.swimRise *= 1.1; t.swimDescend *= 1.1; } },
   magnet: { label: 'Gold Magnet', text: 'Coins fly to you from 4.5 m', magnet: 4.5 },
   quickcast: { label: 'Quick Hex', text: 'Spell cooldowns 30% shorter', cdMul: 0.7 },
   wallgrip: { label: 'Vine Grip', text: 'Slower wall slides, springier wall jumps', tune: (t) => { t.wallSlideCap *= 0.55; t.wallJumpVy *= 1.06; } },

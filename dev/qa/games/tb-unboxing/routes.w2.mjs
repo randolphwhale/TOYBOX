@@ -5,6 +5,7 @@ const goal = go({ type: 'goal_star' });
 const clear = (...steps) => ({ steps: [...steps, goal], expect: { cleared: true } });
 const p = (x, z, y = 1) => go([x, y, z]);
 export function dive(id, star, x, z) {
+  const depth = star === 'button-air' ? -3.3 : star === 'wreck' ? -4.5 : -5.8;
   return steer(G => {
     const h = G.hero(), cam = G.world().ctx.camera;
     const yaw = cam.inputYaw ?? cam.yaw ?? 0;
@@ -12,7 +13,7 @@ export function dive(id, star, x, z) {
     return {
       x: (-dx * Math.cos(yaw) + dz * Math.sin(yaw)) / d,
       z: (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d,
-      buttons: h.isSwimming && h.pos.y > (star === 'button-air' ? -3.3 : star === 'wreck' ? -4.5 : -5.8) ? ['crouch'] : [],
+      buttons: !h.isSwimming ? [] : d > 2 && Math.hypot(h.vel.x, h.vel.z) < 1 ? ['jump'] : h.pos.y > depth ? ['crouch'] : h.pos.y < depth - 0.6 && h.swimSub === 'under' ? ['jump'] : [], // he keeps his depth by himself, so the script steers it both ways, and rises over what is in the way
     };
   }, G => G.save.isGot(id, id + '-' + star), { timeout: 12 });
 }
