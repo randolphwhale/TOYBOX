@@ -52,12 +52,16 @@ import beachrocks from './beachRocks.js';
 import beachwood from './beachWood.js';
 import beachcastle from './beachCastle.js';
 import beachcoral from './beachCoral.js';
+import forest from './forest.js';
+import forestTrees from './forestTrees.js';
+import forestAutumn from './forestAutumn.js';
+import forestCanopy from './forestCanopy.js';
 
 const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && a[k] && typeof v === 'object' && !Array.isArray(v) && typeof a[k] === 'object' && !Array.isArray(a[k]) ? over(a[k], v) : v; return o; };
 const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the grass's sunlight on strands is not passed on
 export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
 export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
-for (const s of [ice, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo, bogPeat, bogReed, bogMire, bogLily, beachrocks, beachwood, beachcastle, beachcoral]) addStyle(s); // one line per style: import it above and name it here
+for (const s of [ice, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo, bogPeat, bogReed, bogMire, bogLily, beachrocks, beachwood, beachcastle, beachcoral, forest, forestTrees, forestAutumn, forestCanopy]) addStyle(s); // one line per style: import it above and name it here
 const VARIED = {}; // 'ice~v1' -> the style with that choice's own options
 export const modeOf = (sides) => (sides === 'v1' || sides === 'strata' ? 'v1' : 'v2');
 // the style as it is under one of its two choices (sides: the part's own setting)
