@@ -3,6 +3,8 @@
 //   node dev/qa/successor/gate.mjs --quick    without the slow ones
 //   node dev/qa/successor/gate.mjs --only=terrain,music   just the checks whose name contains one of these
 //   node dev/qa/successor/gate.mjs --part=2/6   one of six equal shares of the checks, for running them on several machines (.github/workflows/gate.yml)
+//   node dev/qa/successor/gate.mjs --timing=skip   leave out the TIMING checks: real browser play that GitHub's machines are too slow for
+//   node dev/qa/successor/gate.mjs --timing=only --jobs=1 --retry   just those, one at a time, on a computer. A merge needs both halves clean.
 //   node dev/qa/successor/gate.mjs --jobs=2     how many checks at once (4 unless you say)
 //   node dev/qa/successor/gate.mjs --retry      run each new failure again by itself, up to twice, when the rest is done; one that then passes was only the load
 //   node dev/qa/successor/gate.mjs --update   record today's failures as known (only the merging thread does this)
@@ -55,6 +57,9 @@ checks.push(...['arrow,pointer,selected', 'slice', 'group,view', 'unchanged', 'w
 const known = fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')) : {};
 const b = await run('npx', ['vite', 'build', '--outDir', DIST, '--emptyOutDir'], path.join(OUT, 'build.log'));
 if (b.code) { console.error(b.text.slice(-3000)); console.error('\nThe build fails.'); process.exit(1); }
+const TIMING = /\/(coveredLad|handheldUi|insideEditor|insideLootEditor|shift_crouch|deathZonesBrowser|livesBrowser|settingsBrowser)\.test\.mjs/;
+if (args.includes('--timing=skip')) checks = checks.filter((c) => !TIMING.test(c));
+if (args.includes('--timing=only')) checks = checks.filter((c) => TIMING.test(c));
 const part = (args.find((x) => x.startsWith('--part=')) || '').slice(7).split('/').map(Number);
 if (part.length === 2) checks = checks.filter((_, i) => i % part[1] === part[0] - 1);
 console.log(`build ok (${b.secs}s), ${checks.length} checks`);

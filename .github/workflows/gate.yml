@@ -1,5 +1,6 @@
 # Runs the full gate (dev/qa/successor/gate.mjs) on GitHub's machines, so that nobody's own computer has to.
 # Push the merged tree to a branch named gate/<anything>. It is clean when every part ends with "No new failures."
+# Eight browser checks need a faster machine and are left out here: node dev/qa/successor/gate.mjs --timing=only --jobs=1 --retry
 name: Gate
 on:
   push:
@@ -35,7 +36,7 @@ jobs:
       - name: Gate
         run: |
           (while sleep 30; do echo "memory: $(free -m | awk 'NR==2 {print $3 " MB used of " $2}')"; done) &
-          NODE_PATH="$PWD/node_modules" node dev/qa/successor/gate.mjs --part=${{ matrix.part }}/12 --jobs=2 --retry
+          NODE_PATH="$PWD/node_modules" node dev/qa/successor/gate.mjs --part=${{ matrix.part }}/12 --jobs=2 --retry --timing=skip
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
