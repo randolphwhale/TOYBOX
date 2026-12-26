@@ -294,10 +294,11 @@ export class PhysProp extends Actor {
     if(this.rec.impactCount>0)return; // explicit maker rule overrides the native impact callback
     try { this.rec.onImpact?.(this, { speed, normal, collider }, this.ctx); } catch (e) { console.error(e); }
   }
+  // from: another character kicks as far as ever, the shorter flight is for what Lad does
   kick(dir, power = 1, from = null) {
     if (!this.kickable) return;
     _v.set(dir.x, 0, dir.z); if (_v.lengthSq() < 1e-6) return; _v.normalize();
-    const light = this.lightBall, sp = light ? 8.5 + 2.8 * power : (5 + 5 * power) / Math.sqrt(Math.max(0.2, this.mass));
+    const light = this.lightBall && (from == null || from === 'player' || from === this.ctx.player), sp = light ? 8.5 + 2.8 * power : (5 + 5 * power) / Math.sqrt(Math.max(0.2, this.mass));
     const b = this.body; b.vel.x = _v.x * sp; b.vel.z = _v.z * sp; b.vel.y = Math.max(b.vel.y, light ? 3 + 2 * power : (3 + 3 * power) / Math.sqrt(this.mass)); b.grounded = false;
     this.sleepT = 0; this.asleep = false; if (from) this.lastTouch = from;
     this.nudged = false; this._kickCd = 0.25; this._hitSet.clear(); this.thrownT = 1; this.light(); if (light) this._slows('hit');

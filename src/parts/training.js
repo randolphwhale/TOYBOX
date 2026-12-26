@@ -61,7 +61,7 @@ export class PunchingBag extends Entity {
   }
 }
 export default [{
-  id: 'punching_bag', category: 'items', label: 'Punching Bag', description: 'Takes every hit there is and always rocks upright again. For trying out punches and kicks',
+  id: 'punching_bag', category: 'items', inside: false, label: 'Punching Bag', description: 'Takes every hit there is and always rocks upright again. For trying out punches and kicks',
   size: [1.06, H, 1.06], scaleMode: 'uniform', tags: ['training', 'dummy', 'target', 'practice', 'boxing', 'fight'], palette: BAG_PALETTE, props: {},
   buildMesh: punchingBagMesh, colliders: () => [cyl(0.5, 0.36), cyl(0.4, H - 0.36, [0, 0.36, 0])],
   create: (part, ctx) => new PunchingBag(part, ctx),

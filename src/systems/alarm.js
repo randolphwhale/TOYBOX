@@ -64,7 +64,8 @@ export function installAlarm(ctx) {
     let list = []; try { list = ctx.world?.entitiesInRadius?.(at.pos, r + 0.5, (e) => e !== at && e.isEnemy && !e.isBoss && !e._w3st && typeof e.rouse === 'function' && !e.dead && !e.dying) || []; } catch (e) { list = []; }
     for (const e of list) { const d = Math.hypot(e.pos.x - at.pos.x, e.pos.z - at.pos.z); if (d <= r && Math.abs(e.pos.y - at.pos.y) < 3) e.rouse(d); }
   };
-  const hook = { name: 'alarm', post(e, hit) { const p = ctx.player; if (!e.isEnemy || !p || hit.from !== p && hit.owner !== p) return; aware(e, ctx.time || 0); if (!hit.quiet) rouse(e); } };
+  // every ball that hits says it comes from him, one another foe kicked too: lastTouch knows whose it was
+  const hook = { name: 'alarm', post(e, hit) { const p = ctx.player; if (!e.isEnemy || !p || hit.from !== p && hit.owner !== p) return; const by = hit.prop?.lastTouch; if (hit.prop && by !== 'player' && by !== p) return; aware(e, ctx.time || 0); if (!hit.quiet) rouse(e); } };
   ctx.hitHooks?.push(hook);
   return { radius: r, dispose() { const i = ctx.hitHooks ? ctx.hitHooks.indexOf(hook) : -1; if (i >= 0) ctx.hitHooks.splice(i, 1); } };
 }
