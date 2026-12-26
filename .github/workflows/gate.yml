@@ -1,0 +1,39 @@
+# Runs the full gate (dev/qa/successor/gate.mjs) on GitHub's machines, so that nobody's own computer has to.
+# Push the merged tree to a branch named gate/<anything>. It is clean when every part ends with "No new failures."
+name: Gate
+on:
+  push:
+    branches: ['gate/**', 'claude/project-thread-d56hcc']
+permissions:
+  contents: read
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  gate:
+    name: Part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install the game and the browsers the checks use
+        run: |
+          npm ci
+          npm i --no-save puppeteer@24 playwright
+          npx playwright install --with-deps chromium
+      - name: Let Chrome start its own sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Gate
+        run: node dev/qa/successor/gate.mjs --part=${{ matrix.part }}/6
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gate-logs-${{ matrix.part }}
+          path: /tmp/toybox-gate/*.log

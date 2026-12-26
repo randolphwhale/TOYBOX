@@ -1,7 +1,8 @@
 // The check every branch passes before it is merged into `successor`.
-//   node dev/qa/successor/gate.mjs            build, then the standard checks (about 3 minutes on 4 cores)
+//   node dev/qa/successor/gate.mjs            build, then the standard checks (30 to 40 minutes on 4 cores without a graphics card)
 //   node dev/qa/successor/gate.mjs --quick    without the slow ones
 //   node dev/qa/successor/gate.mjs --only=terrain,music   just the checks whose name contains one of these
+//   node dev/qa/successor/gate.mjs --part=2/6   one of six equal shares of the checks, for running them on several machines (.github/workflows/gate.yml)
 //   node dev/qa/successor/gate.mjs --update   record today's failures as known (only the merging thread does this)
 // It fails on a NEW failure only: failures already recorded in gate.known.json are listed but do not fail it. Logs: /tmp/toybox-gate.
 // Browser checks need puppeteer: mkdir -p /home/user/tools && cd /home/user/tools && npm init -y && PUPPETEER_SKIP_DOWNLOAD=1 npm i puppeteer@24
@@ -51,6 +52,8 @@ checks.push(...['arrow,pointer,selected', 'slice', 'group,view', 'unchanged', 'w
 const known = fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')) : {};
 const b = await run('npx', ['vite', 'build', '--outDir', DIST, '--emptyOutDir'], path.join(OUT, 'build.log'));
 if (b.code) { console.error(b.text.slice(-3000)); console.error('\nThe build fails.'); process.exit(1); }
+const part = (args.find((x) => x.startsWith('--part=')) || '').slice(7).split('/').map(Number);
+if (part.length === 2) checks = checks.filter((_, i) => i % part[1] === part[0] - 1);
 console.log(`build ok (${b.secs}s), ${checks.length} checks`);
 
 const results = {}; const queue = [...checks]; let bad = 0;

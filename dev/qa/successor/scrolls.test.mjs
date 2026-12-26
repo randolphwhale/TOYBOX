@@ -31,7 +31,7 @@ for (const d of spells) {
 
 // ---------------------------------------------------------------- 2. the runes
 const asked = spells.map((d) => ({ id: d.spellId, school: SPELL_META[d.spellId]?.school })); for (const a of asked) need(a.school, `${a.id}: has no school in SPELL_META`);
-let launch; try { const { chromium } = createRequire('/')('playwright'); launch = () => chromium.launch(); } catch { const { puppeteer } = await import('../lib.mjs'), p = await puppeteer(); launch = () => p.launch({ headless: 'shell', args: ['--no-sandbox'] }); }
+let launch; try { const { chromium } = createRequire(import.meta.url)('playwright'); launch = () => chromium.launch(); } catch { const { puppeteer } = await import('../lib.mjs'), p = await puppeteer(); launch = () => p.launch({ headless: 'shell', args: ['--no-sandbox'] }); }
 const srv = await serve(), b = await launch();
 try {
   const pg = await b.newPage(); await pg.goto(`http://127.0.0.1:${srv.address().port}/shot.html`); await pg.waitForFunction('window.ready');
