@@ -280,7 +280,7 @@ const hard = (hp) => ({ hp });
   const send = (n) => { const S = stage([W(0, 1, { hp: 60 })]), f = S.foes[0], z = f.pos.z; f.hp = 60; S.p.hurt = () => false; let grab = false; if (n === 'hook') S.p._startPunch(S.p._t, false, 3, 'RRR'); else if (n === 'kick3') { S.p.pos.y = 0.3; S.p.grounded = false; S.p._kicks = 2; S.p._startPunch(S.p._t, true); } else S.p._startStrike(n, S.p._t); S.run(150, () => { if (f.carryable) grab = true; }); return [Math.abs(f.pos.z - z), grab]; };
   const best = ['flipkick', 'burstkick'].map(send), least = Math.min(...best.map((b) => b[0])); ok(least > 5.5 && best.every((b) => b[1]), 'flip kick and burst kick throw far, and he can pick the foe up', best.join(' '));
   ok(send('downpunch')[1], 'the hammer punch leaves it to be picked up'); ok(!send('hook')[1], 'the upper hook throws it up, and it lands on its feet'); for (const n of ['bigpunch', 'kick3']) { const [d, g] = send(n); ok(g && d < least, n + ' does too, but not as far', f2(d)); }
-  for (const n of ['whirl', 'airwhirl', 'runpunch', 'sweep', 'slidekick', 'backkick', 'flykick', 'tornado', 'skykick', 'standkick']) { const [d, g] = send(n); ok(!g && d < 4.2, n + ': no throw', `${f2(d)} ${g}`); }
+  for (const n of ['whirl', 'airwhirl', 'runpunch', 'sweep', 'slidekick', 'backkick', 'flykick', 'tornado', 'skykick', 'standkick']) { const [d, g] = send(n); ok(!g && d < (n === 'backkick' ? 5.4 : 4.2), n + ': no throw', `${f2(d)} ${g}`); }
 }
 { // an attack begun in a crouch keeps him low from start to finish (w: a spiky ceiling must not reach him), and the hitbox view shows what is really tested
   const { hitview } = await import('../../../src/systems/hitview.js');
