@@ -257,6 +257,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A weapon is looked at in both heroes' hands: aiming, swimming, riding, climbing and in first person. Its moving parts and picked colours show in each. *(ours)* [check: weaponsHeld, by eye]
 - [ ] An idle does not start at once: the hero stands still first, with long pauses between idles. Lad and Lass have the same number. *(w)* [check: idles]
 - [ ] A hand travels from one place to the next on a path; it never jumps or passes through the body. *(ours; the check covers the idles only)* [check: idles, by eye]
+- [ ] Anything that hangs from the hips (skirt, dress, gown, kilt, coat, robe) uses the cloth rig in `drape.js` and gets no fixes of its own. No pose may test for a garment; fix the rig for all of them. Judge it on jank and on the cloth staying one piece, never on how far it rides up. *(w: "future clothing items can simply be modeled and added without bespoke checks and fixes for each of them")* [check: drape, by eye]
 
 ## 10. Dying and coming back
 
