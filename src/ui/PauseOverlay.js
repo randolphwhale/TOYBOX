@@ -249,7 +249,7 @@ export class PauseOverlay {
     this.pane.draw(G.W, G.H, [lay, state, drift, bob, this.cur, drop, tip, title, this.kinds, P.moves && this._msig].join('~'), (g) => {
       g.save(); g.scale(P.k, P.k); g.translate(0, drop); const { x, y, w } = P, mid = Math.round(x + w / 2), hw = Math.min(w, 226);
       cloth(g, x, y, w, P.height, 18, this.page, drift); dome(g, mid, y - 6, hw - 8, P.hat); pom(g, mid, y - P.hat - 11 - tip, 13); brim(g, mid - hw / 2 - 14, y - 18, hw + 28, 34); drawText(g, title, mid, y - 11, { size: 1.3, weight: 3.3, align: 'center' });
-      if (attacks) this._drawAttacks(g, x, y + 26, w); else if (P.moves) this._drawMoves(g, x, y + 26, w);
+      if (this.page === 'attacks') this._drawAttacks(g, x, y + 26, w); else if (P.moves) this._drawMoves(g, x, y + 26, w);
       P.rows.forEach((row, r) => row.forEach((b, c) => {
         const a = P.at(r, c), on = b === f, bh = Math.min(34, P.pitch - 1), ty = a.y + (on ? bob : 0) + Math.round((bh - 5 - 14 * P.size) / 2), ink = on ? C.cream : C.ink; if (on) { a.y += bob; band(g, a.x - (c ? 4 : 12), a.y, P.colW + (c ? 8 : 16), bh); }
         const room = (P.two && row.length < 2 ? P.w : P.colW) - 34 - (b.o.on ? 26 : 0); drawText(g, fitText(b.label, room, { size: P.size }), a.x + 20, ty, { size: P.size, color: ink });

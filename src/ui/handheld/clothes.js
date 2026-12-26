@@ -50,7 +50,7 @@ export function dome(g, mid, bottom, w, h) { // the crown: x middle, bottom edge
 function cap(g, x, bottom, w, h) { dome(g, x, bottom - 3, w * 0.86, h); pom(g, x, bottom - h - 4, 4); brim(g, x - w / 2, bottom - 8, w, 9); }
 // a page's own colours: its cloth, its hem and the pattern knitted into it (finish.js MOTIFS)
 export const PAGES = {
-  main: ['#ffeec9', C.gold, 'hats'], options: ['#d8edf9', C.blue, 'cogs'], sound: ['#ffe2d0', C.orange, 'notes'], extras: ['#eadffa', C.violet, 'gifts'], muts: ['#fde0ec', C.pink, 'stars'], moves: ['#def2d3', C.leaf, 'boots'], clear: ['#fff0c4', C.gold, 'stars'],
+  main: ['#ffeec9', C.gold, 'hats'], options: ['#d8edf9', C.blue, 'cogs'], sound: ['#ffe2d0', C.orange, 'notes'], extras: ['#eadffa', C.violet, 'gifts'], muts: ['#fde0ec', C.pink, 'stars'], moves: ['#def2d3', C.leaf, 'boots'], attacks: ['#ffe0d4', C.red, 'gloves'], clear: ['#fff0c4', C.gold, 'stars'],
 };
 export function cloth(g, x, y, w, h, r = 18, page = 'main', drift = 0) {
   const [color, trim, motif] = PAGES[page], hem = (c) => { const n = Math.max(3, Math.round((w - r) / 11)), a = (w - r) / n; c.roundRect(x, y, w, h, r); for (let i = 0; i < n; i++) { const m = x + r / 2 + (i + 0.5) * a; c.moveTo(m + a / 2 + 0.5, y + h - 2); c.arc(m, y + h - 2, a / 2 + 0.5, 0, Math.PI); c.closePath(); } }; // a scalloped hem in the page's colour
