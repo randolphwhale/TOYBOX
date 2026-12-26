@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { canvas, rng, softField, soften } from '../terrainPaint.js';
 import { terrainMaterial } from '../terrainMaterial.js';
 
-const SNOW = '#edf4fd', ICE = { v1: '#52c0e8', v2: '#55c3ea' };
-const wrap = (S, H, draw) => { for (const ox of [-S, 0, S]) for (const oy of [-H, 0, H]) draw(ox, oy); };
+export const SNOW = '#edf4fd';
+const ICE = { v1: '#52c0e8', v2: '#55c3ea' };
+export const wrap = (S, H, draw) => { for (const ox of [-S, 0, S]) for (const oy of [-H, 0, H]) draw(ox, oy); };
 
 // Packed snow: soft shallow dimples, each a cool hollow with a lit rim beside it, and no direction
-function snow() {
+export function snow() {
   return canvas(512, 512, (g, S) => {
     g.fillStyle = SNOW; g.fillRect(0, 0, S, S);
     softField(g, S, 5, 50, 45, 110, ['#fbfdff', '#dfeafa'], '48');
@@ -23,7 +24,7 @@ function snow() {
 }
 
 // Cut ice: a tile of large slanting planes that differ a little in tone, some with a pale edge where two meet
-function planes(g, S, H, seed, n, tall, tone, edge) {
+export function planes(g, S, H, seed, n, tall, tone, edge) {
   const R = rng(seed), P = Array.from({ length: n }, () => [R() * S, R() * H, R(), R()]), im = g.getImageData(0, 0, S, H), D = im.data;
   for (let y = 0; y < H; y++) for (let x = 0; x < S; x++) { let a = 1e9, b = 1e9, A = null;
     for (const p of P) { let dx = Math.abs(x - p[0]), dy = Math.abs(y - p[1]); if (dx > S / 2) dx = S - dx; if (dy > H / 2) dy = H - dy; const d = Math.hypot(dx, dy / tall); if (d < a) { b = a; a = d; A = p; } else if (d < b) b = d; }
@@ -33,7 +34,7 @@ function planes(g, S, H, seed, n, tall, tone, edge) {
   g.putImageData(im, 0, 0);
 }
 // A crack inside the ice: a bent white line that forks, with a soft pale haze on one side
-function crack(g, S, H, R, x, y, a, len, w) {
+export function crack(g, S, H, R, x, y, a, len, w) {
   const pts = [[x, y]]; for (let l = 0; l < len;) { const s = 14 + R() * 26; a += (R() - 0.5) * 0.9; x += Math.cos(a) * s; y += Math.sin(a) * s; l += s; pts.push([x, y]); }
   const line = (ox, oy, width, col) => { g.strokeStyle = col; g.lineWidth = width; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([p, q], i) => (i ? g.lineTo(p + ox, q + oy) : g.moveTo(p + ox, q + oy))); g.stroke(); };
   wrap(S, H, (ox, oy) => { line(ox + w * 2, oy + w * 1.5, w * 5, 'rgba(255,255,255,0.10)'); line(ox, oy, w, 'rgba(255,255,255,0.55)'); });
@@ -60,7 +61,7 @@ function glacier(plain = false) {
   });
 }
 // Ice cut flat: clouded, with a few long white cracks running every way. Mid grey changes nothing.
-function sheet() {
+export function sheet() {
   return canvas(512, 512, (g, S) => {
     g.fillStyle = '#7e8184'; g.fillRect(0, 0, S, S); softField(g, S, 61, 46, 40, 110, ['#92989c', '#686e76', '#a0a4a6'], '4a');
     const R = rng(67); for (let i = 0; i < 6; i++) { const p = crack(g, S, S, R, R() * S, R() * S, i * 1.05 + R() * 0.5, 170 + R() * 140, 2), q = p[2]; if (q) crack(g, S, S, R, q[0], q[1], R() * 6.28, 80, 1.4); }
@@ -69,14 +70,14 @@ function sheet() {
 }
 
 // Pale where the ice turns a corner, except underneath: an edge lets the light through. For blocks only: on round land every place faces some slant.
-const EDGE = { key: 'iceEdge', glsl: /* glsl */`
+export const EDGE = { key: 'iceEdge', glsl: /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float turn = max(abs(n.x), max(abs(n.y), abs(n.z))); return mix(c, vec3(0.66, 0.92, 1.0), 0.6 * smoothstep(0.998, 0.88, turn) * smoothstep(-0.45, 0.1, n.y)); }` };
 // Hard and clear: the sky in it at a slant
-const CLEAR = { key: 'iceClear', glsl: /* glsl */`
+export const CLEAR = { key: 'iceClear', glsl: /* glsl */`
 vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float facing){ float f = 1.0 - facing; f *= f; float k = dot(lit, vec3(0.3, 0.59, 0.11)) / max(0.05, dot(c, vec3(0.3, 0.59, 0.11))); lit *= mix(mix(vec3(0.75, 0.88, 0.95), vec3(0.86, 1.12, 1.26), smoothstep(0.3, 0.65, k)), vec3(1.0), smoothstep(0.5, 1.0, k)); return lit + (vec3(0.55, 0.80, 0.95) - 0.4 * lit) * f * f * 0.45 * min(1.0, k * k * 1.6); }` };
 
 // Snow in the shade is blue, never grey. By night it stays a dim blue: k = how much light falls here
-const COLD = { key: 'snowCold', glsl: /* glsl */`
+export const COLD = { key: 'snowCold', glsl: /* glsl */`
 vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float facing){ float k = dot(lit, vec3(0.3, 0.59, 0.11)) / max(0.05, dot(c, vec3(0.3, 0.59, 0.11))); return lit * mix(mix(vec3(0.60, 0.80, 1.12), vec3(0.88, 1.10, 1.42), smoothstep(0.3, 0.65, k)), vec3(1.0), smoothstep(0.5, 1.0, k)); }` };
 
 const icicleMats = new Map();
@@ -86,7 +87,7 @@ function icicleMat(shift) {
   return m;
 }
 // Icicles in loose groups under the lip, each a fat tapering spike of ice
-function icicles({ runs, K, seed, shift }) {
+export function icicles({ runs, K, seed, shift }) {
   const pos = [], nor = [], col = [], uv = [], idx = [];
   const spike = (x, y, z, r, len, turn) => { const rings = [[-0.1, 0.62, 1.05], [0.02, 1, 1], [0.3, 0.7, 0.96], [0.68, 0.36, 1.06]], N = 6, a = pos.length / 3;
     for (const [t, w, c] of rings) for (let i = 0; i < N; i++) { const q = turn + i / N * 6.2832, l = Math.hypot(1, r / len); pos.push(x + Math.cos(q) * r * w, y - t * len, z + Math.sin(q) * r * w); nor.push(Math.cos(q) / l, -r / len / l, Math.sin(q) / l); col.push(c, c, c); uv.push(0, 0); }
@@ -110,7 +111,7 @@ function icicles({ runs, K, seed, shift }) {
 }
 
 // Where the meadow has a tuft of grass, a low smooth drift of snow. Only on level ground: on a wall or a ball it looks like a wart
-function heap(B, { p, n, R }) {
+export function heap(B, { p, n, R }) {
   const a = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; let s = [a[1] * n[2] - a[2] * n[1], a[2] * n[0] - a[0] * n[2], a[0] * n[1] - a[1] * n[0]]; const l = Math.hypot(...s); s = s.map((x) => x / l);
   const t = [n[1] * s[2] - n[2] * s[1], n[2] * s[0] - n[0] * s[2], n[0] * s[1] - n[1] * s[0]], w = 0.3 + 0.16 * R(), h = w * (0.24 + 0.08 * R()), long = 1.5 + 0.5 * R(), turn = R() * 6.28, N = 12;
   const first = B.pos.length / 3, put = (q, u, up, slope) => { const c = Math.cos(q) * u * w * long, d = Math.sin(q) * u * w, x = c * Math.cos(turn) - d * Math.sin(turn), z = c * Math.sin(turn) + d * Math.cos(turn), nx = Math.cos(q + turn) * slope, nz = Math.sin(q + turn) * slope, m = Math.hypot(1, slope);

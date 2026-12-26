@@ -5,10 +5,10 @@
 //   design             { cover, earth: { v1, v2 } }: the colours the maker's palette is measured from
 //   shape              any of the sizes in terrainBlock.js SHAPE (metres): overhang, capT, capR, capBevel, bodyR, bodyBevel
 //   lipShade, sideTop, sideBottom   painted-in shade: under the lip, at the top and at the foot of the sides
-//   cover              { paint() -> canvas (one tile of SHAPE.texM metres), patch (metres), tint: { warm, cool, soft }, glow (self-light), material, outline, join, lines }
+//   cover              { paint() -> canvas (one tile of SHAPE.texM metres), patch (metres), tint: { warm, cool, soft }, glow (self-light), material, level (more material options for cover that lies on top only), outline, join, lines }
 //                      bodyR less the deepest inset, and bodyBevel, stay at 0.09 or more: a tighter edge is finer than the mesh, and its shine spreads over the wall
 //   sides              { tint: { warm, cool, freq }, glow (self-light), grain() -> canvas, material, crisp (material options for round land, and for a block that is bent into a planet), outline, join, lines,
-//                        v1: { paint(), plain(), material }, v2: { paint(), layers: [[thickness, inset, colour], ...], material } }
+//                        v1: { paint(), plain(), material }, v2: { paint(), layers: [[thickness, inset, colour, material of its own (may be left out)], ...], material } }
 //     material         more options for terrainMaterial: sheen, ink, paint, finish, flat
 //     outline(p, q, layer)      metres (0 or more) to cut into the outline there. cover: p, q = the two in-plane axes of the face; sides: z, x and the Stepped layer (-1 for Strata)
 //     join(f, h, bevel, y, layer)  replaces the round edge: f = distance outside the inner outline, h = the same past the flat top or bottom, y = 0..1 up the
@@ -31,7 +31,7 @@
 //   roundDress(q)      the same for round land and planets: { sample(rand) -> { p, n }, area, materials, shift, seed, scale }
 //   vary               { label, v2: { label, ...options }, v1: { label, ...options } }: what the maker's one-of-two choice is called and what each choice changes. A choice may set any
 //                      option above (cover, shape, blades, dress, slick, sides...), so the two can differ in anything, not only their sides. Left out: 'Sides', Stepped or Strata.
-//   slick              true: bare ground (a top without cover) is slippery, for Lad and for karts
+//   slick              true: bare ground (a top without cover) is slippery, for Lad and for karts. 'all': the cover is slippery too
 //   offered            true once w has approved it: only then does the editor offer it
 import meadow from './meadow.js';
 import ice from './ice.js';
@@ -39,12 +39,16 @@ import canyon from './canyon.js';
 import canyonSlot from './canyonSlot.js';
 import canyonBasalt from './canyonBasalt.js';
 import canyonCopper from './canyonCopper.js';
+import iceCrystal from './iceCrystal.js';
+import iceLake from './iceLake.js';
+import iceRock from './iceRock.js';
+import iceIgloo from './iceIgloo.js';
 
 const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && a[k] && typeof v === 'object' && !Array.isArray(v) && typeof a[k] === 'object' && !Array.isArray(a[k]) ? over(a[k], v) : v; return o; };
 const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the grass's sunlight on strands is not passed on
 export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
 export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
-for (const s of [ice, canyon, canyonSlot, canyonBasalt, canyonCopper]) addStyle(s); // one line per style: import it above and name it here
+for (const s of [ice, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo]) addStyle(s); // one line per style: import it above and name it here
 const VARIED = {}; // 'ice~v1' -> the style with that choice's own options
 export const modeOf = (sides) => (sides === 'v1' || sides === 'strata' ? 'v1' : 'v2');
 // the style as it is under one of its two choices (sides: the part's own setting)

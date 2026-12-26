@@ -15,13 +15,14 @@ const sizes = new Map(), sizesOf = (st) => { let k = sizes.get(st); if (!k) size
 // the order of the layers down a side: no fixed cycle (a tall block used to show the same five layers over and over), never the
 // same layer twice in a row, and the same order on every block, so neighbouring blocks still line up from the lip down
 const sequences = {};
-const layerAt = (i, n) => { const seq = (sequences[n] ||= (() => { const R = rng(57), out = []; let prev = -1; for (let i = 0; i < 64; i++) { let k; do { k = (R() * n) | 0; } while (k === prev && n > 1); out.push((prev = k)); } out[0] = 0; if (out[1] === 0 && n > 1) out[1] = 1; return out; })()); return i < seq.length ? seq[i] : (i * 7 + ((i * i) >> 3)) % n; };
+const layerAt = (i, n) => { if (n === 2) return i % 2; const seq = (sequences[n] ||= (() => { const R = rng(57), out = []; let prev = -1; for (let i = 0; i < 64; i++) { let k; do { k = (R() * n) | 0; } while (k === prev && n > 1); out.push((prev = k)); } out[0] = 0; if (out[1] === 0 && n > 1) out[1] = 1; return out; })()); return i < seq.length ? seq[i] : (i * 7 + ((i * i) >> 3)) % n; };
 const kept1 = {}, once = (k, f) => (kept1[k] ||= f()), plainTex = (cv) => { const t = tex(cv); if (t) t.colorSpace = THREE.NoColorSpace; return t; };
 const earthCut = (st, mode) => ({ grain: once(st.id + ':grain', () => plainTex(st.sides.grain())), layers: st.sides[mode].plain ? once(st.id + ':plain:' + mode, () => tex(st.sides[mode].plain())) : null });
 const sideMats = {};
 function sideMat(st, mode, color, shift = null, curved = false, crisp = false) {
   crisp &&= !!st.sides.crisp; const id = [st.id, mode, color, shift ? shift.key : '', curved && (st.curved || st.sides.curved) ? 'curved' : '', crisp].join(); if (sideMats[id]) return sideMats[id];
-  const m = terrainMaterial({ map: once(st.id + ':side:' + mode, () => tex(st.sides[mode].paint())), color: color || 0xffffff, rotate: false, ...st.sides.tint, shift, cut: earthCut(st, mode), ...st.sides.material, ...st.sides[mode].material, ...(curved && st.curved), ...(curved && st.sides.curved), ...(crisp ? st.sides.crisp : null) });
+  const own = mode === 'v2' && st.sides.v2.layers.find((l) => l[2] === color)?.[3]; // a layer's own marks
+  const m = terrainMaterial({ map: once(st.id + ':side:' + mode, () => tex(st.sides[mode].paint())), color: color || 0xffffff, rotate: false, ...st.sides.tint, shift, cut: earthCut(st, mode), ...st.sides.material, ...st.sides[mode].material, ...(curved && st.curved), ...(curved && st.sides.curved), ...own, ...(crisp ? { ...st.sides.crisp, ...own?.crisp } : null) });
   m.emissive.set(st.sides.glow);
   if (shift) { const y = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = y(m.emissive) / y(new THREE.Color(shift.design)); m.emissive.set(shift.picked).multiplyScalar(k); } // same share of self-light, in the picked colour
   return (sideMats[id] = m);
@@ -31,7 +32,7 @@ function styleMats(st, shift = null) {
   const name = st.id, id = name + (shift ? shift.key : ''); if (_tex[id]) return _tex[id];
   const { patch, tint, material } = st.cover, map = once(name + ':cover', () => tex(st.cover.paint())), tri = sizesOf(st).texM;
   // broad variation: a warm/cool drift from world noise (never repeats, never scales with the block)
-  const ground = { map, rotate: true, ...tint, freq: [1 / patch, 1, 1 / patch], shift, ...material }, top = terrainMaterial(ground);
+  const ground = { map, rotate: true, ...tint, freq: [1 / patch, 1, 1 / patch], shift, ...material }, top = terrainMaterial({ ...ground, ...st.cover.level });
   const lit = (m) => { if (st.cover.glow) { m.emissive.set(st.cover.glow); if (shift) m.emissive.multiply(new THREE.Color(shift.picked)); } return m; }; lit(top); if (material.finish || material.shade) top.userData.small = { sheen: 0, finish: material.finish, shade: material.shade }; // self-light, in the picked colour
   // the same grass for a surface that turns corners (grass on several faces): made only when needed
   let wrap = null; const wrapped = () => (wrap ||= lit(terrainMaterial({ ...ground, tri })));
