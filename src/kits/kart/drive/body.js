@@ -9,13 +9,14 @@ import * as THREE from 'three';
 import { clamp, damp, approach } from '../../../core/math.js';
 import { SURFACES, SURF, FLAG } from '../../../parts/kit_kart_track.js';
 import { FEEL, MIN_DRIFT, BRAKE, COAST, BACK } from '../../../play/kartFeel.js';
+import { flow } from './flow.js';
 
 const Y = new THREE.Vector3(0, 1, 0), WALLS = new Set(['wall', 'rail', 'bumper', 'ghost']), G = 34;
 const _r = new THREE.Vector3(), _e = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _w = new THREE.Vector3(), _v = new THREE.Vector3(), _p0 = new THREE.Vector3(), _u0 = new THREE.Vector3(), _m = new THREE.Matrix4();
 const set = (out, a) => out.set(a[0], a[1], a[2]), list = (v) => [v.x, v.y, v.z];
 const FOLD = 0.3; // how far down the wheels reach for ground beside a road's edge, beyond its height
 
-export const driveBody = (Base) => class DriveBody extends Base {
+export const driveBody = (Base) => class DriveBody extends flow(Base) {
   constructor(owner, ctx, o) {
     super(owner, ctx, o);
     this.drive = true; this.upV = this.up.clone(); this.lift = 0; this.off = 0; this.st = 0; this.slip = 0; this.pend = 0; this.wasDrift = false; this.turned = 0; this.fly = this.flyH = 0;
@@ -50,12 +51,17 @@ export const driveBody = (Base) => class DriveBody extends Base {
     let steer = out ? 0 : clamp(ctl.steer || 0, -1, 1); if (hk === 'wobble') steer = steer * 0.6 + Math.sin(this.t * 9) * 0.25;
     this.st += (steer - this.st) * (1 - Math.exp(-dt / FEEL.react));
     if (this.frozen) { this.speed = this.lat = 0; this._dropDrift(); }
+    if (this._flow(dt, ctl, steer, out)) { // on a rail or a wall
+      this._spinning(dt, hk); if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
+      this._hazardStep(dt); this._pose(dt, true); this._orient(); return;
+    }
     this._drift(dt, steer, !!ctl.drift, out);
     this._go(dt, out ? 0 : clamp(ctl.throttle || 0, 0, 1), out ? 0 : clamp(ctl.brake || 0, 0, 1), !!ctl.park, env);
     const yaw = this._turn(dt); this.turned += yaw * (this.speed < 0 ? -1 : 1) * dt; // the mouse steers by it (play/kartInput.js)
     this._spinning(dt, hk);
     if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
-    if (this.gliding) super._free(dt, yaw, env, this.frozen, ctl, steer);
+    if (this._panels(dt)) { /* thrown into the air */ }
+    else if (this.gliding) this._glide(dt, ctl);
     else if (this.mode === 'track' && !this.frozen) this._road(dt); else this._ground(dt, yaw);
     if (this.airborne) this.airT += dt; else { this.airT = 0; this.groundT += dt; }
     if (!this.frozen) { this._zonesStep(dt); this._hazardStep(dt); }
@@ -71,7 +77,7 @@ export const driveBody = (Base) => class DriveBody extends Base {
   // ---------------------------------------------------------------- the rules: drift, speed, turning
   _drift(dt, steer, held, out) {
     const press = held && !this.wasDrift; this.wasDrift = held;
-    if (press && this.airborne && !this.tricked && !this.gliding && (this.trickArm > 0 || this.airT > 0.12)) { this._startTrick(steer); return; }
+    if (press && this.airborne && !this.tricked && (this.gliding ? this.glideT < 0.4 : this.trickArm > 0 || this.airT > 0.12)) { this._startTrick(steer); return; }
     if (press) { this.trickPress = this.t; if (!this.airborne && !out && this.hopT <= 0) { this.hopT = FEEL.hop; this.pend = FEEL.hop + 0.35; } }
     if (this.hopT > 0) this.hopT -= dt;
     if (held && this.pend > 0 && !this.driftDir && !this.airborne && !out && this.speed > MIN_DRIFT && Math.abs(steer) > 0.25) { this.driftDir = Math.sign(steer); this.charge = 0; this.tier = 0; }
@@ -112,6 +118,7 @@ export const driveBody = (Base) => class DriveBody extends Base {
     const v = Math.hypot(this.speed, this.lat), top = Math.max(1, this.topBase()), into = this.st * this.driftDir, hand = this.n.hand;
     const yaw = (this.driftDir ? this.driftDir * (FEEL.drift + (into > 0 ? FEEL.driftIn : FEEL.driftOut) * into)
       : this.st * FEEL.turn * (1 + FEEL.slowTurn * (1 - Math.min(1, v / top))) * clamp(v / 4, 0, 1) * (this.speed < 0 ? -1 : 1)) * hand;
+    if (this.gliding) { const y = this.st * FEEL.glideTurn * (this.kite?.turn || 1) * (this.traits.kiteTurn || 1); this.fwd.applyAxisAngle(Y, -y * dt).normalize(); return y; }
     if (this.airborne) return yaw;
     this.fwd.applyAxisAngle(this.up, -yaw * dt).normalize();
     const back = this.speed < 0 ? -1 : 1, g = (this.driftDir ? FEEL.driftGrip : FEEL.grip) * (this.surface.id === 'ice' && this.traits.iceGrip ? 1 : this.surface.grip ** 1.5) * this.n.grip;
@@ -231,7 +238,9 @@ export const driveBody = (Base) => class DriveBody extends Base {
       if (this.frozen) b.vel.x = b.vel.z = 0;
     }
     const vel = _w.copy(b.vel).clone(), from = air && this.airT < 0.15 ? this.pos.clone() : null;
-    if (w?.moveBody) w.moveBody(b, dt); else this.pos.addScaledVector(b.vel, dt);
+    if (this.clearT > 0) this.clearT -= dt;
+    if (air && this.clearT > 0 && !w?.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.5, 0.8)) { this.pos.addScaledVector(b.vel, dt); b.grounded = false; b.wallNormal = null; }
+    else if (w?.moveBody) w.moveBody(b, dt); else this.pos.addScaledVector(b.vel, dt);
     // the solid under a ramp's surface is a little squarer than the surface: the ramp it has just left can't catch it by the lip
     if (from && b.wallNormal && this._left && b.wallCollider?.owner === this._left && b.wallCollider.flags?.kartDeck) { this.pos.copy(from).addScaledVector(vel, dt); b.vel.copy(vel); b.wallNormal = null; }
     if (!Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) { this.safe.toHere(this.home, this.pos); b.vel.set(0, 0, 0); this.v3.set(0, 0, 0); }
@@ -241,8 +250,7 @@ export const driveBody = (Base) => class DriveBody extends Base {
       const n = _n.copy(b.groundNormal?.y > 0.1 ? b.groundNormal : Y).normalize().clone();
       if (air) this._touch(n);
       this.airborne = false; this.looseT = 0; this.vy = 0; this.up.copy(n); this._terrainHeading();
-      const f = b.groundCollider?.flags, road = f?.kartGrip || (f?.makerFloor === 'ice' ? 'ice' : null), T = this.track;
-      this.surface = SURFACES[SURF[road]] || (b.groundCollider?.owner?.def?.kartTrack ? SURFACES[0] : T && T.segs.length ? SURFACES[SURF.grass] : SURFACES[0]);
+      const f = b.groundCollider?.flags; this.surface = this._groundKind(b.groundCollider);
       if (!this.frozen && f?.makerFloor === 'spring') this.jump(f.bouncy);
       if (b.platformVel?.lengthSq() > 1e-6) this.safe.moves(b.groundCollider); if (n.y > 0.9) this.safe.note(this.pos, this.fwd, dt, b.groundCollider);
       this._velocity(this.v3);
@@ -256,6 +264,7 @@ export const driveBody = (Base) => class DriveBody extends Base {
     if (b.wallNormal && !b.wallCollider?.owner?.isKart) { const wn = new THREE.Vector3(b.wallNormal.x, 0, b.wallNormal.z); if (wn.lengthSq() > 0.01) { wn.normalize(); if (!this.airborne) { wn.addScaledVector(this.up, -wn.dot(this.up)).normalize(); this._wallHit(wn, !!b.wallCollider?.flags?.bouncy); } } }
     this._water(dt); this.onMag = false;
   }
+  _groundKind(c) { const f = c?.flags, road = f?.kartGrip || (f?.makerFloor === 'ice' ? 'ice' : null), T = this.track; return SURFACES[SURF[road]] || (c?.owner?.def?.kartTrack ? SURFACES[0] : T && T.segs.length ? SURFACES[SURF.grass] : SURFACES[0]); }
   _rider() { return this.owner.ridden ? this.ctx.player : null; }
   // back onto a track piece?
   _join(vel, air) {
@@ -289,9 +298,10 @@ export const driveBody = (Base) => class DriveBody extends Base {
     if (!air && this.up.y > 0.6 && (this.mode === 'free' || this._edge())) want = this._wheels(up);
     this.wheelY = want; this.off += (want - this.off) * (1 - Math.exp(-dt * 15));
     if (air) this.off *= Math.exp(-dt * 8);
-    this.upV.lerp(up, 1 - Math.exp(-dt * (air ? 4 : 16))).normalize();
-    const h = this.hopT > 0 ? 1 - this.hopT / FEEL.hop : 1; this.lift = this.off + (h < 1 ? 4 * h * (1 - h) * FEEL.hopHeight : 0);
-    this.roll = damp(this.roll, air ? 0 : this.st * 0.05 * Math.min(1, Math.abs(this.speed) / 12) + this.driftDir * 0.07, 0.09, dt);
+    if (this.boardTilt) up.addScaledVector(this.fwd, -this.boardTilt).normalize(); const held = this.mode === 'rail' || this.mode === 'wall';
+    this.upV.lerp(up, 1 - Math.exp(-dt * (held ? 18 : air ? 4 : 16))).normalize();
+    const h = this.hopT > 0 ? 1 - this.hopT / FEEL.hop : 1; this.lift = this.off + (h < 1 ? 4 * h * (1 - h) * FEEL.hopHeight : 0) + this.board; if (this.railHop > 0) { const q = 1 - this.railHop / 0.5; this.lift = 4 * q * (1 - q) * 1.15; }
+    this.roll = damp(this.roll, held ? this.st * 0.3 + (this.mode === 'rail' ? Math.sin(this.t * 7) * 0.035 : 0) : this.gliding ? this.bank * 0.55 : air ? 0 : this.st * 0.05 * Math.min(1, Math.abs(this.speed) / 12) + this.driftDir * 0.07, 0.09, dt);
   }
   _edge() { const T = this.track, seg = T?.segs[this.seg]; if (!seg) return false; const i = T.frame(seg, this.s, this._f).i; if (T.xp(seg, i).kind !== 'flat') return false; const e = T.edgeRange(seg, i); return this.u > e.left - 1.1 || this.u < -(e.right - 1.1); }
   _wheels(up) { // the plane through the ground under the four wheels

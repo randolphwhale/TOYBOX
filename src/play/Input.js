@@ -693,7 +693,7 @@ export class Input {
     if (this._recT > 0) { if (manual) this._recT = 0; else lx += this._recentreStep(dt); }
     this.look.dx = mdx + lx; this.look.dy = mdy + ly;
     this.lookActive = manual;
-    this._mouse.side = this.enabled ? this._mouse.dx * ms : 0; this._mouse.dx = 0; this._mouse.dy = 0; // side: a kart steers by it
+    this._mouse.side = this.enabled ? this._mouse.dx * ms : 0; this._mouse.rise = this.enabled ? -this._mouse.dy * ms : 0; this._mouse.dx = 0; this._mouse.dy = 0; // a kart steers by side, and tips its wings by rise
     if (this._captureFrames>0) this._captureFrames--;
     this.zoom = this.enabled ? zoom : 0; this._wheel = 0;
 

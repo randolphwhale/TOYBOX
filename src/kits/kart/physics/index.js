@@ -418,7 +418,7 @@ export class KartBody {
   _obstacles() {
     const w = this.ctx.world; if (!w?.overlapSphere) return;
     const c = _c.copy(this.pos).addScaledVector(this.up, 0.7); const R = 0.8;
-    let list; try { list = w.overlapSphere(c, R, MASK.SOLID, { filter: (col) => col.solid !== false && !col.flags?.water && col.owner !== this.owner && !col.owner?.isKartTrackPiece && !(col.owner?.kartPiece && col.owner?.def?.kartTrack) }); } catch (e) { return; }
+    let list; try { list = w.overlapSphere(c, R, MASK.SOLID, { filter: (col) => col.solid !== false && !col.flags?.water && col.owner !== this.owner && !col.flags?.kartBoard && !col.owner?.isKartTrackPiece && !(col.owner?.kartPiece && col.owner?.def?.kartTrack) }); } catch (e) { return; }
     for (const col of list || []) {
       if (typeof col.sdf !== 'function') continue; const o = col.owner;
       if (o?.def?.id === 'kt_breakable_wall' && (this.boostT > 0 || this.traits.crush)) { try { o.setBroken(true); } catch (e) { /* */ } continue; }
@@ -837,7 +837,7 @@ export class KartEntity extends Entity {
     if (this.aiControl) { const a = this.aiControl; c.steer = a.steer || 0; c.throttle = a.throttle || 0; c.brake = a.brake || 0; c.drift = !!a.drift; c.hop = !!a.hop; c.trick = !!a.trick; c.respawn = false; c.park = !!a.park; return c; }
     const inp = this.ridden ? this.inp || this.ctx.input : null;
     if (!inp) { c.steer = 0; c.throttle = 0; c.brake = 0; c.park = true; c.drift = false; c.hop = false; c.trick = false; c.respawn = false; return c; }
-    const K = k_input(this, inp); if (K) { c.park = false; c.steer = K.steer; c.throttle = K.go; c.brake = K.brake; c.drift = K.drift; c.hop = c.trick = false; c.respawn = !!inp.respawn?.held; return c; }
+    const K = k_input(this, inp); if (K) { c.park = false; c.steer = K.steer; c.throttle = K.go; c.brake = K.brake; c.drift = K.drift; c.tilt = K.tilt; c.side = K.side; c.hop = c.trick = false; c.respawn = !!inp.respawn?.held; return c; }
     const mx = inp.move?.x ?? 0, mz = inp.move?.z ?? 0;
     const gain = pedalGain(mx, mz);
     c.park = false; c.steer = clamp(mx * gain, -1, 1);

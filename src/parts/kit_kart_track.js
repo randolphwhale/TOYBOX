@@ -30,6 +30,7 @@ import '../packs/heads/kart.js'; // G0.5: its editor registrations (selection ac
 import { sweepProfileGeo, pathPoints } from '../gfx/curvekit.js';
 import { sweptSection } from '../collision/sweptSection.js';
 import { ribbonColliders } from '../terrain/ribbon.js';
+import { flowProps } from './kart_flow.js';
 import { box, cyl, poly, sensor, waterVolume, archShell, surface } from '../collision/shapes.js';
 
 // ================================================================== small vector helpers (arrays, three.js-free)
@@ -1179,6 +1180,8 @@ prop('kt_lamp_posts', 'scenery', 'Floodlights', 'A pair of floodlights for night
   mesh: (part, kit) => { const w = P(part, 'width', 14); const g = kit.group(); for (const sx of [-1, 1]) { const p2 = kit.cyl(0.12, 0.18, 6.5, 0x5b6170, 8); p2.position.x = sx * w / 2; g.add(p2); const hd = kit.box(1.2, 0.5, 0.4, 0x30343c); hd.position.set(sx * w / 2 - sx * 0.4, 6.5, 0); g.add(hd); const l = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 0.05).translate(sx * w / 2 - sx * 0.4, 6.6, 0.22), glowMat(kit, 0xfff4c8)); l.castShadow = false; g.add(l); } return g; },
   colliders: (part) => [-1, 1].map((sx) => cyl(0.2, 6.5, [sx * P(part, 'width', 14) / 2, 0, 0])) });
 
+flowProps(prop); // rail, wall, glide panel
+
 // ================================================================== karts: bodies, wheels, kites (kart.md section 7)
 export const KART_STATS = ['speed', 'accel', 'weight', 'handling', 'grip', 'turbo'];
 // [id, label, style, spd, acc, wgt, hnd, grp, trb, trait text, traits]
@@ -1412,7 +1415,7 @@ const ribbonDefs = RIB.map(ribbonDef);
 const propDefs = PROPS.map((o) => ({
   id: o.id, category: 'sports', kit: KIT, label: o.label, description: o.desc, tags: ['kart', 'track', o.fam, 'kit:kart'], family: o.fam, scaleMode: 'none', size: o.size, props: o.props || {},
   sizeFor: o.sizeFor, buildMesh: (part, kit) => { warmCore(); const g=o.mesh(part, kit); if(o.editorOnly&&g)g.userData.editorOnly=true; return g; }, colliders: o.colliders, kartZone: o.kartZone, hazard: o.hazard, editorGizmo: o.editorGizmo,
-  create: o.create ? (part, ctx) => new KtProp(part, ctx) : undefined, accepts: o.id === 'kt_breakable_wall' ? ['open', 'close'] : undefined,
+  create: o.create ? (part, ctx) => new KtProp(part, ctx) : undefined, accepts: o.id === 'kt_breakable_wall' ? ['open', 'close'] : undefined, ...(o.extra || {}),
 }));
 const bodyOpts = KART_BODIES.map((b) => b.id), wheelOpts = KART_WHEELS.map((w) => w.id), kiteOpts = KART_KITES.map((k) => k.id);
 const kartDef = {

@@ -12,6 +12,19 @@ export const USUAL = {
   drift: 0.9,        // turning in a drift at its gentlest: not steering into it at all
   driftIn: 0.55,     // added by steering right into it (w, 26 December 2026: a little variable, from gentle to tight)
   driftOut: 0,       // taken off by steering away from it
+  // rails, walls, wings (kits/kart/drive/flow.js)
+  railReach: 1.35,   // how far beside a rail he may land and still be on it
+  railSpeed: 1.08,   // of top speed, along a rail
+  railLeap: 7.5, railJump: 9.5, // jumping off to a side: how fast to the side, and up
+  grind1: 0.45, grind2: 1.1, grind3: 2, // seconds on a rail to red, blue and violet
+  wallReach: 1.5,    // how near a wall must be to take him
+  wallTime: 1.15,    // the longest he can stay on one
+  wallFall: 10,      // how strongly he is pulled down on it
+  wallLeap: 9, wallJump: 10, // leaping off: away from it, and up
+  wall1: 0.3, wall2: 0.7, // seconds on a wall to red and blue
+  glideTurn: 1.05,   // how fast the wings turn
+  glideSink: 2.6,    // how fast they come down, nose level
+  glideLift: 5, glideDrag: 4.5, glideDive: 9, // nose up: how much it climbs and what it costs; nose down: how much faster it falls
   hop: 0.16,         // the little hop as a drift starts
   hopHeight: 0.28,
   charge: 1,         // how fast sparks build
@@ -35,5 +48,7 @@ export const SLIDERS = [
   ['accel', 'Acceleration', 0.4, 2, 0.05], ['turn', 'Turning', 0.6, 1.8, 0.02], ['turnCost', 'Speed lost turning', 0, 0.3, 0.01], ['grip', 'Grip', 3, 20, 0.5],
   ['drift', 'Gentlest drift', 0.5, 1.6, 0.02], ['driftIn', 'Tighter by pointing into it', 0, 1.4, 0.02], ['driftOut', 'Wider by pointing away', 0, 0.8, 0.02], ['driftGrip', 'Drift grip', 1.5, 9, 0.1],
   ['charge', 'Spark speed', 0.5, 2, 0.05], ['boostPush', 'Boost kick', 15, 90, 1], ['offroad', 'Slowing on grass', 0, 2.4, 0.1], ['slope', 'Hills slow it', 0, 1, 0.05],
+  ['railSpeed', 'Speed on a rail', 0.9, 1.4, 0.02], ['railJump', 'Jump off a rail', 5, 14, 0.5], ['wallTime', 'Longest time on a wall', 0.5, 2.5, 0.05], ['wallJump', 'Leap off a wall', 5, 15, 0.5],
+  ['glideTurn', 'Wings: turning', 0.5, 2, 0.05], ['glideSink', 'Wings: sinking', 1, 6, 0.1], ['glideLift', 'Wings: climbing', 2, 12, 0.2], ['glideDive', 'Wings: diving', 3, 16, 0.5],
   ['hopHeight', 'Hop height', 0, 0.8, 0.02], ['camDistance', 'Camera distance', 3.5, 9, 0.1], ['camHeight', 'Camera height', 1.4, 4.5, 0.1], ['camLag', 'Camera quickness', 3, 16, 0.5], ['camDrift', 'Camera into the drift', 0, 1, 0.05],
 ];
