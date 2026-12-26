@@ -38,6 +38,11 @@
 //   offered            true once w has approved it: only then does the editor offer it
 import meadow from './meadow.js';
 import ice from './ice.js';
+import desert from './desert.js';
+import desertLake from './desertLake.js';
+import desertTown from './desertTown.js';
+import desertFossil from './desertFossil.js';
+import desertBloom from './desertBloom.js';
 import canyon from './canyon.js';
 import canyonSlot from './canyonSlot.js';
 import canyonBasalt from './canyonBasalt.js';
@@ -67,7 +72,7 @@ const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries
 const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the grass's sunlight on strands is not passed on
 export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
 export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
-for (const s of [ice, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo, bogPeat, bogReed, bogMire, bogLily, beachrocks, beachwood, beachcastle, beachcoral, forest, forestTrees, forestAutumn, forestCanopy, cloudBillow, cloudSunset, cloudScroll, cloudStorm]) addStyle(s); // one line per style: import it above and name it here
+for (const s of [ice, desert, desertLake, desertTown, desertFossil, desertBloom, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo, bogPeat, bogReed, bogMire, bogLily, beachrocks, beachwood, beachcastle, beachcoral, forest, forestTrees, forestAutumn, forestCanopy, cloudBillow, cloudSunset, cloudScroll, cloudStorm]) addStyle(s); // one line per style: import it above and name it here
 const VARIED = {}; // 'ice~v1' -> the style with that choice's own options
 export const modeOf = (sides) => (sides === 'v1' || sides === 'strata' ? 'v1' : 'v2');
 // the style as it is under one of its two choices (sides: the part's own setting)
