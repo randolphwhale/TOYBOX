@@ -51,7 +51,7 @@ const hard = (hp) => ({ hp });
 }
 { // spin punch
   const S = stage([W(0, 1.4, hard(8)), W(0, -1.4)]); S.mouse(A); S.mouse(Q); S.run(2); S.mouse(A, false); S.mouse(Q, false); S.run(20); ok(S.moves.join() === 'spinPunch', 'both buttons at once: spin punch', S.moves.join()); ok(S.hits.length === 1 && S.hits[0][2] === 3, 'in front only, three damage', JSON.stringify(S.hits));
-  const e = S.foes[0]; ok(Math.hypot(e.body.vel.x, e.body.vel.z) > 8 || e.pos.z > 4, 'and it sends the foe off', f2(e.pos.z)); clean(S, 'spin punch');
+  const e = S.foes[0]; ok(Math.hypot(e.body.vel.x, e.body.vel.z) > 5 || e.pos.z > 1.8, 'and it shoves the foe away', f2(e.pos.z)); clean(S, 'spin punch');
   for (const [a, b, name] of [[A, Q, 'attack, then spin'], [Q, A, 'spin, then attack']]) { const T = stage(); T.mouse(a); T.run(3); T.mouse(b); T.run(2); T.mouse(a, false); T.mouse(b, false); T.run(20); ok(T.moves.includes('spinPunch'), name + ' a moment later counts too', T.moves.join()); }
   const L = stage(); L.click(Q); L.run(9); L.click(A); L.run(2); ok(L.moves.join() === 'spin,spinPunch', 'attack late in a spin as well', L.moves.join());
   const off = stage([], { moves: { spinPunch: false } }); off.mouse(A); off.mouse(Q); off.run(20); ok(!off.moves.includes('spinPunch'), 'the maker can take it away', off.moves.join());
@@ -97,7 +97,7 @@ const hard = (hp) => ({ hp });
 }
 { // slide kick, running punch
   const S = stage([W(0, 7), W(0, 8.4), W(0, 9.8)]); S.key('KeyW'); S.until(() => S.p.pos.z > 5); S.key('ShiftLeft'); S.run(1); S.click(A); S.run(34); ok(S.moves.includes('slideKick'), 'Shift and attack at a run: slide kick', S.moves.join()); ok(S.foes.filter((e) => e.dead).length >= 2, 'through a line of foes', S.foes.map((e) => !!e.dead).join()); clean(S, 'slide');
-  const R = stage([W(0, 13.5), W(0, 17, hard(4)), W(0.3, 20)]); R.key('KeyC'); R.key('KeyW'); R.until(() => R.p.pos.z > 11); R.click(A); R.run(60); ok(R.moves.includes('runPunch') && !R.moves.includes('punch'), 'attack while running: running punch', R.moves.join()); ok(R.foes[0].dead && R.bowled >= 1, 'its foe knocks over the next', `${R.bowled} bowled, ${R.foes.map((e) => e.hp + (e.dead ? 'x' : '')).join()}`); clean(R, 'running punch');
+  const R = stage([W(0, 13.5), W(0, 17, hard(4)), W(0.3, 20)]); R.key('KeyC'); R.key('KeyW'); R.until(() => R.p.pos.z > 11); R.click(A); R.run(60); ok(R.moves.includes('runPunch') && !R.moves.includes('punch'), 'attack while running: running punch', R.moves.join()); ok(R.foes[0].dead, 'it beats a plain foe', R.foes.map((e) => e.hp + (e.dead ? 'x' : '')).join()); clean(R, 'running punch');
   const E = stage([], { floor: [6, 1, 6] }); E.key('KeyC'); E.key('KeyW'); E.until(() => E.p.sprinting && E.p.pos.z > 0.6, 60); E.click(A); E.key('KeyW', false); E.key('KeyC', false); E.run(40); ok(E.p.grounded && E.p.pos.y > -0.2, 'it stops at an edge', E.p.pos.toArray().map(f2).join() + ' ' + E.moves.join());
   const J = stage([W(0, 1.5, hard(9))]); J.key('ShiftLeft'); J.run(6); J.click(A); J.until(() => J.p.strike?.landed, 30); J.key('ShiftLeft', false); J.run(1); J.key('Space'); J.run(3); ok(!J.p.grounded, 'a jump cuts a sweep short once it lands', J.p.state);
 }
@@ -106,7 +106,7 @@ const hard = (hp) => ({ hp });
   ok(Math.abs(e.rig.spin.rotation.x + Math.PI / 2) < 0.2 && e.rig.spin.position.y > 0.25, 'a tripped foe lies on the floor, not in it', f2(e.rig.spin.position.y)); S.until(() => !e._brawl, 300); S.run(5); ok(Math.abs(e.rig.spin.position.y - y0) < 0.02, 'and gets up to its full height', f2(e.rig.spin.position.y));
 }
 { // pick up and throw
-  const S = stage([W(0, 1.3, hard(6)), W(0, 7), W(0.4, 8.4)]), e = S.foes[0]; S.key('ShiftLeft'); S.run(6); S.click(A); S.key('ShiftLeft', false); S.until(() => e._brawl?.mode === 'down' && e.carryable, 90); S.p.pos.set(e.pos.x, 0, e.pos.z - 1); S.p.yaw = 0; S.run(3);
+  const S = stage([W(0, 1.3, hard(6)), W(0, 7), W(0.4, 8.4)]), e = S.foes[0]; S.p._startStrike('burstkick', S.p._t); S.until(() => e._brawl?.mode === 'down' && e.carryable, 90); S.p.pos.set(e.pos.x, 0, e.pos.z - 1); S.p.yaw = 0; S.run(3);
   S.key('KeyE'); S.run(20); ok(S.p.loadout.carry.item === e, 'E picks up a foe on its back', e._brawl?.mode); const hp = e.hp; S.key('KeyE', false); S.run(90); ok(!S.p.loadout.carry.item && e.hp < hp, 'letting go throws it, and the landing hurts it', `${hp} ${e.hp}`); ok(S.bowled >= 1 || S.foes[1].dead, 'it bowls over the others', S.bowled); clean(S, 'throw');
   const N = stage([W(0, 1.3, hard(6))], { moves: { grabFoe: false } }); N.key('ShiftLeft'); N.run(6); N.click(A); N.key('ShiftLeft', false); N.until(() => N.foes[0].carryable, 90); N.key('KeyE'); N.run(4); ok(!N.p.loadout.carry.item, 'unless the maker took that away');
 }
@@ -214,7 +214,7 @@ const hard = (hp) => ({ hp });
   const tap = stage(); tap.click(A); tap.run(60); ok(tap.moves.join() === 'punch', 'a tap is still a plain punch', tap.moves.join());
   const far = (frames) => { const S = stage([W(0, 4, hard(30))]), e = S.foes[0]; S.mouse(A); S.run(frames - 1); e.pos.set(0, e.pos.y, 1.3); S.run(1); S.mouse(A, false); S.run(50); clean(S, `held ${frames}`); return [e.pos.z, S]; };
   const [z0, S0] = far(30), [z1, S1] = far(39), [z2, S2] = far(95); ok(S0.moves.join() === 'punch', 'let go after half a second, before it is charged: a punch', S0.moves.join() + ' ' + S0.p.state);
-  ok(S1.moves.join() === 'bigPunch' && S2.moves.join() === 'bigPunch', 'held and let go: big punch, with no punch before it', S2.moves.join()); ok(Math.abs(z2 - z1) < 1 && z2 > 8, 'from the moment it is charged it has its full strength', `${f2(z1)} ${f2(z2)}`);
+  ok(S1.moves.join() === 'bigPunch' && S2.moves.join() === 'bigPunch', 'held and let go: big punch, with no punch before it', S2.moves.join()); ok(Math.abs(z2 - z1) < 1 && z2 > 5 && z2 < 8, 'from the moment it is charged it has its full strength', `${f2(z1)} ${f2(z2)}`);
   const plain = stage([W(0, 1.3, hard(30))]); plain.click(A); plain.run(50); ok(z2 - 1.3 > 3 * (plain.foes[0].pos.z - 1.3), 'much farther than a plain punch', f2(plain.foes[0].pos.z));
   const row = stage([W(0, 4), W(0, 5.5), W(0.3, 7)]); row.mouse(A); row.run(90); row.foes[0].pos.z = 1.3; row.mouse(A, false); row.run(60); ok(row.bowled >= 1, 'and it takes others along', row.bowled);
   const walk = stage(); walk.mouse(A); walk.run(40); const zw = walk.p.pos.z; walk.key('KeyW'); walk.run(60); ok(walk.p.state === 'windup' && walk.p.pos.z - zw > 1.2 && walk.p.pos.z - zw < 3.2, 'he can walk slowly meanwhile', f2(walk.p.pos.z - zw));
@@ -264,17 +264,23 @@ const hard = (hp) => ({ hp });
 { // what each attack does to a foe that lives through it, and to one pressed up against his back (w)
   const C = 'ShiftLeft', hold = (S, b) => { for (const x of b) S.mouse(x); S.run(45); for (const x of b) S.mouse(x, false); }, tap = (S, ...b) => { for (const x of b) S.mouse(x); S.run(2); for (const x of b) S.mouse(x, false); };
   // name, its brawl word, how, off its feet?, behind him?
-  const ALL = [['punch', 'punch', (S) => tap(S, A), 0, 0], ['big punch', 'smash', (S) => hold(S, [A]), 1, 0], ['sweep', 'sweep', (S) => { S.key(C); S.run(6); tap(S, A); }, 1, 1], ['spin punch', 'whirl', (S) => tap(S, A, Q), 1, 1], ['whirl', 'twister', (S) => hold(S, [A, Q]), 0, 1], ['sky kick', 'sky', (S) => { S.key(C); S.run(6); hold(S, [A]); }, 0, 0],
+  const ALL = [['punch', 'punch', (S) => tap(S, A), 0, 0], ['big punch', 'smash', (S) => hold(S, [A]), 1, 0], ['sweep', 'sweep', (S) => { S.key(C); S.run(6); tap(S, A); }, 0, 1], ['spin punch', 'whirl', (S) => tap(S, A, Q), 0, 1], ['whirl', 'twister', (S) => hold(S, [A, Q]), 0, 1], ['sky kick', 'sky', (S) => { S.key(C); S.run(6); hold(S, [A]); }, 0, 0],
     ['flying kick', 'fly', (S) => { S.key('KeyE'); tap(S, A); S.key('KeyE', false); }, 0, 0]];
   const strike = (name, z) => { const S = stage([W(0, z, hard(60))]), f = S.foes[0]; f.update = () => {}; S.p.hurt = () => false; S.p._startStrike(name, S.p._t); const pin = () => { if (!f._hit) f.pos.set(S.p.pos.x + Math.sin(S.p.yaw) * z, S.p.pos.y, S.p.pos.z + Math.cos(S.p.yaw) * z); }; S.p.yaw = 0; S.run(40, pin); return S; };
   const list = [];
   for (const [name, word, how, off, back] of ALL) {
-    const S = stage([W(0, name === 'flying kick' ? 2.4 : 1.1, { hp: 60 })]), f = S.foes[0]; f.hp = 60; S.p.hurt = () => false; how(S); let down = false; S.run(100, () => { if (f._brawl?.mode === 'down' || f.carryable) down = true; }); ok(S.hits.some((h) => h[1] === word), name + ' lands', JSON.stringify(S.hits)); ok(down === !!off, `${name}: ${off ? 'lays it on its back, to be picked up' : 'leaves it on its feet'}`, down); if (down) list.push(name); clean(S, name);
+    const S = stage([W(0, name === 'flying kick' ? 2.4 : 1.1, { hp: 60 })]), f = S.foes[0]; f.hp = 60; S.p.hurt = () => false; how(S); let down = false; S.run(100, () => { if (f.carryable) down = true; }); ok(S.hits.some((h) => h[1] === word), name + ' lands', JSON.stringify(S.hits)); ok(down === !!off, `${name}: ${off ? 'lays it on its back, to be picked up' : 'leaves it nothing to pick up'}`, down); if (down) list.push(name); clean(S, name);
   }
   for (const [name, back] of [['bigpunch', 0], ['runpunch', 0], ['slidekick', 0], ['standkick', 0], ['downpunch', 0], ['flykick', 0], ['skykick', 0], ['sweep', 1], ['whirl', 1], ['tornado', 1], ['burstkick', 1], ['flipkick', 1], ['backkick', 1], ['airwhirl', 1]]) { const S = strike(name, -0.84); ok(S.hits.length > 0 === !!back, `${name}: a foe at his back is ${back ? 'struck' : 'left alone'}`, JSON.stringify(S.hits)); ok(strike(name, 0.84).hits.length > 0, name + ': one in front of him is'); }
   { const S = stage([W(0, -0.84, hard(60))]), f = S.foes[0]; f.update = () => {}; S.p.hurt = () => false; S.p._startStrike('flipkick', S.p._t); S.p.yaw = 0; let at = 9; S.run(40, () => { if (S.hits.length) at = Math.min(at, S.p.strike?.t ?? 9); else f.pos.set(S.p.pos.x, S.p.pos.y, S.p.pos.z - 0.84); }); ok(at < 0.12, 'the flip kick reaches behind him from its first moment', at); }
   { const S = stage([W(0, -0.84, hard(9))]), f = S.foes[0]; f.update = () => {}; S.p.hurt = () => false; S.p._faceFoe = () => null; S.p._startPunch(S.p._t, false); S.run(20, () => f.pos.set(S.p.pos.x, S.p.pos.y, S.p.pos.z - 0.84)); ok(!S.hits.length, 'a punch leaves a foe at his back alone'); }
   { const S = stage([W(0.84, 0, hard(9))]), f = S.foes[0]; f.update = () => {}; S.p.hurt = () => false; S.p._faceFoe = () => null; S.p._startPunch(S.p._t, false); S.run(20, () => f.pos.set(S.p.pos.x + 0.84, S.p.pos.y, S.p.pos.z)); ok(S.hits.length > 0, 'one right beside him is hit'); }
+}
+{ // the endings of the ground combos throw best (w): how far a foe that lives is sent, and whether he can pick it up
+  const send = (n) => { const S = stage([W(0, 1, { hp: 60 })]), f = S.foes[0], z = f.pos.z; f.hp = 60; S.p.hurt = () => false; let grab = false; if (n === 'hook') S.p._startPunch(S.p._t, false, 3, 'RRR'); else if (n === 'kick3') { S.p.pos.y = 0.3; S.p.grounded = false; S.p._kicks = 2; S.p._startPunch(S.p._t, true); } else S.p._startStrike(n, S.p._t); S.run(150, () => { if (f.carryable) grab = true; }); return [Math.abs(f.pos.z - z), grab]; };
+  const best = ['flipkick', 'burstkick'].map(send), least = Math.min(...best.map((b) => b[0])); ok(least > 5.5 && best.every((b) => b[1]), 'flip kick and burst kick throw far, and he can pick the foe up', best.join(' '));
+  ok(send('downpunch')[1], 'the hammer punch leaves it to be picked up'); ok(!send('hook')[1], 'the upper hook throws it up, and it lands on its feet'); for (const n of ['bigpunch', 'kick3']) { const [d, g] = send(n); ok(g && d < least, n + ' does too, but not as far', f2(d)); }
+  for (const n of ['whirl', 'airwhirl', 'runpunch', 'sweep', 'slidekick', 'backkick', 'flykick', 'tornado', 'skykick', 'standkick']) { const [d, g] = send(n); ok(!g && d < 4.2, n + ': no throw', `${f2(d)} ${g}`); }
 }
 { // an attack begun in a crouch keeps him low from start to finish (w: a spiky ceiling must not reach him), and the hitbox view shows what is really tested
   const { hitview } = await import('../../../src/systems/hitview.js');

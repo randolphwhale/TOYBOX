@@ -18,7 +18,8 @@ export const HOLD = 2.6; // seconds Lad can carry a foe before it is out of his 
 const BURIED = 1.35, SUNK = 0.52; // seconds stuck in the ground, share of its height that is under it
 const G = 32, DOWN = 1.9, UP = 0.3, KEEP = 0.62; // gravity while tumbling, seconds on its back, seconds to get up, share of the speed a bowled foe takes on
 // a foe beaten by this move leaves with: speed along the blow, speed up, turns (radians a second)
-const FLING = { smash: [27, 6, 22], twister: [10, 7, 18], sky: [1, 19, 9], slap: [1.3, 3.6, 9], punch: [6, 6.5, 11], hook: [2.6, 14, 15], kick: [8, 5, 12], kickLast: [15, 4, 15], sweep: [3.4, 8, 17], slide: [4.5, 10, 16], lunge: [18, 3.6, 15], boot: [7, 6, 12], burst: [13, 8, 17], over: [9.5, 12, 14], fly: [6, 6, 12], flip: [9, 12, 17], bury: [4, 9, 12], whirl: [21, 6, 21], bowl: [0, 6, 13], thrown: [5, 7, 13] };
+// (w: the endings of the ground combos are the best throws; one press alone never sends a foe as far as they do, and only trips it or shoves it)
+const FLING = { smash: [12, 5.5, 22], twister: [10, 7, 18], sky: [1, 19, 9], slap: [1.3, 3.6, 9], punch: [6, 6.5, 11], hook: [2.6, 14, 15], kick: [6, 5, 12], kickLast: [9, 4, 15], sweep: [3.4, 8, 17], slide: [4.5, 10, 16], lunge: [7, 4.5, 14], boot: [7, 6, 12], burst: [13, 8, 17], over: [9.5, 12, 14], fly: [6, 6, 12], flip: [6.5, 10, 17], bury: [4, 9, 12], whirl: [8, 6, 19], bowl: [0, 6, 13], thrown: [5, 7, 13] };
 const _d = new THREE.Vector3(), _c = new THREE.Vector3();
 const rigOf = (e) => e.rig;
 const mid = (r) => -(r.inner?.position.y ?? r.spin.children[0]?.position.y ?? 0); // how high the middle of its body is when it stands
@@ -52,21 +53,21 @@ function lay(e, a, k = 0) { // the rig already turns about its middle (enemies_m
 export function brawlHit(e, hit, dmg, ctx) {
   e.hurtFlash(0.3); e.poke(hit.trip ? -0.5 : -0.4); e.invuln = Math.max(e.invuln, 0.1);
   if (tough(e)) return;
-  const d = dirOf(e, hit), v = e.body.vel, was = e._brawl, move = moveOf(hit), kn = hit.knock || 0;
+  const d = dirOf(e, hit), v = e.body.vel, was = e._brawl, move = moveOf(hit), kn = hit.shove ?? (hit.knock || 0), off = hit.trip || hit.shove == null && kn >= BEATS || hit.brawl === 'bowl' || hit.brawl === 'thrown';
   if (e.carriedBy) return;
   if (hit.brawl === 'bury') return bury(e, d);
   e.yaw = Math.atan2(-d.x, -d.z);                                   // it takes the blow from the front, so it always falls on its back
-  if (hit.trip || kn >= BEATS || hit.brawl === 'bowl' || hit.brawl === 'thrown') { // off its feet
+  if (off) { // off its feet
     const [f, u, spin] = FLING[move] || FLING.punch;
-    enter(e, 'fly', { clear: !!hit.toward, spin: hit.trip ? 9 : spin, whole: hit.trip ? 0.25 : 1, down: hit.down });
+    enter(e, 'fly', { clear: !!hit.toward, spin: hit.trip ? 9 : spin, whole: hit.trip ? 0.25 : 1, down: hit.down, noGrab: hit.noGrab });
     const go = hit.brawl === 'bowl' ? kn : f * 0.8 * (hit.power || 1); v.set(d.x * go, Math.min(u, hit.brawl === 'over' || hit.brawl === 'flip' ? 12 : 7) * (hit.trip ? 0.75 : 0.9), d.z * go); e.body.grounded = false; return;
   }
-  if (was?.mode === 'buried') { if (kn < BEATS && !(hit.launch > 9)) { was.wob = 1; was.t = Math.max(was.t, 0.45); return; } pluck(e); } // small hits rock it where it sticks, a big one knocks it out
+  if (was?.mode === 'buried') { if ((hit.knock || 0) < BEATS && !(hit.launch > 9)) { was.wob = 1; was.t = Math.max(was.t, 0.45); return; } pluck(e); } // small hits rock it where it sticks, a big one knocks it out
   if (was?.mode === 'down' || was?.mode === 'fly') { v.x = d.x * 3; v.z = d.z * 3; if (was.mode === 'down') was.t = Math.max(was.t, 0.9); else was.t = 0; return; }
   const B = enter(e, 'stun', { t: hit.stun ?? 0.35, leanV: -9 - kn });
   v.x = d.x * kn; v.z = d.z * kn;
   if (hit.brawl === 'kick') { v.y = 2.2; B.hang = 0.42; e.body.grounded = false; B.high = true; }
-  else if (hit.launch > 0) { v.y = hit.launch; e.body.grounded = false; B.high = true; B.leanV = -16; }
+  else if (hit.launch > 0 && (hit.shove == null || hit.pop)) { v.y = hit.pop || hit.launch; e.body.grounded = false; B.high = true; B.leanV = -16; }
   else if (was?.high && !e.body.grounded) { v.y = Math.max(v.y, 3); B.high = true; }
 }
 // Laid flat by something that does no harm by itself: a slow body rolling into it.
@@ -150,13 +151,13 @@ function fly(e, B, dt, ctx) {
     e.fx('dust', e.pos, { count: 6, speed: 2.4 }); e.sfx('land', { pitch: 0.9, volume: 0.6 }); e.poke(-0.45);
     if (!B.bounced && fall < -5) { B.bounced = 1; v.y = Math.min(7, -fall * 0.42); v.x = vx * 0.62; v.z = vz * 0.62; e.body.grounded = false; if (!beaten) B.whole = 0, B.a = Math.max(B.a % (Math.PI * 2), -Math.PI / 2 - 0.4), B.spin = 9; }
     else if (beaten) return gone(e);
-    else lieDown(e, B.down);
+    else lieDown(e, B.down, B.noGrab);
   }
   if (beaten && B.t > 1.6) return gone(e);
   if (!beaten && B.t > 4) lieDown(e);
   return true;
 }
-function lieDown(e, t = DOWN) { const a = Math.max(-Math.PI / 2 - 0.4, Math.min(0, e._brawl?.a % (Math.PI * 2) || 0)); const B = enter(e, 'down', { t }); B.a = a; e.gravity = B.g0 || G; }
+function lieDown(e, t = DOWN, noGrab = false) { const a = Math.max(-Math.PI / 2 - 0.4, Math.min(0, e._brawl?.a % (Math.PI * 2) || 0)); const B = enter(e, 'down', { t, noGrab }); B.a = a; e.gravity = B.g0 || G; }
 function gone(e) { e.fx('poof', e.center(), { count: 12 }); e.sfx('stomp', { pitch: 1.5, volume: 0.35 }); const B = e._brawl; if (B) e.gravity = B.g0; e._brawl = null; e.finishDeath(); return true; }
 
 // one body meets the others
