@@ -21,7 +21,7 @@ export class Speedo {
   attach(ctx) { this.ctx = ctx; } detach() { this.ctx = null; this.el.classList.add('empty'); }
   update() {
     const k = this.ctx?.player?.mounted?.kb, on = !!k?.drive; this.el.classList.toggle('empty', !on); if (!on) return;
-    const v = Math.hypot(k.speed, k.lat), o = { kmh: Math.round(v * 3.6), part: Math.min(STEPS, Math.round((v / (k.topBase() * 1.36)) * STEPS)), boost: k.boostT > 0, steer: Math.round(k.st * 10), tier: k.driftDir ? k.tier : -1 };
+    const v = k.airborne ? Math.max(k.fly || 0, Math.hypot(k.speed, k.lat)) : Math.hypot(k.speed, k.lat), o = { kmh: Math.round(v * 3.6), part: Math.min(STEPS, Math.round((v / (k.topBase() * 1.36)) * STEPS)), boost: k.boostT > 0, steer: Math.round(k.st * 10), tier: k.driftDir ? k.tier : -1 };
     this.sign.draw(W, H, JSON.stringify(o), (g) => speedo(g, o), `${o.kmh} km/h`);
   }
 }

@@ -1,7 +1,7 @@
 // The new kart driving (kits/kart/drive): what it promises, at 20, 60 and 144 pictures a second.
 import fs from 'node:fs'; import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
 const { registry, THREE } = await engine(); await registry.ensureAll();
-const { replay } = await import('../../../src/kits/kart/drive/record.js'), { SURFACES } = await import('../../../src/parts/kit_kart_track.js');
+const { replay } = await import('../../../src/kits/kart/drive/record.js'), { SURFACES, pieceGeom } = await import('../../../src/parts/kit_kart_track.js');
 let bad = 0, n = 0; const check = (what, ok, saw) => { n++; if (!ok) { bad++; console.log('FAIL', what, saw); } };
 const near = (a, b, by) => Math.abs(a - b) <= by, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const place = async (extra = []) => {
@@ -18,7 +18,7 @@ for (const fps of [20, 60, 144]) {
     const tier = k.tier; I.jump.held = false; I.move.x = 0; secs(0.15); return { r: d / round, tier, boost: k.boostT > 0 };
   };
   const grip = turn(1, false), into = turn(1, true), hold = turn(0, true), out = turn(-1, true); feel[fps] = [grip.r, into.r, hold.r, out.r];
-  check(`${fps}: steering in is the tightest, out the widest`, into.r < hold.r && hold.r < out.r && into.r < grip.r * 0.8, feel[fps]);
+  check(`${fps}: a drift is gentle by itself and tightens by steering into it`, into.r < hold.r * 0.72 && into.r < grip.r * 0.92 && hold.r > into.r && out.r > hold.r * 0.97, feel[fps]);
   check(`${fps}: a drift gives sparks, and letting go a boost`, into.tier > 0 && into.boost && !grip.boost, into);
   I.move.z = 0; I.move.x = 0; e.respawnAt(V(0, 0.1, 0), 0); I.move.z = -1; secs(2); check(`${fps}: S from a standstill goes backwards`, k.speed < -4, k.speed); I.move.z = 1; secs(2); check(`${fps}: and W forwards again`, k.speed > 15, k.speed);
 }
@@ -43,7 +43,7 @@ for (const f of [20, 144]) feel[f].forEach((r, i) => check(`the same turn at ${f
   check('messy driving stays finite and in the world', Number.isFinite(a.k.pos.x + a.k.speed) && a.k.pos.y > -5, a.k.pos.toArray());
   const data = JSON.parse(JSON.stringify(a.k.recorder.save(a.k, {}))), b = await one(), off = replay(b.k, data, SURFACES); check('a saved drive replays exactly', off < 1e-6, off);
 }
-{ // the mouse: a line to follow, small movements small corrections, the same at any picture rate; A and D: a tap is less than a hold
+{ // the mouse: a line to follow, small movements small corrections, the same at any picture rate; arrows: a tap is less than a hold
   const { pollKart, NOT_IN_A_KART } = await import('../../../src/play/kartInput.js'), { FEEL } = await import('../../../src/play/kartFeel.js'); const ends = {};
   const heading = (k) => -Math.atan2(k.fwd.x, k.fwd.z) * 57.29578;
   for (const fps of [20, 60, 144]) for (const wheel of [0, 1]) {
@@ -57,8 +57,27 @@ for (const f of [20, 144]) feel[f].forEach((r, i) => check(`the same turn at ${f
     fresh(); keys.set('Mouse0', 2); run(0.6); const left = k.driftDir; fresh(); keys.set('Mouse2', 2); run(0.6); const right = k.driftDir; fresh(); run(0.1, 60); keys.set('Mouse0', 2); run(0.6); const against = k.driftDir;
     check(`${fps}: each button drifts to its own side, from a straight line or steering the other way`, left === -1 && right === 1 && against === -1, [left, right, against]);
     fresh(); keys.set('Mouse0', 2); run(3, wheel ? 0 : -200); const built = k.tier; keys.set('Mouse2', 3); run(0.1); const paid = k.boostT > 0; run(0.6); keys.delete('Mouse0'); run(0.2); check(`${fps}: pressing the other button takes the boost and drifts the other way`, built > 0 && paid && k.driftDir === 1, [built, paid, k.driftDir]);
-    if (!wheel) { fresh(); const h2 = heading(k); keys.set('KeyD', 3); run(0.1); keys.delete('KeyD'); run(0.5); const tap = heading(k) - h2; keys.set('KeyD', 4); run(0.5); check(`${fps}: a tap of D is a small correction`, tap > 0.3 && tap < 4.5 && k.st > 0.9, [tap, k.st]); }
+    if (!wheel) { // how tight a drift is: by how far the mouse points into it, and it stays as set
+      const rate = (px) => { fresh(); keys.set('Mouse0', 2); run(0.5); run(0.2, -px); run(0.5); const h = heading(k); run(0.5); return (h - heading(k)) * 2; }, away = rate(-150), none = rate(0), half = rate(90), full = rate(400);
+      check(`${fps}: a drift is gentlest when the mouse does not point into it, and tighter by how far it does`, near(none, 52, 4) && near(away, none, 2) && near(half, 67, 5) && near(full, 83, 5), [away, none, half, full]);
+      fresh(); const h3 = heading(k); keys.set('KeyA', 3); keys.set('KeyD', 4); run(0.4); check(`${fps}: A looks behind and neither A nor D steers`, near(heading(k), h3, 0.1) && I.lookBack.held && I.kart.ability, heading(k) - h3);
+    }
+    if (!wheel) { fresh(); const h2 = heading(k); keys.set('ArrowRight', 3); run(0.1); keys.delete('ArrowRight'); run(0.5); const tap = heading(k) - h2; keys.set('ArrowRight', 4); run(0.5); check(`${fps}: a tap of an arrow is a small correction`, tap > 0.3 && tap < 4.5 && k.st > 0.9, [tap, k.st]); }
   }
   FEEL.wheel = 0; check('the mouse turns it as far at every picture rate', Math.max(...ends.a) - Math.min(...ends.a) < 3, ends.a);
+}
+{ // ramps on the road: the speed is kept over them, and every trick pays, early or late, slow or fast, never costs
+  for (const fps of [20, 60, 144]) for (const type of ['kt_kicker', 'kt_trick_ramp', 'kt_kicker_big']) {
+    const { w, e, k, I } = await place([{ id: 'r0', type: 'kt_straight', pos: [0, -0.1, 0], props: { length: 40, width: 16 } }, { id: 'r1', type, pos: [0, -0.1, 40], props: { width: 16 } }, { id: 'r2', type: 'kt_straight', pos: [0, -0.1, 40 + pieceGeom({ type, props: {} }).segs[0].P.at(-1)[2]], props: { length: 40, width: 16 } }]);
+    const lipAt = 40 + (() => { const g = pieceGeom({ type, props: {} }).segs[0], i = g.flags.findIndex((f) => f & 4); return g.P[i][2]; })();
+    for (const [v, when] of [[20, null], [20, 'before'], [20, 0], [20, 0.13], [20, 0.35], [12, 0.13]]) {
+      e.respawnAt(V(0, 0.3, 22), 0); k.speed = v; k.boostT = 0; I.move.z = 1; I.jump.held = false; let done = when === null, flew = 0, tricked = 0, after = 0, paid = 0, lift = 0, hold = 0;
+      for (let i = 0; i < 3.4 * fps && !after; i++) {
+        const now = !done && (when === 'before' ? k.pos.z > lipAt - v * 0.12 : k.airborne && k.airT >= when);
+        if (now) { done = true; hold = 0.1; } I.jump.pressed = now; I.jump.held = hold > 0; hold -= 1 / fps; if (!k.airborne) lift = Math.hypot(k.speed, k.lat); w.update(1 / fps); flew += k.airborne ? 1 : 0; tricked ||= k.tricked; if (flew > 3 && !k.airborne) { after = Math.hypot(k.speed, k.lat); paid = k.boostT; }
+      }
+      check(`${fps} ${type}, ${v} m/s, trick ${when}: speed kept, and the trick pays`, after > lift * 0.97 && (when === null ? !tricked && paid <= 0 : tricked && paid > 0.4), { flew: flew / fps, lift, after, tricked, paid });
+    }
+  }
 }
 console.log(`${n - bad} of ${n} ok`); process.exit(bad ? 1 : 0);

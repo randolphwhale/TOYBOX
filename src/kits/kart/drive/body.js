@@ -18,7 +18,7 @@ const FOLD = 0.3; // how far down the wheels reach for ground beside a road's ed
 export const driveBody = (Base) => class DriveBody extends Base {
   constructor(owner, ctx, o) {
     super(owner, ctx, o);
-    this.drive = true; this.upV = this.up.clone(); this.lift = 0; this.off = 0; this.st = 0; this.slip = 0; this.pend = 0; this.wasDrift = false; this.turned = 0;
+    this.drive = true; this.upV = this.up.clone(); this.lift = 0; this.off = 0; this.st = 0; this.slip = 0; this.pend = 0; this.wasDrift = false; this.turned = 0; this.fly = this.flyH = 0;
     this.soft = false; this.stillT = 0; this.looseT = 0; this.roll = 0; this.wheelY = 0; this.recorder = null;
   }
   // ---------------------------------------------------------------- what others ask of it
@@ -52,7 +52,7 @@ export const driveBody = (Base) => class DriveBody extends Base {
     if (this.frozen) { this.speed = this.lat = 0; this._dropDrift(); }
     this._drift(dt, steer, !!ctl.drift, out);
     this._go(dt, out ? 0 : clamp(ctl.throttle || 0, 0, 1), out ? 0 : clamp(ctl.brake || 0, 0, 1), !!ctl.park, env);
-    const yaw = this._turn(dt); this.turned += (yaw * (this.speed < 0 ? -1 : 1) - (this.driftDir ? this.driftDir * FEEL.drift * this.n.hand : 0)) * dt; // the turning asked for by the wheel alone: the mouse steers by it
+    const yaw = this._turn(dt); this.turned += yaw * (this.speed < 0 ? -1 : 1) * dt; // the mouse steers by it (play/kartInput.js)
     this._spinning(dt, hk);
     if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
     if (this.gliding) super._free(dt, yaw, env, this.frozen, ctl, steer);
@@ -74,7 +74,7 @@ export const driveBody = (Base) => class DriveBody extends Base {
     if (press && this.airborne && !this.tricked && !this.gliding && (this.trickArm > 0 || this.airT > 0.12)) { this._startTrick(steer); return; }
     if (press) { this.trickPress = this.t; if (!this.airborne && !out && this.hopT <= 0) { this.hopT = FEEL.hop; this.pend = FEEL.hop + 0.35; } }
     if (this.hopT > 0) this.hopT -= dt;
-    if (held && this.pend > 0 && !this.driftDir && !out && this.speed > MIN_DRIFT && Math.abs(steer) > 0.25) { this.driftDir = Math.sign(steer); this.charge = 0; this.tier = 0; }
+    if (held && this.pend > 0 && !this.driftDir && !this.airborne && !out && this.speed > MIN_DRIFT && Math.abs(steer) > 0.25) { this.driftDir = Math.sign(steer); this.charge = 0; this.tier = 0; }
     if (!this.driftDir) return;
     const slow = this.speed < MIN_DRIFT - 2;
     if (!held || slow || out) {
@@ -137,8 +137,19 @@ export const driveBody = (Base) => class DriveBody extends Base {
     this.wallT = 0.2;
   }
   _touch(n) { // touch down: what goes along the ground is kept
-    const v = _v.copy(this.v3).addScaledVector(n, -this.v3.dot(n)); this.up.copy(n); this._projFwd(n); this._take(v); this._land(n); this.looseT = 0;
+    const v = _v.copy(this.v3).addScaledVector(n, -this.v3.dot(n)); this.up.copy(n); this._projFwd(n); this._take(v);
+    const now = Math.hypot(this.speed, this.lat); // a clean landing keeps the speed it left the ground with, however steep the ramp was
+    if (n.y > 0.7 && now > 1 && this.fly > now && Math.hypot(this.v3.x, this.v3.z) > this.flyH * 0.93) { this.speed *= this.fly / now; this.lat *= this.fly / now; }
+    this._land(n); this.looseT = 0; if (this.wasDrift && !this.driftDir) this.pend = 0.15; // drift still held: slide on from the landing
   }
+  _leftGround() { this.fly = Math.hypot(this.speed, this.lat); this.flyH = Math.hypot(this.v3.x, this.v3.z); }
+  _takeoff(up) { super._takeoff(up); this._leftGround(); }
+  // a trick fits the flight that is left, and always pays when he lands: it never costs speed
+  _startTrick(steer) {
+    super._startTrick(steer); const h = this.ctx.world?.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.3, 40), y = h ? Math.max(0, this.pos.y - h.y) : 40, left = (this.v3.y + Math.sqrt(this.v3.y ** 2 + 2 * G * y)) / G;
+    this.trickDur = this.trickT = clamp(left * 0.85, 0.2, this.trickDur);
+  }
+  _land(n) { if (this.airT < 0.25) this.tricked = false; this.trickT = 0; super._land(n); }
   // ---------------------------------------------------------------- on a track piece: its own surface, so loops and banks hold
   _road(dt) {
     const T = this.track; let seg = T.segs[this.seg], sp = T.surfacePoint(seg, this.s, this.u, 0, this._sp); const f = sp.f, flags = f.flags, stick = !!(flags & FLAG.STICK), mag = !!(flags & FLAG.MAG);
@@ -198,7 +209,7 @@ export const driveBody = (Base) => class DriveBody extends Base {
     if (!(fl & (FLAG.NORESPAWN | FLAG.WATER | FLAG.SKIM | FLAG.STICK)) && this.up.y > 0.85 && this.groundT > 0.3) this.lastGood = { seg: seg.id, s: this.s, u: this.u, v: T.version };
   }
   // off the road into the air
-  _leave(dt, flags, up = 0) { this.lipFlags = flags; this._takeoff(up); this._ground(dt * 0.5, 0); }
+  _leave(dt, flags, up = 0) { this.lipFlags = flags; this._left = this.track?.segs[this.seg]?.owner || null; this._takeoff(up); this._ground(dt * 0.5, 0); }
   // over the road's side or end: roll onto ground that lies close below, else fly
   _roll(dt, way, flags) {
     const q = _n.copy(this.pos).addScaledVector(way, 0.35), hit = this.up.y > 0.7 ? this.ctx.world?.groundAt?.(q.x, q.z, q.y + FOLD, FOLD * 2 + 0.35) : null;
@@ -219,11 +230,14 @@ export const driveBody = (Base) => class DriveBody extends Base {
       if (this._push) { b.vel.addScaledVector(this._push, 0.12); this._push = null; }
       if (this.frozen) b.vel.x = b.vel.z = 0;
     }
-    const vel = _w.copy(b.vel).clone();
+    const vel = _w.copy(b.vel).clone(), from = air && this.airT < 0.15 ? this.pos.clone() : null;
     if (w?.moveBody) w.moveBody(b, dt); else this.pos.addScaledVector(b.vel, dt);
+    // the solid under a ramp's surface is a little squarer than the surface: the ramp it has just left can't catch it by the lip
+    if (from && b.wallNormal && this._left && b.wallCollider?.owner === this._left && b.wallCollider.flags?.kartDeck) { this.pos.copy(from).addScaledVector(vel, dt); b.vel.copy(vel); b.wallNormal = null; }
     if (!Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) { this.safe.toHere(this.home, this.pos); b.vel.set(0, 0, 0); this.v3.set(0, 0, 0); }
     if (this._join(vel, air)) return;
-    if (b.grounded) {
+    const lip = air && b.grounded && this.airT < 0.1 && vel.dot(b.groundNormal || Y) > -0.5; // still brushing the lip it has just left: that is no landing
+    if (lip) this.v3.copy(vel); else if (b.grounded) {
       const n = _n.copy(b.groundNormal?.y > 0.1 ? b.groundNormal : Y).normalize().clone();
       if (air) this._touch(n);
       this.airborne = false; this.looseT = 0; this.vy = 0; this.up.copy(n); this._terrainHeading();
@@ -237,7 +251,7 @@ export const driveBody = (Base) => class DriveBody extends Base {
       // (where the pull itself turns with the land, over a lip, the way "up" was a moment ago is no launch: with land close below it holds on)
       const round = this._rider()?.gravityFrame && w?.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.3, 1.8);
       if (round) this.vy = Math.min(this.vy, 0); else if (!this.looseT) this.vy = Math.max(this._climb, -12);
-      this.looseT += dt; if (this.looseT > (round ? 0.15 : 0.05)) { this.airborne = true; this.v3.set(vel.x, this.vy, vel.z); this.airT = 0; this.groundT = 0; }
+      this.looseT += dt; if (this.looseT > (round ? 0.15 : 0.05)) { this.airborne = true; this.v3.set(vel.x, this.vy, vel.z); this.airT = 0; this.groundT = 0; this._leftGround(); }
     } else if (air) { this.v3.copy(b.vel); if (b.wallNormal) this.v3.set(b.vel.x, b.vel.y, b.vel.z); }
     if (b.wallNormal && !b.wallCollider?.owner?.isKart) { const wn = new THREE.Vector3(b.wallNormal.x, 0, b.wallNormal.z); if (wn.lengthSq() > 0.01) { wn.normalize(); if (!this.airborne) { wn.addScaledVector(this.up, -wn.dot(this.up)).normalize(); this._wallHit(wn, !!b.wallCollider?.flags?.bouncy); } } }
     this._water(dt); this.onMag = false;
@@ -249,6 +263,7 @@ export const driveBody = (Base) => class DriveBody extends Base {
     const h = Math.hypot(vel.x, vel.z), ex = this._noLand && this._noLand.until > this.t ? this._noLand.set : null, head = h > 2 ? [vel.x / h, 0, vel.z / h] : list(this.fwd);
     const at = T.locate(list(this.pos), { maxH: air ? 0.35 : 0.6, minH: -(0.9 + Math.max(0, -vel.y) * 0.02), slack: 0.05, exclude: ex, fwd: head, prefer: this._lastSegs }); if (!at) return false;
     const sp = T.surfacePoint(at.seg, at.s, at.u, 0, this._sp), n = set(new THREE.Vector3(), sp.n), vn = vel.dot(n);
+    if (air && this.airT < 0.1 && vn > -3) return false; // it has only just left the lip
     if (!(n.y > 0.35 || (sp.f.flags & (FLAG.STICK | FLAG.MAG))) || (air && !(vn < -0.2 || (this.airT > 0.15 && vn < 0.5)))) return false;
     this.mode = 'track'; this.seg = at.seg; this.s = at.s; this.u = at.u; this.tv = T.version; set(this.pos, sp.pos);
     if (air) { this.v3.copy(vel); this._touch(n); } else { this.up.copy(n); this._projFwd(n); }
