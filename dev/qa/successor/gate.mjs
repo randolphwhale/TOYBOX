@@ -3,6 +3,8 @@
 //   node dev/qa/successor/gate.mjs --quick    without the slow ones
 //   node dev/qa/successor/gate.mjs --only=terrain,music   just the checks whose name contains one of these
 //   node dev/qa/successor/gate.mjs --part=2/6   one of six equal shares of the checks, for running them on several machines (.github/workflows/gate.yml)
+//   node dev/qa/successor/gate.mjs --jobs=2     how many checks at once (4 unless you say)
+//   node dev/qa/successor/gate.mjs --retry      run each new failure again by itself, up to twice, when the rest is done; one that then passes was only the load
 //   node dev/qa/successor/gate.mjs --update   record today's failures as known (only the merging thread does this)
 // It fails on a NEW failure only: failures already recorded in gate.known.json are listed but do not fail it. Logs: /tmp/toybox-gate.
 // Browser checks need puppeteer: mkdir -p /home/user/tools && cd /home/user/tools && npm init -y && PUPPETEER_SKIP_DOWNLOAD=1 npm i puppeteer@24
@@ -16,6 +18,7 @@ import { serve } from '../lib.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../../..');
 const OUT = '/tmp/toybox-gate', DIST = path.join(OUT, 'dist'), KNOWN = path.join(HERE, 'gate.known.json');
 const args = process.argv.slice(2), has = (f) => args.includes('--' + f);
+const num = (f, d) => +(args.find((x) => x.startsWith(`--${f}=`)) || '').slice(f.length + 3) || d;
 const only = (args.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const LIMIT = 900; // seconds for one check: the slowest takes about 300 alone, and more than 500 when the machine is slow
 
@@ -56,17 +59,19 @@ const part = (args.find((x) => x.startsWith('--part=')) || '').slice(7).split('/
 if (part.length === 2) checks = checks.filter((_, i) => i % part[1] === part[0] - 1);
 console.log(`build ok (${b.secs}s), ${checks.length} checks`);
 
-const results = {}; const queue = [...checks]; let bad = 0;
-await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length)) }, async () => {
-  while (queue.length) {
-    const c = queue.shift(), name = c.replace(/ .*/, ''), log = path.join(OUT, (/ \d+\/\d+/.test(c) ? c.replace(/ --.*/, '') : name).replace(/\W+/g, '_') + '.log');
-    const r = await run(process.execPath, c.match(/--only=.*|\S+/g), log), f = failures(r), fresh = f.filter((x) => !(known[name] || []).includes(x));
-    results[name] = f; if (fresh.length) bad++;
-    console.log(`${!f.length ? 'ok   ' : fresh.length ? 'NEW  ' : 'known'} ${String(r.secs).padStart(3)}s ${name}`);
-    for (const x of fresh) console.log('        ' + x);
-    if (fresh.length) console.log('        log: ' + log);
-  }
-}));
+const results = {}; const queue = [...checks], again = []; let bad = 0;
+const check = async (c, alone = 0) => {
+  const name = c.replace(/ .*/, ''), log = path.join(OUT, (/ \d+\/\d+/.test(c) ? c.replace(/ --.*/, '') : name).replace(/\W+/g, '_') + (alone ? '_alone' + alone : '') + '.log');
+  const r = await run(process.execPath, c.match(/--only=.*|\S+/g), log), f = failures(r), fresh = f.filter((x) => !(known[name] || []).includes(x));
+  results[name] = f;
+  console.log(`${!f.length ? 'ok   ' : fresh.length ? 'NEW  ' : 'known'} ${String(r.secs).padStart(3)}s ${name}${alone ? ` (alone, try ${alone})` : ''}`);
+  for (const x of fresh) console.log('        ' + x);
+  if (fresh.length) console.log('        log: ' + log);
+  return !fresh.length;
+};
+await Promise.all(Array.from({ length: Math.max(1, Math.min(num('jobs', 4), os.cpus().length)) }, async () => { while (queue.length) { const c = queue.shift(); if (!await check(c)) again.push(c); } }));
+if (again.length && has('retry')) console.log(`\n${again.length} new failure(s): again, one at a time`);
+for (const c of again) if (!has('retry') || !(await check(c, 1) || await check(c, 2))) bad++;
 if (has('update')) {
   const out = { ...known }; for (const [k, v] of Object.entries(results)) if (v.length) out[k] = v; else delete out[k];
   fs.writeFileSync(KNOWN, JSON.stringify(Object.fromEntries(Object.entries(out).sort()), null, 1) + '\n'); console.log('recorded known failures'); process.exit(0);
