@@ -52,9 +52,10 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] People and creatures of one family can be told apart as black shapes at handheld size. *(ours)* [by eye]
 - [ ] w sees it in the gallery beside its old model and Lad, with every movement, size and version. *(ours)* [by eye]
 - [ ] One main idea, and every part has a job. Nothing thinner than about 8 cm. *(ours)* [by eye]
-- [ ] A **spell** is picked up as a **parchment scroll**, legacy ones still to come included. Use `defineSpellScroll(id)`, never a model of its own. Its rune is flat brushwork in one colour of ink, drawn in `DRAWN` in `_spells_ink.js`; its school picks the ink and the light in `TONE`. The scroll itself stays the same for every spell. *(w: "the rune is just a flat drawing on the scroll", "lightly worn is good")* [check: scrolls, by eye]
+- [ ] A **spell** is picked up as a **parchment scroll**, legacy ones still to come included. Use `defineSpellScroll(id)`, never a model of its own. Its rune is flat brushwork in one colour of ink, drawn in `DRAWN` in `_spells_ink.js`; its school picks the ink and the light in `TONE`. The scroll itself stays the same for every spell. The rune is made of shapes lying on the paper, never paint in its texture, and no stroke is under 11 of the rune's 100 units, so it stays crisp in Handheld. *(w: "the rune is just a flat drawing on the scroll", "lightly worn is good", "part of the model, not a texture on the paper")* [check: scrolls, by eye]
 - [ ] A **spell** answers aim and attack straight after it is picked up, with no number key first: it casts, or it shows why not. [check: run_punch]
 - [ ] Letters and numbers are plain sans serif. A 1 is a single straight bar. [by eye]
+- [ ] **Signs show no legible text.** A sign, board or name plate shows a squiggle whatever the maker wrote, and Lad reads the words with the interact key (`readInfo` with `read: 'always'`). *(w, of the Signpost: "it will not have legible text on it from now on; it will be more like just a squiggle and will have to be interacted with")* [check: signs]
 - [ ] Pieces with a similar job differ in outline, not only in colour. *(ours)* [by eye]
 - [ ] Wood, gold, steel, stone and toy paint come from the shared files, so all pieces match. *(ours, planned: they arrive with the first approved world pieces)* [by eye]
 - [ ] When it is resized, choose for this piece what looks right: parts that repeat (the posts of a fence) or parts that grow with it. There is no general rule. *(ours)* [by eye]
@@ -107,11 +108,13 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Leaves drop **one** burst when Lad goes in from outside, where he crosses in, with no sound. The piece declares `def.foliage` and flags its leaf sensors `foliage: true`; the rest happens by itself. [check: trees, by eye]
 - [ ] Something Lad climbs scales with its size: going round a thicker trunk takes longer, and his hands stay on it. Its pole collider gets a `girth`. [check: trees, by eye]
 - [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size. [check: planet, by eye]
+- [ ] A net Lad can climb is solid from both sides: list `netWeave()` after its climb volume. He passes it only while holding it, to switch sides. Vines are foliage and stay open. *(w: "they should be truly impermeable (although still let you switch sides while climbing")* [check: nets]
+- [ ] Its ground behaves the same for Lad on foot and for karts: ice that is slippery on foot is slippery in a kart. No piece gets a kart surface of its own. *(w: "those two are inextricable"; planned: the old "Kart surface" option goes in step 2 of the kart plan)* [by eye]
 
 ## 5. Planets and gravity
 
 - [ ] Decide whether it can be a planet. Only plain solid land can. Anything bouncy, one-way, climbable or otherwise special cannot. [check: planet, planets]
-- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (for now: w wants arches, tunnels, loops and half-pipes in later, but never buildings), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
+- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (the Arch, Tunnel, Half-pipe and Loop are the exceptions, each with its own fields; buildings never), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
 - [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull. [check: planet]
 - [ ] A piece that can float has a visible, solid underside. [check: solid, by eye]
 - [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. [check: planets]
@@ -129,6 +132,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Anything that changes gravity is checked in first person too. The view turns at the Gravity turns speed and never flips. *(ours)* [check: gravityRules, by eye]
 - [ ] Anything the hero can ride: getting off it on a planet's side leaves him standing on the planet, still or moving. *(ours, from w getting stuck inside one)* [check: hopOff]
 - [ ] A solid piece is quick to stand beside in a gravity field: `turnedSpeed.test.mjs` times every piece, so a new shape with a slow height function fails. *(ours, from w's game slowing to a crawl)* [check: turnedSpeed]
+- [ ] A curved piece is ridden on its true curve: no clicks in the lean, no bobbing. Add it to `smoothRide.test.mjs`. *(w: "choppy, like it's changing its angle by degrees")* [check: smoothRide]
+- [ ] A piece he can go over the lip of, from outside to inside, holds him both ways, on foot and in a kart. *(w)* Try it by hand with `lipCross.mjs` too. [check: curvedDrive, tunnelDrive, by eye]
+- [ ] Villagers stand on it when it is a planet. *(ours)* [check: villagersOnPlanets]
 
 ## 6. Size and names
 
@@ -168,6 +174,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] **Placing a piece never switches on a system by surprise.** A bed placed from the palette is a bed: it does not add the day and night display or any home features. [check: systems, furniture]
 - [ ] If a piece does need a system, placing it turns that system's row on in **Systems & displays**, in front of the maker, and names the piece. The maker can turn the row off and keep the piece as scenery. A system that is off shows nothing and takes no keys. [check: systems, settingsBrowser]
 - [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health. [check: settingsBrowser, by eye]
+- [ ] Anything Lad can get on or drive is either a **kart** (made for racing; all karts share one way of driving) or a **ride** (any mount, or any vehicle with its own controls, for particular situations). Its definition says `rideGroup: 'kart'` or `rideGroup: 'ride'`. *(w: "'rides' are distinct from 'karts'")* [check: rideGroups]
 - [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. [check: settingsBrowser]
 - [ ] A display Lad needs is never hidden completely; it stays on screen or shows only when it matters. A new system with a display says in `src/game/systemsList.js` what needs it (`need`) or why nothing can (`free`), and when it matters (`matters`, `watch`). Add a level to `NEEDS` in `displays.test.mjs`. [check: displays]
 - [ ] The interact prompt shows the key and one word that says what Lad does, such as Talk, Inspect or Ride. Never the piece's name or price, and never the key in a toast or a speech bubble. *(w: "always be just a single word, like 'talk' 'inspect' 'ride' etc")* How: give the piece `prompt` (or `interact.label()` in the home system). If it reads the key itself, call `pressHere(ctx, this, 'Ride', height)` from `src/input/pressPrompt.js` every step while Lad is in reach. [check: promptWords]
@@ -183,6 +190,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Nothing it shows in play is left in the editor or the menus, by any way out: Backspace, the pause menu, the end of a level, a death, the middle of a death, a restart. A display is drawn with `mirror(root, { hud: true })` or `small()`, or has the class `play-only`. [check: leavingPlay]
 - [ ] After a death its display matches the level again, and there is only one of it. An object that holds a display keeps the drawing in a field called `drawn`. A new kind of display is added to `PIECES` or `SHOW`, and to `EXPECT`, in `leavingPlay.test.mjs`. [check: leavingPlay]
 - [ ] Money is always **coins**, never a second currency. Pay with `game.earnCoins`, charge with `game.spendCoins`; `game.addCoins` is only for coins picked up, or taken away with a negative number. [check: coins]
+- [ ] A piece or system that knocks Lad out calls `player.kill(reason)` and takes no lives or coins itself. What a death costs, and game over, is `ctx.lives` (`src/play/lives.js`), so that every exception a maker sets holds. A piece that gives or takes lives uses `ctx.lives.gain` or `lose`. [check: lives]
 - [ ] A message drawn on a sheet wraps; it is not cut off with dots. *(ours)* [by eye]
 - [ ] A new part of the interface does not reuse a class name that the play screen looks for (such as `m2` or `r2`), or displays step aside for something that is not there. *(ours)* [by eye]
 - [ ] Every screen is laid out for 640 x 360 units, fits in that, and keeps one size from its first frame. What loads late has its place kept. [check: screenRoom]
@@ -199,7 +207,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A garment is looked at together with every other garment it can be worn with. A loose top sets `over`, so trousers and straps stay under it. *(ours)* [check: lad_wear, by eye]
 - [ ] A top that hangs is looked at over a skirt, standing and running. *(ours)* [check: lass, by eye]
 - [ ] Clothes that hang below the hips open for the legs on both heroes. Look at them running, frame by frame, on the `motion` sheet of `dev/wardrobe`. *(ours)* [check: lad_wear, by eye]
-- [ ] Cloth over a folded leg never wraps it like a trouser leg, and no boot or knee comes through a skirt or coat. Film every new skirt, dress or coat in the scenes of `dev/lad/scenes.mjs`, from the front and from behind. *(ours)* [check: lad_wear, lass, by eye]
+- [ ] Cloth over a folded leg never wraps it like a trouser leg. A boot or knee showing through for a moment is ordinary game clothing, not a fault; clear graphical wrongness is. Film every new skirt, dress or coat in the scenes of `dev/lad/scenes.mjs`, from the front and from behind. *(ours)* [check: lad_wear, lass, by eye]
 - [ ] A long top is looked at crawling, crouching, pounding and on a swing, from behind too: nothing worn under it shows. *(ours)* [check: lad_wear, by eye]
 - [ ] A hat, old or new, leaves both of Lad's eyes free, unless it is a helmet that covers the whole face. *(ours)* [check: lad_wear]
 - [ ] No hair, ear or forehead comes through a hat, on any head, from any side. Look at Lass's longer hair from all four sides. *(ours, from w's note on the Baker)* [check: hat_fit]
@@ -216,6 +224,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Papers, notes and open books on a piece are blank unless the maker writes on them. *(ours, from w's notes on the Lectern and the Noticeboard)* [by eye]
 - [ ] Anything that changes what Lad can do (hearts, movement, moves, stats) goes through `ctx.effects` (`src/play/effects.js`) with its own source name, or `game.addHeart()` for a heart container he keeps. Taking it away gives back exactly what it gave. *(ours)* [check: effects, by eye]
 - [ ] Anything timed in play counts game time, never `setTimeout` or the wall clock, so pausing or sleep does not use it up. *(ours)* [check: timers, by eye]
+- [ ] Anything that moves by itself uses the `dt` it is given or `ctx.time`, never a clock of its own, so that it slows down with the world in the Zoom Boots. The hero's own timing uses `ctx.heroTime`. *(ours)* [check: zoomBoots, by eye]
 - [ ] Whatever the piece makes, it frees: playing a level ten times leaves no extra shapes or textures. *(ours)* [check: longrun, by eye]
 - [ ] Shaders never multiply the running time by a value that can change. Add the movement up frame by frame. *(ours)* [by eye]
 - [ ] Code the title screen uses does not import from the meadow, editor or play chunks; `dev/qa/w3_chunks.mjs` checks it. *(ours)* [check: w3_chunks]
@@ -246,6 +255,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Look at a move in both directions, and at its start and stop: climbing down, not only up. *(w: "climbing down looks buggy")* [check: climb_down, by eye]
 - [ ] Film a new animation of Lad's from at least three angles with `dev/lad` and look at the frames. A mesh whose vertices change every frame sets `userData.noBatch`. *(ours)* [by eye]
 - [ ] A weapon is looked at in both heroes' hands: aiming, swimming, riding, climbing and in first person. Its moving parts and picked colours show in each. *(ours)* [check: weaponsHeld, by eye]
+- [ ] An idle does not start at once: the hero stands still first, with long pauses between idles. Lad and Lass have the same number. *(w)* [check: idles]
+- [ ] A hand travels from one place to the next on a path; it never jumps or passes through the body. *(ours; the check covers the idles only)* [check: idles, by eye]
+- [ ] Anything that hangs from the hips (skirt, dress, gown, kilt, coat, robe) uses the cloth rig in `drape.js` and gets no fixes of its own. No pose may test for a garment; fix the rig for all of them. Judge it on jank and on the cloth staying one piece, never on how far it rides up. *(w: "future clothing items can simply be modeled and added without bespoke checks and fixes for each of them")* [check: drape, by eye]
 
 ## 10. Dying and coming back
 
@@ -260,6 +272,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If it belongs on a wall, its definition says `goesOn: ['wall']` or `['floor', 'wall']`, and its back is local -Z, so it turns to face out from a wall by itself. *(ours)* [check: placing.browser, by eye]
 - [ ] Its palette picture shows the current model. [by eye]
 - [ ] If it is terrain, touching or overlapping identical pieces **join** into one shape (with a "don't join" option). Pieces with their own motion or their own hidden or appearing setting do not join, unless the whole group shares it. [check: terrainJoins]
+- [ ] Where joined pieces of land touch or overlap, the side wall reads as one face: no line, rounded edge or layer border at the join. *(w: "The problem is the seam between them on the side")* [check: terrainJoins, by eye]
 - [ ] A terrain shape that joins sets `joins: true`, and its `buildMesh` takes the joined boxes as its third argument. Editor code that picks meshes accepts `userData.inJoin` as well as visible ones. *(ours)* [check: terrainJoins, by eye]
 - [ ] Panels and pop-ups keep their size while in use. Pressing, selecting or playing never changes the size or moves the controls. An option that only sometimes applies stays visible, greyed out. [by eye]
 - [ ] New interface parts follow the 3DS look and do not look like a phone game. [by eye]

@@ -47,13 +47,13 @@ function world(parts, o = {}) {
 
 // ------------------------------------------------------------------ counts
 section('counts', (bad) => {
-  // 641 built-in pieces + franchise furniture (defineFurniture, CONTRACTS3 19: joins FURNITURE, may join a built-in set)
+  // 647 built-in pieces (6 of them remade, each beside its legacy piece) + franchise furniture (defineFurniture, CONTRACTS3 19: joins FURNITURE, may join a built-in set)
   const ALL = KH.FURNITURE, EXTRA = new Set(KD.kitData('furniture').map((f) => f.id)), F = ALL.filter((f) => !EXTRA.has(f.id));
-  expect(bad, F.length === 641, 'built-in furniture ' + F.length + ' != 641');
-  expect(bad, ALL.length === 641 + EXTRA.size, 'franchise furniture missing from the catalogue: ' + ALL.length + ' != 641 + ' + EXTRA.size);
+  expect(bad, F.length === 647, 'built-in furniture ' + F.length + ' != 647');
+  expect(bad, ALL.length === 647 + EXTRA.size, 'franchise furniture missing from the catalogue: ' + ALL.length + ' != 647 + ' + EXTRA.size);
   expect(bad, KH.HOME_SETS.length === 16, 'sets ' + KH.HOME_SETS.length);
   for (const [sid] of KH.HOME_SETS) expect(bad, F.filter((f) => f.set === sid).length === 20, 'set ' + sid + ' has ' + F.filter((f) => f.set === sid).length);
-  expect(bad, F.filter((f) => f.set === 'base').length === 81, 'base ' + F.filter((f) => f.set === 'base').length);
+  expect(bad, F.filter((f) => f.set === 'base').length === 87, 'base ' + F.filter((f) => f.set === 'base').length);
   expect(bad, new Set(ALL.map((f) => f.id)).size === ALL.length, 'duplicate furniture ids');
   expect(bad, FISH.length >= 60, 'fish ' + FISH.length); expect(bad, BUGS.length >= 60, 'bugs ' + BUGS.length);
   expect(bad, FINDS.length === 30, 'finds ' + FINDS.length); expect(bad, CROPS.length === 24, 'crops ' + CROPS.length);
@@ -117,17 +117,17 @@ section('decorate', (bad) => {
   s.run(30); const H = s.H, D = H.decor, home = H.home;
   const plot = D.zones().find((z) => z.kind === 'plot'), room = D.zones().find((z) => z.kind === 'room');
   expect(bad, room.data().items.length === 1, 'room did not adopt the table');
-  expect(bad, H.bag.count('f:base_pine_bed') === 1, 'starter storage missing');
+  expect(bad, H.bag.count('f:pine_bed') === 1, 'starter storage missing');
   expect(bad, plot.c.interact.when(), 'Decorate prompt not offered inside the plot');
   // open by interact
   s.inp.press('action'); s.run(1); expect(bad, D.active && D.zone === plot, 'interact did not open decorate mode');
   let n = 0;
   // place the bed from storage at (-2, -2)
-  D.pick(D.stripList().findIndex((x) => x.id === 'f:base_pine_bed')); expect(bad, D.hand?.f?.id === 'base_pine_bed', 'hand not the bed');
+  D.pick(D.stripList().findIndex((x) => x.id === 'f:pine_bed')); expect(bad, D.hand?.f?.id === 'pine_bed', 'hand not the bed');
   D.cursor.x = -2; D.cursor.z = -2; D.yaw = 0;
   expect(bad, D.place(), 'bed not placed: ' + D.msg); n++;
-  expect(bad, plot.data().items.length === 1 && H.bag.count('f:base_pine_bed') === 0, 'bag/items after place');
-  expect(bad, plot.live.length === 1 && plot.live[0].ent.part.type === 'home_f_base_pine_bed', 'bed entity not spawned');
+  expect(bad, plot.data().items.length === 1 && H.bag.count('f:pine_bed') === 0, 'bag/items after place');
+  expect(bad, plot.live.length === 1 && plot.live[0].ent.part.type === 'home_f_pine_bed', 'bed entity not spawned');
   // a second piece on top of it is refused
   D.pick(D.stripList().findIndex((x) => x.id === 'f:base_chest')); D.cursor.x = -2; D.cursor.z = -2;
   const sv = D.solve(plot, D.hand.f, -2, -2, 0); expect(bad, !sv.ok, 'overlap allowed'); n++;

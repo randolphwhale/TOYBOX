@@ -49,6 +49,34 @@ const crate = (props, ext, seed) => { const s = mkWorld([...flat(), P('wooden_cr
 }
 ok('no RPG: pieces, shared tables, amounts');
 
+// ---- rare drops more often (the effect `rareDrops`: clothes, rules)
+{
+  const share = (t, rare, o = {}) => { const c = {}, rng = seeded(9), N = 40000; for (let i = 0; i < N; i++) R.rollSlots(t, { rng, rare, find: (x) => o.tables?.[x], one: (e, k, sure, fav) => { const g = R.giveOf(e) + (fav ? '*' : ''); c[g] = (c[g] || 0) + 100 / N; } }); return c; };
+  const is = (got, want, what) => { for (const [k, v] of Object.entries(want)) assert(Math.abs((got[k] || 0) - v) < Math.max(0.35, v * 0.05), `${what}: ${k} ${got[k]} for ${v}`); };
+  const t = table([E('heart', 60), E('gem', 6), E('key', 2), E('nothing', 32)]);
+  is(share(t, 1), { 'piece:heart': 60, 'piece:gem': 6, 'piece:key': 2 }, 'as made'); is(share(t, 1.5), { 'piece:gem*': 9, 'piece:key*': 3, 'piece:heart': 60 * 88 / 92 }, 'half as often again'); is(share(t, 0.5), { 'piece:gem*': 3, 'piece:key*': 1 }, 'half as often');
+  is(share(table([E('heart', 80), E('gem', 20)]), 3), { 'piece:heart': 80, 'piece:gem': 20 }, 'nothing rare: no change'); is(share(table([E('heart', 97), E('nothing', 3)]), 4), { 'piece:heart': 97 }, '"Nothing" is never a rare drop');
+  is(share(table([E('heart', 60), ...['key', 'gem', 'coin', 'crown_x'].map((x) => ({ piece: x, w: 10, n: [1, 1] }))]), 4), { 'piece:heart': 10, 'piece:key*': 22.5 }, 'the others never vanish'); is(share(table(Array.from({ length: 10 }, (_, i) => ({ piece: 'p' + i, w: 1 }))), 4), { 'piece:p0': 10 }, 'all alike: no change');
+  const inner = { in: table([E('heart', 90), E('gem', 10)]) }; is(share(table([E('coin', 95), E('table:in', 5)]), 2, { tables: inner }), { 'piece:gem*': 1, 'piece:heart*': 9 }, 'counted once through a rare table'); is(share(table([E('coin', 50), E('table:in', 50)]), 2, { tables: inner }), { 'piece:gem*': 10, 'piece:heart': 40 }, 'and inside a common one');
+  const gear = (tab, rare) => { const c = {}, rng = seeded(4), N = 30000; for (let i = 0; i < N; i++) for (const d of L.rollLoot(tab, { rng, rare })) c[d.gear.rarity] = (c[d.gear.rarity] || 0) + 100 / N; return c; };
+  is(gear(table([E('gear:@any', 100)]), 2), { rare: 20, heroic: 6.8, mythic: 1.2, fine: 26 * 72 / 86 }, 'Rare gear and better, twice as often'); is(gear(table([E('nothing', 95), E('gear:@any', 5)]), 2), { rare: 1, heroic: 0.34, plain: 6 }, 'gear that is a rare drop: once, not twice');
+}
+ok('rare drops come as much more often as it says');
+
+// ---- in the game: a cap that finds rare drops, with and without RPG
+{
+  const cap = (effects) => ({ settings: { wardrobe: { effects, clothes: { 'hat:cap': [{ id: 'rareDrops', value: 300 }] } } } }), t = table([E('heart', 90), E('gem', 10)]);
+  const run = (effects, wears, ext) => { const s = mkWorld([...flat(), P('wooden_crate', [0, 0, 2], { props: holds(t) }), ...(ext ? [P('rpg_loot_chest', [9, 0, 9])] : [])], undefined, undefined, { ...cap(effects), ext }); s.settle(5); if (wears) s.w.ctx.wardrobe.wear('hat', ['cap']); return s; };
+  const gems = (s) => { const e = only(s, 'wooden_crate')[0], c = s.w.ctx; let g = 0; c.rng = seeded(21); const k = c.kits?.rpg; for (let i = 0; i < 2000; i++) g += (k ? k.rollInside(e, t) : R.rollPieces(t, c.level, c.rng, c.effects.total('rareDrops'))).filter((d) => d.item?.piece === 'gem').length; return g / 20; };
+  const on = run(true, true), off = run(false, true), bare = run(true, false); assert.deepEqual([on, off, bare].map((s) => s.w.ctx.effects.total('rareDrops')), [4, 1, 1], 'only when worn, and only where clothes have effects');
+  assert(!on.w.ctx.kits?.rpg); assert(Math.abs(gems(on) - 40) < 4 && Math.abs(gems(bare) - 10) < 2.5); on.w.ctx.wardrobe.takeOff('hat:cap'); assert.equal(on.w.ctx.effects.total('rareDrops'), 1, 'off with the cap');
+  const R1 = run(true, true, { rpg: {} }), R0 = run(true, false, { rpg: {} }); assert(R1.w.ctx.kits?.rpg, 'RPG is on'); const a = gems(R1), b = gems(R0); assert(a > 34 && a < 46 && b > 7 && b < 13, `with RPG ${a} for 40, ${b} for 10`);
+  // the crate itself, broken in play: the same draw gives the rare one only with the cap on
+  const smash = (wears) => { const s = run(true, wears); s.w.ctx.rng = () => 0.8; only(s, 'wooden_crate')[0].onHit({ kind: 'slash', from: s.p, damage: 1 }, s.w.ctx); s.run(200); clean(s); return [only(s, 'heart').length, only(s, 'gem').length]; };
+  assert.deepEqual([smash(false), smash(true)], [[1, 0], [0, 1]], 'a broken crate');
+}
+ok('clothes that find rare drops, in a crate and with RPG');
+
 // ---- with RPG
 {
   const watch = (s) => { const c = s.w.ctx, spawn = c.spawn; s.k = c.kits.rpg; s.rolled = []; c.spawn = function (type, o) { if (type === 'rpg_drop') s.rolled.push(o.props.drop); return spawn.call(this, type, o); }; return s; };

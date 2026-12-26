@@ -67,6 +67,7 @@ log(`terrain-owned scalable defs: ${mine.length} (land files ${landIds.size})`);
   const SC = [6, [6, 1, 1], [1, 6, 1], [1, 1, 6], [6, 1, 6], [0.5, 0.5, 0.5]];
   const q = silence(); const bad = []; let measured = 0, untex = 0;
   for (const d of mine) {
+    if (d.id === 'wooden_signpost') continue; // a painted model, not ground: it grows as a whole, its picture with it
     let base; try { base = density(buildObj(d, [1, 1, 1])); } catch (e) { bad.push(`${d.id} build@1 ${e.message}`); continue; }
     if (!(base > 0)) { untex++; continue; }
     measured++;

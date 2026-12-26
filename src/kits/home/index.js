@@ -32,6 +32,7 @@ import { attachHomePanels } from '../../ui/home/panels.js';
 import { attachActivities } from './activities.js';
 import { attachVillage } from './village.js';
 import { attachDecor } from './decorate.js';
+import { intoBody } from '../../play/actorFrame.js';
 
 export const id = 'home';
 export { partMesh, buildFurniture, finishMat };
@@ -135,6 +136,7 @@ export function install(ctx, world) {
   // ---- interaction (nearest wins, facing breaks ties), runs in the 'world' phase: after entities, before the player
   H.near = null;
   H.nearBlocks = () => false; // tools read attack, interact reads action: a prompt nearby never blocks a tool
+  const _to = new THREE.Vector3();
   const pickInteract = () => {
     const p = ctx.player; if (!p || p.dead || p.mounted || H.busy()) return null;
 
@@ -143,7 +145,7 @@ export function install(ctx, world) {
       const it = c.interact; if (!it || c.ent?.alive === false || c.ent?.inactive) continue;
       if (it.when && !it.when()) continue;
       const pos = it.pos ? it.pos() : c.ent.pos; if (!pos) continue;
-      const dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, dy = p.pos.y - pos.y; const r = it.range ?? 1.8;
+      const to = intoBody(ctx, p, _to.copy(pos).sub(p.pos)), dx = to.x, dz = to.z, dy = -to.y; const r = it.range ?? 1.8;
       if (dy < -2 || dy > 2.6) continue; const d2 = dx * dx + dz * dz; if (d2 > r * r) continue;
       const d = Math.sqrt(d2) || 1e-3; const facing = (dx * fx + dz * fz) / d; const s = d - facing * 0.6 + (it.priority || 0);
       if (s < bs) { bs = s; best = c; }

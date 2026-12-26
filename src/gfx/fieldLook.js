@@ -18,6 +18,7 @@ function skinOf(shape,lift){
   sheet(tri,48,20,(u,v)=>{const a=u*TAU,b=v*TAU,n=new V(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));return {at:ringAt(a,shape.ring,shape.r).addScaledVector(n,r),n}});
   return tri;
  }
+ if(shape.strip){stripSkin(tri,shape,lift);return tri}
  const on=v=>{shape.core(v,c);const n=v.clone().sub(c).normalize();return {at:c.clone().addScaledVector(n,shape.rad(v,c)+lift),n}};
  const x=w/2+e,z=d/2+e,y0=-e,y1=h+e,N=18,X=u=>(u*2-1)*x,Y=u=>y0+(y1-y0)*u,Z=u=>(u*2-1)*z;
  for(const s of [-1,1]){
@@ -26,6 +27,18 @@ function skinOf(shape,lift){
   sheet(tri,N,N,(a,b)=>on(new V(X(a),Y(b),s*z)));
  }
  return tri;
+}
+// Round a bent strip: both faces, and a half round between them along every edge and end
+function stripSkin(tri,{strip,r},lift){
+ const {from,to,half,at}=strip,R=r+lift,long=Math.max(24,Math.min(110,Math.ceil((to-from)/.9))),mix=(p,n)=>({at:p.clone().addScaledVector(n,R),n});
+ for(const k of [1,-1])sheet(tri,long,1,(u,v)=>{const e=at(from+(to-from)*u,(v*2-1)*half);return mix(e.p,e.n.multiplyScalar(k))});
+ for(const k of [1,-1])sheet(tri,long,8,(u,v)=>{const e=at(from+(to-from)*u,k*half),a=v*Math.PI;return mix(e.p,e.n.multiplyScalar(Math.cos(a)).addScaledVector(e.o,k*Math.sin(a)))});
+ if(strip.closed||strip.flat)return;
+ for(const k of [1,-1]){
+  const s=k>0?to:from;
+  sheet(tri,1,8,(u,v)=>{const e=at(s,(u*2-1)*half),a=v*Math.PI;return mix(e.p,e.n.multiplyScalar(Math.cos(a)).addScaledVector(e.t,k*Math.sin(a)))});
+  for(const m of [1,-1])sheet(tri,6,8,(u,v)=>{const e=at(s,m*half),a=v*Math.PI,b=u*Math.PI/2;return mix(e.p,e.n.multiplyScalar(Math.cos(a)).addScaledVector(e.t,k*Math.sin(a)*Math.sin(b)).addScaledVector(e.o,m*Math.sin(a)*Math.cos(b)))});
+ }
 }
 // The walls of a flat field or a hollow, with sharp corners. open: without the front and back
 function wallsOf(kind,[w,h,d],open){

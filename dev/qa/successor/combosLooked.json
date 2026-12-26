@@ -19,6 +19,10 @@
   "shows": "size uniform",
   "found": "clothes_item: sizes only, nothing wrong. changing_room: sizes and three colourings, all parts follow, the hook and mirror keep their own colours."
  },
+ "crumble_block": {
+  "shows": "colour stone, colour core, size xz",
+  "found": "Placed, narrow, wide and long, in every colouring. The cracks stay the same width at every size, and the underside is closed. No faults seen."
+ },
  "gear_boardwalk_shotgun": {
   "shows": "colour body, colour trim, colour cream, colour sight, size uniform",
   "found": "All sizes, black, white, clashing colours and every old colour wash were looked at. Black lost its shading: fixed. The bow's grip and fins were two close shades: now one colour. The rest looks right."
@@ -54,6 +58,30 @@
  "home_f_base_lectern": {
   "shows": "colour wood, colour book, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."
+ },
+ "home_f_bookcase": {
+  "shows": "fill=full/half/empty, colour wood, colour inside, colour books, colour books2, size uniform",
+  "found": "Every look, size and colouring drawn from above and below. The squiggle, the runner and the lampshade keep their own colours, and nothing is missing or cut through. No faults seen."
+ },
+ "home_f_dining_table": {
+  "shows": "runner=laid/bare, colour wood, colour runner, colour vase, size uniform",
+  "found": "Every look, size and colouring drawn from above and below. The squiggle, the runner and the lampshade keep their own colours, and nothing is missing or cut through. No faults seen."
+ },
+ "home_f_floor_lamp": {
+  "shows": "colour wood, colour shade, size uniform",
+  "found": "Every look, size and colouring drawn from above and below. The squiggle, the runner and the lampshade keep their own colours, and nothing is missing or cut through. No faults seen."
+ },
+ "home_f_pine_bed": {
+  "shows": "colour wood, colour quilt, colour linen, size uniform",
+  "found": "Every look, size and colouring drawn from above and below. The squiggle, the runner and the lampshade keep their own colours, and nothing is missing or cut through. No faults seen."
+ },
+ "home_f_stool": {
+  "shows": "colour wood, colour cushion, size uniform",
+  "found": "Every look, size and colouring drawn from above and below. The squiggle, the runner and the lampshade keep their own colours, and nothing is missing or cut through. No faults seen."
+ },
+ "home_f_stove": {
+  "shows": "state=cooking/off, colour enamel, colour trim, colour pot, size uniform",
+  "found": "Every size and colouring drawn from above and below. Its steam stopped the editor's pointer once a copy was made; steam now ignores the pointer. No faults left."
  },
  "land_acorn": {
   "shows": "planet, colour nut, colour cap, size uniform",
@@ -95,17 +123,13 @@
   "shows": "colour boot, colour trim, colour sole, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; black keeps the shape readable, the inside of the shaft and the lining stay darker than the outside."
  },
- "ride_ball": {
-  "shows": "colour tread, colour panel, colour latch, size none",
-  "found": "Right in black, white and clashing colours, from above and below. The other settings do not change how it looks."
- },
- "spike_trap": {
-  "shows": "colour body, colour warning, colour spikes, size xyz",
-  "found": "Looks fine at every size, stretched and in black, white and clashing colours: stripes, holes and spikes stay whole and the underside is closed"
- },
  "race_finish": {
   "shows": "colour dark, colour light, colour ball, colour foot, size uniform",
   "found": "First look: the cloth and the painted checks were not drawn at all in the game (its shader clashed with the game's): fixed. Now right at every size and in black, white and clashing colours."
+ },
+ "ride_ball": {
+  "shows": "colour tread, colour panel, colour latch, size none",
+  "found": "Right in black, white and clashing colours, from above and below. The other settings do not change how it looks."
  },
  "spell_scroll_fireball": {
   "shows": "colour ink, colour light, colour paper, size uniform",
@@ -115,6 +139,10 @@
   "shows": "colour ink, colour light, colour paper, size uniform",
   "found": "Every face with every old wash, all sizes, black, white and clashing colours were looked at. Rune, light and paper each follow their own colour, and black paper keeps its shading. Nothing wrong."
  },
+ "spike_trap": {
+  "shows": "colour body, colour warning, colour spikes, size xyz",
+  "found": "Looks fine at every size, stretched and in black, white and clashing colours: stripes, holes and spikes stay whole and the underside is closed"
+ },
  "spring_pad": {
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."
@@ -123,6 +151,10 @@
   "shows": "planet, grass, sides=v2/v1, join=on/off, colour grass, colour earth, size xyz",
   "found": "Bare Strata tops looked like planks (fixed on terrain/bare). Planets ignored grass on some sides, and Walk all faces showed the old look: fixed. Black and washed blades fixed."
  },
+ "updraft_fan": {
+  "shows": "colour trim, colour body, size none",
+  "found": "Column heights 2, 8 and 24 and every colouring. The drum and guard were too close as two colours, so they are one. The strokes of air follow the height."
+ },
  "village_noticeboard": {
   "shows": "colour roof, colour timber, colour board, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; the cork follows the boards and the pins follow the roof. The papers keep their colours."
@@ -130,5 +162,9 @@
  "wooden_crate": {
   "shows": "colour wood, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."
+ },
+ "wooden_signpost": {
+  "shows": "shape=board/arrow/hanging, colour paint, colour ink, colour timber, size uniform",
+  "found": "Every look, size and colouring drawn from above and below. The squiggle, the runner and the lampshade keep their own colours, and nothing is missing or cut through. No faults seen."
  }
 }

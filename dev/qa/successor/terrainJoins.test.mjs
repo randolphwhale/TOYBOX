@@ -33,4 +33,25 @@ shapes.push([[[-7, 0, -2.5], [7, 3, 2.5]], [[-6, 3, -2.5], [-2, 6, 2.5]], [[2.5,
 shapes.push([[[0, 0, 0], [5, 8, 5]], [[5, 0, 0], [12, 3, 5]]].map(([lo, hi]) => ({ lo, hi, faces: ['top'] }))); // and the L
 for (let c = 0; c < 40; c++) { const snap = [1, 0.5, 0.25, 0.1][c % 4], list = []; for (let i = 0, k = 2 + Math.floor(rnd() * 5); i < k; i++) { const lo = [0, 1, 2].map(() => Math.round(rnd() * 5 / snap) * snap), s = [0, 1, 2].map(() => Math.max(snap, 0.4, Math.round(rnd() * 4 / snap) * snap)); list.push({ lo, hi: lo.map((v, a) => v + s[a]), faces: c % 3 ? GRASS_FACES.filter(() => rnd() < 0.5) : ['top'] }); } shapes.push(list); }
 let n = 0; shapes.forEach((joined, i) => { for (const sides of ['v1', 'v2']) for (const m of terrainBlockMesh(1, 1, 1, { sides, joined }).children) { if (!m.geometry.attributes.uv) continue; n++; const o = open(m.geometry); check(`shape ${i} ${sides} is closed`, !o, `${o} open edges`); } });
-console.log(`${n} joined surfaces checked, ${bad} problems`); if (bad) process.exit(1);
+// ---- no seam where one block's wall runs on into the next (w, 25 Dec 2026) ----
+// Every point of the front wall, away from its ends and from the grass, has to face straight out within half a metre of the join: a rounded
+// edge, a crack or a border between two Stepped layers there reads as a line between the blocks.
+const put = (id, w, h, d, x, y, z, sides) => ({ id, type: 'terrain_block', pos: [x, y, z], yaw: 0, rot: 0, scale: [w / 8, h, d / 8], props: { sides } });
+let walls = 0; for (const sides of ['v1', 'v2']) for (const off of [0, 0.004, 0.05, 0.1, 0.2, -0.004, -0.05, -0.1, -0.2]) for (const over of [0, 0.2, 0.5, 1]) for (const high of [1.6, 3]) {
+  const [c, ...more] = joinClusters([put('a', 8, high, 8, -4, 2, 0, sides), put('b', 10, 1.6, 8, 2, 0.4 + over, off, sides)], defOf), name = `wall ${sides}, ${off} m out of line, ${over} m overlap, ${high} m high`;
+  check(name + ': joins', c && !more.length); if (!c) continue; walls++; let bent = 0;
+  for (const m of terrainBlockMesh(1, 1, 1, { sides, joined: c.blocks }).children.slice(1)) { const p = m.geometry.attributes.position, q = m.geometry.attributes.normal; if (!m.geometry.attributes.uv) continue; // in the lead's frame: its foot is y 0, the join runs from x 1.5 to 3.5
+    for (let i = 0; i < p.count; i++) if (p.getZ(i) > 3.5 && p.getX(i) > 1.4 && p.getX(i) < 3.6 && Math.abs(p.getY(i)) < 0.35 && q.getZ(i) < 0.99) bent++; }
+  // points are rare on a flat wall, so cut it as well: along the wall's middle, every triangle has to be flat
+  for (const m of terrainBlockMesh(1, 1, 1, { sides, joined: c.blocks }).children.slice(1)) { const g = m.geometry, p = g.attributes.position, q = g.attributes.normal, ix = g.index?.array; if (!g.attributes.uv || !ix) continue;
+    for (let i = 0; i < ix.length; i += 3) { const t = [ix[i], ix[i + 1], ix[i + 2]], X = t.map((v) => p.getX(v)), Y = t.map((v) => p.getY(v)); if (t.every((v) => p.getZ(v) > 3.5) && Math.min(...X) < 2.5 && Math.max(...X) > 2.5 && Math.max(...Y) > -0.35 && Math.min(...Y) < 0.35 && t.some((v) => q.getZ(v) < 0.99)) bent++; } }
+  check(name, !bent, `${bent} bent spots at the join`); }
+is('0.25 m out of line is a step and stays one', String(joinClusters([put('a', 8, 2, 8, -4, 2, 0), put('b', 10, 2, 8, 2, 0, 0.25)], defOf)[0].blocks.map((b) => b.hi[2])), '4,4.25');
+{ const c = joinClusters([put('a', 8, 2, 8, -4, 2, 0), put('b', 0.3, 2, 8, 0.1, 2, 0.1)], defOf)[0]; check('a thin block keeps its width', c.blocks.every((b) => b.hi[0] - b.lo[0] > 0.2)); check('tops stay where he stands', joinClusters([put('a', 8, 2, 8, -4, 0, 0), put('b', 8, 2.05, 8, 4, 0, 0)], defOf)[0].blocks.map((b) => b.hi[1]).join() === '2,2.05'); }
+// ---- no triangle so long that the ground tears open under the camera (a strip of bare earth on a block 1,120 m long) ----
+const box = (x0, y0, z0, x1, y1, z1) => ({ lo: [x0, y0, z0], hi: [x1, y1, z1], faces: ['top'] });
+for (const [name, joined] of [['one huge block', [box(-240, 0, -560, 240, 1, 560)]], ['huge blocks that join', [box(-256, 0, -256, 256, 3, 256), box(256, 0, -100, 700, 5, 90), box(-300, 0, 200, -100, 3, 900)]]]) for (const sides of ['v1', 'v2']) {
+  let long = 0, tris = 0; for (const m of terrainBlockMesh(1, 1, 1, { sides, joined }).children) { const g = m.geometry, p = g.attributes.position, ix = g.index?.array; if (!g.attributes.uv || !ix) continue; check(`${name}, ${sides}: closed`, !open(g)); tris += ix.length / 3;
+    for (let i = 0; i < ix.length; i++) { const a = ix[i], b = ix[i % 3 === 2 ? i - 2 : i + 1]; long = Math.max(long, Math.hypot(p.getX(a) - p.getX(b), p.getY(a) - p.getY(b), p.getZ(a) - p.getZ(b))); } }
+  check(`${name}, ${sides}: no overlong triangles`, long < 620, `${Math.round(long)} m`); check(`${name}, ${sides}: still cheap`, tris < 16000, `${tris} triangles`); }
+console.log(`${walls} walls without a seam; ${n} joined surfaces checked, ${bad} problems`); if (bad) process.exit(1);

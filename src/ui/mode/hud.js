@@ -102,7 +102,6 @@ export function createModeHud(ctx, M) {
       parts.push(`<div class="md-chip">${mdIconSVG(cfg.scoreVar === 'Gold' ? 'coin' : 'star', 18, '#ffd23f')}${sc}${rv}${tgt}</div>`);
     }
     if (cfg.win === 'survive' || cfg.win === 'last') { const d = V.get('Defeated'); if (d) parts.push(`<div class="md-chip">${mdIconSVG('skull', 18, '#ffd23f')}${d}</div>`); }
-    if (cfg.lives > 0) { let h = ''; for (let i = 0; i < cfg.lives; i++) h += `<span style="opacity:${i < M.lives ? 1 : 0.25}">${mdIconSVG('heart', 17, '#ff5d73')}</span>`; parts.push(`<div class="md-chip">${h}</div>`); }
     if (cfg.rounds > 1) { let h = ''; for (const r of M.rounds) h += `<span class="pip ${r.won ? 'w' : r.won === false ? 'l' : ''}"></span>`; for (let i = M.rounds.length; i < cfg.rounds; i++) h += '<span class="pip"></span>'; parts.push(`<div class="md-chip"><small>Round ${M.round}</small>${h}</div>`); }
     if (cfg.combo.on && M.combo.n >= 2) parts.push(`<div class="md-chip" style="color:#ff9a2e">x${Math.min(cfg.combo.max, M.combo.n)}</div>`);
     const k = parts.join(''); if (k !== autoKey) { autoKey = k; auto.innerHTML = k; }

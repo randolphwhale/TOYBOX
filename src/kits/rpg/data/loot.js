@@ -58,11 +58,11 @@ export function listTables(ext) { const own = Object.keys(ext?.loot || {}); retu
 
 // roll a table -> [{kind:'item'|'gear'|'sparks'|'xp'|'clothes'|'piece', id?, n?, gear?}]
 //   kind 'piece' is a piece of the level: { item: {piece, count, props, scale}, entry, sure } (parts/lootRules.js; systems/inside.js puts it down)
-// opts: {rng, luck, level, ext, pityState (object kept by the caller), key (the name of its pity count, when `name` is a table), rarityBonus}
+// opts: {rng, luck, rare (how many times as often rare drops and rare gear come: parts/lootRules.js), level, ext, pityState (object kept by the caller), key (the name of its pity count, when `name` is a table), rarityBonus}
 export function rollLoot(name, o = {}) {
   const rng = o.rng || Math.random, out = [];
   const t0 = typeof name === 'object' ? name : lootTable(name, o.ext); if (!t0) return out;
-  const one = (e, n, sure) => {
+  const one = (e, n, sure, favoured) => {
     if (e.piece) { out.push({ kind: 'piece', item: itemOf(e, n), entry: e, sure }); return; }
     const give = giveOf(e);
     if (give === 'sparks') { out.push({ kind: 'sparks', n: Math.round(n * (1 + (o.luck || 0) * 0.01)) }); return; }
@@ -72,17 +72,17 @@ export function rollLoot(name, o = {}) {
       const lvl = Array.isArray(e.lvl) ? e.lvl[0] + rng() * (e.lvl[1] - e.lvl[0]) : (o.level || 1), wear = give.startsWith('wear:'), id = give.slice(5);
       const pool = !id.startsWith('@') ? [id] : wear ? wearPool(id.slice(1)) : weaponPool(id.slice(1)); if (!pool.length) return;
       const base = (wear ? '' : 'gear:') + pool[Math.floor(rng() * pool.length)];
-      out.push({ kind: 'gear', gear: rollGear(rng, base, { luck: o.luck, lvl, rarity: bump(rng, o) }) }); return;
+      out.push({ kind: 'gear', gear: rollGear(rng, base, { luck: o.luck, rare: favoured ? 1 : o.rare, lvl, rarity: bump(rng, o, favoured ? 1 : o.rare) }) }); return;
     }
     if (CONSUMABLE[give] || KEY_ITEM[give] || o.anyItem) out.push({ kind: 'item', id: give, n });
   };
-  rollSlots(t0, { rng, luck: o.luck, pityState: o.pityState, find: (n) => lootTable(n, o.ext), one }, typeof name === 'string' ? name : o.key || '');
+  rollSlots(t0, { rng, luck: o.luck, rare: o.rare, pityState: o.pityState, find: (n) => lootTable(n, o.ext), one }, typeof name === 'string' ? name : o.key || '');
   return out;
 }
-function bump(rng, o) {
+function bump(rng, o, rare) {
   if (!(o.rarityBonus > 0)) return null;
   const order = ['plain', 'fine', 'rare', 'heroic', 'mythic']; o.rarityBonus--; o.usedBonus = (o.usedBonus || 0) + 1;
-  return order[Math.min(4, order.indexOf(rollRarity(rng, o.luck || 0)) + 1)];
+  return order[Math.min(4, order.indexOf(rollRarity(rng, o.luck || 0, 0, rare)) + 1)];
 }
 // "roll 100 times" preview for the editor: {label -> count}
 export function previewTable(name, ext, n = 100, seed = 7) {

@@ -33,7 +33,7 @@ export function install(ctx, world) {
     addTime(sec) { for (const c of K.courses.running()) { c.time = Math.max(0, c.time + sec); K.ui?.splitFlash(c.time, sec); } },
     failRunning(reason) { for (const c of K.courses.running()) c.fail(reason); },
     retry() {
-      if (K._retrying || K.disposed) return; K._retrying = true;
+      if (K._retrying || K.disposed || ctx.lives?.holding) return; K._retrying = true;
       const go = () => { try { if (world?.restart) world.restart(); else ctx.hud?.handlers?.onRestart?.(); } catch (e) { console.error('[challenge] retry', e); } };
       try { (globalThis.queueMicrotask || ((f) => Promise.resolve().then(f)))(go); } catch (e) { go(); }
     },

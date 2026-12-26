@@ -12,4 +12,7 @@ if (process.env.GITHUB_WORKFLOW === 'Pages') {
   const i = args.indexOf('--outDir'), dir = path.resolve(ROOT, i < 0 ? 'dist' : args[i + 1]);
   const id = execFileSync('git', ['rev-parse', '--short=10', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
   await publish({ dir, id, live: 'https://randolphwhale.github.io/TOYBOX/successor/' });
+  // pages beside the game for w to look at, at /successor/compare/<name>/. One that fails never holds back the game
+  const c = spawnSync(process.execPath, [path.join(ROOT, 'dev/lad/compare/build.mjs'), '--out', path.join(dir, 'compare/skirt')], { cwd: ROOT, stdio: 'inherit', timeout: 600000 });
+  if (c.status !== 0) console.log('::warning::the skirt comparison did not build; the game is published without it');
 }

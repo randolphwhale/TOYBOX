@@ -892,7 +892,7 @@ function ensureSystem(ctx) {
     // after the player model posed itself: roll the rider with the kart on loops, banks and mag rails
     frameUpdate: () => {
       const p = ctx.player, m = p?.mounted, root = p?.model?.root; if (!root) return;
-      if (m?.isKart && m.kb) { root.quaternion.copy(m.kb.quat); if (p.gravityFrame) root.quaternion.premultiply(p.gravityFrame.q); root.userData.kartRolled = true; }
+      if (m?.isKart && m.kb) { root.quaternion.copy(m.kb.quat); if (p.gravityFrame) root.quaternion.premultiply(p.gravityFrame.q); ctx.worldRef?.gravity?.turning(root.quaternion); root.userData.kartRolled = true; }
       else if (root.userData.kartRolled) { root.userData.kartRolled = false; root.rotation.x = 0; root.rotation.z = 0; }
     },
     dispose: () => { SYSTEMS.delete(ctx); },

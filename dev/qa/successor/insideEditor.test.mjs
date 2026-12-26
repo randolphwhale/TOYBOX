@@ -11,6 +11,8 @@ const url = `http://127.0.0.1:${server.httpServer.address().port}/?notitle`, sho
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let fail = 0, pass = 0; const ok = (c, m) => { console.log(c ? '  PASS' : '  FAIL', m); if (c) pass++; else fail++; }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : ': ' + JSON.stringify(a)));
 const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(30000);
+// Asking for the mouse stops this whole browser now and then when it runs without a window. The game goes on without it.
+await p.addInitScript(() => { Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no mouse here')); }; });
 p.on('pageerror', (e) => ok(false, 'page error: ' + e.message.slice(0, 300))); p.on('console', (m) => { if (/PropsPanel.*failed/.test(m.text())) ok(false, m.text()); });
 const shot = async (name) => { if (!shots) return; await p.evaluate(() => { const l = app._loop; l?.(performance.now()); }); await p.waitForTimeout(700); await p.screenshot({ path: path.join(shots, name + '.png') }); };
 try {

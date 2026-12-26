@@ -31,7 +31,7 @@ const part = (id, type, pos, props = {}, scale = [1, 1, 1]) => ({ id, type, pos,
 for (const type of only ? [] : ['land_tunnel', 'land_arch', 'land_half_pipe', 'land_loop', 'shape_loop', 'kt_bowl_turn', 'terrain_ribbon']) {
   if (!registry.getDef(type)) continue;
   const [W, H, D] = registry.getDef(type).size, m = Math.max(W, H, D) + 1;
-  const w = await makeWorld({ name: 't', version: 1, settings: { killY: -90 }, parts: [part('s', 'start', [W, 1, D]), part('g', 'terrain_block', [0, -1, 0], {}, [9, 2, 9]), part('k', 'kart_racer', [W, 1, D + 3]), part('x', type, [0, 1, 0]), part('f', 'gravity_shape', [0, 1 + (H - m) / 2, 0], { shape: 'ball' }, [m / 8, m / 8, m / 8])] }, { noBatch: true });
+  const w = await makeWorld({ name: 't', version: 1, settings: { killY: -90 }, parts: [part('s', 'start', [W, 1, D]), part('g', 'terrain_block', [0, -1, 0], {}, [9, 2, 9]), part('k', 'kart_racer', [W, 1, D + 3]), part('x', type, [0, 1, 0]), part('f', 'gravity_shape', [0, 1 + (H - m) / 2, 0], { shape: 'sphere' }, [m / 8, m / 8, m / 8])] }, { noBatch: true });
   const p = w.player, k = w.entities.find((e) => e.part?.id === 'k'), input = stubInput(); setInput(w, input); p.invincible = true; for (let i = 0; i < 5; i++) w.update(1 / 20); p.mount(k); input.move.z = 1;
   const drive = () => { let t = 0; for (const x of [W / 2 + 1, -W / 2 - 1]) { k.respawnAt(new V(x, 1.05, D / 2), Math.PI); for (let i = 0; i < 40; i++) { const t0 = performance.now(); w.update(1 / 20); t += performance.now() - t0; } } return t / 80; };
   const most = STILL_SLOW[type] || FRAME; let ms, r = Infinity; drive();

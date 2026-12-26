@@ -11,7 +11,7 @@
 //
 // Two effects of one kind never fight: amounts add up, percentages multiply, a limit is the lowest one, and a move that one source gives
 // is there even if another source takes it. An entry { tune: (t, player) => {} } is for a change that has no kind of its own.
-// EFFECT_KINDS is also what menus offer: label, unit and range; effectText(list) says a list in words.
+// EFFECT_KINDS is also what menus offer: label, unit, range and a note; effectText(list) says a list in words.
 import { JUMPS } from './player/moveset.js';
 
 const JUMP_SPEEDS = [...new Set(Object.values(JUMPS).map((j) => j.vy))];
@@ -24,6 +24,7 @@ export const EFFECT_KINDS = {
   swim: { label: 'Swimming speed', kind: 'percent', min: -50, max: 100, step: 5, d: 30, say: (v) => `swims ${Math.abs(v)}% ${v < 0 ? 'slower' : 'faster'}`, tune: (t, f) => scale(t, ['swimSpeed', 'swimAccel'], f) },
   safe: { label: 'Safe time after a hit', kind: 'percent', min: -50, max: 200, step: 10, d: 50, say: (v) => `safe ${Math.abs(v)}% ${v < 0 ? 'shorter' : 'longer'} after a hit`, tune: (t, f) => scale(t, ['iframes'], f) },
   glide: { label: 'Glide', kind: 'switch', say: () => 'can glide', tune: (t) => { t.glide = true; } },
+  rareDrops: { label: 'Rare drops', kind: 'percent', min: -50, max: 300, step: 10, d: 50, note: 'For loot tables. A drop is rare when its chance is 10% or less.', say: (v) => `finds rare drops ${Math.abs(v)}% ${v < 0 ? 'less' : 'more'} often` }, // read where a table is rolled: systems/inside.js, kits/rpg/engine.js
   heartLimit: { label: 'Most hearts he can have', kind: 'max', min: 1, max: 10, step: 1, d: 1, say: (v) => `never more than ${v} heart${v === 1 ? '' : 's'}` },
 };
 const kindOf = (id) => EFFECT_KINDS[id]?.kind || (id.startsWith('move:') || id.startsWith('ability:') ? 'switch' : 'amount');

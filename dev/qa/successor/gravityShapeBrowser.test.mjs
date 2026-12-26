@@ -26,7 +26,7 @@ try {
   });
   await test('several planets at once', async () => {
     await load([start, ['land_acorn', [0, 2, 0], { planet: true }, [2, 2, 2]], ['ground_slab', [30, 2, 0], { planet: true }, [1, 8, 1]], ['gravity_planet', [70, 2, 0]]], ['p1', 'p2', 'p3']); assert.ok(await button()); await sleep(400);
-    assert.deepEqual((await parts()).filter((p) => p.type === 'gravity_shape').map((p) => p.props.shape), ['acorn', 'block', 'ball']);
+    assert.deepEqual((await parts()).filter((p) => p.type === 'gravity_shape').map((p) => p.props.shape), ['acorn', 'block', 'sphere']);
   });
   await test('a click goes through a field to the piece in it, and takes the field where there is nothing else', async () => {
     await load([['start', [0, 0, 90]], ['land_acorn', [0, 0, 0]], ['gravity_shape', [0, 0, 0], { shape: 'ball', reach: 6 }]], []);

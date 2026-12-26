@@ -64,6 +64,21 @@ test('it is back on the beat within seconds of a slow spell', () => {
   listen(w, 12, 60); const d = E.mainDeck(), e = (w.ctx.beat.beats * d.bpm / w.ctx.beat.bpm - E.deckBeat(d, S.ctx.currentTime)) % 4, off = Math.min(Math.abs(e), 4 - Math.abs(e));
   assert.ok(off < 0.3, `off by ${off.toFixed(2)} beats`);
 });
+// the Zoom Boots: the world at 0.12, and back over 1.5 s. The level's clock slows with it; the tune plays at half its tempo and never skips
+test('a slowed world: half tempo at once, no skip, and back on the beat with no lurch', () => {
+  for (const [track, secs] of [['meadow', 13], ['meadow', 7.3], ['castle', 13.7], ['meadow', 1.1]]) {
+    E.setTrack(track, { now: true }); const v = world(); E.setTrack(track, { now: true }); const go = v.ctx; go.worldRef = { pace: 1 }; listen(v, 6, 60);
+    const steps = []; let prev = null, tf = now(), start = now();
+    const run = (len, pace) => { const t0 = now(), end = t0 + len; while (now() < end) { step(5); if (now() >= tf) { tf += 1 / 60; go.worldRef.pace = pace(now() - t0); const was = go.time; v.frame(); go.time = was + (go.time - was) * go.worldRef.pace; }
+      const d = E.mainDeck(); if (prev && prev.d === d && d.step !== prev.step) { assert.equal(d.step - prev.step > 0 && d.step - prev.step <= 3, true, `${track}: the tune jumps ${d.step - prev.step} notes`); steps.push([now() - start, (d.next - prev.next) / (d.step - prev.step) / (15 / d.bpm)]); } prev = { d, step: d.step, next: d.next }; } };
+    run(secs, () => 0.12); const half = steps.filter(([t]) => t > 0.5 && t < secs).map(([, x]) => x); assert.ok(half.length === 0 || (Math.min(...half) > 1.98 && Math.max(...half) < 2.02), `${track}: not at half tempo (${Math.min(...half).toFixed(2)} to ${Math.max(...half).toFixed(2)})`);
+    run(1.5, (t) => 0.12 + 0.88 * Math.min(1, t / 1.5)); const woke = now() - start; run(9, () => 1);
+    const back = steps.filter(([t]) => t > woke + 0.3).map(([, x]) => x); assert.ok(Math.min(...back) > 0.92 && Math.max(...back) < 1.09, `${track}: lurches after it (${Math.min(...back).toFixed(2)} to ${Math.max(...back).toFixed(2)})`);
+    const d = E.mainDeck(), k = Math.max(1, d.bpm / go.beat.bpm), off = ((go.beat.beats * d.bpm / go.beat.bpm - E.deckBeat(d, S.ctx.currentTime)) % k + k * 1.5) % k - k / 2; assert.ok(Math.abs(off) < 0.1, `${track}: ${off.toFixed(2)} beats off the beat`);
+    v.dispose();
+  }
+  w = world(); E.setTrack('meadow', { now: true }); settle(3);
+});
 test('an hour of play leaves nothing behind on the graph', () => {
   settle(30); const a = [live, inbound(), S.sfxBus.from.size]; const m0 = automations, n0 = S.ctx.notes.length;
   for (let k = 0; k < 60; k++) { for (let i = 0; i < 1200; i++) { step(50); if (i % 10 === 0) sfx.play('coin'); } if (S.ctx.notes.length > 5000) S.ctx.notes.length = 0; }

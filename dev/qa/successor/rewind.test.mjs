@@ -79,7 +79,7 @@ try { // (each block is one small level)
     const at = (x) => { w.player.teleport({ x, y: 0.05, z: 0 }); G.frames(15); };
     const pid = star().part.props.$pid; at(4); at(9); const got = save.isGot(id, pid); w.player.kill('test'); G.frames(100);
     ok(got && !save.isGot(id, pid) && star()?.collected === false, 'a one-time collectible is uncollected in the save as well', [got, save.isGot(id, pid)]);
-    ok(save.stars(id) === 0 && G.runner.run.freshStars === 0, 'and the star count of the file'); ok(G.runner.run.lives === 4, 'a try stays used', G.runner.run.lives); at(9); ok(save.isGot(id, pid), 'and can be collected again'); G.close();
+    ok(save.stars(id) === 0 && G.runner.run.freshStars === 0, 'and the star count of the file'); ok(G.world().ctx.lives.left === 4, 'a life stays used', G.world().ctx.lives.left); at(9); ok(save.isGot(id, pid), 'and can be collected again'); G.close();
   }
 } catch (e) { fails.push('crashed: ' + (e.stack || e)); }
 S.restore?.();

@@ -67,15 +67,17 @@ function openClose(X, e, open, i, a) {
 }
 // Items: special names map to the game state, the rest live in the rule inventory (collected parts count automatically).
 export function itemKey(s) { const k = low(s).replace(/\s+/g, ' '); return k; }
-const SPECIAL = { coin: 'coin', coins: 'coin', heart: 'heart', hearts: 'heart', key: 'key', keys: 'key', star: 'star', stars: 'star', spark: 'spark', sparks: 'spark' }; // sparks: money in levels from before coins were the only one. Paid in coins, which no goal or bonus counts
+const SPECIAL = { coin: 'coin', coins: 'coin', heart: 'heart', hearts: 'heart', key: 'key', keys: 'key', star: 'star', stars: 'star', spark: 'spark', sparks: 'spark', life: 'life', lives: 'life' }; // sparks: money in levels from before coins were the only one. Paid in coins, which no goal or bonus counts
+const special = (X, k) => (SPECIAL[k] === 'life' && !X.ctx.lives?.limited ? undefined : SPECIAL[k]); // where lives are unlimited, "life" is an item like any other
 export function haveItem(X, item) {
   const k = itemKey(item), g = X.ctx.game;
-  switch (SPECIAL[k]) {
+  switch (special(X, k)) {
     case 'coin': return g?.coins ?? 0;
     case 'heart': return g?.hearts ?? 0;
     case 'key': return g?.keys ?? 0;
     case 'star': return g?.stars ?? 0;
     case 'spark': return g?.coins ?? 0;
+    case 'life': return X.ctx.lives.left;
   }
   if (k.startsWith('power:')) return X.ctx.player?.hasPowerup?.(k.slice(6)) ? 1 : 0;
   let n = X.inv.get(k);
@@ -85,12 +87,13 @@ export function haveItem(X, item) {
 const safeWeapon = (id) => { try { return !!getWeapon(String(id).trim()); } catch (err) { return false; } };
 function give(X, item, n) {
   const k = itemKey(item), g = X.ctx.game, p = X.ctx.player;
-  switch (SPECIAL[k]) {
+  switch (special(X, k)) {
     case 'coin': g?.addCoins?.(n); return true;
     case 'heart': g?.heal?.(n); return true;
     case 'key': for (let i = 0; i < n; i++) g?.addKey?.(); return true;
     case 'star': for (let i = 0; i < n; i++) g?.addStar?.(); return true;
     case 'spark': g?.earnCoins?.(n, 'rule'); return true;
+    case 'life': return X.ctx.lives.gain(n);
   }
   const pid = k.startsWith('power:') ? String(item).trim().slice(6) : POWERUPS[String(item).trim()] ? String(item).trim() : null;
   if (pid && POWERUPS[pid]) { try { return p?.givePowerup?.(pid) !== false; } catch (err) { return false; } }
@@ -100,12 +103,13 @@ function give(X, item, n) {
 function take(X, item, n) {
   const k = itemKey(item), g = X.ctx.game;
   if (haveItem(X, item) < n) return false;
-  switch (SPECIAL[k]) {
+  switch (special(X, k)) {
     case 'coin': g?.addCoins?.(-n); return true;
     case 'heart': g?.damage?.(n); return true;
     case 'key': for (let i = 0; i < n; i++) g?.useKey?.(); return true;
     case 'star': if (g) g.stars = Math.max(0, g.stars - n); g?._emit?.('star', { stars: g.stars }); return true;
     case 'spark': return !!g?.spendCoins?.(n);
+    case 'life': return X.ctx.lives.lose(n);
   }
   if (k.startsWith('power:')) { X.ctx.player?.removePowerup?.(k.slice(6)); return true; }
   if (X.inv.get(k) >= n) { X.inv.add(k, -n); return true; }
@@ -393,6 +397,7 @@ export function registerAction(id, fn, ui = null) {
   return true;
 }
 // Systems & displays: a rule wins over the maker's list until 'back' or a restart
+registerAction('dying', (X, a) => { X.ctx.lives?.free(a.value !== 'back'); X.log(a.value === 'back' ? 'dying costs what the level says' : 'dying costs nothing'); });
 registerAction('display', (X, a) => {
   const on = a.value === 'back' ? null : a.value !== 'hide' && a.value !== false;
   if (!X.ctx.displays?.set?.(a.display, on)) X.log(`no display called "${a.display}"`, 'warn');

@@ -482,7 +482,14 @@ function killDeck(d, fade = 1.2) {
   d.stopAt = t + fade + 0.1;
 }
 function dropDeck(d) { d.alive = false; try { d.gain.disconnect(); for (const L of LAYERS) d.stems[L].disconnect(); d.buses?.release(); } catch (e) {} }
-const stepDur = (d) => 60 / (d.bpm * d.rate) / 4;
+const stepDur = (d) => 60 / (d.bpm * d.rate * drag) / 4;
+// While the world is slow (World.pace, the Zoom Boots) the tune plays at half its tempo and muffled. Half, not an eighth: it stays a tune,
+// and every echo still falls on the beat. It speeds up again with the world.
+let drag = 1;
+const HALF_AT = 0.15, MUFFLED = 2400; // the pace at which it has reached half tempo; how much of the treble is left there (Hz)
+export const setPace = (pace) => { drag = pace < 1 ? 0.5 + 0.5 * Math.max(0, (pace - HALF_AT) / (1 - HALF_AT)) : 1; };
+export const tempoShare = () => drag;
+const treble = () => Math.min(st.filter, 18000 * Math.pow(MUFFLED / 18000, (1 - drag) * 2));
 export function deckBeat(d, t) { return (d.step + (t - d.next) / stepDur(d)) / 4; }
 // the deck that defines "the beat" (newest live one)
 export function mainDeck() { for (let i = st.decks.length - 1; i >= 0; i--) if (st.decks[i].stopAt === Infinity) return st.decks[i]; return null; }
@@ -572,7 +579,7 @@ function tick() {
   pollDirector();
   const now = c.currentTime;
   // apply duck / filter
-  try { ease(S.musicDuck.gain, st.duck, now, 0.12); ease(S.musicFilter.frequency, st.filter, now, 0.15); } catch (e) {}
+  try { ease(S.musicDuck.gain, st.duck, now, 0.12); ease(S.musicFilter.frequency, treble(), now, 0.15); } catch (e) {}
   for (let i = st.decks.length - 1; i >= 0; i--) {
     const d = st.decks[i];
     if (now > d.stopAt) { dropDeck(d); st.decks.splice(i, 1); continue; }
@@ -665,6 +672,8 @@ const FOLLOW = [0.85, 1.1];
 export function lock() {
   const c = S.ctx; if (!c || !st.clock) return;
   const cb = st.clock.beatsAt(), now = c.currentTime, k = clockRun;
+  // A slowed world: the level's clock crawls, so there is no beat to follow. The tune keeps its steady half tempo and never skips.
+  if (drag < 1) { k.clock = null; for (const d of st.decks) { d.rate = 1; d.adrift = true; } return; }
   if (k.clock !== st.clock || k.c !== c || now - k.last > 0.5 || cb < k.beat) Object.assign(k, { clock: st.clock, c, from: now, beat0: cb, speed: 1, steady: 0, fresh: true });
   k.last = now; k.beat = cb;
   if (now - k.from >= 0.5) {
@@ -678,8 +687,11 @@ export function lock() {
     if (d.stopAt !== Infinity || d.next > now + 0.25) continue;
     if (!follow) { d.rate = 1; continue; }
     const ratio = deckClockRatio(d), bar = Math.max(1, (st.clock.sig || d.tr.sig) * ratio);
-    let err = cb * ratio - deckBeat(d, now);
+    let err = cb * ratio + (d.shift || 0) - deckBeat(d, now);
+    // Back from a slowed world it goes on from where it is in the tune: it takes the nearest beat for its own (shift) and leans onto it.
+    if (d.adrift) { const beat = Math.max(1, ratio); d.adrift = false; d.lean = true; d.shift = (d.shift || 0) - Math.round(err / beat) * beat; err -= Math.round(err / beat) * beat; }
     err = ((err % bar) + bar * 1.5) % bar - bar / 2;
+    if (d.lean) { if (Math.abs(err) > 0.05 && Math.abs(err) <= 1.01) { d.rate = 1 + Math.max(-0.08, Math.min(0.08, err * 0.5)); continue; } d.lean = false; }
     if (Math.abs(err) <= 0.6) { d.rate = k.speed * (1 + Math.max(-0.03, Math.min(0.03, err * 0.12))); continue; }
     d.rate = k.speed;
     if (k.steady < 3 || now - (d.realignT ?? -9) < 4) continue;

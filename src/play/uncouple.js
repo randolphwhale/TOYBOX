@@ -12,7 +12,7 @@ export const canUncouple=(part,def)=>!!part&&!uncoupled(part)&&(isPlanetoid(part
 // -> {piece: the planet's new props, field: the new part without an id}, or null when the piece is no planet of this kind
 export function uncouple(part,def){
  if(!canUncouple(part,def))return null;
- const p=part.props||{},ball=isPlanetoid(part.type),size=planetSize(def,part),props={shape:ball?'ball':def.planetKind};
+ const p=part.props||{},ball=isPlanetoid(part.type),size=planetSize(def,part),props={shape:ball?'sphere':def.planetKind};
  for(const k of kept){const v=p[k]??(ball?moon[k]:undefined);if(v!==undefined)props[k]=structuredClone(v)}
  if(props.shape==='block'&&+p.planetEdge)props.edge=+p.planetEdge;
  // A group that moves as one piece has one leader. The field joins the group, and is carried like its other members

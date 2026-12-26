@@ -153,8 +153,8 @@ const VIEWS = ['side', 'top', 'free','first'];
 const ZONE = [16, 10, 16], ROOM = [20, 8, 14];
 export const VIEW_DEFS = [
   VW({id:'vw_move_zone',category:'logic',label:'Move Zone',scaleMode:'xyz',size:ZONE,accepts:['appear','vanish','toggle'],
-    tags:['moves','zone','abilities','jump','restrict','field','movement'],
-    description:'Change Lad’s moves inside this volume without changing the camera. Open Local moves below. Higher priority wins for each move.',
+    tags:['moves','zone','abilities','jump','restrict','field','movement','lives','death','dying','penalty','free','exception','tower'],
+    description:'Other rules inside this volume: Lad’s moves, and what dying costs (a tower where nothing is lost, say). Set them below. The camera stays as it is. Higher priority wins for each rule.',
     props:{name:T('Name','','Optional label'),priority:N('Priority',1,0,9,1,'Smaller fields win ties')},
     buildMesh:(part,kit)=>volumeMesh(kit,...ZONE,0xb083ef,viewGlyph(kit,'side',0xb083ef)),colliders:()=>[]}),
   VW({ id: 'vw_view_zone', category: 'logic', label: 'View Zone', scaleMode: 'xyz', size: ZONE, accepts: ['appear', 'vanish', 'toggle'],

@@ -26,7 +26,7 @@ import { legacyHidden } from '../successor/curation.js';
 setLegacyFilter(legacyHidden);
 import { fmtM } from './placing.js';
 import { listSelectionActions, onSelectionActionsChange, registerTool, listTools, getTool, onToolsChange, registerCommand, listCommands, getCommand, onCommandsChange, runCommand, cmdEnabled, cmdChecked, matchScore, shortcutRows, keyConflicts } from './tools/registry.js';
-import { uncoupleSelection, canUncoupleSelection } from './uncoupleGravity.js';
+import { uncoupleSelection, canUncoupleSelection, fitSelection, canFitSelection } from './uncoupleGravity.js';
 import { registerPanel, listPanels, getPanel, onPanelsChange, panelVisible, panelBadge } from './panels/registry.js';
 import { partGroups } from '../core/LevelStore.js';
 import { hasFixedSizes } from '../parts/sizes.js';
@@ -907,6 +907,7 @@ const shellMethods = {
     // editor core (V2-01): groups, lock / hide / isolate, layers, mirror / grow, settings clipboard, the Preview clock, games
     C('edit.group', 'Edit', 'Group selection', 'group', () => ed.groupSelection(), { order: ord(), keys: 'Ctrl G', enabled: sel, keywords: 'name set bundle tag' });
     C('edit.ungroup', 'Edit', 'Ungroup', 'group', () => ed.ungroupSelection(), { order: ord(), keys: 'Ctrl Shift G', enabled: () => !!ed.selectionGroup?.(), keywords: 'split break' });
+    C('edit.fitfield', 'Edit', 'Fit Gravity Shape to what it surrounds', 'group', () => fitSelection(ed), { order: ord(), enabled: () => canFitSelection(ed), keywords: 'gravity field size pull resize' });
     C('edit.uncouple', 'Edit', 'Uncouple gravity fields', 'group', () => uncoupleSelection(ed), { order: ord(), enabled: () => canUncoupleSelection(ed), keywords: 'planet pull split separate gravity shape' });
     C('edit.lock', 'Edit', 'Lock selection', 'lock', () => ed.lockSelection(), { order: ord(), keys: 'Ctrl L', enabled: sel, keywords: 'freeze pin click through' });
     C('edit.unlockAll', 'Edit', 'Unlock all parts', 'unlock', () => ed.unlockAll(), { order: ord(), keys: 'Ctrl Shift L', keywords: 'unfreeze' });

@@ -83,6 +83,25 @@ rule('words', () => { // Invisible, Hidden and False each mean one thing, and ha
     if (/\bhid(e|den)\b/i.test(p.label || '') && /in play/i.test(p.label)) wrong('words', d.id + '.' + k, `"${p.label}": there but unseen is Invisible`);
   }
 });
+// w, of the Signpost: "it will not have legible text on it from now on; it will be more like just a squiggle and will have to be interacted with".
+// Every piece is built with odd words in its text settings, on a canvas that writes down what is written on it.
+rule('signs', () => {
+  const WORD = 'Zebra Quiz', real = globalThis.document; let said = [];
+  const paint = () => new Proxy({ font: '10px x', measureText: (t) => ({ width: String(t).length * 6 }), fillText: (t) => said.push(String(t)), strokeText: (t) => said.push(String(t)), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}),
+    getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  globalThis.document = { ...real, __qaStub: undefined, createElement: (t) => (t === 'canvas' ? { width: 1, height: 1, style: {}, getContext: paint, toDataURL: () => '' } : real.createElement(t)) };
+  const mute = silence(); let read = 0;
+  try {
+    for (const d of defs) {
+      const words = Object.entries(d.props || {}).filter(([, p]) => p?.type === 'text').map(([k]) => k); if (!words.length || !d.buildMesh) continue;
+      said = []; let g = null; try { g = d.buildMesh(part(d, Object.fromEntries(words.map((k) => [k, WORD]))), kit); } catch { continue; } // `works` tells of one that does not build
+      const info = g?.userData?.signRead; if (info) read++;
+      if (said.some((t) => /zebra|quiz/i.test(t))) wrong('signs', d.id, 'writes the maker\'s words on itself. Show a squiggle, and let Lad read it with the interact key');
+      else if (info && info.read !== 'always') wrong('signs', d.id, 'shows no words, so it must always be readable: read: \'always\' in readInfo()');
+    }
+  } finally { globalThis.document = real; mute.restore(); }
+  if (whole && !read) wrong('signs', 'wooden_signpost', 'no sign was found to check');
+});
 rule('choices', () => { // a drop-down list in the settings has a value and a name to read for every choice, and starts on one of them
   for (const d of defs) for (const [k, p] of Object.entries(d.props || {})) {
     if (p?.type !== 'select' || !Array.isArray(p.options)) continue;
@@ -139,7 +158,8 @@ rule('texture', () => { // the terrain block, and land shapes that wear its text
 // cost: a performance limit, not a style rule (w wants no piece plainer than its legacy version). Twice the guide in remodel/DETAIL.md, as remodel/CRAFT.md allows
 // pickups whose shape w approved as it is, in two draws each: the boot's thick bolts, and the cape's folded cloth with its lining (one cloth, worked out once for all of them)
 // Two of the black and white endings: two whole poles, and a cloth of checks cut finely enough to wave
-const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050, race_finish: 600, md_finish_zone: 700 };
+// The Updraft Fan: five twisted blades under a guard, and the strokes of air, which are longer the higher it blows
+const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050, race_finish: 600, md_finish_zone: 700, updraft_fan: 700 };
 const DRAWS = 12, LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : APPROVED[d.id] ? APPROVED[d.id] : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
   : ['items', 'powerups', 'spells'].includes(d.category) && !e?.colliders?.some((c) => c.solid) ? 250 : 500);
 const triangles = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) { const g = m.geometry; n += ((g.index || g.attributes.position).count / 3) * (m.isInstancedMesh ? m.count : 1); } }); return Math.round(n); };

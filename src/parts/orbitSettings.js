@@ -11,7 +11,7 @@ export const orbitSettings={
 export const moonSettings={
  radial:{type:'bool',label:'Planetary gravity',default:false,tip:'Walk around the moon. Switch off for the original behaviour.'},
  reach:number('Atmosphere (m)',8,1,100,.5),strength:number('Surface pull ×',1,.25,3,.05),
- enemies:{type:'bool',label:'Turn enemies too',default:false},
+ enemies:{type:'bool',label:'Turn enemies and villagers',default:false,tip:'Enemies, villagers and other characters stand on it as Lad does. In a level from the old game, its own planets still leave villagers alone.'},
  priority:number('Priority',0,-20,20,1),enable:{type:'channel',label:'Only active while ON',default:''},
  ...orbitSettings
 };

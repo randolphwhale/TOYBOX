@@ -892,6 +892,7 @@ export class PlayerModel {
     if (this.trail) this.trail.visible = false;
     if (this.swingTrail) this.swingTrail.visible = false;
     if (this._samples) this._samples.count = 0;
+    this.powerWear?.boots?.tail?.reset();
   }
   finishTrails(p, firstPerson = false) {
     const dt = this._trailDt;
@@ -908,6 +909,7 @@ export class PlayerModel {
     const prev = this._trailPrev ??= new THREE.Vector3();
     const limit = .85*(p.scale || 1) + dt*Math.max(25,(p.vel?.length?.() || 0)*1.6);
     if (this.trailInit && head.distanceToSquared(prev) > limit*limit) this._resetTrails();
+    const zoom = this.powerWear?.boots; if (zoom?.on) { if (p.mounted) zoom.tail?.reset(); else zoom.streak(dt, Math.hypot(this._trailSpeed, p.vel?.y || 0)); }
     this._trailStep(dt,p,this._trailSpeed,head);
     this._swingTrailStep(dt, p);
     this.trailInit = true;
@@ -916,8 +918,8 @@ export class PlayerModel {
   // Speed ribbon on long jumps, dives, cannon launches and fast flips.
   _trailStep(dt, p, sp, head) {
     const tr = this.trail; if (!tr) return;
-    const on = (TRAIL_STATES.has(p.state) && sp > 6) || (!p.grounded && sp > 13 && !p.mounted);
-    this.trailA += ((on ? 1 : 0) - this.trailA) * (1 - Math.exp(-dt / (on ? 0.05 : 0.18)));
+    const on = (TRAIL_STATES.has(p.state) && sp > 6) || (!p.grounded && sp > 13 && !p.mounted); const red = !!this.powerWear?.boots?.tail?.showing; // one tail is enough
+    this.trailA += ((on && !red ? 1 : 0) - this.trailA) * (1 - Math.exp(-dt / (on ? 0.05 : 0.18)));
     const n = TRAIL_N, hist = this.trailHist;
     if (this.trailA < 0.02) {
       tr.visible = false;

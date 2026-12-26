@@ -316,7 +316,7 @@ export function createRules(ctx) {
   function match(cr, p, trig) {
     const w = cr.r.when;
     switch (trig) {
-      case 'levelStart': case 'heroHurt': case 'heroDown': case 'timer': case 'every': return true;
+      case 'levelStart': case 'heroHurt': case 'heroDown': case 'gameOver': case 'timer': case 'every': return true;
       case 'collectedAny': return gm(w.group, p, cr);
       case 'collectedN': return gm(w.group, p, cr) && (!p._internal || !w.group || groups.got(w.group) === nOf(w));
       case 'collectedAll': return !!w.group && gm(w.group, p, cr) && (!p._internal || allGone(w.group, 'collected'));
@@ -384,7 +384,7 @@ export function createRules(ctx) {
     if (c.calendar != null) return matchesSchedule(c.calendar, C.clock, C.weather?.kind, C.save);
     if (c.time != null) { const k = C.clock; const t = lc(c.time); if (!k) return t === 'day'; if (t === 'night') return !!k.isNight; if (t === 'day') return !k.isNight; return lc(k.phase) === t; }
     if (c.chance != null) return rng() * 100 < num(c.chance, 50);
-    if (c.stat != null) { const g = C.game || {}; const s = /^sparks?$/.test(lc(c.stat)) ? 'coins' : lc(c.stat); const v = s === 'score' ? g.score?.get?.('player') ?? 0 : s === 'time' ? g.time ?? time : +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; return compare(v, opOf(c.op, '>='), num(c.value, 1)); }
+    if (c.stat != null) { const g = C.game || {}; const s = /^sparks?$/.test(lc(c.stat)) ? 'coins' : lc(c.stat); const v = s === 'score' ? g.score?.get?.('player') ?? 0 : s === 'time' ? g.time ?? time : s === 'lives' ? (C.lives?.limited ? C.lives.left : Infinity) : +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; return compare(v, opOf(c.op, '>='), num(c.value, 1)); }
     if (c.rule != null) { const cr = findRule(c.rule); return !!cr && (cr.fired > 0) === (c.fired !== false); }
     return true;
   }
@@ -501,6 +501,7 @@ export function createRules(ctx) {
   on('enemyDied', (d) => { if (d?.entity) groups.markDefeated(d.entity); });
   on('playerHurt', (d) => { if ((d?.amount ?? 1) > 0) fireRaw('heroHurt', { amount: d?.amount ?? 1, from: d?.from ?? null }); });
   on('playerDied', (d) => fireRaw('heroDown', { reason: d?.reason ?? null }));
+  on('gameOver', (d) => fireRaw('gameOver', { reason: d?.reason ?? null }));
   on('powerup', (d) => fireRaw('powerChanged', { id: d?.id, gained: d?.gained !== false }));
   on('clothes', (d) => { if (byTrig.get('clothes')?.length) fireRaw('clothes', { key: d?.key, how: d?.how }); });
   on('beat', (d) => { if (byTrig.get('onBeat')?.length) fireRaw('onBeat', { n: d?.n | 0, beat: d?.beat | 0, bar: d?.bar | 0 }); });

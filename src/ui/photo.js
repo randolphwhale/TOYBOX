@@ -217,7 +217,7 @@ export class PhotoMode {
     let url = '';
     try {
       this.cam.fov = this.fov; this.cam.updateProjectionMatrix();
-      app.renderer.render(app.scene, this.cam);
+      app.renderer.render(app.scene, this.cam); app._greyWorld?.();
       const W = src.width, H = src.height; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
       const f = PHOTO_FILTERS.find((x) => x.id === this.filter) || PHOTO_FILTERS[0];
       g.filter = f.css; g.drawImage(src, 0, 0); g.filter = 'none';

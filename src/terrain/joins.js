@@ -15,7 +15,8 @@ import { partGroups } from '../core/LevelStore.js';
 import { grassFacesOf } from '../gfx/terrainBlock.js';
 import { dress } from '../gfx/appearance.js';
 
-const TOUCH = 0.002, LOOK = ['sides', 'style', 'paletteWash', 'passage'];
+const TOUCH = 0.02, LEVEL = [0.2, 0.02, 0.2], // walls this close to level with each other are drawn level; heights stay true, because Lad stands on them
+  LOOK = ['sides', 'style', 'paletteWash', 'passage'];
 const TURN = { top: 'top', bottom: 'bottom', front: 'right', right: 'back', back: 'left', left: 'front' }; // a quarter turn left
 const obj = (v) => (v && typeof v === 'object' ? v : null);
 
@@ -28,6 +29,22 @@ function joinKey(p, def, rigid) {
   if (ride.length > 1 || (obj(pr.$motion) && !own)) return null;
   let hidden = ''; if (pr.$hidden) { hidden = partGroups(p)[0]; if (!hidden) return null; }
   return JSON.stringify([p.type, LOOK.map((k) => pr[k] ?? def.props?.[k]?.default ?? null), look, ride[0] || '', hidden]);
+}
+
+// Blocks placed or sized by hand end up a little out of line, and a wall that ought to be one face then showed each block's own rounded
+// edge as a seam. Edges that nearly meet are drawn at one place: the closest first, thin blocks less far than thick ones, and never both
+// sides of one block together. The place most blocks agree on wins, then the earliest block's, but no edge moves more than half of LEVEL.
+export function level(blocks) {
+  for (const a of [0, 1, 2]) {
+    const seen = new Map(); blocks.forEach((b, i) => { for (const side of ['lo', 'hi']) { const v = b[side][a], far = Math.min(LEVEL[a], (b.hi[a] - b.lo[a]) / 5); if (!seen.has(v)) seen.set(v, { v, n: 0, first: i, far, ids: new Set() }); const e = seen.get(v); e.n++; e.far = Math.min(e.far, far); e.ids.add(i); } });
+    const list = [...seen.values()].sort((x, y) => x.v - y.v).map((e) => ({ lo: e.v, hi: e.v, far: e.far, ids: e.ids, all: [e] }));
+    for (;;) { let at = -1, gap = Infinity;
+      for (let i = 0; i + 1 < list.length; i++) { const A = list[i], B = list[i + 1], g = B.lo - A.hi; if (g < gap && B.hi - A.lo <= Math.min(A.far, B.far) + 1e-6 && ![...A.ids].some((q) => B.ids.has(q))) { gap = g; at = i; } }
+      if (at < 0) break; const [B] = list.splice(at + 1, 1), A = list[at]; A.hi = B.hi; A.far = Math.min(A.far, B.far); A.all.push(...B.all); for (const q of B.ids) A.ids.add(q); }
+    const to = new Map(); for (const g of list) { if (g.all.length < 2) continue; const best = g.all.reduce((m, e) => (e.n > m.n || (e.n === m.n && e.first < m.first) ? e : m)), at = Math.min(g.lo + LEVEL[a] / 2, Math.max(g.hi - LEVEL[a] / 2, best.v)); for (const e of g.all) to.set(e.v, at); }
+    if (to.size) for (const b of blocks) for (const side of ['lo', 'hi']) b[side][a] = to.get(b[side][a]) ?? b[side][a];
+  }
+  return blocks;
 }
 
 export function joinClusters(parts, defOf, { skip } = {}) {
@@ -46,13 +63,13 @@ export function joinClusters(parts, defOf, { skip } = {}) {
       if (items.length < 2) continue;
       const order = items.map((_, i) => i).sort((a, b) => items[a].lo[0] - items[b].lo[0]), up = items.map((_, i) => i), root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
       for (let a = 0; a < order.length; a++) for (let b = a + 1; b < order.length; b++) { const A = items[order[a]], B = items[order[b]]; if (B.lo[0] > A.hi[0] + TOUCH) break;
-        let deep = 0, apart = false; for (let k = 0; k < 3; k++) { const o = Math.min(A.hi[k], B.hi[k]) - Math.max(A.lo[k], B.lo[k]); if (o < -TOUCH) apart = true; else if (o > TOUCH * 2) deep++; }
+        let deep = 0, apart = false; for (let k = 0; k < 3; k++) { const o = Math.min(A.hi[k], B.hi[k]) - Math.max(A.lo[k], B.lo[k]); if (o < -TOUCH) apart = true; else if (o > Math.min(TOUCH, (A.hi[k] - A.lo[k]) / 2, (B.hi[k] - B.lo[k]) / 2)) deep++; }
         if (!apart && deep >= 2) { const x = root(order[a]), y = root(order[b]); up[Math.max(x, y)] = Math.min(x, y); } } // a shared edge or corner is not touching
       const sets = new Map(); items.forEach((it, i) => { const r = root(i); if (!sets.has(r)) sets.set(r, []); sets.get(r).push(it); });
       for (const set of sets.values()) { if (set.length < 2) continue;
         const L = set[0], t = ((partYaw(L.p) - frames.find((f) => f.items === items).yaw) / (Math.PI / 2)), turns = ((-Math.round(t) % 4) + 4) % 4; // into the lead's own frame
         const r5 = (v) => Math.round(v * 1e4) / 1e4, blocks = set.map((it) => { let lo = it.lo.map((v, k) => v - L.at[k]), hi = it.hi.map((v, k) => v - L.at[k]), faces = it.faces;
-          for (let i = 0; i < turns; i++) { [lo, hi] = [[lo[2], lo[1], -hi[0]], [hi[2], hi[1], -lo[0]]]; faces = faces.map((n) => TURN[n]); } return { lo: lo.map(r5), hi: hi.map(r5), faces }; });
+          for (let i = 0; i < turns; i++) { [lo, hi] = [[lo[2], lo[1], -hi[0]], [hi[2], hi[1], -lo[0]]]; faces = faces.map((n) => TURN[n]); } return { lo: lo.map(r5), hi: hi.map(r5), faces }; }); level(blocks);
         out.push({ lead: L.p, members: set.map((it) => it.p), blocks, rigid: !!JSON.parse(key)[3], sig: JSON.stringify([L.p.id, L.p.scale, key, set.map((it) => it.p.id), blocks]) }); }
     }
   }

@@ -4,7 +4,7 @@
 //   A slot that is left out keeps what he always wears. His own clothes (OWN) are the ones built into the model, in any colour.
 // const undress = dressLad(pm, wear, skin)   PlayerModel._applyLook calls it; undress() takes everything off again.
 import * as THREE from 'three';
-import { lapCloth, figure, finer, hangs, slimLeg, LassCloth, HIS, SLIM, CUT } from './lass.js';
+import { figure, finer, hangs, slimLeg, LassCloth, HIS, SLIM, CUT } from './lass.js';
 import { WARDROBE, together, BASE, bareArms } from '../../successor/models/wardrobe/index.js';
 
 export const SLOTS = ['hat', 'face', 'neck', 'top', 'back', 'hands', 'bottom', 'legs', 'shoes'];
@@ -61,16 +61,12 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
     const cloth = pm.cloth || pm.hem;
     if (slot === 'bottom' && cloth.drapes.some((d) => objs.includes(d.mesh)) && cloth.under(mesh, y0)) { mesh.visible = false; return; }
     lets.push(cloth.hang(mesh, y0));
-    if (!cloth.lapMat) { let m = mat; if (m.vertexColors) { m = pm._mat(mat.color.getHex()); mats.set('lap', m); } cloth.lapMat = m; lets.push(() => { cloth.lapMat = null; }); if (!lass) lap(m); } // the outer one: a coat before the skirt under it
     if (slot === 'top' && pm.skirt?.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); }
   };
   const overBib = (mesh) => { // the button of her own sweater comes out over a bib, as it does on him
     const b = pm.badge, z = b.position.z, at = mesh.matrixWorld; let out = -1; mesh.updateMatrix(); mesh.matrixWorld = mesh.matrix; mesh.geometry.computeBoundingSphere();
     for (const y of [-0.04, 0, 0.04]) { _ray.set(_from.set(b.position.x, b.position.y + y, 1), _in); out = Math.max(out, _ray.intersectObject(mesh, false)[0]?.point.z ?? -1); }
     mesh.matrixWorld = at; if (out > z - 0.02) { b.position.z = out + 0.004; lets.push(() => { b.position.z = z; }); }
-  };
-  const lap = (mat) => { // his skirt over a folded leg, as hers is built in (ladkit.js)
-    const l = D.hip - D.ankle; pm.lap = pm.limbs.leg.map((L) => { const geo = lapCloth(l, 1.18, 0.09); geo.scale(S, S, S); const o = new THREE.Mesh(geo, mat); o.castShadow = true; o.visible = false; geos.push(geo); objs.push(o); L.mesh.parent.add(o); L.wear(o); extras.push([L, o]); return o; }); lets.push(() => { pm.lap = null; });
   };
   const P = {
     D, J: new Proxy(J, { get: (o, k) => (limb[k] ? k : o[k] ||= joint[k]?.() || k) }), // arms and legs by name: their shapes go to the soft limbs

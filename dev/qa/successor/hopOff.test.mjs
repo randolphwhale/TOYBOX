@@ -12,6 +12,7 @@ const MOTIONS = { still: null, line: { kind: 'line', pts: [[0, 0, 0], [-25.5, 0,
 const PLANETS = {
   block: ['terrain_block', [1.5, 12, 1.5]], acorn: ['land_acorn', [5, 5, 5]], donut: ['land_donut', [4, 4, 4]], cone: ['land_cone', [3, 3, 3]],
   log: ['land_log', [3, 3, 3]], moon: ['gravity_planetoid', [1, 1, 1]], 'flat cone': ['land_cone', [4, 1.6, 4]], 'long log': ['land_log', [2.4, 2.4, 6]],
+  arch: ['land_arch', [2, 2, 2]], tunnel: ['land_tunnel', [2, 2, 2]], 'half-pipe': ['land_half_pipe', [2, 2, 2]],
 };
 const RIDES = process.env.RIDES?.split(',') || ['kart', 'fern_raptor_mount', 'ride_ball'];
 const only = (process.argv[2] || '').split(',').filter(Boolean);
