@@ -4,7 +4,7 @@
 name: Gate
 on:
   push:
-    branches: ['gate/**', 'claude/project-thread-d56hcc']
+    branches: ['gate/**']
 permissions:
   contents: read
 concurrency:
