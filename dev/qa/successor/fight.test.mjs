@@ -256,6 +256,21 @@ const hard = (hp) => ({ hp });
   { const S = stage([], { floor: [400, 1, 400] }), kick = () => { S.key('KeyE'); S.mouse(A); S.run(2); S.key('KeyE', false); S.mouse(A, false); S.until(() => S.p.state !== 'flykick' && S.p.grounded, 60); }; S.key('KeyW'); S.key('KeyC'); S.run(60); S.key('KeyW', false); S.key('KeyC', false); S.run(3); kick(); ok(S.p.state === 'brake', 'without the stick he skids to a stop on his feet', S.p.state); kick(); ok(S.p.state === 'slide', 'and a kick out of that skid is an ordinary one', S.p.state); }
   const J = stage([], { floor: [200, 1, 200] }); J.key('KeyE'); J.click(A); J.key('KeyE', false); J.until(() => J.p.state === 'slide'); J.run(8); J.key('Space'); J.run(3); J.key('Space', false); ok(J.p.state === 'slide', 'no jump cuts the slide short', J.p.state); ok(J.until(() => /^jump/.test(J.p.state), 90) < 80, '... it comes as he gets up');
 }
+{ // what each attack does to a foe that lives through it, and to one pressed up against his back (w)
+  const C = 'ShiftLeft', hold = (S, b) => { for (const x of b) S.mouse(x); S.run(45); for (const x of b) S.mouse(x, false); }, tap = (S, ...b) => { for (const x of b) S.mouse(x); S.run(2); for (const x of b) S.mouse(x, false); };
+  // name, its brawl word, how, off its feet?, behind him?
+  const ALL = [['punch', 'punch', (S) => tap(S, A), 0, 0], ['big punch', 'smash', (S) => hold(S, [A]), 1, 0], ['sweep', 'sweep', (S) => { S.key(C); S.run(6); tap(S, A); }, 1, 1], ['spin punch', 'whirl', (S) => tap(S, A, Q), 1, 1], ['whirl', 'twister', (S) => hold(S, [A, Q]), 0, 1], ['sky kick', 'sky', (S) => { S.key(C); S.run(6); hold(S, [A]); }, 0, 0],
+    ['flying kick', 'fly', (S) => { S.key('KeyE'); tap(S, A); S.key('KeyE', false); }, 0, 0]];
+  const strike = (name, z) => { const S = stage([W(0, z, hard(60))]), f = S.foes[0]; f.update = () => {}; S.p.hurt = () => false; S.p._startStrike(name, S.p._t); const pin = () => { if (!f._hit) f.pos.set(S.p.pos.x + Math.sin(S.p.yaw) * z, S.p.pos.y, S.p.pos.z + Math.cos(S.p.yaw) * z); }; S.p.yaw = 0; S.run(40, pin); return S; };
+  const list = [];
+  for (const [name, word, how, off, back] of ALL) {
+    const S = stage([W(0, name === 'flying kick' ? 2.4 : 1.1, { hp: 60 })]), f = S.foes[0]; f.hp = 60; S.p.hurt = () => false; how(S); let down = false; S.run(100, () => { if (f._brawl?.mode === 'down' || f.carryable) down = true; }); ok(S.hits.some((h) => h[1] === word), name + ' lands', JSON.stringify(S.hits)); ok(down === !!off, `${name}: ${off ? 'lays it on its back, to be picked up' : 'leaves it on its feet'}`, down); if (down) list.push(name); clean(S, name);
+  }
+  for (const [name, back] of [['bigpunch', 0], ['runpunch', 0], ['slidekick', 0], ['standkick', 0], ['downpunch', 0], ['flykick', 0], ['skykick', 0], ['sweep', 1], ['whirl', 1], ['tornado', 1], ['burstkick', 1], ['flipkick', 1], ['backkick', 1], ['airwhirl', 1]]) { const S = strike(name, -0.84); ok(S.hits.length > 0 === !!back, `${name}: a foe at his back is ${back ? 'struck' : 'left alone'}`, JSON.stringify(S.hits)); ok(strike(name, 0.84).hits.length > 0, name + ': one in front of him is'); }
+  { const S = stage([W(0, -0.84, hard(60))]), f = S.foes[0]; f.update = () => {}; S.p.hurt = () => false; S.p._startStrike('flipkick', S.p._t); S.p.yaw = 0; let at = 9; S.run(40, () => { if (S.hits.length) at = Math.min(at, S.p.strike?.t ?? 9); else f.pos.set(S.p.pos.x, S.p.pos.y, S.p.pos.z - 0.84); }); ok(at < 0.12, 'the flip kick reaches behind him from its first moment', at); }
+  { const S = stage([W(0, -0.84, hard(9))]), f = S.foes[0]; f.update = () => {}; S.p.hurt = () => false; S.p._faceFoe = () => null; S.p._startPunch(S.p._t, false); S.run(20, () => f.pos.set(S.p.pos.x, S.p.pos.y, S.p.pos.z - 0.84)); ok(!S.hits.length, 'a punch leaves a foe at his back alone'); }
+  { const S = stage([W(0.84, 0, hard(9))]), f = S.foes[0]; f.update = () => {}; S.p.hurt = () => false; S.p._faceFoe = () => null; S.p._startPunch(S.p._t, false); S.run(20, () => f.pos.set(S.p.pos.x + 0.84, S.p.pos.y, S.p.pos.z)); ok(S.hits.length > 0, 'one right beside him is hit'); }
+}
 { // an attack begun in a crouch keeps him low from start to finish (w: a spiky ceiling must not reach him), and the hitbox view shows what is really tested
   const { hitview } = await import('../../../src/systems/hitview.js');
   const crouched = (roof, buttons, held, move) => {

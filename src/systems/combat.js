@@ -44,6 +44,7 @@ import { squadDirector } from './director.js';
 import { installAlarm } from './alarm.js';
 import { acquireFusion, releaseFusion } from './fusion.js';
 import { styleFromSettings, releaseStyle } from './style.js';
+const BESIDE = (100 * Math.PI) / 180; // how far round to his sides a foe touching him is struck
 
 const _f = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _o = new THREE.Vector3();
 
@@ -244,13 +245,16 @@ export function createCombat(ctx) {
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       const owner = o.owner ?? ctx.player;
       if (hitview.on) seeHit(owner, 'arc', { fan: Math.min(Math.PI, arc), x: origin.x, y: origin.y, z: origin.z, yaw, r: range, lo: -(o.below ?? 0.6), hi: hgt });
-      if (hitview.on && arc < Math.PI - 0.01) seeHit(owner, 'near', { fan: Math.PI, x: origin.x, y: origin.y, z: origin.z, yaw, r: 0.5, lo: -(o.below ?? 0.6), hi: hgt }); // a foe that reaches this close is struck on any side (inArc)
+      // A foe pressed right up against him cannot be missed in front or beside him. Behind his back only by the moves that go all the way round (o.round).
+      const near = o.round || !isPlayer(owner) ? Math.PI : BESIDE;
+      if (hitview.on && arc < near - 0.01) seeHit(owner, 'near', { fan: near, x: origin.x, y: origin.y, z: origin.z, yaw, r: 0.5, lo: -(o.below ?? 0.6), hi: hgt });
       const inArc = (e, extra = 0) => {
         const dx = e.pos.x - origin.x, dz = e.pos.z - origin.z, d = Math.hypot(dx, dz);
         const r = e.body?.radius ?? e.radius ?? 0.4;
         if (d - r * 0.7 > range + extra) return false;
         if (e.pos.y > origin.y + hgt || e.pos.y + (e.body?.height ?? 1) < origin.y - (o.below ?? 0.6)) return false;
-        if (d > 0.5 + r && Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))) > arc + Math.atan2(r, d)) return false;
+        const a = d > 0.2 ? Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))) : 0;
+        if (a > arc + Math.atan2(r, d) && (d > 0.5 + r || a > near)) return false;
         return true;
       };
       const list = ctx.world.entitiesInRadius(origin, range + 1.5, actorFilter(owner)) || [];

@@ -321,7 +321,7 @@ export const FightMixin = {
   _hitAt(P, t, yaw, dir = null) {
     const d = P.def, s = this.scale, before = P.hits.size;
     const move = d.brawl || (P.kick ? 'kick' : 'punch');
-    const list = this.ctx.combat?.meleeArc?.(this.pos, yaw, { range: d.range * s, arcDeg: d.arcDeg, height: (this._squat ? Math.min(1, d.height ?? 1.5) : d.height ?? 1.5) * s, below: (d.below ?? 0.6) * s, owner: this, exclude: P.hits, knock: 0, statics: true, staticKind: 'blunt', juice: false,
+    const list = this.ctx.combat?.meleeArc?.(this.pos, yaw, { range: d.range * s, arcDeg: d.arcDeg, height: (this._squat ? Math.min(1, d.height ?? 1.5) : d.height ?? 1.5) * s, below: (d.below ?? 0.6) * s, round: !!d.round, owner: this, exclude: P.hits, knock: 0, statics: true, staticKind: 'blunt', juice: false,
       hit: { ...(dir && { toward: dir }), kind: 'blunt', damage: d.damage, knock: d.knock * (P.power || 1), power: P.power || 1, launch: (d.launch || 0) * (P.power ? 0.4 + 0.6 * P.power : 1), stun: d.stun, trip: d.trip, quiet: !!d.quiet, brawl: move, last: P.kick && P.n === KICKS.length, punch: P.kick || P.name ? 0 : P.n, big: s > 1.2 } }) || [];
     if (P.hits.size === before || !list.length) return;
     const foe = list.find((e) => e.isActor && !e.isProp), hit = foe || list[0], first = !P.landed, heavy = !!d.heavy, end = foe && lastFoe(this.ctx, this, foe);
