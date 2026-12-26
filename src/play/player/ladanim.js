@@ -388,7 +388,7 @@ export class LadAnim {
     const blob = p.swimSub === 'blob', spd = blob ? p.vel.length() : sp, moving = spd > 1, deep = p.swimSub === 'under' || blob || (p.waterSurface != null && p.waterSurface - p.pos.y > 1.35 * (p.scale || 1));
     const L = m.held && m.weaponLive, fight = !blob && (m.swingA || m.aimOn || m.drawOn || m.recoilT > 0 || m.reloadT > 0 || (L && (L.shot < 0.6 || L.grapple))); // with a weapon he comes upright: lying flat, it would point at the bottom
     if ((moving || deep) && !fight) { // breaststroke: arms reach, sweep out and round, then the legs whip together
-      const mv = sat(spd / 3.5); this.swimP = (this.swimP || 0) + dt * (m.strokeT > 0 ? 9 : 2.2 + 1.1 * spd); const u = (this.swimP / TAU) % 1;
+      const mv = sat(spd / 3.5); this.swimP = (this.swimP || 0) + dt * (m.strokeT > 0 ? 9 : 2.2 + 1.1 * (deep ? Math.hypot(sp, p.vel.y) : spd)); const u = (this.swimP / TAU) % 1;
       const pull = bump(u / 0.55), rec = u > 0.55 ? smooth((u - 0.55) / 0.45) : 0, reachK = u < 0.55 ? 1 - smooth(u / 0.5) : rec;
       T.flipX = blob ? lerp(0.3, Math.PI / 2 - (p.swimPitch || 0), mv) : moving ? 1.15 + 0.1 * pull : 0.5 + clamp(-p.vel.y * 0.12, -0.3, 0.6); T.headX = -0.35 - 0.45 * mv; T.bodyY = moving && !blob ? -0.1 : 0;
       for (const j of [0, 1]) this.arm(j, lerp(-1.05, -2.6, reachK), lerp(0.55, 0.4, reachK) + 1.0 * pull, 0.15 + 0.9 * (1 - reachK) * (1 - pull), 0.4 * (1 - reachK));

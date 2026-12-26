@@ -1,7 +1,7 @@
 // V1-03 Feel stream owns. Swimming (feel.md section 7, PLAN3 3.4) against the Water stream's contract (CONTRACTS3 section 5).
 // Installed on PlayerController.prototype. State stays 'swim' for every water mode; player.swimSub tells which:
 //   'surface' : pool surface swim (bob, hop out with the ledge boost, crouch dives under, attack = surface spin)
-//   'under'   : pool underwater (jump tap = stroke, hold = rise, crouch = descend, neutral buoyancy after 42 f idle)
+//   'under'   : pool underwater (hold jump = rise, hold crouch = descend, the same speed and glide both ways; let go = bob in place)
 //   'blob'    : floating water body, free 3D (move keys follow the camera incl. pitch, jump up / crouch down, no gravity,
 //               carried by the body's velocity; leaving it outward faster than 3 m/s or jump within 1.2 m of the boundary =
 //               exit leap along the boundary normal at 16 m/s, 19 m/s from a dash)
@@ -15,6 +15,8 @@
 import * as THREE from 'three';
 import { clamp, approach, angleApproach } from '../../core/math.js';
 import { MASK } from '../../core/constants.js';
+
+const BOB_RATE = 3; // rad/s, at the surface and below it
 
 const _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = [0, 0], _l = [0, 0];
 
@@ -209,7 +211,8 @@ export const SwimMixin = {
     const W = this._wq, s = this.scale, surfY = W?.surfaceY ?? this.pos.y + 1;
     const depth = surfY - this.pos.y;
     this._strokeT -= dt; if (this._dashCd > 0) this._dashCd -= dt;
-    if (this.swimSub === 'under' && depth <= 1.15 * s && this.vel.y > -0.5 && !input.crouch?.held && !this._dash) this.swimSub = 'surface';
+    // His head is as good as out: he floats at the surface, and the next jump hops out.
+    if (this.swimSub === 'under' && depth <= 1.35 * s && this.vel.y > -0.5 && this.vel.y < t.breachSpeed && !input.crouch?.held && !this._dash) this.swimSub = 'surface';
     if (this.swimSub === 'surface' && (depth > 1.6 * s)) this.swimSub = 'under';
     const surface = this.swimSub === 'surface';
     if (this._dash) { this._dashStep(dt, input, w, t); this._current(W, dt); return; }
@@ -221,31 +224,41 @@ export const SwimMixin = {
       if (jp && this.moveEnabled('waterJump')) { this._hopOut(t, w, surfY); return; }
       if (input.crouch?.held) { this.swimSub = 'under'; this.vel.y = -t.swimDescend; this._audio('splash', { pitch: 1.4, volume: 0.3 }); this._burst('splash', _b.set(this.pos.x, surfY, this.pos.z), { count: 5, speed: 1.5 }); }
       else if (this.vel.y <= 1.5) {
-        const target = surfY - 1.05 * s + Math.sin(this.time * 3) * 0.06*s;
+        const target = surfY - 1.05 * s + Math.sin(this.time * BOB_RATE) * t.swimBob * s;
         this.vel.y = approach(this.vel.y, clamp((target - this.pos.y) * 6, -3, 3), 25 * dt);
       } else { this.vel.y -= t.swimGravity * dt; }
     } else {
       const idle = w.mag === 0 && !input.jump?.held && !input.crouch?.held;
-      this._swimIdleT = idle ? (this._swimIdleT || 0) + dt : 0;
-      if (jp && this._strokeT <= 0) {
-        this.bufferT = 0; this._strokeT = t.swimStrokeCd;
-        this.vel.y = Math.min(this.vel.y + t.swimStroke, t.swimStroke);
-        this.model?.stroke?.();
-        this._audio('splash', { pitch: 1.6, volume: 0.25 });
-        this._burst('bubble', _b.set(this.pos.x, this.pos.y + 0.8 * s, this.pos.z), { count: 4, speed: 1, size: 0.15 });
-      } else if (this._plunge && this.vel.y < -1) {
+      if (jp) {
+        this.bufferT = 0; // a press down here never turns into a hop once he surfaces
+        if (this._strokeT <= 0) { // the look and sound of a stroke; the lift comes from holding jump
+          this._strokeT = t.swimStrokeCd;
+          this.model?.stroke?.();
+          this._audio('splash', { pitch: 1.6, volume: 0.25 });
+          this._burst('bubble', _b.set(this.pos.x, this.pos.y + 0.8 * s, this.pos.z), { count: 4, speed: 1, size: 0.15 });
+        }
+      }
+      if (this._plunge && this.vel.y < -1) {
         this.vel.y = approach(this.vel.y, 0, 24 * dt); // deep plunge: 12 m/s, decays over ~3 m
       } else if (input.crouch?.held) this.vel.y = approach(this.vel.y, -t.swimDescend, 20 * dt);
-      else if (input.jump?.held && this._strokeT < t.swimStrokeCd * 0.5) this.vel.y = approach(this.vel.y, t.swimRise, 14 * dt);
-      else if (this._swimIdleT > t.swimIdleRise) this.vel.y = approach(this.vel.y, t.swimBuoyancy, 6 * dt);
-      else { this.vel.y = approach(this.vel.y, 0, 5 * dt); if (this.vel.y > t.swimStroke) this.vel.y = t.swimStroke; }
+      else if (input.jump?.held) this.vel.y = approach(this.vel.y, t.swimRise, 20 * dt);
+      else this.vel.y = approach(this.vel.y, this._bobVel(dt, idle, this.vel.y, t), 5 * dt);
       if (this.vel.y >= -1) this._plunge = false;
       if (this.vel.y < -t.swimSink && !this._plunge && !input.crouch?.held) this.vel.y = approach(this.vel.y, -t.swimSink, 20 * dt);
+      if (this.vel.y > t.swimSink && !input.jump?.held) this.vel.y = approach(this.vel.y, t.swimSink, 20 * dt);
+      if (this.vel.y > 0 && this.vel.y < t.breachSpeed) this.vel.y = Math.min(this.vel.y, Math.max(1.5, (depth - 1.15 * s) * 6)); // ease up to the surface, don't pop out
       this._bubbleT -= dt;
       if (this._bubbleT <= 0) { this._bubbleT = 0.5; this._burst('bubble', _b.set(this.pos.x, this.pos.y + 1.4 * s, this.pos.z), { count: 1, speed: 0.6, size: 0.1 }); }
     }
     this._current(W, dt);
     this._airMeter(dt, !surface, t);
+  },
+  // Vertical speed of a swimmer who is keeping still: a slow bob around the depth where he came to rest. `vy` is his speed in the water.
+  _bobVel(dt, idle, vy, t) {
+    if (!idle) { this._swimIdleT = 0; return 0; }
+    if (!this._swimIdleT && Math.abs(vy) > 0.05) return 0; // still gliding to a stop
+    this._swimIdleT = (this._swimIdleT || 0) + dt;
+    return Math.sin(this._swimIdleT * BOB_RATE) * t.swimBob * BOB_RATE * this.scale * (Math.floor(this._swimIdleT * BOB_RATE / Math.PI) ? 1 : 0.5); // the first half swing is half as big, so the bob is centred on that depth
   },
   // currents (and a moving pool's own velocity) push the swimmer; the Water stream leaves this to us (handlesWaterFlow)
   _current(W, dt) {
@@ -347,12 +360,12 @@ export const SwimMixin = {
     if (input.jump?.pressed && this.moveEnabled('waterJump') && W.dist < t.blobExitReach * this.scale) { this.bufferT = 0; this._exitBlob(W, t, true); return; }
     if (this._dash) { this._dashStep(dt, input, w, t); this._current(W, dt); return; }
     const d = this._blobDir(input, w), bv = W.vel;
-    const tx = bv.x + d.x * t.blobSpeed * d.mag, ty = bv.y + d.y * t.blobSpeed * d.mag, tz = bv.z + d.z * t.blobSpeed * d.mag;
+    const tx = bv.x + d.x * t.blobSpeed * d.mag, bob = this._bobVel(dt, d.mag === 0, this.vel.y - bv.y, t), ty = bv.y + d.y * t.blobSpeed * d.mag + bob, tz = bv.z + d.z * t.blobSpeed * d.mag;
     const ex = tx - this.vel.x, ey = ty - this.vel.y, ez = tz - this.vel.z, el = Math.hypot(ex, ey, ez), step = t.blobAccel * dt;
     if (el <= step) this.vel.set(tx, ty, tz); else { this.vel.x += (ex / el) * step; this.vel.y += (ey / el) * step; this.vel.z += (ez / el) * step; }
     const hx = this.vel.x - bv.x, hz = this.vel.z - bv.z;
     if (Math.hypot(hx, hz) > 0.5) this._faceToward(hx, hz, t.swimTurn * dt);
-    this.swimPitch = Math.atan2(this.vel.y - bv.y, Math.hypot(hx, hz) || 1e-3);
+    this.swimPitch = Math.atan2(this.vel.y - bv.y - bob, Math.hypot(hx, hz) || 1e-3);
     this._bubbleT -= dt;
     if (this._bubbleT <= 0) { this._bubbleT = 0.45; this._burst('bubble', _b.set(this.pos.x, this.pos.y + 1.2 * this.scale, this.pos.z), { count: 1, speed: 0.6, size: 0.1 }); }
     this._current(W, dt);

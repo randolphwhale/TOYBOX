@@ -90,9 +90,9 @@ function mover(step, kind) {
     } else if (!g) {
       if (kind === 'wallKickTo' && (hero.state === 'wallslide' || hero.wallNormal)) { held |= BIT.jump; hold = 10; const n = hero.wallNormal; if (n) [mx, mz] = steerRow(w, hero, hero.pos.x + n.x * 3, hero.pos.z + n.z * 3, 1); }
       if (kind === 'poundAt' && phase === 1 && d < 0.6 && (hero.vel?.y ?? 0) < 1) { held |= BIT.crouch; phase = 2; }
-      if (kind === 'swimTo' && hero.isSwimming && dy > 0.3 && f % 20 === 0) held |= BIT.jump;
+      if (kind === 'swimTo' && hero.isSwimming && dy > 0.3 && (hero.swimSub !== 'surface' || f % 20 === 0)) held |= BIT.jump; // hold to rise, press to hop out
     }
-    if (kind === 'swimTo' && hero.isSwimming && dy > 0.3 && f % 20 === 0) held |= BIT.jump;
+    if (kind === 'swimTo' && hero.isSwimming && dy > 0.3 && (hero.swimSub !== 'surface' || f % 20 === 0)) held |= BIT.jump; // hold to rise, press to hop out
     if(step.holdAction)held|=BIT[step.holdAction]||0;
     if(step.dive&&d<step.dive&&hero.pos.y>t[1])held=(held&~BIT.jump)|BIT.crouch;
     wasGround = g;

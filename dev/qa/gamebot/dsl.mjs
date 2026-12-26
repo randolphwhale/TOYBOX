@@ -11,7 +11,7 @@ export const longJumpTo = (to, o = {}) => ({ v: 'longJumpTo', to, ...o });      
 export const tripleTo = (to, o = {}) => ({ v: 'tripleTo', to, ...o });          // jump chain: jump, jump2, jump3 on each landing
 export const wallKickTo = (to, o = {}) => ({ v: 'wallKickTo', to, ...o });      // jump at the wall, kick off on contact, repeat (shaft)
 export const climbTo = (to, o = {}) => ({ v: 'climbTo', to, ...o });            // walk into a climbable surface and hold up until `to`
-export const swimTo = (to, o = {}) => ({ v: 'swimTo', to, ...o });              // swim (jump strokes when below `to`)
+export const swimTo = (to, o = {}) => ({ v: 'swimTo', to, ...o });              // swim (holds jump when below `to`)
 export const poundAt = (to, o = {}) => ({ v: 'poundAt', to, ...o });            // jump above `to`, crouch in the air: ground pound
 export const spin = (o = {}) => ({ v: 'spin', ...o });                          // attack button (unarmed: spin)
 export const wait = (s) => (typeof s === 'function' ? { v: 'wait', until: s } : { v: 'wait', s: +s || 0 });   // seconds or (G) => bool
