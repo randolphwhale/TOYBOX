@@ -1,17 +1,17 @@
-// node dev/lad/skirt.mjs [filter ...]   where a boot or a leg shows through Lass's skirt, in every scene: from 0.15 outside each part of the
+// node dev/lad/skirt.mjs [filter ...]   where a boot or a leg shows through Lass's skirt, in every scene: from 0.08 outside each part of the
 // cloth, looking in, a leg must not come before the cloth. Prints the scenes and states where one does. "$" after a name: only that scene.
 import * as THREE from 'three';
 import { SCENES } from './scenes.mjs';
 import { play } from './headless.mjs';
-const ray = new THREE.Raycaster(), [v, n, o, q] = [0, 1, 2, 3].map(() => new THREE.Vector3()), ROWS = 9; ray.far = 0.142;
+const ray = new THREE.Raycaster(), [v, n, o, q] = [0, 1, 2, 3].map(() => new THREE.Vector3()), ROWS = 9, OUT = 0.08; ray.far = OUT - 0.008; // close to the cloth only: a leg further out along a flared skirt's normal is the leg below the hem, not one through the cloth
 const at = (A, c, r, u, w, to) => { to.set(0, 0, 0); for (const [dc, dr, k] of [[0, 0, (1 - u) * (1 - w)], [1, 0, u * (1 - w)], [0, 1, (1 - u) * w], [1, 1, u * w]]) to.addScaledVector(q.fromBufferAttribute(A, (c + dc) * ROWS + r + dr), k); return to; };
-export function through(m) { // how many of the points looked at have a leg in front of them; a leg under its own cloth (lap) is covered
-  m.root.updateMatrixWorld(true); const legs = [], laps = (m.lap || []).filter((x) => x.visible); let hit = 0;
+export function through(m) { // how many of the points looked at have a leg just outside them (below the waistband: the top row is part of the body, under her top)
+  m.root.updateMatrixWorld(true); const legs = []; let hit = 0;
   m.legs.forEach((g) => g.traverseVisible((x) => { if (x.isMesh) legs.push(x); })); const { position: P, normal: N } = m.skirt.geometry.attributes;
   for (const x of legs) { x.geometry.computeBoundingSphere(); x.geometry.computeBoundingBox(); }
-  for (let c = 0; c < P.count / ROWS - 1; c++) for (let r = 0; r < 4; r++) for (const u of [0.2, 0.7]) for (const w of [0.2, 0.7]) {
-    m.skirt.localToWorld(at(P, c, r, u, w, v)); at(N, c, r, u, w, n).normalize().transformDirection(m.skirt.matrixWorld); ray.set(o.copy(v).addScaledVector(n, 0.15), n.negate());
-    const h = ray.intersectObjects(legs, false)[0]; if (h && !laps.includes(h.object)) hit++;
+  for (let c = 0; c < P.count / ROWS - 1; c++) for (let r = 1; r < 4; r++) for (const u of [0.2, 0.7]) for (const w of [0.2, 0.7]) {
+    m.skirt.localToWorld(at(P, c, r, u, w, v)); at(N, c, r, u, w, n).normalize().transformDirection(m.skirt.matrixWorld); ray.set(o.copy(v).addScaledVector(n, OUT), n.negate());
+    const h = ray.intersectObjects(legs, false)[0]; if (h) hit++;
   }
   return hit;
 }
