@@ -18,17 +18,15 @@ export const TONE = {
   grove: { ink: '#3c861c', light: '#8fe032' }, dawn: { ink: '#cc3563', light: '#ff7294' }, dusk: { ink: '#7330b4', light: '#a658ff' }, clockwork: { ink: '#b35514', light: '#ff9a30' }, mystery: { ink: '#45329e', light: '#7a5cff' },
 };
 
-// ---------- the sheet: one closed solid. The middle is nearly flat, each end winds inward and stops, so you can look through the loop
-const W = 0.32, H = 0.42, R = 0.145, TH = 0.036, TURN = 1.06 * TAU, FLAT = 5, CURL = 11, N = 2 * (FLAT + CURL) + 1; // half width, half the flat length, loop radius, thickness, how far it winds; steps
+// ---------- the sheet: paper, so it has no thickness at all: one surface, seen from both sides. The middle is nearly flat, each end winds inward and stops, so you can look through the loop
+const W = 0.32, H = 0.42, R = 0.145, TURN = 1.06 * TAU, FLAT = 5, CURL = 16, N = 2 * (FLAT + CURL) + 1; // half width, half the flat length, loop radius, how far it winds; steps
 const TAIL = R * TURN * 0.82, FLARE = 0.12, BIG = 1.08; // paper in one loop, about; how much wider the loops are than the middle
 export function sheetGeo() {
-  const g = new THREE.BufferGeometry(), I = [], n = N * 8; // each step has a front pair, a back pair and two edge pairs, so every edge is crisp
-  for (let i = 0; i < N - 1; i++) for (let k = 0; k < 4; k++) { const a = i * 8 + k * 2, b = a + 8; I.push(a, a + 1, b + 1, a, b + 1, b); }
-  for (const [e, f] of [[0, 1], [N - 1, -1]]) { const a = e * 8, q = [a, a + 3, a + 2, a + 1]; if (f < 0) q.reverse(); I.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
+  const g = new THREE.BufferGeometry(), I = [], n = N * 2; for (let i = 0; i < N - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 3, a, a + 3, a + 2); }
   for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s)); g.setIndex(I); return g;
 }
 // open 1 = open. Below that the flat part winds up into the loops. bow: how far the middle swells forward and back again, a lazy S
-const RAG = (() => { const f = (i, k) => 0.5 * Math.sin(i * 2.3 + k * 4.1) + 0.5 * Math.sin(i * 1.13 + k * 1.7), nick = { 1: { 10: 1.5, 22: 1.8 }, '-1': { 14: 1.9, 19: 1.2, 8: 1.1 } }; return (i, side) => -0.0075 * (1 + f(i, side)) - 0.011 * (nick[side][i] || 0); })(); // how much of each edge has worn away
+const RAG = (() => { const f = (i, k) => 0.5 * Math.sin(i * 2.3 + k * 4.1) + 0.5 * Math.sin(i * 1.13 + k * 1.7), nick = { 1: { 10: 1.5, 22: 1.8 }, '-1': { 14: 1.9, 19: 1.2, 8: 1.1 } }; return (step, side) => { const i = step + 16; return -0.0075 * (1 + f(i, side)) - 0.011 * (nick[side][i] || 0); }; })(); // how much of each edge has worn away
 export function lay(g, open, bow = 0.025) {
   const p = g.attributes.position.array, n = g.attributes.normal.array, t = g.attributes.uv.array, h = Math.max(0.02, H * open), wound = TAIL + H - h, turn = TURN * mix(1.7, 1, open), r0 = mix(R * 0.95, R, open), r1 = clamp(2 * wound / turn - r0, r0 * 0.3, r0 * 0.68);
   const at = (i) => { // y, z, tangent, how far along the paper (0..1 over the flat part, more in the loops), half width
@@ -37,10 +35,10 @@ export function lay(g, open, bow = 0.025) {
   };
   for (let i = 0; i < N; i++) {
     const [y, z, ty, tz, s, half] = at(i), l = Math.hypot(ty, tz), ny = -tz / l, nz = ty / l;
-    for (let k = 0; k < 8; k++) {
-      const front = k < 2 || k === 4 || k === 7, edge = k > 3, side = [0, 1, 1, 0, 1, 1, 0, 0][k] ? 1 : -1, c = front ? 1 : -1, j = (i * 8 + k) * 3, o = (i * 8 + k) * 2;
-      p[j] = side * (half + RAGGED * RAG(i, side)); p[j + 1] = y + c * ny * TH / 2; p[j + 2] = z + c * nz * TH / 2; n[j] = edge ? side : 0; n[j + 1] = edge ? 0 : c * ny; n[j + 2] = edge ? 0 : c * nz;
-      t[o] = edge ? 0.006 : (side * c * 0.98 + 1) / 2; t[o + 1] = clamp(0.5 + Math.sign(s) * (Math.min(1, Math.abs(s)) * FLATV + Math.max(0, Math.abs(s) - 1) * (1 - FLATV)) / 2, 0.006, 0.994); // the rune is written on both sides, the right way round on each
+    for (let k = 0; k < 2; k++) {
+      const side = k ? 1 : -1, j = (i * 2 + k) * 3, o = (i * 2 + k) * 2;
+      p[j] = side * (half + RAGGED * RAG(i - FLAT - CURL, side)); p[j + 1] = y; p[j + 2] = z; n[j] = 0; n[j + 1] = ny; n[j + 2] = nz;
+      t[o] = (side * 0.98 + 1) / 2; t[o + 1] = clamp(0.5 + Math.sign(s) * (Math.min(1, Math.abs(s)) * FLATV + Math.max(0, Math.abs(s) - 1) * (1 - FLATV)) / 2, 0.006, 0.994);
     }
   }
   for (const k of ['position', 'normal', 'uv']) g.attributes[k].needsUpdate = true; g.computeBoundingSphere(); g.boundingBox = null;
@@ -48,7 +46,7 @@ export function lay(g, open, bow = 0.025) {
 
 // ---------- the rune: shapes that lie on the flat part of the sheet, and wind up with it. There is one set, for the side you read it from:
 // turnToReader moves it to the other side of the paper, the right way round, when that is the side you see
-const WIDE = 0.284, HIGH = 0.262, OVER = 0.008, UP = TH / 2 + OVER; // half its width and height; how far it lies above the paper
+const WIDE = 0.284, HIGH = 0.262, UP = 0.008; // half its width and height; how far it lies above the paper
 export function runeGeo(key) {
   const { P, I } = runeShape(key), n = P.length / 2, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(I);
   g.userData.flat = Float32Array.from(P, (v, i) => (i % 2 ? (50 - v) / 50 * HIGH / H : (v - 50) / 50 * WIDE)); layRune(g, 1); return g;
@@ -69,7 +67,13 @@ export const setCurl = (root, k) => { const P = root.userData.paper; lay(P.sheet
 // What a scroll shows: the rune, its ink and its light. The colours may be a maker's own
 export const shown = (id, school, face) => { if (face === 'mystery') return { rune: 'mystery', ...TONE.mystery }; const sch = TONE[school] ? school : 'clockwork'; return { rune: hasRune(id) && face !== 'school' ? id : sch, ...TONE[sch] }; };
 const LIT = { finish: 'matte', rim: 0, spec: 0, env: 0 };
-export const sheetLook = (paper, unique = false) => K.mat('#ffffff', { ...LIT, map: parchment(paper), emissive: '#ffb27a', glow: 0.16, unique });
+// The inside of each loop is in its own shade, which shows the roll for what it is now that the paper has no edge to see. The top loop has the front of the sheet inside, the bottom one the back
+export const inside = (m) => {
+  const first = m.onBeforeCompile, key = m.customProgramCacheKey?.() || ''; m.onBeforeCompile = (sh, r) => { first?.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  { float far = (abs(vMapUv.y - 0.5) - ${(FLATV / 2).toFixed(3)}) / ${((1 - FLATV) / 2).toFixed(3)}; if (gl_FrontFacing == (vMapUv.y > 0.5)) diffuseColor.rgb *= mix(vec3(1.0), vec3(0.6, 0.47, 0.38), smoothstep(0.05, 0.4, far)); }`); };
+  m.customProgramCacheKey = () => key + 'inside'; return m;
+};
+export const sheetLook = (paper, unique = false) => inside(K.mat('#ffffff', { ...LIT, map: parchment(paper), emissive: '#ffb27a', glow: 0.16, side: THREE.DoubleSide, unique: true }));
 export const inkLook = (ink) => turnToReader(K.mat(ink, { ...LIT, emissive: ink, glow: 0.12, unique: true }));
 const inks = new Map(), inkOf = (c) => { if (!inks.has(c)) inks.set(c, inkLook(c)); return inks.get(c); };
 
