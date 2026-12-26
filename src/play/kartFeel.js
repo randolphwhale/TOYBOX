@@ -17,10 +17,12 @@ export const USUAL = {
   railSpeed: 1.08,   // of top speed, along a rail
   railLeap: 7.5, railJump: 9.5, // jumping off to a side: how fast to the side, and up
   grind1: 0.45, grind2: 1.1, grind3: 2, // seconds on a rail to red, blue and violet
+  wallDraw: 5,       // steering towards a wall this near in the air carries him over to it
+  wallPull: 8,       // how fast (m/s)
   wallReach: 1.5,    // how near a wall must be to take him
   wallTime: 1.15,    // the longest he can stay on one
   wallFall: 10,      // how strongly he is pulled down on it
-  wallLeap: 9, wallJump: 10, // leaping off: away from it, and up
+  wallLeap: 10, wallJump: 10, // leaping off: away from it, and up
   wall1: 0.3, wall2: 0.7, // seconds on a wall to red and blue
   glideTurn: 1.05,   // how fast the wings turn
   glideSink: 2.6,    // how fast they come down, nose level

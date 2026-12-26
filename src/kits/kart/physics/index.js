@@ -418,7 +418,7 @@ export class KartBody {
   _obstacles() {
     const w = this.ctx.world; if (!w?.overlapSphere) return;
     const c = _c.copy(this.pos).addScaledVector(this.up, 0.7); const R = 0.8;
-    let list; try { list = w.overlapSphere(c, R, MASK.SOLID, { filter: (col) => col.solid !== false && !col.flags?.water && col.owner !== this.owner && !col.flags?.kartBoard && !col.owner?.isKartTrackPiece && !(col.owner?.kartPiece && col.owner?.def?.kartTrack) }); } catch (e) { return; }
+    let list; try { list = w.overlapSphere(c, R, MASK.SOLID, { filter: (col) => col.solid !== false && !col.flags?.water && col.owner !== this.owner && !col.flags?.kartBoard && !(this.ai && col.owner?.def?.kartRail) && !col.owner?.isKartTrackPiece && !(col.owner?.kartPiece && col.owner?.def?.kartTrack) }); } catch (e) { return; }
     for (const col of list || []) {
       if (typeof col.sdf !== 'function') continue; const o = col.owner;
       if (o?.def?.id === 'kt_breakable_wall' && (this.boostT > 0 || this.traits.crush)) { try { o.setBroken(true); } catch (e) { /* */ } continue; }
@@ -867,7 +867,7 @@ export class KartEntity extends Entity {
     if (r.key) r.key.rotation.z += dt * (2 + Math.abs(sp) * 0.3);
     if (r.pads) r.pads.visible = k.onMag;
     if (r.prop) { r.prop.visible = k.underwater; if (k.underwater) r.prop.rotation.z += dt * (6 + Math.abs(sp)); }
-    if (r.kite) { const want = k.gliding ? 1 : 0; const cur = r.kite.scale.x; const nx = damp(cur, Math.max(0.01, want), 0.08, dt); r.kite.scale.setScalar(nx); r.kite.visible = nx > 0.05; }
+    if (r.kite && !k.drive) { const want = k.gliding ? 1 : 0; const cur = r.kite.scale.x; const nx = damp(cur, Math.max(0.01, want), 0.08, dt); r.kite.scale.setScalar(nx); r.kite.visible = nx > 0.05; }
     const vis = this.vis;
     if (vis) {
       // full orientation relative to the yaw the World applies, then slip, hop, tricks, hits and bike lean on top

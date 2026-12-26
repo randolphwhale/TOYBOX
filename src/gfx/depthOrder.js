@@ -25,10 +25,10 @@
 //   orderWorldDepth(world)               play mode: every level part entity of a World (idempotent; staticBatch calls it before
 //                                         merging so merged batches carry their parts' sinks)
 //   sinkOf(object)                       effective sink of any object (own userData.tbSink or the nearest ancestor's)
-//   SINK = { factor, units, max }        the slot size and the cap
+//   SINK = { factor, units, max, cap }   the slot size, the most slots, and the farthest an offset may reach in depth
 import * as THREE from 'three';
 
-export const SINK = { factor: 1, units: 4, max: 12 };
+export const SINK = { factor: 1, units: 4, max: 12, cap: 4e-5 };
 let GEN = 1;
 
 // ------------------------------------------------------------------ per-draw offset
@@ -36,6 +36,10 @@ let cur = null;
 export function installDepthOrder(renderer) {
   if (!renderer || renderer.__tbDepthOrder) return;
   renderer.__tbDepthOrder = true;
+  // Seen almost edge-on, a face has an endless slope, so factor x slope sent single pixels of a far road through a near wall, and
+  // left holes in the ground with the sky behind. The offset only has to split faces that lie in one plane: cap it (about 2 cm at 7 m).
+  const gl = renderer.getContext?.(), cap = gl?.getExtension?.('EXT_polygon_offset_clamp');
+  if (cap) gl.polygonOffset = (factor, units) => cap.polygonOffsetClampEXT(factor, units, factor < 0 || units < 0 ? -SINK.cap : SINK.cap);
   const st = renderer.state, setMat = st.setMaterial, rbd = renderer.renderBufferDirect;
   // the drawn object is only known inside renderBufferDirect (main pass and shadow pass both go through it)
   renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {

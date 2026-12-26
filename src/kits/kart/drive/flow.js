@@ -34,13 +34,13 @@ export const flow = (Base) => class Flow extends Base {
     super(owner, ctx, o);
     this.railId = null; this.railS = 0; this.railDir = 1; this.railHop = 0; this.grindT = 0; this.gapT = 0; this.gapV = new THREE.Vector3(); this.railOffT = 0; this.railOff = null;
     this.wallN = new THREE.Vector3(1, 0, 0); this.wallAt = new THREE.Vector3(); this.wallUsed = false; this.wallRunT = 0; this.wallHops = 0;
-    this.glideT = 0; this.nose = 0; this.bank = 0; this.tuck = 0; this.board = 0; this.boardTilt = 0; this.clearT = 0;
+    this.glideT = 0; this.nose = 0; this.bank = 0; this.tuck = 0; this.board = 0; this.boardTilt = 0; this.clearT = 0; this.drawn = 0; this.leapSide = 0;
   }
   get grinding() { return this.mode === 'rail'; } get onWallRun() { return this.mode === 'wall'; }
   respawnAt(pos, yaw) { this._flowOff(); super.respawnAt(pos, yaw); }
   craneLift(why) { this._flowOff(); return super.craneLift(why); }
   turnFrame(by) { this.wallN.applyAxisAngle(Y, by); this.gapV.applyAxisAngle(Y, by); super.turnFrame(by); }
-  _flowOff() { if (this.mode === 'rail' || this.mode === 'wall') this.mode = 'free'; this.railId = null; this.railHop = this.grindT = this.gapT = this.nose = this.bank = this.tuck = this.board = 0; this.wallUsed = false; this.wallHops = 0; this.gliding = false; this.clearT = 0; }
+  _flowOff() { if (this.mode === 'rail' || this.mode === 'wall') this.mode = 'free'; this.railId = null; this.railHop = this.grindT = this.gapT = this.nose = this.bank = this.tuck = this.board = 0; this.wallUsed = false; this.wallHops = 0; this.gliding = false; this.clearT = this.drawn = 0; }
   _land(n) { super._land(n); this.wallUsed = false; this.wallHops = 0; this.nose = this.tuck = 0; }
   _recoverStep(dt, ctl, thr) { // a long flight is no fall
     if (this.mode === 'rail' || this.mode === 'wall') return; const t = this.airT; if (this.gliding) this.airT = Math.min(t, 0.5); super._recoverStep(dt, ctl, thr); if (this.gliding) this.airT = t;
@@ -52,7 +52,7 @@ export const flow = (Base) => class Flow extends Base {
     if (this.mode === 'wall') { this._wallRun(dt, ctl, steer, out); return true; }
     if (this.frozen || out || this.speed < 0) return false;
     if (this._catchRail(dt)) { this._grind(dt, ctl, steer, out); return true; }
-    if (this.airborne && !this.gliding && this._catchWall(dt)) { this._wallRun(dt, ctl, steer, out); return true; }
+    if (this.airborne && !this.gliding && (this._drawIn(dt, steer), this._catchWall(dt))) { this._wallRun(dt, ctl, steer, out); return true; }
     return false;
   }
   _pressed(ctl) { const now = !!ctl.drift, p = now && !this.wasDrift; this.wasDrift = now; return p; }
@@ -116,6 +116,18 @@ export const flow = (Base) => class Flow extends Base {
   }
   // ================================================================ walls
   _ray(from, way, far) { try { return this.ctx.world?.raycast?.(from, way, far, MASK.SOLID, { ignore: this.owner, skipOneWay: true, filter: (c) => !c.owner?.isKart && !c.owner?.isRival && !c.owner?.def?.kartRail && !c.flags?.hazard }) || null; } catch (e) { return null; } }
+  // steering towards a wall a few metres off carries him over to it, so a jump need not be lined up to the metre
+  // (having leapt off one wall he is on his way to the other, steering or not)
+  _drawIn(dt, steer) {
+    const v = this.v3, h = Math.hypot(v.x, v.z); let want = 0; if (this.wallHops > 0 && Math.abs(steer) < 0.25) steer = this.leapSide;
+    if (Math.abs(steer) > 0.25 && this.airT > 0.05 && h > 9 && v.y > -16) {
+      const side = Math.sign(steer); _a.set(v.x / h, 0, v.z / h); _b.set(-_a.z * side, 0, _a.x * side).addScaledVector(_a, 0.5).normalize(); const from = _o.copy(this.pos); from.y += 0.7;
+      const r = this._ray(from, _b, FEEL.wallDraw * 1.12), n = r?.normal, l = n ? Math.hypot(n.x, n.z) : 0;
+      if (r && Math.abs(n.y) < 0.25 && -(v.x * n.x + v.z * n.z) / (h * l) < 0.7 && !(this.wallUsed && (n.x * this.wallN.x + n.z * this.wallN.z) / l > 0.8)) { from.y += 1.2; if (this._ray(from, _b, FEEL.wallDraw * 1.3)) want = side * Math.min(1, Math.abs(steer) * 1.4) * FEEL.wallPull; }
+    }
+    this.drawn += (want - this.drawn) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.drawn) < 0.05 || h < 1) { this.drawn = want ? this.drawn : 0; return; }
+    if (want) this.pos.addScaledVector(_a.set(-v.z / h, 0, v.x / h), this.drawn * dt);
+  }
   _catchWall(dt) {
     const v = this.v3, h = Math.hypot(v.x, v.z); if (this.airT < 0.08 || h < 9 || v.y < -16) return false;
     _a.set(v.x / h, 0, v.z / h); const from = _o.copy(this.pos); from.y += 0.7; let hit = null;
@@ -124,11 +136,11 @@ export const flow = (Base) => class Flow extends Base {
       const r = this._ray(from, _b, lean ? 1.5 + h * dt : FEEL.wallReach); if (r && r.dist > 0.01 && Math.abs(r.normal.y) < 0.25 && (!hit || r.dist < hit.dist)) hit = r;
     }
     if (!hit) return false; const n = _c.set(hit.normal.x, 0, hit.normal.z).normalize(), into = -(v.x * n.x + v.z * n.z) / h;
-    if (into > 0.8 || into < 0.03) return false; // head on it is only a wall; and he must be on his way to it
+    if (into > 0.8 || into < 0.03 && !this.drawn) return false; // head on it is only a wall; and he must be on his way to it
     if (this.wallUsed && n.dot(this.wallN) > 0.8 && Math.abs(_d.copy(hit.point).sub(this.wallAt).dot(n)) < 1.5) return false;
     // tall enough and long enough to run on
     _d.copy(n).negate(); from.copy(this.pos); from.y += 1.9; if (!this._ray(from, _d, 3)) return false; from.copy(this.pos).addScaledVector(_a, 2.2 - into * 1.5); from.y += 0.7; if (!this._ray(from, _d, 3.5)) return false;
-    const paid = this.tricked; this.wallN.copy(n); this.wallAt.copy(hit.point); this.wallUsed = true; this.mode = 'wall'; this.wallRunT = 0; this.grindT = 0; this.tier = 0; this.trickT = this.flipVis = 0; this.tricked = false;
+    const paid = this.tricked; this.wallN.copy(n); this.wallAt.copy(hit.point); this.wallUsed = true; this.mode = 'wall'; this.drawn = 0; this.wallRunT = 0; this.grindT = 0; this.tier = 0; this.trickT = this.flipVis = 0; this.tricked = false;
     if (paid) this.boost(0.2, 0.5, 'trick');
     // on its side the kart's middle stays where it was, and it is drawn in to the wall over a moment
     const keep = Math.max(h, this.fly * 0.98), t = _a.addScaledVector(n, -_a.dot(n)).normalize(); this.speed = keep; this.v3.copy(t).multiplyScalar(keep).setY(clamp(v.y * 0.45 + 3.6, 2.2, 7));
@@ -154,7 +166,7 @@ export const flow = (Base) => class Flow extends Base {
     const n = this.wallN, v = _c.copy(this.v3).setY(0).setLength(Math.max(10, this.speed)).addScaledVector(n, away).setY(up); this.clearT = Math.min(0.18, 0.85 / away); // its own wall can't hold it back while it turns upright
     const fly = this.speed; this._letGo(v); this.fly = Math.max(fly, this.fly);
     if (!leap) { this.tier = 0; this.grindT = 0; return; }
-    this._pay(); this._startTrick(0); play(this, 'jump2', { pitch: 1.2, volume: 0.6 });
+    this.leapSide = Math.sign(n.z * v.x - n.x * v.z) || 1; this._pay(); this._startTrick(0); play(this, 'jump2', { pitch: 1.2, volume: 0.6 });
   }
   // ================================================================ wings
   // the panel: it carries the kart up its board, throws it into the air at the far edge and opens the wings
@@ -170,7 +182,7 @@ export const flow = (Base) => class Flow extends Base {
     }
     return false;
   }
-  _openKite() { if (this.gliding) return; this.gliding = true; this.glideT = 0; this.nose = 0; this.tuck = 0; this.fly = this.speed; play(this, 'whoosh', { pitch: 0.7, volume: 0.8 }); this.onWings?.(true); }
+  _openKite() { if (this.gliding) return; this.gliding = true; this.glideT = 0; this.nose = 0; this.tuck = 0; this.fly = this.speed; play(this, 'whoosh', { pitch: 0.7, volume: 0.8 }); play(this, 'glide', { volume: 0.7 }); this.onWings?.(true); }
   _glide(dt, ctl) {
     const b = this.body, w = this.ctx.world, K = this.kite || {}, tr = this.traits, v = this.v3, top = this.topBase() * (K.speed || 1); this.glideT += dt;
     let h = Math.hypot(v.x, v.z); const cruise = top * (1 + (this.boostT > 0 ? this.boostK : 0));
