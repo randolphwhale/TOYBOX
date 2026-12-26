@@ -3,7 +3,7 @@
 // GALLEON AIRSHIP: a big walkable-deck ship (moving platform) with a helm you take (action) to steer: throttle, turn, climb /
 // sink, attack = broadside. It can cruise a patrol circle on its own and Wind Lanes push it.
 import * as THREE from 'three';
-import { box, cyl, oneWay, climbVolume } from '../../collision/shapes.js';
+import { box, cyl, oneWay, climbVolume, netWeave } from '../../collision/shapes.js';
 import { Mech, num, bool, str, liveSet, spawnPart } from '../../parts/mech_util.js';
 import { Entity } from '../../play/Entity.js';
 import { CK, C, puff, hullMesh, railing, balloon, propeller, sail, ropeCoil, boltMesh, ball, cylC, coneC, torusC } from './models.js';
@@ -78,7 +78,7 @@ export const riggingNet = mech('cloud_rigging_net', 'Rigging Net', 'A rope cargo
   { tags: ['climb', 'ladder', 'net', 'rope', 'ship', 'rigging'], props: { width: NUM('Width (m)', 3, 1, 3, 0.5), height: NUM('Height (m)', 5, 2, 5, 0.5) } },
   (part, kit) => { const F = CK(kit); const g = kit.group(); for (const sx of [-1, 1]) { const p = kit.cyl(0.08, 0.1, 5.2, F.m('woodDark'), 8); p.position.x = sx * 1.55; g.add(p); } const top = cylC(kit, 0.07, 0.07, 3.2, F.m('wood'), 6); top.rotation.z = Math.PI / 2; top.position.y = 5; g.add(top);
     for (let i = 0; i < 9; i++) { const r = kit.box(3.0, 0.04, 0.04, F.m('rope')); r.position.y = 0.3 + i * 0.58; g.add(r); } for (let i = 0; i < 7; i++) { const r = kit.box(0.04, 4.8, 0.04, F.m('rope')); r.position.set(-1.35 + i * 0.45, 0.15, 0); g.add(r); } return g; },
-  (part) => [cyl(0.12, 5.2, [-1.55, 0, 0]), cyl(0.12, 5.2, [1.55, 0, 0]), climbVolume('net', num(part, 'width', 3), num(part, 'height', 5), 0.6, [0, 0, 0])], RiggingNet);
+  (part) => [cyl(0.12, 5.2, [-1.55, 0, 0]), cyl(0.12, 5.2, [1.55, 0, 0]), climbVolume('net', num(part, 'width', 3), num(part, 'height', 5), 0.6, [0, 0, 0]), netWeave(3.1, 5.07)], RiggingNet);
 
 // ============================================================ WEAK DECK
 class WeakDeck extends Mech {

@@ -4,6 +4,7 @@
 //   w.off() / w.on()   before and after his clothes change: they take the place of his own shoes and scarf tails, and give them back
 //   w.update(dt, p)    once a frame, when the pose is final
 //   w.boots.on         thick soles: ladanim.js asks how high they hold his ankles (ankle) and lifts his hips by LIFT
+//   w.boots.streak(dt, speed)   the tail of speed behind him (zoomTail.js)
 //   w.push(j, z)       foot j has just pushed off, z metres in front of his middle: the little kick of the zoom run
 // Each is made when he first puts it on and kept until he is gone, so a rewind only has to show or hide it.
 import * as THREE from 'three';
@@ -12,6 +13,8 @@ import { gameMaterial } from '../../gfx/modelMaterial.js';
 import { wornGeos, caster, soleUnder, zoomKick, KICK, LIFT as UNITS } from '../../successor/models/pieces/_zoom_boots_worn.js';
 import { WornCape } from '../../successor/models/pieces/_gilded_cape_worn.js';
 import { SLIM } from './lass.js';
+import { ZoomTail } from './zoomTail.js';
+import { BOOTS_PALETTE } from '../../gfx/powerModels.js';
 import { wrapAngle } from '../../core/math.js';
 
 const V3 = THREE.Vector3, Q = THREE.Quaternion, S = 1.25; // the models' units to metres
@@ -72,8 +75,10 @@ class Boots extends Worn {
     _m.copy(at.matrixWorld).invert().multiply(pm.root.matrixWorld).decompose(k.position, k.quaternion, k.scale); k.position.copy(pm.root.localToWorld(_v.set((j ? 1 : -1) * 0.15, 0.01, z))); at.worldToLocal(k.position);
     k.userData.age = 0; k.visible = true; k.userData.kick.userData.play(0);
   }
-  show(on, palette) { super.show(on, palette); if (!on) for (const k of this.kicks) if (k) k.visible = false; }
-  dispose() { super.dispose(); this.shade?.dispose(); for (const k of this.kicks) if (k) { k.removeFromParent(); k.userData.kick.geometry.dispose(); } }
+  // the tail of speed, in the colour of the boots: PlayerModel.finishTrails, once he is where he is drawn
+  streak(dt, speed) { const pm = this.pm; (this.tail ||= new ZoomTail()).paint(this.red); this.tail.update(dt, pm.root, speed, pm.shadow?.parent, pm.growScale, pm.opacity); }
+  show(on, palette) { super.show(on, palette); this.red = palette?.boot || BOOTS_PALETTE[0].design; if (!on) this.tail?.reset(); if (!on) for (const k of this.kicks) if (k) k.visible = false; }
+  dispose() { super.dispose(); this.tail?.dispose(); this.shade?.dispose(); for (const k of this.kicks) if (k) { k.removeFromParent(); k.userData.kick.geometry.dispose(); } }
 }
 
 class Cape extends Worn {

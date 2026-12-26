@@ -500,12 +500,13 @@ export function createEnvironment(scene, renderer) {
       load(target, p); blend = instant ? 1 : 0;
       if (instant) { load(cur, p); apply(); }
     },
-    update(dt = 0, focus) {
-      dt = Math.min(dt || 0, 0.1);
+    // pace: how fast the world moves (World.pace): water, grass, clouds, rain and lightning take it, blends and the shadow box do not
+    update(dt = 0, focus, pace = 1) {
+      dt = Math.min(dt || 0, 0.1); const slow = dt * pace;
       // Wraps after 1 h 45 min: a 32-bit shader number counts coarser steps the larger it gets, so rain, snow and water would start to
       // jerk after a night. Every sin(time * rate) with a rate in thousandths meets itself again at 2000 pi.
-      shared.time.value = (shared.time.value + dt) % (2000 * Math.PI);
-      { const w = pU.wind.value, d = pU.drift.value; d.set((d.x + w.x * dt) % BOX, (d.y + w.z * dt) % BOX, (d.z + w.x * 0.7 * dt) % BOX, (d.w + w.z * 0.7 * dt) % BOX); }
+      shared.time.value = (shared.time.value + slow) % (2000 * Math.PI);
+      { const w = pU.wind.value, d = pU.drift.value; d.set((d.x + w.x * slow) % BOX, (d.y + w.z * slow) % BOX, (d.z + w.x * 0.7 * slow) % BOX, (d.w + w.z * 0.7 * slow) % BOX); }
       if (focus) focusV.copy(focus);
       let dirty = false;
       if (blend < 1) {
@@ -529,7 +530,7 @@ export function createEnvironment(scene, renderer) {
       if (planet.visible) planet.position.set(focusV.x + planetDir.x * 300, focusV.y * 0.3 + planetDir.y * 300, focusV.z + planetDir.z * 300), planet.rotation.y = tt0 * 0.01;
       const lt = Math.max(cur.lightning, wcur.lightning);
       if (lt > 0.5 && dt > 0) {
-        flashT -= dt;
+        flashT -= slow;
         if (flashT <= 0) { flash = 1; flash2 = 0.12 + Math.random() * 0.1; flashT = 3.5 + Math.random() * 6; try { sfx.play('explode', { volume: 0.35, pitch: 0.35 }); } catch (e) {} }
         if (flash2 > 0) { flash2 -= dt; if (flash2 <= 0) flash = 0.8; }
       }
@@ -540,7 +541,7 @@ export function createEnvironment(scene, renderer) {
       sun.intensity = cur.sunI * lightK.sun * caus + fl * 2.5; hemi.intensity = cur.hemiI * lightK.hemi + fl * 1.6;
       if ('intensity' in sun.shadow) sun.shadow.intensity = 0.82 * Math.min(1, lightK.sun + 0.2) * (1 - 0.35 * nightK);
       if (shafts.visible) { shafts.position.set(focusV.x, focusV.y, focusV.z); for (const m of shafts.children) { m.rotation.z = 0.12 + Math.sin(tt0 * 0.4 + m.userData.ph) * 0.08; m.rotation.x = Math.cos(tt0 * 0.33 + m.userData.ph) * 0.06; } shaftMat.opacity = 0.07 * cur.shafts * (0.75 + 0.25 * Math.sin(tt0 * 0.9)); }
-      for (const c of clouds) { c.position.x += (c.userData.speed + wcur.wx * 0.8) * dt; c.position.z += wcur.wz * 0.8 * dt; if (c.position.x > 260) c.position.x -= 520; else if (c.position.x < -260) c.position.x += 520; if (c.position.z > 260) c.position.z -= 520; else if (c.position.z < -260) c.position.z += 520; }
+      for (const c of clouds) { c.position.x += (c.userData.speed + wcur.wx * 0.8) * slow; c.position.z += wcur.wz * 0.8 * slow; if (c.position.x > 260) c.position.x -= 520; else if (c.position.x < -260) c.position.x += 520; if (c.position.z > 260) c.position.z -= 520; else if (c.position.z < -260) c.position.z += 520; }
       fadeClouds();
       const tt = shared.time.value; for (const g of isles) g.position.y = g.userData.y0 + Math.sin(tt * 0.3 + g.userData.ph) * 1.2;
       // V2-11: fit shadow box / biases / camera depth range to the view and the level, then snap the shadow camera to its

@@ -16,7 +16,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const OUT = '/tmp/toybox-gate', DIST = path.join(OUT, 'dist'), KNOWN = path.join(HERE, 'gate.known.json');
 const args = process.argv.slice(2), has = (f) => args.includes('--' + f);
 const only = (args.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
-const LIMIT = 480; // seconds for one check: the slowest takes about 200 alone, and more than 300 on a busy machine
+const LIMIT = 900; // seconds for one check: the slowest takes about 300 alone, and more than 500 when the machine is slow
 
 const QA = (names) => names.split(/\s+/).filter(Boolean).map((n) => `dev/qa/${n}.mjs`);
 const ALL = (dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith('.test.mjs')).map((f) => `${dir}/${f}`);

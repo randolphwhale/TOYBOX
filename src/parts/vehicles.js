@@ -7,6 +7,7 @@ import { clamp, damp, approach, wrapAngle } from '../core/math.js';
 import { Mech, V3, num, bool, toWorld, toLocal, dirWorld, getPlayer, sfx, burst, shake, glow, lamp, stripes, setMat } from './mech_util.js';
 import { pedalGain, wheelInput } from './kart_axes.js';
 import { box } from '../collision/shapes.js';
+import { isFan } from '../systems/updraft.js';
 import { rideBodyFields } from '../play/bouncy.js';
 import { line, dashed, unscaled } from './mech_gizmo.js';
 
@@ -331,7 +332,7 @@ class Glider extends Vehicle {
   constructor(part, ctx) { super(part, ctx, { seat: [0, 0, 0], radius: 0.45, height: 1.6, step: 0.35, usesJump: true }); this.flies = true; this.max = num(part, 'speed', 11); this.sinkBase = num(part, 'sink', 2.2); this.bank = 0; this.pitch = 0; this.airT = 0; this.windT = 0; this.cd = 0; this.sinks = true; }
   lift() {
     let up = 0; let list = [];
-    try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.2, (e) => e.part?.type === 'fan') || []; } catch (e) { list = []; }
+    try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.2, isFan) || []; } catch (e) { list = []; }
     for (const f of list) { const dy = this.pos.y - f.pos.y; const H = f.height ?? 8; if (dy > -0.5 && dy < H + 4 && Math.hypot(this.pos.x - f.pos.x, this.pos.z - f.pos.z) < (f.r ?? 1.3) + 0.6) up = Math.max(up, (f.strength ?? 12) * 0.8 * clamp(1 - dy / (H + 4), 0.25, 1)); }
     return up;
   }
