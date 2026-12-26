@@ -1,7 +1,8 @@
 // V1-03 Feel stream owns. Swimming (feel.md section 7, PLAN3 3.4) against the Water stream's contract (CONTRACTS3 section 5).
 // Installed on PlayerController.prototype. State stays 'swim' for every water mode; player.swimSub tells which:
 //   'surface' : pool surface swim (bob, hop out with the ledge boost, crouch dives under, attack = surface spin)
-//   'under'   : pool underwater (hold jump = rise, hold crouch = descend, the same speed and glide both ways; let go = bob in place)
+//   'under'   : pool underwater (hold jump = rise, hold crouch = descend, the same speed and glide both ways; let go = bob in place;
+//               after falling in he floats back up by himself, until he dives or dashes)
 //   'blob'    : floating water body, free 3D (move keys follow the camera incl. pitch, jump up / crouch down, no gravity,
 //               carried by the body's velocity; leaving it outward faster than 3 m/s or jump within 1.2 m of the boundary =
 //               exit leap along the boundary normal at 16 m/s, 19 m/s from a dash)
@@ -160,6 +161,7 @@ export const SwimMixin = {
     }
     this.setState('swim'); this.controlLock = 0; this.poundPhase = 0;
     this.airJumpsLeft = this._t.airJumps; this.diveUsed = false; this.airSpinUsed = false; this._airSpun = this._airRolled = false; this.airBase.set(0, 0, 0);
+    this._floatUp = W.mode === 'pool' && impact > 1; // fell in: he comes back up by himself
     this._swimIdleT = 0; this._strokeT = 0;
     // Water.update owns boundary particles. Keep move-specific audio here.
     this._audio('splash', { volume: clamp(0.4 + impact / 20, 0.3, 1), pitch: dolphin ? 1.2 : 1 });
@@ -215,6 +217,7 @@ export const SwimMixin = {
     if (this.swimSub === 'under' && depth <= 1.35 * s && this.vel.y > -0.5 && this.vel.y < t.breachSpeed && !input.crouch?.held && !this._dash) this.swimSub = 'surface';
     if (this.swimSub === 'surface' && (depth > 1.6 * s)) this.swimSub = 'under';
     const surface = this.swimSub === 'surface';
+    if ((surface && this.vel.y >= 0) || this._dash || (input.crouch?.held && !this._plunge)) this._floatUp = false; // back up, or he has chosen his own depth
     if (this._dash) { this._dashStep(dt, input, w, t); this._current(W, dt); return; }
     // horizontal
     this._accelH(dt, w, t.swimSpeed, t.swimAccel, 6, t.swimAccel);
@@ -242,6 +245,7 @@ export const SwimMixin = {
         this.vel.y = approach(this.vel.y, 0, 24 * dt); // deep plunge: 12 m/s, decays over ~3 m
       } else if (input.crouch?.held) this.vel.y = approach(this.vel.y, -t.swimDescend, 20 * dt);
       else if (input.jump?.held) this.vel.y = approach(this.vel.y, t.swimRise, 20 * dt);
+      else if (this._floatUp) this.vel.y = approach(this.vel.y, t.swimBuoyancy, 6 * dt);
       else this.vel.y = approach(this.vel.y, this._bobVel(dt, idle, this.vel.y, t), 5 * dt);
       if (this.vel.y >= -1) this._plunge = false;
       if (this.vel.y < -t.swimSink && !this._plunge && !input.crouch?.held) this.vel.y = approach(this.vel.y, -t.swimSink, 20 * dt);

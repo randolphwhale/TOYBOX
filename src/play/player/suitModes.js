@@ -226,7 +226,7 @@ const modes = {
     hint:'Unlimited air. Release Jump and Crouch to hold depth. Dive or rise to choose a new depth.',
     tick(p,d,dt,i,w,t){
       d.ballast=p.state==='swim'&&!i.jump?.held&&!i.crouch?.held&&!(d.jet>0);
-      if(d.ballast){t.swimGravity=0;p.vel.y*=Math.exp(-dt*14);}
+      if(d.ballast){p._floatUp=false;t.swimGravity=0;p.vel.y*=Math.exp(-dt*14);}
     }
   },
   gullwing:{

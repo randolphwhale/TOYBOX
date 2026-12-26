@@ -1,4 +1,5 @@
-// Swimming up is as gradual as swimming down, and a swimmer who keeps still bobs where he is instead of floating up. (w, 26 Dec 2026)
+// Swimming up is as gradual as swimming down, and a swimmer who keeps still bobs where he is instead of floating up.
+// Only after falling in does he float back up by himself. (w, 26 Dec 2026)
 // Headless, with the real World and PlayerController. Run: node dev/qa/successor/swim.test.mjs
 import * as THREE from 'three';
 const { registry } = await import('../../../src/registry.js');
@@ -36,6 +37,11 @@ for (const [type, y] of [['pool', -10], ['blob', -0.5]]) {
 { const s = swimmer('pool', -8), seen = new Set(); let top = -99; s.run(300, (f) => { s.key('jump', f < 260); seen.add(s.p.state); top = Math.max(top, s.p.pos.y); });
   ok(seen.size === 1 && s.p.swimSub === 'surface' && top < -0.75, 'holding jump brings him to the surface without popping out', `states ${[...seen]}, highest feet ${f2(top)}`);
   s.run(2, () => s.key('jump', false)); s.run(20, () => s.key('jump', true)); ok(s.p.state === 'jump' && s.p.vel.y > 0, 'and a new press hops out', s.p.state); }
+for (const [how, act] of [['a fall', () => {}], ['a ground pound', (s, f) => s.key('crouch', f > 20 && f < 30)], ['a fall, swimming along', (s, f) => { s.i.move.z = f > 60 && f < 120 ? 1 : 0; }]]) {
+  const s = swimmer('pool', 8); let low = 0; s.p.teleport(new THREE.Vector3(0, 8, 0)); s.p.vel.set(0, 0, 0); s.run(600, (f) => { act(s, f); low = Math.min(low, s.p.pos.y); });
+  ok(low < -1.6 && s.p.state === 'swim' && s.p.swimSub === 'surface', `after ${how} he floats back up`, `lowest ${f2(low)}, end ${f2(s.p.pos.y)} ${s.p.swimSub}`); }
+{ const s = swimmer('pool', 8); s.p.teleport(new THREE.Vector3(0, 8, 0)); s.p.vel.set(0, 0, 0); s.run(200, (f) => s.key('crouch', f > 80 && f < 140)); s.run(60); const y = s.p.pos.y; s.run(300);
+  ok(y < -4 && Math.abs(s.p.pos.y - y) < 0.2, 'once he dives after the fall, he keeps his depth', `${f2(y)} then ${f2(s.p.pos.y)}`); }
 for (const y of [-1.2, -1.3]) { const s = swimmer('pool', y); ok(s.p.swimSub === 'surface', `resting with his head at the surface (${-y} m deep) counts as surfaced`, s.p.swimSub); s.run(8, () => s.key('jump', true)); ok(s.p.state === 'jump', 'so jump hops out', s.p.state); }
 { const s = swimmer('pool', -10); s.run(240, (f) => { s.key('jump', f % 15 < 3); }); const taps = s.p.pos.y + 10; const h = swimmer('pool', -10); h.run(240, () => h.key('jump', true)); const y = h.p.pos.y + 10;
   ok(taps < y, 'tapping is never faster than holding', `tapping ${f2(taps)} m, holding ${f2(y)} m`); }
