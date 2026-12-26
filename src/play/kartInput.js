@@ -47,7 +47,8 @@ export function pollKart(input, dt, pad, others) {
   }
   was.out = live && down(8) ? was.out + dt : 0; const out = was.out >= HOLD_OUT && !was.outDone; was.outDone = was.out >= HOLD_OUT;
   if (c.go || c.brake || c.steer) for (const b of [0, 1, 2, 3, 4, 5, 6, 7]) if (down(b)) input.usingGamepad = true;
-  const edge = (name, now) => { const b = input[name]; if (now && !was[name]) b.pressed = true; if (!now && was[name]) b.released = true; b.held = now; was[name] = now; };
+  // the same mouse button is also a foot control (attack, spin): what the foot layout read this frame is wiped, or a drift would throw his item
+  const edge = (name, now) => { const b = input[name]; b.pressed = now && !was[name]; b.released = !now && !!was[name]; b.held = now; was[name] = now; };
   for (const n of others) { const b = input[n]; b.pressed = b.held = b.released = false; }
   edge('jump', c.drift); edge('attack', c.item); edge('lookBack', c.look); if (out) input.action.pressed = input.action.held = true;
   input.move.x = c.steer; input.move.z = c.go - c.brake; input.look.dx = input.look.dy = 0; input.kart = c;
