@@ -19,7 +19,7 @@ import { attachWorld, noteSfx, noteListener, directorActive, activeLevelTrack } 
 const listener = { x: 0, y: 0, z: 0 };
 
 // ---------- notes (Jam Band instruments; not throttled so chords and sequencers work)
-const VOICES = {
+export const NOTE_SOUNDS = {
   bell: (o, t, f, d, v) => { tone(o, t, { type: 'sine', f, dur: d * 2.2, vol: v * 0.9 }); tone(o, t, { type: 'sine', f: f * 2.76, dur: d * 0.9, vol: v * 0.25 }); tone(o, t, { type: 'sine', f: f * 5.4, dur: d * 0.35, vol: v * 0.12 }); },
   marimba: (o, t, f, d, v) => { tone(o, t, { type: 'sine', f, dur: d * 0.9, vol: v, attack: 0.002 }); tone(o, t, { type: 'sine', f: f * 4, dur: d * 0.18, vol: v * 0.35, attack: 0.001 }); },
   synth: (o, t, f, d, v) => { tone(o, t, { type: 'sawtooth', f, dur: d, vol: v * 0.45, filter: 2400 }); tone(o, t, { type: 'sawtooth', f, dur: d, vol: v * 0.35, detune: 12, filter: 2000 }); },
@@ -31,7 +31,11 @@ const VOICES = {
   organ: (o, t, f, d, v) => { for (const [m, a] of [[1, 0.5], [2, 0.3], [3, 0.15], [4, 0.1]]) tone(o, t, { type: 'sine', f: f * m, dur: d * 1.2, vol: v * a, attack: 0.02, curve: 'lin' }); },
   chip: (o, t, f, d, v) => { tone(o, t, { type: 'square', f, dur: d * 0.8, vol: v * 0.35, filter: 5000 }); tone(o, t + d * 0.25, { type: 'square', f: f * 2, dur: d * 0.3, vol: v * 0.12, filter: 5000 }); },
 };
-export const NOTE_VOICES = Object.keys(VOICES);
+// The Music Room's instruments that note blocks, floor pianos and sequencers can play too. The older ten sounded 14 dB apart: LEVELS evens them.
+export const ROOM_NOTES = ['piano', 'guitar', 'electric_guitar', 'violin', 'trumpet', 'music_box', 'kalimba', 'steel_drum', 'wine_glasses', 'cat', 'robot', 'kazoo', 'rubber_duck', 'jaw_harp'];
+const LEVELS = { bell: 0.84, marimba: 1.18, synth: 1.98, flute: 1.06, bass: 1.06, pluck: 3.34, horn: 2.22, drum: 1.07, organ: 1.46, chip: 2.53 };
+export const noteSound = (voice) => { const k = LEVELS[voice] ?? 1, fn = NOTE_SOUNDS[voice]; return fn ? (o, t, f, d, v) => fn(o, t, f, d, v * k) : ROOM_NOTES.includes(voice) ? (o, t, f, d, v) => E.playVoice(voice, o, t, f, d, v) : NOTE_SOUNDS.bell; };
+export const NOTE_VOICES = [...Object.keys(NOTE_SOUNDS), ...ROOM_NOTES];
 export const MUSIC_STYLES = E.TRACK_LIST.map((t) => ({ id: t.id, label: t.label, group: t.group }));
 export const SFX_NAMES = Object.keys(R);
 
@@ -56,6 +60,7 @@ const atten = (pos) => { const x = pos.x ?? pos[0] ?? 0, y = pos.y ?? pos[1] ?? 
 const ready = () => { const c = S.ctx; return c && !mixer.muted && c.state === 'running' ? c : null; };
 
 export const sfx = {
+  noteSound, NOTE_VOICES,
   get muted() { return mixer.muted; }, set muted(v) { mixer.set('muted', v); },
   get volume() { return mixer.master; }, set volume(v) { mixer.set('master', v); },
   get musicVolume() { return mixer.music; }, set musicVolume(v) { mixer.set('music', v); },
@@ -68,7 +73,7 @@ export const sfx = {
     const hz = typeof f === 'number' && Number.isFinite(f) ? (f < 30 ? N(f) : f) : 440;
     let vol = opts.volume ?? 1;
     if (opts.pos) { vol *= atten(opts.pos); if (vol < 0.02) return; }
-    const fn = VOICES[voice] || VOICES.bell;
+    const fn = noteSound(voice);
     try { const g = c.createGain(); g.gain.value = 1; g.connect(S.sfxBus); fn(g, c.currentTime + 0.005, hz, Math.max(0.05, opts.dur ?? 0.35), 0.28 * vol); setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 4000); } catch (e) {}
   },
   // switch the procedural track (any id / alias / label; 'auto' = the level's own track); keeps playing if music is on
