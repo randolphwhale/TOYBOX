@@ -271,9 +271,10 @@ export function createCombat(ctx) {
         for (const p of ps) if (inArc(p, 1)) { combat.reflect(p, owner); out.push(p); }
       }
       if (o.statics) {
-        const st = ctx.world.entitiesInRadius(origin, range + 1, (e) => !e.isActor && e !== owner && typeof e.onHit === 'function' && e.alive !== false && !o.exclude?.has(e)) || [];
-        for (const e of st) {
-          if (!inArc(e, 0.6)) continue;
+        const far = ctx.inside?.reached(origin, yaw, range).filter((e) => !out.includes(e) && !o.exclude?.has(e)) || []; // wide pieces with something inside
+        const st = ctx.world.entitiesInRadius(origin, range + 1, (e) => !e.isActor && e !== owner && typeof e.onHit === 'function' && e.alive !== false && !o.exclude?.has(e) && !far.includes(e)) || [];
+        for (const e of [...far, ...st]) {
+          if (!far.includes(e) && !inArc(e, 0.6)) continue;
           try { e.onHit({ ...(o.hit || {}), kind: o.staticKind || o.hit?.kind || 'blunt', from: owner, dir: new THREE.Vector3(fx, 0, fz), pos: e.pos.clone(), melee: true }, ctx); } catch (err) { console.error(err); }
           o.exclude?.add(e); out.push(e);
         }
@@ -417,8 +418,9 @@ export function createCombat(ctx) {
         out.push(e); o.exclude?.add(e);
       }
       if (o.reflect) for (const p of ctx.world.entitiesInRadius(c, reach, (e) => e.isProjectile && e.alive !== false && !e.fromPlayer) || []) if (test(p)) { combat.reflect(p, owner); out.push(p); }
-      if (o.statics) for (const e of ctx.world.entitiesInRadius(c, reach, (x) => !x.isActor && x !== owner && typeof x.onHit === 'function' && x.alive !== false && !o.exclude?.has(x)) || []) {
-        if (!test(e)) continue;
+      const far = o.statics && ctx.inside?.reached(origin, yaw, range).filter((e) => !out.includes(e) && !o.exclude?.has(e)) || []; // wide pieces with something inside
+      if (o.statics) for (const e of [...far, ...(ctx.world.entitiesInRadius(c, reach, (x) => !x.isActor && x !== owner && typeof x.onHit === 'function' && x.alive !== false && !o.exclude?.has(x) && !far.includes(x)) || [])]) {
+        if (!far.includes(e) && !test(e)) continue;
         try { e.onHit({ ...(o.hit || {}), kind: o.staticKind || o.hit?.kind || 'blunt', from: owner, dir: new THREE.Vector3(fx, 0, fz), pos: e.pos.clone(), melee: true }, ctx); } catch (err) { console.error(err); }
         o.exclude?.add(e); out.push(e);
       }

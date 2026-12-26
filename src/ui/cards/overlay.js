@@ -3,21 +3,22 @@
 //   { root, pn, hd, body, ft, pills (header right), nav (domNav), close(result), setHint(items), refocus(el), isOpen }
 // A uiStack modal through domNav: the cursor is free, the world waits in play (pause), Esc / Backspace = back (onBack or close),
 // W/S/A/D + arrows move the keyboard focus over buttons, E / Enter / Space press, Q / R = onTab. Extra keys go to onKey first.
+import { mirror } from '../handheld/mirror.js';
 import { domNav, hintHTML } from '../hud/menunav.js';
-import { ensureCardCss, E, host, hideTip } from './style.js';
+import { ensureCardCss, E, host } from './style.js';
 
 export function overlay(o = {}) {
   ensureCardCss();
   const root = E('div', 'scx'); root.dataset.panel = o.id || 'cards';
   const pn = E('div', 'scx-pn' + (o.panelClass ? ' ' + o.panelClass : '')); root.appendChild(pn);
   if (o.c1) pn.style.setProperty('--hc1', o.c1); if (o.c2) pn.style.setProperty('--hc2', o.c2);
-  const hd = E('div', 'scx-hd'); const t = E('b', null, o.title || 'Cards'); const sub = E('span', 'sub', o.sub || ''); const sp = E('span', 'sp'); const pills = E('span', 'pills'); pills.style.display = 'flex'; pills.style.gap = '8px';
+  const hd = E('div', 'scx-hd'); const t = E('b', null, o.title || 'Cards'); const sub = E('span', 'sub', o.sub || ''); const sp = E('span', 'sp'); const pills = E('span', 'pills'); pills.style.display = 'flex'; pills.style.gap = 'calc(var(--u) * 8)';
   const x = E('button', 'scx-x', '\u2715'); x.title = 'Close'; x.dataset.nav = 'x';
   hd.append(t, sub, sp, pills, x);
   const body = E('div', 'scx-bd'); body.style.cssText = 'position:relative;min-height:0;overflow:hidden;display:flex';
   const ft = E('div', 'scx-ft');
   pn.append(hd, body, ft);
-  host().appendChild(root);
+  host().appendChild(root); const drawn = mirror(root);
   let open = true, nav = null;
   const api = {
     root, pn, hd, body, ft, pills, title: t, subEl: sub,
@@ -25,7 +26,7 @@ export function overlay(o = {}) {
     setHint(items, extra = '') { ft.innerHTML = hintHTML(items) + (extra ? `<span style="margin-left:auto">${extra}</span>` : ''); },
     refocus(el) { if (el && nav) nav.focus(el, true); },
     close(result) {
-      if (!open) return; open = false; hideTip();
+      if (!open) return; open = false; drawn.stop();
       try { nav?.stop(); } catch (e) {} nav = null;
       globalThis.removeEventListener?.('keydown', onKey, true); globalThis.removeEventListener?.('keyup', onKeyUp, true);
       try { o.onDispose?.(); } catch (e) { console.error(e); }

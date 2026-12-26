@@ -2,6 +2,7 @@
 // Pure data + maths (no THREE, no DOM): the engine (../engine.js), the book UI and the tests all read these.
 // Platforming feel is never a stat: nothing here touches run speed, jump height, gravity or air control.
 import { getWeapon, allWeapons, getCostume, allCostumes } from '../../../systems/api.js';
+import { favourRare } from '../../../parts/lootRules.js';
 
 export const STAT_IDS = ['might', 'aim', 'spark', 'grit', 'zip', 'luck'];
 export const STATS = {
@@ -10,7 +11,7 @@ export const STATS = {
   spark: { id: 'spark', label: 'Spark', short: 'SPK', color: '#9b6bff', icon: 'star', tip: 'Spell power +4% and mana regen +3% per point.' },
   grit: { id: 'grit', label: 'Grit', short: 'GRT', color: '#4caf6a', icon: 'shield', tip: 'Max HP +6 and defence +1 per point.' },
   zip: { id: 'zip', label: 'Zip', short: 'ZIP', color: '#2ec4e6', icon: 'bolt', tip: 'Spell cooldowns -1% and dodge chance +0.6% per point (max 30%).' },
-  luck: { id: 'luck', label: 'Luck', short: 'LCK', color: '#ff7ab8', icon: 'clover', tip: 'Rarer loot, +1% sparks and +2% crit damage per point.' },
+  luck: { id: 'luck', label: 'Luck', short: 'LCK', color: '#ff7ab8', icon: 'clover', tip: 'Rarer loot, +1% coins and +2% crit damage per point.' },
 };
 export const BASE_STAT = 3;           // every stat starts at 3
 export const LEVEL_CAP = 50;
@@ -75,9 +76,9 @@ export const RARITIES = [
   { id: 'mythic', label: 'Mythic', color: '#ffc61a', affixes: 3, budget: 1.7, weight: 0.6 },
 ];
 export const RARITY = Object.fromEntries(RARITIES.map((r, i) => [r.id, { ...r, rank: i }]));
-// luck shifts weight toward rarer entries (+1% rare weight per point, cards_home_rpg 4.1)
-export function rollRarity(rng, luck = 0, floor = 0) {
-  const w = RARITIES.map((r, i) => (i < floor ? 0 : r.weight * (i ? 1 + luck * 0.04 * i : Math.max(0.3, 1 - luck * 0.01))));
+// luck shifts weight toward rarer entries (+1% rare weight per point, cards_home_rpg 4.1); rare: how many times as often Rare and better come
+export function rollRarity(rng, luck = 0, floor = 0, rare = 1) {
+  const [w] = favourRare(RARITIES.map((r, i) => (i < floor ? 0 : r.weight * (i ? 1 + luck * 0.04 * i : Math.max(0.3, 1 - luck * 0.01)))), RARITIES.map((r) => r.weight), rare);
   let t = w.reduce((a, b) => a + b, 0) * rng(); for (let i = 0; i < w.length; i++) { t -= w[i]; if (t <= 0) return RARITIES[i].id; }
   return 'plain';
 }
@@ -103,7 +104,7 @@ export const AFFIXES = [
   { id: 'arcane', label: 'Arcane', text: '+4 Spark', stats: { spark: 4 } },
   { id: 'sturdy', label: 'Sturdy', text: '+4 Grit', stats: { grit: 4 } },
   { id: 'nimble', label: 'Nimble', text: '+4 Zip', stats: { zip: 4 } },
-  { id: 'greedy', label: 'Greedy', text: 'Sparks +20%, max HP -10%', mods: { sparks: 0.2, hpPct: -0.1 } },
+  { id: 'greedy', label: 'Greedy', text: 'Coins +20%, max HP -10%', mods: { sparks: 0.2, hpPct: -0.1 } },
   { id: 'studious', label: 'Studious', text: 'XP +12%', mods: { xp: 0.12 } },
   { id: 'gambler', label: 'Gambler\'s', text: 'Each hit deals 50-170% damage', fx: 'gamble' },
   { id: 'brutal', label: 'Brutal', text: '+25% crit damage', mods: { critDmg: 0.25 } },
@@ -175,8 +176,8 @@ export const allCostumeWearables = () => allCostumes().map((c) => costumeWearabl
 export const allWeaponIds = () => allWeapons().map((w) => w.id);
 
 // roll a gear instance: {uid, base:'gear:<weaponId>' | wearable id, rarity, affixes[], lvl, plus}
-export function rollGear(rng, base, { luck = 0, lvl = 1, rarity = null } = {}) {
-  const r = RARITY[rarity || rollRarity(rng, luck)] || RARITY.plain;
+export function rollGear(rng, base, { luck = 0, rare = 1, lvl = 1, rarity = null } = {}) {
+  const r = RARITY[rarity || rollRarity(rng, luck, 0, rare)] || RARITY.plain;
   const pool = AFFIXES.map((a) => a.id); const affixes = [];
   for (let i = 0; i < r.affixes && pool.length; i++) affixes.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
   return { uid: 'g' + Math.floor(rng() * 1e9).toString(36), base, rarity: r.id, affixes, lvl: Math.max(1, Math.round(lvl)), plus: 0 };

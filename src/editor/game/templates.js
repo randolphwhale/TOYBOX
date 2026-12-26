@@ -262,7 +262,7 @@ function hubAdventure(o = {}) {
     const ids = row.map((nm, li) => { const id = `w${wi + 1}l${li + 1}`; levels[id] = makeCourse({ name: nm, seed: 11 + wi * 7 + li * 3, themeIndex: wi === 0 ? 0 : 1, difficulty: 0.15 + wi * 0.3 + li * 0.1, pidPrefix: id + '-' }); return id; });
     worlds.push({ id: 'w' + (wi + 1), name: wi === 0 ? 'Sunny Shelf' : 'Twilight Sands', levels: ids, select: 'hub', chain: true, color: WORLD_COLORS[wi] });
   });
-  const g = makeGame({ ...meta(o), title: o.title || 'Shelf Adventure', levels, worlds, saveSlots: 3, options: { lives: 0, onFinish: 'credits', savesWhen: 'clear+hub' },
+  const g = makeGame({ ...meta(o), title: o.title || 'Shelf Adventure', levels, worlds, saveSlots: 3, options: { onFinish: 'credits', savesWhen: 'clear+hub' },
     story: { dialogues: {}, cutscenes: {}, intro: [{ text: 'The toys woke up to find the stars scattered across the shelves...' }, { text: 'Bring them home, one world at a time!' }], outro: [{ text: 'Every star shines again. The shelf is home once more!' }] },
     credits: { sections: [{ title: 'Made by', names: [o.author || 'You'] }, { title: 'Starring', names: ['The hero', 'Every toy on the shelf'] }], after: null } });
   addHub(g, 'w1', { name: 'Sunny Plaza', seed: 3 }); addHub(g, 'w2', { name: 'Twilight Bazaar', seed: 4, sky: 'sunset' });
@@ -277,7 +277,7 @@ function coursePack(o = {}) {
   nm.forEach((n, i) => { const id = 'c' + (i + 1); ids.push(id); levels[id] = makeCourse({ name: n, seed: 101 + i * 13, themeIndex: i % 5, difficulty: i / 7, steps: 7 + Math.round(i * 0.8), timeLimit: 0, pidPrefix: id + '-' }); });
   const nodes = {}; ids.forEach((id, i) => { nodes[id] = [0.1 + (i % 4) * 0.27, i < 4 ? 0.3 + (i % 2) * 0.12 : 0.7 - (i % 2) * 0.12]; });
   const g = makeGame({ ...meta(o), title: o.title || 'Challenge Pack', levels, worlds: [{ id: 'w1', name: 'Course Pack', levels: ids, select: 'map', chain: true, color: WORLD_COLORS[2], map: { nodes, style: 'flag', bg: '' } }],
-    systems: { challenge: { medals: true, instantRetry: true } }, saveSlots: 3, options: { lives: 0, onFinish: 'credits', savesWhen: 'clear' },
+    systems: { challenge: { medals: true, instantRetry: true } }, saveSlots: 3, options: { onFinish: 'credits', savesWhen: 'clear' },
     titleScreen: { bg: 'c8', logo: o.title || 'Challenge Pack', style: 'stencil', color: 0xff9a2e, color2: 0x2b1636, particles: 'confetti' },
     credits: { sections: [{ title: 'Courses by', names: [o.author || 'You'] }] } });
   return finishGame(g, o, 'Challenge Pack');
@@ -309,7 +309,7 @@ function creatureQuest(o = {}) {
 }
 function cosyVillage(o = {}) {
   const g = makeGame({ ...meta(o), title: o.title || 'Willow Hollow', levels: { village: makeVillage({ name: 'Willow Hollow' }) }, worlds: [{ id: 'w1', name: 'Willow Hollow', hub: 'village', levels: [], select: 'hub', chain: false, color: WORLD_COLORS[5] }],
-    systems: { home: { shop: true, decorate: true } }, saveSlots: 3, options: { lives: 0, onFinish: 'roam', savesWhen: 'always' },
+    systems: { home: { shop: true, decorate: true } }, saveSlots: 3, options: { onFinish: 'roam', savesWhen: 'always' },
     titleScreen: { bg: 'village', logo: o.title || 'Willow Hollow', style: 'storybook', color: 0xffd9a0, color2: 0x8a5a3c, particles: 'leaves', prompt: 'Press Enter' },
     credits: { sections: [{ title: 'Made by', names: [o.author || 'You'] }] } });
   return finishGame(g, o, 'Willow Hollow');

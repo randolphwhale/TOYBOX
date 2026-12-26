@@ -12,7 +12,7 @@ How to read it:
 
 When w gives a rule that holds for more than one piece, it goes in here in the same piece of work, with a check in the gate wherever a machine can tell. w never has to say it twice.
 
-The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` (both in the project's shared folder, `successor/` and `successor/plan/`). Only the "Combine all the successor changes" thread edits this file. Send it new rules.
+The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` (both in the project's shared folder, `successor/` and `successor/plan/`). Only the "Merge and publish the successor" thread edits this file. Send it new rules.
 
 ## 1. Before you start
 
@@ -23,6 +23,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A remake's new id belongs to the same system as the legacy piece (home, stealth and so on). Code that finds pieces by the first word of their id does not know the new one. Use the piece in play, not only look at it. *(ours)* [check: systems, by eye]
 - [ ] An option only legacy looks need gets `legacy: true` on its prop, and shows only with the legacy library on. *(ours)* [by eye]
 - [ ] If it replaces a legacy piece, list everything the old one could do, and keep all of it unless w said to drop it. [by eye]
+- [ ] When a new piece replaces an old one entirely, hide the old one (`hidden: true`, and out of the slice list), keep its code so that old levels play, and add it to `retired.test.mjs`. A remake that sits beside its legacy piece hides nothing. *(ours)* [check: retired]
+- [ ] Lad and Lass are abstract cartoon people, not children: a garment is judged as on an adult cartoon figure. Approved looks are never removed, replaced, toned down or left out without w's permission; ask w once and leave them in meanwhile. Full rule: `docs/successor/HEROES.md`. *(w, 24 Dec)* [check: approvedLooks]
 
 ## 2. Look
 
@@ -36,6 +38,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It belongs beside what is already approved: the terrain block and Lad. Put all three in one picture and look. [by eye]
 - [ ] It is original. The influences set the quality and the mood, never a copied character or design. [check: originality.lint, by eye]
 - [ ] New and remade models are **shown to w and approved before they go into the game**. w's words go in `docs/successor/approved.json`. [check: approved]
+- [ ] When a remodelled piece goes live, whoever publishes it marks it live in the Remodel gallery (`states/<piece id>`), so that the gallery shows only pieces that need an answer. *(ours)* [by eye]
 - [ ] Every model has **its own worker with no other piece to do**, spread over several threads. One worker with a long list rushes and skimps, and w sees it. Heavy token use is fine with w. A second worker who did not build it judges it before w sees it. [by eye]
 - [ ] If Lad can wear, hold or ride it, that state has its own model work: a powerup on the ground and the same powerup on Lad are two jobs. [by eye]
 - [ ] It looks right from every side, undersides included, and in both Handheld and Console looks. [check: works, by eye]
@@ -49,8 +52,10 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] People and creatures of one family can be told apart as black shapes at handheld size. *(ours)* [by eye]
 - [ ] w sees it in the gallery beside its old model and Lad, with every movement, size and version. *(ours)* [by eye]
 - [ ] One main idea, and every part has a job. Nothing thinner than about 8 cm. *(ours)* [by eye]
-- [ ] A **spell** is picked up as a **scroll**, legacy ones still to come included. Build it with `spellPiece()` or `scroll()` from `_spells_scroll.js`, and draw it a print of its own in `EMBLEMS`. Its school gives the silk colour. *(planned: the scroll model waits for w's yes)* [check: scrolls, by eye]
+- [ ] A **spell** is picked up as a **parchment scroll**, legacy ones still to come included. Use `defineSpellScroll(id)`, never a model of its own. Its rune is flat brushwork in one colour of ink, drawn in `DRAWN` in `_spells_ink.js`; its school picks the ink and the light in `TONE`. The scroll itself stays the same for every spell. The rune is made of shapes lying on the paper, never paint in its texture, and no stroke is under 11 of the rune's 100 units, so it stays crisp in Handheld. *(w: "the rune is just a flat drawing on the scroll", "lightly worn is good", "part of the model, not a texture on the paper")* [check: scrolls, by eye]
+- [ ] A **spell** answers aim and attack straight after it is picked up, with no number key first: it casts, or it shows why not. [check: run_punch]
 - [ ] Letters and numbers are plain sans serif. A 1 is a single straight bar. [by eye]
+- [ ] **Signs show no legible text.** A sign, board or name plate shows a squiggle whatever the maker wrote, and Lad reads the words with the interact key (`readInfo` with `read: 'always'`). *(w, of the Signpost: "it will not have legible text on it from now on; it will be more like just a squiggle and will have to be interacted with")* [check: signs]
 - [ ] Pieces with a similar job differ in outline, not only in colour. *(ours)* [by eye]
 - [ ] Wood, gold, steel, stone and toy paint come from the shared files, so all pieces match. *(ours, planned: they arrive with the first approved world pieces)* [by eye]
 - [ ] When it is resized, choose for this piece what looks right: parts that repeat (the posts of a fence) or parts that grow with it. There is no general rule. *(ours)* [by eye]
@@ -66,6 +71,10 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Several good looks within one style can all stay, as a choice on the piece, so players can vary their levels (the six meadow trees). [check: trees, by eye]
 - [ ] A legacy look that belongs to another style is kept for it, not thrown away (pine for winter, palm for desert). [by eye]
 - [ ] A different **style** (meadow, desert, ice...) is a genuinely different material, not a recolour. Styles apply to all kinds of pieces, not only terrain, and a style does not need a gimmick mechanic. *(planned beyond meadow)* [by eye]
+- [ ] Fire has two approved baselines in the Remodel gallery: **Comet** (3: flat nested colours with round billows) and **Molten lantern, light** (7: soft surging sheets with a white-hot heart). Every fire, new or remade, may vary freely in look and effects, as long as it stays between those two. *(w: "Our design language for fires will be 3 and 7"; "they simply must stay within the convex hull of the baselines")* [by eye]
+- [ ] A fire's style lives in the flame itself, not in a thing attached to it. The flame is modelled and stays on a handheld budget, at most about 3,000 triangles a fire, and about 900 for a small or repeated one. *(ours, from w's notes on the options: "really modeled instead of drawn", "you've attached like a *thing* to each")* [by eye]
+- [ ] A model with a material of its own (its own shader) is looked at in the game: one that clashes with the game's shader is not drawn there, though the gallery shows it. The combos sheets show it. *(ours)* [by eye]
+- [ ] Whatever ends a level or a race wears black and white checks. *(w; approved on the Finish Line, Goal Pole and Finish Zone)* [by eye]
 
 ## 3. Colours and the Appearance menu
 
@@ -80,7 +89,14 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 - [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Lad gets on. [check: solid]
 - [ ] No visible part that looks solid lets Lad through, and no invisible solid sticks out. [check: solid]
+- [ ] A road or track laid on the ground stays above it, at banked corners too. *(ours)* [check: tracks]
+- [ ] Where the hero waits at a race track is on the road, not beside or under it. *(ours)* [check: tracks]
+- [ ] Anything that puts Lad or a ride back somewhere uses `src/play/safeSpots.js`, or converts from world coordinates, and never sets him over nothing. *(w: "another bug that needs to be fixed game-wide")* [check: putBack]
+- [ ] Nothing is put back onto a platform that moves. *(ours)* [check: putBack]
+- [ ] A kart held against any side of the piece stays still. The check tries the tunnel, planetoid and loop, so test new curved pieces by hand. *(ours)* [check: putBack, by eye]
+- [ ] Lad never comes to rest where a piece is too steep to stand on: he slides, on every piece and at every size. A curved piece is one smooth solid, not slices, and the solid follows what you see. *(w: "general fix not bandaid")* [check: footing, bentSolid]
 - [ ] If it bounces Lad (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**. [check: bounce, ride_bounce]
+- [ ] Bouncing off a kart, mount, vehicle or anything else Lad can ride looks like bouncing off an NPC: no dust, landing thud, pound ring or shake. The piece's own reaction is the feedback. [check: ride_bounce]
 - [ ] A loose object with a flat top that looks solid can be stood on and does not bounce Lad (`stand: true`). *(ours)* [check: crate_stand, by eye]
 - [ ] A loose box-shaped piece stays exactly as placed when stacked, and rides a moving platform with its stack. *(ours)* [check: crate_stand, by eye]
 - [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Lad. Parts left walk-through on purpose are named in the notes. *(ours)* [check: solid, by eye]
@@ -92,14 +108,18 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Leaves drop **one** burst when Lad goes in from outside, where he crosses in, with no sound. The piece declares `def.foliage` and flags its leaf sensors `foliage: true`; the rest happens by itself. [check: trees, by eye]
 - [ ] Something Lad climbs scales with its size: going round a thicker trunk takes longer, and his hands stay on it. Its pole collider gets a `girth`. [check: trees, by eye]
 - [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size. [check: planet, by eye]
+- [ ] A net Lad can climb is solid from both sides: list `netWeave()` after its climb volume. He passes it only while holding it, to switch sides. Vines are foliage and stay open. *(w: "they should be truly impermeable (although still let you switch sides while climbing")* [check: nets]
+- [ ] Its ground behaves the same for Lad on foot and for karts: ice that is slippery on foot is slippery in a kart. No piece gets a kart surface of its own. *(w: "those two are inextricable"; planned: the old "Kart surface" option goes in step 2 of the kart plan)* [by eye]
 
 ## 5. Planets and gravity
 
 - [ ] Decide whether it can be a planet. Only plain solid land can. Anything bouncy, one-way, climbable or otherwise special cannot. [check: planet, planets]
-- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (for now: w wants arches, tunnels, loops and half-pipes in later, but never buildings), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
+- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (the Arch, Tunnel, Half-pipe and Loop are the exceptions, each with its own fields; buildings never), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
 - [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull. [check: planet]
 - [ ] A piece that can float has a visible, solid underside. [check: solid, by eye]
-- [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. *(planned: the gravity research decides the form)* [check: planets]
+- [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. [check: planets]
+- [ ] A maker can uncouple its gravity field, and the planet then plays as before. *(ours)* [check: gravityShape]
+- [ ] A piece that turns gravity keeps the camera calm: the view stays behind Lad in a flip, he stays in sight, and the held key goes on leading the same way. Add a case to `gravityCamera.test.mjs` for a new kind of turn. *(ours)* [check: gravityCamera]
 - [ ] Its surface material wraps the whole planet with no seam. [by eye]
 - [ ] Ground up to 50° is footing, 50° to 80° is a slide, steeper is a wall. Lad never hangs in the air on any of it, and a wall never refills his air moves. *(ours)* [check: slopes]
 - [ ] A new sloped or round piece passes `dev/qa/successor/slopes.test.mjs` at normal size and stretched tall. *(ours)* [check: slopes]
@@ -111,6 +131,10 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If Lad can ride it, drive it round a planet: he boards on every side, tilts with it, and the camera stays outside. *(ours)* [by eye]
 - [ ] Anything that changes gravity is checked in first person too. The view turns at the Gravity turns speed and never flips. *(ours)* [check: gravityRules, by eye]
 - [ ] Anything the hero can ride: getting off it on a planet's side leaves him standing on the planet, still or moving. *(ours, from w getting stuck inside one)* [check: hopOff]
+- [ ] A solid piece is quick to stand beside in a gravity field: `turnedSpeed.test.mjs` times every piece, so a new shape with a slow height function fails. *(ours, from w's game slowing to a crawl)* [check: turnedSpeed]
+- [ ] A curved piece is ridden on its true curve: no clicks in the lean, no bobbing. Add it to `smoothRide.test.mjs`. *(w: "choppy, like it's changing its angle by degrees")* [check: smoothRide]
+- [ ] A piece he can go over the lip of, from outside to inside, holds him both ways, on foot and in a kart. *(w)* Try it by hand with `lipCross.mjs` too. [check: curvedDrive, tunnelDrive, by eye]
+- [ ] Villagers stand on it when it is a planet. *(ours)* [check: villagersOnPlanets]
 
 ## 6. Size and names
 
@@ -121,6 +145,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Land, terrain, decoration and the like keep a free size slider. [check: sizes]
 - [ ] The hero is called **Lad** in text, code and file names. Late branches: merge successor, then run `node dev/qa/successor/heroName.mjs --fix`. [check: heroName]
 - [ ] Words in the editor about the hero go through `heroWords(level)`, so they say Lass and she when Lass is chosen. *(ours)* [check: hero_words]
+- [ ] A piece made of repeated parts can offer both ways of resizing: `def.repeats` makes wider and deeper add parts, and Size enlarges everything. *(w asked for this on the Spike Trap)* [check: spikeTrap]
 
 ## 7. Settings
 
@@ -129,7 +154,12 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
   - **Hidden**: it does not exist until something makes it appear.
   - **False**: it looks solid but can be walked through.
 - [ ] How the camera treats the piece is set in one place, the Camera section, with every option kept. [check: camera]
+- [ ] Wherever Lad stands still, the picture rests too. Beside every solid piece the camera may glide to its place, but it never jumps to and fro. *(w: "can you generalize so this doesn't happen again")* [check: stillCamera]
+- [ ] Lad behind the piece: partly covered shows nothing, mostly covered shows only his dark shape, and a hole opens only when the piece fills most of the screen right at the camera. No piece brings its own see-through effect for this. *(w)* [check: coveredLad, by eye]
 - [ ] If it can hold, give or spawn other pieces, it uses the shared Inside setting: `inside: { when: [...] }` on the definition, and `ctx.inside.fire(e, when, at)` at that moment. If it should or should not be held by others against the default, it says `fitsInside` (`src/parts/insideRules.js`). [check: inside]
+- [ ] Every new, moved or remade piece says what sets Inside off (`inside: { when: [...] }`), or that nothing goes in it (`inside: false`, or the NOTHING lists in `src/parts/insideRules.js`). *(ours)* [check: inside]
+- [ ] What a piece gives lands where Lad sees it, and he picks it up himself. *(w: it must visibly plop out and wait, never be collected at once)* Only a box bumped from below gives its coins straight to him. [check: inside, trees]
+- [ ] A piece that can hold others is full again after a rewind, and gives the same again. *(ours)* [check: rewind.inside]
 - [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level". [check: settings_order]
 - [ ] Play code reads the settled level (`ctx.level.settings`) and never asks the game or the main area itself. A value that can hold for the whole game goes in `GAME_SETTINGS` and `giveGame` in `src/game/forPlay.js`. *(ours)* [check: settings_order, by eye]
 - [ ] A setting that can be overridden says what is in charge right now. *(ours)* [check: settingsBrowser, by eye]
@@ -137,18 +167,35 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Settings can be changed by rules and events where that makes sense. [by eye]
 - [ ] It can be part of a group, and movement or appearance set on the group applies to it as part of the group. [by eye]
 - [ ] Defaults suit most people. An automatic nicety is on, with a short, plain opt-out. [by eye]
+- [ ] Every choice in a settings list has a value and a name to read, and the list starts on one of them. *(ours)* [check: choices]
 
 ## 8. Systems it belongs to
 
 - [ ] **Placing a piece never switches on a system by surprise.** A bed placed from the palette is a bed: it does not add the day and night display or any home features. [check: systems, furniture]
 - [ ] If a piece does need a system, placing it turns that system's row on in **Systems & displays**, in front of the maker, and names the piece. The maker can turn the row off and keep the piece as scenery. A system that is off shows nothing and takes no keys. [check: systems, settingsBrowser]
 - [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health. [check: settingsBrowser, by eye]
+- [ ] Anything Lad can get on or drive is either a **kart** (made for racing; all karts share one way of driving) or a **ride** (any mount, or any vehicle with its own controls, for particular situations). Its definition says `rideGroup: 'kart'` or `rideGroup: 'ride'`. *(w: "'rides' are distinct from 'karts'")* [check: rideGroups]
 - [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. [check: settingsBrowser]
 - [ ] A display Lad needs is never hidden completely; it stays on screen or shows only when it matters. A new system with a display says in `src/game/systemsList.js` what needs it (`need`) or why nothing can (`free`), and when it matters (`matters`, `watch`). Add a level to `NEEDS` in `displays.test.mjs`. [check: displays]
 - [ ] The interact prompt shows the key and one word that says what Lad does, such as Talk, Inspect or Ride. Never the piece's name or price, and never the key in a toast or a speech bubble. *(w: "always be just a single word, like 'talk' 'inspect' 'ride' etc")* How: give the piece `prompt` (or `interact.label()` in the home system). If it reads the key itself, call `pressHere(ctx, this, 'Ride', height)` from `src/input/pressPrompt.js` every step while Lad is in reach. [check: promptWords]
 - [ ] Any screen, meter or panel it brings uses one of the two interface styles w chose: Lad's clothes for what is about Lad (hearts, pause), cut paper for the rest, above all the small and incidental things. Pictures: `successor/interface/A-scarf.jpg` and `C-paper.jpg` in the shared folder. *(w: "Going forward (note), the UI design language should be these two")* [by eye]
 - [ ] Interface parts are drawn on the picture's own pixels, at the same resolution as the game, with the game's lettering: use `src/ui/handheld/` (`clothes.js`, `paper.js`, `letters.js`, `pane.js`), not browser text on a panel. Lay them out for Handheld at 640 x 360. *(w: "it's at the same resolution as everything else")* [check: handheldUi]
 - [ ] It is drawn at the game's own resolution, with its layout and text sizes made for Handheld, and it still looks fine in Console. *(w: "the UI including the size of text will be designed around the handheld mode")* [by eye]
+- [ ] Every move of Lad's has its keys and one picture in `src/ui/handheld/movePictures.js`, only in the red and the dark, and every screen that names moves draws it from there, the editor included. *(w: "strictly to two colors, the red and the dark", "a consistent language for moves")* [check: movePictures]
+- [ ] Shift with a mouse button is one picture: write `{crouch}+{attack}` without spaces. [check: movePictures]
+- [ ] On the play screen it does not write what a picture already shows, shows nothing twice, and takes as little room as possible. [by eye]
+- [ ] Every window that opens over play can be used and closed with a controller, and the play screen is looked at with HUD size at 80% and 130%. The check covers the Noticeboard, the photo page, the Controls window and one message. *(ours)* [check: handheldUi, by eye]
+- [ ] A window over play opens with `openModal()` and never takes or gives back the mouse itself: the game's own cursor does the pointing. *(w)* [check: cursor]
+- [ ] Anything new on the play screen is a member of `src/ui/hud/layout.js`, so that messages, goals and a maker's own counters keep clear of it. It stands clear at HUD sizes from 80% to 130%, and it is hidden in photo mode. The check covers a maker's counters and messages. *(ours)* [check: handheldUi, by eye]
+- [ ] Nothing it shows in play is left in the editor or the menus, by any way out: Backspace, the pause menu, the end of a level, a death, the middle of a death, a restart. A display is drawn with `mirror(root, { hud: true })` or `small()`, or has the class `play-only`. [check: leavingPlay]
+- [ ] After a death its display matches the level again, and there is only one of it. An object that holds a display keeps the drawing in a field called `drawn`. A new kind of display is added to `PIECES` or `SHOW`, and to `EXPECT`, in `leavingPlay.test.mjs`. [check: leavingPlay]
+- [ ] Money is always **coins**, never a second currency. Pay with `game.earnCoins`, charge with `game.spendCoins`; `game.addCoins` is only for coins picked up, or taken away with a negative number. [check: coins]
+- [ ] A piece or system that knocks Lad out calls `player.kill(reason)` and takes no lives or coins itself. What a death costs, and game over, is `ctx.lives` (`src/play/lives.js`), so that every exception a maker sets holds. A piece that gives or takes lives uses `ctx.lives.gain` or `lose`. [check: lives]
+- [ ] A message drawn on a sheet wraps; it is not cut off with dots. *(ours)* [by eye]
+- [ ] A new part of the interface does not reuse a class name that the play screen looks for (such as `m2` or `r2`), or displays step aside for something that is not there. *(ours)* [by eye]
+- [ ] Every screen is laid out for 640 x 360 units, fits in that, and keeps one size from its first frame. What loads late has its place kept. [check: screenRoom]
+- [ ] Anything drawn on the play screen or in a menu uses the shared finish: no shadow, rounded box, gradient or typeface of its own. [check: finish]
+- [ ] A play display follows Settings > HUD size, inside the main play screen or beside it. *(ours)* [check: handheldUi]
 - [ ] The system a piece needs, and every new display, has a row in `src/game/systemsList.js`. Switched off, the piece stays as scenery. *(ours)* [check: systems, works, by eye]
 - [ ] Something to find always comes with a way to use it: if a setting would hide that way, it gives way and the editor says so. *(ours)* [check: wardrobe]
 - [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Lad can press E to sit, and whether a bed can be slept in is a setting. [check: furniture]
@@ -156,11 +203,19 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If Lad can carry it, check it small and large: both mittens touch it, it stays out of his face and never goes into a wall. Long round things lie across his chest. *(ours)* [check: carry, by eye]
 - [ ] If Lad wears it on his head or face, it is fitted through `headFit` (`src/play/player/ladkit.js`). Look at it on Lad from the front, side and back. *(ours)* [by eye]
 - [ ] Anything Lad wears rests on his head or back and stays off the ground. *(ours)* [check: costume_fit, by eye]
+- [ ] A garment is only itself: a skirt is just a skirt, armour just the armour, and nothing of another garment is built into it. What it leaves bare goes in `leaves` ('legs', 'arms', 'body'), and the body with its one fixed base (`BASE` in `wardrobe/parts.js`) shows there. *(w: "the skirt being just a skirt and not also the pants and socks")* [check: lass]
 - [ ] A garment is looked at together with every other garment it can be worn with. A loose top sets `over`, so trousers and straps stay under it. *(ours)* [check: lad_wear, by eye]
+- [ ] A top that hangs is looked at over a skirt, standing and running. *(ours)* [check: lass, by eye]
+- [ ] Clothes that hang below the hips open for the legs on both heroes. Look at them running, frame by frame, on the `motion` sheet of `dev/wardrobe`. *(ours)* [check: lad_wear, by eye]
+- [ ] Cloth over a folded leg never wraps it like a trouser leg, and no boot or knee comes through a skirt or coat. Film every new skirt, dress or coat in the scenes of `dev/lad/scenes.mjs`, from the front and from behind. *(ours)* [check: lad_wear, lass, by eye]
+- [ ] A long top is looked at crawling, crouching, pounding and on a swing, from behind too: nothing worn under it shows. *(ours)* [check: lad_wear, by eye]
 - [ ] A hat, old or new, leaves both of Lad's eyes free, unless it is a helmet that covers the whole face. *(ours)* [check: lad_wear]
-- [ ] No hair, ear or forehead comes through a hat, on any head, from any side. *(ours, from w's note on the Baker)* [check: hat_fit]
+- [ ] No hair, ear or forehead comes through a hat, on any head, from any side. Look at Lass's longer hair from all four sides. *(ours, from w's note on the Baker)* [check: hat_fit]
 - [ ] Every new or remade garment, hat or suit is looked at on both Lad and Lass, standing and running. *(ours)* [check: lass, by eye]
 - [ ] Code that asks what the hero's own clothes are uses `ownOf(who)`, never `OWN`. *(ours)* [check: lass]
+- [ ] A shell that covers the body (hair, a hood) has no open edges where it should be closed: count its edges, because thin holes are easy to miss by eye. The check covers Lass's hair. *(ours)* [check: lass]
+- [ ] Anything worn on the back hangs outside Lass's hair. *(ours)* [by eye]
+- [ ] What Lad wears from a powerup is checked on both heroes in every move: soles on the floor, hem off it, nothing through the cape. *(ours)* [check: powersWorn, by eye]
 - [ ] A piece that reacts to being hit by Lad reads `strikeBtn(input)` from `src/input/strike.js`, not `input.attack`. *(ours)* [check: strike]
 - [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench. [by eye]
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes). [by eye]
@@ -169,10 +224,13 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Papers, notes and open books on a piece are blank unless the maker writes on them. *(ours, from w's notes on the Lectern and the Noticeboard)* [by eye]
 - [ ] Anything that changes what Lad can do (hearts, movement, moves, stats) goes through `ctx.effects` (`src/play/effects.js`) with its own source name, or `game.addHeart()` for a heart container he keeps. Taking it away gives back exactly what it gave. *(ours)* [check: effects, by eye]
 - [ ] Anything timed in play counts game time, never `setTimeout` or the wall clock, so pausing or sleep does not use it up. *(ours)* [check: timers, by eye]
+- [ ] Anything that moves by itself uses the `dt` it is given or `ctx.time`, never a clock of its own, so that it slows down with the world in the Zoom Boots. The hero's own timing uses `ctx.heroTime`. *(ours)* [check: zoomBoots, by eye]
 - [ ] Whatever the piece makes, it frees: playing a level ten times leaves no extra shapes or textures. *(ours)* [check: longrun, by eye]
 - [ ] Shaders never multiply the running time by a value that can change. Add the movement up frame by frame. *(ours)* [by eye]
 - [ ] Code the title screen uses does not import from the meadow, editor or play chunks; `dev/qa/w3_chunks.mjs` checks it. *(ours)* [check: w3_chunks]
 - [ ] Sound goes through `sfx` or the music engine, never its own AudioContext. Code that keeps audio nodes listens to `onRenew`. *(ours)* [check: audio]
+- [ ] A sign over a piece shows only where its key works: the sign and the key ask the same function. For rides that is `rideInReach()`. *(ours)* [check: rideSign]
+- [ ] Every setting of the player is in Settings, once. Other menus open it (`app.openSettings`) and hold no switch or level of their own. *(w: Options and Settings held the same things twice)* [check: oneSettings]
 
 ## 9. Moves, attacks and animation
 
@@ -180,7 +238,14 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] An air move asks `player.canFollow(next, standardAnswer)` and is listed in `FOLLOW_NEXT` / `FOLLOW_FROM`. A new move has a label, group and how-to in `src/play/player/moveset.js` and a show in `src/editor/moves/stage.js`. A move taught by a rule uses `setMove(name, on, { rule: true })`. *(ours)* [check: moveset, by eye]
 - [ ] Picking something up is never a downgrade. Holding a weapon does not take away the spin. [check: spin31, by eye]
 - [ ] What Lad carries is hugged in front of his chest, with both mittens touching it. Never overhead. At a wall the load touches first and he stops behind it; over steps, up slopes and on a mount he lifts it higher, still in front. [check: carry]
+- [ ] A ride Lad hangs from has a line in `src/play/player/ridegrips.js` saying where his hands go, and they reach it at every size. With his arms full, one hand holds on and the other hugs the load. [check: carry]
+- [ ] A ride whose shape the usual collision columns can't follow brings its own `rideBoxes`. One with no place for a horn or wheels sets `noGarage`. One with its own controls names them in `rideHint()`. *(ours)* [by eye]
+- [ ] Anything meant to be climbed on foot, such as stairs and ramps, also works with something in Lad's arms. *(ours)* [check: carry]
+- [ ] A piece that hides the hero inside it hides what he carries as well (`hidePlayer`, or a hold with `hide`). The check covers the cannon and the hiding barrel. *(ours)* [check: carry, by eye]
+- [ ] A weapon's picture in the gear strip shows its shape at a glance, not end on. Turn it with `picture` in its record. *(ours)* [by eye]
 - [ ] An attack looks like an attack, and **its effect shows its reach**: the swoosh covers what it hits. [check: run_punch, by eye]
+- [ ] An effect happens where the thing it belongs to happens, and suits the piece at every size: leaves fly where the coin comes out, on a large tree too. [check: trees, by eye]
+- [ ] An effect that turns or repeats moves in small steps, under about 40 degrees a frame at 60 frames a second. Faster than that, the eye sees several copies. *(ours, from w's note that the spin's slashes looked multiplied; the check covers the spin)* [check: run_punch, by eye]
 - [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Lad. [check: lad_anim, by eye]
 - [ ] A hand or foot that holds something stays on its hold until it moves to the next one, on moving supports too. *(ours)* [check: lad_anim, by eye]
 - [ ] Lad's arms and legs keep close to their natural length, 1.4 times at most. Out of reach, his body moves closer or the hold slips. Only a punch stretches, and on the monkey bars his arms may reach 1.5 times, thinning evenly (w approved that pose). *(w: "his arms freakishly distort")* [check: limb_length]
@@ -189,6 +254,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A move reads from behind, where the game camera is. Lad's body and big head hide whatever happens on the middle line. *(ours)* [by eye]
 - [ ] Look at a move in both directions, and at its start and stop: climbing down, not only up. *(w: "climbing down looks buggy")* [check: climb_down, by eye]
 - [ ] Film a new animation of Lad's from at least three angles with `dev/lad` and look at the frames. A mesh whose vertices change every frame sets `userData.noBatch`. *(ours)* [by eye]
+- [ ] A weapon is looked at in both heroes' hands: aiming, swimming, riding, climbing and in first person. Its moving parts and picked colours show in each. *(ours)* [check: weaponsHeld, by eye]
+- [ ] An idle does not start at once: the hero stands still first, with long pauses between idles. Lad and Lass have the same number. *(w)* [check: idles]
+- [ ] A hand travels from one place to the next on a path; it never jumps or passes through the body. *(ours; the check covers the idles only)* [check: idles, by eye]
 
 ## 10. Dying and coming back
 
@@ -203,6 +271,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If it belongs on a wall, its definition says `goesOn: ['wall']` or `['floor', 'wall']`, and its back is local -Z, so it turns to face out from a wall by itself. *(ours)* [check: placing.browser, by eye]
 - [ ] Its palette picture shows the current model. [by eye]
 - [ ] If it is terrain, touching or overlapping identical pieces **join** into one shape (with a "don't join" option). Pieces with their own motion or their own hidden or appearing setting do not join, unless the whole group shares it. [check: terrainJoins]
+- [ ] Where joined pieces of land touch or overlap, the side wall reads as one face: no line, rounded edge or layer border at the join. *(w: "The problem is the seam between them on the side")* [check: terrainJoins, by eye]
 - [ ] A terrain shape that joins sets `joins: true`, and its `buildMesh` takes the joined boxes as its third argument. Editor code that picks meshes accepts `userData.inJoin` as well as visible ones. *(ours)* [check: terrainJoins, by eye]
 - [ ] Panels and pop-ups keep their size while in use. Pressing, selecting or playing never changes the size or moves the controls. An option that only sometimes applies stays visible, greyed out. [by eye]
 - [ ] New interface parts follow the 3DS look and do not look like a phone game. [by eye]
@@ -212,8 +281,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 Not rules yet. The first comes from the settings report, which w has not ruled on in detail. The others are w's ideas whose designs are not approved yet. Follow them where it costs nothing, and do not present them to w as decided.
 
 - [ ] One idea has one display. [by eye]
-- [ ] Checkpoints and endings share one visual language: black and white checks on whatever ends a level or race, red and white checks on checkpoints. *(w asked for this, with a "maybe" about the red. The designs wait for w.)* [by eye]
-- [ ] There are several approved baselines for fire. Every fire may vary freely in look and effects, as long as it stays within the range the baselines span. *(w: "instead of having one baseline, there should be multiple, and all implementations should be free to be more visually varied such that they simply must stay within the convex hull of the baselines". The baselines wait for w.)* [by eye]
+- [ ] Checkpoints wear red and white checks, in the same family as the endings (section 2). *(w asked for this, with a "maybe" about the red. The designs wait for w.)* [by eye]
 
 ## 13. Finishing
 

@@ -11,6 +11,8 @@ const url = `http://127.0.0.1:${server.httpServer.address().port}/?notitle`, sho
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let fail = 0, pass = 0; const ok = (c, m) => { console.log(c ? '  PASS' : '  FAIL', m); if (c) pass++; else fail++; }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : ': ' + JSON.stringify(a)));
 const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(30000);
+// Asking for the mouse stops this whole browser now and then when it runs without a window. The game goes on without it.
+await p.addInitScript(() => { Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no mouse here')); }; });
 p.on('pageerror', (e) => ok(false, 'page error: ' + e.message.slice(0, 300))); p.on('console', (m) => { if (/PropsPanel.*failed/.test(m.text())) ok(false, m.text()); });
 const shot = async (name) => { if (!shots) return; await p.evaluate(() => { const l = app._loop; l?.(performance.now()); }); await p.waitForTimeout(700); await p.screenshot({ path: path.join(shots, name + '.png') }); };
 try {
@@ -18,7 +20,7 @@ try {
   await p.evaluate(async () => {
     const ed = app.editor, P = (id, type, pos, x = {}) => ({ id, type, pos, rot: 0, yaw: 0, scale: [1, 1, 1], props: {}, ...x });
     await ed.registry.ensurePacks?.(['meadow']).catch?.(() => {});
-    app.store.load({ version: 1, name: 'Inside', parts: [P('g', 'terrain_block', [0, -1, 0], { scale: [8, 1, 8] }), P('s', 'start', [0, 0, 6]), P('t', 'land_tree', [-4, 0, 0], { scale: [1.5, 1.5, 1.5] }), P('c', 'wooden_crate', [-1, 0, 0]), P('d', 'wooden_crate', [1, 0, 0]), P('b', 'item_box', [3, 2, 0]), P('m', 'mystery_box', [5, 2, 0]), P('w', 'enemy_walker', [0, 0, 3]), P('r', 'land_rock', [5, 0, 4])], settings: {}, ext: {} });
+    app.store.load({ version: 1, name: 'Inside', parts: [P('g', 'terrain_block', [0, -1, 0], { scale: [8, 1, 8] }), P('s', 'start', [0, 0, 6]), P('t', 'land_tree', [-4, 0, 0], { scale: [1.5, 1.5, 1.5] }), P('c', 'wooden_crate', [-1, 0, 0]), P('d', 'wooden_crate', [1, 0, 0]), P('b', 'item_box', [3, 2, 0]), P('m', 'mystery_box', [5, 2, 0]), P('w', 'enemy_walker', [0, 0, 3]), P('r', 'rock', [5, 0, 4])], settings: {}, ext: {} });
     ed.setSelection(['t']); ed.frameLevel();
   });
   const pick = async (...ids) => { await p.evaluate((ids) => { app.editor.setTool('select'); app.editor.setSelection(ids); app.editor.ui.renderPanel(); }, ids); }, inside = (id) => p.evaluate((id) => app.store.get(id).props?.$inside ?? null, id);
@@ -29,7 +31,7 @@ try {
   await add(TOP, 'heart'); eq(await inside('t'), { items: [{ piece: 'heart' }] }, 'a heart in the tree');
   await p.click('[data-item="0"] [aria-label="Take it out"]'); eq(await inside('t'), null, 'taken out again, nothing is left of the setting');
   await add(TOP, 'wooden crate'); await add('[data-inside-path="0"]', 'coin'); eq(await inside('t'), { items: [{ piece: 'wooden_crate', props: { $inside: { items: [{ piece: 'coin' }] } } }] }, 'a coin in a crate in the tree');
-  ok(await p.locator('[data-item="0.0"]').count() === 1, 'the coin\'s own settings are open'); await shot('3-nested');
+  ok(await p.waitForSelector('[data-item="0.0"]', { timeout: 10000 }).then(() => true, () => false), 'the coin\'s own settings are open'); // the panel draws itself again a frame later await shot('3-nested');
   await p.evaluate(() => app.editor.undo()); await p.waitForTimeout(150); eq(await inside('t'), { items: [{ piece: 'wooden_crate' }] }, 'undo takes the coin out');
   const n = p.locator('[data-item="0"] input').first(); await n.fill('3'); await n.press('Enter'); await p.waitForTimeout(150); eq((await inside('t')).items[0].count, 3, 'three of them');
   // dragging a palette piece over the 3D view into the slot
@@ -46,7 +48,8 @@ try {
   await pick('b'); eq(await inside('b'), null, 'the Surprise Box is untouched'); ok(await p.locator(TOP + ' b').innerText() === '×5', 'and shows its five coins'); await p.click(TOP + ' [data-slot="0"]'); await p.click('[data-item="0"] [aria-label="Take it out"]'); eq(await inside('b'), { items: [] }, 'emptied, it stays empty');
   await add(TOP, 'clothes'); await p.waitForTimeout(300); await p.locator('[data-item="0"] .we-tile').nth(1).click(); await p.waitForTimeout(200); const cl = (await inside('b')).items[0]; ok(cl.piece === 'clothes_item' && /^\w+:\w+/.test(cl.props?.gives), 'clothes inside, chosen from the pictures: ' + cl.props?.gives); await shot('6-clothes');
   await pick('m'); await shot('7-mystery'); await pick('w'); await add(TOP, 'key'); await shot('8-enemy'); eq((await inside('w')).items, [{ piece: 'key' }], 'an enemy with a key');
-  await pick('r'); ok(await p.locator('[data-sec=inside]').count() === 0, 'a rock has no such section yet');
+  await pick('g'); ok(await p.locator('[data-sec=inside]').count() === 0, 'terrain has no such section');
+  await pick('r'); ok(await p.locator('[data-sec=inside]').count() === 1, 'a rock has one');
   await p.evaluate(() => { const s = app.store.get('s'); app.store.patchParts([{ id: 's', patch: { props: { ...s.props, who: 'lass' } } }]); }); await pick('t'); ok(await p.locator('[data-sec=inside]').innerText().then((t) => /Lass gets into the leaves/.test(t) && !/\bLad\b/.test(t)), 'with Lass chosen, it says Lass');
   eq(await p.evaluate(() => { let n = 0; app.editor.scene3d.partsGroup.traverse((o) => { if (o.name === 'inside-badge') n++; }); return n; }), 5, 'a badge over each piece that holds something');
   await p.evaluate(() => { app.editor.clearSelection(); app.editor.frameLevel(); }); await p.waitForTimeout(shots ? 2500 : 0); await shot('9-badges');

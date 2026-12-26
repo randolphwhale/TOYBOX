@@ -4,14 +4,15 @@
 // (tank, vivarium, plinth show what you donated), noticeboard, mailbox and spots.
 import { breeze } from '../../successor/models/world/home_noticeboard.js';
 import * as THREE from 'three';
+import { sceneToActive } from '../../play/actorFrame.js';
 import { PERSONALITIES, PERSONALITY_IDS, RAIN_OVERRIDE, LOOK_BY_NAME, VILLAGER_POOL, REQUEST_LABEL, LOST_ITEMS, GIFT_LINES, HEART_LINES, ACTIVITIES } from './data/folk.js';
 import { FISH, BUGS, FINDS, CROPS, HABITAT_LABEL, BUG_CLASSES, itemInfo, sellValue, SKELETON_SETS, timeMatches, weatherMatches } from './data/nature.js';
-import { FURNITURE, furn, HOME_SETS } from '../../parts/kit_home.js';
+import { FURNITURE, furnitureFor, furn, HOME_SETS } from '../../parts/kit_home.js';
 import { FINISHES } from './finishes.js';
 import { fishMesh, bugMesh, findMesh } from './models/critters.js';
 import { kindOf, seeded, pickWeighted } from './state.js';
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _t = new THREE.Vector3();
 const P = (ent) => ent?.part?.props || {};
 const str = (ent, k, d) => (typeof P(ent)[k] === 'string' && P(ent)[k] ? P(ent)[k] : d);
 const num = (ent, k, d, lo = -Infinity, hi = Infinity) => { const v = Number(P(ent)[k]); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
@@ -56,10 +57,13 @@ export function attachVillage(H) {
         if (wet && b[3] !== 'sleep') { const ov = RAIN_OVERRIDE[pers]; if (ov !== null) b = [b[0], b[1], ov || 'home', ov ? b[3] : 'read']; }
         return b;
       },
-      tick(dt) {
+      // on a planet the whole of this happens in that planet's own directions
+      tick(dt) { const g = ctx.worldRef?.gravity; g?.select(ent, true, { keepFeet: true }); if (ent.gravityFrame) g.run(ent, () => c.step(dt)); else c.step(dt); },
+      step(dt) {
         if (!c.arrived()) { ent.object3D.visible = false; return; }
         const [, , spot, act] = c.block(); c.act = act;
-        const tgt = spot === 'home' ? (V.spotPos('home', str(ent, 'home', ''), c) || c.homePos) : V.spotPos(spot, null, c) || c.homePos;
+        const place = spot === 'home' ? (V.spotPos('home', str(ent, 'home', ''), c) || c.homePos) : V.spotPos(spot, null, c) || c.homePos;
+        const tgt = place && sceneToActive(ctx, _t.copy(place));
         const p = player(); const far = p ? p.pos.distanceTo(ent.pos) > 45 : true;
         c.asleep = act === 'sleep' && tgt && ent.pos.distanceTo(tgt) < 1.5;
         ent.object3D.visible = !c.asleep || ent.pos.distanceTo(tgt) > 1.5;
@@ -169,9 +173,9 @@ export function attachVillage(H) {
   V.completeRequest = (c) => {
     const f = friend(c.name); const r = f.req; const st = V.reqStatus(c); if (!r || !st.ok) return false;
     if (st.take && !H.bag.take(st.take, st.n || 1)) return false;
-    r.done = true; H.addSparks(r.reward, 'request'); V.addPts(c.name, 12); H.stat('requests');
+    r.done = true; H.earnCoins(r.reward, 'request'); V.addPts(c.name, 12); H.stat('requests');
     // friendship gifts: furniture from their favourite set at 4+ hearts
-    if (V.hearts(c.name) >= 4 && rand() < 0.6) { const pool = FURNITURE.filter((x) => !x.signature && x.price <= 1200); const g = pool[H.hash(c.name + H.day) % pool.length]; H.bag.add('f:' + g.id, 1); H.toast(`${c.name} gave you a ${g.label}!`); }
+    if (V.hearts(c.name) >= 4 && rand() < 0.6) { const pool = furnitureFor(ctx.level).filter((x) => !x.signature && x.price <= 1200); const g = pool[H.hash(c.name + H.day) % pool.length]; H.bag.add('f:' + g.id, 1); H.toast(`${c.name} gave you a ${g.label}!`); }
     H.sfx('win', { volume: 0.5 }); H.rule('requestDone', { who: c.name }); H.emit('homeRequest', { who: c.name, kind: r.kind }); H.commit();
     return true;
   };
@@ -188,7 +192,7 @@ export function attachVillage(H) {
       pre, name, t: 0,
       stock() {
         const key = name + '|' + pre + '|' + (str(ent, 'rotate', 'day') === 'never' ? 0 : H.day); const rnd = seeded(key);
-        const pool = H.decor?.catalogue?.() || FURNITURE; const out = [];
+        const pool = H.decor?.catalogue?.() || furnitureFor(ctx.level); const out = [];
         const take = (list, n, map) => { const a = list.slice(); for (let i = 0; i < n && a.length; i++) out.push(map(a.splice(Math.floor(rnd() * a.length), 1)[0])); };
         const fItem = (f) => ({ id: 'f:' + f.id, name: f.label, price: f.price, kind: 'furniture', f });
         if(pre==='seasonal'){
@@ -213,11 +217,11 @@ export function attachVillage(H) {
       },
       buy(it) {
         if (it.kind === 'tool' && ctx.equipment?.has?.(it.id.slice(5))) return 'You already have one';
-        if (!H.spend(it.price)) return 'Not enough sparks';
+        if (!H.spend(it.price)) return 'Not enough coins';
         if (it.kind === 'tool') { ctx.equipment?.give?.(it.id.slice(5)); } else H.bag.add(it.id, 1);
         H.sfx('coin'); H.emit('purchase', { give: it.id, price: it.price }); H.commit(); return 'ok';
       },
-      sell(idd, n = 1) { const pr = c.price(idd); if (!H.bag.take(idd, n)) return 0; H.addSparks(pr * n, 'sell'); H.stat('sold', n); H.emit('homeSell', { id: idd, price: pr }); H.sfx('coin'); H.commit(); return pr * n; },
+      sell(idd, n = 1) { const pr = c.price(idd); if (!H.bag.take(idd, n)) return 0; H.earnCoins(pr * n, 'sell'); H.stat('sold', n); H.emit('homeSell', { id: idd, price: pr }); H.sfx('coin'); H.commit(); return pr * n; },
       tick(dt) { c.t += dt; if (krefs.armR) krefs.armR.rotation.x = Math.sin(c.t * 1.3) * 0.15; if (krefs.head) krefs.head.rotation.y = Math.sin(c.t * 0.5) * 0.3; },
       interact: { range: 3, label: () => 'Shop', act: () => { if (!c.open()) { H.toast(`${name} is closed. Open ${num(ent, 'open', 6)}:00 to ${num(ent, 'close', 22)}:00`); return; } H.panels?.shop?.(c); } },
     };
@@ -225,8 +229,8 @@ export function attachVillage(H) {
   };
 
   // ================================================================== museum
-  const donatable = (idd) => ['fish', 'bug', 'find'].includes(kindOf(idd)) && !home.museum[idd] && itemInfo(idd)?.name !== 'Spark Pouch';
-  V.total = () => FISH.length + BUGS.length + FINDS.filter((f) => f.name !== 'Spark Pouch').length;
+  const donatable = (idd) => ['fish', 'bug', 'find'].includes(kindOf(idd)) && !home.museum[idd] && itemInfo(idd)?.name !== 'Coin Pouch';
+  V.total = () => FISH.length + BUGS.length + FINDS.filter((f) => f.name !== 'Coin Pouch').length;
   V.donatedCount = (kind) => Object.keys(home.museum).filter((k) => !kind || kindOf(k) === kind).length;
   V.donateAll = () => {
     const list = H.bag.list(donatable).map((x) => x.id); const got = [];
@@ -235,7 +239,7 @@ export function attachVillage(H) {
     for (const sk of SKELETON_SETS) if (sk.pieces.every((p) => home.museum[p]) && !home.museum['skel_' + sk.id]) { home.museum['skel_' + sk.id] = H.day; H.toast(`The ${sk.name} skeleton stands complete!`); }
     return got;
   };
-  V.milestones = () => { const n = V.donatedCount() - Object.keys(home.museum).filter((k) => k.startsWith('skel_')).length; for (const [at, fid, sp] of MILESTONES) { const key = 'ms' + at; if (n >= at && !home.given[key]) { home.given[key] = true; H.bag.add('f:' + fid, 1); H.addSparks(sp, 'museum'); H.toast(`Museum milestone ${at}! You got a ${furn(fid)?.label} and ${sp} sparks`); } } };
+  V.milestones = () => { const n = V.donatedCount() - Object.keys(home.museum).filter((k) => k.startsWith('skel_')).length; for (const [at, fid, sp] of MILESTONES) { const key = 'ms' + at; if (n >= at && !home.given[key]) { home.given[key] = true; H.bag.add('f:' + fid, 1); H.earnCoins(sp, 'museum'); H.toast(`Museum milestone ${at}! You got a ${furn(fid)?.label} and ${sp} coins`); } } };
   H.factories.museum = (ent) => {
     const keeper = ent.object3D.getObjectByName?.('animKeeper'); const krefs = keeper?.userData?.refs || {}; let t = 0;
     return { name: str(ent, 'name', 'Village Museum'), tick(dt) { t += dt; if (krefs.head) krefs.head.rotation.x = Math.sin(t * 0.8) * 0.08; },
@@ -269,7 +273,7 @@ export function attachVillage(H) {
   H.factories.mailbox = (ent) => ({ interact: { range: 1.8, label: () => 'Open', act: () => H.panels?.mail?.() } });
   V.mailDay = () => {
     const rnd = seeded('mail|' + H.day);
-    for (const c of V.villagers()) { const h = V.hearts(c.name); if (h >= 3 && rnd() < 0.25) { const pool = FURNITURE.filter((f) => !f.signature && f.price <= 900); const f = pool[Math.floor(rnd() * pool.length)]; home.mail.push({ from: c.name, text: `Thought you might like this for your home! - ${c.name}`, item: 'f:' + f.id, day: H.day }); } }
+    for (const c of V.villagers()) { const h = V.hearts(c.name); if (h >= 3 && rnd() < 0.25) { const pool = furnitureFor(ctx.level).filter((f) => !f.signature && f.price <= 900); const f = pool[Math.floor(rnd() * pool.length)]; home.mail.push({ from: c.name, text: `Thought you might like this for your home! - ${c.name}`, item: 'f:' + f.id, day: H.day }); } }
     if (H.day % 3 === 0) { const sh = H.first('shop'); if (sh) home.mail.push({ from: sh.name, text: `New stock in today at ${sh.name}! Come and browse.`, item: null, day: H.day }); }
     if (home.mail.length > 30) home.mail.splice(0, home.mail.length - 30);
   };

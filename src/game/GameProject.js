@@ -1,4 +1,5 @@
 import {balance} from './Balance.js';
+import { coinBonus } from '../core/coinBonus.js';
 import { heroIdNow } from '../core/heroIds.js';
 import {areaParts} from './Areas.js';
 import {cleanMoveset} from '../play/player/moveset.js';
@@ -23,7 +24,7 @@ import {cleanMoveset} from '../play/player/moveset.js';
 //   systems: { rpg?, battle?, cards?, home?, kart?, challenge? }   opt-in kits (truthy = enabled; an object holds that kit's settings)
 //   story: { dialogues: {}, cutscenes: {}, intro: [{ text, who? }], outro: [{ text, who? }] }  game-wide; levels may carry their own
 //   credits: { sections: [{ title, names: [] }], after: levelId|null }  (after = the finale; default: last level of the last world)
-//   options: { lives: 0 (off), onFinish: 'credits'|'roam', savesWhen: 'clear+hub'|'clear'|'always' }
+//   options: { dying?: what a death costs, lives included (dying.js), onFinish: 'credits'|'roam', savesWhen: 'clear+hub'|'clear'|'always' }
 //     + look, hero, costume, time, systems (rows of systemsRecord.js), wardrobe (wardrobeRecord.js): the same settings a level has, for every level that sets none
 //     + playerChanges: true = players may change mutators and hero (absent = off)
 //   collectibles: [{ id, label, icon, color, perLevel }]   (labels for the HUD / cards; 'stars' always exists)
@@ -53,7 +54,10 @@ import {cleanMoveset} from '../play/player/moveset.js';
 //   levelStats(...) also gives starList [{pid, label, hidden}], kinds {kind: [pids]}, blurb, medals
 import { STORAGE_KEYS } from '../core/constants.js';
 import { cleanRows } from './systemsRecord.js';
+import { gameDying } from './dying.js';
+import { DEATH_RULES } from '../play/deathRule.js';
 import { eachInside } from '../parts/insideRules.js';
+import { cleanSpecies, mergeSpecies, asSpecies } from '../parts/speciesRules.js';
 import { cleanWardrobe } from './wardrobeRecord.js';
 import { LevelStore, minifyLevel, unminifyLevel } from '../core/LevelStore.js';
 import { readShare, exportGame as shareExportGame, ShareError } from '../core/share/index.js';
@@ -122,7 +126,7 @@ export function emptyGame(title = 'My Game') {
   return { format: 'toybox-game', v: 1, id: newId(), title, author: '', cover: null,
     titleScreen: { bg: null, logo: title, sub: '', style: 'chunky', color: 0xffc61a, color2: 0xff5a7a, music: '', particles: 'stars', pressStart: true, prompt: 'Press Enter' },
     worlds: [], levels: {}, start: null, unlocks: [], systems: {}, story: { dialogues: {}, cutscenes: {}, intro: [], outro: [] },
-    credits: { sections: [], after: null }, options: { lives: 0, onFinish: 'credits', savesWhen: 'clear+hub' }, collectibles: [], saveSlots: 3 };
+    credits: { sections: [], after: null }, options: { onFinish: 'credits', savesWhen: 'clear+hub' }, collectibles: [], saveSlots: 3 };
 }
 
 function normPages(v) { return arr(v).map((p) => (typeof p === 'string' ? { text: p } : isObj(p) && typeof p.text === 'string' ? { text: p.text, who: str(p.who) || undefined } : null)).filter(Boolean); }
@@ -146,8 +150,12 @@ function wholeGame(op) {
   if (op.look === 'console' || op.look === 'handheld') o.look = op.look;
   for (const k of ['hero', 'costume']) if (typeof op[k] === 'string' && op[k]) o[k] = k === 'hero' ? heroIdNow(op[k]).slice(0, 60) : op[k].slice(0, 60);
   if (isObj(op.time) && Object.keys(op.time).length) o.time = clone(op.time);
+  if (isObj(op.coinBonus)) { const b = coinBonus(op); if (b.give !== 'channel') delete b.channel; o.coinBonus = b; }
   const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
   const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
+  const species = cleanSpecies(op.species); if (species) o.species = species;
+  if (DEATH_RULES.includes(op.onDeath)) o.onDeath = op.onDeath;
+  const dying = gameDying(op); if (dying) o.dying = dying; // options.lives of older games is read here too
   if (op.playerChanges === true) o.playerChanges = true;
   return o;
 }
@@ -207,7 +215,7 @@ export function validateGame(json) {
   const cr = isObj(g.credits) ? g.credits : {};
   g.credits = { sections: (Array.isArray(cr.sections) ? cr.sections : []).filter(isObj).map((s) => ({ title: str(s.title), names: arr(s.names).map((n) => str(n)).filter(Boolean) })), after: has(cleanId(cr.after)) ? cleanId(cr.after) : null };
   const op = isObj(g.options) ? g.options : {};
-  g.options = { ...wholeGame(op), ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(cleanMoveset(op.player)?{player:cleanMoveset(op.player)}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), lives: Math.max(0, Math.min(99, Math.round(+op.lives || 0))), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
+  g.options = { ...wholeGame(op), ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(cleanMoveset(op.player)?{player:cleanMoveset(op.player)}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
   // W5a I6: what the game OFFERS (players switch it on per save in Settings; off by default): extra hearts, a slower level clock,
   // "Helping Hand: skip this level" after `skipAfter` failures in one level (0 = never)
   if (isObj(op.assist)) { const a = op.assist; const as = { extraHearts: Math.max(0, Math.min(5, Math.round(+a.extraHearts || 0))), slowClock: !!a.slowClock, skipAfter: Math.max(0, Math.min(20, Math.round(+a.skipAfter || 0))) }; if (as.extraHearts || as.slowClock || as.skipAfter) g.options.assist = as; }
@@ -264,6 +272,7 @@ export function levelStats(game, levelId) {
   let level = null; try { level = e.min ? unminifyLevel(e.min) : e.level; } catch (err) { level = null; }
   const pids = [], stars = [], entrances = [], starList = [], kinds = {}; let hasGoal = false, hasStart = false;
   if(level?.ext?.atlas)level={...level,parts:areaParts(level)};
+  const species = mergeSpecies(game.options?.species, level?.settings?.species);
   for (const [index,p] of (level?.parts || []).entries()) {
     const pid = p.props?.$pid != null && p.props.$pid !== '' ? String(p.props.$pid) :
       STAR_TYPES.includes(p.type) ? 'auto' + index : null;
@@ -271,7 +280,7 @@ export function levelStats(game, levelId) {
       pids.push(pid); if (STAR_TYPES.includes(p.type)) { stars.push(pid); starList.push({ pid, label: str(p.props?.label).trim(), hidden: !!p.props?.$hidden }); }
       const k = kindOf(p); if (k) (kinds[k] || (kinds[k] = [])).push(pid);
     }
-    eachInside(p.props, (i) => { if (i.piece === 'goal_star') hasGoal = true; });
+    eachInside(asSpecies(p, species).props, (i, depth, sure) => { if (sure && i.piece === 'goal_star') hasGoal = true; });
     if (p.type === ENTRY_TYPE) entrances.push({ name: str(p.props?.name, 'entrance').trim() || 'entrance', pos: [...p.pos], yaw: +p.yaw || 0 });
     if (p.type === 'goal_star' || p.type === 'goal_flag' || /goal|finish|^kart_(gp_gate|race_controller|time_trial_gate|battle_controller)$/.test(p.type)) hasGoal = true;
     if (p.type === 'start') { hasStart = true; if (+p.props?.exploreDistance > 0 && !isHub(game,levelId) && finaleLevel(game)!==levelId) hasGoal = true; }

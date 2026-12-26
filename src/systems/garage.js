@@ -119,7 +119,7 @@ export const CLASS_PARTS = {
 export const CATS = { paint: PAINTS, wheels: WHEELS, engine: ENGINES, exhaust: EXHAUSTS, horn: HORNS, nitro: NITRO, part: CLASS_PARTS };
 export const ROWS = [
   { key: 'paint', label: 'Paint' }, { key: 'wheels', label: 'Wheels' }, { key: 'engine', label: 'Engine' },
-  { key: 'exhaust', label: 'Exhaust' }, { key: 'horn', label: 'Horn' }, { key: 'nitro', label: 'Nitro' }, { key: 'part', label: 'Class part' },
+  { key: 'exhaust', label: 'Exhaust' }, { key: 'horn', label: 'Horn' }, { key: 'nitro', label: 'Nitro' }, { key: 'part', label: 'Class' },
 ];
 export const STATS = [['top', 'Top speed'], ['accel', 'Acceleration'], ['handling', 'Handling'], ['boost', 'Boost']];
 const STAT_MAX = { top: 1.45, accel: 1.75, handling: 1.7, boost: 1.75 };
@@ -166,7 +166,7 @@ const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI
 const defIdOf = (e) => e?.part?.type || e?.rec?.id || null;
 const alive = (e) => !!e && e.alive !== false && !e._removed && !e.dead;
 export function isRide(e, ctx) {
-  if (!e || !e.mountable || !e.object3D) return false;
+  if (!e || !e.mountable || !e.object3D || e.noGarage) return false; // noGarage: a ride with no place for a horn, wheels or a spoiler
   if (e.isCraft || e.isVehicle) return true;
   if (e.isMount) { const tags = e.rec?.tags || []; return tags.some((t) => MACHINE_RE.test(String(t))); }
   let def = null; try { def = ctx?.registry?.getDef?.(e.part?.type); } catch (er) {}

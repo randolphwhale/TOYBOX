@@ -30,6 +30,7 @@ import { STAT_IDS, STATS, BASE_STAT, LEVEL_CAP, POINTS_PER_LEVEL, SKILL_POINTS_P
   DISPLAY_SCALE, derive, hitFamily, gearBlock, gearEffects, statLine, rollGear, SLOTS, wearableFor, RARITY, AFFIX } from './data/stats.js';
 import { CONSUMABLE, KEY_ITEM, itemInfo, STACK } from './data/items.js';
 import { rollLoot, lootTable } from './data/loot.js';
+import { tablesOf, tableKey } from '../../parts/lootRules.js';
 import { STEP, normalizeQuest, stepSentence, setItemNamer } from './data/quests.js';
 import { SKILL_NODES, nodeById, CAPSTONE_LEVEL } from './data/skills.js';
 import { ROLES, ARCHETYPE, bondRank } from './data/companions.js';
@@ -68,7 +69,7 @@ export function createRpg(ctx, world) {
   const tune=level.ext?.balance||{};
   cfg.xpRate*=tune.xp??1;cfg.lootRate*=tune.loot??1;
   const required=lv=>Math.max(1,Math.round(xpToNext(lv)*(tune.curve??1)));
-  const ext = level.ext?.rpg || {};
+  const ext = { ...level.ext?.rpg, loot: tablesOf(level) }; // shared tables made in Inside too
   const save = ctx.save; const sd = save?.data || (ctx._rpgMem ||= {});
   if (!sd.rpg || sd.rpg.v !== 1) sd.rpg = freshState(cfg);
   const S = sd.rpg;
@@ -204,7 +205,7 @@ export function createRpg(ctx, world) {
     lvl = clamp(lvl, 1, LEVEL_CAP);
     const rank = rankOf(e);
     const hp0 = Number.isFinite(e.hp) ? e.hp : 1;
-    const mul = enemyHpMul(lvl) * ((rank==='boss'?tune.boss:tune.health)??1) * (rank === 'elite' ? 2.2 : rank === 'boss' ? 1.5 : 1);
+    const mul = enemyHpMul(lvl) * ((rank==='boss'?tune.boss:tune.health)??1) * (rank === 'elite' ? 2.2 : rank === 'boss' ? 1.5 : 1) * (P.$hp > 0 ? +P.$hp : 1);
     if (Number.isFinite(hp0) && hp0 > 0) { e.hp = Math.max(1, Math.round(hp0 * mul)); if ('maxHp' in e || e.isBoss) e.maxHp = e.hp; if (e._w3maxHp != null) e._w3maxHp = e.hp; if (e._bbMax != null) e._bbMax = e.hp; }
     const info = { lvl, rank, maxHp: e.hp, hp0, loot: P.$loot || null };
     e.rpg = info; R.enemies.set(e, info);
@@ -297,7 +298,7 @@ export function createRpg(ctx, world) {
     if (p) { fxb('ring', _v.copy(p.pos).setY(p.pos.y + 0.1), { color: 0xffd23f, size: 2.2 }); fxb('confetti', _v.copy(p.pos).setY(p.pos.y + 1.4), { count: 36 }); fxb('sparkle', _v.copy(p.pos).setY(p.pos.y + 1), { count: 24 }); }
     snd('oneup'); snd('cheer', { volume: 0.6 });
     R.slowT = 0.6;
-    banner('Level ' + lv + '!', `Max HP ${before} → ${R.maxHp} · +${POINTS_PER_LEVEL} stat points · +${SKILL_POINTS_PER_LEVEL} skill point${lv === CAPSTONE_LEVEL ? ' · capstones unlocked' : ''}`, 'level');
+    banner('Level ' + lv + '!', `${R.maxHp > before ? `+${R.maxHp - before} HP · ` : ''}+${POINTS_PER_LEVEL} stats · +${SKILL_POINTS_PER_LEVEL} skill${lv === CAPSTONE_LEVEL ? ' · capstones unlocked' : ''}`, 'level');
     emit('level', { lvl: lv });
     try { ctx.rules?.fire?.('levelReached', { value: lv, n: lv, group: String(lv), groups: Array.from({ length: lv }, (_, i) => String(i + 1)) }); } catch (e) {}
   }
@@ -355,7 +356,7 @@ export function createRpg(ctx, world) {
   };
   ctx.wearables = wearables;
   function isEquipped(uid) { return Object.values(S.equip).includes(uid) || Object.values(S.weaponGear).includes(uid) && Object.entries(S.weaponGear).some(([w, u]) => u === uid && (ctx.equipment?.has?.(w))); }
-  function salvage(uid) { const i = S.gear.findIndex((g) => g.uid === uid); if (i < 0 || isEquipped(uid)) return 0; const inst = S.gear[i]; S.gear.splice(i, 1); const v = 4 * ((RARITY[inst.rarity]?.rank || 0) + 1) + Math.round((inst.lvl || 1) / 2); try { G()?.addSparks?.(v, 'salvage'); } catch (e) {} emit('gear'); return v; }
+  function salvage(uid) { const i = S.gear.findIndex((g) => g.uid === uid); if (i < 0 || isEquipped(uid)) return 0; const inst = S.gear[i]; S.gear.splice(i, 1); const v = 4 * ((RARITY[inst.rarity]?.rank || 0) + 1) + Math.round((inst.lvl || 1) / 2); try { G()?.earnCoins?.(v, 'salvage'); } catch (e) {} emit('gear'); return v; }
   function addBuff(b) {
     if (b.meal) R.buffs = R.buffs.filter((x) => !x.meal);
     else R.buffs = R.buffs.filter((x) => x.id !== b.id);
@@ -403,16 +404,23 @@ export function createRpg(ctx, world) {
   // ------------------------------------------------------------------ loot and drops
   function luck() { return D().luck; }
   function roll(table, o = {}) {
-    const opts = { rng, luck: luck(), level: o.level || S.lvl, ext, pityState: S.pity, rarityBonus: S.luckRoll || 0 };
+    const opts = { rng, luck: luck(), rare: ctx.effects?.total('rareDrops') ?? 1, level: o.level || S.lvl, ext, pityState: S.pity, rarityBonus: S.luckRoll || 0, key: o.key };
     let drops = rollLoot(table, opts);
     if (opts.usedBonus) S.luckRoll = Math.max(0, (S.luckRoll || 0) - opts.usedBonus);
-    if (o.extraRoll && hasFx('lootRoll').length) drops = drops.concat(rollLoot(table, { ...opts, rarityBonus: 0 }));
+    if (o.extraRoll && hasFx('lootRoll').length) drops = drops.concat(rollLoot(table, { ...opts, rarityBonus: 0 }).filter((d) => !(d.kind === 'piece' && d.sure)));
     return drops;
+  }
+  // What a loot table in "Inside" gives (systems/inside.js). A beaten enemy also follows the level's loot rate, but never keeps back an "always" piece
+  function rollInside(e, table) {
+    const info = e.rpg, o = e.lootOpts?.() || (info ? { level: info.lvl, extraRoll: info.rank !== 'normal' } : {}), t = typeof table === 'string' ? lootTable(table, ext) : table; if (!t) return [];
+    if (info && rng() >= cfg.lootRate) return roll({ entries: [], guaranteed: (t.guaranteed || []).filter((x) => x.piece) });
+    return roll(table, { ...o, key: typeof table === 'object' ? tableKey(table) : undefined });
   }
   // drops burst out of `pos` as rpg_drop pickups that fly to the hero; without a spawnable part they go straight to the bag
   function spawnDrops(pos, drops) {
     let i = 0;
     for (const d of drops) {
+      if (d.kind === 'piece') { ctx.inside?.toss(d.item, pos); continue; }
       const a = (i++ / Math.max(1, drops.length)) * Math.PI * 2 + rng() * 0.6;
       const vel = new THREE.Vector3(Math.cos(a) * 2.6, 6.5 + rng() * 2, Math.sin(a) * 2.6);
       let e = null; try { e = ctx.spawn?.('rpg_drop', { pos: [pos.x, pos.y + 0.6, pos.z], props: { drop: d }, vel }); } catch (er) { e = null; }
@@ -421,9 +429,10 @@ export function createRpg(ctx, world) {
   }
   function pickup(d) {
     if (!d) return;
-    if (d.kind === 'sparks') { const n = Math.round(d.n * D().sparks); try { G()?.addSparks?.(n, 'loot'); } catch (e) {} feed(`+${n} Sparks`, '#ffd23f'); snd('coin', { pitch: 1.2 }); }
+    if (d.kind === 'piece') { ctx.inside?.toss(d.item); return; }
+    if (d.kind === 'sparks') { const n = Math.round(d.n * D().sparks); try { G()?.earnCoins?.(n, 'loot'); } catch (e) {} feed(`+${n} coins`, '#ffd23f'); snd('coin', { pitch: 1.2 }); }
     else if (d.kind === 'xp') giveXp(d.n, 'loot');
-    else if (d.kind === 'item') { if (!addItem(d.id, d.n)) { try { G()?.addSparks?.((itemInfo(d.id)?.value || 2) * d.n, 'full bag'); } catch (e) {} } snd('pickup'); }
+    else if (d.kind === 'item') { if (!addItem(d.id, d.n)) { try { G()?.earnCoins?.((itemInfo(d.id)?.value || 2) * d.n, 'full bag'); } catch (e) {} } snd('pickup'); }
     else if (d.kind === 'gear') { giveGear(d.gear); const r = RARITY[d.gear.rarity]; snd(r?.rank >= 2 ? 'unlock' : 'pickup', { pitch: 1 + (r?.rank || 0) * 0.1 }); if (r?.rank >= 3) banner(gearBlock(d.gear).label, `${r.label} ${gearBlock(d.gear).slot}`, 'loot'); }
     else if (d.kind === 'clothes') { const W = ctx.wardrobe, had = W?.owns(d.key); W?.give(d.key, { colours: d.colours || null, wear: true }); snd(had ? 'pickup' : 'unlock'); const n = clothesName(d.key, W?.rec.outfits).replace(/^the /, ''); feed(n[0].toUpperCase() + n.slice(1), '#ff8a3d', 'gear'); }
   }
@@ -432,7 +441,7 @@ export function createRpg(ctx, world) {
     const xp = killXp(info.lvl, info.rank, S.lvl); giveXp(xp, 'defeat');
     const fr = e.def?.franchise || e.part?.franchise || 'meadow';
     const table = info.loot || (info.rank === 'boss' ? 'boss' : info.rank === 'elite' ? fr + '_elite' : fr + '_common');
-    if (rng() < cfg.lootRate) { const drops = roll(lootTable(table, ext) ? table : 'meadow_common', { level: info.lvl, extraRoll: info.rank !== 'normal' }); if (drops.length) spawnDrops(e.pos, drops); }
+    if (!ctx.inside?.replacesLoot(e) && rng() < cfg.lootRate) { const drops = roll(lootTable(table, ext) ? table : 'meadow_common', { level: info.lvl, extraRoll: info.rank !== 'normal' }); if (drops.length) spawnDrops(e.pos, drops); }
     for (const f of hasFx('killHeal')) healHp(f.n, true);
     for (const f of hasFx('manaOnKill')) { const Sp = ctx.spells; if (Sp?.addMana) Sp.addMana(f.n); }
     for (const c of R.companions) { if (c.entity && c.entity.pos.distanceTo(e.pos) < 18) c.bond = (c.bond || 0) + 1; }
@@ -480,7 +489,7 @@ export function createRpg(ctx, world) {
     const q = qs(id), def = quests.get(id); if (!q || !def) return;
     q.st = 'done'; q.doneAt = ctx.time || 0;
     const r = def.rewards; const lines = [];
-    if (r.sparks) { try { G()?.addSparks?.(r.sparks, 'quest'); } catch (e) {} lines.push(`+${r.sparks} Sparks`); }
+    if (r.sparks) { try { G()?.earnCoins?.(r.sparks, 'quest'); } catch (e) {} lines.push(`+${r.sparks} coins`); }
     for (const it of r.items || []) { addItem(it.id, it.n || 1, true); lines.push(`${itemLabel(it.id)}${(it.n || 1) > 1 ? ' x' + it.n : ''}`); }
     if (r.table) { const drops = roll(r.table); for (const d of drops) pickup(d); lines.push('a reward chest'); }
     if (r.gear) { const inst = giveGear(rollGear(rng, r.gear.includes(':') || r.gear.startsWith('hat_') || r.gear.startsWith('boots_') || r.gear.startsWith('charm_') ? r.gear : 'gear:' + r.gear, { luck: luck(), lvl: S.lvl, rarity: 'rare' }), true); if (inst) lines.push(gearBlock(inst).label); }
@@ -594,7 +603,7 @@ export function createRpg(ctx, world) {
     if (st === 'none') {
       if (!available(def.available)) return {nodes:[{id:'a', say:'Come back during ' + def.available + ' for “' + name + '”.'}]};
       if (def.requires && questState(def.requires) !== 'done') return { nodes: [{ id: 'a', say: def.busy || 'Come back when you have a little more experience.' }] };
-      const r = def.rewards; const rw = [r.xp && `${r.xp} XP`, r.sparks && `${r.sparks} Sparks`, ...(r.items || []).map((i) => itemLabel(i.id)), r.table && 'a treasure', r.gear && 'gear', r.skill && 'a skill point'].filter(Boolean).join(', ');
+      const r = def.rewards; const rw = [r.xp && `${r.xp} XP`, r.sparks && `${r.sparks} coins`, ...(r.items || []).map((i) => itemLabel(i.id)), r.table && 'a treasure', r.gear && 'gear', r.skill && 'a skill point'].filter(Boolean).join(', ');
       return { nodes: [
         { id: 'a', say: def.offer || def.summary || 'I could use a hand.', emote: 'worried' },
         { id: 'b', say: `{gold}${name}{/}: ${def.summary || stepSentence(def.steps[0] || {}, true)}${rw ? ` Reward: ${rw}.` : ''}`, choices: [{ label: 'I\'ll do it!', do: [{ do: 'rpgQuest', value: questId }], goto: 'y' }, { label: 'Not right now', goto: 'n' }] },
@@ -812,7 +821,7 @@ export function createRpg(ctx, world) {
     enemyLevel: (e) => { levelEnemy(e); return e?.rpg ? { lvl: e.rpg.lvl, rank: e.rpg.rank } : null; }, enemies: R.enemies,
     giveXp, allocate, resetStats, canLearn, learn, respec, heroId, nodes: () => SKILL_NODES[heroId()] || SKILL_NODES[CLASSIC_HERO],
     count, addItem, takeItem, useItem, giveGear, equip, unequip, isEquipped, salvage, gearBlock, equippedBlocks, addBuff, heal: healHp,
-    roll, spawnDrops, pickup, questState, curStep, startQuest, advance, choose, track(id) { S.tracked = id; emit('quest', { id }); }, stepTarget, giverTalk, giverMarker, talkTargetMarker, useAtSpot, useAtPrompt,
+    roll, rollInside, spawnDrops, pickup, questState, curStep, startQuest, advance, choose, track(id) { S.tracked = id; emit('quest', { id }); }, stepTarget, giverTalk, giverMarker, talkTargetMarker, useAtSpot, useAtPrompt,
     questEvent, recruit, dismiss, companions: R.companions, companionThink, compDamage, revealAround, isRevealed, mapPct, pins, travelTo, fog,
     registerZone(z) { R.zones.push(z); return () => { const i = R.zones.indexOf(z); if (i >= 0) R.zones.splice(i, 1); }; },
     registerMarker(name, e) { if (name) R.markers.set(norm(name), e); return () => { if (R.markers.get(norm(name)) === e) R.markers.delete(norm(name)); }; },
@@ -837,7 +846,7 @@ export function createRpg(ctx, world) {
           if (!npc) return 'No one to recruit';
           if (npc.joinLevel > S.lvl) { npc.say?.(`Come back at level ${npc.joinLevel}!`, 3); return 'level'; }
           if (R.companions.length >= partyCap()) { npc.say?.('Your party is full. Ask someone to wait first.', 3); return 'full'; }
-          if (npc.joinCost > 0) { const g = G(); if (!g?.canAfford?.(npc.joinCost)) { npc.say?.(`That's ${npc.joinCost} Sparks, friend.`, 3); return 'sparks'; } g.spendSparks(npc.joinCost); }
+          if (npc.joinCost > 0) { const g = G(); if (!g?.canAfford?.(npc.joinCost)) { npc.say?.(`That's ${npc.joinCost} coins, friend.`, 3); return 'coins'; } g.spendCoins(npc.joinCost); }
           return recruit(npc, { arch: npc.archId });
         }
         case 'rpgLeave': { const i = R.companions.findIndex((c) => c.entity === npc); if (i >= 0) dismiss(i); return ''; }
@@ -869,7 +878,7 @@ export function createRpg(ctx, world) {
     try { giveXp(killXp(+(e.part?.props?.$lvl) || S.lvl, 'boss', S.lvl), 'defeat'); } catch (err) {}
     questEvent('defeat', { e, fam: 'melee' });
   });
-  on('coin', (p) => { const n = +p?.added || 0; if (n > 0) { questEvent('collect', { tag: 'coin', n }); const extra = (D().sparks - 1) * n; R.sparkAcc += extra; if (R.sparkAcc >= 1) { const k = Math.floor(R.sparkAcc); R.sparkAcc -= k; try { G()?.addSparks?.(k, 'luck'); } catch (e) {} } } });
+  on('coin', (p) => { const n = +p?.added || 0; if (n > 0) { questEvent('collect', { tag: 'coin', n }); const extra = (D().sparks - 1) * n; R.sparkAcc += extra; if (R.sparkAcc >= 1) { const k = Math.floor(R.sparkAcc); R.sparkAcc -= k; try { G()?.earnCoins?.(k, 'luck'); } catch (e) {} } } });
   on('star', () => questEvent('collect', { tag: 'star', n: 1 }));
   on('key', (p) => { if (p && p.keys > (R._keys | 0)) questEvent('collect', { tag: 'key', n: 1 }); R._keys = p?.keys | 0; });
   on('npcTalk', (p) => questEvent('talk', p));

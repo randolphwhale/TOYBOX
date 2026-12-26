@@ -13,16 +13,18 @@
 import { balance } from './Balance.js';
 import { room, rooms, currentRoom } from './Areas.js';
 import { mergeSystems } from './systemsRecord.js';
+import { mergeSpecies, speciesIn } from '../parts/speciesRules.js';
+import { gameDying, mergeDying, ownDying } from './dying.js';
 import { mergeWardrobe, waysIn } from './wardrobeRecord.js';
 
 const clone = (v) => (v === undefined ? undefined : structuredClone(v));
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // what one game can set for all its levels, and stays a plain level setting in each of them ('' = not set)
-export const GAME_SETTINGS = ['look', 'hero', 'costume', 'time'];
+export const GAME_SETTINGS = ['look', 'hero', 'costume', 'time', 'onDeath', 'coinBonus'];
 // These belong to the place they are set in. An area never picks up a second copy of the level's goals, and the level's Death Zone is
 // drawn around the level's own ground: in a cave below it, it would be deadly.
 export const PLACE = new Set(['objectives', 'objectiveMode', 'deathZones', 'killY']);
-const OWN = new Set(['inherit', 'systems', 'wardrobe', 'furniture', 'pieces', ...PLACE]); // furniture, pieces: version stamps (systems/furniture.js, systems/pieceEra.js), not settings
+const OWN = new Set(['inherit', 'systems', 'wardrobe', 'species', 'dying', 'furniture', 'pieces', ...PLACE]); // furniture, pieces: version stamps (systems/furniture.js, systems/pieceEra.js), not settings
 const INHERIT_EXT = ['view', 'rpg', 'quest', 'puzzle'];
 const unset = (v) => v === undefined || v === '';
 // the three ways a level can already say what time it is (settings.time is the new one)
@@ -30,12 +32,15 @@ const HAS_TIME = (s) => !!(s?.time || s?.clock || s?.calendar);
 
 const stored = (x) => (x?.min ? { parts: (x.min.t || []).map((type) => ({ type })), ext: x.min.x } : x?.level || x); // enough of a stored level to see its pieces and rules
 const everyArea = (l) => [l, ...rooms(l).map((r) => r.level).filter(Boolean)];
-export function giveGame(level, game) {
+// hub: lives that each level hands out again are not lost in a hub (its own setting still counts)
+export function giveGame(level, game, hub = false) {
   const o = game?.options; if (!o) return level;
   const ext = (level.ext ??= {});
   const own = {}; for (const k of GAME_SETTINGS) if (!unset(o[k])) own[k] = clone(o[k]);
   if (isObj(o.systems) && Object.keys(o.systems).length) own.systems = clone(o.systems);
   if (isObj(o.wardrobe) && Object.keys(o.wardrobe).length) own.wardrobe = clone(o.wardrobe);
+  if (isObj(o.species) && Object.keys(o.species).length) own.species = clone(o.species);
+  const dying = gameDying(o); if (hub && dying?.per !== 'game') delete dying?.lives; if (dying) own.dying = dying;
   if (Object.keys(own).length) ext.gameSettings = own; else delete ext.gameSettings;
   ext.gameRules = { playerChanges: o.playerChanges === true };
   const ways = waysIn(...Object.values(game.levels || {}).flatMap((x) => everyArea(stored(x)))); if (ways.rooms || ways.events) ext.gameWays = ways;
@@ -63,6 +68,8 @@ export function belowOf(level, game = level?.ext?.gameSettings) {
   const main = mainArea(level), out = main?.ext?.settled ? { ...main.settings } : under(main?.settings || {}, game);
   out.systems = mergeSystems(game?.systems, main);
   out.wardrobe = main?.ext?.settled ? { ...main.settings.wardrobe } : mergeWardrobe(game?.wardrobe, main?.settings?.wardrobe); // outfits and clothes join
+  out.species = mergeSpecies(game?.species, main?.settings?.species);
+  out.dying = main?.ext?.settled ? { ...main.settings.dying } : mergeDying(game?.dying, main && ownDying(main));
   return out;
 }
 export function settingsOf(level, game = level?.ext?.gameSettings) {
@@ -71,14 +78,17 @@ export function settingsOf(level, game = level?.ext?.gameSettings) {
   const systems = mergeSystems(below.systems, level);
   if (Object.keys(systems).length) out.systems = systems; else delete out.systems;
   const wardrobe = mergeWardrobe(below.wardrobe, own.wardrobe); if (Object.keys(wardrobe).length) out.wardrobe = wardrobe; else delete out.wardrobe;
+  const species = mergeSpecies(below.species, own.species); if (Object.keys(species).length) out.species = species; else delete out.species;
+  const dying = mergeDying(below.dying, ownDying(level, mainArea(level) ? 'area' : 'level')); if (Object.keys(dying).length) out.dying = dying; else delete out.dying;
   delete out.inherit; return out;
 }
 export function settle(level) {
   if (level.ext?.settled) return level; // done: a second pass would bring back what a null just turned off
   const main = mainArea(level), ways = waysIn(...everyArea(level)); if (ways.rooms || ways.events) (level.ext ??= {}).gameWays = { rooms: ways.rooms || !!level.ext.gameWays?.rooms, events: ways.events || !!level.ext.gameWays?.events };
-  level.settings = clone(settingsOf(level));
+  level.settings = clone(settingsOf(level)); if (level.settings.species) level.settings.species = speciesIn(level.settings.species, level);
   const empty = (v) => v == null || (isObj(v) && !Object.keys(v).length);
   if (main?.ext) for (const k of INHERIT_EXT) if (empty(level.ext?.[k]) && !empty(main.ext[k])) (level.ext ??= {})[k] = clone(main.ext[k]);
+  if (!empty(main?.ext?.tables)) (level.ext ??= {}).tables = { ...clone(main.ext.tables), ...level.ext.tables }; // loot tables with a name are shared with every room
   (level.ext ??= {}).settled = true; return level;
 }
 // the game's own values in the shape belowOf() takes, for the editor (which has the game, not a play copy)

@@ -15,11 +15,13 @@ import { Particles } from './gfx/particles.js';
 import { sfx } from './audio/Sfx.js';
 import { sampleLevel } from './sampleLevel.js';
 import { stampSkybox, wantsSkybox } from './skybox/spec.js';
-import { picture } from './ui/handheld/pane.js';
+import { picture, pixelSize, PIXEL_LINES } from './ui/handheld/pane.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
+import { tickCursor } from './input/cursor.js';
 import { getBindings } from './input/Bindings.js';
 import { ShaderWarmup } from './gfx/shaderWarmup.js';
 import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
+import { GreyWorld, greyFor, ownColours } from './gfx/greyWorld.js';
 import { isBuiltin, makeEditCopy } from './games/index.js';
 import { saveGame } from './game/GameProject.js';
 
@@ -67,7 +69,7 @@ const QUALITY = { high: { shadows: 'high', scale: 1 }, medium: { shadows: 'low',
 export const qualityPreset = (q) => QUALITY[q] || null;
 // Successor "Pixel look" (ROADMAP 0.3): play is drawn at a fixed number of picture lines and enlarged with hard-edged pixels.
 // A pure display setting: 'off' restores the full-resolution picture. Editor views always draw at full resolution.
-export const PIXEL_LINES = { off: 0, fine: 360, medium: 225, chunky: 160 };
+export { PIXEL_LINES };
 // Successor "Look" (Handheld / Console): the maker's choice per level (settings.look), with a player-side preview override
 // (Settings > Display > Look preview, or F7 in play). Same pieces either way; only the picture treatment differs:
 // Handheld = pixel look + flat colour (no tone curve) + 3DS-cut Lad; Console = full resolution + antialiasing + a neutral
@@ -86,7 +88,7 @@ export class App {
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Lad style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
-    picture.source = () => ({ w: r.domElement.width, h: r.domElement.height, size: this._pixelSize() }); // the play interface is drawn on the same pixels
+    picture.source = () => ({ w: r.domElement.width, h: r.domElement.height, size: this._uiPixelSize() }); // the play interface is drawn on the same pixels
     this.scene = new THREE.Scene();
     this.warmup = new ShaderWarmup(r);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
@@ -144,6 +146,8 @@ export class App {
       canPause: () => !this.world?.finished && !this._travelling && !this._inMenu(),
       wantLock: () => { if (this.world?.finished || this._inMenu() || this._travelling) return false; try { return getBindings().scheme !== 'th'; } catch (e) { return true; } },
       pause: () => this.pauseGame(),
+      menus: () => this.mode === 'front' || (this.mode === 'play' && !!this.front), // the game's own title, files and map
+      styled: () => this.mode !== 'edit', // the editor keeps the system's cursor
     });
     this.clock = new THREE.Clock();
     r.setAnimationLoop(() => this.frame());
@@ -212,9 +216,10 @@ export class App {
   }
   _pixelSize() {
     if (this._look() === 'console') return 0;
-    const lines = this.mode === 'play' ? (PIXEL_LINES[this._pixel] || 0) : 0; if (!lines) return 0;
-    const hp = this.renderer.domElement.height; return hp > lines ? Math.max(2, Math.round(hp / lines)) : 0;
+    return this.mode === 'play' ? pixelSize(this.renderer.domElement.height, this._pixel) : 0;
   }
+  // the interface's own. In the main menu it does not wait for the level behind it, nor follow that level's look
+  _uiPixelSize() { return !picture.menu ? this._pixelSize() : this._lookPref === 'console' ? 0 : pixelSize(this.renderer.domElement.height, this._pixel); }
   _pixelTarget() {
     if (!this._pxRT) {
       this._pxRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
@@ -224,6 +229,10 @@ export class App {
     }
     return this._pxRT;
   }
+  // no colours in a slowed world, except his own (gfx/greyWorld.js)
+  _greyWorld(linear = false) {
+    const k = this.mode === 'play' && !this.front ? greyFor(this.world) : 0; if (k > 0 || this._grey) (this._grey ||= new GreyWorld(this.renderer)).draw(this.scene, this.camera, k, k > 0 ? ownColours(this.world) : [], linear);
+  }
   _renderPixel(size) {
     const r = this.renderer, cw = r.domElement.width, ch = r.domElement.height, W2 = Math.ceil(cw / size), H2 = Math.ceil(ch / size);
     const rt = this._pixelTarget(); if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
@@ -231,10 +240,13 @@ export class App {
     const u = cw / (W2 * size), v = ch / (H2 * size), m = this._pxQuad.material.map;
     m.repeat.set(u, v); m.offset.set((1 - u) / 2, (1 - v) / 2);
     const aspect = this.camera.aspect; this.camera.aspect = W2 / H2; this.camera.updateProjectionMatrix();
-    r.setRenderTarget(rt); r.render(this.scene, this.camera); r.setRenderTarget(null);
+    r.setRenderTarget(rt); r.render(this.scene, this.camera); this._greyWorld(true); r.setRenderTarget(null);
     this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
     r.render(this._pxScene, this._pxCam);
   }
+  // 'edit' | 'play' | 'front'. Every way out of play comes through here, so nothing that belongs to the play screen is left over the editor or the menus (ui.css, .play-only)
+  get mode() { return this._mode; }
+  set mode(m) { this._mode = m; if (typeof document !== 'undefined' && document.body) document.body.dataset.play = m === 'play' ? 'on' : 'off'; }
   // a game front-end screen (title, files, map, level clear, credits) owns the keys and the mouse
   _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
   enterPlay(opts) {
@@ -365,7 +377,6 @@ export class App {
   // v3 game front end: show `level` (JSON, or null for none) behind the title / file select / map screens. Builds a World without HUD
   // and never simulates it: the camera circles the level's start. Enters play mode (editor hidden) if needed.
   showBackdrop(level) {
-    try { document.exitPointerLock?.(); } catch (e) {}
     try { PLAY.hubUI().hide(); } catch (e) {}
     if (this.mode === 'play') { this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this._clearFront(); this.particles.clear(); closeAllModals('play'); }
     else { sfx.unlock?.(); this.editor?.deactivate(); this.mode = 'play'; this.resize(); this.trip = null; this.arrival = null; }
@@ -405,7 +416,7 @@ export class App {
     // keep pickups and the hero alive-looking without simulating anything
     const w = f.world; if (w) for (const e of w.entities) { const n = e.spinNode; if (n && !e.collected) n.rotation.y += dt * (e.spinRate || 2); }
   }
-  // the pause card is a pointer modal: opening it frees the mouse (uiStack), closing it gives the pointer back (or a click-to-resume chip)
+  // the pause card is a pointer modal: a captured mouse stays captured under it and draws its own cursor (cursor.js); after Esc it is free, and closing the card takes it back (or a click-to-resume chip)
   makerPinsAllowed() {
     return !this.runner || this.runner.disposed || this.runner.game?.options?.allowMakerPins === true;
   }
@@ -564,6 +575,7 @@ export class App {
     return this.warmup.poll();
   }
   frame() {
+    tickCursor();
     const dt = Math.min(this.clock.getDelta(), 1 / 20);
     if (!this._sceneHold && this._warming()) return;
     // W5: the pause menu really pauses (the world used to keep running behind it)
@@ -578,10 +590,11 @@ export class App {
     if(frozen && this._pauseFrame===this.world && this._pauseUntil>performance.now())return;
     this._pauseFrame=frozen?this.world:null;
     if(frozen)this._pauseUntil=performance.now()+1500;
-    this.particles.update(frozen?0:dt);
+    const pace=this.mode==='play' && !this.front && this.world?.pace || 1; // the world's own speed (the Zoom Boots slow it)
+    this.particles.update(frozen?0:dt*Math.max(pace,.35)); // his own puffs hang in the air for a moment, not for ten seconds
     this.env.setRoom(room(this.mode==='play'?this.world?.level:this.front?.level||this.store.getLevel()));
     if ((this._bigT = (this._bigT || 0) - dt) <= 0) { this._bigT = 0.25; this.env.setBigCasters?.(this._bigCasters()); }
-    this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3());
+    this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3(), pace);
     if(this.env.interior){this.scene.background?.set?.(this.env.interior);this.scene.fog?.color?.set?.(this.env.interior)}
     if (this._sceneHold) { if (this._sceneHold === 1) { this._sceneHold = 2; setTimeout(() => { this._sceneHold = 0; }, 60); } return; }
     if(holdStudioBackdrop(this))return;
@@ -600,6 +613,6 @@ export class App {
       catch(err){console.error('[sling]',err);this._sling?.finish()}
     }
     this._applyLook(); const px = this._pixelSize(); this.env.setDotScale?.(px ? 1 / px : 1);
-    if (px) this._renderPixel(px); else this.renderer.render(this.scene, this.camera);
+    if (px) this._renderPixel(px); else { this.renderer.render(this.scene, this.camera); this._greyWorld(); }
   }
 }

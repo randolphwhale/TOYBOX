@@ -73,7 +73,7 @@ export class League {
       else if (this.done) { try { ctx.game?.win?.(); } catch (e) {} }
     } else {
       this.lost++;
-      if (M?.loseLife && M.cfg?.lives > 0) M.loseLife(`Knocked out in the ${name}`);
+      if (M?.loseLife && ctx.lives?.limited) M.loseLife(`Knocked out in the ${name}`);
       else if (M?.endGame && M.cfg?.on) M.endGame(false, `Knocked out in the ${name}`);
       else toast(ctx, `Knocked out in the ${name}... shake hands and try again!`);
     }
@@ -150,7 +150,7 @@ class Station extends Mech {
     if (this.mini || this._opening) return; this._opening = true; const ctx = this.ctx, L = leagueOf(ctx), host = this.hostsLeague && L, p = this.part.props || {};
     const tierProp = str(this.part, 'tier', 'auto'); const opp = host ? L.opponent() : null;
     const cfg = { sport: this.sport, tier: host ? L.tierOf() : tierProp === 'auto' ? 'choose' : tierProp, rivalName: opp?.name || p.rival || 'Rival', target: num(this.part, 'target', host ? 5 : 7), ends: num(this.part, 'ends', 2), hint: str(this.part, 'hint', 'auto'),
-      seed: (num(this.part, 'seed', 1) * 7919 + (host ? L.round * 31 + L.lost * 7 : 0) + (this._plays = (this._plays || 0) + 1)) | 0, title: host ? L.roundName.toUpperCase() : '', sub: host ? `${L.cup.label} · ${TIER_LABEL[L.tierOf()]}` : '' };
+      seed: (num(this.part, 'seed', 1) * 7919 + (host ? L.round * 31 + L.lost * 7 : 0) + (this._plays = (this._plays || 0) + 1)) | 0, title: host ? L.roundName : '', sub: host ? `${L.cup.label} · ${TIER_LABEL[L.tierOf()]}` : '' };
     import('./sports/mode.js').then(({ SportsMode }) => {
       this._opening = false; if (this.disposed) return;
       this.mini = new SportsMode(this, ctx, { ...cfg, onExit: (res) => this._done(res, !!host) }); this.mini.open();

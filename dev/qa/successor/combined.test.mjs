@@ -36,7 +36,7 @@ for (const type of ['wooden_crate', 'base_bomb', 'base_beach_ball']) {
   t.to(0); t.inp.action.held = false; t.inp.action.released = true; t.step(40); const gone = !t.p.loadout.carry.item; t.p.kill('test'); t.step(115);
   ok(`${type}: carried at the checkpoint, thrown, carried again after dying`, had && reached && gone && t.p.loadout.carry.item === t.w.byId.get('c'), `had ${had}, checkpoint ${reached}, thrown ${gone}, now ${!!t.p.loadout.carry.item}`); t.w.dispose?.();
 }
-for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
+for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart', 'ride_ball']) {
   const t = await play([P('g', 'terrain_block', [0, -1, 0], [8, 1, 8]), P('s', 'start', [0, 0, 0]), P('r', type, [0, 0, -10]), P('cp', 'checkpoint', [0, 0, 8], [4, 1, 1])]), r = t.w.byId.get('r');
   t.p.teleport({ x: 1.8, y: 0.05, z: -10 }); t.step(20); t.press('action'); t.step(40); const on = !!t.p.mounted;
   for (let i = 0; i < 500 && !t.w.game.checkpoint; i++) { t.inp.move.z = 1; t.w.camera.yaw = 0; t.step(); }
@@ -76,7 +76,7 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
   }
   for (const [name, planet] of [['a planet', P('pl', 'block', [0, 0, 0], [6, 5, 6], { planet: true })], ['a Planetoid', P('pl', 'gravity_planetoid', [0, -8, 0], [1, 1, 1], { enemies: true })]]) {
     const missed = [];
-    for (const type of ['kart', 'hoverboard']) for (const side of [0, 90, 180, 270]) {
+    for (const type of ['kart', 'hoverboard', 'ride_ball']) for (const side of [0, 90, 180, 270]) {
       const t = await play([P('s', 'start', [0, 12, 0]), planet], { killY: -80 }), a = side * Math.PI / 180, mid = new THREE.Vector3(0, planet.type === 'block' ? 2.5 : 0, 0);
       t.p.teleport(mid.clone().add(new THREE.Vector3(Math.sin(a), Math.cos(a), 0).multiplyScalar(planet.type === 'block' ? 6 : 10))); t.step(120);
       const q = t.p.gravityFrame.q.clone(), r = t.w.ctx.spawn(type, { pos: t.p.pos.clone().addScaledVector(up(t.p), 0.2) }); t.step(2);

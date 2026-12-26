@@ -25,6 +25,8 @@ import { heldMesh, weaponInfo, tierOf, TIERS, TRAITS, RANK_PERKS, FABLED, ARCHET
 import { MASK } from '../core/constants.js';
 import { getAim } from './aim.js';
 
+const handTime = (ctx) => ctx.heroTime ?? ctx.time ?? 0; // the hero's own clock: his swings and shots keep their timing when the world is slow
+
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
 const HOLD_FAMS = new Set(['blades', 'greats', 'twins', 'polearms', 'flails', 'bats', 'fists', 'instruments']); // W3-12: families with a hold verb for onUse weapons
 const DEG = Math.PI / 180;
@@ -66,7 +68,8 @@ export function createEquipment(ctx) {
     get activeRec() { const id = eq.list[eq.activeIndex]; return id ? getWeapon(id) : null; },
     get backRec() { return eq.back ? getWeapon(eq.back) : null; },
     has: (id) => eq.list.includes(id) || eq.back === id,
-    give(id) {
+    looks: new Map(), // the colours a weapon had where it lay: Lad holds it, and drops it, in the same ones
+    give(id, look = null) {
       const rec = getWeapon(id); if (!rec) { console.warn('[equipment] unknown weapon', id); return false; }
       if (eq.has(id)) {
         if (Number.isFinite(rec.ammo)) { ammo.set(id, (ammo.get(id) ?? 0) + rec.ammo); emit('ammo', { id, ammo: eq.ammo(id), clip: eq.clip(id), clipSize: rec.clip }); }
@@ -81,6 +84,7 @@ export function createEquipment(ctx) {
         if (eq.list.length >= (eq.slots || 4)) { const old = eq.list[eq.activeIndex]; if (eq.locked.has(old)) return false; eq.list.splice(eq.activeIndex, 1); eq._dropAsPickup(old); }
         eq.list.push(id); eq.activeIndex = eq.list.length - 1;
       }
+      if (look) eq.looks.set(id, look); else eq.looks.delete(id);
       eq.version++;
       emit('equip', info(id, { gained: true }));
       play(ctx, 'equip');
@@ -129,7 +133,7 @@ export function createEquipment(ctx) {
     _dropAsPickup(id) {
       const p = ctx.player; if (!p?.pos || !id || ctx.wardrobe?.lent(id)) return; // an outfit's own weapon goes back into the wardrobe
       const f = (p.radius ?? 0.4) + 1.1;
-      try { ctx.spawn?.('gear_' + id, { pos: [p.pos.x + Math.sin(p.yaw) * f, p.pos.y + 0.1, p.pos.z + Math.cos(p.yaw) * f], props: { noPickT: 1.5 } }); } catch (e) { console.error(e); }
+      try { ctx.spawn?.('gear_' + id, { pos: [p.pos.x + Math.sin(p.yaw) * f, p.pos.y + 0.1, p.pos.z + Math.cos(p.yaw) * f], props: { noPickT: 1.5, ...(eq.looks.has(id) && { $look: eq.looks.get(id) }) } }); } catch (e) { console.error(e); }
     },
     reset() { eq.list.length = 0; eq.back = null; eq.activeIndex = 0; ammo.clear(); clips.clear(); eq.version++; emit('equip', { id: null, active: null, list: [], back: null, removed: true }); },
     // ---- W3-12 tiers (B2.1), rank perks (B2.2), trait overrides, locks, fabled rules. Per run (GameSave 'inventory.gear' when a game runs).
@@ -168,7 +172,7 @@ export function createEquipment(ctx) {
     const st = ctx.settings || {}; eq.slots = Math.max(1, Math.min(4, +st.loadoutSlots || 4));
     eq.families = Array.isArray(st.families) && st.families.length ? new Set(st.families) : typeof st.families === 'string' && st.families ? new Set(st.families.split(/[ ,]+/)) : null;
   } catch (e) {}
-  ctx.rewind?.add({ name: 'ammo', roots: [ammo, clips] }); // checkpoint rewind (play/rewind.js)
+  ctx.rewind?.add({ name: 'ammo', roots: [ammo, clips, eq.looks] }); // checkpoint rewind (play/rewind.js)
   return eq;
 }
 
@@ -292,8 +296,8 @@ export class Loadout {
     const owned = new Set([...eq.list, eq.back].filter(Boolean));
     for (const [id, m] of this._meshes) if (!owned.has(id)) { m.obj.parent?.remove(m.obj); disposeObj(m.obj); this._meshes.delete(id); }
     const get = (id) => {
-      let m = this._meshes.get(id);
-      if (!m) { const rec = getWeapon(id); if (!rec) return null; m = heldMesh(rec, kit); m.rec = rec; this._meshes.set(id, m); }
+      let m = this._meshes.get(id); if (m && m.look !== eq.looks.get(id)) { m.obj.parent?.remove(m.obj); disposeObj(m.obj); this._meshes.delete(id); m = null; }
+      if (!m) { const rec = getWeapon(id); if (!rec) return null; m = heldMesh(rec, kit, eq.looks.get(id)); m.rec = rec; m.look = eq.looks.get(id); this._meshes.set(id, m); }
       return m;
     };
     const a = eq.active ? get(eq.active) : null;
@@ -302,7 +306,7 @@ export class Loadout {
     model.setHeld?.(a ? a.obj : null, a?.rec ?? null, a);
     model.setBackItem?.(b ? b.obj : null, b?.rec ?? null);
     this.fuelMax = b?.rec?.tool === 'jetpack' ? 1 : this.fuelMax;
-    if (a?.rec?.kind !== 'ranged' && a?.rec?.tool !== 'lasso' && a?.rec?.tool !== 'grapple' && a?.rec?.tool !== 'shield' && !this.carry.item && !this._spellAim()) this._setAim(false);
+    if (!this._gearAims(a?.rec) && !this.carry.item && !this._spellAim()) this._setAim(false);
     this.swing = null; this.holding = false; this.charge = 0; this.reloadT = 0; this.blocking = false;
   }
 
@@ -324,6 +328,14 @@ export class Loadout {
       }
     } catch (e) {}
     return fy;
+  }
+  // gear that has a use for aim by itself; with anything else in hand, or nothing, aim is only raised for the spells
+  _gearAims(rec) { return !!rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield'); }
+  // the crosshair is up for a spell and nothing else, so the attack button casts it, armed or not (PlayerController.castsWithAttack).
+  // aimHeld: the aim button is going down in this very poll, before step() has raised aim.
+  aimsSpell(aimHeld = false) {
+    const p = this.player, rec = this.activeRec;
+    return (this.aiming || (aimHeld && !p.mounted && p.state !== 'swim' && this._canUseGear())) && !this.carry.item && (!rec || rec.kind === 'melee') && this._spellAim();
   }
   // spells aim with the crosshair too: RMB / aim key raises aim when a spell is in the deck (a shield keeps aim = block)
   _spellAim() { const rec = this.activeRec; return rec?.tool !== 'shield' && (this.ctx.spells?.deck?.length || 0) > 0; }
@@ -368,7 +380,7 @@ export class Loadout {
     if (input.swap?.pressed && !this.carry.item) {
       const from = eq.active, F = this._famInit();
       if (from && eq.isLocked?.(from)) toast(ctx, `${rec?.label ?? 'This weapon'} is locked in your hands here`);
-      else { eq.cycle(1); if (eq.active !== from) { ctx.combat?.emit?.('weaponSwap', { from, to: eq.active }); if ((ctx.time || 0) - F.lastHitT < 0.5) this._swapStrikeT = 0.02; } }
+      else { eq.cycle(1); if (eq.active !== from) { ctx.combat?.emit?.('weaponSwap', { from, to: eq.active }); if (handTime(ctx) - F.lastHitT < 0.5) this._swapStrikeT = 0.02; } }
     }
     if (input.drop?.pressed) { if (this.carry.item) this.carry.drop(); else if (eq.active) { if (eq.isLocked?.(eq.active)) toast(ctx, 'This weapon is locked in your hands here'); else { eq.dropActive(); play(ctx, 'ui', { pitch: 0.8 }); } } }
     if (this.eq.version !== this._ver) this._syncModels();
@@ -376,7 +388,7 @@ export class Loadout {
     rec = this.activeRec;
     if (this.lasso && rec?.tool !== 'lasso') this._endLasso();
     // aim
-    const aimable = this.carry.item || (rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield')) || this._spellAim();
+    const aimable = this.carry.item || this._gearAims(rec) || this._spellAim();
     const wantAim = !!input.aim?.held && !!aimable && !p.mounted && p.state !== 'swim';
     this._setAim(wantAim);
     if (this.aiming) { this.faceLock = this._aimFacing(); if (ctx.aim) ctx.aim.yaw = this.faceLock; }
@@ -414,7 +426,7 @@ export class Loadout {
     // controller. Test only its forward contact frames, once per shot.
     const bat=this._returnSwing;
     if(bat){
-      const elapsed=ctx.time-bat.start;
+      const elapsed=handTime(ctx)-bat.start;
       if(rec!==bat.rec||elapsed>bat.end||p.dead)this._returnSwing=null;
       else if(elapsed>=bat.begin)this._returnPitch(rec,bat.range);
     }
@@ -441,7 +453,7 @@ export class Loadout {
         this._famUse(rec);
         if(rec.id==='champ_baseball_bat'||rec.id==='champ_cricket_bat'){
           const step=rec.combo?.[0];
-          this._returnSwing={rec,start:ctx.time,begin:step?.active?.[0]??.08,end:step?.active?.[1]??.2,range:step?.range??1.9};
+          this._returnSwing={rec,start:handTime(ctx),begin:step?.active?.[0]??.08,end:step?.active?.[1]??.2,range:step?.range??1.9};
         }
         const meleeish = rec.kind === 'melee' || rec.tool === 'shield' || rec.tool === 'pickaxe';
         if (meleeish) this._meleeAssist(rec.combo[0]?.range ?? 1.6);
@@ -517,7 +529,7 @@ export class Loadout {
       const full=st.charge*(ctx.stylePerks?.().chargeMul??1);
       const timed=this.holdT<=full+.12+(fx2.sweet||0);
       if(timed){
-        hit.launch=rec.id==='base_toy_mallet'?13:7;hit.knock*=1.2;
+        hit.launch=/^(base_toy|squeaky)_mallet$/.test(rec.id)?13:7;hit.knock*=1.2;
         this._batReflect(rec,2.4,false,2);
         ctx.combat?.emit?.('perfect',{weapon:rec.id,kind:'sweet'});
         fx(ctx,'star',this._muzzle(_e).clone(),{count:8,color:rec.color});
@@ -580,6 +592,7 @@ export class Loadout {
     let actor = null, metal = false;
     for (const e of list) { if (e.isProjectile) metal = true; else if (e.isActor && !e.isProp) actor = actor || e; }
     const pos = actor ? _c.set(actor.pos.x, actor.pos.y + (actor.body?.height ?? 1) * 0.55, actor.pos.z) : _c.set(p.pos.x + Math.sin(p.yaw) * st.range * 0.7, p.pos.y + 1, p.pos.z + Math.cos(p.yaw) * st.range * 0.7);
+    this._hitAt = handTime(ctx);
     if (!s.hitAny) {
       s.hitAny = true;
       ctx.combat?.hitstop?.(s.heavy ? 0.07 : 0.04);
@@ -619,7 +632,7 @@ export class Loadout {
       // blades Deflect / instrument Answer: reflect anything in front during the window
       const v0 = proj.body?.vel; if (v0 && this._facingDot(_d.set(proj.pos.x - v0.x, proj.pos.y, proj.pos.z - v0.z)) > -0.2) {
         this.ctx.combat?.reflect?.(proj, this.player); if (this.activeRec && this._fx(this.activeRec).deflectHome) proj.homingOverride = 6;
-        F.parryT = this.ctx.time || 0; this.ctx.combat?.hitstop?.(0.08); fx(this.ctx, 'ring', proj.pos, { color: 0xffffff, size: 0.8 }); play(this.ctx, 'bell', { pos: proj.pos, pitch: 1.6 });
+        F.parryT = handTime(this.ctx); this.ctx.combat?.hitstop?.(0.08); fx(this.ctx, 'ring', proj.pos, { color: 0xffffff, size: 0.8 }); play(this.ctx, 'bell', { pos: proj.pos, pitch: 1.6 });
         this.ctx.combat?.emit?.('parry', { weapon: this.activeRec?.id ?? null, source: proj.rec?.id ?? 'shot', kind: F.deflectT > 0 ? 'deflect' : 'answer' });
         if (this.famInfo()?.archetype === 'quickblade') F.edgeNext = true;
         return true;
@@ -759,7 +772,7 @@ export class Loadout {
     // for gravity projectiles (aim.js); plain facing (+ a small lob for arcing shots) when there is nothing to aim at
     const dir = _c;
     const svc = getAim(ctx);
-    if(fp){sightLine(p,from,dir,fp);fp.shotAt=ctx.time}
+    if(fp){sightLine(p,from,dir,fp);fp.shotAt=handTime(ctx)}
     else if (aim?.point && (this.aiming || aim.entity) && svc) { svc.shotDir(from, aim.point, sp, prj?.gravity || 0, dir); }
     else { dir.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)); if (prj?.gravity > 0) { dir.y += 0.08; dir.normalize(); } }
     if (dir.lengthSq() < 1e-6) dir.set(Math.sin(p.yaw), 0, Math.cos(p.yaw));
@@ -794,6 +807,7 @@ export class Loadout {
       p.vel.x -= dir.x * rec.recoil; p.vel.z -= dir.z * rec.recoil;
       if (!p.grounded && dir.y < -0.3) p.vel.y = Math.max(p.vel.y, rec.recoil * 0.8);
     }
+    this._shotAt = handTime(ctx);
     p.model?.recoilAnim?.(rec.kind === 'ranged' && rec.maxActive > 0 ? 'throw' : 'shot');
     if (rec.clip > 0 && eq.clip(rec.id) <= 0) this._startReload(rec);
   }
@@ -956,7 +970,7 @@ export class Loadout {
         }
       }
     }
-    play(ctx, 'whoosh', { pos: from, pitch: 1.5 });
+    play(ctx, 'whoosh', { pos: from, pitch: 1.5 }); this._shotAt = handTime(ctx);
     p.model?.recoilAnim?.('shot');
     if (!point) { this._ropeFx(from, _d.set(Math.sin(p.yaw), 0.25, Math.cos(p.yaw)).normalize().multiplyScalar(rec.range * 0.6).add(from), 0.25); play(ctx, 'empty', { pos: from }); return; }
     if (entity && !entity.isProp && entity.body?.vel) {
@@ -1036,7 +1050,7 @@ export class Loadout {
     const p=this.player,m=p.model,ctx=this.ctx,rec=this.activeRec,S=ctx.spells;
     if(this._motion)this._motion.group.visible=false;
     if(!m||!this._canUseGear()||this.carry.item)return;
-    if(m.held?.stockDraw) drawString(m.held,this.charge);
+    if(m.held?.stockDraw && !m.held.live) drawString(m.held,this.charge);
     const root=ctx.root||ctx.scene;
     if(!root)return;
     let tip=m.tipNode,q=this.charge,color=rec?.color,ready=q>=1;
@@ -1060,14 +1074,30 @@ export class Loadout {
     if(!this._motion)this._motion=new WeaponMotion(root);
     this._motion.update(ctx,tip,Math.max(0,Math.min(1,q)),color,ready);
   }
+  // the moving parts of a remade weapon (gfx/weaponModels.js), and what Lad's stance needs to know (play/player/weaponStance.js)
+  _live(dt) {
+    const m = this.player.model, w = m?.held, L = this._liveS ||= { charge: 0, shot: 9, hold: 0, hit: 9, hook: null, aim: false, grapple: false, up: 0 }; if (!m) return; m.weaponLive = L;
+    const t = handTime(this.ctx), since = (at) => (at == null || t < at ? 9 : Math.min(9, t - at));
+    L.charge = this.charge || 0; L.shot = since(this._shotAt); L.hit = since(this._hitAt); L.hold = this.holding ? this.holdT : 0; L.aim = this.aiming; L.grapple = false; L.hook = null;
+    if (!w?.live) return;
+    if (this.activeRec?.tool === 'grapple') {
+      const g = this.grapple, to = g ? g.point : this._ropeFlash?.to, p = this.player, H = this._hook ||= { k: 0, at: new THREE.Vector3() }; L.grapple = !!g;
+      if (to) { H.at.copy(to); H.k = Math.min(1, H.k + dt / 0.07); } else H.k = Math.max(0, H.k - dt / 0.16); // out in a few frames, then the reel brings it home
+      if (H.k > 0) { L.hook = this._hookIn(w); const y = H.at.y - (p.pos.y + 0.8); L.up = Math.atan2(y, Math.hypot(H.at.x - p.pos.x, H.at.z - p.pos.z)); }
+    }
+    w.live(L);
+  }
+  _hookIn(w) { const H = this._hook; w.updateWorldMatrix(true, false); return w.worldToLocal((H.v ||= new THREE.Vector3()).copy(H.at)).lerp(HOOK_HOME, 1 - H.k); } // where the hook is, in the space of the weapon it is drawn with
+  // the same weapon as first person draws it (play/firstPerson.js): the hook is measured from there
+  liveOn(w) { const L = this._liveS; if (!L || !w.live) return; const was = L.hook; if (was) L.hook = this._hookIn(w); w.live(L); L.hook = was; }
   frame(dt) {
-    this._timingCue();
+    this._timingCue(); this._live(dt);
     if (this.lasso) this._drawLasso(this.lasso);
     const g = this.grapple, fl = this._ropeFlash;
     let from = null, to = null;
     if (g) { to = g.point; }
     else if (fl) { fl.t -= dt; if (fl.t <= 0) this._ropeFlash = null; else { to = fl.to; } }
-    if (!to) { if (this.rope) this.rope.visible = false; return; }
+    if (!to || this.player.model?.held?.live) { if (this.rope) this.rope.visible = false; return; } // the remade hook flies on its own rope
     from = this._hand(_a);
     const rope = this._ropeMesh(); if (!rope) return;
     rope.visible = true;
@@ -1106,7 +1136,7 @@ export class Loadout {
     this._setAim(false);
   }
 }
-const _UP = new THREE.Vector3(0, 1, 0);
+const _UP = new THREE.Vector3(0, 1, 0), HOOK_HOME = new THREE.Vector3(0, 0.235, 0.33);
 function disposeObj(o) { o.traverse((c) => { if (c.isMesh && c.geometry && !c.geometry.userData?.shared) c.geometry.dispose(); }); }
 
 // =====================================================================================================================
@@ -1163,7 +1193,7 @@ export const FamilyVerbs = {
     const fab = tier.fabled ? this.eq?.fabledOf?.(rec.id) : null;
     if (fab) {
       const w = fab.when; F.attackN++;
-      const ok = (w.every && F.attackN % w.every === 0) || w.always || (w.first && (ctx.time || 0) - F.firstHitT > 5) || (w.afterParry && (ctx.time || 0) - F.parryT < w.afterParry)
+      const ok = (w.every && F.attackN % w.every === 0) || w.always || (w.first && handTime(ctx) - F.firstHitT > 5) || (w.afterParry && handTime(ctx) - F.parryT < w.afterParry)
         || (w.lowHeart && (ctx.game?.hearts ?? 3) <= 1) || (w.wet && (p.state === 'swim' || p._es?.wet > 0)) || (w.idle && F.idleT >= w.idle) || (w.inAir && !p.grounded)
         || (w.running && Math.hypot(p.vel.x, p.vel.z) > 8) || (w.onBeat && this._onBeat()) || (w.finisher && o.finisher) || (w.style && (ctx.styleRank?.() ?? 0) >= w.style)
         || w.behind || w.airborne || w.armored || w.burning || w.chilled || w.unseen;
@@ -1187,7 +1217,7 @@ export const FamilyVerbs = {
     const F = this._famInit(), ctx = this.ctx, info = this.famInfo(rec), traits = this._traits(rec);
     const actors = out.filter((e) => e.isActor && !e.isProp && !e.isProjectile);
     if (!actors.length) return;
-    F.lastHitT = ctx.time || 0; F.firstHitT = ctx.time || 0;
+    F.lastHitT = handTime(ctx); F.firstHitT = handTime(ctx);
     if (info?.family === 'twins') { F.flurry = Math.min(10 + (this._fx(rec).flurryCap || 0), F.flurry + 1); F.flurryT = 1 + (this._fx(rec).flurryHold || 0); }
     if (traits.includes('sapping')) { try { ctx.spells?.addMana?.(4); } catch (e) {} }
     if (traits.includes('twin') && !o.twinEcho) this._later(0.1, () => { for (const e of actors) if (!e.dead) { try { e.onHit?.({ ...hit, damage: (hit.damage ?? 1) * 0.6, from: this.player, dir: this._fwd(), pos: e.pos.clone(), twinEcho: true }, ctx); } catch (err) {} } });
@@ -1201,8 +1231,8 @@ export const FamilyVerbs = {
       else ctx.spells.releaseImbue('hit', at, { r: 1.2, zone: fam !== 'streams' && fam !== 'twins' && fam !== 'fists' });
     }
     if (hit.burst) { this.ctx.combat?.sweep?.('ring', { origin: this.player.pos.clone(), yaw: this.player.yaw, range: 2.6, owner: this.player, hit: { ...hit, burst: false, damage: (hit.damage ?? 1) * 1.2, knock: 9 }, juice: false }); fx(ctx, 'ring', _c.set(this.player.pos.x, this.player.pos.y + 0.5, this.player.pos.z), { color: 0xff8a3d, size: 2.6 }); }
-    if (!this._hitJuiceT || (ctx.time || 0) - this._hitJuiceT > 0.05) {
-      this._hitJuiceT = ctx.time || 0; const a = actors[0], pos = _c.set(a.pos.x, a.pos.y + (a.body?.height ?? 1) * 0.55, a.pos.z);
+    if (!this._hitJuiceT || handTime(ctx) - this._hitJuiceT > 0.05) {
+      this._hitJuiceT = handTime(ctx); const a = actors[0], pos = _c.set(a.pos.x, a.pos.y + (a.body?.height ?? 1) * 0.55, a.pos.z);
       ctx.combat?.hitstop?.(Math.min(0.09, 0.035 + (hit.stagger ?? hit.damage ?? 1) * 0.008));
       try { ctx.camera?.shake?.(hit.heavy ? 0.26 : 0.12, hit.heavy ? 190 : 110); } catch (e) {}
       const band = info?.fam?.pitch ?? 1;
@@ -1232,7 +1262,7 @@ export const FamilyVerbs = {
     this._specialHeld = !!input.attack?.held && !!rec; // Imbue: cast while holding Attack with a weapon out
     // special = quick tap of aim (melee without a spell deck: the press)
     let special = false;
-    const aimable = (rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield')) || this._spellAim();
+    const aimable = this._gearAims(rec) || this._spellAim();
     if (input.aim?.pressed) { F.aimDownT = 0; if (!aimable) special = true; }
     if (input.aim?.held) F.aimDownT += dt;
     if (input.aim?.released && aimable && F.aimDownT < 0.22) special = true;
@@ -1332,7 +1362,7 @@ export const FamilyVerbs = {
       const T = e._cbTele; if (T && (T.phase === 'commit' || (T.phase === 'windup' && T.wind - T.t < 0.25))) { T.cancel(); if ('stopT' in e) e.stopT = Math.max(e.stopT || 0, 1.2); n++; fx(ctx, 'note', e.pos.clone().setY(e.pos.y + 1.4), { count: 4 }); }
     }
     play(ctx, 'bell', { pos: p.pos, pitch: n ? 1.5 : 1 }); fx(ctx, 'ring', _a.set(p.pos.x, p.pos.y + 0.6, p.pos.z), { color: 0xff6ad5, size: 2.5 });
-    if (n) { this.ctx.combat?.emit?.('parry', { weapon: rec.id, source: 'answer', n }); this._famInit().parryT = ctx.time || 0; }
+    if (n) { this.ctx.combat?.emit?.('parry', { weapon: rec.id, source: 'answer', n }); this._famInit().parryT = handTime(ctx); }
   },
   // ---------------------------------------------------------------- air verbs
   _famAir(rec, info) {
@@ -1516,13 +1546,13 @@ export const FamilyVerbs = {
     if (o.yawOff) { const y = Math.atan2(dir.x, dir.z) + o.yawOff, l = Math.hypot(dir.x, dir.z); dir.set(Math.sin(y) * l, dir.y, Math.cos(y) * l); }
     dir.normalize();
     const e = ctx.combat?.fire?.(projId, { from, dir, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * (o.power ?? 1), damageMul: tierOf(this.eq?.tierOf?.(rec.id)).dmg, hit: this._famHitExtra(rec) });
-    if (e) { this._decorateShot(rec, e, o); play(ctx, rec.sfx.fire, { pos: from, pitch: 1.05 }); fx(ctx, 'muzzle', from, { count: 3, size: 0.4, color: rec.color }); this.ctx.combat?.emit?.('weaponShot', { weapon: rec.id, proj: projId, charge: 0, family: this.famInfo(rec)?.family }); }
+    if (e) { this._shotAt = handTime(ctx); this._decorateShot(rec, e, o); play(ctx, rec.sfx.fire, { pos: from, pitch: 1.05 }); fx(ctx, 'muzzle', from, { count: 3, size: 0.4, color: rec.color }); this.ctx.combat?.emit?.('weaponShot', { weapon: rec.id, proj: projId, charge: 0, family: this.famInfo(rec)?.family }); }
     return e;
   },
   // per-shot instance flags read by projectileKit (traits, family resources, arrows, stickies, devices)
   _decorateShot(rec, e, o = {}) {
     const F = this._famInit(), info = this.famInfo(rec), traits = this._traits(rec), fx = this._fx(rec), fam = info?.family;
-    if (o.charge&&rec.id==='base_slingshot')e.bouncesLeft=(e.bouncesLeft||0)+2;
+    if (o.charge&&/^(base_)?slingshot$/.test(rec.id))e.bouncesLeft=(e.bouncesLeft||0)+2;
     if (traits.includes('ricochet')) e.bouncesLeft = (e.bouncesLeft || 0) + 2;
     if (traits.includes('splitting') || (o.charge && fx.split3)) e._cbSplit = 3;
     if (traits.includes('returning')) e._cbReturn = true;
@@ -1658,7 +1688,7 @@ Object.assign(FamilyVerbs, {
     if (F.guardPips <= 0) { F.guardBrokenT = 1.2; F.guardPips = 0; this.blocking = false; this.player.model?.blockPose?.(false); try { this.player.stun?.(1); } catch (e) {} play(this.ctx, 'break', { pos: this.player.pos, pitch: 0.8 }); toast(this.ctx, 'Guard broken!'); this._later(1.2, () => { F.guardPips = 3 + (this._fx(rec).guard || 0); }); }
   },
   _onParry(rec, src) {
-    const F = this._famInit(), ctx = this.ctx; F.parryT = ctx.time || 0;
+    const F = this._famInit(), ctx = this.ctx; F.parryT = handTime(ctx);
     try { ctx.spells?.addMana?.(20); } catch (e) {}
     ctx.combat?.emit?.('parry', { weapon: rec?.id ?? null, source: src?.rec?.id ?? src?.part?.type ?? 'hit', kind: 'guard' });
     if (rec && this._fx(rec).parryCone) this._sweep(rec, 'cleave', { range: 3.5, width: 1.4, base: { kind: 'shock', element: 'shock', damage: 1.5, knock: 10 } });
@@ -1667,7 +1697,7 @@ Object.assign(FamilyVerbs, {
   _famCanFire(rec) {
     const info = this.famInfo(rec), F = this._famInit(); if (!info?.combat) return true;
     const infinite = !Number.isFinite(this.eq?.ammo?.(rec.id)) && !(rec.clip > 0);
-    const no = (why) => { if (!this._noT || (this.ctx.time || 0) - this._noT > 0.4) { this._noT = this.ctx.time || 0; play(this.ctx, 'empty', { pos: this.player.pos }); if (why) toast(this.ctx, why); } this.cd = 0.25; return false; };
+    const no = (why) => { if (!this._noT || handTime(this.ctx) - this._noT > 0.4) { this._noT = handTime(this.ctx); play(this.ctx, 'empty', { pos: this.player.pos }); if (why) toast(this.ctx, why); } this.cd = 0.25; return false; };
     if (F.jam > 0) return no(null);
     if (info.family === 'bows' && infinite && F.quiver <= 0) return no('Quiver empty: it refills over time');
     if (info.family === 'streams' && F.tank <= 0.05) return no(null);

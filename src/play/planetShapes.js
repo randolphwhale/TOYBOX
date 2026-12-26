@@ -4,6 +4,7 @@
 // A shape: { core(v, out) -> nearest point of the inner copy to v, rad(v, c) -> distance from there to the surface in v's
 // direction, r: the usual radius, reachUp: the piece's height, foot: cut off flat at the ground }. Points are metres, unturned, from the bottom centre.
 import {Vector3 as V} from 'three';
+import {BENDS,bentShape} from './bends.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const NUDGE=1e-3;
@@ -46,6 +47,12 @@ function outline(points){
   return inside?[q-away[0]*NUDGE,y-away[1]*NUDGE]:out;
  };
 }
+// Ball: a point. Disc or pillar: a smaller one of the same, upright
+function ball(size){const r=Math.min(...size)/2;return {kind:'ball',size:[2*r,2*r,2*r],r,rad:()=>r,core:(v,out=new V())=>out.set(0,r,0)}}
+function disc([w,h,d]){
+ const R=Math.min(w,d)/2,r=Math.min(h,R)/2-NUDGE;
+ return turned('disc',[2*R,h,2*R],r,outline([[-R+r,r],[R-r,r],[R-r,h-r],[-R+r,h-r]]));
+}
 // Donut: a ring through the middle of the tube
 function donut([w,h]){
  const r=Math.min(h/2,w*.235),R=w/2-r;
@@ -59,7 +66,7 @@ function cone([w,h],planet){
   const x=Math.cos(a)*far;return {foot:true,...turned('cone',[w,h,w],r,outline([[-x,-2*r],[x,-2*r],[0,low]]))};
  }
  // Rounding trims the tip and the rim. Start from a slightly larger cone, so that the result still fills its size.
- const round=.5,k=1-round;let b=w/2,t=h,r=0;
+ const round=planet==='sharp'?.15:.5,k=1-round;let b=w/2,t=h,r=0;
  for(let i=0;i<60;i++){r=b*t/(b+Math.hypot(b,t))*round;b=(w/2-r)/k;t=(h-2*r)/k}
  return turned('cone',[w,h,w],r,outline([[-b*k,r],[b*k,r],[0,r+t*k]]));
 }
@@ -90,12 +97,17 @@ function acorn([w]){
 }
 
 // size = the piece's real size in metres. planet:false gives the same solid with small, ordinary edges.
+// planet: true for one made into a planet, false for the piece as ordinary land, 'sharp' for the pull round a piece that has kept its
+// own edges: it turns there almost as sharply as the ground does, so that he never leans on a flat face
 export function planetShape(kind,size,{edge=0,planet=true}={}){
+ if(BENDS.includes(kind))return bentShape(kind,size,planet);
  switch(kind){
-  case 'block':return Math.min(...size)>=.5?block(size,planet?edge:Math.min(.1,Math.min(...size)*.1)):null;
+  case 'block':return Math.min(...size)>=.5?block(size,planet?edge||(planet==='sharp'?Math.min(.6,Math.min(...size)*.2):0):Math.min(.1,Math.min(...size)*.1)):null;
+  case 'ball':return ball(size);
+  case 'disc':return disc(size);
   case 'donut':return donut(size);
   case 'cone':return cone(size,planet);
-  case 'log':return log(size,planet?.5:.1);
+  case 'log':return log(size,planet==='sharp'?.2:planet?.5:.1);
   case 'acorn':return acorn(size);
  }
  return null;
@@ -103,7 +115,7 @@ export function planetShape(kind,size,{edge=0,planet=true}={}){
 
 // Distance from a point to the surface, negative inside
 const near=new V();
-export function shapeGap(s,v){s.core(v,near);const l=near.distanceTo(v);const g=l-s.rad(v,near);return s.foot?Math.max(g,-v.y):g}
+export function shapeGap(s,v){s.core(v,near);const l=near.distanceTo(v);const g=l-s.rad(v,near);return s.clip?Math.max(g,s.clip(v)):s.foot?Math.max(g,-v.y):g}
 // The point of the surface that a planet pulls v toward, and which way is up there
 export function shapeContact(s,v){
  const c=s.core(v,new V()),up=v.clone().sub(c);
@@ -120,4 +132,53 @@ export function columnOf(s,x,z){
  else if(best>0)return null;
  const edge=(a,b)=>{for(let i=0;i<22;i++){const m=(a+b)/2;v.y=m;if(shapeGap(s,v)<=0)a=m;else b=m}return a};
  return [edge(mid,h+1e-4)/h,s.foot?0:Math.max(0,edge(mid,-1e-4)/h)];
+}
+
+// The true surface where a straight line meets it. A collider made of flat faces or of heights on a grid is a few millimetres off,
+// and worse, it leans by several degrees from one face to the next: a kart, which lies as the ground does, then turned in clicks.
+// So the faces only say about where the line meets the piece, and this moves that point onto the curve the pull is made from.
+// Where the line only grazes the surface there is no telling: there the faces stay as they are, with a smooth change in between.
+// dip(shape): the radius toward d, for a piece whose skin is not everywhere as far from its inner shape as its pull says.
+const GRAZE=.12,CLEAR=.3; // how squarely a line has to meet the surface, as a cosine
+export function onSkin(s,dip=null){
+ const at=new V(),c=new V(),n=new V();
+ const off=()=>{s.core(at,c);n.copy(at).sub(c);const l=n.length();if(l<1e-6)return NaN;n.multiplyScalar(1/l);return l-(dip?dip(n):s.rad(at,c))};
+ // The point is p + v t (metres). most: how far from the faces the skin can be. -> the better t
+ return (px,py,pz,vx,vy,vz,t,most)=>{
+  const len=Math.hypot(vx,vy,vz);if(!(len>1e-9)||!Number.isFinite(t))return t;
+  let to=t,square=1;
+  for(let i=0;i<4;i++){
+   at.set(px+vx*to,py+vy*to,pz+vz*to);if(s.clip&&s.clip(at)>-.02)return t;
+   const gap=off(),along=(n.x*vx+n.y*vy+n.z*vz)/len;if(!(Math.abs(along)>GRAZE))return t;
+   square=Math.min(square,Math.abs(along));const by=gap/along/len;to-=by;
+   if(!(Math.abs(to-t)*len<most))return t;
+   if(Math.abs(by)*len<1e-5)break;
+  }
+  return t+(to-t)*smooth((square-GRAZE)/(CLEAR-GRAZE));
+ };
+}
+
+// Where any straight line goes into the solid and comes out of it, on the true surface: for a piece that lies on its side under a
+// turned gravity. Every step along the line is as long as the way to the surface, so none is stepped over.
+// -> (p, v, out): fills out with [in, out, in, out, ...] as parts of v, in order, and returns how many stretches there are.
+export function throughShape(s){
+ const at=new V(),mid=new V(0,s.size[1]/2,0),R=Math.hypot(...s.size)/2+.1,sure=s.kind==='acorn'?.7:1; // (an acorn's radius varies: no telling exactly how far)
+ const cut=s.foot?v=>Math.max(shapeGap(s,v),-v.y):v=>shapeGap(s,v);
+ return (px,py,pz,vx,vy,vz,out)=>{
+  const len=Math.hypot(vx,vy,vz);if(!(len>1e-9))return 0;const x=vx/len,y=vy/len,z=vz/len;
+  const b=(px-mid.x)*x+(py-mid.y)*y+(pz-mid.z)*z,c=(px-mid.x)**2+(py-mid.y)**2+(pz-mid.z)**2-R*R,h=b*b-c;if(h<=0)return 0;
+  const end=-b+Math.sqrt(h),gap=t=>cut(at.set(px+x*t,py+y*t,pz+z*t));let t=-b-Math.sqrt(h),n=0,inside=false;
+  for(let i=0;i<400&&t<end;i++){
+   const g=gap(t);
+   if(inside?g>=0:g<=0){inside=!inside;if(inside)out[n*2]=t/len;else out[n++*2+1]=t/len;t+=.002;continue}
+   const go=Math.abs(g)*sure;
+   if(go<.002){ // at the surface: over it if the line goes on through, along it if it only touches
+    if(gap(t+.002)<0===inside){t+=.002;continue}
+    let a=t,b=t+.002;for(let k=0;k<12;k++){const m=(a+b)/2;if(gap(m)<0===inside)a=m;else b=m}
+    inside=!inside;if(inside)out[n*2]=a/len;else out[n++*2+1]=a/len;t=b;continue;
+   }
+   t+=go;
+  }
+  if(inside)out[n++*2+1]=t/len;return n;
+ };
 }

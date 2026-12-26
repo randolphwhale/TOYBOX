@@ -8,11 +8,12 @@
 //   effect({dur, step(dt,k,e), end(e,cancelled), tag}) timed spell effects (real time; cleared on restart), hasEffect(tag),
 //   summons (count of live helper summons), rec(i). Starting deck: settings.startSpells | settings.startLoadout.spells.
 //   S.armed: a number key arms its card (outlined in the bar) and Input then delivers attack presses as `cast`, whatever Lad holds; the
-//   same key again, or cycling past the last card, puts it away. arm(i) / disarm(). Recordings from before this (input.oldScheme) and
+//   same key again, or cycling past the last card, puts it away. Aiming with empty hands or a melee weapon casts the marked card too (loadout.aimsSpell). arm(i) / disarm(). Recordings from before this (input.oldScheme) and
 //   test stubs without a spin button keep the old rule: a number key selects and casts at once.
 //   Casting is blocked while riding something that doesn't set allowLoadout. Deck lives on ctx.spells, so it survives respawns.
 import {printCard} from './spellSeals.js';
 import * as THREE from 'three';
+import { ScrollShow } from '../gfx/scrollModels.js';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { getSpell, allSpells } from './api.js';
 import { MASK } from '../core/constants.js';
@@ -34,8 +35,10 @@ export function spellPickupMesh(rec, kit, part) {
   return kit.group(spin, halo);
 }
 
+export const SPELL_PART = /^spell_(?:scroll_)?/; // a pickup's id without this is its spell's id
 export class SpellPickup extends Collectible {
   constructor(part, ctx, rec) { super(part, ctx, { spinRate: 1.4, bobAmp: 0.1, radius: 0.6, centerY: 0.6 }); this.rec = rec; }
+  sparkle(ctx, p) { burst(ctx, 'magic', p, { count: 16, color: this.rec.color }); burst(ctx, 'ring', p, { color: this.rec.color, size: 1.2 }); }
   collect(ctx){
     if(this.collected)return;
     const S=ctx.spells;
@@ -66,7 +69,7 @@ export class SpellPickup extends Collectible {
       if(this.part.props?.manaGift>0)ctx.spells.addMana(Math.min(300,+this.part.props.manaGift));
     }
     const p = toWorld(this, 0, 0.6, 0);
-    sound(ctx, 'cast', { pos: p }); burst(ctx, 'magic', p, { count: 16, color: this.rec.color }); burst(ctx, 'ring', p, { color: this.rec.color, size: 1.2 });
+    sound(ctx, 'cast', { pos: p }); this.sparkle(ctx, p);
     let msg = !ok ? `${this.rec.label}: deck full (5 cards)` : had ? (prev >= 3 ? `${this.rec.label} is maxed: +mana` : `${this.rec.label} Lv ${had.level}!`) : `New spell: ${this.rec.label}!`;
     if(ok&&!had){
       const school=spellMeta(this.rec).school;
@@ -77,6 +80,19 @@ export class SpellPickup extends Collectible {
     }else if(ok&&had&&ctx.spells.mode==='deck'&&had.level===prev)msg=`Added ${this.rec.label}`;
     say(ctx,msg);
   }
+}
+
+// The parchment scroll (gfx/scrollModels.js). It plays like the card: it is yours at the first touch, and what follows is only for show
+export class SpellScroll extends SpellPickup {
+  constructor(part, ctx, rec) { super(part, ctx, rec); this.bobAmp *= 0.6; this.show = new ScrollShow(this.object3D, rec, spellMeta(rec).school, part); this.takenFor = 0; }
+  update(dt, ctx) {
+    super.update(dt, ctx);
+    if (!this.collected) { this.show.float(ctx.time ?? this.t); this.takenFor = 0; } else if (this.stock?.waiting) this.leave(dt);
+  }
+  leave(dt) { this.takenFor += dt; return this.show.take(this.takenFor, this.ctx.camera?.camera?.position || this.ctx.player.pos, this.ctx.player.pos); }
+  afterCollect(dt) { if (this.leave(dt)) this.gone(); }
+  sparkle(ctx, p) { burst(ctx, 'magic', p, { count: 16, color: this.show.colour }); }
+  dispose() { super.dispose?.(); this.show.dispose(); }
 }
 
 let live = null;
@@ -168,7 +184,7 @@ export function createSpells(ctx) {
   // optional starting deck from level settings (S4 level settings): settings.startSpells or settings.startLoadout.spells
   try {
     const st = ctx.settings || {}; const start = Array.isArray(st.startSpells) ? st.startSpells : Array.isArray(st.startLoadout?.spells) ? st.startLoadout.spells : [];
-    for (const id of start) if (typeof id === 'string') S.add(id.replace(/^spell_/, ''));
+    for (const id of start) if (typeof id === 'string') S.add(id.replace(SPELL_PART, ''));
     S.selected = 0;
   } catch (e) {}
   try { installDeck(S, ctx, fx); } catch (e) { console.error('[spells] W3 deck', e); }
@@ -578,7 +594,7 @@ function installDeck(S, ctx, fxList) {
   S.setDeck = (ids) => {
     if (!Array.isArray(ids)) return false;
     const out = []; const count = {};
-    for (const raw of ids) { const id = String(raw).replace(/^spell_/, ''); if (!getSpell(id) || !allowed(id)) continue; count[id] = (count[id] || 0) + 1; if (count[id] > 2) continue; if (out.length >= S.deckSize) break; out.push({ id, level: 1 }); }
+    for (const raw of ids) { const id = String(raw).replace(SPELL_PART, ''); if (!getSpell(id) || !allowed(id)) continue; count[id] = (count[id] || 0) + 1; if (count[id] > 2) continue; if (out.length >= S.deckSize) break; out.push({ id, level: 1 }); }
     S.library = out; S.newRun(); return true;
   };
   S.setOpening = (id) => { S.opening = id && S.library.some((c) => c.id === id) ? id : null; emit('spell', { deck: S.deck, selected: S.selected, opening: S.opening }); };

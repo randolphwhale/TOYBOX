@@ -1,13 +1,25 @@
 // Stream B owns. Powerup definitions consumed by PlayerController.
 // Entry: { id, label, color, duration (s, 0 = until hit), absorbsHit (false = never consumed by a hit), onGain(player, ctx), onLose(player, ctx),
 //          tuning(t) (mutates the per-step tuning copy; may run several times per substep: keep it pure),
+//          tuning gets the running powerup as well: { id, t: seconds left, worn }
+//          pace({ t, worn }) -> how fast the world around him runs meanwhile, 1 = as always (World.pace),
 //          step(player, dt, ctx) (W4: once per physics substep, before tuning; may call player.removePowerup(id)),
 //          onAction(player, ctx) -> true if it consumed the action press }
+//          remade: what the remade pickup is called, where that differs. powerupName(def, remade) says the right one
 // player.removePowerup(id) removes one (onLose runs).
 // Pickup parts (stream D) call player.givePowerup(id). Taking a hit removes the newest non-timed powerup instead of a heart.
 import * as THREE from 'three';
 
 const _v = new THREE.Vector3();
+
+// Zoom Boots: the world at a crawl, coming back to its own speed over the last WAKE seconds, so nobody is caught out
+export const CRAWL = 0.12, WAKE = 1.5;
+// ... and Lad far too fast to handle: he needs a run-up, turns in wide curves and slides on when he wants to stop. Moves with a speed of
+// their own keep up with the run, or a long jump would be a brake.
+function zoom(t) {
+  t.runSpeed *= 2.35; t.groundAccel *= 0.72; t.groundDecel *= 0.5; t.groundGrip *= 0.5; t.skidAccel *= 0.5; t.airDecel *= 0.7;
+  for (const k of ['longJumpFwd', 'longJumpMinFwd', 'longJumpChainCap', 'diveFwd', 'diveMaxFwd', 'poundDiveFwd']) t[k] *= 1.5;
+}
 
 export const POWERUPS = {
   wings: {
@@ -19,8 +31,10 @@ export const POWERUPS = {
   },
   boots: {
     id: 'boots', label: 'Zoom Boots', color: 0xff4d4d, duration: 15,
-    description: 'Run 1.5x faster for 15 s',
-    tuning(t) { t.runSpeed *= 1.5; t.groundAccel *= 1.3; t.skidAccel *= 1.3; t.airAccel *= 1.3; },
+    description: 'The world slows to a crawl and Lad runs super fast for 15 s',
+    // in a level from Build 42 (worn: false) they are as they were there: a run half as fast again, and nothing else
+    tuning(t, { worn } = {}) { if (worn) zoom(t); else { t.runSpeed *= 1.5; t.groundAccel *= 1.3; t.skidAccel *= 1.3; t.airAccel *= 1.3; } },
+    pace: ({ worn, t }) => (worn ? CRAWL + (1 - CRAWL) * (1 - Math.min(1, t / WAKE)) : 1),
     onGain() {}, onLose() {},
   },
   grow: {
@@ -75,13 +89,14 @@ export const POWERUPS = {
     onGain() {}, onLose() {},
   },
   cape: {
-    id: 'cape', label: 'Glide Cape', color: 0x9b6bff, duration: 0,
+    id: 'cape', label: 'Glide Cape', remade: 'Gilded Cape', color: 0x9b6bff, duration: 0,
     description: 'Hold jump while falling to glide',
     tuning(t) { t.glide = true; },
     onGain() {}, onLose() {},
   },
 };
 
+export const powerupName = (def, remade) => (remade && def?.remade) || def?.label;
 export const POWERUP_IDS = Object.keys(POWERUPS);
 export const getPowerup = (id) => POWERUPS[id] || null;
 // PLAN2: data-driven powerups from franchises / systems. def = {id, label, color, duration, description, tuning(t),

@@ -115,12 +115,12 @@ const find = (pred) => ents().find(pred);
 // chests, drops, loot
 {
   const chest = find((e) => e.isChest && e.part.$pid === 'ch_square');
-  const bag0 = JSON.stringify(r.state.bag), gear0 = r.state.gear.length, sp0 = ctx.game.sparks;
+  const bag0 = JSON.stringify(r.state.bag), gear0 = r.state.gear.length, sp0 = ctx.game.coins;
   chest.interact(); step(30);
   const drops = ents().filter((e) => e.isRpgDrop && e.alive !== false);
   check('a chest opens and spills drops', chest.opened && drops.length > 0, drops.length + ' drops');
   P.pos.copy(chest.pos).add(new THREE.Vector3(0, 0, 1.2)); step(240);
-  check('drops fly to the hero and are picked up', ents().filter((e) => e.isRpgDrop && e.alive !== false).length === 0 && (JSON.stringify(r.state.bag) !== bag0 || r.state.gear.length > gear0 || ctx.game.sparks > sp0));
+  check('drops fly to the hero and are picked up', ents().filter((e) => e.isRpgDrop && e.alive !== false).length === 0 && (JSON.stringify(r.state.bag) !== bag0 || r.state.gear.length > gear0 || ctx.game.coins > sp0));
   check('a once-chest is remembered', r.shrineUsed(chest.key));
 }
 // quests: accept through the giver's dialogue, collect, bring
@@ -160,8 +160,8 @@ const find = (pred) => ents().find(pred);
   const pebble = find((e) => e.isRecruit && e.archId === 'slingshot_twin');
   const lvlNeed = pebble.joinLevel; const why = r.level < lvlNeed ? r.dialogueAction({ do: 'rpgJoin' }, pebble) : 'level';
   check('a level-locked companion refuses', why === 'level' || r.level >= lvlNeed);
-  const fennel = find((e) => e.isRecruit && e.archId === 'herbalist'); ctx.game.sparks = 0;
-  check('a paid companion needs sparks', r.dialogueAction({ do: 'rpgJoin' }, fennel) === 'sparks');
+  const fennel = find((e) => e.isRecruit && e.archId === 'herbalist'); ctx.game.coins = 0;
+  check('a paid companion needs coins', r.dialogueAction({ do: 'rpgJoin' }, fennel) === 'coins');
 }
 // the level gate opens at level 4
 {

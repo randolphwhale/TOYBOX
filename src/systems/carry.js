@@ -2,7 +2,7 @@
 //   { item, byHand, letGo, pickUp(prop) -> bool, throw(charge 0..1, aim?) , drop(), release(), kickCheck(), findNearby() -> prop|null, step(dt) }
 // Props are PhysProp entities (systems/props.js): while carried prop.carriedBy = player (no physics / contacts) and we
 // position it every substep: hugged against his chest ('front', which old data calls 'overhead') or in the hands ('hand').
-// It is always in front of him. Over a step, up a slope and above the head of a mount he lifts it higher (`up` 0..1); at a wall the thing meets the wall
+// It is always in front of him. Over a step, up a slope and above the head of a mount he lifts it higher (`up` 0..1, more on something steep); at a wall the thing meets the wall
 // first and he stops behind it (_bumper), so it is never inside one.
 // The model draws it in his mittens (player/ladcarry.js); present() runs after the hero is posed.
 // Interact holds it (systems/loadout.js): held down it stays in his arms, let go it is thrown, attack puts it down. byHand: he holds it with
@@ -10,10 +10,12 @@
 // Throw: aim ray direction while aiming, else facing + 25 deg lob (soft auto-aim toward an enemy in a 30 deg cone).
 // F3: aimed throws use the aim service's ballistic solver (systems/aim.js solveBallistic) onto the crosshair point.
 import * as THREE from 'three';
-import { carryBob, carryOffset, handCarried } from '../play/player/sockets.js';
+import { CARRY_MAX, carryBob, carryOffset, carrySize, handCarried } from '../play/player/sockets.js';
+import { hangsFrom, worksAt } from '../play/player/ridegrips.js';
 import { solveBallistic } from './aim.js';
 import { grabbable } from './brawl.js';
 
+const ROUND = Math.SQRT1_2; // where a round thing's underside is as far down as it is out
 const _at = new THREE.Vector3(), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3();
 // W3-feel arc assist: launch direction (into out) + speed that lands a projectile from s on point t under gravity g.
 // Low arc at speed sp when reachable, else the minimum-speed (45 deg-ish) arc with speed raised up to sp * maxBoost.
@@ -31,7 +33,7 @@ function solveArc(s, t, sp, g, out, maxBoost = 1.6) {
 }
 
 export class Carry {
-  constructor(player, ctx) { this.player = player; this.ctx = ctx; this.item = null; this.byHand = this.letGo = false; this.t = 0; this.up = 0; this.upT = 0; this.hoist = false; this.loose = null; this.shove = new THREE.Vector3(); }
+  constructor(player, ctx) { this.player = player; this.ctx = ctx; this.item = null; this.byHand = this.letGo = false; this.t = 0; this.up = 0; this.upT = 0; this.hoist = 0; this.loose = null; this.shove = new THREE.Vector3(); }
   get mass() { return this.item?.mass ?? 0; }
   get mode() { return this.item ? (handCarried(this.item) ? 'hand' : 'front') : null; }
   findNearby() {
@@ -55,7 +57,7 @@ export class Carry {
   pickUp(prop) {
     if (!prop || this.item || prop.carriedBy || !prop.carryable) return false;
     this.item = prop; this.byHand = this.letGo = false; this.t = 0; this.upT = 0; this.loose = null;
-    this.shove.set(0, 0, 0); this.hoist = !!this.player.mounted || this._noRoom(); this.up = this.hoist ? 1 : 0;
+    this.shove.set(0, 0, 0); this.up = this.hoist = this._height();
     prop.carriedBy = this.player; prop.lastTouch = 'player';
     try { prop.setCollidersEnabled?.(false); } catch (e) {}
     try { prop.onPickedUp?.(this.player); } catch (e) { console.error(e); }
@@ -73,6 +75,7 @@ export class Carry {
     const it = this.item; if (!it) return null;
     this.item = null;
     it.carriedBy = null;
+    if (this.away && it.object3D) it.object3D.visible = true; this.away = false;
     if (it.alive !== false && it.object3D) this.loose = { it, t: 0, pos: it.object3D.position.clone(), q: it.object3D.quaternion.clone() };
     // Its last free frame may be on another surface. The release socket is
     // already expressed in the carrier's frame, so keep the feet there.
@@ -188,9 +191,9 @@ export class Carry {
     this.t += dt;
     // a step or a slope in front: lift it over, and back down once there has been room for a moment
     if (dt > 0 && !handCarried(it)) {
-      const tight = !!this.player.mounted || this._noRoom();
-      if (tight) { this.hoist = true; this.upT = 0.35; } else if ((this.upT -= dt) <= 0) this.hoist = false;
-      this.up = Math.max(0, Math.min(1, this.up + (this.hoist ? dt : -dt) / 0.16));
+      const want = this._height();
+      if (want >= this.hoist) { this.hoist = want; if (want) this.upT = 0.35; } else if ((this.upT -= dt) <= 0) this.hoist = want; else if (this.upT < 0.23) this.hoist = Math.min(this.hoist, Math.max(1, want)); // the very high part comes down first
+      this.up += Math.max(-dt / 0.16, Math.min(dt / 0.16, this.hoist - this.up));
       this._bumper(dt);
     }
     this.place();
@@ -200,13 +203,38 @@ export class Carry {
     const it = this.item, w = this.ctx.world, r = (it.body?.radius ?? it.rec?.radius ?? 0.4) * 0.92, h = (it.body?.height ?? r * 2) * 0.95;
     try { return w?.canStand ? !w.canStand(pos, r, h, { ignore: new Set([this.player, it]) }) : false; } catch (e) { return false; }
   }
-  _noRoom() {
+  // The same for the thing in his arms, with its own shape: a round one has no lower corners to catch on the steps he climbs.
+  _hits(pos) {
+    const it = this.item, w = this.ctx.world, s = this.player.scale || 1, z = carrySize(it, s); if (z.box || !w?.canStand) return this._blocked(pos);
+    const r = z.r * s * 0.92, tall = z.tall * s, low = pos.y + (z.h * s - tall) / 2, opts = { ignore: new Set([this.player, it]) }, y0 = pos.y;
+    try { pos.y = low; let free = w.canStand(pos, r * ROUND, tall * 0.95, opts); if (free) { pos.y = low + r * (1 - ROUND); free = w.canStand(pos, r, tall * 0.95 - r * (1 - ROUND), opts); } return !free; } catch (e) { return false; } finally { pos.y = y0; }
+  }
+  // How far he should lift it now: 0 at his chest, 1 over a step, more where the ground he is climbing rises under it.
+  // Riding, he holds it up over the head of what he rides. Hanging by one hand or standing at a machine, he keeps it against his chest.
+  _height() { const r = this.player.mounted; return r ? (hangsFrom(r) || worksAt(r) ? 0 : 1) : this._lift(); }
+  _lift() {
     const p = this.player, it = this.item;
-    if (!it || handCarried(it)) return false;
+    if (!it || handCarried(it)) return 0;
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), soon = Math.max(0, p.vel.x * fx + p.vel.z * fz) * 0.14; // lifted before he gets there
-    const here = !this._blocked(carryOffset(p, it, p.yaw, 0, _v, 0).add(p.pos)); _d.set(fx * soon, 0, fz * soon);
-    if (here && !(soon > 0.1 && this._blocked(carryOffset(p, it, p.yaw, 0, _v, 0).add(p.pos).add(_d)))) return false;
-    return !this._blocked(carryOffset(p, it, p.yaw, 0, _v, 1).add(p.pos)) && !this._blocked(carryOffset(p, it, p.yaw, 0, _v, 1).add(p.pos).add(_d)); // a wall, or a low roof: it stays at his chest
+    const here = !this._hits(carryOffset(p, it, p.yaw, 0, _v, 0).add(p.pos)); _d.set(fx * soon, 0, fz * soon);
+    if (here && !(soon > 0.1 && this._hits(carryOffset(p, it, p.yaw, 0, _v, 0).add(p.pos).add(_d)))) return 0;
+    const fits = (up) => !this._hits(carryOffset(p, it, p.yaw, 0, _v, up).add(p.pos)) && !this._hits(carryOffset(p, it, p.yaw, 0, _v, up).add(p.pos).add(_d));
+    if (fits(1)) return 1;
+    const more = this._climb(fx, fz, soon); return more > 1 && !this._hits(carryOffset(p, it, p.yaw, 0, _v, more).add(p.pos)) ? more : 0; // a wall, or a low roof: it stays at his chest
+  }
+  // Follow the ground ahead as his feet would, no rise higher than he can step, to beyond the far edge of the thing: the lift that
+  // clears it, where he is now and all the way to where he will be in a moment (his feet will be higher there too).
+  _climb(fx, fz, soon) {
+    const p = this.player, it = this.item, w = this.ctx.world, s = p.scale || 1, r = it.body?.radius ?? it.rec?.radius ?? 0.4, step = p.body?.stepHeight ?? 0.35;
+    const z = carrySize(it, s); carryOffset(p, it, p.yaw, 0, _v, 2); const mid = Math.hypot(_v.x, _v.z), low = _v.y + ((z.h - z.tall) * s) / 2, per = _v.y - carryOffset(p, it, p.yaw, 0, _v, 1).y, opts = { ignore: new Set([p, it]) };
+    const gap = 0.1 * s, n = Math.ceil((mid + r + soon) / gap) + 1, feet = Math.round((0.25 * s) / gap), H = [p.pos.y];
+    for (let k = 1; k <= n; k++) {
+      let g = null; const y = H[k - 1]; try { g = w.groundAt(p.pos.x + fx * gap * k, p.pos.z + fz * gap * k, y + step, 1, opts); } catch (e) { return 0; }
+      H.push(Math.max(y, g ? g.y : y)); // a drop needs no lift
+    }
+    let rise = 0; // under its far edge, and for a round thing under its lowest part and its far edge apart
+    for (const [out, up] of z.box ? [[r, 0]] : [[r * ROUND, 0], [r, r * (1 - ROUND)]]) { const far = Math.ceil((mid + out) / gap); for (let k = 0; k + far <= n; k++) rise = Math.max(rise, H[k + far] - (k ? H[k + feet] : H[0]) - up); }
+    return Math.min(CARRY_MAX, 2 + (rise + 0.05 * s - low) / per);
   }
   // The thing in his arms is part of how far he reaches: where it would go into something solid this step, that much of his speed is
   // taken away, along whichever way out is shortest. So he stops at a wall, slides along it, and turning beside one eases him off it.
@@ -214,9 +242,9 @@ export class Carry {
     const p = this.player, v = p.vel, s = this.shove, had = s.length();
     if (had > 1e-4) { const back = Math.min(had, Math.max(0, v.x * s.x + v.z * s.z) / had) / had; v.x -= s.x * back; v.z -= s.z * back; s.set(0, 0, 0); } // last step's shove is used up
     if (p.mounted) return;
-    const at = carryOffset(p, this.item, p.yaw, 0, _at, this.up).add(p.pos); at.x += v.x * dt; at.z += v.z * dt; if (!this._blocked(at)) return;
+    const at = carryOffset(p, this.item, p.yaw, 0, _at, this.up).add(p.pos); at.x += v.x * dt; at.z += v.z * dt; if (!this._hits(at)) return;
     let best = 0.8, dir = null; const tryOut = (a) => {
-      const x = -Math.sin(a), z = -Math.cos(a), free = (d) => !this._blocked(_v.set(at.x + x * d, at.y, at.z + z * d));
+      const x = -Math.sin(a), z = -Math.cos(a), free = (d) => !this._hits(_v.set(at.x + x * d, at.y, at.z + z * d));
       let lo = 0, hi = best; if (!free(hi)) return; for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (free(mid)) hi = mid; else lo = mid; }
       if (hi < best - 1e-5) { best = hi; dir = a; }
     };
@@ -233,8 +261,9 @@ export class Carry {
     const it = this.item, o = it?.object3D, m = this.player.model;
     if (it) {
       if (o && m?.drawCarried?.(it)) it._oriented = true;
+      if (o) { const p = this.player, away = !!(p.hiddenExt || p.mounted?.hidePlayer); if (away !== this.away) { this.away = away; o.visible = !away; } } // out of sight in a cannon or a hiding barrel: so is what he holds
       // through his own eyes it is held a little lower, so it doesn't fill the view
-      if (o && !handCarried(it) && this.ctx.kits?.view?.key === 'first' && !this.player.mounted) o.position.addScaledVector(_w.set(0, 1, 0).applyQuaternion(m.root.quaternion), -0.32 * (this.player.scale || 1) * (1 - this.up));
+      if (o && !handCarried(it) && this.ctx.kits?.view?.key === 'first' && !this.player.mounted) o.position.addScaledVector(_w.set(0, 1, 0).applyQuaternion(m.root.quaternion), -0.32 * (this.player.scale || 1) * Math.max(0, 1 - this.up));
       return;
     }
     const L = this.loose; if (!L) return;

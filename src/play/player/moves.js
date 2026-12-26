@@ -146,6 +146,8 @@ export const MovesMixin = {
   _spinRing(t) {
     const s = this.scale, R = t.spinRadius * s, lo = (this._squat ? 0 : 0.2) * s, hi = (this._squat ? 0.9 : 1.4) * s;
     if (hitview.on) seeHit(this, 'spin', { fan: Math.PI, x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: this.yaw, r: R, lo, hi });
+    // scenery with something inside is struck where it stands, however far off its middle is
+    for (const e of this.ctx.inside?.reached(this.pos, null, R) || []) if (!this._spinHits.has(e) && !e.isActor) { this._spinHits.add(e); this._hitConfirm(e, { kind: 'spin', damage: 1, from: this, dir: _d.copy(e.pos).sub(this.pos).setY(0).normalize().clone(), pos: this.pos.clone() }, t, _d.multiplyScalar(R * 0.8).add(this.pos)); }
     let list = [];
     try { list = this.ctx.world?.entitiesInRadius?.(_c.copy(this.pos).setY(this.pos.y + 0.8 * s), R + 1, (e) => e && e !== this && e.alive !== false && !e.dead) || []; } catch (e) { list = []; }
     for (const e of list) {
@@ -161,10 +163,10 @@ export const MovesMixin = {
       this._hitConfirm(e, { kind: 'spin', damage: 1, from: this, dir: _d.clone(), pos: this.pos.clone(), big: this.scale > 1.2 }, t);
     }
   },
-  _hitConfirm(e, hit, t) {
+  _hitConfirm(e, hit, t, at = e.pos) {
     try { e.onHit(hit, this.ctx); } catch (err) { console.error(err); }
     if (this.loadout) this.loadout.hitstopT = Math.max(this.loadout.hitstopT || 0, t.hitstop); else this._stopT = t.hitstop;
-    this._burst('star', _c.copy(e.pos).setY(e.pos.y + 0.6), { count: 5 });
+    this._burst('star', _c.copy(at).setY(at.y + 0.6), { count: 5 });
     this._audio('stomp', { pitch: 1.3 + 0.08 * Math.min(6, this._hitCombo = (this._hitCombo || 0) + 1), volume: 0.6 });
     this._shake(0.1, 80);
   },

@@ -3,10 +3,11 @@
 //   Each 20 Flow = 1 pip (max 5). volt gear reads flowMul(ctx) for a damage bonus. A tiny DOM pip meter shows it
 //   (host HUD has no Flow widget yet; if ctx.hud?.setMeter exists it is used instead).
 // Hack: entities with `hackable = { label, onHack(ctx, by) }` can be flipped by the Hack Glove (hold attack 1.5 s).
+import { small } from '../../ui/handheld/small.js';
 import { rewindTable } from '../../play/rewindOrder.js';
 const FLOW = new WeakMap();
 const KEY = {};
-function st(ctx) { const k = ctx || KEY; let s = FLOW.get(k); if (!s) { s = { v: 0, idle: 0, lastT: -1, el: null, pips: -1, chain: 0 }; FLOW.set(k, s); const m = s; ctx?.rewind?.add({ name: 'flow', roots: [m], after: () => { m.pips = -1; } }); } return s; }
+function st(ctx) { const k = ctx || KEY; let s = FLOW.get(k); if (!s) { s = { v: 0, idle: 0, lastT: -1, el: null, pips: -1, chain: 0 }; FLOW.set(k, s); const m = s; ctx?.rewind?.add({ name: 'flow', roots: [m], after: () => { m.pips = -1; if (m.el) draw(ctx, m); } }); } return s; }
 
 export function addFlow(ctx, n, why) {
   const s = st(ctx); const before = Math.floor(s.v / 20);
@@ -40,24 +41,19 @@ function draw(ctx, s) {
   if (typeof document === 'undefined') return;
   if (!s.el) {
     if (s.v <= 0) return;
-    const el = document.createElement('div'); el.className = 'volt-flow';
-    el.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);display:flex;gap:5px;align-items:center;pointer-events:none;z-index:30;font:900 12px Arial Black,Impact,sans-serif;color:#2ff3ff;text-shadow:0 0 6px #2ff3ff;letter-spacing:2px;transition:opacity .3s';
-    el.innerHTML = '<span>FLOW</span>' + '<i></i>'.repeat(5);
-    for (const i of el.querySelectorAll('i')) i.style.cssText = 'display:block;width:18px;height:8px;border-radius:3px;background:#2a2a36;border:1px solid #ff2fa8;box-shadow:0 0 4px #ff2fa8';
-    document.body.appendChild(el); s.el = el;
+    s.sm = small('flow', `.sm-flow div{position:absolute;left:50%;bottom:44u;transform:translateX(-50%);display:flex;gap:4u;align-items:center;color:#fff;font-size:16u;font-weight:800;--hh-text:bare} .sm-flow i{width:19u;height:11u;--hh:sunk #ecd8ae 5} .sm-flow b{display:block;height:100%;width:0;--hh:plain pink 5} .sm-flow .full b{--hh:plain gold 5}`, '<div>Flow' + '<i><b></b></i>'.repeat(5) + '</div>'); if (!s.sm) return;
+    s.el = s.sm.root;
     // watchdog: the world can stop ticking (edit mode / level change) while Flow > 0 -> remove the meter
-    const dog = () => { if (!s.el) return; if (performance.now() - (s.seen || 0) > 400) { s.el.remove(); s.el = null; s.v = 0; return; } setTimeout(dog, 300); };
+    const dog = () => { if (!s.el) return; if (performance.now() - (s.seen || 0) > 400) { s.sm.stop(); s.el = null; s.v = 0; return; } setTimeout(dog, 300); };
     s.seen = performance.now(); setTimeout(dog, 300);
   }
   s.seen = performance.now();
   {
-    s.pips = pips; const is = s.el.querySelectorAll('i');
-    is.forEach((i, k) => { i.style.background = k < pips ? (pips === 5 ? '#e8ff3a' : '#ff2fa8') : k === pips ? `linear-gradient(90deg,#ff2fa8 ${frac * 100}%,#2a2a36 ${frac * 100}%)` : '#2a2a36'; });
+    s.pips = pips; const row = s.el.querySelector('div'); row.classList.toggle('full', pips === 5); row.querySelectorAll('b').forEach((b, k) => { b.style.width = (k < pips ? 100 : k === pips ? Math.round(frac * 100) : 0) + '%'; });
   }
-  s.el.style.opacity = s.v > 0 ? '1' : '0';
-  if (s.v <= 0 && s.el) { s.el.remove(); s.el = null; }
+  if (s.v <= 0 && s.el) { s.sm.stop(); s.el = null; }
 }
-export function clearFlow(ctx) { const s = st(ctx); s.v = 0; if (s.el) { s.el.remove(); s.el = null; } }
+export function clearFlow(ctx) { const s = st(ctx); s.v = 0; if (s.el) { s.sm.stop(); s.el = null; } }
 
 // ---------------------------------------------------------------- hack
 const HACK = rewindTable(new WeakMap());

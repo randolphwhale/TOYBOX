@@ -1,0 +1,15 @@
+{
+ "about": "Designs w approved, fingerprinted by dev/qa/successor/approvedLooks.test.mjs. Change a print only with w's words in DECISIONS.md, copied into decision. See docs/successor/HEROES.md.",
+ "looks": {
+  "lass_base_top": {
+   "code": [["src/successor/models/wardrobe/parts.js", "top(P, b = 1) {"]],
+   "print": "f80e7676d91ffe5b",
+   "decision": "w approved the sweetheart-line top with drawings, 24 Dec 2026; w, 24 Dec 21:09 local: \"She is in fact a very abstract cartoon representation of a human and bears no more resemblance to a child than Paper Mario does.\""
+  },
+  "lass_base_briefs": {
+   "code": [["src/successor/models/wardrobe/parts.js", "export function briefs(rows"], ["src/successor/models/wardrobe/parts.js", "briefs(P, skin, b = 1) {"]],
+   "print": "39fd12c9376ac6ff",
+   "decision": "w approved the high-cut briefs, thinner and curving up at the sides (\"good, add\"), 24 Dec 2026"
+  }
+ }
+}

@@ -35,6 +35,7 @@ export function explicitChunk(file, kitRx) {
   const fr = FR_RE.exec(n); if (fr && fr[1] === 'meadow') return 'meadow';
   if (fr && !['_base', '_shared'].includes(fr[1])) return 'fr-' + fr[1];
   if (n.endsWith('/src/play/arena.js') || n.endsWith('/src/play/pulseMesh.js')) return 'meadow'; // Shared by lazy franchise fights, imports orbital physics.
+  if (n.endsWith('/src/ui/ControlsPanel.js')) return 'meadow'; // The list of keys opens from Settings (front) alone, and the front chunk holds nothing the title does not need.
   if (/\/src\/play\/bundle\.js$/.test(n)) return 'play';
   if (n.endsWith('/src/successor/curation.js')) return 'app'; // the title uses it: in meadow it made the title wait for that whole chunk
   const kit = kitRx.exec(n); if (kit) return 'kit-' + (kit[1] || kit[2]);

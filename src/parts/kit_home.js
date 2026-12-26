@@ -6,7 +6,7 @@
 //
 // Parts (every type starts with home_, so a level that uses one loads the kit):
 //   home_plot          the player's plot: decorate zone (grid / free placement, rotate, stack, wall items, rugs, finishes, undo),
-//                      day clock, starting sparks, tools, starter layout. A level with a plot is a cosy game.
+//                      day clock, starting coins, tools, starter layout. A level with a plot is a cosy game.
 //   home_room          an indoor room shell (cut-away front wall, door gap) with wall / floor finishes; decorate inside it
 //   home_f_<piece>     the furniture. As a piece it is plain furniture: Lad can sit, switch a lamp, read, sleep if the maker allows it.
 //                      Placed by a player while decorating (or with homeUse on) it has its home verbs: sleep, store, display, cook...
@@ -35,6 +35,8 @@ for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested
 import { Entity } from '../play/Entity.js';
 import { getKit, ensureKits, isKitLoaded } from '../kits/load.js';
 import { FURNITURE_EXTRA, onKitData, setFurnitureHooks } from '../systems/kitdata.js';
+import { REMADE_FURNITURE, bringAlive } from '../systems/remadeFurniture.js';
+import { madeInLegacy } from '../systems/pieceEra.js';
 import { LECTERN_PALETTE } from '../systems/lectern.js';
 import { NOTICEBOARD_PALETTE, noticeboardCols } from '../systems/noticeboard.js';
 import { isHomePiece, furnitureTraits, HOME_USE_PROP, isHomeFurniture } from '../systems/furniture.js';
@@ -182,9 +184,14 @@ for (const [key, label, builder, size, layer, verb, price, top, group] of HOME_B
   FURNITURE.push({ id: 'base_' + key, label, set: 'base', fr: 'meadow', slot: builder, builder, size, layer, verb, price, top, group, accent: 0xc48a52,
     desc: `${BASE_GROUPS[group]}: ${lc(label)}${verb ? ` (${lc(VERB_LABEL[verb] || verb)})` : ''}` });
 }
+// remade for the successor: beside its legacy piece, with an id of its own ('base_pine_bed' -> 'pine_bed')
+for (const [key, r] of Object.entries(REMADE_FURNITURE)) { const old = FURNITURE.find((f) => f.id === 'base_' + key); FURNITURE.splice(FURNITURE.indexOf(old) + 1, 0, { ...old, id: key, size: r.size, remade: key }); old.remadeAs = key; }
 FURNITURE.push(...collectionFurniture(VERB_LABEL));
 for (const f of FURNITURE) { f.part = 'home_f_' + f.id; FURN.set(f.id, f); }
 export const furn = (id) => FURN.get(id) || FURN.get(String(id || '').replace(/^home_f_/, '')) || null;
+// the home system's catalogue, shops and starting layouts: legacy furniture in a level made in legacy, the remade ones anywhere else
+export const furnitureFor = (level, list = FURNITURE) => { const old = madeInLegacy(level); return list.filter((f) => (old ? !f.remade : !f.remadeAs)); };
+export const furnHere = (id, level) => { const f = furn(id); return (f?.remadeAs && !madeInLegacy(level) && FURN.get(f.remadeAs)) || f; };
 export const SET_NAME = Object.fromEntries([['base', 'Base range'], ...Object.entries(COLLECTIONS).map(([id,row])=>[id,row[0]]), ...HOME_SETS.map((s) => [s[0], s[2]])]);
 
 // ------------------------------------------------------------------ prop helpers and option lists (ids mirror the kit data)
@@ -234,13 +241,13 @@ class HomeThing extends Entity {
 const make = (kind) => (part, ctx) => new HomeThing(part, ctx, kind);
 // Furniture belongs to the home system only when it says so (src/systems/furniture.js); any other piece is plain furniture.
 class PlainFurniture extends Entity {
-  constructor(part, ctx) { super(part, ctx); this.plain = plainFurniture(this, ctx, furn(part.type)); keepPage(this); }
+  constructor(part, ctx) { super(part, ctx); this.plain = plainFurniture(this, ctx, furn(part.type)); keepPage(this); bringAlive(this); }
   fixtures() { this.plain?.fixtures(); }
   dispose() { this.plain?.dispose(); this.plain = null; }
 }
 function makeFurniture(part, ctx) {
   if (!ctx?.kits?.home || !isHomeFurniture(part, ctx.level)) return new PlainFurniture(part, ctx);
-  const e = new HomeThing(part, ctx, 'furniture'); e.homeManaged = true; return e;
+  const e = new HomeThing(part, ctx, 'furniture'); e.homeManaged = true; bringAlive(e); return e;
 }
 const TAGS = (...t) => ['home', 'cosy', 'kit:home', ...t];
 const KIT = 'home';
@@ -258,7 +265,7 @@ const PLOT = {
     layout: S('Starting layout', opts('none=Empty;starter=Starter (bed, table, chest, campfire);cosy=Cosy cottage (Clover set)'), 'starter', 'Placed the first time the game runs (only when you did not put furniture inside yourself)'),
     furniture: S('Furniture', opts('owned=Bought pieces only (game);free=Every piece, free (sandbox)'), 'owned', 'Game: players place what they bought or were given. Sandbox: the whole catalogue is free to place'),
     storage: S('Start storage', opts('starter=Starter pieces;empty=Empty'), 'starter', 'A few starter pieces in storage on the first visit'),
-    sparks: N('Starting sparks', 500, 0, 99999, 50, 'Given once per save, to spend at the shops'),
+    sparks: N('Starting coins', 500, 0, 99999, 50, 'Given once per save, to spend at the shops'),
     tools: S('Tools', opts('all=All four;none=None (buy them);rod=Fishing rod;net=Bug net;shovel=Shovel;can=Watering can'), 'all', 'Cosy tools handed out at the start (players can also buy them at a general store)'),
     dayMinutes: N('Day length (min)', 24, 0, 240, 1, 'Real minutes per in-game day; 0 = the clock stands still. Sleeping in a bed always skips to morning'),
     startHour: N('Start hour', 8, 0, 23, 1, 'Time of day when play starts'),
@@ -415,13 +422,13 @@ const BOARD = { // legacy: the Build 42 board. The remade one is village_noticeb
     town: BO('Town goals', false, 'Enable daily tasks and a shared town rank. Gives tools on levels without a plot.'),
     ceremony: BO('Rank 3 ceremony', false, 'Offer a level victory at this board when the town reaches rank 3'),
     festivalDays: N('Days between festivals', 7, 1, 60, 1, 'Fish, bug, dig and harvest contests in rotation'),
-    reward: N('Daily task sparks', 50, 1, 9999, 1, 'Reward per task'),
+    reward: N('Daily task coins', 50, 1, 9999, 1, 'Reward per task'),
     dayMinutes: N('Minutes per day', 20, 1, 240, 1, 'Used in towns without a Home Plot'),
   },
   buildMesh: meshFor(() => [1.6, 2.2, 0.4]), colliders: () => [box(1.4, 2, 0.2)], create: make('board'),
 };
 const NOTICEBOARD = {
-  ...BOARD, id: 'village_noticeboard', size: [2.4, 2.35, 0.4], palette: NOTICEBOARD_PALETTE,
+  ...BOARD, inside: { when: ['hit'] }, id: 'village_noticeboard', size: [2.4, 2.35, 0.4], palette: NOTICEBOARD_PALETTE,
   buildMesh: meshFor(() => [2.4, 2.35, 0.4]), colliders: noticeboardCols,
 };
 const MAILBOX = {
@@ -437,6 +444,7 @@ function furnCols(f,part) {
   if(mode==='pass through')return [];
   if(mode==='full box')return [box(...f.size)];
   if(mode==='top only')return [box(f.size[0],.08,f.size[2],[0,(f.top||f.size[1])-.08,0],{oneWay:true})];
+  if(f.remade)return REMADE_FURNITURE[f.remade].cols(part);
   const [w, h, d] = f.size;
   if (f.layer === 'rug' || f.layer === 'wall' || f.layer === 'ceiling') return [];
   if (f.verb === 'bounce' || f.layer === 'surface' && h < 0.4) return [];
@@ -456,16 +464,19 @@ function furnCols(f,part) {
   if (f.verb === 'sit' || f.verb === 'sleep' || f.verb === 'nap' || f.verb === 'weather') return [box(w * 0.9, Math.min(h, Math.max(0.35, h * 0.45)), d * 0.9)];
   return [box(w * 0.9, h * 0.98, d * 0.9)];
 }
-const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f); return {
+const FALSE_WORDS = { value: 'pass through', label: 'False: walk through it' };
+const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f), made = REMADE_FURNITURE[f.remade], look = made?.look; return {
   ...own.traits,
+  ...(made ? { palette: made.palette, hideWash: true, ...(made.seat ? { seat: made.seat } : {}), ...(look ? { appearanceOptions: [look] } : {}) } : {}),
   ...(f.id === 'base_lectern' ? { palette: LECTERN_PALETTE } : {}),
-  id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id, ...(f.layer === 'wall' ? { goesOn: ['wall'] } : {}),
+  id: f.part, category: 'items', inside: { when: ['used', 'hit'] }, kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id, ...(f.layer === 'wall' ? { goesOn: ['wall'] } : {}),
   tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr),
   size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
   props: {
     ...own.props,
-    solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
-    variant: { ...S('Colours', opts('0=Classic;1=Alt colour;2=Bright'), 0, 'Three colourways per piece'), ...(f.id === 'base_lectern' ? { legacy: true } : {}) }, // its palette takes over
+    solidity:S('Collision',made?[{value:'automatic',label:'Its own shape'},FALSE_WORDS,{value:'full box',label:'Full box'},{value:'top only',label:'Top only'}]:['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
+    variant: { ...S('Colours', opts('0=Classic;1=Alt colour;2=Bright').map((o) => ({ ...o, value: +o.value })), 0, 'Three colourways per piece'), ...(f.id === 'base_lectern' ? { legacy: true } : {}), ...(made ? { hidden: true } : {}) }, // its palette takes over
+    ...(look ? { [look.key]: { ...S(look.label, look.options.map(([value, label]) => ({ value, label })), look.options[0][0], look.tip), hidden: true } } : {}),
     ...(f.verb === 'music' ? { song:T('Song', '', 'Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.') } : {}),
     ...(f.verb === 'light' ? { lit: BO('Lit', true, 'Initial state for manual lamps'),
       lightMode:S('Switch',['manual','after sunset','daytime','nearby','channel'],'manual','Automatic lamps follow the level clock, player or signal.'),

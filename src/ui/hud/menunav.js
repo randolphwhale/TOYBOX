@@ -7,7 +7,7 @@
 //   Backspace, tabs = Q / R; MenuNav's open guard (keys held at open must be released, confirm / back ignored for 120 ms), its modal
 //   flag (play/Input reports neutral values while the menu is open) and its close guard (the key that closed the menu is swallowed for
 //   gameplay until released: no jump when Space leaves a shop).
-//   F2: every panelNav / domNav is a modal of src/input/uiStack.js while open: the cursor shows and the pointer is free (pointer
+//   F2: every panelNav / domNav is a modal of src/input/uiStack.js while open: a cursor shows and the panel can be clicked (pointer
 //   panels), Esc reaches only the topmost panel (as `back`), a panel under another one reads no keys, and closing the last panel
 //   gives the pointer back to the game (or the stack's "click to resume" chip). No panel frees / grabs the mouse itself.
 //
@@ -18,7 +18,7 @@
 //                              Enter / Esc / Backspace / PgUp ... that play/Input does not track); MenuNav key-state interface
 //   manualKeys()               MenuNav key state fed by a DOM panel's own capturing key handler (.feed / .set(code, down))
 //   panelNav({ keys | input, id, pointer = true, pause = false, el?, modal = true }) -> nav
-//     nav.open({ pointer?, pause?, el? })  when the panel opens: pushes the modal (pointer: frees the mouse and shows the cursor;
+//     nav.open({ pointer?, pause?, el? })  when the panel opens: pushes the modal (pointer: shows the cursor, input/cursor.js;
 //                                    pause: the world waits; el: the panel root, made clickable under #ui while open)
 //     nav.close()                    when it closes (pops the modal; the stack restores the pointer)
 //     nav.update(dt) -> { dx, dy, rx, ry (true = held repeat), confirm, back, tabPrev, tabNext, pick, any }
@@ -28,9 +28,11 @@
 //                                        globalThis.__tbMenuNav.tick(dt) to drive every live DOM panel at a chosen frame rate
 //   domNav(root, opts)          geometric keyboard focus over a DOM panel's controls (see below)
 import { createMenuNav } from '../../input/MenuNav.js';
-import { keyLabel, glyph, glyphHTML, codeHTML } from '../../input/glyphs.js';
+import { keyLabel, glyph, glyphHTML, glyphInfo, getFamily, codeHTML } from '../../input/glyphs.js';
 import { getBindings, MENU_DEFAULTS } from '../../input/Bindings.js';
 import { openModal } from '../../input/uiStack.js';
+import { cursorOn } from '../../input/cursor.js';
+import { padKeys } from '../../input/padKeys.js';
 import { subscribe as subscribeKeys } from '../../input/keyState.js'; // FX-input
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,7 +50,8 @@ export const MENU_ACTIONS = ['menuUp', 'menuDown', 'menuLeft', 'menuRight', 'con
 const PREF = { confirm: ['KeyE', 'Enter'], menuUp: ['KeyW'], menuDown: ['KeyS'], menuLeft: ['KeyA'], menuRight: ['KeyD'], back: ['Escape'], tabPrev: ['KeyQ'], tabNext: ['KeyR'] };
 const prefCode = (a) => { a = ALIAS[a] || a; const cs = menuCodes(a); return (PREF[a] || []).find((x) => cs.includes(x)) || cs[0] || null; };
 export function menuGlyph(action) { const c = prefCode(action); return c ? keyLabel(c) : String(action); }
-export function menuKbd(action) { try { return codeHTML(prefCode(action), { size: 'inline' }); } catch (e) { return '<kbd class="tb-key">' + esc(menuGlyph(action)) + '</kbd>'; } }
+const PAD_AS = { up: 'menuUp', down: 'menuDown', left: 'menuLeft', right: 'menuRight' }; // in a menu the d-pad, not the stick
+export function menuKbd(action) { try { const p = PAD_AS[action] || action; if (getFamily() === 'pad' && glyphInfo(p, { context: 'menu' }).kind === 'pad') return glyphHTML(p, { context: 'menu', size: 'inline' }); return codeHTML(prefCode(action), { size: 'inline' }); } catch (e) { return '<kbd class="tb-key">' + esc(menuGlyph(action)) + '</kbd>'; } }
 // a gameplay action's key (horn, nitro, interact...) through the glyph helper; never throws
 export function actionGlyph(action, context = 'foot') {
   try { const g = glyph(action, { context }); if (g && g !== '?') return g; } catch (e) {}
@@ -60,7 +63,7 @@ export function actionKbd(action, context = 'foot') { try { return glyphHTML(act
 export function hintHTML(items) {
   return '<span class="tb-hintbar tb-menuhint">' + items.filter(Boolean).map(([k, label]) => {
     let keys;
-    if (Array.isArray(k)) keys = k.map(menuKbd).join('');
+    if (Array.isArray(k)) keys = [...new Set(k.map(menuKbd))].join(''); // one stick or d-pad for all four ways
     else if (typeof k === 'string' && k.startsWith('#')) { try { keys = codeHTML('Digit1', { size: 'inline', label: k.slice(1) }); } catch (e) { keys = '<kbd class="tb-key">' + esc(k.slice(1)) + '</kbd>'; } }
     else keys = menuKbd(k);
     return `<span>${keys} ${esc(label)}</span>`;
@@ -121,7 +124,7 @@ export function manualKeys() { return latchKeys(null); }
 
 // ------------------------------------------------------------------ the panel navigator
 const doc = () => (typeof document !== 'undefined' ? document : null);
-const locked = () => { try { return !!doc()?.pointerLockElement; } catch (e) { return false; } };
+const locked = () => { try { return !!doc()?.pointerLockElement && !cursorOn(); } catch (e) { return false; } };
 const NONE = { dx: 0, dy: 0, rx: false, ry: false, confirm: false, back: false, tabPrev: false, tabNext: false, pick: -1, any: false };
 const DIRS = { up: 'menuUp', down: 'menuDown', left: 'menuLeft', right: 'menuRight' };
 let SEQ = 0;
@@ -272,13 +275,17 @@ export function domNav(root, o = {}) {
     if (el.tagName === 'SELECT') { stepSelect(el, 1); return; }
     try { el.click(); } catch (e) {}
   }
+  // a controller: d-pad or left stick moves, A or X chooses, B or Start goes back, LB and RB change tab. What is held as the panel opens waits
+  const pad = padKeys((c, on) => keys.feed(c, on), { 4: menuCodes('tabPrev')[0], 5: menuCodes('tabNext')[0], 9: 'Escape' });
   const tick = (dt) => {
     if (!root.isConnected) { api.stop(); return; } // the panel was removed without closing its nav: never leave a modal behind
+    if (pn.covered) pad.reset(); else pad.poll();
     const k = pn.update(dt); if (!k.any) return;
     const c = current();
     if (k.back) { o.onBack?.(); return; }
     if ((k.tabPrev || k.tabNext) && o.onTab) { o.onTab(k.tabNext ? 1 : -1); return; }
     if (k.dx && c?.tagName === 'SELECT') { stepSelect(c, k.dx); return; }
+    if (k.dx && c?.type === 'range') { const was = c.value; if (k.dx > 0) c.stepUp(); else c.stepDown(); if (c.value !== was) c.dispatchEvent(new Event('input', { bubbles: true })); return; }
     let moved = false;
     if (k.dy) moved = move(0, k.dy, k.ry); else if (k.dx) moved = move(k.dx, 0, k.rx);
     if (moved) { moves++; o.onMove?.(cur); }

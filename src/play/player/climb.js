@@ -12,7 +12,7 @@
 // The climbable may move ($motion / movers): the hero's position is re-derived from the live collider every substep.
 // Input on climbables: move forward/back (raw move.z) = up/down; left/right (camera-relative) = sideways / orbit / pump;
 // jump = leap (back leap, side leap with a side key, pole leap, bars swing-off, rope release); crouch = slide (drop on bars),
-// action = let go, attack = turn through open net or spin on backed net. Public: player.climb = {kind, collider, normal} | null; events 'playerClimb' {kind, on}.
+// action = let go, attack = turn through open net or spin on backed net. A net's own ropes are solid (flags.weave) to everyone not holding it. Public: player.climb = {kind, collider, normal} | null; events 'playerClimb' {kind, on}.
 import * as THREE from 'three';
 import { clamp, approach, angleApproach } from '../../core/math.js';
 import { MASK } from '../../core/constants.js';
@@ -53,9 +53,12 @@ function axisEmbedded(pl, x, y, z, own) {
   const w = pl.ctx.world; if (!w?.overlapCylinder) return false;
   const s = pl.scale || 1, lo = y + 0.42 * s, hi = y + (pl.body?.height || 1.6 * s) - 0.02; // the whole body above step height: a head in a perch gets pushed out sideways (through the pole) on letting go
   let l = null; try { l = w.overlapCylinder(_ev.set(x, lo, z), 0.04, Math.max(0.1, hi - lo), MASK.SOLID, _eo); } catch (e) { return false; }
-  for (const c of l || []) { if (!c.enabled || c.removed || c === own || c.flags?.oneWay || c.flags?.solid === false) continue; if (pl.mounted && c.owner === pl.mounted) continue; return true; }
+  for (const c of l || []) { if (!c.enabled || c.removed || c === own || weaveOf(c, own) || c.flags?.oneWay || c.flags?.solid === false) continue; if (pl.mounted && c.owner === pl.mounted) continue; return true; }
   return false;
 }
+// the solid ropes of the net he holds (netWeave in shapes.js): he passes them turning round or going over the top, and nothing
+// else does. A pair of nets in one piece is two nets, so the ropes must share the held net's centre.
+const weaveOf = (o, held) => !!held && !!o.flags?.weave && o.owner === held.owner && climbKindOf(held) === 'net' && Math.hypot(o.cx - held.cx, o.cz - held.cz) < 0.4;
 const staticCol = (c) => !(c?.vel && c.vel.lengthSq?.() > 1e-8) && !c?.angVel;
 
 export const ClimbMixin = {
@@ -211,7 +214,8 @@ export const ClimbMixin = {
       if (this.state==='polePerch') return this._lowerPole(t,true);
       if (C.top && C.top.f>.48) {
         C.top.down=true; C.top.release=true;
-      } else return this._letGo();
+      } else if (C.turn && (C.turn.cross || C.turn.progress)) C.turn.drop=true; // he is among the ropes: let go once he is through
+      else return this._letGo();
     }
     const kind = this.state === 'climbUp' ? 'climbUp' : this.state === 'polePerch' ? 'polePerch' : C.kind;
     const keep = { y: C.y, u: C.u, theta: C.theta, th: C.rope?.th, yaw: this.yaw, x: prev.x, py: prev.y, z: prev.z }, wasFree = staticCol(c) && kind !== 'climbUp' && kind !== 'polePerch' && !axisEmbedded(this, prev.x, prev.y, prev.z, c);
@@ -269,9 +273,9 @@ export const ClimbMixin = {
     }
   },
   _ground(x, z, y, down) { try { return this.ctx.world?.groundAt?.(x, z, y, down) || null; } catch (e) { return null; } },
-  _standRoom(x, y, z) {
+  _standRoom(x, y, z, held = this.climb?.collider) {
     let busy = null; try { busy = this.ctx.world?.overlapCylinder?.(_v.set(x, y + 0.05, z), this.radius * 0.9, this.height - 0.1, MASK.SOLID, _ov); } catch (e) { busy = null; }
-    return !busy || busy.every((o) => o.flags?.oneWay || o.maxY <= y + 0.06);
+    return !busy || busy.every((o) => o.flags?.oneWay || weaveOf(o, held) || o.maxY <= y + 0.06);
   },
   // leap off: dir (unit, horizontal), horizontal speed, vy; 'walljump' rules = short control lock
   _climbLeap(dx, dz, hs, vy, state = 'walljump', lock = 11 / 60) {
@@ -371,6 +375,7 @@ export const ClimbMixin = {
       if (B.cross) { C.side*=-1; C.normal.negate(); }
       C.turn=null;
       this._spinCd=t.spinCooldown;
+      if (B.drop) return this._letGo();
     }
     return false;
   },

@@ -148,7 +148,7 @@ function pointsRunner(step) {
     if (!pts) {
       if (step.v === 'race') {
         const rings = ents(env.w).filter((e) => e.part?.type === 'race_ring').sort((a, b) => (+a.part.props.index || 0) - (+b.part.props.index || 0)).map(posOf);
-        const fin = ents(env.w).find((e) => e.part?.type === 'finish_line'); const laps = step.laps ?? env.w.level.settings?.race?.laps ?? 1;
+        const fin = ents(env.w).find((e) => ['finish_line', 'race_finish'].includes(e.part?.type)); const laps = step.laps ?? env.w.level.settings?.race?.laps ?? 1;
         pts = []; for (let k = 0; k < laps; k++) pts.push(...rings, ...(fin ? [posOf(fin)] : []));
       } else if (typeof step.path === 'string') { const tr = env.w.ctx.motion?.track?.(step.path); if (!tr) return { status: 'fail', reason: 'drive: no track ' + step.path }; pts = tr.sample(step.step ?? 3).map((p) => (Array.isArray(p) ? p : [p.x, p.y, p.z])); }
       else pts = step.path.map((p) => resolvePoint(env.w, p));

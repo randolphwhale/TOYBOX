@@ -43,6 +43,22 @@
   "date": "2026-12-23",
   "words": "I sort of like all of the top two rows, although remove the fruit. [...] I sort of want you to just add all six, so players can vary their forests"
  },
+ "land_arch": {
+  "date": "2026-12-25",
+  "words": "Yes, they look good (chosen on a card: Approve how the Arch, Tunnel, Half-pipe and Loop look?)"
+ },
+ "land_tunnel": {
+  "date": "2026-12-25",
+  "words": "Yes, they look good (chosen on a card: Approve how the Arch, Tunnel, Half-pipe and Loop look?)"
+ },
+ "land_half_pipe": {
+  "date": "2026-12-25",
+  "words": "Yes, they look good (chosen on a card: Approve how the Arch, Tunnel, Half-pipe and Loop look?)"
+ },
+ "land_loop": {
+  "date": "2026-12-25",
+  "words": "Yes, they look good (chosen on a card: Approve how the Arch, Tunnel, Half-pipe and Loop look?)"
+ },
  "land_tree": {
   "date": "2026-12-23",
   "words": "I sort of like all of the top two rows, although remove the fruit. [...] I sort of want you to just add all six, so players can vary their forests"
@@ -109,5 +125,184 @@
   "date": "2026-12-24",
   "words": "Yes, add",
   "later": "2026-12-24, chose the fringe \"1B. The sweep, shaped a bit more\" from four on a card."
+ },
+ "gravity_shape": {
+  "date": "2026-12-24",
+  "words": "Yes.",
+  "later": "Answer to: \"If the camera and the new field look feel right, shall both go into the main game?\""
+ },
+ "pu_zoom_boots": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "pu_gilded_cape": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "_zoom_boots": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "_zoom_boots_worn": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "_gilded_cape": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "_gilded_cape_worn": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "gear_base_bow": {
+  "date": "2026-12-24",
+  "words": "Here, the last round was best, do that one"
+ },
+ "gear_bow": {
+  "date": "2026-12-24",
+  "words": "Here, the last round was best, do that one"
+ },
+ "gear_base_slingshot": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "gear_slingshot": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "gear_base_toy_mallet": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "gear_squeaky_mallet": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "gear_base_toy_blaster": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "gear_toy_blaster": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "gear_base_grappling_hook": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "gear_grappling_hook": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "gear_gallery_pump": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "gear_boardwalk_shotgun": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "ride_ball": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)",
+  "later": "Asked for on 2026-12-24, gallery note on Ball form: \"I was thinking we're gonna get rid of this powerup entirely, and instead have a Monkey Ball ball as a rideable type thing\""
+ },
+ "_ride_ball": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)",
+  "later": "Asked for on 2026-12-24, gallery note on Ball form: \"I was thinking we're gonna get rid of this powerup entirely, and instead have a Monkey Ball ball as a rideable type thing\""
+ },
+ "spikes": {
+  "date": "2026-12-24",
+  "words": "yes. By the way, this is a piece I will want game-makers to be able to resize in width and depth such that the spikes stay the same size and there are more of them (but I will also want them to be able to just plain make it bigger such that the spikes get larger)"
+ },
+ "spike_trap": {
+  "date": "2026-12-24",
+  "words": "yes. By the way, this is a piece I will want game-makers to be able to resize in width and depth such that the spikes stay the same size and there are more of them (but I will also want them to be able to just plain make it bigger such that the spikes get larger)"
+ },
+ "finish_line": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "race_finish": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "ch_goal_flag": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "ch_goal_pole": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "md_goal_zone": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "md_finish_zone": {
+  "date": "2026-12-24",
+  "words": "(approved in the gallery without words)"
+ },
+ "_spells_paper": {
+  "date": "2026-12-25",
+  "words": "New spells can go in",
+  "later": "Answer to: \"can the new runes go in? The strokes are bolder, the shield is filled in, and Fireball has a redrawn flame.\" The scroll itself was approved on 2026-12-24 (\"Yes\")."
+ },
+ "_spells_ink": {
+  "date": "2026-12-25",
+  "words": "New spells can go in",
+  "later": "Answer to: \"can the new runes go in? The strokes are bolder, the shield is filled in, and Fireball has a redrawn flame.\" The scroll itself was approved on 2026-12-24 (\"Yes\")."
+ },
+ "spell_scroll_fireball": {
+  "date": "2026-12-25",
+  "words": "New spells can go in",
+  "later": "Answer to: \"can the new runes go in? The strokes are bolder, the shield is filled in, and Fireball has a redrawn flame.\" The scroll itself was approved on 2026-12-24 (\"Yes\")."
+ },
+ "spell_scroll_shield_bubble": {
+  "date": "2026-12-25",
+  "words": "New spells can go in",
+  "later": "Answer to: \"can the new runes go in? The strokes are bolder, the shield is filled in, and Fireball has a redrawn flame.\" The scroll itself was approved on 2026-12-24 (\"Yes\")."
+ },
+ "crumble_block": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "updraft_fan": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_bookcase": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_dining_table": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_floor_lamp": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_pine_bed": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_stool": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_stove": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "wooden_signpost": {
+  "date": "2026-12-25",
+  "words": "Approved, but also, it will not have legible text on it from now on; it will be more like just a squiggle and will have to be interacted with"
+ },
+ "punching_bag": {
+  "date": "2026-12-25",
+  "words": "all the changes and additions collected in the combat playground are ready to be added to the game"
  }
 }

@@ -294,14 +294,14 @@ const gearCaseDef = {
 };
 
 // =====================================================================================================================
-// cb_rank_bench: Upgrade Bench (B2.2) - rank perks (sparks), tier upgrades, trigger slot, mod list
+// cb_rank_bench: Upgrade Bench (B2.2) - rank perks (coins), tier upgrades, trigger slot, mod list
 // =====================================================================================================================
 const RANK_COST = [5, 10, 20], TIER_COST = { tuned: 15, prime: 30, fabled: 60 }, TRIGGER_COST = 20;
-function spend(ctx, n) { const g = ctx.game; if (!g) return true; if (typeof g.spendSparks === 'function') return !!g.spendSparks(n, 'bench'); return true; }
+function spend(ctx, n) { const g = ctx.game; if (!g) return true; if (typeof g.spendCoins === 'function') return !!g.spendCoins(n, 'bench'); return true; }
 function benchPanel(ctx, free) {
   const eq = ctx.equipment;
   openCombatPanel(ctx, {
-    id: 'cb-bench', title: 'Upgrade Bench', sub: free ? 'Free upgrades on this bench (maker setting).' : 'Spend sparks: each rank picks one of two perks; tiers add traits and slots.',
+    id: 'cb-bench', title: 'Upgrade Bench', sub: free ? 'Free upgrades on this bench (maker setting).' : 'Spend coins: each rank picks one of two perks; tiers add traits and slots.',
     build(render) {
       const out = []; const ids = (eq?.list || []).filter((id) => weaponInfo(getWeapon(id))?.combat);
       if (!ids.length) return [el('p', { text: 'Hold or carry a combat weapon to upgrade it.' })];
@@ -311,12 +311,12 @@ function benchPanel(ctx, free) {
         const sec = el('div', { class: 'sec' }, el('div', { class: 'row' }, el('b', { class: 'lbl', text: `${rec.label} - ${FAMILIES[inf.family]?.label} / ${ARCHETYPES[inf.archetype]?.label || ''}` }), el('span', { class: 'chip', text: tier.label }), ...(eq.traitsOf?.(id) || []).map((t) => el('span', { class: 'chip', text: TRAITS[t]?.label || t }))));
         tree.forEach((pair, r) => {
           const locked = r >= tier.ranks;
-          sec.append(el('div', { class: 'row' }, el('span', { class: 'lbl', text: `Rank ${r + 1}${locked ? ' (needs a higher tier)' : ''}` }), ...pair.map((pk, c) => el('button', { class: ranks[r] === c ? 'on' : '', disabled: locked || undefined, title: pk.desc, on: { click: () => { if (ranks[r] === c) return; if (!free && ranks[r] < 0 && !spend(ctx, RANK_COST[r])) { toast(ctx, `Needs ${RANK_COST[r]} sparks`); return; } eq.setRank(id, r, c); sfx(ctx, 'unlock', ctx.player?.pos); render(); } } }, `${pk.label}${ranks[r] < 0 && !free ? ' (' + RANK_COST[r] + ')' : ''}`))));
+          sec.append(el('div', { class: 'row' }, el('span', { class: 'lbl', text: `Rank ${r + 1}${locked ? ' (needs a higher tier)' : ''}` }), ...pair.map((pk, c) => el('button', { class: ranks[r] === c ? 'on' : '', disabled: locked || undefined, title: pk.desc, on: { click: () => { if (ranks[r] === c) return; if (!free && ranks[r] < 0 && !spend(ctx, RANK_COST[r])) { toast(ctx, `Needs ${RANK_COST[r]} coins`); return; } eq.setRank(id, r, c); sfx(ctx, 'unlock', ctx.player?.pos); render(); } } }, `${pk.label}${ranks[r] < 0 && !free ? ' (' + RANK_COST[r] + ')' : ''}`))));
         });
         const next = TIERS[TIERS.indexOf(tier) + 1];
         const row = el('div', { class: 'row' });
-        if (next) row.append(el('button', { on: { click: () => { if (!free && !spend(ctx, TIER_COST[next.id])) { toast(ctx, `Needs ${TIER_COST[next.id]} sparks`); return; } eq.setTier(id, next.id); sfx(ctx, 'powerup', ctx.player?.pos); render(); } } }, `Upgrade to ${next.label}${free ? '' : ' (' + TIER_COST[next.id] + ')'}`));
-        if (!triggerOpen(ctx, id)) row.append(el('button', { on: { click: () => { if (!free && !spend(ctx, TRIGGER_COST)) { toast(ctx, `Needs ${TRIGGER_COST} sparks`); return; } unlockTrigger(ctx, id); render(); } } }, `Open Trigger slot${free ? '' : ' (' + TRIGGER_COST + ')'}`));
+        if (next) row.append(el('button', { on: { click: () => { if (!free && !spend(ctx, TIER_COST[next.id])) { toast(ctx, `Needs ${TIER_COST[next.id]} coins`); return; } eq.setTier(id, next.id); sfx(ctx, 'powerup', ctx.player?.pos); render(); } } }, `Upgrade to ${next.label}${free ? '' : ' (' + TIER_COST[next.id] + ')'}`));
+        if (!triggerOpen(ctx, id)) row.append(el('button', { on: { click: () => { if (!free && !spend(ctx, TRIGGER_COST)) { toast(ctx, `Needs ${TRIGGER_COST} coins`); return; } unlockTrigger(ctx, id); render(); } } }, `Open Trigger slot${free ? '' : ' (' + TRIGGER_COST + ')'}`));
         const sl = slotsOf(ctx, id); row.append(...['core', 'payload', 'trigger'].map((k) => el('span', { class: 'chip', text: `${SLOT_INFO[k].label}: ${sl[k] ? getMod(sl[k])?.label : '-'}` })));
         sec.append(row); out.push(sec);
       }
@@ -337,7 +337,7 @@ class RankBench extends Mech {
 const rankBenchDef = {
   id: 'cb_rank_bench', category: 'gear', label: 'Upgrade Bench', tier: 2, size: [2.2, 1.4, 1.2], scaleMode: 'none', tags: ['tinker', 'upgrade', 'rank', 'tier', 'mods'],
   description: 'Stand close and press Action: pick rank perks, raise tiers and open the Trigger mod slot for the weapons you carry.',
-  props: { free: B('Free upgrades', false, 'No sparks needed (tutorials, sandbox levels)') },
+  props: { free: B('Free upgrades', false, 'No coins needed (tutorials, sandbox levels)') },
   buildMesh: (part, kit) => {
     const g = kit.group(); const top = kit.roundedBox(2.2, 0.16, 1.2, 0.05, 0xb07a48); top.position.y = 0.95; g.add(top);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const leg = kit.box(0.14, 0.95, 0.14, 0x6a4a2a); leg.position.set(sx * 0.95, 0, sz * 0.45); g.add(leg); }
@@ -605,7 +605,7 @@ class RoleFoe extends EnemyBase {
       case 'support': { const ally = this.nearbyActors(9).filter((e) => e.isEnemy && e !== this)[0]; if (!ally) break; this.tele({ windup: 0.8, counter: 'stomp', onCommit: () => { ally.hp = Math.min((ally.maxHp ?? ally.hp + 1), ally.hp + 1); const dd = ctx.combat?.defenceOf?.(ally); if (dd) dd.armor = Math.min(3, (dd.armor || 0) + 1); this.fx('sparkle', ally.center ? ally.center() : ally.pos.clone(), { count: 12, color: 0x7ae0ff }); for (let i = 0; i <= 6; i++) this.fx('sparkle', this.center().lerp(ally.pos.clone().setY(ally.pos.y + 1), i / 6), { count: 1, color: 0x7ae0ff }); } }); break; }
       case 'summoner': { this.summoned = this.summoned.filter((e) => e.alive !== false && !e.dead); if (this.summoned.length >= 4) break; this.tele({ windup: 1.6, counter: 'stomp', onCommit: () => { for (let i = 0; i < 2; i++) { const a = this.rng() * TAU; const e = ctx.spawn?.('cb_foe', { pos: [this.pos.x + Math.cos(a) * 1.6, this.pos.y + 0.2, this.pos.z + Math.sin(a) * 1.6], props: { role: 'swarm' } }); if (e) this.summoned.push(e); } this.fx('magic', this.center(), { count: 16, color: 0x9a5ad8 }); } }); break; }
       case 'tank': this.tele({ windup: 1.0, counter: 'parry', recover: 0.9, onCommit: () => { this.fx('ring', this.pos.clone().setY(this.pos.y + 0.2), { color: 0xffa04a, size: 3.2 }); this.shake(0.3, 200); if (floorRing(this,this.plr(),3.2,.42)) this.hurtP(1, 1.8); } }); break;
-      case 'trickster': this.tele({ windup: 0.45, counter: 'dodge', onCommit: () => { this.shoot('cb_foe_bolt', 16, this.aimYaw(this.yaw)); const eq = ctx.equipment; if (this.toPlayer(_b) < 2 && eq?.active && !eq.isLocked?.(eq.active) && this.rng() < 0.25) { toast(ctx, 'The trickster grabbed your weapon! Hit it to get it back'); this.stolen = eq.active; try { eq.dropActive?.(); } catch (e) {} } } }); break;
+      case 'trickster': this.tele({ windup: 0.45, counter: 'dodge', onCommit: () => { this.shoot('cb_foe_bolt', 16, this.aimYaw(this.yaw)); const eq = ctx.equipment; if (this.toPlayer(_b) < 2 && eq?.active && !eq.isLocked?.(eq.active) && this.rng() < 0.25) { toast(ctx, 'The trickster grabbed your weapon! Hit it to get it back'); this.stolen = eq.active; this.stolenLook = eq.looks?.get(eq.active); try { eq.dropActive?.(); } catch (e) {} } } }); break;
       case 'hazard': this.tele({ windup: 0.8, counter: 'dodge', onCommit: () => { this.fx('ring', this.pos.clone().setY(this.pos.y + 0.3), { color: EL_COLOR[this.el] ?? 0xff8a2a, size: 2.4 }); if (floorRing(this,this.plr(),2.4,.55)) this.hurtP(1); } }); break;
     }
   }
@@ -617,7 +617,7 @@ class RoleFoe extends EnemyBase {
     if (this.laserOn && (this._lz = (this._lz || 0) - dt) <= 0) { this._lz = 0.05; const p = this.plr(); if (p) { const a = this.center(), b = p.pos.clone().setY(p.pos.y + 1); for (let i = 1; i <= 8; i++) this.fx('sparkle', a.clone().lerp(b, i / 8), { count: 1, color: 0xff3030, size: 0.35, speed: 0.1 }); } }
   }
   onDamaged(hit, dmg, ctx) { super.onDamaged(hit, dmg, ctx); if (this.role === 'summoner' && this.T?.phase === 'windup') { this.T.cancel?.(); this.fx('star', this.center(), { count: 6 }); } }
-  onDeath() { this.releaseToken(); if (this.stolen) { try { this.ctx.equipment?.give?.(this.stolen); toast(this.ctx, 'Weapon back!'); } catch (e) {} } }
+  onDeath() { this.releaseToken(); if (this.stolen) { try { this.ctx.equipment?.give?.(this.stolen, this.stolenLook); toast(this.ctx, 'Weapon back!'); } catch (e) {} } }
   dispose() { this.releaseToken(); super.dispose?.(); }
   animate(dt) { const r = this.rig;
     if(r.wings){const angle=.54+Math.sin(this.t*(this.T?.phase==='windup'?49:32))*.43;
@@ -1176,7 +1176,7 @@ function buildCombatShowcase() {
   const picks = familyPicks(); const tiers = ['stock', 'tuned', 'prime', 'fabled'];
   Object.keys(FAMILIES).forEach((fam, i) => { const id = picks[fam]; if (!id) return; const row = i < 8 ? 0 : 1; const x = -17.5 + (i % 8) * 5; add('cb_gear_case', [x, 1, row ? -2 : 3], { yaw: row ? 0 : 180, props: { weapon: id, tier: tiers[i % 4], respawn: 3 } }); });
   add('cb_rank_bench', [20, 1, 8], { yaw: -90, props: { free: true } });
-  sign([17.5, 1, 9.5], 'Tinker Bench: spend sparks on rank perks (free here), open the Trigger mod slot, raise a weapon tier.', -90);
+  sign([17.5, 1, 9.5], 'Tinker Bench: spend coins on rank perks (free here), open the Trigger mod slot, raise a weapon tier.', -90);
   ['mod_tether_coil', 'mod_orbit_ring', 'mod_marker', 'mod_sugarcoat', 'mod_dazzle', 'mod_on_parry'].forEach((m, i) => add(m, [-20 + i * 1.6, 1.3, 8.5]));
   // 2 spell garden
   add('cb_deck_table', [-6, 1, -18], { yaw: 180 }); sign([-8.5, 1, -16.5], 'Deck Table: build a deck, pick level-3 twists and your opening card. Cast spells with the spell button while aiming.');

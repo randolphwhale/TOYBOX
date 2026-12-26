@@ -12,6 +12,7 @@ import {dress} from "../gfx/appearance.js";
 import {paletteBuiltIn} from "../gfx/paletteShades.js";
 import {kartOf,touches} from './contactShape.js';
 import {prepareJourney} from '../game/Journey.js';
+import { createLives } from './lives.js';
 import {setMakerClock} from '../parts/makerOptions.js';
 // Stream A owns. Play-mode world: builds ctx, entities, player, camera; fixed-substep simulation; contact routing.
 // deps: { scene, renderer, camera, dom, registry, kit, sfx, particles, hud, env, onExit(reason) }
@@ -34,6 +35,10 @@ import {setMakerClock} from '../parts/makerOptions.js';
 //   (factories in src/systems/*, core/Collection.js). Each substep, after the player and BEFORE input edges are cleared,
 //   World calls equipment/spells/objectives/combat .update?.(dt). world.timeScale (default 1) scales entity dt only
 //   (time-slow spells); ctx.gravityScale = clamp(settings.gravity ?? 1, 0.2, 1.5) for props/mounts/projectiles/actors.
+// - world.pace (0..1, normally 1): how fast the world around the hero runs while HE keeps his own speed (powerup defs with pace(),
+//   as the Zoom Boots). Everything that is not him takes it: entities, ctx.time (the world's clock), the systems in WORLD_PACED,
+//   conveyors, and in App.js particles, water, grass and clouds. His own shots, what he has picked up and ctx.heroTime (his clock,
+//   for the timing of his own hits and shots) do not. It is back at 1 whenever something else moves him or tells the story (_wantPace).
 // - S3 (Wave 2): ctx.gravityScale applies to Actor.physicsStep (all actors/enemies/mounts); the player reads it in S1's
 //   PlayerController. Per-entity e.timeScale (default 1) multiplies world.timeScale. ctx.hitstop(sec) briefly freezes actors.
 //   Activation (PLAN2 6): actors farther than 70 m from the player think at 1/4 rate (accumulated dt), farther than 120 m
@@ -74,6 +79,7 @@ import {setMakerClock} from '../parts/makerOptions.js';
 //     movers paused; on = restored. e.inactive is true while off. Optional e.onActiveChange(on, ctx). Emits ctx.events
 //     'entityActive' {entity, on}. Parts with props.$hidden start inactive (no fx). world.setEntityActive(e, on, o) is the impl.
 //   * ctx.rng: seeded PRNG (core/rng.js; seed = settings.seed ?? hash(level name)), rebuilt on restart -> same sequence every run.
+//     ctx.heroTime: the same for the hero alone (it does not slow down with world.pace).
 //     ctx.tick: substep counter (reset on restart). ctx.time: sum of substep lengths (deterministic for a given dt sequence);
 //     deps.fixedStep = true runs exact 1/100 s substeps from an accumulator (replay harness).
 //   * ctx.motion (motion/Mover.js createMotion, 'pre' system), ctx.rules (logic/Rules.js createRules, 'post' system),
@@ -113,6 +119,7 @@ import { createStealth } from '../systems/stealth.js';
 import { createPals } from '../systems/pals.js';
 import { createHazards } from '../systems/hazards.js';
 import { createInside } from '../systems/inside.js';
+import { shakes } from '../parts/insideRules.js';
 import { director } from '../systems/director.js';
 import { mutators } from '../systems/mutators.js';
 import { installHitDispatch } from './Actor.js';
@@ -134,8 +141,10 @@ import { sceneryType } from '../game/systems.js';
 import { createDisplays } from './displays.js';
 import { createEffects } from './effects.js';
 import { createWardrobe } from '../systems/wardrobe.js';
+import { asSpecies } from '../parts/speciesRules.js';
 import { toughen } from '../systems/toughness.js';
 import { Rides } from './bouncy.js';
+import { POWERUPS } from './powerups.js';
 import { attachFixtures } from '../systems/fixtures.js'; // sit, sleep, read
 import { attachSignReader } from '../systems/signReader.js'; // fx_signs: readable signs (userData.signRead)
 
@@ -149,6 +158,8 @@ const key = (ix, iz) => (ix + 32768) * 65536 + (iz + 32768);
 const isProj = (e) => !!e.isProjectile || (typeof e.part?.type === 'string' && e.part.type.startsWith('proj_'));
 const _v = new THREE.Vector3();
 const PHASES = ['pre', 'world', 'post'];
+// built-in systems that belong to the world around the hero, and slow down with it (world.pace). The rest serve him or the screen
+const WORLD_PACED = new Set(['motion', 'waves', 'clock', 'weather', 'sky', 'tide', 'water', 'elements', 'teams', 'stealth', 'pals', 'hazards', 'rules', 'later']);
 const pausableEnt = (e) => e.pausable !== false && (e.pausable === true || !!e.isEnemy || !!e.isProjectile || !!e.isPal);
 const toArr3 = (p, d = [0, 0, 0]) => (p == null ? [...d] : p.isVector3 ? [p.x, p.y, p.z] : Array.isArray(p) ? [+p[0] || 0, +p[1] || 0, +p[2] || 0] : typeof p === 'object' ? [+p.x || 0, +p.y || 0, +p.z || 0] : [...d]);
 
@@ -199,7 +210,7 @@ export class World {
     this._perf = { n: 0, ms: 0, max: 0 }; // rolling world.update timing (performance.now), read by tests/debug HUDs
     try { this.sim = installSimServices(this); } catch (e) { console.error('[World] sim services', e); this.sim = null; } // V1-11: deterministic sim random, replay, perf counters
     this._deathT = 0; this._wasDead = false; this._lavaCd = 0; this._disposed = false;
-    this.timeScale = 1; this._hitstop = 0; this._actT = 0; this._subN = 0; this._projList = [];
+    this.timeScale = 1; this.pace = 1; this._hitstop = 0; this._actT = 0; this._subN = 0; this._projList = [];
     this._eg = new Map(); this._egPool = []; this._egDirty = true; this._egR = 0; this._egList = null;
     this._sepGrid = new Map(); this._sepPool = []; this._sepUsed = 0; this._enemyD = [];
     this._sys = { pre: [], world: [], post: [] }; this._pauseFlag = false; this._dlgOpen = false;
@@ -355,7 +366,7 @@ export class World {
     const paused = this.ctx.paused;
     for (let i = 0; i < a.length; i++) {
       const r = a[i]; if (paused && r.pausable) continue;
-      try { r.sys.update(h); } catch (err) { if (!r.errd) { r.errd = true; console.error('[system ' + r.name + ']', err); } }
+      try { r.sys.update(this.pace < 1 && WORLD_PACED.has(r.name) ? h * this.pace : h); } catch (err) { if (!r.errd) { r.errd = true; console.error('[system ' + r.name + ']', err); } }
     }
   }
   _frameSystems(dt) {
@@ -380,13 +391,15 @@ export class World {
       volumesAt: (pos, flag, opts) => col.volumesAt(pos, flag, opts),
       volumesNamed: (flag, name, opts) => col.volumesNamed(flag, name, opts),
       entitiesInRadius: (pos, r, filter) => this.entitiesInRadius(pos, r, filter),
+      rideCatches: (p) => !!this.rides?.catches(p), // a ride is about to bounce him: he does not land on it (bouncy.js)
+      rideNear: () => this.rides?.near || null, // the ride the hero stands against (bouncy.js)
       waterAt: (pos, above) => col.waterAt(pos, above),
       addCollider: (desc, owner = null) => col.add(desc, owner),
       removeCollider: (h) => col.remove(h),
       _refreshOwner: (e) => { if(e?._static){this._partition=null;this._egDirty=true;} if (e?.colliders) for (const c of e.colliders) col.refresh(c); },
     };
     const ctx = {
-      scene: deps.scene, root: this.root, time: 0, level: this.level, settings: this.level.settings,
+      scene: deps.scene, root: this.root, time: 0, heroTime: 0, level: this.level, settings: this.level.settings,
       kit: deps.kit, registry: deps.registry, player: null, input: null, world,
       spawn: (type, opts) => this.spawn(type, opts),
       despawn: (e) => this.despawn(e),
@@ -417,6 +430,7 @@ export class World {
     const safe = (name, fn, fallback) => { try { return fn(); } catch (e) { console.error('[World] ' + name, e); return fallback; } };
     this._disposeSystems(); // previous run's systems (restart)
     this.rewind.reset(); this.rewind.add({ name: 'random', get: () => [ctx.rng, ctx.rng?.state?.()], set: ([r, a]) => { r?.setState?.(a); } });
+    ctx.lives = createLives(ctx, this); this.registerSystem(ctx.lives, { phase: 'post', name: 'lives', pausable: false, builtin: true }); // what dying costs (play/lives.js); before the kits, which ask it
     ctx.hitHooks = []; ctx.targetProvider = null;
     ctx.effects = createEffects(ctx); // what clothes, rules, abilities and modifiers change about Lad
     this.rewind.add({ name: 'effects', get: () => ctx.effects.image(), set: (img) => ctx.effects.restore(img) });
@@ -506,6 +520,7 @@ export class World {
   _create(part, fromLevel) {
     const reg = this.deps.registry; const def = reg?.getDef?.(part.type);
     if (!def) { if (fromLevel) console.warn('[World] unknown part type', part.type); return null; }
+    if (this.level.settings?.species && def.category === 'enemies') part = asSpecies(part, this.level.settings.species); // its kind and colour say how strong it is and what it holds
     let e;
     // the piece of a system that is off is scenery: its model and its solid shape, nothing else
     if (typeof def.create === 'function' && !sceneryType(part.type, this.level.settings, part.props)) {
@@ -515,7 +530,7 @@ export class World {
     }
     if (!e) {
       try { e = new Entity(part, this.ctx); } catch (err) { console.error('[static ' + part.type + ']', err); return null; }
-      e._static = true;
+      e._static = !shakes(def, part.props); // systems/inside.js
       if (def.foliage) attachFoliage(e, def); // leaves to brush through (play/foliage.js)
     }
     setMakerClock(e,def,part.props);
@@ -853,11 +868,22 @@ export class World {
     if (this._retryAsked) { this._retryAsked = false; if (!this.player?.dead) this._respawnPlayer(true); }
     this.rewind.frame(); // records a checkpoint reached this frame
   }
+  // How fast the world should run now: as slow as the slowest powerup asks, but never while something else has hold of him
+  // (a ride, a cannon, a pipe, a possessed creature), he is dead, or the level is telling its story.
+  _wantPace() {
+    const p = this.player, ctx = this.ctx; let k = 1;
+    if (!p?.powerups?.length || p.dead || p.mounted || p.held || this.game.finished || ctx.cutscene || this.pipes?.ride || this.borrow?.host) return 1;
+    for (const got of p.powerups) k = Math.min(k, POWERUPS[got.id]?.pace?.(got) ?? 1);
+    return k;
+  }
+  // what goes at the hero's own speed in a slow world: his shots, what he carries, and what he has just picked up
+  _ownTime(e) { return e.collected === true || (e.carriedBy != null && e.carriedBy === this.player) || isProj(e) && (e.fromPlayer === true || e.owner != null && (e.owner === this.player || e.owner === 'player')); }
   _substep(h, first) {
     const ctx = this.ctx;
     this._inSubstep = true;
     this.game.recover(h); this.ctx.effects.tick(h);
-    ctx.time += h; ctx.tick++;
+    { const want = this._wantPace(); this.pace += (want - this.pace) * (1 - Math.exp(-h / 0.12)); if (Math.abs(want - this.pace) < 0.004) this.pace = want; }
+    ctx.time += h * this.pace; ctx.heroTime += h; ctx.tick++;
     if (!this.game.finished) this.game.time += h;
     if (this._lavaCd > 0) this._lavaCd -= h;
     this._egDirty = true;
@@ -872,7 +898,7 @@ export class World {
     }
     // 1. entities (movers set poses, actors think + move); timeScale slows entities only (not the player)
     const list = this._liveEntities();
-    const ts = Number.isFinite(this.timeScale) && this.timeScale >= 0 ? this.timeScale : 1, eh = h * ts;
+    const ts = Number.isFinite(this.timeScale) && this.timeScale >= 0 ? this.timeScale : 1, pace = this.pace, eh = h * ts * pace;
     const stop = this._hitstop > 0; if (stop) this._hitstop -= h;
     if ((this._actT -= h) <= 0) { this._actT = 0.2; this._classify(); }
     this._tickSystems('pre', h);
@@ -892,7 +918,9 @@ export class World {
       }
       if (e._static || e.alive === false || e.inactive || typeof e.update !== 'function') continue;
       if (paused && pausableEnt(e)) continue; // dialogue / shop open: enemies, pals and shots hold still
-      let dt = e.timeScale != null && Number.isFinite(e.timeScale) ? eh * Math.max(0, e.timeScale) : eh;
+      const own = pace < 1 && this._ownTime(e);
+      let dt = own ? h * ts : eh; if (e.timeScale != null && Number.isFinite(e.timeScale)) dt *= Math.max(0, e.timeScale);
+      if (pace < 1 && !own && e.invuln > 0) e.invuln = Math.max(0, e.invuln - (h * ts - dt)); // safe for as long as HE thinks: his next punch lands
       const clock=e.makerClock;
       if(clock){
         if(clock.range2){
@@ -1008,8 +1036,8 @@ export class World {
     }
     const D = this._dyn;
     for (let r = 0; r < D.length; r++) {
-      const R = D[r], cs = R.cs; if (!cs.length) continue;
-      const e = R.e; if (e.alive === false) continue;
+      const R = D[r], cs = R.cs, e = R.e; if (!cs.length && !e.movesAir) continue; // a pull on the move carries its air (gravity.js)
+      if (e.alive === false) continue;
       const pos = R.pos, lp = R.lp, s = R.scale, ls = R.ls, yaw = e.yaw;
       const tq = e._colTilt || null; // p2_moving: a $motion tilt (hinge / pendulum / spin about a level axis) moves the material too
       const moved = pos.x !== lp.x || pos.y !== lp.y || pos.z !== lp.z || yaw !== e._ly || s.x !== ls.x || s.y !== ls.y || s.z !== ls.z || tq !== (e._lq || null);
@@ -1196,7 +1224,7 @@ export class World {
         // Actor.physicsStep already applied its conveyor and bouncy flags.
         if (k.kind === 'ground'&&!this.borrow?.host) {
           if (c.conveyorWorld) {
-            _v.set(c.conveyorWorld[0],0,c.conveyorWorld[1]);
+            _v.set(c.conveyorWorld[0]*this.pace,0,c.conveyorWorld[1]*this.pace);
             if(c.original&&p.gravityFrame)_v.applyQuaternion(p.gravityFrame.q);
             p.addExternalVelocity?.(_v);
           }
@@ -1305,6 +1333,7 @@ export class World {
     if (p.dead) {
       this.game.wound=0;
       if (!this._wasDead) { this._wasDead = true; this._deathT = 0; this.game.deaths++; }
+      if (this.ctx.lives?.holding) return; // game over: he stays down
       this._deathT += dt;
       if (this._deathT >= RESPAWN_DELAY) this._respawnPlayer();
     } else if (this._wasDead) { // respawned by someone else (PlayerController's own timer)
@@ -1347,8 +1376,8 @@ export class World {
     this.col.clear(); this.rides.reset(); this.player?.resetMoveset?.(true); // moves taught by the last run's rules go; the rebuilt systems teach theirs again
     this.game.reset(); this.signals.reset(); this.ctx.journey?.seed(); this.finished = false; this._pauseFlag = false; this._dlgOpen = false;
     try { this.deps.env?.setLevelSky?.(this.level.settings, true); } catch (e) {} // a rule's sky does not outlive the run
-    this.timeScale = 1; this._hitstop = 0; this._hsStart = -9; this._projList.length = 0; this._buildSystems(); // fresh equipment / spells / objectives
-    this.ctx.time = 0; this.ctx.tick = 0; this.ctx.rng = createRng(this._seed()); this._acc = 0; this._phN = 0; this._subN = 0; this._actT = 0; this._spawnN = 0; this._prevOverlaps.clear(); this._wasDead = false; this._deathT = 0; this._timeDeath = false;
+    this.timeScale = 1; this.pace = 1; this._hitstop = 0; this._hsStart = -9; this._projList.length = 0; this._buildSystems(); // fresh equipment / spells / objectives
+    this.ctx.time = this.ctx.heroTime = 0; this.ctx.tick = 0; this.ctx.rng = createRng(this._seed()); this._acc = 0; this._phN = 0; this._subN = 0; this._actT = 0; this._spawnN = 0; this._prevOverlaps.clear(); this._wasDead = false; this._deathT = 0; this._timeDeath = false;
     this._computeSpawn();
     this._rulesTearing = false;
     this._buildEntities();

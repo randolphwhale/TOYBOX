@@ -12,7 +12,7 @@
 //   picks up, tab keys turn, page keys pick from Storage, alt1 undo, alt2 picks up / puts away, back leaves. Mouse: point,
 //   left-click place / pick up, right-click pick up / put away, wheel turns.
 import * as THREE from 'three';
-import { FURNITURE, furn } from '../../parts/kit_home.js';
+import { furnitureFor, furnHere, furn } from '../../parts/kit_home.js';
 import { buildFurniture } from './models/furniture.js';
 import { liftPage } from '../../successor/models/world/_page.js';
 import { finishMat, finishInfo, metreUV } from './finishes.js';
@@ -82,7 +82,7 @@ export function attachDecor(H) {
   D.zoneAt = (pos) => { let best = null; for (const z of zones.values()) if (z.contains(pos) && (!best || z.area() < best.area())) best = z; return best; };
   D.placedCount = () => { let n = 0; for (const z of zones.values()) n += z.data().items.length; return n; };
   D.isPlaced = (fid) => { for (const z of zones.values()) if (z.data().items.some((r) => r[0] === fid)) return true; return false; };
-  D.catalogue = () => { const plot = H.first('plot'); const sets = plot ? str(plot.ent, 'sets', 'all') : 'all'; if (sets === 'all') return FURNITURE; const ok = new Set(sets.split(',').map((s) => s.trim()).concat('base')); return FURNITURE.filter((f) => ok.has(f.set)); };
+  D.catalogue = () => { const plot = H.first('plot'); const sets = plot ? str(plot.ent, 'sets', 'all') : 'all'; const all = furnitureFor(ctx.level); if (sets === 'all') return all; const ok = new Set(sets.split(',').map((s) => s.trim()).concat('base')); return all.filter((f) => ok.has(f.set)); };
   D.freeMode = () => { if(D.zone?.ent.part.type.startsWith('home_house_')) return str(D.zone.ent,'furniture','free')==='free'; const plot = H.first('plot'); return !!plot && str(plot.ent, 'furniture', 'owned') === 'free'; };
   D.maxItems = () => { const plot = H.first('plot'); return plot ? num(plot.ent, 'maxItems', 80, 5, 200) : 80; };
 
@@ -122,7 +122,7 @@ export function attachDecor(H) {
     if (first) {
       d.items = adopted;
       const lay = LAYOUTS[str(z.ent,'layout',z.ent.part.type==='home_house_bakery'?'bakery':'none')];
-      if (lay && !adopted.length) for (const [fid, x, zz, yawD, onTop] of lay) { const f = furn(fid); if (!f || Math.abs(x) > z.W / 2 - 0.3 || Math.abs(zz) > z.D / 2 - 0.3) continue; let y = z.floorY; if (onTop) { const under = d.items.find((r) => furn(r[0])?.top > 0 && Math.abs(r[1] - x) < 0.5 && Math.abs(r[3] - zz) < 0.5); if (under) y = under[2] + furn(under[0]).top; } d.items.push([fid, x, y, zz, yawD, f.layer, 0]); }
+      if (lay && !adopted.length) for (const [fid, x, zz, yawD, onTop] of lay) { const f = furnHere(fid, ctx.level); if (!f || Math.abs(x) > z.W / 2 - 0.3 || Math.abs(zz) > z.D / 2 - 0.3) continue; let y = z.floorY; if (onTop) { const under = d.items.find((r) => furn(r[0])?.top > 0 && Math.abs(r[1] - x) < 0.5 && Math.abs(r[3] - zz) < 0.5); if (under) y = under[2] + furn(under[0]).top; } d.items.push([f.id, x, y, zz, yawD, f.layer, 0]); }
     }
     rebuild(z);
   }
@@ -157,8 +157,8 @@ export function attachDecor(H) {
         if (tools !== 'none') for (const t of ['home_rod', 'home_net', 'home_shovel', 'home_can']) if (tools === 'all' || tools.includes(t.slice(5))) { try { if (!ctx.equipment?.has?.(t)) ctx.equipment?.give?.(t); } catch (e) {} }
         if (!home.given[gk]) {
           home.given[gk] = true;
-          const sp = num(ent, 'sparks', 500, 0, 99999); if (sp) H.addSparks(sp, 'start');
-          if (str(ent, 'storage', 'starter') === 'starter') for (const fid of STARTER_BAG) H.bag.add('f:' + fid, 1);
+          const sp = num(ent, 'sparks', 500, 0, 99999); if (sp) H.earnCoins(sp, 'start');
+          if (str(ent, 'storage', 'starter') === 'starter') for (const fid of STARTER_BAG) H.bag.add('f:' + furnHere(fid, ctx.level).id, 1);
           for (const s of ['seed_turnip', 'seed_turnip', 'seed_sunflower', 'seed_strawberry']) if (H.factories.garden && H.list('garden').length) H.bag.add(s, 1);
         }
         H.applyWeather();
@@ -269,13 +269,13 @@ export function attachDecor(H) {
         if (!daily(key)) { H.toast('Nothing yet. Come back tomorrow'); return; }
         const g = f.model==='pie'?'good_cake':/beehive/.test(f.id) ? 'good_honey' : /cakestand/.test(f.id) ? 'good_cake' : /toaster/.test(f.id) ? 'good_toast' : /well/.test(f.id) ? null : /sandbox/.test(f.id) ? 'good_clay' : 'good_toast';
         if (g) { H.bag.add(g, 1); H.toast(`You got ${H.nameOf(g)}!`); if (g === 'good_cake' && H.heal(1)) H.toast('A slice of cake: +1 heart'); }
-        else { const sp = 50 + Math.floor(Math.random() * 6) * 50; H.addSparks(sp, 'well'); H.toast(`The wishing well gives ${sp} sparks`); }
+        else { const sp = 50 + Math.floor(Math.random() * 6) * 50; H.earnCoins(sp, 'well'); H.toast(`The wishing well gives ${sp} coins`); }
         H.sfx('coin'); H.commit(); return;
       }
       case 'aquarium': case 'terrarium': H.toast(c.tank?.names() || (f.verb === 'aquarium' ? 'Catch fish to fill it' : 'Catch bugs to fill it')); return;
       case 'hint': { if (/portrait/.test(f.id)) { const vs = H.list('villager'); H.toast(vs.length ? vs.map((v) => `${v.name}: ${v.act}`).slice(0, 4).join(', ') : 'The portrait sees no one about'); return; } const x = rareNow(); H.toast(x ? `Psst... ${x.name} ${x.kind === 'fish' ? `bites in the ${HABITAT_LABEL[x.hab].toLowerCase()}` : 'is about'} right now` : 'Nothing rare about right now. Try at another time or weather'); return; }
       case 'ride': case 'toy': c.spin = 4; H.sfx('star', { volume: 0.4 }); H.fx('confetti', _v.copy(ent.pos).setY(ent.pos.y + f.size[1]), { count: 12 }); return;
-      case 'arcade': case 'hoop': H.hud?.timingGame?.({ title: f.verb === 'hoop' ? 'Mini Hoop' : 'Spark Stack', rounds: 5, onDone: (score) => { const k = f.verb; const best = home.highs[k] || 0; if (score > best) { home.highs[k] = score; H.toast(`New high score: ${score}!`); H.commit(); } else H.toast(`Score ${score} (best ${best})`); if (score >= 4 && daily(key + 'prize')) H.addSparks(score * 20, 'arcade'); } }); return;
+      case 'arcade': case 'hoop': H.hud?.timingGame?.({ title: f.verb === 'hoop' ? 'Mini Hoop' : 'Spark Stack', rounds: 5, onDone: (score) => { const k = f.verb; const best = home.highs[k] || 0; if (score > best) { home.highs[k] = score; H.toast(`New high score: ${score}!`); H.commit(); } else H.toast(`Score ${score} (best ${best})`); if (score >= 4 && daily(key + 'prize')) H.earnCoins(score * 20, 'arcade'); } }); return;
       case 'fish': H.toast(ctx.equipment?.has?.('home_rod') ? 'Hold your rod and cast into the basin' : 'You need a fishing rod'); return;
       case 'snow': { const w = ctx.weather; if (!w?.set) { H.toast('Shake shake!'); return; } const on = w.kind !== 'snow'; c.prevWx = on ? w.kind : c.prevWx; try { w.set(on ? 'snow' : c.prevWx || 'clear', { intensity: 0.8 }); } catch (e) {} return; }
       case 'grow': if (!daily(key)) { H.toast('The mirror needs to recharge. Tomorrow!'); return; } for (const g of H.list('garden')) g.grow?.(false, true); H.fx('sparkle', _v.copy(ent.pos).setY(ent.pos.y + 1.6), { count: 20 }); H.toast('Sunbeams! Your crops grew a day'); H.commit(); return;

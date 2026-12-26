@@ -231,7 +231,7 @@ export class GameRunner {
       level.ext.dialogues={...st.dialogues,...level.ext.dialogues};
       level.ext.cutscenes={...st.cutscenes,...level.ext.cutscenes};
     }
-    giveGame(level,this.game);settle(level); // game, then level, then area (forPlay.js)
+    giveGame(level,this.game,isHub(this.game,t.levelId));settle(level); // game, then level, then area (forPlay.js)
     bringSystems(level,this.save);
     raceOptions(this.game,this.save)?.prepare(level);
     if (this.assistOn() && this.game.options.assist.slowClock && +level.settings?.timeLimit > 0) level.settings.timeLimit = Math.round(+level.settings.timeLimit * 1.5); // I6
@@ -337,20 +337,6 @@ export class GameRunner {
       this._offs.push(typeof offMove === 'function' ? offMove : () => ev.off?.('playerMove', offMove));
       this._offs.push(typeof offFail === 'function' ? offFail : () => ev.off?.('playerDied', offFail));
       this._offs.push(typeof offWin === 'function' ? offWin : () => ev.off?.('win', offWin));
-      // options.lives: N tries per visit; running out sends you back to the hub / map (Off = retry freely)
-      const maxL = this.game.options.lives | 0;
-      if (maxL > 0) {
-        if (!again) this.run.lives = maxL;
-        const offDie = ev.on('playerDied', () => {
-          if (this.phase !== 'play' || this.app?.world !== world) return;
-          this.run.lives = Math.max(0, (this.run.lives ?? maxL) - 1);
-          const g = world.ctx?.game;
-          if (this.run.lives > 0) { try { g?.toast?.(this.run.lives === 1 ? 'Last try!' : `${this.run.lives} tries left`); } catch (e) {} return; }
-          try { g?.toast?.('Out of tries! Back you go'); } catch (e) {}
-          this.phase = 'out'; setTimeout(() => { if (!this.disposed && this.phase === 'out' && this.app?.world === world) { this.phase = 'play'; this.leaveLevel(); } }, 1600);
-        });
-        this._offs.push(typeof offDie === 'function' ? offDie : () => ev.off?.('playerDied', offDie));
-      }
     }
   }
   tick(dt) {
@@ -397,7 +383,6 @@ export class GameRunner {
   levelCleared(result = {}) {
     const id = result.levelId || this.cur?.levelId; if (!id || !this.levelExists(id)) return;
     this.phase = 'clear';
-    try { document.exitPointerLock?.(); } catch (e) {}
     const S = this.save; const hub = isHub(this.game, id); const w = worldOf(this.game, id);
     const all = [...allLevelIds(this.game), ...this.game.worlds.map((x) => x.id)];
     const before = new Set(all.filter((x) => this.isUnlocked(x)));

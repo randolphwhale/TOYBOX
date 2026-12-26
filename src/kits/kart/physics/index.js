@@ -38,6 +38,7 @@ import { SURFACES, SURF, FLAG, kartStats, KART_CLASSES, setKartCore } from '../.
 import { pedalGain, wheelInput } from '../../../parts/kart_axes.js';
 import { trackFor } from '../track/index.js';
 import { rewindTable } from '../../../play/rewindOrder.js';
+import { SafeSpots } from '../../../play/safeSpots.js';
 
 export const TUNE = {
   G: 34, baseTop: 20, hopV: 4.6, minDrift: 8, tiers: [0, 0.9, 2.0, 3.4],
@@ -88,7 +89,7 @@ export class KartBody {
     this.trickT = 0; this.trickKind = null; this.trickDur = 0; this.trickArm = 0; this.trickPress = -9; this.tricked = false; this.flipVis = 0;
     this.gliding = false; this.kiteK = 0; this.lipFlags = 0; this.wheelie = 0; this.wheelieT = 0; this.autoT = 0;
     this.coins = 0; this.surface = SURFACES[0]; this.onMag = false; this.underwater = false; this.padCd = 0; this.ringCd = new Map();
-    this.lastGood = null; this.lastSafe = this.pos.clone(); this.home = this.pos.clone(); this.homeYaw = this.yaw; this.respawnZone = null;
+    this.lastGood = null; this.safe = new SafeSpots(ctx, this.body.radius); this.home = this.pos.clone(); this.homeYaw = this.yaw; this.respawnZone = null;
     this.stuckT = 0; this.towHold = 0; this.crane = null; this.cannon = null; this.t = 0; this._sp = {}; this._f = {}; this.squash = 0;
     this.wheel = 0; this._hz = null; this._hzT = 0; this._zones = []; this._zT = 0; this._prevHop = false; this._prevTrick = false;
     ensureSystem(ctx);
@@ -117,6 +118,7 @@ export class KartBody {
     if (H.up) { if (this.mode === 'track' && !(this._flags() & (FLAG.STICK | FLAG.MAG))) this._takeoff(H.up); else if (this.mode === 'free') this.vy = H.up; }
     return true;
   }
+  turnFrame(by) { this.fwd.applyAxisAngle(UPV, by); this.up.applyAxisAngle(UPV, by); this._orient(); } // the ground's own directions turned under it (play/gravity.js)
   jump(v) { if (this.mode === 'track') this._takeoff(v); else if (this.mode === 'free') { this.vy = Math.max(this.vy, v); this.v3.y = this.vy; } this.trickArm = TUNE.trickWindow * 2; }
   respawnAt(pos, yaw) {
     this._endCrane(); this.cannon = null; this.wheel = 0; this.autoT = 0;
@@ -379,7 +381,7 @@ export class KartBody {
     this._obstacles();
     // remember the last safe place on the main track for the crane
     if (!(sp.f.flags & (FLAG.NORESPAWN | FLAG.WATER | FLAG.SKIM | FLAG.STICK)) && this.up.y > 0.85 && this.groundT > 0.3) {
-      this.lastGood = this.lastGood || {}; this.lastGood.seg = seg.id; this.lastGood.s = this.s; this.lastGood.u = this.u; this.lastGood.v = T.version; this.lastSafe.copy(this.pos);
+      this.lastGood = this.lastGood || {}; this.lastGood.seg = seg.id; this.lastGood.s = this.s; this.lastGood.u = this.u; this.lastGood.v = T.version;
     }
     void steer;
   }
@@ -476,7 +478,7 @@ export class KartBody {
     }
     if (frozen) { b.vel.x = 0; b.vel.z = 0; }
     if (w?.moveBody) { try { w.moveBody(b, dt); } catch (e) { this.pos.addScaledVector(b.vel, dt); } } else this.pos.addScaledVector(b.vel, dt);
-    if (!Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) { this.pos.copy(this.home); b.vel.set(0, 0, 0); this.v3.set(0, 0, 0); }
+    if (!Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) { this.safe.toHere(this.home, this.pos); b.vel.set(0, 0, 0); this.v3.set(0, 0, 0); }
     // back onto the track?
     const T = this.track;
     if (T && T.segs.length) {
@@ -509,7 +511,7 @@ export class KartBody {
       const road=f?.kartGrip||(f?.makerFloor==='ice'?'ice':null);
       this.surface=SURFACES[SURF[road]] || (T && T.segs.length ? SURFACES[SURF.grass] : SURFACES[0]);
       if(!frozen&&f?.makerFloor==='spring')this.jump(f.bouncy);
-      if (b.groundNormal?.y > 0.9 && !b.groundCollider?.vel?.lengthSq?.()) this.lastSafe.copy(this.pos);
+      if (b.platformVel?.lengthSq() > 1e-6) this.safe.moves(b.groundCollider); if (b.groundNormal?.y > 0.9) this.safe.note(this.pos, this.fwd, dt, b.groundCollider);
       this.v3.copy(b.vel);
     } else if (!air && !this.afloat) {
       if (this.vy < -3 || this.groundT > 0.12) { this.airborne = true; this.v3.copy(b.vel); this.airT = 0; }
@@ -617,7 +619,7 @@ export class KartBody {
     const w = this.ctx.world; const ky = w?.killY ?? -30; const T = this.track;
     let why = null;
     const zones = this.ctx.worldRef?.deathZones;
-    if (this.pos.y < ky + 6 || zones?.wallPast(zones.worldPos(this.pos), this.airborne ? -4 : -0.5)) why = 'fall';
+    if (this.safe.toWorld(this.pos, _a).y < ky + 6 || zones?.wallPast(zones.worldPos(this.pos), this.airborne ? -4 : -0.5)) why = 'fall';
     else if (this.airborne && this.airT > 0.9 && this.v3.y < -6) {
       // nothing under the kart: no track surface and no ground below
       // road below or just ahead (a gap jump, a lift's upper deck)?
@@ -638,7 +640,7 @@ export class KartBody {
   }
   // where the crane sets the kart down: Respawn Marker > last safe stretch of the main route > last safe ground > home.
   // -> {pos (ON the road surface, never above / below it: the crane lowers the kart exactly there), up (surface normal), yaw}
-  _dropSpot() {
+  _dropSpot(reason) {
     const T = this.track; const onRoad = (loc) => { const sp = T.surfacePoint(loc.seg, loc.s, loc.u, 0.02, {}); return { pos: V(sp.pos), up: V(sp.n), yaw: Math.atan2(sp.T[0], sp.T[2]) }; };
     if (this.respawnZone && T) {
       const w = T.zoneWorld(this.respawnZone); const loc = T.segs.length ? T.locate([w.center[0], w.center[1] + 0.6, w.center[2]], { maxH: 3, minH: -3, slack: 1 }) : null;
@@ -650,14 +652,18 @@ export class KartBody {
       let loc = d != null && T.segs[g.seg].D ? T.respawnNear(d, { u: 0 }) : null; if (!loc) loc = { seg: g.seg, s: g.s, u: 0 };
       return onRoad(loc);
     }
-    if (this.lastSafe) return { pos: this.lastSafe.clone(), up: UPV.clone(), yaw: this.yaw };
+    const safe = this.safe.pick(reason === 'stuck' ? this.safe.toWorld(this.pos) : null); if (safe) return { pos: safe.pos.clone(), up: safe.up.clone(), fwd: safe.fwd.clone() };
     return { pos: this.home.clone(), up: UPV.clone(), yaw: this.homeYaw };
   }
+  // The whole ride is worked out in the world's coordinates, in which "up" is the up of the place he is taken to: on the way there,
+  // down can turn from one planet's to another's, and the kart's own coordinates turn with it.
+  _onPlanet(spot) { return !!spot.fwd; } // (a road banks and climbs under him; only a place on a planet has an up of its own)
   craneLift(reason = 'tow') {
     if (this.mode === 'crane') return false;
-    const spot = this._dropSpot(); const from = this.pos.clone();
-    this.crane = { t: 0, from, to: spot.pos, up: spot.up, yaw: spot.yaw, reason, mesh: craneMesh(this.ctx), q0: this.quat.clone(), path: cranePath(this.track, from, spot.pos) };
-    const fw = new THREE.Vector3(Math.sin(spot.yaw), 0, Math.cos(spot.yaw)); fw.addScaledVector(spot.up, -fw.dot(spot.up)).normalize();
+    const S = this.safe, spot = this._dropSpot(reason), from = S.toWorld(this.pos), q0 = (S.frame ? S.frame.q.clone() : new THREE.Quaternion()).multiply(this.quat);
+    const turn = new THREE.Quaternion().setFromUnitVectors(UPV, this._onPlanet(spot) ? spot.up : UPV), back = turn.clone().invert(), level = spot.up.y > 0.999 || !this._onPlanet(spot);
+    const fw = spot.fwd || new THREE.Vector3(Math.sin(spot.yaw), 0, Math.cos(spot.yaw)); fw.addScaledVector(spot.up, -fw.dot(spot.up)).normalize();
+    this.crane = { t: 0, from, to: spot.pos, up: spot.up, reason, mesh: craneMesh(this.ctx), q0, turn, back, path: cranePath(level ? this.track : null, from.clone().applyQuaternion(back), spot.pos.clone().applyQuaternion(back)) };
     const lf = new THREE.Vector3().crossVectors(spot.up, fw).normalize(); this.crane.q1 = new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(lf, spot.up, fw)); this.crane.fw = fw;
     const c = this.crane; c.tGrab = 0.45; c.tCarry = c.tGrab + 0.2; c.tDown = c.tCarry + clamp(0.9 + c.path.len / 70, 1.1, 2.0); c.D = c.tDown + 0.3;
     this.mode = 'crane'; this.airborne = true; this.speed = 0; this.lat = 0; this.v3.set(0, 0, 0); this.body.vel.set(0, 0, 0); this._dropDrift(); this.gliding = false; this.trickT = 0;
@@ -672,20 +678,20 @@ export class KartBody {
   _craneStep(dt) {
     const c = this.crane; c.t += dt; const t = c.t;
     const sm = (x) => { x = clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
-    let clawY;
+    const S = this.safe, w = _a, bw = _c.set(0, 1, 0).applyQuaternion(c.turn); let claw = 1.2;
     if (t < c.tCarry) { // claw descends, then grabs; the kart hangs where it was caught
-      clawY = c.from.y + 1.2 + (1 - sm(t / c.tGrab)) * 14; this.pos.copy(c.from);
+      claw += (1 - sm(t / c.tGrab)) * 14; w.copy(c.from); _q.copy(c.q0);
     } else {
-      const k = sm((t - c.tCarry) / (c.tDown - c.tCarry)); c.path.at(k, this.pos);
+      c.path.at(sm((t - c.tCarry) / (c.tDown - c.tCarry)), w).applyQuaternion(c.turn);
       // orientation: from the caught pose to the road's heading / normal over the carry
       _q.copy(c.q0).slerp(c.q1, sm((t - c.tCarry) / (c.tDown - c.tCarry - 0.15)));
-      this.up.set(0, 1, 0).applyQuaternion(_q); this.fwd.set(0, 0, 1).applyQuaternion(_q);
-      clawY = this.pos.y + 1.2 + (t > c.tDown ? sm((t - c.tDown) / (c.D - c.tDown)) * 10 : 0);
+      if (t > c.tDown) claw += sm((t - c.tDown) / (c.D - c.tDown)) * 10;
     }
-    if (c.mesh) { c.mesh.position.set(this.pos.x, clawY, this.pos.z); c.mesh.userData.setOpen?.(t < c.tGrab || t > c.tDown ? 1 : 0); c.mesh.visible = true; }
+    if (c.mesh) { c.mesh.position.copy(w).addScaledVector(bw, claw); c.mesh.quaternion.copy(c.turn); c.mesh.userData.setOpen?.(t < c.tGrab || t > c.tDown ? 1 : 0); c.mesh.visible = true; }
+    S.toHere(w, this.pos); this.up.set(0, 1, 0).applyQuaternion(_q); this.fwd.set(0, 0, 1).applyQuaternion(_q); S.toHere(this.up, this.up); S.toHere(this.fwd, this.fwd);
     this.tumble = damp(this.tumble % (Math.PI * 2), 0, 0.1, dt); this.spinVis = damp(this.spinVis % (Math.PI * 2), 0, 0.1, dt);
     this.body.vel.set(0, 0, 0); this._orient();
-    if (t >= c.D) { const spot = c.to.clone(); const yaw = c.yaw; this._endCrane(); this.respawnAt(spot, yaw); this.invulnT = TUNE.invuln; }
+    if (t >= c.D) { const spot = S.toHere(c.to), f = S.toHere(c.fw); this._endCrane(); this.respawnAt(spot, Math.atan2(f.x, f.z)); this.invulnT = TUNE.invuln; }
   }
   _endCrane() { const c = this.crane; if (!c) return; this.crane = null; if (c.mesh) { try { c.mesh.parent?.remove(c.mesh); c.mesh.traverse((o) => { o.geometry?.dispose?.(); }); } catch (e) { /* */ } } if (this.mode === 'crane') this.mode = 'free'; }
   dispose() { this._endCrane(); }
@@ -886,7 +892,7 @@ function ensureSystem(ctx) {
     // after the player model posed itself: roll the rider with the kart on loops, banks and mag rails
     frameUpdate: () => {
       const p = ctx.player, m = p?.mounted, root = p?.model?.root; if (!root) return;
-      if (m?.isKart && m.kb) { root.quaternion.copy(m.kb.quat); if (p.gravityFrame) root.quaternion.premultiply(p.gravityFrame.q); root.userData.kartRolled = true; }
+      if (m?.isKart && m.kb) { root.quaternion.copy(m.kb.quat); if (p.gravityFrame) root.quaternion.premultiply(p.gravityFrame.q); ctx.worldRef?.gravity?.turning(root.quaternion); root.userData.kartRolled = true; }
       else if (root.userData.kartRolled) { root.userData.kartRolled = false; root.rotation.x = 0; root.rotation.z = 0; }
     },
     dispose: () => { SYSTEMS.delete(ctx); },

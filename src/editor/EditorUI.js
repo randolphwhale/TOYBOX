@@ -26,6 +26,7 @@ import { legacyHidden } from '../successor/curation.js';
 setLegacyFilter(legacyHidden);
 import { fmtM } from './placing.js';
 import { listSelectionActions, onSelectionActionsChange, registerTool, listTools, getTool, onToolsChange, registerCommand, listCommands, getCommand, onCommandsChange, runCommand, cmdEnabled, cmdChecked, matchScore, shortcutRows, keyConflicts } from './tools/registry.js';
+import { uncoupleSelection, canUncoupleSelection, fitSelection, canFitSelection } from './uncoupleGravity.js';
 import { registerPanel, listPanels, getPanel, onPanelsChange, panelVisible, panelBadge } from './panels/registry.js';
 import { partGroups } from '../core/LevelStore.js';
 import { hasFixedSizes } from '../parts/sizes.js';
@@ -906,6 +907,8 @@ const shellMethods = {
     // editor core (V2-01): groups, lock / hide / isolate, layers, mirror / grow, settings clipboard, the Preview clock, games
     C('edit.group', 'Edit', 'Group selection', 'group', () => ed.groupSelection(), { order: ord(), keys: 'Ctrl G', enabled: sel, keywords: 'name set bundle tag' });
     C('edit.ungroup', 'Edit', 'Ungroup', 'group', () => ed.ungroupSelection(), { order: ord(), keys: 'Ctrl Shift G', enabled: () => !!ed.selectionGroup?.(), keywords: 'split break' });
+    C('edit.fitfield', 'Edit', 'Fit Gravity Shape to what it surrounds', 'group', () => fitSelection(ed), { order: ord(), enabled: () => canFitSelection(ed), keywords: 'gravity field size pull resize' });
+    C('edit.uncouple', 'Edit', 'Uncouple gravity fields', 'group', () => uncoupleSelection(ed), { order: ord(), enabled: () => canUncoupleSelection(ed), keywords: 'planet pull split separate gravity shape' });
     C('edit.lock', 'Edit', 'Lock selection', 'lock', () => ed.lockSelection(), { order: ord(), keys: 'Ctrl L', enabled: sel, keywords: 'freeze pin click through' });
     C('edit.unlockAll', 'Edit', 'Unlock all parts', 'unlock', () => ed.unlockAll(), { order: ord(), keys: 'Ctrl Shift L', keywords: 'unfreeze' });
     C('edit.copySettings', 'Edit', 'Copy settings', 'copy', () => ed.copySettings(), { order: ord(), keys: 'Ctrl Shift C', enabled: () => ed.selection.size === 1, keywords: 'properties style eyedropper', menu: false });
@@ -941,7 +944,7 @@ const shellMethods = {
     C('level.deathZones', 'Level', 'Death zones', 'volume', () => ui.ed.setTool('deathzones'), { order: ord(), keywords: 'fall floor walls ceiling kill bottom pit' });
     C('help.sheet', 'Help', 'Help & shortcuts', 'help', () => ui.openHelp(), { order: ord(), keys: '? / F1', keywords: 'keys cheat sheet controls hotkeys' });
     C('help.coach', 'Help', 'First Level lesson', 'sparkle', () => ui.showCoach(), { order: ord(), keywords: 'tutorial tips intro how to build school' });
-    C('help.controls', 'Help', 'Game controls…', 'keyboard', () => import('../ui/ControlsPanel.js').then((m) => m.openControls({ root: ui.uiRoot })).catch((e) => console.error('[controls]', e)), { order: ord(), tip: 'Keys + mouse or two hands on keys; change any key', keywords: 'rebind keyboard mouse bindings' });
+    C('help.controls', 'Help', 'Settings…', 'settings', () => Promise.resolve(globalThis.app?.openSettings?.()).catch((e) => console.error('[settings]', e)), { order: ord(), tip: 'Controls, camera, sound and display, the same as in play', keywords: 'game controls rebind keyboard mouse bindings sound volume camera display' });
   },
   showLevelSettings() { this.setMode('level'); for (const q of listPanels('right')) this.closePanel(q.id); this.ed.clearSelection(); this.schedulePanel(true); requestAnimationFrame(() => { this.propsScroll.scrollTop = 0; this.flashEl(this.props); }); },
   showSkySettings() {
@@ -1177,7 +1180,7 @@ const shellMethods = {
       field, grid);
     this.modal.show({ title: 'Help & shortcuts', iconName: 'help', color: '#ffb21a', size: 'wide tb-helpmodal', body,
       foot: [h('button', { class: 'tb-act', onclick: (e) => { this.ed.toggleSounds(); e.currentTarget.lastChild.textContent = this.ed.prefs.sounds === false ? 'Sounds: off' : 'Sounds: on'; } }, h('span', { html: icon('sound', 18) }), h('span', {}, this.ed.prefs.sounds === false ? 'Sounds: off' : 'Sounds: on')),
-        h('button', { class: 'tb-act', onclick: () => { this.modal.close(); runCommand('help.controls', this.ed, this); } }, h('span', { html: icon('keyboard', 18) }), 'Game controls'),
+        h('button', { class: 'tb-act', onclick: () => { this.modal.close(); runCommand('help.controls', this.ed, this); } }, h('span', { html: icon('settings', 18) }), 'Settings'),
         h('button', { class: 'tb-act', onclick: () => { this.modal.close(); import('../school/index.js').then((m) => { m.installSchool(this.ed); m.openSchoolBook(this.ed); }); } }, h('span', { html: icon('sparkle', 18) }), 'Maker School'),
         h('button', { class: 'tb-act', onclick: () => { this.modal.close(); this.showTitle?.(); } }, h('span', { html: icon('home', 18) }), 'Title screen'),
         h('button', { class: 'tb-act primary', onclick: () => this.modal.close() }, 'Close')] });

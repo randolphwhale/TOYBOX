@@ -7,6 +7,7 @@ import {editAreas} from './AreaStudio.js';
 //   costume (costume id from defineCostume, '' = classic), startPowerup (legacy), startGear: [weaponId] (max 5; ids as in
 //   defineWeapon, i.e. WITHOUT the 'gear_' part prefix), startSpells: [spellId] (max 5; WITHOUT 'spell_'),
 //   objectives: [{type, tag?, count?, time?, label?}], objectiveMode ('all'|'any'), killY, timeLimit, music.
+//   coinBonus: { every, give, channel? } what Lad gets each time he has picked up another so many coins (core/coinBonus.js); absent = a heart every 100
 //   onDeath: 'checkpoint' (everything goes back to how it was at the checkpoint) | 'keep' (only the hero goes back);
 //            absent = 'checkpoint', or 'keep' in match-like modes (play/rewind.js deathRule)
 // Wave 3/4 (editor writes, runtime streams read; a missing key = feature off). Names match the systems exactly:
@@ -38,10 +39,14 @@ import { JUMPS, measureJumps, movesetOf, lockedBy } from '../play/player/moveset
 import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
 import { openMovesMenu, setLevelMoveset, movesetCounts, gameMoveset, gameBalance, ZONE_TYPES } from './moves/MovesMenu.js';
 import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, levelCode } from './game/GameBoard.js';
-import { inForce, levelList, openGame } from './SystemsDisplays.js';
+import { beneath, followsLevel, inForce, levelList, openGame } from './SystemsDisplays.js';
 import { areaSection, ownership, scopedSelect } from './scope.js';
 import { skySection } from './SkySettings.js';
 import { musicSection } from './MusicRoom.js';
+import { coinBonus } from '../core/coinBonus.js';
+import { coinBonusControls } from './coinBonusControls.js';
+import { dyingControls } from './dyingSection.js';
+import { mergeDying, ownDying } from '../game/dying.js';
 import { deathZoneRow } from './tools/deathZoneTool.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
 
@@ -100,7 +105,7 @@ function chipList(ids, recOf, onRemove, emptyText) {
 const SKY_KEYS = ['sky', 'skybox', 'time', 'clock', 'calendar', 'weather']; // the Sky settings section goes back to the level's as one
 // what a level with no hero of its own means: in a game players only bring their saved hero when the maker allows it
 const heroUnset = () => { const g = openGame(); return g && !g.options?.playerChanges ? 'Not set (Lad)' : 'Player\u2019s pick'; };
-export function levelSettingsSections(ui, ed, startPowerupPicker) {
+export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   const lvl = ed.store.getLevel(); const st = inForce(lvl); // what is in force: the area's own, else the level's, else the game's
   const own = ownership(ed, lvl);
   const set = (patch, label) => ed.setSettings(patch, label);
@@ -123,7 +128,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
     own('foeAlarm', h('div', {}, row('Foes call for help', ui.controlNum({ min: 0, max: 15, step: 1 }, st.foeAlarm ?? 5, (v) => set({ foeAlarm: v }, 'Foes call for help'))),
       h('p', { class: 'tb-row-note' }, (st.foeAlarm ?? 5) > 0 ? `Hitting a foe alerts others within ${st.foeAlarm ?? 5} m. A slap while tiptoeing alerts nobody` : '0 = foes ignore a fight beside them'))),
     own('music', row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off'))))));
-  out.push(own('onDeath', deathSection(set, { ...lvl, settings: st })));
+  out.push(own('onDeath', deathSection(set, { ...lvl, settings: st })), dyingSection(ed, lvl, set));
   out.push(own(SKY_KEYS, skySection(ui, ed, { ...lvl, settings: st }, st))); // look, skybox, time, days, weather, dates
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
@@ -163,6 +168,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   out.push(...worldSections(ui, ed, st, own));
   // ---- Goals (objectives)
   out.push(objectivesSection(ui, ed, st));
+  out.push(own('coinBonus', coinSection(set, st, powerupList?.() || [])));
   // ---- the one list of game systems and on-screen displays (SystemsDisplays.js)
   out.push(own('systems', sec('Systems & displays', levelList(ui, ed))));
   // ---- W4K: groups registered by kits (src/editor/levelSettingsRegistry.js)
@@ -174,6 +180,10 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
     lvl.parts.length ? null : h('div', { class: 'tb-stat', style: { gridColumn: '1/-1' } }, 'No parts yet')),
   Object.keys(frc).length ? h('div', { class: 'tb-frstats' }, FRANCHISES.filter((f) => frc[f.id]).map((f) => h('button', { class: 'tb-frstat', style: { '--fr': hex(f.color) }, 'data-tip': f.label, 'data-sub': `${frc[f.id]} parts • click to select them`, onclick: () => ed.selectFranchise?.(f.id) }, h('i', {}, glyph(f)), h('b', {}, String(frc[f.id]))))) : null));
   return out;
+}
+function coinSection(set, st, powers) {
+  const c = coinBonusControls(coinBonus(st), (coins, label) => set({ coinBonus: coins }, label), powers);
+  return sec('Coins', row('Bonus', c.what), c.every && row('Every', [c.every, h('small', {}, 'coins')]), c.channel && row('Channel', c.channel), h('p', { class: 'tb-row-note' }, c.note));
 }
 function gravityNote(g) { return g < 0.45 ? 'Floaty: big moon jumps' : g < 0.8 ? 'Low gravity (space levels use ×0.6)' : g > 1.25 ? 'Heavy: short, snappy jumps' : g > 1.02 ? 'A little heavier than normal' : 'Normal gravity'; }
 
@@ -357,6 +367,15 @@ function deathSection(set, lvl) {
     h('div', { class: 'tb-seg', style: SEG_WRAP }, rows.map(([id, label, tip]) => h('button', { style: NOWRAP, class: rule === id ? 'on' : '', 'aria-pressed': String(rule === id), 'data-tip': label, 'data-sub': tip, onclick: () => set({ onDeath: id }, 'When the hero dies: ' + label) }, label))),
     h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, note),
     !chosen && matchLike(lvl) ? h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, 'Chosen automatically: in a match, a score game or a survival game the play goes on after a death.') : null);
+}
+
+// what a death costs, and game over: lives and coins (game/dying.js)
+function dyingSection(ed, lvl, set) {
+  const area = followsLevel(lvl), game = !!openGame(), zones = lvl.parts.filter((p) => p.props?.$dying).length, W = heroWords(lvl);
+  const below = beneath(lvl).dying || {}, card = area ? {} : ownDying({ ext: lvl.ext }); // the Game mode card's lives are the level's own
+  return sec('What dying costs', ...dyingControls({ own: lvl.settings.dying, below: { ...mergeDying(below, card), per: card.lives ? 'level' : below.per }, scope: area ? 'area' : 'level', base: area ? 'level' : game ? 'game' : null, inGame: game, who: W('Lad'), put: (v, label) => set({ dying: v }, label) }),
+    h('button', { class: 'tb-act', style: { width: '100%' }, 'data-tip': 'Give one spot its own rule', 'data-sub': W('Places a Move Zone. Falling out of it counts as dying in it, so a whole tower can be free'), onclick: () => { ed.pickType('vw_move_zone'); ed.ui.toast('Click where dying should cost something else, then choose it under \u201cDying here\u201d', 'info', 4200); }, html: icon('plus', 15) + ' Another rule for one spot' }),
+    zones ? h('p', { class: 'dy-note' }, `${zones} zone${zones === 1 ? ' has its' : 's have their'} own rule.`) : null);
 }
 
 const SEG_WRAP = { flexWrap: 'wrap', rowGap: '4px' }; const NOWRAP = { whiteSpace: 'nowrap', flex: '1 0 auto' };

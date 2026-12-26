@@ -33,7 +33,7 @@ export function install(ctx, world) {
     addTime(sec) { for (const c of K.courses.running()) { c.time = Math.max(0, c.time + sec); K.ui?.splitFlash(c.time, sec); } },
     failRunning(reason) { for (const c of K.courses.running()) c.fail(reason); },
     retry() {
-      if (K._retrying || K.disposed) return; K._retrying = true;
+      if (K._retrying || K.disposed || ctx.lives?.holding) return; K._retrying = true;
       const go = () => { try { if (world?.restart) world.restart(); else ctx.hud?.handlers?.onRestart?.(); } catch (e) { console.error('[challenge] retry', e); } };
       try { (globalThis.queueMicrotask || ((f) => Promise.resolve().then(f)))(go); } catch (e) { go(); }
     },
@@ -41,7 +41,7 @@ export function install(ctx, world) {
       let s = 0; for (const p of parts) { const pr = p?.props || {}; switch (p?.type) {
         case 'ch_gem': s += +pr.value || 100; break; case 'ch_gem_ring': s += (+pr.points || 500) + 20 * (+pr.count || 8); break;
         case 'ch_timer_bell': s += +pr.points || 500; break; case 'ch_timer_coin': s += 50; break; case 'ch_fire_ring': s += +pr.points || 200; break;
-        case 'ch_goal_flag': s += +pr.bonus || 1000; break; case 'ch_hoop': s += 30; break; default: } }
+        case 'ch_goal_flag': case 'ch_goal_pole': s += +pr.bonus || 1000; break; case 'ch_hoop': s += 30; break; default: } }
       return s;
     },
   };

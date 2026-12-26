@@ -19,6 +19,7 @@
 //   rewindKeep(data)  records and profile data an entity or system points at: never entered, never put back
 // An object with captureRewind() handles itself: the method returns a function that puts it back.
 // An object with rewindSkip === true is never entered (the reference to it is still restored).
+// A display is never entered either, and one that was made since the image stays with its owner (ui/handheld/shown.js).
 // object3D.userData.keepOnRewind = true: a mesh pool added to the play root after the image was taken stays there.
 //
 // Setting: level.settings.onDeath
@@ -31,6 +32,7 @@ import * as THREE from 'three';
 import { Collider } from '../collision/Collider.js';
 import { CollisionWorld } from '../collision/CollisionWorld.js';
 import { orderedClear, isKept, REWIND_TABLES } from './rewindOrder.js';
+import { isDisplay, afterRewind } from '../ui/handheld/shown.js';
 import { deathRule } from './deathRule.js';
 export { DEATH_RULES, deathRule, matchLike } from './deathRule.js';
 
@@ -45,7 +47,7 @@ const NO_FOLLOW = new Set(['def', '_motionRecord']);
 
 // (a proxy or a derived copy of ctx / its registry / its world queries is a service too)
 const service = (o) => !!o.worldRef || typeof o.getDef === 'function' || typeof o.entitiesInRadius === 'function';
-const opaque = (o) => service(o) || o.rewindSkip === true || typeof o.nodeType === 'number' || o.isBufferGeometry || o.isTexture || o.isBufferAttribute || o.isInterleavedBuffer
+const opaque = (o) => service(o) || o.rewindSkip === true || isDisplay(o) || typeof o.nodeType === 'number' || o.isBufferGeometry || o.isTexture || o.isBufferAttribute || o.isInterleavedBuffer
   || o.isRenderTarget || o.isWebGLRenderer || o.isCamera || o.isScene || o.isSkeleton
   || o instanceof Promise || o instanceof RegExp || o instanceof ArrayBuffer
   || (typeof o.dispatchEvent === 'function' && !o.isObject3D && !o.isMaterial) || typeof o.connect === 'function' && !!o.context;
@@ -125,9 +127,9 @@ class Image {
       const now = Object.keys(o);
       if (now.length !== keys.length || now.some((k, i) => k !== keys[i])) {
         const had = new Set(keys); // newest first: V8 keeps fast objects when the last-added field goes
-        for (let i = now.length - 1; i >= 0; i--) if (!had.has(now[i]) && !o[now[i]]?.nodeType) { try { delete o[now[i]]; } catch (e) { /* sealed */ } }
+        for (let i = now.length - 1; i >= 0; i--) if (!had.has(now[i]) && afterRewind(o[now[i]], undefined) === undefined) { try { delete o[now[i]]; } catch (e) { /* sealed */ } }
       }
-      for (let i = 0; i < keys.length; i++) if (!Object.is(o[keys[i]], vals[i]) && !(vals[i] == null && o[keys[i]]?.nodeType)) Reflect.set(o, keys[i], vals[i]); // (a page element made since is kept)
+      for (let i = 0; i < keys.length; i++) { const v = o[keys[i]]; if (Object.is(v, vals[i])) continue; const to = afterRewind(v, vals[i]); if (!Object.is(v, to)) Reflect.set(o, keys[i], to); }
     };
     for (let i = 0; i < this.objs.length; i += 3) put(this.objs[i], this.objs[i + 1], this.objs[i + 2]);
     for (let i = 0; i < this.arrs.length; i += 2) { const a = this.arrs[i], b = this.arrs[i + 1]; a.length = b.length; for (let k = 0; k < b.length; k++) if (!Object.is(a[k], b[k])) a[k] = b[k]; }
@@ -184,7 +186,7 @@ class Image {
 
 // World fields that are plain values
 const W_FIELDS = ['timeScale', '_hitstop', '_hsStart', '_hsLen', '_actT', '_subN', '_phN', '_acc', '_lavaCd', '_spawnN', 'gravityScale', 'finished'];
-const SAVE_KEEP = ['stats', 'playtime', 'fails', 'skipped', 'assist', 'created', 'savedAt', 'modeBest', 'at', 'finished', 'challengeRecords', 'kartGhosts', 'kartCups', 'scorecardBest', 'puzzle'];
+const SAVE_KEEP = ['stats', 'playtime', 'fails', 'skipped', 'assist', 'created', 'savedAt', 'modeBest', 'at', 'finished', 'challengeRecords', 'kartGhosts', 'kartCups', 'scorecardBest', 'puzzle', 'lives', 'lifeBonus', 'owed'];
 
 export function createRewind(world) {
   const hooks = new Set(); const images = new Map(); let start = null, latest = null, pending = null, wantStart = true;
@@ -218,7 +220,7 @@ export function createRewind(world) {
   const saveData = () => { const s = world.ctx.journey?.source || world.ctx.save; return s?.data || null; };
 
   function capture() {
-    const t0 = now(), ctx = world.ctx, im = new Image(world, skipSet()); im.seq = ++seq;
+    const t0 = now(), ctx = world.ctx, im = new Image(world, skipSet()); im.seq = ++seq; im.pace = world.pace; // how fast the world ran (World.pace)
     im.entities = world.entities.slice(); im.byId = [...world.byId]; im.proj = world._projList.slice(); im.fields = W_FIELDS.map((k) => world[k]);
     im.passages = [...(world._passages || [])];
     im.rootKids = world.root.children.slice();
@@ -279,7 +281,7 @@ export function createRewind(world) {
     const back = im.entities.filter((e) => e.alive === false);
     // 2. values
     for (let i = later.length - 1; i >= 0; i--) { const b = later[i]; b.apply(); b.finishColliders(); for (const f of b.selfs) f(); if (b.h?.set) { try { b.h.set(b.v); } catch (e) { console.error('[rewind] first state ' + (b.h.name || ''), e); } } }
-    im.apply();
+    im.apply(); world.pace = im.pace;
     im.finishColliders();
     for (let i = 0; i < im.ctxKeys.length; i++) if (ctx[im.ctxKeys[i]] !== im.ctxVals[i]) Reflect.set(ctx, im.ctxKeys[i], im.ctxVals[i]);
     { const was = new Set(im.ctxKeys), ds = Object.getOwnPropertyDescriptors(ctx); for (const k of Object.keys(ds)) if (k[0] === '_' && 'value' in ds[k] && !was.has(k) && plainData(ds[k].value) && !later.some((b) => b.seen.has(ds[k].value))) delete ctx[k]; }

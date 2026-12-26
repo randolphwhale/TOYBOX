@@ -3,14 +3,14 @@ import { obstructionChoices, modeOf } from '../gfx/passage.js';
 // Two stored settings sit behind it, unchanged, so every older level keeps working:
 //   $look.obstruction  'auto' | 'outline' | 'opaque'   (missing = the level's setting, then the game's)
 //   $camSolid          true = secret: the camera is also kept from looking past the piece. It wins over $look.obstruction (nothing is
-//                      cut away and no silhouette shows through it), so "secret" is simply the strongest choice in the same list.
+//                      cut away and no dark shape shows through it), so "secret" is simply the strongest choice in the same list.
 //                      $camSolid works through the piece's collision, so choosing Secret also stores 'opaque': pieces without any
 //                      collision (bushes, banners) then stay whole too.
 const VOLUMES = new Set(['cam_volume', 'cam_blocker']); // never drawn in play: nothing to look through, and they have their own settings
 const HELP = {
   '': 'Uses the setting under Level settings > Hero moves, or the game’s own.',
-  auto: 'A hole opens in this piece around Lad, and his silhouette shows where he is still covered.',
-  outline: 'This piece stays whole. Lad’s silhouette shows through it.',
+  auto: 'When Lad is mostly covered, his dark shape shows through this piece. A hole opens in it only when it is so close to the camera that it fills most of the screen.',
+  outline: 'This piece always stays whole. When Lad is mostly covered, his dark shape shows through it.',
   opaque: 'This piece stays whole and Lad cannot be seen behind it. The camera may still move to the far side.',
   secret: 'For secret walls. This piece stays whole, Lad cannot be seen through it, and the camera never looks past it, so a room behind stays secret. A Camera Blocker around the room keeps the camera out from every side.',
 };

@@ -4,7 +4,7 @@
 //
 // Home service (H):
 //   state: H.home (save object, state.js), H.bag (add/take/count/list), H.day, H.hour, H.phase ('dawn'|'day'|'dusk'|'night'),
-//          H.weatherKind, H.sparks / addSparks / spend, H.commit()
+//          H.weatherKind, H.coins / earnCoins / spend, H.commit()
 //   things: H.things[kind] -> Set of controllers (plot, room, furniture, pond, bugs, dig, garden, shop, museum, tank, vivarium,
 //          plinth, villager, spot, board, mailbox)
 //   time:  a plot's dayMinutes drives ctx.clock (6:00 rolls the day), sleeping in a bed jumps to 7:00 next day; newDay() grows
@@ -32,6 +32,7 @@ import { attachHomePanels } from '../../ui/home/panels.js';
 import { attachActivities } from './activities.js';
 import { attachVillage } from './village.js';
 import { attachDecor } from './decorate.js';
+import { intoBody } from '../../play/actorFrame.js';
 
 export const id = 'home';
 export { partMesh, buildFurniture, finishMat };
@@ -47,7 +48,7 @@ export function install(ctx, world) {
     get hour() { return ctx.clock?.active ? ctx.clock.hours : home.hour; },
     get phase() { return phaseOf(H.hour); },
     get weatherKind() { return ctx.weather?.kind || 'clear'; },
-    get sparks() { return ctx.game?.sparks ?? home.sparks; },
+    get coins() { return ctx.game?.coins ?? home.sparks; },
     rng: (key) => seeded(String(ctx.level?.name || 'lvl') + '|' + key + '|' + home.day),
     hash,
   };
@@ -59,13 +60,13 @@ export function install(ctx, world) {
   H.sfx = (n, o) => { try { ctx.audio?.play?.(n, { volume: 0.6, ...(o || {}) }); } catch (e) {} };
   H.fx = (k, pos, o) => { try { ctx.particles?.burst?.(k, pos, o || {}); } catch (e) {} };
   H.bag = createBag(home, (op, idd, n) => { H.hud?.dirty(); emit('homeBag', { op, id: idd, n }); });
-  H.commit = () => { if (ctx.game && Number.isFinite(ctx.game.sparks)) home.sparks = ctx.game.sparks; home.hour = H.hour; store.commit(); };
-  // ---- wallet: sparks live on ctx.game (GameState) while playing; mirrored into the save so they persist inside a game
-  if (ctx.game && store.persistent && home.sparks > 0 && !ctx.game._homeLoaded) { ctx.game._homeLoaded = true; try { ctx.game.addSparks(home.sparks, 'home'); } catch (e) { ctx.game.sparks = (ctx.game.sparks || 0) + home.sparks; } }
-  H.addSparks = (n, why) => { n = Math.round(n); if (ctx.game?.addSparks) ctx.game.addSparks(n, why || 'home'); else home.sparks = Math.max(0, home.sparks + n); home.sparks = ctx.game ? ctx.game.sparks : home.sparks; H.hud?.dirty(); };
-  H.spend = (n) => { n = Math.round(n); if (ctx.game?.spendSparks) { const ok = ctx.game.spendSparks(n); if (ok) home.sparks = ctx.game.sparks; H.hud?.dirty(); return ok; } if (home.sparks < n) return false; home.sparks -= n; H.hud?.dirty(); return true; };
+  H.commit = () => { if (ctx.game && Number.isFinite(ctx.game.coins)) home.sparks = ctx.game.coins; home.hour = H.hour; store.commit(); };
+  // ---- purse: coins live on ctx.game (GameState) while playing; mirrored into the save (home.sparks, its name from when shops took sparks) so they persist inside a game
+  if (ctx.game && store.persistent && home.sparks > 0 && !ctx.game._homeLoaded) { ctx.game._homeLoaded = true; try { ctx.game.earnCoins(home.sparks, 'home'); } catch (e) { ctx.game.coins = (ctx.game.coins || 0) + home.sparks; } }
+  H.earnCoins = (n, why) => { n = Math.round(n); if (ctx.game?.earnCoins) ctx.game.earnCoins(n, why || 'home'); else home.sparks = Math.max(0, home.sparks + n); home.sparks = ctx.game ? ctx.game.coins : home.sparks; H.hud?.dirty(); };
+  H.spend = (n) => { n = Math.round(n); if (ctx.game?.spendCoins) { const ok = ctx.game.spendCoins(n); if (ok) home.sparks = ctx.game.coins; H.hud?.dirty(); return ok; } if (home.sparks < n) return false; home.sparks -= n; H.hud?.dirty(); return true; };
   H.heal = (n = 1) => { try { const g = ctx.game; if (g && g.hearts < g.maxHearts) { if (g.heal) g.heal(n); else g.hearts = Math.min(g.maxHearts, g.hearts + n); return true; } } catch (e) {} return false; };
-  H.canAfford = (n) => (H.sparks || 0) >= n;
+  H.canAfford = (n) => (H.coins || 0) >= n;
   // ---- registry of controllers
   H.attach = (kind, ent) => {
     const set = H.things[kind] || (H.things[kind] = new Set());
@@ -135,6 +136,7 @@ export function install(ctx, world) {
   // ---- interaction (nearest wins, facing breaks ties), runs in the 'world' phase: after entities, before the player
   H.near = null;
   H.nearBlocks = () => false; // tools read attack, interact reads action: a prompt nearby never blocks a tool
+  const _to = new THREE.Vector3();
   const pickInteract = () => {
     const p = ctx.player; if (!p || p.dead || p.mounted || H.busy()) return null;
 
@@ -143,7 +145,7 @@ export function install(ctx, world) {
       const it = c.interact; if (!it || c.ent?.alive === false || c.ent?.inactive) continue;
       if (it.when && !it.when()) continue;
       const pos = it.pos ? it.pos() : c.ent.pos; if (!pos) continue;
-      const dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, dy = p.pos.y - pos.y; const r = it.range ?? 1.8;
+      const to = intoBody(ctx, p, _to.copy(pos).sub(p.pos)), dx = to.x, dz = to.z, dy = -to.y; const r = it.range ?? 1.8;
       if (dy < -2 || dy > 2.6) continue; const d2 = dx * dx + dz * dz; if (d2 > r * r) continue;
       const d = Math.sqrt(d2) || 1e-3; const facing = (dx * fx + dz * fz) / d; const s = d - facing * 0.6 + (it.priority || 0);
       if (s < bs) { bs = s; best = c; }
@@ -172,7 +174,8 @@ export function install(ctx, world) {
       H.near = pickInteract();
       if (H.near && inp?.action?.pressed && !(ctx._npcHub?.near) && !ctx._npcHub?.panel) {
         inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false; if (inp.spin) inp.spin.pressed = false;
-        try { H.near.interact.act(); } catch (e) { console.error('[home interact]', e); }
+        const used = H.near.ent; try { H.near.interact.act(); } catch (e) { console.error('[home interact]', e); }
+        ctx.inside?.used(used);
       }
     },
     frameUpdate(dt) { if (!H.disposed) { try { H.decor?.frame(dt); } catch (e) { console.error('[home decor frame]', e); } try { H.hud?.frame(dt); } catch (e) { console.error('[home hud]', e); } } },

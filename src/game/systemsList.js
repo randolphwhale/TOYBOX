@@ -1,7 +1,7 @@
 // Systems & displays: every game system and every on-screen display a level can have, in one list (docs: PIECE-CHECKLIST section 8).
 // The editor's list, the rule "show or hide a display", the World (pieces of a system that is off become scenery) and the HUD all
 // read the records below. What a maker chose is stored as described in systemsRecord.js; what a level needs, and why, is worked out in
-// systems.js. Its only import has none itself, so any module can read the list.
+// systems.js. Its imports have none themselves, so any module can read the list.
 //
 // A record:
 //   id, label, icon, blurb   what the list shows
@@ -29,6 +29,7 @@
 //   alone    true: one of the basic displays, listed even when nothing in the level calls for it
 
 import { clothesFor, whenHere } from './wardrobeRecord.js';
+import { gameDying, mergeDying, ownDying } from './dying.js';
 
 const outfitHas = (l, key, f = () => true) => Object.values(l.settings?.wardrobe?.outfits || {}).some((o) => (o?.[key] || []).some(f)); // an outfit that brings weapons or spells
 const has = (re) => (l) => (l.parts || []).some((p) => re.test(p?.type || ''));
@@ -36,11 +37,14 @@ const near = (ctx, p, r) => !!p && !!ctx.player?.pos && ctx.player.pos.distanceT
 const objective = (l, ...t) => (l.settings?.objectives || []).some((o) => t.includes(o?.type));
 
 const KEY = (t) => /(^|_)key(_|$)|keycard/.test(t || '') && !/^(mv|gear|spell|home|kt)_/.test(t);
+const SHOP = /^vendor_stall$|^shop_|^card_shop$|^home_plot$/;
 const HURTS = new Set(['enemies', 'obstacles', 'hazards']);
 // "Fireball uses mana": the first piece of the level that `is` picks (a pattern, or a function of the type)
 const first = (l, k, is, text) => { const p = (l.parts || []).find((x) => x?.type && (is.test ? is.test(x.type) : is(x.type))); return !!p && `${k.name(p.type)} ${text}`; };
 const rule = (l, re) => re.test(rulesText(l));
 export const freeSpells = (l) => l.settings?.systems?.spells?.free === true;
+const dying = (l, g) => mergeDying(gameDying(g?.options), ownDying(l)), lives = (l, g) => dying(l, g).lives > 0;
+const zonePrice = (l) => (l.parts || []).some((p) => p?.props?.$dying?.coins > 0);
 const modeLimits = (l) => { const m = l.ext?.mode, on = !!m?.win && m.win !== 'classic' && (m.win !== 'none' || +m.time > 0 || +m.lives > 0 || +m.rounds > 1); return on && !has(/^md_hud_/)(l) && 'the game mode is won or lost by it'; };
 const left = (c) => { const n = +c.settings?.timeLimit; return n > 0 ? Math.max(0, n - (c.game?.time || 0)) : null; };
 const urgent = (c) => { const n = left(c); return n != null && n <= 10; };
@@ -52,7 +56,8 @@ export const SYSTEMS = [
     need: (l, k) => first(l, k, (t) => HURTS.has(k.cat(t)), 'can hurt Lad') || (rule(l, /"do":"hurt"/) && 'a rule can hurt Lad'), now: (c) => (c.game?.hearts ?? 0) < (c.game?.maxHearts ?? 0),
     matters: 'Lad is hurt or healed. Stays while only one heart is left', watch: (c) => c.game?.hearts + '/' + c.game?.maxHearts, hold: (c) => c.game?.hearts <= 1 && c.game?.maxHearts > 1 },
   { id: 'coins', label: 'Coins', icon: 'coin', blurb: 'How many coins the hero holds', el: ['.hud .hud-count.coin'], first: 'needed', early: true, alone: true, needs: (c) => c.game?.coins > 0,
-    need: (l) => rule(l, /"stat":"coins"/) && 'a rule asks how many coins Lad has', matters: 'Lad gets or loses coins', watch: (c) => c.game?.coins },
+    need: (l, k, g) => first(l, k, SHOP, 'is paid in coins') || ((dying(l, g).coins > 0 || zonePrice(l)) && 'dying costs coins') || (rule(l, /"stat":"(coins|sparks)"/) && 'a rule asks how many coins Lad has'), matters: 'Lad gets or spends coins, or stands at a shop', watch: (c) => c.game?.coins,
+    hold: (c) => (c.entities || []).some((e) => /^vendor_stall$|^shop_/.test(e.part?.type || '') && near(c, e.pos, 4)) },
   { id: 'keys', label: 'Keys and stars', icon: 'key', blurb: 'Counters for keys and stars', el: ['.hud .hud-count.key', '.hud .hud-count.star'], first: 'needed', early: true,
     uses: (l) => (l.parts || []).some((p) => KEY(p?.type) || (/(^|_)stars?(_|$)/.test(p?.type || '') && !/^(npc|spell|gear|shop|hatch|mv|pal)_/.test(p.type))) && 'keys or stars placed', needs: (c) => c.game?.keys > 0 || c.game?.stars > 0,
     need: (l, k) => first(l, k, KEY, 'needs keeping count of') || (rule(l, /"stat":"(keys|stars)"/) && 'a rule asks for keys or stars'), now: (c) => c.game?.keys > 0,
@@ -68,11 +73,8 @@ export const SYSTEMS = [
   { id: 'countdowns', label: 'Countdowns', icon: 'clock', blurb: 'Timers started by rules', el: ['.hud .hz-rtimers'], first: 'needed', uses: (l) => /"do":"timerShow"/.test(rulesText(l)) && 'a rule starts a timer',
     need: (l) => /"do":"timerShow"/.test(rulesText(l)) && 'a rule puts Lad against the clock', now: (c) => c.rules?.timers?.length > 0,
     matters: 'a timer starts, every full minute, and its last 10 seconds', watch: (c) => (c.rules?.timers || []).map((t) => t.name + Math.ceil(t.left / 60)).join(), hold: (c) => (c.rules?.timers || []).some((t) => t.left <= 10) },
-  { id: 'sparks', label: 'Sparks', icon: 'sparkle', blurb: 'The money that shops take', el: ['.hud .hud-count.spark'], first: 'needed', early: true, uses: (l) => has(/^vendor_stall$|^shop_|^home_plot$/)(l) && 'a shop placed',
-    need: (l, k) => first(l, k, /^vendor_stall$|^shop_|^home_plot$/, 'is paid in Sparks'), matters: 'Lad earns or spends Sparks, or stands at a shop', watch: (c) => c.game?.sparks,
-    hold: (c) => (c.entities || []).some((e) => /^vendor_stall$|^shop_/.test(e.part?.type || '') && near(c, e.pos, 4)) },
-  { id: 'lives', label: 'Lives', icon: 'heart', blurb: 'Tries left in this game', el: ['.hud .hud-count.lives'], first: 'start', early: true, uses: (l, g) => g?.options?.lives > 0 && 'the game has lives',
-    need: (l, k, g) => g?.options?.lives > 0 && 'Lad can run out of lives', matters: 'Lad loses or gains a life. Stays while one is left', watch: (c) => c.gameInfo?.runner?.run?.lives, hold: (c) => c.gameInfo?.runner?.run?.lives === 1 },
+  { id: 'lives', label: 'Lives', icon: 'heart', blurb: 'How many lives are left', el: ['.hud .hud-count.lives'], first: 'start', early: true, uses: (l, g) => lives(l, g) && 'lives are limited',
+    need: (l, k, g) => lives(l, g) && 'Lad can run out of lives', matters: 'Lad loses or gains a life. Stays while one is left', watch: (c) => c.lives?.shown, hold: (c) => c.lives?.limited && c.lives.left === 1 },
   { id: 'weapon', label: 'Gear in hand', icon: 'gear', blurb: 'The weapon or tool being held, and its ammo', el: ['.hud .hx-weapon'], first: 'needed', uses: (l) => (l.settings?.startGear?.length > 0 && 'starting gear') || (outfitHas(l, 'gear') && 'an outfit with a weapon') || (has(/^gear_/)(l) && 'gear placed'),
     need: (l, k) => first(l, k, (t) => t.startsWith('gear_') && k.runsOut(t.slice(5)), 'can run out') || ((l.settings?.startGear || []).some((x) => k.runsOut(x?.id || x)) && 'the starting gear can run out') || (outfitHas(l, 'gear', k.runsOut) && 'an outfit\u2019s weapon can run out'), now: (c, k) => !!c.equipment?.active && k.runsOut(c.equipment.active),
     matters: 'Lad swaps, fires, reloads or picks up ammo, or fuel changes', watch: (c) => { const E = c.equipment, id = E?.active, L = c.player?.loadout; return [id, E?.back, id && E.ammo?.(id), id && E.clip?.(id), Math.round((L?.fuel || 0) * 10)].join(); }, hold: (c) => { const L = c.player?.loadout; return L?.reloadT > 0 || L?.charge > 0.02; } },
@@ -141,7 +143,7 @@ export const SYSTEMS = [
     free: 'Pals look after themselves', matters: 'a pal joins, grows or is knocked out' },
   { id: 'garage', label: 'Vehicle details', icon: 'vehicles', quiet: true, piece: /^garage_/, blurb: 'The name, engine and horn of the ride', el: ['.w7ga .ch', '.w7ga .hl'], first: 'needed', uses: (l) => has(/^travel_|^boat$|glider|^kart$/)(l) && 'a ride placed',
     need: (l, k) => first(l, k, /^garage_nitro_tank$/, 'runs out'), matters: 'Lad gets in, or nitro is used or refills', html: true },
-  { id: 'hype', label: 'Hype', icon: 'sparkle', quiet: true, blurb: 'The crowd warming up to the play', el: ['body > div:has(> div > span[data-s])'], first: 'needed', uses: (l) => has(/^champ_/)(l) && 'crowd pieces placed',
+  { id: 'hype', label: 'Hype', icon: 'sparkle', quiet: true, blurb: 'The crowd warming up to the play', el: ['.sm-hype'], first: 'needed', uses: (l) => has(/^champ_/)(l) && 'crowd pieces placed',
     free: 'Only applause', matters: 'the crowd warms up or cools down' },
 ];
 export const SYSTEM = Object.fromEntries(SYSTEMS.map((s) => [s.id, s]));

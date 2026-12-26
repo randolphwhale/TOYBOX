@@ -7,7 +7,7 @@
 //   allowed: { rule: { id: reason } } pieces the rule is not for (a coin is not solid). Every one needs a reason.
 // Never add a new piece to `known` to get it through: fix the piece, or ask w.
 // It also reads docs/successor/PIECE-CHECKLIST.md: every rule there says how it is checked, [check: name] or [by eye].
-// --list prints every finding, --write records today's findings as known (only the combining thread, and only for a new rule).
+// --list prints every finding, --write records today's findings as known (only the merging thread, and only for a new rule).
 import { SPLITS } from '../../../src/systems/pieceEra.js';
 import fs from 'fs';
 import path from 'path';
@@ -83,6 +83,33 @@ rule('words', () => { // Invisible, Hidden and False each mean one thing, and ha
     if (/\bhid(e|den)\b/i.test(p.label || '') && /in play/i.test(p.label)) wrong('words', d.id + '.' + k, `"${p.label}": there but unseen is Invisible`);
   }
 });
+// w, of the Signpost: "it will not have legible text on it from now on; it will be more like just a squiggle and will have to be interacted with".
+// Every piece is built with odd words in its text settings, on a canvas that writes down what is written on it.
+rule('signs', () => {
+  const WORD = 'Zebra Quiz', real = globalThis.document; let said = [];
+  const paint = () => new Proxy({ font: '10px x', measureText: (t) => ({ width: String(t).length * 6 }), fillText: (t) => said.push(String(t)), strokeText: (t) => said.push(String(t)), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}),
+    getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  globalThis.document = { ...real, __qaStub: undefined, createElement: (t) => (t === 'canvas' ? { width: 1, height: 1, style: {}, getContext: paint, toDataURL: () => '' } : real.createElement(t)) };
+  const mute = silence(); let read = 0;
+  try {
+    for (const d of defs) {
+      const words = Object.entries(d.props || {}).filter(([, p]) => p?.type === 'text').map(([k]) => k); if (!words.length || !d.buildMesh) continue;
+      said = []; let g = null; try { g = d.buildMesh(part(d, Object.fromEntries(words.map((k) => [k, WORD]))), kit); } catch { continue; } // `works` tells of one that does not build
+      const info = g?.userData?.signRead; if (info) read++;
+      if (said.some((t) => /zebra|quiz/i.test(t))) wrong('signs', d.id, 'writes the maker\'s words on itself. Show a squiggle, and let Lad read it with the interact key');
+      else if (info && info.read !== 'always') wrong('signs', d.id, 'shows no words, so it must always be readable: read: \'always\' in readInfo()');
+    }
+  } finally { globalThis.document = real; mute.restore(); }
+  if (whole && !read) wrong('signs', 'wooden_signpost', 'no sign was found to check');
+});
+rule('choices', () => { // a drop-down list in the settings has a value and a name to read for every choice, and starts on one of them
+  for (const d of defs) for (const [k, p] of Object.entries(d.props || {})) {
+    if (p?.type !== 'select' || !Array.isArray(p.options)) continue;
+    const vals = p.options.map((o) => (o && typeof o === 'object' ? o.value : o)), blank = p.options.findIndex((o, i) => vals[i] === undefined || (o && typeof o === 'object' && vals[i] !== '' && !String(o.label ?? '').trim()));
+    if (blank >= 0) wrong('choices', d.id + '.' + k, `choice ${blank + 1} is blank: write {value, label}`);
+    else if (p.default !== undefined && !vals.includes(p.default)) wrong('choices', d.id + '.' + k, `starts on "${p.default}", which is not in the list`);
+  }
+});
 rule('camera', () => { // how the camera treats a piece is set in the Camera section only
   for (const d of defs) for (const [k, p] of Object.entries(d.props || {})) if (!k.startsWith('$') && /camera/i.test(p.label || '')) wrong('camera', d.id + '.' + k, `"${p.label}" is a camera setting among the piece's own`);
 });
@@ -129,7 +156,11 @@ rule('texture', () => { // the terrain block, and land shapes that wear its text
 
 // ---------------------------------------------------------------- rules that need the piece in a level
 // cost: a performance limit, not a style rule (w wants no piece plainer than its legacy version). Twice the guide in remodel/DETAIL.md, as remodel/CRAFT.md allows
-const DRAWS = 12, LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
+// pickups whose shape w approved as it is, in two draws each: the boot's thick bolts, and the cape's folded cloth with its lining (one cloth, worked out once for all of them)
+// Two of the black and white endings: two whole poles, and a cloth of checks cut finely enough to wave
+// The Updraft Fan: five twisted blades under a guard, and the strokes of air, which are longer the higher it blows
+const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050, race_finish: 600, md_finish_zone: 700, updraft_fan: 700 };
+const DRAWS = 12, LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : APPROVED[d.id] ? APPROVED[d.id] : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
   : ['items', 'powerups', 'spells'].includes(d.category) && !e?.colliders?.some((c) => c.solid) ? 250 : 500);
 const triangles = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) { const g = m.geometry; n += ((g.index || g.attributes.position).count / 3) * (m.isInstancedMesh ? m.count : 1); } }); return Math.round(n); };
 const draws = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) n += Array.isArray(m.material) ? Math.max(1, m.geometry.groups.length) : 1; }); return n; };
@@ -187,7 +218,8 @@ if (['solid', 'bounce', 'reacts', 'cost', 'works', 'planet'].some(wantRule)) {
     }
     if (wantRule('bounce') || wantRule('reacts')) {
       S = await stage(d); S.tick(20); const a = landing(S, false); let moved = false;
-      if (a.up > 3 && !a.hurt && S.e.alive !== false) {
+      const onlyPull = S.e.movesAir && !S.e.colliders?.length; // nothing to land on: a pull that turns him over in the air is no bounce
+      if (a.up > 3 && !a.hurt && !onlyPull && S.e.alive !== false) {
         S.tick(4); const now = pose(S.e.object3D); S.w.dispose(); S = await stage(d); S.tick(20); const still = await stage(d); still.tick(20);
         landing(S, false); still.tick(1); for (let k = 0; k < 20 && !moved; k++) { S.tick(1); const x = pose(S.e.object3D); still.tick(1); const y = pose(still.e.object3D); moved = x.length !== y.length || x.some((v, i) => Math.abs(v - y[i]) > 0.01); }
         still.w.dispose(); if (!moved && now.length) wrong('reacts', d.id, 'bounces the hero and does not move itself');

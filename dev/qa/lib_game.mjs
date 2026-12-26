@@ -46,7 +46,7 @@ export async function openGame(gameOrId, o = {}) {
       this.travels.push({ name: level.name, levelId: this.runner?.cur?.levelId });
       try { this.world?.dispose(); } catch (e) {}
       const cam = new E.THREE.PerspectiveCamera(60, 16 / 9, 0.1, 600);
-      this.world = new E.World(structuredClone(level), { scene: new E.THREE.Scene(), camera: cam, dom: null, registry: E.registry, kit: E.kit, sfx: NOOP_SFX, particles: NOOP_PARTICLES, hud: null, env: null, onExit() {}, save: this.runner?.save });
+      this.world = new E.World(structuredClone(level), { scene: new E.THREE.Scene(), camera: cam, dom: null, registry: E.registry, kit: E.kit, sfx: NOOP_SFX, particles: NOOP_PARTICLES, hud: null, env: null, onExit() {}, save: this.runner?.save, gameInfo: this.runner && !this.runner.disposed ? this.runner.gameInfo() : undefined });
       setInput(this.world, input);
       if (t.spawnAt) { const p = this.world.ctx.player; p.teleport(t.spawnAt); if (t.spawnYaw != null) p.yaw = t.spawnYaw; }
       this.runner?.attachWorld(this.world);

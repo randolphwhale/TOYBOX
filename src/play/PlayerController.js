@@ -27,7 +27,7 @@
 //   an action edge from the same press (LMB / RT also set action) is swallowed; unarmed, attack (X / LMB / RT) acts as action.
 //   Action priority: mount, carry drop / pick up (1.6 m, 120 deg in front), powerup onAction, dive. Carrying blocks
 //   dive / pound / wall slide. faceLock (aiming) turns the hero to the camera yaw. Mounts: seatYaw (rad offset),
-//   riderPose ('ride'|'sit'|'stand'|'hang'|'pilot'|'prone'), usesAttack -> mount.onAttack(player, ctx), allowLoadout.
+//   riderPose ('ride'|'sit'|'stand'|'hang'|'pilot'|'prone'|'play'), usesAttack -> mount.onAttack(player, ctx), allowLoadout.
 //   ctx.gravityScale scales gravity (1 = unchanged feel). loadout.hitstopT > 0 freezes the hero for a few ms.
 // - W3-feel: hurt() while riding a protectsPlayer mount calls mount.onRiderHurt(n, opts) instead (no heart lost here).
 //   New states 'ledge' (hanging: jump / hold toward = climb, crouch / hold away = drop, jump + away = wall jump, sideways
@@ -55,9 +55,11 @@
 import { hitview, seeHit } from '../systems/hitview.js';
 import * as THREE from 'three';
 import { TUNING, MASK } from '../core/constants.js';
+import { powerOf } from '../systems/toughness.js';
 import { clamp, approach, angleApproach, wrapAngle, DEG } from '../core/math.js';
 import { createRng } from '../core/rng.js';
-import { POWERUPS } from './powerups.js';
+import { POWERUPS, powerupName } from './powerups.js';
+import { madeInLegacy } from '../systems/pieceEra.js';
 import { PlayerModel } from './PlayerModel.js';
 import { Loadout } from '../systems/loadout.js';
 import { crushPlayer } from '../systems/hazards.js';
@@ -111,7 +113,7 @@ export class PlayerController {
     this._kickNormal = new THREE.Vector3(); this._kickHeld = false;
     this.ext = new THREE.Vector3();
     this.poundPhase = 0; this.deadT = 0; this.deathReason = '';
-    this.powerups = []; // [{id, t (remaining s or Infinity), order}]
+    this.powerups = []; // [{id, t (remaining s or Infinity), order, worn (see givePowerup)}]
     this.tuningMods = new Set(); // W4: fn(t) applied after powerups / loadout / gravity / effects
     this._puOrder = 0;
     this.fireballs = [];
@@ -196,10 +198,11 @@ export class PlayerController {
   get onHandhold() { return this.isClimbing || this.state==='ledge' || this.state==='climb'; }
   get isSpinning() { return this.state === 'spin' || (this.state === 'airspin' && this.stateTime < this._t.airSpinTime); }
   get stateClass() { return stateClassOf(this); }
-  // an armed spell card stands in for the attack (Input delivers attack presses as `cast` while this holds)
-  castsWithAttack() {
+  // an armed spell card stands in for the attack, and so does the marked one while he aims with nothing else to shoot
+  // (Input delivers attack presses as `cast` while this holds)
+  castsWithAttack(aimHeld = false) {
     const S = this.ctx.spells;
-    return !!S?.armed && S.deck?.length > 0 && !this.dead && !this.loadout?.carry?.item && !this.isHeldBy?.('borrow')
+    return !!(S?.armed || this.loadout?.aimsSpell?.(aimHeld)) && S.deck?.length > 0 && !this.dead && !this.loadout?.carry?.item && !this.isHeldBy?.('borrow')
       && (!this.mounted || !!this.mounted.allowLoadout) && !this.onHandhold;
   }
   castsWhileRiding() { return !!this.mounted?.allowLoadout; }
@@ -298,7 +301,7 @@ export class PlayerController {
   }
   _computeTuning() {
     const t = this._t = { ...T0 };
-    for (const p of this.powerups) POWERUPS[p.id]?.tuning?.(t);
+    for (const p of this.powerups) POWERUPS[p.id]?.tuning?.(t, p);
     if (this.suit) this._suitTune(t);
     if (this.heroMove) this._heroTune(t);
     if (this.loadout) { try { this.loadout.tuning(t); } catch (e) { console.error(e); } }
@@ -443,7 +446,7 @@ export class PlayerController {
     return true;
   }
   _loseHearts(n,attacker) {
-    const g = this.ctx.game;
+    const g = this.ctx.game, k = powerOf(this.ctx, attacker); if (k !== 1) n = this.ctx.kits?.rpg ? n * k : Math.max(1, Math.round(n * k)); // hearts are whole
     if (g) {
       if (typeof g.damage === 'function') { g.damage(n,attacker); return g.hearts ?? 1; }
       g.hearts = Math.max(0, (g.hearts ?? 3) - n); return g.hearts;
@@ -561,18 +564,19 @@ export class PlayerController {
     try { this.ctx.camera?.snapBehind?.(); } catch (e) {}
   }
   addExternalVelocity(v) { if (v) this.ext.add(_b.set(v.x ?? v[0] ?? 0, v.y ?? v[1] ?? 0, v.z ?? v[2] ?? 0)); }
-  givePowerup(id) {
+  // worn: how it looks on him, { palette } = the remade one in those colours, false = as in Build 42. Left out: as the level it is in
+  givePowerup(id, { worn = !madeInLegacy(this.ctx.level) && {} } = {}) {
     const def = POWERUPS[id];
     if (!def) { console.warn('unknown powerup', id); return false; }
     if (def.suit) this._suitBeforeGive(id); // one suit at a time (W3-10)
     const ex = this.powerups.find((p) => p.id === id);
-    if (ex) { ex.t = def.duration > 0 ? def.duration : Infinity; ex.order = ++this._puOrder; }
-    else { this.powerups.push({ id, t: def.duration > 0 ? def.duration : Infinity, order: ++this._puOrder }); try { def.onGain?.(this, this.ctx); } catch (e) { console.error(e); } }
+    if (ex) { ex.t = def.duration > 0 ? def.duration : Infinity; ex.order = ++this._puOrder; ex.worn = worn; }
+    else { this.powerups.push({ id, t: def.duration > 0 ? def.duration : Infinity, order: ++this._puOrder, worn }); try { def.onGain?.(this, this.ctx); } catch (e) { console.error(e); } }
     this._computeTuning();
     this._audio('powerup');
     this._burst('sparkle', _b.copy(this.pos).setY(this.pos.y + this.height * 0.6), { count: 16, color: def.color });
-    this._emit('powerup', { id, label: def.label, duration: def.duration, gained: true });
-    this.model?.setPowerups?.(this.powerups.map((p) => p.id));
+    this._emit('powerup', { id, label: powerupName(def, worn), duration: def.duration, gained: true });
+    this.model?.setPowerups?.(this.powerups.map((p) => p.id), Object.fromEntries(this.powerups.map((p) => [p.id, p.worn])));
     this.model?.squash?.(1.25);
     return true;
   }
@@ -581,10 +585,10 @@ export class PlayerController {
   _removePowerup(id) {
     const i = this.powerups.findIndex((p) => p.id === id);
     if (i < 0) return;
-    this.powerups.splice(i, 1);
+    const { worn } = this.powerups.splice(i, 1)[0];
     try { POWERUPS[id]?.onLose?.(this, this.ctx); } catch (e) { console.error(e); }
-    this._emit('powerup', { id, label: POWERUPS[id]?.label, gained: false });
-    this.model?.setPowerups?.(this.powerups.map((p) => p.id));
+    this._emit('powerup', { id, label: powerupName(POWERUPS[id], worn), gained: false });
+    this.model?.setPowerups?.(this.powerups.map((p) => p.id), Object.fromEntries(this.powerups.map((p) => [p.id, p.worn])));
     this._computeTuning();
   }
   _stepPowerups(dt) {
@@ -700,11 +704,11 @@ export class PlayerController {
     if (input.spin && !input.oldScheme) input = this._attackView(input, t);
     if (this.loadout) { try { this.loadout.step(dt, input); } catch (e) { if (!this._loErr) { this._loErr = true; console.error('[loadout]', e); } } }
 
+    if (input.respawn?.pressed && !this.dead && this.ctx.lives?.costly && !this.ctx.game?.finished) { this.kill('retry'); this.ext.set(0, 0, 0); return; } // where dying costs something, trying again is a death
     this._heldA = !!input.attack?.held && !this.attackSpent && !input.oldScheme && !!input.spin; this._heldS = !!input.spin?.held;
     if (!this._heldA) this._unspent = false; else if (input.attack.pressed) this._unspent = true; // a press that has not become a blow yet
     if (this._recover > 0 || this._next || this.strike?.def.rest) input = this._recoverView(dt, input);
     if (this.attackSpent) input = this._spentView(input); // that press put something down: no punch as well
-
     if (input.respawn?.pressed && !this.dead && this.ctx.rewind?.ready && this.ctx.rewind.active && !this.ctx.game?.finished) { this.ctx.worldRef._retryAsked = true; this.ext.set(0, 0, 0); return; } // World puts the level back at the end of this frame
     if (input.respawn?.pressed && !this.dead) { this.respawn(); this.ext.set(0, 0, 0); return; }
     if (this.dead) { this._deadStep(dt); this.ext.set(0, 0, 0); return; }
@@ -809,17 +813,21 @@ export class PlayerController {
     return v;
   }
 
+  // the ride that the action key gets on from here; the "Ride" sign asks the same question, so that it never shows where the key does nothing
+  _rideAt() {
+    let best = null, bd = 1.8 * this.scale + 0.2, list = [];
+    try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.5 * this.scale, (e) => e && e.mountable && e.alive !== false) || []; } catch (e) { list = []; }
+    for (const e of list) { const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z); if (d < bd && Math.abs(e.pos.y - this.pos.y) < 2.5) { bd = d; best = e; } }
+    return best;
+  }
+  rideInReach() { return this.mounted || this.dead ? null : this._rideAt() || this.ctx.world?.rideNear?.() || null; } // rideNear: he stands against a long or wide one (bouncy.js)
   _handleAction(input, t) {
     const st = this.state;
     if (this.strike) { if (this._strikeHeld()) return; this._endStrike(); this.setState(this.grounded ? 'idle' : 'fall'); return this._handleAction(input, t); }
     if (CLIMB_STATES.has(st) || st === 'ledge') return; // the grip controller owns Let go
     // 1. mount a nearby vehicle
     if (this.mountCooldown <= 0 && st !== 'pound') {
-      let best = null, bd = 1.8 * this.scale + 0.2;
-      let list = [];
-      try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.5 * this.scale, (e) => e && e.mountable && e.alive !== false) || []; } catch (e) { list = []; }
-      for (const e of list) { const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z); if (d < bd && Math.abs(e.pos.y - this.pos.y) < 2.5) { bd = d; best = e; } }
-      if (best) { if (this.loadout?.carry && !this.actionSpent) this.loadout.carry.byHand = false; this.mount(best); return; }
+      const best = this._rideAt(); if (best) { if (this.loadout?.carry && !this.actionSpent) this.loadout.carry.byHand = false; this.mount(best); return; }
     }
     // 1b. carry: pick up a prop in front of us, or take hold of what we carry already. While the button stays down it does nothing else (_spentView)
     const lo = this.loadout;
@@ -1301,7 +1309,7 @@ export class PlayerController {
 
   _deadStep(dt) {
     this.deadT += dt;
-    if (this.deadT > 1.7) this.respawn();
+    if (this.deadT > 1.7 && !this.ctx.lives?.holding) this.respawn();
   }
 
   _seat() {
@@ -1712,6 +1720,7 @@ export class PlayerController {
     if (this._firm(t)) this._refill(t);
     this.controlLock = Math.min(this.controlLock, 0);
     this._lastLandKind = s === 'longjump' ? 'longjump' : s; this._hitCombo = 0; this._stompN = 0;
+    if (this.ctx.world?.rideCatches?.(this)) return; // a kart, mount or other ride bounces him this very step, as an NPC's head does (bouncy.js)
     const rollAir = this._rollAir; this._rollAir = false;
     if (this.suit && this._suitLand(preVy, t, s)) return;
     if (this.heroMove && this._heroLand(preVy, t, s)) return;
@@ -1745,6 +1754,7 @@ export class PlayerController {
     if (gOwner && gOwner !== this && typeof gOwner.onHit === 'function') { hit.add(gOwner); try { gOwner.onHit(hitObj(_down.clone()), this.ctx); } catch (e) { console.error(e); } }
     if (hitview.on) { const at = { fan: Math.PI, x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: 0, lo: 0, hi: 1 * this.scale }; // things break as far as poundRadius; foes are only hurt under him, and shoved a little further out
       seeHit(this, 'pound', { ...at, r: t.poundHurts ? t.poundRadius * this.scale : (this.radius ?? 0.4) + 0.08 }); if (!t.poundHurts) seeHit(this, 'shove', { ...at, r: t.poundShove * this.scale, hi: 0.4 * this.scale, soft: true }); }
+    if (gOwner?.ride?.opens) { hit.add(gOwner.ride); try { gOwner.ride.onHit(hitObj(_down.clone()), this.ctx); } catch (e) { console.error(e); } } // a crate he stands on, with something inside
     let list = [];
     try { list = this.ctx.world?.entitiesInRadius?.(this.pos, t.poundRadius * this.scale, (e) => e && e !== this && e.alive !== false) || []; } catch (e) { list = []; }
     for (const e of list) {

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lass's skirt, before and after</title>
+<meta name="claude:search" content="A side-by-side 3D viewer of a cartoon game hero with two versions of her clothes, before and after fixes to how her skirt and coats hang. Pick a move such as crawling or climbing, scrub or play it frame by frame, and drag to turn one camera that both sides share. Bright toy-like game look on a sky-blue page.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1ff,#0f2135);--ink:light-dark(#12304f,#e6f2ff);--card:light-dark(#ffffff,#1a3150);--line:light-dark(#b9dcf5,#2c4a6e);--red:#e8434b;--slate:light-dark(#5b6b80,#9fb1c7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{padding:14px 16px 6px;max-width:1500px;margin:auto}
+h1{font-size:clamp(24px,3.4vw,38px);line-height:1.05;margin:0 0 4px;font-weight:900}
+header p{margin:0;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;padding:10px 16px;max-width:1500px;margin:auto}
+label{display:grid;gap:2px;font-size:13px;font-weight:700}
+select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+button{cursor:pointer;font-weight:700}button:hover{border-color:var(--red)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.cams{display:flex;gap:6px;flex-wrap:wrap}
+.stage{position:relative;max-width:1500px;margin:auto;padding:0 16px}
+.stage canvas{display:block;width:100%;height:min(64vh,660px);border-radius:14px;background:#8fc8ef;touch-action:none;cursor:grab}
+.tags{position:absolute;inset:0 16px;display:grid;grid-template-columns:1fr 1fr;pointer-events:none}
+.tags.tall{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+.tags div{border:3px solid var(--slate);border-radius:14px;position:relative}.tags .after{border-color:var(--red)}
+.tag{position:absolute;left:10px;top:10px;background:var(--slate);color:#fff;font-weight:900;padding:4px 12px;border-radius:999px;font-size:15px}
+.after .tag{background:var(--red)}
+.wait[hidden]{display:none}
+.wait{position:absolute;inset:0 16px;display:grid;place-items:center;background:#8fc8efcc;color:#12304f;font-weight:700;text-align:center;padding:20px;border-radius:14px}
+.time{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px 18px;max-width:1500px;margin:auto}
+.time input[type=range]{flex:1 1 260px;height:44px;accent-color:var(--red)}
+#at{font-variant-numeric:tabular-nums;font-weight:700;min-width:13em}
+@media(max-width:700px){.stage canvas{height:76vh}}
+#err{color:var(--red);font-weight:700;padding:0 16px;max-width:1500px;margin:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lass's skirt, before and after</h1>
+  <p>The same move, at the same moment, with the skirt as it was before the fixes (left) and as it is now (right). Drag to turn the camera, and scroll or pinch to zoom.</p>
+</header>
+<div class="bar">
+  <label>Move<select id="pose"></select></label>
+  <label>Wearing<select id="wear"></select></label>
+  <div><div style="font-size:13px;font-weight:700">Camera</div><div class="cams" id="cams"></div></div>
+</div>
+<div class="stage" id="stage">
+  <div class="tags" id="tags"><div><span class="tag">Before</span></div><div class="after"><span class="tag">After</span></div></div>
+  <div class="wait" id="wait">Loading the game…</div>
+</div>
+<div class="time">
+  <button id="play" aria-label="Play">▶ Play</button>
+  <button id="back" aria-label="One frame back">◀</button>
+  <button id="next" aria-label="One frame on">▶</button>
+  <input type="range" id="f" min="0" max="100" value="0" aria-label="Frame">
+  <span id="at"></span>
+  <label>Speed<select id="speed"><option value="1">Full</option><option value="0.5">Half</option><option value="0.25" selected>Quarter</option></select></label>
+</div>
+<div id="err"></div>
+<script type="module" src="./page.js"></script>
+</body>
+</html>

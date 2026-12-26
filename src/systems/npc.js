@@ -31,6 +31,7 @@
 //   list ends, see menunav step()), adv / act (confirm), close (back), tabPrev, tabNext, jump:false, digit:-1 }. The per-substep
 //   tick still freezes the hero (lockInput) and calls panel.step(dt, k) with only the number-key press (digit) and timers.
 import * as THREE from 'three';
+import { padKeys } from '../input/padKeys.js';
 import { panelNav, frameHook, step as navStep } from '../ui/hud/menunav.js';
 import { intoBody } from '../play/actorFrame.js';
 import { Actor } from '../play/Actor.js';
@@ -294,7 +295,7 @@ function talkEnv(ctx, d) {
       if (c.channel != null) return !!ctx.signals?.get?.(c.channel) === (c.on !== false && c.value !== false);
       if (c.first) return !mem.get('talked:' + d.key);
       if (c.quest != null) { const rpg = ctx.kits?.rpg; const st = (rpg?.quests?.has?.(String(c.quest)) ? rpg.questState(String(c.quest)) : ctx.objectives?.questState?.(c.quest)) || 'none'; const want = String(c.state || 'active'); return want === 'started' ? st !== 'none' : st === want; }
-      if (c.stat != null) { const rpg = ctx.kits?.rpg; const s = String(c.stat).toLowerCase(); let v; if (rpg?.stat && /^(might|aim|spark|grit|zip|luck|level)$/.test(s)) v = rpg.stat(s); else { const g = ctx.game || {}; v = +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; } return (OPS[c.op] || OPS['>='])(v, +(c.value ?? 1) || 0); }
+      if (c.stat != null) { const rpg = ctx.kits?.rpg; const s = String(c.stat).toLowerCase(); let v; if (rpg?.stat && /^(might|aim|spark|grit|zip|luck|level)$/.test(s)) v = rpg.stat(s); else if (/^sparks?$/.test(s)) v = +ctx.game?.coins || 0; else { const g = ctx.game || {}; v = +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; } return (OPS[c.op] || OPS['>='])(v, +(c.value ?? 1) || 0); }
       if (c.level != null) { const v = ctx.kits?.rpg?.level ?? 1; return (OPS[c.op] || OPS['>='])(v, +c.level || 1); }
       return true;
     },
@@ -509,14 +510,19 @@ function createHub(ctx) {
         if (!lo?.carry?.item || best.acceptsCarry?.(lo.carry.item)) {
           inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false; if (inp.spin) inp.spin.pressed = false;
           try { best.interact(); } catch (e) { console.error('[npc interact]', e); }
+          ctx.inside?.used(best.isFixture ? best.entity : best);
         }
       }
     },
   };
+  // a controller's presses this frame. In a conversation B goes on, like the button that started it; in a shop it leaves
+  let padSet = null, padFor = null; const press = (c, on) => { if (on) (padSet ||= new Set()).add(c); }, pads = { talk: padKeys(press, { 1: 'Enter' }), other: padKeys(press) };
+  const padSteps = () => { const p = H.panel.kind === 'dialogue' ? pads.talk : pads.other; if (padFor !== H.panel || nav.covered) { padFor = nav.covered ? null : H.panel; p.reset(); } padSet = null; p.poll(); return padSet; };
   // once per render frame: MenuNav edges -> the open panel
   H.frame = (dt) => {
     if (!H.panel) { if (nav.isOpen) nav.close(); return; }
-    const e = nav.update(dt); if (!e.any && !(e.pick >= 0)) return;
+    const e = nav.update(dt), g = padSteps(); if (!e.any && !(e.pick >= 0) && !g) return;
+    if (g) { e.confirm ||= g.has('Enter'); e.back ||= g.has('Escape'); e.dx ||= +g.has('ArrowRight') - +g.has('ArrowLeft'); e.dy ||= +g.has('ArrowDown') - +g.has('ArrowUp'); }
     const k = { adv: e.confirm, act: e.confirm, close: e.back, jump: false, digit: e.pick, up: e.dy < 0, down: e.dy > 0, left: e.dx < 0, right: e.dx > 0,
       dx: e.dx, dy: e.dy, rx: e.rx, ry: e.ry, rep: e.dy ? e.ry : e.rx, tabPrev: e.tabPrev, tabNext: e.tabNext, frame: true };
     try { H.panel.step?.(0, k); } catch (err) { console.error('[npc panel]', err); H.closePanel(); }
@@ -792,7 +798,7 @@ export class NPC extends Actor {
     if (!d) done(null);
   }
   // W3-08: every finished talk -> ctx.events 'npcTalk' {npc, tag, tags, name} (RPG quest Talk / Bring steps listen)
-  _emitTalk() { try { this.ctx.events?.emit('npcTalk', { npc: this, tag: this.tag, tags: this.tags, name: this.displayName }); } catch (e) { console.error(e); } }
+  _emitTalk() { this.ctx.inside?.fire(this, 'talked'); try { this.ctx.events?.emit('npcTalk', { npc: this, tag: this.tag, tags: this.tags, name: this.displayName }); } catch (e) { console.error(e); } }
   openShop() {
     const st = this.stallRef || (this.shopId ? this.ctx.getEntity?.(this.shopId) : null);
     if (st?.openShop && st.alive !== false) st.openShop(this); else this.say('Sorry, my stall is closed today.', 2.5);
@@ -830,7 +836,7 @@ export class NPC extends Actor {
     if (this.bubbleT > 0) { this.bubbleT -= dt; if (this.bubbleT <= 0) this.bubble = null; }
     if (this.emoteT > 0) { this.emoteT -= dt; if (this.emoteT <= 0) this.emoteKind = null; }
     if (this.visScale.y < 1) { const k = Math.min(1, dt * 8); this.visScale.x += (1 - this.visScale.x) * k; this.visScale.y += (1 - this.visScale.y) * k; this.visScale.z += (1 - this.visScale.z) * k; }
-    const p = ctx.player, b = this.body; const pd = p && !p.dead ? Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) : Infinity;
+    const p = ctx.player, b = this.body; const pd = p && !p.dead ? Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z, this.gravityFrame ? p.pos.y - this.pos.y : 0) : Infinity; // on a planet, not straight through it
     // ambient barks when the hero wanders close
     if ((this._barkCd -= dt) <= 0 && !this.talking && this.fleeT <= 0) {
       const near = pd < 7;
@@ -979,7 +985,7 @@ export function defineNPC(spec) {
     return townsfolk(kit, { fr: rec.franchise, ...(rec.look || {}) });
   };
   return {
-    id: rec.id, category: 'items', label: rec.label, franchise: rec.franchise, tier: rec.tier ?? 0,
+    id: rec.id, category: 'items', inside: { when: ['talked', 'hit'] }, label: rec.label, franchise: rec.franchise, tier: rec.tier ?? 0,
     tags: ['npc', 'townsfolk', 'people', 'quest', ...(rec.tags || [])], npc: true,
     description: rec.description || `${rec.label}: a friendly local. Walk up and interact to talk. Give them a conversation (Story ▸ Talk), a quest, wants or escort.`,
     size: [1, rec.height ?? 1.5, 1], scaleMode: 'uniform',

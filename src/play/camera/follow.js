@@ -14,6 +14,7 @@ const TARGET_H = 1.2;
 // height lock (fx_camstep): a new ground height differs by > STEP_EPS; steps under BUMP re-baseline after BUMP_T of level
 // ground, others after STABLE_T; feet outside +-WIN of the line chase at once; LINE_ST = second-stage smooth time
 const STEP_EPS = 0.08, BUMP = 0.3, BUMP_T = 0.9, STABLE_T = 0.45, WIN = 1.7, LINE_ST = 0.07;
+const STEEP_NY = 0.64; // steeper than about 50 degrees is a wall, not a floor
 const FALL_VY = -6;
 const _o = new THREE.Vector3(), _r = new THREE.Vector3(), _dn = new THREE.Vector3(0, -1, 0);
 
@@ -68,7 +69,7 @@ export class Follow {
   }
   reset(p, M) {
     const sc = p.scale || 1;
-    this.lineY = this.rawY = p.pos.y; this.dropY = 0; this.chase = false; this._ground = false; this.gY = p.pos.y; this.gT = 0; this.stepRun = 0; this.fallPitch = 0; this.fallT = 0; this.ahead.x = this.ahead.z = 0;
+    this._noRise = null; this.lineY = this.rawY = p.pos.y; this.dropY = 0; this.chase = false; this._ground = false; this.gY = p.pos.y; this.gT = 0; this.stepRun = 0; this.fallPitch = 0; this.fallT = 0; this.ahead.x = this.ahead.z = 0;
     for (const k of ['_fx', '_fz', '_fy', '_ln', '_l2', '_ax', '_az', '_dr', '_fp', '_dip']) this[k].v = 0;
     this.focus.set(p.pos.x, p.pos.y + TARGET_H * sc + (M?.up || 0), p.pos.z);
     this.lastPos = p.pos.clone(); this.wallJumps.length = 0; this.wallChain = false; this.sinceWall = 9; this.landingDip = 0;
@@ -184,12 +185,16 @@ export class Follow {
     }
     // the focus never sinks into the ground under it (it trails the hero onto a raised block / up a stair while the line
     // holds): the line rises just enough to keep the focus 0.35 m above that ground, also where the focus is about to be
-    let need = -Infinity;
-    if (cls !== 'dead' && !free && world?.groundAt) {
+    // (not where that rise has just carried it into a solid: the line fell back to the hero there, and rising again would only
+    // repeat it, many times a second. It rises again once he has moved on)
+    let need = -Infinity, rise = -Infinity;
+    if (this._noRise && this._noRise.distanceTo(p.pos) > 0.3) this._noRise = null;
+    if (cls !== 'dead' && !free && !this._noRise && world?.groundAt) {
       const fl = this._floorUnder(p, feet, focusRel, sc, world, 0, 0.1);
       const fp = Math.max(this._floorUnder(p, feet, focusRel, sc, world, 0, 0.3), this._floorUnder(p, feet, focusRel, sc, world, 0.15, 0.3), this._floorUnder(p, feet, focusRel, sc, world, 0.35, 0.3));
       if (fl > -Infinity) need = fl + 0.35 - focusRel; // where the focus is (binds the picture, below)
       const want = Math.max(need, fp + 0.35 - focusRel); // and where it is about to be (eased in early)
+      rise = want;
       if (this.rawY < want) { this.rawY = Math.max(smoothDamp(this.rawY, want, this._fl, 0.1, dt), need - 0.25); if (this._ln.v < 0) this._ln.v = 0; } else this._fl.v = 0;
     }
     // second stage: C1-continuous line (the decision above may change its mind in one frame; the picture never does)
@@ -247,6 +252,7 @@ export class Follow {
       const ak = Math.min(1, k); this.ahead.x *= ak; this.ahead.z *= ak; this._ax.v = 0; this._az.v = 0;
       if (rig.collision.solidPoint(this.focus)) {
         const extra = this.focus.y - this.lineY - focusRel;
+        if (rise > feet) this._noRise = p.pos.clone();
         this.rawY = this.lineY = feet; this._ln.v = this._l2.v = 0;
         this.focus.y = feet + focusRel + Math.max(0, extra);
         if (rig.collision.solidPoint(this.focus)) this.focus.y = feet + TARGET_H * sc;
@@ -280,7 +286,7 @@ export class Follow {
   }
   // highest ground under the focus (centre + corners of a square of half-size m: the focus probe is a 0.08 m ball), lead
   // seconds ahead along the hero's velocity (-Infinity: none within reach). One-way, water, see-through (camIgnore) and
-  // creatures do not count
+  // creatures do not count, and neither does the steep side of something beside him: that is a wall
   _floorUnder(p, feet, focusRel, sc, world, lead, m) {
     // (tops up to 0.35 m over the focus or 0.6 m over the feet: a tall wall beside the focus is no floor to climb onto)
     const top = Math.max(feet + 0.6, this.rawY + focusRel + 0.35), drop = focusRel + 2.5;
@@ -290,7 +296,7 @@ export class Follow {
       const x = x0 + (i === 0 ? 0 : i & 1 ? m : -m), z = z0 + (i === 0 ? 0 : i & 2 ? m : -m);
       let g = null; try { g = world.groundAt(x, z, top, drop, o); } catch (e) { g = null; }
       const c = g?.collider, fl = c?.flags;
-      if (g && g.y > best && !fl?.oneWay && !fl?.water && !fl?.camIgnore && !c?.owner?.isEnemy) best = g.y;
+      if (g && g.y > best && !(g.y > feet + 0.6 && g.normal.y < STEEP_NY) && !fl?.oneWay && !fl?.water && !fl?.camIgnore && !c?.owner?.isEnemy) best = g.y;
     }
     return best;
   }

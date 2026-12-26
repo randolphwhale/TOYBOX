@@ -17,7 +17,7 @@ import { Pal, treatId } from '../../systems/pals.js';
 import { teamColor } from '../../systems/teams.js';
 import { EL_COLOR } from '../../systems/elements.js';
 import { box, cyl, sensorCyl } from '../../collision/shapes.js';
-import { brush, newBrush } from '../../play/foliage.js';
+import { brush, newBrush, deepIn } from '../../play/foliage.js';
 import { LEAVES_SLOT, hideoutColliders, hideoutMesh } from '../../gfx/foliage.js';
 const leafColour = (part) => part?.props?.$look?.palette?.leaves || LEAVES_SLOT.design(part);
 import { FRANCHISES } from '../../core/constants.js';
@@ -228,9 +228,9 @@ export const bushHideout = { id: 'sneak_bush_hideout', category: 'obstacles', la
 // The remade one (the one above is legacy: systems/pieceEra.js). Its leaves shake and drop like any other leaves
 class LeafHideout extends Mech {
   constructor(part, ctx) { super(part, ctx); this.brushed = newBrush(); try { ctx.stealth?.enable(); } catch (e) {} }
-  onContact(p, c, ctx) { if (c?.kind !== 'overlap') return; ctx.stealth?.inBush(this); brush(this.brushed, p, c, ctx, leafColour(this.part)); }
+  onContact(p, c, ctx) { if (c?.kind !== 'overlap') return; ctx.stealth?.inBush(this); brush(this.brushed, p, c, ctx, leafColour(this.part)); if (this.part.props?.$inside) deepIn(this.brushed, this, p, c, ctx); }
 }
-export const leafHideout = { id: 'bush_hideout', category: 'obstacles', label: 'Bush Hideout', tier: 0, tags: ['stealth', 'sneak', 'hide', 'bush', 'plant'], size: [2.2, 1.6, 2.2], scaleMode: 'xyz',
+export const leafHideout = { id: 'bush_hideout', category: 'obstacles', inside: { when: ['leaves', 'hit'] }, foliage: leafColour, label: 'Bush Hideout', tier: 0, tags: ['stealth', 'sneak', 'hide', 'bush', 'plant'], size: [2.2, 1.6, 2.2], scaleMode: 'xyz',
   description: 'Thick bush. Stand or creep inside it (do not run!) and enemies cannot see you unless they bump right into you.',
   props: {}, palette: [LEAVES_SLOT], colliders: hideoutColliders, buildMesh: hideoutMesh, create: (part, ctx) => new LeafHideout(part, ctx) };
 

@@ -25,7 +25,7 @@ try{
    if(!look.invisible||look.channel!=='Q'||look.shadow!=='on'||!Object.values(look.colors).includes('#efa400'))throw Error(JSON.stringify(look));
    const panel=sec(); if(panel.scrollWidth>panel.clientWidth+2)throw Error('Panel overflow');
  });
- const rpg='[data-sec=rpg_enemy]';
+ const rpg='[data-sec=species]';
  await p.evaluate(s=>{const box=document.querySelector(s);if(!box)throw Error('RPG not listed');if(!box.classList.contains('open'))box.querySelector('.tb-xsec-h').click()},rpg);
  await p.waitForSelector(rpg+' input[type=number]',{timeout:15000});
  const level=await p.evaluate(s=>{

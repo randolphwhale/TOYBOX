@@ -11,10 +11,10 @@ try {
   const fish=H.data.FISH[0].id;
   H.gotCatch(fish,20,'fish');
   assert.ok(H.town.claim(0)); assert.ok(!H.town.claim(0));
-  const purse=H.sparks;
+  const purse=H.coins;
   const bed=H.first('garden'); bed.water(0);
   const before=bed.tiles()[0][1], key=bed.key;
-  G.travel('hall'); H=home(); assert.equal(H.sparks,purse); assert.equal(H.bag.count(fish),1);
+  G.travel('hall'); H=home(); assert.equal(H.coins,purse); assert.equal(H.bag.count(fish),1);
   H.village.donateAll(); assert.equal(H.bag.count(fish),0);
   G.travel('market'); H=home(); assert.equal(H.home.stats.donated,1);
   H.gotCatch(fish,20,'fish'); const shop=H.first('shop');

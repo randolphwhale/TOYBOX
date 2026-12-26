@@ -262,13 +262,16 @@ export function repeatAlong(builder, length, pitch) {
 
 export function scaleLimitsOf(def) { const l = def?.scaleLimits; return Array.isArray(l) && l.length === 2 && l[0] > 0 && l[1] >= l[0] ? [+l[0], +l[1]] : [...DEFAULT_SCALE_LIMITS]; }
 // from = the scale before this change. A round piece keeps two of its sides equal (def.scaleTies, e.g. a log's width and height):
-// the side that was changed most leads. def.scaleFit has the last word where a shape stops making sense (a donut with no hole).
+// the side that was changed most leads. A piece that repeats its parts when it is widened (def.repeats) grows as a whole when only its height
+// is changed: a taller Spike Trap is a larger one. def.scaleFit has the last word where a shape stops making sense (a donut with no hole).
 export function clampScale(def, scale, from = null) {
   const [a, b] = scaleLimitsOf(def), s = (scale || [1, 1, 1]).map((v) => (Number.isFinite(+v) ? +v : 1)), t = def?.scaleTies;
   if (t) {
     const by = (i) => Math.abs(Math.log(Math.max(1e-6, s[i]) / (from?.[i] || 1)));
     s[t[0]] = s[t[1]] = !from ? Math.min(s[t[0]], s[t[1]]) : by(t[1]) > by(t[0]) + 1e-9 ? s[t[1]] : s[t[0]];
   }
+  const same = (i) => Math.abs(s[i] - from[i]) < 0.006; // drags round to two places
+  if (def?.repeats && from && !same(1) && same(0) && same(2)) { const h = Math.min(b / Math.max(s[0], s[2]), Math.max(a / Math.min(s[0], s[2]), s[1] / (from[1] || 1))); s[0] *= h; s[2] *= h; s[1] = from[1] * h; }
   return (def?.scaleFit ? def.scaleFit(s) : s).map((v) => Math.min(b, Math.max(a, v)));
 }
 export function propRange(spec = {}) {

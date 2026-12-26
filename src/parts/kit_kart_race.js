@@ -264,7 +264,7 @@ function gateMesh(part, kit) {
   const W = Math.max(6, Math.min(40, num(part, 'width', 12))), g = kit.group(); const mode = str(part, 'mode', 'race');
   const col = mode === 'balloon' || mode === 'coins' || mode === 'tag' ? 0xff5a8a : mode === 'timetrial' ? 0x38d6a0 : mode === 'gp' || str(part, 'cup') ? 0xffc61a : 0xff4d4d;
   for (const s of [-1, 1]) {
-    const post = kit.roundedBox(0.6, 5.2, 0.6, 0.12, TRIM); post.position.set(s * (W / 2 + 0.4), 0, 0); g.add(post);
+    const post = kit.roundedBox(0.6, 5.2, 0.6, 0.12, TRIM); post.position.set(s * (W / 2 + 0.4), 0, 0); post.name = 'post' + s; g.add(post);
     for (let i = 0; i < 6; i++) { const b = kit.box(0.64, 0.32, 0.64, i % 2 ? 0xffffff : col); b.position.set(s * (W / 2 + 0.4), 0.3 + i * 0.62, 0); g.add(b); }
     const cap = kit.sphere(0.42, col); cap.position.set(s * (W / 2 + 0.4), 5.05, 0); g.add(cap);
   }
@@ -274,9 +274,9 @@ function gateMesh(part, kit) {
     const hood = kit.cyl(0.36, 0.36, 0.28, 0x1a1d2a, 16); hood.rotation.x = Math.PI / 2; hood.position.set((i - 1) * 1.0, 5.45, -0.48); g.add(hood);
     const l = kit.sphere(0.28, 0x30343c); l.name = 'lamp' + i; l.position.set((i - 1) * 1.0, 5.17, -0.5); l.castShadow = false; g.add(l);
   }
-  g.add(checker(kit, W, 1.0, Math.max(8, Math.round(W * 1.5))));
-  // grid slot marks behind the line
-  for (let k = 0; k < 6; k++) for (const s of [-1, 1]) { const m = kit.box(1.6, 0.03, 0.14, 0xffffff); m.position.set(s * Math.min(W * 0.2, 2.6), 0.02, -5 - k * 4.2 - (s > 0 ? 2.1 : 0)); g.add(kit.shadowless(m)); }
+  const line = checker(kit, W, 1.0, Math.max(8, Math.round(W * 1.5))); line.name = 'line'; g.add(line);
+  // grid slot marks behind the line; when the race is built they move onto the road, round its bend and up its bank (_gridMarks in kits/kart/race/race.js)
+  for (let k = 0; k < 6; k++) for (const s of [-1, 1]) { const m = kit.box(1.6, 0.03, 0.14, 0xffffff); m.position.set(s * Math.min(W * 0.2, 2.6), 0.02, -5 - k * 4.2 - (s > 0 ? 2.1 : 0)); m.name = 'slot' + (k * 2 + (s > 0 ? 1 : 0)); g.add(kit.shadowless(m)); }
   return g;
 }
 const gateColliders = (part) => { const W = Math.max(6, Math.min(40, num(part, 'width', 12))); return [box(0.6, 5.2, 0.6, [-(W / 2 + 0.4), 0, 0]), box(0.6, 5.2, 0.6, [W / 2 + 0.4, 0, 0]), box(W + 1.4, 1.1, 0.7, [0, 4.9, 0])]; };
@@ -722,11 +722,12 @@ function trackDressing(add, pts, o = {}) {
 }
 // four Acorn Cup tracks (original layouts) around one meadow; each its own controller (rounds 1-4)
 const GY = 1.0; // grass top of a ground_slab at y 0 (road decks sit on it, never under it)
+// a banked corner leans about its middle, so its points stand high enough for the inner edge to clear the grass (dev/qa/successor/tracks.test.mjs)
 const TRACKS = [
-  { name: 'Clover Loop', at: [0, GY, 0], color: '#5fd35f', pts: [[0, 0, 0], [0, 0, 30], [6, 0, 52], [26, 0, 62], [48, 0, 54], [56, 0, 32], [52, 0, 8], [40, 0, -10], [24, 0, -14], [10, 0, -12]] },
-  { name: 'Trophy Park', at: [-150, GY, 0], color: '#ffc61a', pts: [[0, 0, 0], [0, 0, 26], [-8, 2, 46], [-28, 4, 54], [-48, 4, 46], [-54, 2, 26], [-44, 0, 8], [-30, 0, -6], [-36, 2, -26], [-24, 4, -44], [-4, 2, -40], [2, 0, -20]] },
-  { name: 'Picnic Run', at: [0, GY, -170], color: '#ff8ad8', pts: [[0, 0, 0], [0, 0, 24], [12, 1, 40], [32, 3, 40], [40, 5, 22], [56, 5, 10], [70, 3, 22], [78, 1, 44], [94, 0, 40], [100, 0, 14], [88, 0, -12], [62, 0, -22], [36, 0, -20], [14, 0, -14]] },
-  { name: 'Sandal Coast', at: [-160, GY, -170], color: '#3fc6ff', pts: [[0, 0, 0], [0, 0, 30], [-4, 0, 56], [-20, 2, 72], [-44, 4, 70], [-58, 6, 52], [-52, 6, 28], [-36, 4, 18], [-44, 2, -4], [-60, 0, -20], [-50, 0, -42], [-26, 0, -44], [-8, 0, -26]] },
+  { name: 'Clover Loop', at: [0, GY, 0], color: '#5fd35f', pts: [[0, 1.15, 0], [0, 0.55, 30], [6, 1.35, 52], [26, 1.15, 62], [48, 1.25, 54], [56, 0.8, 32], [52, 0.7, 8], [40, 1.25, -10], [24, 1.1, -14], [10, 1.2, -12]] },
+  { name: 'Trophy Park', at: [-150, GY, 0], color: '#ffc61a', pts: [[0, 0.35, 0], [0, 0.75, 26], [-8, 2.05, 46], [-28, 4, 54], [-48, 4, 46], [-54, 2, 26], [-44, 0.7, 8], [-30, 1.65, -6], [-36, 2, -26], [-24, 4, -44], [-4, 2.15, -40], [2, 0.7, -20]] },
+  { name: 'Picnic Run', at: [0, GY, -170], color: '#ff8ad8', pts: [[0, 1.15, 0], [0, 0.95, 24], [12, 1.6, 40], [32, 3, 40], [40, 5, 22], [56, 5, 10], [70, 3, 22], [78, 1.5, 44], [94, 1.35, 40], [100, 0.8, 14], [88, 1.05, -12], [62, 0.75, -22], [36, 0.4, -20], [14, 0.95, -14]] },
+  { name: 'Sandal Coast', at: [-160, GY, -170], color: '#3fc6ff', pts: [[0, 0.45, 0], [0, 0.4, 30], [-4, 1.1, 56], [-20, 2.1, 72], [-44, 4, 70], [-58, 6, 52], [-52, 6, 28], [-36, 4, 18], [-44, 2, -4], [-60, 1.25, -20], [-50, 1.2, -42], [-26, 1.2, -44], [-8, 0.75, -26]] },
 ];
 function cupLevel() {
   return showLevel('Kart Grand Prix: Acorn Cup', (add) => {
@@ -738,7 +739,7 @@ function cupLevel() {
       const c = t.at; scatter(add, c[0] + 25, c[2] + 20, 4, 18, 8, ['tree', 'bush', 'flowers'], GY, 11 + i);
     });
     add('kart_podium', [-70, GY, -60]); add('kart_cup_kiosk', [-80, GY, -40], { props: { cup: 'Acorn Cup' } });
-    add('start', [-4, GY + 0.1, -16]);
+    add('start', [-2, 2.6, -2]); // on the road, in front of the karts
   }, { objectives: [{ type: 'race', label: 'Win a trophy in the Acorn Cup' }], objectiveMode: 'all' });
 }
 function raceLevel() {
@@ -749,7 +750,7 @@ function raceLevel() {
     trackDressing(add, pts, {});
     for (const [i, id] of [[2, 'starburst'], [5, 'seeker_wasp'], [7, 'pop_keg']].values()) { const p = along(pts, i, 0.3); add('kart_item_' + id, [p[0] + 3, p[1] + 0.6, p[2]]); }
     scatter(add, 28, 24, 3, 14, 10, ['tree', 'bush', 'flowers', 'rock'], GY, 5);
-    add('start', [-4, GY + 0.1, -16]);
+    add('start', [-2, 2.6, -2]); // on the road, in front of the karts
   }, { objectives: [{ type: 'race', label: 'Finish the race in the top 3' }], objectiveMode: 'all' });
 }
 function battleLevel() {
@@ -769,7 +770,7 @@ function trialLevel() {
     const t = TRACKS[1]; const pts = ribbonTrack(add, [0, GY, 0], t.pts, { width: 12, name: t.name, bank: 30 });
     gateAt(add, 'kart_time_trial_gate', pts, { trackName: t.name, laps: 3 });
     trackDressing(add, pts, { boxes: [] });
-    add('start', [-4, GY + 0.1, -16]);
+    add('start', [-2.5, 1.5, -10]);
   });
 }
 // a race on W3-02's piece-built track (kt_* pieces: loop, corkscrew, split / merge, kicker): its Pebble Ring with a race

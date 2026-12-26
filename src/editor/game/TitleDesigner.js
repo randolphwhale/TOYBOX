@@ -1,3 +1,7 @@
+import { coinBonus } from '../../core/coinBonus.js';
+import { coinBonusControls } from '../coinBonusControls.js';
+import { dyingControls } from '../dyingSection.js';
+import { POWERUPS, powerupName } from '../../play/powerups.js';
 import {obstructionChoices} from '../../gfx/passage.js';
 import {balanceStudio} from './BalanceStudio.js';
 import {threadStudio} from './ThreadStudio.js';
@@ -159,9 +163,11 @@ export function openTitleDesigner(host, ctx, o = {}) {
       kids.push(field('Maker note pins',seg([['hidden','Hidden'],['allow','Player choice']], G.options.allowMakerPins ? 'allow' : 'hidden', v => {
         G.options.allowMakerPins = v === 'allow'; commit('Maker note pins'); body();
       }), h('small', {}, 'Player choice adds a Display switch for notes and editor guides throughout this game. Hidden keeps them off, even for players who enabled them elsewhere.')));
-      const lives = G.options.lives || 0;
-      kids.push(field('Lives', seg([[0, 'Off (retry freely)'], [3, '3'], [5, '5'], [9, '9']], [0, 3, 5, 9].includes(lives) ? lives : -1, (v) => { G.options.lives = v; commit(v ? `${v} lives` : 'Lives off'); body(); }),
-        h('small', {}, lives ? `Running out of lives returns the player to the hub (or the map)` : 'Falling just puts the hero back at the last checkpoint')));
+      const purse = G.options.memory?.purse === 'game', cost = G.options.dying || {};
+      kids.push(field('When the hero dies', seg([['', 'As each level says'], ['checkpoint', 'Rewind the level'], ['keep', 'Keep progress']], G.options.onDeath || '', (v) => { if (v) G.options.onDeath = v; else delete G.options.onDeath; commit('When the hero dies'); body(); }),
+        ...dyingControls({ own: G.options.dying, scope: 'game', inGame: true, who: G.options.hero === 'lass' ? 'Lass' : 'Lad', put: (v, label) => { if (v) G.options.dying = v; else delete G.options.dying; commit(label); body(); } }),
+        (cost.coins || cost.overCoins) && !purse ? h('div', { class: 'dy-carry' }, h('small', {}, 'Every level starts with no coins at the moment, so a price can only take what was found in that level.'), h('button', { class: 'gb-btn', 'data-dying': 'carry', onclick: () => { G.options.memory = { ...G.options.memory, purse: 'game' }; commit('Coins are carried through the game'); body(); } }, 'Carry coins from level to level')) : null,
+        h('small', {}, 'For every level. A level, an area or a zone can say otherwise, for example that nothing is lost there.')));
       kids.push(field('When the game is finished', seg([['credits', 'Credits, then title'], ['roam', 'Keep playing (free roam)']], G.options.onFinish, (v) => { G.options.onFinish = v; commit('On finish'); body(); })));
       const startSel = h('select', { class: 'gb-select', onchange: (e) => { G.start = e.target.value || null; commit('Game start'); } },
         h('option', { value: '', selected: !G.start }, 'First world (its hub, else its first level)'), ctx.levelOptions().map((x) => h('option', { value: x.value, selected: G.start === x.value || G.start === 'game:' + x.value }, x.label)));
@@ -207,6 +213,8 @@ export function openTitleDesigner(host, ctx, o = {}) {
       kids.push(whole('hero', 'Starting hero', [['', G.options.playerChanges ? 'Player\u2019s pick' : 'Lad'], ...HEROES.filter((x) => x.id === G.options.hero || (x.id !== 'lad' && inSlice('hero', x.id))).map((x) => [x.id, x.name])], '', 'Every level starts as this hero unless it picks its own'));
       const costumes = sliceList('costume', allCostumes() || [], G.options.costume);
       if (costumes.length) kids.push(whole('costume', 'Costume', [['', 'Classic hero'], ...costumes.map((c) => [c.id, c.label || c.id])], '', 'Every level uses this unless it picks its own'));
+      const coins = coinBonusControls(coinBonus(G.options), (v, label) => { if (v) G.options.coinBonus = v; else delete G.options.coinBonus; commit(label); body(); }, sliceList('powerup', Object.values(POWERUPS).filter((p) => !p.retired)).map((p) => ({ id: p.id, label: powerupName(p, true) || p.id })), { select: 'gb-select', num: 'gb-input gb-narrow' });
+      kids.push(field('Coin bonus', h('div', { class: 'gb-row' }, coins.what, coins.every, coins.every && h('small', {}, 'coins'), coins.channel), h('small', {}, coins.note + ' For every level that sets none of its own.')));
       const time = G.options.time;
       kids.push(field('Time of day', time ? h('button', { class: 'gb-btn', 'data-key': 'time', onclick: () => { delete G.options.time; commit('Time of day'); body(); } }, 'Let each level have its own') : null,
         h('small', {}, time ? `Every level shares it: ${skySummary({ settings: { time } })}` : 'Each level has its own. To share one, open a level\u2019s Sky settings and choose \u201cUse this time in every level\u201d')));

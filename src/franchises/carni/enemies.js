@@ -1,6 +1,7 @@
 // carni enemies: Juggle Jack, Stilt Strider, Cannon Clown, Pie Flinger, Mirror Mime, Tightrope Tabby, Popcorn Popper (+ the
 // Popcorn Kettle that pops them out), Strongbot, Balloon Hound, Tin Drummer (wind-up: wind it while it is run down and it
 // marches FOR you), Hoop Lion, Gallery Duck, Wobble Cyclist. Enemy projectiles live here too.
+import { small } from '../../ui/handheld/small.js';
 import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf, num, styleFor } from '../../parts/enemies_base.js';
@@ -81,17 +82,14 @@ export const enemy = (id, label, description, size, extra, buildMesh, Cls) => ({
 // ---------------------------------------------------------------- pie splat on the HUD edge (DOM under #ui, self-removing)
 export function pieSplat(ctx) {
   try {
-    if (typeof document === 'undefined') return; const root = document.getElementById('ui'); if (!root) return;
-    const n = 2 + Math.floor(Math.random() * 2);
+    if (typeof document === 'undefined') return;
+    const n = 2 + Math.floor(Math.random() * 2), at = () => 10 + Math.random() * 70; let html = '';
     for (let i = 0; i < n; i++) {
-      const el = document.createElement('div'); const side = Math.floor(Math.random() * 4); const sz = 160 + Math.random() * 140;
-      const pos = side === 0 ? `left:${-sz * 0.35}px;top:${10 + Math.random() * 70}%` : side === 1 ? `right:${-sz * 0.35}px;top:${10 + Math.random() * 70}%` : side === 2 ? `top:${-sz * 0.35}px;left:${10 + Math.random() * 70}%` : `bottom:${-sz * 0.35}px;left:${10 + Math.random() * 70}%`;
-      el.style.cssText = `position:absolute;${pos};width:${sz}px;height:${sz * 0.85}px;pointer-events:none;z-index:4;border-radius:46% 54% 40% 60% / 55% 45% 55% 45%;background:radial-gradient(circle at 40% 40%,#fffdf4 0 40%,#f6ecd2 60%,#e8d6a8 100%);box-shadow:0 0 0 10px rgba(255,250,235,.85),${sz * 0.3}px ${sz * 0.1}px 0 -${sz * 0.25}px #fff8e6,-${sz * 0.25}px ${sz * 0.3}px 0 -${sz * 0.28}px #fff8e6;opacity:.95;transition:opacity 1.4s ease, transform 3s ease-in;transform:rotate(${Math.random() * 360}deg)`;
-      const cherry = document.createElement('div'); cherry.style.cssText = 'position:absolute;left:44%;top:40%;width:18%;height:18%;border-radius:50%;background:#e0303a;box-shadow:inset -4px -4px 0 #9a1020'; el.appendChild(cherry);
-      root.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transform += ' translateY(40px)'; }, 2200 + i * 200);
-      setTimeout(() => { try { el.remove(); } catch (e) {} }, 3800 + i * 200);
+      const side = ['left:-8%;top:', 'right:-8%;top:', 'top:-14%;left:', 'bottom:-14%;left:'][Math.floor(Math.random() * 4)] + at() + '%', sz = Math.round(95 + Math.random() * 70);
+      html += `<div style="${side};width:calc(var(--u) * ${sz});height:calc(var(--u) * ${Math.round(sz * 0.85)});--hh:splat #fff6de ${i + 1}"><i></i></div>`;
     }
+    const s = small('pie', '.sm-pie div{position:absolute;transition:opacity 1.4s ease} .sm-pie i{position:absolute;left:44%;top:40%;width:17u;height:17u;--hh:badge red}', html, { z: 4 }); if (!s) return;
+    s.root.querySelectorAll('div').forEach((el, i) => setTimeout(() => { el.style.opacity = '0'; }, 2200 + i * 200)); setTimeout(() => s.stop(), 3800 + n * 200);
     tellOnce(ctx, 'pie', 'SPLAT! Cream pie in the face!');
   } catch (e) {}
 }

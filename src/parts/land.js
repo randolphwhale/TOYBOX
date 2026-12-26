@@ -152,7 +152,7 @@ const land = [
   },
   ...brickDefs,
   { // legacy: the Build 42 brick. The remade one is brick_block (parts/bricks.js)
-    id: 'brick', category: 'land', label: 'Brick', description: 'Breaks on ground pound, shells, explosions (or a grown head bonk)', size: H(1, 1, 1), scaleMode: 'none', props: {},
+    id: 'brick', category: 'land', inside: { when: ['broken', 'bumped'] }, label: 'Brick', description: 'Breaks on ground pound, shells, explosions (or a grown head bonk)', size: H(1, 1, 1), scaleMode: 'none', props: {},
     buildMesh: (part, kit) => { const b = kit.mesh(kit.geo.rounded(1, 1, 1, 0.06), kit.texMat('brick', COLORS.brick)); b.name = 'body'; return kit.group(b); },
     colliders: () => [box(1, 1, 1, [0, 0, 0], { tag: 'brick' })],
     create: (part, ctx) => new BrickEntity(part, ctx),
@@ -351,7 +351,7 @@ const land = [
     create: (part, ctx) => new JellyEntity(part, ctx),
   },
   {
-    id: 'rock', category: 'land', label: 'Boulder', description: 'A chunky boulder to scatter, stack or climb; stretch it into cliffs and outcrops', size: H(2, 1.2, 2), scaleMode: 'xyz', props: {},
+    id: 'rock', category: 'land', inside: { when: ['hit'] }, label: 'Boulder', description: 'A chunky boulder to scatter, stack or climb; stretch it into cliffs and outcrops', size: H(2, 1.2, 2), scaleMode: 'xyz', props: {},
     buildMesh: (part, kit) => {
       const geo = new THREE.DodecahedronGeometry(1, 0); geo.scale(1, 0.62, 0.95); geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y - 0.05, 0);
       const flat = geo.index ? geo.toNonIndexed() : geo; flat.computeVertexNormals();
@@ -361,7 +361,7 @@ const land = [
     colliders: () => [cyl(0.95, 1.1)],
   },
   {
-    id: 'fence', category: 'land', label: 'Fence', description: 'Wooden picket fence (2 m)', size: H(2, 1, 0.3), scaleMode: 'xyz', props: {},
+    id: 'fence', category: 'land', inside: { when: ['hit'] }, label: 'Fence', description: 'Wooden picket fence (2 m)', size: H(2, 1, 0.3), scaleMode: 'xyz', props: {},
     buildMesh: (part, kit) => {
       const g = kit.group(); const sc = scaleOf(part);
       const n=kit.repeatCount(2*sc[0],.6), each=(sectionBudget(part)-600)/n;
@@ -382,7 +382,7 @@ const land = [
   },
   {
     // legacy (systems/pieceEra.js): the look and size of old levels. Its leaves let everything through, like all leaves
-    id: 'tree', category: 'land', inside: { when: ['leaves'] }, label: 'Tree', description: 'Leafy tree. Its leaves let everything through', size: H(2.4, 4, 2.4), scaleMode: 'uniform',
+    id: 'tree', category: 'land', inside: { when: ['leaves', 'hit'] }, label: 'Tree', description: 'Leafy tree. Its leaves let everything through', size: H(2.4, 4, 2.4), scaleMode: 'uniform',
     props: { variant: { type: 'select', label: 'Kind', options: ['round', 'pine', 'palm'], default: 'round' } }, foliage: () => '#4cc85a',
     buildMesh: (part, kit) => oldTree(kit, P(part).variant),
     colliders: (part) => {
@@ -393,12 +393,12 @@ const land = [
     },
   },
   {
-    id: 'bush', category: 'land', label: 'Bush', description: 'Round shrub (decoration, walk through)', size: H(1.6, 1.1, 1.6), scaleMode: 'uniform', props: {}, foliage: () => '#4cc85a',
+    id: 'bush', category: 'land', inside: { when: ['leaves', 'hit'] }, label: 'Bush', description: 'Round shrub (decoration, walk through)', size: H(1.6, 1.1, 1.6), scaleMode: 'uniform', props: {}, foliage: () => '#4cc85a',
     colliders: () => [sensorCyl(0.7, 0.8, [0, 0, 0], { foliage: true })],
     buildMesh: (part, kit) => kit.group(kit.leafBall(0.6, 0x4cc85a), kit.at(kit.leafBall(0.45, 0x5ad66a), 0.45, 0, 0.2), kit.at(kit.leafBall(0.42, 0x45b850), -0.45, 0, -0.1), kit.at(kit.sphere(0.08, 'pink'), 0.2, 1.05, 0.45), kit.at(kit.sphere(0.08, 'yellow'), -0.4, 0.75, 0.35)),
   },
   {
-    id: 'land_tree', category: 'land', inside: { when: ['leaves'] }, label: 'Tree', description: 'Leafy meadow tree. Climb the trunk like a pole, up through the leaves to the top. Height makes the trunk longer; Size makes the whole tree bigger',
+    id: 'land_tree', category: 'land', inside: { when: ['leaves', 'hit'] }, label: 'Tree', description: 'Leafy meadow tree. Climb the trunk like a pole, up through the leaves to the top. Height makes the trunk longer; Size makes the whole tree bigger',
     size: H(2.4, 4, 2.4), sizeFor: (part) => [2.4, treeHeight(part), 2.4], scaleMode: 'uniform',
     props: { height: { type: 'number', label: 'Height (m)', min: 4, max: 24, step: 0.5, default: 4 }, ...LOOK_PROPS },
     appearanceOptions: LOOKS, palette: [LEAVES_SLOT, TRUNK_SLOT], foliage: leafColour,
@@ -416,7 +416,7 @@ const land = [
     },
   },
   {
-    id: 'land_bush', category: 'land', label: 'Bush', description: 'Leafy bush. Walk through it and a few leaves fly', size: H(2.2, 1.1, 1.3), scaleMode: 'uniform',
+    id: 'land_bush', category: 'land', inside: { when: ['leaves', 'hit'] }, label: 'Bush', description: 'Leafy bush. Walk through it and a few leaves fly', size: H(2.2, 1.1, 1.3), scaleMode: 'uniform',
     colliders: () => [sensorCyl(0.6, 0.9, [0, 0, 0], { foliage: true }), ...[-0.62, 0.62].map((x) => sensorCyl(0.42, 0.55, [x, 0, 0], { foliage: true }))],
     props: {}, palette: [LEAVES_SLOT], foliage: leafColour, buildMesh: bushMesh,
   },

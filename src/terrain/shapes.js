@@ -18,7 +18,7 @@ import { PillarField } from './PillarField.js';
 import { TRI_BUDGET } from '../core/constants.js';
 import { sectionBudget } from './sectionDetail.js';
 import { partScale, numProp, segmentsFor } from './index.js';
-import { sweptSection } from '../collision/sweptSection.js';
+import { sweptStrip } from '../collision/sweptSection.js';
 import { samplePath, ribbonFrames, profileLoops } from './ribbon.js';
 import { polyStrips } from './poly.js';
 import { registeredSoils } from '../gfx/soilRegistry.js';
@@ -469,15 +469,14 @@ export function shapeColliders(s, part) {
     case 'steppers': return pillarSpecs(part,s,sc).map(({x,y,z,r})=>cyl(r/Math.max(sc[0],sc[2]),y,[x,0,z]));
     case 'loop': {
       const {path:{P},frames:{R,U,W},profile,thick,height}=loopSpec(s.size);
-      const out=[];
-      let previous;
+      const out=[],rings=[];
       for(let i=0;i<P.length;i++) {
         const pts=profileLoops(profile,W[i],thick,height)[0].pts;
         // Start the cap fan at a lower corner so it stays below both raised lips.
         const section=[pts.at(-1),...pts.slice(0,-1)].map(([l,y])=>P[i].map((v,j)=>v+R[i][j]*l+U[i][j]*y));
-        if(previous) sweptSection(out,previous,section,{});
-        previous=section;
+        rings.push(section);
       }
+      sweptStrip(out,rings,{});
       return out;
     }
     case 'spiral': {
