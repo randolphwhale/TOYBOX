@@ -4,7 +4,7 @@ import shotIds from './orbitShots.json' with {type:'json'};
 import {orbitSettings,uncoupledSetting} from './orbitSettings.js';
 import * as T from 'three';
 import {terrainBall} from '../gfx/terrainBall.js';
-import {GRASS_DESIGN} from '../gfx/terrainBlock.js';
+import {coverDesign} from '../gfx/terrainBlock.js';
 import {Entity} from '../play/Entity.js';
 import {box,sphere} from '../collision/shapes.js';
 
@@ -168,7 +168,7 @@ const gravityDefs=[
   }
   // the same ground as the terrain blocks, all the way round (gfx/terrainBall.js): built in metres, so the grass keeps its size
   const s=(p.scale||[1,1,1]).map(v=>+v||1);
-  return terrainBall(8*s[0],8*s[1],{scale:s,palette:p.props?.$look?.palette,seed:p.id});
+  return terrainBall(8*s[0],8*s[1],{scale:s,palette:p.props?.$look?.palette,style:p.props?.style,seed:p.id});
  },p=>p.props?.coreOnly?[]:[sphere(8)],'land')
 ];
 
@@ -178,7 +178,7 @@ for(const id of ['gravity_planet','gravity_planetoid']){ // An uncoupled Planeto
 }
 // A newly placed Planetoid holds everyone (the editor writes this into it). One placed before that says nothing, or Off, and stays as it was
 {const q=gravityDefs.find(d=>d.id==='gravity_planetoid').props;q.enemies={...q.enemies,default:true,defaultFor:p=>Object.hasOwn(p?.props||{},'enemies')}}
-Object.assign(gravityDefs.find(d=>d.id==='gravity_planetoid'),{palette:[{key:'grass',label:'Grass',design:()=>GRASS_DESIGN}],tags:['gravity','orbit','magnet','gravity lab','planet','moon','world','pocket planet','terrain','grass']});
+Object.assign(gravityDefs.find(d=>d.id==='gravity_planetoid'),{palette:[{key:'grass',label:'Grass',design:coverDesign}],tags:['gravity','orbit','magnet','gravity lab','planet','moon','world','pocket planet','terrain','grass']});
 gravityDefs.find(d=>d.id==='gravity_ribbon').sizeFor=p=>p.props?.path==='eight'?[28*(p.props.lengthFactor||1)+4,12,22]:[18*(p.props?.lengthFactor||1)+4,4,22];
 for(const k of ['orbitTime','altitude','speed','lift','lock'])gravityDefs.find(d=>d.id==='gravity_sling').props[k].showIf=p=>!p.props?.target;
 export default gravityDefs;

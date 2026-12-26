@@ -5,9 +5,9 @@ import {canBePlanet,planetSize} from '../play/surfaceMoon.js';
 import {planetColliders} from './planetOptions.js';
 import {acornModel,logModel,donutModel,coneModel} from '../gfx/planetModels.js';
 import {bentLand,bareFace} from '../gfx/bentLand.js';
-import {GRASS_DESIGN,EARTH_DESIGN} from '../gfx/terrainBlock.js';
+import {coverDesign,earthDesign} from '../gfx/terrainBlock.js';
 
-const grass=[{key:'grass',label:'Grass',design:()=>GRASS_DESIGN}];
+const grass=[{key:'grass',label:'Grass',design:coverDesign}];
 const piece=(id,kind,label,description,size,model,extra={})=>{
  const solid=part=>planetShape(kind,planetSize({size},part),{planet:!!part?.props?.planet&&canBePlanet(part.props)});
  const def={id,category:'land',label,description,size,scaleMode:extra.scaleTies?'xyz':'uniform',planetKind:kind,props:{},tags:['planet','round'],...extra};
@@ -22,7 +22,7 @@ const piece=(id,kind,label,description,size,model,extra={})=>{
 };
 const looks={props:{sides:{type:'select',hidden:true,options:['covered','stepped','strata'],default:'stepped'}},
  appearanceOptions:[{key:'sides',label:'Sides',options:[['covered','Covered'],['stepped','Stepped'],['strata','Strata']],tip:'Covered: grass all over. Stepped: chunky stepped layers. Strata: soft painted bands.'}],
- palette:[...grass,{key:'earth',label:'Earth',design:()=>EARTH_DESIGN.v2}]};
+ palette:[...grass,{key:'earth',label:'Earth',design:part=>earthDesign(part,'v2')}]};
 export default [
  piece('land_acorn','acorn','Acorn','A smooth acorn with a scaled cap. Make it as big as a hill, or into a planet to walk all the way round.',[5,6.2,5],acornModel,
   {palette:[{key:'nut',label:'Nut',design:()=>'#eba454'},{key:'cap',label:'Cap',design:()=>'#a06a40'}]}),

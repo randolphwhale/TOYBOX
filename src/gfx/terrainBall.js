@@ -2,8 +2,8 @@
 // Built in metres and divided by the part scale, so the texture and the blades keep their size at any scale.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { terrainGrass } from './terrainBlock.js';
-import { bladesFor } from './grassBlades.js';
+import { terrainGrass, styleBlades, dressed } from './terrainBlock.js';
+import { onSphere } from './grassBlades.js';
 
 // Even triangles (a subdivided icosahedron, no pinched poles), fine enough that the outline never cuts more than about 4 mm into the
 // true ball: radius 1 m = 1,280 triangles, 8 m = 6,480, 16 m = 12,500, about 35 m and up = 25,920.
@@ -14,7 +14,7 @@ export function ballGeometry(r) {
   return g;
 }
 // radius: metres; centre height: metres above the part's origin
-export function terrainBall(radius, height, { scale = [1, 1, 1], palette, style = 'grass', seed = 0 } = {}) {
+export function terrainBall(radius, height, { scale = [1, 1, 1], palette, style, seed = 0 } = {}) {
   const grass = terrainGrass(palette, style), grp = new THREE.Group(), g = ballGeometry(radius), p = g.attributes.position, c = p.count;
   const nor = new Float32Array(c * 3), at = new Float32Array(c * 3), uv = new Float32Array(c * 2);
   for (let i = 0; i < c; i++) {
@@ -25,6 +25,7 @@ export function terrainBall(radius, height, { scale = [1, 1, 1], palette, style 
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('tbL', new THREE.BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); // uv unused by the ball mapping
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c * 3).fill(1), 3)); g.userData.worldUV = true; g.computeBoundingBox(); g.computeBoundingSphere();
   const ball = new THREE.Mesh(g, grass.ball()); ball.castShadow = ball.receiveShadow = true; grp.add(ball);
-  const blades = bladesFor([{ sphere: { c: [0, height, 0], r: radius } }], { grass, seed, scale, density: 0.1 }); if (blades) grp.add(blades);
+  const whole = { c: [0, height, 0], r: radius }, blades = styleBlades(grass.st, [{ sphere: whole }], { grass, seed, scale, density: 0.1 }); if (blades) grp.add(blades);
+  if (grass.st.roundDress) dressed(grp, grass.st.roundDress({ ...onSphere(whole), materials: grass, shift: { cover: grass.shift }, seed, scale }), scale);
   return grp;
 }

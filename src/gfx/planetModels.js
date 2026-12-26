@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {terrainMaterial} from './terrainMaterial.js';
 import {terrainEarth} from './terrainBlock.js';
+import {styleOf} from './terrainStyles/index.js';
 import {pickedColour} from './paletteShades.js';
 import {BARK,BARK_HALF,BARK_FLAT,WOOD,PLANKS,barkUV} from './inks.js';
 import {geometry,grassSkin,toPart,scaleOf} from './planetMesh.js';
@@ -201,10 +202,10 @@ export function coneModel(shape,part){
  const base=mat=>{if(!planet)g.add(mesh(toPart(sheet(cols,1,(u,v)=>({p:v?o.at(0,u*TAU):new V(),c:tone(white,.8),t:[.37,.37]}),{round:true,out:()=>new V(0,-1,0)}),scale),mat))};
  if(look==='covered'){
   const n=clamp(Math.round(o.total/(planet?1.2:.5)),14,48);
-  if(!planet)base(terrainEarth(pal).strata());
+  if(!planet)base(terrainEarth(pal,part?.props?.style,look).strata());
   g.add(grassSkin(sheet(cols,n,(u,v)=>{const s=o.total*v;return {p:o.at(s,u*TAU),c:planet?white:tone(white,.7+.3*smooth(s/1.1))}},{round:true,out}),part,scale));return g;
  }
- const capAt=o.where(h*.6),earth=terrainEarth(pal),hide=capAt+h*.06; // above this the earth sinks away under the grass
+ const capAt=o.where(h*.6),earth=terrainEarth(pal,part?.props?.style,look),hide=capAt+h*.06; // above this the earth sinks away under the grass
  const layers=look==='stepped'?earth.stepped(hide-foot).map(l=>({...l,s1:hide-l.from,s0:hide-l.to})):[{inset:0,s1:hide,s0:foot,mat:earth.strata()}];
  layers.at(-1).s0=0;layers[0].s1=o.total;layers.reverse(); // now from the bottom up
  // How far the skin lies in at s: each layer at its own depth, with a soft round groove where two meet
@@ -229,7 +230,7 @@ export function coneModel(shape,part){
  skins.forEach((k,i)=>g.add(mesh(toPart(k,scale),layers[i].mat)));base(layers[0].mat);
  // Grass over the peak, with a scalloped, rounded lip
  const lobes=clamp(Math.round(o.find(capAt).q*TAU/2.1),6,11),drop=clamp(h*.06,.25,1.2),thick=clamp(h*.024,.13,.21);
- const lip=a=>capAt-drop*(.5+.5*Math.sin(a*lobes))-drop*.45*Math.sin(a*Math.max(2,Math.round(lobes*.4))+1),edge=[0,.1,.28,.55,.8,1.05],body=10;
+ const hang=styleOf(part?.props?.style).hang,lip=hang?a=>capAt-drop*1.2*hang(a/TAU,lobes):a=>capAt-drop*(.5+.5*Math.sin(a*lobes))-drop*.45*Math.sin(a*Math.max(2,Math.round(lobes*.4))+1),edge=[0,.1,.28,.55,.8,1.05],body=10;
  g.add(grassSkin(sheet(Math.max(cols,lobes*10),edge.length+body-1,(u,v)=>{
   const a=u*TAU,j=Math.round(v*(edge.length+body-1)),from=lip(a),m=j<edge.length?edge[j]*thick*1.4:thick*1.47+(o.total-from-thick*1.47)*(j-edge.length+1)/body;
   const s=from+m,fade=smooth((o.total-s)/(h*.25));

@@ -1,5 +1,6 @@
 // Turns a set of overlapping smooth solids into ONE closed surface (surface nets), for terrain that joins up.
-//   skin({ prims, lines }) -> { pos, nor, prim, quads }        soft everywhere, exact on flat faces
+//   skin({ prims, lines, sharp }) -> { pos, nor, prim, quads }        soft everywhere, exact on flat faces. sharp: for solids with cut edges, points that
+//          belong on an edge or a corner are put exactly there
 //   prims: [{ lo:[x,y,z], hi:[x,y,z], d(x,y,z) -> signed distance, a?, wide?(p, q), join?(wide, h) }]   the solid is their union; lo/hi
 //          bound each one. A solid that is one outline pulled along an axis also gives a (that axis), wide (its distance in the outline's
 //          plane, p and q being the two axes after a) and join(wide, height) = d: the grid is then filled from one flat table.
@@ -30,7 +31,7 @@ export function gridLines(features, avoid = features.map((f) => f.at)) {
 }
 
 const SOFT = 0.04, T = 24; // the grid is walked in tiles of T cells, so empty space costs nothing
-export function skin({ prims, lines }) {
+export function skin({ prims, lines, sharp = false }) {
   const [X, Y, Z] = lines, n = lines.map((l) => l.length), pos = [], nor = [], prim = [], quads = [], cell = new Map();
   const id = (i, j, k) => i + n[0] * (j + n[1] * k);
   const lower = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; };
@@ -64,8 +65,19 @@ export function skin({ prims, lines }) {
       let x = sx / m, y = sy / m, z = sz / m, g = null;
       by = near.filter((q) => { const { lo, hi } = prims[q]; return x > lo[0] - 0.2 && x < hi[0] + 0.2 && y > lo[1] - 0.2 && y < hi[1] + 0.2 && z > lo[2] - 0.2 && z < hi[2] + 0.2; }); if (!by.length) by = near;
       for (let it = 0; it < 4; it++) { const d = sdf(x, y, z); if (Math.abs(d) < 1e-6) break; g = grad(x, y, z); if (!g) break; x -= g[0] * d; y -= g[1] * d; z -= g[2] * d; }
+      // cut edges: the spot that lies best on all the faces that cross this cell (dual contouring)
+      if (sharp) { const H = [], bx = [x0, x1], cy = [y0, y1], dz = [z0, z1], c8 = (q) => [bx[q & 1], cy[q >> 1 & 1], dz[q >> 2]];
+        for (const [a, d] of [[0, 1], [2, 1], [4, 1], [6, 1], [0, 2], [1, 2], [4, 2], [5, 2], [0, 4], [1, 4], [2, 4], [3, 4]]) if (cut(a, a + d)) { const A = c8(a), B = c8(a + d), at = (t) => A.map((w, q) => w + (B[q] - w) * t); let lo = 0, hi = 1, t = f(a, a + d); const s0 = v[a] < 0;
+          for (let it = 0; it < 14; it++) { const w = sdf(...at(t)); if (Math.abs(w) < 1e-6) break; if ((w < 0) === s0) lo = t; else hi = t; t = (lo + hi) / 2; } const p = at(t), n = grad(...p); if (n) H.push([p, n]); }
+        if (H.length > 1 && H.some(([, n]) => n[0] * H[0][1][0] + n[1] * H[0][1][1] + n[2] * H[0][1][2] < 0.985)) {
+          const M = [0, 1, 2].map((q) => H.reduce((w, [p]) => w + p[q], 0) / H.length), S = [0.004, 0, 0, 0.004, 0, 0.004], R = [0, 0, 0];
+          for (const [p, n] of H) { const w = n[0] * (p[0] - M[0]) + n[1] * (p[1] - M[1]) + n[2] * (p[2] - M[2]); S[0] += n[0] * n[0]; S[1] += n[0] * n[1]; S[2] += n[0] * n[2]; S[3] += n[1] * n[1]; S[4] += n[1] * n[2]; S[5] += n[2] * n[2]; for (let q = 0; q < 3; q++) R[q] += n[q] * w; }
+          const [a, b, c, d, e, h] = S, A = d * h - e * e, B = c * e - b * h, C = b * e - c * d, D = a * A + b * B + c * C;
+          if (Math.abs(D) > 1e-12) { const X = M[0] + (A * R[0] + B * R[1] + C * R[2]) / D, Y = M[1] + (B * R[0] + (a * h - c * c) * R[1] + (b * c - a * e) * R[2]) / D, Z = M[2] + (C * R[0] + (b * c - a * e) * R[1] + (a * d - b * b) * R[2]) / D; const spot = [Math.min(x1, Math.max(x0, X)), Math.min(y1, Math.max(y0, Y)), Math.min(z1, Math.max(z0, Z))];
+            for (let it = 0; it < 6; it++) { const w = sdf(...spot); if (Math.abs(w) < 1e-6) break; const n = grad(...spot); if (!n) break; for (let q = 0; q < 3; q++) spot[q] -= n[q] * w; } // a spot past the cell's border comes back onto the surface inside it
+            if (Math.abs(sdf(...spot)) < 0.003) [x, y, z] = spot; } } }
       // where two solids cross, the point belongs on the crease itself: straight and clean instead of a ragged line
-      if (by.length > 1) { let P = null, Q = null, dp = Infinity, dq = Infinity; const reach = Math.max(0.03, Math.min(0.12, Math.max(x1 - x0, y1 - y0, z1 - z0)));
+      if (by.length > 1 && !sharp) { let P = null, Q = null, dp = Infinity, dq = Infinity; const reach = Math.max(0.03, Math.min(0.12, Math.max(x1 - x0, y1 - y0, z1 - z0)));
         for (const q of by) { const v = prims[q].d(x, y, z); if (v < dp) { dq = dp; Q = P; dp = v; P = prims[q]; } else if (v < dq) { dq = v; Q = prims[q]; } }
         if (dq < reach && dq > 1e-5) { let c = [x, y, z], ok = true;
           for (let it = 0; it < 12 && ok; it++) for (const S of [P, Q]) { const [r, s, t] = c, v = S.d(r, s, t), h = 0.004, n = [S.d(r + h, s, t) - S.d(r - h, s, t), S.d(r, s + h, t) - S.d(r, s - h, t), S.d(r, s, t + h) - S.d(r, s, t - h)], l = Math.hypot(...n); if (l < 1e-9) { ok = false; break; } c = c.map((w, a) => w - n[a] / l * v); }
@@ -93,7 +105,8 @@ export function skin({ prims, lines }) {
 export function skinGeometry(net, { group = () => 0, vertex, attributes }) {
   const p = net.pos, N0 = net.nor, count = net.prim.length, looks = new Array(count);
   const near = (x, y, tol) => Math.abs(x - y) < tol, same = (m, o, a) => { for (let k = 0; k < 3; k++) if ((k !== a && !near(p[m * 3 + k], p[o * 3 + k], 2e-5)) || !near(N0[m * 3 + k], N0[o * 3 + k], 2e-3)) return false; return true; };
-  const look = (v) => (looks[v] ||= vertex(p[v * 3], p[v * 3 + 1], p[v * 3 + 2], N0[v * 3], N0[v * 3 + 1], N0[v * 3 + 2], false, net.prim[v]));
+  const shaded = (v, a) => { if (net.shade) a.c *= net.shade[v]; return a; }; // painted-in shade that a style's relief brings: darker in its grooves
+  const look = (v) => (looks[v] ||= shaded(v, vertex(p[v * 3], p[v * 3 + 1], p[v * 3 + 2], N0[v * 3], N0[v * 3 + 1], N0[v * 3 + 2], false, net.prim[v])));
   const tileOf = (at, a) => { let n = 0; for (const c of net.cuts?.[a] || []) if (c < at) n++; return n; }; // which stretch between two cuts
   // 1. what each square is: flat, or straight along one axis (a rounded edge), or neither
   const flats = new Map(), used = new Uint8Array(count), runs = [0, 1, 2].map(() => new Uint8Array(count)), prev = [0, 1, 2].map(() => new Int32Array(count).fill(-1)), next = [0, 1, 2].map(() => new Int32Array(count).fill(-1)), soft = [], strips = new Map(), tilt = [0, 1, 2].map(() => new Float64Array(count)); // tilt: 0 when the flat faces before and after a point along an axis are the same ones

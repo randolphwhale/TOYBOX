@@ -3,6 +3,7 @@
 // walks on both faces, so both have grass. As ordinary land only the upper or outer one has, and the other is bare earth.
 import * as THREE from 'three';
 import {terrainEarth} from './terrainBlock.js';
+import {styleOf} from './terrainStyles/index.js';
 import {geometry,grassSkin,toPart,scaleOf} from './planetMesh.js';
 
 const V=THREE.Vector3,LOBE=2.6,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -58,7 +59,8 @@ export function bentLand(shape,part){
  const grassy=k=>covered||planet||k===top;
  // ---- grass
  const REST=.62; // where a lip ends, as an angle round the edge
- const hang=(e,q,k)=>{const L=e.at(-1).m,n=Math.max(2,Math.round(L/LOBE)),x=q.m/L*Math.PI*2+(k>0?0:1.9);return REST+.2*Math.sin(x*n)+.09*Math.sin(x*Math.max(1,Math.round(n*.38))+1)};
+ const own=styleOf(part?.props?.style).hang; // a style may break its lip off its own way
+ const hang=(e,q,k)=>{const L=e.at(-1).m,n=Math.max(2,Math.round(L/LOBE)),x=q.m/L*Math.PI*2+(k>0?0:1.9);if(own)return REST-.12+.24*own(q.m/L,n);return REST+.2*Math.sin(x*n)+.09*Math.sin(x*Math.max(1,Math.round(n*.38))+1)};
  const turf=[];
  for(const k of [1,-1])if(grassy(k)){
   const m=new Mesh();face(k,m);
@@ -83,7 +85,7 @@ export function bentLand(shape,part){
  for(const t of turf)g.add(grassSkin(t,part,scale));
  if(covered){if(flatEnds)ends();return g}
  // ---- earth: the edge, tucked under the lips, and a face without grass
- const earth=terrainEarth(pal),strata=look==='strata',mat=strata?earth.strata():earth.stepped(2)[0].mat,down=strata?earth.band:earth.tile,m=new Mesh();
+ const earth=terrainEarth(pal,part?.props?.style,look),strata=look==='strata',mat=strata?earth.strata():earth.stepped(2)[0].mat,down=strata?earth.band:earth.tile,m=new Mesh();
  // Strata on a broad face is one band, as on a flat block's underside, and the bands round the rim start from it: striped, it looks like a plank
  const BAND=.37,bare=grassy(1)?grassy(-1)?0:-1:1,band=a=>strata&&bare?(bare>0?a:Math.PI-a)*r/down+BAND:a*r/down;
  const from=grassy(1)?.3:0,to=Math.PI-(grassy(-1)?.3:0);
@@ -99,7 +101,7 @@ export function bentLand(shape,part){
  return g;
  // Ends cut flat: the soles of an arch on the ground, and both ends of a loop
  function ends(){
-  const earth=terrainEarth(pal),m=new Mesh();
+  const earth=terrainEarth(pal,part?.props?.style,look),m=new Mesh();
   for(const i of [0,last]){
    const c=at(along[i]),n=shape.kind==='loop'?new V(i?1:-1,0,0):new V(0,-1,0),ring=[];
    for(const [e,flip] of [[edges[0],0],[edges[1],1]])for(const a of evenly(0,Math.PI,8)){const b=flip?Math.PI-a:a,turf=b<REST&&grassy(1)||b>Math.PI-REST&&grassy(-1),p=onEdge(e[i],b,turf?0:-thick).p;ring.push(m.put({p,n,t:[p.z/earth.tile,.37],c:.8}))}
