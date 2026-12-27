@@ -1,5 +1,8 @@
 # Merging and publishing the successor: handover
 
+> **Superseded (26 Dec 2026).** The merger's current handoff, w's decisions, the roadmap and the job issues are in the private repository `randolphwhale/toybox-notes` (start with its `AGENTS.md` and `HANDOFF-MERGER.md`). Paths below under `/mnt/project-files/` refer to the old shared folder; the gallery steps belong to the Claude project. This file is kept for its history.
+
+
 For the thread "Merge and publish the successor", which merges every finished branch into `successor` and publishes it. Written 25 Dec 2026 at build a93874a.
 
 ## Settled first

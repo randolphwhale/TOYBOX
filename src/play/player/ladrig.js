@@ -42,6 +42,13 @@ export class Limb {
     this.tilt = 0; // rotation about X of the limb's end
     this.set(0, 1);
   }
+  // where the knee (the middle of the limb) and the wrist or ankle would be with this bend and stretch, in the joint's own space, without reshaping anything
+  pointsOf(bend, stretch, knee, end) {
+    bend = Math.min(MAX_BEND, Math.max(-0.6, bend)); stretch = Math.min(4, Math.max(0.55, stretch));
+    const step = (this.length * stretch) / TABLE; let y = 0, z = 0;
+    for (let k = 0; k < TABLE; k++) { const a = bend * share((k + 0.5) / TABLE); y -= Math.cos(a) * step; z += this.sign * Math.sin(a) * step; if (k === TABLE / 2 - 1) knee.set(0, y, z); }
+    end.set(0, y, z);
+  }
   // even (0..1): a long stretch thins the whole limb alike, shoulder to wrist, instead of keeping the top half thick
   set(bend, stretch = 1, even = 0) {
     bend = Math.min(MAX_BEND, Math.max(-0.6, bend)); stretch = Math.min(4, Math.max(0.55, stretch));
