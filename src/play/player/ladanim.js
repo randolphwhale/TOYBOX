@@ -444,9 +444,9 @@ export class LadAnim {
       this.arm(1, 0.35, 0.85, 1.4, -0.5);
       this.leg(0, 0.05, 0.1, 0.03, 0.3); this.leg(1, 0.1, 1.55, 0.1, 0.7);
     } else {
-      // Open wide enough that both mittens clear his hat from the chase camera.
+      // Turn to the chase camera, then open both arms into a V.
       const cheer = Math.sin(Math.PI * sat((q - 0.16) / 0.65));
-      T.torsoX = -0.12; T.headX = -0.18; T.mouth = 1;
+      T.spinY = Math.PI; T.torsoX = -0.08; T.headX = -0.1; T.mouth = 1;
       if (rise > 0.5) this.m.mien = 'smile';
       this.arms(-3.08, 1.08 - 0.23 * cheer, 0.22 - 0.16 * cheer);
       this.stretch(0.28 * cheer);
