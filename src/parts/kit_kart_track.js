@@ -407,7 +407,7 @@ rib('kt_barrel_tube', 'stunt', 'Barrel Tube', 'A closed tube: drive on the floor
   (p) => one([line(p.length)], { prof: { kind: 'tube' } }), { width: 10, edgeL: 'open' });
 rib('kt_halfpipe', 'stunt', 'Half-Pipe', 'An open U: ride high, drop in, trick off the lip', { length: numP('Length', 30, [8, 120], [4, 400], 1, 'Length (m)'), radius: numP('Wall radius', 4, [2, 10], [1, 30], 0.25, 'Radius of the curved walls (m)') },
   (p) => one([line(p.length)], { prof: { kind: 'halfpipe', r: p.radius } }), { width: 16, edgeL: 'open' });
-// the successor's own (w, 27 December 2026: "half-pipes like in Mario Kart Wii"); how a kart flies off its lip: kits/kart/drive/pipe.js
+// the successor's own (w, 27 December 2026: "half-pipes"; how they should feel is in the Kart racing plan); how a kart flies off its lip: kits/kart/drive/pipe.js
 rib('kt_trick_pipe', 'stunt', 'Half-Pipe', 'Ride up a blue wall and fly off its lip, do a trick, and drop back in with a boost', {
   length: numP('Length', 48, [24, 120], [12, 400], 1, 'Length (m)'), bend: numP('Bend', 0, [-120, 120], [-360, 360], 5, 'How far it turns over its length (degrees); + turns left'),
   walls: selP('Walls', ['both', 'left', 'right'], 'both', 'A wall on both sides, or on one side with the road open on the other'), radius: numP('Wall height', 4.5, [3, 7], [2, 12], 0.25, 'Height of the walls (m)'),
@@ -758,7 +758,7 @@ function deckLoops(s, i, xp, fill) {
   }
   // halfpipe / bowl: sample the cross-section, offset by the thickness for the underside
   // (a Half-Pipe of kt_trick_pipe has its samples where its blue walls have theirs, so the two never cross)
-  const x = xsOf(s, i), own = s.prof.side != null, m = 24, sf = [], q = {}, W = PIPE_CUTS, lo = own && x.side !== 1 ? W : 0, hi = own && x.side !== -1 ? W : 0, mid = m - lo - hi, fl = x.side === 1 ? x.right : x.f, fr = x.side === -1 ? x.left : x.f;
+  const x = xsOf(s, i), own = s.prof.side != null, m = 24, sf = [], q = {}, W = PIPE_CUTS, lo = own && x.side !== 1 ? W : 0, hi = own && x.side !== -1 ? W : 0, mid = m - lo - hi, fl = lo ? x.f : x.right, fr = hi ? x.f : x.left;
   for (let j = 0; j <= m; j++) { const u = j < lo ? -x.right + ((x.right - fl) * j) / lo : j > m - hi ? fr + ((x.left - fr) * (j - m + hi)) / hi : -fl + ((fl + fr) * (j - lo)) / mid; xsAt(x, u, q); sf.push([q.l, q.y, q.dl, q.dy]); }
   const top = sf.map((v) => [v[0], v[1]]); const lip = 0.5;
   const tl = top[top.length - 1], tr = top[0];

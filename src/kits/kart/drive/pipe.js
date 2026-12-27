@@ -1,4 +1,4 @@
-// Half-pipes for the new kart (w, 27 December 2026: "half-pipes like in Mario Kart Wii"). The kart climbs the wall by its ordinary
+// Half-pipes for the new kart (w, 27 December 2026: "half-pipes"; how they should feel is in the Kart racing plan). The kart climbs the wall by its ordinary
 // driving; at the lip it flies straight up beside the wall, nose first, tips over and comes down onto the same wall, always: the
 // flight is worked out beside the lip and can't miss it. It keeps going along the pipe meanwhile. Landing pays a boost, a trick a
 // longer one. Reaching the lip too slowly to fly, it rides along the top, with a small push for as long as it stays there.
