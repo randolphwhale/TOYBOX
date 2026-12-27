@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const out=opt('out','../pass40/replay'),before=opt('before',''),file=opt('file','../Toybox-Builder.html');
 mkdirSync(out,{recursive:true});heavySlot();
 const game=await resolveGame('tb-unboxing');
-const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:700000,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:700000,args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try{
  for(const [name,html] of [['before',before],['after',file]]){
   if(!html)continue;

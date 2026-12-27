@@ -9,7 +9,7 @@ import {readShare} from '../../src/core/share/index.js';
 
 const root=path.resolve(process.argv[2]||'../polygon41'),files=path.join(root,'files');
 mkdirSync(files,{recursive:true});
-const P=await puppeteer(),browser=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),browser=await P.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 const errors=[],net=[];
 function observed(page){
  page.setDefaultTimeout(90000);

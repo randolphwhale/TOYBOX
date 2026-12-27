@@ -12,7 +12,7 @@ mkdirSync(out,{recursive:true});heavySlot();
 const g=await resolveGame('tb-unboxing');
 const timeout=480000;
 const b=await (await puppeteer()).launch({headless:'shell',timeout,protocolTimeout:timeout,
- args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 const results={},errors=[];
 try{
  for(const [tag,path] of [['before',before],['after',file]]){

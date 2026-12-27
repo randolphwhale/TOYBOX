@@ -1,6 +1,6 @@
 # Runs the full gate (dev/qa/successor/gate.mjs) on GitHub's machines, so that nobody's own computer has to.
-# Push the merged tree to a branch named gate/<anything>. It is clean when every part ends with "No new failures."
-# Eight browser checks need a faster machine and are left out here: node dev/qa/successor/gate.mjs --timing=only --jobs=1 --retry
+# Push the merged tree to a branch named gate/<anything>. It is clean when all 13 jobs succeed: together they run every check.
+# One check needs a faster machine and has a job of its own: handheldUi, the letters, hearts and windows over the game.
 name: Gate
 on:
   push:
@@ -37,8 +37,29 @@ jobs:
         run: |
           (while sleep 30; do echo "memory: $(free -m | awk 'NR==2 {print $3 " MB used of " $2}')"; done) &
           NODE_PATH="$PWD/node_modules" node dev/qa/successor/gate.mjs --part=${{ matrix.part }}/12 --jobs=2 --retry --timing=skip
+      - if: failure()
+        name: What the failing checks said
+        run: for f in $(grep -lE '^ *(FAIL|not ok)|Error' /tmp/toybox-gate/dev*.log); do echo "=== $f"; cut -c1-400 "$f" | tail -60; done
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: gate-logs-${{ matrix.part }}
           path: /tmp/toybox-gate/*.log
+  hud:
+    name: The letters and windows over the game
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      NODE_OPTIONS: --max-old-space-size=5120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(find ~/Library/Caches/ms-playwright -name chrome-headless-shell -type f)" >> "$GITHUB_ENV"
+      - run: node dev/qa/successor/gate.mjs --timing=only --jobs=1 --retry
+      - if: failure()
+        run: for f in /tmp/toybox-gate/dev*.log /tmp/toybox-gate/build.log; do echo "=== $f"; cut -c1-400 "$f" | tail -60; done

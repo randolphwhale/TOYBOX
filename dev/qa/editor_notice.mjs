@@ -52,7 +52,7 @@ export async function exerciseNotice(browser,file='../Toybox-Builder.html') {
 
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const pp=await puppeteer();
-  const browser=await pp.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-compositing']});
+  const browser=await pp.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader','--disable-gpu-compositing']});
   try{await exerciseNotice(browser,opt('file','../Toybox-Builder.html'))}
   finally{await browser.close()}
 }

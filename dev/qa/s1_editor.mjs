@@ -27,7 +27,7 @@ let pass = 0, fail = 0; const offenders = []; const metrics = {};
 const ok = (c, m, extra = '') => { if (c) pass++; else { fail++; offenders.push(m + (extra ? ' (' + String(extra).slice(0, 300) + ')' : '')); log('  FAIL ' + m + (extra ? '  (' + String(extra).slice(0, 400) + ')' : '')); } return !!c; };
 
 const P = await puppeteer(); const { srv, url } = serve(DIST);
-const b = await P.launch({ headless: 'shell', protocolTimeout: 1800000, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+const b = await P.launch({ headless: 'shell', protocolTimeout: 1800000, args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 });
 const errors = []; pg.on('pageerror', (e) => errors.push(e.message.slice(0, 300))); pg.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
 await pg.goto(url, { waitUntil: 'load' }); await pg.waitForFunction(() => !!window.app?.editor, { timeout: 90000 }); await sleep(1200);

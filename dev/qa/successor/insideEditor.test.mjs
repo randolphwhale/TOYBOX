@@ -4,13 +4,13 @@
 import { createServer } from 'vite';
 import { createRequire } from 'module';
 import path from 'path';
-import { ROOT, opt } from '../lib.mjs';
+import { ROOT, opt, FEWER_PIXELS } from '../lib.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.PLAYWRIGHT_DIR || '/opt/node22/lib/node_modules', 'playwright')); }
 const server = await createServer({ root: ROOT, configFile: path.join(ROOT, 'vite.config.js'), server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 const url = `http://127.0.0.1:${server.httpServer.address().port}/?notitle`, shots = opt('shots', null);
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await pw.chromium.launch({ args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader'] });
 let fail = 0, pass = 0; const ok = (c, m) => { console.log(c ? '  PASS' : '  FAIL', m); if (c) pass++; else fail++; }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : ': ' + JSON.stringify(a)));
-const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(30000);
+const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(30000); if (process.env.QA_DPR) await p.addInitScript(FEWER_PIXELS, +process.env.QA_DPR);
 // Asking for the mouse stops this whole browser now and then when it runs without a window. The game goes on without it.
 await p.addInitScript(() => { Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no mouse here')); }; });
 p.on('pageerror', (e) => ok(false, 'page error: ' + e.message.slice(0, 300))); p.on('console', (m) => { if (/PropsPanel.*failed/.test(m.text())) ok(false, m.text()); });
@@ -36,7 +36,7 @@ try {
   const n = p.locator('[data-item="0"] input').first(); await n.fill('3'); await n.press('Enter'); await p.waitForTimeout(150); eq((await inside('t')).items[0].count, 3, 'three of them');
   // dragging a palette piece over the 3D view into the slot
   await pick('c'); const tile = await p.locator('.tb-tile:not(.locked)').first(), id = await tile.getAttribute('data-id');
-  const drag = async (sel) => { await p.locator(TOP + ' [data-slot=add]').scrollIntoViewIfNeeded(); const a = await p.locator(sel).first().boundingBox(), z = await p.locator(TOP + ' [data-slot=add]').boundingBox(), v = { x: 360, y: 80, width: 780, height: 700 }; await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down(); await p.mouse.move(v.x + v.width / 2, v.y + v.height / 2, { steps: 5 }); await p.mouse.move(z.x + z.width / 2, z.y + z.height / 2, { steps: 5 }); const over = await p.locator(TOP + ' .over').count(); await shot('4-drag'); await p.mouse.up(); await p.waitForTimeout(200); return over; };
+  const drag = async (sel) => { await p.waitForTimeout(150); await p.evaluate((q) => document.querySelector(q).scrollIntoView({ block: 'nearest' }), TOP + ' [data-slot=add]'); const a = await p.locator(sel).first().boundingBox(), z = await p.locator(TOP + ' [data-slot=add]').boundingBox(), v = { x: 360, y: 80, width: 780, height: 700 }; await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down(); await p.mouse.move(v.x + v.width / 2, v.y + v.height / 2, { steps: 5 }); await p.mouse.move(z.x + z.width / 2, z.y + z.height / 2, { steps: 5 }); const over = await p.locator(TOP + ' .over').count(); await shot('4-drag'); await p.mouse.up(); await p.waitForTimeout(200); return over; };
   const parts = await p.evaluate(() => app.store.parts.length);
   await drag(`.tb-tile[data-id="${id}"]`); eq([await inside('c'), await p.evaluate(() => app.store.parts.length)], [null, parts], `${id} does not fit, and nothing is placed`); eq(await p.evaluate(() => [...app.editor.selection]), ['c'], 'the crate is still selected');
   await p.evaluate(() => { const u = app.editor.ui; u.setCat ? u.setCat('items') : (u.cat = 'items', u.refreshPalette()); }); await p.waitForSelector('.tb-tile[data-id=heart], .tb-tile[data-id=coin]');

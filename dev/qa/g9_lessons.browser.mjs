@@ -16,7 +16,7 @@ let pass = 0, fail = 0; const offenders = []; const rows = [];
 const ok = (c, m) => { if (c) pass++; else { fail++; offenders.push(m); log('  FAIL ' + m); } return !!c; };
 
 const P = await puppeteer(); const { srv, url } = serve(DIST);
-const b = await P.launch({ headless: 'shell', protocolTimeout: 1800000, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+const b = await P.launch({ headless: 'shell', protocolTimeout: 1800000, args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 });
 const errors = []; pg.on('pageerror', (e) => errors.push(e.message.slice(0, 300)));
 await pg.goto(url + '?notitle', { waitUntil: 'load' }); await pg.waitForFunction(() => !!window.app?.editor && !!window.__tbSchool, { timeout: 120000 }); await sleep(900);

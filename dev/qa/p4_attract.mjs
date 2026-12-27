@@ -1,7 +1,7 @@
 import {serve,puppeteer,opt} from './lib.mjs';
 import assert from 'node:assert/strict';
 const P=await puppeteer(), {srv,url}=serve(opt('dist','dist'));
-const b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const b=await P.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try{
  const pg=await b.newPage(),errs=[];
  pg.on('pageerror',e=>errs.push(e.message));

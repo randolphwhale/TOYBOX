@@ -17,7 +17,7 @@ const TOWNS = { carni: 'The Midway at Dusk', cloud: 'The Archipelago Above', dun
 
 async function openSlow(dist) {
   const pp = await puppeteer(); const { srv, url } = serve(dist);
-  const b = await pp.launch({ headless: 'shell', protocolTimeout: 600000, timeout: 240000, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const b = await pp.launch({ headless: 'shell', protocolTimeout: 600000, timeout: 240000, args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 }); pg.setDefaultTimeout(240000); pg.setDefaultNavigationTimeout(240000);
   const errors = [];
   pg.on('pageerror', (e) => errors.push('[pageerror] ' + e.message.slice(0, 200)));

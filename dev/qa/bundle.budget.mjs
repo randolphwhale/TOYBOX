@@ -26,7 +26,7 @@ const bigFr = fr.filter((r) => r.KB > LIM.chunkKB);
 
 async function boot(throttle) {
   const pp = await puppeteer(); const { srv, url } = serve(dist);
-  const b = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   try {
     const pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 });
     if (throttle > 1) { const c = await pg.createCDPSession(); await c.send('Emulation.setCPUThrottlingRate', { rate: throttle }); }

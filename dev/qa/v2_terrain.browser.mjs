@@ -27,7 +27,7 @@ const parts = [
 const level = { version: 1, name: 'V2-06 terrain tools', settings: { sky: 'day', killY: -60 }, parts };
 
 const pp = await puppeteer(); const { srv, url } = serve(dist);
-const b = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 });
 const errors = []; pg.on('pageerror', (e) => errors.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await pg.goto(url, { waitUntil: 'load' }); await pg.waitForFunction(() => !!window.app?.editor, { timeout: 90000 }); await sleep(800);

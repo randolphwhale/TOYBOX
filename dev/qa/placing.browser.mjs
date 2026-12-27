@@ -13,7 +13,7 @@ const section = (t) => { const on = !ONLY.length || ONLY.some((o) => t.includes(
 let pw; try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire(path.join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright'); }
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+const b = await pw.chromium.launch({ args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const pg = await b.newPage({ viewport: { width: 1440, height: 810 } });
 const errors = []; pg.on('pageerror', (e) => errors.push(e.message));
 await pg.goto(URL0 + '?notitle'); await pg.waitForFunction(() => !!window.app?.editor, null, { timeout: 180000 }); await pg.waitForTimeout(1000);

@@ -7,7 +7,7 @@ import path from 'path';
 import { ROOT, opt } from '../lib.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.PLAYWRIGHT_DIR || '/opt/node22/lib/node_modules', 'playwright')); }
 const server = await createServer({ root: ROOT, configFile: path.join(ROOT, 'vite.config.js'), server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), shots = opt('shots', null);
+const b = await pw.chromium.launch({ args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader'] }), shots = opt('shots', null);
 let fail = 0, pass = 0; const ok = (c, m) => { console.log(c ? '  PASS' : '  FAIL', m); if (c) pass++; else fail++; };
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } }); p.setDefaultTimeout(60000);
 p.on('pageerror', (e) => ok(false, 'page error: ' + e.message.slice(0, 300)));
