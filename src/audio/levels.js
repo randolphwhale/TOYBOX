@@ -8,9 +8,9 @@ export const LEVEL = {
   brass: 1.221, accordion: 0.974, calliope: 0.679, organ: 0.65, saw_lead: 1.352, square_lead: 1.243, square: 3.767, synth: 2.737,
   chip: 1.085, choir: 1.37, pad: 0.442, dark_pad: 0.951, strings: 1.175, synth_pad: 2.171, brass_pad: 1.762, chip_pad: 3.795,
   power: 1.619, drone: 1.788, sub: 0.459, pluck_bass: 1.733, upright: 1.803, pizz_bass: 1.859, saw_bass: 1.8, tuba: 1.465,
-  chip_bass: 1.849, piano: 0.81, guitar: 0.969, electric_guitar: 0.338, electric_bass: 0.733, violin: 0.564, trumpet: 0.377,
+  chip_bass: 1.849, piano: 0.81, guitar: 0.969, electric_guitar: 0.338, electric_bass: 0.733, violin: 0.891, trumpet: 0.377,
   clarinet: 0.362, sax: 0.292, music_box: 0.445, kalimba: 0.514, steel_drum: 0.845, timpani: 0.944, sitar: 0.904,
-  wine_glasses: 0.333, jaw_harp: 2.698, kazoo: 0.683, robot: 1.954, cat: 0.745, rubber_duck: 0.978, custom: 0.934,
+  wine_glasses: 0.333, jaw_harp: 2.698, kazoo: 0.939, robot: 1.954, cat: 0.923, rubber_duck: 1.044, custom: 0.934,
 };
 // The kit's eight sounds, in order: the hats, clap and rim were almost inaudible beside the kick.
 export const DRUM_LEVEL = [0.94, 2.44, 2.75, 0.76, 4.42, 1.79, 5.14, 0.9];

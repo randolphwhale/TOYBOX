@@ -11,7 +11,7 @@
 import { encodeWave,projectSongs } from './songFile.js';
 import { compileScore,remix } from './score.js';
 import { LEVEL,DRUM_LEVEL,SONG,oldShare } from './levels.js';
-import { VOICES,KITS as DRUM_KITS,hitKit,prepare,prepareKit } from './instruments.js';
+import { VOICES,KITS as DRUM_KITS,hitKit,prepare,prepareKit,ready } from './instruments.js';
 import { S, ensure, running, tone, noise, N, onUnlock, onRenew, ease } from './core.js';
 import { TRACK_DATA, TRACK_ALIASES, SCALES } from './tracks.js';
 
@@ -100,7 +100,7 @@ export function readyScore(score,c=S.ctx,now=false){
   for(const row of score.steps)for(const n of row){
     const l=score.tracks[n.i],k=(n.pitch%8+8)%8;
     if(DRUM_KITS[l.voice])jobs.set(l.voice+k,()=>prepareKit(c,l.voice,k));
-    else{const f=N(n.pitch+12*l.octave),d=n.length*15/score.bpm;jobs.set(l.voice+Math.round((n.pitch+12*l.octave)/2)+'/'+d,()=>prepare(c,l.voice,f,d))}
+    else{const f=N(n.pitch+12*l.octave);jobs.set(l.voice+Math.round((n.pitch+12*l.octave)/2),()=>prepare(c,l.voice,f))}
   }
   const list=[...jobs.values()];
   if(now){for(const job of list)job();return}
@@ -190,6 +190,7 @@ export async function renderWave(raw,{clip=null,inputs=null,tail=true}={}){
   if(!AC)throw Error('This browser does not support offline audio.');
   const rate=44100,duration=sd*s.steps.length;
   const end=duration+(tail?3:0);
+  await ready(s.tracks.map(l=>l.voice)); // real recordings
   const context=new AC(2,Math.round(end*rate),rate);
   const out=context.createGain();out.connect(context.destination);
   if(tail){out.gain.setValueAtTime(1,end-.12);out.gain.linearRampToValueAtTime(0,end)}

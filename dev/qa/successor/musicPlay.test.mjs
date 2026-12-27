@@ -1,6 +1,6 @@
 // The music in use, in the real app: in the Music Room every note is on time while the page is busy, a tapped note lands on the beat it
 // aims at, and adding a clip does not lose the place; in a level the music muffles under water and slows with the Zoom Boots, for the
-// theme, for a maker's song and for a speaker, and clears again.
+// theme, for a maker's song and for a speaker, and clears again. Recorded instruments are fetched when first wanted, and sound even then.
 //   node dev/qa/successor/musicPlay.test.mjs [--dist DIR]
 import assert from 'node:assert/strict';
 import { openApp, ensureDist, sleep, finish, log } from '../lib.mjs';
@@ -27,6 +27,12 @@ const room = async (songs) => { await load([], { musicTrack: 'song:tune1' }, son
 const button = (text) => ev((text) => [...document.querySelectorAll('#music-room button')].find((b) => b.textContent.includes(text)).click(), text);
 const exported = () => ev(() => { const s = app.store.getLevel().ext.songs.tune1; return s; });
 try {
+  await test('the real recordings (violin, cat, kazoo, duck) sound the first time they are asked for', async () => {
+    const loud = await ev(async () => { const { S, engine: E } = __tbAudio, c = S.ctx, out = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (const v of ['violin', 'cat', 'kazoo', 'rubber_duck']) { const an = c.createAnalyser(), g = c.createGain(); an.fftSize = 2048; g.connect(an); an.connect(S.musicSum); E.playVoice(v, g, c.currentTime + 0.05, 440, 4, 0.3);
+        let m = 0; for (let i = 0; i < 70 && m < 0.05; i++) { await wait(50); const b = new Float32Array(2048); an.getFloatTimeDomainData(b); for (const x of b) m = Math.max(m, Math.abs(x)); } out[v] = m; } return out; });
+    assert.ok(Object.values(loud).every((x) => x > 0.01), JSON.stringify(loud));
+  });
   await test('the Music Room keeps time while the page is busy', async () => {
     await room({ tune1: await ev(() => song(['marimba', 'piano', 'guitar', 'club_drums'])) });
     await ev(() => { notes.length = 0; }); await button('▶ Play'); await sleep(500);

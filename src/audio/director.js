@@ -12,6 +12,7 @@ import { edgeOf, speakerAt, strongest } from './zoneMix.js';
 // Without attachWorld (the hook not wired yet) a light fallback still reacts: speed from the listener position, danger from
 // combat SFX, ducking while a pausing modal is open.
 import * as E from './musicEngine.js';
+import { ready } from './instruments.js';
 import { matchesSchedule } from '../systems/calendar.js';
 import { registerTriggers } from '../logic/vocab.js';
 import { createBeatClock } from './beat.js';
@@ -80,6 +81,8 @@ export function attachWorld(ctx) {
   if (!ctx || typeof ctx !== 'object') return null;
   const level = ctx.level || {}, st = level.settings || {};
   try { E.registerSongs(level.ext?.songs); } catch (e) {}
+  // real recordings that this level's songs, note blocks and sequencers play: fetched now, not at their first note
+  ready([...Object.values(level.ext?.songs || {}).flatMap((s) => (s?.tracks || []).map((l) => l?.voice)), ...(level.parts || []).map((p) => p.props?.voice)].filter(Boolean));
   const choice = pickTrack(level, { registry: ctx.registry, kits: ctx.kits && Object.keys(ctx.kits).length ? ctx.kits : null });
   const tr = E.TRACKS[choice.id] || E.TRACKS.meadow;
   const bpmSet = +st.bpm, sigSet = +st.timeSig;

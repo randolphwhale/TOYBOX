@@ -7,7 +7,7 @@ import { openModal } from '../input/uiStack.js';
 import { ROLES, WAVES, gainAt, scoreMidi, cleanScore, freshScore, DRUMS, pitchName, lane, remix, clamp, isDrum } from '../audio/score.js';
 import { importMidi,projectSongs } from '../audio/songFile.js';
 import { renderWave,TRACKS, TRACK_LIST, previewScore } from '../audio/musicEngine.js';
-import { KITS } from '../audio/instruments.js';
+import { KITS, VOICES, ready } from '../audio/instruments.js';
 
 const paint=['#5261d7','#bd4877','#0c897c','#cd6613','#894bcc','#146ebf'];
 // Every instrument, as the voice list shows it.
@@ -58,6 +58,7 @@ export function musicSection(ed,level,dom,row,sec) {
 let dockHeight=null; // the maker's own dock size lasts for the visit
 export function openMusicRoom(ed,key) {
   if(document.getElementById('music-room'))return;
+  ready(Object.keys(VOICES)); // the real recordings, so that the first tap already sounds
   const level=ed.store.getLevel(), old=level.ext?.songs || {}, st=level.settings;
   const oldTheme=old[String(st.musicTrack||'').replace(/^song:/,'')]||TRACKS[pickTrack(level).id];
   const levelBpm=st.bpm||oldTheme?.bpm||120, levelSig=st.timeSig||oldTheme?.sig||4;
