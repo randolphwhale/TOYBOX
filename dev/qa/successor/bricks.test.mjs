@@ -1,4 +1,4 @@
-// The remade Brick (parts/bricks.js) does all the legacy Brick did, more bricks come with a larger one, and bricks that touch are one wall.
+// The remade Brick (parts/bricks.js) does all the legacy Brick did, more bricks come with a larger one, and every Brick is a block of its own.
 //   node dev/qa/successor/bricks.test.mjs
 import assert from 'node:assert/strict';
 import { mkWorld, P, flat, registry, THREE } from '../../A/movement.lib.mjs';
@@ -20,16 +20,17 @@ for (const id of ['brick', 'brick_block']) { // the same questions to both
 ok('breaks and hops for everything the legacy Brick did, and for nothing else');
 
 { const wall = []; for (let x = 0; x < 5; x++) for (let y = 0; y < 3; y++) wall.push(P('brick_block', [x, y, 4]));
-  const s = play(wall), J = () => s.w._joins.shapes.map((q) => q.members.length), get = (id) => live(s, 'brick_block').find((e) => `w${e.pos.x}${e.pos.y}` === id), full = tris(s.w.root);
-  assert.deepEqual(J(), [15]);
-  get('w22').onHit({ kind: 'head' }, s.w.ctx); s.run(3); assert.deepEqual(J(), [14]); assert(get('w22').body.position.y > 0.05); s.run(20); assert.deepEqual(J(), [15]); assert.equal(tris(s.w.root), full, 'the wall is whole again');
-  get('w00').onHit({ kind: 'shell' }, s.w.ctx); s.run(2); assert.deepEqual(J(), [14], 'the block that carried the picture is gone, the others stay'); assert.equal(live(s, 'brick_bits').length, 1); s.run(110); assert.equal(live(s, 'brick_bits').length, 0, 'loose bricks vanish');
-  for (const e of live(s, 'brick_block').slice(0, 10)) e.onHit({ kind: 'explosion' }, s.w.ctx); s.run(1); assert.equal(live(s, 'brick_block').length, 4); assert.equal(s.w._joins.shapes.reduce((a, q) => a + q.members.length, 0) <= 4, true); }
-ok('a wall is one picture; its bricks still hop and break one by one');
+  const s = play(wall), get = (x, y) => live(s, 'brick_block').find((e) => e.pos.x === x && e.pos.y === y), whole = (e) => e.object3D.visible && tris(e.object3D), one = whole(get(2, 1));
+  assert(!registry.getDef('brick_block').joins && !s.w._joins?.shapes.length, 'Bricks never merge (w)'); assert(live(s, 'brick_block').every((e) => whole(e) === one), 'each is drawn whole');
+  get(2, 2).onHit({ kind: 'head' }, s.w.ctx); s.run(3); assert(get(2, 2).body.position.y > 0.05); assert.equal(get(1, 2).body.position.y, 0, 'only the bumped one hops'); s.run(20);
+  get(0, 0).onHit({ kind: 'shell' }, s.w.ctx); s.run(2); assert.equal(live(s, 'brick_block').length, 14); const bits = live(s, 'brick_bits'); assert.equal(bits.length, 1); assert.equal(bits[0].bits.length, 1);
+  s.run(43); assert.equal(live(s, 'brick_bits').length, 0, 'the lumps are gone within three quarters of a second');
+  for (const e of live(s, 'brick_block').slice(0, 10)) e.onHit({ kind: 'explosion' }, s.w.ctx); s.run(1); assert.equal(live(s, 'brick_block').length, 4); }
+ok('every Brick is a block of its own: it hops and breaks alone, in a few lumps that vanish quickly');
 
 { const def = registry.getDef('brick_block'), size = (scale) => { const g = def.buildMesh({ id: 'x', type: def.id, pos: [0, 0, 0], scale, props: {} }, kit); g.scale.set(...scale); g.updateMatrixWorld(true); return [new THREE.Box3().setFromObject(g), tris(g)]; }, one = size([1, 1, 1])[1];
   for (const s of [[1, 1, 1], [2, 1, 1], [3, 2, 1], [1, 4, 1], [0.5, 0.5, 0.5], [2.4, 1, 1], [40, 3, 1]]) { const [b, t] = size(s), v = b.getSize(new THREE.Vector3()).toArray(); v.forEach((q, i) => assert(Math.abs(q - s[i]) < 0.02 * Math.max(1, s[i]), `${s}: ${v}`)); if (s.every(Number.isInteger) && s[0] < 14) assert(Math.abs(t / one - s[0] * s[1] * s[2]) < 0.25 * s[0] * s[1] * s[2], `${s} has as many bricks as it has metres: ${t / one}`); }
-  const s = play([P('brick_block', [0, 0, 0], { scale: [6, 4, 3] })]); live(s, 'brick_block')[0].onHit({ kind: 'explosion', from: s.p }, s.w.ctx); s.run(3); const bits = live(s, 'brick_bits')[0]; assert(bits.bits.length <= 8, 'a large one stays cheap to break'); s.run(110); assert(!live(s, 'brick_bits').length); }
+  const s = play([P('brick_block', [0, 0, 0], { scale: [6, 4, 3] })]); live(s, 'brick_block')[0].onHit({ kind: 'explosion', from: s.p }, s.w.ctx); s.run(3); const bits = live(s, 'brick_bits')[0]; assert(bits.bits.length <= 5, 'a large one stays cheap to break'); s.run(45); assert(!live(s, 'brick_bits').length); }
 ok('a larger one has more bricks, not larger ones');
 
 { const L = (from) => ({ settings: { pieces: { v: 4, from } }, ext: {}, parts: [{ type: 'brick', pos: [0, 0, 0], props: { paletteWash: 'rose' } }] });
