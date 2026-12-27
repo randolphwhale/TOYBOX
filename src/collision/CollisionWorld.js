@@ -26,7 +26,7 @@ const fin0 = (v) => (Number.isFinite(v) ? v : 0);
 const wrapA = (a) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
 const _l = [0, 0], _q = [0, 0], _w = [0, 0], _g = [0, 0], _q3 = [0, 0];
 const _n = new THREE.Vector3(), _n2 = new THREE.Vector3();
-const _rng = [0, 0, 0, 0];
+const _rng = [0, 0, 0, 0], _ray = [];
 const FINE_MAX = 256;   // a collider covering more fine cells than this goes to the coarse grid
 const COARSE = 64;      // coarse cell size (m)
 const COARSE_MAX = 256; // ... and more coarse cells than this (> ~1 km square) goes to the huge list
@@ -228,6 +228,7 @@ export class CollisionWorld {
       const prevFeet = p.y;
       p.y += (v.y * dt) / n;
       gBest = this._vertical(body, cands, r, H, step, snap, grounded, prevFeet);
+      if (gBest && this._offSteep) { this._horizontal(body, cands, r, H, step, cosMax); gBest = this._vertical(body, cands, r, H, step, snap, true, p.y) || gBest; }
       grounded = !!gBest;
       // p3_motion_cam: just left a tilting solid (including a slide into open air): from now on its slope is a moving
       // face beside the body (see _fieldDisc), not the ground; resolve it in this move, not a frame late
@@ -496,7 +497,9 @@ export class CollisionWorld {
     const N = 16; let best = -1, bestT = Infinity, keep = r;
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2, t = this._fieldRay(c, lx, lz, Math.cos(a), Math.sin(a), r, feet, head, step, tanM, flat);
-      if (t >= 0 && this._keep - t > keep - bestT) { bestT = t; best = a; keep = this._keep; }
+      if (t < 0) continue;
+      const more = best < 0 ? 1 : this._keep - t - (keep - bestT); // on a leaning face every ray asks for the same few millimetres: the nearest one faces it
+      if (more > 0.003 || (more > -0.003 && t < bestT)) { bestT = t; best = a; keep = this._keep; }
     }
     if (best < 0) return false;
     // wall-face normal: fit the line through the boundary points of two rays either side of the deepest one
@@ -514,7 +517,19 @@ export class CollisionWorld {
         if (fx * nx + fz * nz > 0.7 && fd >= 0 && fd <= bestT + 1e-6) { nx = fx; nz = fz; D = fd; }
       }
     }
-    const push = keep - D + 1e-4;
+    if (keep < r - 1e-6 || (D === bestT && nx === -Math.cos(best))) {
+      // A face that curves (a cone, a boulder) has no line to fit. The ray itself is up to 11 degrees off, and which ray is the deepest
+      // changes as he moves along, so his way along the face kept turning. Two rays close together give the direction it really faces.
+      const h = 0.2, th = Math.tan(h); let a = best;
+      for (let i = 0; i < 3; i++) {
+        const u = this._fieldRay(c, lx, lz, Math.cos(a - h), Math.sin(a - h), reach, feet, head, step, tanM, flat), v = this._fieldRay(c, lx, lz, Math.cos(a + h), Math.sin(a + h), reach, feet, head, step, tanM, flat);
+        if (!(u > 1e-3 && v > 1e-3)) break;
+        const off = Math.atan((1 / v - 1 / u) / (1 / v + 1 / u) / th); if (Math.abs(a + off - best) > da) break; // another face: keep the ray
+        a += off;
+      }
+      if (a !== best) { const t = this._fieldRay(c, lx, lz, Math.cos(a), Math.sin(a), reach, feet, head, step, tanM, flat); if (t >= 0 && t <= bestT + 0.01) { nx = -Math.cos(a); nz = -Math.sin(a); D = Math.min(t, bestT); } }
+    }
+    const push = (keep < r - 1e-6 ? keep - bestT : keep - D) + 1e-4;
     if (!(push > 1e-5)) return false;
     c.dirToWorld(nx, nz, _w);
     p.x += _w[0] * push; p.z += _w[1] * push;
@@ -529,26 +544,30 @@ export class CollisionWorld {
     // Re-granting that step at every sample lets smooth, tall slopes reach into the
     // torso. Keep the support surface free for sliding, and allow landings from above.
     const flank = this._pg && c !== this._pg && !flat;
-    const K = Math.max(6, Math.ceil(maxT / 0.07));
-    let hPrev = feet, tPrev = 0;
-    for (let k = 1; k <= K; k++) {
-      const t = (maxT * k) / K, sx = lx + ux * t, sz = lz + uz * t;
-      if (!c.inFoot(sx, sz)) { hPrev = feet; tPrev = t; continue; } // the footprint's outer edge is handled by _solidPush
-      const top = c.topLocal(sx, sz), bot = c.bottomLocal(sx, sz);
-      if (bot >= head - 0.02 || top <= feet + 1e-4 || top <= bot) { hPrev = feet; tPrev = t; continue; } // under it / below the feet
-      if (top - hPrev > step + (t - tPrev) * tanM || (flank && top - feet > step + t * tanM)) {
-        let lo = tPrev, hi = t; const h0 = hPrev, t0 = tPrev;
-        for (let j = 0; j < 10; j++) {
-          const m = (lo + hi) / 2, mx = lx + ux * m, mz = lz + uz * m;
-          let blk = false;
-          if (c.inFoot(mx, mz)) { const tp = c.topLocal(mx, mz), bt = c.bottomLocal(mx, mz); blk = bt < head - 0.02 && tp > feet + 1e-4 && tp > bt && (tp - h0 > step + (m - t0) * tanM || (flank && tp - feet > step + m * tanM)); }
-          if (blk) hi = m; else lo = m;
-        }
-        this._keep = maxT;
-        if (flank) { const tp = c.topLocal(lx + ux * hi, lz + uz * hi); if (tp - h0 <= step + (hi - t0) * tanM) this._keep = Math.min(maxT, hi + 0.002 + Math.max(0, tp - feet - step - hi * tanM) / tanM); }
-        return hi;
+    // Neither measure may hang on where the samples happen to fall: a rounded foot was a wall at one spot and none a centimetre closer, and
+    // a body held against it was let in and thrown out by turns. So his own ground is judged by its rise over a window that moves along
+    // the ray in half steps (whole ones for wide bodies such as karts, which cost more), and another face by all it rises beyond a walkable slope since the lowest place on the way (`low`).
+    const K = Math.max(6, Math.ceil(maxT / 0.07)), W = maxT / K, half = !flank && K < 9 ? 2 : 1, dt = W / half, wide = step + W * tanM, H = _ray;
+    const at = (t) => { // height he has to get over at t along the ray: the feet's own where nothing stands in the way
+      const sx = lx + ux * t, sz = lz + uz * t; if (!c.inFoot(sx, sz)) return feet; // the footprint's outer edge is handled by _solidPush
+      const top = c.topLocal(sx, sz); if (top <= feet + 1e-4) return feet; // below the feet
+      const bot = c.bottomLocal(sx, sz); return bot >= head - 0.02 || top <= bot ? feet : top; // under it
+    };
+    const before = (t) => (t > 0 && !flat ? at(t) : feet);
+    let low = feet; H[0] = feet;
+    const over = (h, h0, t) => h > feet && (flat ? h - feet > step : h - h0 > wide || (flank && h - t * tanM - low > step));
+    for (let k = 1; k <= half * K; k++) {
+      const t = dt * k, h = H[k] = at(t);
+      if (!over(h, flat || k < half ? feet : H[k - half], t)) { low = Math.min(low, h - t * tanM); continue; }
+      let lo = t - dt, hi = t;
+      for (let j = 0; j < 10; j++) { const m = (lo + hi) / 2, q = at(m); if (over(q, q > feet ? before(m - W) : feet, m)) hi = m; else { lo = m; low = Math.min(low, q - m * tanM); } }
+      this._keep = maxT;
+      if (flank && at(hi) - before(hi - W) <= wide) { // back until the place where it gets too high for him meets the rim, no farther
+        const y = low + step + maxT * tanM;
+        if (at(maxT) >= y) { let u = hi, v = maxT; for (let j = 0; j < 12; j++) { const m = (u + v) / 2; if (at(m) >= y) v = m; else u = m; } this._keep = Math.min(maxT, hi + maxT - u); }
+        else this._keep = Math.min(maxT, hi + 0.002); // it levels off before that
       }
-      if (!flat) { hPrev = top; tPrev = t; }
+      return hi;
     }
     return -1;
   }
@@ -713,6 +732,14 @@ export class CollisionWorld {
     p.x += _w[0] * (dist + 1e-4); p.z += _w[1] * (dist + 1e-4);
     this._wall(body, c, _w[0], _w[1]);
   }
+  // player only: a steep nick no higher than a step, with ground he can stand on right behind it (n: the normal here). He steps over it
+  // like any low edge; as a slope it would hold him up for good, however small.
+  nickAt(body, c, n, feet) {
+    const l = Math.hypot(n.x, n.z); if (!body.wallDeg || !c.curvedTop || c.round || c.flags.quarterPipe || l < 1e-6) return false;
+    const x = body.pos.x - n.x / l * 0.12, z = body.pos.z - n.z / l * 0.12; if (!c.contains(x, z)) return false;
+    const h = c.worldTop(x, z), cosMax = Math.cos((body.maxSlopeDeg ?? 46) * DEG) - 0.012;
+    return h <= feet + (body.stepHeight ?? 0.35) && h >= feet && c.normalAt(x, z, _n2).y >= cosMax;
+  }
   // centre inside a height-field surface: block steep/too-high rises (push downhill) and low undersides (arches)
   _surfaceInside(body, c, l, r, H, step, cosMax) {
     const p = body.pos, feet = p.y, head = p.y + H;
@@ -725,6 +752,7 @@ export class CollisionWorld {
     if (!useBottom && penTop <= step) {
       c.normalAt(p.x, p.z, _n);
       if (_n.y >= cosMax - 0.012) return false; // walkable rise (small tolerance: finite-difference noise at exactly max slope)
+      if (this.nickAt(body, c, _n, feet)) return false;
     }
     // F4: centre inside a height field's cliff / wall / low underside (more than a step of solid, or the head under its
     // bottom): following the top / bottom gradient can lead deeper in or out through the far side (a kart pushed through a
@@ -794,7 +822,9 @@ export class CollisionWorld {
     const p = body.pos, v = body.vel;
     if (v.y <= 0) {
       let best = null, bestTop = -Infinity, keep = null, keepTop = -Infinity;
-      let bestEdge = false, keepEdge = false, bestRim = false, keepRim = false, wall = null, wallBot = 0, wallTop = 0; this._steepOver = null;
+      let bestEdge = false, keepEdge = false, bestRim = false, keepRim = false, wall = null, wallBot = 0, wallTop = 0; this._steepOver = null; this._offSteep = false;
+      const cosMax = Math.cos((body.maxSlopeDeg ?? 46) * DEG), pg = this._pg; // firm (player only): he walks, on ground he can stand on
+      const firm = body.wallDeg && grounded && !body.sliding && pg && (!pg.curvedTop || pg.normalAt(p.x, p.z, _n).y >= cosMax - 0.012), steep = firm ? [] : null;
       // ledgeAssist (player): landing from a fall accepts a slightly wider footprint so near-misses on edges still land
       const supR = r * (!grounded && body.ledgeAssist ? 0.82 : 0.6);
       for (const c of cands) {
@@ -833,7 +863,14 @@ export class CollisionWorld {
         if ((!grounded || body.sliding) && top <= centre + 1e-4 && this._wallHere(body, c)) { wall = c; wallBot = c.bottomLocal(l[0], l[1]); wallTop = centre; continue; }
         // headroom check for step-ups: don't pop up into a ceiling
         if (top > prevFeet + 0.02 && this._blockedAbove(body, cands, r, H, top, c)) continue;
+        // Too steep to stand on, beside ground that isn't: it is a wall at his feet, not the ground. Taking it for the ground made him
+        // slide off it, step back onto it and slide again, many times a second, all along the crease.
+        if (firm && c !== this._pg && c.curvedTop && !c.flags.quarterPipe && c.normalAt(p.x, p.z, _n).y < cosMax - 0.012) { steep.push(c, top, top > centre + 1e-4, d > 1e-4); continue; }
         bestTop = top; best = c; bestEdge = top > centre + 1e-4; bestRim = d > 1e-4 && c.curvedTop;
+      }
+      if (steep) for (let i = 0; i < steep.length; i += 4) {
+        const top = steep[i + 1]; if (best && bestTop > p.y - snap && best !== steep[i]) { if (top > bestTop) this._offSteep = true; continue; }
+        if (top > bestTop) { best = steep[i]; bestTop = top; bestEdge = steep[i + 2]; bestRim = steep[i + 3]; }
       }
       // (p3_motion_cam: a near tie (1 cm) keeps the ground the body stood on -- a kart parked on the toe of a ramp sliding sideways
       // under it is carried by the ramp, not dropped onto the floor at the same height with the slope's rising half in its disc)

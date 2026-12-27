@@ -89,6 +89,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 4. Solidity and bounce
 
+- [ ] At any size or angle, Lad and Lass can run into and along a seam with a slope, hill or another piece without shaking. They slide along the wall or stand and push, and can turn away. Add new land shapes to the crease test. [check: creases, by eye]
 - [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Lad gets on. [check: solid]
 - [ ] No visible part that looks solid lets Lad through, and no invisible solid sticks out. [check: solid]
 - [ ] A road or track laid on the ground stays above it, at banked corners too. *(ours)* [check: tracks]
