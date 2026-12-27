@@ -1,19 +1,24 @@
 // Terrain blocks that touch or overlap and look the same are drawn as one shape: no inner walls, no covered grass. Only the picture
 // changes; every block keeps its own collision, selection and settings.
-//   joinClusters(parts, defOf, { skip }) -> [{ lead, members: [part], blocks: [{ lo, hi, faces }], rigid, sig }]
+//   joinClusters(parts, defOf, { skip, fate }) -> [{ lead, members: [part], blocks: [{ lo, hi, faces }], rigid, sig }]
 //     lead: the part whose frame the joined model is built in; blocks: every member's box in that frame, in metres. sig changes exactly
 //     when the model has to be rebuilt.
-//   joinTerrain(world) -> { touch(entity), update(), dispose() }   play: joins at level start, and again among those that are left when one
-//     appears, vanishes, breaks or is moved on its own.
+//   joinTerrain(world) -> { touch(entity), update(), reveal(camera), dispose() }   play: joins at level start. When something that no setting
+//     or rule told of beforehand takes a block away after all, those that are left join again.
 // A part takes part when its def has `joins: true`, whose buildMesh(part, kit, blocks) then draws the joined shape. It stays on its own when:
 //   its "Touching terrain" option is off; it looks different (style, colours, sides); it is turned by anything but quarter turns against the
-//   others; it is a planet, invisible, false or run on a signal; or it moves or starts hidden by itself. A group that moves as one piece, or whose
-//   blocks all start hidden, joins inside the group.
+//   others; it is a planet, invisible or run on a signal; or anything in the level can move, hide or remove it without the others: its own
+//   motion, starting hidden, or a rule, cutscene or challenge (terrain/fates.js). Blocks that all of these take together join among themselves.
+// False terrain joins like the rest, or everybody could see which wall to walk through (w, 27 Dec 2026). The joined shape has no walls between
+//   a false block and its neighbours, so those are drawn while Lad or the camera is inside; and a false block that reveals the path clears its
+//   own part of the shape (gfx/passage.js).
 import { pinGround } from '../gfx/pinGround.js';
 import { partYaw } from '../core/math.js';
 import { partGroups } from '../core/LevelStore.js';
 import { grassFacesOf } from '../gfx/terrainBlock.js';
 import { dress } from '../gfx/appearance.js';
+import { obstruct, passageThrough } from '../gfx/passage.js';
+import { fatesOf } from './fates.js';
 
 const TOUCH = 0.02, LEVEL = [0.2, 0.02, 0.2], // walls this close to level with each other are drawn level; heights stay true, because Lad stands on them
   LOOK = ['sides', 'style', 'paletteWash', 'passage'];
@@ -22,13 +27,17 @@ const obj = (v) => (v && typeof v === 'object' ? v : null);
 
 const rigidName = (p) => { const m = obj(p.props?.$motion); return m?.rigid ? (typeof m.rigid === 'string' ? m.rigid : partGroups(p)[0]) || null : null; };
 // what must be equal for two blocks to join; null = never joins
-function joinKey(p, def, rigid) {
+// false terrain: 'plain' never shows itself, 'reveal' clears when Lad walks in
+const falseKind = (p) => (obj(p.props?.$look)?.passage ? 'reveal' : p.props?.passage === 'scenery' ? 'plain' : '');
+function joinKey(p, def, rigid, fate) {
   const pr = p.props || {}, look = obj(pr.$look) || {};
-  if (!def?.joins || pr.join === 'off' || pr.sectionCount > 1 || pr.surfaceMoon || pr.planet || look.invisible || look.channel || look.passage || pr.passage === 'scenery') return null;
+  if (!def?.joins || pr.join === 'off' || pr.sectionCount > 1 || pr.surfaceMoon || pr.planet || look.invisible || look.channel) return null;
   const own = rigidName(p), ride = own ? [own] : partGroups(p).filter((g) => rigid.has(g));
   if (ride.length > 1 || (obj(pr.$motion) && !own)) return null;
   let hidden = ''; if (pr.$hidden) { hidden = partGroups(p)[0]; if (!hidden) return null; }
-  return JSON.stringify([p.type, LOOK.map((k) => pr[k] ?? def.props?.[k]?.default ?? null), look, ride[0] || '', hidden]);
+  const goes = fate ? fate(p) : ''; if (goes === null) return null;
+  const { passage, radius, ...seen } = look; // being false is a secret: it never counts as looking different
+  return JSON.stringify([p.type, LOOK.map((k) => (k === 'passage' && pr[k] === 'scenery' ? null : pr[k]) ?? def.props?.[k]?.default ?? null), seen, ride[0] || '', hidden, goes]);
 }
 
 // Blocks placed or sized by hand end up a little out of line, and a wall that ought to be one face then showed each block's own rounded
@@ -47,10 +56,10 @@ export function level(blocks) {
   return blocks;
 }
 
-export function joinClusters(parts, defOf, { skip } = {}) {
+export function joinClusters(parts, defOf, { skip, fate } = {}) {
   const rigid = new Set(); for (const p of parts) { const g = rigidName(p); if (g) rigid.add(g); }
   const kinds = new Map();
-  for (const p of parts) { const def = defOf(p); if (!def?.joins || skip?.(p)) continue; const k = joinKey(p, def, rigid); if (!k) continue; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(p); }
+  for (const p of parts) { const def = defOf(p); if (!def?.joins || skip?.(p)) continue; const k = joinKey(p, def, rigid, fate); if (!k) continue; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(p); }
   const out = [];
   for (const [key, list] of kinds) {
     // sort into frames: blocks a quarter turn apart share one
@@ -79,23 +88,24 @@ export function joinClusters(parts, defOf, { skip } = {}) {
 export function joinTerrain(world) {
   const defOf = (p) => world.deps.registry?.getDef?.(p.type), all = world.entities.filter((e) => e.part && defOf(e.part)?.joins);
   if (all.length < 2) return null;
-  const parts = all.map((e) => e.part), byPart = new Map(all.map((e) => [e.part, e])), alone = new Set(), own = new Map(); // own: entity -> its single-block meshes
+  const fate = fatesOf(world.level, defOf), parts = all.map((e) => e.part), byPart = new Map(all.map((e) => [e.part, e])), alone = new Set(), own = new Map(); // own: entity -> its single-block meshes
   let shapes = [], dirty = false; const memberOf = new Map(), left = new WeakSet(), off = new Set(); // left: gone and dealt with; off: apart for a moment (entity.apart), such as a brick that hops
   const gone = (e) => e.alive === false || !!e.inactive, box = (e) => own.get(e).at;
   for (const e of all) { const meshes = []; e.object3D?.traverse((o) => { if (o.isMesh) meshes.push(o); }); own.set(e, { meshes, at: meshes[0]?.parent || e.object3D }); }
   const unbatch = (e) => { if (e._batched && world._batch) { try { world._batch.unbatch(e); } catch (err) { /* already out */ } } };
   const single = (e, on) => { const o = own.get(e); for (const m of o.meshes) { if (on) o.at.add(m); else m.removeFromParent(); } };
-  const drop = (s) => { unbatch(s.lead); s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
+  const drop = (s) => { unbatch(s.lead); s.through?.dispose(); s.release?.(); s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
   const pose = (e, l) => { const x = e.pos.x - l.pos.x, z = e.pos.z - l.pos.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw); return [x * c - z * s, e.pos.y - l.pos.y, x * s + z * c, e.yaw - l.yaw]; };
   function solve() {
-    dirty = false; off.clear(); for (const e of all) if (e.apart) off.add(e); const want = new Map(joinClusters(parts, defOf, { skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || e.apart || !e.object3D; } }).map((c) => [c.sig, c]));
+    dirty = false; off.clear(); for (const e of all) if (e.apart) off.add(e); const want = new Map(joinClusters(parts, defOf, { fate, skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || e.apart || !e.object3D; } }).map((c) => [c.sig, c]));
     shapes = shapes.filter((s) => { if (want.has(s.sig)) { want.delete(s.sig); return true; } drop(s); return false; });
     for (const c of want.values()) {
       const lead = byPart.get(c.lead), members = c.members.map((p) => byPart.get(p)); let model;
       try { model = defOf(c.lead).buildMesh(c.lead, world.ctx.kit, c.blocks); } catch (err) { console.error('[terrain joins]', err); continue; }
-      const look = c.lead.props?.$look; if (look) dress(model, look, true, defOf(c.lead), c.lead);
+      const look = c.lead.props?.$look; const paint = (m) => { if (look) dress(m, look, true, defOf(c.lead), c.lead); return m; }, release = obstruct(world, paint(model), look);
+      const fake = members.map((e) => falseKind(e.part)), through = fake.some(Boolean) ? passageThrough(world, { model, members, fake, blocks: c.blocks, scale: lead.scale.toArray(), build: (blocks) => paint(defOf(c.lead).buildMesh(c.lead, world.ctx.kit, blocks)) }) : null;
       for (const e of members) { unbatch(e); single(e, false); }
-      box(lead).add(model); model.updateMatrixWorld(true); if (!lead._static) pinGround(model); const s = { sig: c.sig, lead, members, model, rigid: c.rigid }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
+      box(lead).add(model); model.updateMatrixWorld(true); if (!lead._static) pinGround(model); const s = { sig: c.sig, lead, members, model, through, release, rigid: c.rigid }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
     }
   }
   // hidden groups join as if shown, so they are ready the moment they appear
@@ -108,6 +118,7 @@ export function joinTerrain(world) {
       for (const s of shapes) if (!s.rigid) for (let i = 0; i < s.members.length; i++) { const p = pose(s.members[i], s.lead), q = s.at[i]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) + Math.abs(p[3] - q[3]) > 0.004) { alone.add(s.members[i]); dirty = true; } } // a rule carried it off
       if (dirty) solve();
     },
-    dispose() { for (const s of shapes) s.model.traverse((o) => o.geometry?.dispose()); shapes = []; },
+    reveal(camera) { for (const s of shapes) s.through?.update(camera); }, // once a frame, when Lad and the camera are in place
+    dispose() { for (const s of shapes) { s.through?.dispose(); s.release?.(); } for (const s of shapes) s.model.traverse((o) => o.geometry?.dispose()); shapes = []; },
   };
 }

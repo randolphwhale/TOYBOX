@@ -102,6 +102,7 @@ export function footprint(def, part, w, d) {
 }
 const _box = new THREE.Box3();
 import { joinClusters } from '../terrain/joins.js';
+import { fatesOf, showsGroups } from '../terrain/fates.js';
 const SIG_SKIP = ['$lock', '$layer', '$group', '$pid', '$tags', '$order'];
 // translucent stand-ins for '$hidden' parts and end-of-path ghosts (one clone per source material, shared)
 const ghostMatCache = new WeakMap();
@@ -516,6 +517,7 @@ export class EditorScene {
   // The joined model hangs in its lead's model, whose own meshes (like every member's) are only hidden (userData.inJoin): picking, frames and boxes still
   // see each block. A block being moved or resized leaves its shape at once and joins again when it has been still for a moment.
   unjoin(id, joins) {
+    if (showsGroups(this.entries.get(id)?.part)) this.joinDirty = true; // which group it shows or hides may have changed
     if (!joins) return; (this.joinHot ||= new Map()).set(id, performance.now()); this.joinDirty = true;
     const s = this.joined?.get(id); if (s) this.dropJoin(s);
   }
@@ -529,7 +531,7 @@ export class EditorScene {
     const still = hot.size + ':' + (this.joined?.size || 0); if (hot.size && still === this._joinStill) return; // nothing new came to rest
     this.joinDirty = hot.size > 0; const parts = []; for (const e of this.entries.values()) if (e.part && this.defOf(e.part)?.joins) parts.push(e.part);
     const skip = (p) => hot.has(p.id) || p.props?.$hidden || this.entries.get(p.id)?.hidden;
-    const want = new Map((parts.length > 1 ? joinClusters(parts, (p) => this.defOf(p), { skip }) : []).map((c) => [c.sig, c])); this.joined ||= new Map();
+    const want = new Map((parts.length > 1 ? joinClusters(parts, (p) => this.defOf(p), { skip, fate: fatesOf(this.level?.(), (p) => this.defOf(p)) }) : []).map((c) => [c.sig, c])); this.joined ||= new Map();
     for (const s of new Set(this.joined.values())) { if (want.has(s.sig)) want.delete(s.sig); else this.dropJoin(s); }
     for (const c of want.values()) {
       const lead = this.entries.get(c.lead.id), ids = c.members.map((p) => p.id); let model;

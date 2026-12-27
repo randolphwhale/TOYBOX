@@ -2,6 +2,7 @@
 // Run: node dev/qa/successor/terrainJoins.test.mjs   (the gate runs it too)
 import { terrainBlockMesh, GRASS_FACES } from '../../../src/gfx/terrainBlock.js';
 import { joinClusters } from '../../../src/terrain/joins.js';
+import { fatesOf } from '../../../src/terrain/fates.js';
 let bad = 0; const check = (name, ok, more = '') => { if (!ok) { bad++; console.log('FAIL', name, more); } };
 // ---- which blocks join ----
 const def = { joins: true, size: [8, 1, 8], props: { sides: { default: 'v2' }, style: { default: 'grass' } } }, defOf = (p) => (p.type === 'terrain_block' ? def : { size: [1, 1, 1], props: {} });
@@ -23,6 +24,35 @@ is('invisible', sets(at('a', 0, 0, 0), at('b', 8, 0, 0, { $look: { invisible: tr
 const ride = { $group: ['g'], $motion: { kind: 'path', rigid: 'g' } };
 is('a group that moves as one', sets(at('a', 0, 0, 0, ride), at('b', 8, 0, 0, ride), at('c', 16, 0, 0)), 'ab');
 is('a group that starts hidden', sets(at('a', 0, 0, 0, { $group: ['g'], $hidden: true }), at('b', 8, 0, 0, { $group: ['g'], $hidden: true }), at('c', 16, 0, 0)), 'ab');
+is('a hidden group and what stands beside it', sets(at('a', 0, 0, 0, { $group: ['g'], $hidden: true }), at('b', 8, 0, 0, { $group: ['g'] })), '');
+// ---- false terrain joins like solid terrain, whichever way it is false (w, 27 Dec 2026) ----
+for (const [name, props] of [['false for good', { passage: 'scenery' }], ['false, reveals nearby', { $look: { passage: 'radius', radius: 3 } }], ['false, fades whole', { $look: { passage: 'whole' } }]]) {
+  is(name + ': joins solid ground', sets(at('a', 0, 0, 0), at('b', 8, 0, 0, props)), 'ab');
+  is(name + ': can be set apart', sets(at('a', 0, 0, 0), at('b', 8, 0, 0, { ...props, join: 'off' })), '');
+}
+is('false ground in another colour', sets(at('a', 0, 0, 0), at('b', 8, 0, 0, { $look: { passage: 'whole', palette: { grass: '#ff0000' } } })), '');
+is('all three kinds and solid ground', sets(at('a', 0, 0, 0), at('b', 8, 0, 0, { passage: 'scenery' }), at('c', 16, 0, 0, { $look: { passage: 'radius' } }), at('d', 24, 0, 0, { $look: { passage: 'whole' } })), 'abcd');
+// ---- what anything in the level can take away by itself never joins what stays (w, 27 Dec 2026) ----
+const G = { $group: ['g'] }, row = [at('a', 0, 0, 0), at('b', 8, 0, 0, G), at('c', 16, 0, 0, G), at('d', 24, 0, 0)];
+const under = (ext, parts = row, more = []) => joinClusters(parts, defOf, { fate: fatesOf({ parts: [...parts, ...more], ext }, defOf) }).map((c) => c.members.map((m) => m.id).join('')).sort().join(' ');
+const rule = (then, when = { on: 'levelStart' }, more = {}) => ({ rules: [{ id: 'r', when, then: [then], ...more }] });
+is('no rules', under({}), 'abcd');
+for (const what of ['appear', 'vanish', 'toggle', 'open', 'close', 'lock', 'unlock']) is(`a rule can ${what} the group`, under(rule({ do: what, group: 'g' })), 'bc');
+is('in the "otherwise" half of a rule', under({ rules: [{ id: 'r', when: { on: 'levelStart' }, then: [], else: [{ do: 'vanish', target: 'g' }] }] }), 'bc');
+is('a rule that is off for now', under(rule({ do: 'vanish', group: 'g' }, { on: 'levelStart' }, { enabled: false })), 'bc');
+is('carried off to another place', under(rule({ do: 'teleport', who: 'g', to: 'x' })), 'bc');
+is('destroyed', under(rule({ do: 'hurt', group: 'g', value: 'ko' })), 'bc');
+is('Lad is sent to the group: it stays', under(rule({ do: 'teleport', who: '@hero', to: 'g' })), 'abcd');
+is('a rule that only looks at the group', under(rule({ do: 'cameraHint', group: 'g' }, { on: 'stoodOn', group: 'g' })), 'abcd');
+is('every terrain block at once', under(rule({ do: 'vanish', group: '#terrain_block' })), 'abcd');
+is('the one Lad stands on', under(rule({ do: 'vanish', group: '@self' }, { on: 'stoodOn', group: 'g' })), '');
+is('the one Lad stands on, whichever it is', under(rule({ do: 'vanish', group: '@self' }, { on: 'stoodOn' })), '');
+is('the one that set off another rule', under({ rules: [{ id: 'q', when: { on: 'stoodOn', group: 'g' }, then: [{ do: 'runRule', rule: 'r' }] }, { id: 'r', when: { on: 'channelOn' }, then: [{ do: 'vanish', group: '@self' }] }] }), '');
+is('by tag', under(rule({ do: 'vanish', group: 'tag:t' }), [at('a', 0, 0, 0), at('b', 8, 0, 0), at('c', 16, 0, 0, { $tags: ['t'] })]), 'ab');
+is('two rules, two groups', under({ rules: [{ id: 'q', when: { on: 'levelStart' }, then: [{ do: 'vanish', group: 'g' }] }, { id: 'r', when: { on: 'levelStart' }, then: [{ do: 'vanish', group: 'h' }] }] }, [...row.slice(0, 3), at('d', 24, 0, 0, { $group: ['h'] }), at('e', 32, 0, 0, { $group: ['h'] })]), 'bc de');
+is('a cutscene hides the group', under({ cutscenes: { x: { tracks: [{ kind: 'actor', target: 'g', keys: [{ at: 1, do: 'vanish' }] }] } } }), 'bc');
+is('a cutscene walks the group about', under({ cutscenes: { x: { tracks: [{ kind: 'actor', target: 'g', keys: [{ at: 1, do: 'move', to: [0, 0, 0] }] }] } } }), '');
+is('a challenge piece hides the group', under({}, row, [{ id: 's', type: 'ch_clock_switch', pos: [0, 0, 0], props: { hide: 'g' } }]), 'bc');
 // ---- closed surfaces ----
 const open = (g) => { const p = g.attributes.position, ix = g.index.array, ids = new Map(), w = [], E = new Map(); let n = 0;
   for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 2e4)).join(); if (!ids.has(k)) ids.set(k, ids.size); w.push(ids.get(k)); }

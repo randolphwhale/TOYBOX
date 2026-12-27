@@ -258,12 +258,14 @@ function earthPrims(boxes, r, bev, inset = 0) {
     .map((p) => Object.assign(p, { d: (x, y, z) => p.join(p.wide(z, x), y) }));
 }
 
-function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1], palette: pal = {}, seed, tufts = 700, crisp = false } = {}) {
+function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1], palette: pal = {}, seed, tufts = 700, crisp = false, like = null } = {}) { // like: the measured heights of a larger shape this one is cut from, so that both have the same edges and layers
   if (!STYLES[style]) style = 'grass';
   const mode = sides === 'v1' ? 'v1' : 'v2', gShift = paletteShift(GRASS_DESIGN, pal?.grass), eShift = paletteShift(EARTH_DESIGN[mode], pal?.earth);
   const capBevel = crisp ? 0.02 : K.capBevel; // crisp: nearly sharp edges, for a planet that rounds the whole block itself
   const { top, st, wrapped } = styleMats(style, gShift), grp = new THREE.Group(), U = new Cells(blocks), S = grassStretches(blocks, U);
-  const topOnly = S.every((s) => s.f === 'top'), base = U.c[1][0], peak = U.c[1][U.c[1].length - 1];
+  const sameTop = (s) => s.f + ':' + s.c.toFixed(3); if (like) for (const s of S) s.t = Math.min(s.t, like.thick[sameTop(s)] ?? s.t);
+  const topOnly = S.every((s) => s.f === 'top'), base = like?.base ?? U.c[1][0], measured = { base, thick: {}, cuts: [] }, peak = U.c[1][U.c[1].length - 1];
+  for (const s of S) { const k = sameTop(s); measured.thick[k] = Math.min(measured.thick[k] ?? s.t, s.t); }
   const add = (g, m, shadowed) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = shadowed; grp.add(o); };
   if (S.length) add(grassGeometry(S, st, !topOnly, capBevel), topOnly ? top : wrapped(), true);
   if (blocks.some((b) => b.faces.length < 6)) {
@@ -274,7 +276,7 @@ function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1]
     E.on.fill(0); for (const b of solid) E.each([0, 1, 2].map((a) => [slot(E.c[a], b.lo[a]), slot(E.c[a], b.hi[a])]), (q) => { E.on[q] = 1; });
     for (const { s, k } of cuts) for (const c of s.cells) { const b = cutBox(s, c, k); E.each([0, 1, 2].map((a) => [slot(E.c[a], b.lo[a]), slot(E.c[a], b.hi[a])]), (q) => { E.on[q] = 0; }); }
     const body = E.boxes(), size = (a) => Math.min(...blocks.map((b) => b.hi[a] - b.lo[a] - 0.2 * (GRASS_FACES.filter((f) => FACE[f][0] === a && b.faces.includes(f)).length / 2)));
-    const cover = Math.min(K.capT, ...S.map((s) => s.t)), wide = Math.min(size(0), size(2)) / 2 - 0.01, R = Math.max(0.02, Math.min(K.bodyR, wide, cover * 0.7)), bevMax = Math.max(0.01, Math.min(K.bodyBevel, R - 0.001, cover * 0.6, size(1) / 2 - 0.01));
+    const cover = like?.cover ?? Math.min(K.capT, ...S.map((s) => s.t)), wide = like?.wide ?? Math.min(size(0), size(2)) / 2 - 0.01, R = Math.max(0.02, Math.min(K.bodyR, wide, cover * 0.7)), bevMax = like?.bevMax ?? Math.max(0.01, Math.min(K.bodyBevel, R - 0.001, cover * 0.6, size(1) / 2 - 0.01)); Object.assign(measured, { cover, wide, bevMax });
     if (body.length) {
       // shade: darker towards the bottom, and under each lip that hangs over this spot
       // A lip's shade reaches SHADE down, and fades out within FADE along a wall that carries on beside the grass.
@@ -282,7 +284,7 @@ function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1]
       for (const l of lips) for (const c of l.cells) for (let i = Math.max(0, slot(ux, c.q0 - FADE)); i <= slot(ux, c.q1 + FADE); i++) for (let k = Math.max(0, slot(uz, c.p0 - FADE)); k <= slot(uz, c.p1 + FADE); k++) { const id = i * 65536 + k; if (!over.has(id)) over.set(id, new Map()); const m = over.get(id); if (!m.has(l)) m.set(l, []); m.get(l).push(c); } // lips near each column of the plan
       // each lip whose shade can fall here: [its underside, how much of it hangs over this spot 0..1]
       const lipsAt = (x, y, z) => { const o = []; for (const [l, cells] of over.get(slot(ux, x) * 65536 + slot(uz, z)) || []) { if (l.y < y - 0.02 || l.y - y >= SHADE) continue; let far = Infinity; for (const c of cells) far = Math.min(far, Math.hypot(Math.max(c.q0 - x, x - c.q1, 0), Math.max(c.p0 - z, z - c.p1, 0))); const h = Math.min(1, Math.max(0, (0.85 - far / FADE) / 0.7)); if (h > 0) o.push([l.y, h]); } return o; };
-      const full = Math.max(...lips.map((l) => l.y), lips.length ? -Infinity : peak);
+      const full = measured.full = like?.full ?? Math.max(...lips.map((l) => l.y), lips.length ? -Infinity : peak);
       const vertex = (x, y, z, nx, ny, nz, flat) => {
         if (flat && ny < -0.9) return { uv: [(x + z) / K.texM, mode === 'v1' ? 0.37 : 0], c: 0.95 * st.sideBottom };
         const k = st.sideBottom + (st.sideTop - st.sideBottom) * Math.min(1, Math.max(0, (y - base) / Math.max(0.1, full - base)));
@@ -305,7 +307,7 @@ function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1]
         const BELOW = 0.75, ABOVE = 0.5, runs = E.c[1].slice(1, -1).filter((_, j) => { let ends = false, on = false; // j: the cells under this height, j + 1: over it
           for (let i = 0; i < E.n[0]; i++) for (let k = 0; k < E.n[2]; k++) { const lo = E.get(i, j, k), hi = E.get(i, j + 1, k); if (lo !== hi) ends = true; else if (lo) for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!E.get(i + x, j, k + z) && !E.get(i + x, j + 1, k + z)) on = true; }
           return ends && on; });
-        const planes = uniq(body.flatMap((b) => [b.lo[1], b.hi[1]])), floor = planes[0], room = 0.2, byCol = new Map(); let y1 = planes[planes.length - 1], i = 0;
+        const planes = uniq(body.flatMap((b) => [b.lo[1], b.hi[1]])), floor = planes[0], room = 0.2, byCol = new Map(); let y1 = measured.y1 = like?.y1 ?? planes[planes.length - 1], i = 0;
         while (y1 > floor + EPS) {
           const [th, inset, col] = V2_LAYERS[layerAt(i++)]; let y0 = y1 - th;
           if (!runs.some((p) => p - y0 < BELOW && y0 - p < ABOVE)) {
@@ -316,6 +318,7 @@ function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1]
             const y = y1 - th; let best = -Infinity; for (let v = y1 - 0.5; v > y1 - th - 1.2; v -= 0.05) { let clear = 1; for (const p of runs) clear = Math.min(clear, v < p ? (p - v) / BELOW : (v - p) / ABOVE); const score = clear * 4 - (v > y ? (v - y) * 2 : (y - v) * 0.5); if (score > best + 1e-9) { best = score; y0 = v; } }
           }
           if (y0 < floor + 0.8) y0 = floor;
+          if (like) y0 = like.cuts[i - 1] ?? floor; measured.cuts.push(y0);
           const part = body.map((b) => ({ lo: [b.lo[0], Math.max(b.lo[1], y0), b.lo[2]], hi: [b.hi[0], Math.min(b.hi[1], y1 + (i > 1 ? EPS * 1.5 : 0)), b.hi[2]] })).filter((b) => b.hi[1] - b.lo[1] > EPS * 2);
           // Bare ground: where this layer stands on lower ground, sink it in a little, or its rounded foot leaves a dark crack along the wall
           const upper = part.length; if (body.some((b) => Math.abs(b.hi[1] - y0) < EPS)) for (let k = 0; k < upper; k++) { const a = part[k]; if (a.lo[1] > y0 + EPS) continue;
@@ -337,7 +340,7 @@ function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1]
   const unit = (k, s = 1) => [0, 1, 2].map((i) => (i === k ? s : 0)), keepOff = { in: 0, wall: 0.3, joint: 0.32, free: 0.32, low: 0.32, flush: 0.2 };
   const blades = bladesFor(S.flatMap((s) => s.cells.map((c) => { const o = []; o[s.a] = s.c; o[s.p] = c.p0; o[s.q] = c.q0; return { origin: o, u: unit(s.p), v: unit(s.q), n: unit(s.a, s.sg), w: c.p1 - c.p0, h: c.q1 - c.q0, margin: c.e.map((k) => keepOff[k]) }; })), { grass: styleMats(style, gShift), seed, scale, max: tufts * blocks.length });
   if (blades) grp.add(blades);
-  return grp;
+  grp.userData.measured = measured; return grp;
 }
 function cutBox(s, c, k) { const lo = [], hi = []; lo[s.p] = c.p0; hi[s.p] = c.p1; lo[s.q] = c.q0; hi[s.q] = c.q1; lo[s.a] = s.sg > 0 ? s.c - k : s.c; hi[s.a] = s.sg > 0 ? s.c : s.c + k; return { lo, hi }; }
 
@@ -358,8 +361,8 @@ export const SIDE_MODES = ['v1', 'v2'];
 // One block, its collision box w x h x d standing on y = 0. joined: instead, the boxes of every block that joins this one, in its own
 // frame in metres: [{ lo, hi, faces }] (terrain/joins.js)
 export function terrainBlockMesh(w, h, d, { style, sides, scale, palette, grass, seed = 0, joined, tufts, crisp } = {}) { // tufts: most tufts of grass blades per block (a run of sections shares one block's worth)
-  if (joined?.length > 1) return joinedMesh(joined, { style, sides, scale, palette, seed, tufts });
-  return buildTerrain(joined || [{ lo: [-w / 2, 0, -d / 2], hi: [w / 2, h, d / 2], faces: grass === undefined ? ['top'] : grassFacesOf(grass) }], { style, sides, scale, palette, seed, tufts, crisp });
+  if (joined?.length > 1) return joinedMesh(joined, { style, sides, scale, palette, seed, tufts: joined.like ? 0 : tufts, like: joined.like });
+  return buildTerrain(joined || [{ lo: [-w / 2, 0, -d / 2], hi: [w / 2, h, d / 2], faces: grass === undefined ? ['top'] : grassFacesOf(grass) }], { style, sides, scale, palette, seed, tufts: joined?.like ? 0 : tufts, crisp, like: joined?.like });
 }
 // Big joined shapes take a moment to work out, and the editor, undo and play all ask for the same ones: keep the last few.
 const kept = new Map(), KEEP = 48;
