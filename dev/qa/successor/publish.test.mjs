@@ -21,7 +21,7 @@ const srv = http.createServer((q, r) => {
   const f = path.join(root, p === '/' ? 'index.html' : p); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } fs.createReadStream(f).pipe(r);
 }); await new Promise((d) => srv.listen(0, d)); const live = `http://localhost:${srv.address().port}/`;
 const page = (d) => fs.readFileSync(path.join(d, 'index.html'), 'utf8'), none = async () => {};
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await pw.chromium.launch({ args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader'] });
 const visit = async (saved) => { // opens the site with that saved page; returns the folder the game ended up running from
   const x = await b.newContext({ viewport: { width: 320, height: 200 } }), pg = await x.newPage(); first = saved;
   await pg.goto(live); await pg.waitForFunction(() => window.app?.editor, null, { timeout: 60000 });

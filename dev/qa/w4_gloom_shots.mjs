@@ -8,7 +8,7 @@ import { puppeteer, serve, sleep, opt, finish, log, PAGE_SHOWCASES, PAGE_LOAD_SH
 // openApp with patient timeouts (the shared machine is often loaded: lib's 30 s navigation timeout trips)
 async function openApp(dist, { width, height }) {
   const pp = await puppeteer(); const { srv, url } = serve(dist);
-  const b = await pp.launch({ headless: 'shell', timeout: 180000, protocolTimeout: 600000, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const b = await pp.launch({ headless: 'shell', timeout: 180000, protocolTimeout: 600000, args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const pg = await b.newPage(); pg.setDefaultTimeout(240000); pg.setDefaultNavigationTimeout(240000); await pg.setViewport({ width, height });
   const errors = []; pg.on('pageerror', (e) => errors.push('[pageerror] ' + e.message.slice(0, 200))); pg.on('console', (m) => { if (m.type() === 'error') errors.push('[error] ' + m.text().slice(0, 200)); });
   await pg.goto(url, { waitUntil: 'load' }); await pg.waitForFunction(() => !!window.app, { timeout: 240000 }); await sleep(600);

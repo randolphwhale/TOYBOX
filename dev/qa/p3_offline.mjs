@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 fs.mkdirSync(process.argv[3],{recursive:true});
-const P=await puppeteer(), b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(), b=await P.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try {
  const pg=await b.newPage(), errors=[];
  pg.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});

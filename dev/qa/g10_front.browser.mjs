@@ -27,7 +27,7 @@ const rows = [], offenders = [];
 const check = (group, name, ok, info = '') => { rows.push({ group, check: name, result: ok ? 'PASS' : 'FAIL', info: String(info).slice(0, 90) }); if (!ok) offenders.push(`${group}/${name}: ${info}`); return ok; };
 
 const pp = await puppeteer(); const { srv, url } = serve(DIST);
-const browser = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+const browser = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 async function page({ w = 1280, h = 720, query = '?title', hash = '', throwStorage = false, keepProfile = null } = {}) {
   const ctx = keepProfile || await browser.createBrowserContext();
   const pg = await ctx.newPage(); await pg.setViewport({ width: w, height: h });

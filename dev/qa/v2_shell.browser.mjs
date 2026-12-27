@@ -14,7 +14,7 @@ let pass = 0, fail = 0; const offenders = []; const metrics = {};
 const ok = (c, m) => { if (c) pass++; else { fail++; offenders.push(m); console.log('  FAIL ' + m); } };
 
 const P = await puppeteer(); const { srv, url } = serve(dist);
-const b = await P.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+const b = await P.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const cmdkOpen = (pg) => pg.evaluate(() => { const c = document.querySelector('.tb-cmdk'); return !!c && !c.classList.contains('tb-hidden'); });
 const helpOpen = (pg) => pg.evaluate(() => !!document.querySelector('.tb-helpmodal') && !!document.querySelector('.tb-sheet'));
 const esc = async (pg, n = 2) => { for (let i = 0; i < n; i++) { await pg.keyboard.press('Escape'); await sleep(120); } };

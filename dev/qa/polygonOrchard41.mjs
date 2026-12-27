@@ -77,7 +77,7 @@ console.log('PASS authored placement data, geometry, native motion and runtime c
 if(!process.argv.includes('--node')){
  const dest=path.resolve(process.argv[2]||'../orchard41');
  mkdirSync(dest,{recursive:true});
- const pp=await puppeteer(),b=await pp.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const pp=await puppeteer(),b=await pp.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
  const page=await b.newPage(),errors=[];
  page.setDefaultTimeout(120000);
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});

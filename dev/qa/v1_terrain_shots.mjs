@@ -33,7 +33,7 @@ parts.push(P('terrain_patch', [-30, 0, 70], { props: { w: 24, d: 24, hills: 3, s
 const level = { version: 1, name: 'V1-08 terrain gallery', settings: { sky: 'day', killY: -60 }, parts };
 
 const pp = await puppeteer(); const { srv, url } = serve(dist);
-const b = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 });
 const errors = []; pg.on('pageerror', (e) => errors.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await pg.goto(url, { waitUntil: 'load' }); await pg.waitForFunction(() => !!window.app, { timeout: 90000 }); await sleep(800);

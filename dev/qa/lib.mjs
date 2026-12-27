@@ -223,6 +223,8 @@ export function ensureDist({ rebuild = flag('build') } = {}) {
   }
   return dist;
 }
+// Browser flags without a graphics card: never --use-angle=swiftshader. It draws the whole page in software through SwiftShader, not only the 3D view, which is
+// several times the work: frames come so late that checks fail, and it brought w's computer to a standstill. --enable-unsafe-swiftshader is enough for WebGL.
 export async function puppeteer() {
   heavySlot(); // a browser harness: take a heavy-test slot before launching chromium
   const req = createRequire('/home/user/tools/package.json');
@@ -242,7 +244,7 @@ export async function openApp(dist, { width = 960, height = 560, gc = true } = {
   heavySlot(); // every browser harness: at most QA_SLOTS heavy tests at once (see heavySlot)
   const pp = await puppeteer();
   const { srv, url } = serve(dist);
-  const b = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', ...(gc ? ['--js-flags=--expose-gc'] : [])] });
+  const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox', ...(gc ? ['--js-flags=--expose-gc'] : [])] });
   const pg = await b.newPage(); await pg.setViewport({ width, height });
   const errors = [];
   pg.on('pageerror', (e) => errors.push('[pageerror] ' + e.message.slice(0, 200)));

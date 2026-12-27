@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 const out=opt('out','../pass40/route');
 const width=+opt('width',1280),height=+opt('height',720);
 mkdirSync(out,{recursive:true});heavySlot();
-const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try {
  const p=await b.newPage(),errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.error('page',e.message)});

@@ -350,7 +350,7 @@ async function gameScreens() {
 // ------------------------------------------------------------------ main
 try {
   const pp = await puppeteer(); const sv = serve(DIST); srv = sv.srv; const url = sv.url;
-  b = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 });
   const errors = []; pg.on('pageerror', (e) => errors.push('[pageerror] ' + e.message.slice(0, 200))); pg.on('console', (m) => { if (m.type() === 'error') errors.push('[error] ' + m.text().slice(0, 200)); });
   await pg.evaluateOnNewDocument(EMULATOR); await pg.evaluateOnNewDocument(HELPERS);

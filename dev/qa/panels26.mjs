@@ -2,7 +2,7 @@
 // Disable thumbnail generation only (the normal 52px box is still present).
 import {puppeteer} from './lib.mjs';
 import {pathToFileURL} from 'node:url';
-const pp=await puppeteer(),b=await pp.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'],protocolTimeout:400000});
+const pp=await puppeteer(),b=await pp.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader'],protocolTimeout:400000});
 try{
  const p=await b.newPage();p.on('pageerror',e=>console.error(e.message));
  await p.setOfflineMode(true);await p.setViewport({width:+process.argv[2]||1024,height:700});

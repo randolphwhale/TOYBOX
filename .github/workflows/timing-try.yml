@@ -26,7 +26,7 @@ jobs:
           npm ci
           PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
           npx playwright install --with-deps chromium
-          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('child_process').execSync('find ~/.cache/ms-playwright -name chrome-headless-shell -type f').toString().trim()")" >> "$GITHUB_ENV"
           [ "$(uname)" = Darwin ] || sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: NODE_PATH="$PWD/node_modules" node dev/qa/successor/gate.mjs --timing=only --part=${{ matrix.part }}/8 --jobs=1
       - if: failure()

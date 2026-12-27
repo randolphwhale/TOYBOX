@@ -2,7 +2,7 @@
 import {puppeteer} from './lib.mjs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-const P=await puppeteer(), b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(), b=await P.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try{
  for(const [scheme,thPreset,width] of [['km','arrows',1024],['th','arrows',800],['th','ijkl',640]]){
   const pg=await b.newPage(),errors=[];

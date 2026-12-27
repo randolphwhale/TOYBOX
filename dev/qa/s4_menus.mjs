@@ -43,7 +43,7 @@ const LAYOUT = (scope) => `(() => {
 
 const pp = await puppeteer();
 const { srv, url } = serve(DIST);
-const b = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 
 async function page({ w = 1280, h = 720, storageThrows = false } = {}) {
   const pg = await b.newPage(); await pg.setViewport({ width: w, height: h });
