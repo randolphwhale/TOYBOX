@@ -35,8 +35,8 @@ const measured = await page.evaluate(async () => {
   await each(voices, async (v) => {
     const r = out.voices[v];
     for (const o of [-24, -12, 0, 12]) r.riff[o] = loud(await play(v, riff(o)))[0];
-    const held = await play(v, [{ step: 0, pitch: 0, length: 12 }], 60), hz = 261.6256 * (v === 'whistle' ? 2 : 1);
-    r.cents = v === 'rubber_duck' ? cents(held, 0.07, 0.2, hz) : cents(held, 0.2, 0.6, hz); // a squeak is over by then
+    const held = await play(v, [{ step: 0, pitch: 0, length: 12 }], 60), hz = 261.6256 * (['whistle', 'cat', 'rubber_duck'].includes(v) ? 2 : 1); // these three sound an octave up
+    r.cents = v === 'rubber_duck' ? cents(held, 0.07, 0.16, hz) : cents(held, 0.2, 0.6, hz); // a squeak is over by then
     // how soon a short note is heard: the time to a third of its loudest moment
     const short = await play(v, [{ step: 0, pitch: 0, length: 1 }], 120); let top = 0; const env = [];
     for (let i = 0; i + 88 < short.length; i += 88) { let e = 0; for (let k = 0; k < 88 * 3 && i + k < short.length; k++) e = Math.max(e, Math.abs(short[i + k])); env.push(e); top = Math.max(top, e); }

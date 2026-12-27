@@ -100,7 +100,7 @@ export function readyScore(score,c=S.ctx,now=false){
   for(const row of score.steps)for(const n of row){
     const l=score.tracks[n.i],k=(n.pitch%8+8)%8;
     if(DRUM_KITS[l.voice])jobs.set(l.voice+k,()=>prepareKit(c,l.voice,k));
-    else{const f=N(n.pitch+12*l.octave);jobs.set(l.voice+Math.round((n.pitch+12*l.octave)/2),()=>prepare(c,l.voice,f))}
+    else{const f=N(n.pitch+12*l.octave),d=n.length*15/score.bpm;jobs.set(l.voice+Math.round((n.pitch+12*l.octave)/2)+'/'+d,()=>prepare(c,l.voice,f,d))}
   }
   const list=[...jobs.values()];
   if(now){for(const job of list)job();return}
