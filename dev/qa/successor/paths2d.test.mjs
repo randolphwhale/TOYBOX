@@ -151,7 +151,7 @@ for (const hz of [30, 60, 120]) {
     p.pos.set(at.x, 0.05, at.z); p.vel.set(0, 0, 0); run(20); k.move.x = 1; run(4); k.move.x = 0; run(20); knockDown(e, { x: 0, y: 0, z: 0 }, 0); for (let i = 0; i < 90 && !e.carryable; i++) run(1);
     const s = v.band.hold.s, q = band.pos(s + d); e.pos.set(q.x, e.pos.y, q.z); run(1); k.action.pressed = k.action.held = true; run(1); k.action.pressed = false; run(30); const got = carry.item === e;
     k.action.held = false; k.action.released = true; run(1); k.action.released = false; let far = 0, off = 0; for (let i = 0; i < 120 && e.alive !== false; i++) { run(1); const n = band.nearest(e.pos.x, e.pos.z, s + far, 6); far = n.s - s; off = Math.max(off, Math.abs(n.side)); }
-    check(`a foe laid flat ${name} is picked up and thrown along the path`, got && far * d > 5 && off < 0.8, `${got ? 'held' : 'not held'}, thrown ${far.toFixed(1)} m, ${off.toFixed(2)} m off the line`); w.dispose();
+    check(`a foe laid flat ${name} is picked up and thrown the way he faces, along the path`, got && far > 5 && off < 0.8, `${got ? 'held' : 'not held'}, thrown ${far.toFixed(1)} m, ${off.toFixed(2)} m off the line`); w.dispose();
   }
 }
 
