@@ -27,6 +27,7 @@ class FakeContext { constructor(o) { this.o = o; this.state = 'running'; this.ba
   close() { this.dead = true; this.state = 'closed'; return Promise.resolve(); }
   createBuffer(ch, n) { const d = new Float32Array(n); return { getChannelData: () => d }; } }
 for (const k of ['Gain', 'Oscillator', 'BiquadFilter', 'BufferSource', 'DynamicsCompressor', 'WaveShaper', 'Delay', 'Convolver', 'StereoPanner']) FakeContext.prototype['create' + k] = function () { return new Node(this); };
+FakeContext.prototype.createConstantSource = function () { const n = new Node(this); n.offset = new Param(this, 1); n.start = () => { n.lifelong = true; }; return n; }; // runs for the device's whole life: not a note
 const events = {}; let hidden = false;
 globalThis.window = { AudioContext: FakeContext, addEventListener() {} };
 globalThis.document = { get hidden() { return hidden; }, addEventListener: (n, f) => { const was = events[n]; events[n] = () => { was?.(); f(); }; } };
@@ -111,8 +112,8 @@ test('steady crackling asks for a bigger buffer', () => {
 test('Music Room previews keep their level when the game music is turned down, and survive a new device', () => {
   const song = { version: 2, name: 'T', bpm: 120, sig: 4, order: [0], tracks: [{ voice: 'marimba', notes: [0, 4, 8, 12, 16, 20, 24, 28].map((s) => ({ pattern: 0, pitch: 0, step: s, length: 2, velocity: 1, delay: 0 })) }] };
   mixer.set('music', 0.7); const usual = S.previewVol.gain.value; mixer.set('music', 0); assert.equal(S.previewVol.gain.value, usual); assert.ok(usual > 0); assert.equal(S.musicVol.gain.value, 0); mixer.set('music', 1); assert.ok(S.previewVol.gain.value > usual); mixer.set('music', 0.7);
-  E.stop(0); settle(12); const stop = E.previewScore(song); assert.equal(S.previewVol.from.size, 1); assert.equal([...S.musicVol.from].filter((n) => n !== S.musicDuck).length, 0);
-  core.renew('test'); const n = S.ctx.notes.length; settle(3); assert.ok(S.ctx.notes.length > n + 3, 'the preview went quiet'); stop(); settle(1); assert.equal(S.previewVol.from.size, 0);
+  E.stop(0); settle(12); const stop = E.previewScore(song); const heard = () => [...S.previewVol.from].filter((n) => !n.lifelong).length; assert.equal(heard(), 1); assert.equal([...S.musicVol.from].filter((n) => n !== S.musicDuck).length, 0);
+  core.renew('test'); const n = S.ctx.notes.length; settle(3); assert.ok(S.ctx.notes.length > n + 3, 'the preview went quiet'); stop(); settle(1); assert.equal(heard(), 0);
 });
 test('200 worlds in a row (the title screen left on its demo) leave one deck and no extra nodes', () => {
   E.play(); settle(3); const a = S.musicSum.from.size; w.dispose(); for (let i = 0; i < 200; i++) { const x = world(); listen(x, 2, 20); x.dispose(); } settle(12); assert.equal(E.engineState.decks.length, 1); assert.ok(S.musicSum.from.size <= a, `${a} -> ${S.musicSum.from.size}`);

@@ -100,6 +100,9 @@ export function ensure() {
     const musicDuck = ctx.createGain(); const musicVol = ctx.createGain();
     musicSum.connect(musicFilter); musicFilter.connect(musicDuck); musicDuck.connect(musicVol); musicVol.connect(glue);
     const previewVol = ctx.createGain(); previewVol.connect(glue);
+    // A bus nothing plays into is put to sleep by the browser, and a volume changed meanwhile would only start to move at the
+    // next note, which would sound at the old volume. A silent source keeps the music's own faders awake.
+    const awake = ctx.createConstantSource(); awake.offset.value = 0; awake.connect(musicSum); awake.connect(previewVol); awake.start();
     const len = ctx.sampleRate; const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
     let seed = 12345; for (let i = 0; i < len; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; d[i] = (seed / 0x3fffffff) - 1; }
     Object.assign(S, { ctx, master, sfxBus, uiBus, musicSum, musicFilter, musicDuck, musicVol, previewVol, gate, noise: buf, glue, lim });
