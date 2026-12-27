@@ -10,7 +10,7 @@
 // on at one end and off at the other. The other three pull him all the way round, over their rims and ends.
 import {Vector3 as V} from 'three';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2,NUDGE=1e-3;
-export const BENDS=['arch','tunnel','halfpipe','loop'];
+export const BENDS=['arch','tunnel','halfpipe','loop','pipe'];
 // The edge that every size keeps, in metres: how far down it a lip of grass hangs does not grow with the piece
 export const LIP=1.08;
 
@@ -114,8 +114,8 @@ export function rimOf({r,thick}){
  return {all,at,steps};
 }
 // How much deeper the earth is drawn than the grass (gfx/bentLand.js), and on which face of ordinary land there is no grass at all
-// (1 the upper or outer one, -1 the other). `covered` land is grass all over.
-export const turfOf=(shape,props)=>props?.sides==='covered'?0:clamp(shape.r*.16,.05,.16),grassFace=shape=>shape.kind==='tunnel'?-1:1;
+// (1 the upper or outer one, -1 the other, 0 when both have grass). `covered` land is grass all over.
+export const turfOf=(shape,props)=>props?.sides==='covered'?0:clamp(shape.r*.16,.05,.16),grassFace=shape=>shape.grass??(shape.kind==='tunnel'?-1:1);
 // The earth that lies deeper: {side: the face without grass, 0 when both have it, in: how much deeper}. It does so round the edge as well,
 // between the lips of the grass, and that is where he stands there: on what is drawn.
 export const bareFace=(shape,props)=>shape.strip&&turfOf(shape,props)?{side:props?.planet?0:-grassFace(shape),in:turfOf(shape,props),tight:Math.min(1,LIP/shape.r)}:null;
@@ -132,15 +132,45 @@ export function lipped(shape,props){
 
 // How thick a strip is when nothing says so. Levels from before thickness was a setting have pieces like that: theirs came from the size.
 export function usualThickness(kind,[w,h,d]){
- return 2*(kind==='tunnel'?Math.min(w*.07,d*.3):kind==='loop'?Math.min(h*.052,d*.07):Math.min(.06*Math.min(w,2*h),d*.3));
+ return 2*(kind==='tunnel'||kind==='pipe'?Math.min(w*.07,d*.3):kind==='loop'?Math.min(h*.052,d*.07):Math.min(.06*Math.min(w,2*h),d*.3));
 }
 // The most a strip can be, for there to be a way through
-export const mostThickness=(kind,[w,h,d])=>kind==='tunnel'?w*.4:kind==='loop'?Math.min(h*.2,d*.2):Math.min(w*.45,h*.6);
+export const mostThickness=(kind,[w,h,d])=>kind==='tunnel'?w*.4:kind==='pipe'?Math.min(w,h)*.4:kind==='loop'?Math.min(h*.2,d*.2):Math.min(w*.45,h*.6);
 // size: the piece's real size in metres. planet false: an arch stands on feet cut flat. thick: metres, 0 for the usual
-export function bentShape(kind,size,planet=true,thick=0){
+// A pipe: the one shape behind an arch, a tunnel and a half-pipe. Each of its settings leaves the others alone.
+//   open: how much of one side is missing, 0..1. 0 is a closed tunnel. From there the two edges draw apart, and at 1 the whole side is gone,
+//     so that two straight legs are left. to: the side that opens: 'down' (an arch), 'up' (a half-pipe), 'left' or 'right'
+//   corner: how round it is, 0..1. 1 is as round as its width and height allow. Near 0 it has a flat top and straight walls
+//   grass: 'outside', 'inside' or 'both'
+export const PIPE={open:0,to:'down',corner:1,grass:'outside'};
+// The same out of a piece's own settings, where the opening and the corners are percentages
+export const pipeSet=p=>({open:(p?.open??0)/100,to:p?.openTo||'down',corner:(p?.corners??100)/100,grass:p?.grassOn||'outside'});
+const TURNS={down:0,right:1,up:2,left:3};
+function pipeShape(size,edge,t,half,planet,set){
+ const {open,to,corner,grass}={...PIPE,...set},turn=TURNS[to]??0,[w,h]=size,[W,H]=turn%2?[h,w]:[w,h],{r,core:deep}=edge,x=W/2-t,gap=clamp(+open||0,0,1)*W/2,shut=gap<.02;
+ // Drawn as if it opens downward, from the middle (or the left edge) of the bottom, up the left side and over. The bottom corners curl in
+ // through the angle `a`, which gets less as it opens: 0 is a straight leg
+ const top=H-t,foot=gap>=W/2-1e-6&&turn===0&&!planet,least=Math.min(t*1.04,x);let a=Math.PI/2,R=Math.min(x,(top-t)/2),low=t;
+ const inner=Math.max(0,x-gap); // how far the bottom reaches in from the middle of a leg
+ for(let i=0;i<24;i++){const full=Math.max(least,Math.min(x,(top-low)/(1+Math.sin(a))));R=least+(full-least)*clamp(+corner,0,1);const b=shut||inner>=R?Math.PI/2:Math.acos(1-inner/R);a=(a+b)/2;low=foot?0:shut?t:r+deep*Math.sin(a)}
+ if(foot||a<1e-3)a=0;
+ const rise=R*Math.sin(a),flat=a>Math.PI/2-1e-3?x-R:0,start=shut?0:Math.min(gap,flat),up=low+rise;if(a>Math.PI/2-1e-3)a=Math.PI/2;
+ const path=[];if(flat>start)path.push(line(-start,low,-flat,low));
+ if(a)path.push(arc(-x+R,up,R,-Math.PI+a,-a));
+ path.push(line(-x,up,-x,top-R),arc(-x+R,top-R,R,Math.PI,-Math.PI/2),line(-x+R,top,x-R,top),arc(x-R,top-R,R,Math.PI/2,-Math.PI/2),line(x,top-R,x,up));
+ if(a)path.push(arc(x-R,up,R,0,-a));
+ if(flat>start)path.push(line(flat,low,start,low));
+ // Turn the whole to the side that opens, about the middle of the box
+ const q=turn*Math.PI/2,c=Math.round(Math.cos(q)),s=Math.round(Math.sin(q)),put=(u,v)=>{v-=H/2;return [u*c-v*s,u*s+v*c+h/2]};
+ for(const g of path)if(g.R){[g.cx,g.cy]=put(g.cx,g.cy);g.from+=q}else{[g.ax,g.ay]=put(g.ax,g.ay);[g.ux,g.uy]=[g.ux*c-g.uy*s,g.ux*s+g.uy*c]}
+ const shape=strip('pipe',size,edge,path,half,{closed:shut,foot,hold:shut?Math.min(x,(top-t)/2):0});
+ shape.grass=grass==='both'?0:grass==='inside'?-1:1;shape.set={open,to,corner,R};return shape;
+}
+export function bentShape(kind,size,planet=true,thick=0,set=null){
  const [w,h,d]=size,T=thick>0?clamp(thick,.1,mostThickness(kind,size)):usualThickness(kind,size),t=T/2;
  // r: how round its edges are. All the way, up to a size where that would look like a sausage. A planet's are rounder: he runs round them
  const r=kind==='loop'?t:Math.min(t,d*.3,planet===true?Math.max(2*LIP,T*.3):Math.max(LIP,T/4)),edge={r,core:t-r<1e-6?0:t-r},half=d/2-r;
+ if(kind==='pipe')return pipeShape(size,edge,t,half,planet,set);
  if(kind==='tunnel'){
   const R=w/2-t;
   return strip(kind,[w,w,d],edge,[arc(0,w/2,R,-Math.PI/2,TAU)],half,{closed:true,hold:R});

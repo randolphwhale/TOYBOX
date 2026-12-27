@@ -4,7 +4,7 @@
 // A shape: { core(v, out) -> nearest point of the inner copy to v, rad(v, c) -> distance from there to the surface in v's
 // direction, r: the usual radius, reachUp: the piece's height, foot: cut off flat at the ground }. Points are metres, unturned, from the bottom centre.
 import {Vector3 as V} from 'three';
-import {BENDS,bentShape,lipped} from './bends.js';
+import {BENDS,bentShape,lipped,pipeSet} from './bends.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const NUDGE=1e-3;
@@ -102,7 +102,7 @@ function acorn([w]){
 // props: the piece's own, for a bent planet, whose earth lies a little deeper than its grass.
 // thick: how thick a bent strip is (metres), 0 for the usual.
 export function planetShape(kind,size,{edge=0,planet=true,props=null,thick=+props?.thickness||0}={}){
- if(BENDS.includes(kind)){const s=bentShape(kind,size,planet,thick);return props?.planet&&planet===true?lipped(s,props):s}
+ if(BENDS.includes(kind)){const s=bentShape(kind,size,planet,thick,kind==='pipe'?pipeSet(props):null);return props?.planet&&planet===true?lipped(s,props):s}
  switch(kind){
   case 'block':return Math.min(...size)>=.5?block(size,planet?edge||(planet==='sharp'?Math.min(.6,Math.min(...size)*.2):0):Math.min(.1,Math.min(...size)*.1)):null;
   case 'ball':return ball(size);

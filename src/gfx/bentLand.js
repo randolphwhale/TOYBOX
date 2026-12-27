@@ -55,7 +55,7 @@ export function bentLand(shape,part){
   const rows=along.map((s,i)=>{const z=!closed&&!flatEnds&&(i===0||i===last)?many:few;return {f:z.map(unit),ids:z.map(w=>{const e=at(s,w),n=e.n.multiplyScalar(k);return m.put({p:e.p.addScaledVector(n,deep-(dress?thick:0)),n,...dress?.(s,w)})})}});
   for(let i=1;i<rows.length;i++)m.zip(rows[i-1].ids,rows[i-1].f,rows[i].ids,rows[i].f);
  };
- const grassy=k=>covered||planet||k===top;
+ const grassy=k=>covered||planet||!top||k===top;
  // ---- grass
  const REST=.62*snug; // where a lip ends
  const hang=(e,q,k)=>{const L=e.at(-1).m,n=Math.max(2,Math.round(L/LOBE)),x=q.m/L*Math.PI*2+(k>0?0:1.9);return REST+snug*(.2*Math.sin(x*n)+.09*Math.sin(x*Math.max(1,Math.round(n*.38))+1))};
