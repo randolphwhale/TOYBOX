@@ -142,6 +142,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 6. Size and names
 
+- [ ] Put dimensions in metres under Placement and name them in `def.measures` (`src/parts/measures.js`). Size (3) shows arrows only for dimensions the piece has. A Climbing Net has width and height but no depth. The outline follows the piece as it changes size. [check: measures, pieceRules, by eye]
 - [ ] Enemies, characters and creature rides come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler. A new creature gets this by itself; `fixedSizes: true` or `false` in its definition overrides it. [check: sizes]
 - [ ] Check it at all four sizes: body, attacks, how it is beaten, and whether Lad can still reach what he needs to. *(ours)* [check: works, by eye]
 - [ ] Decide whether small or large needs its own behaviour or look. If so, it goes in `def.sizes`. [by eye]

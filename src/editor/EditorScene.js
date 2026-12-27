@@ -814,6 +814,11 @@ export class EditorScene {
     for (const h of hits) if (h.object.userData.handle) return { ...h.object.userData.handle, point: h.point.clone() };
     return null;
   }
+  // the point of the upward size arrow, in the world, or null
+  topArrow() {
+    if (!this.scaleBox?.visible) return null; const n = this.handles.find((h) => h.children.some((m) => m.userData.handle?.axis === 'y' && m.userData.handle.sign > 0));
+    return n ? n.localToWorld(new THREE.Vector3(0, 0.65, 0)) : null;
+  }
   hoverHandle(hd) {
     for (const n of this.handles || []) for (const m of n.children) { const u = m.userData.handle; const hot = hd && u && u.type === hd.type && u.axis === hd.axis && u.sign === hd.sign && u.sx === hd.sx && u.sy === hd.sy && u.sz === hd.sz; m.material = hot ? handleMats.hot : handleMats[u?.type === 'corner' ? 'corner' : 'face']; }
   }

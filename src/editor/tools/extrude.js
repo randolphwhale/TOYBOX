@@ -153,7 +153,7 @@ export const extrudeMode = {
   },
   down(e, ed, forceExtrude = false) {
     const t = target(ed); const h = t ? hitHandle(ed, t) : null;
-    if (!h) { const hp = ed.hitPart(); const p = hp && ed.store.get(hp.id); if (p && scaleModeOf(ed, p) !== 'none') ed.setSelection([p.id]); else if (p) { ed.setSelection([p.id]); ed.ui.toast((ed.def(p.type)?.label || 'That part') + ' has a fixed size', 'info', 1300); } else ed.clearSelection(); draw(ed); return; }
+    if (!h) { const hp = ed.hitPart(); const p = hp && ed.store.get(hp.id); if (p && scaleModeOf(ed, p) !== 'none') ed.setSelection([p.id]); else if (p) { ed.setSelection([p.id]); ed.ui.toast((ed.def(p.type)?.label || 'That part') + (ed.def(p.type)?.measures ? ': use Size (3) to resize it' : ' has a fixed size'), 'info', 1300); } else ed.clearSelection(); draw(ed); return; }
     const now = performance.now(); const lc = E.lastClick; E.lastClick = { t: now, id: h.face?.id ?? 'c' + h.corner };
     if (h.kind === 'face' && lc && lc.id === h.face.id && now - lc.t < 380) { E.lastClick = null; fillGap(ed, t, h.face); return; }
     const base = structuredClone(t);

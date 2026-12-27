@@ -499,7 +499,9 @@ const blockCol = () => [box(BW, H0, BW)];
 const tileCol = () => [];
 const CH_PROP = (tip) => ({ channel: S('Channel', CHANNELS, 'A', tip) });
 export const PZ_DEFS = [
-  PZ({ id: 'pz_room', label: 'Puzzle Room', category: 'logic', size: [14, 3.6, 14], tags: ['room', 'sokoban', 'volume', 'moves', 'par', 'undo'], emits: ['puzzleSolved', 'puzzleUnderPar', 'puzzleMove', 'puzzleReset'], accepts: ['reset', 'solve', 'open', 'close'],
+  PZ({ id: 'pz_room', label: 'Puzzle Room', category: 'logic', size: [14, 3.6, 14],
+    measures: { x: { prop: 'cols', whole: true }, y: { prop: 'wallHeight', whole: true }, z: { prop: 'rows', whole: true }, also: ['cell'] },
+    sizeFor: (part) => { const d = roomDims(part); return [d.cols * d.cell + 2, d.wallLv * d.H + 0.4, d.rows * d.cell + 2]; }, tags: ['room', 'sokoban', 'volume', 'moves', 'par', 'undo'], emits: ['puzzleSolved', 'puzzleUnderPar', 'puzzleMove', 'puzzleReset'], accepts: ['reset', 'solve', 'open', 'close'],
     description: 'A grid room for block puzzles: floor tiles, rim walls with an entrance and an exit door. Puzzle pieces inside snap to its grid. In play it counts moves against the par, {swap} undoes a move (hold it to reset), and solving it opens the exit and fires the Puzzle solved rule. The Puzzle panel checks it is solvable and finds the par',
     props: {
       name: T('Name', 'Puzzle Room', 'Shown on screen, on scoreboards and in rules (puzzleSolved)'),
