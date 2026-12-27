@@ -3,7 +3,9 @@
 //   tap attack            out in the direction of the stick, a short hover, home again
 //   hold attack           it stays out, up to HOLD seconds. Touching it then bounces him, once in the air
 //   attack while it hovers  once for each throw it goes for the nearest foe or treasure; with none about it comes home
-//   out of a spin         it sweeps once round him
+//   attack and spin together, or out of a spin   it sweeps once round him
+//   crouch and attack together in the air   straight down, and off along the ground like a wheel. He does not pound; crouch alone still does
+//   attack in the fall of a pound   he pounds, and it rolls off where he lands
 //   crouching             moving, or landing from a pound: it rolls along the ground. Standing still, or in a backflip: straight up
 //   aiming                at the crosshair
 // In the air a throw holds him up for a moment, once until he lands, bounces or grabs something.
@@ -12,11 +14,12 @@ import * as THREE from 'three';
 import { MASK } from '../core/constants.js';
 import { ProjectileEntity } from './projectileKit.js';
 import { bodyPoint, fromBody } from '../play/actorFrame.js';
+import { consumePress } from '../play/Input.js';
 import { hitview, seeHit } from './hitview.js';
 import { DiscusTrail } from '../gfx/discusTrail.js';
 
 export const DISCUS = {
-  reach: 7.2, air: 5.8, out: 0.34, up: 5.6, roll: 11, rollSpeed: 17, aimReach: 13, // metres, seconds
+  reach: 7.2, air: 5.8, out: 0.34, up: 5.6, roll: 11, rollSpeed: 17, drop: 14, dropSpeed: 34, aimReach: 13, // metres, seconds
   hover: 0.2, hold: 2,           // how long it waits after a tap, and at most
   rehit: 0.4, grab: 0.55,        // seconds between two blows on one foe; how near it takes a coin
   spinTime: 0.52, spinReach: 2.9, spinTurns: 1.25,
@@ -24,6 +27,7 @@ export const DISCUS = {
   lift: 3.6, stall: 0.3,         // what a throw in the air does for him
   bounce: 15.2, bounceRun: 14.4, bounceDive: 9.6, // up; the most forward speed it keeps, and after a dive
   touchAir: 1.15, touchRun: 0.95, lean: 4, leanSpeed: 13, // how near he has to come; from how far, in the air, it comes to meet him
+  chord: 0.135,                  // two buttons this close together are one press, in either order
   buffer: 0.28, streak: 0.55,
 };
 const D = DISCUS, FLAT = 0.6, HEAD_ON = Math.cos(Math.PI / 6);
@@ -35,7 +39,7 @@ const mine = (e) => !e._borrowed && !e.ctrl?._borrowed && !e.friendly && !e.isPa
 
 // ------------------------------------------------------------------ in his hands
 export class Discus {
-  constructor(lo) { this.lo = lo; this.shot = null; this.want = 0; this.lifted = false; this.bounced = false; this.stallT = 0; this.streak = 0; this.caughtAt = -9; this.spunAt = -9; this.landedAt = -9; this.wasPound = false; }
+  constructor(lo) { this.lo = lo; this.shot = null; this.want = 0; this.lifted = false; this.bounced = false; this.stallT = 0; this.streak = 0; this.caughtAt = -9; this.spunAt = -9; this.landedAt = -9; this.wasPound = false; this.pressedAt = this.crouchAt = this.spinAt = this.thrownAt = -9; this.vx = this.vy = this.vz = 0; }
   get out() { const s = this.shot; return !!s && s.alive !== false && !s._done; }
 
   step(dt, input) {
@@ -48,16 +52,28 @@ export class Discus {
     const spin = st === 'spin' || st === 'airspin';
     let press = !!k.pressed;
     if (spin && p._attackWait) { press = true; this.endSpin(p); } // PlayerController keeps a press back until a spin has struck; this throw IS the end of the spin
-    if (press) this.spinThrow = spin || press && now(ctx) - this.spunAt < 0.05;
-    if (spin) this.spunAt = now(ctx);
+    // two buttons at once, whichever came first
+    const T = now(ctx), near = (at) => T - at <= D.chord, air = !firm && !p.mounted;
+    if (press) this.pressedAt = T; if (input.crouch?.pressed) this.crouchAt = T; if (input.spin?.pressed && !input.oldScheme) this.spinAt = T;
+    const both = near(this.pressedAt), hang = st === 'pound' && !p.poundPhase;
+    if (press) { this.spinThrow = spin || T - this.spunAt < 0.05; this.downThrow = false; }
+    if (both && near(this.spinAt) && st !== 'dive' && !p.onHandhold && (press || input.spin?.pressed)) { this.spinThrow = true; this.downThrow = false; consumePress(input, 'spin'); }
+    else if (both && air && (hang && press || near(this.crouchAt) && (press || input.crouch?.pressed)) && (hang || this.free(p) && st !== 'swim')) {
+      this.downThrow = true; this.spinThrow = false; consumePress(input, 'crouch');
+      if (hang) { p.setState('fall'); p.poundPhase = 0; p._pounded = false; p.vel.set(this.vx, Math.min(this.vy, D.lift), this.vz); } // the pound had only just begun: he flies on as he was
+    }
+    if (st !== 'pound') { this.vx = p.vel.x; this.vy = p.vel.y; this.vz = p.vel.z; }
+    if (spin) this.spunAt = T;
     if (this.stallT > 0) { this.stallT -= dt; if (!firm && st !== 'dive' && st !== 'pound') p.vel.y = Math.max(p.vel.y, D.lift * Math.max(0, this.stallT / D.stall) ** 1.5); }
 
     if (this.out) {
       const s = this.shot; s.held = !!k.held; s.heldAt = now(ctx);
-      if (press) { if (st !== 'dive' && !s.press()) this.want = 0.5; }
+      const turn = both && T - this.thrownAt <= D.chord && s.mode === 'out' && (this.spinThrow ? 'spin' : this.downThrow ? 'down' : null);
+      if (turn) { s.turnInto(turn, this.heading(p, input)); this.spinThrow = this.downThrow = false; this.arm(p, turn); }
+      else if (press) { if ((this.spinThrow || this.downThrow) && s.mode !== 'spin') { this.want = 0.6; s.go('back'); } else if (st !== 'dive' && !s.press()) this.want = 0.5; }
       this.touch(p, input);
     } else {
-      if (press) this.want = D.buffer;
+      if (press || this.want > 0 && st === 'pound') this.want = D.buffer; // pressed in the fall of a pound, it waits for the ground
       if (this.want > 0 && this.free(p)) { this.want = 0; this.throw(p, input); }
     }
     lo.holding = false; lo.charge = 0;
@@ -65,15 +81,19 @@ export class Discus {
   free(p) { return !p.onHandhold && !['dive', 'pound', 'poundjump', 'hurt', 'held', 'launched', 'dead'].includes(p.state) && !p.isPounding && !(p.controlLock > 0.1 && p.state !== 'walljump'); }
   endSpin(p) { p._attackWait = false; if (p.state === 'spin') { p._spinCd = p._t.spinCooldown; p._spinQueued = false; p.setState(p.hSpeed > 0.3 ? 'run' : 'idle'); } else p.setState('fall'); }
 
+  heading(p, input) { const w = p._wish?.(input); return w?.mag > 0.15 ? Math.atan2(w.x, w.z) : p.yaw; }
+  arm(p, mode) { const m = p.model; if (mode === 'spin') m?.swingAnim?.({ anim: 'spin', dur: 0.36, active: [0, 0], color: 0xffffff, step: 0, kind: 'ranged' }); else m?.throwAnim?.(mode === 'roll' || mode === 'down'); }
+
   throw(p, input) {
     const lo = this.lo, ctx = lo.ctx, w = p._wish?.(input) || { x: 0, z: 0, mag: 0 }, S = p.scale || 1, crouch = !!input.crouch?.held && p.grounded;
     const pounded = now(ctx) - this.landedAt < 0.25; this.landedAt = -9;
     let mode = 'out';
     if (lo.aiming) mode = 'aim';
     else if (this.spinThrow) mode = 'spin';
+    else if (this.downThrow && !p.grounded) mode = 'down';
     else if (pounded || crouch && Math.max(p.hSpeed || 0, w.mag * 4) > 1.5 || p.state === 'slide' || p.state === 'roll') mode = 'roll';
     else if (crouch || p.state === 'backflip') mode = 'up';
-    this.spinThrow = false;
+    this.spinThrow = this.downThrow = false; this.thrownAt = now(ctx);
     // he turns to the stick in the same instant; a foe close to that line is met in full
     let yaw = w.mag > 0.15 ? Math.atan2(w.x, w.z) : p.yaw, pitch = 0, reach = D.reach;
     const from = _a.set(p.pos.x, p.pos.y + 0.85 * S, p.pos.z);
@@ -88,16 +108,15 @@ export class Discus {
     this.streak = now(ctx) - this.caughtAt < D.streak ? this.streak + 1 : 1;
     if (mode === 'out' && !p.grounded && p.state !== 'swim') reach = Math.min(reach, D.air + 0.17 * (p.hSpeed || 0)); // from a standing jump a dive still gets to it
     const big = this.streak % 3 === 0 && mode === 'out'; // the third throw in a row is the big one
-    const dir = _d.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); if (mode === 'up') dir.set(0, 1, 0);
+    const dir = _d.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); if (mode === 'up') dir.set(0, 1, 0); if (mode === 'down') dir.set(0, -1, 0);
     // it starts just ahead of him, but never on the far side of a wall
-    const lead = mode === 'spin' ? 0 : 0.5 * S; let wall = null; if (lead) wall = ctx.world?.raycast?.(from, dir, lead + 0.3, MASK.SOLID);
+    const lead = mode === 'spin' || mode === 'down' ? 0 : 0.5 * S; let wall = null; if (lead) wall = ctx.world?.raycast?.(from, dir, lead + 0.3, MASK.SOLID);
     from.addScaledVector(dir, wall ? Math.max(0, wall.dist - 0.35) : lead);
     const look = lo.eq?.looks?.get?.('discus'), s = ctx.spawn?.('discus_shot', { pos: [from.x, from.y - 0.45, from.z], yawRad: yaw, props: look ? { $look: look } : {} });
     if (!s) return;
     this.shot = s; s.launch(p, this, { mode, dir, reach: big ? reach * 1.25 : reach, big, yaw, held: !!input.attack?.held });
     if (!p.grounded && p.state !== 'swim' && !this.lifted) { this.lifted = true; this.stallT = D.stall; if (p.vel.y < D.lift) p.vel.y = D.lift; }
-    lo._shotAt = now(ctx); const m = p.model;
-    if (mode === 'spin') m?.swingAnim?.({ anim: 'spin', dur: 0.36, active: [0, 0], color: 0xffffff, step: 0, kind: 'ranged' }); else m?.throwAnim?.(mode === 'roll');
+    lo._shotAt = now(ctx); this.arm(p, mode);
     play(ctx, big || mode === 'spin' ? 'disc_throw_big' : 'disc_throw', { pos: p.pos, pitch: 1 + 0.08 * ((this.streak - 1) % 3) });
     ctx.combat?.emit?.('weaponShot', { weapon: 'discus', charge: 0 });
   }
@@ -135,9 +154,9 @@ export class DiscusShot extends ProjectileEntity {
   }
   launch(p, hand, o) {
     this.owner = p; this.hand = hand; this.fromPlayerShot = true; this.mode = o.mode === 'aim' ? 'out' : o.mode; this.kind = o.mode; this.t = 0; this.big = o.big; this.held = o.held; this.heldAt = now(this.ctx); this.reach = o.mode === 'up' ? D.up : o.reach;
-    this.dur = D.out * Math.max(0.35, Math.min(1.35, this.reach / D.reach)); this.climb = o.dir.y; this.a0 = o.yaw - 0.9; this.travel = 0;
+    this.dur = D.out * Math.max(0.35, Math.min(1.35, this.reach / D.reach)); this.climb = o.dir.y; this.a0 = o.yaw - 0.9; this.r0 = 0.6; this.way = o.yaw; this.travel = 0;
     const v = this.body.vel; if (this.mode === 'up') this.mode = 'out';
-    if (this.mode === 'roll') v.set(o.dir.x, 0, o.dir.z).setLength(D.rollSpeed); else if (this.mode === 'out') v.copy(o.dir).setLength(1.5 * this.reach / this.dur);
+    if (this.mode === 'down') v.set(0, -D.dropSpeed, 0); else if (this.mode === 'roll') v.set(o.dir.x, 0, o.dir.z).setLength(D.rollSpeed); else if (this.mode === 'out') v.copy(o.dir).setLength(1.5 * this.reach / this.dur);
     this.damageMul = o.big ? 2 : 1; this.rows = (this.ctx.entities || []).filter((e) => typeof e.gather === 'function' && e.alive !== false); // rows and rings of coins
   }
   get bouncy() { return this.mode === 'hover' && this.held; }
@@ -146,6 +165,12 @@ export class DiscusShot extends ProjectileEntity {
     if (this.mode === 'back' || this.mode === 'spin') return false;
     if (this.seeks > 0) this.asked = true;
     return this.seeks > 0;
+  }
+  // the second button came a moment after the throw: this very throw becomes the other one, from where it is
+  turnInto(mode, yaw) {
+    const c = this.center(_c), him = bodyPoint(this.ctx, this.owner, 0.85 * (this.owner.scale || 1), _a), x = c.x - him.x, z = c.z - him.z; this.kind = mode; this.big = false; this.damageMul = 1; this.asked = false; this.travel = 0; this.way = yaw;
+    if (mode === 'spin') { this.r0 = Math.hypot(x, z); this.a0 = this.r0 > 0.1 ? Math.atan2(x, z) : yaw - 0.9; } else { this.body.vel.set(0, -D.dropSpeed, 0); this.pos.x = him.x; this.pos.z = him.z; }
+    this.go(mode);
   }
   bounceOff() { this.squash = 1; this.go('sprung'); }
   go(mode) { this.mode = mode; this.t = 0; }
@@ -163,6 +188,7 @@ export class DiscusShot extends ProjectileEntity {
     if (this.asked && this.mode === 'hover') { this.asked = false; this.seek(c, ctx); } // asked on the way out, it goes when it gets there
 
     if (this.mode === 'out') this.flyOut(dt, ctx);
+    else if (this.mode === 'down') this.fallOn(dt, ctx);
     else if (this.mode === 'roll') this.rollOn(dt, ctx);
     else if (this.mode === 'hover') { v.set(0, 0, 0);
       if (this.held && gap < (p.state === 'dive' ? D.lean : D.lean / 2) && !p.grounded && !this.hand?.bounced && p.state !== 'swim' && p.vel.y < 4) { const to = bodyPoint(ctx, p, 0.2, _b).sub(c), d = to.length(); if (d > 0.3) this.pos.addScaledVector(to, Math.min(1, D.leanSpeed * dt / d)); } if (this.held ? this.t > D.hold : this.idle || this.t > D.hover) this.go('back'); }
@@ -215,6 +241,13 @@ export class DiscusShot extends ProjectileEntity {
   }
   clink(hit, ctx) { const at = (hit.point || this.pos).clone(); play(ctx, 'disc_clink', { pos: at }); fx(ctx, 'sparkle', at, { count: 5, size: 0.5, speed: 3 }); }
 
+  // straight down under him until it lands, and away along the ground. Over a drop with no floor in reach it stops and hovers there
+  fallOn(dt, ctx) {
+    const v = this.body.vel, step = D.dropSpeed * dt, c = this.center(_c), hit = this.wall(ctx, c, _d.set(0, -1, 0), step + 0.34); v.set(0, -D.dropSpeed, 0);
+    if (!hit) { this.pos.y -= step; this.travel += step; if (this.travel >= D.drop) { v.set(0, 0, 0); this.arrive(); } return; }
+    this.pos.y -= Math.max(0, hit.dist - 0.32); this.travel = 0; this.squash = 1; v.set(Math.sin(this.way), 0, Math.cos(this.way)).multiplyScalar(D.rollSpeed); this.kind = 'roll'; this.go('roll');
+    const at = (hit.point || this.pos).clone(); play(ctx, 'disc_clink', { pos: at, pitch: 0.8 }); fx(ctx, 'dust', at, { count: 6, speed: 3 });
+  }
   rollOn(dt, ctx) {
     const v = this.body.vel, c = this.center(_c), floor = ctx.world.raycast(c, _d.set(0, -1, 0), 0.62, MASK.SOLID), h = Math.hypot(v.x, v.z), sp = Math.min(D.rollSpeed, h);
     if (floor && floor.normal?.y > FLAT) { this.pos.y += Math.max(-8 * dt, Math.min(8 * dt, 0.32 - floor.dist)); const n = floor.normal, u = h > 0.1 ? -(n.x * v.x + n.z * v.z) / n.y : 0; v.y = Math.max(u, 0) + Math.min(u, 0); this.wasDown = true; }
@@ -229,7 +262,7 @@ export class DiscusShot extends ProjectileEntity {
   // once round him, carried along with him, held in by walls
   sweep(him, ctx) {
     const k = this.t / D.spinTime; if (k >= 1) { this.go('back'); return; }
-    const open = Math.sin(Math.min(1, k * 1.9) * Math.PI / 2), a = this.a0 + k * D.spinTurns * Math.PI * 2, dir = fromBody(ctx, this.owner, _d.set(Math.sin(a), 0, Math.cos(a))), R = 0.6 + (D.spinReach - 0.6) * open;
+    const open = Math.sin(Math.min(1, k * 1.9) * Math.PI / 2), a = this.a0 + k * D.spinTurns * Math.PI * 2, dir = fromBody(ctx, this.owner, _d.set(Math.sin(a), 0, Math.cos(a))), R = this.r0 + (D.spinReach - this.r0) * open;
     const hit = this.wall(ctx, him, dir, R + 0.3), to = _b.copy(him).addScaledVector(dir, hit ? Math.max(0.3, hit.dist - 0.3) : R); to.y -= this.rec.radius; this.body.vel.set(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(8); this.pos.copy(to);
   }
 
@@ -289,10 +322,11 @@ export class DiscusShot extends ProjectileEntity {
   impact() { /* it never ends on something */ }
 
   look(dt) {
-    const roll = this.mode === 'roll' || this.kind === 'roll' && this.mode === 'hover', v = this.body.vel, S = this.spinNode; if (!S) return;
-    if (roll && Math.hypot(v.x, v.z) > 0.5) this.yaw = Math.atan2(v.x, v.z);
+    const roll = this.mode === 'roll' || this.mode === 'down' || this.kind === 'roll' && this.mode === 'hover', v = this.body.vel, S = this.spinNode; if (!S) return;
+    if (roll) this.yaw = Math.hypot(v.x, v.z) > 0.5 ? Math.atan2(v.x, v.z) : this.mode === 'down' ? this.way : this.yaw;
     this.lie = (this.lie ?? (roll ? 1 : 0)) + ((roll ? 1 : 0) - (this.lie ?? 0)) * Math.min(1, dt * 14);
-    this.tilt.rotation.set(-0.26 * (1 - this.lie), 0, -this.lie * Math.PI / 2); // its lid leans back a little, towards whoever threw it S.rotation.y = (S.rotation.y + (roll ? 24 : 32) * dt) % (Math.PI * 2);
+    this.tilt.rotation.set(-0.26 * (1 - this.lie), 0, -this.lie * Math.PI / 2); // its lid leans back a little, towards whoever threw it
+    S.rotation.y = (S.rotation.y + (roll ? 24 : 32) * dt) % (Math.PI * 2);
     const q = Math.sin(this.squash * Math.PI) * this.squash, full = this.mode === 'hover' ? 1 : 0; this.grow = (this.grow ?? 0) + (full - (this.grow ?? 0)) * Math.min(1, dt * 22);
     const size = (this.big ? 1.3 : 1) * (0.92 + 0.22 * this.grow + 0.02 * Math.sin(this.age * 18) * this.grow); this.tilt.scale.set(size * (1 + 0.35 * q), size * (1 - 0.45 * q), size * (1 + 0.35 * q)); // it opens up a little when it is ready to be used
     this.whirl.visible = this.grow > 0.05; this.whirl.rotation.y = -this.age * 26; this.whirl.material.opacity = 0.75 * this.grow * (this.held ? 1 : 0.6);

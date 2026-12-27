@@ -191,8 +191,8 @@ export class PlayerController {
   // ---------- derived flags ----------
   get isPounding() { return this.state === 'pound'; }
   get isDiving() { return this.state === 'dive' || this.state === 'slide' || this.state === 'roll' || (this.state === 'swim' && !!this._dash); }
-  // does running into a foe like this harm it? A roll and a swim dash do. A plain dive only gets him somewhere (w); the flying kick is the dive that hits.
-  get diveHurts() { return this.isDiving && !((this.state === 'dive' || this.state === 'slide') && !this._t.diveHurts); }
+  // does running into a foe like this harm it? A swim dash does. A plain dive and a roll only get him somewhere (w); the flying kick is the dive that hits.
+  get diveHurts() { return this.isDiving && !((this.state === 'dive' || this.state === 'slide') && !this._t.diveHurts || this.state === 'roll' && !this._t.rollHurts); }
   get isSwimming() { return this.state === 'swim'; }
   get isClimbing() { return CLIMB_STATES.has(this.state); }
   get onHandhold() { return this.isClimbing || this.state==='ledge' || this.state==='climb'; }
