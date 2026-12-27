@@ -142,6 +142,19 @@ for (const hz of [30, 60, 120]) {
   const c = await trace(bent, 14); check('its ground can be made to bend, and still plays as it did', blocks.length > 4 && apart(a, c) < 0.3, `${blocks.length} blocks, ${apart(a, c).toFixed(2)} m apart`);
 }
 
+// ---- a foe laid flat ahead of him or behind his back is picked up, and thrown it goes round the bends of the path
+{
+  const { knockDown } = await import('../../../src/systems/brawl.js');
+  for (const [name, d] of [['ahead of him', 1.1], ['behind his back', -1.1]]) {
+    const at = band.pos(16), f = band.pos(16 + d * 4), w = await makeWorld({ version: 1, name: 't', settings: { killY: -20, timeLimit: 0 }, parts: [path(), part('start', 'start', [2, 0, 0], {}, { yaw: 90 }), ...ground, part('foe', 'enemy_walker', [f.x, 0.1, f.z], { patrol: 0 })] }), k = stubInput(); setInput(w, k);
+    const p = w.player, v = w.ctx.kits.view, e = w.entities.find((x) => x.part?.id === 'foe'), carry = p.loadout.carry, run = (n) => { for (let i = 0; i < n; i++) w.update(1 / 60); }; p.invincible = true;
+    p.pos.set(at.x, 0.05, at.z); p.vel.set(0, 0, 0); run(20); k.move.x = 1; run(4); k.move.x = 0; run(20); knockDown(e, { x: 0, y: 0, z: 0 }, 0); for (let i = 0; i < 90 && !e.carryable; i++) run(1);
+    const s = v.band.hold.s, q = band.pos(s + d); e.pos.set(q.x, e.pos.y, q.z); run(1); k.action.pressed = k.action.held = true; run(1); k.action.pressed = false; run(30); const got = carry.item === e;
+    k.action.held = false; k.action.released = true; run(1); k.action.released = false; let far = 0, off = 0; for (let i = 0; i < 120 && e.alive !== false; i++) { run(1); const n = band.nearest(e.pos.x, e.pos.z, s + far, 6); far = n.s - s; off = Math.max(off, Math.abs(n.side)); }
+    check(`a foe laid flat ${name} is picked up and thrown along the path`, got && far * d > 5 && off < 0.8, `${got ? 'held' : 'not held'}, thrown ${far.toFixed(1)} m, ${off.toFixed(2)} m off the line`); w.dispose();
+  }
+}
+
 // ---- whatever can be given movement follows the bends of the path it stands on, and carries him along; switched off, it goes straight on
 {
   const { PRESETS, presetSpec, evaluatorFor, poseAt } = await import('../../../src/editor/tools/motionTool.js');
