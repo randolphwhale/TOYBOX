@@ -71,11 +71,17 @@ export class DriveFx {
   // the heart that Lass blows: it swells as it leaves her hand and drifts back past the camera
   kiss(e) {
     if (!this.heart) { const s = new THREE.Shape(); s.moveTo(0, -0.5); s.bezierCurveTo(-0.95, 0.12, -0.5, 0.78, 0, 0.32); s.bezierCurveTo(0.5, 0.78, 0.95, 0.12, 0, -0.5); const g = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelSize: 0.09, bevelThickness: 0.09, bevelSegments: 3, curveSegments: 10 }).translate(0, 0, -0.06); this.shapes.push(g); this.pink = new THREE.MeshStandardMaterial({ color: 0xff4f8b, emissive: 0xff2f70, emissiveIntensity: 0.35, roughness: 0.35, transparent: true }); this.heart = new THREE.Mesh(g, this.pink); this.heart.name = 'kiss'; }
-    this.heartT = 0; e.object3D?.parent?.add(this.heart); const k = e.kb; this.heart.position.copy(e.pos).addScaledVector(k.upV, 1.75 + k.lift).addScaledVector(k.fwd, -0.75); const r = _r.crossVectors(k.fwd, k.upV); this.heart.position.addScaledVector(r, -0.5); this.heartV = k.v3.clone().addScaledVector(k.fwd, -2.2).addScaledVector(k.upV, 1.1).addScaledVector(r, -1.1);
+    this.heartT = 0; e.object3D?.parent?.add(this.heart);
+    // Start just in front of the painted lips, on the side of the blowing hand.
+    // Use the rider's head so the launch follows the hop and the rider's scale.
+    const k = e.kb, head = e.rider.model.head;
+    head.localToWorld(this.heart.position.set(-0.12, 0.18, 0.6));
+    const r = _r.crossVectors(k.fwd, k.upV);
+    this.heartV = k.v3.clone().addScaledVector(k.fwd, -2.2).addScaledVector(k.upV, 1.1).addScaledVector(r, -1.45);
   }
   _heart(dt, ctx) {
     const h = this.heart; if (!h?.parent) return; this.heartT += dt; const q = this.heartT / 0.9; if (q >= 1) { h.removeFromParent(); return; }
-    h.position.addScaledVector(this.heartV, dt); h.scale.setScalar(0.42 * Math.min(1, q * 6) * (1 + 0.12 * Math.sin(this.heartT * 22))); this.pink.opacity = Math.min(1, (1 - q) * 3); const c = ctx.camera?.camera; if (c) { h.quaternion.copy(c.quaternion); h.rotateZ(0.2 * Math.sin(this.heartT * 9)); }
+    h.position.addScaledVector(this.heartV, dt); h.scale.setScalar(0.22 * Math.min(1, q * 9) * (1 + 0.08 * Math.sin(this.heartT * 22))); this.pink.opacity = Math.min(1, (1 - q) * 3); const c = ctx.camera?.camera; if (c) { h.quaternion.copy(c.quaternion); h.rotateZ(0.2 * Math.sin(this.heartT * 9)); }
   }
   _sound(ctx, k, sp, boost) {
     const a = ctx.audio; if (typeof a?.engine !== 'function') return;
