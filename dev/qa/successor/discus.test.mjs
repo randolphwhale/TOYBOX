@@ -43,9 +43,9 @@ for (const [who, fps] of [['lad', 60], ['lass', 60], ['lad', 30], ['lad', 144]])
   const a = await air(0), b = await air(1), c = await air(2); ok('a throw in the air holds him up a little, only the first', b - a > 0.15 && b - a < 0.6 && c - b < 0.06, [a, b, c].map((v) => v.toFixed(2)).join(' '));
 }
 { // foes, props, treasure
-  const g = await play([part('enemy_walker', [0, 0, 6]), part('coin', [0, 0, 3]), part('coin', [0, 0, 5]), part('gear_bow', [0, 0, 4]), part('punching_bag', [-7, 0, 0])]), foe = g.w.entities.find((e) => e.isEnemy), had = g.w.game?.coins ?? g.w.ctx.game.coins;
+  const g = await play([part('enemy_walker', [0, 0, 6]), part('coin', [0, 0, 3]), part('coin', [0, 0, 5]), part('coin_line', [0, 0.4, 4]), part('gear_bow', [0, 0, 4]), part('punching_bag', [-7, 0, 0])]), foe = g.w.entities.find((e) => e.isEnemy), had = g.w.game?.coins ?? g.w.ctx.game.coins;
   let blows = 0; const f = foe.onHit; foe.onHit = function (...a) { blows++; return f.apply(this, a); }; g.tap('attack'); g.home();
-  ok('it strikes a foe', blows > 0 && (foe.dead || foe.dying || foe.hp < (foe.maxHp ?? 9)), blows); ok('it takes the coins on its way', g.w.ctx.game.coins - had >= 2, g.w.ctx.game.coins - had); ok('and leaves another weapon lying', !g.w.ctx.equipment.has('bow')); g.w.dispose();
+  ok('it strikes a foe', blows > 0 && (foe.dead || foe.dying || foe.hp < (foe.maxHp ?? 9)), blows); ok('it takes the coins on its way, single ones and a row', g.w.ctx.game.coins - had === 7, g.w.ctx.game.coins - had); ok('and leaves another weapon lying', !g.w.ctx.equipment.has('bow')); g.w.dispose();
 }
 {
   const g = await play([part('punching_bag', [0, 0, 7])]), bag = g.w.entities.find((e) => e.part?.type === 'punching_bag'); let blows = 0; const f = bag.onHit; bag.onHit = function (...a) { blows++; return f.apply(this, a); };

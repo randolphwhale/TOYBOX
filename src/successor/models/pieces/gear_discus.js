@@ -6,7 +6,7 @@ import * as G from './_weapons_gear.js';
 import { makeLad } from '../lad.js';
 const { THREE, V3, TAU } = K;
 
-export const RADIUS = 0.3, THICK = 0.15, HOLD = 0.25; // of the disc; from the fist to its middle
+export const RADIUS = 0.3, THICK = 0.15, HOLD = 0.2, HELD = 0.82; // of the disc; from the fist to its middle; a little smaller in the hand, so that it clears the ground as he runs
 const DESIGN = { lid: '#ff6a3d', tyre: '#fff0da', blades: '#ffd23f', button: '#2fb7a6' };
 
 // ---------- the picture
@@ -33,13 +33,13 @@ function blade(g, R, color, drop) {
 }
 
 // ---------- the shape: turned round +Y, its middle at the origin
-const LID_R = 0.212, SEG = 32;
+const LID_R = 0.212, SEG = 24;
 function discGeo(A) {
   const flat = (R) => (x, y, z) => [0.5 + x / R / 2, 0.5 + z / R / 2], h = THICK / 2;
-  const lid = K.lathe([[LID_R + 0.012, h * 0.62], [LID_R - 0.02, h * 0.98], [0.12, h * 1.32], [0.066, h * 1.42]], { seg: SEG, smoothing: 2 });
-  const tyre = []; for (let i = 0; i <= 12; i++) { const a = -2.35 + 4.7 * i / 12; tyre.push([RADIUS - h * 0.92 + Math.cos(a) * h * 0.92 + (i === 0 || i === 12 ? -0.012 : 0), Math.sin(a) * h]); }
-  const button = K.lathe([[0.076, h * 1.3], [0.074, h * 1.62], [0.056, h * 1.82], [0, h * 1.9]], { seg: 20, smoothing: 2 });
-  const under = K.lathe([[0, -h * 0.5], [0.1, -h * 0.52], [LID_R + 0.012, -h * 0.62]], { seg: SEG, smoothing: 1 });
+  const lid = K.lathe([[LID_R + 0.012, h * 0.62], [LID_R - 0.02, h * 0.98], [0.12, h * 1.32], [0.066, h * 1.42]], { seg: SEG, smoothing: 1 });
+  const tyre = []; for (let i = 0; i <= 7; i++) { const a = -2.35 + 4.7 * i / 7; tyre.push([RADIUS - h * 0.92 + Math.cos(a) * h * 0.92 + (i === 0 || i === 7 ? -0.012 : 0), Math.sin(a) * h]); }
+  const button = K.lathe([[0.076, h * 1.3], [0.074, h * 1.62], [0.056, h * 1.82], [0, h * 1.9]], { seg: 10, smoothing: 1 });
+  const under = K.lathe([[0, -h * 0.5], [LID_R + 0.012, -h * 0.62]], { seg: SEG, smoothing: 1 });
   return K.merge([
     A.uv(lid, 'top', flat(LID_R + 0.012)),
     A.uv(K.lathe(tyre, { seg: SEG, smoothing: 1 }), 'tyre', (x, y) => [0.5, 0.5 + y / THICK]),
@@ -56,7 +56,7 @@ export function disc(opts = {}) {
 // the bare weapon. It stands on edge in his fist, the lid turned away from him
 export function weapon(opts = {}) {
   const { A, mat } = picture(opts.palette), M = new K.Model('discus_held'), at = M.joint('disc', null, [0, 0, HOLD], [0, 0, -Math.PI / 2]);
-  M.add(DISC ??= discGeo(A), mat, at, { name: 'discusBody' }); return M.root;
+  M.add(DISC ??= discGeo(A), mat, at, { name: 'discusBody' }); at.scale.setScalar(HELD); return M.root;
 }
 
 // ---------- 0 in the field

@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { MASK } from '../core/constants.js';
 import { ProjectileEntity } from './projectileKit.js';
 import { bodyPoint, fromBody } from '../play/actorFrame.js';
+import { hitview, seeHit } from './hitview.js';
 import { DiscusTrail } from '../gfx/discusTrail.js';
 
 export const DISCUS = {
@@ -129,7 +130,7 @@ export const discusOut = (lo) => !!lo._discus?.out;
 export class DiscusShot extends ProjectileEntity {
   constructor(part, ctx, rec) {
     super(part, ctx, rec); this.body.vel.set(0, 0, 0); this.mode = 'back'; this.t = 0; this.held = false; this.heldAt = 0; this.seeks = 1; this.hitAt = new Map(); this.squash = 0; this.humT = 0;
-    this.spinNode = this.object3D.getObjectByName('discSpin'); this.tilt = this.object3D.getObjectByName('discTilt'); this.shade = this.object3D.getObjectByName('discShade'); this.whirl = this.object3D.getObjectByName('discWhirl');
+    this.spinNode = this.object3D.getObjectByName('discSpin'); this.tilt = this.object3D.getObjectByName('discTilt'); this.whirl = this.object3D.getObjectByName('discWhirl');
     this.trail = new DiscusTrail(this);
   }
   launch(p, hand, o) {
@@ -137,7 +138,7 @@ export class DiscusShot extends ProjectileEntity {
     this.dur = D.out * Math.max(0.35, Math.min(1.35, this.reach / D.reach)); this.climb = o.dir.y; this.a0 = o.yaw - 0.9; this.travel = 0;
     const v = this.body.vel; if (this.mode === 'up') this.mode = 'out';
     if (this.mode === 'roll') v.set(o.dir.x, 0, o.dir.z).setLength(D.rollSpeed); else if (this.mode === 'out') v.copy(o.dir).setLength(1.5 * this.reach / this.dur);
-    this.damageMul = o.big ? 2 : 1;
+    this.damageMul = o.big ? 2 : 1; this.rows = (this.ctx.entities || []).filter((e) => typeof e.gather === 'function' && e.alive !== false); // rows and rings of coins
   }
   get bouncy() { return this.mode === 'hover' && this.held; }
   // attack while it is out. False: nothing to do now, keep the press for the catch
@@ -152,7 +153,7 @@ export class DiscusShot extends ProjectileEntity {
 
   update(dt, ctx = this.ctx) {
     if (!this.alive || this._done) return;
-    const p = this.owner, v = this.body.vel, r = this.rec.radius; this.age += dt; this.t += dt; this.squash = Math.max(0, this.squash - dt * 5);
+    const p = this.owner, v = this.body.vel; this.age += dt; this.t += dt; this.squash = Math.max(0, this.squash - dt * 5);
     if (!p?.pos || p.dead) { fx(ctx, 'poof', this.center(V()), { count: 4, size: 0.6 }); this.gone(); return; }
     if (now(ctx) - this.heldAt > 0.1) this.held = false; // he is riding, held or busy: nobody holds the button
     const kept = ctx.equipment?.active === 'discus', him = bodyPoint(ctx, p, 0.85 * (p.scale || 1), _a), c = this.center(_c), gap = him.distanceTo(c);
@@ -179,7 +180,7 @@ export class DiscusShot extends ProjectileEntity {
     }
     if (this.mode !== 'back' || this.t > 0.02) this.strike(ctx);
     if (this.mode === 'hover' && this.held && (this.humT -= dt) <= 0) { this.humT = 0.16; play(ctx, 'disc_hum', { pos: this.pos, pitch: 1 + 0.12 * Math.min(1, this.t / D.hold) }); }
-    this.look(dt, ctx, r);
+    this.look(dt);
   }
   catch() { this.hand?.caught(this); this.gone(); }
 
@@ -254,7 +255,7 @@ export class DiscusShot extends ProjectileEntity {
 
   // everything inside the ball round it: foes and props, things that answer a blow, treasure
   strike(ctx) {
-    const c = this.center(_c).clone(), r = this.rec.radius, t = now(ctx);
+    const c = this.center(_c).clone(), r = this.rec.radius, t = now(ctx); if (hitview.on) seeHit(this, 'disc', { ball: r, x: c.x, y: c.y, z: c.z });
     for (const e of ctx.world.entitiesInRadius(c, r + 2, (x) => x !== this && x !== this.owner && x.alive !== false && !x.inactive) || []) {
       if (e.isActor) {
         if (e.dead || e.dying || e.isProjectile || e.carriedBy || !mine(e) || t - (this.hitAt.get(e) ?? -9) < D.rehit) continue;
@@ -263,6 +264,7 @@ export class DiscusShot extends ProjectileEntity {
         this.hitAt.set(e, t); this.hitActor(e, c, ctx);
       } else if (this.takes(e)) { if (this.middle(e, _a).distanceTo(c) < (e.radius ?? 0.45) + D.grab) e.collect(ctx); }
     }
+    for (const e of this.rows || []) if (!e.inactive) e.gather(c, 0.45 + D.grab, ctx);
     let near = null; try { near = ctx.world.overlapSphere(c, r); } catch (e) { near = null; }
     if (near) for (const col of near) { const ow = col.owner; if (ow && !ow.isActor && ow !== this && ow !== this.owner && !ow.isCollectible && !ow.mountable) this.hitThing(ow, ctx, null); }
   }
@@ -286,16 +288,14 @@ export class DiscusShot extends ProjectileEntity {
   thump(at, ctx) { this.squash = 1; play(ctx, 'disc_hit', { pos: at, pitch: this.big ? 0.85 : 1 }); fx(ctx, 'star', at.clone(), { count: this.big ? 9 : 5, speed: 4 }); if (this.mode !== 'hover') { ctx.combat?.hitstop?.(this.big ? 0.05 : 0.03); try { ctx.camera?.shake?.(this.big ? 0.14 : 0.07, 90); } catch (e) { /* no camera */ } } }
   impact() { /* it never ends on something */ }
 
-  look(dt, ctx, r) {
+  look(dt) {
     const roll = this.mode === 'roll' || this.kind === 'roll' && this.mode === 'hover', v = this.body.vel, S = this.spinNode; if (!S) return;
     if (roll && Math.hypot(v.x, v.z) > 0.5) this.yaw = Math.atan2(v.x, v.z);
     this.lie = (this.lie ?? (roll ? 1 : 0)) + ((roll ? 1 : 0) - (this.lie ?? 0)) * Math.min(1, dt * 14);
-    this.tilt.rotation.set(0, 0, -this.lie * Math.PI / 2); S.rotation.y = (S.rotation.y + (roll ? 24 : 32) * dt) % (Math.PI * 2);
+    this.tilt.rotation.set(-0.26 * (1 - this.lie), 0, -this.lie * Math.PI / 2); // its lid leans back a little, towards whoever threw it S.rotation.y = (S.rotation.y + (roll ? 24 : 32) * dt) % (Math.PI * 2);
     const q = Math.sin(this.squash * Math.PI) * this.squash, full = this.mode === 'hover' ? 1 : 0; this.grow = (this.grow ?? 0) + (full - (this.grow ?? 0)) * Math.min(1, dt * 22);
     const size = (this.big ? 1.3 : 1) * (0.92 + 0.22 * this.grow + 0.02 * Math.sin(this.age * 18) * this.grow); this.tilt.scale.set(size * (1 + 0.35 * q), size * (1 - 0.45 * q), size * (1 + 0.35 * q)); // it opens up a little when it is ready to be used
     this.whirl.visible = this.grow > 0.05; this.whirl.rotation.y = -this.age * 26; this.whirl.material.opacity = 0.75 * this.grow * (this.held ? 1 : 0.6);
-    let g = null; if (this.mode === 'hover') { try { g = ctx.world.raycast(this.center(_c), _d.set(0, -1, 0), 14, MASK.SOLID); } catch (e) { g = null; } }
-    this.shade.visible = !!g; if (g) { this.shade.position.y = r - g.dist + 0.03; this.shade.scale.setScalar(1 - 0.03 * g.dist); }
   }
   dispose() { this.trail?.dispose(); this.trail = null; if (this.hand?.shot === this) this.hand.shot = null; super.dispose?.(); }
 }
