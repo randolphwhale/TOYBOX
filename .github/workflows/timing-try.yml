@@ -1,0 +1,31 @@
+name: Timing try
+on:
+  push:
+    branches: ['claude/project-thread-d56hcc']
+permissions:
+  contents: read
+concurrency:
+  group: timing-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  timing:
+    name: ${{ matrix.os }} ${{ matrix.part }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-24.04-arm]
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          [ "$(uname)" = Darwin ] || sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: NODE_PATH="$PWD/node_modules" node dev/qa/successor/gate.mjs --timing=only --part=${{ matrix.part }}/4 --jobs=1 --retry
