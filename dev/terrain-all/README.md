@@ -1,0 +1,8 @@
+# All terrain designs in one level
+Page: https://claude.ai/artifact/Lubbym5CN5kpmnFFMqx2ej (slug a135a2af-2a0b-4482-bb36-78b983471b48)
+Code: branch claude/project-thread-6ku3et (71e9b266): successor 96c14021 plus all seven terrain branches merged. For comparing only; nothing is offered in the editor. The full gate was not run on it.
+Rebuild: `npx vite build --outDir DIST --emptyOutDir`; `python3 level.py level.json`; `python3 ../planets/how-to/mksite.py DIST level.json screen.html OUT "All terrain designs"`. Between level.py and mksite.py: `bash bake.sh $PWD/level.json $PWD/ground.bin 8` (finished shapes; rerun after any change to the level or terrain code, a stale file would show old shapes), and copy ground.bin to OUT/assets/ afterwards. Pictures: `node shot.mjs OUT PICTURES style,style`.
+Found: a thin path (3 x 0.7 m) joined to a cloud island makes wall geometry stand about 0.3 m above the island's top along that edge (buildTerrain, joined blocks, cloud styles; also on the cloud branch alone). level.py sets join: 'off' on those paths.
+Copper Canyon, Splinters: a few teal specks show on top of the 7 x 2.4 x 6 block when joined to the floor (also on the canyon branch alone).
+Speed (26 Dec 2026): src/gfx/drawCells.js draws merged ground by cells and leaves out unseen shadow casters; app.renderer.tbCells.on = false turns it off for comparing. The page prepares everything behind the start screen (App.prepareLevel, uploadLevel).
+This is the repository's copy of successor/terrain-all in the project's shared folder, with mksite.py (from successor/planets/how-to) beside it. ground.bin is left out: bake.sh makes it.

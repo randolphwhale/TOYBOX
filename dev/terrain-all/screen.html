@@ -1,0 +1,66 @@
+<style>
+#start{position:fixed;inset:0;z-index:99999;overflow:auto;background:#23423f;color:#fff6e6;font:600 16px/1.5 system-ui,sans-serif}
+#start .in{max-width:1080px;margin:0 auto;padding:28px 20px 40px}
+#start h1{margin:0 0 6px;font-size:clamp(28px,5vw,42px);line-height:1.1;color:#fff}
+#start p{margin:0 0 18px;max-width:68ch}
+#start .sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px 28px}
+#start h2{margin:0 0 8px;font-size:19px;color:#ffd97a}
+#start .row{display:flex;flex-wrap:wrap;gap:8px}
+#start button,#goto{font:700 15px system-ui,sans-serif;color:#2b1a10;background:#f3dfa6;border:0;border-radius:10px;padding:9px 13px;min-height:44px;cursor:pointer}
+#start button:hover:not(:disabled),#goto:hover{background:#fff1c4}
+#start button:disabled{opacity:.55;cursor:default}#start button:focus-visible,#goto:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#start[hidden],#goto[hidden]{display:none}
+#here{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:99998;max-width:60vw;padding:9px 16px;border-radius:10px;background:rgba(35,66,63,.9);color:#fff6e6;font:600 15px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none}
+#here b{color:#ffd97a}#here[hidden]{display:none}
+#goto{position:fixed;right:12px;bottom:12px;z-index:99998}
+</style>
+<!--BODY-->
+<div id="start"><div class="in"><h1>All terrain designs</h1>
+<p>Seven terrains and 30 designs in one level. Each terrain is a cross with a small meadow in the middle and one design in each direction. On every island, the left half and the right half show the design’s two looks. Bridges lead from one terrain to the next.</p>
+<p id="say" role="status">Loading…</p><div class="sets" id="sets"></div></div></div>
+<div id="here" hidden></div>
+<button id="goto" hidden>Terrains (T)</button>
+<script>window.playground=true;
+<!--TAIL-->
+const $=(q)=>document.getElementById(q),screen=$('start'),go=$('goto'),say=$('say'),where=level.where;delete level.where;
+// Everything is got ready while the start screen is open: the slowest shapes come ready-made in assets/ground.bin (bake.mjs), the rest is built here a shape at a time.
+// Without the file everything is simply built here.
+let hurry=false,ready=null,given=false;
+// (nothing is drawn behind the start screen meanwhile: it covers everything)
+let made=null; // the level as the game opens it: older pieces under a shared name become the new ones
+const prepare=()=>ready||(ready=(app.renderer.setAnimationLoop(null),made=app.store.constructor.validate(structuredClone(level)).level,app).prepareLevel(structuredClone(made),{ground:'assets/ground.bin',step:(n,all)=>{if(hurry)say.textContent=`Building the level: ${n} of ${all} pieces of ground`;return hurry}}).then(async()=>{
+ const L=structuredClone(made),s=L.parts.find((q)=>q.type==='start'),t=where[0].designs[0];s.pos=[t.at[0],.1,t.at[2]];s.yaw=t.yaw??180;app.enterPlay({level:L});
+ while(!app.world?.root?.getObjectByName('static-batches'))await new Promise((r)=>setTimeout(r,50));
+ if(hurry)say.textContent='Almost there…';
+ app.renderer.setAnimationLoop(()=>app.frame());do await new Promise((r)=>setTimeout(r,30));while(app.warmup.busy);app.renderer.setAnimationLoop(null);
+ await app.uploadLevel();if(!hurry)say.textContent='Ready. Pick where to start. In the level, press T to jump to another design.'}));
+const pick=async(to)=>{const p=screen.dataset.first?null:window.app?.world?.player;
+ if(p){p.teleport(p.pos.clone().set(...to.at),(to.yaw??180)*Math.PI/180);sweep();hide();return}
+ say.textContent='Building the level…';hurry=true;for(const b of screen.querySelectorAll('button'))b.disabled=true;
+ await new Promise((r)=>setTimeout(r,60));await prepare();const w=app.world,s=w.level.parts.find((q)=>q.type==='start');
+ // the level begins where you picked: after a fall and after a restart as well
+ s.pos=[to.at[0],.1,to.at[2]];s.yaw=to.yaw??180;w._computeSpawn();w.player.teleport(w.spawnPoint.pos.clone(),w.spawnPoint.yaw);w.camera?.snapBehind?.();sweep();app.renderer.setAnimationLoop(()=>app.frame());delete screen.dataset.first;hide();app.lock()};
+const hide=()=>{screen.hidden=true;go.hidden=false;for(const b of screen.querySelectorAll('button'))b.disabled=false;say.textContent='Pick where to go. Press T to come back to the level.';document.activeElement?.blur()};
+const show=()=>{document.exitPointerLock?.();screen.hidden=false;go.hidden=true};
+screen.dataset.first='1';
+for(const s of where){const d=document.createElement('section'),h=document.createElement('h2'),r=document.createElement('div');h.textContent=s.name;r.className='row';d.append(h,r);
+ for(const t of s.designs){const b=document.createElement('button');b.textContent=t.name;b.dataset.style=t.style;b.disabled=true;b.onclick=()=>pick(t);r.append(b)}$('sets').append(d)}
+go.onclick=show;
+window.addEventListener('keydown',(e)=>{const first=screen.dataset.first;if(e.code==='KeyT'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!first){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)screen.hidden?show():hide()}else if(!screen.hidden)e.stopImmediatePropagation()},true);
+// Only islands near Lad are drawn: 30 designs at once are too much for a modest computer (the merged ground is kept in small cells: gfx/drawCells.js).
+const FAR=78,spots=where.flatMap(s=>[s.at,...s.designs.map(d=>[d.mid[0],0,d.mid[1]])]);
+const spotOf=(x,z)=>{let b=0,m=1e9;spots.forEach((q,i)=>{const d=Math.max(Math.abs(q[0]-x),Math.abs(q[2]-z));if(d<m){m=d;b=i}});return b};
+let cut=null,was='';
+function sweep(){const p=window.app?.world?.player?.pos;if(!p)return;const root=app.world.root.getObjectByName('static-batches');if(!root)return;
+ const on=spots.map(q=>Math.hypot(q[0]-p.x,q[2]-p.z)<FAR),key=on.map(Number).join('');if(root===cut&&key===was)return;cut=root;was=key;
+ app.renderer.tbCells.show(root,(x,y,z)=>on[spotOf(x,z)]);
+ for(const m of root.children)if(!m.geometry?.tbCells){const c=m.geometry?.boundingSphere?.center;if(c&&!m.isInstancedMesh)m.visible=on[spotOf(c.x,c.z)]}}
+setInterval(sweep,250);
+const here=$('here');let shown='';
+setInterval(()=>{const p=screen.hidden&&window.app?.world?.player;let t='';if(p){for(const s of where)for(const d of s.designs)if(Math.abs(p.pos.x-d.mid[0])<=d.half[0]+.5&&Math.abs(p.pos.z-d.mid[1])<=d.half[1]+.5)t=`<b>${s.name}: ${d.name}</b><br>Left ${d.looks[0]}, right ${d.looks[1]}`;
+ if(!t)for(const s of where)if(Math.hypot(p.pos.x-s.at[0],p.pos.z-s.at[2])<7)t=`<b>${s.name}</b><br>${s.designs.length} designs`}
+ if(t!==shown){shown=t;here.innerHTML=t;here.hidden=!t}},200);
+const wait=setInterval(()=>{if(!window.app?.editor?.ui||!app.store)return;clearInterval(wait);for(const b of screen.querySelectorAll('button'))b.disabled=false;say.textContent='Pick where to start. The level is still getting ready, so an early pick waits a moment.';prepare()},150);
+// out of the level and into the editor: only then does the editor get the level
+setInterval(()=>{if(app?.mode==='edit'&&!given&&!app.world&&!screen.dataset.first){given=true;app.store.load(structuredClone(level))}},500);
+</script>
