@@ -80,6 +80,8 @@ import { seatOffset } from './player/sockets.js';
 import { poundLift } from './bouncy.js';
 import { applyViewProfile } from './player/viewProfile.js';
 import { whoPlays } from '../game/Areas.js';
+const PROBE_MAX = 0.03; // metres a substep: how far he feels for a wall he is running along
+const _brink = new THREE.Vector3();
 
 export { T0, derive };
 const NULL_BTN = { pressed: false, held: false, released: false };
@@ -109,7 +111,7 @@ export class PlayerController {
     this.coyoteT = 0; this.bufferT = 0; this.sinceLand = 1; this.chain = 0;
     this.controlLock = 0; this.iframes = 0; this.mountCooldown = 0; this.stunT = 0;
     this.airJumpsLeft = 0; this.diveUsed = false; this.jumpCutDone = false; this._cutT0 = 0; this._cutPt = 0; this._cutPy = 0; this._cutFrames = 0; this._cutRel = -1;
-    this.wallN = new THREE.Vector3(); this.wallT = 1;
+    this.wallN = new THREE.Vector3(); this.wallT = 1; this._walls = []; this._probe = new THREE.Vector3(); this._brace = 0; this._pinned = false; // walls touched last, push that keeps him on them
     this._kickNormal = new THREE.Vector3(); this._kickHeld = false;
     this.ext = new THREE.Vector3();
     this.poundPhase = 0; this.deadT = 0; this.deathReason = '';
@@ -335,6 +337,50 @@ export class PlayerController {
     }
     return applyViewProfile(this, o, m, cam); // W4K view kit (player/viewProfile.js): no-op unless ctx.viewProfile is set
   }
+  // the walls this move touched, each direction once
+  _rememberWalls(b) {
+    const N = this._walls; let n = 0;
+    for (const k of b.contacts) {
+      if (k.kind !== 'side') continue; const l = Math.hypot(k.normal.x, k.normal.z); if (l < 1e-6) continue;
+      const x = k.normal.x / l, z = k.normal.z / l; let same = false;
+      for (let i = 0; i < n; i++) if (N[i].x * x + N[i].z * z > 0.995) { same = true; break; }
+      if (!same) { const v = N[n] || (N[n] = { x: 0, z: 0 }); v.x = x; v.z = z; n++; }
+    }
+    N.length = n;
+  }
+  // Pressing diagonally into walls he touched last substep: steer along them instead of into them. Without this the grip term ate the
+  // along-wall speed every substep (45 degrees into a wall decayed to ~1.4 m/s: "sticky walls").
+  // Every touched wall counts, not only the last one: in a crease the way along one wall leads into the other, and steering by whichever
+  // was touched last sent him back and forth between them. With no way out that he is asking for, he is pinned: he stands and pushes.
+  _steerAlongWalls(w, dt, t) {
+    const was = this._brace; let want = 0;
+    this._brace = 0; this._pinned = this._along = false; this._probe.set(0, 0, 0);
+    if (this.wallT < 0.025 && w.mag > 0 && this.state !== 'wallslide') {
+      const N = this._walls, n = N.length, rx = w.x, rz = w.z; let into = 0, bx = 0, bz = 0, best = -1, open = true;
+      for (let i = 0; i < n; i++) into = Math.min(into, rx * N[i].x + rz * N[i].z);
+      if (into < 0) {
+        for (let i = 0; i < n; i++) { // along each wall he pushes into: free of the others? The freest way he is asking for wins
+          const d = rx * N[i].x + rz * N[i].z; if (d >= 0) continue;
+          const x = rx - d * N[i].x, z = rz - d * N[i].z; let free = true;
+          for (let j = 0; j < n; j++) if (j !== i && x * N[j].x + z * N[j].z < -0.02) { free = false; break; }
+          if (free && x * rx + z * rz > best) { best = x * rx + z * rz; bx = x; bz = z; }
+        }
+        open = best >= 0;
+        if (this.grounded && (this.state === 'run' || this.state === 'idle') && !this.ctx.camera?.lane) {
+          // Keep touching the wall although the push into it is steered away: over a slope, or round a curved side, the wall draws back
+          // a little every substep, and losing it for a moment turned him and his pose there and back many times a second. The sweep
+          // alone gets this, never more than his own run would have carried him, so jump and carry velocity never change.
+          const k = w.mag * Math.min(0.001 + dt * this.hSpeed, PROBE_MAX);
+          this._probe.set((open ? bx - rx : -rx) * -k, 0, (open ? bz - rz : -rz) * -k);
+          want = open ? clamp((-into - 0.58) * 3, 0, 1) * w.mag : w.mag;
+          this._braceX = rx; this._braceZ = rz; this._pinned = !open; this._along = open;
+        }
+        const tl = open ? Math.hypot(bx, bz) : 0;
+        if (tl > 0.12) { w.x = bx / tl; w.z = bz / tl; w.mag *= tl; } // (head-on: keep it, the push still turns us to face the wall)
+      }
+    }
+    this._brace = approach(was, want, 12 * dt); if (!want && this.wallT >= 0.025) this._brace = 0;
+  }
   // side2d lane: cancel drift across the lane axis and ease the hero back onto the line through lane.origin
   _laneHold(dt) {
     const lane = this.ctx.camera?.lane; if (!lane || !Number.isFinite(lane.axisYaw) || !(dt > 0)) return;
@@ -361,6 +407,8 @@ export class PlayerController {
     }
     this.vel.x = vx; this.vel.z = vz;
   }
+  // along a wall: the last few degrees come gently, so a rough or many-sided wall does not twitch him
+  _faceSoftly(x, z, rate, dt) { if (Math.abs(x) + Math.abs(z) > 1e-4) this._faceToward(x, z, Math.min(rate, (0.02 + Math.abs(wrapAngle(Math.atan2(x, z) - this.yaw))) * 16 * dt)); }
   _faceToward(x, z, rate) { if (Math.abs(x) + Math.abs(z) < 1e-4) return; this.yaw = angleApproach(this.yaw, Math.atan2(x, z), rate); }
   _dust(count = 4, speed = 2, pos = this.pos) { this._burst('dust', pos, { count, speed, size: 0.35 * this.scale }); }
 
@@ -525,7 +573,7 @@ export class PlayerController {
   _dropContacts() {
     this._releasedGrip = null;
     this._leavingBlob=this._lastBlob=null;
-    this._laneOffset=null;this._brace = this._wallProbe = 0;
+    this._laneOffset=null;this._brace = 0; this._pinned = false; this._probe.set(0, 0, 0); this._walls.length = 0;
     const b = this.body; if (!b) return;
     if (Array.isArray(b.overlaps)) b.overlaps.length = 0;
     b.climb = null; b.wallCollider = null; b.water = null;
@@ -761,23 +809,7 @@ export class PlayerController {
 
     const w = this._wish(input);
     if (this._recover > 0 && this.grounded) w.mag *= 1 - 0.75 * Math.min(1, this._recover / STRIKES.whirl.rest); // the swing of the fist still carries him: he gets back up to speed over it
-    this._brace = this._wallProbe = 0;
-    // W7: pressing diagonally into a wall we touched last substep: steer along it instead of into it. Without this the
-    // grip term ate the along-wall speed every substep (45 deg into a wall decayed to ~1.4 m/s: "sticky walls").
-    if (this.wallT < 0.025 && w.mag > 0 && this.state !== 'wallslide') {
-      const n = this.wallN, into = w.x * n.x + w.z * n.z;
-      if (into < 0) {
-        const tx = w.x - into * n.x, tz = w.z - into * n.z, tl = Math.hypot(tx, tz);
-        if(this.grounded && (this.state==='run'||this.state==='idle') && !this.ctx.camera?.lane){
-          // Keep the contact manifold alive even after removing the inward input.
-          // Probe only in the sweep, so it never changes jump or carry velocity.
-          this._wallProbe = Math.min(.001, -into*w.mag*dt);
-          this._brace = clamp((-into-.58)*3,0,1)*w.mag;
-          this._braceX=w.x;this._braceZ=w.z;
-        }
-        if (tl > 0.12) { w.x = tx / tl; w.z = tz / tl; w.mag *= tl; } // (head-on: keep it, the push still turns us to face the wall)
-      }
-    }
+    this._steerAlongWalls(w, dt, t);
     if (this.ctx.camera?.lane && !this.onHandhold) this._laneHold(dt);
     if (this.ledge.cd > 0) this.ledge.cd -= dt;
     if (this.state === 'ledge' || this.state === 'climb') { if (this._ledgeStep(dt, input, w, t)) { this.ext.set(0, 0, 0); return; } }
@@ -975,6 +1007,16 @@ export class PlayerController {
     return true;
   }
 
+  // Held against the line where gentle ground turns steep, he stands on one and the other by turns, a hair apart. With firm ground right
+  // behind his heels he stands; only a slope he is really on is slid down.
+  _onBrink(n, sp, st, t) {
+    const c = this.groundCollider, l = Math.hypot(n.x, n.z);
+    if (c?.curvedTop && (st === 'run' || st === 'idle') && this.ctx.world?.col?.nickAt?.(this.body, c, n, this.pos.y)) return true; // a step, not a slope
+    if (sp > 1 || (st !== 'run' && st !== 'idle') || !c?.curvedTop || l < 1e-6) return false;
+    const x = this.pos.x + n.x / l * 0.05, z = this.pos.z + n.z / l * 0.05;
+    return c.contains(x, z) && Math.abs(c.worldTop(x, z) - this.pos.y) < 0.15 && c.normalAt(x, z, _brink).y >= Math.cos(t.maxSlopeDeg * DEG) - 0.012;
+  }
+
   _groundStep(dt, input, w, t) {
     if (this._firm(t)) this._airSpun = this._airRolled = false;
     this._runGate(input, w, t);
@@ -1017,7 +1059,7 @@ export class PlayerController {
       }
       return;
     }
-    if (steep) {
+    if (steep && !this._onBrink(n, sp, st, t)) {
       if (st !== 'slopeslide') { this.setState('slopeslide'); }
       const hn = Math.hypot(n.x, n.z) || 1, dx = n.x / hn, dz = n.z / hn; // downhill
       const flat = Math.max(n.y, 0.17); // how much of a step along the slope is sideways
@@ -1109,6 +1151,7 @@ export class PlayerController {
     if (st === 'tiptoe') this.setState('run');
 
     let maxS = this.sprinting ? t.sprintSpeed : t.runSpeed;
+    if (this._pinned) maxS = 0;
     if (this.punch) maxS *= this.sprinting ? t.punchRunMove : t.punchMove;
     if (this.sprinting && !ice && !this.punch && !this._brace && this._runStep(dt, w, t)) { if (st !== 'land' || this.stateTime > 0.08) this.setState('run'); return; }
     if (ice) this._accelH(dt, w, maxS, t.iceAccel, t.iceDecel, t.iceGrip, t.iceAccel);
@@ -1116,8 +1159,9 @@ export class PlayerController {
     if(this.punch) { if (w.mag > 0) this._faceToward(w.x, w.z, t.turnRate * t.punchTurn * dt); }
     else if(this._brace) {
       const b=this._brace;
-      this._faceToward(w.x*(1-b)+this._braceX*b,w.z*(1-b)+this._braceZ*b,t.turnRate*dt);
-    } else if (w.mag > 0) this._faceToward(w.x, w.z, t.turnRate * dt);
+      this._faceSoftly(w.x*(1-b)+this._braceX*b,w.z*(1-b)+this._braceZ*b,t.turnRate*dt,dt);
+    } else if (this._along && w.mag > 0) this._faceSoftly(w.x, w.z, t.turnRate * dt, dt);
+    else if (w.mag > 0) this._faceToward(w.x, w.z, t.turnRate * dt);
     const ns = this.hSpeed;
     if (st !== 'land' || this.stateTime > 0.08) this.setState(ns > 0.3 || w.mag > 0 ? 'run' : 'idle');
     if (this.state === 'run' && ns > t.runSpeed * 1.1) this._dustTick(dt, 0.08, 1);
@@ -1393,9 +1437,8 @@ export class PlayerController {
       if (this.state === 'glide') this.vel.y = Math.max(this.vel.y, this.ext.y * 0.5);
     } else if (this.ext.y < -1e-7) this.vel.y += this.ext.y * dt * 10;
     b.vel.set(this.vel.x + ex, this.vel.y, this.vel.z + ez);
-    if(this._wallProbe && wasGrounded && this.state==='run' && dt>0){
-      b.vel.addScaledVector(this.wallN,-this._wallProbe/dt);
-    }
+    const probe = wasGrounded && this.state === 'run' && dt > 0 && this._probe.lengthSq() > 0;
+    if (probe) b.vel.addScaledVector(this._probe, 1 / dt);
     b.radius = this.radius; b.height = capH; b.maxSlopeDeg = t.maxSlopeDeg; b.wallDeg = t.wallDeg; b.leanDeg = t.leanDeg; b.sliding = this.state === 'slopeslide';
     b.ledgeAssist = !wasGrounded && (this._airT || 0) > 0.1; // wider landing footprint only for real landings (not walk-offs)
     b.grounded = wasGrounded; const onPlanet = !!this.groundCollider?.carriesAir; // its air goes with it, so walking off adds no speed (gravity.js)
@@ -1412,8 +1455,12 @@ export class PlayerController {
     const pv = b.platformVel;
     // read back velocity (moveBody may clip it)
     const ix = this.vel.x + ex, iz = this.vel.z + ez;
+    if (probe) { // the probe is no speed of his: take from his own what each wall he touched stops
+      for (const k of b.contacts) if (k.kind === 'side') { const d = this.vel.x * k.normal.x + this.vel.z * k.normal.z; if (d < 0) { this.vel.x -= d * k.normal.x; this.vel.z -= d * k.normal.z; } }
+    } else {
     if (Math.abs(b.vel.x - ix) > 1e-5) this.vel.x = Math.abs(ix) > 1e-5 ? this.vel.x * clamp(b.vel.x / ix, 0, 1) : b.vel.x;
     if (Math.abs(b.vel.z - iz) > 1e-5) this.vel.z = Math.abs(iz) > 1e-5 ? this.vel.z * clamp(b.vel.z / iz, 0, 1) : b.vel.z;
+    }
     this.vel.y = b.vel.y;
 
     // walls
@@ -1426,7 +1473,7 @@ export class PlayerController {
       (b.wallCollider?.owner && b.wallCollider.owner === leaving.collider.owner) ||
       (wn && wn.x*leaving.nx+wn.z*leaving.nz>.8));
     if (wn && Math.abs(wn.y ?? 0) < 0.5) {
-      const l = Math.hypot(wn.x, wn.z) || 1;
+      const l = Math.hypot(wn.x, wn.z) || 1; this._rememberWalls(b);
       this.wallN.set(wn.x / l, 0, wn.z / l); this.wallT = 0;
       const wf = flagsOf(b.wallCollider); this._wallSlick = !!wf.slick; this._wallGrip = !!wf.grip;
       const into = this.vel.x * this.wallN.x + this.vel.z * this.wallN.z;
