@@ -5,6 +5,7 @@ import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
 const { registry, THREE } = await engine(); await registry.ensureAll();
 const { supportRotation } = await import('../../../src/play/surfaceMoon.js');
 const { shapeGap, planetShape } = await import('../../../src/play/planetShapes.js');
+const { BENDS, bentShape, lipped } = await import('../../../src/play/bends.js');
 const { uncouple } = await import('../../../src/play/uncouple.js');
 const V = THREE.Vector3, Q = THREE.Quaternion, only = process.argv[2] || '';
 let bad = 0; const ok = (good, name, note = '') => { if (!good) bad++; console.log(good ? '  ok  ' : '  FAIL', name, note); };
@@ -26,8 +27,9 @@ if (want('uncouple')) {
   for (const [name, [type, sc]] of Object.entries(PLANETS)) for (const [mn, $motion] of Object.entries(MOTIONS)) for (const rigid of $motion && name === 'block' ? [0, 1] : [0]) {
     const def = registry.getDef(type), S = def.size, t = part('t', type, [0, 0, 0], { ...(type === 'gravity_planet' ? {} : { planet: true }), ...($motion ? { $motion: { ...$motion, ...(rigid ? { rigid: true } : {}) } } : {}), ...(rigid ? { $group: 'Ship' } : {}) }, sc);
     if (process.env.PLANET && process.env.PLANET !== name) continue; const { piece, field } = uncouple(t, def); const x = type === 'land_donut' ? .34 * S[0] * sc[0] : .3;
-    const w = await world([part('start', 'start', [x, (type === 'land_half_pipe' ? .24 : 1) * S[1] * sc[1] + .1, 0]), { ...t, props: piece }, { ...field, id: 'f' }]), p = w.player, e = ent(w, 't'), f = ent(w, 'f');
-    const gap = () => { const l = on(e, p); return f._surface?.shape ? shapeGap(f._surface.shape, l) : 99; };
+    const w = await world([part('start', 'start', [x, (type === 'land_half_pipe' ? .24 : 1) * S[1] * sc[1] + .1, 0]), { ...t, props: piece }, { ...field, id: 'f' }]), p = w.player, e = ent(w, 't'), f = ent(w, 'f'), bend = def.planetKind;
+    const ground = BENDS.includes(bend) ? lipped(bentShape(bend, S.map((v, i) => v * sc[i]), true), piece) : null; // bent land carries him on its earth as drawn, which lies deeper than the shape that pulls
+    const gap = () => { const l = on(e, p); return f._surface?.shape ? shapeGap(ground || f._surface.shape, l) : 99; };
     let drift = 0, ref = null, off = 0, air = 0, lost = 0, low = 1, last = null, turn = 0, apart = 0, land = 0;
     steer(p, null); for (let i = 0; i < 150; i++) { w.update(1 / 60); if (i < 40) continue; const l = on(e, p); ref ??= l; drift = Math.max(drift, l.distanceTo(ref)); if (!p.grounded) air++; if (p._gravityField !== f) lost++; }
     const from = on(e, p); w.in.jump.pressed = w.in.jump.held = true; let flew = 0; for (let i = 0; i < 90; i++) { w.update(1 / 60); w.in.jump.pressed = false; if (i === 20) w.in.jump.held = false; if (!p.grounded) flew++; } land = on(e, p).distanceTo(from);

@@ -29,7 +29,7 @@ export const planetSize=(def,part)=>{const k=part?.scale||[1,1,1],z=typeof def.s
 export const canBePlanet=p=>!(p?.sectionCount>1)&&!['spring','moving belt'].includes(p?.footing)&&(!p?.passage||p.passage==='original')&&!p?.$look?.passage;
 export function planetOf(def,part){
  const p=part?.props;
- return def?.planetKind&&p?.planet&&canBePlanet(p)?planetShape(def.planetKind,planetSize(def,part),{edge:+p.planetEdge||0}):null;
+ return def?.planetKind&&p?.planet&&canBePlanet(p)?planetShape(def.planetKind,planetSize(def,part),{edge:+p.planetEdge||0,props:p}):null;
 }
 // A planet and a Gravity Shape turn enemies too unless the maker switches that off. Older moons only do it when it was switched on.
 export const turnsEnemies=(p,part)=>p?.enemies??(!!p?.planet||fieldPiece(part));
