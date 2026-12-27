@@ -26,6 +26,7 @@ import { blendView } from './blendView.js';
 //   rig.occluded (some of the hero is hidden), rig.cover { hidden, fill, covered, filled }, rig.indoor, rig.fade.k (peephole), settings.dither / settings.silhouette (default on)
 //
 // attachCameraHints(camera, ctx): kept for World; the facade provides hint/clearHint/hints natively, so this is a no-op then.
+import { kartLens, turnLens } from './kartLens.js';
 import * as THREE from 'three';
 import { CAMERA_MODES } from '../../core/constants.js';
 import { clamp, wrap, lerp, smoothDamp, smoothDampAngle, approachRate, easeOutCubic, SeededNoise, DEG, settle } from './springs.js';
@@ -178,6 +179,7 @@ export class CameraRig {
   // ---------------------------------------------------------------- input
   // the ground's own directions were turned under the camera (gravity.js): every remembered heading goes along
   turnFrame(by) {
+    turnLens(this, by);
     this.yaw = wrap(this.yaw + by); this.inputYaw = wrap(this.inputYaw + by);
     if (this.recentreTw) { this.recentreTw.y0 += by; this.recentreTw.y1 += by; }
     if (this._yawVPrev != null) this._yawVPrev += by;
@@ -802,6 +804,11 @@ export class CameraRig {
       this._lastRoll = roll;
       (this._rideBoom ||= new THREE.Vector3()).copy(_pos).sub(p.pos);
     }
+    const lensed = V.pose ? null : kartLens(this, dt, p, snap, _pos, _look); // a kart with the new driving has a view of its own
+    if (lensed) {
+      cam.position.copy(_pos); cam.up.copy(lensed.up); cam.fov = lensed.fov; cam.updateProjectionMatrix?.(); cam.lookAt(_look); cam.updateMatrixWorld(true);
+      this.fovEff = lensed.fov; this.guardK = 0; this._kartView = null;
+    } else {
     // apply
     cam.position.copy(_pos); if (roll > 1e-3) cam.up.copy(this._rollUp); else cam.up.set(0, 1, 0);
     const lens = read ? lerp(this.fovEff, Math.min(this.fovEff, read.fov), read.k) : this.fovEff;
@@ -825,6 +832,7 @@ export class CameraRig {
       }
       last.copy(cam.quaternion);
     } else this._kartView = null;
+    }
     // cosmetic shake: THREE camera only (never rig state), smooth seeded noise at 22 Hz, user-scaled
     if (this.shakeT > 0 && dt > 0) {
       this.shakeT = Math.max(0, this.shakeT - dt);

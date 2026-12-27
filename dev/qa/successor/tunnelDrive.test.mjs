@@ -1,6 +1,7 @@
 // A kart on the inner face of a tunnel, as w drives it (25 December): the Gravity Shape is placed the way the editor places it, with
 // every setting's usual value written into it and at its normal size, on the tunnel, in it or against it. Then in over the lip, and
 // round the inside in every direction, slow and fast, steering, stopping, drifting and hopping, at 60 and at 12 pictures a second.
+// The new kart driving has its own: newKart.test.mjs and newKartTunnel.test.mjs. KART=new runs any other kart test with it.
 //   node tunnelDrive.test.mjs [part/parts]
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
 const { registry, THREE } = await engine(); await registry.ensureAll();
