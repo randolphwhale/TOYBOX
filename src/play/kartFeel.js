@@ -43,7 +43,6 @@ export const USUAL = {
   offroad: 1.6,      // how strongly rough ground slows (1: as each surface says)
   slope: 0.3,        // how much of gravity a hill puts on the kart
   mouse: 1,          // how far the kart turns for a movement of the mouse
-  pedal: 1,          // how far the speed changes for the same movement, forward or back
   wheel: 0,          // 0: the mouse points where to go · 1: it holds a wheel, which stays where it is put
   keys: 0.25,        // seconds for the arrow keys to reach full steering: a tap is a small correction
   camDistance: 5.4, camHeight: 2.5, camLag: 7.5, camDrift: 0.3, camFov: 60, camFovSpeed: 9,
@@ -53,7 +52,7 @@ export const SPARKS = [0xffffff, 0xff4438, 0x3d9dff, 0xb558ff];
 export const MIN_DRIFT = 8, BRAKE = 30, COAST = 5, BACK = 7;
 // what the test page offers as sliders: [name, words, least, most, step]
 export const SLIDERS = [
-  ['mouse', 'Mouse: steering', 0.3, 3, 0.05], ['pedal', 'Mouse: speeding up and slowing', 0.3, 3, 0.05], ['keys', 'Arrow keys: time to full steering', 0, 0.6, 0.05],
+  ['mouse', 'Mouse: steering', 0.3, 3, 0.05], ['keys', 'Arrow keys: time to full steering', 0, 0.6, 0.05],
   ['accel', 'Acceleration', 0.4, 2, 0.05], ['turn', 'Turning', 0.6, 1.8, 0.02], ['turnCost', 'Speed lost turning', 0, 0.3, 0.01], ['grip', 'Grip', 3, 20, 0.5],
   ['drift', 'Drift, not pointed anywhere', 0.3, 1.6, 0.02], ['driftIn', 'Tighter by pointing into it', 0, 1.4, 0.02], ['driftOut', 'Wider by pointing away', 0, 0.8, 0.02], ['driftGrip', 'Drift grip', 1.5, 9, 0.1],
   ['charge', 'Spark speed', 0.5, 2, 0.05], ['boostPush', 'Boost kick', 15, 90, 1], ['offroad', 'Slowing on grass', 0, 2.4, 0.1], ['slope', 'Hills slow it', 0, 1, 0.05],
