@@ -22,9 +22,12 @@ const NOISE = /* glsl */`
 varying vec3 vTbW;
 uniform vec4 tbGrade; uniform vec3 tbA; uniform vec3 tbB; uniform vec3 tbFreq; uniform float tbAmp; uniform vec2 tbSoft;
 float tbH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+// smooth noise between the hashes (tbH) of a cube's eight corners. The corners share most of their sums, so they are worked out together: the same
+// numbers as eight calls of tbH for well under half the work, and this runs many times for every pixel of ground
 float tbN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(tbH(i), tbH(i + vec3(1,0,0)), f.x), mix(tbH(i + vec3(0,1,0)), tbH(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(tbH(i + vec3(0,0,1)), tbH(i + vec3(1,0,1)), f.x), mix(tbH(i + vec3(0,1,1)), tbH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  vec3 a = fract(i * 0.3183099 + 0.1) * 17.0, b = fract((i + 1.0) * 0.3183099 + 0.1) * 17.0;
+  vec4 m = vec4(a.x, b.x, a.x, b.x) * vec4(a.yy, b.yy), s = vec4(a.x, b.x, a.x, b.x) + vec4(a.yy, b.yy), lo = fract(m * a.z * (s + a.z)), hi = fract(m * b.z * (s + b.z));
+  vec4 e = mix(vec4(lo.xz, hi.xz), vec4(lo.yw, hi.yw), f.x); vec2 g = mix(e.xz, e.yw, f.y); return mix(g.x, g.y, f.z); }
 `;
 // Light on top of the finished painted look (texture and recolour untouched): a soft edge light, and on grass (opts.sheen) a little
 // sunlight on the lighter painted strands. That light is the same from everywhere: w wants no patches or glints on grass that

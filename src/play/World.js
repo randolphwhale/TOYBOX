@@ -124,7 +124,7 @@ import { director } from '../systems/director.js';
 import { mutators } from '../systems/mutators.js';
 import { installHitDispatch } from './Actor.js';
 import { createBossBar } from './bossBar.js';
-import { joinTerrain } from '../terrain/joins.js';
+import { joinTerrain, joiningParts, fillIn } from '../terrain/joins.js';
 import { batchStatic } from './staticBatch.js';
 import { pinGround } from '../gfx/pinGround.js';
 import { createActorBatcher } from '../gfx/actorBatch.js';
@@ -270,7 +270,7 @@ export class World {
   // W3 systems that need the built entity list (floaters, night halos)
   _afterBuild() {
     this._applyV3(); // $motion / $hidden before batching (moving / hidden parts must not be merged into static batches)
-    try { this._joins = joinTerrain(this); } catch (e) { console.error('[World] terrain joins', e); this._joins = null; }
+    try { this._joins = joinTerrain(this); } catch (e) { console.error('[World] terrain joins', e); this._joins = null; for (const q of this.entities) fillIn(q); }
     try { this.ctx.tide?.scanFloats?.(); } catch (e) { console.error('[World] tide', e); }
     try { const c = this.ctx.clock; if (c) { c._halo?.dispose(); c._halo = buildNightHalos(this); } } catch (e) { console.error('[World] halos', e); }
     try { this.ctx.mutators?.start?.(); } catch (e) { console.error('[World] mutators', e); } // settings.mutators
@@ -504,7 +504,7 @@ export class World {
 
   // ------------------------------------------------------------------ entities
   _buildEntities() {
-    this._built = false;
+    this._built = false; const copies = [];
     for (const part of this.level.parts) {
       if (!part || typeof part.type !== 'string') continue;
       // A flat placement (common in painted terrain) needs no recursive
@@ -512,9 +512,15 @@ export class World {
       let copy;
       if (plainPlacement(part)) copy={...part,pos:part.pos.slice(),scale:part.scale.slice(),props:{...part.props}};
       else try { copy = structuredClone(part); } catch (e) { copy = { ...part }; }
+      copies.push(copy);
+    }
+    // blocks that are about to be drawn as one shape don't each need a shape of their own first (Entity.js, terrain/joins.js)
+    try { this._later = joiningParts(copies, (p) => this.deps.registry?.getDef?.(p.type)); } catch (e) { console.error('[World] terrain joins', e); this._later = null; }
+    for (const copy of copies) {
       const e = this._create(copy, true);
       if (e) this._register(e);
     }
+    this._later = null;
   }
   // create an entity for a part; static wrapper when the def has no create()
   _create(part, fromLevel) {

@@ -31,74 +31,111 @@ export function gridLines(features, avoid = features.map((f) => f.at)) {
 }
 
 const SOFT = 0.04, T = 24; // the grid is walked in tiles of T cells, so empty space costs nothing
+const S = T + 1, SS = S * S;
+const lower = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; };
+// The work is split into small functions on purpose: browsers never got round to compiling it well as one long one.
+// one solid that is an outline pulled along an axis, into the tile's grid. One table over the outline, made once per solid
+function fillPulled(F, P, s, o, e, lines) {
+  const a = P.a, u = (a + 1) % 3, w = (a + 2) % 3, [U0, U1] = s[u], [W0, W1] = s[w], nu = U1 - U0 + 1; if (!P.tab) P.tab = table(P, lines[u], lines[w], U0, U1, W0, W1);
+  const st = [1, S, SS], tab = P.tab, H = lines[a], x0 = Math.max(o[u], U0), x1 = Math.min(e[u], U1), h0 = Math.max(o[a], s[a][0]), h1 = Math.min(e[a], s[a][1]), step = st[a];
+  for (let y = Math.max(o[w], W0); y <= Math.min(e[w], W1); y++) for (let x = x0; x <= x1; x++) { const t = tab[x - U0 + nu * (y - W0)]; let c = (x - o[u]) * st[u] + (y - o[w]) * st[w] + (h0 - o[a]) * step; for (let h = h0; h <= h1; h++, c += step) { const v = P.join(t, H[h]); if (v < F[c]) F[c] = v; } }
+}
+function table(P, A, B, U0, U1, W0, W1) { const nu = U1 - U0 + 1, tab = new Float64Array(nu * (W1 - W0 + 1)); for (let y = W0; y <= W1; y++) for (let x = U0; x <= U1; x++) tab[x - U0 + nu * (y - W0)] = P.wide(A[x], B[y]); return tab; }
+function fillAny(F, d, s, o, e, [X, Y, Z]) {
+  for (let k = Math.max(o[2], s[2][0]); k <= Math.min(e[2], s[2][1]); k++) for (let j = Math.max(o[1], s[1][0]); j <= Math.min(e[1], s[1][1]); j++) for (let i = Math.max(o[0], s[0][0]); i <= Math.min(e[0], s[0][1]); i++) {
+    const c = i - o[0] + S * (j - o[1] + S * (k - o[2])); if (F[c] <= -0.5) continue; const v = d(X[i], Y[j], Z[k]); if (v < F[c]) F[c] = v; }
+}
+// the cells of a tile that the surface passes through: which there are, in order
+const hits = new Int32Array(T * T * T);
+function crossed(F, nx, ny, nz) {
+  let n = 0;
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { let c = S * (j + S * k), c2 = c + SS, back = (F[c] < 0 ? 1 : 0) + (F[c + S] < 0 ? 1 : 0) + (F[c2] < 0 ? 1 : 0) + (F[c2 + S] < 0 ? 1 : 0); // corners on this side that are inside: the next cell shares them
+    for (let i = 0; i < nx; i++, c++, c2++) { const fore = (F[c + 1] < 0 ? 1 : 0) + (F[c + S + 1] < 0 ? 1 : 0) + (F[c2 + 1] < 0 ? 1 : 0) + (F[c2 + S + 1] < 0 ? 1 : 0), inn = back + fore; back = fore; if (inn !== 0 && inn !== 8) hits[n++] = c; } }
+  return n;
+}
+// distance to the solids round the point in hand, and which way the surface faces there
+function sdf(by, x, y, z) { let m = 1; for (let q = 0; q < by.length; q++) { const v = by[q].d(x, y, z); if (v < m) m = v; } return m; }
+const H4 = 0.004;
+function grad(by, x, y, z) { const h = H4, a = sdf(by, x + h, y, z) - sdf(by, x - h, y, z), b = sdf(by, x, y + h, z) - sdf(by, x, y - h, z), c = sdf(by, x, y, z + h) - sdf(by, x, y, z - h), l = Math.hypot(a, b, c); return l > 1e-9 ? [a / l, b / l, c / l] : null; }
+const slopeOf = ({ d }, x, y, z) => { const h = H4; return [d(x + h, y, z) - d(x - h, y, z), d(x, y + h, z) - d(x, y - h, z), d(x, y, z + h) - d(x, y, z - h)]; };
+const EDGES = [[0, 1], [2, 1], [4, 1], [6, 1], [0, 2], [1, 2], [4, 2], [5, 2], [0, 4], [1, 4], [2, 4], [3, 4]]; // the twelve edges of a cell: [corner, step to the other corner]
+const V8 = new Float64Array(8), MID = [0, 0, 0], cuts = (a, b) => (V8[a] < 0) !== (V8[b] < 0), part = (a, b) => V8[a] / (V8[a] - V8[b]);
+// the middle of the places where the surface crosses the cell's edges
+function middle(x0, x1, y0, y1, z0, z1) {
+  let sx = 0, sy = 0, sz = 0, m = 0;
+  if (cuts(0, 1)) { sx += x0 + (x1 - x0) * part(0, 1); sy += y0; sz += z0; m++; } if (cuts(2, 3)) { sx += x0 + (x1 - x0) * part(2, 3); sy += y1; sz += z0; m++; } if (cuts(4, 5)) { sx += x0 + (x1 - x0) * part(4, 5); sy += y0; sz += z1; m++; } if (cuts(6, 7)) { sx += x0 + (x1 - x0) * part(6, 7); sy += y1; sz += z1; m++; }
+  if (cuts(0, 2)) { sy += y0 + (y1 - y0) * part(0, 2); sx += x0; sz += z0; m++; } if (cuts(1, 3)) { sy += y0 + (y1 - y0) * part(1, 3); sx += x1; sz += z0; m++; } if (cuts(4, 6)) { sy += y0 + (y1 - y0) * part(4, 6); sx += x0; sz += z1; m++; } if (cuts(5, 7)) { sy += y0 + (y1 - y0) * part(5, 7); sx += x1; sz += z1; m++; }
+  if (cuts(0, 4)) { sz += z0 + (z1 - z0) * part(0, 4); sx += x0; sy += y0; m++; } if (cuts(1, 5)) { sz += z0 + (z1 - z0) * part(1, 5); sx += x1; sy += y0; m++; } if (cuts(2, 6)) { sz += z0 + (z1 - z0) * part(2, 6); sx += x0; sy += y1; m++; } if (cuts(3, 7)) { sz += z0 + (z1 - z0) * part(3, 7); sx += x1; sy += y1; m++; }
+  MID[0] = sx / m; MID[1] = sy / m; MID[2] = sz / m;
+}
+// cut edges: the spot that lies best on all the faces that cross this cell (dual contouring); null = no edge here
+function cutSpot(by, x0, x1, y0, y1, z0, z1) {
+  const Q = [], N = [];
+  for (const [a, d] of EDGES) { if (!cuts(a, a + d)) continue; const b = a + d;
+    const ax = a & 1 ? x1 : x0, ay = a & 2 ? y1 : y0, az = a & 4 ? z1 : z0, dx = (b & 1 ? x1 : x0) - ax, dy = (b & 2 ? y1 : y0) - ay, dz = (b & 4 ? z1 : z0) - az, s0 = V8[a] < 0; let lo = 0, hi = 1, t = part(a, b);
+    for (let it = 0; it < 14; it++) { const w = sdf(by, ax + dx * t, ay + dy * t, az + dz * t); if (Math.abs(w) < 1e-6) break; if ((w < 0) === s0) lo = t; else hi = t; t = (lo + hi) / 2; }
+    const p = [ax + dx * t, ay + dy * t, az + dz * t], n = grad(by, p[0], p[1], p[2]); if (n) { Q.push(p); N.push(n); } }
+  if (Q.length < 2) return null; let bent = false; for (const n of N) if (n[0] * N[0][0] + n[1] * N[0][1] + n[2] * N[0][2] < 0.985) { bent = true; break; } if (!bent) return null;
+  const M = [0, 0, 0], R = [0, 0, 0]; for (const p of Q) { M[0] += p[0]; M[1] += p[1]; M[2] += p[2]; } M[0] /= Q.length; M[1] /= Q.length; M[2] /= Q.length;
+  let a = 0.004, b = 0, c = 0, d = 0.004, e = 0, h = 0.004;
+  for (let q = 0; q < Q.length; q++) { const p = Q[q], n = N[q], w = n[0] * (p[0] - M[0]) + n[1] * (p[1] - M[1]) + n[2] * (p[2] - M[2]); a += n[0] * n[0]; b += n[0] * n[1]; c += n[0] * n[2]; d += n[1] * n[1]; e += n[1] * n[2]; h += n[2] * n[2]; R[0] += n[0] * w; R[1] += n[1] * w; R[2] += n[2] * w; }
+  const A = d * h - e * e, B = c * e - b * h, C = b * e - c * d, D = a * A + b * B + c * C; if (!(Math.abs(D) > 1e-12)) return null;
+  const X = M[0] + (A * R[0] + B * R[1] + C * R[2]) / D, Y = M[1] + (B * R[0] + (a * h - c * c) * R[1] + (b * c - a * e) * R[2]) / D, Z = M[2] + (C * R[0] + (b * c - a * e) * R[1] + (a * d - b * b) * R[2]) / D;
+  let x = Math.min(x1, Math.max(x0, X)), y = Math.min(y1, Math.max(y0, Y)), z = Math.min(z1, Math.max(z0, Z));
+  for (let it = 0; it < 6; it++) { const w = sdf(by, x, y, z); if (Math.abs(w) < 1e-6) break; const n = grad(by, x, y, z); if (!n) break; x -= n[0] * w; y -= n[1] * w; z -= n[2] * w; } // a spot past the cell's border comes back onto the surface inside it
+  return Math.abs(sdf(by, x, y, z)) < 0.003 ? [x, y, z] : null;
+}
+// where two solids cross, the point belongs on the crease itself: straight and clean instead of a ragged line; null = no crease here
+function creaseSpot(by, x, y, z, x0, x1, y0, y1, z0, z1) {
+  let P = null, Q = null, dp = Infinity, dq = Infinity; const reach = Math.max(0.03, Math.min(0.12, Math.max(x1 - x0, y1 - y0, z1 - z0)));
+  for (const q of by) { const v = q.d(x, y, z); if (v < dp) { dq = dp; Q = P; dp = v; P = q; } else if (v < dq) { dq = v; Q = q; } }
+  if (!(dq < reach && dq > 1e-5)) return null; let c = [x, y, z];
+  for (let it = 0; it < 12; it++) for (const S of [P, Q]) { const v = S.d(c[0], c[1], c[2]), n = slopeOf(S, c[0], c[1], c[2]), l = Math.hypot(n[0], n[1], n[2]); if (l < 1e-9) return null; c = [c[0] - n[0] / l * v, c[1] - n[1] / l * v, c[2] - n[2] / l * v]; }
+  return Math.abs(P.d(...c)) < 2e-4 && Math.abs(Q.d(...c)) < 2e-4 && Math.abs(sdf(by, ...c)) < 3e-4 && c[0] >= x0 && c[0] <= x1 && c[1] >= y0 && c[1] <= y1 && c[2] >= z0 && c[2] <= z1 ? c : null;
+}
+// beside a crease the light on a rounded edge turns from one side to the other within SOFT: picking a side point by point gave a ragged edge. Flat faces keep their own light
+function softLight(by, g, x, y, z) {
+  const m = sdf(by, x, y, z), n = [0, 0, 0]; let c = 0;
+  for (const q of by) { const w = 1 - (q.d(x, y, z) - m) / SOFT; if (w <= 0) continue; const v = slopeOf(q, x, y, z), l = Math.hypot(v[0], v[1], v[2]); if (l < 1e-9) continue; c++; for (let a = 0; a < 3; a++) n[a] += v[a] / l * w; }
+  const l = Math.hypot(n[0], n[1], n[2]); return c > 1 && l > 0.2 ? [n[0] / l, n[1] / l, n[2] / l] : g;
+}
+// the point of the surface for one cell: [x, y, z, light x, y, z, the solid it belongs to]
+function pointFor(near, sharp, x0, x1, y0, y1, z0, z1) {
+  middle(x0, x1, y0, y1, z0, z1); let [x, y, z] = MID, g = null, by = near;
+  if (near.length > 1) { const f = near.filter(({ lo, hi }) => x > lo[0] - 0.2 && x < hi[0] + 0.2 && y > lo[1] - 0.2 && y < hi[1] + 0.2 && z > lo[2] - 0.2 && z < hi[2] + 0.2); if (f.length) by = f; }
+  for (let it = 0; it < 4; it++) { const d = sdf(by, x, y, z); if (Math.abs(d) < 1e-6) break; g = grad(by, x, y, z); if (!g) break; x -= g[0] * d; y -= g[1] * d; z -= g[2] * d; }
+  const spot = sharp ? cutSpot(by, x0, x1, y0, y1, z0, z1) : by.length > 1 ? creaseSpot(by, x, y, z, x0, x1, y0, y1, z0, z1) : null; if (spot) [x, y, z] = spot;
+  // stay in the cell: a point pulled over a border would fold the surface
+  x = Math.min(x1, Math.max(x0, x)); y = Math.min(y1, Math.max(y0, y)); z = Math.min(z1, Math.max(z0, z));
+  g = grad(by, x, y, z) || g || [0, 1, 0];
+  if (by.length > 1 && Math.max(Math.abs(g[0]), Math.abs(g[1]), Math.abs(g[2])) < 0.9995) g = softLight(by, g, x, y, z);
+  let who = by[0], best = Infinity; for (const q of by) { const d = q.d(x, y, z); if (d < best) { best = d; who = q; } }
+  return [x, y, z, g[0], g[1], g[2], who];
+}
 export function skin({ prims, lines, sharp = false }) {
-  const [X, Y, Z] = lines, n = lines.map((l) => l.length), pos = [], nor = [], prim = [], quads = [], cell = new Map();
+  const [X, Y, Z] = lines, n = lines.map((l) => l.length), pos = [], nor = [], prim = [], quads = [], cell = new Map(), F = new Float32Array(S * S * S), number = new Map(prims.map((p, i) => [p, i]));
   const id = (i, j, k) => i + n[0] * (j + n[1] * k);
-  const lower = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; };
   // the range of grid lines each solid can touch, one spare line each side
   const span = prims.map((p) => lines.map((l, a) => [Math.max(0, lower(l, p.lo[a]) - 1), Math.min(l.length - 1, lower(l, p.hi[a]) + 1)]));
-  const S = T + 1, F = new Float32Array(S * S * S), at = (i, j, k) => i + S * (j + S * k);
   for (let tk = 0; tk < n[2] - 1; tk += T) for (let tj = 0; tj < n[1] - 1; tj += T) for (let ti = 0; ti < n[0] - 1; ti += T) {
     const o = [ti, tj, tk], e = o.map((v, a) => Math.min(v + T, n[a] - 1)), near = [];
-    for (let q = 0; q < prims.length; q++) if (span[q].every(([a, b], x) => a <= e[x] && b >= o[x])) near.push(q);
-    if (!near.length) continue;
     F.fill(1);
-    for (const q of near) { const s = span[q], P = prims[q], d = P.d;
-      if (P.wide) { // one table over the outline, made once per solid
-        const a = P.a, u = (a + 1) % 3, w = (a + 2) % 3, [U0, U1] = s[u], [W0, W1] = s[w], nu = U1 - U0 + 1; if (!P.tab) { P.tab = new Float64Array(nu * (W1 - W0 + 1)); for (let y = W0; y <= W1; y++) for (let x = U0; x <= U1; x++) P.tab[x - U0 + nu * (y - W0)] = P.wide(lines[u][x], lines[w][y]); }
-        const st = [1, S, S * S], x0 = Math.max(o[u], U0), x1 = Math.min(e[u], U1), h0 = Math.max(o[a], s[a][0]), h1 = Math.min(e[a], s[a][1]);
-        for (let y = Math.max(o[w], W0); y <= Math.min(e[w], W1); y++) for (let x = x0; x <= x1; x++) { const t = P.tab[x - U0 + nu * (y - W0)]; let c = (x - o[u]) * st[u] + (y - o[w]) * st[w] + (h0 - o[a]) * st[a]; for (let h = h0; h <= h1; h++, c += st[a]) { const v = P.join(t, lines[a][h]); if (v < F[c]) F[c] = v; } }
-        continue; }
-      for (let k = Math.max(tk, s[2][0]); k <= Math.min(e[2], s[2][1]); k++) for (let j = Math.max(tj, s[1][0]); j <= Math.min(e[1], s[1][1]); j++) for (let i = Math.max(ti, s[0][0]); i <= Math.min(e[0], s[0][1]); i++) {
-        const c = at(i - ti, j - tj, k - tk); if (F[c] <= -0.5) continue; const v = d(X[i], Y[j], Z[k]); if (v < F[c]) F[c] = v; } }
-    let by = near; // the solids round the point in hand
-    const sdf = (x, y, z) => { let m = 1; for (const q of by) { const v = prims[q].d(x, y, z); if (v < m) m = v; } return m; };
-    const grad = (x, y, z) => { const h = 0.004, a = sdf(x + h, y, z) - sdf(x - h, y, z), b = sdf(x, y + h, z) - sdf(x, y - h, z), c = sdf(x, y, z + h) - sdf(x, y, z - h), l = Math.hypot(a, b, c); return l > 1e-9 ? [a / l, b / l, c / l] : null; };
-    for (let k = tk; k < e[2]; k++) for (let j = tj; j < e[1]; j++) for (let i = ti; i < e[0]; i++) {
-      const c = at(i - ti, j - tj, k - tk), c2 = c + S * S, inn = (F[c] < 0) + (F[c + 1] < 0) + (F[c + S] < 0) + (F[c + S + 1] < 0) + (F[c2] < 0) + (F[c2 + 1] < 0) + (F[c2 + S] < 0) + (F[c2 + S + 1] < 0); if (inn === 0 || inn === 8) continue;
-      const v = [F[c], F[c + 1], F[c + S], F[c + S + 1], F[c2], F[c2 + 1], F[c2 + S], F[c2 + S + 1]];
-      let sx = 0, sy = 0, sz = 0, m = 0; const cut = (a, b) => (v[a] < 0) !== (v[b] < 0), f = (a, b) => v[a] / (v[a] - v[b]);
-      const x0 = X[i], x1 = X[i + 1], y0 = Y[j], y1 = Y[j + 1], z0 = Z[k], z1 = Z[k + 1];
-      for (const [a, y, z] of [[0, y0, z0], [2, y1, z0], [4, y0, z1], [6, y1, z1]]) if (cut(a, a + 1)) { sx += x0 + (x1 - x0) * f(a, a + 1); sy += y; sz += z; m++; }
-      for (const [a, x, z] of [[0, x0, z0], [1, x1, z0], [4, x0, z1], [5, x1, z1]]) if (cut(a, a + 2)) { sy += y0 + (y1 - y0) * f(a, a + 2); sx += x; sz += z; m++; }
-      for (const [a, x, y] of [[0, x0, y0], [1, x1, y0], [2, x0, y1], [3, x1, y1]]) if (cut(a, a + 4)) { sz += z0 + (z1 - z0) * f(a, a + 4); sx += x; sy += y; m++; }
-      let x = sx / m, y = sy / m, z = sz / m, g = null;
-      by = near.filter((q) => { const { lo, hi } = prims[q]; return x > lo[0] - 0.2 && x < hi[0] + 0.2 && y > lo[1] - 0.2 && y < hi[1] + 0.2 && z > lo[2] - 0.2 && z < hi[2] + 0.2; }); if (!by.length) by = near;
-      for (let it = 0; it < 4; it++) { const d = sdf(x, y, z); if (Math.abs(d) < 1e-6) break; g = grad(x, y, z); if (!g) break; x -= g[0] * d; y -= g[1] * d; z -= g[2] * d; }
-      // cut edges: the spot that lies best on all the faces that cross this cell (dual contouring)
-      if (sharp) { const H = [], bx = [x0, x1], cy = [y0, y1], dz = [z0, z1], c8 = (q) => [bx[q & 1], cy[q >> 1 & 1], dz[q >> 2]];
-        for (const [a, d] of [[0, 1], [2, 1], [4, 1], [6, 1], [0, 2], [1, 2], [4, 2], [5, 2], [0, 4], [1, 4], [2, 4], [3, 4]]) if (cut(a, a + d)) { const A = c8(a), B = c8(a + d), at = (t) => A.map((w, q) => w + (B[q] - w) * t); let lo = 0, hi = 1, t = f(a, a + d); const s0 = v[a] < 0;
-          for (let it = 0; it < 14; it++) { const w = sdf(...at(t)); if (Math.abs(w) < 1e-6) break; if ((w < 0) === s0) lo = t; else hi = t; t = (lo + hi) / 2; } const p = at(t), n = grad(...p); if (n) H.push([p, n]); }
-        if (H.length > 1 && H.some(([, n]) => n[0] * H[0][1][0] + n[1] * H[0][1][1] + n[2] * H[0][1][2] < 0.985)) {
-          const M = [0, 1, 2].map((q) => H.reduce((w, [p]) => w + p[q], 0) / H.length), S = [0.004, 0, 0, 0.004, 0, 0.004], R = [0, 0, 0];
-          for (const [p, n] of H) { const w = n[0] * (p[0] - M[0]) + n[1] * (p[1] - M[1]) + n[2] * (p[2] - M[2]); S[0] += n[0] * n[0]; S[1] += n[0] * n[1]; S[2] += n[0] * n[2]; S[3] += n[1] * n[1]; S[4] += n[1] * n[2]; S[5] += n[2] * n[2]; for (let q = 0; q < 3; q++) R[q] += n[q] * w; }
-          const [a, b, c, d, e, h] = S, A = d * h - e * e, B = c * e - b * h, C = b * e - c * d, D = a * A + b * B + c * C;
-          if (Math.abs(D) > 1e-12) { const X = M[0] + (A * R[0] + B * R[1] + C * R[2]) / D, Y = M[1] + (B * R[0] + (a * h - c * c) * R[1] + (b * c - a * e) * R[2]) / D, Z = M[2] + (C * R[0] + (b * c - a * e) * R[1] + (a * d - b * b) * R[2]) / D; const spot = [Math.min(x1, Math.max(x0, X)), Math.min(y1, Math.max(y0, Y)), Math.min(z1, Math.max(z0, Z))];
-            for (let it = 0; it < 6; it++) { const w = sdf(...spot); if (Math.abs(w) < 1e-6) break; const n = grad(...spot); if (!n) break; for (let q = 0; q < 3; q++) spot[q] -= n[q] * w; } // a spot past the cell's border comes back onto the surface inside it
-            if (Math.abs(sdf(...spot)) < 0.003) [x, y, z] = spot; } } }
-      // where two solids cross, the point belongs on the crease itself: straight and clean instead of a ragged line
-      if (by.length > 1 && !sharp) { let P = null, Q = null, dp = Infinity, dq = Infinity; const reach = Math.max(0.03, Math.min(0.12, Math.max(x1 - x0, y1 - y0, z1 - z0)));
-        for (const q of by) { const v = prims[q].d(x, y, z); if (v < dp) { dq = dp; Q = P; dp = v; P = prims[q]; } else if (v < dq) { dq = v; Q = prims[q]; } }
-        if (dq < reach && dq > 1e-5) { let c = [x, y, z], ok = true;
-          for (let it = 0; it < 12 && ok; it++) for (const S of [P, Q]) { const [r, s, t] = c, v = S.d(r, s, t), h = 0.004, n = [S.d(r + h, s, t) - S.d(r - h, s, t), S.d(r, s + h, t) - S.d(r, s - h, t), S.d(r, s, t + h) - S.d(r, s, t - h)], l = Math.hypot(...n); if (l < 1e-9) { ok = false; break; } c = c.map((w, a) => w - n[a] / l * v); }
-          if (ok && Math.abs(P.d(...c)) < 2e-4 && Math.abs(Q.d(...c)) < 2e-4 && Math.abs(sdf(...c)) < 3e-4 && c[0] >= x0 && c[0] <= x1 && c[1] >= y0 && c[1] <= y1 && c[2] >= z0 && c[2] <= z1) [x, y, z] = c; } }
-      // stay in the cell: a point pulled over a border would fold the surface
-      x = Math.min(x1, Math.max(x0, x)); y = Math.min(y1, Math.max(y0, y)); z = Math.min(z1, Math.max(z0, z));
-      g = grad(x, y, z) || g || [0, 1, 0];
-      if (by.length > 1 && Math.max(Math.abs(g[0]), Math.abs(g[1]), Math.abs(g[2])) < 0.9995) { // beside a crease the light on a rounded edge turns from one side to the other within SOFT: picking a side point by point gave a ragged edge. Flat faces keep their own light
-        const m = sdf(x, y, z), h = 0.004, n = [0, 0, 0]; let c = 0;
-        for (const q of by) { const { d } = prims[q], w = 1 - (d(x, y, z) - m) / SOFT; if (w <= 0) continue; const v = [d(x + h, y, z) - d(x - h, y, z), d(x, y + h, z) - d(x, y - h, z), d(x, y, z + h) - d(x, y, z - h)], l = Math.hypot(...v); if (l < 1e-9) continue; c++; for (let a = 0; a < 3; a++) n[a] += v[a] / l * w; }
-        const l = Math.hypot(...n); if (c > 1 && l > 0.2) g = n.map((v) => v / l); }
-      let who = by[0], best = Infinity; for (const q of by) { const d = prims[q].d(x, y, z); if (d < best) { best = d; who = q; } }
-      cell.set(id(i, j, k), prim.length); prim.push(who); pos.push(x, y, z); nor.push(g[0], g[1], g[2]);
+    for (let q = 0; q < prims.length; q++) if (span[q].every(([a, b], x) => a <= e[x] && b >= o[x])) { const P = prims[q]; near.push(P); if (P.wide) fillPulled(F, P, span[q], o, e, lines); else fillAny(F, P.d, span[q], o, e, lines); }
+    if (!near.length) continue;
+    const found = crossed(F, e[0] - ti, e[1] - tj, e[2] - tk);
+    for (let h = 0; h < found; h++) { const c = hits[h], c2 = c + SS, i = ti + c % S, j = tj + ((c / S) | 0) % S, k = tk + ((c / SS) | 0);
+      V8[0] = F[c]; V8[1] = F[c + 1]; V8[2] = F[c + S]; V8[3] = F[c + S + 1]; V8[4] = F[c2]; V8[5] = F[c2 + 1]; V8[6] = F[c2 + S]; V8[7] = F[c2 + S + 1];
+      const p = pointFor(near, sharp, X[i], X[i + 1], Y[j], Y[j + 1], Z[k], Z[k + 1]);
+      cell.set(id(i, j, k), prim.length); prim.push(number.get(p[6])); pos.push(p[0], p[1], p[2]); nor.push(p[3], p[4], p[5]);
       // squares round the three grid edges that start at this cell's first corner; their other cells may lie in tiles still to come
-      if (j > 0 && k > 0 && cut(0, 1)) quads.push([0, v[0] < 0 ? 1 : -1, i, j, k]);
-      if (i > 0 && k > 0 && cut(0, 2)) quads.push([1, v[0] < 0 ? 1 : -1, i, j, k]);
-      if (i > 0 && j > 0 && cut(0, 4)) quads.push([2, v[0] < 0 ? 1 : -1, i, j, k]);
+      const way = V8[0] < 0 ? 1 : -1;
+      if (j > 0 && k > 0 && cuts(0, 1)) quads.push([0, way, i, j, k]);
+      if (i > 0 && k > 0 && cuts(0, 2)) quads.push([1, way, i, j, k]);
+      if (i > 0 && j > 0 && cuts(0, 4)) quads.push([2, way, i, j, k]);
     }
   }
   // corners in the order (u-1,v-1) (u,v-1) (u,v) (u-1,v), with u, v = the next two axes after the edge's own
-  for (const q of quads) { const [a, , ...c] = q, u = (a + 1) % 3, w = (a + 2) % 3, get = (du, dw) => { const p = [...c]; p[u] -= du; p[w] -= dw; return cell.get(id(...p)); }; q.v = [get(1, 1), get(0, 1), get(0, 0), get(1, 0)]; }
+  for (const q of quads) { const a = q[0], step = [1, n[0], n[0] * n[1]], here = id(q[2], q[3], q[4]), du = step[(a + 1) % 3], dw = step[(a + 2) % 3]; q.v = [cell.get(here - du - dw), cell.get(here - dw), cell.get(here), cell.get(here - du)]; }
   return { pos, nor, prim, quads, cuts: lines.map((l) => l.cuts || []) };
 }
 

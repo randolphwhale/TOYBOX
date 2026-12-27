@@ -76,15 +76,25 @@ export function joinClusters(parts, defOf, { skip } = {}) {
   return out;
 }
 
+// Level start: the parts whose own mesh nobody will see, because they join others at once. A part with settings that act on its mesh is never one.
+export function joiningParts(parts, defOf) {
+  return new Set(joinClusters(parts, defOf).flatMap((c) => c.members).filter((p) => { const d = defOf(p); return !d.create && !d.foliage && !d.fitSolids && !Object.keys(p.props || {}).some((k) => k[0] === '$'); }));
+}
+// make the mesh that such a part went without
+export function fillIn(e) {
+  const o = e.object3D, make = o?.userData.later; if (!make) return []; delete o.userData.later;
+  const model = make(), meshes = []; Object.assign(o.userData, model.userData); o.add(...model.children); o.traverse((m) => { if (m.isMesh) meshes.push(m); }); o.updateMatrixWorld(true); return meshes;
+}
+
 export function joinTerrain(world) {
   const defOf = (p) => world.deps.registry?.getDef?.(p.type), all = world.entities.filter((e) => e.part && defOf(e.part)?.joins);
-  if (all.length < 2) return null;
+  if (all.length < 2) { all.forEach(fillIn); return null; }
   const parts = all.map((e) => e.part), byPart = new Map(all.map((e) => [e.part, e])), alone = new Set(), own = new Map(); // own: entity -> its single-block meshes
   let shapes = [], dirty = false; const memberOf = new Map(), left = new WeakSet(), off = new Set(); // left: gone and dealt with; off: apart for a moment (entity.apart), such as a brick that hops
   const gone = (e) => e.alive === false || !!e.inactive, box = (e) => own.get(e).at;
   for (const e of all) { const meshes = []; e.object3D?.traverse((o) => { if (o.isMesh) meshes.push(o); }); own.set(e, { meshes, at: meshes[0]?.parent || e.object3D }); }
   const unbatch = (e) => { if (e._batched && world._batch) { try { world._batch.unbatch(e); } catch (err) { /* already out */ } } };
-  const single = (e, on) => { const o = own.get(e); for (const m of o.meshes) { if (on) o.at.add(m); else m.removeFromParent(); } };
+  const single = (e, on) => { const o = own.get(e); if (on && e.object3D?.userData.later) { o.meshes = fillIn(e); o.at = e.object3D; } for (const m of o.meshes) { if (on) o.at.add(m); else m.removeFromParent(); } };
   const drop = (s) => { unbatch(s.lead); s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
   const pose = (e, l) => { const x = e.pos.x - l.pos.x, z = e.pos.z - l.pos.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw); return [x * c - z * s, e.pos.y - l.pos.y, x * s + z * c, e.yaw - l.yaw]; };
   function solve() {
@@ -100,6 +110,7 @@ export function joinTerrain(world) {
   }
   // hidden groups join as if shown, so they are ready the moment they appear
   solve();
+  for (const e of all) if (!memberOf.has(e) && e.object3D?.userData.later) single(e, true); // held apart after all
   return {
     get shapes() { return shapes; },
     touch(e) { if (!own.has(e)) return; const out = gone(e); if (out && left.has(e)) return; if (out) left.add(e); else left.delete(e); dirty = true; },

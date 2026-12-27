@@ -162,7 +162,7 @@ function grassGeometry(stretches, st, K, wrap, bevel = K.capBevel, round = false
     big.forEach((set, t) => { for (const x of set) { const [w, r] = x.split('|').map(Number), g = segs.find((q) => q[0] === t && q[1] === w); feat[t ? s.q : s.p].push({ at: w, into: g[4], steps: cut.steps?.(r, b) || [0.36, 0.55, 0.78, 1.06].map((k) => k * r) }); } });
   }
   extraLines(cut, feat, prims); stretches.outline = prims.map((q) => q.corners);
-  const net = skin({ prims, lines: feat.map((f) => gridLines(f)), sharp: cut.sharp }); cut.carve?.(net, prims);
+  return cast(() => { const net = skin({ prims, lines: feat.map((f) => gridLines(f)), sharp: cut.sharp }); cut.carve?.(net, prims);
   const dirs = [...new Set(stretches.map((s) => s.f))].map((f) => FACE[f]);
   const G = skinGeometry(net, { attributes: wrap, vertex: (x, y, z, nx, ny, nz, flat, who) => {
     const n = [nx, ny, nz]; let up = -1; for (const [a, sg] of dirs) up = Math.max(up, n[a] * sg); // the lip's shading: full on the face, darker round and under it
@@ -171,7 +171,7 @@ function grassGeometry(stretches, st, K, wrap, bevel = K.capBevel, round = false
     let e = 0; const l = Math.hypot(nx, nz), T = prims[who].s.c, B = T - prims[who].s.t;
     if (!wrap && l > 1e-4) { if (ny >= 0 && y > T - b - 1e-4) { const q = Math.acos(Math.min(1, ny)); e = b * (q - Math.sin(q)); } else { e = b * (Math.PI / 2 - 1) + Math.min(T - b, T - b) - Math.max(y, B + b); if (ny < 0) { const q = Math.asin(Math.min(1, -ny)); e += b * (q + 1 - Math.cos(q)); } } }
     return { uv: [(x + (l > 1e-4 ? nx / l * e : 0)) / K.texM, (z + (l > 1e-4 ? nz / l * e : 0)) / K.texM], c };
-  } }); return cut.trim ? trim(G) : G;
+  } }); return cut.trim ? trim(G) : G; });
 }
 // Earth: grown back round from its shrunken core. up / down: [y, y] range of a Stepped layer (null = the whole height)
 function earthPrims(boxes, r, bev, inset = 0, { outline, join: edge, corner } = {}, layer = -1) {
@@ -222,7 +222,7 @@ function buildTerrain(blocks, { style, sides = 'v2', scale = [1, 1, 1], palette:
         extraLines(cliff, feat, prims);
         const avoid = feat.map((f) => f.map((q) => q.at)); for (const l of lips) feat[1].push({ at: l.y - 0.5 + 0.047, into: 1, steps: [] }, { at: l.y - 0.25 + 0.047, into: 1, steps: [] });
         for (const l of lips) for (const c of l.cells) c.e.forEach((kind, i) => { if (kind === 'wall' || kind === 'flush') { const sg = i & 1 ? 1 : -1; for (const f of [1, 0.4]) feat[i < 2 ? 2 : 0].push({ at: [c.p0, c.p1, c.q0, c.q1][i] + sg * (FADE * f + 0.047), into: sg, steps: [] }); } });
-        const net = skin({ prims, lines: feat.map((f, a) => gridLines(f, avoid[a])), sharp: cliff.sharp }); cliff.carve?.(net, prims, crisp ? 0.6 : 1); const G = skinGeometry(net, { group, vertex }); add(cliff.trim && !crisp ? trim(G) : G, m, !lips.length); };
+        add(cast(() => { const net = skin({ prims, lines: feat.map((f, a) => gridLines(f, avoid[a])), sharp: cliff.sharp }); cliff.carve?.(net, prims, crisp ? 0.6 : 1); const G = skinGeometry(net, { group, vertex }); return cliff.trim && !crisp ? trim(G) : G; }), m, !lips.length); };
       if (mode === 'v1') mesh(earthPrims(body, R, bevMax, Math.max(0, Math.min((st.sides.inset || 0) - stand, wide - R)), cliff), R, bevMax, sideMat(st, 'v1', undefined, eShift, false, crisp));
       else {
         // Stepped: layers of fixed height measured down from the highest ground, so blocks that join share them. A layer border that
@@ -316,8 +316,15 @@ export function terrainBlockMesh(w, h, d, { style, sides, scale, palette, grass,
 }
 // Big joined shapes take a moment to work out, and the editor, undo and play all ask for the same ones: keep the last few.
 const kept = new Map(), KEEP = 160;
+// Working out a joined shape's surface is slow, cut rock above all. A page that always shows the same level can hand the finished surfaces in
+// beforehand: readyShapes.set(key, [geometry | null, ...]), in the order they are made; null = work this one out. They must come from this same
+// version of the code. castLog(fn) is told each surface as it is made: (key, place in the order, geometry, milliseconds).
+export const readyShapes = new Map(); let casting = null, castLogger = null;
+export const castLog = (fn) => { castLogger = fn; };
+function cast(make) { if (!casting) return make(); const i = casting.i++, had = casting.list?.[i]; if (had) return had; const t = performance.now(), g = make(); castLogger?.(casting.key, i, g, performance.now() - t); return g; }
 function joinedMesh(blocks, opts) {
-  const key = JSON.stringify([blocks, opts]), had = kept.get(key), model = had || buildTerrain(blocks, opts);
+  const key = JSON.stringify([blocks, opts]), had = kept.get(key); let model = had;
+  if (!model) { casting = { key, i: 0, list: readyShapes.get(key) }; readyShapes.delete(key); try { model = buildTerrain(blocks, opts); } finally { casting = null; } }
   kept.delete(key); kept.set(key, model); if (kept.size > KEEP) kept.delete(kept.keys().next().value);
   const copy = model.clone(true); copy.traverse((o) => { if (o.geometry) { const u = o.geometry.userData; o.geometry = o.geometry.clone(); o.geometry.userData = { ...u }; } }); return copy; // callers own (and dispose of) what they get
 }

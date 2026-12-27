@@ -22,6 +22,7 @@ export class Entity {
     this.scale = new THREE.Vector3(+s[0] || 1, +s[1] || 1, +s[2] || 1);
     this.visScale = new THREE.Vector3(1, 1, 1);
     let obj = opts.object3D;
+    if (!obj && ctx.worldRef?._later?.has(part)) { obj = new THREE.Group(); obj.userData.later = () => this.def.buildMesh(part, ctx.kit); } // drawn as part of a joined shape; its own is made if it ever stands alone
     if (!obj && this.def?.buildMesh) { try { if (this.def.repeatMesh && ctx.worldRef && !ctx.settings?.noBatch) {
         // Only author-declared, immutable shapes. A part's transforms and
         // colliders remain unique. Scale affects corner rounding and UVs.

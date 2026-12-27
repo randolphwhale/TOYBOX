@@ -20,6 +20,9 @@ import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpe
 import { tickCursor } from './input/cursor.js';
 import { getBindings } from './input/Bindings.js';
 import { ShaderWarmup } from './gfx/shaderWarmup.js';
+import { joinClusters } from './terrain/joins.js';
+import { loadGround } from './gfx/groundFile.js';
+import { installDrawCells } from './gfx/drawCells.js';
 import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
 import { GreyWorld, greyFor, ownColours } from './gfx/greyWorld.js';
 import { isBuiltin, makeEditCopy } from './games/index.js';
@@ -87,6 +90,7 @@ export class App {
     r.debug.checkShaderErrors = !!navigator.webdriver; // reading each shader's error log stalls the first frames: only automated runs do it
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Lad style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
+    installDrawCells(r); // merged ground: only the parts in view, and only the shadows that can be seen (gfx/drawCells.js)
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
     picture.source = () => ({ w: r.domElement.width, h: r.domElement.height, size: this._uiPixelSize() }); // the play interface is drawn on the same pixels
     this.scene = new THREE.Scene();
@@ -249,6 +253,23 @@ export class App {
   set mode(m) { this._mode = m; if (typeof document !== 'undefined' && document.body) document.body.dataset.play = m === 'play' ? 'on' : 'off'; }
   // a game front-end screen (title, files, map, level clear, credits) owns the keys and the mouse
   _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
+  // Work out a level's joined ground ahead of time, a shape at a time so that the page stays usable; enterPlay({ level }) then finds it done.
+  // step(done, all) after each shape; when it returns true the rest is done with hardly a pause. ground: a file with finished shapes (gfx/groundFile.js); without it, or if it can't be read, all are worked out here.
+  async prepareLevel(level, { step = () => false, ground } = {}) {
+    if (ground) try { await loadGround(ground); } catch (e) { console.warn('[App] ground file', e); }
+    if (!registry.isReady(level)) await registry.ensureFor(level);
+    const def = (p) => registry.getDef(p.type), all = joinClusters(level.parts, def); let done = 0, hurry = false, t = performance.now();
+    for (const c of all) { def(c.lead).buildMesh(c.lead, kit, c.blocks); hurry = step(++done, all.length) || hurry; if (!hurry || performance.now() - t > 200) { await new Promise((r) => setTimeout(r, 0)); t = performance.now(); } }
+  }
+  // Everything the level needs on the graphics card goes there now, not when it first comes into view: a walk to a new place then never
+  // stutters. Slow (every texture and shape of the level at once), so for a moment when nobody is watching.
+  async uploadLevel() {
+    const r = this.renderer, seen = new Set(), was = []; if (!this.world) return;
+    this.scene.traverseVisible((o) => { for (const m of [].concat(o.material || [])) for (const t of [...Object.values(m), ...Object.values(m.userData?.terrain || {}).map((u) => u?.value)]) if (t?.isTexture && !t.isRenderTargetTexture && t.image) seen.add(t); if (o.isMesh && o.frustumCulled) was.push(o); });
+    let t = performance.now(); for (const x of seen) { try { r.initTexture(x); } catch (e) { /* drawn later as usual */ } if (performance.now() - t > 100) { await new Promise((q) => setTimeout(q, 0)); t = performance.now(); } }
+    const cells = r.tbCells.on; r.tbCells.on = false; for (const o of was) o.frustumCulled = false;
+    try { const px = this._pixelSize(); if (px) this._renderPixel(px); else r.render(this.scene, this.camera); } finally { r.tbCells.on = cells; for (const o of was) o.frustumCulled = true; }
+  }
   enterPlay(opts) {
     if (this.mode === 'play') return;
     // HOOKS3 (0C lazy chunks): never build a World with stub defs
