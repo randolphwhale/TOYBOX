@@ -3,6 +3,7 @@ import * as Paper from '../successor/models/pieces/_spells_paper.js';
 import { PAPER } from '../successor/models/pieces/_spells_ink.js';
 import { shadeOf, pickedColour } from './paletteShades.js';
 import { gameMaterial } from './modelMaterial.js';
+import { markOccPatched } from './occluderFade.js';
 // The approved spell scroll in the game and the editor: one sheet of old parchment for every spell, with the spell's own rune.
 //   scrollPalette(rec, school)       its three main colours: ink, light and paper
 //   scrollMesh(rec, school, part)    nodes spin > body > sheet and rune, and glow; halo > ring, pool
@@ -19,8 +20,8 @@ const kept = (g) => { g.userData = { ...g.userData, shared: true, editorTemplate
 function sheetLook(part) {
   const c = part?.props?.$look?.palette?.paper?.toLowerCase() || '';
   return recall(papers, c, () => {
-    if (typeof document === 'undefined') return new THREE.MeshToonMaterial({ color: PAPER }); // tests without a browser get blank paper
-    const m = Paper.sheetLook(c && { key: c, dye: (q) => shadeOf(q, PAPER, c) } || undefined, true); m.userData = { rim: 0 }; return gameMaterial(m); // the kit's own notes hold the canvas, which a copy cannot carry
+    if (typeof document === 'undefined') return new THREE.MeshToonMaterial({ color: PAPER, side: THREE.DoubleSide }); // tests without a browser get blank paper
+    const m = Paper.sheetLook(c && { key: c, dye: (q) => shadeOf(q, PAPER, c) } || undefined, true); m.userData = { rim: 0 }; const mine = Paper.inside(gameMaterial(m)); markOccPatched(mine.onBeforeCompile); return mine; // the kit's own notes hold the canvas, which a copy cannot carry
   });
 }
 // the rune it shows: [its shape, its ink]
