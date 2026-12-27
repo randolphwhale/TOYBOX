@@ -3,8 +3,8 @@
 //   node dev/qa/successor/gate.mjs --quick    without the slow ones
 //   node dev/qa/successor/gate.mjs --only=terrain,music   just the checks whose name contains one of these
 //   node dev/qa/successor/gate.mjs --part=2/6   one of six equal shares of the checks, for running them on several machines (.github/workflows/gate.yml)
-//   node dev/qa/successor/gate.mjs --timing=skip   leave out the TIMING checks: real browser play that GitHub's machines are too slow for
-//   node dev/qa/successor/gate.mjs --timing=only --jobs=1 --retry   just those, one at a time, on a computer. A merge needs both halves clean.
+//   node dev/qa/successor/gate.mjs --timing=skip   leave out handheldUi, which needs every pixel at full speed: GitHub's Linux machines are too slow for it
+//   node dev/qa/successor/gate.mjs --timing=only   just that one
 //   node dev/qa/successor/gate.mjs --jobs=2     how many checks at once (4 unless you say)
 //   node dev/qa/successor/gate.mjs --retry      run each new failure again by itself, up to twice, when the rest is done; one that then passes was only the load
 //   node dev/qa/successor/gate.mjs --update   record today's failures as known (only the merging thread does this)
@@ -37,7 +37,7 @@ let checks = [
 const SPLIT = { footing: [4, ' --coarse'], stillCamera: [4, ''], tunnelDrive: [4, ''] }; // every piece in the game: in parts, side by side
 checks = [...new Set(checks)].flatMap((c) => { const s = SPLIT[path.basename(c, '.test.mjs')]; return s ? Array.from({ length: s[0] }, (_, i) => `${c} ${i + 1}/${s[0]}${s[1]}`) : [c]; }).filter((c) => (!has('quick') || !SLOW.has(c)) && (!only.length || only.some((o) => c.includes(o))));
 
-const TIMING = /\/(coveredLad|handheldUi|insideEditor|insideLootEditor|shift_crouch|deathZonesBrowser|livesBrowser|settingsBrowser)\.test\.mjs/;
+const TIMING = /\/handheldUi\.test\.mjs/;
 const PLAYED = /\/(insideEditor|insideLootEditor|shift_crouch|deathZonesBrowser|livesBrowser|settingsBrowser)\.test\.mjs/; // timed by the clock and not about pixels: drawn small, so a slow machine keeps up
 const run = (cmd, argv, log) => new Promise((done) => {
   const t0 = Date.now(); let text = '';
