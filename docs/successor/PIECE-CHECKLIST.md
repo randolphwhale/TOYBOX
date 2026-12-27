@@ -16,6 +16,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 1. Before you start
 
+- [ ] Build and test it for mouse and keyboard. Do not design or test for phones or tablets. An Xbox controller is a nice extra, not a requirement now. *(w: "The game right now should be for mouse and keyboard only... we should not be trying to include phones or tablets")* [by eye]
 - [ ] It has one clear reason to exist. A variation of an existing piece is an option on that piece, not a second piece. [by eye]
 - [ ] It lives in a **toyset** (`src/toypacks/`; the code folder keeps its older name). Nothing in the engine refers to it by id where a role or trait would do. [by eye]
 - [ ] Legacy and successor stay strictly apart. Legacy pieces, styles and options appear only with "Show legacy library" on. Old ids stay registered so old levels load. [check: v2_palette, by eye]
