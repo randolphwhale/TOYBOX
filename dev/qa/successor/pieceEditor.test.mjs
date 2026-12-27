@@ -28,7 +28,7 @@ try {
               if (keep() !== before) fail.push('undo does not give the level back'); while (steps-- > 0) ed.redo(); if (keep() !== after) fail.push('redo does not repeat it');
               ed.replaceLevel(JSON.parse(json), 'open again'); if (keep() !== after) fail.push('saving and opening changed it');
             }
-          } catch (e) { fail.push('threw ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' ')); }
+          } catch (e) { fail.push('threw ' + (e.stack || e).toString().split('\n').slice(0, 7).join(' ')); }
           if (said) fail.push('said: ' + said); res.push([id, fail]);
         }
       } finally { console.error = seen; }

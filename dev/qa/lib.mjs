@@ -282,7 +282,9 @@ export function readJSON(file) { try { return JSON.parse(fs.readFileSync(file, '
 export async function aim(pg, x, y) {
   const at = () => pg.evaluate(() => { const c = globalThis.__tbUi?.uiState?.().cursor; return c?.on ? [c.x, c.y, innerWidth, innerHeight] : null; });
   const near = (c) => Math.abs(c[0] - x) < 1.5 && Math.abs(c[1] - y) < 1.5;
-  await pg.mouse.move(x, y, { steps: 3 }); let c = await at(); if (!c || near(c)) return;
-  await pg.mouse.move(c[2] - 1, c[3] - 1, { steps: 3 }); await pg.mouse.move(0, 0, { steps: 6 }); await pg.mouse.move(x, y, { steps: 5 }); c = await at();
+  // the drawn cursor adds up how far the mouse went once a frame, so each leg has to be over before the next one starts
+  const seen = () => pg.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  await pg.mouse.move(x, y, { steps: 3 }); await seen(); let c = await at(); if (!c || near(c)) return;
+  await pg.mouse.move(c[2] - 1, c[3] - 1, { steps: 3 }); await seen(); await pg.mouse.move(0, 0, { steps: 6 }); await seen(); await pg.mouse.move(x, y, { steps: 5 }); await seen(); c = await at();
   if (c && !near(c)) throw new Error(`the drawn cursor is at ${c[0]}, ${c[1]} instead of ${x}, ${y}`);
 }
