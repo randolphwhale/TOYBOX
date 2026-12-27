@@ -428,6 +428,34 @@ export class LadAnim {
     const w = Math.sin(this.m.time * 9) * 0.12; T.bodyY = -0.1; T.torsoX = 0.14; T.headX = -0.1; T.mouth = 0.55; T.capeX = 0.7;
     this.stand(0.23, 0.04, -0.04); this.arm(0, -0.35, 1.3 + w, 0.35); this.arm(1, -0.35, 1.3 - w, 0.35);
   }
+  // The kart supplies the hop. Blend from the actual driving pose so the hands
+  // return to the wheel even on a short trick or a sped-up landing.
+  kartTrick(T, { q, up }) {
+    const seat = { ...T }, rise = sat(up);
+    if (this.m.who === 'lass') {
+      // Hold the mitten at her mouth, then send it out with the heart at 45%.
+      const blow = smooth((q - 0.39) / 0.17);
+      T.spinY = 3.02 - 0.2 * blow; T.torsoY = 0.06 - 0.17 * blow; T.headY = -0.08 + 0.26 * blow;
+      T.torsoX = 0.08 - 0.16 * blow; T.headX = 0.12 - 0.31 * blow; T.headZ = 0.12;
+      T.mouth = 0.1 + 0.3 * blow;
+      if (q > 0.43 && q < 0.76) this.m.mien = 'wink';
+      this.hand(0, 0.07 + 0.3 * blow, 1.04 - 0.15 * blow, 0.59 - 0.06 * blow,
+        { tag: 'kiss', k: rise, fast: true, dir: _a.set(0.35 - 0.82 * blow, 0.42 - 0.36 * blow, 0.84).normalize(), palm: _b.set(0, 1, -0.6) });
+      this.arm(1, 0.35, 0.85, 1.4, -0.5);
+      this.leg(0, 0.05, 0.1, 0.03, 0.3); this.leg(1, 0.1, 1.55, 0.1, 0.7);
+    } else {
+      // Turn to the chase camera, then open both arms into a V.
+      const cheer = Math.sin(Math.PI * sat((q - 0.16) / 0.65));
+      T.spinY = Math.PI; T.torsoX = -0.08; T.headX = -0.1; T.mouth = 1;
+      if (rise > 0.5) this.m.mien = 'smile';
+      this.arms(-3.08, 1.08 - 0.23 * cheer, 0.22 - 0.16 * cheer);
+      this.stretch(0.28 * cheer);
+      this.legs(-0.14, 0.44 + 0.24 * cheer, 0.46, 0.4);
+    }
+    T.bodyY = 0.04; T.torsoZ = 0; T.capeX = 0.8;
+    const direct = this.m.direct = {};
+    for (const key in T) if (T[key] !== seat[key]) direct[key] = T[key] = lerp(seat[key], T[key], rise);
+  }
   mounted(p, T, t, sp) {
     const rp = this.m.riderPose, br = Math.sin(t * 2.6), bob = Math.sin(t * 9) * 0.035 * sat(sp / 6), wind = 0.4 + sat(sp * 0.08);
     switch (hangsFrom(p.mounted) ? 'hang' : rp) {
@@ -452,6 +480,7 @@ export class LadAnim {
       }
       default: T.bodyY = -0.2; this.legs(-1.4, 0.8, 0.14, -0.05); this.arms(-0.95, 0.2, 0.6, 0.3); T.torsoX = 0.12 + bob; T.headX = -0.06; T.torsoZ = clamp(this.m.yawRate * -0.06, -0.2, 0.2); T.capeX = wind;
     }
+    if (p.mounted?.heroTrick) this.kartTrick(T, p.mounted.heroTrick);
   }
   // Hanging from something that carries him along. A bar is in front of his face with his hands on it, a pole in front of his chest. With his
   // arms full he holds on with his right hand and hugs the thing with his left: under the bar, or beside the pole.
