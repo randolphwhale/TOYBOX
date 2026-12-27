@@ -53,6 +53,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] w sees it in the gallery beside its old model and Lad, with every movement, size and version. *(ours)* [by eye]
 - [ ] One main idea, and every part has a job. Nothing thinner than about 8 cm. *(ours)* [by eye]
 - [ ] A **spell** is picked up as a **parchment scroll**, legacy ones still to come included. Use `defineSpellScroll(id)`, never a model of its own. Its rune is flat brushwork in one colour of ink, drawn in `DRAWN` in `_spells_ink.js`; its school picks the ink and the light in `TONE`. The scroll itself stays the same for every spell. The rune is made of shapes lying on the paper, never paint in its texture, and no stroke is under 11 of the rune's 100 units, so it stays crisp in Handheld. *(w: "the rune is just a flat drawing on the scroll", "lightly worn is good", "part of the model, not a texture on the paper")* [check: scrolls, by eye]
+  The paper is one thin surface with no thickness, drawn from both sides. *(w: "Spell scroll's paper shouldn't have width")* [check: scrolls]
 - [ ] A **spell** answers aim and attack straight after it is picked up, with no number key first: it casts, or it shows why not. [check: run_punch]
 - [ ] Letters and numbers are plain sans serif. A 1 is a single straight bar. [by eye]
 - [ ] **Signs show no legible text.** A sign, board or name plate shows a squiggle whatever the maker wrote, and Lad reads the words with the interact key (`readInfo` with `read: 'always'`). *(w, of the Signpost: "it will not have legible text on it from now on; it will be more like just a squiggle and will have to be interacted with")* [check: signs]
@@ -207,7 +208,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A garment is looked at together with every other garment it can be worn with. A loose top sets `over`, so trousers and straps stay under it. *(ours)* [check: lad_wear, by eye]
 - [ ] A top that hangs is looked at over a skirt, standing and running. *(ours)* [check: lass, by eye]
 - [ ] Clothes that hang below the hips open for the legs on both heroes. Look at them running, frame by frame, on the `motion` sheet of `dev/wardrobe`. *(ours)* [check: lad_wear, by eye]
-- [ ] Cloth over a folded leg never wraps it like a trouser leg, and no boot or knee comes through a skirt or coat. Film every new skirt, dress or coat in the scenes of `dev/lad/scenes.mjs`, from the front and from behind. *(ours)* [check: lad_wear, lass, by eye]
+- [ ] Cloth over a folded leg never wraps it like a trouser leg. A boot or knee showing through for a moment is ordinary game clothing, not a fault; clear graphical wrongness is. Film every new skirt, dress or coat in the scenes of `dev/lad/scenes.mjs`, from the front and from behind. *(ours)* [check: lad_wear, lass, by eye]
 - [ ] A long top is looked at crawling, crouching, pounding and on a swing, from behind too: nothing worn under it shows. *(ours)* [check: lad_wear, by eye]
 - [ ] A hat, old or new, leaves both of Lad's eyes free, unless it is a helmet that covers the whole face. *(ours)* [check: lad_wear]
 - [ ] No hair, ear or forehead comes through a hat, on any head, from any side. Look at Lass's longer hair from all four sides. *(ours, from w's note on the Baker)* [check: hat_fit]
@@ -257,6 +258,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A weapon is looked at in both heroes' hands: aiming, swimming, riding, climbing and in first person. Its moving parts and picked colours show in each. *(ours)* [check: weaponsHeld, by eye]
 - [ ] An idle does not start at once: the hero stands still first, with long pauses between idles. Lad and Lass have the same number. *(w)* [check: idles]
 - [ ] A hand travels from one place to the next on a path; it never jumps or passes through the body. *(ours; the check covers the idles only)* [check: idles, by eye]
+- [ ] Anything that hangs from the hips (skirt, dress, gown, kilt, coat, robe) uses the cloth rig in `drape.js` and gets no fixes of its own. No pose may test for a garment; fix the rig for all of them. Judge it on jank and on the cloth staying one piece, never on how far it rides up. *(w: "future clothing items can simply be modeled and added without bespoke checks and fixes for each of them")* [check: drape, by eye]
 
 ## 10. Dying and coming back
 

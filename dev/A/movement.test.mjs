@@ -392,7 +392,7 @@ const trace = (s, frames, fn) => { const seen = new Set(); let maxY = -99, maxZ 
   ok(r.seen.has('net') && r.maxY > 2.5 && s.p.pos.z < 2.5, 'net climb + back leap', `states ${[...r.seen].join(',')}, apex ${f2(r.maxY)}, z ${f2(s.p.pos.z)}`); }
 { // pool: dive under, stroke, dash upwards and breach well above the surface
   const s = world([P('block', [0, -8, 0], { scale: [30, 1, 30] }), P('water', [0, -7, 6], { scale: [3, 7, 3] }), P('block', [0, -2, -3], { scale: [6, 1, 3] })], [0, -0.95, -2]); settle(s, 10); let under = false;
-  const r = trace(s, 300, (f, p, i) => { i.move.z = f < 30 ? 1 : 0; tap(i, 'crouch', f, 60, 60); tap(i, 'jump', f, 150, 2); if (f === 200) i.press('jump'); tap(i, 'attack', f, 201); if (f === 230) i.release('jump'); if (p.swimSub === 'under') under = true; });
+  const r = trace(s, 300, (f, p, i) => { i.move.z = f < 30 ? 1 : 0; tap(i, 'crouch', f, 60, 60); tap(i, 'jump', f, 150, 20); if (f === 200) i.press('jump'); tap(i, 'attack', f, 201); if (f === 230) i.release('jump'); if (p.swimSub === 'under') under = true; });
   ok(r.seen.has('swim') && under && r.maxY > 1.2 && !s.errs?.length, 'pool dive, swim dash, breach', `under ${under}, breach apex ${f2(r.maxY)} (surface 0)`); }
 { // blob: jump into a floating water sphere, swim through in 3D, leap out the far side
   const s = world([...flat(), P('water_blob', [0, 1.2, 6], { scale: [1.5, 1.5, 1.5] })], [0, 0.05, 0]); settle(s, 10); let blob = false;

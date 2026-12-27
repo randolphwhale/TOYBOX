@@ -175,7 +175,7 @@ export function registerShapes() {
   base('shape_bird', 'Bird Form', 0xff8a3d, '3 extra flaps + glide, action = swoop', (t) => { t.airJumps += 3; t.airJumpVel = 12.5; t.glide = true; t.glideFall = 1.6; t.glideSpeed = 11; t.gravityDown *= 0.8; }, (p, ctx) => {
     if (p.grounded) return 0; const f = fwd(p); p.vel.x = f.x * 15; p.vel.z = f.z * 15; p.vel.y = Math.max(p.vel.y, 3); ctx?.audio?.play('whoosh', { pos: p.pos, pitch: 1.6 }); ctx?.particles?.burst('leaf', p.pos.clone().setY(p.pos.y + 0.6), { count: 6, color: 0xff8a3d }); return 0.9;
   });
-  base('shape_boulder', 'Boulder Form', 0x9a96a8, 'heavy: crush foes and blocks, action = slam', (t) => { t.runSpeed *= 0.8; t.groundAccel *= 0.5; t.groundDecel *= 0.4; t.jumpVel *= 0.82; t.gravityDown *= 1.4; t.terminal = 45; t.swimGravity *= 4; t.swimStroke *= 0.3; t.swimSink = 9; t.poundRadius *= 1.8; t.knockH *= 0.3; t.knockV *= 0.3; }, (p, ctx) => {
+  base('shape_boulder', 'Boulder Form', 0x9a96a8, 'heavy: crush foes and blocks, action = slam', (t) => { t.runSpeed *= 0.8; t.groundAccel *= 0.5; t.groundDecel *= 0.4; t.jumpVel *= 0.82; t.gravityDown *= 1.4; t.terminal = 45; t.swimGravity *= 4; t.swimRise *= 0.3; t.swimSink = 9; t.poundRadius *= 1.8; t.knockH *= 0.3; t.knockV *= 0.3; }, (p, ctx) => {
     if (!p.grounded) { p.vel.y = -32; p.vel.x *= 0.3; p.vel.z *= 0.3; S.airVy = -32; } else { const f = fwd(p); p.vel.x = f.x * 14; p.vel.z = f.z * 14; crushAround(p, ctx, 1.4); }
     ctx?.audio?.play('pound', { pos: p.pos, pitch: 1.2, volume: 0.6 }); return 0.8;
   });
