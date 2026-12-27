@@ -21,7 +21,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   constructor(owner, ctx, o) {
     super(owner, ctx, o);
     this.drive = true; this.upV = this.up.clone(); this.lift = 0; this.off = 0; this.st = 0; this.slip = 0; this.pend = 0; this.wasDrift = false; this.turned = 0; this.fly = this.flyH = 0;
-    this.soft = false; this.stillT = 0; this.looseT = 0; this.roll = 0; this.wheelY = 0; this.recorder = null;
+    this.soft = false; this.stillT = 0; this.looseT = 0; this.roll = 0; this.wheelY = 0; this.wasTrick = this.trickNow = false; this.wallTurn = 1; this.trickAir = 0; this.recorder = null;
   }
   // ---------------------------------------------------------------- what others ask of it
   boost(k, t, src = '') {
@@ -52,6 +52,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     let steer = out ? 0 : clamp(ctl.steer || 0, -1, 1); if (hk === 'wobble') steer = steer * 0.6 + Math.sin(this.t * 9) * 0.25;
     this.st += (steer - this.st) * (1 - Math.exp(-dt / FEEL.react));
     if (this.frozen) { this.speed = this.lat = 0; this._dropDrift(); }
+    { const t = !!(ctl.trick ?? ctl.drift); this.trickNow = t && !this.wasTrick; this.wasTrick = t; } // shaking the mouse; elsewhere the drift button does both
     if (this._flow(dt, ctl, steer, out)) { // on a rail or a wall, or over a half-pipe's lip
       this._spinning(dt, hk); if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
       this._hazardStep(dt); this._pose(dt, true); this._orient(); return;
@@ -78,8 +79,9 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   // ---------------------------------------------------------------- the rules: drift, speed, turning
   _drift(dt, steer, held, out) {
     const press = held && !this.wasDrift; this.wasDrift = held;
-    if (press && this.airborne && !this.tricked && (this.gliding ? this.glideT < 0.4 : this.trickArm > 0 || this.airT > 0.12)) { this._startTrick(steer); return; }
-    if (press) { this.trickPress = this.t; if (!this.airborne && !out && this.hopT <= 0) { this.hopT = FEEL.hop; this.pend = FEEL.hop + 0.35; } }
+    if (this.trickNow) this.trickPress = this.t;
+    if (this.trickNow && this.airborne && !this.tricked && (this.gliding ? this.glideT < 0.4 : this.trickArm > 0 || this.airT > 0.12)) { this._startTrick(steer); return; }
+    if (press) { if (!this.airborne && !out && this.hopT <= 0) { this.hopT = FEEL.hop; this.pend = FEEL.hop + 0.35; } }
     if (this.hopT > 0) this.hopT -= dt;
     if (held && this.pend > 0 && !this.driftDir && !this.airborne && !out && this.speed > MIN_DRIFT && Math.abs(steer) > 0.25) { this.driftDir = Math.sign(steer); this.charge = 0; this.tier = 0; }
     if (!this.driftDir) return;
@@ -107,6 +109,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     else if (thr > 0.05) {
       if (v < 0) v += BRAKE * dt; // (and on through nought: a hill may push it back again and again)
       else if (v < top * thr) v = Math.min(top * thr, v + top0 * FEEL.accel * (S.sticky ? 0.6 : 1) * (1.15 - Math.min(1, v / top0)) * dt);
+      else if (thr < 0.97 && v < top) v = Math.max(top * thr, v - COAST * 2.4 * dt); // eased back a little: it settles at that speed
     } else if (brk > 0.05) {
       this.stillT = Math.abs(v) < 0.3 ? this.stillT + dt : v < 0 ? 1 : 0;
       if (v > 0) v = Math.max(0, v - BRAKE * brk * dt); else if (this.stillT > 0.12) v = Math.max(-BACK * brk, v - 14 * dt);
@@ -118,7 +121,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   _turn(dt) {
     const v = Math.hypot(this.speed, this.lat), top = Math.max(1, this.topBase()), into = this.st * this.driftDir, hand = this.n.hand;
     const yaw = (this.driftDir ? this.driftDir * (FEEL.drift + (into > 0 ? FEEL.driftIn : FEEL.driftOut) * into)
-      : this.st * FEEL.turn * (1 + FEEL.slowTurn * (1 - Math.min(1, v / top))) * clamp(v / 4, 0, 1) * (this.speed < 0 ? -1 : 1)) * hand;
+      : this.st * FEEL.turn * (1 + FEEL.slowTurn * (1 - Math.min(1, v / top))) * clamp(v / 4, 0, 1) * (this.speed < 0 ? -1 : 1) * this.wallTurn) * hand;
     if (this.gliding) { const y = this.st * FEEL.glideTurn * (this.kite?.turn || 1) * (this.traits.kiteTurn || 1); this.fwd.applyAxisAngle(Y, -y * dt).normalize(); return y; }
     if (this.airborne) return yaw;
     this.fwd.applyAxisAngle(this.up, -yaw * dt).normalize();
@@ -155,8 +158,9 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   // a trick fits the flight that is left, and always pays when he lands: it never costs speed
   _startTrick(steer) {
     super._startTrick(steer); const h = this.ctx.world?.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.3, 40), y = h ? Math.max(0, this.pos.y - h.y) : 40, left = (this.v3.y + Math.sqrt(this.v3.y ** 2 + 2 * G * y)) / G;
-    this.trickDur = this.trickT = clamp(left * 0.85, 0.2, this.trickDur);
+    this._trickFits(left);
   }
+  _trickFits(left) { this.trickAir = left; this.trickDur = this.trickT = clamp(left * 0.85, 0.2, FEEL.trickTime); }
   _land(n) { if (this.airT < 0.25) this.tricked = false; this.trickT = 0; super._land(n); }
   // ---------------------------------------------------------------- on a track piece: its own surface, so loops and banks hold
   _road(dt) {

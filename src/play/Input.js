@@ -353,7 +353,7 @@ export class Input {
     if (this.bindings.scheme !== 'th' && (this.pointerLocked || this._mouse.rmb || drivesKart(this))) {
       const c = (v) => (v > MOVE_CLAMP ? MOVE_CLAMP : v < -MOVE_CLAMP ? -MOVE_CLAMP : v || 0);
       const dx = c(e.movementX), dy = c(e.movementY);
-      this._mouse.dx += dx; this._mouse.dy += dy; this._lookT = now();
+      this._mouse.dx += dx; this._mouse.dy += dy; this._mouse.gone = (this._mouse.gone || 0) + Math.hypot(dx, dy); this._lookT = now();
       const t = now(); if (t - this._mouse.travelT > 250) { this._mouse.travel = 0; this._mouse.travelT = t; }
       this._mouse.travel += Math.abs(dx) + Math.abs(dy);
       if (this._mouse.travel > 40) this._noteFamily('km');
@@ -693,7 +693,7 @@ export class Input {
     if (this._recT > 0) { if (manual) this._recT = 0; else lx += this._recentreStep(dt); }
     this.look.dx = mdx + lx; this.look.dy = mdy + ly;
     this.lookActive = manual;
-    this._mouse.side = this.enabled ? this._mouse.dx * ms : 0; this._mouse.rise = this.enabled ? -this._mouse.dy * ms : 0; this._mouse.dx = 0; this._mouse.dy = 0; // a kart steers by side, and tips its wings by rise
+    this._mouse.side = this.enabled ? this._mouse.dx * ms : 0; this._mouse.rise = this.enabled ? -this._mouse.dy * ms : 0; this._mouse.path = this.enabled ? (this._mouse.gone || 0) * ms : 0; this._mouse.gone = 0; this._mouse.dx = 0; this._mouse.dy = 0; // a kart steers by side, and tips its wings by rise
     if (this._captureFrames>0) this._captureFrames--;
     this.zoom = this.enabled ? zoom : 0; this._wheel = 0;
 

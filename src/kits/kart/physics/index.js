@@ -784,7 +784,7 @@ export class KartEntity extends Entity {
     k.onTier = (t) => { burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.3), { count: 8, color: (k.drive ? SPARKS : TIER_COLORS)[t] }); if (self.ridden) sfx(ctx, 'ui', { pitch: 1 + t * 0.2, volume: 0.3 }); };
     k.onMiniTurbo = (t) => { if (!k.drive) burst(ctx, 'fire', self._behind(1.3), { count: 6 + t * 4 }); sfx(ctx, 'whoosh', { pos: self.pos, pitch: 1 + t * 0.15 }); };
     k.onWall = (hard) => { if (hard) burst(ctx, 'star', self.pos.clone().setY(self.pos.y + 0.6), { count: 5 }); else if (Math.random() < 0.3) burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.3), { count: 1, color: 0xffd23f }); };
-    k.onTrick = () => { burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.8), { count: 6, color: 0xffffff }); };
+    k.onTrick = () => { if (k.drive) self.heroTrick = { t: 0, dur: 0, q: 0, up: 0 }; burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.8), { count: 6, color: 0xffffff }); };
     k.onCrane = () => { if (self.ridden) { try { ctx.ui?.toast?.('Crane lift! (-2 coins)', 'info', 1200); } catch (e) { /* */ } } };
   }
   rideHint() { return this.kb.drive ? [['jump', 'drift, in the air a trick'], ['action', 'get out']] : null; } // (look behind is A here, not the bound key: it joins when the kart has its own page in Controls)
@@ -828,7 +828,7 @@ export class KartEntity extends Entity {
   onDismount(p) { this.kb.wheel = 0; if(this.pilot)this.hidePlayer=this.pilot.visible=false; this.rider = null; this.inp = null; resetRider(p); }
   seatRider() {
     if (!this.ridden) return; const p = this.ctx.player; const s = this.seatOffset; const k = this.kb;
-    const lift = k.drive ? k.lift : this.vis ? this.vis.position.y : 0;
+    const lift = k.drive ? k.lift + (this.heroTrick ? 0.8 * this.heroTrick.up : 0) : this.vis ? this.vis.position.y : 0;
     _a.set(s[0], s[1] + lift, s[2]).applyQuaternion(k.quat); p.pos.copy(this.pos).add(_a); p.yaw = this.yaw; if (p.vel) p.vel.copy(this.vel);
   }
   _behind(d) { const k = this.kb; return this.pos.clone().addScaledVector(k.fwd, -d).addScaledVector(k.up, 0.35); }
@@ -837,12 +837,12 @@ export class KartEntity extends Entity {
     if (this.aiControl) { const a = this.aiControl; c.steer = a.steer || 0; c.throttle = a.throttle || 0; c.brake = a.brake || 0; c.drift = !!a.drift; c.hop = !!a.hop; c.trick = !!a.trick; c.respawn = false; c.park = !!a.park; return c; }
     const inp = this.ridden ? this.inp || this.ctx.input : null;
     if (!inp) { c.steer = 0; c.throttle = 0; c.brake = 0; c.park = true; c.drift = false; c.hop = false; c.trick = false; c.respawn = false; return c; }
-    const K = k_input(this, inp); if (K) { c.park = false; c.steer = K.steer; c.throttle = K.go; c.brake = K.brake; c.drift = K.drift; c.tilt = K.tilt; c.side = K.side; c.hop = c.trick = false; c.respawn = !!inp.respawn?.held; return c; }
+    const K = k_input(this, inp); if (K) { c.park = false; c.steer = K.steer; c.throttle = K.go; c.brake = K.brake; c.drift = K.drift; c.trick = K.trick; c.park = !!K.park; c.tilt = K.tilt; c.side = K.side; c.hop = false; c.respawn = !!inp.respawn?.held; return c; }
     const mx = inp.move?.x ?? 0, mz = inp.move?.z ?? 0;
     const gain = pedalGain(mx, mz);
     c.park = false; c.steer = clamp(mx * gain, -1, 1);
     c.throttle = clamp(mz * gain, 0, 1); c.brake = clamp(-mz * gain, 0, 1);
-    c.hop = !!inp.jump?.held; c.drift = !!(inp.jump?.held || inp.crouch?.held); c.trick = !!(inp.trick?.held || inp.trick?.pressed);
+    c.hop = !!inp.jump?.held; c.drift = !!(inp.jump?.held || inp.crouch?.held); c.trick = !!(inp.trick?.held || inp.trick?.pressed) || (this.kb.drive && c.drift);
     c.respawn = !!(inp.respawn?.held) || (!!inp.whistle?.held && !this._raceBusy());
     return c;
   }
@@ -861,6 +861,12 @@ export class KartEntity extends Entity {
   _visuals(dt, ctx) {
     const k = this.kb, r = this.refs, sp = k.speed;
     if (k.drive && !this.fx) this.fx = new DriveFx(this);
+    if (this.heroTrick) { // he hops up out of the seat, strikes his pose over the turning kart and is back in it for the landing
+      const h = this.heroTrick, down = !k.airborne && k.mode !== 'rail' && k.mode !== 'pipe'; h.dur ||= clamp(k.trickAir * 0.9, 0.3, 0.72); h.t += dt * (down ? 4 : 1); h.q = h.t / h.dur;
+      const e = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }; h.up = e(h.q / 0.24) * e((1 - h.q) / 0.26);
+      if (!h.kiss && h.q > 0.45 && this.rider?.model?.who === 'lass' && this.rider.model.lad?.kartTrick) { h.kiss = true; this.fx?.kiss(this, ctx); }
+      if (h.q >= 1) this.heroTrick = null;
+    }
     for (const w of r.wheels || []) w.rotation.x += (sp / 0.32) * dt;
     for (const f of r.fronts || []) f.rotation.y = -k.steerVis * 0.45;
     if (r.drum) r.drum.rotation.x += (sp / 0.5) * dt;
@@ -873,7 +879,7 @@ export class KartEntity extends Entity {
       // full orientation relative to the yaw the World applies, then slip, hop, tricks, hits and bike lean on top
       _q.setFromAxisAngle(UPV, this.yaw).invert().multiply(k.quat); vis.quaternion.copy(_q);
       let rx = -k.tumble - k.wheelie * 0.35, ry = -k.slipVis + k.spinVis, rz = k.drive ? -k.roll : k.driftDir * 0.08;
-      if (k.trickT > 0 || k.flipVis > 0) { const a = Math.min(1, k.flipVis) * Math.PI * 2; if (k.trickKind === 'flip') rx -= a; else if (k.trickKind === 'spinL') ry += a; else if (k.trickKind === 'spinR') ry -= a; else rz += a; }
+      if (k.trickT > 0 || k.flipVis > 0) { const a = Math.min(1, k.flipVis) * Math.PI * 2; if (k.drive) { const q = Math.min(1, k.flipVis), a = (1 - (1 - q) ** 2) * Math.PI * 2, s = Math.sin(q * Math.PI); if (k.trickKind === 'twirl') { ry += Math.sin(a) * 0.6; rx -= s * 0.35; } else { ry += k.trickKind === 'spinR' ? -a : a; rx -= s * (k.trickKind === 'flip' ? 0.5 : 0.2); } } else if (k.trickKind === 'flip') rx -= a; else if (k.trickKind === 'spinL') ry += a; else if (k.trickKind === 'spinR') ry -= a; else rz += a; }
       if (k.traits.bike) rz += -k.steerVis * 0.35 * clamp(Math.abs(sp) / 12, 0, 1);
       _q.setFromEuler(_pose.set(rx, ry, rz)); vis.quaternion.multiply(_q);
       const sq = k.squash > 0 ? 1 - Math.sin((k.squash / 0.18) * Math.PI) * 0.18 : 1; vis.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));

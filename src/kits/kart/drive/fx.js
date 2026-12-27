@@ -66,7 +66,16 @@ export class DriveFx {
       if (!k.airborne && sp > 6 && (k.surface.offroad || k.surface.powder)) puff(ctx, 'dust', at(Math.random() < 0.5 ? -0.6 : 0.6, -0.8), { count: 1, color: k.surface.dust, size: 0.3 });
       if (k.underwater && Math.random() < 0.3) puff(ctx, 'bubble', at(0, 0), { count: 1 });
     }
-    this._sound(ctx, k, sp, boost);
+    this._heart(dt, ctx); this._sound(ctx, k, sp, boost);
+  }
+  // the heart that Lass blows: it swells as it leaves her hand and drifts back past the camera
+  kiss(e) {
+    if (!this.heart) { const s = new THREE.Shape(); s.moveTo(0, -0.5); s.bezierCurveTo(-0.95, 0.12, -0.5, 0.78, 0, 0.32); s.bezierCurveTo(0.5, 0.78, 0.95, 0.12, 0, -0.5); const g = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelSize: 0.09, bevelThickness: 0.09, bevelSegments: 3, curveSegments: 10 }).translate(0, 0, -0.06); this.shapes.push(g); this.pink = new THREE.MeshStandardMaterial({ color: 0xff4f8b, emissive: 0xff2f70, emissiveIntensity: 0.35, roughness: 0.35, transparent: true }); this.heart = new THREE.Mesh(g, this.pink); this.heart.name = 'kiss'; }
+    this.heartT = 0; e.object3D?.parent?.add(this.heart); const k = e.kb; this.heart.position.copy(e.pos).addScaledVector(k.upV, 1.75 + k.lift).addScaledVector(k.fwd, -0.75); const r = _r.crossVectors(k.fwd, k.upV); this.heart.position.addScaledVector(r, -0.5); this.heartV = k.v3.clone().addScaledVector(k.fwd, -2.2).addScaledVector(k.upV, 1.1).addScaledVector(r, -1.1);
+  }
+  _heart(dt, ctx) {
+    const h = this.heart; if (!h?.parent) return; this.heartT += dt; const q = this.heartT / 0.9; if (q >= 1) { h.removeFromParent(); return; }
+    h.position.addScaledVector(this.heartV, dt); h.scale.setScalar(0.42 * Math.min(1, q * 6) * (1 + 0.12 * Math.sin(this.heartT * 22))); this.pink.opacity = Math.min(1, (1 - q) * 3); const c = ctx.camera?.camera; if (c) { h.quaternion.copy(c.quaternion); h.rotateZ(0.2 * Math.sin(this.heartT * 9)); }
   }
   _sound(ctx, k, sp, boost) {
     const a = ctx.audio; if (typeof a?.engine !== 'function') return;
@@ -76,5 +85,5 @@ export class DriveFx {
     a.engine(true, { pitch: 0.75 + gear * 0.28 + within * 0.62 + (boost ? 0.35 : 0) - (k.gliding ? 0.3 : 0), hold: 0.25 }); this.audio = a;
   }
   quiet() { if (this.audio) { try { this.audio.engine(false); } catch (e) { /* */ } this.audio = null; } }
-  dispose() { this.quiet(); this.wings?.dispose(); this.group.removeFromParent(); for (const g of this.shapes) g.dispose(); this.wind.geometry.dispose(); this.wind.material.dispose(); this.wind.dispose(); for (const m of [this.hot, this.white, this.orange, this.yellow]) m.dispose(); }
+  dispose() { this.quiet(); this.wings?.dispose(); this.heart?.removeFromParent(); this.pink?.dispose(); this.group.removeFromParent(); for (const g of this.shapes) g.dispose(); this.wind.geometry.dispose(); this.wind.material.dispose(); this.wind.dispose(); for (const m of [this.hot, this.white, this.orange, this.yellow]) m.dispose(); }
 }

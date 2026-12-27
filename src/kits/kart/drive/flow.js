@@ -105,10 +105,10 @@ export const flow = (Base) => class Flow extends Base {
     else this._build(dt, [FEEL.grind1, FEEL.grind2, FEEL.grind3]);
     this.pos.copy(_a).addScaledVector(this.up, -HANG).addScaledVector(this.gapV, g); this.v3.copy(_b).multiplyScalar(this.speed); this.body.vel.copy(this.v3); this.body.grounded = false; this.vy = this.v3.y;
     if (over) return this._offRail(_c.copy(this.v3).setY(Math.max(this.v3.y, 0.5)), 0);
-    if (!press) return;
-    const side = ctl.side || (Math.abs(steer) > 0.35 ? Math.sign(steer) : 0);
+    if (!press && !this.trickNow) return;
+    const side = !press ? 0 : ctl.side || (Math.abs(steer) > 0.35 ? Math.sign(steer) : 0);
     if (side) { this._right(_a); const v = _c.copy(this.v3).addScaledVector(_a, side * FEEL.railLeap).setY(Math.max(0, this.v3.y * 0.4) + FEEL.railJump); this._offRail(v, side); }
-    else if (this.railHop <= 0) { this.railHop = 0.5; this.trickKind = 'twirl'; this.trickDur = this.trickT = 0.46; this.flipVis = 0; this.onTrick?.('twirl'); play(this, 'whoosh', { pitch: 1.4, volume: 0.4 }); }
+    else if (this.railHop <= 0) { this.railHop = 0.5; this.trickAir = 0.5; this.trickKind = 'flip'; this.trickDur = this.trickT = 0.46; this.flipVis = 0; this.onTrick?.('flip'); play(this, 'whoosh', { pitch: 1.4, volume: 0.4 }); }
   }
   _offRail(v, side) {
     this.railOff = this.railId; this.railOffT = 0.6; this.railId = null; this.pos.y += 0.4; this.trickT = this.flipVis = 0; this.tricked = false; this._letGo(v); this._pay(); this.trickArm = 0.3; this.onRail?.(false);
@@ -147,7 +147,7 @@ export const flow = (Base) => class Flow extends Base {
     _b.copy(hit.point).addScaledVector(n, 0.03).setY(this.pos.y + 0.7); this.gapV.copy(this.pos).sub(_b); this.gapT = 1; this.squash = 0.16; play(this, 'land', { pitch: 1.3, volume: 0.6 }); return true;
   }
   _wallRun(dt, ctl, steer, out) {
-    const press = this._pressed(ctl), n = this.wallN, v = this.v3; this.airT = 0; this.wallRunT += dt;
+    const press = this._pressed(ctl) || this.trickNow, n = this.wallN, v = this.v3; this.airT = 0; this.wallRunT += dt;
     if (out) return this._offWall(1, 0, false);
     if (press) return this._offWall(FEEL.wallLeap, Math.max(5, FEEL.wallJump - 1.3 * this.wallHops++), true);
     v.y -= FEEL.wallFall * dt; const vy = v.y; _a.set(v.x, 0, v.z).normalize();
