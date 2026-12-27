@@ -5,6 +5,7 @@ import * as Mallet from '../successor/models/pieces/gear_base_toy_mallet.js';
 import * as Blaster from '../successor/models/pieces/gear_base_toy_blaster.js';
 import * as Hook from '../successor/models/pieces/gear_base_grappling_hook.js';
 import * as Pump from '../successor/models/pieces/gear_gallery_pump.js';
+import * as Disc from '../successor/models/pieces/gear_discus.js';
 import { gameMaterial } from './modelMaterial.js';
 import { pumpAt } from '../play/player/weaponStance.js';
 // The approved Bow, Slingshot, Squeaky Mallet, Toy Blaster, Grappling Hook and Boardwalk Shotgun in the game and the editor.
@@ -13,7 +14,7 @@ import { pumpAt } from '../play/player/weaponStance.js';
 // What Lad holds has live(s): the moving parts, set every frame by systems/loadout.js. s = { charge: 0..1, shot: seconds since the last
 // shot, hold: seconds the button is down, hit: seconds since a blow landed, hook: where the hook is in the weapon's own space, or null,
 // aim: he is aiming }
-export const PALETTES = { bow: Bow.palette, slingshot: Sling.palette, mallet: Mallet.palette, blaster: Blaster.palette, hook: Hook.palette, shotgun: Pump.palette };
+export const PALETTES = { bow: Bow.palette, slingshot: Sling.palette, mallet: Mallet.palette, blaster: Blaster.palette, hook: Hook.palette, shotgun: Pump.palette, discus: Disc.palette };
 const { clamp, smoothstep } = THREE.MathUtils, step = (a, b, x) => smoothstep(x, a, b);
 
 // Shapes that every copy uses are never freed with one of them. A shape is such a one when a second copy has the very same.
@@ -65,6 +66,24 @@ export const shotgunMesh = piece('shotgun', Pump, (o) => {
   // after a shot the pump goes back and forth once, before the next shot can come
   w.live = ({ shot }) => Pump.setPump(pump, body, pumpAt(shot), shot > 0.42); return w;
 });
+// it is not in his hand while it flies
+export const discusMesh = piece('discus', Disc, (o) => {
+  const w = ready('discus', Disc.weapon, o), d = w.getObjectByName('disc'); w.live = ({ out }) => { d.visible = !out; }; return w;
+});
+// the flying one: flat, turning on its node 'discSpin'. 'discWhirl' are the white streaks that go round it while it hovers, 'discShade' the
+// spot on the ground under it
+let WHIRL, SHADE;
+export function discusFlying(part, r) {
+  const root = new THREE.Group(), tilt = new THREE.Group(); tilt.name = 'discTilt'; tilt.position.y = r; root.add(tilt);
+  tilt.add(ready('discus flying', Disc.disc, { palette: part?.props?.$look?.palette }));
+  if (!WHIRL) {
+    const pos = [], idx = []; for (let k = 0; k < 2; k++) for (let i = 0; i <= 14; i++) { const u = i / 14, a = k * Math.PI + u * 2.1, w = 0.036 * Math.sin(u * Math.PI) ** 0.7; for (const s of [-1, 1]) pos.push(Math.sin(a) * (0.4 + s * w), 0, Math.cos(a) * (0.4 + s * w)); if (i) { const q = (k * 15 + i) * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); } }
+    WHIRL = new THREE.BufferGeometry(); WHIRL.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); WHIRL.setIndex(idx); WHIRL.userData.shared = true;
+    SHADE = new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2); SHADE.userData.shared = true;
+  }
+  const flat = (name, g, color, opacity, to) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide })); m.name = name; m.visible = false; m.userData.noBatch = true; to.add(m); };
+  flat('discWhirl', WHIRL, 0xffffff, 0.7, tilt); flat('discShade', SHADE, 0x1c2a3a, 0.28, root); return root;
+}
 
 // ---------- what they shoot, flying along +Z
 const shot = (name, make, at = 0) => () => { const g = new THREE.Group(), s = ready(name, make, {}); s.position.y = at; g.add(s); return g; };

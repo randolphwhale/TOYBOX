@@ -408,6 +408,7 @@ export class Loadout {
     if (this.carry.item) { this.carry.kickCheck?.(); this._carryButtons(dt, input); return; }
     this.carry.kickCheck?.();
     if (!rec) { this.holding = false; this.charge = 0; return; }
+    if (rec.control) { rec.control(this, dt, input); return; } // a weapon that runs its own buttons (systems/discus.js)
     // W3-12 family layer: resources, special (aim tap), air / dash verbs, swap strike, springheel cancels
     const special = this._famStep(dt, input, rec);
     this._devicesStep(dt, rec);
@@ -1078,7 +1079,7 @@ export class Loadout {
   _live(dt) {
     const m = this.player.model, w = m?.held, L = this._liveS ||= { charge: 0, shot: 9, hold: 0, hit: 9, hook: null, aim: false, grapple: false, up: 0 }; if (!m) return; m.weaponLive = L;
     const t = handTime(this.ctx), since = (at) => (at == null || t < at ? 9 : Math.min(9, t - at));
-    L.charge = this.charge || 0; L.shot = since(this._shotAt); L.hit = since(this._hitAt); L.hold = this.holding ? this.holdT : 0; L.aim = this.aiming; L.grapple = false; L.hook = null;
+    L.charge = this.charge || 0; L.shot = since(this._shotAt); L.hit = since(this._hitAt); L.hold = this.holding ? this.holdT : 0; L.aim = this.aiming; L.grapple = false; L.hook = null; L.out = !!this.activeRec?.isOut?.(this);
     if (!w?.live) return;
     if (this.activeRec?.tool === 'grapple') {
       const g = this.grapple, to = g ? g.point : this._ropeFlash?.to, p = this.player, H = this._hook ||= { k: 0, at: new THREE.Vector3() }; L.grapple = !!g;
