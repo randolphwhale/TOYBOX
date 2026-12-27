@@ -26,15 +26,18 @@ function gapOf(a, b) {
   let most = -Infinity; for (const [p, q] of [[a, b], [b, a]]) { const c = Math.cos(p.turn), s = Math.sin(p.turn), t = q.turn - p.turn, C = Math.abs(Math.cos(t)), S = Math.abs(Math.sin(t)), x = q.mid[0] - p.mid[0], z = q.mid[1] - p.mid[1];
     most = Math.max(most, Math.abs(x * c - z * s) - p.half[0] - q.half[0] * C - q.half[1] * S, Math.abs(x * s + z * c) - p.half[1] - q.half[0] * S - q.half[1] * C); } return most;
 }
+// A piece as a box standing upright
+const itemOf = (p, defOf) => { const def = defOf(p), size = [0, 1, 2].map((a) => def.size[a] * (Math.abs(p.scale?.[a]) || 1)); return { p, size, turn: partYaw(p), mid: [p.pos[0], p.pos[2]], half: [size[0] / 2, size[2] / 2], lo: p.pos[1], hi: p.pos[1] + size[1], far: Math.hypot(size[0], size[2]) / 2, shape: def.landShape?.(p), only: grassFacesOf(p.props?.grass ?? ['top']).join() === 'top' && p.props?.sides !== 'covered' }; };
+const touching = (A, B) => { const tall = Math.min(A.hi, B.hi) - Math.max(A.lo, B.lo); if (tall < -TOUCH) return false; const gap = gapOf(A, B); return !(gap > TOUCH || gap > -TOUCH && tall < TOUCH); };
 // The sets of blocks that touch and are not all in line with each other
 function atAngles(list, defOf) {
-  const items = list.map((p) => { const def = defOf(p), size = [0, 1, 2].map((a) => def.size[a] * (Math.abs(p.scale?.[a]) || 1)); return { p, size, turn: partYaw(p), mid: [p.pos[0], p.pos[2]], half: [size[0] / 2, size[2] / 2], lo: p.pos[1], hi: p.pos[1] + size[1], far: Math.hypot(size[0], size[2]) / 2, only: grassFacesOf(p.props?.grass ?? ['top']).join() === 'top' }; });
-  const line = (a, b) => { const t = (a.turn - b.turn) / (Math.PI / 2); return Math.abs(t - Math.round(t)) < 0.001; }; if (items.every((i) => line(i, items[0]))) return [];
+  const items = list.map((p) => itemOf(p, defOf));
+  const line = (a, b) => { const t = (a.turn - b.turn) / (Math.PI / 2); return Math.abs(t - Math.round(t)) < 0.001; }; if (items.every((i) => !i.shape && line(i, items[0]))) return [];
   const up = items.map((_, i) => i), root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, order = items.map((_, i) => i).sort((a, b) => items[a].mid[0] - items[a].far - items[b].mid[0] + items[b].far);
   for (let a = 0; a < order.length; a++) for (let b = a + 1; b < order.length; b++) { const A = items[order[a]], B = items[order[b]]; if (B.mid[0] - B.far > A.mid[0] + A.far + TOUCH) break;
-    const tall = Math.min(A.hi, B.hi) - Math.max(A.lo, B.lo); if (tall < -TOUCH) continue; const gap = gapOf(A, B); if (gap > TOUCH || gap > -TOUCH && tall < TOUCH) continue; const x = root(order[a]), y = root(order[b]); up[Math.max(x, y)] = Math.min(x, y); }
+    if (!touching(A, B)) continue; const x = root(order[a]), y = root(order[b]); up[Math.max(x, y)] = Math.min(x, y); }
   const sets = new Map(); items.forEach((it, i) => { const r = root(i); if (!sets.has(r)) sets.set(r, []); sets.get(r).push(it); });
-  return [...sets.values()].filter((s) => s.length > 1 && s.every((i) => i.only) && s.some((i) => !line(i, s[0])));
+  return [...sets.values()].filter((s) => s.length > 1 && s.every((i) => i.only) && s.some((i) => i.shape || !line(i, s[0])));
 }
 const TOUCH = 0.02, LEVEL = [0.2, 0.02, 0.2], // walls this close to level with each other are drawn level; heights stay true, because Lad stands on them
   LOOK = ['sides', 'style', 'paletteWash', 'passage'];
@@ -53,7 +56,7 @@ function joinKey(p, def, rigid, fate) {
   let hidden = ''; if (pr.$hidden) { hidden = partGroups(p)[0]; if (!hidden) return null; }
   const goes = fate ? fate(p) : ''; if (goes === null) return null;
   const { passage, radius, ...seen } = look; // being false is a secret: it never counts as looking different
-  return JSON.stringify([p.type, LOOK.map((k) => (k === 'passage' && pr[k] === 'scenery' ? null : pr[k]) ?? def.props?.[k]?.default ?? null), seen, ride[0] || '', hidden, goes]);
+  return JSON.stringify([def.joinsAs || p.type, LOOK.map((k) => (k === 'passage' && pr[k] === 'scenery' ? null : pr[k]) ?? def.props?.[k]?.default ?? null), seen, ride[0] || '', hidden, goes]);
 }
 
 // Blocks placed or sized by hand end up a little out of line, and a wall that ought to be one face then showed each block's own rounded
@@ -76,12 +79,18 @@ export function joinClusters(parts, defOf, { skip, fate } = {}) {
   const rigid = new Set(); for (const p of parts) { const g = rigidName(p); if (g) rigid.add(g); }
   const kinds = new Map();
   for (const p of parts) { const def = defOf(p); if (!def?.joins || skip?.(p)) continue; const k = joinKey(p, def, rigid, fate); if (!k) continue; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(p); }
+  // Land without walls of its own, a hill, goes with whatever it touches, whichever way the walls there look
+  const loose = [...kinds].flatMap(([k, list]) => list.filter((p) => defOf(p).joinsAnySides).map((p) => ({ p, k })));
+  for (let again = loose.length > 0; again;) { again = false;
+    for (const l of loose) { if (l.set) continue; const same = JSON.parse(l.k);
+      for (const [k, list] of kinds) { const other = JSON.parse(k); if (k === l.k || JSON.stringify([other[0], other[1].slice(1), other.slice(2)]) !== JSON.stringify([same[0], same[1].slice(1), same.slice(2)])) continue;
+        if (!list.some((q) => touching(itemOf(l.p, defOf), itemOf(q, defOf)))) continue; kinds.set(l.k, kinds.get(l.k).filter((q) => q !== l.p)); list.push(l.p); l.k = k; l.set = again = true; break; } } }
   const out = [];
   for (const [key, whole] of kinds) {
-    const angled = whole.length > 1 && !defOf(whole[0]).joinsInLine ? atAngles(whole, defOf) : [], taken = new Set(angled.flatMap((s) => s.map((i) => i.p))), list = whole.filter((p) => !taken.has(p));
+    const angled = whole.length > 1 && !defOf(whole[0]).joinsInLine ? atAngles(whole, defOf) : [], taken = new Set(angled.flatMap((s) => s.map((i) => i.p))), list = whole.filter((p) => !taken.has(p) && !defOf(p).landShape); // (land that is no block has only this way of joining)
     for (const set of angled) { const L = set[0], c = Math.cos(L.turn), s = Math.sin(L.turn), r5 = (v) => Math.round(v * 1e4) / 1e4;
       const blocks = set.map((i) => { const x = i.mid[0] - L.mid[0], z = i.mid[1] - L.mid[1], pos = [x * c - z * s, i.lo - L.lo, x * s + z * c].map(r5), turn = r5(i.turn - L.turn), C = Math.abs(Math.cos(turn)), S = Math.abs(Math.sin(turn)), w = i.half[0] * C + i.half[1] * S, d = i.half[0] * S + i.half[1] * C;
-        return { lo: [pos[0] - w, pos[1], pos[2] - d].map(r5), hi: [pos[0] + w, pos[1] + i.size[1], pos[2] + d].map(r5), faces: ['top'], land: { size: i.size.map(r5), pos, turn, seed: i.p.id } }; });
+        return { lo: [pos[0] - w, pos[1], pos[2] - d].map(r5), hi: [pos[0] + w, pos[1] + i.size[1], pos[2] + d].map(r5), faces: ['top'], land: { size: i.size.map(r5), pos, turn, seed: i.p.id, ...(i.shape ? { shape: i.shape } : {}) } }; });
       out.push({ lead: L.p, members: set.map((i) => i.p), blocks, rigid: !!JSON.parse(key)[3], sig: JSON.stringify([L.p.id, L.p.scale, key, set.map((i) => i.p.id), blocks]) }); }
     // sort into frames: blocks a quarter turn apart share one
     const frames = [];

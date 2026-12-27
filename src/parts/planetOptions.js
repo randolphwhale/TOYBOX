@@ -54,19 +54,26 @@ export function planetColliders(shape,k=[1,1,1],flags={},bare=null){
   return cylChain(ring,r,{h,top:(x,z)=>r+rise(x,z),bottom:(x,z)=>r-rise(x,z),flags}).map(c=>({...c,offset:c.offset.map((v,i)=>v/k[i]),radius:c.radius/Math.max(k[0],k[2]),h:h/k[1],whole}));
  }
  // Heights on a grid that is finer toward the edges, where the surface drops away
- const round=shape.kind==='acorn'||shape.kind==='cone',n=48,cache=new Map();
+ const round=shape.kind==='acorn'||shape.kind==='cone',hill=shape.kind==='hill',n=48,cache=new Map();
  const at=i=>Math.sin((i/n-.5)*Math.PI),spot=u=>(Math.asin(Math.max(-1,Math.min(1,u)))/Math.PI+.5)*n;
  const grid=(i,j)=>{
   const key=i*(n+1)+j;let c=cache.get(key);
   if(c===undefined)cache.set(key,c=columnOf(shape,at(i)*w/2*.99999,round?0:at(j)*d/2*.99999)||(shape.foot?[0,0]:[.5,.5]));
   return c;
  };
- const meet=onSkin(shape),exact=m=>{const near=heights(m);return (u,v)=>{const y=near(u,v);return y>0&&y<1?meet(u*w/2,0,v*d/2,0,h,0,y,.12):y}};
+ const meet=onSkin(shape);let exact=m=>{const near=heights(m);return (u,v)=>{const y=near(u,v);return y>0&&y<1?meet(u*w/2,0,v*d/2,0,h,0,y,.12):y}};
  const heights=m=>(u,v)=>{
   const a=spot(round?Math.hypot(u,v):u),b=round?0:spot(v),i=Math.min(n-1,Math.floor(a)),j=Math.min(n-1,Math.floor(b)),s=a-i,t=b-j;
   const near=grid(i,j)[m]*(1-s)+grid(i+1,j)[m]*s;
   return round||t<1e-9?near:near*(1-t)+(grid(i,j+1)[m]*(1-s)+grid(i+1,j+1)[m]*s)*t;
  };
+ if(hill){ // round, but not always as wide as it is deep: a grid of turns and of shares of the way out to its rim, and nothing at all beyond that
+  const Q=Math.PI/2,M=24,cells=new Map(),rims=Array.from({length:M+1},(_,j)=>{const a=j/M*Q,c=Math.cos(a),s=Math.sin(a);let lo=0,hi=w/2+d/2;for(let q=0;q<40;q++){const m=(lo+hi)/2;if(columnOf(shape,m*c,m*s))lo=m;else hi=m}return lo});
+  const cell=(i,j)=>{const key=i*(M+1)+j;let c=cells.get(key);if(!c){const a=j/M*Q,l=Math.sin(i/n*Q)*rims[j]*.99999;cells.set(key,c=columnOf(shape,l*Math.cos(a),l*Math.sin(a))||[shape.r/h,shape.r/h])}return c};
+  const rough=m=>(u,v)=>{const x=Math.abs(u)*w/2,z=Math.abs(v)*d/2,l=Math.hypot(x,z),b=Math.atan2(z,x)/Q*M,j=Math.min(M-1,Math.floor(b)),t=b-j,R=rims[j]*(1-t)+rims[j+1]*t;if(l>=R)return m?1e6:-1e6;
+   const a=Math.asin(l/R)/Q*n,i=Math.min(n-1,Math.floor(a)),s=a-i,at=q=>cell(i,q)[m]*(1-s)+cell(i+1,q)[m]*s;return at(j)*(1-t)+at(j+1)*t};
+  exact=m=>{const near=rough(m);return (u,v)=>{const y=near(u,v);return y>0&&y<1?meet(u*w/2,0,v*d/2,0,h,0,y,.12):y}};
+ }
  const c=round?cyl(w/2/Math.max(k[0],k[2]),h/k[1],[0,0,0],flags):surface(w/k[0],h/k[1],d/k[2],null,[0,0,0],flags);
  c.top=exact(0);c.bottom=exact(1);c.along=along;c.gap=gapOf(shape);return [c];
 }

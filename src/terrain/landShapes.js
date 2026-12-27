@@ -5,6 +5,7 @@
 //   brim     how high its top is all along the outline, for a round one: its sides are straight, and would cut across a steep fall
 //   bends    0 for a flat or evenly sloping top, else how many rings of points its curve takes
 //   spread   0..1 -> 0..1: how those rings lie from the middle to the outline, for a top that falls steeply at its rim
+import { domeOut, fallOf, riseOf } from '../play/groundShapes.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
 const rect = (w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
 const oval = (w, d) => { const n = clamp(Math.ceil(Math.PI * Math.sqrt(Math.max(w, d) / 0.12)), 24, 120); return Array.from({ length: n }, (_, i) => [Math.cos(i / n * TAU) * w / 2, Math.sin(i / n * TAU) * d / 2]); };
@@ -14,6 +15,9 @@ export const blockLand = ([w, h, d]) => ({ outline: rect(w, d), height: () => h,
 export const slopeLand = ([w, h, d], rise = null) => ({ outline: rect(w, d), height: (x, z) => { const t = clamp(0.5 - z / d, 0, 1); return h * (rise ? rise(t) : t); }, bends: rise ? 14 : 0, steep: h / d > 0.6 });
 // Round ground. fall: 0 in the middle .. 1 at the rim -> 1..0 of its height
 export const hillLand = ([w, h, d], fall = (t) => 0.5 + 0.5 * Math.cos(Math.PI * t), spread = null) => ({ spread, brim: h * fall(1), outline: oval(w, d), height: (x, z) => h * fall(Math.min(1, Math.hypot(x / w * 2, z / d * 2))), bends: clamp(Math.ceil(Math.hypot(w, h) / 1.2), 8, 28) });
+
+// The shape of a piece as terrain/joins.js tells of it
+export const landOf = ({ size, shape }) => (shape?.kind === 'slope' ? slopeLand(size, shape.curve ? riseOf(shape.curve) : null) : shape?.kind === 'hill' ? hillLand(size, fallOf(shape.dome), shape.dome ? (s) => domeOut(shape.dome, s) : null) : blockLand(size));
 
 // A shape that has been put somewhere, in the frame it shares with the land round it. turn: radians
 export function placeLand(shape, [px, py, pz], turn = 0) {

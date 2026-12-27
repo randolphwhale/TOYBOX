@@ -1,6 +1,8 @@
 // Check: terrain blocks that touch join into one closed surface, and only the blocks that should join do.
 // Run: node dev/qa/successor/terrainJoins.test.mjs   (the gate runs it too)
 import { terrainBlockMesh, GRASS_FACES } from '../../../src/gfx/terrainBlock.js';
+import landParts from '../../../src/parts/land.js';
+import groundLand from '../../../src/parts/groundLand.js';
 import { rimOf } from '../../../src/gfx/landBuilder.js';
 import { blockLand, placeLand } from '../../../src/terrain/landShapes.js';
 import { joinClusters } from '../../../src/terrain/joins.js';
@@ -8,6 +10,7 @@ import { fatesOf } from '../../../src/terrain/fates.js';
 let bad = 0; const check = (name, ok, more = '') => { if (!ok) { bad++; console.log('FAIL', name, more); } };
 // ---- which blocks join ----
 const def = { joins: true, size: [8, 1, 8], props: { sides: { default: 'v2' }, style: { default: 'grass' } } }, defOf = (p) => (p.type === 'terrain_block' ? def : { size: [1, 1, 1], props: {} });
+const GROUND = Object.fromEntries([...landParts, ...groundLand].map((d) => [d.id, d])), withGround = (p) => GROUND[p.type] || defOf(p), land = (id, type, x, y, z, yaw = 0, props = {}) => at(id, x, y, z, props, { type, yaw });
 const at = (id, x, y, z, props = {}, more = {}) => ({ id, type: 'terrain_block', pos: [x, y, z], yaw: 0, rot: 0, scale: [1, 1, 1], props, ...more });
 const sets = (...parts) => joinClusters(parts, defOf).map((c) => c.members.map((m) => m.id).sort().join('')).sort().join(' ');
 const is = (name, got, want) => check(name, got === want, `got "${got}", want "${want}"`);
@@ -36,6 +39,15 @@ is('at an angle, one above the other with air between', sets(at('a', 0, 0, 0), t
 is('three, each at its own angle', sets(at('a', 0, 0, 0), turned('b', 7, 0, 2, 0.4), turned('c', 14, 0.5, 3, -0.3)), 'abc');
 is('at an angle, but switched off', sets(at('a', 0, 0, 0), turned('b', 7, 0, 2, 0.4, { join: 'off' })), '');
 is('at an angle and false', sets(at('a', 0, 0, 0), turned('b', 7, 0, 2, 0.4, { passage: 'scenery' })), 'ab');
+const mixed = (...parts) => joinClusters(parts, withGround).map((c) => c.members.map((m) => m.id).sort().join('')).sort().join(' ');
+is('a slope against a block', mixed(at('a', 0, 0, 0), land('s', 'land_slope', 0, 0, 8)), 'as');
+is('a turned slope and a hill on a block', mixed(at('a', 0, 0, 0), land('s', 'land_slope', 1, 0, 7, 20), land('h', 'land_hill', 0, 1, 0)), 'ahs');
+is('a slope covered in grass stays apart', mixed(at('a', 0, 0, 0), land('s', 'land_slope', 0, 0, 8, 0, { sides: 'covered' })), '');
+is('a hill goes with walls of either look', mixed(at('a', 0, 0, 0, { sides: 'v1' }), land('h', 'land_hill', 3, 0, 0), land('i', 'land_hill', 14, 0, 0)), 'ahi');
+is('a slope in the other look', mixed(at('a', 0, 0, 0, { sides: 'v1' }), land('s', 'land_slope', 0, 0, 8)), '');
+is('a hill set apart', mixed(at('a', 0, 0, 0), land('h', 'land_hill', 3, 0, 0, 0, { join: 'off' })), '');
+is('a slope that is a planet', mixed(at('a', 0, 0, 0), land('s', 'land_slope', 0, 0, 8, 0, { planet: true })), '');
+is('a hill far from the blocks', mixed(at('a', 0, 0, 0), at('b', 8, 0, 0), land('h', 'land_hill', 60, 0, 0)), 'ab');
 { // its edge ends where the other's ground begins, and nowhere else
   const A = placeLand(blockLand([8, 1, 8]), [0, 0, 0]), B = placeLand(blockLand([8, 1, 8]), [7, 0, 2], 0.4); let wrong = 0, n = 0, joint = 0;
   for (const [p, q] of [[A, B], [B, A]]) for (const r of rimOf(p, [q])) { const d = q.plan(r.x + r.nx * 0.05, r.z + r.nz * 0.05); n++; if (!r.free) joint++; if (Math.abs(d) > 0.03 && r.free === d < 0) wrong++; }

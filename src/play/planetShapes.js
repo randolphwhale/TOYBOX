@@ -5,6 +5,7 @@
 // direction, r: the usual radius, reachUp: the piece's height, foot: cut off flat at the ground }. Points are metres, unturned, from the bottom centre.
 import {Vector3 as V} from 'three';
 import {BENDS,bentShape,lipped,pipeSet} from './bends.js';
+import {GROUNDS,groundColumn,groundSet,groundShape} from './groundShapes.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const NUDGE=1e-3;
@@ -103,6 +104,7 @@ function acorn([w]){
 // thick: how thick a bent strip is (metres), 0 for the usual. set: the props that say how a pipe opens, when they are not in `props`.
 export function planetShape(kind,size,{edge=0,planet=true,props=null,thick=+props?.thickness||0,set=props}={}){
  if(BENDS.includes(kind)){const s=bentShape(kind,size,planet,thick,kind==='pipe'?pipeSet(set):null);return props?.planet&&planet===true?lipped(s,props):s}
+ if(GROUNDS.includes(kind))return groundShape(kind,size,planet,groundSet(set));
  switch(kind){
   case 'block':return Math.min(...size)>=.5?block(size,planet?edge||(planet==='sharp'?Math.min(.6,Math.min(...size)*.2):0):Math.min(.1,Math.min(...size)*.1)):null;
   case 'ball':return ball(size);
@@ -128,6 +130,7 @@ export function shapeContact(s,v){
 // Height of the surface above and below, as parts of the piece's height, for the ordinary (upright) colliders.
 export function columnOf(s,x,z){
  const h=s.size[1],v=new V(x,0,z);
+ if(GROUNDS.includes(s.kind)){const c=groundColumn(s,x,z);return c&&[c[0]/h,c[1]/h]}
  let mid=h/2,best=Infinity;
  for(let i=1;i<24;i++){v.y=h*i/24;const g=shapeGap(s,v);if(g<best){best=g;mid=v.y}}
  if(s.foot){v.y=1e-4;if(shapeGap(s,v)>0)return null;mid=1e-4} // thin at its rim: measure up from the ground

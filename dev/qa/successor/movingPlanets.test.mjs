@@ -32,6 +32,7 @@ const PLANETS = {
   block: ['terrain_block', [2, 10, 2]], acorn: ['land_acorn', [4, 4, 4]], donut: ['land_donut', [2.6, 2.6, 2.6]], cone: ['land_cone', [2.5, 2.5, 2.5]],
   log: ['land_log', [3, 3, 3]], moon: ['gravity_planetoid', [1, 1, 1]], 'flat cone': ['land_cone', [4, 1.2, 4]], 'long log': ['land_log', [2, 2, 6]], 'thin donut': ['land_donut', [4, 2, 4]],
   arch: ['land_arch', [1.5, 1.5, 1.5]], tunnel: ['land_tunnel', [1.5, 1.5, 1.5]], 'half-pipe': ['land_half_pipe', [1.5, 1.5, 1.5]],
+  slope: ['land_slope', [2, 4, 2], { curve: 50 }], hill: ['land_hill', [1.4, 3, 1.4], { dome: 40 }], 'long hill': ['land_hill', [1, 3, 2.2], { dome: 100 }],
   'square pipe': ['land_pipe', [2, 1.4, 1.5], { opening: 40, corners: 40, thickness: 3 }], 'open pipe': ['land_pipe', [1.5, 1.5, 1.5], { opening: 100, openTo: 'left', thickness: 2.5 }],
 };
 const only = (process.argv[2] || '').split(',').filter(Boolean);
