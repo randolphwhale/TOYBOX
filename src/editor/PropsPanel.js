@@ -61,6 +61,7 @@ import { garmentOf, ownOf } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
 import { levelSettingsSections } from './LevelSettings.js';
 import { scaleLimitsOf, clampScale } from '../terrain/index.js';
+import { measuresOf } from '../parts/measures.js';
 import { normalizeMotion, legacyMotion } from '../motion/Mover.js';
 import { getPanel, listPanels } from './panels/registry.js';
 import { getTool } from './tools/registry.js';
@@ -961,6 +962,13 @@ export function renderProps(ui, ed) {
     const piv = ed.selectionPivot(parts);
     const posVals = parts.length === 1 ? parts[0].pos : [piv.x, piv.y, piv.z];
     const tf = [];
+    // settings that are the size of the piece in metres stand here and not under Settings. Of several parts: those they all have as their size
+    const usual = (p, spec) => (spec.defaultFor ? spec.defaultFor(p, ed.store.getLevel()) : spec.default); // some defaults depend on the piece, such as the pull settings of a new planet and an older moon
+    const specFor = (spec, p) => (spec.defaultFor ? { ...spec, default: usual(p, spec) } : spec);
+    const { shared, partial } = defs.every(Boolean) ? propUnion(defs, parts) : { shared: [], partial: [] };
+    const sizing = parts.map((p, i) => measuresOf(defs[i], p).keys), isSize = (e) => sizing.every((keys) => keys.includes(e.key));
+    const settingRow = (e) => { const vals = parts.map((p) => p.props?.[e.key] ?? usual(p, e.spec)), spec = specFor(e.spec, parts[0]); return propRow(e.key, spec, vals, commitIO(e.key, propLabel(e.key, spec), null, spec), {}, d0); };
+    const measured = shared.filter(isSize).sort((a, b) => sizing[0].indexOf(a.key) - sizing[0].indexOf(b.key)), settings = shared.filter((e) => !isSize(e));
     tf.push(row(parts.length === 1 ? 'Position' : 'Group pos', vec3Inputs(posVals.map((x) => +x), (i, r) => { const target = applyTyped(r, posVals[i]); const dlt = target - posVals[i]; ed.editSelected((p) => { const n = [...p.pos]; n[i] = +(n[i] + dlt).toFixed(3); return { pos: n }; }, 'Move'); }), false, parts.length === 1 ? 'In metres. X and Z move along the ground, Y is the height.' : 'The middle of the selection. Typing moves every part by the same amount.'));
     const rots = parts.map((p) => p.rot || 0);
     tf.push(row('Facing', h('div', { class: 'tb-rotbtns' }, [0, 1, 2, 3].map((r) => h('button', { class: 'tb-iconbtn' + (same(rots) && rots[0] === r ? ' on' : ''), 'data-tip': `Face ${r * 90}°`, 'data-key': 'R',
@@ -984,8 +992,10 @@ export function renderProps(ui, ed) {
         tf.push(S('Width', [0], `Wider: more ${what} of the same size.`), S('Depth', [2], `Deeper: more ${what} of the same size.`), h('p', { class: 'tb-row-note' }, `Size makes the ${what} larger. Width and Depth add more of them.`));
       } else if (sm === 'xyz' && d0.scaleTies) { const [i, j] = d0.scaleTies, k = 3 - i - j; tf.push(S(k === 2 ? 'Thickness' : 'Width', [i, j])); tf.push(S(k === 2 ? 'Length' : 'Height', [k])); }
       else if (sm === 'xyz') { tf.push(S('Width', [0])); tf.push(S('Height', [1])); tf.push(S('Depth', [2])); }
-      if (sm !== 'none') { const ds = ed.scene3d.sizeOf?.(p) || d0?.size; if (ds) tf.push(h('p', { class: 'tb-row-note' }, `Size now ${+(+ds[0]).toFixed(2)} × ${+(+ds[2]).toFixed(2)} m, ${+(+ds[1]).toFixed(2)} m tall${d0?.repeats ? `, ${d0.repeats.count(p).join(' × ')} ${d0.repeats.what}` : hasFixedSizes(d0) ? '' : ' (1 = normal)'}`)); }
+      tf.push(...measured.map(settingRow));
+      if (sm !== 'none' || measured.length) { const ds = ed.scene3d.sizeOf?.(p) || d0?.size; if (ds) tf.push(h('p', { class: 'tb-row-note' }, `Size now ${+(+ds[0]).toFixed(2)} × ${+(+ds[2]).toFixed(2)} m, ${+(+ds[1]).toFixed(2)} m tall${d0?.repeats ? `, ${d0.repeats.count(p).join(' × ')} ${d0.repeats.what}` : hasFixedSizes(d0) || sm === 'none' ? '' : ' (1 = normal)'}`)); }
     } else {
+      tf.push(...measured.map(settingRow));
       const sized = parts.filter((p) => hasFixedSizes(ed.def(p.type)));
       if (sized.length) tf.push(...sizeRows(sized, sized.map((p) => ed.def(p.type)), (id) => ed.editSelected((p) => { const dd = ed.def(p.type); return hasFixedSizes(dd) ? sizePatch(dd, id) : {}; }, 'Resize ' + sized.length), sized.length < parts.length ? `${sized.length} of ${parts.length}` : ''));
       const scalable = parts.filter((p) => (ed.def(p.type)?.scaleMode ?? 'none') !== 'none' && !hasFixedSizes(ed.def(p.type)));
@@ -1008,14 +1018,7 @@ export function renderProps(ui, ed) {
     kids.push(...renderSections(ui, ed, parts, defs, true));
     // def props: shared first, then the ones only some parts have
     if (defs.every(Boolean)) {
-      const { shared, partial } = propUnion(defs, parts);
-      // Some defaults depend on the piece, such as the pull settings of a new planet and an older moon
-      const usual = (p, spec) => (spec.defaultFor ? spec.defaultFor(p, ed.store.getLevel()) : spec.default);
-      const specFor = (spec, p) => (spec.defaultFor ? { ...spec, default: usual(p, spec) } : spec);
-      if (shared.length) kids.push(sec(parts.length > 1 && types.length > 1 ? 'Shared settings' : 'Settings', ...shared.map((e) => {
-        const vals = parts.map((p) => p.props?.[e.key] ?? usual(p, e.spec)), spec = specFor(e.spec, parts[0]);
-        return propRow(e.key, spec, vals, commitIO(e.key, propLabel(e.key, spec), null, spec), {}, d0);
-      })));
+      if (settings.length) kids.push(sec(parts.length > 1 && types.length > 1 ? 'Shared settings' : 'Settings', ...settings.map(settingRow)));
       if (partial.length && types.length > 1) {
         const rows = partial.map((e) => {
           const ids = new Set([...e.defs].map((d) => d.id)); const sel = parts.filter((p) => ids.has(p.type));
@@ -1045,8 +1048,9 @@ export function renderProps(ui, ed) {
       ...(hasFixedSizes(d) ? sizeRows([ed.placePart()], [d], (id) => { const s = sizePatch(d, id); ed.placeScale = s.scale; ed.placeProps = { ...ed.placeProps, ...s.props }; if (id === 'm') delete ed.placeProps.$size; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); }) : [])));
     const cur = d && ed.defaultProps(d, ed.placeProps), next = { type: ed.placeType, props: cur, scale: ed.placeScale };
     const ps = Object.entries(d?.props || {}).filter(([k]) => !k.startsWith('$') && !k.startsWith('_')).map(([k, s]) => [k, propSpec(s)]).filter(([, s]) => !s.hidden && propVisible(s, next));
-    if (ps.length) {
-      kids.push(sec('Settings', ...ps.map(([k, s]) => {
+    const sizes = measuresOf(d, next).keys, inOrder = sizes.map((k) => ps.find((x) => x[0] === k)).filter(Boolean);
+    for (const [title, list] of [['Placement', inOrder], ['Settings', ps.filter(([k]) => !sizes.includes(k))]]) if (list.length) {
+      kids.push(sec(title, ...list.map(([k, s]) => {
         const io = { live: (v) => { ed.placeProps[k] = v; ed.refreshGhostType(); ed.refreshHover(); }, commit: (v) => { Object.assign(ed.placeProps,s.presets?.[v]); ed.placeProps[k] = v; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); } };
         return propRow(k, s, [cur[k]], io, {}, d);
       })));

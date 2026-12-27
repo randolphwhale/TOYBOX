@@ -560,7 +560,7 @@ function oneWayMesh(part, kit) {
   const root = grp(frame, door); root.userData.refs = { door, frame }; return root;
 }
 const GATE_DEFS = [
-  gateDef({ id: 'mv_gate', label: 'Ability Gate', size: [4.3, 4.6, 1.1],
+  gateDef({ id: 'mv_gate', label: 'Ability Gate', size: [4.3, 4.6, 1.1], measures: { x: 'width', y: 'height' },
     description: 'A door, barrier, portcullis or seal that opens once the hero has what it needs: an ability, a key item, a defeated boss, a rule flag, a suit or enough shards. Its emblem shows what that is, so players can read the world',
     props: { need: T('Needs', 'ability:double_jump', NEED_TIP), hintStyle:S('Clues',['emblem and text','emblem','text','none'],'emblem and text','Choose which clues reveal the requirement.'),
       openRange:N('Open within (m)',9,1,25,.5,'Approach distance for item, ability, move and suit checks.'),

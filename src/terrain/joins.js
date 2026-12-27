@@ -90,7 +90,7 @@ export function joinClusters(parts, defOf, { skip, fate } = {}) {
         if (!list.some((q) => touching(itemOf(l.p, defOf), itemOf(q, defOf)))) continue; kinds.set(l.k, kinds.get(l.k).filter((q) => q !== l.p)); list.push(l.p); l.k = k; l.set = again = true; break; } } }
   const out = [];
   for (const [key, whole] of kinds) {
-    const angled = whole.length > 1 && !defOf(whole[0]).joinsInLine ? atAngles(whole, defOf) : [], taken = new Set(angled.flatMap((s) => s.map((i) => i.p))), list = whole.filter((p) => !taken.has(p) && !defOf(p).landShape); // (land that is no block has only this way of joining)
+    const angled = whole.length > 1 ? atAngles(whole, defOf) : [], taken = new Set(angled.flatMap((s) => s.map((i) => i.p))), list = whole.filter((p) => !taken.has(p) && !defOf(p).landShape); // (land that is no block has only this way of joining)
     for (const set of angled) { const L = set[0], c = Math.cos(L.turn), s = Math.sin(L.turn), r5 = (v) => Math.round(v * 1e4) / 1e4;
       const blocks = set.map((i) => { const x = i.mid[0] - L.mid[0], z = i.mid[1] - L.mid[1], pos = [x * c - z * s, i.lo - L.lo, x * s + z * c].map(r5), turn = r5(i.turn - L.turn), C = Math.abs(Math.cos(turn)), S = Math.abs(Math.sin(turn)), w = i.half[0] * C + i.half[1] * S, d = i.half[0] * S + i.half[1] * C;
         return { lo: [pos[0] - w, pos[1], pos[2] - d].map(r5), hi: [pos[0] + w, pos[1] + i.size[1], pos[2] + d].map(r5), faces: ['top'], land: { size: i.size.map(r5), pos, turn, seed: i.p.id, ...(i.shape ? { shape: i.shape } : {}) } }; });
@@ -122,7 +122,7 @@ export function joinTerrain(world) {
   const defOf = (p) => world.deps.registry?.getDef?.(p.type), all = world.entities.filter((e) => e.part && defOf(e.part)?.joins);
   if (all.length < 2) return null;
   const fate = fatesOf(world.level, defOf), parts = all.map((e) => e.part), byPart = new Map(all.map((e) => [e.part, e])), alone = new Set(), own = new Map(); // own: entity -> its single-block meshes
-  let shapes = [], dirty = false; const memberOf = new Map(), left = new WeakSet(), off = new Set(); // left: gone and dealt with; off: apart for a moment (entity.apart), such as a brick that hops
+  let shapes = [], dirty = false; const memberOf = new Map(), left = new WeakSet(); // left: gone and dealt with
   const gone = (e) => e.alive === false || !!e.inactive, box = (e) => own.get(e).at;
   for (const e of all) { const meshes = []; e.object3D?.traverse((o) => { if (o.isMesh) meshes.push(o); }); own.set(e, { meshes, at: meshes[0]?.parent || e.object3D }); }
   const unbatch = (e) => { if (e._batched && world._batch) { try { world._batch.unbatch(e); } catch (err) { /* already out */ } } };
@@ -130,7 +130,7 @@ export function joinTerrain(world) {
   const drop = (s) => { unbatch(s.lead); s.through?.dispose(); s.release?.(); for (const [e, c] of s.solids) e.removeCollider(c); s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
   const pose = (e, l) => { const x = e.pos.x - l.pos.x, z = e.pos.z - l.pos.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw); return [x * c - z * s, e.pos.y - l.pos.y, x * s + z * c, e.yaw - l.yaw]; };
   function solve() {
-    dirty = false; off.clear(); for (const e of all) if (e.apart) off.add(e); const want = new Map(joinClusters(parts, defOf, { fate, skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || e.apart || !e.object3D; } }).map((c) => [c.sig, c]));
+    dirty = false; const want = new Map(joinClusters(parts, defOf, { fate, skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || !e.object3D; } }).map((c) => [c.sig, c]));
     shapes = shapes.filter((s) => { if (want.has(s.sig)) { want.delete(s.sig); return true; } drop(s); return false; });
     for (const c of want.values()) {
       const lead = byPart.get(c.lead), members = c.members.map((p) => byPart.get(p)); let model;
@@ -150,7 +150,6 @@ export function joinTerrain(world) {
     get shapes() { return shapes; },
     touch(e) { if (!own.has(e)) return; const out = gone(e); if (out && left.has(e)) return; if (out) left.add(e); else left.delete(e); dirty = true; },
     update() {
-      for (const e of off) if (!e.apart) dirty = true;
       for (const s of shapes) if (!s.rigid) for (let i = 0; i < s.members.length; i++) { const p = pose(s.members[i], s.lead), q = s.at[i]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) + Math.abs(p[3] - q[3]) > 0.004) { alone.add(s.members[i]); dirty = true; } } // a rule carried it off
       if (dirty) solve();
     },

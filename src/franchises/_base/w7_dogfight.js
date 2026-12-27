@@ -204,7 +204,7 @@ class SlalomGate extends Mech {
 const slalomGate = {
   id: 'dogfight_slalom_gate', category: 'vehicles', label: 'Slalom Ring Gate', tier: 1, tags: ['dogfight', 'slalom', 'race', 'ring', 'gate', 'flying', 'space', 'starport', 'time trial'],
   description: 'Asteroid slalom ring: fly through the gates of one course in number order. The clock starts at gate 1 and stops at the last; best times are saved. Finishing completes "collect slalom" objectives',
-  size: [12.6, 13.5, 1], scaleMode: 'none',
+  size: [12.6, 13.5, 1], scaleMode: 'none', measures: { x: { prop: 'radius', per: 2 }, y: { prop: 'radius', per: 2 } },
   props: {
     index: { type: 'number', label: 'Gate number', default: 1, min: 1, max: 40, step: 1 },
     course: { type: 'text', label: 'Course name', default: 'A' },

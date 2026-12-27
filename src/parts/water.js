@@ -147,6 +147,7 @@ function tubeSpec(part) {
 const waterTube = {
   id: 'water_tube', category: 'water', label: 'Water Tube', description: 'A tube of water swept along a path: arches, loops, spirals and rings floating in the air. Swim through it freely; add a flow to ride it.',
   size: [4, 6, 12], scaleMode: 'uniform', scaleLimits: SCALE_LIMITS,
+  measures: (part) => (P(part).preset === 'custom' && P(part).pts?.length ? { x: 'radius' } : { x: 'radius', y: { prop: 'rise', signed: true }, z: 'span' }),
   props: {
     preset: sel('Path', TUBE_PRESETS, 'arch', 'Shape of the path ("custom" uses the points drawn with the water brush)'),
     span: num('Length', 12, 2, 400, 1, 'How far the path reaches (m)'), rise: num('Rise', 4, -100, 100, 0.5, 'How high the path climbs (m)'),

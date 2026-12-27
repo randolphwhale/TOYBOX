@@ -590,7 +590,7 @@ function buildGeom(r, p) {
   }
   const extras = g0.extras || [];
   let bmin = [Infinity, Infinity, Infinity], bmax = [-Infinity, -Infinity, -Infinity];
-  for (const s of segs) for (let i = 0; i < s.n; i += 2) for (const side of [-1, 1]) { const q = add(s.P[i], mul(s.L[i], side * (s.W[i] / 2 + 0.6))); for (let k = 0; k < 3; k++) { bmin[k] = Math.min(bmin[k], q[k]); bmax[k] = Math.max(bmax[k], q[k]); } }
+  for (const s of segs) for (let i = 0; i < s.n; i = i < s.n - 1 ? Math.min(i + 2, s.n - 1) : s.n) for (const side of [-1, 1]) { const q = add(s.P[i], mul(s.L[i], side * (s.W[i] / 2 + 0.6))); for (let k = 0; k < 3; k++) { bmin[k] = Math.min(bmin[k], q[k]); bmax[k] = Math.max(bmax[k], q[k]); } }
   if (water) for (let k = 0; k < 3; k++) { bmin[k] = Math.min(bmin[k], water.min[k]); bmax[k] = Math.max(bmax[k], water.max[k]); }
   bmin[1] = Math.min(bmin[1] - DECK_T, 0); bmax[1] = Math.max(bmax[1] + 1.2, 1);
   return { segs, sockets, zones, water, extras, bounds: { min: bmin, max: bmax }, props: p, family: r.fam };
@@ -1394,12 +1394,16 @@ export const isRibPiece = (p) => !!p && RIB_BY_ID.has(p.type);
 
 // ================================================================== defs
 const KIT = 'kart';
+const low = (b, i) => (i === 1 ? Math.min(0, b.min[1]) : b.min[i]);
 function ribbonDef(r) {
   const props = { ...COMMON({ width: r.width, edgeL: r.edgeL, edgeR: r.edgeR, surface: r.surface, rollIn: r.rollIn, supports: r.supports }), ...r.props };
   return {
     id: r.id, category: 'sports', kit: KIT, label: r.label, description: r.desc, tags: ['kart', 'track', 'road', r.fam, 'kit:kart'], family: r.fam, scaleMode: 'none', size: [12, 2, 16],
     props, kartTrack: true, editorHint: 'Select it and use Next piece to keep building',
-    sizeFor: (part) => { const g = pieceGeom(part); if (!g) return [12, 2, 16]; const b = g.bounds; return [r3(2 * Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]))), r3(b.max[1] - Math.min(0, b.min[1])), r3(2 * Math.max(Math.abs(b.min[2]), Math.abs(b.max[2])))]; },
+    // a road starts where it is placed, so its outline lies ahead of that point
+    measures: { x: 'width', z: props.length ? 'length' : props.radius ? 'radius' : null, also: ['rise', 'risePer', 'height', 'depth', 'amp', 'offset', 'widthB', 'radius'] },
+    sizeFor: (part) => { const b = pieceGeom(part)?.bounds; return b ? [0, 1, 2].map((i) => Math.max(0.05, r3(b.max[i] - low(b, i)))) : [12, 2, 16]; },
+    baseFor: (part) => { const b = pieceGeom(part)?.bounds; return b ? [r3((b.min[0] + b.max[0]) / 2), r3(low(b, 1)), r3((b.min[2] + b.max[2]) / 2)] : [0, 0, 0]; },
     buildMesh: (part, kit) => { warmCore(); const g = ribbonMesh(part, kit); if (r.decorate) { try { const d = r.decorate(part, kit, pieceGeom(part)); if (d) g.add(d); } catch (e) { console.warn('[kart] decorate ' + r.id, e); } } return g; },
     colliders: (part) => { const out = ribbonCollidersOf(part); if (r.decorColliders) { try { out.push(...(r.decorColliders(part, pieceGeom(part)) || [])); } catch (e) { /* degenerate */ } } return out; },
     create: r.create || ((part, ctx) => new KtRibbon(part, ctx)),

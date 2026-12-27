@@ -30,6 +30,7 @@ import { sfx } from '../audio/Sfx.js';
 import { getTool, toolForKey } from './tools/registry.js';
 import { listCommands as busListCommands, onCommandsChange as busOnCommandsChange } from './tools/registry.js'; // W5a-SCHOOL S1 (command events)
 import { clampScale } from '../terrain/index.js';
+import { measuresOf, measuredProps } from '../parts/measures.js';
 import { hasFixedSizes, nearestSize, sizePatch, sizedName } from '../parts/sizes.js';
 import { clock as motionClock, motionEditor } from './tools/motionTool.js';
 // Wave 2 editor modules: each registers its tool / panels / commands / selection actions through the registries (docs/HOOKS3.md, Wave 2 integration)
@@ -213,6 +214,8 @@ export class Editor {
     let sy = r.top + ((1 - v.y) / 2) * r.height;
     // keep clear of the transform gizmo handles that stick up from the pivot
     if (this.tc.enabled) { const pv = this.proxy.position.clone().project(this.camera); sy = Math.min(sy, r.top + ((1 - pv.y) / 2) * r.height - 118); }
+    // and of the size arrow on top, with room for the suggestion that hangs under the bar
+    const tip = this.gizmoMode === 'scale' && this.scene3d.topArrow(); if (tip) { tip.project(this.camera); sy = Math.min(sy, r.top + ((1 - tip.y) / 2) * r.height - 40); }
     this.ui?.placeCtxBar?.(r.left + ((v.x + 1) / 2) * r.width, sy);
   }
   get defs() { return this.registry.allDefs ? this.registry.allDefs() : []; }
@@ -1847,15 +1850,19 @@ export const coreMethods = {
   canScaleSelection() {
     const parts = this.selectedParts(); if (!parts.length) return false;
     if (parts.length > 1) return true; // multi: resize what can be resized, spread the rest (Ctrl)
-    return (this.def(parts[0].type)?.scaleMode ?? 'none') !== 'none';
+    return !!this.scaleAxes(parts[0]);
+  },
+  // which sides of a part the size arrows can move: by its scale, or by a setting in metres (src/parts/measures.js). null = none
+  scaleAxes(p) {
+    const def = this.def(p.type), sm = def?.scaleMode ?? 'none', M = measuresOf(def, p), up = sm === 'xyz' || sm === 'uniform', out = { x: sm !== 'none' || !!M.x, y: up || !!M.y, z: sm !== 'none' || !!M.z };
+    return out.x || out.y || out.z ? out : null;
   },
   // world-space frame of the selection: single part = its own box (turned with it), several = axis-aligned box around them
   scaleFrame(parts = this.selectedParts()) {
     if (!parts.length) return null;
     if (parts.length === 1) {
-      const p = parts[0], sm = this.def(p.type)?.scaleMode ?? 'none'; if (sm === 'none') return null;
+      const p = parts[0], sm = this.def(p.type)?.scaleMode ?? 'none', axes = this.scaleAxes(p); if (!axes) return null;
       const size = this.scene3d.sizeOf(p);
-      const axes = sm === 'xyz' ? { x: true, y: true, z: true } : sm === 'uniform' ? { x: true, y: true, z: true } : { x: true, y: false, z: true };
       return { pos: [...partBase(this.def(p.type), p)], size, yaw: partYaw(p), axes, corners: true, single: true, mode: sm };
     }
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -1911,7 +1918,8 @@ export const coreMethods = {
     else if (alt) { A.y = hh / 2; } else { A.x = (-hd.sx * w) / 2; A.y = hd.sy > 0 ? 0 : hh; A.z = (-hd.sz * d) / 2; }
     this.applyScaleFactors(g, F, factor, A, spread);
     const sized = f.single && !spread && hasFixedSizes(this.def(g.base[0].type)) ? this.store.get(g.base[0].id) : null;
-    this.ui.hoverTag(sized ? this.nameOf(sized) : hd.type === 'corner' ? `×${factor.toFixed(2)}${spread ? ' spread' : ''}` : `${(g.L0 * factor).toFixed(2)} m${spread ? ' spread' : ''}`, e.clientX, e.clientY, '');
+    const real = f.single && hd.type === 'face' && !spread && this.def(g.base[0].type)?.measures ? this.scaleFrame()?.size[{ x: 0, y: 1, z: 2 }[hd.axis]] : g.L0 * factor; // a setting in metres may stop short of the arrow
+    this.ui.hoverTag(sized ? this.nameOf(sized) : hd.type === 'corner' ? `×${factor.toFixed(2)}${spread ? ' spread' : ''}` : `${real.toFixed(2)} m${spread ? ' spread' : ''}`, e.clientX, e.clientY, '');
     this.scene3d.showScaleBox(this.scaleFrame()); this.selBoxDirty = true;
   },
   // apply box factors F (frame axes) about the frame-local anchor A to the drag's base parts (live, no history)
@@ -1929,7 +1937,17 @@ export const coreMethods = {
       const want = { x: swap ? F.z : F.x, y: F.y, z: swap ? F.x : F.z };
       let sc = [...(b.scale || [1, 1, 1])]; let got = { x: 1, y: 1, z: 1 }; const fixed = hasFixedSizes(def); let size = null;
       const allowed = sm === 'xyz' || sm === 'uniform' ? { x: 1, y: 1, z: 1 } : sm === 'none' ? {} : { x: 1, z: 1 };
-      if (!spread) {
+      // sides whose size is a setting in metres: all of them, or for a piece that also has a scale only the arrow that was pulled
+      const M = measuresOf(def, b), had = this.scene3d.sizeOf(b), target = {}; let props = null;
+      if (!spread && M.keys.length && (sm === 'none' || hd.type === 'face')) {
+        for (const [i, ax] of ['x', 'y', 'z'].entries()) if (M[ax] && Math.abs(want[ax] - 1) > STEP_EPS) target[ax] = (had[i] * want[ax]) / (sc[i] || 1);
+        props = measuredProps(def, b, target);
+        if (props) {
+          const has = this.scene3d.sizeOf({ ...b, props: { ...b.props, ...props } }); got = { x: has[0] / had[0], y: has[1] / had[1], z: has[2] / had[2] };
+          for (const ax of ['x', 'y', 'z']) if (Math.abs(want[ax] - 1) > STEP_EPS && (M[ax] ? !M[ax].whole && Math.abs(got[ax] - want[ax]) > 0.02 : hd.type === 'face')) kept.add(b.id);
+        }
+      }
+      if (!spread && !props) {
         let k = { x: 1, y: 1, z: 1 };
         if (sm === 'uniform') { const u = hd.type === 'corner' ? factor : want[hd.axis === 'y' ? 'y' : swap ? (hd.axis === 'x' ? 'z' : 'x') : hd.axis]; k = { x: u, y: u, z: u }; }
         else if (sm === 'radial') { const u = Math.abs(want.x - 1) > Math.abs(want.z - 1) ? want.x : want.z; k = { x: u, y: 1, z: u }; }
@@ -1949,12 +1967,22 @@ export const coreMethods = {
       const nlx = A.x + (lx - A.x) * G.x, nly = A.y + (ly - A.y) * G.y, nlz = A.z + (lz - A.z) * G.z;
       const wx = f.pos[0] + nlx * fc + nlz * fs, wz = f.pos[2] - nlx * fs + nlz * fc, wy = f.pos[1] + nly;
       const patch = { pos: [r2(wx), r2(wy), r2(wz)], scale: sc };
+      if (M.keys.length) { patch.props = { ...Object.fromEntries(M.keys.map((k) => [k, undefined])), ...b.props, ...props }; if (props && f.single) patch.pos = this.heldSide(def, b, patch.props, hd, A, f); } // (also takes back a size stepped through earlier in this drag)
       // routes drawn in metres stretch with the part (world-axis offsets, scaled along the frame's axes)
-      if (!spread && (b.props?.$motion || b.props?.$ai)) { const pr = scaleRoutes(b.props, G, fy); if (pr) patch.props = { ...b.props, ...pr }; }
+      if (!spread && (b.props?.$motion || b.props?.$ai)) { const pr = scaleRoutes(b.props, G, fy); if (pr) patch.props = { ...b.props, ...props, ...pr }; }
       if (fixed) patch.props = { ...(patch.props || {}), $size: size ? size.props.$size : b.props?.$size }; // (also takes back a size stepped through earlier in this drag)
       patches.push({ id: b.id, patch });
     }
     this.store.patchParts(patches); g.kept = kept; g.factor = factor;
+  },
+  // where one part goes when its settings change its size, so that the side across from the arrow stays where it is. A piece may be placed
+  // by a point that is not the middle of its base (a road by its start), and that point may lie elsewhere in the new outline.
+  heldSide(def, b, props, hd, A, f) {
+    const box = (p) => { const s = this.scene3d.sizeOf(p), m = def.baseFor?.(p) || [0, 0, 0], k = p.scale || [1, 1, 1]; return s.map((v, i) => (i === 1 ? [m[1] * k[1], v] : [m[i] * k[i] - v / 2, v])); };
+    const was = box(b), now = box({ ...b, props }), half = [f.size[0], 0, f.size[2]].map((v) => v / 2), move = [0, 0, 0];
+    ['x', 'y', 'z'].forEach((ax, i) => { if (hd.type === 'face' && hd.axis !== ax) return; const t = was[i][1] ? (A[ax] + half[i]) / was[i][1] : 0; move[i] = was[i][0] + t * was[i][1] - (now[i][0] + t * now[i][1]); });
+    const c = Math.cos(f.yaw), s = Math.sin(f.yaw);
+    return [r2(b.pos[0] + move[0] * c + move[2] * s), r2(b.pos[1] + move[1]), r2(b.pos[2] - move[0] * s + move[2] * c)];
   },
   endScaleDrag() {
     const g = this.ptr; this.ptr = null; this.scene3d.hoverHandle(null); this.ui.hoverTag(null);
@@ -1963,7 +1991,7 @@ export const coreMethods = {
     if (g.kept?.size) {
       this.scene3d.flash([...g.kept]);
       const types = [...new Set(g.base.filter((b) => g.kept.has(b.id)).map((b) => b.type))];
-      const fixed = types.filter((t) => (this.def(t)?.scaleMode ?? 'none') === 'none').map((t) => this.def(t)?.label || t);
+      const fixed = types.filter((t) => (this.def(t)?.scaleMode ?? 'none') === 'none' && !this.def(t)?.measures).map((t) => this.def(t)?.label || t);
       this.ui.toast(`${g.kept.size} part${g.kept.size > 1 ? 's' : ''} kept ${g.kept.size > 1 ? 'their' : 'its'} size${fixed.length ? ` (${fixed.slice(0, 2).join(', ')} cannot be resized)` : types.every((t) => hasFixedSizes(this.def(t))) ? ' (creatures only come in S, Normal, L and XL)' : ' (at a size limit)'}`, 'info', 2600);
     }
     this.updateGizmo();
