@@ -312,7 +312,7 @@ const controllerProps = (d = {}) => ({
 });
 const controllerDef = (id, label, desc, defaults, tags) => ({
   id, category: 'sports', label, tags: ['kart', 'race', 'racing', 'controller', ...tags], description: desc,
-  size: [13, 6.5, 1], scaleMode: 'none', kits: ['kart'],
+  size: [13, 6.5, 1], scaleMode: 'none', measures: { x: 'width' }, kits: ['kart'],
   emits: Object.keys(KART_TRIGGERS), accepts: ['startRace', ...KART_ACTIONS],
   props: controllerProps(defaults),
   buildMesh: (part, kit) => gateMesh({ ...part, props: { ...defaults, ...(part.props || {}) } }, kit),

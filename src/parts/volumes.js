@@ -111,6 +111,8 @@ function slotsOf(part, n) { // world-free slot positions (part-local) for the ed
   for (let i = 0; i < n; i++) { const u = (i / n) * (loop ? L : 2 * L); const m = loop ? u % L : (u % (2 * L) <= L ? u % (2 * L) : 2 * L - (u % (2 * L))); out.push(P.at(m, {})); }
   return { r, P, out };
 }
+// the ground the route covers, for the outline in the editor
+function routeBox(part) { const p = routeLocalPts(part.props?.shape ? part.props : { ...part.props, shape: 'loop' }).pts, xs = p.map((q) => q[0]), zs = p.map((q) => q[2]); return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; }
 export class Formation extends Entity {
   constructor(part, ctx) {
     super(part, ctx, { object3D: new THREE.Group() });
@@ -140,18 +142,22 @@ export class Formation extends Entity {
   onActiveChange(on) { for (const m of this.members) if (m && m.alive !== false) { try { m.setActive?.(on, { fx: true }); } catch (e) {} } }
   dispose() { this.members.length = 0; }
 }
+const onRoute = (shape) => (part) => (part?.props?.shape || 'loop') === shape;
 const formation = {
-  id: 'formation', category: 'enemies', label: 'Parade', scaleMode: 'none', size: [1, 0.4, 1], tags: ['formation', 'parade', 'conga', 'group', 'line', 'loop', 'circle', 'path', 'enemies', 'clockwork'],
+  id: 'formation', category: 'enemies', label: 'Parade', scaleMode: 'none', size: [7, 1.9, 7],
+  measures: (part) => ({ loop: { x: 'width', z: 'depth' }, circle: { x: 'radius', z: 'radius' }, line: { z: 'length' } })[part.props?.shape || 'loop'] || {},
+  sizeFor: (part) => { const b = routeBox(part); return [b.x1 - b.x0 + 1, 1.9, b.z1 - b.z0 + 1]; }, baseFor: (part) => { const b = routeBox(part); return [(b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2]; },
+  tags: ['formation', 'parade', 'conga', 'group', 'line', 'loop', 'circle', 'path', 'enemies', 'clockwork'],
   description: 'Lines up several copies of any enemy evenly spaced along a route (a line, a loop, a circle or a named path track) and keeps them walking it in step. Same every attempt.',
   props: {
     enemy: { type: 'parttype', category: 'enemies', label: 'Enemy', default: 'enemy_walker', tip: 'Which enemy marches in the parade' },
     count: N('How many', 4, 1, 24, 1, 'Number of enemies, evenly spaced'),
     shape: S('Route', ['loop', 'circle', 'line', 'track'], 'loop', 'Loop: rectangle around this marker. Circle: around it. Line: straight ahead. Track: a named path track'),
-    width: N('Loop width (m)', 6, 1, 64, 0.5, 'Rectangle width for the Loop route'),
-    depth: N('Loop depth (m)', 6, 1, 64, 0.5, 'Rectangle depth for the Loop route'),
-    radius: N('Circle radius (m)', 4, 0.5, 32, 0.25, 'Radius for the Circle route'),
-    length: N('Line length (m)', 10, 1, 64, 0.5, 'Length for the Line route'),
-    track: T('Track name', '', 'Name of a Path Track part (Route = Track)'),
+    width: { ...N('Loop width (m)', 6, 1, 64, 0.5, 'Rectangle width for the Loop route'), showIf: onRoute('loop') },
+    depth: { ...N('Loop depth (m)', 6, 1, 64, 0.5, 'Rectangle depth for the Loop route'), showIf: onRoute('loop') },
+    radius: { ...N('Circle radius (m)', 4, 0.5, 32, 0.25, 'Radius for the Circle route'), showIf: onRoute('circle') },
+    length: { ...N('Line length (m)', 10, 1, 64, 0.5, 'Length for the Line route'), showIf: onRoute('line') },
+    track: { ...T('Track name', '', 'Name of a Path Track part (Route = Track)'), showIf: onRoute('track') },
     speed: N('Speed (m/s)', 2, 0.2, 10, 0.1, 'Marching speed'),
     repeat: S('Line / track ends', ['pingpong', 'loop'], 'pingpong', 'Pingpong: turn around at the ends. Loop: start over (closed routes always loop)'),
     facing: S('Faces', ['travel', 'fixed', 'player'], 'travel', 'Where the enemies look while marching'),

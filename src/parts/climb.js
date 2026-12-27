@@ -4,7 +4,8 @@
 //   ladder / net : box centred on the climbing plane (local z = 0), the hero hangs `standoff` in front of / behind it
 //   pole / rope  : cylinder around the axis (rope: anchor = collider top)
 //   bars         : box under the grip line (grip = collider top - desc.grip)
-// Lengths are props (metres, any length: rungs / mesh cells / vines tile instead of stretching), so scaleMode is 'none'.
+// Lengths are props (metres, any length: rungs / mesh cells / vines tile instead of stretching), so scaleMode is 'none'
+// and `measures` (src/parts/measures.js) puts them under Placement and on the size arrows.
 // Climbables accept $motion (a ladder on a moving platform, a rope hanging from an airship): the hero follows the live collider.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -55,7 +56,7 @@ function ladderMesh(part, kit) {
 const ladder = {
   id: 'ladder', goesOn: ['floor', 'wall'], category: 'contraptions', label: 'Ladder', tags: ['climb', 'vertical'], tier: 0,
   description: 'Climb up and down (forward / back). Jump leaps off, crouch slides down; at the top you vault onto the ledge behind it. Any length',
-  size: [0.9, 4, 0.2], scaleMode: 'none',
+  size: [0.9, 4, 0.2], scaleMode: 'none', measures: { x: 'width', y: 'length' },
   props: {
     length: { type: 'number', label: 'Length (m)', default: 4, min: 0.5, max: 64, step: 0.5, soft: [1, 16], hard: [0.5, 64], tip: 'Height of the ladder; rungs repeat every 30 cm' },
     width: { type: 'number', label: 'Width (m)', default: 0.9, min: 0.5, max: 3, step: 0.1, tip: 'Distance between the rails' },
@@ -115,18 +116,18 @@ const ropeNetColliders = (part) => [...netColliders(part), weaveCols(P(part, 'wi
 const climbNet = {
   id: 'climb_net', goesOn: ['floor', 'wall'], category: 'contraptions', label: 'Climbing Net', tags: ['climb', 'vertical'], tier: 0,
   description: 'Climb in any direction. Jump off or leap sideways, hold Crouch to slide and use Let go to drop. Attack spins round to the other side. Nobody falls or runs through it.',
-  size: [3, 4, 0.2], scaleMode: 'none', props: netProps('rope'), buildMesh: (part, kit) => netMesh(part, kit), colliders: ropeNetColliders,
+  size: [3, 4, 0.2], scaleMode: 'none', measures: { x: 'width', y: 'height' }, props: netProps('rope'), buildMesh: (part, kit) => netMesh(part, kit), colliders: ropeNetColliders,
 };
 const climbVines = {
   id: 'climb_vines', goesOn: ['floor', 'wall'], category: 'contraptions', label: 'Climbing Vines', tags: ['climb', 'vertical', 'nature'], tier: 0,
   description: 'A curtain of vines to climb in any direction. Jump off, hold Crouch to slide or use Let go to drop. Spin through free-hanging vines.',
-  size: [3, 4, 0.2], scaleMode: 'none', props: { ...netProps('vine'), frame: { type: 'bool', label: 'Frame', default: false, tip: 'Wooden posts around the vines' } },
+  size: [3, 4, 0.2], scaleMode: 'none', measures: { x: 'width', y: 'height' }, props: { ...netProps('vine'), frame: { type: 'bool', label: 'Frame', default: false, tip: 'Wooden posts around the vines' } },
   buildMesh: (part, kit) => netMesh(part, kit, 'vine'), colliders: netColliders,
 };
 const climbWall = {
   id: 'climb_wall', goesOn: ['floor', 'wall'], category: 'contraptions', label: 'Climbing Wall', tags: ['climb', 'vertical'], tier: 1,
   description: 'A solid wall studded with holds: climb its face in any direction, vault over the top',
-  size: [3, 4, 0.3], scaleMode: 'none', props: { ...netProps('holds') },
+  size: [3, 4, 0.3], scaleMode: 'none', measures: { x: 'width', y: 'height' }, props: { ...netProps('holds') },
   buildMesh: (part, kit) => netMesh(part, kit, 'holds'),
   colliders: (part) => { const W = P(part, 'width', 3, 0.6, 32), H = P(part, 'height', 4, 0.6, 32); return [box(W, H, 0.2, [0, 0, -0.12]), sBox('net', W, H, 0.8, [0, 0, 0.18], { standoff: 0.22 })]; },
 };
@@ -148,7 +149,7 @@ function poleMesh(part, kit) {
 const climbPole = {
   id: 'climb_pole', category: 'contraptions', label: 'Climbing Pole', tags: ['climb', 'vertical'], tier: 0,
   description: 'Grab it, climb up and down, left / right circles around it. At the top you perch: jump from there for a big pole-top jump',
-  size: [0.7, 5, 0.7], scaleMode: 'none',
+  size: [0.7, 5, 0.7], scaleMode: 'none', measures: { y: 'height' },
   props: {
     height: { type: 'number', label: 'Height (m)', default: 5, min: 1, max: 64, step: 0.5, soft: [2, 16], hard: [1, 64], tip: 'Pole height' },
     style: { type: 'select', label: 'Style', options: ['metal', 'wood', 'candy', 'bamboo'], default: 'metal', tip: 'Look of the pole' },
@@ -173,7 +174,7 @@ function barsMesh(part, kit) {
 const monkeyBars = {
   id: 'monkey_bars', category: 'contraptions', label: 'Monkey Bars', tags: ['climb', 'vertical'], tier: 0,
   description: 'Jump up (holding jump) to grab the bars, then swing hand over hand. Jump swings off forward, crouch lets go',
-  size: [1, 3.4, 6], scaleMode: 'none',
+  size: [1, 3.4, 6], scaleMode: 'none', measures: { y: 'barHeight', z: 'length' },
   props: {
     length: { type: 'number', label: 'Length (m)', default: 6, min: 1, max: 64, step: 0.5, soft: [2, 24], hard: [1, 64], tip: 'Length along the arrow' },
     barHeight: { type: 'number', label: 'Bar height (m)', default: 3.2, min: 2, max: 16, step: 0.1, tip: '3.2 m = reachable with a plain jump' },
@@ -200,7 +201,7 @@ function grateMesh(part, kit) {
 const ceilingGrate = {
   id: 'ceiling_grate', category: 'contraptions', label: 'Ceiling Grate', tags: ['climb', 'vertical'], tier: 1,
   description: 'A walkable grate you can also hang under and cross hand over hand in any direction',
-  size: [4, 3.4, 4], scaleMode: 'none',
+  size: [4, 3.4, 4], scaleMode: 'none', measures: { x: 'width', y: 'barHeight', z: 'depth' },
   props: {
     width: { type: 'number', label: 'Width (m)', default: 4, min: 1, max: 32, step: 0.5, tip: 'Size across' },
     depth: { type: 'number', label: 'Depth (m)', default: 4, min: 1, max: 32, step: 0.5, tip: 'Size along the arrow' },
@@ -251,7 +252,8 @@ const _dir = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
 const climbRope = {
   id: 'climb_rope', category: 'contraptions', label: 'Climbing Rope', tags: ['climb', 'vertical'], tier: 0,
   description: 'Catch it mid-air: up / down climbs, left / right pumps the swing, crouch slides, jump lets go with the swing\'s speed. Chain several for a swing course',
-  size: [2.8, 7, 0.4], scaleMode: 'none',
+  size: [2.8, 7, 0.4], scaleMode: 'none', measures: { y: 'anchor', also: ['length'] },
+  sizeFor: (part) => [bool(part, 'frame', true) ? 2.8 : 0.5, ropeTop(part), 0.4], // a rope longer than the frame lifts it
   props: {
     length: { type: 'number', label: 'Rope length (m)', default: 5, min: 1, max: 32, step: 0.5, tip: 'A longer rope swings wider' },
     anchor: { type: 'number', label: 'Anchor height (m)', default: 7, min: 1.5, max: 64, step: 0.5, tip: 'Where the rope hangs from (above the part origin)' },
@@ -284,7 +286,7 @@ function shaftMesh(part, kit) {
 const wallkickShaft = {
   id: 'wallkick_shaft', category: 'contraptions', label: 'Wall-Kick Shaft', tags: ['vertical', 'walls'], tier: 1,
   description: 'Two facing walls to kick up between. Grippy walls hold you still for a second; slick walls can\'t be slid or kicked',
-  size: [4, 8, 3], scaleMode: 'none',
+  size: [4, 8, 3], scaleMode: 'none', measures: { x: 'gap', y: 'height', z: 'depth' },
   props: {
     gap: { type: 'number', label: 'Gap (m)', default: 3, min: 1.5, max: 8, step: 0.25, tip: '2.5-4 m is comfortable, 6 m is the expert maximum' },
     height: { type: 'number', label: 'Height (m)', default: 8, min: 2, max: 64, step: 0.5, soft: [3, 24], hard: [2, 64], tip: 'Each kick rises about 2.8 m' },

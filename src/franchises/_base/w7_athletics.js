@@ -64,19 +64,19 @@ const laneProps = (kind) => ({
 const sprintLane = {
   id: 'ath_sprint_lane', category: 'sports', label: 'Sprint Lane', tags: ['athletics', 'decathlon', 'sprint', 'race', 'track', 'timer', 'medal'],
   description: 'Timed dash: stand in the blocks, wait for GO (leaving early is a FALSE START), run through the finish. Medal + best time. Runs toward +Z.',
-  size: [2.4, 0.12, 45], scaleMode: 'none', props: laneProps('sprint'),
+  size: [2.4, 0.12, 45], scaleMode: 'none', measures: { z: 'length' }, props: laneProps('sprint'),
   buildMesh: safeMesh('ath_sprint_lane', (p, k) => laneMesh(p, k, 'sprint')), colliders: laneCols('sprint'), create: (p, ctx) => new RunStation(p, ctx, 'sprint'),
 };
 const hurdleLane = {
   id: 'ath_hurdle_lane', category: 'sports', label: 'Hurdle Lane', tags: ['athletics', 'decathlon', 'hurdles', 'race', 'track', 'jump', 'medal'],
   description: 'A sprint lane with Track Hurdles (spawned on play). Each hurdle you knock over adds 0.3 s. Runs toward +Z.',
-  size: [2.4, 0.12, 45], scaleMode: 'none', props: laneProps('hurdles'),
+  size: [2.4, 0.12, 45], scaleMode: 'none', measures: { z: 'length' }, props: laneProps('hurdles'),
   buildMesh: safeMesh('ath_hurdle_lane', (p, k) => laneMesh(p, k, 'hurdles')), colliders: laneCols('hurdles'), create: (p, ctx) => new RunStation(p, ctx, 'hurdles'),
 };
 const relayLane = {
   id: 'ath_relay_lane', category: 'sports', label: 'Shuttle Relay Lane', tags: ['athletics', 'decathlon', 'relay', 'baton', 'shuttle', 'race', 'medal'],
   description: 'Shuttle Relay: on GO grab the glowing baton at the far end, bring it back, and repeat for every leg. Sprint Strips boost each way.',
-  size: [2.4, 0.12, 25], scaleMode: 'none', props: laneProps('relay'),
+  size: [2.4, 0.12, 25], scaleMode: 'none', measures: { z: 'length' }, props: laneProps('relay'),
   buildMesh: safeMesh('ath_relay_lane', (p, k) => laneMesh(p, k, 'relay')), colliders: laneCols('relay'), create: (p, ctx) => new RunStation(p, ctx, 'relay'),
 };
 

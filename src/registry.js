@@ -24,6 +24,7 @@ import { ensureKits, kitsFor, vendorItems } from './kits/load.js';
 import { PACKS } from './packs/config.js';
 import { packOf, ensurePacks, isPackLoaded, onPackLoaded, chunkPacks, loadedPacks } from './packs/index.js';
 import { autoTile } from './terrain/index.js';
+import { fitMeasures } from './parts/measures.js';
 import { collection } from './core/Collection.js';
 import { TOYPACKS, toypackOf, isToypackId, noteToypackDef } from './toypacks/index.js';
 
@@ -49,7 +50,7 @@ function register(d, frId) {
   if (typeof d.label === 'string' && /\b(\w+) \1\b/i.test(d.label)) d.label = d.label.replace(/\b(\w+) \1\b/gi, '$1'); // 'Foam Block Block' -> 'Foam Block'
   if (d.tier == null) d.tier = 0;
   if (!Array.isArray(d.tags)) d.tags = [];
-  registerTrim(d); makerOptions(d); defs.set(d.id, d); return true;
+  registerTrim(d); makerOptions(d); fitMeasures(d); defs.set(d.id, d); return true;
 }
 function registerModule(mod) {
   if (!mod || typeof mod.id !== 'string') { console.warn('[registry] bad franchise module', mod); return; }
@@ -178,7 +179,7 @@ onPackLoaded(({ pack, files }) => {
     { const nc = remapCategory(d); if (nc !== d.category) { d.origCategory = d.category; d.category = nc; } }
     if (!d.franchise) d.franchise = 'meadow'; if (d.tier == null) d.tier = 0; if (!Array.isArray(d.tags)) d.tags = [];
     if (typeof d.label === 'string' && /\b(\w+) \1\b/i.test(d.label)) d.label = d.label.replace(/\b(\w+) \1\b/gi, '$1');
-    registerTrim(d);makerOptions(d);
+    registerTrim(d);makerOptions(d);fitMeasures(d);
     const st = defs.get(d.id);
     if (st && st.stub && st !== d) swap.set(d.id, [st, d]); else if (!st) fresh.push(d);
   }

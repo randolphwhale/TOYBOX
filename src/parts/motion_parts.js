@@ -96,9 +96,25 @@ class TrackEntity extends Entity {
   }
 }
 
+// a ready-made route is sized by its settings, a drawn one by its points
+const trackMeasures = (part) => {
+  const s = P(part).shape || 'circle', y = { prop: 'rise', signed: true };
+  return s === 'custom' && P(part).$path?.pts?.length ? {} : s === 'circle' ? { x: 'length', y, z: 'length' } : s === 'line' || s === 'custom' ? { y, z: 'length' } : s === 'helix' ? { x: 'width', y, z: 'width' } : { x: 'width', y, z: 'length' };
+};
+// the outline goes round the whole route and the marker it starts from
+const boxes = new Map();
+function trackBox(part) {
+  const { shape, length, width, rise, turns, curve, radius, closed, $path } = P(part), key = JSON.stringify([shape, length, width, rise, turns, curve, radius, closed, $path]);
+  let b = boxes.get(key); if (b) return b;
+  const lo = [0, 0, 0], hi = [0, 0, 0]; let path = null; try { path = localPath(part); } catch (e) { /* a route with no points yet */ }
+  if (path?.length > 0) for (let i = 0; i <= 96; i++) { const p = path.at((i / 96) * path.length); [p.x, p.y, p.z].forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); }); }
+  b = { size: [hi[0] - lo[0] + 0.6, hi[1] - lo[1] + 1.4, hi[2] - lo[2] + 0.6], base: [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2] };
+  if (boxes.size > 200) boxes.clear(); boxes.set(key, b); return b;
+}
 const pathTrack = {
   id: 'path_track', category: 'contraptions', label: 'Path Track', description: 'A named route that platforms, coins, enemies, hazards and water can follow. Pick riders here, or give any part a motion that rides this track.',
-  size: [1, 1.4, 1], scaleMode: 'none', tags: ['motion', 'path', 'track', 'rail', 'route', 'conveyor'],
+  size: [10.6, 1.4, 10.6], scaleMode: 'none', measures: trackMeasures, sizeFor: (part) => trackBox(part).size, baseFor: (part) => trackBox(part).base,
+  tags: ['motion', 'path', 'track', 'rail', 'route', 'conveyor'],
   props: {
     name: { type: 'text', label: 'Track name', default: 'Track 1', tip: 'Parts ride a track by this name. Keep names unique in a level.' },
     shape: { type: 'select', label: 'Shape', options: TRACK_SHAPES, default: 'circle', tip: 'A ready-made route. Custom uses the points drawn with the path tool.' },
