@@ -113,6 +113,7 @@ export class LevelStore {
       if (registryRef && !registryRef.getDef(p.type)) { errors.push('Unknown part type "' + p.type + '" skipped'); continue; }
       const c = clonePart({ ...p, id: p.id && !seen.has(p.id) ? String(p.id) : null });
       if (!c.id) c.id = 'p' + (seen.size + 100000);
+      registryRef?.getDef(c.type)?.settle?.(c); // a measure that older levels left to the piece's size
       seen.add(c.id); level.parts.push(c);
     }
     renameHeroes(level); // the classic hero's old id

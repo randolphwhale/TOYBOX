@@ -6,7 +6,7 @@ import {cyl,surface} from '../collision/shapes.js';
 import {cylChain} from '../gfx/curvekit.js';
 import {sweptStrip} from '../collision/sweptSection.js';
 import {canBePlanet,planetOf,planetSize} from '../play/surfaceMoon.js';
-import {earthAt} from '../play/bends.js';
+import {earthAt,rimOf} from '../play/bends.js';
 import {columnOf,onSkin,shapeGap,throughShape} from '../play/planetShapes.js';
 import {Vector3 as V} from 'three';
 import {planetSkin} from '../gfx/planetMesh.js';
@@ -25,13 +25,14 @@ const gapOf=shape=>{const at=new V();return (x,y,z)=>shapeGap(shape,at.set(x,y,z
 // A bent strip (play/bends.js) in short closed slices, because it can lie above or beside itself
 // bare: {side, in} from bareFace (play/bends.js), the earth that lies a little deeper than the grass
 function bentColliders(shape,k,flags,bare){
- const {strip,r}=shape,out=[],n=Math.max(bare?10:4,Math.ceil(Math.PI/2/Math.acos(1-Math.min(1,.12/r)))),round=Array.from({length:n+1},(_,i)=>i/n*Math.PI); // a thick rim takes more sides to stay round
- const ring=(s,on=0,rr=r)=>{const pts=[];for(const side of [1,-1])for(const a of round){
-  const e=strip.at(s,side*strip.half),b=side>0?a:Math.PI-a,up=Math.cos(b),d=bare?rr-earthAt(bare,up):rr,p=e.p.addScaledVector(e.n,up*d).addScaledVector(e.o,side*Math.sin(b)*d).addScaledVector(e.t,on);pts.push([p.x/k[0],p.y/k[1],p.z/k[2]])}
+ const {strip,r}=shape,out=[],rim=rimOf(shape),n=Math.max(bare?Math.ceil(10/bare.tight):4,Math.ceil(Math.PI/2/Math.acos(1-Math.min(1,.12/r)))),half=Math.ceil(n/2),quarter=Math.PI/2*r,thick=rim.all-2*quarter>1e-6; // a thick rim takes more sides to stay round
+ const round=(thick?[...Array.from({length:half+1},(_,i)=>i/half*quarter),...Array.from({length:half+1},(_,i)=>rim.all-quarter+i/half*quarter)]:Array.from({length:n+1},(_,i)=>i/n*rim.all)).map(rim.at);
+ const ring=(s,on=0,rr=r)=>{const pts=[];for(const side of [1,-1])for(const m of side>0?round:[...round].reverse()){
+  const e=strip.at(s,side*strip.half),d=(bare?rr-earthAt(bare,m.nu):rr)-r,p=e.p.addScaledVector(e.n,m.up+m.nu*d).addScaledVector(e.o,side*(m.out+m.no*d)).addScaledVector(e.t,on);pts.push([p.x/k[0],p.y/k[1],p.z/k[2]])}
   return pts};
  const rings=[],cap=[.35,.7,.94].map(v=>[v*r,Math.sqrt(1-v*v)*r]),open=!strip.closed&&!strip.flat;
  if(open)for(const [on,rr] of [...cap].reverse())rings.push(ring(strip.from,-on,rr));
- for(const g of strip.segs){const a=Math.max(strip.from,g.s0),b=Math.min(strip.to,g.s0+g.len),n=g.R?Math.ceil(Math.abs(g.sweep)/.13):1;for(let i=0;i<n;i++)rings.push(ring(a+(b-a)*i/n))}
+ for(const g of strip.segs){const a=Math.max(strip.from,g.s0),b=Math.min(strip.to,g.s0+g.len),n=g.R?Math.ceil(Math.abs(g.sweep)/Math.min(.13,Math.sqrt(.5/(g.R+shape.thick/2)))):1;for(let i=0;i<n;i++)rings.push(ring(a+(b-a)*i/n))}
  rings.push(ring(strip.to));
  if(open)for(const [on,rr] of cap)rings.push(ring(strip.to,on,rr));
  // Whoever stands on it stands on the curve itself, not on the flat slices. The earth lies a little deeper, as in ring() above

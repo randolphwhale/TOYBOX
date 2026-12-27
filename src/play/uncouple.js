@@ -15,6 +15,7 @@ export function uncouple(part,def){
  const p=part.props||{},ball=isPlanetoid(part.type),size=planetSize(def,part),props={shape:ball?'sphere':def.planetKind};
  for(const k of kept){const v=p[k]??(ball?moon[k]:undefined);if(v!==undefined)props[k]=structuredClone(v)}
  if(props.shape==='block'&&+p.planetEdge)props.edge=+p.planetEdge;
+ if(+p.thickness)props.thickness=+p.thickness;
  // A group that moves as one piece has one leader. The field joins the group, and is carried like its other members
  if(p.$group)props.$group=structuredClone(p.$group);
  if(p.$motion&&!(p.$motion.rigid&&p.$group)){props.$motion=structuredClone(p.$motion);delete props.$motion.rigid}

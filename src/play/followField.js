@@ -67,10 +67,10 @@ function join(all){
  }
 }
 // The pull of one of them. A piece that kept its own edges has nearly as sharp a turn of gravity round them.
-const shapeOf=(field,{part,def})=>planetShape(def.planetKind,planetSize(def,part),{edge:+field.props?.edge||+part.props?.planetEdge||0,planet:planetOf(def,part)?true:'sharp'});
+const shapeOf=(field,{part,def})=>planetShape(def.planetKind,planetSize(def,part),{edge:+field.props?.edge||+part.props?.planetEdge||0,thick:+part.props?.thickness||0,planet:planetOf(def,part)?true:'sharp'});
 // For the editor's picture of it (parts/gravityShape.js): where each of them is, and its shape
 export const followShapes=(field,parts,getDef)=>followed(field,parts,getDef).map(f=>({part:f.part,shape:shapeOf(field,f)}));
-export const followKey=(field,parts,getDef)=>JSON.stringify(followed(field,parts,getDef).map(({part:p})=>[p.type,p.pos,p.rot,p.yaw,p.scale,p.props?.planet,p.props?.planetEdge,p.props?.sectionCount]));
+export const followKey=(field,parts,getDef)=>JSON.stringify(followed(field,parts,getDef).map(({part:p})=>[p.type,p.pos,p.rot,p.yaw,p.scale,p.props?.planet,p.props?.planetEdge,p.props?.thickness,p.props?.sectionCount]));
 // In play: the fields that stand in for one that follows, one for each piece. Such a field is the piece itself (where it is, how it
 // lies, how it moves) with the pull and the settings of the Gravity Shape.
 export function makeFollowers(field,entities){

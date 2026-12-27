@@ -4,7 +4,7 @@ import {planetShape} from '../play/planetShapes.js';
 import {canBePlanet,planetSize} from '../play/surfaceMoon.js';
 import {planetColliders} from './planetOptions.js';
 import {acornModel,logModel,donutModel,coneModel} from '../gfx/planetModels.js';
-import {bareFace} from '../play/bends.js';
+import {bareFace,usualThickness} from '../play/bends.js';
 import {bentLand} from '../gfx/bentLand.js';
 import {GRASS_DESIGN,EARTH_DESIGN} from '../gfx/terrainBlock.js';
 
@@ -15,7 +15,7 @@ const piece=(id,kind,label,description,size,model,extra={})=>{
  const kept=new WeakMap();
  def.buildMesh=part=>model(solid(part),part);
  def.colliders=part=>{
-  const s=solid(part),bare=bareFace(s,part?.props),key=s.size.join()+'|'+s.r+'|'+(bare?bare.side+':'+bare.in:0);let made=part&&kept.get(part);
+  const s=solid(part),bare=bareFace(s,part?.props),key=s.size.join()+'|'+s.r+'|'+s.thick+'|'+(bare?bare.side+':'+bare.in:0);let made=part&&kept.get(part);
   if(made?.key!==key){made={key,list:planetColliders(s,planetSize({size:[1,1,1]},part),{},bare)};if(part)kept.set(part,made)}
   return made.list.map(c=>({...c,flags:{...c.flags}}));
  };
@@ -24,6 +24,15 @@ const piece=(id,kind,label,description,size,model,extra={})=>{
 const looks={props:{sides:{type:'select',hidden:true,options:['covered','stepped','strata'],default:'stepped'}},
  appearanceOptions:[{key:'sides',label:'Sides',options:[['covered','Covered'],['stepped','Stepped'],['strata','Strata']],tip:'Covered: grass all over. Stepped: chunky stepped layers. Strata: soft painted bands.'}],
  palette:[...grass,{key:'earth',label:'Earth',design:()=>EARTH_DESIGN.v2}]};
+// How thick a bent strip of land is: its own measure, which its width, height and depth leave alone. fresh: that of a newly placed one
+const bent=(id,kind,label,description,size,fresh,extra)=>{
+ const usual=part=>+usualThickness(kind,planetSize({size},part)).toFixed(2);
+ return piece(id,kind,label,description,size,bentLand,{scaleMode:'xyz',...looks,hideWash:true,measures:{also:['thickness']},...extra,
+  props:{...looks.props,thickness:{type:'number',label:'Thickness (m)',default:fresh,defaultFor:usual,min:.2,max:32,soft:[.2,8],hard:[.2,32],step:.1,unit:'m',
+   tip:'How thick the land itself is. It stays the same when you change the other sizes, as long as there is room for a way through.'}},
+  // A piece from before this was a setting got its thickness from its size. Write that down, so that it looks as it did and stays so when resized
+  settle:part=>{part.props=part.props||{};if(!(+part.props.thickness>0))part.props.thickness=usual(part)}});
+};
 export default [
  piece('land_acorn','acorn','Acorn','A smooth acorn with a scaled cap. Make it as big as a hill, or into a planet to walk all the way round.',[5,6.2,5],acornModel,
   {palette:[{key:'nut',label:'Nut',design:()=>'#eba454'},{key:'cap',label:'Cap',design:()=>'#a06a40'}]}),
@@ -38,12 +47,12 @@ export default [
  piece('land_cone','cone','Cone Hill','A steep hill, in the same looks as the Terrain Block. Its sides are too steep to climb: Lad slides down them. As a planet, he can run up the slope, over the rim and across the flat base.',[8,8,8],coneModel,
   {scaleTies:[0,2],...looks}),
  // Bent strips (play/bends.js)
- piece('land_arch','arch','Arch','A strip of land bent into an arch. Walk over it or under it. As a planet, Lad can also run up its legs and along its underside.',[18,10,8],bentLand,
-  {scaleMode:'xyz',...looks,hideWash:true}),
- piece('land_tunnel','tunnel','Tunnel','A wide round tunnel, open at both ends. As a planet, Lad can run right round the inside, over the rim and round the outside.',[14,14,16],bentLand,
-  {scaleTies:[0,1],...looks,hideWash:true}),
- piece('land_half_pipe','halfpipe','Half-pipe','A long trough with curved walls. As a planet, Lad can run up either wall, over the edge and underneath.',[20,9,16],bentLand,
-  {scaleMode:'xyz',...looks,hideWash:true}),
- piece('land_loop','loop','Loop','A strip of land that goes once round in a loop and comes out beside where it went in. As a planet, it holds Lad all the way round. Its ends fit flush against other ground.',[22,16,14],bentLand,
-  {scaleMode:'xyz',scaleFit:([x,y,z])=>[Math.max(x,y*.77),y,Math.max(z,y*.4)],...looks,hideWash:true}) // never too short for the ring, or too narrow for two lanes side by side
+ bent('land_arch','arch','Arch','A strip of land bent into an arch. Walk over it or under it. As a planet, Lad can also run up its legs and along its underside.',[18,10,8],2.2,
+  {}),
+ bent('land_tunnel','tunnel','Tunnel','A wide round tunnel, open at both ends. As a planet, Lad can run right round the inside, over the rim and round the outside.',[14,14,16],2,
+  {scaleTies:[0,1],sizeNames:{0:'Width',2:'Length'}}),
+ bent('land_half_pipe','halfpipe','Half-pipe','A long trough with curved walls. As a planet, Lad can run up either wall, over the edge and underneath.',[20,9,16],2.2,
+  {sizeNames:{2:'Length'}}),
+ bent('land_loop','loop','Loop','A strip of land that goes once round in a loop and comes out beside where it went in. As a planet, it holds Lad all the way round. Its ends fit flush against other ground.',[22,16,14],1.7,
+  {scaleFit:([x,y,z])=>[Math.max(x,y*.77),y,Math.max(z,y*.4)]}) // never too short for the ring, or too narrow for two lanes side by side
 ];

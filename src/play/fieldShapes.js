@@ -62,9 +62,9 @@ function level(size,way){
 const made=new WeakMap();
 // The pull of a Gravity Shape piece. size is its real size in metres
 export function fieldShape(part,size){
- const p=part.props||{},kind=!p.shape||p.shape==='follow'||p.shape==='sphere'?'ball':p.shape,key=[kind,p.outward?1:0,p.open?1:0,p.toward,p.edge,...size].join();
+ const p=part.props||{},kind=!p.shape||p.shape==='follow'||p.shape==='sphere'?'ball':p.shape,key=[kind,p.outward?1:0,p.open?1:0,p.toward,p.edge,p.thickness,...size].join();
  let m=made.get(part);
- if(m?.key!==key)made.set(part,m={key,shape:kind==='flat'?level(size,p.toward):p.outward&&canTurnOutward(kind)?hollow(kind,size,kind==='block'&&!!p.open):planetShape(kind,size,{edge:+p.edge||0})||planetShape('ball',size)});
+ if(m?.key!==key)made.set(part,m={key,shape:kind==='flat'?level(size,p.toward):p.outward&&canTurnOutward(kind)?hollow(kind,size,kind==='block'&&!!p.open):planetShape(kind,size,{edge:+p.edge||0,thick:+p.thickness||0})||planetShape('ball',size)});
  return m.shape;
 }
 // A flat or hollow field at a point: the ball that would pull just so there, how far the ground is, and how far past its edge.

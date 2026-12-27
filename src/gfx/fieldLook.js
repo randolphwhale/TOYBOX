@@ -1,5 +1,6 @@
 // How the editor shows a pull: its space filled with one see-through colour, and straight line segments that stream along the pull
 // toward its centre. field: play/fieldShapes.js. All in the piece's own metres; k is its scale, which the holder applies again.
+import {rimOf} from '../play/bends.js';
 import * as T from 'three';
 import {shared} from './materials.js';
 
@@ -29,15 +30,16 @@ function skinOf(shape,lift){
  return tri;
 }
 // Round a bent strip: both faces, and a half round between them along every edge and end
-function stripSkin(tri,{strip,r},lift){
- const {from,to,half,at}=strip,R=r+lift,long=Math.max(24,Math.min(110,Math.ceil((to-from)/.9))),mix=(p,n)=>({at:p.clone().addScaledVector(n,R),n});
- for(const k of [1,-1])sheet(tri,long,1,(u,v)=>{const e=at(from+(to-from)*u,(v*2-1)*half);return mix(e.p,e.n.multiplyScalar(k))});
- for(const k of [1,-1])sheet(tri,long,8,(u,v)=>{const e=at(from+(to-from)*u,k*half),a=v*Math.PI;return mix(e.p,e.n.multiplyScalar(Math.cos(a)).addScaledVector(e.o,k*Math.sin(a)))});
+function stripSkin(tri,shape,lift){
+ const {strip}=shape,rim=rimOf(shape),deep=shape.thick/2,edge=v=>{const {up,out,nu,no}=rim.at(v*rim.all);return {up:up+nu*lift,out:out+no*lift,nu,no}};
+ const {from,to,half,at}=strip,long=Math.max(24,Math.min(110,Math.ceil((to-from)/.9))),mix=(e,v,way)=>{const {up,out,nu,no}=edge(v);return {at:e.p.clone().addScaledVector(e.n,up).addScaledVector(way,out),n:e.n.clone().multiplyScalar(nu).addScaledVector(way,no)}};
+ for(const k of [1,-1])sheet(tri,long,1,(u,v)=>{const e=at(from+(to-from)*u,(v*2-1)*half);const n=e.n.multiplyScalar(k);return {at:e.p.addScaledVector(n,deep+lift),n}});
+ for(const k of [1,-1])sheet(tri,long,8,(u,v)=>{const e=at(from+(to-from)*u,k*half);return mix(e,v,e.o.multiplyScalar(k))});
  if(strip.closed||strip.flat)return;
  for(const k of [1,-1]){
   const s=k>0?to:from;
-  sheet(tri,1,8,(u,v)=>{const e=at(s,(u*2-1)*half),a=v*Math.PI;return mix(e.p,e.n.multiplyScalar(Math.cos(a)).addScaledVector(e.t,k*Math.sin(a)))});
-  for(const m of [1,-1])sheet(tri,6,8,(u,v)=>{const e=at(s,m*half),a=v*Math.PI,b=u*Math.PI/2;return mix(e.p,e.n.multiplyScalar(Math.cos(a)).addScaledVector(e.t,k*Math.sin(a)*Math.sin(b)).addScaledVector(e.o,m*Math.sin(a)*Math.cos(b)))});
+  sheet(tri,1,8,(u,v)=>{const e=at(s,(u*2-1)*half);return mix(e,v,e.t.multiplyScalar(k))});
+  for(const m of [1,-1])sheet(tri,6,8,(u,v)=>{const e=at(s,m*half),b=u*Math.PI/2;return mix(e,v,e.t.multiplyScalar(k*Math.sin(b)).addScaledVector(e.o,m*Math.cos(b)))});
  }
 }
 // The walls of a flat field or a hollow, with sharp corners. open: without the front and back

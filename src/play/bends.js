@@ -1,5 +1,6 @@
 // Land bent along a curve: an arch, a tunnel, a half-pipe and a loop. Each is one strip with round edges. Its inner shape is the
-// strip's middle sheet, which has no thickness, so Lad is pulled to the nearest part of the strip on either side of it.
+// strip's middle sheet, which has no thickness, so Lad is pulled to the nearest part of the strip on either side of it. A strip too
+// thick for one round edge has two, with a flat wall between: its inner shape is then a slab, `core` metres to either side of the sheet.
 //
 // The curve lies in the x, y plane as straight lines and arcs, and the strip is as wide along z everywhere. A loop's lanes also
 // drift sideways, so that the way out passes beside the way in. (Then z is measured along the axis its ring is bent round, and
@@ -8,8 +9,10 @@
 // A loop is a stretch of road: its ends are cut square, to lie flush against other ground, and its pull stops there too. Lad runs
 // on at one end and off at the other. The other three pull him all the way round, over their rims and ends.
 import {Vector3 as V} from 'three';
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2,NUDGE=1e-3;
 export const BENDS=['arch','tunnel','halfpipe','loop'];
+// The edge that every size keeps, in metres: how far down it a lip of grass hangs does not grow with the piece
+export const LIP=1.08;
 
 const line=(ax,ay,bx,by)=>({ax,ay,ux:(bx-ax),uy:(by-ay),len:Math.hypot(bx-ax,by-ay)});
 const arc=(cx,cy,R,from,sweep)=>({cx,cy,R,from,sweep,len:R*Math.abs(sweep)});
@@ -27,7 +30,7 @@ function nearestOn(g,x,y){
 }
 
 // path: pieces that follow on one another. half: half the flat width. drift: metres sideways per metre along
-function strip(kind,size,r,path,half,{drift=0,lean=0,closed=false,foot=false,cut=0,hold=0}={}){
+function strip(kind,size,{r,core:deep=0},path,half,{drift=0,lean=0,closed=false,foot=false,cut=0,hold=0}={}){
  const segs=path.filter(g=>g.len>1e-6);let long=0;for(const g of segs){g.s0=long;long+=g.len;g.k=g.R?drift*(1-r/g.R):drift} // (Lad runs round the inside of a loop, which is shorter)
  let aside=0;for(const g of segs){g.z0=aside;aside+=g.k*g.len}
  let last=segs[0],lastAt=0; // where core() found its last answer
@@ -59,7 +62,20 @@ function strip(kind,size,r,path,half,{drift=0,lean=0,closed=false,foot=false,cut
    if(d<best){best=d;seg=g;at=s}
   }
   spot(seg,at,q);last=seg;lastAt=at;const z=side(seg,at);
+  if(deep)return slab(z,out);
   return outside(v.set(q.x,q.y,clamp(v.z,z-half,z+half)),out);
+ }
+ // The nearest point of a thick strip's slab, once core() has found the nearest one of its middle sheet. (Only a strip that does not drift)
+ function slab(z,out){
+  const n=(v.x-q.x)*-q.ty+(v.y-q.y)*q.tx,up=clamp(n,-deep,deep),across=clamp(v.z,z-half,z+half);
+  out.set(q.x-q.ty*up,q.y+q.tx*up,across);
+  if(out.distanceToSquared(v)>1e-10)return out;
+  // Inside it: head for the nearest face
+  const s=last.s0+lastAt,ends=closed?Infinity:Math.min(s,long-s),face=deep-Math.abs(n),edge=half-Math.abs(v.z-z);
+  if(ends<face&&ends<edge){const k=s<long/2?NUDGE:-NUDGE;out.x+=q.tx*k;out.y+=q.ty*k}
+  else if(edge<face)out.z-=(v.z<z?-1:1)*NUDGE;
+  else{const k=(n<0?-1:1)*NUDGE;out.x+=q.ty*k;out.y-=q.tx*k}
+  return out;
  }
  // The middle sheet at s metres along and z metres across: the point, the way along the curve (t, without the drift), the way
  // up from it (n), and past the long edge on the far side the way out (o)
@@ -71,22 +87,41 @@ function strip(kind,size,r,path,half,{drift=0,lean=0,closed=false,foot=false,cut
   return {p:turn(m.x,m.y,side(g,s-g.s0)+z),t:turn(m.tx,m.ty,0),n:turn(-m.ty,m.tx,0),o:turn(-m.tx*g.k/wide,-m.ty*g.k/wide,1/wide)};
  }
  // past(v): metres past the ends, where the pull stops. holds(v): inside a ring, where the pull reaches all the way across
- return {kind,size,r,rad:()=>r,core,strip:{from:spare,to:long-spare,half,closed,at,segs,flat:foot||!!cut,
+ return {kind,size,r,thick:2*(r+deep),rad:()=>r,core,strip:{from:spare,to:long-spare,half,closed,at,segs,flat:foot||!!cut,
   // the way up from the middle sheet at the last point that core() gave
   up:out=>{spot(last,lastAt,q);return outside(new V(-q.ty,q.tx,0),out)}},
   clip:foot?p=>-p.y:cut?p=>Math.abs(p.x)-cut:null,past:cut?p=>Math.abs(p.x)-cut:null,
   hold,holds:hold?p=>(inside(p,v),Math.hypot(v.x,v.y-size[1]/2)<hold&&Math.abs(p.z)<size[2]/2):null};
 }
 
+// Round the edge of a strip, u metres from the end of its upper face to the end of the lower one: how far up from the middle sheet and
+// how far out the surface is there, and the way it faces (nu, no).
+export function rimOf({r,thick}){
+ const deep=thick/2-r,quarter=Math.PI/2*r,all=2*(quarter+deep);
+ const at=u=>{
+  if(u>quarter&&u<all-quarter)return {up:deep-(u-quarter),out:r,nu:0,no:1};
+  const low=u>=all-quarter&&u>quarter,a=low?Math.PI-(all-u)/r:u/r,nu=Math.cos(a),no=Math.sin(a);return {up:(low?-deep:deep)+r*nu,out:r*no,nu,no};
+ };
+ // Places from a to b that are close enough together for it to look round. fine: at most this far apart near the upper or lower end, for what is painted there
+ const steps=(a,b,fine=Infinity,upper=true,lower=true)=>{
+  const marks=[a,...[quarter,all-quarter].filter(m=>m>a+1e-6&&m<b-1e-6&&deep),b],out=[a],round=Math.sqrt(.08*r);
+  for(let i=1;i<marks.length;i++){
+   const from=marks[i-1],to=marks[i],wall=deep&&from>=quarter-1e-6&&to<=all-quarter+1e-6;let u=from;
+   while(u<to-1e-6){const near=upper&&u<LIP*1.4||lower&&all-u<LIP*1.4,most=Math.min(wall?2:round,near?fine:Infinity),n=Math.max(1,Math.ceil((to-u)/most-1e-6));u=n===1?to:u+(to-u)/n;out.push(u)}
+  }
+  return out;
+ };
+ return {all,at,steps};
+}
 // How much deeper the earth is drawn than the grass (gfx/bentLand.js), and on which face of ordinary land there is no grass at all
 // (1 the upper or outer one, -1 the other). `covered` land is grass all over.
 export const turfOf=(shape,props)=>props?.sides==='covered'?0:clamp(shape.r*.16,.05,.16),grassFace=shape=>shape.kind==='tunnel'?-1:1;
 // The earth that lies deeper: {side: the face without grass, 0 when both have it, in: how much deeper}. It does so round the edge as well,
 // between the lips of the grass, and that is where he stands there: on what is drawn.
-export const bareFace=(shape,props)=>shape.strip&&turfOf(shape,props)?{side:props?.planet?0:-grassFace(shape),in:turfOf(shape,props)}:null;
+export const bareFace=(shape,props)=>shape.strip&&turfOf(shape,props)?{side:props?.planet?0:-grassFace(shape),in:turfOf(shape,props),tight:Math.min(1,LIP/shape.r)}:null;
 // How deep at a spot of the surface. c: 1 on the upper face, 0 at the rim, -1 on the lower face. A lip ends .62 round the edge, more or less.
 export function earthAt(bare,c){
- const a=Math.acos(clamp(bare.side?-c*bare.side:Math.abs(c),-1,1)),t=clamp((a-.45)/.4,0,1);return bare.in*t*t*(3-2*t);
+ const a=Math.acos(clamp(bare.side?-c*bare.side:Math.abs(c),-1,1)),t=clamp((a/(bare.tight??1)-.45)/.4,0,1);return bare.in*t*t*(3-2*t);
 }
 // The same for the pull of one that is a planet, which carries him on its surface
 export function lipped(shape,props){
@@ -95,23 +130,31 @@ export function lipped(shape,props){
  return shape;
 }
 
-// size: the piece's real size in metres. planet false: an arch stands on feet cut flat
-export function bentShape(kind,size,planet=true){
- const [w,h,d]=size;
+// How thick a strip is when nothing says so. Levels from before thickness was a setting have pieces like that: theirs came from the size.
+export function usualThickness(kind,[w,h,d]){
+ return 2*(kind==='tunnel'?Math.min(w*.07,d*.3):kind==='loop'?Math.min(h*.052,d*.07):Math.min(.06*Math.min(w,2*h),d*.3));
+}
+// The most a strip can be, for there to be a way through
+export const mostThickness=(kind,[w,h,d])=>kind==='tunnel'?w*.4:kind==='loop'?Math.min(h*.2,d*.2):Math.min(w*.45,h*.6);
+// size: the piece's real size in metres. planet false: an arch stands on feet cut flat. thick: metres, 0 for the usual
+export function bentShape(kind,size,planet=true,thick=0){
+ const [w,h,d]=size,T=thick>0?clamp(thick,.1,mostThickness(kind,size)):usualThickness(kind,size),t=T/2;
+ // r: how round its edges are. All the way, up to a size where that would look like a sausage. A planet's are rounder: he runs round them
+ const r=kind==='loop'?t:Math.min(t,d*.3,planet===true?Math.max(2*LIP,T*.3):Math.max(LIP,T/4)),edge={r,core:t-r<1e-6?0:t-r},half=d/2-r;
  if(kind==='tunnel'){
-  const r=Math.min(w*.07,d*.3),R=w/2-r;
-  return strip(kind,[w,w,d],r,[arc(0,w/2,R,-Math.PI/2,TAU)],d/2-r,{closed:true,hold:R});
+  const R=w/2-t;
+  return strip(kind,[w,w,d],edge,[arc(0,w/2,R,-Math.PI/2,TAU)],half,{closed:true,hold:R});
  }
  if(kind==='halfpipe'){
-  const r=Math.min(.06*Math.min(w,2*h),d*.3),x=w/2-r,R=Math.min(h-2*r,x);
-  return strip(kind,size,r,[line(-x,h-r,-x,r+R),arc(-x+R,r+R,R,Math.PI,Math.PI/2),line(-x+R,r,x-R,r),arc(x-R,r+R,R,-Math.PI/2,Math.PI/2),line(x,r+R,x,h-r)],d/2-r);
+  const x=w/2-t,R=Math.min(h-2*t,x);
+  return strip(kind,size,edge,[line(-x,h-r,-x,t+R),arc(-x+R,t+R,R,Math.PI,Math.PI/2),line(-x+R,t,x-R,t),arc(x-R,t+R,R,-Math.PI/2,Math.PI/2),line(x,t+R,x,h-r)],half);
  }
  if(kind==='arch'){
-  const r=Math.min(.06*Math.min(w,2*h),d*.3),x=w/2-r,low=planet?r:0,top=h-r,R=Math.min(top-low,x);
-  return strip(kind,size,r,[line(-x,low,-x,top-R),arc(-x+R,top-R,R,Math.PI,-Math.PI/2),line(-x+R,top,x-R,top),arc(x-R,top-R,R,Math.PI/2,-Math.PI/2),line(x,top-R,x,low)],d/2-r,{foot:!planet});
+  const x=w/2-t,low=planet?r:0,top=h-t,R=Math.min(top-low,x);
+  return strip(kind,size,edge,[line(-x,low,-x,top-R),arc(-x+R,top-R,R,Math.PI,-Math.PI/2),line(-x+R,top,x-R,top),arc(x-R,top-R,R,Math.PI/2,-Math.PI/2),line(x,top-R,x,low)],half,{foot:!planet});
  }
  // A loop: in along the ground, once round, and out beside where it came in
- const r=Math.min(h*.052,d*.07),R=h/2-r,gap=r*.7,lean=Math.asin(Math.min(.6,(d+gap)/4/(Math.PI*(R-r)))),cos=Math.cos(lean),move=Math.PI*(R-r)*Math.sin(lean); // each lane lies this far from the middle
- const half=Math.max(.2,(Math.min(move-gap/2,d/2-move)-r)/cos),run=(w/2-move*Math.tan(lean))*cos+half*Math.sin(lean)*cos+r;
- return strip(kind,size,r,[line(-run,r,0,r),arc(0,h/2,R,-Math.PI/2,TAU),line(0,r,run,r)],half,{drift:Math.tan(lean),lean,cut:w/2,hold:R});
+ const R=h/2-r,gap=r*.7,lean=Math.asin(Math.min(.6,(d+gap)/4/(Math.PI*(R-r)))),cos=Math.cos(lean),move=Math.PI*(R-r)*Math.sin(lean); // each lane lies this far from the middle
+ const lane=Math.max(.2,(Math.min(move-gap/2,d/2-move)-r)/cos),run=(w/2-move*Math.tan(lean))*cos+lane*Math.sin(lean)*cos+r;
+ return strip(kind,size,edge,[line(-run,r,0,r),arc(0,h/2,R,-Math.PI/2,TAU),line(0,r,run,r)],lane,{drift:Math.tan(lean),lean,cut:w/2,hold:R});
 }

@@ -194,7 +194,7 @@ function sprinkles(R,r,thick,edge,scale,big){
 // hanging over it. The earth is one closed skin from the tip to the middle of the underside.
 export function coneModel(shape,part){
  const [w,h]=shape.size,g=new THREE.Group(),scale=scaleOf(part),planet=!shape.foot,pal=part?.props?.$look?.palette,look=part?.props?.sides||'stepped';
- const all=outlineRings(shape,Math.round((planet?72:96)*clamp(w/h,1,4))).filter(r=>r.y>=0),mid=new V(0,h*.35,0),out=p=>new V().subVectors(p,mid),cols=clamp(Math.round(22+w*1.8),30,64),white=new THREE.Color(1,1,1);
+ const all=outlineRings(shape,Math.round((planet?72:96)*clamp(w/h,1,4))).filter(r=>r.y>=0),mid=new V(0,h*.35,0),out=p=>new V().subVectors(p,mid),cols=Math.max(clamp(Math.round(22+w*1.8),30,64),Math.min(160,Math.ceil(Math.PI*Math.sqrt(w/2/.06)))),white=new THREE.Color(1,1,1);
  // As ordinary land it ends in a sharp rim on the ground
  if(!planet){const k=all.findIndex(r=>r.y>.01);all.splice(0,k,{q:w/2,y:0,nq:all[k].nq,ny:all[k].ny});let run=0;all.forEach((r,i)=>{if(i)run+=Math.hypot(r.q-all[i-1].q,r.y-all[i-1].y);r.run=run})}
  const o=along(all),foot=planet?o.where(shape.r*.6):0;
@@ -228,7 +228,8 @@ export function coneModel(shape,part){
  },{round:true,out,cuts});
  skins.forEach((k,i)=>g.add(mesh(toPart(k,scale),layers[i].mat)));base(layers[0].mat);
  // Grass over the peak, with a scalloped, rounded lip
- const lobes=clamp(Math.round(o.find(capAt).q*TAU/2.1),6,11),drop=clamp(h*.06,.25,1.2),thick=clamp(h*.024,.13,.21);
+ // (the scallops keep their size in metres: a larger hill has more of them, and a thin one shallower ones)
+ const about=o.find(capAt).q*TAU,lobes=clamp(Math.round(about/2.1),6,120),drop=Math.min(clamp(h*.06,.25,.7),about/lobes*.28),thick=clamp(h*.024,.13,.21);
  const lip=a=>capAt-drop*(.5+.5*Math.sin(a*lobes))-drop*.45*Math.sin(a*Math.max(2,Math.round(lobes*.4))+1),edge=[0,.1,.28,.55,.8,1.05],body=10;
  g.add(grassSkin(sheet(Math.max(cols,lobes*10),edge.length+body-1,(u,v)=>{
   const a=u*TAU,j=Math.round(v*(edge.length+body-1)),from=lip(a),m=j<edge.length?edge[j]*thick*1.4:thick*1.47+(o.total-from-thick*1.47)*(j-edge.length+1)/body;
