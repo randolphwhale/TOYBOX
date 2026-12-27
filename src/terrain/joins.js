@@ -6,9 +6,10 @@
 //   joinTerrain(world) -> { touch(entity), update(), reveal(camera), dispose() }   play: joins at level start. When something that no setting
 //     or rule told of beforehand takes a block away after all, those that are left join again.
 // A part takes part when its def has `joins: true`, whose buildMesh(part, kit, blocks) then draws the joined shape. It stays on its own when:
-//   its "Touching terrain" option is off; it looks different (style, colours, sides); it is turned by anything but quarter turns against the
-//   others; it is a planet, invisible or run on a signal; or anything in the level can move, hide or remove it without the others: its own
+//   its "Touching terrain" option is off; it looks different (style, colours, sides); it is a planet, invisible or run on a signal; or anything in the level can move, hide or remove it without the others: its own
 //   motion, starting hidden, or a rule, cutscene or challenge (terrain/fates.js). Blocks that all of these take together join among themselves.
+// Blocks at any angle to each other join as well. Then every one draws itself, without an edge where the others carry on
+//   (gfx/landBuilder.js), and each entry of `blocks` also has land: { size, pos, turn }. For now only blocks with grass on top alone do this.
 // False terrain joins like the rest, or everybody could see which wall to walk through (w, 27 Dec 2026). The joined shape has no walls between
 //   a false block and its neighbours, so those are drawn while Lad or the camera is inside; and a false block that reveals the path clears its
 //   own part of the shape (gfx/passage.js).
@@ -20,6 +21,21 @@ import { dress } from '../gfx/appearance.js';
 import { obstruct, passageThrough } from '../gfx/passage.js';
 import { fatesOf } from './fates.js';
 
+// How far apart two boxes standing upright are, seen from above. Negative: that deep in each other
+function gapOf(a, b) {
+  let most = -Infinity; for (const [p, q] of [[a, b], [b, a]]) { const c = Math.cos(p.turn), s = Math.sin(p.turn), t = q.turn - p.turn, C = Math.abs(Math.cos(t)), S = Math.abs(Math.sin(t)), x = q.mid[0] - p.mid[0], z = q.mid[1] - p.mid[1];
+    most = Math.max(most, Math.abs(x * c - z * s) - p.half[0] - q.half[0] * C - q.half[1] * S, Math.abs(x * s + z * c) - p.half[1] - q.half[0] * S - q.half[1] * C); } return most;
+}
+// The sets of blocks that touch and are not all in line with each other
+function atAngles(list, defOf) {
+  const items = list.map((p) => { const def = defOf(p), size = [0, 1, 2].map((a) => def.size[a] * (Math.abs(p.scale?.[a]) || 1)); return { p, size, turn: partYaw(p), mid: [p.pos[0], p.pos[2]], half: [size[0] / 2, size[2] / 2], lo: p.pos[1], hi: p.pos[1] + size[1], far: Math.hypot(size[0], size[2]) / 2, only: grassFacesOf(p.props?.grass ?? ['top']).join() === 'top' }; });
+  const line = (a, b) => { const t = (a.turn - b.turn) / (Math.PI / 2); return Math.abs(t - Math.round(t)) < 0.001; }; if (items.every((i) => line(i, items[0]))) return [];
+  const up = items.map((_, i) => i), root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, order = items.map((_, i) => i).sort((a, b) => items[a].mid[0] - items[a].far - items[b].mid[0] + items[b].far);
+  for (let a = 0; a < order.length; a++) for (let b = a + 1; b < order.length; b++) { const A = items[order[a]], B = items[order[b]]; if (B.mid[0] - B.far > A.mid[0] + A.far + TOUCH) break;
+    const tall = Math.min(A.hi, B.hi) - Math.max(A.lo, B.lo); if (tall < -TOUCH) continue; const gap = gapOf(A, B); if (gap > TOUCH || gap > -TOUCH && tall < TOUCH) continue; const x = root(order[a]), y = root(order[b]); up[Math.max(x, y)] = Math.min(x, y); }
+  const sets = new Map(); items.forEach((it, i) => { const r = root(i); if (!sets.has(r)) sets.set(r, []); sets.get(r).push(it); });
+  return [...sets.values()].filter((s) => s.length > 1 && s.every((i) => i.only) && s.some((i) => !line(i, s[0])));
+}
 const TOUCH = 0.02, LEVEL = [0.2, 0.02, 0.2], // walls this close to level with each other are drawn level; heights stay true, because Lad stands on them
   LOOK = ['sides', 'style', 'paletteWash', 'passage'];
 const TURN = { top: 'top', bottom: 'bottom', front: 'right', right: 'back', back: 'left', left: 'front' }; // a quarter turn left
@@ -61,7 +77,12 @@ export function joinClusters(parts, defOf, { skip, fate } = {}) {
   const kinds = new Map();
   for (const p of parts) { const def = defOf(p); if (!def?.joins || skip?.(p)) continue; const k = joinKey(p, def, rigid, fate); if (!k) continue; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(p); }
   const out = [];
-  for (const [key, list] of kinds) {
+  for (const [key, whole] of kinds) {
+    const angled = whole.length > 1 && !defOf(whole[0]).joinsInLine ? atAngles(whole, defOf) : [], taken = new Set(angled.flatMap((s) => s.map((i) => i.p))), list = whole.filter((p) => !taken.has(p));
+    for (const set of angled) { const L = set[0], c = Math.cos(L.turn), s = Math.sin(L.turn), r5 = (v) => Math.round(v * 1e4) / 1e4;
+      const blocks = set.map((i) => { const x = i.mid[0] - L.mid[0], z = i.mid[1] - L.mid[1], pos = [x * c - z * s, i.lo - L.lo, x * s + z * c].map(r5), turn = r5(i.turn - L.turn), C = Math.abs(Math.cos(turn)), S = Math.abs(Math.sin(turn)), w = i.half[0] * C + i.half[1] * S, d = i.half[0] * S + i.half[1] * C;
+        return { lo: [pos[0] - w, pos[1], pos[2] - d].map(r5), hi: [pos[0] + w, pos[1] + i.size[1], pos[2] + d].map(r5), faces: ['top'], land: { size: i.size.map(r5), pos, turn, seed: i.p.id } }; });
+      out.push({ lead: L.p, members: set.map((i) => i.p), blocks, rigid: !!JSON.parse(key)[3], sig: JSON.stringify([L.p.id, L.p.scale, key, set.map((i) => i.p.id), blocks]) }); }
     // sort into frames: blocks a quarter turn apart share one
     const frames = [];
     for (const p of list) { const yaw = partYaw(p); let f = frames.find((q) => { const t = (yaw - q.yaw) / (Math.PI / 2); return Math.abs(t - Math.round(t)) < 0.001; }); if (!f) frames.push(f = { yaw, cos: Math.cos(yaw), sin: Math.sin(yaw), items: [] });

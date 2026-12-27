@@ -116,7 +116,9 @@ export function passageThrough(w,{model,members,fake,blocks,scale,build}){
     clears(g,skip,m=>{m.polygonOffset=true;m.polygonOffsetFactor=1;m.polygonOffsetUnits=2});
     g.visible=false;g.userData.onCall=true;model.add(g);return g;
   };
-  if(some){model.traverse(o=>{if(o.isMesh)o.userData.noBatch=true});clears(model,null)}
+  // (blocks at angles to each other each draw themselves, so only the block itself has to clear: the ground beside it stays)
+  const own=blocks[0]?.land?rooms.filter(r=>r.kind==='reveal').map(r=>model.children[r.i]):[model];
+  if(some)for(const m of own){m.traverse(o=>{if(o.isMesh)o.userData.noBatch=true});clears(m,null)}
   const plain=rooms.filter(r=>r.kind==='plain'),walls=[];
   if(plain.length)walls.push({of:plain,g:beside(plain,null)});
   for(const r of rooms)if(r.kind==='reveal')walls.push({of:[r],g:beside([r],r)});

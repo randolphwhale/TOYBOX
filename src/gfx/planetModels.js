@@ -229,7 +229,7 @@ export function coneModel(shape,part){
  skins.forEach((k,i)=>g.add(mesh(toPart(k,scale),layers[i].mat)));base(layers[0].mat);
  // Grass over the peak, with a scalloped, rounded lip
  // (the scallops keep their size in metres: a larger hill has more of them, and a thin one shallower ones)
- const about=o.find(capAt).q*TAU,lobes=clamp(Math.round(about/2.1),6,120),drop=Math.min(clamp(h*.06,.25,.7),about/lobes*.28),thick=clamp(h*.024,.13,.21);
+ const about=o.find(capAt).q*TAU,lobes=clamp(Math.round(about/2.6),6,120),drop=Math.min(clamp(h*.06,.25,.7),about/lobes*.28),thick=clamp(h*.024,.13,.21);
  const lip=a=>capAt-drop*(.5+.5*Math.sin(a*lobes))-drop*.45*Math.sin(a*Math.max(2,Math.round(lobes*.4))+1),edge=[0,.1,.28,.55,.8,1.05],body=10;
  g.add(grassSkin(sheet(Math.max(cols,lobes*10),edge.length+body-1,(u,v)=>{
   const a=u*TAU,j=Math.round(v*(edge.length+body-1)),from=lip(a),m=j<edge.length?edge[j]*thick*1.4:thick*1.47+(o.total-from-thick*1.47)*(j-edge.length+1)/body;

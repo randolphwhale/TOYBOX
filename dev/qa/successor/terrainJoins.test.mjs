@@ -1,6 +1,8 @@
 // Check: terrain blocks that touch join into one closed surface, and only the blocks that should join do.
 // Run: node dev/qa/successor/terrainJoins.test.mjs   (the gate runs it too)
 import { terrainBlockMesh, GRASS_FACES } from '../../../src/gfx/terrainBlock.js';
+import { rimOf } from '../../../src/gfx/landBuilder.js';
+import { blockLand, placeLand } from '../../../src/terrain/landShapes.js';
 import { joinClusters } from '../../../src/terrain/joins.js';
 import { fatesOf } from '../../../src/terrain/fates.js';
 let bad = 0; const check = (name, ok, more = '') => { if (!ok) { bad++; console.log('FAIL', name, more); } };
@@ -25,6 +27,21 @@ const ride = { $group: ['g'], $motion: { kind: 'path', rigid: 'g' } };
 is('a group that moves as one', sets(at('a', 0, 0, 0, ride), at('b', 8, 0, 0, ride), at('c', 16, 0, 0)), 'ab');
 is('a group that starts hidden', sets(at('a', 0, 0, 0, { $group: ['g'], $hidden: true }), at('b', 8, 0, 0, { $group: ['g'], $hidden: true }), at('c', 16, 0, 0)), 'ab');
 is('a hidden group and what stands beside it', sets(at('a', 0, 0, 0, { $group: ['g'], $hidden: true }), at('b', 8, 0, 0, { $group: ['g'] })), '');
+// ---- at any angle (w, 27 Dec 2026) ----
+const turned = (id, x, y, z, yaw, props) => at(id, x, y, z, props, { yaw: yaw * 180 / Math.PI });
+is('at an angle, overlapping', sets(at('a', 0, 0, 0), turned('b', 7, 0, 2, 0.4)), 'ab');
+is('at an angle, corner in the side', sets(at('a', 0, 0, 0), turned('b', 4 + 4 * Math.SQRT2 - 0.05, 0, 0, Math.PI / 4)), 'ab');
+is('at an angle, a gap', sets(at('a', 0, 0, 0), turned('b', 10, 0, 0, Math.PI / 4)), '');
+is('at an angle, one above the other with air between', sets(at('a', 0, 0, 0), turned('b', 3, 1.2, 0, 0.4)), '');
+is('three, each at its own angle', sets(at('a', 0, 0, 0), turned('b', 7, 0, 2, 0.4), turned('c', 14, 0.5, 3, -0.3)), 'abc');
+is('at an angle, but switched off', sets(at('a', 0, 0, 0), turned('b', 7, 0, 2, 0.4, { join: 'off' })), '');
+is('at an angle and false', sets(at('a', 0, 0, 0), turned('b', 7, 0, 2, 0.4, { passage: 'scenery' })), 'ab');
+{ // its edge ends where the other's ground begins, and nowhere else
+  const A = placeLand(blockLand([8, 1, 8]), [0, 0, 0]), B = placeLand(blockLand([8, 1, 8]), [7, 0, 2], 0.4); let wrong = 0, n = 0, joint = 0;
+  for (const [p, q] of [[A, B], [B, A]]) for (const r of rimOf(p, [q])) { const d = q.plan(r.x + r.nx * 0.05, r.z + r.nz * 0.05); n++; if (!r.free) joint++; if (Math.abs(d) > 0.03 && r.free === d < 0) wrong++; }
+  check('the lip of grass stops where the other block begins', n > 20 && joint > 3 && !wrong, `${wrong} of ${n} places wrong, ${joint} on the other block`);
+  const low = placeLand(blockLand([8, 0.5, 8]), [7, 0, 2], 0.4), over = rimOf(A, [low]).filter((r) => !r.free).length; check('higher ground keeps its lip over lower ground', !over, `${over} places without`);
+}
 // ---- false terrain joins like solid terrain, whichever way it is false (w, 27 Dec 2026) ----
 for (const [name, props] of [['false for good', { passage: 'scenery' }], ['false, reveals nearby', { $look: { passage: 'radius', radius: 3 } }], ['false, fades whole', { $look: { passage: 'whole' } }]]) {
   is(name + ': joins solid ground', sets(at('a', 0, 0, 0), at('b', 8, 0, 0, props)), 'ab');
