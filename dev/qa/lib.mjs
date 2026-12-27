@@ -239,6 +239,8 @@ export function serve(dist) {
   return { srv, url: `http://localhost:${srv.address().port}/` };
 }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// QA_DPR=0.5 draws the 3D view with a quarter of the pixels, for checks of play and panels on a machine without a graphics card. Layout and rules stay the same.
+export const FEWER_PIXELS = (k) => Object.defineProperty(window, 'devicePixelRatio', { get: () => k, configurable: true });
 // openApp(dist) -> { b, pg, url, errors, close() }; page loaded, onboarding dismissed, window.app ready.
 export async function openApp(dist, { width = 960, height = 560, gc = true } = {}) {
   heavySlot(); // every browser harness: at most QA_SLOTS heavy tests at once (see heavySlot)
@@ -246,6 +248,7 @@ export async function openApp(dist, { width = 960, height = 560, gc = true } = {
   const { srv, url } = serve(dist);
   const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox', ...(gc ? ['--js-flags=--expose-gc'] : [])] });
   const pg = await b.newPage(); await pg.setViewport({ width, height });
+  if (process.env.QA_DPR) await pg.evaluateOnNewDocument(FEWER_PIXELS, +process.env.QA_DPR);
   const errors = [];
   pg.on('pageerror', (e) => errors.push('[pageerror] ' + e.message.slice(0, 200)));
   pg.on('console', (m) => { if (m.type() === 'error') errors.push('[error] ' + m.text().slice(0, 200)); });

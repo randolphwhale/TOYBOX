@@ -37,9 +37,11 @@ let checks = [
 const SPLIT = { footing: [4, ' --coarse'], stillCamera: [4, ''], tunnelDrive: [4, ''] }; // every piece in the game: in parts, side by side
 checks = [...new Set(checks)].flatMap((c) => { const s = SPLIT[path.basename(c, '.test.mjs')]; return s ? Array.from({ length: s[0] }, (_, i) => `${c} ${i + 1}/${s[0]}${s[1]}`) : [c]; }).filter((c) => (!has('quick') || !SLOW.has(c)) && (!only.length || only.some((o) => c.includes(o))));
 
+const TIMING = /\/(coveredLad|handheldUi|insideEditor|insideLootEditor|shift_crouch|deathZonesBrowser|livesBrowser|settingsBrowser)\.test\.mjs/;
+const PLAYED = /\/(insideEditor|insideLootEditor|shift_crouch|deathZonesBrowser|livesBrowser|settingsBrowser)\.test\.mjs/; // timed by the clock and not about pixels: drawn small, so a slow machine keeps up
 const run = (cmd, argv, log) => new Promise((done) => {
   const t0 = Date.now(); let text = '';
-  const p = spawn(cmd, argv, { cwd: ROOT, detached: true, env: { ...process.env, QA_DIST: DIST } });
+  const p = spawn(cmd, argv, { cwd: ROOT, detached: true, env: { ...process.env, QA_DIST: DIST, ...(PLAYED.test(argv[0]) ? { QA_DPR: '0.5' } : {}) } });
   const kill = setTimeout(() => { text += `\nFAIL: no result after ${LIMIT} s\n`; try { process.kill(-p.pid, 'SIGKILL'); } catch { /* already gone */ } }, LIMIT * 1000);
   p.stdout.on('data', (d) => { text += d; }); p.stderr.on('data', (d) => { text += d; });
   p.on('close', (code) => { clearTimeout(kill); fs.writeFileSync(log, text); done({ code: code ?? 1, text, secs: Math.round((Date.now() - t0) / 1000) }); });
@@ -57,7 +59,6 @@ checks.push(...['arrow,pointer,selected', 'slice', 'group,view', 'unchanged', 'w
 const known = fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')) : {};
 const b = await run('npx', ['vite', 'build', '--outDir', DIST, '--emptyOutDir'], path.join(OUT, 'build.log'));
 if (b.code) { console.error(b.text.slice(-3000)); console.error('\nThe build fails.'); process.exit(1); }
-const TIMING = /\/(coveredLad|handheldUi|insideEditor|insideLootEditor|shift_crouch|deathZonesBrowser|livesBrowser|settingsBrowser)\.test\.mjs/;
 if (args.includes('--timing=skip')) checks = checks.filter((c) => !TIMING.test(c));
 if (args.includes('--timing=only')) checks = checks.filter((c) => TIMING.test(c));
 const part = (args.find((x) => x.startsWith('--part=')) || '').slice(7).split('/').map(Number);

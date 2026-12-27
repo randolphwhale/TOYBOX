@@ -3,13 +3,13 @@
 import { createServer } from 'vite';
 import { createRequire } from 'module';
 import path from 'path';
-import { ROOT, opt } from '../lib.mjs';
+import { ROOT, opt, FEWER_PIXELS } from '../lib.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.PLAYWRIGHT_DIR || '/opt/node22/lib/node_modules', 'playwright')); }
 const server = await createServer({ root: ROOT, configFile: path.join(ROOT, 'vite.config.js'), server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 const url = `http://127.0.0.1:${server.httpServer.address().port}/?notitle`, shots = opt('shots', null);
 const b = await pw.chromium.launch({ args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader'] });
 let fail = 0, pass = 0; const ok = (c, m) => { console.log(c ? '  PASS' : '  FAIL', m); if (c) pass++; else fail++; }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : ': ' + JSON.stringify(a)));
-const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(30000);
+const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(30000); if (process.env.QA_DPR) await p.addInitScript(FEWER_PIXELS, +process.env.QA_DPR);
 p.on('pageerror', (e) => ok(false, 'page error: ' + e.message.slice(0, 300))); p.on('console', (m) => { if (/PropsPanel.*failed/.test(m.text())) ok(false, m.text()); });
 const shot = async (name) => { if (!shots) return; await p.evaluate(() => { const l = app._loop; l?.(performance.now()); }); await p.waitForTimeout(700); await p.screenshot({ path: path.join(shots, name + '.png') }); };
 try {
