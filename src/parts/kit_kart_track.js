@@ -758,7 +758,7 @@ function deckLoops(s, i, xp, fill) {
   }
   // halfpipe / bowl: sample the cross-section, offset by the thickness for the underside
   // (a Half-Pipe of kt_trick_pipe has its samples where its blue walls have theirs, so the two never cross)
-  const x = xsOf(s, i), own = s.prof.side != null, m = 24, sf = [], q = {}, W = PIPE_CUTS, lo = own && x.side !== 1 ? W : 0, hi = own && x.side !== -1 ? W : 0, mid = m - lo - hi, fl = lo ? x.f : x.right, fr = hi ? x.f : x.left;
+  const x = xsOf(s, i), own = s.prof.side != null, m = own ? 24 : 18, sf = [], q = {}, W = PIPE_CUTS, lo = own && x.side !== 1 ? W : 0, hi = own && x.side !== -1 ? W : 0, mid = m - lo - hi, fl = lo ? x.f : x.right, fr = hi ? x.f : x.left;
   for (let j = 0; j <= m; j++) { const u = j < lo ? -x.right + ((x.right - fl) * j) / lo : j > m - hi ? fr + ((x.left - fr) * (j - m + hi)) / hi : -fl + ((fl + fr) * (j - lo)) / mid; xsAt(x, u, q); sf.push([q.l, q.y, q.dl, q.dy]); }
   const top = sf.map((v) => [v[0], v[1]]); const lip = 0.5;
   const tl = top[top.length - 1], tr = top[0];
