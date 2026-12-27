@@ -1,0 +1,44 @@
+# Runs the full gate (dev/qa/successor/gate.mjs) on GitHub's machines, so that nobody's own computer has to.
+# Push the merged tree to a branch named gate/<anything>. It is clean when every part ends with "No new failures."
+# Eight browser checks need a faster machine and are left out here: node dev/qa/successor/gate.mjs --timing=only --jobs=1 --retry
+name: Gate
+on:
+  push:
+    branches: ['gate/**']
+permissions:
+  contents: read
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  gate:
+    name: Part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install the game and the browsers the checks use
+        run: |
+          npm ci
+          # These versions are the ones the checks were written with. With the newest ones several checks failed here.
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Let Chrome start its own sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Gate
+        run: |
+          (while sleep 30; do echo "memory: $(free -m | awk 'NR==2 {print $3 " MB used of " $2}')"; done) &
+          NODE_PATH="$PWD/node_modules" node dev/qa/successor/gate.mjs --part=${{ matrix.part }}/12 --jobs=2 --retry --timing=skip
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: gate-logs-${{ matrix.part }}
+          path: /tmp/toybox-gate/*.log

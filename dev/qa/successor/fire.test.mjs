@@ -14,7 +14,7 @@ for (const dir of ['r3', 'pieces', 'world']) for (const f of fs.readdirSync(path
   if (shared && !f.startsWith('_')) burn.push([dir, f.slice(0, -3)]); if (own && !OLDER.has(`${dir}/${f}`)) fail(`${dir}/${f}: draws its own fire. Use addFire and burn from r3/_hazards_fire.js`);
   if (shared && OLDER.has(`${dir}/${f}`)) fail(`${dir}/${f}: uses the shared fire now. Take it off the OLDER list in this check`);
 }
-const { chromium } = createRequire('/')('playwright'), s = await serve(), b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', (e) => fail('page error ' + e.message)); await p.goto(`http://127.0.0.1:${s.address().port}/shot.html`); await p.waitForFunction('window.ready');
+const { chromium } = createRequire(import.meta.url)('playwright'), s = await serve(), b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', (e) => fail('page error ' + e.message)); await p.goto(`http://127.0.0.1:${s.address().port}/shot.html`); await p.waitForFunction('window.ready');
 for (const [dir, id] of burn) {
   const list = await p.evaluate(async ([dir, id]) => { const m = (await import(`./models/${dir}/${id}.js`)).default, out = [];
     for (const v of [...(m.variants?.length ? m.variants : [{}]), ...(m.views || [])]) { const o = { ...v.opts, anim: (v.anims || m.anims)?.[0], dt: 1 / 60 }, g = (v.build || m.build)(o); (v.animate || m.animate)?.(g, 0.7, o); const fires = [];
