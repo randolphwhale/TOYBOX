@@ -1,6 +1,7 @@
 // Lad held against the creases where land meets land: grown hills and slopes with grown arches, cones, boulders, half-pipes, loops and
 // blocks standing in them, at several turns. He runs along, or stands and pushes. He never shakes: his place, the way he faces, his
 // state and the pushing pose do not go to and fro. And he is not slowed down by it: along a plain wall he keeps his pace.
+// A kart held against round land rests too.
 //   node dev/qa/successor/creases.test.mjs [--all] [ground:wall]     (--all: every pair, about 4 minutes; else the ones that shook most)
 import assert from 'node:assert/strict';
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
@@ -51,5 +52,17 @@ console.log(`${bad ? 'FAIL' : 'ok'} ${runs} runs into creases, he shakes in ${ba
   const C = await world([part('a', 'terrain_block', [0, 0, 10], [40, 6, 4], 40), part('b', 'terrain_block', [0, 0, 10], [40, 6, 4], -40)]);
   C.put(0, 0.05, -6); C.go.dir = new V(0.1, 0, 1).normalize(); C.run(150); const at = C.p.pos.clone(); C.run(40); const ok4 = C.p.pos.distanceTo(at) < 0.02; C.go.dir = new V(0, 0, -1); C.run(40); const ok5 = C.p.pos.distanceTo(at) > 3; C.w.dispose();
   for (const [ok, what] of [[ok1, `half into a wall he runs along it at ${sp.toFixed(1)} m/s`], [ok2, 'straight into it he stands, faces it and pushes'], [ok3, 'past its end he runs on, no longer pushing'], [ok4, 'where two walls close he stands still'], [ok5, 'and he can turn round and leave']]) { console.log(`${ok ? 'ok' : 'FAIL'} ${what}`); if (!ok) bad++; }
+}
+
+// a kart held against round land, at many places and angles: it comes to rest there too, and never twitches
+if (!only) for (const type of ['land_tunnel', 'land_loop', 'land_cone']) {
+  const S = await world([part('t', type, [0, 0, -14], registry.getDef(type).size), part('k', 'kart_racer', [20, 0, 10], registry.getDef('kart_racer').size)]), { w, p } = S, D = registry.getDef(type).size[2];
+  const si = stubInput(); setInput(w, si); S.run(5); const k = w.entities.find((e) => e.part?.id === 'k'), kb = k.kb; p.mount(k); let n = 0; const found = [];
+  for (const x of [0, 1, 1.5, 2, 2.5, 3, 4, 5]) for (const deg of [180, 165, 200]) {
+    k.respawnAt(new V(x, 0, D / 2 - 10), deg * Math.PI / 180); let twitch = 0; const d = new V(), was = new V(), b = new V(); n++; si.move.z = 1;
+    for (let t = 0; t < 420; t++) { b.copy(kb.pos); w.update(1 / 60); if (kb.mode === 'crane') { was.set(0, 0, 0); continue; } d.copy(kb.pos).sub(b); if (t > 150 && was.dot(d) < -1e-5) twitch++; was.copy(d); }
+    if (twitch > 3) found.push(`${twitch} times at ${x}, heading ${deg}`);
+  }
+  w.dispose(); if (found.length) bad++; console.log(`${found.length ? 'FAIL' : 'ok'} a kart held against ${type} at ${n} places twitches at ${found.length}${found.length ? ': ' + found.join('; ') : ''}`);
 }
 assert.equal(bad, 0);

@@ -503,7 +503,7 @@ export class CollisionWorld {
     }
     if (best < 0) return false;
     // wall-face normal: fit the line through the boundary points of two rays either side of the deepest one
-    let nx = -Math.cos(best), nz = -Math.sin(best), D = bestT;
+    let nx = -Math.cos(best), nz = -Math.sin(best), fit = false;
     const da = 0.35, reach = r * 1.6;
     const t1 = this._fieldRay(c, lx, lz, Math.cos(best - da), Math.sin(best - da), reach, feet, head, step, tanM, flat);
     const t2 = this._fieldRay(c, lx, lz, Math.cos(best + da), Math.sin(best + da), reach, feet, head, step, tanM, flat);
@@ -514,22 +514,24 @@ export class CollisionWorld {
         let fx = -ez / el, fz = ex / el; // perpendicular to the face
         if (fx * -ax + fz * -az < 0) { fx = -fx; fz = -fz; } // point from the face toward the body centre (local origin)
         const fd = -ax * fx + -az * fz;
-        if (fx * nx + fz * nz > 0.7 && fd >= 0 && fd <= bestT + 1e-6) { nx = fx; nz = fz; D = fd; }
+        if (fx * nx + fz * nz > 0.7 && fd >= 0 && fd <= bestT + 1e-6) { nx = fx; nz = fz; fit = true; }
       }
     }
-    if (keep < r - 1e-6 || (D === bestT && nx === -Math.cos(best))) {
+    if (t1 > 1e-3 && t2 > 1e-3 && ((this._pg && c !== this._pg && !flat) || !fit)) {
       // A face that curves (a cone, a boulder) has no line to fit. The ray itself is up to 11 degrees off, and which ray is the deepest
-      // changes as he moves along, so his way along the face kept turning. Two rays close together give the direction it really faces.
-      const h = 0.2, th = Math.tan(h); let a = best;
-      for (let i = 0; i < 3; i++) {
-        const u = this._fieldRay(c, lx, lz, Math.cos(a - h), Math.sin(a - h), reach, feet, head, step, tanM, flat), v = this._fieldRay(c, lx, lz, Math.cos(a + h), Math.sin(a + h), reach, feet, head, step, tanM, flat);
-        if (!(u > 1e-3 && v > 1e-3)) break;
-        const off = Math.atan((1 / v - 1 / u) / (1 / v + 1 / u) / th); if (Math.abs(a + off - best) > da) break; // another face: keep the ray
-        a += off;
+      // changes as he moves along, so his way along the face kept turning. Two rays either side give the direction it really faces, and
+      // two closer ones, if that was far off, once more.
+      const turn = (u, v, h) => Math.atan((1 / v - 1 / u) / (1 / v + 1 / u) / Math.tan(h)), h = 0.2;
+      let off = turn(t1, t2, da);
+      if (Math.abs(off) > 0.03 && Math.abs(off) <= da) {
+        const a = best + off, u = this._fieldRay(c, lx, lz, Math.cos(a - h), Math.sin(a - h), reach, feet, head, step, tanM, flat), v = this._fieldRay(c, lx, lz, Math.cos(a + h), Math.sin(a + h), reach, feet, head, step, tanM, flat);
+        if (u > 1e-3 && v > 1e-3) off += turn(u, v, h);
       }
-      if (a !== best) { const t = this._fieldRay(c, lx, lz, Math.cos(a), Math.sin(a), reach, feet, head, step, tanM, flat); if (t >= 0 && t <= bestT + 0.01) { nx = -Math.cos(a); nz = -Math.sin(a); D = Math.min(t, bestT); } }
+      if (Math.abs(off) <= da) { nx = -Math.cos(best + off); nz = -Math.sin(best + off); } // farther: another face, keep the ray
     }
-    const push = (keep < r - 1e-6 ? keep - bestT : keep - D) + 1e-4;
+    // Out only until the ray that found the face is clear of it. The rays are 22 degrees apart, so the face itself can be up to 2% of the
+    // radius nearer than any of them sees; measured to the face, a kart held against it sank in unseen and was put back 2 cm, over and over.
+    const push = (keep - bestT) * Math.max(0.7, -(nx * Math.cos(best) + nz * Math.sin(best))) + 1e-4;
     if (!(push > 1e-5)) return false;
     c.dirToWorld(nx, nz, _w);
     p.x += _w[0] * push; p.z += _w[1] * push;
@@ -555,17 +557,19 @@ export class CollisionWorld {
     };
     const before = (t) => (t > 0 && !flat ? at(t) : feet);
     let low = feet; H[0] = feet;
-    const over = (h, h0, t) => h > feet && (flat ? h - feet > step : h - h0 > wide || (flank && h - t * tanM - low > step));
+    const over = (h, h0, t) => h > feet && (flat ? h - feet > step : flank ? h - t * tanM - low > step : h - h0 > wide);
     for (let k = 1; k <= half * K; k++) {
       const t = dt * k, h = H[k] = at(t);
       if (!over(h, flat || k < half ? feet : H[k - half], t)) { low = Math.min(low, h - t * tanM); continue; }
       let lo = t - dt, hi = t;
-      for (let j = 0; j < 10; j++) { const m = (lo + hi) / 2, q = at(m); if (over(q, q > feet ? before(m - W) : feet, m)) hi = m; else { lo = m; low = Math.min(low, q - m * tanM); } }
+      for (let j = 0; j < 10; j++) { const m = (lo + hi) / 2, q = at(m); if (over(q, q > feet && !flank ? before(m - W) : feet, m)) hi = m; else { lo = m; low = Math.min(low, q - m * tanM); } }
       this._keep = maxT;
-      if (flank && at(hi) - before(hi - W) <= wide) { // back until the place where it gets too high for him meets the rim, no farther
+      if (flank) { // back until the place where it gets too high for him meets the rim, no farther (a sheer wall: the whole radius)
         const y = low + step + maxT * tanM;
-        if (at(maxT) >= y) { let u = hi, v = maxT; for (let j = 0; j < 12; j++) { const m = (u + v) / 2; if (at(m) >= y) v = m; else u = m; } this._keep = Math.min(maxT, hi + maxT - u); }
-        else this._keep = Math.min(maxT, hi + 0.002); // it levels off before that
+        if (at(hi) < y) {
+          if (at(maxT) >= y) { let u = hi, v = maxT; for (let j = 0; j < 9; j++) { const m = (u + v) / 2; if (at(m) >= y) v = m; else u = m; } this._keep = Math.min(maxT, hi + maxT - u); }
+          else if (at(hi) - before(hi - W) <= wide) this._keep = Math.min(maxT, hi + 0.002); // it levels off before that
+        }
       }
       return hi;
     }
