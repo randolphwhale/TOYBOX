@@ -1,10 +1,10 @@
 # Runs the full gate (dev/qa/successor/gate.mjs) on GitHub's machines, so that nobody's own computer has to.
-# Push the merged tree to a branch named gate/<anything>. It is clean when every part ends with "No new failures."
+# Push the merged tree to a branch named gate/<anything>. It is clean when all 13 jobs succeed: together they run every check.
 # One check needs a faster machine and has a job of its own: handheldUi, the letters, hearts and windows over the game.
 name: Gate
 on:
   push:
-    branches: ['gate/**', 'claude/project-thread-d56hcc']
+    branches: ['gate/**']
 permissions:
   contents: read
 concurrency:
