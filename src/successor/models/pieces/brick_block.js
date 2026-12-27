@@ -114,17 +114,17 @@ export function blocks(cells, opts = {}) {
 // apart brick by brick). They land on nothing and leave nothing behind.
 // breakPose(g, u, o): poses a block built with { state: 'broken' }. u = seconds since the hit. o.dir = way of the blow ([0, 1, 0] a bonk from below,
 // [0, -1, 0] a ground pound, [1, 0, 0] a shell). All over after BREAK_TIME: remove the model.
-export const BREAK_TIME = 0.7, LUMPS = 6;
+export const BREAK_TIME = 0.6, LUMPS = 4;
 const GRAV = 24, X = V3(), A = V3();
-// a lump: an uneven six-sided stub, a little narrower at one end. Three sit high and three low, turned half a step, so some fly to every side
+// a lump: an uneven six-sided stub, a little narrower at one end. Two sit high and two low, and one flies to each corner
 function lumps(s, look) {
   const R = rng(look * 31 + 9), list = [];
   for (let i = 0; i < LUMPS; i++) {
-    const high = i % 2, a = i / LUMPS * TAU + (R() - 0.5) * 0.4, c = V3(Math.sin(a) * 0.27, high ? 0.7 : 0.3, Math.cos(a) * 0.27), size = 0.27 + R() * 0.05, tall = 0.19 + R() * 0.03, tone = i % 3, lean = R() * TAU;
+    const high = i % 2, a = (i + 0.5) / LUMPS * TAU + (R() - 0.5) * 0.4, c = V3(Math.sin(a) * 0.27, high ? 0.7 : 0.3, Math.cos(a) * 0.27), size = 0.19 + R() * 0.03, tall = 0.14 + R() * 0.02, tone = i % 3, lean = R() * TAU;
     const ring = (y, k) => Array.from({ length: 6 }, (_, n) => { const b = n / 6 * TAU + lean, d = size * k * (n % 2 ? 0.86 : 1.06); return V3(Math.cos(b) * d * 1.15, y + (n % 3 - 1) * 0.02, Math.sin(b) * d * 0.9).add(c); }), lo = ring(-tall, 1), hi = ring(tall, 0.8);
     for (let n = 0; n < 6; n++) { const m = (n + 1) % 6, q = [lo[n], lo[m], hi[m], hi[n]], out = V3().add(q[0]).add(q[1]).sub(c).sub(c).setY(0); s.face(q, out, cell.face(tone), FULL, undefined, i); }
     for (const [pts, y] of [[lo, -1], [hi, 1]]) s.face(pts, V3(0, y, 0), cell.bed(tone), pts.map(() => [0.5, 0.5]), undefined, i);
-    list.push({ c, way: V3(Math.sin(a), 0, Math.cos(a)), out: 2.6 + R() * 0.9, up: (high ? 7.4 : 5.2) + R() * 0.9, axis: V3(Math.cos(a), (R() - 0.5) * 0.7, -Math.sin(a)).normalize(), spin: 9 + R() * 5, late: R() * 0.06 });
+    list.push({ c, way: V3(Math.sin(a), 0, Math.cos(a)), out: 2.2 + R() * 0.6, up: (high ? 6 : 4.4) + R() * 0.6, axis: V3(Math.cos(a), (R() - 0.5) * 0.7, -Math.sin(a)).normalize(), spin: 9 + R() * 5, late: R() * 0.06 });
   }
   return list;
 }

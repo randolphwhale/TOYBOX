@@ -39,7 +39,7 @@ export class BrickEntity extends Entity {
 }
 
 // ---------- the remade brick ----------
-const MOST = 14, FLYING = 5; // most blocks along one side of a piece (beyond that they grow with it); most blocks that throw lumps when it breaks
+const MOST = 14, FLYING = 3; // most blocks along one side of a piece (beyond that they grow with it); most blocks that throw lumps when it breaks
 const hex = (n) => '#' + n.toString(16).padStart(6, '0'), num = (h) => parseInt(h.slice(1), 16);
 const SLOTS = model.palette.map((s) => ({ key: s.key, label: s.label, design: s.design }));
 const colours = (part) => Object.fromEntries(SLOTS.map((s) => { const pick = part.props?.$look?.palette?.[s.key]; return [s.key, num(pick ? shiftColour(s.design, paletteShift(s.design, pick)) : s.design)]; }));
@@ -72,7 +72,7 @@ class BrickBlock extends BrickEntity {
   }
   shatter(ctx, c, hit) {
     try { ctx.spawn('brick_bits', { pos: this.pos.toArray(), yawRad: this.yaw, scale: this.scale.toArray(), props: { $look: this.part.props?.$look, $hit: aim(this, hit) } }); } catch (e) { console.error(e); }
-    burst(ctx, 'dust', c, { count: 4, size: 0.55, color: 0xe8c8a8 });
+    burst(ctx, 'dust', c, { count: 3, size: 0.45, color: 0xe8c8a8 });
   }
 }
 // which way the blow goes, in the block's own frame, and where it landed
