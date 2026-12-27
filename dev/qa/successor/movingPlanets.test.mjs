@@ -32,14 +32,15 @@ const PLANETS = {
   block: ['terrain_block', [2, 10, 2]], acorn: ['land_acorn', [4, 4, 4]], donut: ['land_donut', [2.6, 2.6, 2.6]], cone: ['land_cone', [2.5, 2.5, 2.5]],
   log: ['land_log', [3, 3, 3]], moon: ['gravity_planetoid', [1, 1, 1]], 'flat cone': ['land_cone', [4, 1.2, 4]], 'long log': ['land_log', [2, 2, 6]], 'thin donut': ['land_donut', [4, 2, 4]],
   arch: ['land_arch', [1.5, 1.5, 1.5]], tunnel: ['land_tunnel', [1.5, 1.5, 1.5]], 'half-pipe': ['land_half_pipe', [1.5, 1.5, 1.5]],
+  'square pipe': ['land_pipe', [2, 1.4, 1.5], { opening: 40, corners: 40, thickness: 3 }], 'open pipe': ['land_pipe', [1.5, 1.5, 1.5], { opening: 100, openTo: 'left', thickness: 2.5 }],
 };
 const only = (process.argv[2] || '').split(',').filter(Boolean);
 
-for (const [name, [type, sc]] of Object.entries(PLANETS)) {
+for (const [name, [type, sc, more]] of Object.entries(PLANETS)) {
   if (only.length && !only.includes(name)) continue;
   for (const [mn, $motion] of Object.entries(MOTIONS)) for (const act of ['stand', 'run', 'jump']) {
     const size = registry.getDef(type).size, w = await world([
-      part('start', 'start', [type === 'land_donut' ? .34 * size[0] * sc[0] : .3, size[1] * sc[1] + 1.5, 0]), part('t', type, [0, 0, 0], { planet: true, $motion }, sc)]);
+      part('start', 'start', [type === 'land_donut' ? .34 * size[0] * sc[0] : .3, size[1] * sc[1] + 1.5, 0]), part('t', type, [0, 0, 0], { planet: true, $motion, ...more }, sc)]);
     const p = w.player, e = ent(w, 't'), dir = new V(1, 0, .4).normalize(); let last = null, ref = null, from = null, drift = 0, land = 0, air = 0, gap = 0, lost = 0, jumps = 0;
     steer(p, act !== 'run' ? () => null : () => { const u = upOf(p); if (last) dir.applyQuaternion(new Q().setFromUnitVectors(last, u)); last = u; return dir.addScaledVector(u, -dir.dot(u)).normalize(); });
     for (let i = 0; i < 480; i++) {

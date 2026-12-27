@@ -5,10 +5,8 @@
 // Then Lad walks and jumps round the Pipe at settings all over its range, and has to stay on it.
 //   node dev/qa/successor/pieceGravity.test.mjs [piece,piece | walk]
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
-import { landPipe } from '../../../src/parts/planetLand.js';
 import { terrainOrbit } from '../../../src/parts/orbitSettings.js';
 const { registry, THREE } = await engine(); await registry.ensureAll();
-if (!registry.getDef('land_pipe')) registry.addDefs([landPipe]);
 const { planetOf, planetSize, supportRotation } = await import('../../../src/play/surfaceMoon.js'), { shapeGap } = await import('../../../src/play/planetShapes.js');
 const { uncouple } = await import('../../../src/play/uncouple.js'), { followShapes } = await import('../../../src/play/followField.js'), { fieldShape } = await import('../../../src/play/fieldShapes.js');
 const V = THREE.Vector3, only = (process.argv[2] || '').split(',').filter(Boolean); let bad = 0; const check = (name, ok, note = '') => { if (!ok) bad++; console.log(ok ? '  ok  ' : '  FAIL', name, note); };
@@ -18,7 +16,7 @@ const PULL = new Set([...Object.keys(terrainOrbit), 'planet', 'gravityUncoupled'
 const range = (s) => (s.type === 'number' ? [...new Set([s.soft?.[0] ?? s.min, s.default, s.soft?.[1] ?? s.max].filter(Number.isFinite))].flatMap((v, i, a) => (i ? [(v + a[i - 1]) / 2, v] : [v])) : s.type === 'select' ? s.options.map((o) => (Array.isArray(o) ? o[0] : o?.value ?? o)) : s.type === 'bool' ? [false, true] : []);
 const apart = (a, b, size) => { let most = 0; const p = new V(); for (let i = 0; i < 150; i++) { p.set((rnd() - 0.5) * size[0] * 1.3, (rnd() * 1.3 - 0.15) * size[1], (rnd() - 0.5) * size[2] * 1.3); most = Math.max(most, Math.abs(shapeGap(a, p) - shapeGap(b, p))); } return most; };
 
-const pieces = registry.allDefs({ legacy: true }).filter((d) => d.planetKind && /^(land_|terrain_block$)/.test(d.id)).map((d) => d.id); if (!pieces.includes('land_pipe')) pieces.push('land_pipe');
+const pieces = registry.allDefs({ legacy: true }).filter((d) => d.planetKind && /^(land_|terrain_block$)/.test(d.id)).map((d) => d.id);
 for (const id of only[0] === 'walk' ? [] : only.length ? only : pieces) {
   const def = get(id), t = part('t', id, [0, 0, 0], { planet: true }); let n = 0; const wrong = [];
   const look = (why) => {

@@ -147,7 +147,7 @@ export const PIPE={open:0,to:'down',corner:1,grass:'outside'};
 // Those settings themselves, for the piece and for a pull of the same shape (parts/gravityShape.js)
 export const PIPE_SETTINGS={
   opening:{type:'number',label:'Opening (%)',default:0,min:0,max:100,step:5,tip:'How much of one side is missing. 0 is a closed tunnel. At 100 the whole side is gone, as in an arch or a half-pipe.'},
-  openTo:{type:'select',label:'Opens',options:[['down','Down (arch)'],['up','Up (half-pipe)'],['left','Left'],['right','Right']],default:'down',tip:'Which side the opening is on.'},
+  openTo:{type:'select',label:'Opens',options:[['down','Down (arch)'],['up','Up (half-pipe)'],['left','Left'],['right','Right']].map(([value,label])=>({value,label})),default:'down',tip:'Which side the opening is on.'},
   corners:{type:'number',label:'Roundness (%)',default:100,min:0,max:100,step:5,tip:'100 is as round as its size allows. Lower gives a flat top and straight walls.'}
 };
 export const PIPE_PROPS=Object.keys(PIPE_SETTINGS);
