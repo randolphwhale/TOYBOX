@@ -1,0 +1,50 @@
+// A piece's own gravity follows its shape at every setting, also when a slider is moved after it was placed (w, 27 Dec 2026).
+// Every piece that can be a planet, with every setting that is not about the pull itself taken from end to end on one and the same
+// placed piece, at several sizes. Each time all of these have to be the shape as it is drawn: its own pull, the pull once it is
+// uncoupled, and the pull of a Gravity Shape that follows it.
+// Then Lad walks and jumps round the Pipe at settings all over its range, and has to stay on it.
+//   node dev/qa/successor/pieceGravity.test.mjs [piece,piece | walk]
+import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
+import { landPipe } from '../../../src/parts/planetLand.js';
+import { terrainOrbit } from '../../../src/parts/orbitSettings.js';
+const { registry, THREE } = await engine(); await registry.ensureAll();
+if (!registry.getDef('land_pipe')) registry.addDefs([landPipe]);
+const { planetOf, planetSize, supportRotation } = await import('../../../src/play/surfaceMoon.js'), { shapeGap } = await import('../../../src/play/planetShapes.js');
+const { uncouple } = await import('../../../src/play/uncouple.js'), { followShapes } = await import('../../../src/play/followField.js'), { fieldShape } = await import('../../../src/play/fieldShapes.js');
+const V = THREE.Vector3, only = (process.argv[2] || '').split(',').filter(Boolean); let bad = 0; const check = (name, ok, note = '') => { if (!ok) bad++; console.log(ok ? '  ok  ' : '  FAIL', name, note); };
+const part = (id, type, pos, props = {}, scale = [1, 1, 1]) => ({ id, type, pos, props, scale, yaw: 0, rot: 0 }), get = (t) => registry.getDef(t);
+let R = 20261227; const rnd = () => ((R = (R * 16807) % 2147483647) / 2147483647);
+const PULL = new Set([...Object.keys(terrainOrbit), 'planet', 'gravityUncoupled']);
+const range = (s) => (s.type === 'number' ? [...new Set([s.soft?.[0] ?? s.min, s.default, s.soft?.[1] ?? s.max].filter(Number.isFinite))].flatMap((v, i, a) => (i ? [(v + a[i - 1]) / 2, v] : [v])) : s.type === 'select' ? s.options.map((o) => (Array.isArray(o) ? o[0] : o?.value ?? o)) : s.type === 'bool' ? [false, true] : []);
+const apart = (a, b, size) => { let most = 0; const p = new V(); for (let i = 0; i < 150; i++) { p.set((rnd() - 0.5) * size[0] * 1.3, (rnd() * 1.3 - 0.15) * size[1], (rnd() - 0.5) * size[2] * 1.3); most = Math.max(most, Math.abs(shapeGap(a, p) - shapeGap(b, p))); } return most; };
+
+const pieces = registry.allDefs({ legacy: true }).filter((d) => d.planetKind && /^(land_|terrain_block$)/.test(d.id)).map((d) => d.id); if (!pieces.includes('land_pipe')) pieces.push('land_pipe');
+for (const id of only[0] === 'walk' ? [] : only.length ? only : pieces) {
+  const def = get(id), t = part('t', id, [0, 0, 0], { planet: true }); let n = 0; const wrong = [];
+  const look = (why) => {
+    const S = planetOf(def, t); if (!S) return; n++; const size = planetSize(def, t), cut = uncouple(t, def), F = part('f', 'gravity_shape', [0, 0, 0], {}, size.map((v) => v / 8 * 1.02));
+    const loose = { ...cut.field, id: 'u' }, u = apart(S, fieldShape(loose, planetSize(get('gravity_shape'), loose)), size), on = followShapes(F, [t, F], get), f = on.length === 1 ? apart(S, on[0].shape, size) : 99;
+    const m = def.buildMesh(t, null), k = t.scale, p = new V(); let off = 0; m.updateMatrixWorld(true);
+    m.traverse((o) => { const P = o.geometry?.attributes.position; if (!o.isMesh || o.isInstancedMesh || /blades|sprinkles/.test(o.name) || !P) return; const step = Math.max(1, Math.floor(P.count / 400)); for (let i = 0; i < P.count; i += step) { p.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); p.set(p.x * k[0], p.y * k[1], p.z * k[2]); off = Math.max(off, shapeGap(S, p)); } });
+    if (u > 0.2 || f > 0.2 || off > 0.35) wrong.push(`${why}, size ${size.map((v) => +v.toFixed(1))}: uncoupled ${u.toFixed(2)}, followed ${f.toFixed(2)}, drawn ${off.toFixed(2)} m off`);
+  };
+  for (const k of [[1, 1, 1], [2.5, 1, 1], [1, 2, 1], [1, 1, 3], [0.6, 0.6, 0.6]]) {
+    t.scale = def.scaleFit ? def.scaleFit(k) : def.scaleTies ? k.map((v, i) => (def.scaleTies.includes(i) ? k[def.scaleTies[0]] : v)) : def.scaleMode === 'uniform' ? [k[0], k[0], k[0]] : k; t.props = { planet: true }; look('as placed');
+    for (const [key, spec] of Object.entries(def.props)) if (!PULL.has(key) && !key.startsWith('wrap') && !key.startsWith('$')) for (const v of range(spec)) { const was = t.props[key]; t.props[key] = v; look(`${key} ${v}`); if (id === 'land_pipe' && key === 'opening') for (const to of ['up', 'left', 'right']) for (const corners of [0, 60]) { Object.assign(t.props, { openTo: to, corners }); look(`opening ${v} ${to}, corners ${corners}`); delete t.props.openTo; delete t.props.corners; } if (was === undefined) delete t.props[key]; else t.props[key] = was; }
+  }
+  check(`${def.label}: its gravity follows its shape, ${n} settings`, n > 4 && !wrong.length, wrong.length ? `${wrong.length} wrong\n        ` + wrong.slice(0, 6).join('\n        ') : '');
+}
+
+// ---- walking round the Pipe
+if (!only.length || only[0] === 'walk') for (const [opening, openTo, corners, scale, thickness] of [[0, 'down', 100, [1, 1, 1], 2], [0, 'down', 20, [2, 1, 1], 1], [30, 'down', 100, [1, 1, 1], 2], [60, 'up', 60, [1.4, 1, 1], 3], [100, 'up', 100, [1.5, 0.7, 1], 2], [100, 'down', 40, [2, 1, 0.6], 1.5], [85, 'left', 80, [1, 1.3, 1], 2], [100, 'right', 0, [1, 1, 1], 4]]) {
+  const p0 = part('t', 'land_pipe', [0, 0, 0], { planet: true, opening, openTo, corners, thickness }, scale), S = planetOf(get('land_pipe'), p0), a = S.strip.at((S.strip.from + S.strip.to) * 0.4), side = a.n.y > 0 ? 1 : -1;
+  const from = a.p.clone().addScaledVector(a.n, side * (S.thick / 2 + 0.3)), w = await makeWorld({ name: 'g', version: 1, settings: { killY: -400 }, parts: [part('start', 'start', from.toArray()), p0] }, { noBatch: true }), p = w.player, e = w.entities.find((x) => x.part?.id === 't'); p.invincible = true; const input = stubInput(); setInput(w, input);
+  let lost = 0, deep = 0, far = 0, tip = 0, last = null; const ups = new Set(), dir = new V(1, 0, 0.35).normalize(); let prev = null; const up = () => new V(0, 1, 0).applyQuaternion(p.gravityFrame?.q || new THREE.Quaternion());
+  p._wish = () => { const u = up(); if (prev) dir.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(prev, u)); prev = u; dir.addScaledVector(u, -dir.dot(u)).normalize(); const v = dir.clone(), f = p.ctx.worldRef.gravity?.inFrame; if (f) v.applyQuaternion(f.inv); v.y = 0; if (v.length() < 1e-3) return { x: 0, z: 0, mag: 0 }; v.normalize(); return { x: v.x, z: v.z, mag: 1 }; };
+  for (let i = 0; i < 1500; i++) {
+    const jump = i > 200 && i % 180 < 20; input.jump.pressed = jump && i % 180 === 0; input.jump.held = jump; w.update(1 / 60); if (i < 60) continue;
+    const l = p.pos.clone().sub(e.pos).applyQuaternion(supportRotation(e).invert()), g = shapeGap(S, l), u = up(); if (!p._gravityField) lost++; if (p.grounded) deep = Math.min(deep, g); far = Math.max(far, g); if (last && p.grounded) tip = Math.max(tip, u.angleTo(last) * 57.3); last = u; ups.add(u.toArray().map(Math.round).join());
+  }
+  check(`Lad on a Pipe planet, opening ${opening}% ${openTo}, roundness ${corners}%, ${thickness} m thick, ${scale.join(' x ')}`, !lost && deep > -0.2 && far < 9 && tip < 15 && ups.size >= 3, `lost ${lost}, deepest ${deep.toFixed(2)}, farthest ${far.toFixed(1)}, sharpest turn ${tip.toFixed(1)} deg a step, ${ups.size} ways up`); w.dispose?.();
+}
+console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);

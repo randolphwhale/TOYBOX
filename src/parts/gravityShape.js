@@ -6,7 +6,7 @@ import {FIELD_SHAPES,FLAT_WAYS,canTurnOutward,fieldShape} from '../play/fieldSha
 import {planetShape} from '../play/planetShapes.js';
 import {planetSize} from '../play/surfaceMoon.js';
 import {partYaw} from '../core/math.js';
-import {BENDS} from '../play/bends.js';
+import {BENDS,PIPE_SETTINGS} from '../play/bends.js';
 import {followShapes} from '../play/followField.js';
 import {fieldLook} from '../gfx/fieldLook.js';
 
@@ -21,6 +21,7 @@ const props={
  open:{type:'bool',label:'Open ends',default:false,tip:'For a square tunnel: its floor, sides and ceiling pull, and its front and back do not.',showIf:p=>p.props?.shape==='block'&&!!p.props?.outward},
  edge:{type:'number',label:'Edge rounding (m)',default:0,min:0,max:32,step:.1,tip:'How gently the pull turns round an edge. Zero picks it from the size.',showIf:p=>p.props?.shape==='block'&&!p.props?.outward},
  thickness:{type:'number',label:'Thickness (m)',default:0,min:0,max:32,step:.1,tip:'How thick the bent strip is. Zero picks it from the size.',showIf:p=>BENDS.includes(p.props?.shape)},
+ ...Object.fromEntries(Object.entries(PIPE_SETTINGS).map(([k,s])=>[k,{...s,showIf:p=>p.props?.shape==='pipe'}])),
  reach:{...pull('reach'),default:10,showIf:p=>!flat(p)&&!hollow(p)},
  strength:pull('strength'),enemies:{...pull('enemies'),default:true},priority:pull('priority'),enable:pull('enable'),
  blend:pull('blend'),falloff:{...pull('falloff'),default:.2,showIf:p=>!flat(p)&&!hollow(p)},drift:pull('drift'),shots:pull('shots'),entered:pull('entered')

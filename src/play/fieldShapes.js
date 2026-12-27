@@ -3,10 +3,10 @@
 // Lad walks on the inside of whatever is built round it. A flat field is a box with one straight pull all through it.
 import {Vector3 as V} from 'three';
 import {planetShape} from './planetShapes.js';
-import {BENDS} from './bends.js';
+import {BENDS,PIPE_PROPS} from './bends.js';
 
 export const FIELD_SHAPES=[['ball','Follow the piece'],['flat','Flat'],['sphere','Ball'],['block','Block'],['log','Log'],['donut','Ring'],['cone','Cone'],['disc','Disc or pillar'],['acorn','Acorn'],
- ['arch','Arch'],['tunnel','Tunnel'],['halfpipe','Half-pipe'],['loop','Loop']];
+ ['arch','Arch'],['tunnel','Tunnel'],['halfpipe','Half-pipe'],['loop','Loop'],['pipe','Pipe']];
 // ('ball' was once the usual shape, and is written in every field placed before: see followField.js)
 export const canTurnOutward=kind=>kind!=='flat'&&!BENDS.includes(kind); // a bent strip already pulls on both its sides
 // Names a Flat field can pull toward, in the piece's own directions: they turn when the piece turns
@@ -62,9 +62,9 @@ function level(size,way){
 const made=new WeakMap();
 // The pull of a Gravity Shape piece. size is its real size in metres
 export function fieldShape(part,size){
- const p=part.props||{},kind=!p.shape||p.shape==='follow'||p.shape==='sphere'?'ball':p.shape,key=[kind,p.outward?1:0,p.open?1:0,p.toward,p.edge,p.thickness,...size].join();
+ const p=part.props||{},kind=!p.shape||p.shape==='follow'||p.shape==='sphere'?'ball':p.shape,key=[kind,p.outward?1:0,p.open?1:0,p.toward,p.edge,p.thickness,...PIPE_PROPS.map(k=>p[k]),...size].join();
  let m=made.get(part);
- if(m?.key!==key)made.set(part,m={key,shape:kind==='flat'?level(size,p.toward):p.outward&&canTurnOutward(kind)?hollow(kind,size,kind==='block'&&!!p.open):planetShape(kind,size,{edge:+p.edge||0,thick:+p.thickness||0})||planetShape('ball',size)});
+ if(m?.key!==key)made.set(part,m={key,shape:kind==='flat'?level(size,p.toward):p.outward&&canTurnOutward(kind)?hollow(kind,size,kind==='block'&&!!p.open):planetShape(kind,size,{edge:+p.edge||0,thick:+p.thickness||0,set:p})||planetShape('ball',size)});
  return m.shape;
 }
 // A flat or hollow field at a point: the ball that would pull just so there, how far the ground is, and how far past its edge.

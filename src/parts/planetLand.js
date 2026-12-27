@@ -4,7 +4,7 @@ import {planetShape} from '../play/planetShapes.js';
 import {canBePlanet,planetSize} from '../play/surfaceMoon.js';
 import {planetColliders} from './planetOptions.js';
 import {acornModel,logModel,donutModel,coneModel} from '../gfx/planetModels.js';
-import {bareFace,usualThickness} from '../play/bends.js';
+import {bareFace,usualThickness,PIPE_SETTINGS} from '../play/bends.js';
 import {bentLand} from '../gfx/bentLand.js';
 import {GRASS_DESIGN,EARTH_DESIGN} from '../gfx/terrainBlock.js';
 
@@ -36,9 +36,7 @@ const bent=(id,kind,label,description,size,fresh,extra)=>{
 // One piece for every arch, tunnel and half-pipe. Not in the game yet: w looks at it first
 export const landPipe=bent('land_pipe','pipe','Pipe','A pipe of land. Closed it is a tunnel. Open it downward for an arch, or upward for a half-pipe. As a planet, Lad can run all the way round it, inside and out.',[14,14,16],2,
  {sizeNames:{2:'Length'},tags:['planet','round','arch','tunnel','half-pipe','halfpipe','bridge','tube'],props:{
-  open:{type:'number',label:'Opening (%)',default:0,min:0,max:100,step:5,tip:'How much of one side is missing. 0 is a closed tunnel. At 100 the whole side is gone, as in an arch or a half-pipe.'},
-  openTo:{type:'select',label:'Opens',options:[['down','Down (arch)'],['up','Up (half-pipe)'],['left','Left'],['right','Right']],default:'down',tip:'Which side the opening is on.'},
-  corners:{type:'number',label:'Roundness (%)',default:100,min:0,max:100,step:5,tip:'100 is as round as its size allows. Lower gives a flat top and straight walls.'},
+  ...PIPE_SETTINGS,
   grassOn:{type:'select',label:'Grass',options:[['outside','Outside'],['inside','Inside'],['both','Both']],default:'outside',tip:'Which faces have grass. A planet has it on both.'}}});
 export default [
  piece('land_acorn','acorn','Acorn','A smooth acorn with a scaled cap. Make it as big as a hill, or into a planet to walk all the way round.',[5,6.2,5],acornModel,

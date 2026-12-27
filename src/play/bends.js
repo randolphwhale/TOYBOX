@@ -144,7 +144,14 @@ export const mostThickness=(kind,[w,h,d])=>kind==='tunnel'?w*.4:kind==='pipe'?Ma
 //   grass: 'outside', 'inside' or 'both'
 export const PIPE={open:0,to:'down',corner:1,grass:'outside'};
 // The same out of a piece's own settings, where the opening and the corners are percentages
-export const pipeSet=p=>({open:(p?.open??0)/100,to:p?.openTo||'down',corner:(p?.corners??100)/100,grass:p?.grassOn||'outside'});
+// Those settings themselves, for the piece and for a pull of the same shape (parts/gravityShape.js)
+export const PIPE_SETTINGS={
+  opening:{type:'number',label:'Opening (%)',default:0,min:0,max:100,step:5,tip:'How much of one side is missing. 0 is a closed tunnel. At 100 the whole side is gone, as in an arch or a half-pipe.'},
+  openTo:{type:'select',label:'Opens',options:[['down','Down (arch)'],['up','Up (half-pipe)'],['left','Left'],['right','Right']],default:'down',tip:'Which side the opening is on.'},
+  corners:{type:'number',label:'Roundness (%)',default:100,min:0,max:100,step:5,tip:'100 is as round as its size allows. Lower gives a flat top and straight walls.'}
+};
+export const PIPE_PROPS=Object.keys(PIPE_SETTINGS);
+export const pipeSet=p=>({open:(p?.opening??0)/100,to:p?.openTo||'down',corner:(p?.corners??100)/100,grass:p?.grassOn||'outside'});
 const TURNS={down:0,right:1,up:2,left:3};
 function pipeShape(size,edge,t,half,planet,set){
  const {open,to,corner,grass}={...PIPE,...set},turn=TURNS[to]??0,[w,h]=size,[W,H]=turn%2?[h,w]:[w,h],{r,core:deep}=edge,x=W/2-t,gap=clamp(+open||0,0,1)*W/2,shut=gap<.02;
@@ -184,7 +191,8 @@ export function bentShape(kind,size,planet=true,thick=0,set=null){
   return strip(kind,size,edge,[line(-x,low,-x,top-R),arc(-x+R,top-R,R,Math.PI,-Math.PI/2),line(-x+R,top,x-R,top),arc(x-R,top-R,R,Math.PI/2,-Math.PI/2),line(x,top-R,x,low)],half,{foot:!planet});
  }
  // A loop: in along the ground, once round, and out beside where it came in
- const R=h/2-r,gap=r*.7,lean=Math.asin(Math.min(.6,(d+gap)/4/(Math.PI*(R-r)))),cos=Math.cos(lean),move=Math.PI*(R-r)*Math.sin(lean); // each lane lies this far from the middle
- const lane=Math.max(.2,(Math.min(move-gap/2,d/2-move)-r)/cos),run=(w/2-move*Math.tan(lean))*cos+lane*Math.sin(lean)*cos+r;
+ const R=h/2-r,gap=r*.7,most=(w*.38)/(Math.PI*(R-r)),steep=Math.sqrt(1-((Math.sqrt(most*most+4)-most)/2)**2),lean=Math.asin(Math.min(.6,steep,(d+gap)/4/(Math.PI*(R-r)))),cos=Math.cos(lean),move=Math.PI*(R-r)*Math.sin(lean); // each lane lies this far from the middle
+ // A short loop that is very deep: its lanes stay narrow enough for their ends to be cut square before the ring begins
+ const room=((w/2-move*Math.tan(lean))*cos-.5)/(Math.sin(lean)*cos),lane=Math.max(.2,Math.min(room,(Math.min(move-gap/2,d/2-move)-r)/cos)),run=(w/2-move*Math.tan(lean))*cos+lane*Math.sin(lean)*cos+r;
  return strip(kind,size,edge,[line(-run,r,0,r),arc(0,h/2,R,-Math.PI/2,TAU),line(0,r,run,r)],lane,{drift:Math.tan(lean),lean,cut:w/2,hold:R});
 }
