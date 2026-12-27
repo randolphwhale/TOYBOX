@@ -136,6 +136,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A curved piece is ridden on its true curve: no clicks in the lean, no bobbing. Add it to `smoothRide.test.mjs`. *(w: "choppy, like it's changing its angle by degrees")* [check: smoothRide]
 - [ ] A piece he can go over the lip of, from outside to inside, holds him both ways, on foot and in a kart. *(w)* Try it by hand with `lipCross.mjs` too. [check: curvedDrive, tunnelDrive, by eye]
 - [ ] Villagers stand on it when it is a planet. *(ours)* [check: villagersOnPlanets]
+- [ ] The solid shape follows what is drawn, also where one layer, such as earth, lies deeper than another, such as grass, and also when the piece is a planet. *(ours)* [check: gravityTurn2d]
+- [ ] A camera never jumps when gravity turns: it carries its speed over. Lad turns in one even roll that ends as he lands, facing the way he goes. *(w)* [check: gravityTurn2d]
 
 ## 6. Size and names
 
@@ -232,6 +234,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Sound goes through `sfx` or the music engine, never its own AudioContext. Code that keeps audio nodes listens to `onRenew`. *(ours)* [check: audio]
 - [ ] A sign over a piece shows only where its key works: the sign and the key ask the same function. For rides that is `rideInReach()`. *(ours)* [check: rideSign]
 - [ ] Every setting of the player is in Settings, once. Other menus open it (`app.openSettings`) and hold no switch or level of their own. *(w: Options and Settings held the same things twice)* [check: oneSettings]
+- [ ] In a 2D view, anything Lad can use within 2 m of depth works whichever way he faces. *(w)* [check: paths2d]
+- [ ] Anything that can be given movement can follow the bend of the 2D path it stands on. *(w: "not just for platforms, but for anything to which movement can be applied")* [check: paths2d]
 
 ## 9. Moves, attacks and animation
 
