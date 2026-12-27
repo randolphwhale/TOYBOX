@@ -28,7 +28,7 @@ console.log(`${n} pieces that are not plain boxes or balls; a hill takes ${one.t
 // And the drive that crawled: a kart in the crease between the ground and the side of a hollow piece, in a ball of gravity
 const part = (id, type, pos, props = {}, scale = [1, 1, 1]) => ({ id, type, pos, props, scale, yaw: 0, rot: 0 }), V = THREE.Vector3, FRAME = 9, // thousand spots of a hill in one frame of 1/20 s
   STILL_SLOW = { kt_bowl_turn: 80, terrain_ribbon: 24 }; // built of many overlapping discs; about 500 and 100 before. Better is welcome, worse is not
-for (const type of only ? [] : ['land_tunnel', 'land_arch', 'land_half_pipe', 'land_pipe', 'land_slope', 'land_hill', 'land_loop', 'shape_loop', 'kt_bowl_turn', 'terrain_ribbon']) {
+for (const type of only ? [] : ['land_tunnel', 'land_arch', 'land_half_pipe', 'land_pipe', 'land_slope', 'land_hill', 'land_ring', 'land_loop', 'shape_loop', 'kt_bowl_turn', 'terrain_ribbon']) {
   if (!registry.getDef(type)) continue;
   const [W, H, D] = registry.getDef(type).size, m = Math.max(W, H, D) + 1;
   const w = await makeWorld({ name: 't', version: 1, settings: { killY: -90 }, parts: [part('s', 'start', [W, 1, D]), part('g', 'terrain_block', [0, -1, 0], {}, [9, 2, 9]), part('k', 'kart_racer', [W, 1, D + 3]), part('x', type, [0, 1, 0]), part('f', 'gravity_shape', [0, 1 + (H - m) / 2, 0], { shape: 'sphere' }, [m / 8, m / 8, m / 8])] }, { noBatch: true });

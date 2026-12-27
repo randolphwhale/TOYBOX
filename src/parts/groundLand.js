@@ -1,17 +1,20 @@
-// The Slope and the Hill: ground that rises, in the Terrain Block's looks. One Slope for every ramp, and one Hill for every mound and dome.
+// The Slope, the Hill and the Ring: ground in the Terrain Block's looks. One Slope for every ramp, one Hill for every mound and dome, and one
+// Ring for land round a hole.
 // Model, hitbox and pull come from one shape (play/groundShapes.js). Touching land joins them (terrain/joins.js), at any angle.
 import { JOIN } from './joinOption.js';
 import { surface } from '../collision/shapes.js';
 import { planetColliders } from './planetOptions.js';
 import { planetShape } from '../play/planetShapes.js';
 import { planetOf, planetSize } from '../play/surfaceMoon.js';
-import { GROUND_SETTINGS, fallOf, groundSet, riseOf } from '../play/groundShapes.js';
+import { GROUND_SETTINGS, fallOf, groundSet, ringBand, ringShare, ringUp, riseOf } from '../play/groundShapes.js';
 import { landGroup } from '../gfx/landBuilder.js';
 import { groundSkin } from '../gfx/groundSkin.js';
 import { grassSkin, scaleOf } from '../gfx/planetMesh.js';
 import { GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
 
 const GRASS = { key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, EARTH = { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[part?.props?.sides === 'v1' ? 'v1' : 'v2'] };
+const SIDES = { type: 'select', hidden: true, options: ['v2', 'v1', 'covered'], default: 'v2' }, JOINS = { type: 'select', hidden: true, options: ['on', 'off'], default: 'on' },
+  LOOKS = { key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata'], ['covered', 'Covered']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands. Covered: grass all over, and it stays separate from touching land.' };
 function ground(id, kind, label, description, size, heights, more) {
   const def = { id, category: 'land', label, description, size, scaleMode: 'xyz', planetKind: kind, joins: true, joinsAs: 'terrain_block', hideWash: true, ...more };
   // what gfx/landBuilder.js draws: a shape by name, with its own settings
@@ -23,7 +26,7 @@ function ground(id, kind, label, description, size, heights, more) {
   };
   const kept = new WeakMap();
   def.colliders = (part) => {
-    const planet = part && planetOf(def, part), key = planet ? [planet.size, planet.curve, planet.dome].join() : ''; if (!planet) { const h = [].concat(heights(groundSet(part?.props))); return [surface(...size, h[0], [0, 0, 0], {}, h[1])]; }
+    const planet = part && planetOf(def, part), key = planet ? [planet.size, planet.curve, planet.dome, planet.round, planet.band].join() : ''; if (!planet) { const h = [].concat(heights(groundSet(part?.props), planetSize({ size }, part))); return [surface(...size, h[0], [0, 0, 0], {}, h[1])]; }
     let made = kept.get(part); if (made?.key !== key) kept.set(part, made = { key, list: planetColliders(planet, planetSize({ size: [1, 1, 1] }, part)) }); return made.list.map((c) => ({ ...c, flags: { ...c.flags } }));
   };
   return def;
@@ -31,9 +34,12 @@ function ground(id, kind, label, description, size, heights, more) {
 export default [
   ground('land_slope', 'slope', 'Slope', 'Ground that rises toward the back: gentle, steep, straight or curved. Stretch it to any length and height. As a planet, Lad can walk all the way round it.', [8, 3, 8],
     ({ curve }) => { const f = riseOf(curve); return (u, v) => f((1 - v) / 2); },
-    { tags: ['ramp', 'incline', 'gentle', 'steep', 'terrain', 'planet'], props: { ...GROUND_SETTINGS.slope, sides: { type: 'select', hidden: true, options: ['v2', 'v1', 'covered'], default: 'v2' }, join: { type: 'select', hidden: true, options: ['on', 'off'], default: 'on' } },
-      appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata'], ['covered', 'Covered']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands. Covered: grass all over, and it stays separate from touching land.' }, JOIN], palette: [GRASS, EARTH] }),
+    { tags: ['ramp', 'incline', 'gentle', 'steep', 'terrain', 'planet'], props: { ...GROUND_SETTINGS.slope, sides: SIDES, join: JOINS },
+      appearanceOptions: [LOOKS, JOIN], palette: [GRASS, EARTH] }),
   ground('land_hill', 'hill', 'Hill', 'Round, grassy ground: a soft mound or a dome. Stretch it wide, long or tall. As a planet, Lad can walk all the way round it.', [12, 3, 12],
     ({ dome }) => { const f = fallOf(dome), at = (inside, none) => (u, v) => { const q = Math.hypot(u, v); return q < 1 ? inside(q) : none; }; return [at(f, -1e6), at(() => 0, 1e6)]; }, // (nothing at all beside its round foot)
-    { tags: ['mound', 'dome', 'bump', 'round', 'terrain', 'planet'], joinsAnySides: true, props: { ...GROUND_SETTINGS.hill, join: { type: 'select', hidden: true, options: ['on', 'off'], default: 'on' } }, appearanceOptions: [JOIN], palette: [GRASS] }),
+    { tags: ['mound', 'dome', 'bump', 'round', 'terrain', 'planet'], joinsAnySides: true, props: { ...GROUND_SETTINGS.hill, join: JOINS }, appearanceOptions: [JOIN], palette: [GRASS] }),
+  ground('land_ring', 'ring', 'Ring', 'Land round a hole, shaped like a donut: flat on top, or as round as one. Stretch it wide, long or tall. As a planet, Lad can walk all the way round it and through the hole.', [16, 2, 16],
+    ({ band, round }, [w, , d]) => { const b = ringBand(w, d, band), at = (inside, none) => (u, v) => { const k = ringShare(w, d, b, u * w / 2, v * d / 2); return k > 0 && k < 1 ? inside(k) : none; }; return [at((k) => ringUp(round, k), -1e6), at(() => 0, 1e6)]; },
+    { tags: ['donut', 'ring', 'torus', 'hole', 'island', 'round', 'terrain', 'planet'], measures: { also: ['band'] }, props: { ...GROUND_SETTINGS.ring, sides: SIDES, join: JOINS }, appearanceOptions: [LOOKS, JOIN], palette: [GRASS, EARTH] }),
 ];

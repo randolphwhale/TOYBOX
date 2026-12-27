@@ -7,8 +7,8 @@ const {Gravity}=await import('../../../src/play/gravity.js'),{planetShape,shapeC
 const V=THREE.Vector3,Q=THREE.Quaternion,Y=new V(0,1,0);let bad=0;const check=(ok,text)=>{console.log(ok?'ok  ':'FAIL',text);if(!ok)bad++};
 const field={};for(const [k,v] of Object.entries(registry.getDef('gravity_shape').props))field[k]=v.default;
 const level=parts=>({name:'t',settings:{},parts:[{id:'s',type:'start',pos:[0,-30,0]},{id:'g',type:'terrain_block',pos:[0,-32,0],props:{}},...parts]});
-const SET={land_slope:{curve:80},land_hill:{dome:50},land_pipe:{opening:50,openTo:'up',corners:60,thickness:2}};
-for(const type of ['land_tunnel','land_arch','land_half_pipe','land_loop','land_log','land_donut','land_cone','land_acorn','land_pipe','land_slope','land_hill'])for(const k of [1,2.5]){
+const SET={land_slope:{curve:80},land_hill:{dome:50},land_ring:{round:60},land_pipe:{opening:50,openTo:'up',corners:60,thickness:2}};
+for(const type of ['land_tunnel','land_arch','land_half_pipe','land_loop','land_log','land_donut','land_cone','land_acorn','land_pipe','land_slope','land_hill','land_ring'])for(const k of [1,2.5]){
  const def=registry.getDef(type),size=def.size.map(v=>v*k),w=await makeWorld(level([{id:'p',type,pos:[0,0,0],scale:[k,k,k],props:{sides:'covered',...SET[type]}},{id:'f',type:'gravity_shape',pos:[0,0,0],scale:size.map(v=>v/8+.3),props:{...field}}]),{noBatch:true});
  w.update(1/60);const s=planetShape(def.planetKind,size,{planet:false,props:SET[type]}),box=new V(...size);let n=0,lean=0,off=0,miss=0,at='';
  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;

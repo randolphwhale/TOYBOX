@@ -47,6 +47,8 @@ is('a hill goes with walls of either look', mixed(at('a', 0, 0, 0, { sides: 'v1'
 is('a slope in the other look', mixed(at('a', 0, 0, 0, { sides: 'v1' }), land('s', 'land_slope', 0, 0, 8)), '');
 is('a hill set apart', mixed(at('a', 0, 0, 0), land('h', 'land_hill', 3, 0, 0, 0, { join: 'off' })), '');
 is('a slope that is a planet', mixed(at('a', 0, 0, 0), land('s', 'land_slope', 0, 0, 8, 0, { planet: true })), '');
+is('a block in the hole of a ring', mixed(land('r', 'land_ring', 0, 0, 0, 0, { band: 2 }), at('a', 0, 0, 0)), '');
+is('a block on a ring, and one beside it', mixed(land('r', 'land_ring', 0, 0, 0), at('a', 5, 1, 0), at('b', 11.9, 0, 0)), 'abr');
 is('a hill far from the blocks', mixed(at('a', 0, 0, 0), at('b', 8, 0, 0), land('h', 'land_hill', 60, 0, 0)), 'ab');
 { // its edge ends where the other's ground begins, and nowhere else
   const A = placeLand(blockLand([8, 1, 8]), [0, 0, 0]), B = placeLand(blockLand([8, 1, 8]), [7, 0, 2], 0.4); let wrong = 0, n = 0, joint = 0;

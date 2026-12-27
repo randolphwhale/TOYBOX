@@ -2,16 +2,19 @@
 // where the nearest spot of its surface is (which its pull is made from), so that they agree at every size and setting.
 //   curve  Slope, 0..1: 0 rises evenly, 1 starts and ends level
 //   dome   Hill, 0..1: 0 is a soft mound that runs out into the ground, 1 is half a ball
+//   band   Ring, metres: how wide its land is, from the hole to the outline. round: 0..1: 0 a flat top with straight sides, 1 round like a donut
 import { Vector3 as V } from 'three';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), Q = Math.PI / 2, NUDGE = 1e-3;
 // The settings themselves, for the pieces and for a pull of the same shape (parts/gravityShape.js)
 export const GROUND_SETTINGS = {
   slope: { curve: { type: 'number', label: 'Curve (%)', default: 0, min: 0, max: 100, step: 5, tip: '0 rises evenly. At 100 it starts and ends level, with the steep part in the middle.' } },
   hill: { dome: { type: 'number', label: 'Dome (%)', default: 0, min: 0, max: 100, step: 5, tip: '0 is a soft mound that runs out into the ground. 100 is a round dome.' } },
+  ring: { band: { type: 'number', label: 'Land width (m)', default: 4.5, min: 0.5, max: 64, soft: [0.5, 16], hard: [0.5, 64], step: 0.5, unit: 'm', tip: 'How wide the land is, from the hole to the outer edge. It stays the same when you change the other sizes, as long as there is room for a hole.' },
+    round: { type: 'number', label: 'Roundness (%)', default: 0, min: 0, max: 100, step: 5, tip: '0 has a flat top and straight sides. 100 is as round as a donut.' } },
 };
 export const GROUND_PROPS = Object.values(GROUND_SETTINGS).flatMap(Object.keys);
 export const GROUNDS = Object.keys(GROUND_SETTINGS);
-export const groundSet = (p) => ({ curve: clamp((+p?.curve || 0) / 100, 0, 1), dome: clamp((+p?.dome || 0) / 100, 0, 1) });
+export const groundSet = (p) => ({ curve: clamp((+p?.curve || 0) / 100, 0, 1), dome: clamp((+p?.dome || 0) / 100, 0, 1), band: +p?.band > 0 ? +p.band : 4.5, round: clamp((+p?.round || 0) / 100, 0, 1) });
 
 // ---- how high they are. Slope: t = 0 at its low front .. 1 at its back -> 0..1
 export const riseOf = (k) => (k ? (t) => t + k * (t * t * (3 - 2 * t) - t) : (t) => t);
@@ -23,6 +26,15 @@ export function fallOf(k) {
   if (!k) return (q) => (q >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * q)); if (k === 1) return (q) => (q >= 1 ? 0 : Math.sqrt(1 - q * q));
   return (q) => { if (q >= 1) return 0; let lo = 0, hi = 1, s = q; for (let i = 0; i < 12; i++) { const e = domeOut(k, s) - q; if (Math.abs(e) < 1e-9) break; if (e > 0) hi = s; else lo = s; const to = s - e / outBy(k, s); s = to > lo && to < hi ? to : (lo + hi) / 2; } return domeUp(k, s); };
 }
+
+// Ring: told by ovals that lie between its hole (k = 0) and its outline (k = 1). ringBand: the land's width, with room left for a hole
+export const ringBand = (w, d, band) => clamp(band, Math.min(0.5, Math.min(w, d) * 0.2), Math.max(Math.min(w, d) * 0.2, Math.min(w, d) / 2 - Math.min(0.5, Math.min(w, d) * 0.1)));
+// -> k at a place: below 0 in the hole, above 1 outside
+export function ringShare(w, d, b, x, z) {
+  const A = w / 2 - b, B = d / 2 - b; let lo = -Math.min(A, B) / b, hi = Math.max(2, Math.hypot(x, z) / b + 1), k = 0.5; x = Math.abs(x); z = Math.abs(z);
+  for (let i = 0; i < 40; i++) { const a = A + b * k, c = B + b * k, e = (x / a) ** 2 + (z / c) ** 2 - 1; if (Math.abs(e) < 1e-10) break; if (e > 0) lo = k; else hi = k; const to = k + e / (2 * b * (x * x / a ** 3 + z * z / c ** 3) || 1e-9); k = to > lo && to < hi ? to : (lo + hi) / 2; } return k;
+}
+export const ringUp = (round, k) => 1 - round + round * Math.sqrt(Math.max(0, 1 - (2 * k - 1) ** 2));
 
 // Where a function of one number that falls and then rises has its lowest place between a and b. slope: its derivative
 function lowest(a, b, slope) {
@@ -39,6 +51,9 @@ function onOval(A, B, x, z, turns) {
     c = clamp((qx * r / q + ex) / A, 0, 1); s = clamp((qz * r / q + ez) / B, 0, 1); const l = Math.hypot(c, s) || 1; c /= l; s /= l; }
   return [A * c * (x < 0 ? -1 : 1), B * s * (z < 0 ? -1 : 1)];
 }
+
+// How far a place is from an oval's line, seen from above
+export const ovalGap = (A, B, x, z) => { const p = onOval(A, B, x, z, 8); return Math.hypot(p[0] - x, p[1] - z); };
 
 // ---- the nearest spot of the surface to v, for a solid that stands on y = 0: fills out with it, and returns whether v is inside
 function slopeSolid(w, h, d, k) {
@@ -67,6 +82,19 @@ function hillSolid(w, h, d, k) {
   };
 }
 
+function ringSolid(w, h, d, b, R) {
+  const A = w / 2 - b, B = d / 2 - b, brim = h * (1 - R), n = 12, spot = [0, 0], up = new V();
+  const at = (s, v, turns = 5) => { const k = 0.5 + 0.5 * Math.sin(s * Q), p = onOval(A + b * k, B + b * k, v.x, v.z, turns); spot[0] = p[0]; spot[1] = p[1]; return k; }, high = (s) => brim + h * R * Math.cos(s * Q);
+  return (v, out) => {
+    const k0 = ringShare(w, d, b, v.x, v.z), over = k0 > 0 && k0 < 1, inside = over && v.y > 0 && v.y < h * ringUp(R, k0); let best = Infinity, i0 = 0;
+    for (let i = 0; i <= n; i++) { const s = i / n * 2 - 1, y = (at(s, v, 2), high(s)), e = (spot[0] - v.x) ** 2 + (spot[1] - v.z) ** 2 + (y - v.y) ** 2; if (e < best) { best = e; i0 = i; } }
+    const s = lowest(Math.max(0, i0 - 1) / n * 2 - 1, Math.min(n, i0 + 1) / n * 2 - 1, (t) => { const k = at(t, v), a = A + b * k, c = B + b * k; return ((spot[0] - v.x) * spot[0] / a + (spot[1] - v.z) * spot[1] / c) * b * 0.5 * Q * Math.cos(t * Q) - (high(t) - v.y) * h * R * Q * Math.sin(t * Q); });
+    at(s, v); out.set(spot[0], high(s), spot[1]); let gap = out.distanceTo(v);
+    const take = (x, y, z) => { up.set(x, y, z); const g = up.distanceTo(v); if (g < gap) { gap = g; out.copy(up); } };
+    for (const e of [-1, 1]) { at(e, v); take(spot[0], clamp(v.y, 0, brim), spot[1]); } if (over) take(v.x, 0, v.z); return inside;
+  };
+}
+
 // Where a straight line down through a grown one meets it, above and below: [top, bottom] in metres, null beside it
 export function groundColumn(s, x, z) {
   const c = new V(), v = new V(x, 0, z), gap = (y) => { v.y = y; return s.core(v, c).distanceTo(v) - s.r; }, h = s.size[1], down = (y, way) => { for (let i = 0; i < 80; i++) { const g = gap(y); if (g < 1e-5) return y; y += way * g; if (y < -0.01 || y > h + 0.01) return null; } return y; };
@@ -75,13 +103,15 @@ export function groundColumn(s, x, z) {
 
 // planet: true for one that Lad walks all the way round, with every edge rounded, else the very shape of the piece as ordinary land.
 export function groundShape(kind, size, planet, set) {
-  const [w, h, d] = size, { curve, dome } = { curve: 0, dome: 0, ...set }, solid = (a, b, c) => (kind === 'slope' ? slopeSolid(a, b, c, curve) : hillSolid(a, b, c, dome)), short = Math.min(w, h, d), base = { kind, size, curve, dome };
+  const [w, h, d] = size, { curve, dome, round, band: wide } = { curve: 0, dome: 0, round: 0, band: 4.5, ...set }, band = kind === 'ring' ? ringBand(w, d, wide) : 0, short = kind === 'ring' ? Math.min(h, band) : Math.min(w, h, d), base = { kind, size, curve, dome, round, band };
+  const solid = (a, b, c, less = 0) => (kind === 'slope' ? slopeSolid(a, b, c, curve) : kind === 'ring' ? ringSolid(a, b, c, band - less, round) : hillSolid(a, b, c, dome));
   if (planet === true) { // a smaller one, grown by r
-    const r = Math.min(Math.max(short * 0.25, 1.2), short * 0.3), near = solid(w - 2 * r, h - 2 * r, d - 2 * r), at = new V(), low = new V();
+    const r = Math.min(Math.max(short * 0.25, 1.2), short * 0.3) * (kind === 'ring' ? 1 + round * 0.5 : 1), near = solid(w - 2 * r, h - 2 * r, d - 2 * r, 2 * r), // (a round ring is round underneath as well)
+      at = new V(), low = new V();
     return { ...base, r, rad: () => r, core(v, out = new V()) { low.copy(v); low.y -= r; if (near(low, at)) { at.sub(low); const l = at.length() || 1; out.copy(v).addScaledVector(at, -NUDGE / l); } else { out.copy(at); out.y += r; } return out; } };
   }
   const r = Math.min(0.6, short * 0.2), near = solid(w, h, d), at = new V(), to = new V();
   return { ...base, r, rad: () => r, core(v, out = new V()) { // straight in from the nearest spot
-    to.copy(v); const inside = near(to, at); let gap = at.distanceTo(to); if (gap < 1e-7) { to.y += 1e-4; near(to, at); const l = at.distanceTo(to) || 1; at.sub(to).multiplyScalar(-1 / l); gap = 0; } else at.sub(to).multiplyScalar((inside ? 1 : -1) / gap); // at: now the way out
+    to.copy(v); const inside = near(to, at); let gap = at.distanceTo(to); if (gap < 1e-7) { to.x += 6e-5; to.y += 1e-4; to.z += 4e-5; const into = near(to, at), l = at.distanceTo(to) || 1; at.sub(to).multiplyScalar((into ? 1 : -1) / l); gap = 0; } else at.sub(to).multiplyScalar((inside ? 1 : -1) / gap); // at: now the way out
     return out.copy(v).addScaledVector(at, -Math.max(NUDGE, inside ? r - gap : r + gap)); } };
 }

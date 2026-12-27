@@ -29,8 +29,9 @@ function gapOf(a, b) {
 }
 // A piece as a box standing upright
 const itemOf = (p, defOf) => { const def = defOf(p), size = [0, 1, 2].map((a) => def.size[a] * (Math.abs(p.scale?.[a]) || 1)); return { p, size, turn: partYaw(p), mid: [p.pos[0], p.pos[2]], half: [size[0] / 2, size[2] / 2], lo: p.pos[1], hi: p.pos[1] + size[1], far: Math.hypot(size[0], size[2]) / 2, shape: def.landShape?.(p), pos: p.pos, only: grassFacesOf(p.props?.grass ?? ['top']).join() === 'top' && p.props?.sides !== 'covered' }; };
-// (its box says little about a Pipe: what stands under an arch does not touch it)
-const touching = (A, B) => { if (!boxesTouch(A, B)) return false; const [P, Q] = A.shape?.kind === 'pipe' ? [A, B] : [B, A]; if (P.shape?.kind !== 'pipe') return true; const a = P.placed ||= placeOne(P), b = Q.placed ||= placeOne(Q); return a.touches(b) || !!b.touches?.(a); };
+// (its box says little about a Pipe or a Ring: what stands under an arch, or in the hole, does not touch it)
+const touching = (A, B) => { if (!boxesTouch(A, B)) return false; const [R, O] = A.shape?.kind === 'ring' ? [A, B] : [B, A]; if (R.shape?.kind === 'ring' && O.shape?.kind !== 'pipe') { const a = R.placed ||= placeOne(R), b = O.placed ||= placeOne(O), on = (p, q) => [...p.outline, ...(p.hole || [])].some((v) => q.plan(v.x, v.z) < TOUCH); return on(a, b) || on(b, a); }
+  const [P, Q] = A.shape?.kind === 'pipe' ? [A, B] : [B, A]; if (P.shape?.kind !== 'pipe') return true; const a = P.placed ||= placeOne(P), b = Q.placed ||= placeOne(Q); return a.touches(b) || !!b.touches?.(a); };
 const boxesTouch = (A, B) => { const tall = Math.min(A.hi, B.hi) - Math.max(A.lo, B.lo); if (tall < -TOUCH) return false; const gap = gapOf(A, B); return !(gap > TOUCH || gap > -TOUCH && tall < TOUCH); };
 // The sets of blocks that touch and are not all in line with each other
 function atAngles(list, defOf) {

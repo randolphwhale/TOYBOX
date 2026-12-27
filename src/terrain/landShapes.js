@@ -7,7 +7,7 @@
 //   hole     the corners of a hole in it, [[x, z], ...], for a ring of land. around: (x, z) -> 0..1, how far round the ring that is.
 //            across: (turn 0..1, share 0 at the hole .. 1 at the outline) -> [x, z]
 //   spread   0..1 -> 0..1: how those rings lie from the middle to the outline, for a top that falls steeply at its rim
-import { domeOut, fallOf, riseOf } from '../play/groundShapes.js';
+import { domeOut, fallOf, ringBand, ringShare, ringUp, riseOf } from '../play/groundShapes.js';
 import { placePipe } from './pipeLand.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
 const rect = (w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
@@ -20,12 +20,10 @@ export const slopeLand = ([w, h, d], rise = null) => ({ outline: rect(w, d), hei
 export const hillLand = ([w, h, d], fall = (t) => 0.5 + 0.5 * Math.cos(Math.PI * t), spread = null) => ({ spread, brim: h * fall(1), outline: oval(w, d), height: (x, z) => h * fall(Math.min(1, Math.hypot(x / w * 2, z / d * 2))), bends: clamp(Math.ceil(Math.hypot(w, h) / 1.2), 8, 28) });
 
 // A ring of land round a hole. band: how wide the land is, in metres. round: 0 a flat top with straight sides .. 1 round like a donut
-export const bandOf = ([w, , d], band) => clamp(band, 0.5, Math.max(0.5, Math.min(w, d) / 2 - 0.4));
 export function ringLand([w, h, d], band, round = 0) {
-  const b = bandOf([w, h, d], band), iw = w - 2 * b, id = d - 2 * b, at = (x, z) => { const l = Math.hypot(x, z) || 1e-9, c = x / l, s = z / l, out = 1 / Math.hypot(c / w * 2, s / d * 2), hole = 1 / Math.hypot(c / iw * 2, s / id * 2); return clamp((l - hole) / (out - hole) * 2 - 1, -1, 1); };
-  const outline = oval(w, d), around = (x, z) => { const a = Math.atan2(z / d, x / w) / TAU; return a < 0 ? a + 1 : a; };
-  const across = (t, share) => { const a = t * TAU, x = Math.cos(a) * w / 2, z = Math.sin(a) * d / 2, l = Math.hypot(x, z), hole = 1 / Math.hypot(x / l / iw * 2, z / l / id * 2), k = (hole + (l - hole) * share) / l; return [x * k, z * k]; };
-  return { outline, hole: outline.map((_, i) => across(i / outline.length, 0)), around, across, height: (x, z) => h * (1 - round + round * Math.sqrt(1 - at(x, z) ** 2)), brim: h * (1 - round), bends: round ? clamp(Math.ceil(b / 0.6), 12, 28) : 2, spread: round ? (s) => 0.5 - 0.5 * Math.cos(Math.PI * s) : (s) => s };
+  const b = ringBand(w, d, band), A = w / 2 - b, B = d / 2 - b, outline = oval(w, d), across = (t, share) => [Math.cos(t * TAU) * (A + b * share), Math.sin(t * TAU) * (B + b * share)];
+  const around = (x, z) => { const k = ringShare(w, d, b, x, z), a = Math.atan2(z / (B + b * k), x / (A + b * k)) / TAU; return a < 0 ? a + 1 : a; };
+  return { outline, hole: outline.map((_, i) => across(i / outline.length, 0)), around, across, height: (x, z) => h * ringUp(round, clamp(ringShare(w, d, b, x, z), 0, 1)), brim: h * (1 - round), bends: round ? clamp(Math.ceil(b / 0.6), 12, 28) : 2, spread: round ? (s) => 0.5 - 0.5 * Math.cos(Math.PI * s) : (s) => s };
 }
 
 // The shape of a piece as terrain/joins.js tells of it

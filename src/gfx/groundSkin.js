@@ -1,10 +1,10 @@
 // The Slope and the Hill in one closed skin of grass: as planets, whose edges are as round as their pull (play/groundShapes.js), and a
 // Slope that is covered in grass on every side. Metres, from the middle of the foot.
 import * as THREE from 'three';
-import { riseOf, domeOut, fallOf } from '../play/groundShapes.js';
+import { riseOf, domeOut, fallOf, ringUp } from '../play/groundShapes.js';
 import { geometry } from './planetMesh.js';
 
-const TAU = Math.PI * 2, SOFT = 0.22; // SOFT: how round the edges of ordinary land are
+const TAU = Math.PI * 2, Q = Math.PI / 2, SOFT = 0.22; // SOFT: how round the edges of ordinary land are
 class Skin {
   constructor() { this.p = []; this.n = []; this.i = []; }
   put(x, y, z, nx, ny, nz) { const l = Math.hypot(nx, ny, nz) || 1; this.p.push(x, y, z); this.n.push(nx / l, ny / l, nz / l); return this.p.length / 3 - 1; }
@@ -45,4 +45,15 @@ function hillSkin(shape) {
   const rim = lean(1); for (let i = 1; i <= 12; i++) rows.push(ring(1, 0, (x, z, l) => { const a = rim(l); return by(a + (-Math.PI / 2 - a) * i / 12)(x, z); })); rows.push(ring(1e-6, 0, () => [0, -1, 0]));
   for (let i = 1; i < rows.length; i++) S.rows(rows[i - 1], rows[i]); return S.done();
 }
-export const groundSkin = (shape, planet) => (shape.kind === 'slope' ? slopeSkin(shape, planet) : hillSkin(shape));
+// All the way round a cut through the ring: over the top, down the outline, along underneath and up the hole
+function ringSkin(shape, planet) {
+  const [w, h, d] = shape.size, R = shape.round, r = planet ? shape.r : Math.min(SOFT, h * 0.2, shape.band * 0.2), b = shape.band - 2 * r, A = w / 2 - shape.band + r, B = d / 2 - shape.band + r, H = h - 2 * r, brim = H * (1 - R), cut = []; // k: from the hole to the outline, y: height, a: which way it faces (0 out, 90 degrees up), all of the ring that is r smaller
+  const n = R ? Math.max(14, Math.min(40, Math.ceil(b / 0.7))) : Math.max(2, Math.min(8, Math.ceil(b / 4))), face = (s) => Math.atan2(b * 0.5 * Q * Math.cos(s * Q), H * R * Q * Math.sin(s * Q)), at = (s) => 0.5 + 0.5 * Math.sin(s * Q);
+  const arc = (k, y, from, to) => { const m = Math.max(1, Math.ceil(Math.abs(to - from) / 0.24)); for (let i = 0; i <= m; i++) cut.push({ k, y, a: from + (to - from) * i / m }); }, ends = R ? [face(-1), face(1)] : [Q, Q];
+  arc(0, brim, Math.PI, ends[0]); for (let i = 1; i < n; i++) { const s = i / n * 2 - 1, k = R ? at(s) : i / n; cut.push({ k, y: R ? brim + H * R * Math.cos(s * Q) : brim, a: R ? face(s) : Q }); } arc(1, brim, ends[1], 0);
+  arc(1, 0, 0, -Q); arc(0, 0, -Q, -Math.PI);
+  const cols = Math.max(36, Math.min(140, Math.ceil(Math.PI * Math.sqrt(Math.max(w, d) / 2 / 0.05)))), S = new Skin();
+  const row = ({ k, y, a }) => Array.from({ length: cols + 1 }, (_, i) => { const t = i / cols * TAU, c = Math.cos(t), s = Math.sin(t), p = A + b * k, q = B + b * k, l = Math.hypot(c / p, s / q), nx = c / p / l, nz = s / q / l, tilt = Math.cos(a), up = Math.sin(a); return S.put(p * c + nx * tilt * r, r + y + up * r, q * s + nz * tilt * r, nx * tilt, up, nz * tilt); });
+  const rows = cut.map(row); rows.push(row(cut[0])); for (let i = 1; i < rows.length; i++) S.rows(rows[i - 1], rows[i]); return S.done();
+}
+export const groundSkin = (shape, planet) => (shape.kind === 'ring' ? ringSkin(shape, planet) : shape.kind === 'slope' ? slopeSkin(shape, planet) : hillSkin(shape));
