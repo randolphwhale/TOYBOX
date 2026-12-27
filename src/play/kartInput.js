@@ -24,7 +24,7 @@ function mouseSteer(was, k, px, keyed, dt, press) {
   else if (k.driftDir) {
     was.lever = clamp((began ? (was.aim * k.driftDir) / 0.6 : was.lever) + px * k.driftDir * LEVER * FEEL.mouse, FEEL.driftOut > 0 ? -1 : 0, 1); s = was.lever * k.driftDir; k.aim = s * 0.35; was.aim = 0;
   } else { was.aim = clamp(was.aim + px * PIXEL * FEEL.mouse - turned, -FAR, FAR); s = clamp(was.aim / FULL, -1, 1); k.aim = was.aim; }
-  if (k.mode === 'rail' || k.mode === 'wall') { was.aim *= Math.exp(-dt * 4); was.held = true; } else if (was.held) { was.held = false; was.aim = 0; } // what he leaned on a rail does not steer him afterwards
+  if (k.mode === 'rail' || k.mode === 'wall' || k.mode === 'pipe') { was.aim *= Math.exp(-dt * 4); was.held = true; } else if (was.held) { was.held = false; was.aim = 0; } // what he leaned on a rail does not steer him afterwards
   if (press) was.push = Math.abs(s) > 0.06 ? 0.5 : 0; else was.push = k.driftDir ? 0 : Math.max(0, was.push - dt); // a gentle bend is enough to start a drift with
   return was.push > 0 && s ? Math.sign(s) * Math.max(0.3, Math.abs(s)) : s;
 }

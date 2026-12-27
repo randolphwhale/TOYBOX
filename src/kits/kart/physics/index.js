@@ -357,7 +357,7 @@ export class KartBody {
       const across = _b.crossVectors(this.up, this.fwd);
       this.fwd.multiplyScalar(headingT).addScaledVector(across, fU).normalize();
     }
-    const i = T.frame(seg, this.s, this._f).i; const xp = T.xp(seg, i);
+    const i = T.frame(seg, this.s, this._f).i; const xp = T.xp(seg, i, this.s);
     if (xp.kind === 'flat') {
       const er = T.edgeRange(seg, i);
       if (this.u > er.left || this.u < -er.right) {
@@ -366,8 +366,8 @@ export class KartBody {
         else { sp = T.surfacePoint(seg, this.s, side * lim, 0, this._sp); V(sp.pos, this.pos); this.lipFlags = 0; this._takeoff(0); this.v3.addScaledVector(V(sp.eU, _c), side * 1.5); this._free(dt * 0.5, 0, env, false); return; }
       }
     } else if (xp.wrap) { const P = 2 * xp.umax; this.u = ((((this.u + xp.umax) % P) + P) % P) - xp.umax; }
-    else if (Math.abs(this.u) > xp.umax) {
-      const side = Math.sign(this.u); this.u = side * xp.umax; sp = T.surfacePoint(seg, this.s, this.u, 0, this._sp); V(sp.pos, this.pos); V(sp.n, this.up);
+    else if (this.u > xp.left || this.u < -xp.right) {
+      const side = Math.sign(this.u); this.u = side > 0 ? xp.left : -xp.right; sp = T.surfacePoint(seg, this.s, this.u, 0, this._sp); V(sp.pos, this.pos); V(sp.n, this.up);
       if (seg.edgeL === 'open' || seg.edgeL === 'ghost') { this.lipFlags = 0; this._takeoff(0.5); this._free(dt * 0.5, 0, env, false); return; }
       this._wallHit(V(sp.eU, _c).multiplyScalar(-side), false);
     }
@@ -391,7 +391,7 @@ export class KartBody {
   }
   _lipNear(seg) { let f = 0; const n = seg.n; for (let k = Math.max(0, n - 4); k < n; k++) f |= seg.flags[k]; return f & (FLAG.TRICK | FLAG.KITE); }
   // lateral position of a world point on segment seg at arc s
-  _uOn(seg, s, pos) { const T = this.track; const f = T.frame(seg, s, {}); const d = [pos.x - f.P[0], pos.y - f.P[1], pos.z - f.P[2]]; const l = d[0] * f.L[0] + d[1] * f.L[1] + d[2] * f.L[2]; const x = T.xp(seg, f.i); if (x.kind === 'flat') return l; const y = d[0] * f.U[0] + d[1] * f.U[1] + d[2] * f.U[2]; if (x.kind === 'tube') return x.r * Math.atan2(l, x.r - y); return Math.abs(l) <= x.f ? l : Math.sign(l) * (x.f + x.r * clamp(Math.atan2(Math.abs(l) - x.f, x.r - y), 0, x.phi)); }
+  _uOn(seg, s, pos) { const T = this.track; const f = T.frame(seg, s, {}); const d = [pos.x - f.P[0], pos.y - f.P[1], pos.z - f.P[2]]; const l = d[0] * f.L[0] + d[1] * f.L[1] + d[2] * f.L[2]; const x = T.xp(seg, f.i, s); if (x.kind === 'flat' || x.side && Math.sign(l) !== x.side) return l; const y = d[0] * f.U[0] + d[1] * f.U[1] + d[2] * f.U[2]; if (x.kind === 'tube') return x.r * Math.atan2(l, x.r - y); return Math.abs(l) <= x.f ? l : Math.sign(l) * (x.f + x.r * clamp(Math.atan2(Math.abs(l) - x.f, x.r - y), 0, x.phi)); }
   // wall / bumper response. wn = unit normal pointing back onto the road (world)
   _wallHit(wn, bouncy) {
     const r = this._right(_a); const vx = this.fwd.x * this.speed + r.x * this.lat, vy = this.fwd.y * this.speed + r.y * this.lat, vz = this.fwd.z * this.speed + r.z * this.lat;

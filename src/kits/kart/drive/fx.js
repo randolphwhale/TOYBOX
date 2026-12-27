@@ -53,7 +53,7 @@ export class DriveFx {
   update(dt, ctx) {
     const e = this.kart, k = e.kb, sp = Math.abs(k.speed); this.t += dt; this.next -= dt;
     if (!this.wings && k.gliding) { this.wings = new Wings(e.part?.props?.paint); e.vis?.add(this.wings.group); } this.wings?.update(dt, k);
-    const slide = k.mode === 'rail' && k.railHop <= 0, wall = k.mode === 'wall', drifting = (!!k.driftDir && k.hopT <= 0 && !k.airborne) || slide || wall, n = k.tier, boost = k.boostT > 0;
+    const slide = k.mode === 'rail' && k.railHop <= 0, wall = k.mode === 'wall', drifting = (!!k.driftDir && k.hopT <= 0 && !k.airborne) || slide || wall || k.coping, n = k.tier, boost = k.boostT > 0;
     this.hot.color.setHex(SPARKS[n]); const grow = n ? 0.75 + n * 0.22 : 0;
     this.sparks.forEach((m, i) => { m.visible = drifting && n > 0; const q = 0.75 + 0.35 * Math.sin(this.t * 61 + i * 2.1); m.scale.setScalar(grow * q * (i % 2 ? 0.5 : 1)); m.rotation.z = this.t * (i % 2 ? -23 : 19) + i; });
     const f = boost ? Math.min(1, k.boostT * 5) * (0.8 + k.boostK) : 0; this.flames.forEach(([m, s], i) => { m.visible = f > 0; m.scale.set(s, s, s * f * (0.85 + 0.3 * Math.sin(this.t * 53 + i * 1.7))); });

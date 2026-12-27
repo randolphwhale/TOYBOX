@@ -30,7 +30,7 @@ import '../packs/heads/kart.js'; // G0.5: its editor registrations (selection ac
 import { sweepProfileGeo, pathPoints } from '../gfx/curvekit.js';
 import { sweptSection } from '../collision/sweptSection.js';
 import { ribbonColliders } from '../terrain/ribbon.js';
-import { flowProps } from './kart_flow.js';
+import { flowProps, airWalls, PIPE_CUTS } from './kart_flow.js';
 import { box, cyl, poly, sensor, waterVolume, archShell, surface } from '../collision/shapes.js';
 
 // ================================================================== small vector helpers (arrays, three.js-free)
@@ -87,18 +87,29 @@ export const DECK_T = 0.6;
 
 // ================================================================== cross-sections (physics + mesh share them)
 // prof = {kind:'flat'|'halfpipe'|'bowl'|'tube', r?}. u = arc length across the surface (0 = centre, + = left, the ribbon R side).
-export function xsParams(prof, w) {
-  const k = prof?.kind || 'flat'; const h = w / 2;
-  if (k === 'halfpipe') { const r = clamp(fin(prof.r, Math.min(4, w * 0.4)), 0.5, h * 0.95); return { kind: k, f: Math.max(0.25, h - r), r, phi: Math.PI / 2, umax: Math.max(0.25, h - r) + (r * Math.PI) / 2, wrap: false }; }
-  if (k === 'bowl') { const phi = 50 * DEG, r = h / Math.sin(phi); return { kind: k, f: 0, r, phi, umax: r * phi, wrap: false }; }
-  if (k === 'tube') return { kind: k, f: 0, r: h, phi: Math.PI, umax: h * Math.PI, wrap: true };
-  return { kind: 'flat', f: h, r: 1, phi: 0, umax: h, wrap: false };
+// A half-pipe may have one wall (prof.side 1 left, -1 right) and may rise out of a flat road and settle into one (prof.rise, prof.settle:
+// metres); q is how far it has risen at a place (easeAt). left / right: how far the surface reaches to either side, along itself.
+export function easeAt(prof, s, len) {
+  if (!prof?.rise && !prof?.settle) return 1;
+  const a = prof.rise ? s / prof.rise : 1, b = prof.settle ? (len - s) / prof.settle : 1, t = clamp(Math.min(a, b), 0, 1); return t * t * (3 - 2 * t);
 }
+export function xsParams(prof, w, q = 1) {
+  const k = prof?.kind || 'flat'; const h = w / 2, full = (o) => { o.left = o.right = o.umax; return o; };
+  if (k === 'halfpipe') {
+    const r = clamp(fin(prof.r, Math.min(4, w * 0.4)), 0.5, h * 0.95), phi = Math.max(0.01, (q * Math.PI) / 2), f = Math.max(0.25, h - r * Math.sin(phi)), o = full({ kind: k, f, r, phi, umax: f + r * phi, wrap: false });
+    if (prof.side) { o.side = prof.side; if (prof.side > 0) o.right = h; else o.left = h; }
+    return o;
+  }
+  if (k === 'bowl') { const phi = 50 * DEG, r = h / Math.sin(phi); return full({ kind: k, f: 0, r, phi, umax: r * phi, wrap: false }); }
+  if (k === 'tube') return full({ kind: k, f: 0, r: h, phi: Math.PI, umax: h * Math.PI, wrap: true });
+  return full({ kind: 'flat', f: h, r: 1, phi: 0, umax: h, wrap: false });
+}
+const xsOf = (s, i, w = s.W[i]) => xsParams(s.prof, w, easeAt(s.prof, s.S[i], s.len)); // at a sample of a piece
 // -> out {l, y, dl, dy, k} (position in the (L, U) plane, unit tangent d/du, concave curvature k)
 export function xsAt(x, u, out = {}) {
   if (x.wrap) { const P = 2 * x.umax; u = ((((u + x.umax) % P) + P) % P) - x.umax; }
   const a = Math.abs(u), sg = u < 0 ? -1 : 1;
-  if (x.kind === 'flat' || a <= x.f) { out.l = u; out.y = 0; out.dl = 1; out.dy = 0; out.k = 0; return out; }
+  if (x.kind === 'flat' || a <= x.f || (x.side && sg !== x.side)) { out.l = u; out.y = 0; out.dl = 1; out.dy = 0; out.k = 0; return out; }
   const ph = Math.min(x.phi, (a - x.f) / x.r);
   out.l = sg * (x.f + x.r * Math.sin(ph)); out.y = x.r * (1 - Math.cos(ph)); out.dl = Math.cos(ph); out.dy = sg * Math.sin(ph); out.k = 1 / x.r;
   return out;
@@ -396,6 +407,12 @@ rib('kt_barrel_tube', 'stunt', 'Barrel Tube', 'A closed tube: drive on the floor
   (p) => one([line(p.length)], { prof: { kind: 'tube' } }), { width: 10, edgeL: 'open' });
 rib('kt_halfpipe', 'stunt', 'Half-Pipe', 'An open U: ride high, drop in, trick off the lip', { length: numP('Length', 30, [8, 120], [4, 400], 1, 'Length (m)'), radius: numP('Wall radius', 4, [2, 10], [1, 30], 0.25, 'Radius of the curved walls (m)') },
   (p) => one([line(p.length)], { prof: { kind: 'halfpipe', r: p.radius } }), { width: 16, edgeL: 'open' });
+// the successor's own (w, 27 December 2026: "half-pipes like in Mario Kart Wii"); how a kart flies off its lip: kits/kart/drive/pipe.js
+rib('kt_trick_pipe', 'stunt', 'Half-Pipe', 'Ride up a blue wall and fly off its lip, do a trick, and drop back in with a boost', {
+  length: numP('Length', 48, [24, 120], [12, 400], 1, 'Length (m)'), bend: numP('Bend', 0, [-120, 120], [-360, 360], 5, 'How far it turns over its length (degrees); + turns left'),
+  walls: selP('Walls', ['both', 'left', 'right'], 'both', 'A wall on both sides, or on one side with the road open on the other'), radius: numP('Wall height', 4.5, [3, 7], [2, 12], 0.25, 'Height of the walls (m)'),
+  rise: boolP('Rises at the start', true, 'The walls grow out of a flat road. Switch it off to join it to the half-pipe before it'), settle: boolP('Settles at the end', true, 'The walls sink back into a flat road. Switch it off to join it to the half-pipe after it'),
+}, (p) => { const ease = Math.min(p.length * 0.35, p.radius * 2.4); return { segs: [{ ops: [p.bend ? turn(p.bend, p.length / Math.abs(p.bend * DEG)) : line(p.length)], prof: { kind: 'halfpipe', r: p.radius, side: p.walls === 'left' ? 1 : p.walls === 'right' ? -1 : 0, rise: p.rise ? ease : 0, settle: p.settle ? ease : 0 } }], extras: [{ kind: 'airWalls' }] }; }, { width: 18, edgeL: 'open' });
 rib('kt_pipe_curve', 'stunt', 'Pipe Curve', 'A tube that also turns', { ...dirP(), angle: numP('Angle', 90, [15, 360], [1, 720], 1, 'How far it turns (degrees)'), radius: numP('Radius', 24, [10, 80], [6, 300], 0.5, 'Radius (m)') },
   (p) => one([turn(sgn(p) * p.angle, p.radius)], { prof: { kind: 'tube' } }), { width: 10, edgeL: 'open' });
 rib('kt_twist_180', 'stunt', 'Twist 180', 'The road rolls over: you leave it upside down (pair with Inverted Straight)', { ...dirP(), length: numP('Length', 26, [10, 80], [4, 300], 1, 'Length (m)') },
@@ -740,8 +757,9 @@ function deckLoops(s, i, xp, fill) {
     return [{ pts, closed: true, top: pts.map((_, j) => j < k) }];
   }
   // halfpipe / bowl: sample the cross-section, offset by the thickness for the underside
-  const x = xsParams(s.prof, s.W[i]), m = 18, sf = [], q = {};
-  for (let j = 0; j <= m; j++) { const u = -x.umax + (2 * x.umax * j) / m; xsAt(x, u, q); sf.push([q.l, q.y, q.dl, q.dy]); }
+  // (a Half-Pipe of kt_trick_pipe has its samples where its blue walls have theirs, so the two never cross)
+  const x = xsOf(s, i), own = s.prof.side != null, m = 24, sf = [], q = {}, W = PIPE_CUTS, lo = own && x.side !== 1 ? W : 0, hi = own && x.side !== -1 ? W : 0, mid = m - lo - hi, fl = x.side === 1 ? x.right : x.f, fr = x.side === -1 ? x.left : x.f;
+  for (let j = 0; j <= m; j++) { const u = j < lo ? -x.right + ((x.right - fl) * j) / lo : j > m - hi ? fr + ((x.left - fr) * (j - m + hi)) / hi : -fl + ((fl + fr) * (j - lo)) / mid; xsAt(x, u, q); sf.push([q.l, q.y, q.dl, q.dy]); }
   const top = sf.map((v) => [v[0], v[1]]); const lip = 0.5;
   const tl = top[top.length - 1], tr = top[0];
   const pts = [[tr[0] - lip, tr[1]], ...top, [tl[0] + lip, tl[1]], [tl[0] + lip, -T], [tr[0] - lip, -T]];
@@ -850,6 +868,7 @@ function addExtras(grp, g0, kit, part) {
         if (fl) { const cells = Math.max(4, Math.round(s.W[0] / 0.6)), cw = s.W[0] / cells; const fr = []; for (let c = 0; c < cells; c++) for (let r = 0; r < 2; r++) fr.push({ ...fl, pos: add(fl.pos, add(mul(fl.L, -s.W[0] / 2 + cw * (c + 0.5)), mul(fl.T, (r - 0.5) * 0.6))) }); instAlong(grp, new THREE.BoxGeometry(cw, 0.02, 0.6).translate(0, 0.012, 0), wm, fr, { colors: [0x1d1d22, 0xffffff, 0xffffff, 0x1d1d22], shadow: false }); }
         void rows; break;
       }
+      case 'airWalls': grp.add(airWalls(s0, (i, u) => { const x = xsOf(s0, i), o = xsAt(x, u, {}); return add(s0.P[i], add(mul(s0.L[i], o.l), mul(s0.U[i], o.y))); }, (i) => xsOf(s0, i))); break;
       case 'arch': { const s = s0; const fr = alongSeg(s, s.len / 8, 0, -DECK_T); instAlong(grp, kit.boxUV(new THREE.BoxGeometry(s.W[0] * 0.9, 0.5, 0.6), 1, kit.soilInfo(sideStyle(p)).sideTile).translate(0, -0.25, 0), kit.soilInfo(sideStyle(p)).side, fr); break; }
       case 'loopFrame': {
         const s = s0; const c = add(s.P[0], [0, ex.r, 3]); const m = kit.mat(0x8a96a8);
@@ -884,7 +903,7 @@ function addExtras(grp, g0, kit, part) {
 // closed (l, y) loop of a curved deck section: the riding surface across -umax..umax, then the same offset down by the thickness
 function sectionLoops(xp, thick) {
   const k = 24, top = [], o = {};
-  for (let i = 0; i <= k; i++) { xsAt(xp, -xp.umax + (2 * xp.umax * i) / k, o); top.push([o.l, o.y]); }
+  for (let i = 0; i <= k; i++) { xsAt(xp, -xp.right + ((xp.left + xp.right) * i) / k, o); top.push([o.l, o.y]); }
   const bot = top.map(([l, y]) => [l, y - thick]).reverse();
   const pts = [...top, ...bot];
   return [{ pts, closed: true, top: pts.map((_, i) => i < k), inner: false }];
@@ -933,7 +952,8 @@ function ribbonCollidersOf(part) {
       solidDeck(out,s);
       continue;
     }
-    if (xp.kind==='halfpipe') {
+    const plain = !s.prof.side && !s.prof.rise && !s.prof.settle;
+    if (xp.kind==='halfpipe' && plain) {
       const last=s.n-1, half=s.W[0]/2, length=s.P[last][2]-s.P[0][2];
       const radius=xp.r, rise=radius+DECK_T;
       if (length>0 && s.P.every(p=>Math.abs(p[0])<0.001 && Math.abs(p[1]-s.P[0][1])<0.001)) {
@@ -948,10 +968,11 @@ function ribbonCollidersOf(part) {
     // coping. Sweep both raised lips along the same turn as the road.
     if(xp.kind==='halfpipe') {
       for(const side of [-1,1]){
+        if(s.prof.side && s.prof.side!==side) continue;
         const rim=i=>{
-          const x=xsParams(s.prof,s.W[i]),half=x.f+x.r;
+          const x=xsOf(s,i),half=x.f+x.r*Math.sin(x.phi),y=x.r*(1-Math.cos(x.phi));
           const pt=(l,h)=>add(s.P[i],add(mul(s.L[i],l*side),mul(s.U[i],h)));
-          return [pt(half,x.r),pt(half+0.5,x.r),pt(half+0.5,-DECK_T),pt(half,-DECK_T)];
+          return [pt(half,y),pt(half+0.5,y),pt(half+0.5,-DECK_T),pt(half,-DECK_T)];
         };
         for(let i=0;i<s.n-1;i++)sweptSection(out,rim(i),rim(i+1),{kartDeck:true});
       }
@@ -970,7 +991,7 @@ function ribbonCollidersOf(part) {
       const spec = { profile, width: s.W[i0], thick: DECK_T, height: xp.kind === 'halfpipe' ? xp.r : 1, supports: 'none', path: { P: sl(s.P), S: sl(s.S).map((v) => v - S0), length: s.S[i1] - S0 }, frames: { R: sl(s.L), U: sl(s.U), W: sl(s.W), bank: new Array(i1 - i0 + 1).fill(0) } };
       // p1_collide: curved sections (halfpipe / bowl) collide on the drawn cross-section (xsAt), not on a generic halfpipe of
       // another radius (a bowl used to get a 1 m lip: its 3.5 m rim was see-through from above)
-      if (xp.kind === 'halfpipe' || xp.kind === 'bowl') spec.loops = (j) => sectionLoops(xsParams(s.prof, spec.frames.W[j]), DECK_T);
+      if (xp.kind === 'halfpipe' || xp.kind === 'bowl') spec.loops = (j) => sectionLoops(xsOf(s, i0 + j), DECK_T);
       try { out.push(...ribbonColliders(spec, { maxColliders: 260, flags: { kartDeck: true } })); } catch (e) { /* degenerate */ }
     } else { i0 = s.n - 1; i1 = s.n - 1; }
     if (xp.kind === 'flat') {

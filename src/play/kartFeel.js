@@ -27,6 +27,10 @@ export const USUAL = {
   glideTurn: 1.05,   // how fast the wings turn
   glideSink: 2.6,    // how fast they come down, nose level
   glideLift: 5, glideDrag: 4.5, glideDive: 9, // nose up: how much it climbs and what it costs; nose down: how much faster it falls
+  pipeUp: 5, pipeLift: 0.75, // flying off a half-pipe's lip: how fast up, and how much of the climb adds to it
+  pipeFall: 21,      // how strongly it is pulled back down
+  pipeLeast: 2.5,    // climbing slower than this it stays on the lip and rides along it
+  pipeTrick: 0.3, pipeTrickT: 1.3, // the boost a trick there pays
   hop: 0.16,         // the little hop as a drift starts
   hopHeight: 0.28,
   charge: 1,         // how fast sparks build
@@ -52,5 +56,6 @@ export const SLIDERS = [
   ['charge', 'Spark speed', 0.5, 2, 0.05], ['boostPush', 'Boost kick', 15, 90, 1], ['offroad', 'Slowing on grass', 0, 2.4, 0.1], ['slope', 'Hills slow it', 0, 1, 0.05],
   ['railSpeed', 'Speed on a rail', 0.9, 1.4, 0.02], ['railJump', 'Jump off a rail', 5, 14, 0.5], ['wallTime', 'Longest time on a wall', 0.5, 2.5, 0.05], ['wallJump', 'Leap off a wall', 5, 15, 0.5],
   ['glideTurn', 'Wings: turning', 0.5, 2, 0.05], ['glideSink', 'Wings: sinking', 1, 6, 0.1], ['glideLift', 'Wings: climbing', 2, 12, 0.2], ['glideDive', 'Wings: diving', 3, 16, 0.5],
+  ['pipeUp', 'Half-pipe: height of the jump', 0, 14, 0.5], ['pipeFall', 'Half-pipe: pull back down', 12, 34, 1],
   ['hopHeight', 'Hop height', 0, 0.8, 0.02], ['camDistance', 'Camera distance', 3.5, 9, 0.1], ['camHeight', 'Camera height', 1.4, 4.5, 0.1], ['camLag', 'Camera quickness', 3, 16, 0.5], ['camDrift', 'Camera into the drift', 0, 1, 0.05],
 ];

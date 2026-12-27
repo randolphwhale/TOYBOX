@@ -10,13 +10,14 @@ import { clamp, damp, approach } from '../../../core/math.js';
 import { SURFACES, SURF, FLAG } from '../../../parts/kit_kart_track.js';
 import { FEEL, MIN_DRIFT, BRAKE, COAST, BACK } from '../../../play/kartFeel.js';
 import { flow } from './flow.js';
+import { pipe, isLip } from './pipe.js';
 
 const Y = new THREE.Vector3(0, 1, 0), WALLS = new Set(['wall', 'rail', 'bumper', 'ghost']), G = 34;
 const _r = new THREE.Vector3(), _e = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _w = new THREE.Vector3(), _v = new THREE.Vector3(), _p0 = new THREE.Vector3(), _u0 = new THREE.Vector3(), _m = new THREE.Matrix4();
 const set = (out, a) => out.set(a[0], a[1], a[2]), list = (v) => [v.x, v.y, v.z];
 const FOLD = 0.3; // how far down the wheels reach for ground beside a road's edge, beyond its height
 
-export const driveBody = (Base) => class DriveBody extends flow(Base) {
+export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   constructor(owner, ctx, o) {
     super(owner, ctx, o);
     this.drive = true; this.upV = this.up.clone(); this.lift = 0; this.off = 0; this.st = 0; this.slip = 0; this.pend = 0; this.wasDrift = false; this.turned = 0; this.fly = this.flyH = 0;
@@ -51,7 +52,7 @@ export const driveBody = (Base) => class DriveBody extends flow(Base) {
     let steer = out ? 0 : clamp(ctl.steer || 0, -1, 1); if (hk === 'wobble') steer = steer * 0.6 + Math.sin(this.t * 9) * 0.25;
     this.st += (steer - this.st) * (1 - Math.exp(-dt / FEEL.react));
     if (this.frozen) { this.speed = this.lat = 0; this._dropDrift(); }
-    if (this._flow(dt, ctl, steer, out)) { // on a rail or a wall
+    if (this._flow(dt, ctl, steer, out)) { // on a rail or a wall, or over a half-pipe's lip
       this._spinning(dt, hk); if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
       this._hazardStep(dt); this._pose(dt, true); this._orient(); return;
     }
@@ -190,7 +191,7 @@ export const driveBody = (Base) => class DriveBody extends flow(Base) {
       seg = T.segs[tr.seg]; this.u = this._uOn(seg, tr.s, this.pos); this.seg = seg.id; this.s = tr.s + over;
     }
     if (mag) { const next = T.surfacePoint(seg, this.s, this.u, 0, this._sp); set(this.up, next.n); set(this.fwd, next.T); this._projFwd(this.up); const across = _w.crossVectors(this.up, this.fwd); this.fwd.multiplyScalar(headingT).addScaledVector(across, headingU).normalize(); }
-    const i = T.frame(seg, this.s, this._f).i, xp = T.xp(seg, i);
+    const i = T.frame(seg, this.s, this._f).i, xp = T.xp(seg, i, this.s);
     if (xp.kind === 'flat') {
       const er = T.edgeRange(seg, i);
       if (this.u > er.left || this.u < -er.right) {
@@ -199,9 +200,11 @@ export const driveBody = (Base) => class DriveBody extends flow(Base) {
         else { set(this.pos, sp.pos); return this._roll(dt, _w, 0); }
       }
     } else if (xp.wrap) { const P = 2 * xp.umax; this.u = ((((this.u + xp.umax) % P) + P) % P) - xp.umax; }
-    else if (Math.abs(this.u) > xp.umax) {
-      const side = Math.sign(this.u); this.u = side * xp.umax; sp = T.surfacePoint(seg, this.s, this.u, 0, this._sp); set(this.pos, sp.pos); set(this.up, sp.n);
-      if (seg.edgeL === 'open' || seg.edgeL === 'ghost') return this._leave(dt, 0, 0.5);
+    else if (this.u > xp.left || this.u < -xp.right) {
+      const side = Math.sign(this.u); this.u = side > 0 ? xp.left : -xp.right; sp = T.surfacePoint(seg, this.s, this.u, 0, this._sp); set(this.pos, sp.pos); set(this.up, sp.n);
+      if (seg.edgeL === 'open' && isLip(xp, side)) { this._projFwd(this.up); if (this._pipeLip(seg, sp, side, this._velocity(_v))) return; }
+      else if (xp.side) return this._roll(dt, set(_w, sp.eU).multiplyScalar(side), 0);
+      else if (seg.edgeL === 'open' || seg.edgeL === 'ghost') return this._leave(dt, 0, 0.5);
       this._wallHit(set(new THREE.Vector3(), sp.eU).multiplyScalar(-side), false);
     }
     sp = T.surfacePoint(seg, this.s, this.u, 0, this._sp); set(this.pos, sp.pos); const turn = _w.crossVectors(this.up, set(_n, sp.n)); // carry the nose over the bend of the road
@@ -298,10 +301,10 @@ export const driveBody = (Base) => class DriveBody extends flow(Base) {
     if (!air && this.up.y > 0.6 && (this.mode === 'free' || this._edge())) want = this._wheels(up);
     this.wheelY = want; this.off += (want - this.off) * (1 - Math.exp(-dt * 15));
     if (air) this.off *= Math.exp(-dt * 8);
-    if (this.boardTilt) up.addScaledVector(this.fwd, -this.boardTilt).normalize(); const held = this.mode === 'rail' || this.mode === 'wall';
+    if (this.boardTilt) up.addScaledVector(this.fwd, -this.boardTilt).normalize(); const held = this.mode === 'rail' || this.mode === 'wall' || this.mode === 'pipe';
     this.upV.lerp(up, 1 - Math.exp(-dt * (held ? 18 : air ? 4 : 16))).normalize();
     const h = this.hopT > 0 ? 1 - this.hopT / FEEL.hop : 1; this.lift = this.off + (h < 1 ? 4 * h * (1 - h) * FEEL.hopHeight : 0) + this.board; if (this.railHop > 0) { const q = 1 - this.railHop / 0.5; this.lift = 4 * q * (1 - q) * 1.15; }
-    this.roll = damp(this.roll, held ? this.st * 0.3 + (this.mode === 'rail' ? Math.sin(this.t * 7) * 0.035 : 0) : this.gliding ? this.bank * 0.55 : air ? 0 : this.st * 0.05 * Math.min(1, Math.abs(this.speed) / 12) + this.driftDir * 0.07, 0.09, dt);
+    this.roll = damp(this.roll, this.mode === 'pipe' ? 0 : held ? this.st * 0.3 + (this.mode === 'rail' ? Math.sin(this.t * 7) * 0.035 : 0) : this.gliding ? this.bank * 0.55 : air ? 0 : this.st * 0.05 * Math.min(1, Math.abs(this.speed) / 12) + this.driftDir * 0.07, 0.09, dt);
   }
   _edge() { const T = this.track, seg = T?.segs[this.seg]; if (!seg) return false; const i = T.frame(seg, this.s, this._f).i; if (T.xp(seg, i).kind !== 'flat') return false; const e = T.edgeRange(seg, i); return this.u > e.left - 1.1 || this.u < -(e.right - 1.1); }
   _wheels(up) { // the plane through the ground under the four wheels

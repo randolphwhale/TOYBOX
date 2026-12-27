@@ -73,3 +73,29 @@ export function flowProps(prop) {
     mesh: panelMesh, colliders: (part) => [surface(pv(part, 'width'), pv(part, 'rise') + 0.05, pv(part, 'length'), (u, v) => boardTop((v + 1) / 2), [0, 0, 0], { kartBoard: true })],
     kartZone: (part) => ({ kind: 'glide', pos: [0, 0, 0], size: [pv(part, 'width'), pv(part, 'rise') + 2, pv(part, 'length')], rise: pv(part, 'rise'), lift: pv(part, 'lift') }) });
 }
+
+// ------------------------------------------------------------------ the blue walls of a half-pipe: deeper blue at the foot, violet at
+// the lip, cream arrows that show the way up, and a round cream coping. at(i, u): a point of the road's surface; xs(i): its cross-section
+export const PIPE_CUTS = 8; // strips up a wall, the same for the road's own mesh and the blue over it
+export function airWalls(s, at, xs) {
+  const g = new THREE.Group(), lo = new THREE.Color(0x2f8ff0), hi = new THREE.Color(0x8a5cf0), c = new THREE.Color(), pos = [], col = [], idx = [], ap = [], ai = [], R = PIPE_CUTS, v = new THREE.Vector3();
+  const up = (i, u, lift) => { const a = at(i, u), b = at(i, u + 0.02), n = v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(new THREE.Vector3(...s.T[i])).normalize(); if (n.dot(new THREE.Vector3(...s.U[i])) < -0.01) n.negate(); return [a[0] + n.x * lift, a[1] + n.y * lift, a[2] + n.z * lift]; };
+  for (const side of [1, -1]) {
+    if (xs(0).side && xs(0).side !== side) continue; const base = pos.length / 3, rim = [];
+    for (let i = 0; i < s.n; i++) {
+      const x = xs(i), risen = Math.min(1, x.phi / (Math.PI / 2)); for (let j = 0; j <= R; j++) { const q = j / R; pos.push(...up(i, side * (x.f + (x.umax - x.f) * q), 0.025)); c.copy(lo).lerp(hi, q); col.push(c.r, c.g, c.b); if (i && j) { const k = base + i * (R + 1) + j; idx.push(...(side > 0 ? [k - R - 2, k - R - 1, k - 1, k - 1, k - R - 1, k] : [k - R - 2, k - 1, k - R - 1, k - 1, k, k - R - 1])); } }
+      if (risen > 0.03) rim.push(new THREE.Vector3(...at(i, side * x.umax)));
+    }
+    if (rim.length > 3) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim.filter((_, i) => i % 3 === 0 || i === rim.length - 1)), Math.min(120, rim.length), 0.17, 8), LIP()); m.castShadow = true; g.add(m); for (const e of [rim[0], rim[rim.length - 1]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), LIP()); b.position.copy(e); g.add(b); } }
+    const n = Math.max(1, Math.round((s.len - 4) / 4)); for (let k = 0; k < n; k++) { // an arrow every four metres, where the wall is tall enough
+      const mid = 2 + ((k + 0.5) * (s.len - 4)) / n, i0 = s.S.findIndex((z) => z >= mid), x = xs(i0); if (i0 < 0 || x.phi < 1.1) continue;
+      for (const row of [0.2, 0.52]) { const W = 1.25, tall = 0.2, thick = 0.13, P = (a, q) => { const z = mid + a * W; let i = s.S.findIndex((w) => w >= z); if (i < 1) i = 1; const t = (z - s.S[i - 1]) / (s.S[i] - s.S[i - 1] || 1), u = (j) => side * (xs(j).f + (xs(j).umax - xs(j).f) * q), A = up(i - 1, u(i - 1), 0.075), B = up(i, u(i), 0.075); return A.map((w, m) => w + (B[m] - w) * t); };
+        const o = ap.length / 3, N = 6; for (let j = 0; j <= N; j++) { const a = (j / N) * 2 - 1, q = row + tall * (1 - Math.abs(a)); ap.push(...P(a, q), ...P(a, q + thick)); if (j) { const m = o + j * 2; ai.push(...(side > 0 ? [m - 2, m, m - 1, m - 1, m, m + 1] : [m - 2, m - 1, m, m - 1, m + 1, m])); } } }
+    }
+  }
+  const mk = (p, i, mat, cl) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); if (cl) b.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); b.setIndex(i); b.computeVertexNormals(); const m = new THREE.Mesh(b, mat); m.receiveShadow = true; g.add(m); };
+  if (idx.length) mk(pos, idx, AIR(), col); if (ai.length) mk(ap, ai, ARROW()); return g;
+}
+const once = (make) => { let m; return () => (m ||= make()); };
+const LIP = once(() => new THREE.MeshStandardMaterial({ color: CREAM, roughness: 0.6 })), ARROW = once(() => new THREE.MeshStandardMaterial({ color: CREAM, roughness: 0.6, emissive: CREAM, emissiveIntensity: 0.35, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8 }));
+const AIR = once(() => new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55, side: THREE.DoubleSide, emissive: 0x2f6fe0, emissiveIntensity: 0.18, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
