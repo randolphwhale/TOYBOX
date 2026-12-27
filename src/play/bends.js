@@ -121,7 +121,7 @@ export const turfOf=(shape,props)=>props?.sides==='covered'?0:clamp(shape.r*.16,
 export const bareFace=(shape,props)=>shape.strip&&turfOf(shape,props)?{side:props?.planet?0:-grassFace(shape),in:turfOf(shape,props),tight:Math.min(1,LIP/shape.r)}:null;
 // How deep at a spot of the surface. c: 1 on the upper face, 0 at the rim, -1 on the lower face. A lip ends .62 round the edge, more or less.
 export function earthAt(bare,c){
- const a=Math.acos(clamp(bare.side?-c*bare.side:Math.abs(c),-1,1)),t=clamp((a/(bare.tight??1)-.45)/.4,0,1);return bare.in*t*t*(3-2*t);
+ const a=Math.acos(clamp(bare.side?-c*bare.side:Math.abs(c),-1,1)),k=bare.tight??1,t=clamp((a/k-.45+.15*(1-k))/(.4+.55*(1-k)),0,1);return bare.in*t*t*(3-2*t);
 }
 // The same for the pull of one that is a planet, which carries him on its surface
 export function lipped(shape,props){
