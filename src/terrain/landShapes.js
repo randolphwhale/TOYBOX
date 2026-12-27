@@ -6,6 +6,7 @@
 //   bends    0 for a flat or evenly sloping top, else how many rings of points its curve takes
 //   spread   0..1 -> 0..1: how those rings lie from the middle to the outline, for a top that falls steeply at its rim
 import { domeOut, fallOf, riseOf } from '../play/groundShapes.js';
+import { placePipe } from './pipeLand.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
 const rect = (w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
 const oval = (w, d) => { const n = clamp(Math.ceil(Math.PI * Math.sqrt(Math.max(w, d) / 0.12)), 24, 120); return Array.from({ length: n }, (_, i) => [Math.cos(i / n * TAU) * w / 2, Math.sin(i / n * TAU) * d / 2]); };
@@ -31,3 +32,7 @@ export function placeLand(shape, [px, py, pz], turn = 0) {
     normal(x, z) { const h = 0.02, a = (top(x - h, z) - top(x + h, z)) / (2 * h), b = (top(x, z - h) - top(x, z + h)) / (2 * h), l = Math.hypot(a, 1, b); return [a / l, 1 / l, b / l]; },
     inside: (x, y, z) => Math.hypot(x - px, z - pz) <= far + 0.02 && y > py - 0.02 && y < top(x, z) + 0.005 && plan(x, z) < 0.01 };
 }
+
+// Every piece of a joined shape where it stands: list as in gfx/landBuilder.js, landGroup
+export const placeOne = (b) => (b.shape?.kind === 'pipe' ? placePipe(b) : placeLand(landOf(b), b.pos, b.turn));
+export function placeAll(list) { const all = list.map(placeOne); for (const p of all) if (p.pipe) p.meet(all.filter((o) => o !== p)); return all; }

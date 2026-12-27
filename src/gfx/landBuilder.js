@@ -11,7 +11,9 @@
 // tops lie at the same height over one another, both draw the same grass at the same place, so it does not matter which one is seen.
 import * as THREE from 'three';
 import { TERRAIN_BLOCK, terrainGrass, terrainEarth } from './terrainBlock.js';
-import { landOf, placeLand } from '../terrain/landShapes.js';
+import { placeAll } from '../terrain/landShapes.js';
+import { bentLand } from './bentLand.js';
+import { pipeFill } from './pipeFill.js';
 import { bladesFor, bladeSeed } from './grassBlades.js';
 
 const { K } = TERRAIN_BLOCK, SHADE = 0.62, IN = 0.2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)); // IN: how far a corner's middle lies inside it
@@ -54,9 +56,15 @@ export function rimOf(piece, others, cuts = []) {
 // Land that touches at any angle, as one model: a group for each piece, in the order they are given in.
 //   list: [{ size: [w, h, d], pos, turn, shape }] (shape: { kind: 'slope' | 'hill', curve, dome }, left out for a block), in one frame, in metres. scale: of the piece that the model will hang in
 export function landGroup(list, { scale = [1, 1, 1], peak = null, ...look } = {}) {
-  const all = list.map((b) => placeLand(landOf(b), b.pos, b.turn)), high = peak ?? Math.max(...all.flatMap((p) => p.outline.map((o) => p.brim(o.x, o.z)))), g = new THREE.Group(), s = new THREE.Matrix4().makeScale(...scale.map((v) => 1 / v));
-  all.forEach((p, i) => { const m = landMesh(p, all.filter((o) => o !== p), { ...look, peak: high, seed: list[i].seed ?? i }); m.traverse((o) => { if (o.geometry) o.geometry.applyMatrix4(s); }); g.add(m); });
+  const all = placeAll(list), high = peak ?? Math.max(...all.flatMap((p) => (p.pipe ? [p.y] : p.outline.map((o) => p.brim(o.x, o.z))))), g = new THREE.Group(), s = new THREE.Matrix4().makeScale(...scale.map((v) => 1 / v));
+  all.forEach((p, i) => { const seed = list[i].seed ?? i, m = p.pipe ? pipeMesh(p, { ...look, seed }) : landMesh(p, all.filter((o) => o !== p), { ...look, peak: high, seed }); m.traverse((o) => { if (o.geometry) o.geometry.applyMatrix4(s); }); g.add(m); });
   g.userData.measured = { peak: high }; return g;
+}
+// A Pipe keeps its own model, and gets what fills the groove at its rims besides
+function pipeMesh(p, { sides, palette, seed }) {
+  const look = sides === 'v1' ? 'strata' : 'stepped', g = new THREE.Group(), M = new THREE.Matrix4().makeRotationY(p.turn).setPosition(p.x, p.y, p.z);
+  g.add(bentLand(p.round, { id: seed, scale: [1, 1, 1], props: { sides: look, $look: { palette } } })); if (p.fills.length) g.add(pipeFill(p, { sides: look, palette }));
+  g.traverse((o) => { if (o.geometry) { o.geometry.applyMatrix4(M); const { position, normal, tbL, tbN } = o.geometry.attributes; if (tbL) { tbL.copyArray(position.array); tbN.copyArray(normal.array); } } }); return g;
 }
 export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, peak = null } = {}) {
   const g = new THREE.Group(), turf = terrainGrass(palette), earth = terrainEarth(palette), strata = sides === 'v1',

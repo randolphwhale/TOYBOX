@@ -1,5 +1,6 @@
 // The Slope and the Hill: ground that rises, in the Terrain Block's looks. One Slope for every ramp, and one Hill for every mound and dome.
 // Model, hitbox and pull come from one shape (play/groundShapes.js). Touching land joins them (terrain/joins.js), at any angle.
+import { JOIN } from './joinOption.js';
 import { surface } from '../collision/shapes.js';
 import { planetColliders } from './planetOptions.js';
 import { planetShape } from '../play/planetShapes.js';
@@ -10,7 +11,6 @@ import { groundSkin } from '../gfx/groundSkin.js';
 import { grassSkin, scaleOf } from '../gfx/planetMesh.js';
 import { GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
 
-const JOIN = { key: 'join', label: 'Touching terrain', options: [['on', 'Join'], ['off', 'Separate']], tip: 'Join: land that touches and looks the same is drawn as one shape, at any angle. Separate: this piece keeps its own edges. Only the look changes. Land that can move or vanish by itself always stays separate.' };
 const GRASS = { key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, EARTH = { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[part?.props?.sides === 'v1' ? 'v1' : 'v2'] };
 function ground(id, kind, label, description, size, heights, more) {
   const def = { id, category: 'land', label, description, size, scaleMode: 'xyz', planetKind: kind, joins: true, joinsAs: 'terrain_block', hideWash: true, ...more };

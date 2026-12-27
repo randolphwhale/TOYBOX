@@ -20,6 +20,7 @@ import { grassFacesOf } from '../gfx/terrainBlock.js';
 import { dress } from '../gfx/appearance.js';
 import { obstruct, passageThrough } from '../gfx/passage.js';
 import { fatesOf } from './fates.js';
+import { placeOne } from './landShapes.js';
 
 // How far apart two boxes standing upright are, seen from above. Negative: that deep in each other
 function gapOf(a, b) {
@@ -27,8 +28,10 @@ function gapOf(a, b) {
     most = Math.max(most, Math.abs(x * c - z * s) - p.half[0] - q.half[0] * C - q.half[1] * S, Math.abs(x * s + z * c) - p.half[1] - q.half[0] * S - q.half[1] * C); } return most;
 }
 // A piece as a box standing upright
-const itemOf = (p, defOf) => { const def = defOf(p), size = [0, 1, 2].map((a) => def.size[a] * (Math.abs(p.scale?.[a]) || 1)); return { p, size, turn: partYaw(p), mid: [p.pos[0], p.pos[2]], half: [size[0] / 2, size[2] / 2], lo: p.pos[1], hi: p.pos[1] + size[1], far: Math.hypot(size[0], size[2]) / 2, shape: def.landShape?.(p), only: grassFacesOf(p.props?.grass ?? ['top']).join() === 'top' && p.props?.sides !== 'covered' }; };
-const touching = (A, B) => { const tall = Math.min(A.hi, B.hi) - Math.max(A.lo, B.lo); if (tall < -TOUCH) return false; const gap = gapOf(A, B); return !(gap > TOUCH || gap > -TOUCH && tall < TOUCH); };
+const itemOf = (p, defOf) => { const def = defOf(p), size = [0, 1, 2].map((a) => def.size[a] * (Math.abs(p.scale?.[a]) || 1)); return { p, size, turn: partYaw(p), mid: [p.pos[0], p.pos[2]], half: [size[0] / 2, size[2] / 2], lo: p.pos[1], hi: p.pos[1] + size[1], far: Math.hypot(size[0], size[2]) / 2, shape: def.landShape?.(p), pos: p.pos, only: grassFacesOf(p.props?.grass ?? ['top']).join() === 'top' && p.props?.sides !== 'covered' }; };
+// (its box says little about a Pipe: what stands under an arch does not touch it)
+const touching = (A, B) => { if (!boxesTouch(A, B)) return false; const [P, Q] = A.shape?.kind === 'pipe' ? [A, B] : [B, A]; if (P.shape?.kind !== 'pipe') return true; const a = P.placed ||= placeOne(P), b = Q.placed ||= placeOne(Q); return a.touches(b) || !!b.touches?.(a); };
+const boxesTouch = (A, B) => { const tall = Math.min(A.hi, B.hi) - Math.max(A.lo, B.lo); if (tall < -TOUCH) return false; const gap = gapOf(A, B); return !(gap > TOUCH || gap > -TOUCH && tall < TOUCH); };
 // The sets of blocks that touch and are not all in line with each other
 function atAngles(list, defOf) {
   const items = list.map((p) => itemOf(p, defOf));
@@ -40,7 +43,7 @@ function atAngles(list, defOf) {
   return [...sets.values()].filter((s) => s.length > 1 && s.every((i) => i.only) && s.some((i) => i.shape || !line(i, s[0])));
 }
 const TOUCH = 0.02, LEVEL = [0.2, 0.02, 0.2], // walls this close to level with each other are drawn level; heights stay true, because Lad stands on them
-  LOOK = ['sides', 'style', 'paletteWash', 'passage'];
+  LOOK = ['sides', 'style', 'paletteWash', 'passage'], SAME = { stepped: 'v2', strata: 'v1' }; // the bent pieces' names for the same looks
 const TURN = { top: 'top', bottom: 'bottom', front: 'right', right: 'back', back: 'left', left: 'front' }; // a quarter turn left
 const obj = (v) => (v && typeof v === 'object' ? v : null);
 
@@ -56,7 +59,7 @@ function joinKey(p, def, rigid, fate) {
   let hidden = ''; if (pr.$hidden) { hidden = partGroups(p)[0]; if (!hidden) return null; }
   const goes = fate ? fate(p) : ''; if (goes === null) return null;
   const { passage, radius, ...seen } = look; // being false is a secret: it never counts as looking different
-  return JSON.stringify([def.joinsAs || p.type, LOOK.map((k) => (k === 'passage' && pr[k] === 'scenery' ? null : pr[k]) ?? def.props?.[k]?.default ?? null), seen, ride[0] || '', hidden, goes]);
+  return JSON.stringify([def.joinsAs || p.type, LOOK.map((k) => { const v = (k === 'passage' && pr[k] === 'scenery' ? null : pr[k]) ?? def.props?.[k]?.default ?? null; return SAME[v] || v; }), seen, ride[0] || '', hidden, goes]);
 }
 
 // Blocks placed or sized by hand end up a little out of line, and a wall that ought to be one face then showed each block's own rounded
@@ -124,7 +127,7 @@ export function joinTerrain(world) {
   for (const e of all) { const meshes = []; e.object3D?.traverse((o) => { if (o.isMesh) meshes.push(o); }); own.set(e, { meshes, at: meshes[0]?.parent || e.object3D }); }
   const unbatch = (e) => { if (e._batched && world._batch) { try { world._batch.unbatch(e); } catch (err) { /* already out */ } } };
   const single = (e, on) => { const o = own.get(e); for (const m of o.meshes) { if (on) o.at.add(m); else m.removeFromParent(); } };
-  const drop = (s) => { unbatch(s.lead); s.through?.dispose(); s.release?.(); s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
+  const drop = (s) => { unbatch(s.lead); s.through?.dispose(); s.release?.(); for (const [e, c] of s.solids) e.removeCollider(c); s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
   const pose = (e, l) => { const x = e.pos.x - l.pos.x, z = e.pos.z - l.pos.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw); return [x * c - z * s, e.pos.y - l.pos.y, x * s + z * c, e.yaw - l.yaw]; };
   function solve() {
     dirty = false; off.clear(); for (const e of all) if (e.apart) off.add(e); const want = new Map(joinClusters(parts, defOf, { fate, skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || e.apart || !e.object3D; } }).map((c) => [c.sig, c]));
@@ -135,9 +138,12 @@ export function joinTerrain(world) {
       const look = c.lead.props?.$look; const paint = (m) => { if (look) dress(m, look, true, defOf(c.lead), c.lead); return m; }, release = obstruct(world, paint(model), look);
       const fake = members.map((e) => falseKind(e.part)), through = fake.some(Boolean) ? passageThrough(world, { model, members, fake, blocks: c.blocks, scale: lead.scale.toArray(), build: (blocks) => paint(defOf(c.lead).buildMesh(c.lead, world.ctx.kit, blocks)) }) : null;
       for (const e of members) { unbatch(e); single(e, false); }
-      box(lead).add(model); model.updateMatrixWorld(true); if (!lead._static) pinGround(model); const s = { sig: c.sig, lead, members, model, through, release, rigid: c.rigid }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
+      box(lead).add(model); model.updateMatrixWorld(true); if (!lead._static) pinGround(model); const s = { sig: c.sig, lead, members, model, through, release, rigid: c.rigid, solids: solidsOf(c, members, fake) }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
     }
   }
+  // What is solid between them besides the pieces themselves. (False land is not)
+  function solidsOf(c, members, fake) { const out = [], list = c.blocks.map((b) => b.land); if (!list[0]) return out;
+    members.forEach((e, i) => { const def = defOf(e.part); if (fake[i] || !def.joinSolids) return; const { solid, ...flags } = e.colliderDescs?.[0]?.flags || {}; for (const d of def.joinSolids(e.part, list, i, flags)) { const h = e.addCollider(d); if (e.inactive) h.enabled = false; out.push([e, h]); } }); return out; }
   // hidden groups join as if shown, so they are ready the moment they appear
   solve();
   return {

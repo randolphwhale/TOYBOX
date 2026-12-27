@@ -4,7 +4,12 @@ import {planetShape} from '../play/planetShapes.js';
 import {canBePlanet,planetSize} from '../play/surfaceMoon.js';
 import {planetColliders} from './planetOptions.js';
 import {acornModel,logModel,donutModel,coneModel} from '../gfx/planetModels.js';
-import {bareFace,usualThickness,PIPE_SETTINGS} from '../play/bends.js';
+import {bareFace,usualThickness,PIPE_SETTINGS,PIPE_PROPS} from '../play/bends.js';
+import {landGroup} from '../gfx/landBuilder.js';
+import {placeAll} from '../terrain/landShapes.js';
+import {fillSolids} from '../terrain/pipeLand.js';
+import {scaleOf} from '../gfx/planetMesh.js';
+import {JOIN} from './joinOption.js';
 import {bentLand} from '../gfx/bentLand.js';
 import {GRASS_DESIGN,EARTH_DESIGN} from '../gfx/terrainBlock.js';
 
@@ -13,7 +18,7 @@ const piece=(id,kind,label,description,size,model,extra={})=>{
  const solid=part=>planetShape(kind,planetSize({size},part),{planet:!!part?.props?.planet&&canBePlanet(part.props),props:part?.props});
  const def={id,category:'land',label,description,size,scaleMode:extra.scaleTies?'xyz':'uniform',planetKind:kind,props:{},tags:['planet','round'],...extra};
  const kept=new WeakMap();
- def.buildMesh=part=>model(solid(part),part);
+ def.buildMesh=(part,kit,joined)=>joined?.[0]?.land?landGroup(joined.map(b=>b.land),{sides:part.props?.sides==='strata'?'v1':'v2',scale:scaleOf(part),palette:part.props?.$look?.palette,peak:joined.like?.peak}):model(solid(part),part);
  def.colliders=part=>{
   const s=solid(part),bare=bareFace(s,part?.props),key=s.size.join()+'|'+s.r+'|'+s.thick+'|'+(bare?bare.side+':'+bare.in:0);let made=part&&kept.get(part);
   if(made?.key!==key){made={key,list:planetColliders(s,planetSize({size:[1,1,1]},part),{},bare)};if(part)kept.set(part,made)}
@@ -51,8 +56,12 @@ export default [
  bent('land_pipe','pipe','Pipe','A pipe of land. Closed it is a tunnel. Open it downward for an arch, or upward for a half-pipe. As a planet, Lad can run all the way round it, inside and out.',[14,14,16],2,
   {sizeNames:{2:'Length'},tags:['planet','round','arch','tunnel','half-pipe','halfpipe','bridge','tube'],props:{
    ...PIPE_SETTINGS,
+   join:{type:'select',hidden:true,options:['on','off'],default:'on'},
    grassOn:{type:'select',hidden:true,options:['outside','inside','both'],default:'outside'}},
-  appearanceOptions:[...looks.appearanceOptions,{key:'grassOn',label:'Grass',options:[['outside','Outside'],['inside','Inside'],['both','Both']],tip:'Which faces have grass. A planet has it on both.'}]}),
+  appearanceOptions:[...looks.appearanceOptions,{key:'grassOn',label:'Grass',options:[['outside','Outside'],['inside','Inside'],['both','Both']],tip:'Which faces have grass. A planet has it on both.'},{...JOIN,tip:'Join: land that touches and looks the same is drawn as one shape, at any angle, and the groove beside a round rim is filled up. Separate: this piece keeps its own edges. Land that can move or vanish by itself always stays separate.'}],
+   // Touching land (terrain/joins.js). What it looks like among other land, and what is solid there besides the Pipe itself
+   joins:true,joinsAs:'terrain_block',landShape:part=>({kind:'pipe',props:Object.fromEntries(['thickness','grassOn',...PIPE_PROPS].map(k=>[k,part?.props?.[k]]).filter(([,v])=>v!==undefined))}),
+   joinSolids:(part,list,i,flags)=>{const p=placeAll(list)[i];return p.fills.length?fillSolids(p,scaleOf(part),flags):[]}}),
  // The three it replaced. Old levels keep them, and makers are not offered them any more
  bent('land_arch','arch','Arch','A strip of land bent into an arch. Walk over it or under it. As a planet, Lad can also run up its legs and along its underside.',[18,10,8],2.2,
   {hidden:true}),

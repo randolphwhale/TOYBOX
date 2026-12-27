@@ -134,6 +134,14 @@ export function lipped(shape,props){
 export function usualThickness(kind,[w,h,d]){
  return 2*(kind==='tunnel'||kind==='pipe'?Math.min(w*.07,d*.3):kind==='loop'?Math.min(h*.052,d*.07):Math.min(.06*Math.min(w,2*h),d*.3));
 }
+// The same strip with sharp edges, for where it meets other land (terrain/pipeLand.js): its faces lie where they did, and between them the
+// edges reach as far as the round ones do at their furthest. by: how far the middle sheet reaches past that of the round one
+export const SHARP=.12;
+export function squared(shape){
+ const {strip:{segs,half,closed,flat}}=shape,by=Math.max(0,shape.r-SHARP),ends=!closed&&!flat,path=segs.map(g=>({...g})),a=spot(segs[0],0,{}),b=spot(segs.at(-1),segs.at(-1).len,{});
+ if(ends){path.unshift(line(a.x-a.tx*by,a.y-a.ty*by,a.x,a.y));path.push(line(b.x,b.y,b.x+b.tx*by,b.y+b.ty*by))}
+ return Object.assign(strip(shape.kind,shape.size,{r:SHARP,core:shape.thick/2-SHARP},path,half+by,{closed,foot:flat}),{grass:shape.grass,set:shape.set,by});
+}
 // The most a strip can be, for there to be a way through
 export const mostThickness=(kind,[w,h,d])=>kind==='tunnel'?w*.4:kind==='pipe'?Math.min(w,h)*.4:kind==='loop'?Math.min(h*.2,d*.2):Math.min(w*.45,h*.6);
 // size: the piece's real size in metres. planet false: an arch stands on feet cut flat. thick: metres, 0 for the usual
