@@ -18,6 +18,8 @@ import { cutFaces, cutNet } from '../terrain/hollow.js';
 import { bentLand } from './bentLand.js';
 import { pipeFill } from './pipeFill.js';
 import { LEVEL, STEP, meldOf } from './landMeld.js';
+import { keepModel } from './keepModels.js';
+import { thinNet } from './thinNet.js';
 import { bladesFor, bladeSeed } from './grassBlades.js';
 
 const { K } = TERRAIN_BLOCK, SHADE = 0.62, IN = 0.2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)); // IN: how far a corner's middle lies inside it
@@ -29,7 +31,7 @@ class Net {
     const P = this.p, N = this.n, e = [b, c].map((q) => [0, 1, 2].map((k) => P[q * 3 + k] - P[a * 3 + k])), x = [e[0][1] * e[1][2] - e[0][2] * e[1][1], e[0][2] * e[1][0] - e[0][0] * e[1][2], e[0][0] * e[1][1] - e[0][1] * e[1][0]];
     const s = x.reduce((m, v, k) => m + v * (N[a * 3 + k] + N[b * 3 + k] + N[c * 3 + k]), 0); if (Math.hypot(...x) < 1e-9) return; if (s >= 0) this.i.push(a, b, c); else this.i.push(a, c, b); }
   rows(A, B) { for (let k = 1; k < A.length; k++) { this.tri(A[k - 1], A[k], B[k]); this.tri(A[k - 1], B[k], B[k - 1]); } }
-  mesh(mat) { if (!this.i.length) return null; const g = new THREE.BufferGeometry(), f = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.t, 2)); g.setAttribute('color', f(this.c, 3));
+  mesh(mat) { if (!this.i.length) return null; thinNet(this); const g = new THREE.BufferGeometry(), f = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.t, 2)); g.setAttribute('color', f(this.c, 3));
     g.setAttribute('tbL', f(this.p, 3)); g.setAttribute('tbN', f(this.n, 3)); g.setIndex(this.i); g.userData.worldUV = true; g.computeBoundingBox(); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m; }
 }
 
@@ -66,7 +68,8 @@ export function rimOf(piece, others, cuts = [], faces = null) {
 
 // Land that touches at any angle, as one model: a group for each piece, in the order they are given in.
 //   list: [{ size: [w, h, d], pos, turn, shape, grass }] (grass: the names of its faces that are grass, left out for just the top. shape: { kind: 'slope' | 'hill', curve, dome }, left out for a block), in one frame, in metres. scale: of the piece that the model will hang in
-export function landGroup(list, { scale = [1, 1, 1], peak = null, ...look } = {}) {
+export const landGroup = (list, opts = {}) => keepModel(JSON.stringify([list, opts]), () => makeGroup(list, opts));
+function makeGroup(list, { scale = [1, 1, 1], peak = null, ...look } = {}) {
   const all = placeAll(list), high = peak ?? Math.max(...all.flatMap((p) => (p.pipe || p.lift ? [p.y ?? p.base] : p.outline.map((o) => p.brim(o.x, o.z))))), g = new THREE.Group(), s = new THREE.Matrix4().makeScale(...scale.map((v) => 1 / v));
   all.forEach((p, i) => { p.lawn = !p.pipe && (list[i].grass?.includes('top') ?? true); }); const meld = meldOf(all);
   all.forEach((p, i) => { const seed = list[i].seed ?? i, m = p.pipe ? pipeMesh(p, { ...look, seed }) : landMesh(p, all.filter((o) => o !== p), { ...look, faces: facesOf(p, list[i]), peak: p.lift ? null : high, seed, meld }); m.traverse((o) => { if (o.geometry) o.geometry.applyMatrix4(s); }); g.add(m); });

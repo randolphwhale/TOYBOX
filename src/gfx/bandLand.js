@@ -2,6 +2,7 @@
 // middle of the block stands ($band = { pts, closed, curve, radius, s }), so it needs nothing else to draw or to be solid, and stays
 // as it is if the path is taken away. Without $band it is a straight block.
 // Frame: +X runs along the path, +Z points at the camera, y = 0 is the underside at the low end.
+import { keepModel } from './keepModels.js';
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { keptBand } from '../motion/Band.js';
 import { sweptStrip } from '../collision/sweptSection.js';
@@ -79,7 +80,9 @@ function draftMesh(part) {
   return new Group().add(new Mesh(g, plain));
 }
 export function bandLandMesh(part, opts = {}) {
-  if (draft.on) return draftMesh(part);
+  return draft.on ? draftMesh(part) : keepModel(JSON.stringify(['band', part.id, part.scale, part.props, opts]), () => makeBand(part, opts));
+}
+function makeBand(part, opts) {
   const s = scaleOf(part), w = warpOf(part), pr = part.props || {}, on = part.props?.$band?.join?.some(Boolean) ? joinedWarp(part, w) : w;
   const root = terrainBlockMesh(w.len, LAND[1] * s[1], LAND[2] * s[2], { sides: pr.sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, tufts: 500, seed: bladeSeed(part.id) % 8, ...opts,
     ...(part.props?.$band?.join?.some(Boolean) ? { joined: [{ lo: [-w.len / 2 - (on.l || 0), 0, -LAND[2] * s[2] / 2], hi: [w.len / 2 + (on.r || 0), LAND[1] * s[1], LAND[2] * s[2] / 2], faces: pr.grass || ['top'] }] } : {}) });

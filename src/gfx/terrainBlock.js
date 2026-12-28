@@ -2,6 +2,7 @@
 // with one rounded profile swept around a rounded-rectangle outline, over earth sides. Every detail is a fixed world size
 // (corner radius, lip, bevels, texture scale), so resizing only stretches the flat middle. The collision box is unchanged.
 // Design pages: /mnt/project-files/successor/style/terrain/ (terrain-block.html, grass-versions.html, sides-versions.html).
+import { keepModel } from './keepModels.js';
 import * as THREE from 'three';
 import { terrainMaterial, paletteShift } from './terrainMaterial.js';
 import { bladesFor } from './grassBlades.js';
@@ -363,13 +364,7 @@ export const SIDE_MODES = ['v1', 'v2'];
 // One block, its collision box w x h x d standing on y = 0. joined: instead, the boxes of every block that joins this one, in its own
 // frame in metres: [{ lo, hi, faces }] (terrain/joins.js)
 export function terrainBlockMesh(w, h, d, { style, sides, scale, palette, grass, seed = 0, joined, tufts, crisp } = {}) { // tufts: most tufts of grass blades per block (a run of sections shares one block's worth)
-  if (joined?.length > 1) return joinedMesh(joined, { style, sides, scale, palette, seed, tufts: joined.like ? 0 : tufts, like: joined.like });
-  return buildTerrain(joined || [{ lo: [-w / 2, 0, -d / 2], hi: [w / 2, h, d / 2], faces: grass === undefined ? ['top'] : grassFacesOf(grass) }], { style, sides, scale, palette, seed, tufts: joined?.like ? 0 : tufts, crisp, like: joined?.like });
+  if (joined?.length > 1) return make(joined, { style, sides, scale, palette, seed, tufts: joined.like ? 0 : tufts, like: joined.like });
+  return make(joined || [{ lo: [-w / 2, 0, -d / 2], hi: [w / 2, h, d / 2], faces: grass === undefined ? ['top'] : grassFacesOf(grass) }], { style, sides, scale, palette, seed, tufts: joined?.like ? 0 : tufts, crisp, like: joined?.like });
 }
-// Big joined shapes take a moment to work out, and the editor, undo and play all ask for the same ones: keep the last few.
-const kept = new Map(), KEEP = 48;
-function joinedMesh(blocks, opts) {
-  const key = JSON.stringify([blocks, opts]), had = kept.get(key), model = had || buildTerrain(blocks, opts);
-  kept.delete(key); kept.set(key, model); if (kept.size > KEEP) kept.delete(kept.keys().next().value);
-  const copy = model.clone(true); copy.traverse((o) => { if (o.geometry) { const u = o.geometry.userData; o.geometry = o.geometry.clone(); o.geometry.userData = { ...u }; } }); return copy; // callers own (and dispose of) what they get
-}
+const make = (blocks, opts) => keepModel(JSON.stringify(['block', blocks, opts]), () => buildTerrain(blocks, opts));
