@@ -36,7 +36,18 @@ for(const old of full?[true,false]:[false]){
   const opts={who,keys,from,clip:full,w:full?248:185,h:full?264:194,views:['side','q'],eyeY:1.12,dist:i>=3?1.43:1.26,every:full?2:Math.floor(len/8),count:full?Math.ceil(len/2):8};
   const a=await page.evaluate(o=>lab.film(o),opts);
   console.log('MOTION',name,[...new Set(a.log.map(l=>l[1]))].join('/'));
-  if(full)(clips[name]??=[]).push(a.clip);
+  if(full){
+   (clips[name]??=[]).push(a.clip);
+   if(!old){
+    const sheet=await page.evaluate(async frames=>{
+     const c=document.createElement('canvas');c.width=8*155;c.height=348;
+     const ctx=c.getContext('2d');
+     for(const [i,src] of frames.entries()){const im=new Image();im.src=src;await im.decode();ctx.drawImage(im,i*155,0,155,348)}
+     return c.toDataURL('image/jpeg',.94);
+    },Array.from({length:8},(_,j)=>a.clip[Math.floor((j+.35)*a.clip.length/8)]));
+    fs.writeFileSync(dir+who+i+'.jpg',Buffer.from(sheet.split(',')[1],'base64'));
+   }
+  }
   else fs.writeFileSync(dir+who+i+'.jpg',Buffer.from(a.url.split(',')[1],'base64'));
  }
  await page.close();

@@ -384,10 +384,10 @@ export class LadAnim {
   // Fold forward over the hands, shins trailing under the seat. Keep each
   // knee in the plane of its own boot instead of opening the thighs sideways.
   tuck(T, moving = 0) {
-    T.bodyY = -0.174 + 0.023 * moving;
+    T.bodyY = -0.2 + 0.023 * moving;
     T.bodyZ = -0.21;
-    T.torsoX = 1.17 + 0.035 * moving;
-    T.headX = -0.87 - 0.035 * moving;
+    T.torsoX = 1.06 + 0.035 * moving;
+    T.headX = 0.3 - T.torsoX;
     T.hatS = -0.22;
   }
   crouch(dt, p, sp, T) {
@@ -406,7 +406,7 @@ export class LadAnim {
       const f = (u + j * 0.5) % 1, h = (f + 0.5) % 1;
       const swing = sat((f - duty) / (1 - duty)), reach = sat((h - duty) / (1 - duty));
       const step = (phase, k) => phase < duty ? 1 - 2 * phase / duty : 2 * smooth(k) - 1;
-      this.foot(j, 0.15, -0.32 - 0.02 * mv + 0.095 * mv * step(f, swing), {
+      this.foot(j, 0.15, -0.35 - 0.02 * mv + 0.095 * mv * step(f, swing), {
         y: 0.055 * mv * bump(swing), pitch: 0.23 * mv * bump(swing),
         yaw: 0.08, knee: 0.09, tag: 'crouch', fast: mv > 0.6 });
       this.hand(j, 0.29, 0.125 + 0.079 * mv * bump(reach), 0.27 + 0.18 * mv * step(h, reach),

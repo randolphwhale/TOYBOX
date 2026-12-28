@@ -16,7 +16,6 @@ jobs:
       - run: npm ci
       - name: Measure standing and crouching
         run: |
-          node dev/lad/low-sample.mjs
           node dev/lad/low.mjs
           git show b6a0baf0:src/play/player/ladanim.js > src/play/player/ladanim.js
           git show b6a0baf0:src/play/player/drape.js > src/play/player/drape.js
@@ -47,7 +46,13 @@ jobs:
           npm ci
           npm i --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
-          node dev/lad/low-film.mjs ${{ matrix.who }}
+          node dev/lad/low-film.mjs ${{ matrix.who }} --full
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clips-${{ matrix.who }}
+          path: dist-low/*.html
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
