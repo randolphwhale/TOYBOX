@@ -12,8 +12,8 @@ const moves={
  'Backflip':SCENES.backflip.keys,
  'Backflip kick':SCENES.c_back.keys,
  'Low spin':SCENES.f_lowspin.keys,
- 'Spin punch':[[12,S],[2,S+' '+A+' '+Q],[60,S]],
- 'Tornado':SCENES.f_lowtornado.keys,
+ 'Spin punch':[[15,S],[2,S+' '+A],[4,S+' '+A+' '+Q],[60,S]],
+ 'Tornado':[[15,S],[3,S+' '+A],[65,S+' '+A+' '+Q],[68,S]],
  'Slide':SCENES.crouchslide.keys,
  'Slide kick':SCENES.f_slide.keys,
  'Roll':SCENES.roll.keys,
@@ -31,7 +31,7 @@ for(const old of full?[true,false]:[false]){
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  for(const [i,[name,keys]] of Object.entries(moves).entries()){
   const from=i>=9?keys[0][0]-4:0, len=keys.reduce((sum,[n])=>sum+n,0)-from;
-  const opts={who,keys,from,clip:full,w:full?248:185,h:full?264:194,views:['side','q'],eyeY:.89,dist:i>=3?1.38:1.1,every:full?2:Math.floor(len/8),count:full?Math.ceil(len/2):8};
+  const opts={who,keys,from,clip:full,w:full?248:185,h:full?264:194,views:['side','q'],eyeY:1.12,dist:i>=3?1.43:1.26,every:full?2:Math.floor(len/8),count:full?Math.ceil(len/2):8};
   const a=await page.evaluate(o=>lab.film(o),opts);
   console.log('MOTION',name,[...new Set(a.log.map(l=>l[1]))].join('/'));
   if(full)(clips[name]??=[]).push(a.clip);
