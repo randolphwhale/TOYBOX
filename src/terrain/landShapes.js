@@ -8,6 +8,8 @@
 //            across: (turn 0..1, share 0 at the hole .. 1 at the outline) -> [x, z]
 //   lift     (x, z) -> metres: the whole piece, its underside as well, lies that much higher there (Path Land that climbs)
 //   along    (nx, nz, x, z) -> [u, v]: that direction seen from the line that Path Land follows: on along it, and across it
+//   inner    (x, z) -> [x, z]: the place nearest to it that lies RIM inside its outline, for round ground. Right on the rim there is no telling how steep
+//            it is, as nothing goes on beyond it: corners there would look another way than the ones between them, and the light would pleat all along its foot
 //   spread   0..1 -> 0..1: how those rings lie from the middle to the outline, for a top that falls steeply at its rim
 import { domeOut, fallOf, ringBand, ringShare, ringUp, riseOf } from '../play/groundShapes.js';
 import { placePipe } from './pipeLand.js';
@@ -15,20 +17,20 @@ import { hollowOf } from './hollow.js';
 import { cleanPoly, roundCorners } from './poly.js';
 import { warpOf } from '../gfx/bandLand.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
-const rect = (w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
+const RIM = 0.05, rect = (w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
 const oval = (w, d) => { const n = clamp(Math.ceil(Math.PI * Math.sqrt(Math.max(w, d) / 0.12)), 24, 120); return Array.from({ length: n }, (_, i) => [Math.cos(i / n * TAU) * w / 2, Math.sin(i / n * TAU) * d / 2]); };
 
 export const blockLand = ([w, h, d]) => ({ outline: rect(w, d), height: () => h, bends: 0, even: true });
 // Rises toward the back (-z). rise: 0..1 along it -> 0..1 up. Leave it out for an even slope
-export const slopeLand = ([w, h, d], rise = null) => ({ outline: rect(w, d), height: (x, z) => { const t = clamp(0.5 - z / d, 0, 1); return h * (rise ? rise(t) : t); }, bends: rise ? 14 : 0, steep: h / d > 0.6 });
+export const slopeLand = ([w, h, d], rise = null) => ({ outline: rect(w, d), height: (x, z) => { const t = clamp(0.5 - z / d, 0, 1); return h * (rise ? rise(t) : t); }, inner: (x, z) => [x, clamp(z, RIM - d / 2, d / 2 - RIM)], bends: rise ? 14 : 0, steep: h / d > 0.6 });
 // Round ground. fall: 0 in the middle .. 1 at the rim -> 1..0 of its height
-export const hillLand = ([w, h, d], fall = (t) => 0.5 + 0.5 * Math.cos(Math.PI * t), spread = null) => ({ spread, brim: h * fall(1), outline: oval(w, d), height: (x, z) => h * fall(Math.min(1, Math.hypot(x / w * 2, z / d * 2))), bends: clamp(Math.ceil(Math.hypot(w, h) / 1.2), 8, 28) });
+export const hillLand = ([w, h, d], fall = (t) => 0.5 + 0.5 * Math.cos(Math.PI * t), spread = null) => ({ spread, brim: h * fall(1), outline: oval(w, d), height: (x, z) => h * fall(Math.min(1, Math.hypot(x / w * 2, z / d * 2))), inner: (x, z) => { const k = Math.max(0.8, 1 - RIM * 2 / Math.min(w, d)) / Math.hypot(x / w * 2, z / d * 2); return k < 1 ? [x * k, z * k] : [x, z]; }, bends: clamp(Math.ceil(Math.hypot(w, h) / 1.2), 8, 28) });
 
 // A ring of land round a hole. band: how wide the land is, in metres. round: 0 a flat top with straight sides .. 1 round like a donut
 export function ringLand([w, h, d], band, round = 0) {
   const b = ringBand(w, d, band), A = w / 2 - b, B = d / 2 - b, outline = oval(w, d), across = (t, share) => [Math.cos(t * TAU) * (A + b * share), Math.sin(t * TAU) * (B + b * share)];
   const around = (x, z) => { const k = ringShare(w, d, b, x, z), a = Math.atan2(z / (B + b * k), x / (A + b * k)) / TAU; return a < 0 ? a + 1 : a; };
-  return { outline, hole: outline.map((_, i) => across(i / outline.length, 0)), around, across, height: (x, z) => h * ringUp(round, clamp(ringShare(w, d, b, x, z), 0, 1)), brim: h * (1 - round), bends: round ? clamp(Math.ceil(b / 0.6), 12, 28) : 2, spread: round ? (s) => 0.5 - 0.5 * Math.cos(Math.PI * s) : (s) => s };
+  return { outline, hole: outline.map((_, i) => across(i / outline.length, 0)), around, across, height: (x, z) => h * ringUp(round, clamp(ringShare(w, d, b, x, z), 0, 1)), brim: h * (1 - round), inner: (x, z) => { const e = Math.min(0.2, RIM / b), k = ringShare(w, d, b, x, z); return k < e || k > 1 - e ? across(around(x, z), clamp(k, e, 1 - e)) : [x, z]; }, bends: round ? clamp(Math.ceil(b / 0.6), 12, 28) : 2, spread: round ? (s) => 0.5 - 0.5 * Math.cos(Math.PI * s) : (s) => s };
 }
 
 // Any outline, drawn by hand. poly: its corners in metres, round: how round they are, in metres
@@ -47,7 +49,7 @@ export function pathLand([, h], { long, wide, rise = 0, band = null }) {
   const xs = Array.from({ length: n + 1 }, (_, i) => -long / 2 + long * i / n), line = xs.map((x) => at(x, 0)), side = bent ? xs : [xs[0], xs.at(-1)], outline = [...unlooped(side.map((x) => at(x, -wide / 2))), ...unlooped(side.map((x) => at(x, wide / 2))).reverse()].map(([x, z]) => [x, z]);
   const lift = !rise ? null : (x, z) => { let best = Infinity, y = 0; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez), 0, 1), d = (x - a[0] - ex * t) ** 2 + (z - a[1] - ez * t) ** 2; if (d < best) { best = d; y = a[2] + (b[2] - a[2]) * t; } } return y; };
   // which way (nx, nz) at a place looks, seen from along the line there: [on along it, across it]
-  const along = (nx, nz, x, z) => { let best = Infinity, r; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez), t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (l * l), 0, 1), d = (x - a[0] - ex * t) ** 2 + (z - a[1] - ez * t) ** 2; if (d < best) { best = d; r = [bent && i > 1 && i < line.length - 1 ? 0 : (nx * ex + nz * ez) / l, (nz * ex - nx * ez) / l]; } } return r; }; // (only its two ends look along it, not the inside of a tight bend)
+  const along = (nx, nz, x, z) => { let best = Infinity, r; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez), t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (l * l), 0, 1), d = (x - a[0] - ex * t) ** 2 + (z - a[1] - ez * t) ** 2; if (d < best) { best = d; r = [bent && i > 1 && i < line.length - 1 ? 0 : (nx * ex + nz * ez) / l, Math.abs(nz * ex - nx * ez) / l * ((z - a[1]) * ex - (x - a[0]) * ez < 0 ? -1 : 1)]; } } return r; }; // (only its two ends look along it, not the inside of a tight bend. Which side a wall is on is told by where it stands: in the corner of a tight bend it may look any way)
   return { outline, height: () => h, bends: 0, lift, along };
 }
 // Where the box round a piece like that lies: { size, at: [x, z] of its middle }, from where the piece itself stands. (Only for a shape whose outline is not told from its size)
@@ -72,7 +74,7 @@ export function placeLand(shape, [px, py, pz], turn = 0) {
     if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) odd = !odd; } return Math.sqrt(best) * (odd ? -1 : 1); }, whole = planOf(outline), gone = hole && planOf(hole), plan = hole ? (x, z) => Math.max(whole(x, z), -gone(x, z)) : whole;
   const lift = shape.lift && ((x, z) => shape.lift(...here(x, z))), low = lift ? (x, z) => py + lift(x, z) : () => py, top = (x, z) => low(x, z) + shape.height(...here(x, z)), far = Math.max(...outline.map((p) => Math.hypot(p.x - px, p.z - pz)));
   const piece = { shape, x: px, z: pz, turn, base: py, outline, hole, around: hole && ((x, z) => shape.around(...here(x, z))), across: hole && ((t, k) => there(...shape.across(t, k))), area: Math.abs(area), far, bends: shape.bends, steep: shape.steep, plan, lift, low, top, brim: (x, z) => (shape.brim === undefined ? top(x, z) : py + shape.brim),
-    normal(x, z) { const h = 0.02, a = (top(x - h, z) - top(x + h, z)) / (2 * h), b = (top(x, z - h) - top(x, z + h)) / (2 * h), l = Math.hypot(a, 1, b); return [a / l, 1 / l, b / l]; },
+    normal(x, z) { if (shape.inner) { const p = there(...shape.inner(...here(x, z))); x = p.x; z = p.z; } const h = 0.02, a = (top(x - h, z) - top(x + h, z)) / (2 * h), b = (top(x, z - h) - top(x, z + h)) / (2 * h), l = Math.hypot(a, 1, b); return [a / l, 1 / l, b / l]; },
     inside: (x, y, z) => Math.hypot(x - px, z - pz) <= far + 0.02 && y > py - 0.02 && y > low(x, z) - 0.02 && y < top(x, z) + 0.005 && plan(x, z) < 0.01 };
   if (lift) piece.level = placeLand({ ...shape, lift: null }, [px, py, pz], turn); // the same without its climb
   return piece;

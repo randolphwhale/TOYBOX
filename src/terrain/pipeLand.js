@@ -44,8 +44,8 @@ export function placePipe({ size, shape: { kind, props }, pos: [px, py, pz], tur
     const fill = (test, at, from, to, ends, lim, more) => { for (const [x, y, how] of stretches(from, to, test)) {
       const f = { at, how, ...more }, one = (m, end, k, on) => (Math.abs(m - end) < 0.02 ? (on ? [end, end] : [lim[k], k ? Math.max(lim[1] - r, (x + y) / 2) : Math.min(lim[0] + r, (x + y) / 2)]) : [k ? Math.max(m, Math.min(lim[1], m + r)) : Math.min(m, Math.max(lim[0], m - r)), m]);
       const A = one(x, from, 0, ends[0]), B = one(y, to, 1, ends[1]); f.a = A[0]; f.b = B[0]; f.full = [A[1], B[1]]; piece.fills.push(f); } };
-    for (const k of [-1, 1]) { const o = (e) => e.o.multiplyScalar(k), on = (m, t) => { const e = S.at(m, k * wide); return !free || beyond(e, e.t.multiplyScalar(t)); };
-      fill((m) => { const e = S.at(m, k * wide); return meets(e, o(e)); }, (m) => { const e = S.at(m, k * (wide - by)); return { p: e.p, n: e.n, o: o(e) }; }, 0, long, [on(0, -1), on(long, 1)], free ? [by, long - by] : [0, long], { k, up: false }); }
+    for (const k of [-1, 1]) { const o = (e) => e.o.multiplyScalar(k), on = (m, t) => { if (S.closed) { const e = S.at(m ? 0.01 : long - 0.01, k * wide); return meets(e, o(e)) > 0; } /* (it goes round: on from its end to its start) */ const e = S.at(m, k * wide); return !free || beyond(e, e.t.multiplyScalar(t)); };
+      fill((m) => { const e = S.at(m, k * wide); return meets(e, o(e)); }, (m) => { const e = S.at(S.closed ? (m + long) % long : m, k * (wide - by)); return { p: e.p, n: e.n, o: o(e) }; }, 0, long, [on(0, -1), on(long, 1)], free ? [by, long - by] : S.closed ? [-r, long + r] : [0, long], { k, up: false }); }
     if (free) for (const k of [-1, 1]) { const m = k < 0 ? 0 : long, up = S.at(m).t.y * k > 0.5, on = (t) => { const e = S.at(m, t * wide); return beyond(e, e.o.multiplyScalar(t)); };
       fill((z) => { const e = S.at(m, z); return meets(e, e.t.multiplyScalar(k)); }, (z) => { const e = S.at(k < 0 ? by : long - by, z); return { p: e.p, n: e.n, o: e.t.multiplyScalar(k) }; }, -wide, wide, [on(-1), on(1)], [by - wide, wide - by], { k, end: true, up }); }
     return piece;

@@ -71,11 +71,13 @@ const CUT = /* glsl */`
 // patch; borders wander with noise, are a few centimetres wide in metres whatever the ball's size, and let the lighter strand win, so
 // strands interlock instead of fading. TB_T is the texture's u direction on each patch, solved so that strands on neighbouring patches run
 // as nearly alike as a sphere allows (never further apart than the two copies the tile itself is mixed from).
-const BALL = /* glsl */`
+const PATCH = /* glsl */`
 const vec3 TB_A[13] = vec3[13](vec3(0.0,1.0,0.0), vec3(1.0,0.0,0.0), vec3(0.0,0.0,1.0), vec3(0.7071,0.7071,0.0), vec3(-0.7071,0.7071,0.0), vec3(0.0,0.7071,0.7071), vec3(0.0,0.7071,-0.7071), vec3(0.7071,0.0,0.7071), vec3(0.7071,0.0,-0.7071), vec3(0.57735,0.57735,0.57735), vec3(-0.57735,0.57735,0.57735), vec3(0.57735,0.57735,-0.57735), vec3(-0.57735,0.57735,-0.57735));
 const vec3 TB_T[13] = vec3[13](vec3(-1.0000,0.0000,0.0000), vec3(0.0000,0.5738,-0.8190), vec3(0.9375,0.3481,0.0000), vec3(-0.5283,0.5283,-0.6646), vec3(0.6780,0.6780,-0.2841), vec3(0.8461,0.3770,-0.3770), vec3(-0.9795,-0.1424,-0.1424), vec3(0.6070,0.5129,-0.6070), vec3(-0.7028,-0.1105,-0.7028), vec3(0.2916,0.5147,-0.8063), vec3(0.7967,0.5533,0.2434), vec3(-0.7508,0.0975,-0.6533), vec3(0.8095,0.4971,-0.3124));
 vec3 tbPatch(int i, vec3 p, vec3 gx, vec3 gy, float k){ vec3 t = TB_T[i], b = cross(TB_A[i], t); vec2 uv = vec2(dot(p, t), dot(p, b)) + float(i) * vec2(0.37, 0.61), dx = vec2(dot(gx, t), dot(gx, b)), dy = vec2(dot(gy, t), dot(gy, b));
   const mat2 r = 1.37 * mat2(0.8, -0.6, 0.6, 0.8); return mix(textureGrad(map, uv, dx, dy).rgb, textureGrad(map, r * uv + vec2(0.31, 0.57), r * dx, r * dy).rgb, k); }
+`;
+const BALL = PATCH + /* glsl */`
 vec3 tbBall(vec3 p, float m, float k){
   float R = length(p); vec3 w = vec3(tbN(p * 1.7), tbN(p * 1.7 + 31.0), tbN(p * 1.7 + 67.0)) + 0.5 * vec3(tbN(p * 6.1 + 11.0), tbN(p * 6.1 + 43.0), tbN(p * 6.1 + 83.0)) - 0.75;
   vec3 q = normalize(p + w * min(0.9, 0.25 * R)); // the point the patch is chosen by: wandered, so no straight borders
@@ -84,6 +86,19 @@ vec3 tbBall(vec3 p, float m, float k){
   vec3 gx = dFdx(p) / m, gy = dFdy(p) / m, s = tbPatch(i, p / m, gx, gy, k);
   float near = (a - c) * R / 0.1; // 1 = about 0.13 m inside the border
   if (near < 1.0) { vec3 o = tbPatch(j, p / m, gx, gy, k); s = mix(o, s, smoothstep(0.0, 1.0, 0.5 + 0.5 * near + (1.0 - near) * clamp((s.g - o.g) * 5.0, -0.5, 0.5))); }
+  return s; }
+`;
+// The same for a surface of any shape (opts.tri): the patch is chosen by the way it faces, so a roll of grass or the steep foot of a hill has
+// strands as long as flat ground has, and no pleats. What faces nearly straight up is painted just as plain ground is.
+const WRAP = PATCH + /* glsl */`
+vec3 tbSide(int i, vec3 p, vec3 gx, vec3 gy, float k){ if (i > 0) return tbPatch(i, p, gx, gy, k);
+  const mat2 r = 1.37 * mat2(0.8, -0.6, 0.6, 0.8); return mix(textureGrad(map, p.xz, gx.xz, gy.xz).rgb, textureGrad(map, r * p.xz + vec2(0.31, 0.57), r * gx.xz, r * gy.xz).rgb, k); }
+vec3 tbWrap(vec3 p, vec3 n, float m, float k){
+  vec3 w = vec3(tbN(p * 1.7), tbN(p * 1.7 + 31.0), tbN(p * 1.7 + 67.0)) + 0.5 * vec3(tbN(p * 6.1 + 11.0), tbN(p * 6.1 + 43.0), tbN(p * 6.1 + 83.0)) - 0.75;
+  vec3 q = normalize(n + w * 0.22); float a = -1.0, c = -1.0; int i = 0, j = 0;
+  for (int h = 0; h < 13; h++) { float d = abs(dot(q, TB_A[h])); if (d > a) { c = a; j = i; a = d; i = h; } else if (d > c) { c = d; j = h; } }
+  vec3 gx = dFdx(p) / m, gy = dFdy(p) / m, s = tbSide(i, p / m, gx, gy, k); float near = (a - c) / 0.05;
+  if (near < 1.0) { vec3 o = tbSide(j, p / m, gx, gy, k); s = mix(o, s, smoothstep(0.0, 1.0, 0.5 + 0.5 * near + (1.0 - near) * clamp((s.g - o.g) * 5.0, -0.5, 0.5))); }
   return s; }
 `;
 
@@ -122,7 +137,7 @@ export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, w
 #endif` : tri ? `
 #ifdef USE_MAP
       vec3 tbWt = pow(abs(normalize(vTbN)), vec3(6.0)); tbWt /= tbWt.x + tbWt.y + tbWt.z;
-      vec4 tbTx = tbTile(vTbL.xz / ${tri.toFixed(3)}, tbMix) * tbWt.y + tbTile(vTbL.xy / ${tri.toFixed(3)}, tbMix) * tbWt.z + tbTile(vTbL.zy / ${tri.toFixed(3)}, tbMix) * tbWt.x; diffuseColor *= tbTx;${strand}
+      vec4 tbTx = vec4(tbWrap(vTbL, normalize(vTbN), ${tri.toFixed(3)}, tbMix), 1.0); diffuseColor *= tbTx;${strand}
 #endif` : `
 #ifdef USE_MAP
       vec4 tbTx = tbTile(vMapUv, tbMix); ${cut ? CUT : ''} diffuseColor *= tbTx;${strand}
@@ -134,7 +149,7 @@ vec4 tbTile(vec2 uv, float k){ vec2 b = ${rotate ? 'mat2(0.8, -0.6, 0.6, 0.8) * 
 `;
     // the tile function needs the map uniform, so it goes in after the map chunk
     sh.fragmentShader = '#define TB_SUN_VIS\nfloat tbSunVis = 1.0; float tbStrand = 0.5;\n' + (sheen ? `#define TB_SHEEN ${(+sheen).toFixed(3)}\n` : '') + (ink ? 'varying vec2 vTbI;\n' + ink.glsl : '') + (ball ? '#define TB_BALL\nvarying vec3 vTbL;\n' : tri ? 'varying vec3 vTbL; varying vec3 vTbN;\n' : '') + (cut ? `varying vec3 vTbP; varying float vTbUp; float tbFlat = 0.0; uniform sampler2D tbGrain;\n${cut.layers ? '#define TB_LAYERS\nuniform sampler2D tbLayers;\n' : ''}` : '') + (shift ? RECOLOUR : '') + NOISE + sh.fragmentShader
-      .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + (ball ? '#ifdef USE_MAP' + BALL + '#endif\n' : tile))
+      .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + (ball || tri ? '#ifdef USE_MAP' + (ball ? BALL : WRAP) + '#endif\n' : tile))
       .replace('#include <map_fragment>', `
       float tbMix = smoothstep(0.46, 0.54, tbN(vTbW * vec3(0.21, 0.13, 0.21) + 7.0));${sampleTile}
       { vec3 q = vTbW * tbFreq; float n = 0.62 * tbN(q) + 0.38 * tbN(q * 2.31 + 3.7);
