@@ -228,7 +228,7 @@ export class Body {
       const toe = pt(toHips(_a.set(0, -0.03 * S, 0.09 * S).applyQuaternion(limb.end.quaternion).add(limb.end.position), hip), S);
       const heel = pt(toHips(_a.set(0, -0.01 * S, -0.06 * S).applyQuaternion(limb.end.quaternion).add(limb.end.position), hip), S);
       for (let c = 0; c < chain.length - 1; c++) out.push({ a: chain[c], b: chain[c + 1], ra: leg[c], rb: leg[c + 1], top: c === 0 }); // top: the thigh, which goes in under the hips
-      out.push({ a: heel, b: toe, ra: boot, rb: boot * 0.92 });
+      out.push({ a: heel, b: toe, ra: boot, rb: boot * 0.92, boot: true });
     }
     return out;
   }
@@ -239,19 +239,23 @@ export class Body {
     for (let c = 0; c < caps.length; c++) { const o = caps[c], w = was?.[c]; o.a1 = o.a; o.b1 = o.b; o.a0 = w ? w.a1 : o.a; o.b0 = w ? w.b1 : o.b; }
     const root = pm.root.getWorldPosition(new V3()), jump = !this.M0 || dt > 0.2 || root.distanceTo(this.root0) > Math.max(1, 60 * dt) * (pm.growScale || 1); // (moved further than anyone runs in a frame: put there, not moved)
     const W = { caps, body: this.fit.body, more: this.more, jump, moved: !!this.M0 && !jump, carry: new THREE.Matrix4(), down: new V3(), wind: new V3(), floor: null };
-    // Project each thigh into the columns it supports. The ramp starts
-    // just below the hinge so the cloth can follow a rising knee smoothly.
+    // Project each raised knee into the columns it supports. When the leg
+    // folds up alongside it, the shin and heel support the panel too.
     const knees = W.knees = (this.knees ||= new Float32Array(COLS));
     const target = (this.target ||= new Float32Array(COLS));
     target.fill(0);
-    for (const c of caps) if (c.top) {
-      const [x, y, z] = c.b, r = Math.hypot(x, z), h = y + c.rb - HINGE;
-      const lift = clamp(h + 0.03, 0, 0.145) * clamp((r - 0.1) / 0.085, 0, 1);
+    let folded = 0;
+    for (const c of caps) {
+      const [x, y, z] = c.boot ? c.a : c.b, r = Math.hypot(x, z);
+      const h = y + (c.boot ? c.ra : c.rb) - HINGE;
+      if (c.top) folded = clamp((h + 0.04) / 0.07, 0, 1);
+      const lift = clamp(h + (c.top ? 0.035 : 0.024), 0, 0.148)
+        * clamp((r - 0.08) / 0.08, 0, 1) * (c.top ? 1 : folded);
       if (!lift) continue;
       const angle = Math.atan2(x, z);
       for (let k = 0; k < COLS; k++) {
-        const edge = Math.max(0, Math.abs(wrapAngle(k * TAU / COLS - angle)) - 0.22);
-        target[k] = Math.max(target[k], lift * Math.exp(-1.6 * edge * edge));
+        const edge = Math.max(0, Math.abs(wrapAngle(k * TAU / COLS - angle)) - 0.3);
+        target[k] = Math.max(target[k], lift * Math.exp(-1.35 * edge * edge));
       }
     }
     for (let k = 0; k < COLS; k++) knees[k] = jump ? target[k] : Math.max(target[k], knees[k]*Math.exp(-dt*17));

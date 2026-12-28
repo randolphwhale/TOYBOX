@@ -22,7 +22,7 @@ jobs:
         if: always()
         run: |
           node dev/lad/knees.mjs
-          node dev/lad/skirt.mjs crouch crawl
+          node dev/lad/skirt.mjs crouch crawl roll slide jump kick
           DBG=1 node dev/qa/successor/drape.test.mjs
       - name: Film and compare the two fits
         if: always()
