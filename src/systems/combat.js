@@ -3,6 +3,9 @@
 //       player-owned hits get hitstop + shake + hit sound + slash burst automatically unless juice:false
 //       calls e.onHit(hit) on actors in the arc (not the owner), adds knockback (hit.knock m/s) to survivors, optionally
 //       reflects enemy projectiles (reflect) and hits non-actor entities with onHit (statics: bricks, switches, crates).
+//   strikeSolids(origin, yaw, {reach, half | side, height, kind, hit, owner, exclude}) -> Entity[]   what a swing of the player's does to
+//       solid pieces that say `hitSurface` (Bricks): they are hit where the swing meets their surface, not by their middle, so a
+//       large or turned one counts from end to end, one behind another is safe until the next swing, and so is the floor.
 //   fire(projId, {from, dir, owner, speedMul, damageMul, hit}) -> Entity|null      spawns a defineProjectile part
 //   explode(pos, r, hit)   onHit on actors + props in r (+ hurts the player unless hit.owner is the player)
 //   aimRay() -> {origin, dir, point, entity, dist, normal, collider, camOrigin, camDir, assisted}  F3: the ONE aim service
@@ -238,7 +241,36 @@ export function createCombat(ctx) {
           } catch (e) {}
         }
   }
+  // Pieces struck on their surface. The swing is felt out with level rays, at most half a metre apart, over its real reach.
+  const SHIELD = 0.3, shields = new WeakMap(); // what a swing just broke still covers what stood behind it (s)
+  const bySurface = (e, kind) => e.hitSurface && kind !== 'crush'; // a crushing blow keeps its own, wider rule
+  const strikeSolids = (origin, yaw, o) => {
+    const out = [], world = ctx.world, owner = o.owner ?? ctx.player, reach = o.reach, hgt = o.height ?? 1.5;
+    if (!isPlayer(owner) || !world?.overlapSphere || !world.raycast) return out;
+    const wants = (c) => c.owner?.hitSurface && c.owner.alive !== false && !o.exclude?.has(c.owner);
+    if (!world.overlapSphere({ x: origin.x, y: origin.y + hgt / 2, z: origin.z }, Math.hypot(reach + (o.side ?? 0), hgt / 2), MASK.SOLID).some(wants)) return out;
+    const old = ((o.exclude && shields.get(o.exclude)) || []).filter((c) => ctx.time - c.t < SHIELD), found = new Map(), from = new THREE.Vector3(), dir = new THREE.Vector3(), n = new THREE.Vector3();
+    const opts = { ignore: owner, skipOneWay: true, filter: (c) => !c.owner?.isActor }, rays = [], fx = Math.sin(yaw), fz = Math.cos(yaw);
+    if (o.side != null) { const k = Math.max(1, Math.ceil(o.side / 0.25)); for (let i = -k; i <= k; i++) rays.push([yaw, (i / k) * o.side]); }
+    else { const k = Math.max(1, Math.ceil(o.half / 0.18)); for (let i = -k; i <= k; i++) rays.push([yaw + (i / k) * o.half, 0]); }
+    const top = Math.max(0.3, hgt - 0.15), levels = [top]; for (let y = 0.3; y < top - 0.05; y += 0.5) levels.push(y);
+    for (const y of levels) for (const [a, side] of rays) {
+      from.set(origin.x + fz * side, origin.y + y, origin.z - fx * side); dir.set(Math.sin(a), 0, Math.cos(a));
+      const h = world.raycast(from, dir, reach, MASK.SOLID, opts); if (!h || !wants(h.collider) || found.has(h.collider.owner)) continue;
+      if (old.some(({ c }) => { const t = c.raycast(from.x, from.y, from.z, dir.x, dir.y, dir.z, h.dist, n); return t >= 0 && t < h.dist; })) continue;
+      found.set(h.collider.owner, h.point.clone());
+    }
+    for (const [e, pos] of found) {
+      const cols = e.colliders || [];
+      try { e.onHit({ ...(o.hit || {}), kind: o.kind || o.hit?.kind || 'blunt', from: owner, dir: new THREE.Vector3(fx, 0, fz), pos, melee: true }, ctx); } catch (err) { console.error(err); }
+      if (e.alive === false) for (const c of cols) old.push({ c, t: ctx.time });
+      o.exclude?.add(e); out.push(e);
+    }
+    if (o.exclude) shields.set(o.exclude, old);
+    return out;
+  };
   const combat = {
+    strikeSolids,
     meleeArc(origin, yaw, o = {}) {
       const range = o.range ?? 1.6, arc = ((o.arcDeg ?? 100) * Math.PI) / 360, hgt = o.height ?? 1.8, out = [];
       if (!origin || !ctx.world?.entitiesInRadius) return out;
@@ -272,12 +304,15 @@ export function createCombat(ctx) {
       }
       if (o.statics) {
         const far = ctx.inside?.reached(origin, yaw, range).filter((e) => !out.includes(e) && !o.exclude?.has(e)) || []; // wide pieces with something inside
-        const st = ctx.world.entitiesInRadius(origin, range + 1, (e) => !e.isActor && e !== owner && typeof e.onHit === 'function' && e.alive !== false && !o.exclude?.has(e) && !far.includes(e)) || [];
+        const st = ctx.world.entitiesInRadius(origin, range + 1, (e) => !e.isActor && e !== owner && typeof e.onHit === 'function' && e.alive !== false && !o.exclude?.has(e) && !far.includes(e) && !bySurface(e, o.staticKind || o.hit?.kind)) || [];
         for (const e of [...far, ...st]) {
           if (!far.includes(e) && !inArc(e, 0.6)) continue;
           try { e.onHit({ ...(o.hit || {}), kind: o.staticKind || o.hit?.kind || 'blunt', from: owner, dir: new THREE.Vector3(fx, 0, fz), pos: e.pos.clone(), melee: true }, ctx); } catch (err) { console.error(err); }
           o.exclude?.add(e); out.push(e);
         }
+        // his own fists and boots open a gap as wide as he is; what goes round him, and a weapon, takes all it sweeps over
+        const fist = o.hit?.brawl && arc < 1.3 && (owner.radius ?? 0.4);
+        if ((o.staticKind || o.hit?.kind) !== 'crush') out.push(...strikeSolids(origin, yaw, { reach: range, ...(fist ? { side: fist } : { half: Math.min(Math.PI, arc) }), height: hgt, kind: o.staticKind, hit: o.hit, owner, exclude: o.exclude }));
       }
       if (isPlayer(owner) && out.length) noise(origin, 5, { ring: false });
       // juice for player hits from franchise onUse code (the Loadout passes juice:false and does its own)
@@ -419,10 +454,14 @@ export function createCombat(ctx) {
       }
       if (o.reflect) for (const p of ctx.world.entitiesInRadius(c, reach, (e) => e.isProjectile && e.alive !== false && !e.fromPlayer) || []) if (test(p)) { combat.reflect(p, owner); out.push(p); }
       const far = o.statics && ctx.inside?.reached(origin, yaw, range).filter((e) => !out.includes(e) && !o.exclude?.has(e)) || []; // wide pieces with something inside
-      if (o.statics) for (const e of [...far, ...(ctx.world.entitiesInRadius(c, reach, (x) => !x.isActor && x !== owner && typeof x.onHit === 'function' && x.alive !== false && !o.exclude?.has(x) && !far.includes(x)) || [])]) {
+      if (o.statics) for (const e of [...far, ...(ctx.world.entitiesInRadius(c, reach, (x) => !x.isActor && x !== owner && typeof x.onHit === 'function' && x.alive !== false && !o.exclude?.has(x) && !far.includes(x) && !bySurface(x, o.staticKind || o.hit?.kind)) || [])]) {
         if (!far.includes(e) && !test(e)) continue;
         try { e.onHit({ ...(o.hit || {}), kind: o.staticKind || o.hit?.kind || 'blunt', from: owner, dir: new THREE.Vector3(fx, 0, fz), pos: e.pos.clone(), melee: true }, ctx); } catch (err) { console.error(err); }
         o.exclude?.add(e); out.push(e);
+      }
+      if (o.statics && (o.staticKind || o.hit?.kind) !== 'crush') {
+        const to = shape === 'slam' ? Math.hypot(cx - origin.x, cz - origin.z) + (o.radius ?? 2.2) : shape === 'rise' ? range * 0.6 + (o.width ?? 1.2) : range;
+        out.push(...strikeSolids(origin, yaw, { reach: to, ...(shape === 'line' || shape === 'cleave' ? { side: o.width ?? (shape === 'line' ? 0.65 : 1.4) } : { half: shape === 'ring' ? Math.PI : Math.PI / 4 }), height: Math.min(hgt, 1.8), kind: o.staticKind, hit: o.hit, owner, exclude: o.exclude }));
       }
       if (isPlayer(owner) && out.length) { noise(origin, 5, { ring: false }); if (o.juice !== false) juiceFor(out, o); }
       return out;
