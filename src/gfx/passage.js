@@ -83,15 +83,21 @@ export function obstruct(w,root,look){
 const SLOTS=4,ROUND=.2,NEAR=.4; // at most four blocks clear at a time; how far a block's lip and rounded edges reach past its box; how much of the ground beside it comes along
 export function passageThrough(w,{model,members,fake,blocks,scale,build}){
   const unit=(v,add=0)=>new Vector3(...v.map((x,i)=>(x+add)/scale[i]));
-  const rooms=fake.flatMap((kind,i)=>kind?[{i,kind,e:members[i],lo:unit(blocks[i].lo,-ROUND),hi:unit(blocks[i].hi,ROUND)}]:[]);
+  // a side that borders on nothing goes on as far as the lip and the ledges stick out there
+  const free=(i,end,way)=>blocks[i][end].map((v,a)=>{
+    const met=!blocks[i].land&&blocks.some((b,j)=>j!==i&&[0,1,2].every(k=>k===a?Math.abs(b[end==='lo'?'hi':'lo'][k]-v)<.1||(b.lo[k]<v+way*.01&&b.hi[k]>v+way*.01):b.lo[k]<blocks[i].hi[k]-.02&&b.hi[k]>blocks[i].lo[k]+.02));
+    return v+way*(met?-.02:ROUND)});
+  const rooms=fake.flatMap((kind,i)=>kind?[{i,kind,e:members[i],lo:unit(blocks[i].lo,-ROUND),hi:unit(blocks[i].hi,ROUND),in:[unit(blocks[i].lo,.02),unit(blocks[i].hi,-.02)],all:[unit(free(i,'lo',-1)),unit(free(i,'hi',1))]}]:[]);
   const frame=new Matrix4(),lad=new Vector3(),eye=new Vector3(),painted=[],release=[];
   const clears=(root,skip,tune)=>{
-    const u={uJoinFrame:{value:frame},uJoinAt:{value:[]},uJoinLo:{value:[]},uJoinHi:{value:[]},uJoinHow:{value:[]}};
+    const u={uJoinFrame:{value:frame},uJoinAt:{value:[]},uJoinLo:{value:[]},uJoinHi:{value:[]},uJoinHow:{value:[]},uEyeIn:{value:0},uEyeLo:{value:new Vector3()},uEyeHi:{value:new Vector3()}};
     for(let k=0;k<SLOTS;k++){u.uJoinAt.value.push(new Vector4());u.uJoinLo.value.push(new Vector3());u.uJoinHi.value.push(new Vector3());u.uJoinHow.value.push(new Vector4())}
-    painted.push({u,skip});
+    painted.push({u,skip,own:!tune});
     release.push(repaint(root,'joinPassage',sh=>{
       Object.assign(sh.uniforms,u);
-      sh.fragmentShader=`uniform mat4 uJoinFrame; uniform vec4 uJoinAt[${SLOTS}]; uniform vec3 uJoinLo[${SLOTS}]; uniform vec3 uJoinHi[${SLOTS}]; uniform vec4 uJoinHow[${SLOTS}];\n`+sh.fragmentShader.replace('tbOccDither();',`
+      sh.fragmentShader=`uniform mat4 uJoinFrame; uniform vec4 uJoinAt[${SLOTS}]; uniform vec3 uJoinLo[${SLOTS}]; uniform vec3 uJoinHi[${SLOTS}]; uniform vec4 uJoinHow[${SLOTS}]; uniform float uEyeIn; uniform vec3 uEyeLo; uniform vec3 uEyeHi;\n`+sh.fragmentShader.replace('tbOccDither();',`
+        // With the camera inside a false block nothing of it shows: its walls look outward, but the ledges between its layers would hang in the air as lines
+        if(uEyeIn>0.5){vec3 q=(uJoinFrame*vec4(vTbOccW,1.0)).xyz;if(all(greaterThan(q,uEyeLo))&&all(lessThan(q,uEyeHi)))discard;}
         if(uJoinAt[0].w>0.001){
           vec3 inJoin=(uJoinFrame*vec4(vTbOccW,1.0)).xyz; float clear=0.0;
           for(int i=0;i<${SLOTS};i++){
@@ -105,7 +111,6 @@ export function passageThrough(w,{model,members,fake,blocks,scale,build}){
         tbOccDither();`);
     },tune));
   };
-  const some=rooms.some(r=>r.kind==='reveal');
   // the ground beside these rooms, as it is without them
   const beside=(of,skip)=>{
     const near=(b,r)=>[0,1,2].every(a=>b.lo[a]<blocks[r.i].hi[a]+1&&b.hi[a]>blocks[r.i].lo[a]-1),out=new Set(of.map(r=>r.i));
@@ -117,8 +122,8 @@ export function passageThrough(w,{model,members,fake,blocks,scale,build}){
     g.visible=false;g.userData.onCall=true;model.add(g);return g;
   };
   // (blocks at angles to each other each draw themselves, so only the block itself has to clear: the ground beside it stays)
-  const own=blocks[0]?.land?rooms.filter(r=>r.kind==='reveal').map(r=>model.children[r.i]):[model];
-  if(some)for(const m of own){m.traverse(o=>{if(o.isMesh)o.userData.noBatch=true});clears(m,null)}
+  const own=blocks[0]?.land?rooms.map(r=>model.children[r.i]):[model];
+  for(const m of own){m.traverse(o=>{if(o.isMesh)o.userData.noBatch=true});clears(m,null)}
   const plain=rooms.filter(r=>r.kind==='plain'),walls=[];
   if(plain.length)walls.push({of:plain,g:beside(plain,null)});
   for(const r of rooms)if(r.kind==='reveal')walls.push({of:[r],g:beside([r],r)});
@@ -131,7 +136,9 @@ export function passageThrough(w,{model,members,fake,blocks,scale,build}){
       if(camera)eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(frame);
       const open=[];for(const r of rooms){r.state=r.kind==='reveal'?w._passages.get(r.e):null;if(r.state?.amount>.001)open.push(r)}
       open.sort((a,b)=>b.state.amount-a.state.amount);
-      for(const {u,skip} of painted){
+      const seen=camera&&rooms.find(r=>eye.x>r.in[0].x&&eye.y>r.in[0].y&&eye.z>r.in[0].z&&eye.x<r.in[1].x&&eye.y<r.in[1].y&&eye.z<r.in[1].z);
+      for(const {u,skip,own} of painted){
+        u.uEyeIn.value=seen?1:0;if(seen){const [lo,hi]=own?seen.all:seen.in;u.uEyeLo.value.copy(lo);u.uEyeHi.value.copy(hi)}
         const now=open.filter(r=>r!==skip);
         for(let k=0;k<SLOTS;k++){const r=now[k],at=u.uJoinAt.value[k];if(!r){at.w=0;continue}
           at.copy(r.state.center);u.uJoinLo.value[k].copy(r.lo);u.uJoinHi.value[k].copy(r.hi);u.uJoinHow.value[k].set(r.state.radius,r.e.part.props.$look.passage==='whole'?1:0,0,0)}
