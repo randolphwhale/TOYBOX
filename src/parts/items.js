@@ -139,13 +139,16 @@ class MultiCoinEntity extends Entity {
       left++;
       c.n.rotation.y = this.time * 4 + c.local.x;
       toWorld(this, c.local.x, c.local.y + 0.5, c.local.z, w);
-      if (playerTouches(ctx, w, 0.45)) {
-        c.got = true; try { ctx.game?.addCoins?.(1); } catch (e) {}
-        sound(ctx, 'coin', { pos: w.clone() }); burst(ctx, 'sparkle', w.clone(), { count: 6 });
-      }
+      if (playerTouches(ctx, w, 0.45)) this.take(c, w, ctx);
     }
     if (left === 0 && !this.allDone && this.coins.length) { this.allDone = true; }
   }
+  take(c, w, ctx) {
+    c.got = true; try { ctx.game?.addCoins?.(1); } catch (e) {}
+    sound(ctx, 'coin', { pos: w.clone() }); burst(ctx, 'sparkle', w.clone(), { count: 6 });
+  }
+  // something he threw comes past (systems/discus.js): the coins within `reach` of it are his
+  gather(at, reach, ctx) { for (const c of this.coins) if (!c.got && toWorld(this, c.local.x, c.local.y + 0.5, c.local.z, _w).distanceTo(at) < reach) this.take(c, _w, ctx); }
 }
 
 class CheckpointEntity extends Entity {

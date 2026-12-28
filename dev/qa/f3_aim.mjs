@@ -23,8 +23,8 @@ const want = (f) => !FAMILY || FAMILY === f;
 
 // ------------------------------------------------------------------ projectile tracking (closest approach of the path to P)
 const tracked = new Set();
-const origUpdate = pk.ProjectileEntity.prototype.update;
-pk.ProjectileEntity.prototype.update = function (dt, ctx) {
+const track = (Shot) => { const origUpdate = Shot.prototype.update;
+Shot.prototype.update = function (dt, ctx) {
   const a = this.pos.clone().setY(this.pos.y + this.rec.radius);
   const r = origUpdate.call(this, dt, ctx);
   const b = this.pos.clone().setY(this.pos.y + this.rec.radius);
@@ -32,7 +32,9 @@ pk.ProjectileEntity.prototype.update = function (dt, ctx) {
   // wall it is on) during the firing frames, before follow() starts; those segments are kept in _pre and prepended
   if (this._trk) this._trk.segs.push([a, b]); else (this._pre || (this._pre = [])).push([a, b]);
   return r;
-};
+}; };
+track(pk.ProjectileEntity);
+track((await import('../../src/systems/discus.js')).DiscusShot); // it flies by an update of its own, which never calls the one above
 const origImpact = pk.ProjectileEntity.prototype.impact;
 pk.ProjectileEntity.prototype.impact = function (entity, point, normal, expired) {
   if (this._trk && !this._trk.impact) { this._trk.impact = (point || this.center(new THREE.Vector3())).clone(); this._trk.entity = entity; this._trk.expired = expired; }

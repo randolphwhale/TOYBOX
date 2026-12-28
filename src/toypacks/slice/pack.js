@@ -15,7 +15,7 @@ export default {
     'ladder', 'climb_net', 'climb_pole', 'monkey_bars', 'climb_rope', 'swing_rope', 'npc_meadow_baker', 'npc_meadow_farmer',
     'vendor_stall', 'wooden_signpost', 'village_noticeboard', 'glass_mouth', 'glass_tube', 'glass_bend', 'glass_fork', 'polygon_decor',
     'gear_wooden_sword', 'gear_squeaky_mallet', 'gear_slingshot', 'gear_bow', 'gear_grappling_hook',
-    'gear_toy_blaster', 'gear_boardwalk_shotgun', 'wooden_crate', 'base_barrel', 'base_beach_ball', 'base_bomb', 'spell_scroll_fireball',
+    'gear_toy_blaster', 'gear_boardwalk_shotgun', 'gear_discus', 'wooden_crate', 'base_barrel', 'base_beach_ball', 'base_bomb', 'spell_scroll_fireball',
     'spell_scroll_shield_bubble', 'mana_crystal', 'elem_brazier', 'elem_oil_puddle', 'mod_bouncer', 'fusion_primer', 'style_hoop',
     'sneak_lantern_guard', 'bush_hideout', 'sneak_alarm_bell', 'boat', 'hang_glider', 'garage_paint_lime', 'stable_apple',
     'dogfight_raider', 'dogfight_slalom_gate', 'race_ring', 'kt_straight', 'kt_curve_30', 'kt_bank_45', 'kt_ramp_up',

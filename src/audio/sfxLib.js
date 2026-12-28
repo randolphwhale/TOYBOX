@@ -53,6 +53,14 @@ const R = {
   // ===================== W3-11: names that used to be aliases now have their own voice =====================
   swing: (o, t, p) => { noise(o, t, { dur: 0.16, vol: 0.24, type: 'bandpass', f: 900 * p, f2: 2600 * p, q: 2.2, attack: 0.03 }); tone(o, t, { type: 'sine', f: 300 * p, f2: 180 * p, dur: 0.12, vol: 0.05 }); },
   slash: (o, t, p) => { noise(o, t, { dur: 0.12, vol: 0.26, type: 'highpass', f: 2600 * p, f2: 6000 * p, attack: 0.01 }); noise(o, t + 0.02, { dur: 0.08, vol: 0.14, type: 'bandpass', f: 1400 * p, q: 3 }); },
+  // the Discus (systems/discus.js)
+  disc_throw: (o, t, p) => { noise(o, t, { dur: 0.2, vol: 0.24, type: 'bandpass', f: 900 * p, f2: 2600 * p, q: 1.6, attack: 0.02 }); tone(o, t, { type: 'triangle', f: 420 * p, f2: 900 * p, dur: 0.12, vol: 0.09 }); },
+  disc_throw_big: (o, t, p) => { noise(o, t, { dur: 0.32, vol: 0.28, type: 'bandpass', f: 600 * p, f2: 2800 * p, q: 1.3, attack: 0.03 }); tone(o, t, { type: 'triangle', f: 330 * p, f2: 990 * p, dur: 0.2, vol: 0.12 }); },
+  disc_hum: (o, t, p) => { tone(o, t, { type: 'triangle', f: 300 * p, f2: 340 * p, dur: 0.15, vol: 0.035, attack: 0.04 }); noise(o, t, { dur: 0.14, vol: 0.03, type: 'bandpass', f: 1500 * p, q: 3, attack: 0.05 }); },
+  disc_hit: (o, t, p) => { tone(o, t, { type: 'square', f: 380 * p, f2: 150 * p, dur: 0.09, vol: 0.15, filter: 2200 }); tone(o, t, { type: 'triangle', f: 1180 * p, f2: 880 * p, dur: 0.1, vol: 0.1 }); noise(o, t, { dur: 0.05, vol: 0.18, f: 1800 }); },
+  disc_clink: (o, t, p) => { tone(o, t, { type: 'triangle', f: 1500 * p, f2: 1250 * p, dur: 0.08, vol: 0.11, attack: 0.001 }); noise(o, t, { dur: 0.04, vol: 0.12, f: 1300 }); },
+  disc_bounce: (o, t, p) => { tone(o, t, { type: 'triangle', f: 240 * p, f2: 820 * p, dur: 0.2, vol: 0.2 }); tone(o, t + 0.05, { type: 'sine', f: 980 * p, f2: 1480 * p, dur: 0.16, vol: 0.1 }); },
+  disc_catch: (o, t, p) => { noise(o, t, { dur: 0.05, vol: 0.2, f: 900 * p, f2: 300 }); tone(o, t, { type: 'triangle', f: 620 * p, f2: 820 * p, dur: 0.07, vol: 0.12 }); },
   clang: (o, t, p) => { for (const [m, v] of [[1, 0.12], [2.41, 0.07], [3.93, 0.05], [5.4, 0.03]]) tone(o, t, { type: 'sine', f: 620 * p * m, dur: 0.35 / Math.sqrt(m), vol: v, attack: 0.001 }); noise(o, t, { dur: 0.03, vol: 0.2, type: 'highpass', f: 4000 }); },
   bow: (o, t, p) => { tone(o, t, { type: 'triangle', f: 220 * p, f2: 140 * p, dur: 0.12, vol: 0.16, attack: 0.001 }); noise(o, t + 0.01, { dur: 0.2, vol: 0.15, type: 'bandpass', f: 1800 * p, f2: 900, q: 2, attack: 0.02 }); },
   laser: (o, t, p) => { tone(o, t, { type: 'sawtooth', f: 1800 * p, f2: 300 * p, dur: 0.16, vol: 0.09, filter: 3500 }); tone(o, t, { type: 'square', f: 1200 * p, f2: 240 * p, dur: 0.12, vol: 0.05, filter: 2500 }); },

@@ -12,6 +12,7 @@
 //
 // Sides: index 0 = -X = Lad's right, index 1 = +X = Lad's left (the classic names armL / armR are the other way round).
 import { WeaponStance } from './weaponStance.js';
+import { discPose } from './discPose.js';
 import * as THREE from 'three';
 import { clamp, wrapAngle } from '../../core/math.js';
 import { reach } from './ladrig.js';
@@ -626,6 +627,9 @@ export class LadAnim {
     this.followThrough(p, T, st);
     if (this.punch) this.punchLayer(dt, p, sp, T, st, busy);
   }
+  discThrow(p, T, st) {
+    discPose(this, p, T, st, _a, _b, _pole);
+  }
   gear(dt, p, T, st) {
     const m = this.m, held = m.held && m.heldRec; this.stance.restore(m); if (!held || m.carryMode) this.stance.w = 0;
     let gripX = m.gripRest ?? Math.PI * 0.75; const free = (j) => { this.hands[j].on = false; };
@@ -635,6 +639,10 @@ export class LadAnim {
     m.stowed = !!held && CLIMBS.has(st) && !m.swingA && !m.aimOn && !m.drawOn && !(m.recoilT > 0); if (m.stowed) this.stance.w = 0; // climbing takes both hands: it is put away
     if (!held || m.carryMode || m.stowed) { if (held) m.grip.rotation.x = gripX; return; }
     const rec = m.heldRec, sw = m.swingA, aimish = m.aimOn || m.drawOn || m.recoilT > 0, ranged = rec.kind === 'ranged' || rec.tool === 'grapple' || rec.tool === 'lasso', spinning = st === 'spin' || st === 'airspin' || st === 'twirl';
+    if (rec.grip === 'disc' && !sw && !p.mounted) {
+      this.stance.w = 0;
+      return this.discThrow(p, T, st);
+    }
     if (sw) {
       const u = sw.t / sw.dur, a0 = (sw.active?.[0] ?? 0.08) / sw.dur, a1 = (sw.active?.[1] ?? 0.2) / sw.dur, w = smooth(u / Math.max(0.01, a0)), k = smooth((u - a0) / Math.max(0.01, a1 - a0)), b = 1 - smooth((u - a1) / Math.max(0.01, 1 - a1)), hv = sw.heavy ? 1.25 : 1;
       free(0); free(1); const D = {}; let e = 0.15, x = 0, o = 0; m.grip.position.z = 0;
