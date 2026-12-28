@@ -16,14 +16,15 @@ class Net {
 // In the Pipe's own frame, in metres. sides: 'stepped' or 'strata'
 export function pipeFill(piece, { sides, palette }) {
   const { round, fills } = piece, g = new THREE.Group(), T = round.thick / 2, deep = turfOf(round, { sides }), turf = terrainGrass(palette), earth = terrainEarth(palette), green = new Net(), brown = new Net(), strata = sides === 'strata', mat = strata ? earth.strata() : earth.stepped(2)[0].mat, tile = earth.tile;
+  const rimSink = (r) => deep * r.ease + 0.03 * (r.ease > 0.99); // (its faces come up to it, or there would be a slit between them)
   for (const f of fills) {
     const rows = alongFill(piece, f).map(({ m, ease }) => ({ m, ease, ...f.at(m), cut: rimCut(piece, f, ease) })), grassy = (k) => !round.grass || k === round.grass;
     const uv = (m, w) => [m / tile, strata ? 0.37 : w / tile], pull = (e) => { const t = Math.max(0, e * 5 - 4); return (deep + 0.05) * t; }; // where it ends it sinks into the Pipe's own rim
     const put = (net, r, q, sink, w) => net.put(r.p.clone().addScaledVector(r.n, q.up - q.n * sink).addScaledVector(r.o, q.out - q.o * sink), r.n.clone().multiplyScalar(q.n).addScaledVector(r.o, q.o), uv(r.m, w), 0.95);
     for (const k of [1, -1]) { // the faces, on to where the edge begins to round off
-      const grass = grassy(k), first = (r) => r.cut[k > 0 ? 0 : 9]; (grass ? green : brown).rows(rows.map((r) => [{ up: k * T, out: 0, n: k, o: 0 }, { ...first(r), n: k, o: 0 }].map((q) => put(grass ? green : brown, r, q, grass ? pull(r.ease) : f.up ? deep * (1 - 0.9 * (1 - r.ease)) : deep, q.out)))); }
+      const grass = grassy(k), first = (r) => r.cut[k > 0 ? 0 : 9]; (grass ? green : brown).rows(rows.map((r) => [{ up: k * T, out: 0, n: k, o: 0 }, { ...first(r), n: k, o: 0 }].map((q, i) => put(grass ? green : brown, r, q, grass ? pull(r.ease) : f.up ? deep * (1 - 0.9 * (1 - r.ease)) : i ? rimSink(r) : deep, q.out)))); }
     // the edge itself. Earth lies as much deeper as on the Pipe's own rim, but not where it meets the other land
-    { const net = f.up ? green : brown; net.rows(rows.map((r) => r.cut.map((q, i) => put(net, r, q, f.up ? pull(r.ease) : deep * r.ease + 0.03 * (r.ease > 0.99), i < 5 ? 0 : 2 * T)))); }
+    { const net = f.up ? green : brown; net.rows(rows.map((r) => r.cut.map((q, i) => put(net, r, q, f.up ? pull(r.ease) : rimSink(r), i < 5 ? 0 : 2 * T)))); }
     for (const [r, k] of [[rows[0], -1], [rows.at(-1), 1]]) if (r.ease < 0.01) { // an end that does not ease off is cut flat
       const n = r.n.clone().cross(r.o).multiplyScalar(k * (f.end ? -f.k : f.k) || 1), way = f.at(r.m - k * 0.01).p.sub(r.p); if (n.dot(way) > 0) n.negate();
       const ids = [{ up: T, out: 0 }, ...r.cut, { up: -T, out: 0 }].map((q) => brown.put(r.p.clone().addScaledVector(r.n, q.up).addScaledVector(r.o, q.out), n, uv(q.out, q.up), 0.85)); for (let i = 2; i < ids.length; i++) brown.tri(ids[0], ids[i - 1], ids[i]); }

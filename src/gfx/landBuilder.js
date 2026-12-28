@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { TERRAIN_BLOCK, terrainGrass, terrainEarth } from './terrainBlock.js';
 import { placeAll } from '../terrain/landShapes.js';
+import { cutFaces, cutNet } from '../terrain/hollow.js';
 import { bentLand } from './bentLand.js';
 import { pipeFill } from './pipeFill.js';
 import { bladesFor, bladeSeed } from './grassBlades.js';
@@ -71,7 +72,7 @@ export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, 
     high = peak ?? Math.max(...piece.outline.map((p) => piece.brim(p.x, p.z))), foot = piece.base, y1 = high - K.tuck, layers = strata ? [{ from: 0, to: y1 - foot, inset: 0, mat: earth.strata() }] : earth.stepped(y1 - foot),
     level = (y) => { const h = y - foot; return y + Math.min(K.capT, h * 4) - Math.min(K.tuck, K.capT * 0.35); }, // how high the top is where the wall under it ends at y
     cuts = [0.12, 0.25, K.capT / 0.8].map((h) => foot + h).concat(layers.slice(1).flatMap((l) => [-1, 0, 1].map((q) => level(y1 - l.from + q * K.bodyBevel)))), loops = [rimOf(piece, others, cuts), ...(piece.hole ? [rimOf({ ...piece, outline: piece.hole }, others, cuts)] : [])], bevel = K.capBevel, tex = K.texM;
-  const add = (net, mat) => { const m = net.mesh(mat); if (m) g.add(m); return m; }, normal = (x, z) => piece.normal(x, z);
+  const hollows = piece.hollows || [], add = (net, mat) => { const m = (hollows.length ? cutNet(net, hollows) : net).mesh(mat); if (m) g.add(m); return m; }, normal = (x, z) => piece.normal(x, z);
   // ---- grass. A lip is as thick as the block's, less where the ground is thin
   const top = new Net(), capOf = (p) => Math.min(K.capT, Math.max(0, (p.y - piece.base) * 0.8)), shade = (up) => { const t = clamp((up + 1) / 1.6, 0, 1); return SHADE + (1 - SHADE) * t * t * (3 - 2 * t); };
   const edge = K.overhang - bevel, wide = (p) => clamp(capOf(p) / 0.25, 0, 1), flat = (p) => (p.free ? edge * wide(p) : 0.03), toe = (p) => (!p.free && p.y - piece.base < 0.1 ? 0.06 : 0), browOf = (ring) => ring.map((p) => { const o = flat(p), x = p.x + p.nx * o, z = p.z + p.nz * o; return top.put(x, p.y - toe(p), z, normal(p.x, p.z), x / tex, z / tex, 1); });
@@ -119,8 +120,13 @@ export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, 
   for (const [mat, net] of nets) add(net, mat);
   // ---- and closed underneath, cut flat, where the walls end. Lying on other land it dips into that, or the two would flicker
   { const net = new Net(), y = piece.base, mat = layers.at(-1)?.mat || earth.stepped(1)[0].mat, flat = loops.map((rim) => rim.map((p) => ({ x: p.x - p.nx * last * thin(p), z: p.z - p.nz * last * thin(p) }))), [xy, ...holes] = flat.map((l) => l.map((p) => new THREE.Vector2(p.x, p.z))), ids = flat.flat().map((p) => net.put(p.x, others.some((o) => o.inside(p.x, y - 0.05, p.z)) ? y - 0.04 : y, p.z, [0, -1, 0], 0.37, 0.37, STY.bottom)); for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(xy, holes)) net.tri(ids[a], ids[b], ids[c]); add(net, mat); }
+  // ---- where a Pipe has hollowed it out and no wall of the Pipe hides the cut: bare earth
+  const skin = { out: (y, top) => { const t = top - y, cap = Math.min(K.capT, Math.max(0, (top - foot) * 0.8)), b = Math.min(bevel, cap / 2); if (t < cap && b > 0.01) { const r = Math.max(0, b - t, t - cap + b); return clamp(cap / 0.25, 0, 1) * (edge + Math.sqrt(Math.max(0, b * b - r * r)) * bevel / b); }
+    const l = layers.find((q) => y > y1 - q.to) || layers.at(-1); return -(l ? l.inset : 0) * clamp((top - foot) / 0.25, 0, 1); }, at: [...layers.map((l) => y1 - l.from), ...[0.25, 1].flatMap((q) => [high - bevel * q, high - K.capT + bevel * q]), high - K.capT] };
+  for (const h of hollows) { const net = new Net(), mat = layers.at(-1)?.mat || earth.stepped(1)[0].mat; cutFaces(net, h, piece, (p, n, along) => { const flat = Math.abs(n[1]) > 0.5; return net.put(p.x, p.y, p.z, n, flat ? 0.37 : along / tex, flat ? 0.37 : (p.y - piece.base) / (strata ? K.bandM : tex), STY.bottom + (STY.top - STY.bottom) * 0.5); }, skin);
+    const rest = hollows.filter((o) => o !== h), m = (rest.length ? cutNet(net, rest) : net).mesh(mat); if (m) g.add(m); }
   // ---- the odd blade of grass, not where other land lies over it
-  const area = piece.area, blades = bladesFor([{ area, sample: (R) => { for (;;) { const x = piece.x + (R() * 2 - 1) * piece.far, z = piece.z + (R() * 2 - 1) * piece.far; if (piece.plan(x, z) < -0.3) return { p: [x, piece.top(x, z), z], n: normal(x, z) }; } } }], { grass: turf, seed: bladeSeed(seed) % 8, keep: (p) => !others.some((o) => o.inside(p[0], p[1] + 0.05, p[2])) });
+  const area = piece.area, blades = bladesFor([{ area, sample: (R) => { for (;;) { const x = piece.x + (R() * 2 - 1) * piece.far, z = piece.z + (R() * 2 - 1) * piece.far; if (piece.plan(x, z) < -0.3) return { p: [x, piece.top(x, z), z], n: normal(x, z) }; } } }], { grass: turf, seed: bladeSeed(seed) % 8, keep: (p) => !others.some((o) => o.inside(p[0], p[1] + 0.05, p[2])) && !hollows.some((h) => { const r = h.reach(p[0], p[2]); return r && p[1] > r[0] && p[1] < r[1]; }) });
   if (blades) g.add(blades); return g;
 }
 const STY = { top: TERRAIN_BLOCK.STYLES.grass.sideTop, bottom: TERRAIN_BLOCK.STYLES.grass.sideBottom };

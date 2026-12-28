@@ -9,6 +9,7 @@
 //   spread   0..1 -> 0..1: how those rings lie from the middle to the outline, for a top that falls steeply at its rim
 import { domeOut, fallOf, ringBand, ringShare, ringUp, riseOf } from '../play/groundShapes.js';
 import { placePipe } from './pipeLand.js';
+import { hollowOf } from './hollow.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
 const rect = (w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
 const oval = (w, d) => { const n = clamp(Math.ceil(Math.PI * Math.sqrt(Math.max(w, d) / 0.12)), 24, 120); return Array.from({ length: n }, (_, i) => [Math.cos(i / n * TAU) * w / 2, Math.sin(i / n * TAU) * d / 2]); };
@@ -38,11 +39,11 @@ export function placeLand(shape, [px, py, pz], turn = 0) {
   const planOf = (outline) => (x, z) => { let best = Infinity, odd = false; for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) { const a = outline[i], b = outline[j], ex = b.x - a.x, ez = b.z - a.z, t = clamp(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez), 0, 1); best = Math.min(best, (x - a.x - ex * t) ** 2 + (z - a.z - ez * t) ** 2);
     if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) odd = !odd; } return Math.sqrt(best) * (odd ? -1 : 1); }, whole = planOf(outline), gone = hole && planOf(hole), plan = hole ? (x, z) => Math.max(whole(x, z), -gone(x, z)) : whole;
   const top = (x, z) => py + shape.height(...here(x, z)), far = Math.max(...outline.map((p) => Math.hypot(p.x - px, p.z - pz)));
-  return { shape, x: px, z: pz, base: py, outline, hole, around: hole && ((x, z) => shape.around(...here(x, z))), across: hole && ((t, k) => there(...shape.across(t, k))), area: Math.abs(area), far, bends: shape.bends, steep: shape.steep, plan, top, brim: (x, z) => (shape.brim === undefined ? top(x, z) : py + shape.brim),
+  return { shape, x: px, z: pz, turn, base: py, outline, hole, around: hole && ((x, z) => shape.around(...here(x, z))), across: hole && ((t, k) => there(...shape.across(t, k))), area: Math.abs(area), far, bends: shape.bends, steep: shape.steep, plan, top, brim: (x, z) => (shape.brim === undefined ? top(x, z) : py + shape.brim),
     normal(x, z) { const h = 0.02, a = (top(x - h, z) - top(x + h, z)) / (2 * h), b = (top(x, z - h) - top(x, z + h)) / (2 * h), l = Math.hypot(a, 1, b); return [a / l, 1 / l, b / l]; },
     inside: (x, y, z) => Math.hypot(x - px, z - pz) <= far + 0.02 && y > py - 0.02 && y < top(x, z) + 0.005 && plan(x, z) < 0.01 };
 }
 
-// Every piece of a joined shape where it stands: list as in gfx/landBuilder.js, landGroup
+// Every piece of a joined shape where it stands, and what Pipes take out of it (hollows, terrain/hollow.js): list as in gfx/landBuilder.js, landGroup
 export const placeOne = (b) => (b.shape?.kind === 'pipe' ? placePipe(b) : placeLand(landOf(b), b.pos, b.turn));
-export function placeAll(list) { const all = list.map(placeOne); for (const p of all) if (p.pipe) p.meet(all.filter((o) => o !== p)); return all; }
+export function placeAll(list) { const all = list.map(placeOne); for (const p of all) if (p.pipe) p.meet(all.filter((o) => o !== p)); else p.hollows = all.filter((o) => o.pipe).map((o) => hollowOf(o, p)).filter(Boolean); return all; }

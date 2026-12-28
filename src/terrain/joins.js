@@ -20,7 +20,8 @@ import { grassFacesOf } from '../gfx/terrainBlock.js';
 import { dress } from '../gfx/appearance.js';
 import { obstruct, passageThrough } from '../gfx/passage.js';
 import { fatesOf } from './fates.js';
-import { placeOne } from './landShapes.js';
+import { placeAll, placeOne } from './landShapes.js';
+import { hollowSolids } from './hollow.js';
 
 // How far apart two boxes standing upright are, seen from above. Negative: that deep in each other
 function gapOf(a, b) {
@@ -128,7 +129,7 @@ export function joinTerrain(world) {
   for (const e of all) { const meshes = []; e.object3D?.traverse((o) => { if (o.isMesh) meshes.push(o); }); own.set(e, { meshes, at: meshes[0]?.parent || e.object3D }); }
   const unbatch = (e) => { if (e._batched && world._batch) { try { world._batch.unbatch(e); } catch (err) { /* already out */ } } };
   const single = (e, on) => { const o = own.get(e); for (const m of o.meshes) { if (on) o.at.add(m); else m.removeFromParent(); } };
-  const drop = (s) => { unbatch(s.lead); s.through?.dispose(); s.release?.(); for (const [e, c] of s.solids) e.removeCollider(c); s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
+  const drop = (s) => { unbatch(s.lead); s.through?.dispose(); s.release?.(); for (const [e, c, was] of s.solids) { e.removeCollider(c); if (was && e.alive !== false) put(e, was); } s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
   const pose = (e, l) => { const x = e.pos.x - l.pos.x, z = e.pos.z - l.pos.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw); return [x * c - z * s, e.pos.y - l.pos.y, x * s + z * c, e.yaw - l.yaw]; };
   function solve() {
     dirty = false; const want = new Map(joinClusters(parts, defOf, { fate, skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || !e.object3D; } }).map((c) => [c.sig, c]));
@@ -142,9 +143,14 @@ export function joinTerrain(world) {
       box(lead).add(model); model.updateMatrixWorld(true); if (!lead._static) pinGround(model); const s = { sig: c.sig, lead, members, model, through, release, rigid: c.rigid, solids: solidsOf(c, members, fake) }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
     }
   }
-  // What is solid between them besides the pieces themselves. (False land is not)
+  const put = (e, d) => { const h = e.addCollider(d); if (e.inactive) h.enabled = false; return h; };
+  // What is solid between them besides the pieces themselves, and the land that a Pipe has hollowed out, which takes the place of the whole
+  // piece: [entity, collider, what it stands in for]. (False land is not solid)
   function solidsOf(c, members, fake) { const out = [], list = c.blocks.map((b) => b.land); if (!list[0]) return out;
-    members.forEach((e, i) => { const def = defOf(e.part); if (fake[i] || !def.joinSolids) return; const { solid, ...flags } = e.colliderDescs?.[0]?.flags || {}; for (const d of def.joinSolids(e.part, list, i, flags)) { const h = e.addCollider(d); if (e.inactive) h.enabled = false; out.push([e, h]); } }); return out; }
+    members.forEach((e, i) => { const def = defOf(e.part); if (fake[i] || !def.joinSolids) return; const { solid, ...flags } = e.colliderDescs?.[0]?.flags || {}; for (const d of def.joinSolids(e.part, list, i, flags)) out.push([e, put(e, d)]); });
+    if (list.some((b) => b.shape?.kind === 'pipe')) placeAll(list).forEach((p, i) => { const e = members[i], own = e.colliders?.[0], d = own?.desc; if (fake[i] || !p.hollows?.length || e.colliders.length !== 1 || !['box', 'surface'].includes(d?.shape)) return;
+      const made = hollowSolids(d, p, e.scale.toArray()); e.removeCollider(own); made.forEach((q, j) => out.push([e, put(e, q), j ? null : d])); });
+    return out; }
   // hidden groups join as if shown, so they are ready the moment they appear
   solve();
   return {
