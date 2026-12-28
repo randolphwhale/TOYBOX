@@ -81,10 +81,10 @@ export function attachWorld(ctx) {
   if (!ctx || typeof ctx !== 'object') return null;
   const level = ctx.level || {}, st = level.settings || {};
   try { E.registerSongs(level.ext?.songs); } catch (e) {}
-  // real recordings that this level's songs, note blocks and sequencers play: fetched now, not at their first note
-  ready([...Object.values(level.ext?.songs || {}).flatMap((s) => (s?.tracks || []).map((l) => l?.voice)), ...(level.parts || []).map((p) => p.props?.voice)].filter(Boolean));
   const choice = pickTrack(level, { registry: ctx.registry, kits: ctx.kits && Object.keys(ctx.kits).length ? ctx.kits : null });
   const tr = E.TRACKS[choice.id] || E.TRACKS.meadow;
+  // real recordings that this level's themes, songs, note blocks and sequencers play: fetched now, not at their first note
+  ready([...[choice.id, st.bossTheme || 'boss', ...Object.keys(level.ext?.songs || {}).map((id) => 'song:' + id), ...(level.parts || []).map((p) => p.props?.musicCue)].flatMap((id) => (id ? E.voicesOf(id) : [])), ...(level.parts || []).map((p) => p.props?.voice)].filter(Boolean));
   const bpmSet = +st.bpm, sigSet = +st.timeSig;
   const clock = createBeatClock(ctx, { bpm: bpmSet >= 60 && bpmSet <= 200 ? bpmSet : tr.bpm, sig: sigSet === 3 || sigSet === 4 ? sigSet : tr.sig, swing: st.swing });
   const A = {

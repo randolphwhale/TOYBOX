@@ -13,9 +13,9 @@ const paint=['#5261d7','#bd4877','#0c897c','#cd6613','#894bcc','#146ebf'];
 // Every instrument, as the voice list shows it.
 export const VOICE_GROUPS=[
   ['Keys',{piano:'Piano',epiano:'Electric piano',harpsi:'Harpsichord',organ:'Organ',accordion:'Accordion',celesta:'Celesta',music_box:'Music box',calliope:'Calliope'}],
-  ['Bells and bars',{marimba:'Toy marimba',vibes:'Humming lantern',bell:'Bell',kalimba:'Kalimba',steel_drum:'Steel drum',timpani:'Timpani'}],
-  ['Strings',{guitar:'Guitar',electric_guitar:'Electric guitar',violin:'Violin',strings:'String section',pizz:'Plucked strings',harp:'Harp',lute:'Lute',twang:'Twang',koto:'Koto',oud:'Oud',sitar:'Sitar'}],
-  ['Winds',{flute:'Flute',clarinet:'Clarinet',sax:'Saxophone',trumpet:'Trumpet',brass:'Brass',ocarina:'Ocarina',ney:'Reed flute',whistle:'Whistle'}],
+  ['Bells and bars',{marimba:'Marimba',vibes:'Vibraphone',bell:'Handbells',kalimba:'Kalimba',steel_drum:'Steel drum',timpani:'Timpani'}],
+  ['Strings',{guitar:'Guitar',electric_guitar:'Electric guitar',violin:'Violin',strings:'String section',pizz:'Plucked strings',harp:'Harp',lute:'Lute',twang:'Banjo',koto:'Koto',oud:'Oud',sitar:'Sitar'}],
+  ['Winds',{flute:'Flute',clarinet:'Clarinet',sax:'Saxophone',trumpet:'Trumpet',brass:'Brass section',ocarina:'Ocarina',ney:'Cane flute',whistle:'Whistle'}],
   ['Bass',{electric_bass:'Electric bass',upright:'Upright bass',pluck_bass:'Pluck bass',pizz_bass:'Short bass',sub:'Velvet bass',saw_bass:'Buzz bass',tuba:'Tuba',chip_bass:'Chip bass'}],
   ['Voices and oddities',{choir:'Choir',cat:'Cat',robot:'Singing robot',kazoo:'Kazoo',rubber_duck:'Rubber duck',jaw_harp:'Jaw harp',wine_glasses:'Wine glasses',theremin:'Theremin'}],
   ['Synths',{saw_lead:'Saw lead',square_lead:'Square lead',square:'Square',synth:'Synth',pluck:'Synth pluck',chip:'Chip',power:'Power chord',custom:'Your own synth'}],

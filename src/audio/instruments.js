@@ -1,8 +1,9 @@
 // The instruments of the Music Room that are more than an oscillator and an envelope (musicEngine.js holds those), its drum kits, and
-// the catalogue the voice list is made from. All are computed here, except four that arithmetic could not make sound alive:
+// the catalogue the voice list is made from. Three ways to make one:
 //   plucked and struck things are worked out once per four semitones as a short recording, kept, and played at the right speed
 //   blown and sung things run live, so a note lasts as long as it is drawn
-//   the violin, cat, kazoo and rubber duck are real recordings (recordings.js, fetched the first time one is wanted)
+//   every instrument that exists in the world is a real recording where a free one was to be had (rec/<id>.js, made by
+//   dev/audio/takes.py, fetched the first time it is wanted)
 // A voice is (out, time, frequency, seconds, volume). How loud each one is lives in levels.js, measured, so that all are equal by default.
 import { tone, noise } from './core.js';
 
@@ -37,27 +38,33 @@ const taken = (id, make, { damp = 0.09, ring = false } = {}) => {
   };
 };
 // ---- real recordings: [{ f, k, samples, on (seconds before it sounds), loop, secs }] once they are here
-const REAL = new Set(), real = new Map(); let fetching = null;
+const REAL = new Set(), real = new Map(), fetching = new Map(), lost = new Set();
 const unpack = async (mp3) => {
   const c = new (globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)(1, 1, RATE), text = atob(mp3), bytes = Uint8Array.from(text, (x) => x.charCodeAt(0));
   const d = (await new Promise((ok, no) => { c.decodeAudioData(bytes.buffer, ok, no)?.catch?.(no); })).getChannelData(0); // some browsers leave the encoder's silence at the front, so look for the sound
   let top = 0; for (const x of d) top = Math.max(top, Math.abs(x)); let on = 0; while (Math.abs(d[on]) <= 0.05 * top) on++;
   return { samples: d, on: on / RATE };
 };
-// Resolves once every one of these voices can play. Voices that are computed are always ready.
+// Resolves once every one of these voices can play. Voices that are computed are always ready. Each instrument is a file of its own,
+// fetched the first time one of these is asked for.
 export function ready(ids) {
-  if (!ids.some((id) => REAL.has(id) && !real.has(id)) || !(globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)) return Promise.resolve();
-  return fetching ||= import('./recordings.js').then(async ({ SETS }) => {
-    await Promise.all(Object.entries(SETS).map(async ([id, set]) => real.set(id, await Promise.all(set.map(async ({ mp3, ...take }, i) => ({ ...take, key: id + i, ...await unpack(mp3) }))))));
-  }).catch((e) => { fetching = null; console.warn('instrument recordings', e); });
+  if (!(globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)) return Promise.resolve();
+  return Promise.all([...new Set(ids)].filter((id) => REAL.has(id) && !real.has(id)).map((id) => {
+    if (!fetching.has(id)) fetching.set(id, import(`./rec/${id}.js`).then(async ({ default: set }) => { real.set(id, await Promise.all(set.map(async ({ mp3, ...take }, i) => ({ ...take, key: id + i, ...await unpack(mp3) })))); lost.delete(id); })
+      .catch((e) => { fetching.delete(id); lost.add(id); console.warn('instrument recording', id, e); }));
+    return fetching.get(id);
+  }));
 }
+// what plays when an instrument's file cannot be had: its old formula (musicEngine.js)
+export const STAND_IN = {};
 // up: octaves above the written note. each: how far one note may stray from the last, in cents. The takes nearest in pitch, or for a word
 // nearest in length, are used in turn, so that a repeated note is not the same sound twice. ring: a note is never cut short.
+// A take with `off` is the sound of letting go: it follows the note, that loud.
 const recorded = (id, { damp = 0.05, ring = false, up = 0, each = 0 } = {}) => {
   REAL.add(id); let turn = 0;
-  const play = (o, t, f, d, v, late = 0) => {
-    const c = o.context, set = real.get(id), far = (a) => (a.secs ? Math.abs(Math.log(a.secs * a.f / f / Math.max(0.2, d))) : Math.abs(Math.log2(a.f / f) * (a.f > f ? 1 : 1.3)));
-    const least = Math.min(...set.map(far)), near = set.filter((a) => far(a) < least + (a.secs ? 0.2 : ring ? 0.05 : 1e-6)), a = near[++turn % near.length];
+  const play = (o, t, f, d, v, late = 0, letGo = null) => {
+    const c = o.context, all = real.get(id), set = all.filter((a) => !a.off), far = (a) => (a.secs ? Math.abs(Math.log(a.secs * a.f / f / Math.max(0.2, d))) + 0.6 * Math.abs(Math.log2(a.f / f)) : Math.abs(Math.log2(a.f / f) * (a.f > f ? 1 : 1.3)));
+    const least = Math.min(...set.map(far)), near = set.filter((a) => far(a) < least + (a.secs ? 0.05 : ring ? 0.05 : 1e-6)), a = letGo || near[++turn % near.length];
     const s = c.createBufferSource(), g = c.createGain(), rate = f / a.f * 2 ** (each * [0, 0.8, -0.6, 0.3, -1, 0.5, -0.2][turn % 7] / 1200), from = Math.max(0, a.on - 0.003) + late * rate;
     let b = buffers.get(c)?.get(a.key); if (!b) { b = c.createBuffer(1, a.samples.length, RATE); b.getChannelData(0).set(a.samples); if (!buffers.has(c)) buffers.set(c, new Map()); buffers.get(c).set(a.key, b); }
     s.buffer = b; s.playbackRate.value = rate; if (a.loop) { s.loop = true; s.loopStart = a.on + a.loop[0]; s.loopEnd = a.on + a.loop[1]; }
@@ -65,9 +72,11 @@ const recorded = (id, { damp = 0.05, ring = false, up = 0, each = 0 } = {}) => {
     v *= a.k; if (late) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.02); } else g.gain.setValueAtTime(v, t);
     if (end < whole) g.gain.setTargetAtTime(0, t + Math.max(0.02, d), damp);
     s.connect(g); g.connect(o); s.onended = () => { s.onended = null; g.disconnect(); }; s.start(t, from); s.stop(t + end);
+    const off = !letGo && all.find((a) => a.off); if (off) play(o, t + Math.max(0.02, d), f, 1, v * off.off, 0, off);
   };
   return (o, t, f, d, v) => {
     f *= 2 ** up; if (real.has(id)) return play(o, t, f, d, v);
+    if (lost.has(id) && STAND_IN[id]) { STAND_IN[id](o, t, f / 2 ** up, d, v); return void ready([id]); }
     ready([id]).then(() => { const now = o.context.currentTime, late = Math.max(0, now - t); if (real.has(id) && o.context.state !== 'closed' && late < Math.max(0.3, ring ? 0 : d - 0.05)) play(o, t + late, f, Math.max(0.1, d - late), v, late); }); // the first note of all joins in as soon as it can
   };
 };
@@ -137,8 +146,13 @@ function sitar(f) {
 }
 const byPitch = (f, s) => s * Math.min(1.5, (330 / f) ** 0.5);
 const musicBox = (f) => ringing(byPitch(f, 2.6), f, [[1, 1, byPitch(f, 2.6)], [2.002, 0.18, 0.9], [3.01, 0.05, 0.5], [6.27, 0.2, 0.28], [9.8, 0.06, 0.1]], { attack: 0.0008, hit: 0.18, hitHz: 7000 });
-const kalimba = (f) => body(ringing(byPitch(f, 1.7), f, [[1, 1, byPitch(f, 1.6)], [2.0, 0.09, 0.5], [5.42, 0.16, 0.12], [11.2, 0.04, 0.05]], { attack: 0.002, hit: 0.5, hitHz: 900 }), [[330, 2, 0.35]], 1);
-const steelDrum = (f) => ringing(byPitch(f, 1.5), f, [[1, 1, 1.1], [1.004, 0.35, 0.9], [2.003, 0.75, 0.75], [2.011, 0.4, 0.6], [3.01, 0.28, 0.4], [4.02, 0.22, 0.3], [5.13, 0.08, 0.2], [6.2, 0.07, 0.14]], { attack: 0.005, hit: 0.25, hitHz: 1800 });
+// a steel pan: a bright splash, then the octave and the fifth above it swell up out of the note as the metal shares the stroke around
+const steelDrum = (f) => {
+  const s = byPitch(f, 1.7), d = ringing(s, f, [[1, 1, 1.5], [1.003, 0.3, 1.1], [4.02, 0.16, 0.4], [5.04, 0.12, 0.25], [6.13, 0.1, 0.18], [7.2, 0.06, 0.12]], { attack: 0.003, hit: 0.5, hitHz: 4500 });
+  const slow = ringing(s, f, [[2.002, 1.15, 1.2], [2.013, 0.5, 0.9], [3.004, 0.6, 0.8], [3.02, 0.25, 0.6], [4.01, 0.25, 0.7]], { attack: 0.001 });
+  for (let i = 0; i < d.length; i++) { const t = i / RATE; d[i] += slow[i] * (1 - Math.exp(-t / 0.03)) * (1 + 0.22 * Math.sin(TAU * 7.5 * t) * Math.exp(-t / 0.5)); }
+  return d;
+};
 const timpani = (f) => ringing(2.4, f, [[1, 1, 2.2], [1.5, 0.62, 1.6], [1.98, 0.36, 1.2], [2.44, 0.2, 0.8], [0.62, 0.35, 0.25], [2.9, 0.1, 0.5], [3.6, 0.06, 0.3]], { attack: 0.002, hit: 1.1, hitHz: 500 });
 
 // ---------------------------------------------------------------- live voices
@@ -190,17 +204,42 @@ export const VOICES = {
   clarinet: (o, t, f, d, v) => held(o, t, f, d, v, { w: 'clarinet', rise: 0.035, fall: 0.045, wobble: 4, after: 0.4, open: [2, 10, 9, 900], peaks: [[1500, 1.5, 3]], air: [0.08, 6, 1] }),
   sax: (o, t, f, d, v) => held(o, t, f, d, v, { w: 'sax', rise: 0.03, fall: 0.05, wobble: 20, rate: 5, after: 0.22, scoop: 70, open: [2, 12, 8, 1200], peaks: [[620, 2, 6], [1450, 2.5, 5], [3100, 3, 4]], air: [0.22, 4, 0.8, true] }),
   music_box: taken('music_box', musicBox, { ring: true }),
-  kalimba: taken('kalimba', kalimba, { ring: true }),
+  kalimba: recorded('kalimba', { ring: true, each: 2 }),
   steel_drum: taken('steel_drum', steelDrum, { ring: true }),
   timpani: taken('timpani', timpani, { ring: true }),
   sitar: taken('sitar', sitar, { damp: 0.3 }),
+  // those that were formulas once (their old ids, so that old songs play them)
+  flute: recorded('flute', { damp: 0.05, each: 3 }),
+  ney: recorded('ney', { damp: 0.05, each: 3 }),
+  ocarina: recorded('ocarina', { damp: 0.05, each: 3 }),
+  whistle: recorded('whistle', { damp: 0.05, each: 3, up: 1 }),
+  brass: recorded('brass', { damp: 0.05, each: 3 }),
+  tuba: recorded('tuba', { damp: 0.05, each: 3 }),
+  accordion: recorded('accordion', { damp: 0.05, each: 3 }),
+  organ: recorded('organ', { damp: 0.05, each: 3 }),
+  calliope: recorded('calliope', { damp: 0.05, each: 3 }),
+  choir: recorded('choir', { damp: 0.11, each: 3 }),
+  strings: recorded('strings', { damp: 0.12, each: 3 }),
+  harpsi: recorded('harpsi', { damp: 0.06, each: 3 }),
+  epiano: recorded('epiano', { damp: 0.08, each: 3 }),
+  pizz: recorded('pizz', { ring: true, each: 3 }),
+  harp: recorded('harp', { damp: 0.35, each: 3 }),
+  lute: recorded('lute', { damp: 0.12, each: 3 }),
+  twang: recorded('twang', { damp: 0.12, each: 3 }),
+  koto: recorded('koto', { damp: 0.25, each: 3 }),
+  oud: recorded('oud', { damp: 0.12, each: 3 }),
+  upright: recorded('upright', { damp: 0.09, each: 3 }),
+  marimba: recorded('marimba', { ring: true, each: 2 }),
+  vibes: recorded('vibes', { ring: true, each: 2 }),
+  bell: recorded('bell', { damp: 0.5, up: 1, each: 2 }),
+  celesta: recorded('celesta', { ring: true, each: 2 }),
   // the odd ones
   wine_glasses: (o, t, f, d, v) => { held(o, t, f, d, v, { w: 'glass', rise: 0.14, fall: 0.2, wobble: 6, rate: 4.2, after: 0.1, tremble: [3.1, 0.2], air: [0.05, 7, 2, true] }); tone(o, t, { type: 'sine', f: f * 2.32, dur: Math.max(0.3, d), vol: v * 0.05, attack: Math.min(0.2, d * 0.4) }); },
   jaw_harp: (o, t, f, d, v) => { const n = Math.max(0.35, Math.min(d, 0.9)); held(o, t, f, n * 0.55, v, { w: 'voice', rise: 0.003, fall: n * 0.22, mouth: [[1, 9, [[0, 700], [n * 0.18, 2300], [n * 0.6, 850], [n, 1500]]], [0.35, 3, [[0, f * 1.2]]]] }); },
   kazoo: recorded('kazoo', { damp: 0.02, each: 5 }),
   robot: (o, t, f, d, v) => { const semi = Math.round(12 * Math.log2(f / 261.63)), vowel = 'aeiou'[(((semi * 3) % 5) + 5) % 5]; noise(o, t, { dur: 0.03, vol: v * 0.5, type: 'bandpass', f: 1800, q: 1 }); held(o, t, f, d, v, { w: 'voice', rise: 0.012, fall: 0.018, mouth: say(vowel), tremble: [Math.min(90, f / 4), 0.18] }); },
   cat: recorded('cat', { ring: true, up: 1, each: 8 }),
-  rubber_duck: recorded('rubber_duck', { ring: true, up: 2, each: 8 }),
+  rubber_duck: recorded('rubber_duck', { damp: 0.012, up: 1, each: 6 }),
 };
 
 // ---------------------------------------------------------------- drum kits. Eight sounds each, in the order of the tin drums, so a beat still works on another kit.

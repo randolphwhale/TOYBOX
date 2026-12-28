@@ -11,7 +11,8 @@
 import { encodeWave,projectSongs } from './songFile.js';
 import { compileScore,remix } from './score.js';
 import { LEVEL,DRUM_LEVEL,SONG,oldShare } from './levels.js';
-import { VOICES,KITS as DRUM_KITS,hitKit,prepare,prepareKit,ready } from './instruments.js';
+import { VOICES,KITS as DRUM_KITS,STAND_IN,hitKit,prepare,prepareKit,ready } from './instruments.js';
+import { SYNTHS } from './synths.js';
 import { S, ensure, running, tone, noise, N, onUnlock, onRenew, ease } from './core.js';
 import { TRACK_DATA, TRACK_ALIASES, SCALES } from './tracks.js';
 
@@ -390,6 +391,7 @@ export function resolveTrack(name) {
 
 // ===================================================================================== voices
 // voice(out, t, f, dur, vol)
+const HAND = new WeakMap(); // sound output -> its last theremin note
 const V = {
   marimba: (o, t, f, d, v) => { tone(o, t, { type: 'sine', f, dur: Math.min(0.6, d * 0.9), vol: v, attack: 0.002 }); tone(o, t, { type: 'sine', f: f * 4, dur: 0.07, vol: v * 0.25, attack: 0.001 }); },
   bell: (o, t, f, d, v) => { tone(o, t, { type: 'sine', f, dur: Math.max(0.5, d * 1.6), vol: v * 0.8, attack: 0.003 }); tone(o, t, { type: 'sine', f: f * 2.76, dur: 0.35, vol: v * 0.18 }); tone(o, t, { type: 'sine', f: f * 5.4, dur: 0.15, vol: v * 0.08 }); },
@@ -408,7 +410,19 @@ const V = {
   ney: (o, t, f, d, v) => { tone(o, t, { type: 'sine', f, dur: d * 1.05, vol: v * 0.7, attack: 0.07, vib: f * 0.014, vibRate: 4.5, hold: d * 0.6 }); noise(o, t, { dur: d * 0.8, vol: v * 0.05, type: 'bandpass', f: f * 1.5, q: 2, attack: 0.05 }); },
   whistle: (o, t, f, d, v) => { tone(o, t, { type: 'sine', f: f * 2, dur: d * 1.05, vol: v * 0.55, attack: 0.03, vib: f * 0.03, vibRate: 5.5, hold: d * 0.5 }); },
   ocarina: (o, t, f, d, v) => { tone(o, t, { type: 'sine', f, dur: d * 1.05, vol: v * 0.7, attack: 0.04, vib: f * 0.008, vibRate: 5, hold: d * 0.6 }); tone(o, t, { type: 'triangle', f: f * 2, dur: d, vol: v * 0.06, attack: 0.04 }); },
-  theremin: (o, t, f, d, v) => { tone(o, t, { type: 'sine', f: f * 0.97, f2: f, glide: 0.09, dur: d * 1.1, vol: v * 0.6, attack: 0.08, vib: f * 0.02, vibRate: 6, curve: 'lin', hold: d * 0.6 }); },
+  // an oscillator played without touch: the hand slides from the last note to this one, then shakes to keep it alive. A warm, slightly reedy tone that turns purer higher up
+  theremin: (o, t, f, d, v) => {
+    const c = o.context, full = t + Math.min(0.42, d), was = HAND.get(o), slur = was && t > was.t + 0.02 && t - was.end < 0.3 && was.f !== f, slide = Math.min(slur ? 0.05 + 0.05 * Math.abs(Math.log2(f / was.f)) : 0.06, d * 0.4), end = t + d + 0.45; HAND.set(o, { t, f, end: t + d });
+    const s = c.createOscillator(), low = c.createBiquadFilter(), warm = c.createBiquadFilter(), g = c.createGain(), shake = c.createOscillator(), depth = c.createGain(), swell = c.createGain(), drift = c.createOscillator(), stray = c.createGain();
+    s.setPeriodicWave(c.createPeriodicWave(new Float32Array(11), Float32Array.from([0, 1, 0.5, 0.34, 0.2, 0.13, 0.085, 0.05, 0.03, 0.02, 0.012])));
+    s.frequency.setValueAtTime(slur ? was.f : f * 0.94, t); s.frequency.exponentialRampToValueAtTime(f, t + slide);
+    low.type = 'lowpass'; low.frequency.value = 2300; low.Q.value = 0.5; warm.type = 'peaking'; warm.frequency.value = 620; warm.Q.value = 0.9; warm.gain.value = 5;
+    shake.frequency.value = 6.2; depth.gain.setValueAtTime(0, t); swell.gain.setValueAtTime(0, t); if (d > 0.2) { depth.gain.setValueAtTime(0, t + 0.12); depth.gain.linearRampToValueAtTime(34, full); swell.gain.setValueAtTime(0, t + 0.12); swell.gain.linearRampToValueAtTime(v * 0.09, full); swell.gain.setTargetAtTime(0, t + d, 0.05); }
+    drift.frequency.value = 0.83; stray.gain.value = 4; s.detune.value = -2;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.8, t + Math.min(0.045, d * 0.3)); g.gain.linearRampToValueAtTime(v, t + Math.max(0.05, d * 0.6)); g.gain.setTargetAtTime(0, t + Math.max(0.05, d * 0.6, d - 0.02), 0.06);
+    shake.connect(depth); depth.connect(s.detune); shake.connect(swell); swell.connect(g.gain); drift.connect(stray); stray.connect(s.detune); s.connect(low); low.connect(warm); warm.connect(g); g.connect(o);
+    for (const n of [s, shake, drift]) { n.start(t); n.stop(end); } s.onended = () => { s.onended = null; for (const n of [g, depth, swell, stray]) n.disconnect(); };
+  },
   brass: (o, t, f, d, v) => { tone(o, t, { type: 'sawtooth', f, dur: d * 1.05, vol: v * 0.42, attack: 0.03, filter: Math.min(2600, f * 4), hold: d * 0.5, vib: f * 0.006, vibRate: 5 }); tone(o, t, { type: 'square', f: f / 2, dur: d, vol: v * 0.1, attack: 0.03, filter: 900, hold: d * 0.5 }); },
   accordion: (o, t, f, d, v) => { tone(o, t, { type: 'square', f, dur: d * 1.02, vol: v * 0.22, attack: 0.02, filter: 1800, hold: d * 0.6 }); tone(o, t, { type: 'square', f, detune: 9, dur: d * 1.02, vol: v * 0.18, attack: 0.02, filter: 1600, hold: d * 0.6 }); },
   calliope: (o, t, f, d, v) => { tone(o, t, { type: 'sine', f, dur: d * 1.02, vol: v * 0.55, attack: 0.02, vib: f * 0.012, vibRate: 6.5, hold: d * 0.6 }); tone(o, t, { type: 'square', f: f * 2, dur: d, vol: v * 0.06, attack: 0.02, filter: 3000, hold: d * 0.6 }); },
@@ -436,8 +450,10 @@ const V = {
   saw_bass: (o, t, f, d, v) => { tone(o, t, { type: 'sawtooth', f, dur: Math.min(0.4, d), vol: v * 0.5, attack: 0.003, filter: Math.min(900, f * 6), q: 2.5 }); tone(o, t, { type: 'sine', f, dur: Math.min(0.4, d), vol: v * 0.5 }); },
   tuba: (o, t, f, d, v) => { tone(o, t, { type: 'square', f, dur: Math.min(0.35, d), vol: v * 0.35, attack: 0.02, filter: 500 }); tone(o, t, { type: 'sine', f, dur: Math.min(0.35, d), vol: v * 0.5, attack: 0.02 }); },
   chip_bass: (o, t, f, d, v) => tone(o, t, { type: 'triangle', f, dur: Math.min(0.3, d * 0.9), vol: v * 1.1, attack: 0.002 }),
-  ...VOICES,
 };
+Object.assign(STAND_IN,V);
+Object.assign(V,VOICES);
+Object.assign(V,SYNTHS);
 export const MUSIC_VOICES = Object.keys(V);
 export const KIT_NAMES = Object.keys(DRUM_KITS);
 const _vc = {};
@@ -545,8 +561,10 @@ export function tempoFor(tr) {
   for (const k of [0.5, 1, 2]) { const b = c * k; const e = Math.abs(Math.log(b / tr.bpm)); if (e < err) { err = e; best = b; } }
   return best;
 }
+// every instrument a theme or a song plays
+export const voicesOf = (id) => { const tr = TRACKS[resolveTrack(id)]; return tr ? (tr.score || tr.song)?.tracks.map((l) => SONG_VOICE[l.voice] || l.voice) || Object.values(tr.inst) : []; };
 function makeDeck(id, at, fade = 0.6, sum = S.musicSum) {
-  const c = sum.context, tr = TRACKS[id] || TRACKS.meadow;
+  const c = sum.context, tr = TRACKS[id] || TRACKS.meadow; ready(voicesOf(id));
   const gain = c.createGain(); gain.gain.value = 0.0001; gain.connect(sum);
   const stems = {}; const mix = mixFor(tr);
   for (const L of LAYERS) { const g = c.createGain(); g.gain.value = mix[L]; g.connect(gain); stems[L] = g; }
@@ -621,7 +639,7 @@ function playStep(d, t) {
   if (pp && stemOn(d, 'pad') && pp.p[sb % pp.p.length] === 'x') {
     let len = 1; while (sb + len < spb && pp.p[(sb + len) % pp.p.length] !== 'x') len++;
     const dur = pp.short ? Math.min(len * sd, pp.short * 4 * sd) : len * sd;
-    const tones = pp.fifth ? [0, 7, 12] : ch.tones;
+    const tones = pp.fifth ? ['power', 'drone'].includes(tr.inst.pad) ? [0, 12] : [0, 7, 12] : ch.tones; // those two bring a fifth of their own
     const per = (pp.fifth ? 0.07 : 0.055) * (tones.length > 3 ? 0.85 : 1);
     tones.forEach((tn, i) => voice(tr.inst.pad)(out.pad, tt + (pp.strum ? i * pp.strum : 0), N(R0 + ch.root + tn - 12), dur, per));
   }
