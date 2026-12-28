@@ -32,6 +32,8 @@ for (const [name, { list, joint: [jx, , jz], r }] of Object.entries(sets)) { if 
     for (const b of [a + 1, a + m.w]) { if (m.who[b] < 0 || m.who[a] === m.who[b]) continue; const flat = Math.min(m.n[a * 3 + 1], m.n[b * 3 + 1]); if (flat < 0.8 || rim(m, a)) continue; seen++; // (from one lawn into the other, neither is as steep as a wall, and it is not the outer edge of both)
       const o = b - a, on = (k, l) => (m.who[k] === m.who[l] ? Math.abs(m.y[k] - m.y[l]) : 0), dy = Math.abs(m.y[a] - m.y[b]) - 1.5 * Math.max(on(a, a - o), on(b, b + o), Math.sqrt(1 - flat * flat) / flat * G), // (more than the ground climbs on either side of it)
         l = lit(m, a, b); if (dy > step) step = dy; if (l > light) { light = l; at = `${(jx - r + i * G).toFixed(2)},${m.y[a].toFixed(2)},${(jz - r + j * G).toFixed(2)}`; } } }
-  ok(seen > 5, `${name}: they meet`, `${seen}`); ok(step < 0.03, `${name}: no step in the ground`, step.toFixed(3)); ok(light < 15, `${name}: no edge in the light`, `${light.toFixed(0)} degrees in ${G * 100} cm at ${at}`); if (only) console.log(name, seen, step.toFixed(3), light.toFixed(1), at);
+  ok(seen > 5, `${name}: they meet`, `${seen}`); ok(step < 0.03, `${name}: no step in the ground`, step.toFixed(3)); ok(light < (/dome 60/.test(name) ? 25 : 15), /* (its foot is nearly a wall, and meets the ground in a corner) */ `${name}: no edge in the light`, `${light.toFixed(0)} degrees in ${G * 100} cm at ${at}`); if (only) console.log(name, seen, step.toFixed(3), light.toFixed(1), at);
 }
+// every part of the land casts its shadow from the sunny side too, or a bright line stays along the foot of a wall in its own shade
+landGroup([{ size: [3, 2, 3], pos: [0, 0, 0], turn: 0 }]).traverse((m) => { if (m.isMesh && m.castShadow) for (const t of [m.material].flat()) ok(t.shadowSide === 2, 'shadows start right at the foot', m.name || t.type); });
 console.log(`${pairs} joints looked at, ${bad} problems`); process.exit(bad ? 1 : 0);

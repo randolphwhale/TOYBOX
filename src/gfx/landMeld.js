@@ -39,20 +39,25 @@ export function meldOf(pieces) {
     c = null; for (const u of all) if (all.some((o) => o !== u && Math.max(u[1] - o[2], o[1] - u[2]) <= LEVEL + (u[3] + o[3]) * (2 * R + STEP + HALF) && (u[3] > 0.001 || o[3] > 0.001 || Math.abs(u[1] - o[1]) > 0.001))) (c ||= new Set()).add(u[0]);
     cells.set(k, c); return c; };
   // how much the lawn at a place lies off this piece's own top, and which way it looks. null: this piece alone
+  // (a wall of grass that stands about upright meets the ground in a plain corner, as a block's does)
+  const upright = (n) => clamp((Math.hypot(n[0], n[2]) / Math.max(0.02, n[1]) - 1.3) / 1.5, 0, 1);
   const lawnAt = (piece, x, z) => {
     if (!meets(x, z)?.has(piece)) return null; const near = tile(x, z); if (!near) return null; // (wall: nor does the ground bend where it is about upright)
-    const y = piece.top(x, z), n = piece.normal(x, z), s = steep(n), gx = -n[0] / Math.max(0.05, n[1]), gz = -n[2] / Math.max(0.05, n[1]), wall = clamp(2 * Math.hypot(gx, gz) - 2, 0, 1), I = Math.round(x / G), J = Math.round(z / G);
+    const y = piece.top(x, z), n = piece.normal(x, z), s = steep(n), mine = upright(n), gx = -n[0] / Math.max(0.05, n[1]), gz = -n[2] / Math.max(0.05, n[1]), wall = clamp(2 * Math.hypot(gx, gz) - 2, 0, 1), I = Math.round(x / G), J = Math.round(z / G);
     let W = 0, V = 0, up = 0, nx = 0, ny = 0, nz = 0, met = false;
     for (const [di, dj] of DISC) { const i = I + di, j = J + dj, dx = i * G - x, dz = j * G - z, q = (dx * dx + dz * dz) / (R * R); if (q >= 1) continue; const w = (1 - q) ** 2, v = q * R * R < RH * RH ? (1 - q * R * R / (RH * RH)) ** 2 : 0, r = Math.sqrt(q) * R; W += w; V += v;
       const a = node(i, j, near), flat = y + gx * dx + gz * dz, fits = (o) => o[3] === piece || Math.abs(o[0] - flat) <= LEVEL + (o[2] + s) * (r + STEP); let left = 1, last = a.length - 1; while (last >= 0 && !fits(a[last])) last--;
       if (last < 0 || a.length === 1 && a[0][3] === piece) { nx += w * n[0]; ny += w * n[1]; nz += w * n[2]; continue; }
       // the highest lawn that goes on from here. Towards its outer edge the one below shows through, or the grid would show as teeth along a steep foot
-      for (let q = 0; q <= last && left > 0; q++) { const c = a[q]; if (q < last && !fits(c)) continue; const part = q === last ? left : left * c[4], u = w * part; left -= part; if (part <= 0) continue;
-        if (c[3] === piece) { nx += u * n[0]; ny += u * n[1]; nz += u * n[2]; continue; } met = true; nx += u * c[1][0]; ny += u * c[1][1]; nz += u * c[1][2]; if (v) { let own = flat; for (const o of a) if (o[3] === piece) own = o[0]; up += v * part * clamp(3 - 2 * c[2], 0, 1) * (c[0] - own); } } }
+      const q0 = q; for (let q = 0; q <= last && left > 0; q++) { const c = a[q]; if (q < last && !fits(c)) continue; const part = q === last ? left : left * c[4], u = w * part; left -= part; if (part <= 0) continue;
+        if (c[3] === piece) { nx += u * n[0]; ny += u * n[1]; nz += u * n[2]; continue; } met = true;
+        // how high a place is above it counts as well as how far to the side, or the light of the ground would climb a steep wall: but not what its own steepness makes up for
+        const n2 = c[1], high = Math.max(0, Math.abs(c[0] - y) - Math.hypot(n2[0], n2[2]) / Math.max(0.02, n2[1]) * r - 0.02), e = Math.max(0, 1 - q0 - high * high / (R * R)) ** 2, h = w > 0 ? u * e / w * (1 - Math.max(mine, upright(n2))) : 0, k = u - h;
+        nx += h * n2[0] + k * n[0]; ny += h * n2[1] + k * n[1]; nz += h * n2[2] + k * n[2]; if (v) { let own = flat; for (const o of a) if (o[3] === piece) own = o[0]; up += v * part * clamp(3 - 2 * c[2], 0, 1) * (c[0] - own); } } }
     if (!met) return null; const l = Math.hypot(nx, ny, nz) || 1; if (Math.abs(up) < 0.002 * V && (nx * n[0] + ny * n[1] + nz * n[2]) / l > 0.9998) return null; return { up: V ? up / V * (1 - wall) : 0, n: [nx / l, ny / l, nz / l], own: n };
   };
 
-  return (net, piece) => {
+  const meld = (net, piece) => {
     if (!piece.lawn) return net; const { p: P, n: N, t: T, c: C } = net, seen = [], at = (i) => (seen[i] === undefined ? (seen[i] = piece.top(P[i * 3], P[i * 3 + 2]) - P[i * 3 + 1] > 0.9 ? null : lawnAt(piece, P[i * 3], P[i * 3 + 2])) : seen[i]);
     const wants = new Map(), half = new Map(), halfway = new Map(), // (what was found halfway along an edge is there for the point that comes there)
        id = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
@@ -78,4 +83,7 @@ export function meldOf(pieces) {
       const v = [0, 1, 2].map((q) => N[i * 3 + q] + up * (m.n[q] - m.own[q])), l = Math.hypot(...v) || 1; for (let q = 0; q < 3; q++) N[i * 3 + q] = v[q] / l; }
     return net;
   };
+  // how far the grass of a piece is drawn below its own top at a place: a wall of earth under it has to stay as far down
+  meld.drop = (piece, x, z) => (piece.lawn ? clamp(-(lawnAt(piece, x, z)?.up || 0), 0, 0.2) : 0);
+  return meld;
 }

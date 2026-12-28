@@ -35,6 +35,9 @@ const LIGHT = /* glsl */`
     vec3 tbUpV = hemisphereLights[0].direction; vec3 tbLit = tbSunVis * directionalLights[0].color * RECIPROCAL_PI;
     float tbY = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
     float tbEdge = 1.0 - tbNdv; tbEdge *= tbEdge; tbEdge *= tbEdge * (1.0 - saturate(dot(tbNv, tbUpV)));
+#if defined(TB_SHEEN) && !defined(TB_BALL)
+    tbEdge *= tbSunVis * saturate(dot(tbNv, directionalLights[0].direction) * 2.0); // a lip of grass is thin: in shade this light is a bright line round the land
+#endif
     outgoingLight += (diffuseColor.rgb + tbY * 0.15) * hemisphereLights[0].skyColor * tbEdge * 0.3;
 #ifdef TB_SHEEN
     vec3 tbS = directionalLights[0].direction;
@@ -100,6 +103,7 @@ vec3 tbBall(vec3 p, float m, float k){
 //         blades: no map; for small upright pieces whose normal is the ground's normal: the same broad tint as the ground under them.
 export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, warm = [1, 1, 1], cool = [1, 1, 1], freq = [1 / 9, 1 / 9, 1 / 9], amp = 1, soft = [0.3, 0.7], vertexColors = true, shift = null, tri = 0, ball = false, blades = false, sheen = 0, cut = null, ink = null } = {}) {
   const m = new THREE.MeshLambertMaterial({ map, color, vertexColors });
+  m.shadowSide = THREE.DoubleSide; // the sunny side casts too, as on every kit material: with only the far side casting, the shadow began a hair away from the wall and left a bright line along its foot
   const u = { tbA: { value: new THREE.Vector3(...warm) }, tbB: { value: new THREE.Vector3(...cool) }, tbFreq: { value: new THREE.Vector3(...freq) }, tbAmp: { value: amp }, tbSoft: { value: new THREE.Vector2(...soft) } };
   if (shift) { u.tbFrom = { value: new THREE.Vector3(...shift.from) }; u.tbTo = { value: new THREE.Vector3(...shift.to) }; u.tbTurn = { value: new THREE.Vector4(...shift.turn, 0) }; }
   if (cut?.grain) { u.tbGrain = { value: cut.grain }; if (cut.layers) u.tbLayers = { value: cut.layers }; } else cut = null;
@@ -129,7 +133,7 @@ vec4 tbTile(vec2 uv, float k){ vec2 b = ${rotate ? 'mat2(0.8, -0.6, 0.6, 0.8) * 
 #endif
 `;
     // the tile function needs the map uniform, so it goes in after the map chunk
-    sh.fragmentShader = '#define TB_SUN_VIS\nfloat tbSunVis = 1.0; float tbStrand = 0.5;\n' + (sheen ? `#define TB_SHEEN ${(+sheen).toFixed(3)}\n` : '') + (ink ? 'varying vec2 vTbI;\n' + ink.glsl : '') + (ball ? 'varying vec3 vTbL;\n' : tri ? 'varying vec3 vTbL; varying vec3 vTbN;\n' : '') + (cut ? `varying vec3 vTbP; varying float vTbUp; float tbFlat = 0.0; uniform sampler2D tbGrain;\n${cut.layers ? '#define TB_LAYERS\nuniform sampler2D tbLayers;\n' : ''}` : '') + (shift ? RECOLOUR : '') + NOISE + sh.fragmentShader
+    sh.fragmentShader = '#define TB_SUN_VIS\nfloat tbSunVis = 1.0; float tbStrand = 0.5;\n' + (sheen ? `#define TB_SHEEN ${(+sheen).toFixed(3)}\n` : '') + (ink ? 'varying vec2 vTbI;\n' + ink.glsl : '') + (ball ? '#define TB_BALL\nvarying vec3 vTbL;\n' : tri ? 'varying vec3 vTbL; varying vec3 vTbN;\n' : '') + (cut ? `varying vec3 vTbP; varying float vTbUp; float tbFlat = 0.0; uniform sampler2D tbGrain;\n${cut.layers ? '#define TB_LAYERS\nuniform sampler2D tbLayers;\n' : ''}` : '') + (shift ? RECOLOUR : '') + NOISE + sh.fragmentShader
       .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + (ball ? '#ifdef USE_MAP' + BALL + '#endif\n' : tile))
       .replace('#include <map_fragment>', `
       float tbMix = smoothstep(0.46, 0.54, tbN(vTbW * vec3(0.21, 0.13, 0.21) + 7.0));${sampleTile}
