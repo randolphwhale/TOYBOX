@@ -20,7 +20,7 @@ async function run(cadence,{yaw=0,real=true,noBoss=false,trace=false}={}){
   if(yaw)c.yaw=yaw;
   if(noBoss){r._boss.noBossFrame=true;r._bossScan=0}
   const before=c.yaw;
-  k('KeyE');t();k('KeyE',false);
+  k('KeyQ');t();k('KeyQ',false);
   assert(hub.panel?.owner?.isSign&&w.ctx.paused);
   if(!real)hub.panel.owner.isSign=false;
   const loc=p.pos.clone(),mark=new THREE.Vector3(13,5,-8);

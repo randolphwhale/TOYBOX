@@ -99,6 +99,7 @@ import { GameState, installSimServices } from './GameState.js';
 import { createBlobShadows } from '../gfx/particles.js';
 import { Signals } from './Signals.js';
 import { Input, consumePress } from './Input.js';
+import { consumeDive } from '../input/diveButton.js';
 import { PlayerController } from './PlayerController.js';
 import { ThirdPersonCamera } from './ThirdPersonCamera.js';
 import { Events } from '../core/Events.js';
@@ -892,7 +893,7 @@ export class World {
     let playerInput = this.input;
     const grip = this.player?.isClimbing ? this.player.climb : this.player?.state === 'ledge' && this.player.ledge;
     if (grip && !ctx.paused) {
-      const dropGrip = consumePress(this.input, 'action');
+      const dropGrip = consumeDive(this.input); consumePress(this.input, 'action');
       const turnNet = grip.kind === 'net' && consumePress(this.input, 'attack');
       if (dropGrip || turnNet) playerInput = Object.assign(Object.create(this.input), { dropGrip, turnNet });
     }

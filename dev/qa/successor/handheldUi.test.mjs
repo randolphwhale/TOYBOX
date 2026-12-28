@@ -101,7 +101,7 @@ try {
   });
   await test('two hands on the keys: the text box shows the key the prompts show', async () => {
     const shows = async () => { await talk({ say: 'Hello there!' }); await sleep(500); const k = await ev(() => document.querySelector('[aria-keyshortcuts]').ariaKeyShortcuts); await ev(() => app.world.ctx._npcHub.closePanel()); await sleep(300); return k; };
-    await sleep(800); await tap('w'); await pg.mouse.move(300, 300); await pg.mouse.down(); await pg.mouse.up(); await sleep(800); assert.equal(await shows(), 'E'); await sleep(800); await tap('ArrowUp'); await until(() => document.body.dataset.inputFamily === 'th'); assert.equal(await shows(), 'Enter');
+    await sleep(800); await tap('w'); await pg.mouse.move(300, 300); await pg.mouse.down(); await pg.mouse.up(); await sleep(800); assert.equal(await shows(), 'Q'); await sleep(800); await tap('ArrowUp'); await until(() => document.body.dataset.inputFamily === 'th'); assert.equal(await shows(), 'Enter');
   });
   await test('every window size and pixel setting, Handheld and Console', async () => {
     for (const [w, h, px, look] of [[1920, 1080, 'fine', 0], [1440, 900, 'fine', 0], [1366, 768, 'medium', 0], [1280, 720, 'chunky', 0], [900, 600, 'fine', 0], [844, 390, 'fine', 0], [1280, 720, 'fine', 1], [1000, 760, 'fine', 1]]) {

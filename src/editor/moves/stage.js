@@ -30,7 +30,7 @@ const SETS = {
   pool: () => [slab(0, -7, 14, 14, 0, 3), P('water', [0, -4.2, 11.8], [3.5, 4, 5.9]), slab(0, 12, 14, 24, -4.2, 1), slab(0, 27, 14, 8, 0, 3)],
 };
 
-const KEYS = ['jump', 'crouch', 'action', 'respawn', 'attack', 'spin', 'run', 'aim', 'cast', 'swap', 'drop', 'whistle', 'tiptoe'];
+const KEYS = ['jump', 'crouch', 'action', 'dive', 'respawn', 'attack', 'spin', 'run', 'aim', 'cast', 'swap', 'drop', 'whistle', 'tiptoe'];
 const btn = () => ({ pressed: false, held: false, released: false });
 function scripted(real) {
   const i = { move: { x: 0, z: 0 }, moveTap: { x: 0, z: 0 }, spellSel: -1, spellCycle: 0, look: { dx: 0, dy: 0 }, zoom: 0, usingGamepad: false, usingTouch: false, poll() {}, dispose() {}, resetForSpawn() {} };
@@ -71,11 +71,11 @@ export const SHOWS = {
   tripleJump: { set: 'flat', *run(a) { yield* runUp(a, 0.4); for (let k = 0; k < 3; k++) { yield* hop(a); yield* fly(a); yield* a.until(() => a.p.grounded, 2); } a.allUp(); yield* a.wait(0.6); } },
   longJump: { set: 'flat', *run(a) { yield* TAKEOFF.longJump(a); yield* land(a); } },
   flips: { set: 'flat', *run(a) { yield* TAKEOFF.backflip(a); yield* land(a); a.p.yaw = 0; yield* TAKEOFF.sideflip(a); yield* land(a); } },
-  roll: { set: 'flat', *run(a) { yield* runUp(a, 0.35); a.hold('crouch'); yield; a.tap('action'); yield* a.wait(0.9); a.allUp(); yield* a.wait(0.5); } },
-  rollJump: { set: 'flat', *run(a) { yield* runUp(a, 0.35); a.hold('crouch'); yield; a.tap('action'); yield* a.wait(0.25); a.hold('jump'); yield* a.until(() => !a.p.grounded, 0.3); a.up('crouch'); yield* land(a); } },
+  roll: { set: 'flat', *run(a) { yield* runUp(a, 0.35); a.hold('crouch'); yield; a.tap('dive'); yield* a.wait(0.9); a.allUp(); yield* a.wait(0.5); } },
+  rollJump: { set: 'flat', *run(a) { yield* runUp(a, 0.35); a.hold('crouch'); yield; a.tap('dive'); yield* a.wait(0.25); a.hold('jump'); yield* a.until(() => !a.p.grounded, 0.3); a.up('crouch'); yield* land(a); } },
   airJump: { set: 'flat', *run(a) { yield* TAKEOFF.airJump(a); yield* land(a); } },
   airSpin: { set: 'flat', *run(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.spin(); yield* land(a); } },
-  dive: { set: 'flat', *run(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.tap('action'); yield* land(a); yield* a.wait(0.4); } },
+  dive: { set: 'flat', *run(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.tap('dive'); yield* land(a); yield* a.wait(0.4); } },
   groundPound: { set: 'flat', *run(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.go(0); a.tap('crouch'); yield* land(a); } },
   poundJump: { set: 'flat', *run(a) { yield* TAKEOFF.poundJump(a); yield* land(a); } },
   twirl: { set: 'flat', *run(a) { yield* TAKEOFF.twirl(a); yield* land(a, 4); } },
@@ -94,7 +94,7 @@ export const SHOWS = {
   burstKick: { set: 'line', *run(a) { yield* near(a); yield* combo(a, 'RRS'); yield* a.wait(1.4); } },
   downPunch: { set: 'foes', *run(a) { yield* near(a); yield* combo(a, 'RSR'); yield* a.wait(1.8); } },
   flipKick: { set: 'pair', *run(a) { yield* near(a); yield* combo(a, 'RSS'); yield* a.wait(1.4); } },
-  flyKick: { set: 'foes', *run(a) { yield* a.wait(0.3); a.tap('action'); a.tap('attack'); yield* a.wait(1.7); } },
+  flyKick: { set: 'foes', *run(a) { yield* a.wait(0.3); a.tap('dive'); a.tap('attack'); yield* a.wait(1.7); } },
   backKick: { set: 'pair', *run(a) { yield* near(a); a.hold('crouch'); yield* a.wait(0.12); a.hold('jump'); yield* a.until(() => a.p.state === 'backflip', 0.3); yield* a.wait(0.06); a.tap('attack'); yield* a.wait(0.2); a.allUp(); yield* a.until(() => a.p.grounded, 2); yield* a.wait(0.8); } },
   runStop: { set: 'flat', *run(a) { yield* a.wait(0.3); a.go(1); a.hold('run'); yield* a.wait(0.9); a.allUp(); yield* a.wait(1); } },
   airPunch: { set: 'flat', *run(a) { yield* TAKEOFF.jump(a); yield* a.wait(0.12); a.tap('attack'); yield* a.wait(0.2); a.tap('attack'); yield* land(a); } },
@@ -123,10 +123,10 @@ const FROM_RUN = {
   *wallKick(a) { yield* TAKEOFF.wallKick(a); yield* a.until(() => a.p.controlLock <= 0 && a.p.vel.y < 5, 0.6); a.up('jump'); }, *poundJump(a) { yield* TAKEOFF.poundJump(a); a.go(1); yield* fly(a); },
   *bounce(a) { yield* runUp(a, 0.4); a.p.bounce(16); yield* a.until(() => a.p.vel.y < 3, 1); }, *airSpin(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.spin(); yield* a.wait(0.2); },
   *punch(a) { yield* TAKEOFF.jump(a); yield* a.wait(0.15); a.tap('attack'); yield* a.wait(0.2); a.up('jump'); },
-  *dive(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.tap('action'); yield* a.wait(0.2); }, *rollout(a) { yield* FROM_RUN.dive(a); a.tap('jump'); yield* a.wait(0.16); }, *groundPound(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.tap('crouch'); yield* a.wait(0.05); },
+  *dive(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.tap('dive'); yield* a.wait(0.2); }, *rollout(a) { yield* FROM_RUN.dive(a); a.tap('jump'); yield* a.wait(0.16); }, *groundPound(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.tap('crouch'); yield* a.wait(0.05); },
 };
 const NEXT_RUN = {
-  *airSpin(a) { a.spin(); }, *punch(a) { a.tap('attack'); }, *dive(a) { a.tap('action'); }, *groundPound(a) { a.tap('crouch'); }, *airJump(a) { a.p.airJumpsLeft = Math.max(1, a.p.airJumpsLeft); a.tap('jump'); }, *rollout(a) { a.tap('jump'); },
+  *airSpin(a) { a.spin(); }, *punch(a) { a.tap('attack'); }, *dive(a) { a.tap('dive'); }, *groundPound(a) { a.tap('crouch'); }, *airJump(a) { a.p.airJumpsLeft = Math.max(1, a.p.airJumpsLeft); a.tap('jump'); }, *rollout(a) { a.tap('jump'); },
   *wallKick(a) { yield* a.until(() => a.p.wallT < 0.05, 1.2); yield; a.tap('jump'); yield* a.wait(0.1); a.go(a.dir ? 1 : -1); }, *ledgeGrab(a) { yield* a.until(() => a.p.state === 'ledge', 1.2); yield* a.wait(0.5); },
 };
 // kicks and grabs need a wall right where the first move takes Lad: `meets` has the stage fly it once in the open and build one there

@@ -145,7 +145,7 @@ function a5() {
   ['p1', 'p2', 'p3'].forEach((ch) => L.rule({ on: 'channelOn', channel: ch }, { do: 'addVar', var: 'Pounds', value: 1 }, { name: 'Count switch ' + ch }));
   L.rule({ on: 'varCompare', var: 'Pounds', op: '>=', value: 3 }, [{ do: 'vanish', group: 'Fence' }, { do: 'appear', group: 'Prize' }], { name: 'Open the fence' });
   L.vars({ Pounds: 0 });
-  L.sign('Press {action} in the air to dive forward. Hold {crouch} and press {action} to roll.', [-3, 1, 9], { yaw: 180 });
+  L.sign('Press {dive} in the air to dive forward. Hold {crouch} and press {dive} to roll.', [-3, 1, 9], { yaw: 180 });
   // the roll tunnel: a low roof you dive or roll under for the coins
   blk(L, 'block', -8, 14, 2.6, 3, 6, 0.6, { props: { color: '#a0d8ff' } });
   L.group('Tunnel', [0, 1, 2].map((i) => L.add('coin', [-8, 1.5, 12 + i * 2])));

@@ -1,3 +1,4 @@
+import { divePressed, consumeDive } from '../../input/diveButton.js';
 import { matchesSchedule } from '../../systems/calendar.js';
 // w4_quest runtime: ctx.kits.quest (API in ./index.js). One service per World build: progress state (abilities, items, upgrades,
 // shards, rooms, bosses, opened gates, warps), the hero layer (ability tuning + unlocked moves, energy, Comet Dash, Snaplash zips,
@@ -248,12 +249,12 @@ export function createQuest(ctx, world) {
       Q.dashT -= dt; const d = Q._dashDir; p.vel.x = d.x * DASH_SPEED; p.vel.z = d.z * DASH_SPEED; if (p.vel.y < 0.4) p.vel.y = 0.4; p.controlLock = Math.max(p.controlLock || 0, 0.02);
       Q.dashing = true; if (Q.dashT <= 0 || grounded) { Q.dashT = 0; Q.dashing = false; p.vel.x *= 0.62; p.vel.z *= 0.62; }
     } else Q.dashing = false;
-    const act = inp?.action?.pressed;
+    const act = divePressed(inp);
     if (act && freeAction(p)) {
       // grapple first (an anchor in reach), then the air dash
-      if (Q.has('grapple')) { const a = bestAnchor(p); if (a && (grounded || Q.spend(getAbility('grapple')?.cost ?? 1))) { startZip(p, a); inp.action.pressed = false; return; } }
+      if (Q.has('grapple')) { const a = bestAnchor(p); if (a && (grounded || Q.spend(getAbility('grapple')?.cost ?? 1))) { startZip(p, a); consumeDive(inp); return; } }
       if (Q.has('dash') && !grounded && !dashUsed && p.stateClass === 'air' && p.state !== 'pound' && !p._launchFlight && Q.spend(getAbility('dash')?.cost ?? 1)) {
-        dashUsed = true; inp.action.pressed = false; p.diveUsed = true;
+        dashUsed = true; consumeDive(inp); p.diveUsed = true;
         const f = p.forward; Q._dashDir = new THREE.Vector3(f.x, 0, f.z).normalize(); Q.dashT = DASH_TIME; Q.dashing = true;
         p.vel.y = Math.max(p.vel.y, 1.5); sfx('whoosh', { pitch: 1.3 }); try { ctx.particles?.burst?.('sparkle', p.pos.clone().add(_v.set(0, 0.8, 0)), { count: 14, color: 0xff8a2a, speed: 3 }); } catch (e) {}
         try { ctx.events?.emit?.('playerMove', { name: 'cometDash' }); } catch (e) {}

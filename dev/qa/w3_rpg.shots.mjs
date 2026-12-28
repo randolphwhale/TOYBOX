@@ -26,7 +26,7 @@ try {
   await ev(() => { const w = app.world, p = w.player; const b = w.ctx.entities.find((e) => e.displayName === 'Baker Hollis'); p.pos.set(b.pos.x - 2.2, b.pos.y + 0.1, b.pos.z); p.yaw = Math.PI / 2; p.vel?.set?.(0, 0, 0); });
   await sleep(700); await shot('baker_marker_prompt');
   await ev(() => { const b = app.world.ctx.entities.find((e) => e.displayName === 'Baker Hollis'); b.interact(); }); await sleep(1500);
-  await pg.keyboard.press('KeyE'); await sleep(1600); await shot('quest_offer_dialogue');
+  await pg.keyboard.press('KeyQ'); await sleep(1600); await shot('quest_offer_dialogue');
   await pg.keyboard.press('KeyE'); await sleep(600); await pg.keyboard.press('KeyE'); await sleep(900); await pg.keyboard.press('KeyE'); await sleep(600);
   const st = await ev(() => app.world.ctx.kits.rpg.questState('sticky_errand')); log('  quest state after the talk', st);
   if (st !== 'active') { await ev(() => { app.world.ctx._npcHub?.closePanel?.(); app.world.ctx.kits.rpg.startQuest('sticky_errand'); }); res.notes.push('quest accepted by script (dialogue keys did not land on the accept choice)'); }

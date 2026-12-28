@@ -7,6 +7,7 @@
 //                 hits enemies; return a boss's own orbs). TAP Action for a diving save that catches shots on the way.
 //                 (Mirror spells bounce shots back at once; the keeper holds, aims and times the return.)
 // Pickups `champ_suit_vaulter` / `champ_suit_keeper`.
+import { diveBtn } from '../../input/diveButton.js';
 import * as THREE from 'three';
 import { defineSuit, suitPid } from '../../play/player/suits.js';
 import { registerSuitLook } from '../../play/player/suitlook.js';
@@ -51,7 +52,7 @@ export const KEEPER = defineSuit({
   hold(p, dt, input) {
     const d = p.suit.data;
     if (d.pressT != null) {
-      if (input.action?.held) { d.pressT += dt; if (d.pressT > 0.18 && onGround(p) && p.state !== 'champKeep') { p.setState('champKeep'); p._audio?.('stomp', { pitch: 1.4, volume: 0.4 }); } }
+      if (diveBtn(input).held) { d.pressT += dt; if (d.pressT > 0.18 && onGround(p) && p.state !== 'champKeep') { p.setState('champKeep'); p._audio?.('stomp', { pitch: 1.4, volume: 0.4 }); } }
       else {
         if(p.state!=='champKeep' && d.held) KEEPER_THROW(p,d);
         if (p.state === 'champKeep') { if (d.held) KEEPER_THROW(p, d); p.setState('idle'); }
@@ -82,7 +83,7 @@ export const KEEPER = defineSuit({
     p._accelH(dt,w,2.8,18,23,25);
     if(w.mag>.2)p._faceToward(w.x,w.z,dt*5);
     p.vel.y-=t.gravityDown*dt;p._suitMove(dt,input,t);
-    if(!p.grounded)p.setState('fall');else if(!input.action?.held)p.setState('idle'); } },
+    if(!p.grounded)p.setState('fall');else if(!diveBtn(input).held)p.setState('idle'); } },
 });
 function KEEPER_THROW(p, d) {
   const pr = d.held; d.held = null; if (!pr || pr.dead || pr.alive === false) return; fwdOf(p, _f);

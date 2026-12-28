@@ -229,7 +229,7 @@ export function buildTownShowcase() {
   add('vendor_stall', [18, 1, -6], { yaw: -90, id: 'stall_corner', props: { title: 'Corner Shop', stock: 'gear_snap_camera:12, heart:5, key:10, mana:6', style: 'meadow', keeper: 'npc_tide_fishmonger' } });
   add('shop_champ', [18, 1, 4], { yaw: -90, id: 'stall_champ' });
   // Quest 1 (required): Baker Bun's pie -> Sheriff Dusty. Baker gives channel A; pie on the table; delivered => E opens the garden gate
-  add('npc_meadow_baker', [-6, 1, -10], { yaw: 30, props: { name: 'Baker Bun', wander: 0, quest: 'A', lines: 'Oh dear, oh dear! Sheriff Dusty ordered a pie and my legs are too wobbly to deliver it.|Could you carry it to him? It\'s on the table right there. He\'s by the old well!', busy: 'Pick up the pie with E, then walk it over to Sheriff Dusty!', done: 'E', thanks: 'The Sheriff loved it? Hooray! Here, the garden gate key is yours.' } });
+  add('npc_meadow_baker', [-6, 1, -10], { yaw: 30, props: { name: 'Baker Bun', wander: 0, quest: 'A', lines: 'Oh dear, oh dear! Sheriff Dusty ordered a pie and my legs are too wobbly to deliver it.|Could you carry it to him? It\'s on the table right there. He\'s by the old well!', busy: 'Pick up the pie with {action}, then walk it over to Sheriff Dusty!', done: 'E', thanks: 'The Sheriff loved it? Hooray! Here, the garden gate key is yours.' } });
   add('block', [-9, 1, -11], { scale: [1, 0.5, 1], props: { color: 0xc98a4b } });
   add('quest_pie', [-9, 2, -11]);
   add('npc_gulch_sheriff', [10, 1, 12], { yaw: 200, props: { name: 'Sheriff Dusty', wander: 1, tag: 'sheriff', wants: 'pie', lines: 'Howdy. Waitin\' on a pie from the bakery. A sheriff can\'t work hungry.', thanks: 'Mighty fine pie. Mighty fine.' } });

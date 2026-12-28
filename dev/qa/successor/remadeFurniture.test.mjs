@@ -35,7 +35,7 @@ await play([part('home_f_stove', [0, 0, 3])], ({ e, tick }) => { const puff = e.
 await play([part('home_f_stove', [0, 0, 3], { state: 'off' })], ({ e }) => ok('and not when it is off', !e.object3D.getObjectByName('puff0')?.children.length));
 // the Signpost
 for (const shape of ['board', 'arrow', 'hanging']) await play([part('wooden_signpost', [0, 0, 1.6], { text: 'Hello there', shape })], ({ w, p, tick, key, e }) => {
-  p.yaw = 0; tick(20); const hub = npcHub(w.ctx); ok(`signpost, ${shape}: near it he is offered Read`, !!e._signReader && e._signReader.canInteract()); ok(`signpost, ${shape}: nothing opens until he asks`, !hub.busy); key('KeyE', 3); tick(5); ok(`signpost, ${shape}: the interact key opens the words`, !!hub.busy);
+  p.yaw = 0; tick(20); const hub = npcHub(w.ctx); ok(`signpost, ${shape}: near it he is offered Read`, !!e._signReader && e._signReader.canInteract()); ok(`signpost, ${shape}: nothing opens until he asks`, !hub.busy); key('KeyQ', 3); tick(5); ok(`signpost, ${shape}: the interact key opens the words`, !!hub.busy);
 });
 await play([part('wooden_signpost', [0, 0, 1.6], { text: '' })], ({ e }) => ok('a sign without words is bare and has nothing to read', !e._signReader));
 // the Updraft Fan lifts as the legacy one does

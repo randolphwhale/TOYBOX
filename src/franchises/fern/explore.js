@@ -20,10 +20,10 @@ const B = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
 // ------------------------------------------------------------ data registrations (idempotent: the kit keys them by id)
 registerGateStyle(FR, { label: 'Temple stone', frame: 0xc8b48a, trim: 0xb8572a, glow: 0xffb02e, stone: 'stone', shape: 'slab', breakFx: 'rubble', sound: 'pound' });
 export const RAPTOR = defineAbility({ id: 'raptor_hide', label: 'Raptor Hide', color: 0x9a5a2a, icon: 'suit', kind: 'suit', suit: 'fern_raptor_hide', franchise: FR, gateWord: 'thorn hedges',
-  verb: 'Sprint faster, run up Bark Walls, and press {action} to pounce: the pounce tears through Thorn Hedges',
+  verb: 'Sprint faster, run up Bark Walls, and press {dive} to pounce: the pounce tears through Thorn Hedges',
   blurb: 'A striped raptor hide with a feathered hood. You run like a raptor and the pack treats you as one of them.' });
 export const GLIDER = defineAbility({ id: 'frond_glider', label: 'Frond Glider', color: 0x5fbf3a, icon: 'glide', kind: 'suit', suit: 'fern_frond_glider', franchise: FR, gateWord: 'spore drafts',
-  verb: 'Hold Jump in the air to glide on a giant frond; Spore Drafts carry a glider up. Press {action} to curl into a leaf ball',
+  verb: 'Hold Jump in the air to glide on a giant frond; Spore Drafts carry a glider up. Press {dive} to curl into a leaf ball',
   blurb: 'A cloak of giant fern fronds. Glide over gaps and ride warm spore drafts up the canopy.' });
 export const VOICE = defineAbility({ id: 'thunder_voice', label: 'Thunder Voice', color: 0xff8a1f, icon: 'star', kind: 'passive', franchise: FR, gateWord: 'spike beds',
   verb: 'Your roars (Roar Horn, Roar Shell, mounts) count as the top of the Pecking Order: Spike Beds fold flat and beasts give way',

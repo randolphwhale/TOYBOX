@@ -13,10 +13,10 @@ import { C } from './models.js';
 const FR = 'champ';
 registerGateStyle(FR, { label: 'Stadium steel', frame: C.navy, trim: C.gold, glow: C.yellow, stone: 'metal', shape: 'portcullis', breakFx: 'sparks', sound: 'clank' });
 export const VAULT_AB = defineAbility({ id: 'champ_pole_vaulter', label: 'Pole-Vaulter Kit', color: C.track, icon: 'suit', kind: 'suit', suit: 'champ_pole_vaulter', franchise: FR, gateWord: 'high bars',
-  verb: 'Run to fill your run-up, then press {action} to plant the pole and vault: a full run-up clears 8 m',
+  verb: 'Run to fill your run-up, then press {dive} to plant the pole and vault: a full run-up clears 8 m',
   blurb: 'A fibreglass pole and spikes. Long run-ups become great heights.' });
 export const KEEP_AB = defineAbility({ id: 'champ_goalkeeper', label: 'Goalkeeper Gloves', color: C.lime, icon: 'suit', kind: 'suit', suit: 'champ_goalkeeper', franchise: FR, gateWord: 'shot alleys',
-  verb: 'Hold {action} to set your feet and catch shots from the front; let go to throw them back. Tap {action} to dive',
+  verb: 'Hold {dive} to set your feet and catch shots from the front; let go to throw them back. Tap {dive} to dive',
   blurb: 'Padded keeper gloves. Turret alleys and ball machines become safe to walk through.' });
 defineKeyItem({ id: 'locker_key', label: 'Locker Key', color: C.silver, icon: 'key', franchise: FR, blurb: 'A key on a numbered wristband. Opens Locker Doors.' });
 defineKeyItem({ id: 'season_pass', label: 'Season Pass', color: C.gold, icon: 'map', franchise: FR, blurb: 'A gold members\' pass on a lanyard. Opens Members\' Gates.' });

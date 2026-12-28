@@ -21,7 +21,7 @@ async function run(begin,thrust,release){
  const press=k=>i.simulateKey(k,true),off=k=>i.simulateKey(k,false),tap=k=>{press(k);off(k)};
  try{
   for(let t=0;t<420&&!S.finished;t++){
-   if(t===8){press('ShiftLeft');tap('KeyE');off('ShiftLeft')}
+   if(t===8){press('ShiftLeft');tap('KeyQ');off('ShiftLeft')}
    if(t===9)press('KeyW');
    if(thrust===14){if(t===begin)press("Space");if(t===begin+90)off("Space")}
    else if(t>=begin&&t<170){
@@ -29,7 +29,7 @@ async function run(begin,thrust,release){
     if(cycle===0)press('Space');if(cycle===thrust)off('Space');
    }
    if(thrust!==14){if(t===170)press('Space');if(t===194)off('Space')}
-   if(t===release)tap('KeyE');
+   if(t===release)tap('KeyQ');
    w.update(1/60);assert(!w._pErr&&!w.entities.some(e=>e._errd));
    if(t===9)assert(w.borrow?.host);
    if(t===release)assert(!w.borrow?.host);

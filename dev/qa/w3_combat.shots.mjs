@@ -36,7 +36,7 @@ try {
   await shot('blade_string');
   await sleep(1200); await shot('telegraph_rims');
   // rank bench panel
-  await put(18.6, 1.1, 8, Math.PI / 2); await sleep(700); await pg.keyboard.press('KeyE');
+  await put(18.6, 1.1, 8, Math.PI / 2); await sleep(700); await pg.keyboard.press('KeyQ');
   await sleep(800); const benchOpen = await ev(() => !!document.querySelector('.cb-panel')); if (!benchOpen) bad('bench panel did not open with the action key'); await shot('rank_bench_panel');
   await closePanel();
   // spells: give cards, cast some shapes at the crosshair
@@ -44,7 +44,7 @@ try {
   await ev(() => { const s = app.world.ctx.spells; s.mana = s.maxMana = 200; for (const id of ['cb_beanstalk', 'cb_springcap', 'cb_rime_floe', 'cb_sunspot']) s.add(id); });
   for (let i = 0; i < 4; i++) { await ev((k) => { const s = app.world.ctx.spells; s.mana = 200; const p = app.world.player; p.yaw = Math.PI + (k - 1.5) * 0.35; s.cast(s.deck.findIndex((d) => d.id === ['cb_beanstalk', 'cb_springcap', 'cb_rime_floe', 'cb_sunspot'][k])); }, i); await sleep(400); }
   await sleep(500); await shot('spell_shapes');
-  await put(-6, 1.1, -16.6, Math.PI); await sleep(700); await pg.keyboard.press('KeyE');
+  await put(-6, 1.1, -16.6, Math.PI); await sleep(700); await pg.keyboard.press('KeyQ');
   await sleep(800); await shot('deck_table_panel'); await closePanel();
   // surface walk with reactions
   await put(-2, 1.1, -38, Math.PI); await sleep(800); await shot('surface_walk');

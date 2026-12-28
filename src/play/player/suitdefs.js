@@ -1,6 +1,7 @@
 // W3-10 The 24 power suits (docs/design/mech_combat.md B8.2). Each one adds a traversal verb, not a stat. Engine and shared
 // states: ./suits.js. Looks: ./suitlook.js. Pickups / wardrobe / stripper / surface parts: src/parts/kit_suits.js.
 // Names, creatures and items are original.
+import { diveBtn } from '../../input/diveButton.js';
 import {iceSurface} from '../../gfx/ice.js';
 import * as THREE from 'three';
 import { defineSuit, hasTag, isWet, suitSettings, closestOnWire, wireAt, SUITS, SUIT_IDS } from './suits.js';
@@ -288,12 +289,12 @@ defineSuit({
   hold(p, dt, input) {
     const d = p.suit.data;
     if (d.pressT != null) {
-      if (input.action?.held) { d.pressT += dt; if (d.pressT > 0.22 && p.grounded && p.state !== 'shield') { p.setState('shield'); p._audio('stomp', { pitch: 0.5 }); p._dust(6, 1); } }
+      if (diveBtn(input).held) { d.pressT += dt; if (d.pressT > 0.22 && p.grounded && p.state !== 'shield') { p.setState('shield'); p._audio('stomp', { pitch: 0.5 }); p._dust(6, 1); } }
       else { if (d.pressT <= 0.22 && p.grounded && p.state !== 'shield') { p._startPound(); d.slam = true; p.poundPhase = 1; p.vel.y = -10; } if (p.state === 'shield') p.setState('idle'); d.pressT = null; }
     }
     if (p.water && (p._bubT = (p._bubT || 0) - dt) <= 0) { p._bubT = 0.4; p._burst('bubble', chest(p), { count: 2, speed: 0.6 }); }
   },
-  states: { shield(p, dt, input, w, t) { p.vel.set(0, Math.min(0, p.vel.y), 0); p._suitMove(dt, input, t); if (!input.action?.held) p.setState('idle'); } },
+  states: { shield(p, dt, input, w, t) { p.vel.set(0, Math.min(0, p.vel.y), 0); p._suitMove(dt, input, t); if (!diveBtn(input).held) p.setState('idle'); } },
   hurt: (p) => (p.state === 'shield' ? 'immune' : undefined),
   action(p, input, t) {
     const d = p.suit.data;
@@ -805,7 +806,7 @@ defineSuit({
       if (w.mag > 0.2) p._faceToward(w.x, w.z, 10 * dt);
       p.vel.x *= Math.exp(-8 * dt); p.vel.z *= Math.exp(-8 * dt);
       p.vel.y = isAir(p) ? Math.max(p.vel.y - t.gravityDown * 0.35 * dt, -3) : Math.min(0, p.vel.y);
-      if (!input.action?.held) {
+      if (!diveBtn(input).held) {
         if (d.shake < 0.3) { p.setState(p.grounded ? 'idle' : 'fall'); return; }
         const el = input.jump?.held ? 1.05 : input.crouch?.held ? 0.08 : 0.42, f = p.forward;
         d.rdir = new THREE.Vector3(f.x * Math.cos(el), Math.sin(el), f.z * Math.cos(el)); d.base = Math.atan2(f.x, f.z);
@@ -856,7 +857,7 @@ defineSuit({
   },
   hold(p, dt, input, t) {
     const d = p.suit.data; if (d.pressT == null) return;
-    if (input.action?.held) { d.pressT += dt; if (d.pressT > 0.4 && !d.echoed) { d.echoed = true; dropEcho(p); } return; }
+    if (diveBtn(input).held) { d.pressT += dt; if (d.pressT > 0.4 && !d.echoed) { d.echoed = true; dropEcho(p); } return; }
     if (!d.echoed) rewind(p, t);
     d.pressT = null; d.echoed = false;
   },
@@ -903,7 +904,7 @@ defineSuit({
   lose(p) { for (const q of p.suitPropsOf('twin')) q.remove(); for (const q of p.suitPropsOf('twin_line')) q.remove(); },
   hold(p, dt, input) {
     const d = p.suit.data; if (d.pressT == null) return;
-    if (input.action?.held) { d.pressT += dt; if (d.pressT > 0.4 && !d.dropped) { d.dropped = true; d.mirror = makeMirror(p); twinMake(p); p._audio('warp', { pitch: 1.4 }); } return; }
+    if (diveBtn(input).held) { d.pressT += dt; if (d.pressT > 0.4 && !d.dropped) { d.dropped = true; d.mirror = makeMirror(p); twinMake(p); p._audio('warp', { pitch: 1.4 }); } return; }
     if (!d.dropped) twinSwap(p);
     d.pressT = null; d.dropped = false;
   },
@@ -1004,7 +1005,7 @@ defineSuit({
       d.tier = tier;
       p._accelH(dt, w, 1, 20, 30, 40); if (w.mag > 0) p._faceToward(w.x, w.z, 8 * dt);
       p.vel.y = Math.min(0, p.vel.y) - t.gravityDown * dt;
-      if (!input.action?.held) {
+      if (!diveBtn(input).held) {
         const k = 0.45 + 0.55 * (d.charge / 0.8), f = p.forward; d.charge = 0; d.tier = 0;
         p.vel.set(f.x * 13 * k, 0, f.z * 13 * k); leap(p, 'longjump', 9 + 6 * k, t); resetAir(p, t);
         p._audio('jump2', { pitch: 0.9 }); p._dust(8, 2); p.model?.squash?.(1.4); p._move_('lilyLeap'); return;
@@ -1066,7 +1067,7 @@ defineSuit({
   course: 'Pinball tables, half-pipes, roll tracks',
   gauge: (p) => (p.state === 'curl' ? clamp(p.hSpeed / 22, 0, 1) : null),
   tune(t, p) { if (p.state === 'curl') t.lowHeight = 0.9; },
-  hold(p, dt, input) { const d = p.suit.data; if (p.state === 'curl' && isAir(p) && input.action?.held && d.revOk) { d.rev = Math.min(0.6, (d.rev || 0) + dt); if ((d.rvT = (d.rvT || 0) - dt) <= 0) { d.rvT = 0.06; p._burst('dust', p.pos, { count: 1 }); p._audio('ui', { pitch: 1 + d.rev, volume: 0.15 }); } } },
+  hold(p, dt, input) { const d = p.suit.data; if (p.state === 'curl' && isAir(p) && diveBtn(input).held && d.revOk) { d.rev = Math.min(0.6, (d.rev || 0) + dt); if ((d.rvT = (d.rvT || 0) - dt) <= 0) { d.rvT = 0.06; p._burst('dust', p.pos, { count: 1 }); p._audio('ui', { pitch: 1 + d.rev, volume: 0.15 }); } } },
   action(p, input, t) {
     const d = p.suit.data;
     if (p.state === 'curl') {
@@ -1128,7 +1129,7 @@ defineSuit({
     return false;
   },
   hurt: (p, o) => (o.reason === 'thorn' || o.reason === 'bramble' || (o.reason === 'spike' && isPlant(p.groundCollider)) ? 'immune' : undefined),
-  hold(p, dt, input) { const d = p.suit.data; if (d.grow) { if (input.action?.held && d.grow.h < 6) d.grow.h = Math.min(6, d.grow.h + dt * 5); else if (!input.action?.held || d.grow.h >= 6) { const g = d.grow; d.grow = null; plantVine(p, g); } } },
+  hold(p, dt, input) { const d = p.suit.data; if (d.grow) { if (diveBtn(input).held && d.grow.h < 6) d.grow.h = Math.min(6, d.grow.h + dt * 5); else if (!diveBtn(input).held || d.grow.h >= 6) { const g = d.grow; d.grow = null; plantVine(p, g); } } },
   action(p, input, t) {
     const d = p.suit.data;
     if (!plainGround(p)) return false;

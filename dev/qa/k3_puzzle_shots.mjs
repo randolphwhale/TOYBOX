@@ -64,9 +64,9 @@ if (!FILTER || /gallery|0[0-9]|1[0-9]/.test(FILTER)) {
   }
   if (want('04_pull')) {
     await standAt(2, 0, 1, 3); await sleep(1200);
-    await pg.keyboard.press('KeyE'); await sleep(400); await shot('04_pull_grab');
+    await pg.keyboard.press('KeyQ'); await sleep(400); await shot('04_pull_grab');
     await holdDir(2, 1, 700); await sleep(600); log('  pull ' + JSON.stringify(await state())); await shot('05_pulled');
-    await pg.keyboard.press('KeyQ'); await sleep(900); log('  undo ' + JSON.stringify(await state())); await shot('06_undo');
+    await pg.keyboard.press('KeyC'); await sleep(900); log('  undo ' + JSON.stringify(await state())); await shot('06_undo');
   }
   if (want('07_fill_gap')) { await standAt(3, 2, 4, 3); await sleep(800); log('  fill steps ' + JSON.stringify(await autoSteps(3, 5))); await sleep(1500); log('  fill ' + JSON.stringify(await state())); await shot('07_fill_gap'); }
   if (want('08_heavy')) { await standAt(5, 2, 5, 3); await sleep(1800 * SLOW); await shot('08_heavy_matters'); }

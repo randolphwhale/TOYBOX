@@ -18,10 +18,10 @@ import { markBeam } from './sun.js';
 const FR = 'dune';
 registerGateStyle(FR, { label: 'Sunscript sandstone', frame: 0xd9a868, trim: 0x2a4fa8, glow: 0xffd65a, stone: 'stone', shape: 'slab', breakFx: 'rubble', sound: 'thud' });
 export const SUNMIRROR_AB = defineAbility({ id: 'sunmirror', label: 'Sunmirror Suit', color: 0xf2b632, icon: 'suit', kind: 'suit', suit: 'sunmirror', franchise: FR, gateWord: 'mirror seals',
-  verb: 'You reflect sunbeams; stand in the sun to charge, then {action} fires a sun lance that opens Mirror Seals and lights dark rooms',
+  verb: 'You reflect sunbeams; stand in the sun to charge, then {dive} fires a sun lance that opens Mirror Seals and lights dark rooms',
   blurb: 'A gold-and-glass suit that drinks the sun. Carry light where no mirror reaches.' });
 export const DUNECALLER_AB = defineAbility({ id: 'dunecaller', label: 'Dunecaller Suit', color: 0xd9a54e, icon: 'suit', kind: 'suit', suit: 'dunecaller', franchise: FR, gateWord: 'sand ledges',
-  verb: 'On sand, {action} raises a pillar under your feet: reach ledges high above sand floors',
+  verb: 'On sand, {dive} raises a pillar under your feet: reach ledges high above sand floors',
   blurb: 'Sandstone sandals that call the dunes up beneath you.' });
 defineKeyItem({ id: 'tomb_lens', label: 'Tomb Lens', color: 0x9fd8ff, icon: 'key', franchise: FR, blurb: 'A great crystal lens from the Tomb of the Lens. Opens Lens Seals.' });
 defineKeyItem({ id: 'sun_cartouche', label: 'Sun Cartouche', color: 0xf2b632, icon: 'key', franchise: FR, blurb: 'A golden name tablet. Cartouche Doors know the name and open.' });

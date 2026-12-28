@@ -39,7 +39,7 @@ export const FOLD_PROPS = {
   folded: { type: 'bool', label: 'Start folded (shape B)', default: false },
   invert: { type: 'bool', label: 'Invert channel', default: false },
   autoBack: { type: 'number', label: 'Fold back after (s, 0 = stay)', default: 0, min: 0, max: 30, step: 0.5 },
-  pressE: { type: 'bool', label: 'E key folds it', default: true },
+  pressE: { type: 'bool', label: 'Interact key folds it', default: true },
   ...PAPER_PROPS,
 };
 
@@ -335,7 +335,7 @@ class CreaseSwitch extends PaperMech {
   }
 }
 export const creaseSwitch = mech('fold_crease_switch', 'Crease Switch', 'A paper tab you fold down (hit, E or step on in plate mode) to send a signal to Fold parts on its channel', [1.6, 1, 1.6],
-  { tags: ['switch', 'button', 'lever', 'signal', 'plate'], props: { channel: CH, mode: { type: 'select', label: 'Mode', options: ['toggle', 'plate', 'timer'], default: 'toggle' }, time: NUM('Timer (s)', 5, 1, 30, 0.5), pressE: { type: 'bool', label: 'E key folds it', default: true }, ...PAPER_PROPS } },
+  { tags: ['switch', 'button', 'lever', 'signal', 'plate'], props: { channel: CH, mode: { type: 'select', label: 'Mode', options: ['toggle', 'plate', 'timer'], default: 'toggle' }, time: NUM('Timer (s)', 5, 1, 30, 0.5), pressE: { type: 'bool', label: 'Interact key folds it', default: true }, ...PAPER_PROPS } },
   (part, kit) => { const ch = str(part, 'channel', 'A'); const c = CHAN_HEX[ch] ?? 0xffffff; const g = kit.group(); g.add(sheet(kit, 1.6, 0.2, 1.6, 'kraft')); g.add(at(inkRim(kit, 1.6, 1.6, 0.2), 0, 0, 0));
     const f = named(kit.group(), 'flap'); f.position.set(0, 0.2, -0.1); g.add(f); const t = tri(kit, 1.0, 0.9, kit.mat(c, { emissive: c, emissiveIntensity: 0.3 })); f.add(t); const b = tri(kit, 1.0, 0.9, C.paper); b.position.z = -0.01; f.add(b); g.userData.refs = { flap: f }; return g; },
   () => [box(1.6, 0.2, 1.6)], CreaseSwitch);
@@ -385,7 +385,7 @@ class PopupBook extends PaperMech {
   applyCols() { const st = this.turning ? 'T' : this.side > 0 ? 'R' : 'L'; this.setColEnabled(1, st === 'R'); this.setColEnabled(2, st === 'L'); this.setColEnabled(3, st === 'L'); this.setColEnabled(4, st === 'R'); }
 }
 export const popupBook = mech('fold_popup_book', 'Pop-Up Book', 'SET-PIECE: a giant open book. Its page turns from side to side (timer, hit/E or channel) and the uncovered side pops up a paper castle tower to climb', [PB.PW * 2, 3, PB.PD],
-  { tags: ['book', 'popup', 'platform', 'moving', 'setpiece'], tier: 2, props: { period: NUM('Turn every (s)', 6, 2, 30, 0.5), channel: CH0, pressE: { type: 'bool', label: 'E key turns it', default: true }, ...PAPER_PROPS } },
+  { tags: ['book', 'popup', 'platform', 'moving', 'setpiece'], tier: 2, props: { period: NUM('Turn every (s)', 6, 2, 30, 0.5), channel: CH0, pressE: { type: 'bool', label: 'Interact key turns it', default: true }, ...PAPER_PROPS } },
   (part, kit) => { const { PW, PD } = PB; const g = kit.group(); const cover = sheet(kit, PW * 2 + 0.3, 0.3, PD + 0.3, C.red); g.add(cover);
     for (const sx of [-1, 1]) { const pg = sheet(kit, PW - 0.05, 0.15, PD, 'ruled'); pg.position.set(sx * PW / 2, 0.3, 0); g.add(pg); }
     const spine = kit.mesh(G('pbSpine', () => { const geo = new THREE.CylinderGeometry(0.18, 0.18, PD + 0.3, 8); geo.rotateX(Math.PI / 2); return geo; }), C.gold); spine.position.set(0, 0.3, 0); g.add(spine);

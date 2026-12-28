@@ -45,7 +45,7 @@ export const DIALOGUES = {
     { id: 'teach', say: 'Half this town opens with shade! Stand a Shadow Plate in the dark and its door swings. Turn the Wheel and the dark moves.', goto: 'why' },
     { id: 'yes', say: 'Splendid! Oil the axle box behind the Wheel, then give the Wheel a turn yourself. Watch the shadows swing!', emote: 'happy', goto: '$end' },
     { id: 'busy', say: 'The axle box is right behind the Wheel. Oil it, turn it, come back!', if: Q('dune_q_wheel', 'active'), else: 'done' },
-    { id: 'busy2', say: '{gold}Tip:{/} you can turn the Wheel with E, or hit it from afar.', goto: '$end' },
+    { id: 'busy2', say: '{gold}Tip:{/} you can turn the Wheel with {action}, or hit it from afar.', goto: '$end' },
     { id: 'done', say: 'Listen to that! The town ticks again. Samira at the well looked troubled, though.', emote: 'happy', goto: '$end' },
   ] },
   dune_samira: { nodes: [
