@@ -37,14 +37,15 @@ export const pipe = (Base) => class extends Base {
   // at the lip, on its way out. true: it flies
   _pipeLip(seg, sp, side, v) {
     const T = set(_t, sp.f.T), out = v.x * sp.eU[0] * side + v.y * sp.eU[1] * side + v.z * sp.eU[2] * side, steep = Math.abs(sp.dy), up = out * steep, vt = v.dot(T);
-    if (up < FEEL.pipeLeast || steep < 0.94 || this.frozen) { // along the top
+    const asked = this.trickPress > 0 && this.t - this.trickPress < 0.35 && up > 0.3; // a trick asked for makes even a slow climb a flight
+    if ((up < FEEL.pipeLeast && !asked) || steep < 0.94 || this.frozen) { // along the top
       this._take(v.addScaledVector(set(_i, sp.eU), -out * side)); if (steep > 0.6 && Math.abs(vt) > 8) { this.coping = true; this.boost(0.16, 0.25, 'strip'); } return false;
     }
     const n = this.tier; this._dropDrift(); if (n) { this.boost(FEEL['boost' + n], FEEL['time' + n] * this.n.turbo, 'mt'); this.onMiniTurbo?.(n); }
     this.pipeFly = v.length(); this.mode = 'pipe'; this.airborne = true; this.airT = 0; this.groundT = 0; this.pipeSide = side; this.pipeH = 0.02;
     this.pipeV = clamp(FEEL.pipeUp + up * FEEL.pipeLift, 8, 24); const way = vt || this.along.dot(T) || 1; this.pipeVt = Math.sign(way) * Math.max(4, Math.abs(vt)); // it always gets on a little
     this.body.grounded = false; this.tricked = false; this.trickT = this.flipVis = 0; this.fly = this.pipeFly; this.launchSpeed = this.pipeFly;
-    if (this.t - this.trickPress < 0.22 && this.trickPress > 0) this._pipeTrick(this.st); // pressed just before the lip
+    if (this.t - this.trickPress < 0.35 && this.trickPress > 0) this._pipeTrick(this.st); // pressed just before the lip
     this.ctx?.audio?.play?.('whoosh', { pos: this.pos, pitch: 1.1, volume: 0.6 }); this.onPipe?.(true); return true;
   }
   // the flight over the lip: a hard pull while it moves fast and a light one near the top. Height and speed after dt
@@ -54,7 +55,7 @@ export const pipe = (Base) => class extends Base {
   _pipeFly(dt, ctl, steer, out) {
     const T = this.track; let seg = T?.segs[this.seg]; this._pressed(ctl); const press = this.trickNow; if (press) this.trickPress = this.t;
     if (!seg || T.version !== this.tv) return this._pipeOff();
-    if (press && !out && !this.tricked && this._pipeLeft() > 0.2) this._pipeTrick(steer);
+    if (press && !out && !this.tricked && this._pipeLeft() > 0.14) this._pipeTrick(steer);
     this.airT += dt; const v0 = this.pipeV; { const at = this._pipeAt(this.pipeH, v0, dt); this.pipeH = at[0]; this.pipeV = at[1]; }
     let sp = T.surfacePoint(seg, this.s, this._lipU(T.xp(seg, 0, this.s)), 0, this._sp); const lip = set(_p, sp.pos).dot(set(_u, sp.f.U)); this.s += (this.pipeVt * dt) / Math.max(0.3, 1 - sp.f.kg * sp.l);
     for (let k = 0; k < 3 && (this.s > seg.len || this.s < 0); k++) { // on along the next half-pipe, or out at the end into plain flight

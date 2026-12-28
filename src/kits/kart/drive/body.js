@@ -83,7 +83,8 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     if (this.trickNow && this.airborne && !this.tricked && (this.gliding ? this.glideT < 0.4 : this.trickArm > 0 || this.airT > 0.12)) { this._startTrick(steer); return; }
     if (press) { if (!this.airborne && !out && this.hopT <= 0) { this.hopT = FEEL.hop; this.pend = FEEL.hop + 0.35; } }
     if (this.hopT > 0) this.hopT -= dt;
-    if (held && this.pend > 0 && !this.driftDir && !this.airborne && !out && this.speed > MIN_DRIFT && Math.abs(steer) > 0.25) { this.driftDir = Math.sign(steer); this.charge = 0; this.tier = 0; }
+    if (!this.driftDir) this._chargeUp(dt, steer, held, !this.airborne && !out && this.speed > MIN_DRIFT);
+    if (held && this.pend > 0 && !this.driftDir && !this.airborne && !out && this.speed > MIN_DRIFT && Math.abs(steer) > 0.25) { this.driftDir = Math.sign(steer); this.charge = 0; this.tier = 0; this.jumpT = 0; }
     if (!this.driftDir) return;
     const slow = this.speed < MIN_DRIFT - 2;
     if (!held || slow || out) {
@@ -157,7 +158,8 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   _takeoff(up) { super._takeoff(up); this._leftGround(); }
   // a trick fits the flight that is left, and always pays when he lands: it never costs speed
   _startTrick(steer) {
-    super._startTrick(steer); const h = this.ctx.world?.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.3, 40), y = h ? Math.max(0, this.pos.y - h.y) : 40, left = (this.v3.y + Math.sqrt(this.v3.y ** 2 + 2 * G * y)) / G;
+    super._startTrick(steer); if (this.trickKind === 'twirl') this.trickKind = steer < 0 ? 'spinL' : 'spinR'; // always the whole way round
+    const h = this.ctx.world?.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.3, 40), y = h ? Math.max(0, this.pos.y - h.y) : 40, left = (this.v3.y + Math.sqrt(this.v3.y ** 2 + 2 * G * y)) / G;
     this._trickFits(left);
   }
   _trickFits(left) { this.trickAir = left; this.trickDur = this.trickT = clamp(left * 0.85, 0.2, FEEL.trickTime); }
