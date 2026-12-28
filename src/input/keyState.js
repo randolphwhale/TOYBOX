@@ -14,7 +14,8 @@
 // context menu (one nobody prevented), a blocking modal / MenuNav menu opening (uiStack / keyGuard call releaseAll), play starting
 // or ending (play/Input). Per-key fixes (emitted as { type: 'up', code, forced: true }):
 //   - modifier reconcile: every key / mouse event carries shiftKey / ctrlKey / altKey / metaKey; a modifier we think is down whose
-//     flag is false lost its keyup and is released
+//     flag is false lost its keyup and is released. A mouse event does not count in the first moment after the press (it can have been on its
+//     way already), and a modifier that goes on repeating was never let go: it is held again, and mouse events are not believed about it
 //   - Meta taint + watchdog: keys pressed while Meta is down (or down when Meta went down) are released when Meta goes up, and,
 //     while Meta stays down, after WATCHDOG_MS without a keydown (auto-repeat) refresh: the browser cannot deliver their keyup
 // Never tracked as a fresh press: auto-repeats, keys typed into text fields, IME composition (keyCode 229 / isComposing).
@@ -26,6 +27,7 @@
 //   installKeyState(win = window, doc = document) (auto at import in a browser; tests may install on a fake target)
 //   keyStateDebug() -> { down, trace } (QA: globalThis.__tbKeys)
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+export const SETTLE_MS = 150; // how long after a modifier went down a mouse event may still not know of it
 export const WATCHDOG_MS = 650; // > the OS auto-repeat delay (~500 ms): a really-held tainted key refreshes before this
 // Ordinary keyups can vanish in an embedded page without blur or a modifier.
 // Only time out an established OS repeat stream. Never expire a long hold
@@ -42,6 +44,7 @@ const isText = (t) => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' 
 const MOD = { ShiftLeft: 'shiftKey', ShiftRight: 'shiftKey', ControlLeft: 'ctrlKey', ControlRight: 'ctrlKey', AltLeft: 'altKey', AltRight: 'altKey', MetaLeft: 'metaKey', MetaRight: 'metaKey', OSLeft: 'metaKey', OSRight: 'metaKey' };
 const isMeta = (c) => MOD[c] === 'metaKey';
 
+const lost = new Set(); // modifiers a mouse event had us release
 const down = new Map(); // code -> { seq, t, refresh, taint }
 const subs = new Set();
 let seq = 0, timer = 0, installed = null;
@@ -83,14 +86,15 @@ export function inputFocused() {
 
 export function releaseAll(reason = '') {
   note('releaseAll ' + reason + (down.size ? ' [' + [...down.keys()].join(' ') + ']' : ''));
-  stopRepeat(); down.clear();clearPointerMotion();
+  stopRepeat(); down.clear();lost.clear();clearPointerMotion();
   emit({ type: 'releaseAll', reason });
 }
 
 // a modifier we hold whose flag the browser says is up lost its keyup
 function reconcile(e, self) {
   if (!e || typeof e.shiftKey !== 'boolean') return;
-  for (const c of [...down.keys()]) { const f = MOD[c]; if (f && c !== self && e[f] === false) up(c, true, null, 'modifier flag off'); }
+  const mouse = String(e.type || '').startsWith('mouse');
+  for (const [c, k] of [...down]) { const f = MOD[c]; if (!f || c === self || e[f] !== false || mouse && (k.sure || now() - k.t < SETTLE_MS)) continue; up(c, true, null, 'modifier flag off'); if (mouse) lost.add(c); }
 }
 // mouse buttons are not keys, but their state rides along on every mouse event: consumers read it from the event
 export function sweep(t = now()) {
@@ -139,6 +143,8 @@ function onKeyDown(e) {
   const k = down.get(code), t = now();
   if (k && e.repeat && !MOD[code]) { repeating = code; k.repeats++; armTimer(); }
   if (k) { k.refresh = t; if (metaHeld() && !isMeta(code)) k.taint = true; return; } // auto-repeat (or a doubled event): refresh only
+  const back = e.repeat && lost.has(code) && e[MOD[code]] === true; lost.delete(code);
+  if (back) { down.set(code, { seq: ++seq, t, refresh: t, repeats: 0, taint: false, sure: true, identity: identity(e) }); note('held after all ' + code); emit({ type: 'down', code, event: e, again: true }); return; }
   if (e.repeat || isText(e.target) || e.isComposing || e.keyCode === 229) return;
   const meta = isMeta(code);
   if (meta) for (const v of down.values()) v.taint = true; // held under Meta from now on: their keyups may never come
@@ -147,7 +153,7 @@ function onKeyDown(e) {
   armTimer();
 }
 function onKeyUp(e) {
-  const code = releasedCode(e);
+  const code = releasedCode(e); lost.delete(code);
   if (code) up(code, false, e);
   reconcile(e, code);
 }
@@ -218,6 +224,6 @@ export function installKeyState(win = typeof window !== 'undefined' ? window : n
   return true;
 }
 export function keyStateDebug() { return { down: [...down].map(([c, k]) => c + (k.taint ? '*' : '')), subs: subs.size, trace: trace.slice() }; }
-export function _resetKeyState() { stopRepeat(); down.clear(); seq = 0; }
+export function _resetKeyState() { stopRepeat(); down.clear(); seq = 0; lost.clear(); }
 try { if (typeof globalThis !== 'undefined') globalThis.__tbKeys = { isDown, downCodes, releaseAll, sweep, debug: keyStateDebug }; } catch (e) {}
 try { if (typeof window !== 'undefined' && typeof document !== 'undefined' && !document.__qaStub) installKeyState(); } catch (e) {}

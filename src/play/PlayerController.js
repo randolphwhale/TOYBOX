@@ -181,12 +181,13 @@ export class PlayerController {
   }
 
   // Interact held to carry something, and attack held after putting it down, are used up until they are let go: nothing else he does reads
-  // them as held (getting off a ride, a suit's power, a charged swing). A new press still counts.
+  // them as held (getting off a ride, a suit's power, a charged swing). A new press still counts. crouchSpent: a crouch that was half of a throw.
   _spentView(input) {
-    if (!this.actionSpent && !this.attackSpent) return input;
+    if (!this.actionSpent && !this.attackSpent && !this.crouchSpent) return input;
     const v = Object.create(input), a = input.action;
     if (this.actionSpent) v.action = { pressed: !!a?.pressed, held: false, released: false, capture: a?.capture };
     if (this.attackSpent) v.attack = NULL_BTN;
+    if (this.crouchSpent) v.crouch = NULL_BTN;
     return v;
   }
 
@@ -723,7 +724,7 @@ export class PlayerController {
   _fixedUpdate(dt, input, moved) {
     input = input || NULL_INPUT;
     this._actionDown = !!input.action?.pressed; // before the filter: interact and attack together are the flying kick (fight.js)
-    this.actionUp = !!input.action?.released; if (!input.action?.held) this.actionSpent = false; if (!input.attack?.held) this.attackSpent = false;
+    this.actionUp = !!input.action?.released; if (!input.action?.held) this.actionSpent = false; if (!input.attack?.held) this.attackSpent = false; if (!input.crouch?.held) this.crouchSpent = false;
     input = this._spentView(this._filterInput(input));
     // Preserve swim, dismount and vehicle controls that share the jump binding.
     if (!this.mounted && this.state!=='swim' && !this.moveEnabled('jump')) {
@@ -756,7 +757,7 @@ export class PlayerController {
     this._heldA = !!input.attack?.held && !this.attackSpent && !input.oldScheme && !!input.spin; this._heldS = !!input.spin?.held;
     if (!this._heldA) this._unspent = false; else if (input.attack.pressed) this._unspent = true; // a press that has not become a blow yet
     if (this._recover > 0 || this._next || this.strike?.def.rest) input = this._recoverView(dt, input);
-    if (this.attackSpent) input = this._spentView(input); // that press put something down: no punch as well
+    if (this.attackSpent || this.crouchSpent) input = this._spentView(input); // that press put something down: no punch as well
     if (input.respawn?.pressed && !this.dead && this.ctx.rewind?.ready && this.ctx.rewind.active && !this.ctx.game?.finished) { this.ctx.worldRef._retryAsked = true; this.ext.set(0, 0, 0); return; } // World puts the level back at the end of this frame
     if (input.respawn?.pressed && !this.dead) { this.respawn(); this.ext.set(0, 0, 0); return; }
     if (this.dead) { this._deadStep(dt); this.ext.set(0, 0, 0); return; }
@@ -1797,8 +1798,9 @@ export class PlayerController {
     this.model?.squash?.(0.65);
     const hit = new Set();
     const hitObj = (dir) => ({ kind: 'pound', from: this, dir, pos: this.pos.clone(), big: this.scale > 1.2 });
-    const gOwner = this.groundCollider?.owner;
-    if (gOwner && gOwner !== this && typeof gOwner.onHit === 'function') { hit.add(gOwner); try { gOwner.onHit(hitObj(_down.clone()), this.ctx); } catch (e) { console.error(e); } }
+    const gOwner = this.groundCollider?.owner, under = new Set(gOwner ? [gOwner] : []); // everything he comes down on takes the blow, not only the one that carries him (w); a top up to 0.3 m lower counts, for uneven ones
+    try { for (const c of this.ctx.world?.overlapCylinder?.(_c.set(this.pos.x, this.pos.y - 0.3, this.pos.z), Math.max(0.1, this.radius - 0.06), 0.28, MASK.SOLID) || []) if (c.owner && !c.owner.isActor && !c.flags?.sensor) under.add(c.owner); } catch (e) { console.error(e); }
+    for (const e of under) if (e !== this && e.alive !== false && typeof e.onHit === 'function') { hit.add(e); try { e.onHit(hitObj(_down.clone()), this.ctx); } catch (err) { console.error(err); } }
     if (hitview.on) { const at = { fan: Math.PI, x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: 0, lo: 0, hi: 1 * this.scale }; // things break as far as poundRadius; foes are only hurt under him, and shoved a little further out
       seeHit(this, 'pound', { ...at, r: t.poundHurts ? t.poundRadius * this.scale : (this.radius ?? 0.4) + 0.08 }); if (!t.poundHurts) seeHit(this, 'shove', { ...at, r: t.poundShove * this.scale, hi: 0.4 * this.scale, soft: true }); }
     if (gOwner?.ride?.opens) { hit.add(gOwner.ride); try { gOwner.ride.onHit(hitObj(_down.clone()), this.ctx); } catch (e) { console.error(e); } } // a crate he stands on, with something inside

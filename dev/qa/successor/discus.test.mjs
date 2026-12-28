@@ -122,6 +122,16 @@ for (const [who, fps] of [['lad', 60], ['lass', 60], ['lad', 30], ['lad', 144]])
   { const g = await play([part('block', [0, 0, 3], [10, 14, 1])]), B = watch(g); g.si.move.z = 1; g.down('jump'); g.tick(16); g.up('jump'); g.down('attack'); g.tick(12, () => B.length); let kick = 0; g.tick(60, () => { if (g.p.state === 'wallslide' && !kick) { kick = 1; g.down('jump'); } return g.p.state === 'walljump'; }); ok('thrown at a wall beside him he bounces at once, and can kick off the wall after it', B.length === 1 && g.p.state === 'walljump'); g.w.dispose(); }
   const rise = {}; for (const st of ['fall', 'pound']) { const g = await play(), B = watch(g), { p } = g; g.down('attack'); g.tick(25); const d = g.s.pos; p.pos.set(d.x, 4.5, d.z); p.vel.set(0, 0, 0); p._apiMoved = true; p.setState('fall'); g.tick(1); if (st === 'pound') { g.tick(3); g.down('crouch'); } g.tick(60, () => B.length); const y = p.pos.y; let top = y; g.tick(60, () => { top = Math.max(top, p.pos.y); }); rise[st] = top - y; g.w.dispose(); } ok('a pound onto it sends him higher', rise.pound > rise.fall + 0.6, JSON.stringify(rise));
 }
+{ // crouch and attack together on the move: only a throw along the ground, at full speed
+  for (const sprint of [false, true]) for (const [a, b, gap] of [['crouch', 'attack', 0], ['crouch', 'attack', 6], ['attack', 'crouch', 6]]) {
+    const g = await play(), { p } = g; g.si.run ||= { pressed: false, held: false, released: false }; g.si.run.held = sprint; g.si.move.z = 1; g.tick(70); const v = p.hSpeed; g.down(a); if (gap) g.tick(gap); g.down(b); let low = 99, m = new Set(), after = 0; g.tick(50, (i) => { if (i > 0) low = Math.min(low, p.hSpeed); if (g.s) m.add(g.s.mode); if (/crouch/.test(p.state) && i > 0) after++; });
+    ok(`${sprint ? 'running' : 'walking'}, ${a} then ${b} ${gap} frames later, both kept down: it rolls and he does not slow down`, m.has('roll') && low > v - 0.1 && !after, `${v.toFixed(1)} then never under ${low.toFixed(1)}, ${[...m]}`);
+    g.up('crouch'); g.up('attack'); g.tick(5); g.down('crouch'); g.tick(60); ok('  and crouch, pressed again, makes him crawl', p.state === 'crouch', p.state); g.w.dispose();
+  }
+}
+{ // straight up it stands on its edge, whichever button came first
+  for (const [a, b, gap] of [['crouch', 'attack', 3], ['attack', 'crouch', 4]]) { const g = await play(); g.down(a); g.tick(gap); g.down(b); g.tick(26); const s = g.s, n = new THREE.Vector3(0, 1, 0).applyQuaternion(s.tilt.getWorldQuaternion(new THREE.Quaternion())), at = s.pos.clone().sub(g.p.pos); ok(`${a} then ${b}, standing: overhead, on its edge`, s.mode === 'hover' && Math.abs(n.y) < 0.08 && at.y > 4 && Math.hypot(at.x, at.z) < 0.3, `lid ${n.toArray().map((v) => v.toFixed(2))}, at ${at.toArray().map((v) => v.toFixed(1))}`); g.w.dispose(); }
+}
 { // never lost
   const g = await play(), { w, p } = g, eq = w.ctx.equipment, gone = () => !w.entities.some((e) => e.part?.type === 'discus_shot' && e.alive !== false);
   g.down('attack'); g.tick(25); ok('his hand is empty while it is out', p.model.held.getObjectByName('disc').visible === false && p.model.held.visible); g.tap('drop'); g.up('attack'); g.tick(3); ok('put down while it flies: it does not stay in the air', gone() && !eq.has('discus')); w.dispose();
