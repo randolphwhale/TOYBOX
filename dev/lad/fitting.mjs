@@ -19,22 +19,27 @@ const scenes=[
  ['Lad · Long coat','lad',{top:['longcoat']},crouch]
 ];
 try {
-for (const old of [true,false]) {
+const quick=process.argv.includes('--quick');
+for (const old of (quick?[false]:[true,false])) {
  const plugin={name:'previous',setup(b){b.onLoad({filter:/(wardrobe\/parts|player\/drape)\.js$/},({path})=>({contents:execFileSync('git',['show','23f0ff16:'+relative(process.cwd(),path)],{encoding:'utf8'})}))}};
  const bundle=await build({entryPoints:['dev/lad/lab.js'],bundle:true,write:false,format:'iife',loader:{'.css':'empty'},define:{'import.meta.env.DEV':'false'},plugins:old?[plugin]:[]});
  const page=await browser.newPage();page.on('pageerror',e=>console.error(e.message));
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  for(const [i,[label,who,wear,keys,views]] of scenes.entries()){
+  if(quick&&[0,3,4].includes(i))continue;
   const setup=(wear?'p.model.setOutfit({wear:'+JSON.stringify(wear)+'});':'')+'for(let i=0;i<24;i++)step();';
   const opts={who,setup,keys,views:views||['side','q'],count:views?1:30,every:2,clip:true,w:300,h:320,dist:views?1.04:1.12,eyeY:views?.9:.78,
    probe:'const m=p.model,c=m.cloth||m.hem;return c.drapes.filter(d=>d.mesh.visible).map(d=>d.long)'};
+  if(quick) Object.assign(opts,{clip:false,from:10,every:5,count:5});
   const result=await page.evaluate(o=>window.lab.film(o),opts);
+  if(quick)fs.writeFileSync(dir+'move'+i+'.jpg',Buffer.from(result.url.split(',')[1],'base64'));
   console.log(old,label,result.probe,[...new Set(result.log.map(l=>l[1]))]);
   (data[label]??=[]).push(result.clip);
   if(!i)fs.writeFileSync(dir+(old?'before':'after')+'.jpg',Buffer.from(result.clip[0].split(',')[1],'base64'));
  }
  await page.close();
 }
+if(!quick){
 const html=fs.readFileSync('dev/lad/fitting.html','utf8').replace('__DATA__',()=>JSON.stringify(data));
 fs.writeFileSync(dir+'Cloth.html',html);
 const page=await browser.newPage();
@@ -55,4 +60,5 @@ const sheet=await page.evaluate(async()=>{
  return c.toDataURL('image/jpeg',.94);
 });
 fs.writeFileSync(dir+'poses.jpg',Buffer.from(sheet.split(',')[1],'base64'));
+}
 } finally {await browser.close()}
