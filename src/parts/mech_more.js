@@ -183,7 +183,7 @@ class SwingRope extends Mech {
 }
 const swingRope = {
   id: 'swing_rope', category: 'contraptions', label: 'Swing Rope', description: 'Jump into the rope to grab it; hold forward to pump, jump to fling yourself off',
-  size: [3.8, 7, 1], scaleMode: 'none',
+  size: [3.8, 7, 1], scaleMode: 'none', measures: { y: 'length' },
   props: { length: { type: 'number', label: 'Rope length', default: 5, min: 2, max: 10, step: 0.5 }, idle: { type: 'number', label: 'Idle sway (deg)', default: 15, min: 0, max: 60, step: 5 } },
   buildMesh: ropeMesh,
   colliders: (part) => { const H = ropeLen(part) + 1.8; return [box(0.4, H + 0.3, 0.4, [-1.6, 0, 0]), box(0.4, H + 0.3, 0.4, [1.6, 0, 0])]; },

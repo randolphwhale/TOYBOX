@@ -89,6 +89,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 4. Solidity and bounce
 
+- [ ] At any size or angle, Lad and Lass can run into and along a seam with a slope, hill or another piece without shaking. They slide along the wall or stand and push, and can turn away. A kart held against the piece comes to rest without twitching. Add new land shapes to the crease test. [check: creases, by eye]
 - [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Lad gets on. [check: solid]
 - [ ] No visible part that looks solid lets Lad through, and no invisible solid sticks out. [check: solid]
 - [ ] A road or track laid on the ground stays above it, at banked corners too. *(ours)* [check: tracks]
@@ -142,6 +143,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 6. Size and names
 
+- [ ] Put dimensions in metres under Placement and name them in `def.measures` (`src/parts/measures.js`). Size (3) shows arrows only for dimensions the piece has. A Climbing Net has width and height but no depth. The outline follows the piece as it changes size. [check: measures, pieceRules, by eye]
 - [ ] Enemies, characters and creature rides come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler. A new creature gets this by itself; `fixedSizes: true` or `false` in its definition overrides it. [check: sizes]
 - [ ] Check it at all four sizes: body, attacks, how it is beaten, and whether Lad can still reach what he needs to. *(ours)* [check: works, by eye]
 - [ ] Decide whether small or large needs its own behaviour or look. If so, it goes in `def.sizes`. [by eye]

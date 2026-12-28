@@ -862,7 +862,7 @@ const fan = {
   create: (part, ctx) => new FanEnt(part, ctx),
   editorGizmo: (part, kit) => { const h = num(part, 'height', 8); const g = kit.group(); for (const y of [0.7, h / 2, h]) g.add(arc([0, y, 0], 1.3, 0, Math.PI * 2, 'xz', 0xbff6ff, 32)); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; g.add(dashed(V3(Math.sin(a) * 1.3, 0.7, Math.cos(a) * 1.3), V3(Math.sin(a) * 1.3, h, Math.cos(a) * 1.3), 0xbff6ff)); } g.add(arrowHead(kit, V3(0, h, 0), V3(0, 1, 0), 0xbff6ff, 0.6)); return unscaled(g); },
 };
-const updraftFan = { ...fan, id: 'updraft_fan', description: 'Blows a column of air that lifts Lad up. The pale strokes show how high it reaches', size: [2.6, 0.6, 2.6],
+const updraftFan = { ...fan, id: 'updraft_fan', description: 'Blows a column of air that lifts Lad up. The pale strokes show how high it reaches', size: [2.6, 8, 2.6], measures: { y: 'height' },
   palette: FAN_PALETTE, buildMesh: updraftFanMesh, colliders: () => [cyl(1.29, 0.6)], create: (part, ctx) => new UpdraftFan(part, ctx) };
 
 // =====================================================================================
