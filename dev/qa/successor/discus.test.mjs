@@ -86,6 +86,17 @@ for (const [who, fps] of [['lad', 60], ['lass', 60], ['lad', 30], ['lad', 144]])
   }
   const g = await play(); g.tap('spin'); g.tick(2); ok('spin alone is still a spin', g.p.state === 'spin' && !g.s); g.tick(60); g.down('attack'); g.tick(25); g.tap('spin'); g.tick(1); ok('and so it is while the disc is held out', g.p.state === 'spin' && g.s?.mode === 'hover'); g.w.dispose();
 }
+{ // crouch and both buttons: down, and round him on the ground
+  const orders = [['crouch', 'attack', 'spin'], ['attack', 'spin', 'crouch'], ['spin', 'attack', 'crouch'], ['crouch', 'spin', 'attack'], ['attack', 'crouch', 'spin'], ['spin', 'crouch', 'attack']];
+  for (const air of [true, false]) for (const keys of orders) for (const gap of [0, 3]) {
+    if (!air && gap && keys[0] !== 'crouch') continue; // standing, he crouches first
+    const g = await play([1, 2, 3, 4].map((i) => part('punching_bag', [Math.sin(i * 1.57) * 3, 0, Math.cos(i * 1.57) * 3]))), { p } = g, hit = new Set(); for (const e of g.w.entities) if (e.part?.type === 'punching_bag') { const f = e.onHit; e.onHit = function (h, c) { if (h.source?.id === 'discus') hit.add(e); return f.call(this, h, c); }; }
+    if (air) { g.down('jump'); g.tick(12); } for (const k of keys) { g.down(k); if (gap) g.tick(gap); } g.tick(1); for (const k of keys) g.up(k); let pound = 0, ring = 0, high = 0, turn = 0, last = null, step = 0, was = null;
+    g.tick(110, () => { if (/^pound/.test(p.state) && (air && gap < 1)) pound++; const s = g.s; if (!s) return true; if (s.mode === 'ring') { ring++; high = Math.max(high, s.pos.y); const x = s.pos.x - p.pos.x, z = s.pos.z - p.pos.z, a = Math.atan2(x, z); if (last != null && Math.hypot(x, z) > 0.5) { let d = a - last; d = Math.atan2(Math.sin(d), Math.cos(d)); turn += d; } last = a; if (was) step = Math.max(step, was.distanceTo(s.pos)); was = s.pos.clone(); } });
+    ok(`${air ? 'in the air' : 'standing'}, ${keys.join(', ')}${gap ? ' one after the other' : ' together'}: it goes round him on the ground`, ring > 40 && !pound && high < 0.35 && Math.abs(turn) > 9 && hit.size === 4 && step < 1.3 && !g.s && p.grounded, `${ring} frames, ${(turn / 6.28).toFixed(1)} turns, ${high.toFixed(2)} high, hit ${hit.size}, longest step ${step.toFixed(2)}, ${p.state}`); g.w.dispose();
+  }
+  const g = await play([part('block', [2, 0, 0], [1, 3, 12])]); g.down('crouch'); g.tick(8); g.down('spin'); g.down('attack'); let through = 0; g.tick(110, () => { if (g.s?.mode === 'ring' && g.s.pos.x > 1.5) through++; }); ok('a wall holds the ring in', !through && g.s?.mode === 'hover', `${through} ${g.s?.mode}`); g.w.dispose();
+}
 { // straight down
   for (const [first, second, gap] of [['crouch', 'attack', 0], ['crouch', 'attack', 5], ['crouch', 'attack', 9], ['attack', 'crouch', 5]]) for (const fps of [60, 30]) {
     const g = await play([part('punching_bag', [0, 0, 9])], { fps }), { p } = g, G = Math.round(gap * fps / 60); let pounds = 0, blows = 0; const bag = g.w.entities.find((e) => e.part?.type === 'punching_bag'), f = bag.onHit; bag.onHit = function (h, c) { if (h.source?.id === 'discus') blows++; return f.call(this, h, c); };
