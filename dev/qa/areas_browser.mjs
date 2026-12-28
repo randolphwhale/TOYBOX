@@ -1,7 +1,7 @@
 import {puppeteer} from './lib.mjs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-const pp=await puppeteer(),b=await pp.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pp=await puppeteer(),b=await pp.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try{
  const p=await b.newPage(),errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
  await p.setOfflineMode(true);await p.setViewport({width:1024,height:700});

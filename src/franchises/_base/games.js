@@ -64,7 +64,7 @@ const gateW = (part) => Math.max(4, Math.min(24, num(part, 'width', 8)));
 const startGate = {
   id: 'circuit_start_gate', category: 'sports', label: 'Race Start Gate', tags: ['race', 'start', 'kart', 'circuit', 'lap', 'countdown', 'grand circuit'],
   description: 'Grand Circuit controller: line up behind it (karts!), 3-2-1 lights, then race through the numbered Race Rings for N laps. Also the lap line unless a Lap Counter Finish exists.',
-  size: [9, 5, 1], scaleMode: 'none',
+  size: [9, 5, 1], scaleMode: 'none', measures: { x: 'width' },
   props: {
     laps: { type: 'number', label: 'Laps', default: 3, min: 1, max: 9, step: 1 },
     width: { type: 'number', label: 'Track width', default: 8, min: 4, max: 24, step: 1 },

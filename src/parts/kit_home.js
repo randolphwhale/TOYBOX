@@ -256,7 +256,7 @@ const KIT = 'home';
 const PLOT = {
   id: 'home_plot', category: 'items', kit: KIT, label: 'Home Plot', tags: TAGS('plot', 'decorate', 'house', 'garden'),
   description: 'Your home. Players decorate it in play: grid or free placement, turning, stacking on tables, wall items, rugs, wall and floor finishes, undo. It also runs the day clock, hands out the cosy tools and a starting purse.',
-  size: [12, 0.9, 10], scaleMode: 'none', max: 4, editorHint: 'Size it with the Width / Depth props; put furniture inside to make the starting layout',
+  size: [12, 0.9, 10], scaleMode: 'none', measures: { x: 'w', z: 'd' }, max: 4, editorHint: 'Size it with its arrows, or Width and Depth under Placement; put furniture inside to make the starting layout',
   sizeFor: (part) => [pn(part, 'w', 12, 4, 32), 0.9, pn(part, 'd', 10, 4, 32)],
   props: {
     name: T('Name', 'My Plot', 'Shown on the sign and in decorate mode; two plots with the same name share one layout'),
@@ -283,7 +283,7 @@ const PLOT = {
 const ROOM = {
   id: 'home_room', category: 'items', kit: KIT, label: 'Room', tags: TAGS('room', 'house', 'interior', 'wallpaper', 'floor'),
   description: 'An indoor room with a cut-away front wall and a door gap. Decorate inside it in play; wallpaper and flooring change its walls and floor.',
-  size: [8, 3, 6], scaleMode: 'none', editorHint: 'Size with Width / Depth / Height; furniture you put inside is its starting layout',
+  size: [8, 3, 6], scaleMode: 'none', measures: { x: 'w', y: 'h', z: 'd' }, editorHint: 'Size it with its arrows, or Width, Depth and Height under Placement; furniture you put inside is its starting layout',
   sizeFor: (part) => [pn(part, 'w', 8, 4, 24), pn(part, 'h', 3, 2.4, 8), pn(part, 'd', 6, 4, 24)],
   props: {
     name: T('Name', 'Room', 'Shown in decorate mode; rooms with the same name share one layout'),
@@ -313,7 +313,7 @@ function roomCols(part) {
 const POND = {
   id: 'home_fishing_spot', category: 'water', kit: KIT, label: 'Fishing Pond', tags: TAGS('fishing', 'fish', 'pond', 'water'),
   description: 'A pond (or a marker on your own water) where fish shadows swim. Equip the Fishing Rod: hold attack to cast, wait for the bite, press, then reel. Which fish come depends on the water, the time and the weather.',
-  size: [6, 0.4, 6], scaleMode: 'none',
+  size: [6, 0.4, 6], scaleMode: 'none', measures: { x: 'radius', z: 'radius' },
   sizeFor: (part) => { const r = pn(part, 'radius', 3, 1.5, 12); return [r * 2, 0.4, r * 2]; },
   props: {
     radius: N('Radius (m)', 3, 1.5, 12, 0.5, 'Size of the pond (or of the fishing area on your own water)'),

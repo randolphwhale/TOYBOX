@@ -110,7 +110,7 @@ const entries=[
 ];
 export const pipeDefs=entries.map(([key,title,text])=>{
  const branch=['fork','cross'].includes(key),timed=['snap','gate'].includes(key);
- return {id:'glass_'+key,category:'contraptions',label:'Glass Pipe • '+title,description:text+' Match rings on a 4 m grid. Open ends release the rider.',tags:['tube','pipe','clear','glass','route','transport'],scaleMode:'none',size:[4,2.36,4],
+ return {id:'glass_'+key,category:'contraptions',label:'Glass Pipe • '+title,description:text+' Match rings on a 4 m grid. Open ends release the rider.',tags:['tube','pipe','clear','glass','route','transport'],scaleMode:'none',size:[4,2.36,4],...(key==='tube'?{measures:{z:'length'}}:key==='shaft'?{measures:{y:'length'}}:{}),
  sizeFor:p=>key==='shaft'?[2.3,span(p),2.3]:[branch||key==='bend'?4:2.3,2.36,span(p)],
  props:{
  trim:select('Band colour','lagoon',Object.keys(tones)),

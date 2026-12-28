@@ -6,6 +6,7 @@ import {cyl,surface} from '../collision/shapes.js';
 import {cylChain} from '../gfx/curvekit.js';
 import {sweptStrip} from '../collision/sweptSection.js';
 import {canBePlanet,planetOf,planetSize} from '../play/surfaceMoon.js';
+import {earthAt} from '../play/bends.js';
 import {columnOf,onSkin,shapeGap,throughShape} from '../play/planetShapes.js';
 import {Vector3 as V} from 'three';
 import {planetSkin} from '../gfx/planetMesh.js';
@@ -22,23 +23,19 @@ const usual={reach:10,falloff:.2,enemies:true};
 // At least how far a point is from the surface (metres). An acorn's radius varies, and the slices stand out a little from their curve
 const gapOf=shape=>{const at=new V();return (x,y,z)=>shapeGap(shape,at.set(x,y,z))*(shape.kind==='acorn'?.7:1)-.05};
 // A bent strip (play/bends.js) in short closed slices, because it can lie above or beside itself
-// bare: the face without grass on ordinary land, as {side, in}: it is drawn that much deeper, tucked under the grass lips
+// bare: {side, in} from bareFace (play/bends.js), the earth that lies a little deeper than the grass
 function bentColliders(shape,k,flags,bare){
- const {strip,r}=shape,out=[],n=Math.max(4,Math.ceil(Math.PI/2/Math.acos(1-Math.min(1,.12/r)))),round=Array.from({length:n+1},(_,i)=>i/n*Math.PI); // a thick rim takes more sides to stay round
+ const {strip,r}=shape,out=[],n=Math.max(bare?10:4,Math.ceil(Math.PI/2/Math.acos(1-Math.min(1,.12/r)))),round=Array.from({length:n+1},(_,i)=>i/n*Math.PI); // a thick rim takes more sides to stay round
  const ring=(s,on=0,rr=r)=>{const pts=[];for(const side of [1,-1])for(const a of round){
-  const e=strip.at(s,side*strip.half),b=side>0?a:Math.PI-a,up=Math.cos(b),p=e.p.addScaledVector(e.n,up*(bare&&up*bare.side>0?rr-bare.in*Math.abs(up):rr)).addScaledVector(e.o,side*Math.sin(b)*rr).addScaledVector(e.t,on);pts.push([p.x/k[0],p.y/k[1],p.z/k[2]])}
+  const e=strip.at(s,side*strip.half),b=side>0?a:Math.PI-a,up=Math.cos(b),d=bare?rr-earthAt(bare,up):rr,p=e.p.addScaledVector(e.n,up*d).addScaledVector(e.o,side*Math.sin(b)*d).addScaledVector(e.t,on);pts.push([p.x/k[0],p.y/k[1],p.z/k[2]])}
   return pts};
  const rings=[],cap=[.35,.7,.94].map(v=>[v*r,Math.sqrt(1-v*v)*r]),open=!strip.closed&&!strip.flat;
  if(open)for(const [on,rr] of [...cap].reverse())rings.push(ring(strip.from,-on,rr));
  for(const g of strip.segs){const a=Math.max(strip.from,g.s0),b=Math.min(strip.to,g.s0+g.len),n=g.R?Math.ceil(Math.abs(g.sweep)/.13):1;for(let i=0;i<n;i++)rings.push(ring(a+(b-a)*i/n))}
  rings.push(ring(strip.to));
  if(open)for(const [on,rr] of cap)rings.push(ring(strip.to,on,rr));
- // Whoever stands on it stands on the curve itself, not on the flat slices. Its bare face lies a little deeper, as in ring() above
- const up=new V(),dip=bare&&(n=>{
-  const c=n.dot(strip.up(up)),o=Math.sqrt(Math.max(0,1-c*c));if(c*bare.side<=0)return r;
-  let b=Math.abs(c);for(let i=0;i<5;i++)b=Math.cos(Math.atan2(o/r,Math.abs(c)/(r-bare.in*b)));
-  return Math.hypot(b*(r-bare.in*b),Math.sqrt(1-b*b)*r);
- });
+ // Whoever stands on it stands on the curve itself, not on the flat slices. The earth lies a little deeper, as in ring() above
+ const up=new V(),dip=bare&&(n=>r-earthAt(bare,n.dot(strip.up(up))));
  sweptStrip(out,rings,flags,{k,most:.05+r*.15,meet:onSkin(shape,dip),gap:gapOf(shape)});
  return out;
 }

@@ -394,7 +394,7 @@ class Director {
     const o = this.opts, inp = this.ctx.input, p = this.ctx.player;
     let tap = false;
     if (o.lockControls !== false && inp) {
-      const held = !!(inp.jump?.held || inp.action?.held || strikeBtn(inp)?.held);
+      const held = !!(inp.jump?.held || inp.action?.held && !p?.actionSpent || strikeBtn(inp)?.held);
       tap = !!(inp.jump?.pressed || inp.action?.pressed || strikeBtn(inp)?.pressed);
       if (o.skippable && this.t > 0.35 && held) { this._holdSkip += dt; if (this._holdSkip >= 0.75) { this.stop(true); return; } } else this._holdSkip = Math.max(0, this._holdSkip - dt * 3);
       try { cutsceneUI().skipProgress?.(this._holdSkip / 0.75); } catch (e) {}
@@ -608,21 +608,24 @@ export function bossIntro(ctx, e, o = {}) {
 export function squadDirector(ctx) {
   const PACE = { gentle: 1, normal: 2, sharp: 3 };
   const st = ctx.settings || {};
-  const tokens = Math.max(1, Math.min(8, +st.squadTokens || PACE[st.combatPace] || 2));
+  const turns = Math.max(0, Math.min(8, Math.round(+st.foeTurns || 0))); // set: plain walkers and chargers take turns too (EnemyBase.myTurn)
+  const tokens = Math.max(1, Math.min(8, turns || +st.squadTokens || PACE[st.combatPace] || 2));
   const held = new Map(); // entity -> time taken
+  let refused = null, refusedAt = -9; // the last one that was told to wait
   const prune = () => { const t = ctx.time || 0; for (const [e, t0] of held) if (!e || e.dead || e.alive === false || t - t0 > 4) held.delete(e); };
   return {
-    tokens,
+    tokens, turns,
     request(e, o = {}) {
       if (!e) return false; prune();
       if (held.has(e)) return true;
       const p = ctx.player; const r = o.range ?? 12;
       if (p?.pos && e.pos && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) > r) return true; // far foes do not count
       let near = 0; for (const [x] of held) if (p?.pos && Math.hypot(x.pos.x - p.pos.x, x.pos.z - p.pos.z) <= r) near++;
-      if (near >= tokens) return false;
+      if (near >= tokens) { refused = e; refusedAt = ctx.time || 0; return false; }
       held.set(e, ctx.time || 0); return true;
     },
     release(e) { held.delete(e); },
+    waiting(e) { return !!refused && refused !== e && !refused.dead && (ctx.time || 0) - refusedAt < 0.3; }, // does somebody else want its turn?
     holders() { prune(); return [...held.keys()]; },
     circle(e, dt, o = {}) {
       const p = ctx.player; if (!p?.pos || !e?.pos) return { x: 0, z: 0 };

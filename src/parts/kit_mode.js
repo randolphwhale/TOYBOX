@@ -116,6 +116,14 @@ function goalZoneMesh(part, kit) {
   return g;
 }
 // score zone shapes: net (box goal), hoop (vertical ring on two posts, ball passes through), pad (floor target)
+// the net's mouth is where the piece is placed, and it reaches back from there
+const netDeep = (h) => clamp(h * 0.6, 1.2, 3), zoneShape = (part) => str(part, 'shape', 'net');
+const zoneWide = (part) => clamp(num(part, 'width', { hoop: 2.4, pad: 3 }[zoneShape(part)] || 6), 1, 20), zoneHigh = (part) => clamp(num(part, 'height', 2.6), 0.8, 8);
+const scoreZoneSize = {
+  measures: (part) => ({ hoop: { x: 'width', y: 'width' }, pad: { x: 'width', z: 'width' } })[zoneShape(part)] || { x: 'width', y: 'height' },
+  sizeFor: (part) => { const w = zoneWide(part), h = zoneHigh(part), s = zoneShape(part); return s === 'hoop' ? [w + 1.2, w + 1, 0.7] : s === 'pad' ? [w, 0.7, w] : [w, h, netDeep(h)]; },
+  baseFor: (part) => (zoneShape(part) === 'net' ? [0, 0, netDeep(zoneHigh(part)) / 2] : [0, 0, 0]),
+};
 function scoreZoneMesh(part, kit) {
   const shape = str(part, 'shape', 'net'); const team = str(part, 'team', 'player');
   const col = colorOf(part?.props?.color, teamColor(team)); const w = clamp(num(part, 'width', shape === 'hoop' ? 2.4 : shape === 'pad' ? 3 : 6), 1, 20), h = clamp(num(part, 'height', shape === 'hoop' ? 3.2 : 2.6), 0.8, 8);
@@ -137,7 +145,7 @@ function scoreZoneMesh(part, kit) {
     g.userData.refs = refs; return g;
   }
   // net: posts + crossbar on the mouth (local z = 0, facing -z), a frame sloping back to depth D, a net of thin bars
-  const D = clamp(h * 0.6, 1.2, 3);
+  const D = netDeep(h);
   for (const sx of [-1, 1]) { mb.cyl(0.1, 0.1, h, sx * w / 2, h / 2, 0, 0xf4f6fa, 12); mb.cyl(0.05, 0.05, Math.hypot(D, h * 0.4), sx * w / 2, h * 0.8, D / 2, MD_COL.steel, 8, null, -Math.atan2(D, h * 0.4)); mb.cyl(0.05, 0.05, h * 0.6, sx * w / 2, h * 0.3, D, MD_COL.steel, 8); mb.cyl(0.05, 0.05, D, sx * w / 2, 0.05, D / 2, MD_COL.steel, 8, null, Math.PI / 2); }
   mb.cyl(0.1, 0.1, w, 0, h, 0, 0xf4f6fa, 12, null, 0, Math.PI / 2); mb.cyl(0.05, 0.05, w, 0, h * 0.6, D, MD_COL.steel, 8, null, 0, Math.PI / 2); mb.cyl(0.05, 0.05, w, 0, 0.05, D, MD_COL.steel, 8, null, 0, Math.PI / 2);
   const netC = lighten(col, 0.55), nx = Math.max(3, Math.round(w / 0.5)), ny = Math.max(3, Math.round(h / 0.5));
@@ -153,7 +161,7 @@ function scoreZoneColliders(part) {
   const shape = str(part, 'shape', 'net'); const w = clamp(num(part, 'width', shape === 'hoop' ? 2.4 : 6), 1, 20), h = clamp(num(part, 'height', 2.6), 0.8, 8);
   if (shape === 'pad') return [];
   if (shape === 'hoop') { const r = w / 2, cy = 0.25 + r; return [cyl(0.14, cy + 0.2, [-(r + 0.25), 0, 0]), cyl(0.14, cy + 0.2, [r + 0.25, 0, 0])]; }
-  const D = clamp(h * 0.6, 1.2, 3);
+  const D = netDeep(h);
   return [cyl(0.12, h, [-w / 2, 0, 0]), cyl(0.12, h, [w / 2, 0, 0]), box(w + 0.2, 0.2, 0.2, [0, h - 0.1, 0]), box(w, h * 0.6, 0.1, [0, 0, D]), box(0.1, h * 0.6, D, [-w / 2, 0, D / 2]), box(0.1, h * 0.6, D, [w / 2, 0, D / 2])];
 }
 function captureMesh(part, kit) {
@@ -310,7 +318,7 @@ export const HUD_DEFS = [
 
 // ================================================================================================================ part defs
 const GOAL_ZONE = { // legacy: the Build 42 arch. The remade one is md_finish_zone, whose colours are in Appearance and which has no banner
-  id: 'md_goal_zone', label: 'Finish Zone', category: 'items', size: [4.4, 3.6, 4.4], tags: ['goal', 'finish', 'end', 'exit', 'zone', 'reach'],
+  id: 'md_goal_zone', label: 'Finish Zone', category: 'items', size: [4.4, 3.6, 4.4], measures: { x: 'width', z: 'depth' }, tags: ['goal', 'finish', 'end', 'exit', 'zone', 'reach'],
   description: 'Reach it to win (How to win \u25B8 Reach the goal). In other modes it scores its Points each time the hero (or a ball) arrives',
   props: { width: N('Width', 4, 2, 24, 0.5), depth: N('Depth', 4, 2, 24, 0.5), who: S('Who', [{ value: 'hero', label: 'The hero' }, { value: 'ball', label: 'A ball' }, { value: 'any', label: 'Hero or ball' }], 'hero'),
     points: N('Points (other modes)', 0, 0, 999, 1, 'Scored when the mode is not "Reach the goal"'), label: T('Banner', 'FINISH'), color: C('Colour', '#52d06a'), name: NAME },
@@ -320,14 +328,14 @@ export const ZONE_DEFS = [
   MD(GOAL_ZONE),
   MD({ ...GOAL_ZONE, id: 'md_finish_zone', size: [6, 3.6, 4.4], palette: ENDS_PALETTE, props: FINISH_PROPS,
     buildMesh: finishZoneMesh, colliders: (part) => finishZoneCols(clamp(num(part, 'width', 4), 2, 24), clamp(num(part, 'depth', 4), 2, 24)) }),
-  MD({ id: 'md_score_zone', label: 'Score Zone', category: 'sports', size: [6, 2.6, 1.6], tags: ['score', 'goal', 'net', 'hoop', 'basket', 'target', 'sports', 'team'],
+  MD({ id: 'md_score_zone', label: 'Score Zone', category: 'sports', size: [6, 2.6, 1.6], ...scoreZoneSize, tags: ['score', 'goal', 'net', 'hoop', 'basket', 'target', 'sports', 'team'],
     description: 'A goal that scores: a Net (ball over the line), a Hoop (ball through the ring) or a floor Pad. Team decides who gets the points; the ball flies home after a goal',
     props: { shape: S('Shape', [{ value: 'net', label: 'Net (goal box)' }, { value: 'hoop', label: 'Hoop (ring)' }, { value: 'pad', label: 'Floor pad' }], 'net'), team: TEAM,
       points: N('Points', 1, 1, 100, 1), accepts: S('Scores', [{ value: 'ball', label: 'Balls' }, { value: 'prop', label: 'Any thrown thing' }, { value: 'hero', label: 'The hero' }, { value: 'enemy', label: 'Enemies' }], 'ball'),
-      width: N('Width', 6, 1, 20, 0.5), height: N('Height', 2.6, 0.8, 8, 0.1), resetBall: B('Ball flies home', true, 'The scoring ball returns to where it was placed'), cooldown: N('Cooldown (s)', 0.8, 0, 10, 0.1),
+      width: N('Width', 6, 1, 20, 0.5), height: { ...N('Height', 2.6, 0.8, 8, 0.1), showIf: (p) => zoneShape(p) === 'net' }, resetBall: B('Ball flies home', true, 'The scoring ball returns to where it was placed'), cooldown: N('Cooldown (s)', 0.8, 0, 10, 0.1),
       color: C('Colour', ''), name: NAME },
     buildMesh: scoreZoneMesh, colliders: scoreZoneColliders }),
-  MD({ id: 'md_capture_point', label: 'Capture Point', category: 'sports', size: [6, 3.3, 6], tags: ['capture', 'king of the hill', 'control', 'zone', 'flag'],
+  MD({ id: 'md_capture_point', label: 'Capture Point', category: 'sports', size: [6, 3.3, 6], measures: { x: { prop: 'radius', per: 2 }, z: { prop: 'radius', per: 2 } }, tags: ['capture', 'king of the hill', 'control', 'zone', 'flag'],
     description: 'Stand inside to capture it (enemies inside take it for the rival). While owned it ticks Points every second to its owner',
     props: { radius: N('Radius', 3, 1.5, 10, 0.5), time: N('Capture time (s)', 3, 0.5, 30, 0.5), points: N('Points / second', 1, 0, 100, 1), start: S('Starts owned by', [{ value: 'none', label: 'Nobody' }, { value: 'player', label: 'Player' }, { value: 'rival', label: 'Rival' }], 'none'),
       color: C('Colour', ''), name: NAME },

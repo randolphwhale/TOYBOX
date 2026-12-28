@@ -6,7 +6,7 @@ import { sampleLevel } from '../../src/sampleLevel.js';
 
 const game = await resolveGame('tb-palbound');
 const P = await puppeteer();
-const browser = await P.launch({headless:'shell', args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser = await P.launch({headless:'shell', args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try {
   for (const [index, scenario] of ['empty', 'sample', 'lab','vendor'].entries()) {
     const p = await browser.newPage();

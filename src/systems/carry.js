@@ -1,16 +1,19 @@
 // S1 Combat owns. Player carry state (PLAN2 3a): player.loadout.carry =
-//   { item, pickUp(prop) -> bool, throw(charge 0..1, aim?) , drop(), release(), kickCheck(), findNearby() -> prop|null, step(dt) }
+//   { item, byHand, letGo, pickUp(prop) -> bool, throw(charge 0..1, aim?) , drop(), release(), kickCheck(), findNearby() -> prop|null, step(dt) }
 // Props are PhysProp entities (systems/props.js): while carried prop.carriedBy = player (no physics / contacts) and we
 // position it every substep: hugged against his chest ('front', which old data calls 'overhead') or in the hands ('hand').
 // It is always in front of him. Over a step, up a slope and above the head of a mount he lifts it higher (`up` 0..1, more on something steep); at a wall the thing meets the wall
 // first and he stops behind it (_bumper), so it is never inside one.
 // The model draws it in his mittens (player/ladcarry.js); present() runs after the hero is posed.
+// Interact holds it (systems/loadout.js): held down it stays in his arms, let go it is thrown, attack puts it down. byHand: he holds it with
+// that button; a thing a script, a ride or a journey put in his arms stays there until the button is pressed and let go. letGo: throw it now.
 // Throw: aim ray direction while aiming, else facing + 25 deg lob (soft auto-aim toward an enemy in a 30 deg cone).
 // F3: aimed throws use the aim service's ballistic solver (systems/aim.js solveBallistic) onto the crosshair point.
 import * as THREE from 'three';
 import { CARRY_MAX, carryBob, carryOffset, carrySize, handCarried } from '../play/player/sockets.js';
 import { hangsFrom, worksAt } from '../play/player/ridegrips.js';
 import { solveBallistic } from './aim.js';
+import { grabbable } from './brawl.js';
 
 const ROUND = Math.SQRT1_2; // where a round thing's underside is as far down as it is out
 const _at = new THREE.Vector3(), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -30,22 +33,23 @@ function solveArc(s, t, sp, g, out, maxBoost = 1.6) {
 }
 
 export class Carry {
-  constructor(player, ctx) { this.player = player; this.ctx = ctx; this.item = null; this.t = 0; this.up = 0; this.upT = 0; this.hoist = 0; this.loose = null; this.shove = new THREE.Vector3(); }
+  constructor(player, ctx) { this.player = player; this.ctx = ctx; this.item = null; this.byHand = this.letGo = false; this.t = 0; this.up = 0; this.upT = 0; this.hoist = 0; this.loose = null; this.shove = new THREE.Vector3(); }
   get mass() { return this.item?.mass ?? 0; }
   get mode() { return this.item ? (handCarried(this.item) ? 'hand' : 'front') : null; }
   findNearby() {
     const p = this.player; const ctx = this.ctx;
     let list = [];
-    try { list = ctx.world?.entitiesInRadius?.(p.pos, 2.4 * (p.scale || 1), (e) => e.isProp && e.carryable && !e.carriedBy && e.alive !== false && !(e._goneT > 0)) || []; } catch (e) { list = []; }
+    try { list = ctx.world?.entitiesInRadius?.(p.pos, (ctx.kits?.view?.sideReach?.(0, 0) != null ? 3.6 : 2.4) * (p.scale || 1), (e) => (e.isProp && e.carryable || grabbable(e, p)) && !e.carriedBy && e.alive !== false && !(e._goneT > 0)) || []; } catch (e) { list = []; }
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     let best = null, bs = Infinity;
     for (const e of list) {
       const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, dy = e.pos.y - p.pos.y;
-      const d = Math.hypot(dx, dz) - (e.rec?.radius ?? 0.4);
+      const side = ctx.kits?.view?.sideReach?.(dx, dz); // a side view: he cannot turn to what is behind or in front of his line
+      const d = (side ?? Math.hypot(dx, dz)) - (e.rec?.radius ?? 0.4);
       if (d > 1.6 * (p.scale || 1) || dy > 1.4 || dy < -1.2) continue;
       const dl = Math.hypot(dx, dz) || 1;
       const ang = Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / dl)));
-      if (ang > Math.PI / 3 && d > 0.35) continue; // 120 deg cone in front (anything touching counts)
+      if (side == null && ang > Math.PI / 3 && d > 0.35) continue; // 120 deg cone in front (anything touching counts)
       const s = d + ang * 0.5;
       if (s < bs) { bs = s; best = e; }
     }
@@ -53,7 +57,7 @@ export class Carry {
   }
   pickUp(prop) {
     if (!prop || this.item || prop.carriedBy || !prop.carryable) return false;
-    this.item = prop; this.t = 0; this.upT = 0; this.loose = null;
+    this.item = prop; this.byHand = this.letGo = false; this.t = 0; this.upT = 0; this.loose = null;
     this.shove.set(0, 0, 0); this.up = this.hoist = this._height();
     prop.carriedBy = this.player; prop.lastTouch = 'player';
     try { prop.setCollidersEnabled?.(false); } catch (e) {}
@@ -65,6 +69,8 @@ export class Carry {
     this.step(0);
     return true;
   }
+  // Interact pressed: he holds it for as long as the button is down (a tap shorter than one step has already let go)
+  grip(button) { if (!this.item) return; this.byHand = true; this.letGo = !button?.held; }
   // let go without any motion (bomb exploded in hands, despawned prop...)
   release() {
     const it = this.item; if (!it) return null;
@@ -128,7 +134,7 @@ export class Carry {
       p.yaw = Math.atan2(dir.x, dir.z);
     } else {
       let yaw = p.yaw, up = 25 * Math.PI / 180;
-      const tgt = ctx.combat?.autoAim?.(_v.set(p.pos.x, p.pos.y + 1, p.pos.z), p.yaw, { deg: 30, range: 18 });
+      const tgt = ctx.combat?.autoAim?.(_v.set(p.pos.x, p.pos.y + 1, p.pos.z), p.yaw, { deg: 30, range: 18, except: it });
       if (tgt) {
         const dx = tgt.pos.x - start.x, dz = tgt.pos.z - start.z, dist = Math.hypot(dx, dz);
         yaw = Math.atan2(dx, dz); p.yaw = yaw;
@@ -172,7 +178,7 @@ export class Carry {
     try { list = this.ctx.world?.entitiesInRadius?.(p.pos, 1.6, (e) => e.isProp && e.kickable && !e.carriedBy && !(e._kickCd > 0) && !(e._goneT > 0)) || []; } catch (e) { list = []; }
     for (const e of list) {
       const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz);
-      if (d > (p.radius ?? 0.4) + (e.rec?.radius ?? 0.4) + 0.12 || Math.abs(e.pos.y - p.pos.y) > 1) continue;
+      if (e.kickedBy && !e.kickedBy(p) || d > (p.radius ?? 0.4) + (e.rec?.radius ?? 0.4) + 0.12 || Math.abs(e.pos.y - p.pos.y) > 1) continue;
       if ((dx * p.vel.x + dz * p.vel.z) / (d || 1) < 1.5) continue; // must be moving into it
       // kick along the run direction, nudged by the contact normal
       const vx = p.vel.x / hs + (dx / (d || 1)) * 0.5, vz = p.vel.z / hs + (dz / (d || 1)) * 0.5;

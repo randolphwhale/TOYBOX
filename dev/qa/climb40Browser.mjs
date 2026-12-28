@@ -8,7 +8,7 @@ import {BUILD} from '../../src/games/school/levels.js';
 import assert from 'node:assert/strict';
 const width=+opt('width',1024),height=+opt('height',576),out=opt('out','../pass40/climbing');
 mkdirSync(out,{recursive:true});heavySlot();
-const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 const traces={},failures=[];
 const check=(condition,reason)=>{
  if(!condition){failures.push(reason);console.error('FAIL',reason)}

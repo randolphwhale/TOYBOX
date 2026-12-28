@@ -19,7 +19,7 @@ const level={name:'The long approach',version:1,settings:{sky:'day',killY:-30},p
  row('arch_gate',[0,4.5,-68],[1.5,1,1.25])
 ]};
 mkdirSync(out,{recursive:true});heavySlot();
-const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:240000,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:240000,args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try{
  const page=await b.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));

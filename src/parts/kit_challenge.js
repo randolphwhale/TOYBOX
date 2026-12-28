@@ -344,13 +344,13 @@ const gatePosts = (part) => { const w = P(part, 'width', 6, 2, 24); return [box(
 const COURSE_T = T('Course name', '', 'Gates, boards and medals with the same course name belong together (empty = the level\'s only course)');
 
 const GOAL_FLAG = { // legacy: the Build 42 pole. The remade one is ch_goal_pole
-  id: 'ch_goal_flag', category: 'logic', label: 'Goal Pole', tags: ['goal', 'flag', 'finish', 'pole'], size: [1.6, 9, 1.6],
+  id: 'ch_goal_flag', category: 'logic', label: 'Goal Pole', tags: ['goal', 'flag', 'finish', 'pole'], size: [1.6, 9, 1.6], measures: { y: 'height' },
   description: 'Grab the pole to finish the course: the higher you catch it, the bigger the score bonus. The flag slides down as you clear',
   props: { course: COURSE_T, height: N('Pole height (m)', 8, 3, 32, 0.5, 'Taller poles reward bigger jumps'), bonus: N('Top bonus (points)', 1000, 0, 10000, 50, 'Score for grabbing the very top (scaled by height)'),
     winLevel: B('Wins the level', true, 'Off: the course clears and play goes on'), channel: CH('Clear signal', '', 'Pulsed when the course is cleared') },
   buildMesh: goalFlagMesh, colliders: (part) => [box(1.6, 0.6, 1.6, [0, 0, 0]), cyl(0.12, P(part, 'height', 8, 3, 32) + 0.6, [0, 0, 0])], emits: ['courseClear'] };
 const COURSE_DEFS = [
-  CHD({ id: 'ch_start_gate', category: 'logic', label: 'Course Start', tags: ['start', 'timer', 'medals', 'time trial'], size: [6.8, 4.7, 0.7],
+  CHD({ id: 'ch_start_gate', category: 'logic', label: 'Course Start', tags: ['start', 'timer', 'medals', 'time trial'], size: [6.8, 4.7, 0.7], measures: { x: 'width' },
     description: 'Starting gate of a timed course: the clock starts when you run through it (or at level start). Pick the clear condition, the medal times and instant retry here; your best run comes back as a ghost to race',
     props: { course: COURSE_T, width: N('Width (m)', 6, 2, 24, 0.5, 'Distance between the posts'),
       startOn: S('Clock starts', ['cross', 'levelStart', 'move'], 'cross', 'Cross: when you run through the gate. Level start: right away (a 3-2-1 countdown if on). Move: on your first step'),
@@ -365,7 +365,7 @@ const COURSE_DEFS = [
       channel: CH('Start signal', '', 'Pulsed when the clock starts') },
     buildMesh: startGateMesh, colliders: gatePosts, emits: ['courseStart'],
     editorGizmo: (part) => { const w = P(part, 'width', 6, 2, 24); return gLine([[-w / 2, 0.1, 0], [w / 2, 0.1, 0], [0, 0.1, 0], [0, 0.1, 1.5]], 0x7dff9a); } }),
-  CHD({ id: 'ch_goal_gate', category: 'logic', label: 'Course Goal', tags: ['goal', 'finish', 'medals'], size: [6.8, 5.6, 0.8],
+  CHD({ id: 'ch_goal_gate', category: 'logic', label: 'Course Goal', tags: ['goal', 'finish', 'medals'], size: [6.8, 5.6, 0.8], measures: { x: 'width' },
     description: 'Finish line: running through it stops the clock, awards the medal and saves your best time and ghost. Optional: win the level',
     props: { course: COURSE_T, width: N('Width (m)', 6, 2, 24, 0.5, 'Distance between the posts'), winLevel: B('Wins the level', true, 'Off: the course clears (medal, signal) and play goes on'),
       channel: CH('Clear signal', '', 'Pulsed when the course is cleared'), medalChannel: CH('Gold signal', '', 'Pulsed when the run earns gold or better (unlock a bonus room)') },
@@ -373,7 +373,7 @@ const COURSE_DEFS = [
     editorGizmo: (part) => { const w = P(part, 'width', 6, 2, 24); return gLine([[-w / 2, 0.1, 0], [w / 2, 0.1, 0]], 0xffd84a); } }),
   CHD(GOAL_FLAG),
   CHD({ ...GOAL_FLAG, id: 'ch_goal_pole', size: [1.6, 9, 1.6], palette: ENDS_PALETTE, buildMesh: goalPoleMesh, colliders: (part) => goalPoleCols(P(part, 'height', 8, 3, 32)) }),
-  CHD({ id: 'ch_split_gate', category: 'logic', label: 'Split Gate', tags: ['checkpoint', 'split', 'timer'], size: [6.8, 4.3, 0.7],
+  CHD({ id: 'ch_split_gate', category: 'logic', label: 'Split Gate', tags: ['checkpoint', 'split', 'timer'], size: [6.8, 4.3, 0.7], measures: { x: 'width' },
     description: 'Midway gate: shows your split time against your best (green ahead, red behind) and can act as a checkpoint for the Retry key',
     props: { course: COURSE_T, width: N('Width (m)', 6, 2, 24, 0.5, 'Distance between the posts'), checkpoint: B('Checkpoint', true, 'Retry (checkpoint mode) and falls bring you back here'), channel: CH('Split signal', '', 'Pulsed when you pass') },
     buildMesh: splitGateMesh, colliders: gatePosts }),
@@ -1663,7 +1663,7 @@ class BashfulBlot extends Clockwork {
     if (this.run && p?.pos && !p.dead) {
       const tx = p.pos.x, ty = p.pos.y + 0.4, tz = p.pos.z, toB = Math.atan2(a.x - p.pos.x, a.z - p.pos.z); let da = toB - this.facingYaw(); da = Math.atan2(Math.sin(da), Math.cos(da)); const away = Math.abs(da) > Math.PI / 2;
       const homeD = Math.hypot(a.x - this.home.x, a.z - this.home.z), tHome = Math.hypot(tx - this.home.x, tz - this.home.z);
-      if (tHome > this.leash + 0.5) mode = homeD > 0.05 ? 'home' : 'freeze'; else if (away) mode = 'chase';
+      if (tHome > this.leash + 0.5) mode = homeD > 0.05 ? 'home' : 'freeze'; else if (away && this.plr()) { mode = 'chase'; this._trail = this.ctx.time || 0; } // not one who tiptoes up to it (systems/alarm.js)
       if (mode === 'chase') { const dx = tx - a.x, dy = ty - a.y, dz = tz - a.z, d = Math.hypot(dx, dy, dz); if (d > 0.3) { const k = Math.min(d, this.speed * dt) / d; a.x += dx * k; a.y += dy * k; a.z += dz * k; } }
     } else if (Math.hypot(a.x - this.home.x, a.z - this.home.z) > 0.05) mode = 'home';
     if (mode === 'home') { const dx = this.home.x - a.x, dy = this.home.y - a.y, dz = this.home.z - a.z, d = Math.hypot(dx, dy, dz); if (d > 1e-3) { const k = Math.min(d, this.speed * dt) / d; a.x += dx * k; a.y += dy * k; a.z += dz * k; } }

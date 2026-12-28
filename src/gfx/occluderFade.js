@@ -33,6 +33,9 @@
 //  - safe boxes (setSafeBoxes): up to 8 world AABBs (maker "camera can't see through" parts: secret walls, curtains, camera
 //    blockers with blocksView) inside which nothing is ever dithered or dissolved. silhouette.js reads the same boxes so his
 //    dark shape never shows through them either.
+// Front clear (setSight clear: {k, keep}): a side-on view along a 2D Path runs past pieces that belong to other stretches of it. Whatever
+// stands more than `keep` metres nearer to the lens than the hero, and higher than the ground he is on, is taken out of the picture (its shadow stays), so the lens looks
+// through a tower, a bridge or a tree instead of stopping behind it. k eases it in and out; 0 = off, as in every other view.
 // Near-lens dissolve (setSight near: true): with the peephole open, the rig switches it on while the lens grazes a narrow post / pole /
 // trunk and nothing else is within 0.9 m, so the post dissolves instead of slicing on the near plane (settings.nearDissolve = false
 // turns it off).
@@ -56,7 +59,7 @@
 import * as THREE from 'three';
 
 export const FADE_MIN = 0.28, FADE_IN = 0.08, FADE_OUT = 0.35, FADE_HOLD = 0.2, FADE_MAX = 64;
-export const CONE_R = 1.8, NEAR_DISSOLVE = 0.9, SAFE_MAX = 8, REACH_SOFT = 1.2;
+export const CONE_R = 1.8, NEAR_DISSOLVE = 0.9, SAFE_MAX = 8, REACH_SOFT = 1.2, CLEAR_SOFT = 1.6;
 
 // P: x = gate 0..1, y = cone radius at the hero (m), z = floor height (world y, fragments below never dither), w = hero
 // exclusion radius (m, stops the cone short of the hero); Q: x = min coverage, y = near-lens dissolve distance (0 = off),
@@ -72,6 +75,7 @@ export const OCC = {
   uOccQ: { value: new THREE.Vector4(FADE_MIN, 0, 1, 0) },
   uOccH: { value: new THREE.Vector4(0, -1e6, 0, 0) },
   uOccF: { value: new THREE.Vector4(1, 0.6, 0, 0.15) },
+  uOccV: { value: new THREE.Vector3(0, 0, 0) }, // front clear: x = depth from the lens where pieces are whole again, y = strength, z = height of the ground he is on
   uOccBN: { value: v3s(SAFE_MAX, 1e6) },
   uOccBX: { value: v3s(SAFE_MAX, -1e6) },
 };
@@ -96,6 +100,7 @@ uniform vec4 uOccP;
 uniform vec4 uOccQ;
 uniform vec4 uOccH;
 uniform vec4 uOccF;
+uniform vec3 uOccV;
 uniform vec3 uOccBN[${SAFE_MAX}];
 uniform vec3 uOccBX[${SAFE_MAX}];
 float tbOccB2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -107,7 +112,7 @@ void tbOccDither() {
   tbN = tbNL > 1e-12 ? tbN / tbNL : vec3(0.0);
   if (dot(tbN, uOccA - vTbOccW) < 0.0) tbN = -tbN;
   if (uOccEnabled<0.5 && uOccF.x>=0.999)return;
-  if (uOccP.x <= 0.002 && uOccQ.y <= 0.0 && uOccF.x >= 0.999) return;
+  if (uOccP.x <= 0.002 && uOccQ.y <= 0.0 && uOccF.x >= 0.999 && uOccV.y <= 0.002) return;
   for (int i = 0; i < ${SAFE_MAX}; i++) {
     if (float(i) >= uOccF.z) break;
     if (all(greaterThanEqual(vTbOccW, uOccBN[i])) && all(lessThanEqual(vTbOccW, uOccBX[i])) && !(all(greaterThanEqual(uOccA, uOccBN[i])) && all(lessThanEqual(uOccA, uOccBX[i])))) return;
@@ -121,6 +126,7 @@ void tbOccDither() {
   }
   float cover = 1.0;
   if (uOccEnabled>0.5 && uOccQ.y > 0.0) cover = smoothstep(uOccQ.y * 0.35, uOccQ.y, length(ap));
+  if (uOccEnabled>0.5 && uOccV.y > 0.002 && inCap < 0.5) cover = min(cover, mix(1.0, smoothstep(uOccV.x - ${CLEAR_SOFT.toFixed(2)}, uOccV.x, dot(ap, normalize(uOccB - uOccA))), uOccV.y * smoothstep(uOccV.z + 0.05, uOccV.z + 0.5, vTbOccW.y)));
   if (uOccEnabled>0.5 && uOccP.x > 0.002 && inCap < 0.5) {
     vec3 ab = uOccB - uOccA;
     float L2 = dot(ab, ab);
@@ -232,11 +238,11 @@ export function createOccluderFade() {
   let k = 0, want = false, idle = 99, clock = 0;
   const hit = new Map(); // entity -> last clock it was seen occluding (isFaded / count)
   const seen = new WeakSet();
-  const P = OCC.uOccP.value, Q = OCC.uOccQ.value, A = OCC.uOccA.value, B = OCC.uOccB.value, H = OCC.uOccH.value, F = OCC.uOccF.value;
+  const P = OCC.uOccP.value, Q = OCC.uOccQ.value, A = OCC.uOccA.value, B = OCC.uOccB.value, H = OCC.uOccH.value, F = OCC.uOccF.value, W = OCC.uOccV.value;
   const BN = OCC.uOccBN.value, BX = OCC.uOccBX.value;
   const boxes = []; // CPU copy of the safe boxes
   // a new rig (new world) starts with everything off
-  P.x = 0; Q.y = 0; Q.w = 0; H.w = 0; F.x = 1; F.z = 0;
+  P.x = 0; Q.y = 0; Q.w = 0; H.w = 0; F.x = 1; F.z = 0; W.set(0, 0, 0);
   function canFade(e) {
     if (!e || e.noCamFade || e.def?.camNoFade || e.camSolid || e.def?.camSolid || e.part?.props?.$camSolid) return false;
     if (!e.object3D) return true; // collider-only owners (terrain chunks, batched statics): their meshes carry the patch
@@ -264,6 +270,7 @@ export function createOccluderFade() {
     const cap = capDist(pt) < F.y;
     _ap.copy(pt).sub(A);
     if (Q.y > 0) cover = smooth(Q.y * 0.35, Q.y, _ap.length());
+    if (W.y > 0.002 && !cap) { _ab.copy(B).sub(A).normalize(); cover = Math.min(cover, 1 + (smooth(W.x - CLEAR_SOFT, W.x, _ap.dot(_ab)) - 1) * W.y * smooth(W.z + 0.05, W.z + 0.5, pt.y)); }
     if (P.x > 0.002 && !cap) {
       _ab.copy(B).sub(A); const L2 = _ab.lengthSq();
       if (L2 > 0.04) {
@@ -307,6 +314,7 @@ export function createOccluderFade() {
       Q.y = o.near ? NEAR_DISSOLVE : 0;
       Q.z = Math.max(1, Math.round(o.pixel || (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)));
       Q.w = Math.max(0, +o.reach || 0);
+      W.set(o.clear ? lens.distanceTo(target) - o.clear.keep : 0, o.clear?.k || 0, o.clear?.floor || 0);
       const hp = o.hero;
       F.w = Number.isFinite(o.planeR) ? o.planeR : 0.15 * sc; // (plane test slack: how deep behind a face the hero's axis must be)
       if (hp?.pos) { H.set(hp.pos.x, hp.pos.y, hp.pos.z, Math.max(0.2, hp.height || 1.8 * sc)); F.y = Math.max(0.2, hp.r || 0.6 * sc); }

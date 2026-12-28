@@ -2,7 +2,7 @@ import {puppeteer,heavySlot,opt} from './lib.mjs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 heavySlot();
-const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:480000,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:480000,args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try{
  const p=await b.newPage(),errors=[];
  p.setDefaultTimeout(90000);

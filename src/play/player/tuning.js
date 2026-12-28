@@ -22,7 +22,9 @@ export const T0 = {
   // buffer before landing still counts), moving faster than tripleMinSpeed (was 3 m/s; 4.5 = 53 % of run speed), not turned back
   // more than 120 deg from the last chain jump (tripleTurnDot = skidDot; level.ext.player.tripleTurn lifts that)
   tripleWindow: 0.14, tripleMinSpeed: 4.5, tripleTurnDot: -0.5,
-  poundHang: 0.18, poundVel: 34, poundLock: 0.25, poundRadius: 2.2, poundJumpVel: 18, poundJumpWindow: 0.22,
+  // A pound harms the foes he lands on. Foes with their edge within poundShove of him are only rocked back. poundRadius: what else it sets off
+  // (switches, bricks), and with poundHurts (suits and heroes that sell a shockwave) the foes in it are harmed too.
+  poundHang: 0.18, poundVel: 34, poundLock: 0.25, poundRadius: 2.2, poundShove: 1.3, poundHurts: 0, poundJumpVel: 18, poundJumpWindow: 0.22,
   longJumpVy: 10.5, longJumpFwd: 15, longJumpGravity: 30, longJumpControl: 0.3,
   longJumpMinFwd: 11,       // long jump entered at 1.5..4 m/s scales its forward speed 11..15 (no knife edge with backflip)
   longJumpChainCap: 13.5,   // a long jump within the chain window of a long / roll jump landing uses at most this forward speed
@@ -40,13 +42,19 @@ export const T0 = {
   sprintPuffCd: 0.35, sprintMinStick: 0.5,
   // ---- punches (attack with empty hands; the three steps are PUNCHES below) ----
   punchChain: 0.35, punchBuffer: 0.22, punchMove: 0.55, punchRunMove: 0.85, punchTurn: 0.25, punchHitstop: 0.04,
+  lastHitstop: 0.16,        // the blow that beats the last foe of a fight
+  kickHang: 0.3, kickLift: 2.2, kickGravity: 0.22, // a jump kick that lands: hangs this long at this share of gravity
+  slideKickMin: 6,          // crouch + attack at this speed or more slides, below it he sweeps
+  comboWindow: 0.45,        // a combo goes on when the next press comes between a blow's `open` and this long after it (the freeze of a hit not counted)
+  bootSpeed: 3.5, flyKickFwd: 14, flyKickMax: 16, flyKickVy: 6,
+  runStopMin: 0.3, runStopDecel: 26, // let go after running at least this long: a short skid (a crouch slide brakes at 14)
   // ---- spin ----
   spinTime: 20 * F, spinActive0: 2 * F, spinActive1: 12 * F, spinCooldown: 6 * F, spinRadius: 1.3, spinRunMul: 0.85,
   airSpinTime: 10 * F, airSpinVy: 2.5, airSpinGravity: 0.5,
   airSpinFloat: 16 * F,     // half gravity lasts 16 f (hitbox 10 f): M10 measured +1.27 m reach with 10 f, +1.70 m with 16 f (target 1.7)
   hitstop: 3 * F,
   // ---- dive / slide / roll ----
-  diveFwd: 13, diveMaxFwd: 16, diveVy: 5, slideFriction: 18, rolloutVy: 10, rolloutMax: 9.5, diveMinSpeed: 4, diveRolloutMin: 7 * F,
+  diveFwd: 13, diveMaxFwd: 16, diveVy: 5, slideFriction: 18, rolloutVy: 10, rolloutMax: 9.5, diveHurts: 0, diveMinSpeed: 4, diveRolloutMin: 7 * F,
   poundDiveVy: 6, poundDiveFwd: 13,
   rollSpeed: 11, rollFloor: 9, rollDecay: 3, rollTurn: 2.4, rollTime: 30 * F, rollBoost: 2.5, rollCap: 12, // M5: cap 12.5 gave an 11.7 m/s chain (target ~11, 1.3x run)
   rollSlopeCap: 18,
@@ -84,11 +92,55 @@ export const T0 = {
 
 // Left, right, left upper hook. Seconds from the press; reach in metres from the hero's middle (x scale); next: earliest start of the
 // following punch; step: forward speed the punch leans into on the ground. The first two are quick and light, the hook sends foes off.
+// They reach farther in front of him than the spin does all round him. near: how close he steps to a foe, so that the next blow reaches too.
 export const PUNCHES = [
-  { hand: 'L', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, pitch: 1.35 },
-  { hand: 'R', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, pitch: 1.5 },
-  { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.0, arcDeg: 130, height: 1.9, damage: 2, knock: 5, launch: 7.5, step: 5, pitch: 1.0, heavy: true },
+  { hand: 'L', dur: 0.26, active: [0.035, 0.16], next: 0.17, open: 0.19, range: 1.4, near: 0.8, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.75, pitch: 1.35 },
+  { hand: 'R', dur: 0.26, active: [0.035, 0.16], next: 0.17, open: 0.19, range: 1.4, near: 0.8, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, stun: 0.75, pitch: 1.5 },
+  { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.2, near: 0.8, arcDeg: 130, height: 1.9, damage: 2, knock: 1.2, launch: 14, stun: 0.9, step: 5, pitch: 1.0, heavy: true },
 ];
+
+// The jump kick, once and again while it keeps landing (fight.js). The first two carry the foe along with him, the third sends it off.
+// out of tiptoeing: an open hand from the side. It makes no noise (systems/alarm.js)
+export const SLAP = { dur: 0.36, active: [0.08, 0.16], next: 0.3, range: 1.3, near: 0.8, arcDeg: 100, damage: 1, knock: 0.5, stun: 0.9, step: 1.6, stop: 0.05, pitch: 1.7, brawl: 'slap', quiet: true };
+export const KICKS = [
+  { dur: 0.30, active: [0.05, 0.17], next: 0.17, range: 1.15, arcDeg: 110, height: 1.5, below: 0.95, damage: 1, knock: 1, stun: 0.7, stop: 0.05, pitch: 1.2 },
+  { dur: 0.30, active: [0.05, 0.17], next: 0.17, range: 1.15, arcDeg: 110, height: 1.5, below: 0.95, damage: 1, knock: 1, stun: 0.7, stop: 0.05, pitch: 1.35 },
+  { dur: 0.36, active: [0.07, 0.19], next: 0.36, round: true, range: 1.2, arcDeg: 120, height: 1.6, below: 0.95, damage: 2, knock: 12, launch: 4, stop: 0.08, pitch: 0.95, heavy: true },
+];
+// Holding a button. ready: seconds until it is charged; let go before that and it is the plain blow, from then on the charged one, always at
+// its full strength. The moment is shown (chargelines.js), not heard. tap: up to here a press still counts as a mere press when something
+// interrupts it (a jump, a foe walking into his fist). walk: how fast he walks meanwhile, only with the fist.
+export const CHARGE = { ready: 0.6, tap: 0.28, walk: 2.6, rise: 12.5 };
+// The moves that own his whole body. speed: what it moves at; push: for how long; end: what is left at the end; next: earliest follow-up once it landed.
+export const STRIKES = {
+  sweep: { state: 'sweep', move: 'sweepKick', brawl: 'sweep', dur: 0.44, active: [0.07, 0.25], next: 0.32, range: 1.5, arcDeg: 360, height: 0.7, damage: 1, knock: 3, launch: 5, trip: true, down: 0.7, noGrab: true, drift: 1.2, stop: 0.07, pitch: 0.95, heavy: true },
+  slidekick: { state: 'slidekick', move: 'slideKick', brawl: 'slide', dur: 0.56, active: [0.03, 0.42], next: 0.4, range: 0.95, arcDeg: 130, height: 0.8, damage: 1, knock: 5, launch: 7, trip: true, down: 0.7, noGrab: true, speed: 11.5, push: 0.24, end: 2, turn: 1.6, stop: 0.05, pitch: 0.85, heavy: true },
+  runpunch: { state: 'runpunch', move: 'runPunch', brawl: 'lunge', dur: 0.42, active: [0.06, 0.24], next: 0.3, open: 0.3, range: 1.2, arcDeg: 90, height: 1.6, damage: 2, knock: 14, shove: 6.5, stun: 0.7, launch: 4, speed: 14, push: 0.17, end: 1, turn: 0.8, stop: 0.09, pitch: 1.05, heavy: true },
+  // inside a combo (COMBO): the standing kick, and the endings that are not a punch
+  standkick: { state: 'standkick', move: 'standKick', brawl: 'boot', dur: 0.4, active: [0.08, 0.18], next: 0.3, open: 0.2, range: 1.25, arcDeg: 110, height: 1.5, damage: 1, knock: 1.6, stun: 1.0, step: 4, drift: 1, stop: 0.05, pitch: 1.15 },
+  burstkick: { state: 'burstkick', round: true, move: 'burstKick', brawl: 'burst', dur: 0.52, active: [0.04, 0.34], next: 0.44, range: 1.45, arcDeg: 230, height: 1.7, damage: 2, knock: 12, launch: 6, speed: 18, push: 0.26, end: 2, turn: 0.8, ghost: true, stop: 0.05, pitch: 0.9, heavy: true },
+  downpunch: { state: 'downpunch', move: 'downPunch', brawl: 'bury', dur: 0.5, active: [0.15, 0.25], next: 0.44, range: 1.05, arcDeg: 120, height: 2, damage: 2, knock: 0, step: 3, drift: 1, stop: 0.11, pitch: 0.75, heavy: true },
+  flipkick: { state: 'flipkick', round: true, move: 'flipKick', brawl: 'over', dur: 0.56, active: [0.06, 0.34], next: 0.5, range: 1.6, arcDeg: 120, height: 2.2, damage: 2, knock: 10, launch: 9, back: 0.2, step: 0, drift: 0.8, stop: 0.09, pitch: 1.0, heavy: true },
+  flykick: { state: 'flykick', move: 'flyKick', brawl: 'fly', dur: 9, active: [0.03, 9], next: 9, range: 1.05, arcDeg: 130, height: 1.5, below: 0.7, damage: 2, knock: 15, shove: 3, launch: 4, stun: 0.7, air: true, stop: 0.07, pitch: 1.1, heavy: true },
+  backkick: { state: 'backkick', move: 'backKick', brawl: 'flip', dur: 0.46, active: [0.04, 0.34], next: 0.46, range: 1.45, arcDeg: 360, height: 1.9, below: 1.6, damage: 2, knock: 9, shove: 7, pop: 8, stun: 0.8, launch: 10, air: true, stop: 0.08, pitch: 1.05, heavy: true },
+  // the spin punch hits hardest and widest, so it costs him: for `rest` seconds afterwards he can jump, and walk
+  // (slowly at first), but not attack, spin, dive or roll (_recover in fight.js), while the fist swings out and comes down
+  whirl: { state: 'whirl', round: true, move: 'spinPunch', brawl: 'whirl', dur: 0.42, active: [0.16, 0.27], next: 0.42, rest: 0.32, range: 1.5, arcDeg: 130, height: 1.7, damage: 3, knock: 17, shove: 7, stun: 0.9, launch: 6, step: 5, drift: 2, stop: 0.1, pitch: 0.8, heavy: true },
+  airwhirl: { state: 'airwhirl', move: 'spinPunch', brawl: 'whirl', dur: 0.42, rest: 0.32, active: [0.05, 0.3], next: 0.42, range: 1.5, arcDeg: 360, height: 1.7, below: 1.0, damage: 2, knock: 14, shove: 6.5, stun: 0.8, launch: 6, air: true, stop: 0.08, pitch: 0.9, heavy: true },
+  // charged (CHARGE): the button held after its blow, then let go. One sends a foe away, one is a longer spin that clears the ring round him, one goes up with him
+  bigpunch: { state: 'bigpunch', move: 'bigPunch', brawl: 'smash', dur: 0.5, active: [0.04, 0.2], next: 0.42, range: 1.7, arcDeg: 90, height: 1.7, damage: 3, knock: 26, launch: 5, speed: 10, push: 0.12, end: 0, turn: 0.5, stop: 0.13, pitch: 0.7, heavy: true },
+  tornado: { state: 'tornado', move: 'tornado', brawl: 'twister', dur: 0.68, active: [0.07, 0.5], every: 0.2, next: 0.68, rest: 0.48, range: 1.65, arcDeg: 360, height: 1.7, damage: 1, knock: 2, launch: 5, stun: 0.5, drift: 4.5, stop: 0.04, pitch: 0.75, heavy: true },
+  skykick: { state: 'skykick', move: 'bigKick', brawl: 'sky', dur: 0.42, active: [0.03, 0.2], next: 0.42, range: 1.55, arcDeg: 130, height: 2.1, below: 0.9, damage: 2, knock: 1, launch: 17, stun: 1.2, air: true, stop: 0.1, pitch: 0.85, heavy: true },
+};
+// what the flying kick's boots still do while he slides or skids out of it: the same blow, low
+export const BOOTS = { ...STRIKES.flykick, height: 0.9, below: 0.3 };
+
+// The combos: what the next press makes of the presses before it. R = attack, S = crouch + attack; a combo always starts with R.
+// { move: what it needs, punch: PUNCHES number | strike: STRIKES name }. A sequence that is not listed starts afresh.
+export const COMBO = {
+  RR: { move: 'punchCombo', punch: 2 }, RRR: { move: 'punchCombo', punch: 3 }, RRS: { move: 'burstKick', strike: 'burstkick' },
+  RS: { move: 'standKick', strike: 'standkick' }, RSR: { move: 'downPunch', strike: 'downpunch' }, RSS: { move: 'flipKick', strike: 'flipkick' },
+};
 
 // Maker feel presets (level.ext.player.feel). Applied after powerups, before tuningMods. All gravity-dependent values scale together.
 export const FEEL_PRESETS = {

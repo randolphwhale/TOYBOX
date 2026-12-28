@@ -28,7 +28,7 @@ export function movementGuide(p) {
     move('Swim',four);
     if (deep || enabled('waterJump')) button('jump',deep ? 'Rise' : 'Hop out');
     button('crouch',deep ? 'Sink' : 'Dive under');
-    if (p._unarmed?.() === false) button('attack',p.loadout?.carry?.item ? 'Throw' : 'Attack',false);
+    if (p._unarmed?.() === false) button('attack',p.loadout?.carry?.item ? 'Put down' : 'Attack',false);
     if (enabled('swimDash')) button('spin',deep ? 'Swim dash' : 'Splash');
     button('action','Interact',false);
   } else if (ledge) {

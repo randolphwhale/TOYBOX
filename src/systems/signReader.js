@@ -3,7 +3,7 @@
 // gets a reader when World registers its entity (World._register -> attachSignReader). The reader is an interactable of the NPC hub
 // (systems/npc.js: {pos, talkRange, prompt, interact(), bubbleY}), so prompts, priorities and the "one panel at a time" rule are shared
 // with townsfolk, shops and chests.
-//   read 'auto'   -> only when the face cannot show the whole text (cut with "…", preview / title / blank face)
+//   read 'auto'   -> only when the face cannot show the whole text (cut with "…", preview / title / blank face); in a side view always
 //   read 'always' -> every sign is readable; 'off' -> face only
 //   mustRead      -> a "!" bubble floats over the sign until it is read; readChannel is pulsed on the first read
 // Also exported: openSignText(ctx, owner, {title, text, ...}) for parts that want to show a message without a face (holo projector).
@@ -13,7 +13,9 @@ import { signPages } from '../gfx/signText.js';
 export function attachSignReader(e, ctx) {
   const info = e?.object3D?.userData?.signRead;
   if (!info || !ctx || e._signReader) return null;
-  if (info.read === 'off' || (info.read !== 'always' && !info.cut && !info.mustRead)) return null;
+  // In a side view the board is far off and Lad stands in front of it: there every sign can be read, also one that shows its whole text
+  const plain = info.read !== 'always' && !info.cut && !info.mustRead, view = ctx.kits?.view;
+  if (info.read === 'off' || (plain && !view?.sideReach)) return null;
   if (!String(info.text || info.title || '').trim()) return null;
   const s = Math.max(Math.abs(e.scale?.x || 1), Math.abs(e.scale?.y || 1));
   const r = {
@@ -22,7 +24,7 @@ export function attachSignReader(e, ctx) {
     talkRange: info.range ?? Math.max(2.2, 1.6 * s + 0.8), bubbleY: (info.bubbleY ?? 2.2) * Math.abs(e.scale?.y || 1) + 0.25,
     displayName: info.title || info.label || e.def?.label || 'Sign', color: info.color ?? 0xc98a4b, voice: info.voice || { pitch: 0.75, rate: 2.4 },
     read: false, emoteKind: null, bubble: null,
-    canInteract() { return e.alive !== false && !e.inactive; },
+    canInteract() { return e.alive !== false && !e.inactive && (!plain || view.sideReach(0, 0) != null); },
     interact() { openSignText(ctx, r, info); },
   };
   e._signReader = r;

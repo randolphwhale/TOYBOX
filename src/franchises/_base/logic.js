@@ -491,7 +491,7 @@ class Tripwire extends Logic {
 }
 const _tl = new THREE.Vector3();
 function toLocalP(ent, w) { const dx = w.x - ent.pos.x, dz = w.z - ent.pos.z, c = Math.cos(-ent.yaw), s = Math.sin(-ent.yaw); return _tl.set(dx * c + dz * s, w.y - ent.pos.y, -dx * s + dz * c); }
-L({ id: 'logic_tripwire', label: 'Laser Tripwire', description: 'Red beam between two posts (length along +X). Breaking it pulses, holds or latches its channel', size: [6, 1.3, 0.5], tags: ['laser', 'trip', 'sensor', 'beam', 'security'],
+L({ id: 'logic_tripwire', label: 'Laser Tripwire', description: 'Red beam between two posts (length along +X). Breaking it pulses, holds or latches its channel', size: [6, 1.3, 0.5], measures: { x: 'length' }, baseFor: (part) => [Math.max(1, num(part, 'length', 6)) / 2, 0, 0], tags: ['laser', 'trip', 'sensor', 'beam', 'security'],
   props: { length: N('Length (m)', 6, 1, 30, 0.5), mode: S('Mode', ['pulse', 'hold', 'latch'], 'pulse'), enemies: B('Enemies trip it too', false), out: CH('Output', 'A'), invert: B('Invert output', false) }, io: ioKeys([], ['out']),
   buildMesh: (part, kit) => {
     const L2 = Math.max(1, num(part, 'length', 6)); const g = kit.group();
@@ -649,7 +649,7 @@ function markLook(part, out = new THREE.Vector3()) {
   const yaw = partYaw(part), pitch = num(part, 'pitch', -10) * DEG, d = num(part, 'lookDist', 8);
   markCamPos(part, out); return out.add(new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(d));
 }
-L({ id: 'camera_mark', label: 'Camera Mark', description: "Director's Chair: one camera shot. Marks with the same group play in order when a Cutscene Trigger fires. Rotate it to aim; pitch tilts", size: [0.8, 1.8, 0.8], tags: ['camera', 'cutscene', 'director', 'cinematic', 'shot'],
+L({ id: 'camera_mark', label: 'Camera Mark', description: "Director's Chair: one camera shot. Marks with the same group play in order when a Cutscene Trigger fires. Rotate it to aim; pitch tilts", size: [0.8, 1.8, 0.8], measures: { y: 'height' }, sizeFor: (part) => { const h = Math.max(0, num(part, 'height', 1.6)); return [Math.max(0.8, 0.4 + 0.26 * h), h + 0.2, Math.max(0.8, 0.4 + 0.23 * h)]; }, tags: ['camera', 'cutscene', 'director', 'cinematic', 'shot'],
   props: { group: T('Cutscene group', '1'), order: N('Shot order', 1, 1, 50, 1), dur: N('Move time (s)', 1.5, 0, 20, 0.1), hold: N('Hold (s)', 1, 0, 20, 0.1), ease: S('Ease', EASE_NAMES, 'smooth'), lookAt: S('Look at', ['aim', 'player', 'boss'], 'aim'), pitch: N('Pitch (deg)', -10, -80, 80, 1), lookDist: N('Aim distance', 8, 1, 60, 1), height: N('Lens height', 1.6, 0, 20, 0.1), fov: N('Field of view', 55, 20, 100, 1), caption: T('Caption (optional)', ''), shake: N('Shake', 0, 0, 1, 0.05) },
   buildMesh: (part, kit) => {
     const g = kit.group(); const h = num(part, 'height', 1.6);

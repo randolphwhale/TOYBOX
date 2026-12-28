@@ -16,6 +16,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 1. Before you start
 
+- [ ] Build and test it for mouse and keyboard. Do not design or test for phones or tablets. An Xbox controller is a nice extra, not a requirement now. *(w: "The game right now should be for mouse and keyboard only... we should not be trying to include phones or tablets")* [by eye]
 - [ ] It has one clear reason to exist. A variation of an existing piece is an option on that piece, not a second piece. [by eye]
 - [ ] It lives in a **toyset** (`src/toypacks/`; the code folder keeps its older name). Nothing in the engine refers to it by id where a role or trait would do. [by eye]
 - [ ] Legacy and successor stay strictly apart. Legacy pieces, styles and options appear only with "Show legacy library" on. Old ids stay registered so old levels load. [check: v2_palette, by eye]
@@ -53,6 +54,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] w sees it in the gallery beside its old model and Lad, with every movement, size and version. *(ours)* [by eye]
 - [ ] One main idea, and every part has a job. Nothing thinner than about 8 cm. *(ours)* [by eye]
 - [ ] A **spell** is picked up as a **parchment scroll**, legacy ones still to come included. Use `defineSpellScroll(id)`, never a model of its own. Its rune is flat brushwork in one colour of ink, drawn in `DRAWN` in `_spells_ink.js`; its school picks the ink and the light in `TONE`. The scroll itself stays the same for every spell. The rune is made of shapes lying on the paper, never paint in its texture, and no stroke is under 11 of the rune's 100 units, so it stays crisp in Handheld. *(w: "the rune is just a flat drawing on the scroll", "lightly worn is good", "part of the model, not a texture on the paper")* [check: scrolls, by eye]
+  The paper is one thin surface with no thickness, drawn from both sides. *(w: "Spell scroll's paper shouldn't have width")* [check: scrolls]
 - [ ] A **spell** answers aim and attack straight after it is picked up, with no number key first: it casts, or it shows why not. [check: run_punch]
 - [ ] Letters and numbers are plain sans serif. A 1 is a single straight bar. [by eye]
 - [ ] **Signs show no legible text.** A sign, board or name plate shows a squiggle whatever the maker wrote, and Lad reads the words with the interact key (`readInfo` with `read: 'always'`). *(w, of the Signpost: "it will not have legible text on it from now on; it will be more like just a squiggle and will have to be interacted with")* [check: signs]
@@ -87,6 +89,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 4. Solidity and bounce
 
+- [ ] At any size or angle, Lad and Lass can run into and along a seam with a slope, hill or another piece without shaking. They slide along the wall or stand and push, and can turn away. A kart held against the piece comes to rest without twitching. Add new land shapes to the crease test. [check: creases, by eye]
 - [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Lad gets on. [check: solid]
 - [ ] No visible part that looks solid lets Lad through, and no invisible solid sticks out. [check: solid]
 - [ ] A road or track laid on the ground stays above it, at banked corners too. *(ours)* [check: tracks]
@@ -135,9 +138,12 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A curved piece is ridden on its true curve: no clicks in the lean, no bobbing. Add it to `smoothRide.test.mjs`. *(w: "choppy, like it's changing its angle by degrees")* [check: smoothRide]
 - [ ] A piece he can go over the lip of, from outside to inside, holds him both ways, on foot and in a kart. *(w)* Try it by hand with `lipCross.mjs` too. [check: curvedDrive, tunnelDrive, by eye]
 - [ ] Villagers stand on it when it is a planet. *(ours)* [check: villagersOnPlanets]
+- [ ] The solid shape follows what is drawn, also where one layer, such as earth, lies deeper than another, such as grass, and also when the piece is a planet. *(ours)* [check: gravityTurn2d]
+- [ ] A camera never jumps when gravity turns: it carries its speed over. Lad turns in one even roll that ends as he lands, facing the way he goes. *(w)* [check: gravityTurn2d]
 
 ## 6. Size and names
 
+- [ ] Put dimensions in metres under Placement and name them in `def.measures` (`src/parts/measures.js`). Size (3) shows arrows only for dimensions the piece has. A Climbing Net has width and height but no depth. The outline follows the piece as it changes size. [check: measures, pieceRules, by eye]
 - [ ] Enemies, characters and creature rides come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler. A new creature gets this by itself; `fixedSizes: true` or `false` in its definition overrides it. [check: sizes]
 - [ ] Check it at all four sizes: body, attacks, how it is beaten, and whether Lad can still reach what he needs to. *(ours)* [check: works, by eye]
 - [ ] Decide whether small or large needs its own behaviour or look. If so, it goes in `def.sizes`. [by eye]
@@ -231,6 +237,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Sound goes through `sfx` or the music engine, never its own AudioContext. Code that keeps audio nodes listens to `onRenew`. *(ours)* [check: audio]
 - [ ] A sign over a piece shows only where its key works: the sign and the key ask the same function. For rides that is `rideInReach()`. *(ours)* [check: rideSign]
 - [ ] Every setting of the player is in Settings, once. Other menus open it (`app.openSettings`) and hold no switch or level of their own. *(w: Options and Settings held the same things twice)* [check: oneSettings]
+- [ ] In a 2D view, anything Lad can use within 2 m of depth works whichever way he faces. *(w)* [check: paths2d]
+- [ ] Anything that can be given movement can follow the bend of the 2D path it stands on. *(w: "not just for platforms, but for anything to which movement can be applied")* [check: paths2d]
 
 ## 9. Moves, attacks and animation
 
@@ -258,6 +266,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] An idle does not start at once: the hero stands still first, with long pauses between idles. Lad and Lass have the same number. *(w)* [check: idles]
 - [ ] A hand travels from one place to the next on a path; it never jumps or passes through the body. *(ours; the check covers the idles only)* [check: idles, by eye]
 - [ ] Anything that hangs from the hips (skirt, dress, gown, kilt, coat, robe) uses the cloth rig in `drape.js` and gets no fixes of its own. No pose may test for a garment; fix the rig for all of them. Judge it on jank and on the cloth staying one piece, never on how far it rides up. *(w: "future clothing items can simply be modeled and added without bespoke checks and fixes for each of them")* [check: drape, by eye]
+- [ ] A foe can be hit, knocked over, picked up and thrown like the others, or its hand-over says why not (too big, a boss). *(ours)* [check: fight, by eye]
+- [ ] A new attack draws its reach in "Show hitboxes" (`seeHit`), and the reach drawn is the reach used. *(ours)* [by eye]
 
 ## 10. Dying and coming back
 

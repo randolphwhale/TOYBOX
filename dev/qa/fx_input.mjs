@@ -205,7 +205,7 @@ async function browser() {
   const { ensureDist, puppeteer, serve } = await import('./lib.mjs');
   const DIST = ensureDist({ rebuild: flag('build') });
   const pp = await puppeteer(); const { srv, url } = serve(DIST);
-  const b = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 });
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message.slice(0, 160)));
   try {

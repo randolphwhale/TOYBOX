@@ -9,7 +9,7 @@ const ONLY = (opt('only', '') || '').split(',').filter(Boolean); const want = (k
 const dist = opt('dist', '/tmp/w4_cloud/dist'); const out = opt('out', '/tmp/w4_cloud/shots'); fs.mkdirSync(out, { recursive: true });
 async function boot() {
   const pp = await puppeteer(); const { srv, url } = serve(dist);
-  const b = await pp.launch({ headless: 'shell', protocolTimeout: 600000, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const b = await pp.launch({ headless: 'shell', protocolTimeout: 600000, args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 }); pg.setDefaultTimeout(300000); pg.setDefaultNavigationTimeout(300000);
   const errors = []; pg.on('pageerror', (e) => errors.push('[pageerror] ' + e.message.slice(0, 200))); pg.on('console', (m) => { if (m.type() === 'error') errors.push('[error] ' + m.text().slice(0, 200)); });
   await pg.goto(url, { waitUntil: 'domcontentloaded' });

@@ -4,17 +4,18 @@ import {planetShape} from '../play/planetShapes.js';
 import {canBePlanet,planetSize} from '../play/surfaceMoon.js';
 import {planetColliders} from './planetOptions.js';
 import {acornModel,logModel,donutModel,coneModel} from '../gfx/planetModels.js';
-import {bentLand,bareFace} from '../gfx/bentLand.js';
+import {bareFace} from '../play/bends.js';
+import {bentLand} from '../gfx/bentLand.js';
 import {GRASS_DESIGN,EARTH_DESIGN} from '../gfx/terrainBlock.js';
 
 const grass=[{key:'grass',label:'Grass',design:()=>GRASS_DESIGN}];
 const piece=(id,kind,label,description,size,model,extra={})=>{
- const solid=part=>planetShape(kind,planetSize({size},part),{planet:!!part?.props?.planet&&canBePlanet(part.props)});
+ const solid=part=>planetShape(kind,planetSize({size},part),{planet:!!part?.props?.planet&&canBePlanet(part.props),props:part?.props});
  const def={id,category:'land',label,description,size,scaleMode:extra.scaleTies?'xyz':'uniform',planetKind:kind,props:{},tags:['planet','round'],...extra};
  const kept=new WeakMap();
  def.buildMesh=part=>model(solid(part),part);
  def.colliders=part=>{
-  const s=solid(part),bare=bareFace(s,part?.props),key=s.size.join()+'|'+s.r+'|'+(bare?.in||0);let made=part&&kept.get(part);
+  const s=solid(part),bare=bareFace(s,part?.props),key=s.size.join()+'|'+s.r+'|'+(bare?bare.side+':'+bare.in:0);let made=part&&kept.get(part);
   if(made?.key!==key){made={key,list:planetColliders(s,planetSize({size:[1,1,1]},part),{},bare)};if(part)kept.set(part,made)}
   return made.list.map(c=>({...c,flags:{...c.flags}}));
  };

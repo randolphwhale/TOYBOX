@@ -11,7 +11,7 @@ const dense=cleanArt({name:'Maximum stack',layers:Array.from({length:24},(_,i)=>
 const part=(id,type,pos,props={})=>({id,type,pos,props,scale:[1,1,1],yaw:0,rot:0});
 const level={name:'Repaint',version:1,settings:{},parts:[part('s','start',[0,1,0]),part('b','block',[0,0,0]),
  part('simple','polygon_decor',[4,0,0]),part('dense','polygon_decor',[-4,0,0],{$art:dense})]};
-const pp=await puppeteer(),b=await pp.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pp=await puppeteer(),b=await pp.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try{
  const page=await b.newPage(),errors=[];
  page.setDefaultTimeout(180000);

@@ -13,7 +13,7 @@ const only = (opt('only', '') || '').split(',').filter(Boolean);
 // own boot (like lib.openApp) with long timeouts: a single-chunk build on a busy software renderer can take minutes to load
 async function boot() {
   const pp = await puppeteer(); const { srv, url } = serve(dist);
-  const b = await pp.launch({ headless: 'shell', protocolTimeout: 600000, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const b = await pp.launch({ headless: 'shell', protocolTimeout: 600000, args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 }); pg.setDefaultTimeout(300000); pg.setDefaultNavigationTimeout(300000);
   const errors = []; pg.on('pageerror', (e) => errors.push('[pageerror] ' + e.message.slice(0, 200))); pg.on('console', (m) => { if (m.type() === 'error') errors.push('[error] ' + m.text().slice(0, 200)); });
   await pg.goto(url, { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => !!window.app?.editor, { timeout: 300000, polling: 1000 });

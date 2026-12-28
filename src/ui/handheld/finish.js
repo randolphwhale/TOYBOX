@@ -56,6 +56,7 @@ const MOTIF = {
   gems(g) { g.moveTo(0, -10); g.lineTo(7, -1.5); g.lineTo(0, 10); g.lineTo(-7, -1.5); g.closePath(); },
   gifts(g) { g.rect(-8, -1, 6.6, 9.5); g.rect(1.4, -1, 6.6, 9.5); g.rect(-9.5, -5.6, 8.1, 3.4); g.rect(1.4, -5.6, 8.1, 3.4); g.moveTo(-0.4, -6.6); g.ellipse(-4, -8.4, 3.8, 2.2, 0.45, 0, 7); g.moveTo(7.6, -8.4); g.ellipse(4, -8.4, 3.8, 2.2, -0.45, 0, 7); },
   boots(g) { g.roundRect(-6, -9, 8, 9, 2); g.moveTo(-6, -1); g.lineTo(2, -1); g.bezierCurveTo(8, 0, 9.5, 2, 9.5, 5); g.lineTo(-6, 5); g.closePath(); g.roundRect(-6.5, 6.4, 16.5, 2.8, 1.2); },
+  gloves(g) { g.roundRect(-7.5, -8.5, 15, 11.5, 5); g.roundRect(-10, -3, 6, 6.5, 3); g.roundRect(-5.5, 4.4, 11, 4, 1.6); },
   dots(g) { dot(g, 0, 0, 3.2); },
   buns(g) { g.moveTo(-10, 2); g.bezierCurveTo(-10, -9, 10, -9, 10, 2); g.closePath(); g.roundRect(-9.5, 3.4, 19, 5, 2.5); },
   hearts(g) { g.moveTo(0, 8.5); g.bezierCurveTo(-5, 5, -9.5, 1.5, -9, -3.5); g.bezierCurveTo(-8.5, -8.5, -2.3, -9, 0, -4.5); g.bezierCurveTo(2.3, -9, 8.5, -8.5, 9, -3.5); g.bezierCurveTo(9.5, 1.5, 5, 5, 0, 8.5); g.closePath(); },
