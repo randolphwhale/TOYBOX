@@ -1,0 +1,64 @@
+name: Heroes preview
+on:
+  push:
+    branches: ['heroes/disc-lab']
+permissions:
+  contents: read
+concurrency:
+  group: heroes-disc-lab
+  cancel-in-progress: true
+jobs:
+  film:
+    strategy:
+      fail-fast: false
+      matrix:
+        hero: [lad, lass]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Short hero checks
+        run: |
+          if [ "${{ matrix.hero }}" = lad ]; then
+            node dev/qa/successor/lad_anim.test.mjs
+            node dev/qa/successor/weaponsHeld.test.mjs
+          else
+            node dev/qa/successor/lass.test.mjs
+            node dev/qa/successor/discus.test.mjs
+          fi
+      - run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node dev/heroes/film.mjs ${{ matrix.hero }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.hero }}
+          path: dist-disc/*.json
+          retention-days: 1
+  preview:
+    needs: film
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          merge-multiple: true
+          path: dist-disc
+      - run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node dev/heroes/check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Heroes-preview
+          path: |
+            dist-disc/*.jpg
+            dist-disc/*.html
+          retention-days: 7

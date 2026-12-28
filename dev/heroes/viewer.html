@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TOYBOX · Disc throws</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui;color:#17314a;background:#faf6e8}main{margin:2vh auto;width:min(94%,920px);text-align:center}h1{font-size:clamp(26px,4vw,40px);margin:.13em 0 .36em;letter-spacing:-.045em}
+small{font-weight:850;letter-spacing:.16em;color:#156562}section{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px auto;flex-wrap:wrap}figure{border-radius:18px;background:white;overflow:hidden;box-shadow:0 3px #dcd6c4;margin:0;width:min(48%,53vh)}figcaption{padding:10px;font-weight:750}figure+figure figcaption{color:white;background:#126760}canvas{display:block;width:100%;aspect-ratio:16/15}button,select{font:inherit;color:inherit;border:1px solid #d7ded8;border-radius:24px;background:#fff;padding:9px 16px;cursor:pointer;font-weight:650}button[aria-pressed=true],#play{background:#126760;color:white;border-color:#126760}button:hover,select:hover{box-shadow:0 0 0 2px #ffc742}input{width:min(78%,590px);accent-color:#de5926}p{font-size:14px}#time{font-variant-numeric:tabular-nums;min-width:5em}#play{min-width:90px}button:focus-visible,select:focus-visible{outline:3px solid #ef8831}
+</style><main><small>TOYBOX &nbsp; / &nbsp; HEROES</small><h1>Disc throws</h1>
+<section><button id="lad" aria-pressed="true">Lad</button><button id="lass" aria-pressed="false">Lass</button><select id="move" aria-label="Throw"></select><select id="view" aria-label="Camera"><option value="0">Three-quarter</option><option value="1">Behind</option></select></section>
+<section><figure><figcaption>Before</figcaption><canvas id="old" width="320" height="300"></canvas></figure><figure><figcaption>New motion</figcaption><canvas id="now" width="320" height="300"></canvas></figure></section>
+<section><input type="range" id="seek" aria-label="Frame" min="0" max="51" value="0"><span id="time"></span></section>
+<section><button id="play">Pause</button><select id="speed" aria-label="Playback speed"><option value="1">Full speed</option><option selected value=".5">Half speed</option><option value=".25">Quarter speed</option></select></section>
+<p>Drag to scrub or step with the arrow keys. Press Space to pause.</p></main>
+<script>
+const clips=__CLIPS__;const $=id=>document.getElementById(id),moves={out:'Forward',wait:'Hold and recall',run:'Running',aim:'Aimed',up:'Straight up',down:'Straight down',roll:'Ground roll',spin:'Spin',ring:'Ground circle',swim:'Swimming'};
+let who='lad',playing=true,i=0,t=performance.now(),data=[],n=0,version=0;
+for(const [key,text] of Object.entries(moves))if(clips['lad-'+key])$('move').add(new Option(text,key));
+function draw(){const f=Math.min(n-1,i);if(!n)return;
+for(const [a,id] of ['old','now'].entries()){const im=data[a][f];if(!im.complete||!im.naturalWidth)continue;
+$(id).getContext('2d').drawImage(im,0,14+314*Number($('view').value),320,300,0,0,320,300)}
+$('seek').value=f;$('time').textContent=(f/30).toFixed(2)+' s'}
+function load(){const key=who+'-'+$('move').value,rev=++version;
+data=['-before',''].map(s=>clips[key+s].map(url=>{const im=new Image;im.onload=()=>{if(version===rev)draw()};im.src=url;return im}));
+n=data[0].length;$('seek').max=n-1;i=playing?0:Math.min(i,n-1);t=performance.now();draw()}
+function play(on){playing=on;$('play').textContent=on?'Pause':'Play';t=performance.now()}
+for(const id of ['lad','lass'])$(id).onclick=()=>{who=id;for(const k of ['lad','lass'])$(k).setAttribute('aria-pressed',id===k);load()};
+$('move').onchange=load;$('view').onchange=draw;$('play').onclick=()=>play(!playing);$('seek').oninput=e=>{play(false);i=+e.target.value;draw()};
+onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.code==='Space'){e.preventDefault();play(!playing)}else if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();play(false);i=(Math.min(i,n-1)+(e.code==='ArrowLeft'?n-1:1))%n;draw()}};
+function tick(now){const step=1000/(30*Number($('speed').value));if(playing&&now-t>=step){i=(i+1)%(n+6);t+=step;if(now-t>step*2)t=now;draw()}requestAnimationFrame(tick)}
+load();requestAnimationFrame(tick)
+</script></html>
