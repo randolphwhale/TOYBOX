@@ -43,6 +43,9 @@ for (const f of [20, 144]) feel[f].forEach((r, i) => check(`the same turn at ${f
   check('messy driving stays finite and in the world', Number.isFinite(a.k.pos.x + a.k.speed) && a.k.pos.y > -5, a.k.pos.toArray());
   const data = JSON.parse(JSON.stringify(a.k.recorder.save(a.k, {}))), b = await one(), off = replay(b.k, data, SURFACES); check('a saved drive replays exactly', off < 1e-6, off);
 }
+{ // the page loses the keyboard, or he pauses: the kart does not keep the steering it had (w, 28 December 2026: it went round in circles)
+  const { Input } = await import('../../../src/play/Input.js'), I = new Input(null); I.kart = { go: 1, steer: 1 }; I._kartWas = { aim: 0.8 }; I._releaseAll(); check('after a pause or a lost window nothing of the old steering is left', !I.kart && !I._kartWas, [I.kart, I._kartWas]); I.dispose?.();
+}
 { // the mouse: a line to follow, small movements small corrections, the same at any picture rate; arrows: a tap is less than a hold
   const { pollKart, NOT_IN_A_KART } = await import('../../../src/play/kartInput.js'), { FEEL } = await import('../../../src/play/kartFeel.js'); const ends = {};
   const heading = (k) => -Math.atan2(k.fwd.x, k.fwd.z) * 57.29578;

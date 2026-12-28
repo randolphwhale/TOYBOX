@@ -405,6 +405,7 @@ export class Input {
     // Clear BOTH sides of poll(): a respawn or modal can occur between fixed
     // substeps of the same render frame, before another poll can run.
     this._physical.clear(); this._keys.clear(); this._pend = null; this._fed = null;
+    this.kart = null; this._kartWas = null; // a kart does not keep the steering it had before a pause
     for (const l of Object.values(this._latch)) {
       l.down = l.up = l.capture = false;
       l.turn = null;
@@ -529,7 +530,8 @@ export class Input {
 
   // ---------------------------------------------------------------- poll
   poll(dt = 1 / 60) {
-    if (!inputFocused()) { this._releaseAll(); return; }
+    // another part of the window has the keyboard. While the mouse is still caught it goes on steering a kart; otherwise nothing is held, a kart included
+    if (!inputFocused() && !(this.pointerLocked && drivesKart(this))) { this._releaseAll(); return; }
     // A release in the shared tracker always wins, even if this facade
     // missed its notification. Never synthesize new presses at a handoff.
     for (const code of this._physical) if (!isDown(code)) this._codeUp(code);
