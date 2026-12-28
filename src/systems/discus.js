@@ -237,7 +237,7 @@ export class DiscusShot extends ProjectileEntity {
     if (this.mode === 'hover' && this.held && (this.humT -= dt) <= 0) { this.humT = 0.16; play(ctx, 'disc_hum', { pos: this.pos, pitch: 1 + 0.12 * Math.min(1, this.t / D.hold) }); }
     this.look(dt);
   }
-  catch() { this.hand?.caught(this); this.gone(); }
+  catch() { this.caught = true; this.hand?.caught(this); this.gone(); }
 
   // fast away, braking smoothly to a stop at the end of its reach
   flyOut(dt, ctx) {
