@@ -183,5 +183,11 @@ export class LassCloth {
     if (!this.drapes.length) return;
     this.body.more = pm.powerWear?.boots?.on ? 0.03 : 0; // the Zoom Boots are stouter than the shoes
     const W = this.body.frame(dt, p); for (const d of this.drapes) d.update(dt, W);
+    // Gather the seat of the shorts under a lifted top, leaving both trouser legs free.
+    if (this.seat?.visible) {
+      const lift = Math.min(1, Math.max(...W.knees) / 0.1);
+      this.seat.scale.setScalar(1 - 0.35 * lift);
+      this.seat.position.y = 0.085 * lift;
+    }
   }
 }

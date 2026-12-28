@@ -61,6 +61,10 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
     const cloth = pm.cloth || pm.hem;
     if (slot === 'bottom' && cloth.drapes.some((d) => objs.includes(d.mesh)) && cloth.under(mesh, y0)) { mesh.visible = false; return; }
     lets.push(cloth.hang(mesh, y0));
+    if (slot === 'top' && pm.shortsSeat && !cloth.seat) {
+      cloth.seat = pm.shortsSeat;
+      lets.push(() => { cloth.seat.scale.setScalar(1); cloth.seat.position.y = 0; cloth.seat = null; });
+    }
     if (slot === 'top' && pm.skirt?.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); }
   };
   const overBib = (mesh) => { // the button of her own sweater comes out over a bib, as it does on him
