@@ -11,10 +11,15 @@ try {
    part('hero','start',[0,0,0],[1,1,1],{who:'lass'})]},'test');
   ed.setSelection(['hero']);
  });
- await sleep(1200);
+ await sleep(1500);
+ await pg.evaluate(()=>document.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('Got it'))b.click()}));
  await pg.screenshot({path:'editor.jpg'});
  await pg.evaluate(()=>app.enterPlay());
  await pg.waitForFunction(()=>app.mode==='play'&&app.world&&!app._playWait,{timeout:60000});
+ // Keep the first-play controls card out of the capture.
+ await pg.addStyleTag({content:'#ui {visibility:hidden!important} #ui * {visibility:hidden!important}'});
+ await sleep(900);
+ await pg.screenshot({path:'idle.jpg'});
  await pg.evaluate(()=>{const w=app.world;w.input.testPointerLock=true;w.input.bindings?.setScheme?.('km');w.input.simulateKey('ShiftLeft',true)});
  await pg.waitForFunction(()=>app.world.player.state==='crouch'&&app.world.player.stateTime>.25);
  await pg.screenshot({path:'crouch.jpg'});
