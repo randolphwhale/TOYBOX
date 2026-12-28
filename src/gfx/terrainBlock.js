@@ -127,6 +127,8 @@ export const EARTH_DESIGN = { v1: '#d69a3c', v2: '#c88c46' };
 export const GRASS_DESIGN = GRASS.base;
 export const GRASS_FACES = ['top', 'bottom', 'front', 'back', 'right', 'left']; // opposite faces in pairs
 const FACE = { top: [1, 1], bottom: [1, -1], front: [2, 1], back: [2, -1], right: [0, 1], left: [0, -1] }; // [axis, sign]
+// The same for land that is no block: only the faces it has (def.grassFaces: a list, e.g. top, sides, bottom)
+export const landFacesOf = (v, list) => list.filter((f) => (Array.isArray(v) ? v : ['top']).includes(f));
 export function grassFacesOf(v) { const a = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[\s,]+/) : ['top']; return GRASS_FACES.filter((f) => a.includes(f)); }
 
 // ---- the model ----

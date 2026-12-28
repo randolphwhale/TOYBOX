@@ -47,6 +47,15 @@ export function grassSkin(geo,part,scale){
  return g;
 }
 
+// Land as a planet is grass all over, or, with no face of grass chosen, bare earth all over
+export function wholeSkin(geo,part,scale){
+ const pr=part?.props;if(!Array.isArray(pr?.grass)||pr.grass.length)return grassSkin(geo,part,scale);
+ const earth=terrainEarth(pr.$look?.palette),strata=pr.sides==='v1',P=geo.attributes.position,N=geo.attributes.normal,uv=[],color=[];
+ for(let i=0;i<P.count;i++){const shade=.72+.28*Math.min(1,Math.max(0,(N.getY(i)+1)/1.4));uv.push((P.getX(i)+P.getZ(i))/4,strata?.37:0);color.push(shade,shade,shade)}
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(color,3));
+ const mesh=new THREE.Mesh(toPart(geo,scale),strata?earth.strata():earth.stepped(1)[0].mat);mesh.castShadow=mesh.receiveShadow=true;return new THREE.Group().add(mesh);
+}
+
 // A whole rounded block in one smooth skin, or only the given faces of it
 const SIDES=[['right','left'],['top','bottom'],['front','back']];
 export function roundedBlock(shape,faces){
