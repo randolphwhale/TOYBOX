@@ -25,32 +25,7 @@ for (const old of (quick?[false]:[true,false])) {
   const result=await page.evaluate(o=>window.lab.film(o),opts);
   if(quick)fs.writeFileSync(dir+'move'+i+'.jpg',Buffer.from(result.url.split(',')[1],'base64'));
   console.log(old,label,result.probe,[...new Set(result.log.map(l=>l[1]))]);
-  (data[label]??=[]).push(result.clip);
-  if(!i)fs.writeFileSync(dir+(old?'before':'after')+'.jpg',Buffer.from(result.clip[0].split(',')[1],'base64'));
  }
  await page.close();
 }
-if(!quick){
-const html=fs.readFileSync('dev/lad/fitting.html','utf8').replace('__DATA__',()=>JSON.stringify(data));
-fs.writeFileSync(dir+'Cloth.html',html);
-const page=await browser.newPage();
-await page.goto(pathToFileURL(dir+'Cloth.html').href);
-await page.click('#pause');
-for(let i=0;i<scenes.length;i++){
- await page.selectOption('#scene',String(i+(data['Lass · Garment shapes']?1:0)));
- await page.evaluate(()=>Promise.all(pair.flat().map(img=>img.decode())));
-}
-const sheet=await page.evaluate(async()=>{
- const c=document.createElement('canvas');c.width=1260;c.height=1980;const g=c.getContext('2d');
- for(const [r,p] of Object.values(frames).filter(p=>p[0].length>1).entries()){
-  for(const [j,n] of [2,6,10,15,19,23,28].entries())for(let a=0;a<2;a++){
-    const im=new Image;im.src=p[a][n];await im.decode();
-    g.drawImage(im,0,(j===3?348:14)+131,300,183,j*180,(2*r+a)*110,180,110);
-  }
- }
- return c.toDataURL('image/jpeg',.94);
-});
-fs.writeFileSync(dir+'poses.jpg',Buffer.from(sheet.split(',')[1],'base64'));
-}
-} finally {await browser.close()}
-
+}finally{await browser.close()}
