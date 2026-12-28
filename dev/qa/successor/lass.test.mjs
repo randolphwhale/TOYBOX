@@ -72,7 +72,7 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
   // (a frame's touch of a boot at the back of a fast run's heel kick is the ordinary kind of thing in a game: under 2% of the points)
   lass.setOutfit(null); const ray = new THREE.Raycaster(), [v, n, o, q] = [0, 1, 2, 3].map(() => new THREE.Vector3()), out = [], ROWS = 9; ray.far = 0.072;
   const at = (A, c, r, u, w, to) => { to.set(0, 0, 0); for (const [dc, dr, k] of [[0, 0, (1 - u) * (1 - w)], [1, 0, u * (1 - w)], [0, 1, (1 - u) * w], [1, 1, u * w]]) to.addScaledVector(q.fromBufferAttribute(A, (c + dc) * ROWS + r + dr), k); return to; };
-  for (const [state, y, z] of [['run', 0, 9], ['run', 0, 13], ['jump', 6, 7], ['walljump', 5, 5], ['fall', -6, 5]]) {
+  for (const [state, y, z] of [['run', 0, 9], ['run', 0, 13], ['jump', 6, 7], ['walljump', 5, 5], ['fall', -6, 5], ['crouch', 0, 0], ['crouch', 0, 1.5]]) {
     const p = { pos: new THREE.Vector3(), vel: new THREE.Vector3(0, y, z), yaw: 0, state, stateTime: 0, grounded: !y, scale: 1, iframes: 0, model: null }; let hit = 0, all = 0;
     for (let i = 0; i < 50; i++) {
       p.stateTime += 1 / 60; lass.update(1 / 60, p); if (i < 8 || i % 3) continue; lass.root.updateMatrixWorld(true); const legs = []; lass.legs.forEach((g) => g.traverseVisible((x) => { if (x.isMesh) legs.push(x); })); const { position: P, normal: N } = lass.skirt.geometry.attributes;
@@ -80,7 +80,7 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
     }
     if (hit > all * 0.02) out.push(`${state} ${hit} of ${all}`);
   }
-  ok('no boot comes through her skirt when she runs, jumps and falls', !out.length, out.join()); }
+  ok('legs clear her skirt during running, jumping, falling, crouching and crawling', !out.length, out.join()); }
 { // her briefs are cut high over the hips: the leg openings come up at the sides in a smooth curve, and down to a narrow middle in front and behind
   const { briefs } = await import('../../../src/successor/models/wardrobe/parts.js'), P = briefs([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], {seg:48}).attributes.position;
   // Follow the cut along the last row. The short seam now crosses the centre

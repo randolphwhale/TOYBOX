@@ -249,16 +249,16 @@ export class Body {
     for (const c of caps) {
       const [x, y, z] = c.boot ? c.a : c.b, r = Math.hypot(x, z);
       const h = y + (c.boot ? c.ra : c.rb) - HINGE;
-      const lift = clamp(h + (c.top ? 0.035 : 0.032), 0, 0.155)
+      const lift = clamp(h + (c.top ? 0.035 : 0.05), 0, 0.17)
         * clamp((r - 0.08) / 0.08, 0, 1) * (c.top ? 1 : folded);
       if (!lift) continue;
       const angle = Math.atan2(x, z);
       for (let k = 0; k < COLS; k++) {
         const edge = Math.max(0, Math.abs(wrapAngle(k * TAU / COLS - angle)) - 0.3);
-        target[k] = Math.max(target[k], lift * Math.exp(-1.35 * edge * edge));
+        target[k] = Math.max(target[k], lift * Math.exp(-0.95 * edge * edge));
       }
     }
-    const release = Math.exp(-dt * 9);
+    const release = Math.exp(-dt * 6);
     for (let k = 0; k < COLS; k++) knees[k] = jump ? target[k] : Math.max(target[k], knees[k] * release);
     if (W.moved) W.carry.copy(inv).multiply(this.M0); // last frame's place in the hips' space, to this frame's
     // down as the cloth feels it: gravity (as the hero has it: it may point anywhere) less how the hips speed up. Standing still it is 1 long; in the air,

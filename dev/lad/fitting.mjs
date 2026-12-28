@@ -16,7 +16,9 @@ const scenes=[
  ['Lass · Jump','lass',null,[[9,'KeyW'],[12,'Space KeyW'],[39,'KeyW']]],
  ['Lad · Skirt','lad',{bottom:['skirt']},crouch],
  ['Lass · Robe','lass',{top:['robe'],bottom:null},crouch],
- ['Lad · Long coat','lad',{top:['longcoat']},crouch]
+ ['Lad · Long coat','lad',{top:['longcoat']},crouch],
+ ['Lass · Rising kick','lass',null,[[10,'ShiftLeft'],[50,'ShiftLeft Mouse2'],[60,'']]],
+ ['Lass · Air kick','lass',null,[[8,'Space'],[2,'Space Mouse2'],[50,'Space']]]
 ];
 try {
 const quick=process.argv.includes('--quick');
@@ -30,7 +32,8 @@ for (const old of (quick?[false]:[true,false])) {
   const setup=(wear?'p.model.setOutfit({wear:'+JSON.stringify(wear)+'});':'')+'for(let i=0;i<24;i++)step();';
   const opts={who,setup,keys,views:views||['side','q'],count:views?1:30,every:2,clip:true,w:300,h:320,dist:views?1.04:1.12,eyeY:views?.9:.78,
    probe:'const m=p.model,c=m.cloth||m.hem;return c.drapes.filter(d=>d.mesh.visible).map(d=>d.long)'};
-  if(quick) Object.assign(opts,{clip:false,from:10,every:5,count:5});
+  if(i===8)opts.every=4;
+  if(quick) Object.assign(opts,{clip:false,from:i===8?22:10,every:i===8?12:5,count:5});
   const result=await page.evaluate(o=>window.lab.film(o),opts);
   if(quick)fs.writeFileSync(dir+'move'+i+'.jpg',Buffer.from(result.url.split(',')[1],'base64'));
   console.log(old,label,result.probe,[...new Set(result.log.map(l=>l[1]))]);
@@ -50,7 +53,7 @@ for(let i=0;i<scenes.length;i++){
  await page.evaluate(()=>Promise.all(pair.flat().map(img=>img.decode())));
 }
 const sheet=await page.evaluate(async()=>{
- const c=document.createElement('canvas');c.width=1260;c.height=1540;const g=c.getContext('2d');
+ const c=document.createElement('canvas');c.width=1260;c.height=1980;const g=c.getContext('2d');
  for(const [r,p] of Object.values(frames).slice(1).entries()){
   for(const [j,n] of [2,6,10,15,19,23,28].entries())for(let a=0;a<2;a++){
     const im=new Image;im.src=p[a][n];await im.decode();
