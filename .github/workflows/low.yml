@@ -1,0 +1,54 @@
+name: Crouch study
+on:
+  push:
+    branches: [heroes/low-crouch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci
+      - name: Measure standing and crouching
+        run: |
+          node dev/lad/low.mjs
+          git show b6a0baf0:src/play/player/ladanim.js > src/play/player/ladanim.js
+          node dev/lad/low.mjs
+          git restore src/play/player/ladanim.js
+      - name: Hero movement and cloth
+        if: always()
+        run: |
+          fail=0
+          for test in lad_anim lass drape lad_wear limb_length fight; do
+            node dev/qa/successor/$test.test.mjs || fail=1
+          done
+          node dev/lad/skirt.mjs 'crouch$' 'crawl$' 'crouchslide$' 'backflip$' f_low f_sweep
+          exit $fail
+  film:
+    strategy:
+      fail-fast: false
+      matrix:
+        who: [lad,lass]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          npm ci
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node dev/lad/low-film.mjs ${{ matrix.who }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: poses-${{ matrix.who }}
+          path: dist-low/*.jpg
+          retention-days: 5
