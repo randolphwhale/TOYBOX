@@ -24,11 +24,11 @@ export function meldOf(pieces) {
   // how much the lawn at a place lies off this piece's own top, and which way it looks. null: this piece alone
   const lawnAt = (piece, x, z) => {
     const near = tile(x, z); if (!near || !near.includes(piece)) return null; // (wall: nor does the ground bend where it is about upright)
-    const y = piece.top(x, z), n = piece.normal(x, z), s = steep(n), gx = -n[0] / Math.max(0.05, n[1]), gz = -n[2] / Math.max(0.05, n[1]), wall = clamp(Math.hypot(gx, gz) - 2, 0, 1), I = Math.round(x / G), J = Math.round(z / G);
+    const y = piece.top(x, z), n = piece.normal(x, z), s = steep(n), gx = -n[0] / Math.max(0.05, n[1]), gz = -n[2] / Math.max(0.05, n[1]), wall = clamp(2 * Math.hypot(gx, gz) - 2, 0, 1), I = Math.round(x / G), J = Math.round(z / G);
     let W = 0, V = 0, up = 0, nx = 0, ny = 0, nz = 0, met = false;
     for (const [di, dj] of DISC) { const i = I + di, j = J + dj, dx = i * G - x, dz = j * G - z, q = (dx * dx + dz * dz) / (R * R); if (q >= 1) continue; const w = (1 - q) ** 2, v = q * R * R < RH * RH ? (1 - q * R * R / (RH * RH)) ** 2 : 0, r = Math.sqrt(q) * R; W += w; V += v;
       const a = node(i, j, near), own = a.some((c) => c[3] === piece), flat = y + gx * dx + gz * dz; let c = null; for (const o of a) if (o[3] === piece || Math.abs(o[0] - flat) <= LEVEL + (o[2] + s) * (r + STEP)) { c = o; break; }
-      if (!c || c[3] === piece) { nx += w * n[0]; ny += w * n[1]; nz += w * n[2]; continue; } met = true; nx += w * c[1][0]; ny += w * c[1][1]; nz += w * c[1][2]; if (v) up += v * (c[0] - (own ? piece.top(i * G, j * G) : flat)); }
+      if (!c || c[3] === piece) { nx += w * n[0]; ny += w * n[1]; nz += w * n[2]; continue; } met = true; nx += w * c[1][0]; ny += w * c[1][1]; nz += w * c[1][2]; if (v) up += v * clamp(3 - 2 * c[2], 0, 1) * (c[0] - (own ? piece.top(i * G, j * G) : flat)); }
     if (!met) return null; const l = Math.hypot(nx, ny, nz) || 1; if (Math.abs(up) < 0.002 * V && (nx * n[0] + ny * n[1] + nz * n[2]) / l > 0.9998) return null; return { up: V ? up / V * (1 - wall) : 0, n: [nx / l, ny / l, nz / l], own: n };
   };
 
@@ -50,7 +50,7 @@ export function meldOf(pieces) {
         for (const [a, b, c] of [[r, p, u], [q, r, u]]) { if (cut.has(id(a, b))) { const v = mid(a, b); next.push([a, v, c, longest(a, v, c)], [v, b, c, longest(v, b, c)]); } else next.push([a, b, c, longest(a, b, c)]); } }
       todo = next; }
     for (const t of todo) out.push(t[0], t[1], t[2]); net.i = out;
-    for (let i = 0; i < P.length / 3; i++) { const m = at(i); if (!m) continue; const x = P[i * 3], z = P[i * 3 + 2], deep = piece.top(x, z) - P[i * 3 + 1], k = clamp(2 - deep / 0.45, 0, 1), up = clamp(N[i * 3] * m.own[0] + N[i * 3 + 1] * m.own[1] + N[i * 3 + 2] * m.own[2], 0, 1) * k; P[i * 3 + 1] += m.up * k;
+    for (let i = 0; i < P.length / 3; i++) { const m = at(i); if (!m) continue; const x = P[i * 3], z = P[i * 3 + 2], deep = piece.top(x, z) - P[i * 3 + 1], k = clamp(2 - deep / 0.45, 0, 1), up = clamp(N[i * 3] * m.own[0] + N[i * 3 + 1] * m.own[1] + N[i * 3 + 2] * m.own[2], 0, 1) * k; P[i * 3 + 1] += clamp(m.up, -0.2, 0.2) * k;
       const v = [0, 1, 2].map((q) => N[i * 3 + q] + up * (m.n[q] - m.own[q])), l = Math.hypot(...v) || 1; for (let q = 0; q < 3; q++) N[i * 3 + q] = v[q] / l; }
     return net;
   };

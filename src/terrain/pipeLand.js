@@ -34,7 +34,9 @@ export function placePipe({ size, shape: { kind, props }, pos: [px, py, pz], tur
     const solid = (p) => { const q = there(p); return list.some((o) => (o.hull || o.inside)(...q)); }, p = new V(), r = round.r, free = !S.closed && !S.flat;
     // at a place of the rim, 0: free, 3: land all along it, 1 and 2: beside its upper or its lower face alone. That is: is there land right beyond it, or, for one that looks up, land as high as it is on either side?
     const beyond = (e, o) => [-0.8, 0, 0.8].filter((k) => solid(p.copy(e.p).addScaledVector(o, SHARP + NEAR).addScaledVector(e.n, k * T))).length > 1;
-    const meets = (e, o) => (beyond(e, o) ? 3 : o.y > 0.5 ? [1, -1].reduce((m, k, i) => m + (solid(p.copy(e.p).addScaledVector(o, SHARP - 0.08).addScaledVector(e.n, k * (T + NEAR))) ? i + 1 : 0), 0) : 0);
+    // A groove is only there where that land comes up level with one of the two faces, and that face shows. A rim that goes down into lower ground stays round
+    const level = (e, o) => [1, -1].some((k) => solid(p.copy(e.p).addScaledVector(o, SHARP + NEAR).addScaledVector(e.n, k * (T - 0.04))) && !solid(p.copy(e.p).addScaledVector(o, SHARP - 0.08).addScaledVector(e.n, k * (T + NEAR))));
+    const meets = (e, o) => (beyond(e, o) && level(e, o) ? 3 : o.y > 0.5 ? [1, -1].reduce((m, k, i) => m + (solid(p.copy(e.p).addScaledVector(o, SHARP - 0.08).addScaledVector(e.n, k * (T + NEAR))) ? i + 1 : 0), 0) : 0);
     // stretches of a rim from `from` to `to`: test(m) at every step, and their ends found by halving
     const stretches = (from, to, test) => { const n = Math.max(2, Math.ceil((to - from) / STEP)), out = []; let was = test(from), since = from; const edge = (a, b, on) => { for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (test(m) === on) a = m; else b = m; } return (a + b) / 2; };
       for (let i = 1; i <= n; i++) { const m = from + (to - from) * i / n, now = test(m); if (now !== was) { const x = edge(from + (to - from) * (i - 1) / n, m, was); if (was) out.push([since, x, was]); since = x; } was = now; } if (was) out.push([since, to, was]); return out.filter(([a, b]) => b - a > 0.1); };

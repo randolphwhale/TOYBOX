@@ -4,6 +4,7 @@
 //   hollowOf(pipe, land) -> null, or { prisms, faces, ... } : what the Pipe takes from that piece. Both are placed (terrain/landShapes.js, pipeLand.js)
 //     prisms   the room that is taken: [{ poly: [[x, y], ...], z0, z1 }], each outline bulging, in the Pipe's own frame, in metres. Along the
 //              Pipe it is cut in the middle of the Pipe's own wall, so the Pipe hides the cut, and at its rims level with its inside
+//              (bare earth lies as much deeper there as the Pipe's own does, so the two are level)
 //     faces    where the cut can be seen, because no wall of the Pipe is there: [{ a, b, z0, z1 }] stand along the Pipe, [{ poly, z, k }] close its end
 //     reach(x, z) -> [low, high] | null   what is taken of the column there
 //   cutNet(net, hollows)              takes the room out of a net of triangles { p, n, t, c, i }
@@ -11,6 +12,7 @@
 //
 // Land that only lies in the Pipe like a floor stays: it has to rise above the middle of the opening somewhere. A Pipe that is open at the
 // top opens the land above it to the sky. Where the land ends a little beyond the Pipe's mouth (MOUTH), the way goes on out of it.
+import { turfOf } from '../play/bends.js';
 const MOUTH = 3, SEEN = 0.24, FLOOR = 0.3, SKY = 400;
 
 const bounds = (poly) => [0, 1].flatMap((a) => [Math.min(...poly.map((p) => p[a])), Math.max(...poly.map((p) => p[a]))]);
@@ -27,7 +29,7 @@ const boxPoly = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
 export function hollowOf(pipe, land) {
   if (Math.hypot(pipe.x - land.x, pipe.z - land.z) > pipe.far + land.far) return null;
-  const S = pipe.sharp.strip, wide = S.half, to = pipe.round.set?.to || 'down', open = !S.closed, mid = sectionOf(S, 0), inner = sectionOf(S, pipe.round.thick / 2 - 0.02), rim = Math.min(pipe.round.r, wide * 0.4); if (mid.length < 3) return null;
+  const S = pipe.sharp.strip, wide = S.half, to = pipe.round.set?.to || 'down', open = !S.closed, mid = sectionOf(S, 0), inner = sectionOf(S, pipe.round.thick / 2 - (pipe.round.grass === 1 ? turfOf(pipe.round, {}) + 0.012 : 0.02)), rim = Math.min(pipe.round.r, wide * 0.4); if (mid.length < 3) return null;
   const c = Math.cos(pipe.turn), s = Math.sin(pipe.turn), here = (x, z) => [(x - pipe.x) * c - (z - pipe.z) * s, (x - pipe.x) * s + (z - pipe.z) * c], there = (x, y, z) => [pipe.x + x * c + z * s, pipe.y + y, pipe.z - x * s + z * c];
   const [x0, x1, y0, y1] = bounds(inner), foot = land.base - pipe.y, spots = []; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const x = x0 + (x1 - x0) * i / 8, y = y0 + (y1 - y0) * j / 8; if (within(inner, x, y)) spots.push([x, y]); }
   const middle = (y0 + y1) / 2, along = Math.max(4, Math.ceil(wide)); let deep = false;

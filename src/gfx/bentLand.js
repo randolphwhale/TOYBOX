@@ -89,9 +89,9 @@ export function bentLand(shape,part){
  const from=grassy(1)?.3*snug:0,to=U-(grassy(-1)?.3*snug:0),skip=Math.max(1,Math.floor(Math.sqrt(.16*Math.min(...strip.segs.map(s=>s.R||Infinity)))/step)),marks=rim.steps(from,to,.32*snug,grassy(1),grassy(-1));
  for(const e of edges){
   const L=e.at(-1).m,tiles=e.whole?earth.seam(L)/L:1/earth.tile;
-  // Away from the lips a large piece needs fewer points along than the scallops do
+  // Away from the lips a large piece needs fewer points along than the scallops do, but as many as the bare face where that begins, or the sky shows between them
   const some=e.filter(q=>q.i===undefined||q.i===last||q.i%skip===0),near=u=>grassy(1)&&u<LIP*1.6||grassy(-1)&&U-u<LIP*1.6||skip<2,f=row=>row.map(q=>q.m/L);
-  let was=null;for(const a of marks){const row=near(a)?e:some,ids=row.map(q=>{
+  let was=null;for(const a of marks){const row=near(a)||bare&&(a===from||a===to)?e:some,ids=row.map(q=>{
    const under=Math.min(grassy(1)?a-hang(e,q,1):9,grassy(-1)?U-a-hang(e,q,-1):9);
    return m.put({...onEdge(q,a,-thick),t:[q.m*tiles,band(a)],c:1-.3*(1-clamp(under/.4,0,1))});
    });if(was)m.zip(was.ids,was.f,ids,f(row));was={ids,f:f(row)}}
@@ -99,12 +99,12 @@ export function bentLand(shape,part){
  if(bare)face(bare,m,(s,z)=>({t:[s/earth.tile,strata?BAND:(z+half)/down],c:.95}));
  const body=new THREE.Mesh(toPart(m.done(),scale),mat);body.castShadow=body.receiveShadow=true;g.add(body);if(flatEnds)ends();
  return g;
- // Ends cut flat: the soles of an arch on the ground, and both ends of a loop
+ // Ends cut flat: the soles of an arch on the ground, and both ends of a loop (those stay just under its grass, which turns down over them: they would shine through that of the land beside it)
  function ends(){
   const earth=terrainEarth(pal),m=new Mesh();
   for(const i of [0,last]){
    const c=at(along[i]),n=shape.kind==='loop'?new V(i?1:-1,0,0):new V(0,-1,0),ring=[];
-   for(const [e,flip] of [[edges[0],0],[edges[1],1]])for(const a of rim.steps(0,U)){const b=flip?U-a:a,turf=b<REST&&grassy(1)||b>U-REST&&grassy(-1),p=onEdge(e[i],b,turf?0:-thick).p;ring.push(m.put({p,n,t:[p.z/earth.tile,.37],c:.8}))}
+   for(const [e,flip] of [[edges[0],0],[edges[1],1]])for(const a of rim.steps(0,U)){const b=flip?U-a:a,turf=shape.kind!=='loop'&&(b<REST&&grassy(1)||b>U-REST&&grassy(-1)),p=onEdge(e[i],b,turf?0:-thick).p;ring.push(m.put({p,n,t:[p.z/earth.tile,.37],c:.8}))}
    const o=m.put({p:c.p,n,t:[c.p.z/earth.tile,.37],c:.8});ring.forEach((a,j)=>m.tri(o,a,ring[(j+1)%ring.length]));
   }
   const b=new THREE.Mesh(toPart(m.done(),scale),earth.strata());b.receiveShadow=true;g.add(b);
