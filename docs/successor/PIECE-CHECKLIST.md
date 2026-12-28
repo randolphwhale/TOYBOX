@@ -302,5 +302,6 @@ Not rules yet. The first comes from the settings report, which w has not ruled o
 - [ ] Nothing else changed. If you were asked for one thing about a look, everything else stays as it was. [by eye]
 - [ ] It was looked at in the real game and editor, at normal play distance. *(ours)* [by eye]
 - [ ] It was tried resized, stretched, turned, grouped and moving; with Lad on foot and riding; and with enemies, where those apply. *(ours)* [check: works, pieceEditor, by eye]
-- [ ] `node dev/qa/successor/gate.mjs` shows no new failure. *(ours)* [by eye]
+- [ ] For an experiment on a playground or test page, run only the quick checks for the change being tried. Once w approves it for the game, run the full checks once on GitHub as part of the merge. [by eye]
+- [ ] For a game merge, `node dev/qa/successor/gate.mjs` shows no new failure. *(ours)* [by eye]
 - [ ] The hand-over names the branch, what changed, what was tested, what was **not** tested, and any new general rule for this list. *(ours)* [by eye]
