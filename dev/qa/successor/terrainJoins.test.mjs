@@ -6,6 +6,7 @@ import groundLand from '../../../src/parts/groundLand.js';
 import { facesOf, rimOf } from '../../../src/gfx/landBuilder.js';
 import { blockLand, placeLand } from '../../../src/terrain/landShapes.js';
 import { joinClusters } from '../../../src/terrain/joins.js';
+import { landGroup } from '../../../src/gfx/landBuilder.js';
 import { fatesOf } from '../../../src/terrain/fates.js';
 let bad = 0; const check = (name, ok, more = '') => { if (!ok) { bad++; console.log('FAIL', name, more); } };
 // ---- which blocks join ----
@@ -123,4 +124,8 @@ for (const [name, joined] of [['one huge block', [box(-240, 0, -560, 240, 1, 560
   let long = 0, tris = 0; for (const m of terrainBlockMesh(1, 1, 1, { sides, joined }).children) { const g = m.geometry, p = g.attributes.position, ix = g.index?.array; if (!g.attributes.uv || !ix) continue; check(`${name}, ${sides}: closed`, !open(g)); tris += ix.length / 3;
     for (let i = 0; i < ix.length; i++) { const a = ix[i], b = ix[i % 3 === 2 ? i - 2 : i + 1]; long = Math.max(long, Math.hypot(p.getX(a) - p.getX(b), p.getY(a) - p.getY(b), p.getZ(a) - p.getZ(b))); } }
   check(`${name}, ${sides}: no overlong triangles`, long < 620, `${Math.round(long)} m`); check(`${name}, ${sides}: still cheap`, tris < 16000, `${tris} triangles`); }
+// ---- a wall too thin for a blade of grass, on ground with a turned block: it is built, and quickly (it once looked for room for ever) ----
+{ const turned = (part) => ({ ...part, yaw: 30 }), [c] = joinClusters([put('floor', 24, 2, 24, 0, 0, 0), put('thin', 0.5, 2, 12, -8, 2, 0), turned(put('turned', 7, 3, 7, 4, 2, 0))], defOf);
+  check('a thin wall beside a turned block joins', c?.blocks.length === 3 && c.blocks.every((b) => b.land)); const t = performance.now(), g = landGroup(c.blocks.map((b) => b.land), { sides: 'v2' });
+  check('and is built in no time', g.children.length > 0 && performance.now() - t < 5000, `${Math.round(performance.now() - t)} ms`); }
 console.log(`${walls} walls without a seam; ${n} joined surfaces checked, ${bad} problems`); if (bad) process.exit(1);

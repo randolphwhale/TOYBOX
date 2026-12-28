@@ -158,7 +158,7 @@ export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, 
     const rest = hollows.filter((o) => o !== h), m = (rest.length ? cutNet(net, rest) : net).mesh(mat); if (m) g.add(m); }
   if (!lawn) return g;
   // ---- the odd blade of grass, not where other land lies over it
-  const area = piece.area, blades = bladesFor([{ area, sample: (R) => { for (;;) { const x = piece.x + (R() * 2 - 1) * piece.far, z = piece.z + (R() * 2 - 1) * piece.far; if (piece.plan(x, z) < -0.3) return { p: [x, whole.top(x, z), z], n: whole.normal(x, z) }; } } }], { grass: turf, seed: bladeSeed(seed) % 8, keep: (p) => !others.some((o) => o.inside(p[0], p[1] + 0.05 - (lift ? lift(p[0], p[2]) : 0), p[2])) && !hollows.some((h) => { const r = h.reach(p[0], p[2]); return r && p[1] > r[0] && p[1] < r[1]; }) });
+  const area = piece.area, blades = bladesFor([{ area, sample: (R) => { for (let i = 0; i < 400; i++) { const x = piece.x + (R() * 2 - 1) * piece.far, z = piece.z + (R() * 2 - 1) * piece.far; if (piece.plan(x, z) < -0.3) return { p: [x, whole.top(x, z), z], n: whole.normal(x, z) }; } return null; } }], { grass: turf, seed: bladeSeed(seed) % 8, keep: (p) => !others.some((o) => o.inside(p[0], p[1] + 0.05 - (lift ? lift(p[0], p[2]) : 0), p[2])) && !hollows.some((h) => { const r = h.reach(p[0], p[2]); return r && p[1] > r[0] && p[1] < r[1]; }) });
   if (blades) g.add(blades); return g;
 }
 // Grass on the walls that have it: a slab as thick as the lip on top, level with the wall. Over grass it goes on round the edge, and where a wall
