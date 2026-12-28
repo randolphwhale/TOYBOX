@@ -19,8 +19,9 @@ jobs:
           node dev/lad/low-sample.mjs
           node dev/lad/low.mjs
           git show b6a0baf0:src/play/player/ladanim.js > src/play/player/ladanim.js
+          git show b6a0baf0:src/play/player/drape.js > src/play/player/drape.js
           node dev/lad/low.mjs
-          git restore src/play/player/ladanim.js
+          git restore src/play/player/ladanim.js src/play/player/drape.js
       - name: Hero movement and cloth
         if: always()
         run: |

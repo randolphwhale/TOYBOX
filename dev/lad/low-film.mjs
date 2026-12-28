@@ -27,7 +27,7 @@ const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-
 const clips={};
 try{
 for(const old of full?[true,false]:[false]){
- const plugin={name:'old',setup(b){b.onLoad({filter:/ladanim\.js$/},()=>({contents:execFileSync('git',['show','b6a0baf0:src/play/player/ladanim.js'],{encoding:'utf8'})}))}};
+ const plugin={name:'old',setup(b){b.onLoad({filter:/(ladanim|drape)\.js$/},({path})=>({contents:execFileSync('git',['show','b6a0baf0:src/play/player/'+path.split('/').pop()],{encoding:'utf8'})}))}};
  const bundle=await build({entryPoints:['dev/lad/lab.js'],bundle:true,write:false,format:'iife',loader:{'.css':'empty'},define:{'import.meta.env.DEV':'false'},plugins:old?[plugin]:[]});
  const page=await browser.newPage();page.on('pageerror',e=>console.error(e.message));
  await page.addScriptTag({content:bundle.outputFiles[0].text});

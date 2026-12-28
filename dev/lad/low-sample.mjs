@@ -7,15 +7,15 @@ await play({who:'lass',keys:[[10,'']]},(p,f)=>{
  const m=p.model,a=m.lad,tuck=a.tuck.bind(a);
  const real=a.crouch.bind(a);
  const st=Object.create(p,{state:{value:'crouch'},stateTime:{value:0,writable:true},vel:{value:new Vector3()}});
- for(const pitch of [1.04,1.16,1.26,1.36,1.44,1.52])for(const dy of [-.15,-.11,-.07,-.035,-.015])for(const foot of [-.10,-.15,-.20,-.245]){
-  a.tuck=(T,mv)=>{tuck(T,mv);T.bodyY=dy+0.006*mv;T.torsoX=pitch+0.02*mv;T.headX=.28-T.torsoX};
-  a.crouch=(dt,p,sp,T)=>{real(dt,p,sp,T);for(const c of a.feet)c.pos.z+=.15+foot};
+ for(const pitch of [1.06,1.12,1.17,1.21,1.26])for(const dy of [-.2,-.18,-.16,-.14])for(const foot of [-.08,-.11,-.14,-.17,-.2]){
+  a.tuck=(T,mv)=>{tuck(T,mv);T.bodyY=dy+.023*mv;T.torsoX=pitch+.035*mv;T.headX=.30-T.torsoX};
+  a.crouch=(dt,p,sp,T)=>{real(dt,p,sp,T);for(const c of a.feet)c.pos.z+=.11+foot};
   let floor=10,hits=0,crawl=0,knee=0;
-  for(let i=0;i<57;i++){
-   st.vel.z=i<24?0:1.5;st.stateTime=i/60;m.update(1/60,st);
-   if(i<20||i%3!==0)continue;
+  for(let i=0;i<90;i++){
+   st.vel.z=i<36?0:1.5;st.stateTime=i/60;m.update(1/60,st);
+   if(i<24||i%3!==0)continue;
    const n=through(m);
-   if(i<24)hits+=n;else crawl+=n;
+   if(i<36)hits+=n;else crawl+=n;
    const P=m.skirt.geometry.attributes.position;
    for(let j=0;j<P.count;j++)floor=Math.min(floor,v.fromBufferAttribute(P,j).applyMatrix4(m.skirt.matrixWorld).y);
    knee=Math.max(knee,...m.cloth.body.caps.filter(c=>c.top).map(c=>Math.abs(c.b[0])));

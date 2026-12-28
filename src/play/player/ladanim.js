@@ -384,10 +384,10 @@ export class LadAnim {
   // Fold forward over the hands, shins trailing under the seat. Keep each
   // knee in the plane of its own boot instead of opening the thighs sideways.
   tuck(T, moving = 0) {
-    T.bodyY = -0.035 + 0.006 * moving;
+    T.bodyY = -0.174 + 0.023 * moving;
     T.bodyZ = -0.21;
-    T.torsoX = 1.44 + 0.02 * moving;
-    T.headX = -1.16 - 0.02 * moving;
+    T.torsoX = 1.17 + 0.035 * moving;
+    T.headX = -0.87 - 0.035 * moving;
     T.hatS = -0.22;
   }
   crouch(dt, p, sp, T) {
@@ -406,8 +406,8 @@ export class LadAnim {
       const f = (u + j * 0.5) % 1, h = (f + 0.5) % 1;
       const swing = sat((f - duty) / (1 - duty)), reach = sat((h - duty) / (1 - duty));
       const step = (phase, k) => phase < duty ? 1 - 2 * phase / duty : 2 * smooth(k) - 1;
-      this.foot(j, 0.15, -0.36 - 0.015 * mv + 0.095 * mv * step(f, swing), {
-        y: 0.056 * mv * bump(swing), pitch: 0.28 * mv * bump(swing),
+      this.foot(j, 0.15, -0.32 - 0.02 * mv + 0.095 * mv * step(f, swing), {
+        y: 0.055 * mv * bump(swing), pitch: 0.23 * mv * bump(swing),
         yaw: 0.08, knee: 0.09, tag: 'crouch', fast: mv > 0.6 });
       this.hand(j, 0.29, 0.125 + 0.079 * mv * bump(reach), 0.27 + 0.18 * mv * step(h, reach),
         { space: 'foot', tag: 'floor', fast: mv > 0.6, dir: _a.set(-0.14 * SG[j], -0.36, 1), palm: _b.set(0, -1, 0) });
@@ -875,6 +875,11 @@ export class LadAnim {
   fistOut(p, left) { this.hand(0, 0.98, 0.74 + 0.08 * left, 0.1, { tag: 'hook', fast: true, k: smooth(left / 0.8), dir: _a.set(SG[0], 0.05, 0), palm: _b.set(0, -1, 0), pole: _pole.set(-0.3, -0.4, -1) }); }
   followThrough(p, T, st) {
     if (!(p._recover > 0) || !p._restPose || p.strike || !SETTLES.has(st)) return;
+    if (st === 'crouch' && (p._restPose === 'twister' || p._restPose === 'whirl')) {
+      // Return to the floor contacts without taking a standing follow-through.
+      T.torsoY += 0.18 * smooth(p._recover / 0.16);
+      return;
+    }
     if (p._restPose === 'twister') { // both arms sink to his sides while he gets his balance back
       const u = 1 - p._recover / STRIKES.tornado.rest, left = 1 - smooth(u / 0.85); T.torsoX += 0.1 * bump(u); T.bodyY -= 0.05 * bump(u); T.headX += 0.06 * bump(u); T.fistL = T.fistR = 0.14 * left;
       for (const j of [0, 1]) this.hand(j, lerp(0.5, 0.86, left), lerp(0.55, 0.84, left), 0.04, { tag: 'hook', fast: true, max: 1.25, k: smooth(left / 0.7), dir: _a.set(SG[j], -0.7 * (1 - left), 0), palm: _b.set(0, -1, 0) }); return;

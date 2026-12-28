@@ -196,6 +196,19 @@ export class Drape {
       }
     }
     this.shape();
+    // A deep fold can bring a panel against the floor nearly edge-on.
+    // The links swing only radially, so settle the actual cloth surface
+    // onto the contact plane where that swing cannot clear the ground.
+    if (W.floor) {
+      const { x, y, z, nx, ny, nz } = W.floor, pos = this.mesh.geometry.attributes.position.array;
+      for (let i = 0; i < this.bind.length; i += 11) {
+        const v = this.bind[i] * 3;
+        const depth = (x - pos[v]) * nx + (y - this.y0 - pos[v + 1]) * ny + (z - pos[v + 2]) * nz + 0.003;
+        if (depth > 0) {
+          pos[v] += depth * nx; pos[v + 1] += depth * ny; pos[v + 2] += depth * nz;
+        }
+      }
+    }
   }
   shape() { // the garment's points follow the net
     const { rows } = this.net, F = this.F; frames(this.pos, rows, F);
