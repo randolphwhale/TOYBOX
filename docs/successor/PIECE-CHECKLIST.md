@@ -243,6 +243,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 9. Moves, attacks and animation
 
+- [ ] Watch Lad and Lass crouch and crawl with knees pointing forward and boots tucked back. Check the lower profile, cloth over raised knees, the return from a sweep and the push-off into a backflip. The charged sky kick keeps its full arc. [by eye]
 - [ ] Every disc weapon uses `grip: 'disc'` and reports its motion through `tell` in `src/systems/discus.js`. Lad and Lass share the hold, throw, tracking and catch. The disc leaves the hand on the press. The arm follows through in the direction of the throw while the legs keep moving. Watch both heroes follow the disc and catch it. [check: discus, weaponsHeld, by eye]
 - [ ] Anything that adds or changes a move of Lad's works with the moves menu: it can be switched on or off, and adjusted, at every level the menu supports. [check: moves_menu, moveset]
 - [ ] An air move asks `player.canFollow(next, standardAnswer)` and is listed in `FOLLOW_NEXT` / `FOLLOW_FROM`. A new move has a label, group and how-to in `src/play/player/moveset.js` and a show in `src/editor/moves/stage.js`. A move taught by a rule uses `setMove(name, on, { rule: true })`. *(ours)* [check: moveset, by eye]
