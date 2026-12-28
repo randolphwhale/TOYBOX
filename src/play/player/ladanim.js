@@ -384,10 +384,10 @@ export class LadAnim {
   // Fold forward over the hands, shins trailing under the seat. Keep each
   // knee in the plane of its own boot instead of opening the thighs sideways.
   tuck(T, moving = 0) {
-    T.bodyY = -0.11 + 0.012 * moving;
+    T.bodyY = -0.035 + 0.006 * moving;
     T.bodyZ = -0.21;
-    T.torsoX = 1.32 + 0.06 * moving;
-    T.headX = -0.99 - 0.08 * moving;
+    T.torsoX = 1.44 + 0.02 * moving;
+    T.headX = -1.16 - 0.02 * moving;
     T.hatS = -0.22;
   }
   crouch(dt, p, sp, T) {
@@ -829,9 +829,9 @@ export class LadAnim {
       m_direct(this.m, 'torsoX', T.torsoX, true); m_direct(this.m, 'bodyY', T.bodyY, true); m_direct(this.m, 'torsoY', T.torsoY, true);
     } else if (st === 'flipkick' || st === 'backkick') { // one long leg goes round like the hand of a clock: front, over his head, behind
       const air = st === 'backkick', u = sat((t - 0.015) / (a1 + 0.03)), e2 = u * 0.72 + 0.28 * smooth(u), open = bump(Math.min(1, u * 1.02)) ** 0.4;
-      if (air && this.bkS !== S) { this.bkS = S; const c = wrapAngle(this.m.cur.flipX); this.bk0 = c > 0 ? c - TAU : c; } // on from wherever the backflip has got to
+      if (air && this.bkS !== S) { this.bkS = S; const c = wrapAngle(this.m.cur.flipX); this.bk0 = c > 0 ? c - TAU : c; this.bkY = this.m.cur.bodyY; } // on from wherever the backflip has got to
       const from = air ? this.bk0 : 0, turn = from + (-TAU * (air && from < -2.2 ? 2 : 1) - from) * e2;
-      this.m.direct = { flipX: u >= 1 ? 0 : turn, bodyY: air ? 0 : 0.3 * bump(u) };
+      this.m.direct = { flipX: u >= 1 ? 0 : turn, bodyY: air ? this.bkY * (1 - smooth(t / 0.1)) : 0.3 * bump(u) };
       T.torsoX = -0.2 * open; T.headX = -0.25 * open; T.mouth = 0.3 + 0.6 * open; T.capeX = 1; T.bootR = 0.95 * open; T.bootL = 0.3 * open;
       if (u > 0.02 && u < 0.97) { this.leg(1, -1.25 * open, 0.05, 0.05, -0.2); this.leg(0, -0.35 * open, 0.9 * open, 0.12, 0.5); m_direct(this.m, 'legRX', T.legRX, true); }
       else if (!air) this.stand(0.18, 0.04, -0.05);

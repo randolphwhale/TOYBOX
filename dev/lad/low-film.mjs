@@ -3,6 +3,8 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
 const who=process.argv[2],S='ShiftLeft',A='Mouse2',Q='Mouse0';
 const moves={
  'Crouch':[[9,''],[34,S],[26,'']],
@@ -39,5 +41,24 @@ for(const old of full?[true,false]:[false]){
  }
  await page.close();
 }
-if(full)fs.writeFileSync(dir+who+'.json',JSON.stringify(clips));
+if(full){
+ const title=who==='lad'?'Lad':'Lass',file=dir+title+'.html';
+ const html=fs.readFileSync('dev/lad/low.html','utf8').replaceAll('__WHO__',title).replace('__DATA__',()=>JSON.stringify(clips));
+ fs.writeFileSync(file,html);
+ const page=await browser.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(pathToFileURL(file).href,{timeout:120000});
+ await page.click('#pause');
+ for(const [name,[before,after]] of Object.entries(clips)){
+  assert.equal(before.length,after.length);
+  await page.selectOption('#scene',name);
+  await page.evaluate(async()=>{await Promise.all(pair.flat().map(im=>im.decode()));if(pair.flat().some(im=>im.naturalWidth!==248||im.naturalHeight!==556))throw Error('wrong size')});
+ }
+ await page.selectOption('#scene','Crouch');
+ await page.selectOption('#view','1');
+ await page.click('#pause');
+ await page.waitForFunction(()=>Number(document.querySelector('#frame').value)>5);
+ assert.deepEqual(errors,[]);
+ console.log('Verified comparisons',who,Object.keys(clips).length);
+}
 }finally{await browser.close()}

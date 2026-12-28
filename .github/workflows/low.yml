@@ -16,6 +16,7 @@ jobs:
       - run: npm ci
       - name: Measure standing and crouching
         run: |
+          node dev/lad/low-sample.mjs
           node dev/lad/low.mjs
           git show b6a0baf0:src/play/player/ladanim.js > src/play/player/ladanim.js
           node dev/lad/low.mjs
