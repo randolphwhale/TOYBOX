@@ -16,7 +16,7 @@ So a garment on either hero is judged as a garment on an adult cartoon figure, t
 
 ## Lass's base layer
 
-Under every garment, Lass wears the black sports top with the sweetheart line, thin at the back, and the high-cut briefs, exactly as w approved them on 24 Dec 2026. Lad wears black shorts. These stay as approved. `dev/qa/successor/approvedLooks.test.mjs` fails if their code changes and `docs/successor/approvedLooks.json` was not updated with a line from DECISIONS.md.
+Under every garment, Lass wears the black sweetheart sports top and high-cut briefs. In the revision w approved on 28 Dec 2026, the top is slimmer with a narrower back band. The briefs have higher leg openings and a continuous seam underneath. Lad wears black shorts. These stay as approved. `dev/qa/successor/approvedLooks.test.mjs` fails if their code changes and `docs/successor/approvedLooks.json` was not updated with a line from DECISIONS.md.
 
 ## Costumes to come
 
