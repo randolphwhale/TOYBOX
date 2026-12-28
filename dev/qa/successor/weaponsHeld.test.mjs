@@ -8,7 +8,7 @@ const { FirstPerson } = await import('../../../src/play/firstPerson.js');
 const { snapshotCarry, restoreCarry } = await import('../../../src/systems/hub.js'), V3 = THREE.Vector3;
 let fail = 0; const ok = (n, c, d = '') => { if (!c) fail++; console.log(`  ${c ? 'ok  ' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}`); };
 const part = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: type + pos.join(), type, pos, scale, props, rot: 0, yaw: 0 }), LOOK = { palette: { wood: '#2255ff', grip: '#ff2255' } };
-const WEAPONS = ['bow', 'slingshot', 'squeaky_mallet', 'toy_blaster', 'grappling_hook', 'boardwalk_shotgun'];
+const WEAPONS = ['bow', 'slingshot', 'squeaky_mallet', 'toy_blaster', 'grappling_hook', 'boardwalk_shotgun', 'discus'];
 const play = async (who, parts, ext = {}) => { const w = await makeWorld({ version: 1, name: 'weapons', settings: { killY: -40 }, ext, parts: [{ ...part('start', [0, 0, 0]), props: { who } }, ...parts] }), si = stubInput(); setInput(w, si); const tick = (n) => { while (n-- > 0) w.update(1 / 60); }; tick(20); return { w, p: w.player, si, tick, eq: w.ctx.equipment }; };
 const ground = part('block', [0, -1, 0], [40, 1, 40]), sea = [part('block', [0, -6, 0], [40, 1, 40]), part('water_sea', [0, 1.5, 0])];
 

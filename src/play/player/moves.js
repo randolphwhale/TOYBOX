@@ -200,7 +200,7 @@ export const MovesMixin = {
     else if (sp > t.rollFloor) sp = Math.max(t.rollFloor, sp - (ice ? 0.5 : t.rollDecay) * dt);
     sp = Math.min(Math.max(sp, 0), t.rollSlopeCap);
     this.vel.x = dx * sp; this.vel.z = dz * sp; this.yaw = a;
-    this._diveHitCheck('roll');
+    if (t.rollHurts) this._diveHitCheck('roll');
     this._dustTick(dt, 0.07, 1);
     if ((this._rollSndT = (this._rollSndT || 0) - dt) <= 0) { this._rollSndT = 0.16; this._audio('land', { pitch: 1.2 + sp * 0.04, volume: 0.06 }); }
     if (this.bufferT > 0) { if(this.moveEnabled('rollJump')){this._rollJump(t);return} this.bufferT=0; }

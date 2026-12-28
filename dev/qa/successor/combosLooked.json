@@ -31,6 +31,10 @@
   "shows": "colour wood, colour grip, colour tip, size uniform",
   "found": "All sizes, black, white, clashing colours and every old colour wash were looked at. Black lost its shading: fixed. The bow's grip and fins were two close shades: now one colour. The rest looks right."
  },
+ "gear_discus": {
+  "shows": "colour lid, colour tyre, colour blades, colour button, size uniform",
+  "found": "Reads as the same disc in all black, all white and clashing colours, and every colour wash keeps the blades and the button apart. Nothing floats, flickers or goes missing."
+ },
  "gear_grappling_hook": {
   "shows": "colour body, colour band, colour grip, colour steel, size uniform",
   "found": "All sizes, black, white, clashing colours and every old colour wash were looked at. Black lost its shading: fixed. The bow's grip and fins were two close shades: now one colour. The rest looks right."
@@ -115,10 +119,6 @@
   "shows": "colour frame, colour boards, size xyz",
   "found": "Right in every colour and size. The padlock keeps its size, so it is small and low on a very large door."
  },
- "punching_bag": {
-  "shows": "colour bag, colour tape, colour base, size uniform",
-  "found": "The bag reads as a bag at every size; seam, tape and base stay readable in all black, all white and clashing colours. Nothing to fix."
- },
  "pu_gilded_cape": {
   "shows": "colour cloth, colour gold, colour clasp, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; black keeps the shape readable, the inside of the shaft and the lining stay darker than the outside."
@@ -126,6 +126,10 @@
  "pu_zoom_boots": {
   "shows": "colour boot, colour trim, colour sole, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; black keeps the shape readable, the inside of the shaft and the lining stay darker than the outside."
+ },
+ "punching_bag": {
+  "shows": "colour bag, colour tape, colour base, size uniform",
+  "found": "The bag reads as a bag at every size; seam, tape and base stay readable in all black, all white and clashing colours. Nothing to fix."
  },
  "race_finish": {
   "shows": "colour dark, colour light, colour ball, colour foot, size uniform",
