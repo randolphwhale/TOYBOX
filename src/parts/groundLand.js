@@ -18,22 +18,18 @@ import { GRASS_DESIGN, EARTH_DESIGN, landFacesOf } from '../gfx/terrainBlock.js'
 const GRASS = { key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, EARTH = { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[part?.props?.sides === 'v1' ? 'v1' : 'v2'] };
 const SIDES = { type: 'select', hidden: true, options: ['v2', 'v1', 'covered'], default: 'v2' }, JOINS = { type: 'select', hidden: true, options: ['on', 'off'], default: 'on' },
   LOOKS = { key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' };
-// Which of its faces are grass (editor/terrainFaces.js). null: just the top. 'all': grass all over, one round skin (also what sides: 'covered' says)
+// Which of its faces are grass (editor/terrainFaces.js). null: just the top. 'all': grass all over, one round skin while it stands by itself (also what sides: 'covered' says)
 const RING_FACES = ['top', 'sides', 'bottom'], SLOPE_FACES = ['top', 'bottom', 'back', 'left', 'right'], FACES = { type: 'faces', hidden: true, default: ['top'] };
-function facesOf(part, list, narrow) {
-  const pr = part?.props || {}; if (!pr.grass || pr.sides === 'covered') return pr.sides === 'covered' ? 'all' : null; const on = landFacesOf(pr.grass, list); if (on.length === list.length) return 'all'; if (on.join() === 'top') return null;
-  const has = (f) => on.includes(f), wall = has('sides') ? () => true : (nx, nz) => has(Math.abs(nx) > Math.abs(nz) ? (nx > 0 ? 'right' : 'left') : nz < 0 ? 'back' : 'front');
-  return { top: has('top'), bottom: has('bottom'), side: wall, thick: Math.min(0.42, narrow * 0.4) };
-}
+const facesOf = (part, list) => { const pr = part?.props || {}; if (pr.sides === 'covered') return 'all'; const on = landFacesOf(pr.grass, list); return on.length === list.length ? 'all' : on.join() === 'top' ? null : on; };
 function ground(id, kind, label, description, size, heights, more) { // (more.grassFaces: the faces it has)
   const def = { id, category: 'land', label, description, size, scaleMode: 'xyz', planetKind: kind, joins: true, joinsAs: 'terrain_block', hideWash: true, ...more };
   // what gfx/landBuilder.js draws: a shape by name, with its own settings
   def.landShape = (part) => ({ kind, ...groundSet(part?.props) });
   def.buildMesh = (part, kit, joined) => {
     const scale = scaleOf(part), pr = part.props || {}, sides = pr.sides === 'v1' ? 'v1' : 'v2', palette = pr.$look?.palette, planet = planetOf(def, part), real = planetSize(def, part);
-    const faces = def.grassFaces ? facesOf(part, def.grassFaces, kind === 'ring' ? ringBand(real[0], real[2], groundSet(pr).band) : Math.min(real[0], real[2])) : null;
-    if (planet || faces === 'all') return (planet ? wholeSkin : grassSkin)(groundSkin(planet || planetShape(kind, real, { planet: false, props: pr }), !!planet), part, scale);
-    return landGroup(joined?.[0]?.land ? joined.map((b) => b.land) : [{ size: real, pos: [0, 0, 0], turn: 0, seed: part.id, shape: def.landShape(part) }], { sides, scale, palette, peak: joined?.like?.peak, faces });
+    const together = joined?.[0]?.land, grass = def.grassFaces ? facesOf(part, def.grassFaces) : null;
+    if (planet || grass === 'all' && !together) return (planet ? wholeSkin : grassSkin)(groundSkin(planet || planetShape(kind, real, { planet: false, props: pr }), !!planet), part, scale);
+    return landGroup(together ? joined.map((b) => b.land) : [{ size: real, pos: [0, 0, 0], turn: 0, seed: part.id, grass, shape: def.landShape(part) }], { sides, scale, palette, peak: joined?.like?.peak });
   };
   const kept = new WeakMap();
   def.colliders = (part) => {
@@ -53,9 +49,9 @@ const drawn = {
   sizeFor: (part) => { const b = polyBounds(cleanPoly(part?.props?.poly) || ISLAND); return [b.w, 2, b.d]; },
   landShape: (part) => ({ kind: 'drawn', poly: drawnOf(part), round: cornerOf(part) }),
   buildMesh: (part, kit, joined) => {
-    const scale = scaleOf(part), pr = part.props || {}, palette = pr.$look?.palette, planet = planetOf(drawn, part), size = planetSize(drawn, part), faces = facesOf(part, RING_FACES, Math.min(size[0], size[2]) / 2);
-    if (planet || faces === 'all') return (planet ? wholeSkin : grassSkin)(groundSkin(planet || planetShape('drawn', planetSize(drawn, part), { planet: false, props: pr })), part, scale);
-    return landGroup(joined?.[0]?.land ? joined.map((b) => b.land) : [{ size: [1, 2 * scale[1], 1], pos: [0, 0, 0], turn: 0, seed: part.id, shape: drawn.landShape(part) }], { sides: pr.sides === 'v1' ? 'v1' : 'v2', scale, palette, peak: joined?.like?.peak, faces }); },
+    const scale = scaleOf(part), pr = part.props || {}, palette = pr.$look?.palette, planet = planetOf(drawn, part), together = joined?.[0]?.land, grass = facesOf(part, RING_FACES);
+    if (planet || grass === 'all' && !together) return (planet ? wholeSkin : grassSkin)(groundSkin(planet || planetShape('drawn', planetSize(drawn, part), { planet: false, props: pr })), part, scale);
+    return landGroup(together ? joined.map((b) => b.land) : [{ size: [1, 2 * scale[1], 1], pos: [0, 0, 0], turn: 0, seed: part.id, grass, shape: drawn.landShape(part) }], { sides: pr.sides === 'v1' ? 'v1' : 'v2', scale, palette, peak: joined?.like?.peak }); },
   colliders: (part) => { const s = part ? scaleOf(part) : [1, 1, 1], planet = part && planetOf(drawn, part); if (planet) return planetColliders(planet, s);
     const { outline } = drawnLand([1, 2, 1], drawnOf(part), cornerOf(part)); return polyColliders(outline.map(([x, z]) => [x / s[0], z / s[2]]), 2); },
 };

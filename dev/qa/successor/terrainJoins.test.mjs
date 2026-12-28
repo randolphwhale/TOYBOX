@@ -3,7 +3,7 @@
 import { terrainBlockMesh, GRASS_FACES } from '../../../src/gfx/terrainBlock.js';
 import landParts from '../../../src/parts/land.js';
 import groundLand from '../../../src/parts/groundLand.js';
-import { rimOf } from '../../../src/gfx/landBuilder.js';
+import { facesOf, rimOf } from '../../../src/gfx/landBuilder.js';
 import { blockLand, placeLand } from '../../../src/terrain/landShapes.js';
 import { joinClusters } from '../../../src/terrain/joins.js';
 import { fatesOf } from '../../../src/terrain/fates.js';
@@ -42,6 +42,14 @@ is('at an angle and false', sets(at('a', 0, 0, 0), turned('b', 7, 0, 2, 0.4, { p
 const mixed = (...parts) => joinClusters(parts, withGround).map((c) => c.members.map((m) => m.id).sort().join('')).sort().join(' ');
 is('a slope against a block', mixed(at('a', 0, 0, 0), land('s', 'land_slope', 0, 0, 8)), 'as');
 is('a turned slope and a hill on a block', mixed(at('a', 0, 0, 0), land('s', 'land_slope', 1, 0, 7, 20), land('h', 'land_hill', 0, 1, 0)), 'ahs');
+is('turned, with walls of grass', sets(at('a', 0, 0, 0), turned('b', 7, 0, 2, 0.4, { grass: ['top', 'front'] })), 'a' + 'b');
+is('a slope with sides of grass, and bare ground', mixed(at('a', 0, 0, 0, { grass: [] }), land('s', 'land_slope', 0, 0, 8, 0, { grass: ['top', 'left', 'right'] })), 'as');
+{ // each piece of a merged group keeps its own grass, and grass ends where other land hides the wall
+  const [c] = joinClusters([at('a', 0, 0, 0), land('s', 'land_slope', 0, 0, 8, 0, { grass: ['top', 'back', 'left'] })], withGround), [A, S] = c.blocks.map((b) => b.land); check('grass faces of a merged group', !A.grass && S.grass?.join() === 'top,back,left', JSON.stringify(c.blocks));
+  const all = [blockLand([8, 1, 8]), blockLand([8, 1, 8])].map((s, i) => placeLand(s, [i * 8, 0, 0])), on = facesOf(all[0], { grass: ['top', 'right', 'back'], size: [8, 1, 8] }), rim = rimOf(all[0], [all[1]], [], on), way = (x, z) => rim.filter((p) => p.nx * x + p.nz * z > 0.99);
+  check('grass on a hidden wall is left out, and shows on a free one', way(1, 0).every((p) => !p.side) && way(0, -1).every((p) => p.side) && way(0, 1).every((p) => !p.side) && way(-1, 0).every((p) => !p.side));
+  const q = placeLand(blockLand([8, 1, 8]), [0, 0, 0], Math.PI / 2), f = facesOf(q, { grass: ['front'], size: [8, 1, 8] }); check('a turned piece takes its grass faces along', f.side(1, 0, 4, 0) && !f.side(0, 1, 0, 4) && !f.side(-1, 0, -4, 0) && !f.top);
+}
 is('a slope covered in grass stays apart', mixed(at('a', 0, 0, 0), land('s', 'land_slope', 0, 0, 8, 0, { sides: 'covered' })), '');
 is('a hill goes with walls of either look', mixed(at('a', 0, 0, 0, { sides: 'v1' }), land('h', 'land_hill', 3, 0, 0), land('i', 'land_hill', 14, 0, 0)), 'ahi');
 is('a slope in the other look', mixed(at('a', 0, 0, 0, { sides: 'v1' }), land('s', 'land_slope', 0, 0, 8)), '');

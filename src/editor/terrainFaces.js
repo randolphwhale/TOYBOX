@@ -79,7 +79,7 @@ export const terrainFaces = {
       b.onclick = () => save(() => new Set(faces), 'Grass: ' + label.toLowerCase()); quick.append(b);
     }
     const note = document.createElement('p'); note.className = 'tb-xnote';
-    note.textContent = (block ? 'This is the block unfolded around its top. ' : around ? '' : 'This is the slope unfolded around its top. ') + 'Point at a square to see which side it is.' + (block ? '' : ' With grass anywhere but on top alone, it stays separate from touching land.');
+    note.textContent = (block ? 'This is the block unfolded around its top. ' : around ? '' : 'This is the slope unfolded around its top. ') + 'Point at a square to see which side it is.';
     host.append(title, cube, quick, note);
   },
 };

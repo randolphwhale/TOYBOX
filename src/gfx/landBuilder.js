@@ -5,8 +5,8 @@
 // where the ground carries on beyond an edge there is no lip of grass and no rounding there, so that the two read as one.
 //
 //   landMesh(piece, others, { sides, palette, seed }) -> Group, in the frame that all the pieces are given in (metres)
-//     faces: which of its faces are grass, when it is not just the top: { top, bottom, side(nx, nz), thick: of the grass on a side }. Only for
-//       land that stands by itself. (Grass all over is one round skin: gfx/groundSkin.js)
+//     faces: which of its faces are grass, when it is not just the top: { top, bottom, side(nx, nz, x, z), thick: of the grass on a side },
+//       from facesOf(piece, grass). (Grass all over, on land that stands by itself, is one round skin: gfx/groundSkin.js)
 //     piece, others: placeLand(shape, pos, yaw) from landShapes.js
 //
 // Each piece draws only itself. Taking one away, or making it false, leaves the rest as they are but for their edges beside it. Where two
@@ -34,15 +34,19 @@ class Net {
 
 // The outline as places { x, z, nx, nz: the way out, y: the top there, free: it hangs over there }, corners rounded where both sides are free
 // cuts: heights that the layers of the walls begin and end at. A top that rises gets a place wherever it passes one, so that layers end cleanly
-// side: which ways a wall faces that is grass. Where one meets a wall of earth the corner stays square
-export function rimOf(piece, others, cuts = [], side = () => false) {
+// faces: with grass on more than the top each place also tells side: its wall is grass and shows. Where that meets a wall of earth the corner
+//   stays square. over, on: other land stands on that wall, or carries it on below. foot: its foot is in other land. under: grass on the underside hangs over there
+export function rimOf(piece, others, cuts = [], faces = null) {
+  const side = faces?.side || (() => false);
   const near = others.filter((o) => Math.hypot(o.x - piece.x, o.z - piece.z) < o.far + piece.far + 0.5), goesOn = (x, z, nx, nz) => { const y = piece.brim(x, z), thin = y - piece.base < 0.04; return near.some((o) => o.inside(x + nx * 0.05, thin ? piece.base - 0.04 : y - LEVEL, z + nz * 0.05)); }; // (thin: the foot of a slope, on ground or not)
   const P = piece.outline, n = P.length, edges = P.map((a, i) => { const b = P[(i + 1) % n], l = Math.hypot(b.x - a.x, b.z - a.z); return { a, b, l, tx: (b.x - a.x) / l, tz: (b.z - a.z) / l, nx: (b.z - a.z) / l, nz: -(b.x - a.x) / l }; });
-  const at = (e, s) => ({ x: e.a.x + e.tx * s, z: e.a.z + e.tz * s }), state = (e, s) => { const p = at(e, clamp(s, 0.02, e.l - 0.02)); return !goesOn(p.x, p.z, e.nx, e.nz); };
-  const out = [], put = (x, z, nx, nz, free) => out.push({ x, z, nx, nz, y: piece.brim(x, z), free, side: side(nx, nz) });
+  const at = (e, s) => ({ x: e.a.x + e.tx * s, z: e.a.z + e.tz * s }), state = (e, s) => { const p = at(e, clamp(s, 0.02, e.l - 0.02)), free = +!goesOn(p.x, p.z, e.nx, e.nz); if (!faces || !near.length) return free | 8;
+    const y = piece.brim(p.x, p.z), low = piece.base, out = [p.x + e.nx * 0.05, p.z + e.nz * 0.05], within = [p.x - e.nx * 0.05, p.z - e.nz * 0.05], has = ([x, z], ...ys) => near.some((o) => !o.pipe && ys.every((h) => o.inside(x, h, z)));
+    return free | (!free && (y - low < 0.15 || has(out, low + 0.08, y - LEVEL)) && 2) | (has(within, y + 0.05) && 4) | (!has(out, low + LEVEL) && !has(within, low - 0.05) && 8) | (has(within, low - 0.05) && 16) | (has(out, low + LEVEL) && 32); };
+  const out = [], put = (x, z, nx, nz, s) => out.push({ x, z, nx, nz, y: piece.brim(x, z), free: !!(s & 1), side: !(s & 2) && side(nx, nz, x, z), over: !!(s & 4), under: !!(s & 8), on: !!(s & 16), foot: !!(s & 32) });
   edges.forEach((e, i) => {
     const prev = edges[(i + n - 1) % n], next = edges[(i + 1) % n], sharp = (p, q) => p.nx * q.nx + p.nz * q.nz < 0.9, inward = (p, q) => p.nx * q.tx + p.nz * q.tz < 0;
-    const roundAt = (p, q) => side(p.nx, p.nz) === side(q.nx, q.nz) && sharp(p, q) && inward(p, q) && state(p, p.l) && state(q, 0) && Math.min(p.l, q.l) > IN * 3;
+    const roundAt = (p, q) => side(p.nx, p.nz, q.a.x, q.a.z) === side(q.nx, q.nz, q.a.x, q.a.z) && sharp(p, q) && inward(p, q) && state(p, p.l) & 1 && state(q, 0) & 1 && Math.min(p.l, q.l) > IN * 3;
     const cutOf = (p, q) => IN * Math.tan(Math.acos(clamp(p.nx * q.nx + p.nz * q.nz, -1, 1)) / 2), r0 = roundAt(prev, e), r1 = roundAt(e, next), from = r0 ? cutOf(prev, e) : 0, to = e.l - (r1 ? cutOf(e, next) : 0);
     const smooth = (p, q) => { const x = p.nx + q.nx, z = p.nz + q.nz, l = Math.hypot(x, z); return [x / l, z / l]; }; // a round outline: its sides share their normals
     // places along the edge: its ends, where the land beside it begins or ends (found by halving), and in between where the top bends
@@ -52,17 +56,24 @@ export function rimOf(piece, others, cuts = [], side = () => false) {
       if (f !== f0) { let a = s0, b = s; for (let q = 0; q < 12; q++) { const m = (a + b) / 2; if (state(e, m) === f0) a = m; else b = m; } marks.push([a, f0], [b, f]); marks.sort((p, q) => p[0] - q[0]); }
       if (k === steps || piece.bends && k % 2 === 0) marks.push([s, f]); }
     marks.forEach(([s, free], k) => { const p = at(e, s); let nx = e.nx, nz = e.nz; if (k === 0 && !r0 && !sharp(prev, e)) [nx, nz] = smooth(prev, e); if (k === marks.length - 1 && !r1 && !sharp(e, next)) [nx, nz] = smooth(e, next); put(p.x, p.z, nx, nz, free); });
-    if (r1) { const a = Math.atan2(e.nz, e.nx); let b = Math.atan2(next.nz, next.nx); while (b - a > Math.PI) b -= 2 * Math.PI; while (b - a < -Math.PI) b += 2 * Math.PI; const p = at(e, to), cx = p.x - e.nx * IN, cz = p.z - e.nz * IN; for (let q = 1; q < 5; q++) { const w = a + (b - a) * q / 5; put(cx + Math.cos(w) * IN, cz + Math.sin(w) * IN, Math.cos(w), Math.sin(w), true); } }
+    if (r1) { const a = Math.atan2(e.nz, e.nx); let b = Math.atan2(next.nz, next.nx); while (b - a > Math.PI) b -= 2 * Math.PI; while (b - a < -Math.PI) b += 2 * Math.PI; const p = at(e, to), cx = p.x - e.nx * IN, cz = p.z - e.nz * IN; for (let q = 1; q < 5; q++) { const w = a + (b - a) * q / 5; put(cx + Math.cos(w) * IN, cz + Math.sin(w) * IN, Math.cos(w), Math.sin(w), state(e, e.l)); } }
   });
-  return out.filter((p, i) => { const q = out[(i + 1) % out.length]; return p.free !== q.free || Math.hypot(p.x - q.x, p.z - q.z) > 1e-4 || p.nx * q.nx + p.nz * q.nz < 0.999; });
+  return out.filter((p, i) => { const q = out[(i + 1) % out.length]; return p.free !== q.free || p.side !== q.side || p.under !== q.under || p.over !== q.over || p.on !== q.on || Math.hypot(p.x - q.x, p.z - q.z) > 1e-4 || p.nx * q.nx + p.nz * q.nz < 0.999; });
 }
 
 // Land that touches at any angle, as one model: a group for each piece, in the order they are given in.
-//   list: [{ size: [w, h, d], pos, turn, shape }] (shape: { kind: 'slope' | 'hill', curve, dome }, left out for a block), in one frame, in metres. scale: of the piece that the model will hang in
+//   list: [{ size: [w, h, d], pos, turn, shape, grass }] (grass: the names of its faces that are grass, left out for just the top. shape: { kind: 'slope' | 'hill', curve, dome }, left out for a block), in one frame, in metres. scale: of the piece that the model will hang in
 export function landGroup(list, { scale = [1, 1, 1], peak = null, ...look } = {}) {
   const all = placeAll(list), high = peak ?? Math.max(...all.flatMap((p) => (p.pipe || p.lift ? [p.y ?? p.base] : p.outline.map((o) => p.brim(o.x, o.z))))), g = new THREE.Group(), s = new THREE.Matrix4().makeScale(...scale.map((v) => 1 / v));
-  all.forEach((p, i) => { const seed = list[i].seed ?? i, m = p.pipe ? pipeMesh(p, { ...look, seed }) : landMesh(p, all.filter((o) => o !== p), { ...look, peak: p.lift ? null : high, seed }); m.traverse((o) => { if (o.geometry) o.geometry.applyMatrix4(s); }); g.add(m); });
+  all.forEach((p, i) => { const seed = list[i].seed ?? i, m = p.pipe ? pipeMesh(p, { ...look, seed }) : landMesh(p, all.filter((o) => o !== p), { ...look, faces: facesOf(p, list[i]), peak: p.lift ? null : high, seed }); m.traverse((o) => { if (o.geometry) o.geometry.applyMatrix4(s); }); g.add(m); });
   g.userData.measured = { peak: high }; return g;
+}
+// What the names of its grass faces mean on a piece where it stands. null: just the top
+export function facesOf(piece, { grass, size, shape }) {
+  if (!grass || grass.join() === 'top') return null;
+  const has = (f) => grass.includes(f), round = has('sides'), c = Math.cos(piece.turn), s = Math.sin(piece.turn), wide = shape?.kind === 'ring' ? Math.min(shape.band, size[0] / 2, size[2] / 2) : shape?.kind === 'path' ? shape.wide : shape?.kind === 'drawn' ? 2 * Math.sqrt(piece.area) / 4 : Math.min(size[0], size[2]);
+  const side = (nx, nz, x, z) => { if (round) return true; const a = nx * c - nz * s, b = nx * s + nz * c, dx = x - piece.x, dz = z - piece.z, [u, v] = piece.shape.along ? piece.shape.along(a, b, dx * c - dz * s, dx * s + dz * c) : [a, b]; return has(Math.abs(u) > Math.abs(v) + 1e-6 ? (u > 0 ? 'right' : 'left') : v < 0 ? 'back' : 'front'); };
+  return { top: has('top'), bottom: has('bottom'), side, thick: Math.min(K.capT, wide * 0.4) };
 }
 // A Pipe keeps its own model, and gets what fills the groove at its rims besides
 function pipeMesh(p, { sides, palette, seed }) {
@@ -76,16 +87,16 @@ export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, 
   const whole = piece, lift = piece.lift; if (lift) { piece = { ...piece.level, hollows: whole.hollows }; others = others.map((o) => ({ ...o, inside: (x, y, z) => o.inside(x, y + lift(x, z), z) })); }
   const raise = (net) => { if (!lift || net.up) return net; net.up = true; const { p: P, n: N } = net, e = 0.05; for (let i = 0; i < P.length; i += 3) { const x = P[i], z = P[i + 2], a = (lift(x + e, z) - lift(x - e, z)) / (2 * e), b = (lift(x, z + e) - lift(x, z - e)) / (2 * e); P[i + 1] += lift(x, z); const v = [N[i] - N[i + 1] * a, N[i + 1], N[i + 2] - N[i + 1] * b], l = Math.hypot(...v) || 1; N[i] = v[0] / l; N[i + 1] = v[1] / l; N[i + 2] = v[2] / l; } return net; };
   const g = new THREE.Group(), turf = terrainGrass(palette), earth = terrainEarth(palette), strata = sides === 'v1',
-    high = peak ?? Math.max(...piece.outline.map((p) => piece.brim(p.x, p.z))), foot = piece.base, y1 = high - (lawn ? K.tuck : 0), layers = strata ? [{ from: 0, to: y1 - foot, inset: 0, mat: earth.strata() }] : earth.stepped(y1 - foot),
+    high = peak ?? Math.max(...piece.outline.map((p) => piece.brim(p.x, p.z))), foot = piece.base, y1 = high - (lawn || others.length ? K.tuck : 0), layers = strata ? [{ from: 0, to: y1 - foot, inset: 0, mat: earth.strata() }] : earth.stepped(y1 - foot),
     level = (y) => { const h = y - foot; if (!lawn) return y + K.bodyBevel; return y + Math.min(K.capT, h * 4) - Math.min(K.tuck, K.capT * 0.35); }, // how high the top is where the wall under it ends at y
-    cuts = [0.12, 0.25, K.capT / 0.8].map((h) => foot + h).concat(layers.slice(1).flatMap((l) => [-1, 0, 1].map((q) => level(y1 - l.from + q * K.bodyBevel)))), loops = [rimOf(piece, others, cuts, onSide), ...(piece.hole ? [rimOf({ ...piece, outline: piece.hole }, others, cuts, onSide)] : [])], bevel = lawn ? K.capBevel : K.bodyBevel, tex = K.texM;
+    cuts = [0.12, 0.25, K.capT / 0.8].map((h) => foot + h).concat(layers.slice(1).flatMap((l) => [-1, 0, 1].map((q) => level(y1 - l.from + q * K.bodyBevel)))), loops = [rimOf(piece, others, cuts, faces), ...(piece.hole ? [rimOf({ ...piece, outline: piece.hole }, others, cuts, faces)] : [])], bevel = lawn ? K.capBevel : K.bodyBevel, tex = K.texM;
   const hollows = piece.hollows || [], add = (net, mat) => { raise(net); const m = (hollows.length ? cutNet(net, hollows) : net).mesh(mat); if (m) g.add(m); return m; }, normal = (x, z) => piece.normal(x, z);
   const slab = faces?.thick ?? 0, into = lawn ? Math.min(slab * 0.8, K.capBevel - 0.01) : slab / 2; // into: up to where that grass is level with the lip on top
   // Where a wall of earth meets a side of grass, it ends inside that grass
   if (onSide) for (const rim of loops) rim.forEach((p, i) => { if (p.side) return; for (const [q, way] of [[rim[(i + 1) % rim.length], -1], [rim[(i + rim.length - 1) % rim.length], 1]]) if (q.side && Math.hypot(q.x - p.x, q.z - p.z) < 1e-3) { p.x -= p.nz * way * into; p.z += p.nx * way * into; p.y = piece.brim(p.x, p.z); } });
   // ---- the top: grass, or bare earth with a small round edge. A lip is as thick as the block's, less where the ground is thin
   const top = new Net(), capOf = (p) => Math.min(lawn ? K.capT : 2 * bevel, Math.max(0, (p.y - piece.base) * (faces?.bottom ? 0.45 : 0.8))), shade = (up) => { const t = clamp((up + 1) / 1.6, 0, 1); return SHADE + (1 - SHADE) * t * t * (3 - 2 * t); };
-  const edge = lawn ? K.overhang - bevel : -bevel, wide = (p) => clamp(capOf(p) / 0.25, 0, 1), flat = (p) => (p.side ? (lawn ? -K.capBevel * wide(p) : -slab / 2) : p.free ? edge * wide(p) : 0.03), toe = (p) => (!p.free && !p.side && p.y - piece.base < 0.1 ? 0.06 : 0), browOf = (ring) => ring.map((p) => { const o = flat(p), x = p.x + p.nx * o, z = p.z + p.nz * o; return top.put(x, p.side ? piece.top(x, z) : p.y - toe(p), z, normal(p.x, p.z), x / tex, z / tex, 1); });
+  const edge = lawn ? K.overhang - bevel : -bevel, wide = (p) => clamp(capOf(p) / 0.25, 0, 1), flat = (p) => (p.side && p.free && !p.over ? (lawn ? -K.capBevel * wide(p) : -slab / 2) : p.free ? edge * wide(p) : 0.03), toe = (p) => (!p.free && !p.side && p.y - piece.base < 0.1 ? 0.06 : 0), browOf = (ring) => ring.map((p) => { const o = flat(p), x = p.x + p.nx * o, z = p.z + p.nz * o; return top.put(x, p.side ? piece.top(x, z) : p.y - toe(p), z, normal(p.x, p.z), x / tex, z / tex, 1); });
   const brows = loops.map((rim) => browOf([...rim, rim[0]])), brow = brows[0], rim = loops[0], N = rim.length, ring = [...rim, rim[0]];
   if (piece.hole) { // a ring: closed rows from its hole to its outline, sewn to the two edges
     const k = piece.bends, M = piece.outline.length, rows = [], round = (ids) => { const list = ids.slice(0, -1).map((id) => ({ id, f: piece.around(top.p[id * 3], top.p[id * 3 + 2]) })).sort((a, b) => a.f - b.f); return [{ id: list.at(-1).id, f: list.at(-1).f - 1 }, ...list, { id: list[0].id, f: list[0].f + 1 }]; };
@@ -138,7 +149,7 @@ export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, 
   }
   for (const [mat, net] of nets) add(net, mat);
   // ---- and closed underneath, cut flat, where the walls end. Lying on other land it dips into that, or the two would flicker
-  { const net = new Net(), y = piece.base, mat = layers.at(-1)?.mat || earth.stepped(1)[0].mat, inside = (p) => (p.side ? into : last * thin(p)), ends = (rim, i) => (!rim[i].side ? 0 : !rim[(i + 1) % rim.length].side ? -last : !rim[(i + rim.length - 1) % rim.length].side ? last : 0), // (where grass on a side ends, it stays in behind the wall of earth there)
+  { const net = new Net(), y = piece.base, mat = layers.at(-1)?.mat || earth.stepped(1)[0].mat, within = (p) => !!faces && !p.side && hidden(p), inside = (p) => (p.side ? into : within(p) ? -0.03 : last * thin(p)), bare = (p) => !p.side && !within(p), ends = (rim, i) => (!rim[i].side ? 0 : bare(rim[(i + 1) % rim.length]) ? -last : bare(rim[(i + rim.length - 1) % rim.length]) ? last : 0), // (where grass on a side ends, it stays in behind the wall of earth there)
     flat = loops.map((rim) => rim.map((p, i) => { const on = ends(rim, i); return { x: p.x - p.nx * inside(p) - p.nz * on, z: p.z - p.nz * inside(p) + p.nx * on, y: p.y, side: p.side }; })), [xy, ...holes] = flat.map((l) => l.map((p) => new THREE.Vector2(p.x, p.z))), ids = flat.flat().map((p) => net.put(p.x, p.side || faces?.bottom ? y + 0.03 * clamp(p.y - y, 0, 1) : others.some((o) => o.inside(p.x, y - 0.05, p.z)) ? y - 0.04 : y, p.z, [0, -1, 0], 0.37, 0.37, STY.bottom)); for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(xy, holes)) net.tri(ids[a], ids[b], ids[c]); add(net, mat); }
   // ---- where a Pipe has hollowed it out and no wall of the Pipe hides the cut: bare earth
   const skin = { out: (y, top) => { const t = top - y, cap = Math.min(K.capT, Math.max(0, (top - foot) * 0.8)), b = Math.min(bevel, cap / 2); if (t < cap && b > 0.01) { const r = Math.max(0, b - t, t - cap + b); return clamp(cap / 0.25, 0, 1) * (edge + Math.sqrt(Math.max(0, b * b - r * r)) * bevel / b); }
@@ -155,8 +166,8 @@ export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, 
 function sideGrass(piece, loops, thick, normal, lawn) {
   const net = new Net(), b = K.capBevel, cut = [0, 0.25, 0.5, 0.75, 1].map((q) => q * Math.PI / 2);
   // straight through it: [out, up], from the inside of its top, over the front, to the inside of its foot. less: rounded off by so much at an end
-  const column = (p, less, on, turn, tx, tz) => { const H = p.y - piece.base, k = clamp(H / (2 * b + 0.05), 0, 1), r = Math.max(0, b * k - less), nt = normal(p.x, p.z), high = p.y + (lawn ? 0 : 0.04 * k), hi = high - less * k, lo = piece.base + less * k, deep = piece.top(p.x - p.nx * thick, p.z - p.nz * thick) + (lawn ? -0.15 : 0.04 * k) - less * k, rise = (o) => piece.top(p.x + p.nx * o, p.z + p.nz * o) - p.y, out = [1, 0.75, 0.5].filter((q) => q === 1 || (!lawn && thick * q > b)).map((q) => [-thick * q, Math.max(lo, q === 1 ? deep : hi + rise(-thick * q)), 0, 1]); // (beside bare earth it stands a little higher than that)
-    for (const a of cut) { const o = -less - r + Math.sin(a) * r; out.push([o, hi - r + Math.cos(a) * r + rise(o), Math.sin(a), Math.cos(a)]); } for (const a of cut) out.push([-less - r + Math.cos(a) * r, lo + r - Math.sin(a) * r, Math.cos(a), -Math.sin(a)]); out.push([-thick, lo, 0, -1], [-thick, lo, -1, 0], [-thick, Math.max(lo, deep), -1, 0]);
+  const column = (p, less, on, turn, tx, tz) => { const H = p.y - piece.base, k = clamp(H / (2 * b + 0.05), 0, 1), r = Math.max(0, b * k - less), sharp = !p.free || p.over, rt = sharp ? 0 : r, rf = p.on ? 0 : r, nt = normal(p.x, p.z), high = p.y + (lawn || sharp ? 0 : 0.04 * k), hi = high - less * k, lo = piece.base + less * k + (p.foot ? Math.min(0.04, H / 4) : 0), deep = piece.top(p.x - p.nx * thick, p.z - p.nz * thick) + (lawn ? -0.15 : 0.04 * k) - less * k, rise = (o) => piece.top(p.x + p.nx * o, p.z + p.nz * o) - p.y, out = [1, 0.75, 0.5].filter((q) => q === 1 || (!lawn && thick * q > b)).map((q) => [-thick * q, Math.max(lo, q === 1 ? deep : hi + rise(-thick * q)), 0, 1]); // (beside bare earth it stands a little higher than that)
+    for (const a of cut) { const o = -less - rt + Math.sin(a) * rt; out.push([o, hi - rt + Math.cos(a) * rt + rise(o), Math.sin(a), Math.cos(a)]); } for (const a of cut) out.push([-less - rf + Math.cos(a) * rf, lo + rf - Math.sin(a) * rf, Math.cos(a), -Math.sin(a)]); out.push([-thick, lo, 0, -1], [-thick, lo, -1, 0], [-thick, Math.max(lo, deep), -1, 0]);
     const c = Math.cos(turn), s = Math.sin(turn); return out.map(([o, y, no, nu]) => { const up = Math.max(0, nu), n = [(p.nx * no + nt[0] * up) * c + tx * s, (nu < 0 ? nu : nt[1] * nu) * c, (p.nz * no + nt[2] * up) * c + tz * s]; return net.put(p.x + p.nx * o + tx * on, y, p.z + p.nz * o + tz * on, n, 0, 0, nu < 0 ? 1 + nu * (1 - SHADE) : 1); }); };
   for (const rim of loops) { const N = rim.length, first = rim.findIndex((p, i) => p.side && !rim[(i + N - 1) % N].side), all = first < 0; if (all && !rim[0].side) continue; let run = null;
     const end = (p, way) => { if (p.y - piece.base < 0.1) return []; const tx = -p.nz * way, tz = p.nx * way, cols = [0, 0.3, 0.6, 0.85, 1].map((q) => { const a = q * Math.PI / 2; return column(p, b * (1 - Math.cos(a)) * 0.98, K.overhang - b + b * Math.sin(a), a, tx, tz); }), last = cols.at(-1).map((v) => net.put(net.p[v * 3], net.p[v * 3 + 1], net.p[v * 3 + 2], [tx, 0, tz], 0, 0, 1)); for (let k = 2; k < last.length; k++) net.tri(last[0], last[k - 1], last[k]); return cols; };
@@ -167,9 +178,9 @@ function sideGrass(piece, loops, thick, normal, lawn) {
 // Grass on the underside: the top's lip, the other way up
 function underGrass(piece, loops, shade) {
   const net = new Net(), b = K.capBevel, y = piece.base, capOf = (p) => Math.min(K.capT, Math.max(0, (p.y - y) * 0.45)), wide = (p) => clamp(capOf(p) / 0.25, 0, 1), edge = K.overhang - b;
-  const flat = loops.map((rim) => rim.map((p) => { const o = p.side ? -b * wide(p) : edge * wide(p); return { x: p.x + p.nx * o, z: p.z + p.nz * o }; })), ids = flat.map((l) => l.map((p) => net.put(p.x, y, p.z, [0, -1, 0], 0, 0, 1))), [xy, ...holes] = flat.map((l) => l.map((p) => new THREE.Vector2(p.x, p.z))), every = ids.flat();
+  const flat = loops.map((rim) => rim.map((p) => { const o = p.side ? (p.on ? 0 : -b * wide(p)) : p.under ? edge * wide(p) : 0; return { x: p.x + p.nx * o, z: p.z + p.nz * o }; })), ids = flat.map((l) => l.map((p) => net.put(p.x, y, p.z, [0, -1, 0], 0, 0, 1))), [xy, ...holes] = flat.map((l) => l.map((p) => new THREE.Vector2(p.x, p.z))), every = ids.flat();
   for (const [a, c, d] of THREE.ShapeUtils.triangulateShape(xy, holes)) net.tri(every[a], every[c], every[d]);
   const steps = [0.25, 0.5, 0.75, 1].map((q) => q * Math.PI / 2), round = (p, id) => { const t = capOf(p), r = Math.min(b, t / 2), w = wide(p), at = (o, h, up, out) => net.put(p.x + p.nx * o * w, y + h, p.z + p.nz * o * w, [p.nx * out, up, p.nz * out], 0, 0, shade(-up)); return [id, ...steps.map((a) => at(edge + Math.sin(a) * b, r * (1 - Math.cos(a)), -Math.cos(a), Math.sin(a))), ...[0, ...steps].map((a) => at(edge + Math.cos(a) * b, t - r + r * Math.sin(a), Math.sin(a), Math.cos(a))), at(-0.12, t, 1, 0)]; };
-  loops.forEach((rim, l) => { let was = null; [...rim, rim[0]].forEach((p, i) => { const run = p.side ? null : round(p, ids[l][i % rim.length]); if (run && was) net.rows(was, run); was = run; }); }); return net;
+  loops.forEach((rim, l) => { let was = null; [...rim, rim[0]].forEach((p, i) => { const run = p.side || !p.under ? null : round(p, ids[l][i % rim.length]); if (run && was) net.rows(was, run); was = run; }); }); return net;
 }
 const STY = { top: TERRAIN_BLOCK.STYLES.grass.sideTop, bottom: TERRAIN_BLOCK.STYLES.grass.sideBottom };
