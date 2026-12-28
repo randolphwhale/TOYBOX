@@ -23,14 +23,14 @@ function along(e, x, z) {
   if (e.a) return ((x - e.a[0]) * (e.b[0] - e.a[0]) + (z - e.a[1]) * (e.b[1] - e.a[1])) / (e.l * e.l || 1);
   const mid = e.from + e.sweep / 2; return 0.5 + wrap(Math.atan2(z - e.z, x - e.x) - mid) / e.sweep;
 }
-// Every corner made round. least(turn): the radius it should have at least. open: a line with two ends
-function rounded(points, least, open = false) {
+// Every corner made round. least(turn): the radius it should have at least.
+function rounded(points, least) {
   const n = points.length, out = [], len = (i) => Math.hypot(points[(i + 1) % n][0] - points[i][0], points[(i + 1) % n][1] - points[i][1]), cuts = points.map((b, i) => {
-    if (open && (i === 0 || i === n - 1)) return { t: 0 }; const a = points[(i - 1 + n) % n], c = points[(i + 1) % n], l1 = len((i - 1 + n) % n), l2 = len(i), u = [(b[0] - a[0]) / l1, (b[1] - a[1]) / l1], v = [(c[0] - b[0]) / l2, (c[1] - b[1]) / l2];
+    const a = points[(i - 1 + n) % n], c = points[(i + 1) % n], l1 = len((i - 1 + n) % n), l2 = len(i), u = [(b[0] - a[0]) / l1, (b[1] - a[1]) / l1], v = [(c[0] - b[0]) / l2, (c[1] - b[1]) / l2];
     const turn = Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]), k = Math.tan(Math.abs(turn) / 2); if (Math.abs(turn) < 1e-4 || k > 1e3) return { t: 0 };
     const want = Math.max(least(turn), SAG / (1 / Math.cos(turn / 2) - 1)), t = Math.min(want * k, 0.5 * Math.min(l1, l2)), r = t / k, way = turn > 0 ? 1 : -1, p = [b[0] - u[0] * t, b[1] - u[1] * t], x = p[0] - u[1] * r * way, z = p[1] + u[0] * r * way;
     return { t, arc: r > 1e-6 && arc(x, z, r, Math.atan2(p[1] - z, p[0] - x), turn, way), end: [b[0] + v[0] * t, b[1] + v[1] * t], start: p }; });
-  for (let i = 0; i < n; i++) { const c = cuts[i], d = cuts[(i + 1) % n]; if (c.arc) out.push(c.arc); if (open && i === n - 1) break; const a = c.end || points[i], b = d.start || points[(i + 1) % n]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-6) out.push(line(a, b)); }
+  for (let i = 0; i < n; i++) { const c = cuts[i], d = cuts[(i + 1) % n]; if (c.arc) out.push(c.arc); const a = c.end || points[i], b = d.start || points[(i + 1) % n]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-6) out.push(line(a, b)); }
   return out;
 }
 // Where two of them cross: [t on e, t on f], ...
@@ -98,27 +98,31 @@ function drawnIn({ all, sharp, inside }, r) {
   return trimmed(raw, (x, z) => !!inside(x, z) && nearest(all, x, z, near, r + 1).d > r - 2e-4);
 }
 
-// How much higher the ground is, all along its spine: at(x, z, out) -> out { y, gx, gz }: the height there, and how it rises along x and z
-function climbOf(spine) {
-  const all = rounded(spine, () => 1e9, true), knots = [], ys = spine.map((p) => p[2]); let s = 0; for (const e of all) { boxed(e); e.at = s; s += e.l; }
-  const near = {}; spine.forEach((p, i) => { nearest(all, p[0], p[1], near); knots.push(i === 0 ? 0 : i === spine.length - 1 ? s : near.e.at + near.t * near.e.l); }); const n = spine.length;
-  const find = finder(all), slope = ys.map((_, i) => (i === 0 || i === n - 1 ? 0 : (ys[i + 1] - ys[i - 1]) / (knots[i + 1] - knots[i - 1])));
-  return (x, z, out) => {
-    const { e, t, raw } = find(x, z, near), q = e.at + t * e.l; let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (knots[m] <= q) a = m; else b = m; }
-    const h = knots[b] - knots[a] || 1, u = (q - knots[a]) / h, u2 = u * u, u3 = u2 * u; out.y = ys[a] * (2 * u3 - 3 * u2 + 1) + h * slope[a] * (u3 - 2 * u2 + u) + ys[b] * (3 * u2 - 2 * u3) + h * slope[b] * (u3 - u2);
-    let d = Math.abs(raw - t) * e.l > 1e-3 ? 0 : (ys[a] * (6 * u2 - 6 * u) + ys[b] * (6 * u - 6 * u2)) / h + slope[a] * (3 * u2 - 4 * u + 1) + slope[b] * (3 * u2 - 2 * u); const [nx, nz] = outOf(e, t);
-    if (!e.a) d *= e.r / Math.max(e.r * 0.2, Math.hypot(x - e.x, z - e.z)); out.gx = -nz * d; out.gz = nx * d; return out;
+// How much higher the ground is, all along its spine: at(x, z, out) -> out { y, gx, gz }: the height there, and how it rises along x and z.
+// The heights near a place are averaged, by how near they are (wide: how wide the ground is). So there is no fold in it on the inside of a
+// tight bend, where the nearest place on the spine leaps from one side of the bend to the other.
+function climbOf(spine, wide) {
+  const at = [0]; for (let i = 1; i < spine.length; i++) at.push(at[i - 1] + Math.hypot(spine[i][0] - spine[i - 1][0], spine[i][1] - spine[i - 1][1]));
+  const long = at.at(-1), soft = Math.max(Math.min(wide * 0.2, long / 12), long / 40), n = Math.ceil(long / soft / 0.9), X = new Float64Array(n + 1), Z = new Float64Array(n + 1), Y = new Float64Array(n + 1), gaps = new Float64Array(n + 1), k = 1 / (2 * soft * soft);
+  for (let i = 0, j = 0; i <= n; i++) { const s = long * i / n; while (j < spine.length - 2 && at[j + 1] < s) j++; const t = (s - at[j]) / (at[j + 1] - at[j] || 1), a = spine[j], b = spine[j + 1], m = (q) => a[q] + (b[q] - a[q]) * t; X[i] = m(0); Z[i] = m(1); Y[i] = m(2); }
+  let base = 0, more = 1;
+  const climb = (x, z, out) => {
+    let least = Infinity; for (let i = 0; i <= n; i++) { const g = gaps[i] = (X[i] - x) ** 2 + (Z[i] - z) ** 2; if (g < least) least = g; }
+    let W = 0, y = 0, sx = 0, sz = 0, yx = 0, yz = 0; for (let i = 0; i <= n; i++) { const e = (gaps[i] - least) * k; if (e > 16) continue; const w = Math.exp(-e), h = w * Y[i]; W += w; y += h; sx += w * X[i]; sz += w * Z[i]; yx += h * X[i]; yz += h * Z[i]; }
+    y /= W; const c = more * 2 * k / W; out.y = base + y * more; out.gx = (yx - y * sx) * c; out.gz = (yz - y * sz) * c; return out;
   };
+  const lo = climb(X[0], Z[0], {}).y, hi = climb(X[n], Z[n], {}).y; if (Math.abs(hi - lo) > 1e-6) { more = (Y[n] - Y[0]) / (hi - lo); base = Y[0] - lo * more; } // it still starts and ends as high as it should
+  return climb;
 }
 
-// Ground that climbs is thinner across than it is high: by so much where it is steepest
-const steepest = (spine) => Math.max(1, ...(spine || []).slice(1).map((p, i) => Math.hypot(1, (p[2] - spine[i][2]) / Math.max(1e-3, Math.hypot(p[0] - spine[i][0], p[1] - spine[i][1])))));
 // planet: true for one that Lad walks all the way round, with every edge rounded, 'sharp' for the pull round one that kept its own edges
 export function outlineShape(poly, h, { round = 0, spine = null, planet = true } = {}) {
-  poly = cleanPoly(poly); const box = polyBounds(poly), rise = spine ? Math.max(...spine.map((p) => p[2])) : 0, short = Math.min(h / steepest(spine), box.w, box.d), size = [box.w, h + rise, box.d], at = [(box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2];
+  poly = cleanPoly(poly); const box = polyBounds(poly), rise = spine ? Math.max(...spine.map((p) => p[2])) : 0, up = {}, sec = () => Math.hypot(1, up.gx, up.gz), climb = rise ? climbOf(spine, Math.abs(areaOf(poly)) / spine.reduce((l, p, i) => l + (i ? Math.hypot(p[0] - spine[i - 1][0], p[1] - spine[i - 1][1]) : 0), 0)) : null;
+  // ground that climbs is thinner across than it is high: by so much where it is steepest
+  const lean = climb ? Math.max(...[...poly, ...spine].map(([x, z]) => (climb(x, z, up), sec()))) : 1, short = Math.min(h / lean, box.w, box.d), size = [box.w, h + rise, box.d], at = [(box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2];
   let r = planet === true ? Math.min(Math.max(short * 0.25, 1.2), short * 0.3) : Math.min(planet === 'sharp' ? 0.6 : 0.22, short * 0.2); const edge = edgeOf(poly, round, planet === true ? Math.max(1, r) : r); let inner;
   for (let i = 0; i < 24; i++) { const most = drawnIn(edge, r * 1.5); if (most.length && pieces(most) === 1) break; r *= 0.85; } inner = drawnIn(edge, r); const find = finder(inner); // never so much that a narrow part comes to nothing
-  const near = {}, up = {}, climb = rise ? climbOf(spine) : null, steep = rise && steepest(spine) > 1.4 && spine.map((p, i) => { const a = spine[Math.max(0, i - 1)], b = spine[Math.min(spine.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0], p[1], (b[1] - a[1]) / l, (a[0] - b[0]) / l]; }), sec = () => Math.hypot(1, up.gx, up.gz), lo = r, hi = h - r;
+  const near = {}, steep = climb && lean > 1.4 && spine.map((p, i) => { const a = spine[Math.max(0, i - 1)], b = spine[Math.min(spine.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0], p[1], (b[1] - a[1]) / l, (a[0] - b[0]) / l]; }), lo = r, hi = h - r;
   // from the inner outline: near.d, negative inside it, and near.nx, near.nz, the way out
   const plan = (x, z) => { find(x, z, near); const [nx, nz] = outOf(near.e, near.t), dx = x - near.x, dz = z - near.z, out = Math.abs(near.raw - near.t) * near.e.l > 1e-3 || dx * nx + dz * nz > 0; if (out && near.d > 1e-7) { near.nx = dx / near.d; near.nz = dz / near.d; } else { near.nx = nx; near.nz = nz; } if (!out) near.d = -near.d; return near; };
   const into = (x, z, p) => { plan(x, z); if (near.d > 0) { p[0] = near.x; p[1] = near.z; } else { p[0] = x; p[1] = z; } }, p = [0, 0];
