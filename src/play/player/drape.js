@@ -110,6 +110,9 @@ export class Drape {
       B.push(v, k, u, j, w, ex * Fr[0] + ey * Fr[1] + ez * Fr[2], ex * Fr[3] + ey * Fr[4] + ez * Fr[5], ex * Fr[6] + ey * Fr[7] + ez * Fr[8], Nn[v * 3] * Fr[0] + Nn[v * 3 + 1] * Fr[1] + Nn[v * 3 + 2] * Fr[2], Nn[v * 3] * Fr[3] + Nn[v * 3 + 1] * Fr[4] + Nn[v * 3 + 2] * Fr[5], Nn[v * 3] * Fr[6] + Nn[v * 3 + 1] * Fr[7] + Nn[v * 3 + 2] * Fr[8]);
     }
     this.bind = Float32Array.from(B); this.waist = Float32Array.from(waist); this.was = false;
+    // A panel that already stands clear of the bent leg can stay down.
+    this.slide = new Float32Array(COLS);
+    this.room = this.slide.map((_, k) => clamp((0.32 - Math.hypot(rest[k * 3], rest[k * 3 + 2])) / 0.1, 0, 1));
     this.thick = 0; for (let i = 7; i < B.length; i += 11) this.thick = Math.max(this.thick, -B[i]); this.thick = Math.min(this.thick, 0.015); // the cloth's inside keeps clear of the legs too
     this.free = new Float32Array(COLS); this.need = new Float32Array(COLS); this.lift = new Float32Array(COLS);
   }
@@ -148,11 +151,15 @@ export class Drape {
     if (fresh) P.set(rest);
     // The knee can rise above the seam itself. Slide the corresponding
     // portion of the waist up before solving the links that hang from it.
-    for (let k = 0; k < COLS; k++) P[k * 3 + 1] = HINGE + W.knees[k];
+    const slide = this.slide;
+    for (let k = 0; k < COLS; k++) {
+      slide[k] = W.knees[k] * this.room[k];
+      P[k * 3 + 1] = HINGE + slide[k];
+    }
     const Y = this.mesh.geometry.attributes.position.array, waist = this.waist;
     for (let i = 0; i < waist.length; i += 4) {
       const v = waist[i], k = waist[i + 1], t = waist[i + 2];
-      Y[v] = this.p0[v] + (W.knees[k] * (1 - t) + W.knees[(k + 1) % COLS] * t) * waist[i + 3];
+      Y[v] = this.p0[v] + (slide[k] * (1 - t) + slide[(k + 1) % COLS] * t) * waist[i + 3];
     }
     // gravity as the body has it: how the garment's straight down has turned
     for (let j = 0; j < rows - 1; j++) {

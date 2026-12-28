@@ -14,6 +14,7 @@ jobs:
       - run: npm ci
       - run: |
           node dev/qa/successor/approvedLooks.test.mjs
+          node dev/lad/room.mjs
           node dev/qa/successor/lad_wear.test.mjs
           node dev/qa/successor/lass.test.mjs
           node dev/qa/successor/drape.test.mjs
