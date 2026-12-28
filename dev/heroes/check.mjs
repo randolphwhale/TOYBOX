@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 const clips={},names='out wait run aim up down roll spin ring swim'.split(' ');
 const input=p=>fs.readFileSync('dist-disc/'+p,'utf8');
@@ -16,7 +17,9 @@ const browser=await chromium.launch();
 try{
  const page=await browser.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.setContent(html,{timeout:120000});
+ const file='dist-disc/Disc throws.html';
+ fs.writeFileSync(file,html);
+ await page.goto(pathToFileURL(file).href,{timeout:120000});
  await page.click('#play');
  for(const who of ['lad','lass']){
   await page.click('#'+who);
@@ -42,6 +45,5 @@ try{
  await page.selectOption('#view','1');await page.selectOption('#speed','1');
  await page.click('#play');await page.waitForFunction(()=>document.querySelector('#seek').value!=='0');
  assert.deepEqual(errors,[]);console.log('All 40 clips decoded, both heroes and playback passed');
- fs.writeFileSync('dist-disc/Disc throws.html',html);
 }finally{await browser.close()}
 

@@ -9,6 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   film:
+    if: ${{ !startsWith(github.event.head_commit.message, 'Replay frames ') }}
     strategy:
       fail-fast: false
       matrix:
@@ -40,14 +41,28 @@ jobs:
           retention-days: 1
   preview:
     needs: film
+    if: ${{ !cancelled() && (needs.film.result == 'success' || needs.film.result == 'skipped') }}
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Use current frames or replay a previous recording
+        id: source
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          id="$GITHUB_RUN_ID"
+          if [[ "$MESSAGE" =~ ^Replay\ frames\ ([0-9]+) ]]; then id="${BASH_REMATCH[1]}"; fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.id }}
           pattern: frames-*
           merge-multiple: true
           path: dist-disc
