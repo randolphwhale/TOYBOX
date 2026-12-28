@@ -30,14 +30,19 @@ const UNDER = '#2b2b36';
 // openings cut high over the hips that sweep down in a smooth curve to a narrow middle in front and behind, and close under her. Returns the
 // shape for the layer only. side: how high the openings come at the sides, as a share of the way from the bottom of the hips (-cap) up to the
 // waistband; top: the waistband (1: the top of the hips); dip: how far it dips in front, as a share of the band at the sides; gus: how wide the middle is; off: out from the skin
-export function briefs(rows, { seg = 48, rings = 9, side = 0.74, off = 1.03, cap = 0.3, top = 1, dip = 0.4, gus = 0.05, lap = 0.45 } = {}) {
+export function briefs(rows, { seg = 48, rings = 9, side = 0.87, off = 1.03, cap = 0.3, top = 1, dip = 1.05, gus = 0.26, lap = 0.45 } = {}) {
   const n = rows.length - 1, at = (t) => { const x = Math.max(0, Math.min(1, t)) * n, i = Math.min(n - 1, Math.floor(x)), u = x - i, r = (q) => rows[Math.max(0, Math.min(n, q))]; return [0, 1, 2].map((k) => K.cr(r(i - 1)[k], r(i)[k], r(i + 1)[k], r(i + 2)[k], u)); };
   const Y = (t) => t < 0 ? at(0)[0] + 0.014 * t / cap : at(t)[0], T = (y) => { let a = -cap, b = 1; for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (Y(m) < y) a = m; else b = m; } return (a + b) / 2; }; // height on the hips, and back
   const yTop = Y(top), yLow = Y(-cap), ySide = yLow + (yTop - yLow) * side;
   return K.skinGrid(seg, rings, (u, v) => {
-    const a = u * Math.PI * 2, c = Math.cos(a) ** 2, g = Math.max(0, (1 - c - gus) / (1 - gus)), s = g * g * (3 - 2 * g) * 0.35 + g ** 0.8 * 0.65, hi = yTop - dip * (yTop - ySide) * c, lo = yLow + (ySide - yLow) * s; // s: 0 across a narrow middle in front and behind (gus), 1 at the sides, rounded there
+    const a = u * Math.PI * 2, x = -Math.sin(a), c = Math.cos(a) ** 2;
+    const g = Math.max(0, (Math.abs(x) - gus) / (1 - gus)), s = g ** 0.76;
+    const hi = yTop - dip * (yTop - ySide) * c, lo = yLow + (ySide - yLow) * s;
     const t = T(hi + (lo - hi) * v), [y, rx, rz] = at(t), k = (t < 0 ? 1 + t / cap : 1) * off * (1 + 0.07 * Math.min(1, 1 - t) + lap * (1 - s) * Math.max(0, Math.min(1, (0.4 - t) / 0.4)) * Math.max(0, Math.min(1, (t + cap) / (cap * 0.6)))); // lap: down between the thighs it stands a little out, over them
-    return K.V3(-Math.sin(a) * rx * k, y + (t < 0 ? 0.014 * t / cap : 0), -Math.cos(a) * rz * k);
+    // Join front to back along a short seam. Collapsing both radii to zero
+    // here would pinch the two openings together at a single point.
+    const seam = Math.max(0, -t / cap) * rows[0][1] * 0.48 * Math.max(-1, Math.min(1, x / gus));
+    return K.V3(x * rx * k + seam, y + (t < 0 ? 0.014 * t / cap : 0), -Math.cos(a) * rz * k);
   }, { capA: false, capB: false });
 }
 export const BASE = {
@@ -49,7 +54,9 @@ export const BASE = {
     const N = 9, rows = [[0, -0.01], ...Array.from({ length: N }, (_, n) => [n / (N - 1), 0.011 + 0.003 * Math.sin(n / (N - 1) * Math.PI)]), [1, -0.01]];
     put(P, K.skinGrid(64, rows.length - 1, (u, v) => { // u = 0 is the middle of her back
       const a = u * Math.PI * 2, c = -Math.cos(a), f = Math.min(1, Math.max(0, (0.5 + c / 2 - 0.2) / 0.74)), k = f * f * (3 - 2 * f), [t, off] = rows[Math.round(v * (rows.length - 1))];
-      const fr = Math.abs(Math.atan2(Math.sin(a), c)), q = Math.min(1, Math.max(0, (fr - 0.4) / 1.95)), lo = 0.158, hi = lo + 0.034 + 0.1 * (1 - q * q * (3 - 2 * q)) - 0.045 * Math.max(0, 1 - fr / 0.4) ** 1.7, y = lo + (hi - lo) * t, [rx, rz] = body(y); // in front its top edge is two rounded curves over her bust, meeting in a dip in the middle (fr: the angle from the middle in front), and it falls evenly along her sides to the strap across her back
+      const fr = Math.abs(Math.atan2(Math.sin(a), c)), q = Math.min(1, Math.max(0, (fr - 0.45) / 1.65));
+      const lo = 0.17, hi = lo + 0.029 + 0.084 * (1 - q * q * (3 - 2 * q)) - 0.061 * Math.max(0, 1 - fr / 0.45) ** 2;
+      const y = lo + (hi - lo) * t, [rx, rz] = body(y);
       return V3(-Math.sin(a) * (rx * B * b + off), y, c * (rz * B * b + off));
     }, { capA: false, capB: false }), UNDER, P.J.spine);
   },
