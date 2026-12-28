@@ -30,7 +30,8 @@ const HANG = [0.55, 1], KEEP = 0.22; // how much the cloth hangs with gravity ra
 const INSIDE = 0.6, STIFF = 0.13, BEND = 1.2, SPAN = 5, WEAVE = 0.35, SLOPE = 0.3; // how far below a link the cloth carries straight when it is pushed (a short skirt tips up as one piece; a gown bends further down), unless that would stand it up past BEND; SPAN: across how many columns it bridges a gap; WEAVE: how much each column moves with its neighbours, each frame; SLOPE: how much more (radians) a pushed column stands out than the next
 const TENT = 0.88; // a lifted column draws its neighbours out by this share of its lift
 const AIR = 0.01, FEEL = 0.08, MOST = 1.5, RISE = 0.3; // how far the air going past lifts it; over how long (seconds) it feels the hips speed up, at most how many times its weight, and at most how much of it upward (snatched down faster than she falls, as in a ground pound, it floats up a little instead of turning inside out)
-const LOW = -1.1, HIGH = 2.2, WAIST = 0.09; // ... and down to how far below the waist the tops of the legs are slimmer than they look (they go in under the hips) // how far in and out a link may swing from straight down
+const LOW = -1.1, HIGH = 2.2, WAIST = 0.09; // angular limits and depth before the full thigh radius applies
+const SLIDE = 0.25; // vertical span over which a lifted waist blends back into a bodice
 const V3 = THREE.Vector3, TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _a = new V3(), _b = new V3(), _c = new V3(), _q = new THREE.Quaternion();
 
@@ -93,15 +94,22 @@ export class Drape {
     for (let j = 0; j < rows - 1; j++) { const w = clamp(1 - (j * dy) / deep, 0, 1); if (w > 0) for (let k = 0; k < COLS; k++) { const i = j * COLS + k; this.inner[i] = Math.max(LOW, this.rest[i] - 0.12 - 1.6 * (1 - w)); } }
     for (let j = 0; j < rows; j++) { const d = j * dy; this.down[j] = d; this.hang[j] = HANG[0] + (HANG[1] - HANG[0]) * clamp(d / 0.3, 0, 1); this.keep[j] = Math.exp(-d / KEEP); }
     // each of the garment's points below the hinge: where it is on the net, and where it is from there in the net's frame
-    const P = this.p0, Nn = this.n0, n = P.length / 3; const B = [];
+    const P = this.p0, Nn = this.n0, n = P.length / 3; const B = [], waist = [];
     for (let v = 0; v < n; v++) {
-      const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; if (y >= top) continue;
+      const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+      if (y >= top) {
+        if (y < top + SLIDE) {
+          const f = ((Math.atan2(x, z) / TAU + 1) % 1) * COLS;
+          waist.push(v * 3 + 1, Math.floor(f), f % 1, 1 - (y - top) / SLIDE);
+        }
+        continue;
+      }
       const f = ((Math.atan2(x, z) / TAU + 1) % 1) * COLS, k = Math.floor(f) % COLS, u = f - Math.floor(f), g2 = Math.min(rows - 1 - 1e-6, (top - y) / dy), j = Math.floor(g2), w = g2 - j;
       const L = this.at(rest, this.F0, k, u, j, w, _a), Fr = this.fr, ex = x - L.x, ey = y + y0 - L.y, ez = z - L.z, rr = Math.hypot(L.x, L.z), sr = Math.hypot(x, z) / Math.max(rr, 1e-6);
       if (sr < INSIDE) { B.push(v, -1 - k, u, j, w, sr, ey, 0, Nn[v * 3], Nn[v * 3 + 1], Nn[v * 3 + 2]); continue; } // well inside the cloth (the middle of a closed hem, an inner layer): it keeps its place between the middle and the cloth
       B.push(v, k, u, j, w, ex * Fr[0] + ey * Fr[1] + ez * Fr[2], ex * Fr[3] + ey * Fr[4] + ez * Fr[5], ex * Fr[6] + ey * Fr[7] + ez * Fr[8], Nn[v * 3] * Fr[0] + Nn[v * 3 + 1] * Fr[1] + Nn[v * 3 + 2] * Fr[2], Nn[v * 3] * Fr[3] + Nn[v * 3 + 1] * Fr[4] + Nn[v * 3 + 2] * Fr[5], Nn[v * 3] * Fr[6] + Nn[v * 3 + 1] * Fr[7] + Nn[v * 3 + 2] * Fr[8]);
     }
-    this.bind = Float32Array.from(B); this.was = false;
+    this.bind = Float32Array.from(B); this.waist = Float32Array.from(waist); this.was = false;
     this.thick = 0; for (let i = 7; i < B.length; i += 11) this.thick = Math.max(this.thick, -B[i]); this.thick = Math.min(this.thick, 0.015); // the cloth's inside keeps clear of the legs too
     this.free = new Float32Array(COLS); this.need = new Float32Array(COLS); this.lift = new Float32Array(COLS);
   }
@@ -138,6 +146,14 @@ export class Drape {
     if (!this.mesh.visible) { this.was = false; return; }
     const { rows, rest } = this.net, P = this.pos, fresh = !this.was || W.jump; this.was = true;
     if (fresh) P.set(rest);
+    // The knee can rise above the seam itself. Slide the corresponding
+    // portion of the waist up before solving the links that hang from it.
+    for (let k = 0; k < COLS; k++) P[k * 3 + 1] = HINGE + W.knees[k];
+    const Y = this.mesh.geometry.attributes.position.array, waist = this.waist;
+    for (let i = 0; i < waist.length; i += 4) {
+      const v = waist[i], k = waist[i + 1], t = waist[i + 2];
+      Y[v] = this.p0[v] + (W.knees[k] * (1 - t) + W.knees[(k + 1) % COLS] * t) * waist[i + 3];
+    }
     // gravity as the body has it: how the garment's straight down has turned
     for (let j = 0; j < rows - 1; j++) {
       for (let k = 0; k < COLS; k++) { // where each link would hang by itself: its cut, turned towards gravity, blown by the air, and carried on from a lifted link above
@@ -213,7 +229,7 @@ export class Body {
       const toe = pt(toHips(_a.set(0, -0.03 * S, 0.09 * S).applyQuaternion(limb.end.quaternion).add(limb.end.position), hip), S);
       const heel = pt(toHips(_a.set(0, -0.01 * S, -0.06 * S).applyQuaternion(limb.end.quaternion).add(limb.end.position), hip), S);
       for (let c = 0; c < chain.length - 1; c++) out.push({ a: chain[c], b: chain[c + 1], ra: leg[c], rb: leg[c + 1], top: c === 0 }); // top: the thigh, which goes in under the hips
-      out.push({ a: heel, b: toe, ra: boot, rb: boot * 0.92 });
+      out.push({ a: heel, b: toe, ra: boot, rb: boot * 0.92, boot: true });
     }
     return out;
   }
@@ -224,6 +240,27 @@ export class Body {
     for (let c = 0; c < caps.length; c++) { const o = caps[c], w = was?.[c]; o.a1 = o.a; o.b1 = o.b; o.a0 = w ? w.a1 : o.a; o.b0 = w ? w.b1 : o.b; }
     const root = pm.root.getWorldPosition(new V3()), jump = !this.M0 || dt > 0.2 || root.distanceTo(this.root0) > Math.max(1, 60 * dt) * (pm.growScale || 1); // (moved further than anyone runs in a frame: put there, not moved)
     const W = { caps, body: this.fit.body, more: this.more, jump, moved: !!this.M0 && !jump, carry: new THREE.Matrix4(), down: new V3(), wind: new V3(), floor: null };
+    // Project each raised knee into the columns it supports. When the leg
+    // folds up alongside it, the shin and heel support the panel too.
+    const knees = W.knees = (this.knees ||= new Float32Array(COLS));
+    const target = (this.target ||= new Float32Array(COLS));
+    target.fill(0);
+    let folded = 0;
+    for (const c of caps) if (c.top) folded = Math.max(folded, clamp((c.b[1] + c.rb - HINGE + 0.04) / 0.07, 0, 1));
+    for (const c of caps) {
+      const [x, y, z] = c.boot ? c.a : c.b, r = Math.hypot(x, z);
+      const h = y + (c.boot ? c.ra : c.rb) - HINGE;
+      const lift = clamp(h + (c.top ? 0.035 : 0.05), 0, 0.206)
+        * clamp((r - 0.08) / 0.08, 0, 1) * (c.top ? 1 : folded);
+      if (!lift) continue;
+      const angle = Math.atan2(x, z);
+      for (let k = 0; k < COLS; k++) {
+        const edge = Math.max(0, Math.abs(wrapAngle(k * TAU / COLS - angle)) - 0.3);
+        target[k] = Math.max(target[k], lift * Math.exp(-0.95 * edge * edge));
+      }
+    }
+    const release = Math.exp(-dt * 6);
+    for (let k = 0; k < COLS; k++) knees[k] = jump ? target[k] : Math.max(target[k], knees[k] * release);
     if (W.moved) W.carry.copy(inv).multiply(this.M0); // last frame's place in the hips' space, to this frame's
     // down as the cloth feels it: gravity (as the hero has it: it may point anywhere) less how the hips speed up. Standing still it is 1 long; in the air,
     // falling with her, it is about 0 and the cloth keeps its cut; landing, stopping and turning swing it the other way
