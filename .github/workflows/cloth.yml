@@ -1,0 +1,35 @@
+name: Heroes cloth fitting
+on:
+  push:
+    branches: ['heroes/cloth-preview']
+permissions:
+  contents: read
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci
+      - name: Short Lad and Lass checks
+        run: |
+          node dev/qa/successor/lad_anim.test.mjs
+          node dev/qa/successor/lass.test.mjs
+      - name: Cloth across both wardrobes
+        if: always()
+        run: DBG=1 node dev/qa/successor/drape.test.mjs
+      - name: Film and compare the two fits
+        if: always()
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node dev/lad/fitting.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fitting
+          path: dist-fit/
+          retention-days: 7
