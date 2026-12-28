@@ -27,9 +27,8 @@ for(const remap of [false,true])await scenario(remap?'rebound Interact':'default
  if(remap)i.bindings.bind('action',code,{context:'foot',slot:0});
  hold(code,'action');tick(1);
  assert.equal(p.loadout.carry.item?.part.type,'base_crate');
- // Repeated polls during the same hold never put it back down.
- tick(18);assert(p.loadout.carry.item);i.simulateKey(code,false);tick(6);
- hold(code,'action');tick(1);i.simulateKey(code,false);tick(8);assert(!p.loadout.carry.item);
+ // Held it stays in his arms, however long; letting go throws it.
+ tick(18);assert(p.loadout.carry.item);i.simulateKey(code,false);tick(6);assert(!p.loadout.carry.item);
 });
 await scenario('jump',({p,tick,hold})=>{hold('Space','jump');tick(3);assert(!p.grounded&&p.vel.y>0)});
 for(const name of ['attack','cast','aim'])await scenario('hold '+name,({i,hold})=>{

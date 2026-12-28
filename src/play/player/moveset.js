@@ -32,14 +32,30 @@ export const MOVE_INFO = {
   twirl: ['Twirl jump', 'A spinning hover at the top of a jump', 'jumps'],
   poundJump: ['Pound jump', 'Spring up after landing a ground pound', 'jumps'],
   run: ['Run', 'Tap a direction twice to go faster than a walk. Jumps from a run go further', 'ground'],
+  runStop: ['Skid to a stop', 'Letting go after a run gives a short skid. Attack during it is the slide kick', 'ground'],
   roll: ['Roll', 'Crouch and use Interact to roll', 'ground'],
   airJump: ['Air jump', 'Use an extra jump in mid-air. Lad needs at least one: from equipment, a hero ability or Air jumps in Extras', 'air'],
   airSpin: ['Air spin', 'Spin while airborne', 'air'],
   dive: ['Dive', 'Use Interact in mid-air or at a run to dive forward', 'air'],
   groundPound: ['Ground pound', 'Crouch in the air: slam down', 'air'],
   punch: ['Punch', 'Attack with empty hands. With this off, that button spins instead', 'fight'],
-  punchCombo: ['Punch combo', 'Left, right, then a left upper hook that knocks enemies into the air', 'fight'],
-  airPunch: ['Air punch', 'Punch in the middle of a jump', 'fight'],
+  punchCombo: ['Punch combo', 'Punch, punch, upper hook: the hook knocks foes into the air. Press each time a punch has landed. Hammering the button only gives plain punches', 'fight'],
+  bigPunch: ['Charged punch', 'Hold the button and Lad winds up his fist. When a star lights up on it, let go for a punch that sends a foe very far', 'fight'],
+  tornado: ['Whirl', 'Keep both buttons down until a star lights up, then let go: Lad unwinds twice round and knocks back everyone close to him. You can steer him a little. He is open to attack while he winds up and just after', 'fight'],
+  bigKick: ['Sky kick', 'Hold the buttons until a star lights up, then let go: a kick that sends a foe straight up, with Lad right behind it, ready to kick it again in the air', 'fight'],
+  slap: ['Quiet slap', 'A slap while tiptoeing. It makes no noise, so other foes do not notice. Foes that are not after Lad yet do not notice him tiptoe, however close he comes', 'fight'],
+  standKick: ['Combo kick', 'A standing kick right after a punch. It leads into two more endings', 'fight'],
+  burstKick: ['Burst kick', 'Ends punch, punch: a burst forward, right through a crowd. Nothing can hurt Lad during it', 'fight'],
+  downPunch: ['Hammer punch', 'Ends punch, kick: a blow from above that sticks a foe half into the ground', 'fight'],
+  flipKick: ['Flip kick', 'Ends punch, kick: a backflip on the spot. It hits in front and behind, and throws the foe in front over Lad’s head', 'fight'],
+  airPunch: ['Jump kick', 'Kick in the middle of a jump. Each kick that lands holds Lad up for another, up to three', 'fight'],
+  sweepKick: ['Sweep kick', 'A low kick all the way round that knocks foes off their feet', 'fight'],
+  spinPunch: ['Spin punch', 'One big swinging punch that sends foes flying. The hardest hit Lad has. In the air it goes all the way round', 'fight'],
+  slideKick: ['Slide kick', 'Slide feet first through a line of foes', 'fight'],
+  runPunch: ['Running punch', 'A long lunge that sends one foe straight ahead', 'fight'],
+  flyKick: ['Flying kick', 'A leap forward, feet first, from the ground or in the air', 'fight'],
+  backKick: ['Backflip kick', 'A kick all the way round in the middle of a backflip', 'fight'],
+  grabFoe: ['Pick up foes', 'Pick up a foe that lies on its back or is stuck in the ground, and throw it. Be quick, or it wriggles free', 'fight'],
   spin: ['Spin attack', 'Spin to bonk everything close by', 'fight'],
   weaponSpin: ['Spin with a weapon', 'Spin while holding gear, and mix spins into weapon combos', 'fight'],
   wallKick: ['Wall kick', 'Jump off walls', 'wall'],
@@ -60,7 +76,13 @@ export const MOVE_HOWTO = {
   poundJump: '{jump} as your ground pound lands',
   airSpin: '{spin} in the air, once per jump',
   run: 'Tap a direction twice and hold it: you run until you stop. On a controller, hold the run button',
-  punch: '{attack} with empty hands', punchCombo: '{attack} three times in a row: left, right, left upper hook', airPunch: '{attack} in the air with empty hands',
+  punch: '{attack} with empty hands', bigPunch: 'Hold {attack}, then let go', tornado: 'Hold {spin} and {attack} together, then let go', bigKick: 'Hold {crouch} and {attack}, then let go of {attack}',
+  slap: 'Hold {tiptoe} and use {spin} or {attack}', punchCombo: '{attack}, {attack}, {attack}, each time just after the punch lands',
+  standKick: '{attack}, then {crouch} and {attack} just after it lands', burstKick: '{attack}, {attack}, then {crouch} and {attack}',
+  downPunch: '{attack}, {crouch} and {attack}, then {attack} alone', flipKick: '{attack}, then {crouch} and {attack} twice',
+  flyKick: '{action} and {attack} together', backKick: 'Hold {crouch} and {jump}, then {attack}', runStop: 'Run, then let go. {attack} during the skid gives the slide kick', airPunch: '{attack} in the air with empty hands. When it lands, {attack} again',
+  sweepKick: 'Hold {crouch} and {attack}', spinPunch: '{spin} and {attack} together, or {attack} during a spin',
+  slideKick: 'While moving fast, hold {crouch} and {attack}', runPunch: '{attack} while running (tap a direction twice to run)', grabFoe: '{action} beside a foe that lies on its back or is stuck in the ground, keep it held to carry the foe and let go to throw. {attack} puts it down',
   weaponSpin: '{spin} with a weapon in hand. {attack} during the spin follows up with a swing',
   tripleJump: 'Run and {jump} again right as you land, three times', longJump: 'Run, hold {crouch}, then {jump}', flips: 'Hold {crouch} and {jump} to backflip',
   spin: '{spin} to spin', roll: 'Hold {crouch} and press {action} to roll', dive: '{action} in the air to dive', groundPound: '{crouch} in the air to pound',
@@ -78,15 +100,15 @@ export function lockedBy(name, isOn) { return (REQUIREMENTS[name] || []).find((k
 export const FOLLOW_FROM = [
   ['jump', 'Jump or fall'], ['tripleJump', 'Triple jump'], ['longJump', 'Long jump'], ['flips', 'Back & side flips'], ['twirl', 'Twirl jump'],
   ['airJump', 'Air jump'], ['wallKick', 'Wall kick'], ['poundJump', 'Pound jump'], ['bounce', 'Bounce'],
-  ['airSpin', 'Air spin'], ['dive', 'Dive'], ['rollout', 'Dive flip'], ['groundPound', 'Ground pound (start)'], ['punch', 'Air punch'],
+  ['airSpin', 'Air spin'], ['dive', 'Dive'], ['rollout', 'Dive flip'], ['groundPound', 'Ground pound (start)'], ['punch', 'Jump kick'],
 ];
 export const FOLLOW_NEXT = [
-  ['airSpin', 'Air spin'], ['punch', 'Air punch'], ['dive', 'Dive'], ['groundPound', 'Ground pound'], ['airJump', 'Air jump'], ['wallKick', 'Wall kick'], ['ledgeGrab', 'Ledge grab'], ['rollout', 'Dive flip'],
+  ['airSpin', 'Air spin'], ['punch', 'Jump kick'], ['dive', 'Dive'], ['groundPound', 'Ground pound'], ['airJump', 'Air jump'], ['wallKick', 'Wall kick'], ['ledgeGrab', 'Ledge grab'], ['rollout', 'Dive flip'],
 ];
 // controller state -> the FOLLOW_FROM row it counts as; null = not a move of Lad's (thrown, hurt), where only the standard rules apply.
 // States that are missing here (fall, glide, wall slide) keep the row of the move before them, so "after an air spin" holds until landing.
 const FROM_STATE = { jump: 'jump', jump2: 'jump', jump3: 'tripleJump', longjump: 'longJump', backflip: 'flips', sideflip: 'flips', twirl: 'twirl', airjump: 'airJump',
-  walljump: 'wallKick', poundjump: 'poundJump', bounce: 'bounce', airspin: 'airSpin', dive: 'dive', rollout: 'rollout', pound: 'groundPound', launched: null, hurt: null, bonk: null, held: null };
+  walljump: 'wallKick', poundjump: 'poundJump', bounce: 'bounce', airspin: 'airSpin', dive: 'dive', flykick: 'dive', rollout: 'rollout', pound: 'groundPound', launched: null, hurt: null, bonk: null, held: null };
 const GRIPS = new Set([...CLIMB_STATES, 'ledge', 'climb', 'swim']); // letting go of these starts afresh
 // (an air punch is not a state either: it plays over the move under it. Its row is asked first, then the row of that move.)
 export function followFrom(state, prev, grounded) { if (GRIPS.has(state)) return 'jump'; if (state in FROM_STATE) return FROM_STATE[state]; return state === 'fall' || state === 'glide' || state === 'wallslide' ? prev : grounded ? 'jump' : prev; }

@@ -31,7 +31,7 @@ for (const d of spells) {
 
 // ---------------------------------------------------------------- 2. the runes
 const asked = spells.map((d) => ({ id: d.spellId, school: SPELL_META[d.spellId]?.school })); for (const a of asked) need(a.school, `${a.id}: has no school in SPELL_META`);
-let launch; try { const { chromium } = createRequire('/')('playwright'); launch = () => chromium.launch(); } catch { const { puppeteer } = await import('../lib.mjs'), p = await puppeteer(); launch = () => p.launch({ headless: 'shell', args: ['--no-sandbox'] }); }
+let launch; try { const { chromium } = createRequire(import.meta.url)('playwright'); launch = () => chromium.launch(); } catch { const { puppeteer } = await import('../lib.mjs'), p = await puppeteer(); launch = () => p.launch({ headless: 'shell', args: ['--no-sandbox'] }); }
 const srv = await serve(), b = await launch();
 try {
   const pg = await b.newPage(); await pg.goto(`http://127.0.0.1:${srv.address().port}/shot.html`); await pg.waitForFunction('window.ready');
@@ -47,6 +47,9 @@ try {
     }
     let least = [Infinity]; const ids = I.RUNES; for (let i = 0; i < ids.length; i++) for (let j = 0; j < i; j++) { let s = 0; for (let k = 0; k < N * N; k++) s += Math.abs(small[ids[i]][k] - small[ids[j]][k]); s /= N * N; if (s < least[0]) least = [s, ids[i], ids[j]]; if (s < 0.09 && !ALIKE.has([ids[i], ids[j]].sort().join())) out.push(`${ids[i]} and ${ids[j]}: their runes look alike when small`); }
     const look = (o) => { const seen = new Set(); let draws = 0, tris = 0; o.traverse((m) => { if (m.isMesh) { draws++; tris += m.geometry.index.count / 3; if (m.material.map) seen.add(m.material.map); } }); return [draws, [...seen], tris]; };
+    { const g = S.sheetGeo(), edges = new Map(); S.lay(g, 1); const at = (i) => [0, 1, 2].map((k) => g.attributes.position.array[i * 3 + k].toFixed(4)).join(); // paper is a sheet with open edges; a slab is a closed solid
+      for (let i = 0; i < g.index.count; i++) { const e = [at(g.index.array[i]), at(g.index.array[i % 3 === 2 ? i - 2 : i + 1])].sort().join('|'); edges.set(e, (edges.get(e) || 0) + 1); }
+      if (![...edges.values()].includes(1)) out.push('the paper has a thickness: it must be one surface, seen from both sides'); }
     for (const id of I.RUNES) { const t = look(S.paperScroll({ id, school: 'ember', face: id === 'mystery' ? 'mystery' : 'spell' }))[2]; if (t > 500) out.push(`${id}: ${t} triangles, 500 at most`); }
     let hidden = null; for (const { id, school } of asked) {
       const [n, maps] = look(S.paperScroll({ id, school })); if (n > 5 || maps.length !== 1) out.push(`${id}: ${n} draws and ${maps.length} pictures, not 5 and 1`);

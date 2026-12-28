@@ -5,7 +5,8 @@
 import {drawString} from '../../systems/weaponMotion.js';
 import * as THREE from 'three';
 import { defineWeapon, defineProjectile, defineProp, getProjectile } from '../../systems/api.js';
-import { MUZZLES, PALETTES, arrowMesh, blasterMesh, boltMesh, bowMesh, corkMesh, hookMesh, malletMesh, pebbleMesh, shotgunMesh, slingshotMesh } from '../../gfx/weaponModels.js';
+import { MUZZLES, PALETTES, arrowMesh, blasterMesh, boltMesh, bowMesh, corkMesh, discusFlying, discusMesh, hookMesh, malletMesh, pebbleMesh, shotgunMesh, slingshotMesh } from '../../gfx/weaponModels.js';
+import { DiscusShot, controlDiscus, discusOut } from '../../systems/discus.js';
 import { CRATE_PALETTE, SWORD_PALETTE, breakCrate, crateMesh, swordMesh as woodenSword } from '../../gfx/itemModels.js';
 
 // ------------------------------------------------------------------ shared geometry helpers (cached, flagged shared)
@@ -268,6 +269,13 @@ again('base_toy_mallet', 'squeaky_mallet', malletMesh, PALETTES.mallet, 'mallet'
 again('base_toy_blaster', 'toy_blaster', blasterMesh, PALETTES.blaster, 'blaster', { projectile: 'blaster_bolt' });
 again('base_grappling_hook', 'grappling_hook', hookMesh, PALETTES.hook, 'hook', { picture: [0, -1.2, 0.35] });
 again('gallery_pump', 'boardwalk_shotgun', shotgunMesh, PALETTES.shotgun, 'shotgun', { projectile: 'shotgun_cork' });
+
+// The Discus runs its own buttons (`control`, systems/discus.js): it hovers where it was thrown, he bounces off it, and it comes home
+def({ id: 'discus', label: 'Discus', kind: 'ranged', color: 0xff6a3d, tags: ['disc', 'throw', 'ranged', 'toy'], projectile: 'discus_shot', aimAssist: 24,
+  description: 'Throw it and it comes back. Hold Attack to keep it spinning in place, then jump off it.',
+  muzzle: [0, 0, 0.25], palette: PALETTES.discus, hideWash: true, picture: [1.1, 0, 0.5], buildMesh: discusMesh, grip: 'disc', control: controlDiscus, isOut: discusOut });
+const discusSpec = { id: 'discus_shot', label: 'Discus in flight', speed: 0, gravity: 0, radius: 0.45, life: 30, pierce: 99, hit: { kind: 'blunt', damage: 1, knock: 5 }, color: 0xff6a3d };
+cartridges.push({ ...defineProjectile(discusSpec), props: {}, buildMesh: (part) => discusFlying(part, discusSpec.radius), create: (part, ctx) => new DiscusShot(part, ctx, getProjectile('discus_shot')) });
 
 export const weapons = W;
 

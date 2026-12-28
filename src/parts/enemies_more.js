@@ -421,8 +421,8 @@ export class Clanksworth extends Patroller {
     this.bouncePlayer(10); this.clang(player); // helmet: boing, no damage either way
   }
   onTouch(player, ctx) {
-    if (this.behind(player.pos)) { if (player.isDiving) { this.onHit({ kind: 'dive', from: player, back: true }, ctx); return; } const f = fwd(this.yaw); if (player.vel && player.vel.x * -f.x + player.vel.z * -f.z < 3) { player.vel.x = -f.x * 3; player.vel.z = -f.z * 3; } return; }
-    if (player.isDiving) { this.clang(player); player.vel && (player.vel.y = 6); return; }
+    if (this.behind(player.pos)) { if (player.diveHurts) { this.onHit({ kind: 'dive', from: player, back: true }, ctx); return; } const f = fwd(this.yaw); if (player.vel && player.vel.x * -f.x + player.vel.z * -f.z < 3) { player.vel.x = -f.x * 3; player.vel.z = -f.z * 3; } return; }
+    if (player.diveHurts) { this.clang(player); player.vel && (player.vel.y = 6); return; }
     this.hurtPlayer(1, 1.2); this.rig.shield.position.z = 0.6;
   }
   onHit(hit, ctx) {

@@ -7,7 +7,7 @@ import {islandTour} from '../../src/parts/gravityShowcase.js';
 import assert from 'node:assert/strict';
 const out=opt('out','../pass40/harbour'),before=opt('before',''),file=opt('file','../Toybox-Builder.html');
 mkdirSync(out,{recursive:true});heavySlot();
-const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try{
  const report=[];
  for(const [name,html] of [['old',before],['new',file]]){

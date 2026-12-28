@@ -220,7 +220,7 @@ export function createRewind(world) {
   const saveData = () => { const s = world.ctx.journey?.source || world.ctx.save; return s?.data || null; };
 
   function capture() {
-    const t0 = now(), ctx = world.ctx, im = new Image(world, skipSet()); im.seq = ++seq;
+    const t0 = now(), ctx = world.ctx, im = new Image(world, skipSet()); im.seq = ++seq; im.pace = world.pace; // how fast the world ran (World.pace)
     im.entities = world.entities.slice(); im.byId = [...world.byId]; im.proj = world._projList.slice(); im.fields = W_FIELDS.map((k) => world[k]);
     im.passages = [...(world._passages || [])];
     im.rootKids = world.root.children.slice();
@@ -281,7 +281,7 @@ export function createRewind(world) {
     const back = im.entities.filter((e) => e.alive === false);
     // 2. values
     for (let i = later.length - 1; i >= 0; i--) { const b = later[i]; b.apply(); b.finishColliders(); for (const f of b.selfs) f(); if (b.h?.set) { try { b.h.set(b.v); } catch (e) { console.error('[rewind] first state ' + (b.h.name || ''), e); } } }
-    im.apply();
+    im.apply(); world.pace = im.pace;
     im.finishColliders();
     for (let i = 0; i < im.ctxKeys.length; i++) if (ctx[im.ctxKeys[i]] !== im.ctxVals[i]) Reflect.set(ctx, im.ctxKeys[i], im.ctxVals[i]);
     { const was = new Set(im.ctxKeys), ds = Object.getOwnPropertyDescriptors(ctx); for (const k of Object.keys(ds)) if (k[0] === '_' && 'value' in ds[k] && !was.has(k) && plainData(ds[k].value) && !later.some((b) => b.seen.has(ds[k].value))) delete ctx[k]; }

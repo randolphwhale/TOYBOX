@@ -27,7 +27,7 @@ fs.mkdirSync(dir,{recursive:true});
 heavySlot('View '+engine+' '+name);
 const browser=await browserType.launch(FF?
  {headless:process.argv.includes('--headless'),firefoxUserPrefs:{'webgl.force-enabled':true,'webgl.disabled':false}}:
- {headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ {headless:true,args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 let page;
 try{
  const context=await browser.newContext({offline:true,viewport:{width,height},deviceScaleFactor:1});

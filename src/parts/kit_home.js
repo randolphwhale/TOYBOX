@@ -35,6 +35,8 @@ for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested
 import { Entity } from '../play/Entity.js';
 import { getKit, ensureKits, isKitLoaded } from '../kits/load.js';
 import { FURNITURE_EXTRA, onKitData, setFurnitureHooks } from '../systems/kitdata.js';
+import { REMADE_FURNITURE, bringAlive } from '../systems/remadeFurniture.js';
+import { madeInLegacy } from '../systems/pieceEra.js';
 import { LECTERN_PALETTE } from '../systems/lectern.js';
 import { NOTICEBOARD_PALETTE, noticeboardCols } from '../systems/noticeboard.js';
 import { isHomePiece, furnitureTraits, HOME_USE_PROP, isHomeFurniture } from '../systems/furniture.js';
@@ -182,9 +184,14 @@ for (const [key, label, builder, size, layer, verb, price, top, group] of HOME_B
   FURNITURE.push({ id: 'base_' + key, label, set: 'base', fr: 'meadow', slot: builder, builder, size, layer, verb, price, top, group, accent: 0xc48a52,
     desc: `${BASE_GROUPS[group]}: ${lc(label)}${verb ? ` (${lc(VERB_LABEL[verb] || verb)})` : ''}` });
 }
+// remade for the successor: beside its legacy piece, with an id of its own ('base_pine_bed' -> 'pine_bed')
+for (const [key, r] of Object.entries(REMADE_FURNITURE)) { const old = FURNITURE.find((f) => f.id === 'base_' + key); FURNITURE.splice(FURNITURE.indexOf(old) + 1, 0, { ...old, id: key, size: r.size, remade: key }); old.remadeAs = key; }
 FURNITURE.push(...collectionFurniture(VERB_LABEL));
 for (const f of FURNITURE) { f.part = 'home_f_' + f.id; FURN.set(f.id, f); }
 export const furn = (id) => FURN.get(id) || FURN.get(String(id || '').replace(/^home_f_/, '')) || null;
+// the home system's catalogue, shops and starting layouts: legacy furniture in a level made in legacy, the remade ones anywhere else
+export const furnitureFor = (level, list = FURNITURE) => { const old = madeInLegacy(level); return list.filter((f) => (old ? !f.remade : !f.remadeAs)); };
+export const furnHere = (id, level) => { const f = furn(id); return (f?.remadeAs && !madeInLegacy(level) && FURN.get(f.remadeAs)) || f; };
 export const SET_NAME = Object.fromEntries([['base', 'Base range'], ...Object.entries(COLLECTIONS).map(([id,row])=>[id,row[0]]), ...HOME_SETS.map((s) => [s[0], s[2]])]);
 
 // ------------------------------------------------------------------ prop helpers and option lists (ids mirror the kit data)
@@ -234,13 +241,13 @@ class HomeThing extends Entity {
 const make = (kind) => (part, ctx) => new HomeThing(part, ctx, kind);
 // Furniture belongs to the home system only when it says so (src/systems/furniture.js); any other piece is plain furniture.
 class PlainFurniture extends Entity {
-  constructor(part, ctx) { super(part, ctx); this.plain = plainFurniture(this, ctx, furn(part.type)); keepPage(this); }
+  constructor(part, ctx) { super(part, ctx); this.plain = plainFurniture(this, ctx, furn(part.type)); keepPage(this); bringAlive(this); }
   fixtures() { this.plain?.fixtures(); }
   dispose() { this.plain?.dispose(); this.plain = null; }
 }
 function makeFurniture(part, ctx) {
   if (!ctx?.kits?.home || !isHomeFurniture(part, ctx.level)) return new PlainFurniture(part, ctx);
-  const e = new HomeThing(part, ctx, 'furniture'); e.homeManaged = true; return e;
+  const e = new HomeThing(part, ctx, 'furniture'); e.homeManaged = true; bringAlive(e); return e;
 }
 const TAGS = (...t) => ['home', 'cosy', 'kit:home', ...t];
 const KIT = 'home';
@@ -249,7 +256,7 @@ const KIT = 'home';
 const PLOT = {
   id: 'home_plot', category: 'items', kit: KIT, label: 'Home Plot', tags: TAGS('plot', 'decorate', 'house', 'garden'),
   description: 'Your home. Players decorate it in play: grid or free placement, turning, stacking on tables, wall items, rugs, wall and floor finishes, undo. It also runs the day clock, hands out the cosy tools and a starting purse.',
-  size: [12, 0.9, 10], scaleMode: 'none', max: 4, editorHint: 'Size it with the Width / Depth props; put furniture inside to make the starting layout',
+  size: [12, 0.9, 10], scaleMode: 'none', measures: { x: 'w', z: 'd' }, max: 4, editorHint: 'Size it with its arrows, or Width and Depth under Placement; put furniture inside to make the starting layout',
   sizeFor: (part) => [pn(part, 'w', 12, 4, 32), 0.9, pn(part, 'd', 10, 4, 32)],
   props: {
     name: T('Name', 'My Plot', 'Shown on the sign and in decorate mode; two plots with the same name share one layout'),
@@ -276,7 +283,7 @@ const PLOT = {
 const ROOM = {
   id: 'home_room', category: 'items', kit: KIT, label: 'Room', tags: TAGS('room', 'house', 'interior', 'wallpaper', 'floor'),
   description: 'An indoor room with a cut-away front wall and a door gap. Decorate inside it in play; wallpaper and flooring change its walls and floor.',
-  size: [8, 3, 6], scaleMode: 'none', editorHint: 'Size with Width / Depth / Height; furniture you put inside is its starting layout',
+  size: [8, 3, 6], scaleMode: 'none', measures: { x: 'w', y: 'h', z: 'd' }, editorHint: 'Size it with its arrows, or Width, Depth and Height under Placement; furniture you put inside is its starting layout',
   sizeFor: (part) => [pn(part, 'w', 8, 4, 24), pn(part, 'h', 3, 2.4, 8), pn(part, 'd', 6, 4, 24)],
   props: {
     name: T('Name', 'Room', 'Shown in decorate mode; rooms with the same name share one layout'),
@@ -306,7 +313,7 @@ function roomCols(part) {
 const POND = {
   id: 'home_fishing_spot', category: 'water', kit: KIT, label: 'Fishing Pond', tags: TAGS('fishing', 'fish', 'pond', 'water'),
   description: 'A pond (or a marker on your own water) where fish shadows swim. Equip the Fishing Rod: hold attack to cast, wait for the bite, press, then reel. Which fish come depends on the water, the time and the weather.',
-  size: [6, 0.4, 6], scaleMode: 'none',
+  size: [6, 0.4, 6], scaleMode: 'none', measures: { x: 'radius', z: 'radius' },
   sizeFor: (part) => { const r = pn(part, 'radius', 3, 1.5, 12); return [r * 2, 0.4, r * 2]; },
   props: {
     radius: N('Radius (m)', 3, 1.5, 12, 0.5, 'Size of the pond (or of the fishing area on your own water)'),
@@ -437,6 +444,7 @@ function furnCols(f,part) {
   if(mode==='pass through')return [];
   if(mode==='full box')return [box(...f.size)];
   if(mode==='top only')return [box(f.size[0],.08,f.size[2],[0,(f.top||f.size[1])-.08,0],{oneWay:true})];
+  if(f.remade)return REMADE_FURNITURE[f.remade].cols(part);
   const [w, h, d] = f.size;
   if (f.layer === 'rug' || f.layer === 'wall' || f.layer === 'ceiling') return [];
   if (f.verb === 'bounce' || f.layer === 'surface' && h < 0.4) return [];
@@ -456,16 +464,19 @@ function furnCols(f,part) {
   if (f.verb === 'sit' || f.verb === 'sleep' || f.verb === 'nap' || f.verb === 'weather') return [box(w * 0.9, Math.min(h, Math.max(0.35, h * 0.45)), d * 0.9)];
   return [box(w * 0.9, h * 0.98, d * 0.9)];
 }
-const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f); return {
+const FALSE_WORDS = { value: 'pass through', label: 'False: walk through it' };
+const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f), made = REMADE_FURNITURE[f.remade], look = made?.look; return {
   ...own.traits,
+  ...(made ? { palette: made.palette, hideWash: true, ...(made.seat ? { seat: made.seat } : {}), ...(look ? { appearanceOptions: [look] } : {}) } : {}),
   ...(f.id === 'base_lectern' ? { palette: LECTERN_PALETTE } : {}),
   id: f.part, category: 'items', inside: { when: ['used', 'hit'] }, kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id, ...(f.layer === 'wall' ? { goesOn: ['wall'] } : {}),
   tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr),
   size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
   props: {
     ...own.props,
-    solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
-    variant: { ...S('Colours', opts('0=Classic;1=Alt colour;2=Bright').map((o) => ({ ...o, value: +o.value })), 0, 'Three colourways per piece'), ...(f.id === 'base_lectern' ? { legacy: true } : {}) }, // its palette takes over
+    solidity:S('Collision',made?[{value:'automatic',label:'Its own shape'},FALSE_WORDS,{value:'full box',label:'Full box'},{value:'top only',label:'Top only'}]:['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
+    variant: { ...S('Colours', opts('0=Classic;1=Alt colour;2=Bright').map((o) => ({ ...o, value: +o.value })), 0, 'Three colourways per piece'), ...(f.id === 'base_lectern' ? { legacy: true } : {}), ...(made ? { hidden: true } : {}) }, // its palette takes over
+    ...(look ? { [look.key]: { ...S(look.label, look.options.map(([value, label]) => ({ value, label })), look.options[0][0], look.tip), hidden: true } } : {}),
     ...(f.verb === 'music' ? { song:T('Song', '', 'Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.') } : {}),
     ...(f.verb === 'light' ? { lit: BO('Lit', true, 'Initial state for manual lamps'),
       lightMode:S('Switch',['manual','after sunset','daytime','nearby','channel'],'manual','Automatic lamps follow the level clock, player or signal.'),

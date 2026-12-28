@@ -4,7 +4,7 @@
 // skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Lad <= ~1,500
 // tris for the body shapes). Raise DETAIL to regenerate rounder models without re-authoring (reversibility, ROADMAP 0.3).
 import { hairParts } from './ladHair.js';
-import { lassHair, skirt, figure, Fall, LassCloth, lapCloth, SLIM, CUT, UNDER, TAILS } from './lass.js';
+import { lassHair, skirt, figure, Fall, LassCloth, SLIM, CUT, UNDER, TAILS } from './lass.js';
 import * as THREE from 'three';
 import { Limb } from './ladrig.js';
 import { briefs } from '../../successor/models/wardrobe/parts.js';
@@ -91,7 +91,7 @@ function headGeo(o) {
 }
 
 // ---- the original's face, painted (transparent around the features): 0 as ever, 1 blink, 2 open mouth. The idles mix others, painted
-// when first needed (LadAnim sets pm.mien): eyes open, shut, wink (her left one) or weary; mouth flat, open or smile
+// when first needed (LadAnim sets pm.mien): eyes open, shut, wink (her left one), weary or heavy (nearly asleep); mouth flat, open or smile
 function faceTextures(size = 256) {
   if (typeof document === 'undefined') return null;
   const make = (eyes, mouth) => {
@@ -104,7 +104,7 @@ function faceTextures(size = 256) {
       if (eyes === 'wink' && s === 1) { g.beginPath(); g.moveTo(-0.16, -0.05); g.quadraticCurveTo(0, 0.13, 0.16, -0.05); g.strokeStyle = '#15152a'; g.lineWidth = 0.06; g.stroke(); }
       else if (eyes === 'shut') { g.beginPath(); g.moveTo(-0.15, -0.02); g.quadraticCurveTo(0, -0.14, 0.15, -0.02); g.strokeStyle = '#15152a'; g.lineWidth = 0.055; g.stroke(); }
       else { oval(0, 0, 0.205, 0.295, '#ffffff'); oval(-s * 0.012, -0.012, 0.13, 0.19, '#15152a'); oval(-s * 0.012 + 0.036, 0.065, 0.05, 0.06, '#ffffff'); }
-      if (eyes === 'weary') { g.save(); g.beginPath(); g.ellipse(0, 0, 0.215, 0.305, 0, 0, TAU); g.clip(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(-0.3, 0.4); g.lineTo(0.3, 0.4); g.lineTo(0.3, 0.13 - s * 0.11); g.lineTo(-0.3, 0.13 + s * 0.11); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); g.moveTo(-0.3, 0.13 + s * 0.11); g.lineTo(0.3, 0.13 - s * 0.11); g.strokeStyle = '#15152a'; g.lineWidth = 0.045; g.stroke(); g.restore(); }
+      if (eyes === 'weary' || eyes === 'heavy') { const y = eyes === 'heavy' ? 0.0 : 0.13, tip = eyes === 'heavy' ? 0.07 : 0.11; g.save(); g.beginPath(); g.ellipse(0, 0, 0.215, 0.305, 0, 0, TAU); g.clip(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(-0.3, 0.4); g.lineTo(0.3, 0.4); g.lineTo(0.3, y - s * tip); g.lineTo(-0.3, y + s * tip); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); g.moveTo(-0.3, y + s * tip); g.lineTo(0.3, y - s * tip); g.strokeStyle = '#15152a'; g.lineWidth = 0.045; g.stroke(); g.restore(); }
       g.restore();
     }
     if (mouth === 'smile') { g.save(); g.beginPath(); g.moveTo(-0.17, -0.45); g.quadraticCurveTo(0, -0.49, 0.17, -0.45); g.bezierCurveTo(0.15, -0.68, -0.15, -0.68, -0.17, -0.45); g.fillStyle = '#15152a'; g.fill(); g.clip(); oval(0, -0.65, 0.11, 0.07, '#ff7a72'); g.restore(); }
@@ -140,7 +140,6 @@ export function buildSuccessorLad(pm, M) {
     add(loft([[-a * 0.8, w * 0.95, w * 1.3, 0.052], [-a * 0.5, w * 1.04, w * 1.42, 0.056], [-a * 0.05, w * 1.0, w * 1.3, 0.05], [a * 0.3, w * 0.86, w * 1.0, 0.026], [a * 0.58, w * 0.74, w * 0.78, 0.004], [a * 0.72, w * 0.7, w * 0.72, 0]], { seg: n(10), rings: n(5) }), M.boot, bi);
     add(loft([[-a, w * 0.98, w * 1.36, 0.054], [-a * 0.94, w * 1.05, w * 1.45, 0.056], [-a * 0.72, w * 1.05, w * 1.45, 0.056], [-a * 0.66, w * 0.98, w * 1.36, 0.054]], { seg: n(10), rings: 3 }), M.sole, bi);
     const leg = soft(trouser, lass ? M.skin : M.shorts, hip, boot, legL * S, -1); own(lass ? 'under' : 'bottom', leg.mesh);
-    if (lass) { const lap = lapCloth(legL); lap.scale(S, S, S); const lm = add(lap, M.shorts, hip); lm.visible = false; leg.wear(lm); (pm.lap ||= []).push(lm); } // the skirt over a folded leg (LassCloth)
     own('shoes', bi); pm.limbs.leg.push(leg);
     pm.legs.push(hip); pm.boots.push(boot);
   }
@@ -154,6 +153,7 @@ export function buildSuccessorLad(pm, M) {
   const seat = own(lass ? 'under' : 'bottom', add(loft(hips, { seg: n(lass ? 16 : 12), rings: n(lass ? 6 : 4) }), lass ? M.skin : M.shorts, ti)); // his shorts; her hips, with black briefs over them (BASE in wardrobe/parts.js)
   if (lass) { seat.geometry.scale(0.71, 0.72, 0.55); own('under', add(briefs(hips, { seg: n(26), rings: n(7), off: 1.08, top: 0.72 }), M.under ||= pm._mat(UNDER), ti)).geometry.scale(0.71, 0.72, 0.55); } // clear of the skirt over it, and above its hem
   if (lass) pm.cloth.hang(pm.skirt = own('bottom', add(skirt(n(16)), M.shorts, ti)));
+  else pm.shortsSeat = seat;
   own('top', pm.badge = add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, lass ? 0.216 - CUT.front : 0.248 * B), s: [1, 1, 0.45], r: [lass ? 0.15 : -0.25, 0, 0] }));
   // scarf: a ring and two tails (the tails hang from one group the animation swings)
   const ny = D.neck - D.hip - 0.015;
@@ -213,6 +213,7 @@ export function buildSuccessorLad(pm, M) {
 export function updateSuccessorFace(pm) {
   const f = pm._faces; if (!f || !pm._faceMat) return;
   const shut = pm.eyes.scale.y < 0.5, wide = pm.mouth.scale.y > 0.75, mien = pm.mien;
-  const t = mien ? f.mix(mien === 'wink' ? 'wink' : shut ? 'shut' : mien === 'tired' ? 'weary' : 'open', mien !== 'tired' ? 'smile' : wide ? 'open' : 'flat') : shut ? f[1] : wide ? f[2] : f[0];
+  const worn = mien === 'tired' || mien === 'sleepy';
+  const t = mien ? f.mix(mien === 'wink' ? 'wink' : shut ? 'shut' : mien === 'tired' ? 'weary' : mien === 'sleepy' ? 'heavy' : 'open', !worn ? 'smile' : wide ? 'open' : 'flat') : shut ? f[1] : wide ? f[2] : f[0];
   if (pm._faceMat.map !== t) { pm._faceMat.map = t; }
 }

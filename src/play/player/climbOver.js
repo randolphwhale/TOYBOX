@@ -86,7 +86,7 @@ export function planOver(pl, C, low, high, deck, t, down=false, jump=false) {
   };
   for (let i=0; i<=16; ++i) {
     sample(T,i/16,point);
-    if (!pl._standRoom(point.x,point.y,point.z)) return null;
+    if (!pl._standRoom(point.x,point.y,point.z,C.collider)) return null;
   }
   return T;
 }

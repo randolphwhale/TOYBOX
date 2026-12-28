@@ -213,7 +213,7 @@ export const spyglass = W({ id: 'tide_spyglass', label: 'Spyglass', kind: 'tool'
   buildMesh: (kit) => { const F = T(kit); const g = kit.group(); const segs = [[0.1, 0.25], [0.085, 0.25], [0.07, 0.25]]; segs.forEach(([r, l], i) => { const s = cylC(kit, r, r, l, i === 0 ? F.m('brass') : C.darkwood, 10); s.rotation.x = Math.PI / 2; s.position.set(0, 0.2, i * 0.22); g.add(s); }); const lens = cylC(kit, 0.1, 0.1, 0.02, 0x9ff5e0, 10, { emissive: 0x1fa6a8 }); lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.2, -0.13); g.add(lens); return g; } });
 
 export const divingHelm = W({ id: 'tide_diving_helm', label: 'Diving Helm', slot: 'back', kind: 'tool', tier: 1, tags: ['helmet', 'swim', 'underwater'], description: 'Brass helm (back slot): swim faster underwater',
-  tuning: (t) => { if (t && typeof t === 'object') { if (t.swimSpeed) t.swimSpeed *= 1.4; if (t.swimStroke) t.swimStroke *= 1.2; } },
+  tuning: (t) => { if (t && typeof t === 'object') { if (t.swimSpeed) t.swimSpeed *= 1.4; if (t.swimRise) { t.swimRise *= 1.2; t.swimDescend *= 1.2; } } },
   buildMesh: (kit) => { const F = T(kit); const g = kit.group(); const h = kit.sphere(0.3, F.m('brass')); g.add(h); for (const [x, z] of [[0, 0.27], [0.27, 0], [-0.27, 0]]) { const w = cylC(kit, 0.1, 0.1, 0.06, 0x9ff5e0, 10, { emissive: 0x1fa6a8 }); w.rotation.set(Math.PI / 2, 0, Math.atan2(x, z)); w.position.set(x, 0.32, z); w.lookAt(x * 4, 0.32, z * 4); g.add(w); } const collar = kit.cyl(0.26, 0.3, 0.1, F.m('brass'), 14); g.add(collar); return g; } });
 
 export const PROJECTILES = [cannonball, cannonballFriendly, cork, pellet, harpoon, tridentBolt, tridentShock, inkBlob, spine, thrownAnchor, waterJet, kegBomb, netShot, parrotShot, torpedo];

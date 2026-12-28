@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 const out=opt('out',null),path=opt('file','../Toybox-Builder.html');
 if(out)mkdirSync(out,{recursive:true});
 const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:200000,
- args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 const errors=[],failures=[];let count=0;
 try{
  const p=await b.newPage();

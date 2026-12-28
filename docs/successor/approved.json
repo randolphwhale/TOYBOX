@@ -124,7 +124,7 @@
  "lass": {
   "date": "2026-12-24",
   "words": "Yes, add",
-  "later": "2026-12-24, chose the fringe \"1B. The sweep, shaped a bit more\" from four on a card."
+  "later": "2026-12-24, chose the fringe \"1B. The sweep, shaped a bit more\" from four on a card. 2026-12-28, approved the slimmer black sports top and revised high-cut briefs with a continuous seam. 2026-12-28, approved the lower crouch and related movements for both Lad and Lass, with cloth settling at the floor and the charged sky kick keeping its full arc."
  },
  "gravity_shape": {
   "date": "2026-12-24",
@@ -246,9 +246,9 @@
   "words": "(approved in the gallery without words)"
  },
  "_spells_paper": {
-  "date": "2026-12-25",
-  "words": "New spells can go in",
-  "later": "Answer to: \"can the new runes go in? The strokes are bolder, the shield is filled in, and Fireball has a redrawn flame.\" The scroll itself was approved on 2026-12-24 (\"Yes\")."
+  "date": "2026-12-26",
+  "words": "yes",
+  "later": "Answer to: \"the paper now has no thickness. The curls are slightly rounder and shaded inside so they still read in Handheld, and a turning scroll thins to a hairline when it's exactly side-on. Shall I put it in the game once its checks pass?\" w had asked: \"Spell scroll's paper shouldn't have width\". The runes were approved on 2026-12-25 (\"New spells can go in\")."
  },
  "_spells_ink": {
   "date": "2026-12-25",
@@ -256,13 +256,58 @@
   "later": "Answer to: \"can the new runes go in? The strokes are bolder, the shield is filled in, and Fireball has a redrawn flame.\" The scroll itself was approved on 2026-12-24 (\"Yes\")."
  },
  "spell_scroll_fireball": {
-  "date": "2026-12-25",
-  "words": "New spells can go in",
-  "later": "Answer to: \"can the new runes go in? The strokes are bolder, the shield is filled in, and Fireball has a redrawn flame.\" The scroll itself was approved on 2026-12-24 (\"Yes\")."
+  "date": "2026-12-26",
+  "words": "yes",
+  "later": "Answer to: \"the paper now has no thickness. The curls are slightly rounder and shaded inside so they still read in Handheld, and a turning scroll thins to a hairline when it's exactly side-on. Shall I put it in the game once its checks pass?\" w had asked: \"Spell scroll's paper shouldn't have width\". The runes were approved on 2026-12-25 (\"New spells can go in\")."
  },
  "spell_scroll_shield_bubble": {
+  "date": "2026-12-26",
+  "words": "yes",
+  "later": "Answer to: \"the paper now has no thickness. The curls are slightly rounder and shaded inside so they still read in Handheld, and a turning scroll thins to a hairline when it's exactly side-on. Shall I put it in the game once its checks pass?\" w had asked: \"Spell scroll's paper shouldn't have width\". The runes were approved on 2026-12-25 (\"New spells can go in\")."
+ },
+ "crumble_block": {
   "date": "2026-12-25",
-  "words": "New spells can go in",
-  "later": "Answer to: \"can the new runes go in? The strokes are bolder, the shield is filled in, and Fireball has a redrawn flame.\" The scroll itself was approved on 2026-12-24 (\"Yes\")."
+  "words": "(approved in the gallery without words)"
+ },
+ "updraft_fan": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_bookcase": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_dining_table": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_floor_lamp": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_pine_bed": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_stool": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "home_f_stove": {
+  "date": "2026-12-25",
+  "words": "(approved in the gallery without words)"
+ },
+ "wooden_signpost": {
+  "date": "2026-12-25",
+  "words": "Approved, but also, it will not have legible text on it from now on; it will be more like just a squiggle and will have to be interacted with"
+ },
+ "punching_bag": {
+  "date": "2026-12-25",
+  "words": "all the changes and additions collected in the combat playground are ready to be added to the game"
+ },
+ "gear_discus": {
+  "date": "2026-12-27",
+  "words": "Good, and besides that it can go in the game",
+  "later": "2026-12-27, approved the shared disc weapon animations for Lad and Lass after seeing the hold, throw, tracking and catch."
  }
 }

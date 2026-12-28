@@ -224,6 +224,8 @@ export function ensureDist({ rebuild = flag('build') } = {}) {
   }
   return dist;
 }
+// Browser flags without a graphics card: never --use-angle=swiftshader. It draws the whole page in software through SwiftShader, not only the 3D view, which is
+// several times the work: frames come so late that checks fail, and it brought w's computer to a standstill. --enable-unsafe-swiftshader is enough for WebGL.
 export async function puppeteer() {
   heavySlot(); // a browser harness: take a heavy-test slot before launching chromium
   const req = createRequire('/home/user/tools/package.json');
@@ -238,13 +240,16 @@ export function serve(dist) {
   return { srv, url: `http://localhost:${srv.address().port}/` };
 }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// QA_DPR=0.5 draws the 3D view with a quarter of the pixels, for checks of play and panels on a machine without a graphics card. Layout and rules stay the same.
+export const FEWER_PIXELS = (k) => Object.defineProperty(window, 'devicePixelRatio', { get: () => k, configurable: true });
 // openApp(dist) -> { b, pg, url, errors, close() }; page loaded, onboarding dismissed, window.app ready.
 export async function openApp(dist, { width = 960, height = 560, gc = true } = {}) {
   heavySlot(); // every browser harness: at most QA_SLOTS heavy tests at once (see heavySlot)
   const pp = await puppeteer();
   const { srv, url } = serve(dist);
-  const b = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', ...(gc ? ['--js-flags=--expose-gc'] : [])] });
+  const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox', ...(gc ? ['--js-flags=--expose-gc'] : [])] });
   const pg = await b.newPage(); await pg.setViewport({ width, height });
+  if (process.env.QA_DPR) await pg.evaluateOnNewDocument(FEWER_PIXELS, +process.env.QA_DPR);
   const errors = [];
   pg.on('pageerror', (e) => errors.push('[pageerror] ' + e.message.slice(0, 200)));
   pg.on('console', (m) => { if (m.type() === 'error') errors.push('[error] ' + m.text().slice(0, 200)); });
@@ -278,7 +283,9 @@ export function readJSON(file) { try { return JSON.parse(fs.readFileSync(file, '
 export async function aim(pg, x, y) {
   const at = () => pg.evaluate(() => { const c = globalThis.__tbUi?.uiState?.().cursor; return c?.on ? [c.x, c.y, innerWidth, innerHeight] : null; });
   const near = (c) => Math.abs(c[0] - x) < 1.5 && Math.abs(c[1] - y) < 1.5;
-  await pg.mouse.move(x, y, { steps: 3 }); let c = await at(); if (!c || near(c)) return;
-  await pg.mouse.move(c[2] - 1, c[3] - 1, { steps: 3 }); await pg.mouse.move(0, 0, { steps: 6 }); await pg.mouse.move(x, y, { steps: 5 }); c = await at();
+  // the drawn cursor adds up how far the mouse went once a frame, so each leg has to be over before the next one starts
+  const seen = () => pg.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  await pg.mouse.move(x, y, { steps: 3 }); await seen(); let c = await at(); if (!c || near(c)) return;
+  await pg.mouse.move(c[2] - 1, c[3] - 1, { steps: 3 }); await seen(); await pg.mouse.move(0, 0, { steps: 6 }); await seen(); await pg.mouse.move(x, y, { steps: 5 }); await seen(); c = await at();
   if (c && !near(c)) throw new Error(`the drawn cursor is at ${c[0]}, ${c[1]} instead of ${x}, ${y}`);
 }

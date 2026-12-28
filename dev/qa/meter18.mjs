@@ -3,7 +3,7 @@
 import {puppeteer} from './lib.mjs';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
-const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 const errors=[];
 try {
  const p=await b.newPage();
@@ -39,7 +39,7 @@ try {
   if(w._bodyLines||app._stats)throw Error('Visible by default');
   app.setSettings({display:{frameMeter:true,bodyGuide:true}});
   app.frame();app.frame();
-  data.lines=w._bodyLines.layer.geometry.drawRange.count;
+  data.lines=w._bodyLines.layer.children[1].geometry.drawRange.count;
   app._stats.start-=1100;app.frame();
   data.meter=app._stats.box.innerText;
   app.setSettings({display:{frameMeter:false,bodyGuide:false}});

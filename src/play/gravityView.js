@@ -7,27 +7,46 @@
 //   ViewBlend: carries the last picture over a change of camera (the ordinary rig <-> the gravity camera).
 import {Vector3 as V,Quaternion as Q} from 'three';
 const id=new Q(),up=new V(0,1,0);
+const TAU=Math.PI*2,lean=new Q(),wrap=a=>a-TAU*Math.round(a/TAU);
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
 // speed: top turning speed (rad/s), gain: how closely small turns are followed, build: rad/s gained per second
 export const TURNS={slow:{speed:1.6,gain:5,build:4,blend:1.3},normal:{speed:3,gain:7,build:9,blend:.8},fast:{speed:6,gain:9,build:30,blend:.4},instant:null};
 export const turnOf=k=>Object.hasOwn(TURNS,k)?TURNS[k]:TURNS.normal;
 
 export class BodyTurn{
- constructor(){this.off=new Q();this.from=new Q();this.t=0;this.time=0}
+ constructor(){this.roll=this.spin=0;this.sight=null;this.off=new Q();this.from=new Q();this.t=0;this.time=0}
  // the body's frame jumped from a to b (world orientations)
  flip(a,b){
+  this.sight=null;this.roll=this.spin=0;
   const shown=this.off.clone().multiply(a);
   this.from.copy(shown).multiply(b.clone().invert()).normalize();
   if(this.from.w<0)this.from.set(-this.from.x,-this.from.y,-this.from.z,-this.from.w);
   this.off.copy(this.from);this.t=0;
   this.time=.16+.2*Math.min(1,this.from.angleTo(id)/Math.PI);
  }
- clear(){this.off.identity();this.time=0}
+ // The same on a 2D path (kits/view/bandPlay.js, rolled): one roll in the picture, over the whole turn. Turned right over, he also has
+ // to face about to go on the same way, and he does that in the same movement, by way of the lens, so his face is seen all along.
+ // up: his new up. forward: does he go to the right of the picture? yaw: how he faced, in his own frame. Returns how he faces from now on.
+ tumble({by,sight,lens,about:right},up,yaw,forward){
+  let roll=by+(this.time?this.roll:0);roll-=TAU*Math.round(roll/TAU);
+  if(Math.abs(Math.abs(roll)-Math.PI)<.2)roll=(forward?1:-1)*(roll*(forward?1:-1)>0?Math.abs(roll):TAU-Math.abs(roll)); // head first, the way he goes
+  let spin=this.time&&this.spin||0;const to=right?yaw+Math.PI:yaw;
+  if(right){ // the shorter way about, or if there is none, the one that brings his face past the lens
+   const far=a=>Math.abs(spin)>.2?Math.abs(a):Math.abs(wrap(to-a/2-lens)),a=spin+Math.PI,b=spin-Math.PI;
+   spin=far(a)<far(b)?a:b;
+  }
+  this.sight=sight.clone();this.up=up.clone();this.roll=this.roll0=roll;this.spin=this.spin0=spin;this.t=0;
+  this.time=.34+.32*Math.min(1,Math.abs(roll)/Math.PI);this.pose();return to;
+ }
+ pose(){this.off.setFromAxisAngle(this.sight,-this.roll).multiply(lean.setFromAxisAngle(this.up,-this.spin))}
+ clear(){this.off.identity();this.time=this.roll=this.spin=0;this.sight=null}
  get active(){return this.time>0}
- step(dt){
+ // left: seconds until he lands, where that is known. A roll in the picture is over by then, or soon after.
+ step(dt,left){
   if(!this.time)return;
-  this.t+=dt;
+  this.t+=dt*(this.sight&&left<1?Math.min(3,Math.max(1,(this.time-this.t)/Math.max(left,.06))):1);
   if(this.t>=this.time)return this.clear();
+  if(this.sight){const k=1-smooth(this.t/this.time);this.roll=this.roll0*k;this.spin=this.spin0*k;this.pose();return}
   this.off.copy(this.from).slerp(id,smooth(this.t/this.time));
  }
 }

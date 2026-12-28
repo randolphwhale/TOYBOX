@@ -55,8 +55,8 @@ function plan(look) {
     last = row; }
   return out;
 }
-// One brick. closed: with the faces that the whole block hides.
-function brick(s, b, id, { closed = false, at = V3(), turn = 0 } = {}) {
+// One brick.
+function brick(s, b, id, { at = V3(), turn = 0 } = {}) {
   const mir = b.mir, a = mir * b.q * Math.PI / 2 + turn * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), y0 = b.j * H + J, y1 = (b.j + 1) * H, xa = -RIM, xe = THIRD - J / 2 + b.end, zf = RIM, zb = THIRD + J / 2 + b.back;
   const P = (x, y, z) => V3((x * ca) * mir + z * sa + at.x, y + at.y, -x * mir * sa + z * ca + at.z), D = (x, z) => V3(x * mir * ca + z * sa, 0, -x * mir * sa + z * ca);
   const yb = (x) => y0 + mix(b.y0[0], b.y0[1], (x + 0.5) / 0.65), yt = (x) => y1 - mix(b.y1[0], b.y1[1], (x + 0.5) / 0.65), pt = (x, y, z) => ({ x, z, y, v: P(x, y, z) });
@@ -68,9 +68,9 @@ function brick(s, b, id, { closed = false, at = V3(), turn = 0 } = {}) {
   const front = [B.c, B.b, T.b, T.c], left = [B.f, B.e, T.e, T.f], edge = col.map((c, i) => c * EDGE[i]);
   side([B.e, B.c, T.c, T.e], D(-1, 1), edge);
   side(front, D(0, 1), col, skin, u); side(left, D(-1, 0));
-  side([B.b, B.a, T.a, T.b], D(1, 0), closed ? col : DARK); side([B.a, B.f, T.f, T.a], D(0, -1), closed ? col : DARK, skin, u);
+  side([B.b, B.a, T.a, T.b], D(1, 0), DARK); side([B.a, B.f, T.f, T.a], D(0, -1), DARK, skin, u);
   const loop = [...'fecba'], bed = (q, y, c) => s.face(loop.map((k) => q[k].v), V3(0, y, 0), cell.bed(b.t), loop.map((k) => [u(q[k]), w(q[k])]), c, id);
-  bed(T, 1, col); bed(B, -1, closed ? col : b.j ? [0.5, 0.4, 0.4] : [0.8, 0.7, 0.76]);
+  bed(T, 1, col); bed(B, -1, b.j ? [0.5, 0.4, 0.4] : [0.8, 0.7, 0.76]);
 }
 function box(s, h, y0, y1, at, sides, top, bottom, id) { // square column: heart brick, mortar core
   const p = (x, y, z) => V3(at.x + x * h, at.y + y, at.z + z * h);
@@ -80,10 +80,14 @@ function box(s, h, y0, y1, at, sides, top, bottom, id) { // square column: heart
 const HEARTUV = [[0.13, 0.13], [0.87, 0.13], [0.87, 0.87], [0.13, 0.87]];
 const HR = THIRD - J / 2, MF = 0.455, LAP = 0.5003;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // +x, -x, +z, -z
-// next: is there a brick block right beside this one, in the order of SIDES
+// next: is there a block of the same piece right beside this one, in the order of SIDES
 function whole(s, seed, at, next = []) { const k = ((seed % SEEDS) + SEEDS) % SEEDS; box(s, 0.5 - IN, 0, 1 - 0.035, at, cell.mortar, cell.mortar, cell.under, 0); for (const b of plan(k % LOOKS)) brick(s, b, 0, { at, turn: Math.floor(k / LOOKS) });
   const h = HR + J + 0.004, p = (x, z) => V3(at.x + x * h, at.y + 0.984, at.z + z * h); s.face([p(-1, 1), p(1, 1), p(1, -1), p(-1, -1)], V3(0, 1, 0), cell.heart, FULL); // the heart brick, pointed
-  // beside another block the mortar of each bed joint carries on to the edge, 4.5 cm behind the brick faces, so the joints run through without a
+  // where no block of the same piece follows, a finger of mortar in the middle of each joint reaches out to the edge. It is as dark as the joint and
+  // hardly shows, but it keeps the sky from gleaming through between two Bricks that stand side by side.
+  SIDES.forEach(([x, z], n) => { if (next[n]) return; const T = 0.04, r0 = 0.45, r1 = 0.4985, f = (r, a, y) => V3(at.x + x * r + z * a, at.y + y, at.z + z * r - x * a);
+    for (let j = 0; j < COL; j++) { const a = j ? j * H - 0.012 : 0.002, b = j * H + J + 0.012, uv = [[0, a], [1, a], [1, b], [0, b]]; s.face([f(r1, -T, a), f(r1, T, a), f(r1, T, b), f(r1, -T, b)], V3(x, 0, z), cell.mortar, uv); for (const e of [-1, 1]) s.face([f(r0, T * e, a), f(r1, T * e, a), f(r1, T * e, b), f(r0, T * e, b)], V3(z * e, 0, -x * e), cell.mortar, uv); s.face([f(r0, -T, a), f(r1, -T, a), f(r1, T, a), f(r0, T, a)], V3(0, -1, 0), cell.mortar, [[0, a], [1, a], [1, a], [0, a]]); } });
+  // beside another block of the same piece the mortar of each bed joint carries on to the edge, 4.5 cm behind the brick faces, so the joints run through without a
   // gleam of sky. Only on those sides: at a free corner the ends would stick out. The lowest one has a back too, seen from below.
   SIDES.forEach(([x, z], n) => { for (const e of [-1, 1]) { if (!next[n] === !next[SIDES.findIndex(([i, k]) => i === z * e && k === -x * e)] || next[n]) continue;
     for (let j = 0; j < COL; j++) for (const o of j ? [1] : [1, -1]) { const r = o > 0 ? MF : MF - 0.004, f = (a, y) => V3(at.x + x * r + z * a * e, at.y + y, at.z + z * r - x * a * e), a = j ? j * H - 0.012 : 0.002, b = j * H + J + 0.012; s.face([f(0.44, a), f(LAP, a), f(LAP, b), f(0.44, b)], V3(x * o, 0, z * o), cell.mortar, [[0, a], [1, a], [1, b], [0, b]]); } } });
@@ -106,59 +110,42 @@ export function blocks(cells, opts = {}) {
 }
 
 // ------------------------------------------------------------------ breaking
-// breakPose(g, u, o): poses a block built with { state: 'broken' }. u = seconds since the hit. Until SWELL the block squashes and its joints
-// open; then all bricks fly at once. o.dir = way of the blow ([0, 1, 0] a bonk from below, [0, -1, 0] a ground pound, [1, 0, 0] a shell);
-// o.floor = height of the ground below the block's foot (0 on the ground, null = fall away). All over after BREAK_TIME: remove the model.
-export const SWELL = 0.13, BREAK_TIME = 1.5;
-const GRAV = 20, X = V3(), A = V3(), Q = new THREE.Quaternion(), SLIDE = 0.12, AXES = Array.from({ length: 12 }, (_, k) => [Math.cos(k * Math.PI / 12), Math.sin(k * Math.PI / 12)]);
-function pieces(s, look) {
-  const list = [{ mortar: true, c: V3(0, 0.48, 0) }], R = rng(look * 31 + 9), centre = (id) => { const c = V3(); let n = 0; s.id.forEach((k, i) => { if (k === id) { c.add(X.fromArray(s.p, i * 3)); n++; } }); return c.divideScalar(n); };
-  box(s, 0.5 - IN, 0, 0.965, V3(), cell.mortar, cell.mortar, cell.under, 0);
-  for (const b of plan(look)) { brick(s, b, list.length, { closed: true }); list.push({ r: 0.1 }); }
-  box(s, HR, (COL - 1) * H + J, 0.994, V3(), cell.face(1), cell.heart, cell.heart, list.length); list.push({ r: 0.115, heart: true });
-  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + R(), r = 0.05 + R() * 0.035, c = V3(Math.cos(a) * 0.36, 0.12 + R() * 0.8, Math.sin(a) * 0.36), v = [[0, 1.2, 0], [1, -0.6, 0.3], [-0.7, -0.6, 0.8], [-0.4, -0.7, -1]].map((q) => V3(...q).multiplyScalar(r).add(c)); for (const f of [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 2, 3]]) { const t = f.map((k) => v[k]), m = V3().add(t[0]).add(t[1]).add(t[2]).divideScalar(3).sub(c); s.face(t, m, cell.mortar, [[0.2, 0.01], [0.8, 0.01], [0.5, 0.02]], [1.45, 1.4, 1.35], list.length); } list.push({ r: 0.03, crumb: true }); }
-  list.forEach((p, i) => { p.c = p.c || centre(i); const w = R(); p.w = w; p.axis = V3(p.c.z + (R() - 0.5) * 0.3, 0, -p.c.x + (R() - 0.5) * 0.3).normalize(); p.turns = p.heart ? 4 : (1 + ((R() * 2.4) | 0)) * (p.crumb ? 2 : 1); p.yaw = (R() - 0.5) * 2.4; });
-  settle(s, list, R); return list;
-}
-// Where every piece comes to rest: thrown roughly the way it sat, near or far as chance has it, then nudged apart until no two outlines overlap.
-function settle(s, list, R) {
-  const P = list.slice(1); P.forEach((p, i) => {
-    p.end = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), p.yaw).multiply(new THREE.Quaternion().setFromAxisAngle(p.axis, p.turns * Math.PI)); p.pts = []; s.id.forEach((k, v) => { if (k === i + 1) { X.fromArray(s.p, v * 3).sub(p.c).applyQuaternion(p.end); p.pts.push([X.x, X.z]); } });
-    p.far = Math.max(...p.pts.map(([x, z]) => Math.hypot(x, z)));
-    const a = p.heart ? R() * TAU : Math.atan2(p.c.x, p.c.z) + (R() - 0.5) * 2.2, r = p.heart ? 0.75 : 0.25 + 1.75 * Math.pow(R(), 0.8); p.to = [Math.sin(a) * r, Math.cos(a) * r]; });
-  const reach = (p, [x, z]) => { let a = 1e9, b = -1e9; for (const q of p.pts) { const d = q[0] * x + q[1] * z; a = Math.min(a, d); b = Math.max(b, d); } return [a, b]; };
-  for (const p of P) p.span = AXES.map((a) => reach(p, a));
-  for (let n = 0, busy = true; busy && n < 160; n++) { busy = false; for (let i = 0; i < P.length; i++) for (let j = 0; j < i; j++) { const p = P[i], q = P[j], dx = p.to[0] - q.to[0], dz = p.to[1] - q.to[1]; if (Math.hypot(dx, dz) > p.far + q.far + 0.05) continue; let best = 1e9, bx = 0, bz = 0;
-    for (let k = 0; k < AXES.length; k++) { const [x, z] = AXES[k], d = dx * x + dz * z, up = q.span[k][1] - p.span[k][0] - d + 0.05, dn = d + p.span[k][1] - q.span[k][0] + 0.05; if (up < best) { best = up; bx = x; bz = z; } if (dn < best) { best = dn; bx = -x; bz = -z; } }
-    if (best > 0) { busy = true; const m = best * 0.52; p.to[0] += bx * m; p.to[1] += bz * m; q.to[0] -= bx * m; q.to[1] -= bz * m; } } }
-  for (const p of P) { delete p.pts; delete p.span; }
+// The block is gone at once, and a few plain lumps of brick pop out of it, tumble in an arc and shrink away (w: quick and simple, no block that falls
+// apart brick by brick). They land on nothing and leave nothing behind.
+// breakPose(g, u, o): poses a block built with { state: 'broken' }. u = seconds since the hit. o.dir = way of the blow ([0, 1, 0] a bonk from below,
+// [0, -1, 0] a ground pound, [1, 0, 0] a shell). All over after BREAK_TIME: remove the model.
+export const BREAK_TIME = 0.6, LUMPS = 4;
+const GRAV = 24, X = V3(), A = V3();
+// a lump: an uneven six-sided stub, a little narrower at one end. Two sit high and two low, and one flies to each corner
+function lumps(s, look) {
+  const R = rng(look * 31 + 9), list = [];
+  for (let i = 0; i < LUMPS; i++) {
+    const high = i % 2, a = (i + 0.5) / LUMPS * TAU + (R() - 0.5) * 0.4, c = V3(Math.sin(a) * 0.27, high ? 0.7 : 0.3, Math.cos(a) * 0.27), size = 0.19 + R() * 0.03, tall = 0.14 + R() * 0.02, tone = i % 3, lean = R() * TAU;
+    const ring = (y, k) => Array.from({ length: 6 }, (_, n) => { const b = n / 6 * TAU + lean, d = size * k * (n % 2 ? 0.86 : 1.06); return V3(Math.cos(b) * d * 1.15, y + (n % 3 - 1) * 0.02, Math.sin(b) * d * 0.9).add(c); }), lo = ring(-tall, 1), hi = ring(tall, 0.8);
+    for (let n = 0; n < 6; n++) { const m = (n + 1) % 6, q = [lo[n], lo[m], hi[m], hi[n]], out = V3().add(q[0]).add(q[1]).sub(c).sub(c).setY(0); s.face(q, out, cell.face(tone), FULL, undefined, i); }
+    for (const [pts, y] of [[lo, -1], [hi, 1]]) s.face(pts, V3(0, y, 0), cell.bed(tone), pts.map(() => [0.5, 0.5]), undefined, i);
+    list.push({ c, way: V3(Math.sin(a), 0, Math.cos(a)), out: 2.2 + R() * 0.6, up: (high ? 6 : 4.4) + R() * 0.6, axis: V3(Math.cos(a), (R() - 0.5) * 0.7, -Math.sin(a)).normalize(), spin: 9 + R() * 5, late: R() * 0.06 });
+  }
+  return list;
 }
 const bursts = []; // worked out once for each look; `burst(look)` early, and nothing has to be worked out while Lad plays
-export const burst = (look) => { if (!bursts[look]) { const s = new Soup(), list = pieces(s, look); bursts[look] = { list, soup: s, id: s.id, p0: Float32Array.from(s.p), n0: Float32Array.from(s.n) }; } return bursts[look]; };
-export function breakPose(g, u, { dir = [0, 1, 0], floor = 0 } = {}) {
-  const mesh = g.getObjectByName('pieces'), D = mesh?.userData.pieces; if (!D) return; const { list, id, p0, n0 } = D, P = mesh.geometry.attributes.position, N = mesh.geometry.attributes.normal, d = V3(...dir).normalize().applyAxisAngle(V3(0, 1, 0), -mesh.parent.rotation.y), t = Math.max(0, u - SWELL);
-  const hit = clamp(u / SWELL), sq = Math.sin(clamp(hit / 0.55) * Math.PI) * 0.17, open = sstep(0.45, 1, hit), T = list.map((q) => {
-    if (q.mortar) return { s: t > 0 ? 0 : 1, q: new THREE.Quaternion(), o: V3(q.c.x, q.c.y * (1 - sq), q.c.z), fx: 1 + sq * 0.5, fy: 1 - sq };
-    const up = 2.5 + (q.c.y + q.w) * 1.9 + d.y * 1.5 + (q.heart ? 1.6 : 0);
-    const y0 = q.c.y + 0.07 * (q.c.y + 0.4), rest = floor == null ? -1e9 : floor + q.r; let y = y0 + up * t - GRAV / 2 * t * t, land = floor == null ? 9 : (up + Math.sqrt(up * up + 2 * GRAV * Math.max(0, y0 - rest))) / GRAV, run = t;
-    const fly = (floor == null ? 0.6 : land) + SLIDE, vx = (q.to[0] + d.x * 1.6 - q.c.x * 1.14) / fly, vz = (q.to[1] + d.z * 1.6 - q.c.z * 1.14) / fly; // everything lands in the same pattern, shifted the way of the blow
-    if (t > land) { const v = (GRAV * land - up) * 0.3, k = t - land, back = 2 * v / GRAV; y = rest + (k < back ? v * k - GRAV / 2 * k * k : 0); run = land + SLIDE * (1 - (1 - clamp(k / 0.2)) ** 2); }
-    const spin = floor == null ? t * 1.3 : clamp(t / (land + 0.12)), th = q.turns * Math.PI * (floor == null ? spin : spin * (1.25 - 0.25 * spin)), gone = BREAK_TIME - 0.34 + q.w * 0.1, s = (q.crumb && t <= 0 ? 0 : 1) * (1 - sstep(gone, gone + 0.22, u));
-    const o = t > 0 ? V3(q.c.x * 1.14 + vx * run, y, q.c.z * 1.14 + vz * run) : V3(q.c.x * (1 + open * 0.14 + sq * 0.5), (q.c.y) * (1 - sq) + open * 0.07 * (q.c.y + 0.4), q.c.z * (1 + open * 0.14 + sq * 0.5));
-    return { s, o, q: new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), q.yaw * spin * (t > 0 ? 1 : 0)).multiply(Q.setFromAxisAngle(q.axis, t > 0 ? th : 0)), fx: 1, fy: 1 };
-  });
-  for (let i = 0; i < id.length; i++) { const k = T[id[i]], c = list[id[i]].c; A.fromArray(p0, i * 3).sub(c); A.x *= k.fx; A.z *= k.fx; A.y *= k.fy; A.multiplyScalar(k.s).applyQuaternion(k.q).add(k.o); P.setXYZ(i, A.x, A.y, A.z); X.fromArray(n0, i * 3).applyQuaternion(k.q); N.setXYZ(i, X.x, X.y, X.z); }
-  P.needsUpdate = N.needsUpdate = true; mesh.geometry.boundingBox = mesh.geometry.boundingSphere = null; // the pieces roam: measured again when asked
+export const burst = (look) => { if (!bursts[look]) { const s = new Soup(), list = lumps(s, look); bursts[look] = { list, soup: s, id: s.id, p0: Float32Array.from(s.p), n0: Float32Array.from(s.n) }; } return bursts[look]; };
+export function breakPose(g, u, { dir = [0, 1, 0] } = {}) {
+  const mesh = g.getObjectByName('pieces'), D = mesh?.userData.pieces; if (!D) return; const { list, id, p0, n0 } = D, P = mesh.geometry.attributes.position, N = mesh.geometry.attributes.normal, d = V3(...dir).normalize().applyAxisAngle(V3(0, 1, 0), -mesh.parent.rotation.y), t = Math.max(0, u);
+  const wide = d.y < -0.5 ? 1.35 : 1, T = list.map((q) => { const gone = BREAK_TIME - 0.3 + q.late;
+    return { s: 1 - sstep(gone, gone + 0.24, u), q: new THREE.Quaternion().setFromAxisAngle(q.axis, q.spin * t), o: V3(q.c.x + (q.way.x * q.out * wide + d.x * 3.2) * t, q.c.y + (q.up + d.y * 0.9) * t - GRAV / 2 * t * t, q.c.z + (q.way.z * q.out * wide + d.z * 3.2) * t) }; });
+  for (let i = 0; i < id.length; i++) { const k = T[id[i]]; A.fromArray(p0, i * 3).sub(list[id[i]].c).multiplyScalar(k.s).applyQuaternion(k.q).add(k.o); P.setXYZ(i, A.x, A.y, A.z); X.fromArray(n0, i * 3).applyQuaternion(k.q); N.setXYZ(i, X.x, X.y, X.z); }
+  P.needsUpdate = N.needsUpdate = true; mesh.geometry.boundingBox = mesh.geometry.boundingSphere = null; // the lumps roam: measured again when asked
 }
 // A bonk by a small Lad: the block hops and drops back. u = seconds since the bonk, 0.24 s long.
 export function bumpPose(g, u) { const b = g.getObjectByName('body'), k = clamp(u / 0.24); b.position.y = Math.sin(k * Math.PI) * 0.26; b.scale.set(1 + Math.sin(k * TAU) * 0.03, 1 - Math.sin(k * TAU) * 0.05, 1 + Math.sin(k * TAU) * 0.03); }
 
 // ------------------------------------------------------------------ the piece
-const LOOP = 2.8, HIT = 0.8;
-const places = (opts) => { const { wall = [1, 1], seed } = opts, [nx, ny] = wall, o = []; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) o.push([V3(i - (nx - 1) / 2, j, 0), nx * ny > 1 ? seedAt(i, j) + (seed || 0) : seed || 0, nx * ny > 1 ? [i < nx - 1, i > 0, false, false] : opts.next || []]); return o; };
+const LOOP = 1.8, HIT = 0.4;
+const places = (opts) => { const { wall = [1, 1], seed } = opts, [nx, ny] = wall, o = []; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) o.push([V3(i - (nx - 1) / 2, j, 0), nx * ny > 1 ? seedAt(i, j) + (seed || 0) : seed || 0, opts.next || []]); return o; };
 function build(opts = {}) {
   const g = new THREE.Group(), body = new THREE.Group(), s = new Soup(); body.name = 'body'; g.add(body); body.position.y = opts.lift || 0;
-  if (opts.state === 'broken') { const D = burst((opts.seed || 0) % LOOKS), m = Soup.prototype.mesh.call(D.soup, mat(opts)); m.name = 'pieces'; m.frustumCulled = false; m.userData.pieces = D; body.rotation.y = Math.floor((opts.seed || 0) / LOOKS) * Math.PI / 2; body.add(m); breakPose(g, 0.42, opts); return g; }
+  if (opts.state === 'broken') { const D = burst((opts.seed || 0) % LOOKS), m = Soup.prototype.mesh.call(D.soup, mat(opts)); m.name = 'pieces'; m.frustumCulled = false; m.userData.pieces = D; body.rotation.y = Math.floor((opts.seed || 0) / LOOKS) * Math.PI / 2; body.add(m); breakPose(g, 0.18, opts); return g; }
   for (const [at, seed, next] of places(opts)) whole(s, seed, at, next); body.add(s.mesh(mat(opts))); return g;
 }
 const SH = shadesOf(BODY);
@@ -168,6 +155,6 @@ export default {
   variants: [{ label: 'Whole', opts: {} }, { label: 'Wall, 6 x 4', opts: { wall: [6, 4] } }, { label: 'Floating row of 5', opts: { wall: [5, 1], lift: 3 } }, { label: 'Broken', opts: { state: 'broken' } }],
   hitbox: (opts = {}) => (opts.state === 'broken' ? [] : [{ type: 'box', size: [...(opts.wall || [1, 1]), 1], pos: [0, opts.lift || 0, 0], note: 'solid until it breaks' }]),
   palette: [{ key: 'color', label: 'Bricks', design: '#' + BODY.toString(16), shades: SH.slice(1).map((c) => '#' + c.toString(16).padStart(6, '0')) }, { key: 'mortar', label: 'Mortar', design: '#' + MORTAR.toString(16), shades: [] }],
-  blurb: 'One metre of brick wall. Bricks side by side read as one wall, and each breaks into its own pieces.',
-  notes: 'A plain brick block: three courses of long and short terracotta bricks in three close tones, with dark mortar set back between them as in Build 42. Every brick is whole and plain. When it breaks, its own bricks burst out and scatter.',
+  blurb: 'One metre of brick wall. Each is a block of its own, and pops into a few lumps when it breaks.',
+  notes: 'A plain brick block: three courses of long and short terracotta bricks in three close tones, with dark mortar set back between them as in Build 42. Every brick is whole and plain. When it breaks, a few plain lumps pop out and are gone in under a second.',
 };

@@ -130,7 +130,7 @@ export class Winder {
         this.keyPos(this.proxy.pos); this.proxy.pos.y -= 0.4; h.tick(dt);
         const near = h.near === this.proxy && !h.panel;
         this.proxy.prompt = this.sprung > 0 ? '' : 'Wind'; // the lamps on the key show how far it is wound
-        if (near && ctx.input?.action?.held) { this.holdT -= dt; if (this.holdT <= 0) { this.holdT = 0.6; this.wind('hand'); } } else this.holdT = 0.55;
+        if (near && ctx.input?.action?.held && !ctx.player?.actionSpent) { this.holdT -= dt; if (this.holdT <= 0) { this.holdT = 0.6; this.wind('hand'); } } else this.holdT = 0.55;
         // bare-handed bonk: attack pressed right next to the key
         const pl = ctx.player;
         if (this.bonk && strikeBtn(ctx.input)?.pressed && pl && !pl.mounted && this.hitCd <= 0 && this.canInteract() && pl.pos.distanceTo(this.proxy.pos) < 1.7) { this.hitCd = 0.35; this.wind('hit'); }

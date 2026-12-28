@@ -13,8 +13,12 @@
 //   vertex(x, y, z, nx, ny, nz, flat, prim) -> { uv:[u,v], c: brightness }
 import * as THREE from 'three';
 
+//   Anything longer than SPAN is also cut every SPAN metres (lines.cuts). Triangles hundreds of metres long get so inexact when they pass
+//   right under the camera that two of them can come apart along their shared edge: the grass showed a strip of bare earth.
+const SPAN = 300;
 export function gridLines(features, avoid = features.map((f) => f.at)) {
-  let L = [];
+  let L = [], from = Infinity, to = -Infinity; for (const { at } of features) { from = Math.min(from, at); to = Math.max(to, at); }
+  const parts = Math.max(1, Math.ceil((to - from) / SPAN)) || 1, cuts = Array.from({ length: parts - 1 }, (_, i) => from + (to - from) * (i + 1) / parts); L.push(...cuts);
   // two lines outside each face: where another solid carries on past it, the crease between them stays this narrow instead of its
   // slanted light spreading over the whole wall
   for (const { at, into, steps } of features) { L.push(at - into * 0.047, at - into * 0.1); for (const s of steps) L.push(at + into * s); }
@@ -22,7 +26,7 @@ export function gridLines(features, avoid = features.map((f) => f.at)) {
   L = L.map((x) => { for (const s of spots) if (Math.abs(x - s) < 0.007) return s + (x < s ? -0.0095 : 0.0095); return x; }).sort((a, b) => a - b);
   const out = []; // drop crowded lines, but never the last one between two faces
   for (const x of L) { const p = out[out.length - 1]; if (p !== undefined && x - p < 0.016 && !spots.some((s) => s > p && s < x)) continue; if (p === undefined || x > p + 1e-6) out.push(x); }
-  return out;
+  out.cuts = cuts; return out;
 }
 
 const SOFT = 0.04, T = 24; // the grid is walked in tiles of T cells, so empty space costs nothing
@@ -83,20 +87,22 @@ export function skin({ prims, lines }) {
   }
   // corners in the order (u-1,v-1) (u,v-1) (u,v) (u-1,v), with u, v = the next two axes after the edge's own
   for (const q of quads) { const [a, , ...c] = q, u = (a + 1) % 3, w = (a + 2) % 3, get = (du, dw) => { const p = [...c]; p[u] -= du; p[w] -= dw; return cell.get(id(...p)); }; q.v = [get(1, 1), get(0, 1), get(0, 0), get(1, 0)]; }
-  return { pos, nor, prim, quads };
+  return { pos, nor, prim, quads, cuts: lines.map((l) => l.cuts || []) };
 }
 
 export function skinGeometry(net, { group = () => 0, vertex, attributes }) {
   const p = net.pos, N0 = net.nor, count = net.prim.length, looks = new Array(count);
   const near = (x, y, tol) => Math.abs(x - y) < tol, same = (m, o, a) => { for (let k = 0; k < 3; k++) if ((k !== a && !near(p[m * 3 + k], p[o * 3 + k], 2e-5)) || !near(N0[m * 3 + k], N0[o * 3 + k], 2e-3)) return false; return true; };
   const look = (v) => (looks[v] ||= vertex(p[v * 3], p[v * 3 + 1], p[v * 3 + 2], N0[v * 3], N0[v * 3 + 1], N0[v * 3 + 2], false, net.prim[v]));
+  const tileOf = (at, a) => { let n = 0; for (const c of net.cuts?.[a] || []) if (c < at) n++; return n; }; // which stretch between two cuts
   // 1. what each square is: flat, or straight along one axis (a rounded edge), or neither
   const flats = new Map(), used = new Uint8Array(count), runs = [0, 1, 2].map(() => new Uint8Array(count)), prev = [0, 1, 2].map(() => new Int32Array(count).fill(-1)), next = [0, 1, 2].map(() => new Int32Array(count).fill(-1)), soft = [], strips = new Map(), tilt = [0, 1, 2].map(() => new Float64Array(count)); // tilt: 0 when the flat faces before and after a point along an axis are the same ones
   for (const q of net.quads) {
     const [a, sg, ...c] = q, u = (a + 1) % 3, w = (a + 2) % 3, V = q.v, h = p[V[0] * 3 + a]; for (const v of V) used[v]++;
     next[u][V[0]] = V[1]; next[u][V[3]] = V[2]; prev[u][V[1]] = V[0]; prev[u][V[2]] = V[3]; next[w][V[0]] = V[3]; next[w][V[1]] = V[2]; prev[w][V[3]] = V[0]; prev[w][V[2]] = V[1];
     if (V.every((v) => near(p[v * 3 + a], h, 1e-4))) {
-      const key = a + '|' + sg + '|' + c[a] + '|' + group(a, sg, (p[V[0] * 3] + p[V[2] * 3]) / 2, (p[V[0] * 3 + 1] + p[V[2] * 3 + 1]) / 2, (p[V[0] * 3 + 2] + p[V[2] * 3 + 2]) / 2);
+      const tile = [u, w].map((x) => tileOf(p[V[2] * 3 + x], x)); // by its far corner: points lie between two cuts, never on one
+      const key = a + '|' + sg + '|' + c[a] + '|' + tile + '|' + group(a, sg, (p[V[0] * 3] + p[V[2] * 3]) / 2, (p[V[0] * 3 + 1] + p[V[2] * 3 + 1]) / 2, (p[V[0] * 3 + 2] + p[V[2] * 3 + 2]) / 2);
       let f = flats.get(key); if (!f) flats.set(key, f = { a, sg, u, w, cells: new Map(), mark: Math.sqrt(flats.size + 2) }); f.cells.set(c[u] * 65536 + c[w], q);
       for (const v of V) { runs[u][v]++; runs[w][v]++; }
       const [A, B, D, E] = V, m = f.mark; tilt[u][A] += m; tilt[u][E] += m; tilt[u][B] -= m; tilt[u][D] -= m; tilt[w][A] += m; tilt[w][B] += m; tilt[w][D] -= m; tilt[w][E] -= m;
@@ -104,7 +110,7 @@ export function skinGeometry(net, { group = () => 0, vertex, attributes }) {
   }
   // 2. a point in the middle of a straight stretch adds nothing: every square round it runs along that axis, and shape and shade carry on evenly
   const spare = new Uint8Array(count);
-  for (let v = 0; v < count; v++) if (used[v] === 4) for (const a of [0, 1, 2]) { if (runs[a][v] !== 4 || Math.abs(tilt[a][v]) > 1e-9) continue; const m = prev[a][v], o = next[a][v]; if (m < 0 || o < 0 || !same(m, v, a) || !same(o, v, a)) continue;
+  for (let v = 0; v < count; v++) if (used[v] === 4) for (const a of [0, 1, 2]) { if (runs[a][v] !== 4 || Math.abs(tilt[a][v]) > 1e-9) continue; const m = prev[a][v], o = next[a][v]; if (m < 0 || o < 0 || !same(m, v, a) || !same(o, v, a) || tileOf(p[v * 3 + a], a) !== tileOf(p[o * 3 + a], a)) continue;
     const t = (p[v * 3 + a] - p[m * 3 + a]) / (p[o * 3 + a] - p[m * 3 + a]), A = look(m), B = look(o), C = look(v), mid = (x, y) => x + (y - x) * t;
     if (near(mid(A.c, B.c), C.c, 0.004) && near(mid(A.uv[0], B.uv[0]), C.uv[0], 2e-3) && near(mid(A.uv[1], B.uv[1]), C.uv[1], 2e-3)) { spare[v] = 1; break; } }
   // 3. triangles

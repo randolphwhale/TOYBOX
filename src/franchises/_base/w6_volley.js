@@ -62,6 +62,8 @@ const volleyNet = {
   id: 'volley_net', category: 'sports', label: 'Volley Court', tags: ['volley', 'net', 'court', 'tennis', 'volleyball', 'badminton', 'table tennis', 'ping pong', 'dodgeball', 'rules', 'sports'],
   description: 'A net-sport court with rules: tennis, volleyball, badminton, table tennis or dodgeball. Your side is -Z. Walk onto it to play; adds a ball and a rival if missing.',
   size: [12, 1.2, 21], scaleMode: 'none',
+  measures: { x: { prop: 'width', from: 4 }, z: { prop: 'length', from: 6 } }, // 0 is the sport's own size, so an arrow never goes there
+  sizeFor: (part) => { const D = courtDims(part?.props?.sport, part?.props || {}), m = D.floor > 0 ? D.margin : 0; return [(D.halfW + (m || 0.35)) * 2, Math.max(0.6, D.netTop + 0.05), (D.halfLen + m) * 2]; },
   props: {
     sport: sportProp,
     length: { type: 'number', label: 'Court length (0 = standard)', default: 0, min: 0, max: 60, step: 1 },

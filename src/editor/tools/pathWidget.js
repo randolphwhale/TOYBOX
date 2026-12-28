@@ -19,6 +19,7 @@
 //     onSelect(index),                   // node selection changed (-1 = none)
 //     beads(state) -> [[x,y,z],...],     // optional time beads (one per 0.5 s of travel; owner computes them)
 //     menu: [{label, icon, run(widget), when?(widget)}],  // extra right-click items (e.g. "Convert to shared track")
+//     actions: [{label, icon, tip, run(widget)}],         // the owner's own buttons at the end of the bar (what to do next)
 //     label: 'Path',                     // shown in the path bar
 //   });
 //   w.setState({ pts:[[x,y,z],...] (WORLD metres), closed, curve, radius, nodes:[{wait,speedMul,signal,name}], sharp:[i] });
@@ -59,7 +60,7 @@ export function screenOf(ed, p, out = {}) {
 // Centre x for a floating bar at row y: the middle of the widest stretch of that row where the 3D view is uncovered
 // (palette, docks and other floating UI are skipped). Re-measured at most twice a second per row.
 const _spanCache = new Map();
-const OWN_FLOAT = '.tbpw-bar, .tbm-prev, .tbpw-bubble, .tbpw-menu, .tb-toasts';
+const OWN_FLOAT = '.tbband, .tbpw-bar, .tbm-prev, .tbpw-bubble, .tbpw-menu, .tb-toasts';
 export function freeSpan(ed, y) {
   const c = ed?.canvas; if (!c || typeof document === 'undefined' || !document.elementFromPoint) return null;
   const r = c.getBoundingClientRect(); const key = Math.round(y / 8) + ':' + Math.round(r.width) + 'x' + Math.round(r.height);
@@ -427,6 +428,7 @@ export class PathWidget {
       kids.push(h('button', { class: 'tbpw-b', 'data-tip': 'Reverse direction', 'data-key': 'R', onclick: () => this.reverse(), html: icon('rotate', 15) }));
       kids.push(h('button', { class: 'tbpw-b', 'data-tip': 'More path actions', 'data-sub': 'Flatten, drop to ground, copy and paste (or right-click the path)', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); this.openMenu(r.left, r.bottom + 4); }, html: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>' }));
     }
+    if (!this.drawing) for (const a of this.opts.actions || []) kids.push(h('button', { class: 'tbpw-b on', 'data-tip': a.tip, onclick: () => a.run(this), html: icon(a.icon, 15) + a.label }));
     this._bar.replaceChildren(...kids);
   }
   _placeBar() {

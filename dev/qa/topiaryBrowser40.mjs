@@ -13,7 +13,7 @@ heavySlot();
 const hash=createHash('sha256').update(readFileSync(html)).digest('hex');
 const game=await resolveGame('tb-unboxing'),P=await puppeteer(),timeout=1200000;
 const b=await P.launch({headless:'shell',protocolTimeout:timeout,timeout,
- args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 const errors=[],network=[],rows=[];
 try{
  const page=await b.newPage();

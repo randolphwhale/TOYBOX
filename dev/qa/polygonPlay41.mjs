@@ -12,7 +12,7 @@ mkdirSync(root,{recursive:true});
 const course=(await readShare(readFileSync(levelFile,'utf8'))).level;
 assert.equal(course.name,'Mothlight Lane');
 const artOf=l=>l.parts.filter(p=>p.type==='polygon_decor').map(p=>p.props.$art);
-const P=await puppeteer(),browser=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),browser=await P.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 const page=await browser.newPage(),errors=[],net=[];
 const log=(label,value)=>console.log(label,JSON.stringify(value));
 async function shot(file){

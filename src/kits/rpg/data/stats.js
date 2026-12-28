@@ -2,6 +2,7 @@
 // Pure data + maths (no THREE, no DOM): the engine (../engine.js), the book UI and the tests all read these.
 // Platforming feel is never a stat: nothing here touches run speed, jump height, gravity or air control.
 import { getWeapon, allWeapons, getCostume, allCostumes } from '../../../systems/api.js';
+import { favourRare } from '../../../parts/lootRules.js';
 
 export const STAT_IDS = ['might', 'aim', 'spark', 'grit', 'zip', 'luck'];
 export const STATS = {
@@ -75,9 +76,9 @@ export const RARITIES = [
   { id: 'mythic', label: 'Mythic', color: '#ffc61a', affixes: 3, budget: 1.7, weight: 0.6 },
 ];
 export const RARITY = Object.fromEntries(RARITIES.map((r, i) => [r.id, { ...r, rank: i }]));
-// luck shifts weight toward rarer entries (+1% rare weight per point, cards_home_rpg 4.1)
-export function rollRarity(rng, luck = 0, floor = 0) {
-  const w = RARITIES.map((r, i) => (i < floor ? 0 : r.weight * (i ? 1 + luck * 0.04 * i : Math.max(0.3, 1 - luck * 0.01))));
+// luck shifts weight toward rarer entries (+1% rare weight per point, cards_home_rpg 4.1); rare: how many times as often Rare and better come
+export function rollRarity(rng, luck = 0, floor = 0, rare = 1) {
+  const [w] = favourRare(RARITIES.map((r, i) => (i < floor ? 0 : r.weight * (i ? 1 + luck * 0.04 * i : Math.max(0.3, 1 - luck * 0.01)))), RARITIES.map((r) => r.weight), rare);
   let t = w.reduce((a, b) => a + b, 0) * rng(); for (let i = 0; i < w.length; i++) { t -= w[i]; if (t <= 0) return RARITIES[i].id; }
   return 'plain';
 }
@@ -175,8 +176,8 @@ export const allCostumeWearables = () => allCostumes().map((c) => costumeWearabl
 export const allWeaponIds = () => allWeapons().map((w) => w.id);
 
 // roll a gear instance: {uid, base:'gear:<weaponId>' | wearable id, rarity, affixes[], lvl, plus}
-export function rollGear(rng, base, { luck = 0, lvl = 1, rarity = null } = {}) {
-  const r = RARITY[rarity || rollRarity(rng, luck)] || RARITY.plain;
+export function rollGear(rng, base, { luck = 0, rare = 1, lvl = 1, rarity = null } = {}) {
+  const r = RARITY[rarity || rollRarity(rng, luck, 0, rare)] || RARITY.plain;
   const pool = AFFIXES.map((a) => a.id); const affixes = [];
   for (let i = 0; i < r.affixes && pool.length; i++) affixes.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
   return { uid: 'g' + Math.floor(rng() * 1e9).toString(36), base, rarity: r.id, affixes, lvl: Math.max(1, Math.round(lvl)), plus: 0 };

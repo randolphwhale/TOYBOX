@@ -3,7 +3,7 @@
 //   the inside of a piece never shows. What it can't judge is whether it looks good: node dev/terrain/sheet.mjs draws the pictures. Look at them.
 // Run: node dev/qa/successor/terrainLooks.test.mjs [--all: print every number]
 import { createRequire } from 'module'; import { serve } from '../../remodel/serve.mjs'; import { SHEETS } from '../../terrain/cases.mjs';
-const LIMIT = 1.6, { chromium } = createRequire('/')('playwright'), s = await serve(), b = await chromium.launch(), p = await b.newPage(); let bad = 0, n = 0;
+const LIMIT = 1.6, { chromium } = createRequire(import.meta.url)('playwright'), s = await serve(), b = await chromium.launch(), p = await b.newPage(); let bad = 0, n = 0;
 p.on('pageerror', (e) => { bad++; console.log('FAIL page error', e.message); }); await p.goto(`http://127.0.0.1:${s.address().port}/dev/terrain/sheet.html`); await p.waitForFunction('window.ready');
 for (const sheet of Object.values(SHEETS)) for (const { label, parts } of sheet.cells) { n++; const flat = !/joined|Donut|small, top|Arch|Loop|Half-pipe, narrow/.test(label) /* an arch's and a loop's tops curve, so their light runs one way; the half-pipe and the tunnel, painted alike, are measured. joined tops lie at several heights; on a metre of grass single strands are what you see */, r = await p.evaluate((q) => window.judge(q), parts);
   if (process.argv.includes('--all')) console.log(label, r.grain.toFixed(2), r.backs);

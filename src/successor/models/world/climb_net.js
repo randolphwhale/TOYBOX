@@ -23,7 +23,8 @@ export default {
   variants: [{ label: 'Normal', opts: {} }, { label: 'Small', opts: { width: 1.5, height: 2 } }, { label: 'Large', opts: { width: 7, height: 6 } }, { label: 'Net only', opts: { frame: false } }],
   hitbox: (opts = {}) => { const { W, H, frame } = dims(opts); return [
     { type: 'box', size: [W, H, 1], pos: [0, 0, 0], sensor: true, climb: 'net', standoff: 0.42, note: 'climb it from the front or the back' },
+    { type: 'box', size: [W, H, 0.14], pos: [0, 0, 0], note: 'the ropes: solid. Only a hero holding the net turns round through them' },
     ...(frame ? [...[-1, 1].map((s) => ({ type: 'box', size: [0.32, H + 0.1, 0.32], pos: [s * (W / 2 + 0.14), 0, 0], note: 'post' })), { type: 'box', size: [W, 0.32, 0.32], pos: [0, H - 0.04, 0], oneWay: true, note: 'top beam: stand on it, never blocks the climb over the top' }] : [])]; },
-  notes: 'A fat cream rope net in one plump orange frame. The net bellies out a little and breathes in the wind. Climb it from both sides; the posts are solid and you can stand on the beam. A bigger net gets more ropes, never thicker or wider ones.',
+  notes: 'A fat cream rope net in one plump orange frame. The net bellies out a little and breathes in the wind. Climb it from both sides; nobody falls or runs through it. The posts are solid and you can stand on the beam. A bigger net gets more ropes, never thicker or wider ones.',
 };
 function tubeLine(pts) { return tube(pts, R, R, { seg: 6, rings: 4, caps: false, up: V3(0, 0, 1) }); }

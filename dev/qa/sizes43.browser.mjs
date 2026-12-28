@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { serve, DIST, opt, log } from './lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const out = opt('out', ''), { srv, url } = serve(DIST);
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader'] });
 const pg = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: out ? 2 : 1 });
 const errors = []; pg.on('pageerror', (e) => errors.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const show = (id) => pg.evaluate((x) => app.editor.ui.propsScroll.querySelector(`[data-sec="${x}"]`).scrollIntoView({ block: 'center' }), id);

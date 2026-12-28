@@ -33,7 +33,7 @@ export class WeaponMotion {
     const g=this.group;g.visible=true;
     tip.getWorldPosition(g.position);
     if(ctx.camera?.isCamera)g.quaternion.copy(ctx.camera.quaternion);
-    const t=ctx.time||0;
+    const t=ctx.heroTime??ctx.time??0;
     this.star.rotation.set(t*3,t*8,0);
     this.hoop.rotation.y=ready?Math.cos(t*25)*.6:Math.cos(t*7)*.23;
     this.hoop.scale.setScalar(1.5-k*.85);

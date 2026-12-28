@@ -294,7 +294,7 @@ export class Input {
     if (this._acts(code) && this._isTHKey(code)) this._noteFamily('th');
     // held at once; the press EDGE only if the event reaches the page (bubble phase): a panel or the modal stack that handled the key
     // (Esc, a menu's Space / E / P) stopped it, and so it does not also jump / interact / pause the game
-    const edges = !(menuOpen() || uiBlocksInput());
+    const edges = !ev.again && !(menuOpen() || uiBlocksInput()); // again: held all along, not a new press
     this._codeDown(code, edges && !ev.event);
     if (edges && ev.event) this._pend = ev.event;
   }

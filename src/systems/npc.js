@@ -501,7 +501,7 @@ function createHub(ctx) {
           if (e.alive === false || e.inactive || !e.pos || e.canInteract?.() === false) continue;
           const r=e.talkRange??2.2, delta=intoBody(ctx,p,_v.subVectors(e.pos,p.pos));
           if (delta.y>1.6 || delta.y< -2.4) continue;
-          const d2=delta.x*delta.x+delta.z*delta.z; if (d2 < r * r && d2 < bd) { bd = d2; best = e; }
+          const side=ctx.kits?.view?.sideReach?.(delta.x,delta.z), d2=side!=null?side*side:delta.x*delta.x+delta.z*delta.z; if (d2 < r * r && d2 < bd) { bd = d2; best = e; }
         }
       }
       H.near = best;

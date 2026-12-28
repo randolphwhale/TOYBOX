@@ -420,6 +420,7 @@ export const REHOME = {
   base_wooden_sword: 'quickblade:twin',
   // the remade ones play like the legacy ones they are named after
   bow: 'shortbow:key', slingshot: 'popper:kindling', squeaky_mallet: 'mallet:crowdpleaser', toy_blaster: 'popper:twin', grappling_hook: 'anchor:kindling', boardwalk_shotgun: 'scatter:heavyhand,giantkiller',
+  discus: 'chakram:crowdpleaser',
   carni_balance_pole: 'vaulter:reach',
   carni_big_top_parasol: 'rig',
   carni_confetti_cannon: 'scatter:splitting',

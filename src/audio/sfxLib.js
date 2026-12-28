@@ -29,6 +29,7 @@ const R = {
   win: (o, t, p) => { const mel = [0, 4, 7, 12, 7, 12, 16, 19, 24]; mel.forEach((n, i) => tone(o, t + i * 0.11, { type: 'square', f: N(n) * p, dur: 0.2, vol: 0.1, filter: 3500 })); [0, 4, 7].forEach((n) => tone(o, t + 0.99, { type: 'triangle', f: N(n + 12) * p, dur: 1.0, vol: 0.12, vib: 4 })); },
   ui: (o, t, p) => tone(o, t, { type: 'triangle', f: 1000 * p, f2: 1300 * p, dur: 0.05, vol: 0.12 }),
   kick: (o, t, p) => { tone(o, t, { type: 'square', f: 240 * p, f2: 520 * p, dur: 0.07, vol: 0.14, filter: 2000 }); noise(o, t, { dur: 0.05, vol: 0.12, f: 2500 }); },
+  thump: (o, t, p) => { tone(o, t, { type: 'sine', f: 150 * p, f2: 46 * p, dur: 0.2, vol: 0.34 }); tone(o, t, { type: 'triangle', f: 320 * p, f2: 90 * p, dur: 0.07, vol: 0.16 }); noise(o, t, { dur: 0.09, vol: 0.2, f: 1500 * p, f2: 200 }); }, // the ending of a combo lands
   explode: (o, t, p) => { noise(o, t, { dur: 0.7, vol: 0.32, f: 1800 * p, f2: 60 }); tone(o, t, { type: 'sine', f: 90 * p, f2: 30, dur: 0.6, vol: 0.3 }); },
   checkpoint: (o, t, p) => arp(o, t, [7, 12, 16, 19, 24], { step: 0.07, type: 'triangle', vol: 0.2, dur: 0.22, p }),
   oneup: (o, t, p) => arp(o, t, [16, 19, 28, 24, 26, 31], { step: 0.08, type: 'square', vol: 0.1, dur: 0.14, p, filter: 4000 }),
@@ -52,6 +53,14 @@ const R = {
   // ===================== W3-11: names that used to be aliases now have their own voice =====================
   swing: (o, t, p) => { noise(o, t, { dur: 0.16, vol: 0.24, type: 'bandpass', f: 900 * p, f2: 2600 * p, q: 2.2, attack: 0.03 }); tone(o, t, { type: 'sine', f: 300 * p, f2: 180 * p, dur: 0.12, vol: 0.05 }); },
   slash: (o, t, p) => { noise(o, t, { dur: 0.12, vol: 0.26, type: 'highpass', f: 2600 * p, f2: 6000 * p, attack: 0.01 }); noise(o, t + 0.02, { dur: 0.08, vol: 0.14, type: 'bandpass', f: 1400 * p, q: 3 }); },
+  // the Discus (systems/discus.js)
+  disc_throw: (o, t, p) => { noise(o, t, { dur: 0.2, vol: 0.24, type: 'bandpass', f: 900 * p, f2: 2600 * p, q: 1.6, attack: 0.02 }); tone(o, t, { type: 'triangle', f: 420 * p, f2: 900 * p, dur: 0.12, vol: 0.09 }); },
+  disc_throw_big: (o, t, p) => { noise(o, t, { dur: 0.32, vol: 0.28, type: 'bandpass', f: 600 * p, f2: 2800 * p, q: 1.3, attack: 0.03 }); tone(o, t, { type: 'triangle', f: 330 * p, f2: 990 * p, dur: 0.2, vol: 0.12 }); },
+  disc_hum: (o, t, p) => { tone(o, t, { type: 'triangle', f: 300 * p, f2: 340 * p, dur: 0.15, vol: 0.035, attack: 0.04 }); noise(o, t, { dur: 0.14, vol: 0.03, type: 'bandpass', f: 1500 * p, q: 3, attack: 0.05 }); },
+  disc_hit: (o, t, p) => { tone(o, t, { type: 'square', f: 380 * p, f2: 150 * p, dur: 0.09, vol: 0.15, filter: 2200 }); tone(o, t, { type: 'triangle', f: 1180 * p, f2: 880 * p, dur: 0.1, vol: 0.1 }); noise(o, t, { dur: 0.05, vol: 0.18, f: 1800 }); },
+  disc_clink: (o, t, p) => { tone(o, t, { type: 'triangle', f: 1500 * p, f2: 1250 * p, dur: 0.08, vol: 0.11, attack: 0.001 }); noise(o, t, { dur: 0.04, vol: 0.12, f: 1300 }); },
+  disc_bounce: (o, t, p) => { tone(o, t, { type: 'triangle', f: 240 * p, f2: 820 * p, dur: 0.2, vol: 0.2 }); tone(o, t + 0.05, { type: 'sine', f: 980 * p, f2: 1480 * p, dur: 0.16, vol: 0.1 }); },
+  disc_catch: (o, t, p) => { noise(o, t, { dur: 0.05, vol: 0.2, f: 900 * p, f2: 300 }); tone(o, t, { type: 'triangle', f: 620 * p, f2: 820 * p, dur: 0.07, vol: 0.12 }); },
   clang: (o, t, p) => { for (const [m, v] of [[1, 0.12], [2.41, 0.07], [3.93, 0.05], [5.4, 0.03]]) tone(o, t, { type: 'sine', f: 620 * p * m, dur: 0.35 / Math.sqrt(m), vol: v, attack: 0.001 }); noise(o, t, { dur: 0.03, vol: 0.2, type: 'highpass', f: 4000 }); },
   bow: (o, t, p) => { tone(o, t, { type: 'triangle', f: 220 * p, f2: 140 * p, dur: 0.12, vol: 0.16, attack: 0.001 }); noise(o, t + 0.01, { dur: 0.2, vol: 0.15, type: 'bandpass', f: 1800 * p, f2: 900, q: 2, attack: 0.02 }); },
   laser: (o, t, p) => { tone(o, t, { type: 'sawtooth', f: 1800 * p, f2: 300 * p, dur: 0.16, vol: 0.09, filter: 3500 }); tone(o, t, { type: 'square', f: 1200 * p, f2: 240 * p, dur: 0.12, vol: 0.05, filter: 2500 }); },
@@ -211,6 +220,7 @@ const R = {
   medal_silver: (o, t, p) => { arp(o, t, [7, 12, 16, 19], { step: 0.08, type: 'triangle', vol: 0.12, dur: 0.3, p }); R.bell(o, t + 0.32, p); },
   medal_gold: (o, t, p) => { arp(o, t, [7, 12, 16, 19, 24], { step: 0.08, type: 'square', vol: 0.07, dur: 0.25, p, filter: 4000 }); R.bell(o, t + 0.4, p * 1.26); [12, 16, 19].forEach((n) => tone(o, t + 0.4, { type: 'triangle', f: N(n + 12) * p, dur: 1.0, vol: 0.06, vib: 4 })); },
   medal_crown: (o, t, p) => { R.medal_gold(o, t, p); R.firework(o, t + 0.5, p); },
+  slap: (o, t, p) => { noise(o, t, { dur: 0.045, vol: 0.32, type: 'bandpass', f: 1900 * p, f2: 900 * p, q: 0.9, attack: 0.001 }); noise(o, t + 0.008, { dur: 0.03, vol: 0.14, type: 'highpass', f: 3800, attack: 0.001 }); }, // an open hand, small and dry
   beat_tick: (o, t, p) => tone(o, t, { type: 'sine', f: 1600 * p, dur: 0.03, vol: 0.06, attack: 0.001 }),
   beat_tock: (o, t, p) => tone(o, t, { type: 'sine', f: 1100 * p, dur: 0.04, vol: 0.07, attack: 0.001 }),
   timer_tick: (o, t, p) => { noise(o, t, { dur: 0.015, vol: 0.12, type: 'bandpass', f: 4000 * p, q: 4 }); },

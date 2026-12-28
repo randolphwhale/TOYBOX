@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const root=fileURLToPath(new URL('../../../docs/qa/release/build40/gravity/',import.meta.url));
 const source=resolve(process.argv[2]||'../Toybox-Builder.html');
 const P=await puppeteer();
-const browser=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader',
+const browser=await P.launch({headless:'shell',args:['--no-sandbox','--webgl-antialiasing-mode=none',
  '--enable-unsafe-swiftshader','--renderer-process-limit=1']});
 try{
  const p=await browser.newPage(),errors=[],requests=[];

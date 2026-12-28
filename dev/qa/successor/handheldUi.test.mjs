@@ -80,7 +80,7 @@ try {
     await ev(() => { app.hud.clearToasts(); app.hud.knackQ.push('wallKick'); app.hud.callout("Time's up!", { kind: 'bad', ms: 1500 }); }); await sleep(700); const big = (await check('badge', 10)).map((d) => d.of).join(' '); assert.ok(/hz-knack on/.test(big) && /hz-callout on/.test(big), big); await shot('badge'); await quiet(); await sleep(400);
     const look = () => ev(() => document.querySelector('.hx-weapon canvas').toDataURL()), was = await look(); await ev(() => app.world.ctx.equipment.cycle()); await sleep(1500); assert.notEqual(await look(), was, 'another tool, another picture');
   });
-  const PAGES = ['main', 'extras', 'muts', 'moves'];
+  const PAGES = ['main', 'extras', 'muts', 'moves', 'attacks'];
   await test('the pause menu: pages and keys', async () => {
     await ev(() => app.pauseGame()); await sleep(500);
     for (const p of PAGES) { await ev((x) => app.pause.open(x), p); await sleep(200); await check('pause ' + p, 1); await shot('pause-' + p); }

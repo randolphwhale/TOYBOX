@@ -23,6 +23,7 @@ const { kitsFor } = await import(path.join(ROOT, 'src/kits/load.js'));
 const { systemsIn, systemOfType } = await import(path.join(ROOT, 'src/game/systems.js'));
 const { SYSTEM } = await import(path.join(ROOT, 'src/game/systemsList.js'));
 const { tileToScale } = await import(path.join(ROOT, 'src/terrain/index.js'));
+const { measuresOf, measuredProps } = await import(path.join(ROOT, 'src/parts/measures.js'));
 const { TOYPACKS } = await import(path.join(ROOT, 'src/toypacks/index.js'));
 
 const FILE = path.join(ROOT, 'dev/qa/successor/pieceRules.known.json'), LIST = path.join(ROOT, 'docs/successor/PIECE-CHECKLIST.md');
@@ -83,6 +84,25 @@ rule('words', () => { // Invisible, Hidden and False each mean one thing, and ha
     if (/\bhid(e|den)\b/i.test(p.label || '') && /in play/i.test(p.label)) wrong('words', d.id + '.' + k, `"${p.label}": there but unseen is Invisible`);
   }
 });
+// w, of the Signpost: "it will not have legible text on it from now on; it will be more like just a squiggle and will have to be interacted with".
+// Every piece is built with odd words in its text settings, on a canvas that writes down what is written on it.
+rule('signs', () => {
+  const WORD = 'Zebra Quiz', real = globalThis.document; let said = [];
+  const paint = () => new Proxy({ font: '10px x', measureText: (t) => ({ width: String(t).length * 6 }), fillText: (t) => said.push(String(t)), strokeText: (t) => said.push(String(t)), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}),
+    getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  globalThis.document = { ...real, __qaStub: undefined, createElement: (t) => (t === 'canvas' ? { width: 1, height: 1, style: {}, getContext: paint, toDataURL: () => '' } : real.createElement(t)) };
+  const mute = silence(); let read = 0;
+  try {
+    for (const d of defs) {
+      const words = Object.entries(d.props || {}).filter(([, p]) => p?.type === 'text').map(([k]) => k); if (!words.length || !d.buildMesh) continue;
+      said = []; let g = null; try { g = d.buildMesh(part(d, Object.fromEntries(words.map((k) => [k, WORD]))), kit); } catch { continue; } // `works` tells of one that does not build
+      const info = g?.userData?.signRead; if (info) read++;
+      if (said.some((t) => /zebra|quiz/i.test(t))) wrong('signs', d.id, 'writes the maker\'s words on itself. Show a squiggle, and let Lad read it with the interact key');
+      else if (info && info.read !== 'always') wrong('signs', d.id, 'shows no words, so it must always be readable: read: \'always\' in readInfo()');
+    }
+  } finally { globalThis.document = real; mute.restore(); }
+  if (whole && !read) wrong('signs', 'wooden_signpost', 'no sign was found to check');
+});
 rule('choices', () => { // a drop-down list in the settings has a value and a name to read for every choice, and starts on one of them
   for (const d of defs) for (const [k, p] of Object.entries(d.props || {})) {
     if (p?.type !== 'select' || !Array.isArray(p.options)) continue;
@@ -139,7 +159,8 @@ rule('texture', () => { // the terrain block, and land shapes that wear its text
 // cost: a performance limit, not a style rule (w wants no piece plainer than its legacy version). Twice the guide in remodel/DETAIL.md, as remodel/CRAFT.md allows
 // pickups whose shape w approved as it is, in two draws each: the boot's thick bolts, and the cape's folded cloth with its lining (one cloth, worked out once for all of them)
 // Two of the black and white endings: two whole poles, and a cloth of checks cut finely enough to wave
-const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050, race_finish: 600, md_finish_zone: 700 };
+// The Updraft Fan: five twisted blades under a guard, and the strokes of air, which are longer the higher it blows
+const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050, race_finish: 600, md_finish_zone: 700, updraft_fan: 700 };
 const DRAWS = 12, LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : APPROVED[d.id] ? APPROVED[d.id] : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
   : ['items', 'powerups', 'spells'].includes(d.category) && !e?.colliders?.some((c) => c.solid) ? 250 : 500);
 const triangles = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) { const g = m.geometry; n += ((g.index || g.attributes.position).count / 3) * (m.isInstancedMesh ? m.count : 1); } }); return Math.round(n); };
@@ -217,6 +238,39 @@ if (['solid', 'bounce', 'reacts', 'cost', 'works', 'planet'].some(wantRule)) {
     }
   });
 }
+
+// ---------------------------------------------------------------- size: arrows, Placement and outline tell the same story
+rule('measures', () => {
+  // `<id>.<setting>` is what goes on a list. Whatever a setting does to the model, the outline in the editor does too. A setting that is a
+  // length and changes the model is a size: it is named in def.measures (src/parts/measures.js), so it stands under Placement.
+  const LENGTH = /\b(width|height|depth|length|radius|size|span|thickness|spread|wide|tall|long)\b|\(m\)/i;
+  const modelOf = (p, d) => { const mute = silence(); try { const m = d.buildMesh?.(p, kit); if (!m) return null; m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m); return b.isEmpty() ? null : b.getSize(new THREE.Vector3()).toArray(); } catch { return null; } finally { mute.restore(); } };
+  const outline = (p, d) => { const s = d.sizeFor?.(p); return Array.isArray(s) && s.length === 3 ? s : d.size; };
+  const shown = (s, p) => { try { return !s.hidden && !(s.hideIf && s.hideIf(p)) && !(s.showIf && !s.showIf(p)); } catch { return true; } };
+  for (const d of defs) {
+    const base = part(d), ways = [{}];
+    if (typeof d.measures === 'function') for (const [k, s] of Object.entries(d.props)) if (s.type === 'select') for (const o of s.options || []) { const v = o?.value ?? o, q = part(d, { [k]: v }); if (JSON.stringify(measuresOf(d, q)) !== JSON.stringify(measuresOf(d, base))) ways.push({ [k]: v }); }
+    for (const way of ways) {
+      const p0 = part(d, way), m0 = modelOf(p0, d), s0 = outline(p0, d), M = measuresOf(d, p0), name = Object.values(way)[0] ? ` (${Object.values(way)[0]})` : '';
+      if (!m0) continue;
+      for (const [k, s] of Object.entries(d.props || {})) {
+        if ((s.type || 'number') !== 'number' || k[0] === '$' || k === 'sectionCount' || !shown(s, p0)) continue; // Sections puts copies side by side
+        const now = p0.props[k] ?? s.default, [lo, hi] = s.soft || [s.min, s.max];
+        for (const v of [now + (hi - now) * 0.5, now + (lo - now) * 0.5].map((v) => (s.step >= 1 ? Math.round(v) : v))) {
+          const q = part(d, { ...way, [k]: v }), m1 = modelOf(q, d); if (!m1 || Math.abs(v - now) < 1e-6) continue; const s1 = outline(q, d);
+          const grew = m1.map((x, i) => x - m0[i]), out = s1.map((x, i) => x - s0[i]), i = grew.findIndex((x, i) => Math.abs(x - out[i]) > 0.5 + 0.12 * Math.abs(x));
+          if (i >= 0) wrong('measures', `${d.id}.${k}`, `at ${r2(v)}${name} the model grows by ${r2(grew[i])} m in ${'xyz'[i]} and the outline by ${r2(out[i])} m`);
+          else if (LENGTH.test(s.label || k) && !M.keys.includes(k) && grew.some((x) => Math.abs(x) > 0.3)) wrong('measures', `${d.id}.${k}`, `"${s.label || k}"${name} is a size, so name it in def.measures: it belongs under Placement, with an arrow where one can show it`);
+        }
+      }
+      for (const [i, a] of ['x', 'y', 'z'].entries()) if (M[a]) { // the arrow reaches what it is pulled to
+        const props = measuredProps(d, p0, { [a]: s0[i] * 1.4 }), s1 = props && outline(part(d, { ...way, ...props }), d);
+        if (!props) wrong('measures', `${d.id}.${M[a].prop}`, `the ${a} arrow${name} does nothing: "${M[a].prop}" does not change the outline on that side`);
+        else if (Math.abs(s1[i] - s0[i] * 1.4) > (M[a].whole ? M[a].per * 4 : 0.1)) wrong('measures', `${d.id}.${M[a].prop}`, `the ${a} arrow${name} pulled to ${r2(s0[i] * 1.4)} m gives ${r2(s1[i])} m`);
+      }
+    }
+  }
+});
 
 // ---------------------------------------------------------------- rules about the code, by file
 const js = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? js(dir + '/' + e.name) : /\.js$/.test(e.name) && !/\.gen\.js$/.test(e.name) ? [dir + '/' + e.name] : []));

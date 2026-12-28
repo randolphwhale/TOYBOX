@@ -7,7 +7,7 @@
 // Shared tables have a name: level.ext.tables[name], or the older level.ext.rpg.loot[name]. A table of the first kind does not turn RPG on.
 import { MAX_COUNT } from './insideRules.js';
 
-export const MAX_ROLLS = 12, MAX_ENTRIES = 30;
+export const MAX_ROLLS = 12, MAX_ENTRIES = 30, RARE = 0.1; // a drop is rare when its chance is 10% or less
 export const isGear = (e) => /^(gear|wear):/.test(e?.give || '');
 export const giveOf = (e) => (e?.piece ? 'piece:' + e.piece : String(e?.give || 'nothing'));
 export const itemOf = (e, n = 1) => ({ piece: e.piece, ...(n > 1 && { count: Math.min(MAX_COUNT, n) }), ...(e.props && { props: e.props }), ...(e.scale && { scale: e.scale }) });
@@ -25,39 +25,50 @@ export function eachTablePiece(table, f) {
   for (const e of table.entries || []) if (e?.piece) f(itemOf(e, amounts(e)[0]), false, e);
 }
 
-// One roll of a table. o: { rng, luck, pityState, find(name) -> table, one(entry, amount, sure) }, `key` names the count of rolls without gear.
+// Rare drops more often (the effect `rareDrops` of clothes and rules, play/effects.js). ws: the weights to draw with; base: those the maker
+// set, which decide what is rare; can(i): false for what never counts as a drop. Together the rare ones come `f` times as often, up to
+// nine draws in ten, and the others make room. -> [weights, which are rare]. With f = 1, or nothing rare, or nothing else, ws stays as it is.
+export function favourRare(ws, base, f, can = () => true) {
+  const all = base.reduce((a, b) => a + b, 0), rare = base.map((w, i) => w > 0 && w / all <= RARE + 1e-9 && can(i)), sum = ws.reduce((a, b) => a + b, 0);
+  const R = ws.reduce((a, w, i) => a + (rare[i] ? w : 0), 0) / sum; if (!(f > 0) || f === 1 || !(R > 0) || R > 1 - 1e-9) return [ws, rare.map(() => false)];
+  const to = Math.min(f * R, Math.max(R, 0.9)); return [ws.map((w, i) => w * (rare[i] ? to / R : (1 - to) / (1 - R))), rare];
+}
+
+// One roll of a table. o: { rng, luck, rare, pityState, find(name) -> table, one(entry, amount, sure, favoured) }, `key` names the count of rolls without gear.
+// rare: how many times as often rare drops come (1). It counts once on the way to a drop: `favoured` says it has, in this table or the one around it.
 // The order of the random numbers must not change: a level plays the same loot from the same seed.
 export function rollSlots(table, o, key = '') {
   const rng = o.rng || Math.random, luck = o.luck || 0;
-  const one = (e, depth, sure) => {
+  const one = (e, depth, sure, favoured) => {
     const nn = Array.isArray(e.n) ? e.n : [e.n || 1, e.n || 1], n = Math.max(1, Math.round(nn[0] + rng() * Math.max(0, (nn[1] ?? nn[0]) - nn[0])));
     const give = giveOf(e); if (give === 'nothing') return;
-    if (!e.piece && give.startsWith('table:')) { const name = give.slice(6); if (depth < 4) roll(o.find(name), depth + 1, name); return; }
-    o.one(e, n, sure && depth === 0);
+    if (!e.piece && give.startsWith('table:')) { const name = give.slice(6); if (depth < 4) roll(o.find(name), depth + 1, name, favoured); return; }
+    o.one(e, n, sure && depth === 0, favoured);
   };
-  const roll = (t, depth, k) => {
+  const roll = (t, depth, k, favoured = false) => {
     if (!t) return;
-    for (const g of t.guaranteed || []) one(g, depth, true);
+    for (const g of t.guaranteed || []) one(g, depth, true, favoured);
     const entries = (t.entries || []).filter((e) => (+e.w || 0) > 0); if (!entries.length) return;
     for (let r = 0; r < Math.max(1, Math.min(MAX_ROLLS, t.rolls | 0 || 1)); r++) {
       // luck: +1% weight per point to gear, less for 'nothing'
-      const ws = entries.map((e) => (+e.w) * (giveOf(e) === 'nothing' ? Math.max(0.4, 1 - luck * 0.02) : isGear(e) ? 1 + luck * 0.01 : 1));
+      const lucky = entries.map((e) => (+e.w) * (giveOf(e) === 'nothing' ? Math.max(0.4, 1 - luck * 0.02) : isGear(e) ? 1 + luck * 0.01 : 1));
+      const [ws, rare] = favourRare(lucky, entries.map((e) => +e.w), favoured ? 1 : o.rare ?? 1, (i) => giveOf(entries[i]) !== 'nothing');
       let pick = rng() * ws.reduce((a, b) => a + b, 0), idx = 0;
       for (; idx < ws.length - 1; idx++) { pick -= ws[idx]; if (pick <= 0) break; }
       const e = entries[idx];
       // N rolls in a row without gear: the next one is gear
       if (t.pity && o.pityState && k) {
         const gear = isGear(e); o.pityState[k] = Math.max(0, (o.pityState[k] || 0) + (gear ? -999 : 1));
-        if (!gear && o.pityState[k] >= t.pity) { const g = entries.find(isGear); if (g) { o.pityState[k] = 0; one(g, depth, false); continue; } }
+        if (!gear && o.pityState[k] >= t.pity) { const g = entries.find(isGear); if (g) { o.pityState[k] = 0; one(g, depth, false, favoured); continue; } }
       }
-      one(e, depth, false);
+      one(e, depth, false, favoured || rare[idx]);
     }
   };
   roll(table, 0, key);
 }
 // A roll without RPG: its pieces only, [{ item, entry, sure }]. XP, purse coins, potions and gear wait until RPG is on.
-export function rollPieces(table, level, rng) {
-  const out = []; rollSlots(table, { rng, find: (n) => sharedTable(level, n), one: (e, n, sure) => { if (e.piece) out.push({ item: itemOf(e, n), entry: e, sure }); } }); return out;
+export function rollPieces(table, level, rng, rare = 1) {
+  const out = []; rollSlots(table, { rng, rare, find: (n) => sharedTable(level, n), one: (e, n, sure) => { if (e.piece) out.push({ item: itemOf(e, n), entry: e, sure }); } }); return out;
 }
 // The name under which a table of its own counts its rolls without gear: the same for every holder with the same table
 export function tableKey(table) { let k = 5381; for (const c of JSON.stringify(table)) k = ((k * 33) ^ c.charCodeAt(0)) >>> 0; return 'in:' + k.toString(36); }

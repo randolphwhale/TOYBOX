@@ -87,6 +87,11 @@ async function sims() {
   // lost Shift keyup
   i = fresh(); key('ShiftLeft', true, { shiftKey: true }); p(i); const sh = i.crouch.held; key('KeyW', true); p(i);
   rec('sim', 'lostShift', sh && !i.crouch.held && i.move.z === 1, `crouchBefore=${sh} crouch=${i.crouch.held}`); key('KeyW', false); i.dispose();
+  // Shift really held while the mouse moves: a move that does not know of it yet, or a browser that never says so, must not make him stand up
+  i = fresh(); key('KeyW', true); key('ShiftLeft', true, { shiftKey: true }); win.dispatch('mousemove', { movementX: 4, movementY: 0, buttons: 0 }); p(i);
+  rec('sim', 'shiftThenMouse', i.crouch.held, `crouch=${i.crouch.held}`);
+  await sleep(200); win.dispatch('mousemove', { movementX: 4, movementY: 0, buttons: 0 }); p(i); const gone = !i.crouch.held; key('ShiftLeft', true, { shiftKey: true, repeat: true }); i.poll(1 / 60); const edge = i.crouch.pressed; win.dispatch('mousemove', { movementX: 4, movementY: 0, buttons: 0 }); p(i);
+  rec('sim', 'shiftStillRepeating', gone && i.crouch.held && !edge, `lost=${gone} crouch=${i.crouch.held} edge=${edge}`); key('ShiftLeft', false); p(i); rec('sim', 'shiftLetGo', !i.crouch.held); key('KeyW', false); i.dispose();
   // mouse button released outside the window
   i = fresh(); i.testPointerLock = true; i._onMouseDown({ button: 2, buttons: 2, preventDefault() {} }); p(i); const aimed = i.aim.held;
   i._onMouseMove({ movementX: 1, movementY: 0, buttons: 0 }); p(i);
@@ -116,6 +121,7 @@ async function sims() {
   win.dispatch('mouseup',{button:0,buttons:2});motion(-472,-254);
   checkMove('cursorOneRelease',0,0,true,true);rec('sim','cursorDropsAttack',!i.attack.held);
   motion(-16,19,2,true);checkMove('ordinaryDrag',-16,19,true,true);
+  await sleep(200); // in the first moment a mouse event is not believed about Shift
   motion(6,-4);checkMove('missingMouseAndModifierUp',6,-4,false,false);
   motion(-460,-250);motion(206,124);
   checkMove('unpairedFastDrag',206,124,false,false);
@@ -205,7 +211,7 @@ async function browser() {
   const { ensureDist, puppeteer, serve } = await import('./lib.mjs');
   const DIST = ensureDist({ rebuild: flag('build') });
   const pp = await puppeteer(); const { srv, url } = serve(DIST);
-  const b = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const pg = await b.newPage(); await pg.setViewport({ width: 1280, height: 720 });
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message.slice(0, 160)));
   try {

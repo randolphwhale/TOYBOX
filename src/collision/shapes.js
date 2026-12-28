@@ -5,6 +5,8 @@
 const F = (flags) => ({ solid: true, ...flags });
 export const box = (w, h, d, offset = [0, 0, 0], flags = {}) => ({ shape: 'box', offset, half: [w / 2, d / 2], h, flags: F(flags) });
 export const cyl = (r, h, offset = [0, 0, 0], flags = {}) => ({ shape: 'cyl', offset, radius: r, h, flags: F(flags) });
+// a remade model's own hitbox list ([{type: 'box'|'cylinder', size, pos, bouncy}], src/successor/models) as colliders. bounce: the speed a bouncy one gives
+export const fromHitbox = (list, bounce = 9) => list.map((b) => { const f = b.bouncy ? { bouncy: bounce } : {}, at = [...(b.pos || [0, 0, 0])]; return b.type === 'cylinder' ? cyl(b.size[0], b.size[1], at, f) : box(...b.size, at, f); });
 export const surface = (w, h, d, top, offset = [0, 0, 0], flags = {}, bottom = null) => ({ shape: 'surface', offset, half: [w / 2, d / 2], h, top, bottom, flags: F(flags) });
 // ramp rising toward +Z (low edge at -Z)
 export const ramp = (w, h, d, offset, flags) => surface(w, h, d, (u, v) => (v + 1) / 2, offset, flags);
@@ -63,6 +65,9 @@ export function volume(spec = {}, flags = {}) {
 export const climbVolume = (kind, w, h, d, offset = [0, 0, 0], flags = {}) => (kind === 'pole' || kind === 'rope')
   ? cylVolume(Math.max(w, d) / 2, h, offset, { climb: kind, camIgnore: true, ...flags })
   : boxVolume(w, h, d, offset, { climb: kind, climbDir: [0, 1], ...flags });
+// the ropes of a climbing net: solid from both sides, in the plane of its 'net' climb volume (same centre). Only a hero who is
+// holding that net passes, when he turns round to its other side (ClimbMixin._weaveOf). List it after the climb volume.
+export const netWeave = (w, h, offset = [0, 0, 0], flags = {}) => box(w, h, 0.14, offset, { weave: true, camIgnore: true, ...flags });
 // ---- p1_collide: shells you can see the top of are solid on top, clear underneath ----
 // Tunnel / arch along Z (offset = bottom centre): inner clear width wi, straight walls (thickness t) up to the spring line hs,
 // then an elliptic vault rising `rise` more (inner crown hs + rise, outer crown hs + rise + t). Returns the two wall boxes (exact

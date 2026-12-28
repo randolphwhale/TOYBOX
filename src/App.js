@@ -21,6 +21,7 @@ import { tickCursor } from './input/cursor.js';
 import { getBindings } from './input/Bindings.js';
 import { ShaderWarmup } from './gfx/shaderWarmup.js';
 import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
+import { GreyWorld, greyFor, ownColours } from './gfx/greyWorld.js';
 import { isBuiltin, makeEditCopy } from './games/index.js';
 import { saveGame } from './game/GameProject.js';
 
@@ -228,6 +229,10 @@ export class App {
     }
     return this._pxRT;
   }
+  // no colours in a slowed world, except his own (gfx/greyWorld.js)
+  _greyWorld(linear = false) {
+    const k = this.mode === 'play' && !this.front ? greyFor(this.world) : 0; if (k > 0 || this._grey) (this._grey ||= new GreyWorld(this.renderer)).draw(this.scene, this.camera, k, k > 0 ? ownColours(this.world) : [], linear);
+  }
   _renderPixel(size) {
     const r = this.renderer, cw = r.domElement.width, ch = r.domElement.height, W2 = Math.ceil(cw / size), H2 = Math.ceil(ch / size);
     const rt = this._pixelTarget(); if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
@@ -235,7 +240,7 @@ export class App {
     const u = cw / (W2 * size), v = ch / (H2 * size), m = this._pxQuad.material.map;
     m.repeat.set(u, v); m.offset.set((1 - u) / 2, (1 - v) / 2);
     const aspect = this.camera.aspect; this.camera.aspect = W2 / H2; this.camera.updateProjectionMatrix();
-    r.setRenderTarget(rt); r.render(this.scene, this.camera); r.setRenderTarget(null);
+    r.setRenderTarget(rt); r.render(this.scene, this.camera); this._greyWorld(true); r.setRenderTarget(null);
     this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
     r.render(this._pxScene, this._pxCam);
   }
@@ -585,10 +590,11 @@ export class App {
     if(frozen && this._pauseFrame===this.world && this._pauseUntil>performance.now())return;
     this._pauseFrame=frozen?this.world:null;
     if(frozen)this._pauseUntil=performance.now()+1500;
-    this.particles.update(frozen?0:dt);
+    const pace=this.mode==='play' && !this.front && this.world?.pace || 1; // the world's own speed (the Zoom Boots slow it)
+    this.particles.update(frozen?0:dt*Math.max(pace,.35)); // his own puffs hang in the air for a moment, not for ten seconds
     this.env.setRoom(room(this.mode==='play'?this.world?.level:this.front?.level||this.store.getLevel()));
     if ((this._bigT = (this._bigT || 0) - dt) <= 0) { this._bigT = 0.25; this.env.setBigCasters?.(this._bigCasters()); }
-    this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3());
+    this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3(), pace);
     if(this.env.interior){this.scene.background?.set?.(this.env.interior);this.scene.fog?.color?.set?.(this.env.interior)}
     if (this._sceneHold) { if (this._sceneHold === 1) { this._sceneHold = 2; setTimeout(() => { this._sceneHold = 0; }, 60); } return; }
     if(holdStudioBackdrop(this))return;
@@ -607,6 +613,6 @@ export class App {
       catch(err){console.error('[sling]',err);this._sling?.finish()}
     }
     this._applyLook(); const px = this._pixelSize(); this.env.setDotScale?.(px ? 1 / px : 1);
-    if (px) this._renderPixel(px); else this.renderer.render(this.scene, this.camera);
+    if (px) this._renderPixel(px); else { this.renderer.render(this.scene, this.camera); this._greyWorld(); }
   }
 }

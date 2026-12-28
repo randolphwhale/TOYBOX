@@ -10,7 +10,7 @@
 import { createRequire } from 'module'; import fs from 'fs'; import { serve, ensureDist } from '../qa/lib.mjs';
 const a = process.argv.slice(2), opt = (k, d) => a.find((x) => x.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, ids = a.filter((x) => !x.startsWith('--')), dir = opt('out', '/tmp/combos'), MAX = +opt('max', 36);
 const { chromium } = createRequire('/')('playwright'); const { srv, url } = serve(opt('dist') || ensureDist()); fs.mkdirSync(dir, { recursive: true });
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 300, height: 240 } }); let bad = 0;
+const b = await chromium.launch({ args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 300, height: 240 } }); let bad = 0;
 p.on('pageerror', (e) => { bad = 1; console.log('PAGE ERROR', e.message.slice(0, 300)); }); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) { bad = 1; console.log('ERROR', m.text().slice(0, 300)); } });
 await p.goto(url + '?notitle'); await p.waitForFunction(() => window.app?.editor, null, { timeout: 90000 }); await p.waitForTimeout(800);
 await p.evaluate(() => { document.querySelectorAll('button').forEach((x) => { if (/^Got it|Skip|Not now/.test(x.textContent)) x.click(); }); app.renderer.setAnimationLoop(null); app.clock.getDelta = () => 1 / 60; });

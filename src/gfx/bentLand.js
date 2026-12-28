@@ -3,6 +3,7 @@
 // walks on both faces, so both have grass. As ordinary land only the upper or outer one has, and the other is bare earth.
 import * as THREE from 'three';
 import {terrainEarth} from './terrainBlock.js';
+import {turfOf,grassFace} from '../play/bends.js';
 import {geometry,grassSkin,toPart,scaleOf} from './planetMesh.js';
 
 const V=THREE.Vector3,LOBE=2.6,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -21,9 +22,6 @@ class Mesh{
  done(){return geometry(this.pos,this.nor,this.uv,this.idx,this.col)}
 }
 
-// How much deeper the earth lies than the grass, and on which face there is no grass at all (1 the upper or outer one, -1 the other, 0 none)
-const turfOf=(shape,props)=>props?.sides==='covered'?0:clamp(shape.r*.16,.05,.16),grassFace=shape=>shape.kind==='tunnel'?-1:1;
-export const bareFace=(shape,props)=>shape.strip&&!props?.planet&&turfOf(shape,props)?{side:-grassFace(shape),in:turfOf(shape,props)}:null;
 
 export function bentLand(shape,part){
  const {strip,r}=shape,{from:first,to:final,half,at,closed}=strip,planet=!!part?.props?.planet,look=part?.props?.sides||'stepped',covered=look==='covered';

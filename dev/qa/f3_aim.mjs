@@ -23,8 +23,8 @@ const want = (f) => !FAMILY || FAMILY === f;
 
 // ------------------------------------------------------------------ projectile tracking (closest approach of the path to P)
 const tracked = new Set();
-const origUpdate = pk.ProjectileEntity.prototype.update;
-pk.ProjectileEntity.prototype.update = function (dt, ctx) {
+const track = (Shot) => { const origUpdate = Shot.prototype.update;
+Shot.prototype.update = function (dt, ctx) {
   const a = this.pos.clone().setY(this.pos.y + this.rec.radius);
   const r = origUpdate.call(this, dt, ctx);
   const b = this.pos.clone().setY(this.pos.y + this.rec.radius);
@@ -32,7 +32,9 @@ pk.ProjectileEntity.prototype.update = function (dt, ctx) {
   // wall it is on) during the firing frames, before follow() starts; those segments are kept in _pre and prepended
   if (this._trk) this._trk.segs.push([a, b]); else (this._pre || (this._pre = [])).push([a, b]);
   return r;
-};
+}; };
+track(pk.ProjectileEntity);
+track((await import('../../src/systems/discus.js')).DiscusShot); // it flies by an update of its own, which never calls the one above
 const origImpact = pk.ProjectileEntity.prototype.impact;
 pk.ProjectileEntity.prototype.impact = function (entity, point, normal, expired) {
   if (this._trk && !this._trk.impact) { this._trk.impact = (point || this.center(new THREE.Vector3())).clone(); this._trk.entity = entity; this._trk.expired = expired; }
@@ -241,7 +243,7 @@ async function throws() {
   const props = ['base_crate', 'quest_crate'].filter((id) => E.registry.getDef?.(id) || E.registry.allDefs().some((d) => d.id === id));
   for (const D of DISTS) {
     const env = await makeWorld(D); const { ctx, inp } = env;
-    for (const id of props) for (const fr of FRAMES) for (const charge of [0, 1]) {
+    for (const id of props) for (const fr of FRAMES) for (const charge of [1]) { // aimed, a throw always has his full strength
       resetHero(env);
       const s = L.silence(); let prop; try { ctx.equipment.reset?.(); prop = ctx.spawn(id, { pos: [0, 1.1, 0.8] }); } finally { s.restore(); }
       step(env.w, 2);
@@ -249,13 +251,13 @@ async function throws() {
       aimAt(env, fr.yaw, fr.pitch, fr.side);
       if (!ctx.player.loadout.aiming) { results.throws.push({ id, D, miss: NaN, note: 'no aim while carrying' }); continue; }
       const X = crosshair(ctx); const cam0 = camAt(ctx);
-      const hold = charge ? 40 : 1;
-      inp.attack.pressed = true; inp.attack.held = true;
+      const hold = 20; // Interact held carries it, let go throws it
+      inp.action.pressed = true; inp.action.held = true;
       const segs = []; let last = null;
       const track = () => { const c = prop.pos.clone().setY(prop.pos.y + (prop.body?.height ?? 0.8) * 0.5); if (last) segs.push([last, c]); last = c; };
-      for (let i = 0; i < hold; i++) { step(env.w, 1); if (i === 0) inp.attack.pressed = false; }
-      inp.attack.held = false; inp.attack.released = true;
-      for (let t = 0; t < 3; t += 1 / 60) { step(env.w, 1); inp.attack.released = false; track(); if (t > 0.1 && prop.body?.grounded) break; if (prop.carriedBy) break; }
+      for (let i = 0; i < hold; i++) { step(env.w, 1); if (i === 0) inp.action.pressed = false; }
+      inp.action.held = false; inp.action.released = true;
+      for (let t = 0; t < 3; t += 1 / 60) { step(env.w, 1); inp.action.released = false; track(); if (t > 0.1 && prop.body?.grounded) break; if (prop.carriedBy) break; }
       let best = Infinity, bp = null; for (const [a, b] of segs) { const c = segClosest(a, b, X.P); const d = c.distanceTo(X.P); if (d < best) { best = d; bp = c; } }
       best = Math.max(0, best - Math.min(prop.body?.radius ?? 0.4, (prop.body?.height ?? 0.8) * 0.5)); // its body touches P
       // reach (the throw model: throwSpeed x (0.8 + 0.55 charge) / sqrt(max(1, 0.7 mass)), up to x1.6 assist, g = 30 x scale)

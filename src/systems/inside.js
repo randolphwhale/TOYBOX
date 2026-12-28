@@ -170,7 +170,7 @@ export function createInside(ctx) {
   // what a loot table gives this time: [its pieces, its RPG things]
   function rolled(e, table) {
     const rpg = ctx.kits?.rpg, t = typeof table === 'string' ? sharedTable(ctx.level, table) : table;
-    if (!rpg?.rollInside) return [t ? rollPieces(t, ctx.level, ctx.rng).map((x) => ({ item: x.item, from: x.entry })) : [], []];
+    if (!rpg?.rollInside) return [t ? rollPieces(t, ctx.level, ctx.rng, ctx.effects?.total('rareDrops') ?? 1).map((x) => ({ item: x.item, from: x.entry })) : [], []];
     const got = rpg.rollInside(e, table); return [got.filter((d) => d.kind === 'piece').map((d) => ({ item: d.item, from: d.entry })), got.filter((d) => d.kind !== 'piece')];
   }
   Object.assign(S, {

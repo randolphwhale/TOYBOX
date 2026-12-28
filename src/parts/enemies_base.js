@@ -13,6 +13,8 @@ import { ensureRig } from './enemies_models.js';
 import { angleApproach, wrapAngle } from '../core/math.js';
 import { attachBehavior, territoryAt, bounceVy } from '../systems/behaviors.js';
 import { createRng } from '../core/rng.js';
+import { notices, rousedStep, trailStep, aware, ROUSED } from '../systems/alarm.js';
+import { brawlHit, brawlDeath, brawlStep, foeHeld, foeThrown } from '../systems/brawl.js';
 import { crushPlayer, crushEnemiesIn } from '../systems/hazards.js';
 
 // V1-10 determinism: enemy code draws from the CURRENT enemy's seeded stream (ctx.rng.fork(per-part key)) instead of Math.random.
@@ -72,9 +74,14 @@ export class EnemyBase extends Actor {
   onRuleAction(verb, args, ctx) { return !!this.behavior?.onRuleAction?.(verb, args, ctx); }
 
   // ---------- helpers ----------
-  plr() { const p = this.getTarget(); return p && !p.dead && p.pos ? p : null; }
+  // the hero as it knows him: null as well while he tiptoes and it is not after him yet (systems/alarm.js). any = wherever he is (what hurts him needs no eyes)
+  plr(any = false) { const p = this.getTarget(); return p && !p.dead && p.pos && (any || p !== this.ctx.player || this._w3st || notices(this, p, this.ctx.time || 0)) ? p : null; }
+  get roused() { return this._rouse > 0 && !!this._rouseSaid; } // it has looked up, and for a while it sees farther
+  // Lad has hit another foe d metres away. Those that never go for him don't mind.
+  rouse(d = 0) { if (this._rouse > 0 || this._brawl || this.carriedBy || this.frozenT > 0 || this._doze || this.props.chase === false || this.isClockwork) return; this._rouseLag = d * 0.05; this._rouse = ROUSED + this._rouseLag; this._rouseSaid = false; }
   // horizontal vector to player (in out), returns distance (Infinity if none)
   toPlayer(out = _v) { const p = this.plr(); if (!p) { out.set(0, 0, 0); return Infinity; } out.set(p.pos.x - this.pos.x, 0, p.pos.z - this.pos.z); const d = out.length(); if (d > 1e-4) out.divideScalar(d);
+    const along = this._band?.toPlayer(); if (along) { out.set(along.x, 0, along.z); return along.d; } // both on a 2D Path: along its bends (kits/view/bandPlay.js)
     const f=this.gravityFrame,o=f?.orbit;
     if(o&&p.gravityFrame?.orbit?.field===o.field&&this.ctx.worldRef?.gravity?.inFrame===f){
       if(o.field._surface){
@@ -90,14 +97,16 @@ export class EnemyBase extends Actor {
     }
     return d; }
   playerDY() { const p = this.plr(); return p ? p.pos.y - this.pos.y : 0; }
-  playerFacingMe(cosLimit = 0.35) {
+  playerFacingMe(cosLimit = 0.35) { this._shy = this.ctx.time || 0;
     const p = this.plr(); if (!p) return false;
     const fx = Math.sin(p.yaw ?? 0), fz = Math.cos(p.yaw ?? 0);
     const dx = this.pos.x - p.pos.x, dz = this.pos.z - p.pos.z; const d = Math.hypot(dx, dz) || 1;
     return (fx * dx + fz * dz) / d > cosLimit;
   }
-  turnToward(yaw, rate, dt) { this.yaw = angleApproach(this.yaw, yaw, rate * dt); this.facing = this.yaw; }
+  turnToward(yaw, rate, dt) { this._aimCheck(yaw); this.yaw = angleApproach(this.yaw, yaw, rate * dt); this.facing = this.yaw; }
   turnToPlayer(rate, dt) { const d = this.toPlayer(_v); if (d < Infinity && d > 0.01) this.turnToward(yawOf(_v.x, _v.z), rate, dt); }
+  // turning straight at the hero = after him (trailStep in systems/alarm.js)
+  _aimCheck(yaw) { const p = this.plr(); if (p && Math.cos(yaw - Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z)) > 0.9998) this._aim = this.ctx.time || 0; }
   walk(speed) { this.body.vel.x = Math.sin(this.yaw) * speed; this.body.vel.z = Math.cos(this.yaw) * speed; }
   stopH(dt, decel = 30) { const v = this.body.vel; const h = Math.hypot(v.x, v.z); if (h < 1e-3) { v.x = v.z = 0; return; } const k = Math.max(0, h - decel * dt) / h; v.x *= k; v.z *= k; }
   setState(s) { this.state = s; this.stateT = 0; }
@@ -120,9 +129,9 @@ export class EnemyBase extends Actor {
   shake(a, ms) { try { this.ctx.camera?.shake?.(a, ms); } catch (e) {} }
   center(out = new THREE.Vector3()) { return out.copy(this.pos).addScaledVector(UP, this.body.height * 0.5); }
   // kb is a multiplier of the player's standard knockback speed (8 m/s); PlayerController reads a number as m/s
-  hurtPlayer(n = 1, kb = 1, from = this.pos) { const p = this.plr(); if (!p || p.invincible) return false; try { return !!p.hurt?.(n, { attacker:this, from: from.clone(), knockback: typeof kb === 'number' ? 8 * kb : kb }); } catch (e) { return false; } }
+  hurtPlayer(n = 1, kb = 1, from = this.pos) { const p = this.plr(true); if (!p || p.invincible) return false; try { return !!p.hurt?.(n, { attacker:this, from: from.clone(), knockback: typeof kb === 'number' ? 8 * kb : kb }); } catch (e) { return false; } }
   // p1_function: shared flatten (systems/hazards.js crushPlayer): for anything that drops / stamps / rolls onto the hero
-  crushHero(from = this.pos, away = null) { const p = this.plr(); if (!p || p !== this.ctx.player) return this.hurtPlayer(1, 1, from); return crushPlayer(this.ctx, p, { from, away, by: this }); }
+  crushHero(from = this.pos, away = null) { const p = this.plr(true); if (!p || p !== this.ctx.player) return this.hurtPlayer(1, 1, from); return crushPlayer(this.ctx, p, { from, away, by: this }); }
   crushFoes(r, test) { return crushEnemiesIn(this.ctx, this, r, (l, e) => !e.isClockwork && test(e)); } // test(e): world-space, other clockworks are machinery
   bounceUp(height=3) { this.bouncePlayer(bounceVy(this.ctx.player,height)); }
   bouncePlayer(vy = 11) { try { this.ctx.player?.bounce?.(vy); } catch (e) {} }
@@ -144,7 +153,7 @@ export class EnemyBase extends Actor {
     this.fx('fire', c, { count: 26, speed: 7, size: 1.4 }); this.fx('smoke', c, { count: 14, speed: 4 }); this.fx('ring', c, { size: radius }); this.fx('debris', c, { count: 10, color: 0x52e0c4 });
     this.sfx('explode'); this.shake(0.5, 350);
     for (const e of this.nearbyActors(radius)) if (!e._exploding) e.onHit?.({ kind: 'explosion', from: this, dir: _v.copy(e.pos).sub(this.pos).setY(0).normalize().clone() }, this.ctx);
-    const p = this.plr(); if (p && dmgPlayer > 0 && p.pos.distanceTo(this.pos) < radius + 0.3) { if (p.invincible) {} else this.hurtPlayer(dmgPlayer, 1.5); }
+    const p = this.plr(true); if (p && dmgPlayer > 0 && p.pos.distanceTo(this.pos) < radius + 0.3) { if (p.invincible) {} else this.hurtPlayer(dmgPlayer, 1.5); }
   }
   nearbyActors(r, pos = this.pos) {
     const w = this.ctx.world; if (!w?.entitiesInRadius) return [];
@@ -174,13 +183,15 @@ export class EnemyBase extends Actor {
       }
     }
     this.t += dt; this.stateT += dt;
+    if (this._brawl && this.dying) { brawlStep(this, dt, ctx); if (!this._removed) this.updateVisualFx(dt); return; }
     if (this.dying) { this.updateDeath(dt); this.updateVisualFx(dt); return; }
     if (this.invuln > 0) this.invuln -= dt;
+    if (this._brawl && brawlStep(this, dt, ctx)) { if (!this._removed) this.updateVisualFx(dt); return; } // knocked about by fists and boots (systems/brawl.js)
     this.prevPos.copy(this.pos);
     if (this.frozenT > 0) { this._frozenStep(dt, ctx); this.updateVisualFx(dt); return; }
     if (this.stopT > 0) { this.stopT -= dt; this.updateVisualFx(dt); return; } // hitstop: brief freeze-frame on impact
     const beh = this.behavior;
-    if (this.knockT > 0 && !beh?.kinematic) { this.knockT -= dt; this.stopH(dt, 14); } else if (this._dozing(dt, ctx)) this.stopH(dt, 20); else if (!(beh && beh.update(dt, ctx))) this.think(dt, ctx);
+    if (this.knockT > 0 && !beh?.kinematic) { this.knockT -= dt; this.stopH(dt, 14); } else if (this._dozing(dt, ctx)) this.stopH(dt, 20); else if (!(beh && beh.update(dt, ctx)) && !rousedStep(this, dt)) { this.think(dt, ctx); trailStep(this, dt, ctx.time || 0); }
     const kin = !!this.behavior?.kinematic;
     if (!this.dying && !this.noPhysics && !kin) { this.physicsStep(dt, ctx); this.followPlatform(dt); }
     if (!this.dying) { if (!kin) this.afterPhysics(dt, ctx); this.behavior?.afterPhysics?.(dt); }
@@ -249,6 +260,7 @@ export class EnemyBase extends Actor {
   onPlayerContact(player, contact, ctx = this.ctx) {
     if (this.dying || this.dead || !player || this.frozenT > 0) return;
     const kind = contact?.kind ?? 'side';
+    if (this.carriedBy || this._brawl && kind === 'side' && !player.invincible && !player.diveHurts) return; // reeling, on its back or in his arms: harmless
     if (player.invincible) { this.onHit({ kind: 'star', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx); return; }
     // forgiving stomp window: World only reports 'stomp' when the feet are in the top 35% of the body; we also accept
     // a falling player whose feet are above ~45% of our height (glancing / late stomps feel fair).
@@ -278,7 +290,7 @@ export class EnemyBase extends Actor {
       }
     }
     if (kind === 'stomp') return this.onStomp(player, ctx);
-    if (player.isDiving && this.diveable) { this.onHit({ kind: 'dive', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx); return; }
+    if (player.diveHurts && this.diveable) { this.onHit({ kind: 'dive', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx); return; }
     return this.onTouch(player, ctx);
   }
   onStomp(player, ctx) {
@@ -286,7 +298,28 @@ export class EnemyBase extends Actor {
     this.bouncePlayer(11);
     this.onHit({ kind: player.isPounding ? 'pound' : 'stomp', from: player, dir: new THREE.Vector3(0, -1, 0) }, ctx);
   }
-  onTouch(player, ctx) { if (this.contactDamage > 0) this.hurtPlayer(this.contactDamage); }
+  onTouch(player, ctx) { aware(this, ctx?.time ?? this.ctx.time ?? 0); if (this.contactDamage > 0) { this.hurtPlayer(this.contactDamage); this.releaseTurn(1.6); } }
+  onPickedUp() { foeHeld(this); }
+  onThrown() { foeThrown(this); }
+  // ---------- taking turns (level setting foeTurns: how many may go for the hero at once; systems/director.js) ----------
+  // true = go ahead. A foe that has had its turn, or was hit, lets another one go first.
+  myTurn(range = 8) {
+    const sq = this.ctx.combat?.squad; if (!sq?.turns) return true;
+    const now = this.ctx.time || 0; if (now < (this._turnCd || 0)) return false;
+    if (!sq.request(this, { range })) { this._turnAt = null; return false; }
+    if (this._turnAt == null) this._turnAt = now; else if (now - this._turnAt > 2.6 && sq.waiting?.(this)) { // only if another one wants to
+      this.releaseTurn(1.2 + this.rng() * 0.8); return false; }
+    return true;
+  }
+  releaseTurn(rest = 0) { const sq = this.ctx.combat?.squad; if (!sq?.turns) return; sq.release(this); this._turnAt = null; this._turnCd = (this.ctx.time || 0) + rest; }
+  // waiting: walk round him at a distance, watching him, and never off an edge
+  circleHero(dt, radius = 3.4, speed = 1.9) {
+    const sq = this.ctx.combat?.squad, v = this.body.vel; this.turnToPlayer(6, dt); if (!sq || !this.body.grounded) return;
+    const o = sq.circle(this, dt, { radius, speed }), l = Math.hypot(o.x, o.z), k = l > 4 ? 4 / l : 1; o.x *= k; o.z *= k;
+    let g = true; try { g = this.ctx.world?.groundAt?.(this.pos.x + (o.x / (l * k || 1)) * (this.body.radius + 0.35), this.pos.z + (o.z / (l * k || 1)) * (this.body.radius + 0.35), this.pos.y + 0.6, 1.1); } catch (e) { g = true; }
+    const wn = this.body.wallNormal; if (!g || wn && o.x * wn.x + o.z * wn.z < -0.3) { this._sqSide = -(this._sqSide || 1); this.stopH(dt, 40); return; }
+    const e = 1 - Math.exp(-dt / 0.12); v.x += (o.x - v.x) * e; v.z += (o.z - v.z) * e;
+  }
   // PLAN2 default: legacy kinds (stomp pound dive head star shell crush explosion) kill at once like before; every other kind
   // (slash blunt pierce shot ball ice shock magic water fire ...) applies hit.damage ?? 1 x resist/weak to this.hp
   // (default 1, so 1-hp enemies still die in one hit). ice freezes (solid ice block for 4 s, next hit shatters),
@@ -315,6 +348,7 @@ export class EnemyBase extends Actor {
   }
   // generic hit reaction: flash, squash, hitstop, knockback, sfx; override for custom reactions
   onDamaged(hit, dmg, ctx = this.ctx) {
+    if (hit.brawl) return brawlHit(this, hit, dmg, ctx);
     this.hurtFlash(0.35); this.poke(-0.35); this.invuln = Math.max(this.invuln, 0.12);
     this.stopT = Math.min(0.12, 0.04 + dmg * 0.02);
     try { ctx?.hitstop?.(Math.min(0.06, 0.02 + dmg * 0.01)); } catch (e) {}
@@ -366,10 +400,12 @@ export class EnemyBase extends Actor {
     if (this.dying || this.dead) return;
     this.dead = true; // World contract: dead as soon as die() starts (contacts stop); _removed once the animation ends
     this.stompable = false; this.contactDamage = 0;
+    const brawl = hit?.brawl && style === 'poof' && brawlDeath(this, hit); if (brawl) style = 'launch';
     const d = (this.dying = { style, t: 0, vel: new THREE.Vector3(), spin: new THREE.Vector3() });
     this.glow = 0; this.flash = 0; this.alertT = 0;
     const c = this.center();
-    if (style === 'squash') { this.sfx('stomp'); this.fx('dust', this.pos, { count: 10, speed: 3 }); this.fx('star', c, { count: 5 }); }
+    if (brawl) { /* it is on its way already */ }
+    else if (style === 'squash') { this.sfx('stomp'); this.fx('dust', this.pos, { count: 10, speed: 3 }); this.fx('star', c, { count: 5 }); }
     else if (style === 'launch' || style === 'burn') {
       let dir = hit?.dir?.isVector3 ? hit.dir.clone() : null;
       const from = hit?.from?.pos?.isVector3 ? hit.from.pos : hit?.from?.isVector3 ? hit.from : null;

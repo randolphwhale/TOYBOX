@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { intoBody } from '../../play/actorFrame.js';
 import { Entity } from '../../play/Entity.js';
+import { bandOf, bandName } from '../../motion/Band.js';
 import { npcHub } from '../../systems/npc.js';
 import { anyOpen } from '../../input/uiStack.js';
 
@@ -41,6 +42,18 @@ export class ViewZone extends VolumeBase {
     V.zones.push(this);
   }
 }
+// the 2D Path: its line, and what bandPlay.js does with it
+export class PathBand extends Entity {
+  constructor(part, ctx, V) {
+    super(part, ctx, { object3D: new THREE.Group(), colliders: [] });
+    this.V = V; this.noSlow = true; this.alwaysActive = true; this.band = bandOf(part); this.name = bandName(part);
+    this.dist = clamp(num(part, 'dist', 15), 6, 40); this.height = clamp(num(part, 'height', 1.8), -4, 8); this.ahead = clamp(num(part, 'ahead', 2.6), 0, 8);
+    this.ends = str(part, 'ends', 'open', ['open', 'wall']); this.flip = part?.props?.flip === true; this.turns = part?.props?.turns === 'roll'; this.gate = clamp(num(part, 'gate', 4.8), 1, 40) / 2; this.choose = part?.props?.cross !== 'straight'; this.clear = part?.props?.front !== 'keep';
+    V.bands.push(this);
+  }
+  get enabled() { return !this.inactive && this.alive !== false; }
+  dispose() { this.V.forget(this); }
+}
 export class RoomZone extends VolumeBase {
   constructor(part, ctx, V) {
     super(part, ctx, V, ROOM); this.isViewRoom = true;
@@ -55,7 +68,7 @@ export class RoomZone extends VolumeBase {
 export class LayerDoor extends Entity {
   constructor(part, ctx, V) {
     super(part, ctx); this.V = V; this.noSlow = true; this.isLayerDoor = true; this._range=new THREE.Vector3();
-    this.to = str(part, 'to', 'next', ['next', '1', '2', '3']); this.name = str(part, 'name', '').trim(); this.locked = false;
+    this.to = str(part, 'to', 'next', ['next', '1', '2', '3']); this.path = str(part, 'path', '').trim(); this.name = str(part, 'name', '').trim(); this.locked = false;
     this.talkRange = 1.7; this.bubbleY = 3.8; this.bubble = null; this.prompt = 'Enter'; this.t = 0; this.pane = this.object3D.userData?.refs?.pane || null;
     this.hub = npcHub(ctx); this.hub.add(this); V.doors.push(this);
   }
@@ -129,6 +142,7 @@ export function createPart(part, ctx, V) {
   switch (part?.type) {
     case 'vw_move_zone':
     case 'vw_view_zone': return new ViewZone(part, ctx, V);
+    case 'vw_path': return new PathBand(part, ctx, V);
     case 'vw_room_zone': return new RoomZone(part, ctx, V);
     case 'vw_layer_door': return new LayerDoor(part, ctx, V);
     case 'vw_shutter': return new Shutter(part, ctx, V);

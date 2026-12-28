@@ -7,7 +7,7 @@ import {world} from '../../src/games/unboxing/w1/index.js';
 import assert from 'node:assert/strict';
 const out=opt('out','../pass40/bank'),before=opt('before',''),file=opt('file','../Toybox-Builder.html');
 mkdirSync(out,{recursive:true});heavySlot();
-const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:650000,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:650000,args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 try{
  console.log(await b.version());
  for(const [name,html] of [['before',before],['after',file]]){

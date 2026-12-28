@@ -9,7 +9,7 @@ import {grubbWalk} from './npcWalk40Route.mjs';
 import assert from 'node:assert/strict';
 const out=opt('out','../pass40/walk'),before=opt('before',''),file=opt('file','../Toybox-Builder.html'),movie=flag('movie');
 mkdirSync(out,{recursive:true});heavySlot();
-const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:1200000,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const P=await puppeteer(),b=await P.launch({headless:'shell',protocolTimeout:1200000,args:['--no-sandbox','--webgl-antialiasing-mode=none','--enable-unsafe-swiftshader']});
 const checks=[];
 try{
  for(const [name,html] of [['before',before],['after',file]]){
