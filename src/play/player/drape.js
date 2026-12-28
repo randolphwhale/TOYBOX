@@ -30,7 +30,7 @@ const HANG = [0.55, 1], KEEP = 0.22; // how much the cloth hangs with gravity ra
 const INSIDE = 0.6, STIFF = 0.13, BEND = 1.2, SPAN = 5, WEAVE = 0.35, SLOPE = 0.3; // how far below a link the cloth carries straight when it is pushed (a short skirt tips up as one piece; a gown bends further down), unless that would stand it up past BEND; SPAN: across how many columns it bridges a gap; WEAVE: how much each column moves with its neighbours, each frame; SLOPE: how much more (radians) a pushed column stands out than the next
 const TENT = 0.88; // a lifted column draws its neighbours out by this share of its lift
 const AIR = 0.01, FEEL = 0.08, MOST = 1.5, RISE = 0.3; // how far the air going past lifts it; over how long (seconds) it feels the hips speed up, at most how many times its weight, and at most how much of it upward (snatched down faster than she falls, as in a ground pound, it floats up a little instead of turning inside out)
-const LOW = -1.1, HIGH = 2.2, WAIST = 0.09; // ... and down to how far below the waist the tops of the legs are slimmer than they look (they go in under the hips) // how far in and out a link may swing from straight down
+const LOW = -1.1, HIGH = 2.7, WAIST = 0.09;
 const V3 = THREE.Vector3, TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _a = new V3(), _b = new V3(), _c = new V3(), _q = new THREE.Quaternion();
 
@@ -150,7 +150,11 @@ export class Drape {
         const at = (j * COLS + k) * 3, look = Math.max(this.len[i], Math.min(STIFF, this.long - this.down[j]));
         let need = this.outFrom(W, P[at], P[at + 1], P[at + 2], k, this.free[k], this.len[i], this.down[j], look);
         if (need > BEND && look > this.len[i]) need = Math.min(need, Math.max(BEND, this.outFrom(W, P[at], P[at + 1], P[at + 2], k, this.free[k], this.len[i], this.down[j], this.len[i]))); // something big close under the cloth (a boot up behind her): it bends over it instead of standing up off it as one panel
-        this.need[k] = need;
+        // A folded leg can already be entirely above a hanging panel.
+        // Start on the upper side of that leg, even if the panel below it
+        // would also be collision-free. Let long cloth fall beyond the knee.
+        const support = W.knees[k] - Math.max(0, this.down[j] - 0.09) * 13;
+        this.need[k] = Math.max(need, support);
       }
       // a column pushed out takes the cloth either side out with it: no column stands out more than SLOPE above its neighbour
       const Nd = this.need; for (let n = 0; n < 2; n++) { for (let k = 0; k < COLS; k++) Nd[k] = Math.max(Nd[k], Nd[(k + COLS - 1) % COLS] - SLOPE); for (let k = COLS - 1; k >= 0; k--) Nd[k] = Math.max(Nd[k], Nd[(k + 1) % COLS] - SLOPE); }
@@ -224,6 +228,22 @@ export class Body {
     for (let c = 0; c < caps.length; c++) { const o = caps[c], w = was?.[c]; o.a1 = o.a; o.b1 = o.b; o.a0 = w ? w.a1 : o.a; o.b0 = w ? w.b1 : o.b; }
     const root = pm.root.getWorldPosition(new V3()), jump = !this.M0 || dt > 0.2 || root.distanceTo(this.root0) > Math.max(1, 60 * dt) * (pm.growScale || 1); // (moved further than anyone runs in a frame: put there, not moved)
     const W = { caps, body: this.fit.body, more: this.more, jump, moved: !!this.M0 && !jump, carry: new THREE.Matrix4(), down: new V3(), wind: new V3(), floor: null };
+    // Project each thigh into the columns it supports. The ramp starts
+    // just below the hinge so the cloth can follow a rising knee smoothly.
+    const knees = W.knees = (this.knees ||= new Float32Array(COLS));
+    knees.fill(LOW);
+    for (const c of caps) if (c.top) {
+      const [x, y, z] = c.b, r = Math.hypot(x, z), h = y + c.rb - HINGE;
+      const lift = clamp((h + 0.075) / 0.11, 0, 1) * clamp((r - 0.11) / 0.09, 0, 1);
+      if (!lift) continue;
+      const angle = Math.atan2(x, z), reach = Math.max(0.045, r - this.fit.body.rx);
+      const tip = Math.min(HIGH, Math.PI / 2 + Math.atan2(h, reach));
+      const spread = Math.asin(Math.min(1, c.rb / r));
+      for (let k = 0; k < COLS; k++) {
+        const edge = Math.max(0, Math.abs(wrapAngle(k * TAU / COLS - angle)) - spread);
+        knees[k] = Math.max(knees[k], LOW + (tip - LOW) * lift - edge * 1.55);
+      }
+    }
     if (W.moved) W.carry.copy(inv).multiply(this.M0); // last frame's place in the hips' space, to this frame's
     // down as the cloth feels it: gravity (as the hero has it: it may point anywhere) less how the hips speed up. Standing still it is 1 long; in the air,
     // falling with her, it is about 0 and the cloth keeps its cut; landing, stopping and turning swing it the other way
