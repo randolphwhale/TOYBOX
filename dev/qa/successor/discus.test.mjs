@@ -132,6 +132,13 @@ for (const [who, fps] of [['lad', 60], ['lass', 60], ['lad', 30], ['lad', 144]])
 { // straight up it stands on its edge, whichever button came first
   for (const [a, b, gap] of [['crouch', 'attack', 3], ['attack', 'crouch', 4]]) { const g = await play(); g.down(a); g.tick(gap); g.down(b); g.tick(26); const s = g.s, n = new THREE.Vector3(0, 1, 0).applyQuaternion(s.tilt.getWorldQuaternion(new THREE.Quaternion())), at = s.pos.clone().sub(g.p.pos); ok(`${a} then ${b}, standing: overhead, on its edge`, s.mode === 'hover' && Math.abs(n.y) < 0.08 && at.y > 4 && Math.hypot(at.x, at.z) < 0.3, `lid ${n.toArray().map((v) => v.toFixed(2))}, at ${at.toArray().map((v) => v.toFixed(1))}`); g.w.dispose(); }
 }
+{ // what his animations are told, the same for every disc weapon
+  const { allWeapons } = await import('../../../src/systems/api.js'), discs = allWeapons().filter((r) => r.control && r.tags?.includes('disc'));
+  ok('every disc weapon that is thrown like the Discus is held like one (grip: disc)', discs.length > 0 && discs.every((r) => r.grip === 'disc'), discs.map((r) => r.id).join());
+  const g = await play(), L = () => g.p.model.discLive; g.tick(1); ok('in his hand: not out', L() && !L().out);
+  g.down('attack'); g.tick(1); const a = { ...L() }; g.tick(24); const b = { ...L() }, at = L().at.distanceTo(g.s.center(new THREE.Vector3())); g.up('attack'); g.home(); g.tick(1); const c = L();
+  ok('thrown, waiting with the button held, and caught are all told', a.out && a.kind === 'out' && a.thrown < 0.05 && b.mode === 'hover' && b.held && b.thrown > 0.35 && at < 0.3 && !c.out && c.caught < 0.05, `${b.mode}, ${at.toFixed(2)} m, ${c.caught.toFixed(2)} s`); g.w.dispose();
+}
 { // never lost
   const g = await play(), { w, p } = g, eq = w.ctx.equipment, gone = () => !w.entities.some((e) => e.part?.type === 'discus_shot' && e.alive !== false);
   g.down('attack'); g.tick(25); ok('his hand is empty while it is out', p.model.held.getObjectByName('disc').visible === false && p.model.held.visible); g.tap('drop'); g.up('attack'); g.tick(3); ok('put down while it flies: it does not stay in the air', gone() && !eq.has('discus')); w.dispose();

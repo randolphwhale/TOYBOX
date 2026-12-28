@@ -273,7 +273,7 @@ again('gallery_pump', 'boardwalk_shotgun', shotgunMesh, PALETTES.shotgun, 'shotg
 // The Discus runs its own buttons (`control`, systems/discus.js): it hovers where it was thrown, he bounces off it, and it comes home
 def({ id: 'discus', label: 'Discus', kind: 'ranged', color: 0xff6a3d, tags: ['disc', 'throw', 'ranged', 'toy'], projectile: 'discus_shot', aimAssist: 24,
   description: 'Throw it and it comes back. Hold Attack to keep it spinning in place, then jump off it.',
-  muzzle: [0, 0, 0.25], palette: PALETTES.discus, hideWash: true, picture: [1.1, 0, 0.5], buildMesh: discusMesh, control: controlDiscus, isOut: discusOut });
+  muzzle: [0, 0, 0.25], palette: PALETTES.discus, hideWash: true, picture: [1.1, 0, 0.5], buildMesh: discusMesh, grip: 'disc', control: controlDiscus, isOut: discusOut });
 const discusSpec = { id: 'discus_shot', label: 'Discus in flight', speed: 0, gravity: 0, radius: 0.45, life: 30, pierce: 99, hit: { kind: 'blunt', damage: 1, knock: 5 }, color: 0xff6a3d };
 cartridges.push({ ...defineProjectile(discusSpec), props: {}, buildMesh: (part) => discusFlying(part, discusSpec.radius), create: (part, ctx) => new DiscusShot(part, ctx, getProjectile('discus_shot')) });
 

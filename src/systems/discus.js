@@ -44,7 +44,7 @@ const mine = (e) => !e._borrowed && !e.ctrl?._borrowed && !e.friendly && !e.isPa
 
 // ------------------------------------------------------------------ in his hands
 export class Discus {
-  constructor(lo) { this.lo = lo; this.shot = null; this.want = 0; this.lifted = false; this.bounced = false; this.stallT = 0; this.streak = 0; this.caughtAt = -9; this.spunAt = -9; this.landedAt = -9; this.wasPound = false; this.pressedAt = this.lowAt = this.crouchAt = this.spinAt = this.thrownAt = -9; this.vx = this.vy = this.vz = 0; }
+  constructor(lo) { this.lo = lo; this.shot = null; this.want = 0; this.lifted = false; this.bounced = false; this.stallT = 0; this.streak = 0; this.caughtAt = -9; this.spunAt = -9; this.landedAt = -9; this.wasPound = false; this.pressedAt = this.lowAt = this.crouchAt = this.spinAt = this.thrownAt = this.armedAt = -9; this.live = { out: false, mode: null, kind: null, big: false, held: false, thrown: 9, caught: 9, at: V() }; this.vx = this.vy = this.vz = 0; }
   get out() { const s = this.shot; return !!s && s.alive !== false && !s._done; }
 
   step(dt, input) {
@@ -85,6 +85,7 @@ export class Discus {
       if (this.want > 0 && this.free(p)) { this.want = 0; this.throw(p, input); }
     }
     lo.holding = false; lo.charge = 0;
+    this.tell(p);
   }
   free(p) { return !p.onHandhold && !['dive', 'pound', 'poundjump', 'hurt', 'held', 'launched', 'dead'].includes(p.state) && !p.isPounding && !(p.controlLock > 0.1 && p.state !== 'walljump'); }
   endPound(p) { p.setState('fall'); p.poundPhase = 0; p._pounded = false; p.vel.set(this.vx, Math.min(this.vy, D.lift), this.vz); } // it had only just begun: he flies on as he was
@@ -98,7 +99,14 @@ export class Discus {
     if (/^crouch/.test(p.state)) p.setState('run'); p.sprinting = sprint; p.sprintT = t;
   }
   heading(p, input) { const w = p._wish?.(input); return w?.mag > 0.15 ? Math.atan2(w.x, w.z) : p.yaw; }
-  arm(p, mode) { const m = p.model; if (mode === 'spin' || mode === 'ring') m?.swingAnim?.({ anim: 'spin', dur: 0.36, active: [0, 0], color: 0xffffff, step: 0, kind: 'ranged' }); else m?.throwAnim?.(mode === 'roll' || mode === 'down'); }
+  // What his body needs to know to hold, throw, wait for and catch a disc: m.discLive, fresh every frame while he has one. Every weapon with
+  // `grip: 'disc'` tells the same, so one set of animations does for all of them. Times are in seconds since it happened
+  tell(p) {
+    const m = p.model, s = this.out ? this.shot : null, L = this.live, T = now(this.lo.ctx); if (!m) return;
+    L.out = !!s; L.mode = s ? s.mode : null; L.kind = s ? s.kind : L.kind; L.big = !!s?.big; L.held = !!s?.held; L.thrown = T - this.armedAt; L.caught = T - this.caughtAt; if (s) s.center(L.at); m.discLive = L;
+  }
+  arm(p, mode) { const m = p.model; this.armedAt = now(this.lo.ctx); if (m?.lad?.discThrow) return; // he has throws of his own for discs, and reads them from m.discLive
+    if (mode === 'spin' || mode === 'ring') m?.swingAnim?.({ anim: 'spin', dur: 0.36, active: [0, 0], color: 0xffffff, step: 0, kind: 'ranged' }); else m?.throwAnim?.(mode === 'roll' || mode === 'down'); }
 
   throw(p, input) {
     const lo = this.lo, ctx = lo.ctx, w = p._wish?.(input) || { x: 0, z: 0, mag: 0 }, S = p.scale || 1, crouch = !!input.crouch?.held && p.grounded;
