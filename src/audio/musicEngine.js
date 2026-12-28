@@ -11,7 +11,7 @@
 import { encodeWave,projectSongs } from './songFile.js';
 import { compileScore,remix } from './score.js';
 import { LEVEL,DRUM_LEVEL,SONG,oldShare } from './levels.js';
-import { VOICES,KITS as DRUM_KITS,STAND_IN,hitKit,prepare,prepareKit,ready } from './instruments.js';
+import { VOICES,KITS as DRUM_KITS,STAND_IN,hitKit,prepare,prepareKit,ready,loaded } from './instruments.js';
 import { SYNTHS } from './synths.js';
 import { S, ensure, running, tone, noise, N, onUnlock, onRenew, ease } from './core.js';
 import { TRACK_DATA, TRACK_ALIASES, SCALES } from './tracks.js';
@@ -295,8 +295,11 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
     renderStamp(score.tracks[one.i],one,buses[one.i],next,sd);
     timer=setTimeout(stop,1600);
   } else {
+    const voices=score.tracks.map(l=>l.voice),patience=c.currentTime+2.5;
     const tick=()=>{
       const now=c.currentTime,far=reach(now);
+      // The first time, wait for the recordings the tune needs rather than start with some of them missing.
+      if(!step&&!lead&&!share&&now<patience&&!loaded(voices)){start=next=now+.06;return}
       // Behind after a long wait: go on from the right place in the tune, instead of playing what was missed all at once.
       if (next<now-0.02) {const n=Math.ceil((now-next)/pace());step+=n;next=line?line.at(step,pace()):next+n*pace();}
       while(next<=now+far){

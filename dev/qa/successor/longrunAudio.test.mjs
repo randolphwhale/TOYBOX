@@ -15,7 +15,7 @@ const contexts = []; let live = 0, automations = 0;
 class Param { constructor(c, v) { this.context = c; this.value = v; }
   setValueAtTime(v) { this.value = v; automations++; } linearRampToValueAtTime(v) { this.value = v; automations++; } exponentialRampToValueAtTime(v) { this.value = v; automations++; }
   setTargetAtTime(v) { this.value = v; automations++; } cancelScheduledValues() {} }
-class Node { constructor(c) { this.context = c; this.to = new Set(); this.from = new Set(); for (const k of ['gain', 'frequency', 'Q', 'detune', 'pan', 'delayTime', 'threshold', 'knee', 'ratio', 'attack', 'release']) this[k] = new Param(c, 0); }
+class Node { constructor(c) { this.context = c; this.to = new Set(); this.from = new Set(); for (const k of ['gain', 'frequency', 'Q', 'detune', 'pan', 'delayTime', 'threshold', 'knee', 'ratio', 'attack', 'release', 'playbackRate']) this[k] = new Param(c, 0); }
   connect(n) { if (n.context !== this.context) throw new Error('connected to a node of another sound device'); this.to.add(n); (n.from ||= new Set()).add(this); return n; }
   disconnect() { for (const n of this.to) n.from.delete(this); this.to.clear(); }
   start(t) { if (this.context.dead) throw new Error('note on a closed sound device'); this.context.notes.push(t); live++; } stop(t) { this.context.ends.push({ t, node: this }); } }
@@ -27,6 +27,7 @@ class FakeContext { constructor(o) { this.o = o; this.state = 'running'; this.ba
   close() { this.dead = true; this.state = 'closed'; return Promise.resolve(); }
   createBuffer(ch, n) { const d = new Float32Array(n); return { getChannelData: () => d }; } }
 for (const k of ['Gain', 'Oscillator', 'BiquadFilter', 'BufferSource', 'DynamicsCompressor', 'WaveShaper', 'Delay', 'Convolver', 'StereoPanner']) FakeContext.prototype['create' + k] = function () { return new Node(this); };
+Node.prototype.setPeriodicWave = () => {}; FakeContext.prototype.createPeriodicWave = () => ({}); // the synths' own waves
 FakeContext.prototype.createConstantSource = function () { const n = new Node(this); n.offset = new Param(this, 1); n.start = () => { n.lifelong = true; }; return n; }; // runs for the device's whole life: not a note
 const events = {}; let hidden = false;
 globalThis.window = { AudioContext: FakeContext, addEventListener() {} };

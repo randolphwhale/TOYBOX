@@ -37,24 +37,25 @@ const taken = (id, make, { damp = 0.09, ring = false } = {}) => {
     s.connect(g); g.connect(o); s.onended = () => { s.onended = null; g.disconnect(); }; s.start(t); s.stop(t + end);
   };
 };
-// ---- real recordings: [{ f, k, samples, on (seconds before it sounds), loop, secs }] once they are here
+// ---- real recordings: [{ f, k, buffer, on (seconds before it sounds), loop, secs }] once they are here
 const REAL = new Set(), real = new Map(), fetching = new Map(), lost = new Set();
 const unpack = async (mp3) => {
   const c = new (globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)(1, 1, RATE), text = atob(mp3), bytes = Uint8Array.from(text, (x) => x.charCodeAt(0));
-  const d = (await new Promise((ok, no) => { c.decodeAudioData(bytes.buffer, ok, no)?.catch?.(no); })).getChannelData(0); // some browsers leave the encoder's silence at the front, so look for the sound
+  const buffer = await new Promise((ok, no) => { c.decodeAudioData(bytes.buffer, ok, no)?.catch?.(no); }), d = buffer.getChannelData(0); // some browsers leave the encoder's silence at the front, so look for the sound
   let top = 0; for (const x of d) top = Math.max(top, Math.abs(x)); let on = 0; while (Math.abs(d[on]) <= 0.05 * top) on++;
-  return { samples: d, on: on / RATE };
+  return { buffer, on: on / RATE };
 };
 // Resolves once every one of these voices can play. Voices that are computed are always ready. Each instrument is a file of its own,
 // fetched the first time one of these is asked for.
 export function ready(ids) {
-  if (!(globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)) return Promise.resolve();
   return Promise.all([...new Set(ids)].filter((id) => REAL.has(id) && !real.has(id)).map((id) => {
-    if (!fetching.has(id)) fetching.set(id, import(`./rec/${id}.js`).then(async ({ default: set }) => { real.set(id, await Promise.all(set.map(async ({ mp3, ...take }, i) => ({ ...take, key: id + i, ...await unpack(mp3) })))); lost.delete(id); })
+    if (!(globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)) return void lost.add(id);
+    if (!fetching.has(id)) fetching.set(id, import(`./rec/${id}.js`).then(async ({ default: set }) => { real.set(id, await Promise.all(set.map(async ({ mp3, ...take }) => ({ ...take, ...await unpack(mp3) })))); lost.delete(id); })
       .catch((e) => { fetching.delete(id); lost.add(id); console.warn('instrument recording', id, e); }));
     return fetching.get(id);
   }));
 }
+export const loaded = (ids) => ids.every((id) => !REAL.has(id) || real.has(id) || lost.has(id));
 // what plays when an instrument's file cannot be had: its old formula (musicEngine.js)
 export const STAND_IN = {};
 // up: octaves above the written note. each: how far one note may stray from the last, in cents. The takes nearest in pitch, or for a word
@@ -66,9 +67,8 @@ const recorded = (id, { damp = 0.05, ring = false, up = 0, each = 0 } = {}) => {
     const c = o.context, all = real.get(id), set = all.filter((a) => !a.off), far = (a) => (a.secs ? Math.abs(Math.log(a.secs * a.f / f / Math.max(0.2, d))) + 0.6 * Math.abs(Math.log2(a.f / f)) : Math.abs(Math.log2(a.f / f) * (a.f > f ? 1 : 1.3)));
     const least = Math.min(...set.map(far)), near = set.filter((a) => far(a) < least + (a.secs ? 0.05 : ring ? 0.05 : 1e-6)), a = letGo || near[++turn % near.length];
     const s = c.createBufferSource(), g = c.createGain(), rate = f / a.f * 2 ** (each * [0, 0.8, -0.6, 0.3, -1, 0.5, -0.2][turn % 7] / 1200), from = Math.max(0, a.on - 0.003) + late * rate;
-    let b = buffers.get(c)?.get(a.key); if (!b) { b = c.createBuffer(1, a.samples.length, RATE); b.getChannelData(0).set(a.samples); if (!buffers.has(c)) buffers.set(c, new Map()); buffers.get(c).set(a.key, b); }
-    s.buffer = b; s.playbackRate.value = rate; if (a.loop) { s.loop = true; s.loopStart = a.on + a.loop[0]; s.loopEnd = a.on + a.loop[1]; }
-    const whole = a.loop ? Infinity : (b.duration - from) / rate, end = ring ? whole : Math.min(whole, d + damp * 5);
+    s.buffer = a.buffer; s.playbackRate.value = rate; if (a.loop) { s.loop = true; s.loopStart = a.on + a.loop[0]; s.loopEnd = a.on + a.loop[1]; }
+    const whole = a.loop ? Infinity : (a.buffer.duration - from) / rate, end = ring ? whole : Math.min(whole, d + damp * 5);
     v *= a.k; if (late) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.02); } else g.gain.setValueAtTime(v, t);
     if (end < whole) g.gain.setTargetAtTime(0, t + Math.max(0.02, d), damp);
     s.connect(g); g.connect(o); s.onended = () => { s.onended = null; g.disconnect(); }; s.start(t, from); s.stop(t + end);
@@ -76,8 +76,8 @@ const recorded = (id, { damp = 0.05, ring = false, up = 0, each = 0 } = {}) => {
   };
   return (o, t, f, d, v) => {
     f *= 2 ** up; if (real.has(id)) return play(o, t, f, d, v);
-    if (lost.has(id) && STAND_IN[id]) { STAND_IN[id](o, t, f / 2 ** up, d, v); return void ready([id]); }
-    ready([id]).then(() => { const now = o.context.currentTime, late = Math.max(0, now - t); if (real.has(id) && o.context.state !== 'closed' && late < Math.max(0.3, ring ? 0 : d - 0.05)) play(o, t + late, f, Math.max(0.1, d - late), v, late); }); // the first note of all joins in as soon as it can
+    const coming = ready([id]); if (lost.has(id) && STAND_IN[id]) return STAND_IN[id](o, t, f / 2 ** up, d, v);
+    coming.then(() => { const now = o.context.currentTime, late = Math.max(0, now - t); if (real.has(id) && o.context.state !== 'closed' && late < Math.max(0.3, ring ? 0 : d - 0.05)) play(o, t + late, f, Math.max(0.1, d - late), v, late); }); // the first note of all joins in as soon as it can
   };
 };
 // Work out the recordings a song will need before its first note, so that none is made in the middle of play.
