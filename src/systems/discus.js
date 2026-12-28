@@ -8,6 +8,8 @@
 //   attack in the fall of a pound   he pounds, and it rolls off where he lands
 //   crouching             moving, or landing from a pound: it rolls along the ground. Standing still, or in a backflip: straight up
 //   aiming                at the crosshair
+// He bounces off it twice in one time in the air at most: once off a disc he threw while he stood on the ground, be it ahead of him or
+// overhead, and once off one he threw in the air. A pound onto it sends him higher.
 // In the air a throw holds him up for a moment, once until he lands, bounces or grabs something.
 // Every position is told in the frame the caller works in (play/actorFrame.js), so all of this holds on planets and walls too.
 import * as THREE from 'three';
@@ -19,15 +21,15 @@ import { hitview, seeHit } from './hitview.js';
 import { DiscusTrail } from '../gfx/discusTrail.js';
 
 export const DISCUS = {
-  reach: 7.2, air: 5.8, out: 0.34, up: 5.6, roll: 11, rollSpeed: 17, drop: 14, dropSpeed: 34, aimReach: 13, // metres, seconds
+  reach: 7.2, air: 5.8, out: 0.34, up: 4.8, roll: 11, rollSpeed: 17, drop: 14, dropSpeed: 34, aimReach: 13, // metres, seconds
   hover: 0.2, hold: 2,           // how long it waits after a tap, and at most
   rehit: 0.4, grab: 0.55,        // seconds between two blows on one foe; how near it takes a coin
   spinTime: 0.52, spinReach: 2.9, spinTurns: 1.25,
   seek: 9, seekSpeed: 30, home: 24, homeMax: 46, far: 30,
   lift: 3.6, stall: 0.3,         // what a throw in the air does for him
-  bounce: 15.2, bounceRun: 14.4, bounceDive: 9.6, // up; the most forward speed it keeps, and after a dive
-  touchAir: 1.15, touchRun: 0.95, lean: 4, leanSpeed: 13, // how near he has to come; from how far, in the air, it comes to meet him
-  chord: 0.135,                  // two buttons this close together are one press, in either order
+  bounce: 15.2, bouncePound: 17.6, bounceRun: 14.4, bounceDive: 9.6, // up; the most forward speed it keeps, and after a dive
+  touchAir: 1.15, touchRun: 0.95, lean: 4, leanUp: 3.4, leanSpeed: 13, // how near he has to come; from how far, in the air, it comes to meet him
+  chord: 0.135, chordDown: 0.2,                  // two buttons this close together are one press, in either order
   buffer: 0.28, streak: 0.55,
 };
 const D = DISCUS, FLAT = 0.6, HEAD_ON = Math.cos(Math.PI / 6);
@@ -54,11 +56,11 @@ export class Discus {
     if (spin && p._attackWait) { press = true; this.endSpin(p); } // PlayerController keeps a press back until a spin has struck; this throw IS the end of the spin
     // two buttons at once, whichever came first
     const T = now(ctx), near = (at) => T - at <= D.chord, air = !firm && !p.mounted;
-    if (press) this.pressedAt = T; if (input.crouch?.pressed) this.crouchAt = T; if (input.spin?.pressed && !input.oldScheme) this.spinAt = T;
-    const both = near(this.pressedAt), hang = st === 'pound' && !p.poundPhase;
+    if (press) this.pressedAt = T; if (input.crouch?.pressed) this.crouchAt = air ? T : -9; if (input.spin?.pressed && !input.oldScheme) this.spinAt = T;
+    const low = (at) => T - at <= D.chordDown, both = near(this.pressedAt), hang = st === 'pound' && !p.poundPhase;
     if (press) { this.spinThrow = spin || T - this.spunAt < 0.05; this.downThrow = false; }
     if (both && near(this.spinAt) && st !== 'dive' && !p.onHandhold && (press || input.spin?.pressed)) { this.spinThrow = true; this.downThrow = false; consumePress(input, 'spin'); }
-    else if (both && air && (hang && press || near(this.crouchAt) && (press || input.crouch?.pressed)) && (hang || this.free(p) && st !== 'swim')) {
+    else if (low(this.pressedAt) && air && (hang && press || low(this.crouchAt) && (press || input.crouch?.pressed)) && (hang || this.free(p) && st !== 'swim')) {
       this.downThrow = true; this.spinThrow = false; consumePress(input, 'crouch');
       if (hang) { p.setState('fall'); p.poundPhase = 0; p._pounded = false; p.vel.set(this.vx, Math.min(this.vy, D.lift), this.vz); } // the pound had only just begun: he flies on as he was
     }
@@ -68,7 +70,7 @@ export class Discus {
 
     if (this.out) {
       const s = this.shot; s.held = !!k.held; s.heldAt = now(ctx);
-      const turn = both && T - this.thrownAt <= D.chord && s.mode === 'out' && (this.spinThrow ? 'spin' : this.downThrow ? 'down' : null);
+      const turn = T - this.thrownAt <= D.chordDown && s.mode === 'out' && (this.spinThrow ? 'spin' : this.downThrow ? 'down' : null);
       if (turn) { s.turnInto(turn, this.heading(p, input)); this.spinThrow = this.downThrow = false; this.arm(p, turn); }
       else if (press) { if ((this.spinThrow || this.downThrow) && s.mode !== 'spin') { this.want = 0.6; s.go('back'); } else if (st !== 'dive' && !s.press()) this.want = 0.5; }
       this.touch(p, input);
@@ -114,7 +116,7 @@ export class Discus {
     from.addScaledVector(dir, wall ? Math.max(0, wall.dist - 0.35) : lead);
     const look = lo.eq?.looks?.get?.('discus'), s = ctx.spawn?.('discus_shot', { pos: [from.x, from.y - 0.45, from.z], yawRad: yaw, props: look ? { $look: look } : {} });
     if (!s) return;
-    this.shot = s; s.launch(p, this, { mode, dir, reach: big ? reach * 1.25 : reach, big, yaw, held: !!input.attack?.held });
+    this.shot = s; s.launch(p, this, { ground: p.grounded || p.state === 'swim', mode, dir, reach: big ? reach * 1.25 : reach, big, yaw, held: !!input.attack?.held });
     if (!p.grounded && p.state !== 'swim' && !this.lifted) { this.lifted = true; this.stallT = D.stall; if (p.vel.y < D.lift) p.vel.y = D.lift; }
     lo._shotAt = now(ctx); this.arm(p, mode);
     play(ctx, big || mode === 'spin' ? 'disc_throw_big' : 'disc_throw', { pos: p.pos, pitch: 1 + 0.08 * ((this.streak - 1) % 3) });
@@ -123,14 +125,14 @@ export class Discus {
 
   // while the button keeps it out he can bounce off it: from any side in the air, by running into it on the ground
   touch(p, input) {
-    const s = this.shot; if (!s.bouncy || this.bounced || p.onHandhold || p.state === 'swim' || p.mounted) return;
+    const s = this.shot, spent = this.bounced && !s.ground; if (!s.bouncy || spent || p.onHandhold || p.state === 'swim' || p.mounted) return;
     const S = p.scale || 1, ctx = this.lo.ctx, at = bodyPoint(ctx, s, s.rec.radius, _a), h = Math.max(0.4 * S, Math.min((p.height ?? 1.6) - 0.3 * S, at.y - p.pos.y));
     const near = Math.hypot(at.x - p.pos.x, at.y - (p.pos.y + h), at.z - p.pos.z), w = p._wish?.(input) || { x: 0, z: 0, mag: 0 };
     if (p.grounded ? near > D.touchRun * S || w.mag < 0.3 || w.x * (at.x - p.pos.x) + w.z * (at.z - p.pos.z) < 0 : near > D.touchAir * S) return;
     const dive = p.state === 'dive', pound = p.isPounding, sp = Math.min(p.hSpeed, dive ? D.bounceDive : D.bounceRun), go = _b.set(p.vel.x, 0, p.vel.z);
     if (w.mag > 0.2) { go.set(w.x, 0, w.z).normalize().multiplyScalar(Math.max(sp, 6 * w.mag)); } else if (go.lengthSq() > 0.01) go.setLength(sp);
-    if (!p.grounded) this.bounced = true; // the one he takes off the ground with is free
-    p.bounce(13, { vel: { x: go.x, z: go.z } }); if (p.vel.y < D.bounce) p.vel.y = D.bounce; p._bounceUp = false; // the same height whatever else he holds down
+    if (!p.grounded && !s.ground) this.bounced = true; // the one off a disc thrown from the ground is how he takes off, and is not counted
+    p.bounce(13, { vel: { x: go.x, z: go.z } }); p.vel.y = Math.max(p.vel.y, pound ? D.bouncePound : D.bounce); p._bounceUp = false; // the same height whatever else he holds down
     this.lifted = false; this.stallT = 0; this.want = 0; s.bounceOff();
     play(ctx, 'disc_bounce', { pos: p.pos, pitch: pound ? 0.85 : 1 }); fx(ctx, 'ring', at.clone(), { color: 0xffffff, size: 1.1 }); fx(ctx, 'star', at.clone(), { count: 5, speed: 4 });
     try { ctx.camera?.shake?.(0.06, 80); } catch (e) { /* no camera */ }
@@ -153,7 +155,7 @@ export class DiscusShot extends ProjectileEntity {
     this.trail = new DiscusTrail(this);
   }
   launch(p, hand, o) {
-    this.owner = p; this.hand = hand; this.fromPlayerShot = true; this.mode = o.mode === 'aim' ? 'out' : o.mode; this.kind = o.mode; this.t = 0; this.big = o.big; this.held = o.held; this.heldAt = now(this.ctx); this.reach = o.mode === 'up' ? D.up : o.reach;
+    this.owner = p; this.hand = hand; this.fromPlayerShot = true; this.mode = o.mode === 'aim' ? 'out' : o.mode; this.kind = o.mode; this.t = 0; this.big = o.big; this.ground = o.ground; this.held = o.held; this.heldAt = now(this.ctx); this.reach = o.mode === 'up' ? D.up : o.reach;
     this.dur = D.out * Math.max(0.35, Math.min(1.35, this.reach / D.reach)); this.climb = o.dir.y; this.a0 = o.yaw - 0.9; this.r0 = 0.6; this.way = o.yaw; this.travel = 0;
     const v = this.body.vel; if (this.mode === 'up') this.mode = 'out';
     if (this.mode === 'down') v.set(0, -D.dropSpeed, 0); else if (this.mode === 'roll') v.set(o.dir.x, 0, o.dir.z).setLength(D.rollSpeed); else if (this.mode === 'out') v.copy(o.dir).setLength(1.5 * this.reach / this.dur);
@@ -162,14 +164,14 @@ export class DiscusShot extends ProjectileEntity {
   get bouncy() { return this.mode === 'hover' && this.held; }
   // attack while it is out. False: nothing to do now, keep the press for the catch
   press() {
-    if (this.mode === 'back' || this.mode === 'spin') return false;
+    if (this.mode === 'back' || this.mode === 'spin' || this.mode === 'sprung') return false;
     if (this.seeks > 0) this.asked = true;
     return this.seeks > 0;
   }
   // the second button came a moment after the throw: this very throw becomes the other one, from where it is
   turnInto(mode, yaw) {
     const c = this.center(_c), him = bodyPoint(this.ctx, this.owner, 0.85 * (this.owner.scale || 1), _a), x = c.x - him.x, z = c.z - him.z; this.kind = mode; this.big = false; this.damageMul = 1; this.asked = false; this.travel = 0; this.way = yaw;
-    if (mode === 'spin') { this.r0 = Math.hypot(x, z); this.a0 = this.r0 > 0.1 ? Math.atan2(x, z) : yaw - 0.9; } else { this.body.vel.set(0, -D.dropSpeed, 0); this.pos.x = him.x; this.pos.z = him.z; }
+    if (mode === 'spin') { this.r0 = Math.hypot(x, z); this.a0 = this.r0 > 0.1 ? Math.atan2(x, z) : yaw - 0.9; } else this.body.vel.set(0, -D.dropSpeed, 0);
     this.go(mode);
   }
   bounceOff() { this.squash = 1; this.go('sprung'); }
@@ -191,7 +193,7 @@ export class DiscusShot extends ProjectileEntity {
     else if (this.mode === 'down') this.fallOn(dt, ctx);
     else if (this.mode === 'roll') this.rollOn(dt, ctx);
     else if (this.mode === 'hover') { v.set(0, 0, 0);
-      if (this.held && gap < (p.state === 'dive' ? D.lean : D.lean / 2) && !p.grounded && !this.hand?.bounced && p.state !== 'swim' && p.vel.y < 4) { const to = bodyPoint(ctx, p, 0.2, _b).sub(c), d = to.length(); if (d > 0.3) this.pos.addScaledVector(to, Math.min(1, D.leanSpeed * dt / d)); } if (this.held ? this.t > D.hold : this.idle || this.t > D.hover) this.go('back'); }
+      if (this.held && gap < (p.state === 'dive' ? D.lean : this.kind === 'up' ? D.leanUp : D.lean / 2) && !p.grounded && (this.ground || !this.hand?.bounced) && p.state !== 'swim' && p.vel.y < 4) { const to = bodyPoint(ctx, p, 0.2, _b).sub(c), d = to.length(); if (d > 0.3) this.pos.addScaledVector(to, Math.min(1, D.leanSpeed * dt / d)); } if (this.held ? this.t > D.hold : this.idle || this.t > D.hover) this.go('back'); }
     else if (this.mode === 'seek') this.chase(dt, c);
     else if (this.mode === 'sprung') { // it goes under his feet as he pushes off, sinks, and comes home
       if (this.t < 0.06) { const to = bodyPoint(ctx, p, -0.05, _b).sub(c), d = to.length(); this.pos.addScaledVector(to, d > 0.01 ? Math.min(1, 18 * dt / d) : 0); v.set(0, -5, 0); }
