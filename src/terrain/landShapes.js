@@ -35,13 +35,19 @@ export function ringLand([w, h, d], band, round = 0) {
 export function drawnLand([, h], poly, round = 0) {
   const c = cleanPoly(poly), outline = round > 0.05 ? roundCorners(c, round) : c; return { outline, height: () => h, bends: 0 };
 }
+// A line that runs beside a bend tighter than it is far away crosses itself there, in a small loop: that goes, and it turns in one corner
+function unlooped(line) {
+  const out = [...line]; for (let i = 0; i + 3 < out.length; i++) for (let j = Math.min(out.length - 2, i + 60); j > i + 1; j--) { const [a, b, c, d] = [out[i], out[i + 1], out[j], out[j + 1]], ux = b[0] - a[0], uz = b[1] - a[1], vx = d[0] - c[0], vz = d[1] - c[1], k = ux * vz - uz * vx; if (Math.abs(k) < 1e-12) continue;
+    const s = ((c[0] - a[0]) * vz - (c[1] - a[1]) * vx) / k, t = ((c[0] - a[0]) * uz - (c[1] - a[1]) * ux) / k; if (s < 0 || s > 1 || t < 0 || t > 1) continue; out.splice(i + 1, j - i, [a[0] + ux * s, a[1] + uz * s, (a[2] || 0) + ((b[2] || 0) - (a[2] || 0)) * s]); break; }
+  return out;
+}
 // Land along a 2D Path: `long` metres of it, on the line that $band tells of (gfx/bandLand.js), rise: how much higher its far end is
 export function pathLand([, h], { long, wide, rise = 0, band = null }) {
   const w = warpOf({ scale: [long / 8, 1, 1], props: { rise, ...(band ? { $band: band } : {}) } }), bent = !!band, n = bent || rise ? Math.max(1, Math.ceil(long / 0.4)) : 1, q = {}, at = (x, z) => { w.warp({ x, y: 0, z }, q.v ||= { set(a, b, c) { this.x = a; this.y = b; this.z = c; return this; } }); return [q.v.x, q.v.z, q.v.y]; };
-  const xs = Array.from({ length: n + 1 }, (_, i) => -long / 2 + long * i / n), line = xs.map((x) => at(x, 0)), side = bent ? xs : [xs[0], xs.at(-1)], outline = [...side.map((x) => at(x, -wide / 2)), ...[...side].reverse().map((x) => at(x, wide / 2))].map(([x, z]) => [x, z]);
+  const xs = Array.from({ length: n + 1 }, (_, i) => -long / 2 + long * i / n), line = xs.map((x) => at(x, 0)), side = bent ? xs : [xs[0], xs.at(-1)], outline = [...unlooped(side.map((x) => at(x, -wide / 2))), ...unlooped(side.map((x) => at(x, wide / 2))).reverse()].map(([x, z]) => [x, z]);
   const lift = !rise ? null : (x, z) => { let best = Infinity, y = 0; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez), 0, 1), d = (x - a[0] - ex * t) ** 2 + (z - a[1] - ez * t) ** 2; if (d < best) { best = d; y = a[2] + (b[2] - a[2]) * t; } } return y; };
   // which way (nx, nz) at a place looks, seen from along the line there: [on along it, across it]
-  const along = (nx, nz, x, z) => { let best = Infinity, r; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez), t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (l * l), 0, 1), d = (x - a[0] - ex * t) ** 2 + (z - a[1] - ez * t) ** 2; if (d < best) { best = d; r = [(nx * ex + nz * ez) / l, (nz * ex - nx * ez) / l]; } } return r; };
+  const along = (nx, nz, x, z) => { let best = Infinity, r; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez), t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (l * l), 0, 1), d = (x - a[0] - ex * t) ** 2 + (z - a[1] - ez * t) ** 2; if (d < best) { best = d; r = [bent && i > 1 && i < line.length - 1 ? 0 : (nx * ex + nz * ez) / l, (nz * ex - nx * ez) / l]; } } return r; }; // (only its two ends look along it, not the inside of a tight bend)
   return { outline, height: () => h, bends: 0, lift, along };
 }
 // Where the box round a piece like that lies: { size, at: [x, z] of its middle }, from where the piece itself stands. (Only for a shape whose outline is not told from its size)

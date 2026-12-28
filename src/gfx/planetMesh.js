@@ -168,7 +168,7 @@ export function planetSkin(def,part,shape,build){
   // Grass all round, unless the maker chose the faces. Then it is the block as it was, layers and all, with its edges bent round
   const all=grassFacesOf(faces??['top']);
   if(all.length===6||all.length===1&&all[0]==='top')return grassSkin(roundedBlock(shape),part,scale);
-  if([...shape.size].sort((a,b)=>a-b)[1]<4)return patchedBlock(shape,part,scale,all); // too tight a curve for layers and a thick lip of grass
+  if(!all.length||[...shape.size].sort((a,b)=>a-b)[1]<4)return patchedBlock(shape,part,scale,all); // all earth: one round skin, as a Ring's (the edges of its layers drew hard lines round it), or too tight a curve for layers and a thick lip of grass
  }
  const model=build();
  if(!def.id.startsWith('vw_')&&!def.grassFaces){
