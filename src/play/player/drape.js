@@ -30,7 +30,8 @@ const HANG = [0.55, 1], KEEP = 0.22; // how much the cloth hangs with gravity ra
 const INSIDE = 0.6, STIFF = 0.13, BEND = 1.2, SPAN = 5, WEAVE = 0.35, SLOPE = 0.3; // how far below a link the cloth carries straight when it is pushed (a short skirt tips up as one piece; a gown bends further down), unless that would stand it up past BEND; SPAN: across how many columns it bridges a gap; WEAVE: how much each column moves with its neighbours, each frame; SLOPE: how much more (radians) a pushed column stands out than the next
 const TENT = 0.88; // a lifted column draws its neighbours out by this share of its lift
 const AIR = 0.01, FEEL = 0.08, MOST = 1.5, RISE = 0.3; // how far the air going past lifts it; over how long (seconds) it feels the hips speed up, at most how many times its weight, and at most how much of it upward (snatched down faster than she falls, as in a ground pound, it floats up a little instead of turning inside out)
-const LOW = -1.1, HIGH = 2.2, WAIST = 0.09;
+const LOW = -1.1, HIGH = 2.2, WAIST = 0.09; // angular limits and depth before the full thigh radius applies
+const SLIDE = 0.25; // vertical span over which a lifted waist blends back into a bodice
 const V3 = THREE.Vector3, TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _a = new V3(), _b = new V3(), _c = new V3(), _q = new THREE.Quaternion();
 
@@ -97,9 +98,9 @@ export class Drape {
     for (let v = 0; v < n; v++) {
       const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
       if (y >= top) {
-        if (y < top + 0.19) {
-          const f = ((Math.atan2(x,z) / TAU + 1) % 1) * COLS;
-          waist.push(v * 3 + 1, Math.floor(f), f % 1, 1 - (y - top) / 0.19);
+        if (y < top + SLIDE) {
+          const f = ((Math.atan2(x, z) / TAU + 1) % 1) * COLS;
+          waist.push(v * 3 + 1, Math.floor(f), f % 1, 1 - (y - top) / SLIDE);
         }
         continue;
       }
@@ -150,8 +151,8 @@ export class Drape {
     for (let k = 0; k < COLS; k++) P[k * 3 + 1] = HINGE + W.knees[k];
     const Y = this.mesh.geometry.attributes.position.array, waist = this.waist;
     for (let i = 0; i < waist.length; i += 4) {
-      const v = waist[i], k = waist[i+1], t = waist[i+2];
-      Y[v] = this.p0[v] + (W.knees[k]*(1-t) + W.knees[(k+1)%COLS]*t) * waist[i+3];
+      const v = waist[i], k = waist[i + 1], t = waist[i + 2];
+      Y[v] = this.p0[v] + (W.knees[k] * (1 - t) + W.knees[(k + 1) % COLS] * t) * waist[i + 3];
     }
     // gravity as the body has it: how the garment's straight down has turned
     for (let j = 0; j < rows - 1; j++) {
@@ -249,7 +250,7 @@ export class Body {
     for (const c of caps) {
       const [x, y, z] = c.boot ? c.a : c.b, r = Math.hypot(x, z);
       const h = y + (c.boot ? c.ra : c.rb) - HINGE;
-      const lift = clamp(h + (c.top ? 0.035 : 0.05), 0, 0.17)
+      const lift = clamp(h + (c.top ? 0.035 : 0.05), 0, 0.206)
         * clamp((r - 0.08) / 0.08, 0, 1) * (c.top ? 1 : folded);
       if (!lift) continue;
       const angle = Math.atan2(x, z);

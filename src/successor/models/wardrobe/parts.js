@@ -42,7 +42,7 @@ export function briefs(rows, { seg = 48, rings = 9, side = 0.87, off = 1.03, cap
     // Join front to back along a short seam. Collapsing both radii to zero
     // here would pinch the two openings together at a single point.
     const seam = Math.max(0, -t / cap) * rows[0][1] * 0.48 * Math.max(-1, Math.min(1, x / gus));
-    return K.V3(x * rx * k + seam, Y(t), -Math.cos(a) * rz * k);
+    return K.V3(x * rx * k + seam, y + (t < 0 ? 0.014 * t / cap : 0), -Math.cos(a) * rz * k);
   }, { capA: false, capB: false });
 }
 export const BASE = {

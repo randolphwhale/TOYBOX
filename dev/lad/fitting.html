@@ -10,10 +10,11 @@ const frames=__DATA__, $=id=>document.getElementById(id),scene=$('scene'),view=$
 let pair,i=0,playing=true,last=0;
 Object.keys(frames).forEach((s,j)=>scene.add(new Option(s,j)));
 function draw(){document.querySelectorAll('canvas').forEach((c,j)=>{const im=pair[j][i];if(im?.naturalWidth)c.getContext('2d').drawImage(im,0,14+334*Number(view.value),300,320,0,0,300,320)});slider.value=i}
-function load(){const still=scene.value==='0';view.replaceChildren();(still?['Front','Three-quarter','Side','Rear angle','Back']:['Side','Three-quarter']).forEach((v,j)=>view.add(new Option(v,j)));
+function load(){const still=Object.values(frames)[+scene.value][0].length===1;view.hidden=scene.selectedOptions[0].text.includes('Garment');view.replaceChildren();(still?['Front','Three-quarter','Side','Rear angle','Back']:['Side','Three-quarter']).forEach((v,j)=>view.add(new Option(v,j)));
 $('controls').hidden=still;i=0;pair=Object.values(frames)[+scene.value].map(a=>a.map(s=>{let im=new Image();im.onload=draw;im.src=s;return im}));draw()}
 function play(p){playing=p;pause.textContent=p?'Pause':'Play'}
 pause.onclick=()=>play(!playing);scene.onchange=load;view.onchange=draw;slider.oninput=()=>{play(false);i=+slider.value;draw()};
-function tick(t){if(playing&&pair[0].length>1&&t-last>=1000/(30*+$('speed').value)){last=t;i=(i+1)%pair[0].length;draw()}requestAnimationFrame(tick)}
-scene.value='1';load();requestAnimationFrame(tick)
+function tick(t){if(playing&&pair[0].length>1&&t-last>=1000/((scene.selectedOptions[0].text.includes('Rising')?15:30)*+$('speed').value)){last=t;i=(i+1)%pair[0].length;draw()}requestAnimationFrame(tick)}
+scene.value=String(Object.keys(frames).findIndex(name=>name.includes('Crouch')));load();requestAnimationFrame(tick)
 </script></html>
+

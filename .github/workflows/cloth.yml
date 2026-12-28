@@ -29,7 +29,7 @@ jobs:
         run: |
           npm i --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
-          node dev/lad/fitting.mjs --quick
+          node dev/lad/fitting.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
