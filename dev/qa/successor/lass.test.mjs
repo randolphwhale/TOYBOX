@@ -82,9 +82,16 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
   }
   ok('no boot comes through her skirt when she runs, jumps and falls', !out.length, out.join()); }
 { // her briefs are cut high over the hips: the leg openings come up at the sides in a smooth curve, and down to a narrow middle in front and behind
-  const { briefs } = await import('../../../src/successor/models/wardrobe/parts.js'), P = briefs([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]]).attributes.position, low = new Map();
-  for (let i = 0; i < P.count; i++) { const a = Math.round(Math.abs(Math.atan2(P.getX(i), P.getZ(i))) * 180 / Math.PI / 15) * 15; low.set(a, Math.min(low.get(a) ?? 9, P.getY(i))); }
-  const at = (a) => low.get(a), smooth = [15, 30, 45, 60, 75, 90].every((a) => at(a) > at(a - 15));
+  const { briefs } = await import('../../../src/successor/models/wardrobe/parts.js'), P = briefs([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], {seg:48}).attributes.position;
+  // Follow the cut along the last row. The short seam now crosses the centre
+  // line, so an angle measured from the origin puts it in the side bin.
+  const edge = P.count - 49, at = (a) => P.getY(edge + a / 7.5);
+  const smooth = [0,180,360].every(a => [1,-1].every(s => a+s*90<0 || a+s*90>360 ||
+    [30,45,60,75,90].every(d => at(a+s*d)>at(a+s*(d-15)))));
+  const width = Math.abs(P.getX(edge+2)-P.getX(edge+46));
+  const joined = [-2,-1,0,1,2].every(i => new THREE.Vector3().fromBufferAttribute(P,edge+(48+i)%48)
+    .distanceTo(new THREE.Vector3().fromBufferAttribute(P,edge+24-i))<1e-5);
+  ok('a narrow continuous strip joins the front and back', joined && width>0.05 && width<0.1, width.toFixed(3));
   ok('her briefs are cut high over the hips and come down in front and behind', at(90) - at(0) > 0.1 && at(45) - at(0) > 0.03 && smooth, [0, 45, 90].map((a) => at(a).toFixed(3)).join()); }
 { const hung = (top) => { lass.setOutfit({ wear: { top: [top], bottom: ['skirt'] } }); return lass.cloth.drapes.filter((d) => d.mesh !== lass.skirt).map((d) => +(d.air > 0)).join(''); }, got = ['robe', 'smock', 'longcoat', 'tee'].map(hung).join(); lass.setOutfit(null);
   ok('a skirt under a robe is out of sight, a smock or a long coat keeps clear of the skirt under it, and her own skirt is as before', !lass.cloth.drapes[0].air && got === '0,10,10,0', got); }

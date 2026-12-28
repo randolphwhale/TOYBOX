@@ -20,7 +20,10 @@ jobs:
           node dev/qa/successor/lass.test.mjs
       - name: Cloth across both wardrobes
         if: always()
-        run: DBG=1 node dev/qa/successor/drape.test.mjs
+        run: |
+          node dev/lad/knees.mjs
+          node dev/lad/skirt.mjs
+          DBG=1 node dev/qa/successor/drape.test.mjs
       - name: Film and compare the two fits
         if: always()
         run: |
@@ -31,5 +34,11 @@ jobs:
         if: always()
         with:
           name: fitting
-          path: dist-fit/
+          path: dist-fit/*.jpg
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comparison
+          path: dist-fit/*.html
           retention-days: 7

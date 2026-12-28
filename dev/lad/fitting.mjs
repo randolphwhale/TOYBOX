@@ -49,7 +49,7 @@ const sheet=await page.evaluate(async()=>{
  for(const [r,p] of Object.values(frames).slice(1).entries()){
   for(const [j,n] of [2,6,10,15,19,23,28].entries())for(let a=0;a<2;a++){
     const im=new Image;im.src=p[a][n];await im.decode();
-    g.drawImage(im,0,j===3?348:14,300,320,j*180,(2*r+a)*110-32,180,192);
+    g.drawImage(im,0,(j===3?348:14)+131,300,183,j*180,(2*r+a)*110,180,110);
   }
  }
  return c.toDataURL('image/jpeg',.94);
