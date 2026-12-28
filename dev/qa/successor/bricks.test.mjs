@@ -33,6 +33,12 @@ ok('every Brick is a block of its own: it hops and breaks alone, in a few lumps 
   const s = play([P('brick_block', [0, 0, 0], { scale: [6, 4, 3] })]); live(s, 'brick_block')[0].onHit({ kind: 'explosion', from: s.p }, s.w.ctx); s.run(3); const bits = live(s, 'brick_bits')[0]; assert(bits.bits.length <= 3, 'a large one stays cheap to break'); s.run(45); assert(!live(s, 'brick_bits').length); }
 ok('a larger one has more bricks, not larger ones');
 
+// mortar = the vertices painted from the mortar cell of the atlas (its left edge, below the brick faces)
+{ const def = registry.getDef('brick_block'), out = (x) => { let far = 0, seen = 0; def.buildMesh({ id: 'x', type: def.id, pos: [x, 0, 0], scale: [1, 1, 1], props: {} }, kit).traverse((m) => { if (!m.isMesh) return; const { position: p, uv } = m.geometry.attributes;
+    for (let i = 0; i < p.count; i++) if (uv.getX(i) < 16 / 256 && uv.getY(i) < 1 - 88 / 128) { seen++; far = Math.max(far, Math.abs(p.getX(i)), Math.abs(p.getZ(i))); } }); assert(seen > 20, 'the mortar is found'); return far; };
+  for (let x = 0; x < 6; x++) assert(out(x) < 0.47, `mortar stays back in the joints, no dark bits at the edge (${out(x)})`); }
+ok('no mortar sticks out between the bricks of a block');
+
 { const L = (from) => ({ settings: { pieces: { v: 4, from } }, ext: {}, parts: [{ type: 'brick', pos: [0, 0, 0], props: { paletteWash: 'rose' } }] });
   const a = sortPieces(L('successor'), () => true).parts[0]; assert.equal(a.type, 'brick_block'); assert.equal(a.props.paletteWash, 'rose', 'an old tint stays'); assert.equal(sortPieces(L('legacy'), () => true).parts[0].type, 'brick');
   assert(registry.isLegacy('brick') && !registry.isLegacy('brick_block')); }
