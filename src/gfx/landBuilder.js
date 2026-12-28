@@ -111,9 +111,7 @@ export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, 
   } else if (piece.bends) { // a top that bends: rings from the middle out
     const { x: cx, z: cz } = piece, k = piece.bends, rows = []; for (let j = 0; j < k; j++) { const t = piece.shape.spread ? piece.shape.spread(j / k) : j / k; rows.push(ring.map((p) => { const x = cx + (p.x - cx) * t, z = cz + (p.z - cz) * t; return top.put(x, piece.top(x, z), z, normal(x, z), x / tex, z / tex, 1); })); } rows.push(brow); for (let j = 1; j <= k; j++) top.rows(rows[j - 1], rows[j]);
   } else { const xy = brow.slice(0, N).map((i) => new THREE.Vector2(top.p[i * 3], top.p[i * 3 + 2])); for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(xy, [])) top.tri(brow[a], brow[b], brow[c]);
-    if (lift) { // it bends with the climb, so no side of a triangle is long. (Sides that two share are cut at the same place)
-      const cut = new Map(), P = top.p, long = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 2] - P[b * 3 + 2]), half = (a, b) => { const k = a < b ? a + ' ' + b : b + ' ' + a; let m = cut.get(k); if (m === undefined) { const x = (P[a * 3] + P[b * 3]) / 2, z = (P[a * 3 + 2] + P[b * 3 + 2]) / 2; cut.set(k, m = top.put(x, (P[a * 3 + 1] + P[b * 3 + 1]) / 2, z, [0, 1, 0], x / tex, z / tex, 1)); } return m; };
-      const todo = top.i, done = []; top.i = []; while (todo.length) { const c = todo.pop(), b = todo.pop(), a = todo.pop(), l = [long(a, b), long(b, c), long(c, a)], most = Math.max(...l); if (most < 0.9) { done.push(a, b, c); continue; } const k = l.indexOf(most), [u, v, w] = [[a, b, c], [b, c, a], [c, a, b]][k], m = half(u, v); todo.push(u, m, w, m, v, w); } top.i = done; } }
+    if (lift) shorten(top, (x, y, z) => top.put(x, y, z, [0, 1, 0], x / tex, z / tex, 1)); }
   // the lip, one stretch for each run of free edge: round over, down, and round under
   const profile = []; for (let q = 1; q <= 4; q++) { const a = q / 4 * Math.PI / 2; profile.push({ o: edge + Math.sin(a) * bevel, d: bevel * (1 - Math.cos(a)), up: Math.cos(a), out: Math.sin(a), low: 0, e: bevel * (a - Math.sin(a)) }); }
   for (let q = 0; q <= 3; q++) { const a = q / 3 * Math.PI / 2; profile.push({ o: edge + Math.cos(a) * bevel, d: bevel * Math.sin(a) - bevel, up: -Math.sin(a), out: Math.cos(a), low: 1, e: bevel * (Math.PI / 2 - 1) + 0.1 + bevel * a }); } profile.push({ o: -0.12, d: 0, up: -1, out: 0, low: 1, e: 0.5 });
@@ -126,7 +124,7 @@ export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, 
   if (lawn) add(top, piece.bends || piece.steep || lift || faces ? turf.wrapped() : turf.top, true);
   else { for (let i = 0; i < top.p.length / 3; i++) { top.t[i * 2] = (top.p[i * 3] + top.p[i * 3 + 2]) / tex; top.t[i * 2 + 1] = strata ? 0.37 : 0; top.c.fill(STY.top); } add(top, layers[0].mat); }
   if (onSide) add(sideGrass(piece, loops, slab, normal, lawn), turf.wrapped(), lawn);
-  if (faces?.bottom) add(underGrass(piece, loops, shade), turf.wrapped());
+  if (faces?.bottom) add(underGrass(piece, loops, shade, !!lift), turf.wrapped());
   // ---- earth: walls down from under the grass, but for the stretches that other land hides from top to bottom
   const hidden = (p) => !p.free && (p.y - piece.base < 0.15 || others.some((o) => !o.pipe && /* (its bare faces lie a little deeper than its shape) */ o.inside(p.x + p.nx * 0.05, piece.base + 0.08, p.z + p.nz * 0.05) && o.inside(p.x + p.nx * 0.05, p.y - LEVEL, p.z + p.nz * 0.05)));
   const thin = (p) => clamp((p.y - piece.base) / 0.25, 0, 1); // where the ground runs out to nothing, its layers do too
@@ -154,7 +152,7 @@ export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, 
   for (const [mat, net] of nets) add(net, mat);
   // ---- and closed underneath, cut flat, where the walls end. Lying on other land it dips into that, or the two would flicker
   { const net = new Net(), y = piece.base, mat = layers.at(-1)?.mat || earth.stepped(1)[0].mat, within = (p) => !!faces && !p.side && hidden(p), inside = (p) => (p.side ? into : within(p) ? -0.03 : last * thin(p)), bare = (p) => !p.side && !within(p), ends = (rim, i) => (!rim[i].side ? 0 : bare(rim[(i + 1) % rim.length]) ? -last : bare(rim[(i + rim.length - 1) % rim.length]) ? last : 0), // (where grass on a side ends, it stays in behind the wall of earth there)
-    flat = loops.map((rim) => rim.map((p, i) => { const on = ends(rim, i); return { x: p.x - p.nx * inside(p) - p.nz * on, z: p.z - p.nz * inside(p) + p.nx * on, y: p.y, side: p.side }; })), [xy, ...holes] = flat.map((l) => l.map((p) => new THREE.Vector2(p.x, p.z))), ids = flat.flat().map((p) => net.put(p.x, p.side || faces?.bottom ? y + 0.03 * clamp(p.y - y, 0, 1) : others.some((o) => o.inside(p.x, y - 0.05, p.z)) ? y - 0.04 : y, p.z, [0, -1, 0], 0.37, 0.37, STY.bottom)); for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(xy, holes)) net.tri(ids[a], ids[b], ids[c]); add(net, mat); }
+    flat = loops.map((rim) => rim.map((p, i) => { const on = ends(rim, i); return { x: p.x - p.nx * inside(p) - p.nz * on, z: p.z - p.nz * inside(p) + p.nx * on, y: p.y, side: p.side }; })), [xy, ...holes] = flat.map((l) => l.map((p) => new THREE.Vector2(p.x, p.z))), ids = flat.flat().map((p) => net.put(p.x, p.side || faces?.bottom ? y + 0.03 * clamp(p.y - y, 0, 1) : others.some((o) => o.inside(p.x, y - 0.05, p.z)) ? y - 0.04 : y, p.z, [0, -1, 0], 0.37, 0.37, STY.bottom)); for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(xy, holes)) net.tri(ids[a], ids[b], ids[c]); if (lift) shorten(net, (x, y, z) => net.put(x, y, z, [0, -1, 0], 0.37, 0.37, STY.bottom)); add(net, mat); }
   // ---- where a Pipe has hollowed it out and no wall of the Pipe hides the cut: bare earth
   const own = Math.max(...piece.outline.map((p) => piece.brim(p.x, p.z))), skin = { out: (y, top) => { const t = top - y, cap = Math.min(K.capT, Math.max(0, (top - foot) * 0.8)), b = Math.min(bevel, cap / 2); if (t < cap && b > 0.01) { const r = Math.max(0, b - t, t - cap + b); return clamp(cap / 0.25, 0, 1) * (edge + Math.sqrt(Math.max(0, b * b - r * r)) * bevel / b); }
     const l = layers.find((q) => y > y1 - q.to) || layers.at(-1); return -(l ? l.inset : 0) * clamp((top - foot) / 0.25, 0, 1); }, at: [...layers.map((l) => y1 - l.from), ...[0.05, 0.15, 0.3, 0.5, 0.75, 1].flatMap((q) => [own - bevel * q, own - K.capT + bevel * q]), own - K.capT] };
@@ -181,11 +179,23 @@ function sideGrass(piece, loops, thick, normal, lawn) {
     for (let k = 0; k <= (all ? N : N - 1); k++) { const p = rim[(k + Math.max(0, first)) % N]; if (!p.side) { run = null; continue; } if (!all && !run) sew(end(p, -1).reverse()); sew([column(p, 0, 0, 0, 0, 0)]); if (!all && !rim[(k + first + 1) % N].side) { sew(end(p, 1)); run = null; } } }
   return net;
 }
+// Cuts a flat net up so that it can bend with a climb: no side of a triangle stays long. (Sides that two share are cut at the same place)
+function shorten(net, put) {
+  const P = net.p, cut = new Map(), long = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 2] - P[b * 3 + 2]), mid = (a, b, k) => (P[a * 3 + k] + P[b * 3 + k]) / 2;
+  const half = (a, b) => { const k = a < b ? a + ' ' + b : b + ' ' + a; let m = cut.get(k); if (m === undefined) cut.set(k, m = put(mid(a, b, 0), mid(a, b, 1), mid(a, b, 2))); return m; };
+  const todo = net.i, done = []; net.i = [];
+  while (todo.length) {
+    const c = todo.pop(), b = todo.pop(), a = todo.pop(), l = [long(a, b), long(b, c), long(c, a)], most = Math.max(...l); if (most < 0.9) { done.push(a, b, c); continue; }
+    const k = l.indexOf(most), [u, v, w] = [[a, b, c], [b, c, a], [c, a, b]][k], m = half(u, v); todo.push(u, m, w, m, v, w);
+  }
+  net.i = done;
+}
 // Grass on the underside: the top's lip, the other way up
-function underGrass(piece, loops, shade) {
+function underGrass(piece, loops, shade, climbs) {
   const net = new Net(), b = K.capBevel, y = piece.base, capOf = (p) => Math.min(K.capT, Math.max(0, (p.y - y) * 0.45)), wide = (p) => clamp(capOf(p) / 0.25, 0, 1), edge = K.overhang - b;
   const flat = loops.map((rim) => rim.map((p) => { const o = p.side ? (p.on ? 0 : -b * wide(p)) : p.under ? edge * wide(p) : 0; return { x: p.x + p.nx * o, z: p.z + p.nz * o }; })), ids = flat.map((l) => l.map((p) => net.put(p.x, y, p.z, [0, -1, 0], 0, 0, 1))), [xy, ...holes] = flat.map((l) => l.map((p) => new THREE.Vector2(p.x, p.z))), every = ids.flat();
   for (const [a, c, d] of THREE.ShapeUtils.triangulateShape(xy, holes)) net.tri(every[a], every[c], every[d]);
+  if (climbs) shorten(net, (x, y, z) => net.put(x, y, z, [0, -1, 0], 0, 0, 1));
   const steps = [0.25, 0.5, 0.75, 1].map((q) => q * Math.PI / 2), round = (p, id) => { const t = capOf(p), r = Math.min(b, t / 2), w = wide(p), at = (o, h, up, out) => net.put(p.x + p.nx * o * w, y + h, p.z + p.nz * o * w, [p.nx * out, up, p.nz * out], 0, 0, shade(-up)); return [id, ...steps.map((a) => at(edge + Math.sin(a) * b, r * (1 - Math.cos(a)), -Math.cos(a), Math.sin(a))), ...[0, ...steps].map((a) => at(edge + Math.cos(a) * b, t - r + r * Math.sin(a), Math.sin(a), Math.cos(a))), at(-0.12, t, 1, 0)]; };
   loops.forEach((rim, l) => { let was = null; [...rim, rim[0]].forEach((p, i) => { const run = p.side || !p.under ? null : round(p, ids[l][i % rim.length]); if (run && was) net.rows(was, run); was = run; }); }); return net;
 }
