@@ -1,6 +1,7 @@
 // How the editor shows a pull: its space filled with one see-through colour, and straight line segments that stream along the pull
 // toward its centre. field: play/fieldShapes.js. All in the piece's own metres; k is its scale, which the holder applies again.
 import {rimOf} from '../play/bends.js';
+import {outlineSkin} from './groundSkin.js';
 import * as T from 'three';
 import {shared} from './materials.js';
 
@@ -19,6 +20,7 @@ function skinOf(shape,lift){
   sheet(tri,48,20,(u,v)=>{const a=u*TAU,b=v*TAU,n=new V(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));return {at:ringAt(a,shape.ring,shape.r).addScaledVector(n,r),n}});
   return tri;
  }
+ if(shape.kind==='drawn'){const g=outlineSkin(shape,lift),P=g.attributes.position,N=g.attributes.normal;for(const i of g.index.array)tri.push({at:new V().fromBufferAttribute(P,i),n:new V().fromBufferAttribute(N,i)});return tri}
  if(shape.strip){stripSkin(tri,shape,lift);return tri}
  const on=v=>{shape.core(v,c);const n=v.clone().sub(c).normalize();return {at:c.clone().addScaledVector(n,shape.rad(v,c)+lift),n}};
  const x=w/2+e,z=d/2+e,y0=-e,y1=h+e,N=18,X=u=>(u*2-1)*x,Y=u=>y0+(y1-y0)*u,Z=u=>(u*2-1)*z;

@@ -22,7 +22,7 @@ const own=new Set(['surfaceMoon','moonLink','rounding']);
 const usual={reach:10,falloff:.2,enemies:true};
 
 // At least how far a point is from the surface (metres). An acorn's radius varies, and the slices stand out a little from their curve
-const gapOf=shape=>{const at=new V();return (x,y,z)=>shapeGap(shape,at.set(x,y,z))*(shape.kind==='acorn'?.7:1)-.05};
+const gapOf=shape=>{const at=new V(),[mx,mz]=shape.at||[0,0];return (x,y,z)=>shapeGap(shape,at.set(x+mx,y,z+mz))*(shape.kind==='acorn'?.7:1)-.05};
 // A bent strip (play/bends.js) in short closed slices, because it can lie above or beside itself
 // bare: {side, in} from bareFace (play/bends.js), the earth that lies a little deeper than the grass
 function bentColliders(shape,k,flags,bare){
@@ -46,13 +46,17 @@ function bentColliders(shape,k,flags,bare){
 // Written for a piece whose own scale is k, because the scale is applied again when they are placed.
 export function planetColliders(shape,k=[1,1,1],flags={},bare=null){
  if(shape.strip)return bentColliders(shape,k,flags,bare);
- const [w,h,d]=shape.size,through=throughShape(shape),along=(ox,oy,oz,dx,dy,dz,out)=>through(ox*w/2,oy*h,oz*d/2,dx*w/2,dy*h,dz*d/2,out);
+ const [w,h,d]=shape.size,[mx,mz]=shape.at||[0,0],through=throughShape(shape),along=(ox,oy,oz,dx,dy,dz,out)=>through(mx+ox*w/2,oy*h,mz+oz*d/2,dx*w/2,dy*h,dz*d/2,out);
  if(shape.kind==='donut'){
   const r=shape.r,R=shape.ring,rise=(x,z)=>Math.sqrt(Math.max(0,r*r-(Math.hypot(x,z)-R)**2)),n=Math.max(20,Math.round(Math.PI*2*R/(r*.6)));
   const ring=Array.from({length:n},(_,i)=>[Math.cos(i/n*Math.PI*2)*R,Math.sin(i/n*Math.PI*2)*R]);
   // Standing on its side the ring is met as one piece, and not link by link
   const flat=(u,v)=>rise(u*w/2,v*d/2)/h,whole=surface(w/k[0],h/k[1],d/k[2],(u,v)=>r/h+flat(u,v),[0,0,0],flags,(u,v)=>r/h-flat(u,v));whole.along=along;whole.gap=gapOf(shape);
   return cylChain(ring,r,{h,top:(x,z)=>r+rise(x,z),bottom:(x,z)=>r-rise(x,z),flags}).map(c=>({...c,offset:c.offset.map((v,i)=>v/k[i]),radius:c.radius/Math.max(k[0],k[2]),h:h/k[1],whole}));
+ }
+ if(shape.column){ // any outline tells its own heights
+  const beside=[-1e6,1e6],at=m=>(u,v)=>{const c=shape.column(mx+u*w/2,mz+v*d/2,m);return c?c[m]/h:beside[m]},c=surface(w/k[0],h/k[1],d/k[2],at(0),[mx/k[0],0,mz/k[2]],flags,at(1));
+  c.along=along;c.gap=gapOf(shape);return [c];
  }
  // Heights on a grid that is finer toward the edges, where the surface drops away
  const round=shape.kind==='acorn'||shape.kind==='cone',hole=shape.kind==='ring',hill=hole||shape.kind==='hill',n=48,cache=new Map();

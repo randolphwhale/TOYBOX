@@ -9,6 +9,7 @@ import { planetColliders } from './planetOptions.js';
 import { planetShape } from '../play/planetShapes.js';
 import { planetOf, planetSize } from '../play/surfaceMoon.js';
 import { GROUND_SETTINGS, fallOf, groundSet, ringBand, ringShare, ringUp, riseOf } from '../play/groundShapes.js';
+import { ISLAND, fitted } from '../play/outlineShape.js';
 import { landGroup } from '../gfx/landBuilder.js';
 import { groundSkin } from '../gfx/groundSkin.js';
 import { grassSkin, scaleOf } from '../gfx/planetMesh.js';
@@ -33,20 +34,22 @@ function ground(id, kind, label, description, size, heights, more) {
   };
   return def;
 }
-// Drawn Land: any outline, drawn in the editor (editor/tools/drawLand.js), pulled up to a height. Its corners are kept in metres, and its size
-// stretches them
-const ISLAND = [[5, 0.4], [3.6, 3], [0.6, 4.2], [-2.4, 3.4], [-4.8, 1.4], [-4.4, -1.8], [-1.6, -3.6], [1.6, -4.2], [4.2, -2.6]];
-const drawnOf = (part) => { const s = part ? scaleOf(part) : [1, 1, 1], own = part?.props?.poly; return (cleanPoly(own) || ISLAND).map(([x, z]) => [x * s[0], z * s[2]]); };
-const boundsOf = (part) => { const b = polyBounds(drawnOf(part)), s = part ? scaleOf(part) : [1, 1, 1]; return { size: [b.w / s[0], 2, b.d / s[2]], base: [(b.minX + b.maxX) / 2 / s[0], 0, (b.minZ + b.maxZ) / 2 / s[2]] }; };
+// Drawn Land: any outline, drawn in the editor (editor/tools/drawLand.js), pulled up to a height. The outline lies round its own middle,
+// its corners are kept in metres, and its size stretches it
+const drawnOf = (part) => { const own = cleanPoly(part?.props?.poly) || ISLAND, b = polyBounds(own), s = part ? scaleOf(part) : [1, 1, 1]; return fitted(own, [b.w * s[0], 2, b.d * s[2]]).poly; }, cornerOf = (part) => part?.props?.cornerR ?? 1;
 const drawn = {
-  id: 'land_drawn', category: 'land', label: 'Drawn Land', description: 'Ground with any outline you like. Draw it with the Draw land tool, or drag its corners.', size: [10, 2, 8.4], scaleMode: 'xyz', joins: true, joinsAs: 'terrain_block', hideWash: true,
-  tags: ['terrain', 'polygon', 'outline', 'island', 'cliff', 'draw', 'platform'],
-  props: { poly: { type: 'poly', hidden: true, default: ISLAND }, round: { type: 'number', label: 'Corner rounding (m)', default: 1, min: 0, max: 6, step: 0.25, tip: 'How round its corners are. 0 is sharp.' }, sides: SIDES, join: JOINS },
-  appearanceOptions: [{ ...LOOKS, options: LOOKS.options.slice(0, 2), tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' }, JOIN], palette: [GRASS, EARTH],
-  sizeFor: (part) => boundsOf(part).size, baseFor: (part) => boundsOf(part).base,
-  landShape: (part) => ({ kind: 'drawn', poly: drawnOf(part), round: part?.props?.round ?? 1 }),
-  buildMesh: (part, kit, joined) => { const scale = scaleOf(part), pr = part.props || {}; return landGroup(joined?.[0]?.land ? joined.map((b) => b.land) : [{ size: [1, 2 * scale[1], 1], pos: [0, 0, 0], turn: 0, seed: part.id, shape: drawn.landShape(part) }], { sides: pr.sides === 'v1' ? 'v1' : 'v2', scale, palette: pr.$look?.palette, peak: joined?.like?.peak }); },
-  colliders: (part) => { const s = part ? scaleOf(part) : [1, 1, 1], { outline } = drawnLand([1, 2, 1], drawnOf(part), part?.props?.round ?? 1); return polyColliders(outline.map(([x, z]) => [x / s[0], z / s[2]]), 2); },
+  id: 'land_drawn', category: 'land', label: 'Drawn Land', description: 'Ground with any outline you like. Draw it with the Draw land tool, or drag its corners. As a planet, Lad can walk all the way round it.', size: [10, 2, 8.4], scaleMode: 'xyz', planetKind: 'drawn', joins: true, joinsAs: 'terrain_block', hideWash: true,
+  tags: ['terrain', 'polygon', 'outline', 'island', 'cliff', 'draw', 'platform', 'planet'],
+  props: { poly: { type: 'poly', hidden: true, default: ISLAND }, cornerR: GROUND_SETTINGS.drawn.cornerR, sides: SIDES, join: JOINS },
+  appearanceOptions: [LOOKS, JOIN], palette: [GRASS, EARTH],
+  sizeFor: (part) => { const b = polyBounds(cleanPoly(part?.props?.poly) || ISLAND); return [b.w, 2, b.d]; },
+  landShape: (part) => ({ kind: 'drawn', poly: drawnOf(part), round: cornerOf(part) }),
+  buildMesh: (part, kit, joined) => {
+    const scale = scaleOf(part), pr = part.props || {}, palette = pr.$look?.palette, planet = planetOf(drawn, part);
+    if (planet || pr.sides === 'covered') return grassSkin(groundSkin(planet || planetShape('drawn', planetSize(drawn, part), { planet: false, props: pr })), part, scale);
+    return landGroup(joined?.[0]?.land ? joined.map((b) => b.land) : [{ size: [1, 2 * scale[1], 1], pos: [0, 0, 0], turn: 0, seed: part.id, shape: drawn.landShape(part) }], { sides: pr.sides === 'v1' ? 'v1' : 'v2', scale, palette, peak: joined?.like?.peak }); },
+  colliders: (part) => { const s = part ? scaleOf(part) : [1, 1, 1], planet = part && planetOf(drawn, part); if (planet) return planetColliders(planet, s);
+    const { outline } = drawnLand([1, 2, 1], drawnOf(part), cornerOf(part)); return polyColliders(outline.map(([x, z]) => [x / s[0], z / s[2]]), 2); },
 };
 export default [
   drawn,

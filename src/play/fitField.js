@@ -3,6 +3,7 @@ import {partYaw} from '../core/math.js';
 import {canTurnOutward} from './fieldShapes.js';
 import {BENDS,PIPE_PROPS} from './bends.js';
 import {GROUND_SETTINGS} from './groundShapes.js';
+import {drawnField} from './uncouple.js';
 import {planetSize} from './surfaceMoon.js';
 import {following,overlaps,plain} from './followField.js';
 
@@ -23,6 +24,8 @@ export function fitField(field,parts,getDef){
  const p=field.props||{},only=on.length===1?on[0]:null,itself=only?.def.planetKind,open=following(field),was=plain(p.shape)||p.shape==='sphere'?'ball':p.shape,kind=itself&&(open||OPEN.has(itself)&&was!=='flat'&&!p.outward)?itself:was,turn={yaw:field.yaw,rot:field.rot};
  const result=(pos,size,at=turn)=>({pos:pos.map(v=>+v.toFixed(4)),scale:size.map(v=>+(Math.max(.1,v)/FIELD).toFixed(5)),...at,shape:plain(p.shape)?'ball':kind==='ball'?'sphere':kind,parts:on.map(f=>f.part)});
  // One piece of just this shape: the very pull it has when it is made into a planet
+ const own=itself===kind&&!p.outward&&drawnField(only.part,only.def);
+ if(own)return result(only.part.pos.map((v,i)=>i===1?v:v+own.off[i/2]),own.size,{yaw:only.part.yaw,rot:only.part.rot,thickness:0,set:own.set});
  if(itself===kind&&!p.outward)return result(only.part.pos,planetSize(only.def,only.part),{yaw:only.part.yaw,rot:only.part.rot,thickness:+only.part.props?.thickness||0,...(itself==='pipe'||GROUND_SETTINGS[itself]?{set:Object.fromEntries((itself==='pipe'?PIPE_PROPS:Object.keys(GROUND_SETTINGS[itself])).map(k=>[k,only.part.props?.[k]]).filter(([,v])=>v!==undefined))}:{})});
  const lo=[0,1,2].map(i=>Math.min(...on.map(f=>f.box[0][i]))),hi=[0,1,2].map(i=>Math.max(...on.map(f=>f.box[1][i])));
  if(kind==='flat'){

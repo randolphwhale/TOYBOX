@@ -27,9 +27,10 @@ export class MoonPath extends Curve {
 export const planetSize=(def,part)=>{const k=part?.scale||[1,1,1],z=typeof def.sizeFor==='function'?def.sizeFor(part):def.size;return z.map((v,i)=>v*Math.abs(Array.isArray(k)?k[i]:k))};
 // Springs, belts, one-way and false versions of a piece are not plain solid land, so they never pull.
 export const canBePlanet=p=>!(p?.sectionCount>1)&&!['spring','moving belt'].includes(p?.footing)&&(!p?.passage||p.passage==='original')&&!p?.$look?.passage;
+// (a piece whose shape takes more than its size and settings has a planetShape of its own)
 export function planetOf(def,part){
  const p=part?.props;
- return def?.planetKind&&p?.planet&&canBePlanet(p)?planetShape(def.planetKind,planetSize(def,part),{edge:+p.planetEdge||0,props:p}):null;
+ return def?.planetKind&&p?.planet&&canBePlanet(p)?def.planetShape?def.planetShape(part,true):planetShape(def.planetKind,planetSize(def,part),{edge:+p.planetEdge||0,props:p}):null;
 }
 // A planet and a Gravity Shape turn enemies too unless the maker switches that off. Older moons only do it when it was switched on.
 export const turnsEnemies=(p,part)=>p?.enemies??(!!p?.planet||fieldPiece(part));

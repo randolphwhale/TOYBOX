@@ -154,7 +154,7 @@ const isNew = (p) => p.type === 'land_drawn', isLand = (p) => !!p && (isNew(p) |
 const roundOf = (ed) => ed.prefs.drawLand?.round ?? 1;
 const selectedPoly = (ed) => { const s = ed.selectedParts(); return s.length === 1 && isLand(s[0]) ? s[0] : null; };
 const heightOf = (p) => (isNew(p) ? TALL : +p.props?.height || 2) * (p.scale?.[1] || 1);
-const outlineOf = (ed, p) => (isNew(p) ? cleanPoly(p.props?.poly) || ed.def('land_drawn').props.poly.default : polyOutlineOf(p));
+const outlineOf = (ed, p) => (isNew(p) ? centrePoly(cleanPoly(p.props?.poly) || ed.def('land_drawn').props.poly.default).poly : polyOutlineOf(p));
 
 function commitLand(ed, poly2, y0, h) {
   const c = cleanPoly(poly2); if (!c) { ed.ui.toast('That outline is too thin', 'bad'); return; }
@@ -162,7 +162,7 @@ function commitLand(ed, poly2, y0, h) {
   const height = r3(Math.abs(h)); const y = h >= 0 ? y0 : y0 + h;
   const part = {
     type: 'land_drawn', pos: [r3(offset[0]), r3(y), r3(offset[1])], rot: 0, yaw: 0, scale: [1, height / TALL, 1],
-    props: { ...ed.defaultProps(ed.def('land_drawn')), poly: poly.map(([x, z]) => [r3(x), r3(z)]), round: roundOf(ed) },
+    props: { ...ed.defaultProps(ed.def('land_drawn')), poly: poly.map(([x, z]) => [r3(x), r3(z)]), cornerR: roundOf(ed) },
   };
   const added = ed.addParts([part], h >= 0 ? 'Draw land' : 'Draw cliff');
   if (added?.length) { ed.setSelection([added[0].id]); ed.sound?.('place'); ed.ui.toast(`Land drawn: ${b.w.toFixed(1)} × ${b.d.toFixed(1)} m, ${height} m ${h >= 0 ? 'high' : 'deep'}. Drag its points to reshape it`, 'good', 2200); }
@@ -189,7 +189,10 @@ function writeOutline(ed, wpts, commit, label = 'Edit outline') {
   const loc = wpts.map((w) => { const l = toLocalPt(p, w); return [r3(l[0]), r3(l[2])]; });
   if (!isSimple(loc) || !cleanPoly(loc)) { if (commit) { ed.ui.toast('That would make the outline cross itself', 'bad', 1500); L.nodesFor = null; if (L.before) { ed.store.patchParts([L.before]); L.before = null; } } return; }
   if (!L.before) L.before = { id: p.id, patch: xform(p) };
-  ed.store.patchParts([{ id: p.id, patch: { props: isNew(p) ? { poly: loc } : { preset: 'custom', poly: loc } } }]);
+  if (isNew(p)) { // its outline always lies round its own middle, so the piece moves along
+    const { poly, offset } = centrePoly(cleanPoly(loc)), at = toWorldPt(p, [offset[0], 0, offset[1]]);
+    ed.store.patchParts([{ id: p.id, patch: { pos: [at[0], p.pos[1], at[2]].map(r3), props: { poly: poly.map(([x, z]) => [r3(x), r3(z)]) } } }]);
+  } else ed.store.patchParts([{ id: p.id, patch: { props: { preset: 'custom', poly: loc } } }]);
   if (commit) { const after = { id: p.id, patch: xform(ed.store.get(p.id)) }; ed.history.push(new PatchParts([L.before], [after], label), false); L.before = null; }
 }
 
@@ -224,7 +227,7 @@ export const drawLandMode = {
     if (p && isNew(p)) {
       kids.push(uiSec('Selected land',
         uiSlider('Height', r3(heightOf(p)), { soft: [0.25, 12], hard: [0.1, 256], step: 0.25, unit: 'm', onCommit: (v) => ed.editSelected((q) => ({ scale: [q.scale?.[0] ?? 1, v / TALL, q.scale?.[2] ?? 1] }), 'Land height') }),
-        rounding(p.props?.round ?? 1, (v) => ed.editSelected((q) => ({ props: { ...q.props, round: v } }), 'Corner rounding'))));
+        rounding(p.props?.cornerR ?? 1, (v) => ed.editSelected((q) => ({ props: { ...q.props, cornerR: v } }), 'Corner rounding'))));
     } else if (p) {
       const pr = p.props || {}; const edit = (patch, label) => ed.editSelected((q) => ({ props: { ...q.props, ...patch } }), label);
       kids.push(uiSec('Selected land',

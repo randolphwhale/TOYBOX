@@ -7,7 +7,7 @@ import {BENDS,PIPE_PROPS} from './bends.js';
 import {GROUNDS,GROUND_PROPS} from './groundShapes.js';
 
 export const FIELD_SHAPES=[['ball','Follow the piece'],['flat','Flat'],['sphere','Ball'],['block','Block'],['log','Log'],['donut','Ring'],['cone','Cone'],['disc','Disc or pillar'],['acorn','Acorn'],
- ['arch','Arch'],['tunnel','Tunnel'],['halfpipe','Half-pipe'],['loop','Loop'],['pipe','Pipe'],['slope','Slope'],['hill','Hill'],['ring','Ring']];
+ ['arch','Arch'],['tunnel','Tunnel'],['halfpipe','Half-pipe'],['loop','Loop'],['pipe','Pipe'],['slope','Slope'],['hill','Hill'],['ring','Ring'],['drawn','Drawn Land']];
 // ('ball' was once the usual shape, and is written in every field placed before: see followField.js)
 export const canTurnOutward=kind=>kind!=='flat'&&!BENDS.includes(kind)&&!GROUNDS.includes(kind); // a bent strip already pulls on both its sides
 // Names a Flat field can pull toward, in the piece's own directions: they turn when the piece turns

@@ -28,11 +28,13 @@ const MOTIONS = {
   orbit: { kind: 'orbit', radius: 15, period: 14 }, turn: { kind: 'spin', period: 8 }, roll: { kind: 'spin', axis: 'x', period: 5 },
   swing: { kind: 'swing', axis: 'z', period: 5, amp: 30, radius: 12 },
 };
+const BAY = [[-9, -6], [2, -8], [9, -3], [4, 0], [9, 6], [-2, 8], [-8, 4], [-4, 0]], BEND = { pts: [[-22, 7], [-8, -5], [8, 5], [22, -7]], closed: false, curve: 'smooth', s: 25 };
 const PLANETS = {
   block: ['terrain_block', [2, 10, 2]], acorn: ['land_acorn', [4, 4, 4]], donut: ['land_donut', [2.6, 2.6, 2.6]], cone: ['land_cone', [2.5, 2.5, 2.5]],
   log: ['land_log', [3, 3, 3]], moon: ['gravity_planetoid', [1, 1, 1]], 'flat cone': ['land_cone', [4, 1.2, 4]], 'long log': ['land_log', [2, 2, 6]], 'thin donut': ['land_donut', [4, 2, 4]],
   arch: ['land_arch', [1.5, 1.5, 1.5]], tunnel: ['land_tunnel', [1.5, 1.5, 1.5]], 'half-pipe': ['land_half_pipe', [1.5, 1.5, 1.5]],
   slope: ['land_slope', [2, 4, 2], { curve: 50 }], hill: ['land_hill', [1.4, 3, 1.4], { dome: 40 }], ring: ['land_ring', [1.3, 3, 1.3], { band: 6 }], 'round ring': ['land_ring', [1.3, 3, 1.3], { band: 6, round: 100 }], 'long hill': ['land_hill', [1, 3, 2.2], { dome: 100 }],
+  drawn: ['land_drawn', [1.3, 3, 1.3], { poly: BAY }], 'path land': ['vw_path_land', [3, 2, 2], { rise: 4 }], 'bent path': ['vw_path_land', [3.5, 2, 1.8], { $band: BEND, rise: -4 }],
   'square pipe': ['land_pipe', [2, 1.4, 1.5], { opening: 40, corners: 40, thickness: 3 }], 'open pipe': ['land_pipe', [1.5, 1.5, 1.5], { opening: 100, openTo: 'left', thickness: 2.5 }],
 };
 const only = (process.argv[2] || '').split(',').filter(Boolean);
@@ -41,7 +43,7 @@ for (const [name, [type, sc, more]] of Object.entries(PLANETS)) {
   if (only.length && !only.includes(name)) continue;
   for (const [mn, $motion] of Object.entries(MOTIONS)) for (const act of ['stand', 'run', 'jump']) {
     const size = registry.getDef(type).size, w = await world([
-      part('start', 'start', [type === 'land_ring' ? size[0] * sc[0] / 2 - more.band / 2 : type === 'land_donut' ? .34 * size[0] * sc[0] : .3, size[1] * sc[1] + 1.5, 0]), part('t', type, [0, 0, 0], { planet: true, $motion, ...more }, sc)]);
+      part('start', 'start', [type === 'land_ring' ? size[0] * sc[0] / 2 - more.band / 2 : type === 'land_donut' ? .34 * size[0] * sc[0] : .3, size[1] * sc[1] + Math.abs(more?.rise || 0) / 2 + 1.5, 0]), part('t', type, [0, 0, 0], { planet: true, $motion, ...more }, sc)]);
     const p = w.player, e = ent(w, 't'), dir = new V(1, 0, .4).normalize(); let last = null, ref = null, from = null, drift = 0, land = 0, air = 0, gap = 0, lost = 0, jumps = 0;
     steer(p, act !== 'run' ? () => null : () => { const u = upOf(p); if (last) dir.applyQuaternion(new Q().setFromUnitVectors(last, u)); last = u; return dir.addScaledVector(u, -dir.dot(u)).normalize(); });
     for (let i = 0; i < 480; i++) {

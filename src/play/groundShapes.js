@@ -1,4 +1,4 @@
-// Ground that slopes: the Slope and the Hill. Each is told once, here: how high it is (which its hitbox and its model are made from), and
+// Ground of a set shape: the Slope, the Hill and the Ring. (Any other outline: outlineShape.js.) Each is told once, here: how high it is (which its hitbox and its model are made from), and
 // where the nearest spot of its surface is (which its pull is made from), so that they agree at every size and setting.
 //   curve  Slope, 0..1: 0 rises evenly, 1 starts and ends level
 //   dome   Hill, 0..1: 0 is a soft mound that runs out into the ground, 1 is half a ball
@@ -11,6 +11,8 @@ export const GROUND_SETTINGS = {
   hill: { dome: { type: 'number', label: 'Dome (%)', default: 0, min: 0, max: 100, step: 5, tip: '0 is a soft mound that runs out into the ground. 100 is a round dome.' } },
   ring: { band: { type: 'number', label: 'Land width (m)', default: 4.5, min: 0.5, max: 64, soft: [0.5, 16], hard: [0.5, 64], step: 0.5, unit: 'm', tip: 'How wide the land is, from the hole to the outer edge. It stays the same when you change the other sizes, as long as there is room for a hole.' },
     round: { type: 'number', label: 'Roundness (%)', default: 0, min: 0, max: 100, step: 5, tip: '0 has a flat top and straight sides. 100 is as round as a donut.' } },
+  // any outline (outlineShape.js). poly and spine belong to a pull that was taken out of drawn land or Path Land
+  drawn: { cornerR: { type: 'number', label: 'Corner rounding (m)', default: 1, min: 0, max: 6, step: 0.25, tip: 'How round its corners are. 0 is sharp.' }, poly: { type: 'poly', hidden: true }, spine: { type: 'poly', hidden: true } },
 };
 export const GROUND_PROPS = Object.values(GROUND_SETTINGS).flatMap(Object.keys);
 export const GROUNDS = Object.keys(GROUND_SETTINGS);
