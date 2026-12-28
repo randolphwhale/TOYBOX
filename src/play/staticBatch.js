@@ -12,7 +12,7 @@ import {streamRegions} from './regionStream.js';
 import * as THREE from 'three';
 import { batchMaterial, materialKey } from '../gfx/materials.js';
 import { installOccluder } from '../gfx/occluderFade.js';
-import { orderWorldDepth, sinkOf } from '../gfx/depthOrder.js';
+import { orderWorldDepth, sinkOf, roadOf } from '../gfx/depthOrder.js';
 
 const CHUNK = 48;
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix3();
@@ -59,12 +59,12 @@ export function batchStatic(world) {
     const rec = { items: [], hidden: [], all: !moving && other === 0 };
     for (const mesh of items) {
       if (Array.isArray(mesh.material)) {
-        rec.items.push({ mesh, instances:true, sink:sinkOf(mesh) });
+        rec.items.push({ mesh, instances:true, sink:sinkOf(mesh), road:roadOf(mesh) });
         continue;
       }
       mats.add(mesh.material);
       const k = matKey(mesh.material); let cm = canon.get(k); if (!cm) { cm = mesh.material; canon.set(k, cm); }
-      rec.items.push({ mesh, mat: cm, base: e.pos?.y ?? 0, sink: sinkOf(mesh) });
+      rec.items.push({ mesh, mat: cm, base: e.pos?.y ?? 0, sink: sinkOf(mesh), road: roadOf(mesh) });
     }
     return rec;
   };
@@ -93,14 +93,14 @@ export function batchStatic(world) {
       for (const it of rec.items) {
         if (it.instances) {
           const m = it.mesh;
-          const key = [m.geometry.uuid,...m.material.map(x=>x.uuid),m.castShadow,m.receiveShadow,m.renderOrder,it.sink].join('|');
+          const key = [m.geometry.uuid,...m.material.map(x=>x.uuid),m.castShadow,m.receiveShadow,m.renderOrder,it.sink,it.road].join('|');
           if (!groups.has(key)) groups.set(key,{ instances:true, list:[] });
           groups.get(key).list.push(it);
           continue;
         }
         // V1-11 shadow policy: unlit glow pieces (MeshBasicMaterial) never cast shadow-map shadows
-        const ms = it.mesh, cast = ms.castShadow && !it.mat.isMeshBasicMaterial, gk = it.mat.uuid + '|' + cast + '|' + ms.receiveShadow + '|' + ms.renderOrder + '|' + (it.sink || 0);
-        let g = groups.get(gk); if (!g) groups.set(gk, (g = { mat: it.mat, cast, recv: ms.receiveShadow, ro: ms.renderOrder, sink: it.sink || 0, list: [] }));
+        const ms = it.mesh, cast = ms.castShadow && !it.mat.isMeshBasicMaterial, gk = it.mat.uuid + '|' + cast + '|' + ms.receiveShadow + '|' + ms.renderOrder + '|' + (it.sink || 0) + (it.road ? 'r' : '');
+        let g = groups.get(gk); if (!g) groups.set(gk, (g = { mat: it.mat, cast, recv: ms.receiveShadow, ro: ms.renderOrder, sink: it.sink || 0, road: it.road, list: [] }));
         g.list.push(it);
       }
     }
@@ -110,7 +110,7 @@ export function batchStatic(world) {
         const batch = new THREE.InstancedMesh(src.geometry, src.material, g.list.length);
         batch.name='terrain-instances';
         batch.castShadow=src.castShadow; batch.receiveShadow=src.receiveShadow;
-        batch.renderOrder=src.renderOrder; batch.userData.tbSink=first.sink;
+        batch.renderOrder=src.renderOrder; batch.userData.tbSink=first.sink; if (first.road) batch.userData.tbRoad=true;
         batch.userData.batch=true;
         for(let i=0;i<g.list.length;i++)
           batch.setMatrixAt(i,_m.multiplyMatrices(rootInv, g.list[i].mesh.matrixWorld));
@@ -269,6 +269,6 @@ function mergeGroup(g, rootInv) {
   const mesh = new THREE.Mesh(geo, material);
   mesh.name = 'static-batch'; mesh.castShadow = g.cast; mesh.receiveShadow = g.recv; mesh.renderOrder = g.ro;
   mesh.matrixAutoUpdate = false; mesh.userData.batch = true;
-  if (g.sink) mesh.userData.tbSink = g.sink; // fx_overlap depth sink of the merged parts (gfx/depthOrder.js)
+  if (g.sink) { mesh.userData.tbSink = g.sink; if (g.road) mesh.userData.tbRoad = true; } // fx_overlap depth sink of the merged parts (gfx/depthOrder.js)
   return mesh;
 }

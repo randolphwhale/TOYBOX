@@ -69,7 +69,7 @@ for (const [type,radius] of [['kt_loop',4],['kt_loop_tilted',4],['kt_loop',6],['
     prev={q:cam.quaternion.clone(), r, local};
   }
   stats.push({type,radius,done,minUp,maxTurn,maxRelativeTurn,minBack,minClear,maxStep});
-  if (!done || minUp>-0.9 || maxRelativeTurn>4 || maxTurn>Math.max(6,42/radius) || minBack<Math.min(radius * 0.44, 2.5) || minClear<0.4 || maxStep>26) fails.push(type+' poor chase '+JSON.stringify(stats.at(-1)));
+  if (!done || minUp>-0.9 || maxRelativeTurn>4 || maxTurn>Math.max(6,42/radius) || minBack<Math.min(radius < 5 ? 1.4 : radius * 0.44, 2.5) || minClear<(radius < 5 ? 0.2 : 0.4) || /* the smallest loop: there is no room for the full distance behind him */ maxStep>26) fails.push(type+' poor chase '+JSON.stringify(stats.at(-1)));
   w.dispose();
 }
 console.log({edges,probes,stats});

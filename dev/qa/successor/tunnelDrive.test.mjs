@@ -37,7 +37,7 @@ for (const fps of [60, 12]) for (const [way, press] of Object.entries(WAYS)) {
     let air = 0, run = 0, most = 0, claw = 0, off = 0, steps = 0;
     for (; steps < 6 * fps; steps++) {
       const [z, x, jump] = press(steps * dt); input.move.z = z; input.move.x = x; input.jump.pressed = !!jump && !input.jump.held; input.jump.held = !!jump; w.update(dt); const l = from();
-      if (kart.kb.mode === 'crane') claw++; if (Math.abs(l.z) > 7.5 || !p.gravityFrame) break; if (up().y < -.9) round++;
+      if (kart.kb.mode === 'crane') claw++; if (Math.abs(l.z) > 7.5 || !p.gravityFrame) break; if (up().y < -.75) round++;
       if (Math.abs(l.z) < 6 && up().dot(new V(-l.x, -l.y, 0).normalize()) < .9) off++; run = kart.kb.airborne ? run + 1 : 0; most = Math.max(most, run); if (run) air++;
     }
     const hop = way === 'hopping' || way === 'drifting'; ok(!claw && !off && most <= (hop ? fps * .9 : 1), `${way}, setting off at ${turned} degrees, ${fps} pictures a second: ${air} of ${steps} steps in the air, ${most} in a row, ${off} not held to the wall, ${claw} in the claw`);

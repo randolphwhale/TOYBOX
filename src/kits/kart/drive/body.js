@@ -2,7 +2,7 @@
 // surface; only the finding of the ground differs: a track piece's own ribbon (_road) or whatever is solid (_ground).
 // The nose and the way the kart travels are kept apart: steering turns the nose, and grip brings the travel after it.
 // It takes over from physics/index.js KartBody, which it extends for what is not driving: zones, hazards, the crane, safe spots.
-//   level.settings.kartDrive === 'new' chooses it (KartEntity). Rivals still use the old body.
+//   every kart Lad drives uses it; level.settings.kartDrive 'old' goes back (KartEntity). Rivals still use the old body.
 // Reads: ctl = { steer -1..1 (+ right), throttle, brake, drift, respawn, park }. Extra fields for the picture: upV (eased up),
 // lift (metres above pos), st (wheels), slip (travel against nose, + right).
 import * as THREE from 'three';

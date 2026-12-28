@@ -635,7 +635,7 @@ export function createGarage(ctx) {
       const P = panel;
       const r = riding && riding._ga ? riding : null;
       const out = { flash: flashT > 0 ? flashText : null, held: data.held, panel: null, ride: null };
-      if (r && !P) { const st = r._ga; out.ride = { label: labelOf(r), nitro: st.setup.nitro === 'on', fuel: st.fuel, nitroT: st.nitroT, horn: HORNS[st.setup.horn]?.label, engine: st.setup.engine !== 'stock' ? ENGINES[st.setup.engine].label : null }; }
+      if (r && !P) { const st = r._ga; out.ride = { kart: !!r.kb?.drive, label: labelOf(r), nitro: st.setup.nitro === 'on', fuel: st.fuel, nitroT: st.nitroT, horn: HORNS[st.setup.horn]?.label, engine: st.setup.engine !== 'stock' ? ENGINES[st.setup.engine].label : null }; }
       if (P && P.ride?._ga) {
         const st = P.ride._ga;
         out.panel = {
@@ -660,7 +660,8 @@ export function createGarage(ctx) {
       if (ride) {
         const st = ride._ga; const inp = ctx.input;
         if (inp?.whistle?.pressed) { honk(ride, st.setup.horn); inp.whistle.pressed = false; }
-        const nb = inp?.trick?.pressed ? inp.trick : inp?.cast?.pressed ? inp.cast : null; // vehicle context: F / , / U are 'trick' (V1-02); cast kept as a fallback
+        const able = !!inp?.kart?.ability, now = able && !st.wasAble; st.wasAble = able; // in a kart: the special ability button (the middle one)
+        const nb = now ? { pressed: true } : inp?.trick?.pressed ? inp.trick : inp?.cast?.pressed ? inp.cast : null; // vehicle context: F / , / U are 'trick' (V1-02); cast kept as a fallback
         if (st.setup.nitro === 'on' && nb) { nitroFire(ride); nb.pressed = false; if (inp.cast) inp.cast.pressed = false; }
       }
       for (const e of field) {

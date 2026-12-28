@@ -33,9 +33,9 @@ export function kartLens(rig, dt, p, snap, pos, look) {
   look.copy(P).addScaledVector(F, way * 4.2).addScaledVector(D, 0.15);
   pos.copy(P).addScaledVector(F, -way * L.dist).addScaledVector(D, FEEL.camHeight - 1.05); if (L.wall > 0.01 && k.wallN) pos.addScaledVector(k.wallN, 1.3 * L.wall); // clear of the wall he runs on
   // a wall or a hill behind it: come in at once, go out again slowly
-  R.copy(pos).sub(P); const far = R.length(); R.multiplyScalar(1 / far); const world = rig.ctx.world; let free = far;
-  try { const h = world?.raycast?.(P, R, far + 0.35, MASK.SOLID, { ignore: e, filter: (c) => !c.owner?.isKart && !c.owner?.isRival && !c.flags?.camIgnore }); if (h) free = Math.max(0.9, h.dist - 0.35); } catch (err) { /* */ }
-  L.free = first || free < L.free ? free : Math.min(far, L.free + dt * 9); if (L.free < far) pos.copy(P).addScaledVector(R, L.free);
+  R.copy(pos).sub(P); const far = R.length(); R.multiplyScalar(1 / far); const world = rig.ctx.world; let free = far, most = 99;
+  try { const h = world?.raycast?.(P, R, far + 1, MASK.SOLID, { ignore: e, filter: (c) => !c.owner?.isKart && !c.owner?.isRival && !c.flags?.camIgnore }); if (h) most = Math.max(0.9, h.dist - 0.3), free = Math.max(0.9, h.dist - 0.55 / Math.max(0.35, Math.abs(R.dot(h.normal)))); /* half a metre off it, however slantwise it meets it: a small loop curls up close behind */ } catch (err) { /* */ }
+  L.free = first ? free : Math.min(most, free < L.free ? Math.max(free, L.free - dt * 14) : Math.min(free, L.free + dt * 9)); if (L.free < far) pos.copy(P).addScaledVector(R, L.free);
   rig.yaw = Math.atan2(F.x, F.z); rig.pitch = 16 * DEG;
   return { up: D, fov: L.fov };
 }

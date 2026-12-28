@@ -41,6 +41,7 @@ import { rewindTable } from '../../../play/rewindOrder.js';
 import { SafeSpots } from '../../../play/safeSpots.js';
 import { driveBody } from '../drive/body.js';
 import { DriveFx } from '../drive/fx.js';
+import { getFamily } from '../../../input/glyphs.js';
 import { FEEL, USUAL, SLIDERS, SPARKS } from '../../../play/kartFeel.js';
 import { Recorder } from '../drive/record.js';
 
@@ -772,7 +773,7 @@ export class KartEntity extends Entity {
     this.refs = this.object3D.userData?.refs || {}; this.vis = this.refs.vis || null; this.vel = new THREE.Vector3(); this.aiControl = null;
     this.rider = null; this.inp = null; this.sparkT = 0; this.engineT = 0; this.t = 0; this.startWindow = this.stats.traits.startWindow || 1;
     this._ctl = { steer: 0, throttle: 0, brake: 0, drift: false, hop: false, trick: false, respawn: false };
-    this.setDrive(ctx.level?.settings?.kartDrive === 'new');
+    this.setDrive(ctx.level?.settings?.kartDrive !== 'old'); // 'old': the driving before 28 December 2026, kept to compare with and for the rivals
   }
   // the new driving or the old one, also while it is being driven: it goes on from the same place at the same speed
   setDrive(on) {
@@ -787,7 +788,7 @@ export class KartEntity extends Entity {
     k.onTrick = () => { if (k.drive) self.heroTrick = { t: 0, dur: 0, q: 0, up: 0 }; burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.8), { count: 6, color: 0xffffff }); };
     k.onCrane = () => { if (self.ridden) { try { ctx.ui?.toast?.('Crane lift! (-2 coins)', 'info', 1200); } catch (e) { /* */ } } };
   }
-  rideHint() { return this.kb.drive ? [['jump', 'drift, in the air a trick'], ['action', 'get out']] : null; } // (look behind is A here, not the bound key: it joins when the kart has its own page in Controls)
+  rideHint() { return this.kb.drive ? [['kart:steer', 'steer'], ['kart:trick', getFamily() === 'km' ? 'shake in the air for a trick' : 'trick in the air'], ['kart:drift', 'drift'], ['kart:brake', 'slow down, twice to back up'], ['kart:look', 'look behind'], ['action', 'get out']] : null; }
   get ridden() { const p = this.ctx.player; return !!p && (this.rider === p || p.mounted === this); }
   // race-facing API -------------------------------------------------
   get speed() { return this.kb.speed; } set speed(v) { this.kb.speed = v; }
