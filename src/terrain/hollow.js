@@ -61,7 +61,7 @@ export function hollowOf(pipe, land) {
 // ---- to look at
 // Everything of the net that lies in the room goes. Triangles across its edge are cut along it
 export function cutNet(net, hollows) {
-  const { p: P, n: N, t: T, c: C } = net, mix = (a, b, k) => { for (const [list, w] of [[P, 3], [N, 3], [T, 2], [C, 3]]) for (let q = 0; q < w; q++) list.push(list[a * w + q] + (list[b * w + q] - list[a * w + q]) * k); return P.length / 3 - 1; };
+  const { p: P, n: N, t: T, c: C } = net, old = P.length / 3, mix = (a, b, k) => { for (const [list, w] of [[P, 3], [N, 3], [T, 2], [C, 3]]) for (let q = 0; q < w; q++) list.push(list[a * w + q] + (list[b * w + q] - list[a * w + q]) * k); return P.length / 3 - 1; };
   for (const h of hollows) for (const pr of h.prisms) {
     const spot = new Map(), at = (v) => { let q = spot.get(v); if (!q) { const [x, z] = h.here(P[v * 3], P[v * 3 + 2]); spot.set(v, q = [x, P[v * 3 + 1] - h.y, z]); } return q; }, [ax, bx, ay, by, az, bz] = pr.box, keep = [], out = (list) => { for (let k = 2; k < list.length; k++) keep.push(list[0], list[k - 1], list[k]); };
     const planes = pr.poly.map((a, i) => { const b = pr.poly[(i + 1) % pr.poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; return ([x, y]) => (x - a[0]) * nx + (y - a[1]) * ny; }).concat(([, , z]) => pr.z0 - z, ([, , z]) => z - pr.z1);
@@ -72,7 +72,20 @@ export function cutNet(net, hollows) {
         if (outs.length > 2) parts.push(outs); rest = ins; if (rest.length < 3) break; }
       if (rest.length < 3) keep.push(...tri); else parts.forEach(out); }
     net.i = keep; }
-  return net;
+  return P.length / 3 > old ? sewn(net, old, mix) : net;
+}
+// Every corner that the cutting made (from number `from` on) and that lies on the edge of a triangle beside it becomes a corner of that one too:
+// where one side of an edge has a corner and the other has none, single dots of what is behind show through
+function sewn(net, from, mix) {
+  const P = net.p, NEAR = 2e-4, spots = [], seen = new Map(), used = new Set(net.i);
+  for (let v = from; v < P.length / 3; v++) { if (!used.has(v)) continue; const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], k = `${Math.round(x / NEAR)},${Math.round(y / NEAR)},${Math.round(z / NEAR)}`, o = seen.get(k); if (o !== undefined) { for (let q = 0; q < 3; q++) P[v * 3 + q] = P[o * 3 + q]; continue; } seen.set(k, v); spots.push([x, y, z]); }
+  spots.sort((a, b) => a[0] - b[0]); const first = (x) => { let l = 0, r = spots.length; while (l < r) { const m = (l + r) >> 1; if (spots[m][0] < x) l = m + 1; else r = m; } return l; };
+  const on = (a, b) => { const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2], dx = P[b * 3] - ax, dy = P[b * 3 + 1] - ay, dz = P[b * 3 + 2] - az, L = dx * dx + dy * dy + dz * dz; if (L < 1e-6) return null; const l = Math.sqrt(L), hi = Math.max(ax, ax + dx) + NEAR; let best = null, mid = 1;
+    for (let i = first(Math.min(ax, ax + dx) - NEAR); i < spots.length && spots[i][0] <= hi; i++) { const s = spots[i], x = s[0] - ax, y = s[1] - ay, z = s[2] - az, t = (x * dx + y * dy + z * dz) / L; if (t * l < 2 * NEAR || (1 - t) * l < 2 * NEAR || Math.abs(t - 0.5) >= mid) continue; if (Math.hypot(x - dx * t, y - dy * t, z - dz * t) < NEAR) { mid = Math.abs(t - 0.5); best = [s, t]; } } return best; };
+  const out = [], todo = []; for (let i = 0; i < net.i.length; i += 3) todo.push([net.i[i], net.i[i + 1], net.i[i + 2], 0]);
+  while (todo.length) { const [a, b, c, done] = todo.pop(); let hit = null, q = 0; const v = [a, b, c]; for (; q < 3 && !hit; q++) if (!(done >> q & 1)) hit = on(v[q], v[(q + 1) % 3]); if (!hit) { out.push(a, b, c); continue; }
+    q--; const e = v[q], f = v[(q + 1) % 3], g = v[(q + 2) % 3], m = mix(e, f, hit[1]); for (let k = 0; k < 3; k++) P[m * 3 + k] = hit[0][k]; todo.push([e, m, g, 2], [m, f, g, 4]); } // (the new edge between the two halves is theirs alone)
+  net.i = out; return net;
 }
 // The cut itself, where it shows: put({ x, y, z }, normal, along, up) adds a corner to the net and gives its number. skin: how the walls of the
 // land really lie, { out(y, top): how far out of its outline they are at a height, at: [the heights where that changes] }
