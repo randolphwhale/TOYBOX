@@ -55,7 +55,7 @@ try {
   const focus = await pg.evaluate(() => { const f = document.querySelector('.tb-ctrl .nav-focus'); return f ? f.dataset.action + '.' + f.dataset.slot : ''; });
   if (focus !== 'attack.b') bad('could not focus attack slot B (' + focus + ')');
   await key('Enter'); await sleep(200); await shot('06_capture');
-  await key('KeyE'); await sleep(250); // E is Interact -> clash prompt
+  await key('KeyE'); await sleep(250); // E is the dive -> clash prompt
   const clash = await pg.evaluate(() => document.querySelector('.tb-ctrl-note')?.innerText || '');
   await shot('07_clash');
   if (!/already/.test(clash)) bad('no clash prompt when binding E to attack (' + clash + ')');

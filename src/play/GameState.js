@@ -220,7 +220,7 @@ export class GameState {
 //    Opt out per level: settings.realRandom = true.
 // 2. Replay: world.sim.record() starts recording the input facade each render frame; world.sim.stopRecording() -> rec
 //    { v:1, level, seed, dt (number, or one per frame when it varied), frames:[[mx, mz, held, lookDx, lookDy]], hashes:[[frame, hash]] } (format shared with
-//    dev/qa/replay.mjs; held bits in REPLAY_BUTTONS order). scheme:2 marks recordings made since running and the spin button: two more
+//    dev/qa/replay.mjs; held bits in REPLAY_BUTTONS order). scheme:3 marks recordings with a dive button of its own; scheme:2 marks recordings made since running and the spin button: two more
 //    held bits (REPLAY_EXTRA) and, on frames that pick a spell, [.., spellSel, spellCycle]. Without it the old attack = spin rule plays. world.sim.play(rec, {onEnd}) feeds the rows back into the input
 //    facade (World's real Input keeps polling but its values are overwritten before every frame) and checks hashes;
 //    world.sim.playing / .replayFrame / .mismatch. stateHash(world) hashes hero + entity poses (32-bit).
@@ -230,7 +230,7 @@ export class GameState {
 //    known)}; world.sim.perf() returns a fresh snapshot.
 // =====================================================================================================================
 export const REPLAY_BUTTONS = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn'];
-const REPLAY_EXTRA = ['run', 'spin'], REPLAY_ALL = [...REPLAY_BUTTONS, ...REPLAY_EXTRA];
+const REPLAY_EXTRA = ['run', 'spin', 'dive'], REPLAY_ALL = [...REPLAY_BUTTONS, ...REPLAY_EXTRA], LINKED = 1 << 20; // LINKED: Interact and dive were one press (a controller)
 const MIX = (h) => { h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); return (h ^ (h >>> 16)) >>> 0; };
 const strHash = (s) => { s = String(s); let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; };
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -326,7 +326,7 @@ export function installSimServices(world) {
   // ---- replay
   const R = { rec: null, play: null };
   const snap = (inp) => {
-    let held = 0; REPLAY_ALL.forEach((k, i) => { if (inp?.[k]?.held) held |= 1 << i; });
+    let held = 0; REPLAY_ALL.forEach((k, i) => { if (inp?.[k]?.held) held |= 1 << i; }); if (inp?.dive?.linked) held |= LINKED;
     const pick = inp?.spellSel >= 0 || inp?.spellCycle ? [inp.spellSel ?? -1, inp.spellCycle || 0] : [];
     return [r3(inp?.move?.x || 0), r3(inp?.move?.z || 0), held, r3(inp?.look?.dx || 0), r3(inp?.look?.dy || 0), ...pick];
   };
@@ -335,6 +335,7 @@ export function installSimServices(world) {
     inp.oldScheme = old; if (!old) { inp.spellSel = sel; inp.spellCycle = cycle; }
     inp.move.x = mx; inp.move.z = mz; if (inp.look) { inp.look.dx = ldx; inp.look.dy = ldy; } inp.lookActive = !!(ldx || ldy);
     REPLAY_ALL.forEach((k, i) => { const b = inp[k]; if (!b) return; if (old && i >= REPLAY_BUTTONS.length) { b.held = b.pressed = b.released = false; return; } const bit = 1 << i, h = !!(held & bit), was = !!(prev & bit); b.held = h; if (h && !was) b.pressed = true; if (!h && was && 'released' in b) b.released = true; });
+    if (inp.dive) { inp.dive.linked = !(scheme >= 3) || !!(held & LINKED); if (!(scheme >= 3)) for (const k of ['pressed', 'held', 'released']) inp.dive[k] = inp.action[k]; } // recorded when Interact was also the dive
     return held;
   };
   const upd0 = world.update;
@@ -398,7 +399,7 @@ export function installSimServices(world) {
     rekey(key) { if (depth > 0) enter(MIX(base ^ (typeof key === 'number' ? key : strHash(key ?? 'rekey'))), 0); },
     reset() { spawnN = 0; frames = 0; seedC = null; },
     stateHash: () => stateHash(world),
-    record(o = {}) { if (o.restart) restartClean(); R.play = null; R.rec = { v: 1, scheme: 2, level: world.level?.name ?? '', seed: seed0(), every: o.hashEvery || 30, dt: [], frames: [], hashes: [] }; return true; },
+    record(o = {}) { if (o.restart) restartClean(); R.play = null; R.rec = { v: 1, scheme: 3, level: world.level?.name ?? '', seed: seed0(), every: o.hashEvery || 30, dt: [], frames: [], hashes: [] }; return true; },
     stopRecording() { const r = R.rec; R.rec = null; if (r) { delete r.every; if (r.dt.length && r.dt.every((d) => d === r.dt[0])) r.dt = r.dt[0]; } return r; },
     get recording() { return !!R.rec; },
     play(rec, o = {}) {

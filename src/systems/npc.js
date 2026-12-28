@@ -521,7 +521,9 @@ function createHub(ctx) {
   // once per render frame: MenuNav edges -> the open panel
   H.frame = (dt) => {
     if (!H.panel) { if (nav.isOpen) nav.close(); return; }
-    const e = nav.update(dt), g = padSteps(); if (!e.any && !(e.pick >= 0) && !g) return;
+    const e = nav.update(dt), g = padSteps(), go = nav.pressed('action') && H.panel.kind === 'dialogue' && !nav.covered; // Interact, which began the talk, goes on too
+    if (go) { e.confirm = e.any = true; e.tabPrev = e.tabNext = false; }
+    if (!e.any && !(e.pick >= 0) && !g) return;
     if (g) { e.confirm ||= g.has('Enter'); e.back ||= g.has('Escape'); e.dx ||= +g.has('ArrowRight') - +g.has('ArrowLeft'); e.dy ||= +g.has('ArrowDown') - +g.has('ArrowUp'); }
     const k = { adv: e.confirm, act: e.confirm, close: e.back, jump: false, digit: e.pick, up: e.dy < 0, down: e.dy > 0, left: e.dx < 0, right: e.dx > 0,
       dx: e.dx, dy: e.dy, rx: e.rx, ry: e.ry, rep: e.dy ? e.ry : e.rx, tabPrev: e.tabPrev, tabNext: e.tabNext, frame: true };
@@ -539,7 +541,7 @@ function substepKeys(inp) {
   if (inp) k.digit = Number.isInteger(inp.spellSel) ? inp.spellSel : -1;
   return k;
 }
-const LOCK = ['jump', 'crouch', 'action', 'run', 'spin', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn'];
+const LOCK = ['jump', 'crouch', 'action', 'dive', 'run', 'spin', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn'];
 export function lockInput(inp) {
   if (!inp) return;
   if (inp.move) { inp.move.x = 0; inp.move.z = 0; }

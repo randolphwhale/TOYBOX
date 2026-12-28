@@ -12,9 +12,9 @@ const ok = typeof KQ.mvGate === 'function' && typeof KQ.defineAbility === 'funct
 if (ok) {
   KQ.registerGateStyle(FR, { label: 'Big-top brass', frame: 0xc9963a, trim: 0xc8283c, glow: 0xffd23a, stone: 'wood', shape: 'round', breakFx: 'confetti', sound: 'bell' });
   KQ.defineAbility({ id: 'carni_acrobat', label: 'Big Top Acrobat', color: 0x6a3a8a, icon: 'double_jump', kind: 'suit', suit: 'carni_acrobat', franchise: FR, gateWord: 'trapeze curtains',
-    verb: 'Press {jump} on the beat for a higher jump and a bonus air flip; press {action} in mid-air for a somersault kick', blurb: 'The spangled acrobat\'s leotard: rhythm jumps and stomp chains. Opens Trapeze Curtains.' });
+    verb: 'Press {jump} on the beat for a higher jump and a bonus air flip; press {dive} in mid-air for a somersault kick', blurb: 'The spangled acrobat\'s leotard: rhythm jumps and stomp chains. Opens Trapeze Curtains.' });
   KQ.defineAbility({ id: 'carni_mainspring', label: 'Mainspring Suit', color: 0xc9963a, icon: 'dash', kind: 'suit', suit: 'carni_mainspring', franchise: FR, gateWord: 'poster walls',
-    verb: 'Hold {action} to wind yourself up, release to zoom ahead; it smashes Poster Walls and winds keys for free', blurb: 'A brass wind-up suit with a key on the back. Smashes Poster Walls.' });
+    verb: 'Hold {dive} to wind yourself up, release to zoom ahead; it smashes Poster Walls and winds keys for free', blurb: 'A brass wind-up suit with a key on the back. Smashes Poster Walls.' });
   KQ.defineKeyItem({ id: 'carni_wristband', label: 'All-Rides Wristband', color: 0xc8283c, icon: 'key', franchise: FR, blurb: 'A striped paper wristband: every Ride Turnstile lets you through.' });
   KQ.defineKeyItem({ id: 'carni_master_key', label: 'Master Winding Key', color: 0xffd23a, icon: 'key', franchise: FR, blurb: 'The ringmaster\'s own key: opens the Funhouse Door.' });
 }

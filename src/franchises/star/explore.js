@@ -6,7 +6,7 @@ import { defineAbility, defineKeyItem, registerGateStyle, mvGate, mvPickup, mvBr
 registerGateStyle('star', { label: 'Starship hull', frame: 0xe6ebf3, trim: 0x3a4a86, glow: 0x39e6ff, stone: 'metal', shape: 'slab', breakFx: 'sparks', sound: 'clank' });
 
 defineAbility({ id: 'star_comet', label: 'Comet Suit', color: 0xff8a2a, icon: 'dash', kind: 'suit', suit: 'star_comet', franchise: 'star',
-  verb: 'Press {action} in mid-air to streak 6 m ahead; hitting a foe refunds the dash', blurb: 'A flight suit with a tail of comet-fire: an air dash that bowls foes over.', gateWord: 'thruster gaps' });
+  verb: 'Press {dive} in mid-air to streak 6 m ahead; hitting a foe refunds the dash', blurb: 'A flight suit with a tail of comet-fire: an air dash that bowls foes over.', gateWord: 'thruster gaps' });
 defineAbility({ id: 'star_moonwalk', label: 'Moonwalk Suit', color: 0x9ad8ff, icon: 'double_jump', kind: 'suit', suit: 'star_moonwalk', franchise: 'star',
   verb: 'Jumps go higher and fall slower; press {jump} again in mid-air for one Moon Kick', blurb: 'Low-gravity boots and a bubble helmet. Reaches gravity-locked ledges.', gateWord: 'gravity locks' });
 

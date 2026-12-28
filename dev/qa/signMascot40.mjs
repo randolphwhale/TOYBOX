@@ -21,7 +21,7 @@ for(const pattern of [[60],[120,30,60,45,72,90,48,144]]){
   for(let j=0;j<22;j++)tick();
   report.at=p.pos.toArray().map(f);report.boss=!!r.bossT;report.from=d(r.yaw);
   assert(hub.near===read,'did not reach sign at '+report.at);
-  i.simulateKey('KeyE',true);tick();i.simulateKey('KeyE',false);
+  i.simulateKey('KeyQ',true);tick();i.simulateKey('KeyQ',false);
   assert(hub.panel?.owner===read,'failed to open');
   const positions=[],rates=[],bearing=[],lens=[],width=[],step=[],look=[];
   for(let t=0,j=0;t<6.75;j++){

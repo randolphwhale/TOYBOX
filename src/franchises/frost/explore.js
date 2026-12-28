@@ -26,7 +26,7 @@ export const CRAMPONS = defineAbility({ id: 'crampons', label: 'Crampon Charm', 
   verb: 'Walk into a frosted Rime Wall and climb its face in any direction',
   blurb: 'A brass charm with tiny spikes. Rime Walls (blue, frosted) become climbable for you.' });
 export const PENGUIN = defineAbility({ id: 'belly_slide', label: 'Penguin Suit', color: 0x24405a, icon: 'suit', kind: 'suit', suit: 'penguin', franchise: FR, gateWord: 'ice chutes',
-  verb: 'Press {action} on the ground to belly slide (keeps your speed); slide through low Ice Chutes',
+  verb: 'Press {dive} on the ground to belly slide (keeps your speed); slide through low Ice Chutes',
   blurb: 'A waddle-proof penguin suit. Belly slides keep all your speed on snow and ice.' });
 defineKeyItem({ id: 'northstar_compass', label: 'Northstar Compass', color: 0x8ff0d8, icon: 'map', franchise: FR, blurb: 'Its needle points at the aurora. Opens Aurora Seals.' });
 defineKeyItem({ id: 'sleighbell_key', label: 'Sleighbell Key', color: 0xf2c14e, icon: 'key', franchise: FR, blurb: 'A key with a bell on it. Opens Sleighbell doors.' });

@@ -36,8 +36,8 @@ export const HERO_MOVES = {
   tamsin: { id: 'brightshield', name: 'Brightshield', text: 'Blocks a hit from the front every 6 s; hold {tiptoe} to keep the shield up' },
   marlo: { id: 'cannonball', name: 'Cannonball', text: 'Ground pound into water, then breach far higher' },
   dusty: { id: 'prospect', name: 'Prospect', text: 'Ground pound soft ground to dig up coins and buried things' },
-  wisp: { id: 'blinkStep', name: 'Blink Step', text: '{action} in the air: blink forward 3.5 m' },
-  kipa: { id: 'vineWhip', name: 'Vine Whip', text: '{action}: whip to a hook or ceiling ahead, or whip foes' },
+  wisp: { id: 'blinkStep', name: 'Blink Step', text: '{dive} in the air: blink forward 3.5 m' },
+  kipa: { id: 'vineWhip', name: 'Vine Whip', text: '{dive}: whip to a hook or ceiling ahead, or whip foes' },
   zip: { id: 'wallRun', name: 'Wall Run', text: 'Jump along a wall at full speed to run across it' },
   rally: { id: 'rebound', name: 'Rebound', text: 'Stomps in a row bounce higher and higher' },
   muffin: { id: 'doughRoll', name: 'Dough Roll', text: 'Longer rolls that flatten small foes' },
@@ -46,7 +46,7 @@ export const HERO_MOVES = {
   sefi: { id: 'sunRead', name: 'Sun Read', text: 'Hold {tiptoe} standing still to reveal hidden things' },
   bruno: { id: 'bigStomp', name: 'Big Stomp', text: 'Ground pound landings knock nearby foes flat' },
   tilly: { id: 'tumble', name: 'Tumble', text: 'Flips are safe from hits for a moment and refill the air spin' },
-  skye: { id: 'updraft', name: 'Updraft Call', text: '{action} standing still: call an updraft to ride up' },
+  skye: { id: 'updraft', name: 'Updraft Call', text: '{dive} standing still: call an updraft to ride up' },
 };
 
 const held = (b) => !!b?.held;

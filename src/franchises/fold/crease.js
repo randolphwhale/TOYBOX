@@ -171,7 +171,7 @@ class FuseWall extends PaperMech {
     hubLink(this, ctx, dt, this.lit < 0 && !this.burnt ? 'Light' : '');
   }
 }
-export const fuseWall = mech('fold_fuse_wall', 'Fuse Wall', 'SIGNATURE: a paper wall with a fuse cord running out across the floor. Light the fuse (any fire, a Matchbook with E, or its channel): the spark runs the cord, then the wall BURNS AWAY to reveal what is behind. It regrows after its time', [4, 3, 7],
+export const fuseWall = mech('fold_fuse_wall', 'Fuse Wall', 'SIGNATURE: a paper wall with a fuse cord running out across the floor. Light the fuse (any fire, a Matchbook with {action}, or its channel): the spark runs the cord, then the wall BURNS AWAY to reveal what is behind. It regrows after its time', [4, 3, 7],
   { signature: true, tags: ['fire', 'fuse', 'burn', 'secret', 'wall', 'timer', 'puzzle'], props: { width: NUM('Width (m)', 4, 1, 16, 0.5), height: NUM('Height (m)', 3, 1, 10, 0.5), fuse: NUM('Fuse length (m)', 6, 1, 40, 0.5), speed: NUM('Spark speed (m/s)', 2, 0.3, 10, 0.1), channel: CH0, respawn: NUM('Regrow after (s, 0 = never)', 0, 0, 120, 1) } },
   (part, kit) => { const W = num(part, 'width', 4), H = num(part, 'height', 3), L = num(part, 'fuse', 6); const g = kit.group(); const w = kit.tiledBox(W, H, 0.3, M(kit, 'kraft'), { tile: 1 }); g.add(w); g.add(at(inkRim(kit, W, 0.32, H, 0.06), 0, 0, 0));
     const cord = named(kit.group(), 'cord'); cord.position.z = 0.2; g.add(cord); const c = kit.box(0.08, 0.08, L, 0x8a5a2e); c.position.z = L / 2; c.castShadow = false; cord.add(c); const tip = kit.sphere(0.12, C.red); tip.position.set(0, 0, L + 0.2); g.add(tip);

@@ -114,7 +114,7 @@ export const COSTUMES = [regalia, explorer, nomad];
 export const tombKeeper = defineNPC({
   id: 'dune_npc_tomb_keeper', franchise: FR, label: 'Archivist Nefret', idle: 'sway', voice: { pitch: 0.85, rate: 0.9 }, tier: 0, tags: ['scribe', 'guide', 'dune'],
   look: { shape: 'tall', body: 0xf0e6cc, legs: 0x8a5a2e, accent: 0x2a4fa8, sleeves: 0xf0e6cc, hat: 'hood', hatC: 0x2a4fa8, hair: 0x23202a, prop: 'scroll', skin: 0xb8743a, extras: ['collar', 'belt'], beltC: 0xf2b632 },
-  lines: 'Welcome, runner, to the Sunscript Dunes.|Sunbeams sleep in the altars. Turn the mirrors with E to wake the glyphs.|A lens focuses light hot enough to melt glass-sand. {Tell me of the Sphinx>} {Farewell}|The Sphinx answers only riddles. Stand upon the glyph that answers truly!',
+  lines: 'Welcome, runner, to the Sunscript Dunes.|Sunbeams sleep in the altars. Turn the mirrors with {action} to wake the glyphs.|A lens focuses light hot enough to melt glass-sand. {Tell me of the Sphinx>} {Farewell}|The Sphinx answers only riddles. Stand upon the glyph that answers truly!',
   bark: 'Mind the sunbeams!', description: 'Hooded tomb archivist with a scroll of sunscript: explains mirrors, lenses and riddles. Give her quests or lines.',
 });
 export const caravanTrader = defineNPC({

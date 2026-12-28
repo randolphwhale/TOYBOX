@@ -13,9 +13,9 @@ registerGateStyle(FR, { label: 'Brass vault', frame: 0x6a707a, trim: 0xd9a53a, g
 export const BLASTING = defineAbility({ id: 'gulch_blasting', label: 'Blasting License', color: 0xd8432e, icon: 'move', kind: 'passive', franchise: FR, gateWord: 'rockfalls',
   verb: 'Walk up to a Rockfall: you set a charge and it blows clear', blurb: 'A stamped, singed licence from the Mining Office. Rockfalls clear for you.' });
 export const STEAMJACK_AB = defineAbility({ id: 'gulch_steamjack', label: 'Steamjack Rig', color: 0xd9a53a, icon: 'suit', kind: 'suit', suit: 'gulch_steamjack', franchise: FR, gateWord: 'steam valves',
-  verb: 'Press {action} in mid-air for a steam-burst jump; Steam Valve gates turn for you', blurb: 'A boiler backpack: one steam-burst jump in mid-air, and steam valves open at your touch.' });
+  verb: 'Press {dive} in mid-air for a steam-burst jump; Steam Valve gates turn for you', blurb: 'A boiler backpack: one steam-burst jump in mid-air, and steam valves open at your touch.' });
 export const MARSHAL_AB = defineAbility({ id: 'gulch_marshal', label: "Marshal's Duster", color: 0x7a4a2a, icon: 'suit', kind: 'suit', suit: 'gulch_marshal', franchise: FR, gateWord: "marshal's seals",
-  verb: 'Press {action} to throw a bola; Marshal\'s Seals open for the star you wear', blurb: 'The marshal\'s long coat and star. Bolas, and the town lets you through its sealed doors.' });
+  verb: 'Press {dive} to throw a bola; Marshal\'s Seals open for the star you wear', blurb: 'The marshal\'s long coat and star. Bolas, and the town lets you through its sealed doors.' });
 defineKeyItem({ id: 'gulch_vault_key', label: 'Vault Key', color: 0xffc61a, icon: 'key', franchise: FR, blurb: 'A heavy brass key with a combination dial. Opens Vault Doors.' });
 defineKeyItem({ id: 'gulch_rail_pass', label: 'Rail Pass', color: 0x3aa6a0, icon: 'key', franchise: FR, blurb: 'A stamped tin pass of the Brasswater line. Rail Gates swing open for it.' });
 

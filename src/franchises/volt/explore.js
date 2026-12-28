@@ -14,9 +14,9 @@ registerGateStyle(FR, { label: 'Neon shutter', frame: 0x2a2a36, trim: 0xff2fa8, 
 export const HACK_AB = defineAbility({ id: 'volt_hack', label: 'Root Access', color: 0x2ff3ff, icon: 'move', kind: 'passive', franchise: FR, gateWord: 'firewalls',
   verb: 'Walk up to a Firewall Gate: your root access drops it', blurb: 'A stolen admin key burned into your glove. Firewall Gates drop for you.' });
 export const CIRCUIT_AB = defineAbility({ id: 'volt_circuit', label: 'Circuit Suit', color: 0x2ff3ff, icon: 'suit', kind: 'suit', suit: 'volt_circuit', franchise: FR, gateWord: 'circuit locks',
-  verb: 'Press {action} in mid-air for a neon air-dash; wall-runs last twice as long; Circuit Locks open for you', blurb: 'A glowing circuit bodysuit: longer wall-runs, an air-dash, and every Circuit Lock reads you as staff.' });
+  verb: 'Press {dive} in mid-air for a neon air-dash; wall-runs last twice as long; Circuit Locks open for you', blurb: 'A glowing circuit bodysuit: longer wall-runs, an air-dash, and every Circuit Lock reads you as staff.' });
 export const SKATER_AB = defineAbility({ id: 'volt_skater', label: 'Skater Rig', color: 0xe8ff3a, icon: 'suit', kind: 'suit', suit: 'volt_skater', franchise: FR, gateWord: 'speed shutters',
-  verb: 'Press {action} for a kickflip ollie; you roll fast and keep your speed; Speed Shutters lift for you', blurb: 'Always-on skates and a helmet. Speed Shutters only open for something this fast.' });
+  verb: 'Press {dive} for a kickflip ollie; you roll fast and keep your speed; Speed Shutters lift for you', blurb: 'Always-on skates and a helmet. Speed Shutters only open for something this fast.' });
 defineKeyItem({ id: 'volt_metro_card', label: 'Metro Card', color: 0x2ff3ff, icon: 'key', franchise: FR, blurb: 'A holographic Metro Card. Turnstile Gates spin for it.' });
 defineKeyItem({ id: 'volt_mixtape_master', label: 'Master Mixtape', color: 0xff2fa8, icon: 'key', franchise: FR, blurb: 'DJ Lark\'s master tape. The Club Door opens for whoever carries it.' });
 

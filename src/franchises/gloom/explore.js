@@ -11,9 +11,9 @@ import { defineAbility, defineKeyItem, registerGateStyle, mvGate, mvPickup, mvBr
 const FR = 'gloom';
 registerGateStyle(FR, { label: 'Haunted manor', frame: 0x241638, trim: 0x6b3fa0, glow: 0x8cff6a, stone: 'wood', shape: 'arch', breakFx: 'shards', sound: 'chime' });
 export const GHOST_AB = defineAbility({ id: 'gloom_ghost_sheet', label: 'Ghost Sheet', color: 0xf2eeff, icon: 'suit', kind: 'suit', suit: 'gloom_ghost_sheet', franchise: FR, gateWord: 'sheeted doors',
-  verb: 'Hold {jump} to float down; press {action} to phase through Ghost Walls; stand still and watchers cannot see you', blurb: 'A bedsheet with two eye holes. Ghosts wave you through their doors.' });
+  verb: 'Hold {jump} to float down; press {dive} to phase through Ghost Walls; stand still and watchers cannot see you', blurb: 'A bedsheet with two eye holes. Ghosts wave you through their doors.' });
 export const LAMP_AB = defineAbility({ id: 'gloom_lamplighter', label: 'Lamplighter Coat', color: 0xffc24a, icon: 'suit', kind: 'suit', suit: 'gloom_lamplighter', franchise: FR, gateWord: 'wick seals',
-  verb: 'You are a walking light: Dark Floors firm up round you, candles you touch catch. Press {action} to light-dash. Wick Seals open', blurb: 'The old lamplighter\'s coat and pole. Every wick in the manor wants to burn for you.' });
+  verb: 'You are a walking light: Dark Floors firm up round you, candles you touch catch. Press {dive} to light-dash. Wick Seals open', blurb: 'The old lamplighter\'s coat and pole. Every wick in the manor wants to burn for you.' });
 export const RAVEN_AB = defineAbility({ id: 'gloom_raven_sight', label: 'Raven Sight', color: 0x6a5aa8, icon: 'reveal', kind: 'passive', franchise: FR, gateWord: 'raven doors',
   verb: 'The ravens of the manor know you: Raven Doors open as you walk up', blurb: 'A raven feather tucked behind your ear. The birds that guard the old doors let you pass.' });
 defineKeyItem({ id: 'gloom_crypt_key', label: 'Crypt Key', color: 0x8cff6a, icon: 'key', franchise: FR, blurb: 'A green-rusted iron key shaped like a bat. Opens Crypt Doors.' });

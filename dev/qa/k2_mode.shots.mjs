@@ -47,7 +47,7 @@ if (want('score') || want('2')) {
 }
 if (want('tycoon') || want('3')) {
   await play(TYCOON); await until(0.5); await ev(() => app.world.ctx.kits.mode.V.set('Gold', 120)); await tp(-11, 1.2, -3.6, Math.PI); await until(2.5); log('  ' + JSON.stringify(await state())); await shot('30_tycoon_station');
-  await pg.keyboard.press('KeyE'); await sleep(900); await shot('31_tycoon_bought');
+  await pg.keyboard.press('KeyQ'); await sleep(900); await shot('31_tycoon_bought');
   await until(12); await tp(-9, 1.2, 1, 0.7); await until(14); await shot('32_tycoon_patch');
   await ev(() => { const M = app.world.ctx.kits.mode; M.V.set('Gold', 520); M.addScore(0); M.checkScore(); }); await sleep(1000); await shot('33_results_win');
   log('  focus: ' + await ev(() => document.querySelector('.md-res .tb-navfocus')?.textContent));

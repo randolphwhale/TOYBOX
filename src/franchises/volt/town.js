@@ -53,7 +53,7 @@ export const DIALOGUES = {
     { id: 'pow', say: 'The firewall at the substation went red. Nyx says only Root Access gets past it.', emote: 'worried', goto: '$end' }] },
   juno_talk: { start: 'a', nodes: [
     { id: 'a', say: 'You want my Skater Rig? Prove you can keep your Flow. Ride my line of Chain Tokens without stopping.', if: { flag: 'ability:volt_skater' }, else: 'b' },
-    { id: 'have', say: 'Look at you rolling! Kickflip with {action}. The Speed Shutters lift for you now.', emote: 'love', goto: '$end' },
+    { id: 'have', say: 'Look at you rolling! Kickflip with {dive}. The Speed Shutters lift for you now.', emote: 'love', goto: '$end' },
     { id: 'b', say: 'The rig is in my locker past the Flow Gate. Fast hands, fast feet.', choices: [{ label: 'What is Flow?', goto: 'flow' }, { label: 'I am on it', goto: 'ok' }] },
     { id: 'flow', say: 'Momentum! Grind, wall-run, keep moving and the meter fills. Stop and it drains. Flow Gates only open for full pips.', goto: '$end' },
     { id: 'ok', say: 'Do not stop moving. Ever.', emote: 'happy', goto: '$end' }] },

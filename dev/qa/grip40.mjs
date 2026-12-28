@@ -28,7 +28,7 @@ async function scenario(name,l,run){
  const tap=code=>{key(code);tick();key(code,false)};
  const reach=(kind='net',y=2)=>{key('KeyW');wait(()=>p.state===kind&&p.pos.y>=y);key('KeyW',false);tick(3)};
  const hint=()=>Hints.prototype.rows.call({ctx:w.ctx}).map(x=>x[2].replace(/<[^>]+>/g,'')).join(' ');
- const bind=(action,code)=>i.bindings.bind(action,code,{context:'climb',slot:['action','attack'].includes(action)?'b':'a'});
+ const bind=(action,code)=>i.bindings.bind(action,code,{context:'climb',slot:['dive','attack'].includes(action)?'b':'a'});
  const old=i.bindings.scheme;
  try{
   i.bindings.setScheme('th');tick(26);
@@ -39,10 +39,10 @@ async function scenario(name,l,run){
  finally{i.simulateBlur();i.bindings.resetContext('climb');i.bindings.setScheme(old);w.dispose()}
 }
 await scenario('remap at first visible ladder frame',setup('ladder'),({p,key,tap,wait,bind,hint})=>{
- bind('action','KeyM');key('KeyW');wait(()=>p.state==='ladder');assert(hint().includes('M'),hint());tap('KeyM');assert(!p.climb);
+ bind('dive','KeyM');key('KeyW');wait(()=>p.state==='ladder');assert(hint().includes('M'),hint());tap('KeyM');assert(!p.climb);
 });
 await scenario('close upgrade bench',setup('ladder',{extra:[part('cb_rank_bench',[1.8,2,-.42],{},undefined,0,'bench')]}),({w,p,tap,reach,tick})=>{
- reach('ladder');const b=w.byId.get('bench');assert(b.near,'bench out of range');tap('Enter');tick(8);assert(!p.climb&&!b.cd,'stole release');
+ reach('ladder');const b=w.byId.get('bench');assert(b.near,'bench out of range');tap('KeyE');tick(8);assert(!p.climb&&!b.cd,'stole release');
 });
 for (const scheme of ['th','km'])await scenario('armed net '+scheme,setup('climb_net'),({i,p,w,tap,reach,tick,events,hint})=>{
  i.bindings.setScheme(scheme);const e=w.ctx.equipment,id='base_toy_blaster';e.give(id);assert.equal(e.active,id);
@@ -53,7 +53,7 @@ for (const scheme of ['th','km'])await scenario('armed net '+scheme,setup('climb
  assert.equal(e.active,id);assert(!p.loadout.swing);
 });
 await scenario('rebound slide spin jump and drop',setup('climb_net'),({p,key,wait,tap,reach,tick,hint,bind})=>{
- for(const [a,k] of [['action','KeyM'],['attack','KeyL'],['jump','KeyU'],['crouch','KeyH']])bind(a,k);
+ for(const [a,k] of [['dive','KeyM'],['attack','KeyL'],['jump','KeyU'],['crouch','KeyH']])bind(a,k);
  reach('net',3.6);const bar=hint();
  assert(['M','L','U','H'].every(k=>bar.includes(k)),bar);
  tap('KeyL');tick(22);assert(p.climb?.side===1);key('KeyH');tick(12);key('KeyH',false);

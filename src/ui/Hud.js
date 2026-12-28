@@ -151,7 +151,7 @@ export class Hud {
     const run = glyphInfo('run', { context: guide?.context }).unbound && getBindings().opts.doubleTapRun ? [...G('up'), { t: '\u00d72', fx: '' }] : G('run');
     const actions = guide?.rows || [
       ['Move',['up','left','down','right']], ['Run',['run']], ['Jump',['jump']], ['Crouch',['crouch']],
-      ['Interact',['action']], ['Spin',['spin']], ['Attack',['attack']]
+      ['Interact',['action']], ['Dive / roll',['dive']], ['Spin',['spin']], ['Attack',['attack']]
     ];
     this._controlTitle = guide?.title;
     this._controlLabels = guide?.rows.map(r=>r[0]).join('|');

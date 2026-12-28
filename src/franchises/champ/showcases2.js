@@ -115,7 +115,7 @@ export function olympiadVillage() {
   add('mv_champ_vault_shrine', [34, G, 0]);
   add('champ_suit_vaulter', [30, G, 6]);
   add('champ_velodrome_bank', [64, G, -6], { yaw: 0 }); add('champ_velodrome_bank', [64, G, 6], { yaw: 0 });
-  sign(36, G, -4, 'The Pole-Vaulter needs a run-up: sprint the straight, then {action}.', -90);
+  sign(36, G, -4, 'The Pole-Vaulter needs a run-up: sprint the straight, then {dive}.', -90);
   slab(52, 72, -16, -8, G + 7, 7); // the high stand: 7 m up, only a vault reaches it
   add('mv_champ_high_bar', [56, G, -7.5], { props: { width: 6, height: 5 } });
   add('mv_champ_locker_key', [62, G + 7, -12]);
@@ -131,7 +131,7 @@ export function olympiadVillage() {
   add('champ_dugout', [-32, G, 8], { yaw: 180 });
   add('mv_champ_keeper_shrine', [-32, G, 4]);
   add('mv_champ_shot_alley', [-40, G, 0], { yaw: 90, props: { width: 4, height: 4 } });
-  sign(-36, G, -4, 'Shot Alley: set your feet (hold {action}) and catch what they throw.', 90);
+  sign(-36, G, -4, 'Shot Alley: set your feet (hold {dive}) and catch what they throw.', 90);
   for (const z of [-5, 5]) add('champ_pitching_machine', [-50, G, z], { yaw: z > 0 ? 180 : 0 });
   add('champ_rally_serve_bot', [-58, G, -8], { props: { pattern: 'x.x.', every: 1, range: 10 } });
   add('champ_unbeaten_mascot', [-62, G, 0], { yaw: 90 });
