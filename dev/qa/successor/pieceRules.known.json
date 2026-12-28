@@ -134,6 +134,7 @@
    "land_log": "ground that fills the screen, approved by w",
    "land_cone": "ground that fills the screen, approved by w",
    "land_slope": "ground that fills the screen, in the terrain block's own grass and earth",
+   "land_drawn": "ground that fills the screen, in the terrain block's own grass and earth",
    "land_ring": "ground that fills the screen, in the terrain block's own grass and earth",
    "land_hill": "ground that fills the screen, in the terrain block's own grass and earth",
    "land_pipe": "ground that fills the screen, like the Arch, Tunnel and Half-pipe it replaced",

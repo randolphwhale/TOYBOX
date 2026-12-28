@@ -6,10 +6,13 @@
 //   bends    0 for a flat or evenly sloping top, else how many rings of points its curve takes
 //   hole     the corners of a hole in it, [[x, z], ...], for a ring of land. around: (x, z) -> 0..1, how far round the ring that is.
 //            across: (turn 0..1, share 0 at the hole .. 1 at the outline) -> [x, z]
+//   lift     (x, z) -> metres: the whole piece, its underside as well, lies that much higher there (Path Land that climbs)
 //   spread   0..1 -> 0..1: how those rings lie from the middle to the outline, for a top that falls steeply at its rim
 import { domeOut, fallOf, ringBand, ringShare, ringUp, riseOf } from '../play/groundShapes.js';
 import { placePipe } from './pipeLand.js';
 import { hollowOf } from './hollow.js';
+import { cleanPoly, roundCorners } from './poly.js';
+import { warpOf } from '../gfx/bandLand.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
 const rect = (w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
 const oval = (w, d) => { const n = clamp(Math.ceil(Math.PI * Math.sqrt(Math.max(w, d) / 0.12)), 24, 120); return Array.from({ length: n }, (_, i) => [Math.cos(i / n * TAU) * w / 2, Math.sin(i / n * TAU) * d / 2]); };
@@ -27,8 +30,28 @@ export function ringLand([w, h, d], band, round = 0) {
   return { outline, hole: outline.map((_, i) => across(i / outline.length, 0)), around, across, height: (x, z) => h * ringUp(round, clamp(ringShare(w, d, b, x, z), 0, 1)), brim: h * (1 - round), bends: round ? clamp(Math.ceil(b / 0.6), 12, 28) : 2, spread: round ? (s) => 0.5 - 0.5 * Math.cos(Math.PI * s) : (s) => s };
 }
 
-// The shape of a piece as terrain/joins.js tells of it
-export const landOf = ({ size, shape }) => (shape?.kind === 'slope' ? slopeLand(size, shape.curve ? riseOf(shape.curve) : null) : shape?.kind === 'ring' ? ringLand(size, shape.band, shape.round) : shape?.kind === 'hill' ? hillLand(size, fallOf(shape.dome), shape.dome ? (s) => domeOut(shape.dome, s) : null) : blockLand(size));
+// Any outline, drawn by hand. poly: its corners in metres, round: how round they are, in metres
+export function drawnLand([, h], poly, round = 0) {
+  const c = cleanPoly(poly), outline = round > 0.05 ? roundCorners(c, round) : c; return { outline, height: () => h, bends: 0 };
+}
+// Land along a 2D Path: `long` metres of it, on the line that $band tells of (gfx/bandLand.js), rise: how much higher its far end is
+export function pathLand([, h], { long, wide, rise = 0, band = null }) {
+  const w = warpOf({ scale: [long / 8, 1, 1], props: { rise, ...(band ? { $band: band } : {}) } }), bent = !!band, n = bent || rise ? Math.max(1, Math.ceil(long / 0.4)) : 1, q = {}, at = (x, z) => { w.warp({ x, y: 0, z }, q.v ||= { set(a, b, c) { this.x = a; this.y = b; this.z = c; return this; } }); return [q.v.x, q.v.z, q.v.y]; };
+  const xs = Array.from({ length: n + 1 }, (_, i) => -long / 2 + long * i / n), line = xs.map((x) => at(x, 0)), side = bent ? xs : [xs[0], xs.at(-1)], outline = [...side.map((x) => at(x, -wide / 2)), ...[...side].reverse().map((x) => at(x, wide / 2))].map(([x, z]) => [x, z]);
+  const lift = !rise ? null : (x, z) => { let best = Infinity, y = 0; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez), 0, 1), d = (x - a[0] - ex * t) ** 2 + (z - a[1] - ez * t) ** 2; if (d < best) { best = d; y = a[2] + (b[2] - a[2]) * t; } } return y; };
+  return { outline, height: () => h, bends: 0, lift };
+}
+// Where the box round a piece like that lies: { size, at: [x, z] of its middle }, from where the piece itself stands. (Only for a shape whose outline is not told from its size)
+const kept = new WeakMap();
+export function boxOf(shape, size) {
+  if (shape?.kind !== 'path' && shape?.kind !== 'drawn') return null; let box = kept.get(shape); if (box) return box;
+  const { outline } = landOf({ size: [1, 1, 1], shape: { ...shape, at: null } }), [x0, x1, z0, z1] = [0, 1].flatMap((k) => [Math.min(...outline.map((p) => p[k])), Math.max(...outline.map((p) => p[k]))]);
+  kept.set(shape, box = { size: [x1 - x0, (shape.high ?? size[1]) + Math.abs(+shape.rise || 0), z1 - z0], at: [(x0 + x1) / 2, (z0 + z1) / 2] }); return box;
+}
+const shifted = (s, at) => (at ? { ...s, outline: s.outline.map(([x, z]) => [x - at[0], z - at[1]]), lift: s.lift && ((x, z) => s.lift(x + at[0], z + at[1])) } : s);
+
+// The shape of a piece as terrain/joins.js tells of it. (at: the middle of its box, for land whose outline does not lie round where it stands. high: how tall it is, without its climb)
+export const landOf = ({ size, shape }) => (shape?.kind === 'path' ? shifted(pathLand([0, shape.high ?? size[1]], shape), shape.at) : shape?.kind === 'drawn' ? shifted(drawnLand([0, shape.high ?? size[1]], shape.poly, shape.round), shape.at) : shape?.kind === 'slope' ? slopeLand(size, shape.curve ? riseOf(shape.curve) : null) : shape?.kind === 'ring' ? ringLand(size, shape.band, shape.round) : shape?.kind === 'hill' ? hillLand(size, fallOf(shape.dome), shape.dome ? (s) => domeOut(shape.dome, s) : null) : blockLand(size));
 
 // A shape that has been put somewhere, in the frame it shares with the land round it. turn: radians
 export function placeLand(shape, [px, py, pz], turn = 0) {
@@ -38,12 +61,15 @@ export function placeLand(shape, [px, py, pz], turn = 0) {
   // how far a place is outside the outline, seen from above. Negative inside
   const planOf = (outline) => (x, z) => { let best = Infinity, odd = false; for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) { const a = outline[i], b = outline[j], ex = b.x - a.x, ez = b.z - a.z, t = clamp(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez), 0, 1); best = Math.min(best, (x - a.x - ex * t) ** 2 + (z - a.z - ez * t) ** 2);
     if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) odd = !odd; } return Math.sqrt(best) * (odd ? -1 : 1); }, whole = planOf(outline), gone = hole && planOf(hole), plan = hole ? (x, z) => Math.max(whole(x, z), -gone(x, z)) : whole;
-  const top = (x, z) => py + shape.height(...here(x, z)), far = Math.max(...outline.map((p) => Math.hypot(p.x - px, p.z - pz)));
-  return { shape, x: px, z: pz, turn, base: py, outline, hole, around: hole && ((x, z) => shape.around(...here(x, z))), across: hole && ((t, k) => there(...shape.across(t, k))), area: Math.abs(area), far, bends: shape.bends, steep: shape.steep, plan, top, brim: (x, z) => (shape.brim === undefined ? top(x, z) : py + shape.brim),
+  const lift = shape.lift && ((x, z) => shape.lift(...here(x, z))), low = lift ? (x, z) => py + lift(x, z) : () => py, top = (x, z) => low(x, z) + shape.height(...here(x, z)), far = Math.max(...outline.map((p) => Math.hypot(p.x - px, p.z - pz)));
+  const piece = { shape, x: px, z: pz, turn, base: py, outline, hole, around: hole && ((x, z) => shape.around(...here(x, z))), across: hole && ((t, k) => there(...shape.across(t, k))), area: Math.abs(area), far, bends: shape.bends, steep: shape.steep, plan, lift, low, top, brim: (x, z) => (shape.brim === undefined ? top(x, z) : py + shape.brim),
     normal(x, z) { const h = 0.02, a = (top(x - h, z) - top(x + h, z)) / (2 * h), b = (top(x, z - h) - top(x, z + h)) / (2 * h), l = Math.hypot(a, 1, b); return [a / l, 1 / l, b / l]; },
-    inside: (x, y, z) => Math.hypot(x - px, z - pz) <= far + 0.02 && y > py - 0.02 && y < top(x, z) + 0.005 && plan(x, z) < 0.01 };
+    inside: (x, y, z) => Math.hypot(x - px, z - pz) <= far + 0.02 && y > py - 0.02 && y > low(x, z) - 0.02 && y < top(x, z) + 0.005 && plan(x, z) < 0.01 };
+  if (lift) piece.level = placeLand({ ...shape, lift: null }, [px, py, pz], turn); // the same without its climb
+  return piece;
 }
 
 // Every piece of a joined shape where it stands, and what Pipes take out of it (hollows, terrain/hollow.js): list as in gfx/landBuilder.js, landGroup
-export const placeOne = (b) => (b.shape?.kind === 'pipe' ? placePipe(b) : placeLand(landOf(b), b.pos, b.turn));
-export function placeAll(list) { const all = list.map(placeOne); for (const p of all) if (p.pipe) p.meet(all.filter((o) => o !== p)); else p.hollows = all.filter((o) => o.pipe).map((o) => hollowOf(o, p)).filter(Boolean); return all; }
+export const isBent = (shape) => shape?.kind === 'pipe' || shape?.kind === 'loop';
+export const placeOne = (b) => (isBent(b.shape) ? placePipe(b) : placeLand(landOf(b), b.pos, b.turn));
+export function placeAll(list) { const all = list.map(placeOne); for (const p of all) if (p.pipe) p.meet(all.filter((o) => o !== p)); else p.hollows = all.filter((o) => o.pipe && !o.loop).map((o) => hollowOf(o, p)).filter(Boolean); return all; }

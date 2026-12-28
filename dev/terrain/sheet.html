@@ -4,9 +4,9 @@
 // The page behind sheet.mjs: builds real pieces (their own buildMesh, as the game does) and draws them on the shared stage.
 import * as THREE from 'three';
 import { createStage, boundsOf } from '/stage.js';
-import land from '/src/parts/land.js'; import round from '/src/parts/planetLand.js'; import ground from '/src/parts/groundLand.js'; import gravity from '/src/parts/gravity.js';
+import land from '/src/parts/land.js'; import round from '/src/parts/planetLand.js'; import ground from '/src/parts/groundLand.js'; import gravity from '/src/parts/gravity.js'; import view from '/src/parts/kit_view.js';
 import { makerOptions } from '/src/parts/makerOptions.js'; import { joinClusters } from '/src/terrain/joins.js';
-const defs = [land, round, ground, gravity].flatMap((x) => (Array.isArray(x) ? x : x.default || [])), def = (id) => { const d = defs.find((q) => q.id === id); if (!d) throw new Error('no piece ' + id); return d; };
+const defs = [land, round, ground, gravity, view].flatMap((x) => (Array.isArray(x) ? x : x.default || [])), def = (id) => { const d = defs.find((q) => q.id === id); if (!d) throw new Error('no piece ' + id); return d; };
 for (const d of defs) makerOptions(d); // planets are made there, as in the game's registry
 const c = document.getElementById('c'), S = createStage(c, { shadow: 1024 }); S.R.setPixelRatio(1);
 const build = (parts) => { const g = new THREE.Group(); let clusters = joinClusters(parts, (p) => def(p.type)); const inside = new Set(clusters.flatMap((q) => q.members));

@@ -1,4 +1,5 @@
-// A Pipe among other land (terrain/joins.js). Its rims are round, so beside a block, or end to end with another Pipe, there would be a
+// A Pipe among other land (terrain/joins.js), and a Loop, whose ends are cut flat and leave no groove to fill.
+// Its rims are round, so beside a block, or end to end with another Pipe, there would be a
 // groove between the two. Where a rim meets other land this fills the groove up, to look at (gfx/pipeFill.js) and to stand on alike:
 // there the Pipe reaches the other piece with sharp edges, and its faces lie where they always did.
 //
@@ -17,12 +18,12 @@ import { shapeGap } from '../play/planetShapes.js';
 import { sweptStrip } from '../collision/sweptSection.js';
 
 const STEP = 0.25, NEAR = 0.05;
-export function placePipe({ size, shape: { props }, pos: [px, py, pz], turn = 0 }) {
-  const round = bentShape('pipe', size, false, +props.thickness || 0, pipeSet(props)), sharp = squared(round), S = sharp.strip, T = round.thick / 2, long = S.to, wide = S.half, by = sharp.by;
+export function placePipe({ size, shape: { kind, props }, pos: [px, py, pz], turn = 0 }) {
+  const loop = kind === 'loop', round = bentShape(kind, size, false, +props.thickness || 0, loop ? undefined : pipeSet(props)), sharp = loop ? round : squared(round), S = sharp.strip, T = round.thick / 2, long = S.to, wide = S.half, by = sharp.by || 0;
   const c = Math.cos(turn), s = Math.sin(turn), at = new V(), here = (x, y, z) => at.set((x - px) * c - (z - pz) * s, y - py, (x - px) * s + (z - pz) * c), there = (p) => [px + p.x * c + p.z * s, py + p.y, pz - p.x * s + p.z * c];
   const off = (x, y, z, by2) => y < py - 0.02 || Math.abs(y - py - size[1] / 2) > size[1] / 2 + by2 || Math.hypot(x - px, z - pz) > far + by2, far = Math.hypot(size[0], size[2]) / 2 + 0.02;
   const hull = (x, y, z) => !off(x, y, z, 0.02) && shapeGap(sharp, here(x, y, z)) < 0.01;
-  const piece = { pipe: true, round, sharp, size, x: px, z: pz, y: py, turn, base: py, far, hull, fills: [], there, plain: (x, y, z) => !off(x, y, z, 0.02) && shapeGap(round, here(x, y, z)) < 0.01 };
+  const piece = { pipe: true, loop, round, sharp, size, x: px, z: pz, y: py, turn, base: py, far, hull, fills: [], there, plain: (x, y, z) => !off(x, y, z, 0.02) && shapeGap(round, here(x, y, z)) < 0.01 };
   // which fills reach a point that is inside the hull. (Its nearest place on the strip: how far along, how far across)
   const place = (p) => { let best = Infinity, l = 0; for (const g of S.segs) { const n = Math.max(1, Math.ceil(g.len / 0.5)); for (let i = 0; i <= n; i++) { const m = g.s0 + g.len * i / n, q = S.at(m).p, d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2; if (d < best) { best = d; l = m; } } }
     const q = S.at(l); return [l + (p.x - q.p.x) * q.t.x + (p.y - q.p.y) * q.t.y, p.z]; };

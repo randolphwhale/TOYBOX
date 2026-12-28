@@ -20,8 +20,8 @@ import { grassFacesOf } from '../gfx/terrainBlock.js';
 import { dress } from '../gfx/appearance.js';
 import { obstruct, passageThrough } from '../gfx/passage.js';
 import { fatesOf } from './fates.js';
-import { placeAll, placeOne } from './landShapes.js';
-import { hollowSolids } from './hollow.js';
+import { boxOf, isBent, placeAll, placeOne } from './landShapes.js';
+import { fieldOf, hollowSolids } from './hollow.js';
 
 // How far apart two boxes standing upright are, seen from above. Negative: that deep in each other
 function gapOf(a, b) {
@@ -29,10 +29,10 @@ function gapOf(a, b) {
     most = Math.max(most, Math.abs(x * c - z * s) - p.half[0] - q.half[0] * C - q.half[1] * S, Math.abs(x * s + z * c) - p.half[1] - q.half[0] * S - q.half[1] * C); } return most;
 }
 // A piece as a box standing upright
-const itemOf = (p, defOf) => { const def = defOf(p), size = [0, 1, 2].map((a) => def.size[a] * (Math.abs(p.scale?.[a]) || 1)); return { p, size, turn: partYaw(p), mid: [p.pos[0], p.pos[2]], half: [size[0] / 2, size[2] / 2], lo: p.pos[1], hi: p.pos[1] + size[1], far: Math.hypot(size[0], size[2]) / 2, shape: def.landShape?.(p), pos: p.pos, only: grassFacesOf(p.props?.grass ?? ['top']).join() === 'top' && p.props?.sides !== 'covered' }; };
-// (its box says little about a Pipe or a Ring: what stands under an arch, or in the hole, does not touch it)
-const touching = (A, B) => { if (!boxesTouch(A, B)) return false; const [R, O] = A.shape?.kind === 'ring' ? [A, B] : [B, A]; if (R.shape?.kind === 'ring' && O.shape?.kind !== 'pipe') { const a = R.placed ||= placeOne(R), b = O.placed ||= placeOne(O), on = (p, q) => [...p.outline, ...(p.hole || [])].some((v) => q.plan(v.x, v.z) < TOUCH); return on(a, b) || on(b, a); }
-  const [P, Q] = A.shape?.kind === 'pipe' ? [A, B] : [B, A]; if (P.shape?.kind !== 'pipe') return true; const a = P.placed ||= placeOne(P), b = Q.placed ||= placeOne(Q); return a.touches(b) || !!b.touches?.(a); };
+const itemOf = (p, defOf) => { const def = defOf(p), full = [0, 1, 2].map((a) => def.size[a] * (Math.abs(p.scale?.[a]) || 1)), shape = def.landShape?.(p), box = boxOf(shape, full), size = box?.size || full, turn = partYaw(p), c = Math.cos(turn), s = Math.sin(turn), mid = box ? [p.pos[0] + box.at[0] * c + box.at[1] * s, p.pos[2] - box.at[0] * s + box.at[1] * c] : [p.pos[0], p.pos[2]]; return { p, size, turn, mid, half: [size[0] / 2, size[2] / 2], lo: p.pos[1], hi: p.pos[1] + size[1], far: Math.hypot(size[0], size[2]) / 2, shape: box ? { ...shape, at: box.at, high: full[1] } : shape, pos: [mid[0], p.pos[1], mid[1]], only: grassFacesOf(p.props?.grass ?? ['top']).join() === 'top' && p.props?.sides !== 'covered' }; };
+// (its box says little about a Pipe, a Ring or land with a bent outline: what stands under an arch, or in the hole, does not touch it)
+const touching = (A, B) => { if (!boxesTouch(A, B)) return false; const odd = (i) => ['ring', 'path', 'drawn'].includes(i.shape?.kind), [R, O] = odd(A) ? [A, B] : [B, A]; if (odd(R) && !isBent(O.shape)) { const a = R.placed ||= placeOne(R), b = O.placed ||= placeOne(O), on = (p, q) => [...p.outline, ...(p.hole || [])].some((v) => q.plan(v.x, v.z) < TOUCH); return on(a, b) || on(b, a) || a.outline.some((p, i) => { const q = a.outline[(i + 1) % a.outline.length]; return b.plan((p.x + q.x) / 2, (p.z + q.z) / 2) < TOUCH; }); }
+  const [P, Q] = isBent(A.shape) ? [A, B] : [B, A]; if (!isBent(P.shape)) return true; const a = P.placed ||= placeOne(P), b = Q.placed ||= placeOne(Q); return a.touches(b) || !!b.touches?.(a); };
 const boxesTouch = (A, B) => { const tall = Math.min(A.hi, B.hi) - Math.max(A.lo, B.lo); if (tall < -TOUCH) return false; const gap = gapOf(A, B); return !(gap > TOUCH || gap > -TOUCH && tall < TOUCH); };
 // The sets of blocks that touch and are not all in line with each other
 function atAngles(list, defOf) {
@@ -94,7 +94,7 @@ export function joinClusters(parts, defOf, { skip, fate } = {}) {
   for (const [key, whole] of kinds) {
     const angled = whole.length > 1 ? atAngles(whole, defOf) : [], taken = new Set(angled.flatMap((s) => s.map((i) => i.p))), list = whole.filter((p) => !taken.has(p) && !defOf(p).landShape); // (land that is no block has only this way of joining)
     for (const set of angled) { const L = set[0], c = Math.cos(L.turn), s = Math.sin(L.turn), r5 = (v) => Math.round(v * 1e4) / 1e4;
-      const blocks = set.map((i) => { const x = i.mid[0] - L.mid[0], z = i.mid[1] - L.mid[1], pos = [x * c - z * s, i.lo - L.lo, x * s + z * c].map(r5), turn = r5(i.turn - L.turn), C = Math.abs(Math.cos(turn)), S = Math.abs(Math.sin(turn)), w = i.half[0] * C + i.half[1] * S, d = i.half[0] * S + i.half[1] * C;
+      const blocks = set.map((i) => { const x = i.mid[0] - L.p.pos[0], z = i.mid[1] - L.p.pos[2], pos = [x * c - z * s, i.lo - L.lo, x * s + z * c].map(r5), turn = r5(i.turn - L.turn), C = Math.abs(Math.cos(turn)), S = Math.abs(Math.sin(turn)), w = i.half[0] * C + i.half[1] * S, d = i.half[0] * S + i.half[1] * C;
         return { lo: [pos[0] - w, pos[1], pos[2] - d].map(r5), hi: [pos[0] + w, pos[1] + i.size[1], pos[2] + d].map(r5), faces: ['top'], land: { size: i.size.map(r5), pos, turn, seed: i.p.id, ...(i.shape ? { shape: i.shape } : {}) } }; });
       out.push({ lead: L.p, members: set.map((i) => i.p), blocks, rigid: !!JSON.parse(key)[3], sig: JSON.stringify([L.p.id, L.p.scale, key, set.map((i) => i.p.id), blocks]) }); }
     // sort into frames: blocks a quarter turn apart share one
@@ -129,7 +129,7 @@ export function joinTerrain(world) {
   for (const e of all) { const meshes = []; e.object3D?.traverse((o) => { if (o.isMesh) meshes.push(o); }); own.set(e, { meshes, at: meshes[0]?.parent || e.object3D }); }
   const unbatch = (e) => { if (e._batched && world._batch) { try { world._batch.unbatch(e); } catch (err) { /* already out */ } } };
   const single = (e, on) => { const o = own.get(e); for (const m of o.meshes) { if (on) o.at.add(m); else m.removeFromParent(); } };
-  const drop = (s) => { unbatch(s.lead); s.through?.dispose(); s.release?.(); for (const [e, c, was] of s.solids) { e.removeCollider(c); if (was && e.alive !== false) put(e, was); } s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
+  const drop = (s) => { unbatch(s.lead); s.through?.dispose(); s.release?.(); for (const [e, c, was] of s.solids) { e.removeCollider(c); if (was && e.alive !== false) for (const d of was) put(e, d); } s.model.traverse((o) => o.geometry?.dispose()); s.model.removeFromParent(); for (const e of s.members) { memberOf.delete(e); if (e.alive !== false) single(e, true); } };
   const pose = (e, l) => { const x = e.pos.x - l.pos.x, z = e.pos.z - l.pos.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw); return [x * c - z * s, e.pos.y - l.pos.y, x * s + z * c, e.yaw - l.yaw]; };
   function solve() {
     dirty = false; const want = new Map(joinClusters(parts, defOf, { fate, skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || !e.object3D; } }).map((c) => [c.sig, c]));
@@ -148,8 +148,8 @@ export function joinTerrain(world) {
   // piece: [entity, collider, what it stands in for]. (False land is not solid)
   function solidsOf(c, members, fake) { const out = [], list = c.blocks.map((b) => b.land); if (!list[0]) return out;
     members.forEach((e, i) => { const def = defOf(e.part); if (fake[i] || !def.joinSolids) return; const { solid, ...flags } = e.colliderDescs?.[0]?.flags || {}; for (const d of def.joinSolids(e.part, list, i, flags)) out.push([e, put(e, d)]); });
-    if (list.some((b) => b.shape?.kind === 'pipe')) placeAll(list).forEach((p, i) => { const e = members[i], own = e.colliders?.[0], d = own?.desc; if (fake[i] || !p.hollows?.length || e.colliders.length !== 1 || !['box', 'surface'].includes(d?.shape)) return;
-      const made = hollowSolids(d, p, e.scale.toArray()); e.removeCollider(own); made.forEach((q, j) => out.push([e, put(e, q), j ? null : d])); });
+    if (list.some((b) => b.shape?.kind === 'pipe')) placeAll(list).forEach((p, i) => { const e = members[i], own = [...(e.colliders || [])], d = own.map((c) => c.desc), k = e.scale.toArray(), box = boxOf(list[i].shape, list[i].size), field = d.length === 1 && ['box', 'surface'].includes(d[0].shape); if (fake[i] || !p.hollows?.length || !own.length || !box && !field) return;
+      const made = box ? hollowSolids(fieldOf(p, box, k), p, k, box.at) : hollowSolids(d[0], p, k); for (const c of own) e.removeCollider(c); made.forEach((q, j) => out.push([e, put(e, q), j ? null : d])); });
     return out; }
   // hidden groups join as if shown, so they are ready the moment they appear
   solve();

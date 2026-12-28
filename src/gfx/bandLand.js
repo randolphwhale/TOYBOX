@@ -28,6 +28,9 @@ export function warpOf(part) {
   };
 }
 
+// for the land it touches (terrain/landShapes.js)
+export const pathShape = (part) => { const k = scaleOf(part), own = part?.props?.$band; return { kind: 'path', long: LAND[0] * k[0], wide: LAND[2] * k[2], rise: +part?.props?.rise || 0, band: Array.isArray(own?.pts) ? { pts: own.pts, closed: !!own.closed, curve: own.curve, radius: own.radius, s: +own.s || 0 } : null }; };
+
 // how high its top is, s metres along its path (null past its ends)
 export function landTopAt(part, s) {
   const own = part?.props?.$band; if (!Array.isArray(own?.pts)) return null;

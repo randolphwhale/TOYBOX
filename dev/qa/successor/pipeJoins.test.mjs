@@ -10,6 +10,8 @@ is('a half-pipe beside a deck', sets(trough, deck), 'ap');
 is('a block standing under an arch', sets(part('p', 'land_pipe', [0, 0, 0], [1, 1, 1], ARCH), part('a', 'terrain_block', [0, 0, 0], [0.5, 1, 0.5])), '');
 is('an arch on a block', sets(part('p', 'land_pipe', [0, 1, 0], [1, 1, 1], ARCH), part('a', 'terrain_block', [0, 0, 0], [3, 1, 3])), 'ap');
 is('two arches end to end', sets(part('p', 'land_pipe', [0, 0, 0], [1, 1, 1], ARCH), part('q', 'land_pipe', [0, 0, 16], [1, 1, 1], ARCH)), 'pq');
+is('a Loop beside a block', sets(part('p', 'land_loop', [0, 0, 0], [1, 1, 1], { thickness: 2 }), part('a', 'terrain_block', [15, 0, 0], [1, 2, 2])), 'ap');
+is('Path Land beside a block, and one it only bends round', sets(part('p', 'vw_path_land', [0, 0, 0], [3, 1, 1], { $band: { pts: [[-14, 0], [0, 10], [14, 0]], closed: false, curve: 'smooth', s: 17 } }), part('a', 'terrain_block', [0, 0, 5.9]), part('b', 'terrain_block', [0, 0, -9.5], [0.5, 1, 0.8])), 'pa'.split('').sort().join(''));
 is('Strata beside Stepped', sets({ ...trough, props: { ...UP, sides: 'strata' } }, deck), '');
 is('Strata beside Strata', sets({ ...trough, props: { ...UP, sides: 'strata' } }, { ...deck, props: { sides: 'v1' } }), 'ap');
 is('covered in grass', sets({ ...trough, props: { ...UP, sides: 'covered' } }, deck), '');
@@ -52,6 +54,8 @@ const GROUND = part('g', 'terrain_block', [0, -1, 0], [6, 1, 6]), hollows = {
   'a trench through a block, turned': [part('p', 'land_pipe', [0, 1, 0], [0.7, 0.4, 1.1], TROUGH, 20), part('a', 'terrain_block', [0, 0, 0], [2, 9, 2])],
   'a cave in a Hill': [part('p', 'land_pipe', [0, 0, 8], [0.5, 0.5, 0.8], TUBE), part('a', 'land_hill', [0, 0, 0], [2, 4, 2], HILL)],
   'a tube through a Slope': [part('p', 'land_pipe', [0, 0, -3], [0.4, 0.4, 1.3], TUBE, 90), part('a', 'land_slope', [0, 0, 0], [2, 3, 2])],
+  'a tube through climbing Path Land': [part('p', 'land_pipe', [0, 0, 0], [0.45, 0.45, 1.4], TUBE), part('a', 'vw_path_land', [0, 0, 0], [3, 4, 2.5], { rise: 3, $band: { pts: [[-20, 0], [-6, -3], [6, 3], [20, 0]], closed: false, curve: 'smooth', s: 21 } })],
+  'a tube through Drawn Land': [part('p', 'land_pipe', [0, 0, 0], [0.45, 0.45, 1.4], TUBE), part('a', 'land_drawn', [0, 0, 0], [1, 5, 1], { poly: [[-9, -6], [2, -8], [9, -3], [5, 0], [9, 6], [-2, 8], [-8, 4], [-5, 0]] })],
   'a tube through a Ring': [part('p', 'land_pipe', [0, 0, 0], [0.5, 0.5, 1.6], TUBE), part('a', 'land_ring', [0, 0, 0], [1.2, 5, 1.2])],
 };
 for (const [name, parts] of Object.entries(hollows)) {

@@ -67,7 +67,7 @@ export function cutNet(net, hollows) {
 // The cut itself, where it shows: put({ x, y, z }, normal, along, up) adds a corner to the net and gives its number. skin: how the walls of the
 // land really lie, { out(y, top): how far out of its outline they are at a height, at: [the heights where that changes] }
 export function cutFaces(net, hollow, land, put, skin = { out: () => 0, at: [] }) {
-  const f = (p) => { const top = land.top(p[0], p[2]); return Math.max(land.base - p[1], p[1] - top, land.plan(p[0], p[2]) - skin.out(p[1], top)); }, low = land.base - hollow.y - 0.05, high = land.base - hollow.y + 0.05 + (land.high ??= Math.max(land.top(land.x, land.z), ...land.outline.map((o) => land.top(o.x, o.z)), ...Array.from({ length: 81 }, (_, i) => land.top(land.x + (i % 9 - 4) / 4 * land.far, land.z + (Math.floor(i / 9) - 4) / 4 * land.far))) - land.base);
+  const f = (p) => { const top = land.top(p[0], p[2]); const low = land.low(p[0], p[2]); return Math.max(low - p[1], p[1] - top, land.plan(p[0], p[2]) - skin.out(p[1] - low + land.base, top - low + land.base)); }, low = land.base - hollow.y - 0.05, high = land.base - hollow.y + 0.05 + (land.high ??= Math.max(land.top(land.x, land.z), ...land.outline.map((o) => land.top(o.x, o.z)), ...Array.from({ length: 81 }, (_, i) => land.top(land.x + (i % 9 - 4) / 4 * land.far, land.z + (Math.floor(i / 9) - 4) / 4 * land.far))) - land.base);
   const rows = (a, b, tall) => { const n = Math.max(1, Math.ceil(tall / SEEN)), out = Array.from({ length: n + 1 }, (_, i) => i / n); if (Math.abs(b - a) > 1e-4) for (const y of skin.at) for (const e of [-0.004, 0.004]) { const v = (y - hollow.y + e - a) / (b - a); if (v > 0 && v < 1) out.push(v); } return out.sort((p, q) => p - q).filter((v, i, l) => !i || v - l[i - 1] > 1e-5); };
   const grid = (at, wide, V, tall, n) => { const I = Math.max(1, Math.ceil(wide / SEEN)), J = V.length - 1, pts = new Map(), get = (i, j) => { const k = i * (J + 1) + j; let v = pts.get(k); if (!v) { const [x, y, z] = at(i / I, V[j]), w = hollow.there(x, y, z); pts.set(k, v = { w, d: f(w), a: i / I * wide, b: V[j] * tall }); } return v; };
     const c = hollow.there(0, 0, 0), e = hollow.there(...n), N = [e[0] - c[0], e[1] - c[1], e[2] - c[2]], corner = (v) => (v.id ??= put({ x: v.w[0], y: v.w[1], z: v.w[2] }, N, v.a, v.b)), edges = new Map();
@@ -85,9 +85,15 @@ export function cutFaces(net, hollow, land, put, skin = { out: () => 0, at: [] }
 // ---- to stand on
 // What is left of a column is a few stretches one over the other, so the piece becomes as many height fields. desc: the solid shape it has when
 // whole, scale: of the piece that it belongs to
-export function hollowSolids(desc, land, scale) {
+// Land whose solid shape is no height field gets one from its own outline and top: box = { size, at } as terrain/landShapes.js, boxOf, tells of it
+export function fieldOf(land, { size, at }, scale) {
+  const [w, h, d] = size, c = Math.cos(land.turn), s = Math.sin(land.turn), spot = (u, v) => { const x = u * w / 2, z = v * d / 2; return [land.x + x * c + z * s, land.z - x * s + z * c]; };
+  let lu = NaN, lv = NaN, q; const col = (u, v) => { if (u !== lu || v !== lv) { const [x, z] = spot(u, v); q = land.plan(x, z) < 0 ? [(land.low(x, z) - land.base) / h, (land.top(x, z) - land.base) / h] : null; lu = u; lv = v; } return q; };
+  return { shape: 'surface', offset: [at[0] / scale[0], 0, at[1] / scale[2]], half: [w / 2 / scale[0], d / 2 / scale[2]], h: h / scale[1], flags: { solid: true }, top: (u, v) => col(u, v)?.[1] ?? -1e6, bottom: (u, v) => col(u, v)?.[0] ?? 1e6 };
+}
+export function hollowSolids(desc, land, scale, mid = [0, 0]) { // mid: where the land's own middle lies from where the piece stands
   const { offset: [ox, oy, oz], half: [hx, hz], h } = desc, c = Math.cos(land.turn), s = Math.sin(land.turn), tall = h * scale[1], from = land.base + oy * scale[1], keep = 0.02;
-  const left = (u, v) => { const x = (ox + u * hx) * scale[0], z = (oz + v * hz) * scale[2], X = land.x + x * c + z * s, Z = land.z - x * s + z * c, t = desc.top ? desc.top(u, v) : 1, b = desc.bottom ? desc.bottom(u, v) : 0; if (!(t > b)) return [];
+  const left = (u, v) => { const x = (ox + u * hx) * scale[0] - mid[0], z = (oz + v * hz) * scale[2] - mid[1], X = land.x + x * c + z * s, Z = land.z - x * s + z * c, t = desc.top ? desc.top(u, v) : 1, b = desc.bottom ? desc.bottom(u, v) : 0; if (!(t > b)) return [];
     let list = [[from + b * tall, from + Math.min(1, t) * tall]]; for (const hol of land.hollows) { const r = hol.reach(X, Z); if (r) list = list.flatMap(([l, k]) => (r[1] <= l || r[0] >= k ? [[l, k]] : [[l, r[0]], [r[1], k]])).filter(([l, k]) => k - l > keep); } return list; };
   let lu = NaN, lv = NaN, was; const at = (u, v) => { if (u !== lu || v !== lv) { was = left(u, v); lu = u; lv = v; } return was; };
   return Array.from({ length: land.hollows.length + 1 }, (_, i) => ({ ...desc, shape: 'surface', top: (u, v) => { const q = at(u, v)[i]; return q ? (q[1] - from) / tall : -1e6; }, bottom: (u, v) => { const q = at(u, v)[i]; return q ? (q[0] - from) / tall : 1e6; } }));

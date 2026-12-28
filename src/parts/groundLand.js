@@ -3,6 +3,8 @@
 // Model, hitbox and pull come from one shape (play/groundShapes.js). Touching land joins them (terrain/joins.js), at any angle.
 import { JOIN } from './joinOption.js';
 import { surface } from '../collision/shapes.js';
+import { cleanPoly, polyBounds, polyColliders } from '../terrain/poly.js';
+import { drawnLand } from '../terrain/landShapes.js';
 import { planetColliders } from './planetOptions.js';
 import { planetShape } from '../play/planetShapes.js';
 import { planetOf, planetSize } from '../play/surfaceMoon.js';
@@ -31,7 +33,23 @@ function ground(id, kind, label, description, size, heights, more) {
   };
   return def;
 }
+// Drawn Land: any outline, drawn in the editor (editor/tools/drawLand.js), pulled up to a height. Its corners are kept in metres, and its size
+// stretches them
+const ISLAND = [[5, 0.4], [3.6, 3], [0.6, 4.2], [-2.4, 3.4], [-4.8, 1.4], [-4.4, -1.8], [-1.6, -3.6], [1.6, -4.2], [4.2, -2.6]];
+const drawnOf = (part) => { const s = part ? scaleOf(part) : [1, 1, 1], own = part?.props?.poly; return (cleanPoly(own) || ISLAND).map(([x, z]) => [x * s[0], z * s[2]]); };
+const boundsOf = (part) => { const b = polyBounds(drawnOf(part)), s = part ? scaleOf(part) : [1, 1, 1]; return { size: [b.w / s[0], 2, b.d / s[2]], base: [(b.minX + b.maxX) / 2 / s[0], 0, (b.minZ + b.maxZ) / 2 / s[2]] }; };
+const drawn = {
+  id: 'land_drawn', category: 'land', label: 'Drawn Land', description: 'Ground with any outline you like. Draw it with the Draw land tool, or drag its corners.', size: [10, 2, 8.4], scaleMode: 'xyz', joins: true, joinsAs: 'terrain_block', hideWash: true,
+  tags: ['terrain', 'polygon', 'outline', 'island', 'cliff', 'draw', 'platform'],
+  props: { poly: { type: 'poly', hidden: true, default: ISLAND }, round: { type: 'number', label: 'Corner rounding (m)', default: 1, min: 0, max: 6, step: 0.25, tip: 'How round its corners are. 0 is sharp.' }, sides: SIDES, join: JOINS },
+  appearanceOptions: [{ ...LOOKS, options: LOOKS.options.slice(0, 2), tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' }, JOIN], palette: [GRASS, EARTH],
+  sizeFor: (part) => boundsOf(part).size, baseFor: (part) => boundsOf(part).base,
+  landShape: (part) => ({ kind: 'drawn', poly: drawnOf(part), round: part?.props?.round ?? 1 }),
+  buildMesh: (part, kit, joined) => { const scale = scaleOf(part), pr = part.props || {}; return landGroup(joined?.[0]?.land ? joined.map((b) => b.land) : [{ size: [1, 2 * scale[1], 1], pos: [0, 0, 0], turn: 0, seed: part.id, shape: drawn.landShape(part) }], { sides: pr.sides === 'v1' ? 'v1' : 'v2', scale, palette: pr.$look?.palette, peak: joined?.like?.peak }); },
+  colliders: (part) => { const s = part ? scaleOf(part) : [1, 1, 1], { outline } = drawnLand([1, 2, 1], drawnOf(part), part?.props?.round ?? 1); return polyColliders(outline.map(([x, z]) => [x / s[0], z / s[2]]), 2); },
+};
 export default [
+  drawn,
   ground('land_slope', 'slope', 'Slope', 'Ground that rises toward the back: gentle, steep, straight or curved. Stretch it to any length and height. As a planet, Lad can walk all the way round it.', [8, 3, 8],
     ({ curve }) => { const f = riseOf(curve); return (u, v) => f((1 - v) / 2); },
     { tags: ['ramp', 'incline', 'gentle', 'steep', 'terrain', 'planet'], props: { ...GROUND_SETTINGS.slope, sides: SIDES, join: JOINS },
