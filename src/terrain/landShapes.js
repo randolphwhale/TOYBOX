@@ -18,7 +18,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
 const rect = (w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
 const oval = (w, d) => { const n = clamp(Math.ceil(Math.PI * Math.sqrt(Math.max(w, d) / 0.12)), 24, 120); return Array.from({ length: n }, (_, i) => [Math.cos(i / n * TAU) * w / 2, Math.sin(i / n * TAU) * d / 2]); };
 
-export const blockLand = ([w, h, d]) => ({ outline: rect(w, d), height: () => h, bends: 0 });
+export const blockLand = ([w, h, d]) => ({ outline: rect(w, d), height: () => h, bends: 0, even: true });
 // Rises toward the back (-z). rise: 0..1 along it -> 0..1 up. Leave it out for an even slope
 export const slopeLand = ([w, h, d], rise = null) => ({ outline: rect(w, d), height: (x, z) => { const t = clamp(0.5 - z / d, 0, 1); return h * (rise ? rise(t) : t); }, bends: rise ? 14 : 0, steep: h / d > 0.6 });
 // Round ground. fall: 0 in the middle .. 1 at the rim -> 1..0 of its height
@@ -33,7 +33,7 @@ export function ringLand([w, h, d], band, round = 0) {
 
 // Any outline, drawn by hand. poly: its corners in metres, round: how round they are, in metres
 export function drawnLand([, h], poly, round = 0) {
-  const c = cleanPoly(poly), outline = round > 0.05 ? roundCorners(c, round) : c; return { outline, height: () => h, bends: 0 };
+  const c = cleanPoly(poly), outline = round > 0.05 ? roundCorners(c, round) : c; return { outline, height: () => h, bends: 0, even: true };
 }
 // A line that runs beside a bend tighter than it is far away crosses itself there, in a small loop: that goes, and it turns in one corner
 function unlooped(line) {

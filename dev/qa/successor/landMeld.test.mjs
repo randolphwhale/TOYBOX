@@ -30,7 +30,8 @@ for (const [name, { list, joint: [jx, , jz], r }] of Object.entries(sets)) { if 
   const m = above(landGroup(list), [jx - r, jx + r, jz - r, jz + r]); let step = 0, light = 0, seen = 0, at = '';
   for (let j = 1; j < m.d - 1; j++) for (let i = 1; i < m.w - 1; i++) { const a = j * m.w + i; if (m.who[a] < 0) continue;
     for (const b of [a + 1, a + m.w]) { if (m.who[b] < 0 || m.who[a] === m.who[b]) continue; const flat = Math.min(m.n[a * 3 + 1], m.n[b * 3 + 1]); if (flat < 0.8 || rim(m, a)) continue; seen++; // (from one lawn into the other, neither is as steep as a wall, and it is not the outer edge of both)
-      const run = Math.sqrt(1 - flat * flat) / flat * G, dy = Math.abs(m.y[a] - m.y[b]) - run * 1.5, l = lit(m, a, b); if (dy > step) step = dy; if (l > light) { light = l; at = `${(jx - r + i * G).toFixed(2)},${m.y[a].toFixed(2)},${(jz - r + j * G).toFixed(2)}`; } } }
-  ok(seen > 5, `${name}: they meet`, `${seen}`); ok(step < 0.045, `${name}: no step in the ground`, step.toFixed(3)); ok(light < 15, `${name}: no edge in the light`, `${light.toFixed(0)} degrees in ${G * 100} cm at ${at}`); if (only) console.log(name, seen, step.toFixed(3), light.toFixed(1), at);
+      const o = b - a, on = (k, l) => (m.who[k] === m.who[l] ? Math.abs(m.y[k] - m.y[l]) : 0), dy = Math.abs(m.y[a] - m.y[b]) - 1.5 * Math.max(on(a, a - o), on(b, b + o), Math.sqrt(1 - flat * flat) / flat * G), // (more than the ground climbs on either side of it)
+        l = lit(m, a, b); if (dy > step) step = dy; if (l > light) { light = l; at = `${(jx - r + i * G).toFixed(2)},${m.y[a].toFixed(2)},${(jz - r + j * G).toFixed(2)}`; } } }
+  ok(seen > 5, `${name}: they meet`, `${seen}`); ok(step < 0.03, `${name}: no step in the ground`, step.toFixed(3)); ok(light < 15, `${name}: no edge in the light`, `${light.toFixed(0)} degrees in ${G * 100} cm at ${at}`); if (only) console.log(name, seen, step.toFixed(3), light.toFixed(1), at);
 }
 console.log(`${pairs} joints looked at, ${bad} problems`); process.exit(bad ? 1 : 0);
