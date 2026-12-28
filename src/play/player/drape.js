@@ -245,11 +245,11 @@ export class Body {
     const target = (this.target ||= new Float32Array(COLS));
     target.fill(0);
     let folded = 0;
+    for (const c of caps) if (c.top) folded = Math.max(folded, clamp((c.b[1] + c.rb - HINGE + 0.04) / 0.07, 0, 1));
     for (const c of caps) {
       const [x, y, z] = c.boot ? c.a : c.b, r = Math.hypot(x, z);
       const h = y + (c.boot ? c.ra : c.rb) - HINGE;
-      if (c.top) folded = clamp((h + 0.04) / 0.07, 0, 1);
-      const lift = clamp(h + (c.top ? 0.035 : 0.024), 0, 0.148)
+      const lift = clamp(h + (c.top ? 0.035 : 0.032), 0, 0.155)
         * clamp((r - 0.08) / 0.08, 0, 1) * (c.top ? 1 : folded);
       if (!lift) continue;
       const angle = Math.atan2(x, z);
@@ -258,7 +258,8 @@ export class Body {
         target[k] = Math.max(target[k], lift * Math.exp(-1.35 * edge * edge));
       }
     }
-    for (let k = 0; k < COLS; k++) knees[k] = jump ? target[k] : Math.max(target[k], knees[k]*Math.exp(-dt*17));
+    const release = Math.exp(-dt * 9);
+    for (let k = 0; k < COLS; k++) knees[k] = jump ? target[k] : Math.max(target[k], knees[k] * release);
     if (W.moved) W.carry.copy(inv).multiply(this.M0); // last frame's place in the hips' space, to this frame's
     // down as the cloth feels it: gravity (as the hero has it: it may point anywhere) less how the hips speed up. Standing still it is 1 long; in the air,
     // falling with her, it is about 0 and the cloth keeps its cut; landing, stopping and turning swing it the other way

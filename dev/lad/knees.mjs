@@ -6,7 +6,7 @@ for (const name of ['crouch','crawl','crouchslide']) {
   if(f%10!==0)return;
   const c=p.model.cloth,d=c.drapes[0];
   const round=arr=>Array.from(arr,v=>+v.toFixed(2));
-  console.log('FIT',name,f,through(p.model),JSON.stringify([round(c.body.caps[0].b),round(c.body.knees.slice(0,13)),round(d.ang.slice(0,13)),round(d.ang.slice(-48,-35))]));
+  console.log('FIT',name,f,through(p.model),JSON.stringify([c.body.caps.map(x=>round(x.boot?x.a:x.b)),round(c.body.knees)]));
  });
 }
 process.exit(0);
