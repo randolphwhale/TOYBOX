@@ -26,10 +26,14 @@ export const USUAL = {
   wallLeap: 10, wallJump: 10, // leaping off: away from it, and up
   wall1: 0.3, wall2: 0.8, wall3: 1.6, // seconds on a wall to red, blue and violet
   jump1: 0.3, jump2: 1, jump3: 1.9, // the charged jump: seconds to red, blue and violet, once it is clear that he is not drifting
+  jumpSlow: 0.24, jumpBoost: 0.15, jumpTime: 0.35, // charging one slows him by this share, and landing pays only this much speed for this long at the second level, twice as long at the third: it is for reaching walls and rails, never faster than driving on or drifting (w, 28 December 2026)
   jumpUp: 10.5, jumpSide: 6, // how fast up, and to the side he steers
-  glideTurn: 1.7,    // how fast the wings turn
-  glideSink: 2.6,    // how fast they come down, nose level
-  glideLift: 4.4, glideDrag: 4.5, glideDive: 9, // nose up: how much it climbs and what it costs; nose down: how much faster it falls
+  glideStart: 1.1,   // the speed every panel throws him at, in top speeds
+  glideTurn: 0.85,   // how fast the wings turn, leaning all the way: less than on the road
+  glideGuide: 0.4, glideReach: 14, // how fast the road draws him in while he does not steer, and how far beside it that still works
+  glideTrick: 0.35,  // extra speed for a trick at the panel, paid at once
+  glideSink: 1.8,    // how fast they come down, nose level
+  glideLift: 1.6, glideDrag: 3.2, glideDive: 7, // floating: how much less it sinks and what it costs; diving: how much faster it falls
   pipeUp: 9, pipeLift: 0.75, // flying off a half-pipe's lip: how fast up, and how much of the climb adds to it
   pipeFall: 34,      // how strongly it is pulled back down, going fast; near the top of its flight about half, so it hangs there a moment
   pipeLeast: 2.5,    // climbing slower than this it stays on the lip and rides along it
@@ -59,8 +63,8 @@ export const SLIDERS = [
   ['accel', 'Acceleration', 0.4, 2, 0.05], ['turn', 'Turning', 0.6, 1.8, 0.02], ['turnCost', 'Speed lost turning', 0, 0.3, 0.01], ['grip', 'Grip', 3, 20, 0.5],
   ['drift', 'Drift, not pointed anywhere', 0.3, 1.6, 0.02], ['driftIn', 'Tighter by pointing into it', 0, 1.4, 0.02], ['driftOut', 'Wider by pointing away', 0, 0.8, 0.02], ['driftGrip', 'Drift grip', 1.5, 9, 0.1],
   ['charge', 'Spark speed', 0.5, 2, 0.05], ['boostPush', 'Boost kick', 15, 90, 1], ['offroad', 'Slowing on grass', 0, 2.4, 0.1], ['slope', 'Hills slow it', 0, 1, 0.05],
-  ['railSpeed', 'Speed on a rail', 0.9, 1.4, 0.02], ['railJump', 'Jump off a rail', 5, 14, 0.5], ['jumpUp', 'Charged jump: height', 6, 16, 0.5], ['wallTime', 'Longest time on a wall', 0.5, 5, 0.1], ['wallFall', 'Sinking on a wall', 0, 8, 0.2], ['wallJump', 'Leap off a wall', 5, 15, 0.5],
-  ['glideTurn', 'Wings: turning', 0.5, 3, 0.05], ['glideSink', 'Wings: sinking', 1, 6, 0.1], ['glideLift', 'Wings: climbing', 2, 12, 0.2], ['glideDive', 'Wings: diving', 3, 16, 0.5],
+  ['railSpeed', 'Speed on a rail', 0.9, 1.4, 0.02], ['railJump', 'Jump off a rail', 5, 14, 0.5], ['jumpSlow', 'Charged jump: slowed while charging', 0, 0.5, 0.02], ['jumpUp', 'Charged jump: height', 6, 16, 0.5], ['wallTime', 'Longest time on a wall', 0.5, 5, 0.1], ['wallFall', 'Sinking on a wall', 0, 8, 0.2], ['wallJump', 'Leap off a wall', 5, 15, 0.5],
+  ['glideTurn', 'Wings: turning', 0.4, 2, 0.05], ['glideGuide', 'Wings: drawn to the road', 0, 1.2, 0.05], ['glideSink', 'Wings: sinking', 1, 6, 0.1], ['glideLift', 'Wings: floating', 0, 6, 0.2], ['glideDive', 'Wings: diving', 3, 16, 0.5],
   ['pipeUp', 'Half-pipe: height of the jump', 0, 16, 0.5], ['pipeFall', 'Half-pipe: pull back down', 15, 60, 1], ['pipeTurn', 'Half-pipe: turning up the wall', 1, 3, 0.1], ['trickTime', 'Length of a trick', 0.2, 0.9, 0.05],
   ['hopHeight', 'Hop height', 0, 0.8, 0.02], ['camDistance', 'Camera distance', 3.5, 9, 0.1], ['camHeight', 'Camera height', 1.4, 4.5, 0.1], ['camLag', 'Camera quickness', 3, 16, 0.5], ['camDrift', 'Camera into the drift', 0, 1, 0.05],
 ];

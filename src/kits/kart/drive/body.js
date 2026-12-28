@@ -80,7 +80,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   _drift(dt, steer, held, out) {
     const press = held && !this.wasDrift; this.wasDrift = held;
     if (this.trickNow) this.trickPress = this.t;
-    if (this.trickNow && this.airborne && !this.tricked && (this.gliding ? this.glideT < 0.4 : this.trickArm > 0 || this.airT > 0.12)) { this._startTrick(steer); return; }
+    if (this.trickNow && this.airborne && !this.tricked && !this.flown && (this.trickArm > 0 || this.airT > 0.12)) { this._startTrick(steer); return; }
     if (press) { if (!this.airborne && !out && this.hopT <= 0) { this.hopT = FEEL.hop; this.pend = FEEL.hop + 0.35; } }
     if (this.hopT > 0) this.hopT -= dt;
     if (!this.driftDir) this._chargeUp(dt, steer, held, !this.airborne && !out && this.speed > MIN_DRIFT);
@@ -104,7 +104,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     const rough = S.top < 1 ? clamp(1 - (1 - S.top) * FEEL.offroad * (this.traits.offroad ?? 1), 0.2, 1) : 1;
     let top = top0 * (this.boostT > 0 ? (1 + this.boostK) * (this.soft ? (1 + rough) / 2 : 1) : rough) * this.hitCap;
     if (this.underwater && this.traits.water !== 0) top *= 0.85 + (this.traits.waterSpeed || 0);
-    if (!this.driftDir) top *= 1 - FEEL.turnCost * Math.abs(this.st);
+    if (!this.driftDir) top *= 1 - FEEL.turnCost * Math.abs(this.st); if (this.jumpT > 0) top *= 1 - FEEL.jumpSlow * clamp((this.jumpT - 0.15) / 0.3, 0, 1); // charging a jump
     let v = Math.hypot(this.speed, this.lat) * (this.speed < 0 ? -1 : 1); const v0 = v;
     if (this.boostT > 0 && v >= 0 && v < top) v = Math.min(top, v + FEEL.boostPush * dt);
     else if (thr > 0.05) {
@@ -156,6 +156,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   }
   _leftGround() { this.fly = Math.hypot(this.speed, this.lat); this.flyH = Math.hypot(this.v3.x, this.v3.z); }
   _takeoff(up) { super._takeoff(up); this._leftGround(); }
+  // on wings: only at the panel, and it pays at once (flow.js)
   // a trick fits the flight that is left, and always pays when he lands: it never costs speed
   _startTrick(steer) {
     super._startTrick(steer); if (this.trickKind === 'twirl') this.trickKind = steer < 0 ? 'spinL' : 'spinR'; // always the whole way round

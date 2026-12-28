@@ -45,7 +45,7 @@ function wallMesh(part, kit) {
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const c = new THREE.Mesh(sh, m); c.rotation.set(0, 0, 0); c.matrixAutoUpdate = true; const M = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)); c.quaternion.setFromRotationMatrix(M); c.position.set(s * 0.262, H / 2, -L / 2 + ((i + 0.5) * L) / n - 0.85); g.add(c); }
   return g;
 }
-const boardTop = (q) => Math.max(0, q) ** 1.8, PANEL = { width: 10, length: 8, rise: 1.2, lift: 11 };
+const boardTop = (q) => Math.max(0, q) ** 1.8, PANEL = { width: 10, length: 8, rise: 1.2, lift: 9, pull: 1 };
 const pv = (part, k) => val(part, k, PANEL[k]);
 function panelMesh(part, kit) {
   const W = pv(part, 'width'), D = pv(part, 'length'), H = pv(part, 'rise'), g = kit.group(), n = 12, y = (z, up = 0) => H * boardTop(z / D + 0.5) + 0.05 + up, pos = [], idx = [];
@@ -68,10 +68,10 @@ export function flowProps(prop) {
   prop('kt_wall_run', 'jumps', 'Bounce Wall', 'A kart in the air runs along it for a moment, then leaps off with a trick for a boost. Any smooth wall works; this one shows it', { size: [0.7, 6, 24],
     sizeFor: (part) => [0.7, val(part, 'height', 6), val(part, 'length', 24)], props: { length: num('Length', 24, [8, 60], [5, 200], 1, 'Length (m)'), height: num('Height', 6, [4, 12], [3, 40], 0.5, 'Height (m)') },
     mesh: wallMesh, colliders: (part) => [box(0.52, val(part, 'height', 6), val(part, 'length', 24))] });
-  prop('kt_glide_panel', 'jumps', 'Glide Panel', 'Throws a kart into the air and opens its wings: steer, tip the nose up or down, and land where you like', { size: [10, 1.5, 8],
-    sizeFor: (part) => [pv(part, 'width'), pv(part, 'rise') + 0.2, pv(part, 'length')], props: { width: num('Width', 10, [5, 16], [3, 40], 0.5, 'Width (m)'), length: num('Length', 8, [5, 14], [4, 30], 0.5, 'Length (m)'), rise: num('Ramp height', 1.2, [0.2, 3], [0, 8], 0.1, 'Height of the far edge (m)'), lift: num('Lift', 11, [2, 18], [0, 40], 0.5, 'How hard it throws the kart up: more lift, a longer flight') },
+  prop('kt_glide_panel', 'jumps', 'Glide Panel', 'Throws a kart into the air the way it points and opens its wings: lean to the sides, float or dive, and land on the road ahead', { size: [10, 1.5, 8],
+    sizeFor: (part) => [pv(part, 'width'), pv(part, 'rise') + 0.2, pv(part, 'length')], props: { width: num('Width', 10, [5, 16], [3, 40], 0.5, 'Width (m)'), length: num('Length', 8, [5, 14], [4, 30], 0.5, 'Length (m)'), rise: num('Ramp height', 1.2, [0.2, 3], [0, 8], 0.1, 'Height of the far edge (m)'), lift: num('Lift', 9, [2, 18], [0, 40], 0.5, 'How hard it throws the kart up: more lift, a longer flight'), pull: num('Drawn to the road', 1, [0, 1], [0, 2], 0.1, 'How strongly the road ahead draws the kart in while nobody steers: 0 for open country') },
     mesh: panelMesh, colliders: (part) => [surface(pv(part, 'width'), pv(part, 'rise') + 0.05, pv(part, 'length'), (u, v) => boardTop((v + 1) / 2), [0, 0, 0], { kartBoard: true })],
-    kartZone: (part) => ({ kind: 'glide', pos: [0, 0, 0], size: [pv(part, 'width'), pv(part, 'rise') + 2, pv(part, 'length')], rise: pv(part, 'rise'), lift: pv(part, 'lift') }) });
+    kartZone: (part) => ({ kind: 'glide', pos: [0, 0, 0], size: [pv(part, 'width'), pv(part, 'rise') + 2, pv(part, 'length')], rise: pv(part, 'rise'), lift: pv(part, 'lift'), pull: pv(part, 'pull') }) });
 }
 
 // ------------------------------------------------------------------ the blue walls of a half-pipe: deeper blue at the foot, violet at

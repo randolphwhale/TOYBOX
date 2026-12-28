@@ -29,7 +29,7 @@ class Wings {
     this.group.visible = false;
   }
   update(dt, k) {
-    const want = k.gliding ? 1 - 0.55 * k.tuck : 0, stiff = k.gliding ? 210 : 320, step = Math.min(dt, 1 / 30); // springs open past its mark and settles
+    const want = k.gliding ? 1 : 0, stiff = k.gliding ? 210 : 320, step = Math.min(dt, 1 / 30); // springs open past its mark and settles
     for (let left = dt; left > 1e-5; left -= step) { const h = Math.min(left, step); this.v += (stiff * (want - this.open) - (k.gliding ? 17 : 34) * this.v) * h; this.open += this.v * h; }
     this.open = Math.max(0, Math.min(1.15, this.open)); this.group.visible = this.open > 0.03; if (!this.group.visible) return;
     this.flex += (Math.max(-0.25, Math.min(0.3, -k.v3.y * 0.025)) - this.flex) * (1 - Math.exp(-dt * 8)); const o = this.open;

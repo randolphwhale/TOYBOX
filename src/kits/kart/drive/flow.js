@@ -6,8 +6,8 @@
 //          slowly sinks; steering into the wall climbs, away from it goes down. Sparks build fast. The drift key or a shake leaps away with
 //          a trick, onto the next wall or back to the road, and pays them; without that it drops off.
 //          The same wall does not take it again before it has touched ground, a rail or another wall.
-//   Charged jump: drift held while driving straight on; let go, it leaps the way he steers, higher for longer, and landing pays the sparks.
-//   Wings: steering banks, the nose goes up and down (ctl.tilt): up trades speed for height, down the other way. Holding drift tucks them in.
+//   Charged jump: drift held while driving straight on; let go, it leaps the way he steers, higher for longer, and landing pays a little. Charging slows him.
+//   Wings: a guided jump off a glide panel. It leans to the sides, floats or dives (ctl.tilt), S folds the wings (ctl.drop), and the road draws it in a little.
 // All three keep the kart "airborne" for the rest of the driving, so none of the road's rules run meanwhile.
 import * as THREE from 'three';
 import { clamp, approach } from '../../../core/math.js';
@@ -37,14 +37,14 @@ export const flow = (Base) => class Flow extends Base {
     super(owner, ctx, o);
     this.railId = null; this.railS = 0; this.railDir = 1; this.railHop = 0; this.grindT = 0; this.gapT = 0; this.gapV = new THREE.Vector3(); this.railOffT = 0; this.railOff = null;
     this.wallN = new THREE.Vector3(1, 0, 0); this.wallAt = new THREE.Vector3(); this.wallUsed = false; this.wallRunT = 0; this.wallHops = 0;
-    this.glideT = 0; this.nose = 0; this.bank = 0; this.tuck = 0; this.board = 0; this.boardTilt = 0; this.clearT = 0; this.drawn = 0; this.leapSide = 0; this.glideUp = 0; this.jumpT = 0; this.jumpTier = 0;
+    this.glideT = 0; this.nose = 0; this.bank = 0; this.flown = 0; this.glideAlong = 0; this.glidePull = 0; this.aimX = 0; this.aimZ = 0; this.aimOn = 0; this.aimT = 0; this.board = 0; this.boardTilt = 0; this.clearT = 0; this.drawn = 0; this.leapSide = 0; this.glideUp = 0; this.jumpT = 0; this.jumpTier = 0;
   }
   get grinding() { return this.mode === 'rail'; } get onWallRun() { return this.mode === 'wall'; }
   respawnAt(pos, yaw) { this._flowOff(); super.respawnAt(pos, yaw); }
   craneLift(why) { this._flowOff(); return super.craneLift(why); }
   turnFrame(by) { this.wallN.applyAxisAngle(Y, by); this.gapV.applyAxisAngle(Y, by); super.turnFrame(by); }
-  _flowOff() { if (this.mode === 'rail' || this.mode === 'wall') this.mode = 'free'; this.railId = null; this.railHop = this.grindT = this.gapT = this.nose = this.bank = this.tuck = this.board = 0; this.wallUsed = false; this.wallHops = 0; this.gliding = false; this.clearT = this.drawn = this.glideUp = this.jumpT = this.jumpTier = 0; }
-  _land(n) { super._land(n); this._payJump(); this.wallUsed = false; this.wallHops = 0; this.nose = this.tuck = 0; }
+  _flowOff() { if (this.mode === 'rail' || this.mode === 'wall') this.mode = 'free'; this.railId = null; this.railHop = this.grindT = this.gapT = this.nose = this.bank = this.flown = this.board = 0; this.wallUsed = false; this.wallHops = 0; this.gliding = false; this.clearT = this.drawn = this.glideUp = this.jumpT = this.jumpTier = 0; }
+  _land(n) { super._land(n); this._payJump(); this.wallUsed = false; this.wallHops = 0; this.nose = this.flown = 0; }
   _recoverStep(dt, ctl, thr) { // a long flight is no fall
     if (this.mode === 'rail' || this.mode === 'wall') return; const t = this.airT; if (this.gliding) this.airT = Math.min(t, 0.5); super._recoverStep(dt, ctl, thr); if (this.gliding) this.airT = t;
   }
@@ -73,7 +73,7 @@ export const flow = (Base) => class Flow extends Base {
     const v = _c.copy(this._velocity(_c)).addScaledVector(this._right(_a), clamp(steer, -1, 1) * FEEL.jumpSide); v.y = Math.max(0, v.y) + FEEL.jumpUp + 2.4 * (n - 1);
     this.pos.y += 0.15; this._letGo(v); this.trickArm = 0.3; this.jumpTier = n; this.squash = 0.18; play(this, 'jump2', { pitch: 1 + n * 0.1, volume: 0.6 });
   }
-  _payJump() { const n = this.jumpTier; this.jumpTier = 0; if (n) this.boost(FEEL['boost' + n], FEEL['time' + n] * this.n.turbo, 'mt'); }
+  _payJump() { const n = this.jumpTier; this.jumpTier = 0; if (n > 1) this.boost(FEEL.jumpBoost, FEEL.jumpTime * (n - 1), 'jump'); }
   // back into plain flight, moving as given
   _letGo(v) {
     this.mode = 'free'; this.airborne = true; this.airT = 0; this.body.grounded = false; this.v3.copy(v); this.body.vel.copy(v); this.vy = v.y; this._lastSegs = null; this.railHop = 0;
@@ -102,7 +102,7 @@ export const flow = (Base) => class Flow extends Base {
       }
     }
     if (!best) return false;
-    const was = this.tricked; this._dropDrift(); this.mode = 'rail'; this.railId = best.R.e.part.id; this.railS = best.s; this.railDir = best.dir; this.grindT = 0; this.railHop = 0; this.airborne = true; this.gliding = false; this.wallUsed = false; this.wallHops = 0;
+    const was = this.tricked; this._dropDrift(); this.mode = 'rail'; this.railId = best.R.e.part.id; this.railS = best.s; this.railDir = best.dir; this.grindT = 0; this.railHop = 0; this.airborne = true; this.gliding = false; this.flown = 0; this.wallUsed = false; this.wallHops = 0;
     this.speed = Math.max(12, Math.max(h, air ? this.fly : 0)); this.lat = 0; onRail(best.R, best.s, _a, _b); this.safe.toHere(_a, _a); this.gapV.copy(this.pos).sub(_a); this.gapV.y += HANG; this.gapT = 1;
     if (was) { this.boost(0.2, 0.5, 'trick'); this.tricked = false; this.trickT = this.flipVis = 0; }
     this._payJump(); play(this, 'land', { pitch: 1.6, volume: 0.6 }); this.squash = 0.16; this.onRail?.(true); return true;
@@ -155,7 +155,7 @@ export const flow = (Base) => class Flow extends Base {
     if (this.wallUsed && n.dot(this.wallN) > 0.8 && Math.abs(_d.copy(hit.point).sub(this.wallAt).dot(n)) < 1.5) return false;
     // tall enough and long enough to run on
     _d.copy(n).negate(); from.copy(this.pos); from.y += 1.9; if (!this._ray(from, _d, 3)) return false; from.copy(this.pos).addScaledVector(_a, 2.2 - into * 1.5); from.y += 0.7; if (!this._ray(from, _d, 3.5)) return false;
-    const paid = this.tricked; this.wallN.copy(n); this.wallAt.copy(hit.point); this.wallUsed = true; this.mode = 'wall'; this.drawn = 0; this.wallRunT = 0; this.grindT = 0; this.tier = 0; this.trickT = this.flipVis = 0; this.tricked = false;
+    const paid = this.tricked; this.wallN.copy(n); this.wallAt.copy(hit.point); this.wallUsed = true; this.mode = 'wall'; this.flown = 0; this.drawn = 0; this.wallRunT = 0; this.grindT = 0; this.tier = 0; this.trickT = this.flipVis = 0; this.tricked = false;
     if (paid) this.boost(0.2, 0.5, 'trick'); this._payJump();
     // on its side the kart's middle stays where it was, and it is drawn in to the wall over a moment
     const keep = Math.max(h, this.fly * 0.98), t = _a.addScaledVector(n, -_a.dot(n)).normalize(); this.speed = keep; this.v3.copy(t).multiplyScalar(keep).setY(clamp(v.y * 0.35 + 2.6, 1.5, 5));
@@ -184,8 +184,9 @@ export const flow = (Base) => class Flow extends Base {
     if (!leap) { this.tier = 0; this.grindT = 0; return; }
     this.leapSide = Math.sign(n.z * v.x - n.x * v.z) || 1; this._pay(); this._startTrick(0); play(this, 'jump2', { pitch: 1.2, volume: 0.6 });
   }
-  // ================================================================ wings
-  // the panel: it carries the kart up its board, throws it into the air at the far edge and opens the wings
+  // ================================================================ wings: a guided jump (w, 28 December 2026), not free flight
+  // The panel carries the kart up its board and always throws it the same way: where the panel points, at one speed, on one arc. From there he
+  // leans it a little to the sides, floats or dives, and it flies straight and level again by itself. Left alone it comes down on the road.
   _panels(dt) {
     this.board = this.boardTilt = 0; const T = this.track; if (!T?.zones?.length || this.mode === 'rail' || this.mode === 'wall' || this.gliding || this.speed < 3) return false;
     for (const z of this._zones) {
@@ -193,24 +194,50 @@ export const flow = (Base) => class Flow extends Base {
       const w = T.zoneWorld(z), ahead = this.fwd.x * w.s + this.fwd.z * w.c; if (ahead < 0.45) continue;
       const D = z.size[2], q = clamp((l.z + D / 2) / D, 0, 1), y = z.rise * q ** 1.8, slope = (z.rise * 1.8 * q ** 0.8) / D;
       if (l.z + this.speed * ahead * dt < D / 2) { this.board = Math.max(0, y - Math.max(0, l.y)); this.boardTilt = this.board > 0.02 ? slope : 0; continue; }
-      const v = Math.max(Math.hypot(this.speed, this.lat), this.topBase() * 0.85); this._dropDrift(); this.pos.y += Math.max(0, z.rise - Math.max(0, l.y)) + 0.1;
-      // off the way it was travelling and facing, straight on: no turn is carried into the air
-      this._velocity(_a).setY(0).normalize(); this.fwd.y = 0; this.fwd.normalize().add(_a).normalize(); this.st = 0; this._letGo(_c.copy(this.fwd).multiplyScalar(v).setY(v * (z.rise * 1.8 / D) * 0.9 + z.lift)); this.boost(0.25, 0.9, 'glide'); this.trickArm = 0.35; this.board = 0; this._openKite(); return true;
+      this._dropDrift(); this.pos.y += Math.max(0, z.rise - Math.max(0, l.y)) + 0.1; this.board = 0; this.st = 0;
+      // off the way he came, and round to the panel's own way over the first moment, so that nothing jerks
+      this._velocity(_a).setY(0).normalize(); const along = Math.atan2(_a.x * w.c - _a.z * w.s, _a.x * w.s + _a.z * w.c);
+      this._letGo(_c.copy(_a).multiplyScalar(this.topBase() * FEEL.glideStart).setY(z.lift)); this.boost(0.25, 0.9, 'glide'); this._openKite(along, z.pull ?? 1);
+      if (this.trickNow || (this.trickPress > 0 && this.t - this.trickPress < 0.3)) this._glideTrick(); return true;
     }
     return false;
   }
-  _openKite() { if (this.gliding) return; this.gliding = true; this.glideT = 0; this.nose = 0; this.tuck = 0; this.bank = 0; this.glideUp = Math.max(0, this.v3.y + FEEL.glideSink); this.fly = this.speed; play(this, 'whoosh', { pitch: 0.7, volume: 0.8 }); play(this, 'glide', { volume: 0.7 }); this.onWings?.(true); }
+  // along: how far off the panel's way he left it (radians, + to the left); pull: how strongly the road draws him, 0 to 1
+  _openKite(along = 0, pull = 0) {
+    if (this.gliding) return; this.gliding = true; this.flown = 1; this.glideT = 0; this.nose = 0; this.bank = 0; this.glideAlong = along; this.glidePull = pull; this.aimOn = this.aimT = 0; this.tricked = false;
+    this.glideUp = Math.max(0, this.v3.y + FEEL.glideSink); this.fly = this.speed; play(this, 'whoosh', { pitch: 0.7, volume: 0.8 }); play(this, 'glide', { volume: 0.7 }); this.onWings?.(true);
+  }
+  // the one trick of a flight, as it leaves the panel: it pays at once
+  _glideTrick() { this.flown = 2; this._startTrick(0); this._trickFits(1); this.tricked = false; this.boost(FEEL.glideTrick, 1.2, 'trick'); }
+  // S: the wings fold and he drops
+  _foldWings() { const v = _c.copy(this.v3); this.gliding = false; this._letGo(v); this.nose = this.bank = 0; this.onWings?.(false); play(this, 'whoosh', { pitch: 1.2, volume: 0.4 }); }
+  // the road he would come down on, looked for along his way ten times a second. None within reach, or only one that crosses his way: none
+  _landing(h, sink) {
+    this.aimOn = 0; const T = this.track; if (!T?.segs?.length) return; const f = _a.set(this.fwd.x, 0, this.fwd.z).normalize();
+    for (const t of [0.4, 0.8, 1.2, 1.7, 2.3, 3, 3.8, 4.8, 6]) {
+      const y = this.pos.y + (this.glideUp / 2.5) * (1 - Math.exp(-2.5 * t)) - sink * t, l = T.locate([this.pos.x + f.x * h * t, y, this.pos.z + f.z * h * t], { maxH: 0.6, minH: -sink * 1.1 - 0.6, slack: FEEL.glideReach, r: FEEL.glideReach + 10 }); if (!l) continue;
+      const q = T.frame(T.segs[l.seg], l.s, {}), dir = q.T[0] * f.x + q.T[2] * f.z; if (Math.abs(dir) < 0.5) continue;
+      const e = T.edgeRange(T.segs[l.seg], l.i), P = T.surfacePoint(l.seg, l.s, clamp(l.u, -e.right * 0.45, e.left * 0.45), 0, {}).pos, on = 9 * Math.sign(dir); // a little further on, so that he arrives facing along it
+      this.aimX = P[0] + q.T[0] * on; this.aimZ = P[2] + q.T[2] * on; this.aimOn = 1; return;
+    }
+  }
   _glide(dt, ctl) {
-    const b = this.body, w = this.ctx.world, K = this.kite || {}, tr = this.traits, v = this.v3, top = this.topBase() * (K.speed || 1); this.glideT += dt;
+    if (ctl.drop && this.glideT > 0.2) { this._foldWings(); this._ground(dt, 0); return; }
+    const b = this.body, w = this.ctx.world, K = this.kite || {}, tr = this.traits, v = this.v3, top = this.topBase() * (K.speed || 1), sink0 = FEEL.glideSink * (K.sink || 1) * (tr.kiteSink || 1); this.glideT += dt;
+    if (this.trickNow && this.flown === 1 && this.glideT < 0.35) this._glideTrick();
     let h = Math.hypot(v.x, v.z); const cruise = top * (1 + (this.boostT > 0 ? this.boostK : 0));
-    this.nose += (clamp(ctl.tilt || 0, -1, 1) - this.nose) * (1 - Math.exp(-dt * 14)); this.tuck += ((ctl.drift && this.glideT > 0.4 && this.trickT <= 0 ? 1 : 0) - this.tuck) * (1 - Math.exp(-dt * 8));
-    const up = Math.max(0, this.nose), down = Math.max(0, -this.nose), stall = clamp((h - top * 0.74) / (top * 0.26), 0, 1.2);
-    // nose up lives on speed: it climbs a little, then sinks as before; nose down buys the speed back
-    h += (this.boostT > 0 && h < cruise ? FEEL.boostPush * 0.5 : clamp(cruise - h, -3, 4) * (up > 0.2 ? 0 : 1)) * dt - up * FEEL.glideDrag * dt + (down * 8 + this.tuck * 5) * dt; h = clamp(h, top * 0.72, top * 1.35);
-    const sink = -FEEL.glideSink * (K.sink || 1) * (tr.kiteSink || 1) + up * (FEEL.glideLift * stall - 3 * Math.max(0, 1 - stall)) - down * FEEL.glideDive * (K.dive || 1) - this.tuck * 11;
-    // the throw of the panel dies away by itself; what the nose asks for comes at once on top of it
-    const thrown = this.glideUp; this.glideUp *= Math.exp(-dt * 2.5); const own = v.y - thrown; v.y = own + (sink - own) * (1 - Math.exp(-dt * 8)) + this.glideUp;
-    _a.set(this.fwd.x, 0, this.fwd.z).normalize(); v.set(_a.x * h, v.y, _a.z * h); b.vel.copy(v); this.speed = h; this.lat = 0; this.bank += (this.st - this.bank) * (1 - Math.exp(-dt * 11));
+    this.nose += (clamp(ctl.tilt || 0, -1, 1) - this.nose) * (1 - Math.exp(-dt * 6));
+    const up = Math.max(0, this.nose), down = Math.max(0, -this.nose), slow = clamp((h - top * 0.78) / (top * 0.12), 0, 1); // floating costs a little speed, and too slow it no longer holds him up
+    h += (this.boostT > 0 && h < cruise ? FEEL.boostPush * 0.5 : clamp(cruise - h, -3, 4) * (1 - up)) * dt - up * FEEL.glideDrag * dt + down * 4 * dt; h = clamp(h, top * 0.76, top * 1.35);
+    const sink = -sink0 + up * FEEL.glideLift * slow - down * FEEL.glideDive * (K.dive || 1);
+    // the throw of the panel dies away by itself; what the nose asks for comes on top of it
+    const thrown = this.glideUp; this.glideUp *= Math.exp(-dt * 2.5); const own = v.y - thrown; v.y = own + (sink - own) * (1 - Math.exp(-dt * 6)) + this.glideUp;
+    { const by = this.glideAlong * (1 - Math.exp(-dt * 7)); this.glideAlong -= by; this.fwd.applyAxisAngle(Y, -by); } // round to the panel's way
+    if (this.glidePull > 0 && this.glideT > 0.3) { // and gently towards the road, for as long as he does not steer
+      if ((this.aimT -= dt) <= 0) { this.aimT = 0.1; this._landing(h, sink0 + down * FEEL.glideDive); }
+      if (this.aimOn) { _a.set(this.fwd.x, 0, this.fwd.z).normalize(); const x = this.aimX - this.pos.x, z = this.aimZ - this.pos.z, off = Math.atan2(x * _a.z - z * _a.x, x * _a.x + z * _a.z), free = Math.max(0, 1 - Math.abs(this.st) * 3); this.fwd.applyAxisAngle(Y, clamp(off * 1.6, -1, 1) * FEEL.glideGuide * this.glidePull * free * dt); }
+    }
+    _a.set(this.fwd.x, 0, this.fwd.z).normalize(); v.set(_a.x * h, v.y, _a.z * h); b.vel.copy(v); this.speed = h; this.lat = 0; this.bank += (this.st - this.bank) * (1 - Math.exp(-dt * 7));
     const vel = _b.copy(v).clone(); if (w?.moveBody) w.moveBody(b, dt); else this.pos.addScaledVector(v, dt);
     if (!Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) { this.safe.toHere(this.home, this.pos); v.set(0, 0, 0); b.vel.set(0, 0, 0); }
     const pitch = clamp(Math.atan2(v.y, h) * 0.55 + this.nose * 0.22, -0.7, 0.6); this.fwd.copy(_a).multiplyScalar(Math.cos(pitch)).setY(Math.sin(pitch)); this.up.copy(Y).addScaledVector(this.fwd, -this.fwd.y).normalize();

@@ -837,7 +837,7 @@ export class KartEntity extends Entity {
     if (this.aiControl) { const a = this.aiControl; c.steer = a.steer || 0; c.throttle = a.throttle || 0; c.brake = a.brake || 0; c.drift = !!a.drift; c.hop = !!a.hop; c.trick = !!a.trick; c.respawn = false; c.park = !!a.park; return c; }
     const inp = this.ridden ? this.inp || this.ctx.input : null;
     if (!inp) { c.steer = 0; c.throttle = 0; c.brake = 0; c.park = true; c.drift = false; c.hop = false; c.trick = false; c.respawn = false; return c; }
-    const K = k_input(this, inp); if (K) { c.park = false; c.steer = K.steer; c.throttle = K.go; c.brake = K.brake; c.drift = K.drift; c.trick = K.trick; c.park = !!K.park; c.tilt = K.tilt; c.side = K.side; c.hop = false; c.respawn = !!inp.respawn?.held; return c; }
+    const K = k_input(this, inp); if (K) { c.park = false; c.steer = K.steer; c.throttle = K.go; c.brake = K.brake; c.drift = K.drift; c.trick = K.trick; c.park = !!K.park; c.tilt = K.tilt; c.side = K.side; c.drop = !!K.drop; c.hop = false; c.respawn = !!inp.respawn?.held; return c; }
     const mx = inp.move?.x ?? 0, mz = inp.move?.z ?? 0;
     const gain = pedalGain(mx, mz);
     c.park = false; c.steer = clamp(mx * gain, -1, 1);
