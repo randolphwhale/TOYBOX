@@ -75,7 +75,7 @@ const commonFields = () => { try { return Array.isArray(OBJ.OBJECTIVE_COMMON_FIE
 const list = (fn) => { try { const r = fn?.(); return Array.isArray(r) ? r.filter((x) => x && x.id) : []; } catch (e) { return []; } };
 const frOrder = (a, b) => FRANCHISES.findIndex((f) => f.id === a.franchise) - FRANCHISES.findIndex((f) => f.id === b.franchise) || String(a.label).localeCompare(String(b.label));
 
-function row(label, ctl, cls = '') { return h('div', { class: 'tb-row ' + cls }, h('label', {}, label), h('div', { class: 'tb-ctl' }, ctl)); }
+function row(label, ctl, cls = '') { return h('div', { class: 'tb-row ' + (ctl?.classList?.contains('tb-inherits') ? 'tb-row-col ' : '') + cls }, h('label', {}, label), h('div', { class: 'tb-ctl' }, ctl)); }
 function sec(title, ...kids) { return h('div', { class: 'tb-sec' }, h('div', { class: 'tb-sec-title' }, title), ...kids); }
 function slider({ min, max, step, value, fmt = (v) => String(v), onLive, onCommit }) {
   const out = h('b', { class: 'tb-slider-val' }, fmt(value));

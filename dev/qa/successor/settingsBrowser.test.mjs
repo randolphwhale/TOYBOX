@@ -104,6 +104,22 @@ try {
     assert.equal(await ev(() => app._look()), 'console'); assert.match(await ev(() => document.querySelector('[data-scoped=look]').selectedOptions[0].textContent), /Same as game \(Console\)/); await shot('gamelevel');
     await play(); assert.ok(await ev(() => Object.keys(app.world.ctx.kits).includes('quest'))); await stop();
   });
+  await test('no choice in the level panel is cut off, whatever the game or level above it says', async () => {
+    const wide = { look: 'console', systems: { hearts: { show: 'matters', first: 'rule' }, coins: { show: 'hide' }, clock: { first: 'start' } } };
+    const cut = () => ev(() => { const g = document.createElement('canvas').getContext('2d'); // 18: the arrow the browser draws in the box
+      return [...document.querySelectorAll('[data-scoped=look],[data-scoped=hero],.sy-opts select')].filter((e) => e.getClientRects().length).map((e) => { const c = getComputedStyle(e), t = e.selectedOptions[0].textContent; g.font = c.font; return [t, g.measureText(t).width - (e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 18)]; }); });
+    const check = (list, base) => { assert.ok(list.filter(([t]) => t.startsWith('Same as ' + base)).length > 5); assert.deepEqual(list.filter(([, over]) => over > 0), []); };
+    const ids = await game(wide); await ev((id) => window.__tbGameBoard.editLevel(id), ids[0]); await sleep(900); await ev(() => { window.__tbGameBoard.closeGameBoard(); app.editor.clearSelection(); app.editor.ui.showLevelSettings(); }); await sleep(400);
+    check(await cut(), 'game'); await shot('labels');
+    assert.ok(await ev(() => /Counts up if there is no time limit/.test(document.querySelector('.sy-row[data-system=clock]').textContent)));
+  });
+  await test('Freezing cold is offered where it can snow, and can always be switched off', async () => {
+    const cold = async (weather) => { await load({ settings: { weather } }); return ev(() => { const b = [...document.querySelectorAll('.tbsky-check')].find((x) => x.textContent.includes('Freezing cold')); return b ? [b.getAttribute('aria-checked'), /only counts while it snows/.test(b.parentElement.textContent)] : null; }); };
+    assert.deepEqual(await cold({ kind: 'snow' }), ['false', false]); assert.equal(await cold({ kind: 'storm' }), null);
+    assert.equal(await cold({ kind: 'rain' }), null); assert.deepEqual(await cold({ kind: 'storm', cold: true }), ['true', true]);
+    assert.equal(await cold({ plan: { every: 'day', chances: { clear: 6, storm: 1 } } }), null); assert.deepEqual(await cold({ plan: { every: 'day', chances: { clear: 6, snow: 1 } } }), ['false', false]);
+    assert.deepEqual(await cold({ plan: { every: 'day', chances: { clear: 6 }, days: [{ when: 'day 4', kind: 'snow' }] } }), ['false', false]);
+  });
   await test('one time of day can be shared by every level of a game, and undone', async () => {
     const ids = await game({}), option = () => ev(() => window.__tbGameBoard.currentGame().options.time ?? null), every = async (id) => { await ev((x) => document.querySelector(`[data-every=${x}]`).click(), id); await sleep(500); };
     await ev((id) => { window.__tbGameBoard.editLevel(id); }, ids[0]); await sleep(900); await ev(() => { window.__tbGameBoard.closeGameBoard(); app.editor.setSettings({ time: { v: 1, mode: 'run', start: 20, minutes: 3 } }, 'Time'); app.editor.clearSelection(); app.editor.ui.showSkySettings(); }); await sleep(600);

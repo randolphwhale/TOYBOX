@@ -24,7 +24,7 @@
 //            (html: true = its bars and pictures too)
 //   hold     (ctx) true = stay for as long as this lasts
 //   urgent   (ctx) true = seen even where an older level hides it for good
-//   startLabel  what "From the start" is called here
+//   startNote   a line under the choices while "From the start" is chosen
 //   early    true: "From the start" can be chosen, because the display has something to show before it is needed
 //   alone    true: one of the basic displays, listed even when nothing in the level calls for it
 
@@ -63,7 +63,7 @@ export const SYSTEMS = [
     need: (l, k) => first(l, k, KEY, 'needs keeping count of') || (rule(l, /"stat":"(keys|stars)"/) && 'a rule asks for keys or stars'), now: (c) => c.game?.keys > 0,
     matters: 'Lad gets or uses a key, or gets a star', watch: (c) => c.game?.keys + '/' + c.game?.stars },
   { id: 'clock', label: 'Level clock', icon: 'clock', blurb: 'Counts down a time limit, or up as a stopwatch', el: ['.hud .hud-timer'], first: 'needed', alone: true,
-    early: true, startLabel: 'From the start (counts up if there is no limit)', need: (l) => (+l.settings?.timeLimit > 0 && 'this level has a time limit') || ((l.settings?.objectives || []).some((o) => o?.type === 'survive' || (o?.type === 'race' && o.time > 0)) && 'a goal runs on time'),
+    early: true, startNote: 'Counts up if there is no time limit.', need: (l) => (+l.settings?.timeLimit > 0 && 'this level has a time limit') || ((l.settings?.objectives || []).some((o) => o?.type === 'survive' || (o?.type === 'race' && o.time > 0)) && 'a goal runs on time'),
     matters: 'every full minute, at 30 seconds left, and all of the last 10', watch: (c) => { const n = left(c); return n == null ? Math.floor((c.game?.time || 0) / 60) : n > 30 ? Math.ceil(n / 60) : 'low'; }, hold: (c) => urgent(c), urgent },
   { id: 'goals', label: 'Goals', icon: 'target', blurb: 'The checklist of this level\u2019s goals', el: ['.hud .hx-obj', '.hud .hx-race'], first: 'start', early: true, uses: (l) => l.settings?.objectives?.length > 0 && 'goals set',
     needs: (c) => (c.objectives?.list || []).some((o) => o.n > 0 || o.doneAt != null),
