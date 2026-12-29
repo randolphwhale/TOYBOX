@@ -17,9 +17,10 @@ for (const who of ['lad', 'lass']) {
   for (const id of ['grappling_hook', 'toy_blaster', 'bow', 'boardwalk_shotgun']) {
     eq.reset(); eq.give(id); eq.give('squeaky_mallet');
     eq.select(eq.list.indexOf(id)); si.move.z = 1; tick(30);
-    const running = m.lad.stance.c > 0;
+    const running = eq.active === id && Math.hypot(p.vel.x, p.vel.z) > 1;
     eq.select(eq.list.indexOf('squeaky_mallet')); tick(1);
-    ok(who + ' running from ' + id + ' into mallet', running && m.heldRec.stance === 'mallet' && m.lad.stance.c === 0);
+    ok(who + ' running from ' + id + ' into mallet', running && m.heldRec.stance === 'mallet' &&
+      m.lad.stance.S?.rest && m.lad.stance.w > 0 && m.lad.stance.c === 0);
     tick(15);
     if ('left' in eq) ok(who + ' spare ' + id, eq.left === id ? m.leftWeapon?.parent === m.leftGrip : eq.stowed === id && m.stowedWeapon?.parent === m.backGrip);
   }
@@ -32,6 +33,8 @@ for (const who of ['lad', 'lass']) {
       ok(who + ' rotates all three models', leftWeapon === m.held && stowedWeapon === m.leftWeapon && held === m.stowedWeapon &&
         m.held.parent === m.grip && m.leftWeapon.parent === m.leftGrip && m.stowedWeapon.parent === m.backGrip && m.tipNode.parent === m.held);
     }
+    eq.give('base_jetpack', null, { found: true }); tick(3);
+    ok(who + ' back gear replaces the spare', m.backObj?.parent === m.sockets.back && !m.stowedWeapon && !m.backGrip.children.length);
     eq.reset(); tick(3);
     ok(who + ' clears the spare sockets', !m.leftGrip.children.length && !m.backGrip.children.length);
   }

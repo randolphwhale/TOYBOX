@@ -452,7 +452,14 @@ export class Loadout {
     for (const [, m] of this._meshes) if (m !== a && m !== b) m.obj.parent?.remove(m.obj);
     model.setHeld?.(a ? a.obj : null, a?.rec ?? null, a);
     model.setBackItem?.(b ? b.obj : null, b?.rec ?? null);
-    model.setSpareWeapons?.(eq.left ? get(eq.left) : null, !b && eq.stowed ? get(eq.stowed) : null);
+    const left = eq.left ? get(eq.left) : null, back = !b && eq.stowed ? get(eq.stowed) : null;
+    // A cached model may still be drawn, recoiling or trailing a grappling line.
+    this._thrownSpare = null;
+    for (const spare of [left, back]) if (spare) {
+      spare.obj.live?.({ charge: 0, shot: 9, hit: 9, hold: 0, aim: false, hook: null, out: false });
+      if (spare.rec.isOut) this._thrownSpare = spare;
+    }
+    model.setSpareWeapons?.(left, back);
     this.fuelMax = b?.rec?.tool === 'jetpack' ? 1 : this.fuelMax;
     if (!this._gearAims(a?.rec) && !this.carry.item && !this._spellAim()) this._setAim(false);
     this.swing = null; this.holding = false; this.charge = 0; this.reloadT = 0; this.blocking = false;
@@ -1252,6 +1259,8 @@ export class Loadout {
     const m = this.player.model, w = m?.held, L = this._liveS ||= { charge: 0, shot: 9, hold: 0, hit: 9, hook: null, aim: false, grapple: false, up: 0 }; if (!m) return; m.weaponLive = L;
     const t = handTime(this.ctx), since = (at) => (at == null || t < at ? 9 : Math.min(9, t - at));
     L.charge = this.charge || 0; L.shot = since(this._shotAt); L.hit = since(this._hitAt); L.hold = this.holding ? this.holdT : 0; L.aim = this.aiming; L.grapple = false; L.hook = null; L.out = !!this.activeRec?.isOut?.(this);
+    const spare = this._thrownSpare;
+    if (spare) spare.obj.visible = !spare.rec.isOut(this);
     if (!w?.live) return;
     if (this.activeRec?.tool === 'grapple') {
       const g = this.grapple, to = g ? g.point : this._ropeFlash?.to, p = this.player, H = this._hook ||= { k: 0, at: new THREE.Vector3() }; L.grapple = !!g;

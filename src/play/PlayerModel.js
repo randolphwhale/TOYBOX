@@ -141,20 +141,15 @@ export class PlayerModel {
       // Centre on the weapon itself, not its handle. Lay barrels and bow limbs
       // across the back, with the near face just outside the hair.
       g.position.set(0, 0, 0);
-      g.rotation.set(rec.grip === 'disc' ? Math.PI / 2 : 0, rec.kind === 'ranged' || rec.tool === 'grapple' ? Math.PI / 2 : 0,
-        rec.stance === 'bow' ? 1.05 : 0.62, 'ZXY');
+      const across = rec.grip !== 'disc' && (rec.kind === 'ranged' || rec.tool === 'grapple' || rec.stance === 'mallet');
+      g.rotation.set(rec.grip === 'disc' ? Math.PI / 2 : 0, across ? Math.PI / 2 : 0, across ? 0.65 : 0.97, 'ZXY');
       g.add(obj);
-      g.updateMatrixWorld(true);
-      const box = new THREE.Box3(), local = new THREE.Matrix4().copy(g.parent.matrixWorld).invert();
-      obj.traverseVisible(node => {
-        if (!node.geometry) return;
-        if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
-        box.union(node.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(local, node.matrixWorld)));
-      });
+      g.removeFromParent();
+      const box = new THREE.Box3().setFromObject(g);
+      this.sockets.back.add(g);
       if (!box.isEmpty()) {
         box.getCenter(g.position).negate();
-        g.position.y -= 0.06;
-        g.position.z = -box.max.z - (this.hair?.tucked ? 0.18 : 0.05);
+        g.position.z = -box.max.z - (this.hair?.tucked ? 0.34 : 0.09);
       }
     }
   }
