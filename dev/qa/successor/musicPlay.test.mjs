@@ -39,7 +39,7 @@ try {
     await room({ tune1: await ev(() => song(['marimba', 'piano', 'guitar', 'club_drums'])) });
     await ev(() => { notes.length = 0; }); await button('▶ Play'); await sleep(500);
     await ev(async () => { for (let i = 0; i < 14; i++) { busy([20, 90, 160, 60][i % 4]); await new Promise((r) => setTimeout(r, 90)); } });
-    const list = await ev(() => notes); assert.ok(list.length > 60, `${list.length} notes`);
+    const list = await ev(() => notes); assert.ok(list.length > 40 /* a kept note counts once, however many sources it was made of */, `${list.length} notes`);
     const late = list.filter(([asked, t]) => t < asked - 0.001); assert.equal(late.length, 0, `${late.length} of ${list.length} notes were late`);
     const off = offBeat(list, 0.125); assert.equal(off.length, 0, `gaps of ${off.slice(0, 5).map((x) => x.toFixed(2))} steps`);
   });
