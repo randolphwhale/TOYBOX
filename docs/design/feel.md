@@ -188,7 +188,7 @@ Conventions: **Startup** = frames before the first velocity change or hitbox (0 
 | Input | grounded, `crouch` held, `action`, speed > 3 (replaces today's forced ground dive) |
 | Entry speed | `max(speed, 13)` along facing, compared with 11.9 for running. The three speeds scale with the run (`rollPace`) |
 | During | decays 3 m/s² to a floor of 12.4; steering 2.4 rad/s; low capsule (0.9 m); downhill adds 0.6 × g × sin(slope) up to **18 m/s**; uphill subtracts the same |
-| Duration | one roll = 30 f, but it does not run out while he rolls down a slope steeper than 18° with `crouch` held; at the bottom he rolls out that speed (6 m/s²), then one roll more; ends into crouch (if held) or run, speed clamped to run speed over 6 f |
+| Duration | one roll = 30 f, but it does not run out while he rolls down a slope of 15° or steeper with `crouch` held; at the bottom he rolls out that speed (6 m/s²), then one roll more; ends into crouch (if held) or run, speed clamped to run speed over 6 f |
 | Boost | `action` again during f18–30 → new roll, speed + 2.5 up to `rollCap 13` (flat ground); perfect timing (f24–30) adds a spark and a rising note |
 | Sustained speed | ≈ 12.9 m/s (1.09 × run), needs a press every half second |
 | Hits | hit kind `'roll'` on contact (as dive), breaks crates, 3 f hitstop |
