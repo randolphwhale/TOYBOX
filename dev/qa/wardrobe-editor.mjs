@@ -26,7 +26,8 @@ try {
  await pg.evaluate(()=>app.world.input.simulateMouse(2,true));
  await pg.waitForFunction(()=>app.world.player.state==='windup'&&app.world.player.stateTime>.35);
  await pg.screenshot({path:'charge.jpg'});
- await pg.evaluate(()=>app.world.input.simulateMouse(2,false));
+ await pg.waitForFunction(()=>app.world.player.stateTime>.82);
+ await pg.evaluate(()=>{app.world.input.simulateMouse(2,false);app.world.input.simulateKey('ShiftLeft',false)});
  await pg.waitForFunction(()=>app.world.player.state==='skykick');
  await pg.screenshot({path:'kick.jpg'});
  await pg.evaluate(()=>app.world.input.simulateKey('ShiftLeft',false));
