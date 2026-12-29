@@ -95,9 +95,10 @@ export function roomLinks(l){
      if(typeof t!=='string'||!t.startsWith('area:'))continue;
      const [id,...suffix]=t.slice(5).split('#'),dest=room(l,id),name=(suffix.join('#')||p.props.entrance||'').trim();
      if(!dest){issues.push(r.label+' links to a missing area.');continue}
-     const entrances=body(dest)?.parts?.filter(q=>q.type==='entry_point'&&q.props?.name?.trim()===name)||[];
-     if(name&&entrances.length!==1)issues.push(dest.label+' needs exactly one Entrance named “'+name+'”.');
-     else links.push({from:r.id,to:id,label:r.label+' → '+dest.label+(name?' / '+name:'')});
+     const entrances=body(dest)?.parts?.filter(q=>name[0]==='@'?q.id===name.slice(1):q.type==='entry_point'&&q.props?.name?.trim()===name)||[];
+     if(name[0]==='@'&&!entrances.length)issues.push(r.label+' leads to a door that is gone from '+dest.label+'.');
+     else if(name&&entrances.length!==1)issues.push(dest.label+' needs exactly one Entrance named “'+name+'”.');
+     else links.push({from:r.id,to:id,label:r.label+' → '+dest.label+(name&&name[0]!=='@'?' / '+name:'')});
    }
  }
  const reach=new Set([start]);for(let i=0;i<list.length;i++)for(const v of links)if(reach.has(v.from))reach.add(v.to);

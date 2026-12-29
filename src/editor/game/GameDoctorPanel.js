@@ -1,4 +1,5 @@
 import {roomLinks} from '../../game/Areas.js';
+import { linkOf, doorwayOf, arrivals, arrivalPart, entryParts, doorName } from '../../game/doorways.js';
 // V2-08 Game editor. Game Doctor (editor_ux.md 12.8): a checklist of everything that would make the game feel broken, each line with
 // a **Fix** and / or **Show me** button. Runs when the board opens, before Play and before Share. Builds on src/game gameDoctor
 // (same reachability rules) and adds editor-only checks.
@@ -77,6 +78,7 @@ export function runDoctor(game, o = {}) {
   if (!game || !Object.keys(game.levels || {}).length) { add({ severity: 'error', msg: 'The game has no levels yet', fix: { label: 'Add a level', run: (c) => c.addLevel?.(game?.worlds?.[0]?.id) } }); return out; }
   const show = (id) => ({ label: 'Show me', run: (c) => c.openLevel(id) });
   const levelOpts = () => allLevelIds(game).map((id) => ({ value: id, label: nameOf(game, id) + (isHub(game, id) ? ' (hub)' : '') }));
+  const defOf = (type) => reg?.getDef?.(type);
   const levels = new Map(); for (const id of allLevelIds(game)) levels.set(id, getLevel(game, id));
   // ---- per level
   for (const [id, lvl] of levels) {
@@ -92,17 +94,20 @@ export function runDoctor(game, o = {}) {
     const names = new Map();
     for (const p of lvl.parts) {
       if (p.type === 'entry_point') { const n = String(p.props?.name || '').trim(); names.set(n, (names.get(n) || 0) + 1); }
-      if (!DOOR_TYPES.has(p.type)) continue;
-      const raw = String(p.props?.target || '').trim(); const t = raw.replace(/^game:/, '').split('#')[0];
-      if(raw.startsWith('area:'))continue;
-      const setTarget = (c, v) => { editStoredLevel(game, id, (l) => { const q = l.parts.find((x) => x.id === p.id); if (q) { q.props = { ...q.props, target: v, entrance: '' }; } }); c.levelChanged?.(id); c.commit('Link the door'); };
-      if (!raw) add({ level: id, msg: `A Level Door in ${nm} leads nowhere`, pick: { label: 'Lead to…', options: levelOpts().filter((x) => x.value !== id), run: setTarget }, show: show(id) });
-      else if (!game.levels[t] && !raw.startsWith('game:') && (/^(slot:|@|mode:)/.test(raw) || FR_IDS.has(raw.split('#')[0]))) add({ severity: 'info', level: id, msg: `A door in ${nm} leads outside this game (${raw}): it only works when the level is played on its own`, pick: { label: 'Lead to…', options: levelOpts().filter((x) => x.value !== id), run: setTarget }, show: show(id) });
-      else if (!game.levels[t]) add({ severity: 'error', level: id, msg: `A door in ${nm} leads to a level that is not in the game ("${t}")`, pick: { label: 'Lead to…', options: levelOpts().filter((x) => x.value !== id), run: setTarget }, show: show(id) });
+      const way = doorwayOf(p, defOf); if (!way) continue;
+      const link = linkOf(p, defOf, (x) => !!game.levels[x]), t = link.id, door = DOOR_TYPES.has(p.type) ? 'A Level Door' : doorName(p, lvl.parts, defOf);
+      if (link.kind === 'area') continue; // roomLinks, above
+      const other = levelOpts().filter((x) => x.value !== id);
+      const change = (c, props, label) => { editStoredLevel(game, id, (l) => { const q = l.parts.find((x) => x.id === p.id); if (q) q.props = { ...q.props, ...props }; }); c.levelChanged?.(id); c.commit(label); };
+      const setTarget = (c, v) => change(c, { [way.prop || 'target']: v, entrance: '' }, 'Link the door');
+      const lead = { pick: { label: 'Lead to…', options: other, run: setTarget }, show: show(id) };
+      if (link.kind === 'none') { if (DOOR_TYPES.has(p.type)) add({ level: id, severity: 'info', msg: `A Level Door in ${nm} leads nowhere: it is only for show`, ...lead }); }
+      else if (link.kind === 'outside' && (/^(slot:|@|mode:)/.test(t) || FR_IDS.has(t.split('#')[0]))) add({ severity: 'info', level: id, msg: `${door} in ${nm} leads outside this game (${t})`, ...lead });
+      else if (link.kind !== 'here' && !game.levels[t]) add({ severity: 'error', level: id, msg: `${door} in ${nm} leads to a level that is not in the game ("${t}")`, ...lead });
       else {
-        const ent = String(p.props?.entrance || '').trim() || (raw.includes('#') ? raw.split('#')[1] : '');
-        if (ent && !(levelStats(game, t)?.entrances || []).some((e) => e.name === ent)) add({ level: id, msg: `A door in ${nm} leads to entrance "${ent}", which ${nameOf(game, t)} does not have`,
-          pick: { label: 'Arrive at…', options: [{ value: '', label: 'Where Lad starts' }, ...(levelStats(game, t)?.entrances || []).map((e) => ({ value: e.name, label: 'Entrance ' + e.name }))], run: (c, v) => { editStoredLevel(game, id, (l) => { const q = l.parts.find((x) => x.id === p.id); if (q) q.props = { ...q.props, target: t, entrance: v }; }); c.levelChanged?.(id); c.commit('Door entrance'); } }, show: show(id) });
+        const there = link.kind === 'here' ? lvl.parts : entryParts(levels.get(t));
+        if (link.arrive && !arrivalPart(there, link.arrive, defOf)) add({ level: id, msg: link.arrive[0] === '@' ? `${door} in ${nm} leads to a door that is gone` : `${door} in ${nm} leads to entrance "${link.arrive}", which ${link.kind === 'here' ? nm : nameOf(game, t)} does not have`,
+          pick: { label: 'Arrive at…', options: [{ value: '', label: 'Where Lad starts' }, ...arrivals(there, defOf, link.kind === 'here' ? p.id : null).map(({ value, label }) => ({ value, label }))], run: (c, v) => change(c, { entrance: v, ...(link.kind === 'level' ? { [way.prop || 'target']: t } : {}) }, 'Door entrance') }, show: show(id) });
       }
     }
     for (const [n, k] of names) if (k > 1) add({ level: id, msg: `${nm} has ${k} Entrances named "${n || '(blank)'}": doors cannot tell them apart`, show: show(id) });
@@ -121,12 +126,11 @@ export function runDoctor(game, o = {}) {
   for (const w of game.worlds || []) {
     if (!w.hub || !levels.get(w.hub)) { if (!w.hub && !w.levels.length) add({ world: w.id, msg: `${w.name} is empty`, fix: { label: 'Add a level', run: (c) => c.addLevel?.(w.id) } }); continue; }
     if (w.select !== 'hub') continue;
-    const hub = levels.get(w.hub); const targets = new Set(hub.parts.filter((p) => DOOR_TYPES.has(p.type)).map((p) => String(p.props?.target || '').replace(/^game:/, '').split('#')[0]));
+    const hub = levels.get(w.hub); const goes = (l) => (l?.parts || []).map((p) => linkOf(p, defOf, (x) => !!game.levels[x])).filter((x) => x?.kind === 'level').map((x) => x.id), targets = new Set(goes(hub));
     // A hub may lead to a street that in turn leads to its interiors.
     const local = new Set(w.levels);
     for (const id of targets) if (local.has(id)) {
-      for (const p of levels.get(id)?.parts || []) if (DOOR_TYPES.has(p.type))
-        targets.add(String(p.props?.target || '').replace(/^game:/, '').split('#')[0]);
+      for (const to of goes(levels.get(id))) targets.add(to);
     }
     const lack = w.levels.filter((id) => !targets.has(id));
     if (lack.length) add({ level: w.hub, world: w.id, msg: lack.length === 1 ? `${nameOf(game, w.hub)} has no door to ${nameOf(game, lack[0])}` : `${nameOf(game, w.hub)} has no doors to ${lack.length} of its levels (${lack.map((x) => nameOf(game, x)).join(', ')})`,

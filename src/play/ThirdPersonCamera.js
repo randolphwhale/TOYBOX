@@ -60,6 +60,8 @@ export class ThirdPersonCamera {
   topHint() { return this.rig.topHint(); }
   shake(amount = 0.3, ms = 250) { this.rig.shake(amount, ms); }
   snapBehind() { this.rig.snapBehind(); }
+  // he has just come out of a door, which would hide him from behind: look at his face, or through his eyes in first person
+  snapFront() { const fp = this.rig.ctx.firstPerson, p = this.rig.ctx.player; if (fp?.active && p) { fp.yaw = p.yaw; fp.pitch = 0.03; } this.rig.snapBehind(fp?.active ? 0 : Math.PI); }
   update(dt, input) { this.rig.update(dt, input); }
   // ray through the screen centre: tested against SOLID colliders (starting level with the player) and live actors
   // (cylinders; not the player or its mount); origin = player chest, dir = normalised chest -> point
