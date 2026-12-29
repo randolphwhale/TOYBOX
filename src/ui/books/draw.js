@@ -1,11 +1,11 @@
 // The look of readable books in cut paper, drawn on the picture's own pixels (ui/handheld/pane.js). Everything in units; g is the canvas.
 //   drawPage(g, page, number, style, side, more)   a page from 0, 0: its paper, its text, its number; more: a turned-up corner
 //   drawBoards(g, book, two, left, right)      the cover lying open under the pages; left, right: how thick the pages on each side are
-//   drawCover(g, book, w, h)                   the closed book from the front          drawSpine(g, book, w, h, on)   from the side
-//   drawCase, drawPosts, drawPlank, drawPlant, drawTrinket   the bookcase and what else stands in it
+//   drawCover(g, book, w, h)                   the closed book from the front          drawSpine(g, book, w, h, out)   its back, in a shelf
+//   drawCase, drawShelf, drawFloorShadow, drawLip, drawFrame, carve, drawPips   the bookcase, from the back to the front
 import { PAGE, BOX, layPage, layTitle } from './layout.js';
 import { bookTitle } from '../../systems/books.js';
-import { C, fill, flat, face, under, edges, across, material, tone, rr, disc, poly, star, heart, turned, clipped } from '../handheld/style.js';
+import { C, fill, flat, face, sunk, under, across, down, tone, rr, disc, poly, turned, clipped } from '../handheld/style.js';
 import { drawText, drawType, textWidth, fitText, wrapText } from '../handheld/letters.js';
 
 const { W, H, EDGE } = PAGE;
@@ -63,22 +63,59 @@ export function drawCover(g, book, w, h) { // spine on the left
   const p = Math.round(18 * size), author = book.author.trim(), ph = lines.length * p + (author ? 26 : 8) + 14, py = Math.round(h * 0.4 - ph / 2), pl = (d) => poly([mid - room / 2 - 8, py + 1], [mid + room / 2 + 8, py - 1], [mid + room / 2 + 7, py + ph + d], [mid - room / 2 - 9, py + ph + 1 + d]); under(g, pl(3)); fill(g, C.creamDark, pl(3)); face(g, C.cream, pl(0), 'paper');
   lines.forEach((t, i) => drawText(g, t, mid, py + 10 + i * p, { size, align: 'center', color: C.ink, weight: 3.4 })); if (author) drawText(g, fitText(author, room, { size: 0.9 }), mid, py + 14 + lines.length * p, { size: 0.9, align: 'center', color: C.soft });
 }
-export function drawSpine(g, book, w, h, on) {
-  const c = book.color, dark = tone(c, -0.32), pale = tone(c, 0.4), light = parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11 > 170;
-  if (on) fill(g, C.cream, rr(-3, -3, w + 6, h + 3, 6)); face(g, c, rr(0, 0, w, h, 4), 'paper'); const band = book.page === 'fancy' ? C.gold : book.page === 'old' ? dark : pale, bands = book.page === 'modern' ? [[h - 15, 7]] : [[6, 3], [h - 11, 3]]; for (const [y, d] of bands) fill(g, band, (q) => q.rect(0, y, w, d)); across(g, rr(0, 0, w, h, 4), 0, w, 0.34, 0.02, -0.2, 0, 0.12, 0.42);
-  const name = book.title.trim(), room = h - 28; if (name) turned(g, w / 2 + 1, 12 + room / 2 + (book.page === 'modern' ? -4 : 0), Math.PI / 2, () => { const o = { size: 0.85 }; drawText(g, fitText(name, room, o), 0, -6, { ...o, align: 'center', weight: 3.2, color: light ? C.ink : C.cream }); });
+// ---- the bookcase, seen from a little above: every book shows its top, every board some of its upper side. Plain wood and books, nothing else
+// (w, 29 Dec 2026: "sparser (without the decor objects) and less-stickery")
+export const CASE = { head: 46, foot: 13, side: 13, floor: 12, lip: 9, bay: 130 }; // the top board with the name; the plinth; a side board; a board's upper side and its front edge; from one shelf to the next
+const lum = (c) => parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11;
+const BOW = 2.5; // how far a round back comes forward
+export function drawSpine(g, book, w, h, out = 0) { // from 0, 0 = the top of its back. out: 0 in the row .. 1 pulled out towards the reader, so that more of its top is seen
+  const c = book.color, dark = tone(c, -0.34), pale = tone(c, 0.42), light = lum(c) > 165, d = 4 + out * 8, t = Math.max(3, w * 0.13), x1 = w - 1, L = LOOK[book.page];
+  const back = (q) => { q.moveTo(0, 0); q.quadraticCurveTo(w / 2, BOW * 2, w, 0); q.lineTo(w, h - BOW); q.quadraticCurveTo(w / 2, h + BOW, 0, h - BOW); q.closePath(); };
+  const band = (y, n) => (q) => { q.moveTo(0, y); q.quadraticCurveTo(w / 2, y + BOW * 2, w, y); q.lineTo(w, y + n); q.quadraticCurveTo(w / 2, y + n + BOW * 2, 0, y + n); q.closePath(); };
+  // its top: the two boards and the pages between them, going back into the shelf
+  flat(g, tone(c, -0.18), (q) => { q.moveTo(1, -d); q.lineTo(x1, -d); q.lineTo(w, 0); q.quadraticCurveTo(w / 2, BOW * 2, 0, 0); q.closePath(); });
+  const pages = (q) => { q.moveTo(t, -d); q.lineTo(w - t, -d); q.lineTo(w - t, 0.4); q.quadraticCurveTo(w / 2, BOW * 1.5, t, 0.4); q.closePath(); }; flat(g, L.paper, pages); down(g, pages, -d, 2, 0.3, 0.1, 0.02);
+  if (out) { g.save(); g.globalAlpha = 0.35; flat(g, L.low, (q) => { for (const k of [0.25, 0.5, 0.75]) q.rect(t + (w - t * 2) * k - 0.5, -d, 1, d); }); g.restore(); }
+  flat(g, tone(c, 0.12), (q) => { q.moveTo(0, -0.4); q.quadraticCurveTo(w / 2, BOW * 2 - 0.4, w, -0.4); q.lineTo(w, 1.4); q.quadraticCurveTo(w / 2, BOW * 2 + 1.4, 0, 1.4); q.closePath(); });
+  flat(g, c, back);
+  // its binding: raised cords, gilt lines or a broad band
+  if (book.page === 'fancy') for (const [y, n] of [[7, 3], [12, 1], [h - 19, 1], [h - 16, 3]]) flat(g, C.goldMid, band(y, n));
+  else if (book.page === 'old') for (const y of [9, h - 20]) { flat(g, dark, band(y + 2, 4)); flat(g, tone(c, 0.1), band(y, 4)); flat(g, pale, band(y, 1)); }
+  else flat(g, pale, band(h - 27, 11));
+  across(g, back, 0, w, 0.42, 0.06, -0.24, -0.08, 0.06, 0.2, 0.5); down(g, back, 0, h, 0, 0, 0.16);
+  const name = book.title.trim(), top = book.page === 'modern' ? 12 : 18, room = h - top - (book.page === 'modern' ? 32 : 24);
+  if (name) turned(g, w / 2 + 1, top + room / 2 + 2, Math.PI / 2, () => { // a long name takes smaller letters, then two lines
+    let o = { size: 0.85 }, lines = [name]; if (textWidth(name, o) > room) { o = { size: 0.72 }; if (textWidth(name, o) > room && w > 28) { lines = wrapText(name, room, o); if (lines.length > 2) lines = [lines[0], lines.slice(1).join(' ')]; } }
+    lines.forEach((t, i) => drawText(g, fitText(t, room, o), 0, -7 * o.size + (i - (lines.length - 1) / 2) * 12, { ...o, align: 'center', weight: 3.2, color: light ? C.ink : C.cream }));
+  });
+  if (!out) { flat(g, '#2a143026', back); }
 }
-export function drawPlank(g, wood, x, y, w) { fill(g, tone(wood, -0.55), (c) => c.rect(x, y + 11, w, 6)); fill(g, tone(wood, -0.25), (c) => c.rect(x, y, w, 11)); face(g, tone(wood, 0.12), (c) => c.rect(x, y, w, 7), 'wood', { rim: false }); }
-export function drawCase(g, wood, x, y, w, h) { // the back and the two posts; the shelves are drawn as they scroll
-  flat(g, tone(wood, -0.5), (c) => c.rect(x, y, w, h)); material(g, (c) => c.rect(x, y, w, h), 'wood'); fill(g, tone(wood, -0.56), (c) => { for (let i = x + 44; i < x + w - 10; i += 46) c.rect(i, y, 2, h); });
+export function drawFloorShadow(g, x, y, w, out) { // where a book stands: dark close to it, soft further off
+  g.save(); for (const [n, a] of out ? [[5, 0.1], [2, 0.16]] : [[2, 0.16], [0.5, 0.2]]) { g.globalAlpha = a; flat(g, '#24102a', (q) => q.ellipse(x + w / 2 + 1, y + (out ? 2 : 0), w / 2 + n, 2 + n * 0.6, 0, 0, 7)); } g.restore();
 }
-export function drawPosts(g, wood, x, y, w, h) { for (const [l, s] of [[x - 6, 1], [x + w - 10, -1]]) { flat(g, tone(wood, -0.25), (c) => c.rect(l, y, 16, h)); flat(g, tone(wood, 0.12), (c) => c.rect(l, y, 12, h)); across(g, (c) => c.rect(l, y, 12, h), l, l + 12, -0.2, 0, 0.16); if (s > 0) { g.globalAlpha = 0.25; flat(g, '#24102a', (c) => c.rect(l + 16, y, 7, h)); g.globalAlpha = 1; } } }
-export function drawPlant(g, x, y) { for (const [a, s] of [[-2.5, 20], [-0.65, 20], [-2, 27], [-1.15, 26], [-1.57, 30]]) leaf(g, x, y - 18, a, s, a < -1.6 ? '#4f8f4a' : '#6cb35a'); fill(g, '#a8482a', poly([x - 12, y - 20], [x + 12, y - 20], [x + 8, y], [x - 8, y])); fill(g, '#cf6a3c', poly([x - 12, y - 20], [x + 7, y - 20], [x + 4, y], [x - 8, y])); fill(g, '#e08150', rr(x - 14, y - 24, 28, 7, 2)); }
-// small things that stand where no books are. n: which one; y: the board they stand on
-const TRINKETS = [
-  (g, x, y) => { fill(g, '#7a4a2a', rr(x - 13, y - 5, 26, 5, 2)); fill(g, C.goldDark, (c) => c.rect(x - 2, y - 12, 4, 8)); g.strokeStyle = C.goldMid; g.lineWidth = 3; g.beginPath(); g.arc(x, y - 30, 20.5, 0.35, 2.75); g.stroke(); face(g, '#4aa8d8', disc(x, y - 31, 17)); clipped(g, disc(x, y - 31, 17), () => { fill(g, '#7cc25a', (c) => { c.moveTo(x - 17, y - 40); c.bezierCurveTo(x - 4, y - 49, x + 4, y - 38, x - 4, y - 33); c.bezierCurveTo(x - 9, y - 29, x - 6, y - 22, x - 13, y - 20); c.closePath(); }); fill(g, '#7cc25a', (c) => { c.moveTo(x + 17, y - 37); c.bezierCurveTo(x + 5, y - 36, x + 3, y - 27, x + 9, y - 23); c.lineTo(x + 17, y - 21); c.closePath(); }); }); edges(g, disc(x, y - 31, 17)); fill(g, C.gold, disc(x - 1, y - 50, 2.6)); }, // a globe
-  (g, x, y) => { [['#b34a84', 56, 13], ['#2f8f83', 50, 11], ['#e2b23a', 44, 12]].reduce((b, [c, w, d], i) => { const l = x - w / 2 + [0, 3, -2][i]; face(g, c, rr(l, b - d, w, d, 3), 'paper'); fill(g, '#f6e8c8', (q) => q.rect(l + w - 6, b - d + 2, 6, d - 4)); fill(g, tone(c, 0.45), (q) => q.rect(l + 7, b - d, 3, d)); return b - d; }, y); const t = y - 36; g.strokeStyle = C.redDark; g.lineWidth = 3.4; g.beginPath(); g.arc(x + 10, t - 9, 5.5, -1.3, 1.3); g.stroke(); face(g, C.red, rr(x - 10, t - 17, 20, 17, 4)); fill(g, C.cream, heart(x, t - 8, 9)); }, // books lying down and a mug
-  (g, x, y) => { face(g, '#c0703c', poly([x - 26, y - 13], [x + 26, y - 13], [x + 17, y - 2], [x - 17, y - 2]), 'wood'); fill(g, '#8a4b2a', rr(x - 14, y - 3, 28, 3, 1)); fill(g, '#7a4a2a', (c) => c.rect(x - 2, y - 55, 3, 43)); face(g, C.cream, (c) => { c.moveTo(x + 3, y - 53); c.quadraticCurveTo(x + 22, y - 32, x + 21, y - 17); c.lineTo(x + 3, y - 17); c.closePath(); }, 'paper'); face(g, C.red, (c) => { c.moveTo(x - 4, y - 47); c.quadraticCurveTo(x - 19, y - 31, x - 20, y - 17); c.lineTo(x - 4, y - 17); c.closePath(); }, 'paper'); fill(g, C.gold, poly([x + 1, y - 57], [x + 13, y - 53], [x + 1, y - 49])); }, // a toy boat
-  (g, x, y) => { const j = (c) => c.roundRect(x - 14, y - 34, 28, 34, 7); g.globalAlpha = 0.35; fill(g, '#d8f3ff', j); g.globalAlpha = 1; for (const [a, b, c] of [[-7, -7, C.gold], [5, -8, C.pink], [-1, -16, C.blue], [-8, -20, C.leaf], [7, -20, C.gold]]) fill(g, c, star(x + a, y + b, 6)); g.strokeStyle = '#e9fbff'; g.lineWidth = 1.5; g.beginPath(); j(g); g.stroke(); g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 9.5, y - 25); g.lineTo(x - 9.5, y - 13); g.stroke(); face(g, C.teal, rr(x - 12, y - 41, 24, 8, 3)); }, // a jar of paper stars
-];
-export const drawTrinket = (g, n, x, y) => { g.save(); g.globalAlpha = 0.2; flat(g, '#24102a', (c) => c.ellipse(x, y, 26, 2.5, 0, 0, 7)); g.restore(); TRINKETS[((n % 4) + 4) % 4](g, x, y); };
+export function drawCase(g, wood, inner, x, y, w, h) { // what lies behind the books. x, y, w, h: the whole case. Inside it the shelves are drawn as they scroll
+  under(g, rr(x, y, w, h, 4), 3, 6); fill(g, wood, rr(x, y, w, h, 3)); const S = CASE.side, l = x + S, iw = w - S * 2, t = y + CASE.head, ih = h - CASE.head - CASE.foot;
+  flat(g, inner, (c) => c.rect(l, t, iw, ih)); flat(g, tone(inner, -0.16), (c) => { for (let i = 1; i < Math.round(iw / 90); i++) c.rect(Math.round(l + (iw * i) / Math.round(iw / 90)), t, 1.5, ih); });
+}
+export function drawShelf(g, wood, inner, x, y, w) { // one bay: y = the front edge of its board, x, w = between the side boards
+  const F = CASE.floor, top = y + CASE.lip - CASE.bay, wall = (c) => c.rect(x, top, w, CASE.bay - CASE.lip - F);
+  down(g, wall, top, y - F, 0.5, 0.2, 0.06, 0, 0, 0.12); // the dark under the board above
+  across(g, wall, x, x + w, 0.34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.34);
+  flat(g, tone(wood, -0.2), (c) => c.rect(x, y - F, w, F)); down(g, (c) => c.rect(x, y - F, w, F), y - F, y, 0.5, 0.14, 0);
+}
+export function drawLip(g, wood, x, y, w) { // the front edge of a board, before the books
+  face(g, tone(wood, 0.06), (c) => c.rect(x, y, w, CASE.lip), 'wood', { rim: false });
+}
+export function drawFrame(g, wood, x, y, w, h) { // the top board, the side boards and the plinth, over the shelves
+  const S = CASE.side, H = CASE.head, F = CASE.foot, t = y + H - 5;
+  for (const [l, s] of [[x, 1], [x + w - S, -1]]) { const q = (c) => c.rect(l, t, S, h - H + 5 - 1); fill(g, wood, q); across(g, q, l, l + S, ...(s > 0 ? [-0.16, 0, 0, 0.16] : [0.16, 0, 0, 0.1])); flat(g, tone(wood, 0.3), (c) => c.rect(s > 0 ? l + S - 1.5 : l, t, 1.5, h - H - F + 5)); }
+  face(g, tone(wood, -0.08), rr(x + 3, y + h - F, w - 6, F, 2), 'wood');
+  g.save(); g.globalAlpha = 0.28; flat(g, '#24102a', (c) => c.rect(x + S, y + H, w - S * 2, 4)); g.restore();
+  under(g, rr(x - 6, y, w + 12, H, 6), 0, 3); fill(g, tone(wood, -0.26), rr(x - 6, y, w + 12, H, 6)); face(g, tone(wood, 0.08), rr(x - 6, y, w + 12, H - 5, 6), 'wood');
+}
+export function carve(g, wood, text, x, y, o) { // letters cut into the wood: dark, with light on their lower edge. On dark wood they are inlaid in cream
+  const pale = lum(wood) > 110; const n = parseInt(wood.slice(1), 16), warm = n >> 16 > (n & 255) + 30; drawText(g, text, x, y + 1.2, { ...o, color: pale ? tone(wood, 0.5) : tone(wood, -0.5) }); drawText(g, text, x, y, { ...o, color: pale ? (warm ? '#4a2616' : tone(wood, -0.7)) : C.cream });
+}
+export function drawPips(g, wood, x, y, h, n, from, shown) { // which shelves are in view, on the right side board
+  const p = Math.min(11, (h - 8) / n), t = y + (h - p * n) / 2; for (let i = 0; i < n; i++) { const on = i >= from - 0.5 && i < from + shown - 0.5, s = disc(x, t + p * (i + 0.5), Math.min(3, p * 0.34)); if (on) fill(g, C.gold, s); else sunk(g, tone(wood, -0.4), s); }
+}

@@ -1,7 +1,7 @@
 // Readable books: the in-play reader, in cut paper on the picture's own pixels. A bookcase opens a close-up of its shelves; a picked book
 // comes up closed, and opens. A lectern opens its one book directly. Looks: draw.js, text and pages: layout.js, book data: systems/books.js.
 //
-//   openReader({ ctx, books, mode: 'shelf' | 'book', index, title, style: { wood }, onOpenBook(book, i), onClose() })
+//   openReader({ ctx, books, mode: 'shelf' | 'book', index, title, style: { wood, inside }, onOpenBook(book, i), onClose() })
 //       -> { close(), isOpen, el } or null without a DOM. A menunav panel (uiStack modal, the world waits, Esc / Backspace goes back).
 //   bookPreview(el, book, { spread = 0 }) -> { update(book), pages, dispose(), spread, spreads, done, goTo(spread) }
 //       the same open book, no input, scaled to fit el. `pages` counts the pages cut so far: a very long book goes on in the background
@@ -14,11 +14,10 @@ import { panelNav, manualKeys, domLoop, menuCodes, menuGlyph, MENU_ACTIONS } fro
 import { onGlyphChange } from '../../input/glyphs.js';
 import { normalizeBook, bookTitle } from '../../systems/books.js';
 import { PAGE, BOX, bookGeometry, createPaginator, createMeasure } from './layout.js';
-import { drawPage, drawBoards, drawCover, drawSpine, drawCase, drawPosts, drawPlank, drawPlant, drawTrinket } from './draw.js';
+import { drawPage, drawBoards, drawCover, drawSpine, drawCase, drawShelf as drawBay, drawFloorShadow, drawLip, drawFrame, carve, drawPips, CASE } from './draw.js';
 import { Pane, grid } from '../handheld/pane.js';
-import { C, calm, flat as shade } from '../handheld/style.js';
-import { drawText, textWidth, fitText, wrapText } from '../handheld/letters.js';
-import { sheet } from '../handheld/paper.js';
+import { C, calm, clipped, tone, flat as shade } from '../handheld/style.js';
+import { drawText, textWidth, fitText } from '../handheld/letters.js';
 import { strip, stripSize } from '../handheld/notices.js';
 import { say } from '../handheld/sign.js';
 
@@ -93,10 +92,10 @@ export function bookPreview(el, book, { spread = 0 } = {}) {
 }
 
 // ------------------------------------------------------------------ the reader
-const ROW = 126, TALL = 100, WIDE = { thin: 22, medium: 30, thick: 40 }, SIGN = 62;
+const ROW = CASE.bay, TALL = 99, WIDE = { thin: 24, medium: 32, thick: 42 }, PAD = 12, FEET = 38, HEX = /^#[0-9a-f]{6}$/i; // PAD: free space at both ends of a shelf; FEET: room for the keys
 export function openReader(o = {}) {
   if (!hasDom()) return null;
-  ensureCss(); const { ctx } = o, given = Array.isArray(o.books) ? o.books : [], books = given.map((b, i) => normalizeBook(b || {}, i)), shelf = o.mode !== 'book', wood = /^#[0-9a-f]{6}$/i.test(o.style?.wood) ? o.style.wood : '#a4693a', still = calm();
+  ensureCss(); const { ctx } = o, given = Array.isArray(o.books) ? o.books : [], books = given.map((b, i) => normalizeBook(b || {}, i)), shelf = o.mode !== 'book', wood = HEX.test(o.style?.wood) ? o.style.wood : '#d39a5c', inner = HEX.test(o.style?.inside) ? o.style.inside : HEX.test(o.style?.wood) ? tone(wood, -0.5) : '#74472a', still = calm();
   if (!shelf && !books.length) return null;
   const play = (name, pitch = 1, volume = 0.5) => { try { ctx?.audio?.play?.(name, { pitch, volume }); } catch (e) {} };
   let sel = clamp(o.index | 0, 0, Math.max(0, books.length - 1)), view = null, state = shelf ? 'shelf' : 'book', open = 0, want = 0, anchor = null, closed = false, scrollY = 0, scrollTo = 0, S = null, geo, G, gridKey = '', wheelT = 0, hover = '', mouse = null, nudge = 0, hop = 0, clock = 0, foot = null, footKey = '';
@@ -107,30 +106,33 @@ export function openReader(o = {}) {
   const put = (el, x, y, w, ht) => { Object.assign(el.style, { left: G.ox + x * G.u + 'px', top: G.oy + y * G.u + 'px', width: w * G.u + 'px', height: ht * G.u + 'px' }); el.box = [x, y, w, ht]; };
 
   // ---- shelf
-  function buildShelf() {
-    const most = Math.min(G.W - 60, 540), wide = books.map((b) => WIDE[b.spine]), rows = [[]]; let used = 0; books.forEach((b, i) => { if (used + wide[i] > most) { rows.push([]); used = 0; } rows.at(-1).push(i); used += wide[i] + 2; });
-    const inner = rows.length > 1 ? most : Math.max(260, Math.min(most, used + 70)), x = Math.round((G.W - inner) / 2), view0 = SIGN, view1 = G.H - 34, y0 = rows.length === 1 ? Math.round((view0 + view1 - ROW) / 2) : view0 + 8, at = [];
-    rows.forEach((row, r) => { let bx = x + 14; for (const i of row) { const tall = Math.round(TALL * (0.87 + ((hash(books[i].id + books[i].title + i) % 1000) / 1000) * 0.13)); at[i] = { x: bx, y: y0 + r * ROW + 109 - tall, w: wide[i], h: tall, r }; bx += wide[i] + 2; } });
-    S = { rows, at, x, inner, y0, view0, view1, max: Math.max(0, y0 + rows.length * ROW - view1 + 4), last: rows.at(-1).length ? at[rows.at(-1).at(-1)] : null };
+  function buildShelf() { // the whole case is always in view: as many shelves as there is room for, the others scroll through it
+    const most = Math.min(G.W - 28 - CASE.side * 2, 540), wide = books.map((b) => WIDE[b.spine]), rows = [[]], long = (row) => row.reduce((n, i) => n + wide[i] + 1, -1); let used = 0; books.forEach((b, i) => { if (used + wide[i] > most - PAD * 2) { rows.push([]); used = 0; } rows.at(-1).push(i); used += wide[i] + 1; });
+    const free = G.H - FEET - 6, shown = Math.max(1, Math.min(rows.length, Math.floor((free - CASE.head - CASE.foot + CASE.lip) / ROW))), inner = rows.length > 1 ? most : Math.round(Math.max(Math.min(most, 330), long(rows[0]) + PAD * 2)), w = inner + CASE.side * 2, hh = CASE.head + shown * ROW + CASE.foot - CASE.lip, x = Math.round((G.W - inner) / 2), top = Math.max(5, Math.round((G.H - FEET - hh) / 2)), y0 = top + CASE.head - CASE.lip, at = [];
+    rows.forEach((row, r) => { let bx = rows.length > 1 ? x + PAD : Math.round(x + (inner - long(row)) / 2); for (const i of row) { const tall = Math.round(TALL * (0.86 + ((hash(books[i].id + books[i].title + i) % 1000) / 1000) * 0.14)); at[i] = { x: bx, y: y0 + (r + 1) * ROW - 4 - tall, w: wide[i], h: tall, r }; bx += wide[i] + 1; } });
+    S = { rows, at, x, inner, y0, top, w, h: hh, shown, view0: top + CASE.head, view1: top + hh - CASE.foot, max: (rows.length - shown) * ROW };
     hits.replaceChildren(...books.map((b, i) => { const s = h('button', 'bk-spine'); s.dataset.act = 'spine'; s.dataset.i = i; s.ariaLabel = bookTitle(b, i); return s; })); pick(sel, true, true);
   }
-  const placeHits = () => { [...hits.children].forEach((s, i) => { const a = S.at[i], y = a.y - scrollY; put(s, a.x, y, a.w, a.h); s.style.display = y + a.h > S.view0 && y < S.view1 ? '' : 'none'; }); };
+  const placeHits = () => { [...hits.children].forEach((s, i) => { const a = S.at[i], y = a.y - scrollY; put(s, a.x, y, a.w, a.h); s.style.display = y + a.h > S.view0 + 8 && y + a.h < S.view1 + 8 ? '' : 'none'; }); };
   const rowOf = (i) => S.at[i]?.r || 0;
-  function aim(snap) { scrollTo = Math.round(clamp(S.y0 + (rowOf(sel) + 0.5) * ROW - (S.view0 + S.view1) / 2, 0, S.max)); if (snap || still) scrollY = scrollTo; placeHits(); }
+  function aim(snap) { const first = Math.round(scrollTo / ROW), row = rowOf(sel); scrollTo = clamp(clamp(first, row - S.shown + 1, row) * ROW, 0, S.max); if (snap || still) scrollY = scrollTo; placeHits(); }
   function pick(i, follow = true, quiet = false) {
     if (!books.length) { label.textContent = 'Nothing to read here'; return; }
     const moved = i !== sel; sel = i; [...hits.children].forEach((s, k) => s.classList.toggle('bk-on', k === i)); if (follow) aim(quiet); label.textContent = [bookTitle(books[i], i), books[i].author.trim()].filter(Boolean).join(', '); if (moved) hop = 0.12; if (moved && !quiet) play('ui_hover', 0.92 + (i % 6) * 0.05, 0.5);
   }
-  function drawSign(g) { // the chosen book's name on a sheet at the top
-    const b = books[sel], name = b ? bookTitle(b, sel) : 'Nothing to read here', author = b?.author.trim() || '', room = Math.min(G.W - 70, 420); let size = 1.3, lines = wrapText(name, room, { size }); if (lines.length > 1) { size = 1; lines = wrapText(name, room); } const most = author ? 1 : 2; if (lines.length > most) { lines.length = most; lines[most - 1] = fitText(lines[most - 1] + '...', room, { size }); }
-    const by = fitText(author, room, { size: 0.9 }), w = Math.max(110, ...lines.map((t) => textWidth(t, { size })), textWidth(by, { size: 0.9 })) + 36, hh = lines.length * Math.round(18 * size) + (author ? 16 : 0) + 12, x = Math.round((G.W - w) / 2), y = Math.round((SIGN - hh) / 2) - 1; sheet(g, x, y, w, hh, 0.01);
-    lines.forEach((t, i) => drawText(g, t, G.W / 2, y + 7 + i * Math.round(18 * size), { size, weight: 3.4, color: C.ink, align: 'center' })); if (author) drawText(g, by, G.W / 2, y + hh - 19, { size: 0.9, color: C.soft, align: 'center' });
+  function drawSign(g) { // the chosen book's name, cut into the top board
+    const b = books[sel], name = b ? bookTitle(b, sel) : 'Nothing to read here', author = b?.author.trim() || '', room = S.inner - 12;
+    const by = author ? fitText(author, room * 0.4, { size: 0.85 }) : '', bw = by ? textWidth(by, { size: 0.85 }) + 14 : 0; let size = 1.3; while (size > 0.9 && textWidth(name, { size }) + bw > room) size -= 0.1;
+    const t = fitText(name, room - bw, { size }), tw = textWidth(t, { size }), tx = Math.round((G.W - tw - bw) / 2), y = Math.round(S.top + (CASE.head - 5) / 2 - 7.5 * size); carve(g, wood, t, tx, y, { size, weight: 3.3 }); if (by) carve(g, wood, by, tx + tw + 14, Math.round(y + 13 * (size - 0.85)), { size: 0.85 });
   }
   function drawShelf(g) {
-    drawCase(g, wood, S.x, 0, S.inner, G.H); const from = Math.floor((scrollY - S.y0) / ROW) - 1, y = S.y0 - scrollY;
-    for (let r = from; r < from + 6; r++) { const py = y + r * ROW + 109; if (r === S.rows.length - 1 && S.last && S.last.x + S.last.w + 40 < S.x + S.inner - 12) drawPlant(g, S.x + S.inner - 34, py); drawPlank(g, wood, S.x, py, S.inner); if (r < 0 || r >= S.rows.length) for (const [k, f] of [[0, 0.2], [1, 0.52], [2, 0.82]]) if (k !== 1) drawTrinket(g, (r < 0 ? 0 : 1) + k + r - Math.min(0, r), S.x + S.inner * f, py); }
-    S.at.forEach((a, i) => { const py = a.y - scrollY - (i === sel ? (hop > 0.08 ? 5 : hop > 0.04 ? 13 : 9) : 0); if (py > G.H || py + a.h < 0 || (i === sel && view)) return; g.save(); g.translate(a.x, py); drawSpine(g, books[i], a.w, a.h, i === sel && !view); g.restore(); });
-    drawPosts(g, wood, S.x, 0, S.inner, G.H); if (!view) drawSign(g);
+    const cx = S.x - CASE.side, r0 = Math.floor(scrollY / ROW), r1 = r0 + S.shown + 1; drawCase(g, wood, inner, cx, S.top, S.w, S.h);
+    clipped(g, (c) => c.rect(S.x, S.view0, S.inner, S.view1 - S.view0 + 1), () => {
+      for (let r = r0; r < r1; r++) { const py = S.y0 + (r + 1) * ROW - scrollY; drawBay(g, wood, inner, S.x, py, S.inner); drawLip(g, wood, S.x, py, S.inner); }
+      const book = (i, out) => { const a = S.at[i], up = out ? (hop > 0.08 ? 1 : hop > 0.04 ? 4 : 2) : 0, y = a.y - scrollY + (out ? 4 - up : 0); if (a.r < r0 || a.r >= r1) return; drawFloorShadow(g, a.x, a.y + a.h - scrollY, a.w, out); g.save(); g.translate(a.x, y); if (out) { g.translate(a.w / 2, a.h); g.scale(1.06, 1.06); g.translate(-a.w / 2, -a.h); } drawSpine(g, books[i], a.w, a.h, out); g.restore(); };
+      books.forEach((b, i) => i !== sel && book(i, 0)); if (books.length && !view) book(sel, 1);
+    });
+    drawFrame(g, wood, cx, S.top, S.w, S.h); if (S.max) drawPips(g, wood, S.x + S.inner + CASE.side / 2, S.view0, S.view1 - S.view0, S.rows.length, scrollY / ROW, S.shown); drawSign(g);
   }
 
   // ---- book
@@ -185,13 +187,13 @@ export function openReader(o = {}) {
     e.stopPropagation(); const t = actOf(e), a = t?.dataset.act;
     if (a === 'back') back(); else if (a === 'read') { if (state === 'shelf') openBook(sel); } else if (a === 'prev') turnPage(-1); else if (a === 'next') turnPage(1);
     else if (a === 'spine') { if (state === 'shelf') { pick(+t.dataset.i, false); openBook(sel); } }
-    else { const [x, y] = unit(e), k = geo.k, f = keysEl.contains(e.target); if (f) return; if (state === 'book' ? x < (geo.x - (geo.two ? W : 0) - EDGE) * k || x > (geo.x + W + EDGE) * k || y < (geo.y - 8) * k || y > (geo.y + H + 8) * k : (x < S.x - 6 || x > S.x + S.inner + 6) && y > SIGN) back(); }
+    else { const [x, y] = unit(e), k = geo.k, f = keysEl.contains(e.target); if (f) return; if (state === 'book' ? x < (geo.x - (geo.two ? W : 0) - EDGE) * k || x > (geo.x + W + EDGE) * k || y < (geo.y - 8) * k || y > (geo.y + H + 8) * k : x < S.x - CASE.side - 6 || x > S.x + S.inner + CASE.side + 6 || y < S.top - 4 || y > S.top + S.h + 4) back(); }
   };
   const onMove = (e) => {
     if (mouse && Math.abs(e.clientX - mouse[0]) + Math.abs(e.clientY - mouse[1]) <= 4) return; const first = !mouse; mouse = [e.clientX, e.clientY]; const t = actOf(e), a = t?.dataset.act;
     if (state === 'shelf') { hover = ''; if (a === 'spine' && !first && +t.dataset.i !== sel) pick(+t.dataset.i, false); return; } hover = a === 'next' ? 'r' : a === 'prev' ? 'l' : '';
   };
-  const onWheel = (e) => { e.preventDefault(); e.stopPropagation(); if (state === 'shelf') scrollTo = Math.round(clamp(scrollTo + e.deltaY / G.u, 0, S.max)); else if (wheelT <= 0 && Math.abs(e.deltaY) > 4) { wheelT = 0.24; turnPage(Math.sign(e.deltaY)); } };
+  const onWheel = (e) => { e.preventDefault(); e.stopPropagation(); if (state === 'shelf') { if (wheelT <= 0 && Math.abs(e.deltaY) > 4) { wheelT = 0.12; scrollTo = clamp(scrollTo + Math.sign(e.deltaY) * ROW, 0, S.max); } } else if (wheelT <= 0 && Math.abs(e.deltaY) > 4) { wheelT = 0.24; turnPage(Math.sign(e.deltaY)); } };
   const hold = (e) => { e.stopPropagation(); if (e.type === 'mousedown') e.preventDefault(); }, noMenu = (e) => { e.preventDefault(); e.stopPropagation(); };
 
   // ---- every frame

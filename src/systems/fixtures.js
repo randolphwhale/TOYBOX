@@ -251,7 +251,7 @@ export function readBooks(ent, ctx) {
   sys.loading = true;
   import('../ui/books/reader.js').then((m) => {
     sys.loading = false; if (ctx.worldRef?._disposed || ent.alive === false || ctx.player?.dead) return;
-    sys.open = m.openReader({ ctx, books: single ? books.slice(0, 1) : books, mode: single ? 'book' : 'shelf', title: ent.def?.label, onOpenBook, onClose: () => { sys.open = null; } });
+    sys.open = m.openReader({ ctx, books: single ? books.slice(0, 1) : books, mode: single ? 'book' : 'shelf', title: ent.def?.label, style: ent.part?.props?.$look?.palette, onOpenBook, onClose: () => { sys.open = null; } });
   }).catch((e) => { sys.loading = false; console.error('[books]', e); say(ctx, 'The book is stuck shut'); });
   return true;
 }
