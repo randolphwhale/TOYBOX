@@ -8,6 +8,7 @@
 //                                 of small things (MOTIFS): the background of a page says which page it is. o.drift moves it, slowly
 //   sunk(g, color, shape)         the opposite: something pressed in (an empty slot, a track)
 //   across(g, shape, x0, x1, ...) light from the side: a fold, a round back
+//   down(g, shape, y0, y1, ...)   light from above on a wall: the dark under a board
 //   under(g, shape, x, y)         the soft shadow a thing throws. Draw it first
 //   dashes(g, x, y, w, color)     a sewn or perforated line between two rows
 //   LETTERS                       letters.js multiplies every weight by weight; big: how much finer the strokes of enlarged letters are
@@ -44,6 +45,8 @@ export function under(g, shape, x = 2, y = 3) { // two thin layers instead of on
 }
 // ---- light across a thing instead of down it: the fold of a book, a round back. from, to: how dark (or, below 0, how light) the sides are
 export function across(g, shape, x0, x1, ...stops) { const k = Math.min(1.3, FINISH.strength); if (!k || !g.createLinearGradient) return; const l = g.createLinearGradient(x0, 0, x1, 0); stops.forEach((a, i) => l.addColorStop(i / (stops.length - 1), (a < 0 ? LIGHT : DARK) + Math.round(Math.min(1, Math.abs(a) * k) * 255).toString(16).padStart(2, '0'))); path(g, shape); g.fillStyle = l; g.fill(); }
+// ---- the same from top to bottom: the dark under a board, a wall that is lit from above
+export function down(g, shape, y0, y1, ...stops) { const k = Math.min(1.3, FINISH.strength); if (!k || !g.createLinearGradient) return; const l = g.createLinearGradient(0, y0, 0, y1); stops.forEach((a, i) => l.addColorStop(i / (stops.length - 1), (a < 0 ? LIGHT : DARK) + Math.round(Math.min(1, Math.abs(a) * k) * 255).toString(16).padStart(2, '0'))); path(g, shape); g.fillStyle = l; g.fill(); }
 export function dashes(g, x, y, w, color = '#d9b98a') { g.save(); g.beginPath(); g.setLineDash([4, 3]); g.moveTo(x, y); g.lineTo(x + w, y); g.lineWidth = 1; g.strokeStyle = color; g.stroke(); g.restore(); }
 // ---- materials: small tiles, tone on tone, made once for every size of the picture
 const tiles = new Map();
