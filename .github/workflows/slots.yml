@@ -1,0 +1,40 @@
+name: Heroes weapon previews
+on:
+  push:
+    branches: [heroes/weapon-slots-lab]
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        who: [lad, lass, tests]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          git fetch https://github.com/randolphwhale/toybox-workshop.git 538b554cefabd9acdfbd892048421746e623c007
+          git -c user.name=Preview -c user.email=preview@example.invalid merge --no-commit --no-ff FETCH_HEAD
+      - run: npm ci
+      - if: matrix.who == 'tests'
+        run: |
+          for test in weaponsHeld loadout lad_anim lass lad_wear discus; do
+            node dev/qa/successor/$test.test.mjs || failed=1
+          done
+          exit ${failed:-0}
+      - if: matrix.who != 'tests'
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node dev/lad/slots.mjs ${{ matrix.who }}
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.who != 'tests'
+        with:
+          name: slots-${{ matrix.who }}
+          path: slots/*
+          retention-days: 5
