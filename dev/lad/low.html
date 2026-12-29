@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOYBOX · __WHO__ · Crouch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff8e9;color:#192f45;text-align:center;font:16px system-ui}
+main{max-width:890px;margin:auto;padding:2vh 10px}h1{margin:.15em;letter-spacing:-1px}small{letter-spacing:3px;font-weight:bold;color:#12675f}
+section{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin:12px auto}
+button,select{background:white;color:inherit;border:1px solid #d0d6d4;padding:9px 16px;font:inherit;font-weight:650;border-radius:24px;cursor:pointer}
+figure{margin:0;width:min(48%,50vh);border-radius:18px;overflow:hidden;background:white;box-shadow:0 3px #ddd5c6}
+figcaption{padding:8px;font-weight:700}figure+figure figcaption,button{background:#12675f;color:white}canvas{width:100%;display:block}
+input{width:50%;accent-color:#12675f}output{font-variant-numeric:tabular-nums}p{font-size:14px}
+</style>
+<main><small>TOYBOX / HEROES</small><h1>__WHO__ · Crouch</h1>
+<section><select id="scene" aria-label="Move"></select><select id="view" aria-label="Camera"><option value="0">Side</option><option value="1">Three-quarter</option></select></section>
+<section><figure><figcaption>Before</figcaption><canvas width="248" height="264"></canvas></figure><figure><figcaption>New motion</figcaption><canvas width="248" height="264"></canvas></figure></section>
+<section><button id="pause">Pause</button><input type="range" min="0" id="frame" aria-label="Frame"><output id="time"></output><select id="speed" aria-label="Speed"><option value="1">Full speed</option><option value=".5" selected>Half speed</option><option value=".25">Quarter speed</option></select></section>
+<p>Drag to scrub. Use the arrow keys to step or Space to pause.</p></main>
+<script>
+const frames=__DATA__, $=id=>document.getElementById(id),scene=$('scene'),view=$('view'),slider=$('frame'),pause=$('pause');
+let pair,i=0,playing=true,last=0;
+for(const name of Object.keys(frames))scene.add(new Option(name,name));
+function draw(){
+ document.querySelectorAll('canvas').forEach((c,j)=>{const im=pair[j][i];if(im?.naturalWidth)c.getContext('2d').drawImage(im,0,14+278*Number(view.value),248,264,0,0,248,264)});
+ slider.value=i;$('time').textContent=(i/30).toFixed(2)+' s';
+}
+function load(){i=0;pair=frames[scene.value].map(a=>a.map(s=>{let im=new Image();im.onload=draw;im.src=s;return im}));slider.max=pair[0].length-1;draw()}
+function play(p){playing=p;pause.textContent=p?'Pause':'Play'}
+pause.onclick=()=>play(!playing);scene.onchange=load;view.onchange=draw;slider.oninput=()=>{play(false);i=+slider.value;draw()};
+onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.code==='Space'){e.preventDefault();play(!playing)}else if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();play(false);i=(i+pair[0].length+(e.code==='ArrowLeft'?-1:1))%pair[0].length;draw()}};
+function tick(t){const step=1000/(30*+$('speed').value);if(playing&&t-last>=step){last+=step;if(t-last>step*2)last=t;i=(i+1)%pair[0].length;draw()}requestAnimationFrame(tick)}
+load();requestAnimationFrame(tick)
+</script></html>

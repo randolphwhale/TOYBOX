@@ -20,15 +20,13 @@ function through(m){
  return count;
 }
 import {SCENES} from './scenes.mjs';
-const trial=async (width,knee,z,dy)=>{
- let bad=0,max=0,count=0,peak=0;
- const setup=SCENES.lass_tired.setup+`;const a=p.model.lad,s=a.stand.bind(a);a.stand=(x,b,c,o)=>s(${width},b+${z},c+${z},{...o,knee:${knee}});const pose=a.pose.bind(a);a.pose=(dt,p,sp,T,st)=>{pose(dt,p,sp,T,st);T.bodyY+=${dy}}`;
- await play({who:'lass',setup,keys:[[980,'']]},(p,f)=>{
-  if(f%5)return;
-  const n=through(p.model);if(n>max){max=n;peak=f}if(n)bad++;count+=n;
-  if(!width&&f===120)console.log('STATE',p.model.mien);
+for(const who of ['lass']){
+ let bad=0,peak=0,max=0,n=0;
+ await play({...SCENES.lass_tired,who,keys:[[1080,'']]},(p,f)=>{
+  if(p.model.mien!=='tired')throw Error('not tired at '+f);
+  const hits=through(p.model);n++;if(hits)bad++;if(hits>max){peak=f;max=hits}
  });
- console.log('SAMPLE',width,knee,z,dy,'bad',bad,'max',max,'count',count,'peak',peak);
-};
-for(const [w,k] of [[.17,.35],[.17,.2],[.17,.1],[.17,.05],[.17,0],[.17,-.1],[.17,-.2],[.16,.05],[.15,.05]])for(const z of [0,-.02])for(const dy of [0])await trial(w,k,z,dy);
+ console.log('CHECK',who,n,bad,max,peak);
+ if(bad)process.exit(1);
+}
 process.exit(0);
