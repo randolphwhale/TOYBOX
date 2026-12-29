@@ -37,7 +37,7 @@ export const SCENES = {
   f_slap: { keys: [[24, 'KeyX KeyW'], [2, 'KeyX ' + Q], [40, 'KeyX']], from: 20, every: 2, count: 16, views: ['side', 'q', 'chase'] },
   f_airwhirl: { keys: [[9, J], [2, J + ' ' + A], [3, J + ' ' + A + ' ' + Q], [60, J]], from: 9, every: 2, count: 20, views: ['side', 'q', 'chase'] }, // the two buttons two frames apart
   f_bag: { level: [P('b', 'punching_bag', [0, 0, 1.15])], keys: [[4, ''], [2, A], [14, ''], [2, A], [14, ''], [2, A + ' ' + Q], [90, '']], from: 3, every: 4, count: 24, views: ['side', 'q', 'chase'], dist: 1.4 },
-  f_grab: { setup: "for(const e of w.entities)if(e.isActor&&e!==p){e.hp=e.maxHp=30}", level: [P('e', 'enemy_walker', [0, 0, 1.4], [1, 1, 1], { behavior: 'stand', speed: 0, hp: 9 })], keys: [[4, ''], [6, S], [2, S + ' ' + A], [30, ''], [9, W], [3, 'KeyE'], [45, ''], [2, A], [60, '']], from: 22, every: 7, count: 22, views: ['side', 'q', 'chase'], dist: 1.4 },
+  f_grab: { setup: "for(const e of w.entities)if(e.isActor&&e!==p){e.hp=e.maxHp=30}", level: [P('e', 'enemy_walker', [0, 0, 1.4], [1, 1, 1], { behavior: 'stand', speed: 0, hp: 9 })], keys: [[4, ''], [6, S], [2, S + ' ' + A], [30, ''], [9, W], [3, 'KeyQ'], [45, ''], [2, A], [60, '']], from: 22, every: 7, count: 22, views: ['side', 'q', 'chase'], dist: 1.4 },
   idle: { every: 20, count: 8 },
   lass_idle: { who: 'lass', from: 60, every: 20, count: 8, views: ['front', 'side', 'back', 'q'] },
   // the little habits and nodding off: times as in src/play/player/idles.js (first at 10 s, then every 14 s; asleep after 66 s alone)
@@ -55,12 +55,12 @@ export const SCENES = {
   lad_tired: { setup: 'if(w.ctx.game)w.ctx.game.hearts=1;p.hearts=1', from: 40, every: 25, count: 20, views: ['front', 'side', 'q', 'back'] },
   lass_tired: { who: 'lass', setup: 'if(w.ctx.game)w.ctx.game.hearts=1;p.hearts=1', from: 40, every: 8, count: 10, views: ['front', 'side', 'back'] },
   walk: { keys: [[90, W + ' KeyX']], from: 30, every: 4 },
-  ball_in: { ...BALL, keys: [[2, 'KeyE'], [60, '']], from: 0, every: 4, count: 12 },
-  ball_roll: { ...BALL, keys: [[2, 'KeyE'], [40, ''], [120, W]], from: 60, every: 5, count: 12 },
-  ball_turn: { ...BALL, keys: [[2, 'KeyE'], [40, ''], [60, W], [60, 'KeyD'], [60, 'KeyS']], from: 95, every: 8, count: 12 },
-  ball_jump: { ...BALL, keys: [[2, 'KeyE'], [50, ''], [20, J], [60, '']], from: 50, every: 4, count: 12 },
+  ball_in: { ...BALL, keys: [[2, 'KeyQ'], [60, '']], from: 0, every: 4, count: 12 },
+  ball_roll: { ...BALL, keys: [[2, 'KeyQ'], [40, ''], [120, W]], from: 60, every: 5, count: 12 },
+  ball_turn: { ...BALL, keys: [[2, 'KeyQ'], [40, ''], [60, W], [60, 'KeyD'], [60, 'KeyS']], from: 95, every: 8, count: 12 },
+  ball_jump: { ...BALL, keys: [[2, 'KeyQ'], [50, ''], [20, J], [60, '']], from: 50, every: 4, count: 12 },
   ball_float: { ...BALL, level: [P('w', 'water', [0, 0, 6], [6, 0.8, 6]), P('ball', 'ride_ball', [0, 2.5, 3])], setup: 'p.teleport({x:1.7,y:3.2,z:3});for(let i=0;i<2;i++)step();p.mount(w.entities.find((e)=>e.part.type==="ride_ball"));for(let i=0;i<60;i++)step();', keys: [[60, W], [60, '']], from: 0, every: 9, count: 12 },
-  ball_out: { ...BALL, keys: [[2, 'KeyE'], [50, ''], [2, 'KeyE'], [60, '']], from: 51, every: 4, count: 12 },
+  ball_out: { ...BALL, keys: [[2, 'KeyQ'], [50, ''], [2, 'KeyQ'], [60, '']], from: 51, every: 4, count: 12 },
   run: { keys: [[90, W]], from: 50, every: 2, count: 10 },
   start_stop: { keys: [[25, W], [40, '']], from: 1, every: 5, count: 10 },
   skid: { keys: [[45, W], [40, 'KeyS']], from: 44, every: 3, count: 9 },
@@ -135,7 +135,7 @@ export const SCENES = {
   gear_blaster: { setup: GIVE('base_toy_blaster'), keys: [[4, ''], [3, M], [12, ''], [90, 'Mouse2 ' + W]], from: 2, every: 6, count: 12 },
   // real objects, really picked up: LOAD(id, scale) puts one in front of him
   ...Object.fromEntries([['crate', 'base_crate'], ['barrel', 'base_barrel'], ['bomb', 'base_bomb'], ['ball', 'base_beach_ball'], ['boulder', 'base_boulder'], ['pot', 'base_clay_pot'], ['egg', 'crumb_egg'], ['big', 'base_crate', 1.6], ['tiny', 'base_crate', 0.5], ['snowball', 'frost_giant_snowball'], ['cone', 'stomp_traffic_cone'], ['bus', 'stomp_toy_bus']].flatMap(([n, id, k = 1]) => {
-    const level = [P('prop', id, [0, 0, 1.15 * Math.max(1, k)], [k, k, k])], keys = (a) => [[6, ''], [3, 'KeyE'], ...a];
+    const level = [P('prop', id, [0, 0, 1.15 * Math.max(1, k)], [k, k, k])], keys = (a) => [[6, ''], [3, 'KeyQ'], ...a];
     return [
       ['carry_' + n, { level, keys: keys([[60, '']]), from: 60, every: 30, count: 1, views: ['side', 'front', 'q', 'chase', 'top'] }],
       ['pick_' + n, { level, keys: keys([[60, '']]), from: 6, every: 3, count: 10, views: ['side', 'q', 'chase'] }],
@@ -149,10 +149,10 @@ export const SCENES = {
   })),
   carry_mount: { level: [P('prop', 'base_crate', [0, 0, 1.2]), P('m', 'travel_trotter', [2.2, 0, 0])], setup: "p.loadout.carry.pickUp(w.entities.find(e=>e.isProp));for(let i=0;i<20;i++)step();const m=w.entities.find(e=>e.isMount);p.mount?.(m);for(let i=0;i<30;i++)step();", keys: [[40, ''], [60, W]], from: 5, every: 15, count: 6, dist: 1.5, views: ['side', 'q', 'back'] },
   ...Object.fromEntries([['zipline', 'zipline'], ['glider', 'vh_hang_glider'], ['swing', 'swing_rope'], ['trolley', 'vh_spark_trolley'], ['kite', 'dune_glyph_kite'], ['rocket', 'vh_whizzbang'], ['arcade', 'fun_arcade_brick_bopper'], ['paper', 'vh_paper_glider'], ['gull', 'vh_gull_glider'], ['tether', 'vh_tether_kite'], ['dandelion', 'meadow_vh_dandelion_glider'], ['tide', 'tide_gull_glider'], ['dart', 'fold_vh_dart_glider'], ['cloud', 'cloud_thermal_sailplane'], ['travel', 'travel_paper_glider']].flatMap(([n, id]) => [['', "p.loadout.carry.pickUp(w.entities.find(e=>e.isProp));for(let i=0;i<20;i++)step();"], ['_free', '']].map(([x, take]) => ['hang_' + n + x, { level: [P('prop', 'wooden_crate', [0, 0, 1.2]), P('m', id, [3, 4, 0])], setup: take + "const m=w.entities.find(e=>e.part?.id==='m');p.pos.copy(m.pos);p.grounded=false;p.mount(m);", keys: [[60, '']], from: 8, every: 9, count: 5, dist: 1.4, views: ['side', 'front', 'q', 'back'] }]))),
-  carry_steps: { level: [P('prop', 'base_crate', [0, 0, 1.2]), ...[1, 2, 3, 4, 5].map((k) => P('s' + k, 'block', [0, 0, 3 + k], [3, 0.35 * k, 1]))], keys: [[6, ''], [3, 'KeyE'], [30, ''], [70, W]], from: 30, every: 6, count: 12, dist: 1.5, views: ['side', 'q', 'back'] },
-  ...Object.fromEntries([['crate', 'wooden_crate'], ['barrel', 'base_barrel'], ['bomb', 'base_bomb'], ['ball', 'base_beach_ball']].map(([n, id]) => ['carrystairs_' + n, { level: [P('prop', id, [0, 0, 1.2]), P('st', 'stairs', [0, 0, 4]), P('top', 'block', [0, 0, 7], [4, 2, 2])], keys: [[6, ''], [3, 'KeyE'], [30, ''], [80, W], [30, '']], from: 40, every: 6, count: 12, eyeY: 1.6, dist: 1.5, views: ['side', 'q', 'back'] }])),
+  carry_steps: { level: [P('prop', 'base_crate', [0, 0, 1.2]), ...[1, 2, 3, 4, 5].map((k) => P('s' + k, 'block', [0, 0, 3 + k], [3, 0.35 * k, 1]))], keys: [[6, ''], [3, 'KeyQ'], [30, ''], [70, W]], from: 30, every: 6, count: 12, dist: 1.5, views: ['side', 'q', 'back'] },
+  ...Object.fromEntries([['crate', 'wooden_crate'], ['barrel', 'base_barrel'], ['bomb', 'base_bomb'], ['ball', 'base_beach_ball']].map(([n, id]) => ['carrystairs_' + n, { level: [P('prop', id, [0, 0, 1.2]), P('st', 'stairs', [0, 0, 4]), P('top', 'block', [0, 0, 7], [4, 2, 2])], keys: [[6, ''], [3, 'KeyQ'], [30, ''], [80, W], [30, '']], from: 40, every: 6, count: 12, eyeY: 1.6, dist: 1.5, views: ['side', 'q', 'back'] }])),
   carry_small: { level: [P('prop', 'base_crate', [0, 0, 1.1])], setup: "p.scale=0.6;p.model.growScale=0.6;p.loadout.carry.pickUp(w.entities.find(e=>e.isProp))", keys: [[60, W]], from: 20, every: 6, count: 6, dist: 1.4 },
-  carry_triple: { level: [P('prop', 'base_beach_ball', [0, 0, 1.1])], keys: [[6, ''], [3, 'KeyE'], [40, W], [14, W + ' ' + J], [22, W], [14, W + ' ' + J], [30, W], [14, W + ' ' + J], [60, W]], from: 124, every: 4, count: 13, views: ['side', 'q'] },
+  carry_triple: { level: [P('prop', 'base_beach_ball', [0, 0, 1.1])], keys: [[6, ''], [3, 'KeyQ'], [40, W], [14, W + ' ' + J], [22, W], [14, W + ' ' + J], [30, W], [14, W + ' ' + J], [60, W]], from: 124, every: 4, count: 13, views: ['side', 'q'] },
   small: { setup: 'p.scale=0.6;p.model.growScale=0.6', keys: [[60, W], [3, W + ' ' + M], [60, W]], from: 50, every: 3, count: 12 },
   combo: { ...still('idle', `const n={6:1,20:2,34:3}[i];if(n)p.model.punchAnim({n})`), from: 6, every: 2, count: 24, views: ['chase', 'front', 'side', 'sideR'] },
   punch1: punch(1), punch2: punch(2), punch3: punch(3),
