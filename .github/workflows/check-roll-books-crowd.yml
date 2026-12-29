@@ -1,0 +1,36 @@
+name: Check rolls, landings, books and menu navigation
+on:
+  push:
+    branches: ['checks/roll-books-crowd-6c7a3a5d']
+permissions:
+  contents: read
+jobs:
+  targeted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare existing test tools
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Recheck centred landings and armour
+        run: node dev/qa/compare-stomp-order.mjs
+      - name: Measure movement and roll speeds
+        if: ${{ !cancelled() }}
+        run: |
+          node dev/A/movement.metrics.mjs
+          node dev/qa/successor/roll.test.mjs
+      - name: Test the book reader
+        if: ${{ !cancelled() }}
+        run: node dev/qa/books_reader.mjs
+      - name: Navigate menus and remap controls
+        if: ${{ !cancelled() }}
+        run: node dev/qa/s4_menus.mjs --build
