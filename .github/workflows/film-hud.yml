@@ -1,0 +1,27 @@
+name: Heroes interface check
+on:
+  push:
+    branches: [heroes/film-hud]
+permissions:
+  contents: read
+jobs:
+  hud:
+    name: The letters and windows over the game
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      NODE_OPTIONS: --max-old-space-size=5120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(find ~/Library/Caches/ms-playwright -name chrome-headless-shell -type f)" >> "$GITHUB_ENV"
+      - run: node dev/qa/successor/gate.mjs --timing=only --jobs=1 --retry
+      - if: failure()
+        run: for f in /tmp/toybox-gate/dev*.log /tmp/toybox-gate/build.log; do echo "=== $f"; cut -c1-400 "$f" | tail -60; done
+
+
