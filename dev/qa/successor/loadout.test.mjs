@@ -24,7 +24,7 @@ const now = (eq) => `${eq.active}/${eq.left}/${eq.stowed}/${eq.back} [${eq.bag.m
 
 console.log('hands');
 ok('sword, mallet, hook, blaster and discus take one hand', [S, M, H, B, D].every((id) => handsOf(getWeapon(id)) === 1)); ok('bow, slingshot and shotgun take two', [BOW, SLING, GUN].every((id) => handsOf(getWeapon(id)) === 2));
-{ const list = [...registry.weapons?.values?.() || []]; for (const id of [S, M, H, B, D, BOW, SLING, GUN]) if (!list.length) list.push(getWeapon(id)); ok('every weapon here says how many hands it takes', list.every((r) => [1, 2].includes(handsOf(r))), list.length + ' weapons'); }
+{ const { SLICE } = await import('../../../src/successor/curation.js'), known = new Set([S, M, H, B, D, BOW, SLING, GUN]), fresh = [...SLICE.weapon].filter((id) => !known.has(id)); ok('a new weapon in the slice is added to one of the two lines above, so that its hands are a choice and not a guess', !fresh.length, fresh.join()); }
 ok('three of one hand fit, with a two-handed one only two', fitsHim([S, M, H].map(getWeapon)) && !fitsHim([S, M, H, B].map(getWeapon)) && fitsHim([BOW, S].map(getWeapon)) && fitsHim([BOW, GUN].map(getWeapon)) && !fitsHim([BOW, S, M].map(getWeapon)));
 
 console.log('picking up, without a menu');

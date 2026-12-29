@@ -1173,7 +1173,7 @@ registerPropSection({
   render(el,c){
     const l=c.ed.store.getLevel(),W=heroWords(l),id=c.parts[0].type.slice(5),says=c.parts.length===1&&weaponSays(weaponsNow(l),id),now=c.parts[0].props?.$dies||'';
     if(says)el.append(h('p',{class:'tb-xnote'},W(`Every ${getWeapon(id).label} here ${says}.`)));
-    el.append(h('div',{class:'tb-row tb-row-col'},h('label',{},W('When he dies, this one is')),h('select',{class:'tb-select','data-dies':'',onchange:e=>{const v=e.target.value||undefined;c.ed.beginEdit();c.ed.liveEdit(()=>({props:{$dies:v}}));c.ed.commitEdit('When he dies')}},
+    el.append(h('div',{class:'tb-row tb-row-col'},h('label',{style:{width:'auto'}},W('When he dies, this one is')),h('select',{class:'tb-select','data-dies':'',onchange:e=>{const v=e.target.value||undefined;c.ed.beginEdit();c.ed.liveEdit(()=>({props:{$dies:v}}));c.ed.commitEdit('When he dies')}},
       [['','As set for its kind'],...Object.entries(DIES_SAYS)].map(([v,t])=>h('option',{value:v,selected:now===v},t)))),
       h('button',{class:'tb-act',style:{width:'100%'},'data-open':'weapons',onclick:()=>openWeaponsMenu(c.ed,{scope:'level',weapon:id}),html:icon('gear',16)+' Open Weapons'}));
   }

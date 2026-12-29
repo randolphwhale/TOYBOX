@@ -18,9 +18,9 @@ const CSS = `
 .wp-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; } .wp h2 { margin: 2u 0 6u; font-size: 22u; font-weight: 800; } .wp h3 { flex: none; margin: 8u 2u 3u; font-size: 16u; font-weight: 800; }
 .wp-with { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7u; } .wp-place { min-width: 0; display: flex; flex-direction: column; gap: 3u; font-size: 14u; text-align: center; }
 .wp-it { position: relative; height: 78u; padding: 4u 3u 7u !important; font-size: 14u; line-height: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; color: #5b3a2b; --hh: card #fffaf0 paper 8; }
-.wp-it canvas { width: 48u; height: 48u; } .wp-it.on { --hh: card #ffe8a8 paper 8; } .wp-it.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; } .wp-it.on.nav-focus { --hh: card #ffe8a8 paper 8 | chosen red 8; }
+.wp-it canvas { width: 48u; height: 48u; } .wp-list .wp-it { height: 72u; } .wp-list .wp-it canvas { width: 44u; height: 44u; } .wp-it.on { --hh: card #ffe8a8 paper 8; } .wp-it.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; } .wp-it.on.nav-focus { --hh: card #ffe8a8 paper 8 | chosen red 8; }
 .wp-free { height: 78u; display: grid; place-items: center; padding: 0 6u; font-size: 14u; line-height: 1.1; color: #8f6d5b; --hh: sunk #efe0c2 8; }
-.wp-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(84u, 1fr)); grid-auto-rows: max-content; gap: 7u; padding: 4u 14u 7u 4u; margin-right: -9u; }
+.wp-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(112u, 1fr)); grid-auto-rows: max-content; gap: 7u; padding: 4u 14u 7u 4u; margin-right: -9u; }
 .wp-none { grid-column: 1/-1; padding: 14u 12u; text-align: center; font-size: 15u; line-height: 1.2; color: #8f6d5b; }
 .wp-info { flex: none; min-height: 25u; display: flex; flex-wrap: wrap; align-items: center; gap: 4u; padding: 5u 2u 0; font-size: 15u; } .wp-info b { font-size: 16u; font-weight: 800; margin-right: 3u; }
 .wp-info i { font-style: normal; padding: 3u 8u 5u; color: #fff; --hh: btn leaf 6; } .wp-info i.hands { --hh: btn violet 6; } .wp-info i.worn { --hh: btn orange 6; }
@@ -61,7 +61,7 @@ export function openWeapons({ ctx, eq, onClose }) {
   go.onclick = () => close(); root.addEventListener('pointerdown', (e) => { if (e.target === root) close(); }); root.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   addEventListener('keydown', down, true); addEventListener('keyup', up, true); fill(); show(false);
   nav = domNav(root, { id: 'weapons', pause: true, immediate: true, selector: '.wp-it, .wp-go', onBack: () => close(), onMove: (e) => e?._look?.() }); nav?.focus(root.querySelector('.wp-it') || go);
-  hint.innerHTML = hintHTML([[['up', 'down', 'left', 'right'], 'Look'], ['confirm', 'Take or put away'], ['back', 'Close']]);
+  hint.innerHTML = hintHTML([[['up', 'down', 'left', 'right'], 'Look'], ['confirm', 'Choose'], ['back', 'Close']]);
   return { close, el: root };
 }
 registerPanelOpener('weapons', () => globalThis.app?.world?.ctx?.equipment?.open());
