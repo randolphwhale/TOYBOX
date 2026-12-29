@@ -1,0 +1,29 @@
+name: Wardrobe editor snapshot
+on:
+  push:
+    branches: ['heroes/panting-editor']
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npx vite build --outDir /tmp/wardrobe-editor
+          export PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")
+          export QA_DIST=/tmp/wardrobe-editor
+          node dev/qa/wardrobe-editor.mjs
+          node dev/qa/successor/pieceEditor.test.mjs --only=start
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wardrobe-editor
+          path: "*.jpg"
+          retention-days: 3
