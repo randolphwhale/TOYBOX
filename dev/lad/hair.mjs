@@ -39,7 +39,7 @@ for(const old of [true,false]){
  if(Math.abs(deg)<74 && deg!==0)continue;
  const th=deg*Math.PI/180;c.position.copy(origin).add(new T.Vector3(z*Math.sin(th),.08*z,z*Math.cos(th)));c.lookAt(origin);
  m._faceMat.visible=true;const a=px();
- if((z===4 && [108,-108,110,-110].includes(deg))||deg===0)shots[z+':'+deg]=scan.toDataURL();
+ if((z===2.1&&deg===-98)||(z===4 && [108,-108,110,-110].includes(deg))||deg===0)shots[z+':'+deg]=scan.toDataURL();
  if(!deg)continue;
  m._faceMat.visible=false;const b=px();
  let changed=0;
@@ -61,9 +61,9 @@ for(const old of [true,false]){
     const ctx=c.getContext('2d');ctx.fillStyle='#18364b';ctx.fillRect(0,0,920,544);
     ctx.imageSmoothingEnabled=false;ctx.fillStyle='white';ctx.font='bold 21px system-ui';ctx.textAlign='center';
     for(const [i,s] of [b,a].entries()){
-     const img=new Image();img.src=s['4:-108'];await img.decode();
+     const img=new Image();img.src=s['2.1:-98'];await img.decode();
      const x=8+456*i;ctx.fillText(i?'Fixed':'Before',x+224,36);
-     ctx.drawImage(img,56,52,112,120,x,54,448,480);
+     ctx.drawImage(img,42,37,140,150,x,54,448,480);
     }
     return c.toDataURL();
    },[who,base[key].shots,out.shots]);
