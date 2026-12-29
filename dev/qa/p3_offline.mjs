@@ -14,6 +14,30 @@ try {
  await pg.waitForFunction(()=>window.app && window.__tbFront?.screen==='title',{timeout:60000});
  console.log('title ok');
  await pg.screenshot({path:process.argv[3]+'/title.png'});
+ const stats = await pg.evaluate(async () => {
+   const imports = JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports;
+   const ids = Object.keys(imports).filter(k => k.startsWith('toybox/sound-'));
+   const ctx = new OfflineAudioContext(1, 1, 44100);
+   let count = 0;
+   for (const id of ids) {
+     const {default: takes} = await import(id);
+     if (!takes.length) throw new Error('Empty instrument ' + id);
+     for (const take of takes) {
+       const bytes = Uint8Array.from(atob(take.mp3), c => c.charCodeAt(0));
+       const audio = await ctx.decodeAudioData(bytes.buffer);
+       if (!audio.getChannelData(0).some(x => Math.abs(x) > .001)) throw new Error('Silent take in ' + id);
+       count++;
+     }
+   }
+   return { files: ids.length, decoded: count };
+ });
+ console.log('Offline sounds', stats);
+ if (process.argv[2].endsWith('Toybox-Builder.html')) assert.equal(stats.files, 29);
+ await pg.evaluate(()=>{app.renderer.setAnimationLoop(null);window.__tbFront.go('games')});
+ await pg.waitForSelector('[data-act="new"]');
+ console.log('Legacy off, how buttons', await pg.$$eval('[data-act="how"]', nodes=>nodes.length));
+ await pg.evaluate(()=>{window.__tbFront.back();app.setSettings({ display: {legacyLibrary:true} });});
+ console.log('Legacy on');
  await pg.evaluate(()=>{app.renderer.setAnimationLoop(null);window.__tbFront.go('games')});
  await pg.waitForSelector('[data-act="how"]');
  console.log('games',await pg.$$eval('[data-act="how"]',nodes=>nodes.length));

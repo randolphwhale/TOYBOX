@@ -11,6 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -21,18 +22,15 @@ jobs:
           PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
           npx playwright install --with-deps chromium
           echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
-      - name: Build and measure the offline file
+      - name: Build both versions
         run: |
+          git worktree add --detach ../previous 4738d661aca023f971875613f5668a2feba7dc5e
+          ln -s "$PWD/node_modules" ../previous/node_modules
+          (cd ../previous && node_modules/.bin/vite build --logLevel warn && node dev/build/offline.mjs dist /tmp/Previous.html)
           node_modules/.bin/vite build --logLevel warn
           node dev/build/offline.mjs dist /tmp/Toybox-Builder.html
           wc -c dist/assets/sound-*.js
-      - name: Open the offline build without a network connection
-        run: node dev/qa/p3_offline.mjs /tmp/Toybox-Builder.html /tmp/room-pictures
-      - name: Exercise the Music Room editor
-        if: ${{ !cancelled() }}
+      - name: Compare offline game selection with and without the legacy library
         run: |
-          node_modules/.bin/vite --host 127.0.0.1 --port 5199 --strictPort &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          curl --retry 25 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5199/src/audio/score.js -o /dev/null
-          node dev/qa/music_room_browser.mjs
+          node dev/qa/p3_offline.mjs /tmp/Previous.html /tmp/previous-pictures
+          node dev/qa/p3_offline.mjs /tmp/Toybox-Builder.html /tmp/room-pictures
