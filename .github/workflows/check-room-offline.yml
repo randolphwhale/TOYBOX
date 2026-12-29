@@ -1,0 +1,38 @@
+name: Music Room editor and offline build
+on:
+  push:
+    branches: ['checks/music-room-c8ed19b2']
+permissions:
+  contents: read
+jobs:
+  room:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare existing test tools
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Build and measure the offline file
+        run: |
+          node_modules/.bin/vite build --logLevel warn
+          node dev/build/offline.mjs dist /tmp/Toybox-Builder.html
+          wc -c dist/assets/sound-*.js
+      - name: Open the offline build without a network connection
+        run: node dev/qa/p3_offline.mjs /tmp/Toybox-Builder.html /tmp/room-pictures
+      - name: Exercise the Music Room editor
+        if: ${{ !cancelled() }}
+        run: |
+          node_modules/.bin/vite --host 127.0.0.1 --port 5199 --strictPort &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 25 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5199/src/audio/score.js -o /dev/null
+          node dev/qa/music_room_browser.mjs
