@@ -310,5 +310,30 @@
   "date": "2026-12-27",
   "words": "Good, and besides that it can go in the game",
   "later": "2026-12-27, approved the shared disc weapon animations for Lad and Lass after seeing the hold, throw, tracking and catch."
+ },
+ "kt_grind_rail": {
+  "date": "2026-12-28",
+  "words": "yes",
+  "later": "Approved the Grind Rail for the new kart driving."
+ },
+ "kt_wall_run": {
+  "date": "2026-12-28",
+  "words": "yes",
+  "later": "Approved the Bounce Wall for the new kart driving."
+ },
+ "kt_glide_panel": {
+  "date": "2026-12-28",
+  "words": "yes",
+  "later": "Approved the Glide Panel for the new kart driving."
+ },
+ "kt_trick_pipe": {
+  "date": "2026-12-28",
+  "words": "yes",
+  "later": "Approved the Half-Pipe for the new kart driving."
+ },
+ "kart_racer": {
+  "date": "2026-12-28",
+  "words": "yes",
+  "later": "Approved the new driving and camera for player karts and both trick animations. Lad turns toward the camera with both hands raised. Lass winks and blows a kiss with a small pink heart leaving her hand."
  }
 }
