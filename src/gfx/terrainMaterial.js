@@ -128,6 +128,10 @@ export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, w
     sh.vertexShader = 'varying vec3 vTbW; attribute vec4 tbRest; // see pinGround.js; meshes without it read (0, 0, 0, 1)\n' + (ink ? 'varying vec2 vTbI;\n' : '') + (ball ? 'attribute vec3 tbL; varying vec3 vTbL;\n' : tri ? 'attribute vec3 tbL; attribute vec3 tbN; varying vec3 vTbL; varying vec3 vTbN;\n' : '')
       + (cut ? 'varying vec3 vTbP; varying float vTbUp;\n' : '')
       + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 tbw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n tbw = instanceMatrix * tbw;\n#endif\n vTbW = tbRest.w > 1.5 ? tbRest.xyz : (modelMatrix * tbw).xyz; }' + (cut ? CUT_VERTEX : '') + (ink ? '\nvTbI = uv;' : '') + (ball ? '\nvTbL = tbL;' : tri ? '\nvTbL = tbL; vTbN = tbN;' : ''));
+    // Where two lawns are blended into one (landMeld.js says so in the blue of the vertex colour) they cross at a small angle, too small for the
+    // shadow map from further off: it drew thin dark dashes along the seam. There, and only there, a place has to lie deeper to be in shadow
+    if (sheen && vertexColors) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nfloat tbFold = clamp(color.b - color.g, 0.0, 1.0); vColor.b = vColor.g;\n#else\nfloat tbFold = 0.0;\n#endif')
+      .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('directionalLightShadows[ i ].shadowNormalBias', 'directionalLightShadows[ i ].shadowNormalBias * (1.0 + 2.0 * tbFold)'));
     const strand = sheen ? '\n      tbStrand = smoothstep(0.30, 0.52, dot(tbTx.rgb, vec3(0.2126, 0.7152, 0.0722)));' : '';
     const sampleTile = blades ? `
       vec3 tbWt = pow(abs(inverseTransformDirection(normalize(vNormal), viewMatrix)), vec3(6.0)); tbWt /= tbWt.x + tbWt.y + tbWt.z;` : ball ? `

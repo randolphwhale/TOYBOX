@@ -80,7 +80,7 @@ export function meldOf(pieces) {
         for (const [a, b, c] of [[r, p, u], [q, r, u]]) { if (cut.has(id(a, b))) { const v = mid(a, b); next.push([a, v, c, longest(a, v, c)], [v, b, c, longest(v, b, c)]); } else next.push([a, b, c, longest(a, b, c)]); } }
       todo = next; }
     for (const t of todo) out.push(t[0], t[1], t[2]); net.i = out;
-    for (let i = 0; i < P.length / 3; i++) { const m = at(i); if (!m) continue; const x = P[i * 3], z = P[i * 3 + 2], deep = piece.top(x, z) - P[i * 3 + 1], k = clamp(2 - deep / 0.45, 0, 1), up = clamp(N[i * 3] * m.own[0] + N[i * 3 + 1] * m.own[1] + N[i * 3 + 2] * m.own[2], 0, 1) * k; P[i * 3 + 1] += clamp(m.up, -0.2, 0.2) * k;
+    for (let i = 0; i < P.length / 3; i++) { const m = at(i); if (!m) continue; C[i * 3 + 2] = C[i * 3 + 1] + 1; /* (for the shadow, see terrainMaterial.js) */ const x = P[i * 3], z = P[i * 3 + 2], deep = piece.top(x, z) - P[i * 3 + 1], k = clamp(2 - deep / 0.45, 0, 1), up = clamp(N[i * 3] * m.own[0] + N[i * 3 + 1] * m.own[1] + N[i * 3 + 2] * m.own[2], 0, 1) * k; P[i * 3 + 1] += clamp(m.up, -0.2, 0.2) * k;
       const v = [0, 1, 2].map((q) => N[i * 3 + q] + up * (m.n[q] - m.own[q])), l = Math.hypot(...v) || 1; for (let q = 0; q < 3; q++) N[i * 3 + q] = v[q] / l; }
     return net;
   };

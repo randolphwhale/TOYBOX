@@ -24,4 +24,16 @@ for (const [name, [list, places]] of Object.entries(sets)) for (const turn of [0
       if (hits.some((t) => t !== h && t.distance - h.distance < 0.0015 && !back(t) && t.object.userData.k !== h.object.userData.k && !(t.object.userData.turf && h.object.userData.turf) && Math.abs(t.face.normal.dot(h.face.normal)) > 0.98)) { twice++; where ||= h.point.toArray().map((t) => t.toFixed(2)).join(); } } }
   ok(!inside && twice < 2, `${name}, turned ${Math.round(turn * 57.3)}:`, `${n} looks, ${inside} go in between, ${twice} meet two walls at once ${where}`);
 }
+// Seen from above, only the land itself is there: nothing comes up out of the ground past the foot of a ramp, no scrap of grass sticks out at a corner
+const { placeAll } = await import('../../../src/terrain/landShapes.js'), GRASSY = ['top', 'front', 'back', 'left', 'right'], ramps = [[0, 3], [0.5, 4], [1, 3], [0, 8], [0, 0.8], [0.5, 1]].map(([curve, high], i) => slope([8, high, 8], -32 + 13 * i, 0, curve));
+const above = { 'the feet of ramps': [ramps, ramps.flatMap((r) => [-4, 4].map((x) => [r.pos[0] + x, 4])), 0], 'walls of grass that meet': [[B([8, 5, 8], 32, -197, { grass: GRASSY }), B([8, 3, 7], 39, -194, { turn: 28 * Math.PI / 180, grass: GRASSY }), slope([6, 5, 5], 32, -190.6, 0, { grass: ['top', 'left', 'right', 'back'] })], [[35, -193], [35, -192.6], [29, -193], [36, -196.3]], 0],
+  'walls of grass in steps': [[B([8, 4, 8], 0, 0, { grass: GRASSY }), B([8, 2, 6], 0, 7, { grass: GRASSY }), B([5, 2, 5], 6.5, 1, { grass: GRASSY })], [[-4, 4], [4, 4], [4, 3.5], [4, -1.5]], 0] };
+for (const [name, [list, places]] of Object.entries(above)) { if (only && !name.includes(only)) continue;
+  const all = [{ ...ground, size: [160, 3, 460] }, ...list], g = landGroup(all), land = placeAll(all), meshes = [], ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), V = new THREE.Vector3(); let n = 0, out = 0, dark = 0, where = ''; g.updateMatrixWorld(true);
+  g.traverse((m) => { if (m.isMesh && m.name !== 'grass-blades') { m.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); meshes.push(m); } }); const feet = name.includes('feet');
+  for (const [px, pz] of places) for (let i = -30; i <= 30; i++) for (let j = -30; j <= 30; j++) { const x = px + i * 0.02 + 0.003, z = pz + j * 0.02 + 0.004, by = land.slice(1).filter((p) => p.plan(x, z) < (feet ? 0.17 : 0.012)); if (feet ? z < pz + 0.02 : by.length) continue; n++;
+    ray.set(V.set(x, 20, z), down); const h = ray.intersectObjects(meshes, false)[0], c = h.object.geometry.attributes.color, shade = Math.min(...[h.face.a, h.face.b, h.face.c].map((k) => c.getX(k)));
+    const soft = feet ? ray.set(V.set(px > list.find((r) => Math.abs(r.pos[0] - px) < 5).pos[0] ? px - 2 : px + 2, 20, z), down) || ray.intersectObjects(meshes, false)[0].point.y : 0; // (the grass is rounded into the ground at the foot: as high there as in the middle of the ramp)
+    if (h.point.y > soft + 0.01) { out++; where ||= h.point.toArray().map((t) => t.toFixed(2)).join(); } else if (shade < 0.9) { dark++; where ||= h.point.toArray().map((t) => t.toFixed(2)).join(); } }
+  ok(!out && !dark, `${name}, from above:`, `${n} places beside the land, ${out} with something sticking out, ${dark} dark ${where}`); }
 console.log(bad ? `${bad} problems` : 'all ok'); process.exit(bad ? 1 : 0);
