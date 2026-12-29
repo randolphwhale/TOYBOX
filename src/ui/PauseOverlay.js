@@ -35,6 +35,9 @@ const FOOT_KEYS = [['Move', ['up', 'left', 'down', 'right'], ''], ['Run', ['run'
 const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['left', 'right'], '/'], ['Hop / rise', ['jump']], ['Special / descend', ['crouch']], ['Use / fire', ['attack']],
   ['Trick', ['trick']], ['Horn', ['whistle']], ['Look back', ['lookBack']], ['Get out', ['action']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
   ['Zoom', ['zoomIn', 'zoomOut'], '/'], ['Retry (hold)', ['respawn'], '', 'global'], ['Editor', ['backToEditor'], '', 'global']];
+// in a kart (play/kartInput.js); it goes by itself
+const KART_KEYS = [['Steer', ['steer']], ['Drift, charge a jump', ['drift']], ['Slow (twice: back)', ['brake']], ['Use item', ['item']], ['Look behind', ['look']], ['Horn', ['horn']],
+  ['Trick in the air', ['trick']], ['Get out', ['action'], '', 'vehicle'], ['Retry (hold)', ['respawn'], '', 'global'], ['Editor', ['backToEditor'], '', 'global']];
 // The Attacks page with empty hands (with a weapon in them it lists that weapon's moves instead: systems/weaponMoves.js): [move id (player/moveset.js), steps, a word in front]; a step is the actions pressed together. Moves the maker took away are left out.
 const R = ['attack'], S = ['crouch', 'attack'];
 const COMBOS = [['punchCombo', [R, R, R], 'Upper hook'], ['burstKick', [R, R, S]], ['downPunch', [R, S, R]], ['flipKick', [R, S, S]]];
@@ -188,10 +191,10 @@ export class PauseOverlay {
   renderKeys() {
     const app = this.app(), player = app?.world?.player;
     const guide = movementGuide(player);
-    const ctx = guide?.context || (player?.mounted || (!player && app?.world?.input?.context==='vehicle') ? 'vehicle' : 'foot');
+    const kart = !guide && !!player?.mounted?.kb?.drive, ctx = kart ? 'kart' : guide?.context || (player?.mounted || (!player && app?.world?.input?.context==='vehicle') ? 'vehicle' : 'foot');
     const fam = getFamily(); const inEditor = !app?.trip && !app?.runner;
     const rows = guide ? [...guide.rows,...FOOT_KEYS.filter(row=>['lookLeft','recentre','zoomIn','respawn','backToEditor'].includes(row[1][0]))]
-      : ctx === 'vehicle' ? VEHICLE_KEYS : FOOT_KEYS;
+      : kart ? KART_KEYS : ctx === 'vehicle' ? VEHICLE_KEYS : FOOT_KEYS;
     // with nothing in his hands there is no gear to drop, and with one thing none to change to (a power suit in reserve swaps on the same key)
     const gear = player?.loadout?.eq?.list?.length || 0, none = ([label]) => label === 'Drop gear' && !gear && !player?.loadout?.carry?.item || label === 'Change gear' && gear < 2 && !player?.suitReserve;
     this.moves = rows.filter((r) => (r[0] !== 'Editor' || inEditor) && !(player && ctx === 'foot' && none(r))).map(([label, acts, join = '', cx, pic]) => {
@@ -201,7 +204,7 @@ export class PauseOverlay {
       const keys = infos.filter((x, i) => !i || x.label !== infos[i - 1].label); // a stick or the mouse is named once
       return { label: label === 'Editor' && this.handlers.exitLabel && /Attic/.test(this.handlers.exitLabel()) ? 'Attic' : label, keys, join, twice: run, pic: pic || MOVE_OF[c]?.[acts[0]] || '' };
     });
-    this.movesTitle = guide?.title || (ctx === 'vehicle' ? 'Riding' : 'On foot'); this.keysHead.textContent = `${this.movesTitle} · ${FAMILY_NAME[fam] || ''}`;
+    this.movesTitle = guide?.title || (kart ? 'In a kart' : ctx === 'vehicle' ? 'Riding' : 'On foot'); this.keysHead.textContent = `${this.movesTitle} · ${FAMILY_NAME[fam] || ''}`;
     this.keys.replaceChildren(...this.moves.map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.keys.map((k) => k.label).join(m.join ? ` ${m.join} ` : ' ') + (m.twice ? ' ×2' : ''))))); this._msig = this.keys.textContent;
   }
   armed() { return this.app()?.world?.player?.loadout?.attackList?.() || null; }

@@ -236,7 +236,7 @@ export class EditorScene {
   // fx_overlap: overlapping parts get deterministic depth sinks (gfx/depthOrder.js), re-solved shortly after edits settle
   syncDepth() {
     this._depthAt = 0; const seq = (this._seq ||= new Map()); const items = [];
-    for (const [id, e] of this.entries) { if (e.hidden) continue; if (!seq.has(id)) seq.set(id, (this._seqN = (this._seqN || 0) + 1)); items.push({ obj: e.holder, box: this.boxFor(e), order: seq.get(id) }); }
+    for (const [id, e] of this.entries) { if (e.hidden) continue; if (!seq.has(id)) seq.set(id, (this._seqN = (this._seqN || 0) + 1)); items.push({ obj: e.holder, box: this.boxFor(e), order: seq.get(id), road: !!e.part.type?.startsWith?.('kt_') }); }
     try { return assignDepthOrder(items, { pad: 0.02 }); } catch (err) { console.warn('[editor] depth order', err); return null; }
   }
   // world AABB of a part's model (cached; recomputed after moves). Used to cull raycasts in big levels.

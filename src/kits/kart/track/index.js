@@ -40,7 +40,7 @@
 //   install(ctx, world, kit?) -> {service, trackFor, createTrack, getTrack() (null while the level has no track), tracks(), track}
 //     called once by src/kits/kart/index.js (W3-03); the default export carries the same functions
 import {
-  SURFACES, SURF, FLAG, xsParams, xsAt, pieceGeom, isTrackPiece, isGridPiece, kartZoneOf, DECK_Y,
+  SURFACES, SURF, FLAG, xsParams, xsAt, easeAt, pieceGeom, isTrackPiece, isGridPiece, kartZoneOf, DECK_Y,
 } from '../../../parts/kit_kart_track.js';
 import { ribbonSpec, RIBBON_PROFILES } from '../../../terrain/ribbon.js';
 
@@ -145,8 +145,9 @@ export class Track {
     if (moved) this._index();
   }
   // per-sample cross-section params (flat sections are cheap; others depend on the width there)
-  xp(seg, i) {
+  xp(seg, i, s = seg.S[i]) {
     if (seg.prof.kind === 'flat') return { kind: 'flat', f: seg.W[i] / 2, r: 1, phi: 0, umax: seg.W[i] / 2, wrap: false };
+    if (seg.prof.rise || seg.prof.settle) return xsParams(seg.prof, seg.W[i], easeAt(seg.prof, s, seg.len));
     if (!seg._xp) seg._xp = new Map();
     const w = Math.round(seg.W[i] * 20) / 20; let x = seg._xp.get(w); if (!x) { x = xsParams(seg.prof, w); seg._xp.set(w, x); } return x;
   }
@@ -213,7 +214,7 @@ export class Track {
   }
   surfacePoint(segId, s, u, h = 0, out = {}) {
     const seg = typeof segId === 'object' ? segId : this.segs[segId]; const f = this.frame(seg, s, out._f || (out._f = {}));
-    const x = this.xp(seg, f.i); const q = xsAt(x, u, out._q || (out._q = {}));
+    const x = this.xp(seg, f.i, clamp(s, 0, seg.len)); const q = xsAt(x, u, out._q || (out._q = {}));
     const n = norm(sub(mul(f.U, q.dl), mul(f.L, q.dy))); const eU = norm(add(mul(f.L, q.dl), mul(f.U, q.dy)));
     out.pos = add(add(f.P, add(mul(f.L, q.l), mul(f.U, q.y))), mul(n, h)); out.n = n; out.eU = eU; out.T = f.T; out.l = q.l; out.y = q.y; out.dl = q.dl; out.dy = q.dy; out.k = q.k; out.f = f; out.xp = x;
     return out;
@@ -244,17 +245,17 @@ export class Track {
       const d = sub(pos, seg.P[i]); const ds = dot(d, seg.T[i]); if (Math.abs(ds) > 1.2) return;
       const raw = seg.S[i] + ds; if (raw > seg.len + (seg.next.length ? 1.2 : 0.02) || raw < (seg.prev.length ? -1.2 : -0.02)) return; // past an open end: off the road
       const s = clamp(raw, 0, seg.len); const f = this.frame(seg, s, {});
-      const dd = sub(pos, f.P); const l = dot(dd, f.L), y = dot(dd, f.U); const x = this.xp(seg, f.i);
+      const dd = sub(pos, f.P); const l = dot(dd, f.L), y = dot(dd, f.U); const x = this.xp(seg, f.i, s);
       if (raw > 0 && raw < seg.len && Math.abs(dot(dd, f.T)) > 1.2) return; // projected through a sharp kink (a kicker's back drop): not on this frame
       let u, h;
       if (x.kind === 'flat') { u = l; h = y; }
       else {
         const al = Math.abs(l), sg = l < 0 ? -1 : 1;
-        if (x.kind !== 'tube' && al <= x.f && y < x.r * 0.5) { u = l; h = y; }
-        else { const cx = sg * x.f; const ph = Math.atan2(al - x.f, x.r - y); const phc = x.wrap ? ph : clamp(ph, 0, x.phi); u = sg * (x.f + x.r * phc); h = x.r - Math.hypot(l - cx, y - x.r); if (x.kind === 'tube') { const a = Math.atan2(l, x.r - y); u = x.r * a; h = x.r - Math.hypot(l, y - x.r); } }
+        if (x.side && sg !== x.side || x.kind !== 'tube' && al <= x.f && y < x.r * 0.5) { u = l; h = y; }
+        else { const cx = sg * x.f; const ph = Math.atan2(al - x.f, x.r - y); const phc = x.wrap ? ph : clamp(ph, 0, x.phi); u = sg * (x.f + x.r * phc); h = x.r - Math.hypot(l - cx, y - x.r); if (!x.wrap && phc !== ph) { const c = Math.cos(phc), d = Math.sin(phc), a1 = al - x.f - x.r * d, b1 = y - x.r * (1 - c); h = b1 * c - a1 * d; if (ph > phc || y > x.r) u += sg * Math.max(0, a1 * c + b1 * d); } /* past the lip: how far above the wall's own line, and how far beyond its end */ if (x.kind === 'tube') { const a = Math.atan2(l, x.r - y); u = x.r * a; h = x.r - Math.hypot(l, y - x.r); } }
       }
       if (h > maxH || h < minH) return;
-      const er = x.kind === 'flat' ? this.edgeRange(seg, f.i) : { left: x.umax, right: x.umax };
+      const er = x.kind === 'flat' ? this.edgeRange(seg, f.i) : x;
       const over = Math.max(0, u - er.left, -u - er.right); if (over > (o.slack ?? 0.6)) return;
       let score = Math.abs(h) + over * 2 + (s <= 0 || s >= seg.len ? Math.abs(ds) : 0);
       if (o.near && o.near.seg === si) score -= 0.25;

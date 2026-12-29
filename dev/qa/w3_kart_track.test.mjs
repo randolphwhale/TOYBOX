@@ -91,7 +91,7 @@ const run = (w, n, fn) => { for (let i = 0; i < n; i++) { if (fn && fn(i) === fa
 
 // ------------------------------------------------------------------ 4 drift tiers (on a wide flat ground slab, no track)
 {
-  const lvl = { version: 1, name: 'drift', settings: { killY: -60 }, parts: [
+  const lvl = { version: 1, name: 'drift', settings: { killY: -60, kartDrive: 'old' }, parts: [
     { id: 'g', type: 'ground_slab', pos: [0, 0, 0], rot: 0, yaw: 0, scale: [30, 1, 30], props: {} },
     { id: 'kart', type: 'kart_racer', pos: [0, 1, -60], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} },
     { id: 'st', type: 'start', pos: [4, 1, -60], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }] };
