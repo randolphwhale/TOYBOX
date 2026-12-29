@@ -197,7 +197,15 @@ export function buildSuccessorLad(pm, M) {
   if (faces) {
     const fm = pm._mat(0xffffff); fm.map = faces[0]; fm.transparent = true; fm.alphaTest = 0.35; fm.depthWrite = false;
     fm.polygonOffset = true; fm.polygonOffsetFactor = -1; fm.polygonOffsetUnits = -1; fm.needsUpdate = true;
-    const shell = add(hg, fm, H); shell.castShadow = false; shell.scale.setScalar(1.004); shell.renderOrder = 1;
+    // The rear UVs jump from one side of the face to the other. A triangle
+    // across that jump can paint a strip of eye through the back of the hair.
+    const paint = hg.clone(), indices = hg.index.array, front = [];
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = indices[i], b = indices[i + 1], c = indices[i + 2], p = hg.attributes.position;
+      if (Math.max(p.getZ(a), p.getZ(b), p.getZ(c)) > 0) front.push(a, b, c);
+    }
+    paint.setIndex(front);
+    const shell = add(paint, fm, H); shell.castShadow = false; shell.scale.setScalar(1.004); shell.renderOrder = 1;
     pm._faceMat = fm; pm._faces = faces;
   }
   add(new THREE.SphereGeometry(nr, n(8), n(6)), M.cheek, H, { p: V3(0, -0.055 * k0, hr[2] * 0.985 + nr * 0.3), s: [1.12, 0.95, 0.9] });
