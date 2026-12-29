@@ -197,7 +197,6 @@ function sideGrass(piece, loops, thick, normal, lawn) {
     for (let k = 0; k <= (all ? N : N - 1); k++) { const p = rim[(k + Math.max(0, first)) % N]; if (!p.side) { run = null; continue; } if (!all && !run) sew(end(p, -1, rim[(k + Math.max(0, first) + N - 1) % N]).reverse()); sew([column(p, 0, 0, 0, 0, 0)]); if (!all && !rim[(k + first + 1) % N].side) { sew(end(p, 1, rim[(k + first + 1) % N])); run = null; } } }
   return net;
 }
-// Cuts a flat net up so that it can bend with a climb: no side of a triangle stays long. (Sides that two share are cut at the same place)
 // The triangles that fill an outline (xy, a list of Vector2, and holes in it). The usual way to find them can cut a corner right across the open where
 // two places of the outline lie almost on one another, on one computer and not on the next. So it is measured, and tried again from other places
 // round the outline (and on the outline that was meant: guide, the same places before they were moved in or out) until nothing sticks out.
@@ -210,6 +209,7 @@ export function fillOf(xy, holes = [], guide = null) {
   }
   return best;
 }
+// Cuts a flat net up so that it can bend with a climb: no side of a triangle stays long. (Sides that two share are cut at the same place)
 function shorten(net, put) {
   const P = net.p, cut = new Map(), long = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 2] - P[b * 3 + 2]), mid = (a, b, k) => (P[a * 3 + k] + P[b * 3 + k]) / 2;
   const half = (a, b) => { const k = a < b ? a + ' ' + b : b + ' ' + a; let m = cut.get(k); if (m === undefined) cut.set(k, m = put(mid(a, b, 0), mid(a, b, 1), mid(a, b, 2))); return m; };
