@@ -1,0 +1,51 @@
+name: Check kick, book reader and editor
+on:
+  push:
+    branches: ['checks/books-hip-fit-0c20c8b4']
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [reader, flat, editor]
+    name: ${{ matrix.mode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare existing test tools
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Measure the seam and rim during a charged kick
+        if: matrix.mode == 'editor'
+        run: node dev/qa/check-hip-fit.mjs
+      - name: Check book editor and preview
+        if: ${{ !cancelled() && matrix.mode == 'editor' }}
+        run: |
+          TOYBOX_SKIP_MANIFEST=1 ./node_modules/.bin/vite --host 127.0.0.1 --port 5191 --strictPort &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:5191/ -o /dev/null
+          node dev/qa/books_editor.mjs --url http://127.0.0.1:5191
+      - name: Check the reader without 3D
+        if: matrix.mode == 'flat'
+        run: node dev/qa/books_reader.mjs --flat
+      - name: Check the 3D reader by group
+        if: matrix.mode == 'reader'
+        run: |
+          failed=0
+          for group in node text speed contrast keyboard mouse shelf resize cleanup preview
+          do
+            echo "Checking $group"
+            node dev/qa/books_reader.mjs "$group" || failed=1
+          done
+          exit "$failed"
