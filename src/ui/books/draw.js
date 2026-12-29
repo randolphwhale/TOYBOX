@@ -2,10 +2,11 @@
 //   drawPage(g, page, number, style, side, more)   a page from 0, 0: its paper, its text, its number; more: a turned-up corner
 //   drawBoards(g, book, two, left, right)      the cover lying open under the pages; left, right: how thick the pages on each side are
 //   drawCover(g, book, w, h)                   the closed book from the front          drawSpine(g, book, w, h, out)   its back, in a shelf
-//   drawCase, drawShelf, drawFloorShadow, drawLip, drawFrame, carve, drawPips   the bookcase, from the back to the front
+//   drawShelf, drawFloorShadow, drawLip        a flat bookcase, for a browser that cannot show the real one (stage.js)
+//   spineTitle(g, book, w, h)   carve(g, wood, text, x, y, o)   the letters on a book's back, and on the front edge of a shelf
 import { PAGE, BOX, layPage, layTitle } from './layout.js';
 import { bookTitle } from '../../systems/books.js';
-import { C, fill, flat, face, sunk, under, across, down, tone, rr, disc, poly, turned, clipped } from '../handheld/style.js';
+import { C, fill, flat, face, under, across, down, tone, rr, disc, poly, turned, clipped } from '../handheld/style.js';
 import { drawText, drawType, textWidth, fitText, wrapText } from '../handheld/letters.js';
 
 const { W, H, EDGE } = PAGE;
@@ -65,7 +66,7 @@ export function drawCover(g, book, w, h) { // spine on the left
 }
 // ---- the bookcase, seen from a little above: every book shows its top, every board some of its upper side. Plain wood and books, nothing else
 // (w, 29 Dec 2026: "sparser (without the decor objects) and less-stickery")
-export const CASE = { head: 46, foot: 13, side: 13, floor: 12, lip: 9, bay: 130 }; // the top board with the name; the plinth; a side board; a board's upper side and its front edge; from one shelf to the next
+export const CASE = { side: 12, floor: 12, lip: 36, bay: 226 }; // how much of a side board shows; a board's upper side and its front edge; from one shelf to the next
 const lum = (c) => parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11;
 const BOW = 2.5; // how far a round back comes forward
 export function drawSpine(g, book, w, h, out = 0) { // from 0, 0 = the top of its back. out: 0 in the row .. 1 pulled out towards the reader, so that more of its top is seen
@@ -83,39 +84,27 @@ export function drawSpine(g, book, w, h, out = 0) { // from 0, 0 = the top of it
   else if (book.page === 'old') for (const y of [9, h - 20]) { flat(g, dark, band(y + 2, 4)); flat(g, tone(c, 0.1), band(y, 4)); flat(g, pale, band(y, 1)); }
   else flat(g, pale, band(h - 27, 11));
   across(g, back, 0, w, 0.42, 0.06, -0.24, -0.08, 0.06, 0.2, 0.5); down(g, back, 0, h, 0, 0, 0.16);
-  const name = book.title.trim(), top = book.page === 'modern' ? 12 : 18, room = h - top - (book.page === 'modern' ? 32 : 24);
-  if (name) turned(g, w / 2 + 1, top + room / 2 + 2, Math.PI / 2, () => { // a long name takes smaller letters, then two lines
-    let o = { size: 0.85 }, lines = [name]; if (textWidth(name, o) > room) { o = { size: 0.72 }; if (textWidth(name, o) > room && w > 28) { lines = wrapText(name, room, o); if (lines.length > 2) lines = [lines[0], lines.slice(1).join(' ')]; } }
-    lines.forEach((t, i) => drawText(g, fitText(t, room, o), 0, -7 * o.size + (i - (lines.length - 1) / 2) * 12, { ...o, align: 'center', weight: 3.2, color: light ? C.ink : C.cream }));
-  });
+  spineTitle(g, book, w, h);
   if (!out) { flat(g, '#2a143026', back); }
+}
+export function spineTitle(g, book, w, h) { // the name on the back of a book w x h: a long one takes smaller letters, then two lines
+  const name = book.title.trim(); if (!name) return; const light = lum(book.color) > 165, y0 = h * (book.page === 'modern' ? 0.07 : book.page === 'old' ? 0.23 : 0.18), y1 = h * (book.page === 'modern' ? 0.76 : book.page === 'old' ? 0.77 : 0.82), room = y1 - y0 - 4, wide = w - 9;
+  let size = Math.min(1.15, wide / 17), lines = [name]; while (size > 0.85 && textWidth(name, { size }) > room) size -= 0.1;
+  if (textWidth(name, { size }) > room && wide >= 25) { size = 0.8; lines = wrapText(name, room, { size }); if (lines.length > 2) lines = [lines[0], lines.slice(1).join(' ')]; }
+  turned(g, w / 2, (y0 + y1) / 2, Math.PI / 2, () => lines.forEach((t, i) => { const q = fitText(t, room, { size }), y = -7.5 * size + (i - (lines.length - 1) / 2) * 13; const o = { size, align: 'center', weight: 3.2 }; if (!light) drawText(g, q, 0.8, y, { ...o, color: tone(book.color, -0.5) }); drawText(g, q, 0, y, { ...o, color: light ? C.ink : '#fff3cf' }); }));
 }
 export function drawFloorShadow(g, x, y, w, out) { // where a book stands: dark close to it, soft further off
   g.save(); for (const [n, a] of out ? [[5, 0.1], [2, 0.16]] : [[2, 0.16], [0.5, 0.2]]) { g.globalAlpha = a; flat(g, '#24102a', (q) => q.ellipse(x + w / 2 + 1, y + (out ? 2 : 0), w / 2 + n, 2 + n * 0.6, 0, 0, 7)); } g.restore();
 }
-export function drawCase(g, wood, inner, x, y, w, h) { // what lies behind the books. x, y, w, h: the whole case. Inside it the shelves are drawn as they scroll
-  under(g, rr(x, y, w, h, 4), 3, 6); fill(g, wood, rr(x, y, w, h, 3)); const S = CASE.side, l = x + S, iw = w - S * 2, t = y + CASE.head, ih = h - CASE.head - CASE.foot;
-  flat(g, inner, (c) => c.rect(l, t, iw, ih)); flat(g, tone(inner, -0.16), (c) => { for (let i = 1; i < Math.round(iw / 90); i++) c.rect(Math.round(l + (iw * i) / Math.round(iw / 90)), t, 1.5, ih); });
-}
 export function drawShelf(g, wood, inner, x, y, w) { // one bay: y = the front edge of its board, x, w = between the side boards
   const F = CASE.floor, top = y + CASE.lip - CASE.bay, wall = (c) => c.rect(x, top, w, CASE.bay - CASE.lip - F);
-  down(g, wall, top, y - F, 0.5, 0.2, 0.06, 0, 0, 0.12); // the dark under the board above
+  flat(g, inner, wall); down(g, wall, top, y - F, 0.5, 0.2, 0.06, 0, 0, 0.12); // the dark under the board above
   across(g, wall, x, x + w, 0.34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.34);
   flat(g, tone(wood, -0.2), (c) => c.rect(x, y - F, w, F)); down(g, (c) => c.rect(x, y - F, w, F), y - F, y, 0.5, 0.14, 0);
 }
 export function drawLip(g, wood, x, y, w) { // the front edge of a board, before the books
   face(g, tone(wood, 0.06), (c) => c.rect(x, y, w, CASE.lip), 'wood', { rim: false });
 }
-export function drawFrame(g, wood, x, y, w, h) { // the top board, the side boards and the plinth, over the shelves
-  const S = CASE.side, H = CASE.head, F = CASE.foot, t = y + H - 5;
-  for (const [l, s] of [[x, 1], [x + w - S, -1]]) { const q = (c) => c.rect(l, t, S, h - H + 5 - 1); fill(g, wood, q); across(g, q, l, l + S, ...(s > 0 ? [-0.16, 0, 0, 0.16] : [0.16, 0, 0, 0.1])); flat(g, tone(wood, 0.3), (c) => c.rect(s > 0 ? l + S - 1.5 : l, t, 1.5, h - H - F + 5)); }
-  face(g, tone(wood, -0.08), rr(x + 3, y + h - F, w - 6, F, 2), 'wood');
-  g.save(); g.globalAlpha = 0.28; flat(g, '#24102a', (c) => c.rect(x + S, y + H, w - S * 2, 4)); g.restore();
-  under(g, rr(x - 6, y, w + 12, H, 6), 0, 3); fill(g, tone(wood, -0.26), rr(x - 6, y, w + 12, H, 6)); face(g, tone(wood, 0.08), rr(x - 6, y, w + 12, H - 5, 6), 'wood');
-}
 export function carve(g, wood, text, x, y, o) { // letters cut into the wood: dark, with light on their lower edge. On dark wood they are inlaid in cream
   const pale = lum(wood) > 110; const n = parseInt(wood.slice(1), 16), warm = n >> 16 > (n & 255) + 30; drawText(g, text, x, y + 1.2, { ...o, color: pale ? tone(wood, 0.5) : tone(wood, -0.5) }); drawText(g, text, x, y, { ...o, color: pale ? (warm ? '#4a2616' : tone(wood, -0.7)) : C.cream });
-}
-export function drawPips(g, wood, x, y, h, n, from, shown) { // which shelves are in view, on the right side board
-  const p = Math.min(11, (h - 8) / n), t = y + (h - p * n) / 2; for (let i = 0; i < n; i++) { const on = i >= from - 0.5 && i < from + shown - 0.5, s = disc(x, t + p * (i + 0.5), Math.min(3, p * 0.34)); if (on) fill(g, C.gold, s); else sunk(g, tone(wood, -0.4), s); }
 }
