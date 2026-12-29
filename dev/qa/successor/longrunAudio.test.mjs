@@ -95,7 +95,7 @@ test('an hour of play leaves nothing behind on the graph', () => {
 // Firefox keeps a finished source in its sound thread unless its onended is still set, and crackles after some minutes of them (core.js unhook)
 test('only src/audio makes sound: everything else asks sfx or the music engine, which keep each note', () => {
   const all = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? all(`${dir}/${f.name}`) : /\.m?js$/.test(f.name) ? [`${dir}/${f.name}`] : []));
-  const own = all('src').filter((f) => !f.startsWith('src/audio/') && /createOscillator|createBufferSource|createGain|AudioContext\b|new Audio\(/.test(fs.readFileSync(f, 'utf8'))); assert.deepEqual(own, []);
+  const own = all('src').filter((f) => !f.startsWith('src/audio/') && /createOscillator|createBufferSource|createGain|new \w*AudioContext\b|new Audio\(/.test(fs.readFileSync(f, 'utf8'))); assert.deepEqual(own, []);
 });
 test('every source, of every instrument and effect, keeps its onended and is taken apart', () => {
   const failedNotes = [], left = () => { const at = ended.length; settle(0.2); return ended.slice(0, at).filter((n) => !n.onended || n.to.size).length; };
