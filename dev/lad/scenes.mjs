@@ -40,7 +40,13 @@ export const SCENES = {
   f_slap: { keys: [[24, 'KeyX KeyW'], [2, 'KeyX ' + Q], [40, 'KeyX']], from: 20, every: 2, count: 16, views: ['side', 'q', 'chase'] },
   f_airwhirl: { keys: [[9, J], [2, J + ' ' + A], [3, J + ' ' + A + ' ' + Q], [60, J]], from: 9, every: 2, count: 20, views: ['side', 'q', 'chase'] }, // the two buttons two frames apart
   f_bag: { level: [P('b', 'punching_bag', [0, 0, 1.15])], keys: [[4, ''], [2, A], [14, ''], [2, A], [14, ''], [2, A + ' ' + Q], [90, '']], from: 3, every: 4, count: 24, views: ['side', 'q', 'chase'], dist: 1.4 },
-  f_grab: { setup: "for(const e of w.entities)if(e.isActor&&e!==p){e.hp=e.maxHp=30}", level: [P('e', 'enemy_walker', [0, 0, 1.4], [1, 1, 1], { behavior: 'stand', speed: 0, hp: 9 })], keys: [[4, ''], [6, S], [2, S + ' ' + A], [30, ''], [9, W], [48, 'KeyQ'], [62, '']], from: 22, every: 7, count: 22, views: ['side', 'q', 'chase'], dist: 1.4 },
+  // A sweep forbids a grab. Start by a foe knocked down by a burst kick, as in the fight test.
+  f_grab: { setup: `const e = w.entities.find(e => e.isEnemy);
+    p._startStrike('burstkick', p._t);
+    for (let i = 0; i < 90 && !e.carryable; i++) step();
+    p.teleport({x:e.pos.x, y:0, z:e.pos.z - 1}); p.yaw = 0;`,
+    level: [P('e', 'enemy_walker', [0, 0, 1.3], [1, 1, 1], { behavior: 'stand', speed: 0, hp: 30 })],
+    keys: [[6, ''], [48, 'KeyQ'], [62, '']], from: 0, every: 5, count: 22, views: ['side', 'q', 'chase'], dist: 1.4 },
   idle: { every: 20, count: 8 },
   lass_idle: { who: 'lass', from: 60, every: 20, count: 8, views: ['front', 'side', 'back', 'q'] },
   // the little habits and nodding off: times as in src/play/player/idles.js (first at 10 s, then every 14 s; asleep after 66 s alone)
