@@ -1,0 +1,85 @@
+name: Check long Firefox sessions and the packaged sound mixer
+on:
+  push:
+    branches: ['checks/firefox-sound-df49910']
+permissions:
+  contents: read
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up the runner
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          if ! command -v firefox >/dev/null || ! firefox --version; then
+            npx puppeteer browsers install firefox@stable
+            ff=$(find "$HOME/.cache/puppeteer/firefox" -type f -name firefox -print -quit)
+          else
+            ff=$(command -v firefox)
+          fi
+          test -x "$ff"
+          "$ff" --version
+          echo "FIREFOX=$ff" >> "$GITHUB_ENV"
+          if ! command -v pulseaudio || ! command -v pactl; then
+            sudo apt-get update -qq
+            sudo apt-get install -y pulseaudio pulseaudio-utils
+          fi
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=toybox rate=48000
+          pactl set-default-sink toybox
+          pactl info
+      - name: Verify the packaged mixer with a same-origin script policy
+        id: mixer
+        run: |
+          npm run build -- --outDir /tmp/mixer-dist --logLevel error
+          test -s /tmp/mixer-dist/assets/sound-mixer.js
+          node dev/qa/checkPackagedMixer.mjs
+      - name: Exercise the Firefox audio thread for three minutes
+        if: success() || steps.mixer.outcome == 'failure'
+        run: |
+          set -o pipefail
+          node dev/qa/successor/longrunFirefox.test.mjs --secs 180 | tee /tmp/firefox-stress.log
+          grep -q '^PASS the sound thread' /tmp/firefox-stress.log
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up the timing check
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Log the number of starts per scheduled time without changing any thresholds
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const dir = 'dev/qa/successor/';
+          const source = readFileSync(dir + 'musicPlay.test.mjs', 'utf8');
+          const marker = 'assert.ok(list.length > 40';
+          if (!source.includes(marker)) throw new Error('No timing check found');
+          writeFileSync(dir + 'countMusicStarts.mjs', source.replace(marker, `
+            const counts = new Map();
+            for (const [, t] of list) {
+              const key = Math.round(t * 1000);
+              counts.set(key, (counts.get(key) || 0) + 1);
+            }
+            const times = [...counts.keys()].sort((a,b) => a-b);
+            console.log('Busy Music Room', JSON.stringify({starts:list.length, times:times.length, perTime:times.map(t=>counts.get(t)), gapsMs:times.slice(1).map((t,i)=>t-times[i]), late:list.filter(([a,t])=>t<a-0.001).length, player:await ev(()=>__tbAudio.player)}));
+          ` + marker));
+          JS
+          node dev/qa/successor/countMusicStarts.mjs --dist /tmp/timing-dist
