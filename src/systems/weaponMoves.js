@@ -1,9 +1,11 @@
 // What the Attacks page of the pause menu lists while Lad holds a weapon: that weapon's moves, and none of his own punches and kicks (w).
 //   weaponAttacks(loadout) -> null (empty hands: the page lists his own) or { label, combos: [row], singles: [row] }
 //   row = [picture (ui/handheld/movePictures.js), steps, words, verb?]; a step is the actions pressed together. combos are full-width lines
-// A weapon with moves of its own puts them on its record, `attacks: { combos, singles }` (the Discus: DISCUS_ATTACKS in systems/discus.js), and
-// every weapon that runs its own buttons (`control`) has to. For the others the list is read from what systems/loadout.js does with the record,
-// branch by branch; `verb` names the family verb behind a line. dev/qa/successor/weaponAttacks.test.mjs does every such line in the real World.
+// One page for every weapon (w): the moves it shares with others are read from what systems/loadout.js does with the record, branch by branch, in
+// the same words and pictures everywhere, and `verb` names the family verb behind a line. Moves that only this weapon has go on its record,
+// `attacks: { combos, singles }`, and stand among the shared ones without any mark; a line with a `verb` takes the place of the shared one.
+// A weapon that runs its own buttons (`control`) shares only the spin and has to list the rest (the Discus: DISCUS_ATTACKS in systems/discus.js,
+// for other discs to take lines from). dev/qa/successor/weaponAttacks.test.mjs does every shared verb in the real World.
 import { weaponInfo } from './weapons.js';
 
 const R = ['attack'], TAP = ['aim'], AIR = [['jump'], R];
@@ -53,8 +55,8 @@ function readMoves(lo, rec, can) {
 
 export function weaponAttacks(lo) {
   const rec = lo?.activeRec; if (!rec) return null;
-  const can = (id) => lo.player?.moveEnabled?.(id) !== false, list = rec.attacks || readMoves(lo, rec, can);
-  // a line of a weapon's own list that is one of Lad's moves goes when the maker took that move away
-  const kept = (rows) => rows.filter(([id]) => id !== 'spin' && id !== 'weaponSpin' || can('spin') && can('weaponSpin'));
-  return { label: rec.label || rec.id, combos: kept(list.combos || []), singles: kept(list.singles || []) };
+  const can = (id) => lo.player?.moveEnabled?.(id) !== false, spin = (r) => r[0] === 'spin' || r[0] === 'weaponSpin', own = rec.attacks || {}, mine = [...(own.combos || []), ...(own.singles || [])];
+  const all = readMoves(lo, rec, can), shared = (rows) => rows.filter((r) => (spin(r) || !rec.control) && !mine.some((m) => m[2] === r[2] || m[3] && m[3] === r[3]));
+  const singles = shared(all.singles), last = singles.filter(spin);
+  return { combos: [...shared(all.combos), ...(own.combos || [])], singles: [...singles.filter((r) => !spin(r)), ...(own.singles || []), ...last] };
 }

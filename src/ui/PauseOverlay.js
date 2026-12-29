@@ -210,7 +210,7 @@ export class PauseOverlay {
     const p = this.app()?.world?.player, row = ([id, steps, name]) => ({ id, label: name || moveLabel(id), steps: steps.map((s) => { const one = s.length === 2 && shiftInfo(s[0], s[1], { context: 'foot' }); return one ? [one] : s.map((a) => glyphInfo(a, { context: 'foot' })); }) }), can = ([id]) => p?.moveEnabled?.(id) !== false;
     const A = this.armed();
     this.combos = (A ? A.combos : COMBOS.filter(can)).map(row); this.singles = (A ? A.singles : SINGLES.filter(can)).map(row);
-    this.atkHead = A ? 'With the ' + A.label : 'Combos: press again each time a blow lands'; this.keysHead.textContent = this.atkHead;
+    this.atkHead = !A && this.combos.length ? 'Combos: press again each time a blow lands' : ''; this.keysHead.textContent = this.atkHead; // a weapon's page has no heading (w)
     this.keys.replaceChildren(...[...this.combos, ...this.singles].map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.steps.map((s) => s.map((k) => (k.shift ? 'Shift and ' : '') + (k.code === 'Mouse2' ? 'right mouse' : k.code === 'Mouse0' ? 'left mouse' : k.label)).join(' and ')).join(' + '))))); this._msig = this.keys.textContent;
   }
   resume() { this.hide(); this.handlers.onResume?.(); }
@@ -235,7 +235,7 @@ export class PauseOverlay {
   get visible() { return !this.el.classList.contains('tb-hidden'); }
   // ---- the drawing. Everything is placed in units (one pixel of the picture); a page too tall for a small window is drawn smaller
   _plan(G) {
-    const attacks = this.page === 'attacks', moves = this.page === 'moves' || attacks, rows = this.navRows, n = rows.length, two = rows.some((r) => r.length > 1), list = attacks ? (this.combos.length + Math.ceil(this.singles.length / 2)) * 25 + 44 : moves ? Math.ceil(this.moves.length / 2) * 23 + 8 : 0;
+    const attacks = this.page === 'attacks', moves = this.page === 'moves' || attacks, rows = this.navRows, n = rows.length, two = rows.some((r) => r.length > 1), list = attacks ? (this.combos.length + Math.ceil(this.singles.length / 2)) * 25 + 8 + (this.atkHead ? 20 : 0) + (this.combos.length ? 16 : 0) : moves ? Math.ceil(this.moves.length / 2) * 23 + 8 : 0;
     const colW = two ? 212 : attacks ? 580 : moves ? 476 + PICS * 2 : Math.min(300, Math.max(214, ...rows.map(([b]) => Math.ceil(textWidth(b.label, { size: 1.3 })) + 36 + (b.o.on ? 26 : 0)))), w = two ? colW * 2 + 12 : colW, small = n > 6 || moves, hat = small ? 44 : 60, top = hat + 38, pitch = moves ? 32 : Math.max(26, Math.min(38, Math.floor((G.H - top - 44) / n)));
     const height = 26 + list + n * pitch + 6, total = top + height + 12, k = Math.min(1, G.H / total, G.W / (w + 34)), x = Math.round((G.W / k - w) / 2), y = Math.round(Math.max(0, (G.H / k - total) / 2)) + top;
     return { moves, rows, two, list, colW, w, hat, pitch, height, k, x, y, size: pitch >= 34 && !two ? 1.3 : pitch >= 30 ? 1.2 : 1.1, at: (r, c) => ({ x: x + c * (colW + 12), y: y + 24 + list + r * pitch }) };
@@ -274,9 +274,9 @@ export class PauseOverlay {
     const gap = textWidth('+') + 12, wide = (steps) => steps.reduce((n, s, i) => n + (i ? gap : 0) + togetherWidth(s), 0);
     const line = (m, cx, Y, col) => { let kx = cx + col - 14 - wide(m.steps); g.save(); g.translate(cx + 13, Y - 2); g.scale(23 / PIC, 23 / PIC); movePicture(g, m.id, 0, 0); g.restore(); drawText(g, fitText(m.label, kx - cx - 46), cx + 42, Y + 3, { color: C.ink });
       m.steps.forEach((s, i) => { if (i) { drawText(g, '+', kx + 6, Y + 3, { color: C.soft }); kx += gap; } kx += drawTogether(g, s, kx, Y); }); };
-    if (this.combos.length || this.armed()) drawText(g, this.atkHead, x + 16, y + 1, { color: C.redDark });
-    this.combos.forEach((m, i) => line(m, x, y + 20 + i * 25, w));
-    const Y = y + 20 + this.combos.length * 25 + 16, half = Math.ceil(this.singles.length / 2), col = this._attackSplit(w); fill(g, C.shade, rr(x + 16, Y - 11, w - 32, 2, 1));
+    const top = y + (this.atkHead ? 20 : 0); if (this.atkHead) drawText(g, this.atkHead, x + 16, y + 1, { color: C.redDark });
+    this.combos.forEach((m, i) => line(m, x, top + i * 25, w));
+    const Y = top + this.combos.length * 25 + (this.combos.length ? 16 : 0), half = Math.ceil(this.singles.length / 2), col = this._attackSplit(w); if (this.combos.length) fill(g, C.shade, rr(x + 16, Y - 11, w - 32, 2, 1));
     this.singles.forEach((m, i) => line(m, x + (i < half ? 0 : col), Y + (i % half) * 25, i < half ? col : w - col));
   }
   _drawMoves(g, x, y, w) {

@@ -38,9 +38,8 @@ export const DISCUS = {
 // its lines on the pause menu's Attacks page (systems/weaponMoves.js)
 const R = ['attack'], LOW = ['crouch', 'attack'];
 export const DISCUS_ATTACKS = {
-  combos: [['discThrow', [R], 'Throw it ahead'], ['discHold', [R], 'Hold: it stays out, jump on it to bounce'], ['discSeek', [R, R], 'Again while it hovers: after a foe or treasure'], ['discBig', [R, R, R], 'Catch and throw: every third one is big'], ['discPound', [['jump'], ['crouch'], R], 'Ground pound, and it rolls off']],
-  singles: [['discRoll', [LOW], 'Roll, moving'], ['discUp', [LOW], 'Up, standing'], ['discDown', [['jump'], LOW], 'Down, then roll'], ['discAim', [['aim'], R], 'Aimed throw'],
-    ['discAround', [['spin', 'attack']], 'Sweep all round'], ['discRing', [['crouch', 'spin', 'attack']], 'Circle on the ground'], ['spin', [['spin']], 'Spin']],
+  singles: [['discThrow', [R], 'Throw'], ['discHold', [R], 'Hold: bounce on it'], ['discSeek', [R, R], 'Chase'], ['discBig', [R, R, R], 'Big throw'], ['discAim', [['aim'], R], 'Aimed throw'], ['discRoll', [LOW], 'Roll, moving'],
+    ['discUp', [LOW], 'Up, standing'], ['discDown', [['jump'], LOW], 'Down'], ['discPound', [['jump'], ['crouch'], R], 'Pound, roll'], ['discAround', [['spin', 'attack']], 'Sweep'], ['discRing', [['crouch', 'spin', 'attack']], 'Low circle']],
 };
 const D = DISCUS, FLAT = 0.6, HEAD_ON = Math.cos(Math.PI / 6);
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), UP = new THREE.Vector3(0, 1, 0);

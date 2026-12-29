@@ -44,8 +44,11 @@ for (const id of ids) {
   }
 }
 if (!only) {
-  await world(); fresh('discus'); let names = lo.attackList(); ok('the Discus shows its own throws', names.label === 'Discus' && names.combos.length === 5 && names.singles.length === 7, JSON.stringify(names));
+  await world(); fresh('discus'); let names = lo.attackList(); ok('the Discus shows its own throws', names.combos.length === 0 && names.singles.length === 12, JSON.stringify(names));
   p.setMove?.('weaponSpin', false); ok('spinning with a weapon taken away: no such line', !lo.attackList().singles.some((r) => r[0] === 'spin')); p.setMove?.('weaponSpin', true);
+  const sword = getWeapon('wooden_sword'); await world(); fresh('wooden_sword'); const plain = lo.attackList(); sword.attacks = { singles: [['trick', [['attack']], 'Its own trick'], ['trick', [['jump'], ['attack']], 'Its own air cut', 'air']] };
+  const mixed = lo.attackList(); delete sword.attacks; const say = (l) => l.singles.map((r) => r[2]);
+  ok('a move of its own stands among the shared ones, and takes the place of the shared one on the same verb', mixed.combos.length === plain.combos.length && say(mixed).includes('Its own trick') && !say(mixed).includes('Cut in the air') && say(mixed).length === say(plain).length + 1 && say(mixed).at(-1) === 'Spin', say(mixed).join());
   eq.reset(); tick(5); ok('put down: his own moves again', lo.attackList() === null);
 }
 console.log(`[weaponAttacks] ${fail ? fail + ' failed' : 'PASS'}: ${seen} checks, ${ids.length} weapons`); process.exit(fail ? 1 : 0);
