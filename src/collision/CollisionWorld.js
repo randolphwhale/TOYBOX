@@ -26,7 +26,7 @@ const fin0 = (v) => (Number.isFinite(v) ? v : 0);
 const wrapA = (a) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
 const _l = [0, 0], _q = [0, 0], _w = [0, 0], _g = [0, 0], _q3 = [0, 0];
 const _n = new THREE.Vector3(), _n2 = new THREE.Vector3();
-const _rng = [0, 0, 0, 0], _ray = [];
+const _rng = [0, 0, 0, 0], _ray = [], _rw = [0, 0];
 const FINE_MAX = 256;   // a collider covering more fine cells than this goes to the coarse grid
 const COARSE = 64;      // coarse cell size (m)
 const COARSE_MAX = 256; // ... and more coarse cells than this (> ~1 km square) goes to the huge list
@@ -172,7 +172,7 @@ export class CollisionWorld {
     const prevGround = body.groundCollider;
     // walking up a slope: the footprint's leading edge sits higher than the centre, so a ledge at the top of a ramp
     // must be measured from the slope height under the contact point, not from the feet (see _horizontal)
-    body._slopeGround = wasGrounded && prevGround && prevGround.curvedTop && prevGround.enabled && !prevGround.removed ? prevGround : null;
+    body._slopeGround = wasGrounded && prevGround && prevGround.curvedTop && prevGround.enabled && !prevGround.removed ? prevGround : null; this._ramp = body._slopeGround;
 
     // 1. carry by moving ground collider (linear + yaw about its pivot)
     body.carryYaw = 0; body.platformVel.set(0, 0, 0); body.squeezedBy = null; body._carried = false; body.pushedBy = null; this._dt = dt; this._pg = wasGrounded ? prevGround : null;
@@ -551,10 +551,16 @@ export class CollisionWorld {
     // a body held against it was let in and thrown out by turns. So his own ground is judged by its rise over a window that moves along
     // the ray in half steps (whole ones for wide bodies such as karts, which cost more), and another face by all it rises beyond a walkable slope since the lowest place on the way (`low`).
     const K = Math.max(6, Math.ceil(maxT / 0.07)), W = maxT / K, half = !flank && K < 9 ? 2 : 1, dt = W / half, wide = step + W * tanM, H = _ray;
-    const at = (t) => { // height he has to get over at t along the ray: the feet's own where nothing stands in the way
-      const sx = lx + ux * t, sz = lz + uz * t; if (!c.inFoot(sx, sz)) return feet; // the footprint's outer edge is handled by _solidPush
-      const top = c.topLocal(sx, sz); if (top <= feet + 1e-4) return feet; // below the feet
-      const bot = c.bottomLocal(sx, sz); return bot >= head - 0.02 || top <= bot ? feet : top; // under it
+    // The slope he walks on goes on under the ray: what it leads up to is measured from there, not from his feet (as in _solidPush). Measured
+    // from the feet, land cut by a pipe stopped him half a metre before the top of every ramp that runs up to it.
+    const up = flank && this._ramp && this._ramp !== c ? this._ramp : null, foot = (t) => {
+      if (!up) return feet; c.dirToWorld(lx + ux * t, lz + uz * t, _rw); const x = _rw[0] + c.cx, z = _rw[1] + c.cz; if (!up.contains(x, z)) return feet;
+      const y = up.worldTop(x, z); return y > feet && y <= feet + t * tanM + 0.02 ? y : feet;
+    };
+    const at = (t) => { // height he has to get over at t along the ray: the ground's own where nothing stands in the way
+      const sx = lx + ux * t, sz = lz + uz * t; if (!c.inFoot(sx, sz)) return foot(t); // the footprint's outer edge is handled by _solidPush
+      const top = c.topLocal(sx, sz); if (top <= feet + 1e-4) return foot(t); // below the feet
+      const bot = c.bottomLocal(sx, sz); return bot >= head - 0.02 || top <= bot ? foot(t) : top; // under it
     };
     const before = (t) => (t > 0 && !flat ? at(t) : feet);
     let low = feet; H[0] = feet;

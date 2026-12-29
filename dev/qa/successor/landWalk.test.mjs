@@ -19,6 +19,14 @@ for (const [name, type, size, props] of [['dome 50', 'land_hill', [12, 5, 12], {
     if (n > most) { most = n; where = `from ${Math.round(q * 57.3)} degrees, ${off} aside`; } }
   say(most <= 2, `${name}: starts to slide ${most} times at most in 2.5 s ${where}`); w.dispose();
 }
+// The block may be cut by a Pipe (a trench, a tunnel), be round or drawn, and he may come at any speed, at a slant: he gets up every time.
+for (const [name, land, cut] of [['block', ['terrain_block', {}], 0], ['block with a trench', ['terrain_block', {}], 1], ['drawn land', ['land_drawn', { poly: [[-7.5, -6], [7.5, -6], [7.5, 6], [-7.5, 6]], cornerR: 0 }], 0], ['drawn land with a trench', ['land_drawn', { poly: [[-7.5, -6], [7.5, -6], [7.5, 6], [-7.5, 6]], cornerR: 0 }], 1]]) for (const [rise, run, curve] of [[5, 5, 0], [2, 6, 0], [3, 8, 100]]) for (const yaw of [0, 30]) {
+  const c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180), at = (x, z, y = 0) => [x * c + z * s, y, -x * s + z * c], b = part('b', land[0], at(0, -6), [15, rise, 12], land[1], yaw); if (land[0] === 'land_drawn') b.scale = [1, rise / 2, 1];
+  const { w, p, go } = await make([b, part('s', 'land_slope', at(-5, run / 2 - 0.1), [4, rise, run], { curve }, yaw), ...(cut ? [part('t', 'land_pipe', at(0, -6, rise - 1.5), [5, 4, 13], { opening: 100, openTo: 'up', thickness: 1, corners: 20 }, yaw + 25)] : [])]); let stuck = 0, runs = 0;
+  for (const mag of [1, 0.5, 0.25]) for (const x of [-6.6, -5, -3.5]) for (const t of [-0.4, 0, 0.4]) { const z0 = 1.5, x0 = x + Math.tan(t) * z0; if (Math.abs(x0 + 5) > 1.9) continue; const o = at(x0, z0), d = at(-Math.sin(t), -Math.cos(t)); put(p, o[0], rise * (1 - (z0 + 0.1) / run) + 0.6, o[2]); go.mag = 0; for (let i = 0; i < 12; i++) w.update(1 / 60); Object.assign(go, { x: d[0], z: d[2], mag }); runs++; let up = false;
+    for (let i = 0; i < 90 / mag && !up; i++) { w.update(1 / 60); up = p.pos.x * s + p.pos.z * c < -0.5; } if (!up) stuck++; }
+  say(!stuck, `ramp ${rise} up in ${run}${curve ? ', curved' : ''}, to ${name}, turned ${yaw}: he stops short of the top ${stuck} times in ${runs}`); w.dispose();
+}
 for (const [deg, rise, run, gap] of [[45, 5, 5, 0.1], [45, 5, 5, 0], [22, 2, 5, 0.1], [48, 5, 4.4, 0.1], [30, 3, 5.2, 0.05]]) {
   const { w, p, go } = await make([part('b', 'terrain_block', [0, 0, -6], [15, rise, 12]), part('s', 'land_slope', [-2, 0, run / 2 - gap], [4, rise, run])]);
   const over = () => p.pos.y - (p.pos.z < 0 ? rise : rise - (p.pos.z + gap) * rise / run); let high = 0;
