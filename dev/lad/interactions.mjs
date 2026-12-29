@@ -10,7 +10,7 @@ try{
 for(const who of ['lad','lass']){
  const page=await browser.newPage();
  await page.addScriptTag({content:b.outputFiles[0].text});
- for(const name of ['ball_in','ball_out','carry_steps','carrystairs_crate','carry_triple','f_grab','roll','dive']){
+ for(const name of ['ball_in','ball_out','carry_steps','carrystairs_crate','carry_triple','f_grab','roll','dive','pick_crate','throw_crate']){
   const a=await page.evaluate(o=>lab.film(o),{...SCENES[name],who,views:['q'],w:164,h:175});
   const mounted=a.log.some(x=>x[2]),carried=a.log.some(x=>x[3]);
   console.log('SCENE',who,name,mounted,carried,JSON.stringify(a.log));
