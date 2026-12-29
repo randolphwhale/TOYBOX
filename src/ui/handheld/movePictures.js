@@ -6,6 +6,7 @@
 //   moveIcon(name, px)          the same as a page element, px CSS pixels wide
 //   JUST_KEYS                   moves whose badge shows the row of presses alone
 // dev/qa/successor/movePictures.test.mjs checks that every move has keys and a picture, the two colours, and that the screens draw from here.
+import { keepCanvas } from '../../gfx/keepPictures.js';
 import { C, flat as fill, rr, disc, poly, star } from './style.js';
 export const PIC = 34, RED = C.red, DARK = C.mark, JUST_KEYS = new Set(['punchCombo']);
 export const MOVE_KEYS = {
@@ -81,5 +82,5 @@ export const hasPicture = (name) => !!DRAW[name];
 export function movePicture(g, name, x, y) { const d = DRAW[name]; if (!d) return false; g.save(); g.translate(x, y); d(g); g.restore(); return true; }
 export function moveIcon(name, px = 48) {
   const c = document.createElement('canvas'), n = Math.ceil(px * Math.min(3, Math.max(2, globalThis.devicePixelRatio || 1))); c.width = c.height = n; c.className = 'move-pic'; c.dataset.pic = name; c.setAttribute('aria-hidden', 'true'); Object.assign(c.style, { width: px + 'px', height: px + 'px' });
-  const g = c.getContext('2d'); if (g) { g.scale(n / (PIC + 2), n / (PIC + 2)); movePicture(g, name, 1, 1); } return c;
+  const g = c.getContext('2d'); if (g) { g.scale(n / (PIC + 2), n / (PIC + 2)); movePicture(g, name, 1, 1); } return keepCanvas(c);
 }

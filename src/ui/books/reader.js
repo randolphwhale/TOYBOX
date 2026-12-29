@@ -8,6 +8,7 @@
 //       until `done`.
 // Everything shown is one canvas; over it lie invisible buttons for the mouse (spines, the two pages, the keys at the foot), and the words
 // of the open pages and of the chosen book are in the page as plain text (.bk-page, .bk-label) for screen readers and the checks.
+import { keepCanvas } from '../../gfx/keepPictures.js';
 import { padKeys } from '../../input/padKeys.js';
 import { panelNav, manualKeys, domLoop, menuCodes, menuGlyph, MENU_ACTIONS } from '../hud/menunav.js';
 import { onGlyphChange } from '../../input/glyphs.js';
@@ -40,7 +41,7 @@ function createBook(book, geo) {
   let at = 0, turn = null, scale = 1; const has = (d) => (d < 0 ? at > 0 : !!cut.ensure(at + per)), thick = 2 + Math.min(6, book.text.length / 4000);
   function page(i, side, more) { // a page as a picture, kept while it is near
     const key = [i, side, more, scale].join(); let c = made.get(key); if (c) return c; c = document.createElement('canvas'); c.width = Math.ceil(W * scale); c.height = Math.ceil(H * scale); const g = c.getContext('2d'), p = i == null ? null : cut.ensure(i);
-    if (g?.scale) { g.scale(scale, scale); drawPage(g, p, i == null ? 0 : i + (cut.titled ? 0 : 1), book.page, side, more); } made.set(key, c); if (made.size > 12) made.delete(made.keys().next().value); return c;
+    if (g?.scale) { g.scale(scale, scale); drawPage(g, p, i == null ? 0 : i + (cut.titled ? 0 : 1), book.page, side, more); } made.set(key, keepCanvas(c)); if (made.size > 12) made.delete(made.keys().next().value); return c;
   }
   const flat = (g, i, side, more = 0) => g.drawImage(page(i, side, more), side === 'l' ? -W : 0, 0, W, H);
   function leaf(g, c, side, a) { // a sheet standing at the angle a (0 flat on its side .. 90 upright): narrower, a little nearer to the eye, shaded
@@ -79,7 +80,7 @@ export function bookPreview(el, book, { spread = 0 } = {}) {
   let bk = null, timer = 0, dead = false, want = Math.max(0, spread | 0);
   const draw = () => {
     if (!bk || dead) return; el.style.minHeight = el.clientWidth && el.clientHeight < 24 ? (el.clientWidth * bh) / bw + 'px' : el.style.minHeight; const k = Math.min(view.clientWidth / bw, view.clientHeight / bh), r = globalThis.devicePixelRatio || 1; if (!(k > 0)) return;
-    canvas.width = Math.ceil(bw * k * r); canvas.height = Math.ceil(bh * k * r); canvas.style.width = canvas.width / r + 'px'; canvas.style.height = canvas.height / r + 'px'; const g = canvas.getContext('2d'); g.setTransform(k * r, 0, 0, k * r, (bw / 2) * k * r, 14 * k * r); bk.draw(g, k * r);
+    canvas.width = Math.ceil(bw * k * r); canvas.height = Math.ceil(bh * k * r); canvas.style.width = canvas.width / r + 'px'; canvas.style.height = canvas.height / r + 'px'; const g = canvas.getContext('2d'); g.setTransform(k * r, 0, 0, k * r, (bw / 2) * k * r, 14 * k * r); bk.draw(g, k * r); keepCanvas(canvas);
   };
   const work = () => { timer = 0; if (!dead && bk?.work(6)) timer = setTimeout(work, 16); else draw(); };
   const go = (s) => { want = Math.max(0, s | 0); let i = want * 2; if (!bk.cut.ensure(i)) i = Math.max(0, (bk.cut.pages.length - 1) >> 1) * 2; bk.show(i); draw(); };

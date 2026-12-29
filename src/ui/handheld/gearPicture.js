@@ -1,5 +1,6 @@
 // A picture of a weapon or tool from its own model, for the gear strip: gearPicture(record, done, look) -> done(image), or done(null) when it has none. look: the colours its maker gave it.
 // Uses the editor's thumbnail studio and its store (gfx/thumbnails.js); a new picture is taken when the browser is idle, never in the middle of a frame.
+import { keepCanvas } from '../../gfx/keepPictures.js';
 import { makeThumbnail, loadThumbnail } from '../../gfx/thumbnails.js';
 const made = new Map(), later = (fn) => (globalThis.requestIdleCallback ? requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 60));
 const taken = (def) => loadThumbnail(def).then((url) => url || new Promise((res) => later(() => res(makeThumbnail(def))))).then((url) => new Promise((res) => { if (!url || url === 'empty') return res(null); const img = new Image(); img.onload = () => res(trim(img)); img.onerror = () => res(null); img.src = url; })).catch(() => null);
@@ -20,7 +21,7 @@ export const partPicture = (def, done) => (def?.buildMesh && !def.stub ? taken(d
 function trim(img) {
   const W = img.naturalWidth, H = img.naturalHeight, all = document.createElement('canvas'); all.width = W; all.height = H; const q = all.getContext('2d', { willReadFrequently: true }); q.drawImage(img, 0, 0);
   const d = q.getImageData(0, 0, W, H).data; let l = W, t = H, r = 0, b = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 90) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
-  if (r <= l || b <= t) return null; const w = r - l + 1, h = b - t + 1, make = (fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return c; };
+  if (r <= l || b <= t) return null; const w = r - l + 1, h = b - t + 1, make = (fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return keepCanvas(c); };
   const top = make((g) => g.drawImage(all, -l, -t)), flat = (color) => make((g) => { g.drawImage(top, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, w, h); });
   return { top, white: flat('#ffffff'), dark: flat('#24305a'), w, h };
 }

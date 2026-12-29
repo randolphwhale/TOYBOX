@@ -17,7 +17,8 @@ export const ROOM_W = 640, ROOM_H = 360, SMALLEST = 0.75, READABLE = 0.85;
 export const PIXEL_LINES = { off: 0, fine: 360, medium: 225, chunky: 160 }; // how many lines the picture has, about: Settings > Display
 export const pixelSize = (h, pixel) => { const lines = PIXEL_LINES[pixel] || 0; return lines && h > lines ? Math.max(2, Math.round(h / lines)) : 0; };
 // menu: the main menu is open. It keeps one size from its first frame, whatever is still loading behind it
-export const picture = { source: null, menu: false };
+// times: goes up when the graphics card was reset and every drawing has to be made anew (gfx/keepPictures.js)
+export const picture = { source: null, menu: false, times: 0 };
 // before the game itself has started: what it is going to say, from the saved settings
 let saved = null;
 function early(cssW, cssH) {
@@ -29,7 +30,7 @@ const cache = [{}, {}, {}];
 export function hudScale() { const d = globalThis.document?.documentElement; return d?.dataset?.tbHudScale != null ? parseFloat(d.style.getPropertyValue('--tb-hud-scale')) || 1 : 1; }
 export function grid(hud = false) {
   const win = globalThis.window, cssW = win?.innerWidth || 1280, cssH = win?.innerHeight || 720, own = hud === 'own', z = hud ? hudScale() : 1, page = own ? 1 : z, slot = cache[own ? 2 : hud ? 1 : 0];
-  const s = picture.source?.() || early(cssW, cssH), key = s.w + 'x' + s.h + '@' + s.size + '/' + cssW + '*' + z; if (key === slot.key) return slot;
+  const s = picture.source?.() || early(cssW, cssH), key = s.w + 'x' + s.h + '@' + s.size + '/' + cssW + '*' + z + '#' + picture.times; if (key === slot.key) return slot;
   const ratio = s.w / cssW || 1; let size = s.size, K = 1;
   const fit = (n) => Math.min(s.h / n / ROOM_H, s.w / n / ROOM_W); // canvas pixels per unit that give a screen its room
   if (size) { while (size > 1 && fit(size) < SMALLEST) size--; K = size === s.size ? Math.min(1, fit(size)) : fit(size); } else { size = 1; K = fit(1); }
