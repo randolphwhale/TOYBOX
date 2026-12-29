@@ -74,7 +74,7 @@ export function drawCover(g, book, w, h) { // spine on the left
   lines.forEach((t, i) => drawText(g, t, mid, py + 10 + i * p, { size, align: 'center', color: C.ink, weight: 3.4 })); if (author) drawText(g, fitText(author, room, { size: 0.9 }), mid, py + 14 + lines.length * p, { size: 0.9, align: 'center', color: C.soft });
 }
 // ---- the bookcase, seen from a little above: every book shows its top, every board some of its upper side. Plain wood and books, nothing else
-// (w, 29 Dec 2026: "sparser (without the decor objects) and less-stickery")
+// Leave the shelf clear so the books stand out against the wood.
 export const CASE = { side: 12, floor: 12, lip: 36, bay: 226 }; // how much of a side board shows; a board's upper side and its front edge; from one shelf to the next
 const lum = (c) => parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11;
 const BOW = 2.5; // how far a round back comes forward
