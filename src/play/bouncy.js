@@ -34,7 +34,7 @@ export const RIDE_BOUNCE = 10; // the same hop as an NPC's head
 const OWN_POUND = new Set(['drum_platform', 'meadow_picnic_catapult']);
 
 // did a ground pound cause this contact? (a pound that touched a solid first is already in 'poundLand' in the same instant)
-export const poundNow = (p) => !!p && (p.state === 'pound' || (p.state === 'poundLand' && p.stateTime < 0.12));
+export const poundNow = (p) => !!p && (p.isPounding || (p.state === 'poundLand' && p.stateTime < 0.12));
 // v = the speed the ordinary bounce would have, held = the best stomp-class bounce
 export function poundLift(p, v, held = 16) {
   if (!poundNow(p) || !(v > 0) || OWN_POUND.has(p.groundCollider?.owner?.part?.type)) return v;
