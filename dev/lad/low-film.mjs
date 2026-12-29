@@ -9,7 +9,7 @@ const who=process.argv[2],S='ShiftLeft',A='Mouse2',Q='Mouse0';
 const moves={
  'Crouch and crawl':[[8,''],[26,S],[62,S+' KeyW'],[12,S]],
  'Walk':[[8,''],[66,'KeyW'],[12,'']],
- 'Throw and recover':[[10,''],[3,'Mouse0'],[85,'']],
+ 'Throw and recover':[[10,''],[3,'Mouse2'],[85,'']],
  'Crawl alongside empty hand':[[20,S],[62,S+' KeyW']],
  'Walk alongside empty hand':[[72,'KeyW']]
 };
@@ -17,6 +17,7 @@ const full=process.argv.includes('--full'),dir='dist-low/';
 fs.mkdirSync(dir,{recursive:true});
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 const clips={};
+const hands={};
 try{
 for(const old of full?[true,false]:[false]){
  const plugin={name:'old',setup(b){b.onLoad({filter:/discPose\.js$/},({path})=>({contents:execFileSync('git',['show','3c44a2ac:src/play/player/'+path.split('/').pop()],{encoding:'utf8'})}))}};
@@ -30,6 +31,13 @@ for(const old of full?[true,false]:[false]){
   if(!old||i<3)opts.setup="w.ctx.equipment.give('discus');for(let i=0;i<24;i++)step()";
   else opts.setup="for(let i=0;i<24;i++)step()";
   const a=await page.evaluate(o=>lab.film(o),opts);
+  if(i===2)console.log('Thrown',a.log.some(l=>l[2]));
+  if(i>=3){
+    if(old)hands[i]=a.log;
+    else console.log('Hand error after settling',name,Math.max(...a.log.slice(13).map(([f,s,out,x,y,z],k)=>{
+      const b=hands[i][k+13];return Math.hypot(x-b[3],y-b[4],z-b[5]);
+    })));
+  }
   console.log('MOTION',name,[...new Set(a.log.map(l=>l[1]))].join('/'));
   if(full){
    (clips[name]??=[]).push(a.clip);
@@ -60,7 +68,7 @@ if(full){
   await page.selectOption('#scene',name);
   await page.evaluate(async()=>{await Promise.all(pair.flat().map(im=>im.decode()));if(pair.flat().some(im=>im.naturalWidth!==248||im.naturalHeight!==556))throw Error('wrong size')});
  }
- await page.selectOption('#scene','Crouch');
+ await page.selectOption('#scene','Crouch and crawl');
  await page.selectOption('#view','1');
  await page.click('#pause');
  await page.waitForFunction(()=>Number(document.querySelector('#frame').value)>5);

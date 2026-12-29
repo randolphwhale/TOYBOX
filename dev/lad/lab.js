@@ -69,7 +69,7 @@ async function film(o) {
       const X = o.clip ? 0 : c * W; g.drawImage(r.domElement, X, j * (H + 14) + 14);
       if (o.clip) return; g.fillStyle = '#fff'; g.fillText(`${v} f${f} ${q.state} ${(q.stateTime || 0).toFixed(2)}`, c * W + 4, j * (H + 14) + 11);
     });
-    log.push([f, q.state, +(q.stateTime || 0).toFixed(3), ...q.pos.toArray().map((n) => +n.toFixed(2))]);
+    log.push([f, q.state, !!p.model.discLive?.out, ...p.model.mittens[0].getWorldPosition(new V()).sub(q.pos).toArray()]);
     if (o.clip) clip.push(sheet.toDataURL('image/jpeg', 0.92));
     for (let i = 0; i < every; i++) frame();
   }
