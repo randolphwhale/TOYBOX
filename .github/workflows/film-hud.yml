@@ -6,13 +6,19 @@ permissions:
   contents: read
 jobs:
   hud:
-    name: The letters and windows over the game
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: ['3c44a2ac','0ac4b640']
+    name: Interface ${{ matrix.revision }}
+    runs-on: macos-latest
     timeout-minutes: 45
     env:
       NODE_OPTIONS: --max-old-space-size=5120
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: git checkout --detach ${{ matrix.revision }}
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: |
