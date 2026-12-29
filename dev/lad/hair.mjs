@@ -33,21 +33,43 @@ for(const old of [true,false]){
  head.visible=true;
  const scan=document.createElement('canvas');scan.width=224;scan.height=224;
  const ctx=scan.getContext('2d',{willReadFrequently:true});r.setSize(224,224);c.aspect=1;c.updateProjectionMatrix();
- const dots=[];
+ const dots=[], shots={};
  const px=()=>{r.render(s,c);ctx.drawImage(r.domElement,0,0);return ctx.getImageData(0,0,224,224).data};
- for(const z of [2.1,4,7])for(let deg=74;deg<=136;deg+=2){
+ for(const z of [2.1,4,7])for(let deg=-136;deg<=136;deg+=2){
+ if(Math.abs(deg)<74 && deg!==0)continue;
  const th=deg*Math.PI/180;c.position.copy(origin).add(new T.Vector3(z*Math.sin(th),.08*z,z*Math.cos(th)));c.lookAt(origin);
- m._faceMat.visible=true;const a=px();m._faceMat.visible=false;const b=px();
+ m._faceMat.visible=true;const a=px();
+ if((z===4 && [108,-108,110,-110].includes(deg))||deg===0)shots[z+':'+deg]=scan.toDataURL();
+ if(!deg)continue;
+ m._faceMat.visible=false;const b=px();
  let changed=0;
- for(let i=0;i<a.length;i+=4)if((i/4)%224>=112&&a[i]!==b[i])changed++;
+ for(let i=0;i<a.length;i+=4)if(((i/4)%224>=112)===(deg>0)&&a[i]!==b[i])changed++;
  if(changed)dots.push([z,deg,changed]);
  }
  const count=dots.reduce((n,d)=>n+d[2],0);
- r.dispose();r.forceContextLoss();return {normal,noFace,noSkin,count,dots};
+ r.dispose();r.forceContextLoss();return {normal,noFace,noSkin,count,dots,shots};
  },{who,hat});
  const key=who+'-'+hat;
  console.log('CHECK',who,hat,old,out.count,JSON.stringify(out.dots.slice(0,6)));for(const [label,url] of Object.entries(out))if(label.startsWith('n'))fs.writeFileSync('hair/'+key+(old?'-old-':'-new-')+label+'.png',Buffer.from(url.split(',')[1],'base64'));
- if(old)base[key]=out;else console.log('CHECK',key,'changed',base[key].normal!==out.normal,'hair same',base[key].noFace===out.noFace);
+ if(old)base[key]=out;else{
+  assert.equal(out.count,0);assert(base[key].noFace===out.noFace);
+  for(const z of [2.1,4,7])assert(base[key].shots[z+':0']===out.shots[z+':0']);
+  console.log('VERIFY',key,'front and hair identical');
+  if(hat==='bobble'){
+   const sheet=await page.evaluate(async ([who,b,a])=>{
+    const c=document.createElement('canvas');c.width=920;c.height=544;
+    const ctx=c.getContext('2d');ctx.fillStyle='#18364b';ctx.fillRect(0,0,920,544);
+    ctx.imageSmoothingEnabled=false;ctx.fillStyle='white';ctx.font='bold 21px system-ui';ctx.textAlign='center';
+    for(const [i,s] of [b,a].entries()){
+     const img=new Image();img.src=s['4:-108'];await img.decode();
+     const x=8+456*i;ctx.fillText(i?'Fixed':'Before',x+224,36);
+     ctx.drawImage(img,56,52,112,120,x,54,448,480);
+    }
+    return c.toDataURL();
+   },[who,base[key].shots,out.shots]);
+   fs.writeFileSync('hair/'+who+'.png',Buffer.from(sheet.split(',')[1],'base64'));
+  }
+ }
  }
  await page.close();
 }

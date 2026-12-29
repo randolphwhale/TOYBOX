@@ -26,3 +26,8 @@ jobs:
           retention-days: 5
       - run: |
           for t in lad_anim lass lad_wear approvedLooks; do node dev/qa/successor/$t.test.mjs || exit 1; done
+      - run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          export PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")
+          npx vite build --outDir /tmp/hair-build
+          QA_DIST=/tmp/hair-build node dev/qa/successor/coveredLad.test.mjs
