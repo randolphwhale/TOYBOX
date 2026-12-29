@@ -199,9 +199,9 @@ export function buildSuccessorLad(pm, M) {
     fm.polygonOffset = true; fm.polygonOffsetFactor = -1; fm.polygonOffsetUnits = -1; fm.needsUpdate = true;
     // The rear UVs jump from one side of the face to the other. A triangle
     // across that jump can paint a strip of eye through the back of the hair.
-    const paint = hg.clone(), indices = hg.index.array, front = [];
+    const paint = hg.clone(), indices = hg.index.array, p = hg.attributes.position, front = [];
     for (let i = 0; i < indices.length; i += 3) {
-      const a = indices[i], b = indices[i + 1], c = indices[i + 2], p = hg.attributes.position;
+      const a = indices[i], b = indices[i + 1], c = indices[i + 2];
       if (Math.max(p.getZ(a), p.getZ(b), p.getZ(c)) > 0) front.push(a, b, c);
     }
     paint.setIndex(front);

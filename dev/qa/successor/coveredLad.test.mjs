@@ -70,6 +70,18 @@ try {
     return [...faces, faces.mix('wink', 'smile')].every(({ image }) =>
       image.data?.some((v, i) => i % 4 === 3 && v === 255 && image.data[i - 3] < 40));
   }), 'Base and newly painted expressions retain opaque dark strokes for a graphics reset');
+  ok(await pg.evaluate(() => {
+    const m = app.world.player.model;
+    let paint;
+    m.head.traverse(o => { if (o.material === m._faceMat) paint = o.geometry; });
+    if (!paint?.index?.count) return false;
+    const uv = paint.attributes.uv, ids = paint.index.array;
+    for (let i = 0; i < ids.length; i += 3) {
+      const a = uv.getX(ids[i]), b = uv.getX(ids[i + 1]), c = uv.getX(ids[i + 2]);
+      if (Math.max(a, b, c) - Math.min(a, b, c) > 0.5) return false;
+    }
+    return true;
+  }), 'No face triangle samples across the texture seam behind the hair');
   const run = async (name, o) => { const r = await pg.evaluate((o) => COV.run(o), { from: EYE, ...o }); if (OUT) await pg.screenshot({ path: `${OUT}/${name.replace(/\W+/g, '-')}.png` }); console.log(`  ${name}: ${JSON.stringify(r)}`); return r; };
   const nothing = (r) => r.k === 0 && r.dark + r.lighter < 5 && r.hole === 0, shape = (r) => r.k > 0.95 && r.dark > 350 && r.lighter < 5 && r.hole === 0;
 
