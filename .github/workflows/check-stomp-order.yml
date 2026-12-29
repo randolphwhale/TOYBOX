@@ -1,0 +1,27 @@
+name: Compare centred and mixed landings
+on:
+  push:
+    branches: ['checks/stomp-order-b3e8c4e3']
+permissions:
+  contents: read
+jobs:
+  contacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Run the same landing cases before and after the contact changes
+        run: |
+          for rev in 5c4578400729b3982178533ad298f48c174819d6 b3e8c4e348c1b899d4578998ed2210f26646163c
+          do
+            git checkout "$rev" -- src/play/World.js src/play/PlayerController.js src/play/bouncy.js
+            echo "Using $rev"
+            node dev/qa/compare-stomp-order.mjs
+          done
