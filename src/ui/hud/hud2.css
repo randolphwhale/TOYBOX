@@ -161,6 +161,7 @@ html:has(.stkb) .hud :is(.hud-tabhint, .hud-controls), #ui:has(.w7sa .panel:not(
 #ui .w6mods .strip { bottom: var(--hz-mods, 174px); right: var(--hz-edge); }
 #ui .w6st .wh { bottom: var(--hz-stwh, 196px); right: var(--hz-edge); }
 /* one crosshair: the Starport gun reticle replaces the generic flight reticle */
+html:has(.bk-root) :is(.hud, .hn-bubbles, .rpg-hud, .mvq-hud, .hm-hud, .kh) { visibility: hidden; } /* a bookshelf or an open book: the play screen steps aside, its prompt too */
 #ui:has(.w7df.fly) .hud .hx-reticle { display: none; }
 /* cinematics: body-level widgets (hype meter) hide with the rest of the HUD under the letterbox */
 html.hz-cine body > div:has(> div > span[data-s]) { display: none !important; }
