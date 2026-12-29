@@ -17,6 +17,7 @@
 //                        fetched with the editor)
 //   assets/sound-<id>.js one recorded instrument (src/audio/rec/<id>.js); fetched the first time a song, a block, a theme or the Music
 //                        Room wants it
+//   assets/sound-mixer.js  the node that plays every note (src/audio/mixerCode.js), for pages that may only load their own files
 //   assets/shows.js      showcase levels of the lazy franchises and kit / extras packs (Worlds list, hub portals; ensureShows())
 //   assets/front.js      W5a: the play-first front end (src/front/**: title, menus, Game Select); fetched first thing at boot; <= 150 KB
 //   assets/school.js     W5a: Maker School lesson engine + lesson data (src/school/**); loaded when a lesson opens; <= 250 KB
@@ -33,6 +34,7 @@ import { execFileSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { preloadChunks } from './dev/build/preload.mjs';
+import { code as mixerCode } from './src/audio/mixerCode.js';
 import { kitNames, kitRe, planChunks, stripEager } from './dev/build/kitchunks.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -48,6 +50,7 @@ function toyboxChunks() {
       try { process.stdout.write(execFileSync(process.execPath, [path.join(ROOT, 'dev/build/manifest.mjs')], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })); }
       catch (e) { this.warn('manifest generation failed, using the existing src/franchises/manifest.gen.js: ' + e.message); }
     },
+    generateBundle() { this.emitFile({ type: 'asset', fileName: 'assets/sound-mixer.js', source: mixerCode }); },
     transform(code, id) {
       if (!EAGER_FILES.some((f) => norm(id).endsWith(f))) return null;
       const out = stripEager(code);

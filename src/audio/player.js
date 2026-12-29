@@ -10,26 +10,13 @@
 //       takes: keep this many versions and use them in turn, for sounds that are never twice quite the same.
 // Three ways to play what is kept, best first: the mixer node; where a page may not load one, a buffer source of its own; live.
 import { S, unhook, onRenew } from './core.js';
+import { code } from './mixerCode.js';
 
 const SLOTS = 32, MOST = 60e6, LONGEST = 10, SILENT = 6e-5; // bytes kept in all (a tune needs up to 20 million); seconds; what counts as the end of a note
-const code = `registerProcessor('toybox-mixer', class extends AudioWorkletProcessor {
-  constructor() { super(); this.kept = new Map(); this.on = []; this.port.onmessage = ({ data: m }) => {
-    if (m.keep) this.kept.set(m.keep, m);
-    else if (m.drop) this.kept.delete(m.drop);
-    else if (m.clear != null) this.on = this.on.filter((v) => v.slot !== m.clear);
-    else { const kept = this.kept.get(m.play); if (kept) this.on.push({ pcm: kept.pcm, slot: m.slot, gain: m.gain * kept.scale, rate: m.rate, at: Math.round(m.t * sampleRate), pos: 0 }); } }; }
-  process(inputs, outputs) {
-    const on = this.on, n = outputs[0][0].length; let left = 0;
-    for (let i = 0; i < on.length; i++) {
-      const v = on[i], out = outputs[v.slot][0], { pcm, gain, rate } = v, end = pcm.length - 1; let k = v.pos ? 0 : Math.max(0, v.at - currentFrame), p = v.pos;
-      if (k < n) { if (rate === 1) for (; k < n && p < end; k++) out[k] += pcm[p++] * gain; else for (; k < n && p < end; k++) { const a = p | 0; out[k] += (pcm[a] + (pcm[a + 1] - pcm[a]) * (p - a)) * gain; p += rate; } v.pos = p; }
-      if (p < end) on[left++] = v;
-    }
-    on.length = left; return true;
-  } });`;
 export const stats = { live: 0, kept: 0, played: 0, sourced: 0, bytes: 0, mixer: 'none' };
 export const notes = new Map(); // key -> { takes: [{ pcm: 16 bit samples, scale }], turn, want, bytes }, least lately used first
 let queue = [], busy = false, rate = 0, mixer = null; // mixer: { c, node, slots: [out], has: Set }
+const FILE = 'sound-mixer.js'; // beside app.js in assets/: a published page may load its own files only
 const refused = new Set(); let url = null;
 
 export const forgetAll = () => { for (const k of [...notes.keys()]) forget(k); };
@@ -39,7 +26,7 @@ function startMixer(c) {
   if (mixer?.c === c || refused.has(c)) return; refused.add(c); mixer = null;
   if (!c.audioWorklet || typeof AudioWorkletNode === 'undefined') return;
   (async () => {
-    for (const make of [() => (url ||= URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))), () => 'data:text/javascript,' + encodeURIComponent(code)]) {
+    for (const make of [() => (url ||= URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))), () => 'data:text/javascript,' + encodeURIComponent(code), () => new URL(FILE, import.meta.url).href]) {
       try { await c.audioWorklet.addModule(make()); } catch (e) { continue; }
       if (S.ctx !== c) return;
       const node = new AudioWorkletNode(c, 'toybox-mixer', { numberOfInputs: 0, numberOfOutputs: SLOTS, outputChannelCount: Array(SLOTS).fill(1) });

@@ -2,15 +2,18 @@
 // mixer comes at the right time, on the right bus and as loud; and playing the same things again makes no new nodes.
 //   node dev/qa/successor/playerSound.test.mjs
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { puppeteer } from '../lib.mjs';
+import { code } from '../../../src/audio/mixerCode.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), esbuild = createRequire(createRequire(path.join(ROOT, 'package.json')).resolve('vite'))('esbuild');
-const js = esbuild.buildSync({ stdin: { contents: "export * as core from './src/audio/core.js'; export * as E from './src/audio/musicEngine.js'; export * as X from './src/audio/Sfx.js'; export * as P from './src/audio/player.js'; export { R } from './src/audio/sfxLib.js'; export { ready } from './src/audio/instruments.js';", resolveDir: ROOT }, bundle: true, format: 'iife', globalName: 'T', write: false, logLevel: 'error' }).outputFiles[0].text;
-const srv = http.createServer((q, s) => { s.setHeader('content-type', q.url === '/b.js' ? 'text/javascript' : 'text/html'); s.end(q.url === '/b.js' ? js : '<!doctype html><body><script src="/b.js"></script>'); }).listen(0);
+const js = esbuild.buildSync({ stdin: { contents: "export * as core from './src/audio/core.js'; export * as E from './src/audio/musicEngine.js'; export * as X from './src/audio/Sfx.js'; export * as P from './src/audio/player.js'; export { R } from './src/audio/sfxLib.js'; export { ready } from './src/audio/instruments.js';", resolveDir: ROOT }, bundle: true, format: 'iife', globalName: 'T', write: false, logLevel: 'error', define: { 'import.meta.url': 'globalThis.home' } }).outputFiles[0].text;
+const file = { '/b.js': js, '/sound-mixer.js': code }; // /strict is a page that may only load its own files, as a published one
+const srv = http.createServer((q, s) => { s.setHeader('content-type', file[q.url] ? 'text/javascript' : 'text/html'); if (q.url === '/strict') s.setHeader('content-security-policy', "script-src 'self' 'unsafe-inline'"); s.end(file[q.url] || '<!doctype html><body><script>home = location.origin + "/b.js"</script><script src="/b.js"></script>'); }).listen(0);
 const b = await (await puppeteer()).launch({ headless: 'shell', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (/warn|error/.test(m.type())) errors.push(m.text()); });
 let failed = 0; const test = async (name, fn) => { try { const r = await fn(); console.log('PASS', name, r || ''); } catch (e) { failed++; console.log('FAIL', name, '-', e.message.slice(0, 900)); } };
 await p.goto(`http://localhost:${srv.address().port}/`);
@@ -56,5 +59,9 @@ try {
     assert.deepEqual(r, [1, 1, 2]);
   });
   await test('no errors', async () => assert.deepEqual(errors, []));
+  await test('a page that may only load its own files has the mixer too', async () => {
+    await p.goto(`http://localhost:${srv.address().port}/strict`); const how = await p.evaluate(async () => { const { core, P } = T; core.S.gestured = true; core.ensure(); P.play('a', core.S.sfxBus, 0, (o, t) => core.tone(o, t, {})); for (let i = 0; i < 40 && P.stats.mixer === 'none'; i++) await new Promise((r) => setTimeout(r, 50)); return P.stats.mixer; });
+    assert.equal(how, 'on'); assert.match(fs.readFileSync(path.join(ROOT, 'vite.config.js'), 'utf8'), /assets\/sound-mixer\.js', source: mixerCode/);
+  });
 } finally { await b.close(); srv.close(); }
 console.log(failed ? `${failed} FAILED` : 'All passed'); process.exit(failed ? 1 : 0);
