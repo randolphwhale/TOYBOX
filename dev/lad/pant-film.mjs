@@ -13,8 +13,8 @@ try{
  const plugin={name:'base',setup(b){b.onLoad({filter:/ladkit\.js$/},()=>({contents:execFileSync('git',['show','c8ed19b2:src/play/player/ladkit.js'],{encoding:'utf8'})}))}};
  const bundle=await build({entryPoints:['dev/lad/lab.js'],bundle:true,write:false,format:'iife',loader:{'.css':'empty'},define:{'import.meta.env.DEV':'false'},plugins:old?[plugin]:[]});
  const page=await browser.newPage();await page.addScriptTag({content:bundle.outputFiles[0].text});
- for(const [name,from,dist,eyeY] of [['Charge',14,.85,.84],['Full kick',0,1.28,1.12]]){
- const o={who:'lass',keys:[[15,'ShiftLeft'],[55,'ShiftLeft Mouse2'],[60,'']],views:['side','qb'],eyeY,from,count:name==='Charge'?52:65,every:name==='Charge'?1:2,w:248,h:264,dist,clip:true,probe:`
+ for(const [name,from,dist,eyeY] of [['Charge',14,.78,.78],['Full kick',0,1.28,1.12]]){
+ const o={who:'lass',keys:[[15,'ShiftLeft'],[55,'ShiftLeft Mouse2'],[60,'']],views:[[-4,.35,-1.6],[-2.6,.65,-3]],eyeY,from,count:name==='Charge'?52:65,every:name==='Charge'?1:2,w:248,h:264,dist,clip:true,probe:`
  const m=p.model,[seat,base]=m.wearParts.under.slice(2),P=base.geometry.attributes.position,G=seat.geometry,I=G.index.array,V=G.attributes.position;
  const t=new THREE.Triangle(),q=new THREE.Vector3(),v=new THREE.Vector3();
  let max=0,min=1;
@@ -26,7 +26,7 @@ try{
  const a=await page.evaluate(o=>lab.film(o),o);
  console.log('CHECK',name,old,a.probe,[...new Set(a.log.map(l=>l[1]))]);assert(a.log.some(l=>l[1]==='windup'));
  (clips[name]??=[]).push(a.clip);
- for(const i of [5,12,24,30,43])fs.writeFileSync('pant/'+name+i+(old?'old':'new')+'.jpg',Buffer.from(a.clip[i].split(',')[1],'base64'));
+ for(const i of [5,12,19,24,30,43])fs.writeFileSync('pant/'+name+i+(old?'old':'new')+'.jpg',Buffer.from(a.clip[i].split(',')[1],'base64'));
  }
  await page.close();
  }
