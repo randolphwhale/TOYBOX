@@ -2,7 +2,7 @@
 // uses, the same list for the whole game, the note that says which piece turned a system on, and the question before one enemy with a
 // level would turn a level into an RPG. What each row means: game/systemsList.js. How it is stored: game/systemsRecord.js.
 import { icon } from './icons.js';
-import { h } from './dom.js';
+import { h, roomySelect } from './dom.js';
 import { Batch, PatchParts, SetExt, SetSettings } from './History.js';
 import { SYSTEMS, SYSTEM, canStop } from '../game/systemsList.js';
 import { neededIn, systemsIn, systemOfType } from '../game/systems.js';
@@ -51,7 +51,8 @@ const CSS = `
 .sy-opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sy-opts label{font:700 11px var(--font);color:var(--ink3);display:flex;flex-direction:column;gap:2px;min-width:0;width:auto!important}
 .sy-opts.line{grid-template-columns:minmax(0,1fr);gap:4px}.sy-opts.line label{flex-direction:row;align-items:center;gap:6px}.sy-opts.line label>span{flex:none;width:74px}.sy-opts.line label select{flex:1 1 0!important;width:0!important}
-.sy-opts.line.under label{flex-direction:column;align-items:stretch;gap:2px}.sy-opts.line.under label>span{width:auto}.sy-opts.line.under label select{flex:none!important;width:100%!important;padding:0 2px!important;font-size:11.5px!important}
+.sy-opts.line.under label{flex-direction:column;align-items:stretch;gap:2px}.sy-opts.line.under label>span{width:auto}
+.sy-opts.line .tb-roomy{flex:1 1 0}.sy-opts.line.under .tb-roomy{flex:none}.sy-opts .tb-roomy{min-height:28px;font-size:12px;padding:3px 24px 3px 8px}
 .sy-opts select{width:100%;min-width:0;height:28px!important;flex:none;font-size:12px!important;padding:0 4px!important}
 .sy-opts select:disabled{opacity:.45;cursor:not-allowed}
 .sy-row .tb-x{width:24px;height:24px}
@@ -74,10 +75,11 @@ export function systemsList(spec) {
     const select = (key, title, opts, usual, disabled, tip, as = (v) => v) => {
       const inherited = spec.baseName && `Same as ${spec.baseName} (${opts.find(([v]) => v === as(base[key] ?? usual))?.[1] || ''})`;
       const cur = as(own[key]) ?? (inherited ? '' : base[key] ?? usual);
-      return h('label', { title: tip }, h('span', {}, title), h('select', { class: spec.cls || 'tb-select', disabled: !!disabled, 'aria-label': s.label + ': ' + title, 'data-row': id, 'data-key': key,
+      const el = h('select', { class: spec.cls || 'tb-select', disabled: !!disabled, 'aria-label': s.label + ': ' + title, 'data-row': id, 'data-key': key,
         onchange: (e) => { const v = e.target.value; pick(key, !v || (!inherited && v === usual) ? undefined : v, e.target.selectedOptions[0].textContent); } }, // the usual choice is not worth storing
       inherited ? h('option', { value: '', selected: cur === '' }, inherited) : null,
-      opts.map(([v, l, bad]) => h('option', { value: v, selected: cur === v, disabled: !!bad }, l))));
+      opts.map(([v, l, bad]) => h('option', { value: v, selected: cur === v, disabled: !!bad }, l)));
+      return h('label', { title: tip }, h('span', {}, title), spec.wide ? el : roomySelect(el));
     };
     // running: a level switches it off or on; a whole game says off, where pieces need it, or everywhere
     let run = null;
