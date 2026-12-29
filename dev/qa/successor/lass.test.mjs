@@ -68,6 +68,34 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
   const go = (state) => { p.state = state; p.stateTime = 0; for (let i = 0; i < 60; i++) { lass.update(1 / 60, p); p.stateTime += 1 / 60; } return Math.max(...[0, 1, 23].map((k) => d.ang[k] - d.rest[k])); }, own = new Set(); lass.legs.forEach((g) => g.traverse((x) => { if (x.isMesh) own.add(x); }));
   const a = go('idle'), b = go('crouch'), c = go('idle'), extra = lass.legs.some((g) => { let x = false; g.traverse((o) => { if (o.isMesh && !own.has(o)) x = true; }); return x; });
   ok('her skirt goes out over her knees when she crouches, as one piece, and falls back when she stands', a < 0.05 && b > 0.5 && c < 0.05 && !extra && !('lap' in lass), [a, b, c].map((x) => x.toFixed(2)).join()); }
+{ // Shallow clipping in the one-heart idle can fall between the samples below.
+  // Trace the outer panel edges in both directions to catch a leg crossing either way.
+  const m = new PlayerModel(kit, {}, 'lass'), p = { hearts: 1, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0 };
+  const legs = m.limbs.leg.map(l => l.mesh), P = m.skirt.geometry.attributes.position, rows = 9;
+  const ray = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const crosses = (i, j) => {
+    a.fromBufferAttribute(P, i).applyMatrix4(m.skirt.matrixWorld);
+    b.fromBufferAttribute(P, j).applyMatrix4(m.skirt.matrixWorld);
+    ray.far = a.distanceTo(b);
+    ray.set(a, ray.ray.direction.subVectors(b, a).normalize());
+    if (ray.intersectObjects(legs, false).length) return true;
+    ray.set(b, ray.ray.direction.negate());
+    return ray.intersectObjects(legs, false).length > 0;
+  };
+  let hits = 0;
+  for (let f = 0; f < 960; f++) {
+    p.stateTime += 1 / 60; m.update(1 / 60, p);
+    if (f % 7) continue;
+    m.root.updateMatrixWorld(true);
+    for (const l of legs) { l.geometry.computeBoundingSphere(); l.geometry.computeBoundingBox(); }
+    for (let col = 0; col < P.count - rows; col += rows) for (let r = 1; r <= 4; r++) {
+      const i = col + r;
+      if (crosses(i, i + rows) || (r < 4 && (crosses(i, i + 1) || crosses(i, i + rows + 1)))) hits++;
+    }
+  }
+  ok('one-heart panting keeps both legs inside the skirt as breathing slows', m.mien === 'tired' && !hits, String(hits));
+  m.dispose();
+}
 { // a boot that is kicked up lifts her skirt and does not come through it: from just outside, a leg lies in front of the cloth at hardly any of its points (between the corners of its faces, too).
   // (a frame's touch of a boot at the back of a fast run's heel kick is the ordinary kind of thing in a game: under 2% of the points)
   lass.setOutfit(null); const ray = new THREE.Raycaster(), [v, n, o, q] = [0, 1, 2, 3].map(() => new THREE.Vector3()), out = [], ROWS = 9; ray.far = 0.072;

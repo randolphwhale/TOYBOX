@@ -3,8 +3,8 @@
 //   tap = exactly one move; hold = one move, then after 320 ms one move every 110 ms (MenuNav timing), read ONCE PER RENDER FRAME from
 //   raw key state (never per physics substep, never from ctx.input.move); last pressed of two opposite keys wins;
 //   a tap at the end of a list wraps, a held repeat stops at the end (step(i, d, n, repeat));
-//   confirm = E / Enter / Space (and LMB while the pointer is locked), back = Esc (routed by the modal stack to the TOP panel only) /
-//   Backspace, tabs = Q / R; MenuNav's open guard (keys held at open must be released, confirm / back ignored for 120 ms), its modal
+//   confirm = Q / Enter / Space (and LMB while the pointer is locked), back = Esc (routed by the modal stack to the TOP panel only) /
+//   Backspace, tabs = E / R; MenuNav's open guard (keys held at open must be released, confirm / back ignored for 120 ms), its modal
 //   flag (play/Input reports neutral values while the menu is open) and its close guard (the key that closed the menu is swallowed for
 //   gameplay until released: no jump when Space leaves a shop).
 //   F2: every panelNav / domNav is a modal of src/input/uiStack.js while open: a cursor shows and the panel can be clicked (pointer
@@ -12,8 +12,8 @@
 //   gives the pointer back to the game (or the stack's "click to resume" chip). No panel frees / grabs the mouse itself.
 //
 // API
-//   menuGlyph(action) -> 'E' ; menuKbd(action) -> keycap html ; actionGlyph(action, ctx) / actionKbd(action, ctx) (gameplay keys)
-//   hintHTML([[action | action[] | '#literal', label], ...]) -> footer hint bar ("E Choose  Esc Back"), keycaps from input/glyphs.js
+//   menuGlyph(action) -> 'Q' ; menuKbd(action) -> keycap html ; actionGlyph(action, ctx) / actionKbd(action, ctx) (gameplay keys)
+//   hintHTML([[action | action[] | '#literal', label], ...]) -> footer hint bar ("Q Choose  Esc Back"), keycaps from input/glyphs.js
 //   inputKeys(getInput)        key state = union of play/Input's raw key map (node + browser) and a window key tracker (browser:
 //                              Enter / Esc / Backspace / PgUp ... that play/Input does not track); MenuNav key-state interface
 //   manualKeys()               MenuNav key state fed by a DOM panel's own capturing key handler (.feed / .set(code, down))
@@ -38,7 +38,7 @@ import { subscribe as subscribeKeys } from '../../input/keyState.js'; // FX-inpu
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ALIAS = { up: 'menuUp', down: 'menuDown', left: 'menuLeft', right: 'menuRight' };
 const FALLBACK = { menuUp: ['KeyW', 'ArrowUp'], menuDown: ['KeyS', 'ArrowDown'], menuLeft: ['KeyA', 'ArrowLeft'], menuRight: ['KeyD', 'ArrowRight'],
-  confirm: ['Enter', 'NumpadEnter', 'Space', 'KeyE'], back: ['Escape', 'Backspace'], tabPrev: ['KeyQ'], tabNext: ['KeyR'] };
+  confirm: ['Enter', 'NumpadEnter', 'Space', 'KeyQ'], back: ['Escape', 'Backspace'], tabPrev: ['KeyE'], tabNext: ['KeyR'] };
 const live = () => { try { return getBindings(); } catch (e) { return null; } };
 export function menuCodes(a) {
   a = ALIAS[a] || a;
@@ -46,8 +46,8 @@ export function menuCodes(a) {
   return Array.isArray(c) && c.length ? c : (MENU_DEFAULTS?.[a] || FALLBACK[a] || []);
 }
 export const MENU_ACTIONS = ['menuUp', 'menuDown', 'menuLeft', 'menuRight', 'confirm', 'back', 'tabPrev', 'tabNext', 'alt1', 'alt2', 'pagePrev', 'pageNext'];
-// the keycap shown first: E for confirm (the interact key that opened the panel), W/S/A/D for moves, else the bindings' first code
-const PREF = { confirm: ['KeyE', 'Enter'], menuUp: ['KeyW'], menuDown: ['KeyS'], menuLeft: ['KeyA'], menuRight: ['KeyD'], back: ['Escape'], tabPrev: ['KeyQ'], tabNext: ['KeyR'] };
+// the keycap shown first: Q for confirm (the interact key that opened the panel), W/S/A/D for moves, else the bindings' first code
+const PREF = { confirm: ['KeyQ', 'Enter'], menuUp: ['KeyW'], menuDown: ['KeyS'], menuLeft: ['KeyA'], menuRight: ['KeyD'], back: ['Escape'], tabPrev: ['KeyE'], tabNext: ['KeyR'] };
 const prefCode = (a) => { a = ALIAS[a] || a; const cs = menuCodes(a); return (PREF[a] || []).find((x) => cs.includes(x)) || cs[0] || null; };
 export function menuGlyph(action) { const c = prefCode(action); return c ? keyLabel(c) : String(action); }
 const PAD_AS = { up: 'menuUp', down: 'menuDown', left: 'menuLeft', right: 'menuRight' }; // in a menu the d-pad, not the stick
@@ -224,8 +224,8 @@ export function domLoop(fn) {
 // ------------------------------------------------------------------ DOM panels (pointer free: workshop, Box Machine, ...)
 // domNav(root, { selector, onBack(), onTab(dir)?, onEnterText(el)?, start?, id?, el? (modal root, default root), pointer?, pause? }) -> { onKey(e, down) -> bool, focus(el), current, stop() }
 //   Keyboard focus over the panel's controls: W/S/A/D + arrows move to the geometrically nearest control in that direction (a tap past
-//   the edge wraps to the far side, a held repeat stops), E / Enter / Space click it (a <select> steps its option with A/D), Esc /
-//   Backspace = onBack, Q / R = onTab(-1 | +1). While a text field has focus only the arrows, Enter and Esc navigate (typing stays
+//   the edge wraps to the far side, a held repeat stops), Q / Enter / Space click it (a <select> steps its option with A/D), Esc /
+//   Backspace = onBack, E / R = onTab(-1 | +1). While a text field has focus only the arrows, Enter and Esc navigate (typing stays
 //   typing). The focused control carries .tb-navfocus + MenuNav's .nav-focus (outline injected once) and is scrolled into view; mouse
 //   hover moves it. The panel's own capturing key handler calls onKey(e, down) for every keydown / keyup and swallows the event when
 //   it returns true.

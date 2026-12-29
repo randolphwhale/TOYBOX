@@ -106,16 +106,16 @@ async function measure(name, fps, mode) {
     w.deps.sfx = { play(n) { if (n === 'ui') blips++; }, setListener() {} };
     w.ctx.player.iframes = 1e9;
     step(w, fps, Math.round(fps * 0.5));
-    if (mode === 'guard') key(w, 'KeyE', true); // the interact key that opened the panel is still held
+    if (mode === 'guard') key(w, 'KeyQ', true); // the interact key that opened the panel is still held
     h = P.open(w);
     if (!h) { res = { err: 'could not open' }; return res; }
     if (mode === 'guard') {
       const p0 = h.probe(); step(w, fps, fps);
       const held = h.probe() !== p0 || !h.isOpen() ? 'confirmed while held' : null;
-      key(w, 'KeyE', false); step(w, fps, Math.round(fps * 0.2));
-      const p1 = h.probe(); key(w, 'KeyE', true); step(w, fps, Math.round(fps * 0.07) || 1); key(w, 'KeyE', false); step(w, fps, Math.round(fps * 0.3));
+      key(w, 'KeyQ', false); step(w, fps, Math.round(fps * 0.2));
+      const p1 = h.probe(); key(w, 'KeyQ', true); step(w, fps, Math.round(fps * 0.07) || 1); key(w, 'KeyQ', false); step(w, fps, Math.round(fps * 0.3));
       const after = h.probe() !== p1 || !h.isOpen();
-      res = held ? { err: held } : after ? { ok: true } : { err: 'tap E after release did nothing' };
+      res = held ? { err: held } : after ? { ok: true } : { err: 'tap Q after release did nothing' };
       return res;
     }
     step(w, fps, Math.round(fps * 0.4)); // panel open, keys released (opening guard)

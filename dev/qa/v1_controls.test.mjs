@@ -5,6 +5,7 @@
 // input edges (5 ms tap seen once at 30/60/144 fps x 1-8 substeps, last-pressed axes, blur, attack never makes action, hold to retry,
 // swap tap / hold-drop, key-orbit ramp, contexts), MenuNav (tap = 1 move, 1 s hold <= 8, repeat stops at the end, wrap on tap,
 // opposite keys, open guard, close guard / swallow, modal menu neutralises play input).
+import { readdirSync, readFileSync } from 'node:fs';
 import { flag, finish, log } from './lib.mjs';
 
 // ---- fake localStorage (switchable to throwing)
@@ -70,6 +71,11 @@ for (const [scheme, thPreset] of VARIANTS) {
   eq([b.codesFor('dive'), b.codesFor('swap'), b.codesFor('dive', 'climb')], [['KeyE'], ['KeyC'], ['KeyE']], 'E = dive, roll and let go; C = change gear');
   eq([b.codesFor('action', 'vehicle'), b.codesFor('lookBack', 'vehicle')[0]], [['KeyQ', 'Enter'], 'KeyC'], 'Q gets out of a ride; C still looks back in one');
   ok(!b.codesFor('action').includes('Mouse0'), 'LMB is not interact');
+  // w, 29 Dec 2026: the key that uses things chooses in every menu too
+  eq([b.codesFor('confirm', 'menu').includes(b.codesFor('action')[0]), b.codesFor('confirm', 'menu').includes('KeyE'), b.codesFor('tabPrev', 'menu')[0], b.codesFor('tabNext', 'menu')[0]], [true, false, 'KeyE', 'KeyR'], 'menus: the interact key chooses, E / R change tab');
+  const files = (d) => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(d + f.name + '/') : /\.js$/.test(f.name) ? [d + f.name] : [])), src = new URL('../../src/', import.meta.url).pathname;
+  const typed = files(src).filter((f) => !/\/(editor|successor|school)\//.test(f)).flatMap((f) => readFileSync(f, 'utf8').split('\n').flatMap((l, i) => (/<kbd[^>]*>[EQR]<\/kbd>/.test(l) ? [f.slice(src.length) + ':' + (i + 1)] : [])));
+  eq(typed, [], 'no screen of the game types E, Q or R as a keycap by hand (use hintHTML / menuKbd / glyph)');
   eq(createBindings({ scheme: 'km' }).codesFor('attack'), ['Mouse2'], 'forced KM ignores the TH cluster');
   eq(createBindings({ scheme: 'th' }).codesFor('attack'), ['Slash'], 'forced TH ignores the mouse');
   eq(createBindings({ thPreset: 'ijkl' }).codesFor('lookLeft'), ['KeyJ'], 'IJKL preset orbit');
@@ -267,9 +273,9 @@ eq(navRun(60, 50, 'KeyS', { items: 5, start: 4 }).index, 0, 'a tap at the end wr
   keys.feed('KeyW', false); nav.update(1 / 60); // releasing up: down is held again but already counted
   // open guard
   const k2 = createKeyState(null); let confirms = 0; const n2 = createMenuNav({ keys: k2, items: 3, bindings: null, onConfirm: () => confirms++, sound: () => {} });
-  k2.feed('KeyE', true); n2.open(); for (let f = 0; f < 120; f++) n2.update(1 / 60); eq(confirms, 0, 'key that opened the menu does not confirm while held');
-  k2.feed('KeyE', false); n2.update(1 / 60); k2.feed('Enter', true); n2.update(1 / 60); eq(confirms, 1, 'confirm after release');
-  k2.feed('Enter', false);
+  k2.feed('KeyQ', true); n2.open(); for (let f = 0; f < 120; f++) n2.update(1 / 60); eq(confirms, 0, 'key that opened the menu does not confirm while held');
+  k2.feed('KeyQ', false); n2.update(1 / 60); k2.feed('KeyQ', true); n2.update(1 / 60); eq(confirms, 1, 'confirm after release');
+  k2.feed('KeyQ', false);
   // close guard: Space that closes the menu does not make the hero jump
   const inp = fresh(); const k3 = createKeyState(null); const n3 = createMenuNav({ keys: k3, items: 3, bindings: null, sound: () => {} }); n3.open();
   for (let f = 0; f < 10; f++) { n3.update(1 / 60); inp.poll(1 / 60); inp.clearEdges(); }

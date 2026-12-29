@@ -5,7 +5,7 @@
 //   stickerSVG(featOrPage, {locked, size}) -> svg markup string (also used for page emblems)
 //   openStickerBook({page, ctx, onClose}) -> controller {next(), prev(), goto(i), close(), isOpen} (or null without a DOM).
 //       Mouse: corner arrows, tabs, index rows, X. Keys (when opened from the editor; in play the lectern's npc panel drives it):
-//       Left/Right/A/D/W/S/Q/R/PageUp/PageDown turn (shared MenuNav timing), Home index, Esc/E/Enter close.
+//       Left/Right/A/D/W/S/E / R/PageUp/PageDown turn (shared MenuNav timing), Home index, Esc/Q/Enter close.
 //   closeStickerBook(), isStickerBookOpen()
 //   showStickerToast(feat) — queued "New sticker!" slap-on card.
 import { blocksInput, onChange } from '../../input/uiStack.js';
@@ -252,7 +252,7 @@ export function openStickerBook(opts = {}) {
     const g = t.closest?.('[data-go]'); if (g) return api.goto(+g.dataset.go);
     if (t === el) api.close();
   };
-  // V1-12: in play the npc panel feeds us through the shared MenuNav (A/D, W/S, Q/R, 1-9, E / Enter / Space / Esc). In the editor the
+  // V1-12: in play the npc panel feeds us through the shared MenuNav (A/D, W/S, E / R, 1-9, Q / Enter / Space / Esc). In the editor the
   // book runs its own MenuNav (manual key state fed here, ticked by domLoop): tap = one page, hold = 320 ms then a page every 110 ms
   // (the flip animation sets the real pace). F2: either way the book is a modal of src/input/uiStack.js (the npc hub's panel in play,
   // this panelNav in the editor): the stack frees the pointer, routes Esc to it (never to the pause menu) and restores the pointer.
