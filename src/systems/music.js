@@ -11,7 +11,7 @@
 //   onBeatNow(ctx, beats = 1, offset = 0) -> cycle index (integer): changes exactly on the beat (beat blocks: index % 2)
 //   quantizeToBeat(ctx, div = 1) -> next game time on the grid
 //   SCALE_OPTIONS / scaleSemis(name) for songs: pentatonic (default), major, minor, blues, chromatic
-import { sfx } from '../audio/Sfx.js';
+import { sfx, ROOM_NOTES } from '../audio/Sfx.js';
 import { createBeatClock } from '../audio/beat.js';
 
 const _fallback = new WeakMap();
@@ -38,7 +38,7 @@ export const scaleSemis = (name) => SCALE_SEMIS[name] || SCALE_SEMIS.pentatonic;
 export const PENTA = [0, 2, 4, 7, 9];
 export const NOTE_NAMES = ['C', 'D', 'E', 'G', 'A', 'C2', 'D2', 'E2', 'G2', 'A2'];
 export const NOTE_COLORS = [0xff4d4d, 0xff9a2e, 0xffd23f, 0x52d06a, 0x2ec4b6, 0x4d8dff, 0x7a6bff, 0xb05cff, 0xff6ad5, 0xffffff];
-export const VOICE_OPTIONS = ['bell', 'marimba', 'synth', 'flute', 'bass', 'pluck', 'horn', 'drum', 'organ', 'chip'];
+export const VOICE_OPTIONS = ['bell', 'marimba', 'synth', 'flute', 'bass', 'pluck', 'horn', 'drum', 'organ', 'chip', ...ROOM_NOTES].map((value) => ({ value, label: value.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase()) }));
 export const NOTE_OPTIONS = NOTE_NAMES.map((n, i) => ({ value: i, label: n }));
 
 export const degToSemi = (d) => { d = Math.round(+d || 0); return PENTA[((d % 5) + 5) % 5] + 12 * Math.floor(d / 5); };
