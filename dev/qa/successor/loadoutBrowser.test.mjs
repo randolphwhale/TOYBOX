@@ -20,11 +20,16 @@ try {
     assert.deepEqual(await eq(), { active: 'wooden_sword', left: 'squeaky_mallet', stowed: 'toy_blaster', bag: [] });
     await pg.keyboard.down('KeyW'); await until(() => app.world.ctx.equipment.bag.length === 2, null, 25000); await pg.keyboard.up('KeyW'); assert.deepEqual((await eq()).bag, ['bow', 'grappling_hook']); await ev(() => app.world.ctx.equipment.wear('wooden_sword', 5)); await sleep(500); await shot('play');
   });
+  await test('the gear sign: a ring around a weapon that wears out, and it empties', async () => {
+    const at = async (left) => { await ev((n) => app.world.ctx.equipment.uses.set('wooden_sword', n), left); await sleep(400); await shot('ring_' + left); return ev(() => { const c = document.querySelector('.hx-weapon canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let green = 0, red = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; if (d[i + 1] > d[i] + 40 && d[i + 1] > d[i + 2] + 40) green++; if (d[i] > 200 && d[i + 1] < 90 && d[i + 2] < 110) red++; } return { green, red, said: document.querySelector('.hx-weapon').textContent }; }); };
+    const full = await at(12), half = await at(6), low = await at(2); await at(7); assert.ok(full.green > half.green * 1.5 && half.green > 50, JSON.stringify([full, half, low])); assert.ok(low.green < 20 && low.red > half.red, JSON.stringify([full, half, low])); assert.match(low.said, /2 uses left/);
+  });
   await test('C: the next weapon comes to his right hand', async () => { await key('KeyC'); await sleep(300); assert.equal((await eq()).active, 'squeaky_mallet'); await key('KeyC'); await key('KeyC'); await sleep(300); assert.equal((await eq()).active, 'wooden_sword'); });
   await test('the pause menu has Weapons, which opens the menu', async () => {
     await ev(() => app.pauseGame()); await sleep(700); assert.ok(await ev(() => { const b = document.querySelector('.pause-weapons'); return !!b && !b.classList.contains('tb-hidden'); })); await shot('pause');
     await ev(() => document.querySelector('.pause-weapons').click()); await until(() => !!document.querySelector('.wp-it')); await sleep(1500); assert.equal(await ev(() => app.world.ctx.paused), true); await shot('menu');
     assert.deepEqual(await ev(() => [...document.querySelectorAll('.wp-with .wp-it')].map((b) => b.dataset.weapon)), ['wooden_sword', 'squeaky_mallet', 'toy_blaster']);
+    assert.deepEqual(await ev(() => [...document.querySelectorAll('.wp-with .wp-it')].map((b) => b.dataset.left ? +(+b.dataset.left).toFixed(2) : null)), [0.58, null, null]); assert.match(await ev(() => document.querySelector('.wp-with [data-weapon=wooden_sword]').getAttribute('aria-label')), /7 of 12 uses left/);
   });
   await test('by keys: down to the bow and take it: both hands, and only one more', async () => {
     await key('KeyS'); await key('KeyQ'); await sleep(900); const now = await eq(); assert.equal(now.active, 'bow'); assert.equal(now.left, null); assert.equal(now.bag.length, 3); assert.match(await ev(() => document.querySelector('.wp-with').textContent), /Both hands/); await shot('menu_bow');
@@ -50,4 +55,4 @@ try {
     await ev(() => { const s = document.querySelector('select[data-dies]'); s.scrollIntoView({ block: 'center' }); s.value = 'lose'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(300); assert.equal(await ev(() => app.store.getLevel().parts.find((p) => p.id === 'p2').props.$dies), 'lose'); await shot('piece');
   });
 } finally { await close(); }
-finish({ name: 'loadoutBrowser', items: n, offenders: [...offenders, ...errors.map((e) => 'page: ' + e)] });
+offenders.push(...errors.map((e) => 'page: ' + e)); finish({ name: 'loadoutBrowser', status: offenders.length ? 'FAIL' : 'PASS', summary: `${n} checks`, metrics: { checks: n }, offenders, notes: [] });

@@ -5,6 +5,7 @@ import { ladView } from '../ladView.js';
 import { mirror, units } from '../handheld/mirror.js';
 import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
 import { gearPicture, cutout } from '../handheld/gearPicture.js';
+import { ring, inRing } from '../handheld/gear.js';
 import { effectText } from '../../play/effects.js';
 import { carryEffects } from '../../game/weaponsRecord.js';
 import { handsOf } from '../../systems/hands.js';
@@ -23,7 +24,7 @@ const CSS = `
 .wp-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(112u, 1fr)); grid-auto-rows: max-content; gap: 7u; padding: 4u 14u 7u 4u; margin-right: -9u; }
 .wp-none { grid-column: 1/-1; padding: 14u 12u; text-align: center; font-size: 15u; line-height: 1.2; color: #8f6d5b; }
 .wp-info { flex: none; min-height: 25u; display: flex; flex-wrap: wrap; align-items: center; gap: 4u; padding: 5u 2u 0; font-size: 15u; } .wp-info b { font-size: 16u; font-weight: 800; margin-right: 3u; }
-.wp-info i { font-style: normal; padding: 3u 8u 5u; color: #fff; --hh: btn leaf 6; } .wp-info i.hands { --hh: btn violet 6; } .wp-info i.worn { --hh: btn orange 6; }
+.wp-info i { font-style: normal; padding: 3u 8u 5u; color: #fff; --hh: btn leaf 6; } .wp-info i.hands { --hh: btn violet 6; }
 .wp-foot { flex: none; display: flex; align-items: center; gap: 8u; margin-top: 6u; font-size: 14u; } .wp-go { margin-left: auto; height: 29u; padding: 0 18u 4u !important; color: #fff; font-size: 18u; font-weight: 800; --hh: btn leaf 9; } .wp-go.nav-focus { color: #5b3a2b; --hh: btn gold 9; }
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -37,15 +38,15 @@ export function openWeapons({ ctx, eq, onClose }) {
   (document.getElementById('ui') || document.body).append(root);
   const view = ladView(cv, { from: ctx.player?.model }), rec = () => ctx.settings?.weapons; let nav = null, shut = false;
   const show = (hop) => { view.wear(ctx.wardrobe?.worn || {}, [eq.active, eq.back].filter(Boolean)); if (hop) view.hop(); };
-  const spent = (id, left) => { const most = eq.usesOf(id); return most ? `${Math.min(left ?? most, most)} of ${most} uses left` : ''; };
+  const spent = (x) => { const most = eq.usesOf(x.id); return most ? { part: Math.min(x.left ?? most, most) / most, text: `${Math.min(x.left ?? most, most)} of ${most} uses left` } : null; }; // drawn as a ring around the picture; the words are for screen readers
   function about(x) {
     const r = getWeapon(x.id); info.replaceChildren(el('b', '', r.label)); if (handsOf(r) === 2) info.append(el('i', 'hands', 'Both hands'));
-    const n = eq.ammo(x.id), worn = spent(x.id, x.left); if (Number.isFinite(n)) info.append(el('i', '', `${n + eq.clip(x.id)} shots`)); if (worn) info.append(el('i', 'worn', worn));
+    const n = eq.ammo(x.id); if (Number.isFinite(n)) info.append(el('i', '', `${n + eq.clip(x.id)} shots`));
     const does = effectText(carryEffects(rec(), x.id)); if (does) for (const t of does.split(', ')) info.append(el('i', '', t[0].toUpperCase() + t.slice(1)));
   }
   function tile(x, with_, click) {
-    const r = getWeapon(x.id), b = el('button', 'wp-it' + (with_ ? ' on' : '')), c = el('canvas'); c.width = c.height = 144; b.append(c, el('span', '', r.label)); b.dataset.weapon = x.id; b.setAttribute('aria-pressed', String(with_));
-    gearPicture(r, (img) => { const g = c.getContext('2d'); if (img) { g.setTransform(3, 0, 0, 3, 0, 0); cutout(g, img, 24, 24, 46); } else { g.fillStyle = '#' + (+r.color || 0xffd23f).toString(16).padStart(6, '0'); g.beginPath(); g.arc(72, 72, 44, 0, 7); g.fill(); } }, x.look);
+    const r = getWeapon(x.id), b = el('button', 'wp-it' + (with_ ? ' on' : '')), c = el('canvas'); c.width = c.height = 144; b.append(c, el('span', '', r.label)); b.dataset.weapon = x.id; const worn = spent(x); if (worn) { b.dataset.left = worn.part; b.setAttribute('aria-label', `${r.label}, ${worn.text}`); } b.setAttribute('aria-pressed', String(with_));
+    gearPicture(r, (img) => { const g = c.getContext('2d'); g.setTransform(3, 0, 0, 3, 0, 0); if (worn) ring(g, 24, 23.5, 46, worn.part); if (img) { cutout(g, img, 24, worn ? 23.5 : 24, worn ? inRing(img, 46) : 46); } else { g.fillStyle = '#' + (+r.color || 0xffd23f).toString(16).padStart(6, '0'); g.beginPath(); g.arc(24, 24, 14, 0, 7); g.fill(); } }, x.look);
     b.onclick = () => { try { if (click()) { show(true); fill(b); } } catch (e) { console.error('[weapons menu]', e); } }; b._look = () => about(x); b.onmouseenter = b._look; return b;
   }
   function fill() {
