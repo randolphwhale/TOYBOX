@@ -64,8 +64,8 @@ if (!only.length || only.includes('more')) for (const who of ['kart', 'foot']) {
   say('over the joint of two blocks', two, two.lean < .01);
 }
 // The loop is a stretch of road: from ground that lies flush with it, once round, and off at the far end
-if (!only.length || only.includes('loop')) for (const how of ['planet', 'field']) {
-  const parts = [part('start', 'start', [-40, .1, 0]), part('in', 'terrain_block', [-41, -1, 0], {}, [7.5, 1, 5.5]), part('out', 'terrain_block', [21, -1, 3.65], {}, [2.5, 1, 2.5]), part('it', 'land_loop', [0, -1.664, 0], how === 'planet' ? { planet: true } : {}), part('k', 'kart_racer', [-45, .05, 0])];
+if (!only.length || only.includes('loop')) for (const how of ['placed', 'field']) {
+  const parts = [part('start', 'start', [-40, .1, 0]), part('in', 'terrain_block', [-41, -1, 0], {}, [7.5, 1, 5.5]), part('out', 'terrain_block', [21, -1, 3.65], {}, [2.5, 1, 2.5]), part('it', 'land_loop', [0, -1.664, 0], {}), part('k', 'kart_racer', [-45, .05, 0])];
   if (how === 'field') parts.push(part('g', 'gravity_shape', [0, -1.664, 0], {}, [2.75, 2, 1.75]));
   const W = await makeWorld({ v: 3, parts, settings: {} }, { noBatch: true }), p = W.player, si = stubInput(), up = new V(); setInput(W, si); for (let i = 0; i < 4; i++) W.update(dt);
   const kart = W.entities.find((e) => e.part?.id === 'k'); p.mount(kart); kart.respawnAt(new V(-30, .05, -3.65), 90 * DEG); for (let i = 0; i < 30; i++) W.update(dt); si.move.z = 1; let air = 0, low = 1, i = 0;

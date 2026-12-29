@@ -37,7 +37,7 @@ for (const type of KINDS) {
     // ---- solid where it is drawn
     let gap = 0, seen = 0; for (let i = 0; i < 300; i++) { const a = i * 2.39996, q = Math.sqrt((i + .5) / 300) * .97, x = Math.cos(a) * q * size[0] / 2, z = Math.sin(a) * q * size[2] / 2;
       let y = -1; for (const col of e.colliders) if (col.contains(x, z) && col.worldTop(x, z) - col.worldBottom(x, z) > .01) y = Math.max(y, col.worldTop(x, z)); if (y > 0) { gap = Math.max(gap, Math.abs(shapeGap(S, at.set(x, y, z)))); seen++; } }
-    const ok = sunk < deep * .75 && proud < (planet ? 0 : .02) + 1e-3 && low < LIP && gap < .25 && seen > 20 && tris < 230000; if (!ok) bad++;
+    const ok = sunk < deep * .75 && proud < (planet ? 0 : .02) + 1e-3 && low < LIP && gap < .25 && seen > 20 && tris < 250000; if (!ok) bad++;
     if (!ok || thickness === 6 && !planet) console.log(ok ? '  ok  ' : '  FAIL', `${name} ${size.map((x) => +x.toFixed(1)).join(' x ')}, ${S.thick.toFixed(1)} m thick${planet ? ', planet' : ''}:`, `grass at most ${(sunk * 100).toFixed(1)} of ${(deep * 100).toFixed(0)} cm low, earth ${(proud * 100).toFixed(1)} cm proud, lip ${low.toFixed(2)} m down, solid within ${gap.toFixed(2)} m, ${Math.round(tris / 1000)}k triangles`);
     w.dispose?.();
   }

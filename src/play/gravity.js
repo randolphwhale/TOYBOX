@@ -345,7 +345,7 @@ export class Gravity{
   const hold=this.fields.some(f=>{
    if(this.footholds.keep(e,f))return false;
    if(!f._surface?.shape||!active(f)||props(f).enable&&!this.w.signals.get(props(f).enable))return false;
-   const {center,r,past}=support(f,e.pos),slack=e._onPlanet?.5:0;if(past!==undefined)return past<=slack;
+   const {center,r,past,over=0}=support(f,e.pos),slack=e._onPlanet?.5:0;if(over>slack*.8)return false;if(past!==undefined)return past<=slack;
    return e.pos.distanceTo(center)-r<(props(f).reach??10)+(e._onPlanet?1.5:0);
   });
   if(!hold&&e._onPlanet){this.select(e);e.gravityFrame=null;e._gravityField=null;e._propFrameReady=false}

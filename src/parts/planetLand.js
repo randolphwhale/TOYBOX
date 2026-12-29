@@ -69,7 +69,7 @@ export default [
   {hidden:true,scaleTies:[0,1],sizeNames:{0:'Width',2:'Length'}}),
  bent('land_half_pipe','halfpipe','Half-pipe','A long trough with curved walls. As a planet, Lad can run up either wall, over the edge and underneath.',[20,9,16],2.2,
   {hidden:true,sizeNames:{2:'Length'}}),
- bent('land_loop','loop','Loop','A strip of land that goes once round in a loop and comes out beside where it went in. As a planet, it holds Lad all the way round. Its ends fit flush against other ground.',[22,16,14],1.7,
+ bent('land_loop','loop','Loop','A strip of land that goes once round in a loop and comes out beside where it went in. It has its own gravity: run in at one end and it carries Lad once round and out at the other. Its ends fit flush against other ground. As a planet, Lad can walk on every side of it.',[22,16,14],1.7,
   {scaleFit:([x,y,z])=>[Math.max(x,y*.77),y,Math.max(z,y*.4)],props:{join:{type:'select',hidden:true,options:['on','off'],default:'on'}},appearanceOptions:[...looks.appearanceOptions,JOIN],
    joins:true,joinsAs:'terrain_block',landShape:part=>({kind:'loop',props:part?.props?.thickness===undefined?{}:{thickness:part.props.thickness}})}) // never too short for the ring, or too narrow for two lanes side by side
 ];

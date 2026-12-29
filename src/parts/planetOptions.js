@@ -7,7 +7,7 @@ import {cyl,surface} from '../collision/shapes.js';
 import {cylChain} from '../gfx/curvekit.js';
 import {sweptStrip} from '../collision/sweptSection.js';
 import {canBePlanet,planetOf,planetSize} from '../play/surfaceMoon.js';
-import {earthAt,rimOf} from '../play/bends.js';
+import {earthAt,RIDES,rimOf} from '../play/bends.js';
 import {columnOf,onSkin,shapeGap,throughShape} from '../play/planetShapes.js';
 import {Vector3 as V} from 'three';
 import {planetSkin} from '../gfx/planetMesh.js';
@@ -95,7 +95,7 @@ export function planetOptions(d,more){
  if(more.planetEdge)more.planetEdge.showIf=p=>!!p.props?.planet;
  for(const [key,spec] of Object.entries(terrainOrbit))if(!own.has(key)){
   const at=d.props?.[key]?d.props:more;
-  at[key]=Object.hasOwn(usual,key)?{...spec,default:usual[key],defaultFor:p=>p.props?.planet?usual[key]:key==='reach'?10:spec.default}:spec;
+  at[key]=Object.hasOwn(usual,key)?{...spec,default:usual[key],defaultFor:p=>p.props?.planet||RIDES.has(p.type)?usual[key]:key==='reach'?10:spec.default}:spec;
  }
  const build=d.buildMesh,solid=d.colliders;
  if(d.planetKind==='block'){

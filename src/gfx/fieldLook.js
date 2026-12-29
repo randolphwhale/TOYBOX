@@ -35,7 +35,8 @@ function skinOf(shape,lift){
 function stripSkin(tri,shape,lift){
  const {strip}=shape,rim=rimOf(shape),deep=shape.thick/2,edge=v=>{const {up,out,nu,no}=rim.at(v*rim.all);return {up:up+nu*lift,out:out+no*lift,nu,no}};
  const {from,to,half,at}=strip,long=Math.max(24,Math.min(110,Math.ceil((to-from)/.9))),mix=(e,v,way)=>{const {up,out,nu,no}=edge(v);return {at:e.p.clone().addScaledVector(e.n,up).addScaledVector(way,out),n:e.n.clone().multiplyScalar(nu).addScaledVector(way,no)}};
- for(const k of [1,-1])sheet(tri,long,1,(u,v)=>{const e=at(from+(to-from)*u,(v*2-1)*half);const n=e.n.multiplyScalar(k);return {at:e.p.addScaledVector(n,deep+lift),n}});
+ for(const k of shape.ride?[1]:[1,-1])sheet(tri,long,1,(u,v)=>{const e=at(from+(to-from)*u,(v*2-1)*half);const n=e.n.multiplyScalar(k);return {at:e.p.addScaledVector(n,deep+lift),n}});
+ if(shape.ride)return; // (it pulls on that side only)
  for(const k of [1,-1])sheet(tri,long,8,(u,v)=>{const e=at(from+(to-from)*u,k*half);return mix(e,v,e.o.multiplyScalar(k))});
  if(strip.closed||strip.flat)return;
  for(const k of [1,-1]){

@@ -6,11 +6,14 @@
 // drift sideways, so that the way out passes beside the way in. (Then z is measured along the axis its ring is bent round, and
 // the whole is turned by `lean`, so that both lanes run along the piece.)
 //
-// A loop is a stretch of road: its ends are cut square, to lie flush against other ground, and its pull stops there too. Lad runs
-// on at one end and off at the other. The other three pull him all the way round, over their rims and ends.
+// A loop is a stretch of road: its ends are cut square, to lie flush against other ground. It comes with a pull of its own (RIDES), on
+// the inside of the lane only: Lad runs on at one end, once round, and off at the other. That pull stops at the ends and the long edges,
+// and there is none on the outside. As a planet a loop has round ends, and like the others it pulls him all the way round, over its rims and ends.
 import {Vector3 as V} from 'three';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2,NUDGE=1e-3;
 export const BENDS=['arch','tunnel','halfpipe','loop','pipe'];
+// Pieces that hold him to the upper side of their lane as soon as they are placed, without being a planet
+export const RIDES=new Set(['land_loop']);
 // The edge that every size keeps, in metres: how far down it a lip of grass hangs does not grow with the piece
 export const LIP=1.08;
 
@@ -30,7 +33,7 @@ function nearestOn(g,x,y){
 }
 
 // path: pieces that follow on one another. half: half the flat width. drift: metres sideways per metre along
-function strip(kind,size,{r,core:deep=0},path,half,{drift=0,lean=0,closed=false,foot=false,cut=0,hold=0}={}){
+function strip(kind,size,{r,core:deep=0},path,half,{drift=0,lean=0,closed=false,foot=false,cut=0,hold=0,stop=0,ride=false}={}){
  const segs=path.filter(g=>g.len>1e-6);let long=0;for(const g of segs){g.s0=long;long+=g.len;g.k=g.R?drift*(1-r/g.R):drift} // (Lad runs round the inside of a loop, which is shorter)
  let aside=0;for(const g of segs){g.z0=aside;aside+=g.k*g.len}
  let last=segs[0],lastAt=0; // where core() found its last answer
@@ -47,21 +50,25 @@ function strip(kind,size,{r,core:deep=0},path,half,{drift=0,lean=0,closed=false,
   }
   return s;
  }
+ const midOf=g=>{const m=spot(g,0,{});return -m.x*sin+side(g,0)*cos}; // how far aside a straight lane lies
  function core(p,out=new V()){
-  inside(p,v);let best=Infinity,seg=segs[0],at=0;
+  inside(p,v);let best=Infinity,seg=segs[0],at=0,end=null;
   for(const g of segs){
+   if(stop&&!g.R&&(g===segs[0]?-p.x:p.x)>stop){ // past the end of a lane that ends square to the way it runs, and not to its drift
+    const m=midOf(g),w=half*cos,x=Math.sign(p.x)*stop,z=clamp(p.z,m-w,m+w),d=(p.x-x)**2+(p.y-g.ay)**2+(p.z-z)**2;if(d<best){best=d;seg=g;at=0;end=[x,g.ay,z]}continue;
+   }
    let s=nearestOn(g,v.x,v.y),d=far(g,s,v.z);
    if(drift&&Math.abs(v.z-side(g,s))>half&&(v.x-q.x)**2+(v.y-q.y)**2<best){ // (q: its nearest point as seen from the side. No other is nearer)
     // Past the edge of a lane that drifts, a little further along can be nearer
-    const quick=along(g,s,v.z);if(quick!==null){const e=far(g,quick,v.z);if(e<d){d=e;s=quick}if(d<best){best=d;seg=g;at=s}continue}
+    const quick=along(g,s,v.z);if(quick!==null){const e=far(g,quick,v.z);if(e<d){d=e;s=quick}if(d<best){best=d;seg=g;at=s;end=null}continue}
     const n=g.R?10:1;let lo=0,hi=g.len;
     if(n>1){let k=0,m=Infinity;for(let i=0;i<=n;i++){const e=far(g,g.len*i/n,v.z);if(e<m){m=e;k=i}}lo=g.len*Math.max(0,k-1)/n;hi=g.len*Math.min(n,k+1)/n}
     for(let i=0;i<34;i++){const a=lo+(hi-lo)*.382,b=lo+(hi-lo)*.618;if(far(g,a,v.z)<far(g,b,v.z))hi=b;else lo=a}
     const t=(lo+hi)/2,e=far(g,t,v.z);if(e<d){d=e;s=t}
    }
-   if(d<best){best=d;seg=g;at=s}
+   if(d<best){best=d;seg=g;at=s;end=null}
   }
-  spot(seg,at,q);last=seg;lastAt=at;const z=side(seg,at);
+  spot(seg,at,q);last=seg;lastAt=at;if(end)return out.set(...end);const z=side(seg,at);
   if(deep)return slab(z,out);
   return outside(v.set(q.x,q.y,clamp(v.z,z-half,z+half)),out);
  }
@@ -79,18 +86,20 @@ function strip(kind,size,{r,core:deep=0},path,half,{drift=0,lean=0,closed=false,
  }
  // The middle sheet at s metres along and z metres across: the point, the way along the curve (t, without the drift), the way
  // up from it (n), and past the long edge on the far side the way out (o)
- const spare=cut?half*Math.abs(sin)*cos+r:0;
+ const spare=cut||stop?half*Math.abs(sin)*cos+r+(stop?r*cos:0):0;
  function at(s,z=0){
   let g=segs[0];for(const k of segs)if(s>=k.s0-1e-9)g=k;
-  if(cut&&!g.R){const end=g===segs[0]?0:1,far=end?(s-g.s0)/g.len:1-s/g.len;s-=z*sin*cos*Math.min(1,far*g.len/(g.len-spare))} // square to the lane at its end
+  if(spare&&!g.R){const end=g===segs[0]?0:1,far=end?(s-g.s0)/g.len:1-s/g.len;s-=z*sin*cos*Math.min(1,far*g.len/(g.len-spare))} // square to the lane at its end
   const wide=Math.hypot(1,g.k),m=spot(g,g.R?clamp(s-g.s0,0,g.len):s-g.s0,{}),turn=(x,y,w)=>outside(new V(x,y,w),new V());
-  return {p:turn(m.x,m.y,side(g,s-g.s0)+z),t:turn(m.tx,m.ty,0),n:turn(-m.ty,m.tx,0),o:turn(-m.tx*g.k/wide,-m.ty*g.k/wide,1/wide)};
+  return {p:turn(m.x,m.y,side(g,s-g.s0)+z),t:stop&&!g.R?new V(1,0,0):turn(m.tx,m.ty,0),n:turn(-m.ty,m.tx,0),o:turn(-m.tx*g.k/wide,-m.ty*g.k/wide,1/wide)};
  }
+ // For a loop that is no planet: how far past the ends or a long edge of its lane, or on its far side, the last point is that core() was asked for
+ const off=p=>{inside(p,v);spot(last,lastAt,q);const aside=2*(Math.abs(v.z-side(last,lastAt))-half),up=(v.x-q.x)*-q.ty+(v.y-q.y)*q.tx;return Math.max(Math.abs(p.x)-cut,aside,up>0?-1:1)};
  // past(v): metres past the ends, where the pull stops. holds(v): inside a ring, where the pull reaches all the way across
  return {kind,size,r,thick:2*(r+deep),rad:()=>r,core,strip:{from:spare,to:long-spare,half,closed,at,segs,flat:foot||!!cut,
   // the way up from the middle sheet at the last point that core() gave
   up:out=>{spot(last,lastAt,q);return outside(new V(-q.ty,q.tx,0),out)}},
-  clip:foot?p=>-p.y:cut?p=>Math.abs(p.x)-cut:null,past:cut?p=>Math.abs(p.x)-cut:null,
+  clip:foot?p=>-p.y:cut?p=>Math.abs(p.x)-cut:null,past:ride?off:cut?p=>Math.abs(p.x)-cut:null,ride,
   hold,holds:hold?p=>(inside(p,v),Math.hypot(v.x,v.y-size[1]/2)<hold&&Math.abs(p.z)<size[2]/2):null};
 }
 
@@ -202,5 +211,5 @@ export function bentShape(kind,size,planet=true,thick=0,set=null){
  const R=h/2-r,gap=r*.7,most=(w*.38)/(Math.PI*(R-r)),steep=Math.sqrt(1-((Math.sqrt(most*most+4)-most)/2)**2),lean=Math.asin(Math.min(.6,steep,(d+gap)/4/(Math.PI*(R-r)))),cos=Math.cos(lean),move=Math.PI*(R-r)*Math.sin(lean); // each lane lies this far from the middle
  // A short loop that is very deep: its lanes stay narrow enough for their ends to be cut square before the ring begins
  const room=((w/2-move*Math.tan(lean))*cos-.5)/(Math.sin(lean)*cos),lane=Math.max(.2,Math.min(room,(Math.min(move-gap/2,d/2-move)-r)/cos)),run=(w/2-move*Math.tan(lean))*cos+lane*Math.sin(lean)*cos+r;
- return strip(kind,size,edge,[line(-run,r,0,r),arc(0,h/2,R,-Math.PI/2,TAU),line(0,r,run,r)],lane,{drift:Math.tan(lean),lean,cut:w/2,hold:R});
+ return strip(kind,size,edge,[line(-run,r,0,r),arc(0,h/2,R,-Math.PI/2,TAU),line(0,r,run,r)],lane,{drift:Math.tan(lean),lean,cut:planet===true?0:w/2,stop:planet===true?w/2-r:0,ride:planet==='ride',hold:R});
 }

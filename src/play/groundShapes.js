@@ -33,6 +33,7 @@ export function fallOf(k) {
 export const ringBand = (w, d, band) => clamp(band, Math.min(0.5, Math.min(w, d) * 0.2), Math.max(Math.min(w, d) * 0.2, Math.min(w, d) / 2 - Math.min(0.5, Math.min(w, d) * 0.1)));
 // -> k at a place: below 0 in the hole, above 1 outside
 export function ringShare(w, d, b, x, z) {
+  if (w === d) return (Math.hypot(x, z) - w / 2) / b + 1; // (round: no search)
   const A = w / 2 - b, B = d / 2 - b; let lo = -Math.min(A, B) / b, hi = Math.max(2, Math.hypot(x, z) / b + 1), k = 0.5; x = Math.abs(x); z = Math.abs(z);
   for (let i = 0; i < 40; i++) { const a = A + b * k, c = B + b * k, e = (x / a) ** 2 + (z / c) ** 2 - 1; if (Math.abs(e) < 1e-10) break; if (e > 0) lo = k; else hi = k; const to = k + e / (2 * b * (x * x / a ** 3 + z * z / c ** 3) || 1e-9); k = to > lo && to < hi ? to : (lo + hi) / 2; } return k;
 }

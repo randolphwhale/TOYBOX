@@ -62,9 +62,9 @@ export default [
     { tags: ['ramp', 'incline', 'gentle', 'steep', 'terrain', 'planet'], props: { ...GROUND_SETTINGS.slope, sides: SIDES, grass: FACES, join: JOINS },
       appearanceOptions: [LOOKS, JOIN], palette: [GRASS, EARTH], grassFaces: SLOPE_FACES, wholePlanet: true }),
   ground('land_hill', 'hill', 'Hill', 'Round, grassy ground: a soft mound or a dome. Stretch it wide, long or tall. As a planet, Lad can walk all the way round it.', [12, 3, 12],
-    ({ dome }) => { const f = fallOf(dome), at = (inside, none) => (u, v) => { const q = Math.hypot(u, v); return q < 1 ? inside(q) : none; }; return [at(f, -1e6), at(() => 0, 1e6)]; }, // (nothing at all beside its round foot)
+    ({ dome }) => { const f = fallOf(dome), at = (inside, none) => (u, v) => { const q = Math.sqrt(u * u + v * v); return q < 1 ? inside(q) : none; }; return [at(f, -1e6), at(() => 0, 1e6)]; }, // (nothing at all beside its round foot)
     { tags: ['mound', 'dome', 'bump', 'round', 'terrain', 'planet'], joinsAnySides: true, props: { ...GROUND_SETTINGS.hill, join: JOINS }, appearanceOptions: [JOIN], palette: [GRASS] }),
   ground('land_ring', 'ring', 'Ring', 'Land round a hole, shaped like a donut: flat on top, or as round as one. Stretch it wide, long or tall. As a planet, Lad can walk all the way round it and through the hole.', [16, 2, 16],
-    ({ band, round }, [w, , d]) => { const b = ringBand(w, d, band), at = (inside, none) => (u, v) => { const k = ringShare(w, d, b, u * w / 2, v * d / 2); return k > 0 && k < 1 ? inside(k) : none; }; return [at((k) => ringUp(round, k), -1e6), at(() => 0, 1e6)]; },
+    ({ band, round }, [w, , d]) => { const b = ringBand(w, d, band), at = (inside, none) => (u, v) => { if (u * u + v * v >= 1) return none; const k = ringShare(w, d, b, u * w / 2, v * d / 2); return k > 0 && k < 1 ? inside(k) : none; }; return [at((k) => ringUp(round, k), -1e6), at(() => 0, 1e6)]; },
     { tags: ['donut', 'ring', 'torus', 'hole', 'island', 'round', 'terrain', 'planet'], measures: { also: ['band'] }, props: { ...GROUND_SETTINGS.ring, sides: SIDES, grass: FACES, join: JOINS }, appearanceOptions: [LOOKS, JOIN], palette: [GRASS, EARTH], grassFaces: RING_FACES, wholePlanet: true }),
 ];

@@ -102,10 +102,11 @@ function acorn([w]){
 // size = the piece's real size in metres. planet:false gives the same solid with small, ordinary edges.
 // planet: true for one made into a planet, false for the piece as ordinary land, 'sharp' for the pull round a piece that has kept its
 // own edges: it turns there almost as sharply as the ground does, so that he never leans on a flat face
+// 'ride': for a loop that is no planet, whose pull holds him to the inside of its lane and nowhere else
 // props: the piece's own, for a bent planet, whose earth lies a little deeper than its grass.
 // thick: how thick a bent strip is (metres), 0 for the usual. set: the props that say how a pipe opens, when they are not in `props`.
 export function planetShape(kind,size,{edge=0,planet=true,props=null,thick=+props?.thickness||0,set=props}={}){
- if(BENDS.includes(kind)){const s=bentShape(kind,size,planet,thick,kind==='pipe'?pipeSet(set):null);return props?.planet&&planet===true?lipped(s,props):s}
+ if(BENDS.includes(kind)){const s=bentShape(kind,size,planet,thick,kind==='pipe'?pipeSet(set):null);return props?.planet&&planet===true||props&&planet==='ride'?lipped(s,props):s}
  if(kind==='drawn')return drawnShape(size,planet,set||{});
  if(GROUNDS.includes(kind))return groundShape(kind,size,planet,groundSet(set));
  switch(kind){

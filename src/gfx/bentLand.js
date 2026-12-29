@@ -72,7 +72,7 @@ export function bentLand(shape,part){
    }))]);
   }
   // The grass turns down over a loop's cut ends, so that no line of earth shows where it meets the ground
-  if(shape.kind==='loop')for(const i of [0,last]){
+  if(shape.kind==='loop'&&flatEnds)for(const i of [0,last]){
    const x=i?1:-1,lip=e=>[.3*snug,REST].map(a=>onEdge(e[i],k>0?a:U-a).p),up=at(along[i]).n.multiplyScalar(k);
    const brow=[...lip(near).reverse(),...many.map(z=>at(along[i],z).p.addScaledVector(up,deep)),...lip(far)];
    const fold=(rows,n)=>m.rows(rows.map(([down,out])=>brow.map(q=>m.put({p:q.clone().addScaledVector(up,-down).add(new V(x*out,0,0)),n}))));
