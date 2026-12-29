@@ -16,9 +16,8 @@ try{
   ['Bow and sword',['bow',S],[[24,''],[2,'KeyC'],[70,'KeyW']]],
  ]) {
   clips[scene]=[];
-  ids.reverse();
   for(const old of [true,false]){
-   const setup=(old?'p.model.setSpareWeapons=()=>{};':'')+'const eq=w.ctx.equipment;eq.reset();for(const id of '+JSON.stringify(ids)+')eq.give(id);eq.select(eq.list.indexOf("'+ids[0]+'")); for(let i=0;i<30;i++)step();';
+   const setup=(old?'p.model.setSpareWeapons=()=>{};':'')+'const eq=w.ctx.equipment;eq.reset();for(const id of '+JSON.stringify(ids.slice().reverse())+')eq.give(id);eq.select(eq.list.indexOf("'+ids[0]+'")); for(let i=0;i<30;i++)step(); if(eq.active!=="'+ids[0]+'")throw Error(eq.active);';
    const o={who,keys,setup,views:[[-1.7,1,3.8],[1.3,1.1,-4]],eyeY:1.06,count:48,every:2,w:248,h:264,dist:1.26,clip:true,probe:'const m=p.model,e=w.ctx.equipment;return [e.active,e.left,e.stowed,!!m.leftWeapon,!!m.stowedWeapon,!!m.swingA]'};
    const a=await page.evaluate(o=>lab.film(o),o);
    console.log(scene,old,JSON.stringify(a.probe).slice(0,280));
