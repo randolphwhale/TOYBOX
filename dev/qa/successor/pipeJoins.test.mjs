@@ -18,6 +18,11 @@ is('covered in grass', sets({ ...trough, props: { ...UP, sides: 'covered' } }, d
 is('switched off', sets({ ...trough, props: { ...UP, join: 'off' } }, deck), '');
 is('a Pipe that is a planet', sets({ ...trough, props: { ...UP, planet: true } }, deck), '');
 
+// An arch that dips through a lawn at whatever height just goes in there: a filler at that spot stood up out of the grass as a brown spike. (Along level land there still is one: the next checks)
+{ const { placePipe } = await import('../../../src/terrain/pipeLand.js'); let n = 0, first = ''; for (const size of [[24, 10, 8], [12, 5, 26], [14, 14, 8]]) for (const corners of [0, 60, 100]) for (let h = 0.3; h < size[1]; h += 0.05) {
+    const lawn = { x: 0, z: 0, far: 60, inside: (x, y) => y < h }, p = placePipe({ size, shape: { kind: 'pipe', props: { ...ARCH, thickness: 1.2, corners } }, pos: [0, 0, 0] }).meet([lawn]); const side = p.fills.filter((f) => !f.end && f.full[1] - f.full[0] < p.round.r); if (side.length) { n += side.length; first ||= `${size} corners ${corners} lawn at ${h.toFixed(2)}`; } }
+  ok(n === 0, 'an arch that dips through a lawn: no filler beside it', n ? `${n}, first: ${first}` : ''); }
+
 // The height of the ground along a line, felt from above
 async function heights(parts, from, to, top) {
   const w = await makeWorld({ name: 'joins', version: 1, settings: { killY: -90 }, parts: [part('start', 'start', [0, 60, 0]), ...parts] }); for (let i = 0; i < 3; i++) w.update(1 / 60);

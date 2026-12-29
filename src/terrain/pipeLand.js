@@ -42,6 +42,8 @@ export function placePipe({ size, shape: { kind, props }, pos: [px, py, pz], tur
       for (let i = 1; i <= n; i++) { const m = from + (to - from) * i / n, now = test(m); if (now !== was) { const x = edge(from + (to - from) * (i - 1) / n, m, was); if (was) out.push([since, x, was]); since = x; } was = now; } if (was) out.push([since, to, was]); return out.filter(([a, b]) => b - a > 0.1); };
     // sharp: how the rim lies at its furthest. ends: whether either end of the whole rim goes on into more of the same (or is cut flat), and needs no easing. lim: where its own round corners begin
     const fill = (test, at, from, to, ends, lim, more) => { for (const [x, y, how] of stretches(from, to, test)) {
+      // An arch that only dips through a lawn is level with it for a moment, and simply goes in there. A filler would stand up out of the grass as a spike
+      if (y - x < r && x > from + 0.02 && y < to - 0.02) continue;
       const f = { at, how, ...more }, one = (m, end, k, on) => (Math.abs(m - end) < 0.02 ? (on ? [end, end] : [lim[k], k ? Math.max(lim[1] - r, (x + y) / 2) : Math.min(lim[0] + r, (x + y) / 2)]) : [k ? Math.max(m, Math.min(lim[1], m + r)) : Math.min(m, Math.max(lim[0], m - r)), m]);
       const A = one(x, from, 0, ends[0]), B = one(y, to, 1, ends[1]); f.a = A[0]; f.b = B[0]; f.full = [A[1], B[1]]; piece.fills.push(f); } };
     for (const k of [-1, 1]) { const o = (e) => e.o.multiplyScalar(k), on = (m, t) => { if (S.closed) { const e = S.at(m ? 0.01 : long - 0.01, k * wide); return meets(e, o(e)) > 0; } /* (it goes round: on from its end to its start) */ const e = S.at(m, k * wide); return !free || beyond(e, e.t.multiplyScalar(t)); };

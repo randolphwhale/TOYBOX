@@ -2,7 +2,7 @@
 // edge, which eases back into the round one where the other land ends. Its faces keep the grass or earth they have, and a rim that looks up gets grass, so that it is one ground with the land beside it.
 import * as THREE from 'three';
 import { terrainEarth, terrainGrass } from './terrainBlock.js';
-import { turfOf } from '../play/bends.js';
+import { LIP, turfOf } from '../play/bends.js';
 import { alongFill, rimCut } from '../terrain/pipeLand.js';
 import { geometry, toPart } from './planetMesh.js';
 
@@ -15,7 +15,7 @@ class Net {
 }
 // In the Pipe's own frame, in metres. sides: 'stepped' or 'strata'
 export function pipeFill(piece, { sides, palette }) {
-  const { round, fills } = piece, g = new THREE.Group(), T = round.thick / 2, deep = turfOf(round, { sides }), turf = terrainGrass(palette), earth = terrainEarth(palette), green = new Net(), brown = new Net(), strata = sides === 'strata', mat = strata ? earth.strata() : earth.stepped(2)[0].mat, tile = earth.tile;
+  const { round, fills } = piece, g = new THREE.Group(), T = round.thick / 2, deep = turfOf(round, { sides }), turf = terrainGrass(palette), earth = terrainEarth(palette), green = new Net(), brown = new Net(), strata = sides === 'strata', mat = strata ? earth.strata() : earth.stepped(2)[0].mat, tile = earth.tile, rest = 0.62 * Math.min(round.r, LIP); // rest: how far a lip of grass goes (gfx/bentLand.js)
   const rimSink = (r) => deep * r.ease + 0.03 * (r.ease > 0.99); // (its faces come up to it, or there would be a slit between them)
   for (const f of fills) {
     const rows = alongFill(piece, f).map(({ m, ease }) => ({ m, ease, ...f.at(m), cut: rimCut(piece, f, ease) })), grassy = (k) => !round.grass || k === round.grass;
@@ -24,7 +24,13 @@ export function pipeFill(piece, { sides, palette }) {
     for (const k of [1, -1]) { // the faces, on to where the edge begins to round off
       const grass = grassy(k), first = (r) => r.cut[k > 0 ? 0 : 9]; (grass ? green : brown).rows(rows.map((r) => [{ up: k * T, out: 0, n: k, o: 0 }, { ...first(r), n: k, o: 0 }].map((q, i) => put(grass ? green : brown, r, q, grass ? pull(r.ease) : f.up ? deep * (1 - 0.9 * (1 - r.ease)) : i ? rimSink(r) : deep, q.out)))); }
     // the edge itself. Earth lies as much deeper as on the Pipe's own rim, but not where it meets the other land
-    { const net = f.up ? green : brown; net.rows(rows.map((r) => r.cut.map((q, i) => put(net, r, q, f.up ? pull(r.ease) : rimSink(r), i < 5 ? 0 : 2 * T)))); }
+    const under = (r, i) => !f.up && grassy(i < 5 ? 1 : -1) ? Math.max(0.04, rimSink(r)) : rimSink(r);
+    { const net = f.up ? green : brown; net.rows(rows.map((r) => r.cut.map((q, i) => put(net, r, q, f.up ? pull(r.ease) : under(r, i), i < 5 ? 0 : 2 * T)))); }
+    // Grass turns down over that edge as it does over the Pipe's own rim, and draws back under that where the two run together: bare earth stood up out of the lawn there as a brown spike
+    if (!f.up) for (const k of [1, -1]) if (grassy(k)) green.rows(rows.map((r) => { const q0 = r.cut[k > 0 ? 0 : 9], R = Math.max(0.001, round.r - q0.out), bend = R * Math.PI / 2, long = Math.min(rest * (1 - 0.6 * r.ease), bend + T - R);
+      const turn = Math.min(bend, long), row = Array.from({ length: 8 }, (_, j) => { const d = j < 5 ? turn * j / 4 : turn + (long - turn) * (j - 4) / 3, a = Math.min(1, d / bend) * Math.PI / 2, n = k * Math.cos(a), o = Math.sin(a); return put(green, r, { up: q0.up - k * (R * (1 - Math.cos(a)) + Math.max(0, d - bend)), out: q0.out + R * o, n, o }, 0.02 * r.ease, d); });
+      const a = Math.min(1, long / bend) * Math.PI / 2, n = k * Math.cos(a), o = Math.sin(a), end = { up: q0.up - k * (R * (1 - Math.cos(a)) + Math.max(0, long - bend)), out: q0.out + R * o }; // and its end goes in under it
+      const p = r.p.clone().addScaledVector(r.n, end.up - n * (under(r, 0) + 0.05)).addScaledVector(r.o, end.out - o * (under(r, 0) + 0.05)); row.push(green.put(p, r.n.clone().multiplyScalar(-k * o).addScaledVector(r.o, Math.abs(n)), uv(r.m, long), 0.6)); return row; }));
     for (const [r, k] of [[rows[0], -1], [rows.at(-1), 1]]) if (r.ease < 0.01) { // an end that does not ease off is cut flat
       const n = r.n.clone().cross(r.o).multiplyScalar(k * (f.end ? -f.k : f.k) || 1), way = f.at(r.m - k * 0.01).p.sub(r.p); if (n.dot(way) > 0) n.negate();
       const ids = [{ up: T, out: 0 }, ...r.cut, { up: -T, out: 0 }].map((q) => brown.put(r.p.clone().addScaledVector(r.n, q.up).addScaledVector(r.o, q.out), n, uv(q.out, q.up), 0.85)); for (let i = 2; i < ids.length; i++) brown.tri(ids[0], ids[i - 1], ids[i]); }
