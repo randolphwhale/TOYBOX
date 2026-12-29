@@ -141,8 +141,8 @@ export class PlayerModel {
       // Centre on the weapon itself, not its handle. Lay barrels and bow limbs
       // across the back, with the near face just outside the hair.
       g.position.set(0, 0, 0);
-      const across = rec.grip !== 'disc' && (rec.kind === 'ranged' || rec.tool === 'grapple' || rec.stance === 'mallet');
-      g.rotation.set(rec.grip === 'disc' ? Math.PI / 2 : 0, across ? Math.PI / 2 : 0,
+      const across = rec.kind === 'ranged' || rec.tool === 'grapple' || rec.stance === 'mallet' || rec.grip === 'disc';
+      g.rotation.set(0, across ? Math.PI / 2 : 0,
         rec.stance === 'bow' ? 1.02 : across ? 0.65 : 0.97, 'ZXY');
       g.add(obj);
       g.removeFromParent();
@@ -157,7 +157,15 @@ export class PlayerModel {
       this.sockets.back.add(g);
       if (!box.isEmpty()) {
         box.getCenter(g.position).negate();
-        g.position.z = -box.max.z - (this.hair?.tucked ? 0.34 : 0.09);
+        const gap = this.hair?.tucked ? 0.26 : 0.045;
+        g.position.z = -box.max.z - gap;
+        // Bridge the clearance for moving hair with a short toy mounting peg.
+        if (!this.backPeg) {
+          this.backPeg = this._mesh(new THREE.CylinderGeometry(0.078, 0.095, 1, 10), this.M.boot, this.sockets.back);
+          this.backPeg.rotation.x = Math.PI / 2;
+        }
+        this.backPeg.position.z = -gap / 2;
+        this.backPeg.scale.y = gap + 0.18;
       }
     }
   }
@@ -1146,6 +1154,7 @@ export class PlayerModel {
     }
     // both hands full (carrying, climbing, or hanging from the umbrella): the weapon is put away until they are free, or it would stick through the load
     if (this.held) this.held.visible = !this.carryMode && !this.stowed && !(this.backRec?.tool === 'glider' && p.state === 'glide');
+    if (this.backPeg) this.backPeg.visible = !!this.stowedWeapon?.visible;
   }
   _effects(dt, p) {
     // i-frame blink
