@@ -25,6 +25,7 @@ import { say } from '../handheld/sign.js';
 const { W, H, EDGE } = PAGE, CURL = 21;
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement && !document.__qaStub;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+let heavy = 0; // pictures of a moving book in a row that took over a twentieth of a second. After three this computer gets lighter ones
 const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 const hash = (s) => { let n = 2166136261; for (let i = 0; i < Math.min(s.length, 400); i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619); return n >>> 0; };
@@ -48,7 +49,7 @@ function createBook(book, geo, model = null) { // model: the real book of stage.
   };
   let cover = null; const front = () => { if (cover) return cover; const w = W + EDGE - 5, ht = H + 18, k = 3; cover = document.createElement('canvas'); cover.width = w * k; cover.height = ht * k; const g = cover.getContext('2d'); g.scale(k, k); drawCoverArt(g, book, w, ht); return cover; };
   function real(g, px, hover, open) { // the same book as a model
-    const p = cut.progress(at), k = Math.min(4, px * 2), curl = (d) => (has(d) ? 18 + (hover === (d < 0 ? 'l' : 'r') ? 8 : 0) : 0), right = two ? 1 : 0, o = { book, two, left: 1 + thick * p, right: 1 + thick * (1 - (cut.done && at + per >= cut.pages.length ? 1 : p)), open, cover: front() };
+    const p = cut.progress(at), k = Math.min(4, px * 2), curl = (d) => (has(d) ? 18 + (hover === (d < 0 ? 'l' : 'r') ? 8 : 0) : 0), right = two ? 1 : 0, o = { book, two, left: 1 + thick * p, right: 1 + thick * (1 - (cut.done && at + per >= cut.pages.length ? 1 : p)), open, cover: front(), light: heavy > 2 };
     if (!turn) Object.assign(o, { L: two ? print(at, 'l', k) : null, R: print(at + right, 'r', k), curl: open === 1 ? { l: two ? curl(-1) : 0, r: curl(1) } : null });
     else { const { dir, to } = turn, e = 0.35 * turn.t + 0.65 * ease(turn.t), a = (dir > 0 ? e : 1 - e) * 180, from = dir > 0 ? at : to, next = dir > 0 ? to : at; Object.assign(o, { L: two ? print(from, 'l', k) : null, R: print(next + right, 'r', k), leaf: two || a < 92 ? { a, front: print(from + right, 'r', k), back: two ? print(next, 'l', k) : print(null, 'l', k) } : null }); }
     model.draw(g, px, o);
@@ -165,7 +166,7 @@ export function openReader(o = {}) {
   function stowed() { view.dispose(); view = null; if (!shelf) { close(); return; } state = 'shelf'; play('furniture_place', 1.3, 0.35); tell(); hints(); }
   function turnPage(d, repeat) {
     if (!view || want === 0) return; open = 1; const busy = view.turning; view.endTurn();
-    if (view.startTurn(d, still ? 0 : repeat ? 0.17 : busy ? 0.3 : 0.5)) { anchor = view.cut.pages[view.at + d * (still ? 0 : geo.per)]?.pos || null; play('ui_page', 0.92 + (view.at % 5) * 0.04, 0.7); if (still) tell(); return; }
+    if (view.startTurn(d, still ? 0 : repeat ? 0.17 : busy || heavy > 2 ? 0.3 : 0.5)) { anchor = view.cut.pages[view.at + d * (still ? 0 : geo.per)]?.pos || null; play('ui_page', 0.92 + (view.at % 5) * 0.04, 0.7); if (still) tell(); return; }
     if (!repeat) { play('ui_error', 1.2, 0.18); if (!still) nudge = d * 0.2; }
   }
   function hints() { // the keys at the foot, the ones a hand is on: each can be clicked
@@ -214,14 +215,16 @@ export function openReader(o = {}) {
   const hold = (e) => { e.stopPropagation(); if (e.type === 'mousedown') e.preventDefault(); }, noMenu = (e) => { e.preventDefault(); e.stopPropagation(); };
 
   // ---- every frame
-  let told = 0;
+  let told = 0, clocked = 0, moved = false;
   function tick(dt) {
+    const now = performance.now(), real = dt < 0.1 ? dt : Math.max(dt, Math.min(0.6, (now - clocked) / 1000)), was = view && moved; clocked = now; // the menus' clock stops at a tenth of a second a picture: a slow computer would turn the pages in slow motion, and seem deaf to the keys
     if (closed) return; if (!nav.isOpen) { close(); return; } // the world was torn down under us
     if (grid().key !== gridKey) { view?.endTurn(); layout(); }
     clock += dt; wheelT -= dt; for (let i = 0; i < pull.length; i++) { const to = i === sel ? 1 : 0; pull[i] = still || Math.abs(to - pull[i]) < 0.01 ? to : pull[i] + (to - pull[i]) * (1 - Math.exp(-dt * 16)); } if (nudge) { nudge = Math.sign(nudge) * Math.max(0, Math.abs(nudge) - dt); if (Math.abs(nudge) < 0.01) nudge = 0; } pad.poll(); steer(nav.update(dt)); if (closed) return;
     if (scrollTo !== scrollY) { const d = scrollTo - scrollY; scrollY += Math.sign(d) * Math.max(1, Math.min(Math.abs(d), Math.round(Math.abs(d) * Math.min(1, dt * 13)))); placeHits(); }
-    if (view && open !== want) { open = want ? Math.min(1, open + dt / (shelf ? 0.8 : 0.6)) : Math.max(0, open - dt / 0.45); if (!open && !want) stowed(); if (closed) return; }
-    if (view) { view.tick(dt); if (view.at !== told) { told = view.at; tell(); } if (!view.turning && open === want) view.work(5); }
+    if (was && heavy < 3) heavy = real > 0.05 ? heavy + 1 : 0; const step = was ? real : Math.min(dt, 0.02); moved = !!view && (open !== want || view.turning); // the first picture of a move shows its beginning
+    if (view && open !== want) { open = want ? Math.min(1, open + step / (shelf ? 0.8 : 0.6)) : Math.max(0, open - step / 0.45); if (!open && !want) stowed(); if (closed) return; }
+    if (view) { view.tick(step); if (view.at !== told) { told = view.at; tell(); } if (!view.turning && open === want) view.work(5); }
     paint();
   }
   let loop = null; const offGlyphs = onGlyphChange(() => { if (!closed) hints(); });

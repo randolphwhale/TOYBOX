@@ -2,7 +2,7 @@
 // at depth 0 (the backs of the books, the paper) lands on exactly its own place on the page, so the mouse and the letters fit without guessing.
 //   const st = bookStage()                          null without WebGL: reader.js then draws everything flat
 //   st.shelf({ wood, inside }) -> s                 the bookcase, seen close up            st.open() -> b      one open book            st.dispose()
-//   b.draw(g, px, { book, two, left, right, L, R, leaf, curl, open, cover }) -> draws it from the spine at 0, 0 = the top of the pages
+//   b.draw(g, px, { book, two, left, right, L, R, leaf, curl, open, cover, light }) -> draws it from the spine at 0, 0 = the top of the pages
 //        left, right: how thick the pages lie; L, R: pictures of the pages; leaf: { front, back, a } a sheet at the angle a (0 right .. 180 left);
 //        curl: { l, r } how far the corners are turned up; open: 0 closed .. 1; cover: the picture of its front
 //   s.draw(px, { W, H, x, inner, rows: [{ y }], books: [{ book, x, y, w, h, out, hide }], lip, eye, light }) -> { el, w, h }, a canvas and its size in units. px: the page's pixels per unit
@@ -131,7 +131,7 @@ function openBook(r, size) {
   }
   let thick = '';
   function draw(g, page_, o) {
-    const w0 = (W + M) * 2, h0 = H + M * 2, moving = !!o.leaf || o.open < 1, px = page_ * Math.max(1, Math.min(moving ? 1 : 2, Math.floor(2600 / (w0 * page_)))) /* twice as fine once it lies still */, w = Math.ceil(w0 * px), h = Math.ceil(h0 * px), el = size(w, h), id = [o.book.id, o.book.color, o.book.page, o.book.title, o.book.author, o.two, !!o.cover].join('|');
+    const w0 = (W + M) * 2, h0 = H + M * 2, moving = !!o.leaf || o.open < 1, px = page_ * (o.light ? (moving ? 0.6 : 1) : Math.max(1, Math.min(moving ? 1 : 2, Math.floor(2600 / (w0 * page_))))) /* twice as fine once it lies still; light: for a slow computer */, w = Math.ceil(w0 * px), h = Math.ceil(h0 * px), el = size(w, h), id = [o.book.id, o.book.color, o.book.page, o.book.title, o.book.author, o.two, !!o.cover].join('|');
     if (id !== madeOf) { madeOf = id; bind(o); } const tk = [Math.round(o.left * 2), Math.round(o.right * 2)].join(); if (tk !== thick) { thick = tk; for (const [k, s, e] of [['l', -1, o.left], ['r', 1, o.right]]) { if (stack[k].geometry !== none) stack[k].geometry.dispose(); stack[k].geometry = block(s, 3.5 + e * 1.15); } }
     for (const [k, s, c, n] of [['l', -1, o.L, o.curl?.l || 0], ['r', 1, o.R, o.curl?.r || 0]]) { const show = !!c && (s > 0 || o.two); page[k].visible = show; under[k].visible = stack[k].visible = s > 0 || o.two; if (show) { const t = picture(c); if (mats[k].map !== t) { if (!mats[k].map) mats[k].needsUpdate = true; mats[k].map = t; } page[k].geometry = flat(s, Math.round(n)); } under[k].geometry = flat(s, 0); under[k].position.z = -0.7; }
     lid.visible = o.two || o.open < 1; leaf.front.visible = leaf.back.visible = !!o.leaf; for (const q of leafG) q.dispose(); leafG = [];

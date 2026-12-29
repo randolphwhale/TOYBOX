@@ -152,6 +152,13 @@ await group('keyboard', async () => {
   await p.keyboard.down('KeyQ'); await p.evaluate((b) => openR({ books: b, mode: 'book', index: 2 }), shelfBooks(4)); await p.waitForTimeout(900); s = await st(); ok('lectern: opens its book at once; the held key does nothing', s.state === 'book' && s.at === 0 && s.log.includes('book:2')); await p.keyboard.up('KeyQ'); await press('Escape'); ok('lectern: back closes', await until(p, () => !R.isOpen)); await p.context().close();
 });
 
+await group('slow', async () => { // a computer that needs 0.3 seconds for every picture: the pages still turn in about the time they should, and no key is lost
+  const p = await newPage(1280, 720, { flat: true }), at = () => p.evaluate(() => +document.querySelector('.bk-page')?.dataset.page); await p.evaluate(() => { const f = () => { const t = performance.now(); while (performance.now() - t < 300); window.__slow = requestAnimationFrame(f); }; f(); });
+  await p.evaluate((b) => { openR({ books: [b], mode: 'book' }); }, book('prose', 'old')); await p.waitForTimeout(350); await p.keyboard.press('KeyR'); ok('a page turned while the cover still opens', await until(p, () => R.__qa.view.at === 2, 4000) && await until(p, () => R.__qa.open === 1), 'at ' + (await at()));
+  for (const [k, to] of [['KeyR', 4], ['KeyE', 2], ['KeyR', 4], ['KeyE', 2]]) { const ms = await p.evaluate(([k, to]) => new Promise((done) => { const t = performance.now(), send = (type) => document.body.dispatchEvent(new KeyboardEvent(type, { code: k, key: k, bubbles: true, cancelable: true })); send('keydown'); send('keyup'); const f = () => (+document.querySelector('.bk-page')?.dataset.page === to || performance.now() - t > 5000 ? done(performance.now() - t) : setTimeout(f, 5)); f(); }), [k, to]); ok(`${k} shows page ${to}`, (await at()) === to && ms < 1400, Math.round(ms) + ' ms'); }
+  await p.evaluate(() => { cancelAnimationFrame(window.__slow); R.close(); }); await p.context().close();
+});
+
 await group('mouse', async () => {
   const p = await newPage(), at = () => p.evaluate(() => R.__qa.view?.at ?? -1); await p.evaluate((b) => openR({ books: b }), shelfBooks(8)); await p.waitForTimeout(350);
   await p.locator('.bk-spine').nth(4).click(); await opened(p); ok('a click on a spine opens it', await p.evaluate(() => log.includes('book:4'))); await p.mouse.click(900, 350); await opened(p); const a = await at(); await p.locator('.bk-side.r').click(); await opened(p); const b = await at(); await p.mouse.click(350, 350); await opened(p); const c = await at(); await p.locator('.bk-side.l').click(); await opened(p); ok('the pages turn by a click', [a, b, c, await at()].join() === '2,4,2,0', [a, b, c, await at()].join());
