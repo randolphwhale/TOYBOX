@@ -13,6 +13,31 @@ const play = async (who, parts, ext = {}) => { const w = await makeWorld({ versi
 const ground = part('block', [0, -1, 0], [40, 1, 40]), sea = [part('block', [0, -6, 0], [40, 1, 40]), part('water_sea', [0, 1.5, 0])];
 
 for (const who of ['lad', 'lass']) {
+  const { w, p, tick, eq, si } = await play(who, [ground]), m = p.model;
+  for (const id of ['grappling_hook', 'toy_blaster', 'bow', 'boardwalk_shotgun']) {
+    eq.reset(); eq.give(id); eq.give('squeaky_mallet');
+    eq.select(eq.list.indexOf(id)); si.move.z = 1; tick(30);
+    const running = m.lad.stance.c > 0;
+    eq.select(eq.list.indexOf('squeaky_mallet')); tick(1);
+    ok(who + ' running from ' + id + ' into mallet', running && m.heldRec.stance === 'mallet' && m.lad.stance.c === 0);
+    tick(15);
+    if ('left' in eq) ok(who + ' spare ' + id, eq.left === id ? m.leftWeapon?.parent === m.leftGrip : eq.stowed === id && m.stowedWeapon?.parent === m.backGrip);
+  }
+  if ('left' in eq) {
+    eq.reset(); for (const id of ['wooden_sword', 'toy_blaster', 'squeaky_mallet']) eq.give(id);
+    tick(5);
+    for (let i = 0; i < 3; i++) {
+      const { held, leftWeapon, stowedWeapon } = m;
+      eq.cycle(); tick(3);
+      ok(who + ' rotates all three models', leftWeapon === m.held && stowedWeapon === m.leftWeapon && held === m.stowedWeapon &&
+        m.held.parent === m.grip && m.leftWeapon.parent === m.leftGrip && m.stowedWeapon.parent === m.backGrip && m.tipNode.parent === m.held);
+    }
+    eq.reset(); tick(3);
+    ok(who + ' clears the spare sockets', !m.leftGrip.children.length && !m.backGrip.children.length);
+  }
+  w.dispose();
+}
+for (const who of ['lad', 'lass']) {
   const { w, p, tick, eq } = await play(who, [ground]), m = p.model;
   for (const id of ['bow', 'slingshot']) {
     eq.reset(); eq.give(id); tick(10); m.aimPose(true); const keep = m.aimPose; m.aimPose = () => {}; tick(40);

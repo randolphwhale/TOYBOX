@@ -105,6 +105,8 @@ export class PlayerModel {
     mk('back', this.torso, 0, 0.3, -0.3);
     mk('head', this.head, 0, 0.72, 0);
     this.grip = new THREE.Group(); this.grip.name = 'grip'; S.handR.add(this.grip);
+    this.leftGrip = new THREE.Group(); S.handL.add(this.leftGrip);
+    this.backGrip = new THREE.Group(); S.back.add(this.backGrip);
     this.tipNode = new THREE.Object3D(); this.baseNode = new THREE.Object3D();
   }
   setHeld(obj, rec, info) {
@@ -119,6 +121,42 @@ export class PlayerModel {
     this.gripRest = rec && (rec.kind === 'ranged' || rec.tool === 'grapple' || rec.tool === 'lasso' || rec.tool === 'shield') ? Math.PI / 2 : Math.PI * 0.75;
     this.grip.rotation.set(this.gripRest, 0, 0);
     try { this.ctx.audio?.play?.('equip', { pos: this.root.position, volume: 0.4 }); } catch (e) {}
+  }
+  // _syncModels has already detached the unused models. Keep all spare transforms
+  // on sockets so a weapon can change hands without taking its offset with it.
+  setSpareWeapons(left, back) {
+    this.leftWeapon = left?.obj ?? null;
+    this.stowedWeapon = back?.obj ?? null;
+    if (left) {
+      const { obj, rec } = left;
+      obj.visible = true;
+      this.leftGrip.add(obj);
+      const gun = rec.kind === 'ranged' || rec.tool === 'grapple' || rec.tool === 'lasso';
+      this.leftTurn ??= new THREE.Euler();
+      this.leftTurn.set(...(rec.grip === 'disc' ? [0, 0, 0.85] : gun ? [0.32, -0.32, 0] : [0.78, 0, 0.68]));
+    }
+    if (back) {
+      const { obj, rec } = back, g = this.backGrip;
+      obj.visible = true;
+      // Centre on the weapon itself, not its handle. Lay barrels and bow limbs
+      // across the back, with the near face just outside the hair.
+      g.position.set(0, 0, 0);
+      g.rotation.set(rec.grip === 'disc' ? Math.PI / 2 : 0, rec.kind === 'ranged' || rec.tool === 'grapple' ? Math.PI / 2 : 0,
+        rec.stance === 'bow' ? 1.05 : 0.62, 'ZXY');
+      g.add(obj);
+      g.updateMatrixWorld(true);
+      const box = new THREE.Box3(), local = new THREE.Matrix4().copy(g.parent.matrixWorld).invert();
+      obj.traverseVisible(node => {
+        if (!node.geometry) return;
+        if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+        box.union(node.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(local, node.matrixWorld)));
+      });
+      if (!box.isEmpty()) {
+        box.getCenter(g.position).negate();
+        g.position.y -= 0.06;
+        g.position.z = -box.max.z - (this.hair?.tucked ? 0.18 : 0.05);
+      }
+    }
   }
   setBackItem(obj, rec) {
     if (this.backObj && this.backObj !== obj) this.backObj.parent?.remove(this.backObj);
