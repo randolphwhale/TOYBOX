@@ -249,9 +249,9 @@ export function readBooks(ent, ctx) {
   };
   if (!hasDom()) { if (single) onOpenBook(books[0], 0); return true; }
   sys.loading = true;
-  Promise.all([import('../ui/books/reader.js'), single ? null : import('../ui/books/stage.js')]).then(([m, stage]) => {
+  Promise.all([import('../ui/books/reader.js'), import('../ui/books/stage.js')]).then(([m, stage]) => {
     sys.loading = false; if (ctx.worldRef?._disposed || ent.alive === false || ctx.player?.dead) return;
-    sys.open = m.openReader({ ctx, books: single ? books.slice(0, 1) : books, mode: single ? 'book' : 'shelf', title: ent.def?.label, style: ent.part?.props?.$look?.palette, stage: stage?.shelfStage, onOpenBook, onClose: () => { sys.open = null; } });
+    sys.open = m.openReader({ ctx, books: single ? books.slice(0, 1) : books, mode: single ? 'book' : 'shelf', title: ent.def?.label, style: ent.part?.props?.$look?.palette, stage: stage.bookStage, onOpenBook, onClose: () => { sys.open = null; } });
   }).catch((e) => { sys.loading = false; console.error('[books]', e); say(ctx, 'The book is stuck shut'); });
   return true;
 }

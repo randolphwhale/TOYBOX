@@ -2,7 +2,7 @@
 // comes up closed, and opens. A lectern opens its one book directly. Looks: draw.js, text and pages: layout.js, book data: systems/books.js.
 //
 //   openReader({ ctx, books, mode: 'shelf' | 'book', index, title, style: { wood, inside }, onOpenBook(book, i), onClose() })
-//       stage: shelfStage of stage.js, the bookcase as real models; without it the shelf is drawn flat
+//       stage: bookStage of stage.js, the bookcase and the book as real models; without it they are drawn flat
 //       -> { close(), isOpen, el } or null without a DOM. A menunav panel (uiStack modal, the world waits, Esc / Backspace goes back).
 //   bookPreview(el, book, { spread = 0 }) -> { update(book), pages, dispose(), spread, spreads, done, goTo(spread) }
 //       the same open book, no input, scaled to fit el. `pages` counts the pages cut so far: a very long book goes on in the background
@@ -15,7 +15,7 @@ import { panelNav, manualKeys, domLoop, menuCodes, menuGlyph, MENU_ACTIONS } fro
 import { onGlyphChange } from '../../input/glyphs.js';
 import { normalizeBook, bookTitle } from '../../systems/books.js';
 import { PAGE, BOX, bookGeometry, createPaginator, createMeasure } from './layout.js';
-import { drawPage, drawBoards, drawCover, drawSpine, drawShelf as drawBay, drawFloorShadow, drawLip, spineTitle, carve, CASE } from './draw.js';
+import { drawPage, drawBoards, drawCover, drawCoverArt, drawSpine, drawShelf as drawBay, drawFloorShadow, drawLip, spineTitle, carve, CASE } from './draw.js';
 import { Pane, grid } from '../handheld/pane.js';
 import { C, calm, tone, flat as shade } from '../handheld/style.js';
 import { drawText, textWidth, fitText } from '../handheld/letters.js';
@@ -36,12 +36,22 @@ const CSS = `
 function ensureCss() { if (document.getElementById('bk-css')) return; const s = document.createElement('style'); s.id = 'bk-css'; s.textContent = CSS; document.head.append(s); }
 
 // ------------------------------------------------------------------ one book lying open. d: the canvas pixels per unit to draw the pages at
-function createBook(book, geo) {
+function createBook(book, geo, model = null) { // model: the real book of stage.js, or null to draw it flat
   const cut = createPaginator({ book, measure: createMeasure(book.page), lines: BOX[book.page].lines }), { per, two } = geo, made = new Map();
   let at = 0, turn = null, scale = 1; const has = (d) => (d < 0 ? at > 0 : !!cut.ensure(at + per)), thick = 2 + Math.min(6, book.text.length / 4000);
   function page(i, side, more) { // a page as a picture, kept while it is near
     const key = [i, side, more, scale].join(); let c = made.get(key); if (c) return c; c = document.createElement('canvas'); c.width = Math.ceil(W * scale); c.height = Math.ceil(H * scale); const g = c.getContext('2d'), p = i == null ? null : cut.ensure(i);
     if (g?.scale) { g.scale(scale, scale); drawPage(g, p, i == null ? 0 : i + (cut.titled ? 0 : 1), book.page, side, more); } made.set(key, keepCanvas(c)); if (made.size > 12) made.delete(made.keys().next().value); return c;
+  }
+  const sheets = new Map(), print = (i, side, k) => { // a page for the real book: only its paper and its words
+    const key = [i, side, k].join(); let c = sheets.get(key); if (c) return c; c = document.createElement('canvas'); c.width = Math.ceil(W * k); c.height = Math.ceil(H * k); const g = c.getContext('2d'); g.scale(c.width / W, c.height / H); drawPage(g, i == null ? null : cut.ensure(i), i == null ? 0 : i + (cut.titled ? 0 : 1), book.page, side, 0, true); sheets.set(key, c); if (sheets.size > 12) sheets.delete(sheets.keys().next().value); return c;
+  };
+  let cover = null; const front = () => { if (cover) return cover; const w = W + EDGE - 5, ht = H + 18, k = 3; cover = document.createElement('canvas'); cover.width = w * k; cover.height = ht * k; const g = cover.getContext('2d'); g.scale(k, k); drawCoverArt(g, book, w, ht); return cover; };
+  function real(g, px, hover, open) { // the same book as a model
+    const p = cut.progress(at), k = Math.min(4, px * 2), curl = (d) => (has(d) ? 18 + (hover === (d < 0 ? 'l' : 'r') ? 8 : 0) : 0), right = two ? 1 : 0, o = { book, two, left: 1 + thick * p, right: 1 + thick * (1 - (cut.done && at + per >= cut.pages.length ? 1 : p)), open, cover: front() };
+    if (!turn) Object.assign(o, { L: two ? print(at, 'l', k) : null, R: print(at + right, 'r', k), curl: open === 1 ? { l: two ? curl(-1) : 0, r: curl(1) } : null });
+    else { const { dir, to } = turn, e = 0.35 * turn.t + 0.65 * ease(turn.t), a = (dir > 0 ? e : 1 - e) * 180, from = dir > 0 ? at : to, next = dir > 0 ? to : at; Object.assign(o, { L: two ? print(from, 'l', k) : null, R: print(next + right, 'r', k), leaf: two || a < 92 ? { a, front: print(from + right, 'r', k), back: two ? print(next, 'l', k) : print(null, 'l', k) } : null }); }
+    model.draw(g, px, o);
   }
   const flat = (g, i, side, more = 0) => g.drawImage(page(i, side, more), side === 'l' ? -W : 0, 0, W, H);
   function leaf(g, c, side, a) { // a sheet standing at the angle a (0 flat on its side .. 90 upright): narrower, a little nearer to the eye, shaded
@@ -57,6 +67,7 @@ function createBook(book, geo) {
     tick(dt) { if (turn && (turn.t += dt / turn.dur) >= 1) end(); },
     // from the spine at 0, 0. px: canvas pixels per unit; hover: the side the mouse is on; open: 0 closed .. 1 lying open
     draw(g, px, hover = '', open = 1) {
+      if (model) { try { real(g, px, hover, open); return; } catch (e) { console.error('[book]', e); model = null; } } // whatever goes wrong with the model, the book can still be read
       scale = px; const p = cut.progress(at), l = 1 + thick * p, r = 1 + thick * (1 - (cut.done && at + per >= cut.pages.length ? 1 : p)), curl = (d) => (has(d) ? CURL + (hover === (d < 0 ? 'l' : 'r') ? 7 : 0) : 0), right = two ? 1 : 0;
       if (open < 1) { // the cover swings over: first its front, then its inside with the left page on it
         const a = open * 180, q = Math.cos((Math.min(a, 180 - a) * Math.PI) / 180), cw = W + EDGE; drawBoards(g, book, two, 0, r, a > 90 && two ? q : 0); flat(g, at + right, 'r'); g.save();
@@ -69,26 +80,26 @@ function createBook(book, geo) {
       if (a < 90) leaf(g, page(from + right, 'r', 0), 'r', a); else if (two) leaf(g, page(next, 'l', 0), 'l', 180 - a);
     },
     work(ms) { if (cut.done) return false; const t = performance.now(); while (!cut.done && performance.now() - t < ms) cut.next(); return !cut.done; }, // determinism-ok: ui time slice
-    dispose() { turn = null; made.clear(); },
+    dispose() { turn = null; made.clear(); sheets.clear(); },
   };
 }
 const words = (p) => (p.kind === 'title' ? [p.title, p.author] : p.chunks.map((c) => c.text));
 
-export function bookPreview(el, book, { spread = 0 } = {}) {
+export function bookPreview(el, book, { spread = 0, stage = null } = {}) {
   if (!hasDom() || !el) return { update() {}, pages: 0, spreads: 0, spread: 0, done: true, goTo() {}, dispose() {} };
   ensureCss(); const geo = bookGeometry(640, 360), canvas = document.createElement('canvas'), view = h('div', 'bk-view', canvas), bw = (W + EDGE) * 2 + 10, bh = H + 34; if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; el.append(view);
-  let bk = null, timer = 0, dead = false, want = Math.max(0, spread | 0);
+  const real = stage?.() || null, model = real?.open(); let bk = null, timer = 0, dead = false, want = Math.max(0, spread | 0);
   const draw = () => {
     if (!bk || dead) return; el.style.minHeight = el.clientWidth && el.clientHeight < 24 ? (el.clientWidth * bh) / bw + 'px' : el.style.minHeight; const k = Math.min(view.clientWidth / bw, view.clientHeight / bh), r = globalThis.devicePixelRatio || 1; if (!(k > 0)) return;
     canvas.width = Math.ceil(bw * k * r); canvas.height = Math.ceil(bh * k * r); canvas.style.width = canvas.width / r + 'px'; canvas.style.height = canvas.height / r + 'px'; const g = canvas.getContext('2d'); g.setTransform(k * r, 0, 0, k * r, (bw / 2) * k * r, 14 * k * r); bk.draw(g, k * r); keepCanvas(canvas);
   };
   const work = () => { timer = 0; if (!dead && bk?.work(6)) timer = setTimeout(work, 16); else draw(); };
   const go = (s) => { want = Math.max(0, s | 0); let i = want * 2; if (!bk.cut.ensure(i)) i = Math.max(0, (bk.cut.pages.length - 1) >> 1) * 2; bk.show(i); draw(); };
-  const update = (b) => { if (dead) return; clearTimeout(timer); timer = 0; bk?.dispose(); bk = createBook(normalizeBook(b || {}), geo); go(want); if (bk.work(8)) timer = setTimeout(work, 16); };
+  const update = (b) => { if (dead) return; clearTimeout(timer); timer = 0; bk?.dispose(); bk = createBook(normalizeBook(b || {}), geo, model); go(want); if (bk.work(8)) timer = setTimeout(work, 16); };
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(draw) : null; update(book); ro?.observe(el);
   return {
     update, get pages() { return bk ? bk.cut.pages.length : 0; }, get spreads() { return Math.ceil(this.pages / 2); }, get spread() { return bk ? bk.at / 2 : 0; }, get done() { return !bk || bk.cut.done; },
-    goTo(s) { if (!dead) go(s); }, dispose() { if (dead) return; dead = true; clearTimeout(timer); ro?.disconnect(); bk?.dispose(); view.remove(); bk = null; },
+    goTo(s) { if (!dead) go(s); }, dispose() { if (dead) return; dead = true; clearTimeout(timer); ro?.disconnect(); bk?.dispose(); view.remove(); bk = null; real?.dispose(); },
   };
 }
 
@@ -96,7 +107,7 @@ export function bookPreview(el, book, { spread = 0 } = {}) {
 const ROW = CASE.bay, TALL = 156, WIDE = { thin: 30, medium: 42, thick: 56 }, PAD = 22, HEX = /^#[0-9a-f]{6}$/i; // PAD: free space at both ends of a shelf
 export function openReader(o = {}) {
   if (!hasDom()) return null;
-  ensureCss(); const { ctx } = o, given = Array.isArray(o.books) ? o.books : [], books = given.map((b, i) => normalizeBook(b || {}, i)), shelf = o.mode !== 'book', wood = HEX.test(o.style?.wood) ? o.style.wood : '#d39a5c', inner = HEX.test(o.style?.inside) ? o.style.inside : HEX.test(o.style?.wood) ? tone(wood, -0.5) : '#74472a', still = calm(), pull = books.map(() => 0); let stage = shelf ? o.stage?.({ wood, inside: inner }) || null : null; // pull: how far each book has come out
+  ensureCss(); const { ctx } = o, given = Array.isArray(o.books) ? o.books : [], books = given.map((b, i) => normalizeBook(b || {}, i)), shelf = o.mode !== 'book', wood = HEX.test(o.style?.wood) ? o.style.wood : '#d39a5c', inner = HEX.test(o.style?.inside) ? o.style.inside : HEX.test(o.style?.wood) ? tone(wood, -0.5) : '#74472a', still = calm(), pull = books.map(() => 0); const models = o.stage?.() || null, model = models?.open() || null; let stage = shelf ? models?.shelf({ wood, inside: inner }) || null : null; // pull: how far each book has come out
   if (!shelf && !books.length) return null;
   const play = (name, pitch = 1, volume = 0.5) => { try { ctx?.audio?.play?.(name, { pitch, volume }); } catch (e) {} };
   let sel = clamp(o.index | 0, 0, Math.max(0, books.length - 1)), view = null, state = shelf ? 'shelf' : 'book', open = 0, want = 0, anchor = null, closed = false, scrollY = 0, scrollTo = 0, S = null, geo, G, gridKey = '', wheelT = 0, hover = '', mouse = null, nudge = 0, clock = 0, foot = null, footKey = '';
@@ -130,7 +141,7 @@ export function openReader(o = {}) {
     const eye = Math.round(S.base - TALL - 78), r0 = Math.floor((scrollY - S.base) / ROW) - 1, rows = Array.from({ length: Math.ceil(G.H / ROW) + 3 }, (_, i) => ({ y: S.base + (r0 + i) * ROW - scrollY })), sign = S.base + rowOf(sel) * ROW - scrollY;
     const mid = S.at.reduce((n, a, i) => n + (a.x + a.w / 2 - G.W / 2) * pull[i], 0), light = G.W / 2 + mid * 0.55; // the lamp leans towards the chosen book, and its neighbours make room
     const seen = S.at.map((a, i) => ({ book: books[i], x: a.x + 4 * ((pull[i - 1] && S.at[i - 1].r === a.r ? pull[i - 1] : 0) - (pull[i + 1] && S.at[i + 1].r === a.r ? pull[i + 1] : 0)), y: a.y - scrollY - pull[i] * 15, w: a.w, h: a.h, out: pull[i], hide: i === sel && !!view })).filter((b) => b.y < G.H + 40 && b.y + b.h > -60).sort((p, q) => p.out - q.out);
-    const show = () => { try { return stage?.draw(px, { W: G.W, H: G.H, x: S.x, inner: S.inner, rows, books: seen, lip: CASE.lip, eye, light }); } catch (e) { console.error('[bookcase]', e); try { stage.dispose(); } catch (e2) {} stage = null; return null; } }, c = show(); // whatever goes wrong with the models, the books can still be read
+    const show = () => { try { return stage?.draw(px, { W: G.W, H: G.H, x: S.x, inner: S.inner, rows, books: seen, lip: CASE.lip, eye, light }); } catch (e) { console.error('[bookcase]', e); stage = null; return null; } }, c = show(); // whatever goes wrong with the models, the books can still be read
     if (c) { // the letters lie over the picture, on the page's own pixels, so they stay crisp
       g.imageSmoothingQuality = 'high'; g.drawImage(c.el, 0, 0, c.w, c.h); if (!view) { const [, y, k] = stage.at(0, sign, 12); drawSign(g, y, k); }
       for (const b of seen) { if (b.hide) continue; const [x, y, k] = stage.at(b.x, b.y, b.out * stage.OUT); g.save(); g.translate(x, y); g.scale(k, k); spineTitle(g, b.book, b.w, b.h); g.restore(); }
@@ -143,7 +154,7 @@ export function openReader(o = {}) {
 
   // ---- book
   function openBook(i) {
-    sel = i; view?.dispose(); view = createBook(books[i], geo); view.show(0); anchor = null; state = 'book'; want = 1; open = still ? 1 : 0; play('ui_open', 0.95, 0.5); play('whoosh', 1.25, 0.3); tell(); hints(); try { o.onOpenBook?.(given[i], i); } catch (e) { console.error('[book reader]', e); }
+    sel = i; view?.dispose(); view = createBook(books[i], geo, model); view.show(0); anchor = null; state = 'book'; want = 1; open = still ? 1 : 0; play('ui_open', 0.95, 0.5); play('whoosh', 1.25, 0.3); tell(); hints(); try { o.onOpenBook?.(given[i], i); } catch (e) { console.error('[book reader]', e); }
   }
   function tell() { // the open pages in words, and the pages to click
     const on = state === 'book' && view; side.l.style.display = side.r.style.display = on ? '' : 'none'; hits.style.display = on ? 'none' : ''; if (!on) { text.replaceChildren(); return; }
@@ -165,7 +176,7 @@ export function openReader(o = {}) {
   }
   function layout() {
     G = grid(); gridKey = G.key; geo = bookGeometry(G.W, G.H, G.u); Object.assign(pane.el.style, { left: G.ox + 'px', top: G.oy + 'px' }); if (shelf) buildShelf();
-    if (view) { const b = view.book; view.dispose(); view = createBook(b, geo); let i = view.cut.indexOf(anchor); i -= i % geo.per; view.show(i); open = want ? 1 : 0; } tell(); hints();
+    if (view) { const b = view.book; view.dispose(); view = createBook(b, geo, model); let i = view.cut.indexOf(anchor); i -= i % geo.per; view.show(i); open = want ? 1 : 0; } tell(); hints();
   }
   const back = () => { if (state === 'book') shut(); else { play('ui_back', 0.85, 0.5); close(); } };
   function paint() {
@@ -217,7 +228,7 @@ export function openReader(o = {}) {
   function close() {
     if (closed) return; closed = true; loop?.stop(); offGlyphs();
     globalThis.removeEventListener('keydown', onKey, true); globalThis.removeEventListener('keyup', onKey, true); globalThis.removeEventListener('blur', onBlur);
-    try { nav.dispose(); } catch (e) {} keys.clear(); view?.dispose(); view = null; stage?.dispose(); root.remove(); try { o.onClose?.(); } catch (e) { console.error('[book reader]', e); }
+    try { nav.dispose(); } catch (e) {} keys.clear(); view?.dispose(); view = null; models?.dispose(); root.remove(); try { o.onClose?.(); } catch (e) { console.error('[book reader]', e); }
   }
   (document.getElementById('ui') || document.body).appendChild(root);
   globalThis.addEventListener('keydown', onKey, true); globalThis.addEventListener('keyup', onKey, true); globalThis.addEventListener('blur', onBlur);
