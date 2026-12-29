@@ -196,7 +196,9 @@ export function buildSuccessorLad(pm, M) {
   const faces = faceTextures();
   if (faces) {
     const fm = pm._mat(0xffffff); fm.map = faces[0]; fm.transparent = true; fm.alphaTest = 0.35; fm.depthWrite = false;
-    fm.polygonOffset = true; fm.polygonOffsetFactor = -1; fm.polygonOffsetUnits = -1; fm.needsUpdate = true;
+    // The shell already clears the skin. A slope-dependent depth offset
+    // pulls the eyes in front of the fringe at grazing angles.
+    fm.polygonOffset = true; fm.polygonOffsetUnits = -1; fm.needsUpdate = true;
     // The rear UVs jump from one side of the face to the other. A triangle
     // across that jump can paint a strip of eye through the back of the hair.
     const paint = hg.clone(), indices = hg.index.array, p = hg.attributes.position, front = [];
