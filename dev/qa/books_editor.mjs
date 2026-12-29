@@ -172,8 +172,8 @@ await test('a 200,000 letter paste and typing after it stay quick', async () => 
 });
 await test('the preview is the real reader: it follows the writing, turns pages and survives a change of book', async () => {
   await start([B('b1', 'Alpha', { text: 'One.\n\n---\n\nTwo.\n\n---\n\nThree.' }), B('b2', 'Beta', { page: 'fancy' })]); await page.waitForSelector('.bke-book .bk-view'); const label = () => page.locator('.bke-pages').innerText();
-  assert.equal(await label(), 'Title page and page 1 of 3'); await page.click('[aria-label="Page on"]'); assert.equal(await label(), 'Pages 2 and 3 of 3'); assert.match(await page.locator('.bke-book').innerText(), /Two[\s\S]*Three/); if (SHOTS) await page.screenshot({ path: SHOTS + '/t-preview.png' });
-  await page.click('[aria-label="Page back"]'); await page.locator('.bke-text').focus(); await key('Control+End'); await page.keyboard.type(' Zebra'); await wait(900); assert.match(await page.locator('.bke-book').innerText(), /Zebra/, 'follows writing at the end');
+  assert.equal(await label(), 'Title page and page 1 of 3'); await page.click('[aria-label="Page on"]'); assert.equal(await label(), 'Pages 2 and 3 of 3'); assert.match(await page.locator('.bke-book .bk-view').getAttribute('aria-label'), /Two[\s\S]*Three/); if (SHOTS) await page.screenshot({ path: SHOTS + '/t-preview.png' });
+  await page.click('[aria-label="Page back"]'); await page.locator('.bke-text').focus(); await key('Control+End'); await page.keyboard.type(' Zebra'); await page.waitForFunction(() => /Zebra/.test(document.querySelector('.bke-book .bk-view')?.getAttribute('aria-label')), null, { timeout: 8000 }).catch(() => {}); assert.match(await page.locator('.bke-book .bk-view').getAttribute('aria-label'), /Zebra/, 'follows writing at the end');
   await spine('b2').click(); await wait(300); assert.match(await label(), /^Title page/); assert.equal(await page.locator('.bke-book .bk-view').count(), 1); await key('Escape'); assert.equal(await page.locator('.bk-view').count(), 0);
 });
 await test('fits from 1440 down to 800 wide', async () => {

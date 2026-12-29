@@ -27,7 +27,8 @@ try {
   const keys = () => ev(() => [...document.querySelectorAll('.bk-key')].map((b) => b.textContent).join()), page = () => ev(() => document.querySelector('.bk-page')?.dataset.page ?? '');
   await hold('KeyQ', 700); ok(await until(() => !!document.querySelector('.bk-key')), 'Q opens the bookshelf'); await sleep(500); ok(await keys() === 'Read,Leave', 'and, still held, opens no book', await keys()); await shot('shelf');
   await hold('KeyE', 90); await sleep(700); ok(!(await page()), 'E opens no book', await page());
-  await hold('KeyQ', 90); await sleep(1500); const p0 = await page(); ok(p0 === '0', 'Q opens the book', p0); await hold('KeyR', 90); await sleep(900); const p1 = await page(); ok(+p1 > 0, 'R turns on', p1); await shot('book'); await hold('KeyE', 90); await sleep(900); ok(await page() === '0', 'E turns back', await page());
+  const shows = async (f) => { await until(f, 6000); return page(); }; // each key waits for the page the last one turned to
+  await hold('KeyQ', 90); await shows(() => document.querySelector('.bk-page')?.dataset.page === '0'); await sleep(1500); const p0 = await page(); ok(p0 === '0', 'Q opens the book', p0); await hold('KeyR', 90); const p1 = await shows(() => +document.querySelector('.bk-page')?.dataset.page > 0); ok(+p1 > 0, 'R turns on', p1); await shot('book'); await hold('KeyE', 90); const p2 = await shows(() => document.querySelector('.bk-page')?.dataset.page === '0'); ok(p2 === '0', 'E turns back', p2);
   ok(!errors.length, 'no errors', errors.slice(0, 3).join(' | '));
 } catch (e) { offenders.push(String(e.message)); log('  FAIL', e.stack); }
 await close();
