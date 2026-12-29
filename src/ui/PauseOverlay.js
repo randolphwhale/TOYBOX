@@ -35,7 +35,7 @@ const FOOT_KEYS = [['Move', ['up', 'left', 'down', 'right'], ''], ['Run', ['run'
 const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['left', 'right'], '/'], ['Hop / rise', ['jump']], ['Special / descend', ['crouch']], ['Use / fire', ['attack']],
   ['Trick', ['trick']], ['Horn', ['whistle']], ['Look back', ['lookBack']], ['Get out', ['action']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
   ['Zoom', ['zoomIn', 'zoomOut'], '/'], ['Retry (hold)', ['respawn'], '', 'global'], ['Editor', ['backToEditor'], '', 'global']];
-// The Attacks page: [move id (player/moveset.js), steps, a word in front]; a step is the actions pressed together. Moves the maker took away are left out.
+// The Attacks page with empty hands (with a weapon in them it lists that weapon's moves instead: systems/weaponMoves.js): [move id (player/moveset.js), steps, a word in front]; a step is the actions pressed together. Moves the maker took away are left out.
 const R = ['attack'], S = ['crouch', 'attack'];
 const COMBOS = [['punchCombo', [R, R, R], 'Upper hook'], ['burstKick', [R, R, S]], ['downPunch', [R, S, R]], ['flipKick', [R, S, S]]];
 const SINGLES = [['bigPunch', [R], 'Hold: big punch'], ['tornado', [['spin', 'attack']], 'Hold: whirl'], ['bigKick', [S], 'Hold: sky kick'], ['spinPunch', [['spin', 'attack']]], ['sweepKick', [S], 'Sweep, standing'], ['slideKick', [S], 'Slide, moving'], ['runPunch', [R], 'Punch, running'], ['flyKick', [['dive', 'attack']]],
@@ -43,14 +43,14 @@ const SINGLES = [['bigPunch', [R], 'Hold: big punch'], ['tornado', [['spin', 'at
 // Keys pressed together, as one picture on the cream card: both mouse buttons filled in on one mouse, or the first key small over the lower left of the second
 const isMouse = (k) => /^Mouse[012]$/.test(k.code || ''), isShift = (k) => /^Shift/.test(k.code || ''), SMALL = 0.74;
 const aside = (k, b) => (isShift(k) ? SHIFT_ROOM + (isMouse(b) ? 0 : 5) : Math.round(keyWidth(k) * SMALL) - 6);
-const togetherWidth = ([a, b]) => (!b ? keyWidth(a) : isMouse(a) && isMouse(b) ? MOUSE_W : aside(a, b) + keyWidth(b));
-function drawTogether(g, [a, b], x, y) {
+const togetherWidth = ([a, b, c]) => (c ? aside(a, b) + togetherWidth([b, c]) : !b ? keyWidth(a) : isMouse(a) && isMouse(b) ? MOUSE_W : aside(a, b) + keyWidth(b));
+function drawTogether(g, [a, b, c], x, y) {
   if (!b) return drawKey(g, a, x, y);
   if (isMouse(a) && isMouse(b)) { [a, b].forEach((k) => clipped(g, (c) => c.rect(k.code === 'Mouse2' ? x + MOUSE_W / 2 : x - 2, y - 3, MOUSE_W / 2 + 2, 28), () => drawKey(g, k, x, y))); return MOUSE_W; }
-  const room = aside(a, b); drawKey(g, b, x + room, y); g.save();
+  const room = aside(a, b); if (c) drawTogether(g, [b, c], x + room, y); else drawKey(g, b, x + room, y); g.save();
   if (isShift(a)) { const p = new Path2D(MOUSE.shift); g.translate(x + SHIFT_ROOM, y - 1); g.strokeStyle = C.cream; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke(p); g.fillStyle = C.ink; g.fill(p); }
   else { g.translate(x, y + 8); g.scale(SMALL, SMALL); fill(g, C.cream, rr(-3, -3, keyWidth(a) + 6, 27, 7)); drawKey(g, a, 0, 0); }
-  g.restore(); return room + keyWidth(b);
+  g.restore(); return room + togetherWidth([b, c]);
 }
 // the picture of the move a line stands for, the same as everywhere else (ui/handheld/movePictures.js); lines that are no move have none
 const MOVE_OF = { foot: { run: 'run', jump: 'jump', crouch: 'groundPound', spin: 'spin', attack: 'punch' }, swim: { jump: 'waterJump', spin: 'swimDash' }, climb: { jump: 'climbLeap' } }, PICS = 24;
@@ -192,7 +192,9 @@ export class PauseOverlay {
     const fam = getFamily(); const inEditor = !app?.trip && !app?.runner;
     const rows = guide ? [...guide.rows,...FOOT_KEYS.filter(row=>['lookLeft','recentre','zoomIn','respawn','backToEditor'].includes(row[1][0]))]
       : ctx === 'vehicle' ? VEHICLE_KEYS : FOOT_KEYS;
-    this.moves = rows.filter(([label]) => label !== 'Editor' || inEditor).map(([label, acts, join = '', cx, pic]) => {
+    // with nothing in his hands there is no gear to drop, and with one thing none to change to (a power suit in reserve swaps on the same key)
+    const gear = player?.loadout?.eq?.list?.length || 0, none = ([label]) => label === 'Drop gear' && !gear && !player?.loadout?.carry?.item || label === 'Change gear' && gear < 2 && !player?.suitReserve;
+    this.moves = rows.filter((r) => (r[0] !== 'Editor' || inEditor) && !(player && ctx === 'foot' && none(r))).map(([label, acts, join = '', cx, pic]) => {
       const c = cx || ctx, run = acts[0] === 'run' && glyphInfo('run', { context: c }).unbound && getBindings().opts.doubleTapRun; // run by a double tap
       const one = acts.length === 4 && acts[0].startsWith('look') && fam !== 'th' && getBindings().scheme !== 'th';
       const infos = run ? [glyphInfo('up', { context: c })] : (one ? ['lookLeft'] : acts).map((a) => glyphInfo(a, { context: c }));
@@ -202,11 +204,13 @@ export class PauseOverlay {
     this.movesTitle = guide?.title || (ctx === 'vehicle' ? 'Riding' : 'On foot'); this.keysHead.textContent = `${this.movesTitle} · ${FAMILY_NAME[fam] || ''}`;
     this.keys.replaceChildren(...this.moves.map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.keys.map((k) => k.label).join(m.join ? ` ${m.join} ` : ' ') + (m.twice ? ' ×2' : ''))))); this._msig = this.keys.textContent;
   }
-  canAttack() { const p = this.app()?.world?.player; return !!p && !p.mounted && [...COMBOS, ...SINGLES].some(([id]) => id !== 'spin' && p.moveEnabled?.(id) !== false); }
+  armed() { return this.app()?.world?.player?.loadout?.attackList?.() || null; }
+  canAttack() { const p = this.app()?.world?.player, A = this.armed(); return !!p && !p.mounted && (A ? A.combos.length + A.singles.length > 0 : [...COMBOS, ...SINGLES].some(([id]) => id !== 'spin' && p.moveEnabled?.(id) !== false)); }
   listAttacks() {
     const p = this.app()?.world?.player, row = ([id, steps, name]) => ({ id, label: name || moveLabel(id), steps: steps.map((s) => { const one = s.length === 2 && shiftInfo(s[0], s[1], { context: 'foot' }); return one ? [one] : s.map((a) => glyphInfo(a, { context: 'foot' })); }) }), can = ([id]) => p?.moveEnabled?.(id) !== false;
-    this.combos = COMBOS.filter(can).map(row); this.singles = SINGLES.filter(can).map(row);
-    this.keysHead.textContent = 'Combos: press again each time a blow lands';
+    const A = this.armed();
+    this.combos = (A ? A.combos : COMBOS.filter(can)).map(row); this.singles = (A ? A.singles : SINGLES.filter(can)).map(row);
+    this.atkHead = A ? 'With the ' + A.label : 'Combos: press again each time a blow lands'; this.keysHead.textContent = this.atkHead;
     this.keys.replaceChildren(...[...this.combos, ...this.singles].map((m) => h('div', {}, h('span', {}, m.label), ' ', h('span', {}, m.steps.map((s) => s.map((k) => (k.shift ? 'Shift and ' : '') + (k.code === 'Mouse2' ? 'right mouse' : k.code === 'Mouse0' ? 'left mouse' : k.label)).join(' and ')).join(' + '))))); this._msig = this.keys.textContent;
   }
   resume() { this.hide(); this.handlers.onResume?.(); }
@@ -259,14 +263,20 @@ export class PauseOverlay {
       g.restore();
     });
   }
+  // how wide the left column of single attacks is: his own keep their place; a weapon's give each column the room its words need
+  _attackSplit(w) {
+    const usual = Math.round(w * 0.46); if (!this.armed()) return usual; const half = Math.ceil(this.singles.length / 2), gap = textWidth('+') + 12;
+    const need = (rows) => Math.max(0, ...rows.map((m) => 62 + Math.ceil(textWidth(m.label)) + m.steps.reduce((n, s, i) => n + (i ? gap : 0) + togetherWidth(s), 0))), l = need(this.singles.slice(0, half)), r = need(this.singles.slice(half)); this.tight = l + r > w;
+    return Math.max(Math.min(usual, w - r), l);
+  }
   _drawAttacks(g, x, y, w) {
     // a plus is one press after the other; keys pressed together are one picture, laid over each other (w)
     const gap = textWidth('+') + 12, wide = (steps) => steps.reduce((n, s, i) => n + (i ? gap : 0) + togetherWidth(s), 0);
     const line = (m, cx, Y, col) => { let kx = cx + col - 14 - wide(m.steps); g.save(); g.translate(cx + 13, Y - 2); g.scale(23 / PIC, 23 / PIC); movePicture(g, m.id, 0, 0); g.restore(); drawText(g, fitText(m.label, kx - cx - 46), cx + 42, Y + 3, { color: C.ink });
       m.steps.forEach((s, i) => { if (i) { drawText(g, '+', kx + 6, Y + 3, { color: C.soft }); kx += gap; } kx += drawTogether(g, s, kx, Y); }); };
-    if (this.combos.length) drawText(g, 'Combos: press again each time a blow lands', x + 16, y + 1, { color: C.redDark });
+    if (this.combos.length || this.armed()) drawText(g, this.atkHead, x + 16, y + 1, { color: C.redDark });
     this.combos.forEach((m, i) => line(m, x, y + 20 + i * 25, w));
-    const Y = y + 20 + this.combos.length * 25 + 16, half = Math.ceil(this.singles.length / 2), col = Math.round(w * 0.46); fill(g, C.shade, rr(x + 16, Y - 11, w - 32, 2, 1));
+    const Y = y + 20 + this.combos.length * 25 + 16, half = Math.ceil(this.singles.length / 2), col = this._attackSplit(w); fill(g, C.shade, rr(x + 16, Y - 11, w - 32, 2, 1));
     this.singles.forEach((m, i) => line(m, x + (i < half ? 0 : col), Y + (i % half) * 25, i < half ? col : w - col));
   }
   _drawMoves(g, x, y, w) {
