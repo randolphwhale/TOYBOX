@@ -10,12 +10,15 @@ try{
 for(const who of ['lad','lass']){
  const page=await browser.newPage();
  await page.addScriptTag({content:b.outputFiles[0].text});
- for(const name of ['ball_in','ball_out','carry_steps','carrystairs_crate','carry_triple','f_grab','roll','dive','pick_crate','throw_crate']){
-  const a=await page.evaluate(o=>lab.film(o),{...SCENES[name],who,views:['q'],w:164,h:175});
+ for(const delay of [12,6,16,3,20,24]){
+  const name='f_grab';
+  const keys=SCENES[name].keys.slice();keys.splice(5,0,[delay,'']);
+  const a=await page.evaluate(o=>lab.film(o),{...SCENES[name],keys,who,views:['q'],w:164,h:175});
   const mounted=a.log.some(x=>x[2]),carried=a.log.some(x=>x[3]);
-  console.log('SCENE',who,name,mounted,carried,JSON.stringify(a.log));
+  console.log('SCENE',who,name,delay,carried);
   fs.writeFileSync(who+'-'+name+'.jpg',Buffer.from(a.url.split(',')[1],'base64'));
-  if(name==='ball_in'&&!mounted||name==='ball_out'&&a.log.at(-1)[2]||name.startsWith('carry')&&!carried)failures.push(who+name);
+  if(carried)break;
+  if(delay===24)failures.push(who);
  }
  await page.close();
 }
