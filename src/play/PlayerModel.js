@@ -142,10 +142,18 @@ export class PlayerModel {
       // across the back, with the near face just outside the hair.
       g.position.set(0, 0, 0);
       const across = rec.grip !== 'disc' && (rec.kind === 'ranged' || rec.tool === 'grapple' || rec.stance === 'mallet');
-      g.rotation.set(rec.grip === 'disc' ? Math.PI / 2 : 0, across ? Math.PI / 2 : 0, across ? 0.65 : 0.97, 'ZXY');
+      g.rotation.set(rec.grip === 'disc' ? Math.PI / 2 : 0, across ? Math.PI / 2 : 0,
+        rec.stance === 'bow' ? 1.02 : across ? 0.65 : 0.97, 'ZXY');
       g.add(obj);
       g.removeFromParent();
-      const box = new THREE.Box3().setFromObject(g);
+      // Hidden arrows and effects must not pull the centre away from the bow.
+      g.updateMatrixWorld(true);
+      const box = new THREE.Box3(), part = new THREE.Box3();
+      g.traverseVisible(node => {
+        if (!node.isMesh) return;
+        if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+        box.union(part.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld));
+      });
       this.sockets.back.add(g);
       if (!box.isEmpty()) {
         box.getCenter(g.position).negate();
