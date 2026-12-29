@@ -17,7 +17,7 @@
 //             RocketCart: e.top + run acceleration; rail carts: e.cruise + pump acceleration
 //   extras  = horn (B / whistle while driving), exhaust trail colour, nitro tank (G / cast: 1.2 s burst x boost, refills)
 // Garage overlay (garage_bay part): drive in -> the ride parks on the turntable, W/S pick a row, A/D change (live preview),
-//   E / Enter / Space / Esc = done (saved). HUD: src/ui/hud/garage.js (self-mounting, driven from frameUpdate).
+//   Q / Enter / Space / Esc = done (saved). HUD: src/ui/hud/garage.js (self-mounting, driven from frameUpdate).
 // V1-12 Menus: panel navigation goes through ui/hud/menunav.js (input/MenuNav.js) once per RENDER frame from raw key state
 //   (tap = 1 move; hold = 320 ms then one move per 110 ms; a held repeat stops at the ends). Number keys / horn stay per substep
 //   press edges; the substep step only freezes the ride and the hero (lockInput) and frames the camera.

@@ -20,7 +20,7 @@
 //     dlg (dialogue state for the HUD: {npc, name, color, lines, i, shown, text, choices, sel, done}), shop (set by shop.js),
 //     openDialogue(npc, script), openPanel(panel), closePanel(), tick(dt) }
 // While a panel is open the hub owns the controls: it reads then zeroes the input fields (entities update before the player
-// each substep, so the hero stands still). Dialogue: E / Enter / Space / LMB advance (finish the line first), W/S or 1-4 pick a choice,
+// each substep, so the hero stands still). Dialogue: Q / Enter / Space / LMB advance (finish the line first), W/S or 1-4 pick a choice,
 // Esc / Backspace end the talk.
 // W3-08 RPG: dialogue conditions {quest} / {stat} / {level} and the 'quest' effect ask ctx.kits.rpg first when the RPG kit is on and
 //   knows that quest; effects 'rpgQuest' / 'rpgChoice' / 'rpgXp' / 'rpgItem' / 'rpgJoin' go to rpg.dialogueAction. Every finished talk emits

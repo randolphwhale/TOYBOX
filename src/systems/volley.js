@@ -93,6 +93,7 @@ export class VolleyHub {
     }
     if (act !== this.active) { this.active?.deactivate(); this.active = act; act?.activate(); }
     if (act) act.update(dt);
+    for (const n of this.nets) n.court?.countWin(dt);
   }
   frameUpdate(dt) {
     if (this.disposed) return;
@@ -268,8 +269,10 @@ export class Court {
   }
   _miniClosed(res) {
     this.mini = null; this.state = 'station'; this.stateT = 0;
-    if (res?.won && this.winLevel && !this._won) { this._won = true; setTimeout(() => { try { this.ctx.game?.win?.({ force: true }); } catch (e) { console.error(e); } }, 400); }
+    if (res?.won && this.winLevel && !this._won) { this._won = true; this._winT = 0.4; }
   }
+  // the level is won a moment after the table closes, in game time: a pause does not use the moment up
+  countWin(dt) { if (this._winT > 0 && (this._winT -= dt) <= 0) { try { this.ctx.game?.win?.({ force: true }); } catch (e) { console.error(e); } } }
   // ================================================= net sports
   _holdAt(b, pos) { b.pos.copy(pos); b.body.vel.set(0, 0, 0); b.body.grounded = false; b.wake?.(); b.sleepT = 0; b.lastTouch = 'volley'; b.thrownT = 0; this.prevVy = 0; }
   toServe(side, quiet = false) {

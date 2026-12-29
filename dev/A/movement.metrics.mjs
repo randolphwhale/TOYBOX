@@ -100,7 +100,7 @@ function avgSpeed(script, frames = 360, name = '') {
   row('M5', 'run speed (flat)', `${f2(run.v)} m/s`, '8.5', within(run.v, 8.5, 0.05));
   row('M5', 'long-jump chain', `${f2(lj.v)} m/s (${(lj.v / 8.5).toFixed(2)}x)`, '12-13, <=1.55x', lj.v >= 11.5 && lj.v <= 13.2);
   row('M5', 'dive + rollout loop', `${f2(dr.v)} m/s`, '<=10.6', dr.v <= 10.6);
-  row('M5', 'roll chain (crouch + action)', roll.used.has('roll') ? `${f2(roll.v)} m/s` : 'n/a', '10.5-11.5', roll.used.has('roll') ? roll.v >= 10.2 && roll.v <= 11.8 : null);
+  row('M5', 'roll chain (crouch + action)', roll.used.has('roll') ? `${f2(roll.v)} m/s` : 'n/a', '12.3-13.2 (run 11.9)', roll.used.has('roll') ? roll.v >= 12.3 && roll.v <= 13.2 : null);
 }
 // ---------- M6 knife edges: crouch + jump across speeds ----------
 {

@@ -55,7 +55,7 @@ for (const [name, pos, yaw, secs, setup] of PLAN) {
 if (want('14_map')) {
   await ev(() => { const Q = app.world.ctx.kits.quest; for (const id of ['double_jump', 'ground_pound', 'dash']) Q.grant(id, { silent: true }); Q.giveItem('root_key', 1, { silent: true }); Q.openMap(); });
   await sleep(900); await shot('14_map');
-  await pg.keyboard.press('KeyQ'); await sleep(300); await pg.keyboard.press('ArrowRight'); await sleep(300); await shot('15_map_zoom_nav');
+  await pg.keyboard.press('KeyE'); await sleep(300); await pg.keyboard.press('ArrowRight'); await sleep(300); await shot('15_map_zoom_nav');
   await pg.keyboard.press('Escape'); await sleep(500);
   const st = await ev(() => ({ open: !!document.querySelector('.mvq-map'), paused: !!app.world?.paused }));
   log('  map closed by Escape: ' + JSON.stringify(st));

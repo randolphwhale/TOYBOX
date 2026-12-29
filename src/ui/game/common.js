@@ -5,7 +5,7 @@
 //                                      cursor shows, play input is neutral, Esc arrives as nav.back for the TOP screen only)
 //   uiSound(name, pitch?)              menu sounds through the shared Sfx
 //   logoHTML(titleScreen), particlesHTML(kind, n), esc(text), hex(color), starsHTML(got, max, {fresh})
-// Every screen works with a controller (input/padKeys.js), with keyboard only (arrows / WASD, Enter / Space, Esc / Backspace, Q / E tabs) and with the mouse
+// Every screen works with a controller (input/padKeys.js), with keyboard only (arrows / WASD, Enter / Space, Esc / Backspace, E / R tabs) and with the mouse
 // (hover selects, click confirms). Node-safe: with no DOM every opener returns an inert handle.
 import { createMenuNav, createKeyState } from '../../input/MenuNav.js';
 import { padKeys } from '../../input/padKeys.js';

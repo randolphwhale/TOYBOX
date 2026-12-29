@@ -17,6 +17,13 @@ export function h(tag, attrs = {}, ...kids) {
   for (const c of kids.flat(3)) { if (c === null || c === undefined || c === false) continue; el.append(c instanceof Node ? c : document.createTextNode(String(c))); }
   return el;
 }
+// a select whose choice is always read in full: a browser cuts a long one off, and how long it is depends on the player's font. The words
+// are drawn by the box, which grows by a line when they need it; the real select lies over it unseen and still does everything
+export function roomySelect(select) {
+  const words = h('span', { 'aria-hidden': 'true' }), show = () => { words.textContent = select.selectedOptions[0]?.textContent || ''; };
+  show(); select.addEventListener('change', show);
+  return h('div', { class: 'tb-roomy' + (select.disabled ? ' off' : '') }, words, select);
+}
 export const svg = (name, size) => { const t = document.createElement('template'); t.innerHTML = icon(name, size); return t.content.firstChild; };
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const kbdHtml = (keys) => (keys ? keys.split(' ').map((k) => `<kbd>${esc(k)}</kbd>`).join('') : '');

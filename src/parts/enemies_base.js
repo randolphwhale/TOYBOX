@@ -448,6 +448,7 @@ export class EnemyBase extends Actor {
     this.object3D.traverse((o) => { if (o.isMesh && !o.geometry?.userData?.shared) o.geometry?.dispose?.(); });
   }
 }
+EnemyBase.prototype.onStomp.plain = true; // the ordinary landing: World lets one plain stomp take one foe of a crowd
 
 export function styleFor(kind) {
   switch (kind) {

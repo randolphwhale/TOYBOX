@@ -2,7 +2,7 @@
 // Map: the auto-map canvas (drag to pan, wheel to zoom), the area list (choose an area to fly the map to it: that is the keyboard way
 // to look around), the completion %, the ability tracker (every ability the level holds: owned in colour, the rest "?"), the item
 // tracker (hearts, energy cells, key items, shards per area) and a two-press "Reset progress". Keys: arrows / WASD move the focus,
-// E / Enter choose, Q / R zoom out / in, F centre on the hero, Esc / Backspace close.
+// Q / Enter choose, E / R zoom out / in, F centre on the hero, Esc / Backspace close.
 import { mirror } from '../handheld/mirror.js';
 import { domNav, hintHTML } from '../hud/menunav.js';
 import { ensureQuestCss } from './css.js';
