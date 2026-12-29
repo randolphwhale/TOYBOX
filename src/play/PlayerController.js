@@ -195,7 +195,7 @@ export class PlayerController {
   }
 
   // ---------- derived flags ----------
-  get isPounding() { return this.state === 'pound'; }
+  get isPounding() { return this.state === 'pound' || this.poundThrough === true; } // poundThrough: World is still going through the foes one pound came down on
   get isDiving() { return this.state === 'dive' || this.state === 'slide' || this.state === 'roll' || (this.state === 'swim' && !!this._dash); }
   // does running into a foe like this harm it? A swim dash does. A plain dive and a roll only get him somewhere (w); the flying kick is the dive that hits.
   get diveHurts() { return this.isDiving && !((this.state === 'dive' || this.state === 'slide') && !this._t.diveHurts || this.state === 'roll' && !this._t.rollHurts); }
@@ -538,6 +538,7 @@ export class PlayerController {
       const impulse=this.vel.clone().set(opts.vel?.x??0,v,opts.vel?.z??0);
       this.ctx.borrow.launch(impulse,.18,!opts.vel);return;
     }
+    if (this.poundThrough) v = Math.max(v, this.vel.y); // several foes under one pound: the best bounce of them
     this.vel.y = v; this.bufferT = 0;
     this._bounceT = 0; this._bounceUp = !held && v <= 13; // a jump press shortly after a stomp still upgrades it
     if (opts.vel) { this.vel.x = opts.vel.x ?? this.vel.x; this.vel.z = opts.vel.z ?? this.vel.z; this.airBase.set(0, 0, 0); }

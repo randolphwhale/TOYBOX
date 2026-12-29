@@ -172,6 +172,10 @@ function standStill(ride) {
     for (const k of ['spd', 'speed', 'v', 'V', 'thr', 'throttle', 'yawRate']) if (typeof o[k] === 'number' && Object.getOwnPropertyDescriptor(o, k)?.writable) o[k] = 0;
   }
 }
+// landing on it or brushing it is meant to hurt, whoever stands beside it: a foe that cannot be stomped, or one the maker armoured (whatever its stompable says)
+const armed = (e) => e.makerLanding ? e.makerLanding === 'armoured' : e.stompable === false;
+// its own code decides what a landing does (a shell, a flame, a boss's weak spot)
+const ownStomp = (e) => armed(e) || !e.makerLanding && !!e.onStomp && !e.onStomp.plain;
 export class World {
   constructor(level, deps = {}) {
     this.level = level || { version: 1, name: 'Level', settings: {}, parts: [] };
@@ -1283,6 +1287,10 @@ export class World {
     const subject=this.borrow?.subject||p;
     const pr = subject.radius ?? 0.4, ph = subject.height ?? 1.6, t = this.ctx.time, paused = this.ctx.paused;
     const kart=kartOf(p);
+    // Everyone he touches in this step is judged by how he was falling when it began: the first foe bounces him, and the ones packed in beside it
+    // must not then meet a rising hero and count as a bump from the side. So first who, then the landings, then the bumps.
+    const fall = subject.vel?.y ?? 0, pounding = subject === p && !kart && p.isPounding && p.poundPhase === 1 && fall < 0, sweep = pounding ? -fall / 60 : 0;
+    const touched = this._touched || (this._touched = []); touched.length = 0; let landed = false;
     this._liveEntities();
     for (const e of this._combatCandidates) {
       if (e._borrowed||e._borrowGrace>t||e.ctrl?._borrowed||e===p.mounted || !e.isActor || e.alive === false || e.dead || e.dying || e.noContact || e.inactive || e._act === 2) continue;
@@ -1304,11 +1312,21 @@ export class World {
         try { e.onHit?.({ kind: 'star', from: p, dir: new THREE.Vector3(-dx / hl, 0, -dz / hl) }, this.ctx); } catch (err) { this._err(e, err); }
         continue;
       }
-      const stomp = !kart && (subject.vel?.y ?? 0) < 0 && p.pos.y >= top - 0.35 * (b.height ?? 1);
+      // a pound falls half a metre in one frame, past the whole stomp window of a small foe: it counts from where his feet were, with the forgiving window of EnemyBase
+      const stomp = !kart && fall < 0 && (p.pos.y >= top - 0.35 * (b.height ?? 1) || pounding && e.stompAssist !== false && p.pos.y + sweep >= top - (1 - (e.stompWindow ?? 0.45)) * (b.height ?? 1));
+      touched.push({ e, dx, dz, hl, stomp, rank: stomp ? (armed(e) ? 1e4 : 0) + Math.hypot(dx, dz) : 1e8 }); // the true distance: hl is 1 dead centre
+    }
+    if (touched.length > 1) touched.sort((a, b) => a.rank - b.rank); // the foe most squarely under him first; the bumps keep their order
+    for (const { e, dx, dz, hl, stomp: on } of touched) {
+      if (e.alive === false || e.dead || e.dying) continue;
+      const stomp = on && (!landed || pounding || ownStomp(e)); // a pound flattens everyone under him, a plain stomp the first; armour, spikes and foes with a rule of their own always answer for themselves
+      if (landed && !stomp && !armed(e)) e._stompGrace = Math.max(e._stompGrace || 0, t + 0.2);
       if (!stomp && e._stompGrace > t) continue;
       if (stomp) e._stompGrace = t + 0.2;
       const normal = stomp ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(dx / hl, 0, dz / hl);
+      const rise = landed ? p.vel.y : 0;
       try {
+        p.poundThrough = stomp && pounding;
         if(stomp && e.makerLanding){
           if(e.makerLanding==='armoured')p.hurt?.(e.armourDamage,{from:e.pos.clone(),knockback:true});
           else {
@@ -1320,9 +1338,16 @@ export class World {
           e._contactPlayer=p;
           try { e.onPlayerContact?.(p, { kind: stomp ? 'stomp' : 'side', normal, collider: null, entity: e }, this.ctx); }
           finally { e._contactPlayer=null; }
-        } } catch (err) { this._err(e, err); }
+        } } catch (err) { this._err(e, err); } finally { p.poundThrough = false; }
       if (p.dead) break;
+      if (rise > 0 && p.state !== 'hurt') p.vel.y = Math.max(p.vel.y, rise); // the best bounce counts
+      if (fall < 0 && subject === p && p.vel.y > 0 && p.state !== 'hurt') landed = true; // also when the foe itself forgave a late stomp (EnemyBase)
     }
+    if (landed) for (const e of this._combatCandidates) { // the crowd closing in under him as he leaves
+      if (!e.isActor || !e.body || e.dead || armed(e) || Math.abs(e.pos.y - p.pos.y) > 2 + (e.body.height ?? 1)) continue;
+      if (Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < pr + (e.body.radius ?? 0.5) + 0.6) e._stompGrace = Math.max(e._stompGrace || 0, t + 0.2);
+    }
+    touched.length = 0;
   }
   _deathFlow(dt) {
     const p = this.player; if (!p) return;
