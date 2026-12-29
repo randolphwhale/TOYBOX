@@ -48,7 +48,7 @@ export function openWardrobe({ ctx, W, pick = null, must = false, chose = null, 
   const gearNow = () => W.outfits().find((o) => o.id === W.outfit)?.gear;
   const show = (hop) => { chosen ? view.wear(cleanWear(chosen.wear), chosen.gear) : view.wear(W.worn, gearNow()); if (hop) view.hop(); };
   function about(label, does, gear, spells) {
-    info.replaceChildren(el('b', '', label)); const text = W.rec.effects ? effectText(does) : ''; if (text) for (const t of text.split(', ')) info.append(el('i', '', t[0].toUpperCase() + t.slice(1)));
+    info.replaceChildren(el('b', '', label)); const text = W.rec.effects ? effectText(does, ctx.game?.healthKind) : ''; if (text) for (const t of text.split(', ')) info.append(el('i', '', t[0].toUpperCase() + t.slice(1)));
     for (const g of gear || []) { const r = getWeapon(g); if (r) info.append(el('i', 'gear', r.label)); } for (const s of spells || []) { const r = getSpell(s); if (r) info.append(el('i', 'spell', r.label)); }
   }
   const tile = (label, on, draw, click, look) => { const b = el('button', 'wd-it' + (on ? ' on' : '')), c = el('canvas'); b.append(c, el('span', '', label)); b.setAttribute('aria-pressed', !!on); list.append(b); draw(c); b.onclick = (e) => { if (pick && on && !e.detail) go.click(); else busy(click); }; b._pick = () => busy(click); b._look = look; b.onmouseenter = look; return b; };

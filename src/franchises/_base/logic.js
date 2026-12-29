@@ -365,7 +365,7 @@ function readSource(ctx, src, vch, self) {
   const g = ctx.game; if (!g) return 0;
   switch (src) {
     case 'coins': return g.coins | 0; case 'score': return g.score?.get?.('player') ?? 0; case 'keys': return g.keys | 0; case 'stars': return g.stars | 0;
-    case 'hearts': return g.hearts | 0; case 'time': return Math.floor(g.time || 0); case 'defeated': return self?._kills ?? 0;
+    case 'hearts': return (g.health ?? g.hearts) | 0; case 'time': return Math.floor(g.time || 0); case 'defeated': return self?._kills ?? 0;
     case 'value': return ctx.signals?.value?.(vch) ?? 0; default: return 0;
   }
 }
