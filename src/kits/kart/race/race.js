@@ -475,7 +475,7 @@ export class KartRace {
   endRace() { if (this.state === 'racing') { for (const r of this.racers) if (r.isPlayer && !r.finished) this._finish(r); } }
   // ------------------------------------------------------------------ inputs / AI
   _startTimings(dt) {
-    const inp = this.ctx.input, pr = this.playerRec; const thr = (inp?.move?.z ?? 0) > 0.3;
+    const inp = this.ctx.input, pr = this.playerRec; const thr = inp?.kart ? inp.kart.start : (inp?.move?.z ?? 0) > 0.3; // a kart that goes by itself has a press of its own for the start
     const cd = this.cd; // 3 -> 0 ("2" shows while 2 >= cd > 1)
     const window=Math.min(2,Math.max(1,pr.ent?.startWindow||1));
     if (thr && pr.startTiming == null) pr.startTiming = cd > 2 ? 'stall' : cd >= 2-.3*window ? 'perfect' : cd >= 2-window ? 'good' : 'none';

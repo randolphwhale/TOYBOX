@@ -25,10 +25,10 @@
 //   orderWorldDepth(world)               play mode: every level part entity of a World (idempotent; staticBatch calls it before
 //                                         merging so merged batches carry their parts' sinks)
 //   sinkOf(object)                       effective sink of any object (own userData.tbSink or the nearest ancestor's)
-//   SINK = { factor, units, max }        the slot size and the cap
+//   SINK = { factor, units, max, cap, road }   the slot size, the most slots, and the farthest an offset may reach in depth (road: for a piece of kart road)
 import * as THREE from 'three';
 
-export const SINK = { factor: 1, units: 4, max: 12 };
+export const SINK = { factor: 1, units: 4, max: 12, cap: 4e-3, road: 4e-5 };
 let GEN = 1;
 
 // ------------------------------------------------------------------ per-draw offset
@@ -36,6 +36,13 @@ let cur = null;
 export function installDepthOrder(renderer) {
   if (!renderer || renderer.__tbDepthOrder) return;
   renderer.__tbDepthOrder = true;
+  // Seen almost edge-on, a face has an endless slope, so factor x slope sent single pixels of a far road through a near wall, and
+  // left holes in the ground with the sky behind: cap it. Older levels lean on a big offset (grass a little above a kerb, a shadow on a
+  // sunk floor), so the cap is wide, except for a piece of kart road: roads only ever meet in one plane, and pushed back further, the
+  // end of the next piece showed as a line across the road (about 2 cm at 7 m).
+  const gl = renderer.getContext?.(), cap = gl?.getExtension?.('EXT_polygon_offset_clamp');
+  let far = SINK.cap, was = SINK.cap;
+  if (cap) gl.polygonOffset = (factor, units) => { was = far; cap.polygonOffsetClampEXT(factor, units, factor < 0 || units < 0 ? -far : far); };
   const st = renderer.state, setMat = st.setMaterial, rbd = renderer.renderBufferDirect;
   // the drawn object is only known inside renderBufferDirect (main pass and shadow pass both go through it)
   renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
@@ -46,17 +53,24 @@ export function installDepthOrder(renderer) {
     setMat.call(this, material, frontFaceCW);
     const o = cur; if (!o || !material || material.isMeshDepthMaterial || material.isMeshDistanceMaterial || material.depthTest === false) return;
     const s = sinkOf(o); if (!s) return;
-    const po = material.polygonOffset;
-    st.setPolygonOffset(true, (po ? material.polygonOffsetFactor : 0) + s * SINK.factor, (po ? material.polygonOffsetUnits : 0) + s * SINK.units);
+    const po = material.polygonOffset, factor = (po ? material.polygonOffsetFactor : 0) + s * SINK.factor, units = (po ? material.polygonOffsetUnits : 0) + s * SINK.units;
+    far = o.__tbRoad ? SINK.road : SINK.cap;
+    st.setPolygonOffset(true, factor, units);
+    if (cap && far !== was) gl.polygonOffset(factor, units); // three only passes on a changed factor, not a changed cap
+    far = SINK.cap;
   };
 }
+
+// of a piece of kart road? (call sinkOf first)
+export const roadOf = (o) => !!o.__tbRoad;
+const isRoad = (part) => !!part?.type?.startsWith?.('kt_');
 
 // effective sink: own value or the nearest ancestor's, cached per object per assignment generation
 export function sinkOf(o) {
   if (o.__tbG === GEN) return o.__tbS;
-  let s = 0;
-  for (let n = o; n; n = n.parent) { const v = n.userData?.tbSink; if (v !== undefined) { s = v; break; } }
-  o.__tbG = GEN; o.__tbS = s;
+  let s = 0, road = false;
+  for (let n = o; n; n = n.parent) { const v = n.userData?.tbSink; if (v !== undefined) { s = v; road = !!n.userData.tbRoad; break; } }
+  o.__tbG = GEN; o.__tbS = s; o.__tbRoad = road;
   return s;
 }
 
@@ -105,6 +119,7 @@ export function assignDepthOrder(items, opts = {}) {
   const recs = [];
   for (const it of items) {
     const o = it.obj; if (!o) continue;
+    if (it.road) o.userData.tbRoad = true;
     let b = it.box ? it.box.clone() : null;
     if (!b) { o.updateMatrixWorld?.(true); b = visibleBox(o); }
     if (b.isEmpty() || !Number.isFinite(b.min.x + b.max.x + b.min.y + b.max.y + b.min.z + b.max.z)) { recs.push({ o, b: null, order: it.order ?? 0 }); continue; }
@@ -162,7 +177,7 @@ export function orderWorldDepth(world) {
   const order = new Map((world.level?.parts || []).map((p, k) => [p.id, k]));
   for (const e of world.entities || []) {
     if (!e?.part || !e.object3D || e === world.player) continue;
-    items.push({ obj: e.object3D, order: order.get(e.part.id) ?? i });
+    items.push({ obj: e.object3D, order: order.get(e.part.id) ?? i, road: isRoad(e.part) });
     i++;
   }
   try { world.root?.updateMatrixWorld?.(true); } catch (e) {}

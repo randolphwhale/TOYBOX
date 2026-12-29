@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { makeWorld, stubInput, setInput, heavySlot } from './lib.mjs';
 heavySlot('kart-feel');
 const part=(type,pos,scale=[1,1,1],props={})=>({id:type,type,pos,scale,props,rot:0,yaw:0});
-const lvl={version:1,name:'Handling pad',settings:{killY:-50},parts:[
+const lvl={version:1,name:'Handling pad',settings:{killY:-50,kartDrive:'old'},parts:[
   part('ground_slab',[0,0,0],[48,1,48]),
   part('kart_racer',[0,1,-40]),part('start',[5,1,-40])
 ]};

@@ -40,6 +40,7 @@
 // STALE_MS: expire old presses, look and wheel data after a polling gap.
 // Still-held actions may survive a stalled render in an unchanged world.
 // Pausing, changing input owners, focus loss and respawns clear all holds.
+import { pollKart, drivesKart, NOT_IN_A_KART } from './kartInput.js';
 import { getBindings, PLAY_CONTEXTS } from '../input/Bindings.js';
 import { setGlyphBindings, setFamily, getFamily } from '../input/glyphs.js';
 import { createRetryRing } from '../input/retryRing.js';
@@ -350,10 +351,10 @@ export class Input {
     if(this._sample){this._lookDelta(this._sample);this._sample=null}
   }
   _lookDelta(e){
-    if (this.bindings.scheme !== 'th' && (this.pointerLocked || this._mouse.rmb)) {
+    if (this.bindings.scheme !== 'th' && (this.pointerLocked || this._mouse.rmb || drivesKart(this))) {
       const c = (v) => (v > MOVE_CLAMP ? MOVE_CLAMP : v < -MOVE_CLAMP ? -MOVE_CLAMP : v || 0);
       const dx = c(e.movementX), dy = c(e.movementY);
-      this._mouse.dx += dx; this._mouse.dy += dy; this._lookT = now();
+      this._mouse.dx += dx; this._mouse.dy += dy; this._mouse.gone = (this._mouse.gone || 0) + Math.hypot(dx, dy); this._lookT = now();
       const t = now(); if (t - this._mouse.travelT > 250) { this._mouse.travel = 0; this._mouse.travelT = t; }
       this._mouse.travel += Math.abs(dx) + Math.abs(dy);
       if (this._mouse.travel > 40) this._noteFamily('km');
@@ -405,6 +406,7 @@ export class Input {
     // Clear BOTH sides of poll(): a respawn or modal can occur between fixed
     // substeps of the same render frame, before another poll can run.
     this._physical.clear(); this._keys.clear(); this._pend = null; this._fed = null;
+    this.kart = null; this._kartWas = null; // a kart does not keep the steering it had before a pause
     for (const l of Object.values(this._latch)) {
       l.down = l.up = l.capture = false;
       l.turn = null;
@@ -529,7 +531,8 @@ export class Input {
 
   // ---------------------------------------------------------------- poll
   poll(dt = 1 / 60) {
-    if (!inputFocused()) { this._releaseAll(); return; }
+    // another part of the window has the keyboard. While the mouse is still caught it goes on steering a kart; otherwise nothing is held, a kart included
+    if (!inputFocused() && !(this.pointerLocked && drivesKart(this))) { this._releaseAll(); return; }
     // A release in the shared tracker always wins, even if this facade
     // missed its notification. Never synthesize new presses at a handoff.
     for (const code of this._physical) if (!isDown(code)) this._codeUp(code);
@@ -614,6 +617,7 @@ export class Input {
       else { if (this._padYT > 0 && !this._padYDrop) { this._press('swap', true); this._press('swap', false); } this._padYT = 0; this._padYDrop = false; }
       if (!bt(3)) this._padIgnoreY = false;
       padHeld.respawn = bt(8);
+      if (drivesKart(this)) for (const n in padHeld) padHeld[n] = false; // a kart reads the pad its own way
       const start = bt(9);
       if (start && !this._padPrev._start && (this.enabled || uiAnyOpen())) this._padPause();
       this._padPrev._start = start;
@@ -693,13 +697,14 @@ export class Input {
     if (this._recT > 0) { if (manual) this._recT = 0; else lx += this._recentreStep(dt); }
     this.look.dx = mdx + lx; this.look.dy = mdy + ly;
     this.lookActive = manual;
-    this._mouse.dx = 0; this._mouse.dy = 0;
+    this._mouse.side = this.enabled ? this._mouse.dx * ms : 0; this._mouse.rise = this.enabled ? -this._mouse.dy * ms : 0; this._mouse.path = this.enabled ? (this._mouse.gone || 0) * ms : 0; this._mouse.gone = 0; this._mouse.dx = 0; this._mouse.dy = 0; // a kart steers by side, and tips its wings by rise
     if (this._captureFrames>0) this._captureFrames--;
     this.zoom = this.enabled ? zoom : 0; this._wheel = 0;
 
     // two hands: hide an idle cursor (the mouse is not used); keys + mouse: pointer lock hides it anyway
     if (this.family === 'th' && o.cursorHide && !this.pointerLocked) { this._cursorT += dt; if (this._cursorT > 2) this._showCursor(false); }
     this._updateRing(dt);
+    pollKart(this, dt, pad, NOT_IN_A_KART);
     if (this._untilUp?.size) {
       for (const key of this._untilUp) {
         const b = this[key];

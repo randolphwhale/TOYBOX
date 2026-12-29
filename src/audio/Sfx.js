@@ -104,10 +104,11 @@ export const sfx = {
   sting(kind, o) { return E.sting(kind, o); },
   attachWorld(ctx) { return attachWorld(ctx); },
   get musicAttached() { return directorActive(); },
-  engine(on, { pitch = 1 } = {}) {
+  engine(on, { pitch = 1, hold = 0 } = {}) { // hold: seconds after which it fades unless asked again (so a pause silences it)
     const c = S.ctx; if (!c) return;
     if (!on) { if (S.eng) { try { S.eng.g.gain.setTargetAtTime(0, c.currentTime, 0.05); const e = S.eng; setTimeout(() => { try { e.o.stop(); e.g.disconnect(); } catch (x) {} }, 300); } catch (e) {} S.eng = null; } return; }
     if (!S.eng) { const o = c.createOscillator(); o.type = 'sawtooth'; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = c.createGain(); g.gain.value = 0; o.connect(f); f.connect(g); g.connect(S.sfxBus); o.start(); S.eng = { o, g }; g.gain.setTargetAtTime(mixer.muted ? 0 : 0.06, c.currentTime, 0.05); }
+    if (hold) { const g = S.eng.g.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(mixer.muted ? 0 : 0.06, t, 0.1); g.setTargetAtTime(0, t + hold, 0.05); }
     S.eng.o.frequency.setTargetAtTime(60 * Math.max(0.3, Math.min(4, +pitch || 1)), c.currentTime, 0.05);
   },
 };

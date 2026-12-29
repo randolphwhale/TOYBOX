@@ -109,7 +109,7 @@ function build() {
       set('ch', !!R, (v) => ch.classList.toggle('on', v));
       if (R) {
         set('chn', R.label + '|' + R.engine, () => { chN.textContent = R.label; chE.textContent = R.engine || ''; chE.style.display = R.engine ? '' : 'none'; });
-        set('ks', R.nitro, (v) => { ks.innerHTML = actionKbd('whistle', 'vehicle') + ' ' + (R.horn || 'horn') + (v ? ' &nbsp;' + actionKbd('trick', 'vehicle') + ' nitro' : ''); ng.classList.toggle('on', !!v); });
+        set('ks', R.nitro, (v) => { ks.innerHTML = (R.kart ? actionKbd('horn', 'kart') : actionKbd('whistle', 'vehicle')) + ' ' + (R.horn || 'horn') + (v ? ' &nbsp;' + (R.kart ? actionKbd('ability', 'kart') : actionKbd('trick', 'vehicle')) + ' nitro' : ''); ng.classList.toggle('on', !!v); });
         if (R.nitro) {
           const f = Math.round(R.fuel); set('ng', f + '|' + (R.nitroT > 0), () => { ngI.style.setProperty('--f', f + '%'); ng.classList.toggle('full', f >= 99); ng.classList.toggle('burn', R.nitroT > 0); });
         }

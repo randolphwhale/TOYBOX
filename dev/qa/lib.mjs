@@ -180,6 +180,7 @@ export async function makeWorld(level, o = {}) {
   const E = await engine();
   const lvl = structuredClone(level);
   if (o.noBatch) lvl.settings = { ...(lvl.settings || {}), noBatch: true };
+  if (process.env.KART) lvl.settings = { ...(lvl.settings || {}), kartDrive: process.env.KART }; // KART=new node some.test.mjs: any kart test, with the new driving
   const cam = new E.THREE.PerspectiveCamera(60, o.aspect || 16 / 9, 0.1, 600);
   return new E.World(lvl, { scene: o.scene === false ? null : o.scene || new E.THREE.Scene(), camera: cam, dom: null, registry: E.registry, kit: E.kit, sfx: NOOP_SFX, particles: NOOP_PARTICLES, hud: null, env: null, onExit() {} });
 }
