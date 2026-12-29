@@ -1,0 +1,43 @@
+name: Compare the unchanged play keys test with each reader
+on:
+  push:
+    branches: ['checks/book-key-isolation-0c20c8b4']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare existing test tools
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Run the unchanged check on the 3D reader three times in isolation
+        run: |
+          npx vite build --outDir /tmp/check-3d --emptyOutDir >/tmp/3d-build.log
+          failed=0
+          for trial in 1 2 3
+          do
+            echo "3D reader trial $trial"
+            QA_DIST=/tmp/check-3d node dev/qa/successor/playKeys.test.mjs || failed=1
+          done
+          exit "$failed"
+      - name: Check the shelf with the original reader
+        if: ${{ !cancelled() }}
+        run: |
+          git checkout d0617ba517e7cd8d1c4c46e6d11ccea5f82ca169 -- src dev/qa
+          npx vite build --outDir /tmp/check-shelf --emptyOutDir >/tmp/shelf-build.log
+          QA_DIST=/tmp/check-shelf node dev/qa/successor/playKeys.test.mjs
+      - name: Check all reader groups on the shelf branch
+        if: ${{ !cancelled() }}
+        run: node dev/qa/books_reader.mjs
