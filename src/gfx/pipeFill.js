@@ -18,14 +18,16 @@ export function pipeFill(piece, { sides, palette }) {
   const { round, fills } = piece, g = new THREE.Group(), T = round.thick / 2, deep = turfOf(round, { sides }), turf = terrainGrass(palette), earth = terrainEarth(palette), green = new Net(), brown = new Net(), strata = sides === 'strata', mat = strata ? earth.strata() : earth.stepped(2)[0].mat, tile = earth.tile, rest = 0.62 * Math.min(round.r, LIP); // rest: how far a lip of grass goes (gfx/bentLand.js)
   const rimSink = (r) => deep * r.ease + 0.03 * (r.ease > 0.99); // (its faces come up to it, or there would be a slit between them)
   for (const f of fills) {
-    const rows = alongFill(piece, f).map(({ m, ease }) => ({ m, ease, ...f.at(m), cut: rimCut(piece, f, ease) })), grassy = (k) => !round.grass || k === round.grass;
+    const rows = alongFill(piece, f).map(({ m, ease }) => ({ m, ease, ...f.at(m), cut: rimCut(piece, f, ease).map((q) => ({ ...q, up: q.up - Math.sign(q.up) * 0.004 * (1 - ease) })) })), grassy = (k) => !round.grass || k === round.grass;
     const uv = (m, w) => [m / tile, strata ? 0.37 : w / tile], pull = (e) => { const t = Math.max(0, e * 5 - 4); return (deep + 0.05) * t; }; // where it ends it sinks into the Pipe's own rim
     const put = (net, r, q, sink, w) => net.put(r.p.clone().addScaledVector(r.n, q.up - q.n * sink).addScaledVector(r.o, q.out - q.o * sink), r.n.clone().multiplyScalar(q.n).addScaledVector(r.o, q.o), uv(r.m, w), 0.95);
     for (const k of [1, -1]) { // the faces, on to where the edge begins to round off
       const grass = grassy(k), first = (r) => r.cut[k > 0 ? 0 : 9]; (grass ? green : brown).rows(rows.map((r) => [{ up: k * T, out: 0, n: k, o: 0 }, { ...first(r), n: k, o: 0 }].map((q, i) => put(grass ? green : brown, r, q, grass ? pull(r.ease) : f.up ? deep * (1 - 0.9 * (1 - r.ease)) : i ? rimSink(r) : deep, q.out)))); }
     // the edge itself. Earth lies as much deeper as on the Pipe's own rim, but not where it meets the other land
     const under = (r, i) => !f.up && grassy(i < 5 ? 1 : -1) ? Math.max(0.04, rimSink(r)) : rimSink(r);
-    { const net = f.up ? green : brown; net.rows(rows.map((r) => r.cut.map((q, i) => put(net, r, q, f.up ? pull(r.ease) : under(r, i), i < 5 ? 0 : 2 * T)))); }
+    // below: under grass it stays below that at a sharp edge too. As high as the grass it showed as a thin brown line across the lawn. (The cut itself is a hair lower than the land it runs into, or the bend of the grass showed as a dark one)
+    const below = (r, q, i) => { const k = i < 5 ? 1 : -1, much = 0.04 - under(r, i) * q.n * k; return grassy(k) && much > 0 ? { ...q, up: k * Math.min(k * q.up, k * r.cut[k > 0 ? 0 : 9].up - much) } : q; };
+    { const net = f.up ? green : brown; net.rows(rows.map((r) => r.cut.map((q, i) => put(net, r, f.up ? q : below(r, q, i), f.up ? pull(r.ease) : under(r, i), i < 5 ? 0 : 2 * T)))); }
     // Grass turns down over that edge as it does over the Pipe's own rim, and draws back under that where the two run together: bare earth stood up out of the lawn there as a brown spike
     if (!f.up) for (const k of [1, -1]) if (grassy(k)) green.rows(rows.map((r) => { const q0 = r.cut[k > 0 ? 0 : 9], R = Math.max(0.001, round.r - q0.out), bend = R * Math.PI / 2, long = Math.min(rest * (1 - 0.6 * r.ease), bend + T - R);
       const turn = Math.min(bend, long), row = Array.from({ length: 8 }, (_, j) => { const d = j < 5 ? turn * j / 4 : turn + (long - turn) * (j - 4) / 3, a = Math.min(1, d / bend) * Math.PI / 2, n = k * Math.cos(a), o = Math.sin(a); return put(green, r, { up: q0.up - k * (R * (1 - Math.cos(a)) + Math.max(0, d - bend)), out: q0.out + R * o, n, o }, 0.02 * r.ease, d); });
