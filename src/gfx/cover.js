@@ -78,7 +78,7 @@ export function createCover() {
     mesh.renderOrder = SHAPE_ORDER - 0.5; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.noBatch = true; mesh.raycast = () => {};
     mesh.onBeforeRender = (renderer, scene, cam) => {
       if (P.state !== 'armed' || cam !== camera) return;
-      gl = renderer.getContext();
+      if (!gl) { gl = renderer.getContext(); gl.canvas.addEventListener('webglcontextlost', lost); }
       renderer.getCurrentViewport(_vp); U.uVp.value.set(_vp.z, _vp.w);
       P.query ||= gl.createQuery();
       gl.beginQuery(gl.ANY_SAMPLES_PASSED, P.query); P.set('asking');
@@ -88,6 +88,7 @@ export function createCover() {
     return P;
   };
   const body = BODY.map((at) => patch(at, bodyMat, true)), lens = GRID.map((at) => patch(at, lensMat, false)), all = [...body, ...lens];
+  const lost = () => { for (const P of all) P.query = null; stop(); }; // a reset of the graphics card: the old queries mean nothing to the new context
   const stop = () => { for (const P of all) { P.set('idle'); P.mesh.visible = false; } asked = 0; };
 
   const api = {
@@ -127,7 +128,7 @@ export function createCover() {
       if (!asked) api.take(0, 0);
     },
     dispose() {
-      stop(); group.parent?.remove(group); bodyMat.dispose(); lensMat.dispose();
+      stop(); gl?.canvas.removeEventListener('webglcontextlost', lost); group.parent?.remove(group); bodyMat.dispose(); lensMat.dispose();
       for (const P of all) { P.mesh.geometry.dispose(); if (P.query) gl?.deleteQuery(P.query); }
     },
   };

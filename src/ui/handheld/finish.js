@@ -11,6 +11,7 @@
 //   under(g, shape, x, y)         the soft shadow a thing throws. Draw it first
 //   dashes(g, x, y, w, color)     a sewn or perforated line between two rows
 //   LETTERS                       letters.js multiplies every weight by weight; big: how much finer the strokes of enlarged letters are
+import { keepCanvas } from '../../gfx/keepPictures.js';
 export const PRESETS = { flat: 0, soft: 0.7, medium: 1, strong: 1.6 }, DEFAULT = 'medium';
 export const FINISH = { strength: 1, key: '' }, LETTERS = { weight: 2 / 3, shift: 0.5, big: 0.3 };
 export function setFinish(v) { FINISH.strength = Math.max(0, Math.min(2, typeof v === 'number' ? v : PRESETS[v] ?? PRESETS[DEFAULT])); FINISH.key = '^' + FINISH.strength; tiles.clear(); }
@@ -74,7 +75,7 @@ const MAKE = {
 };
 export function material(g, shape, mat, drift = 0, color = '') { // drift: how far a pattern has wandered, in units
   const k = FINISH.strength, make = MAKE[mat] ?? (MOTIF[mat] && (MAKE[mat] = scatter(mat))); if (!k || !make || !g.createPattern || !globalThis.document) return; const [w, h, a, draw] = make, m = g.getTransform(), K = Math.max(0.5, Math.hypot(m.a, m.b)), ink = MOTIF[mat] && SOLID.test(color) ? deep(color) : DARK, id = mat + K.toFixed(3) + ink; let t = tiles.get(id);
-  if (!t) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * K)); c.height = Math.max(1, Math.round(h * K)); const q = c.getContext('2d'); if (!q?.scale) return; q.scale(c.width / w, c.height / h); draw(q, ink); if (tiles.size > 40) tiles.clear(); tiles.set(id, t = c); }
+  if (!t) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * K)); c.height = Math.max(1, Math.round(h * K)); const q = c.getContext('2d'); if (!q?.scale) return; q.scale(c.width / w, c.height / h); draw(q, ink); if (tiles.size > 40) tiles.clear(); tiles.set(id, t = keepCanvas(c)); }
   const p = g.createPattern(t, 'repeat'); if (!p) return; p.setTransform?.(new DOMMatrix([w / t.width, 0, 0, h / t.height, drift % w, (drift % (w * h)) * (h / w)])); g.save(); g.globalAlpha *= Math.min(1, a * k * 0.8); path(g, shape); g.fillStyle = p; g.fill(); g.restore();
 }
 let first = DEFAULT; try { first = new URLSearchParams(globalThis.location?.search || '').get('finish') || DEFAULT; } catch (e) { /* no address: tests */ } setFinish(first);

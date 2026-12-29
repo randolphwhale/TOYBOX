@@ -5,6 +5,7 @@
 //   centre: countdown / lap / final lap / place flashes, wrong-way arrow, grid prompt; screen overlays for slipstream, fog, Starburst.
 //   Results cards (race, Grand Prix standings, time trial with record + ghost code, battle) are keyboard + mouse modals (domNav).
 // Every key hint uses the glyph helpers (Bindings), never hard-coded keys. Widgets register their regions with HudLayout.
+import { keepCanvas } from '../../gfx/keepPictures.js';
 import { mirror, units } from '../handheld/mirror.js';
 import { domNav, hintHTML, actionKbd } from '../hud/menunav.js';
 import { HudLayout } from '../hud/layout.js';
@@ -196,7 +197,7 @@ export class KartHud {
       path(); q.strokeStyle = '#e9eefa'; q.lineWidth = Math.max(7, 2 * 5 * sc); q.stroke();
       path(); q.strokeStyle = '#8f97b8'; q.lineWidth = 2; q.setLineDash([6, 8]); q.stroke(); q.setLineDash([]);
       // start line
-      const s0 = T.at(0), r0 = T.right(0); q.strokeStyle = '#2a3252'; q.lineWidth = 5; q.beginPath(); q.moveTo(px(s0.x - r0.x * 6), pz(s0.z - r0.z * 6)); q.lineTo(px(s0.x + r0.x * 6), pz(s0.z + r0.z * 6)); q.stroke();
+      const s0 = T.at(0), r0 = T.right(0); q.strokeStyle = '#2a3252'; q.lineWidth = 5; q.beginPath(); q.moveTo(px(s0.x - r0.x * 6), pz(s0.z - r0.z * 6)); q.lineTo(px(s0.x + r0.x * 6), pz(s0.z + r0.z * 6)); q.stroke(); keepCanvas(c);
     }
     g.clearRect(0, 0, W, H); g.drawImage(this.bg, 0, 0);
     // hazards: traps and zones

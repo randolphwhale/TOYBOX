@@ -1,3 +1,4 @@
+import { keepCanvas } from '../gfx/keepPictures.js';
 import * as THREE from 'three';
 import { partYaw } from '../core/math.js';
 import { h } from './dom.js';
@@ -74,7 +75,7 @@ export class Minimap {
           if (sel.has(p.id)) { g.globalAlpha = 1; g.strokeStyle = '#ffb21a'; g.lineWidth = 2; g.strokeRect(-w / 2 - 1, -dd / 2 - 1, w + 2, dd + 2); }
           g.restore();
         }
-        g.globalAlpha = 1;
+        g.globalAlpha = 1; keepCanvas(L);
       }
     }
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(L, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);

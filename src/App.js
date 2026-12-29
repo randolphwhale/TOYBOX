@@ -19,6 +19,7 @@ import { picture, pixelSize, PIXEL_LINES } from './ui/handheld/pane.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { tickCursor } from './input/cursor.js';
 import { getBindings } from './input/Bindings.js';
+import { keepPictures } from './gfx/keepPictures.js';
 import { ShaderWarmup } from './gfx/shaderWarmup.js';
 import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
 import { GreyWorld, greyFor, ownColours } from './gfx/greyWorld.js';
@@ -87,6 +88,7 @@ export class App {
     r.debug.checkShaderErrors = !!navigator.webdriver; // reading each shader's error log stalls the first frames: only automated runs do it
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Lad style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
+    this.keep = keepPictures(r, THREE.Texture, () => { picture.times++; dispatchEvent(new Event('resize')); for (const c of document.querySelectorAll('.hh-pane')) c.pane?.again(); }); // painted textures survive a reset of the graphics card
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
     picture.source = () => ({ w: r.domElement.width, h: r.domElement.height, size: this._uiPixelSize() }); // the play interface is drawn on the same pixels
     this.scene = new THREE.Scene();
@@ -577,6 +579,7 @@ export class App {
   frame() {
     tickCursor();
     const dt = Math.min(this.clock.getDelta(), 1 / 20);
+    if (this.keep.busy) { this._pauseFrame = this._cabinetFrame = null; return; } // the graphics card was reset: the game waits until its textures are back
     if (!this._sceneHold && this._warming()) return;
     // W5: the pause menu really pauses (the world used to keep running behind it)
     if (this.mode === 'play' && this.front) this._frontFrame(dt);
