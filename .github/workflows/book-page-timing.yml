@@ -1,0 +1,35 @@
+name: Measure actual book page turns in the built game
+on:
+  push:
+    branches: ['checks/book-page-timing-0c20c8b4']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare existing test tools
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Compare the book, shelf only, and original reader
+        run: |
+          failed=0
+          for rev in 0c20c8b4dc1f4c673336d3439efb28c4bfc439c6 d0617ba517e7cd8d1c4c46e6d11ccea5f82ca169 bf80757e244e39e1b20cd21f1ec770161a62686d
+          do
+            echo "Measuring $rev"
+            git checkout "$rev" -- src
+            npx vite build --outDir "/tmp/books-$rev" --emptyOutDir >/tmp/build-books.log
+            QA_DIST="/tmp/books-$rev" node dev/qa/successor/time-books.mjs || failed=1
+          done
+          exit "$failed"
