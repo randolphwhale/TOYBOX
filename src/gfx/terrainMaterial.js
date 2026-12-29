@@ -164,6 +164,9 @@ ${tri || blades ? `        vec3 qs = vTbW * tbFreq.xxz; n = mix(0.62 * tbN(qs) +
       { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; // as three's bump maps
         normal = normalize(abs(det) * normal - sign(det) * (tbBump.x * r1 + tbBump.y * r2)); }` : ''))
       .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
+    // Lawns: what stands in the sun's way only a hair above the grass is that same land, a hill's foot or a fold seen through the coarse dots of the
+    // shadow map, which drew thin dark dashes there. A shadow needs something a few of those dots nearer to the sun; every real wall is far more
+    if (sheen) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', '#define TB_LAWN (1.0 + 12.0 * smoothstep(0.3, 0.6, inverseTransformDirection(normal, viewMatrix).y))\n' + THREE.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow.shadowBias', 'directionalLightShadow.shadowBias * TB_LAWN'));
   };
   if (tri) m.userData.noBatch = true; // merged batches keep only position, normal, uv and colour
   if (cut) m.userData.flatCut = true;   // flat faces are painted in metres, not through the uv (v1_terrain's density check reads this)
