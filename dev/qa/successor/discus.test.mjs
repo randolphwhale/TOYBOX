@@ -18,6 +18,18 @@ async function play(parts = [], { who = 'lad', fps = 60, floor = [FLOOR], start 
 }
 const ahead = (g) => g.s.pos.clone().sub(g.p.pos);
 
+for (const who of ['lad', 'lass']) {
+  const g = await play([], { who }), A = g.p.model.lad;
+  g.down('crouch'); g.tick(25);
+  const planted = A.hands[0].tag === 'floor' && A.hands[1].tag === 'disc';
+  g.si.move.z = 1; g.tick(25);
+  const crawling = A.hands[0].tag === 'floor';
+  g.up('crouch'); g.tick(35);
+  ok(who + ' keeps the free hand on the ground when crouched and swings it when walking with a discus',
+    planted && crawling && g.p.state === 'run' && !(A.hands[0].on && A.hands[0].tag === 'balance'));
+  g.w.dispose();
+}
+
 for (const [who, fps] of [['lad', 60], ['lass', 60], ['lad', 30], ['lad', 144]]) {
   const g = await play([], { who, fps }); g.down('attack'); g.tick(1); const first = g.s; g.up('attack'); let far = 0, t = 1; t += g.tick(g.sec(3), () => { if (!g.s) return true; far = Math.max(far, ahead(g).z); });
   ok(`${who} at ${fps} fps: it leaves his hand in the very frame of the press, goes 7 to 8.5 m and is back within a second`, first && far > 7 && far < 8.5 && t / fps < 1, `${far.toFixed(1)} m, ${(t / fps).toFixed(2)} s`);

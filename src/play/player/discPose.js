@@ -17,7 +17,9 @@ export function discPose(A, p, T, st, dir, palm, pole) {
   const low = kind === 'roll' || kind === 'ring', around = kind === 'spin' || kind === 'ring';
   const launch = out ? ease((thrown + A.dt) / 0.08) * (1 - ease((thrown - 0.11) / 0.23)) : 0;
   const wait = out ? ease(thrown / 0.26) : 0;
-  const give = out ? 0 : Math.sin(Math.PI * clamp(caught / 0.23, 0, 1));
+  // sin(PI) is slightly positive. End the catch explicitly so the balance
+  // target stops replacing the free hand's floor contact and walking swing.
+  const give = out || caught >= 0.23 ? 0 : Math.sin(Math.PI * Math.max(0, caught) / 0.23);
   // Turn toward the returning toy, even when running past it. Don't twist
   // the neck all the way round when it crosses behind the player.
   let side = 0, high = 0, approach = 0;
@@ -40,8 +42,11 @@ export function discPose(A, p, T, st, dir, palm, pole) {
   const sweep = around ? ease(thrown / 0.22) : 0;
   const look = out ? 1 - 0.6 * approach : 0;
   const turn = 0.15 - 0.21 * wait - (around ? 1.1 : 0.86) * drive * force - 0.52 * receive + 0.32 * give;
-  T.torsoY = T.torsoY * 0.35 + turn;
-  T.headY = -turn * 0.86 + side * look * 0.56;
+  // Keep the supporting shoulder on its ordinary path when carrying the disc.
+  const moving = st === 'crouch' || st === 'run' || st === 'tiptoe';
+  const twist = moving && !out ? Math.max(receive, give) : 1;
+  T.torsoY = mix(T.torsoY, T.torsoY * 0.35 + turn, twist);
+  T.headY = mix(T.headY, -turn * 0.86 + side * look * 0.56, twist);
   T.headX -= high * look * 0.48;
   T.torsoX += (up ? -0.3 : low || down ? 0.32 : 0.14) * drive - give * 0.12;
   T.torsoZ += (up ? 0.2 : -0.12) * drive + 0.08 * give;
