@@ -42,9 +42,10 @@ export const SCENES = {
   f_bag: { level: [P('b', 'punching_bag', [0, 0, 1.15])], keys: [[4, ''], [2, A], [14, ''], [2, A], [14, ''], [2, A + ' ' + Q], [90, '']], from: 3, every: 4, count: 24, views: ['side', 'q', 'chase'], dist: 1.4 },
   // A sweep forbids a grab. Start by a foe knocked down by a burst kick, as in the fight test.
   f_grab: { setup: `const e = w.entities.find(e => e.isEnemy);
+    e.hp = e.maxHp = 30; p.yaw = 0;
     p._startStrike('burstkick', p._t);
-    for (let i = 0; i < 90 && !e.carryable; i++) step();
-    p.teleport({x:e.pos.x, y:0, z:e.pos.z - 1}); p.yaw = 0;`,
+    for (let i = 0; i < 90 && !(e._brawl?.mode === 'down' && e.carryable); i++) step();
+    p.pos.set(e.pos.x, 0, e.pos.z - 1); p.yaw = 0;`,
     level: [P('e', 'enemy_walker', [0, 0, 1.3], [1, 1, 1], { behavior: 'stand', speed: 0, hp: 30 })],
     keys: [[6, ''], [48, 'KeyQ'], [62, '']], from: 0, every: 5, count: 22, views: ['side', 'q', 'chase'], dist: 1.4 },
   idle: { every: 20, count: 8 },
