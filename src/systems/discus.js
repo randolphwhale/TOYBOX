@@ -35,6 +35,12 @@ export const DISCUS = {
   chord: 0.135, chordDown: 0.2,                  // two buttons this close together are one press, in either order
   buffer: 0.28, streak: 0.55,
 };
+// its lines on the pause menu's Attacks page (systems/weaponMoves.js)
+const R = ['attack'], LOW = ['crouch', 'attack'];
+export const DISCUS_ATTACKS = {
+  singles: [['discThrow', [R], 'Throw'], ['discHold', [R], 'Hold: bounce on it'], ['discSeek', [R, R], 'Chase'], ['discBig', [R, R, R], 'Big throw'], ['discAim', [['aim'], R], 'Aimed throw'], ['discRoll', [LOW], 'Roll, moving'],
+    ['discUp', [LOW], 'Up, standing'], ['discDown', [['jump'], LOW], 'Down'], ['discPound', [['jump'], ['crouch'], R], 'Pound, roll'], ['discAround', [['spin', 'attack']], 'Sweep'], ['discRing', [['crouch', 'spin', 'attack']], 'Low circle']],
+};
 const D = DISCUS, FLAT = 0.6, HEAD_ON = Math.cos(Math.PI / 6);
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), UP = new THREE.Vector3(0, 1, 0);
 const play = (ctx, name, o) => { try { ctx.audio?.play(name, o); } catch (e) { /* no sound */ } };

@@ -24,6 +24,7 @@ import { Carry } from './carry.js';
 import { heldMesh, weaponInfo, tierOf, TIERS, TRAITS, RANK_PERKS, FABLED, ARCHETYPES } from './weapons.js';
 import { MASK } from '../core/constants.js';
 import { getAim } from './aim.js';
+import { weaponAttacks } from './weaponMoves.js';
 
 const handTime = (ctx) => ctx.heroTime ?? ctx.time ?? 0; // the hero's own clock: his swings and shots keep their timing when the world is slow
 
@@ -195,6 +196,7 @@ export class Loadout {
   get activeRec() { return this.eq?.activeRec ?? null; }
   get backRec() { return this.eq?.backRec ?? null; }
   get frozen() { return this.hitstopT > 0; }
+  attackList() { return weaponAttacks(this); } // the pause menu's Attacks page; null with empty hands
   _handsBusy() { const p = this.player; return p.isHeldBy?.('borrow') || p.isHeldBy?.('glass'); }
   _canUseGear() { const p = this.player, m = p.mounted; return !p.dead && p.climb?.kind !== 'net' && !this._handsBusy() && (!m || !!m.allowLoadout); }
   wantsAttack() {
