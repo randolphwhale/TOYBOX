@@ -1,0 +1,28 @@
+name: Hair seam comparison
+on:
+  push:
+    branches: [heroes/hair-seams-lab]
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          npm ci
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node dev/lad/hair.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hair
+          path: hair/*
+          retention-days: 5
+      - run: |
+          for t in lad_anim lass lad_wear approvedLooks; do node dev/qa/successor/$t.test.mjs || exit 1; done
