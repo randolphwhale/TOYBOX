@@ -64,6 +64,12 @@ try {
   await pg.waitForFunction(() => app.world?.player && app.world.ctx.time > 0.3, { timeout: 60000 });
   await pg.evaluate(() => { document.getElementById('ui').style.display = 'none'; });
   await pg.evaluate(PAGE);
+  // Restore needs the original pixels even if the paint canvas is discarded.
+  ok(await pg.evaluate(() => {
+    const faces = app.world.player.model._faces;
+    return [...faces, faces.mix('wink', 'smile')].every(({ image }) =>
+      image.data?.some((v, i) => i % 4 === 3 && v === 255 && image.data[i - 3] < 40));
+  }), 'Base and newly painted expressions retain opaque dark strokes for a graphics reset');
   const run = async (name, o) => { const r = await pg.evaluate((o) => COV.run(o), { from: EYE, ...o }); if (OUT) await pg.screenshot({ path: `${OUT}/${name.replace(/\W+/g, '-')}.png` }); console.log(`  ${name}: ${JSON.stringify(r)}`); return r; };
   const nothing = (r) => r.k === 0 && r.dark + r.lighter < 5 && r.hole === 0, shape = (r) => r.k > 0.95 && r.dark > 350 && r.lighter < 5 && r.hole === 0;
 

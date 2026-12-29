@@ -110,7 +110,15 @@ function faceTextures(size = 256) {
     if (mouth === 'smile') { g.save(); g.beginPath(); g.moveTo(-0.17, -0.45); g.quadraticCurveTo(0, -0.49, 0.17, -0.45); g.bezierCurveTo(0.15, -0.68, -0.15, -0.68, -0.17, -0.45); g.fillStyle = '#15152a'; g.fill(); g.clip(); oval(0, -0.65, 0.11, 0.07, '#ff7a72'); g.restore(); }
     else if (mouth === 'open') { oval(0, -0.54, 0.16, 0.14, '#15152a'); g.save(); g.beginPath(); g.ellipse(0, -0.54, 0.16, 0.14, 0, 0, TAU); g.clip(); oval(0, -0.66, 0.12, 0.08, '#ff7a72'); g.restore(); }
     else oval(0, -0.485, 0.155, 0.052, '#15152a');
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.NearestFilter; return t; // like the style test: no mipmap averaging, so pupils stay crisp at low resolution
+    // A suspended tab can lose both WebGL and the backing store of a 2D
+    // canvas. Keep the finished pixels for Three to upload again on restore.
+    const pixels = g.getImageData(0, 0, size, size).data;
+    const t = new THREE.DataTexture(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength), size, size);
+    t.flipY = true; // match the original canvas orientation
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2;
+    t.minFilter = THREE.LinearFilter; t.magFilter = THREE.NearestFilter; // no mipmap averaging, so pupils stay crisp
+    t.needsUpdate = true;
+    return t;
   };
   const all = [make('open', 'flat'), make('shut', 'flat'), make('open', 'open')], more = {}; all.mix = (eyes, mouth) => (more[eyes + mouth] ||= all[all.push(make(eyes, mouth)) - 1]); return all;
 }
