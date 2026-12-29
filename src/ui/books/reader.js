@@ -87,11 +87,11 @@ const words = (p) => (p.kind === 'title' ? [p.title, p.author] : p.chunks.map((c
 
 export function bookPreview(el, book, { spread = 0, stage = null } = {}) {
   if (!hasDom() || !el) return { update() {}, pages: 0, spreads: 0, spread: 0, done: true, goTo() {}, dispose() {} };
-  ensureCss(); const geo = bookGeometry(640, 360), canvas = document.createElement('canvas'), view = h('div', 'bk-view', canvas), bw = (W + EDGE) * 2 + 10, bh = H + 34; if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; el.append(view);
+  ensureCss(); const geo = bookGeometry(640, 360), canvas = document.createElement('canvas'), view = h('div', 'bk-view', canvas), bw = (W + EDGE) * 2 + 40, bh = H + 56; if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; el.append(view);
   const real = stage?.() || null, model = real?.open(); let bk = null, timer = 0, dead = false, want = Math.max(0, spread | 0);
   const draw = () => {
     if (!bk || dead) return; el.style.minHeight = el.clientWidth && el.clientHeight < 24 ? (el.clientWidth * bh) / bw + 'px' : el.style.minHeight; const k = Math.min(view.clientWidth / bw, view.clientHeight / bh), r = globalThis.devicePixelRatio || 1; if (!(k > 0)) return;
-    canvas.width = Math.ceil(bw * k * r); canvas.height = Math.ceil(bh * k * r); canvas.style.width = canvas.width / r + 'px'; canvas.style.height = canvas.height / r + 'px'; const g = canvas.getContext('2d'); g.setTransform(k * r, 0, 0, k * r, (bw / 2) * k * r, 14 * k * r); bk.draw(g, k * r); keepCanvas(canvas);
+    canvas.width = Math.ceil(bw * k * r); canvas.height = Math.ceil(bh * k * r); canvas.style.width = canvas.width / r + 'px'; canvas.style.height = canvas.height / r + 'px'; const g = canvas.getContext('2d'); g.setTransform(k * r, 0, 0, k * r, (bw / 2) * k * r, 22 * k * r); bk.draw(g, k * r); view.setAttribute('role', 'img'); view.setAttribute('aria-label', [0, 1].map((i) => bk.cut.pages[bk.at + i]).map((q) => (q ? (q.kind === 'title' ? [q.title, q.author] : q.chunks.map((c) => c.text)).filter(Boolean).join(' ') : '')).join(' ').trim()); keepCanvas(canvas);
   };
   const work = () => { timer = 0; if (!dead && bk?.work(6)) timer = setTimeout(work, 16); else draw(); };
   const go = (s) => { want = Math.max(0, s | 0); let i = want * 2; if (!bk.cut.ensure(i)) i = Math.max(0, (bk.cut.pages.length - 1) >> 1) * 2; bk.show(i); draw(); };
