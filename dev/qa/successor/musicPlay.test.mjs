@@ -15,6 +15,8 @@ await ev(() => {
   window.notes = []; const P = AudioScheduledSourceNode.prototype, O = OscillatorNode.prototype;
   for (const p of [P, O, AudioBufferSourceNode.prototype]) if (Object.hasOwn(p, 'start')) { const start = p.start; p.start = function (t = 0, ...a) { if (this.context === __tbAudio.S.ctx) notes.push([this.context.currentTime, t, (this.buffer?.duration ?? 0) > 1.1]); return start.call(this, t, ...a); }; }
   window.busy = (ms) => { const end = performance.now() + ms; while (performance.now() < end); };
+  // notes that are known already come from the one player (src/audio/player.js), told by a message
+  const post = MessagePort.prototype.postMessage; MessagePort.prototype.postMessage = function (m, ...a) { if (m?.play) notes.push([__tbAudio.S.ctx.currentTime, m.t, /^piano/.test(m.play)]); return post.call(this, m, ...a); };
   window.song = (voices = ['marimba'], every = 2, bpm = 120, order = [0]) => ({ version: 2, levels: 1, name: 'Song', bpm, sig: 4, swing: 0, order, tracks: voices.map((voice, i) => ({ voice, volume: 0.85, notes: Array.from({ length: 32 / every }, (_, k) => ({ pattern: 0, pitch: i * 4, step: k * every, length: 1, velocity: 1, delay: 0 })) })) });
   window.L = (parts = [], settings = {}, songs = {}) => ({ version: 1, name: 'T', settings: { sky: 'day', ...settings }, ext: { songs }, parts: [['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], {}, [6, 1, 6]], ...parts].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + i, type, pos, props, scale, rot: 0, yaw: 0 })) });
   window.engine = () => { const { S, engine: E } = __tbAudio, d = E.mainDeck(); return { hz: S.musicFilter.frequency.value, duck: S.musicDuck.gain.value, step: d?.step, share: E.tempoShare(), dropped: E.engineState.dropped, errors: E.engineState.errors, id: d?.id, playing: E.isPlaying() }; };
@@ -37,7 +39,7 @@ try {
     await room({ tune1: await ev(() => song(['marimba', 'piano', 'guitar', 'club_drums'])) });
     await ev(() => { notes.length = 0; }); await button('▶ Play'); await sleep(500);
     await ev(async () => { for (let i = 0; i < 14; i++) { busy([20, 90, 160, 60][i % 4]); await new Promise((r) => setTimeout(r, 90)); } });
-    const list = await ev(() => notes); assert.ok(list.length > 60, `${list.length} notes`);
+    const list = await ev(() => notes); assert.ok(list.length > 40 /* a kept note counts once, however many sources it was made of */, `${list.length} notes`);
     const late = list.filter(([asked, t]) => t < asked - 0.001); assert.equal(late.length, 0, `${late.length} of ${list.length} notes were late`);
     const off = offBeat(list, 0.125); assert.equal(off.length, 0, `gaps of ${off.slice(0, 5).map((x) => x.toFixed(2))} steps`);
   });

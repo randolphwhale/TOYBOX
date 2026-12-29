@@ -3,6 +3,10 @@
 // Holds: the tune never skips about when the game runs slowly, nothing piles up on the audio graph, a hidden tab stops cleanly, and a
 // stale sound device (sleep, lost headset, starved buffer) is replaced with the tune carrying on. Real browser: longrunBrowser.test.mjs.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'));
 
 // ---- the pretend browser
 let clock = 1e9, asleep = false; const timers = new Map(); let ids = 0;
@@ -11,7 +15,7 @@ Date.now = () => clock;
 globalThis.setInterval = (fn, ms) => { timers.set(++ids, { fn, ms, at: clock + ms, every: true }); return ids; };
 globalThis.setTimeout = (fn, ms = 0) => { timers.set(++ids, { fn, ms, at: clock + ms }); return ids; };
 globalThis.clearInterval = globalThis.clearTimeout = (id) => timers.delete(id);
-const contexts = []; let live = 0, automations = 0;
+const contexts = []; let live = 0, automations = 0; const ended = [];
 class Param { constructor(c, v) { this.context = c; this.value = v; }
   setValueAtTime(v) { this.value = v; automations++; } linearRampToValueAtTime(v) { this.value = v; automations++; } exponentialRampToValueAtTime(v) { this.value = v; automations++; }
   setTargetAtTime(v) { this.value = v; automations++; } cancelScheduledValues() {} }
@@ -35,10 +39,10 @@ globalThis.document = { get hidden() { return hidden; }, addEventListener: (n, f
 const step = (ms) => { // wall time passes
   clock += ms;
   for (const [id, t] of [...timers]) if (timers.has(id) && clock >= t.at) { if (t.every) t.at = clock + (hidden ? Math.max(1000, t.ms) : t.ms); else timers.delete(id); t.fn(); }
-  for (const c of contexts) { if (!c.ends.length) continue; const at = c.currentTime; c.ends = c.ends.filter((e) => { if (e.t > at && !c.dead) return true; live--; e.node.onended?.(); return false; }); }
+  for (const c of contexts) { if (!c.ends.length) continue; const at = c.currentTime; c.ends = c.ends.filter((e) => { if (e.t > at && !c.dead) return true; live--; e.node.onended?.(); ended.push(e.node); return false; }); }
 };
 
-const core = await import('../../../src/audio/core.js'), E = await import('../../../src/audio/musicEngine.js'), { sfx } = await import('../../../src/audio/Sfx.js'), { attachWorld } = await import('../../../src/audio/director.js');
+const core = await import('../../../src/audio/core.js'), E = await import('../../../src/audio/musicEngine.js'), { sfx, noteSound, NOTE_VOICES, SFX_NAMES } = await import('../../../src/audio/Sfx.js'), { attachWorld } = await import('../../../src/audio/director.js');
 const { S, mixer } = core;
 S.gestured = true;
 const settle = (s) => { for (let i = 0; i < s * 40; i++) step(25); };
@@ -87,6 +91,23 @@ test('an hour of play leaves nothing behind on the graph', () => {
   settle(5); const b = [live, inbound(), S.sfxBus.from.size];
   assert.ok(b[0] <= a[0] + 60 && b[1] <= a[1] + 60 && b[2] <= 4, `sounding / on the stems / on the effects bus went ${a} -> ${b}`);
   assert.equal(S.renewals, 0, 'healthy sound is left alone'); assert.ok(m0 && n0);
+});
+// Firefox keeps a finished source in its sound thread unless its onended is still set, and crackles after some minutes of them (core.js unhook)
+test('only src/audio makes sound: everything else asks sfx or the music engine, which keep each note', () => {
+  const all = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? all(`${dir}/${f.name}`) : /\.m?js$/.test(f.name) ? [`${dir}/${f.name}`] : []));
+  const own = all('src').filter((f) => !f.startsWith('src/audio/') && /createOscillator|createBufferSource|createGain|new \w*AudioContext\b|new Audio\(/.test(fs.readFileSync(f, 'utf8'))); assert.deepEqual(own, []);
+});
+test('every source, of every instrument and effect, keeps its onended and is taken apart', () => {
+  const failedNotes = [], left = () => { const at = ended.length; settle(0.2); return ended.slice(0, at).filter((n) => !n.onended || n.to.size).length; };
+  for (const [id, play] of [...E.MUSIC_VOICES.map((v) => [v, (t, out) => E.playVoice(v, out, t, 330, 0.5, 0.1)]), ...NOTE_VOICES.map((v) => [v, (t, out) => noteSound(v)(out, t, 330, 0.5, 0.1)]), ...SFX_NAMES.map((n) => [n, () => sfx.play(n)])]) {
+    ended.length = 0; const out = S.ctx.createGain(); try { play(S.ctx.currentTime + 0.1, out); } catch (e) { failedNotes.push(id + ': ' + e.message); } settle(9); const n = left(); assert.equal(n, 0, `${id} leaves ${n} behind`); }
+  assert.deepEqual(failedNotes, []); E.setInputs({ danger: 1, speed: 1, water: 1, intensity: 1 }); settle(60); E.setInputs({ danger: 0, speed: 0, water: 0, intensity: 0 }); settle(5); assert.equal(left(), 0);
+});
+test('pausing and going on again: the tune never skips, and is on the beat', () => {
+  listen(w, 6, 60); for (const s of [0.4, 1.3, 3.1, 7.7, 20.2, 61.9]) {
+    const d0 = E.mainDeck(); let at = d0.step, hop = 0; const end = now() + s; while (now() < end) { step(5); w.idle(); const d = E.mainDeck(); hop = Math.max(hop, d.step - at); at = d.step; }
+    assert.ok(hop <= 4, 'skips while paused'); assert.deepEqual(listen(w, 9, 60), [], `the tune skipped after a pause of ${s} s`);
+    const d = E.mainDeck(), e = w.ctx.beat.beats * d.bpm / w.ctx.beat.bpm - E.deckBeat(d, S.ctx.currentTime), off = Math.abs(e - Math.round(e)); assert.ok(off < 0.1, `${off.toFixed(2)} beats off after a pause of ${s} s`); }
 });
 test('a steady layer level is set once, not 20 times a second', () => {
   const g = E.mainDeck().stems.water.gain; let n = 0; const real = g.setTargetAtTime; g.setTargetAtTime = (...a) => { n++; real.apply(g, a); }; settle(60); delete g.setTargetAtTime; assert.ok(n <= 1, n + ' changes in a minute');

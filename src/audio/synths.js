@@ -1,7 +1,7 @@
 // The Music Room's synthesisers: machines, not copies of an instrument, so they run live from oscillators and filters.
 // Each has one idea of its own, and its shape, movement and brightness follow from that. A voice is (out, time, frequency, seconds, volume).
 // At most six oscillators a note. Waves, curves and step patterns are made once for each sound device.
-import { noise } from './core.js';
+import { noise, unhook } from './core.js';
 
 const TAU = Math.PI * 2, FRAME = 1 / 60; // the old game machines changed their sound sixty times a second
 // ---------------------------------------------------------------- shared things
@@ -50,7 +50,7 @@ function note(out, t, end) {
     stepped(param, name, list, frames, far = 1, soft = 0) { const s = keep(c.createBufferSource()), g = keep(c.createGain()); s.buffer = steps(c, name, list, frames, soft); s.loop = true; g.gain.value = far; s.connect(g); g.connect(param); sources.push([s, 0]); return g; },
     go() {
       for (const [s, late] of sources) { s.start(t + late); s.stop(end); }
-      const last = sources[0][0]; last.onended = () => { last.onended = null; for (const n of made) n.disconnect(); };
+      unhook(sources.map(([s]) => s), made);
     },
   };
 }
@@ -66,7 +66,7 @@ const TAIL = 7.5; // so many times `fall` until a note is gone
 const top = (hz) => Math.min(17000, hz);
 
 // where a singing lead came from: it slides from its last note when the two touch
-const sung = new WeakMap();
+export const sung = new WeakMap();
 function cameFrom(out, t, f, d) {
   const was = sung.get(out), touch = was && t > was.t + 0.03 && t < was.end + 0.07;
   if (!was || t > was.t + 0.03 || t < was.t - 0.03) sung.set(out, { t, f, end: t + d });
