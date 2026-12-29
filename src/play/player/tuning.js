@@ -61,7 +61,7 @@ export const T0 = {
   // rollDecay: easing down from that start; rollCoast: losing what a hill gave him on top of it
   rollWalk: 1.18,           // with the run switched off, rolls are as if his run were this times the walk: about what they were before the run existed
   rollSlopeCap: 18, rollSteepCap: 26, // metres a second: along the floor plan, and along the slope itself
-  rollOnDeg: 18,            // down a slope steeper than this a roll goes on for as long as crouch is held
+  rollOnDeg: 14.5,          // down a 15 degree slope or steeper a roll goes on for as long as crouch is held; on gentler ones it runs out
   rollRelease: 0.2,         // a roll ends this long after crouch is let go (W3-10 Muffin's Dough Roll keeps rolling)
   rollBoost0: 18 * F, rollPerfect0: 24 * F, rollJumpMin: 13, rollJumpMax: 15, rollBonk: 7,
   // ---- walls / ledges ----
