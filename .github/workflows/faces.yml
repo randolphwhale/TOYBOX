@@ -1,0 +1,35 @@
+name: Face recovery
+on:
+  push:
+    branches: [heroes/face-recovery-lab]
+permissions:
+  contents: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: node dev/lad/restore.mjs
+      - if: always()
+        run: |
+          npx vite build --outDir /tmp/face-test
+          export PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")
+          export QA_DIST=/tmp/face-test
+          node dev/qa/wardrobe-editor.mjs
+          node dev/qa/successor/pieceEditor.test.mjs --only=start
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faces
+          path: |
+            *.png
+            *.jpg
+          retention-days: 5
