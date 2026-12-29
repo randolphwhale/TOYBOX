@@ -51,6 +51,7 @@ const CSS = `
 .sy-opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sy-opts label{font:700 11px var(--font);color:var(--ink3);display:flex;flex-direction:column;gap:2px;min-width:0;width:auto!important}
 .sy-opts.line{grid-template-columns:minmax(0,1fr);gap:4px}.sy-opts.line label{flex-direction:row;align-items:center;gap:6px}.sy-opts.line label>span{flex:none;width:74px}.sy-opts.line label select{flex:1 1 0!important;width:0!important}
+.sy-opts.line.under label{flex-direction:column;align-items:stretch;gap:2px}.sy-opts.line.under label>span{width:auto}.sy-opts.line.under label select{flex:none!important;width:100%!important;padding:0 2px!important;font-size:11.5px!important}
 .sy-opts select{width:100%;min-width:0;height:28px!important;flex:none;font-size:12px!important;padding:0 4px!important}
 .sy-opts select:disabled{opacity:.45;cursor:not-allowed}
 .sy-row .tb-x{width:24px;height:24px}
@@ -98,12 +99,13 @@ export function systemsList(spec) {
       if (made) warn = h('small', { class: 'sy-why sy-warn' }, `Hidden, but ${need}. `, h('button', { type: 'button', 'data-fix': id, onclick: () => pick('show', base.show && base.show !== 'stay' ? 'stay' : undefined, SHOW.stay) }, 'Show it'));
       else if (asked) warn = h('small', { class: 'sy-why' }, `Set to Hidden, but on screen here because ${need}.`);
       else if (now.show === 'matters') warn = h('small', { class: 'sy-why' }, `Seen for a moment when ${s.matters}.`);
-      opts.push(select('first', 'First appears', Object.entries(FIRST).map(([v, l]) => [v, v === 'start' && s.startLabel || l, v === 'start' && !s.early && s.first !== 'start']), usualFirst(s, now), none || hidden,
+      opts.push(select('first', 'First appears', Object.entries(FIRST).map(([v, l]) => [v, l, v === 'start' && !s.early && s.first !== 'start']), usualFirst(s, now), none || hidden,
         s.early || s.first === 'start' ? 'When this display is first seen' : 'This one has nothing to show until it is needed'));
+      if (!warn && s.startNote && !none && !hidden && (now.first ?? usualFirst(s, now)) === 'start') warn = h('small', { class: 'sy-why' }, s.startNote);
     }
     if (id === 'spells') opts.push(select('free', 'Spells cost', Object.entries(COST), 'mana', !running, 'Nothing: no mana, and Lad can cast again almost at once. Then the display can be hidden'));
     const el = h('div', { class: 'sy-row' + (running ? '' : ' off'), 'data-system': id }, h('span', { class: 'ic', html: icon(s.icon, 17) }), h('b', { 'data-tip': s.label, 'data-sub': s.blurb }, s.label), h('span', {}, run, x),
-      s.alone && running && !why ? null : h('small', {}, note), opts.length ? h('div', { class: 'sy-opts' + (!spec.wide ? ' line' : opts.length > 2 ? ' three' : '') }, opts) : null, warn);
+      s.alone && running && !why ? null : h('small', {}, note), opts.length ? h('div', { class: 'sy-opts' + (!spec.wide ? ' line' + (spec.baseName ? ' under' : '') : opts.length > 2 ? ' three' : '') }, opts) : null, warn);
     list.append(el);
   }
   const rest = SYSTEMS.filter((s) => !spec.ids.includes(s.id) && (spec.wide || s.kit || s.id === 'stealth'));
