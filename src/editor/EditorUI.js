@@ -33,6 +33,7 @@ import { hasFixedSizes } from '../parts/sizes.js';
 import { listGames } from '../game/GameProject.js';
 import { openMusicRoom } from './MusicRoom.js';
 import { openMovesMenu } from './moves/MovesMenu.js';
+import { openWeaponsMenu } from './weapons/WeaponsMenu.js';
 import { openWardrobeMenu } from './wardrobe/WardrobeMenu.js';
 import { openGameBoard, makeLevelAGame } from './game/GameBoard.js';
 
@@ -59,7 +60,7 @@ const CAT_TIPS = {
   contraptions: 'Switches and doors on the same channel letter are linked. Moving parts show their path when selected.',
   obstacles: 'Hazards hurt the hero, so leave a safe path (and maybe a heart).',
   vehicles: 'Walk up to it and press {action} to ride. Flying craft take off with Jump.',
-  gear: 'Weapons & tools: the hero picks them up and can carry 4 in hand plus 1 on the back. Give a starting loadout in Level settings.',
+  gear: 'Weapons & tools: the hero picks them up and can carry three: one in each hand and one on the back. Two if one of them takes both hands. Level settings has starting gear and the Weapons window.',
   spells: 'Spell cards add a spell to the hero\'s deck (up to 5). Picking up a duplicate levels it up.',
   sports: 'Balls and goals: kick or throw balls into goals to score. Add a Score objective in Level settings.',
   mounts: 'Walk up and press {action} to ride. Mounts have their own jumps and abilities.',
@@ -940,6 +941,7 @@ const shellMethods = {
     C('sky.skybox', 'Level', 'Open skybox editor', 'land', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky scenery hills clouds background horizon' });
     C('music.room', 'Level', 'Music Room', 'music', () => openMusicRoom(ui.ed), { order: ord(), keywords: 'song tune soundtrack melody compose instrument' });
     C('wardrobe.menu', 'Level', "Lad's wardrobe", 'costume', () => openWardrobeMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'clothes outfit costume hat class weapon dress wear' });
+    C('weapons.menu', 'Level', 'Weapons', 'gear', () => openWeaponsMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'gear carry own durability uses break wear out heavy buff effect inventory loadout dying' });
     C('moves.menu', 'Level', "Lad's moves", 'motion', () => openMovesMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'moveset jump run spin punch crouch abilities follow-ups ruler' });
     C('level.deathZones', 'Level', 'Death zones', 'volume', () => ui.ed.setTool('deathzones'), { order: ord(), keywords: 'fall floor walls ceiling kill bottom pit' });
     C('help.sheet', 'Help', 'Help & shortcuts', 'help', () => ui.openHelp(), { order: ord(), keys: '? / F1', keywords: 'keys cheat sheet controls hotkeys' });

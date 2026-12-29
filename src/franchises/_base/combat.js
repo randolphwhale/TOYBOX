@@ -148,7 +148,7 @@ def({ id: 'base_bow', muzzle:[0,0,.54], label: 'Bow', kind: 'ranged', projectile
       place(mesh(boxG(.015,.105,.115),M(kit,0xff4d4d)),0,0,.065));
     add(g, place(new THREE.Group().add(limb),0,0,.36), ...lines, load,place(mesh(cylG(.04,.04,.16,8),M(kit,0xff4d4d)),0,0,.04));
     g.stockDraw={load,lines};drawString(g,0);return g; } });
-def({ id: 'base_slingshot', muzzle:[0,.17,.12], label: 'Slingshot', kind: 'ranged', projectile: 'base_pebble', charge: 0.4, fireRate: 3.5, ammo: 50, color: 0xb9c2cf, tags: ['slingshot', 'ranged', 'toy'],
+def({ id: 'base_slingshot', hands: 2, muzzle:[0,.17,.12], label: 'Slingshot', kind: 'ranged', projectile: 'base_pebble', charge: 0.4, fireRate: 3.5, ammo: 50, color: 0xb9c2cf, tags: ['slingshot', 'ranged', 'toy'],
   description: 'Pull to the flash for two extra bank shots off walls.', sfx: { fire: 'spring' },
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0xb57a43), b = M(kit, 0xff4d4d);
     add(g, place(mesh(cylG(0.035, 0.035, 0.22, 8), w), 0, -0.1, 0.05), place(mesh(cylG(0.03, 0.03, 0.22, 8), w), 0.08, 0.08, 0.1, 0, 0, -0.5), place(mesh(cylG(0.03, 0.03, 0.22, 8), w), -0.08, 0.08, 0.1, 0, 0, 0.5));
@@ -264,7 +264,7 @@ const again = (from, id, buildMesh, palette, stance, more = {}) => def({ ...SPEC
 const shotAgain = (from, id, buildMesh) => cartridges.push(defineProjectile({ ...getProjectile(from), id, buildMesh }));
 shotAgain('base_arrow', 'bow_arrow', arrowMesh); shotAgain('base_pebble', 'slingshot_pebble', pebbleMesh); shotAgain('base_laser', 'blaster_bolt', boltMesh); shotAgain('gallery_round_pump', 'shotgun_cork', corkMesh);
 again('base_bow', 'bow', bowMesh, PALETTES.bow, 'bow', { projectile: 'bow_arrow' });
-again('base_slingshot', 'slingshot', slingshotMesh, PALETTES.slingshot, 'slingshot', { projectile: 'slingshot_pebble', picture: [0, 0.3, 0.2] });
+again('base_slingshot', 'slingshot', slingshotMesh, PALETTES.slingshot, 'slingshot', { hands: 2, projectile: 'slingshot_pebble', picture: [0, 0.3, 0.2] });
 again('base_toy_mallet', 'squeaky_mallet', malletMesh, PALETTES.mallet, 'mallet', { picture: [0, -0.6, 0.5] });
 again('base_toy_blaster', 'toy_blaster', blasterMesh, PALETTES.blaster, 'blaster', { projectile: 'blaster_bolt' });
 again('base_grappling_hook', 'grappling_hook', hookMesh, PALETTES.hook, 'hook', { picture: [0, -1.2, 0.35] });

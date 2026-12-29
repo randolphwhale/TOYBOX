@@ -4,7 +4,7 @@ import {editAreas} from './AreaStudio.js';
 // S4 owns. Level settings sections for the property panel (shown when nothing is selected).
 // Settings fields written here (all optional; World/Hud/S2/S3 read them with defaults):
 //   sky ('day'|'sunset'|'night'|'space'|'nebula'|'neon'|'storm'|'undersea'), gravity (0.2..1.5, default 1),
-//   costume (costume id from defineCostume, '' = classic), startPowerup (legacy), startGear: [weaponId] (max 5; ids as in
+//   costume (costume id from defineCostume, '' = classic), startPowerup (legacy), startGear: [weaponId] (as many as can be carried, more when he may own more; ids as in
 //   defineWeapon, i.e. WITHOUT the 'gear_' part prefix), startSpells: [spellId] (max 5; WITHOUT 'spell_'),
 //   objectives: [{type, tag?, count?, time?, label?}], objectiveMode ('all'|'any'), killY, timeLimit, music.
 //   coinBonus: { every, give, channel? } what Lad gets each time he has picked up another so many coins (core/coinBonus.js); absent = a heart every 100
@@ -36,6 +36,8 @@ import { HEROES, PASSIVES, getHero, loadHeroData, DEFAULT_HERO } from '../system
 // V2-08: Lad's moves (level.ext.player), level goal picker, and the way into the Game Board
 import { MOVE_NAMES } from '../play/player/states.js';
 import { JUMPS, measureJumps, movesetOf, lockedBy } from '../play/player/moveset.js';
+import { openWeaponsMenu, weaponsSummary, weaponsNow } from './weapons/WeaponsMenu.js';
+import { fitsHim } from '../systems/hands.js';
 import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
 import { openMovesMenu, setLevelMoveset, movesetCounts, gameMoveset, gameBalance, ZONE_TYPES } from './moves/MovesMenu.js';
 import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, levelCode } from './game/GameBoard.js';
@@ -155,9 +157,12 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
     ? scopedSelect(ed, lvl, 'costume', [['', 'Classic hero'], ...[...costumes].sort(frOrder).map((c) => [c.id, c.label || c.id])], 'Costume')
     : h('small', { class: 'tb-loadempty' }, 'Classic hero (no costumes yet)')));
   hero.push(own('startPowerup', row('Powerup', startPowerupPicker(ed, st.startPowerup || ''))));
-  hero.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('gear', 14) + `Starting gear <small>${gear.length}/5</small>` }),
+  const ownsMore = !!weaponsNow(lvl).own, gearRecs = gear.map((id) => API.getWeapon?.(id)).filter(Boolean), roomFor = (w) => ownsMore || fitsHim([...gearRecs, w]), addable = weapons.filter((w) => !gear.includes(w.id) && roomFor(w)); // three at most, two with one for both hands (systems/hands.js)
+  hero.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('gear', 14) + 'Starting gear' }),
     chipList(gear, (id) => API.getWeapon?.(id), (i) => set({ startGear: gear.filter((_, j) => j !== i) }, 'Starting gear'), 'Empty hands'),
-    gear.length < 5 && weapons.length ? recordSelect(weapons.filter((w) => !gear.includes(w.id)), '+ Add a weapon or tool…', (v) => { if (v) set({ startGear: [...gear, v] }, 'Starting gear'); }) : null));
+    gear.length < 12 && addable.length ? recordSelect(addable, '+ Add a weapon or tool…', (v) => { if (v) set({ startGear: [...gear, v] }, 'Starting gear'); }) : null,
+    fitsHim(gearRecs) ? null : h('p', { class: 'tb-row-note', 'data-over': '' }, heroWords(lvl)('More than he can carry: the first ones that fit are with him, the rest waits in his Weapons menu.'))));
+  hero.push(h('button', { class: 'tb-act', style: { width: '100%' }, 'data-open': 'weapons', 'data-tip': 'Weapons', 'data-sub': heroWords(lvl)('Whether he can own more than he carries, weapons that wear out, and what carrying one does'), html: icon('gear', 15) + ' Weapons\u2026', onclick: () => openWeaponsMenu(ed, { scope: 'level' }) }), h('p', { class: 'tb-row-note' }, heroWords(lvl)('Weapons: ' + weaponsSummary(lvl))));
   hero.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('spells', 14) + `Starting spells <small>${spl.length}/5</small>` }),
     chipList(spl, (id) => API.getSpell?.(id), (i) => set({ startSpells: spl.filter((_, j) => j !== i) }, 'Starting spells'), 'No spells'),
     spl.length < 5 && spells.length ? recordSelect(spells, '+ Add a spell card…', (v) => { if (v) set({ startSpells: [...spl, v] }, 'Starting spells'); }) : null));

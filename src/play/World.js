@@ -1374,6 +1374,7 @@ export class World {
     let undone = false, ride = null;
     let held = null; // carried when the checkpoint was reached: still in his arms, not dropped on his feet
     const suit = this.player._suitKeep; // the level keeps suits over a death (level.ext.suits.keepOnCheckpoint)
+    let gear = null; try { gear = this.ctx.equipment?.note?.(); } catch (e) { console.error(e); } // his weapons, kept or lost by a rule of their own
     try { undone = this.rewind.rewind(); } catch (e) { console.error('[World] rewind', e); }
     if (undone && suit && !p.suit) p._suitKeep = suit;
     if (undone) { held = p.loadout?.carry?.item || null; ride = p.mounted; }
@@ -1388,6 +1389,7 @@ export class World {
       if (ride) standStill(ride); // he is on foot again: what he rode through the checkpoint must not drive on without him
       if (held?.alive !== false && held && !held.carriedBy) p.loadout.carry.pickUp(held);
     } catch (e) { console.error(e); }
+    try { this.ctx.equipment?.settle?.(gear, { died: !retry }); } catch (e) { console.error(e); }
   }
 
   // ------------------------------------------------------------------ lifecycle

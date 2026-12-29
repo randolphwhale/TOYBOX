@@ -55,6 +55,7 @@ import {cleanMoveset} from '../play/player/moveset.js';
 import { STORAGE_KEYS } from '../core/constants.js';
 import { cleanRows } from './systemsRecord.js';
 import { gameDying } from './dying.js';
+import { cleanWeapons } from './weaponsRecord.js';
 import { DEATH_RULES } from '../play/deathRule.js';
 import { eachInside } from '../parts/insideRules.js';
 import { cleanSpecies, mergeSpecies, asSpecies } from '../parts/speciesRules.js';
@@ -153,6 +154,7 @@ function wholeGame(op) {
   if (isObj(op.coinBonus)) { const b = coinBonus(op); if (b.give !== 'channel') delete b.channel; o.coinBonus = b; }
   const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
   const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
+  const weapons = cleanWeapons(op.weapons); if (weapons) o.weapons = weapons;
   const species = cleanSpecies(op.species); if (species) o.species = species;
   if (DEATH_RULES.includes(op.onDeath)) o.onDeath = op.onDeath;
   const dying = gameDying(op); if (dying) o.dying = dying; // options.lives of older games is read here too
