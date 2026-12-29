@@ -20,7 +20,7 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 const clock = (t) => { t = Math.max(0, Math.ceil(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
 // P3 / V1-12: results cards are keyboard-operable through the shared MenuNav (F2: and clickable: domNav makes the card a pointer
-// modal of src/input/uiStack.js, so the cursor shows): arrows / WASD move the focus, E / Enter / Space pick, Esc = the second button. Tap = one move, hold = MenuNav timing.
+// modal of src/input/uiStack.js, so the cursor shows): arrows / WASD move the focus, Q / Enter / Space pick, Esc = the second button. Tap = one move, hold = MenuNav timing.
 function resultKeys(res, a, b) {
   let nav = null;
   const stop = () => { removeEventListener('keydown', on, true); removeEventListener('keyup', on, true); res.removeEventListener('click', stop, true); try { nav?.stop(); } catch (e) {} nav = null; };

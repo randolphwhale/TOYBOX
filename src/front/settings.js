@@ -1,4 +1,4 @@
-// W5a-FRONT: the one Settings screen (V3_WAVE5 2.1). Tabs: Controls, Camera, Sound, Display, Game, Data (Q / R or the tab row).
+// W5a-FRONT: the one Settings screen (V3_WAVE5 2.1). Tabs: Controls, Camera, Sound, Display, Game, Data (E / R or the tab row).
 // EVERY setting of the player lives here and only here, once (w, 2026-12-25: "options" and "settings" both had sound and controls). The pause
 // menu, the main menu and the editor's Help menu all open this same screen (App.openSettings -> Front.openOverlay('settings')); none of
 // them has a switch or a level of its own. dev/qa/successor/oneSettings.test.mjs checks it.

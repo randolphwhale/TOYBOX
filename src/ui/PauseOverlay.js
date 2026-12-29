@@ -22,7 +22,7 @@ import { MOUSE, MOUSE_W, SHIFT_ROOM } from '../input/mouseShape.js';
 //   mutators, edit level, ghost, helping hand), Mutators, Moves (two pages to flip between, Moves and Attacks: w, 2026-12-29). No setting stands here: they are all in Settings, each of them once (w,
 //   2026-12-25; dev/qa/successor/oneSettings.test.mjs)
 // Every line is a real <button> laid over its drawing (invisible, it only catches the mouse and names itself to screen readers).
-// Keys: arrows / WASD move, Enter / Space / E choose, Esc goes back a page and resumes on the first one,
+// Keys: arrows / WASD move, Enter / Space / Q choose, Esc goes back a page and resumes on the first one,
 // P resumes. The menu is a modal of src/input/uiStack.js, which owns Esc, the cursor and the pointer: closing it re-grabs the pointer, or shows
 // a small "click to resume" chip when the browser refuses an Esc press. Controller: d-pad or stick, A or X choose, B goes back, Start resumes.
 // The Moves page is GENERATED from the action map (input/Bindings.js + input/glyphs.js) for the active input family (keys + mouse / two

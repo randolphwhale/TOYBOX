@@ -17,7 +17,7 @@
 //   5. When the last modal closes and the game had the pointer before but lost it meanwhile, the lock comes back at once. Browsers refuse that from an
 //      Esc keypress (not a user activation) and for ~1 s after the user left a lock: then a small "Click to resume" chip shows
 //      (the world waits under it; a click or any key resumes; Esc there opens the full Pause menu). Closing a panel with
-//      any other key (E / Enter / Backspace) or the mouse re-grabs directly, so keyboard players never see it.
+//      any other key (Q / Enter / Backspace) or the mouse re-grabs directly, so keyboard players never see it.
 //
 // API
 //   openModal(id, { pointer = true, block = true, pause = false, back(reason)?, close()?, el?, kind?, scope? }) -> handle
@@ -242,7 +242,7 @@ function nudge() {
 export const hintOpen = () => !!hint;
 
 // ------------------------------------------------------------------ global listeners (installed once, before any panel's)
-const CONFIRM = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyE']);
+const CONFIRM = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyQ']);
 const MODS = /^(Shift|Control|Alt|Meta|OS|CapsLock|Tab|F\d)/;
 let installed = false;
 function install() {

@@ -7,7 +7,7 @@
 //             1920x1080, and after a live resize between them
 //   pause     the keyboard reaches every pause button, the mutator chips and "Restart with these"; mutators restart the level
 //             being played IN PLACE (an Attic trip survives, the editor level is untouched on a trip); Sound mutes and persists
-//   controls  Q / R cycle all tabs; rebinding Jump to K with keys only works in play (K jumps); X resets the row; the two-hands
+//   controls  E / R cycle all tabs; rebinding Jump to K with keys only works in play (K jumps); X resets the row; the two-hands
 //             scheme picked with keys turns the camera with the arrows
 //   photo     reachable from pause by keys; arrows look, Z zooms, F changes the filter, Enter snaps, Esc backs out step by step
 //   arcade    the cabinet overlay's key hints follow the bindings (rebound jump shows K, not SPACE)

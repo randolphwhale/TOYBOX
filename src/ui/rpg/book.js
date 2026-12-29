@@ -1,7 +1,7 @@
 // W3-08 the RPG book: one tabbed pause screen (Character, Skills, Bag, Quests, Map, Party), keyboard-only and mouse alike.
 // openBook(ctx, rpg, {tab, onClose}) -> { close(), refresh(dt), tab, el }
-// Input: a uiStack modal through domNav (ui/hud/menunav.js): arrows / WASD move the focus geometrically, E / Enter / Space choose,
-// Q / R switch tabs, Esc / Backspace close, F = the tab's verb (allocate / learn / use / track / travel), X = second verb
+// Input: a uiStack modal through domNav (ui/hud/menunav.js): arrows / WASD move the focus geometrically, Q / Enter / Space choose,
+// E / R switch tabs, Esc / Backspace close, F = the tab's verb (allocate / learn / use / track / travel), X = second verb
 // (salvage / dismiss). The world waits while it is open. Every row is also clickable; the map pans by dragging and zooms on the wheel.
 import { mirror } from '../handheld/mirror.js';
 import { FAMILY } from '../handheld/font.js';
