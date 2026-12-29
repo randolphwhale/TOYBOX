@@ -3,6 +3,10 @@
 // Holds: the tune never skips about when the game runs slowly, nothing piles up on the audio graph, a hidden tab stops cleanly, and a
 // stale sound device (sleep, lost headset, starved buffer) is replaced with the tune carrying on. Real browser: longrunBrowser.test.mjs.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'));
 
 // ---- the pretend browser
 let clock = 1e9, asleep = false; const timers = new Map(); let ids = 0;
@@ -89,6 +93,10 @@ test('an hour of play leaves nothing behind on the graph', () => {
   assert.equal(S.renewals, 0, 'healthy sound is left alone'); assert.ok(m0 && n0);
 });
 // Firefox keeps a finished source in its sound thread unless its onended is still set, and crackles after some minutes of them (core.js unhook)
+test('only src/audio makes sound: everything else asks sfx or the music engine, which keep each note', () => {
+  const all = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? all(`${dir}/${f.name}`) : /\.m?js$/.test(f.name) ? [`${dir}/${f.name}`] : []));
+  const own = all('src').filter((f) => !f.startsWith('src/audio/') && /createOscillator|createBufferSource|createGain|AudioContext\b|new Audio\(/.test(fs.readFileSync(f, 'utf8'))); assert.deepEqual(own, []);
+});
 test('every source, of every instrument and effect, keeps its onended and is taken apart', () => {
   const failedNotes = [], left = () => { const at = ended.length; settle(0.2); return ended.slice(0, at).filter((n) => !n.onended || n.to.size).length; };
   for (const [id, play] of [...E.MUSIC_VOICES.map((v) => [v, (t, out) => E.playVoice(v, out, t, 330, 0.5, 0.1)]), ...NOTE_VOICES.map((v) => [v, (t, out) => noteSound(v)(out, t, 330, 0.5, 0.1)]), ...SFX_NAMES.map((n) => [n, () => sfx.play(n)])]) {

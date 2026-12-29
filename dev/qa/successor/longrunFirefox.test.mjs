@@ -29,14 +29,15 @@ try {
   await p.evaluate(() => {
     const { core, E, sfx } = T; core.S.gestured = true; const c = core.ensure(); E.play(); let i = 0; window.made = 0;
     const V = ['marimba', 'flute', 'brass', 'sub', 'pluck', 'theremin', 'square_lead', 'piano', 'violin', 'choir', 'pad', 'bell'], fx = ['land', 'jump', 'coin', 'bump'];
+    globalThis.nodes = 0; for (const k of ['createOscillator', 'createBufferSource', 'createGain', 'createBiquadFilter']) { const real = c[k]; c[k] = function () { nodes++; return real.call(this); }; }
     setInterval(() => { for (let k = 0; k < 8; k++) { made++; i++; E.playVoice(V[i % V.length], core.S.sfxBus, c.currentTime + 0.05 + k * 0.01, 220 * 2 ** ((i * 7 % 24) / 12), 0.12, 0.004); } sfx.play(fx[i / 8 & 3], { volume: 0.05 }); }, 50);
   });
   const each = 10, load = [], live = []; let was = spent();
-  for (let t = 0; t < +opt('secs', 80); t += each) { await new Promise((r) => setTimeout(r, each * 1000)); const n = spent(); load.push((n - was) / each); was = n; live.push(await p.evaluate(() => globalThis.__tbAudio.player.live)); }
-  const end = await p.evaluate(() => ({ at: T.core.S.ctx.currentTime, made, errors: T.E.engineState.errors, broken: T.core.S.renewals, player: globalThis.__tbAudio.player })), early = Math.max(...load.slice(1, 3)), late = Math.max(...load.slice(-3));
+  for (let t = 0; t < +opt('secs', 80); t += each) { await new Promise((r) => setTimeout(r, each * 1000)); const n = spent(); load.push((n - was) / each); was = n; live.push(await p.evaluate(() => nodes)); }
+  const end = await p.evaluate(() => ({ at: T.core.S.ctx.currentTime, made, errors: T.E.engineState.errors, broken: T.core.S.renewals, player: globalThis.__tbAudio.player })), early = Math.max(...load.slice(0, 2)), late = Math.max(...load.slice(-3));
   console.log(`sound thread, % of a processor per ${each} s: ${load.map((x) => x.toFixed(1)).join(' ')}   (${end.made} notes) ${JSON.stringify(end.player)}`);
   assert.ok(end.at > 1 && !end.broken && early > 0.5 && end.errors === 0, `the sound did not run: ${JSON.stringify(end)}`);
-  assert.ok(live.at(-1) - live.at(-4) < 30, `still making new nodes: ${live}`);
+  assert.ok(live.at(-1) - live.at(-3) < live[1] * 0.1, `it goes on making new nodes for notes it knows: ${live}`);
   assert.ok(late < early * 1.25, `the work grew from ${early.toFixed(1)} to ${late.toFixed(1)}: finished notes stay behind`);
 } catch (e) { failed = e; }
 await b.close(); srv.close();
