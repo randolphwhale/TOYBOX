@@ -63,7 +63,7 @@ import { madeInLegacy } from '../systems/pieceEra.js';
 import { PlayerModel } from './PlayerModel.js';
 import { Loadout } from '../systems/loadout.js';
 import { crushPlayer } from '../systems/hazards.js';
-import { T0, STRIKES, CHARGE, derive } from './player/tuning.js';
+import { T0, STRIKES, CHARGE, derive, rollPace } from './player/tuning.js';
 import { rockBack } from '../systems/brawl.js';
 import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, runBoostOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
 import { RUN_AIR, PUNCH_KEEP, PUNCH_AIR, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, SQUAT_STATES, OF_SKID, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
@@ -321,6 +321,7 @@ export class PlayerController {
     this.ctx.effects?.tune(t, this); // clothes, rules, abilities, heroes, modifiers (play/effects.js)
     if (this.tuningMods.size) for (const f of this.tuningMods) { try { f(t, this); } catch (e) { console.error('[tuningMod]', e); } }
     t.sprintSpeed = Math.max(t.runSpeed, Math.min(t.sprintMax, t.runSpeed * (this._runBoost || t.sprintMul)));
+    rollPace(t, this.moveEnabled('run'));
     return t;
   }
   _wish(input) {
@@ -1079,7 +1080,7 @@ export class PlayerController {
       }
       return;
     }
-    if (steep && !this._onBrink(n, sp, st, t)) {
+    if (steep && !(st === 'roll' && this._rollsDown(n, t)) && !this._onBrink(n, sp, st, t)) {
       if (st !== 'slopeslide') { this.setState('slopeslide'); }
       const hn = Math.hypot(n.x, n.z) || 1, dx = n.x / hn, dz = n.z / hn; // downhill
       const flat = Math.max(n.y, 0.17); // how much of a step along the slope is sideways
@@ -1459,7 +1460,7 @@ export class PlayerController {
     b.vel.set(this.vel.x + ex, this.vel.y, this.vel.z + ez);
     const probe = wasGrounded && this.state === 'run' && dt > 0 && this._probe.lengthSq() > 0;
     if (probe) b.vel.addScaledVector(this._probe, 1 / dt);
-    b.radius = this.radius; b.height = capH; b.maxSlopeDeg = t.maxSlopeDeg; b.wallDeg = t.wallDeg; b.leanDeg = t.leanDeg; b.sliding = this.state === 'slopeslide';
+    b.radius = this.radius; b.height = capH; b.maxSlopeDeg = t.maxSlopeDeg; b.wallDeg = t.wallDeg; b.leanDeg = t.leanDeg; b.sliding = this.state === 'slopeslide' || this.state === 'roll' && this.groundNormal.y < Math.cos(t.maxSlopeDeg * DEG) - 0.012;
     b.ledgeAssist = !wasGrounded && (this._airT || 0) > 0.1; // wider landing footprint only for real landings (not walk-offs)
     b.grounded = wasGrounded; const onPlanet = !!this.groundCollider?.carriesAir; // its air goes with it, so walking off adds no speed (gravity.js)
     b.wallNormal = null; b.hitCeiling = false;
@@ -1792,7 +1793,7 @@ export class PlayerController {
     if (this.suit && this._suitLand(preVy, t, s)) return;
     if (this.heroMove && this._heroLand(preVy, t, s)) return;
     if (s === 'pound') { this._poundLand(); return; }
-    if (rollAir && this._lastInput?.crouch?.held && this.moveEnabled('roll')) { this.setState('fall'); this.grounded = true; this._startRoll(t, false); return; }
+    if (rollAir && this._lastInput?.crouch?.held && this.moveEnabled('roll')) { this.setState('fall'); this.grounded = true; this._startRoll(t, false, true); return; }
     if (s === 'dive') { this.setState('slide'); this._dust(6, 2); this._audio('land', { pitch: 0.8, volume: 0.6 }); this.model?.squash?.(0.8); return; }
     if (s === 'flykick') { const free = this._ofSkid, K = this.strike; this.setState(!free ? 'slide' : this.moveEnabled('runStop') ? 'brake' : 'land'); this._feetFirst = !free; this._landKick(K); this.chain = 0; // on his seat, and it costs him as much as the end of a dive; out of a skid he lands on his feet and can run straight on (w)
       this._dust(6, 2); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }

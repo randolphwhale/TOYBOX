@@ -33,7 +33,7 @@ export const MOVE_INFO = {
   poundJump: ['Pound jump', 'Spring up after landing a ground pound', 'jumps'],
   run: ['Run', 'Tap a direction twice to go faster than a walk. Jumps from a run go further', 'ground'],
   runStop: ['Skid to a stop', 'Letting go after a run gives a short skid. Attack during it is the slide kick', 'ground'],
-  roll: ['Roll', 'Crouch and use Interact to roll', 'ground'],
+  roll: ['Roll', 'A little faster than running. Hold crouch and it goes on all the way down a hill', 'ground'],
   airJump: ['Air jump', 'Use an extra jump in mid-air. Lad needs at least one: from equipment, a hero ability or Air jumps in Extras', 'air'],
   airSpin: ['Air spin', 'Spin while airborne', 'air'],
   dive: ['Dive', 'Use Interact in mid-air or at a run to dive forward', 'air'],
