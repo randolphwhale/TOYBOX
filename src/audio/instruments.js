@@ -5,16 +5,14 @@
 //   every instrument that exists in the world is a real recording where a free one was to be had (rec/<id>.js, made by
 //   dev/audio/takes.py, fetched the first time it is wanted)
 // A voice is (out, time, frequency, seconds, volume). How loud each one is lives in levels.js, measured, so that all are equal by default.
-import { tone, noise } from './core.js';
+import { tone, noise, unhook } from './core.js';
 
 const RATE = 44100, TAU = Math.PI * 2;
 // ---------------------------------------------------------------- recordings
-const takes = new Map(), buffers = new WeakMap(); // key -> samples; sound device -> key -> AudioBuffer
+const buffers = new Map(); // key -> AudioBuffer. Every sound device can play the same ones, so a fresh device costs nothing
 function bufferFor(c, key, make) {
-  let own = buffers.get(c); if (!own) buffers.set(c, own = new Map());
-  let b = own.get(key); if (b) return b;
-  let d = takes.get(key); if (!d) takes.set(key, d = finish(make()));
-  b = c.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); own.set(key, b); return b;
+  let b = buffers.get(key); if (b) return b;
+  const d = finish(make()); b = c.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); buffers.set(key, b); return b;
 }
 // full scale, no thump at the start or the end
 function finish(d) {
@@ -34,7 +32,7 @@ const taken = (id, make, { damp = 0.09, ring = false } = {}) => {
     s.buffer = bufferFor(c, id + z, () => make(hzOf(z))); s.playbackRate.value = f / hzOf(z);
     const whole = s.buffer.length / RATE / s.playbackRate.value, end = ring ? whole : Math.min(whole, d + damp * 5);
     g.gain.setValueAtTime(v, t); if (end < whole) g.gain.setTargetAtTime(0, t + d, damp);
-    s.connect(g); g.connect(o); s.onended = () => { s.onended = null; g.disconnect(); }; s.start(t); s.stop(t + end);
+    s.connect(g); g.connect(o); unhook([s], [g]); s.start(t); s.stop(t + end);
   };
 };
 // ---- real recordings: [{ f, k, buffer, on (seconds before it sounds), loop, secs }] once they are here
@@ -55,6 +53,7 @@ export function ready(ids) {
     return fetching.get(id);
   }));
 }
+export const isRecorded = (id) => REAL.has(id);
 export const loaded = (ids) => ids.every((id) => !REAL.has(id) || real.has(id) || lost.has(id));
 // what plays when an instrument's file cannot be had: its old formula (musicEngine.js)
 export const STAND_IN = {};
@@ -71,7 +70,7 @@ const recorded = (id, { damp = 0.05, ring = false, up = 0, each = 0 } = {}) => {
     const whole = a.loop ? Infinity : (a.buffer.duration - from) / rate, end = ring ? whole : Math.min(whole, d + damp * 5);
     v *= a.k; if (late) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.02); } else g.gain.setValueAtTime(v, t);
     if (end < whole) g.gain.setTargetAtTime(0, t + Math.max(0.02, d), damp);
-    s.connect(g); g.connect(o); s.onended = () => { s.onended = null; g.disconnect(); }; s.start(t, from); s.stop(t + end);
+    s.connect(g); g.connect(o); unhook([s], [g]); s.start(t, from); s.stop(t + end);
     const off = !letGo && all.find((a) => a.off); if (off) play(o, t + Math.max(0.02, d), f, 1, v * off.off, 0, off);
   };
   return (o, t, f, d, v) => {
@@ -187,7 +186,7 @@ function held(o, t, f, d, v, { w, rise = 0.03, fall = 0.05, wobble = 0, rate = 5
   if (wobble && d > after) { const l = c.createOscillator(), a = keep(c.createGain()); l.frequency.value = rate; a.gain.setValueAtTime(0, t); a.gain.setValueAtTime(0, t + after); a.gain.linearRampToValueAtTime(wobble, t + after + 0.25); l.connect(a); for (const s of pitched) a.connect(s.detune); extra.push(l); }
   if (tremble) { const l = c.createOscillator(), a = keep(c.createGain()); l.type = 'triangle'; l.frequency.value = tremble[0]; a.gain.value = v * tremble[1]; l.connect(a); a.connect(g.gain); extra.push(l); }
   for (const s of [...pitched, ...extra]) { s.start(t); s.stop(end); }
-  pitched[0].onended = () => { pitched[0].onended = null; for (const n of made) n.disconnect(); };
+  unhook([...pitched, ...extra], made);
   if (air) { const [share, k, q, long] = air; noise(o, t, { dur: long ? d : Math.min(d, 0.09), vol: v * share, type: 'bandpass', f: Math.min(9000, f * k), q, attack: 0.012 }); }
 }
 // where the mouth is for each vowel
@@ -273,6 +272,6 @@ export const KITS = {
 // (out, time, which of the eight, volume)
 export const hitKit = (kit) => {
   const { drums } = KITS[kit];
-  return (o, t, k, v) => { const c = o.context, s = c.createBufferSource(), g = c.createGain(); s.buffer = bufferFor(c, kit + k, drums[k][2]); g.gain.value = v * drums[k][1]; s.connect(g); g.connect(o); s.onended = () => { s.onended = null; g.disconnect(); }; s.start(t); };
+  return (o, t, k, v) => { const c = o.context, s = c.createBufferSource(), g = c.createGain(); s.buffer = bufferFor(c, kit + k, drums[k][2]); g.gain.value = v * drums[k][1]; s.connect(g); g.connect(o); unhook([s], [g]); s.start(t); };
 };
 export const prepareKit = (c, kit, k) => bufferFor(c, kit + k, KITS[kit].drums[k][2]);

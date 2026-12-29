@@ -11,9 +11,10 @@
 // sfx.note(freqOrSemi, voice='bell', {volume, dur, pos})  musical note (value < 30 = semitones from C4, else Hz); NOTE_VOICES.
 // W3-11: sfx.attachWorld(ctx) -> music system (Beat Clock ctx.beat + ctx.music; see director.js), sfx.sting(kind),
 //   sfx.mixer (levels / set / onChange), sfx.setLevel('music'|'sfx'|'ui'|'master', v).
-import { S, ensure, tone, noise, N, mixer, markGesture, onRenew } from './core.js';
+import { S, ensure, tone, noise, unhook, N, mixer, markGesture, onRenew } from './core.js';
 import { R, SFX_ALIAS, UI_SOUNDS, HEAVY, PRIORITY } from './sfxLib.js';
 import * as E from './musicEngine.js';
+import { play as keep, claim, stats } from './player.js';
 import { attachWorld, noteSfx, noteListener, directorActive, activeLevelTrack } from './director.js';
 
 const listener = { x: 0, y: 0, z: 0 };
@@ -57,6 +58,8 @@ function limit(key, now) {
 const streak = { t: -9, n: 0 };
 onRenew(() => { recent.clear(); globalT.fill(-9); streak.t = -9; streak.n = 0; }); // a fresh sound clock starts at 0: old times would mute everything
 const atten = (pos) => { const x = pos.x ?? pos[0] ?? 0, y = pos.y ?? pos[1] ?? 0, z = pos.z ?? pos[2] ?? 0; const d = Math.hypot(x - listener.x, y - listener.y, z - listener.z); return Math.max(0, Math.min(1, 1 - (d - 12) / 40)); };
+// The sound thread writes about 10 ms at a time. A note asked for less than that ahead can begin in the past: its soft start is lost and it clicks.
+const LEAD = 0.012;
 const ready = () => { const c = S.ctx; return c && !mixer.muted && c.state === 'running' ? c : null; };
 
 export const sfx = {
@@ -73,8 +76,9 @@ export const sfx = {
     const hz = typeof f === 'number' && Number.isFinite(f) ? (f < 30 ? N(f) : f) : 440;
     let vol = opts.volume ?? 1;
     if (opts.pos) { vol *= atten(opts.pos); if (vol < 0.02) return; }
-    const fn = noteSound(voice);
-    try { const g = c.createGain(); g.gain.value = 1; g.connect(S.sfxBus); fn(g, c.currentTime + 0.005, hz, Math.max(0.05, opts.dur ?? 0.35), 0.28 * vol); setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 4000); } catch (e) {}
+    const dur = Math.max(0.05, opts.dur ?? 0.35), bus = claim(S.sfxBus), t = c.currentTime + LEAD;
+    try { if (!NOTE_SOUNDS[voice] && ROOM_NOTES.includes(voice)) { E.playVoice(voice, bus, t, hz, dur, 0.28 * vol); return; } // these are kept by the music engine
+      const fn = noteSound(voice); keep(`note ${voice} ${hz.toFixed(2)} ${dur.toFixed(3)}`, bus, t, (o, t, g = 1) => fn(o, t, hz, dur, 0.28 * g), { gain: vol }); } catch (e) {}
   },
   // switch the procedural track (any id / alias / label; 'auto' = the level's own track); keeps playing if music is on
   setMusicStyle(id) {
@@ -99,7 +103,10 @@ export const sfx = {
     let p = (opts.pitch ?? 1) * (1 + (Math.random() - 0.5) * 0.06);
     if (key === 'coin' && (opts.pitch ?? 1) === 1) { streak.n = now - streak.t < 0.7 ? Math.min(5, streak.n + 1) : 0; streak.t = now; p = Math.pow(2, streak.n / 12) * (1 + (Math.random() - 0.5) * 0.02); }
     const bus = opts.bus === 'ui' || (opts.bus !== 'sfx' && UI_SOUNDS.has(key)) ? S.uiBus : S.sfxBus;
-    try { const g = c.createGain(); g.gain.value = vol; g.connect(bus); fn(g, now + 0.005, p); setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 3500); } catch (e) {}
+    // kept per half tone of pitch; the little difference of each single time is made up for by playing it that much faster or slower
+    const half = Math.pow(2, Math.round(Math.log2(p) * 12) / 12);
+    const make = (o, t, g = 1, r = 1) => { if (g === 1 && r === 1) { fn(o, t, half); return; } const v = c.createGain(); v.gain.value = g; v.connect(o); fn(v, t, half * r); setTimeout(() => v.disconnect(), 3500); };
+    try { keep(`fx ${key} ${half.toFixed(3)}`, claim(bus), now + LEAD, make, { gain: vol, rate: p / half, takes: 3 }); } catch (e) {}
   },
   setMuted(b) { mixer.set('muted', !!b); },
   setVolume(v) { mixer.set('master', v); },
@@ -112,10 +119,10 @@ export const sfx = {
   engine(on, { pitch = 1, hold = 0 } = {}) { // hold: seconds after which it fades unless asked again (so a pause silences it)
     const c = S.ctx; if (!c) return;
     if (!on) { if (S.eng) { try { S.eng.g.gain.setTargetAtTime(0, c.currentTime, 0.05); const e = S.eng; setTimeout(() => { try { e.o.stop(); e.g.disconnect(); } catch (x) {} }, 300); } catch (e) {} S.eng = null; } return; }
-    if (!S.eng) { const o = c.createOscillator(); o.type = 'sawtooth'; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = c.createGain(); g.gain.value = 0; o.connect(f); f.connect(g); g.connect(S.sfxBus); o.start(); S.eng = { o, g }; g.gain.setTargetAtTime(mixer.muted ? 0 : 0.06, c.currentTime, 0.05); }
+    if (!S.eng) { const o = c.createOscillator(); o.type = 'sawtooth'; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = c.createGain(); g.gain.value = 0; o.connect(f); f.connect(g); g.connect(S.sfxBus); unhook([o], [f, g]); o.start(); S.eng = { o, g }; g.gain.setTargetAtTime(mixer.muted ? 0 : 0.06, c.currentTime, 0.05); }
     if (hold) { const g = S.eng.g.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(mixer.muted ? 0 : 0.06, t, 0.1); g.setTargetAtTime(0, t + hold, 0.05); }
     S.eng.o.frequency.setTargetAtTime(60 * Math.max(0.3, Math.min(4, +pitch || 1)), c.currentTime, 0.05);
   },
 };
 // QA handle (dev/qa harnesses read engine state through it; harmless in play)
-try { globalThis.__tbAudio = { sfx, S, engine: E, mixer }; } catch (e) {}
+try { globalThis.__tbAudio = { sfx, S, engine: E, mixer, player: stats }; } catch (e) {}
