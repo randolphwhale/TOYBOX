@@ -452,6 +452,7 @@ export class Loadout {
     for (const [, m] of this._meshes) if (m !== a && m !== b) m.obj.parent?.remove(m.obj);
     model.setHeld?.(a ? a.obj : null, a?.rec ?? null, a);
     model.setBackItem?.(b ? b.obj : null, b?.rec ?? null);
+    model.setSpareWeapons?.(eq.left ? get(eq.left) : null, !b && eq.stowed ? get(eq.stowed) : null);
     this.fuelMax = b?.rec?.tool === 'jetpack' ? 1 : this.fuelMax;
     if (!this._gearAims(a?.rec) && !this.carry.item && !this._spellAim()) this._setAim(false);
     this.swing = null; this.holding = false; this.charge = 0; this.reloadT = 0; this.blocking = false;

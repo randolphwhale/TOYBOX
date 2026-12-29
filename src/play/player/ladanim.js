@@ -694,6 +694,16 @@ export class LadAnim {
     if (busy) { m.stowed = !!m.held && !m.swingA; this.stance.restore(m); this.stance.w = 0; } else this.gear(dt, p, T, st);
     this.followThrough(p, T, st);
     if (this.punch) this.punchLayer(dt, p, sp, T, st, busy);
+    if (m.leftWeapon) {
+      // Leave both hands free for climbing, reloading and carrying things.
+      m.leftGrip.visible = !busy && !m.stowed && !m.carryMode && !(m.reloadT > 0) &&
+        !(m.castT > 0) && !(st === 'glide' && m.backRec?.tool === 'glider');
+      if (m.leftGrip.visible) {
+        const swing = clamp(T.armLX, -1, 1) * 0.08;
+        this.hand(0, 0.55, 0.62 + Math.abs(swing), m.swingA ? -0.08 : 0.15 - swing,
+          { tag: 'spare', dir: _a.set(-0.88, -0.28, 0.38), palm: _b.set(0.3, -0.95, 0) });
+      }
+    }
   }
   discThrow(p, T, st) {
     discPose(this, p, T, st, _a, _b, _pole);
@@ -995,6 +1005,13 @@ export class LadAnim {
       m.mittens[j].scale.setScalar(1 + C['fist' + n]);
     }
     this.stance.weapon(m);
+    if (m.leftWeapon && m.leftGrip.visible) {
+      // The mitten follows the arm, but the spare keeps its outward tilt.
+      const g = m.leftGrip;
+      this.leftQ ??= new THREE.Quaternion();
+      g.parent.getWorldQuaternion(g.quaternion).invert().multiply(m.bodyG.getWorldQuaternion(this.leftQ))
+        .multiply(this.leftQ.setFromEuler(m.leftTurn));
+    }
   }
 }
 const _qa = new Q(), _qc = new Q(), _ma = new THREE.Matrix4();
