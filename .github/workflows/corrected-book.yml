@@ -1,0 +1,64 @@
+name: Test corrected book, preview and original keys
+on:
+  push:
+    branches: ['checks/corrected-book-c11331a']
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [reader, flat, editor, original-keys]
+    name: ${{ matrix.mode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare existing test tools
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Check the 3D reader, slow frames, page layout and preview
+        if: matrix.mode == 'reader'
+        run: |
+          failed=0
+          for group in slow keyboard node text speed contrast mouse shelf resize cleanup preview
+          do
+            echo "Checking $group"
+            node dev/qa/books_reader.mjs "$group" || failed=1
+          done
+          exit "$failed"
+      - name: Check the flat fallback
+        if: matrix.mode == 'flat'
+        run: node dev/qa/books_reader.mjs --flat
+      - name: Check the editor and book preview
+        if: matrix.mode == 'editor'
+        run: |
+          TOYBOX_SKIP_MANIFEST=1 ./node_modules/.bin/vite --host 127.0.0.1 --port 5191 --strictPort &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:5191/ -o /dev/null
+          node dev/qa/books_editor.mjs --url http://127.0.0.1:5191
+      - name: Measure the actual page shown and repeat the original fixed waits three times
+        if: matrix.mode == 'original-keys'
+        run: |
+          git show df4991080dc2f8b08c8eb7005fb0fa8e5dd1fa7d:dev/qa/successor/playKeys.test.mjs > dev/qa/successor/originalKeys.mjs
+          npx vite build --outDir /tmp/book-build --logLevel error
+          export QA_DIST=/tmp/book-build
+          failed=0
+          node dev/qa/successor/time-books.mjs || failed=1
+          for trial in 1 2 3
+          do
+            echo "Original fixed waits trial $trial"
+            node dev/qa/successor/originalKeys.mjs || failed=1
+          done
+          exit "$failed"
