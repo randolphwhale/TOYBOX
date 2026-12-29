@@ -7,11 +7,12 @@ import { edgeOf, speakerAt, strongest } from './zoneMix.js';
 //   - builds ctx.music { bpm, track, level (auto track), set(name, opts), auto(), play(), stop(), sting(kind), intensity(v),
 //     layers (current inputs), tracks }
 //   - feeds the adaptive layers every frame: danger (hostiles near the hero, recent hits, bosses), speed (hero / vehicle
-//     speed), water (hero under water: lowpass + shimmer), pause / dialogue / death ducking, boss music while a boss bar is
+//     speed), water (hero's head under water, swimming or riding: lowpass + shimmer), pause / dialogue / death ducking, boss music while a boss bar is
 //     up (then a clear sting and back), a victory sting on 'win'.
 // Without attachWorld (the hook not wired yet) a light fallback still reacts: speed from the listener position, danger from
 // combat SFX, ducking while a pausing modal is open.
 import * as E from './musicEngine.js';
+import { ready } from './instruments.js';
 import { matchesSchedule } from '../systems/calendar.js';
 import { registerTriggers } from '../logic/vocab.js';
 import { createBeatClock } from './beat.js';
@@ -70,7 +71,7 @@ function poll() {
   let duck = 1;
   if (menu) duck = 0.35; else if (A.won) duck = 0.4; else if (A.dead) duck = 0.4; else if (dialogue) duck = 0.65; else if (ctx.cutscene) duck = 0.8;
   const w = A.inputs.water;
-  const filter = menu ? 1500 : w > 0.8 ? 850 : w > 0.2 ? 3500 : 18000;
+  const filter = Math.min(menu ? 1500 : 18000, w > 0.8 ? 850 : w > 0.2 ? 3500 : 18000);
   E.setDuck(duck, filter);
   E.setInputs(A.inputs);
 }
@@ -82,6 +83,8 @@ export function attachWorld(ctx) {
   try { E.registerSongs(level.ext?.songs); } catch (e) {}
   const choice = pickTrack(level, { registry: ctx.registry, kits: ctx.kits && Object.keys(ctx.kits).length ? ctx.kits : null });
   const tr = E.TRACKS[choice.id] || E.TRACKS.meadow;
+  // real recordings that this level's themes, songs, note blocks and sequencers play: fetched now, not at their first note
+  ready([...[choice.id, st.bossTheme || 'boss', ...Object.keys(level.ext?.songs || {}).map((id) => 'song:' + id), ...(level.parts || []).map((p) => p.props?.musicCue)].flatMap((id) => (id ? E.voicesOf(id) : [])), ...(level.parts || []).map((p) => p.props?.voice)].filter(Boolean));
   const bpmSet = +st.bpm, sigSet = +st.timeSig;
   const clock = createBeatClock(ctx, { bpm: bpmSet >= 60 && bpmSet <= 200 ? bpmSet : tr.bpm, sig: sigSet === 3 || sigSet === 4 ? sigSet : tr.sig, swing: st.swing });
   const A = {
@@ -280,10 +283,10 @@ export function attachWorld(ctx) {
       const sTarget = slow() ? 0 : clamp01((spd - 7.5) / 14); // no racing drums over a world at a crawl
       A.inputs.speed += (sTarget - A.inputs.speed) * Math.min(1, dt / (sTarget > A.inputs.speed ? 0.6 : 1.5));
       // water
-      const under = p && p.state === 'swim' ? (p.swimSub === 'surface' ? 0.3 : 1) : 0;
+      const under = p && p.state === 'swim' ? (p.swimSub === 'surface' ? 0.3 : 1) : A.sunk ? 1 : 0;
       A.inputs.water += (under - A.inputs.water) * Math.min(1, dt / 0.35);
       // danger: scan hostiles 4x a second
-      if ((A.scanT -= dt) <= 0) { A.scanT = 0.25; A.rawDanger = scanDanger(ctx, p); }
+      if ((A.scanT -= dt) <= 0) { A.scanT = 0.25; A.rawDanger = scanDanger(ctx, p); A.sunk = rideSunk(ctx, p); }
       if (A.hurtT > 0) A.hurtT -= dt;
       const dTarget = clamp01(A.rawDanger + (A.hurtT > 0 ? 0.35 * Math.min(1, A.hurtT / 2) : 0) + (A.boss ? 0.6 : 0));
       A.inputs.danger += (dTarget - A.inputs.danger) * Math.min(1, dt / (dTarget > A.inputs.danger ? 0.5 : 3));
@@ -302,6 +305,13 @@ export function attachWorld(ctx) {
     },
   };
   return sys;
+}
+
+// Riding or driving along the bottom is not swimming, but his head is under water all the same.
+function rideSunk(ctx, p) {
+  if (!p?.mounted || !p.pos || !ctx.water?.sample) return false;
+  const w = ctx.water.sample({ x: p.pos.x, y: p.pos.y + 0.7 * (p.body?.height || 1.6), z: p.pos.z }, null);
+  return !!w?.inWater && !w.air;
 }
 
 function scanDanger(ctx, p) {

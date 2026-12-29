@@ -15,6 +15,8 @@
 //                        they reach), for every name in KIT_NAMES; loaded by ensureKits / registry.ensureFor
 //   assets/meta.js       labels, categories, tags, descriptions, prop schemas of the franchise / pack stubs (registry.attachMeta;
 //                        fetched with the editor)
+//   assets/sound-<id>.js one recorded instrument (src/audio/rec/<id>.js); fetched the first time a song, a block, a theme or the Music
+//                        Room wants it
 //   assets/shows.js      showcase levels of the lazy franchises and kit / extras packs (Worlds list, hub portals; ensureShows())
 //   assets/front.js      W5a: the play-first front end (src/front/**: title, menus, Game Select); fetched first thing at boot; <= 150 KB
 //   assets/school.js     W5a: Maker School lesson engine + lesson data (src/school/**); loaded when a lesson opens; <= 250 KB
@@ -65,6 +67,7 @@ function manualChunks(id, meta) {
   if (n.includes('/node_modules/three/')) return 'three';
   if (n.endsWith('/src/franchises/manifest.meta.gen.js')) return 'meta';
   if (n.endsWith('/src/franchises/manifest.shows.gen.js')) return 'shows';
+  const rec = /\/src\/audio\/rec\/(\w+)\.js$/.exec(n); if (rec) return 'sound-' + rec[1];
   if (!PLAN) {
     const graph = new Map(); const ids = [...meta.getModuleIds()].filter((x) => norm(x).includes('/src/'));
     const keep = new Set(ids);

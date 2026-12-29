@@ -4,12 +4,27 @@ import { h, svg } from './dom.js';
 import { musicRoomStyles } from './musicRoomStyles.js';
 import { pickTrack } from '../audio/director.js';
 import { openModal } from '../input/uiStack.js';
-import { ROLES, WAVES, gainAt, scoreMidi, cleanScore, freshScore, DRUMS, pitchName, lane, remix, clamp } from '../audio/score.js';
+import { ROLES, WAVES, gainAt, scoreMidi, cleanScore, freshScore, DRUMS, pitchName, lane, remix, clamp, isDrum } from '../audio/score.js';
 import { importMidi,projectSongs } from '../audio/songFile.js';
-import { renderWave,TRACKS, TRACK_LIST, MUSIC_VOICES, previewScore } from '../audio/musicEngine.js';
+import { renderWave,TRACKS, TRACK_LIST, previewScore } from '../audio/musicEngine.js';
+import { KITS, ready } from '../audio/instruments.js';
 
 const paint=['#5261d7','#bd4877','#0c897c','#cd6613','#894bcc','#146ebf'];
-const names={marimba:'Toy marimba',vibes:'Humming lantern',sub:'Velvet bass',drum:'Tin drums'};
+// Every instrument, as the voice list shows it.
+export const VOICE_GROUPS=[
+  ['Keys',{piano:'Piano',epiano:'Electric piano',harpsi:'Harpsichord',organ:'Organ',accordion:'Accordion',celesta:'Celesta',music_box:'Music box',calliope:'Calliope'}],
+  ['Bells and bars',{marimba:'Marimba',vibes:'Vibraphone',bell:'Handbells',kalimba:'Kalimba',steel_drum:'Steel drum',timpani:'Timpani'}],
+  ['Strings',{guitar:'Guitar',electric_guitar:'Electric guitar',violin:'Violin',strings:'String section',pizz:'Plucked strings',harp:'Harp',lute:'Lute',twang:'Banjo',koto:'Koto',oud:'Oud',sitar:'Sitar'}],
+  ['Winds',{flute:'Flute',clarinet:'Clarinet',sax:'Saxophone',trumpet:'Trumpet',brass:'Brass section',ocarina:'Ocarina',ney:'Cane flute',whistle:'Whistle'}],
+  ['Bass',{electric_bass:'Electric bass',upright:'Upright bass',pluck_bass:'Pluck bass',pizz_bass:'Short bass',sub:'Velvet bass',saw_bass:'Buzz bass',tuba:'Tuba',chip_bass:'Chip bass',plain_bass:'Plain bass'}],
+  ['Voices and oddities',{choir:'Choir',cat:'Cat',robot:'Singing robot',kazoo:'Kazoo',rubber_duck:'Rubber duck',jaw_harp:'Jaw harp',wine_glasses:'Wine glasses',theremin:'Theremin'}],
+  ['Synths',{saw_lead:'Saw lead',square_lead:'Square lead',square:'Square',synth:'Synth',pluck:'Synth pluck',chip:'Chip',pure_tone:'Pure tone',toy_chime:'Toy chime',toy_pluck:'Toy pluck',power:'Power chord',custom:'Your own synth'}],
+  ['Pads',{pad:'Soft pad',dark_pad:'Dark pad',synth_pad:'Synth pad',brass_pad:'Brass pad',chip_pad:'Chip pad',drone:'Drone'}],
+  ['Drum kits',{drum:'Tin drums',...Object.fromEntries(Object.entries(KITS).map(([id,k])=>[id,k.name]))}],
+];
+const names=Object.assign({},...VOICE_GROUPS.map(g=>g[1]));
+const drumName=(voice,k)=>KITS[voice]?.drums[k][0]||DRUMS[k];
+const LOW=new Set([...Object.keys(VOICE_GROUPS[4][1]),'timpani']);
 const label=v=>names[v]||v.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
 const btn=(name,click,cls='',disabled=false)=>h('button',{type:'button',class:cls,onclick:click,disabled},name);
 const iconBtn=(name,title,click,disabled=false)=>{const b=btn(svg(name,16),click,'icon',disabled);b.title=title;b.setAttribute('aria-label',title);return b;};
@@ -104,6 +119,7 @@ export function openMusicRoom(ed,key) {
   const current=()=>song.tracks[track], pattern=()=>song.order[clip];
   const busy=()=>!!(run||mapStop||listening);
   const say=text=>{status.textContent=text;};
+  ready(song.tracks.map(l=>l.voice)); // the real recordings this song plays, so that the first tap already sounds
 
   // ---- sound
   function showTransport(){
@@ -146,10 +162,18 @@ export function openMusicRoom(ed,key) {
     lanes.querySelectorAll('.lane').forEach((el,i)=>el.classList.toggle('hit',!!hits[i]?.length));
     for(const k of keys)k.el.classList.toggle('sounding',shown&&!!hits[k.i]?.some(n=>rowPitch(k.i,n.pitch)===k.pitch));
   }
-  const rowPitch=(i,pitch)=>song.tracks[i].voice==='drum'?(pitch%8+8)%8:pitch;
+  const rowPitch=(i,pitch)=>isDrum(song.tracks[i].voice)?(pitch%8+8)%8:pitch;
   function audition(i,pitch){
     sound?.();listening=false;sound=previewScore(song,null,{i,pitch,velocity,length:3});
     if(!run&&!mapStop)showTransport();
+  }
+  // A few notes where this instrument is at home, to judge it by. While the tune plays, the tune itself is the test.
+  function tryOut(i){
+    if(busy())return;
+    const l=song.tracks[i], low=LOW.has(l.voice)?-12:0;
+    const notes=(isDrum(l.voice)?[0,2,1,2]:[low,low+4,low+7,low+12]).map((pitch,k)=>({pattern:0,step:k*2,pitch,length:k===3?6:2}));
+    sound?.();sound=previewScore({...cleanScore(song),order:[0],markers:[],tracks:[{...l,role:'always',mute:false,solo:false,gainMap:[],notes}]});
+    const mine=sound;setTimeout(()=>{if(sound===mine){mine(.4);sound=null;}},2200);
   }
   let heardAt=0,hearTimer;
   // Edits are heard in the running loop. Dials send many values, so pace them.
@@ -174,7 +198,7 @@ export function openMusicRoom(ed,key) {
   function change(fn,again=false){
     remember();fn();
     // Only a note on screen can stay selected.
-    if(selected&&(selected.pattern!==pattern()||!song.tracks.some((l,i)=>(i===track||l.voice==='drum')&&l.notes.includes(selected))))selected=null;
+    if(selected&&(selected.pattern!==pattern()||!song.tracks.some((l,i)=>(i===track||isDrum(l.voice))&&l.notes.includes(selected))))selected=null;
     if(run){if(again)play();else hear();}
     draw();
   }
@@ -310,7 +334,7 @@ export function openMusicRoom(ed,key) {
   let counter,finder;
   function showCount(){
     const notes=current().notes.filter(n=>n.pattern===pattern()), shown=new Set(keys.filter(k=>k.i===track).map(k=>k.pitch));
-    const hidden=current().voice==='drum'?[]:notes.filter(n=>!shown.has(n.pitch));
+    const hidden=isDrum(current().voice)?[]:notes.filter(n=>!shown.has(n.pitch));
     counter.textContent=notes.length+(notes.length===1?' note':' notes');
     finder.textContent='Find hidden notes ('+hidden.length+')';
     finder.style.visibility=hidden.length?'visible':'hidden';
@@ -319,7 +343,7 @@ export function openMusicRoom(ed,key) {
   // Opening an instrument or clip whose notes are all out of range brings them in.
   function reveal(){
     const notes=current().notes.filter(n=>n.pattern===pattern());
-    if(!notes.length||current().voice==='drum')return;
+    if(!notes.length||isDrum(current().voice))return;
     const shown=new Set(pitchRows().rows);
     if(!notes.some(n=>shown.has(n.pitch)))aim(notes[0].pitch);
   }
@@ -510,7 +534,7 @@ export function openMusicRoom(ed,key) {
     if(tab==='tools'){
       const update=fn=>change(()=>l.notes=l.notes.map(n=>n.pattern===p?fn(n):n));
       const shift=d=>update(n=>({...n,pitch:clamp(n.pitch+d,-36,48,0)}));
-      sub.append(bar(btn('Pitch −1',()=>shift(-1),'',l.voice==='drum'),btn('Pitch +1',()=>shift(1),'',l.voice==='drum'),h('span',{class:'rule'}),
+      sub.append(bar(btn('Pitch −1',()=>shift(-1),'',isDrum(l.voice)),btn('Pitch +1',()=>shift(1),'',isDrum(l.voice)),h('span',{class:'rule'}),
         btn('Nudge left',()=>update(n=>({...n,step:(n.step+size()-1)%size()}))),btn('Nudge right',()=>update(n=>({...n,step:(n.step+1)%size()}))),h('span',{class:'rule'}),
         btn('Reverse',()=>update(n=>({...n,step:Math.max(0,size()-n.step-Math.ceil(n.length))}))),
         btn('Snap eighths',()=>update(n=>({...n,delay:0,step:Math.min(size()-2,2*Math.round((n.step+n.delay)/2))})))));
@@ -564,7 +588,7 @@ export function openMusicRoom(ed,key) {
     grip.onkeydown=e=>{const d={ArrowUp:20,ArrowDown:-20}[e.key];if(d){e.preventDefault();setHeight(sub.offsetHeight+d);}};
     return [grip,row,sub];
   }
-  const noteName=(l,n)=>l.voice==='drum'?DRUMS[(n.pitch%8+8)%8]:pitchName(n.pitch);
+  const noteName=(l,n)=>isDrum(l.voice)?drumName(l.voice,(n.pitch%8+8)%8):pitchName(n.pitch);
 
   // ---- drawing
   function drawHeader(){
@@ -590,11 +614,11 @@ export function openMusicRoom(ed,key) {
     const art=document.createElementNS('http://www.w3.org/2000/svg','svg');
     art.setAttribute('viewBox','0 0 '+size()+' 24');art.setAttribute('preserveAspectRatio','none');art.setAttribute('aria-hidden','true');
     const all=song.tracks.map(l=>l.notes.filter(n=>n.pattern===p));
-    const tones=all.flatMap((list,i)=>song.tracks[i].voice==='drum'?[]:list.map(n=>n.pitch));
+    const tones=all.flatMap((list,i)=>isDrum(song.tracks[i].voice)?[]:list.map(n=>n.pitch));
     const low=tones.reduce((a,b)=>Math.min(a,b),0), high=tones.reduce((a,b)=>Math.max(a,b),low+12);
     all.forEach((list,i)=>{
       if(!list.length)return;
-      const drums=song.tracks[i].voice==='drum', line=document.createElementNS(art.namespaceURI,'path');
+      const drums=isDrum(song.tracks[i].voice), line=document.createElementNS(art.namespaceURI,'path');
       line.setAttribute('d',list.slice(0,300).map(n=>'M'+n.step+' '+(drums?22.5:18-16*(n.pitch-low)/(high-low)).toFixed(1)+'h'+(drums?.7:Math.max(.7,n.length-.3)).toFixed(2)).join(''));
       line.setAttribute('stroke',paint[i%paint.length]);line.setAttribute('stroke-width','2');
       if(song.tracks[i].mute)line.setAttribute('opacity','.25');
@@ -640,7 +664,7 @@ export function openMusicRoom(ed,key) {
     list.scrollTop=top;
   }
   function drawSide(){
-    const l=current(), drums=l.voice==='drum', top=side.scrollTop;
+    const l=current(), drums=isDrum(l.voice), top=side.scrollTop;
     const owner=selected&&song.tracks.find(t=>t.notes.includes(selected));
     const adjust=(k,v)=>{if(selected)selected[k]=v;refresh();};
     const own={live:!!selected};
@@ -651,7 +675,8 @@ export function openMusicRoom(ed,key) {
         dial('Delay',Math.round(100*(selected?.delay??delay)),0,95,1,v=>{delay=v/100;adjust('delay',delay);},{unit:'%',title:'How late the note plays, as part of a sixteenth',...own}),
         dial('Length',+(selected?.length??(detail?1:2)).toFixed(2),.25,32,.25,v=>adjust('length',v),{title:'In sixteenths',disabled:!selected,...own})),
       h('section',{},h('h3',{},h('span',{},'Instrument')),
-        field('Voice',select([...MUSIC_VOICES,'drum','custom'].map(v=>[v,label(v)]),l.voice,v=>{change(()=>l.voice=v);audition(track,0);},'Instrument')),
+        field('Voice',h('select',{'aria-label':'Instrument',onchange:e=>{change(()=>l.voice=e.target.value);tryOut(track);}},
+          VOICE_GROUPS.map(([name,group])=>h('optgroup',{label:name},Object.entries(group).map(([id,text])=>h('option',{value:id,selected:id===l.voice},text)))))),
         field('Play with',select(ROLES,l.role,v=>change(()=>l.role=v),'Adaptive layer')),
         dial('Level',Math.round(l.volume*100),0,150,1,v=>l.volume=v/100,{unit:'%'}),
         dial('Octave',l.octave,-2,2,1,v=>l.octave=Math.round(v),{disabled:drums}),
@@ -675,19 +700,19 @@ export function openMusicRoom(ed,key) {
   // The piano roll centres its extra rows around the octave in view.
   const spare=n=>Math.max(0,Math.floor((n-13)/2));
   function range(){
-    if(!detail||current().voice==='drum')return [-36,36];
+    if(!detail||isDrum(current().voice))return [-36,36];
     const n=pitchRows().rows.length;return [-36+spare(n),49-n+spare(n)];
   }
   // Bring a pitch on screen: by whole octaves if they fit, else centred.
   function aim(pitch){
     view=clamp(Math.floor(pitch/12),-3,3,0)*12;
-    if(!detail||current().voice==='drum')return;
+    if(!detail||isDrum(current().voice))return;
     const {rows}=pitchRows();
     if(!rows.includes(pitch))view=clamp(pitch-Math.floor(rows.length/2)+spare(rows.length),...range(),0);
   }
   // How many rows fit decides how much of the keyboard is on screen.
   function pitchRows(){
-    const drums=current().voice==='drum', strip=drums?8:song.tracks.some(t=>t.voice==='drum')?3:0;
+    const drums=isDrum(current().voice), strip=drums?8:song.tracks.some(t=>isDrum(t.voice))?3:0;
     const room=wrap.clientHeight-24;
     if(drums)return {rows:[],row:clamp(Math.floor(room/8),20,44,30)};
     if(detail){
@@ -704,12 +729,12 @@ export function openMusicRoom(ed,key) {
     view=next;drawRoll();
   }
   function drawRoll(){
-    const l=current(), drums=l.voice==='drum', focus=focusKey(wrap), spot=focus&&document.activeElement.cell, left=wrap.scrollLeft, top=wrap.scrollTop;
-    const drum=drums?track:song.tracks.findIndex(t=>t.voice==='drum');
+    const l=current(), drums=isDrum(l.voice), focus=focusKey(wrap), spot=focus&&document.activeElement.cell, left=wrap.scrollLeft, top=wrap.scrollTop;
+    const drum=drums?track:song.tracks.findIndex(t=>isDrum(t.voice));
     const span=detail?1:2, cols=size()/span, {rows:pitches,row}=pitchRows();
     rowCount=pitches.length;
     const rows=pitches.map(p=>[track,p,pitchName(p)]);
-    if(drum>=0)for(let i=(drums?8:3)-1;i>=0;i--)rows.push([drum,i,DRUMS[i]]);
+    if(drum>=0)for(let i=(drums?8:3)-1;i>=0;i--)rows.push([drum,i,drumName(song.tracks[drum].voice,i)]);
     counter=h('span',{class:'count',role:'status'});finder=btn('',null);
     tools.replaceChildren(h('h3',{class:'which'},'Pattern '+letter(pattern())),
       h('div',{class:'seg',role:'group','aria-label':'Grid detail'},[[false,'Simple stamps'],[true,'Piano roll']].map(([v,name])=>{const b=btn(name,()=>{detail=v;draw();},detail===v?'on':'');b.setAttribute('aria-pressed',String(detail===v));return b;})),
@@ -726,17 +751,21 @@ export function openMusicRoom(ed,key) {
     }
     cells=[];matrix=[];keys=[];
     rows.forEach(([i,pitch,name],y)=>{
-      const black=name.includes('♯'), isDrum=song.tracks[i].voice==='drum', first=isDrum&&y>0&&!drums&&rows[y-1][0]!==i;
-      const shade=(black?' dark':'')+(!isDrum&&pitch%12===0?' root':'')+(first?' top':'');
+      const black=name.includes('♯'), drumRow=isDrum(song.tracks[i].voice), first=drumRow&&y>0&&!drums&&rows[y-1][0]!==i;
+      const shade=(black?' dark':'')+(!drumRow&&pitch%12===0?' root':'')+(first?' top':'');
       const strike=()=>{
         audition(i,pitch);
-        if(armed&&pulse>=0){
-          const step=Math.floor((pulse%size())/span)*span;
-          remember();const n=place(i,pitch,step,span);n.pattern=song.order[Math.floor(pulse/size())];hear();refresh();soon();
+        // Write the tap on the nearest step to what is heard, not the one before it: a tap a hair early belongs to the beat it aims at.
+        const at=armed?run?.place16():null;
+        if(at!=null){
+          const whole=Math.round(at/span)*span, total=size()*song.order.length, spot=whole%total;
+          const p=song.order[Math.floor(spot/size())], step=spot%size();
+          if(song.tracks[i].notes.some(n=>n.pattern===p&&n.step===step&&n.pitch===pitch))return;
+          remember();const n=place(i,pitch,step,span);n.pattern=p;run.played(whole,i,pitch);hear();refresh();soon();
         }
       };
       // Sound on the press itself: recording taps must not wait for the release.
-      const key=btn(name,e=>{if(!e.detail)strike();},'key'+(black?' black':'')+(isDrum?' drum':'')+(first?' top':''));
+      const key=btn(name,e=>{if(!e.detail)strike();},'key'+(black?' black':'')+(drumRow?' drum':'')+(first?' top':''));
       key.onpointerdown=e=>{if(e.button===0)strike();};
       key.dataset.f='key:'+i+':'+pitch;keys.push({el:key,i,pitch});
       grid.append(key);matrix[y]=[];
@@ -774,7 +803,7 @@ export function openMusicRoom(ed,key) {
   };
   let turn=0;
   wrap.addEventListener('wheel',e=>{
-    if(drag||e.ctrlKey||e.shiftKey||!e.deltaY||current().voice==='drum')return;
+    if(drag||e.ctrlKey||e.shiftKey||!e.deltaY||isDrum(current().voice))return;
     // A grid taller than its frame scrolls to its edge first.
     if(e.deltaY<0?wrap.scrollTop>1:wrap.scrollTop+wrap.clientHeight<wrap.scrollHeight-1)return;
     e.preventDefault();turn+=e.deltaY*(e.deltaMode?30:1);

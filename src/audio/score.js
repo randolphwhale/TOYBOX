@@ -1,15 +1,21 @@
 // Music Room scores store pitch in semitones from C4, time in sixteenths.
 // A pattern is two bars. Repeated letters in the order share all their notes.
+import { oldLane, oldDrum } from './levels.js';
 export const LENGTH = 32;
 export const ROLES = [['always','Always'],['speed','Speed'],['water','Water'],['danger','Danger'],['intensity','Intensity'],['night','Night'],['day','Day'],['rain','Rain / storm'],['snow','Snow'],['spring','Spring'],['summer','Summer'],['autumn','Autumn'],['winter','Winter'],['finalLap','Last lap'],['leading','Race leader'],['pet','Pet in party'],['health','Low health']];
 export const WAVES = ['sine','triangle','square','sawtooth'];
 export const DRUMS = ['Kick','Snare','Hat','Tom','Clap','Open hat','Rim','Crash'];
+// voices whose eight rows are eight sounds, not pitches (their sounds: instruments.js KITS)
+export const DRUM_VOICES = ['drum','club_drums','hand_drums','kitchen_drums'];
+// General MIDI keys nearest to the sounds of each kit
+const KIT_KEYS = {club_drums:[36,38,42,41,39,46,56,49], hand_drums:[64,63,70,65,60,54,75,73]};
+export const isDrum = voice => DRUM_VOICES.includes(voice);
 export const PITCH = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 export const pitchName = n => PITCH[(n % 12 + 12) % 12] + (4 + Math.floor(n / 12));
 export const clamp = (n,min,max,fallback) => Number.isFinite(+n) ? Math.min(max,Math.max(min,+n)) : fallback;
 export const lane = voice => ({voice, echo:0, room:0, volume:0.85, pan:0, filter:18000, octave:0, mute:false, solo:false, role:'always', notes:[],shape:'triangle',attack:0.01,release:0.18,vibrato:0,detune:0, gainMap:[]});
 export function freshScore(name = 'My tune') {
-  return {version:2,name,sig:4,bpm:112,swing:0,markers:[],order:[0],tracks:['marimba','vibes','sub','drum'].map(lane)};
+  return {version:2,levels:1,name,sig:4,bpm:112,swing:0,markers:[],order:[0],tracks:['marimba','vibes','sub','drum'].map(lane)};
 }
 export function cleanScore(raw) {
   const s = freshScore(String(raw?.name || 'My tune').slice(0,44));
@@ -45,6 +51,11 @@ export function cleanScore(raw) {
       l.notes.push({pattern:Math.round(clamp(n.pattern,0,25,0)),step:Math.round(clamp(n.step,0,31,0)),
         pitch:Math.round(clamp(n.pitch,-36,48,0)),length:clamp(n.length,0.25,32,2),
         velocity:clamp(n.velocity,0.05,1.5,1),delay:clamp(n.delay,0,0.95,0)});
+    }
+    // A song from before the instruments were levelled keeps the mix it was made with.
+    if (raw.levels!==1) {
+      if (l.voice==='drum') for (const n of l.notes) n.velocity=clamp(n.velocity*oldDrum(n.pitch),0.05,1.5,1);
+      else l.volume=Math.min(1.5,l.volume*oldLane(l.voice));
     }
     return l;
   });
@@ -116,9 +127,11 @@ export function scoreMidi(raw) {
   };
   if(s.name)meta(3,s.name);
   if(s.credit)meta(2,s.credit);
-  const programs={marimba:12,bell:14,vibes:11,celesta:8,epiano:4,lute:24,harp:46,sub:38,tuba:58,organ:19,brass:61,flute:73,strings:48,choir:52};
-  const drums=[36,38,42,45,39,46,37,49];
-  const channel=(l,i)=>l.voice==='drum'?9:i<9?i:i+1;
+  const programs={marimba:12,bell:14,vibes:11,celesta:8,epiano:4,lute:24,harp:46,sub:38,tuba:58,organ:19,brass:61,flute:73,strings:48,choir:52,
+    piano:0,harpsi:6,music_box:10,accordion:21,guitar:25,electric_guitar:29,electric_bass:33,upright:32,violin:40,pizz:45,timpani:47,trumpet:56,sax:65,clarinet:71,
+    ocarina:79,whistle:78,sitar:104,koto:107,kalimba:108,steel_drum:114,twang:105,calliope:82,saw_lead:81};
+  const tin=[36,38,42,45,39,46,37,49], drums=voice=>KIT_KEYS[voice]||tin;
+  const channel=(l,i)=>isDrum(l.voice)?9:i<9?i:i+1;
   s.tracks.forEach((l,i)=>{
     const c=channel(l,i);
     if(c===9)return;
@@ -133,7 +146,7 @@ export function scoreMidi(raw) {
     }
     for(const n of s.steps[step]){
       const l=s.tracks[n.i], c=channel(l,n.i);
-      const pitch=c===9?drums[(n.pitch%8+8)%8]:Math.min(127,Math.max(0,60+n.pitch+12*l.octave));
+      const pitch=c===9?drums(l.voice)[(n.pitch%8+8)%8]:Math.min(127,Math.max(0,60+n.pitch+12*l.octave));
       const vel=Math.min(127,Math.round(96*l.volume*n.velocity));if(!vel)continue;
       const start=Math.round(tick*(step+n.delay+(step%4===2?s.swing*2:0)));
       event(start,[144+c,pitch,vel]);

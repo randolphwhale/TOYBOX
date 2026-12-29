@@ -237,6 +237,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Shaders never multiply the running time by a value that can change. Add the movement up frame by frame. *(ours)* [by eye]
 - [ ] Code the title screen uses does not import from the meadow, editor or play chunks; `dev/qa/w3_chunks.mjs` checks it. *(ours)* [check: w3_chunks]
 - [ ] Sound goes through `sfx` or the music engine, never its own AudioContext. Code that keeps audio nodes listens to `onRenew`. *(ours)* [check: audio]
+- [ ] Give each new instrument or drum kit a plain name, an entry in the Music Room and a measured level in `src/audio/levels.js`. Check tuning and listen for clicks at the start and end of notes. For recordings, use CC0 sources, keep the source details and encode at 128 kbps. *(ours)* [check: musicVoices, musicLevels]
 - [ ] A sign over a piece shows only where its key works: the sign and the key ask the same function. For rides that is `rideInReach()`. *(ours)* [check: rideSign]
 - [ ] Every setting of the player is in Settings, once. Other menus open it (`app.openSettings`) and hold no switch or level of their own. *(w: Options and Settings held the same things twice)* [check: oneSettings]
 - [ ] In a 2D view, anything Lad can use within 2 m of depth works whichever way he faces. *(w)* [check: paths2d]
