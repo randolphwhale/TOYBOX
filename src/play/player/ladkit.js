@@ -161,13 +161,15 @@ export function buildSuccessorLad(pm, M) {
   const seat = own(lass ? 'under' : 'bottom', add(loft(hips, { seg: n(lass ? 16 : 12), rings: n(lass ? 6 : 4) }), lass ? M.skin : M.shorts, ti)); // his shorts; her hips, with black briefs over them (BASE in wardrobe/parts.js)
   if (lass) {
     seat.geometry.scale(0.71, 0.72, 0.55);
-    // The legs pivot independently. Leave just enough room over the seat
-    // for the low-poly faces to clear it when a raised boot reveals the seam.
-    const base = briefs(hips, { seg: n(26), rings: n(7), off: 1.02, lap: 0.08, top: 0.72 });
-    const pos = base.attributes.position, floor = hips[0][0];
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i);
-      if (y < floor) pos.setY(i, floor + (y - floor) * 0.45);
+    // Pair front and back samples at the seam. Turn the last row into
+    // the seat so a raised leg never exposes a floating, paper-thin edge.
+    const seg = 4 * Math.round(n(26) / 4), rings = n(7) + 1;
+    const base = briefs(hips, { seg, rings, off: 1.055, lap: 0.24, top: 0.72 });
+    const pos = base.attributes.position, stride = seg + 1;
+    for (let i = rings * stride; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      pos.setXYZ(i - stride, x, y, z);
+      pos.setXYZ(i, x * 0.78, y + 0.022, z * 0.78);
     }
     base.scale(0.71, 0.72, 0.55);
     base.computeVertexNormals();
