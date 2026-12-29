@@ -65,7 +65,10 @@ function buildMesh(part) {
 }
 
 class BrickBlock extends BrickEntity {
-  constructor(part, ctx) { super(part, ctx); this.breakable = true; for (let i = 0; i < LOOKS; i++) pieces(i); }
+  // hitSurface: Lad's swings find it by its surface (systems/combat.js strikeSolids), so his spin leaves it to that as well
+  constructor(part, ctx) { super(part, ctx); this.breakable = true; this.hitSurface = true; for (let i = 0; i < LOOKS; i++) pieces(i); }
+  // every attack of his breaks it (w), whatever he holds. Only the slap on tiptoe, which is meant to make no noise, does not
+  onHit(hit, ctx) { if (hit?.melee && !hit.quiet) this.breakApart(ctx, hit); else super.onHit(hit, ctx); }
   update(dt) {
     if (!(this.bumpT > 0)) return; this.bumpT = Math.max(0, this.bumpT - dt);
     bumpPose(this.object3D, 0.24 * (1 - this.bumpT / 0.22)); this.body.position.y /= this.scale.y;
@@ -97,7 +100,7 @@ class BrickBits extends Entity {
 
 export const brickDefs = [
   {
-    id: 'brick_block', category: 'land', inside: { when: ['broken', 'bumped'] }, label: 'Brick', description: 'Breaks when ground pounded, hit by a shell or blown up, and when a grown Lad bumps it from below. Made larger, it has more bricks', size: [1, 1, 1], scaleMode: 'xyz', props: {},
+    id: 'brick_block', category: 'land', inside: { when: ['broken', 'bumped'] }, label: 'Brick', description: 'Breaks when Lad punches, kicks, spins into or ground pounds it, when a weapon swing or a shell hits it, when it is blown up, and when a grown Lad bumps it from below. Made larger, it has more bricks', size: [1, 1, 1], scaleMode: 'xyz', props: {},
     palette: SLOTS, hideWash: true, repeatMesh: true, meshVariant: (part) => (sizeOf(part).every((v) => v < 1.5) ? seedOf(part, [0, 0, 0]) : (part.pos || []).join() + partYaw(part)), buildMesh, colliders: () => [box(1, 1, 1, [0, 0, 0], { tag: 'brick' })], create: (part, ctx) => new BrickBlock(part, ctx),
   },
   { id: 'brick_bits', hidden: true, category: 'land', label: 'Brick lumps', description: 'The lumps of a broken Brick', size: [1, 1, 1], scaleMode: 'none', props: {}, buildMesh: () => new THREE.Group(), colliders: () => [], create: (part, ctx) => new BrickBits(part, ctx) },

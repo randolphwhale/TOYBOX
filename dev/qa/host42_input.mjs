@@ -22,7 +22,7 @@ async function test(name,check,type='enemy_knight'){
   const tick=(n=1)=>{while(n-->0)w.update(1/60)};
   const key=(code,value=true)=>i.simulateKey(code,value);
   const tap=code=>{key(code);key(code,false)};
-  const chord=(action='KeyE',crouch='ShiftLeft')=>{key(crouch);tap(action);key(crouch,false)};
+  const chord=(action='KeyQ',crouch='ShiftLeft')=>{key(crouch);tap(action);key(crouch,false)};
   const stall=(button='action')=>{
    assert.ok(i._latch[button].down,button+' latch');
    i._lastPoll=performance.now()-4600;i._latch[button].t=i._lastPoll+10;
@@ -39,15 +39,15 @@ await test('short chord before a slow WebGL frame',({chord,stall,tick,held,free,
  chord();stall();tick(20);held();
  i.simulateMouse(0,true);tick(40);assert.equal(b.focus,1);assert.ok(fp.scoped);
  i.simulateMouse(0,false);tick(4);assert.ok(!fp.scoped);
- tap('KeyE');stall();tick(2);free();
+ tap('KeyQ');stall();tick(2);free();
 },'watch_nest');
 await test('cancel on blur or disabled input',({chord,stall,tick,free,i})=>{
  chord();stall();i.simulateBlur();tick(3);free();
  chord();i.enabled=false;stall();tick(3);i.enabled=true;tick(3);free();
 });
 await test('unrelated stale interaction and reversed chord stay inert',({tap,stall,free,tick,i})=>{
- tap('KeyE');stall();tick();free();
- tap('KeyE');tap('ShiftLeft');tick();free();
+ tap('KeyQ');stall();tick();free();
+ tap('KeyQ');tap('ShiftLeft');tick();free();
 });
 await test('capture survives a frame recording',({chord,i,tick,held})=>{
  chord();i.poll(1/60);const frame=i.snapshot();i.clearEdges();i.simulateBlur();
@@ -56,11 +56,11 @@ await test('capture survives a frame recording',({chord,i,tick,held})=>{
 await test('a held trigger and swap cannot leak to equipment',({i,b,eq,key,chord,held,free,tick,tap})=>{
  chord();tick(23);held();
  const id=eq.active,start=eq.clip(id);
- i.simulateMouse(0,true);i.simulateMouse(1,true);i.simulateMouse(2,true);key('KeyQ');key('KeyF');tick(9);held();
- tap('KeyE');tick(40);free();
+ i.simulateMouse(0,true);i.simulateMouse(1,true);i.simulateMouse(2,true);key('KeyC');key('KeyF');tick(9);held();
+ tap('KeyQ');tick(40);free();
  assert.equal(eq.active,id);assert.equal(eq.clip(id),start);assert.equal(eq.list.length,2);
  assert.ok(!i.attack.held&&!i.spin.held&&!i.aim.held&&!i.cast.held&&!i.swap.held);
- i.simulateMouse(0,false);i.simulateMouse(1,false);i.simulateMouse(2,false);key('KeyQ',false);key('KeyF',false);tick(3);
+ i.simulateMouse(0,false);i.simulateMouse(1,false);i.simulateMouse(2,false);key('KeyC',false);key('KeyF',false);tick(3);
  assert.equal(eq.active,id);assert.equal(eq.list.length,2);
  i.simulateMouse(2,true);tick(1);assert.equal(eq.clip(id),start-1);
 });
@@ -82,7 +82,7 @@ await test('mid-turn binding change replaces old action',({i,chord,tap,tick,held
  chord();tick(23);held();
  assert.ok(i.bindings.assign('action','KeyY',{context:'foot',slot:'a'}).ok);
  assert.equal(glyph('action'),'Y');
- tap('KeyE');tick(3);held();tap('KeyY');tick(3);free();
+ tap('KeyQ');tick(3);held();tap('KeyY');tick(3);free();
 });
 for(const frames of [3,42])await test('standard pad and Y ownership '+frames,({i,b,fp,eq,tick,held,free})=>{
  const pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};

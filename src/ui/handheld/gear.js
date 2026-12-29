@@ -65,5 +65,6 @@ export function spells(g, o) {
   if (!o.free) bar(g, Math.round(mid - W / 2), y, W, 10, o.mana, o.dry ? C.red : C.blue, o.cost);
 }
 // ---- the wardrobe: a patch with the shirt and its key beside it
-export const chipSize = (key) => ({ w: 40 + (key ? keyWidth(key) + 10 : 0), h: 42 });
-export function chip(g, key, paint) { const { w } = chipSize(key); if (key) { wool(g, 1, 6, w - 20, 27); drawKey(g, key, 8, 9, { face: C.cream, edge: C.creamDark, color: C.ink }); } under(g, disc(w - 21, 19, 17)); fill(g, C.redDark, disc(w - 21, 20, 17)); face(g, C.red, disc(w - 21, 18.5, 17), 'knit'); fill(g, C.cream, disc(w - 21, 18.5, 13.5)); paint(g, w - 21, 18.5); }
+const lead = (hold) => (hold ? Math.ceil(textWidth(hold)) + 5 : 0);
+export const chipSize = (key, hold = '') => ({ w: 40 + (key ? keyWidth(key) + 10 + lead(hold) : 0), h: 42 });
+export function chip(g, key, paint, hold = '') { const { w } = chipSize(key, hold); if (key) { wool(g, 1, 6, w - 20, 27); if (hold) drawText(g, hold, 8, 11, { color: C.cream }); drawKey(g, key, 8 + lead(hold), 9, { face: C.cream, edge: C.creamDark, color: C.ink }); } under(g, disc(w - 21, 19, 17)); fill(g, C.redDark, disc(w - 21, 20, 17)); face(g, C.red, disc(w - 21, 18.5, 17), 'knit'); fill(g, C.cream, disc(w - 21, 18.5, 13.5)); paint(g, w - 21, 18.5); }

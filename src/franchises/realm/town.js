@@ -45,7 +45,7 @@ export const DIALOGUES = {
     { id: 'gem', say: 'A Forge Gem! Give it here and I\'ll temper your blade.', choices: [{ label: 'Hand it over', goto: 'thanks', do: [{ do: 'give', value: 'sparks' }] }, { label: 'Keep it', goto: '$end' }] },
     { id: 'thanks', say: 'There. It\'ll cut through Fort Walls like butter. Well. Like cold butter.', emote: 'happy', goto: '$end' },
     { id: 'b', say: 'What do you need?', choices: [{ label: 'Armour?', goto: 'armour' }, { label: 'How do I break walls?', goto: 'walls' }, { label: 'Nice anvil', goto: 'anvil' }] },
-    { id: 'armour', say: 'The Knight Suit stands in the armoury. Crouch behind the shield and nothing from the front gets through. Press {action} to charge.', goto: '$end' },
+    { id: 'armour', say: 'The Knight Suit stands in the armoury. Crouch behind the shield and nothing from the front gets through. Press {dive} to charge.', goto: '$end' },
     { id: 'walls', say: 'Swords barely scratch stone. Hammers, bombs, a Shield Charge, a trebuchet stone: those bring a wall down.', goto: '$end' },
     { id: 'anvil', say: 'Forged it myself. On another anvil. Don\'t ask.', emote: 'surprised', goto: '$end' }] },
   quillon_talk: { start: 'a', nodes: [
@@ -53,7 +53,7 @@ export const DIALOGUES = {
       { label: 'Teach me magic', goto: 'teach' }, { label: 'What does the grimoire do?', goto: 'grim' }, { label: 'Can I borrow your robe?', goto: 'robe' }] },
     { id: 'teach', say: 'Fire melts frost, frost calms fire, storm finds metal. Rune Sentinels only feel the element their runes show.', goto: '$end' },
     { id: 'grim', say: 'It writes ice floes onto the moat, then burns them away. Close it for good and the floes freeze solid.', goto: '$end' },
-    { id: 'robe', say: 'It is on the lectern in my tower. With it on, jump and press {action} to blink through iron bars.', set: [{ flag: 'realm_robe_hint' }], goto: '$end' }] },
+    { id: 'robe', say: 'It is on the lectern in my tower. With it on, jump and press {dive} to blink through iron bars.', set: [{ flag: 'realm_robe_hint' }], goto: '$end' }] },
   bram_talk: { start: 'a', nodes: [
     { id: 'a', say: 'Are you a real knight? Can I hold your sword? Just for a second?', emote: 'happy', choices: [
       { label: 'Any tips, squire?', goto: 'tip' }, { label: 'What are you doing?', goto: 'doing' }, { label: 'Later, Bram', goto: 'later' }] },

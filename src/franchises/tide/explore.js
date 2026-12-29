@@ -23,10 +23,10 @@ const _v = new THREE.Vector3();
 // ------------------------------------------------------------ data registrations (idempotent: the kit keys them by id)
 registerGateStyle(FR, { label: 'Brinebeard brass', frame: 0x1fa6a8, trim: 0xc9a43a, glow: 0x7ff5e8, stone: 'coral', shape: 'round', breakFx: 'bubbles', sound: 'clank' });
 export const DIVER_AB = defineAbility({ id: 'pearl_diver', label: 'Pearl Diver Suit', color: 0xc9a43a, icon: 'suit', kind: 'suit', suit: 'pearl_diver', franchise: FR, gateWord: 'depth hatches and breath gates',
-  verb: 'Under water your air never runs out; press {action} to bubble-jet. Depth Hatches crank open and Breath Gates let you through',
+  verb: 'Under water your air never runs out; press {dive} to bubble-jet. Depth Hatches crank open and Breath Gates let you through',
   blurb: 'A brass-helmeted diving suit with a lamp. The deep is yours.' });
 export const GULL_AB = defineAbility({ id: 'gullwing', label: 'Gullwing Cape', color: 0xf4f7fa, icon: 'suit', kind: 'suit', suit: 'gullwing', franchise: FR, gateWord: 'gull gaps',
-  verb: 'Press {jump} in the air to flap (three times), hold it to soar; {action} in the air to dive-bomb',
+  verb: 'Press {jump} in the air to flap (three times), hold it to soar; {dive} in the air to dive-bomb',
   blurb: 'A cape of gull feathers. Three flaps and a long glide carry you mast to mast.' });
 defineKeyItem({ id: 'brass_compass', label: 'Brass Compass', color: 0xc9a43a, icon: 'map', franchise: FR, blurb: 'Its needle cuts through any fog. Opens Fog Seals.' });
 defineKeyItem({ id: 'pearl_key', label: 'Pearl Key', color: 0xf6f0ff, icon: 'key', franchise: FR, blurb: 'A key carved from one great pearl. Opens Pearl Doors.' });

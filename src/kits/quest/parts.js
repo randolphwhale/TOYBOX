@@ -275,7 +275,7 @@ class HookAnchor extends QPart {
     const hot = can && d <= this.reach;
     const k = hot ? 1.2 + Math.sin(this.t * 8) * 0.4 : 0.6; if (r.material?.emissiveIntensity !== undefined) { if (!r.material._mvOwn) { r.material = r.material.clone(); r.material._mvOwn = true; } r.material.emissiveIntensity = k; }
     this.refs.inner && (this.refs.inner.rotation.y += dt * (hot ? 4 : 1));
-    if (hot && d < this.reach && this.Q.zip == null && !p.grounded && d < 7) this.Q.hintAt(actionGlyph('action') + ' Snaplash', 0x52d06a, 'grapple');
+    if (hot && d < this.reach && this.Q.zip == null && !p.grounded && d < 7) this.Q.hintAt(actionGlyph('dive') + ' Snaplash', 0x52d06a, 'grapple');
     else if (!can && d < 4) this.Q.hintAt(needLabel('ability:grapple'), 0x52d06a, 'grapple');
   }
   dispose() { this.Q.anchors.delete(this); super.dispose(); }

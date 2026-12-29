@@ -202,7 +202,7 @@ export function attachActivities(H) {
       if (k >= 1) { const ff = F.f; endFishing(null); A.cool = 0.6; }
     }
   }
-  function lockMove(inp) { if (!inp) return; if (inp.move) { inp.move.x = 0; inp.move.z = 0; } for (const n of ['jump', 'crouch', 'action', 'aim', 'cast', 'swap']) { const s = inp[n]; if (s) { s.pressed = false; s.held = false; } } }
+  function lockMove(inp) { if (!inp) return; if (inp.move) { inp.move.x = 0; inp.move.z = 0; } for (const n of ['jump', 'crouch', 'action', 'dive', 'aim', 'cast', 'swap']) { const s = inp[n]; if (s) { s.pressed = false; s.held = false; } } }
   function startReel(F) {
     const s = F.target; F.f = s.f; F.st = 'reel'; F.t = 0; F.prog = 0.3; F.ten = 0.3; F.dir = 1; F.run = 0; F.runT = 1.5; F.leap = 0; F.leapT = 1.2; F.flipT = 0.8; F.rest = 0; F.restT = 1.5;
     s.dead = true; unscene(s.mesh); if (F.pond) { const i = F.pond.shadows.indexOf(s); if (i >= 0) F.pond.shadows.splice(i, 1); }

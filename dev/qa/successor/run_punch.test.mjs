@@ -157,7 +157,7 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   S.w.sim.play({ v: 1, dt: DT, seed: 1, hashes: [], frames: [...Array(5).fill([0, 0, 0, 0, 0]), ...Array(5).fill([0, 0, 8, 0, 0]), ...Array(30).fill([0, 0, 0, 0, 0])] }, { restart: false });
   S.run(8); ok(S.p.state === 'spin', 'an old recording still spins on attack', S.p.state); S.run(40);
   const R = stage(); R.w.sim.record({}); R.key('KeyW'); R.key('KeyC'); R.run(40); R.click(2); R.run(10); R.click(0); R.run(30); const rec = R.w.sim.stopRecording(), end = R.p.pos.clone();
-  const T = stage(); T.w.sim.play(rec, { restart: false }); T.run(rec.frames.length); ok(rec.scheme === 2 && T.p.pos.distanceTo(end) < 0.01 && T.moves.includes('run') && T.moves.includes('spin'), 'a new recording plays back running and spinning', `${f2(T.p.pos.distanceTo(end))} m, ${T.moves.join()}`);
+  const T = stage(); T.w.sim.play(rec, { restart: false }); T.run(rec.frames.length); ok(rec.scheme === 3 && T.p.pos.distanceTo(end) < 0.01 && T.moves.includes('run') && T.moves.includes('spin'), 'a new recording plays back running and spinning', `${f2(T.p.pos.distanceTo(end))} m, ${T.moves.join()}`);
   const b = (binds) => createBindings({ v: 1, binds });
   ok(b({ foot: { jump: { a: 'KeyC' } } }).conflicts().every((c) => c.context === 'vehicle') && b({ foot: { jump: { a: 'KeyC' } } }).slots('jump').a === 'KeyC', 'old saves: a chosen key keeps its job');
   const q = b({ foot: { action: { a: 'ShiftLeft' }, swap: { a: 'KeyC' }, journal: { m: 'Mouse2' } } }); ok(q.conflicts().length === 0 && q.slots('crouch').a && q.slots('action').a === 'ShiftLeft', 'old saves: displaced moves find a free key', JSON.stringify([q.slots('run'), q.slots('crouch'), q.slots('attack'), q.conflicts()]));

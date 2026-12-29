@@ -83,12 +83,8 @@ const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // +x, -x, +z, -z
 // next: is there a block of the same piece right beside this one, in the order of SIDES
 function whole(s, seed, at, next = []) { const k = ((seed % SEEDS) + SEEDS) % SEEDS; box(s, 0.5 - IN, 0, 1 - 0.035, at, cell.mortar, cell.mortar, cell.under, 0); for (const b of plan(k % LOOKS)) brick(s, b, 0, { at, turn: Math.floor(k / LOOKS) });
   const h = HR + J + 0.004, p = (x, z) => V3(at.x + x * h, at.y + 0.984, at.z + z * h); s.face([p(-1, 1), p(1, 1), p(1, -1), p(-1, -1)], V3(0, 1, 0), cell.heart, FULL); // the heart brick, pointed
-  // where no block of the same piece follows, a finger of mortar in the middle of each joint reaches out to the edge. It is as dark as the joint and
-  // hardly shows, but it keeps the sky from gleaming through between two Bricks that stand side by side.
-  SIDES.forEach(([x, z], n) => { if (next[n]) return; const T = 0.04, r0 = 0.45, r1 = 0.4985, f = (r, a, y) => V3(at.x + x * r + z * a, at.y + y, at.z + z * r - x * a);
-    for (let j = 0; j < COL; j++) { const a = j ? j * H - 0.012 : 0.002, b = j * H + J + 0.012, uv = [[0, a], [1, a], [1, b], [0, b]]; s.face([f(r1, -T, a), f(r1, T, a), f(r1, T, b), f(r1, -T, b)], V3(x, 0, z), cell.mortar, uv); for (const e of [-1, 1]) s.face([f(r0, T * e, a), f(r1, T * e, a), f(r1, T * e, b), f(r0, T * e, b)], V3(z * e, 0, -x * e), cell.mortar, uv); s.face([f(r0, -T, a), f(r1, -T, a), f(r1, T, a), f(r0, T, a)], V3(0, -1, 0), cell.mortar, [[0, a], [1, a], [1, a], [0, a]]); } });
   // beside another block of the same piece the mortar of each bed joint carries on to the edge, 4.5 cm behind the brick faces, so the joints run through without a
-  // gleam of sky. Only on those sides: at a free corner the ends would stick out. The lowest one has a back too, seen from below.
+  // gleam of sky. Only on those sides: at a free side any mortar that reaches out to the edge shows as a dark bit between the bricks. The lowest one has a back too, seen from below.
   SIDES.forEach(([x, z], n) => { for (const e of [-1, 1]) { if (!next[n] === !next[SIDES.findIndex(([i, k]) => i === z * e && k === -x * e)] || next[n]) continue;
     for (let j = 0; j < COL; j++) for (const o of j ? [1] : [1, -1]) { const r = o > 0 ? MF : MF - 0.004, f = (a, y) => V3(at.x + x * r + z * a * e, at.y + y, at.z + z * r - x * a * e), a = j ? j * H - 0.012 : 0.002, b = j * H + J + 0.012; s.face([f(0.44, a), f(LAP, a), f(LAP, b), f(0.44, b)], V3(x * o, 0, z * o), cell.mortar, [[0, a], [1, a], [1, b], [0, b]]); } } });
 }

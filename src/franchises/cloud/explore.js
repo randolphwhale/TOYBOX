@@ -11,7 +11,7 @@ const ok = typeof KQ.mvGate === 'function' && typeof KQ.defineAbility === 'funct
 if (ok) {
   KQ.registerGateStyle(FR, { label: 'Academy brass', frame: 0xc87a3a, trim: 0xd8342c, glow: 0x9fe8ff, stone: 'metal', shape: 'round', breakFx: 'sparks', sound: 'clang' });
   KQ.defineAbility({ id: 'cloud_galecape', label: 'Gale Cape', color: 0x9fe8ff, icon: 'glide', kind: 'suit', suit: 'cloud_galecape', franchise: FR, gateWord: 'crosswind gaps',
-    verb: 'Hold {jump} while falling to glide; press {action} in mid-air to tack (air dash, twice)', blurb: 'The academy flight cape: glide, tack twice in the air and puff a palm gust. Opens Gale Doors.' });
+    verb: 'Hold {jump} while falling to glide; press {dive} in mid-air to tack (air dash, twice)', blurb: 'The academy flight cape: glide, tack twice in the air and puff a palm gust. Opens Gale Doors.' });
   KQ.defineAbility({ id: 'cloud_stormcaller', label: 'Stormcaller Coat', color: 0xfff36a, icon: 'energy', kind: 'suit', suit: 'cloud_stormcaller', franchise: FR, gateWord: 'storm locks',
     verb: 'Press {crouch} in mid-air for a Lightning Pound; it charges clouds and storm locks', blurb: 'A heavy storm-cloth coat: lightning pound, shock immunity and spark bolts. Opens Storm Locks.' });
   KQ.defineKeyItem({ id: 'cloud_commission', label: 'Captain\'s Commission', color: 0xd8342c, icon: 'flag', franchise: FR, blurb: 'Signed by the Headmaster: opens the Captains\' Gate.' });

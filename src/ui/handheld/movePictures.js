@@ -10,9 +10,9 @@ import { C, flat as fill, rr, disc, poly, star } from './style.js';
 export const PIC = 34, RED = C.red, DARK = C.mark, JUST_KEYS = new Set(['punchCombo']);
 export const MOVE_KEYS = {
   jump: '{jump}', doubleJump: '{jump}+{jump}', tripleJump: '{jump}+{jump}+{jump}', longJump: '{crouch}+{jump}', flips: '{crouch}+{jump}', rollJump: '{jump}', twirl: '{spin}+{jump}', poundJump: '{jump}',
-  run: '{up}+{up}', roll: '{crouch}+{action}', airJump: '{jump}', airSpin: '{spin}', dive: '{action}', groundPound: '{crouch}', punch: '{attack}', slap: '{tiptoe}+{spin}', bigPunch: '{attack}', tornado: '{spin} {attack}', bigKick: '{crouch}+{attack}', punchCombo: '{attack}+{attack}+{attack}', airPunch: '{attack}',
+  run: '{up}+{up}', roll: '{crouch}+{dive}', airJump: '{jump}', airSpin: '{spin}', dive: '{dive}', groundPound: '{crouch}', punch: '{attack}', slap: '{tiptoe}+{spin}', bigPunch: '{attack}', tornado: '{spin} {attack}', bigKick: '{crouch}+{attack}', punchCombo: '{attack}+{attack}+{attack}', airPunch: '{attack}',
   standKick: '{attack}+{crouch}+{attack}', burstKick: '{attack}+{attack}+{crouch}+{attack}', downPunch: '{attack}+{crouch}+{attack}+{attack}', flipKick: '{attack}+{crouch}+{attack}+{crouch}+{attack}',
-  sweepKick: '{crouch}+{attack}', slideKick: '{crouch}+{attack}', runPunch: '{attack}', spinPunch: '{spin} {attack}', flyKick: '{action} {attack}', backKick: '{crouch}+{jump}+{attack}', runStop: '', grabFoe: '{action}',
+  sweepKick: '{crouch}+{attack}', slideKick: '{crouch}+{attack}', runPunch: '{attack}', spinPunch: '{spin} {attack}', flyKick: '{dive} {attack}', backKick: '{crouch}+{jump}+{attack}', runStop: '', grabFoe: '{action}',
   spin: '{spin}', weaponSpin: '{spin}', wallKick: '{jump}', ledgeGrab: '', climb: '', climbLeap: '{climb:jump}', swimDash: '{swim:spin}', waterJump: '{swim:jump}',
 };
 const line = (g, w, color, fn) => { g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); fn(g); g.stroke(); };

@@ -13,6 +13,7 @@
 // Input on climbables: move forward/back (raw move.z) = up/down; left/right (camera-relative) = sideways / orbit / pump;
 // jump = leap (back leap, side leap with a side key, pole leap, bars swing-off, rope release); crouch = slide (drop on bars),
 // action = let go, attack = turn through open net or spin on backed net. A net's own ropes are solid (flags.weave) to everyone not holding it. Public: player.climb = {kind, collider, normal} | null; events 'playerClimb' {kind, on}.
+import { divePressed } from '../../input/diveButton.js';
 import * as THREE from 'three';
 import { clamp, approach, angleApproach } from '../../core/math.js';
 import { MASK } from '../../core/constants.js';
@@ -210,7 +211,7 @@ export const ClimbMixin = {
     C.t += dt; this.coyoteT = 1; this._apiMoved = true;
     const s = this.scale, mz = clamp(input.move?.z || 0, -1, 1), crouch = !!input.crouch?.held;
     const prev = _prev.copy(this.pos);
-    if (input.dropGrip || input.action?.pressed) {
+    if (input.dropGrip || divePressed(input)) {
       if (this.state==='polePerch') return this._lowerPole(t,true);
       if (C.top && C.top.f>.48) {
         C.top.down=true; C.top.release=true;

@@ -17,6 +17,7 @@ globalThis.localStorage = {
 const BND = await import('../../src/input/Bindings.js');
 const { createBindings, loadBindings, getBindings, _resetLiveBindings, ACTIONS, PLAY_CONTEXTS, FIXED, refusalReason, isMouseCode, MOUSE_LOOK_ACTIONS } = BND;
 const { Input, consumePress } = await import('../../src/play/Input.js');
+const { divePressed } = await import('../../src/input/diveButton.js');
 const { createMenuNav, createKeyState } = await import('../../src/input/MenuNav.js');
 const { setMenuOpen, _resetGuards } = await import('../../src/input/keyGuard.js');
 const G = await import('../../src/input/glyphs.js');
@@ -43,7 +44,7 @@ for (const [scheme, thPreset] of VARIANTS) {
 {
   // every action in every play context: >= 1 binding live under KM, and >= 1 non-mouse binding live under TH (both presets)
   for (const ctx of PLAY_CONTEXTS) for (const a of [...ACTIONS[ctx], ...ACTIONS.global]) {
-    if (a === 'drop' || a === 'run') continue; // by design: hold Swap gear drops, a double tap runs; the separate actions start unbound
+    if (a === 'wardrobe' || a === 'run') continue; // by design: holding Change gear opens the wardrobe, a double tap runs; the separate actions start unbound
     const cx = ACTIONS[ctx].includes(a) ? ctx : 'global';
     const km = createBindings({ scheme: 'km' }).codesFor(a, cx);
     ok(km.length > 0 || MOUSE_LOOK_ACTIONS.includes(a), `KM has a binding for ${ctx}.${a}`);
@@ -58,14 +59,16 @@ for (const [scheme, thPreset] of VARIANTS) {
   for (const ctx of ['global', ...PLAY_CONTEXTS]) for (const a of ACTIONS[ctx]) {
     const s = b.slots(a, ctx);
     for (const k of ['a', 'b', 'm']) if (s[k]) ok(!refusalReason(s[k]), `default ${ctx}.${a}.${k}=${s[k]} bindable`);
-    if (s.a && !['pause', 'spellPrev', 'spellNext'].includes(a)) ok(LEFT.test(s.a) || (groupOf(ctx, a) === 'Extras' && LEFT_EXTRA.test(s.a)), `left-hand default ${ctx}.${a}=${s.a}`);
+    if (s.a && !['pause', 'spellPrev', 'spellNext', 'drop'].includes(a)) ok(LEFT.test(s.a) || (groupOf(ctx, a) === 'Extras' && LEFT_EXTRA.test(s.a)), `left-hand default ${ctx}.${a}=${s.a}`);
   }
   eq(b.codesFor('pause', 'global').includes('Escape'), true, 'Esc pauses (fixed)');
   eq(b.codesFor('attack'), ['Slash', 'Mouse2'], 'attack = / + RMB');
   eq(b.codesFor('spin'), ['Comma', 'Mouse0'], 'spin = , + LMB');
   eq(b.codesFor('aim'), ['Period', 'Mouse1'], 'aim = . + MMB');
   eq([b.codesFor('run'), b.codesFor('crouch'), b.codesFor('crouch', 'vehicle')], [[], ['ShiftLeft'], ['ShiftLeft']], 'Shift crouches, running has no key (double tap), Shift stays the vehicle special');
-  eq(b.codesFor('action'), ['KeyE', 'Enter'], 'interact = E + Enter (LMB is not interact)');
+  eq(b.codesFor('action'), ['KeyQ', 'Enter'], 'interact = Q + Enter (LMB is not interact)');
+  eq([b.codesFor('dive'), b.codesFor('swap'), b.codesFor('dive', 'climb')], [['KeyE'], ['KeyC'], ['KeyE']], 'E = dive, roll and let go; C = change gear');
+  eq([b.codesFor('action', 'vehicle'), b.codesFor('lookBack', 'vehicle')[0]], [['KeyQ', 'Enter'], 'KeyC'], 'Q gets out of a ride; C still looks back in one');
   ok(!b.codesFor('action').includes('Mouse0'), 'LMB is not interact');
   eq(createBindings({ scheme: 'km' }).codesFor('attack'), ['Mouse2'], 'forced KM ignores the TH cluster');
   eq(createBindings({ scheme: 'th' }).codesFor('attack'), ['Slash'], 'forced TH ignores the mouse');
@@ -86,8 +89,15 @@ section('bindings: rebinding');
     const sh = createBindings({ v: 2, binds: { foot: { whistle: { a: 'ShiftLeft' } } } }); ok(sh.codesFor('whistle')[0] === 'ShiftLeft' && sh.codesFor('crouch').length === 1 && !sh.conflicts().some((c) => c.context === 'foot'), 'a move the player put on Shift stays there and crouch takes a spare key');
     eq([createBindings({ v: 2, opts: { doubleTapRun: false } }).opts.doubleTapRun, createBindings({ v: 2, binds: { foot: { run: { a: 'KeyC' } } }, opts: { doubleTapRun: false } }).opts.doubleTapRun, createBindings({ v: 3, opts: { doubleTapRun: false } }).opts.doubleTapRun], [true, false, false], 'an old save never ends up with no way to run');
   }
+  { // saves from before Interact and the dive were parted (version 3): a key the player chose keeps its job, the moved defaults never clash with it
+    const n = (binds) => createBindings({ v: 3, binds: { foot: binds } }), clean = (q) => !q.conflicts().some((c) => c.context === 'foot');
+    const none = n({ whistle: { a: 'KeyH' } }); eq([none.codesFor('action')[0], none.codesFor('dive')[0], none.codesFor('swap')[0]], ['KeyQ', 'KeyE', 'KeyC'], 'a save that never touched them gets the new keys');
+    const run = n({ run: { a: 'KeyC' } }); ok(run.codesFor('run')[0] === 'KeyC' && run.codesFor('swap').length === 1 && clean(run), 'a run key on C stays there', run.codesFor('swap').join());
+    const act = n({ action: { a: 'KeyF' }, cast: { a: 'KeyQ' } }); ok(act.codesFor('action')[0] === 'KeyF' && act.codesFor('cast')[0] === 'KeyQ' && clean(act), 'an Interact key of his own stays');
+    const cloth = n({ wardrobe: { a: 'KeyH' } }); eq(cloth.codesFor('wardrobe'), ['KeyH'], 'so does a wardrobe key of his own');
+  }
   r = b.check('attack', 'ControlLeft', { slot: 'a' }); ok(!r.ok, 'Ctrl refused');
-  r = b.check('attack', 'KeyE', { slot: 'a' }); eq(r.conflicts.map((c) => c.action), ['action'], 'conflict reported');
+  r = b.check('attack', 'KeyE', { slot: 'a' }); eq(r.conflicts.map((c) => c.action), ['dive'], 'conflict reported');
   r = b.assign('attack', 'KeyG', { slot: 'a' }); ok(r.ok && b.codesFor('attack').includes('KeyG'), 'free key binds');
   r = b.assign('whistle', 'KeyX', { slot: 'a', mode: 'swap' }); ok(r.ok, 'swap ok');
   eq([b.slots('whistle').a, b.slots('tiptoe').a], ['KeyX', 'KeyZ'], 'swap exchanges the two slots');
@@ -154,9 +164,10 @@ for (const fps of [30, 60, 144]) for (const subs of [1, 3, 8]) {
   inp.clearEdges(); inp.simulateMouse(0, false); inp.poll(1 / 60); inp.clearEdges();
   inp.simulateMouse(2, true); inp.poll(1 / 60); ok(inp.attack.pressed && !inp.spin.pressed && !inp.action.pressed, 'RMB = attack only');
   inp.clearEdges(); inp.simulateMouse(2, false); inp.poll(1 / 60);
-  inp.simulateKey('KeyE', true); inp.poll(1 / 60); ok(inp.action.pressed && !inp.attack.pressed, 'E = interact only');
+  inp.simulateKey('KeyE', true); inp.poll(1 / 60); ok(inp.dive.pressed && !inp.action.pressed && divePressed(inp), 'E = dive only'); inp.simulateKey('KeyE', false); inp.poll(1 / 60); inp.clearEdges();
+  inp.simulateKey('KeyQ', true); inp.poll(1 / 60); ok(inp.action.pressed && !inp.dive.pressed && !inp.attack.pressed, 'Q = interact only');
   ok(consumePress(inp, 'action') && !consumePress(inp, 'action'), 'consumePress once per press');
-  inp.simulateKey('KeyE', false); inp.poll(1 / 60); inp.clearEdges();
+  inp.simulateKey('KeyQ', false); inp.poll(1 / 60); inp.clearEdges();
   inp.simulateKey('Slash', true); inp.poll(1 / 60); ok(inp.attack.pressed && !inp.action.pressed, '/ = attack');
   inp.simulateKey('Slash', false); inp.clearEdges();
   inp.simulateKey('Enter', true); inp.poll(1 / 60); ok(inp.action.pressed, 'Enter = interact (two hands)');
@@ -175,10 +186,17 @@ for (const fps of [30, 60, 144]) for (const subs of [1, 3, 8]) {
 {
   const inp = fresh(); let swaps = 0, drops = 0;
   const run = (n) => { for (let f = 0; f < n; f++) { inp.poll(1 / 60); if (inp.swap.pressed) swaps++; if (inp.drop.pressed) drops++; inp.clearEdges(); } };
-  inp.simulateKey('KeyQ', true); run(8); inp.simulateKey('KeyQ', false); run(2);
-  eq([swaps, drops], [1, 0], 'Q tap = swap');
-  inp.simulateKey('KeyQ', true); run(40); inp.simulateKey('KeyQ', false); run(2);
-  eq([swaps, drops], [1, 1], 'Q hold = drop (no swap)');
+  const hold = (n) => { inp.simulateKey('KeyC', true); run(n); inp.simulateKey('KeyC', false); run(2); }; let asked = 0, may = true; inp.onChangeClothes = () => { asked++; return may; };
+  hold(8); eq([swaps, drops, asked], [1, 0, 0], 'C tap = change gear');
+  hold(60); eq([swaps, drops, asked], [1, 0, 1], 'C hold = change clothes, once, and the gear stays');
+  may = false; hold(40); eq([swaps, drops, asked], [2, 0, 2], 'with nothing to change into, letting go changes gear');
+  inp.simulateKey('Digit0', true); run(3); inp.simulateKey('Digit0', false); run(2); eq([swaps, drops], [2, 1], '0 = drop');
+}
+{ // a controller has one button for Interact and the dive: what Interact uses up is no dive
+  const pad = { index: 0, id: 'pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+  const inp = fresh(); inp._readPad = () => pad; inp.poll(1 / 60); inp.clearEdges(); pad.buttons[1] = { pressed: true, value: 1 }; inp.poll(1 / 60);
+  ok(inp.action.pressed && divePressed(inp), 'pad B = both'); consumePress(inp, 'action'); ok(!divePressed(inp), 'used by a lever, it is no dive as well');
+  const rec = fresh(); rec._applyFed([0, 0, 4, 0, 0, 4, -1, 0, 0, 0, 0, 0, 2]); ok(rec.action.pressed && divePressed(rec), 'a recording from before still dives on its Interact press');
 }
 {
   const inp = fresh(); const rates = [];
@@ -266,13 +284,13 @@ eq(navRun(60, 50, 'KeyS', { items: 5, start: 4 }).index, 0, 'a tap at the end wr
 section('glyphs');
 {
   _resetLiveBindings(); store.clear(); const b = createBindings(); G.setGlyphBindings(b);
-  G.setFamily('km'); eq([G.glyph('attack'), G.glyph('action'), G.glyph('jump')], ['RMB', 'E', 'Space'], 'KM glyphs');
+  G.setFamily('km'); eq([G.glyph('attack'), G.glyph('action'), G.glyph('dive'), G.glyph('jump')], ['RMB', 'Q', 'E', 'Space'], 'KM glyphs');
   G.setFamily('th'); eq([G.glyph('attack'), G.glyph('action'), G.glyph('lookLeft')], ['/', 'Enter', '←'], 'TH glyphs');
   b.setPreset('ijkl'); eq(G.glyph('attack'), 'H', 'IJKL glyph follows preset');
   b.assign('attack', 'KeyG', { slot: 'b' }); eq(G.glyph('attack'), 'G', 'glyph follows rebinding');
   G.setFamily('pad'); eq(G.glyph('jump'), 'A', 'pad glyph');
-  G.setFamily('km'); ok(/tb-key/.test(G.glyphText('{action} Talk')) && G.glyphText('{action} Talk', { html: false }) === '[E] Talk', 'glyphText tokens');
-  eq(G.glyphText('{vehicle:action} Get out', { html: false }), '[E] Get out', 'context tokens');
+  G.setFamily('km'); ok(/tb-key/.test(G.glyphText('{action} Talk')) && G.glyphText('{action} Talk', { html: false }) === '[Q] Talk', 'glyphText tokens');
+  eq(G.glyphText('{vehicle:action} Get out', { html: false }), '[Q] Get out', 'context tokens');
   eq(G.glyphText('cost {gold} coins', { html: false }), 'cost {gold} coins', 'unknown tokens left alone');
 }
 

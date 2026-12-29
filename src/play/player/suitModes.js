@@ -1,6 +1,7 @@
 // Movement hooks for suits whose special action originally had little effect on
 // an ordinary jump or run. State belongs to one wearing of the suit. Changes
 // to tuning are local to this physics tick, including in slow motion.
+import { divePressed } from '../../input/diveButton.js';
 const groundStates = new Set(['idle','land','run','skid','pivot','tiptoe','crouch','crouchslide']);
 const airStates = new Set(['jump','jump2','jump3','fall','backflip','sideflip','bounce','airjump','poundjump']);
 const onFoot = p => p.grounded && groundStates.has(p.state);
@@ -305,7 +306,7 @@ const modes = {
   nimbus:{
     hint:'Tap Jump while falling to catch yourself on a cloud. Up to three per flight, refilled on real ground.',
     tick(p,d,dt,i,w,t){
-      if(aloft(p)&&p.vel.y<0&&i.jump?.pressed&&!i.action?.pressed&&!(p.airJumpsLeft>0)&&p.wallT>t.wallGrace&&(d.puffs??3)>0){
+      if(aloft(p)&&p.vel.y<0&&i.jump?.pressed&&!divePressed(i)&&!(p.airJumpsLeft>0)&&p.wallT>t.wallGrace&&(d.puffs??3)>0){
         if(p._suitAction(i,t))p.bufferT=0;
       }
     }

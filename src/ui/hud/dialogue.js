@@ -6,7 +6,6 @@
 // Export portraitURL(def, part, {hero}) -> data URL ('' without WebGL): cached head-and-shoulders render, used by the editor.
 import * as THREE from 'three';
 import { h } from '../../editor/dom.js';
-import { menuGlyph, menuCodes } from './menunav.js';
 import { promptWord, pressing } from '../../input/pressPrompt.js';
 import { kit as meshKit } from '../../gfx/meshkit.js';
 import { shared } from '../../gfx/materials.js';
@@ -20,7 +19,7 @@ import { textWidth, wrapText, fitText } from '../handheld/letters.js';
 const EMOTE = { alarm: '!', smile: '☺', heart: '♥', note: '♪', wave: 'Hi!', question: '?', angry: '#!', sad: '...' }, EMOTE_INK = { alarm: C.redDark, heart: C.red, note: C.blueDark, wave: C.tealDark, angry: C.redDark };
 const MOOD = { happy: '☺', love: '♥', music: '♪', wave: 'Hi!', angry: '#!', surprised: '!', worried: '?', confused: '?', sad: '...' };
 // the key that goes on: the same one the flag over a neighbour shows, when the text box takes it
-const nextKey = () => { const k = glyphInfo('action'); return k.kind === 'pad' || menuCodes('confirm').includes(k.code) ? k : { label: menuGlyph('confirm') }; };
+const nextKey = () => glyphInfo('action'); // npc.js lets it go on, whatever it is bound to
 const _p = new THREE.Vector3();
 
 // ------------------------------------------------------------------ portraits

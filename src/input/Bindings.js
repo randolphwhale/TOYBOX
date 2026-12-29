@@ -10,7 +10,7 @@
 //
 // Contexts: global (always on in play), foot, vehicle, swim, climb (vehicle / swim / climb inherit foot's bindings for the
 // actions they share unless overridden), menu (fixed in v3, read by input/MenuNav.js), editor (read-only list).
-// Interact ('action'), spin and attack are SEPARATE actions. Shift crouches (and pounds, and is the vehicle special). Running
+// Interact ('action'), dive (E: dive, roll, let go, a suit's move), spin and attack are SEPARATE actions. Shift crouches (and pounds, and is the vehicle special). Running
 // is a double tap of a movement key (play/Input.js _pollRun), so 'run' has no key by default; a player can still give it one. Tab is
 // kept free for a later move. Ctrl is out (Ctrl+W closes the tab) and Caps Lock cannot be held on a Mac (it only toggles).
 // Saved controls carry a version: older files are brought up to date by migrate().
@@ -32,7 +32,7 @@
 // loadBindings() -> Bindings (from toybox.controls.v1, else defaults)   getBindings() -> the shared live instance (autosaves)
 import { STORAGE_KEYS } from '../core/constants.js';
 
-export const CONTROLS_VERSION = 3;
+export const CONTROLS_VERSION = 4;
 export const CONTEXTS = ['global', 'foot', 'vehicle', 'swim', 'climb', 'menu', 'editor'];
 export const PLAY_CONTEXTS = ['foot', 'vehicle', 'swim', 'climb'];
 export const SCHEMES = ['auto', 'km', 'th'];
@@ -48,18 +48,19 @@ const FOOT_DEFS = [
   ['jump', 'Jump', 'Jump. Jump again as you land to chain higher jumps; jump off walls', 'Core'],
   ['run', 'Run', 'Tap a direction twice to run. A key here also runs while you hold it', 'Core'],
   ['crouch', 'Crouch', 'Crouch and crawl; in the air, a ground pound', 'Core'],
-  ['action', 'Interact', 'Talk, open, ride, pick up: whatever the prompt shows. Otherwise a dive (running) or roll (crouched)', 'Core'],
+  ['action', 'Interact', 'Talk, open, ride, pick up: whatever the prompt shows', 'Core'],
+  ['dive', 'Dive / roll', 'Dive while running or in the air, roll while crouched. In a suit, its special move', 'Core'],
   ['spin', 'Spin', 'Spin to hit everything around you, with or without gear in hand; in the air, a short hover', 'Combat'],
   ['attack', 'Attack', 'Swing or fire the gear you hold, or cast the spell you picked. Empty-handed: punch, up to three in a row', 'Combat'],
   ['aim', 'Aim', 'Raise your aim for bows, blasters, grapples and throws', 'Combat'],
   ['cast', 'Quick cast', 'Cast the marked spell card without picking it first. Hold for an overcast', 'Combat'],
-  ['swap', 'Swap gear', 'Switch to your next gear. Hold to drop what you hold', 'Combat'],
-  ['drop', 'Drop gear', 'Drop the gear in your hands (also: hold Swap gear)', 'Combat'],
+  ['swap', 'Change gear', 'Switch to your next gear. Hold to change clothes, where Lad has clothes to change into', 'Combat'],
+  ['drop', 'Drop gear', 'Drop the gear in your hands', 'Combat'],
   ['tiptoe', 'Tiptoe', 'Hold to walk slowly; you never step off a ledge', 'Extras'],
   ['whistle', 'Call mount', 'Whistle for the last creature you tamed', 'Extras'],
   ['flipView', 'Flip 2D / 3D', 'Explore in depth and return to your side-scrolling lane when enabled', 'Extras'],
   ['journal', 'Journal', 'Open the journal: character, skills, bag, quests, map and party (levels with the RPG kit)', 'Extras'],
-  ['wardrobe', 'Wardrobe', 'Change what Lad is wearing (levels where he has clothes to change into)', 'Extras'],
+  ['wardrobe', 'Wardrobe', 'Change what Lad is wearing (also: hold Change gear)', 'Extras'],
   ['decorate', 'Decorate', 'Decorate the home plot or room you stand in (levels with the Home kit)', 'Extras'],
   ['map', 'Map', 'Open the exploration map: rooms found, gates, items, warps (levels with the Quest kit)', 'Extras'],
   ['spell1', 'Spell 1', 'Pick spell card 1: Attack now casts it. Press again to put it away', 'Spells'], ['spell2', 'Spell 2', 'Pick spell card 2', 'Spells'],
@@ -96,10 +97,10 @@ const VEHICLE_DEFS = [
 const SWIM_LABELS = { up: ['Swim forward', 'Swim away from the camera; in floating water, toward where the camera looks'], down: ['Swim back', 'Swim toward the camera'],
   left: ['Swim left'], right: ['Swim right'], jump: ['Stroke / rise', 'Tap to stroke up, hold to rise; near a ledge, leap out'], crouch: ['Dive / sink', 'Dive under the surface; hold to sink'],
   spin: ['Swim dash', 'A quick dash through the water'], run: ['Run (on land)', 'No effect while swimming'],
-  attack: ['Attack', 'Your weapon, if it works underwater. Otherwise a swim dash'], action: ['Interact', 'Talk, grab or use what the prompt shows'] };
+  attack: ['Attack', 'Your weapon, if it works underwater. Otherwise a swim dash'], action: ['Interact', 'Talk, grab or use what the prompt shows'], dive: ['Suit move', 'The special move of a suit that works underwater'] };
 const CLIMB_LABELS = { up: ['Climb up', 'Climb up ladders, nets, poles and ropes'], down: ['Climb down', 'Climb down'], left: ['Climb left', 'Move left; on a pole, turn around it; on a rope, pump the swing'],
   right: ['Climb right', 'Move right; on a pole, turn around it'], jump: ['Jump off', 'Leap off (add a direction to leap sideways); at the top, hop onto the ledge'],
-  crouch: ['Slide down', 'Hold to slide down fast; on bars, let go'], action: ['Let go', 'Drop off whatever you hold'], spin: ['Spin through', 'Spin to the far side of an open net. Against a wall, spin in place'], attack: ['Spin through', 'Same as Spin'],
+  crouch: ['Slide down', 'Hold to slide down fast; on bars, let go'], action: ['Interact (on land)', 'No effect while climbing'], dive: ['Let go', 'Drop off whatever you hold'], spin: ['Spin through', 'Spin to the far side of an open net. Against a wall, spin in place'], attack: ['Spin through', 'Same as Spin'],
   run: ['Run (on land)', 'No effect while climbing'] };
 const MENU_DEFS = [
   ['menuUp', 'Up', 'Move up', 'Navigate'], ['menuDown', 'Down', 'Move down', 'Navigate'], ['menuLeft', 'Left', 'Move left', 'Navigate'], ['menuRight', 'Right', 'Move right', 'Navigate'],
@@ -145,8 +146,8 @@ const DEFAULTS = {
   global: { pause: D('KeyP'), respawn: D('KeyR') },
   foot: {
     up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), run: D(), crouch: D('ShiftLeft'),
-    action: D('KeyE', 'Enter', 'KeyO'), spin: D(null, 'Comma', 'KeyU', 'Mouse0'), attack: D(null, 'Slash', 'KeyH', 'Mouse2'), aim: D(null, 'Period', 'Semicolon', 'Mouse1'),
-    cast: D('KeyF'), swap: D('KeyQ'), drop: D(), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), wardrobe: D('KeyC'), // T: M is the IJKL preset's zoom-out
+    action: D('KeyQ', 'Enter', 'KeyO'), dive: D('KeyE'), spin: D(null, 'Comma', 'KeyU', 'Mouse0'), attack: D(null, 'Slash', 'KeyH', 'Mouse2'), aim: D(null, 'Period', 'Semicolon', 'Mouse1'),
+    cast: D('KeyF'), swap: D('KeyC'), drop: D('Digit0'), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), wardrobe: D(), // T: M is the IJKL preset's zoom-out
     spell1: D('Digit1'), spell2: D('Digit2'), spell3: D('Digit3'), spell4: D('Digit4'), spell5: D('Digit5'), spell6: D('Digit6'),
     spellPrev: D('BracketLeft'), spellNext: D('BracketRight'),
     lookLeft: D(null, 'ArrowLeft', 'KeyJ'), lookRight: D(null, 'ArrowRight', 'KeyL'), lookUp: D(null, 'ArrowUp', 'KeyI'), lookDown: D(null, 'ArrowDown', 'KeyK'),
@@ -316,8 +317,10 @@ export function createBindings(o = {}) {
   // v1 -> v2 (running, the spin button, spin / attack / aim on the three mouse buttons). A key the player chose keeps its job: when
   // one of the new defaults lands on it, the new action takes a free key instead, or none in that slot if every spare is in use.
   // v2 -> v3: crouch is back on Shift and running lost its key.
+  // v3 -> v4: Interact went from E to Q, and E kept the dive and roll; gear went from Q to C, clothes from C to holding C; dropping gear got a key.
   function migrate(from) {
-    const MOVED = from >= 2 ? [['foot', 'crouch']] : [['foot', 'run'], ['foot', 'crouch'], ['foot', 'spin'], ['foot', 'attack'], ['foot', 'aim'], ['foot', 'recentre'], ['vehicle', 'crouch'], ['vehicle', 'trick']];
+    const V4 = [['foot', 'action'], ['foot', 'dive'], ['foot', 'swap'], ['foot', 'drop']];
+    const MOVED = from >= 3 ? V4 : from >= 2 ? [['foot', 'crouch'], ...V4] : [...V4, ['foot', 'run'], ['foot', 'crouch'], ['foot', 'spin'], ['foot', 'attack'], ['foot', 'aim'], ['foot', 'recentre'], ['vehicle', 'crouch'], ['vehicle', 'trick']];
     const SPARE = { a: ['Space', 'KeyE', 'KeyQ', 'ShiftLeft', 'KeyC', 'Backquote', 'KeyX', 'KeyF', 'KeyN', 'KeyM', 'KeyH', 'KeyY'], m: ['Mouse3', 'Mouse4'] };
     const chosen = (u) => { const e = binds[u.context]?.[u.action]; return !!e && ['a', 'b', 'bi', 'm'].some((s) => e[s] === u.code); };
     for (const [ctx, a] of MOVED) for (const s of ['a', 'b', 'bi', 'm']) {
@@ -330,11 +333,9 @@ export function createBindings(o = {}) {
     }
   }
   const savedV = +o.v || 1;
-  if (Object.keys(binds).length && savedV < 3) migrate(savedV);
+  if (Object.keys(binds).length && savedV < CONTROLS_VERSION) migrate(savedV);
   // switched off while Shift still ran: without a run key of the player's own that would leave no way to run
   if (o.v && savedV < 3 && !Object.values(slots('run')).some(Boolean)) opts.doubleTapRun = true;
-  // An action added later never takes a key the player gave to something else: it starts without one (its menu is in the pause screen too).
-  for (const [ctx, a] of [['foot', 'wardrobe']]) if (!binds[ctx]?.[a] && check(a, DEFAULTS[ctx][a].a, { context: ctx, slot: 'a' }).conflicts.some((u) => Object.values(binds[u.context]?.[u.action] || {}).includes(u.code))) (binds[ctx] ||= {})[a] = { a: null };
 
   const putSlot = (ctx, a, s, code) => {
     const key = s === 'b' ? bkey() : s;

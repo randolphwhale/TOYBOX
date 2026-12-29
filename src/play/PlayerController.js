@@ -78,6 +78,7 @@ import './player/suitdefs.js'; // registers the 24 power suits (W3-10)
 import { SuitHudMixin } from './player/suithud.js';
 import { seatOffset } from './player/sockets.js';
 import { poundLift } from './bouncy.js';
+import { diveBtn, divePressed } from '../input/diveButton.js';
 import { applyViewProfile } from './player/viewProfile.js';
 import { whoPlays } from '../game/Areas.js';
 const PROBE_MAX = 0.03; // metres a substep: how far he feels for a wall he is running along
@@ -85,7 +86,7 @@ const _brink = new THREE.Vector3();
 
 export { T0, derive };
 const NULL_BTN = { pressed: false, held: false, released: false };
-const NULL_INPUT = { move: { x: 0, z: 0 }, jump: NULL_BTN, crouch: NULL_BTN, action: NULL_BTN, respawn: NULL_BTN, look: { dx: 0, dy: 0 }, zoom: 0 };
+const NULL_INPUT = { move: { x: 0, z: 0 }, jump: NULL_BTN, crouch: NULL_BTN, action: NULL_BTN, dive: NULL_BTN, respawn: NULL_BTN, look: { dx: 0, dy: 0 }, zoom: 0 };
 const flagsOf = (c) => c?.flags ?? c?.desc?.flags ?? {};
 const toVec = (p, out = new THREE.Vector3()) => (p ? (Array.isArray(p) ? out.set(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0) : out.set(p.x ?? 0, p.y ?? 0, p.z ?? 0)) : out.set(0, 0, 0));
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _down = new THREE.Vector3(0, -1, 0);
@@ -164,12 +165,12 @@ export class PlayerController {
     if (parent && this.model.shadow && !this.model.shadow.parent) parent.add(this.model.shadow);
     if (parent && this.model.trail && !this.model.trail.parent) parent.add(this.model.trail);
     this.model.root.position.copy(this.pos); this.model.root.rotation.y = this.yaw;
-    this._fAct = { pressed: false, held: false, released: false }; this._fin = null; this._finSrc = null; this._rp = null;
+    this._fAct = { pressed: false, held: false, released: false }; this._fDive = { pressed: false, held: false, released: false, linked: false }; this._fin = null; this._finSrc = null; this._rp = null;
     this.loadout = null;
     try { this.loadout = new Loadout(this, this.ctx); } catch (e) { console.error('[Loadout]', e); }
   }
   get faceLock() { return this.loadout?.faceLock ?? null; }
-  // attack/action arbitration (see header). Returns an input view whose `action` is filtered; other fields read through.
+  // attack/action arbitration (see header). Returns an input view whose `action` and `dive` are filtered; other fields read through.
   // V1-03: an action edge that arrives with an attack edge (LMB / RT set both) belongs to the attack (weapon, or unarmed spin).
   _filterInput(input) {
     const k = input.attack;
@@ -177,6 +178,8 @@ export class PlayerController {
     if (this._finSrc !== input) { this._fin = Object.create(input); this._fin.action = this._fAct; this._finSrc = input; }
     const a = input.action || NULL_BTN, fa = this._fAct;
     fa.pressed = !!a.pressed && !k.pressed; fa.held = !!a.held && !k.held; fa.released = !!a.released && !k.released;
+    const d = input.dive, fd = this._fDive; this._fin.dive = d && fd; // without one, Interact stands in (input/diveButton.js)
+    if (d) { fd.linked = !!d.linked; fd.pressed = !!d.pressed && !k.pressed; fd.held = !!d.held && !k.held; fd.released = !!d.released && !k.released; }
     return this._fin;
   }
 
@@ -185,7 +188,7 @@ export class PlayerController {
   _spentView(input) {
     if (!this.actionSpent && !this.attackSpent && !this.crouchSpent) return input;
     const v = Object.create(input), a = input.action;
-    if (this.actionSpent) v.action = { pressed: !!a?.pressed, held: false, released: false, capture: a?.capture };
+    if (this.actionSpent) { v.action = { pressed: !!a?.pressed, held: false, released: false, capture: a?.capture }; if (input.dive?.linked) v.dive = { pressed: input.dive.pressed, held: false, released: false, linked: true }; }
     if (this.attackSpent) v.attack = NULL_BTN;
     if (this.crouchSpent) v.crouch = NULL_BTN;
     return v;
@@ -433,7 +436,7 @@ export class PlayerController {
       this._stunFx = 0.18; const a = this.time * 9, r = 0.35 * this.scale;
       this._burst('sparkle', _c.set(this.pos.x + Math.cos(a) * r, this.pos.y + this.height + 0.15, this.pos.z + Math.sin(a) * r), { count: 1, size: 0.5, speed: 0.4, color: 0xfff27a });
     }
-    const si = this._stunIn || (this._stunIn = { move: { x: 0, z: 0 }, moveTap: { x: 0, z: 0 }, jump: NULL_BTN, crouch: NULL_BTN, action: NULL_BTN, run: NULL_BTN, spin: NULL_BTN, attack: NULL_BTN, aim: NULL_BTN, cast: NULL_BTN, swap: NULL_BTN, drop: NULL_BTN, spellSel: -1, spellCycle: 0 });
+    const si = this._stunIn || (this._stunIn = { move: { x: 0, z: 0 }, moveTap: { x: 0, z: 0 }, jump: NULL_BTN, crouch: NULL_BTN, action: NULL_BTN, dive: NULL_BTN, run: NULL_BTN, spin: NULL_BTN, attack: NULL_BTN, aim: NULL_BTN, cast: NULL_BTN, swap: NULL_BTN, drop: NULL_BTN, spellSel: -1, spellCycle: 0 });
     si.respawn = input.respawn || NULL_BTN; si.look = input.look || NULL_INPUT.look; si.zoom = input.zoom || 0;
     return si;
   }
@@ -723,7 +726,7 @@ export class PlayerController {
   }
   _fixedUpdate(dt, input, moved) {
     input = input || NULL_INPUT;
-    this._actionDown = !!input.action?.pressed; // before the filter: interact and attack together are the flying kick (fight.js)
+    this._diveDown = divePressed(input); // before the filter: dive and attack together are the flying kick (fight.js)
     this.actionUp = !!input.action?.released; if (!input.action?.held) this.actionSpent = false; if (!input.attack?.held) this.attackSpent = false; if (!input.crouch?.held) this.crouchSpent = false;
     input = this._spentView(this._filterInput(input));
     // Preserve swim, dismount and vehicle controls that share the jump binding.
@@ -790,9 +793,12 @@ export class PlayerController {
     // water (pool / blob: enter, leave, breach, exit leap)
     this._waterUpdate(input, null, t);
 
-    // action (mount / carry / powerup / roll / dive)
-    const flew = this._tryFlyKick(input, t); // interact and attack together
-    if (!flew && input.action?.pressed && this.controlLock <= 0) { this._handleAction(input, t); if (this.mounted) { this.ext.set(0, 0, 0); return; } }
+    // interact (mount / carry), then the dive button (suit / hero move / powerup / roll / dive)
+    const flew = this._tryFlyKick(input, t); // dive and attack together
+    if (!flew && this.controlLock <= 0 && (input.action?.pressed || divePressed(input))) {
+      const dive = divePressed(input), used = !!input.action?.pressed && this._handleInteract(input, t); if (this.mounted) { this.ext.set(0, 0, 0); return; }
+      if (dive && !(used && (!input.dive || input.dive.linked))) this._handleDive(input, t);
+    }
     // spin, and the empty-handed attack (armed attacks belong to the loadout; on a net both buttons belong to climb.js)
     const net = this.climb?.kind === 'net';
     if (flew) this._attackAge(false);
@@ -854,22 +860,35 @@ export class PlayerController {
     return best;
   }
   rideInReach() { return this.mounted || this.dead ? null : this._rideAt() || this.ctx.world?.rideNear?.() || null; } // rideNear: he stands against a long or wide one (bouncy.js)
-  _handleAction(input, t) {
+  // a blow that may be cut short gives way to either button; true: it goes on, so the press does nothing
+  _strikeInWay() {
+    if (!this.strike) return false; if (this._strikeHeld()) return true;
+    this._endStrike(); this.setState(this.grounded ? 'idle' : 'fall'); return false;
+  }
+  // true when there was something to do
+  _handleInteract(input, t) {
+    if (this._strikeInWay()) return true;
     const st = this.state;
-    if (this.strike) { if (this._strikeHeld()) return; this._endStrike(); this.setState(this.grounded ? 'idle' : 'fall'); return this._handleAction(input, t); }
-    if (CLIMB_STATES.has(st) || st === 'ledge') return; // the grip controller owns Let go
+    if (CLIMB_STATES.has(st) || st === 'ledge') return false; // the grip controller owns Let go
     // 1. mount a nearby vehicle
     if (this.mountCooldown <= 0 && st !== 'pound') {
-      const best = this._rideAt(); if (best) { if (this.loadout?.carry && !this.actionSpent) this.loadout.carry.byHand = false; this.mount(best); return; }
+      const best = this._rideAt(); if (best) { if (this.loadout?.carry && !this.actionSpent) this.loadout.carry.byHand = false; this.mount(best); return true; }
     }
     // 1b. carry: pick up a prop in front of us, or take hold of what we carry already. While the button stays down it does nothing else (_spentView)
     const lo = this.loadout;
     if (lo) {
-      if (lo.carry?.item) { if (input.oldScheme) lo.carry.drop(); else { lo.carry.grip(input.action); this.actionSpent = !!input.action.held; } return; }
-      if (st !== 'pound' && st !== 'swim' && st !== 'hurt' && !this.isDiving) { try { if (lo.tryPickup()) { if (!input.oldScheme) { lo.carry.grip(input.action); this.actionSpent = !!input.action.held; } return; } } catch (e) { console.error(e); } }
+      if (lo.carry?.item) { if (input.oldScheme) lo.carry.drop(); else { lo.carry.grip(input.action); this.actionSpent = !!input.action.held; } return true; }
+      if (st !== 'pound' && st !== 'swim' && st !== 'hurt' && !this.isDiving) { try { if (lo.tryPickup()) { if (!input.oldScheme) { lo.carry.grip(input.action); this.actionSpent = !!input.action.held; } return true; } } catch (e) { console.error(e); } }
     }
+    return false;
+  }
+  _handleDive(input, t) {
+    if (this._strikeInWay()) return;
+    const st = this.state, lo = this.loadout;
+    if (CLIMB_STATES.has(st) || st === 'ledge') return; // the grip controller owns Let go
+    if (lo?.carry?.item) return; // his arms are full
     if (this._recover > 0) return; // a spin punch is still swinging out: no dive or roll
-    // W3-10: the suit owns the Action press after Interact; inside a suit state nothing else uses it. Then hero moves.
+    // W3-10: the suit owns the dive button; inside a suit state nothing else uses it. Then hero moves.
     if (this.suit && st !== 'hurt') { if (this._suitAction(input, t)) return; if (SUIT_STATES.has(st)) return; }
     if (this.heroMove && st !== 'hurt' && this._heroAction(input, t)) return;
     const grounded = this.grounded && !AIR_STATES.has(st);
@@ -1050,7 +1069,7 @@ export class PlayerController {
         if (t.diveHurts) this._diveHitCheck();
         this._dustTick(dt, 0.06, 2);
         if (this._feetFirst) { if (this.bufferT > 0) this._skidJump = true; } // the end of a flying kick is paid in full: no way out, but a jump asked for comes as he gets up
-        else if ((this.bufferT > 0 || input.action?.pressed) && !this._ceilingLow()) { this._rollout(t); return; } // V1-03: rollout at any time
+        else if ((this.bufferT > 0 || divePressed(input)) && !this._ceilingLow()) { this._rollout(t); return; } // V1-03: rollout at any time
         if (Math.hypot(this.vel.x, this.vel.z) < 0.6 && this.stateTime > 0.2) this.setState('getup');
       } else {
         this.vel.x = approach(this.vel.x, 0, 30 * dt); this.vel.z = approach(this.vel.z, 0, 30 * dt);
@@ -1658,7 +1677,7 @@ export class PlayerController {
     // An explicit release wins. A jump on the final frame of holding
     // away still gets a wall kick when the maker allows it.
     const kick = this.bufferT>0 && toward<-.5 && this.moveEnabled('wallKick');
-    if (input.dropGrip || input.action?.pressed || input.crouch?.pressed || (L.awayT>.15 && !kick)) {
+    if (input.dropGrip || divePressed(input) || input.crouch?.pressed || (L.awayT>.15 && !kick)) {
       const push=L.awayT>0 ? 2 : .5;
       this.bufferT=0; drop(nx*push,nz*push); return true;
     }

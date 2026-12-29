@@ -922,7 +922,7 @@ export class PartyCup {
     const inp = this.ctx.input, d = this.ctx.director; if (!inp) return;
     if (this.st > 0.8 && d?.active && (inp.jump?.pressed || inp.action?.pressed)) { d.stop(true); }
     if (inp.move) { inp.move.x = 0; inp.move.z = 0; } if (inp.moveTap) { inp.moveTap.x = 0; inp.moveTap.z = 0; }
-    for (const k of ['jump', 'crouch', 'action', 'run', 'spin', 'attack', 'aim', 'cast', 'swap', 'drop']) { const b = inp[k]; if (b && typeof b === 'object') { b.pressed = false; b.held = false; } }
+    for (const k of ['jump', 'crouch', 'action', 'dive', 'run', 'spin', 'attack', 'aim', 'cast', 'swap', 'drop']) { const b = inp[k]; if (b && typeof b === 'object') { b.pressed = false; b.held = false; } }
   }
   frame(dt) { this.hud.frame(this.ctx.camera?.camera || this.ctx.worldRef?.deps?.camera, dt); }
   dispose() {

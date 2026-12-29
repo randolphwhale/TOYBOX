@@ -29,8 +29,8 @@ import { MOUSE, MOUSE_W, SHIFT_ROOM } from '../input/mouseShape.js';
 // hands / gamepad) and what Lad is doing (on foot / riding / climbing / swimming), so it is right after any rebinding.
 const MUTATORS = [['lowGrav', 'Low gravity'], ['bigHeads', 'Big heads'], ['bouncy', 'Bouncy'], ['oneHit', 'One hit'], ['mirror', 'Mirror'], ['coinsplosion', 'Coinsplosion'], ['giantEnemies', 'Giant enemies'], ['tinyPlayer', 'Tiny hero']];
 // key list rows: [label, actions[], joiner?] ('/' = alternatives, '' = one cluster)
-const FOOT_KEYS = [['Move', ['up', 'left', 'down', 'right'], ''], ['Run', ['run']], ['Jump', ['jump']], ['Crouch / pound', ['crouch']], ['Interact', ['action']], ['Spin', ['spin']], ['Attack / cast', ['attack']], ['Hold/throw', ['action'], '', '', 'grabFoe'], ['Put down', ['attack'], '', '', 'grabFoe'], ['Aim', ['aim']],
-  ['Quick cast', ['cast']], ['Choose spell', ['spell1', 'spell6'], '–'], ['Swap (hold: drop)', ['swap']], ['Call mount', ['whistle']], ['Change clothes', ['wardrobe']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
+const FOOT_KEYS = [['Move', ['up', 'left', 'down', 'right'], ''], ['Run', ['run']], ['Jump', ['jump']], ['Crouch / pound', ['crouch']], ['Interact', ['action']], ['Dive / roll', ['dive']], ['Spin', ['spin']], ['Attack / cast', ['attack']], ['Hold/throw', ['action'], '', '', 'grabFoe'], ['Put down', ['attack'], '', '', 'grabFoe'], ['Aim', ['aim']],
+  ['Quick cast', ['cast']], ['Choose spell', ['spell1', 'spell6'], '–'], ['Change gear', ['swap']], ['Drop gear', ['drop']], ['Call mount', ['whistle']], ['Change clothes (hold)', ['swap']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
   ['Camera behind', ['recentre']], ['Zoom', ['zoomIn', 'zoomOut'], '/'], ['Retry (hold)', ['respawn'], '', 'global'], ['Editor', ['backToEditor'], '', 'global']];
 const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['left', 'right'], '/'], ['Hop / rise', ['jump']], ['Special / descend', ['crouch']], ['Use / fire', ['attack']],
   ['Trick', ['trick']], ['Horn', ['whistle']], ['Look back', ['lookBack']], ['Get out', ['action']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
@@ -41,7 +41,7 @@ const KART_KEYS = [['Steer', ['steer']], ['Drift, charge a jump', ['drift']], ['
 // The Attacks page: [move id (player/moveset.js), steps, a word in front]; a step is the actions pressed together. Moves the maker took away are left out.
 const R = ['attack'], S = ['crouch', 'attack'];
 const COMBOS = [['punchCombo', [R, R, R], 'Upper hook'], ['burstKick', [R, R, S]], ['downPunch', [R, S, R]], ['flipKick', [R, S, S]]];
-const SINGLES = [['bigPunch', [R], 'Hold: big punch'], ['tornado', [['spin', 'attack']], 'Hold: whirl'], ['bigKick', [S], 'Hold: sky kick'], ['spinPunch', [['spin', 'attack']]], ['sweepKick', [S], 'Sweep, standing'], ['slideKick', [S], 'Slide, moving'], ['runPunch', [R], 'Punch, running'], ['flyKick', [['action', 'attack']]],
+const SINGLES = [['bigPunch', [R], 'Hold: big punch'], ['tornado', [['spin', 'attack']], 'Hold: whirl'], ['bigKick', [S], 'Hold: sky kick'], ['spinPunch', [['spin', 'attack']]], ['sweepKick', [S], 'Sweep, standing'], ['slideKick', [S], 'Slide, moving'], ['runPunch', [R], 'Punch, running'], ['flyKick', [['dive', 'attack']]],
   ['slap', [['tiptoe', 'spin']]], ['airPunch', [['jump'], R]], ['backKick', [['crouch', 'jump'], R]], ['spin', [['spin']], 'Spin']];
 // Keys pressed together, as one picture on the cream card: both mouse buttons filled in on one mouse, or the first key small over the lower left of the second
 const isMouse = (k) => /^Mouse[012]$/.test(k.code || ''), isShift = (k) => /^Shift/.test(k.code || ''), SMALL = 0.74;

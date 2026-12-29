@@ -29,7 +29,7 @@ try {
   ok(st0.active && st0.sport === 'tabletennis' && st0.miniOn && st0.state === 'station', 'table tennis station active ' + JSON.stringify(st0));
   ok(st0.prompt, 'play prompt shown at the table');
   await shot('01_station_prompt');
-  await pg.keyboard.press('KeyE'); await sleep(400);
+  await pg.keyboard.press('KeyQ'); await sleep(400);
   await pg.waitForFunction(() => !!app.world.ctx.volley.active?.mini, { timeout: 15000 }).catch(() => {});
   await sleep(1200);
   const st1 = await ev(() => { const c = app.world.ctx, m = c.volley.active.mini; return { mini: !!m, state: m?.state, card: !!document.querySelector('.ppg-card.on'), modal: document.body.dataset.uiModal || '', heroVis: c.player.object3D.visible, hint: (c.camera.rig?.hints?.() || []).some((h) => h.source === 'pingpong') }; });
@@ -39,7 +39,7 @@ try {
   ok(st1.hint, 'camera hint pushed');
   await shot('02_intro_card');
   await pg.keyboard.press('KeyD'); await sleep(150); await pg.keyboard.press('KeyA'); await sleep(150); await pg.keyboard.press('KeyA'); await sleep(150); // medium -> hard -> medium -> easy (easy draws the path hint)
-  await pg.keyboard.press('KeyE'); await sleep(600);
+  await pg.keyboard.press('KeyQ'); await sleep(600);
   const st2 = await ev(() => { const m = app.world.ctx.volley.active.mini; return { state: m.state, tier: m.tier, gstate: m.game?.state }; });
   ok((st2.state === 'play' || st2.state === 'ready') && st2.tier === 'easy', 'match started at the picked level ' + JSON.stringify(st2));
   // camera framing: table centre and both table ends project inside the view
