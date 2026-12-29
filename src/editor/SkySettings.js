@@ -161,7 +161,9 @@ export function skySection(ui, ed, lvl, st) {
         rows.push(line('Blows to', ...range(weather?.windDir ?? 60, { min: 0, max: 345, step: 15, fmt: compass, label: 'Wind direction' }, (v) => setWeather({ windDir: v }, 'Wind direction'))));
         rows.push(line('Wind speed', ...range(weather?.windSpeed ?? windy, { min: 0, max: 20, step: 1, fmt: (v) => v + ' m/s', label: 'Wind speed' }, (v) => setWeather({ windSpeed: v }, 'Wind speed'))));
       }
-      if (plan || kind === 'snow' || kind === 'storm') rows.push(check('Freezing cold', !!weather?.cold, (v) => setWeather({ cold: v || undefined }, 'Freezing cold'), 'Snow drains warmth: Lad warms up at campfires'));
+      // only snow drains warmth, so the choice is offered where it can snow. One that is already on stays in sight, to be switched off
+      const snows = kind === 'snow' && !plan || !!plan && (plan.chances.some(([k, n]) => k === 'snow' && n > 0) || plan.days.some((r) => r.kind === 'snow'));
+      if (snows || weather?.cold) rows.push(check('Freezing cold', !!weather?.cold, (v) => setWeather({ cold: v || undefined }, 'Freezing cold'), 'Snow drains warmth: Lad warms up at campfires'), snows ? null : note('This only counts while it snows.'));
     }
     return fold('weather', 'Weather', way === 'plan' ? 'Changing' : KIND[kind][1], rows);
   }

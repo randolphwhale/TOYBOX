@@ -26,6 +26,21 @@ const rows = () => ev(() => [...document.querySelectorAll('.sy-row')].map((r) =>
 const run = (s) => ev((k) => { for (let i = 0; i < k * 100; i++) app.world.update(0.01); }, s);
 const pick = (sel, v) => pg.evaluate((s, x) => { const e = document.querySelector(s); if (!e) throw new Error('no ' + s); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, sel, v);
 
+// how wide words are depends on the fonts of the machine, so each panel is read in its own font and in two wide ones
+const cut = async () => { const bad = []; for (const font of ['', '"DejaVu Sans", Verdana, sans-serif', '"DejaVu Sans Mono", "Courier New", monospace']) bad.push(...await ev((font) => {
+  document.documentElement.style.setProperty('--font', font); if (!font) document.documentElement.style.removeProperty('--font');
+  const g = document.createElement('canvas').getContext('2d'), out = [];
+  for (const e of [...document.querySelectorAll('.tb-props select, [data-scoped], .sy-opts select')].filter((e) => e.getClientRects().length)) {
+    const t = e.selectedOptions[0]?.textContent || '', box = e.closest('.tb-roomy');
+    if (!box) { if (font.includes('Mono')) continue; const c = getComputedStyle(e); g.font = c.font; const over = g.measureText(t).width - (e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 18); if (over > 0) out.push([t, over, 'plain']); continue; }
+    const w = box.querySelector('span'), r = document.createRange(); r.selectNodeContents(w); // what is drawn: all the words, inside the box, clear of its arrow
+    const B = box.getBoundingClientRect(), R = r.getBoundingClientRect(), S = e.getBoundingClientRect();
+    if (w.textContent !== t || R.left < B.left || R.right > B.right - 18 || R.top < B.top || R.bottom > B.bottom || getComputedStyle(w).textOverflow === 'ellipsis') out.push([t, R.right - B.right + 18, font]);
+    if (S.width < B.width - 6 || S.height < B.height - 6) out.push([t, 'the whole box must open the list']);
+  }
+  return out; }, font)); await ev(() => document.documentElement.style.removeProperty('--font')); assert.deepEqual(bad, []);
+  return ev(() => [...document.querySelectorAll('.tb-roomy select')].filter((e) => e.getClientRects().length).map((e) => e.selectedOptions[0].textContent)); };
+
 try {
   await test('a simple level lists three rows; a piece adds one and says so', async () => {
     await load({}); assert.deepEqual(await rows(), ['hearts', 'coins', 'clock']);
@@ -94,6 +109,7 @@ try {
     await ev(() => [...document.querySelectorAll('button')].find((b) => b.textContent === '+ Interior').click()); await sleep(200);
     await ev(() => [...document.querySelectorAll('.tbAreas button')].find((b) => /apply/i.test(b.textContent)).click()); await sleep(900);
     assert.deepEqual(await settings(), { inherit: 'level', furniture: 2, pieces: { v: PIECES_VERSION, from: 'successor' } }); await shot('area');
+    assert.ok((await cut()).filter((t) => t.startsWith('Same as level')).length > 5);
     await ev(() => { app.editor.setSettings({ sky: 'night' }, 'Sky'); app.editor.setSettings({ weather: undefined }, 'Weather'); }); await sleep(400);
     await play(); assert.deepEqual(await ev(() => { const s = app.world.level.settings; return [s.sky, s.gravity, s.weather ?? null]; }), ['night', 0.6, null]); await stop();
     await ev(() => document.querySelector('[data-back=sky]').click()); await sleep(300); assert.equal((await settings()).sky, undefined);
@@ -103,6 +119,21 @@ try {
     const ids = await game({ look: 'console', systems: { quest: { on: true } } }); await ev((id) => window.__tbGameBoard.editLevel(id), ids[0]); await sleep(900); await ev(() => { window.__tbGameBoard.closeGameBoard(); app.editor.clearSelection(); app.editor.ui.showLevelSettings(); }); await sleep(400);
     assert.equal(await ev(() => app._look()), 'console'); assert.match(await ev(() => document.querySelector('[data-scoped=look]').selectedOptions[0].textContent), /Same as game \(Console\)/); await shot('gamelevel');
     await play(); assert.ok(await ev(() => Object.keys(app.world.ctx.kits).includes('quest'))); await stop();
+  });
+  await test('no choice in the level panel is cut off, whatever the game or level above it says', async () => {
+    const wide = { look: 'console', systems: { hearts: { show: 'matters', first: 'rule' }, coins: { show: 'hide' }, clock: { first: 'start' } } };
+    const own = await load({ settings: { systems: { clock: { first: 'start' }, hearts: { show: 'matters', first: 'rule' } } } }).then(cut); assert.ok(own.length > 5); assert.ok(own.includes('When a rule shows it'));
+    const ids = await game(wide); await ev((id) => window.__tbGameBoard.editLevel(id), ids[0]); await sleep(900); await ev(() => { window.__tbGameBoard.closeGameBoard(); app.editor.clearSelection(); app.editor.ui.showLevelSettings(); }); await sleep(400);
+    const list = await cut(); assert.ok(list.filter((t) => t.startsWith('Same as game')).length > 5); await shot('labels');
+    assert.ok(await ev(() => /Counts up if there is no time limit/.test(document.querySelector('.sy-row[data-system=clock]').textContent)));
+    await pick('[data-scoped=look]', 'handheld'); await sleep(250); assert.equal(await ev(() => document.querySelector('[data-scoped=look]').closest('.tb-roomy').querySelector('span').textContent), 'Handheld'); await ev(() => app.editor.history.undo()); await sleep(200);
+  });
+  await test('Freezing cold is offered where it can snow, and can always be switched off', async () => {
+    const cold = async (weather) => { await load({ settings: { weather } }); return ev(() => { const b = [...document.querySelectorAll('.tbsky-check')].find((x) => x.textContent.includes('Freezing cold')); return b ? [b.getAttribute('aria-checked'), /only counts while it snows/.test(b.parentElement.textContent)] : null; }); };
+    assert.deepEqual(await cold({ kind: 'snow' }), ['false', false]); assert.equal(await cold({ kind: 'storm' }), null);
+    assert.equal(await cold({ kind: 'rain' }), null); assert.deepEqual(await cold({ kind: 'storm', cold: true }), ['true', true]);
+    assert.equal(await cold({ plan: { every: 'day', chances: { clear: 6, storm: 1 } } }), null); assert.deepEqual(await cold({ plan: { every: 'day', chances: { clear: 6, snow: 1 } } }), ['false', false]);
+    assert.deepEqual(await cold({ plan: { every: 'day', chances: { clear: 6 }, days: [{ when: 'day 4', kind: 'snow' }] } }), ['false', false]);
   });
   await test('one time of day can be shared by every level of a game, and undone', async () => {
     const ids = await game({}), option = () => ev(() => window.__tbGameBoard.currentGame().options.time ?? null), every = async (id) => { await ev((x) => document.querySelector(`[data-every=${x}]`).click(), id); await sleep(500); };

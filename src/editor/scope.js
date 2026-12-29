@@ -54,7 +54,8 @@ export function scopedSelect(ed, level, key, opts, label, usual = '') {
   const area = followsLevel(level), below = beneath(level)[key], base = area ? 'level' : openGame() ? 'game' : null;
   const own = level.settings[key], text = (v) => opts.find(([o]) => o === (v || usual))?.[1] || String(v || usual), NONE = '(none)';
   const cur = own === undefined || (own === '' && !below) ? (base ? '' : usual || NONE) : own === null || own === '' ? NONE : own;
-  return h('select', { class: 'tb-select', 'data-scoped': key, onchange: (e) => { const v = e.target.value; if (v === '') clearHere(ed, [key], label + ': same as ' + base); else ed.setSettings({ [key]: v === NONE ? undefined : v }, label); } },
+  // its first choice names the step below and what that says, so it gets the panel's full width and a roomySelect (LevelSettings row())
+  return h('select', { class: 'tb-select' + (base ? ' tb-inherits' : ''), 'data-scoped': key, onchange: (e) => { const v = e.target.value; if (v === '') clearHere(ed, [key], label + ': same as ' + base); else ed.setSettings({ [key]: v === NONE ? undefined : v }, label); } },
     base ? h('option', { value: '', selected: cur === '' }, `Same as ${base} (${text(below)})`) : null,
     opts.map(([v, l]) => h('option', { value: v || NONE, selected: cur === (v || NONE) }, l)));
 }
