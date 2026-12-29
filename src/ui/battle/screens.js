@@ -1,5 +1,5 @@
 // W3-05 overworld pet screens: party (summary, stats, moves, reorder), storage boxes (8 x 24: deposit, withdraw, swap, release) and
-// the starter picker. DOM modals under #ui through the shared domNav (keyboard only or keyboard + mouse; tabs = Q / R; Esc closes).
+// the starter picker. DOM modals under #ui through the shared domNav (keyboard only or keyboard + mouse; tabs = E / R; Esc closes).
 // Each returns a Promise that resolves when the screen closes (the starter picker resolves with the chosen species or null).
 // Headless (no DOM): every screen resolves at once (the starter picker with the first option).
 import { mirror, units } from '../handheld/mirror.js';

@@ -2,7 +2,7 @@
 // overlay({id, title, sub, c1, c2, inPlay, selector, onClose, onTab, onKey(e, down) -> handled, start, panelClass}) ->
 //   { root, pn, hd, body, ft, pills (header right), nav (domNav), close(result), setHint(items), refocus(el), isOpen }
 // A uiStack modal through domNav: the cursor is free, the world waits in play (pause), Esc / Backspace = back (onBack or close),
-// W/S/A/D + arrows move the keyboard focus over buttons, E / Enter / Space press, Q / R = onTab. Extra keys go to onKey first.
+// W/S/A/D + arrows move the keyboard focus over buttons, Q / Enter / Space press, E / R = onTab. Extra keys go to onKey first.
 import { mirror } from '../handheld/mirror.js';
 import { domNav, hintHTML } from '../hud/menunav.js';
 import { ensureCardCss, E, host } from './style.js';

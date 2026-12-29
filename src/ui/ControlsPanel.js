@@ -3,7 +3,7 @@
 // Design: docs/design/controls.md section 6. Opened from Settings > Controls > Change any key.
 //   openControls({ root?, tab?, onClose?, bindings? }) -> ControlsPanel   (one shared instance)
 //   new ControlsPanel(root, { bindings? }); panel.open({ tab, onClose }); panel.close(); panel.visible
-// Fully usable with keys alone (MenuNav timing: arrows / WASD move, Enter / Space / E choose, Q / R tabs, X resets a row,
+// Fully usable with keys alone (MenuNav timing: arrows / WASD move, Enter / Space / Q choose, E / R tabs, X resets a row,
 // Esc / Backspace back) and with the mouse alone. Every change is saved at once (toybox.controls.v1).
 // Capturing: choose a slot, press a key (mouse slot: click a button or roll the wheel). Esc cancels, Backspace / Delete clears,
 // 6 s without input cancels. Browser keys are refused with a note. A clash shows inline: Swap / Replace / Cancel.

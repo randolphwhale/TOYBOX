@@ -263,7 +263,7 @@ export function openWorkshop(opts = {}) {
   ft.append(tg, rnd, rs, done);
 
   // ---- open / close
-  // V1-12: keyboard focus over every control through the shared MenuNav (W/S/A/D or arrows move, E / Enter / Space pick, Q / R tab,
+  // V1-12: keyboard focus over every control through the shared MenuNav (W/S/A/D or arrows move, Q / Enter / Space pick, E / R tab,
   // Esc / Backspace close; tap = 1 move, hold = 320 ms then every 110 ms); the hero never sees these keys
   const tabStep = (dir) => { const i = TABS.findIndex(([id]) => id === tab); const n = TABS.length; tab = TABS[(i + dir + n) % n][0]; renderTabs(); renderTab(); fnav?.focus(tabs.querySelector('button.on'), false); };
   let fnav = null;

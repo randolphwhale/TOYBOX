@@ -1,5 +1,5 @@
 // The play keys pressed for real in the browser (w, 28 Dec 2026): Q interacts and goes on with a talk, E is only the dive, a tap of C changes gear
-// and holding it opens the wardrobe.
+// and holding it opens the wardrobe. In menus Q chooses as well, with E and R for tabs and pages (29 Dec 2026).
 //   npx vite build --outDir /tmp/qa/dist && node dev/qa/successor/playKeys.test.mjs [--dist DIR] [--shots DIR]
 import { mkdirSync } from 'node:fs';
 import { openApp, DIST, opt, sleep, finish, log } from '../lib.mjs';
@@ -21,6 +21,13 @@ try {
   await hold('KeyC', 120); const got = await gear(); ok(got && got !== had, 'a tap of C changes the gear', `${had} ${got}`); await sleep(400); await shot('gear');
   await pg.keyboard.down('KeyC'); const open = await until(() => !!document.querySelector('.wd[role=dialog]'), 5000); await sleep(1200); await shot('wardrobe'); await pg.keyboard.up('KeyC'); await sleep(200);
   ok(open, 'holding C opens the wardrobe'); ok(await gear() === got, 'and leaves the gear as it was', await gear());
+  // the bookshelf, and menus like it (w, 29 Dec 2026): Q chooses there as well, E and R turn the pages
+  await hold('Escape', 90); await ev(() => { app.exitPlay?.(); app.store.load({ version: 1, name: 'Shelf', settings: { sky: 'day' }, parts: [['start', [0, 1.1, 0]], ['terrain_block', [0, 0, 0], [8, 1, 8]], ['home_f_base_bookcase', [0, 1, 1.5], [1, 1, 1], { readable: true, $books: ['One', 'Two'].map((title, i) => ({ id: 'b' + i, title, author: '', text: 'A line of words for the page to hold. '.repeat(150), spine: 'medium', color: '#7a4a2a', page: 'plain' })) }]].map(([type, pos, scale = [1, 1, 1], props = {}], i) => ({ id: 's' + i, type, pos, rot: 0, yaw: 0, scale, props })) }); app.enterPlay(); });
+  ok(await until(() => app.mode === 'play' && !!app.world?.ctx.entities.some((e) => e.part?.type === 'home_f_base_bookcase')), 'the bookshelf is there'); await sleep(1200);
+  const keys = () => ev(() => [...document.querySelectorAll('.bk-key')].map((b) => b.textContent).join()), page = () => ev(() => document.querySelector('.bk-page')?.dataset.page ?? '');
+  await hold('KeyQ', 700); ok(await until(() => !!document.querySelector('.bk-key')), 'Q opens the bookshelf'); await sleep(500); ok(await keys() === 'Read,Leave', 'and, still held, opens no book', await keys()); await shot('shelf');
+  await hold('KeyE', 90); await sleep(700); ok(!(await page()), 'E opens no book', await page());
+  await hold('KeyQ', 90); await sleep(1500); const p0 = await page(); ok(p0 === '0', 'Q opens the book', p0); await hold('KeyR', 90); await sleep(900); const p1 = await page(); ok(+p1 > 0, 'R turns on', p1); await shot('book'); await hold('KeyE', 90); await sleep(900); ok(await page() === '0', 'E turns back', await page());
   ok(!errors.length, 'no errors', errors.slice(0, 3).join(' | '));
 } catch (e) { offenders.push(String(e.message)); log('  FAIL', e.stack); }
 await close();

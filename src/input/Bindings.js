@@ -110,7 +110,7 @@ const MENU_DEFS = [
   ['pagePrev', 'Page up', 'Jump a page up a long list', 'Tabs'], ['pageNext', 'Page down', 'Jump a page down a long list', 'Tabs'],
 ];
 const MENU_CODES = { menuUp: ['ArrowUp', 'KeyW'], menuDown: ['ArrowDown', 'KeyS'], menuLeft: ['ArrowLeft', 'KeyA'], menuRight: ['ArrowRight', 'KeyD'],
-  confirm: ['Enter', 'NumpadEnter', 'Space', 'KeyE'], back: ['Escape', 'Backspace'], tabPrev: ['KeyQ', 'Comma'], tabNext: ['KeyR', 'Period'],
+  confirm: ['Enter', 'NumpadEnter', 'Space', 'KeyQ'], back: ['Escape', 'Backspace'], tabPrev: ['KeyE', 'Comma'], tabNext: ['KeyR', 'Period'],
   alt1: ['KeyF', 'Slash'], alt2: ['KeyX', 'Quote'], pagePrev: ['PageUp', 'BracketLeft'], pageNext: ['PageDown', 'BracketRight'] };
 const MENU_IJKL = { menuUp: ['KeyI'], menuDown: ['KeyK'], menuLeft: ['KeyJ'], menuRight: ['KeyL'] };
 export const MENU_DEFAULTS = MENU_CODES;
