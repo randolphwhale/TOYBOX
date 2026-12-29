@@ -235,7 +235,7 @@ async function steady(width,height){
   await t.click('Link');await still('linking');await p.click('#music-room .play');await sleep(300);await still('playing');await p.click('#music-room .play');
   await t.click('Tin drums','.lanes');
   const frame=(await t.layout()).split('\n').slice(0,10).join(), want=first.split('\n').slice(0,10).join();same(frame,want,'drums');
-  await t.click('Toy marimba','.lanes');await t.shot('simple-'+width);
+  await t.click('Marimba','.lanes');await t.shot('simple-'+width);
   const spill=[];
   for(const tab of ['Markers & signals','Automation','Synth','Layer test','Zone map','Edit notes','Note list','Song shelf','Share']){
     await t.tab(tab);
