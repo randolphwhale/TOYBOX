@@ -17,7 +17,7 @@ def choir(out):
   for semis in (-14, -9, -5, 0, 5, 10):
     k = 2 ** (semis / 12); y = rumble_off(moved(x, k, 2 ** (semis / 12 * 0.18)), 90); late = int(2.05 * SR)
     y = y[:-late] + 0.7 * y[late:]; y = y[:int(3.1 * SR)]; e = np.minimum(1, np.arange(len(y)) / (0.045 * SR)); y = y * np.sin(e * np.pi / 2) ** 2
-    y, a, b, s = loop(y, (0.35, 0.9), (2.3, 2.95), 1.5, 0.12); out.put(y, f * k, (a, b), '56k')
+    y, a, b, s = loop(y, (0.35, 0.9), (2.3, 2.95), 1.5, 0.12); out.put(y, f * k, (a, b), '128k')
 
 # ---- cat: a person saying "meow" as a cat would, sung on the note. The voice is taken apart into pitch, mouth and breath, given the pitch of the note with a
 # little slide and a wobble, and a time for each letter: m, ee and ow keep theirs, the a carries the note.
@@ -35,7 +35,7 @@ def sung(secs, hz, mouth):
 @recipe('cat', {840344: ('Imp_sounds', 18292866, 'a person doing a cat')})
 def cat(out):
   for hz in (370, 523, 740):
-    for secs in (0.2, 0.38, 0.75, 1.5): out.put(sung(secs, hz, 1.16), hz, rate='56k', secs=secs)
+    for secs in (0.2, 0.38, 0.75, 1.5): out.put(sung(secs, hz, 1.16), hz, rate='128k', secs=secs)
 
 # ---- rubber duck: one long squeak of a real one. Its slide is ironed flat so that it holds a note, and it goes on for as long as it is squeezed. The
 # last take is the small squeak of letting go.
@@ -54,5 +54,5 @@ def tuneful(x, hz):
 def rubber_duck(out):
   x = load(350917, 4.5, 1.6); f = contour(x, 700, 1900); y = trim(rumble_off(flat(x, f, 1318.5), 500), 0.1, 0.1)
   e = level(y, 2205); y = y * (np.median(e) / np.maximum(e, np.median(e) * 0.25)) ** 0.85; y[:300] *= np.linspace(0, 1, 300); y = squeeze(tuneful(y, 1318.5), 500, 0.07); t = len(y) / SR
-  z, a, b, s = loop(y, (0.2, 0.45), (t * 0.65, t - 0.08), 0.5, 0.05); print(t, s); out.put(z, 1318.5, (a, b), '80k')
-  x = load(350917, 1.65, 0.35); f = contour(x, 700, 1900); y = trim(rumble_off(flat(x, f, 1318.5), 500), 0.1, 0.1)[:int(0.11 * SR)]; y *= np.sin(np.linspace(0, np.pi, len(y)) ** 0.8 / np.pi ** 0.8 * np.pi) ; out.put(squeeze(tuneful(y, 1318.5), 300, 0.05), 1318.5, rate='80k', off=0.3)
+  z, a, b, s = loop(y, (0.2, 0.45), (t * 0.65, t - 0.08), 0.5, 0.05); print(t, s); out.put(z, 1318.5, (a, b), '128k')
+  x = load(350917, 1.65, 0.35); f = contour(x, 700, 1900); y = trim(rumble_off(flat(x, f, 1318.5), 500), 0.1, 0.1)[:int(0.11 * SR)]; y *= np.sin(np.linspace(0, np.pi, len(y)) ** 0.8 / np.pi ** 0.8 * np.pi) ; out.put(squeeze(tuneful(y, 1318.5), 300, 0.05), 1318.5, rate='128k', off=0.3)

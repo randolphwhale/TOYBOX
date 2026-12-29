@@ -32,10 +32,12 @@ def longer(x, secs, first, seed=1, w=0.05):
     good = np.nonzero(c > c.max() - 0.03)[0]; b = int(rnd.choice(good)); recent = b; m = min(len(src) - b, w + least + int(rnd.integers(0, SR // 5)))
     y[-w:] = s * (1 - k) + src[b:b + w] * k; y = np.r_[y, src[b + w:b + m]]
   return y
+def pure(x, f, db, **how):
+  at, hz = path(x, f, 110); return cleaner(x, np.interp(np.arange(len(x)), at, hz), f, db, **how)
 def onset(x, on=0.3, rise=0.025):
   """begins where the note has reached `on` of its loudness, and fades in over `rise` seconds"""
   e = level(x, 1323); a = int(np.nonzero(e > on * np.median(e[e > e.max() * 0.3]))[0][0]); a = max(0, a - int(rise * SR * 0.6)); x = x[a:].copy(); n = int(rise * SR); x[:n] *= np.sin(np.linspace(0, np.pi / 2, n)) ** 2; return x
-def held(out, x, f, first=(0.3, 0.6), last=(1.3, 1.95), least=1.0, fade=0.07, rate='48k'):
+def held(out, x, f, first=(0.3, 0.6), last=(1.3, 1.95), least=1.0, fade=0.07, rate='128k'):
   y, a, b, s = loop(x, first, last, least, fade); w = int(fade * SR); k = np.linspace(0, np.pi / 2, w); p, q = x[b - w:b], x[a - w:a]
   y[b - w:b] /= np.sqrt(np.cos(k) ** 4 + np.sin(k) ** 4 + 2 * (np.cos(k) * np.sin(k)) ** 2 * max(0, (p * q).sum() / np.sqrt((p * p).sum() * (q * q).sum())))  # where the two ends differ, their blend must not sag
   hz = around(y[int(0.08 * SR):b], f); print(f'   match {s:.3f}, {1200 * np.log2(hz / f):+.0f} cents from the note'); out.put(y, hz, (a, b), rate)
@@ -54,7 +56,7 @@ def flute(out):
 NEY = [(224.35, 2.6, 219.2), (221.36, 1.85, 259.4), (101.4, 3.0, 437), (106.3, 3.2, 510), (62.35, 2.6, 681), (178.02, 2.4, 778)]
 @recipe('ney', {440815: ('avnonsen', 9068944, 'Ney (reed flute), played at home')})
 def ney(out):
-  for at, secs, f in NEY: held(out, longer(in_tune(even(onset(rumble_off(load(440815, at, secs), f * 0.6), 0.3, 0.03), 0.09), f), 2.6, 0.3), f, fade=0.1)
+  for at, secs, f in NEY: held(out, pure(longer(in_tune(even(onset(rumble_off(load(440815, at, secs), f * 0.6), 0.3, 0.03), 0.12), f), 2.6, 0.3), f, 12), f, fade=0.1)
 
 OCARINA = [(21.55, 263), (30.3, 526), (44.25, 643), (38.98, 1038), (48.95, 1308)]
 @recipe('ocarina', {840411: ('drummy', 1089681, 'instrument_sounds: ocarina')})
@@ -68,7 +70,7 @@ def whistle(out):
   for at, secs, f, move in WHISTLE:
     x = rumble_off(load(797587, at, secs), f * 0.7); k = 2 ** (move / 12)
     if move: x = speed(stretch(x, k), k)
-    x = in_tune(even(onset(x, 0.4), 0.07), f * k); t = np.arange(len(x)) / SR; x = speed(x, 2 ** (22 * np.sin(2 * np.pi * 5.4 * (t - 0.2)) * np.clip((t - 0.2) / 0.3, 0, 1) / 1200))  # with the light vibrato of someone whistling a tune
+    x = pure(in_tune(even(onset(x, 0.4), 0.12), f * k), f * k, 14); t = np.arange(len(x)) / SR; x = speed(x, 2 ** (22 * np.sin(2 * np.pi * 5.4 * (t - 0.2)) * np.clip((t - 0.2) / 0.3, 0, 1) / 1200))  # with the light vibrato of someone whistling a tune
     held(out, x, f * k, fade=0.09)
 
 # a section: two trumpets, a horn and a trombone play every note together, each a hair late or sharp, as people do. (number, its own note, loudness)
@@ -81,9 +83,9 @@ def brass(out):
   for m, players in BRASS.items():
     mix = np.zeros(int(2.7 * SR))
     for i, (n, own, loud) in enumerate(players):
-      x = onset(rumble_off(load(n, 0, 3.6), NOTE(own) * 0.6), 0.3, 0.02); x = speed(x, NOTE(m) / around(x[4000:SR * 2], NOTE(own)) * 2 ** ([0, 4, -3, 2][i] / 1200)); x = even(x, 0.2)
+      x = onset(rumble_off(load(n, 0, 3.6), NOTE(own) * 0.6), 0.16, 0.012); x = speed(x, NOTE(m) / around(x[4000:SR * 2], NOTE(own)) * 2 ** ([0, 4, -3, 2][i] / 1200)); x = even(x, 0.7, 0.6)
       late = int([0, 0.009, 0.014, 0.005][i] * SR); x = x[:len(mix) - late]; mix[late:late + len(x)] += x * loud
-    held(out, even(mix, 0.12), NOTE(m), fade=0.1)
+    held(out, even(mix, 0.3), NOTE(m), fade=0.14)
 
 TUBA = {374249: 34, 374261: 39, 374259: 46, 374262: 50, 374264: 53, 374260: 58}
 @recipe('tuba', {n: VSCO(f'Tuba, {t}') for n, t in zip(TUBA, ['A#1', 'D#2', 'A#2', 'D3', 'F3', 'A#3'])})
@@ -93,18 +95,20 @@ def tuba(out):
 ORGAN = {373674: 36, 373678: 48, 373681: 57, 373683: 63, 373686: 72, 373689: 81, 373691: 87}
 @recipe('organ', {n: VSCO(f'Church organ, loud, {t}') for n, t in zip(ORGAN, ['C2', 'C3', 'A3', 'D#4', 'C5', 'A5', 'D#6'])})
 def organ(out):
-  for n, m in ORGAN.items(): blown(out, n, NOTE(m), at=0.0, secs=3.4, on=0.4, low=0.35, smooth=0.12, fade=0.09)
+  for n, m in ORGAN.items(): blown(out, n, NOTE(m), at=0.0, secs=3.4, on=0.4, low=0.35, smooth=0.2, fade=0.09)
 
 ACCORDION = {560817: 48, 560812: 55, 560854: 62, 560831: 67, 560807: 72, 560847: 76, 560844: 81}
 @recipe('accordion', {n: ('Miles_Thompson', 12390108, f'Cellini accordion, {t}') for n, t in zip(ACCORDION, ['C3', 'G3', 'D4', 'G4', 'C5', 'E5', 'A5'])})
 def accordion(out):
   for n, m in ACCORDION.items():
-    x = onset(rumble_off(load(n), NOTE(m) * 0.35), 0.4, 0.015); e = level(x, 2205); x = x[:np.nonzero(e > 0.75 * np.median(e))[0][-1] - 1500]; x = longer(even(x, 0.12), 3, 0.2)
+    x = onset(rumble_off(load(n), NOTE(m) * 0.35), 0.4, 0.015); e = level(x, 2205); x = x[:np.nonzero(e > 0.75 * np.median(e))[0][-1] - 1500]; x = longer(even(x, 0.35), 3, 0.2)
     beat = 3.2 * (NOTE(m) / 262) ** 0.4; y = speed(x, 1 + beat / NOTE(m)); k = min(len(x), len(y)); held(out, x[:k] + 0.45 * y[:k], NOTE(m), last=(1.4, 2.0))  # the second row of reeds, tuned a shade sharp: the accordion's shimmer
 
 # the steam calliope of the river boat Natchez, whistle by whistle, before the tune begins: from, to, pitch
 CALLIOPE = [(40.86, 41.6, 271.1), (44.72, 45.4, 396), (52.15, 52.83, 519), (53.55, 53.97, 588), (55.43, 55.77, 693), (56.6, 56.95, 808), (63.36, 63.98, 1440)]
 @recipe('calliope', {141623: ('moebiusbean', 1085560, "Steamboat Natchez's calliope")})
 def calliope(out):
+  """The whistles leak so much steam that a tune drowns in it, so the steam is nearly shut off, and each sounds with its octave, as on a fairground organ"""
   for a, b, f in CALLIOPE:
-    x = rumble_off(load(141623, a, b - a), f * 0.7); held(out, longer(in_tune(even(onset(x, 0.35, 0.02), 0.07), f), 2.6, 0.08, w=0.04), f, fade=0.08)
+    x = rumble_off(load(141623, a, b - a), f * 0.7); x = longer(in_tune(even(onset(x, 0.35, 0.02), 0.07), f), 5.6, 0.08, w=0.04); x = pure(x, f, 30, width=16)
+    up = speed(x, 2); x = x[:len(up)] + 0.4 * np.r_[np.zeros(300), up[:-300]]; held(out, x, f, fade=0.08)

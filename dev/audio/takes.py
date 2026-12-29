@@ -58,13 +58,24 @@ def loop(x, first, last, least, fade=0.06):
     if c[k] > best[0]: best = (c[k], a, lo + k)
   score, a, b = best; y = x[:b + 3000].copy(); k = np.linspace(0, 1, w); y[b - w:b] = x[b - w:b] * np.cos(k * np.pi / 2) ** 2 + x[a - w:a] * np.sin(k * np.pi / 2) ** 2; y[b:] = x[a:a + 3000]
   return y, a, b, score
-def store(x, rate='64k'):
+def store(x, rate='128k'):  # below 96k the treble is mostly damage, which sounds metallic
   x = np.r_[np.zeros(200), x / abs(x).max() * 0.9]
   m = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-codec:a', 'libmp3lame', '-b:a', rate, '-map_metadata', '-1', '-f', 'mp3', '-'], input=x.astype(np.float32).tobytes(), check=True, capture_output=True).stdout
   return base64.b64encode(m).decode()
+def cleaner(x, hz, f, db, width=28, lead=0.0):
+  """turns down by db what lies between the overtones: breath, bow scrape, hiss. x: samples whose pitch at every sample is hz; f: about how high.
+  The pitch is ironed flat first, so that the gaps between overtones are narrow, and its movement is put back after. lead: seconds at the start left alone"""
+  n = len(x); X = np.fft.rfft(x); up = np.fft.irfft(np.r_[X, np.zeros(2 * n + 1 - len(X))], 4 * n) * 4; at = np.r_[0, np.cumsum(hz / f)[:-1]]  # where each old sample goes
+  new = np.interp(np.arange(int(at[-1])), at, np.arange(n)); y = np.interp(new * 4, np.arange(4 * n), up)
+  w, h = 4096, 1024; win = np.hanning(w + 1)[:w]; z = np.r_[np.zeros(w), y, np.zeros(2 * w)]; o = np.zeros(len(z)); q = np.fft.rfftfreq(w, 1 / SR); near = np.abs(q - np.round(q / f) * f); near[q < f / 2] = f
+  keep = np.clip(1.5 - (near - 0.5 * q * (2 ** (width / 1200) - 1)) / 22, 0, 1); g = 10 ** (-db / 20); mask = g + (1 - g) * keep
+  for i in range(0, len(z) - w, h): o[i:i + w] += np.fft.irfft(np.fft.rfft(z[i:i + w] * win) * mask) * win / 1.5
+  o = o[w:w + len(y)]; m = len(o); O = np.fft.rfft(o); up = np.fft.irfft(np.r_[O, np.zeros(2 * m + 1 - len(O))], 4 * m) * 4; r = np.interp(np.minimum(at, m - 1) * 4, np.arange(4 * m), up)
+  if lead: k = np.clip((np.arange(n) / SR - lead) / 0.05, 0, 1); r = x * (1 - k) + r * k
+  return r
 class Set(list):
   """the takes of one instrument"""
-  def put(self, x, f, ends=None, rate='64k', **more):
+  def put(self, x, f, ends=None, rate='128k', **more):
     """x: samples. f: pitch in Hz. ends: (start, end) in samples of the stretch that repeats, for a held sound. secs=: how long a word is"""
     on = int(np.nonzero(abs(x) > 0.05 * abs(x).max())[0][0]); lead = [round((n - on) / SR, 6) for n in ends] if ends else None
     steady = x[ends[0]:ends[1]] if ends else x; e = level(steady); loud = float(np.sqrt((steady[e > e.max() * 0.3] ** 2).mean()) / abs(x).max() * 0.9)

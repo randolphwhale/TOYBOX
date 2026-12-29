@@ -57,7 +57,7 @@ const measured = await page.evaluate(async () => {
   return out;
 });
 await close();
-const BASS = new Set(['sub', 'pluck_bass', 'upright', 'pizz_bass', 'saw_bass', 'tuba', 'chip_bass', 'electric_bass', 'timpani']);
+const BASS = new Set(['sub', 'pluck_bass', 'upright', 'pizz_bass', 'saw_bass', 'tuba', 'chip_bass', 'plain_bass', 'electric_bass', 'timpani']);
 const AIM = -26.4, BASS_AIM = -24.9, mean = (a) => a.reduce((p, q) => p + q, 0) / a.length;
 const NOTE_AIM = -23;
 const KIT_AIM = { drum: [-23, -27, -33, -25, -28, -32, -32, -28], club_drums: [-23, -27, -33, -25, -28, -32, -30, -28], hand_drums: [-24.5, -27, -33, -23.5, -27, -32, -30, -31], kitchen_drums: [-23.5, -27, -32, -27, -29, -32, -29, -28] };

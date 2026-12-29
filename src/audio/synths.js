@@ -15,7 +15,7 @@ const WAVES = {
   saw0: partials(200, turned((n) => 1 / n, 0)), saw1: partials(200, turned((n) => 1 / n, 0.37)), saw2: partials(200, turned((n) => 1 / n, 0.71)), saw3: partials(200, turned((n) => 1 / n, 0.18)), saw4: partials(200, turned((n) => 1 / n, 0.55)),
   pulse12: pulse(0.125), pulse25: pulse(0.25), pulse50: pulse(0.5),
   warm0: partials(6, turned((n) => [1, 0.3, 0.16, 0.05, 0.03, 0.01][n - 1], 0)), warm1: partials(6, turned((n) => [1, 0.3, 0.16, 0.05, 0.03, 0.01][n - 1], 0.4)), warm2: partials(6, turned((n) => [1, 0.3, 0.16, 0.05, 0.03, 0.01][n - 1], 0.73)),
-  velvet: partials(3, (n) => [0, [1, 0.05, 0.01][n - 1]]),
+  velvet: partials(8, (n) => [0, [1, 0.5, 0.3, 0.17, 0.1, 0.055, 0.03, 0.015][n - 1]]),
   // a string over a flat bridge: a firm bottom, and overtones that hardly fade
   tanpura: partials(48, (n) => [0, n === 1 ? 1 : 0.42 * n ** -0.45 * (n > 30 ? (48 - n) / 18 : 1)]),
   // the NES triangle: sixteen levels, thirty-two steps, and the fizz of the stairs
@@ -24,9 +24,10 @@ const WAVES = {
 const CURVES = { amp: (x) => Math.tanh(5 * x + 0.35) - Math.tanh(0.35), growl: (x) => Math.tanh(2.6 * x) };
 const curve = (c, name) => kept(c, 'curve ' + name, () => Float32Array.from({ length: 2049 }, (_, i) => CURVES[name](i / 1024 - 1)));
 // steps that repeat, one number for so many frames, to drive a pitch or a level as an old sound chip did
-const steps = (c, name, list, frames) => kept(c, 'steps ' + name, () => {
+// soft: seconds that each step takes to blend into the next, so that it does not click
+const steps = (c, name, list, frames, soft = 0) => kept(c, 'steps ' + name, () => {
   const n = Math.round(c.sampleRate * FRAME * frames), b = c.createBuffer(1, n * list.length, c.sampleRate), d = b.getChannelData(0);
-  list.forEach((x, i) => d.fill(x, i * n, i * n + n)); return b;
+  list.forEach((x, i) => { const was = list[(i || list.length) - 1], m = Math.round(soft * c.sampleRate); d.fill(x, i * n, i * n + n); for (let k = 0; k < m; k++) d[i * n + k] = was + (x - was) * (0.5 - 0.5 * Math.cos(Math.PI * k / m)); }); return b;
 });
 
 // ---------------------------------------------------------------- one note
@@ -46,7 +47,7 @@ function note(out, t, end) {
     },
     // a slow wave that moves something: how fast, how far
     sway(param, hz, far, wave = 'sine') { const g = keep(c.createGain()); g.gain.value = far; g.connect(param); this.osc(g, wave, hz); return g; },
-    stepped(param, name, list, frames, far = 1) { const s = keep(c.createBufferSource()), g = keep(c.createGain()); s.buffer = steps(c, name, list, frames); s.loop = true; g.gain.value = far; s.connect(g); g.connect(param); sources.push([s, 0]); return g; },
+    stepped(param, name, list, frames, far = 1, soft = 0) { const s = keep(c.createBufferSource()), g = keep(c.createGain()); s.buffer = steps(c, name, list, frames, soft); s.loop = true; g.gain.value = far; s.connect(g); g.connect(param); sources.push([s, 0]); return g; },
     go() {
       for (const [s, late] of sources) { s.start(t + late); s.stop(end); }
       const last = sources[0][0]; last.onended = () => { last.onended = null; for (const n of made) n.disconnect(); };
@@ -74,11 +75,11 @@ function cameFrom(out, t, f, d) {
 
 export const SYNTHS = {
   // ---- leads
-  // five saws spread wide around one note, as in a trance anthem
+  // several saws a hair apart, as one big smooth buzz: the lead of a dance tune
   saw_lead(o, t, f, d, v) {
     const n = note(o, t, t + d + 0.05 * TAIL), g = n.gain(o, 0); shape(g.gain, t, d, v * 0.173, { rise: 0.005, keep: 0.86, sink: 0.12, fall: 0.05 });
-    const hi = n.filter(g, 'highshelf', 3200, 0, 5), low = n.filter(hi, 'highpass', f * 0.8, 0);
-    [[0, 1.2], [-19, 0.36], [23, 0.3], [-8, 0.34], [12, 0.36]].forEach(([cents, a], i) => n.osc(low, 'saw' + i, f, a, cents)); n.go();
+    const soft = n.filter(g, 'lowpass', Math.min(9000, 2600 + f * 6), 0), low = n.filter(soft, 'highpass', f * 0.8, 0);
+    [[0, 1.2], [-13, 0.32], [14, 0.3], [-6, 0.34], [7, 0.34]].forEach(([cents, a], i) => n.osc(low, 'saw' + i, f, a, cents)); n.go();
   },
   // slides from note to note, then sings with a vibrato that grows
   square_lead(o, t, f, d, v) {
@@ -108,17 +109,11 @@ export const SYNTHS = {
     for (const x of [a, b]) { x.frequency.setValueAtTime(top(Math.max(5000, f * 18)), t); x.frequency.setTargetAtTime(top(f * 1.5), t + 0.002, 0.038); }
     n.osc(b, 'saw0', f, 1); n.osc(b, 'saw1', f, 0.35, 8); n.go();
   },
-  // a games machine of 1985: a thin pulse that thickens, an octave flick to start, sixteen levels of loud, vibrato in steps
+  // an old games machine as one remembers it: one clean, thin pulse that says its note plainly, and shivers a little when it is held
   chip(o, t, f, d, v) {
-    const len = Math.max(0.05, d * 0.92), n = note(o, t, t + len + 0.09), g = n.gain(o, 0), loud = [15, 13, 12, 11, 10, 10, 9, 9, 8], at = 3 * FRAME;
-    g.gain.setValueAtTime(0, t); let was = 0;
-    loud.forEach((x, i) => { const s = t + i * at; if (s + 0.002 < t + len) { g.gain.setValueAtTime(was, s); g.gain.linearRampToValueAtTime(was = v * 0.502 * x / 15, s + 0.002); } });
-    [0.4, 0.15, 0].forEach((k, i) => { const s = t + len + i * 1.5 * FRAME; g.gain.setValueAtTime(was, s); g.gain.linearRampToValueAtTime(was *= k, s + 0.003); });
-    const thin = n.gain(g, 1), thick = n.gain(g, 0), pair = [n.osc(thin, 'pulse12', f), n.osc(thick, 'pulse25', f)], turn = t + 5 * FRAME;
-    thin.gain.setValueAtTime(1, turn); thin.gain.linearRampToValueAtTime(0, turn + 0.004); thick.gain.setValueAtTime(0, turn); thick.gain.linearRampToValueAtTime(1, turn + 0.004);
-    for (const s of pair) { s.frequency.setValueAtTime(f * 2, t); s.frequency.setValueAtTime(f, t + 1.5 * FRAME); }
-    if (d > 0.3) { const a = n.stepped(pair[1].detune, 'chip', [0, 1, 1, 0, -1, -1], 2, 0); a.gain.setValueAtTime(18, t + 0.25); }
-    n.go();
+    const len = Math.max(0.05, d * 0.92), n = note(o, t, t + len + 0.012 * TAIL), g = n.gain(o, 0); shape(g.gain, t, len, v * 0.17, { rise: 0.002, keep: 0.72, sink: 0.16, fall: 0.012 });
+    const s = n.osc(n.filter(g, 'lowpass', Math.min(9000, 3500 + f * 5), 0), 'pulse25', f);
+    if (d > 0.3) { const a = n.sway(s.detune, 6, 0); a.gain.setValueAtTime(0, t + 0.2); a.gain.linearRampToValueAtTime(14, t + 0.4); } n.go();
   },
   // root, fifth and octave struck across the strings into an amplifier turned up too far
   power(o, t, f, d, v) {
@@ -159,10 +154,12 @@ export const SYNTHS = {
     for (const [i, cents] of [[0, 0], [1, -9], [2, 11]]) { const s = n.osc(b, 'saw' + i, f, i ? 0.27 : 1); s.detune.setValueAtTime(cents - 40, t); s.detune.linearRampToValueAtTime(cents, t + Math.min(0.08, d * 0.4)); }
     n.go();
   },
-  // one channel pretending to be three: note, octave and the fifth above it in turn, too fast to follow
+  // one channel pretending to be three: note, octave and the fifth above it in turn, over a steady soft root. Each voice of the run opens and closes gently
   chip_pad(o, t, f, d, v) {
-    const n = note(o, t, t + d + 0.03 * TAIL), g = n.gain(o, 0); shape(g.gain, t, d, v * 0.0954, { rise: 0.004, keep: 0.75, sink: 0.4, fall: 0.03 });
-    const run = n.osc(g, 'pulse25', f, 0.8), root = n.osc(g, 'pulse50', f, 0.4); n.stepped(run.detune, 'shimmer', [0, 1200, 1902, 1200], 2); n.sway(root.detune, 6, 5); n.go();
+    const n = note(o, t, t + d + 0.05 * TAIL), g = n.gain(o, 0); shape(g.gain, t, d, v * 0.12, { rise: 0.02, keep: 0.85, sink: 0.4, fall: 0.05 });
+    const lp = n.filter(g, 'lowpass', Math.min(7000, 2200 + f * 4), 0);
+    [[1, [1, 0, 0, 0]], [2, [0, 1, 0, 1]], [3, [0, 0, 1, 0]]].forEach(([k, on]) => { const gate = n.gain(lp, 0); n.osc(gate, 'pulse25', f * k, [0.75, 0.6, 0.5][k - 1]); n.stepped(gate.gain, 'soft' + k, on, 3, 1, 0.006); });
+    n.osc(lp, 'pulse50', f, 0.55); n.go();
   },
   // the string drone of an Indian concert: root and fifth, and a bright point that climbs through the overtones
   drone(o, t, f, d, v) {
@@ -171,11 +168,10 @@ export const SYNTHS = {
     b.frequency.setValueAtTime(top(f * 9), t); for (let at = 0, k = 0; at < d + 0.4; at += 0.9, k++) { b.frequency.exponentialRampToValueAtTime(top(f * [3, 11][k % 2]), t + at + 0.9); }
     n.osc(a, 'tanpura', f, 0.7, -1.5); n.osc(a, 'tanpura', f, 0.4, 2.5); n.osc(a, 'tanpura', f * 1.5, 0.22); n.go();
   },
-
   // ---- basses
-  // nearly a pure wave: felt more than heard
+  // smooth and deep, with just enough overtones that small loudspeakers, which cannot play the deep part, still let the ear hear the note
   sub(o, t, f, d, v) {
-    const n = note(o, t, t + d + 0.04 * TAIL), g = n.gain(o, 0); shape(g.gain, t, d, v * 0.88, { rise: 0.012, keep: 0.92, sink: 0.4, fall: 0.04 });
+    const n = note(o, t, t + d + 0.04 * TAIL), g = n.gain(o, 0); shape(g.gain, t, d, v * 0.7, { rise: 0.01, keep: 0.8, sink: 0.35, fall: 0.04 });
     n.osc(g, 'velvet', f); n.go();
   },
   // a round pluck that closes softly and keeps ringing while it is held
@@ -193,13 +189,34 @@ export const SYNTHS = {
   // three saws grinding against each other, a filter that bites, and an overdriven growl
   saw_bass(o, t, f, d, v) {
     const n = note(o, t, t + d + 0.022 * TAIL), g = n.gain(o, 0); shape(g.gain, t, d, v * 0.256, { rise: 0.003, keep: 0.8, sink: 0.2, fall: 0.022 });
-    const amp = n.drive(g, 'growl'), lp = n.filter(amp, 'lowpass', f, 14); lp.frequency.setValueAtTime(top(f * 16), t); lp.frequency.setTargetAtTime(top(f * 5), t + 0.005, 0.06); n.sway(lp.detune, 13, 700, 'triangle');
+    const amp = n.drive(g, 'growl'), lp = n.filter(amp, 'lowpass', f, 11); lp.frequency.setValueAtTime(top(f * 16), t); lp.frequency.setTargetAtTime(top(f * 5), t + 0.005, 0.06); n.sway(lp.detune, 11, 430, 'triangle');
     n.osc(lp, 'saw0', f, 0.5); n.osc(lp, 'saw1', f, 0.25, -12); n.osc(lp, 'saw3', f, 0.25, 12); n.go();
   },
-  // the games machine's triangle: sixteen stairs up, sixteen down, either on or off, with a kick from an octave above
+  // the games machine's triangle with its stairs worn smooth: round, plain, either on or off, and a thin edge so that its notes can be told apart
   chip_bass(o, t, f, d, v) {
-    const len = Math.max(0.05, d * 0.85), n = note(o, t, t + len + 0.06), g = n.gain(o, 0); shape(g.gain, t, len, v * 0.264, { rise: 0.002, fall: 0.007 });
-    const s = n.osc(g, 'stairs', f); [4, 2, 1].forEach((k, i) => s.frequency.setValueAtTime(f * k, t + i * FRAME));
-    const tip = n.gain(g, 0); tip.gain.setValueAtTime(0.4, t); tip.gain.setTargetAtTime(0.26, t + 0.02, 0.05); n.osc(tip, 'pulse12', f * 2); n.go(); // the second channel doubles it, thinly
+    const len = Math.max(0.05, d * 0.88), n = note(o, t, t + len + 0.012 * TAIL), g = n.gain(o, 0); shape(g.gain, t, len, v * 0.3, { rise: 0.002, keep: 0.8, sink: 0.25, fall: 0.012 });
+    n.osc(g, 'triangle', f, 0.7); n.osc(n.filter(g, 'lowpass', 3500, 0), 'stairs', f, 0.45); n.osc(n.filter(g, 'lowpass', 2200, 0), 'pulse25', f, 0.3); n.go();
+  },
+
+  // ---- the plain old ones. Until December 2026 most of this list was a version of one of these four; each is kept once, under a name that says what it is
+  // a bare whistle of a tone with a slow, narrow vibrato: once the flute, ocarina, reed flute and theremin
+  pure_tone(o, t, f, d, v) {
+    const n = note(o, t, t + d + 0.04 * TAIL), g = n.gain(o, 0); shape(g.gain, t, d, v * 0.6, { rise: 0.03, fall: 0.04 });
+    const s = n.osc(g, 'sine', f); if (d > 0.2) { const a = n.sway(s.detune, 5.2, 0); a.gain.setValueAtTime(0, t + 0.08); a.gain.linearRampToValueAtTime(17, t + 0.25); } n.go();
+  },
+  // a soft round thump on a triangle wave: once five of the basses
+  plain_bass(o, t, f, d, v) {
+    const len = Math.min(0.5, d * 1.05), n = note(o, t, t + len + 0.05 * TAIL), g = n.gain(o, 0); shape(g.gain, t, len, v * 0.5, { rise: 0.003, keep: 0.05, sink: 0.17, fall: 0.05 });
+    n.osc(g, 'triangle', f, 0.8); n.osc(g, 'velvet', f, 0.25); n.go();
+  },
+  // a toy glockenspiel of pure tones: once the bell, celesta, vibraphone and electric piano
+  toy_chime(o, t, f, d, v) {
+    const len = Math.max(0.5, Math.min(2, d * 1.4)), n = note(o, t, t + len + 0.09 * TAIL), g = n.gain(o, 0); shape(g.gain, t, len, v * 0.6, { rise: 0.002, keep: 0.03, sink: len * 0.32, fall: 0.09 });
+    n.osc(g, 'sine', f); const tip = n.gain(g, 0.2); tip.gain.setValueAtTime(0.2, t); tip.gain.setTargetAtTime(0, t + 0.004, 0.035); n.osc(tip, 'sine', f * 4); n.go();
+  },
+  // a short, soft bip: once the lute, marimba and plucked strings
+  toy_pluck(o, t, f, d, v) {
+    const n = note(o, t, t + 0.55), g = n.gain(o, 0); shape(g.gain, t, 0.24, v * 0.6, { rise: 0.002, keep: 0.05, sink: 0.075, fall: 0.03 });
+    n.osc(g, 'triangle', f); const tip = n.gain(g, 0.25); tip.gain.setValueAtTime(0.25, t); tip.gain.setTargetAtTime(0, t + 0.002, 0.02); n.osc(n.filter(tip, 'lowpass', 2400, 0), 'saw0', f); n.go();
   },
 };
