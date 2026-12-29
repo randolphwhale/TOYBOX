@@ -54,21 +54,24 @@ const need = createRequire(import.meta.url); let chromium;
 for (const at of ['playwright', '/opt/node22/lib/node_modules/playwright']) { try { ({ chromium } = need(at)); break; } catch (e) {} }
 if (!chromium) { console.log('playwright is not installed: browser checks cannot run'); process.exit(1); }
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css' };
+const { build } = createRequire(need.resolve('vite'))('esbuild'), staged = (await build({ entryPoints: [path.join(ROOT, 'src/ui/books/stage.js')], bundle: true, format: 'esm', write: false })).outputFiles[0].text; // the real shelf and book, three.js and all
+const FLAT = args.includes('--flat'); // --flat: as in a browser that cannot show 3D
 const server = http.createServer((q, a) => {
   const u = q.url.split('?')[0]; if (u === '/') { a.setHeader('content-type', 'text/html; charset=utf-8'); a.end('<!doctype html><link rel="icon" href="data:,"><link rel="stylesheet" href="/src/ui/ui.css"><body style="margin:0;background:#8cc"><div id="ui"></div>'); return; }
+  if (u === '/stage.js') { a.setHeader('content-type', 'text/javascript'); a.end(staged); return; }
   const f = path.join(ROOT, path.normalize(u)); if (!f.startsWith(path.join(ROOT, 'src')) || !fs.existsSync(f)) { a.statusCode = 404; a.end(); return; } a.setHeader('content-type', TYPES[path.extname(f)] || 'text/plain'); a.end(fs.readFileSync(f));
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r)); const URL0 = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch(); const errors = [], outside = [];
-async function newPage(w = 1280, h = 720, o = {}) {
+async function newPage(w = 1280, h = 720, { flat = FLAT, ...o } = {}) {
   const c = await browser.newContext({ viewport: { width: w, height: h }, ...o }), p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e.stack || e))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); p.on('request', (r) => { if (!/^(data:|blob:)/.test(r.url()) && !r.url().startsWith(URL0)) outside.push(r.url()); });
   await p.addInitScript(() => { // count what stays behind on window
     window.__ls = 0; const A = window.addEventListener, R = window.removeEventListener; window.addEventListener = function (...a) { if (this === window || this == null) window.__ls++; return A.apply(window, a); }; window.removeEventListener = function (...a) { if (this === window || this == null) window.__ls--; return R.apply(window, a); };
   });
   await p.goto(URL0);
-  await p.evaluate(async () => {
-    window.M = await import('/src/ui/books/reader.js'); window.Y = await import('/src/ui/books/layout.js'); window.D = await import('/src/ui/books/draw.js'); window.T = await import('/src/ui/handheld/letters.js'); window.grid = (await import('/src/ui/handheld/pane.js')).grid; window.G = await import('/src/input/keyGuard.js'); window.U = await import('/src/input/uiStack.js'); window.log = [];
-    window.openR = (o) => { window.log = []; window.R = M.openReader({ style: { wood: '#a4693a' }, ctx: { audio: { play: (n) => log.push('snd:' + n) } }, onOpenBook: (b, i) => log.push('book:' + i), onClose: () => log.push('close'), ...o }); return !!R; };
+  await p.evaluate(async (flat) => {
+    window.STAGE = flat ? null : (await import('/stage.js')).bookStage;    window.M = await import('/src/ui/books/reader.js'); window.Y = await import('/src/ui/books/layout.js'); window.D = await import('/src/ui/books/draw.js'); window.T = await import('/src/ui/handheld/letters.js'); window.grid = (await import('/src/ui/handheld/pane.js')).grid; window.G = await import('/src/input/keyGuard.js'); window.U = await import('/src/input/uiStack.js'); window.log = [];
+    window.openR = (o) => { window.log = []; window.R = M.openReader({ stage: STAGE, style: { wood: '#a4693a' }, ctx: { audio: { play: (n) => log.push('snd:' + n) } }, onOpenBook: (b, i) => log.push('book:' + i), onClose: () => log.push('close'), ...o }); return !!R; };
     // every page of the open book: its text, and any letter outside its text box, as the page is drawn (books/layout.js layPage, layTitle)
     window.readAll = (view) => {
       const out = { text: '', titles: [], bad: [], pages: 0 }, style = view.book.page, box = Y.BOX[style], tall = box.lines * box.pitch;
@@ -79,7 +82,7 @@ async function newPage(w = 1280, h = 720, o = {}) {
       }
       return out;
     };
-  });
+  }, flat);
   return p;
 }
 const until = async (p, fn, ms = 6000) => { try { await p.waitForFunction(fn, null, { timeout: ms, polling: 30 }); return true; } catch (e) { return false; } };
@@ -101,8 +104,8 @@ await group('text', async () => {
   const r = await p.evaluate(() => { const x = readAll(R.__qa.view); R.close(); return x; }); ok('a title longer than a page runs on', r.text === LONG_TITLE.repeat(12) + 'Mister Fennel' + flat(TEXTS.prose) && !r.bad.length, r.bad.slice(0, 2).join(' | ')); await p.context().close();
 });
 
-await group('speed', async () => {
-  const p = await newPage(), sets = { 'prose, 200k': prose(2e5), 'one paragraph, 200k': many(2e5, (i) => P[i % 3] + ' '), 'one word, 200k': 'x'.repeat(2e5), 'CJK, 200k': many(2e5, () => TEXTS.cjk.slice(0, 1200)) };
+await group('speed', async () => { // how long it takes to cut the pages: drawn flat, a machine without a graphics card says nothing about the model
+  const p = await newPage(1280, 720, { flat: true }), sets = { 'prose, 200k': prose(2e5), 'one paragraph, 200k': many(2e5, (i) => P[i % 3] + ' '), 'one word, 200k': 'x'.repeat(2e5), 'CJK, 200k': many(2e5, () => TEXTS.cjk.slice(0, 1200)) };
   for (const page of STYLES) for (const k in sets) {
     if (page !== 'fancy' && k !== 'prose, 200k') continue;
     const r = await p.evaluate((b) => { const t = performance.now(); openR({ books: [b], mode: 'book' }); R.el.getBoundingClientRect(); const first = performance.now() - t, v = R.__qa.view, t1 = performance.now(); while (!v.cut.done) v.cut.next(); return { first, all: performance.now() - t1, pages: v.cut.pages.length, n: v.cut.pages.reduce((a, q) => a + q.chunks.reduce((c, x) => c + x.text.length, 0), 0) }; }, { id: 'l', title: 'Long', text: sets[k], page });
@@ -114,6 +117,15 @@ await group('speed', async () => {
 
 await group('contrast', async () => {
   const p = await newPage();
+  if (!FLAT) for (const page of STYLES) { // and as the lamp shows it, with the bend at the back and the shade of the edges: an empty page of the real book
+    const c = await p.evaluate((page) => {
+      const u = 2, { W, H, EDGE } = Y.PAGE, b = Y.BOX[page], pic = (side) => { const c = document.createElement('canvas'); c.width = W * 3; c.height = H * 3; const g = c.getContext('2d'); g.scale(3, 3); D.drawPage(g, null, 0, page, side, 0, true); return c; }, c = document.createElement('canvas'); c.width = (W + 80) * 2 * u; c.height = (H + 160) * u;
+      const g = c.getContext('2d'), st = STAGE(), m = st.open(), hex = (v) => [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)), L = (a) => { const [r, q, z] = a.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * q + 0.0722 * z; }; g.scale(u, u); g.translate(W + 80, 80);
+      m.draw(g, u, { book: { id: 'x', title: '', author: '', text: '', spine: 'thin', color: '#2f66b3', page }, two: true, left: 4, right: 4, L: pic('l'), R: pic('r'), curl: { l: 0, r: 0 }, open: 1, cover: null }); st.dispose(); let lo = 1;
+      for (const x of [b.inner, b.outer - W]) { const d = g.getImageData((W + 80 + x) * u, (80 + b.top) * u, b.width * u, b.lines * b.pitch * u).data; for (let i = 0; i < d.length; i += 4) lo = Math.min(lo, L([d[i], d[i + 1], d[i + 2]])); } return (lo + 0.05) / (L(hex(D.LOOK[page].ink)) + 0.05);
+    }, page);
+    metrics['contrast by lamplight ' + page] = c.toFixed(1); ok(`${page}: by lamplight`, c >= 7, c.toFixed(1) + ':1');
+  }
   for (const page of STYLES) { // the darkest speck of paper under the text against the ink
     const c = await p.evaluate((page) => {
       const c = document.createElement('canvas'), b = Y.BOX[page], hex = (v) => [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)), L = (a) => { const [r, q, z] = a.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * q + 0.0722 * z; }; c.width = Y.PAGE.W; c.height = Y.PAGE.H; const g = c.getContext('2d'); D.drawPage(g, null, 0, page, 'r', 0);
@@ -132,12 +144,19 @@ await group('keyboard', async () => {
   await press('ArrowDown'); s = await st(); const down = s.sel; await press('KeyW'); s = await st(); ok('up / down change shelf', down > 8 && s.sel < 8, `${down} then ${s.sel}`);
   await press('KeyQ'); await opened(p); s = await st(); ok('confirm opens the book', s.state === 'book' && s.at === 0 && s.log.includes('book:' + s.sel));
   await press('ArrowRight'); await opened(p); s = await st(); const a = s.at; await press('KeyR'); await opened(p); const b = (await st()).at; await press('KeyQ'); await opened(p); const c = (await st()).at; await press('KeyE'); await opened(p); const d = (await st()).at; await press('KeyA'); await opened(p); const e = (await st()).at; ok('right, R, Q forward; E, left back', [a, b, c, d, e].join() === '2,4,6,4,2', [a, b, c, d, e].join());
-  for (let i = 0; i < 4; i++) await press('KeyA'); await opened(p); ok('stops at the first page', (await st()).at === 0); for (let i = 0; i < 5; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(40); } await opened(p); ok('quick presses are not lost', (await st()).at === 10, 'at ' + (await st()).at);
-  await p.keyboard.down('ArrowRight'); await p.waitForTimeout(1100); await p.keyboard.up('ArrowRight'); await opened(p); s = await st(); ok('holding leafs through', s.at >= 16, 'at ' + s.at);
+  for (let i = 0; i < 4; i++) await press('KeyA'); await opened(p); ok('stops at the first page', (await st()).at === 0); for (let i = 0; i < 5; i++) { await p.keyboard.press('ArrowRight'); await p.evaluate(() => new Promise((q) => requestAnimationFrame(() => requestAnimationFrame(q)))); /* one press to a picture or two: menus read the keys once a picture */ } await opened(p); ok('quick presses are not lost', (await st()).at === 10, 'at ' + (await st()).at);
+  await p.keyboard.down('ArrowRight'); await until(p, () => R.__qa.view.at >= 16, 9000); await p.keyboard.up('ArrowRight'); await opened(p); s = await st(); ok('holding leafs through', s.at >= 16, 'at ' + s.at);
   await press('Escape'); ok('back returns to the shelf', await until(p, () => R.__qa.state === 'shelf') && (await st()).open); ok('the keys at the foot say what they do', await p.evaluate(() => [...R.el.querySelectorAll('.bk-key')].map((b) => b.textContent).join() === 'Read,Leave'));
   await p.keyboard.down('Backspace'); await until(p, () => !R.isOpen); ok('back closes, and the key is dead for the game', await p.evaluate(() => !R.isOpen && G.isSwallowed('Backspace') && !U.anyOpen())); await p.keyboard.up('Backspace');
   ok('onClose once, no key reached the game', (await st()).log.split('close').length === 2 && (await p.evaluate(() => leak.length)) === 0, await p.evaluate(() => leak.join()));
   await p.keyboard.down('KeyQ'); await p.evaluate((b) => openR({ books: b, mode: 'book', index: 2 }), shelfBooks(4)); await p.waitForTimeout(900); s = await st(); ok('lectern: opens its book at once; the held key does nothing', s.state === 'book' && s.at === 0 && s.log.includes('book:2')); await p.keyboard.up('KeyQ'); await press('Escape'); ok('lectern: back closes', await until(p, () => !R.isOpen)); await p.context().close();
+});
+
+await group('slow', async () => { // a computer that needs 0.3 seconds for every picture: the pages still turn in about the time they should, and no key is lost
+  const p = await newPage(1280, 720, { flat: true }), at = () => p.evaluate(() => +document.querySelector('.bk-page')?.dataset.page); await p.evaluate(() => { const f = () => { const t = performance.now(); while (performance.now() - t < 300); window.__slow = requestAnimationFrame(f); }; f(); });
+  await p.evaluate((b) => { openR({ books: [b], mode: 'book' }); }, book('prose', 'old')); await p.waitForTimeout(350); await p.keyboard.press('KeyR'); ok('a page turned while the cover still opens', await until(p, () => R.__qa.view.at === 2, 4000) && await until(p, () => R.__qa.open === 1), 'at ' + (await at()));
+  for (const [k, to] of [['KeyR', 4], ['KeyE', 2], ['KeyR', 4], ['KeyE', 2]]) { const ms = await p.evaluate(([k, to]) => new Promise((done) => { const t = performance.now(), send = (type) => document.body.dispatchEvent(new KeyboardEvent(type, { code: k, key: k, bubbles: true, cancelable: true })); send('keydown'); send('keyup'); const f = () => (+document.querySelector('.bk-page')?.dataset.page === to || performance.now() - t > 5000 ? done(performance.now() - t) : setTimeout(f, 5)); f(); }), [k, to]); ok(`${k} shows page ${to}`, (await at()) === to && ms < 1400, Math.round(ms) + ' ms'); }
+  await p.evaluate(() => { cancelAnimationFrame(window.__slow); R.close(); }); await p.context().close();
 });
 
 await group('mouse', async () => {

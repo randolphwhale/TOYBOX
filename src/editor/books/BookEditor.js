@@ -66,7 +66,7 @@ export function spineEl(book, i = 0, tag = 'span', attrs = {}) {
 // ------------------------------------------------------------------------------------------------ the open-book preview
 // The in-play reader draws it, so it is exactly what players will see. If its code cannot load, a plain sketch of the first lines
 // stands in. The reader cuts a long book into pages in the background, so the page count can still grow after the first look.
-const loadReader = () => import('../../ui/books/reader.js').then((m) => (typeof m.bookPreview === 'function' ? m : null), (e) => { console.warn('[books] preview', e); return null; });
+const loadReader = () => Promise.all([import('../../ui/books/reader.js'), import('../../ui/books/stage.js').catch(() => null)]).then(([m, stage]) => (typeof m.bookPreview === 'function' ? { bookPreview: (el, book, o) => m.bookPreview(el, book, { stage: stage?.bookStage, ...o }) } : null), (e) => { console.warn('[books] preview', e); return null; });
 const FOLLOW_MAX = 30000; // letters; in a longer book the preview does not jump to the end while you write there (too much to lay out)
 
 class Preview {
