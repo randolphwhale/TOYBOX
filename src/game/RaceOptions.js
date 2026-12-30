@@ -1,5 +1,6 @@
 // Opt-in settings on the game's kart system. Only edit the play copy of a level.
 // Practice runs return to the map without clearing a cup round.
+import { isKartPiece } from '../parts/ownKarts.js';
 export function raceOptions(game, save) {
   if (!game?.systems?.kart?.selectRace || !save?.data) return null;
   const modes = [['gp','Grand Prix'],['timetrial','Time trial'],['race','Single race']];
@@ -87,7 +88,7 @@ export function raceOptions(game, save) {
         Object.assign(level,structuredClone(settings.paddock),{id});
         equip();
         level.ext.kart.practice=true;
-        const kart=level.parts.find(p=>p.type==='kart_racer');
+        const kart=level.parts.find(p=>isKartPiece(p.type));
         Object.assign(kart.props,level.ext.kart.setup,{$raceKart:true});
         level.parts=level.parts.filter(p=>!p.props?.$cup||['gold','silver','bronze'].some(t=>save.getFlag('kart.cup.'+p.props.$cup+'.'+t)));
         // Doors in Pit Lane start real cups, even when they point to this same grid.

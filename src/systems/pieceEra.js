@@ -10,7 +10,7 @@
 //   turn(part): moves an old setting to its new name, before `drop`
 //   word: the id is an ordinary word too, so only rules that bring in a piece are changed, not every text that says it
 //   gear: the weapon's own id, as starting gear, chests and rules name it: { from, to }
-export const PIECES_VERSION = 11;
+export const PIECES_VERSION = 12;
 const oldKind = (p) => ['pine', 'palm'].includes(p.props?.variant);
 const sized = (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {}));
 export const SPLITS = [
@@ -43,6 +43,9 @@ export const SPLITS = [
   { v: 11, from: 'fan', to: 'updraft_fan', word: true },
   { v: 11, from: 'crumble_platform', to: 'crumble_block' },
   ...['bookcase', 'dining_table', 'floor_lamp', 'pine_bed', 'stool', 'stove'].map((k) => ({ v: 11, from: 'home_f_base_' + k, to: 'home_f_' + k })),
+  // the Racing Kart as it comes; one with another body, wheels or kite is a legacy kart by choice
+  { v: 12, from: 'kart_racer', to: 'ladmobile', keep: (p) => [['body', 'sprocket'], ['wheels', 'standard'], ['kite', 'standard']].some(([k, d]) => (p.props?.[k] ?? d) !== d),
+    turn: (p) => { const c = { blue: '#2468e6', green: '#27a544', yellow: '#ffbe12', purple: '#9b6bff', orange: '#ff8a1f', pink: '#ff6fb5', teal: '#2fc6c0', white: '#f2f2f2', black: '#2b2d33' }[p.props?.paint]; if (c) p.props.$look = { ...p.props.$look, palette: { ...p.props.$look?.palette, shell: c } }; }, drop: ['body', 'wheels', 'kite', 'paint', 'number'] },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;

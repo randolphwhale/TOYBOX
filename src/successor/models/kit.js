@@ -99,6 +99,7 @@ export function headGeo(o) {
 // ---------- painted textures
 let texels = 0, texCount = 0;
 export function paint(w, h, fn, { wrap = false } = {}) {
+  if (typeof document === 'undefined') return null; // the tests that run without a browser
   const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d', { willReadFrequently: true }), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = THREE.RepeatWrapping; if (wrap) t.wrapT = THREE.RepeatWrapping; texels += w * h; texCount++; return t;
 }
