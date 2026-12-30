@@ -16,6 +16,36 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
+      - name: Keep the same seed and sample the actual penguin path in the old showcase
+        run: |
+          cat > snow-check.mjs <<'EOF'
+          import { showcases, makeWorld, seedRandom, silence } from './dev/qa/lib.mjs';
+          import { readFileSync } from 'node:fs';
+          const old=JSON.parse(readFileSync('dev/qa/snapshots/level.compat.json')).levels;
+          const levels=await showcases('frost:Frostfiddle_Peaks');
+          for (const {level,key} of levels) {
+            const animals=level.parts.filter(e=>e.type.includes('penguin')); if(!animals.length) continue;
+            const rs=seedRandom(1234),q=silence();
+            const w=await makeWorld(level,{scene:false});
+            const track={};
+            const round=v=>v.toArray().map(x=>+x.toFixed(3));
+            for(let i=0;i<=300;i++) {
+              if(i) w.update(1/60);
+              if(i%30) continue;
+              for (const e of w.entities.filter(e=>e.part?.type.includes('penguin'))) {
+                const row=track[e.part.id]??=[];
+                row.push([i,...round(e.pos),+e.yaw?.toFixed(3),e.st,e.body?.ground?.owner?.part?.type]);
+              }
+            }
+            w.dispose();q.restore();rs();
+            for(const [id,row] of Object.entries(track)) {
+              const expected=old[key]?.pos?.[id]; if (!expected) continue;
+              const off=Math.hypot(...expected.slice(1).map((x,i)=>x-row.at(-1)[i+1]));
+              console.log('SNOW',key,id,JSON.stringify(expected),off.toFixed(3));
+              if (key==='frost:Frostfiddle_Peaks' || off>.5) console.log('PATH',id,JSON.stringify(row));
+            }
+          }
+          EOF
           for change in slope feet both; do
             echo "TESTING $change"
             git show HEAD:src/collision/CollisionWorld.js > src/collision/CollisionWorld.js
