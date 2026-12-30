@@ -46,10 +46,9 @@ export function applyLevelStart(ctx, { music = true } = {}) {
   if (pu && pl && PU.POWERUPS?.[pu] && typeof pl.givePowerup === 'function') { try { if (!pl.hasPowerup?.(pu)) pl.givePowerup(pu); } catch (e) {} }
   // starting gear (once per fresh equipment, i.e. per play / restart; inventory survives respawns by itself)
   const eq = ctx?.equipment;
-  if (eq && Array.isArray(st.startGear) && st.startGear.length && !eq._startGiven && typeof eq.give === 'function') {
+  if (eq && Array.isArray(st.startGear) && st.startGear.length && !eq._startGiven && typeof eq.start === 'function') {
     eq._startGiven = true;
-    for (const id of st.startGear) if (typeof id === 'string') { try { eq.give(id.replace(/^gear_/, '')); } catch (e) { console.error(e); } }
-    try { if (eq.list?.length && typeof eq.select === 'function') eq.select(0); } catch (e) {}
+    try { eq.start(st.startGear.filter((id) => typeof id === 'string').map((id) => id.replace(/^gear_/, ''))); } catch (e) { console.error(e); }
   }
   // starting spells (createSpells also reads settings.startSpells; this covers a deck built before settings were known)
   const S = ctx?.spells;

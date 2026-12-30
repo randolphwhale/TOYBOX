@@ -30,7 +30,7 @@ export function createLives(ctx, world) {
 
   const L = {
     rewindSkip: true, base, over: null,
-    get rule() { const r = stood ? { ...base, ...stood } : base; return freed ? { ...r, ...FREE } : r; },
+    get rule() { const r = stood ? { ...base, ...stood } : base; return freed ? { ...r, ...FREE, ...(r.gear === 'lose' && { gear: 'rest' }) } : r; },
     get limited() { return base.lives > 0; },
     get costly() { return costsAnything(L.rule); },
     get left() { return !L.limited || L.over?.reason === 'lives' ? 0 : stock()[key] ?? base.lives; },

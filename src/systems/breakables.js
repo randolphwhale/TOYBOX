@@ -321,7 +321,7 @@ function scanProjectiles(ctx, dt) {
       if (!inNow && !inNext) continue;
       const hit = pr.makeHit ? pr.makeHit(b) : { kind: 'shot', damage: 1, from: pr.owner };
       if (b.accepts(hit.kind) || (hit.element && b.accepts(hit.element))) {
-        b.onHit(hit, ctx);
+        b.onHit(hit, ctx); pr.struck?.(b, hit);
         if (!pr.rec?.pierce) { try { pr.impact?.(null, _b.set(fx, fy, fz).clone(), null); } catch (e) {} }
       }
       break;

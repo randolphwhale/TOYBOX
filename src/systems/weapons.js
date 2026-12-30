@@ -112,12 +112,17 @@ export class GearPickup extends Collectible {
     super.update(dt, ctx);
   }
   onPlayerContact(player, contact, ctx) { if (this.noPickT > 0) return; super.onPlayerContact(player, contact, ctx); }
+  canCollect(ctx) {
+    if (!super.canCollect(ctx)) return false; if (!ctx.equipment?.refuses?.(this.rec.id)) return true;
+    this.noPickT = 2; try { ctx.game?.toast?.(`No room for the ${this.rec.label}`); } catch (e) {} return false; // it stays where it is
+  }
   onCollect(ctx) {
     let ok = false;
-    try { ok = !!ctx.equipment?.give?.(this.rec.id, this.part.props?.$look); } catch (e) { console.error(e); }
+    const eq = ctx.equipment, q = this.part.props || {}, at = this.part.pos || [], from = q.$from || (at.length === 3 ? { at: `${this.rec.id}@${at.join()}`, piece: this.part.id, pos: [...at], yaw: this.part.yaw || 0 } : null), had = eq?.bag?.length;
+    try { ok = !!eq?.give?.(this.rec.id, q.$look, { found: true, left: q.$left ?? null, dies: q.$dies || null, from }); if (ok) eq.picked?.(from); } catch (e) { console.error(e); }
     const p = toWorld(this, 0, 0.6, 0);
     sound(ctx, 'equip', { pos: p }); burst(ctx, 'sparkle', p, { count: 14, color: this.rec.color }); burst(ctx, 'ring', p, { color: this.rec.color, size: 1.2 });
-    try { ctx.game?.toast?.(ok ? `Got the ${this.rec.label}!` : `${this.rec.label} (can't carry more)`); } catch (e) {}
+    try { ctx.game?.toast?.(ok ? eq.bag?.length > had ? `The ${this.rec.label} is in the Weapons menu` : `Got the ${this.rec.label}!` : `${this.rec.label} (can't carry more)`); } catch (e) {}
   }
 }
 

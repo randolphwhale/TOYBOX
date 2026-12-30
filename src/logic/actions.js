@@ -97,7 +97,7 @@ function give(X, item, n) {
   }
   const pid = k.startsWith('power:') ? String(item).trim().slice(6) : POWERUPS[String(item).trim()] ? String(item).trim() : null;
   if (pid && POWERUPS[pid]) { try { return p?.givePowerup?.(pid) !== false; } catch (err) { return false; } }
-  if (X.ctx.equipment?.give && !X.inv.get(k) && safeWeapon(item)) { try { if (X.ctx.equipment.give(String(item).trim())) return true; } catch (err) {} }
+  if (X.ctx.equipment?.give && !X.inv.get(k) && safeWeapon(item)) { try { if (X.ctx.equipment.give(String(item).trim(), null, { found: true })) return true; } catch (err) {} }
   X.inv.add(k, n); return true;
 }
 function take(X, item, n) {

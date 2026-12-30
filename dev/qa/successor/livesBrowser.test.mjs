@@ -25,7 +25,7 @@ const hud = () => ev(() => ({ coins: app.hud.cCoin.v.textContent, lives: app.hud
 try {
   await test('the whole game: every row is there, the ones that do nothing are greyed', async () => {
     await ev(() => { const B = window.__tbGameBoard; B.newGame({ title: 'Lives test' }); B.openGameBoard(app.editor); B.openSheet('saves'); }); await sleep(900);
-    assert.deepEqual(await ev(() => [...document.querySelectorAll('.gb-td-right .dy-row')].map((r) => r.dataset.dying + (r.classList.contains('dy-off') ? '-' : ''))), ['lives', 'per-', 'cost', 'short-', 'overCoins-', 'overTo-']); assert.match(await note(), /Dying costs nothing/);
+    assert.deepEqual(await ev(() => [...document.querySelectorAll('.gb-td-right .dy-row')].map((r) => r.dataset.dying + (r.classList.contains('dy-off') ? '-' : ''))), ['lives', 'per-', 'cost', 'gear', 'short-', 'overCoins-', 'overTo-']); assert.match(await note(), /Dying costs nothing/);
     await click(row('lives'), 'Limited'); await type(row('lives') + ' input', 99); await click(row('per'), 'The whole game'); await type(row('cost') + ' input', 10); await type(row('overCoins') + ' input', 50);
     assert.deepEqual((await game()).dying, { lives: 99, per: 'game', coins: 10, overCoins: 50 }); assert.match(await note(), /99 lives for the whole game.*a life and 10 coins.*50 more coins go, and it is back to the hub or map/);
     await ev(() => document.querySelector('.gb-td-right [data-dying=overTo]').scrollIntoView({ block: 'center' })); await shot('game');
