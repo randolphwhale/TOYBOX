@@ -34,7 +34,7 @@ for (const d of registry.allDefs()) {
   ok(!['vehicles', 'mounts'].includes(shelfOf(d)), `${d.id}: still on the old shelf '${shelfOf(d)}'`);
   if (d.hidden) continue; const g = rideGroup(d); if (g) ok((g === 'kart') === K.has(d.id) && (g === 'ride') === R.has(d.id), `${d.id}: a ${g} on the wrong shelf`);
 }
-for (const id of ['garage_bay', 'kart_rival']) ok(K.has(id), `${id} is not on Karts`);
+for (const id of ['garage_bay', 'kart_rival', 'ladmobile', 'lassmobile']) ok(K.has(id) && !R.has(id), `${id} must appear only on Karts`);
 for (const id of ['stable_stall', 'stable_apple', 'dogfight_slalom_gate', 'vh_wind_sock']) ok(R.has(id), `${id} is not on Rides`);
 ok(registry.getDef('travel_bounder').category === 'mounts' && registry.getDef('kart_racer').category === 'vehicles', 'the category itself changed: rules in saved levels say cat:mounts and cat:vehicles');
 for (const [q, want] of [['cat:karts', 'karts'], ['cat:rides', 'rides'], ['cat:vehicles', 'rides'], ['cat:mounts', 'rides']]) ok(parseQuery(q).cat === want, `${q} finds ${parseQuery(q).cat}`);

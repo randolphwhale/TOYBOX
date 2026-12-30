@@ -79,6 +79,7 @@ await test('the order', async () => {
 // Which kind each piece of the successor is. A new piece must be looked at once: add it here, and give it `diesAs` if the guess is wrong
 await test('every piece', async () => {
   const want = {
+    things: 'ladmobile lassmobile',
     enemies: 'gravity_bot enemy_walker enemy_charger enemy_flyer enemy_shell enemy_turret logic_spawner boss_intro_trigger wave_director wave_spawn_point sneak_lantern_guard dogfight_raider territory formation cw_flipshell boss_core md_spawner',
     coins: 'goal_star coin big_coin gem bonus_star',
     items: 'heart mystery_box clothes_item pu_zoom_boots pu_gilded_cape gear_wooden_sword gear_bow gear_slingshot gear_squeaky_mallet gear_toy_blaster gear_grappling_hook gear_boardwalk_shotgun gear_discus spell_scroll_fireball spell_scroll_shield_bubble mana_crystal pal_treat_meadow mod_bouncer fusion_tome fusion_primer sticker_book satchel_wood satchel_stone card_pack card_binder rpg_loot_chest',
