@@ -46,7 +46,7 @@ const MOVES = MOVE_NAMES.map((m) => [m, m.replace(/([A-Z])/g, ' $1').toLowerCase
 const lower = (l) => l.map(([k, t]) => [k, t.toLowerCase()]);
 const EFFECTS = Object.entries(EFFECT_KINDS).map(([k, e]) => [k, e.label.toLowerCase() + (e.kind === 'percent' ? ' (%)' : '')]);
 const JUMP_SIZES = Object.entries(JUMPS).map(([k, j]) => [k, j.label.toLowerCase()]);
-const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts'], ['star', 'stars'], ['life', 'lives']];
+const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts or health points'], ['star', 'stars'], ['life', 'lives']];
 const TOD = [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night'], ['6', '6:00'], ['12', '12:00'], ['18', '18:00'], ['0', 'midnight']];
 const FAMS = ['Collecting', 'Fighting', 'Places', 'Switches', 'Time', 'Story', 'Game'];
 
@@ -182,7 +182,7 @@ export const COND_UI = [
   { id:'calendar', label:'calendar, season or weather', t:['calendar matches', S('calendar','text',{ph:'summer weekend'})], make:()=>({calendar:'weekend'}), is:c=>c.calendar!=null },
   { id: 'time', label: 'it is day / night', t: ['it is', S('time', 'enum', { opts: [['day', 'day'], ['night', 'night']], d: 'night' })], make: () => ({ time: 'night' }), is: (c) => c.time != null },
   { id: 'chance', label: 'a random chance', t: ['a', S('chance', 'num', { d: 50, unit: '%' }), 'chance'], make: () => ({ chance: 50 }), is: (c) => c.chance != null },
-  { id: 'stat', label: 'the hero\'s coins / score…', t: ['the hero\'s', S('stat', 'enum', { opts: [['coins', 'coins'], ['hearts', 'hearts'], ['keys', 'keys'], ['stars', 'stars'], ['lives', 'lives'], ['score', 'score']], d: 'coins' }), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 10 })], make: () => ({ stat: 'coins', op: '>=', value: 10 }), is: (c) => c.stat != null },
+  { id: 'stat', label: 'the hero\'s coins / score…', t: ['the hero\'s', S('stat', 'enum', { opts: [['coins', 'coins'], ['hearts', 'hearts or health points'], ['keys', 'keys'], ['stars', 'stars'], ['lives', 'lives'], ['score', 'score']], d: 'coins' }), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 10 })], make: () => ({ stat: 'coins', op: '>=', value: 10 }), is: (c) => c.stat != null },
   { id: 'rule', label: 'another rule has fired', t: ['the rule', S('rule', 'rule'), S('fired', 'enum', { opts: [[true, 'has fired'], [false, 'has not fired']], d: true })], make: () => ({ rule: '', fired: true }), is: (c) => c.rule != null },
 ];
 const condUI = (c) => COND_UI.find((u) => u.is(c || {})) || COND_UI[0];
