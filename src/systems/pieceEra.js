@@ -62,6 +62,8 @@ export const newestId = (id) => BY_OLD.get(id)?.to || id;
 // pieces a part of the game brings in by itself (a box's own prizes, a recipe): a level made in legacy gets the legacy ones
 export const madeInLegacy = (level) => level?.settings?.pieces?.from === 'legacy';
 export const idFor = (id, level) => (madeInLegacy(level) ? id : newestId(id));
+// the same, for what also turns up in levels nobody has sorted yet: only a level made here gets the remade piece
+export const hereFor = (id, level) => (level?.settings?.pieces?.from === 'successor' ? newestId(id) : id);
 // a weapon that a system hands out by itself (the crafting bench): in a level made here, the remade one
 const GEAR = new Map(SPLITS.filter((s) => s.gear).map((s) => [s.gear.from, s.gear.to]));
 export const gearHere = (level, id) => (level?.settings?.pieces?.from === 'successor' && GEAR.get(id)) || id;

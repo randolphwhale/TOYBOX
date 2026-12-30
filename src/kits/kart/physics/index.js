@@ -43,7 +43,7 @@ import { driveBody } from '../drive/body.js';
 import { DriveFx } from '../drive/fx.js';
 import { getFamily } from '../../../input/glyphs.js';
 import { OWN_KARTS } from '../../../parts/ownKarts.js';
-import { idFor } from '../../../systems/pieceEra.js';
+import { hereFor } from '../../../systems/pieceEra.js';
 import { FEEL, USUAL, SLIDERS, SPARKS } from '../../../play/kartFeel.js';
 import { Recorder } from '../drive/record.js';
 
@@ -967,11 +967,11 @@ export function createBody(owner, ctx, o = {}) { return new KartBody(owner, ctx,
 export function createKart(part, ctx) { return new KartEntity(part, ctx); }
 export function spawnKart(ctx, o = {}) {
   const p = o.pos || [0, 0, 0]; const yaw = Number.isFinite(o.yawRad) ? o.yawRad : 0;
-  return ctx.spawn?.(o.props?.body ? 'kart_racer' : idFor('kart_racer', ctx.level), { pos: Array.isArray(p) ? p : [p.x, p.y, p.z], yaw: (yaw * 180) / Math.PI, yawRad: yaw, props: { ...(o.props || {}) } }) || null;
+  return ctx.spawn?.(o.props?.body ? 'kart_racer' : hereFor('kart_racer', ctx.level), { pos: Array.isArray(p) ? p : [p.x, p.y, p.z], yaw: (yaw * 180) / Math.PI, yawRad: yaw, props: { ...(o.props || {}) } }) || null;
 }
 export function install(ctx) {
   ensureSystem(ctx);
-  return { kartType: idFor('kart_racer', ctx.level), FEEL, USUAL, SLIDERS, createBody, createKart, spawnKart, TUNE, HITS, TIER_COLORS, karts: () => (ctx.worldRef?.entities || []).filter((e) => e?.isKart && e.kb) };
+  return { kartType: hereFor('kart_racer', ctx.level), FEEL, USUAL, SLIDERS, createBody, createKart, spawnKart, TUNE, HITS, TIER_COLORS, karts: () => (ctx.worldRef?.entities || []).filter((e) => e?.isKart && e.kb) };
 }
 export const id = 'kart_physics';
 setKartCore({ createKart, createBody, spawnKart, TUNE });
