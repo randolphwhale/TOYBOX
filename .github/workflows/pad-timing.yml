@@ -1,0 +1,57 @@
+name: Measure departure pad timing and run door checks at reduced drawing resolution
+on:
+  push:
+    branches: ['checks/pad-timing-b354b85']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 21
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Prepare the gate browser and build
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          npx vite build --outDir /tmp/distPad --emptyOutDir >/tmp/pad-build.log
+      - name: Measure three transfers at each resolution, including the game clock at the six-second cutoff
+        env:
+          QA_DIST: /tmp/distPad
+        run: |
+          cd dev/qa/successor
+          sed '/^console.log(.every piece/,$d' doors.test.mjs > pad-clock.mjs
+          cat >> pad-clock.mjs <<'JS'
+          for (let n = 1; n<=3; n++) {
+            const pad = (id,x,other)=>P(id,'gateway_stand',[x,1,5],{target:'@here',entrance:'@'+other},180);
+            await load(level('Kinds',pad('a',-6,'b'),pad('b',6,'a'))); await play();
+            const t0=await ev(()=>{ const w=app.world,d=w.entities.find(e=>e.part?.id==='a');w.player.teleport(d.world(0,0.3,0));return w.ctx.time; });
+            const start=Date.now();
+            const state=()=>ev(t=>{const w=app.world,d=w.entities.find(e=>e.part?.id==='a');return {x:w.player.pos.x,gameSeconds:w.ctx.time-t,groundedSeconds:d.wait};},t0);
+            const went=await until(()=>app.world.player.pos.x>3,6000);
+            const first=await state(),wall=Date.now()-start;
+            await sleep(1500);
+            const second=await state();
+            const reached=await until(()=>app.world.player.pos.x>3,20000);
+            const third=await state();
+            console.log('MEASURE',JSON.stringify({trial:n,scale:process.env.QA_DPR||'default',went,wall,first,second,reached,third})); await stop();
+          }
+          await A.close();
+          JS
+          node pad-clock.mjs
+          QA_DPR=0.5 node pad-clock.mjs
+      - name: Run the full unmodified door test twice in the existing reduced-pixel mode
+        env:
+          QA_DIST: /tmp/distPad
+          QA_DPR: "0.5"
+        run: |
+          errors=0
+          for n in 1 2; do node dev/qa/successor/doors.test.mjs || errors=1; done
+          exit $errors
