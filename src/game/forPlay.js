@@ -16,6 +16,7 @@ import { mergeSystems } from './systemsRecord.js';
 import { mergeSpecies, speciesIn } from '../parts/speciesRules.js';
 import { gameDying, mergeDying, ownDying } from './dying.js';
 import { mergeWardrobe, waysIn } from './wardrobeRecord.js';
+import { cleanComeBack, mergeComeBack } from '../play/deathRule.js';
 
 const clone = (v) => (v === undefined ? undefined : structuredClone(v));
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -24,7 +25,7 @@ export const GAME_SETTINGS = ['look', 'hero', 'costume', 'time', 'onDeath', 'coi
 // These belong to the place they are set in. An area never picks up a second copy of the level's goals, and the level's Death Zone is
 // drawn around the level's own ground: in a cave below it, it would be deadly.
 export const PLACE = new Set(['objectives', 'objectiveMode', 'deathZones', 'killY']);
-const OWN = new Set(['inherit', 'systems', 'wardrobe', 'species', 'dying', 'furniture', 'pieces', ...PLACE]); // furniture, pieces: version stamps (systems/furniture.js, systems/pieceEra.js), not settings
+const OWN = new Set(['inherit', 'systems', 'wardrobe', 'species', 'dying', 'comeBack', 'furniture', 'pieces', ...PLACE]); // furniture, pieces: version stamps (systems/furniture.js, systems/pieceEra.js), not settings
 const INHERIT_EXT = ['view', 'rpg', 'quest', 'puzzle'];
 const unset = (v) => v === undefined || v === '';
 // the three ways a level can already say what time it is (settings.time is the new one)
@@ -40,6 +41,7 @@ export function giveGame(level, game, hub = false) {
   if (isObj(o.systems) && Object.keys(o.systems).length) own.systems = clone(o.systems);
   if (isObj(o.wardrobe) && Object.keys(o.wardrobe).length) own.wardrobe = clone(o.wardrobe);
   if (isObj(o.species) && Object.keys(o.species).length) own.species = clone(o.species);
+  const back = cleanComeBack(o.comeBack); if (back) own.comeBack = back;
   const dying = gameDying(o); if (hub && dying?.per !== 'game') delete dying?.lives; if (dying) own.dying = dying;
   if (Object.keys(own).length) ext.gameSettings = own; else delete ext.gameSettings;
   ext.gameRules = { playerChanges: o.playerChanges === true };
@@ -69,6 +71,7 @@ export function belowOf(level, game = level?.ext?.gameSettings) {
   out.systems = mergeSystems(game?.systems, main);
   out.wardrobe = main?.ext?.settled ? { ...main.settings.wardrobe } : mergeWardrobe(game?.wardrobe, main?.settings?.wardrobe); // outfits and clothes join
   out.species = mergeSpecies(game?.species, main?.settings?.species);
+  const back = main?.ext?.settled ? main.settings.comeBack : mergeComeBack(game?.comeBack, main?.settings); if (back) out.comeBack = { ...back }; else delete out.comeBack;
   out.dying = main?.ext?.settled ? { ...main.settings.dying } : mergeDying(game?.dying, main && ownDying(main));
   return out;
 }
@@ -79,6 +82,7 @@ export function settingsOf(level, game = level?.ext?.gameSettings) {
   if (Object.keys(systems).length) out.systems = systems; else delete out.systems;
   const wardrobe = mergeWardrobe(below.wardrobe, own.wardrobe); if (Object.keys(wardrobe).length) out.wardrobe = wardrobe; else delete out.wardrobe;
   const species = mergeSpecies(below.species, own.species); if (Object.keys(species).length) out.species = species; else delete out.species;
+  const back = mergeComeBack(below.comeBack, own); if (back) out.comeBack = back; else delete out.comeBack; // choosing one of the two presets again fills in every kind (play/deathRule.js)
   const dying = mergeDying(below.dying, ownDying(level, mainArea(level) ? 'area' : 'level')); if (Object.keys(dying).length) out.dying = dying; else delete out.dying;
   delete out.inherit; return out;
 }

@@ -55,7 +55,7 @@ import {cleanMoveset} from '../play/player/moveset.js';
 import { STORAGE_KEYS } from '../core/constants.js';
 import { cleanRows } from './systemsRecord.js';
 import { gameDying } from './dying.js';
-import { DEATH_RULES } from '../play/deathRule.js';
+import { DEATH_RULES, cleanComeBack } from '../play/deathRule.js';
 import { eachInside } from '../parts/insideRules.js';
 import { cleanSpecies, mergeSpecies, asSpecies } from '../parts/speciesRules.js';
 import { cleanWardrobe } from './wardrobeRecord.js';
@@ -155,6 +155,7 @@ function wholeGame(op) {
   const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
   const species = cleanSpecies(op.species); if (species) o.species = species;
   if (DEATH_RULES.includes(op.onDeath)) o.onDeath = op.onDeath;
+  const back = cleanComeBack(op.comeBack); if (back) o.comeBack = back;
   const dying = gameDying(op); if (dying) o.dying = dying; // options.lives of older games is read here too
   if (op.playerChanges === true) o.playerChanges = true;
   return o;
