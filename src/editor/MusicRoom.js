@@ -130,18 +130,37 @@ export function openMusicRoom(ed,key) {
   }
   function stop(){
     mapStop?.();mapStop=null;run?.();sound?.();run=sound=null;listening=false;
-    pulse=-1; armed=false; count.textContent='Bar 1 · 1';
+    cancelAnimationFrame(frame);pulse=-1; armed=false; count.textContent='Bar 1 · 1';
     showTransport();showPulse();
   }
   function play(countIn=false){
     stop();
-    run=previewScore(song,step=>{
-      pulse=step;
-      count.textContent='Bar '+(1+Math.floor(step/(song.sig*4)))+' · '+(1+Math.floor(step/4)%song.sig);
-      showPulse();
-    },null,simulate?testInputs:null,countIn);
+    run=previewScore(song,null,null,simulate?testInputs:null,countIn);
+    follow();
     if(countIn)count.textContent='Counting in…';
     showTransport();
+  }
+  // The line, the lights and the count follow the sound itself, asked anew for every picture, so none can lag behind or drift from it.
+  let frame=0;
+  function follow(){
+    const mine=run, calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let place=null, then=0;
+    const look=now=>{
+      if(run!==mine)return;
+      frame=requestAnimationFrame(look);
+      const at=run.line16();if(at==null)return;
+      // Some browsers move their sound clock in small jumps: glide over those, but never stray from it.
+      const guess=place==null?at:place+(now-then)*song.bpm/15000;
+      place=Math.abs(at-guess)>.3?at:guess+(at-guess)*.15;then=now;
+      const total=size()*song.order.length, spot=place%total, step=Math.floor(spot);
+      if(step!==pulse){
+        pulse=step;
+        count.textContent='Bar '+(1+Math.floor(step/(song.sig*4)))+' · '+(1+Math.floor(step/4)%song.sig);
+        showPulse();
+      }
+      playhead.style.setProperty('--at',(calm?step:spot)%size()/size());
+    };
+    frame=requestAnimationFrame(look);
   }
   function listen(score){stop();sound=previewScore(score);listening=true;showTransport();}
   // Clip progress, playhead, sounding keys and instrument lights for this step.
@@ -154,10 +173,6 @@ export function openMusicRoom(ed,key) {
     }
     const shown=active>=0&&song.order[active]===pattern();
     playhead.classList.toggle('show',shown);
-    if(shown){
-      playhead.style.transition=step?'left '+(15/song.bpm)+'s linear':'none';
-      playhead.style.setProperty('--at',step/size());
-    }
     const hits=song.tracks.map(l=>active<0?[]:l.notes.filter(n=>n.pattern===song.order[active]&&n.step===step));
     lanes.querySelectorAll('.lane').forEach((el,i)=>el.classList.toggle('hit',!!hits[i]?.length));
     for(const k of keys)k.el.classList.toggle('sounding',shown&&!!hits[k.i]?.some(n=>rowPitch(k.i,n.pitch)===k.pitch));
