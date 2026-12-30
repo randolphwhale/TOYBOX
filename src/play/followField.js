@@ -2,6 +2,8 @@
 // goes on having it when that piece moves, turns or is switched off. So a field round a tunnel pulls just as the tunnel does once it
 // is made into a planet, and nobody has to pick a shape. Round several pieces, each of them pulls. Round none, the field is a ball.
 import {partYaw} from '../core/math.js';
+import {PIPE_PROPS} from './bends.js';
+import {GROUND_PROPS} from './groundShapes.js';
 import {planetShape} from './planetShapes.js';
 import {canBePlanet,fieldPiece,planetOf,planetSize,supportRotation} from './surfaceMoon.js';
 
@@ -14,9 +16,14 @@ const MANY=40; // round more pieces than this it stays one ball
 export const plain=shape=>!shape||shape==='ball'||shape==='follow';
 export const following=part=>fieldPiece(part)&&plain(part.props?.shape)&&!part.props?.outward;
 
+// How far the middle of a piece lies from where it stands, in the world (Path Land bends away from it)
+export function middleOf(def,part){
+ const at=def.baseFor?.(part);if(!at)return [0,0];const k=part.scale||[1,1,1],a=partYaw(part),x=at[0]*Math.abs(k[0]),z=at[2]*Math.abs(k[2]);
+ return [x*Math.cos(a)+z*Math.sin(a),-x*Math.sin(a)+z*Math.cos(a)];
+}
 // A piece's box in the field's own directions, from the field's bottom middle: [lo, hi]
 function boxOf(part,def,field){
- const [w,h,d]=planetSize(def,part),a=partYaw(part)-partYaw(field),b=-partYaw(field),x=part.pos[0]-field.pos[0],z=part.pos[2]-field.pos[2];
+ const [w,h,d]=planetSize(def,part),a=partYaw(part)-partYaw(field),b=-partYaw(field),[ox,oz]=middleOf(def,part),x=part.pos[0]+ox-field.pos[0],z=part.pos[2]+oz-field.pos[2];
  const cx=x*Math.cos(b)+z*Math.sin(b),cz=-x*Math.sin(b)+z*Math.cos(b),y=part.pos[1]-field.pos[1],c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
  const hx=(c*w+s*d)/2,hz=(s*w+c*d)/2;return [[cx-hx,y,cz-hz],[cx+hx,y+h,cz+hz]];
 }
@@ -67,10 +74,10 @@ function join(all){
  }
 }
 // The pull of one of them. A piece that kept its own edges has nearly as sharp a turn of gravity round them.
-const shapeOf=(field,{part,def})=>planetShape(def.planetKind,planetSize(def,part),{edge:+field.props?.edge||+part.props?.planetEdge||0,planet:planetOf(def,part)?true:'sharp'});
+const shapeOf=(field,{part,def})=>def.planetShape?def.planetShape(part,planetOf(def,part)?true:'sharp'):planetShape(def.planetKind,planetSize(def,part),{edge:+field.props?.edge||+part.props?.planetEdge||0,thick:+part.props?.thickness||0,set:part.props,planet:planetOf(def,part)?true:'sharp'});
 // For the editor's picture of it (parts/gravityShape.js): where each of them is, and its shape
 export const followShapes=(field,parts,getDef)=>followed(field,parts,getDef).map(f=>({part:f.part,shape:shapeOf(field,f)}));
-export const followKey=(field,parts,getDef)=>JSON.stringify(followed(field,parts,getDef).map(({part:p})=>[p.type,p.pos,p.rot,p.yaw,p.scale,p.props?.planet,p.props?.planetEdge,p.props?.sectionCount]));
+export const followKey=(field,parts,getDef)=>JSON.stringify(followed(field,parts,getDef).map(({part:p})=>[p.type,p.pos,p.rot,p.yaw,p.scale,p.props?.planet,p.props?.planetEdge,p.props?.thickness,...[...PIPE_PROPS,...GROUND_PROPS,'rise','$band'].map(k=>p.props?.[k]),p.props?.sectionCount]));
 // In play: the fields that stand in for one that follows, one for each piece. Such a field is the piece itself (where it is, how it
 // lies, how it moves) with the pull and the settings of the Gravity Shape.
 export function makeFollowers(field,entities){

@@ -106,7 +106,7 @@ export class Editor {
     this.editBefore = null;
     this.cursorWorld = null;
 
-    this.scene3d = new EditorScene(scene, registry, kit); this.scene3d.hero = () => whoPlays(this.store?.getLevel());
+    this.scene3d = new EditorScene(scene, registry, kit); this.scene3d.hero = () => whoPlays(this.store?.getLevel()); this.scene3d.level = () => this.store?.getLevel();
     this.initCore();
     // 0C lazy chunks: a franchise chunk arrived -> swap the grey stub boxes for real meshes, redraw the palette (batched per frame)
     this._lazyFr = new Set(); this._lazyRaf = 0;
@@ -144,7 +144,7 @@ export class Editor {
     store.on('changed', (ps) => { for (const p of ps) { this.scene3d.change(p); if (!this.stateDirty && (p.props?.$lock || p.props?.$layer || this.scene3d.isLocked(p.id))) this.stateDirty = true; } this.olDirty = true; this.onStoreChange(); });
     store.on('reset', (lvl) => { this.endKeyPlace(); this.hiddenIds.clear(); this.isolated = null; this.enteredGroup = null; this.stateDirty = true; this.scene3d.reset(lvl.parts); this.selection.clear(); this.onStoreChange(true); this.ui?.refreshLevel(); this.refreshBanner(); if (this.editingGame) this.ensurePids(null, 'Give saved ids'); });
     store.on('settings', () => { this.scene3d.previewDirty = true; this.ui?.refreshLevel(); });
-    store.on('ext', () => { this.stateDirty = true; this.olDirty = true; this.ui?.schedulePanel?.(); });
+    store.on('ext', () => { this.scene3d.joinDirty = true; this.stateDirty = true; this.olDirty = true; this.ui?.schedulePanel?.(); });
     this.scene3d.reset(store.getLevel().parts);
 
     this.ui = new EditorUI(this, deps.uiRoot);

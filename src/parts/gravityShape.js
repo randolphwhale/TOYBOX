@@ -6,6 +6,8 @@ import {FIELD_SHAPES,FLAT_WAYS,canTurnOutward,fieldShape} from '../play/fieldSha
 import {planetShape} from '../play/planetShapes.js';
 import {planetSize} from '../play/surfaceMoon.js';
 import {partYaw} from '../core/math.js';
+import {BENDS,PIPE_SETTINGS} from '../play/bends.js';
+import {GROUND_SETTINGS} from '../play/groundShapes.js';
 import {followShapes} from '../play/followField.js';
 import {fieldLook} from '../gfx/fieldLook.js';
 
@@ -19,6 +21,10 @@ const props={
  outward:{type:'bool',label:'Pull outward',default:false,tip:'For walking on the inside of something: Lad is pulled away from the middle, against the nearest wall. It works inside the shape only. A Log is an open pipe: its round wall pulls and its ends do not.',showIf:p=>canTurnOutward(p.props?.shape||'ball')},
  open:{type:'bool',label:'Open ends',default:false,tip:'For a square tunnel: its floor, sides and ceiling pull, and its front and back do not.',showIf:p=>p.props?.shape==='block'&&!!p.props?.outward},
  edge:{type:'number',label:'Edge rounding (m)',default:0,min:0,max:32,step:.1,tip:'How gently the pull turns round an edge. Zero picks it from the size.',showIf:p=>p.props?.shape==='block'&&!p.props?.outward},
+ thickness:{type:'number',label:'Thickness (m)',default:0,min:0,max:32,step:.1,tip:'How thick the bent strip is. Zero picks it from the size.',showIf:p=>BENDS.includes(p.props?.shape)},
+ holds:{type:'select',label:'Pulls',default:'all',options:[{value:'all',label:'All round'},{value:'inside',label:'Round the inside'}],tip:'All round: Lad can stand on every side of the loop. Round the inside: he is only held where he runs through it, as on a Loop that was just placed.',showIf:p=>p.props?.shape==='loop'},
+ ...Object.fromEntries(Object.entries(PIPE_SETTINGS).map(([k,s])=>[k,{...s,showIf:p=>p.props?.shape==='pipe'}])),
+ ...Object.fromEntries(Object.entries(GROUND_SETTINGS).flatMap(([kind,all])=>Object.entries(all).map(([k,s])=>[k,s.hidden?s:{...s,showIf:p=>p.props?.shape===kind}]))),
  reach:{...pull('reach'),default:10,showIf:p=>!flat(p)&&!hollow(p)},
  strength:pull('strength'),enemies:{...pull('enemies'),default:true},priority:pull('priority'),enable:pull('enable'),
  blend:pull('blend'),falloff:{...pull('falloff'),default:.2,showIf:p=>!flat(p)&&!hollow(p)},drift:pull('drift'),shots:pull('shots'),entered:pull('entered')

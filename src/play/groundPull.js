@@ -52,8 +52,8 @@ export class Footholds{
   let yes=this.under.get(f);if(yes!==undefined)return yes;
   yes=false;const piece=f._follows||f;
   if(piece._static||!piece._lp&&!piece.motion){
-   const s=f._surface,[w,h,d]=s.shape.size,lo=new V(1e9,1e9,1e9),hi=lo.clone().negate(),p=new V(),N=10;
-   for(let i=0;i<8;i++){p.set(i&1?w/2:-w/2,i&2?h:0,i&4?d/2:-d/2).applyQuaternion(s.q).add(f.pos);lo.min(p);hi.max(p)}
+   const s=f._surface,[w,h,d]=s.shape.size,[mx,mz]=s.shape.at||[0,0],lo=new V(1e9,1e9,1e9),hi=lo.clone().negate(),p=new V(),N=10;
+   for(let i=0;i<8;i++){p.set(mx+(i&1?w/2:-w/2),i&2?h:0,mz+(i&4?d/2:-d/2)).applyQuaternion(s.q).add(f.pos);lo.min(p);hi.max(p)}
    for(let i=0;i<=N&&!yes;i++)for(let j=0;j<=N&&!yes;j++){
     p.set(lo.x+(hi.x-lo.x)*i/N,lo.y-1,lo.z+(hi.z-lo.z)*j/N);
     const {center,r}=support(f,p);p.sub(center).setLength(r).add(center);
