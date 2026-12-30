@@ -23,5 +23,5 @@ jobs:
       - name: Enter play on the published build
         run: |
           node dev/merge/live.mjs https://randolphwhale.github.io/TOYBOX/successor/?notitle\&build=aefc1ca | tee /tmp/played.log
-          grep -Fx 'build aefc1ca' /tmp/played.log
+          grep -Fx 'build aefc1ca654' /tmp/played.log
           grep -Fx 'mode play errors []' /tmp/played.log
