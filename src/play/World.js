@@ -126,6 +126,7 @@ import { mutators } from '../systems/mutators.js';
 import { installHitDispatch } from './Actor.js';
 import { createBossBar } from './bossBar.js';
 import { joinTerrain } from '../terrain/joins.js';
+import { joinRoads } from '../terrain/roads.js';
 import { batchStatic } from './staticBatch.js';
 import { pinGround } from '../gfx/pinGround.js';
 import { createActorBatcher } from '../gfx/actorBatch.js';
@@ -276,6 +277,7 @@ export class World {
   _afterBuild() {
     this._applyV3(); // $motion / $hidden before batching (moving / hidden parts must not be merged into static batches)
     try { this._joins = joinTerrain(this); } catch (e) { console.error('[World] terrain joins', e); this._joins = null; }
+    try { this._roads = joinRoads(this); } catch (e) { console.error('[World] roads', e); this._roads = null; } // after the land they lie on
     try { this.ctx.tide?.scanFloats?.(); } catch (e) { console.error('[World] tide', e); }
     try { const c = this.ctx.clock; if (c) { c._halo?.dispose(); c._halo = buildNightHalos(this); } } catch (e) { console.error('[World] halos', e); }
     try { this.ctx.mutators?.start?.(); } catch (e) { console.error('[World] mutators', e); } // settings.mutators
@@ -322,7 +324,7 @@ export class World {
       (e.colliders || []).forEach((c, i) => { if (c.removed) return; c.enabled = was[i] ?? true; try { this.col.refresh(c); } catch (err) {} c.vel?.set?.(0, 0, 0); c.angVel = 0; });
       if (e._lp && e.pos) { e._lp.copy(e.pos); e._ly = e.yaw; }
     }
-    this._egDirty = true; this._joins?.touch(e);
+    this._egDirty = true; this._joins?.touch(e); this._roads?.touch(e);
     if (o.fx !== false && e.pos) {
       const sz = e.def?.size; const hy = Array.isArray(sz) ? 0.5 * (+sz[1] || 1) * (e.scale?.y || 1) : 0.5;
       const at = new THREE.Vector3(e.pos.x, e.pos.y + hy, e.pos.z);
@@ -341,6 +343,7 @@ export class World {
     if (this._actorBatch) { try { this._actorBatch.dispose(); } catch (e) {} this._actorBatch = null; }
     if (this._batch) { try { this._batch.dispose(); } catch (e) {} this._batch = null; }
     if (this._joins) { this._joins.dispose(); this._joins = null; }
+    if (this._roads) { this._roads.dispose(); this._roads = null; }
   }
   // ------------------------------------------------------------------ registered systems
   registerSystem(sys, o = {}) {
@@ -625,7 +628,7 @@ export class World {
     if (this._inSubstep) this._despawnQ.push(e); else { this._remove(e); this._prune([e]); }
   }
   _remove(e) {
-    e.alive = false; this._joins?.touch(e); this._joins?.update();
+    e.alive = false; this._joins?.touch(e); this._joins?.update(); this._roads?.touch(e);
     if (e._batched && this._batch) { try { this._batch.unbatch(e); } catch (err) {} }
     try { e.dispose?.(); } catch (err) { console.error('[dispose ' + e.part?.type + ']', err); }
     try { e._disposeFlash?.(); } catch (err) {}
@@ -795,6 +798,7 @@ export class World {
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     this._update(dt);
     try { this._joins?.update(); } catch (e) { console.error('[terrain joins]', e); this._joins = null; }
+    try { this._roads?.update(); } catch (e) { console.error('[roads]', e); this._roads = null; }
     if (t0) { const ms = performance.now() - t0, pf = this._perf; pf.n++; pf.ms += (ms - pf.ms) * (pf.n < 30 ? 1 / pf.n : 0.05); pf.max = Math.max(pf.max * 0.995, ms); }
   }
   _update(dt) {

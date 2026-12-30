@@ -140,7 +140,7 @@ export function layRoads(lines) {
     const p = add(q.p, mul(q.l, u)), mine = q.h - Math.abs(u); let best = null, most = -Infinity;
     eachNear(grid, p, grid.far, (b, i) => {
       const M = lines[b], c = M.at[i]; if (c.gone || M.at[i + 1].gone) return; const same = a === b, bend = same && closeBy(L, q.s, c.s, q.h, c.h); if (bend && Math.abs(c.s - q.s) < 1e-6) return;
-      const f = beside(M.at, i, p); if (!f || Math.abs(f.u) > f.h || Math.abs(f.up) > (bend ? 1.6 : Math.max(0.6, Math.max(L.thick, M.thick) + 0.1))) return;
+      const f = beside(M.at, i, p); if (!f || Math.abs(f.u) > f.h || Math.abs(f.up) > (bend ? 1.6 : Math.max(0.6, Math.max(L.thick, M.thick) + 0.1)) + (L.carpet && M.carpet ? Math.min(3, 0.8 * (Math.abs(u) + Math.abs(f.u))) : 0)) return; // (carpets on a hillside: their middles lie at different heights)
       const s = c.s + (M.at[i + 1].s - c.s) * f.t; if (bend && Math.abs(s - q.s) < 0.02 || dot(c.u, q.u) < 0.5) return;
       const by = RANK[M.look] - RANK[L.look], theirs = f.h - Math.abs(f.u); if (by < 0 || !by && (theirs < mine - 1e-6 || Math.abs(theirs - mine) <= 1e-6 && (b < a || same && s < q.s))) return;
       if (theirs > most) { most = theirs; best = { up: f.up }; } });
@@ -189,9 +189,9 @@ export function pointOn(line, s, u, out = {}) {
 }
 // The stretch of any of these roads that owns the spot at p
 export function covering(line, p, up, not = null) {
-  line.grid ||= (line.others[0].grid ||= gridOf(line.others)); let best = null, bd = 1.7;
+  line.grid ||= (line.others[0].grid ||= gridOf(line.others)); let best = null, bd = Infinity;
   eachNear(line.grid, p, 2, (b, i) => near(b, i)); if (!best) eachNear(line.grid, p, line.grid.far, (b, i) => near(b, i));
-  function near(b, i) { const M = line.others[b], a = M.at[i], c = M.at[i + 1]; if (a.empty || c.empty || dot(a.u, up) < 0.4) return; const f = beside(M.at, i, p, 1e-3); if (!f || Math.abs(f.up) > bd) return; const lo = a.lo + (c.lo - a.lo) * f.t, hi = a.hi + (c.hi - a.hi) * f.t; if (f.u < lo - 0.03 || f.u > hi + 0.03) return;
+  function near(b, i) { const M = line.others[b], a = M.at[i], c = M.at[i + 1]; if (a.empty || c.empty || dot(a.u, up) < 0.4) return; const f = beside(M.at, i, p, 1e-3); if (!f || Math.abs(f.up) > Math.min(bd, M.carpet ? 1.7 + Math.abs(f.u) : 1.7)) return; const lo = a.lo + (c.lo - a.lo) * f.t, hi = a.hi + (c.hi - a.hi) * f.t; if (f.u < lo - 0.03 || f.u > hi + 0.03) return;
     bd = Math.abs(f.up); best = { line: M, s: a.s + (c.s - a.s) * f.t, u: f.u, up: f.up, h: f.h, p: mix(spot(a, f.u), spot(c, f.u), f.t), n: norm(mix(a.u, c.u, f.t)) }; }
   return best;
 }
