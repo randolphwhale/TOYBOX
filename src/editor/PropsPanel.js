@@ -8,6 +8,7 @@ import {readArtwork} from '../parts/polygonDecor.js';
 import {appearance} from "./appearance.js";
 import {terrainFaces} from "./terrainFaces.js";
 import {cameraSection} from './cameraSection.js';
+import {leadsToSection} from './leadsTo.js';
 import { SIZES, hasFixedSizes, sizeOf, sizePatch, sizeSpec, sizedName } from '../parts/sizes.js';
 import {patternEditor} from './Pattern.js';
 // Stream F / S4, rebuilt by v3 Wave 2 stream V2-03 (Palette and props). Right-hand property panel, generated from def.props.
@@ -1130,6 +1131,7 @@ function brushPanel(ui, ed, kids, acts) {
 registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
+registerPropSection(leadsToSection);
 registerPropSection(insideSection);
 registerPropSection(speciesSection);
 

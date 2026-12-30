@@ -91,7 +91,7 @@ const gravityDefs=[
   g.add(new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.78})));return g;
  },p=>new MoonPath(p.props?.path==='eight',p.props?.lengthFactor).getSpacedPoints(96).slice(0,-1).map(v=>sphere(2,[v.x,v.y-2,v.z]))),
  def('gravity_sling','Orbit Sling','Choose a flight destination to soar to another area. Leave it on Local launch to follow the arrow. Release movement to coast. Orbit assist steers a circular path until its timer ends or you press jump.',[2.4,2.4,2.4],'uniform',
- {target:{type:'select',label:'Flight destination',default:'',tip:'Add another area in Areas, then choose its Start or a named Entrance.',get options(){return [{value:'',label:'Local launch'},...targetOptions({saved:false}).filter(o=>o.value.startsWith('area:'))]}},
+ {target:{type:'select',label:'Flight destination',default:'',tip:'Add another area in Areas, then choose its Start or a named Entrance.',get options(){return [{value:'',label:'Local launch'},...targetOptions().filter(o=>o.value.startsWith('area:'))]}},
  flightTime:{...num('Flight time (s)',2.6,.8,6,.1),showIf:p=>!!p.props?.target},flightHeight:{...num('Flight height (m)',16,2,60,.5),showIf:p=>!!p.props?.target},
  orbitTime:num('Orbit assist (s)',0,0,20,.25),altitude:num('Orbit altitude',2,.6,15,.25),speed:num('Tangent speed',19,0,65,.5),lift:num('Lift speed',10,0,50,.5),reach:num('Trigger radius',1.15,.25,5,.05),lock:num('Steering delay (s)',.45,0,3,.05),enable:channel('Only active while ON'),output:channel('Pulse on launch')},(p,k)=>{
   const g=k.group(),m=place(g,ring(k,1.03,.12,0x3984ec),0,0,0);m.name='halo';

@@ -92,7 +92,7 @@ export default [
       backToLevelStep,
       { say: 'Search the palette for *door* and place a **Level Door** in the middle of the plaza.', target: { palette: 'progress_door' },
         done: (ed) => ofType(ed, 'progress_door').length > 0, demo: async (ed) => { place(ed, 'progress_door', [0, 1, 6]); } },
-      { say: 'Select the door and set **Leads to** to *Second Course*.', sub: 'Arrive at entrance can name an Entrance part in that level.', target: { prop: 'target' },
+      { say: 'Select the door. Under **Leads to**, choose *Another level*, then *Second Course*.', sub: 'Arrives at can be another door or an Entrance in that level.', target: { prop: 'target' },
         done: (ed) => ofType(ed, 'progress_door').some((p) => tgt(p.props.target) && tgt(p.props.target) !== 'l1'),
         demo: async (ed) => { const d = first(ed, 'progress_door'); select(ed, d); patch(ed, d, () => ({ props: { target: second() } }), 'Change Leads to'); } },
       { say: 'Place a **Star Gate** across the path to the door (search *gate*), then a **Bonus Star** on the little block to open it.', sub: 'Stars needed: 1. The gate counts every star in the game.',
