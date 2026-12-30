@@ -3,6 +3,7 @@ const scalableMechanisms=new Set(scalable22);
 import {terrainRuns} from './terrainRuns.js';
 import {installSizes} from './sizes.js';
 import {planetOptions,plainGravity} from './planetOptions.js';
+import {kartOnlySetting} from '../play/kartOnly.js';
 import directClockActors from './clockActors.json' with {type:'json'};
 const clockActors=new Set(directClockActors);
 import buildings from './scaleArchitecture.json' with {type:'json'};
@@ -97,6 +98,7 @@ export function makerOptions(d){
    wrapReach:number('Field reach (m)',8,1,100,.5,'How far from the solid surface the field can catch a jump or a passing actor.'),
    wrapPull:number('Surface pull ×',1,.25,3,.05,'More pull brings jumps back to the surface sooner. One keeps normal gravity strength.'),
    wrapEnemies:{type:'bool',label:'Turn enemies too',default:false,tip:'Let enemies walk around this surface. Match this setting across a gravity island.'},
+   wrapKartOnly:{...kartOnlySetting,tip:kartOnlySetting.tip+' Match this setting across a gravity island.'},
    wrapShots:number('Shot curvature',1,0,3,.1,'Bend shots toward the surface. Zero sends shots straight across the field.'),
    wrapPriority:number('Field priority',0,-20,20,1,'Where fields overlap, the higher priority wins.'),
    wrapEnable:{type:'channel',label:'Activate while ON',default:'',tip:'Leave blank for constant pull, or power this field with a channel.'},
