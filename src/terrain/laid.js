@@ -12,9 +12,10 @@
 //       there is no land; what stands before it and after it is not joined. corners: every drawn point gets a place of its own (node: its number),
 //       and the distances are evened out between those. Sharp corners always do. A closed line ends with its first place again (closing: true).
 //   laid.at(s) -> { p, u, t, l } | null    laid.long, laid.closed, laid.carpet, laid.gaps (true: some land is missing)
+//   solidOf(tris, home, flags) -> collider description     any closed body, given as its triangles in level metres, leaning any way (slabBetween makes one)
 //   laidAlone(part) -> laid     without a level: for the piece's own buildMesh, colliders and size
 //   layDrawn(parts, { defOf, roots, planets, fate, skip }) -> [{ part, def, laid }]     the carpets of a level (terrain/roads.js calls it)
-import { START, add, cross, dot, len, mul, norm, sub, cleanPts, fineLine } from './road.js';
+import { START, add, columnOf, cross, dot, len, mul, norm, sub, cleanPts, fineLine } from './road.js';
 import { groundUnder } from './carpet.js';
 
 export const isDrawn = (def) => !!def?.drawn;
@@ -69,3 +70,13 @@ export function layDrawn(parts, { defOf, roots, planets = null, skip = null, pla
 }
 // Going on along the ground it already lies on, and not up onto a bridge over it: from where it lay last, but never far from where it was drawn
 const mixUp = (p, near) => { const y = dot(sub(near.p, p), near.u); return Math.abs(y) > 24 ? p : add(p, mul(near.u, y)); };
+
+// ---- what is solid. A collider stands upright, so a body that leans (a fence on a hillside or under a planetoid) is given as its own shape
+export function solidOf(tris, home = (p, n) => [p, n], flags = { solid: true }) {
+  const T = tris.map((t) => t.map((p) => home(p, [0, 1, 0])[0])), min = [0, 1, 2].map((k) => Math.min(...T.flatMap((t) => t.map((p) => p[k])))), max = [0, 1, 2].map((k) => Math.max(...T.flatMap((t) => t.map((p) => p[k])))), h = Math.max(0.01, max[1] - min[1]), w = Math.max(0.01, max[0] - min[0]), l = Math.max(0.01, max[2] - min[2]), at = columnOf({ tris: T, min, max }), mx = (min[0] + max[0]) / 2, mz = (min[2] + max[2]) / 2;
+  const ask = (i, none) => (u, v) => { const c = at(mx + u * w / 2, mz + v * l / 2); return c ? (c[i] - min[1]) / h : none; }; return { shape: 'surface', offset: [mx, min[1], mz], half: [w / 2, l / 2], h, top: ask(1, -1e6), bottom: ask(0, 1e6), flags };
+}
+// The body between two places a and b of laid.points: thick metres through, from low to high along the ground's up
+export function slabBetween(a, b, { thick = 0.2, low = -0.1, high = 1 } = {}) {
+  const four = (q) => [[-1, low], [1, low], [1, high], [-1, high]].map(([x, y]) => add(q.p, add(mul(q.l, x * thick / 2), mul(q.u, y)))), A = four(a), B = four(b), t = [[A[0], A[1], A[2]], [A[0], A[2], A[3]], [B[0], B[1], B[2]], [B[0], B[2], B[3]]]; for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; t.push([A[k], B[k], B[m]], [A[k], B[m], A[m]]); } return t;
+}

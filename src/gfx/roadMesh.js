@@ -2,7 +2,8 @@
 //   roadMesh(line, { colours, kerbs, rail, home }) -> Mesh | null     home(p, n) -> puts a place and a direction into the piece's own frame
 //   Drawer: rows of places with what the look needs to know about each; gfx/roadCarpet.js draws with it as well
 import * as THREE from 'three';
-import { add, columnOf, cross, dot, len, lift, mul, norm, rimsOf, slabs, spot, sub } from '../terrain/road.js';
+import { add, cross, dot, len, lift, mul, norm, rimsOf, slabs, spot, sub } from '../terrain/road.js';
+import { solidOf } from '../terrain/laid.js';
 import { roadMaterial } from './roadLook.js';
 
 export const TOP = 0, KERB = 1, RIM = 2, SIDE = 3, UNDER = 4, RAIL = 5, POST = 6;
@@ -86,8 +87,7 @@ export function bendOf(line) {
 
 // ---- what of it is solid: the road just as it is drawn, its barriers and its pillars. As colliders of the piece (collision/shapes.js)
 export function solidsOf(line, { rails = false, posts = [], scale = [1, 1, 1], home = (p, n) => [p, n] } = {}) {
-  const out = [], flags = { solid: true, kartDeck: true, road: line.look }, put = (tris, f = flags) => { const T = tris.map((t) => t.map((p) => home(p, [0, 1, 0])[0])), min = [0, 1, 2].map((k) => Math.min(...T.flatMap((t) => t.map((p) => p[k])))), max = [0, 1, 2].map((k) => Math.max(...T.flatMap((t) => t.map((p) => p[k])))), h = Math.max(0.01, max[1] - min[1]), w = Math.max(0.01, max[0] - min[0]), l = Math.max(0.01, max[2] - min[2]), at = columnOf({ tris: T, min, max }), mx = (min[0] + max[0]) / 2, mz = (min[2] + max[2]) / 2;
-    const ask = (i, none) => (u, v) => { const c = at(mx + u * w / 2, mz + v * l / 2); return c ? (c[i] - min[1]) / h : none; }; out.push({ shape: 'surface', offset: [mx, min[1], mz], half: [w / 2, l / 2], h, top: ask(1, -1e6), bottom: ask(0, 1e6), flags: f }); };
+  const out = [], flags = { solid: true, kartDeck: true, road: line.look }, put = (tris, f = flags) => out.push(solidOf(tris, home, f));
   for (const s of slabs(line)) put(s.tris);
   if (rails) for (const run of railRuns(line)) { let part = [], far = 0; const flush = () => { if (part.length > 1) put(wall(part), { solid: true, rail: true }); }; run.forEach((e, i) => { if (i) far += len(sub(e.p, run[i - 1].p)); part.push(e); if (far > 6) { flush(); part = [e]; far = 0; } }); flush(); }
   for (const { top, foot, r } of posts) { const a = home(top, [0, 1, 0])[0], b = home(foot, [0, 1, 0])[0]; out.push({ shape: 'cyl', offset: [b[0], b[1], b[2]], radius: r / Math.min(scale[0], scale[2]), h: Math.max(0.05, a[1] - b[1] - 0.05), flags: { solid: true } }); }
