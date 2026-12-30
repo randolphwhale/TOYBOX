@@ -23,7 +23,8 @@ export const finishZoneMesh = (part) => copy('zone', zone, zoneSize(part), part)
 
 const post = (x, foot, high, r, top) => [cyl(foot, high, [x, 0, 0]), cyl(r, top, [x, 0, 0])];
 export const finishCols = () => [...post(-3, 0.5, 0.26, 0.13, 4.5), ...post(3, 0.5, 0.26, 0.13, 4.5)];
-export const goalPoleCols = (h) => post(0, 0.78, FH, 0.12, h + FH);
+export const GOAL_FOOT_R = 0.78;
+export const goalPoleCols = (h) => post(0, GOAL_FOOT_R, FH, 0.12, h + FH);
 export const finishZoneCols = (w, d) => { const x = w / 2 + POLE_OUT; return [...post(-x, 0.4, 0.24, 0.1, 3.4), ...post(x, 0.4, 0.24, 0.1, 3.4), box(w + 0.24, 0.05, d + 0.24, [0, 0, 0])]; };
 
 // ---- movement. All of it follows from the piece's own clock, so a rewind puts it back. Far from the hero the cloth rests.
