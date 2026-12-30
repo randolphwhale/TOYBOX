@@ -2,7 +2,7 @@
 // and then turns to the camera, waves and winks; both stand still at first, rest long between their habits and doze off when left alone (w); with one heart left Lad pants, then bends over with his hands on his kneecaps (w).
 import * as THREE from 'three';
 import { play } from '../../lad/headless.mjs';
-import { SETTLE, FIRST, EVERY, HELLO, BEND, DOZE } from '../../../src/play/player/idles.js';
+import { SETTLE, FIRST, EVERY, HELLO, BEND, DOZE, weary } from '../../../src/play/player/idles.js';
 let pass = 0, fail = 0;
 const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log(`  ${c ? 'PASS' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}`); };
 const v = new THREE.Vector3(), k = new THREE.Vector3();
@@ -10,6 +10,38 @@ const mitten = (m, j) => m.root.worldToLocal(v.set(0, -0.124, 0).applyMatrix4(m.
 const kneecap = (m, j) => { const L = m.limbs.leg[j], n = L.cy.length >> 1; return m.root.worldToLocal(k.set(0, L.cy[n], L.cz[n] + 0.1).applyMatrix4(m.legs[j].matrixWorld)); };
 const hearts = (n, max = 3) => `const g=w.ctx.game;if(g){g.maxHearts=${max};g.hearts=${n}}else p.hearts=${n};`;
 const watch = async (o, sec, each) => { const n = Math.round(sec * 60); await play({ ...o, count: 1, every: 1, from: n }, (p, f, w) => { if (f >= n) return; p.model.root.updateMatrixWorld(true); each(p, f / 60, w); }); };
+
+for (const who of ['lad', 'lass']) {
+  for (const show of ['number', 'bar', 'hearts']) {
+    const points = show !== 'hearts', hit = points ? 10 : 2, max = points ? 100 : 5;
+    await play({ who, settings: { health: { show, max, hit } }, from: 180, count: 1, every: 1 }, (p, f, w) => {
+      const g = w.ctx.game, m = p.model;
+      const check = (health, tired) => ok(`${who} ${show} at ${health}/${g.maxHealth}`,
+        g.health === health && weary(m, p) === tired, `health ${g.health}, tired ${weary(m, p)}`);
+      if (f === 0) {
+        const hurt = () => {
+          p.iframes = 0;
+          p.hurt(1, { knockback: false, attacker: { isEnemy: true, part: { props: { $power: points ? 1.2 : 1 } } } });
+        };
+        for (let i = 0; i < (points ? 7 : 1); i++) hurt();
+        check(points ? 16 : 3, false);
+        hurt(); check(points ? 4 : 1, true);
+      }
+      if (f === 120) {
+        ok(`${who} ${show} pants after crossing the threshold`, m.mien === 'tired');
+        g.heal(points ? 1 : 2); check(points ? 14 : 3, false);
+      }
+      if (f === 180) {
+        ok(`${who} ${show} stops panting after healing`, m.mien !== 'tired');
+        g.damage(g.toHearts(g.health - hit)); check(hit, true);
+        g.damage(g.toHearts(points ? 6 : 1)); check(points ? 4 : 1, true);
+        g.damage(g.hearts); check(0, false);
+        g.setHealth({ show, points, max: hit, hit }); check(hit, false);
+        g.damage(g.toHearts(1)); check(hit - 1, false);
+      }
+    });
+  }
+}
 
 for (const [name, n, max, tired] of [['one heart of three', 1, 3, true], ['two hearts', 2, 3, false], ['a hero who only ever has one heart', 1, 1, false]]) {
   let far = 0, count = 0, open = 0, shut = 0, bent = 0, faces = 0, last = null, jump = 0;
