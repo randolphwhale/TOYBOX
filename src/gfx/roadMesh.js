@@ -80,7 +80,7 @@ function longRuns(rim, want, least) {
 // 0 on the straight, 1 in a bend, with a little before and after it: where the kerbs go
 export function bendOf(line) {
   const A = line.at, B = A.map((q, i) => { const a = A[Math.max(0, i - 1)], b = A[Math.min(A.length - 1, i + 1)], ds = b.s - a.s; return ds < 1e-3 ? 0 : Math.min(0.2, len(sub(b.t, a.t)) / ds); });
-  const soft = A.map((q, i) => { let m = 0; for (const way of [-1, 1]) for (let j = i; A[j] && Math.abs(A[j].s - q.s) < 5; j += way) m = Math.max(m, clamp((B[j] * Math.max(8, q.h * 2) - 0.32) / 0.2, 0, 1) * clamp((5 - Math.abs(A[j].s - q.s)) / 3, 0, 1)); return m; });
+  const soft = A.map((q, i) => { let m = 0; for (const way of [-1, 1]) for (let j = i; A[j] && Math.abs(A[j].s - q.s) < 5; j += way) m = Math.max(m, clamp((B[j] * Math.max(8, q.h * 2) - 0.32) / 0.2, 0, 1) * clamp((5 - Math.abs(A[j].s - q.s)) / 3, 0, 1)); return line.closed ? m : m * clamp((Math.min(q.s, line.long - q.s) - 1.2) / 1.5, 0, 1); }); // and never round its end
   return (s) => { let a = 0, b = A.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (A[m].s <= s) a = m; else b = m; } const t = clamp((s - A[a].s) / Math.max(1e-6, A[b].s - A[a].s), 0, 1); return soft[a] + (soft[b] - soft[a]) * t; };
 }
 

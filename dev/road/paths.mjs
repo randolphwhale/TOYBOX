@@ -17,6 +17,9 @@ export const PATHS = {
   loop: { pts: [[-9, 0, -40], [-9, 0, -14], ...Array.from({ length: 11 }, (_, i) => { const a = (i + 1) / 12 * Math.PI * 2; return [-9 + 18 * (i + 1) / 12, 11 - 11 * Math.cos(a), 11 * Math.sin(a)]; }), [9, 0, 14], [9, 0, 40]] },
   widths: { width: 8, pts: [[0, 0, -60], [0, 0, -30], [4, 0, 0], [0, 0, 30], [0, 0, 60]], nodes: [{}, { w: 16 }, { w: 6, change: 'abrupt' }, { w: 12, change: 'abrupt' }, {}] },
   widebend: { width: 6, pts: [[-30, 0, 0], [0, 0, 0], [10, 0, 10], [10, 0, 40]], nodes: [{}, { w: 14 }, { w: 5, change: 'abrupt' }, {}] },
+  fat: { pts: [[-14, 0, 16], [-4, 0, 14], [4, 0, 6], [16, 0, 6]], nodes: [{}, {}, { w: 20.5 }, {}] },
+  fatstep: { pts: [[-14, 0, 16], [-4, 0, 14], [4, 0, 6], [16, 0, 6]], nodes: [{}, {}, { w: 20.5, change: 'abrupt' }, {}] },
+  corkscrew: { pts: [[0, 0, -45], [0, 0, -25], [0, 0, 25], [0, 0, 45]], nodes: [{}, { spin: 1 }, {}, {}] },
   knot: { pts: [[0, 0, 0], [3, 0, 3], [0, 0, 6], [-3, 0, 3], [0, 0, 0], [6, 0, -6], [12, 0, 0], [6, 0, 6], [0, 0, 0]] },
 };
 export const roadOf = (name, more = {}) => ({ look: 'tarmac', width: 10, ...PATHS[name], ...more });

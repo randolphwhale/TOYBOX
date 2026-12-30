@@ -65,6 +65,7 @@ export function lineOf(props = {}, { scale = [1, 1, 1], place = (p) => p, before
     for (let j = a + 1; j < i; j++) { const t = (S[j] - S[a]) / (S[i] - S[a]), y = T[a][1] + (T[i][1] - T[a][1]) * t, k = Math.sqrt(1 - y * y); T[j] = [Math.sin(A + by * t) * k, y, Math.cos(A + by * t) * k]; } }
   const marks = new Set([0, long]); for (const c of changes) for (const at of c.wrap ? [0, long] : [c.s]) for (const d of c.half ? [-c.half, 0, c.half] : [0]) if (at + d > 1e-6 && at + d < long - 1e-6) marks.add(at + d);
   let bend = 0, from = 0; for (let i = 1; i < P.length; i++) { bend += Math.acos(clamp(dot(T[i], T[i - 1]), -1, 1)); if (bend > BEND || S[i] - from > STEP) { marks.add(S[i]); bend = 0; from = S[i]; } }
+  info.forEach((q, i) => { if (!q.spin || i >= runs || props.lay === 'carpet') return; const a = nodeS[i], b = nodeS[i + 1]; for (let k = 1; k < 90; k++) marks.add(a + (b - a) * k / 90); });
   const spots = [...marks].sort((a, b) => a - b).filter((s, i, all) => i === 0 || s - all[i - 1] > 0.02 || s === long || changes.some((c) => Math.abs(c.s - s) < 1e-9)), out = [];
   let k = 0; const fine = (s) => { while (k < S.length - 2 && S[k + 1] < s) k++; while (k > 0 && S[k] > s) k--; const t = clamp((s - S[k]) / Math.max(1e-9, S[k + 1] - S[k]), 0, 1); return { p: mix(P[k], P[k + 1], t), t: norm(mix(T[k], T[k + 1], t)) }; };
   for (const s of spots) { const f = fine(s), at = { s, p: f.p, t: f.t, h: widthAt(s, s < long) / 2 }; out.push(at); const c = changes.find((q) => !q.half && !q.wrap && Math.abs(q.s - s) < 1e-6); if (c) { at.h = c.a / 2; out.push({ ...at, h: c.b / 2 }); } }
@@ -108,8 +109,9 @@ function lean(line, info, auto, nodeS) {
   const own = (i) => num(info[((i % info.length) + info.length) % info.length].bank, 0);
   at.forEach((q, i) => {
     let k = 0; while (k < nodeS.length - 2 && nodeS[k + 1] < q.s) k++; const t = ease(clamp((q.s - nodeS[k]) / Math.max(1e-6, nodeS[k + 1] - nodeS[k]), 0, 1)), a = own(k), b = closed || k + 1 < info.length ? own(k + 1) : a;
-    const fade = closed ? 1 : ease(clamp(Math.min(q.s, long - q.s) / 6, 0, 1)), r = (a + (b - a) * t) * DEG - Math.sign(soft[i]) * Math.min(32 * DEG, Math.atan(18 * Math.abs(soft[i]))) * auto * fade + (info[k]?.spin ? Math.sign(info[k].spin) * t * Math.PI * 2 : 0); if (!r) return; // spin: once right round along this stretch
-    q.p = add(q.p, mul(q.u, q.h * Math.abs(Math.sin(r)))); q.u = turned(q.u, q.t, r); q.l = norm(cross(q.u, q.t)); });
+    const fade = closed ? 1 : ease(clamp(Math.min(q.s, long - q.s) / 6, 0, 1)), r = (a + (b - a) * t) * DEG - Math.sign(soft[i]) * Math.min(32 * DEG, Math.atan(18 * Math.abs(soft[i]))) * auto * fade; let up = Math.abs(Math.sin(r)), roll = r;
+    if (info[k]?.spin && nodeS[k + 1] !== undefined) { const x = clamp((q.s - nodeS[k]) / Math.max(1e-6, nodeS[k + 1] - nodeS[k]), 0, 1); roll += Math.sign(info[k].spin) * ease(clamp((x - 0.1) / 0.8, 0, 1)) * Math.PI * 2; up = Math.max(up, ease(clamp(Math.min(x, 1 - x) / 0.3, 0, 1))); } // spin: once right round along this stretch, lifted first so that its edge clears the ground
+    if (!roll && !up) return; q.p = add(q.p, mul(q.u, q.h * up)); q.u = turned(q.u, q.t, roll); q.l = norm(cross(q.u, q.t)); });
 }
 
 // ---- sharing the ground out
@@ -131,7 +133,7 @@ function beside(A, i, p, slack = 1e-6) {
   F.t = t; F.u = x * lx + y * ly + z * lz; F.up = x * ux + y * uy + z * uz; F.h = a.h + (b.h - a.h) * t; F.d = Math.hypot(F.u, F.up); return F;
 }
 const RANK = { rainbow: 2, tarmac: 1, path: 0 }; // where two looks meet, the one with the harder edge goes on and the other stops at it
-const between = (a, b, t) => ({ s: a.s + (b.s - a.s) * t, p: mix(a.p, b.p, t), t: norm(mix(a.t, b.t, t)), u: norm(mix(a.u, b.u, t)), l: norm(mix(a.l, b.l, t)), h: a.h + (b.h - a.h) * t, lo: 0, hi: 0, dl: 0, dh: 0 });
+const between = (a, b, t) => ({ s: a.s + (b.s - a.s) * t, p: mix(a.p, b.p, t), t: norm(mix(a.t, b.t, t)), u: norm(mix(a.u, b.u, t)), l: norm(mix(a.l, b.l, t)), h: a.h + (b.h - a.h) * t, lo: 0, hi: 0, dl: 0, dh: 0, turn: a.turn });
 export function layRoads(lines) {
   const grid = gridOf(lines); meet(lines, grid);
   const closeBy = (L, s, t, h, g) => { let d = Math.abs(s - t); if (L.closed) d = Math.min(d, L.long - d); return d < 3 * Math.max(h, g) + 1; }; // along one bend, rather than a road that comes back
@@ -146,9 +148,12 @@ export function layRoads(lines) {
       if (theirs > most) { most = theirs; best = { up: f.up }; } });
     return best;
   };
+  // Inside a bend tighter than the road is wide, cross-sections run past one another: what lies beyond where they meet is the bend turned inside out
+  const turnsAt = (a, b) => { const d = sub(b.p, a.p), t = add(a.t, b.t), w = dot(sub(b.l, a.l), t), x = dot(d, t); if (Math.abs(w) < 1e-9 || x < 1e-9) return [Infinity, Infinity]; const u = -x / w; return u > 0 ? [Infinity, u] : [-u, Infinity]; };
+  lines.forEach((L) => { const A = L.at, seg = A.map((q, i) => (A[i + 1] && A[i + 1].s - q.s > 1e-6 ? turnsAt(q, A[i + 1]) : null)); A.forEach((q, i) => { const l = seg[i - 1] || (L.closed && !i ? seg[A.length - 2] : null), n = seg[i] || (L.closed && i === A.length - 1 ? seg[0] : null), f = l || n || [Infinity, Infinity], g = n || f; q.turn = seg[i] || f; q.lim = [Math.max(f[0], g[0]), Math.max(f[1], g[1])]; }); });
   const share = (L, a, q) => { // what is left of a cross-section
-    q.empty = false; q.lo = -q.h; q.hi = q.h; q.dl = q.dh = 0; q.cutLo = q.cutHi = false; if (q.gone) { q.empty = true; return q; } if (taken(L, a, q, 0)) { q.empty = true; q.lo = q.hi = 0; return q; }
-    for (const k of [1, -1]) { let hit = taken(L, a, q, k * q.h); if (!hit) continue; let x = 0, y = q.h; for (let i = 0; i < 16; i++) { const m = (x + y) / 2, t = taken(L, a, q, k * m); if (t) { y = m; hit = t; } else x = m; }
+    q.empty = false; const l = q.lim || q.turn; q.lo = -Math.min(q.h, l[0]); q.hi = Math.min(q.h, l[1]); q.dl = q.dh = 0; q.cutLo = q.cutHi = false; if (q.gone) { q.empty = true; return q; } if (taken(L, a, q, 0)) { q.empty = true; q.lo = q.hi = 0; return q; }
+    for (const k of [1, -1]) { const edge = k > 0 ? q.hi : -q.lo; let hit = taken(L, a, q, k * edge); if (!hit) continue; let x = 0, y = edge; for (let i = 0; i < 16; i++) { const m = (x + y) / 2, t = taken(L, a, q, k * m); if (t) { y = m; hit = t; } else x = m; }
       const d = -hit.up / 2; if (k > 0) { q.hi = x; q.dh = d; q.cutHi = true; } else { q.lo = -x; q.dl = d; q.cutLo = true; } } return q; };
   const state = (q) => (q.empty ? 'x' : (q.cutLo ? 'l' : '') + (q.cutHi ? 'h' : ''));
   lines.forEach((L, a) => { for (const q of L.at) share(L, a, q); });

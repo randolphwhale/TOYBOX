@@ -117,7 +117,7 @@ export const PROFILES = [
   { id: 'track', label: 'Kart track', key: '9', tip: 'Wide race road with red-white kerbs and a start line', glyph: SVG('<path d="M2 15 L6 13 H26 L30 15"/><path d="M6 17 h4 M14 17 h4 M22 17 h4" stroke-width="2.6"/>'), d: { width: 10, autoBank: 60 } },
 ].filter((p) => RIBBON_PROFILES.includes(p.id));
 const OLD = new Set(['road', 'track']); // the Road tool draws these now (tools/road.js); a ribbon that is one stays one
-const cards = (now) => PROFILES.filter((p) => !OLD.has(p.id) || p.id === now);
+const cards = (now) => PROFILES.filter((p) => !OLD.has(p.id) || p.id === now).map((p) => (+p.key > 5 ? p : { ...p, key: undefined })); // (1 to 5 choose the terrain tool)
 const SUPPORTS = [{ id: 'none', label: 'None' }, { id: 'pillars', label: 'Pillars', tip: 'Pillars down to the ground every 8 m' }, { id: 'fill', label: 'Fill', tip: 'Solid down to the ground' }];
 
 const R = { drawer: null, widget: null, widgetFor: null, before: null, prof: null };
@@ -210,7 +210,7 @@ export const ribbonMode = {
     const k = (s) => `<kbd>${s}</kbd>`, S = '<span class="sep">•</span>'; const lbl = PROFILES.find((p) => p.id === profile(ed))?.label;
     if (R.drawer?.count) return `<b>${lbl}</b>: click more points ${S} ${k('Enter')} or double-click to finish ${S} click the first point for a loop ${S} ${k('Backspace')} undo point ${S} ${k('Esc')} cancel`;
     if (selRibbon(ed) && R.widget) return `Drag a point ${S} ${k('Shift')}+drag height ${S} click the line to add a point ${S} purple dots: width ${S} ${k('Del')} remove ${S} ${k('R')} reverse ${S} right-click: more ${S} ${k('Esc')} then click empty ground for a new ${lbl}`;
-    return `Click points to lay a <b>${lbl}</b> ${S} ${k('2')}–${k('8')} profile`;
+    return `Click points to lay a <b>${lbl}</b> ${S} ${k('6')}–${k('8')} profile`;
   },
   activate(ed) {
     R.drawer = pointDrawer(ed, { closed: false, allowClose: true, minPts: 2, color: ovColors().line, pointAt: (e) => { const s = surfaceAt(ed); return s ? snapPt(ed, [s.point[0], +(s.point[1] + 0.05).toFixed(3), s.point[2]], e) : null; } });
