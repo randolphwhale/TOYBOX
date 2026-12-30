@@ -607,7 +607,8 @@ export class App {
     // The foreground is a live DOM canvas. Keep the 3D backdrop from
     // the first frame, while the simulation and input keep running.
     const seat=this.mode==='play' && !this.front && this.world?.player?.mounted;
-    const cabinet=seat?.arcadeOverlay && seat.playing && !frozen && !this.pause?.photo?.active ? seat : null;
+    const shelf=this.mode==='play' && !this.front && this.world?.ctx?._fixtures?.open; // a bookcase seen close up fills the screen
+    const cabinet=seat?.arcadeOverlay && seat.playing && !frozen && !this.pause?.photo?.active ? seat : shelf?.covers ? shelf : null;
     seat?.presentArcade?.();
     if(cabinet && this._cabinetFrame===cabinet && this._cabinetWidth===this.renderer.domElement.width &&
       this._cabinetHeight===this.renderer.domElement.height && !this.renderer.getContext().isContextLost())return;

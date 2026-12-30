@@ -121,7 +121,7 @@ await group('contrast', async () => {
     const c = await p.evaluate((page) => {
       const u = 2, { W, H, EDGE } = Y.PAGE, b = Y.BOX[page], pic = (side) => { const c = document.createElement('canvas'); c.width = W * 3; c.height = H * 3; const g = c.getContext('2d'); g.scale(3, 3); D.drawPage(g, null, 0, page, side, 0, true); return c; }, c = document.createElement('canvas'); c.width = (W + 80) * 2 * u; c.height = (H + 160) * u;
       const g = c.getContext('2d'), st = STAGE(), m = st.open(), hex = (v) => [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)), L = (a) => { const [r, q, z] = a.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * q + 0.0722 * z; }; g.scale(u, u); g.translate(W + 80, 80);
-      m.draw(g, u, { book: { id: 'x', title: '', author: '', text: '', spine: 'thin', color: '#2f66b3', page }, two: true, left: 4, right: 4, L: pic('l'), R: pic('r'), curl: { l: 0, r: 0 }, open: 1, cover: null }); st.dispose(); let lo = 1;
+      m.copy(g, u, { book: { id: 'x', title: '', author: '', text: '', spine: 'thin', color: '#2f66b3', page }, two: true, left: 4, right: 4, L: pic('l'), R: pic('r'), curl: { l: 0, r: 0 }, open: 1, cover: null }); st.dispose(); let lo = 1;
       for (const x of [b.inner, b.outer - W]) { const d = g.getImageData((W + 80 + x) * u, (80 + b.top) * u, b.width * u, b.lines * b.pitch * u).data; for (let i = 0; i < d.length; i += 4) lo = Math.min(lo, L([d[i], d[i + 1], d[i + 2]])); } return (lo + 0.05) / (L(hex(D.LOOK[page].ink)) + 0.05);
     }, page);
     metrics['contrast by lamplight ' + page] = c.toFixed(1); ok(`${page}: by lamplight`, c >= 7, c.toFixed(1) + ':1');
@@ -176,6 +176,16 @@ await group('shelf', async () => {
     }, shelfBooks(60));
     ok(`${w}x${h}: titles fit their spines`, !over.length, over.slice(0, 5).join(' | ')); await p.evaluate(() => R.close()); ok(`${w}x${h}: an empty shelf is fine`, await p.evaluate(() => { openR({ books: [] }); const x = R.isOpen; R.close(); return x; })); await p.context().close();
   }
+});
+
+await group('parts', async () => { // while a book comes out only its own part of the shelf is drawn anew: in the end that must be the very same picture as a whole new one
+  if (FLAT) return; const p = await newPage(1280, 720); await p.evaluate((b) => openR({ books: b }), shelfBooks(14)); await p.waitForTimeout(600);
+  for (const keys of [['ArrowRight', 'ArrowRight', 'ArrowRight'], ['ArrowLeft'], ['ArrowUp'], ['Enter', 'Escape']]) {
+    for (const k of keys) { await p.keyboard.press(k); await p.waitForTimeout(k === 'Enter' ? 1500 : 150); } await p.waitForTimeout(1500);
+    const d = await p.evaluate(() => { const el = R.__qa.stage.el, take = () => { const c = document.createElement('canvas'); c.width = el.width; c.height = el.height; const g = c.getContext('2d'); g.drawImage(el, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }, a = take(); R.__qa.again(); const b = take(); let n = 0, seen = 0; for (let i = 0; i < a.length; i++) { if (Math.abs(a[i] - b[i]) > 6) n++; if (a[i] > 40 && i % 4 < 3) seen++; } return { n, seen, all: a.length }; });
+    ok(`${keys.join(', ')}: the parts add up`, d.n < d.all * 0.0002 && d.seen > d.all * 0.2, JSON.stringify(d));
+  }
+  await p.context().close();
 });
 
 await group('resize', async () => {
