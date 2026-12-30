@@ -40,7 +40,7 @@ export class Ground {
       for (const T of l) { if (T.seen === mark) continue; T.seen = mark; const d = dot(T.f, u); if (Math.abs(d) < 0.02) continue; const y = dot(sub(T.a, p), T.f) / d, q = add(p, mul(u, y)); if (Math.abs(y) > REACH || !inside(T, q)) continue; hits.push({ y, up: d > 0, steep: d < STEEP, T }); } }
     hits.sort((a, b) => a.y - b.y); return hits.filter((h, i) => { if (!h.up || h.steep) return false; for (let j = i + 1; j < hits.length; j++) { const o = hits[j]; if (o.y - h.y < 0.01) { if (o.up) return false; continue; } return !(o.up ? true : o.y - h.y < ROOM); } return true; });
   }
-  seat(p, near = p) { const u = this.upAt(p), want = dot(sub(near, p), u); let best = null; for (const h of this.tops(p, u)) if (!best || Math.abs(h.y - want) < Math.abs(best.y - want)) best = h; return best ? { p: add(p, mul(u, best.y)), u } : null; }
+  seat(p, near = p) { const u = this.upAt(p), want = dot(sub(near, p), u); let best = null; for (const h of this.tops(p, u)) if (!best || Math.abs(h.y - want) < Math.abs(best.y - want)) best = h; return best ? { p: add(p, mul(u, best.y)), u, n: best.T.f } : null; }
   // the heights across the road, from the middle outward: as far as the land goes on without a drop
   across(q) {
     const row = [], u = q.u; if (q.gone) return null; const n = Math.max(2, Math.ceil(q.h / 0.8)), step = q.h / n; row.step = step; row.n = n; row[n] = 0;
