@@ -7,6 +7,7 @@ import { openApp, DIST, opt, sleep, finish, log } from '../lib.mjs';
 const shots = opt('shots', null); if (shots) mkdirSync(shots, { recursive: true });
 const { pg, errors, close } = await openApp(opt('dist', DIST), { width: 1280, height: 800 });
 const offenders = []; let n = 0; const ev = (f, a) => pg.evaluate(f, a);
+if (shots) await pg.setViewport({ width: 1280, height: 800, deviceScaleFactor: 2 });
 const shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` });
 const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 240)}`); log('  FAIL', name, e.message); await shot('fail' + n); } };
 const L = { version: 1, name: 'One', settings: { sky: 'day' }, ext: {}, parts: [['start', [0, 0, 4]], ['block', [0, -1, 0], {}, [16, 1, 16]], ['coin', [3, 0, 0]], ['enemy_walker', [-4, 0, -6]]].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + i, type, pos, rot: 0, yaw: 0, scale, props })) };
