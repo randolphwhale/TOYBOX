@@ -35,7 +35,8 @@ createStable(w.ctx); createDogfight(w.ctx); createHatchery(w.ctx, w.ctx.pals || 
 ok(NAMES.every((n) => d[n]), 'each has its place in the save', NAMES.filter((n) => !d[n]).join()); ok(!d.stable?.mounts.length && !d.dogfight?.kills && !d.pals?.eggs.length && !d.athletics?.bests.dash && !Object.keys(fusion.found).length, 'none of them brings another game\'s things in');
 hub.store.bests.dash = 1; hub.kept.save(); fusion.trigger('steam_blast'); ok(readSave('g1', 0).athletics.bests.dash === 1, 'a record is in the save'); ok(KEYS.map((k) => disk.get(k)).join() === before, 'the shared stores are left alone');
 for (const C of [BnbGame, Decathlon]) if (C) ok(!/this\.kept/.test(C.toString()), C.name + ' saves with the hub');
-{ // dying does not undo a record, though the save goes back to the checkpoint
-  w.game.setCheckpoint?.(w.player.pos.clone(), 0); hub.store.bests.jump = 6; w.player.kill('fall'); for (let i = 0; i < 200; i++) w.update(1 / 60); ok(!w.player.dead && save.data.athletics?.bests.jump === 6, 'a record outlives him', JSON.stringify(save.data.athletics?.bests)); }
+{ // dying does not undo a record, not even the first one ever, set since the checkpoint
+  const save = start('g2'), w = await world(save); for (let i = 0; i < 20; i++) w.update(1 / 60); w.game.setCheckpoint(w.player.pos.clone(), 0); for (let i = 0; i < 20; i++) w.update(1 / 60);
+  athHub(w.ctx).store.bests.jump = 6; w.player.kill('fall'); for (let i = 0; i < 200; i++) w.update(1 / 60); ok(!w.player.dead && save.data.athletics?.bests.jump === 6, 'a record outlives him', JSON.stringify(save.data.athletics?.bests)); }
 const alone = await world(null); ok(athHub(alone.ctx).store.bests.dash === 3 && acquireFusion(alone.ctx).found.steam_blast === 2, 'a level on its own has what the browser keeps');
 console.log(`gameStores: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
