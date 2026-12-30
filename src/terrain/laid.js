@@ -8,7 +8,8 @@
 //   and the props: pts [[x, y, z]], closed, lay 'free' | 'carpet', nodes [{ sharp }] (see lineProps)
 //
 //   laid.points(gap, { corners }) -> [{ p, u, t, l, s, run, node? } | { gone: true }]   places at even distances, measured on the ground. The gap
-//       gives a little, so that a whole number fits. u: the ground's way up, t: onward, l: to the left, s: metres so far. gone: a break, where
+//       gives a little, so that a whole number fits. u: up, as gravity has it there (plumb on a hillside, away from the middle of a planetoid),
+//       t: onward and level, l: to the left, d: onward along the slope, n: the way the ground itself faces, s: metres so far. gone: a break, where
 //       there is no land; what stands before it and after it is not joined. corners: every drawn point gets a place of its own (node: its number),
 //       and the distances are evened out between those. Sharp corners always do. A closed line ends with its first place again (closing: true).
 //   laid.at(s) -> { p, u, t, l } | null    laid.long, laid.closed, laid.carpet, laid.gaps (true: some land is missing)
@@ -36,17 +37,17 @@ export class Laid {
     // ---- the line in fine steps, set down on the ground
     const Q = this.fine = []; let k = 0, last = null; const n = this.closed ? list.length : list.length - 1;
     for (let i = 0; i <= n; i++) { const from = nodeS[i], to = nodeS[i + 1]; const steps = i < n ? Math.max(1, Math.ceil((to - from) / FINE)) : 1; for (let j = 0; j < steps; j++) { const s = i < n ? from + (to - from) * j / steps : from; while (k < S.length - 2 && S[k + 1] <= s) k++; const p = mix(P[k], P[k + 1], Math.min(1, Math.max(0, (s - S[k]) / Math.max(1e-9, S[k + 1] - S[k]))));
-      const g = seat ? seat(p, last) : { p, u: [0, 1, 0] }, m = i % list.length; Q.push({ p: g?.p || p, u: g?.u || null, gone: !g, node: j ? undefined : ids[m], sharp: !j && !!sharp[m] && (this.closed || i > 0 && i < n) }); last = g; } }
+      const g = seat ? seat(p, last) : { p, u: [0, 1, 0] }, m = i % list.length; Q.push({ p: g?.p || p, u: g?.u || null, n: g?.n || g?.u || null, gone: !g, node: j ? undefined : ids[m], sharp: !j && !!sharp[m] && (this.closed || i > 0 && i < n) }); last = g; } }
     let s = 0; Q.forEach((q, i) => { const o = Q[i - 1]; q.cut = !!o && !o.gone && !q.gone && len(sub(q.p, o.p)) > 1.2 && Math.abs(dot(sub(q.p, o.p), q.u)) > 1; if (o && !q.cut) s += len(sub(q.p, o.p)); q.s = s; }); this.long = s; this.gaps = Q.some((q) => q.gone || q.cut); // (cut: over the edge of a cliff)
     this.upright = !seat;
   }
   // one stretch without a break: [first, last] numbers in this.fine
   get runs() { return this._runs ||= (() => { const out = []; let a = -1; this.fine.forEach((q, i) => { if (q.gone) { if (a >= 0 && i - a > 1) out.push([a, i - 1]); a = -1; } else if (a < 0) a = i; else if (q.cut) { if (i - a > 1) out.push([a, i - 1]); a = i; } }); if (a >= 0 && this.fine.length - a > 1) out.push([a, this.fine.length - 1]); return out; })(); }
-  frame(p, u, t) { u = this.upright ? norm([0 - t[0] * t[1], Math.max(1e-3, 1 - t[1] * t[1]), 0 - t[2] * t[1]]) : u; const l = norm(cross(u, t)); return { p, u, t: norm(cross(l, u)), l }; }
+  frame(p, u, t) { u = this.upright ? norm([0 - t[0] * t[1], Math.max(1e-3, 1 - t[1] * t[1]), 0 - t[2] * t[1]]) : u; const l = norm(cross(u, t)); return { p, u, t: norm(cross(l, u)), l, d: t }; }
   spot(s, [a, b], from = a, to = b) { // within a run; the direction doesn't look past `from` and `to`, where a sharp corner is
     const Q = this.fine; let x = from, y = to; while (y - x > 1) { const m = (x + y) >> 1; if (Q[m].s <= s) x = m; else y = m; } const f = Q[x], g = Q[y], k = g.s - f.s > 1e-9 ? Math.min(1, Math.max(0, (s - f.s) / (g.s - f.s))) : 0, whole = this.closed && a === 0 && b === Q.length - 1;
     const c = whole && from === a && x - 1 < a && !Q[a].sharp ? Q[b - 1] : Q[Math.max(from, x - 1)], d = whole && to === b && y + 1 > b && !Q[a].sharp ? Q[1] : Q[Math.min(to, y + 1)], t = norm(add(norm(sub(g.p, f.p)), c === f && d === g ? [0, 0, 0] : mul(norm(sub(d.p, c === Q[b - 1] && x === a ? f.p : c.p)), 0.5)));
-    return { ...this.frame(mix(f.p, g.p, k), norm(mix(f.u, g.u, k)), t), s };
+    return { ...this.frame(mix(f.p, g.p, k), norm(mix(f.u, g.u, k)), t), n: norm(mix(f.n, g.n, k)), s };
   }
   at(s) { const r = this.runs.find(([a, b]) => s >= this.fine[a].s - 1e-6 && s <= this.fine[b].s + 1e-6); return r ? this.spot(s, r) : null; }
   points(gap = 1, { corners = false } = {}) {
