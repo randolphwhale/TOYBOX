@@ -24,8 +24,8 @@
   "found": "Placed, narrow, wide and long, in every colouring. The cracks stay the same width at every size, and the underside is closed. No faults seen."
  },
  "garden_fence": {
-  "shows": "look=picket/iron/brick, wood=painted/bare, colour paint, colour wood, colour iron, colour brick, size xyz",
-  "found": "Every kind, size and colour looks right. Stretched very thin and tall the stone caps of a brick fence meet, which is as it should be."
+  "shows": "look=picket/iron/brick, wood=painted/bare, colour paint, colour wood, colour iron, colour brick, size xz",
+  "found": "Every kind, size and colour looks right, from half a metre to four metres high. On a very low brick fence the stone caps nearly fill the wall, which is as it should be."
  },
  "gear_boardwalk_shotgun": {
   "shows": "colour body, colour trim, colour cream, colour sight, size uniform",
