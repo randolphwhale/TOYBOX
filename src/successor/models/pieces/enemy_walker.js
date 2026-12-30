@@ -15,23 +15,25 @@ const face = (mode) => faces[mode] ||= K.sticker(128, (g) => {
   K.oval(g, 0, -0.36, mode === 'wide' ? 0.14 : 0.12, mode === 'wide' ? 0.17 : 0.085, INK);
 }, 1.4);
 const cache = {};
+export const SKIN = ['#7d35b8', '#b566f0'], DESIGN = { body: SKIN[1], shoes: ORANGE, sprout: GREEN }; // the plum from its foot to its top
 function shapes() {
   if (cache.body) return cache;
   const body = K.loft([[0.1, 0.24, 0.22], [0.15, 0.42, 0.39], [0.34, 0.51, 0.48], [0.6, 0.47, 0.45], [0.83, 0.33, 0.32], [0.93, 0.14, 0.14]], { seg: 16, rings: 9 });
   cache.face = K.patch(body, { cy: 0.49, w: 0.96, h: 0.69 });
-  cache.body = K.gradY(body, 0.1, 0.95, '#7d35b8', '#b566f0');
+  cache.plum = body; cache.body = K.gradY(body.clone(), 0.1, 0.95, ...SKIN);
   cache.foot = K.loft([[0, 0.14, 0.225, 0.03], [0.045, 0.175, 0.265, 0.03], [0.12, 0.17, 0.25, 0.02], [0.2, 0.125, 0.17, -0.02], [0.25, 0.06, 0.08, -0.04]], { seg: 12, rings: 6 }); // a round shoe, planted under the body with the toe out in front
   cache.leaf = K.tube([V3(0, 0, 0), V3(0.1, 0.09, 0), V3(0.24, 0.13, 0), V3(0.36, 0.09, 0)], (v) => 0.02 + 0.11 * Math.sin(Math.PI * Math.min(1, v * 1.02)), 0.028, { seg: 6, rings: 5, up: V3(0, 1, 0) });
   cache.stem = K.loft([[0, 0.03, 0.03], [0.12, 0.024, 0.024]], { seg: 5, rings: 1, capA: false });
   return cache;
 }
-function build({ size = 'm' } = {}) {
-  const S = shapes(), M = new K.Model('wobbler'), xl = size === 'xl';
+// colors: { skin: [foot, top], shoes, sprout }, any of them
+function build({ size = 'm', colors = {} } = {}) {
+  const S = shapes(), M = new K.Model('wobbler'), xl = size === 'xl', leaf = K.mat(colors.sprout || GREEN);
   M.joint('hips'); M.joint('body', 'hips', [0, 0.17, 0]); M.joint('sprout', 'body', [0, 0.8, 0], [0, 0, -0.08]);
-  M.add(S.body, K.mat('#ffffff'), 'body', { p: [0, -0.1, 0] });
+  M.add(colors.skin ? K.gradY(S.plum.clone(), 0.1, 0.95, ...colors.skin) : S.body, K.mat('#ffffff'), 'body', { p: [0, -0.1, 0] });
   M.face = M.add(S.face, K.stickerMat(face('open')).clone(), 'body', { p: [0, -0.1, 0], name: 'face' });
-  M.each((s, k) => { M.joint('foot' + k, null, [s * 0.225, 0, 0.04], [0, s * 0.2, 0]); M.add(S.foot, K.mat(ORANGE), 'foot' + k); });
-  M.add(S.stem, K.mat(GREEN), 'sprout'); for (const a of size === 's' ? [0.25] : xl ? [0.3, Math.PI - 0.3, Math.PI * 1.5] : [0.3, Math.PI - 0.3]) M.add(S.leaf, K.mat(GREEN), 'sprout', { p: [0, 0.1, 0], r: [0, a, 0], s: 1.05 });
+  M.each((s, k) => { M.joint('foot' + k, null, [s * 0.225, 0, 0.04], [0, s * 0.2, 0]); M.add(S.foot, K.mat(colors.shoes || ORANGE), 'foot' + k); });
+  M.add(S.stem, leaf, 'sprout'); for (const a of size === 's' ? [0.25] : xl ? [0.3, Math.PI - 0.3, Math.PI * 1.5] : [0.3, Math.PI - 0.3]) M.add(S.leaf, leaf, 'sprout', { p: [0, 0.1, 0], r: [0, a, 0], s: 1.05 });
   M.socket('hatTop', 'body', [0, 0.83, 0]); return M.bake();
 }
 function animate(group, t, { anim = 'idle' } = {}) {
@@ -49,6 +51,7 @@ function animate(group, t, { anim = 'idle' } = {}) {
   } else { sq(0.03 * K.wave(t, 0.7)); J.hips.rotation.z = 0.03 * K.wave(t, 0.35); J.sprout.rotation.z += 0.08 * K.wave(t, 0.7, -0.15); }
   const m = face(mode); if (M.face.material.map !== m) M.face.material.map = m;
 }
+export { face };
 export default {
   id: 'enemy_walker', label: 'Wobbler', family: 'Enemies',
   blurb: 'A plum with big round shoes, a sprout and a painted face, with the friendly look of the original.',

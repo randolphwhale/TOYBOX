@@ -16,8 +16,9 @@ import { Mech, num, bool, str, chan, glow, chanColor, V3 } from '../../parts/mec
 import { box, cyl } from '../../collision/shapes.js';
 import { director, bossIntro, EASE_NAMES } from '../../systems/director.js';
 import { mutators, MUTATORS } from '../../systems/mutators.js';
-import { WaveRun, parseWaves, WAVE_PRESETS, WAVE_PRESET_NAMES, bossRushWaves, isBossDef } from '../../systems/waves.js';
+import { WaveRun, parseWaves, WAVE_PRESETS, WAVE_PRESET_NAMES, wavesHere, bossRushWaves, isBossDef } from '../../systems/waves.js';
 import { cutsceneUI } from '../../ui/hud/cutscene.js';
+import { textHere } from '../../systems/pieceEra.js';
 
 const DEG = Math.PI / 180;
 const OFF = 0x4a5068, BODY = 0x2b3045, BODY2 = 0x3a4160, TRIM = 0xffd23f;
@@ -737,11 +738,12 @@ L({ id: 'boss_intro_trigger', label: 'Boss Intro Trigger', description: "Directo
 
 // ================================================================== Gauntlet waves
 const DEFAULT_WAVES = 'enemy_walker*3 | enemy_walker*3, enemy_bouncer*2 | enemy_spiky*3, enemy_charger*2';
+const ownWaves = (part, level) => { const t = str(part, 'waves', DEFAULT_WAVES); return t === DEFAULT_WAVES ? textHere(t, level) : t; };
 class WaveDirector extends Logic {
   constructor(part, ctx) {
     super(part, ctx, { ins: ['startChannel'], out: false });
     const preset = str(part, 'preset', 'custom', ['custom', ...WAVE_PRESET_NAMES]);
-    const waves = preset !== 'custom' && WAVE_PRESETS[preset] ? parseWaves(WAVE_PRESETS[preset](), ctx.registry) : parseWaves(str(part, 'waves', DEFAULT_WAVES), ctx.registry);
+    const waves = preset !== 'custom' && WAVE_PRESETS[preset] ? parseWaves(wavesHere(WAVE_PRESETS[preset](), ctx.level), ctx.registry) : parseWaves(ownWaves(part, ctx.level), ctx.registry);
     const inter = num(part, 'intermission', -1); if (inter >= 0) for (const w of waves) w.delay = Math.max(w.delay, inter);
     this.run = new WaveRun(ctx, this, { waves, tag: str(part, 'tag', ''), radius: num(part, 'radius', 10), intros: bool(part, 'bossIntros', true), reward: str(part, 'reward', 'heart', ['heart', 'coin', 'none']), loop: bool(part, 'loop', false), timeout: num(part, 'timeout', 0), waveChannel: str(part, 'waveChannel', '') || null, clearChannel: str(part, 'clearChannel', '') || null, name: str(part, 'title', '') || (preset === 'boss_rush' ? 'Boss Rush!' : 'Gauntlet!') });
     this.trig = str(part, 'startOn', 'zone', ['start', 'zone', 'channel']); this.startR = num(part, 'startRadius', 8); this.delay = num(part, 'startDelay', 1.5); this.lampColor = 0xff4d4d;

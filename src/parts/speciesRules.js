@@ -6,6 +6,7 @@
 //     keys   where $look keeps the main colour of that model; orig: its colour as made; hex: the species' colour, null for as made
 //   It carries: $lvl, $rank, $hp (times the health), $power (times the damage), $inside. An enemy's own setting always wins over them.
 //   props.$species = false: only the colour, not the species.
+import { nowKind } from '../systems/pieceEra.js';
 export const CARRIES = ['$lvl', '$rank', '$hp', '$power', '$inside'];
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), hex6 = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
 
@@ -14,7 +15,7 @@ export function paintOf(look, { keys = [], orig = null } = {}) {
   for (const k of keys) { const v = hex6(look?.colors?.[k]) || hex6(look?.palette?.[k]); if (v) return v === hex6(orig) ? null : v; }
   return null;
 }
-export const looksLike = (part, s) => s.kind === part.type && paintOf(part.props?.$look, s) === hex6(s.hex);
+export const looksLike = (part, s0, s = s0.kind === part.type ? s0 : nowKind(s0)) => s.kind === part.type && paintOf(part.props?.$look, s) === hex6(s.hex);
 // the species a placed enemy has the colours of: [id, record], also when it is told to be the colour only
 export function speciesLike(part, all) { if (all) for (const id in all) if (all[id] && looksLike(part, all[id])) return [id, all[id]]; return null; }
 export const speciesOf = (part, all) => (part?.props?.$species === false ? null : speciesLike(part, all));

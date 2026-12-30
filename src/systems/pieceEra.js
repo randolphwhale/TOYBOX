@@ -8,11 +8,17 @@
 //   look: palette keys only the remake has, so a part with one of them is the remake. sure(part): any other such sign
 //   keep(part): the legacy piece anyway      drop: props the remake does not have
 //   turn(part): moves an old setting to its new name, before `drop`
+//   species: where the remade creature keeps its main colour, and which one it has as made
 //   word: the id is an ordinary word too, so only rules that bring in a piece are changed, not every text that says it
 //   gear: the weapon's own id, as starting gear, chests and rules name it: { from, to }
-export const PIECES_VERSION = 13;
+export const PIECES_VERSION = 14;
 const oldKind = (p) => ['pine', 'palm'].includes(p.props?.variant);
 const sized = (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {}));
+// colours a maker gave a legacy creature, kept by the colour they replaced, as colours of the remake: { new key: [old colours] }
+const recolour = (keys) => (p) => {
+  const L = p.props?.$look, old = { ...L?.colors, ...L?.palette }, now = {}; for (const [k, from] of Object.entries(keys)) { const c = from.map((h) => old[h] || old['#' + h]).find(Boolean); if (c) now[k] = c; }
+  if (!Object.keys(now).length) return; const { colors, ...look } = L; p.props.$look = { ...look, palette: now };
+};
 export const SPLITS = [
   { v: 1, from: 'tree', to: 'land_tree', keep: oldKind, sure: sized, look: ['leaves', 'trunk'], drop: ['variant'], word: true },
   { v: 1, from: 'bush', to: 'land_bush', look: ['leaves'], word: true },
@@ -48,6 +54,7 @@ export const SPLITS = [
     turn: (p) => { const c = { blue: '#2468e6', green: '#27a544', yellow: '#ffbe12', purple: '#9b6bff', orange: '#ff8a1f', pink: '#ff6fb5', teal: '#2fc6c0', white: '#f2f2f2', black: '#2b2d33' }[p.props?.paint]; if (c) p.props.$look = { ...p.props.$look, palette: { ...p.props.$look?.palette, shell: c } }; }, drop: ['body', 'wheels', 'kite', 'paint', 'number'] },
   // a stretch of 2 m, made longer or higher by its size; now a line with a height
   { v: 13, from: 'fence', to: 'garden_fence', word: true, turn: (p) => { if (p.props?.pts) return; const [x, y] = [0, 1].map((k) => Math.abs(p.scale?.[k]) || 1); p.props = { ...p.props, pts: [[-x, 0, 0], [x, 0, 0]], lay: 'free', height: Math.min(60, Math.max(0.5, y)) }; p.scale = [1, 1, 1]; const c = p.props.$look?.palette?.fff3dc; if (c) p.props.$look = { ...p.props.$look, palette: { paint: c } }; } },
+  { v: 14, from: 'enemy_walker', to: 'wobbler', turn: recolour({ body: ['b05cff'], shoes: ['ff9a2e'], sprout: ['3fbf4f', '52d06a'] }), species: { keys: ['body'], orig: '#b566f0' } },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;
@@ -60,12 +67,16 @@ export function sortPart(p) { const s = BY_OLD.get(p?.type); if (remade(p, s)) c
 
 // for ready-made scenes the successor's palette and lessons offer (templates, blueprint stamps): their old ids are the remade pieces
 export function newestPart(p) { const s = BY_OLD.get(p?.type); if (s && !s.keep?.(p)) change(p, s); return p; }
+// a species (parts/speciesRules.js) of a legacy creature, as one of its remake; the main colour of the remake has a place of its own
+export function nowKind(rec, when = () => true) { const s = BY_OLD.get(rec?.kind); return s?.species && when(s) ? { ...rec, ...s.species, kind: s.to } : rec; }
 export const newestId = (id) => BY_OLD.get(id)?.to || id;
 // pieces a part of the game brings in by itself (a box's own prizes, a recipe): a level made in legacy gets the legacy ones
 export const madeInLegacy = (level) => level?.settings?.pieces?.from === 'legacy';
 export const idFor = (id, level) => (madeInLegacy(level) ? id : newestId(id));
 // the same, for what also turns up in levels nobody has sorted yet: only a level made here gets the remade piece
 export const hereFor = (id, level) => (level?.settings?.pieces?.from === 'successor' ? newestId(id) : id);
+// a table of pieces a system brings in by itself, such as "enemy_walker*3 | enemy_spiky*2"
+export const textHere = (text, level) => String(text).replace(/[\w-]+/g, (id) => hereFor(id, level));
 // a weapon that a system hands out by itself (the crafting bench): in a level made here, the remade one
 const GEAR = new Map(SPLITS.filter((s) => s.gear).map((s) => [s.gear.from, s.gear.to]));
 export const gearHere = (level, id) => (level?.settings?.pieces?.from === 'successor' && GEAR.get(id)) || id;
@@ -92,6 +103,7 @@ export function sortPieces(level, isLegacy) {
       if (x.do === 'spawn') for (const k of ['part', 'type', 'value']) { const s = BY_OLD.get(x[k]); if (s && s.v > v && !s.keep?.(x)) x[k] = s.to; }
       for (const [k, y] of Object.entries(x)) if (typeof y === 'string') { const t = said(y); if (t !== y) x[k] = t; } else scan(y);
     };
+    for (const [id, r] of Object.entries(S.species || {})) if (r) S.species[id] = nowKind(r, (s) => s.v > v);
     scan(level.ext?.rules); scan(level.ext?.dialogues); scan(S.startGear); scan(S.wardrobe); for (const p of level.parts || []) scan(p.props);
   }
   S.pieces = { v: PIECES_VERSION, from }; return level;

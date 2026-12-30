@@ -179,6 +179,10 @@
   "shows": "colour roof, colour timber, colour board, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; the cork follows the boards and the pins follow the roof. The papers keep their colours."
  },
+ "wobbler": {
+  "shows": "colour body, colour shoes, colour sprout, size uniform",
+  "found": "Every size and colour looks right. White and black keep light and shade; only looks change the model, the other settings are about play."
+ },
  "wooden_crate": {
   "shows": "colour wood, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."
