@@ -150,8 +150,8 @@ function openBook(lens) {
     blank.color.set(b.page === 'old' ? tone(L.low, -0.1) : L.paper); edge.map?.dispose(); edge.map = canvas(4, 64, (g, w, hh) => { g.fillStyle = L.paper; g.fillRect(0, 0, w, hh); g.fillStyle = tone(L.low, -0.22); for (let y = 3; y < hh; y += 11) g.fillRect(0, y, w, 4); }); edge.needsUpdate = true;
   }
   let thick = '';
-  function draw(page_, o, fine = 1) {
-    const w0 = (W + M) * 2, h0 = H + M * 2, px = page_ * fine, w = Math.ceil(w0 * px), h = Math.ceil(h0 * px), id = [o.book.id, o.book.color, o.book.page, o.book.title, o.book.author, o.two, !!o.cover].join('|');
+  function draw(page_, o) {
+    const w0 = (W + M) * 2, h0 = H + M * 2, px = page_, w = Math.ceil(w0 * px), h = Math.ceil(h0 * px), id = [o.book.id, o.book.color, o.book.page, o.book.title, o.book.author, o.two, !!o.cover].join('|');
     if (id !== madeOf) { madeOf = id; bind(o); } const tk = [Math.round(o.left * 2), Math.round(o.right * 2)].join(); if (tk !== thick) { thick = tk; for (const [k, s, e] of [['l', -1, o.left], ['r', 1, o.right]]) { if (stack[k].geometry !== none) stack[k].geometry.dispose(); stack[k].geometry = block(s, 3.5 + e * 1.15); } }
     for (const [k, s, c, n] of [['l', -1, o.L, o.curl?.l || 0], ['r', 1, o.R, o.curl?.r || 0]]) { const show = !!c && (s > 0 || o.two); page[k].visible = show; under[k].visible = stack[k].visible = s > 0 || o.two; if (show) { const t = picture(c); if (mats[k].map !== t) { if (!mats[k].map) mats[k].needsUpdate = true; mats[k].map = t; } page[k].geometry = flat(s, Math.round(n)); } under[k].geometry = flat(s, 0); under[k].position.z = -0.7; }
     lid.visible = o.two || o.open < 1; leaf.front.visible = leaf.back.visible = !!o.leaf; for (const q of leafG) q.dispose(); leafG = [];
@@ -160,6 +160,6 @@ function openBook(lens) {
     camera(cam, w / px, h / px, w, h, W + M, M + H / 2 - 50, EYE); root.position.set(W + M, -M, 0); wall.position.x = W + M; wall.position.y = -M - H / 2; lamp.position.set(W + M - 330, 330 - M, 620); lamp.target.position.set(W + M, -M - H / 2, 0);
     return { el: lens.shoot(scene, cam, w, h, !o.leaf && o.open === 1), w: w / px, h: h / px };
   }
-  function copy(g, page_, o) { const s = draw(page_, o, 2); g.imageSmoothingQuality = 'high'; g.drawImage(s.el, -W - M, -M, s.w, s.h); } // one still picture, for the preview in the editor
+  function copy(g, page_, o) { const s = draw(page_, o); g.imageSmoothingQuality = 'high'; g.drawImage(s.el, -W - M, -M, s.w, s.h); } // one still picture, for the preview in the editor
   return { el: lens.el, M, draw, copy, dispose() { for (const m of covers) { m.geometry.dispose(); m.material.dispose(); } for (const t of tex.values()) t.dispose(); for (const x of bin) x.dispose(); for (const k of ['l', 'r']) stack[k].geometry.dispose(); for (const q of leafG) q.dispose(); edge.map?.dispose(); lamp.dispose(); } };
 }
