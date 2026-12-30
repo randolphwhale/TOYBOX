@@ -423,7 +423,8 @@ export class KartBody {
   _obstacles() {
     const w = this.ctx.world; if (!w?.overlapSphere) return;
     const c = _c.copy(this.pos).addScaledVector(this.up, 0.7); const R = 0.8;
-    let list; try { list = w.overlapSphere(c, R, MASK.SOLID, { filter: (col) => col.solid !== false && !col.flags?.water && col.owner !== this.owner && !col.flags?.kartBoard && !(this.ai && col.owner?.def?.kartRail) && !col.owner?.isKartTrackPiece && !(col.owner?.kartPiece && col.owner?.def?.kartTrack) }); } catch (e) { return; }
+    const road = this.track?.segs?.[this.seg]?.owner; // (no road is a wall to who drives on one, and its own barriers are the edge of the track already)
+    let list; try { list = w.overlapSphere(c, R, MASK.SOLID, { filter: (col) => col.solid !== false && !col.flags?.water && col.owner !== this.owner && !col.flags?.kartBoard && !col.flags?.road && !(col.flags?.rail && col.owner === road) && !(this.ai && col.owner?.def?.kartRail) && !col.owner?.isKartTrackPiece && !(col.owner?.kartPiece && col.owner?.def?.kartTrack) }); } catch (e) { return; }
     for (const col of list || []) {
       if (typeof col.sdf !== 'function') continue; const o = col.owner;
       if (o?.def?.id === 'kt_breakable_wall' && (this.boostT > 0 || this.traits.crush)) { try { o.setBroken(true); } catch (e) { /* */ } continue; }

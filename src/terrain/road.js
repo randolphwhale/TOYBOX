@@ -14,14 +14,14 @@
 // both sides at one height. Roads at clearly different heights are a bridge, and leave each other alone.
 export const LOOKS = ['tarmac', 'path', 'rainbow'];
 export const LEAST = 1, MOST = 64; // metres wide
-const DEG = Math.PI / 180, STEP = 1, BEND = 6 * DEG; // the cross-sections: at most so far apart, and so much of a bend
+const DEG = Math.PI / 180, STEP = 2, BEND = 7.5 * DEG; // the cross-sections: at most so far apart, and so much of a bend
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const len = (a) => Math.hypot(a[0], a[1], a[2]), norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d), ease = (t) => t * t * (3 - 2 * t);
 const turned = (v, axis, a) => { const c = Math.cos(a), s = Math.sin(a), x = cross(axis, v), k = dot(axis, v) * (1 - c); return [v[0] * c + x[0] * s + axis[0] * k, v[1] * c + x[1] * s + axis[1] * k, v[2] * c + x[2] * s + axis[2] * k]; };
 
-export const START = [[0, 0.15, -16], [-5, 0.15, -5], [5, 0.15, 5], [0, 0.15, 16]];
+export const START = [[1, 0.15, -16], [-2.5, 0.15, -5.5], [2.5, 0.15, 5.5], [-1, 0.15, 16]];
 export function cleanPts(pts) {
   const out = [];
   if (Array.isArray(pts)) for (const q of pts) { if (!Array.isArray(q)) continue; const p = [+q[0], +q[1], +q[2]]; if (!p.every(Number.isFinite)) continue; out.push(p); if (out.length >= 1024) break; }
@@ -102,18 +102,20 @@ function upright(line) {
 function seated(line, seat) { // on the ground: seat() says where that is and which way it faces there. null: there is none
   let last = null; for (const q of line.at) { const g = seat(q.p, q.t, last); q.gone = !g; q.u = g?.u || last?.u || [0, 1, 0]; if (g) { q.p = g.p; last = { p: g.p, u: g.u }; } }
   const A = line.at, n = A.length; let g = 0; A.forEach((q, i) => { const o = A[i - 1]; if (o) g += q.gone || o.gone ? q.s - o.s : Math.min(len(sub(q.p, o.p)), 3 * (q.s - o.s)); q.g = g; }); line.ground = g; // metres on the ground itself
-  A.forEach((q, i) => { if (q.gone) return; const a = A[Math.max(0, i - 1)], b = A[Math.min(n - 1, i + 1)], d = sub(b.p, a.p); if (len(d) > 1e-6 && !a.gone && !b.gone) q.t = norm(d); });
+  A.forEach((q, i) => { if (q.gone) return; const ring = line.closed && (!i || i === n - 1), beside = (w) => { let j = i + w; while (A[j] && Math.abs(A[j].s - q.s) < 1e-6) j += w; return A[j] || q; }, a = ring ? A[n - 2] : beside(-1), b = ring ? A[1] : beside(1), d = sub(b.p, a.p); if (len(d) > 1e-6 && !a.gone && !b.gone) q.t = norm(d); }); // (where a ring closes, or the width changes at once, both that meet there lie alike)
   for (const q of A) { q.l = norm(cross(q.u, q.t)); q.t = norm(cross(q.l, q.u)); }
 }
 // Leaning into bends, and by hand. It turns about its lower edge, so that a road on the ground never sinks into it
 function lean(line, info, auto, nodeS) {
   const { at, closed, long } = line, n = at.length; if (!auto && !info.some((q) => num(q.bank, 0) || q.spin)) return;
-  const by = at.map((q, i) => { if (!auto) return 0; const a = at[Math.max(0, i - 1)], b = at[Math.min(n - 1, i + 1)], ds = b.s - a.s; return ds < 1e-4 ? 0 : dot(sub(b.t, a.t), q.l) / ds; });
-  const soft = at.map((q, i) => { let sum = 0, w = 0; for (let j = i; j >= 0 && q.s - at[j].s < 6; j--) { const k = 1 - (q.s - at[j].s) / 6; sum += by[j] * k; w += k; } for (let j = i + 1; j < n && at[j].s - q.s < 6; j++) { const k = 1 - (at[j].s - q.s) / 6; sum += by[j] * k; w += k; } return sum / (w || 1); });
+  const by = at.map((q, i) => { if (!auto) return 0; const a = at[Math.max(0, i - 1)], b = at[Math.min(n - 1, i + 1)], ds = b.s - a.s; return ds < 1e-4 ? 0 : dot(sub(b.t, a.t), q.l) / ds * (1 - ease(clamp((Math.abs(q.t[1]) - 0.15) / 0.35, 0, 1))); }); // (none in a loop)
+  // evened out over a good way before and after, so that the lean comes and goes without a jerk
+  const EVEN = 14, soft = at.map((q, i) => { if (!auto) return 0; let sum = 0, w = 0; for (const way of [-1, 1]) for (let j = way < 0 ? i : i + 1, gone = 0; gone < n; j += way, gone++) { let c = at[j], d = c && Math.abs(c.s - q.s); if (!c) { if (!closed) break; j = way < 0 ? n - 1 : 0; c = at[j]; } if (closed) { d = Math.abs(c.s - q.s); d = Math.min(d, long - d); } if (d >= EVEN) break; const x = 0.5 + 0.5 * Math.cos(Math.PI * d / EVEN), k = x * ((at[Math.min(n - 1, j + 1)].s - at[Math.max(0, j - 1)].s) / 2 || 1e-3); sum += by[j] * k; w += k; } return sum / (w || 1); });
   const own = (i) => num(info[((i % info.length) + info.length) % info.length].bank, 0);
   at.forEach((q, i) => {
     let k = 0; while (k < nodeS.length - 2 && nodeS[k + 1] < q.s) k++; const t = ease(clamp((q.s - nodeS[k]) / Math.max(1e-6, nodeS[k + 1] - nodeS[k]), 0, 1)), a = own(k), b = closed || k + 1 < info.length ? own(k + 1) : a;
-    const fade = closed ? 1 : ease(clamp(Math.min(q.s, long - q.s) / 6, 0, 1)), r = (a + (b - a) * t) * DEG - Math.sign(soft[i]) * Math.min(32 * DEG, Math.atan(18 * Math.abs(soft[i]))) * auto * fade; let up = Math.abs(Math.sin(r)), roll = r;
+    const fade = closed ? 1 : ease(clamp(Math.min(q.s, long - q.s) / 6, 0, 1)), r = (a + (b - a) * t) * DEG - Math.atan(18 * soft[i] / Math.hypot(1, 28 * soft[i])) * auto * fade; const sn = Math.abs(Math.sin(r)); let up = Math.hypot(sn, 0.1) - 0.1 + 0.1 * ease(Math.min(1, sn / 0.2)), roll = r; // (without a kink where the lean changes sides)
+   
     if (info[k]?.spin && nodeS[k + 1] !== undefined) { const x = clamp((q.s - nodeS[k]) / Math.max(1e-6, nodeS[k + 1] - nodeS[k]), 0, 1); roll += Math.sign(info[k].spin) * ease(clamp((x - 0.1) / 0.8, 0, 1)) * Math.PI * 2; up = Math.max(up, ease(clamp(Math.min(x, 1 - x) / 0.3, 0, 1))); } // spin: once right round along this stretch, lifted first so that its edge clears the ground
     if (!roll && !up) return; q.p = add(q.p, mul(q.u, q.h * up)); q.u = turned(q.u, q.t, roll); q.l = norm(cross(q.u, q.t)); });
 }
@@ -140,14 +142,15 @@ const RANK = { rainbow: 2, tarmac: 1, path: 0 }; // where two looks meet, the on
 const between = (a, b, t) => ({ s: a.s + (b.s - a.s) * t, p: mix(a.p, b.p, t), t: norm(mix(a.t, b.t, t)), u: norm(mix(a.u, b.u, t)), l: norm(mix(a.l, b.l, t)), h: a.h + (b.h - a.h) * t, lo: 0, hi: 0, dl: 0, dh: 0, turn: a.turn, g: a.g === undefined ? undefined : a.g + (b.g - a.g) * t });
 export function layRoads(lines) {
   const grid = gridOf(lines); meet(lines, grid);
+  const apart = (L, s, t) => { const d = Math.abs(s - t); return L.closed ? Math.min(d, L.long - d) : d; };
   const closeBy = (L, s, t, h, g) => { let d = Math.abs(s - t); if (L.closed) d = Math.min(d, L.long - d); return d < 3 * Math.max(h, g) + 1; }; // along one bend, rather than a road that comes back
   // Does a spot of cross-section q, u metres to its left, belong to another stretch? How much higher the road is there, or null
   const taken = (L, a, q, u) => {
     const p = add(q.p, mul(q.l, u)), mine = q.h - Math.abs(u); let best = null, most = -Infinity;
     eachNear(grid, p, grid.far, (b, i) => {
-      const M = lines[b], c = M.at[i]; if (c.gone || M.at[i + 1].gone) return; const same = a === b, bend = same && closeBy(L, q.s, c.s, q.h, c.h); if (bend && Math.abs(c.s - q.s) < 1e-6) return;
+      const M = lines[b], c = M.at[i]; if (c.gone || M.at[i + 1].gone) return; const same = a === b, bend = same && closeBy(L, q.s, c.s, q.h, c.h); if (bend && apart(L, c.s, q.s) < 1e-6) return;
       const f = beside(M.at, i, p); if (!f || Math.abs(f.u) > f.h || Math.abs(f.up) > (bend ? 1.6 : Math.max(0.6, Math.max(L.thick, M.thick) + 0.1)) + (L.carpet && M.carpet ? Math.min(3, 0.8 * (Math.abs(u) + Math.abs(f.u))) : 0)) return; // (carpets on a hillside: their middles lie at different heights)
-      const s = c.s + (M.at[i + 1].s - c.s) * f.t; if (bend && Math.abs(s - q.s) < 0.02 || dot(c.u, q.u) < 0.5) return;
+      const s = c.s + (M.at[i + 1].s - c.s) * f.t; if (bend && apart(L, s, q.s) < 0.02 || dot(c.u, q.u) < 0.5) return;
       const by = RANK[M.look] - RANK[L.look], theirs = f.h - Math.abs(f.u); if (by < 0 || !by && (theirs < mine - 1e-6 || Math.abs(theirs - mine) <= 1e-6 && (b < a || same && s < q.s))) return;
       if (theirs > most) { most = theirs; best = { up: f.up }; } });
     return best;
@@ -166,8 +169,8 @@ export function layRoads(lines) {
     if (X !== q) out.push(X); if (Y !== r) out.push(Y); }); return out; });
   // and where what is left of it does not run straight from one to the next, more of them
   const split = (L, a, q, r, deep, out) => { if (!deep || q.gone || r.gone || r.s - q.s < 0.004 && dot(q.t, r.t) > 0.9999 || !(q.cutLo || q.cutHi || q.empty) && !(r.cutLo || r.cutHi || r.empty) || q.empty && r.empty) return; const m = share(L, a, between(q, r, 0.5));
-    const off = (k) => Math.abs(m[k] - (q[k] + r[k]) / 2); if (state(m) === state(q) && state(m) === state(r) && off('lo') < 0.02 && off('hi') < 0.02) return; split(L, a, q, m, deep - 1, out); out.push(m); split(L, a, m, r, deep - 1, out); };
-  fresh.forEach((list, a) => { const out = []; list.forEach((q, i) => { out.push(q); if (list[i + 1]) split(lines[a], a, q, list[i + 1], 6, out); }); fresh[a] = out; });
+    const off = (k) => Math.abs(m[k] - (q[k] + r[k]) / 2); if (state(m) === state(q) && state(m) === state(r) && off('lo') < 0.035 && off('hi') < 0.035) return; split(L, a, q, m, deep - 1, out); out.push(m); split(L, a, m, r, deep - 1, out); };
+  fresh.forEach((list, a) => { const out = []; list.forEach((q, i) => { out.push(q); if (list[i + 1]) split(lines[a], a, q, list[i + 1], 5, out); }); fresh[a] = out; });
   lines.forEach((L, a) => { L.at = fresh[a]; L.others = lines; }); return lines;
 }
 // Roads that cross at nearly one height are a junction: both are brought to the same height there, softly

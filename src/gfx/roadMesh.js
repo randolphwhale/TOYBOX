@@ -30,11 +30,11 @@ export function marksOf(line) {
     return { along: (q.g ?? q.s) * per, j, e: e < 8 ? e : 99, from }; };
 }
 // Round the edge of a free road, from the top outward and down: [out, up, way out, way up, what it is, metres round]
-const bevel = (kind, r = 0.09) => { const o = []; for (let i = 0; i <= 3; i++) { const a = i / 3 * Math.PI / 2; o.push([Math.sin(a) * r, Math.cos(a) * r - r, Math.sin(a), Math.cos(a), kind, a * r]); } return o; };
-const tube = (r) => { const o = []; for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI * 1.25; o.push([Math.sin(a) * r, Math.cos(a) * r, Math.sin(a), Math.cos(a), RIM, (a + 1.57) * r]); } return o; };
+const bevel = (kind, r = 0.09) => { const o = []; for (let i = 0; i <= 2; i++) { const a = i / 2 * Math.PI / 2; o.push([Math.sin(a) * r, Math.cos(a) * r - r, Math.sin(a), Math.cos(a), kind, a * r]); } return o; };
+const tube = (r) => { const o = []; for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i / 5 * Math.PI * 1.25; o.push([Math.sin(a) * r, Math.cos(a) * r, Math.sin(a), Math.cos(a), RIM, (a + 1.57) * r]); } return o; };
 const profile = (look, thick) => { const o = look === 'rainbow' ? tube(0.2) : bevel(RIM), [x, y] = o.at(-1), low = -thick + 0.06, out = look === 'rainbow' ? 0.02 : x;
-  o.push([out, y, 1, 0, SIDE, 0], [out - thick * 0.12, low, 0.97, -0.2, SIDE, thick], [out - thick * 0.12 - 0.05, -thick, 0.6, -0.8, SIDE, thick + 0.06], [out - thick * 0.12 - 0.05, -thick, 0, -1, UNDER, 0]); return o; };
-const KERBS = [[-0.62, -0.012, -0.3, 0.95], [-0.54, 0.045, -0.35, 0.94], [-0.46, 0.06, 0, 1], [-0.1, 0.06, 0, 1], [0.0, 0.03, 0.6, 0.8], [0.05, -0.05, 1, 0.1]];
+  o.push([out, y, 1, 0, SIDE, 0], [out - thick * 0.12, low, 0.9, -0.45, SIDE, thick], [out - thick * 0.12 - 0.05, -thick, 0, -1, UNDER, 0]); return o; };
+const KERBS = [[-0.62, -0.012, -0.3, 0.95], [-0.54, 0.045, -0.35, 0.94], [-0.1, 0.06, 0.1, 0.99], [0.05, -0.05, 1, 0.1]];
 
 // The barriers beside it: beams round the edge on posts. [out, up] of a beam's middle, half its thickness and half its height
 const BEAMS = { tarmac: [[-0.24, 0.62, 0.07, 0.17]], path: [[-0.24, 0.42, 0.06, 0.08], [-0.24, 0.78, 0.06, 0.08]], rainbow: [[-0.18, 0.66, 0.1, 0.1]] }, POSTS = 3;
@@ -49,10 +49,10 @@ export const railRuns = (line) => rimsOf(line).map((rim) => { const good = longR
   for (let k = 0; k <= n; k++) { const e = rim[(from + k) % n]; if (!good.has(e) || run && Math.sign(run.at(-1).u) !== Math.sign(e.u)) { run = null; if (!good.has(e)) continue; } if (!run) out.push(run = []); run.push(e); } return out.filter((r) => r.length > 1); }).flat();
 
 export function roadMesh(line, { colours, kerbs = 'none', rails = false, posts = [], home } = {}) {
-  const d = new Drawer(), A = line.at, mark = marksOf(line), thick = line.thick, rows = (q) => { const c = []; for (const [x, k] of [[q.lo, 1], [q.lo, 0.72], [q.lo, 0.4], [0, 0], [q.hi, 0.4], [q.hi, 0.72], [q.hi, 1]]) c.push(x * k); return c; };
+  const d = new Drawer(), A = line.at, mark = marksOf(line), thick = line.thick, rows = (q) => { const c = []; for (const [x, k] of [[q.lo, 1], [q.lo, 0.6], [0, 0], [q.hi, 0.6], [q.hi, 1]]) c.push(x * k); return c; };
   // ---- the top and the underside
   const bent = line.at.some((q) => q.dl || q.dh); let was = null; const near = (q, u) => { if (!bent || !q.dl && !q.dh) return q.u; const e = 0.15, y = (lift(q, u + e) - lift(q, u - e)) / (2 * e); return norm(sub(q.u, mul(q.l, y))); };
-  A.forEach((q, i) => { if (q.empty) { was = null; return; } const m = mark(q), us = rows(q), jn = (k) => (k < 1 && q.cutLo || k > 5 && q.cutHi ? 1 : k < 2 && q.cutLo || k > 4 && q.cutHi ? Math.max(0.6, m.j) : m.j), same = was && q.s - A[i - 1].s <= 1e-9,
+  A.forEach((q, i) => { if (q.empty) { was = null; return; } const m = mark(q), us = rows(q), jn = (k) => (k < 1 && q.cutLo || k > 3 && q.cutHi ? 1 : k < 2 && q.cutLo || k > 2 && q.cutHi ? Math.max(0.6, m.j) : m.j), same = was && q.s - A[i - 1].s <= 1e-9,
       put = (list, k, p, n, a, b) => { const o = same && d.p[list[k]]; return d.put(o && len(sub(o, p)) < 2e-3 ? o : p, n, a, b); }, // two cross-sections at one place share their corners exactly, or a hairline shows
       at = us.map((u, k) => put(was?.at, k, spot(q, u), near(q, u), [u, q.h, m.along, jn(k)], [m.e, m.from, TOP, 0])), inset = thick * 0.12 - 0.04, low = [q.lo + (q.cutLo ? 0 : inset), 0, q.hi - (q.cutHi ? 0 : inset)].map((u, k) => put(was?.low, k, sub(spot(q, u), mul(q.u, thick)), mul(q.u, -1), [u, q.h, m.along, m.j], [99, -1, UNDER, 0]));
     if (was && q.s - A[i - 1].s > 1e-9) { d.rows(was.at, at); d.rows(was.low, low); } was = { at, low }; });
@@ -69,7 +69,7 @@ export function roadMesh(line, { colours, kerbs = 'none', rails = false, posts =
     let far = 0; const long = run.reduce((a, e, i) => a + (i ? len(sub(e.p, run[i - 1].p)) : 0), 0), gap = (long - 0.4) / Math.max(1, Math.round((long - 0.4) / POSTS)); let next = 0.2;
     run.forEach((e, i) => { if (!i) return; const w = run[i - 1], s = len(sub(e.p, w.p)); while (next <= far + s + 1e-6 && s > 1e-6) { const t = (next - far) / s; post(d, line.look, { p: add(w.p, mul(sub(e.p, w.p), t)), out: norm(add(mul(w.out, 1 - t), mul(e.out, t))), up: norm(add(mul(w.up, 1 - t), mul(e.up, t))) }, next); next += gap; } far += s; });
   }
-  for (const { top, foot, r } of posts) { const N = 12, y = norm(sub(top, foot)), x = norm(cross(y, Math.abs(y[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1])), z = cross(x, y), high = len(sub(top, foot)), ring = (h, k) => Array.from({ length: N + 1 }, (_, i) => { const a = i / N * Math.PI * 2, o = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))); return d.put(add(foot, add(mul(y, h), mul(o, r * k))), o, [0, 1, i / N * r, 0], [99, -1, line.look === 'path' ? POST : SIDE, Math.min(h, high - h) + 0.12]); });
+  for (const { top, foot, r } of posts) { const N = 12, y = norm(sub(top, foot)), x = norm(cross(y, Math.abs(y[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1])), z = cross(x, y), high = len(sub(top, foot)), ring = (h, k) => Array.from({ length: N + 1 }, (_, i) => { const a = i / N * Math.PI * 2, o = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))); return d.put(add(foot, add(mul(y, h), mul(o, r * k))), o, [0, 1, i / N * r, 0], [99, -1, line.look === 'tarmac' ? SIDE : POST, Math.min(h, high - h) + 0.12]); });
     const rows = [[-0.4, 1.12], [high - 1.1 * r, 0.9], [high - 0.35 * r, 1.25], [high + 0.05, 1.5]].map((q) => ring(...q)); for (let k = 1; k < rows.length; k++) d.rows(rows[k - 1], rows[k]); }
   return d.mesh(roadMaterial(line.look, { colours }), home);
 }
@@ -90,7 +90,8 @@ export function solidsOf(line, { rails = false, posts = [], scale = [1, 1, 1], h
   const out = [], flags = { solid: true, kartDeck: true, road: line.look }, put = (tris, f = flags) => out.push(solidOf(tris, home, f));
   for (const s of slabs(line)) put(s.tris);
   if (rails) for (const run of railRuns(line)) { let part = [], far = 0; const flush = () => { if (part.length > 1) put(wall(part), { solid: true, rail: true }); }; run.forEach((e, i) => { if (i) far += len(sub(e.p, run[i - 1].p)); part.push(e); if (far > 6) { flush(); part = [e]; far = 0; } }); flush(); }
-  for (const { top, foot, r } of posts) { const a = home(top, [0, 1, 0])[0], b = home(foot, [0, 1, 0])[0]; out.push({ shape: 'cyl', offset: [b[0], b[1], b[2]], radius: r / Math.min(scale[0], scale[2]), h: Math.max(0.05, a[1] - b[1] - 0.05), flags: { solid: true } }); }
+  // (a pillar stops being solid a little under the road: karts feel for walls through the road they stand on)
+  for (const { top, foot, r } of posts) { const a = home(top, [0, 1, 0])[0], b = home(foot, [0, 1, 0])[0]; out.push({ shape: 'cyl', offset: [b[0], b[1], b[2]], radius: r / Math.min(scale[0], scale[2]), h: Math.max(0.05, a[1] - b[1] - 0.7 / scale[1]), flags: { solid: true } }); }
   return out;
 }
 function wall(run) { const four = (e) => [[-0.12, -0.05], [-0.36, -0.05], [-0.36, RAIL_HIGH], [-0.12, RAIL_HIGH]].map(([o, y]) => add(e.p, add(mul(e.out, o), mul(e.up, y)))), t = [], cap = (q) => t.push([q[0], q[1], q[2]], [q[0], q[2], q[3]]); let a = four(run[0]); cap(a); for (let i = 1; i < run.length; i++) { const b = four(run[i]); for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; t.push([a[k], b[k], b[m]], [a[k], b[m], a[m]]); } a = b; } cap(a); return t; }

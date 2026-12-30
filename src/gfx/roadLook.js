@@ -87,16 +87,16 @@ const EDGE = { // kinds 1..4 of rdB.z; m: metres round the edge from the top dow
   rainbow: /* glsl */`
     float look = saturate(dot(normalize(vNormal), normalize(vViewPosition)));
     if (vRdB.z < 2.5) { c = mix(rdLine, rdHue(vRdA.z * 0.05 + 1.2 * look) * 0.4 + 0.6, 0.35); rdGlow += c * 0.55; }
-    else { vec3 h = rdHue(vRdA.z * 0.05 + 0.15 + 1.1 * look + m * 0.35); c = mix(vec3(0.20, 0.13, 0.42), h, 0.45); rdGlow += c * 0.28; }`,
+    else { float w = 0.5 + 0.5 * sin(6.283 * (vRdA.z * 0.05 + 1.1 * look + m * 0.35)); c = mix(vec3(0.25, 0.17, 0.66), vec3(0.60, 0.27, 0.74), w); rdGlow += c * 0.34; }`,
 };
 const RAILS = { // the barrier's beams (5) and posts (6)
   tarmac: `c = vRdB.z < 5.5 ? mix(rdLine, rdKerb, rdBand(m, 0.57, 0.67)) : rdMain * 1.05;`,
   path: `c = mix(vec3(0.45, 0.25, 0.11), vec3(0.34, 0.18, 0.08), smoothstep(0.35, 0.75, rdN(vec2(vRdA.z * 3.0, m * 22.0)))) * (vRdB.z < 5.5 ? 1.0 : 0.84);`,
-  rainbow: `float look = saturate(dot(normalize(vNormal), normalize(vViewPosition))); c = vRdB.z < 5.5 ? rdHue(vRdA.z * 0.12 + 0.9 * look) * 0.55 + 0.45 : rdLine; rdGlow += c * 0.5;`,
+  rainbow: `float look = saturate(dot(normalize(vNormal), normalize(vViewPosition))); c = vRdB.z < 5.5 ? rdHue(vRdA.z * 0.12 + 0.9 * look) * 0.55 + 0.45 : mix(rdLine, vec3(0.86, 0.78, 1.0), 0.35); rdGlow += c * (vRdB.z < 5.5 ? 0.5 : 0.16);`,
 };
 const made = new Map();
 export function roadMaterial(look = 'tarmac', { colours = {}, carpet = false } = {}) {
-  const at = { main: colours.road || DESIGN[look] || '#ffffff', line: look === 'rainbow' ? colours.rim || DESIGN.rim : colours.lines || DESIGN.lines, kerb: colours.kerb || DESIGN.kerb }, id = [look, at.main, at.line, at.kerb, carpet].join(); if (made.has(id)) return made.get(id);
+  const at = { main: colours.road || DESIGN[look] || '#ffffff', line: look === 'rainbow' ? colours.lines || DESIGN.rim : colours.lines || DESIGN.lines, kerb: colours.kerb || DESIGN.kerb }, id = [look, at.main, at.line, at.kerb, carpet].join(); if (made.has(id)) return made.get(id);
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff }); m.name = 'road-' + look;
   if (carpet) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }
   m.onBeforeCompile = (sh) => {
