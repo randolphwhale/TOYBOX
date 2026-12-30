@@ -8,11 +8,11 @@ const FS = /* glsl */`
 uniform float uTime, uGrabOn, uSurf, uBall, uLight; uniform vec3 uShal, uMid, uDeep, uSky, uSun; uniform vec2 uFlow; uniform sampler2D uPic, uGrab, uDepth; uniform vec4 uView; uniform mat4 uInv, uCam;
 ${NET}
 void main() {
-  if (uGrabOn < 0.5) discard;
   vec2 uv = gl_FragCoord.xy / uView.xy; vec4 q = uInv * vec4(uv * 2.0 - 1.0, 1.0, 1.0); vec3 look = q.xyz / q.w; look /= -look.z; float lean = length(look); vec3 dir = normalize(mat3(uCam) * look), eye = uCam[3].xyz;
   vec3 at = eye + dir * uView.z * lean * 1.5; float line = uSurf + 0.02 * (sin(at.x * 9.0 + uTime * 1.9) + sin(at.z * 7.0 - uTime * 1.5)) * 0.5;
   if (uBall < 0.5 && at.y > line) discard;
   vec2 sway = vec2(sin(uv.y * 14.0 + uTime * 1.3), cos(uv.x * 11.0 + uTime * 1.1)) * 0.0016; vec2 to = clamp(uv + sway, 0.002, 0.998);
+  if (uGrabOn < 0.5) { gl_FragColor = vec4(mix(uDeep, uMid, 0.5) * uLight, 0.5); return; } // no picture to read from (yet): a plain blue veil
   float z = farAt(to), away = z * lean, up = uSurf - eye.y;
   if (uBall > 0.5) away = min(away, 4.0); else if (dir.y > 0.001) away = min(away, up / dir.y);
   vec3 ray = dir * lean; float level = flatAt(uv, ray, dFdx(ray), dFdy(ray));

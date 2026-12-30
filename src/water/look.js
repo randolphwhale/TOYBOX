@@ -99,7 +99,7 @@ const FRAG = {
       }
       else { float down = max(V.y, 0.3); vec2 lean = V.xz / down * 0.72; g = max(bedAt(vW.xz - lean * max(bed.g, 0.0)).g, 0.0); floorAt = vW.xz - lean * g; through = g / down; }
       float k = 1.0 - exp(-mix(g, through, 0.5) * uClear);
-      col = waterTone(k); al = mix(0.16, 0.96, pow(k, 1.45)); dye = exp(-through * vec3(0.85, 0.10, 0.045)); // red goes first, as in real water
+      col = waterTone(k); al = mix(0.14, 0.96, pow(k, 1.9)); dye = exp(-through * vec3(0.52, 0.10, 0.045)); // red goes first, as in real water
       // broad, slow patches: water is never one flat colour
       float big = texture2D(uPic, (Q - uFlow * uTime) / 41.0 + uTime * 0.0021).r - 0.5; col *= 1.0 + big * 0.16 * near + (sl.x + sl.y) * 0.35;
       // the net of light on the ground below, and a fainter one held in the water itself
@@ -186,11 +186,11 @@ function bedTexture(b) {
 // ------------------------------------------------------------------ the copy of the picture drawn so far, with its depth
 // Only a picture that is drawn into a target of ours can give its depth away (App draws the frame into one while there is water in sight, seesWater()).
 // Drawn straight to the screen, or for a palette picture, the water falls back on what the bed map knows.
-let copy = null, stamp = -1, at = null, seen = -1e9; const PALE = new THREE.Color(0xb4f1ff), size = new THREE.Vector2();
-export const seesWater = () => performance.now() - seen < 1500;
+let copy = null, stamp = -1, at = null, seen = -1e9, frames = 0; const PALE = new THREE.Color(0xb4f1ff), size = new THREE.Vector2();
+export const seesWater = () => ++frames - seen < 45; // asked once a frame (counted in frames: on a slow machine one frame can take long)
 export function grab(renderer, scene, camera, again = false) {
   if (scene?.fog) { const f = scene.fog.color, l = Math.min(1, 1.15 * (0.25 * f.r + 0.55 * f.g + 0.2 * f.b) / 0.62); LOOK.light.value = l; LOOK.sky.value.copy(PALE).multiplyScalar(l).lerp(f, 0.28); } // by night the water has little to mirror
-  seen = performance.now(); const rt = renderer.getRenderTarget(), f = renderer.info.render.frame; if (stamp === f && at === rt && !again) return; stamp = f; at = rt; LOOK.grabOn.value = 0;
+  seen = frames; const rt = renderer.getRenderTarget(), f = renderer.info.render.frame; if (stamp === f && at === rt && !again) return; stamp = f; at = rt; LOOK.grabOn.value = 0;
   if (!rt?.userData?.waterCopy) return; const gl = renderer.getContext(), of = (t) => renderer.properties.get(t), { width: w, height: h } = rt;
   if (!copy || copy.width !== w || copy.height !== h) {
     copy?.depthTexture.dispose(); copy?.dispose(); copy = new THREE.WebGLRenderTarget(w, h, { type: rt.texture.type, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: true, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
