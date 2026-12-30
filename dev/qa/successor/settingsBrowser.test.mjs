@@ -79,12 +79,10 @@ try {
   await test('an older level that hides its clock still shows the last ten seconds', async () => {
     await play({ settings: { timeLimit: 14, hud: { timer: 'off' } } }); assert.equal(await ev(() => seen('.hud .hud-timer')), false); await run(5); await sleep(400); assert.equal(await ev(() => seen('.hud .hud-timer')), true); await stop();
   });
-  await test('an enemy level asks nothing and brings no RPG; RPG comes from the list', async () => {
+  await test('an enemy level asks nothing; an older RPG level opens with levels, stats and skills', async () => {
     await load({ parts: [['enemy_walker', [4, 0.5, -4]]] }); await ev(() => app.store.patchParts([{ id: 'p3', patch: { props: { $lvl: 6 } } }])); await sleep(900); assert.equal(await ev(() => !!document.querySelector('.tb-modal')?.getClientRects().length), false); assert.equal((await settings()).systems, undefined);
     await play(); assert.deepEqual(await ev(() => [Object.keys(app.world.ctx.kits), app.world.entities.find((e) => e.part?.type === 'enemy_walker').hp > 1, seen('.hud .hud-hearts')]), [[], true, true]); await stop();
-    await load({ settings: { systems: { rpg: { on: true } } } }); await play(); assert.deepEqual(await ev(() => [Object.keys(app.world.ctx.kits), seen('.rpg-hud'), seen('.hud .hud-hearts')]), [['rpg'], true, false]);
-    await ev(() => app.world.ctx.displays.set('rpg', false)); await sleep(900); assert.deepEqual(await ev(() => [solid('.rpg-hud'), seen('.hud .hud-hearts')]), [false, false]); // Lad needs it: it rests, and comes back when it matters
-    await ev(() => { app.world.ctx.kits.rpg.state.xp += 3; }); await until(() => solid('.rpg-hud')); await stop();
+    await load({ settings: { systems: { rpg: { on: true } } } }); await play(); assert.deepEqual(await ev(() => { const c = app.world.ctx; return [Object.keys(c.kits), !!c.growth.hasLevels, !!c.growth.stats, !!c.growth.skills, c.map.on, seen('.hud .hud-hearts')]; }), [[], true, true, true, true, true]); await shot('oldrpg'); await stop();
   });
   await test('spells: only when it matters, needed so not hidden, and free spells may be', async () => {
     const list = () => ev(() => { const s = document.querySelector('select[data-row=spells][data-key=show]'); return [s?.selectedOptions[0].textContent, [...(s?.options || [])].find((o) => o.value === 'hide')?.disabled]; });
@@ -147,8 +145,8 @@ try {
   });
   await test('the game\u2019s own page has the list and the whole-game values', async () => {
     await ev(() => { window.__tbGameBoard.openGameBoard(app.editor); window.__tbGameBoard.openSheet('settings'); }); await sleep(900);
-    await pick('.gb-field .sy-add', 'rpg'); await sleep(200); await pick('.gb-field select[data-row=rpg][data-key=on]', 'false'); await sleep(200);
-    assert.equal(await ev(() => window.__tbGameBoard.currentGame().options.systems.rpg.on), false); await pick('.gb-field select[data-key=look]', ''); await sleep(200);
+    await pick('.gb-field .sy-add', 'home'); await sleep(200); await pick('.gb-field select[data-row=home][data-key=on]', 'false'); await sleep(200);
+    assert.equal(await ev(() => window.__tbGameBoard.currentGame().options.systems.home.on), false); await pick('.gb-field select[data-key=look]', ''); await sleep(200);
     assert.equal(await ev(() => 'look' in window.__tbGameBoard.currentGame().options), false); await shot('gamepage');
   });
 } catch (e) { offenders.push('STOPPED ' + String(e.message).slice(0, 200)); await shot('stopped'); }

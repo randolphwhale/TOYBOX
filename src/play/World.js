@@ -147,6 +147,7 @@ import { createBag } from './bag.js';
 import { createLoot } from './loot.js';
 import { createQuests } from './quests.js';
 import { createMap } from './map.js';
+import { createHelpers } from './helpers.js';
 import { createHeroHits } from './heroHits.js';
 import { createWardrobe } from '../systems/wardrobe.js';
 import { asSpecies } from '../parts/speciesRules.js';
@@ -460,10 +461,10 @@ export class World {
     // conductors, beat blocks) share its Beat Clock instead of making their own; picks the track from the level's part prefixes
     const music = this.deps.sfx?.attachWorld ? safe('music', () => this.deps.sfx.attachWorld(ctx), null) : null;
     ctx.kits = {}; try { installKits(ctx, this, this.level); } catch (e) { console.error('[kits]', e); } // Wave 3 kits (CONTRACTS3 17)
-    { const his = safe('heroHits', () => createHeroHits(ctx), null); if (his) this.registerSystem(his, { phase: 'post', name: 'heroHits', builtin: true }); } ctx.growth = safe('growth', () => createGrowth(ctx), null); if (ctx.growth) this.registerSystem(ctx.growth, { phase: 'post', name: 'growth', builtin: true }); ctx.loot = safe('loot', () => createLoot(ctx), null); ctx.bag = safe('bag', () => createBag(ctx), null); if (ctx.bag) this.registerSystem(ctx.bag, { phase: 'post', name: 'bag', builtin: true }); ctx.quests = safe('quests', () => createQuests(ctx), null); if (ctx.quests) this.registerSystem(ctx.quests, { phase: 'post', name: 'quests', builtin: true }); ctx.map = safe('map', () => createMap(ctx), null); if (ctx.map) this.registerSystem(ctx.map, { phase: 'post', name: 'map', builtin: true }); ctx.journal = safe('journal', () => createJournal(ctx), null); if (ctx.journal) this.registerSystem(ctx.journal, { phase: 'post', name: 'journal', builtin: true }); // XP, levels, stats and skills, before anything that asks for his level
+    { const his = safe('heroHits', () => createHeroHits(ctx), null); if (his) this.registerSystem(his, { phase: 'post', name: 'heroHits', builtin: true }); } ctx.growth = safe('growth', () => createGrowth(ctx), null); if (ctx.growth) this.registerSystem(ctx.growth, { phase: 'post', name: 'growth', builtin: true }); ctx.loot = safe('loot', () => createLoot(ctx), null); ctx.bag = safe('bag', () => createBag(ctx), null); if (ctx.bag) this.registerSystem(ctx.bag, { phase: 'post', name: 'bag', builtin: true }); ctx.quests = safe('quests', () => createQuests(ctx), null); if (ctx.quests) this.registerSystem(ctx.quests, { phase: 'post', name: 'quests', builtin: true }); ctx.helpers = safe('helpers', () => createHelpers(ctx), null); if (ctx.helpers) this.registerSystem(ctx.helpers, { phase: 'post', name: 'helpers', builtin: true }); ctx.map = safe('map', () => createMap(ctx), null); if (ctx.map) this.registerSystem(ctx.map, { phase: 'post', name: 'map', builtin: true }); ctx.journal = safe('journal', () => createJournal(ctx), null); if (ctx.journal) this.registerSystem(ctx.journal, { phase: 'post', name: 'journal', builtin: true }); // XP, levels, stats and skills, before anything that asks for his level
     if(ctx.kits?.view){
       ctx.firstPerson=new FirstPerson(this);
-      if(ctx.kits.view.cfg.injury&&!ctx.kits.rpg)this.game.recovery=ctx.kits.view.cfg.recovery;
+      if(ctx.kits.view.cfg.injury)this.game.recovery=ctx.kits.view.cfg.recovery;
     }
     const g = +this.level.settings?.gravity;
     this.gravityScale = Number.isFinite(g) && g > 0 ? Math.min(1.5, Math.max(0.2, g)) : 1;
@@ -585,7 +586,7 @@ export class World {
     this.entities.push(e);
     if (e.id) this.byId.set(e.id, e);
     if (this._built) this._v3Entity(e);
-    if (e.part?.props?.$inside) this.ctx.inside?.add(e);
+    if (e.part?.props?.$inside || e.part?.props?.$loot) this.ctx.inside?.add(e);
     this.events.emit('entitySpawned', e);
   }
   _place(e) {

@@ -172,9 +172,9 @@ if (want('showcases')) {
     check(p && Number.isFinite(p.pos.y) && p.pos.y > (lvl.settings.killY ?? -40) + 8, `${lvl.name}: hero is standing after 10 s idle (y ${p?.pos.y.toFixed(1)})`);
     for (const pt of lvl.parts) check(has(pt.type), `${lvl.name}: part type ${pt.type} exists`);
     if (/Manor and Grounds/.test(lvl.name)) {
-      const rpg = w.ctx.kits?.rpg, q = w.ctx.kits?.quest;
-      check(!!rpg && !!q, 'manor: RPG and quest kits installed');
-      if (rpg) { rpg.startQuest?.('th_stopped'); check(rpg.questState?.('th_stopped') === 'active', 'manor: quest 1 starts'); check(rpg.questState?.('th_candles') === 'none', 'manor: quest 2 waits'); }
+      const rpg = w.ctx.quests, q = w.ctx.kits?.quest;
+      check(!!rpg && !!q, 'manor: quests and the Exploration kit are there');
+      if (rpg) { rpg.start('th_stopped'); check(rpg.state('th_stopped') === 'active', 'manor: quest 1 starts'); check(rpg.state('th_candles') === 'none', 'manor: quest 2 waits'); }
       if (q) { const gate = es.find((e) => e.part?.type === 'mv_gloom_wick_seal'); check(!!gate && q.meets('ability:gloom_lamplighter')?.ok === false, 'manor: Wick Seal built and closed');
         q.grant('gloom_lamplighter'); step(w, 5); check(q.has('gloom_lamplighter') && w.ctx.player?.suit?.id === 'gloom_lamplighter', `manor: the Lamplighter ability gives the suit (${w.ctx.player?.suit?.id})`); }
     }

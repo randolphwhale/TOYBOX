@@ -501,7 +501,7 @@ export class PlayerController {
     return true;
   }
   _loseHearts(n,attacker) {
-    const g = this.ctx.game, k = powerOf(this.ctx, attacker); n = this.ctx.kits?.rpg ? n * k * harmOf(this.ctx) : g?.hitHearts?.(n, k * harmOf(this.ctx)) ?? n * k; // what a hit takes: core/health.js
+    const g = this.ctx.game, k = powerOf(this.ctx, attacker); n = g?.hitHearts?.(n, k * harmOf(this.ctx)) ?? n * k; // what a hit takes: core/health.js
     if (g) {
       if (typeof g.damage === 'function') { g.damage(n,attacker); return saved(this.ctx, this, g.hearts ?? 1); }
       g.hearts = Math.max(0, (g.hearts ?? 3) - n); return g.hearts;

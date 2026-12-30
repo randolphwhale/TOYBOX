@@ -15,11 +15,10 @@ import { effectText } from './effects.js';
 
 const CHARMS = 2, BACK = 5, V = THREE.Vector3; // charms that count at once; seconds Rewind Sand goes back
 export function createBag(ctx) {
-  if (ctx.kits?.rpg) return null;
   const mem = (ctx._bagMem ||= {}), data = () => ctx.save?.data || mem, isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), rng = () => ctx.rng();
   const things = () => { const d = data(); if (!isObj(d.bag)) d.bag = {}; return d.bag; }, gear = () => { const d = data(); if (!Array.isArray(d.bonuses)) d.bonuses = []; return d.bonuses; };
   const tell = (p) => { B.version++; ctx.events?.emit('bag', p); }, play = (n, o) => ctx.audio?.play?.(n, o), burst = (k, at, o) => ctx.particles?.burst?.(k, at, o);
-  const G = () => ctx.growth, uses = () => ({ health: ctx.game?.healthKind, stats: (G()?.stats || []).map((s) => s.id), levels: !!G()?.hasLevels, spells: !!ctx.spells?.deck?.length, map: !!ctx.map?.reveal, friends: !!ctx.pals?.list?.length });
+  const G = () => ctx.growth, uses = () => ({ health: ctx.game?.healthKind, stats: (G()?.stats || []).map((s) => s.id), levels: !!G()?.hasLevels, spells: !!ctx.spells?.deck?.length, map: !!ctx.map?.reveal, friends: !!ctx.pals?.list?.length, helpers: !!ctx.helpers?.list.length });
   const says = (list) => effectText(list, ctx.game?.healthKind); let felt = '', trail = [], tick = 0, regen = 0;
   const wearing = (r) => { const [kind, ...rest] = r.key.split(':'), id = rest.join(':'); return kind === 'charm' || (kind === 'weapon' ? !!ctx.equipment?.carries?.(id) : !!ctx.wardrobe?.wearing?.(id)); };
   const his = (r) => { const [kind, ...rest] = r.key.split(':'), id = rest.join(':'); return kind === 'charm' || (kind === 'weapon' ? !!ctx.equipment?.has?.(id) : !!(ctx.wardrobe?.owns?.(id) || ctx.wardrobe?.wearing?.(id))); };
@@ -43,7 +42,7 @@ export function createBag(ctx) {
       if (d.secs) { let list = d.list; if (d.random) { const s = G().stats; list = [...list, { id: 'stat:' + s[Math.floor(rng() * s.length)].id, value: d.random }]; } ctx.effects?.set(d.meal ? 'meal' : 'brew:' + id, list, { secs: d.secs }); named[d.meal ? 'meal' : 'brew:' + id] = id; }
       if (u.mana) ctx.spells?.addMana?.(u.mana); if (u.cooldowns) for (const s of ctx.spells?.deck || []) s.cd = 0; if (u.air) p.refillAir?.(); if (u.powerup) p.givePowerup?.(u.powerup); if (u.luckroll) { ctx.effects?.set('brew:' + id, [{ id: 'rareDrops', value: 200 }], { secs: 60 }); named['brew:' + id] = id; } if (u.xp) G()?.giveXp(u.xp, 'item');
       if (u.cure) { const s = ctx.elements?.status?.(p); if (s) { s.burn = 0; s.wet = 0; s.stun = 0; } ctx.elements?.extinguish?.(p); }
-      if (u.checkpoint) { g.setCheckpoint?.(p.pos.clone(), p.yaw); ctx.save?.commit?.(); } if (u.reveal) ctx.map?.reveal?.(u.reveal); if (u.companion) ctx.pals?.healAll?.();
+      if (u.checkpoint) { g.setCheckpoint?.(p.pos.clone(), p.yaw); ctx.save?.commit?.(); } if (u.reveal) ctx.map?.reveal?.(u.reveal); if (u.companion) { ctx.pals?.healAll?.(); ctx.helpers?.item(u); }
       if (u.warp) { const to = u.warp === 'home' ? (g.respawnPoint?.() || g.checkpoint || ctx.worldRef?.spawnPoint)?.pos : trail[0]; if (to) { burst('poof', p.pos.clone(), { count: 14 }); p.teleport ? p.teleport(to) : p.pos.copy(to); burst('sparkle', p.pos.clone().setY(p.pos.y + 1), { count: 20 }); } trail = []; }
       if (u.throw) toss(u.throw); B.take(id); play(info.group === 'throw' ? 'whoosh' : 'pickup', { pitch: 1.2 }); ctx.events?.emit('itemUsed', { id }); return '';
     },

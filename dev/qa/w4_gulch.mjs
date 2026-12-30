@@ -175,9 +175,9 @@ if (want('showcases')) {
     check(p && Number.isFinite(p.pos.y) && p.pos.y > (lvl.settings.killY ?? -40) + 8, `${lvl.name}: hero is standing after 10 s idle (y ${p?.pos.y.toFixed(1)})`);
     for (const pt of lvl.parts) check(has(pt.type), `${lvl.name}: part type ${pt.type} exists`);
     if (/Junction/.test(lvl.name)) {
-      const rpg = w.ctx.kits?.rpg, q = w.ctx.kits?.quest;
-      check(!!rpg && !!q, 'junction: RPG and quest kits installed');
-      if (rpg) { rpg.startQuest?.('gs_all_aboard'); check(rpg.questState?.('gs_all_aboard') === 'active', 'junction: quest 1 starts'); check(rpg.questState?.('gs_clear_line') === 'none', 'junction: quest 2 waits'); }
+      const rpg = w.ctx.quests, q = w.ctx.kits?.quest;
+      check(!!rpg && !!q, 'junction: quests and the Exploration kit are there');
+      if (rpg) { rpg.start('gs_all_aboard'); check(rpg.state('gs_all_aboard') === 'active', 'junction: quest 1 starts'); check(rpg.state('gs_clear_line') === 'none', 'junction: quest 2 waits'); }
       if (q) { const gate = es.find((e) => e.part?.type === 'mv_gulch_steam_valve'); check(!!gate && q.meets('ability:gulch_steamjack')?.ok === false, 'junction: Steam Valve gate built and closed');
         q.grant('gulch_steamjack'); step(w, 5); check(q.has('gulch_steamjack') && w.ctx.player?.suit?.id === 'gulch_steamjack', `junction: the Steamjack ability gives the suit (${w.ctx.player?.suit?.id})`); }
     }

@@ -217,7 +217,7 @@ export function describe(item, registry = null) {
     for (const k of Object.keys(g.systems || {})) kits.add(k);
     if (isObj(g.systems?.rpg)) { c.quests += keysOf(g.systems.rpg.quests); c.loot += keysOf(g.systems.rpg.loot); }
   }
-  for (const t of types.keys()) { const m = /^(rpg|card|kart|battle|home|challenge)_/.exec(t); if (isHomePiece(t)) kits.add('home'); else if (m) kits.add(m[1] === 'card' ? 'cards' : m[1]); }
+  for (const t of types.keys()) { const m = /^(card|kart|battle|home|challenge)_/.exec(t); if (isHomePiece(t)) kits.add('home'); else if (m) kits.add(m[1] === 'card' ? 'cards' : m[1]); }
   // franchises the content uses (each one is a chunk Toybox loads before playing)
   const fr = new Map();
   for (const [t, n] of types) { let f = null; try { f = registry?.franchiseOf?.(t) || null; } catch (e) {} if (f) fr.set(f, (fr.get(f) || 0) + n); }

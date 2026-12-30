@@ -9,10 +9,3 @@ export function renameHeroes(level) {
   for (const p of level?.parts || []) if (p?.type === 'hero_pedestal' && p.props?.hero === OLD) p.props.hero = CLASSIC_HERO;
   return level;
 }
-// Skills learnt in an RPG save, { hero: ['hero.branch1', ...] }. Mutates and returns them.
-export function renameSkills(skills) {
-  if (!Array.isArray(skills?.[OLD])) return skills;
-  const old = skills[OLD].map((id) => String(id).replace(OLD + '.', CLASSIC_HERO + '.')); delete skills[OLD];
-  skills[CLASSIC_HERO] = [...new Set([...(skills[CLASSIC_HERO] || []), ...old])];
-  return skills;
-}

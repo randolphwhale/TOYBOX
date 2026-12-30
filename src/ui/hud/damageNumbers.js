@@ -1,7 +1,6 @@
 // Pop-up damage numbers: what each hit takes from Lad or from an enemy, and what he gets back, rising from where it happened. A display of its
 // own (Systems & displays: "Damage numbers", off until a maker or a rule turns it on), whatever Lad's health looks like. One engine damage on an
 // enemy is one ordinary hit: 1 where Lad has hearts, as many points as a hit takes where he has points (core/health.js).
-// The RPG kit pops its own numbers, with its own sums, so these keep quiet while it runs.
 //   const d = new DamageNumbers(); d.el; d.attach(ctx, on); d.update(dt); d.detach()
 import * as THREE from 'three';
 import { h } from '../../editor/dom.js';
@@ -20,7 +19,7 @@ export class DamageNumbers {
   attach(ctx, on) { this.detach(); this.ctx = ctx; on('health', (p) => { if (this.on) this.pop(ctx.player, (p.change < 0 ? '\u2212' : '+') + Math.round(Math.abs(p.change) * 10) / 10, p.change < 0 ? 'hurt' : 'heal'); }); this.listen(); }
   detach() { this._hook(false); for (const n of this.list) n.pane.el.remove(); this.list = []; this.ctx = null; this.on = false; }
   // hits are only watched while the numbers are on
-  listen() { this.on = !!this.ctx && !this.ctx.kits?.rpg && !!this.ctx.displays?.visible('damage'); this._hook(this.on); }
+  listen() { this.on = !!this.ctx && !!this.ctx.displays?.visible('damage'); this._hook(this.on); }
   _hook(on) { const l = this.ctx?.hitHooks, i = Array.isArray(l) ? l.indexOf(this.hook) : -1; if (on && Array.isArray(l) && i < 0) l.push(this.hook); else if (!on && i >= 0) l.splice(i, 1); }
   pop(e, text, look) {
     if (!e?.pos) return; if (this.list.length >= MOST) this._drop(0);

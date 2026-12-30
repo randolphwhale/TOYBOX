@@ -22,10 +22,8 @@
 // While a panel is open the hub owns the controls: it reads then zeroes the input fields (entities update before the player
 // each substep, so the hero stands still). Dialogue: Q / Enter / Space / LMB advance (finish the line first), W/S or 1-4 pick a choice,
 // Esc / Backspace end the talk.
-// W3-08 RPG: dialogue conditions {quest} / {stat} / {level} and the 'quest' effect ask ctx.kits.rpg first when the RPG kit is on and
-//   knows that quest; effects 'rpgQuest' / 'rpgChoice' / 'rpgXp' / 'rpgItem' / 'rpgJoin' go to rpg.dialogueAction. Every finished talk emits
-//   ctx.events 'npcTalk' {npc, tag, tags, name}; npc.rpgEscort = {to, r} makes any townsfolk follow (quest Escort step); quest markers
-//   come from rpg.giverMarker / talkTargetMarker (npc.rpgMarkerKind mirrors the marker for the map).
+// Conditions {quest} / {stat} / {level} ask ctx.quests and ctx.growth. The helperJoin / helperLeave verbs go to ctx.helpers; those of older RPG levels:
+//   OLD_VERBS. Every finished talk emits ctx.events 'npcTalk' {npc, tag, tags, name}. The marker over a head: play/quests.js.
 // V1-12 Menus: panel navigation comes from ui/hud/menunav.js (input/MenuNav.js) once per RENDER frame from raw key state, through a
 //   frame hook (ctx.registerSystem frameUpdate): panel.step(0, k) with k = { up, down, left, right, dx, dy, rep (held repeat: stop at
 //   list ends, see menunav step()), adv / act (confirm), close (back), tabPrev, tabNext, jump:false, digit:-1 }. The per-substep
@@ -295,8 +293,8 @@ function talkEnv(ctx, d) {
       if (c.channel != null) return !!ctx.signals?.get?.(c.channel) === (c.on !== false && c.value !== false);
       if (c.first) return !mem.get('talked:' + d.key);
       if (c.quest != null) { const st = ctx.quests?.state(c.quest) || 'none'; const want = String(c.state || 'active'); return want === 'started' ? st !== 'none' : st === want; }
-      if (c.stat != null) { const rpg = ctx.kits?.rpg; const s = String(c.stat).toLowerCase(); let v; if (rpg?.stat && /^(might|aim|spark|grit|zip|luck|level)$/.test(s)) v = rpg.stat(s); else if (ctx.growth?.statOf?.(s)) v = ctx.growth.value(s); else if (/^sparks?$/.test(s)) v = +ctx.game?.coins || 0; else { const g = ctx.game || {}; v = +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; } return (OPS[c.op] || OPS['>='])(v, +(c.value ?? 1) || 0); }
-      if (c.level != null) { const v = ctx.kits?.rpg?.level ?? ctx.growth?.level ?? 1; return (OPS[c.op] || OPS['>='])(v, +c.level || 1); }
+      if (c.stat != null) { const s = String(c.stat).toLowerCase(); let v; if (s === 'level') v = ctx.growth?.level ?? 1; else if (ctx.growth?.statOf?.(s)) v = ctx.growth.value(s); else if (/^sparks?$/.test(s)) v = +ctx.game?.coins || 0; else { const g = ctx.game || {}; v = +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; } return (OPS[c.op] || OPS['>='])(v, +(c.value ?? 1) || 0); }
+      if (c.level != null) { const v = ctx.growth?.level ?? 1; return (OPS[c.op] || OPS['>='])(v, +c.level || 1); }
       return true;
     },
     run(a) {
@@ -305,7 +303,8 @@ function talkEnv(ctx, d) {
       if (verb === 'emote') { try { d.speaker?.entity?.emote?.(EMOTE_KINDS[a.value] || a.value || 'note', 1.6); } catch (e) {} return; }
       if (verb === 'quest') { const q = String(a.value ?? a.name ?? ''); try { ctx.quests?.start(q); } catch (e) { console.error(e); } return; }
       if (verb === 'questChoice') { ctx.quests?.choose(a.quest, +a.n || 0); return; }
-      if (typeof verb === 'string' && verb.startsWith('rpg')) { try { ctx.kits?.rpg?.dialogueAction?.(a, d.npc); } catch (e) { console.error(e); } return; }
+      if (verb === 'helperJoin') { ctx.helpers?.join(d.npc); return; } if (verb === 'helperLeave') { ctx.helpers?.leave(d.npc); return; }
+      if (OLD_VERBS[verb]) { try { OLD_VERBS[verb](ctx, a, d.npc); } catch (e) { console.error(e); } return; }
       if (DEFERRED_VERBS.has(verb)) { d.after.push(a); return; }
       runTalkAction(ctx, a, d.npc);
     },
@@ -317,6 +316,11 @@ function talkEnv(ctx, d) {
     warn(msg) { try { ctx.rules?.debugLog && console.warn('[dialogue]', msg); } catch (e) {} },
   };
 }
+// what conversations of older RPG levels ask for
+const OLD_VERBS = {
+  rpgQuest: (c, a) => c.quests?.start(String(a.value ?? a.name ?? '')), rpgXp: (c, a) => c.growth?.giveXp(+a.value || 0, 'talk'), rpgItem: (c, a) => c.bag?.add(String(a.value ?? a.name ?? ''), Math.max(1, +a.n || 1)),
+  rpgJoin: (c, a, npc) => c.helpers?.join(npc), rpgLeave: (c, a, npc) => c.helpers?.leave(npc), rpgHeal: (c) => c.game?.heal?.(c.game.maxHearts),
+};
 export function runTalkAction(ctx, a, owner) {
   if (a.do === 'shop') { try { owner?.openShop?.(); } catch (e) { console.error(e); } return; }
   if (ctx.rules?.run) { try { ctx.rules.run({ ...a }, owner ? { entity: owner } : undefined); } catch (e) { console.error('[dialogue]', e); } return; }
@@ -903,16 +907,14 @@ export class NPC extends Actor {
   }
   _markerStep(dt) {
     let kind = null;
-    const rpg = this.ctx.kits?.rpg;
-    if (rpg && (this.rpgQuestId || !this.questCh)) { kind = this.rpgQuestId ? rpg.giverMarker(this, this.rpgQuestId) : rpg.talkTargetMarker(this); if (this.rpgEscort) kind = null; }
-    else if (!rpg && !this.rpgEscort && (kind = this.ctx.quests?.marker(this))) { /* a quest of his, or a step that asks for him */ }
+    if (!this.rpgEscort && (kind = this.ctx.quests?.marker(this))) { /* a quest of his, or a step that asks for him */ }
     else if (this.questCh && !this.questOn) kind = 'give';
     else if (this.questCh && this.questOn && !this.questDone && this._spoken) {
       kind = 'busy';
       const O = this.ctx.objectives;
       if (O?.list?.some((ob) => ob.active && ob.n < ob.count && ((ob.type === 'fetch' && ob.have >= ob.count && (!ob.to || this.tags.includes(ob.to))) || (ob.type === 'talk' && ob.tag && this.tags.includes(ob.tag))))) kind = 'ready';
       if (this.escorting) kind = null;
-    } else if (!this.questCh && !rpg) {
+    } else if (!this.questCh) {
       const O = this.ctx.objectives; // a talk / hand-in target of someone else's quest
       if (O?.list?.some((ob) => ob.active && ob.n < ob.count && ((ob.type === 'talk' && ob.tag && this.tags.includes(ob.tag)) || (ob.type === 'fetch' && ob.have >= ob.count && ob.to && this.tags.includes(ob.to)) || (ob.type === 'deliver' && ob.to && this.tags.includes(ob.to) && this.ctx.player?.loadout?.carry?.item)))) kind = 'ready';
     }

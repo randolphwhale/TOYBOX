@@ -6,9 +6,7 @@
 //   keeper (townsfolk part id spawned behind the counter, '' = none). Up to 4 slots show on the buy card.
 // Action near the stall (or "Show me!" with its keeper) opens the buy card (hub.shop, ui/hud/shop.js):
 //   A/D or W/S choose, 1-4 pick, E / LMB buy, Space / Shift close. Per-level economy: nothing persists.
-// give 'rpg:<item id>' sells an item for the bag (systems/items/items.js; price defaults to its value) in any level, into ctx.bag or the RPG
-//   kit's bag (ctx.kits.rpg.addItem); 'auto' slots pick consumables when the RPG kit is on; every price is multiplied by
-//   ctx.kits.rpg.priceMul() (Haggler skills). Without the RPG kit an rpg: entry is skipped.
+// give 'rpg:<item id>' sells an item for the bag (systems/items/items.js; price defaults to its value) in any level, into ctx.bag.
 import { itemInfo } from './items/items.js';
 import { matchesSchedule } from './calendar.js';
 import * as THREE from 'three';
@@ -38,7 +36,6 @@ export function resolveStock(ctx, stockStr, franchise, seed = 'x') {
     let [give, rest] = e.split(':').map((x) => x.trim());
     if (give === 'rpg') { const m = /^rpg:([^:]+)(?::(.*))?$/.exec(e.replace(/\s+/g, '')); give = 'rpg:' + (m?.[1] || ''); rest = m?.[2] || ''; }
     if (give === 'clothes') { const m = /^clothes:(\w+:[\w-]+)(?::(.*))?$/.exec(e.replace(/\s+/g, '')); give = 'clothes:' + (m?.[1] || ''); rest = m?.[2] || ''; }
-    if (give === 'auto' && ctx.kits?.rpg?.shopAuto && out.length >= 2) give = ctx.kits.rpg.shopAuto(seed + ':' + out.length, out.map((o) => o.give));
     if (give === 'auto') {
       if (!autoPool) {
         let defs = []; try { defs = (reg?.query?.({ franchise: franchise || 'meadow' }) || []).filter((d) => !d.hidden && (d.category === 'gear' || d.category === 'spells') && /^(gear|spell)_/.test(d.id)); } catch (er) {}
@@ -53,7 +50,7 @@ export function resolveStock(ctx, stockStr, franchise, seed = 'x') {
     const it = describeGive(ctx, give); if (!it) continue;
     if (!Number.isFinite(price)) price = it.price;
     const balance=ctx.level?.ext?.balance;
-    const mul=(+ctx.kits?.rpg?.priceMul?.()||1)*(balance?.price??1);
+    const mul=balance?.price??1;
     if(Number.isFinite(qty)&&qty>0)qty=Math.max(1,Math.round(qty*(balance?.stock??1)));
     out.push({ ...it, slot, window, give, price: Math.max(0, Math.round(price * mul)), qty, sold: 0 });
   }
@@ -65,7 +62,7 @@ export function describeGive(ctx, give) {
   if (give === 'key') return { kind: 'key', label: 'Key', blurb: 'Opens a locked door', color: 0xffc61a, glyph: '⚿', price: PRICES.key };
   if (give === 'mana') return { kind: 'mana', label: 'Mana Tonic', blurb: 'Refills your mana', color: 0x4d8dff, glyph: '✦', price: PRICES.mana };
   if (/^rpg:/.test(give)) {
-    const id = give.slice(4), info = ctx.kits?.rpg ? ctx.kits.rpg.itemInfo?.(id) : itemInfo(id); if (!info) return null;
+    const id = give.slice(4), info = itemInfo(id); if (!info) return null;
     return { kind: 'rpg', label: info.label, blurb: (ctx.bag ? ctx.bag.does(id).text : info.desc) || 'Goes in your bag', color: info.color ?? 0xffb84d, glyph: info.glyph || '✚', price: Math.max(1, Math.round(info.value || 8)) };
   }
   if (/^clothes:/.test(give)) {
@@ -97,7 +94,7 @@ export function grant(ctx, stall, it) {
     case 'clothes': { const W = ctx.wardrobe, key = it.give.slice(8); if (!W) return 'Out of stock'; if (W.owns(key)) return 'You already have this!'; W.give(key, { wear: true }); return ''; }
     case 'gear': return ctx.equipment?.give?.(it.give.slice(5), null, { found: true }) ? '' : "Can't carry that right now";
     case 'spell': return ctx.spells?.add?.(it.give.replace(SPELL_PART, '')) ? '' : 'Your spell deck is full!';
-    case 'rpg': return (ctx.kits?.rpg ? ctx.kits.rpg.addItem?.(it.give.slice(4), 1) : ctx.bag?.add(it.give.slice(4), 1, { quiet: true })) ? '' : 'Your bag is full of those!';
+    case 'rpg': return ctx.bag?.add(it.give.slice(4), 1, { quiet: true }) ? '' : 'Your bag is full of those!';
     default: {
       const p = stall.world(0, 0, 2.4);
       const e = ctx.spawn?.(it.give, { pos: [p.x, p.y + 0.2, p.z], yawRad: stall.yaw });

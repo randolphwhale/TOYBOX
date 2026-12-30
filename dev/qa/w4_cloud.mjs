@@ -155,9 +155,9 @@ if (want('showcases')) {
     check(p && Number.isFinite(p.pos.y) && p.pos.y > (lvl.settings.killY ?? -40) + 15, `${lvl.name}: hero is standing after 10 s idle (y ${p?.pos.y.toFixed(1)})`);
     for (const pt of lvl.parts) check(has(pt.type), `${lvl.name}: part type ${pt.type} exists`);
     if (lvl.name === 'The Archipelago Above') {
-      const rpg = w.ctx.kits?.rpg, q = w.ctx.kits?.quest;
-      check(!!rpg && !!q, 'archipelago: RPG and quest kits installed');
-      if (rpg) { rpg.startQuest?.('cw_cadet_wings'); check(rpg.questState?.('cw_cadet_wings') === 'active', 'archipelago: quest 1 starts'); check(rpg.questState?.('cw_make_it_rain') === 'none', 'archipelago: quest 2 waits'); }
+      const rpg = w.ctx.quests, q = w.ctx.kits?.quest;
+      check(!!rpg && !!q, 'archipelago: quests and the Exploration kit are there');
+      if (rpg) { rpg.start('cw_cadet_wings'); check(rpg.state('cw_cadet_wings') === 'active', 'archipelago: quest 1 starts'); check(rpg.state('cw_make_it_rain') === 'none', 'archipelago: quest 2 waits'); }
       if (q) { const gate = ents.find((e) => e.part?.type === 'mv_cloud_gale_door'); check(!!gate && gate.part.props.need === 'ability:cloud_galecape', `archipelago: Gale Door built, needs the Gale Cape (${gate?.part.props.need})`); check(!q.meets('ability:cloud_galecape').ok, 'archipelago: Gale Door shut without the cape');
         q.grant('cloud_galecape'); step(w, 5); check(q.has('cloud_galecape') && w.ctx.player?.suit?.id === 'cloud_galecape', `archipelago: the Gale Cape ability gives the suit (${w.ctx.player?.suit?.id})`); }
     }

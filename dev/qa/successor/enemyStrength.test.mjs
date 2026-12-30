@@ -40,8 +40,9 @@ ok('Auto: zone, place, Lad');
 }
 ok('game, level and area');
 
-{ // with the RPG kit underneath
-  const s = world([W({ $lvl: 4 }), W({ $lvl: 4, $xp: 3 }, [3, 0, 5]), W({ $rank: 'elite', $lvl: 4 }, [6, 0, 5])], { enemyLevel: 5 }, { rpg: { spread: 0 } }); s.run(5); const [a, b, c] = foes(s); assert.deepEqual([a, b, c].map((e) => [e.rpg.lvl, +e.rpg.xp.toFixed(2)]), [[4, 1], [4, 3], [4, 1]]); assert.equal(c.rpg.rank, 'elite', 'old quests still find it'); assert(c.hp > a.hp); assert.deepEqual(s.errs, []);
+{ // an older RPG level: rank is only more health and XP; the game's own balance counts on top
+  const s = world([W({ $lvl: 4 }), W({ $lvl: 4, $xp: 3 }, [3, 0, 5]), W({ $rank: 'elite', $lvl: 4 }, [6, 0, 5])], { enemyLevel: 5 }, { rpg: { spread: 0 } }); s.run(5); const [a, b, c] = foes(s); assert.equal(b.strength.xp, 3 * a.strength.xp); assert(c.hp > a.hp); assert.deepEqual(s.errs, []);
+  const t = world([W({ $lvl: 4 })], {}, { balance: { health: 2, damage: 3 } }), [d] = foes(t); assert(d.hp > a.hp); assert.equal(+(d.strength.damage / a.strength.damage).toFixed(3), 3);
 }
-ok('with the RPG kit');
+ok('an older RPG level, the game balance');
 console.log(n + ' groups passed');

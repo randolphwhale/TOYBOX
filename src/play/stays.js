@@ -14,10 +14,10 @@ const CHANNEL = /channel|signal|^(in|out|input|output|when|opens|sets|a|b)\d?$/i
 const HOOKS = { // state that a kind owns, by the name its system gave it (ctx.rewind.add)
   items: ['ammo', 'satchel', 'bag', 'wardrobe', 'spells', 'fusion', 'making', 'hatchery', 'effects'],
   things: ['garage', 'stable'],
-  goals: ['rules', 'objectives', 'quests', 'quest', 'puzzle', 'battle', 'challenge', 'pals'],
+  goals: ['rules', 'objectives', 'quests', 'helpers', 'quest', 'puzzle', 'battle', 'challenge', 'pals'],
 };
 const COUNTS = { coins: 'coins', found: 'coins', stars: 'coins', keys: 'doors' };
-const SAVED = { goals: ['flags', 'vars', 'quests', 'goals', 'party', 'cards', 'home', 'battle'], items: ['inventory', 'satchel', 'bag', 'bonuses', 'opened', 'gear', 'wardrobe'] };
+const SAVED = { goals: ['flags', 'vars', 'quests', 'goals', 'helpers', 'party', 'cards', 'home', 'battle'], items: ['inventory', 'satchel', 'bag', 'bonuses', 'opened', 'gear', 'wardrobe'] };
 const SHOWS = new Set(['appear', 'vanish', 'toggle']), WORKS = new Set(['open', 'close', 'lock', 'unlock', 'motionStart', 'motionStop', 'motionReverse', 'waterLevel', 'drain', 'setProp', 'setBehaviour', 'setSpeed']);
 const own = (e) => { const v = e?.part?.props?.$dies; return v === 'stay' || v === 'back' ? v : null; };
 const shot = (e) => !!e?.isProjectile || /^proj_/.test(e?.part?.type || '');
@@ -96,7 +96,7 @@ export function createStays(world, { Image, skipSet, hooks }) {
       }
 
       // how all of that is now
-      const hold = new Set([...set, ...lying]), skip = skipSet(), hookNames = new Set([...(stay.items ? HOOKS.items : []), ...(stay.things ? HOOKS.things : []), ...(stay.goals ? HOOKS.goals : []), ...(stay.goals || stay.enemies ? ['rpg', 'growth'] : [])]);
+      const hold = new Set([...set, ...lying]), skip = skipSet(), hookNames = new Set([...(stay.items ? HOOKS.items : []), ...(stay.things ? HOOKS.things : []), ...(stay.goals ? HOOKS.goals : []), ...(stay.goals || stay.enemies ? ['growth'] : [])]);
       for (const e of world.entities) if (!hold.has(e)) skip.add(e); for (const e of im.entities) if (!hold.has(e)) skip.add(e);
       for (const v of Object.values(Object.getOwnPropertyDescriptors(ctx))) if (plain(v.value)) skip.add(v.value);
       for (const list of Object.values(world._sys)) for (const r of list) skip.add(r.sys);
@@ -108,7 +108,7 @@ export function createStays(world, { Image, skipSet, hooks }) {
       for (const e of hold) if (!e._static) now.visit(e); for (const o of hero) now.visit(o); for (const r of inside?.recs || []) now.visit(r);
       const states = mine.map((h) => { for (const o of typeof h.roots === 'function' ? h.roots() : h.roots || []) now.visit(o); const v = h.get?.(); now.visit(v); return [h, v]; });
       if (!stay.goals) for (const cr of rules) now.visit(cr);
-      const data = im.save?.data, saves = data ? [...(stay.goals ? SAVED.goals : []), ...(stay.items ? SAVED.items : []), ...(stay.goals || stay.enemies ? ['rpg', 'growth'] : [])].filter((k) => k in data).map((k) => { now.visit(data[k]); return [k, data[k]]; }) : [];
+      const data = im.save?.data, saves = data ? [...(stay.goals ? SAVED.goals : []), ...(stay.items ? SAVED.items : []), ...(stay.goals || stay.enemies ? ['growth'] : [])].filter((k) => k in data).map((k) => { now.visit(data[k]); return [k, data[k]]; }) : [];
       now.drain(); now.weakTables([...hold]); const solid = new Set(world.col.all); // a tilted world keeps solids of its own (gravity.js): those are not put among these
       const still = [...set].filter((e) => e._static && !gone(e)).map((e) => ({ e, on: !e.inactive, cols: e.colliders.map((c) => [c, c.enabled]) })), shown = [...sync].map((e) => [e, !e.inactive]);
       const dead = [...set].filter(gone), kinds = new Map(dead.map((e) => [e, G?.isGone(e)])), sigs = [...(stay.doors ? new Set([...Object.keys(sig.state), ...Object.keys(sig._vals)]) : channels)].map((c) => [c, !!sig.state[c], sig._vals[c]]);

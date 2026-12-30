@@ -61,7 +61,7 @@ try {
     }
     if (await play(TOWNS[fr])) {
       await sleep(1500);
-      const g = await pg.evaluate(() => { const w = app.world; const e = w.entities.find((x) => x.def?.questGiver && x.rpgQuestId) || w.entities.find((x) => x.def?.questGiver); if (!e) return null; const p = w.player; p.pos.set(e.pos.x + Math.sin(e.yaw) * 4, e.pos.y + 0.5, e.pos.z + Math.cos(e.yaw) * 4); p.vel.set(0, 0, 0); return { name: e.displayName, q: e.rpgQuestId, m: e.rpgMarkerKind ?? null, pos: [e.pos.x, e.pos.y, e.pos.z], yaw: e.yaw, id: e.part?.id }; });
+      const g = await pg.evaluate(() => { const w = app.world; const e = w.entities.find((x) => x.def?.questGiver && x.rpgMarkerKind) || w.entities.find((x) => x.def?.questGiver); if (!e) return null; const p = w.player; p.pos.set(e.pos.x + Math.sin(e.yaw) * 4, e.pos.y + 0.5, e.pos.z + Math.cos(e.yaw) * 4); p.vel.set(0, 0, 0); return { name: e.displayName, q: e.rpgQuestId, m: e.rpgMarkerKind ?? null, pos: [e.pos.x, e.pos.y, e.pos.z], yaw: e.yaw, id: e.part?.id }; });
       log('  giver ' + JSON.stringify(g)); if (!g) bad(`${fr}: no townsfolk quest giver in ${TOWNS[fr]}`);
       await sleep(1500);
       if (g) { const mk = await pg.evaluate((id) => { const e = app.world.entities.find((x) => x.part?.id === id); if (!e) return null; const v = e.marker?.getWorldPosition?.(e.pos.clone()); return { kind: e.rpgMarkerKind ?? null, mesh: !!e.marker, vis: !!e.marker?.visible, mpos: v ? [v.x, v.y, v.z] : null, pos: [e.pos.x, e.pos.y, e.pos.z], yaw: e.yaw }; }, g.id); log('  marker ' + JSON.stringify(mk));

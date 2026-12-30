@@ -1,7 +1,6 @@
-// W3-08 RPG layer palette parts (kit 'rpg'; every type starts with rpg_, so a level using one loads the kit chunk). Always loaded
-// (pre-wired in src/franchises/meadow/index.js); the engine, data and UI live in src/kits/rpg/** and src/ui/rpg/** and are reached
-// only through ctx.kits.rpg at play time and getKit('rpg') in the editor. Nothing here imports src/kits/<name>/ statically.
-//   rpg_quest_giver        Quest Giver: a villager who offers quests from RPG ▸ Quests (one or a chain), shows ! / ? markers,
+// Pieces for adventures: quests, chests, shrines, gates, companions, the map and rests (every type starts with rpg_). Each works by itself with
+// the part of the game it belongs to: play/quests.js, loot.js, bag.js, growth.js, map.js, helpers.js, systems/toughness.js.
+//   rpg_quest_giver        Quest Giver: a villager who offers quests (one or a chain), shows ! / ? markers,
 //                          and plays its accept / busy / thanks lines (Story conversations still work afterwards)
 //   rpg_loot_chest         Loot Chest: opens with a lid pop and bursts a loot table (built-in or your own); look, level, key lock, once
 //   rpg_stat_shrine        Stat Shrine: a floating crystal: +1 stat point, +1 skill point, a stat blessing, or a free respec
@@ -10,11 +9,9 @@
 //   rpg_level_zone         Level Zone: a volume setting the level (range) of foes inside it; elite zones too
 //   rpg_signpost           Waypost: found once, it becomes a fast-travel point on the journal map
 //   rpg_map_marker         Map Marker: a named spot for Go to / Use at / Escort quest steps, with an optional map pin
-//   rpg_rest_spot          Campsite: full heal, companions wake, and it becomes your checkpoint
+//   rpg_rest_spot          Campsite: full heal, and it becomes your checkpoint
 //   rpg_companion, rpg_drop (hidden)  a companion brought from another level; a loot drop that flies to the hero
-// Editor: the floating 'rpg' panel (Quests / Loot tables / Settings, lazy) and an "RPG" prop section for enemies ($lvl / $rank /
-// $loot) once the level uses the RPG kit. Export rpgShowcase: "Thistlewick", a village with quests, a shop, shrine and companions
-// and the Hollow Keep dungeon below it (levelled foes, an elite, a boss, chests and a level gate).
+// Export rpgShowcase: "Thistlewick", a village with quests, a shop, a shrine and companions, and the Hollow Keep below it.
 import { itemInfo } from '../systems/items/items.js';
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
@@ -23,11 +20,10 @@ import { Mech, num, str, bool } from './mech_util.js';
 import { box, cyl } from '../collision/shapes.js';
 import { NPC, townsfolk, npcHub } from '../systems/npc.js';
 import { Entity } from '../play/Entity.js';
-import { getKit, ensureKits, kitUsed } from '../kits/load.js';
+import { HELPERS, ROLES } from './helperKinds.js';
 import { ladLevel } from '../systems/toughness.js';
 import '../packs/heads/rpg.js';
 
-const R = (ctx) => ctx?.kits?.rpg || null;
 const T = (label, d, tip) => ({ type: 'text', label, default: d, tip });
 const N = (label, d, min, max, step, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
 const S = (label, options, d, tip) => ({ type: 'select', label, options, default: d, tip });
@@ -35,53 +31,9 @@ const BO = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
 const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '_');
 const STATS6 = ['might', 'aim', 'spark', 'grit', 'zip', 'luck'];
 const STAT_COL = { might: 0xff6a4d, aim: 0xffb02e, spark: 0x9b6bff, grit: 0x4caf6a, zip: 0x2ec4e6, luck: 0xff7ab8, any: 0xfff2b0 };
-export const RARITY_COL = { plain: 0xe8e8ee, fine: 0x5fd35f, rare: 0x4d9dff, heroic: 0xb46bff, mythic: 0xffc61a };
-const RARITY_RANK = { plain: 0, fine: 1, rare: 2, heroic: 3, mythic: 4 };
 const LOOT_TIP = 'A loot table: treasure_s / treasure_m / treasure_l, potions, pantry, toolbox, boss, <franchise>_common / _elite, or one of yours (RPG ▸ Loot tables)';
 
-// ------------------------------------------------------------------ the 12 companions (6 roles x 2; data for the kit: src/kits/rpg/data/companions.js)
-const A = (id, role, label, blurb, look, voice, barks) => ({ id, role, label, blurb, look, voice, barks });
-export const RPG_ARCHETYPES = [
-  A('retired_knight', 'bruiser', 'Sir Bramble', 'A retired knight who still polishes his kettle-helm every morning.',
-    { fr: 'realm', shape: 'stout', body: 'metal', legs: 'dark', sleeves: 'metal', accent: 'ember', hat: 'helmet', hatC: 'metal', hatC2: 'ember', extras: ['beard', 'cape'], beardC: 0xe8e8e8, capeC: 'ember', prop: 'flag' },
-    { pitch: 0.75 }, ['Hah! Still got it!', 'Stand behind me!', 'My knees! Worth it.']),
-  A('rugby_yeti', 'bruiser', 'Tumble', 'A huge, gentle snow-beast who tackles with love.',
-    { fr: 'frost', shape: 'round', body: 0xf4f8ff, legs: 0xdde6f2, sleeves: 0xf4f8ff, accent: 0x7fb8e0, hat: 'none', extras: ['scarf'], scarfC: 0xff5a5a, hands: 0xf4f8ff },
-    { pitch: 0.6, rate: 0.9 }, ['TACKLE!', 'Hug incoming!', 'Snow problem!']),
-  A('slingshot_twin', 'ranger', 'Pebble', 'Never misses a tin can. Rarely misses a critter.',
-    { fr: 'meadow', shape: 'bean', h: 1.15, body: 0xff9a2e, legs: 0x4f6a8a, accent: 0xffd23f, hat: 'cap', hatC: 0x4f6a8a, prop: 'ball', skin: 0xf2c19a },
-    { pitch: 1.5, rate: 1.2 }, ['Bullseye!', 'Got one!', 'Hold still...']),
-  A('drone_wrangler', 'ranger', 'Vex', 'Flies a buzzing drone that does the shooting for her.',
-    { fr: 'volt', shape: 'bean', body: 'asphalt', legs: 'dark', sleeves: 'asphalt', accent: 'magenta', hat: 'hood', hatC: 'magenta', eyes: 'glow', extras: ['glow_core'], skin: 0xd99a6c },
-    { pitch: 1.2, rate: 1.3 }, ['Drone online.', 'Target painted.', 'Zap!']),
-  A('herbalist', 'mender', 'Fennel', 'Carries a satchel of leaves for every kind of ouch.',
-    { fr: 'fern', shape: 'bean', body: 'jungle', legs: 0x8a5a36, accent: 'clay', hat: 'headband', hatC: 'clay', extras: ['pack', 'scarf'], scarfC: 'jungle', prop: 'basket', skin: 0xa86b45 },
-    { pitch: 1.1 }, ['Hold still, this stings.', 'Leaf on it!', 'All better.']),
-  A('lighthouse_nurse', 'mender', 'Nurse Brine', 'Ran the lighthouse infirmary for thirty storms.',
-    { fr: 'tide', shape: 'tall', body: 0xf4f0e6, legs: 0x1fa6a8, sleeves: 0xf4f0e6, accent: 'coral', hat: 'bandana', hatC: 'coral', extras: ['apron'], apron: 0xffffff, skin: 0xffd9b3 },
-    { pitch: 0.95 }, ['Deep breaths, sailor.', 'Patched up!', 'No running on deck!']),
-  A('clockmakers_apprentice', 'tinker', 'Cogwin', 'Fixes clocks, breaks everything else, on purpose.',
-    { fr: 'gulch', shape: 'round', body: 'brass', legs: 'dark', accent: 'rust', hat: 'tophat', hatC: 0x2a2228, hatC2: 'brass', extras: ['goggles', 'pack'], prop: 'wrench', skin: 0xffd9b3 },
-    { pitch: 1.2, rate: 1.2 }, ['Fire in the hole!', 'Tick, tick... boom.', 'Calibrated!']),
-  A('paper_engineer', 'tinker', 'Folda', 'Folds paper bombs that pop like confetti, mostly.',
-    { fr: 'fold', shape: 'bean', body: 0x2b6cff, legs: 0xc8a26b, accent: 0xff4d4d, hat: 'cap', hatC: 0xfaf6ec, prop: 'clipboard', skin: 0xf2c19a },
-    { pitch: 1.25 }, ['Crease and release!', 'Pop!', 'Folded it!']),
-  A('map_thief', 'scout', 'Magpie', 'Has a map of everywhere. Some of them are yours.',
-    { fr: 'gloom', shape: 'bean', body: 'violet', legs: 'dark', accent: 'pumpkin', hat: 'hood', hatC: 'dark', extras: ['scarf'], scarfC: 'pumpkin', skin: 0xf2c19a },
-    { pitch: 1.3, rate: 1.25 }, ['Shiny over there!', 'I know a shortcut.', 'Finders keepers!']),
-  A('cloud_cadet', 'scout', 'Cirrus', 'A sky cadet who spots trouble from a mile up.',
-    { fr: 'cloud', shape: 'bean', body: 0x5aa8e8, legs: 0xf4f0e6, accent: 0xd8342c, hat: 'cap', hatC: 0x8a5a2e, extras: ['scarf'], scarfC: 0xd8342c, skin: 0xffd9b3 },
-    { pitch: 1.2 }, ['Eyes in the sky!', 'Clear ahead!', 'Spotted something!']),
-  A('banjo_ghost', 'bard', 'Plinky', 'A friendly ghost who only knows cheerful songs.',
-    { fr: 'gloom', shape: 'ghost', body: 0xf2eeff, eyes: 'button', hat: 'none', hands: 0xf2eeff, sleeves: 0xf2eeff, extras: ['scarf'], scarfC: 'pumpkin' },
-    { pitch: 1.35, rate: 0.9 }, ['Plink plonk!', 'A song for courage!', 'Boo-tiful!']),
-  A('carnival_caller', 'bard', 'Barker Bo', 'Can make any fight sound like the greatest show on earth.',
-    { fr: 'carni', shape: 'stout', body: 0xc8283c, legs: 0xffd23a, sleeves: 0xc8283c, accent: 0xffd23a, hat: 'tophat', hatC: 0xc8283c, hatC2: 0xffd23a, extras: ['mustache', 'vest'], skin: 0xffd9b3, prop: 'whistle' },
-    { pitch: 0.9, rate: 1.1 }, ['Step right up!', 'What a show!', 'Applause, applause!']),
-];
-
-const ARCH_BY_ID = Object.fromEntries(RPG_ARCHETYPES.map((a) => [a.id, a]));
-const ROLE_LABEL = { bruiser: 'Bruiser', ranger: 'Ranger', mender: 'Mender', tinker: 'Tinker', scout: 'Scout', bard: 'Bard' };
+const KINDS = Object.values(HELPERS), roleOf = (a) => ROLES[a.role].label;
 
 // ------------------------------------------------------------------ quest giver looks (townsfolk rig)
 const GIVER_LOOKS = {
@@ -103,7 +55,7 @@ function giverMesh(part, kit) {
   return townsfolk(kit, { fr: str(part, 'style', 'meadow', FRS), ...look });
 }
 function compMesh(part, kit) {
-  const a = ARCH_BY_ID[str(part, 'archetype', 'retired_knight')] || RPG_ARCHETYPES[0];
+  const a = HELPERS[str(part, 'archetype', 'retired_knight')] || KINDS[0];
   const fr = str(part, 'look', '', FRS) || a.look.fr;
   const m = townsfolk(kit, { ...a.look, fr });
   // a little role badge floating at the hip: tells you this one can join
@@ -115,36 +67,8 @@ const giverRec = (part) => ({ id: 'rpg_quest_giver', label: 'Quest Giver', franc
   lines: 'Ah, there you are!', bark: '' });
 class QuestGiver extends NPC {
   constructor(part, ctx) {
-    super(part, ctx, giverRec(part));
-    this.isQuestGiver = true;
-    this.questList = String(part.props?.quest ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-    this._qids = null;
-  }
-  // the quest ids this giver offers: the ones named in its props, else every quest whose giver is this villager's name / tag
-  questIds() {
-    const r = R(this.ctx); if (!r) return [];
-    if (this._qids) return this._qids;
-    const out = [];
-    for (const want of this.questList) { const w = norm(want); for (const [id, d] of r.quests) if (id === want || norm(id) === w || norm(d.name) === w) { out.push(id); break; } }
-    if (!this.questList.length) for (const [id, d] of r.quests) if (d.giver && (norm(d.giver) === norm(this.displayName) || this.tags.some((t) => norm(t) === norm(d.giver)))) out.push(id);
-    for (const id of out) { const d = r.quests.get(id); if (d && !d.giver) d.giver = this.displayName; }
-    return (this._qids = out);
-  }
-  // the one that matters now: the first not finished (and not blocked), else the last
-  get rpgQuestId() {
-    const r = R(this.ctx); const ids = this.questIds(); if (!r || !ids.length) return null;
-    for (const id of ids) { const st = r.questState(id); if (st === 'active') return id; }
-    for (const id of ids) { const st = r.questState(id); if (st === 'none') return id; }
-    return ids[ids.length - 1];
-  }
-  set rpgQuestId(v) { /* computed */ }
-  interact() {
-    const r = R(this.ctx), id = this.rpgQuestId;
-    if (!r || !id) return super.interact();
-    if (r.questState(id) === 'done' && this.dialogueName) return super.interact();
-    const tree = r.giverTalk(this, id);
-    if (!tree) return super.interact(); // a Talk / Bring step to this villager: the finished talk completes it
-    this._talkTree(tree);
+    super(part, ctx, giverRec(part)); this.isQuestGiver = true;
+    this.questList = String(part.props?.quest ?? '').split(',').map((s) => s.trim()).filter(Boolean); // play/quests.js: which of them matters now, and what is said
   }
 }
 
@@ -152,44 +76,40 @@ const compRec = (a) => ({ id: 'rpg_companion_recruit', label: a.label, franchise
   ouch: ['Hey! Friendly!', 'Watch it!'] });
 class Companion extends NPC {
   constructor(part, ctx) {
-    const a = ARCH_BY_ID[str(part, 'archetype', 'retired_knight')] || RPG_ARCHETYPES[0];
+    const a = HELPERS[str(part, 'archetype', 'retired_knight')] || KINDS[0];
     super(part, ctx, compRec(a));
     this.arch = a; this.archId = a.id; this.isRecruit = true;
     if (!str(part, 'name', '')) this.displayName = a.label;
-    this.rpgKey = str(part, 'key', '') || part.$pid || (part.spawned ? a.id : part.id) || a.id;
+    this.helperKey = str(part, 'key', '') || part.$pid || (part.spawned ? a.id : part.id) || a.id;
     this.joinCost = Math.max(0, Math.round(num(part, 'cost', 0))); this.joinLevel = Math.max(0, Math.round(num(part, 'minLevel', 0)));
     this.tags.push('companion', a.role, a.id);
     this.joined = false; this.wanderR = Math.min(this.wanderR, 2);
   }
   interact() {
-    const r = R(this.ctx); if (!r) return super.interact();
-    const a = this.arch, role = ROLE_LABEL[a.role];
+    if (!this.ctx.helpers) return super.interact();
+    const a = this.arch, role = roleOf(a);
     if (this.joined) {
-      this._talkTree({ nodes: [{ id: 'a', say: a.barks[(Math.random() * a.barks.length) | 0], choices: [{ label: 'Onward!', goto: '$end' }, { label: 'Wait here for now', do: [{ do: 'rpgLeave' }], goto: 'b' }] }, { id: 'b', say: 'Right. I\'ll be here if you need me.', emote: 'sad' }] });
+      this._talkTree({ nodes: [{ id: 'a', say: a.barks[Math.floor(this.ctx.rng() * a.barks.length)], choices: [{ label: 'Onward!', goto: '$end' }, { label: 'Wait here for now', do: [{ do: 'helperLeave' }], goto: 'b' }] }, { id: 'b', say: 'Right. I\'ll be here if you need me.', emote: 'sad' }] });
       return;
     }
     const cost = this.joinCost, lvl = this.joinLevel;
     const yes = cost ? `Join me! (${cost} coins)` : 'Join me!';
     this._talkTree({ nodes: [
       { id: 'a', say: `${a.blurb}`, emote: 'happy' },
-      { id: 'b', say: `{gold}${role}{/}: ${roleText(a.role)}${lvl > 1 ? ` I only travel with heroes of level ${lvl} or more.` : ''}`, choices: [{ label: yes, do: [{ do: 'rpgJoin' }], goto: '$end' }, { label: 'Maybe later', goto: 'n' }] },
+      { id: 'b', say: `{gold}${role}{/}: ${ROLES[a.role].text}${lvl > 1 && this.ctx.growth?.hasLevels ? ` I only travel with heroes of level ${lvl} or more.` : ''}`, choices: [{ label: yes, do: [{ do: 'helperJoin' }], goto: '$end' }, { label: 'Maybe later', goto: 'n' }] },
       { id: 'n', say: 'No rush. I\'ll be around.', goto: '$end' }] });
   }
   onHit(hit, ctx) { if (this.joined) return false; return super.onHit(hit, ctx); }
   think(dt, ctx) {
-    const r = R(ctx);
-    if (!(this.joined && r)) return super.think(dt, ctx);
+    if (!(this.joined && ctx.helpers)) return super.think(dt, ctx);
     this.t += dt; this.stateT += dt; this.hub.tick(dt);
     if (this.bubbleT > 0) { this.bubbleT -= dt; if (this.bubbleT <= 0) this.bubble = null; }
     if (this.emoteT > 0) { this.emoteT -= dt; if (this.emoteT <= 0) this.emoteKind = null; }
     if (this.talking) { const p = ctx.player; if (p) this.yaw = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z); this.body.vel.x = 0; this.body.vel.z = 0; }
-    else { try { r.companionThink(this, dt); } catch (e) { if (!this._cerr) { this._cerr = true; console.error('[rpg companion]', e); } } }
+    else ctx.helpers.think(this, dt);
     if (this.hopT > 0 && this.body.grounded) this.body.vel.y = 6;
     this._markerStep(dt); this._animate(dt, 99);
   }
-}
-function roleText(role) {
-  return { bruiser: 'charges into melee and draws foes off you.', ranger: 'shoots foes up to 12 m away.', mender: 'heals you when you are hurt.', tinker: 'lobs bombs that hit groups.', scout: 'uncovers the map and sniffs out loot.', bard: 'plays a tune: +10% damage while near.' }[role] || '';
 }
 
 // ------------------------------------------------------------------ meshes
@@ -314,20 +234,20 @@ function restMesh(part, kit) {
   root.userData.refs = refs;
   return root;
 }
-// a loot drop: a pouch, a coin stack, an orb or a gear token in its rarity colour (+ a beam for rare and better)
+// a loot drop: a pouch, a coin stack, an orb, or a weapon (with a beam when it has a bonus)
 function dropMesh(part, kit) {
   const d = part?.props?.drop || {}; const g = new THREE.Group(); const spin = new THREE.Group(); g.add(spin); g.userData.refs = { spin };
-  const rar = d.kind === 'gear' ? d.gear?.rarity || 'plain' : 'plain'; const c = RARITY_COL[rar] ?? 0xffffff;
+  const c = d.bonus ? 0x4d9dff : 0xe8e8ee;
   if (d.kind === 'sparks') { for (let i = 0; i < 3; i++) { const coin = kit.cyl(0.16, 0.16, 0.05, 0xffd23f, 14); coin.position.y = i * 0.06; spin.add(coin); } }
   else if (d.kind === 'xp') { spin.add(new THREE.Mesh(G('xporb', () => new THREE.IcosahedronGeometry(0.18, 1)), kit.glow ? kit.glow(0x7fd8ff) : kit.mat(0x7fd8ff))); }
   else if (d.kind === 'clothes') { const m = clothesMesh({ props: { gives: d.key, colours: d.colours, dress: d.dress } }); m.scale.setScalar(0.6); m.position.y = -0.25; spin.add(m); }
-  else if (d.kind === 'gear' || d.kind === 'weapon') {
+  else if (d.kind === 'weapon') {
     const blade = kit.box(0.08, 0.5, 0.03, 0xe8ecf6); blade.position.y = 0.12; spin.add(blade);
     const guard = kit.box(0.26, 0.05, 0.06, c); guard.position.y = 0.1; spin.add(guard);
     const hilt = kit.cyl(0.03, 0.03, 0.14, 0x6a4a3a, 6); hilt.position.y = -0.04; spin.add(hilt);
     const ring = kit.torus(0.3, 0.025, c); ring.rotation.x = Math.PI / 2; ring.position.y = -0.1; spin.add(ring);
   } else { const bag = kit.sphere(0.17, 0xc8925a); bag.scale.set(1, 0.9, 1); bag.position.y = -0.12; spin.add(bag); const tie = kit.cyl(0.05, 0.09, 0.1, 0xe8c86a, 8); tie.position.y = 0.17; spin.add(tie); }
-  if ((RARITY_RANK[rar] || 0) >= 2) {
+  if (d.bonus) {
     const beam = new THREE.Mesh(G('beam', () => { const b = new THREE.CylinderGeometry(0.08, 0.16, 6, 10, 1, true); b.translate(0, 3, 0); return b; }), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
     beam.position.y = -0.2; g.add(beam); g.userData.refs.beam = beam;
   }
@@ -348,12 +268,11 @@ class LootChest extends Mech {
   get key() { return 'chest:' + (this.part.$pid || this.part.id || `${Math.round(this.pos.x)},${Math.round(this.pos.z)}`); }
   canInteract() { return !this.opened && !this.inactive; }
   // once in this save
-  get spent() { const r = R(this.ctx); return r ? r.shrineUsed(this.key) : !!this.ctx.bag && !this.ctx.bag.once(this.key, true); }
-  spend() { const r = R(this.ctx); if (r) r.useShrine(this.key); else this.ctx.bag?.once(this.key); }
+  get spent() { return !!this.ctx.bag && !this.ctx.bag.once(this.key, true); }
+  spend() { this.ctx.bag?.once(this.key); }
   step(dt, ctx) {
     this.hub.tick(dt); tickBubble(this, dt);
-    const r = R(ctx);
-    if (!this._reg) { this._reg = true; this.off = r?.registerChest(this); if (bool(this.part, 'once', true) && this.spent) this.setOpened(); }
+    if (!this._reg) { this._reg = true; if (bool(this.part, 'once', true) && this.spent) this.setOpened(); }
     const lid = this.refs.lid;
     if (this.openT > 0 && lid) {
       this.openT += dt; const k = Math.min(1, this.openT / 0.45); const e = 1 - Math.pow(1 - k, 3);
@@ -376,26 +295,22 @@ class LootChest extends Mech {
     this.burst('sparkle', this.world(0, 0.8, 0), { count: 24, color: 0xfff2b0 });
     try { this.ctx.rules?.fire?.('chestOpened', { group: this.label, entity: this }); } catch (e) {}
   }
-  lootOpts() { const lvl = Math.round(num(this.part, 'level', 0)); return { level: lvl > 0 ? lvl : R(this.ctx)?.level, extraRoll: str(this.part, 'look', 'wooden') === 'royal' }; }
   spill() {
     if (this.part.props?.$inside) { this.ctx.inside?.fire(this, 'opened', this.world(0, 0.7, 0)); if (this.ctx.inside?.of(this)?.none) say(this, 'Empty... just dust.', 2); return; }
-    const r = R(this.ctx) || { spawnDrops: (at, l) => this.ctx.loot?.drop(at, l), roll: (t) => this.ctx.loot?.roll(t) || [] };
-    if (str(this.part, 'contents', 'table') === 'clothes_item') { const { gives = 'hat:cap', colours = null, dress = null } = this.part.props || {}; r.spawnDrops(this.world(0, 0.7, 0.3), [{ kind: 'clothes', key: gives, colours, dress }]); return; }
-    const table = str(this.part, 'table', 'treasure_s') || 'treasure_s';
-    const drops = r.roll(table, this.lootOpts());
-    r.spawnDrops(this.world(0, 0.7, 0.3), drops);
+    const L = this.ctx.loot, at = this.world(0, 0.7, 0.3); if (!L) return;
+    if (str(this.part, 'contents', 'table') === 'clothes_item') { const { gives = 'hat:cap', colours = null, dress = null } = this.part.props || {}; L.drop(at, [{ kind: 'clothes', key: gives, colours, dress }]); return; }
+    const drops = L.roll(str(this.part, 'table', 'treasure_s') || 'treasure_s'); L.drop(at, drops);
     if (!drops.length) say(this, 'Empty... just dust.', 2);
   }
-  dispose() { try { this.off?.(); this.hub.remove(this); } catch (e) {} super.dispose?.(); }
+  dispose() { try { this.hub.remove(this); } catch (e) {} super.dispose?.(); }
 }
 
 class StatShrine extends Mech {
   constructor(part, ctx) { super(part, ctx); this.mode = str(part, 'mode', 'point', ['point', 'skill', 'blessing', 'respec']); this.cool = 0; makeInteractable(this, 2.4, 2.8); this.prompt = 'Touch'; }
   get key() { return 'shrine:' + (this.part.$pid || this.part.id || `${Math.round(this.pos.x)},${Math.round(this.pos.z)}`); }
-  // without the RPG kit: Lad's own stats and skills (play/growth.js)
   get g() { const g = this.ctx.growth; return g && (this.mode === 'skill' ? g.skills : this.mode === 'respec' ? g.skills || g.stats : g.stats) ? g : null; }
-  spent() { const r = R(this.ctx), once = this.mode === 'point' || this.mode === 'skill'; return once && (r ? r.shrineUsed(this.key) : !!this.g && !this.g.once(this.key, true)); }
-  canInteract() { return !!(R(this.ctx) || this.g) && !this.spent() && this.cool <= 0; }
+  spent() { return (this.mode === 'point' || this.mode === 'skill') && !!this.g && !this.g.once(this.key, true); }
+  canInteract() { return !!this.g && !this.spent() && this.cool <= 0; }
   step(dt) {
     this.hub.tick(dt); tickBubble(this, dt); if (this.cool > 0) this.cool -= dt;
     const cr = this.refs.crystal, sp = this.spent();
@@ -404,18 +319,6 @@ class StatShrine extends Mech {
     if (!sp && Math.floor(this.t * 1.5) !== Math.floor((this.t - dt) * 1.5)) this.burst('sparkle', this.world(0, 2.0, 0), { count: 2, color: STAT_COL[str(this.part, 'stat', 'any')] ?? 0xffffff });
   }
   interact() {
-    const r = R(this.ctx); if (!r) return this.give(); const st = str(this.part, 'stat', 'any', [...STATS6, 'any']); const n = Math.max(1, Math.round(num(this.part, 'amount', 1)));
-    const at = this.world(0, 2, 0);
-    switch (this.mode) {
-      case 'point': r.givePoints(n, 'stat'); r.useShrine(this.key); r.banner(`+${n} stat point${n > 1 ? 's' : ''}`, 'Spend it in the journal', 'level'); r.openBook?.('char'); break;
-      case 'skill': r.givePoints(n, 'skill'); r.useShrine(this.key); r.banner(`+${n} skill point${n > 1 ? 's' : ''}`, 'Learn a skill in the journal', 'level'); r.openBook?.('skills'); break;
-      case 'blessing': { const s = st === 'any' ? STATS6[(Math.random() * 6) | 0] : st; const amt = 3 * n; r.addBuff({ id: 'shrine_' + s, t: 180, stats: { [s]: amt }, label: `Blessing: ${r.statLabel(s)} +${amt}` }); r.feed(`Blessing: ${r.statLabel(s)} +${amt} for 3 minutes`, '#' + (STAT_COL[s] || 0xffffff).toString(16).padStart(6, '0')); this.cool = 30; break; }
-      case 'respec': { const a = r.resetStats(); const b = r.respec(); r.feed(`Refunded ${a} stat and ${b} skill points`, '#fff2b0'); r.openBook?.('char'); this.cool = 2; break; }
-      default: break;
-    }
-    this.burst('sparkle', at, { count: 30, color: STAT_COL[st] ?? 0xffffff }); this.burst('ring', this.world(0, 0.3, 0), { size: 2.2, color: STAT_COL[st] ?? 0xffffff }); this.sfx('unlock', { pitch: 1.2 });
-  }
-  give() {
     const g = this.g, C = this.ctx, n = Math.max(1, Math.round(num(this.part, 'amount', 1))), say = (t) => C.game?.toast?.(t); if (!g) return; let col = 0xffffff;
     if (this.mode === 'point' || this.mode === 'skill') { if (!g.once(this.key)) return; g.givePoints(n, this.mode === 'skill' ? 'skill' : 'stat'); say(`+${n} ${this.mode === 'skill' ? 'skill' : 'stat'} point${n > 1 ? 's' : ''}`); C.journal?.open?.(this.mode === 'skill' ? 'skills' : 'stats'); }
     else if (this.mode === 'blessing') { const want = str(this.part, 'stat', 'any'), s = g.statOf(want) || g.stats[Math.floor(C.rng() * g.stats.length)]; if (!s) return; col = parseInt(s.color.slice(1), 16); C.effects.set('shrine:' + s.id, [{ id: 'stat:' + s.id, value: 3 * n }], { secs: 180 }); say(`+${3 * n} ${s.label} for 3 minutes`); this.cool = 30; }
@@ -427,82 +330,71 @@ class StatShrine extends Mech {
 
 class LevelGate extends Mech {
   constructor(part, ctx) { super(part, ctx); this.open = false; this.lift = 0; this.hintT = 0; this.need = str(part, 'need', 'level', Object.keys(GATE_COL)); this.value = Math.round(num(part, 'value', 5)); }
-  met(r) {
+  met() {
+    const C = this.ctx;
     switch (this.need) {
-      case 'level': return ladLevel(this.ctx) >= this.value;
-      case 'stat': { const g = this.ctx.growth, s = str(this.part, 'stat', 'might'); return (r ? r.stat(s) : g?.value?.(s) || 0) >= this.value; }
-      case 'quest': { const q = str(this.part, 'quest', ''); if (!r) return this.ctx.quests?.state(q) === 'done'; const w = norm(q); for (const [id, d] of r.quests) if (id === q || norm(d.name) === w || norm(id) === w) return r.questState(id) === 'done'; return false; }
-      case 'goal': return !!this.ctx.objectives?.reached?.(str(this.part, 'goal', ''));
-      case 'item': return (r || this.ctx.bag)?.count(str(this.part, 'item', 'old_key')) > 0;
+      case 'level': return ladLevel(C) >= this.value;
+      case 'stat': return (C.growth?.value?.(str(this.part, 'stat', 'might')) || 0) >= this.value;
+      case 'quest': return C.quests?.state(str(this.part, 'quest', '')) === 'done';
+      case 'goal': return !!C.objectives?.reached?.(str(this.part, 'goal', ''));
+      case 'item': return C.bag?.count(str(this.part, 'item', 'old_key')) > 0;
       default: return false;
     }
   }
-  why(r) {
+  why() {
     if (this.need === 'level') return `Level ${this.value} needed (you are ${ladLevel(this.ctx)})`;
-    if (this.need === 'stat') { const s = str(this.part, 'stat', 'might'), g = this.ctx.growth; if (!r) return `${g?.statOf?.(s)?.label || s} ${this.value} needed (you have ${g?.value?.(s) || 0})`; return `${r.statLabel(s)} ${this.value} needed (you have ${r.stat(s)})`; }
+    if (this.need === 'stat') { const s = str(this.part, 'stat', 'might'), g = this.ctx.growth; return `${g?.statOf?.(s)?.label || s} ${this.value} needed (you have ${g?.value?.(s) || 0})`; }
     if (this.need === 'quest') { const q = str(this.part, 'quest', ''); return `Finish "${this.ctx.quests?.nameOf(q) || q}" first`; }
     if (this.need === 'goal') { const g = this.ctx.objectives?.soFar?.(str(this.part, 'goal', '')); return g ? `${g.text}${g.count > 1 ? ` (${g.n} of ${g.count})` : ''}` : 'Its goal is not chosen yet'; }
-    return `You need ${(r?.itemLabel ? r.itemLabel(str(this.part, 'item', 'old_key')) : itemInfo(str(this.part, 'item', 'old_key'))?.label) || 'the right key'}`;
+    return `You need ${itemInfo(str(this.part, 'item', 'old_key'))?.label || 'the right key'}`;
   }
   step(dt, ctx) {
-    const r = R(ctx), say = (t, c) => (r ? r.feed(t, c) : ctx.game?.toast?.(t));
+    const say = (t) => ctx.game?.toast?.(t);
     if (this.hintT > 0) this.hintT -= dt;
-    if (!this.open && this.met(r)) {
+    if (!this.open && this.met()) {
       const p = this.player; const near = p && p.pos.distanceTo(this.pos) < 10;
       this.open = true; this.setColEnabled(3, false);
-      if (near) { this.sfx('unlock'); this.burst('sparkle', this.world(0, 3.6, 0), { count: 30, color: GATE_COL[this.need] }); say(str(this.part, 'openText', 'The gate rumbles open!'), '#fff2b0'); }
+      if (near) { this.sfx('unlock'); this.burst('sparkle', this.world(0, 3.6, 0), { count: 30, color: GATE_COL[this.need] }); say(str(this.part, 'openText', 'The gate rumbles open!')); }
     }
-    if (!this.open) { const p = this.player; if (p && this.hintT <= 0 && p.pos.distanceTo(this.pos) < 4.5) { this.hintT = 6; say(this.why(r), '#ffb86b'); r?.popNum?.({ pos: this.world(0, 3, 0), body: { height: 0.4 } }, this.why(r), 'guard'); } }
+    if (!this.open) { const p = this.player; if (p && this.hintT <= 0 && p.pos.distanceTo(this.pos) < 4.5) { this.hintT = 6; say(this.why()); } }
     const target = this.open ? 1 : 0; this.lift += (target - this.lift) * Math.min(1, dt * 2.2);
     if (this.refs.bars) this.refs.bars.position.y = this.lift * 3.1;
   }
 }
 
+// its volume is read from the placed piece (systems/toughness.js); in play it is nothing you see or touch
 class LevelZone extends Entity {
-  constructor(part, ctx) {
-    super(part, ctx, { object3D: new THREE.Group() });
-    this.isRpgZone = true; this._reg = false;
-    const a = Math.round(num(part, 'min', 3)), b = Math.round(num(part, 'max', 5)); this.lo = Math.max(1, Math.min(a, b)); this.hi = Math.max(1, Math.max(a, b)); this.elite = bool(part, 'elite', false);
-  }
-  contains(p) {
-    const dx = p.x - this.pos.x, dz = p.z - this.pos.z, c = Math.cos(-this.yaw), s = Math.sin(-this.yaw);
-    const lx = dx * c + dz * s, lz = -dx * s + dz * c, hx = 4 * (this.scale.x || 1), hz = 4 * (this.scale.z || 1), h = 4 * (this.scale.y || 1);
-    return Math.abs(lx) <= hx && Math.abs(lz) <= hz && p.y >= this.pos.y - 1.5 && p.y <= this.pos.y + h + 1.5;
-  }
-  lvlAt(rng) { return this.lo + Math.floor((rng ? rng() : Math.random()) * (this.hi - this.lo + 1)); }
-  update() { const r = R(this.ctx); if (!this._reg && r) { this._reg = true; this.off = r.registerZone(this); } }
-  dispose() { try { this.off?.(); } catch (e) {} }
+  constructor(part, ctx) { super(part, ctx, { object3D: new THREE.Group() }); }
+  update() {}
 }
 
 class Waypost extends Mech {
-  constructor(part, ctx) { super(part, ctx); this.isWaypost = true; this.label = str(part, 'name', 'Waypost'); this._reg = false; this.lit = false; makeInteractable(this, 2.3, 2.9); this.prompt = 'Travel'; }
+  constructor(part, ctx) { super(part, ctx); this.isWaypost = true; this.label = str(part, 'name', 'Waypost'); this.lit = false; makeInteractable(this, 2.3, 2.9); this.prompt = 'Travel'; }
   get key() { return this.part.$pid || this.part.id || `${Math.round(this.pos.x)},${Math.round(this.pos.z)}`; }
-  canInteract() { return !!(R(this.ctx) || this.ctx.map?.on); }
+  canInteract() { return !!this.ctx.map?.on; }
   step(dt, ctx) {
     this.hub.tick(dt); tickBubble(this, dt);
-    const r = R(ctx), M = ctx.map; if (!r && !M) return;
-    if (r && !this._reg) { this._reg = true; this.off = r.registerSignpost(this); }
-    const on = r ? r.signpostOn(this) : M.lit(this);
+    const M = ctx.map; if (!M) return; const on = M.lit(this);
     if (on !== this.lit) { this.lit = on; const g = this.refs.glass; if (g) g.material = on ? this.object3D.userData.glassOn : this.object3D.userData.glassOff; }
     // walking past one is enough to find it
     if (!on) { const p = this.player; if (p && p.pos.distanceTo(this.pos) < 3.2) this.activate(); }
   }
-  activate() { const r = R(this.ctx); if (r ? r.activateSignpost(this) : this.ctx.map?.light(this)) { this.burst('sparkle', this.world(-0.45, 2.3, 0), { count: 20, color: 0x8fd8ff }); this.sfx('chime'); say(this, `${this.label} found!`, 2.5); } }
-  interact() { const r = R(this.ctx); this.activate(); if (r) r.openBook?.('map'); else this.ctx.journal?.open('map'); }
-  dispose() { try { this.off?.(); this.hub.remove(this); } catch (e) {} super.dispose?.(); }
+  activate() { if (this.ctx.map?.light(this)) { this.burst('sparkle', this.world(-0.45, 2.3, 0), { count: 20, color: 0x8fd8ff }); this.sfx('chime'); say(this, `${this.label} found!`, 2.5); } }
+  interact() { this.activate(); this.ctx.journal?.open('map'); }
+  dispose() { try { this.hub.remove(this); } catch (e) {} super.dispose?.(); }
 }
 
 class MapMarker extends Mech {
   constructor(part, ctx) {
-    super(part, ctx); this.isMapMarker = true; this.label = str(part, 'label', '') || str(part, 'name', 'Marker'); this.icon = str(part, 'icon', 'pin'); this.showPin = bool(part, 'pin', true); this._reg = false;
+    super(part, ctx); this.isMapMarker = true; this.label = str(part, 'label', '') || str(part, 'name', 'Marker'); this.icon = str(part, 'icon', 'pin'); this.showPin = bool(part, 'pin', true);
     if (!bool(part, 'visible', true) && this.object3D) this.object3D.visible = false;
     makeInteractable(this, Math.max(1.5, num(part, 'radius', 2)), 1.8);
   }
-  get prompt() { return R(this.ctx)?.useAtPrompt(this) || this.ctx.quests?.verb(this) || 'Use'; }
-  canInteract() { return !!(R(this.ctx)?.useAtPrompt(this) || this.ctx.quests?.verb(this)); }
-  step(dt, ctx) { this.hub.tick(dt); tickBubble(this, dt); const r = R(ctx); if (!this._reg && r) { this._reg = true; this.off = r.registerMarker(str(this.part, 'name', 'marker'), this); } }
-  interact() { const r = R(this.ctx); if (r?.useAtSpot(this) || this.ctx.quests?.use(this)) { this.sfx('unlock'); say(this, 'Done!', 1.5); } }
-  dispose() { try { this.off?.(); this.hub.remove(this); } catch (e) {} super.dispose?.(); }
+  get prompt() { return this.ctx.quests?.verb(this) || 'Use'; }
+  canInteract() { return !!this.ctx.quests?.verb(this); }
+  step(dt, ctx) { this.hub.tick(dt); tickBubble(this, dt); }
+  interact() { if (this.ctx.quests?.use(this)) { this.sfx('unlock'); say(this, 'Done!', 1.5); } }
+  dispose() { try { this.hub.remove(this); } catch (e) {} super.dispose?.(); }
 }
 
 class RestSpot extends Mech {
@@ -514,10 +406,10 @@ class RestSpot extends Mech {
     if (Math.floor(this.t * 3) !== Math.floor((this.t - dt) * 3)) this.burst('fire', this.world(0.7, 0.5, 0), { count: 1, size: 0.4 });
   }
   interact() {
-    const r = R(this.ctx), g = this.ctx.game; this.cool = 3;
-    if (r) { r.heal(r.maxHp, true); for (const c of r.companions) c.dead = false; } else { g?.heal?.(g.maxHearts); this.ctx.pals?.healAll?.(); }
+    const g = this.ctx.game; this.cool = 3;
+    g?.heal?.(g.maxHearts); this.ctx.pals?.healAll?.();
     try { this.ctx.game?.setCheckpoint?.(this.world(0, 0.2, 1.6), this.yaw); } catch (e) {}
-    const said = `${str(this.part, 'name', 'Campsite')}: rested. You will start here if you fall.`; if (r) r.feed(said, '#7dff9a'); else g?.toast?.(said);
+    g?.toast?.(`${str(this.part, 'name', 'Campsite')}: rested. You will start here if you fall.`);
     this.burst('sparkle', this.world(-0.9, 0.8, 0), { count: 24, color: 0x7dff9a }); this.sfx('heal');
   }
   dispose() { try { this.hub.remove(this); } catch (e) {} super.dispose?.(); }
@@ -526,7 +418,7 @@ class RestSpot extends Mech {
 class Drop extends Entity {
   constructor(part, ctx) {
     super(part, ctx, { colliders: [] });
-    this.drop = part.props?.drop || null; this.isRpgDrop = true; this.vel = new THREE.Vector3(); this.t = 0; this.landed = false; this.magnet = false; this.got = false;
+    this.drop = part.props?.drop || null; this.vel = new THREE.Vector3(); this.t = 0; this.landed = false; this.magnet = false; this.got = false;
     this.spin = this.object3D.userData.refs?.spin || null; this.beam = this.object3D.userData.refs?.beam || null;
   }
   update(dt, ctx) {
@@ -548,16 +440,16 @@ class Drop extends Entity {
     }
     if (this.t > 90) ctx.despawn?.(this);
   }
-  collect(ctx) { if (this.got) return; this.got = true; try { const r = R(ctx); if (r) r.pickup(this.drop); else ctx.loot?.take(this.drop); } catch (e) { console.error('[rpg drop]', e); } try { ctx.particles?.burst('sparkle', this.pos.clone(), { count: 8, color: 0xfff2b0 }); } catch (e) {} ctx.despawn?.(this); }
+  collect(ctx) { if (this.got) return; this.got = true; try { ctx.loot?.take(this.drop); } catch (e) { console.error('[loot]', e); } try { ctx.particles?.burst('sparkle', this.pos.clone(), { count: 8, color: 0xfff2b0 }); } catch (e) {} ctx.despawn?.(this); }
 }
 
 // ------------------------------------------------------------------ defs
-const common = { tier: 0, kits: ['rpg'], kit: 'rpg' };
+const common = { tier: 0 };
 const STYLE_OPTS = FRS;
 const defs = [
   {
     ...common, id: 'rpg_quest_giver', category: 'items', inside: { when: ['talked', 'hit'] }, label: 'Quest Giver', size: [1, 1.6, 1], scaleMode: 'uniform', npc: true,
-    tags: ['rpg', 'quest', 'giver', 'npc', 'townsfolk', 'people', 'kit:rpg'],
+    tags: ['rpg', 'quest', 'giver', 'npc', 'townsfolk', 'people'],
     description: 'A villager with a quest: shows a gold ! until you accept, a grey ? while it runs and a green ? when you can hand it in. Make the quest in the level\'s settings, under Goals, with this villager as its giver',
     props: {
       name: T('Name', 'Elder Bramwell', 'Shown in dialogue, the quest log and the map. Quests whose Giver is this name are offered here automatically'),
@@ -575,13 +467,13 @@ const defs = [
   },
   {
     ...common, id: 'rpg_loot_chest', category: 'items', inside: { when: ['opened'], old: ({ contents, table = 'treasure_s', gives = 'hat:cap', colours, dress }) => (contents === 'clothes_item' ? [{ piece: 'clothes_item', props: { gives, ...(colours && { colours }), ...(dress && { dress }) } }] : { table }) }, label: 'Loot Chest', size: [1.3, 1.0, 0.9], scaleMode: 'none',
-    tags: ['rpg', 'loot', 'chest', 'treasure', 'drop', 'kit:rpg'],
+    tags: ['rpg', 'loot', 'chest', 'treasure', 'drop'],
     description: 'A chest that bursts open with a loot table: things for the bag, weapons, clothes, coins, any piece. Lock it to need a key. Once: it stays open in this save',
     props: {
       contents: { type: 'select', label: 'Contents', options: [{ value: 'table', label: 'Loot table' }, { value: 'clothes_item', label: 'Clothes' }], default: 'table', showIf: (p) => !p.props?.$inside, tip: 'A loot table, or clothes you pick: Lad puts them on, and they go into his wardrobe' },
       gives: { type: 'text', label: 'Clothes', default: 'hat:cap', hidden: true, tip: 'What is inside' }, colours: { type: 'object', label: 'Colours', hidden: true, tip: 'Its colours' }, dress: { type: 'object', label: 'What the outfit looks like', hidden: true, tip: 'Kept with the piece' },
       table: { ...T('Loot table', 'treasure_s', LOOT_TIP), showIf: (p) => !p.props?.$inside && p.props?.contents !== 'clothes_item' },
-      look: S('Look', Object.keys(LOOKS), 'wooden', 'Wooden, iron, royal (rolls the table twice for gear) or crystal'),
+      look: S('Look', Object.keys(LOOKS), 'wooden', 'Wooden, iron, royal or crystal'),
       level: { ...N('Loot level', 0, 0, 50, 1, 'Level of the gear inside, in an old RPG level (0 = the hero\'s level)'), hidden: true },
       locked: BO('Locked', false, 'Needs one key to open'),
       once: BO('Once per save', true, 'Off: it is full again whenever the level restarts'),
@@ -594,7 +486,7 @@ const defs = [
   },
   {
     ...common, id: 'rpg_stat_shrine', category: 'items', label: 'Stat Shrine', size: [2.1, 2.6, 2.1], scaleMode: 'none',
-    tags: ['rpg', 'stat', 'shrine', 'crystal', 'level', 'skill', 'respec', 'kit:rpg'],
+    tags: ['rpg', 'stat', 'shrine', 'crystal', 'level', 'skill', 'respec'],
     description: 'A floating crystal on a plinth. Point: +1 stat point (once). Skill: +1 skill point (once). Blessing: a stat boost for 3 minutes. Respec: refund every stat and skill point',
     props: {
       mode: S('Gives', ['point', 'skill', 'blessing', 'respec'], 'point', 'point = a stat point, skill = a skill point (both once per save), blessing = +3 x amount to the stat for 3 min, respec = refund all points'),
@@ -607,14 +499,14 @@ const defs = [
   },
   {
     ...common, id: 'rpg_companion_recruit', category: 'items', inside: { when: ['talked', 'hit'] }, label: 'Companion', size: [1, 1.6, 1], scaleMode: 'uniform', npc: true,
-    tags: ['rpg', 'companion', 'party', 'ally', 'follower', 'recruit', 'npc', 'people', 'kit:rpg'],
-    description: 'Someone who can join your party (2 at once): they follow, fight by role and use a skill. Bruiser, Ranger, Mender, Tinker, Scout or Bard. They travel with you to other levels of the game',
+    tags: ['rpg', 'companion', 'party', 'ally', 'follower', 'recruit', 'npc', 'people'],
+    description: 'Someone who comes along, two at once: they follow, fight by role and use a skill. Bruiser, Ranger, Mender, Tinker, Scout or Bard. They travel with you to other levels of the game',
     props: {
-      archetype: S('Companion', RPG_ARCHETYPES.map((a) => a.id), 'retired_knight', RPG_ARCHETYPES.map((a) => `${a.id}: ${a.label} (${ROLE_LABEL[a.role]})`).join(' | ')),
+      archetype: S('Companion', KINDS.map((a) => a.id), 'retired_knight', KINDS.map((a) => `${a.id}: ${a.label} (${roleOf(a)})`).join(' | ')),
       name: T('Name', '', 'Empty = the companion\'s own name'),
       look: S('Palette', ['', ...STYLE_OPTS], '', 'Empty = their own colours'),
       cost: N('Price (coins)', 0, 0, 999, 5, 'Coins to hire them (0 = joins for free)'),
-      minLevel: N('Needs level', 0, 0, 50, 1, 'Joins only heroes of this level or more'),
+      minLevel: N('Needs level', 0, 0, 50, 1, 'Comes along only from this level on (where Lad has levels)'),
       wander: N('Wander radius', 1.5, 0, 10, 0.5, 'How far they stroll before joining'),
     },
     buildMesh: (part, kit) => compMesh(part, kit),
@@ -622,14 +514,14 @@ const defs = [
   },
   {
     ...common, id: 'rpg_companion', category: 'items', label: 'Companion (travelling)', hidden: true, size: [1, 1.6, 1], scaleMode: 'none', npc: true,
-    tags: ['rpg', 'companion', 'kit:rpg'], description: 'A party member carried over from another level (spawned by the RPG layer)',
-    props: { archetype: S('Companion', RPG_ARCHETYPES.map((a) => a.id), 'retired_knight'), name: T('Name', ''), look: S('Palette', ['', ...STYLE_OPTS], ''), key: T('Key', ''), joined: BO('Joined', true) },
+    tags: ['rpg', 'companion'], description: 'A party member carried over from another level (play/helpers.js puts it there)',
+    props: { archetype: S('Companion', KINDS.map((a) => a.id), 'retired_knight'), name: T('Name', ''), look: S('Palette', ['', ...STYLE_OPTS], ''), key: T('Key', ''), joined: BO('Joined', true) },
     buildMesh: (part, kit) => compMesh(part, kit),
     create: (part, ctx) => new Companion(part, ctx),
   },
   {
     ...common, id: 'rpg_level_gate', category: 'items', label: 'Level Gate', size: [4.8, 4.9, 1], scaleMode: 'none',
-    tags: ['rpg', 'gate', 'door', 'level', 'lock', 'requirement', 'kit:rpg'],
+    tags: ['rpg', 'gate', 'door', 'level', 'lock', 'requirement'],
     description: 'A portcullis with a plaque: the bars rise once the hero reaches a level, has enough of a stat, finished a quest, reached a goal or has something in the bag. Walk up to see what it needs',
     props: {
       need: S('Opens when', Object.keys(GATE_COL), 'level', 'level = hero level, stat = a stat at least, quest = a quest is done, item = an item in the bag, goal = one of the goals made for several places (Level settings, Goals)'),
@@ -657,7 +549,7 @@ const defs = [
   },
   {
     ...common, id: 'rpg_signpost', category: 'items', label: 'Waypost', size: [1.5, 2.7, 1], scaleMode: 'none',
-    tags: ['rpg', 'signpost', 'waypoint', 'fast travel', 'teleport', 'map', 'kit:rpg'],
+    tags: ['rpg', 'signpost', 'waypoint', 'fast travel', 'teleport', 'map'],
     description: 'Walk past it once and its lantern lights: it becomes a fast-travel point on the journal map. Interact to open the map',
     props: { name: T('Name', 'Village Square', 'Shown on the map') },
     buildMesh: (part, kit) => signMesh(part, kit),
@@ -666,7 +558,7 @@ const defs = [
   },
   {
     ...common, id: 'rpg_map_marker', category: 'logic', label: 'Map Marker', size: [1, 1.6, 1], scaleMode: 'none',
-    tags: ['rpg', 'marker', 'place', 'quest', 'pin', 'map', 'spot', 'kit:rpg'],
+    tags: ['rpg', 'marker', 'place', 'quest', 'pin', 'map', 'spot'],
     description: 'A place with a name, for goals: go there, lead someone there, or use something there. It can have a pin on the map',
     props: {
       name: T('Name', 'old_well', 'Goals and quests use this name'), label: T('Map label', 'Old Well', 'Text on the map pin'),
@@ -678,7 +570,7 @@ const defs = [
   },
   {
     ...common, id: 'rpg_rest_spot', category: 'items', label: 'Campsite', size: [2.4, 0.8, 2], scaleMode: 'none',
-    tags: ['rpg', 'rest', 'camp', 'heal', 'checkpoint', 'bed', 'kit:rpg'],
+    tags: ['rpg', 'rest', 'camp', 'heal', 'checkpoint', 'bed'],
     description: 'A bedroll by a campfire: rest to heal fully and make it your checkpoint. Companions who were knocked out wake up',
     props: { name: T('Name', 'Campsite', 'Shown when you rest') },
     buildMesh: (part, kit) => restMesh(part, kit),
@@ -687,7 +579,7 @@ const defs = [
   },
   {
     ...common, id: 'rpg_drop', category: 'items', label: 'Loot Drop', hidden: true, size: [0.5, 0.5, 0.5], scaleMode: 'none',
-    tags: ['rpg', 'loot', 'kit:rpg'], description: 'A dropped item flying to the hero (spawned by the RPG layer)', props: {},
+    tags: ['rpg', 'loot'], description: 'A dropped item flying to the hero (play/loot.js puts it there)', props: {},
     buildMesh: (part, kit) => dropMesh(part, kit),
     create: (part, ctx) => new Drop(part, ctx),
   },

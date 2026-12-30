@@ -13,8 +13,8 @@
 //       franchise's defs (it is a normal 'home_f_<id>' part); src/parts/kit_home.js fills in colliders / create / the mesh fallback.
 //   defineFish(franchise, fish) / defineBug(franchise, bug)   extra catchables (same records as src/kits/home/data/nature.js)
 //   defineBagItem(franchise, {id, label, icon?, desc?, value?, group?, use?})   an RPG bag item (HOOKS3 w4_champ): quest `collect`
-//       targets, loot, shop and rewards accept its id; `use` = an engine use record (src/kits/rpg/data/items.js verbs: heal, mana, ...)
-//       makes it a usable 'tool' (group defaults to 'tool' with a use, else 'key'); icon = a ui/rpg/icons key (default the group)
+//       targets, loot, shop and rewards accept its id; `use` = an engine use record (systems/items/items.js verbs: heal, mana, ...)
+//       makes it a usable 'tool' (group defaults to 'tool' with a use, else 'key'); icon = a ui/itemIcons.js key (default the group)
 //   kitData(kind) -> live list / map, kitDataVersion() (bumps on every define), onKitData(fn) -> unsubscribe
 import { furnitureTraits, HOME_USE_PROP } from './furniture.js';
 const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

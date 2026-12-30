@@ -26,7 +26,7 @@ import {cleanMoveset} from '../play/player/moveset.js';
 //               got?: n (persistent collectibles), worldStars?: {world, n}, have?: {kind, n} (W5a I3 typed collectibles) } }]   (AND)
 //   levels[id] also: blurb?: text, medals?: { gold, silver, bronze } (seconds)   (W5a I5: door card, LevelClear, challenge kit)
 //   rev?: integer (W5a: bumped when a release changes $pids; built-in games)   options.assist?: { extraHearts, slowClock, skipAfter } (I6)
-//   systems: { rpg?, battle?, cards?, home?, kart?, challenge? }   opt-in kits (truthy = enabled; an object holds that kit's settings)
+//   systems: { battle?, cards?, home?, kart?, challenge? }   opt-in kits (truthy = enabled; an object holds that kit's settings)
 //   story: { dialogues: {}, cutscenes: {}, intro: [{ text, who? }], outro: [{ text, who? }] }  game-wide; levels may carry their own
 //   credits: { sections: [{ title, names: [] }], after: levelId|null }  (after = the finale; default: last level of the last world)
 //   options: { dying?: what a death costs, lives included (dying.js), onFinish: 'credits'|'roam', savesWhen: 'clear+hub'|'clear'|'always' }
@@ -73,7 +73,7 @@ export const LOGO_STYLES = ['chunky', 'rounded', 'neon', 'carved', 'paper', 'ste
 export const TITLE_PARTICLES = ['none', 'leaves', 'snow', 'stars', 'confetti', 'bubbles'];
 export const WORLD_SELECT = ['hub', 'map', 'list', 'order'];
 export const MAP_STYLES = ['dot', 'flag', 'island', 'planet'];
-export const KITS = ['rpg', 'battle', 'cards', 'home', 'kart', 'challenge', 'quest', 'view', 'mode', 'puzzle']; // W5a I1: + quest
+export const KITS = ['battle', 'cards', 'home', 'kart', 'challenge', 'quest', 'view', 'mode', 'puzzle']; // W5a I1: + quest
 export const STAR_TYPES = ['bonus_star'];          // parts that add a persistent star to their level
 export const ENTRY_TYPE = 'entry_point';
 export const WORLD_COLORS = [0x4fb4ff, 0x52c76a, 0xff9a2e, 0x9b6bff, 0xff5a7a, 0x2ec4b6, 0xffc61a, 0x7a8cff];

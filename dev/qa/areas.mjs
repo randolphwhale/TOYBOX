@@ -22,13 +22,13 @@ try{
  G.frames(3);ctx().game.hearts=2;ctx().game.coins=23;
  ctx().signals.set('gate',true);ctx().signals.setValue('count',14);
  ctx().rules.flags.set('torch',true);ctx().rules.vars.set('score',13);
- ctx().save.data.home.design='azure';ctx().save.data.rpg={v:1,xp:55};ctx().save.data.party=[{nickname:'QA'}];
+ ctx().save.data.home.design='azure';ctx().save.data.bag={fish_pie:55};ctx().save.data.party=[{nickname:'QA'}];
  G.world().entities.find(e=>e.part?.type==='coin').collect(ctx());
  assert.equal(G.runner.travelTo('area:'+id+'#missing'),false);
  assert.equal(G.runner.travelTo('area:'+id+'#stairs'),true);
  assert.equal(G.hero().pos.x,3);assert.equal(ctx().game.hearts,2);assert.equal(ctx().game.coins,24);
  assert.equal(ctx().rules.flags.get('torch'),false);assert.equal(ctx().signals.get('gate'),false);
- assert.equal(ctx().save.data.home.design,'azure');assert.equal(ctx().save.data.rpg.xp,55);assert.equal(ctx().save.data.party[0].nickname,'QA');
+ assert.equal(ctx().save.data.home.design,'azure');assert.equal(ctx().save.data.bag.fish_pie,55);assert.equal(ctx().save.data.party[0].nickname,'QA');
  ctx().game.hearts=1;assert.ok(G.travel(b));assert.equal(ctx().game.hearts,1);assert.equal(ctx().game.coins,0);
  assert.ok(G.travel(a));assert.equal(ctx().game.coins,24);assert.equal(ctx().signals.get('gate'),true);assert.equal(ctx().signals.value('count'),14);
  assert.equal(ctx().rules.flags.get('torch'),true);assert.equal(ctx().rules.vars.get('score'),13);
@@ -44,14 +44,14 @@ const R=await openGame(game,{from:a,unlockAll:true,quiet:false});
 try{
  const c=R.world().ctx;
  const starter=await c.kits.battle.pickStarter(['tumblet'],5);
- c.kits.rpg.giveXp(9,'test');const xp=c.kits.rpg.xp;
+ c.growth.giveXp(9,'test');const xp=c.growth.xp;assert.ok(xp>0);
  c.kits.home.home.plots.house={wall:'red',items:[{id:'desk',x:1,z:3}]};
  c.equipment.give('base_wooden_sword');
  R.frames(3);assert.ok(R.travel(b));R.frames(2);
  const next=R.world().ctx;
  assert.equal(next.kits.battle.store.party[0].species,starter.species);
- assert.equal(next.kits.rpg.xp,xp);
+ assert.equal(next.growth.xp,xp);
  assert.ok(next.equipment.has('base_wooden_sword'));
  assert.ok(R.travel(a));assert.equal(R.world().ctx.kits.home.home.plots.house.items[0].z,3);
- console.log('PASS live starter and RPG transfer to plain level, weapon and home layout restoration');
+ console.log('PASS live starter and XP transfer to plain level, weapon and home layout restoration');
 }finally{R.close()}

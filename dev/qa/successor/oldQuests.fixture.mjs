@@ -1,0 +1,20 @@
+// Quests as the older RPG kit made them (its templates), to check that they still read and play (quests.test.mjs).
+export const QUEST_TEMPLATES = [
+  { id: 'fetch', label: 'Fetch errand', make: (g = 'Baker') => ({ name: 'A Sticky Errand', giver: g, summary: `${g} needs honeycomb for the festival cakes.`, offer: 'The bees in the east grove make the best honeycomb. Bring me three?',
+    steps: [{ type: 'collect', item: 'honeycomb', n: 3 }, { type: 'bring', item: 'honeycomb', n: 3, who: g }], rewards: { xp: 60, sparks: 20, items: [{ id: 'honey_toast', n: 2 }] } }) },
+  { id: 'hunt', label: 'Monster hunt', make: (g = 'Captain') => ({ name: 'Clear the Road', giver: g, summary: 'Wild critters keep ambushing travellers on the road.', offer: 'Thin them out, would you? Five should teach the rest some manners.',
+    steps: [{ type: 'defeat', enemy: '', n: 5 }, { type: 'talk', who: g }], rewards: { xp: 90, sparks: 30, table: 'treasure_s' } }) },
+  { id: 'delivery', label: 'Delivery run', make: (g = 'Postie') => ({ name: 'Special Delivery', giver: g, summary: 'A sealed letter must reach the far tower.', offer: 'My knees say no to stairs. Take this letter up for me?',
+    steps: [{ type: 'talk', who: g }, { type: 'goto', where: 'tower', radius: 5 }, { type: 'bring', item: 'sealed_letter', n: 1, who: 'Keeper' }], rewards: { xp: 70, sparks: 25 } }) },
+  { id: 'mystery', label: 'Mystery', make: (g = 'Inspector') => ({ name: 'The Missing Bell Clapper', giver: g, summary: 'The village bell has gone quiet. Someone took the clapper.', offer: 'Ask around. Somebody saw something.',
+    steps: [{ type: 'talk', who: 'Farmer' }, { type: 'talk', who: 'Smith' }, { type: 'choice', prompt: 'Who took it?', options: [{ label: 'Accuse the crows', goto: 's4' }, { label: 'Accuse the smith', goto: 's5' }] },
+      { type: 'goto', where: 'crow_nest', radius: 4, id: 's4' }, { type: 'talk', who: g, id: 's5' }], rewards: { xp: 120, sparks: 30 } }) },
+  { id: 'tournament', label: 'Tournament', make: (g = 'Herald') => ({ name: 'The Toybox Cup', giver: g, summary: 'Three rounds, one cup.', offer: 'Sign up! Win three contests to lift the cup.',
+    steps: [{ type: 'win', contest: 'any', n: 1 }, { type: 'win', contest: 'any', n: 1 }, { type: 'win', contest: 'any', n: 1 }, { type: 'talk', who: g }], rewards: { xp: 200, sparks: 60, table: 'treasure_m' } }) },
+  { id: 'collector', label: 'Collector', make: (g = 'Naturalist') => ({ name: 'Field Notes', giver: g, summary: 'Catalogue the local critters.', offer: 'Catch three creatures for my notes. Gently!',
+    steps: [{ type: 'catch', what: '', n: 3 }, { type: 'talk', who: g }], rewards: { xp: 80, sparks: 25, items: [{ id: 'growth_gummy', n: 1 }] } }) },
+  { id: 'rescue', label: 'Rescue', make: (g = 'Mother') => ({ name: 'Lost in the Woods', giver: g, summary: 'A child wandered off into the woods.', offer: 'Please, find my little one and bring them home!',
+    steps: [{ type: 'goto', where: 'Lost Kid', radius: 4 }, { type: 'escort', who: 'Lost Kid', where: g, radius: 3 }], rewards: { xp: 100, sparks: 30, items: [{ id: 'bond_biscuit', n: 1 }] } }) },
+  { id: 'build', label: 'Build project', make: (g = 'Builder') => ({ name: 'Mend the Bridge', giver: g, summary: 'The rope bridge needs planks.', offer: 'Craft two planks at a workbench and I will do the rest.',
+    steps: [{ type: 'make', item: '', n: 2 }, { type: 'useAt', item: '', where: 'bridge', verb: 'Lay planks' }, { type: 'talk', who: g }], rewards: { xp: 90, sparks: 30 } }) },
+];

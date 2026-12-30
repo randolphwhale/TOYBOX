@@ -2,7 +2,7 @@
 //
 //   table = { label?, rolls, entries: [entry], guaranteed?: [entry], pity?: N }     N: gear at least every N rolls
 //   entry = { piece: 'heart', props?, scale?, w, n: [from, to] }                    a piece of the level
-//         | { give: 'heart_tonic' | 'gear:…' | 'sparks' | 'xp' | 'table:<name>' | 'nothing', w, n, lvl?: [from, to] }    kits/rpg/data/loot.js
+//         | { give: 'heart_tonic' | 'gear:…' | 'sparks' | 'xp' | 'table:<name>' | 'nothing', w, n, lvl?: [from, to] }    systems/items/tables.js
 //   w: its chance, against those of the other entries. The editor keeps them adding up to 100, so it reads as a percentage.
 // Shared tables have a name: level.ext.tables[name], or the older level.ext.rpg.loot[name]. A table of the first kind does not turn RPG on.
 import { MAX_COUNT } from './insideRules.js';

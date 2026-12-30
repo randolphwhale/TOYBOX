@@ -31,16 +31,12 @@ ok('kind and exactly that colour; own settings win');
 }
 ok('no RPG: health, power, what is inside');
 
-{ // with RPG
-  const s = world([W({ $look: RED }), W({ $look: RED, $lvl: 1, $hp: 1 }, [3, 0, 5])], { species: { red } }, { rpg: { enemyLevel: 1, spread: 0 } }); s.run(5); const [a, b] = only(s, 'enemy_walker'); assert.deepEqual([a.rpg.lvl, b.rpg.lvl], [4, 1]); assert(a.hp > b.hp * 3); assert.deepEqual(s.errs, []);
-}
-ok('RPG: level and health');
 
 { // a level's own version over the game's; only the kinds a level has; what it holds brings its kit; stored with the game
   const g = emptyGame('T'); g.options.species = { red, plain, far: { ...red, kind: 'enemy_spinner' } }; const L = () => ({ version: 1, name: 'x', settings: { species: { plain: { ...plain, $hp: 5 } } }, parts: [W({ $look: RED })] });
   let l = settle(giveGame(L(), g)); assert.deepEqual([Object.keys(l.settings.species).sort(), l.settings.species.plain.$hp], [['plain', 'red'], 5]); l = L(); l.settings.species = { red: null }; assert.deepEqual(Object.keys(settle(giveGame(l, g)).settings.species), ['plain'], 'a level can do without one');
   assert.equal(settle({ version: 1, name: 'x', settings: {}, parts: [W()] }).settings.species, undefined, 'an old level has none');
-  assert(kitsFor({ parts: [W()], settings: { species: { a: { ...red, $inside: { items: [{ piece: 'rpg_companion_recruit' }] } } } } }, true).includes('rpg'));
+  assert(kitsFor({ parts: [W()], settings: { species: { a: { ...red, $inside: { items: [{ piece: 'bt_storage' }] } } } } }, true).includes('battle'));
   assert.deepEqual(validateGame(JSON.parse(JSON.stringify(g))).game.options.species.red.$hp, 3);
 }
 ok('game and level');

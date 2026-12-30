@@ -4,6 +4,7 @@
 //   settings.skills = { on, list: [{ id, label, price: { of, n }, after, gives: [{ id, value }] }] }       price of: 'points', 'coins', 'gift' (only given). after: the skill it needs
 // Absent: there as soon as a piece or a rule of the level uses them. { on: false } is never. Without a list: the usual six, the usual twelve.
 // What Lad has of them is kept by play/growth.js, for each character by itself. An effect 'stat:<id>' raises a stat while it lasts.
+import { oldRpg } from './oldRpg.js';
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), G = (id, value, per) => (per > 1 ? { id, value, per } : { id, value });
 export const MOST_POINTS = 99;
 export const SIX = [
@@ -37,8 +38,8 @@ export const newId = (label, list) => { const b = String(label || 'new').toLower
 // what in this level uses stats, or skills, in words, or false
 const all = (level, re) => re.test(JSON.stringify([level?.ext?.rules || 0, level?.ext?.dialogues || 0, level?.settings?.levels?.gives || 0, level?.settings?.wardrobe || 0, level?.settings?.weapons || 0]));
 const piece = (level, f) => (level?.parts || []).some((p) => f(p?.type, p?.props || {}));
-export const asksForStats = (level) => (piece(level, (t, p) => t === 'rpg_level_gate' && p.need === 'stat') && 'a Level Gate asks for a stat') || (piece(level, (t, p) => t === 'rpg_stat_shrine' && ['point', 'blessing'].includes(p.mode ?? 'point')) && 'a Stat Shrine is here') || (all(level, /"(stat:\w+|points:stat)"/) && 'something here gives or asks for a stat');
-export const asksForSkills = (level) => (piece(level, (t, p) => t === 'rpg_stat_shrine' && p.mode === 'skill') && 'a Stat Shrine gives a skill point') || (all(level, /"(skill:\w+|points:skill|teachSkill|skillLearned)"/) && 'something here gives or asks for a skill');
+export const asksForStats = (level) => (piece(level, (t, p) => t === 'rpg_level_gate' && p.need === 'stat') && 'a Level Gate asks for a stat') || (piece(level, (t, p) => t === 'rpg_stat_shrine' && ['point', 'blessing'].includes(p.mode ?? 'point')) && 'a Stat Shrine is here') || (all(level, /"(stat:\w+|points:stat)"/) && 'something here gives or asks for a stat') || oldRpg(level);
+export const asksForSkills = (level) => (piece(level, (t, p) => t === 'rpg_stat_shrine' && p.mode === 'skill') && 'a Stat Shrine gives a skill point') || (all(level, /"(skill:\w+|points:skill|teachSkill|skillLearned)"/) && 'something here gives or asks for a skill') || oldRpg(level);
 const here = (on, why) => (on === false ? false : on ? 'you turned it on' : why());
 export const statsHere = (level) => here(statsOf(level?.settings).on, () => asksForStats(level)), skillsHere = (level) => here(skillsOf(level?.settings).on, () => asksForSkills(level));
 

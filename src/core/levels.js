@@ -5,6 +5,7 @@
 //     from           XP for beating an enemy as made (its own XP bar multiplies it, systems/enemyLevels.js), for a coin, a star, a finished goal
 //     gives          an effect (play/effects.js), 'move:<name>', or points to spend: 'points:stat', 'points:skill' (core/stats.js). every: at each so many levels. at: once, at that level
 // Absent: he has levels as soon as a piece or a rule of the level asks for one or gives XP. { on: false } is never.
+import { oldRpg } from './oldRpg.js';
 import { skillsHere, statsHere } from './stats.js';
 
 export const LEVELS = { top: 10, first: 50, more: 25, from: { enemy: 8, coin: 0, star: 0, goal: 0 }, gives: [{ id: 'hearts', value: 1, every: 1 }] };
@@ -37,8 +38,8 @@ export function givenBy(L, n) {
 }
 // does anything in this level ask for a level or give XP? -> why, in words, or false
 export function asksForLevels(level) {
-  for (const p of level?.parts || []) if (p?.type === 'rpg_level_gate' && (p.props?.need ?? 'level') === 'level') return 'a Level Gate';
-  const text = JSON.stringify(level?.ext?.rules || ''); if (/"do":"giveXp"/.test(text)) return 'a rule gives XP'; if (/"on":"levelReached"|"stat":"(level|xp)"/.test(text)) return 'a rule asks for his level';
-  return false;
+  for (const p of level?.parts || []) if (p?.type === 'rpg_level_gate' && (p.props?.need ?? 'level') === 'level') return 'a Level Gate'; else if (p?.type === 'rpg_companion_recruit' && p.props?.minLevel > 1) return 'a Companion asks for a level';
+  const text = JSON.stringify(level?.ext?.rules || ''); if (/"do":"giveXp"/.test(text)) return 'a rule gives XP'; if (/"on":"levelReached"|"stat":"(level|xp)"/.test(text)) return 'a rule asks for his level'; if (/"do":"rpgXp"/.test(JSON.stringify(level?.ext?.dialogues || ''))) return 'a conversation gives XP';
+  return oldRpg(level);
 }
 export const levelsHere = (level) => { const on = levelsOf(level?.settings).on; return on === false ? false : on ? 'you turned it on' : asksForLevels(level); };

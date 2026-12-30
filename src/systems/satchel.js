@@ -172,7 +172,6 @@ export function createSatchel(ctx) {
   function onFoe(d) {
     if (S.disposed) return;
     const e = d?.entity; if (!e || e.quietDeath || e.isPal || e.tamed || e.noDrops || e.part?.props?.noDrops) return;
-    if (e.rpg && ctx.kits?.rpg) return; // W3-08: the RPG loot tables drop for levelled foes instead
     const fr = e.def?.franchise || e.part?.franchise || 'meadow';
     const pool = FOE_DROPS[fr] || [FALLBACK_POOL[hashStr(fr) % FALLBACK_POOL.length], FALLBACK_POOL[(hashStr(fr) >> 4) % FALLBACK_POOL.length]];
     const boss = !!(e.isBoss || e.def?.boss);

@@ -2,14 +2,13 @@
 //   heroPower(ctx, hit)    times the damage of one of his hits     createHeroHits(ctx): the system. It joins ctx.hitHooks and minds mana and what beating a foe gives
 //   slipped(ctx, p)        he slips this hit                       harmOf(ctx)     times what a hit takes
 //   saved(ctx, p, left)    hearts left after a hit that would have been the last (PlayerController._loseHearts)
-// The RPG kit has numbers of its own for its stats and gear (kits/rpg/engine.js); these count on top of them.
 import { hitFamily, isHeroHit } from '../systems/hitKinds.js';
 
 const OF = { melee: 'melee', ranged: 'ranged', spell: 'spells', move: 'stomps' };
 const isFoe = (e) => !!e && !e.isPal && !e.friendly && (e.isEnemy || e.def?.category === 'enemies');
 const total = (ctx, id) => ctx.effects?.total?.(id) ?? (id === 'crit' || id === 'dodge' || id === 'wave' || id === 'spoils' ? 0 : 1);
 const chance = (ctx, percent) => percent > 0 && ctx.rng() * 100 < percent;
-const ofFriend = (hit) => [hit?.from, hit?.owner].some((x) => x && (x.isPal || x.isHelper || (x.friendly && x.isActor))) || !!hit?.rpgComp;
+const ofFriend = (hit) => [hit?.from, hit?.owner].some((x) => x && (x.isPal || x.isHelper || (x.friendly && x.isActor)));
 export const heroPower = (ctx, hit) => total(ctx, 'damage') * total(ctx, OF[hitFamily(hit)]);
 export const harmOf = (ctx) => total(ctx, 'harm');
 export function slipped(ctx, p) {

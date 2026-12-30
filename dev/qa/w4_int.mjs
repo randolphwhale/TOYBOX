@@ -45,7 +45,7 @@ const KD = await import('../../src/systems/kitdata.js');
   ok(gen.cardsOfSet('fold').length === n0, 'legend removed again (test hygiene)');
 }
 {
-  const loot = await import('../../src/kits/rpg/data/loot.js');
+  const loot = await import('../../src/systems/items/tables.js');
   for (const name of ['cw_wreck', 'dune_relics', 'frost_cache', 'fern_cache', 'crumb_pantry', 'fold_desk_drawer', 'sw_prize']) ok(!!loot.lootTable(name, {}), 'franchise loot table usable anywhere: ' + name);
   ok(loot.lootTable('frost_cache', { loot: { frost_cache: { entries: [], rolls: 0, label: 'mine' } } }).label === 'mine', 'level table still wins');
   ok(loot.listTables({}).includes('dune_tomb'), 'listTables shows franchise tables');

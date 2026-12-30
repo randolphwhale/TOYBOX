@@ -106,9 +106,6 @@ export const SYSTEMS = [
     need: (l) => l.settings?.time?.count === 'down' && +l.settings.time.total > 0 && l.settings.time.mode !== 'still' && 'the days run out',
     matters: 'morning, day, evening or night begins, a new day starts, or the weather turns', watch: (c) => [c.clock?.phase, c.sky?.day, c.sky?.left, c.weather?.kind].join() },
   // ---- systems a piece can call for
-  { id: 'rpg', label: 'RPG', icon: 'backpack', kit: 'rpg', blurb: 'Levels, stats, loot and quests. Its health card takes the place of the hearts', el: ['.rpg-hud'], first: 'start', early: true, needs: (c) => c.kits?.rpg?.state?.xp > 0 || (c.game?.hearts ?? 0) < (c.game?.maxHearts ?? 0),
-    need: () => 'it is Lad\u2019s health', now: () => true, matters: 'health, experience, gold or a quest changes. Stays while health is low',
-    watch: (c) => { const K = c.kits?.rpg, S = K?.state, R = K?.R; return [Math.round(R?.hp || 0), R?.maxHp, S?.xp, S?.lvl, S?.gold, S?.points, R?.buffs?.length, shown('.rpg-quest .qn,.rpg-quest .pn,.rpg-feed')].join(); }, hold: (c) => { const R = c.kits?.rpg?.R; return R?.hp < R?.maxHp * 0.3; } },
   { id: 'home', label: 'Home & cosy', icon: 'heart', kit: 'home', blurb: 'Decorating, gardens, fishing and bugs, with daily routines' },
   { id: 'battle', label: 'Pet battles', icon: 'characters', kit: 'battle', blurb: 'Turn-based battles with pets and trainers' },
   { id: 'cards', label: 'Trading cards', icon: 'stamp', kit: 'cards', blurb: 'Card packs, a binder and card duels' },
