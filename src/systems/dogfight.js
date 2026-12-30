@@ -27,7 +27,7 @@ import { getCraft } from './api.js';
 import { craftMesh, craftModel } from './flight.js';
 import { teamColor } from './teams.js';
 import { dogfightUI } from '../ui/hud/dogfight.js';
-import { rewindKeep } from '../play/rewindOrder.js';
+import { gameStore } from '../game/gameStore.js';
 
 export const STORE_KEY = 'toybox.dogfight.v1';
 export const SKILLS = {
@@ -43,10 +43,10 @@ const BOLT_SPEED = 58, BOLT_LIFE = 1.5, MAX_BOLTS = 90;
 
 // ------------------------------------------------------------------ persistence
 const blank = () => ({ v: 1, bests: {}, kills: 0, docks: 0 });
-export function loadDogfight() {
+export function loadDogfight() { try { return tidy(JSON.parse(globalThis.localStorage?.getItem(STORE_KEY) || 'null')); } catch (e) { return blank(); } }
+function tidy(d) {
   try {
-    const raw = globalThis.localStorage?.getItem(STORE_KEY); if (!raw) return blank();
-    const d = JSON.parse(raw); const out = blank(); if (!d || typeof d !== 'object') return out;
+    const out = blank(); if (!d || typeof d !== 'object') return out;
     if (d.bests && typeof d.bests === 'object') for (const k in d.bests) if (Number.isFinite(+d.bests[k]) && +d.bests[k] > 0) out.bests[k] = +d.bests[k];
     out.kills = Math.max(0, d.kills | 0); out.docks = Math.max(0, d.docks | 0);
     return out;
@@ -325,7 +325,7 @@ export function ensureDogfight(ctx) {
 }
 
 export function createDogfight(ctx) {
-  const data = rewindKeep(loadDogfight());
+  const store = gameStore(ctx, 'dogfight', tidy, loadDogfight, saveDogfight), data = store.data;
   const ui = dogfightUI();
   const fighters = new Set(), gates = new Set(), bays = new Set(), squads = new Set();
   const bolts = [];
@@ -414,7 +414,7 @@ export function createDogfight(ctx) {
       const p = ctx.player, from = hit?.from?.owner ?? hit?.from;
       const byPlayer = from === p || from === p?.mounted || hit?.from?.isPlayer || hit?.owner === p;
       if (!f.friendly && byPlayer) {
-        sessionKills++; data.kills++; saveDogfight(data);
+        sessionKills++; data.kills++; store.save();
         const words = ['Splash one!', 'Bandit down!', 'Scratch one!', 'Nice shot!', 'Got him!'];
         flash(sessionKills >= 3 && sessionKills % 5 === 0 ? `${sessionKills} kills! Ace!` : words[sessionKills % words.length]);
         sfx(ctx, 'cheer', f.pos, { volume: 0.4 });
@@ -480,7 +480,7 @@ export function createDogfight(ctx) {
     _finishSlalom(g) {
       const t = sl.t, key = levelKey + ':' + sl.course, prev = data.bests[key];
       const rec = prev == null || t < prev;
-      if (rec) { data.bests[key] = Math.round(t * 100) / 100; saveDogfight(data); }
+      if (rec) { data.bests[key] = Math.round(t * 100) / 100; store.save(); }
       sl.on = false; sl.done = t; sl.doneT = 6; sl.best = data.bests[key];
       sl.msg = rec ? (prev == null ? 'First run!' : `New best! (-${fmtTime(prev - t)})`) : `Best ${fmtTime(prev)}`;
       sfx(ctx, rec ? 'win' : 'cheer'); flash(rec ? 'New best time!' : 'Slalom clear!', 2.2);
@@ -509,7 +509,7 @@ export function createDogfight(ctx) {
       bay.setDocked(cr);
       cr.speed = 0; cr.parked = true; cr.body.vel.set(0, 0, 0); cr.fuel = cr.maxFuel; cr.hp = cr.maxHull;
       try { cr.home?.copy(bay.pos).setY(bay.pos.y + 0.6); cr.homeYaw = cr.yaw; } catch (e) {}
-      data.docks++; saveDogfight(data);
+      data.docks++; store.save();
       dock.doneT = 3.5; flash('Docked! Welcome aboard', 2.4);
       sfx(ctx, 'win'); fx(ctx, 'confetti', bay.pos.clone().setY(bay.pos.y + 3), { count: 40, speed: 7 });
       try { ctx.game?.setCheckpoint?.(bay.pos.clone().setY(bay.pos.y + 0.5), bay.yaw + Math.PI); } catch (e) {}

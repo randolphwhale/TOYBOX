@@ -6,13 +6,14 @@
 //   - FUSIONS: 29 entries keyed by an aspect pair; first match in table order wins. Effects are built only from existing calls:
 //     ctx.combat.explode, actor onHit (element hits), ctx.elements (area / ignite / soak), ctx.weather.push/pop (visual weather),
 //     ctx.spawn (helper sprites, coins), ctx.game.heal, particles, camera shake, plus small pooled-geometry glow meshes.
-//   - discoveries persist in localStorage 'toybox.fusion.v1' ({v:1, found:{id:count}}); a new one shows a "NEW FUSION!" card once.
+//   - discoveries belong to the game being played (game/gameStore.js); for a level on its own, localStorage 'toybox.fusion.v1' ({v:1, found:{id:count}}); a new one shows a "NEW FUSION!" card once.
 //   - emits ctx.events 'fusion' {id, label, isNew, aspects:[a,b], spells:[idA,idB], pos}.
 // API: acquireFusion(ctx, {window}) -> sys, releaseFusion(ctx), aspectsOf(rec), findFusion(aspA:Set, aspB:Set), FUSIONS, ASPECTS,
-//   loadDiscovered() -> {id:count}, isDiscovered(id), bookData(windowSec) (rows for the HUD tome panel), FUSION_STORE_KEY.
+//   sys.found {id:count}, bookData(windowSec, found) (rows for the HUD tome panel), FUSION_STORE_KEY.
 import * as THREE from 'three';
 import { getSpell } from './api.js';
 import { fusionUI } from '../ui/hud/fusion.js';
+import { gameStore } from '../game/gameStore.js';
 import { spellMeta, SPELL_META } from './spells.js';
 
 export const FUSION_STORE_KEY = 'toybox.fusion.v1';
@@ -81,15 +82,12 @@ export function aspectsOf(rec) {
 }
 
 // ------------------------------------------------------------------ persistence
-let found = null;
-export function loadDiscovered() {
-  if (found) return found;
-  found = {};
-  try { const raw = globalThis.localStorage?.getItem(FUSION_STORE_KEY); const o = raw ? JSON.parse(raw) : null; if (o && typeof o.found === 'object' && o.found) for (const k in o.found) if (Number.isFinite(+o.found[k])) found[k] = +o.found[k]; } catch (e) {}
-  return found;
-}
-const saveDiscovered = () => { try { globalThis.localStorage?.setItem(FUSION_STORE_KEY, JSON.stringify({ v: 1, found: loadDiscovered() })); } catch (e) {} };
-export const isDiscovered = (id) => (loadDiscovered()[id] || 0) > 0;
+// {id: count} of the game being played (game/gameStore.js); a level played on its own: what the browser keeps
+const tidy = (o) => { const found = {}; if (o && typeof o.found === 'object' && o.found) for (const k in o.found) if (Number.isFinite(+o.found[k])) found[k] = +o.found[k]; return { v: 1, found }; };
+const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(FUSION_STORE_KEY) || 'null'); } catch (e) { return null; } };
+const write = (d) => { try { globalThis.localStorage?.setItem(FUSION_STORE_KEY, JSON.stringify(d)); } catch (e) {} };
+let alone = null; // a browser that refuses storage: this session's
+const discoveries = (ctx) => gameStore(ctx, 'fusions', tidy, () => read() || alone, (d) => { alone = d; write(d); });
 
 // ------------------------------------------------------------------ shared geometry (lazy)
 const G = {};
@@ -542,8 +540,8 @@ export function findFusion(A, B) {
   return null;
 }
 const aspInfo = (k) => ({ key: k, ...(ASPECTS[k] || ASPECTS.arcane) });
-export function bookData(windowSec = 1.5) {
-  const d = loadDiscovered(); let n = 0;
+export function bookData(windowSec = 1.5, found = {}) {
+  const d = found; let n = 0;
   const rows = FUSIONS.map((f) => { const ok = (d[f.id] || 0) > 0; if (ok) n++; return { id: f.id, label: f.label, color: f.color, desc: f.desc, found: ok, count: d[f.id] || 0, a: aspInfo(f.a), b: aspInfo(f.b) }; });
   return { title: 'Fusion Tome', found: n, total: FUSIONS.length, rows, window: windowSec };
 }
@@ -563,7 +561,7 @@ export function releaseFusion(ctx) {
 }
 
 function createFusion(ctx) {
-  const ui = fusionUI();
+  const ui = fusionUI(), known = discoveries(ctx);
   const fxList = [];
   const kit = ctx.kit;
   const root = () => ctx.root || ctx.scene || null;
@@ -670,12 +668,12 @@ function createFusion(ctx) {
       for (const g of GRAND_FUSIONS) {
         const [x, y, z] = g.aspects, R = recent.map((r) => r.asp);
         const perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
-        if (perms.some(([i, j, k]) => R[i].has(x) && R[j].has(y) && R[k].has(z)) && !(sys.only === 'discovered' && !isDiscovered(g.id))) { pending = null; recent.length = 0; fireGrand(g); return; }
+        if (perms.some(([i, j, k]) => R[i].has(x) && R[j].has(y) && R[k].has(z)) && !(sys.only === 'discovered' && !(known.data.found[g.id] > 0))) { pending = null; recent.length = 0; fireGrand(g); return; }
       }
     }
     if (pending && pending.id !== ev.cast && now - pending.t <= sys.window) {
       const f = findFusion(pending.asp, asp);
-      if (f && !ctx.fusionOff && !(sys.only === 'discovered' && !isDiscovered(f.id))) { const first = pending.id; pending = null; trigger(f, first, ev.cast); return; }
+      if (f && !ctx.fusionOff && !(sys.only === 'discovered' && !(known.data.found[f.id] > 0))) { const first = pending.id; pending = null; trigger(f, first, ev.cast); return; }
     }
     pending = { id: ev.cast, asp, t: now, glyphs: [...asp].slice(0, 3).map((k) => ASPECTS[k] || ASPECTS.arcane), label: (rec.label || ev.cast) + ' + ?' };
   }
@@ -695,8 +693,8 @@ function createFusion(ctx) {
 
   function trigger(f, idA, idB) {
     const p = ctx.player; if (!p || p.dead || !p.pos) return;
-    const d = loadDiscovered(); const isNew = !(d[f.id] > 0);
-    d[f.id] = (d[f.id] || 0) + 1; saveDiscovered();
+    const d = known.data.found; const isNew = !(d[f.id] > 0);
+    d[f.id] = (d[f.id] || 0) + 1; known.save();
     const c = target(); c.now = now;
     try { f.run(H, c); } catch (e) { console.error('[fusion ' + f.id + ']', e); }
     // shared fusion flourish: twin aspect swirl at the hero
@@ -713,7 +711,7 @@ function createFusion(ctx) {
 
   function fireGrand(g) {
     const p = ctx.player; if (!p || p.dead || !p.pos) return false;
-    grandCd = now + 30; const d = loadDiscovered(); const isNew = !(d[g.id] > 0); d[g.id] = (d[g.id] || 0) + 1; saveDiscovered();
+    grandCd = now + 30; const d = known.data.found; const isNew = !(d[g.id] > 0); d[g.id] = (d[g.id] || 0) + 1; known.save();
     const c = target(); c.now = now;
     try { g.run(H, c); } catch (e) { console.error('[grand fusion ' + g.id + ']', e); }
     for (let i = 0; i < 3; i++) H.ring(p.pos, ASPECTS[g.aspects[i]]?.color ?? g.color, 0.4, 3 + i, 0.6, { y: 1 + i * 0.3 });
@@ -724,6 +722,7 @@ function createFusion(ctx) {
     return true;
   }
   const sys = {
+    get found() { return known.data.found; }, // {id: count}
     name: 'fusion', refs: 0, window: 1.5, disposed: false, flashT: 0, count: 0, bookNear: 0, H,
     trigger: (id, a = 'debug', b = 'debug') => { const f = byId(id); if (f) trigger(f, a, b); return !!f; },
     castGrand: (id) => { const g = getGrandFusion(id); return g ? fireGrand(g) : false; },
