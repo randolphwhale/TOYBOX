@@ -45,6 +45,9 @@ import { skySection } from './SkySettings.js';
 import { musicSection } from './MusicRoom.js';
 import { coinBonus } from '../core/coinBonus.js';
 import { coinBonusControls } from './coinBonusControls.js';
+import { healthOf } from '../core/health.js';
+import { healthControls } from './healthControls.js';
+import { runs } from '../game/systems.js';
 import { dyingControls } from './dyingSection.js';
 import { mergeDying, ownDying } from '../game/dying.js';
 import { deathZoneRow } from './tools/deathZoneTool.js';
@@ -149,6 +152,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('star', 14) + 'Starting hero' }), heroSel));
   { const hr = getHero(curHero) || getHero(loadHeroData().hero) || getHero(DEFAULT_HERO); const pa = PASSIVES[hr?.passive] || PASSIVES.none;
     hero.push(h('p', { class: 'tb-row-note' }, curHero ? `${hr.name}: ${pa.label} (${pa.text}).` : openGame() && !openGame().options?.playerChanges ? 'Players start as Lad and can swap at Hero Pedestals. The game\u2019s own page can set a hero for every level, or let players bring theirs.' : `Players start as their saved hero (yours: ${hr.name}, ${pa.label}). Lad has the classic feel; swap heroes in play at Hero Pedestals.`)); }
+  hero.push(own('health', healthRows(set, st, runs('rpg', lvl, st), heroWords(lvl))));
   hero.push(own('heroKit', row('Hero kit', ui.controlBool(st.heroKit !== false, (v) => set({ heroKit: v }, v ? 'Hero kit on' : 'Hero kit off')))));
   hero.push(h('button', { class: 'tb-act primary', style: { width: '100%', marginTop: '6px' }, 'data-tip': heroWords(lvl)('Lad\u2019s wardrobe'), 'data-sub': heroWords(lvl)('What he wears, outfits with weapons and spells, and when he can change'), html: icon('costume', 15) + heroWords(lvl)(' Lad\u2019s wardrobe\u2026'), onclick: () => openWardrobeMenu(ed, { scope: 'level' }) }), h('p', { class: 'tb-row-note' }, wardrobeSummary(lvl)));
   hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('costume', 14) + 'Costume' }), costumes.length
@@ -180,6 +184,11 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
     lvl.parts.length ? null : h('div', { class: 'tb-stat', style: { gridColumn: '1/-1' } }, 'No parts yet')),
   Object.keys(frc).length ? h('div', { class: 'tb-frstats' }, FRANCHISES.filter((f) => frc[f.id]).map((f) => h('button', { class: 'tb-frstat', style: { '--fr': hex(f.color) }, 'data-tip': f.label, 'data-sub': `${frc[f.id]} parts • click to select them`, onclick: () => ed.selectFranchise?.(f.id) }, h('i', {}, glyph(f)), h('b', {}, String(frc[f.id]))))) : null));
   return out;
+}
+function healthRows(set, st, rpg, W) {
+  const c = healthControls(healthOf(st), (health, label) => set({ health }, label)), unit = (key) => h('small', {}, c.unit(key));
+  return h('div', {}, row(h('span', { class: 'tb-lbl-ico', html: icon('heart', 14) + 'Health' }), c.show), row('Full health', [c.max, unit('max')]), row('A hit takes', [c.hit, unit('hit')]),
+    h('p', { class: 'tb-row-note' }, W(rpg ? 'RPG is on here, so Lad has its HP instead. These come back when RPG is off.' : c.note)));
 }
 function coinSection(set, st, powers) {
   const c = coinBonusControls(coinBonus(st), (coins, label) => set({ coinBonus: coins }, label), powers);

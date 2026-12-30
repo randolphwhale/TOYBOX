@@ -5,6 +5,8 @@ import { icon } from './icons.js';
 import { SetSettings, Batch } from './History.js';
 import { viewState } from './rulesView.js'; // the game board sets game and editGame there
 import { mainArea } from '../game/forPlay.js';
+import { healthOf } from '../core/health.js';
+import { inForce } from './SystemsDisplays.js';
 import { palette, coverage } from '../gfx/appearance.js';
 import { colourFamilies, slotDesign } from '../gfx/paletteShades.js';
 import { enemyHpMul, enemyDmgMul } from '../systems/enemyLevels.js';
@@ -87,6 +89,7 @@ function render(el, c) {
   const [id, s] = hit || [], eff = c.parts.map((p) => asSpecies(p, all).props || {}), own = c.parts.length === 1 ? changedHere(p0) : [...new Set(c.parts.flatMap(changedHere))], some = Object.entries(all).filter(([, x]) => x.kind === kind);
 
   // how strong it is
+  const life = healthOf(inForce(level));
   const row = (key, label, spec, off, tip) => {
     const vals = eff.map((p) => p[key] ?? off), mark = s && own.includes(key), store = (v) => (v === off && s?.[key] === undefined ? undefined : v);
     const ctl = c.control(spec, vals, { live: (v) => c.live(key, store(v)), commit: (v) => c.set(key, store(v), label) }, { key: 'species' + key, label });
@@ -95,7 +98,7 @@ function render(el, c) {
   row('$lvl', 'Level', { type: 'number', min: 0, max: 50, soft: [0, 50], hard: [0, 50], step: 1, int: true }, 0, '0 follows Level Zones or the RPG settings. Without RPG in the level, a higher level is more health.');
   row('$rank', 'Rank', { type: 'select', options: [{ value: 'normal', label: 'Normal' }, { value: 'elite', label: 'Elite' }, { value: 'boss', label: 'Boss' }] }, 'normal', 'Elite: 2.2 times the health and better loot. Boss: 1.5 times the health and big loot.');
   row('$hp', 'Health', { type: 'number', min: 0.5, max: 10, soft: [0.5, 10], hard: [0.1, 50], step: 0.5, unit: 'x' }, 1, 'Times its health. 1 is as made.');
-  row('$power', 'Power', { type: 'number', min: 0.5, max: 5, soft: [0.5, 5], hard: [0.1, 20], step: 0.5, unit: 'x' }, 1, 'Times the damage it does to Lad. 1 is as made. Hearts are whole, so one heart stays the least it takes.');
+  row('$power', 'Power', { type: 'number', min: 0.5, max: 5, soft: [0.5, 5], hard: [0.1, 20], step: life.points ? 0.1 : 0.5, unit: 'x' }, 1, 'Times the damage it does to Lad. 1 is as made. ' + (life.points ? `An ordinary hit takes ${life.hit} here, so 1.2 takes ${Math.round(life.hit * 1.2)}.` : 'Hearts are whole, so one heart stays the least it takes.'));
   { const e = eff[0], lvl = Math.max(1, +e.$lvl || 1), hp = enemyHpMul(lvl) * (e.$rank === 'elite' ? 2.2 : e.$rank === 'boss' ? 1.5 : 1) * (e.$hp || 1); if (c.parts.length === 1 && (hp !== 1 || lvl > 1)) el.append(h('p', { class: 'tb-xnote' }, `All together ${+hp.toFixed(2)} times its health` + (lvl > 1 ? `, and in an RPG level ${+(enemyDmgMul(lvl) * (e.$power || 1)).toFixed(2)} times its damage.` : '.'))); }
   if (!same) return void el.append(h('p', { class: 'tb-xnote' }, 'Pick enemies of one kind to see its species.'));
 

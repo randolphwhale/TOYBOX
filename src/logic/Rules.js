@@ -384,7 +384,7 @@ export function createRules(ctx) {
     if (c.calendar != null) return matchesSchedule(c.calendar, C.clock, C.weather?.kind, C.save);
     if (c.time != null) { const k = C.clock; const t = lc(c.time); if (!k) return t === 'day'; if (t === 'night') return !!k.isNight; if (t === 'day') return !k.isNight; return lc(k.phase) === t; }
     if (c.chance != null) return rng() * 100 < num(c.chance, 50);
-    if (c.stat != null) { const g = C.game || {}; const s = /^sparks?$/.test(lc(c.stat)) ? 'coins' : lc(c.stat); const v = s === 'score' ? g.score?.get?.('player') ?? 0 : s === 'time' ? g.time ?? time : s === 'lives' ? (C.lives?.limited ? C.lives.left : Infinity) : +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; return compare(v, opOf(c.op, '>='), num(c.value, 1)); }
+    if (c.stat != null) { const g = C.game || {}; const s = /^sparks?$/.test(lc(c.stat)) ? 'coins' : lc(c.stat); const v = s === 'score' ? g.score?.get?.('player') ?? 0 : s === 'time' ? g.time ?? time : s === 'lives' ? (C.lives?.limited ? C.lives.left : Infinity) : /^hearts?$/.test(s) ? +(g.health ?? g.hearts) || 0 : +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; return compare(v, opOf(c.op, '>='), num(c.value, 1)); }
     if (c.rule != null) { const cr = findRule(c.rule); return !!cr && (cr.fired > 0) === (c.fired !== false); }
     return true;
   }

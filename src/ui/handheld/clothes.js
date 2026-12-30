@@ -5,19 +5,38 @@ import { drawText, textWidth } from './letters.js';
 // ---- the scarf with the hearts. a = { hurt, low, pop: [per heart 0..1], sway }: all already rounded to whole pixels by the caller
 const STEP = 29;
 export const scarfSize = (n) => ({ w: 26 + n * STEP + 18, h: 44 });
-export function scarf(g, n, full, a = {}) {
-  const w = 26 + n * STEP, dx = a.shake || 0; g.save(); g.translate(dx, 0);
+// the scarf itself, w long: the band, its fringe and its stripe
+function wool(g, w, a) {
   const band = (c) => { c.moveTo(-6, 5); c.quadraticCurveTo(w * 0.45, 10, w, 4); c.lineTo(w + 2, 32); c.quadraticCurveTo(w * 0.45, 39, -6, 33); c.closePath(); };
   under(g, band, 1, 4);
   for (let i = 0; i < 4; i++) face(g, i % 2 ? C.gold : C.goldMid, rr(w - 2, 4.5 + i * 7 + (a.sway || 0) * (i % 2 ? 1 : 0), 13 - (i % 2) * 2, 7, 3));
   face(g, C.red, band, 'knit');
   clipped(g, band, () => { fill(g, C.redDark, (c) => { c.moveTo(-6, 27); c.quadraticCurveTo(w * 0.45, 33, w + 4, 26); c.lineTo(w + 4, 46); c.lineTo(-6, 46); }); fill(g, C.gold, (c) => c.rect(w - 9, 0, 5, 46)); }); edges(g, band);
+}
+const beating = (g, a, x = 20, y = 19.5) => { fill(g, C.redDark, heart(x, y + 1.5, 23)); face(g, C.cream, heart(x, y, 23 + (a.beat || 0))); };
+export function scarf(g, n, full, a = {}) {
+  const w = 26 + n * STEP, dx = a.shake || 0; g.save(); g.translate(dx, 0); wool(g, w, a);
   for (let i = 0; i < n; i++) {
     const x = 20 + i * STEP, y = Math.round(19 + 2.4 * Math.sin((Math.PI * (i + 0.5)) / n)) + 0.5, p = a.pop?.[i] ?? 1, last = a.beat && i === full - 1;
     fill(g, C.redDark, heart(x, y + 1.5, 23)); if (i < full) face(g, C.cream, heart(x, y, 23 * p + (last ? a.beat : 0)));
     else if (p < 1) { const q = 1 - p; g.save(); g.globalAlpha = q; for (const s of [-1, 1]) clipped(g, (c) => c.rect(s < 0 ? x - 16 : x, y - 16, 16, 40), () => fill(g, C.cream, heart(x + s * p * 5, y + p * 9, 22))); g.restore(); } // a lost heart comes apart and falls
   }
   g.restore();
+}
+
+// health in points (core/health.js): a heart, then the number, with how many there can be small behind it. As long as the longest number needs
+const BIG = { size: 1.4, weight: 3.4 }, numberWidth = (max) => 38 + Math.ceil(textWidth(String(max).replace(/\d/g, '0'), BIG)), ofWidth = (max) => Math.ceil(textWidth('/' + max));
+export const scarfNumberSize = (max) => ({ w: numberWidth(max) + ofWidth(max) + 18 + 18, h: 44 });
+export function scarfNumber(g, max, cur, a = {}) {
+  const x = numberWidth(max), w = x + ofWidth(max) + 18, t = String(cur), o = { ...BIG, align: 'right' }; g.save(); g.translate(a.shake || 0, 0); wool(g, w, a); beating(g, a);
+  drawText(g, t, x, 11.5, { ...o, color: C.redDark }); drawText(g, t, x, 10, { ...o, color: C.cream }); drawText(g, '/' + max, x + 3, 16, { weight: 3, color: '#ffc2b8' }); g.restore();
+}
+// ... or a heart and a bar: a hollow in the wool with cream in it. was: how full it still looks, in gold, while what a hit took drains away
+const LONG = 112;
+export const scarfBarSize = () => ({ w: 38 + LONG + 18 + 18, h: 44 });
+export function scarfBar(g, part, was, a = {}) {
+  const x = 37, y = 12.5, tall = 15; g.save(); g.translate(a.shake || 0, 0); wool(g, x + LONG + 19, a); beating(g, a); fill(g, C.redDark, rr(x - 2, y - 2, LONG + 4, tall + 4, 9)); sunk(g, '#8f1730', rr(x, y, LONG, tall, 7.5));
+  clipped(g, rr(x, y, LONG, tall, 7.5), () => { if (was > part) fill(g, C.gold, (c) => c.rect(x, y, LONG * was, tall)); if (part > 0) face(g, C.cream, rr(x, y, Math.max(4, LONG * part), tall, part < 1 ? 3 : 7.5)); }); g.restore();
 }
 
 // ---- counters: the thing itself and a white number, nothing behind them (w, 2026-12-24). kind: coin, spark, key, star, lives, or a maker's own

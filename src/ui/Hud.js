@@ -32,6 +32,7 @@ import { DialogueHud } from './hud/dialogue.js';
 import { ShopHud } from './hud/shop.js';
 import { QuestLog } from './hud/questlog.js';
 import { HudLayout } from './hud/layout.js';
+import { DamageNumbers } from './hud/damageNumbers.js';
 import { Corner } from './hud/corner.js';
 import { FieldGuideScan } from './hud/fieldscan.js';
 import { BossBarHud } from './hud/bossbar.js';
@@ -108,6 +109,7 @@ export class Hud {
     this.injury=h('div',{style:{position:'absolute',inset:'0',pointerEvents:'none',display:'none',boxShadow:'inset 0 0 12vh 2vh #f92239c9'}});
     this.warning=h('b',{class:'hb-warning',style:{position:'absolute',bottom:'18%',left:'50%',transform:'translateX(-50%)',borderRadius:'20px',padding:'6px 14px',background:'#8b1834',color:'white'}});
     this.injury.append(this.warning);this.el.append(this.injury);
+    this.damage = new DamageNumbers(); this.el.append(this.damage.el); // under the rest
     this.corner = new Corner(); // hearts and counters, top left
     this.cCoin = this.corner.counter('coin'); this.cKey = this.corner.counter('key', null, true); this.cStar = this.corner.counter('star', null, true);
     this.cLives = this.corner.counter('lives', null, true);
@@ -226,6 +228,7 @@ export class Hud {
       clearTimeout(this.oopsT);
       this.oops.classList.remove('show'); this.hideWin(); this.hideLose();
     });
+    this.damage.attach(this.ctx, on);
     for (const w of this.widgets) { try { w.attach(this.ctx, on); } catch (e) { console.error('[hud widget attach]', e); } }
     if (!this.ctx.hud) { try { this.ctx.hud = this; } catch (e) {} } // systems call ctx.hud?.setMeter (volt flow)
     applyLevelStart(this.ctx);
@@ -269,7 +272,7 @@ export class Hud {
   // while it keeps being updated (hidden 0.6 s after the last call, or when value <= 0).
   setMeter(id, spec) { try { this.meters?.ext?.(id, spec); } catch (e) {} }
   detach() {
-    this.hostCard.detach();
+    this.hostCard.detach(); this.damage.detach();
     try { closeStickerBook(); } catch (e) {} try { closeArcade(); } catch (e) {} // DOM overlays that are not owned by a system
     this.clearToasts?.(); clearTimeout(this._callT); clearTimeout(this.oopsT);
     clearTimeout(this._checkT); clearTimeout(this._startT);
@@ -343,7 +346,8 @@ export class Hud {
     }
     // hearts
     const max = Math.max(1, Math.min(10, g.maxHearts ?? 3)), cur = Math.max(0, Math.min(max, g.hearts ?? max));
-    this.corner.setHearts(max, cur);
+    const kind = g.healthKind; if (kind?.points) this.corner.setPoints(kind.show, g.maxHealth, g.health, g.health <= kind.hit && g.maxHealth > kind.hit); else this.corner.setHearts(max, cur);
+    this.damage.update(this._dtw);
     // counters
     this._counter(this.cCoin, g.coins, true);
     const early = (id) => !!ctx.displays?.early(id);

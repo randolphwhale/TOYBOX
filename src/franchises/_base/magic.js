@@ -305,7 +305,7 @@ const spells = [
   defineSpell({ id: 'heal', label: 'Mend', color: 0x6cf08a, glyph: '♥', mana: 35, cooldown: 3, tags: ['heal', 'support'], buildMesh: icon.heart,
     description: 'Restore a heart (two at Lv3).',
     cast: (p, ctx, aim, lv) => {
-      const g = ctx.game; if (!g || g.hearts >= g.maxHearts) { say(ctx, 'Already full of hearts!'); return false; }
+      const g = ctx.game; if (!g || g.hearts >= g.maxHearts) { say(ctx, g?.healthKind?.points ? 'Health is already full!' : 'Already full of hearts!'); return false; }
       g.heal(lv >= 3 ? 2 : 1); sound(ctx, 'heal', { pos: p.pos }); sound(ctx, 'oneup', { pos: p.pos, volume: 0.5 });
       const c = chest(p); burst(ctx, 'sparkle', c, { count: 18, color: 0x6cf08a }); burst(ctx, 'ring', c, { color: 0x6cf08a, size: 1.6 });
       const h = ctx.kit.heart(0.4, 0xff5a8a); h.traverse((o) => { if (o.isMesh) o.castShadow = false; });
