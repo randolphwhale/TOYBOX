@@ -1,0 +1,148 @@
+name: Separate equipment, legacy door and health diagnostics
+on:
+  push:
+    branches: ['checks/gear-doors-health-c11331a']
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    name: ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: equipment
+            ref: aefc1ca6541bcdcbc73bf83ec7580c8a781e41e6
+          - group: doors
+            ref: 0434b043e2ed6478f39f3864b88af098fda4af3c
+          - group: health
+            ref: a3e1a938ce90c2e9d8d1e279d3ab3c9992e75283
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+          fetch-depth: 5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Compare both heroes and old combat results on the released and proposed versions
+        if: matrix.group == 'equipment'
+        run: |
+          for variant in proposed released; do
+            if [ "$variant" = released ]; then
+              git checkout --detach c11331ae03c9c4f608450581d5434d6315c40803
+            fi
+            echo "== $variant =="
+            node dev/qa/w3_combat.mjs --json > /tmp/$variant.log
+            node --input-type=module - "$variant" <<'JS'
+          import { readFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+          const results = id => JSON.parse(readFileSync('/tmp/'+id+'.log','utf8').split('\n').find(l=>l.startsWith('QA_RESULT ')).slice(10)).offenders;
+          console.log('combat findings',results(process.argv[2]));
+          if (process.argv[2]==='released') assert.deepEqual(results('proposed'),results('released'));
+          JS
+            node --input-type=module <<'JS'
+          import {engine,makeWorld,stubInput,setInput} from './dev/qa/lib.mjs';
+          import assert from 'node:assert/strict';
+          const {registry}=await engine(); await registry.ensureAll();
+          const P=(type,id,pos,props={},scale=[1,1,1])=>({type,id,pos,rot:0,yaw:0,scale,props});
+          for(const who of ['lad','lass']) for(const target of ['enemy_walker','brick_block','punching_bag']) {
+            const part=P(target,'x',[0,0,target==='brick_block'?1.4:1.3],{},target==='brick_block'?[2,2,1]:[1,1,1]);
+            const w=await makeWorld({version:1,name:'Hammer',settings:{killY:-20},parts:[P('block','floor',[0,-1,0],{},[120,1,60]),P('start','s',[0,0,0],{who}),part]});
+            const keys=stubInput();setInput(w,keys);
+            const frames=n=>{for(let i=0;i<n;i++){w.update(1/60);keys.clearEdges?.();}};
+            assert.equal(w.player.model.who,who);
+            console.log('Mallet trial',who,target);
+            frames(3);w.ctx.equipment.give('squeaky_mallet');frames(5);
+            const e=w.byId.get('x');if(e?.isEnemy){e.hp=e.maxHp=99;e.behavior=null;}
+            w.player.yaw=0;
+            keys.attack.pressed=keys.attack.held=true;frames(1);
+            keys.attack.pressed=keys.attack.held=false;keys.attack.released=true;frames(1);keys.attack.released=false;
+            frames(150);
+            console.log('Mallet result',who,target,w.ctx.equipment.active,e?.hp,e?.broken);
+            w.dispose();
+          }
+          JS
+          done
+      - name: Run the remaining dodge check
+        if: always() && matrix.group == 'equipment'
+        run: |
+          git checkout --detach aefc1ca6541bcdcbc73bf83ec7580c8a781e41e6
+          node dev/qa/dodge31.mjs
+      - name: Check both heroes at and below the low health threshold
+        if: matrix.group == 'health'
+        run: |
+          node --input-type=module <<'JS'
+          import { engine, makeWorld, stubInput, setInput } from './dev/qa/lib.mjs';
+          import assert from 'node:assert/strict';
+          const { registry }=await engine(); await registry.ensureAll();
+          const { weary }=await import('./src/play/player/idles.js');
+          const P=(type,id,pos,props={},scale=[1,1,1])=>({type,id,pos,rot:0,yaw:0,scale,props});
+          for(const who of ['lad','lass']) for(const show of ['hearts','number','bar']) {
+            const w=await makeWorld({version:1,name:'Threshold',settings:{health:{show}},parts:[P('block','floor',[0,-1,0],{},[40,1,40]),P('start','s',[0,0,0],{who})]});
+            setInput(w,stubInput()); for(let n=0;n<6;n++) w.update(1/60);
+            const p=w.player,g=w.game;
+            assert.equal(p.model.who,who);
+            assert.equal(g.health,show==='hearts'?3:100);
+            const hit=power=>{p.iframes=0;p.hurt(1,{knockback:false,attacker:{isEnemy:true,part:{props:{$power:power}}}})};
+            for(let k=0;k<(show==='hearts'?2:9);k++)hit(1);
+            console.log('One hit left',who,show,g.health,'weary',weary({ctx:w.ctx},p));
+            assert.equal(weary({ctx:w.ctx},p),true);
+            if(show!=='hearts'){
+              g.fillHearts();
+              for(let k=0;k<8;k++)hit(1.2);
+              console.log('Below one hit',who,show,g.health,'weary',weary({ctx:w.ctx},p));
+              assert.equal(g.health,4);
+            }
+            w.dispose();
+          }
+          JS
+      - name: Check the old portal model and signal travel to a rotated exit
+        if: matrix.group == 'doors'
+        run: |
+          node dev/qa/gateway_play.mjs
+          sed '/^const now =/,$d' dev/qa/successor/legacyModels.test.mjs > dev/qa/successor/portal-compare.mjs
+          cat >> dev/qa/successor/portal-compare.mjs <<'JS'
+          quiet.restore();
+          const assert=(await import('node:assert/strict')).default;
+          const def=registry.getDef('hub_portal'),old=JSON.parse(fs.readFileSync(path.join(HERE,'legacyModels.json'))).hub_portal;
+          const model=showcase=>signature({...def,props:{...def.props,showcase:{default:showcase}}});
+          console.log('Portal models', {old, meadow:model('meadow'), omitted:model(undefined), blank:signature(def)});
+          assert.equal(model('meadow'),old);
+          assert.equal(model(undefined),old);
+          assert.notEqual(signature(def),old);
+          assert.notEqual(signature(def),'fails');
+          JS
+          node dev/qa/successor/portal-compare.mjs
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          export PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")
+          sed '/^console.log(.every piece that leads/,$d' dev/qa/successor/doors.test.mjs > dev/qa/successor/portal-check.mjs
+          cat >> dev/qa/successor/portal-check.mjs <<'JS'
+          try {
+            const target=P('b','progress_door',[6,1,4],{target:''},180);
+            target.scale=[1.3,1,1.5];
+            await load(level('Signal',P('a','gateway_signal',[-6,1,4],{channel:'Transfer',target:'@here',entrance:'@b'}),target));
+            ok(await play(),'game starts');
+            ok(near(await at(),[0,1,0]),'no travel before signal');
+            await ev(()=>app.world.ctx.signals.set('Transfer',true));
+            const went=await until(()=>app.world.player.pos.x>4,5000);
+            await sleep(500);
+            const pos=await at();
+            console.log('Signal portal exit',pos);
+            ok(went && near(pos,[6,1,0.1],1),'arrive in front of the rotated, resized door',pos);
+            await stop();
+            await load(level('Old portal',P('a','hub_portal',[-6,1,4],{showcase:'meadow'},180)));
+            await select('a');
+            const caption=await text();
+            ok(/older levels/i.test(caption),'old link remains visible',caption);
+            ok(await play(),'old level starts');
+            ok(await walkIn('a',()=>app.world?.level?.name && app.world.level.name!=='Old portal' && !app._travelling,24000),'old portal still travels to its showcase');
+          } finally {await A.close();}
+          if(fail)process.exitCode=1;
+          JS
+          node dev/qa/successor/portal-check.mjs
