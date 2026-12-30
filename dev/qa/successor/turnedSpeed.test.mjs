@@ -4,7 +4,7 @@
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
 const { registry, THREE } = await engine(); await registry.ensureAll();
 const { Collider } = await import('../../../src/collision/Collider.js');
-const only = process.argv[2], LIMIT = 16; // times the yardstick below; the slowest pieces stand at about 9
+const only = process.argv[2], LIMIT = 16, PLANET = 80; // times the yardstick below; the slowest pieces stand at about 9
 let seed = 5, bad = 0; const rest = () => new Promise((f) => setTimeout(f, 700)); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2, 0.3, 0.9)).toArray();
 const cost = (d, layer, n = 300) => { // microseconds a spot
   const c = new Collider(d, { pos: { x: 3, y: 2, z: 1 }, yaw: 0, scale: null, _colTilt: turn }); if (layer) c.setLayer?.(-1, c.y0 + c.h * 0.6);
@@ -14,21 +14,22 @@ const cost = (d, layer, n = 300) => { // microseconds a spot
 // The yardstick, so that a slow or busy computer does not matter: a plain hill
 const hill = registry.getDef('shape_hill').colliders({ id: 'h', type: 'shape_hill', pos: [0, 0, 0], scale: [1, 1, 1], props: {} })[0], yard = () => Math.min(cost(hill, 0, 2000), cost(hill, 0, 2000), cost(hill, 0, 2000));
 yard(); let one = yard(), n = 0; const slow = [];
-for (const def of registry.allDefs()) {
+const PLANETS = [['land_ring', { planet: true, round: 100 }], ['land_hill', { planet: true, dome: 50 }], ['land_drawn', { planet: true }], ['vw_path_land', { planet: true, $band: { pts: [[-22, 7], [-8, -5], [8, 5], [22, -7]], closed: false, curve: 'smooth', s: 25 } }], ['vw_path_land', { planet: true, rise: 4, $band: { pts: [[-22, 7], [-8, -5], [8, 5], [22, -7]], closed: false, curve: 'smooth', s: 25 } }]]; // planets work out their heights each time, and only the one he is on is asked: they may take longer
+for (const [def, props] of [...registry.allDefs().map((d) => [d, {}]), ...PLANETS.map(([id, props]) => [registry.getDef(id), props])]) {
   if (only && def.id !== only) continue;
-  let list; try { list = (def.colliders?.({ id: 'x', type: def.id, pos: [0, 0, 0], scale: [1, 1, 1], props: {} }) || []).filter((c) => c.flags?.solid !== false && !c.flags?.sensor && c.shape !== 'box' && c.shape !== 'sphere'); } catch { continue; }
-  if (!list.length) continue; n++;
+  let list; try { list = (def.colliders?.({ id: 'x', type: def.id, pos: [0, 0, 0], scale: [1, 1, 1], props }) || []).filter((c) => c.flags?.solid !== false && !c.flags?.sensor && c.shape !== 'box' && c.shape !== 'sphere'); } catch { continue; }
+  if (!list.length) continue; n++; const most = props.planet ? PLANET : LIMIT;
   const worst = () => Math.max(...list.slice(0, 3).flatMap((d) => [cost(d, 0), cost(d, 1)])); let k = worst() / one;
   // Other checks run beside this one and can take the processor away for a moment. A slow answer counts only if it is slow every time
-  for (let i = 0; i < 5 && k > LIMIT; i++) { await rest(); one = yard(); k = Math.min(k, worst() / one); }
-  slow.push([k, def.id]); if (k > LIMIT) { bad++; console.log('  FAIL', def.id, `takes ${k.toFixed(0)} times as long as a hill; the limit is ${LIMIT}`); }
+  for (let i = 0; i < 5 && k > most; i++) { await rest(); one = yard(); k = Math.min(k, worst() / one); }
+  slow.push([k, def.id + (props.planet ? ` (planet${props.rise ? ', climbing' : ''})` : '')]); if (k > most) { bad++; console.log('  FAIL', def.id, `takes ${k.toFixed(0)} times as long as a hill; the limit is ${most}`); }
 }
 slow.sort((a, b) => b[0] - a[0]);
 console.log(`${n} pieces that are not plain boxes or balls; a hill takes ${one.toFixed(1)} microseconds a spot. Slowest: ${slow.slice(0, 5).map(([k, id]) => `${id} ${k.toFixed(1)}`).join(', ')} times that`);
 // And the drive that crawled: a kart in the crease between the ground and the side of a hollow piece, in a ball of gravity
 const part = (id, type, pos, props = {}, scale = [1, 1, 1]) => ({ id, type, pos, props, scale, yaw: 0, rot: 0 }), V = THREE.Vector3, FRAME = 9, // thousand spots of a hill in one frame of 1/20 s
   STILL_SLOW = { kt_bowl_turn: 80, terrain_ribbon: 24 }; // built of many overlapping discs; about 500 and 100 before. Better is welcome, worse is not
-for (const type of only ? [] : ['land_tunnel', 'land_arch', 'land_half_pipe', 'land_loop', 'shape_loop', 'kt_bowl_turn', 'terrain_ribbon']) {
+for (const type of only ? [] : ['land_tunnel', 'land_arch', 'land_half_pipe', 'land_pipe', 'land_slope', 'land_hill', 'land_ring', 'land_loop', 'shape_loop', 'kt_bowl_turn', 'terrain_ribbon']) {
   if (!registry.getDef(type)) continue;
   const [W, H, D] = registry.getDef(type).size, m = Math.max(W, H, D) + 1;
   const w = await makeWorld({ name: 't', version: 1, settings: { killY: -90 }, parts: [part('s', 'start', [W, 1, D]), part('g', 'terrain_block', [0, -1, 0], {}, [9, 2, 9]), part('k', 'kart_racer', [W, 1, D + 3]), part('x', type, [0, 1, 0]), part('f', 'gravity_shape', [0, 1 + (H - m) / 2, 0], { shape: 'sphere' }, [m / 8, m / 8, m / 8])] }, { noBatch: true });

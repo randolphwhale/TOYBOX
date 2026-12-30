@@ -175,7 +175,7 @@ function render(ed) {
       kids.push(uiTip('Pick a style (it stays picked), then a shape, then click in the world. Any shape works in any style. Select built terrain and click a style to re-skin it.'));
     } else {
       const m = terrainModes().find((x) => x.id === tab); kids = m.panel(ed, rr) || [];
-      if (tab === 'land' || tab === 'ribbon') kids.unshift(uiSec('Style', h('div', { class: 'tbt-styles tbt-styles-sm' }, ALL_STYLES.map((s) => h('button', { class: 'tbt-style' + (s === stickyStyle(ed) ? ' on' : ''), style: { '--sw': STYLE_SWATCH[s] }, 'data-tip': styleName(s), onclick: () => { setStickyStyle(ed, s); if (ed.selectedParts().some((p) => stylable(ed, p))) restyleSelection(ed, s); render(ed); } }, h('i'))))));
+      if (tab === 'ribbon') kids.unshift(uiSec('Style', h('div', { class: 'tbt-styles tbt-styles-sm' }, ALL_STYLES.map((s) => h('button', { class: 'tbt-style' + (s === stickyStyle(ed) ? ' on' : ''), style: { '--sw': STYLE_SWATCH[s] }, 'data-tip': styleName(s), onclick: () => { setStickyStyle(ed, s); if (ed.selectedParts().some((p) => stylable(ed, p))) restyleSelection(ed, s); render(ed); } }, h('i'))))));
     }
   } catch (e) { console.warn('[terrain panel] render failed', e); kids = [uiTip('Something went wrong drawing this panel.')]; }
   el.append(...kids.filter(Boolean)); el.scrollTop = st; P.dirty = false;

@@ -23,4 +23,12 @@ for (const [id, power, instead] of [['fun_shape_ball', 'shape_ball', 'ride_ball'
   w.player.teleport({ x: 4, y: 0.05, z: 0 }); step(20); ok(w.player.hasPowerup(power), 'and Lad still gets the powerup from it');
   ok(JSON.stringify(level.parts[2]) === kept, 'the saved piece is unchanged'); w.dispose?.();
 }
+// The Arch, the Tunnel and the Half-pipe became settings of one Pipe (w, 27 Dec 2026)
+for (const id of ['land_arch', 'land_tunnel', 'land_half_pipe']) {
+  const d = registry.getDef(id), was = registry.showLegacy();
+  for (const legacy of [false, true]) { registry.setShowLegacy(legacy); const found = registry.search(d.label).filter((x) => !x.hidden).map((x) => x.id), shelf = registry.query({ category: 'land' }).map((x) => x.id);
+    ok(!found.includes(id) && !shelf.includes(id), `${id} is not on the shelf or in search, legacy library ${legacy ? 'on' : 'off'}`); ok(found.includes('land_pipe') && shelf.includes('land_pipe'), `looking for "${d.label}" finds the Pipe`); }
+  registry.setShowLegacy(was); const w = await makeWorld({ name: 'old', version: 1, settings: { killY: -40 }, parts: [P('s', 'start', [0, 30, 0]), P('b', id, [0, 0, 0])] }, { noBatch: true }), e = w.entities.find((x) => x.part?.id === 'b');
+  ok(!!e?.object3D && e.def.colliders(e.part).length > 0, `an old level still has its ${d.label}`); w.dispose?.();
+}
 console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);
