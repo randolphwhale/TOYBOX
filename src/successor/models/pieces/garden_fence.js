@@ -45,7 +45,8 @@ const bar = (z0, z1, y0, y1) => [[z1, y0, 0, 0.98], [z1, y1, 1, 1.03], [z0, y1, 
 // ---- black garden fence: slim upright bars with a small point, between two flat rails and square posts with a ball on top
 const shapes = new Map(), once = (key, make) => shapes.get(key) || shapes.set(key, make()).get(key);
 const turned = (rings, n, spin = 0) => { const G = new Geo([1, 1, 1]), at = (r, y, i) => { const a = (i + spin) / n * Math.PI * 2; return { p: [Math.sin(a) * r, y, Math.cos(a) * r], t: [0, 0] }; }; // a slim body from rings [radius, height]
-  for (let k = 1; k < rings.length; k++) { const [r0, y0] = rings[k - 1], [r1, y1] = rings[k]; for (let i = 0; i < n; i++) { const a = (i + 0.5 + spin) / n * Math.PI * 2, N = V3(Math.sin(a) * (y1 - y0), r0 - r1, Math.cos(a) * (y1 - y0)).normalize(); G.face(r1 ? [at(r0, y0, i), at(r0, y0, i + 1), at(r1, y1, i + 1), at(r1, y1, i)] : [at(r0, y0, i), at(r0, y0, i + 1), at(0, y1, i)], N); } } return G.done(); };
+  for (let k = 1; k < rings.length; k++) { const [r0, y0] = rings[k - 1], [r1, y1] = rings[k]; for (let i = 0; i < n; i++) { const a = (i + 0.5 + spin) / n * Math.PI * 2, N = V3(Math.sin(a) * (y1 - y0), r0 - r1, Math.cos(a) * (y1 - y0)).normalize(); G.face(r1 ? [at(r0, y0, i), at(r0, y0, i + 1), at(r1, y1, i + 1), at(r1, y1, i)] : [at(r0, y0, i), at(r0, y0, i + 1), at(0, y1, i)], N); } }
+  G.face(Array.from({ length: n }, (_, i) => ({ ...at(...rings[0], i), c: 0.75 })), V3(0, -1, 0)); return G.done(); }; // closed underneath: a fence can hang in the air
 const ironBar = (h) => once('bar' + h, () => turned([[0.04, 0.07], [0.04, h - 0.15], [0.068, h - 0.115], [0, h]], 4));
 const ironPost = (h) => once('post' + h, () => turned([[0.085, 0], [0.085, 0.09], [0.068, 0.12], [0.068, h], [0.085, h + 0.012], [0.085, h + 0.04], [0.03, h + 0.052], [0.066, h + 0.088], [0.075, h + 0.12], [0.066, h + 0.152], [0.034, h + 0.183], [0, h + 0.193]], 8, 0.5));
 // ---- red brick: a wall of long bricks under a stone coping, between square piers with stone caps
@@ -55,12 +56,12 @@ const brickTex = (c) => paint('fence_brick' + c, 512, 256, 0, (g, W, H) => { // 
     g.fillStyle = css(col); g.beginPath(); g.roundRect(a, b, ww, hh, 6); g.fill(); g.fillStyle = css(tint(col, 0.07), 0.8); g.fillRect(a + 6, b, ww - 12, 4); g.fillStyle = css(tint(col, -0.09), 0.7); g.fillRect(a + 6, b + hh - 5, ww - 12, 5); } }
 }, { repeat: true });
 const mix3 = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
-function pier(h) { // its four sides show whole and half bricks, as the wall does
+function pier(h) { // its four sides show whole and half bricks, as the wall does, and stand a little deeper than it
   return once('pier' + h, () => { const G = new Geo([1, 1, 1]), a = B / 2, rot = ([x, y, z], i) => [[x, y, z], [z, y, -x], [-x, y, -z], [-z, y, x]][i];
-    for (let i = 0; i < 4; i++) { const v = (x, y) => ({ p: rot([x, y, a], i), t: [((x + a) / B + (i % 2) / 2) / 4, y / (4 * C)], c: y < 0 ? 0.8 : 1 }); G.face([v(-a, -0.25), v(a, -0.25), v(a, h), v(-a, h)], V3(...rot([0, 0, 1], i))); } return G.done(); });
+    for (let i = 0; i < 4; i++) { const v = (x, y) => ({ p: rot([x, y, a], i), t: [((x + a) / B + (i % 2) / 2) / 4, y / (4 * C)], c: y < 0 ? 0.8 : 1 }); G.face([v(-a, -0.27), v(a, -0.27), v(a, h), v(-a, h)], V3(...rot([0, 0, 1], i))); }
+    const under = (x, z) => ({ p: [x, -0.27, z], t: [(x + a) / B / 4, (z + a) / (4 * C)], c: 0.75 }); G.face([under(-a, -a), under(a, -a), under(a, a), under(-a, a)], V3(0, -1, 0)); return G.done(); });
 }
-const cap = (h) => once('cap' + h, () => { const g = turned([[0.33, h - 0.005], [0.385, h + 0.02], [0.385, h + 0.09], [0.35, h + 0.115], [0, h + 0.2]], 4, 0.5); return g; });
-const capUnder = (h) => once('under' + h, () => { const G = new Geo([0.75, 0.75, 0.75]), a = 0.33 * Math.SQRT1_2, v = (x, z) => ({ p: [x, h - 0.005, z], t: [0, 0] }); G.face([v(-a, -a), v(a, -a), v(a, a), v(-a, a)], V3(0, -1, 0)); return G.done(); });
+const cap = (h) => once('cap' + h, () => turned([[0.33, h - 0.005], [0.385, h + 0.02], [0.385, h + 0.09], [0.35, h + 0.115], [0, h + 0.2]], 4, 0.5));
 
 export function buildFence(laid, { look = 'picket', wood = 'painted', height = 1, colors = {}, home = (p, n) => [p, n], seed = 0 } = {}) {
   const g = new THREE.Group(), h = clamp(+height || 1, 0.5, 60), col = (k) => hex(colors[k] || DESIGN[k]), put = (b, m) => { const o = b.mesh(m, home); if (o) g.add(o); };
@@ -71,7 +72,7 @@ export function buildFence(laid, { look = 'picket', wood = 'painted', height = 1
   }
   if (look === 'brick') {
     const w = new Buf(), s = new Buf(), S = spans(laid, GAPS.brick, 0.5), top = h - 0.1, t = 0.13;
-    for (const q of S.posts) { w.stamp(pier(h + 0.02), q); s.stamp(cap(h + 0.02), q); s.stamp(capUnder(h + 0.02), q); }
+    for (const q of S.posts) { w.stamp(pier(h + 0.02), q); s.stamp(cap(h + 0.02), q); }
     for (const { way } of S.spans) { const row = thin(way); // the courses count from the ground, and the bricks along from the last pier
       const from = way[0].s; w.sweep(row, [[t, -0.25, 0, 1], [t, top, 1, 1], [-t, top, 0, 1], [-t, -0.25, 1, 0.8]], (o, end, x) => [(x - from) / (4 * B), (o[0] > 0 ? (end ? top : -0.25) : end ? -0.25 : top) / (4 * C)], false);
       s.sweep(row, [[0.15, top - 0.005, 0, 0.98], [0.185, top + 0.02, 0, 1], [0.185, top + 0.065, 0, 1], [0.14, top + 0.1, 0, 1.04], [-0.14, top + 0.1, 0, 1], [-0.185, top + 0.065, 0, 0.98], [-0.185, top + 0.02, 0, 0.9], [-0.15, top - 0.005, 0, 0.75]], () => [0, 0], false); }
