@@ -18,6 +18,13 @@ for (const ride of [kart, 'travel_bounder', 'travel_zoomstrut']) for (const door
   S.run(300, () => { drive(S)(); if (!there && p.pos.x > 40) { there = true; fast = Math.hypot(r.vel?.x || 0, r.vel?.z || 0); } });
   ok(there, name + ': he goes through', at(p.pos)); ok(p.mounted === r && r.pos.distanceTo(p.pos) < 3, name + ': on the same ride', `${at(p.pos)} ${at(r.pos)}`); ok(fast < 3, name + ': it arrives slowly', fast);
 }
+// the camera has room between the door and the kart; where a wall or a drop is near, he comes out close to the door
+for (const [what, more, far] of [['open ground', [], true], ['a wall', [P('block', 'wall', [60, 0, 14], {}, { scale: [6, 4, 1] })], false], ['a drop', null, false]]) {
+  const parts = [P('progress_door', 'a', [0, 0, 20], { target: '@here', entrance: '@b' }, { yaw: 180 }), P('progress_door', 'b', [60, 0, 20], { target: '@here', entrance: '@a' }, { yaw: 180 }), P(kart, 'r', [0, 0.1, 12]), ...(more || [])];
+  if (!more) { parts[1].pos = [60, 10, 20]; parts.push(P('block', 'ledge', [60, 9, 20], {}, { scale: [8, 1, 7] })); }
+  const S = await stage(parts); S.p.mount(S.get('r')); S.run(5); let first = null; S.run(240, () => { if (first) return; drive(S)(); if (S.p.pos.x > 40) first = S.get('r').pos.clone(); });
+  const out = first ? 20 - first.z : -1; ok(far ? out > 5.5 : out > 2 && out < 3.5, 'comes out at ' + what, out); if (far) { S.input.kart = null; S.input.move.z = 0; S.run(30); ok(S.w.deps.camera.position.distanceTo(S.p.pos) > 4.5, 'the camera is not in his neck', S.w.deps.camera.position.distanceTo(S.p.pos)); }
+}
 { // a rule's teleport takes the ride, but what is fixed to its place stays there
   const S = await stage([P(kart, 'k', [0, 0.1, 0]), P('cannon', 'c', [12, 0, 0])]), k = S.get('k'), c = S.get('c'), to = new THREE.Vector3(30, 0.1, 30);
   S.p.mount(k); S.run(5); S.p.teleport(to.clone(), 0); S.run(20); ok(S.p.mounted === k && k.pos.distanceTo(to) < 2, 'a teleport takes the kart along', at(k.pos));
