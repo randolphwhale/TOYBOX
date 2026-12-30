@@ -21,20 +21,21 @@ function solid([a, b, o], home) {
 }
 const solids = (part, laid, home) => fenceBodies(laid, { look: lookOf(part), height: heightOf(part) }).map((b) => solid(b, home));
 const ownHome = (part) => homeOf([0, 0, 0], 0, scaleOf(part)), alone = (part) => laidAlone(withLine(part));
+// the outline follows the line itself, so that it grows evenly; posts and caps stand out from it by a hand
 function bounds(part) {
-  const l = alone(part), h = heightOf(part) + 0.12, w = lookOf(part) === 'brick' ? 0.27 : 0.15, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
-  for (const q of l.fine) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], q.p[k] - (k === 1 ? 0 : w)); b[k] = Math.max(b[k], q.p[k] + (k === 1 ? h : w)); } return [a, b, scaleOf(part)];
+  const l = alone(part), h = heightOf(part) + 0.12, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const q of l.fine) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], q.p[k]); b[k] = Math.max(b[k], q.p[k] + (k === 1 ? h : 0)); }
+  const thin = [0, 2].filter((k) => b[k] - a[k] < 0.3); for (const k of thin) { const m = (a[k] + b[k]) / 2; a[k] = m - 0.15; b[k] = m + 0.15; } return [a, b, scaleOf(part), thin];
 }
 
 export const gardenFence = {
-  id: 'garden_fence', category: 'land', inside: { when: ['hit'] }, label: 'Fence', scaleMode: 'xyz', hideWash: true, size: [2.3, 1.12, 0.3],
+  id: 'garden_fence', category: 'land', inside: { when: ['hit'] }, label: 'Fence', scaleMode: 'xz', hideWash: true, size: [2, 1.12, 0.3],
   description: 'White pickets, a black garden fence or red bricks, along any line. It can lie on the land: over a hill, or right round a planetoid. Draw it with the Fence tool.',
   tags: ['fence', 'picket', 'wall', 'garden', 'iron', 'brick', 'barrier', 'border', 'railing'],
   props: {
     ...lineProps(PLAIN, 'free'), look: { type: 'select', hidden: true, options: [...LOOKS], default: 'picket' }, wood: { type: 'select', hidden: true, options: ['painted', 'bare'], default: 'painted' },
     height: { type: 'number', label: 'Fence height', default: 1, min: 0.5, max: 4, hard: [0.5, 60], step: 0.1, unit: 'm', tip: 'How high it stands over the ground' },
   },
-  measures: { also: ['height'] },
+  measures: (part) => { const thin = bounds(part)[3]; return { y: 'height', x: thin.includes(0) ? false : null, z: thin.includes(2) ? false : null }; },
   appearanceOptions: [{ key: 'look', label: 'Kind', options: [['picket', 'Pickets'], ['iron', 'Garden'], ['brick', 'Bricks']] }, { key: 'wood', label: 'Pickets', options: [['painted', 'Painted'], ['bare', 'Bare wood']], tip: 'Only on pickets' }],
   palette: model.palette,
   sizeFor: (part) => { const [a, b, s] = bounds(part); return [0, 1, 2].map((k) => +((b[k] - a[k]) / s[k]).toFixed(3)); },
