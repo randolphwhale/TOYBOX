@@ -1,0 +1,54 @@
+name: Compare the hook to mallet transition
+on:
+  push:
+    branches: ['checks/hook-mallet-aefc1ca']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Compare the same weapon changes at rest and in motion
+        run: |
+          cat > swap-diagnostic.mjs <<'EOF'
+          import { engine, makeWorld, stubInput, setInput } from './dev/qa/lib.mjs';
+          const {registry} = await engine(); await registry.ensureAll();
+          const P = (type,id,pos,props={},scale=[1,1,1]) => ({type,id,pos,rot:0,yaw:0,scale,props});
+          for (const who of ['lad','lass']) for (const moving of [false,true]) {
+            const w = await makeWorld({version:1,name:'Swap',settings:{killY:-20},parts:[P('block','floor',[0,-1,0],{},[120,1,60]),P('start','s',[0,0,0],{who})]});
+            const inp=stubInput(); setInput(w,inp);
+            const eq=w.ctx.equipment, frames=n=>{for(let i=0;i<n;i++){w.update(1/60);inp.clearEdges?.();}};
+            frames(3);
+            for(const id of ['squeaky_mallet','grappling_hook']) {
+              eq.give(id); eq.select(eq.list.indexOf(id));
+              if (moving) w.player.teleport({x:9,y:0.05,z:0});
+              frames(15);
+            }
+            if (eq.active !== 'grappling_hook') throw Error('hook unavailable');
+            let errors=0,other=0,first='';
+            const orig=console.error, warn=console.warn;
+            console.warn=console.error=(...args)=>{
+              const log=args.map(e=>e?.stack || String(e)).join(' ');
+              if (log.includes('WeaponStance.pose') && log.includes("reading 'at'")) {errors++; if(!first)first=log.split('\n').slice(0,2).join(' ');}
+              else {other++;orig(...args);}
+            };
+            inp.swap.pressed=inp.swap.held=true; frames(1); inp.swap.pressed=inp.swap.held=false; inp.swap.released=true; frames(1);inp.swap.released=false;
+            frames(58); console.error=orig;console.warn=warn;
+            console.log('SWAP',who,moving?'after teleport':'idle',eq.active,'stance errors',errors,'other',other,first);
+            if (eq.active !== 'squeaky_mallet') throw Error('mallet unavailable');
+            w.dispose();
+          }
+          EOF
+          for ref in c11331ae03c9c4f608450581d5434d6315c40803 aefc1ca6541bcdcbc73bf83ec7580c8a781e41e6; do
+            git checkout --detach "$ref"
+            echo "TESTING $ref"
+            node swap-diagnostic.mjs
+          done
