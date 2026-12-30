@@ -1,0 +1,30 @@
+name: Isolate the effects of ground support on an existing patrol
+on:
+  push:
+    branches: ['checks/slope-compare-a053607']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+          for change in slope feet both; do
+            echo "TESTING $change"
+            git show HEAD:src/collision/CollisionWorld.js > src/collision/CollisionWorld.js
+            if [ "$change" != feet ]; then
+              sed -i 's/this\._ramp = body\._slopeGround;/this._ramp = body.wallDeg ? body._slopeGround : null;/' src/collision/CollisionWorld.js
+            fi
+            if [ "$change" != slope ]; then
+              sed -i 's/if (k \&\& gl < 1e-3/if (body.wallDeg \&\& k \&\& gl < 1e-3/' src/collision/CollisionWorld.js
+            fi
+            git diff --unified=0 -- src/collision/CollisionWorld.js
+            node snow-check.mjs
+          done
