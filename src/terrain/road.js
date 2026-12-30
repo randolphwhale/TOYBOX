@@ -102,7 +102,7 @@ function upright(line) {
 function seated(line, seat) { // on the ground: seat() says where that is and which way it faces there. null: there is none
   let last = null; for (const q of line.at) { const g = seat(q.p, q.t, last); q.gone = !g; q.u = g?.u || last?.u || [0, 1, 0]; if (g) { q.p = g.p; last = { p: g.p, u: g.u }; } }
   const A = line.at, n = A.length; let g = 0; A.forEach((q, i) => { const o = A[i - 1]; if (o) g += q.gone || o.gone ? q.s - o.s : Math.min(len(sub(q.p, o.p)), 3 * (q.s - o.s)); q.g = g; }); line.ground = g; // metres on the ground itself
-  A.forEach((q, i) => { if (q.gone) return; const a = A[Math.max(0, i - 1)], b = A[Math.min(n - 1, i + 1)], d = sub(b.p, a.p); if (len(d) > 1e-6 && !a.gone && !b.gone) q.t = norm(d); });
+  A.forEach((q, i) => { if (q.gone) return; const ring = line.closed && (!i || i === n - 1), beside = (w) => { let j = i + w; while (A[j] && Math.abs(A[j].s - q.s) < 1e-6) j += w; return A[j] || q; }, a = ring ? A[n - 2] : beside(-1), b = ring ? A[1] : beside(1), d = sub(b.p, a.p); if (len(d) > 1e-6 && !a.gone && !b.gone) q.t = norm(d); }); // (where a ring closes, or the width changes at once, both that meet there lie alike)
   for (const q of A) { q.l = norm(cross(q.u, q.t)); q.t = norm(cross(q.l, q.u)); }
 }
 // Leaning into bends, and by hand. It turns about its lower edge, so that a road on the ground never sinks into it
@@ -142,14 +142,15 @@ const RANK = { rainbow: 2, tarmac: 1, path: 0 }; // where two looks meet, the on
 const between = (a, b, t) => ({ s: a.s + (b.s - a.s) * t, p: mix(a.p, b.p, t), t: norm(mix(a.t, b.t, t)), u: norm(mix(a.u, b.u, t)), l: norm(mix(a.l, b.l, t)), h: a.h + (b.h - a.h) * t, lo: 0, hi: 0, dl: 0, dh: 0, turn: a.turn, g: a.g === undefined ? undefined : a.g + (b.g - a.g) * t });
 export function layRoads(lines) {
   const grid = gridOf(lines); meet(lines, grid);
+  const apart = (L, s, t) => { const d = Math.abs(s - t); return L.closed ? Math.min(d, L.long - d) : d; };
   const closeBy = (L, s, t, h, g) => { let d = Math.abs(s - t); if (L.closed) d = Math.min(d, L.long - d); return d < 3 * Math.max(h, g) + 1; }; // along one bend, rather than a road that comes back
   // Does a spot of cross-section q, u metres to its left, belong to another stretch? How much higher the road is there, or null
   const taken = (L, a, q, u) => {
     const p = add(q.p, mul(q.l, u)), mine = q.h - Math.abs(u); let best = null, most = -Infinity;
     eachNear(grid, p, grid.far, (b, i) => {
-      const M = lines[b], c = M.at[i]; if (c.gone || M.at[i + 1].gone) return; const same = a === b, bend = same && closeBy(L, q.s, c.s, q.h, c.h); if (bend && Math.abs(c.s - q.s) < 1e-6) return;
+      const M = lines[b], c = M.at[i]; if (c.gone || M.at[i + 1].gone) return; const same = a === b, bend = same && closeBy(L, q.s, c.s, q.h, c.h); if (bend && apart(L, c.s, q.s) < 1e-6) return;
       const f = beside(M.at, i, p); if (!f || Math.abs(f.u) > f.h || Math.abs(f.up) > (bend ? 1.6 : Math.max(0.6, Math.max(L.thick, M.thick) + 0.1)) + (L.carpet && M.carpet ? Math.min(3, 0.8 * (Math.abs(u) + Math.abs(f.u))) : 0)) return; // (carpets on a hillside: their middles lie at different heights)
-      const s = c.s + (M.at[i + 1].s - c.s) * f.t; if (bend && Math.abs(s - q.s) < 0.02 || dot(c.u, q.u) < 0.5) return;
+      const s = c.s + (M.at[i + 1].s - c.s) * f.t; if (bend && apart(L, s, q.s) < 0.02 || dot(c.u, q.u) < 0.5) return;
       const by = RANK[M.look] - RANK[L.look], theirs = f.h - Math.abs(f.u); if (by < 0 || !by && (theirs < mine - 1e-6 || Math.abs(theirs - mine) <= 1e-6 && (b < a || same && s < q.s))) return;
       if (theirs > most) { most = theirs; best = { up: f.up }; } });
     return best;
