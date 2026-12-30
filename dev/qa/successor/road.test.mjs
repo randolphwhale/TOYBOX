@@ -40,6 +40,15 @@ if (want('carpet')) {
   ok('no holes in a carpet, however it winds and changes width', looked > 3000 && !holes.length, `${holes.length} of ${looked} spots ${holes.slice(0, 6).join(' | ')}`); }
   w.ctx.despawn?.(hill); for (let i = 0; i < 5; i++) w.update(1 / 60); ok('when the hill goes, it lies on what was under it', top() < 0.1, `${top().toFixed(2)} m`); w.dispose?.();
 }
+if (want('groups')) { // a hidden road isn't there; revealed it is, drawn and solid; and the same when it goes again. Land that is hidden carries no carpet until it comes
+  for (const lay of ['free', 'carpet']) for (const what of ['road', 'land']) { if (what === 'land' && lay === 'free') continue; const hide = { $hidden: true, $group: 'G' };
+    const w = await makeWorld({ version: 1, settings: {}, parts: [P('s', 'start', [0, 0.1, 60]), P('f', 'terrain_block', [0, -1, 60], [4, 1, 4]), P('g', 'terrain_block', [0, -1, 0], [20, 1, 20], what === 'land' ? hide : {}), P('r', 'land_road', [0, 0.2, 0], [1, 1, 1], { width: 8, lay, pillars: lay === 'free', pts: [[0, 0, -20], [0, 0, 20]], ...(what === 'road' ? hide : {}) }), P('r2', 'land_road', [0, 0.2, 0], [1, 1, 1], { width: 8, lay, look: 'path', pts: [[-20, 0, 4], [20, 0, 4]] })] }, { noBatch: true });
+    const e = w.entities.find((x) => x.part?.id === (what === 'road' ? 'r' : 'g')), r = w.entities.find((x) => x.part?.id === 'r'), ray = new THREE.Raycaster(new THREE.Vector3(1, 30, -12), new THREE.Vector3(0, -1, 0));
+    const seen = () => { let n = 0; for (const x of w.entities) { x.object3D?.updateMatrixWorld(true); x.object3D?.traverse((o) => { if (!o.isMesh || !/^road/.test(o.material?.name || '')) return; for (let q = o; q; q = q.parent) if (!q.visible) return; n += ray.intersectObject(o, false).length; }); } return n; }, solid = () => (r.colliders || []).filter((c) => c.enabled !== false).length;
+    const step = () => { for (let i = 0; i < 90; i++) w.update(1 / 60); }, good = (on) => (seen() > 0) === on && (lay === 'carpet' || (solid() > 0) === on), log = []; step(); let all = good(false); log.push([seen(), solid()]);
+    for (const on of [true, false, true]) { w.setEntityActive(e, on, { fx: false }); step(); all &&= good(on); log.push([seen(), solid()]); }
+    ok(`${lay} road: ${what} hidden, shown, hidden, shown`, all, JSON.stringify(log)); w.dispose?.(); }
+}
 if (want('planet')) {
   const r = 12, ball = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32)); ball.updateMatrixWorld(true); const pts = [[0, r * 0.8, r * 0.6], [r, 0, 0], [0, -r * 0.8, -r * 0.6], [-r, 0, 0]], part = { type: 'x', pos: [0, 0, 0], props: { pts, closed: true, lay: 'carpet' } };
   const [{ laid }] = layDrawn([part], { defOf: () => ({ drawn: {} }), planets: (p) => { const l = Math.hypot(...p) || 1; return p.map((v) => v / l); }, placeOf, roots: () => [{ owner: null, object: ball }] }), Q = laid.points(2), far = Q.map((q) => (q.gone ? 0 : Math.hypot(...q.p))), step = Q.slice(1).map((q, i) => R.len(R.sub(q.p, Q[i].p)));
