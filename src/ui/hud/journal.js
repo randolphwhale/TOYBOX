@@ -4,6 +4,9 @@ import { ladView } from '../ladView.js';
 import { mirror, units } from '../handheld/mirror.js';
 import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
 import { effectText } from '../../play/effects.js';
+import { GROUP_ICON, itemInfo } from '../../systems/items/items.js';
+import { hasIcon, icon } from '../itemIcons.js';
+import { ICONS as MATERIAL } from './satchel.js';
 import { statGives } from '../../core/stats.js';
 import { moveLabel } from '../../play/player/moveset.js';
 
@@ -15,16 +18,18 @@ const CSS = `
 .jr-n { display: inline-block; min-width: 16u; margin-left: 5u; padding: 1u 4u 3u; color: #fff; font-size: 13u; text-align: center; --hh: btn red 7; }
 .jr-page { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5u; padding: 2u 14u 6u 3u; margin-right: -9u; }
 .jr-lv { flex: none; display: flex; align-items: center; gap: 9u; height: 32u; font-size: 15u; } .jr-lv b { font-size: 21u; font-weight: 800; } .jr-lv span { flex: 1; height: 13u; --hh: bar gold; }
-.jr-st { flex: none; display: grid; grid-template-columns: 11u 80u 32u 1fr 30u; align-items: center; gap: 7u; min-height: 34u; padding: 3u 7u 6u 8u; font-size: 14u; line-height: 1.05; color: #5b3a2b; --hh: card #fffaf0 paper 7; }
-.jr-st i { width: 11u; height: 18u; } .jr-st b { font-size: 16u; font-weight: 800; } .jr-st strong { font-size: 20u; font-weight: 800; text-align: right; } .jr-st strong.up { color: #2f8f3a; } .jr-st small { font-size: 13u; color: #8f6d5b; }
+.jr-st { flex: none; display: grid; grid-template-columns: 22u 80u 32u 1fr 30u; align-items: center; gap: 7u; min-height: 34u; padding: 3u 7u 6u 8u; font-size: 14u; line-height: 1.05; color: #5b3a2b; --hh: card #fffaf0 paper 7; }
+.jr-st i { width: 21u; height: 21u; } .jr-st i svg { width: 21u; height: 21u; display: block; } .jr-st b { font-size: 16u; font-weight: 800; } .jr-st strong { font-size: 20u; font-weight: 800; text-align: right; } .jr-st strong.up { color: #2f8f3a; } .jr-st small { font-size: 13u; color: #8f6d5b; }
 .jr-st button { width: 28u; height: 25u; padding-bottom: 3u; font-size: 19u; font-weight: 800; color: #fff; --hh: btn leaf 7; } .jr-st button.nav-focus { color: #5b3a2b; --hh: btn gold 7; } .jr-st button.no { visibility: hidden; }
 .jr-sk { display: grid; grid-template-columns: repeat(auto-fill, minmax(122u, 1fr)); grid-auto-rows: max-content; gap: 7u; } .jr-sk button { min-height: 58u; padding: 6u 7u 9u; display: flex; flex-direction: column; justify-content: space-between; gap: 4u; text-align: left; color: #5b3a2b; font-size: 13u; line-height: 1.05; --hh: card #fffaf0 paper 8; }
 .jr-sk b { font-size: 15u; font-weight: 800; } .jr-sk button.on { --hh: card #ffe8a8 paper 8; } .jr-sk button.far { color: #a58a78; --hh: card #efe0c2 paper 8; } .jr-sk button.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; } .jr-sk button.on.nav-focus { --hh: card #ffe8a8 paper 8 | chosen red 8; } .jr-sk button.far.nav-focus { --hh: card #efe0c2 paper 8 | chosen gold 8; }
+.jr-bag { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(56u, 1fr)); gap: 6u; } .jr-bag button { position: relative; height: 55u; display: grid; place-items: center; --hh: card #fffaf0 paper 8; } .jr-bag i svg { width: 34u; height: 34u; display: block; } .jr-bag b { position: absolute; right: 5u; bottom: 6u; font-size: 15u; font-weight: 800; color: #5b3a2b; } .jr-bag button.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; }
+.jr-gear { grid-template-columns: 26u 130u 1fr 30u; margin-top: 3u; } .jr-gear i { width: 24u; height: 24u; } .jr-gear i svg { width: 24u; height: 24u; }
 .jr-info { flex: none; min-height: 34u; display: flex; flex-wrap: wrap; align-items: center; gap: 4u; padding: 6u 2u 0; font-size: 14u; line-height: 1.1; } .jr-info b { font-size: 16u; font-weight: 800; margin-right: 3u; } .jr-info i { font-style: normal; padding: 3u 8u 5u; color: #fff; --hh: btn leaf 6; } .jr-info i.why { --hh: btn violet 6; }
 .jr-foot > span { white-space: nowrap; } .jr-foot { flex: none; display: flex; align-items: center; gap: 8u; margin-top: 6u; font-size: 14u; } .jr-go { margin-left: auto; height: 29u; padding: 0 18u 4u !important; color: #fff; font-size: 18u; font-weight: 800; --hh: btn leaf 9; } .jr-go.nav-focus { color: #5b3a2b; --hh: btn gold 9; }
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }, cap = (t) => t[0].toUpperCase() + t.slice(1);
-let cssDone = false;
+let cssDone = false; const ORDER = ['meal', 'tonic', 'brew', 'throw', 'tool', 'pal', 'key', 'material'];
 
 // ---- the pages. each: (box, tools) -> fills the box; tools = { ctx, again(), about(name, [facts], why), hop() }
 const PAGES = {
@@ -33,7 +38,7 @@ const PAGES = {
     if (G.hasLevels) { const r = el('div', 'jr-lv'), bar = el('span'); bar.style.setProperty('--hh-v', String(G.part)); r.append(el('b', '', `Level ${G.level}`), bar, el('div', '', G.level >= G.top ? 'The highest there is' : `${G.xp} of ${G.next} XP`)); box.append(r); }
     const left = G.points('stat');
     for (const s of G.stats || []) {
-      const own = G.own(s.id), now = G.value(s.id), r = el('div', 'jr-st'), dot = el('i'), n = el('strong', now > own ? 'up' : '', String(now)), plus = el('button', left > 0 && own < s.top ? 'at' : 'no', '+'); dot.style.setProperty('--hh', `btn ${s.color} 4`);
+      const own = G.own(s.id), now = G.value(s.id), r = el('div', 'jr-st'), dot = el('i', 'pic'), n = el('strong', now > own ? 'up' : '', String(now)), plus = el('button', left > 0 && own < s.top ? 'at' : 'no', '+'); dot.innerHTML = icon(s.icon, 24);
       const one = effectText(s.gives.filter((g) => !g.id.startsWith('move:')).map((g) => ({ ...g })), kind), has = effectText(statGives(s, now).filter((e) => !e.id.startsWith('move:')), kind);
       r.append(dot, el('b', '', s.label), n, el('small', '', has ? cap(has) : one ? 'Nothing yet' : ''), plus); r.dataset.stat = s.id; plus.setAttribute('aria-label', `One more point for ${s.label}`);
       const next = () => { const more = effectText(statGives(s, now + 1).filter((e) => !e.id.startsWith('move:')), kind); T.about(s.label, own >= s.top ? ['As high as it goes'] : more ? [`With ${now + 1}: ${more}`] : []); };
@@ -52,6 +57,22 @@ const PAGES = {
     T.tip(G.skills.some((s) => s.price.of === 'points') ? (left ? `${left} point${left === 1 ? '' : 's'} to spend` : 'No points to spend now') : '');
   },
 };
+// ---- the bag: tiles with a picture and a number, and below them the weapons, clothes and charms with a bonus of their own
+Object.assign(PAGES, { bag(box, T) {
+  const { ctx } = T, B = ctx.bag, kind = ctx.game?.healthKind, grid = el('div', 'jr-bag'), many = (n) => (n > 1 ? String(n) : ''); box.append(grid);
+  const items = Object.entries(B.things).filter(([, n]) => n > 0).map(([id, n]) => ({ id, n, info: itemInfo(id) })).filter((x) => x.info).sort((a, b) => ORDER.indexOf(a.info.group) - ORDER.indexOf(b.info.group));
+  for (const { id, n, info } of items) {
+    const b = el('button', 'at'), pic = el('i'); pic.innerHTML = MATERIAL[id] || icon(hasIcon(info.icon) ? info.icon : GROUP_ICON[info.group] || 'bag', 40); b.append(pic, el('b', '', many(n))); b.dataset.item = id; b.setAttribute('aria-label', `${info.label}${n > 1 ? ', ' + n : ''}`);
+    b._look = () => { const d = B.does(id); T.about(info.label, d.text ? [d.text] : [], null); }; b.onmouseenter = b._look; b.onclick = () => { const why = B.use(id); if (why) { T.about(info.label, [], why); ctx.audio?.play('ui_back'); } else { T.hop(); if (info.use?.throw || info.use?.warp) T.close(); else T.again(); } }; grid.append(b);
+  }
+  for (const x of B.named()) { const b = el('button', 'at'), pic = el('i'); pic.innerHTML = icon('bag', 40); b.append(pic, el('b', '', many(x.n))); b.setAttribute('aria-label', x.label); b._look = () => T.about(x.label[0].toUpperCase() + x.label.slice(1), ['To keep']); b.onmouseenter = b._look; grid.append(b); }
+  for (const r of B.gear) {
+    const row = el('div', 'jr-st jr-gear'), pic = el('i'), on = r.on && B.wearing(r), but = el('button', 'at', r.on ? '\u2713' : ''); pic.innerHTML = icon(r.key.startsWith('weapon:') ? 'sword' : r.key.startsWith('charm:') ? 'charm' : /^clothes:(hat|face)/.test(r.key) ? 'hat' : /shoes/.test(r.key) ? 'boots' : 'outfit', 30);
+    row.append(pic, el('b', '', r.name), el('small', '', cap(effectText(r.gives, kind) || ' ') + (r.on && !on ? ' (when he ' + (r.key.startsWith('weapon:') ? 'carries' : 'wears') + ' it)' : '')), but); row.dataset.gear = r.uid; but.setAttribute('aria-pressed', String(!!r.on)); but.setAttribute('aria-label', r.name);
+    but._look = () => T.about(r.name, [], r.on ? 'Counts now' : 'Does not count now'); but.onclick = () => { B.wear(r.uid); ctx.audio?.play('ui', { pitch: 1.2 }); T.again(); }; box.append(row);
+  }
+  const now = B.buffs(); T.tip(now.length ? `${itemInfo(now[0].id)?.label || now[0].id}: ${Math.floor(now[0].left / 60)}:${String(Math.floor(now[0].left % 60)).padStart(2, '0')}` : '');
+} });
 export const addPage = (id, fill) => { PAGES[id] = fill; };
 
 export function openJournal({ ctx, journal, page, onPage, onClose }) {

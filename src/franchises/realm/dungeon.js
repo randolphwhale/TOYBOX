@@ -127,13 +127,13 @@ class ChestEnt extends Mech {
     this.opened = true; this.sfx('unlock'); this.sfx('pickup', { pitch: 1.2 }); this.burst('sparkle', this.world(0, 1, 0), { count: 20, color: C.gold });
     const w = this.world(0, 1, 0); const give = (t, n = 1, spread = 1.4) => { for (let i = 0; i < n; i++) { const a = (i / Math.max(1, n)) * Math.PI * 2; try { this.ctx.spawn?.(t, { pos: [w.x, w.y, w.z], vel: [Math.sin(a) * spread, 6, Math.cos(a) * spread] }); } catch (e) {} } };
     if (this.loot === 'coins') give('realm_crown_coin', 6); else if (this.loot === 'key') give('realm_castle_key', 1, 0.5); else if (this.loot === 'heart') give('realm_heart_potion', 1, 0.5); else if (this.loot === 'gem') give('realm_forge_gem', 2);
-    else if (this.loot === 'rpg') { const k = this.ctx.kits?.rpg; let ok = false; try { if (k?.roll && k?.spawnDrops) { k.spawnDrops(w, k.roll('realm_hoard')); ok = true; } } catch (e) {} if (!ok) give('realm_crown_coin', 3); }
+    else if (this.loot === 'rpg') { const k = this.ctx.kits?.rpg; let ok = false; try { if (k?.roll && k?.spawnDrops) { k.spawnDrops(w, k.roll('realm_hoard')); ok = true; } } catch (e) {} if (!k && this.ctx.loot) { this.ctx.loot.drop(w, this.ctx.loot.roll('realm_hoard')); ok = true; } if (!ok) give('realm_crown_coin', 3); }
     try { this.ctx.events?.emit?.('chestOpened', { entity: this, table: this.loot }); } catch (e) {}
   }
 }
 const rewardChest = M({ id: 'realm_reward_chest', label: 'Dungeon Chest', size: [1.4, 1.2, 1], tags: ['chest', 'reward', 'treasure', 'loot'], category: 'items',
   description: 'An iron-banded dungeon chest: touch it to open it and spill its loot (crown coins, a small key, a heart potion or forge gems). Room Seals drop one when their room is cleared',
-  props: { loot: SEL('Loot', ['coins', 'key', 'heart', 'gem', 'rpg'], 'coins', 'rpg = rolls the realm_hoard loot table and enables RPG inventory') },
+  props: { loot: SEL('Loot', ['coins', 'key', 'heart', 'gem', 'rpg'], 'coins', 'rpg = rolls the realm_hoard loot table') },
   buildMesh: (part, kit) => { const F = R(kit); const g = kit.group(); g.add(at(F.panel(1.3, 0.7, 0.9, C.wood, 0.05), 0, 0, 0)); for (const x of [-0.45, 0.45]) g.add(at(kit.box(0.1, 0.72, 0.94, F.m(0x3d3d48)), x, 0, 0));
     const lid = kit.group(); lid.position.set(0, 0.7, -0.45); const top = kit.cyl(0.45, 0.45, 1.3, F.m(C.woodDark), 12, 1, false, 0, Math.PI); top.rotation.set(0, 0, Math.PI / 2); top.position.set(0, 0, 0.45); lid.add(top); lid.add(at(kit.box(0.24, 0.2, 0.1, F.m(C.gold)), 0, 0.02, 0.92)); g.add(lid);
     return refs(g, { lid }); },

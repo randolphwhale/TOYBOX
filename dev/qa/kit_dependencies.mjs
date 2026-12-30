@@ -17,8 +17,9 @@ for (const d of registry.allDefs().filter(d=>d.id==='vendor_stall'||d.id.startsW
 }
 const chest=await makeWorld(level('realm_reward_chest',{loot:'rpg'}));
 let roll;
-const rpg=chest.ctx.kits.rpg, original=rpg.roll;
-rpg.roll=(id,...args)=>{roll=id;return original(id,...args)};
+const L=chest.ctx.loot, original=L.roll; // without the RPG kit
+assert.equal(chest.ctx.kits.rpg,undefined);
+L.roll=(id,...args)=>{roll=id;return original(id,...args)};
 probe(chest).openUp();
 assert.equal(roll,'realm_hoard');
 chest.dispose();
@@ -27,7 +28,7 @@ for(let i=0;i<8;i++)gift.update(1/60);
 assert.equal(gift.ctx.kits.battle.store.party.length,1);
 assert.ok(gift.ctx.scene.getObjectByName('battle-companion'));
 gift.dispose();
-for (const [verb,kit] of Object.entries({giveAbility:'quest',giveXp:'rpg',giveCard:'cards',setView:'view',resetPuzzle:'puzzle',addScore:'mode',startRace:'kart',startBattle:'battle'})){
+for (const [verb,kit] of Object.entries({giveAbility:'quest',startQuest:'rpg',giveCard:'cards',setView:'view',resetPuzzle:'puzzle',addScore:'mode',startRace:'kart',startBattle:'battle'})){
   assert.deepEqual(kitsFor(level(null,{}, {rules:[{then:[{do:verb}]}]}),true),[kit]);
 }
 let tracks=0;

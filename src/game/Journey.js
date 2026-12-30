@@ -1,6 +1,6 @@
 import {currentRoom,memoryPolicy} from './Areas.js';
 import {snapshotCarry,restoreCarry} from '../systems/hub.js';
-const kitKeys={pets:['party','battle'],rpg:['rpg','growth'],home:['home'],flags:['flags','vars']};
+const kitKeys={pets:['party','battle'],rpg:['rpg','growth','bag','bonuses','opened'],home:['home'],flags:['flags','vars']};
 const fields={elapsed:['time'],health:['baseHearts','hearts'],purse:['coins','keys','found']};
 const clone=structuredClone;
 function key(e){return JSON.stringify([e.part.type,e.part.id])}

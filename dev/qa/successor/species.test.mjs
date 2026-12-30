@@ -40,7 +40,7 @@ ok('RPG: level and health');
   const g = emptyGame('T'); g.options.species = { red, plain, far: { ...red, kind: 'enemy_spinner' } }; const L = () => ({ version: 1, name: 'x', settings: { species: { plain: { ...plain, $hp: 5 } } }, parts: [W({ $look: RED })] });
   let l = settle(giveGame(L(), g)); assert.deepEqual([Object.keys(l.settings.species).sort(), l.settings.species.plain.$hp], [['plain', 'red'], 5]); l = L(); l.settings.species = { red: null }; assert.deepEqual(Object.keys(settle(giveGame(l, g)).settings.species), ['plain'], 'a level can do without one');
   assert.equal(settle({ version: 1, name: 'x', settings: {}, parts: [W()] }).settings.species, undefined, 'an old level has none');
-  assert(kitsFor({ parts: [W()], settings: { species: { a: { ...red, $inside: { items: [{ piece: 'rpg_loot_chest' }] } } } } }, true).includes('rpg'));
+  assert(kitsFor({ parts: [W()], settings: { species: { a: { ...red, $inside: { items: [{ piece: 'rpg_companion_recruit' }] } } } } }, true).includes('rpg'));
   assert.deepEqual(validateGame(JSON.parse(JSON.stringify(g))).game.options.species.red.$hp, 3);
 }
 ok('game and level');

@@ -138,7 +138,7 @@ export class Collectible extends Entity {
       this.stock.remaining=this.stock.delay;this.stock.waiting=this.stock.leave=true;
     }
     try { this.setCollidersEnabled(false); } catch (e) {}
-    this.onCollect(ctx);
+    this.onCollect(ctx); ctx.bag?.picked(this); // a bonus of its own ($bonus)
     const ch=this.rewardSignal;
     if(ch){
       if(this.rewardMode==='pulse')ctx.signals?.pulse(ch);

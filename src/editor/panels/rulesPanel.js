@@ -14,6 +14,8 @@ import { icon } from '../icons.js';
 import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, ACTION_UI_SPECS, CLOTHES_HOW, itemWord } from '../../logic/vocab.js';
 import { skillsOf, statsOf } from '../../core/stats.js';
 import { inForce } from '../SystemsDisplays.js';
+import { partsHere } from '../bonusRows.js';
+import { CONSUMABLES, KEY_ITEMS, itemDoes, itemInfo } from '../../systems/items/items.js';
 import { MUSIC_STYLES } from '../../audio/Sfx.js';
 import { getLastRuleLog } from '../../ui/hud/rulesDebug.js';
 import {
@@ -51,6 +53,7 @@ const STAT_OPTS = (level) => statsOf(level ? inForce(level) : {}).list.map((s) =
 const optsOf = (slot, level) => (slot.opts === MUSIC ? [...levelSongs(level), ...MUSIC] : [...(typeof slot.opts === 'function' ? slot.opts(level) : slot.opts), ...(slot.more ? slot.more(level) : [])]);
 const EFFECTS = Object.entries(EFFECT_KINDS).map(([k, e]) => [k, e.label.toLowerCase() + (e.kind === 'percent' ? ' (%)' : '')]);
 const JUMP_SIZES = Object.entries(JUMPS).map(([k, j]) => [k, j.label.toLowerCase()]);
+const bagItems = (level) => { const W = partsHere(level); return [...CONSUMABLES, ...KEY_ITEMS].map((x) => ({ v: x.id, label: x.label, sub: itemDoes(x, W, W.says).text })); };
 const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts or health points'], ['star', 'stars'], ['life', 'lives']];
 const TOD = [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night'], ['6', '6:00'], ['12', '12:00'], ['18', '18:00'], ['0', 'midnight']];
 const FAMS = ['Collecting', 'Fighting', 'Places', 'Switches', 'Time', 'Story', 'Game'];
@@ -530,7 +533,7 @@ function chipFor(ctx, slot, obj, set, o = {}) {
     case 'signal': chip = mk(v == null || v === '' ? 'pick…' : signalLabel(String(v)), v == null || v === '' ? 'empty' : ''); break;
     case 'counter': chip = mk(v || 'pick…', v ? '' : 'empty'); break;
     case 'flag': chip = mk(v ? `“${v}”` : 'pick…', v ? '' : 'empty'); break;
-    case 'item': { const o2 = ITEMS.find((x) => x[0] === itemWord(v)); chip = mk(o2 ? o2[1] : v || 'pick…', v ? '' : 'empty'); break; }
+    case 'item': { const o2 = ITEMS.find((x) => x[0] === itemWord(v)); chip = mk(o2 ? o2[1] : itemInfo(v)?.label || v || 'pick…', v ? '' : 'empty'); break; }
     case 'n': case 'num': chip = mk(v == null || v === '' ? fmtNum(slot.d ?? 1) + (slot.unit || '') : fmtNum(v) + (slot.unit || '')); break;
     case 'sec': chip = mk(`${fmtNum(v ?? slot.d ?? 1)} s`); break;
     case 'dur': chip = +v > 0 ? mk(`${slot.word || 'for'} ${fmtNum(v)} s${slot.tail ? ' ' + slot.tail : ''}`) : mk(slot.none || 'set time', 'faint'); break;
@@ -575,7 +578,7 @@ function chipFor(ctx, slot, obj, set, o = {}) {
     if (T === 'flag') { listPop(anchor, [{ items: flagNames(ctx).map((n) => ({ v: n, label: n })) }], v, (val) => set(slot.k, val), { typed: true, ph: 'e.g. bridge fixed', empty: 'Type what the game should remember' }); return; }
     if (T === 'item') {
       const types = new Map(); for (const p of ctx.parts) { const k = partInfo(ctx.reg, p).kind; if (k === 'collectible' && !['coin', 'key', 'heart'].includes(p.type)) types.set(p.type, (types.get(p.type) || 0) + 1); }
-      listPop(anchor, [{ title: 'Hero stats', items: ITEMS.map(([a, l]) => ({ v: a, label: l })) }, { title: 'Collectibles in this level', items: [...types.keys()].map((t) => ({ v: defLabel(ctx.reg, t).toLowerCase(), label: defLabel(ctx.reg, t), sub: String(types.get(t)) })) }], v, (val) => set(slot.k, val), { typed: true, ph: 'Item name, e.g. acorn' });
+      listPop(anchor, [{ title: 'Hero stats', items: ITEMS.map(([a, l]) => ({ v: a, label: l })) }, { title: 'Things for the bag', items: bagItems(ctx.store.getLevel()) }, { title: 'Collectibles in this level', items: [...types.keys()].map((t) => ({ v: defLabel(ctx.reg, t).toLowerCase(), label: defLabel(ctx.reg, t), sub: String(types.get(t)) })) }], v, (val) => set(slot.k, val), { typed: true, ph: 'Item name, e.g. acorn' });
       return;
     }
     if (T === 'n' || T === 'num') { const grp = obj.group ? partsOfRef(ctx.parts, ctx.reg, obj.group).length : 0; numPop(anchor, v ?? slot.d, (x) => set(slot.k, T === 'n' ? Math.max(1, Math.round(x)) : x), { int: T === 'n', min: T === 'n' ? 1 : undefined, presets: T === 'n' && grp ? [[Math.ceil(grp / 2), 'half'], [grp, `all ${grp}`]] : T === 'num' ? [[-1, '−1'], [0, '0'], [1, '1'], [5, '5'], [10, '10']] : [[1], [2], [3], [5]] }); return; }

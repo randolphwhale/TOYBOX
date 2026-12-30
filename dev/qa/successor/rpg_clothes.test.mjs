@@ -12,8 +12,8 @@ s0.restore();
 let bad = 0, n = 0; const ok = (what, yes, extra = '') => { n++; if (!yes) bad++; log(`  ${yes ? 'ok  ' : 'FAIL'} ${what}${extra !== '' ? '  (' + extra + ')' : ''}`); };
 const errs = [], real = console.error; console.error = (...a) => { errs.push(a.map((x) => x?.stack || String(x)).join(' ')); };
 const chest = (props = {}, at = [6, 0, 0]) => P('rpg_loot_chest', at, { props });
-await ensureKits({ parts: [chest()] });
-const world = (wardrobe, parts = [chest()], ext = {}) => { const s = mkWorld([...flat(), ...parts], [0, 0.05, 0], 0, { settings: { wardrobe }, ext }); s.settle(5); const c = s.w.ctx; return { s, w: s.w, c, W: c.wardrobe, r: c.kits.rpg, heard: (() => { const l = []; c.events.on('clothes', (e) => l.push(e.how + ' ' + e.key)); return l; })() }; };
+await ensureKits(['rpg']);
+const world = (wardrobe, parts = [chest()], ext = {}) => { const s = mkWorld([...flat(), ...parts], [0, 0.05, 0], 0, { settings: { wardrobe, systems: { rpg: { on: true } } }, ext }); s.settle(5); const c = s.w.ctx; return { s, w: s.w, c, W: c.wardrobe, r: c.kits.rpg, heard: (() => { const l = []; c.events.on('clothes', (e) => l.push(e.how + ' ' + e.key)); return l; })() }; };
 let u = 0; const give = (a, base, rarity = 'plain', affixes = [], lvl) => { const w = ST.wearableFor(base); const g = { uid: 't' + ++u, base, rarity, affixes, lvl: lvl || w.lvl, plus: 0 }; a.r.giveGear(g, true); return g.uid; };
 const model = (a) => JSON.stringify(a.c.player.model._layers?.wear?.wear || null);
 

@@ -12,12 +12,12 @@ import { KIND_IDS, comeBack, presetOf, kindOf } from './deathRule.js';
 const ACTS = ['die', 'collect', 'onHit', 'onPlayerContact', 'onSignal', 'onPlayerInteract', 'interactWith', 'open', 'update'];
 const CHANNEL = /channel|signal|^(in|out|input|output|when|opens|sets|a|b)\d?$/i;
 const HOOKS = { // state that a kind owns, by the name its system gave it (ctx.rewind.add)
-  items: ['ammo', 'satchel', 'wardrobe', 'spells', 'fusion', 'making', 'hatchery', 'effects'],
+  items: ['ammo', 'satchel', 'bag', 'wardrobe', 'spells', 'fusion', 'making', 'hatchery', 'effects'],
   things: ['garage', 'stable'],
   goals: ['rules', 'objectives', 'quest', 'puzzle', 'battle', 'challenge', 'pals'],
 };
 const COUNTS = { coins: 'coins', found: 'coins', stars: 'coins', keys: 'doors' };
-const SAVED = { goals: ['flags', 'vars', 'party', 'cards', 'home', 'battle'], items: ['inventory', 'satchel', 'bag', 'gear', 'wardrobe'] };
+const SAVED = { goals: ['flags', 'vars', 'party', 'cards', 'home', 'battle'], items: ['inventory', 'satchel', 'bag', 'bonuses', 'opened', 'gear', 'wardrobe'] };
 const SHOWS = new Set(['appear', 'vanish', 'toggle']), WORKS = new Set(['open', 'close', 'lock', 'unlock', 'motionStart', 'motionStop', 'motionReverse', 'waterLevel', 'drain', 'setProp', 'setBehaviour', 'setSpeed']);
 const own = (e) => { const v = e?.part?.props?.$dies; return v === 'stay' || v === 'back' ? v : null; };
 const shot = (e) => !!e?.isProjectile || /^proj_/.test(e?.part?.type || '');

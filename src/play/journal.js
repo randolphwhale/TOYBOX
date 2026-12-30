@@ -22,5 +22,6 @@ export function createJournal(ctx) {
   const G = () => ctx.growth;
   J.page('stats', { label: 'Stats', when: () => !!G()?.stats || !!G()?.hasLevels, badge: () => (G()?.stats?.some((s) => G().own(s.id) < s.top) ? G().points('stat') : 0) });
   J.page('skills', { label: 'Skills', when: () => !!G()?.skills, badge: () => (G().skills.some((s) => s.price.of === 'points' && !G().knows(s.id) && !G().whyNot(s.id)) ? G().points('skill') : 0) });
+  J.page('bag', { label: 'Bag', when: () => !!ctx.bag && (ctx.bag.any || ctx.bag.named().length > 0) });
   return J;
 }
