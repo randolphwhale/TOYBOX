@@ -731,7 +731,17 @@ export class EditorUI {
 
   // ---------------- modals ----------------
   openNew() {
-    const ed = this.ed; const n = ed.store.parts.length; const hasSample = (ed.sampleLevel?.parts?.length ?? 0) > 0;
+    const ed = this.ed, board = window.__tbGameBoard, g = board?.editingLevel?.() ? board.currentGame() : null;
+    if (g) { // a level of a game is open: another one in that game, or one of its own
+      const add = () => { const id = board.addLevel({ beside: board.editingLevel() }); this.modal.close(); if (id) board.editLevel(id); };
+      const own = () => { board.closeGame(); board.closeGameBoard?.(); ed.replaceLevel({ version: 1, name: 'My Level', settings: { sky: 'day', killY: -30, timeLimit: 0 }, parts: [] }, 'New level'); this.modal.close(); this.toast('Fresh start! Your game is saved', 'good'); };
+      this.modal.show({ title: '+ Level', iconName: 'newfile', color: '#ff9a2e', size: 'small',
+        body: h('div', { class: 'tb-confirm' }, h('p', {}, `Add it to “${g.title}” and doors there can lead to it. A level of its own connects to no other level until you turn it into a game.`)),
+        foot: [h('button', { class: 'tb-act', onclick: () => this.modal.close() }, 'Cancel'), h('button', { class: 'tb-act', onclick: own }, 'On its own'),
+          h('button', { class: 'tb-act primary', autofocus: true, onclick: add }, h('span', { html: icon('plus', 18) }), 'In this game')] });
+      return;
+    }
+    const n = ed.store.parts.length; const hasSample = (ed.sampleLevel?.parts?.length ?? 0) > 0;
     this.modal.show({ title: 'Start something new?', iconName: 'newfile', color: '#ff9a2e', size: 'small',
       body: h('div', { class: 'tb-confirm' }, h('div', { class: 'tb-big-ico', html: icon('warn', 34) }),
         h('p', { html: n ? `This clears the <b>${n} part${n === 1 ? '' : 's'}</b> in “${esc(ed.store.getLevel().name)}”.<br>Save it first if you want to keep it. You can also undo with ${kbdHtml('Ctrl Z')}.` : 'Your current level is empty.' })),
@@ -860,7 +870,8 @@ const shellMethods = {
     const C = (id, group, label, icon, run, o = {}) => registerCommand({ id, group, label, icon, run, builtin: true, ...o });
     let o = 0; const ord = () => (o += 1);
     // File
-    C('file.new', 'File', 'New level', 'newfile', () => ui.openNew(), { order: ord(), tip: 'Start an empty level (Ctrl+Z brings the old one back)', keywords: 'blank fresh clear start' });
+    C('file.new', 'File', '+ Level', 'newfile', () => ui.openNew(), { order: ord(), tip: 'Start an empty level, in the open game or on its own', keywords: 'new level add blank fresh clear start' });
+    C('file.newGame', 'File', '+ Game', 'game', () => openGameBoard(ed, { view: 'library' }), { order: ord(), tip: 'Start a game: levels that connect, with worlds, saves and an ending', keywords: 'new game add start' });
     C('file.open', 'File', 'Open a saved level…', 'folder', () => ui.openLoad(), { order: ord(), keywords: 'load slot saves' });
     C('file.save', 'File', 'Save to a slot…', 'save', () => ui.openSave(), { order: ord(), keys: 'Ctrl S' });
     C('file.share', 'File', 'Share / export this level…', 'share', () => ui.openShare('export'), { order: ord(), tip: 'A code or link to send to a friend, or a .toybox file', keywords: 'export link send code file download save backup' });

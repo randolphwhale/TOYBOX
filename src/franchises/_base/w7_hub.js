@@ -1,7 +1,7 @@
 // W7-01 The Attic hub + Level Links (runtime in systems/hub.js, overlay in ui/hud/hub.js, travel in App.js).
-//   hub_portal        a toy box with a swirling doorway: walk in to play a showcase (props.showcase); its name floats above.
+//   hub_portal        a toy box with a swirling doorway: walk in to go where it leads (props.showcase, see game/doorways.js); its name floats above.
 //                     Leaving that level (win card, pause menu Exit, Tab) brings you back here, in front of this box.
-//   link_door         a doorway to another level: one of your saved levels (slot name) or a showcase. Walk through to go,
+//   link_door         a doorway to another door, area or level of the game (game/doorways.js). Walk through to go,
 //                     bringing your gear, spell deck and pals along (props.carry).
 //   scenery           hub_attic_floor, hub_attic_wall, hub_attic_bay (roof truss + boards with a skylight), hub_attic_gable
 //                     (end wall with a round window), hub_rug, hub_lamp, hub_crate_stack, hub_banner
@@ -12,7 +12,7 @@ import { Mech, num, str, bool } from '../../parts/mech_util.js';
 import { box } from '../../collision/shapes.js';
 import { FRANCHISES, getFranchise } from '../../core/constants.js';
 import { SPECIAL_SHOWCASE_KEYS } from '../index.js';
-import { fitHubLabel, describeTarget, targetOptions, travelVia, ensureHub } from '../../systems/hub.js';
+import { fitHubLabel, describeTarget, targetOptions, travelVia, goneThrough, ensureHub } from '../../systems/hub.js';
 
 const WOOD = 0xb07a48, WOOD_D = 0x7a4e2c, WOOD_L = 0xd6a26a, PLANK = [0xc08a56, 0xb27c4a, 0xcc9862, 0xa8743f], CREAM = 0xfff1d6;
 const MODE_GLYPH = { townShowcase: '⌂', raceShowcase: '⚑', matchShowcase: '⚽', bossRush: '☠', partyShowcase: '★', volleyShowcase: '◎', scorecardsShowcase: '⛳',
@@ -145,7 +145,7 @@ function portalMesh(part, kit) {
     for (const y of [0.7, 1.5]) { const b = kit.box(PW - 0.7, 0.1, 0.18, acc); b.position.set(0, y, PD / 2 - 0.12); g.add(b); }
     const knob = kit.sphere(0.12, 0xffd23f); knob.position.set(0.8, 1.1, PD / 2); g.add(knob);
   }
-  const [t1, t2] = lab ? [lab, L.ok ? L.sub : 'Coming soon'] : L.ok ? boardLines(L.label, L.sub) : [L.label, 'Coming soon'];
+  const [t1, t2] = lab ? [lab, L.ok || !L.sub ? L.sub : 'Coming soon'] : L.ok ? boardLines(L.label, L.sub) : [L.label, L.sub ? 'Coming soon' : ''];
   const sp = labelSprite(t1, t2, body, L.glyph);
   if (sp) { sp.position.set(0, PH + 2.15 + num(part, 'labelLift', 0), 0); g.add(sp); } // labelLift: the Attic staggers close rows of boxes
   return g;
@@ -158,11 +158,14 @@ class Portal extends Mech {
     this.carry = bool(part, 'carry', false);
     this.r = { swirl: this.object3D.getObjectByName('swirl'), swirl2: this.object3D.getObjectByName('swirl2'), label: this.object3D.getObjectByName('label'), beam: this.object3D.getObjectByName('beam'), lid: this.object3D.getObjectByName('lid') };
     this.labelY = this.r.label?.position.y ?? 0; this.armed = false; this.used = false; this.warnT = 0; this.promptR = 6; this.promptHeight = PH - .3;
-    this.hub = ensureHub(ctx); this.hub?.add(this);
+    if (this.r.label && !this.target && !this.custom) this.r.label.visible = false; // leads nowhere: only for show, so it says nothing
+    this.entrance = str(part, 'entrance', '').trim();
+    this.hub = ensureHub(ctx); if (this.target) this.hub?.add(this);
   }
+  arrived() { this.armed = false; }
   promptInfo() { return { title: this.custom || this.L.label, sub: this.L.ok ? this.L.sub : 'This box is still being packed', glyph: this.L.glyph, color: this.L.color, tag: this.L.ok ? 'Walk in!' : 'Coming soon', closed: !this.L.ok }; }
   step(dt, ctx) {
-    if (!this.hub || this.hub.disposed) { this.hub = ensureHub(ctx); this.hub?.add(this); }
+    if (!this.hub || this.hub.disposed) { this.hub = ensureHub(ctx); if (this.target) this.hub?.add(this); }
     const r = this.r;
     if (r.swirl) r.swirl.rotation.z -= dt * 1.6; if (r.swirl2) r.swirl2.rotation.z += dt * 2.6;
     if (r.label) r.label.position.y = this.labelY + Math.sin(this.t * 1.8 + this.pos.z) * 0.1;
@@ -172,24 +175,25 @@ class Portal extends Mech {
     const l = this.playerLocal(); if (!l || this.used) return;
     const inside = Math.abs(l.x) < 1.05 && l.z < PD / 2 - 0.25 && l.z > -PD / 2 && l.y > -0.6 && l.y < this.promptHeight;
     if (!inside) { if (this.t > 0.4) this.armed = true; return; }
-    if (!this.armed || this.player?.dead) return;
+    if (!this.armed || !this.target || this.player?.dead) return;
     if (!this.L.ok && this.warnT <= 0) this.L = look(this.target);
     if (!this.L.ok) { if (this.warnT <= 0) { this.warnT = 2.5; this.sfx('empty'); try { ctx.game?.toast?.(`${this.L.label}: coming soon!`); } catch (e) {} } return; }
     const front = this.world(0, 0.1, PD / 2 + 1.6), ahead = this.world(0, 0.1, PD / 2 + 2.6);
     const yaw = Math.atan2(ahead.x - front.x, ahead.z - front.z);
     this.burst('confetti', this.world(0, 1.4, 0), { count: 30 }); this.burst('sparkle', this.world(0, 1.4, 0.3), { count: 20, color: this.L.color });
     this.sfx('powerup', { pitch: 1.2 });
-    this.used = travelVia(ctx, this.target, { hub: { pos: front, yaw }, carry: this.carry, color: this.L.color, title: this.custom || this.L.label, from: 'portal' }) !== false;
+    this.used = goneThrough(travelVia(ctx, this.target, { entrance: this.entrance, hub: { pos: front, yaw }, carry: this.carry, color: this.L.color, title: this.custom || this.L.label, from: 'portal' }), this.target);
     if (!this.used) this.armed = false;
   }
   dispose() { this.hub?.remove?.(this); super.dispose?.(); }
 }
-const optionsGetter = (saved) => ({ get() { try { return targetOptions({ saved, blank: saved ? 'None (not linked)' : null }); } catch (e) { return []; } }, enumerable: true });
-const portalProps = { showcase: { type: 'select', label: 'Level inside', default: 'meadow' }, label: { type: 'text', label: 'Label (blank = level name)', default: '' }, carry: { type: 'bool', label: 'Bring gear, spells & pals', default: false } };
-Object.defineProperty(portalProps.showcase, 'options', optionsGetter(true));
+const optionsGetter = () => ({ get() { try { return targetOptions({ blank: 'Nowhere', game: true }); } catch (e) { return []; } }, enumerable: true });
+const portalProps = { showcase: { type: 'select', label: 'Leads to', default: '', hidden: true }, entrance: { type: 'text', label: 'Arrive at', default: '', hidden: true }, label: { type: 'text', label: 'Label (blank = level name)', default: '' }, carry: { type: 'bool', label: 'Bring gear, spells & pals', default: false, hidden: true } };
+Object.defineProperty(portalProps.showcase, 'options', optionsGetter());
 const hubPortal = {
   id: 'hub_portal', category: 'logic', label: 'Toy Box Portal', tier: 0, tags: ['hub', 'attic', 'portal', 'showcase', 'level', 'warp', 'toy box', 'world'],
-  description: 'A toy box with a swirling doorway: walk in to play the level inside (a showcase or one of your saved levels). Leaving that level brings you back here',
+  doorway: { prop: 'showcase', front: PD / 2 + 1.6, unset: 'meadow' }, // boxes from before this setting could be empty lead to the first showcase
+  description: 'A toy box with a swirling doorway: walk in to go to another door in this area, another area, or another level of your game',
   size: [PW, PH + 0.8, PD], scaleMode: 'none', props: portalProps,
   buildMesh: (part, kit) => portalMesh(part, kit),
   colliders: (part) => {
@@ -201,6 +205,7 @@ const hubPortal = {
 };
 
 // ------------------------------------------------------------------ link_door
+const stays = (target) => target === '@here' || target.startsWith('area:'); // the same level: everything he has comes along anyway
 function doorMesh(part, kit) {
   const target = str(part, 'target', '');
   const L = look(target); const lab = str(part, 'label', '').trim();
@@ -222,7 +227,7 @@ function doorMesh(part, kit) {
     const sw2 = swirl(kit, 0xffffff, 1, 'swirl2'); sw2.scale.set(0.5, 0.8, 1); sw2.position.set(0, 1.42, 0.01); g.add(sw2);
   }
   const stepM = kit.roundedBox(2.6, 0.08, 1.3, 0.04, WOOD_D); g.add(stepM);
-  const sp = labelSprite(lab || L.label, bool(part, 'carry', true) ? (L.ok ? 'Brings your gear, spells & pals' : L.sub) : L.sub, L.color, L.glyph);
+  const sp = labelSprite(lab || L.label, stays(target) ? '' : bool(part, 'carry', true) ? (L.ok ? 'Brings your gear, spells & pals' : L.sub) : L.sub, L.color, L.glyph);
   if (sp) { sp.position.set(0, 4.55, 0); sp.scale.multiplyScalar(0.9); g.add(sp); }
   return g;
 }
@@ -232,11 +237,14 @@ class LinkDoor extends Mech {
     this.target = str(part, 'target', ''); this.L = look(this.target); this.custom = str(part, 'label', '').trim(); this.carry = bool(part, 'carry', true);
     this.r = { swirl: this.object3D.getObjectByName('swirl'), swirl2: this.object3D.getObjectByName('swirl2'), label: this.object3D.getObjectByName('label'), door: this.object3D.getObjectByName('door') };
     this.labelY = this.r.label?.position.y ?? 0; this.armed = false; this.used = false; this.warnT = 0; this.promptR = 4.5; this.promptHeight = 2.7;
-    this.hub = ensureHub(ctx); this.hub?.add(this);
+    if (this.r.label && !this.target && !this.custom) this.r.label.visible = false; // leads nowhere: only for show, so it says nothing
+    this.entrance = str(part, 'entrance', '').trim();
+    this.hub = ensureHub(ctx); if (this.target) this.hub?.add(this);
   }
-  promptInfo() { return { title: this.custom || this.L.label, sub: this.L.ok ? (this.carry ? 'Level Link • brings your gear, spells & pals' : 'Level Link') : this.L.sub, glyph: this.L.glyph, color: this.L.color, tag: this.L.ok ? 'Step through!' : 'Locked', closed: !this.L.ok }; }
+  arrived() { this.armed = false; }
+  promptInfo() { return { title: this.custom || this.L.label, sub: stays(this.target) ? '' : this.L.ok ? (this.carry ? 'Level Link • brings your gear, spells & pals' : 'Level Link') : this.L.sub, glyph: this.L.glyph, color: this.L.color, tag: this.L.ok ? 'Step through!' : 'Locked', closed: !this.L.ok }; }
   step(dt, ctx) {
-    if (!this.hub || this.hub.disposed) { this.hub = ensureHub(ctx); this.hub?.add(this); }
+    if (!this.hub || this.hub.disposed) { this.hub = ensureHub(ctx); if (this.target) this.hub?.add(this); }
     const r = this.r;
     if (r.swirl) r.swirl.rotation.z -= dt * 1.4; if (r.swirl2) r.swirl2.rotation.z += dt * 2.2;
     if (r.label) r.label.position.y = this.labelY + Math.sin(this.t * 1.7) * 0.08;
@@ -245,7 +253,7 @@ class LinkDoor extends Mech {
     const l = this.playerLocal(); if (!l || this.used) return;
     const inside = Math.abs(l.x) < 0.85 && Math.abs(l.z) < 0.42 && l.y > -0.6 && l.y < this.promptHeight;
     if (!inside) { if (this.t > 0.4) this.armed = true; if (Math.abs(l.z) < 3) this.side = l.z >= 0 ? 1 : -1; return; }
-    if (!this.armed || this.player?.dead) return;
+    if (!this.armed || !this.target || this.player?.dead) return;
     if (!this.L.ok && this.warnT <= 0) this.L = look(this.target); // saved levels may have appeared since the level started
     if (!this.L.ok) { if (this.warnT <= 0) { this.warnT = 2.5; this.sfx('empty'); try { ctx.game?.toast?.(!this.target ? 'This door is not linked yet: pick a level for it in the editor' : this.L.saved ? `${this.L.label}: save a level in the editor first` : `${this.L.label}: coming soon!`); } catch (e) {} } return; }
     this.burst('sparkle', this.world(0, 1.4, 0), { count: 26, color: this.L.color }); this.burst('ring', this.world(0, 0.1, 0), { size: 1.6, color: this.L.color });
@@ -255,19 +263,20 @@ class LinkDoor extends Mech {
       const sd = this.side || 1, front = this.world(0, 0.1, sd * 2.2), ahead = this.world(0, 0.1, sd * 3.2);
       hub = { pos: front, yaw: Math.atan2(ahead.x - front.x, ahead.z - front.z) };
     }
-    this.used = travelVia(ctx, this.target, { carry: this.carry, hub, color: this.L.color, title: this.custom || this.L.label, from: 'door' }) !== false;
+    this.used = goneThrough(travelVia(ctx, this.target, { entrance: this.entrance, carry: this.carry, hub, color: this.L.color, title: this.custom || this.L.label, from: 'door' }), this.target);
     if (!this.used) this.armed = false;
   }
   dispose() { this.hub?.remove?.(this); super.dispose?.(); }
 }
-const doorProps = { target: { type: 'select', label: 'Leads to', default: '' }, label: { type: 'text', label: 'Label (blank = level name)', default: '' }, carry: { type: 'bool', label: 'Bring gear, spells & pals', default: true }, color: { type: 'color', label: 'Door colour', default: 0xd9503f } };
-Object.defineProperty(doorProps.target, 'options', optionsGetter(true));
+const doorProps = { target: { type: 'select', label: 'Leads to', default: '', hidden: true }, entrance: { type: 'text', label: 'Arrive at', default: '', hidden: true }, label: { type: 'text', label: 'Label (blank = level name)', default: '' }, carry: { type: 'bool', label: 'Bring gear, spells & pals', default: true, hidden: true }, color: { type: 'color', label: 'Door colour', default: 0xd9503f } };
+Object.defineProperty(doorProps.target, 'options', optionsGetter());
 const linkDoor = {
   id: 'link_door', category: 'logic', label: 'Level Link Door', tier: 0, tags: ['link', 'door', 'level', 'travel', 'warp', 'portal', 'loadout', 'hub', 'next level'],
-  description: 'Walk through to load another level: one of your saved levels or a showcase. You keep your gear, spell deck and pals (toggle in props)',
+  doorway: { front: 2.2 },
+  description: 'Walk through to another door in this area, to another area, or to another level of your game',
   size: [2.8, 3.5, 0.8], scaleMode: 'none', props: doorProps,
   buildMesh: (part, kit) => doorMesh(part, kit),
-  colliders: () => [box(0.36, 3, 0.6, [-1.1, 0, 0]), box(0.36, 3, 0.6, [1.1, 0, 0]), box(2.7, 0.46, 0.72, [0, 2.95, 0])],
+  colliders: (part) => [box(0.36, 3, 0.6, [-1.1, 0, 0]), box(0.36, 3, 0.6, [1.1, 0, 0]), box(2.7, 0.46, 0.72, [0, 2.95, 0]), ...(str(part, 'target', '') ? [] : [box(1.84, 2.77, 0.16, [0, 0, 0.29])])], // leads nowhere: a shut, solid door
   create: (part, ctx) => new LinkDoor(part, ctx),
 };
 

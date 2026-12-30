@@ -184,16 +184,17 @@ export function newGame(starterId = 'blank', o = {}) {
   if (S.open) render(); else if (ed) openGameBoard(ed);
   return g;
 }
-export function makeLevelAGame(edArg) {
+// o.stay: keep the level open in the editor instead of going to the board (a door that is about to lead to a second level)
+export function makeLevelAGame(edArg, o = {}) {
   const ed = edOf(edArg); const lvl = editorLevelJSON();
   if (!lvl || !lvl.parts?.length) { toast('Place some parts first: an empty level cannot become a game', 'info', 2400); return null; }
   try { ensurePids(lvl, (p) => !!ed?.def?.(p.type)?.persistId); } catch (e) {}
   const title = (lvl.name && lvl.name !== 'My Level' ? lvl.name : 'My Game').slice(0, 60);
-  const g = makeGame({ title, levels: { l1: lvl }, worlds: [{ id: 'w1', name: 'World 1', levels: ['l1'], select: 'list', chain: true }],
+  const g = makeGame({ title, levels: { l1: lvl }, worlds: [{ id: 'w1', name: 'World 1', levels: ['l1'], select: 'list', chain: !o.stay }], // levels joined by doors: the doors say where he can go
     titleScreen: { bg: 'l1', logo: title, style: 'chunky', particles: 'stars' }, credits: { sections: [{ title: 'Made by', names: ['You'] }] } });
   S.stash = null; adopt(g); S.editing = 'l1'; S.detached = false; writeState(); syncChip();
   toast(`“${lvl.name}” is now level 1-1 of ${g.title}`, 'good', 2600);
-  openGameBoard(ed);
+  if (!o.stay) openGameBoard(ed);
   return g;
 }
 export function openGame(id) { flushEditor(); persist(); const g = loadGame(id); if (!g) { toast('That game could not be opened', 'bad'); return null; } adopt(g, { save: false }); render(); return g; }
@@ -223,11 +224,18 @@ function addLevelTo(worldId, level, label = 'Add level', o = {}) {
   putLevel(g, id, lvl); g.levels[id].name = lvl.name || 'New Level';
   if (o.asHub) w.hub = id; else w.levels.push(id);
   // a hub world gets a door to the new level automatically
-  if (!o.asHub && w.hub && w.select === 'hub') editStoredLevel(g, w.hub, (l) => addHubDoor(l, id, w.color, edOf()?.registry));
-  if (S.editing === w.hub) reloadEditorLevel(w.hub);
+  if (!o.asHub && !o.noDoor && w.hub && w.select === 'hub') editStoredLevel(g, w.hub, (l) => addHubDoor(l, id, w.color, edOf()?.registry));
+  if (S.editing === w.hub && !o.noDoor) reloadEditorLevel(w.hub);
   S.focusCard = id; commit(label);
   return id;
 }
+// a new level in the world of `beside`, for a door there that will lead to it
+function addLevel({ beside } = {}) {
+  if (!S.game) return null; flushEditor(); S.snap = JSON.stringify(S.game);
+  return addLevelTo((worldOf(S.game, beside) || S.game.worlds[0])?.id, LEVEL_STARTERS[0].build({ name: uniqueName('New Level') }), 'Add level', { noDoor: true });
+}
+// change the pieces of another level of the game (the other end of a door)
+function editLevelParts(id, label, fn) { editGame(label, (g) => editStoredLevel(g, id, (l) => fn(l.parts))); }
 function uniqueName(base) { const names = new Set(Object.values(S.game.levels).map((e) => e.name)); if (!names.has(base)) return base; let i = 2; while (names.has(`${base} ${i}`)) i++; return `${base} ${i}`; }
 function removeLevel(id) {
   const g = S.game; const nm = nameOf(id);
@@ -1108,7 +1116,7 @@ if (hasDom()) {
   // pick up the editor once the app exists (restores the open game and the editor chip after a reload)
   let tries = 0; const boot = () => { const ed = edOf(); if (ed?.ui?.root) { installGameEditor(ed); return; } if (++tries < 80) setTimeout(boot, 150); };
   setTimeout(boot, 0);
-  window.__tbGameBoard = { viewGame, openGameBoard, closeGameBoard, boardOpen, currentGame, editingLevel, newGame, makeLevelAGame, openGame, closeGame, editLevel, playFrom, playGame, undo, redo,
+  window.__tbGameBoard = { viewGame, openGameBoard, closeGameBoard, boardOpen, currentGame, editingLevel, newGame, makeLevelAGame, addLevel, editLevelParts, openGame, closeGame, editLevel, playFrom, playGame, undo, redo,
     addUnlock: (a, b) => { const r = addUnlock(S.game, a, b); if (r.ok) commit('Unlock'); return r; }, state: S, render, openSheet, flush: () => { flushEditor(); persist(); },
     addLevelTo: (wid, level) => (S.game ? addLevelTo(wid || S.game.worlds[S.game.worlds.length - 1]?.id, { ...level, name: uniqueName(level?.name || 'Imported level') }, 'Add level') : null) }; // fx_share
 }
