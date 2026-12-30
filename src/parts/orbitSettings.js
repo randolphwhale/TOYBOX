@@ -1,5 +1,5 @@
 import {RIDES} from '../play/bends.js';
-import {kartOnlySetting} from '../play/kartOnly.js';
+import {kartOnlySetting} from './kartOnlySetting.js';
 const number=(label,value,min,max,step=.1)=>({type:'number',label,default:value,min,max,step});
 // Set by "Uncouple gravity fields" (play/uncouple.js)
 export const uncoupledSetting={type:'bool',label:'Gravity uncoupled',default:false,tip:'The pull of this piece is a Gravity Shape of its own now. Switch this off to give the piece its own pull back, and delete the Gravity Shape.',showIf:p=>!!p.props?.gravityUncoupled};

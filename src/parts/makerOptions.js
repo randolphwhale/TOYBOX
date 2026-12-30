@@ -3,7 +3,7 @@ const scalableMechanisms=new Set(scalable22);
 import {terrainRuns} from './terrainRuns.js';
 import {installSizes} from './sizes.js';
 import {planetOptions,plainGravity} from './planetOptions.js';
-import {kartOnlySetting} from '../play/kartOnly.js';
+import {kartOnlySetting} from './kartOnlySetting.js';
 import directClockActors from './clockActors.json' with {type:'json'};
 const clockActors=new Set(directClockActors);
 import buildings from './scaleArchitecture.json' with {type:'json'};

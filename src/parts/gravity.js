@@ -2,7 +2,7 @@ import {targetOptions} from '../systems/hub.js';
 import {MoonPath} from '../play/surfaceMoon.js';
 import shotIds from './orbitShots.json' with {type:'json'};
 import {orbitSettings,uncoupledSetting} from './orbitSettings.js';
-import {kartOnlySetting} from '../play/kartOnly.js';
+import {kartOnlySetting} from './kartOnlySetting.js';
 import * as T from 'three';
 import {terrainBall} from '../gfx/terrainBall.js';
 import {GRASS_DESIGN} from '../gfx/terrainBlock.js';
