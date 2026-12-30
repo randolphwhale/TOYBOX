@@ -1,10 +1,11 @@
 // W3-03 Kart race: the AI rival entity (part kart_rival). Its brain is race/ai.js (driven by the race service through the kart
 // handle: handle.setAI(ctl) -> this.ctl); its body is a SimKart (race/simkart.js) unless W3-02's kart physics offers one
 // (physics.createBody(owner, ctx, opts) with the same step/boost/hitReact surface), so rivals drive the player's physics when it exists.
-// Visuals: wheel spin + steer, drift slip angle and tier-coloured sparks, boost flames, landing squash, hit spin / tumble.
+// Visuals: wheel spin + steer, drift slip angle and tier-coloured sparks, boost flames, landing squash, and the four hits (drive/hits.js).
 import * as THREE from 'three';
 import { Entity } from '../../../play/Entity.js';
 import { clamp, damp } from '../../../core/math.js';
+import { HitLook } from '../drive/hits.js';
 import { SimKart, TIER_COLORS } from './simkart.js';
 
 const _v = new THREE.Vector3();
@@ -22,7 +23,7 @@ export class RivalKart extends Entity {
     if (!this.sim.isSim) Object.defineProperty(this.sim, 'isSim', { value: true });
     this.sim.yaw = this.yaw; this.ctl = { steer: 0, throttle: 0, brake: 0, drift: false, hop: false };
     this.refs = this.object3D.userData?.refs || {}; this.topNow = 20; this.t = 0; this.sparkT = 0; this.engineT = Math.random();
-    const s = this.sim;
+    const s = this.sim; this.hurt = new HitLook(); s.onHurt = (kind, secs) => this.hurt.start(kind, secs, s.lat);
     s.onTier = (t) => { burst(ctx, 'sparkle', this.pos.clone().setY(this.pos.y + 0.2), { count: 6, color: TIER_COLORS[t] }); };
     s.onMiniTurbo = (t) => { burst(ctx, 'fire', this._behind(1.3), { count: 6 + t * 3 }); };
     s.onLand = () => { this.squash = 0.18; };
@@ -56,13 +57,15 @@ export class RivalKart extends Entity {
       this.squash = Math.max(0, (this.squash || 0) - dt);
       const sq = this.squash > 0 ? 1 - Math.sin((this.squash / 0.18) * Math.PI) * 0.18 : 1;
       vis.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
-      let ry = -s.slipVis + s.spinVis, rx = -s.tumble, rz = s.driftDir * 0.08;
+      let ry = -s.slipVis, rx = 0, rz = s.driftDir * 0.08;
       if (this.trickSpin > 0) { this.trickSpin = Math.max(0, this.trickSpin - dt * 2.2); rz += (1 - this.trickSpin) * Math.PI * 2 * (this.trickSpin > 0 ? 1 : 0); }
       if (r.bike) rz = -s.steerVis * 0.35 * clamp(sp / 12, 0, 1);
       // W3-02 bodies carry their full orientation (sim.quat: loops, walls, mag rails): apply it relative to the World's yaw
       if (s.quat?.isQuaternion) { _q.setFromAxisAngle(UPV, this.yaw).invert().multiply(s.quat); _qe.setFromEuler(_e.set(rx, ry, rz, 'YXZ')); vis.quaternion.copy(_q).multiply(_qe); }
       else vis.rotation.set(rx, ry, rz);
-      vis.position.y = s.hopT > 0 ? Math.sin((s.hopT / 0.25) * Math.PI) * 0.15 : damp(vis.position.y, 0, 0.05, dt);
+      this.hopY = s.hopT > 0 ? Math.sin((s.hopT / 0.25) * Math.PI) * 0.15 : damp(this.hopY || 0, 0, 0.05, dt); vis.position.set(0, this.hopY, 0);
+      if (s.mode === 'crane') this.hurt.stop(); const beat = this.hurt.update(dt); this.hurt.wear(vis);
+      if (beat) burst(ctx, beat === 'land' ? 'poof' : 'star', this.pos.clone().setY(this.pos.y + 0.3), { count: beat === 'land' ? 10 : 5 });
     }
     // drift sparks by tier, boost flame, dust and exhaust
     this.sparkT -= dt;

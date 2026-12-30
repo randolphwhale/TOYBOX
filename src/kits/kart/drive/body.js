@@ -57,13 +57,13 @@ export const driveBody = (Base, baseTop) => class DriveBody extends pipe(flow(Ba
     if (this.frozen) { this.speed = this.lat = 0; this._dropDrift(); }
     { const t = !!(ctl.trick ?? ctl.drift); this.trickNow = t && !this.wasTrick; this.wasTrick = t; } // shaking the mouse; elsewhere the drift button does both
     if (this._flow(dt, ctl, steer, out)) { // on a rail or a wall, or over a half-pipe's lip
-      this._spinning(dt, hk); if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
+      this._turnVis(dt); if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
       this._hazardStep(dt); this._pose(dt, true); this._orient(); return;
     }
     this._drift(dt, steer, !!ctl.drift, out);
     this._go(dt, out ? 0 : clamp(ctl.throttle || 0, 0, 1), out ? 0 : clamp(ctl.brake || 0, 0, 1), !!ctl.park, env);
     const yaw = this._turn(dt); this.turned += yaw * (this.speed < 0 ? -1 : 1) * dt; // the mouse steers by it (play/kartInput.js)
-    this._spinning(dt, hk);
+    this._turnVis(dt);
     if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
     if (this._panels(dt)) { /* thrown into the air */ }
     else if (this.gliding) this._glide(dt, ctl);
@@ -74,9 +74,7 @@ export const driveBody = (Base, baseTop) => class DriveBody extends pipe(flow(Ba
     if (this.mode !== 'crane') this._pose(dt, flew);
     this._orient();
   }
-  _spinning(dt, hk) {
-    if (hk === 'spin') this.spinVis += dt * 14; else if (hk === 'tumble' || hk === 'launch') this.tumble += dt * 9;
-    else { this.spinVis = damp(this.spinVis % (Math.PI * 2), 0, 0.08, dt); this.tumble = damp(this.tumble % (Math.PI * 2), 0, 0.08, dt); }
+  _turnVis(dt) {
     this.steerVis = this.st; this.slipVis = damp(this.slipVis, this.driftDir * 0.12, 0.1, dt);
   }
   // ---------------------------------------------------------------- the rules: drift, speed, turning
