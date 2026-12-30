@@ -128,6 +128,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] False land joins by default, so its edges keep the secret. [check: falseLand]
 - [ ] Land that moves, appears or disappears independently stays separate. A whole group that does it together may join. [check: terrainJoins]
 - [ ] Gravity follows the entire shape at every setting and size. [check: pieceGravity]
+- [ ] Every gravity field offers Kart-only, off by default. With it on, the field pulls only a kart being driven and its driver. When they part, both fall under ordinary gravity. [check: kartOnly]
 - [ ] On a planet every face pulls, including the short ends. [check: loop, planets]
 - [ ] A Loop carries the hero around its inside as soon as it is placed. The maker can uncouple that gravity. [check: loop]
 - [ ] Lad stands steadily at the foot of steep land and can run up each ramp to the ground it meets. [check: landWalk]

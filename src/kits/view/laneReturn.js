@@ -1,5 +1,6 @@
 // Destination queries shared by depth changes and Layer Doors. All inputs are
 // in scene space. No speculative teleport, signal, contact or live frame edit.
+import {inKart} from '../../play/kartOnly.js';
 import { Quaternion, Vector3 } from 'three';
 import { carryBob, carryOffset, handCarried, seatOffset, riddenHeight } from '../../play/player/sockets.js';
 
@@ -74,7 +75,7 @@ export function checkDestination(world, p, at, L, accepts, onlySupported = false
   let frame = seed || WORLD;
   let group = groupAt(p,at,L,frame.q,facing);
   if (gravity) {
-    const probe = {pathSpot:L.pathSpot, pos:group.feet, height:p.height, gravityFrame:p.gravityFrame,
+    const probe = {pathSpot:L.pathSpot, pos:group.feet, height:p.height, gravityFrame:p.gravityFrame, inKart:inKart(p),
       mounted:ride ? {pos:at,body:ride.body} : null};
     frame = gravity.sample(probe);
     group = groupAt(p,at,L,frame.q,facing);

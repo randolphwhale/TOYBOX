@@ -26,7 +26,7 @@ const props={
  ...Object.fromEntries(Object.entries(PIPE_SETTINGS).map(([k,s])=>[k,{...s,showIf:p=>p.props?.shape==='pipe'}])),
  ...Object.fromEntries(Object.entries(GROUND_SETTINGS).flatMap(([kind,all])=>Object.entries(all).map(([k,s])=>[k,s.hidden?s:{...s,showIf:p=>p.props?.shape===kind}]))),
  reach:{...pull('reach'),default:10,showIf:p=>!flat(p)&&!hollow(p)},
- strength:pull('strength'),enemies:{...pull('enemies'),default:true},priority:pull('priority'),enable:pull('enable'),
+ strength:pull('strength'),enemies:{...pull('enemies'),default:true},kartOnly:pull('kartOnly'),priority:pull('priority'),enable:pull('enable'),
  blend:pull('blend'),falloff:{...pull('falloff'),default:.2,showIf:p=>!flat(p)&&!hollow(p)},drift:pull('drift'),shots:pull('shots'),entered:pull('entered')
 };
 
