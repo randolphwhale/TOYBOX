@@ -93,16 +93,26 @@ function shelfStage(lens, { wood, inside }) {
   }
   const at = (x, y, z) => { const s = FAR / (FAR - z); return [V.W / 2 + (x - V.W / 2) * s, V.eye + (y - V.eye) * s, s]; };
   function draw(page, o) { // the same picture again while nothing moves
-    V = o; const px = page, sig = JSON.stringify([px, o.W, o.H, o.x, o.eye, o.light, o.rows, o.books.map((b) => [b.book.id, b.x, b.y, b.out, b.hide])]); if (sig === last) return shot; const still = JSON.stringify([px, o.W, o.H, o.x, o.eye, o.light, o.rows]), now = new Map(o.books.map((b) => [b.book, [b.x, b.y, b.out, b.hide].join()])); let a = 1e9, b1 = -1e9, top = 1e9, foot = -1e9;
-    if (still === base && last) for (const b of o.books) if (now.get(b.book) !== seen.get(b.book)) { a = Math.min(a, b.x - 34); b1 = Math.max(b1, b.x + b.w + 100); top = Math.min(top, b.y - 40); foot = Math.max(foot, b.y + b.h + 60); } // a book and the shadow it throws
-    const same = still === base && last && now.size === seen.size && a < b1; base = still; seen = now; last = sig; const w = Math.max(1, Math.ceil(o.W * px)), h = Math.max(1, Math.ceil(o.H * px));
+    V = o; const px = page, sig = JSON.stringify([px, o.W, o.H, o.x, o.eye, o.light, o.rows, o.books.map((b) => [b.book.id, b.x, b.y, b.out, b.hide])]); if (sig === last) return shot;
+    const still = JSON.stringify([px, o.W, o.H, o.x, o.eye, o.light, o.rows]), now = new Map(o.books.map((b) => [b.book, b]));
+    // The shadow of a pulled book can reach the row below. Redraw the full height of the affected strip,
+    // including where the book used to be. A different set of visible books needs a fresh shelf.
+    let a = Infinity, b1 = -Infinity;
+    const same = still === base && last && now.size === seen.size && o.books.every((b) => seen.has(b.book));
+    if (same) for (const b of o.books) {
+      const prev = seen.get(b.book);
+      if (b.x === prev.x && b.y === prev.y && b.out === prev.out && b.hide === prev.hide) continue;
+      a = Math.min(a, b.x - 34, prev.x - 34);
+      b1 = Math.max(b1, b.x + b.w + 100, prev.x + prev.w + 100);
+    }
+    base = still; seen = now; last = sig; const w = Math.max(1, Math.ceil(o.W * px)), h = Math.max(1, Math.ceil(o.H * px));
     const key = [o.x, o.inner, o.lip, o.rows[0].y, o.rows.length].join(); if (key !== shellKey) { shellKey = key; buildShell(o); }
     const W = w / px, H = h / px; camera(cam, W, H, w, h, o.W / 2, o.eye, FAR);
     const f = -o.H / 2; lamp.position.set(o.light - 250, f + 390, 620); lamp.target.position.set(o.light, f - 20, -30); lamp.shadow.camera.near = 200; lamp.shadow.camera.far = 1500;
     for (const m of stand.children) m.visible = false;
     o.books.forEach((b) => { if (b.hide) return; const m = once(made, b.book, () => { const q = bookModel(b.book, b.w, b.h); stand.add(q); return q; }); m.visible = true; m.position.set(b.x + b.w / 2, -(b.y + b.h), b.out * OUT); });
-    const x0 = Math.max(0, Math.floor(a * px)), x1 = Math.min(w, Math.ceil(b1 * px)), y0 = Math.max(0, Math.floor(top * px)), y1 = Math.min(h, Math.ceil(foot * px));
-    return (shot = lens.shoot(scene, cam, w, h, true, same ? { x: x0, y: h - y1, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) } : null));
+    const x0 = Math.max(0, Math.floor(a * px)), x1 = Math.min(w, Math.ceil(b1 * px));
+    return (shot = lens.shoot(scene, cam, w, h, true, x0 < x1 ? { x: x0, y: 0, w: x1 - x0, h } : null));
   }
   return { el: lens.el, draw, at, OUT, reset() { last = ''; for (const m of made.values()) stand.remove(m); made.clear(); }, dispose() { for (const x of bin) x.dispose(); lamp.dispose(); } };
 }
