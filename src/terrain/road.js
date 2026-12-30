@@ -34,24 +34,27 @@ function curve(p0, p1, p2, p3, t) {
   const A = L(p0, p1, 0, t1), B = L(p1, p2, t1, t2), C = L(p2, p3, t2, t3); return L(L(A, B, 0, t2), L(B, C, t1, t3), t1, t2);
 }
 // before, after: a point that the line comes from or goes on to, on the road that it is joined to there
-function fineLine(pts, closed, before, after) {
-  const m = pts.length, n = closed ? m : m - 1, at = (i) => (closed ? pts[((i % m) + m) % m] : i < 0 ? before || sub(mul(pts[0], 2), pts[1]) : i >= m ? after || sub(mul(pts[m - 1], 2), pts[m - 2]) : pts[i]);
-  const P = [], nodes = []; for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), k = clamp(Math.ceil(len(sub(b, a)) / 0.12), 4, 1200); nodes.push(P.length); for (let j = 0; j < k; j++) P.push(m === 2 && !before && !after ? mix(a, b, j / k) : curve(at(i - 1), a, b, at(i + 2), j / k)); }
-  nodes.push(P.length); P.push([...at(n)]); const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + len(sub(P[i], P[i - 1])));
+// sharp: which of the points are corners; the line comes in straight and leaves straight there. mid(a, b) -> a place in between, or null: over a planet
+export function fineLine(pts, closed, before, after, { sharp = null, mid = null } = {}) {
+  const list = []; pts.forEach((p, i) => { list.push({ p, own: true, sharp: !!sharp?.[i] }); const b = pts[i + 1] || (closed ? pts[0] : null); if (!mid || !b) return; const into = (a, c, deep) => { const m = deep && mid(a, c); if (!m) return; into(a, m, deep - 1); list.push({ p: m }); into(m, c, deep - 1); }; into(p, b, 3); });
+  const m = list.length, n = closed ? m : m - 1, get = (i) => list[((i % m) + m) % m], back = (a, b) => sub(mul(a, 2), b);
+  const P = [], nodes = []; for (let i = 0; i < n; i++) { const A = get(i), B = get(i + 1), a = A.p, b = B.p, a0 = A.sharp ? back(a, b) : closed || i > 0 ? get(i - 1).p : before || back(a, b), b1 = B.sharp ? back(b, a) : closed || i + 2 < m ? get(i + 2).p : after || back(b, a), k = clamp(Math.ceil(len(sub(b, a)) / 0.12), 4, 1200);
+    if (A.own) nodes.push(P.length); for (let j = 0; j < k; j++) P.push(m === 2 && !before && !after ? mix(a, b, j / k) : curve(a0, a, b, b1, j / k)); }
+  nodes.push(P.length); P.push([...get(n).p]); const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + len(sub(P[i], P[i - 1])));
   return { P, S, nodeS: nodes.map((i) => S[i]) };
 }
 
-// props: pts, closed, width, nodes [{ w, change: 'taper' | 'abrupt', taper, bank, spin }], autoBank, thick, look, lay, rail...
+// props: pts, closed, width, nodes [{ w, change: 'taper' | 'abrupt', taper, bank, spin, sharp }], autoBank, thick, look, lay, rail...
 //   w: how wide the stretch is that begins at this point (left out: as wide as the one before it... of the whole road's width)
 // place: (p) -> p, where the piece stands in the level (metres in, metres out). seat: (p, t) -> { p, u }: the ground there, for a carpet
-export function lineOf(props = {}, { scale = [1, 1, 1], place = (p) => p, before = null, after = null, seat = null } = {}) {
+export function lineOf(props = {}, { scale = [1, 1, 1], place = (p) => p, before = null, after = null, seat = null, mid = null } = {}) {
   let pts = cleanPts(props.pts); if (pts.length < 2) pts = START;
   const nodes = pts.map((_, i) => (props.nodes?.[i] && typeof props.nodes[i] === 'object' ? props.nodes[i] : {}));
   const kept = []; pts = pts.map((p) => place([p[0] * scale[0], p[1] * scale[1], p[2] * scale[2]])); pts.forEach((p, i) => { const l = kept.at(-1); if (l === undefined || len(sub(p, pts[l])) > 0.05) kept.push(i); });
   if (props.closed && kept.length > 2 && len(sub(pts[kept[0]], pts[kept.at(-1)])) < 0.05) kept.pop();
   if (kept.length < 2) { kept.length = 0; pts = START.map((p) => place(p)); kept.push(...pts.keys()); }
   const list = kept.map((i) => pts[i]), info = kept.map((i) => nodes[i] || {}), closed = !!props.closed && list.length > 2, m = list.length;
-  const { P, S, nodeS } = fineLine(list, closed, before, after), long = S.at(-1), base = clamp(num(+props.width, 10), LEAST, MOST), runs = closed ? m : m - 1;
+  const { P, S, nodeS } = fineLine(list, closed, before, after, { sharp: info.map((q) => q.sharp === true), mid }), long = S.at(-1), base = clamp(num(+props.width, 10), LEAST, MOST), runs = closed ? m : m - 1;
   const wide = Array.from({ length: runs }, (_, i) => clamp(num(info[i].w, base), LEAST, MOST));
   // ---- how wide it is: each stretch has its own width, and each point where that changes says how
   const changes = []; for (let i = closed ? 0 : 1; i < runs; i++) { const a = wide[(i + runs - 1) % runs], b = wide[i]; if (Math.abs(a - b) < 0.01) continue; const prev = i ? nodeS[i] - nodeS[i - 1] : long - nodeS[runs - 1], next = nodeS[i + 1] - nodeS[i], half = info[i].change === 'abrupt' ? 0 : Math.max(0.5, num(info[i].taper, Math.max(8, Math.abs(a - b) * 2))) / 2;
@@ -98,7 +101,8 @@ function upright(line) {
 }
 function seated(line, seat) { // on the ground: seat() says where that is and which way it faces there. null: there is none
   let last = null; for (const q of line.at) { const g = seat(q.p, q.t, last); q.gone = !g; q.u = g?.u || last?.u || [0, 1, 0]; if (g) { q.p = g.p; last = { p: g.p, u: g.u }; } }
-  const A = line.at, n = A.length; A.forEach((q, i) => { if (q.gone) return; const a = A[Math.max(0, i - 1)], b = A[Math.min(n - 1, i + 1)], d = sub(b.p, a.p); if (len(d) > 1e-6 && !a.gone && !b.gone) q.t = norm(d); });
+  const A = line.at, n = A.length; let g = 0; A.forEach((q, i) => { const o = A[i - 1]; if (o) g += q.gone || o.gone ? q.s - o.s : Math.min(len(sub(q.p, o.p)), 3 * (q.s - o.s)); q.g = g; }); line.ground = g; // metres on the ground itself
+  A.forEach((q, i) => { if (q.gone) return; const a = A[Math.max(0, i - 1)], b = A[Math.min(n - 1, i + 1)], d = sub(b.p, a.p); if (len(d) > 1e-6 && !a.gone && !b.gone) q.t = norm(d); });
   for (const q of A) { q.l = norm(cross(q.u, q.t)); q.t = norm(cross(q.l, q.u)); }
 }
 // Leaning into bends, and by hand. It turns about its lower edge, so that a road on the ground never sinks into it
@@ -133,7 +137,7 @@ function beside(A, i, p, slack = 1e-6) {
   F.t = t; F.u = x * lx + y * ly + z * lz; F.up = x * ux + y * uy + z * uz; F.h = a.h + (b.h - a.h) * t; F.d = Math.hypot(F.u, F.up); return F;
 }
 const RANK = { rainbow: 2, tarmac: 1, path: 0 }; // where two looks meet, the one with the harder edge goes on and the other stops at it
-const between = (a, b, t) => ({ s: a.s + (b.s - a.s) * t, p: mix(a.p, b.p, t), t: norm(mix(a.t, b.t, t)), u: norm(mix(a.u, b.u, t)), l: norm(mix(a.l, b.l, t)), h: a.h + (b.h - a.h) * t, lo: 0, hi: 0, dl: 0, dh: 0, turn: a.turn });
+const between = (a, b, t) => ({ s: a.s + (b.s - a.s) * t, p: mix(a.p, b.p, t), t: norm(mix(a.t, b.t, t)), u: norm(mix(a.u, b.u, t)), l: norm(mix(a.l, b.l, t)), h: a.h + (b.h - a.h) * t, lo: 0, hi: 0, dl: 0, dh: 0, turn: a.turn, g: a.g === undefined ? undefined : a.g + (b.g - a.g) * t });
 export function layRoads(lines) {
   const grid = gridOf(lines); meet(lines, grid);
   const closeBy = (L, s, t, h, g) => { let d = Math.abs(s - t); if (L.closed) d = Math.min(d, L.long - d); return d < 3 * Math.max(h, g) + 1; }; // along one bend, rather than a road that comes back

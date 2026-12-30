@@ -11,13 +11,15 @@ import { add, covering, dot, len, lineOf, layRoads, mul, slabs, sub } from './ro
 import { carpetPieces, groundUnder } from './carpet.js';
 import { roadMesh, solidsOf } from '../gfx/roadMesh.js';
 import { roadMaterial } from '../gfx/roadLook.js';
+import { isCarpet, layDrawn, roundPlanet } from './laid.js';
+import { dress } from '../gfx/appearance.js';
 import { fatesOf } from './fates.js';
 import { partGroups } from '../core/LevelStore.js';
 import { planetAt } from '../play/planetUp.js';
 
 export const ROAD = 'land_road';
 export const isRoad = (p) => p?.type === ROAD;
-export const isGround = (p, def) => def?.category === 'land' && !isRoad(p) && !/^water|^sky_/.test(p.type);
+export const isGround = (p, def) => def?.category === 'land' && !def.drawn && !isRoad(p) && !/^water|^sky_/.test(p.type);
 const scaleOf = (p) => [0, 1, 2].map((k) => Math.abs(p.scale?.[k]) || 1);
 // From a road's own metres to the level's, and from there into the frame its model hangs in
 export function placeOf(part, at = part.pos, yaw = partYaw(part)) { const c = Math.cos(yaw), s = Math.sin(yaw); return (p) => [at[0] + p[0] * c + p[2] * s, at[1] + p[1], at[2] - p[0] * s + p[2] * c]; }
@@ -40,7 +42,7 @@ export function layAll(parts, { defOf, roots = () => [], fate = null, planets = 
   for (const r of roads) { if (r.line.closed) continue; const mine = ends(r.line), tie = mine.map((p, i) => { for (const o of roads) { if (o === r || o.key !== r.key || o.line.closed || o.line.carpet !== r.line.carpet) continue; const k = ends(o.line).findIndex((q) => len(sub(q, p)) < 0.6); if (k < 0) continue; const A = o.line.at, far = A[k ? Math.max(0, A.length - 1 - nearly(A, 4)) : nearly(A, 4, true)].p, t = sub(p, r.line.at[i ? Math.max(0, r.line.at.length - 1 - nearly(r.line.at, 4)) : nearly(r.line.at, 4, true)].p), d = sub(far, p); if (dot(t, d) > 0.5 * len(t) * len(d)) return far; } return null; }); if (tie[0] || tie[1]) r.tie = tie; }
   for (const r of roads) if (r.tie) { r.line = line(r, { before: r.tie[0], after: r.tie[1] }); r.alone = false; }
   const needy = roads.filter((r) => !r.alone && (r.line.carpet || r.part.props?.pillars === true)); let ground = null;
-  if (needy.length) { ground = groundUnder(roots(), needy.map((r) => r.line), { upAt: planets }); for (const r of needy) { r.ground = ground; if (r.line.carpet) r.line = line(r, { before: r.tie?.[0], after: r.tie?.[1], seat: (p) => ground.seat(p) }); } }
+  if (needy.length) { ground = groundUnder(roots(), needy.map((r) => r.line), { upAt: planets }); for (const r of needy) { r.ground = ground; if (r.line.carpet) r.line = line(r, { before: r.tie?.[0], after: r.tie?.[1], seat: (p) => ground.seat(p), mid: roundPlanet(planets, ground) }); } }
   const sets = new Map(); roads.forEach((r, i) => { const k = r.key === null ? 'own' + i : r.key; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(r); });
   for (const set of sets.values()) { if (set.length < 2 && set[0].alone) { layRoads([set[0].line]); continue; } const all = set.map((r) => r.line), was = all.map((l) => l.at.map((q) => q.p)); layRoads(all);
     set.forEach((r, i) => { r.met = all.length > 1 && (meets(r, set) || was[i].some((p, k) => r.line.at[k] && false)); if (r.met) r.alone = false; }); }
@@ -79,12 +81,12 @@ function near(l, p) { const G = l.mowGrid ||= (() => { const g = new Map(); l.at
   let best = null, far = Infinity; for (const i of G.get(Math.floor(p[0] / 4) + ',' + Math.floor(p[2] / 4)) || []) { const q = l.at[i]; if (q.empty && !q.gone) continue; const d = sub(p, q.p), s = Math.abs(dot(d, q.t)), u = dot(d, q.l), up = dot(d, q.u); if (s > 1.2 || Math.abs(u) > q.h + 0.4) continue; const w = s + Math.abs(up) * (l.carpet ? 0.05 : 0.5); if (w < far) { far = w; best = { u, h: q.h, up: l.carpet ? up * 0.15 : up }; } } return best; }
 
 export function joinRoads(world) {
-  const defOf = (p) => world.deps.registry?.getDef?.(p.type), mine = world.entities.filter((e) => isRoad(e.part)); if (!mine.length) return null;
-  const fate = fatesOf(world.level, defOf), own = new Map(), byPart = new Map(mine.map((e) => [e.part, e])), planets = planetsOf(world.entities.filter((e) => e.part).map((e) => e.part), defOf);
+  const defOf = (p) => world.deps.registry?.getDef?.(p.type), mine = world.entities.filter((e) => isRoad(e.part)), carpets = world.entities.filter((e) => e.part && isCarpet(e.part, defOf(e.part))); if (!mine.length && !carpets.length) return null;
+  const fate = fatesOf(world.level, defOf), own = new Map(), byPart = new Map([...mine, ...carpets].map((e) => [e.part, e])), planets = planetsOf(world.entities.filter((e) => e.part).map((e) => e.part), defOf);
   let made = [], dirty = false, roads = [], cut = [];
   for (const e of mine) own.set(e, { meshes: [...(e.object3D?.children || [])], solids: (e.colliders || []).map((c) => c.desc) });
   const gone = (e) => e.alive === false || !!e.inactive, land = () => world.entities.filter((e) => e.part && e.object3D && !gone(e) && isGround(e.part, defOf(e.part)));
-  const drop = () => { for (const m of made) { m.removeFromParent(); m.geometry.dispose(); } for (const o of cut) unmow(o); made = []; cut = []; };
+  const drop = () => { for (const m of made) { m.removeFromParent(); m.traverse((o) => o.geometry && !o.geometry.userData.shared && o.geometry.dispose()); } for (const o of cut) unmow(o); made = []; cut = []; };
   const solid = (e, list) => { for (const c of [...(e.colliders || [])]) e.removeCollider(c); for (const d of list) { const c = e.addCollider(d); if (e.inactive) c.enabled = false; } };
   function lay() {
     dirty = false; drop(); const ground = land(); // the piece's own place now, not where the level says: a rule may have carried it off
@@ -95,6 +97,10 @@ export function joinRoads(world) {
       for (const piece of dressRoad(r)) { const to = piece.owner?.object3D || root; to.updateWorldMatrix(true, false); const m = piece.mesh(piece.owner ? inFrame(to.matrixWorld) : home); if (!m) continue; if (r.part.props?.$look?.invisible) m.visible = false; to.add(m); m.updateMatrixWorld(true); made.push(m); }
       solid(e, roadSolids(r, e.scale.toArray(), home));
     }
+    // the other pieces that are carpets, each with its own picture and hitbox (laid.js). They keep off land that moves about
+    for (const r of layDrawn(carpets.filter((e) => e.alive !== false).map((e) => e.part), { defOf, planets, placeOf, skip: (p) => gone(byPart.get(p)), roots: () => ground.filter((e) => isStill(e.part)).map((e) => ({ owner: e, object: e.object3D })) })) {
+      const e = byPart.get(r.part), root = e.object3D, home = homeOf(e.pos.toArray(), e.yaw, e.scale.toArray()); if (!e._ownLook) { e._ownLook = [...root.children]; for (const m of e._ownLook) m.removeFromParent(); }
+      const m = r.def.drawn.mesh(r.part, r.laid, { home, kit: world.deps.kit }); if (m) { if (r.part.props?.$look) dress(m, r.part.props.$look, true, r.def, r.part); if (r.part.props?.$look?.invisible) m.visible = false; root.add(m); m.updateMatrixWorld(true); made.push(m); } solid(e, r.def.drawn.solids?.(r.part, r.laid, { home, scale: e.scale.toArray() }) || []); }
     const lines = roads.map((r) => r.line); if (lines.length) for (const e of ground) { mow(e.object3D, lines); cut.push(e.object3D); }
     api.lines = lines; api.carpets = roads.filter((r) => r.line.carpet).map((r) => r.line); api.version++;
   }
@@ -103,9 +109,10 @@ export function joinRoads(world) {
     lineOf: (e) => roads.find((r) => r.part === e.part)?.line || null,
     // what kind of road covers the land at p, if any (w: karts feel it)
     kindAt(p, up = [0, 1, 0]) { for (const l of api.carpets) { const b = boxOf(l); if (p[0] < b[0] || p[2] < b[2] || p[0] > b[3] || p[2] > b[5]) continue; const c = covering(l, p, up); if (c && c.line.carpet && Math.abs(c.u) <= c.h) return c.line.look; } return null; },
-    touch(e) { if (isRoad(e?.part) || e?.part && isGround(e.part, defOf(e.part)) && (api.carpets.length || roads.some((r) => r.posts))) dirty = true; },
+    touch(e) { if (isRoad(e?.part) || carpets.includes(e) || e?.part && isGround(e.part, defOf(e.part)) && (api.carpets.length || carpets.length || roads.some((r) => r.posts))) dirty = true; },
     update() { if (dirty) lay(); }, dispose() { drop(); },
   };
   lay(); return api;
 }
-export function roadSig(parts, defOf) { const roads = parts.filter(isRoad); if (!roads.length) return ''; const f = (p) => [p.id, p.type, p.pos, p.rot, p.yaw, p.scale, p.props]; return JSON.stringify([roads.map(f), roads.some((p) => p.props?.lay === 'carpet' || p.props?.pillars) ? parts.filter((p) => isGround(p, defOf(p))).map(f) : 0]); }
+export const isStill = (p) => !obj(p?.props?.$motion);
+export function roadSig(parts, defOf) { const roads = parts.filter((p) => isRoad(p) || isCarpet(p, defOf(p))); if (!roads.length) return ''; const f = (p) => [p.id, p.type, p.pos, p.rot, p.yaw, p.scale, p.props]; return JSON.stringify([roads.map(f), roads.some((p) => p.props?.lay === 'carpet' || p.props?.pillars) ? parts.filter((p) => isGround(p, defOf(p))).map(f) : 0]); }

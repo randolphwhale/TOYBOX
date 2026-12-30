@@ -21,12 +21,12 @@ export class Drawer {
 }
 // What the look needs to know at a cross-section: dashes along it, how much of a junction it is, and how near an end or a shoulder
 export function marksOf(line) {
-  const n = Math.max(1, Math.round(line.long / DASH)), per = line.closed ? n / line.long : 1 / DASH, ends = line.closed ? [] : [0, line.long], A = line.at;
+  const far = line.ground || line.long, n = Math.max(1, Math.round(far / DASH)), per = line.closed ? n / far : 1 / DASH, ends = line.closed ? [] : [0, line.long], A = line.at;
   const cut = A.map((q) => (q.empty ? 1 : clamp((0.85 - Math.min(q.cutHi ? q.hi : q.h, q.cutLo ? -q.lo : q.h) / q.h) / 0.15, 0, 1))), soft = new Map(A.map((q, i) => { let m = 0; for (const way of [-1, 1]) for (let j = i; A[j] && Math.abs(A[j].s - q.s) < 6; j += way) m = Math.max(m, cut[j] * (1 - Math.abs(A[j].s - q.s) / 6)); return [q, m]; }));
   return (q) => { const j = soft.get(q) || 0; let e = 99, from = -1;
     for (const s of ends) { const d = Math.abs(q.s - s); if (d < e) { e = d; from = -1; } }
     for (const s of line.steps) { const before = q.s < s.s - 1e-9 || Math.abs(q.s - s.s) < 1e-9 && Math.abs(q.h - s.a) < 1e-6, mine = before ? s.a : s.b, other = before ? s.b : s.a, d = Math.abs(q.s - s.s); if (mine > other && d < e && d < 8) { e = d; from = other; } }
-    return { along: q.s * per, j, e: e < 8 ? e : 99, from }; };
+    return { along: (q.g ?? q.s) * per, j, e: e < 8 ? e : 99, from }; };
 }
 // Round the edge of a free road, from the top outward and down: [out, up, way out, way up, what it is, metres round]
 const bevel = (kind, r = 0.09) => { const o = []; for (let i = 0; i <= 3; i++) { const a = i / 3 * Math.PI / 2; o.push([Math.sin(a) * r, Math.cos(a) * r - r, Math.sin(a), Math.cos(a), kind, a * r]); } return o; };

@@ -34,7 +34,7 @@ export function pathWidgetFor(ed, opts) {
 }
 const samePt = (a, b) => a && b && Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(a[1] - b[1]) < 1e-4 && Math.abs(a[2] - b[2]) < 1e-4;
 function wrapShared(ed, PW, opts) {
-  const st = { pts: (opts.pts || []).map((q) => [...q]), closed: !!opts.closed, widths: opts.widths ? [...opts.widths] : null, wdrag: null, hotW: -1 };
+  const st = { pts: (opts.pts || []).map((q) => [...q]), closed: !!opts.closed, widths: opts.widths ? [...opts.widths] : null, wdrag: null, hotW: -1, sharp: opts.sharp || [] };
   const g = st.widths ? ovGroup(ed, 'tb-wdots') : null;
   const frameAt = (i) => {
     const P = st.pts, n = P.length; let a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)];
@@ -53,21 +53,21 @@ function wrapShared(ed, PW, opts) {
   };
   const w = new PW(ed, {
     color: opts.color ?? 0x3fd0ff, curve: 'smooth', closed: st.closed, minPoints: opts.minPts ?? 2, allowClose: true,
-    nodeOptions: false, curveChips: false, label: opts.label || 'Path', exclude: opts.exclude,
+    nodeOptions: false, curveChips: false, label: opts.label || 'Path', exclude: opts.exclude, pointAt: opts.pointAt || null,
     // below the tool's mode chips when the shell shows them
     get barTop() { return ed.ui?.root?.classList?.contains('tb-modes-on') ? 128 : undefined; },
     onChange: (s, info = {}) => {
-      if (s.sharp?.length) { w.setState({ ...s, sharp: [] }); ed.ui.toast?.('This path is always smooth', 'info', 1200); return; }
+      st.sharp = s.sharp || []; if (s.sharp?.length && !opts.sharp) { w.setState({ ...s, sharp: [] }); ed.ui.toast?.('This path is always smooth', 'info', 1200); return; }
       remap(s.pts); st.pts = s.pts.map((q) => [...q]); st.closed = !!s.closed; drawW();
-      if (info.final) opts.onCommit?.(st.pts, st.closed, info.label || 'Edit path'); else opts.onChange?.(st.pts, st.closed);
+      if (info.final) opts.onCommit?.(st.pts, st.closed, info.label || 'Edit path', st.sharp); else opts.onChange?.(st.pts, st.closed, st.sharp);
     },
     onSelect: (i) => opts.onSelect?.(i),
   });
-  w.setState({ pts: st.pts, closed: st.closed, curve: 'smooth' });
+  w.setState({ pts: st.pts, closed: st.closed, curve: 'smooth', sharp: st.sharp });
   const api = {
     get pts() { return st.pts; }, get closed() { return st.closed; }, get sel() { return w.selected; }, get widths() { return st.widths; },
     get dragging() { return !!w.drag || !!st.wdrag; },
-    set(pts, closed = st.closed, widths = st.widths) { st.pts = pts.map((q) => [...q]); st.closed = !!closed; st.widths = widths ? [...widths] : null; w.setState({ pts: st.pts, closed: st.closed, curve: 'smooth' }); drawW(); },
+    set(pts, closed = st.closed, widths = st.widths, sharp = st.sharp) { st.sharp = sharp; st.pts = pts.map((q) => [...q]); st.closed = !!closed; st.widths = widths ? [...widths] : null; w.setState({ pts: st.pts, closed: st.closed, curve: 'smooth', sharp: st.sharp }); drawW(); },
     select(i) { w.select(i); },
     hover() {
       if (st.wdrag) return true;
