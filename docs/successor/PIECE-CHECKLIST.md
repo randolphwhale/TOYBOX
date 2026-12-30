@@ -176,6 +176,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It can be part of a group, and movement or appearance set on the group applies to it as part of the group. [by eye]
 - [ ] Defaults suit most people. An automatic nicety is on, with a short, plain opt-out. [by eye]
 - [ ] Every choice in a settings list has a value and a name to read, and the list starts on one of them. *(ours)* [check: choices]
+- [ ] A piece that leads somewhere declares `doorway` and uses the shared “Leads to” section. Offer Nowhere, This area, Another area or Another level in the same game. Keep old links working. [check: doors]
 
 ## 8. Systems it belongs to
 
