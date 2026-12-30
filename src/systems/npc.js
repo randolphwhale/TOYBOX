@@ -294,16 +294,17 @@ function talkEnv(ctx, d) {
       if (c.var != null) return (OPS[c.op] || OPS['>='])(getVar(c.var), +c.value || 0);
       if (c.channel != null) return !!ctx.signals?.get?.(c.channel) === (c.on !== false && c.value !== false);
       if (c.first) return !mem.get('talked:' + d.key);
-      if (c.quest != null) { const rpg = ctx.kits?.rpg; const st = (rpg?.quests?.has?.(String(c.quest)) ? rpg.questState(String(c.quest)) : ctx.objectives?.questState?.(c.quest)) || 'none'; const want = String(c.state || 'active'); return want === 'started' ? st !== 'none' : st === want; }
-      if (c.stat != null) { const rpg = ctx.kits?.rpg; const s = String(c.stat).toLowerCase(); let v; if (rpg?.stat && /^(might|aim|spark|grit|zip|luck|level)$/.test(s)) v = rpg.stat(s); else if (/^sparks?$/.test(s)) v = +ctx.game?.coins || 0; else { const g = ctx.game || {}; v = +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; } return (OPS[c.op] || OPS['>='])(v, +(c.value ?? 1) || 0); }
-      if (c.level != null) { const v = ctx.kits?.rpg?.level ?? 1; return (OPS[c.op] || OPS['>='])(v, +c.level || 1); }
+      if (c.quest != null) { const st = ctx.quests?.state(c.quest) || 'none'; const want = String(c.state || 'active'); return want === 'started' ? st !== 'none' : st === want; }
+      if (c.stat != null) { const rpg = ctx.kits?.rpg; const s = String(c.stat).toLowerCase(); let v; if (rpg?.stat && /^(might|aim|spark|grit|zip|luck|level)$/.test(s)) v = rpg.stat(s); else if (ctx.growth?.statOf?.(s)) v = ctx.growth.value(s); else if (/^sparks?$/.test(s)) v = +ctx.game?.coins || 0; else { const g = ctx.game || {}; v = +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; } return (OPS[c.op] || OPS['>='])(v, +(c.value ?? 1) || 0); }
+      if (c.level != null) { const v = ctx.kits?.rpg?.level ?? ctx.growth?.level ?? 1; return (OPS[c.op] || OPS['>='])(v, +c.level || 1); }
       return true;
     },
     run(a) {
       const verb = a.do;
       if (verb === 'end') return 'end';
       if (verb === 'emote') { try { d.speaker?.entity?.emote?.(EMOTE_KINDS[a.value] || a.value || 'note', 1.6); } catch (e) {} return; }
-      if (verb === 'quest') { const q = String(a.value ?? a.name ?? ''); const rpg = ctx.kits?.rpg; try { if (rpg?.quests?.has?.(q)) rpg.startQuest(q); else ctx.objectives?.startQuest?.(q); } catch (e) { console.error(e); } return; }
+      if (verb === 'quest') { const q = String(a.value ?? a.name ?? ''); try { ctx.quests?.start(q); } catch (e) { console.error(e); } return; }
+      if (verb === 'questChoice') { ctx.quests?.choose(a.quest, +a.n || 0); return; }
       if (typeof verb === 'string' && verb.startsWith('rpg')) { try { ctx.kits?.rpg?.dialogueAction?.(a, d.npc); } catch (e) { console.error(e); } return; }
       if (DEFERRED_VERBS.has(verb)) { d.after.push(a); return; }
       runTalkAction(ctx, a, d.npc);
@@ -759,6 +760,7 @@ export class NPC extends Actor {
   interact() {
     const ctx = this.ctx, lo = ctx.player?.loadout;
     if (lo?.carry?.item && this._matchesWant(lo.carry.item)) { if (this._deliveryAllowed()) { this._takeDelivery(lo.carry.item); return; } this.say('Hmm? I didn\'t order that... yet.', 2.5); this.emote('question', 1.5); return; }
+    const asks = ctx.quests?.offer(this); if (asks) { this._talkTree(asks); return; } // a quest (play/quests.js)
     const vendor = !!(this.shopId || this.stallRef);
     const tree = this.dialogueName ? findDialogue(ctx, this.dialogueName) : null;
     if (tree) { this._talkTree(tree); return; }
@@ -777,8 +779,8 @@ export class NPC extends Actor {
         const first = !this._spoken; this._spoken = true;
         if (mode === 'main' && this.questCh && !hasChoices && first) { try { ctx.signals?.set?.(this.questCh, true); } catch (e) {} }
         const O = ctx.objectives;
-        try { O?.report?.('talk', { tag: this.tag, tags: this.tags }); } catch (e) { console.error(e); }
-        try { if (O?.report?.('fetch', { to: this.tag, toTags: this.tags })) { this.emote('smile'); this.say(HAPPY[(Math.random() * HAPPY.length) | 0], 2.5); } } catch (e) { console.error(e); }
+        try { O?.report?.('talk', { tag: this.tag, tags: [...this.tags, this.displayName] }); } catch (e) { console.error(e); }
+        try { if (O?.report?.('fetch', { to: this.tag, toTags: [...this.tags, this.displayName] })) { this.emote('smile'); this.say(HAPPY[(Math.random() * HAPPY.length) | 0], 2.5); } } catch (e) { console.error(e); }
         this._emitTalk();
         if (picked?.ch && picked.ch !== 'shop') this.emote('note', 1.2);
       },
@@ -791,8 +793,8 @@ export class NPC extends Actor {
     const done = (picked) => {
       this.talking = false; this.state = 'idle'; this.stateT = 0; this.pauseT = 2; this._spoken = true;
       const O = ctx.objectives;
-      try { O?.report?.('talk', { tag: this.tag, tags: this.tags }); } catch (e) { console.error(e); }
-      try { if (O?.report?.('fetch', { to: this.tag, toTags: this.tags })) { this.emote('smile'); this.say(HAPPY[(Math.random() * HAPPY.length) | 0], 2.5); } } catch (e) { console.error(e); }
+      try { O?.report?.('talk', { tag: this.tag, tags: [...this.tags, this.displayName] }); } catch (e) { console.error(e); }
+      try { if (O?.report?.('fetch', { to: this.tag, toTags: [...this.tags, this.displayName] })) { this.emote('smile'); this.say(HAPPY[(Math.random() * HAPPY.length) | 0], 2.5); } } catch (e) { console.error(e); }
       this._emitTalk();
       if (picked && (picked.ch || picked.do?.length) && picked.ch !== 'shop') this.emote('note', 1.2);
     };
@@ -811,7 +813,7 @@ export class NPC extends Actor {
     const tags = [this.wants, item.part?.type, ...(item.def?.tags || [])];
     try { item.object3D.visible = false; ctx.despawn?.(item); } catch (e) {}
     this.delivered++;
-    let ok = false; try { ok = !!ctx.objectives?.report?.('deliver', { tag: this.wants, tags, to: this.tag, toTags: this.tags }); } catch (e) { console.error(e); }
+    let ok = false; try { ok = !!ctx.objectives?.report?.('deliver', { tag: this.wants, tags, to: this.tag, toTags: [...this.tags, this.displayName] }); } catch (e) { console.error(e); }
     this.emote('smile', 2); this.say(ok ? HAPPY[(Math.random() * HAPPY.length) | 0] : 'For me? How kind!', 2.5); this.hopT = 0.5;
     try { ctx.audio?.play('coin', { pos: this.pos, pitch: 1.3 }); ctx.particles?.burst('sparkle', this.pos.clone().setY(this.pos.y + this.body.height), { count: 14 }); } catch (e) {}
   }
@@ -903,6 +905,7 @@ export class NPC extends Actor {
     let kind = null;
     const rpg = this.ctx.kits?.rpg;
     if (rpg && (this.rpgQuestId || !this.questCh)) { kind = this.rpgQuestId ? rpg.giverMarker(this, this.rpgQuestId) : rpg.talkTargetMarker(this); if (this.rpgEscort) kind = null; }
+    else if (!rpg && !this.rpgEscort && (kind = this.ctx.quests?.marker(this))) { /* a quest of his, or a step that asks for him */ }
     else if (this.questCh && !this.questOn) kind = 'give';
     else if (this.questCh && this.questOn && !this.questDone && this._spoken) {
       kind = 'busy';

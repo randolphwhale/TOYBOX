@@ -13,6 +13,7 @@ import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, ACTION_UI_SPECS, CLOTHES_HOW, itemWord } from '../../logic/vocab.js';
 import { skillsOf, statsOf } from '../../core/stats.js';
+import { oldQuests } from '../../core/goals.js';
 import { inForce } from '../SystemsDisplays.js';
 import { partsHere } from '../bonusRows.js';
 import { CONSUMABLES, KEY_ITEMS, itemDoes, itemInfo } from '../../systems/items/items.js';
@@ -50,6 +51,7 @@ const MOVES = MOVE_NAMES.map((m) => [m, m.replace(/([A-Z])/g, ' $1').toLowerCase
 const lower = (l) => l.map(([k, t]) => [k, t.toLowerCase()]);
 // lists that depend on the open level: a function of it (optsOf below)
 const STAT_OPTS = (level) => statsOf(level ? inForce(level) : {}).list.map((s) => ['stat:' + s.id, s.label]), SKILL_OPTS = (level) => skillsOf(level ? inForce(level) : {}).list.map((s) => ['skill:' + s.id, s.label]);
+const named = (all, none) => { const l = Object.entries(all || {}).filter(([, x]) => x).map(([id, x]) => [id, x.name || id]); return l.length ? l : [['', none]]; }, QUEST_OPTS = (l) => { const st = l ? inForce(l) : {}, groups = [...new Set((st.objectives || []).map((o) => o?.group).filter(Boolean))].map((g) => [g, g]); return named({ ...oldQuests(l?.ext?.rpg?.quests), ...st.quests }, '').filter(([k]) => k).concat(groups).concat(groups.length || Object.keys(st.quests || {}).length || l?.ext?.rpg?.quests ? [] : [['', '(make a quest first)']]); }, GOAL_OPTS = (l) => named(l ? inForce(l).goals : {}, '(make a goal first)');
 const optsOf = (slot, level) => (slot.opts === MUSIC ? [...levelSongs(level), ...MUSIC] : [...(typeof slot.opts === 'function' ? slot.opts(level) : slot.opts), ...(slot.more ? slot.more(level) : [])]);
 const EFFECTS = Object.entries(EFFECT_KINDS).map(([k, e]) => [k, e.label.toLowerCase() + (e.kind === 'percent' ? ' (%)' : '')]);
 const JUMP_SIZES = Object.entries(JUMPS).map(([k, j]) => [k, j.label.toLowerCase()]);
@@ -62,6 +64,9 @@ export const TRIGGER_UI = {
   levelStart: { t: ['When the level starts'] },
   timer: { t: ['When', S('value', 'sec', { d: 10 }), 'have passed'], make: () => ({ value: 10 }) },
   every: { t: ['Every', S('every', 'sec', { d: 5 }), S('start', 'delay', { word: 'first after' })], make: () => ({ every: 5 }) },
+  goalDone: { t: ['When the goal', S('group', 'enum', { opts: GOAL_OPTS }), 'is reached'], make: () => ({ group: '' }) },
+  questDone: { t: ['When', S('group', 'enum', { opts: (l) => [['', 'any quest'], ...QUEST_OPTS(l).filter(([k]) => k)], d: '' }), 'is finished'], make: () => ({ group: '' }) },
+  questStep: { t: ['When', S('group', 'enum', { opts: (l) => [['', 'any quest'], ...QUEST_OPTS(l).filter(([k]) => k)], d: '' }), 'moves on a step'], make: () => ({ group: '' }) },
   skillLearned: { t: ['When the hero learns', S('group', 'enum', { opts: (l) => [['', 'any skill'], ...SKILL_OPTS(l).map(([k, n]) => [k.slice(6), n])], d: '' })], make: () => ({ group: '' }) },
   levelReached: { t: ['When the hero reaches level', S('group', 'n', { d: 3 })], make: () => ({ group: 3 }) },
   collectedAll: { t: ['When the hero collects all', S('count', 'count'), 'of', S('group', 'group', { kinds: ['collectible', 'goal'] })] },
@@ -126,6 +131,7 @@ export const ACTION_UI = {
   heal: { fam: 'Hero', t: ['heal the hero by', S('value', 'n', { d: 1 })], make: () => ({ value: 1 }) },
   hurt: { fam: 'Hero', t: ['hurt', S('group', 'whoOrGroup'), S('value', 'enum', { opts: [[1, 'by 1'], [2, 'by 2'], [3, 'by 3'], ['ko', '(knock out)']], d: 1 })], make: () => ({ value: 1 }) },
   checkpoint: { fam: 'Hero', t: ['save progress', S('at', 'place', { none: 'where the hero is', word: 'at' })] },
+  startQuest: { fam: 'Hero', t: ['start the quest', S('value', 'enum', { opts: QUEST_OPTS })], make: () => ({ value: '' }) },
   givePoints: { fam: 'Hero', t: ['give the hero', S('value', 'num', { d: 1 }), S('of', 'enum', { opts: [['points:stat', 'points for stats'], ['points:skill', 'points for skills']], d: 'points:stat' })], make: () => ({ value: 1, of: 'points:stat' }) },
   raiseStat: { fam: 'Hero', t: ['raise the hero\'s', S('stat', 'enum', { opts: STAT_OPTS, d: 'stat:might' }), 'by', S('value', 'num', { d: 1 })], make: () => ({ stat: 'stat:might', value: 1 }) },
   teachSkill: { fam: 'Hero', t: ['teach the hero the skill', S('value', 'enum', { opts: SKILL_OPTS })], make: () => ({ value: SKILL_OPTS(null)[0]?.[0] }) },
@@ -197,6 +203,8 @@ export const COND_UI = [
   { id: 'time', label: 'it is day / night', t: ['it is', S('time', 'enum', { opts: [['day', 'day'], ['night', 'night']], d: 'night' })], make: () => ({ time: 'night' }), is: (c) => c.time != null },
   { id: 'chance', label: 'a random chance', t: ['a', S('chance', 'num', { d: 50, unit: '%' }), 'chance'], make: () => ({ chance: 50 }), is: (c) => c.chance != null },
   { id: 'stat', label: 'the hero\'s coins / level / score…', t: ['the hero\'s', S('stat', 'enum', { opts: [['coins', 'coins'], ['hearts', 'hearts or health points'], ['keys', 'keys'], ['stars', 'stars'], ['lives', 'lives'], ['score', 'score'], ['level', 'level']], d: 'coins', more: STAT_OPTS }), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 10 })], make: () => ({ stat: 'coins', op: '>=', value: 10 }), is: (c) => c.stat != null },
+  { id: 'quest', label: 'how far a quest is', t: ['the quest', S('quest', 'enum', { opts: QUEST_OPTS }), 'is', S('state', 'enum', { opts: [['done', 'done'], ['active', 'going on'], ['started', 'begun'], ['none', 'not begun']], d: 'done' })], make: () => ({ quest: '', state: 'done' }), is: (c) => c.quest != null },
+  { id: 'goal', label: 'a goal is reached', t: ['the goal', S('goal', 'enum', { opts: GOAL_OPTS }), S('is', 'enum', { opts: [[true, 'is reached'], [false, 'is not reached']], d: true })], make: () => ({ goal: '', is: true }), is: (c) => c.goal != null },
   { id: 'skill', label: 'the hero knows a skill', t: ['the hero', S('is', 'enum', { opts: [[true, 'knows'], [false, 'does not know']], d: true }), S('skill', 'enum', { opts: SKILL_OPTS })], make: () => ({ skill: SKILL_OPTS(null)[0]?.[0], is: true }), is: (c) => c.skill != null },
   { id: 'rule', label: 'another rule has fired', t: ['the rule', S('rule', 'rule'), S('fired', 'enum', { opts: [[true, 'has fired'], [false, 'has not fired']], d: true })], make: () => ({ rule: '', fired: true }), is: (c) => c.rule != null },
 ];

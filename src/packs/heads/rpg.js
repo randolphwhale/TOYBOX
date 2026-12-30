@@ -4,15 +4,11 @@ import { registerPanel } from '../../editor/panels/registry.js';
 import { registerCommand } from '../../editor/tools/registry.js';
 import { registerTriggers } from '../../logic/vocab.js';
 import { registerAction } from '../../logic/actions.js';
-const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '_');
 // ------------------------------------------------------------------ rule vocabulary (runtime install; docs/HOOKS3.md "Wave 3 requests" W3-08)
 (function installVocab() {
   registerTriggers({
-    questDone: { fam: 'RPG', label: 'the quest GROUP is finished', slots: ['group'] },
-    questStep: { fam: 'RPG', label: 'the quest GROUP moves on a step', slots: ['group'] },
     chestOpened: { fam: 'RPG', label: 'a loot chest GROUP is opened', slots: ['group'] },
-  }, ['questStep', 'chestOpened']);
-  registerAction('startQuest', (X, a) => { const k = X.ctx.kits?.rpg; if (k) { const v = String(a.value ?? a.quest ?? ''); const w = norm(v); for (const [id, d] of k.quests) if (id === v || norm(d.name) === w) { k.startQuest(id); break; } } });
+  }, ['chestOpened']);
   registerAction('giveRpgItem', (X, a) => { const k = X.ctx.kits?.rpg || (X.ctx.bag && { addItem: X.ctx.bag.add }); if (k) k.addItem(String(a.value ?? a.item ?? ''), Math.max(1, Math.round(+a.n || 1))); });
 })();
 

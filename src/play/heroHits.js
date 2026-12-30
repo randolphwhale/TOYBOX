@@ -27,7 +27,7 @@ export function createHeroHits(ctx) {
     // A stomp that finishes a foe has no damage to raise; on a tougher foe it becomes a blow (systems/toughness.js), which asks heroPower itself.
     pre(e, hit) {
       if (!hit || hit.powered || !isFoe(e)) return undefined; const his = isHeroHit(ctx, hit); if (!his && !ofFriend(hit)) return undefined;
-      const fam = hitFamily(hit), base = Number.isFinite(hit.damage) ? hit.damage : 1, data = { fam, his, kind: hit.kind }; if (base <= 0) return { data };
+      const fam = hitFamily(hit), base = Number.isFinite(hit.damage) ? hit.damage : 1, data = { fam, his, kind: hit.kind }; if (his) e._lastFam = fam; if (base <= 0) return { data };
       let k = his ? heroPower(ctx, hit) : total(ctx, 'friends'); if (his && chance(ctx, total(ctx, 'crit'))) { k *= 2; ctx.particles?.burst?.('star', e.pos, { count: 6 }); ctx.audio?.play?.('clang', { pitch: 1.3 }); }
       return k === 1 ? { data } : { hit: { ...hit, damage: base * k, powered: true }, data };
     },

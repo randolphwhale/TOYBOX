@@ -248,10 +248,10 @@ function plaqueTexture(text, color) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   } catch (e) { return null; }
 }
-const GATE_COL = { level: 0xffc61a, stat: 0x9b6bff, quest: 0x5fd35f, item: 0x4d9dff };
+const GATE_COL = { level: 0xffc61a, stat: 0x9b6bff, quest: 0x5fd35f, item: 0x4d9dff, goal: 0xff8a3d };
 function gateText(part) {
   const need = str(part, 'need', 'level', Object.keys(GATE_COL)); const v = Math.round(num(part, 'value', 5));
-  if (need === 'level') return 'LV ' + v; if (need === 'stat') return (str(part, 'stat', 'might', STATS6).slice(0, 3).toUpperCase()) + ' ' + v; if (need === 'quest') return 'QUEST'; return 'KEY';
+  if (need === 'level') return 'LV ' + v; if (need === 'stat') return (str(part, 'stat', 'might', STATS6).slice(0, 3).toUpperCase()) + ' ' + v; if (need === 'quest') return 'QUEST'; if (need === 'goal') return 'GOAL'; return 'KEY';
 }
 function gateMesh(part, kit) {
   const need = str(part, 'need', 'level', Object.keys(GATE_COL)); const c = GATE_COL[need];
@@ -431,7 +431,8 @@ class LevelGate extends Mech {
     switch (this.need) {
       case 'level': return ladLevel(this.ctx) >= this.value;
       case 'stat': { const g = this.ctx.growth, s = str(this.part, 'stat', 'might'); return (r ? r.stat(s) : g?.value?.(s) || 0) >= this.value; }
-      case 'quest': { if (!r) return false; const q = str(this.part, 'quest', ''); const w = norm(q); for (const [id, d] of r.quests) if (id === q || norm(d.name) === w || norm(id) === w) return r.questState(id) === 'done'; return false; }
+      case 'quest': { const q = str(this.part, 'quest', ''); if (!r) return this.ctx.quests?.state(q) === 'done'; const w = norm(q); for (const [id, d] of r.quests) if (id === q || norm(d.name) === w || norm(id) === w) return r.questState(id) === 'done'; return false; }
+      case 'goal': return !!this.ctx.objectives?.reached?.(str(this.part, 'goal', ''));
       case 'item': return (r || this.ctx.bag)?.count(str(this.part, 'item', 'old_key')) > 0;
       default: return false;
     }
@@ -439,11 +440,12 @@ class LevelGate extends Mech {
   why(r) {
     if (this.need === 'level') return `Level ${this.value} needed (you are ${ladLevel(this.ctx)})`;
     if (this.need === 'stat') { const s = str(this.part, 'stat', 'might'), g = this.ctx.growth; if (!r) return `${g?.statOf?.(s)?.label || s} ${this.value} needed (you have ${g?.value?.(s) || 0})`; return `${r.statLabel(s)} ${this.value} needed (you have ${r.stat(s)})`; }
-    if (this.need === 'quest') return `Finish "${str(this.part, 'quest', '')}" first`;
+    if (this.need === 'quest') { const q = str(this.part, 'quest', ''); return `Finish "${this.ctx.quests?.nameOf(q) || q}" first`; }
+    if (this.need === 'goal') { const g = this.ctx.objectives?.soFar?.(str(this.part, 'goal', '')); return g ? `${g.text}${g.count > 1 ? ` (${g.n} of ${g.count})` : ''}` : 'Its goal is not chosen yet'; }
     return `You need ${(r?.itemLabel ? r.itemLabel(str(this.part, 'item', 'old_key')) : itemInfo(str(this.part, 'item', 'old_key'))?.label) || 'the right key'}`;
   }
   step(dt, ctx) {
-    const r = R(ctx), say = (t, c) => (r ? r.feed(t, c) : ctx.game?.toast?.(t)); if (!r && this.need === 'quest') return;
+    const r = R(ctx), say = (t, c) => (r ? r.feed(t, c) : ctx.game?.toast?.(t));
     if (this.hintT > 0) this.hintT -= dt;
     if (!this.open && this.met(r)) {
       const p = this.player; const near = p && p.pos.distanceTo(this.pos) < 10;
@@ -496,10 +498,10 @@ class MapMarker extends Mech {
     if (!bool(part, 'visible', true) && this.object3D) this.object3D.visible = false;
     makeInteractable(this, Math.max(1.5, num(part, 'radius', 2)), 1.8);
   }
-  get prompt() { return R(this.ctx)?.useAtPrompt(this) || 'Use'; }
-  canInteract() { const r = R(this.ctx); return !!r && !!r.useAtPrompt(this); }
+  get prompt() { return R(this.ctx)?.useAtPrompt(this) || this.ctx.quests?.verb(this) || 'Use'; }
+  canInteract() { return !!(R(this.ctx)?.useAtPrompt(this) || this.ctx.quests?.verb(this)); }
   step(dt, ctx) { this.hub.tick(dt); tickBubble(this, dt); const r = R(ctx); if (!this._reg && r) { this._reg = true; this.off = r.registerMarker(str(this.part, 'name', 'marker'), this); } }
-  interact() { const r = R(this.ctx); if (r?.useAtSpot(this)) { this.sfx('unlock'); say(this, 'Done!', 1.5); } }
+  interact() { const r = R(this.ctx); if (r?.useAtSpot(this) || this.ctx.quests?.use(this)) { this.sfx('unlock'); say(this, 'Done!', 1.5); } }
   dispose() { try { this.off?.(); this.hub.remove(this); } catch (e) {} super.dispose?.(); }
 }
 
@@ -556,10 +558,10 @@ const defs = [
   {
     ...common, id: 'rpg_quest_giver', category: 'items', inside: { when: ['talked', 'hit'] }, label: 'Quest Giver', size: [1, 1.6, 1], scaleMode: 'uniform', npc: true,
     tags: ['rpg', 'quest', 'giver', 'npc', 'townsfolk', 'people', 'kit:rpg'],
-    description: 'A villager with a quest: shows a gold ! until you accept, a grey ? while it runs and a green ? when you can hand it in. Make quests in RPG ▸ Quests and name them here (or set the quest\'s Giver to this villager\'s name)',
+    description: 'A villager with a quest: shows a gold ! until you accept, a grey ? while it runs and a green ? when you can hand it in. Make the quest in the level\'s settings, under Goals, with this villager as its giver',
     props: {
       name: T('Name', 'Elder Bramwell', 'Shown in dialogue, the quest log and the map. Quests whose Giver is this name are offered here automatically'),
-      quest: T('Quests (ids or names)', '', 'One quest, or several separated by commas: offered one after another. Empty = every quest whose Giver is this villager'),
+      quest: { ...T('Quests (names)', '', 'Only these quests, with commas between them. Empty: every quest whose giver is this villager'), showIf: (p) => !!p.props?.quest },
       look: S('Look', GIVER_IDS, 'elder', 'Outfit: ' + GIVER_IDS.join(', ')),
       style: S('Palette', STYLE_OPTS, 'meadow', 'Franchise colours for the outfit'),
       lines: T('Chatter (after quests)', 'Lovely day for an adventure!', 'What the villager says once its quests are done (or with none). Lines split by |'),
@@ -628,13 +630,14 @@ const defs = [
   {
     ...common, id: 'rpg_level_gate', category: 'items', label: 'Level Gate', size: [4.8, 4.9, 1], scaleMode: 'none',
     tags: ['rpg', 'gate', 'door', 'level', 'lock', 'requirement', 'kit:rpg'],
-    description: 'A portcullis with a plaque: the bars rise once the hero reaches a level, has enough of a stat, finished a quest or has something in the bag. Walk up to see what it needs',
+    description: 'A portcullis with a plaque: the bars rise once the hero reaches a level, has enough of a stat, finished a quest, reached a goal or has something in the bag. Walk up to see what it needs',
     props: {
-      need: S('Opens when', Object.keys(GATE_COL), 'level', 'level = hero level, stat = a stat at least, quest = a quest is done, item = an item in the bag'),
-      value: N('Level / stat value', 5, 1, 50, 1, 'The level or stat value needed'),
-      stat: { ...S('Stat', STATS6, 'might', 'For "stat": which one'), stats: true },
-      quest: T('Quest (id or name)', '', 'For "quest"'),
-      item: T('Item id', 'old_key', 'For "item": e.g. old_key, crypt_key, moon_key'),
+      need: S('Opens when', Object.keys(GATE_COL), 'level', 'level = hero level, stat = a stat at least, quest = a quest is done, item = an item in the bag, goal = one of the goals made for several places (Level settings, Goals)'),
+      value: { ...N('Level / stat value', 5, 1, 50, 1, 'The level or stat value needed'), showIf: (p) => ['level', 'stat'].includes(p.props?.need ?? 'level') },
+      stat: { ...S('Stat', STATS6, 'might', 'Which one'), stats: true, showIf: (p) => p.props?.need === 'stat' },
+      quest: { type: 'select', options: [], label: 'Quest', default: '', from: 'quests', tip: 'The quest that must be finished', showIf: (p) => p.props?.need === 'quest' },
+      goal: { type: 'select', options: [], label: 'Goal', default: '', from: 'goals', tip: 'The goal that must be reached. Reaching it earlier in the game counts too', showIf: (p) => p.props?.need === 'goal' },
+      item: { ...T('Item', 'old_key', 'What must be in the bag: old_key, crypt_key, moon_key'), showIf: (p) => p.props?.need === 'item' },
       openText: T('Message when it opens', 'The gate rumbles open!', 'Shown in the feed'),
     },
     buildMesh: (part, kit) => gateMesh(part, kit),
@@ -664,9 +667,9 @@ const defs = [
   {
     ...common, id: 'rpg_map_marker', category: 'logic', label: 'Map Marker', size: [1, 1.6, 1], scaleMode: 'none',
     tags: ['rpg', 'marker', 'place', 'quest', 'pin', 'map', 'spot', 'kit:rpg'],
-    description: 'A named spot for quests (Go to, Use at, Escort) with an optional pin on the map. Use at steps show their verb here when active',
+    description: 'A place with a name, for goals: go there, lead someone there, or use something there. It can have a pin on the map',
     props: {
-      name: T('Name', 'old_well', 'Quest steps use this name (Go to / Use at / Escort to)'), label: T('Map label', 'Old Well', 'Text on the map pin'),
+      name: T('Name', 'old_well', 'Goals and quests use this name'), label: T('Map label', 'Old Well', 'Text on the map pin'),
       pin: BO('Pin on the map', true, 'Show it on the journal map'), visible: BO('Flag visible in play', true, 'Show the little flag'),
       color: T('Colour', '#ffb02e', 'Flag colour'), radius: N('Use reach (m)', 2, 1, 6, 0.5, 'How close to stand for Use at'),
     },

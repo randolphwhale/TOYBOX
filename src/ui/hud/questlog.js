@@ -36,7 +36,7 @@ export class QuestLog {
     this.clock += dt; const O = this.ctx?.objectives; if (!O || typeof O.quests !== 'function') { this.el.classList.add('tb-hidden'); return; }
     this.t += dt; if (!this.dirty && this.t < 0.3) return; this.t = 0; this.dirty = false;
     this.el.style.opacity = this.ctx.cutscene ? '0' : ''; if (this.ctx.cutscene) return;
-    const all = O.quests(), key = this._jFree() ? { label: 'J' } : null, list = [], tight = narrow(), fight = !!this.el.parentElement?.querySelector('.hx-boss.on');
+    const all = (this.ctx.quests?.log() || O.quests()).filter((q) => !q.off || q.done), key = this._jFree() ? { label: 'J' } : null, list = [], tight = narrow(), fight = !!this.el.parentElement?.querySelector('.hx-boss.on');
     for (const q of all) {
       if (!q.active) continue; const sig = JSON.stringify([q.done, q.steps.map((s) => [s.done, s.active, s.ob.n, s.ob.have])]), was = this.at.get(q.name);
       if (!was || was.sig !== sig) this.at.set(q.name, { sig, fresh: !was, t: this.first && q.done ? -99 : this.clock }); const age = this.clock - this.at.get(q.name).t;

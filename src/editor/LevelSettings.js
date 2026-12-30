@@ -54,6 +54,8 @@ import { levelsControls } from './levelsControls.js';
 import { asksForLevels } from '../core/levels.js';
 import { asksForSkills, asksForStats } from '../core/stats.js';
 import { skillsControls, statsControls } from './statsControls.js';
+import { gameSettings } from '../game/forPlay.js';
+import { goalFields, kindOptions, madeOf, questControls, rewardRows, sharedGoals } from './goalsControls.js';
 import { healthControls } from './healthControls.js';
 import { runs } from '../game/systems.js';
 import { dyingControls } from './dyingSection.js';
@@ -82,7 +84,6 @@ function objectiveTypes() {
   }).filter(Boolean);
   return out.length ? out : FALLBACK_OBJECTIVES;
 }
-const commonFields = () => { try { return Array.isArray(OBJ.OBJECTIVE_COMMON_FIELDS) ? OBJ.OBJECTIVE_COMMON_FIELDS : [{ key: 'label', label: 'Custom text (optional)', kind: 'text', default: '' }]; } catch (e) { return []; } };
 const list = (fn) => { try { const r = fn?.(); return Array.isArray(r) ? r.filter((x) => x && x.id) : []; } catch (e) { return []; } };
 const frOrder = (a, b) => FRANCHISES.findIndex((f) => f.id === a.franchise) - FRANCHISES.findIndex((f) => f.id === b.franchise) || String(a.label).localeCompare(String(b.label));
 
@@ -216,63 +217,41 @@ function coinSection(set, st, powers) {
 }
 function gravityNote(g) { return g < 0.45 ? 'Floaty: big moon jumps' : g < 0.8 ? 'Low gravity (space levels use ×0.6)' : g > 1.25 ? 'Heavy: short, snappy jumps' : g > 1.02 ? 'A little heavier than normal' : 'Normal gravity'; }
 
+const goalsOpen = new Set(); // whose "More" is open
 function objectivesSection(ui, ed, st) {
-  const types = objectiveTypes(); const common = commonFields();
-  const objs = Array.isArray(st.objectives) ? st.objectives : [];
-  const mode = st.objectiveMode === 'any' ? 'any' : 'all';
-  const save = (list, label = 'Goals') => ed.setSettings({ objectives: list }, label);
-  const patchAt = (i, patch) => save(objs.map((o, j) => (j === i ? { ...o, ...patch } : o)), 'Edit goal');
-  const fieldCtl = (f, o, i) => {
-    const v = o[f.key] ?? f.default;
-    if (f.kind === 'select') {
-      const opts = (f.options || []).map((x) => (Array.isArray(x) ? { v: x[0], l: x[1] } : typeof x === 'object' ? { v: x.value ?? x.id, l: x.label } : { v: x, l: String(x) }));
-      const known = opts.some((x) => x.v === v);
-      return h('select', { class: 'tb-select', onchange: (e) => patchAt(i, { [f.key]: e.target.value }) }, opts.map((x) => h('option', { value: x.v, selected: x.v === v }, x.l)), !known && v ? h('option', { value: v, selected: true }, String(v)) : null);
-    }
-    if (f.kind === 'number') {
-      const inp = h('input', { class: 'tb-num wide', type: 'number', min: f.min, max: f.max, step: f.step ?? 1, value: v ?? 0 });
-      inp.addEventListener('change', () => { let x = parseFloat(inp.value); if (isNaN(x)) return; if (f.min != null) x = Math.max(f.min, x); if (f.max != null) x = Math.min(f.max, x); patchAt(i, { [f.key]: x }); });
-      return inp;
-    }
-    const t = h('input', { class: 'tb-text', type: 'text', value: v ?? '', placeholder: f.placeholder || '' });
-    t.addEventListener('change', () => patchAt(i, { [f.key]: t.value.trim() }));
-    t.addEventListener('keydown', (e) => { if (e.key === 'Enter') t.blur(); });
-    return t;
-  };
+  const types = objectiveTypes(), level = ed.store.getLevel(), goals = st.goals || {}, REP = OBJ.REPORTED_TYPES || {};
+  const objs = Array.isArray(st.objectives) ? st.objectives : [], mode = st.objectiveMode === 'any' ? 'any' : 'all';
+  const save = (list, label = 'Goals', more = {}) => ed.setSettings({ objectives: list, ...more }, label);
+  const patchAt = (i, patch, label = 'Edit goal') => save(objs.map((o, j) => { if (j !== i) return o; const n = { ...o, ...patch }; for (const k in patch) if (patch[k] === undefined || patch[k] === '') delete n[k]; return n; }), label);
+  const how = { level, st, ed, def: (t) => ed.registry?.getDef?.(t), own: { goals: level.settings?.goals, quests: level.settings?.quests }, below: gameSettings(openGame()), put: (k, map, label) => ed.setSettings({ [k]: map }, label), note: (t) => h('p', { class: 'tb-row-note' }, t) };
+  const pick = (opts, v, label, on) => h('select', { class: 'tb-select', 'aria-label': label, onchange: (e) => on(e.target.value) }, opts.map(([k, t]) => h('option', { value: k, selected: k === (v || '') }, t)));
+  const F = (label, ...kids) => h('div', { class: 'gl-f' }, h('span', {}, label), ...kids), text = (v, label, on, ph = '') => h('input', { class: 'tb-text', type: 'text', value: v || '', placeholder: ph, 'aria-label': label, onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); }, onchange: (e) => on(e.target.value.trim()) });
+  const CH = 'ABCDEFGH'.split('').map((c) => [c, 'Channel ' + c]);
   const rows = objs.map((o, i) => {
-    const listed = types.find((t) => t.type === o.type);
-    // system-only goals (golf, party, garage...: REPORTED_TYPES) are set by showcases/presets and cannot be picked: show them read-only
-    const sysLabel = listed ? null : (OBJ.REPORTED_TYPES?.[o.type] || String(o.type || 'Custom goal').replace(/_/g, ' '));
-    const T = listed || { type: o.type, label: sysLabel, icon: 'target', blurb: 'Set by this level\'s game system, so it cannot be changed here.', fields: [] };
-    const typeSel = sysLabel ? h('span', { class: 'tb-select tb-obj-type tb-obj-fixed', 'data-tip': sysLabel, 'data-sub': 'Set by this level\'s game system (read-only)', style: { display: 'inline-flex', alignItems: 'center', opacity: 0.85, cursor: 'default' } }, sysLabel) : h('select', { class: 'tb-select tb-obj-type', onchange: (e) => { const nt = types.find((t) => t.type === e.target.value); const n = { type: nt.type }; for (const f of nt.fields || []) if (f.default !== undefined) n[f.key] = f.default; if (o.label) n.label = o.label; save(objs.map((x, j) => (j === i ? n : x)), 'Goal type'); } },
-      types.map((t) => h('option', { value: t.type, selected: t.type === o.type }, t.label)));
-    return h('div', { class: 'tb-obj' }, h('div', { class: 'tb-obj-head' }, h('span', { class: 'tb-obj-num' }, String(i + 1)), h('span', { class: 'tb-obj-ico', html: icon(T.icon || 'target', 16) }), typeSel,
+    const listed = types.find((t) => t.type === o.type), seen = OBJ.goalOf(o, goals);
+    // goals that a game system reports (golf, party, garage: REPORTED_TYPES) are set by showcases: shown, not changed
+    const sys = o.goal || listed ? null : (REP[o.type] || String(o.type || 'Custom goal').replace(/_/g, ' ')), K = o.goal ? { icon: 'target', blurb: seen ? OBJ.describeObjective({ ...seen, count: seen.count || 1 }) + '. It is set under \u201cGoals for several places\u201d.' : 'This goal is gone.' } : listed || { icon: 'target', blurb: 'Set by this level\u2019s game system, so it cannot be changed here.' };
+    const kind = sys ? h('span', { class: 'tb-select tb-obj-type tb-obj-fixed', 'data-tip': sys, style: { display: 'inline-flex', alignItems: 'center', opacity: 0.85, cursor: 'default' } }, sys)
+      : h('select', { class: 'tb-select tb-obj-type', 'aria-label': 'Goal ' + (i + 1), onchange: (e) => { const { optional, activate, rewards, sparks, reward, survives, once } = o, keep = { optional, activate, rewards, sparks, reward, survives, once }; for (const k in keep) if (!keep[k]) delete keep[k]; save(objs.map((x, j) => (j === i ? { ...madeOf(e.target.value), ...keep } : x)), 'Goal type'); } }, kindOptions(goals, types)); if (!sys) kind.value = o.goal ? 'goal:' + o.goal : o.type;
+    const old = { ...(o.sparks > 0 && { sparks: o.sparks }), ...(o.reward && { channel: o.reward }) }, gets = { ...old, ...o.rewards }, key = i + ':' + (o.goal || o.type);
+    const more = h('details', { class: 'gl-one', open: goalsOpen.has(key), ontoggle: (e) => { if (e.target.open) goalsOpen.add(key); else goalsOpen.delete(key); } }, h('summary', {}, h('b', {}, 'More'), h('small', {}, [o.optional && o.optional !== 'no' ? 'not needed to win' : '', OBJ.rewardText(gets).join(', ')].filter(Boolean).join('; '))), h('div', { class: 'gl-in' },
+      F('Words on screen', text(o.label, 'Words on screen', (label) => patchAt(i, { label }), seen ? OBJ.describeObjective({ ...seen, label: '', count: seen.count || 1 }) : '')), F('To win', pick([['', 'Needed'], ['yes', 'Not needed']], o.optional && o.optional !== 'no' ? 'yes' : '', 'To win', (optional) => patchAt(i, { optional }))), F('Starts', pick([['', 'With the level'], ...CH.map(([c, t]) => [c, `When ${t.toLowerCase()} turns on`]), ['story', 'When a talk or rule starts it']], o.activate, 'Starts', (activate) => patchAt(i, { activate }))),
+      F('After dying', pick([['', 'As the level says'], ['yes', 'Progress stays'], ['no', 'It starts again']], o.survives, 'After dying', (survives) => patchAt(i, { survives }))), o.goal ? F('Earlier progress', pick([['', 'Does not count'], ['yes', 'Counts']], o.earlier ? 'yes' : '', 'Earlier progress', (v) => patchAt(i, { earlier: v === 'yes' || undefined }))) : null,
+      o.group ? F('Part of quest', text(o.group, 'Part of quest', (group) => patchAt(i, { group }))) : null, o.group ? F('Its steps', pick([['', 'All at once'], ['yes', 'One after another']], o.seq ? 'yes' : '', 'Its steps', (seq) => patchAt(i, { seq }))) : null,
+      h('p', { class: 'gl-h' }, 'Rewards'), ...rewardRows(gets, (rewards, label) => patchAt(i, { rewards, sparks: undefined, reward: undefined }, label), how), Object.keys(gets).length ? F('Given', pick([['', 'Every time'], ['yes', 'Only the first time']], o.once ? 'yes' : '', 'Given', (v) => patchAt(i, { once: v === 'yes' || undefined }))) : null,
+      !o.goal && listed && !['reach_goal', 'race'].includes(o.type) ? h('button', { class: 'tb-act', 'data-goal': 'share', onclick: () => { const def = {}; for (const k of ['type', ...(listed.fields || []).map((f) => f.key)]) if (o[k] !== undefined) def[k] = o[k]; const name = o.label || listed.label; let id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'goal'; while (goals[id]) id += '2'; const rest = Object.fromEntries(Object.entries(o).filter(([k]) => !(k in def))); save(objs.map((x, j) => (j === i ? { ...rest, goal: id } : x)), 'Use a goal in several places', { goals: { ...level.settings?.goals, [id]: { ...def, name } } }); } }, 'Use this goal in several places') : null));
+    return h('div', { class: 'tb-obj' }, h('div', { class: 'tb-obj-head' }, h('span', { class: 'tb-obj-num' }, String(i + 1)), h('span', { class: 'tb-obj-ico', html: icon(K.icon || 'target', 16) }), kind,
       h('button', { class: 'tb-x tb-obj-up', 'data-tip': 'Move up', disabled: i === 0, html: icon('up', 14), onclick: () => { const l = [...objs]; [l[i - 1], l[i]] = [l[i], l[i - 1]]; save(l, 'Reorder goals'); } }),
       h('button', { class: 'tb-x', 'data-tip': 'Remove goal', html: icon('trash', 15), onclick: () => save(objs.filter((_, j) => j !== i), 'Remove goal') })),
-    T.blurb ? h('p', { class: 'tb-obj-blurb' }, T.blurb) : null,
-    [...(T.fields || []), ...common].map((f) => h('div', { class: 'tb-obj-f' }, h('label', {}, f.label || f.key), fieldCtl(f, o, i))));
+    K.blurb ? h('p', { class: 'tb-obj-blurb' }, K.blurb) : null, o.goal || sys ? null : h('div', { class: 'gl-in', style: { padding: 0 } }, goalFields(o, (p, label) => patchAt(i, p, label), how)), more);
   });
-  const add = h('select', { class: 'tb-select tb-obj-add', onchange: (e) => { const t = types.find((x) => x.type === e.target.value); e.target.value = ''; if (!t) return; const n = { type: t.type }; for (const f of t.fields || []) if (f.default !== undefined) n[f.key] = f.default; save([...objs, n], 'Add goal'); } },
-    h('option', { value: '', selected: true }, '+ Add a goal…'), types.map((t) => h('option', { value: t.type }, t.label)));
-  // V2-08: one dropdown that lists every goal type (including the mini-game goals that systems report) and sets the level's main goal
-  const REP = OBJ.REPORTED_TYPES || {};
-  const mainType = objs[0]?.type || '';
-  const goalPick = h('select', { class: 'tb-select tb-goal-main', 'aria-label': 'Level goal', onchange: (e) => {
-    const v = e.target.value; if (v === mainType) return;
-    if (!v) { save(objs.slice(1), 'Goal: touch the Goal Star'); return; }
-    const t = types.find((x) => x.type === v); const n = { type: v }; for (const f of t?.fields || []) if (f.default !== undefined) n[f.key] = f.default;
-    if (!t && REP[v]) n.count = 1;
-    save(objs.length ? [n, ...objs.slice(1)] : [n], 'Goal: ' + (t?.label || REP[v] || v));
-  } },
-    h('option', { value: '', selected: !mainType }, 'Touch the Goal Star (classic)'),
-    h('optgroup', { label: 'Goals' }, types.map((t) => h('option', { value: t.type, selected: mainType === t.type }, t.label))),
-    Object.keys(REP).length ? h('optgroup', { label: 'Mini-game goals (reported by their parts)' }, Object.entries(REP).map(([k, l]) => h('option', { value: k, selected: mainType === k }, l))) : null);
-  const mainNote = !mainType ? 'Touching a Goal Star wins the level.' : (types.find((t) => t.type === mainType)?.blurb || (REP[mainType] ? 'Won when its part reports it (place that mini-game in the level).' : ''));
+  const add = h('select', { class: 'tb-select tb-obj-add', 'data-goal': 'add', 'aria-label': 'Add a goal', onchange: (e) => { const v = e.target.value; if (!v) return; const n = REP[v] && !types.some((t) => t.type === v) ? { type: v, count: 1 } : madeOf(v); save([...objs, n], 'Add goal'); } },
+    h('option', { value: '', selected: true }, '+ Add a goal\u2026'), kindOptions(goals, types), h('optgroup', { label: 'Goals of mini-games' }, Object.entries(REP).map(([k, l]) => h('option', { value: k }, l))));
+  const quests = Object.values(st.quests || {}).filter(Boolean).length;
   return sec('Goals',
-    h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('target', 14) + 'Level goal' }), roomySelect(goalPick), h('p', { class: 'tb-row-note' }, mainNote)),
     objs.length > 1 ? h('div', { class: 'tb-seg tb-obj-mode' }, [['all', 'All goals'], ['any', 'Any one goal']].map(([m, l]) => h('button', { class: mode === m ? 'on' : '', onclick: () => ed.setSettings({ objectiveMode: m }, 'Goal mode') }, l))) : null,
     rows.length ? rows : h('p', { class: 'tb-row-note tb-obj-none' }, 'No goals set: touching the Goal Star wins. Add goals for races, sports, collecting and more.'),
-    objs.length < 8 ? add : null);
+    objs.length < 12 ? add : null, h('p', { class: 'gl-h', 'data-goals': 'quests' }, quests ? `Quests (${quests})` : 'Quests'), ...questControls(how), h('p', { class: 'gl-h', 'data-goals': 'shared' }, 'Goals for several places'), ...sharedGoals(how));
 }
 
 // ---------------------------------------------------------------- Wave 3 world settings
