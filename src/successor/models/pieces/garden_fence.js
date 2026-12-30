@@ -1,0 +1,100 @@
+// The Fence, drawn along any line: the picket fence w approved, a black garden fence and a red brick one. It gets its places from
+// terrain/laid.js and stands every board, bar and pier upright at its own place, so it bends, climbs hills and goes round a planetoid.
+//   buildFence(laid, { look, wood, height, colors, home, seed }) -> Group        fenceBodies(laid, { look, height }) -> [[a, b, { thick, low, high }]] for slabBetween
+import { THREE, V3, M, paint, rng, tint, css, clamp } from '../worldkit.js';
+import { BOARDS, FRAME, PITCH, Geo, U, TILE, mat as woodMat, picket, post } from './_fence_wood.js';
+import { line } from './_line.js';
+
+export const LOOKS = ['picket', 'iron', 'brick'], DESIGN = { paint: '#faf1df', wood: '#e2a65c', iron: '#30333d', brick: '#d05a3c', stone: '#eadcc2' };
+const GAPS = { picket: 2, iron: 2, brick: 3 }, C = 0.22, B = 0.44; // metres between posts; a course of bricks, the length of one
+const hex = (c) => new THREE.Color(c).getHex(), minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// A place as a fence needs it: y up as gravity has it, x level along the fence, z its front
+const stand = (q, upright, t = q.t) => { const y = upright ? [0, 1, 0] : q.v || q.u; let z = cross(t, y); if (Math.hypot(...z) < 0.05) z = q.l.map((v) => -v); z = unit(z); return { ...q, x: cross(y, z), y, z }; };
+
+// ---- one buffer for each material: whole small parts stood at a place, and bodies swept from place to place
+class Buf {
+  constructor() { this.p = []; this.n = []; this.t = []; this.c = []; }
+  stamp(g, q, turn = 0) {
+    const P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, K = g.attributes.color, I = g.index, c = Math.cos(turn), s = Math.sin(turn), to = (x, y, z, at) => [0, 1, 2].map((k) => (at ? q.p[k] : 0) + q.x[k] * (x * c - y * s) + q.y[k] * (x * s + y * c) + q.z[k] * z);
+    for (let j = 0; j < (I ? I.count : P.count); j++) { const i = I ? I.getX(j) : j; this.p.push(...to(P.getX(i), P.getY(i), P.getZ(i), true)); this.n.push(...to(N.getX(i), N.getY(i), N.getZ(i))); this.t.push(T ? T.getX(i) : 0, T ? T.getY(i) : 0); this.c.push(...(K ? [K.getX(i), K.getY(i), K.getZ(i)] : [1, 1, 1])); }
+  }
+  // side: [[z, y, u, shade], ...] once round, counterclockwise seen from the end it starts at. uv(corner, s) -> [u, v]
+  sweep(way, side, uv, caps = true) {
+    const at = (q, [z, y]) => [0, 1, 2].map((k) => q.p[k] + q.y[k] * y + q.z[k] * z * (q.wide || 1)), tri = (a, b, c) => { for (const o of [a, b, c]) { this.p.push(...o.p); this.n.push(...o.n); this.t.push(...o.t); this.c.push(o.k, o.k, o.k); } };
+    for (let e = 0; e < side.length; e++) { const A = side[e], D = side[(e + 1) % side.length], dz = D[0] - A[0], dy = D[1] - A[1], l = Math.hypot(dz, dy), nz = dy / l, ny = -dz / l;
+      const v = (q, o, end) => ({ p: at(q, o), n: unit([0, 1, 2].map((k) => q.z[k] * nz + q.y[k] * ny)), t: uv(A, end, q.s, l), k: A[3] ?? 1 });
+      for (let i = 1; i < way.length; i++) { const a = way[i - 1], b = way[i], p = [v(a, A, 0), v(b, A, 0), v(b, D, 1), v(a, D, 1)]; tri(p[0], p[1], p[2]); tri(p[0], p[2], p[3]); } }
+    if (caps) for (const [q, s] of [[way[0], -1], [way.at(-1), 1]]) for (let e = 1; e < side.length - 1; e++) { const v = (o) => ({ p: at(q, o), n: q.x.map((x) => x * s), t: uv(o, 0, q.s, 0), k: 0.9 }), three = [side[0], side[e], side[e + 1]].map(v); if (s > 0) tri(three[0], three[1], three[2]); else tri(three[0], three[2], three[1]); }
+  }
+  mesh(material, home) {
+    if (!this.p.length) return null; const p = [], n = []; for (let i = 0; i < this.p.length; i += 3) { const [a, b] = home(this.p.slice(i, i + 3), this.n.slice(i, i + 3)); p.push(...a); n.push(...b); }
+    const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; for (const [k, a, s] of [['position', p, 3], ['normal', n, 3], ['uv', this.t, 2], ['color', this.c, 3]]) g.setAttribute(k, new F(a, s));
+    const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; return m;
+  }
+}
+// ---- the way: posts at even distances and in every sharp corner; between two of them as many places as the boards need
+function spans(laid, gap, pitch) {
+  const P = laid.points(gap), out = []; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (a.gone || b.gone) continue; const n = Math.max(2, Math.round((b.s - a.s) / pitch)), way = [stand(a, laid.upright, a.after || a.t)];
+    for (let j = 1; j < n; j++) { const q = laid.at(a.s + (b.s - a.s) * j / n); if (q) way.push(stand(q, laid.upright)); } way.push(stand(b, laid.upright, b.before || b.t)); out.push({ way, n: out.length }); }
+  return { posts: P.filter((q) => !q.gone && !q.closing).map((q) => stand(q, laid.upright)), spans: out };
+}
+// places in a straight row need only its two ends
+const thin = (way) => way.filter((q, i) => { if (!i || i === way.length - 1) return true; const d = unit(minus(q.p, way[i - 1].p)), e = unit(minus(way[i + 1].p, q.p)); return dot(d, e) < 0.99995 || dot(q.y, way[i - 1].y) < 0.99995; });
+const bar = (z0, z1, y0, y1) => [[z1, y0, 0, 0.98], [z1, y1, 1, 1.03], [z0, y1, 0, 0.92], [z0, y0, 1, 0.8]];
+
+// ---- black garden fence: slim upright bars with a small point, between two flat rails and square posts with a ball on top
+const shapes = new Map(), once = (key, make) => shapes.get(key) || shapes.set(key, make()).get(key);
+const turned = (rings, n, spin = 0) => { const G = new Geo([1, 1, 1]), at = (r, y, i) => { const a = (i + spin) / n * Math.PI * 2; return { p: [Math.sin(a) * r, y, Math.cos(a) * r], t: [0, 0] }; }; // a slim body from rings [radius, height]
+  for (let k = 1; k < rings.length; k++) { const [r0, y0] = rings[k - 1], [r1, y1] = rings[k]; for (let i = 0; i < n; i++) { const a = (i + 0.5 + spin) / n * Math.PI * 2, N = V3(Math.sin(a) * (y1 - y0), r0 - r1, Math.cos(a) * (y1 - y0)).normalize(); G.face(r1 ? [at(r0, y0, i), at(r0, y0, i + 1), at(r1, y1, i + 1), at(r1, y1, i)] : [at(r0, y0, i), at(r0, y0, i + 1), at(0, y1, i)], N); } } return G.done(); };
+const ironBar = (h) => once('bar' + h, () => turned([[0.04, 0.07], [0.04, h - 0.15], [0.068, h - 0.115], [0, h]], 4));
+const ironPost = (h) => once('post' + h, () => turned([[0.085, 0], [0.085, 0.09], [0.068, 0.12], [0.068, h], [0.085, h + 0.012], [0.085, h + 0.04], [0.03, h + 0.052], [0.066, h + 0.088], [0.075, h + 0.12], [0.066, h + 0.152], [0.034, h + 0.183], [0, h + 0.193]], 8, 0.5));
+// ---- red brick: a wall of long bricks under a stone coping, between square piers with stone caps
+const brickTex = (c) => paint('fence_brick' + c, 512, 256, 0, (g, W, H) => { // eight bricks across, four courses up
+  const r = rng(11), w = W / 4, h = H / 4, m = 5; g.fillStyle = css(mix3(c, 0xe9cdb0, 0.6)); g.fillRect(0, 0, W, H);
+  for (let y = 0; y < 4; y++) for (let x = -1; x < 4; x++) { const X = x * w + (y % 2) * w / 2, k = [0, 0.035, -0.035, 0.015, -0.015][Math.floor(r() * 5)], col = tint(c, k, 0, k * 0.12); if (x < 0 && !(y % 2)) continue; for (const o of x < 0 ? [0] : x === 3 && y % 2 ? [0, -W] : [0]) { if (x < 0) continue; const a = X + o + m / 2, b = y * h + m / 2, ww = w - m, hh = h - m;
+    g.fillStyle = css(col); g.beginPath(); g.roundRect(a, b, ww, hh, 6); g.fill(); g.fillStyle = css(tint(col, 0.07), 0.8); g.fillRect(a + 6, b, ww - 12, 4); g.fillStyle = css(tint(col, -0.09), 0.7); g.fillRect(a + 6, b + hh - 5, ww - 12, 5); } }
+}, { repeat: true });
+const mix3 = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+function pier(h) { // its four sides show whole and half bricks, as the wall does
+  return once('pier' + h, () => { const G = new Geo([1, 1, 1]), a = B / 2, rot = ([x, y, z], i) => [[x, y, z], [z, y, -x], [-x, y, -z], [-z, y, x]][i];
+    for (let i = 0; i < 4; i++) { const v = (x, y) => ({ p: rot([x, y, a], i), t: [((x + a) / B + (i % 2) / 2) / 4, y / (4 * C)], c: y < 0 ? 0.8 : 1 }); G.face([v(-a, -0.25), v(a, -0.25), v(a, h), v(-a, h)], V3(...rot([0, 0, 1], i))); } return G.done(); });
+}
+const cap = (h) => once('cap' + h, () => { const g = turned([[0.33, h - 0.005], [0.385, h + 0.02], [0.385, h + 0.09], [0.35, h + 0.115], [0, h + 0.2]], 4, 0.5); return g; });
+const capUnder = (h) => once('under' + h, () => { const G = new Geo([0.75, 0.75, 0.75]), a = 0.33 * Math.SQRT1_2, v = (x, z) => ({ p: [x, h - 0.005, z], t: [0, 0] }); G.face([v(-a, -a), v(a, -a), v(a, a), v(-a, a)], V3(0, -1, 0)); return G.done(); });
+
+export function buildFence(laid, { look = 'picket', wood = 'painted', height = 1, colors = {}, home = (p, n) => [p, n], seed = 0 } = {}) {
+  const g = new THREE.Group(), h = clamp(+height || 1, 0.5, 4), col = (k) => hex(colors[k] || DESIGN[k]), put = (b, m) => { const o = b.mesh(m, home); if (o) g.add(o); };
+  if (look === 'iron') {
+    const b = new Buf(), S = spans(laid, GAPS.iron, 0.25), rails = [bar(-0.03, 0.03, h - 0.3, h - 0.22), bar(-0.03, 0.03, 0.15, 0.23)]; if (h > 1.9) rails.push(bar(-0.03, 0.03, h - 0.58, h - 0.5));
+    for (const q of S.posts) b.stamp(ironPost(h), q); for (const { way } of S.spans) { for (const r of rails) b.sweep(thin(way), r, () => [0, 0], false); for (const q of way.slice(1, -1)) b.stamp(ironBar(h), q); }
+    put(b, M(col('iron'), { kind: 'gloss', rim: 0.35 })); return g;
+  }
+  if (look === 'brick') {
+    const w = new Buf(), s = new Buf(), S = spans(laid, GAPS.brick, 0.5), top = h - 0.1, t = 0.13;
+    for (const q of S.posts) { w.stamp(pier(h + 0.02), q); s.stamp(cap(h + 0.02), q); s.stamp(capUnder(h + 0.02), q); }
+    for (const { way } of S.spans) { const row = thin(way); // the courses count from the ground, and the bricks along from the last pier
+      const from = way[0].s; w.sweep(row, [[t, -0.25, 0, 1], [t, top, 1, 1], [-t, top, 0, 1], [-t, -0.25, 1, 0.8]], (o, end, x) => [(x - from) / (4 * B), (o[0] > 0 ? (end ? top : -0.25) : end ? -0.25 : top) / (4 * C)], false);
+      s.sweep(row, [[0.15, top - 0.005, 0, 0.98], [0.185, top + 0.02, 0, 1], [0.185, top + 0.065, 0, 1], [0.14, top + 0.1, 0, 1.04], [-0.14, top + 0.1, 0, 1], [-0.185, top + 0.065, 0, 0.98], [-0.185, top + 0.02, 0, 0.9], [-0.15, top - 0.005, 0, 0.75]], () => [0, 0], false); }
+    put(w, M(0xffffff, { tex: brickTex(col('brick')), rim: 0.12 })); put(s, M(col('stone'), { rim: 0.2 })); return g;
+  }
+  // the picket fence w approved, piece for piece as in the gallery (r3/fence.js)
+  const natural = wood === 'bare', b = new Buf(), S = spans(laid, GAPS.picket, PITCH), tall = h > 1.3, P = 0.22 + (natural ? 0.024 : 0) + (tall ? 0.05 : 0), tone = natural ? [0.98, 0.86, 0.74] : [1.13, 1.155, 1.05], z = 0.025, high = h - 0.36, rails = high > 0.45 ? [high, 0.27] : [Math.max(0.2, high)]; if (h > 2.6) rails.push((high + 0.27) / 2);
+  const dark = natural ? 0.85 : 0.955, stem = post(P, natural ? h : h - 0.012, tone); for (const q of S.posts) b.stamp(stem, q);
+  const back = new Buf(); for (const { way, n: s } of S.spans) { const n = way.length - 1, p = (way[n].s - way[0].s) / n, pw = Math.min(tall ? 0.28 : 0.25, p * (tall ? 0.7 : 0.625)), row = thin(way), mid = tone.reduce((a, c) => a + c, 0) / 3 * dark;
+    for (const y of rails) back.sweep(row, bar(z - 0.055, z + 0.004, y - 0.05, y + 0.05).map((o) => [o[0], o[1], o[2], o[3] * mid]), (o, end, x) => [U(FRAME, end ? 0.95 : 0.05), (x - way[0].s) / TILE], false);
+    for (let i = 1; i < n; i++) { const R = rng(Math.imul(s * n + i + seed * 977, 2654435761)); R(); const top = h - 0.07 + (R() - 0.5) * 0.02, c = BOARDS[(R() * 2) | 0]; b.stamp(picket(pw, top, 0.045, z, c, R(), tone), way[i], (R() - 0.5) * 0.02); } }
+  for (const k of ['p', 'n', 't', 'c']) for (const v of back[k]) b[k].push(v); put(b, woodMat(natural, col(natural ? 'wood' : 'paint'))); return g;
+}
+export function fenceBodies(laid, { look = 'picket', height = 1 } = {}) {
+  const h = clamp(+height || 1, 0.5, 4), S = spans(laid, GAPS[look] || 2, 0.5), out = [], thick = look === 'brick' ? 0.3 : look === 'iron' ? 0.08 : 0.1, high = look === 'brick' ? h : h - 0.11, body = (q) => ({ p: q.p, u: q.y, l: q.z });
+  for (const { way } of S.spans) { const row = thin(way); for (let i = 1; i < row.length; i++) out.push([body(row[i - 1]), body(row[i]), { thick, low: -0.1, high }]); }
+  const w = look === 'brick' ? B : look === 'iron' ? 0.13 : 0.22, up = look === 'brick' ? h + 0.12 : look === 'iron' ? h + 0.12 : h - 0.04; for (const q of S.posts) { const e = (k) => ({ ...body(q), p: q.p.map((v, i) => v + q.x[i] * k * w / 2) }); out.push([e(-1), e(1), { thick: w, low: -0.1, high: up }]); }
+  return out;
+}
+const LINES = { straight: () => line([[-3, 0, 0], [3, 0, 0]], { sharp: true }), bends: () => line([[-3.6, 0, 1.4], [-1.6, 0, -0.9], [1, 0, 0.9], [3.6, 0, -0.9]]), hill: () => line([[-4, 0, 0], [-1.6, 0.5, 0], [1.4, 2, 0], [4, 2.4, 0]]),
+  yard: () => line([[-2.5, 0, -2], [2.5, 0, -2], [2.5, 0, 2], [-2.5, 0, 2]], { closed: true, sharp: true }) };
+export default {
+  id: 'garden_fence', label: 'Fence', size: [2, 1, 0.3],
+  build: ({ way = 'straight', ...o } = {}) => buildFence(LINES[way](), o), lines: LINES,
+  palette: [{ key: 'paint', label: 'Pickets', design: DESIGN.paint }, { key: 'wood', label: 'Bare wood', design: DESIGN.wood }, { key: 'iron', label: 'Metal', design: DESIGN.iron }, { key: 'brick', label: 'Bricks', design: DESIGN.brick }, { key: 'stone', label: 'Stone', design: DESIGN.stone }],
+};
