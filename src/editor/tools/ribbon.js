@@ -41,11 +41,11 @@ function wrapShared(ed, PW, opts) {
     if (st.closed && n > 2) { a = P[(i - 1 + n) % n]; b = P[(i + 1) % n]; }
     const tx = b[0] - a[0], tz = b[2] - a[2], l = Math.hypot(tx, tz) || 1; return [tz / l, 0, -tx / l];
   };
-  const dots = () => (st.widths ? st.pts.map((p, i) => { const r = frameAt(i), w = (st.widths[i] ?? st.widths[0] ?? 4) / 2; return [p[0] + r[0] * w, p[1] + 0.05, p[2] + r[2] * w]; }) : []);
-  const drawW = () => { if (!g) return; ovClear(g); dots().forEach((q, i) => g.add(ovDot(q, worldPx(ed, q, i === st.hotW || st.wdrag?.i === i ? 7 : 5), 0x9b6bff))); };
+  const dots = () => (st.widths ? st.pts.map((p, i) => { if (opts.stretch) { const q = opts.stretch(i, st.pts); if (!q) return [1e7, 1e7, 1e7]; const w = (st.widths[i] ?? 4) / 2; return [0, 1, 2].map((k) => q.c[k] + q.r[k] * w + (k === 1 ? 0.05 : 0)); } const r = frameAt(i), w = (st.widths[i] ?? st.widths[0] ?? 4) / 2; return [p[0] + r[0] * w, p[1] + 0.05, p[2] + r[2] * w]; }) : []);
+  const drawW = () => { if (!g) return; ovClear(g); dots().forEach((q, i) => q[0] < 1e6 && g.add(ovDot(q, worldPx(ed, q, i === st.hotW || st.wdrag?.i === i ? 7 : 5), 0x9b6bff))); };
   // keep per-node widths aligned when the widget inserts, removes, reverses or pastes points
   const remap = (np) => {
-    const W = st.widths, op = st.pts; if (!W) return;
+    const W = st.widths, op = st.pts; if (!W || opts.stretch) return; // (a road's own tool keeps those)
     if (np.length === op.length + 1) { let j = 0; while (j < op.length && samePt(op[j], np[j])) j++; const a = W[Math.max(0, j - 1)] ?? W[0] ?? 4, b = W[Math.min(W.length - 1, j)] ?? a; W.splice(j, 0, r3((a + b) / 2)); }
     else if (np.length === op.length - 1) { let j = 0; while (j < np.length && samePt(op[j], np[j])) j++; W.splice(j, 1); }
     else if (np.length === op.length && np.length > 1 && samePt(np[0], op[op.length - 1]) && samePt(np[np.length - 1], op[0])) W.reverse();
@@ -83,7 +83,7 @@ function wrapShared(ed, PW, opts) {
     move(e) {
       const d = st.wdrag;
       if (d) {
-        const p = st.pts[d.i], r = frameAt(d.i); const t = rayAxisT(ed.raycaster.ray, p, r);
+        const q = opts.stretch?.(d.i, st.pts), p = q?.c || st.pts[d.i], r = q?.r || frameAt(d.i); const t = rayAxisT(ed.raycaster.ray, p, r);
         let wd = Math.max(0.4, Math.abs(t) * 2); if (ed.snap && !e.shiftKey) wd = Math.max(0.5, Math.round(wd * 2) / 2);
         st.widths[d.i] = +wd.toFixed(2); d.moved = true; opts.onWidth?.(d.i, st.widths[d.i]); drawW(); return true;
       }
@@ -116,10 +116,12 @@ export const PROFILES = [
   { id: 'trench', label: 'Trench', key: '8', tip: 'Sunken channel: a river bed you can fill with water', glyph: SVG('<path d="M2 8 H7 C7 18 9 18 16 18 S25 18 25 8 H30"/>'), d: { width: 4, height: 1.5 } },
   { id: 'track', label: 'Kart track', key: '9', tip: 'Wide race road with red-white kerbs and a start line', glyph: SVG('<path d="M2 15 L6 13 H26 L30 15"/><path d="M6 17 h4 M14 17 h4 M22 17 h4" stroke-width="2.6"/>'), d: { width: 10, autoBank: 60 } },
 ].filter((p) => RIBBON_PROFILES.includes(p.id));
+const OLD = new Set(['road', 'track']); // the Road tool draws these now (tools/road.js); a ribbon that is one stays one
+const cards = (now) => PROFILES.filter((p) => !OLD.has(p.id) || p.id === now);
 const SUPPORTS = [{ id: 'none', label: 'None' }, { id: 'pillars', label: 'Pillars', tip: 'Pillars down to the ground every 8 m' }, { id: 'fill', label: 'Fill', tip: 'Solid down to the ground' }];
 
 const R = { drawer: null, widget: null, widgetFor: null, before: null, prof: null };
-function profile(ed) { return R.prof || (R.prof = ed.prefs.ribbonProfile && PROFILES.some((p) => p.id === ed.prefs.ribbonProfile) ? ed.prefs.ribbonProfile : 'road'); }
+function profile(ed) { return R.prof || (R.prof = ed.prefs.ribbonProfile && cards().some((p) => p.id === ed.prefs.ribbonProfile) ? ed.prefs.ribbonProfile : 'bridge'); }
 function selRibbon(ed) { const s = ed.selectedParts(); return s.length === 1 && s[0].type === 'terrain_ribbon' ? s[0] : null; }
 const LIFT = 0.6; // local path height above the part origin (same as the presets)
 
@@ -203,12 +205,12 @@ function useAsTrack(ed, p) {
 
 export const ribbonMode = {
   id: 'ribbon', label: 'Ribbon', key: '3', icon: 'pathBrush',
-  tip: 'Roads, bridges, walls, fences, half-pipes, tubes and kart tracks along a path',
+  tip: 'Bridges, walls, fences, half-pipes, tubes and slides along a path',
   hint(ed) {
     const k = (s) => `<kbd>${s}</kbd>`, S = '<span class="sep">•</span>'; const lbl = PROFILES.find((p) => p.id === profile(ed))?.label;
     if (R.drawer?.count) return `<b>${lbl}</b>: click more points ${S} ${k('Enter')} or double-click to finish ${S} click the first point for a loop ${S} ${k('Backspace')} undo point ${S} ${k('Esc')} cancel`;
     if (selRibbon(ed) && R.widget) return `Drag a point ${S} ${k('Shift')}+drag height ${S} click the line to add a point ${S} purple dots: width ${S} ${k('Del')} remove ${S} ${k('R')} reverse ${S} right-click: more ${S} ${k('Esc')} then click empty ground for a new ${lbl}`;
-    return `Click points to lay a <b>${lbl}</b> ${S} ${k('1')}–${k('9')} profile`;
+    return `Click points to lay a <b>${lbl}</b> ${S} ${k('2')}–${k('8')} profile`;
   },
   activate(ed) {
     R.drawer = pointDrawer(ed, { closed: false, allowClose: true, minPts: 2, color: ovColors().line, pointAt: (e) => { const s = surfaceAt(ed); return s ? snapPt(ed, [s.point[0], +(s.point[1] + 0.05).toFixed(3), s.point[2]], e) : null; } });
@@ -236,14 +238,14 @@ export const ribbonMode = {
       if (c === 'Backspace' || c === 'Delete') { R.drawer.undo(); ed.ui.refreshStatus(); return true; }
       if (c === 'Escape') { R.drawer.reset(); ed.ui.refreshStatus(); return true; }
     }
-    const dg = /^Digit([1-9])$/.exec(c); if (dg && PROFILES[+dg[1] - 1]) { R.prof = PROFILES[+dg[1] - 1].id; ed.prefs.ribbonProfile = R.prof; ed.savePrefs(); R.panelDirty = true; ed.ui.refreshStatus(); ed.ui.toast?.(PROFILES[+dg[1] - 1].label, '', 700); return true; }
+    const dg = /^Digit([1-9])$/.exec(c), pick = dg && PROFILES[+dg[1] - 1]; if (pick && !OLD.has(pick.id)) { R.prof = pick.id; ed.prefs.ribbonProfile = R.prof; ed.savePrefs(); R.panelDirty = true; ed.ui.refreshStatus(); ed.ui.toast?.(pick.label, '', 700); return true; }
     if (R.widget && R.widget.key(e)) return true;
     return false;
   },
   update(dt, ed) { if (!R.widget?.dragging) syncWidget(ed); R.widget?.tick?.(); },
   get panelDirty() { const d = R.panelDirty; R.panelDirty = false; return d; },
   panel(ed, rerender) {
-    const kids = [uiSec('Profile', uiCards(PROFILES, profile(ed), (id) => { R.prof = id; ed.prefs.ribbonProfile = id; ed.savePrefs(); const p = selRibbon(ed); if (p && p.props.profile !== id) { const d = PROFILES.find((x) => x.id === id)?.d || {}; ed.editSelected((q) => ({ props: { ...q.props, profile: id, ...d } }), 'Ribbon profile'); } rerender(); }, 'tbt-profiles'))];
+    const kids = [uiSec('Profile', uiCards(cards(selRibbon(ed)?.props?.profile), selRibbon(ed)?.props?.profile || profile(ed), (id) => { R.prof = id; ed.prefs.ribbonProfile = id; ed.savePrefs(); const p = selRibbon(ed); if (p && p.props.profile !== id) { const d = PROFILES.find((x) => x.id === id)?.d || {}; ed.editSelected((q) => ({ props: { ...q.props, profile: id, ...d } }), 'Ribbon profile'); } rerender(); }, 'tbt-profiles'))];
     const p = selRibbon(ed);
     if (p) {
       const pr = p.props || {}; const edit = (patch, label) => ed.editSelected((q) => ({ props: { ...q.props, ...patch } }), label);

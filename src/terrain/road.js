@@ -41,7 +41,7 @@ function fineLine(pts, closed, before, after) {
   return { P, S, nodeS: nodes.map((i) => S[i]) };
 }
 
-// props: pts, closed, width, nodes [{ w, change: 'taper' | 'abrupt', taper, bank }], autoBank, thick, look, lay, rail...
+// props: pts, closed, width, nodes [{ w, change: 'taper' | 'abrupt', taper, bank, spin }], autoBank, thick, look, lay, rail...
 //   w: how wide the stretch is that begins at this point (left out: as wide as the one before it... of the whole road's width)
 // place: (p) -> p, where the piece stands in the level (metres in, metres out). seat: (p, t) -> { p, u }: the ground there, for a carpet
 export function lineOf(props = {}, { scale = [1, 1, 1], place = (p) => p, before = null, after = null, seat = null } = {}) {
@@ -102,14 +102,14 @@ function seated(line, seat) { // on the ground: seat() says where that is and wh
 }
 // Leaning into bends, and by hand. It turns about its lower edge, so that a road on the ground never sinks into it
 function lean(line, info, auto, nodeS) {
-  const { at, closed, long } = line, n = at.length; if (!auto && !info.some((q) => num(q.bank, 0))) return;
+  const { at, closed, long } = line, n = at.length; if (!auto && !info.some((q) => num(q.bank, 0) || q.spin)) return;
   const by = at.map((q, i) => { if (!auto) return 0; const a = at[Math.max(0, i - 1)], b = at[Math.min(n - 1, i + 1)], ds = b.s - a.s; return ds < 1e-4 ? 0 : dot(sub(b.t, a.t), q.l) / ds; });
   const soft = at.map((q, i) => { let sum = 0, w = 0; for (let j = i; j >= 0 && q.s - at[j].s < 6; j--) { const k = 1 - (q.s - at[j].s) / 6; sum += by[j] * k; w += k; } for (let j = i + 1; j < n && at[j].s - q.s < 6; j++) { const k = 1 - (at[j].s - q.s) / 6; sum += by[j] * k; w += k; } return sum / (w || 1); });
   const own = (i) => num(info[((i % info.length) + info.length) % info.length].bank, 0);
   at.forEach((q, i) => {
     let k = 0; while (k < nodeS.length - 2 && nodeS[k + 1] < q.s) k++; const t = ease(clamp((q.s - nodeS[k]) / Math.max(1e-6, nodeS[k + 1] - nodeS[k]), 0, 1)), a = own(k), b = closed || k + 1 < info.length ? own(k + 1) : a;
-    const fade = closed ? 1 : ease(clamp(Math.min(q.s, long - q.s) / 6, 0, 1)), r = (a + (b - a) * t) * DEG - Math.sign(soft[i]) * Math.min(32 * DEG, Math.atan(18 * Math.abs(soft[i]))) * auto * fade; if (!r) return;
-    q.p = add(q.p, mul(q.u, q.h * Math.sin(Math.min(Math.abs(r), Math.PI / 2)))); q.u = turned(q.u, q.t, r); q.l = norm(cross(q.u, q.t)); });
+    const fade = closed ? 1 : ease(clamp(Math.min(q.s, long - q.s) / 6, 0, 1)), r = (a + (b - a) * t) * DEG - Math.sign(soft[i]) * Math.min(32 * DEG, Math.atan(18 * Math.abs(soft[i]))) * auto * fade + (info[k]?.spin ? Math.sign(info[k].spin) * t * Math.PI * 2 : 0); if (!r) return; // spin: once right round along this stretch
+    q.p = add(q.p, mul(q.u, q.h * Math.abs(Math.sin(r)))); q.u = turned(q.u, q.t, r); q.l = norm(cross(q.u, q.t)); });
 }
 
 // ---- sharing the ground out
