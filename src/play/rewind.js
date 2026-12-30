@@ -34,7 +34,7 @@ import { Collider } from '../collision/Collider.js';
 import { CollisionWorld } from '../collision/CollisionWorld.js';
 import { orderedClear, isKept, REWIND_TABLES } from './rewindOrder.js';
 import { isDisplay, afterRewind } from '../ui/handheld/shown.js';
-import { deathRule } from './deathRule.js';
+import { deathRule, groupOf } from './deathRule.js';
 import { createStays } from './stays.js';
 export { DEATH_RULES, deathRule, matchLike } from './deathRule.js';
 
@@ -191,7 +191,7 @@ const W_FIELDS = ['timeScale', '_hitstop', '_hsStart', '_hsLen', '_actT', '_subN
 const SAVE_KEEP = ['stats', 'playtime', 'fails', 'skipped', 'assist', 'created', 'savedAt', 'modeBest', 'at', 'finished', 'challengeRecords', 'kartGhosts', 'kartCups', 'scorecardBest', 'puzzle', 'lives', 'lifeBonus', 'owed'];
 
 export function createRewind(world) {
-  const hooks = new Set(); const images = new Map(); let start = null, latest = null, pending = null, wantStart = true;
+  const hooks = new Set(); const images = new Map(); let start = null, latest = null, pending = null, saving = false, wantStart = true;
   const stats = { captures: 0, rewinds: 0, ms: 0, applyMs: 0, objects: 0 };
   const now = () => (typeof performance !== 'undefined' ? performance.now() : 0); // determinism-ok: timing statistics only
 
@@ -225,6 +225,7 @@ export function createRewind(world) {
   function capture() {
     const t0 = now(), ctx = world.ctx, im = new Image(world, skipSet()); im.seq = ++seq; im.pace = world.pace; // how fast the world ran (World.pace)
     im.entities = world.entities.slice(); im.byId = [...world.byId]; im.proj = world._projList.slice(); im.fields = W_FIELDS.map((k) => world[k]);
+    im.places = new Map(world.entities.filter((e) => e.mountable && e.pos).map((e) => [e, { pos: e.pos.clone(), yaw: e.yaw }]));
     im.passages = [...(world._passages || [])];
     im.rootKids = world.root.children.slice();
     im.statics = [];
@@ -341,13 +342,24 @@ export function createRewind(world) {
     started: (sys) => born(sys), // World.registerSystem
     // GameState.setCheckpoint: a checkpoint was reached (first touch, or an explicit save); recorded at the end of this frame
     reached(cp) { if (cp) pending = cp; },
+    // Progress is saved where he is, but he still comes back at the checkpoint: a star was taken (GameState.addStar). Recorded at the end of
+    // this frame, for the checkpoint and for the older ones he may fall back to
+    save() { saving = true; },
     // end of every World.update
     frame() {
-      if (!wantStart && !pending) return;
-      if (!api.active) { pending = null; return; }
+      if (!wantStart && !pending && !saving) return;
+      if (!api.active) { pending = null; saving = false; return; }
       if (world.player?.dead || world.game.finished || world._disposed) return;
-      if (wantStart) { wantStart = false; start = latest = capture(); if (!pending) return; images.set(pending, start); pending = null; return; }
-      const cp = pending; pending = null; latest = capture(); images.delete(cp); images.set(cp, latest);
+      if (wantStart) { wantStart = false; saving = false; start = latest = capture(); if (!pending) return; images.set(pending, start); pending = null; return; }
+      const cp = pending, was = images.get(world.game.checkpoint) || latest; pending = null; latest = capture();
+      if (saving) { // what he rides stands at the checkpoint again, where he is: not where the star was
+        saving = false; const e = world.player?.mounted, from = e && was.places.get(e);
+        if (from) { latest.ride = { e, ...from }; latest.places.set(e, from); }
+        latest.taken = world.entities.filter((x) => x.collected && !x.ghost && groupOf(x.def) === 'stars');
+        for (const k of images.keys()) images.set(k, latest); if (!images.size) start = latest;
+        if (!cp) return;
+      }
+      images.delete(cp); images.set(cp, latest);
       while (images.size > KEEP_IMAGES) images.delete(images.keys().next().value);
     },
     // Put the level back for a respawn. Returns false when nothing was recorded (then only the hero moves).
@@ -358,14 +370,15 @@ export function createRewind(world) {
       if (!im) return false;
       const mode = world.ctx.kits?.mode; if (mode && mode.running === false) return false; // the round is over: its result stands
       const deaths = g.deaths, timeUp = world._timeDeath, clock = g.time;
-      apply(im);
+      apply(im); saving = false; for (const e of im.taken || []) if (e.alive !== false) e.gone?.(); // it was still vanishing then: not once more
+      if (im.ride && im.ride.e.alive !== false) { im.ride.e.pos.copy(im.ride.pos); im.ride.e.yaw = im.ride.yaw; im.ride.e.body?.pos?.copy?.(im.ride.pos); }
       if (!(+world.level.settings?.timeLimit > 0)) g.time = clock; // a countdown goes back, a stopwatch keeps the record honest
       g.deaths = deaths; g.checkpoint = cp; g._cpPrev = prev; world._timeDeath = timeUp;
       return true;
     },
     capture, apply, // tests
     imageFor: (cp) => images.get(cp) || null, get startImage() { return start; },
-    reset() { stays.reset(); hooks.clear(); images.clear(); births.length = 0; start = latest = pending = null; wantStart = true; },
+    reset() { stays.reset(); hooks.clear(); images.clear(); births.length = 0; start = latest = pending = null; saving = false; wantStart = true; },
   };
   return api;
 }

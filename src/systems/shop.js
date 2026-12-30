@@ -197,7 +197,7 @@ export class VendorStall extends Entity {
     if (!ctx.game?.canAfford?.(it.price)) { msg(`You need ${it.price} coin${it.price === 1 ? '' : 's'}`, false); ctx.audio?.play('empty'); return false; }
     const why = grant(ctx, this, it);
     if (why) { msg(why, false); ctx.audio?.play('empty'); return false; }
-    ctx.game.spendCoins(it.price); it.sold++; S.bought = true;
+    ctx.game.spendCoins(it.price, String(it.give).startsWith('clothes:') ? 'owned' : null); it.sold++; S.bought = true;
     const slots = this.daily && ctx.clock?.calendar && ctx.save?.active ? ctx.save.data.vars : this.sold;
     slots['@stall/' + (ctx.gameInfo?.levelId || ctx.level?.name || '') + '/' + this.part.id + '/' + it.slot] = it.sold;
     msg(`Bought ${it.label}!`, true); ctx.inside?.fire(this, 'bought');

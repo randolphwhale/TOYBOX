@@ -305,7 +305,7 @@ export class GameRunner {
           const e = tracked[i];
           if (!(e.collected || e.alive === false)) continue;
           tracked.splice(i, 1);
-          if (self.save.markGot(id, e.part.props.$pid, kindOf(e.part))) { self.run.fresh++; if (STAR_TYPES.includes(e.part.type)) { self.run.freshStars++; self.recount(id); } if (self.game.options.savesWhen === 'always' && self.save.active) self.save.commit(); }
+          if (self.save.markGot(id, e.part.props.$pid, kindOf(e.part))) { self.run.fresh++; if (STAR_TYPES.includes(e.part.type)) { self.run.freshStars++; self.recount(id); } if ((self.game.options.savesWhen === 'always' || STAR_TYPES.includes(e.part.type) && e.part.props.$dies !== 'back') && self.save.active) self.save.commit(); }
         }
       },
       dispose() {

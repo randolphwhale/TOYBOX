@@ -2,7 +2,7 @@
 // other way round (play/stays.js). What stays is there, or gone, as it was; what goes back is back; nothing is half there; no errors.
 //   node dev/qa/successor/comeBack.sweep.test.mjs [1/3] [--only=id,id] [--verbose]        two minutes, or a third of that for each part
 import { engine, makeWorld, stubInput, setInput, silence, finish, flag, opt, log } from '../lib.mjs';
-import { KIND_IDS, kindOf } from '../../../src/play/deathRule.js';
+import { GROUP_IDS, groupOf } from '../../../src/play/deathRule.js';
 const E = await engine(), S = silence(), fails = []; let n = 0; const only = String(opt('only', '') || '').split(',').filter(Boolean);
 const P = (type, id, pos, props = {}, scale = [1, 1, 1]) => ({ type, id, pos, rot: 0, yaw: 0, scale, props });
 const [part, of] = (process.argv.slice(2).find((a) => /^\d+\/\d+$/.test(a)) || "1/1").split("/").map(Number);
@@ -10,13 +10,13 @@ const defaults = (d) => { const o = {}; for (const k in d.props || {}) if (d.pro
 const COMPANY = ['coin', 'key', 'enemy_walker', 'wooden_crate', 'switch', 'gear_bow'];
 const safe = (f) => { try { return f(); } catch (e) { return null; } };
 for (const d of E.registry.allDefs().filter((x) => !x.hidden && E.registry.toypackOf(x.id) && (!only.length || only.includes(x.id))).filter((x, i) => i % of === part - 1)) for (const own of ['stay', 'back']) {
-  const mine = kindOf(d), rule = Object.fromEntries(KIND_IDS.map((k) => [k, (k === mine) === (own === 'stay') ? 'stay' : 'back'])), bad = (why) => fails.push(`${d.id}, its kind ${own === 'stay' ? 'stays' : 'goes back'}: ${why}`); n++;
+  const mine = groupOf(d), rule = Object.fromEntries(GROUP_IDS.map((k) => [k, (k === mine) === (own === 'stay') ? 'stay' : 'back'])), bad = (why) => fails.push(`${d.id}, its kind ${own === 'stay' ? 'stays' : 'goes back'}: ${why}`); n++;
   const parts = [P('block', 'floor', [0, -1, 0], {}, [120, 1, 120]), P('start', 's', [0, 0, 0]), ...COMPANY.map((t, i) => P(t, 'x' + i, [-12 + i * 4, 0, 14], defaults(E.registry.getDef(t)))), P(d.id, 'me', [0, 0, -9], defaults(d))].filter((p, i, a) => p.type !== 'start' || i === a.findIndex((q) => q.type === 'start'));
   S.errs.length = 0; let w; try { w = await makeWorld({ version: 1, name: 'sweep', settings: { killY: -40, comeBack: rule }, ext: {}, parts }); } catch (e) { bad('no world: ' + e.message); continue; }
   const inp = stubInput(); setInput(w, inp); const run = (k) => { for (let i = 0; i < k; i++) { inp.clearEdges?.(); w.update(1 / 60); } };
   try {
     run(30); if (w.player.dead || w.game.finished) continue; w.player.teleport({ x: 0, y: 0.05, z: 4 }); run(5); w.game.setCheckpoint(w.player.pos.clone(), 0); run(1); if (!w.rewind.ready) { bad('nothing recorded'); continue; }
-    w.rewind.reached = () => {}; const before = w.entities.slice(); // a second checkpoint touched on the way does not count here
+    w.rewind.reached = w.rewind.save = () => {}; const before = w.entities.slice(); // a second checkpoint touched, or a star taken, on the way does not count here
     for (let death = 1; death <= 2; death++) {
       const hits = w.entities.filter((e) => e.part?.id && e.alive !== false && !['floor', 's'].includes(e.part.id));
       for (const e of hits) { w.player.iframes = 9; safe(() => w.player.teleport({ x: e.pos.x, y: e.pos.y + 0.6, z: e.pos.z })); for (const kind of ['spin', 'pound', 'melee', 'blast']) safe(() => e.onHit?.({ kind, dmg: 3, damage: 3, from: w.player }, w.ctx)); safe(() => e.collect?.(w.ctx)); if (e.isActor && !e.isProp) safe(() => e.die?.('poof')); run(3); }

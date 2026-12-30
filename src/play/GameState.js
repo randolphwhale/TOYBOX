@@ -81,8 +81,8 @@ export class GameState {
   get ctx() { return this.host?.ctx; }
   _emit(name, payload) { try { this.ctx?.events?.emit(name, payload); } catch (e) { console.error(e); } }
   _sound(name, opts) { try { this.ctx?.audio?.play(name, opts || {}); } catch (e) {} }
-  _note(what, n, why) { this.ctx?.rewind?.stays.note(what, n, why); } // where it came from, for a death that puts back some things only (play/stays.js)
-  _purse(n, why) { const was = this.coins; this.coins = Math.max(0, was + n); this._note('coins', this.coins - was, why); if (this.coins !== was) this._emit('purse', { coins: this.coins, added: this.coins - was, why }); }
+  _note(what, n, why, more) { this.ctx?.rewind?.stays.note(what, n, why, more); } // where it came from, for a death that puts back some things only (play/stays.js)
+  _purse(n, why, buys = null) { const was = this.coins; this.coins = Math.max(0, was + n); this._note('coins', this.coins - was, why, buys && { buys }); if (this.coins !== was) this._emit('purse', { coins: this.coins, added: this.coins - was, why }); }
   addCoins(n = 1) {
     n = Number.isFinite(+n) ? +n : 1;
     if (n > 0) { this.found += n; this._note('found', n); }
@@ -115,15 +115,16 @@ export class GameState {
   }
   earnCoins(n = 1, why = null) { this._purse(Math.max(0, Number.isFinite(+n) ? Math.round(+n) : 1), why); return this.coins; }
   canAfford(n) { return this.coins >= Math.max(0, +n || 0); }
-  spendCoins(n) {
+  spendCoins(n, buys = null) { // buys: the group of what is bought (deathRule.js), when it is no ordinary item. A death that takes it back gives the price back
     n = Math.max(0, Math.round(+n || 0));
     if (this.coins < n) return false;
-    this._purse(-n, 'spend');
+    this._purse(-n, 'spend', buys);
     return true;
   }
   addKey() { this.keys++; this._note('keys', 1); this._emit('key', { keys: this.keys }); return this.keys; }
   useKey() { if (this.keys <= 0) return false; this.keys--; this._note('keys', -1); this._emit('key', { keys: this.keys }); return true; }
-  addStar() { this.stars++; this._note('stars', 1); this._emit('star', { stars: this.stars }); return this.stars; }
+  // a star saves progress as a checkpoint does, only that he still comes back at the last one (keep: false for a star that is to come back)
+  addStar({ keep = true } = {}) { this.stars++; this._note('stars', 1); if (keep) this.ctx?.rewind?.save?.(); this._emit('star', { stars: this.stars }); return this.stars; }
   recover(dt){
     if(!this.recovery||!this.wound)return;
     this.wound=this.wound<=dt+1e-9?0:this.wound-dt;
