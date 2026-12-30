@@ -9,7 +9,7 @@ import { laidAlone, lineProps, slabBetween, solidOf } from '../terrain/laid.js';
 
 const PLAIN = [[-1, 0, 0], [1, 0, 0]], scaleOf = (part) => [0, 1, 2].map((k) => Math.abs(part?.scale?.[k]) || 1);
 const lookOf = (part) => (LOOKS.includes(part?.props?.look) ? part.props.look : 'picket'), withLine = (part) => (part?.props?.pts?.length > 1 ? part : { ...part, props: { ...part?.props, pts: PLAIN } });
-export const heightOf = (part) => Math.min(12, Math.max(0.5, (+part?.props?.height || 1) * scaleOf(part)[1]));
+export const heightOf = (part) => Math.min(60, Math.max(0.5, (+part?.props?.height || 1) * scaleOf(part)[1]));
 const optionsOf = (part) => { const picked = part?.props?.$look?.palette || {}, colors = {}; for (const { key } of model.palette) if (picked[key]) colors[key] = pickedColour(picked[key]); if (picked.paint) colors.stone = shadeOf(DESIGN.stone, DESIGN.paint, picked.paint); return { look: lookOf(part), wood: part?.props?.wood === 'bare' ? 'bare' : 'painted', height: heightOf(part), colors }; };
 
 // Upright and level along an axis: a plain box, which is quicker and exact. Everything else is a body of its own shape
@@ -32,7 +32,7 @@ export const gardenFence = {
   tags: ['fence', 'picket', 'wall', 'garden', 'iron', 'brick', 'barrier', 'border', 'railing'],
   props: {
     ...lineProps(PLAIN, 'free'), look: { type: 'select', hidden: true, options: [...LOOKS], default: 'picket' }, wood: { type: 'select', hidden: true, options: ['painted', 'bare'], default: 'painted' },
-    height: { type: 'number', label: 'Fence height', default: 1, min: 0.5, max: 4, hard: [0.5, 12], step: 0.1, unit: 'm', tip: 'How high it stands over the ground' },
+    height: { type: 'number', label: 'Fence height', default: 1, min: 0.5, max: 4, hard: [0.5, 60], step: 0.1, unit: 'm', tip: 'How high it stands over the ground' },
   },
   measures: { also: ['height'] },
   appearanceOptions: [{ key: 'look', label: 'Kind', options: [['picket', 'Pickets'], ['iron', 'Garden'], ['brick', 'Bricks']] }, { key: 'wood', label: 'Pickets', options: [['painted', 'Painted'], ['bare', 'Bare wood']], tip: 'Only on pickets' }],

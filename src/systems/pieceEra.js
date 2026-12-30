@@ -47,7 +47,7 @@ export const SPLITS = [
   { v: 12, from: 'kart_racer', to: 'ladmobile', keep: (p) => [['body', 'sprocket'], ['wheels', 'standard'], ['kite', 'standard']].some(([k, d]) => (p.props?.[k] ?? d) !== d),
     turn: (p) => { const c = { blue: '#2468e6', green: '#27a544', yellow: '#ffbe12', purple: '#9b6bff', orange: '#ff8a1f', pink: '#ff6fb5', teal: '#2fc6c0', white: '#f2f2f2', black: '#2b2d33' }[p.props?.paint]; if (c) p.props.$look = { ...p.props.$look, palette: { ...p.props.$look?.palette, shell: c } }; }, drop: ['body', 'wheels', 'kite', 'paint', 'number'] },
   // a stretch of 2 m, made longer or higher by its size; now a line with a height
-  { v: 13, from: 'fence', to: 'garden_fence', word: true, turn: (p) => { if (p.props?.pts) return; const [x, y] = [0, 1].map((k) => Math.abs(p.scale?.[k]) || 1); p.props = { ...p.props, pts: [[-x, 0, 0], [x, 0, 0]], lay: 'free', height: Math.min(12, Math.max(0.5, y)) }; p.scale = [1, 1, 1]; const c = p.props.$look?.palette?.fff3dc; if (c) p.props.$look = { ...p.props.$look, palette: { paint: c } }; } },
+  { v: 13, from: 'fence', to: 'garden_fence', word: true, turn: (p) => { if (p.props?.pts) return; const [x, y] = [0, 1].map((k) => Math.abs(p.scale?.[k]) || 1); p.props = { ...p.props, pts: [[-x, 0, 0], [x, 0, 0]], lay: 'free', height: Math.min(60, Math.max(0.5, y)) }; p.scale = [1, 1, 1]; const c = p.props.$look?.palette?.fff3dc; if (c) p.props.$look = { ...p.props.$look, palette: { paint: c } }; } },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;

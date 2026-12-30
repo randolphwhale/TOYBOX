@@ -63,7 +63,7 @@ const cap = (h) => once('cap' + h, () => { const g = turned([[0.33, h - 0.005], 
 const capUnder = (h) => once('under' + h, () => { const G = new Geo([0.75, 0.75, 0.75]), a = 0.33 * Math.SQRT1_2, v = (x, z) => ({ p: [x, h - 0.005, z], t: [0, 0] }); G.face([v(-a, -a), v(a, -a), v(a, a), v(-a, a)], V3(0, -1, 0)); return G.done(); });
 
 export function buildFence(laid, { look = 'picket', wood = 'painted', height = 1, colors = {}, home = (p, n) => [p, n], seed = 0 } = {}) {
-  const g = new THREE.Group(), h = clamp(+height || 1, 0.5, 12), col = (k) => hex(colors[k] || DESIGN[k]), put = (b, m) => { const o = b.mesh(m, home); if (o) g.add(o); };
+  const g = new THREE.Group(), h = clamp(+height || 1, 0.5, 60), col = (k) => hex(colors[k] || DESIGN[k]), put = (b, m) => { const o = b.mesh(m, home); if (o) g.add(o); };
   if (look === 'iron') {
     const b = new Buf(), S = spans(laid, GAPS.iron, 0.25), rails = [bar(-0.03, 0.03, h - 0.3, h - 0.22), bar(-0.03, 0.03, 0.15, 0.23)]; if (h > 1.9) rails.push(bar(-0.03, 0.03, h - 0.58, h - 0.5));
     for (const q of S.posts) b.stamp(ironPost(h), q); for (const { way } of S.spans) { for (const r of rails) b.sweep(thin(way), r, () => [0, 0], false); for (const q of way.slice(1, -1)) b.stamp(ironBar(h), q); }
@@ -85,10 +85,18 @@ export function buildFence(laid, { look = 'picket', wood = 'painted', height = 1
     for (let i = 1; i < n; i++) { const R = rng(Math.imul(s * n + i + seed * 977, 2654435761)); R(); const top = h - 0.07 + (R() - 0.5) * 0.02, c = BOARDS[(R() * 2) | 0]; b.stamp(picket(pw, top, 0.045, z, c, R(), tone), way[i], (R() - 0.5) * 0.02); } }
   for (const k of ['p', 'n', 't', 'c']) for (const v of back[k]) b[k].push(v); put(b, woodMat(natural, col(natural ? 'wood' : 'paint'))); return g;
 }
+// For what is solid: as few and as long bodies as keep within 3 cm of the fence, foot and top. A wide bend or a large planetoid gets long ones
+function long(way, h) {
+  const out = [way[0]], off = (a, b, q) => { const n = b.s - a.s || 1, k = (q.s - a.s) / n; return [0, h].some((y) => Math.hypot(...[0, 1, 2].map((i) => { const p = (w) => w.p[i] + w.y[i] * y; return p(a) + (p(b) - p(a)) * k - p(q); })) > 0.03); };
+  for (let i = 0; i < way.length - 1;) { let j = way.length - 1; while (j > i + 1 && way.slice(i + 1, j).some((q) => off(way[i], way[j], q))) j--; out.push(way[j]); i = j; } return out;
+}
 export function fenceBodies(laid, { look = 'picket', height = 1 } = {}) {
-  const h = clamp(+height || 1, 0.5, 12), S = spans(laid, GAPS[look] || 2, 0.5), out = [], thick = look === 'brick' ? 0.3 : look === 'iron' ? 0.08 : 0.1, high = look === 'brick' ? h : h - 0.11, body = (q) => ({ p: q.p, u: q.y, l: q.z });
-  for (const { way } of S.spans) { const row = thin(way); for (let i = 1; i < row.length; i++) out.push([body(row[i - 1]), body(row[i]), { thick, low: -0.1, high }]); }
-  const w = look === 'brick' ? B : look === 'iron' ? 0.13 : 0.22, up = look === 'brick' ? h + 0.12 : look === 'iron' ? h + 0.12 : h - 0.04; for (const q of S.posts) { const e = (k) => ({ ...body(q), p: q.p.map((v, i) => v + q.x[i] * k * w / 2) }); out.push([e(-1), e(1), { thick: w, low: -0.1, high: up }]); }
+  const h = clamp(+height || 1, 0.5, 60), S = spans(laid, GAPS[look] || 2, 0.5), out = [], thick = look === 'brick' ? 0.3 : look === 'iron' ? 0.08 : 0.1, high = look === 'brick' ? h : h - 0.11, body = (q) => ({ p: q.p, u: q.y, l: q.z });
+  const runs = []; for (const { way } of S.spans) { const r = runs.at(-1), e = r?.at(-1), on = e && Math.hypot(...minus(e.p, way[0].p)) < 1e-3 && dot(e.z, way[0].z) > 0.999; if (on) r.push(...way.slice(1)); else runs.push([...way]); } // on from post to post, up to a sharp corner
+  for (const way of runs) { const row = long(way, high); for (let i = 1; i < row.length; i++) out.push([body(row[i - 1]), body(row[i]), { thick, low: -0.1, high }]); }
+  // piers are thick, so each has a body. A slim post only stands by itself where the fence ends or turns a corner
+  const w = look === 'brick' ? B : look === 'iron' ? 0.13 : 0.22, up = look === 'brick' ? h + 0.12 : look === 'iron' ? h + 0.12 : h - 0.04, ends = runs.flatMap((r) => [r[0], r.at(-1)]);
+  for (const q of S.posts) { if (look !== 'brick' && !ends.some((e) => Math.hypot(...minus(e.p, q.p)) < 1e-3)) continue; const e = (k) => ({ ...body(q), p: q.p.map((v, i) => v + q.x[i] * k * w / 2) }); out.push([e(-1), e(1), { thick: w, low: -0.1, high: up }]); }
   return out;
 }
 const LINES = { straight: () => line([[-3, 0, 0], [3, 0, 0]], { sharp: true }), bends: () => line([[-3.6, 0, 1.4], [-1.6, 0, -0.9], [1, 0, 0.9], [3.6, 0, -0.9]]), hill: () => line([[-4, 0, 0], [-1.6, 0.5, 0], [1.4, 2, 0], [4, 2.4, 0]]),

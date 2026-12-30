@@ -11,5 +11,5 @@ const LOOKS = [
 export const fenceMode = drawnMode({
   id: 'fence', type: 'garden_fence', label: 'Fence', key: '6', tip: 'Pickets, a black garden fence or red bricks: along any line, over hills and round planetoids', looks: LOOKS, lay: 'carpet', sharp: true,
   fresh: (prefs) => ({ height: prefs.height || 1 }),
-  panel: (ed, a) => ({ top: [uiSlider('Height', a.part ? +a.props.height || 1 : a.prefs.height || 1, { soft: [0.5, 3], hard: [0.5, 12], step: 0.1, unit: 'm', tip: 'How high it stands over the ground', onCommit: (v) => { a.setPref('height', v); if (a.part) a.edit({ height: v }, 'Fence height'); } })] }),
+  panel: (ed, a) => ({ top: [uiSlider('Height', a.part ? +a.props.height || 1 : a.prefs.height || 1, { soft: [0.5, 3], hard: [0.5, 60], step: 0.1, unit: 'm', tip: 'How high it stands over the ground', onCommit: (v) => { a.setPref('height', v); if (a.part) a.edit({ height: v }, 'Fence height'); } })] }),
 });
