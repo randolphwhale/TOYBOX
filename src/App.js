@@ -15,6 +15,7 @@ import { Particles } from './gfx/particles.js';
 import { sfx } from './audio/Sfx.js';
 import { sampleLevel } from './sampleLevel.js';
 import { stampSkybox, wantsSkybox } from './skybox/spec.js';
+import { seesWater } from './water/look.js';
 import { picture, pixelSize, PIXEL_LINES } from './ui/handheld/pane.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { tickCursor } from './input/cursor.js';
@@ -222,9 +223,11 @@ export class App {
   }
   // the interface's own. In the main menu it does not wait for the level behind it, nor follow that level's look
   _uiPixelSize() { return !picture.menu ? this._pixelSize() : this._lookPref === 'console' ? 0 : pixelSize(this.renderer.domElement.height, this._pixel); }
+  // Console draws to the screen by itself, unless there is water: that reads the picture behind it and its depth, so the frame goes through a target
+  _smoothTarget() { return this._smRT ||= Object.assign(new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: false }), { userData: { waterCopy: true } }); }
   _pixelTarget() {
     if (!this._pxRT) {
-      this._pxRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+      this._pxRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); this._pxRT.userData = { waterCopy: true };
       this._pxScene = new THREE.Scene(); this._pxCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       this._pxQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this._pxRT.texture, depthTest: false, depthWrite: false }));
       this._pxQuad.frustumCulled = false; this._pxScene.add(this._pxQuad);
@@ -237,7 +240,7 @@ export class App {
   }
   _renderPixel(size) {
     const r = this.renderer, cw = r.domElement.width, ch = r.domElement.height, W2 = Math.ceil(cw / size), H2 = Math.ceil(ch / size);
-    const rt = this._pixelTarget(); if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
+    this._pixelTarget(); const rt = this._pixelSize() ? this._pxRT : this._smoothTarget(); this._pxQuad.material.map = rt.texture; if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
     // the target may be a few screen pixels bigger than the canvas: crop it on the enlarge so pixels stay square and whole
     const u = cw / (W2 * size), v = ch / (H2 * size), m = this._pxQuad.material.map;
     m.repeat.set(u, v); m.offset.set((1 - u) / 2, (1 - v) / 2);
@@ -616,6 +619,6 @@ export class App {
       catch(err){console.error('[sling]',err);this._sling?.finish()}
     }
     this._applyLook(); const px = this._pixelSize(); this.env.setDotScale?.(px ? 1 / px : 1);
-    if (px) this._renderPixel(px); else { this.renderer.render(this.scene, this.camera); this._greyWorld(); }
+    if (px || seesWater()) this._renderPixel(px || 1); else { this.renderer.render(this.scene, this.camera); this._greyWorld(); }
   }
 }

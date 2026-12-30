@@ -33,6 +33,7 @@ import * as THREE from 'three';
 import { WATER_MODES, WATER_SHAPES } from '../core/constants.js';
 import { createWaterFx } from './fx.js';
 import { createUnderwater } from './underwater.js';
+import { createDive } from './dive.js';
 import { liquidOf } from './render.js';
 
 const fin = (v, d) => (v !== null && v !== '' && v !== undefined && Number.isFinite(+v) ? +v : d);
@@ -157,7 +158,7 @@ export function createWater(ctx) {
   const col = ctx?.world?.collision || null;
   const deps = ctx?.worldRef?.deps || {};
   const fx = createWaterFx(ctx);
-  let uw = null; // created lazily on the first render frame (needs the real camera + scene)
+  let uw = null; let dive = null; // the view under the successor's water // created lazily on the first render frame (needs the real camera + scene)
   const S = { k: 0, surf: null, tint: new THREE.Color(), deep: new THREE.Color(), glow: 0 };
   const track = new Map(); // body -> {in, t}
   const tmp={},point=new THREE.Vector3(),dir=new THREE.Vector3(),chest=new THREE.Vector3();
@@ -304,12 +305,14 @@ export function createWater(ctx) {
       S.k += (want - S.k) * Math.min(1, dt * rate);
       if (surf != null) S.k = want;
       S.surf = surf; W.tint = S.k;
+      const fresh = !!s?.body?.cfg?.fresh; if (fresh && !dive) dive = createDive({ scene: deps.scene, camera: cam });
+      if (dive) { dive.update(fresh ? { on: want > 0, surfaceY: s.mode === 'blob' ? null : s.surfaceY } : { on: false }); if (fresh) S.k = 0; }
       uw.update(dt, { k: S.k, surfaceY: surf, tint: S.tint, deep: S.deep, glow: S.glow, camY: _p.y, murk });
     },
     dispose() {
       if (col && col.onWater === hook) col.onWater = null;
       for (const off of W._offs || []) { try { off?.(); } catch (e) { /* */ } }
-      fx.dispose(); uw?.dispose(); uw = null;
+      fx.dispose(); uw?.dispose(); uw = null; dive?.dispose(); dive = null;
       W.bodies.length = 0; W.zones.length = 0; track.clear();
     },
   };
