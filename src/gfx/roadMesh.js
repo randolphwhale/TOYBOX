@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { add, cross, dot, len, lift, mul, norm, rimsOf, spot, sub } from '../terrain/road.js';
 import { roadMaterial } from './roadLook.js';
 
-export const TOP = 0, KERB = 1, RIM = 2, SIDE = 3, UNDER = 4;
+export const TOP = 0, KERB = 1, RIM = 2, SIDE = 3, UNDER = 4, RAIL = 5, POST = 6;
 const DASH = 6, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Drawer {
   constructor() { this.p = []; this.n = []; this.a = []; this.b = []; this.i = []; }
@@ -35,7 +35,19 @@ const profile = (look, thick) => { const o = look === 'rainbow' ? tube(0.2) : be
   o.push([out, y, 1, 0, SIDE, 0], [out - thick * 0.12, low, 0.97, -0.2, SIDE, thick], [out - thick * 0.12 - 0.05, -thick, 0.6, -0.8, SIDE, thick + 0.06], [out - thick * 0.12 - 0.05, -thick, 0, -1, UNDER, 0]); return o; };
 const KERBS = [[-0.62, -0.012, -0.3, 0.95], [-0.54, 0.045, -0.35, 0.94], [-0.46, 0.06, 0, 1], [-0.1, 0.06, 0, 1], [0.0, 0.03, 0.6, 0.8], [0.05, -0.05, 1, 0.1]];
 
-export function roadMesh(line, { colours, kerbs = 'none', home } = {}) {
+// The barriers beside it: beams round the edge on posts. [out, up] of a beam's middle, half its thickness and half its height
+const BEAMS = { tarmac: [[-0.24, 0.62, 0.07, 0.17]], path: [[-0.24, 0.42, 0.06, 0.08], [-0.24, 0.78, 0.06, 0.08]], rainbow: [[-0.18, 0.66, 0.1, 0.1]] }, POSTS = 3;
+export const RAIL_HIGH = 0.9;
+const beam = ([x, y, a, b], round) => { const o = [], n = round ? 8 : 12; for (let i = 0; i <= n; i++) { const w = i / n * Math.PI * 2 + (round ? 0 : Math.PI / 12), c = Math.cos(w), s = Math.sin(w), k = round ? 1 : 1 / Math.max(Math.abs(c), Math.abs(s)) ** 0.75; o.push([x + c * k * a, y + s * k * b, c, s, RAIL, y + s * b]); } return o; };
+function post(d, look, e, at) { const w = look === 'rainbow' ? 0.07 : 0.09, top = look === 'path' ? 0.98 : look === 'tarmac' ? 0.72 : 0.6, x = e.out, z = norm(cross(e.up, x)), y = e.up, mid = add(e.p, mul(x, BEAMS[look][0][0] - (look === 'tarmac' ? 0.1 : 0))), P = (a, h, b) => add(mid, add(add(mul(x, a * w), mul(y, h)), mul(z, b * w)));
+  const face = (q, n) => { const i = q.map((p, k) => d.put(p, n, [0, 1, at, 0], [99, -1, POST, k < 2 ? 0 : top])); d.tri(i[0], i[1], i[2]); d.tri(i[0], i[2], i[3]); };
+  for (const [a, b, n] of [[[1, 1], [1, -1], x], [[-1, -1], [-1, 1], mul(x, -1)], [[-1, 1], [1, 1], z], [[1, -1], [-1, -1], mul(z, -1)]]) face([P(a[0], -0.05, a[1]), P(b[0], -0.05, b[1]), P(b[0] * 0.85, top, b[1] * 0.85), P(a[0] * 0.85, top, a[1] * 0.85)], n);
+  face([P(-0.85, top, -0.85), P(0.85, top, -0.85), P(0.85, top, 0.85), P(-0.85, top, 0.85)], y); }
+// The edges that a barrier stands on: its two sides, where they are open
+export const railRuns = (line) => rimsOf(line).map((rim) => { const good = longRuns(rim, (e) => e.free && Math.abs(Math.abs(e.u) - e.q.h) < 0.01 && Math.abs(dot(e.out, e.q.l)) > 0.9, 2), out = []; let run = null; const n = rim.length, from = Math.max(0, rim.findIndex((e) => !good.has(e)));
+  for (let k = 0; k <= n; k++) { const e = rim[(from + k) % n]; if (!good.has(e) || run && Math.sign(run.at(-1).u) !== Math.sign(e.u)) { run = null; if (!good.has(e)) continue; } if (!run) out.push(run = []); run.push(e); } return out.filter((r) => r.length > 1); }).flat();
+
+export function roadMesh(line, { colours, kerbs = 'none', rails = false, posts = [], home } = {}) {
   const d = new Drawer(), A = line.at, mark = marksOf(line), thick = line.thick, rows = (q) => { const c = []; for (const [x, k] of [[q.lo, 1], [q.lo, 0.72], [q.lo, 0.4], [0, 0], [q.hi, 0.4], [q.hi, 0.72], [q.hi, 1]]) c.push(x * k); return c; };
   // ---- the top and the underside
   const bent = line.at.some((q) => q.dl || q.dh); let was = null; const near = (q, u) => { if (!bent || !q.dl && !q.dh) return q.u; const e = 0.15, y = (lift(q, u + e) - lift(q, u - e)) / (2 * e); return norm(sub(q.u, mul(q.l, y))); };
@@ -50,6 +62,14 @@ export function roadMesh(line, { colours, kerbs = 'none', home } = {}) {
     swept(rim, shape); let last = null; [...rim, rim[0]].forEach((e) => { if (e.free || !e.q) { last = null; return; } const m = mark(e.q), side = Math.sign(e.u) || 1, out = mul(e.q.l, side), row = [[0, 0], [0.12, -0.04], [0.12, -thick]].map(([o, y]) => d.put(add(e.p, add(mul(out, o), mul(e.up, y))), e.up, [e.u, e.q.h, m.along, m.j], [m.e, m.from, TOP, 0])); if (last && last.side === side) d.rows(last.row, row); last = { row, side }; });
     if (line.look === 'tarmac' && kerbs !== 'none') { const bend = bendOf(line), want = (e) => e.free && Math.abs(Math.abs(e.u) - e.q.h) < 0.01 && (kerbs === 'all' || bend(e.s) > 0.02), good = longRuns(rim, want, 3); swept(rim, KERBS, (e) => good.has(e), (e) => (kerbs === 'all' ? 1 : clamp((bend(e.s) - 0.02) / 0.25, 0, 1))); }
   }
+  if (rails) for (const run of railRuns(line)) {
+    const row = (e, prof) => prof.map(([o, y, a, b, kind, w]) => d.put(add(e.p, add(mul(e.out, o), mul(e.up, y))), norm(add(mul(e.out, a), mul(e.up, b))), [e.u, e.q.h, mark(e.q).along, 0], [99, -1, kind, w]));
+    for (const b of BEAMS[line.look]) { const prof = beam(b, line.look === 'rainbow'); let last = null; run.forEach((e, k) => { const r = row(e, prof); if (last) d.rows(last, r); last = r; if (!k || k === run.length - 1) { const mid = add(e.p, add(mul(e.out, b[0]), mul(e.up, b[1]))), n = mul(e.q.t, (k ? 1 : -1) * Math.sign(e.s - run[k ? k - 1 : 1].s || 1) * (k ? 1 : -1) * (k ? 1 : -1)), c = d.put(mid, n, [e.u, e.q.h, 0, 0], [99, -1, RAIL, b[1]]), ring = prof.map(([o, y, , , kind, w]) => d.put(add(e.p, add(mul(e.out, o), mul(e.up, y))), n, [e.u, e.q.h, 0, 0], [99, -1, kind, w])); for (let i = 1; i < ring.length; i++) d.tri(c, ring[i - 1], ring[i]); } }); }
+    let far = 0; const long = run.reduce((a, e, i) => a + (i ? len(sub(e.p, run[i - 1].p)) : 0), 0), gap = (long - 0.4) / Math.max(1, Math.round((long - 0.4) / POSTS)); let next = 0.2;
+    run.forEach((e, i) => { if (!i) return; const w = run[i - 1], s = len(sub(e.p, w.p)); while (next <= far + s + 1e-6 && s > 1e-6) { const t = (next - far) / s; post(d, line.look, { p: add(w.p, mul(sub(e.p, w.p), t)), out: norm(add(mul(w.out, 1 - t), mul(e.out, t))), up: norm(add(mul(w.up, 1 - t), mul(e.up, t))) }, next); next += gap; } far += s; });
+  }
+  for (const { top, foot, r } of posts) { const N = 12, y = norm(sub(top, foot)), x = norm(cross(y, Math.abs(y[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1])), z = cross(x, y), high = len(sub(top, foot)), ring = (h, k) => Array.from({ length: N + 1 }, (_, i) => { const a = i / N * Math.PI * 2, o = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))); return d.put(add(foot, add(mul(y, h), mul(o, r * k))), o, [0, 1, i / N * r, 0], [99, -1, line.look === 'path' ? POST : SIDE, Math.min(h, high - h) + 0.12]); });
+    const rows = [[-0.4, 1.12], [high - 1.1 * r, 0.9], [high - 0.35 * r, 1.25], [high + 0.05, 1.5]].map((q) => ring(...q)); for (let k = 1; k < rows.length; k++) d.rows(rows[k - 1], rows[k]); }
   return d.mesh(roadMaterial(line.look, { colours }), home);
 }
 // The places of a closed rim that lie in a run at least so many metres long: a scrap of kerb in the corner between two roads is no kerb
