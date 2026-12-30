@@ -175,7 +175,9 @@ function compare(S, { step = 0.2, max = 22, gap = 0.25 } = {}) {
   const root = S.e.object3D, box = new THREE.Box3(), list = [], b1 = new THREE.Box3(); root.updateMatrixWorld(true);
   root.traverse((m) => { if (m.isMesh && seen(m)) { list.push(m); m.geometry.computeBoundingBox(); if (m.isInstancedMesh) m.computeBoundingSphere?.(); b1.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); box.union(b1); } }); if (!list.length) return null;
   const size = box.getSize(new THREE.Vector3()), lo = box.min, hi = box.max, D = new THREE.Vector3(), O = new THREE.Vector3(), opts = { filter: (c) => c.owner?.part?.id !== 'floor' && c.solid !== false && c.enabled !== false };
-  const cols = S.w.col.query(lo.x - 1, lo.z - 1, hi.x + 1, hi.z + 1).filter(opts.filter), off = (p) => { let d = Infinity; for (const c of cols) d = Math.min(d, c.sdf(p.x, p.y, p.z)); return d; };
+  const cols = S.w.col.query(lo.x - 1, lo.z - 1, hi.x + 1, hi.z + 1).filter(opts.filter), near = (x, y, z) => { let d = Infinity; for (const c of cols) d = Math.min(d, c.sdf(x, y, z)); return d; },
+    // (just past a round edge a collider only knows how far down the ground is, so the places beside it are asked as well)
+    off = (p) => { let d = near(p.x, p.y, p.z); for (let i = 0; i < 8 && d > gap; i++) d = Math.min(d, Math.max(0, near(p.x + Math.cos(i * Math.PI / 4) * gap * 0.7, p.y, p.z + Math.sin(i * Math.PI / 4) * gap * 0.7)) + gap * 0.7); return d; };
   let area = 0; const shown = [], hard = [];
   const shoot = (len, cell) => {
     ray.set(O, D); ray.near = 0; ray.far = len + 4; const v = ray.intersectObjects(list, false)[0]?.distance ?? Infinity, floor = D.y < 0 ? O.y - 0.06 : Infinity, c = S.w.col.raycast(O, D, len + 4, undefined, opts)?.dist ?? Infinity;

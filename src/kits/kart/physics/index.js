@@ -157,6 +157,8 @@ export class KartBody {
     this.airborne = false; this.vy = 0; return true;
   }
   // ---------------------------------------------------------------- step
+  // the look of the road that covers the land here, if one does (terrain/roads.js)
+  _carpet() { const R = this.ctx.worldRef?._roads; return R?.carpets.length ? R.kindAt([this.pos.x, this.pos.y, this.pos.z], [this.up.x, this.up.y, this.up.z]) : null; }
   step(dt, ctl, env = {}) {
     ctl = ctl || {}; this.t += dt; const b = this.body;
     if (this.mode === 'crane') { this._craneStep(dt); return; }
@@ -364,7 +366,7 @@ export class KartBody {
     if (xp.kind === 'flat') {
       const er = T.edgeRange(seg, i);
       if (this.u > er.left || this.u < -er.right) {
-        const side = this.u > 0 ? 1 : -1; const kind = side > 0 ? seg.edgeL : seg.edgeR; const lim = side > 0 ? er.left : er.right;
+        const side = this.u > 0 ? 1 : -1; const kind = T.edgeAt(seg, this.s, side); const lim = side > 0 ? er.left : er.right;
         if (WALLISH.has(kind)) { this.u = side * lim; this._wallHit(V(T.surfacePoint(seg, this.s, this.u, 0, this._sp).eU, _c).multiplyScalar(-side), kind === 'bumper'); }
         else { sp = T.surfacePoint(seg, this.s, side * lim, 0, this._sp); V(sp.pos, this.pos); this.lipFlags = 0; this._takeoff(0); this.v3.addScaledVector(V(sp.eU, _c), side * 1.5); this._free(dt * 0.5, 0, env, false); return; }
       }
@@ -515,8 +517,8 @@ export class KartBody {
       this.up.copy(gn?.y > 0.1 ? gn : UPV).normalize();
       this._terrainHeading();
       const f=b.groundCollider?.flags;
-      const road=f?.kartGrip||(f?.makerFloor==='ice'?'ice':null);
-      this.surface=SURFACES[SURF[road]] || (T && T.segs.length ? SURFACES[SURF.grass] : SURFACES[0]);
+      const road=f?.kartGrip||(f?.makerFloor==='ice'?'ice':null)||f?.road||this._carpet();
+      this.surface=SURFACES[SURF[road]] || (this.ctx.worldRef?._roads?.carpets.length ? SURFACES[SURF.grass] : null) || (T && T.segs.length ? SURFACES[SURF.grass] : SURFACES[0]);
       if(!frozen&&f?.makerFloor==='spring')this.jump(f.bouncy);
       if (b.platformVel?.lengthSq() > 1e-6) this.safe.moves(b.groundCollider); if (b.groundNormal?.y > 0.9) this.safe.note(this.pos, this.fwd, dt, b.groundCollider);
       this.v3.copy(b.vel);
