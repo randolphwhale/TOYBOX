@@ -24,7 +24,6 @@ import {bringSystems,rooms,room,currentRoom,switchRoom} from '../game/Areas.js';
 //   targetOptions({game:true}) lists those levels (value = level id).
 import * as THREE from 'three';
 import { HERE, arrivalPart, arrivalPose } from '../game/doorways.js';
-import { registry } from '../registry.js';
 import { getShowcases, getSpecialShowcases, SPECIAL_SHOWCASE_KEYS } from '../franchises/showcaseAccess.js';
 import { getFranchise } from '../core/constants.js';
 import { findSavedLevel, listSavedLevels } from '../core/LevelStore.js';
@@ -198,9 +197,8 @@ function restorePals(ctx, pals) {
 
 // ------------------------------------------------------------------ travel
 export const appRef = () => { try { return globalThis.window?.app || null; } catch (e) { return null; } };
-const defOf = (t) => registry.getDef(t);
 // another door, an Entrance or Lad's start in the area he is in: nothing is loaded again
-function goHere(ctx, key) {
+function goHere(ctx, key, defOf) {
   const parts = ctx.level?.parts || [], part = String(key || '').trim() ? arrivalPart(parts, key, defOf) : parts.find((p) => p.type === 'start');
   const at = part && ctx.worldRef?.entities?.find((e) => e.part?.id === part.id && e.alive !== false);
   if (!part || (!at && part.type !== 'start')) { sound(ctx, 'empty'); toast(ctx, 'Nowhere to come out: choose where this leads in the editor'); return false; }
@@ -214,7 +212,9 @@ function goHere(ctx, key) {
 export const goneThrough = (went, target) => went !== false && target !== HERE;
 // o: {carry, hub:{pos:Vector3, yaw}, title, color, entrance}
 export function travelVia(ctx, target, o = {}) {
-  if (target === HERE) return goHere(ctx, o.entrance);
+  // The registry loads pieces that import this module. Look up doors through the running world.
+  const defOf = (type) => ctx.registry.getDef(type);
+  if (target === HERE) return goHere(ctx, o.entrance, defOf);
   const gt = gameTarget(target); const R = activeRunner(ctx);
   if(String(target).startsWith('area:')){
     const [id,...tail]=target.slice(5).split('#'),name=tail.join('#')||o.entrance;
