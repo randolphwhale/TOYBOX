@@ -1,3 +1,4 @@
+import { isHeroHit as heroHit } from '../../systems/hitKinds.js';
 import { matchesSchedule } from '../../systems/calendar.js';
 // W3-08 RPG layer runtime: ctx.kits.rpg = createRpg(ctx, world) (installed by ./index.js once per World build when the level uses
 // the RPG kit: any rpg_* part or a non-empty level.ext.rpg; a game turns it on for every level with game.systems.rpg).
@@ -214,7 +215,7 @@ export function createRpg(ctx, world) {
   function foesNear(pos, r) { const out = []; if (!pos) return out; for (const [e] of R.enemies) { if (e.dead || e.dying || e.inactive) continue; if (e.pos.distanceToSquared(pos) < r * r) out.push(e); } return out; }
 
   // ------------------------------------------------------------------ outgoing hits (ctx.hitHooks 'rpg')
-  const isHeroHit = (hit) => { const f = hit?.from, o = hit?.owner; const P = ctx.player; return !!P && (f === P || o === P || f === 'player' || o === 'player' || f?.isPlayer || f?.fromPlayer || hit?.fromPlayer); };
+  const isHeroHit = (hit) => heroHit(ctx, hit);
   function outgoing(hit, target, roll = true) {
     const d = D(); const fam = hitFamily(hit); const comp = !!hit?.rpgComp;
     let mul = comp ? 1 + (R.mods.comp || 0) + (R.mods.all || 0) * 0.5 : d[fam] || 1;
@@ -234,8 +235,8 @@ export function createRpg(ctx, world) {
     name: 'rpg',
     pre(e, hit) {
       if (!api.alive || !hit || hit.rpgDone || hit.rpgScaled) return undefined; // rpgScaled: a caller already used rpg.outgoing()
-      const heroHit = isHeroHit(hit), comp = !!hit.rpgComp;
-      if (!heroHit && !comp) return undefined;
+      const his = isHeroHit(hit), comp = !!hit.rpgComp;
+      if (!his && !comp) return undefined;
       if (!isFoe(e)) return undefined;
       levelEnemy(e);
       let h = { ...hit, rpgDone: true };

@@ -12,8 +12,8 @@ DISPLAY_NAMES.sparks = DISPLAY_NAMES.coins; // rules from when shops took sparks
 export const itemWord = (s) => (/^sparks?$/i.test(String(s ?? '').trim()) ? 'coin' : s);
 
 // P2 additions (rules_vocab.md 3.1 / 4.2), implemented by Rules.js. timerEnd pairs with the timerShow action.
-export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'gameOver', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed', 'clothes'];
-export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves', 'effect', 'effectOff', 'wear', 'takeOff', 'ownClothes', 'loseClothes', 'openWardrobe'];
+export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'gameOver', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed', 'clothes', 'levelReached'];
+export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves', 'giveXp', 'effect', 'effectOff', 'wear', 'takeOff', 'ownClothes', 'loseClothes', 'openWardrobe'];
 export const ALL_TRIGGERS = [...new Set([...RULE_TRIGGERS, ...EXTRA_TRIGGERS])];
 export const ALL_ACTIONS = [...new Set([...RULE_ACTIONS, ...EXTRA_ACTIONS])];
 // W4K: typed rule-panel slots of kit actions (actions.js registerAction(id, fn, ui) fills it; the Rules panel reads it)
@@ -62,6 +62,7 @@ export const TRIGGERS = {
   seen: { fam: 'Story', label: 'GROUP first comes into view', slots: ['group', 'dist'] },
   timerEnd: { fam: 'Time', label: 'the countdown ends', slots: ['name'] },
   varChanged: { fam: 'Switches', label: 'COUNTER changes', slots: ['var'] },
+  levelReached: { fam: 'Game', label: 'the hero reaches level GROUP', slots: ['group'] },
   moveUsed: { fam: 'Fighting', label: 'the hero uses MOVE', slots: ['value'] },
 };
 
@@ -130,6 +131,7 @@ export function describeTrigger(w = {}) {
     case 'itemHeld': return `When the hero is holding ${q(w.item ?? w.value)}` + (w.zone ? ` inside ${q(w.zone)}` : '');
     case 'talkedTo': return `When the hero talks to ${g}` + (w.branch ? ` and picks "${w.branch}"` : '');
     case 'moverArrived': return `When ${g} arrives at ${w.at && w.at !== 'end' ? (w.at === 'start' ? 'the start' : 'stop ' + w.at) : 'the end'}`;
+    case 'levelReached': return `When the hero reaches level ${w.group ?? '?'}`;
     case 'objectiveDone': return `When the goal ${w.id != null && w.id !== '' ? q(w.id) : ''} is completed`.replace('  ', ' ');
     case 'checkpoint': return `When the hero reaches ${w.group ? g : 'any checkpoint'}`;
     case 'gameFlag': return `When the game remembers "${q(w.flag)}"`;
@@ -183,6 +185,7 @@ export function describeAction(a = {}) {
     case 'give': s = `give the hero ${a.n ?? 1} x ${q(itemWord(a.value ?? a.item))}`; break;
     case 'take': s = `take ${a.n ?? 1} x ${q(itemWord(a.value ?? a.item))} from the hero`; break;
     case 'heal': s = `heal the hero by ${a.value ?? 1}`; break;
+    case 'giveXp': s = `give the hero ${a.n ?? a.value ?? 0} XP`; break;
     case 'knack': s = `${a.on === false ? 'take away' : 'teach the hero'} the ${q(a.value ?? a.name)} move`; break;
     case 'effect': s = `change the hero: ${effectText([{ id: a.effect, value: a.value }]) || '?'}` + (+a.seconds > 0 ? ` for ${sec(a.seconds, 0)}` : ''); break;
     case 'effectOff': s = `end the change to ${(EFFECT_KINDS[a.effect]?.label || '?').toLowerCase()}`; break;

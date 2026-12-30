@@ -23,6 +23,7 @@ import { box, cyl } from '../collision/shapes.js';
 import { NPC, townsfolk, npcHub } from '../systems/npc.js';
 import { Entity } from '../play/Entity.js';
 import { getKit, ensureKits, kitUsed } from '../kits/load.js';
+import { ladLevel } from '../systems/toughness.js';
 import '../packs/heads/rpg.js';
 
 const R = (ctx) => ctx?.kits?.rpg || null;
@@ -415,28 +416,29 @@ class LevelGate extends Mech {
   constructor(part, ctx) { super(part, ctx); this.open = false; this.lift = 0; this.hintT = 0; this.need = str(part, 'need', 'level', Object.keys(GATE_COL)); this.value = Math.round(num(part, 'value', 5)); }
   met(r) {
     switch (this.need) {
-      case 'level': return r.level >= this.value;
-      case 'stat': return r.stat(str(this.part, 'stat', 'might', STATS6)) >= this.value;
-      case 'quest': { const q = str(this.part, 'quest', ''); const w = norm(q); for (const [id, d] of r.quests) if (id === q || norm(d.name) === w || norm(id) === w) return r.questState(id) === 'done'; return false; }
-      case 'item': return r.count(str(this.part, 'item', 'old_key')) > 0;
+      case 'level': return ladLevel(this.ctx) >= this.value;
+      case 'stat': return !!r && r.stat(str(this.part, 'stat', 'might', STATS6)) >= this.value;
+      case 'quest': { if (!r) return false; const q = str(this.part, 'quest', ''); const w = norm(q); for (const [id, d] of r.quests) if (id === q || norm(d.name) === w || norm(id) === w) return r.questState(id) === 'done'; return false; }
+      case 'item': return !!r && r.count(str(this.part, 'item', 'old_key')) > 0;
       default: return false;
     }
   }
   why(r) {
-    if (this.need === 'level') return `Level ${this.value} needed (you are ${r.level})`;
+    if (this.need === 'level') return `Level ${this.value} needed (you are ${ladLevel(this.ctx)})`;
+    if (!r) return 'It stays shut';
     if (this.need === 'stat') { const s = str(this.part, 'stat', 'might', STATS6); return `${r.statLabel(s)} ${this.value} needed (you have ${r.stat(s)})`; }
     if (this.need === 'quest') return `Finish "${str(this.part, 'quest', '')}" first`;
     return `You need ${r.itemLabel?.(str(this.part, 'item', 'old_key')) || 'the right key'}`;
   }
   step(dt, ctx) {
-    const r = R(ctx); if (!r) return;
+    const r = R(ctx), say = (t, c) => (r ? r.feed(t, c) : ctx.game?.toast?.(t)); if (!r && this.need !== 'level') return;
     if (this.hintT > 0) this.hintT -= dt;
     if (!this.open && this.met(r)) {
       const p = this.player; const near = p && p.pos.distanceTo(this.pos) < 10;
       this.open = true; this.setColEnabled(3, false);
-      if (near) { this.sfx('unlock'); this.burst('sparkle', this.world(0, 3.6, 0), { count: 30, color: GATE_COL[this.need] }); r.feed(str(this.part, 'openText', 'The gate rumbles open!'), '#fff2b0'); }
+      if (near) { this.sfx('unlock'); this.burst('sparkle', this.world(0, 3.6, 0), { count: 30, color: GATE_COL[this.need] }); say(str(this.part, 'openText', 'The gate rumbles open!'), '#fff2b0'); }
     }
-    if (!this.open) { const p = this.player; if (p && this.hintT <= 0 && p.pos.distanceTo(this.pos) < 4.5) { this.hintT = 6; r.feed(this.why(r), '#ffb86b'); r.popNum?.({ pos: this.world(0, 3, 0), body: { height: 0.4 } }, this.why(r), 'guard'); } }
+    if (!this.open) { const p = this.player; if (p && this.hintT <= 0 && p.pos.distanceTo(this.pos) < 4.5) { this.hintT = 6; say(this.why(r), '#ffb86b'); r?.popNum?.({ pos: this.world(0, 3, 0), body: { height: 0.4 } }, this.why(r), 'guard'); } }
     const target = this.open ? 1 : 0; this.lift += (target - this.lift) * Math.min(1, dt * 2.2);
     if (this.refs.bars) this.refs.bars.position.y = this.lift * 3.1;
   }

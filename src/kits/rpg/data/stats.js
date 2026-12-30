@@ -54,18 +54,7 @@ export function derive(st, lvl, mods = {}) {
     lifesteal: mods.lifesteal || 0, thorns: mods.thorns || 0, regen: mods.regen || 0, magnet: mods.magnet || 0,
   };
 }
-// hit kind -> damage family
-const MELEE = new Set(['slash', 'blunt', 'pierce', 'bash', 'spin', 'thrown', 'ball']);
-const MOVE = new Set(['stomp', 'pound', 'dive', 'roll', 'dash', 'head', 'shell', 'kick']);
-const SPELL = new Set(['magic', 'fire', 'ice', 'shock', 'water', 'storm', 'bloom', 'frost', 'wind', 'light', 'dark', 'spell']);
-export function hitFamily(hit) {
-  const k = String(hit?.kind || '');
-  if (hit?.spell || SPELL.has(k)) return 'spell';
-  if (MOVE.has(k)) return 'move';
-  if (k === 'shot' || k === 'arrow' || hit?.projectile) return 'ranged';
-  if (MELEE.has(k)) return 'melee';
-  return 'melee';
-}
+export { hitFamily } from '../../../systems/hitKinds.js';
 
 // ------------------------------------------------------------------ rarity
 export const RARITIES = [
