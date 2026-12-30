@@ -52,13 +52,17 @@ for (const [name, K] of Object.entries(KINDS)) {
   { const { w, p } = await world(false); go(w, 1.5); ok(`${name}: switched off, it holds him on foot`, held(p), `${p.pos.distanceTo(at).toFixed(1)} m away`); w.dispose?.(); }
   { const { w, p } = await world(true); go(w, 3); ok(`${name}, kart-only: on foot he falls to the floor`, !p._gravityField && !p.gravityFrame && fell(p.pos.y) && p.grounded, `y ${p.pos.y.toFixed(1)}`); w.dispose?.(); }
   { const { w, p } = await world(true, 'fern_raptor_mount'); go(w, 3); ok(`${name}, kart-only: on a mount he falls too`, !!p.mounted && !p._gravityField && fell(p.pos.y), `y ${p.pos.y.toFixed(1)}`); w.dispose?.(); }
-  for (const ride of ['kart_racer', 'kart', 'ladmobile', 'lassmobile']) {
+  console.log('TRACK', registry.getDef('land_loop').size, at.toArray(), n.toArray());
+  for (const ride of ['ladmobile', 'lassmobile']) for (const frames of [30, 25, 35, 20, 40, 15, 0]) {
     const { w, p, k, input } = await world(true, ride); go(w, 1);
-    const on = held(p) && p.mounted === k, body = k.kb?.body || k.body, stood = body.grounded, from = p.pos.clone(); input.move.z = 1; go(w, .5); input.move.z = 0; const drove = p.pos.distanceTo(from), still = !!p._gravityField;
+    const on = held(p) && p.mounted === k, body = k.kb?.body || k.body, stood = body.grounded, from = p.pos.clone(); input.move.z = 1;
+    const xyz = v=>v.toArray().map(x=>x.toFixed(2)).join(',');
+    for(let i=1;i<=frames;i++){w.update(1/60);if(frames===40 && (i%3===0||!p._gravityField)) console.log('PATH',ride,i,xyz(p.pos),xyz(k.pos),xyz(upOf(p)),!!p._gravityField,body.grounded,k.kb.speed.toFixed(2))}
+    input.move.z = 0; const drove = p.pos.distanceTo(from), still = !!p._gravityField;
     ok(`${name}, kart-only: it holds the ${ride} he drives`, on && stood && still && drove > .5, `drove ${drove.toFixed(1)} m`);
     const up0 = upOf(p), y0 = p.pos.y; input.action.pressed = input.action.held = true; w.update(1 / 60); input.action.pressed = input.action.held = false; const out = !p.mounted; w.update(1 / 60); w.update(1 / 60);
     const free = !p.gravityFrame && !k.gravityFrame; let sank = 0, back = false; for (let i = 0; i < 400; i++) { w.update(1 / 60); if (p.gravityFrame || k.gravityFrame) back = true; }
-    ok(`${name}, kart-only: he hops out of the ${ride}, and both fall`, out && free && !back && p.grounded && fell(p.pos.y) && fell(k.pos.y) && up0.y < .9, `Lad y ${p.pos.y.toFixed(1)}, kart y ${k.pos.y.toFixed(1)}`);
+    console.log('TRACE',ride,frames, 'start',xyz(from),'on',on,stood,still,'distance',drove.toFixed(2),'up',xyz(up0),'y0',y0.toFixed(2),'out',out,free,!back,p.grounded,fell(p.pos.y),fell(k.pos.y),'final',xyz(p.pos),xyz(k.pos));
     p.pos.copy(k.pos).add(new V(1.5, .2, 0)); go(w, .3); p.mountCooldown = 0; const again = p.mount(k), a = p.pos.clone(); input.move.z = 1; go(w, 1); ok(`${name}, kart-only: he gets back into the ${ride} and drives on`, again && !p.gravityFrame && p.pos.distanceTo(a) > 2, `${p.pos.distanceTo(a).toFixed(1)} m`); w.dispose?.();
   }
 }

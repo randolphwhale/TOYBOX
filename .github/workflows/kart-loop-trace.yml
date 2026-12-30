@@ -1,0 +1,19 @@
+name: Compare the karts on the side of a Loop
+on:
+  push:
+    branches: ['checks/kart-loop-trace-f09923a']
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node dev/qa/successor/kartOnly.test.mjs loop
+      - run: node dev/qa/successor/comeBack.test.mjs
+        if: always()
