@@ -14,14 +14,14 @@
 // both sides at one height. Roads at clearly different heights are a bridge, and leave each other alone.
 export const LOOKS = ['tarmac', 'path', 'rainbow'];
 export const LEAST = 1, MOST = 64; // metres wide
-const DEG = Math.PI / 180, STEP = 1, BEND = 6 * DEG; // the cross-sections: at most so far apart, and so much of a bend
+const DEG = Math.PI / 180, STEP = 2, BEND = 7.5 * DEG; // the cross-sections: at most so far apart, and so much of a bend
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const len = (a) => Math.hypot(a[0], a[1], a[2]), norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d), ease = (t) => t * t * (3 - 2 * t);
 const turned = (v, axis, a) => { const c = Math.cos(a), s = Math.sin(a), x = cross(axis, v), k = dot(axis, v) * (1 - c); return [v[0] * c + x[0] * s + axis[0] * k, v[1] * c + x[1] * s + axis[1] * k, v[2] * c + x[2] * s + axis[2] * k]; };
 
-export const START = [[0, 0.15, -16], [-5, 0.15, -5], [5, 0.15, 5], [0, 0.15, 16]];
+export const START = [[1, 0.15, -16], [-2.5, 0.15, -5.5], [2.5, 0.15, 5.5], [-1, 0.15, 16]];
 export function cleanPts(pts) {
   const out = [];
   if (Array.isArray(pts)) for (const q of pts) { if (!Array.isArray(q)) continue; const p = [+q[0], +q[1], +q[2]]; if (!p.every(Number.isFinite)) continue; out.push(p); if (out.length >= 1024) break; }
@@ -166,8 +166,8 @@ export function layRoads(lines) {
     if (X !== q) out.push(X); if (Y !== r) out.push(Y); }); return out; });
   // and where what is left of it does not run straight from one to the next, more of them
   const split = (L, a, q, r, deep, out) => { if (!deep || q.gone || r.gone || r.s - q.s < 0.004 && dot(q.t, r.t) > 0.9999 || !(q.cutLo || q.cutHi || q.empty) && !(r.cutLo || r.cutHi || r.empty) || q.empty && r.empty) return; const m = share(L, a, between(q, r, 0.5));
-    const off = (k) => Math.abs(m[k] - (q[k] + r[k]) / 2); if (state(m) === state(q) && state(m) === state(r) && off('lo') < 0.02 && off('hi') < 0.02) return; split(L, a, q, m, deep - 1, out); out.push(m); split(L, a, m, r, deep - 1, out); };
-  fresh.forEach((list, a) => { const out = []; list.forEach((q, i) => { out.push(q); if (list[i + 1]) split(lines[a], a, q, list[i + 1], 6, out); }); fresh[a] = out; });
+    const off = (k) => Math.abs(m[k] - (q[k] + r[k]) / 2); if (state(m) === state(q) && state(m) === state(r) && off('lo') < 0.035 && off('hi') < 0.035) return; split(L, a, q, m, deep - 1, out); out.push(m); split(L, a, m, r, deep - 1, out); };
+  fresh.forEach((list, a) => { const out = []; list.forEach((q, i) => { out.push(q); if (list[i + 1]) split(lines[a], a, q, list[i + 1], 5, out); }); fresh[a] = out; });
   lines.forEach((L, a) => { L.at = fresh[a]; L.others = lines; }); return lines;
 }
 // Roads that cross at nearly one height are a junction: both are brought to the same height there, softly

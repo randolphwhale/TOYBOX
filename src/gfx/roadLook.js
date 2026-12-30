@@ -96,7 +96,7 @@ const RAILS = { // the barrier's beams (5) and posts (6)
 };
 const made = new Map();
 export function roadMaterial(look = 'tarmac', { colours = {}, carpet = false } = {}) {
-  const at = { main: colours.road || DESIGN[look] || '#ffffff', line: look === 'rainbow' ? colours.rim || DESIGN.rim : colours.lines || DESIGN.lines, kerb: colours.kerb || DESIGN.kerb }, id = [look, at.main, at.line, at.kerb, carpet].join(); if (made.has(id)) return made.get(id);
+  const at = { main: colours.road || DESIGN[look] || '#ffffff', line: look === 'rainbow' ? colours.lines || DESIGN.rim : colours.lines || DESIGN.lines, kerb: colours.kerb || DESIGN.kerb }, id = [look, at.main, at.line, at.kerb, carpet].join(); if (made.has(id)) return made.get(id);
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff }); m.name = 'road-' + look;
   if (carpet) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }
   m.onBeforeCompile = (sh) => {

@@ -15,7 +15,7 @@ export function roadAlone(part) {
 }
 export const road = {
   id: 'land_road', category: 'land', label: 'Road', description: 'Tarmac, an unpaved path or a rainbow road along any path. Lay it over the land, or let it run freely through the air. Draw it with the Road tool.',
-  size: [18, 1, 32], scaleMode: 'xyz', kartTrack: true, hideWash: true, tags: ['road', 'track', 'path', 'race', 'rainbow', 'tarmac', 'street', 'kart', 'terrain'],
+  size: [15, 0.5, 32], scaleMode: 'xyz', kartTrack: true, hideWash: true, tags: ['road', 'track', 'path', 'race', 'rainbow', 'tarmac', 'street', 'kart', 'terrain'],
   props: {
     pts: { type: 'points', hidden: true, default: START }, nodes: { type: 'nodes', hidden: true, default: [] }, closed: { type: 'bool', hidden: true, default: false },
     look: { type: 'select', hidden: true, options: ['tarmac', 'path', 'rainbow'], default: 'tarmac' },
@@ -29,7 +29,7 @@ export const road = {
   },
   measures: { also: ['width', 'thick'] },
   appearanceOptions: [{ key: 'look', label: 'Look', options: [['tarmac', 'Tarmac'], ['path', 'Unpaved path'], ['rainbow', 'Rainbow road']] }, { key: 'kerbs', label: 'Kerbs', options: [['bends', 'In bends'], ['all', 'Everywhere'], ['none', 'None']], tip: 'Only on tarmac' }],
-  palette: [{ key: 'road', label: 'Surface', design: (p) => DESIGN[p?.props?.look === 'path' ? 'path' : 'tarmac'] }, { key: 'lines', label: 'Lines', design: () => DESIGN.lines }, { key: 'kerb', label: 'Kerbs', design: () => DESIGN.kerb }, { key: 'rim', label: 'Rainbow rim', design: () => DESIGN.rim }],
+  palette: [{ key: 'road', label: 'Surface', design: (p) => DESIGN[p?.props?.look === 'path' ? 'path' : 'tarmac'] }, { key: 'lines', label: 'Lines and rim', design: () => DESIGN.lines }, { key: 'kerb', label: 'Kerbs', design: () => DESIGN.kerb }],
   sizeFor: (part) => { const [a, b] = bounds(part), s = scaleOf(part); return [0, 1, 2].map((k) => Math.max(0.1, +((b[k] - a[k]) / s[k]).toFixed(3))); },
   baseFor: (part) => { const [a, b] = bounds(part), s = scaleOf(part); return [(a[0] + b[0]) / 2 / s[0], a[1] / s[1], (a[2] + b[2]) / 2 / s[2]]; },
   buildMesh: (part, kit) => { const g = kit.group(), m = roadMesh(roadAlone(part), { ...looksOf(part), home: homeOf([0, 0, 0], 0, scaleOf(part)) }); if (m) g.add(m); return g; },
