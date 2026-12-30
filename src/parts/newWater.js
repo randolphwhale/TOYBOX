@@ -5,7 +5,7 @@ import waterDefs from './water.js';
 import { scaleOf } from '../gfx/partkit.js';
 import { waterCollider } from '../water/index.js';
 import { gridSurface, discSurface, polySurface, polyContains, walls, rectPts, circlePts, seaSurface, blobSphere, tubeGeometry } from '../water/render.js';
-import { newWater, setBed, waterMesh, TONES } from '../water/look.js';
+import { newWater, setBed, rideBed, waterMesh, TONES } from '../water/look.js';
 import { bedMap, solidsAround } from '../water/bed.js';
 import { lakePoints } from '../water/presets.js';
 
@@ -30,11 +30,15 @@ function pool(part, kit, surf, pts, full) {
 // the bed map of a body in play, worked out once everything stands in the world, and again when the water has moved to a new level
 export function watchBed(body, outline) {
   const mats = body.object3D?.userData?.water?.mats; if (!mats) return;
-  let at = NaN, wait = 0;
+  let at = NaN, wait = 0, from = null; const spot = () => ({ x: body.pos.x, y: body.pos.y, z: body.pos.z, yaw: body.yaw }), rides = !!P(body.part).$motion;
   const tick = body.tick?.bind(body);
   body.tick = (dt, ctx) => {
-    tick?.(dt, ctx); const y = body.worldSurface(); wait -= dt; if (y === at || (wait > 0 && at === at)) return; const all = ctx.world?.collision?.all || ctx.world?.all; if (!all) return;
-    at = y; wait = 0.2; const b = bedOf(body, outline, all, y); for (const m of mats) setBed(m, b);
+    tick?.(dt, ctx); const y = body.worldSurface(), now = spot(); wait -= dt;
+    if (from && (now.x !== from.x || now.y !== from.y || now.z !== from.z || now.yaw !== from.yaw)) { for (const m of mats) rideBed(m, from, now); if (rides) return; }
+    if (outline === null) { from ||= now; return; } // a ball or tube has no map, only its pattern to take along
+    if (from && rides) return; // water that travels knows its own edges, not the land it passes
+    if (y === at || (wait > 0 && at === at)) return; const all = ctx.world?.collision?.all || ctx.world?.all; if (!all) return;
+    at = y; wait = 0.2; from = now; const b = bedOf(body, outline, rides ? [] : all, y); for (const m of mats) { setBed(m, b); rideBed(m, now, now); }
   };
 }
 export function bedOf(body, outline, all, top) {
@@ -52,19 +56,19 @@ export function bedOf(body, outline, all, top) {
 
 const make = (from, id, label, buildMesh, outline) => { const old = OLD[from]; return { ...old, id, label, buildMesh, noBatch: true,
   // in the editor there is no body in play: the scene hands over the model and all that stands around it
-  ...(outline === null ? null : { lieOn: (model, owner, all) => { const mats = model.userData.water?.mats || [], pts = outline?.(owner.part), high = id === 'water_ocean' ? 0 : id === 'water_lake' ? 2 : 1, b = bedOf(owner, pts, all, owner.pos.y + high * Math.abs(owner.scale.y)); for (const m of mats) setBed(m, b); } }), create: (part, ctx) => { const b = old.create(part, ctx); if (outline !== null) watchBed(b, outline?.(part)); return b; } }; };
+  ...(outline === null ? null : { lieOn: (model, owner, all) => { const mats = model.userData.water?.mats || [], pts = outline?.(owner.part), high = id === 'water_ocean' ? 0 : id === 'water_lake' ? 2 : 1, b = bedOf(owner, pts, all, owner.pos.y + high * Math.abs(owner.scale.y)); for (const m of mats) setBed(m, b); } }), create: (part, ctx) => { const b = old.create(part, ctx); watchBed(b, outline && outline(part)); return b; } }; };
 
 export default [
   make('water', 'water_block', 'Water', (part, kit) => { const [sx, , sz] = scaleOf(part); return pool(part, kit, gridSurface(4, 4, sx, sz), rectPts(2, 2), 1); }, () => rectPts(2, 2)),
   make('water_round', 'water_pond', 'Round Pool', (part, kit) => { const [sx, , sz] = scaleOf(part); return pool(part, kit, discSurface(2, sx, sz), circlePts(2, 64), 1); }, () => circlePts(2, 64)),
   make('water_poly', 'water_lake', 'Lake', (part, kit) => { const [sx, , sz] = scaleOf(part), pts = lakePoints(P(part)); return pool(part, kit, polySurface(pts, sx, sz), pts, 2); }, (part) => lakePoints(P(part))),
-  make('water_sea', 'water_ocean', 'Sea', (part, kit) => { const g = OLD.water_sea.buildMesh(part, kit), was = g.userData.water.surfaces[0], top = waterMesh(seaSurface(), newWater('top', { swell: swellOf(part), flow: flowOf(part) }), 1); top.name = 'seaSurface'; top.frustumCulled = false; top.raycast = () => {}; g.remove(was); g.add(top); return tag(g, { surfaces: [top], mats: [top.material] }); }, () => null),
+  make('water_sea', 'water_ocean', 'Sea', (part, kit) => { const g = OLD.water_sea.buildMesh(part, kit), was = g.userData.water.surfaces[0], top = waterMesh(seaSurface(), newWater('top', { swell: swellOf(part), flow: flowOf(part) }), 1); top.name = 'seaSurface'; top.frustumCulled = false; top.raycast = () => {}; g.remove(was); g.add(top); return tag(g, { surfaces: [top], mats: [top.material] }); }, () => undefined),
   make('water_blob', 'water_ball', 'Water Ball', (part, kit) => { const g = OLD.water_blob.buildMesh(part, kit), fill = g.userData.water.fills[0], s = scaleOf(part); return skin(part, g, fill, 4 * Math.min(...s)); }, null),
   make('water_tube', 'water_pipe', 'Water Tube', (part, kit) => { const g = OLD.water_tube.buildMesh(part, kit), fill = g.userData.water.fills[0]; return skin(part, g, fill, 2 * (+P(part).radius || 1.6) * scaleOf(part)[0]); }, null),
 ];
 function skin(part, g, fill, thick) {
   const geo = fill.children[0].geometry, wob = 0.05 * (P(part).wobble ?? 0.4) / 0.4, o = { swell: wob, thick }; fill.clear();
   const back = newWater('skin', o), front = newWater('skin', o); back.side = THREE.BackSide; front.side = THREE.FrontSide; fill.add(waterMesh(geo, back, 1), waterMesh(geo, front, 2));
-  return tag(g, { ...g.userData.water, tint: TONES.water[1], deep: TONES.water[2], mats: [] });
+  return tag(g, { ...g.userData.water, tint: TONES.water[1], deep: TONES.water[2], mats: [back, front] });
 }
 void blobSphere; void tubeGeometry; void waterCollider;

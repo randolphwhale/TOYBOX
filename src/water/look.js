@@ -44,18 +44,21 @@ export const LOOK = { sky: { value: srgb(0xc9f1ff) }, grab: { value: null }, dep
 const NOBED = (() => { const t = new THREE.DataTexture(new Float32Array([8, 6, 8, 0]), 1, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; })();
 
 const HEAD = /* glsl */`
-uniform float uTime, uSwell, uClear; uniform vec3 uShal, uMid, uDeep, uSky; uniform vec2 uFlow; uniform sampler2D uPic, uBed, uGrab, uDepth; uniform vec4 uBedAt, uView; uniform float uGrabOn, uBedYaw; uniform vec4 uGrade;
+uniform float uTime, uSwell, uClear; uniform vec3 uShal, uMid, uDeep, uSky; uniform vec2 uFlow; uniform sampler2D uPic, uBed, uGrab, uDepth; uniform vec4 uBedAt, uView; uniform float uGrabOn; uniform vec4 uRide, uTurn; uniform vec4 uGrade;
 varying vec3 vW, vN; varying float vLow;
 float swellAt(vec2 p) { return sin(dot(p, vec2(0.52, 0.23)) + uTime * 1.05) * 0.5 + sin(dot(p, vec2(-0.31, 0.68)) + uTime * 1.3) * 0.35 + sin(dot(p, vec2(0.95, -1.02)) - uTime * 1.6) * 0.15; }
 vec2 slopeAt(vec2 p) { return vec2(0.52, 0.23) * cos(dot(p, vec2(0.52, 0.23)) + uTime * 1.05) * 0.5 + vec2(-0.31, 0.68) * cos(dot(p, vec2(-0.31, 0.68)) + uTime * 1.3) * 0.35 + vec2(0.95, -1.02) * cos(dot(p, vec2(0.95, -1.02)) - uTime * 1.6) * 0.15; }
-vec4 bedAt(vec2 p) { return texture2D(uBed, (p - uBedAt.xy) / uBedAt.zw); }
+// where a place on water that moves was when its map was made: its pattern travels with it
+vec2 turned(vec2 p) { return vec2(p.x * uTurn.x - p.y * uTurn.y, p.x * uTurn.y + p.y * uTurn.x); }
+vec2 ride(vec2 p) { return turned(p - uRide.xy) + uRide.zw; }
+vec4 bedAt(vec2 p) { p = ride(p); return texture2D(uBed, (p - uBedAt.xy) / uBedAt.zw); }
 `;
 const VERT = {
   top: `vN = vec3(0.0, 1.0, 0.0); vW = (modelMatrix * vec4(transformed, 1.0)).xyz; vLow = 0.0;
-    { vec4 b = bedAt(vW.xz); float calm = smoothstep(0.0, 1.6, min(b.r, b.b)); float y = swellAt(vW.xz) * uSwell * calm * (1.0 - smoothstep(50.0, 110.0, distance(vW, cameraPosition))); transformed.y += y / max(1e-3, length(modelMatrix[1].xyz)); vW.y += y; }`,
+    { vec4 b = bedAt(vW.xz); float calm = smoothstep(0.0, 1.6, min(b.r, b.b)); float y = swellAt(ride(vW.xz)) * uSwell * calm * (1.0 - smoothstep(50.0, 110.0, distance(vW, cameraPosition))); transformed.y += y / max(1e-3, length(modelMatrix[1].xyz)); vW.y += y; }`,
   wall: `vN = normalize(mat3(modelMatrix) * objectNormal); vW = (modelMatrix * vec4(transformed, 1.0)).xyz; vLow = aLow * length(modelMatrix[1].xyz);`,
   skin: `vN = normalize(mat3(modelMatrix) * (objectNormal / vec3(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), dot(modelMatrix[1].xyz, modelMatrix[1].xyz), dot(modelMatrix[2].xyz, modelMatrix[2].xyz)))); vW = (modelMatrix * vec4(transformed, 1.0)).xyz; vLow = 0.0;
-    { vec3 q = vW; float w = (sin(q.x * 1.25 + uTime * 1.9) * sin(q.y * 1.1 + uTime * 1.5) + 0.6 * sin(q.z * 1.45 - uTime * 2.1)) * uSwell;
+    { vec3 q = vec3(ride(vW.xz), vW.y - uTurn.z).xzy; float w = (sin(q.x * 1.25 + uTime * 1.9) * sin(q.y * 1.1 + uTime * 1.5) + 0.6 * sin(q.z * 1.45 - uTime * 2.1)) * uSwell;
       vec3 g = vec3(1.25 * cos(q.x * 1.25 + uTime * 1.9) * sin(q.y * 1.1 + uTime * 1.5), 1.1 * sin(q.x * 1.25 + uTime * 1.9) * cos(q.y * 1.1 + uTime * 1.5), 0.87 * cos(q.z * 1.45 - uTime * 2.1)) * uSwell;
       transformed += objectNormal * w / max(1e-3, length(modelMatrix[1].xyz)); vW += vN * w; vN = normalize(vN - (g - vN * dot(g, vN))); }`,
 };
@@ -80,8 +83,9 @@ vec3 behind(vec2 off, vec3 dye) { vec2 uv = gl_FragCoord.xy / uView.xy; vec2 to 
 // each writes: col (the water's own colour), al (how much of what is behind it hides), more (light added on top), off (how far the view through it bends)
 const FRAG = {
   top: `
+    vec2 Q = ride(vW.xz);
     vec4 bed = bedAt(vW.xz); float dist = length(cameraPosition - vW), near = 1.0 - smoothstep(35.0, 120.0, dist);
-    vec2 rp = ripple(vW.xz), sl = slopeAt(vW.xz) * uSwell * 1.4 + rp * 0.085 * mix(0.35, 1.0, near); vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y)); float nv = clamp(dot(N, V), 0.0, 1.0);
+    vec2 rp = ripple(Q), sl = slopeAt(Q) * uSwell * 1.4 + rp * 0.085 * mix(0.35, 1.0, near); vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y)); float nv = clamp(dot(N, V), 0.0, 1.0);
     if (bed.b < -0.03) discard; // the sea does not run through a pool that reaches below it
     if (V.y > 0.0) {
       // how much water you look through, and where on the ground (or on Lad) you look: from the picture's depth, or else from the bed
@@ -97,37 +101,38 @@ const FRAG = {
       float k = 1.0 - exp(-mix(g, through, 0.5) * uClear);
       col = waterTone(k); al = mix(0.16, 0.96, pow(k, 1.45)); dye = exp(-through * vec3(0.85, 0.10, 0.045)); // red goes first, as in real water
       // broad, slow patches: water is never one flat colour
-      float big = texture2D(uPic, (vW.xz - uFlow * uTime) / 41.0 + uTime * 0.0021).r - 0.5; col *= 1.0 + big * 0.16 * near + (sl.x + sl.y) * 0.35;
+      float big = texture2D(uPic, (Q - uFlow * uTime) / 41.0 + uTime * 0.0021).r - 0.5; col *= 1.0 + big * 0.16 * near + (sl.x + sl.y) * 0.35;
       // the net of light on the ground below, and a fainter one held in the water itself
-      float lie = net(floorAt + rp * 0.12, 0.0) * exp(-g * 0.5) * smoothstep(0.03, 0.35, g) * near * level; more += uSky * lie * 0.55;
-      float held = net(vW.xz * 0.62 + 17.0 + rp * 0.2, 0.0); col += (uSky - col) * held * 0.13 * mix(0.3, 1.0, near);
+      float lie = net(ride(floorAt) + rp * 0.12, 0.0) * exp(-g * 0.5) * smoothstep(0.03, 0.35, g) * near * level; more += uSky * lie * 0.55;
+      float held = net(Q * 0.62 + 17.0 + rp * 0.2, 0.0); col += (uSky - col) * held * 0.13 * mix(0.3, 1.0, near);
       // the sky in it, more towards the horizon
       float fr = pow(1.0 - nv, 4.0); col = mix(col, uSky, fr * 0.72); al = mix(al, 1.0, fr * 0.8);
       // sun: a loose road of glints towards it
       vec3 Nf = normalize(vec3(-sl.x * 2.6, 1.0, -sl.y * 2.6)); float sp = pow(max(dot(Nf, normalize(V + uSun)), 0.0), 420.0); sp = smoothstep(0.35, 0.62, sp) * near; more += vec3(1.0, 0.99, 0.94) * sp * 0.85;
       // foam: a soft white lip that breathes against the land, and a thinner line that lets go of it and fades out
-      float blob = texture2D(uPic, vW.xz / 5.2 + uTime * vec2(0.009, -0.007)).a, blob2 = texture2D(uPic, vW.zx / 3.4 - uTime * vec2(0.011, 0.006)).a;
-      float breath = 0.5 + 0.5 * sin(uTime * 0.85 + vW.x * 0.21 + vW.z * 0.17), s = bed.r, aa = 0.03 + fwidth(s) * 0.6;
+      float blob = texture2D(uPic, Q / 5.2 + uTime * vec2(0.009, -0.007)).a, blob2 = texture2D(uPic, Q.yx / 3.4 - uTime * vec2(0.011, 0.006)).a;
+      float breath = 0.5 + 0.5 * sin(uTime * 0.85 + Q.x * 0.21 + Q.y * 0.17), beach = 1.0 - smoothstep(0.1, 0.8, bed.g - bed.r * 0.5), s = bed.r / (1.0 + 1.5 * beach), aa = 0.03 + fwidth(s) * 0.6; // on a gentle beach the wash runs further out
       float lip = 1.0 - smoothstep(-aa, aa, s - (0.07 + 0.17 * blob * (0.75 + 0.35 * breath)));
-      float go = fract(uTime * 0.16 + 0.12 * sin(vW.x * 0.13 + vW.z * 0.19)), at = mix(0.22, 1.05, go) + (blob2 - 0.4) * 0.16, wide = mix(0.075, 0.03, go);
+      float go = fract(uTime * 0.16 + 0.12 * sin(Q.x * 0.13 + Q.y * 0.19)), at = mix(0.22, 1.05, go) + (blob2 - 0.4) * 0.16, wide = mix(0.075, 0.03, go);
       float line = (1.0 - smoothstep(wide, wide + aa + 0.03, abs(s - at))) * smoothstep(0.0, 0.12, go) * (1.0 - smoothstep(0.5, 1.0, go)) * smoothstep(0.16, 0.42, blob2 + 0.12);
       float wash = (1.0 - smoothstep(0.1, 0.75, s)) * 0.22, rim = 1.0 - smoothstep(0.03, 0.05 + fwidth(bed.b), bed.b); 
       float foam = max(max(lip, line * 0.62), wash); foam *= mix(0.6, 1.0, near); foam = max(foam, rim * 0.5);
       col = mix(col, vec3(0.965, 1.0, 1.0), foam); al = mix(al, 1.0, foam); more *= 1.0 - foam;
     } else { // from below: a bright, moving ceiling, clearest straight up
-      float up = clamp(-V.y, 0.0, 1.0), h = net(vW.xz * 0.8, 0.0); col = mix(mix(uDeep, uMid, 0.55), mix(uShal, uSky, 0.5), smoothstep(0.35, 0.9, up + h * 0.1) * 0.75 + h * 0.32); al = mix(0.94, 0.6, smoothstep(0.55, 0.9, up)); off = sl * 0.06;
+      float up = clamp(-V.y, 0.0, 1.0), h = net(Q * 0.8, 0.0); col = mix(mix(uDeep, uMid, 0.55), mix(uShal, uSky, 0.5), smoothstep(0.35, 0.9, up + h * 0.1) * 0.75 + h * 0.32); al = mix(0.94, 0.6, smoothstep(0.55, 0.9, up)); off = sl * 0.06;
     }`,
   wall: `
+    vec2 Q = ride(vW.xz);
     float back = uGrabOn > 0.5 ? max(farAt(gl_FragCoord.xy / uView.xy) - mineAt(), 0.0) : 3.0;
     vec4 bed = bedAt(vW.xz + vN.xz * 0.02); if (bed.r < 0.035) discard; vec3 N = normalize(vN); bool front = dot(N, V) > 0.0; if (!front) N = -N; float nv = clamp(dot(N, V), 0.0, 1.0);
-    float path = 0.7 + vLow * 0.7, k = 1.0 - exp(-path * uClear * 1.15); vec2 p = abs(vN.y) > 0.5 ? vW.xz : vec2(dot(vW.xz, vec2(-vN.z, vN.x)), vW.y); if (abs(vN.y) > 0.5 && bed.a > 0.5) discard;
+    float path = 0.7 + vLow * 0.7, k = 1.0 - exp(-path * uClear * 1.15); vec2 p = abs(vN.y) > 0.5 ? Q : vec2(dot(Q, turned(vec2(-vN.z, vN.x))), vW.y - uTurn.z); if (abs(vN.y) > 0.5 && bed.a > 0.5) discard;
     col = mix(waterTone(k), uShal, 0.18); al = mix(0.48, 0.84, k); vec2 rp = ripple(p); float h = net(p * 0.9 + vec2(0.0, uTime * 0.05), 0.0); col += (uSky - col) * h * 0.24 * (1.0 - 0.6 * k);
     float fr = pow(1.0 - nv, 3.0); col = mix(col, uSky, fr * 0.4); al = mix(al, 1.0, fr * 0.4);
     float lipW = 0.055 + 0.03 * texture2D(uPic, p / 4.0 + uTime * 0.01).a, lip = 1.0 - smoothstep(lipW, lipW + 0.02 + fwidth(vLow), vLow); col = mix(col, vec3(0.94, 1.0, 1.0), lip * 0.7); al = mix(al, 1.0, lip * 0.7);
     if (!front) al *= 0.45; else { al *= 0.85; dye = vec3(0.45, 0.80, 1.0); } off = rp * 0.012;`,
   skin: `
-    vec3 N = normalize(vN), W = pow(abs(N), vec3(5.0)); W /= W.x + W.y + W.z; float dist = length(cameraPosition - vW);
-    float h = net(vW.zy, 0.0) * W.x + net(vW.xz, 0.0) * W.y + net(vW.xy, 0.0) * W.z; vec2 rx = ripple(vW.zy), ry = ripple(vW.xz), rz = ripple(vW.xy); vec3 bump = vec3(0.0, rx.y, rx.x) * W.x + vec3(ry.x, 0.0, ry.y) * W.y + vec3(rz, 0.0) * W.z; 
+    vec3 N = normalize(vN), Q = vec3(ride(vW.xz), vW.y - uTurn.z).xzy, W = pow(abs(vec3(turned(N.xz), N.y).xzy), vec3(5.0)); W /= W.x + W.y + W.z; float dist = length(cameraPosition - vW);
+    float h = net(Q.zy, 0.0) * W.x + net(Q.xz, 0.0) * W.y + net(Q.xy, 0.0) * W.z; vec2 rx = ripple(Q.zy), ry = ripple(Q.xz), rz = ripple(Q.xy); vec3 bump = vec3(0.0, rx.y, rx.x) * W.x + vec3(ry.x, 0.0, ry.y) * W.y + vec3(rz, 0.0) * W.z; 
     bool front = dot(N, V) > 0.0; if (!front) N = -N; vec3 B = normalize(N + bump * 0.07); float nv = clamp(dot(B, V), 0.0, 1.0), up = N.y * 0.5 + 0.5;
     if (front) {
       float k = 1.0 - exp(-uThick * nv * uClear * 0.55); col = mix(mix(uMid, uDeep, k * 0.55), uShal, smoothstep(0.35, 1.0, up) * 0.6); al = mix(0.30, 0.52, k); dye = mix(vec3(1.0), vec3(0.45, 0.93, 1.0), nv); col += (uSky - col) * h * 0.55 * (0.35 + 0.65 * up); al += h * 0.22;
@@ -142,7 +147,7 @@ const waterUniforms = () => ({ uTime: shared.time, uGrade: shared.grade, uSky: L
 export function newWater(kind, o = {}) {
   const [s, m, d] = o.tones || TONES.water;
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); // (three draws a back face as if it were a front one: the shader goes by the normal)
-  const U = { uShal: { value: srgb(s) }, uMid: { value: srgb(m) }, uDeep: { value: srgb(d) }, uSwell: { value: o.swell ?? 0.05 }, uClear: { value: o.clear ?? 0.5 }, uFlow: { value: new THREE.Vector2(...(o.flow || [0, 0])) }, uThick: { value: o.thick ?? 3 }, uBed: { value: NOBED }, uBedAt: { value: new THREE.Vector4(-1e4, -1e4, 2e4, 2e4) } };
+  const U = { uShal: { value: srgb(s) }, uMid: { value: srgb(m) }, uDeep: { value: srgb(d) }, uSwell: { value: o.swell ?? 0.05 }, uClear: { value: o.clear ?? 0.5 }, uFlow: { value: new THREE.Vector2(...(o.flow || [0, 0])) }, uThick: { value: o.thick ?? 3 }, uBed: { value: NOBED }, uBedAt: { value: new THREE.Vector4(-1e4, -1e4, 2e4, 2e4) }, uRide: { value: new THREE.Vector4() }, uTurn: { value: new THREE.Vector4(1, 0, 0, 0) } };
   if (kind === 'wall') { mat.polygonOffset = true; mat.polygonOffsetFactor = 1; mat.polygonOffsetUnits = 2; }
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, waterUniforms());
@@ -171,6 +176,8 @@ export function setBed(mat, b) {
   if (!b) { U.uBed.value = NOBED; U.uBedAt.value.set(-1e4, -1e4, 2e4, 2e4); return; }
   U.uBed.value = b.texture ||= bedTexture(b); U.uBedAt.value.set(b.ox, b.oz, b.w, b.d);
 }
+// water that moves takes its map along: it was made with the body at `from`, which is now at `to` ({ x, z, yaw })
+export function rideBed(mat, from, to) { const U = mat.userData.water.uniforms, a = to.yaw - from.yaw; U.uRide.value.set(to.x, to.z, from.x, from.z); U.uTurn.value.set(Math.cos(a), Math.sin(a), (to.y || 0) - (from.y || 0), 0); }
 function bedTexture(b) {
   const h = new Uint16Array(b.data.length); for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(b.data[i]);
   const t = new THREE.DataTexture(h, b.nx, b.nz, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t;
