@@ -1,0 +1,56 @@
+name: Verify playback with and without audio and isolate reader checks
+on:
+  push:
+    branches: ['checks/music-clock-books-89b8003']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [music, flat, shelf, reader]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 3 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Prepare browser on GitHub
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Compare Play without a browser audio device and test the complete Music Room
+        if: matrix.check == 'music'
+        run: |
+          start_server(){
+            TOYBOX_SKIP_MANIFEST=1 ./node_modules/.bin/vite --host 127.0.0.1 --port 5199 --strictPort >/tmp/vite.log 2>&1 &
+            pid=$!
+            curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5199/ -o /dev/null
+          }
+          git show 89b80039:src/editor/MusicRoom.js > src/editor/MusicRoom.js
+          start_server
+          node dev/qa/music_room_browser.mjs --only noAudio || echo 'Original failed when audio was unavailable'
+          kill "$pid"
+          wait "$pid" || true
+          git restore --worktree src/editor/MusicRoom.js
+          start_server
+          trap 'kill "$pid" || true' EXIT
+          node dev/qa/music_room_browser.mjs --only noAudio
+          node dev/qa/music_room_browser.mjs
+      - name: Check fallback
+        if: matrix.check == 'flat'
+        run: node dev/qa/books_reader.mjs --flat
+      - name: Check real 3D reader in isolated groups
+        if: matrix.check != 'flat' && matrix.check != 'music'
+        run: |
+          groups='parts shelf mouse resize cleanup preview'
+          if [[ "${{ matrix.check }}" == reader ]]; then groups='node text speed contrast keyboard slow'; fi
+          rc=0
+          for g in $groups; do
+            node dev/qa/books_reader.mjs "$g" || rc=1
+          done
+          exit "$rc"
