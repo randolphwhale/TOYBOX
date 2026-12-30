@@ -1,0 +1,23 @@
+name: Review tired idle
+on:
+  push:
+    branches: [heroes/weary-views]
+permissions:
+  contents: read
+jobs:
+  view:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          npm ci
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node dev/lad/weary.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: views
+          path: views/
