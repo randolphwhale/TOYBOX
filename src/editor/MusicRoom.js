@@ -107,7 +107,7 @@ export function openMusicRoom(ed,key) {
   const sheet=h('div',{class:'sheet'},header,draftBar,transport,order,lanes,desk,side,foot);
   const playhead=h('div',{class:'playhead'});
   const playButton=btn('▶ Play',()=>busy()?stop():play(),'primary play');
-  const recordButton=btn('● Tap record',()=>{if(armed){stop();return;}play(lead);armed=true;showTransport();},'record');
+  const recordButton=btn('● Tap record',()=>{if(armed){stop();return;}play(lead);armed=!!run;showTransport();},'record');
   recordButton.title='Play the tune and tap the key names beside the grid to add notes in time';
   const count=h('output',{},'Bar 1 · 1');
   transport.append(playButton,recordButton,count,
@@ -136,6 +136,8 @@ export function openMusicRoom(ed,key) {
   function play(countIn=false){
     stop();
     run=previewScore(song,null,null,simulate?testInputs:null,countIn);
+    // If the browser cannot open an audio device, previewScore returns only a stop function.
+    if(!run.line16){run=null;return;}
     follow();
     if(countIn)count.textContent='Counting in…';
     showTransport();

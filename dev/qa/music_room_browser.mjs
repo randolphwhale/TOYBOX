@@ -9,9 +9,10 @@ const P=await puppeteer(), browser=await P.launch({headless:'shell',args:['--no-
 const errors=[];let checks=0;
 const ok=(value,name)=>{checks++;assert.ok(value,name);};
 const same=(a,b,name)=>{checks++;assert.deepEqual(a,b,name);};
-async function room({width=1440,height=900,zones=false}={}){
+async function room({width=1440,height=900,zones=false,noAudio=false}={}){
   const p=await browser.newPage();await p.setViewport({width,height});
   p.on('pageerror',e=>errors.push(e.stack));
+  if(noAudio)await p.evaluateOnNewDocument(()=>{window.AudioContext=window.webkitAudioContext=undefined;});
   await p.goto(url+'src/audio/score.js');
   await p.evaluate(async zones=>{
     document.body.innerHTML='';sessionStorage.clear();
@@ -191,6 +192,16 @@ async function saving(){
   await p.close();console.log('  save, cancel, recover, undo');
 }
 // Faults found in review, kept so they cannot return.
+async function noAudio(){
+  const t=await room({noAudio:true}), {p}=t;
+  try{
+    await p.click('#music-room .play');
+    await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    same(await t.text('.play'),'▶ Play','no playhead without an audio clock');
+    await p.click('#music-room .record');
+    same(await p.$eval('#music-room .record',el=>el.getAttribute('aria-pressed')),'false','recording needs an audio clock');
+  }finally{await p.close();}
+}
 async function guards(){
   const t=await room({width:1366,height:650}), {p}=t, undo=()=>p.click('#music-room [aria-label=Undo]');
   const focused=()=>p.evaluate(()=>{const e=document.activeElement;return !!e.closest('#music-room')&&e.id!=='music-room';});
@@ -250,7 +261,7 @@ async function steady(width,height){
 }
 try{
   const only=opt('only','');
-  const jobs={writing,mixing,panels,saving,guards,steady:async()=>{for(const [w,h] of [[800,600],[1024,700],[1280,720],[1440,900],[1920,1080]])await steady(w,h);}};
+  const jobs={writing,mixing,panels,saving,guards,noAudio,steady:async()=>{for(const [w,h] of [[800,600],[1024,700],[1280,720],[1440,900],[1920,1080]])await steady(w,h);}};
   // Separate tabs share one sound clock, so run the groups in turn.
   for(const [k,f] of Object.entries(jobs))if(!only||only.split(',').includes(k))await f();
   same(errors,[],'no page errors');
