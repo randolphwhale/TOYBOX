@@ -62,7 +62,7 @@ const FOOT_DEFS = [
   ['journal', 'Journal', 'Open the journal, in a level that has something to put in it: stats, skills and more', 'Extras'],
   ['wardrobe', 'Wardrobe', 'Change what Lad is wearing (also: hold Change gear)', 'Extras'],
   ['decorate', 'Decorate', 'Decorate the home plot or room you stand in (levels with the Home kit)', 'Extras'],
-  ['map', 'Map', 'Open the exploration map: rooms found, gates, items, warps (levels with the Quest kit)', 'Extras'],
+  ['map', 'Map', 'Open the map, in a level that has one: where the hero has been, goals and places to travel to', 'Extras'],
   ['spell1', 'Spell 1', 'Pick spell card 1: Attack now casts it. Press again to put it away', 'Spells'], ['spell2', 'Spell 2', 'Pick spell card 2', 'Spells'],
   ['spell3', 'Spell 3', 'Pick spell card 3', 'Spells'], ['spell4', 'Spell 4', 'Pick spell card 4', 'Spells'],
   ['spell5', 'Spell 5', 'Pick spell card 5', 'Spells'], ['spell6', 'Spell 6', 'Pick spell card 6', 'Spells'],

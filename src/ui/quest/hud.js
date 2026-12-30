@@ -62,7 +62,7 @@ export function createQuestHud(ctx, Q) {
     setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3100);
   }
   const onKey = (e) => {
-    if (!mapOn || e.repeat || anyOpen() || Q._map) return;
+    if (!mapOn || e.repeat || anyOpen() || ctx.journal?.has?.('map')) return; // the journal hears the key itself
     const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
     if (!mapCodes().includes(e.code) || rpgOwnsKey()) return;
     if (!ctx.player || ctx.player.dead) return;

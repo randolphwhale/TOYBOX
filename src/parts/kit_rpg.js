@@ -477,18 +477,18 @@ class LevelZone extends Entity {
 class Waypost extends Mech {
   constructor(part, ctx) { super(part, ctx); this.isWaypost = true; this.label = str(part, 'name', 'Waypost'); this._reg = false; this.lit = false; makeInteractable(this, 2.3, 2.9); this.prompt = 'Travel'; }
   get key() { return this.part.$pid || this.part.id || `${Math.round(this.pos.x)},${Math.round(this.pos.z)}`; }
-  canInteract() { return !!R(this.ctx); }
+  canInteract() { return !!(R(this.ctx) || this.ctx.map?.on); }
   step(dt, ctx) {
     this.hub.tick(dt); tickBubble(this, dt);
-    const r = R(ctx); if (!r) return;
-    if (!this._reg) { this._reg = true; this.off = r.registerSignpost(this); }
-    const on = r.signpostOn(this);
+    const r = R(ctx), M = ctx.map; if (!r && !M) return;
+    if (r && !this._reg) { this._reg = true; this.off = r.registerSignpost(this); }
+    const on = r ? r.signpostOn(this) : M.lit(this);
     if (on !== this.lit) { this.lit = on; const g = this.refs.glass; if (g) g.material = on ? this.object3D.userData.glassOn : this.object3D.userData.glassOff; }
     // walking past one is enough to find it
     if (!on) { const p = this.player; if (p && p.pos.distanceTo(this.pos) < 3.2) this.activate(); }
   }
-  activate() { const r = R(this.ctx); if (r?.activateSignpost(this)) { this.burst('sparkle', this.world(-0.45, 2.3, 0), { count: 20, color: 0x8fd8ff }); this.sfx('chime'); say(this, `${this.label} found!`, 2.5); } }
-  interact() { const r = R(this.ctx); if (!r) return; this.activate(); r.openBook?.('map'); }
+  activate() { const r = R(this.ctx); if (r ? r.activateSignpost(this) : this.ctx.map?.light(this)) { this.burst('sparkle', this.world(-0.45, 2.3, 0), { count: 20, color: 0x8fd8ff }); this.sfx('chime'); say(this, `${this.label} found!`, 2.5); } }
+  interact() { const r = R(this.ctx); this.activate(); if (r) r.openBook?.('map'); else this.ctx.journal?.open('map'); }
   dispose() { try { this.off?.(); this.hub.remove(this); } catch (e) {} super.dispose?.(); }
 }
 

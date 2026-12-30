@@ -131,6 +131,7 @@ export const ACTION_UI = {
   heal: { fam: 'Hero', t: ['heal the hero by', S('value', 'n', { d: 1 })], make: () => ({ value: 1 }) },
   hurt: { fam: 'Hero', t: ['hurt', S('group', 'whoOrGroup'), S('value', 'enum', { opts: [[1, 'by 1'], [2, 'by 2'], [3, 'by 3'], ['ko', '(knock out)']], d: 1 })], make: () => ({ value: 1 }) },
   checkpoint: { fam: 'Hero', t: ['save progress', S('at', 'place', { none: 'where the hero is', word: 'at' })] },
+  revealMap: { fam: 'Hero', t: ['on the map, show', S('value', 'enum', { opts: [['all', 'everything'], ['30', '30 m around him'], ['60', '60 m around him'], ['chests', 'every chest']] })], make: () => ({ value: 'all' }) },
   startQuest: { fam: 'Hero', t: ['start the quest', S('value', 'enum', { opts: QUEST_OPTS })], make: () => ({ value: '' }) },
   givePoints: { fam: 'Hero', t: ['give the hero', S('value', 'num', { d: 1 }), S('of', 'enum', { opts: [['points:stat', 'points for stats'], ['points:skill', 'points for skills']], d: 'points:stat' })], make: () => ({ value: 1, of: 'points:stat' }) },
   raiseStat: { fam: 'Hero', t: ['raise the hero\'s', S('stat', 'enum', { opts: STAT_OPTS, d: 'stat:might' }), 'by', S('value', 'num', { d: 1 })], make: () => ({ stat: 'stat:might', value: 1 }) },

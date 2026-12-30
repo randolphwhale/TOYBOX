@@ -90,6 +90,8 @@ export function createQuests(ctx) {
       return d.thanks ? { nodes: [{ id: 'a', say: d.thanks, emote: 'happy' }] } : null;
     },
     marker(npc) { const w = Q.waitsFor(npc); if (w) return w.ready ? 'ready' : 'busy'; const id = Q.of(npc); if (!id) return null; const d = defs.get(id), st = Q.state(id); return st === 'active' ? 'busy' : (st === 'none' && d.start !== 'level' || st === 'done' && d.repeat) && open(d) ? 'give' : null; },
+    // where the goals he is at are, for the map: [{ pos, label, id }]
+    targets() { const out = []; for (const [id, { ob }] of now) if (ob && !S()[id]?.off) { const e = O().where(ob); if (e) out.push({ id, pos: e.pos, label: defs.get(id).name }); } for (const ob of O()?.list || []) if (ob.active && ob.n < ob.count) { const e = O().where(ob); if (e) out.push({ pos: e.pos, label: ob.label || describeObjective(ob) }); } return out; },
     // ---- places
     verb(e) { for (const { g } of now.values()) if (g.type === 'use' && O().place(g.tag) === e) return g.verb || 'Use'; for (const g of O()?.list || []) if (g.type === 'use' && g.active && g.n < g.count && O().place(g.tag) === e) return g.verb || 'Use'; return null; },
     use(e) {

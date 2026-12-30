@@ -324,6 +324,12 @@ export function createObjectives(ctx) {
       return false;
     },
     place: (name) => findPlace(name), who: (name) => findWho(name),
+    // the piece a goal is about, if there is one to go to
+    where(ob) {
+      if (ob.type === 'talk') return findWho(ob.tag); if (ob.type === 'fetch') return O.ready(ob) ? findWho(ob.to) : null; if (ob.type === 'reach' || ob.type === 'use') return findPlace(ob.tag);
+      if (ob.type === 'escort') { const n = findWho(ob.tag); return n && !n.escorting && !n._spoken ? n : findPlace(ob.to) || findWho(ob.to); }
+      if (ob.type === 'race') return race?.nextIndex ? (ctx.entities || []).find((e) => RING_TYPES.has(e.part?.type) && Math.round(+e.part.props?.index || 1) === race.nextIndex) || null : null; return null;
+    },
     dispose() { for (const off of offs) { try { off(); } catch (e) {} } offs.length = 0; },
   };
   const findWho = (name) => { if (!low(name)) return null; for (const e of ctx._npcHub?.npcs || []) if (e.alive !== false && isIt(name, e.tag, [...(e.tags || []), e.displayName])) return e; return null; };

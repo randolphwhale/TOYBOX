@@ -8,6 +8,7 @@ import { rewardText } from '../../core/goals.js';
 import { GROUP_ICON, itemInfo } from '../../systems/items/items.js';
 import { hasIcon, icon } from '../itemIcons.js';
 import { ICONS as MATERIAL } from './satchel.js';
+import { MAP_CSS, mapPage } from './mapPage.js';
 import { statGives } from '../../core/stats.js';
 import { moveLabel } from '../../play/player/moveset.js';
 
@@ -87,16 +88,16 @@ Object.assign(PAGES, { bag(box, T) {
   }
   const now = B.buffs(); T.tip(now.length ? `${itemInfo(now[0].id)?.label || now[0].id}: ${Math.floor(now[0].left / 60)}:${String(Math.floor(now[0].left % 60)).padStart(2, '0')}` : '');
 } });
-export const addPage = (id, fill) => { PAGES[id] = fill; };
+PAGES.map = mapPage;
 
 export function openJournal({ ctx, journal, page, onPage, onClose }) {
   if (typeof document === 'undefined') return null;
-  if (!cssDone) { cssDone = true; document.head.append(el('style', '', units(CSS))); }
+  if (!cssDone) { cssDone = true; document.head.append(el('style', '', units(CSS + MAP_CSS))); }
   const root = el('div', 'jr'), card = el('div', 'jr-card'), stage = el('div', 'jr-lad'), cv = el('canvas'), main = el('div', 'jr-main'), top = el('div', 'jr-top'), tabs = el('div', 'jr-tabs'), box = el('div', 'jr-page'), info = el('div', 'jr-info'), foot = el('div', 'jr-foot'), hint = el('span'), tip = el('span'), go = el('button', 'jr-go at', 'Done');
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Journal'); tip.className = 'jr-tip';
   stage.append(cv); foot.append(hint, go); top.append(tabs, tip); main.append(top, box, info, foot); card.append(stage, main); root.append(card); const drawn = mirror(root); (document.getElementById('ui') || document.body).append(root);
   const view = ladView(cv, { from: ctx.player?.model }), E = ctx.equipment; view.wear(ctx.wardrobe?.worn || {}, [E?.active, E?.back].filter(Boolean)); let nav = null, shut = false, at = page, undo = null;
-  const T = { ctx, journal, again: () => fill(), hop: () => view.hop(), tip: (t) => { tip.textContent = t; }, close: () => close(),
+  const T = { ctx, journal, root, wide: (on) => card.classList.toggle('wide', on), again: () => fill(), hop: () => view.hop(), tip: (t) => { tip.textContent = t; }, close: () => close(),
     about(name, facts = [], why = null) { info.replaceChildren(el('b', '', name)); for (const f of facts) for (const t of f.split(', ')) info.append(el('i', '', cap(t))); if (why) info.append(el('i', 'why', why)); } };
   function fill(first = false) {
     const focus = () => [...root.querySelectorAll('.at')], was = focus().findIndex((b) => b.classList.contains('nav-focus')), was0 = box.scrollTop, pages = journal.pages(); if (!pages.some((p) => p.id === at)) at = pages[0]?.id;

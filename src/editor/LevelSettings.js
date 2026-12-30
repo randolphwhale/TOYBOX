@@ -55,6 +55,8 @@ import { asksForLevels } from '../core/levels.js';
 import { asksForSkills, asksForStats } from '../core/stats.js';
 import { skillsControls, statsControls } from './statsControls.js';
 import { gameSettings } from '../game/forPlay.js';
+import { asksForMap } from '../core/map.js';
+import { mapControls } from './mapControls.js';
 import { goalFields, kindOptions, madeOf, questControls, rewardRows, sharedGoals } from './goalsControls.js';
 import { healthControls } from './healthControls.js';
 import { runs } from '../game/systems.js';
@@ -188,6 +190,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   // ---- Goals (objectives)
   out.push(objectivesSection(ui, ed, st));
   out.push(own('coinBonus', coinSection(set, st, powerupList?.() || [])));
+  out.push(own('map', sec('Map', ...mapControls(st, asksForMap({ ...lvl, settings: st }), (map, label) => set({ map }, label), { level: lvl, row, note: (t) => h('p', { class: 'tb-row-note' }, t) }))));
   // ---- the one list of game systems and on-screen displays (SystemsDisplays.js)
   out.push(own('systems', sec('Systems & displays', levelList(ui, ed))));
   // ---- W4K: groups registered by kits (src/editor/levelSettingsRegistry.js)

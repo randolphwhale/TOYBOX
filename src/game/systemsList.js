@@ -62,6 +62,8 @@ export const SYSTEMS = [
     need: (l) => (l.parts || []).some((p) => p?.type === 'rpg_level_gate' && (p.props?.need ?? 'level') === 'level') && 'a Level Gate asks for his level', matters: 'Lad gets XP or reaches a level', watch: (c) => c.growth && c.growth.level + '/' + c.growth.xp },
   { id: 'damage', label: 'Damage numbers', icon: 'target', blurb: 'What each hit takes, popping up from Lad and enemies', el: ['.hud .hud-dmg'], first: 'start', optional: true,
     free: 'Only for show: the health display says how he is', matters: 'a hit lands' },
+  { id: 'map', label: 'Small map', icon: 'map', blurb: 'The ground around Lad, in a corner. The whole map is in the journal', el: ['.hud .hud-map'], first: 'start', optional: true,
+    free: 'Only a help: the whole map is in the journal', matters: 'never' },
   { id: 'coins', label: 'Coins', icon: 'coin', blurb: 'How many coins the hero holds', el: ['.hud .hud-count.coin'], first: 'needed', early: true, alone: true, needs: (c) => c.game?.coins > 0,
     need: (l, k, g) => first(l, k, SHOP, 'is paid in coins') || ((dying(l, g).coins > 0 || zonePrice(l)) && 'dying costs coins') || (rule(l, /"stat":"(coins|sparks)"/) && 'a rule asks how many coins Lad has'), matters: 'Lad gets or spends coins, or stands at a shop', watch: (c) => c.game?.coins,
     hold: (c) => (c.entities || []).some((e) => /^vendor_stall$|^shop_/.test(e.part?.type || '') && near(c, e.pos, 4)) },

@@ -13,7 +13,7 @@ export const itemWord = (s) => (/^sparks?$/i.test(String(s ?? '').trim()) ? 'coi
 
 // P2 additions (rules_vocab.md 3.1 / 4.2), implemented by Rules.js. timerEnd pairs with the timerShow action.
 export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'gameOver', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed', 'clothes', 'levelReached', 'skillLearned', 'goalDone', 'questDone', 'questStep'];
-export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves', 'giveXp', 'startQuest', 'givePoints', 'raiseStat', 'teachSkill', 'effect', 'effectOff', 'wear', 'takeOff', 'ownClothes', 'loseClothes', 'openWardrobe'];
+export const EXTRA_ACTIONS = ['revealMap', 'askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves', 'giveXp', 'startQuest', 'givePoints', 'raiseStat', 'teachSkill', 'effect', 'effectOff', 'wear', 'takeOff', 'ownClothes', 'loseClothes', 'openWardrobe'];
 export const ALL_TRIGGERS = [...new Set([...RULE_TRIGGERS, ...EXTRA_TRIGGERS])];
 export const ALL_ACTIONS = [...new Set([...RULE_ACTIONS, ...EXTRA_ACTIONS])];
 // W4K: typed rule-panel slots of kit actions (actions.js registerAction(id, fn, ui) fills it; the Rules panel reads it)
@@ -194,6 +194,7 @@ export function describeAction(a = {}) {
     case 'give': s = `give the hero ${a.n ?? 1} x ${q(itemWord(a.value ?? a.item))}`; break;
     case 'take': s = `take ${a.n ?? 1} x ${q(itemWord(a.value ?? a.item))} from the hero`; break;
     case 'heal': s = `heal the hero by ${a.value ?? 1}`; break;
+    case 'revealMap': s = a.value === 'chests' ? 'show every chest on the map' : +a.value > 0 ? `show ${a.value} m of the map around the hero` : !a.value || a.value === 'all' ? 'show the whole map' : `show ${q(a.value)} on the map`; break;
     case 'startQuest': s = `start the quest ${q(a.value ?? a.quest)}`; break;
     case 'givePoints': s = `give the hero ${a.value ?? 1} ${a.of === 'points:skill' ? 'skill' : 'stat'} point${+(a.value ?? 1) === 1 ? '' : 's'}`; break;
     case 'raiseStat': s = `raise ${bare(a.stat, 'stat:')} by ${a.value ?? 1}`; break;

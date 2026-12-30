@@ -39,12 +39,12 @@ export function useKit(n) { if (KIT_NAMES.includes(n)) extraUse.add(n); }
 // Discovery runs before lazy definitions exist. Resolve placed and scripted parts
 // with the same conventions, including franchise-prefixed skins.
 const prefixKit = new Map(Object.entries(KIT_PREFIX).flatMap(([k, names]) => names.map(n => [n, k])));
-const ALONE = new Set(['rpg_level_zone', 'rpg_level_gate', 'rpg_stat_shrine', 'rpg_loot_chest', 'rpg_drop', 'rpg_rest_spot', 'rpg_quest_giver', 'rpg_map_marker']); // these work without the kit their name belongs to (systems/toughness.js, play/growth.js, play/loot.js, play/quests.js)
+const ALONE = new Set(['rpg_level_zone', 'rpg_level_gate', 'rpg_stat_shrine', 'rpg_loot_chest', 'rpg_drop', 'rpg_rest_spot', 'rpg_quest_giver', 'rpg_map_marker', 'rpg_signpost']); // these work without the kit their name belongs to (systems/toughness.js, play/growth.js, play/loot.js, play/quests.js, play/map.js)
 const byId = (type) => ALONE.has(type) ? undefined : prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (isHomePiece(type) ? 'home' : undefined);
 const actions = {
   battle: 'givePet healParty startBattle',
   cards: 'giveCardPack giveCard giveLint openBinder startDuel',
-  quest: 'giveAbility takeAbility revealMap',
+  quest: 'giveAbility takeAbility',
   view: 'setView setLayer',
   puzzle: 'resetPuzzle undoPuzzle solvePuzzle',
   mode: 'addScore setRound endGame',
