@@ -21,8 +21,8 @@ export function deathRule(level) {
 
 export const KINDS = [
   { id: 'enemies', label: 'Enemies', one: 'enemies', blurb: 'Bosses and waves too' },
-  { id: 'coins', label: 'Coins and stars', one: 'coins and stars', blurb: 'Gems and tokens too, and the numbers on the counters' },
-  { id: 'items', label: 'Items and boxes', one: 'items and boxes', blurb: 'Hearts, powers, clothes, spells, weapons and what is in his bag' },
+  { id: 'coins', label: 'Coins, gems and stars', one: 'coins, gems and stars', blurb: 'Tokens too, and the numbers on the counters' },
+  { id: 'items', label: 'Items, gear and chests', one: 'items, gear and chests', blurb: 'Mystery Boxes, Loot Chests, hearts, powers, clothes, spells, weapons and what is in his bag' },
   { id: 'doors', label: 'Doors, keys, switches', one: 'doors, keys and switches', blurb: 'Signals and logic pieces too' },
   { id: 'things', label: 'Crates and the rest', one: 'other things', blurb: 'What was broken, pushed, moved or driven' },
   { id: 'goals', label: 'Goals and quests', one: 'goals and quests', blurb: 'Rules, counters and what was talked about too' },
