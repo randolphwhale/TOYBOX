@@ -1,0 +1,55 @@
+name: Verify shelf redraw and editor separately
+on:
+  push:
+    branches: ['checks/books-settle-d653e7b']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [before, snap, redraw, editor]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install browser on runner
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Compare last shelf frame to a complete render
+        if: matrix.check != 'editor'
+        env:
+          MODE: ${{ matrix.check }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const edit=(path,from,to)=>{const s=fs.readFileSync(path,'utf8'); if(!s.includes(from))throw Error(from);fs.writeFileSync(path,s.replace(from,to))};
+          const reader='src/ui/books/reader.js', stage='src/ui/books/stage.js', test='dev/qa/books_reader.mjs';
+          if(process.env.MODE==='snap')edit(reader,'pull.map((p) => p.toFixed(2))','pull.map((p) => p === 0 || p === 1 ? p : p.toFixed(2))');
+          if(process.env.MODE==='redraw')edit(stage,'h, true, same ?','h, true, false ?');
+          edit(stage,'V = o; const px = page','window.lastShelf = o.books.map(b=>[b.book.id,b.x,b.y,b.out,b.hide]); V = o; const px = page');
+          edit(test,'a = take(); R.__qa.again();','a = take(), old = JSON.stringify(window.lastShelf); R.__qa.again();');
+          edit(test,'return { n, seen, all: a.length };','const xs=[],ys=[];for(let j=0;j<a.length;j+=4)if(Math.abs(a[j]-b[j])>6){xs.push(j/4%el.width);ys.push(Math.floor(j/4/el.width));} return { n, seen, all:a.length, sameFrame:old===JSON.stringify(window.lastShelf),old:JSON.parse(old).filter(b=>b[3]),now:window.lastShelf.filter(b=>b[3]),bounds:xs.length?[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]:null };');
+          NODE
+          node dev/qa/books_reader.mjs parts
+      - name: Check editor with real keystrokes and record intervals
+        if: matrix.check == 'editor'
+        run: |
+          TOYBOX_SKIP_MANIFEST=1 ./node_modules/.bin/vite --host 127.0.0.1 --port 5191 --strictPort >/tmp/vite.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5191/ -o /dev/null
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file='dev/qa/books_editor.mjs', code=fs.readFileSync(file,'utf8');
+          fs.writeFileSync(file,code.replace('await boot();',`page.on('console',m=>{if(m.text().startsWith('INPUT:'))console.log(m.text())});
+          await page.addInitScript(()=>addEventListener('input',e=>{if(e.target.classList.contains('bke-in-title'))console.log('INPUT:', Math.round(performance.now()),e.target.value.slice(0,20));},true));
+          await boot();`).replace('String(e.message)','String(e.stack)'));
+          NODE
+          node dev/qa/books_editor.mjs --url http://127.0.0.1:5191
