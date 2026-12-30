@@ -1,7 +1,7 @@
 // W3-06 Townsfolk & dialogue (stream W3-npc). defineNPC(spec) -> part def (category 'items', tags npc/townsfolk) creating an
 // NPC actor; townsfolk(kit, look) builds the shared chunky villager rig; npcHub(ctx) is the per-play hub the HUD reads.
 //
-// defineNPC({ id, franchise, label, buildMesh(kit, part) | look:{...townsfolk look}, idle:'bob'|'sway'|'hop'|'float'|'wave'|'tap',
+// defineNPC({ id, franchise, label, actor (a class of its own, extends NPC), buildMesh(kit, part) | look:{...townsfolk look}, idle:'bob'|'sway'|'hop'|'float'|'wave'|'tap',
 //   voice:{pitch, rate}, lines (default script), bark, ouch:[..], height, tier, tags, description })
 // Part props (all optional): name, tag (quest tag; default = def id), lines, bark, wander (m), quest (channel switched on when the
 //   talk ends without choices = "quest accepted"), busy (lines while that quest runs), done (channel: quest finished) + thanks
@@ -1008,6 +1008,6 @@ export function defineNPC(spec) {
       flee: { type: 'bool', label: 'Runs when hit', default: true },
     },
     buildMesh: build,
-    create: (part, ctx) => new NPC(part, ctx, rec),
+    create: (part, ctx) => new (rec.actor || NPC)(part, ctx, rec),
   };
 }

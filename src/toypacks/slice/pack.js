@@ -12,7 +12,7 @@ export default {
     'falling_icicle', 'wobbler', 'enemy_charger', 'enemy_flyer', 'enemy_turret', 'enemy_shell', 'cw_flipshell', 'boss_core', 'punching_bag',
     'coin', 'big_coin', 'key', 'padlock_door', 'heart', 'clothes_item', 'changing_room', 'gem', 'mystery_box', 'pu_zoom_boots', 'pu_gilded_cape',
     'travel_bounder', 'travel_zoomstrut', 'spring_pad', 'cannon', 'updraft_fan', 'teleporter', 'conveyor', 'crumble_block', 'brick_block',
-    'ladder', 'climb_net', 'climb_pole', 'monkey_bars', 'climb_rope', 'swing_rope', 'npc_meadow_baker', 'npc_meadow_farmer',
+    'ladder', 'climb_net', 'climb_pole', 'monkey_bars', 'climb_rope', 'swing_rope', 'npc_baker', 'npc_meadow_farmer',
     'vendor_stall', 'wooden_signpost', 'village_noticeboard', 'glass_mouth', 'glass_tube', 'glass_bend', 'glass_fork', 'polygon_decor',
     'gear_wooden_sword', 'gear_squeaky_mallet', 'gear_slingshot', 'gear_bow', 'gear_grappling_hook',
     'gear_toy_blaster', 'gear_boardwalk_shotgun', 'gear_discus', 'wooden_crate', 'base_barrel', 'base_beach_ball', 'base_bomb', 'spell_scroll_fireball',
