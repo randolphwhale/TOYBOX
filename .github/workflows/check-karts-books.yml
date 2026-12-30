@@ -1,0 +1,93 @@
+name: Check kart integration, editor metadata and reading screens
+on:
+  push:
+    branches: ['checks/karts-books-metadata-f09923a']
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Generate and fingerprint the merged part lists
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat
+          mkdir -p /tmp/metadata
+          for f in src/franchises/manifest*.gen.js src/packs/manifest.gen.js; do
+            if ! git diff --quiet -- "$f"; then
+              echo "GENERATED $f $(git hash-object "$f")"
+              cp --parents "$f" /tmp/metadata
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: merged-part-lists
+          path: /tmp/metadata/
+          if-no-files-found: error
+          retention-days: 2
+      - name: Confirm both new karts work in the editor, on fields and on the road
+        run: |
+          for name in rideGroups ownKarts kartOnly comeBack; do
+            node "dev/qa/successor/$name.test.mjs"
+          done
+      - name: Test crushing on terrain and hinges
+        if: always()
+        run: node dev/qa/p3_crush.mjs
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Compare AI race recoveries and the old crush failure to the published game
+        run: |
+          npm ci
+          git checkout --detach f09923ab7116fdcc377d2f446f4445876a57166f
+          node dev/qa/p3_crush.mjs || echo "Old crusher failed on production"
+          node dev/qa/kart.ai.mjs > /tmp/before.log || echo "Old AI failed on production"
+          cat /tmp/before.log
+          git checkout --detach 6408164e50c6b927bad987da6d1009fdd2794591
+          node dev/build/manifest.mjs
+          node dev/qa/kart.ai.mjs > /tmp/after.log || echo "AI failures on candidate, comparing"
+          cat /tmp/after.log
+          grep '^{"id"' /tmp/before.log > /tmp/old
+          grep '^{"id"' /tmp/after.log > /tmp/new
+          diff -u /tmp/old /tmp/new
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Prepare the browser on the runner
+        run: |
+          npm ci
+          node dev/build/manifest.mjs
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Bookshelf, book and flat fallback
+        run: |
+          node dev/qa/books_reader.mjs
+          node dev/qa/books_reader.mjs --flat
+      - name: Check the book editor and Music Room
+        if: always()
+        run: |
+          TOYBOX_SKIP_MANIFEST=1 ./node_modules/.bin/vite --host 127.0.0.1 --port 5199 --strictPort >/tmp/vite.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5199/ -o /dev/null
+          rc=0
+          node dev/qa/books_editor.mjs --url http://127.0.0.1:5199 || rc=1
+          node dev/qa/music_room_browser.mjs --url http://127.0.0.1:5199/ || rc=1
+          exit "$rc"
