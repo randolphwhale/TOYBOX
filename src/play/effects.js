@@ -13,11 +13,12 @@
 // is there even if another source takes it. An entry { tune: (t, player) => {} } is for a change that has no kind of its own.
 // EFFECT_KINDS is also what menus offer: label, unit, range and a note; effectText(list) says a list in words.
 import { JUMPS } from './player/moveset.js';
+import { healthWords } from '../core/health.js';
 
 const JUMP_SPEEDS = [...new Set(Object.values(JUMPS).map((j) => j.vy))];
 const scale = (t, keys, f) => { for (const k of keys) if (Number.isFinite(t[k])) t[k] *= f; };
 export const EFFECT_KINDS = {
-  hearts: { label: 'Hearts', kind: 'amount', min: -9, max: 7, step: 1, d: 1, say: (v) => `${v > 0 ? '+' : '\u2212'}${Math.abs(v)} heart${Math.abs(v) === 1 ? '' : 's'}` },
+  hearts: { label: 'Hearts', kind: 'amount', min: -9, max: 7, step: 1, d: 1, say: (v, health) => `${v > 0 ? '+' : '\u2212'}${healthWords(health, Math.abs(v))}` },
   airJumps: { label: 'Jumps in mid-air', kind: 'amount', min: 1, max: 5, step: 1, d: 1, say: (v) => v === 1 ? 'one more jump in mid-air' : `${v} more jumps in mid-air`, tune: (t, v) => { t.airJumps = Math.max(0, t.airJumps + v); } },
   jump: { label: 'Jump height', kind: 'percent', min: -50, max: 200, step: 5, d: 20, say: (v) => `jumps ${Math.abs(v)}% ${v < 0 ? 'lower' : 'higher'}`, tune: (t, f) => scale(t, JUMP_SPEEDS, Math.sqrt(f)) }, // height goes with the square of the launch
   speed: { label: 'Running speed', kind: 'percent', min: -50, max: 100, step: 5, d: 15, say: (v) => `runs ${Math.abs(v)}% ${v < 0 ? 'slower' : 'faster'}`, tune: (t, f) => scale(t, ['runSpeed', 'groundAccel'], f) },
@@ -25,13 +26,14 @@ export const EFFECT_KINDS = {
   safe: { label: 'Safe time after a hit', kind: 'percent', min: -50, max: 200, step: 10, d: 50, say: (v) => `safe ${Math.abs(v)}% ${v < 0 ? 'shorter' : 'longer'} after a hit`, tune: (t, f) => scale(t, ['iframes'], f) },
   glide: { label: 'Glide', kind: 'switch', say: () => 'can glide', tune: (t) => { t.glide = true; } },
   rareDrops: { label: 'Rare drops', kind: 'percent', min: -50, max: 300, step: 10, d: 50, note: 'For loot tables. A drop is rare when its chance is 10% or less.', say: (v) => `finds rare drops ${Math.abs(v)}% ${v < 0 ? 'less' : 'more'} often` }, // read where a table is rolled: systems/inside.js, kits/rpg/engine.js
-  heartLimit: { label: 'Most hearts he can have', kind: 'max', min: 1, max: 10, step: 1, d: 1, say: (v) => `never more than ${v} heart${v === 1 ? '' : 's'}` },
+  heartLimit: { label: 'Most hearts he can have', kind: 'max', min: 1, max: 10, step: 1, d: 1, say: (v, health) => `never more than ${healthWords(health, v)}` },
 };
 const kindOf = (id) => EFFECT_KINDS[id]?.kind || (id.startsWith('move:') || id.startsWith('ability:') ? 'switch' : 'amount');
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 const clean = (list) => (Array.isArray(list) ? list : []).filter((e) => e && (typeof e.tune === 'function' || typeof e.id === 'string'));
 
-export const effectText = (list) => clean(list).filter((e) => EFFECT_KINDS[e.id]).map((e) => EFFECT_KINDS[e.id].say(num(e.value))).join(', ');
+// health: how Lad's health is counted here (core/health.js healthOf); without it, in hearts
+export const effectText = (list, health) => clean(list).filter((e) => EFFECT_KINDS[e.id]).map((e) => EFFECT_KINDS[e.id].say(num(e.value), health)).join(', ');
 
 export function createEffects(ctx) {
   const from = new Map(); // source -> { list, left }

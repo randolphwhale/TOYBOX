@@ -35,7 +35,7 @@ export class WeaponStance {
   // A: LadAnim. Sets both hand contacts; returns false when he is not in this stance now
   pose(A, dt, p, st) {
     const m = A.m, S = STANCES[m.heldRec?.stance], L = m.weaponLive; if (!S || !L) { this.w = 0; this.S = null; return false; }
-    if (S !== this.S) { this.S = S; this.w = 0; this.f = 0; }
+    if (S !== this.S) { this.S = S; this.w = 0; this.f = 0; this.c = 0; this.pitch = 0; }
     const pull = L.hook && L.grapple, aim = m.aimOn || m.drawOn || m.recoilT > 0 || L.shot < 0.6 || pull || m.reloadT > 0, calm = st === 'idle' && !p.mounted;
     const want = m.swingA || (ROLL.has(st) && !pull && !(aim && st === 'swim')) ? 0 : S.rest ? 1 : aim || (S.carry && !p.mounted) ? 1 : 0;
     this.w += (want - this.w) * (1 - Math.exp(-dt / (m.swingA ? 0.02 : 0.05))); if (this.w < 0.004 && !want) { this.w = 0; return false; }

@@ -8,6 +8,7 @@ import {readArtwork} from '../parts/polygonDecor.js';
 import {appearance} from "./appearance.js";
 import {terrainFaces} from "./terrainFaces.js";
 import {cameraSection} from './cameraSection.js';
+import {leadsToSection} from './leadsTo.js';
 import { SIZES, hasFixedSizes, sizeOf, sizePatch, sizeSpec, sizedName } from '../parts/sizes.js';
 import {patternEditor} from './Pattern.js';
 // Stream F / S4, rebuilt by v3 Wave 2 stream V2-03 (Palette and props). Right-hand property panel, generated from def.props.
@@ -46,6 +47,8 @@ import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
 import { heroWords, heroOf } from './heroWords.js';
 import { dyingControls, dyingSummary } from './dyingSection.js';
+import { DIES, kindName, pieceSays } from './comeBackSection.js';
+import { canChange } from '../play/deathRule.js';
 import { inForce, openGame } from './SystemsDisplays.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS, powerupName } from '../play/powerups.js';
@@ -56,6 +59,9 @@ import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
 import { insideSection } from './insideSection.js';
 import { speciesSection } from './species.js';
 import { eachInside } from '../parts/insideRules.js';
+import { openWeaponsMenu, weaponsNow, weaponSays, DIES_SAYS } from './weapons/WeaponsMenu.js';
+import { handsOf } from '../systems/hands.js';
+import { getWeapon } from '../systems/api.js';
 import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/WardrobeMenu.js';
 import { garmentOf, ownOf } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
@@ -981,7 +987,7 @@ export function renderProps(ui, ed) {
       const p = parts[0]; const sm = d0?.scaleMode ?? 'none'; const sc = p.scale || [1, 1, 1];
       const [smin, smax] = scaleLimitsOf(d0); // one limit source with the gizmo (def.scaleLimits, default [0.25, 64])
       const sspec = { type: 'number', min: smin, max: smax, soft: [smin, Math.min(smax, 8)], hard: [smin, smax], hardWhy: smax < 64 ? 'this part\'s size limit' : 'the size limit for every part', step: ed.snap ? 0.25 : 0.05, unit: 'x' };
-      const S = (label, idxs, tip = 'A multiplier: 1 = normal size, 2 = twice as big. Type 150% or x2 too.') => { const ctl = control(sspec, [sc[idxs[0]]], xIO((pp, v) => { const n = [...(pp.scale || [1, 1, 1])]; for (const i of idxs) n[i] = v; return { scale: d0.scaleFit ? d0.scaleFit(n) : n }; }, 'Resize'), { key: '_s' + idxs.join(''), label, ui }); const r = row(label, ctl, false, tip, { scrub: true }); ctl._scrub?.(r.querySelector('label')); const n = noteFor('_s' + idxs.join('')); return n ? [r, n] : r; };
+      const S = (side, idxs, tip = 'A multiplier: 1 = normal size, 2 = twice as big. Type 150% or x2 too.') => { const label = d0.sizeNames?.[idxs[0]] || side, ctl = control(sspec, [sc[idxs[0]]], xIO((pp, v) => { const n = [...(pp.scale || [1, 1, 1])]; for (const i of idxs) n[i] = v; return { scale: d0.scaleFit ? d0.scaleFit(n) : n }; }, 'Resize'), { key: '_s' + idxs.join(''), label, ui }); const r = row(label, ctl, false, tip, { scrub: true }); ctl._scrub?.(r.querySelector('label')); const n = noteFor('_s' + idxs.join('')); return n ? [r, n] : r; };
       if (hasFixedSizes(d0)) tf.push(...sizeRows(parts, [d0], (id) => ed.editSelected(() => sizePatch(d0, id), 'Resize')));
       else if (sm === 'uniform') tf.push(S('Size', [0, 1, 2]));
       else if (sm === 'radial') tf.push(S('Radius', [0, 2]));
@@ -1127,6 +1133,7 @@ function brushPanel(ui, ed, kids, acts) {
 registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
+registerPropSection(leadsToSection);
 registerPropSection(insideSection);
 registerPropSection(speciesSection);
 
@@ -1162,6 +1169,20 @@ registerPropSection({
   }
 });
 
+// a weapon lying about: how many hands it takes, what the Weapons window says about its kind, and what becomes of this very one when he dies ($dies)
+registerPropSection({
+  id:'weapon',title:'As a weapon',icon:'gear',order:1,color:'#ff8a3d',
+  appliesTo:c=>c.parts.every(p=>p.type.startsWith('gear_')&&getWeapon(p.type.slice(5))),
+  isOn:c=>c.has('$dies'),summary:c=>c.parts.length>1?'':handsOf(getWeapon(c.parts[0].type.slice(5)))===2?'Both hands':getWeapon(c.parts[0].type.slice(5)).slot==='back'?'On the back':'One hand',
+  render(el,c){
+    const l=c.ed.store.getLevel(),W=heroWords(l),id=c.parts[0].type.slice(5),says=c.parts.length===1&&weaponSays(weaponsNow(l),id),now=c.parts[0].props?.$dies||'';
+    if(says)el.append(h('p',{class:'tb-xnote'},W(`Every ${getWeapon(id).label} here ${says}.`)));
+    el.append(h('div',{class:'tb-row tb-row-col'},h('label',{style:{width:'auto'}},W('When he dies, this one is')),h('select',{class:'tb-select','data-dies':'',onchange:e=>{const v=e.target.value||undefined;c.ed.beginEdit();c.ed.liveEdit(()=>({props:{$dies:v}}));c.ed.commitEdit('When he dies')}},
+      [['','As set for its kind'],...Object.entries(DIES_SAYS)].map(([v,t])=>h('option',{value:v,selected:now===v},t)))),
+      h('button',{class:'tb-act',style:{width:'100%'},'data-open':'weapons',onclick:()=>openWeaponsMenu(c.ed,{scope:'level',weapon:id}),html:icon('gear',16)+' Open Weapons'}));
+  }
+});
+
 // what dying costs in a zone ($dying, game/dying.js): goes by where he last stood, so falling out of it counts as well
 registerPropSection({
   id:'zoneDying',title:'Dying here',order:2,color:'#e0533f',
@@ -1171,6 +1192,20 @@ registerPropSection({
     const l=c.ed.store.getLevel(),st=inForce(l).dying||{};
     el.append(...dyingControls({own:c.parts[0].props?.$dying,below:st,scope:'zone',base:'level',inGame:!!openGame(),who:heroWords(l)('Lad'),put:(v,label)=>{c.ed.beginEdit();c.ed.liveEdit(()=>({props:{$dying:v}}));c.ed.commitEdit(label)}}),
       h('p',{class:'dy-note'},heroWords(l)('It goes by where Lad last stood, so falling out of this zone still counts. A checkpoint inside brings him back to that spot.')));
+  }
+});
+
+// one piece that does not do what its kind does when the hero dies ($dies, play/deathRule.js)
+registerPropSection({
+  id:'dies',title:'When the hero dies',icon:'undo',order:60,color:'#e0533f',
+  appliesTo:c=>c.parts.every((p,i)=>canChange(c.defs[i])),
+  isOn:c=>c.has('$dies'),summary:c=>{const v=c.values('$dies');return v.some(x=>x!==v[0])?'Mixed':DIES[v[0]]||'As its kind'},
+  render(el,c){
+    const l=c.ed.store.getLevel(),now={...l,settings:inForce(l)},v=c.values('$dies'),mixed=v.some(x=>x!==v[0]),same=c.defs.every(d=>kindName(d)===kindName(c.defs[0]));
+    const usual=same?`As ${kindName(c.defs[0])} do here (${DIES[pieceSays(c.defs[0],now)].toLowerCase()})`:'As its kind does here';
+    el.append(h('select',{class:'tb-select',style:{width:'100%'},'data-dies':'','aria-label':'When the hero dies',onchange:e=>{if(e.target.value!=='-')c.set('$dies',e.target.value||undefined,'When the hero dies')}},
+      mixed?h('option',{value:'-',selected:true},'Mixed'):null,h('option',{value:'',selected:!mixed&&!v[0]},usual),Object.entries(DIES).map(([k,t])=>h('option',{value:k,selected:!mixed&&v[0]===k},t))),
+      h('p',{class:'tb-xnote',style:{marginTop:'7px'}},(mixed?'':(v[0]||pieceSays(c.defs[0],now))==='stay'?'Once beaten, collected, opened or moved, it stays that way. What that set off stays too.':'It goes back to how it was at the checkpoint.')+' For every piece of a kind: Level settings, When the hero dies.'));
   }
 });
 

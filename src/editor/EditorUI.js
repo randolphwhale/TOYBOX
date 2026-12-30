@@ -34,6 +34,7 @@ import { hasFixedSizes } from '../parts/sizes.js';
 import { listGames } from '../game/GameProject.js';
 import { openMusicRoom } from './MusicRoom.js';
 import { openMovesMenu } from './moves/MovesMenu.js';
+import { openWeaponsMenu } from './weapons/WeaponsMenu.js';
 import { openWardrobeMenu } from './wardrobe/WardrobeMenu.js';
 import { openGameBoard, makeLevelAGame } from './game/GameBoard.js';
 
@@ -60,7 +61,7 @@ const CAT_TIPS = {
   contraptions: 'Switches and doors on the same channel letter are linked. Moving parts show their path when selected.',
   obstacles: 'Hazards hurt the hero, so leave a safe path (and maybe a heart).',
   karts: 'For racing. Walk up to one and press {action} to get in. Drive into a Garage Bay to change it.',
-  gear: 'Weapons & tools: the hero picks them up and can carry 4 in hand plus 1 on the back. Give a starting loadout in Level settings.',
+  gear: 'Weapons & tools: the hero picks them up and can carry three: one in each hand and one on the back. Two if one of them takes both hands. Level settings has starting gear and the Weapons window.',
   spells: 'Spell cards add a spell to the hero\'s deck (up to 5). Picking up a duplicate levels it up.',
   sports: 'Balls and goals: kick or throw balls into goals to score. Add a Score objective in Level settings.',
   rides: 'For platforming and adventure. Each ride moves in its own way, so build the level around what it can do. Walk up to one and press {action} to get on.',
@@ -732,7 +733,17 @@ export class EditorUI {
 
   // ---------------- modals ----------------
   openNew() {
-    const ed = this.ed; const n = ed.store.parts.length; const hasSample = (ed.sampleLevel?.parts?.length ?? 0) > 0;
+    const ed = this.ed, board = window.__tbGameBoard, g = board?.editingLevel?.() ? board.currentGame() : null;
+    if (g) { // a level of a game is open: another one in that game, or one of its own
+      const add = () => { const id = board.addLevel({ beside: board.editingLevel() }); this.modal.close(); if (id) board.editLevel(id); };
+      const own = () => { board.closeGame(); board.closeGameBoard?.(); ed.replaceLevel({ version: 1, name: 'My Level', settings: { sky: 'day', killY: -30, timeLimit: 0 }, parts: [] }, 'New level'); this.modal.close(); this.toast('Fresh start! Your game is saved', 'good'); };
+      this.modal.show({ title: '+ Level', iconName: 'newfile', color: '#ff9a2e', size: 'small',
+        body: h('div', { class: 'tb-confirm' }, h('p', {}, `Add it to “${g.title}” and doors there can lead to it. A level of its own connects to no other level until you turn it into a game.`)),
+        foot: [h('button', { class: 'tb-act', onclick: () => this.modal.close() }, 'Cancel'), h('button', { class: 'tb-act', onclick: own }, 'On its own'),
+          h('button', { class: 'tb-act primary', autofocus: true, onclick: add }, h('span', { html: icon('plus', 18) }), 'In this game')] });
+      return;
+    }
+    const n = ed.store.parts.length; const hasSample = (ed.sampleLevel?.parts?.length ?? 0) > 0;
     this.modal.show({ title: 'Start something new?', iconName: 'newfile', color: '#ff9a2e', size: 'small',
       body: h('div', { class: 'tb-confirm' }, h('div', { class: 'tb-big-ico', html: icon('warn', 34) }),
         h('p', { html: n ? `This clears the <b>${n} part${n === 1 ? '' : 's'}</b> in “${esc(ed.store.getLevel().name)}”.<br>Save it first if you want to keep it. You can also undo with ${kbdHtml('Ctrl Z')}.` : 'Your current level is empty.' })),
@@ -861,7 +872,8 @@ const shellMethods = {
     const C = (id, group, label, icon, run, o = {}) => registerCommand({ id, group, label, icon, run, builtin: true, ...o });
     let o = 0; const ord = () => (o += 1);
     // File
-    C('file.new', 'File', 'New level', 'newfile', () => ui.openNew(), { order: ord(), tip: 'Start an empty level (Ctrl+Z brings the old one back)', keywords: 'blank fresh clear start' });
+    C('file.new', 'File', '+ Level', 'newfile', () => ui.openNew(), { order: ord(), tip: 'Start an empty level, in the open game or on its own', keywords: 'new level add blank fresh clear start' });
+    C('file.newGame', 'File', '+ Game', 'game', () => openGameBoard(ed, { view: 'library' }), { order: ord(), tip: 'Start a game: levels that connect, with worlds, saves and an ending', keywords: 'new game add start' });
     C('file.open', 'File', 'Open a saved level…', 'folder', () => ui.openLoad(), { order: ord(), keywords: 'load slot saves' });
     C('file.save', 'File', 'Save to a slot…', 'save', () => ui.openSave(), { order: ord(), keys: 'Ctrl S' });
     C('file.share', 'File', 'Share / export this level…', 'share', () => ui.openShare('export'), { order: ord(), tip: 'A code or link to send to a friend, or a .toybox file', keywords: 'export link send code file download save backup' });
@@ -941,6 +953,7 @@ const shellMethods = {
     C('sky.skybox', 'Level', 'Open skybox editor', 'land', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky scenery hills clouds background horizon' });
     C('music.room', 'Level', 'Music Room', 'music', () => openMusicRoom(ui.ed), { order: ord(), keywords: 'song tune soundtrack melody compose instrument' });
     C('wardrobe.menu', 'Level', "Lad's wardrobe", 'costume', () => openWardrobeMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'clothes outfit costume hat class weapon dress wear' });
+    C('weapons.menu', 'Level', 'Weapons', 'gear', () => openWeaponsMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'gear carry own durability uses break wear out heavy buff effect inventory loadout dying' });
     C('moves.menu', 'Level', "Lad's moves", 'motion', () => openMovesMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'moveset jump run spin punch crouch abilities follow-ups ruler' });
     C('level.deathZones', 'Level', 'Death zones', 'volume', () => ui.ed.setTool('deathzones'), { order: ord(), keywords: 'fall floor walls ceiling kill bottom pit' });
     C('help.sheet', 'Help', 'Help & shortcuts', 'help', () => ui.openHelp(), { order: ord(), keys: '? / F1', keywords: 'keys cheat sheet controls hotkeys' });

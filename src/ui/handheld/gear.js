@@ -35,14 +35,22 @@ export function air(g, part, secs) {
   const x = 19, y = 19, low = !!secs; under(g, disc(x, y, 17)); fill(g, low ? C.redDark : C.blueDark, disc(x, y, 17)); arc(g, x, y, 14.5, part, C.cream, 4); face(g, low ? C.red : C.blue, disc(x, y, 11));
   if (low) drawText(g, secs, x, y - 8, { size: 1.15, weight: 3.4, color: C.white, align: 'center' }); else { fill(g, '#b7ecff', disc(x, y, 8.5)); fill(g, C.blue, disc(x + 1.5, y + 1.5, 7.5)); fill(g, C.white, disc(x - 3.5, y - 3.5, 2.5)); }
 }
-// ---- the gear in hand, with nothing behind it: big, and whatever else he carries small beside it. o = { ammo, more, out, part (reload or charge, -1: none), color, n: how many small ones, small (narrow screens) }
-const SMALL = 28, room = (o) => (o.small ? 46 : 54), NUM = (o) => ({ size: o.small ? 1.7 : 2 });
-export function gearSize(o) { const num = o.ammo ? textWidth(o.ammo, NUM(o)) : 0, x = num ? num + (o.more ? Math.max(20, textWidth(o.more, { size: 1.1 }) + 1) : 5) : 0; return { w: Math.ceil(x + room(o) + 6 + o.n * SMALL), h: 56, x }; }
-// where the gear of a rank stands: 0 in hand, 1.. the small ones. { x, y middle, size }
-export function gearSpot(o, rank) { const { x } = gearSize(o), BIG = room(o); return rank ? { x: x + BIG + 1 + (rank - 0.5) * SMALL, y: 56 - SMALL / 2 - 4, size: SMALL - 4 } : { x: x + BIG / 2 + 1, y: 26, size: BIG - 4 }; }
+// ---- how much of a thing that wears out is left: a strand laid in a circle around its picture, from the top clockwise as far as it still goes. d: across, with the white rim
+export function ring(g, x, y, d, part) {
+  const w = Math.max(3, d * 0.085), rim = d > 40 ? 2 : 1.5, r = d / 2 - rim - w / 2, color = part > 0.25 ? C.leaf : C.red, loop = (q, dy = 0) => q.arc(x, y + dy, r, 0, Math.PI * 2);
+  const line = (c, lw, dy = 0) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); loop(g, dy); g.stroke(); };
+  g.save(); g.globalAlpha = 0.16; line(C.ink, w + rim * 2, 2); g.restore(); line(C.white, w + rim * 2); line('#4a4270', w);
+  const show = part > 0 ? Math.max(0.03, part) : 0; arc(g, x, y, r, show, tone(color, -0.25), w); arc(g, x, y, r + w * 0.12, show, color, w * 0.7);
+}
+export const inRing = (img, d) => d * (img ? Math.min(0.76, (0.9 * Math.max(img.w, img.h)) / Math.hypot(img.w, img.h)) : 0.64); // how large a picture (gearPicture.js) fits in a ring: corner to corner
+// ---- the gear in hand, with nothing behind it: big, and whatever else he carries small beside it. o = { ammo, more, out, part (reload or charge, -1: none), color, n: how many small ones, small (narrow screens), rings: for each, in hand first, how much is left, 0..1 (-1: it never wears out) }
+const worn = (o, i) => o.rings?.[i] >= 0, beside = (o) => (o.rings?.some((p, i) => i && p >= 0) ? 32 : 28), room = (o) => (o.small ? 46 : 54) + (worn(o, 0) ? 6 : 0), tall = (o) => (worn(o, 0) ? room(o) + 6 : 56), NUM = (o) => ({ size: o.small ? 1.7 : 2 });
+export function gearSize(o) { const num = o.ammo ? textWidth(o.ammo, NUM(o)) : 0, x = num ? num + (o.more ? Math.max(20, textWidth(o.more, { size: 1.1 }) + 1) : 5) : 0; return { w: Math.ceil(x + room(o) + 6 + o.n * beside(o)), h: tall(o), x }; }
+// where the gear of a rank stands: 0 in hand, 1.. the small ones. { x, y middle, size (its ring's, if it has one) }
+export function gearSpot(o, rank) { const { x } = gearSize(o), BIG = room(o), S = beside(o); return rank ? { x: x + BIG + 1 + (rank - 0.5) * S, y: tall(o) - S / 2 - 4, size: S - (worn(o, rank) ? 2 : S - 24) } : { x: x + BIG / 2 + 1, y: worn(o, 0) ? BIG / 2 : 26, size: BIG - (worn(o, 0) ? 2 : 4) }; }
 export function gear(g, o, paint) {
   const { x } = gearSize(o), BIG = room(o); paint(g); const num = o.ammo ? textWidth(o.ammo, NUM(o)) : 0;
-  if (o.ammo) bare(g, o.ammo, 1, 2, { ...NUM(o), weight: 3.4, color: o.out ? '#ff8f8f' : C.white }); if (o.more) bare(g, o.more, num - 3, o.small ? 24 : 28, { size: 1.1 }); if (o.part >= 0) bar(g, x + 3, 45, BIG - 4, 9, o.part, o.color);
+  if (o.ammo) bare(g, o.ammo, 1, 2, { ...NUM(o), weight: 3.4, color: o.out ? '#ff8f8f' : C.white }); if (o.more) bare(g, o.more, num - 3, o.small ? 24 : 28, { size: 1.1 }); if (o.part >= 0) bar(g, x + 3, tall(o) - 11, BIG - 4, 9, o.part, o.color);
 }
 // ---- spells: only the patches he has, their keys on the corners, and one thin strand of mana. o = { cards: [{ color, glyph, key, level, cool 0..1, wait, poor, armed, last, flash, shake }], small (narrow screens), line, buffs, mana, cost, dry, free }
 const buffW = (b) => textWidth(b.text) + 26, STEP = 3;

@@ -270,6 +270,7 @@ export function createCombat(ctx) {
     return out;
   };
   const combat = {
+    watch: null, // (entity, hit): told of everything the player's own meleeArc, sweep and shots hit while it is set (loadout.js, weapons with their own onUse)
     strikeSolids,
     meleeArc(origin, yaw, o = {}) {
       const range = o.range ?? 1.6, arc = ((o.arcDeg ?? 100) * Math.PI) / 360, hgt = o.height ?? 1.8, out = [];
@@ -314,7 +315,7 @@ export function createCombat(ctx) {
         const fist = o.hit?.brawl && arc < 1.3 && (owner.radius ?? 0.4);
         if ((o.staticKind || o.hit?.kind) !== 'crush') out.push(...strikeSolids(origin, yaw, { reach: range, ...(fist ? { side: fist } : { half: Math.min(Math.PI, arc) }), height: hgt, kind: o.staticKind, hit: o.hit, owner, exclude: o.exclude }));
       }
-      if (isPlayer(owner) && out.length) noise(origin, 5, { ring: false });
+      if (isPlayer(owner) && out.length) { noise(origin, 5, { ring: false }); if (combat.watch) for (const e of out) combat.watch(e, { ...o.hit, kind: o.staticKind || o.hit?.kind }); }
       // juice for player hits from franchise onUse code (the Loadout passes juice:false and does its own)
       if (o.juice !== false && isPlayer(owner) && out.length) juiceFor(out, o);
       return out;
@@ -355,7 +356,7 @@ export function createCombat(ctx) {
       if (e) {
         e.owner = o.owner ?? null; if (isPlayer(o.owner)) e.fromPlayerShot = true;
         if (o.damageMul && e.rec) e.damageMul = o.damageMul;
-        if (o.hit) e.hitOverride = o.hit;
+        if (o.hit) e.hitOverride = o.hit; if (combat.watch && isPlayer(o.owner)) e.struck = combat.watch;
         if (e.body?.vel) e.body.vel.set(dir.x * sp, dir.y * sp, dir.z * sp);
         e.yaw = Math.atan2(dir.x, dir.z);
         if (e.fromPlayerShot) noise(from, 7, { ring: false });
@@ -374,10 +375,10 @@ export function createCombat(ctx) {
       const list = ctx.world?.entitiesInRadius?.(p, r, (e) => e.isActor && !e.dead && !e.dying && !e.isProjectile && e !== hit.owner && !e.carriedBy) || [];
       for (const e of list) {
         const dir = new THREE.Vector3(e.pos.x - p.x, 0, e.pos.z - p.z); if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
-        try { e.onHit?.({ kind: 'explosion', damage: 2, ...hit, dir, pos: p.clone() }, ctx); } catch (err) { console.error(err); }
+        try { e.onHit?.({ kind: 'explosion', damage: 2, ...hit, dir, pos: p.clone() }, ctx); } catch (err) { console.error(err); } hit.struck?.(e, { kind: 'explosion', ...hit });
       }
       const st = ctx.world?.entitiesInRadius?.(p, r, (e) => !e.isActor && typeof e.onHit === 'function' && typeof e.onElement !== 'function' && e.alive !== false && e !== ctx.player) || [];
-      for (const e of st) { try { e.onHit({ kind: 'explosion', damage: 2, ...hit, dir: new THREE.Vector3(0, 1, 0), pos: p.clone() }, ctx); } catch (err) { console.error(err); } }
+      for (const e of st) { try { e.onHit({ kind: 'explosion', damage: 2, ...hit, dir: new THREE.Vector3(0, 1, 0), pos: p.clone() }, ctx); } catch (err) { console.error(err); } hit.struck?.(e, { kind: 'explosion', ...hit }); }
       // W3: elemental areas (fire blasts light oil / crates, water douses, shock electrifies plates...) + a loud noise
       try { const el = hit.element ?? ({ fire: 'fire', ice: 'ice', shock: 'shock', water: 'water' })[hit.kind] ?? (hit.kind === 'explosion' || !hit.kind ? 'fire' : null); if (el) ctx.elements?.area(p, r, el, { from: hit.owner ?? hit.from, damage: hit.damage ?? 2 }); } catch (err) { logOnce('elements.area', err); }
       noise(p, Math.max(8, r * 4), { fromPlayer: isPlayer(hit.owner) });
@@ -463,7 +464,7 @@ export function createCombat(ctx) {
         const to = shape === 'slam' ? Math.hypot(cx - origin.x, cz - origin.z) + (o.radius ?? 2.2) : shape === 'rise' ? range * 0.6 + (o.width ?? 1.2) : range;
         out.push(...strikeSolids(origin, yaw, { reach: to, ...(shape === 'line' || shape === 'cleave' ? { side: o.width ?? (shape === 'line' ? 0.65 : 1.4) } : { half: shape === 'ring' ? Math.PI : Math.PI / 4 }), height: Math.min(hgt, 1.8), kind: o.staticKind, hit: o.hit, owner, exclude: o.exclude }));
       }
-      if (isPlayer(owner) && out.length) { noise(origin, 5, { ring: false }); if (o.juice !== false) juiceFor(out, o); }
+      if (isPlayer(owner) && out.length) { noise(origin, 5, { ring: false }); if (combat.watch) for (const e of out) combat.watch(e, { ...o.hit, kind: o.staticKind || o.hit?.kind }); if (o.juice !== false) juiceFor(out, o); }
       return out;
     },
     // telegraph(e, spec) -> timeline {phase:'windup'|'commit'|'recover'|'done', t, cancel()}

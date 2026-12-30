@@ -69,7 +69,15 @@ export class LevelStore {
   }
   toJSON() { return structuredClone(this.level); }
   addParts(parts) {
-    const added = parts.map((p) => { const c = sortPart(clonePart(p)); if (!c.id || this.byId.has(c.id)) c.id = this.nextId(); this.level.parts.push(c); this.byId.set(c.id, c); return c; });
+    const added = parts.map((p) => {
+      const c = sortPart(clonePart(p));
+      // Fix size-dependent defaults before the first resize, just as when opening a level.
+      registryRef?.getDef?.(c.type)?.settle?.(c);
+      if (!c.id || this.byId.has(c.id)) c.id = this.nextId();
+      this.level.parts.push(c);
+      this.byId.set(c.id, c);
+      return c;
+    });
     this.events.emit('added', added); return added;
   }
   removeParts(ids) {
@@ -113,6 +121,7 @@ export class LevelStore {
       if (registryRef && !registryRef.getDef(p.type)) { errors.push('Unknown part type "' + p.type + '" skipped'); continue; }
       const c = clonePart({ ...p, id: p.id && !seen.has(p.id) ? String(p.id) : null });
       if (!c.id) c.id = 'p' + (seen.size + 100000);
+      registryRef?.getDef(c.type)?.settle?.(c); // a measure that older levels left to the piece's size
       seen.add(c.id); level.parts.push(c);
     }
     renameHeroes(level); // the classic hero's old id

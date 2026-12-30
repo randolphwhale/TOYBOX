@@ -52,7 +52,7 @@ export function batchStatic(world) {
     // screens and changing materials in the original hierarchy.
     const moving = e._static ? null : e.unbatchedNodes;
     const items = []; let other = 0;
-    const walk = (n) => { if (!n.visible || moving?.has(n)) return; if (eligible(n) || (e._static && e.def?.repeatMesh && n.isMesh && n.geometry.userData.shared &&
+    const walk = (n) => { if (n.userData.onCall) other++; /* hidden for now, shown at times: the piece stays in the scene */ if (!n.visible || moving?.has(n)) return; if (eligible(n) || (e._static && e.def?.repeatMesh && n.isMesh && n.geometry.userData.shared &&
           Array.isArray(n.material) && n.material.every(m=>m && !m.transparent && !m.isShaderMaterial && m.visible && !m.userData?.noBatch))) items.push(n); else if (n.isMesh || n.isLine || n.isPoints || n.isSprite || n.onBeforeRender !== baseORB) other++; for (const c of n.children) walk(c); };
     walk(o);
     if (!items.length) return null;

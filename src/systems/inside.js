@@ -78,7 +78,7 @@ export function createInside(ctx) {
     const def = ctx.registry?.getDef?.(q.item.piece); if (!def) { console.warn('[inside] unknown piece', q.item.piece); return true; }
     const p = ctx.player, alive = p?.pos && !p.dead, coin = q.pocket && alive;
     let part = partOf(q.item, [0, 0, 0], 0); const [sx, sy, sz] = sizeOf(def, part), r = Math.min(2, Math.max(0.3, Math.max(sx, sz) / 2)), h = Math.min(4, Math.max(0.6, sy));
-    const m = { item: q.item, group: q.group, t: 0, coin, from: q.at.clone(), node: null, land: null, up: q.up.clone(), v: 0, T: HOLD, yaw: 0, turn: ['enemies', 'characters', 'mounts', 'vehicles'].includes(def.category) ? 0 : Math.PI * 2 };
+    const m = { item: q.item, src: q.e, group: q.group, t: 0, coin, from: q.at.clone(), node: null, land: null, up: q.up.clone(), v: 0, T: HOLD, yaw: 0, turn: ['enemies', 'characters', 'mounts', 'vehicles'].includes(def.category) ? 0 : Math.PI * 2 };
     // Out of leaves: from the outside of the crown, on the side it goes to, so it is seen from the start however big the tree
     const leave = (way) => !!q.e.def?.foliage && rimAt(q.e, q.at, way, m.from); let leafy = coin && leave(p.pos.clone().sub(q.e.pos));
     if (!coin) {
@@ -111,7 +111,7 @@ export function createInside(ctx) {
   function drop(m) { const n = m.node; n.parent?.remove(n); n.traverse((o) => { if (o.isMesh && !o.geometry?.userData?.shared && !o.userData?.sharedGeo) o.geometry?.dispose?.(); }); }
   function arrive(m, pos) {
     if (m.group) ctx.rules?.groups?.drop?.(m.group);
-    const e = ctx.spawn(m.item.piece, { pos: [pos.x, pos.y, pos.z], yawRad: m.yaw, scale: m.item.scale, props: structuredClone(m.item.props || {}) }); if (!e) return;
+    const make = () => ctx.spawn(m.item.piece, { pos: [pos.x, pos.y, pos.z], yawRad: m.yaw, scale: m.item.scale, props: structuredClone(m.item.props || {}) }), e = m.src?.part && ctx.rewind ? ctx.rewind.stays.as(m.src, make) : make(); if (!e) return;
     if (m.coin) return;
     if (e.isActor) e._borrowGrace = ctx.time + CALM; // looks about before it acts, and cannot be bumped into on arrival
     S.landed.push({ e, t: 0 }); if (isCoin(m.item.piece)) fx('sparkle', pos.clone(), { count: 2 }); else fx('dust', pos.clone(), { count: 5, speed: 1.6 }); play('land', { pos, volume: isCoin(m.item.piece) ? 0.25 : 0.6 });
@@ -215,6 +215,11 @@ export function createInside(ctx) {
       if (S.landed.length) S.landed = S.landed.filter((l) => { // a little bounce on landing
         l.t += dt; const k = Math.min(1, l.t / 0.32), a = Math.sin(k * Math.PI * 2) * (1 - k) * 0.28; if (l.e.alive === false) return false; l.e.visScale?.set(1 + a, 1 - a, 1 + a); if (k >= 1) l.e.visScale?.set(1, 1, 1); return k < 1;
       });
+    },
+    // a death that puts back some things only (play/stays.js): what a holder that stays as it is has given, and what is still on its way out
+    staying(keeps) {
+      const recs = S.list.filter((r) => keeps(r.e)), used = recs.flatMap((r) => (r.waiting || []).filter((g) => g.used).map((g) => g.m)), queue = S.queue.filter((q) => q.e?.part && keeps(q.e)), flying = S.flying.filter((m) => m.src?.part && keeps(m.src));
+      return { recs, after() { for (const m of used) ctx.rules?.groups?.drop?.(m); S.queue = [...S.queue.filter((q) => !queue.includes(q)), ...queue]; S.flying = [...S.flying.filter((m) => !flying.includes(m)), ...flying]; for (const m of flying) (ctx.root || ctx.scene)?.add(m.node); } };
     },
     dispose() { for (const m of S.flying) drop(m); S.list = []; S.queue = []; S.flying = []; S.landed = []; },
   });

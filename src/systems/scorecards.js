@@ -178,7 +178,7 @@ class Hub {
     if (!this.card.has(n)) this.card.set(n, { par: this.parOf(n), strokes: null });
     this.hole = n; this.strokes = 0; this.moving = false; this.rest.copy(p); this.restOk = true; this.mode = 'golf'; this.charge = null;
     const eq = this.ctx.equipment;
-    if (eq && !eq.has?.(PUTTER)) safe(() => eq.give(PUTTER)); else if (eq && eq.active !== PUTTER) { const i = eq.list?.indexOf?.(PUTTER); if (i >= 0) safe(() => eq.select(i)); }
+    if (eq && !eq.has?.(PUTTER)) safe(() => eq.give(PUTTER)); else if (eq && eq.active !== PUTTER) safe(() => eq.hold(PUTTER));
     this.UI.pop(`Hole ${n}`, `Par ${this.parOf(n)}`, '#52d06a', 1.6);
     play(this.ctx, 'checkpoint', p);
     this.refresh(true);

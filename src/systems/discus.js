@@ -145,7 +145,7 @@ export class Discus {
     from.addScaledVector(dir, wall ? Math.max(0, wall.dist - 0.35) : lead);
     const look = lo.eq?.looks?.get?.('discus'), s = ctx.spawn?.('discus_shot', { pos: [from.x, from.y - 0.45, from.z], yawRad: yaw, props: look ? { $look: look } : {} });
     if (!s) return;
-    this.shot = s; s.launch(p, this, { ground: p.grounded || p.state === 'swim', mode, dir, reach: big ? reach * 1.25 : reach, big, yaw, held: !!input.attack?.held });
+    this.shot = s; s.struck = lo._useOnHit(lo.activeRec); s.launch(p, this, { ground: p.grounded || p.state === 'swim', mode, dir, reach: big ? reach * 1.25 : reach, big, yaw, held: !!input.attack?.held });
     if (!p.grounded && p.state !== 'swim' && !this.lifted) { this.lifted = true; this.stallT = D.stall; if (p.vel.y < D.lift) p.vel.y = D.lift; }
     lo._shotAt = now(ctx); this.arm(p, mode); if (mode === 'roll' || mode === 'ring') this.runOn(p, input);
     play(ctx, big || mode === 'spin' || mode === 'ring' ? 'disc_throw_big' : 'disc_throw', { pos: p.pos, pitch: 1 + 0.08 * ((this.streak - 1) % 3) });
@@ -348,7 +348,7 @@ export class DiscusShot extends ProjectileEntity {
   }
   hitActor(e, c, ctx) {
     const was = !!e.dead, v = this.body.vel, at = bodyPoint(ctx, e, (e.body?.height ?? 1) * 0.5, V()), dir = V().copy(at).sub(this.mode === 'hover' || this.mode === 'spin' ? bodyPoint(ctx, this.owner, 0.8, _e) : _e.copy(c).addScaledVector(v, -0.03)); dir.y = 0; if (dir.lengthSq() < 1e-4) dir.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); dir.normalize();
-    try { e.onHit?.({ ...this.makeHit(e), dir, pos: at.clone(), source: { type: 'weapon', id: 'discus' } }, ctx); } catch (err) { console.error(err); }
+    try { e.onHit?.({ ...this.makeHit(e), dir, pos: at.clone(), source: { type: 'weapon', id: 'discus' } }, ctx); } catch (err) { console.error(err); } this.struck?.(e);
     if (e.isProp) { try { e.impulse?.(_e.copy(dir).multiplyScalar(5).setY(2.5), this.owner); } catch (err) { /* it stays put */ } }
     else if (!was && !e.dead && e.body?.vel && !e.heavy) { e.body.vel.x += dir.x * 5; e.body.vel.z += dir.z * 5; }
     this.thump(at, ctx);
@@ -359,7 +359,7 @@ export class DiscusShot extends ProjectileEntity {
     if (typeof ow.onHit !== 'function' && typeof ow.onProjectileHit !== 'function') return false;
     const t = now(ctx); if (t - (this.hitAt.get(ow) ?? -9) < 0.6) return false; this.hitAt.set(ow, t);
     const h = { ...this.makeHit(ow), kind: ow.breakable ? 'shell' : 'blunt', source: { type: 'weapon', id: 'discus' } }; let res = false;
-    try { if (typeof ow.onProjectileHit === 'function' && !ow.breakable) res = ow.onProjectileHit(this, { hit: h, point: hit?.point || this.center(V()), normal: hit?.normal || UP, collider: hit?.collider }, ctx); else ow.onHit(h, ctx); } catch (e) { console.error(e); }
+    try { if (typeof ow.onProjectileHit === 'function' && !ow.breakable) res = ow.onProjectileHit(this, { hit: h, point: hit?.point || this.center(V()), normal: hit?.normal || UP, collider: hit?.collider }, ctx); else ow.onHit(h, ctx); } catch (e) { console.error(e); } this.struck?.(ow, h);
     if (ow.broken || ow.alive === false) { this.thump(this.center(V()), ctx); return 'pass'; }
     return res === 'pass' ? 'pass' : false;
   }
