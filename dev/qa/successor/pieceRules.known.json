@@ -11,7 +11,7 @@
   "bounce": [],
   "reacts": ["base_barrel", "base_beach_ball", "base_bomb", "fun_bowling_ball", "fun_bowling_pin"],
   "planet": [],
-  "timers": ["src/franchises/_base/fun.js", "src/franchises/_base/magic.js", "src/franchises/_base/w7_heroes.js", "src/franchises/carni/enemies.js", "src/franchises/carni/windup.js", "src/franchises/champ/hype.js", "src/franchises/champ/league.js", "src/franchises/cloud/gear2.js", "src/franchises/crumb/mechs2.js", "src/franchises/star/mechs.js", "src/franchises/tide/gear.js", "src/franchises/volt/flow.js", "src/kits/battle/world/overworld.js", "src/kits/cards/collection.js", "src/parts/kit_battle.js", "src/systems/boxgen.js", "src/systems/match.js", "src/systems/stickers.js"],
+  "timers": ["src/franchises/_base/fun.js", "src/franchises/_base/magic.js", "src/franchises/_base/w7_heroes.js", "src/franchises/carni/enemies.js", "src/franchises/carni/windup.js", "src/franchises/champ/hype.js", "src/franchises/champ/league.js", "src/franchises/cloud/gear2.js", "src/franchises/crumb/mechs2.js", "src/franchises/star/mechs.js", "src/franchises/tide/gear.js", "src/franchises/volt/flow.js", "src/kits/battle/world/overworld.js", "src/kits/cards/collection.js", "src/parts/kit_battle.js", "src/systems/boxgen.js", "src/systems/match.js"],
   "falling": ["src/parts/enemies_base.js", "src/systems/dogfight.js"],
   "strike": ["src/franchises/_base/w6_mods.js", "src/franchises/champ/gear.js", "src/franchises/dune/gear.js", "src/franchises/gloom/gear.js", "src/franchises/star/mechs.js", "src/kits/home/index.js"],
   "audio": [],

@@ -20,9 +20,9 @@ import {
   signalUsers, partSignals, isPrivateSignal, signalLabel, rulesTouching, hashColour, partInfo, SELF_REFS, uniqueName,
   outfitsHere, achievementsHere,
 } from '../rulesView.js';
-import { openAchievementsMenu } from '../achievements/AchievementsMenu.js';
 import { clothesName } from '../../play/player/ladwear.js';
 import { clothesOptions } from '../wardrobe/clothesPick.js';
+const openAchievementsMenu = (...a) => import('../achievements/AchievementsMenu.js').then((m) => m.openAchievementsMenu(...a));
 const openWardrobeMenu = (...a) => import('../wardrobe/WardrobeMenu.js').then((m) => m.openWardrobeMenu(...a)); // with its styles, when asked for
 import { AddParts } from '../History.js';
 import { DISPLAYS } from '../../game/systemsList.js';
