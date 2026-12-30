@@ -175,7 +175,7 @@ section('decorate', (bad) => {
 section('fishing', (bad) => {
   resetMemoryHome();
   const s = world([P('home_plot', [-30, 0, 0], { props: { layout: 'none', dayMinutes: 0, startHour: 10 } }), P('home_fishing_spot', [0, 0, 6], { props: { radius: 4, stock: 6 } })], { start: [0, 0.05, 0.5] });
-  s.run(30); const H = s.H; const eq = s.w.ctx.equipment; eq.select(eq.list.indexOf('home_rod')); expect(bad, H.act.tool() === 'rod', 'rod not active');
+  s.run(30); const H = s.H; const eq = s.w.ctx.equipment; eq.hold('home_rod'); expect(bad, H.act.tool() === 'rod', 'rod not active');
   s.run(60 * 12); // shadows spawn
   const pond = H.first('pond'); expect(bad, pond.shadows.length >= 2, 'shadows ' + pond.shadows.length);
   let caught = 0, casts = 0, bites = 0, broke = 0; const T0 = Object.keys(H.home.rec).length;
@@ -212,7 +212,7 @@ section('bugs_dig_garden', (bad) => {
   const s = world([P('home_plot', [-30, 0, 0], { props: { layout: 'none', dayMinutes: 0, startHour: 10 } }), P('home_bug_spot', [0, 0, 5], { props: { host: 'flower', count: 3 } }), P('home_dig_field', [10, 0, 0], { props: { cracks: 4 } }), P('home_garden_bed', [-10, 0, 0], { props: { cols: 3, rows: 1 } })], { start: [0, 0.05, 0] });
   s.run(30); const H = s.H; const eq = s.w.ctx.equipment; let n = 0;
   // bugs: walk up (teleport) next to one and swing
-  eq.select(eq.list.indexOf('home_net')); s.run(60 * 15);
+  eq.hold('home_net'); s.run(60 * 15);
   const bs = H.first('bugs'); expect(bad, bs.live.length >= 1, 'no bugs appeared'); let got = 0;
   for (let k = 0; k < 8 && !got; k++) {
     const b = bs.live.find((x) => !x.hidden && x.st !== 'flee'); if (!b) { s.run(120); continue; }
@@ -221,7 +221,7 @@ section('bugs_dig_garden', (bad) => {
   }
   expect(bad, got >= 1, 'no bug caught'); n++;
   // dig every crack
-  eq.select(eq.list.indexOf('home_shovel')); const dg = H.first('dig'); expect(bad, dg.cracks.length === 4, 'cracks ' + dg.cracks.length);
+  eq.hold('home_shovel'); const dg = H.first('dig'); expect(bad, dg.cracks.length === 4, 'cracks ' + dg.cracks.length);
   const before = H.bag.list((i) => i.startsWith('find_')).length; const sp0 = H.coins;
   for (const k of [...dg.cracks]) { s.p.teleport([k.x, 0.05, k.z - 0.8], 0); s.run(3); s.inp.press('attack'); s.run(1); s.inp.release('attack'); s.run(45); }
   expect(bad, dg.cracks.length === 0, 'cracks left ' + dg.cracks.length);
@@ -229,7 +229,7 @@ section('bugs_dig_garden', (bad) => {
   // garden: plant, water, grow two days, harvest
   const gb = H.first('garden'); H.bag.add('seed_turnip', 3);
   expect(bad, gb.plant(0, 'seed_turnip') && gb.plant(1, 'seed_turnip'), 'plant failed');
-  eq.select(eq.list.indexOf('home_can')); const tp = gb.tilePos(0, new THREE.Vector3()); s.p.teleport([tp.x, 0.05, tp.z - 1], 0); s.p.yaw = 0; s.run(3);
+  eq.hold('home_can'); const tp = gb.tilePos(0, new THREE.Vector3()); s.p.teleport([tp.x, 0.05, tp.z - 1], 0); s.p.yaw = 0; s.run(3);
   s.inp.press('attack'); s.run(1); s.inp.release('attack'); s.run(10);
   expect(bad, gb.tiles()[0][2] === 1, 'watering can did not water the tile in front');
   const r0 = H.home.rec.crop_turnip?.n || 0;

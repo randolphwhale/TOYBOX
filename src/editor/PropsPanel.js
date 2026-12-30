@@ -56,6 +56,9 @@ import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
 import { insideSection } from './insideSection.js';
 import { speciesSection } from './species.js';
 import { eachInside } from '../parts/insideRules.js';
+import { openWeaponsMenu, weaponsNow, weaponSays, DIES_SAYS } from './weapons/WeaponsMenu.js';
+import { handsOf } from '../systems/hands.js';
+import { getWeapon } from '../systems/api.js';
 import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/WardrobeMenu.js';
 import { garmentOf, ownOf } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
@@ -1159,6 +1162,20 @@ registerPropSection({
     const when=wardrobeWhen(c.ed.store.getLevel()),W=heroWords(c.ed.store.getLevel()),off=when==='never'||when==='events';
     el.append(h('p',{class:'tb-xnote'},W(off?'It is only for looks now: this level does not let Lad change '+(when==='never'?'his clothes.':'except when a rule opens the wardrobe.'):when==='rooms'?'Lad can only change in a changing room here.':'Lad can also change outside it, with the shirt button.')),
       h('button',{class:'tb-act primary',style:{width:'100%'},onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'change'}),html:icon('sliders',16)+W(' When he can change')}));
+  }
+});
+
+// a weapon lying about: how many hands it takes, what the Weapons window says about its kind, and what becomes of this very one when he dies ($dies)
+registerPropSection({
+  id:'weapon',title:'As a weapon',icon:'gear',order:1,color:'#ff8a3d',
+  appliesTo:c=>c.parts.every(p=>p.type.startsWith('gear_')&&getWeapon(p.type.slice(5))),
+  isOn:c=>c.has('$dies'),summary:c=>c.parts.length>1?'':handsOf(getWeapon(c.parts[0].type.slice(5)))===2?'Both hands':getWeapon(c.parts[0].type.slice(5)).slot==='back'?'On the back':'One hand',
+  render(el,c){
+    const l=c.ed.store.getLevel(),W=heroWords(l),id=c.parts[0].type.slice(5),says=c.parts.length===1&&weaponSays(weaponsNow(l),id),now=c.parts[0].props?.$dies||'';
+    if(says)el.append(h('p',{class:'tb-xnote'},W(`Every ${getWeapon(id).label} here ${says}.`)));
+    el.append(h('div',{class:'tb-row tb-row-col'},h('label',{style:{width:'auto'}},W('When he dies, this one is')),h('select',{class:'tb-select','data-dies':'',onchange:e=>{const v=e.target.value||undefined;c.ed.beginEdit();c.ed.liveEdit(()=>({props:{$dies:v}}));c.ed.commitEdit('When he dies')}},
+      [['','As set for its kind'],...Object.entries(DIES_SAYS)].map(([v,t])=>h('option',{value:v,selected:now===v},t)))),
+      h('button',{class:'tb-act',style:{width:'100%'},'data-open':'weapons',onclick:()=>openWeaponsMenu(c.ed,{scope:'level',weapon:id}),html:icon('gear',16)+' Open Weapons'}));
   }
 });
 

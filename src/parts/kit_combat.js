@@ -264,7 +264,7 @@ class GearCase extends Mech {
     if (c?.kind !== 'overlap' || this.taken || this.cd > 0) return;
     const eq = ctx.equipment, rec = getWeapon(this.wid); if (!eq || !rec) { if (this.cd <= 0) { this.cd = 3; toast(ctx, 'This case is empty (pick a weapon in its props)'); } return; }
     this.cd = 1;
-    if (!eq.give(this.wid)) return;
+    if (!eq.give(this.wid, null, { found: true })) return;
     const pp = this.part.props || {};
     if (pp.tier) eq.setTier?.(this.wid, pp.tier);
     if (pp.traits) eq.setTraits?.(this.wid, pp.traits);

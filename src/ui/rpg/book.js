@@ -102,7 +102,7 @@ export function openBook(ctx, rpg, o = {}) {
   function renderBag() {
     const owned = [...CONSUMABLES, ...KEY_ITEMS, ...franchiseBagItems()].filter((i) => rpg.count(i.id) > 0 && (st.group === 'all' || i.group === st.group || (st.group === 'gear' && false)));
     const groups = [['all', 'All'], ...ITEM_GROUPS, ['key', 'Key items'], ['gear', 'Gear']];
-    const chips = groups.map(([g, l]) => `<button data-group="${g}" class="${st.group === g ? 'on' : ''}">${l}</button>`).join('');
+    const chips = groups.map(([g, l]) => `<button data-group="${g}" class="${st.group === g ? 'on' : ''}">${l}</button>`).join('') + (ctx.equipment?.hasMenu ? '<button data-act="weapons">Weapons</button>' : '');
     let list;
     if (st.group === 'gear') list = S.gear.length ? S.gear.slice().reverse().map(gearRow).join('') : '<div class="empty">No gear yet. Open chests and beat elites.</div>';
     else list = owned.length ? owned.map((i) => `<button class="item ${st.item === i.id ? 'sel' : ''}" data-item="${i.id}">${icon(i.icon, 26)}<span><b>${esc(i.label)}</b><em>${esc(i.desc)}</em></span><span class="c">x${rpg.count(i.id)}</span></button>`).join('') : `<div class="empty">${st.group === 'all' ? 'Your bag is empty. Defeat foes, open chests and visit shops.' : 'Nothing of this kind.'}</div>`;
@@ -215,6 +215,7 @@ export function openBook(ctx, rpg, o = {}) {
     const d = t.dataset;
     if (d.tab) { st.tab = d.tab; st.sel = null; render(); nav?.focus(tabsEl.querySelector('button.on')); return; }
     if (d.alloc) { if (!rpg.allocate(d.alloc)) say('No stat points to spend'); render(); return; }
+    if (d.act === 'weapons') { close(); ctx.equipment?.open?.(); return; }
     if (d.act === 'resetStats') { const n = rpg.resetStats(); say(n ? `Took back ${n} point${n > 1 ? 's' : ''}` : 'No points spent yet'); render(); return; }
     if (d.act === 'respec') { const n = rpg.respec(); say(`Refunded ${n} skill point${n === 1 ? '' : 's'}`); render(); return; }
     if (d.act === 'centre') { st.map.cx = null; st.map.zoom = 1.6; drawMap(); return; }

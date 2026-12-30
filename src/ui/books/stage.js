@@ -120,7 +120,7 @@ function openBook(r, size) {
   }
   let linen = null; const cloth = () => linen || (linen = keep(canvas(128, 128, (g, w, h) => { // the weave of the covers
     g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); let a = 7; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 128; i += 2) for (let j = 0; j < 128; j += 2) { const v = Math.round(((i + j) / 2) % 2 ? 150 + rnd() * 40 : 90 + rnd() * 40); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i, j, 2, 2); }
-  }))); 
+  })));
   function bind(o) { // the covers of this book
     for (const m of covers) { m.parent.remove(m); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } covers = []; const b = o.book, c = b.color, L = LOOK[b.page], X = W + EDGE + 6, h = H + 22, T = 9, z = LOW - T / 2, weave = cloth(), mat = (m) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, bumpMap: weave, bumpScale: 0.6, ...m }), on = (g, m, to) => { const q = put(g, m, to); covers.push(q); return q; };
     on(new RoundedBoxGeometry(X - 7, h, T, 4, 4.2).translate(7 + (X - 7) / 2, -H / 2, z), mat(), base); on(new RoundedBoxGeometry(18, h - 1, T - 2, 3, 1.8).translate(0, -H / 2, z - 0.8), mat({ color: tone(c, -0.3) }), base);
