@@ -21,7 +21,7 @@ export const len = (a) => Math.hypot(a[0], a[1], a[2]), norm = (a) => { const l 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d), ease = (t) => t * t * (3 - 2 * t);
 const turned = (v, axis, a) => { const c = Math.cos(a), s = Math.sin(a), x = cross(axis, v), k = dot(axis, v) * (1 - c); return [v[0] * c + x[0] * s + axis[0] * k, v[1] * c + x[1] * s + axis[1] * k, v[2] * c + x[2] * s + axis[2] * k]; };
 
-export const START = [[0, 0, -16], [-5, 0, -5], [5, 0, 5], [0, 0, 16]];
+export const START = [[0, 0.15, -16], [-5, 0.15, -5], [5, 0.15, 5], [0, 0.15, 16]];
 export function cleanPts(pts) {
   const out = [];
   if (Array.isArray(pts)) for (const q of pts) { if (!Array.isArray(q)) continue; const p = [+q[0], +q[1], +q[2]]; if (!p.every(Number.isFinite)) continue; out.push(p); if (out.length >= 1024) break; }

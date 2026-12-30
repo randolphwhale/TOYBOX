@@ -196,7 +196,7 @@ function fromKit(t) {
     if (t instanceof RaceTrack) return t;
     // W3-02 Track (src/kits/kart/track): main route sampled from its start line; W is the full deck width
     if (typeof t.routePoint === 'function') {
-      if (!t.segs?.some((sg) => sg.partType && sg.partType !== 'terrain_ribbon')) return null; // drawn ribbons only: use the ribbon source
+      if (!t.segs?.some((sg) => sg.partType && sg.partType !== 'terrain_ribbon' && sg.partType !== 'land_road')) return null; // drawn ribbons only: use the ribbon source
       const L = +t.length; if (!(L > 20)) return null;
       const closed = !!t.closed, M = Math.max(16, Math.min(4000, Math.round(L))), d0 = +t.startD || 0, list = [];
       for (let i = 0; i < M; i++) {
@@ -276,6 +276,25 @@ function fromRibbon(e, ctrl, ctx) {
   const rt = trackFromSamples(list, sp.closed, 'ribbon'); rt.ribbon = e; return rt;
 }
 
+// Roads (parts/road.js), free or carpets: one that comes round to its beginning, or several laid end to end
+function fromRoads(ctrl, ctx, named) {
+  const laid = (ctx.worldRef || ctx.world?.worldRef)?._roads?.roads || []; if (!laid.length) return null;
+  const left = laid.filter((r) => r.line.at.some((q) => !q.gone)), routes = [], turned = (q) => ({ ...q, t: q.t.map((v) => -v), l: q.l.map((v) => -v) }), gap = (a, b) => Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]);
+  while (left.length) { const r = left.shift(); let at = r.line.at.slice(), closed = r.line.closed; const of = [r];
+    for (let go = !closed; go;) { go = false; for (let i = 0; i < left.length && !go; i++) { const A = left[i].line.at; if (left[i].line.closed) continue; const end = at.at(-1), start = at[0], rev = () => A.slice().reverse().map(turned);
+      if (gap(end, A[0]) < 1.5) at = at.concat(A); else if (gap(end, A.at(-1)) < 1.5) at = at.concat(rev()); else if (gap(start, A.at(-1)) < 1.5) at = A.concat(at); else if (gap(start, A[0]) < 1.5) at = rev().concat(at); else continue; of.push(left.splice(i, 1)[0]); go = true; } }
+    if (!closed && at.length > 8 && gap(at[0], at.at(-1)) < 1.5) closed = true; routes.push({ at, closed, of }); }
+  const far = (r) => r.at.reduce((d, q) => Math.min(d, Math.hypot(q.p[0] - ctrl.pos.x, q.p[1] - ctrl.pos.y, q.p[2] - ctrl.pos.z)), 1e9), name = (r) => r.of.some((q) => q.part.props?.name === named);
+  const best = (named && routes.find(name)) || routes.map((r) => ({ r, d: far(r) + (r.closed ? 0 : 8) })).filter((x) => x.d < 48).sort((a, b) => a.d - b.d)[0]?.r; if (!best) return null;
+  let list = []; for (const q of best.at) { const l = list.at(-1); if (l && Math.hypot(q.p[0] - l.x, q.p[1] - l.y, q.p[2] - l.z) < 0.5) continue; list.push({ x: q.p[0], y: q.p[1], z: q.p[2], hw: q.h, nx: q.u[0], ny: q.u[1], nz: q.u[2], steep: q.u[1] < 0.75 }); } if (list.length < 8) return null;
+  const f = [Math.sin(ctrl.yaw), Math.cos(ctrl.yaw)], way = (i) => { const a = list[i], b = list[Math.min(list.length - 1, i + 2)]; return f[0] * (b.x - a.x) + f[1] * (b.z - a.z); };
+  if (best.closed) { const a = list[0], b = list.at(-1); if (Math.hypot(a.x - b.x, a.z - b.z) < 0.5) list.pop(); let bi = 0, bd = Infinity; list.forEach((q, i) => { const d = (q.x - ctrl.pos.x) ** 2 + (q.y - ctrl.pos.y) ** 2 + (q.z - ctrl.pos.z) ** 2; if (d < bd) { bd = d; bi = i; } }); list = list.slice(bi).concat(list.slice(0, bi)); if (way(0) < 0) list = [list[0], ...list.slice(1).reverse()]; }
+  else if (Math.hypot(list[0].x - ctrl.pos.x, list[0].z - ctrl.pos.z) > Math.hypot(list.at(-1).x - ctrl.pos.x, list.at(-1).z - ctrl.pos.z)) list.reverse();
+  const rt = trackFromSamples(list, best.closed, 'road'); rt.roads = best.of.map((r) => r.part.id);
+  if (list.some((q) => q.steep)) { const n = list.length, at3 = (i) => list[best.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))], kg = list.map((q, i) => { const a = at3(i - 2), b = at3(i + 2), d1 = [q.x - a.x, q.y - a.y, q.z - a.z], d2 = [b.x - q.x, b.y - q.y, b.z - q.z], l1 = Math.hypot(...d1) || 1, l2 = Math.hypot(...d2) || 1, x = d2.map((v, k) => v / l2 - d1[k] / l1), t = d1.map((v) => v / l1), l = [q.ny * t[2] - q.nz * t[1], q.nz * t[0] - q.nx * t[2], q.nx * t[1] - q.ny * t[0]]; return (x[0] * l[0] + x[1] * l[1] + x[2] * l[2]) * 2 / (l1 + l2); }); rt.applySurface(kg, list.map((q) => q.steep), list.map((q) => (q.steep ? 11 : 0))); }
+  return rt;
+}
+
 // pick the race centreline for a controller entity
 export function findTrack(ctx, ctrl) {
   const props = ctrl?.part?.props || {};
@@ -309,6 +328,7 @@ export function findTrack(ctx, ctrl) {
       const rt = trackFromPoints(rot, { closed: P.closed !== false, width, source: 'path' }); if (rt) return rt;
     }
   }
+  { const rt = fromRoads(ctrl, ctx, pname); if (rt) return rt; }
   // 4) a closed road / track ribbon (terrain_ribbon): the nearest one to the controller (or the one named by the controller)
   const ribs = ents.filter((e) => e.part?.type === 'terrain_ribbon' && ['road', 'track', 'bridge', 'halfpipe', 'trench'].includes(e.part.props?.profile || 'road'));
   if (ribs.length) {

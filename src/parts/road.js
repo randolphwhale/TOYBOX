@@ -19,7 +19,7 @@ export const road = {
   props: {
     pts: { type: 'points', hidden: true, default: START }, nodes: { type: 'nodes', hidden: true, default: [] }, closed: { type: 'bool', hidden: true, default: false },
     look: { type: 'select', hidden: true, options: ['tarmac', 'path', 'rainbow'], default: 'tarmac' },
-    lay: { type: 'select', label: 'Lies', options: [['free', 'Free in the air'], ['carpet', 'On the land']], default: 'free', tip: 'On the land: it follows the land under it, up and down, and fits itself again when the land changes. Free: it runs through its points, wherever they are.' },
+    lay: { type: 'select', label: 'Lies', options: [{ value: 'free', label: 'Free in the air' }, { value: 'carpet', label: 'On the land' }], default: 'free', tip: 'On the land: it follows the land under it, up and down, and fits itself again when the land changes. Free: it runs through its points, wherever they are.' },
     width: num('Width', 10, [2, 24], [LEAST, MOST], 0.5, 'm', 'How wide it is. Single stretches can have a width of their own (Road tool).'),
     thick: num('Thickness', 0.5, [0.2, 3], [0.2, 16], 0.1, 'm', 'How thick a road in the air is'),
     autoBank: num('Lean into bends', 0, [0, 100], [0, 100], 5, '%', 'Bends of a road in the air lean inwards by themselves, like a race track'),

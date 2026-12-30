@@ -202,7 +202,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     if (xp.kind === 'flat') {
       const er = T.edgeRange(seg, i);
       if (this.u > er.left || this.u < -er.right) {
-        const side = this.u > 0 ? 1 : -1, kind = side > 0 ? seg.edgeL : seg.edgeR, lim = side > 0 ? er.left : er.right; sp = T.surfacePoint(seg, this.s, side * lim, 0, this._sp); set(_w, sp.eU).multiplyScalar(side);
+        const side = this.u > 0 ? 1 : -1, kind = T.edgeAt(seg, this.s, side), lim = side > 0 ? er.left : er.right; sp = T.surfacePoint(seg, this.s, side * lim, 0, this._sp); set(_w, sp.eU).multiplyScalar(side);
         if (WALLS.has(kind)) { this.u = side * lim; set(this.up, sp.n); this._wallHit(_w.clone().negate(), kind === 'bumper'); }
         else { set(this.pos, sp.pos); return this._roll(dt, _w, 0); }
       }
@@ -274,7 +274,8 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     if (b.wallNormal && !b.wallCollider?.owner?.isKart) { const wn = new THREE.Vector3(b.wallNormal.x, 0, b.wallNormal.z); if (wn.lengthSq() > 0.01) { wn.normalize(); if (!this.airborne) { wn.addScaledVector(this.up, -wn.dot(this.up)).normalize(); this._wallHit(wn, !!b.wallCollider?.flags?.bouncy); } } }
     this._water(dt); this.onMag = false;
   }
-  _groundKind(c) { const f = c?.flags, road = f?.kartGrip || (f?.makerFloor === 'ice' ? 'ice' : null), T = this.track; return SURFACES[SURF[road]] || (c?.owner?.def?.kartTrack ? SURFACES[0] : T && T.segs.length ? SURFACES[SURF.grass] : SURFACES[0]); }
+  // what it drives on follows from what it is: a road, a carpet of road over the land, or the land
+  _groundKind(c) { const f = c?.flags, R = this.ctx.worldRef?._roads, road = f?.kartGrip || (f?.makerFloor === 'ice' ? 'ice' : null) || f?.road || this._carpet(), T = this.track; return SURFACES[SURF[road]] || (R?.carpets.length && !c?.owner?.def?.kartTrack ? SURFACES[SURF.grass] : null) || (c?.owner?.def?.kartTrack ? SURFACES[0] : T && T.segs.length ? SURFACES[SURF.grass] : SURFACES[0]); }
   _rider() { return this.owner.ridden ? this.ctx.player : null; }
   // back onto a track piece?
   _join(vel, air) {
