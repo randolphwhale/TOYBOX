@@ -160,7 +160,8 @@ rule('texture', () => { // the terrain block, and land shapes that wear its text
 // pickups whose shape w approved as it is, in two draws each: the boot's thick bolts, and the cape's folded cloth with its lining (one cloth, worked out once for all of them)
 // Two of the black and white endings: two whole poles, and a cloth of checks cut finely enough to wave
 // The Updraft Fan: five twisted blades under a guard, and the strokes of air, which are longer the higher it blows
-const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050, race_finish: 600, md_finish_zone: 700, updraft_fan: 700 };
+// The two karts w approved, a few to a level: a painted shell cut from cross-sections, round wheels, and the Lassmobile's four curved mudguards
+const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050, race_finish: 600, md_finish_zone: 700, updraft_fan: 700, ladmobile: 2350, lassmobile: 3300 };
 const DRAWS = 12, LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : APPROVED[d.id] ? APPROVED[d.id] : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
   : ['items', 'powerups', 'spells'].includes(d.category) && !e?.colliders?.some((c) => c.solid) ? 250 : 500);
 const triangles = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) { const g = m.geometry; n += ((g.index || g.attributes.position).count / 3) * (m.isInstancedMesh ? m.count : 1); } }); return Math.round(n); };
