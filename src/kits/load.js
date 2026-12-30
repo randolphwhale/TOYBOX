@@ -39,7 +39,8 @@ export function useKit(n) { if (KIT_NAMES.includes(n)) extraUse.add(n); }
 // Discovery runs before lazy definitions exist. Resolve placed and scripted parts
 // with the same conventions, including franchise-prefixed skins.
 const prefixKit = new Map(Object.entries(KIT_PREFIX).flatMap(([k, names]) => names.map(n => [n, k])));
-const byId = (type) => prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (isHomePiece(type) ? 'home' : undefined);
+const ALONE = new Set(['rpg_level_zone']); // these work without the kit their name belongs to (systems/toughness.js)
+const byId = (type) => ALONE.has(type) ? undefined : prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (isHomePiece(type) ? 'home' : undefined);
 const actions = {
   battle: 'givePet healParty startBattle',
   cards: 'giveCardPack giveCard giveLint openBinder startDuel',
@@ -61,7 +62,6 @@ export function vendorItems(type, stock) {
 function requiredKits(level, running = false) {
   const used = new Set();
   if (!level) return used;
-  const toughOnly = level.settings?.systems?.rpg?.enemies === false; // the maker said no to RPG: a level on an enemy is only more health (systems/toughness.js)
   for (const name of KIT_NAMES) {
     const value = level.ext?.[name];
     if (value && (typeof value !== 'object' || Object.keys(value).length)) used.add(name);
@@ -77,7 +77,7 @@ function requiredKits(level, running = false) {
     eachTablePiece(props?.$inside?.table, (it) => part(it.piece, it.props));
     if (props && ((type === 'realm_reward_chest' && props.loot === 'rpg') ||
         ((type === 'vendor_stall' || type.startsWith('shop_')) && /(?:^|[,;\n])\s*rpg\s*:/.test(props.stock)) ||
-        (!toughOnly && (props.$loot || props.$lvl > 0 || props.$rank === 'elite' || props.$rank === 'boss')))) used.add('rpg');
+        (props.$loot && level.settings?.systems?.rpg?.enemies !== false))) used.add('rpg');
   }
   for (const p of level.parts || []) part(p?.type, p?.props);
   for (const t of Object.values(tablesOf(level))) eachTablePiece(t, (it) => part(it.piece, it.props));

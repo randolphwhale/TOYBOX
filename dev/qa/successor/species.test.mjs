@@ -23,9 +23,9 @@ ok('kind and exactly that colour; own settings win');
 
 { // health and power without RPG
   const hp0 = only(world([W()]), 'enemy_walker')[0].hp; let s = world([W({ $look: RED }), W({}, [3, 0, 5])], { species: { red } }); const [a, b] = only(s, 'enemy_walker'); assert(!s.w.ctx.kits?.rpg, 'a species does not turn RPG on');
-  assert.equal(b.hp, hp0, 'another colour is as ever'); assert(a.hp >= hp0 * 3, 'three times the health and more for its level: ' + a.hp); const h = s.w.game.hearts; s.p.iframes = 0; s.p.hurt(1, { from: a.pos, attacker: a }); assert.equal(h - s.w.game.hearts, 2, 'twice the damage');
+  assert.equal(b.hp, hp0, 'another colour is as ever'); assert(a.hp >= hp0 * 3, 'three times the health and more for its level: ' + a.hp); const h = s.w.game.hearts; s.p.iframes = 0; s.p.hurt(1, { from: a.pos, attacker: a }); assert.equal(h - s.w.game.hearts, 3, 'twice the damage of level 4, in whole hearts');
   s = world([W({}, [0, 0, 3])], { species: { red } }); { const h = s.w.game.hearts; s.p.iframes = 0; s.p.hurt(1, { from: only(s, 'enemy_walker')[0].pos }); assert.equal(h - s.w.game.hearts, 1); }
-  s = world([W({ $look: RED }, [0, 0, 2.5])], { species: { red } }); { const h = s.w.game.hearts; s.p.iframes = 0; s.p.hurt(1, { from: only(s, 'enemy_walker')[0].pos }); assert.equal(h - s.w.game.hearts, 2, 'the nearest one, when nobody says who it was'); }
+  s = world([W({ $look: RED }, [0, 0, 2.5])], { species: { red }, health: { show: 'hearts', max: 9, hit: 1 } }); { const h = s.w.game.hearts; s.p.iframes = 0; s.p.hurt(1, { from: only(s, 'enemy_walker')[0].pos }); assert.equal(h - s.w.game.hearts, 3, 'the nearest one, when nobody says who it was'); }
   only(s, 'enemy_walker')[0].die('poof'); s.run(200); assert.equal(only(s, 'key').length, 1, 'what the species holds'); assert.deepEqual(s.errs, []);
   s = world([], { species: { plain } }); const e = s.w.ctx.spawn('enemy_walker', { pos: [0, 0, 6] }); assert(e.hp > hp0, 'one that a spawner makes too');
 }

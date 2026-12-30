@@ -186,10 +186,8 @@ export function buildEditor(el, ed) {
     const val = (k, d) => (rpg[k] !== undefined ? rpg[k] : d);
     const num = (k, label, d, min, max, step, tip) => h('div', { class: 'rpe-row' }, h('label', { title: tip }, label), h('input', { type: 'number', min, max, step, value: val(k, d), style: 'width:70px', title: tip, onchange: (e) => set(k, Math.max(min, Math.min(max, +e.target.value || d))) }), h('span', { class: 'rpe-tip' }, tip));
     const chk = (k, label, d, tip) => h('div', { class: 'rpe-row' }, h('label', {}, h('input', { type: 'checkbox', checked: val(k, d) || null, onchange: (e) => set(k, e.target.checked) }), ' ' + label), h('span', { class: 'rpe-tip' }, tip));
-    const lv = val('enemyLevel', 'auto');
     return h('div', { class: 'rpe-main' },
       h('div', { class: 'rpe-tip' }, 'The RPG layer is on in this level because it has RPG parts or these settings. Enemies get levels, the hero gets stats, a bag, quests and the journal.'),
-      h('div', { class: 'rpe-row' }, h('label', {}, 'Enemy levels'), h('select', { onchange: (e) => set('enemyLevel', e.target.value === 'auto' ? 'auto' : +e.target.value) }, ...['auto', ...Array.from({ length: 30 }, (_, i) => String(i + 1))].map((v) => { const o = h('option', { value: v }, v === 'auto' ? 'Follow the hero' : 'Level ' + v); if (String(lv) === v) o.selected = true; return o; })), h('span', { class: 'rpe-tip' }, 'Enemies without their own level. Level Zones and each enemy\'s RPG section override it.')),
       num('spread', 'Spread', 1, 0, 5, 1, 'Random levels above / below the band'),
       num('cap', 'Level cap', LEVEL_CAP, 5, LEVEL_CAP, 1, 'Highest hero level'),
       num('startLevel', 'Start level', 1, 1, LEVEL_CAP, 1, 'A fresh hero starts here'), num('startPoints', 'Start points', 0, 0, 40, 1, 'Free stat points to spend at the start'),

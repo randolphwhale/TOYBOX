@@ -27,8 +27,8 @@ export function systemsIn(level, game = null) {
     if (!running.has(k)) { if (!isOff(level.settings, k) || !out.has(k)) out.delete(k); continue; }
     if (out.has(k)) continue;
     const only = (o) => kitsFor({ settings: { systems: { rpg: level.settings?.systems?.rpg } }, ...o }, true, true).includes(k);
-    const part = (level.parts || []).find((p) => (p?.props?.$lvl || p?.props?.$rank || p?.props?.$loot || p?.props?.stock || p?.props?.loot) && only({ parts: [p] }));
-    if (part) { add(k, part.type, part.props.$lvl || part.props.$rank || part.props.$loot ? 'an enemy with a level' : ''); continue; }
+    const part = (level.parts || []).find((p) => (p?.props?.$loot || p?.props?.stock || p?.props?.loot) && only({ parts: [p] }));
+    if (part) { add(k, part.type, part.props.$loot ? 'the loot of an enemy' : ''); continue; }
     add(k, null, only({ ext: { rules: level.ext?.rules, dialogues: level.ext?.dialogues } }) ? 'a rule' : level.ext?.[k] && only({ ext: { [k]: level.ext[k] } }) ? 'its settings' : 'you turned it on');
   }
   for (const s of SYSTEMS) {

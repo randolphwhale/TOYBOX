@@ -79,9 +79,8 @@ test('plain furniture is no part of the home system, on or off', () => {
   delete l.settings.systems; l.parts.at(-1).props = { homeUse: true }; assert.ok(systemsIn(l).has('home'));
 });
 test('on runs a system no piece asks for', () => assert.ok(kitsFor(level({ settings: { systems: { rpg: { on: true } } } }), true).includes('rpg')));
-test('an enemy level is RPG unless the maker said no; then it only has more health', () => {
-  const l = level({ parts: [part('enemy_walker', { $lvl: 5 })] }); assert.ok(kitsFor(l, true).includes('rpg'));
-  l.settings.systems = { rpg: { enemies: false } }; assert.equal(kitsFor(l, true).includes('rpg'), false);
+test('an enemy level turns on nothing else: the enemy is stronger, and that is all', () => {
+  const l = level({ parts: [part('enemy_walker', { $lvl: 5 })] }); assert.equal(kitsFor(l, true).includes('rpg'), false);
   const e = { isEnemy: true, hp: 1, part: l.parts[1] }, ctx = { kits: {}, hitHooks: [] }; toughen(e, ctx); assert.ok(e.hp > 1);
   const hit = ctx.hitHooks[0].pre(e, { kind: 'stomp', damage: 1 }); assert.equal(hit.hit.kind, 'blunt');
   const plain = { isEnemy: true, hp: 1, part: part('enemy_walker') }; toughen(plain, ctx); assert.equal(plain.hp, 1);
