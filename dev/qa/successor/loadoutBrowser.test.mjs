@@ -35,6 +35,12 @@ try {
     await key('KeyS'); await key('KeyQ'); await sleep(900); const now = await eq(); assert.equal(now.active, 'bow'); assert.equal(now.left, null); assert.equal(now.bag.length, 3); assert.match(await ev(() => document.querySelector('.wp-with').textContent), /Both hands/); await shot('menu_bow');
     await ev(() => document.querySelector('.wp-with [data-weapon=bow]').click()); await sleep(300); assert.ok((await eq()).bag.includes('bow')); await key('Escape'); await sleep(300); assert.equal(await ev(() => !!document.querySelector('.wp') || app.world.ctx.paused), false);
   });
+  await test('real swings: in the air and at a wall cost nothing, bricks and an enemy one use each', async () => {
+    await load([['block', [-2, 0, 1.4], {}, [2, 3, 1]], ['brick_block', [2, 0, 1.4], {}, [2, 2, 1]], ['enemy_walker', [6, 0, 1.3]]], { weapons: { kinds: { wooden_sword: { uses: 12 } } }, startGear: ['wooden_sword'] }); await ev(() => app.enterPlay()); await until(() => app.mode === 'play' && !!app.world?.player && !app._playWait); await sleep(500);
+    const swing = async (x) => { await ev((X) => { const w = app.world, e = w.byId.get('p4'); if (e) { e.pos.set(6, 0, X === 6 ? 1.3 : 7); e.hp = e.maxHp = 99; } w.player.teleport({ x: X, y: 0.05, z: 0 }, 0); }, x); await sleep(120); await key('Slash'); await sleep(900); return ev(() => app.world.ctx.equipment.usesLeft('wooden_sword')); };
+    await ev(() => { globalThis.__swings = 0; app.world.ctx.events.on('weaponSwing', () => globalThis.__swings++); });
+    assert.deepEqual([await swing(-6), await swing(-2), await swing(2), await swing(6)], [12, 12, 11, 10]); assert.equal(await ev(() => !!app.world.byId.get('p3') && app.world.byId.get('p3').alive !== false), false); assert.equal(await ev(() => globalThis.__swings), 4);
+  });
   await test('without more to own there is no such menu', async () => {
     await load([], { startGear: ['wooden_sword'] }); await ev(() => app.enterPlay()); await until(() => app.mode === 'play' && !!app.world?.player && !app._playWait); await sleep(500); await ev(() => app.pauseGame()); await sleep(400); assert.ok(await ev(() => document.querySelector('.pause-weapons').classList.contains('tb-hidden'))); await ev(() => app.exitPlay());
   });

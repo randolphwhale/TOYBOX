@@ -15,3 +15,10 @@ export function fitsHim(recs) {
   const all = recs.filter(Boolean);
   return all.length <= (all.some((r) => handsOf(r) === 2) ? MOST - 1 : MOST) && all.filter((r) => r.slot === 'back').length <= 1;
 }
+// What a weapon that wears out is worn by (w): a hit on an enemy, or on something that breaks. Not walls, friends, practice bags, switches or
+// shots sent back, nor a block that this kind of hit cannot break. Asked after the hit: what it broke is `broken` or gone.
+export function costsUse(e, hit = null) {
+  if (!e || e.isProjectile || e.isPal || e.friendly) return false; if (e.isEnemy || e.isBoss) return true; if (e.isActor && !e.isProp) return false;
+  if (typeof e.accepts === 'function' && (e.breakable || e.isBreakable)) return !hit?.kind || !!(e.accepts(hit.kind) || (hit.element && e.accepts(hit.element))); // cracked counts, not only broken
+  return !!(e.broken || e.opens || (!e.isProp && e.alive === false));
+}

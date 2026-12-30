@@ -73,6 +73,20 @@ console.log('lent weapons');
   const t = await open(level({ weapons: { own: true }, wardrobe: { from: 'all', outfits: { archer: { name: 'Archer', wear: {}, gear: [BOW] } } } })), { eq, ctx } = t; eq.give(BOW); eq.stow(BOW); eq.give(S);
   ctx.wardrobe.wearOutfit('archer'); ok('his own bow waits in the menu: the outfit takes it out', eq.active === BOW, now(eq)); t.w.dispose();
 }
+console.log('what counts as a use: only a hit on an enemy or on something that breaks');
+{
+  const all = [S, M, B, BOW, SLING, GUN, D], bare = (type, pos, scale) => [P(type, 'x', pos, {}, scale)], far = (id) => [B, BOW, SLING, GUN, D].includes(id);
+  const cost = async (id, parts, ready = null) => { // one attack of his, straight ahead
+    const t = await open(level({ weapons: { kinds: { [id]: { uses: 50 } } } }, parts(far(id) ? 3 : 1.3))), { eq, p } = t; eq.give(id); t.step(5); for (const k of 'xy') { const e = t.id(k); if (e?.isEnemy) { e.hp = e.maxHp = 99; e.behavior = null; } } ready?.(t); p.yaw = 0; const had = !!t.id('x'); t.press('attack'); t.step(150);
+    const e = t.id('x'), r = { used: 50 - eq.usesLeft(id), hurt: !!e?.isEnemy && e.hp < 99, gone: had && (!e || e.alive === false || e.broken) }; t.w.dispose(); return r;
+  };
+  for (const id of all) {
+    const miss = await cost(id, () => []), wall = await cost(id, (z) => bare('block', [0, 0, z + 0.7], [3, 3, 1])), foe = await cost(id, (z) => bare('enemy_walker', [0, 0, z])), two = await cost(id, (z) => [P('enemy_walker', 'x', [-0.3, 0, z]), P('enemy_walker', 'y', [0.3, 0, z])]), brick = await cost(id, (z) => bare('brick_block', [0, 0, far(id) ? z : 1.4], [2, 2, 1])), bag = await cost(id, (z) => bare('punching_bag', [0, 0, z]));
+    ok(`${id}: a miss and a wall cost nothing, an enemy one use, two at once also one`, !miss.used && !wall.used && foe.hurt && foe.used === 1 && two.used === 1, JSON.stringify([miss, wall, foe, two])); ok(`${id}: bricks cost one use if it breaks them, else none`, brick.used === (brick.gone ? 1 : 0) && (brick.gone || ![S, M, D].includes(id)), JSON.stringify(brick)); ok(`${id}: a punching bag costs nothing`, bag.used === 0, JSON.stringify(bag));
+  }
+  const hook = await cost(H, () => bare('enemy_walker', [0, 0, 4])), pull = await cost(H, () => bare('block', [0, 0, 6], [4, 6, 1])); ok('the hook: an enemy it catches is one use, pulling himself along a wall none', hook.used === 1 && pull.used === 0, JSON.stringify([hook, pull]));
+  const soft = await cost(S, (z) => bare('fun_crumble_meadow_block', [0, 0, z + 0.7])), hard = await cost(BOW, (z) => [P('fun_crumble_meadow_block', 'x', [0, 0, z + 0.7], { breakBy: 'fire' })]); ok('a crate the sword breaks costs one use, one that only fire breaks costs an arrow nothing', soft.used === 1 && hard.used === 0, JSON.stringify([soft, hard]));
+}
 console.log('wearing out');
 {
   const t = await open(level({ weapons: { kinds: { [S]: { uses: 2 } } } }, [P('enemy_walker', 'e', [0, 0, 1.3])])), { eq, p } = t; let broke = 0; t.ctx.events.on('weaponBroke', () => broke++); eq.give(S); t.step(2); p.yaw = 0;
@@ -81,10 +95,10 @@ console.log('wearing out');
 }
 {
   const t = await open(level({ weapons: { own: true, kinds: { [B]: { uses: 3 } } } }, [P('gear_' + B, 'a', [3, 0, 0]), P('gear_' + B, 'b', [6, 0, 0])])), { eq } = t; t.at(3); t.at(6); ok('two of a kind that wears out: one in hand, one in the menu', eq.active === B && eq.bag.length === 1, now(eq));
-  for (let i = 0; i < 3; i++) { t.press('attack'); t.step(40); } ok('three shots: the second takes the place of the first, whole', eq.active === B && !eq.bag.length && eq.usesLeft(B) === 3, eq.usesLeft(B)); t.w.dispose();
+  t.at(0); for (let i = 0; i < 3; i++) { const e = t.w.spawn('enemy_walker', { pos: [0, 0, 3] }); e.hp = e.maxHp = 99; t.p.yaw = 0; t.press('attack'); t.step(40); e.destroy(); } ok('three shots that hit: the second takes the place of the first, whole', eq.active === B && !eq.bag.length && eq.usesLeft(B) === 3, eq.usesLeft(B)); t.w.dispose();
 }
 {
-  const t = await open(level({ weapons: { kinds: { [D]: { uses: 1 }, [BOW]: { uses: 5 } } } })), { eq } = t; eq.give(D); t.step(3); t.press('attack'); t.step(3); ok('a thrown discus breaks only once it is back', eq.has(D) && eq.usesLeft(D) === 0); t.step(200); ok('then it does', !eq.has(D));
+  const t = await open(level({ weapons: { kinds: { [D]: { uses: 1 }, [BOW]: { uses: 5 } } } }, [P('enemy_walker', 'e', [0, 0, 3])])), { eq } = t; eq.give(D); t.step(3); t.id('e').hp = 99; t.p.yaw = 0; t.press('attack'); for (let i = 0; i < 60 && eq.usesLeft(D); i++) t.step(1); ok('a discus that hits breaks only once it is back', eq.has(D) && eq.usesLeft(D) === 0 && t.p.loadout._discus?.out); t.id('e').destroy(); t.step(200); ok('then it does', !eq.has(D));
   eq.give(BOW); eq.wear(BOW, 2); eq.dropActive(); t.step(3); const e = t.lying(BOW)[0]; ok('dropped, it is as worn as before', e?.part.props.$left === 3, e?.part.props.$left); t.at(e.pos.x, e.pos.z); t.step(120); ok('and picked up again too', eq.usesLeft(BOW) === 3, eq.usesLeft(BOW));
   const snap = JSON.parse(JSON.stringify(snapshotCarry(t.ctx))), u = await open(level({ weapons: { kinds: { [BOW]: { uses: 5 } } } })); restoreCarry(u.ctx, snap); ok('and in the next level', u.eq.usesLeft(BOW) === 3); u.w.dispose(); t.w.dispose();
 }
