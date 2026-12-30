@@ -1,0 +1,27 @@
+name: Check published successor starts play
+on:
+  push:
+    branches: ['checks/play-live-f09923a']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Prepare the browser on the runner
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Enter play on the published build
+        run: |
+          node dev/merge/live.mjs https://randolphwhale.github.io/TOYBOX/successor/?notitle\&build=f09923a | tee /tmp/played.log
+          grep -Fx 'build f09923ab71' /tmp/played.log
+          grep -Fx 'mode play errors []' /tmp/played.log
