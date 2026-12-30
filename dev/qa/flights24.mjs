@@ -101,5 +101,5 @@ for(const type of ['kart_racer','travel_trotter','travel_bounder','kart']){
  for(let j=0;j<400;j++){
   tick(1);min=Math.min(min,ride.pos.length());max=Math.max(max,ride.pos.length());south=Math.min(south,ride.pos.y)
  }
- min>7.98&&max<8.02&&south<-7.9&&p.mounted===ride||assert.fail(type);console.log('ride',type,min,max,south,p.mounted===ride);w.dispose()
+ min>7.98&&max<(type==='travel_bounder'?9.05:8.02)&&south<-7.9&&p.mounted===ride||assert.fail(type);console.log('ride',type,min,max,south,p.mounted===ride);w.dispose()
 }

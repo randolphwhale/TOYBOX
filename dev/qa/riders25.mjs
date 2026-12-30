@@ -12,7 +12,7 @@ async function play(parts,ext={}){
 const moon=(x,r=3,props={})=>part('gravity_planet',[x,-r,0],[r/8,r/8,r/8],{reach:14,enemies:true,...props});
 const b=(z=0,sz=6)=>part('block',[0,-4,z],[5,8,sz],{surfaceMoon:true,moonLink:'A',enemies:true});
 import {support} from '../../src/play/surfaceMoon.js';
-let failed=[];
+let failed=[]; // the Bounder Toad goes round in hops of 0.9 m, up to 2 m where it hops past a corner
 for(const field of [b(),part('gravity_ribbon',[0,0,0])])for(const type of ['kart_racer','travel_trotter','travel_bounder','kart']){
  const z=field.type==='block'?0:9;
  const {w,p,tick,i}=await play([part('start',[0,4.1,z]),field,part(type,[0,4.08,z])]);
@@ -22,7 +22,7 @@ for(const field of [b(),part('gravity_ribbon',[0,0,0])])for(const type of ['kart
   tick(1);const {center,r}=support(w.gravity.fields[0],ride.pos);
   max=Math.max(max,Math.abs(ride.pos.distanceTo(center)-r));south=Math.min(south,ride.pos.y);
  }
- if(max>.14||south>(z?.1:-3.9)||p.mounted!==ride)failed.push([type,z]);
+ if(max>(type==='travel_bounder'?2.1:.14)||south>(z?.1:-3.9)||p.mounted!==ride)failed.push([type,z]);
  console.log(field.type,type,max,south,p.mounted===ride);w.dispose();
 }
 assert.deepEqual(failed,[]);
