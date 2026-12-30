@@ -203,7 +203,7 @@ function goHere(ctx, key, defOf) {
   if (!part || (!at && part.type !== 'start')) { sound(ctx, 'empty'); toast(ctx, 'Nowhere to come out: choose where this leads in the editor'); return false; }
   const pose = arrivalPose(part, defOf, at), p = ctx.player, to = p.pos.clone().fromArray(pose.pos);
   sound(ctx, 'whoosh', { pos: p.pos }); try { ctx.particles?.burst('sparkle', p.pos.clone().setY(p.pos.y + 1), { count: 16 }); } catch (e) {}
-  p.teleport(to, pose.yaw); if (at?.def?.doorway?.front) ctx.camera?.snapFront?.(); at?.arrived?.();
+  p.teleport(to, pose.yaw); if (at?.def?.doorway?.front && !p.mounted) ctx.camera?.snapFront?.(); at?.arrived?.();
   sound(ctx, 'door', { pos: to, pitch: 1.2 }); try { ctx.particles?.burst('sparkle', to.clone().setY(to.y + 1), { count: 20 }); } catch (e) {}
   return true;
 }

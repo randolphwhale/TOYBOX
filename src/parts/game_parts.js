@@ -9,7 +9,7 @@
 //   star_gate      bars across a path that drop once the save holds N stars (in a game) or N stars were collected (in a single level).
 import { fitLine } from '../gfx/signText.js';
 import * as THREE from 'three';
-import { Mech, num, str, bool } from './mech_util.js';
+import { Mech, num, str, bool, toLocal } from './mech_util.js';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { box, sensorCyl } from '../collision/shapes.js';
 import { fitHubLabel, activeRunner, describeTarget, travelVia, goneThrough, snapshotCarry, ensureHub, targetOptions } from '../systems/hub.js';
@@ -150,7 +150,8 @@ class ProgressDoor extends Mech {
     if (r.plaque) r.plaque.position.y = this.plY + Math.sin(this.t * 1.6 + this.pos.x) * 0.08;
     if (this.warnT > 0) this.warnT -= dt;
     const l = this.playerLocal(); if (!l || this.used) return;
-    const inside = Math.abs(l.x) < DW / 2 - 0.25 && l.z < DD / 2 + 0.25 && l.z > -DD / 2 && l.y > -0.6 && l.y < this.promptHeight;
+    const ride = this.player.mounted, at = ride?.body && ride.pos ? toLocal(this, ride.pos) : l, reach = at === l ? 0 : (ride.body.radius || 0) * 0.35; // riding, his seat is behind the nose of what he rides
+    const inside = Math.abs(at.x) < DW / 2 - 0.25 && at.z < DD / 2 + 0.25 + reach && at.z > -DD / 2 && at.y > -0.6 && at.y < this.promptHeight;
     if (!inside) { if (this.t > 0.4) this.armed = true; return; }
     if (!this.armed || !this.target || this.player?.dead) return;
     if (this.info.locked || this.info.ok === false) {
