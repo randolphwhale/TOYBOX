@@ -1,0 +1,93 @@
+name: Verify spare weapons and compare a legacy snow level
+on:
+  push:
+    branches: ['checks/meadow-compare-a053607']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Compare the same weapon changes at rest and in motion
+        run: |
+          cat > swap-diagnostic.mjs <<'EOF'
+          import { engine, makeWorld, stubInput, setInput } from './dev/qa/lib.mjs';
+          const {registry} = await engine(); await registry.ensureAll();
+          const P = (type,id,pos,props={},scale=[1,1,1]) => ({type,id,pos,rot:0,yaw:0,scale,props});
+          for (const who of ['lad','lass']) for (const moving of [false,true]) {
+            const w = await makeWorld({version:1,name:'Swap',settings:{killY:-20},parts:[P('block','floor',[0,-1,0],{},[120,1,60]),P('start','s',[0,0,0],{who})]});
+            const inp=stubInput(); setInput(w,inp);
+            const eq=w.ctx.equipment, frames=n=>{for(let i=0;i<n;i++){w.update(1/60);inp.clearEdges?.();}};
+            frames(3);
+            for(const id of ['squeaky_mallet','grappling_hook']) {
+              eq.give(id); eq.select(eq.list.indexOf(id));
+              if (moving) w.player.teleport({x:9,y:0.05,z:0});
+              frames(15);
+            }
+            if (eq.active !== 'grappling_hook') throw Error('hook unavailable');
+            let errors=0,other=0,first='';
+            const orig=console.error, warn=console.warn;
+            console.warn=console.error=(...args)=>{
+              const log=args.map(e=>e?.stack || String(e)).join(' ');
+              if (log.includes('WeaponStance.pose') && log.includes("reading 'at'")) {errors++; if(!first)first=log.split('\n').slice(0,2).join(' ');}
+              else {other++;orig(...args);}
+            };
+            inp.swap.pressed=inp.swap.held=true; frames(1); inp.swap.pressed=inp.swap.held=false; inp.swap.released=true; frames(1);inp.swap.released=false;
+            frames(58); console.error=orig;console.warn=warn;
+            console.log('SWAP',who,moving?'after teleport':'idle',eq.active,'stance errors',errors,'other',other,first);
+            if (eq.active !== 'squeaky_mallet') throw Error('mallet unavailable');
+            w.dispose();
+          }
+          EOF
+          for ref in aefc1ca6541bcdcbc73bf83ec7580c8a781e41e6 15403996971b6ef66ae2fe72ed4205e00578b986; do
+            git checkout --detach "$ref"
+            echo "TESTING $ref"
+            node swap-diagnostic.mjs
+          done
+      - name: Keep the same seed and sample the actual penguin path in the old showcase
+        run: |
+          cat > snow-check.mjs <<'EOF'
+          import { showcases, makeWorld, seedRandom, silence } from './dev/qa/lib.mjs';
+          import { readFileSync } from 'node:fs';
+          const old=JSON.parse(readFileSync('dev/qa/snapshots/level.compat.json')).levels;
+          const levels=await showcases('frost:Frostfiddle_Peaks');
+          for (const {level,key} of levels) {
+            const animals=level.parts.filter(e=>e.type.includes('penguin')); if(!animals.length) continue;
+            const rs=seedRandom(1234),q=silence();
+            const w=await makeWorld(level,{scene:false});
+            const track={};
+            const round=v=>v.toArray().map(x=>+x.toFixed(3));
+            for(let i=0;i<=300;i++) {
+              if(i) w.update(1/60);
+              if(i%30) continue;
+              for (const e of w.entities.filter(e=>e.part?.type.includes('penguin'))) {
+                const row=track[e.part.id]??=[];
+                row.push([i,...round(e.pos),+e.yaw?.toFixed(3),e.st,e.body?.ground?.owner?.part?.type]);
+              }
+            }
+            w.dispose();q.restore();rs();
+            for(const [id,row] of Object.entries(track)) {
+              const expected=old[key]?.pos?.[id]; if (!expected) continue;
+              const off=Math.hypot(...expected.slice(1).map((x,i)=>x-row.at(-1)[i+1]));
+              console.log('SNOW',key,id,JSON.stringify(expected),off.toFixed(3));
+              if (key==='frost:Frostfiddle_Peaks' || off>.5) console.log('PATH',id,JSON.stringify(row));
+            }
+          }
+          EOF
+          for ref in aefc1ca6541bcdcbc73bf83ec7580c8a781e41e6 c137516bb88e89a7e24d7911ea9d6aea6a86f8e1 a053607ef8bd18cfd38c785aa8c5a04657267e22; do
+            git checkout --detach "$ref"
+            echo "TESTING $ref"
+            node snow-check.mjs
+            node dev/qa/level.compat.mjs frost --self || echo "Differences in snow levels on $ref"
+          done
+          echo 'TESTING with previous collision behavior'
+          git show aefc1ca6:src/collision/CollisionWorld.js > src/collision/CollisionWorld.js
+          node snow-check.mjs
