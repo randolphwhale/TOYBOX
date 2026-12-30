@@ -296,7 +296,7 @@ export function createObjectives(ctx) {
         else if (ob.type === 'stat') n = ctx.growth?.value?.(ob.tag || 'might') || 0;
         else if (ob.type === 'daytime') n = low(ctx.clock?.phase) === low(ob.tag) || matchesSchedule(ob.tag, ctx.clock, ctx.weather?.kind, ctx.save) ? ob.count : 0;
         else if (ob.type === 'quest') n = (ctx.quests?.state?.(ob.tag) || O.questState(ob.tag)) === 'done' ? ob.count : 0;
-        else if (ob.type === 'party') n = (ctx.party?.others || 0) + (ctx.helpers?.list.length || 0);
+        else if (ob.type === 'party') n = (ctx.crew?.others || 0) + (ctx.helpers?.list.length || 0);
         else if (ob.type === 'donate' || ob.type === 'decorate') { const H = ctx.kits?.home, wanted = (v) => !ob.tag || low(v) === low(ob.tag); n = !H ? 0 : ob.type === 'donate' ? Object.keys(H.home?.museum || {}).filter(wanted).length : Math.max(0, ...(H.decor?.zones?.() || []).map((z) => z.data().items.filter((v) => wanted(v[0])).length)); if (ob.type === 'donate' && ob.tag && n) n = ob.count; }
         else if (ob.type === 'reach') {
           n = (!ob.during || matchesSchedule(ob.during, ctx.clock, ctx.weather?.kind, ctx.save)) && O._reached(ob) ? ob.count : 0;

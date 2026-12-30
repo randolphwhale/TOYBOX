@@ -46,7 +46,8 @@ export function pickColour(rules) {
 }
 export function nextRuleId(rules) { let m = 0; for (const r of rules || []) { const k = /^r(\d+)/.exec(str(r?.id)); if (k) m = Math.max(m, +k[1]); } return 'r' + (m + 1); }
 // the outfits rules can name: the open level's, on top of its area's and game's
-export const outfitsHere = (level = viewState.ed?.store?.getLevel?.()) => (level ? settingsOf(level, gameSettings(viewState.game?.() || null)).wardrobe?.outfits : null) || {};
+const levelNow = () => { const store = viewState.ed?.store; return store?.getLevel ? store.getLevel() : null; }; // not as a default argument: the build tool breaks a chain of ?. there
+export const outfitsHere = (level = levelNow()) => (level ? settingsOf(level, gameSettings(viewState.game?.() || null)).wardrobe?.outfits : null) || {};
 const outfitName = (id) => outfitsHere()[id]?.name || id;
 // Private signals ("~Switch 1") read as "Switch 1" in sentences and titles.
 export function forDisplay(x) {

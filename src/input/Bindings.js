@@ -63,6 +63,7 @@ const FOOT_DEFS = [
   ['wardrobe', 'Wardrobe', 'Change what Lad is wearing (also: hold Change gear)', 'Extras'],
   ['decorate', 'Decorate', 'Decorate the home plot or room you stand in (levels with the Home kit)', 'Extras'],
   ['map', 'Map', 'Open the map, in a level that has one: where the hero has been, goals and places to travel to', 'Extras'],
+  ['party', 'Next party member', 'Play the next one of the party, in a level where someone joined. With Shift: the one before', 'Extras'],
   ['spell1', 'Spell 1', 'Pick spell card 1: Attack now casts it. Press again to put it away', 'Spells'], ['spell2', 'Spell 2', 'Pick spell card 2', 'Spells'],
   ['spell3', 'Spell 3', 'Pick spell card 3', 'Spells'], ['spell4', 'Spell 4', 'Pick spell card 4', 'Spells'],
   ['spell5', 'Spell 5', 'Pick spell card 5', 'Spells'], ['spell6', 'Spell 6', 'Pick spell card 6', 'Spells'],
@@ -147,7 +148,7 @@ const DEFAULTS = {
   foot: {
     up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), run: D(), crouch: D('ShiftLeft'),
     action: D('KeyQ', 'Enter', 'KeyO'), dive: D('KeyE'), spin: D(null, 'Comma', 'KeyU', 'Mouse0'), attack: D(null, 'Slash', 'KeyH', 'Mouse2'), aim: D(null, 'Period', 'Semicolon', 'Mouse1'),
-    cast: D('KeyF'), swap: D('KeyC'), drop: D('Digit0'), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), wardrobe: D(), // T: M is the IJKL preset's zoom-out
+    cast: D('KeyF'), swap: D('KeyC'), drop: D('Digit0'), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), party: D('Digit9'), wardrobe: D(), // T: M is the IJKL preset's zoom-out
     spell1: D('Digit1'), spell2: D('Digit2'), spell3: D('Digit3'), spell4: D('Digit4'), spell5: D('Digit5'), spell6: D('Digit6'),
     spellPrev: D('BracketLeft'), spellNext: D('BracketRight'),
     lookLeft: D(null, 'ArrowLeft', 'KeyJ'), lookRight: D(null, 'ArrowRight', 'KeyL'), lookUp: D(null, 'ArrowUp', 'KeyI'), lookDown: D(null, 'ArrowDown', 'KeyK'),

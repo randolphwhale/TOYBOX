@@ -14,10 +14,10 @@ const CHANNEL = /channel|signal|^(in|out|input|output|when|opens|sets|a|b)\d?$/i
 const HOOKS = { // state that a kind owns, by the name its system gave it (ctx.rewind.add)
   items: ['ammo', 'satchel', 'bag', 'wardrobe', 'spells', 'fusion', 'making', 'hatchery', 'effects'],
   things: ['garage', 'stable'],
-  goals: ['rules', 'objectives', 'quests', 'helpers', 'quest', 'puzzle', 'battle', 'challenge', 'pals'],
+  goals: ['rules', 'objectives', 'quests', 'helpers', 'crew', 'quest', 'puzzle', 'battle', 'challenge', 'pals'],
 };
 const COUNTS = { coins: 'coins', found: 'coins', stars: 'coins', keys: 'doors' };
-const SAVED = { goals: ['flags', 'vars', 'quests', 'goals', 'helpers', 'party', 'cards', 'home', 'battle'], items: ['inventory', 'satchel', 'bag', 'bonuses', 'opened', 'gear', 'wardrobe'] };
+const SAVED = { goals: ['flags', 'vars', 'quests', 'goals', 'helpers', 'crew', 'party', 'cards', 'home', 'battle'], items: ['inventory', 'satchel', 'bag', 'bonuses', 'opened', 'gear', 'wardrobe'] };
 const SHOWS = new Set(['appear', 'vanish', 'toggle']), WORKS = new Set(['open', 'close', 'lock', 'unlock', 'motionStart', 'motionStop', 'motionReverse', 'waterLevel', 'drain', 'setProp', 'setBehaviour', 'setSpeed']);
 const own = (e) => { const v = e?.part?.props?.$dies; return v === 'stay' || v === 'back' ? v : null; };
 const shot = (e) => !!e?.isProjectile || /^proj_/.test(e?.part?.type || '');

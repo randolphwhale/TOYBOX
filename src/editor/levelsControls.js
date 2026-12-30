@@ -23,6 +23,7 @@ export function levelsControls(st, why, put, { level = {}, row, note, cls = { se
     note(`Level ${L.top} takes ${all} XP in all${L.from.enemy ? `, or about ${Math.ceil(all / L.from.enemy)} ordinary enemies` : ''}.` + (L.on === undefined && why ? ` Lad has levels here because ${why}.` : '')));
   out.push(h('b', { class: 'lv-head', style: { display: 'block', margin: '8px 0 2px', font: '800 12px var(--font)' } }, 'What gives XP'));
   for (const [k, label] of XP_FROM) out.push(row(label, num(L.from[k], 0, 9999, label, (v) => set({ from: { ...L.from, [k]: v } }, 'XP: ' + label.toLowerCase()), 'from-' + k), h('small', {}, 'XP')));
+  out.push(row('Goes to', pick([['one', 'Whoever is played'], ['all', 'The whole party']], L.share, 'Who gets the XP', (share) => set({ share }, 'Who gets the XP'), 'share')));
   out.push(note('An enemy\u2019s own XP bar, in its panel, gives more or less than this. A boss gives ten times as much. Rules can give XP too.'));
   out.push(h('b', { class: 'lv-head', style: { display: 'block', margin: '8px 0 2px', font: '800 12px var(--font)' } }, 'What a level gives Lad'));
   const change = (i, patch) => set({ gives: patch ? L.gives.map((g, j) => (j === i ? { ...g, ...patch } : g)) : L.gives.filter((_, j) => j !== i) }, 'What a level gives');
