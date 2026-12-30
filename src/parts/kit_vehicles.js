@@ -150,7 +150,7 @@ function buildStarter() {
   add('start', [0, 1, 18], { yaw: 180 });
   add('vh_sprocket', [-6, 1, 10], { yaw: 180 }); add('vh_dune_hopper', [0, 1, 10], { yaw: 180 }); add('vh_hoverbike', [6, 1, 10], { yaw: 180 });
   add('vh_service_pad', [0, 1, -6]); add('vh_motorboat', [28, 0.6, 0], { yaw: 90 }); add('vh_wind_sock', [-10, 1, -10]);
-  add('signpost', [3, 1, 16], { props: { text: 'Your driving game starts here: add vehicles from the Vehicles tab, then a path_track for NPC drivers.' } });
+  add('signpost', [3, 1, 16], { props: { text: 'Your driving game starts here: add karts from the Karts tab and machines from the Rides tab, then a path_track for NPC drivers.' } });
   return { version: 1, name: 'Starter: Driving Meadow', franchise: 'meadow', settings: { sky: 'day', killY: -20, timeLimit: 0, gravity: 1 }, parts: P };
 }
 let _sc = null;

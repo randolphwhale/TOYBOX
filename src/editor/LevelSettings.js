@@ -24,6 +24,7 @@ import {editAreas} from './AreaStudio.js';
 //   settings.systems = the Systems & displays list (game/systemsRecord.js). It took over from settings.hud, settings.timer and settings.kits,
 //   which are still read.   settings.inherit = 'level': this area uses the level's settings where it has none (game/forPlay.js)
 import { CATEGORIES, FRANCHISES, CHANNELS, getFranchise } from '../core/constants.js';
+import { shelfOf } from '../systems/rideGroups.js';
 import * as OBJ from '../systems/objectives.js';
 import * as API from '../systems/api.js';
 import { icon } from './icons.js';
@@ -175,7 +176,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   out.push(...registeredSections(ui, ed, lvl, st));
   // ---- In this level
   const counts = {}, frc = {};
-  for (const p of lvl.parts) { const d = ed.def(p.type); const c = d?.category || 'other'; counts[c] = (counts[c] || 0) + 1; const f = d?.franchise; if (f) frc[f] = (frc[f] || 0) + 1; }
+  for (const p of lvl.parts) { const d = ed.def(p.type); const c = shelfOf(d) || 'other'; counts[c] = (counts[c] || 0) + 1; const f = d?.franchise; if (f) frc[f] = (frc[f] || 0) + 1; }
   out.push(sec('In this level', h('div', { class: 'tb-stats' }, CATEGORIES.filter((c) => counts[c.id]).map((c) => h('button', { class: 'tb-stat', 'data-tip': `Select all ${c.label.toLowerCase()}`, 'data-sub': 'and fly the camera to them', html: `${icon(ui.catStyle(c.id).icon, 18)}<b>${counts[c.id]}</b>${c.label}`, onclick: () => ed.selectCategory(c.id) })),
     lvl.parts.length ? null : h('div', { class: 'tb-stat', style: { gridColumn: '1/-1' } }, 'No parts yet')),
   Object.keys(frc).length ? h('div', { class: 'tb-frstats' }, FRANCHISES.filter((f) => frc[f.id]).map((f) => h('button', { class: 'tb-frstat', style: { '--fr': hex(f.color) }, 'data-tip': f.label, 'data-sub': `${frc[f.id]} parts • click to select them`, onclick: () => ed.selectFranchise?.(f.id) }, h('i', {}, glyph(f)), h('b', {}, String(frc[f.id]))))) : null));
