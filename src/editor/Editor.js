@@ -40,6 +40,7 @@ import './tools/volumeTool.js';
 import { zoneInfo } from './tools/deathZoneTool.js';
 import { bandTools } from './tools/bandTool.js'; // 2D Paths: draw and bend them, build along them, and what stands on them goes with them
 import { sameSpot } from './tools/duplicateHint.js'; // fx_overlap: hint + one-click fix for a part placed exactly on an identical one
+import { shelfOf } from '../systems/rideGroups.js';
 import './panels/behaviorPanel.js';
 import './panels/cameraPanel.js';
 import './game/DialogueEditor.js';
@@ -531,7 +532,7 @@ export class Editor {
   }
   // select every part of a category (from the "In this level" list) and glide the camera to them
   selectCategory(cat) {
-    const ids = this.store.parts.filter((p) => (this.def(p.type)?.category || 'other') === cat).map((p) => p.id);
+    const ids = this.store.parts.filter((p) => (shelfOf(this.def(p.type)) || 'other') === cat).map((p) => p.id);
     if (!ids.length) return;
     if (this.tool !== 'select') this.setTool('select');
     this.setSelection(ids); this.focusSelection();

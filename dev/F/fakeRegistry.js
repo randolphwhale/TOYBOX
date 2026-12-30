@@ -1,4 +1,5 @@
 import { CATEGORIES } from '../../src/core/constants.js';
+import { shelfOf } from '../../src/systems/rideGroups.js';
 // Fake part defs for the editor harness (real ones come from other streams).
 const N = (label, def, min, max, step) => ({ type: 'number', label, default: def, min, max, step });
 const defs = [
@@ -26,5 +27,5 @@ const defs = [
 const map = new Map(defs.map((d) => [d.id, d]));
 export const fakeRegistry = {
   getDef: (id) => map.get(id), allDefs: () => defs,
-  byCategory: () => CATEGORIES.map((c) => ({ ...c, defs: defs.filter((d) => d.category === c.id && !d.hidden) })),
+  byCategory: () => CATEGORIES.map((c) => ({ ...c, defs: defs.filter((d) => shelfOf(d) === c.id && !d.hidden) })),
 };

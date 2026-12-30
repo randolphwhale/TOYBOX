@@ -2,6 +2,7 @@ import {Frustum,Matrix4} from 'three';
 import { inForce } from './SystemsDisplays.js';
 import {trialFor} from './tryPart.js';
 import { CATEGORIES, SKIES } from '../core/constants.js';
+import { shelfOf } from '../systems/rideGroups.js';
 import { LevelStore } from '../core/LevelStore.js';
 import { exportLevel as shareExportLevel, LONG_CODE } from '../core/share/index.js';
 import { installShare, openLevelExport, openImportDialog, openLibrary, downloadLevelFile, openAddToGame, checkShareLink as shareCheckLink } from './share/install.js';
@@ -42,9 +43,9 @@ export const CAT_STYLE = {
   land: { color: '#3fb950', bg: '#e3f8e6', icon: 'land' }, water: { color: '#1fa2f0', bg: '#e0f3ff', icon: 'water' },
   items: { color: '#e5a000', bg: '#fff4d6', icon: 'items' }, powerups: { color: '#e9559b', bg: '#ffe6f2', icon: 'powerups' },
   enemies: { color: '#ef4b4b', bg: '#ffe6e6', icon: 'enemies' }, contraptions: { color: '#8a5cf6', bg: '#efe8ff', icon: 'contraptions' },
-  obstacles: { color: '#f07a1a', bg: '#ffeedd', icon: 'obstacles' }, vehicles: { color: '#16a99c', bg: '#dcf7f3', icon: 'vehicles' },
+  obstacles: { color: '#f07a1a', bg: '#ffeedd', icon: 'obstacles' }, karts: { color: '#16a99c', bg: '#dcf7f3', icon: 'vehicles' },
   gear: { color: '#d0433b', bg: '#ffe7e2', icon: 'gear' }, spells: { color: '#8f4fe0', bg: '#f1e6ff', icon: 'spells' },
-  sports: { color: '#2b9a4a', bg: '#e1f6e3', icon: 'sports' }, mounts: { color: '#b0713a', bg: '#f8eadb', icon: 'mounts' },
+  sports: { color: '#2b9a4a', bg: '#e1f6e3', icon: 'sports' }, rides: { color: '#b0713a', bg: '#f8eadb', icon: 'mounts' },
   characters: { color: '#d9587a', bg: '#ffe6ee', icon: 'characters' }, logic: { color: '#3f6fd8', bg: '#e4ecff', icon: 'logic' },
 };
 CAT_STYLE.favs = { color: '#f0a500', bg: '#fff4d6', icon: 'starFill' };
@@ -59,11 +60,11 @@ const CAT_TIPS = {
   enemies: 'Most enemies can be stomped. Give them some flat ground to walk on.',
   contraptions: 'Switches and doors on the same channel letter are linked. Moving parts show their path when selected.',
   obstacles: 'Hazards hurt the hero, so leave a safe path (and maybe a heart).',
-  vehicles: 'Walk up to it and press {action} to ride. Flying craft take off with Jump.',
+  karts: 'For racing. Walk up to one and press {action} to get in. Drive into a Garage Bay to change it.',
   gear: 'Weapons & tools: the hero picks them up and can carry three: one in each hand and one on the back. Two if one of them takes both hands. Level settings has starting gear and the Weapons window.',
   spells: 'Spell cards add a spell to the hero\'s deck (up to 5). Picking up a duplicate levels it up.',
   sports: 'Balls and goals: kick or throw balls into goals to score. Add a Score objective in Level settings.',
-  mounts: 'Walk up and press {action} to ride. Mounts have their own jumps and abilities.',
+  rides: 'For platforming and adventure. Each ride moves in its own way, so build the level around what it can do. Walk up to one and press {action} to get on.',
   characters: 'Every level needs Lad: he begins where he stands. Townsfolk chat, hand out quests and run shops. Select one to edit its lines, quest and what it wants.',
   logic: 'Gates, timers, sensors, cutscene cameras and enemy waves. Wire them up with channel letters: an output channel drives every input on the same letter.',
   templates: 'Places a whole group at once. Press R to rotate before placing; one Ctrl+Z removes the whole group.',
@@ -620,8 +621,8 @@ export class EditorUI {
   }
   openPartInfo(d) {
     if (!d) return;
-    const ed = this.ed; const s = d.size || [1, 1, 1]; const cs = catStyle(d.category);
-    const catLabel = d.isStamp ? (d.userStamp ? 'Your stamp' : 'Blueprint stamp') : d.category === 'templates' ? 'Template' : CATEGORIES.find((c) => c.id === d.category)?.label ?? d.category;
+    const ed = this.ed; const s = d.size || [1, 1, 1]; const cs = catStyle(shelfOf(d));
+    const catLabel = d.isStamp ? (d.userStamp ? 'Your stamp' : 'Blueprint stamp') : d.category === 'templates' ? 'Template' : CATEGORIES.find((c) => c.id === shelfOf(d))?.label ?? d.category;
     const props = Object.entries(d.props || {}).map(([k, p]) => p?.label || humanKey(k)).filter(Boolean);
     const big = this.thumbEl(d, 120); big.classList.add('tb-info-big');
     const inLevel = ed.store.parts.filter((p) => p.type === d.id).length;
@@ -644,7 +645,7 @@ export class EditorUI {
         d.userStamp ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Name'), h('input', { class: 'tb-text tb-stamp-rename', type: 'text', maxlength: 40, value: d.label })) : null,
         parts ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Contains'), h('p', {}, parts.join(', '))) : null,
         props.length ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Settings you can change'), h('p', {}, props.join(' • '))) : null,
-        CAT_TIPS[d.category] ? h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>' + descHTML(CAT_TIPS[d.category]) + '</div>' }) : null),
+        CAT_TIPS[shelfOf(d)] ? h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>' + descHTML(CAT_TIPS[shelfOf(d)]) + '</div>' }) : null),
       foot: [d.userStamp ? h('button', { class: 'tb-act danger', onclick: (e) => { const b = e.currentTarget; if (!b.dataset.armed) { b.dataset.armed = '1'; b.lastChild.textContent = 'Click again to delete'; return; } ed.deleteStamp(d.id); this.modal.close(); this.toast('Deleted stamp “' + d.label + '”', '', 1600); } }, h('span', { html: icon('trash', 18) }), h('span', {}, 'Delete stamp')) : null,
         d.userStamp ? h('button', { class: 'tb-act', onclick: () => { const nm = this.modal.cur?.back.querySelector('.tb-stamp-rename'); if (nm) { ed.renameStamp(d.id, nm.value); this.modal.close(); this.toast('Renamed', 'good', 1000); } } }, h('span', { html: icon('pencil', 18) }), 'Rename') : null,
         h('button', { class: 'tb-act', onclick: () => { ed.toggleFav(d.id); this.modal.close(); } }, h('span', { html: icon(fav ? 'starFill' : 'starOutline', 18) }), fav ? 'Unfavourite' : 'Favourite'),
@@ -1092,8 +1093,8 @@ const shellMethods = {
       let defs = []; try { defs = (ed.registry.search?.(ql) || []).filter((d) => !d.hidden).slice(0, 10); } catch (e) {}
       const tpl = [...(ed.tplDefs?.values() || []), ...(ed.stampDefs?.values() || [])].filter((d) => matchScore(ql, d.label));
       [...tpl.slice(0, 4), ...defs].forEach((d, i) => {
-        const hits = []; matchScore(ql, d.label || d.id, hits); const locked = isLocked(d); const cs = catStyle(d.category);
-        out.push({ kind: 'part', id: 'part:' + d.id, label: d.label || d.id, sub: (locked ? 'Locked • ' : '') + (d.isTemplate ? (d.isStamp ? 'Stamp' : 'Template') : (CATEGORIES.find((c) => c.id === d.category)?.label || d.category)) + (getFranchise(d.franchise) ? ' • ' + getFranchise(d.franchise).label : ''),
+        const hits = []; matchScore(ql, d.label || d.id, hits); const locked = isLocked(d); const cs = catStyle(shelfOf(d));
+        out.push({ kind: 'part', id: 'part:' + d.id, label: d.label || d.id, sub: (locked ? 'Locked • ' : '') + (d.isTemplate ? (d.isStamp ? 'Stamp' : 'Template') : (CATEGORIES.find((c) => c.id === shelfOf(d))?.label || d.category)) + (getFranchise(d.franchise) ? ' • ' + getFranchise(d.franchise).label : ''),
           def: d, color: cs.color, icon: cs.icon, hits, score: 70 - i * 3 + (matchScore(ql, d.label) > 100 ? 25 : 0), locked, run: () => (locked ? this.lockedClick?.(d) : ed.pickType(d.id)) });
       });
       const scs = (() => { try { return [...(this.specialShowcases?.() || []), ...(this.showcases?.() || [])]; } catch (e) { return []; } })();

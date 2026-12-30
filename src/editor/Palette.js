@@ -24,6 +24,7 @@ import { icon } from './icons.js';
 import { h, esc } from './dom.js';
 import { getItem, setItem } from './Storage.js';
 import { scoreDef } from '../registry.js';
+import { shelfOf } from '../systems/rideGroups.js';
 import { ensureKits, isKitLoaded } from '../kits/load.js';
 
 export const UI_KEY = 'toybox.ui.v1';
@@ -77,11 +78,12 @@ export function expandSynonyms(words) {
   return alts.slice(0, 10);
 }
 // "in:frost cat:enemies #boss spiky is:fav" -> {text: 'spiky', fr: ['frost'], cat: 'enemies', tags: ['boss'], fav: true}
+const OLD_CATS = { vehicle: 'rides', vehicles: 'rides', mount: 'rides', mounts: 'rides' }; // cat:mounts, from before Karts and Rides
 export function parseQuery(q, franchises = FRANCHISES, categories = CATEGORIES) {
   const out = { text: '', fr: [], cat: '', tags: [], fav: false, recent: false, raw: String(q || '') };
   const rest = [];
   const frBy = (s) => franchises.find((f) => f.id === s || String(f.label).toLowerCase().replace(/[^a-z0-9]/g, '') === s || String(f.label).toLowerCase().split(/\s+/).includes(s) || f.id.startsWith(s) && s.length >= 3);
-  const catBy = (s) => categories.find((c) => c.id === s || String(c.label).toLowerCase() === s || c.id.startsWith(s) && s.length >= 3 || String(c.label).toLowerCase().startsWith(s) && s.length >= 3);
+  const catBy = (s0) => { const s = OLD_CATS[s0] || s0; return categories.find((c) => c.id === s || String(c.label).toLowerCase() === s || c.id.startsWith(s) && s.length >= 3 || String(c.label).toLowerCase().startsWith(s) && s.length >= 3); };
   for (const tok of String(q || '').toLowerCase().split(/\s+/).filter(Boolean)) {
     let m;
     if ((m = /^(in|set|toyset|world|fr):(.+)$/.exec(tok))) { const f = frBy(m[2].replace(/[^a-z0-9]/g, '')); if (f) out.fr.push(f.id); continue; }
@@ -339,7 +341,7 @@ export const paletteMethods = {
   thumbEl(def, size = 64) {
     if (!def) return h('div', { class: 'tb-thumb' });
     const url = peekThumbnail(def.id);
-    const cs = this.palCatStyle(def.category);
+    const cs = this.palCatStyle(shelfOf(def));
     const dim = size === 64 ? {} : { width: size + 'px', height: size + 'px' }; // 64 = palette tile: CSS sizes it (52 px in the compact layout)
     if (url === undefined) {
       const el = h('div', { class: 'tb-thumb loading' + (def.stub ? ' stub' : ''), dataset: { thumb: def.id, size: String(size) }, style: { background: cs.bg, color: cs.color, ...dim }, html: icon(def.icon && def.isTemplate ? def.icon : cs.icon, Math.round(size * 0.42)) });
@@ -401,7 +403,7 @@ export const paletteMethods = {
   },
   renderRail(cats = this.railCats(), sc = null) {
     const q = String(this.search || '').trim();
-    const SHORT = { contraptions: 'Gadgets', obstacles: 'Hazards', powerups: 'Powers', gear: 'Gear', vehicles: 'Rides', sports: 'Sports', characters: 'People', logic: 'Logic' };
+    const SHORT = { contraptions: 'Gadgets', obstacles: 'Hazards', powerups: 'Powers', gear: 'Gear', sports: 'Sports', characters: 'People', logic: 'Logic' };
     const META = new Set(['favs', 'recent', 'kits', 'templates', 'stamps']);
     this.rail.replaceChildren(...cats.map((c) => {
       if (c.id === 'recent' && !c.defs.length) return null;
@@ -453,8 +455,8 @@ export const paletteMethods = {
     if (pq.tags.length) list = list.filter((d) => pq.tags.every((t) => (d.tags || []).some((x) => String(x).toLowerCase().startsWith(t)) || String(d.id).includes(t)));
     if (pq.fav) list = list.filter((d) => this.ed.favs.has(d.id));
     if (pq.recent) { const r = new Set(this.recentIds()); list = list.filter((d) => r.has(d.id)); }
-    const counts = {}; for (const d of list) counts[d.category] = (counts[d.category] || 0) + 1;
-    if (pq.cat) list = list.filter((d) => d.category === pq.cat);
+    const counts = {}; for (const d of list) { const s = shelfOf(d); counts[s] = (counts[s] || 0) + 1; }
+    if (pq.cat) list = list.filter((d) => shelfOf(d) === pq.cat);
     // templates and stamps whose names match
     let extra = [];
     if (toks.length && !pq.cat && !pq.tags.length && !pq.fav) { const tq = pq.text; extra = [...this.ed.tplDefs.values(), ...this.stampDefsFiltered()].filter((d) => String(d.label).toLowerCase().includes(tq)); }

@@ -20,6 +20,7 @@ import { setRegistryForValidation } from './core/LevelStore.js';
 import FRANCHISE_MODULES, { IS_EAGER, LAZY_FRANCHISES, loadFranchise, ensureShows, getShowcases, getSpecialShowcases } from './franchises/index.js';
 import { IDS, EXT, DEPS } from './franchises/manifest.gen.js';
 import * as API from './systems/api.js';
+import { shelfOf } from './systems/rideGroups.js';
 import { ensureKits, kitsFor, vendorItems } from './kits/load.js';
 import { PACKS } from './packs/config.js';
 import { packOf, ensurePacks, isPackLoaded, onPackLoaded, chunkPacks, loadedPacks } from './packs/index.js';
@@ -242,7 +243,7 @@ const idx = new WeakMap();
 const words = (s) => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 function indexOf(d) {
   let e = idx.get(d); if (e) return e;
-  const fr = FR_BY_ID.get(d.franchise); const cat = CAT_BY_ID.get(d.category);
+  const fr = FR_BY_ID.get(d.franchise); const cat = CAT_BY_ID.get(shelfOf(d));
   const label = String(d.label || d.id).toLowerCase();
   const lw = words(label);
   const tw = [...words(d.id), ...(d.tags || []).flatMap(words), ...words(cat?.label), ...words(d.category)];
@@ -325,10 +326,10 @@ export function scoreDef(d, q, fuzzy = true) {
 // ranked matches: strict word matches first; typo-tolerant matches only when the strict pass finds almost nothing
 function rankedMatches(toks, fs, category) {
   const out = [];
-  for (const d of all()) { if (!visible(d, fs) || (category && d.category !== category)) continue; const s = toks.length ? scoreDef(d, toks, false) : 1; if (s > 0) out.push([s, d]); }
+  for (const d of all()) { if (!visible(d, fs) || (category && shelfOf(d) !== category)) continue; const s = toks.length ? scoreDef(d, toks, false) : 1; if (s > 0) out.push([s, d]); }
   if (toks.length && out.length < 4) {
     const have = new Set(out.map((x) => x[1]));
-    for (const d of all()) { if (have.has(d) || !visible(d, fs) || (category && d.category !== category)) continue; const s = scoreDef(d, toks, true); if (s > 0) out.push([s, d]); }
+    for (const d of all()) { if (have.has(d) || !visible(d, fs) || (category && shelfOf(d) !== category)) continue; const s = scoreDef(d, toks, true); if (s > 0) out.push([s, d]); }
   }
   out.sort((a, b) => b[0] - a[0] || String(a[1].label).localeCompare(String(b[1].label)));
   return out.map((x) => x[1]);
@@ -344,10 +345,10 @@ export const registry = {
   getDef: (id) => defs.get(id),
   allDefs: () => all().slice(),
   // palette-visible defs grouped by category (hidden defs like projectiles are excluded); optional franchise filter
-  byCategory: (opts = {}) => { const fs = frSet(opts?.franchise); return cached('bc:' + frKey(fs), () => CATEGORIES.map((c) => ({ ...c, defs: all().filter((d) => d.category === c.id && visible(d, fs)) }))); },
+  byCategory: (opts = {}) => { const fs = frSet(opts?.franchise); return cached('bc:' + frKey(fs), () => { const on = {}; for (const d of all()) if (visible(d, fs)) (on[shelfOf(d)] ||= []).push(d); return CATEGORIES.map((c) => ({ ...c, defs: on[c.id] || [] })); }); },
   // browsing shelves: the toypacks, then (with the Legacy library shown) the 16 legacy worlds as "Legacy" shelves
   franchises: () => cached('fr', () => {
-    const shelf = (f, test, extra) => { let count = 0; const byCategory = {}; for (const d of all()) if (!d.hidden && test(d)) { count++; byCategory[d.category] = (byCategory[d.category] || 0) + 1; } return { ...f, ...extra, count, byCategory }; };
+    const shelf = (f, test, extra) => { let count = 0; const byCategory = {}; for (const d of all()) if (!d.hidden && test(d)) { count++; const s = shelfOf(d); byCategory[s] = (byCategory[s] || 0) + 1; } return { ...f, ...extra, count, byCategory }; };
     const packs = TOYPACKS.map((p) => shelf(p, (d) => packOfDef(d) === p.id, { toypack: true }));
     if (!showLegacy) return packs;
     return [...packs, ...FRANCHISES.map((f) => shelf(f, (d) => d.franchise === f.id && !packOfDef(d), { legacy: true, label: 'Legacy: ' + f.label }))];
@@ -361,7 +362,7 @@ export const registry = {
     const fs = frSet(franchise); let col = null;
     if (unlockedOnly) { try { col = collection(); } catch (e) { col = null; } }
     const toks = words(q);
-    return (toks.length ? rankedMatches(toks, fs, category) : all().filter((d) => visible(d, fs) && (!category || d.category === category))).filter((d) => !col || col.isUnlocked(d));
+    return (toks.length ? rankedMatches(toks, fs, category) : all().filter((d) => visible(d, fs) && (!category || shelfOf(d) === category))).filter((d) => !col || col.isUnlocked(d));
   },
   // ranked search across label / description / tags / franchise / category
   search: (q, { franchise, category } = {}) => {
@@ -371,7 +372,7 @@ export const registry = {
   score: (d, q) => scoreDef(d, q),
   counts: ({ franchise, q } = {}) => {
     const fs = frSet(franchise); const toks = words(q);
-    return cached('c:' + frKey(fs) + ':' + toks.join(' '), () => { const o = {}; for (const d of (toks.length ? registry.search(q, { franchise }) : all().filter((x) => visible(x, fs)))) o[d.category] = (o[d.category] || 0) + 1; return o; });
+    return cached('c:' + frKey(fs) + ':' + toks.join(' '), () => { const o = {}; for (const d of (toks.length ? registry.search(q, { franchise }) : all().filter((x) => visible(x, fs)))) { const s = shelfOf(d); o[s] = (o[s] || 0) + 1; } return o; });
   },
   // tests / late registration (e.g. puppeteer perf runs with synthetic defs). Returns how many were added.
   addDefs: (list, franchise = 'meadow') => { let n = 0; for (const d of flat(list)) if (register(d, franchise)) { n++; extra.push(d); } if (n) { gen++; allList = null; } return n; },
