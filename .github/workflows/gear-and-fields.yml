@@ -1,0 +1,68 @@
+name: Verify old levels, kart targeting, dismount depth and item exceptions
+on:
+  push:
+    branches: ['checks/terrain-and-gear-a0aa5c1']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Check all ice levels on both corrected versions
+        run: |
+          for ref in d33f55fe45c5561c8d72e391bcc21c2c46d57aa0 a0aa5c1cd749287efc29bb6a136cf09efd91116c; do
+            git checkout --detach "$ref"
+            echo "TESTING $ref"
+            node dev/qa/level.compat.mjs frost --self
+          done
+      - name: Test field selection for shots, empty karts and mounts
+        if: always()
+        run: |
+          git checkout --detach a0aa5c1cd749287efc29bb6a136cf09efd91116c
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { engine } from './dev/qa/lib.mjs';
+          const {registry}=await engine();await registry.ensureAll();
+          const {holds}=await import('./src/play/kartOnly.js');
+          const k={isKart:true,ridden:true},p={mounted:k},shot={isProjectile:true,owner:p}, field={kartOnly:true};
+          assert(holds(field,p));assert(holds(field,k));assert(holds(field,shot));
+          p.mounted=null;k.ridden=false;assert(!holds(field,k));assert(!holds(field,p));assert(holds(field,shot));
+          const other={isProjectile:true,owner:p};assert(!holds(field,other));p.mounted=k;assert(!holds(field,other));
+          assert(!holds(field,{mounted:{def:{id:'ride_ball'}}}));assert(holds({},other));
+          console.log('FIELD selection passed for driver, mount, empty kart and projectiles on either side of a dismount');
+          JS
+      - name: Two deaths with six combinations of item and weapon options
+        if: always()
+        run: |
+          git checkout --detach 707b982f1746b81a31d9559243eb1f7cdbae8f00
+          sed '/^console.log(.hands/,$d' dev/qa/successor/loadout.test.mjs > dev/qa/successor/mixed-gear.mjs
+          cat >> dev/qa/successor/mixed-gear.mjs <<'JS'
+          for(const items of ['stay','back']) for(const gear of ['rest','keep','lose']){
+            const t=await open(level({comeBack:{items,enemies:items==='stay'?'back':'stay'},dying:{gear}},[P('gear_'+S,'a',[3,0,0]),P('checkpoint','cp',[9,0,0]),P('gear_'+M,'b',[15,0,0])]));
+            t.at(3);t.at(9);t.at(15);
+            const wantedS=gear!=='lose',wantedM=gear==='keep'||(gear==='rest'&&items==='stay');
+            ok('picked up both',t.eq.has(S)&&t.eq.has(M));
+            for(const death of [1,2]){
+              t.die();
+              const a=t.eq.has(S),b=t.eq.has(M),floor=[t.lying(S).length,t.lying(M).length];
+              ok('MIX '+items+' '+gear+' death '+death,a===wantedS&&b===wantedM&&floor[0]===+!a&&floor[1]===+!b,JSON.stringify({a,b,floor}));
+            }
+            t.w.dispose();
+          }
+          console.log('MIX failures',fail);process.exitCode=fail?1:0;
+          JS
+          node dev/qa/successor/mixed-gear.mjs
+      - name: Measure single-frame dips as well as the two-frame dismount check
+        if: always()
+        run: |
+          git checkout --detach a0aa5c1cd749287efc29bb6a136cf09efd91116c
+          sed -e 's/let hops = 0/let single = 9, dips = 0; let hops = 0/' -e 's/was = now;/single=Math.min(single,now); if(now<=-.12) dips++; was = now;/' -e '/ok(hops >= 12/i\    if(dips) console.log("DIP",name,mn,ride,dips,single,deep);' dev/qa/successor/hopOff.test.mjs > dev/qa/successor/measure-hops.mjs
+          node dev/qa/successor/measure-hops.mjs
