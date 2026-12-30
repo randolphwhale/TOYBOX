@@ -39,7 +39,7 @@ export function useKit(n) { if (KIT_NAMES.includes(n)) extraUse.add(n); }
 // Discovery runs before lazy definitions exist. Resolve placed and scripted parts
 // with the same conventions, including franchise-prefixed skins.
 const prefixKit = new Map(Object.entries(KIT_PREFIX).flatMap(([k, names]) => names.map(n => [n, k])));
-const ALONE = new Set(['rpg_level_zone', 'rpg_level_gate']); // these work without the kit their name belongs to (systems/toughness.js, play/growth.js)
+const ALONE = new Set(['rpg_level_zone', 'rpg_level_gate', 'rpg_stat_shrine']); // these work without the kit their name belongs to (systems/toughness.js, play/growth.js)
 const byId = (type) => ALONE.has(type) ? undefined : prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (isHomePiece(type) ? 'home' : undefined);
 const actions = {
   battle: 'givePet healParty startBattle',
@@ -72,7 +72,7 @@ function requiredKits(level, running = false) {
     if (k) { if (!(running && k === 'home' && !needsHome(type, props, level))) used.add(k); }
     else if (/^[a-z]+_kt_|^crumb_kh_/.test(type)) used.add('kart');
     else if (/^[a-z]+_pz_/.test(type)) used.add('puzzle');
-    if (type === 'rpg_level_gate' && (props?.need ?? 'level') !== 'level') used.add('rpg'); // it asks for a stat, a quest or an item
+    if (type === 'rpg_level_gate' && ['quest', 'item'].includes(props?.need)) used.add('rpg'); // it asks for a quest or an item
     if (props?.stock) for (const id of vendorItems(type, props.stock)) part(id);
     if (Array.isArray(props?.$inside?.items)) for (const it of props.$inside.items) part(it?.piece, it?.props);
     eachTablePiece(props?.$inside?.table, (it) => part(it.piece, it.props));

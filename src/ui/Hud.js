@@ -325,7 +325,7 @@ export class Hud {
   }
   // the level: a patch with a ring that fills up with XP, and goes all the way round before a new level starts it again
   _level(G) {
-    const c = this.cLevel; if (c.el.classList.contains('tb-hidden') === !!G) c.el.classList.toggle('tb-hidden', !G); if (!G) { c.of = null; return; }
+    if (!G?.hasLevels) G = null; const c = this.cLevel; c.full = !!G?.unspent; if (c.el.classList.contains('tb-hidden') === !!G) c.el.classList.toggle('tb-hidden', !G); if (!G) { c.of = null; return; }
     const now = G.level + G.part; if (c.of !== G || c.at > now) { c.of = G; c.at = now; c.xp = G.got; c.gain = 0; }
     if (G.got !== c.xp) { c.gain += G.got - c.xp; c.gainT = 1.2; c.xp = G.got; }
     if (c.at < now) { const to = Math.min(now, c.at + this._dtw * Math.max(0.9, (now - c.at) * 3)); if (Math.floor(to) > Math.floor(c.at)) c.hopT = 0.2; c.at = to; }

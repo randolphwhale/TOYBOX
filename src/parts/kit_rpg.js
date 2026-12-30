@@ -388,8 +388,10 @@ class LootChest extends Mech {
 class StatShrine extends Mech {
   constructor(part, ctx) { super(part, ctx); this.mode = str(part, 'mode', 'point', ['point', 'skill', 'blessing', 'respec']); this.cool = 0; makeInteractable(this, 2.4, 2.8); this.prompt = 'Touch'; }
   get key() { return 'shrine:' + (this.part.$pid || this.part.id || `${Math.round(this.pos.x)},${Math.round(this.pos.z)}`); }
-  spent() { const r = R(this.ctx); return !!r && (this.mode === 'point' || this.mode === 'skill') && r.shrineUsed(this.key); }
-  canInteract() { return !!R(this.ctx) && !this.spent() && this.cool <= 0; }
+  // without the RPG kit: Lad's own stats and skills (play/growth.js)
+  get g() { const g = this.ctx.growth; return g && (this.mode === 'skill' ? g.skills : this.mode === 'respec' ? g.skills || g.stats : g.stats) ? g : null; }
+  spent() { const r = R(this.ctx), once = this.mode === 'point' || this.mode === 'skill'; return once && (r ? r.shrineUsed(this.key) : !!this.g && !this.g.once(this.key, true)); }
+  canInteract() { return !!(R(this.ctx) || this.g) && !this.spent() && this.cool <= 0; }
   step(dt) {
     this.hub.tick(dt); tickBubble(this, dt); if (this.cool > 0) this.cool -= dt;
     const cr = this.refs.crystal, sp = this.spent();
@@ -398,7 +400,7 @@ class StatShrine extends Mech {
     if (!sp && Math.floor(this.t * 1.5) !== Math.floor((this.t - dt) * 1.5)) this.burst('sparkle', this.world(0, 2.0, 0), { count: 2, color: STAT_COL[str(this.part, 'stat', 'any')] ?? 0xffffff });
   }
   interact() {
-    const r = R(this.ctx); if (!r) return; const st = str(this.part, 'stat', 'any', [...STATS6, 'any']); const n = Math.max(1, Math.round(num(this.part, 'amount', 1)));
+    const r = R(this.ctx); if (!r) return this.give(); const st = str(this.part, 'stat', 'any', [...STATS6, 'any']); const n = Math.max(1, Math.round(num(this.part, 'amount', 1)));
     const at = this.world(0, 2, 0);
     switch (this.mode) {
       case 'point': r.givePoints(n, 'stat'); r.useShrine(this.key); r.banner(`+${n} stat point${n > 1 ? 's' : ''}`, 'Spend it in the journal', 'level'); r.openBook?.('char'); break;
@@ -409,6 +411,13 @@ class StatShrine extends Mech {
     }
     this.burst('sparkle', at, { count: 30, color: STAT_COL[st] ?? 0xffffff }); this.burst('ring', this.world(0, 0.3, 0), { size: 2.2, color: STAT_COL[st] ?? 0xffffff }); this.sfx('unlock', { pitch: 1.2 });
   }
+  give() {
+    const g = this.g, C = this.ctx, n = Math.max(1, Math.round(num(this.part, 'amount', 1))), say = (t) => C.game?.toast?.(t); if (!g) return; let col = 0xffffff;
+    if (this.mode === 'point' || this.mode === 'skill') { if (!g.once(this.key)) return; g.givePoints(n, this.mode === 'skill' ? 'skill' : 'stat'); say(`+${n} ${this.mode === 'skill' ? 'skill' : 'stat'} point${n > 1 ? 's' : ''}`); C.journal?.open?.(this.mode === 'skill' ? 'skills' : 'stats'); }
+    else if (this.mode === 'blessing') { const want = str(this.part, 'stat', 'any'), s = g.statOf(want) || g.stats[Math.floor(C.rng() * g.stats.length)]; if (!s) return; col = parseInt(s.color.slice(1), 16); C.effects.set('shrine:' + s.id, [{ id: 'stat:' + s.id, value: 3 * n }], { secs: 180 }); say(`+${3 * n} ${s.label} for 3 minutes`); this.cool = 30; }
+    else { const back = g.respec(); say(back ? `${back} point${back > 1 ? 's' : ''} back in your hand` : 'No points to take back'); this.cool = 2; if (back) C.journal?.open?.(g.stats ? 'stats' : 'skills'); }
+    this.burst('sparkle', this.world(0, 2, 0), { count: 30, color: col }); this.burst('ring', this.world(0, 0.3, 0), { size: 2.2, color: col }); this.sfx('unlock', { pitch: 1.2 });
+  }
   dispose() { try { this.hub.remove(this); } catch (e) {} super.dispose?.(); }
 }
 
@@ -417,7 +426,7 @@ class LevelGate extends Mech {
   met(r) {
     switch (this.need) {
       case 'level': return ladLevel(this.ctx) >= this.value;
-      case 'stat': return !!r && r.stat(str(this.part, 'stat', 'might', STATS6)) >= this.value;
+      case 'stat': { const g = this.ctx.growth, s = str(this.part, 'stat', 'might'); return (r ? r.stat(s) : g?.value?.(s) || 0) >= this.value; }
       case 'quest': { if (!r) return false; const q = str(this.part, 'quest', ''); const w = norm(q); for (const [id, d] of r.quests) if (id === q || norm(d.name) === w || norm(id) === w) return r.questState(id) === 'done'; return false; }
       case 'item': return !!r && r.count(str(this.part, 'item', 'old_key')) > 0;
       default: return false;
@@ -425,13 +434,12 @@ class LevelGate extends Mech {
   }
   why(r) {
     if (this.need === 'level') return `Level ${this.value} needed (you are ${ladLevel(this.ctx)})`;
-    if (!r) return 'It stays shut';
-    if (this.need === 'stat') { const s = str(this.part, 'stat', 'might', STATS6); return `${r.statLabel(s)} ${this.value} needed (you have ${r.stat(s)})`; }
+    if (this.need === 'stat') { const s = str(this.part, 'stat', 'might'), g = this.ctx.growth; if (!r) return `${g?.statOf?.(s)?.label || s} ${this.value} needed (you have ${g?.value?.(s) || 0})`; return `${r.statLabel(s)} ${this.value} needed (you have ${r.stat(s)})`; }
     if (this.need === 'quest') return `Finish "${str(this.part, 'quest', '')}" first`;
     return `You need ${r.itemLabel?.(str(this.part, 'item', 'old_key')) || 'the right key'}`;
   }
   step(dt, ctx) {
-    const r = R(ctx), say = (t, c) => (r ? r.feed(t, c) : ctx.game?.toast?.(t)); if (!r && this.need !== 'level') return;
+    const r = R(ctx), say = (t, c) => (r ? r.feed(t, c) : ctx.game?.toast?.(t)); if (!r && this.need !== 'level' && this.need !== 'stat') return;
     if (this.hintT > 0) this.hintT -= dt;
     if (!this.open && this.met(r)) {
       const p = this.player; const near = p && p.pos.distanceTo(this.pos) < 10;
@@ -584,7 +592,7 @@ const defs = [
     description: 'A floating crystal on a plinth. Point: +1 stat point (once). Skill: +1 skill point (once). Blessing: a stat boost for 3 minutes. Respec: refund every stat and skill point',
     props: {
       mode: S('Gives', ['point', 'skill', 'blessing', 'respec'], 'point', 'point = a stat point, skill = a skill point (both once per save), blessing = +3 x amount to the stat for 3 min, respec = refund all points'),
-      stat: S('Stat (colour, blessing)', [...STATS6, 'any'], 'any', 'Crystal colour, and the stat a blessing raises (any = random)'),
+      stat: { ...S('Stat (colour, blessing)', [...STATS6, 'any'], 'any', 'Crystal colour, and the stat a blessing raises (any = random)'), stats: true },
       amount: N('Amount', 1, 1, 5, 1, 'Points given (point / skill) or blessing strength'),
     },
     buildMesh: (part, kit) => shrineMesh(part, kit),
@@ -620,7 +628,7 @@ const defs = [
     props: {
       need: S('Opens when', Object.keys(GATE_COL), 'level', 'level = hero level, stat = a stat at least, quest = a quest is done, item = an item in the bag'),
       value: N('Level / stat value', 5, 1, 50, 1, 'The level or stat value needed'),
-      stat: S('Stat', STATS6, 'might', 'For "stat": which one'),
+      stat: { ...S('Stat', STATS6, 'might', 'For "stat": which one'), stats: true },
       quest: T('Quest (id or name)', '', 'For "quest"'),
       item: T('Item id', 'old_key', 'For "item": e.g. old_key, crypt_key, moon_key'),
       openText: T('Message when it opens', 'The gate rumbles open!', 'Shown in the feed'),

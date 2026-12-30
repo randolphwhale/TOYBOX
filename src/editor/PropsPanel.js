@@ -50,6 +50,7 @@ import { dyingControls, dyingSummary } from './dyingSection.js';
 import { DIES, kindName, pieceSays } from './comeBackSection.js';
 import { canChange } from '../play/deathRule.js';
 import { inForce, openGame } from './SystemsDisplays.js';
+import { statsOf } from '../core/stats.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS, powerupName } from '../play/powerups.js';
 import { madeInLegacy } from '../systems/pieceEra.js';
@@ -412,6 +413,7 @@ function setNote(key, text, kind = 'warn') { pendingNote = { key, text, kind, t:
 // ------------------------------------------------------------------------------------------------ controls
 // spec: def.props[k]; vals: current values (one per selected part); io: {live(v), commit(v), commitEach?(fn(old) -> new)}
 // opts: {key, label} (units, limit notes, scrub)
+let ownStats = null; // the stats of the open level, for an option that asks for one (spec.stats)
 let labelFor = null; // (value) -> nicer label for select options that are part ids (set by renderProps)
 export function control(spec, vals, io, opts = {}) {
   injectCss();
@@ -423,7 +425,7 @@ export function control(spec, vals, io, opts = {}) {
     return [t, h('span', { style: { font: '800 12px var(--font)', color: 'var(--ink3)' } }, mixed ? 'mixed' : v ? 'On' : 'Off')];
   }
   if (type === 'select') {
-    let opts2 = (spec.options || []).map((o) => (typeof o === 'object' ? o : { value: o, label: labelFor?.(o) || String(o).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))
+    let opts2 = (spec.stats ? [...(ownStats || spec.options.filter((o) => o !== 'any')), ...(spec.options.includes('any') ? ['any'] : [])] : spec.options || []).map((o) => (typeof o === 'object' ? o : { value: o, label: labelFor?.(o) || String(o).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))
       .map((o) => (o && o.value === '' && !String(o.label ?? '').trim() ? { ...o, label: 'None' } : o)); // '' options used to show as a blank ro
     opts2 = curateOptions(opts2); // legacy library off: no legacy pieces, worlds or showcases on offer (the value already set stays)
     if (!mixed && v !== undefined && v !== null && !opts2.some((o) => o.value === v)) opts2.unshift({ value: v, label: labelFor?.(v) || String(v).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) });
@@ -915,6 +917,7 @@ function sizeRows(parts, defs, pick, some = '') {
 export function renderProps(ui, ed) {
   injectCss();
   const body = ui.propsScroll, actions = ui.propsActions;
+  ownStats = statsOf(inForce(ed.store.getLevel())).list.map((s) => ({ value: s.id, label: s.label }));
   labelFor = (v) => (typeof v === 'string' ? ed.registry.getDef(v)?.label : null);
   const parts = ed.selectedParts();
   const kids = []; const acts = [];

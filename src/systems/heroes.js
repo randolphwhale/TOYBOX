@@ -268,11 +268,12 @@ export function createHeroes(ctx) {
       // quick cast: extra cooldown tick so a cooldown lasts cdMul of its length
       if (pa?.cdMul && ctx.spells?.deck) { const k = 1 / pa.cdMul - 1; for (const d of ctx.spells.deck) if (d.cd > 0) d.cd = Math.max(0, d.cd - dt * k); }
       // gold magnet: coins within range fly to the hero
-      if (pa?.magnet && !p.dead) {
+      const reach = Math.max(pa?.magnet || 0, ctx.effects?.total('magnet') || 0); // the hero's own, or an effect of what he wears, knows or carries
+      if (reach && !p.dead) {
         if ((scanT -= dt) <= 0) {
           scanT = 0.12;
           let list = [];
-          try { list = ctx.world?.entitiesInRadius?.(p.pos, pa.magnet) || []; } catch (e) { list = []; }
+          try { list = ctx.world?.entitiesInRadius?.(p.pos, reach) || []; } catch (e) { list = []; }
           for (const e of list) if (e && !e.collected && typeof e.collect === 'function' && COINISH.test(e.part?.type || '') && !pulled.has(e)) { pulled.add(e); e._heroPull = 0; }
         }
         _c.copy(p.pos); _c.y += 0.8 * (p.scale || 1);
