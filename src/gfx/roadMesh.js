@@ -69,7 +69,7 @@ export function roadMesh(line, { colours, kerbs = 'none', rails = false, posts =
     let far = 0; const long = run.reduce((a, e, i) => a + (i ? len(sub(e.p, run[i - 1].p)) : 0), 0), gap = (long - 0.4) / Math.max(1, Math.round((long - 0.4) / POSTS)); let next = 0.2;
     run.forEach((e, i) => { if (!i) return; const w = run[i - 1], s = len(sub(e.p, w.p)); while (next <= far + s + 1e-6 && s > 1e-6) { const t = (next - far) / s; post(d, line.look, { p: add(w.p, mul(sub(e.p, w.p), t)), out: norm(add(mul(w.out, 1 - t), mul(e.out, t))), up: norm(add(mul(w.up, 1 - t), mul(e.up, t))) }, next); next += gap; } far += s; });
   }
-  for (const { top, foot, r } of posts) { const N = 12, y = norm(sub(top, foot)), x = norm(cross(y, Math.abs(y[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1])), z = cross(x, y), high = len(sub(top, foot)), ring = (h, k) => Array.from({ length: N + 1 }, (_, i) => { const a = i / N * Math.PI * 2, o = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))); return d.put(add(foot, add(mul(y, h), mul(o, r * k))), o, [0, 1, i / N * r, 0], [99, -1, line.look === 'path' ? POST : SIDE, Math.min(h, high - h) + 0.12]); });
+  for (const { top, foot, r } of posts) { const N = 12, y = norm(sub(top, foot)), x = norm(cross(y, Math.abs(y[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1])), z = cross(x, y), high = len(sub(top, foot)), ring = (h, k) => Array.from({ length: N + 1 }, (_, i) => { const a = i / N * Math.PI * 2, o = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))); return d.put(add(foot, add(mul(y, h), mul(o, r * k))), o, [0, 1, i / N * r, 0], [99, -1, line.look === 'tarmac' ? SIDE : POST, Math.min(h, high - h) + 0.12]); });
     const rows = [[-0.4, 1.12], [high - 1.1 * r, 0.9], [high - 0.35 * r, 1.25], [high + 0.05, 1.5]].map((q) => ring(...q)); for (let k = 1; k < rows.length; k++) d.rows(rows[k - 1], rows[k]); }
   return d.mesh(roadMaterial(line.look, { colours }), home);
 }
@@ -90,7 +90,8 @@ export function solidsOf(line, { rails = false, posts = [], scale = [1, 1, 1], h
   const out = [], flags = { solid: true, kartDeck: true, road: line.look }, put = (tris, f = flags) => out.push(solidOf(tris, home, f));
   for (const s of slabs(line)) put(s.tris);
   if (rails) for (const run of railRuns(line)) { let part = [], far = 0; const flush = () => { if (part.length > 1) put(wall(part), { solid: true, rail: true }); }; run.forEach((e, i) => { if (i) far += len(sub(e.p, run[i - 1].p)); part.push(e); if (far > 6) { flush(); part = [e]; far = 0; } }); flush(); }
-  for (const { top, foot, r } of posts) { const a = home(top, [0, 1, 0])[0], b = home(foot, [0, 1, 0])[0]; out.push({ shape: 'cyl', offset: [b[0], b[1], b[2]], radius: r / Math.min(scale[0], scale[2]), h: Math.max(0.05, a[1] - b[1] - 0.05), flags: { solid: true } }); }
+  // (a pillar stops being solid a little under the road: karts feel for walls through the road they stand on)
+  for (const { top, foot, r } of posts) { const a = home(top, [0, 1, 0])[0], b = home(foot, [0, 1, 0])[0]; out.push({ shape: 'cyl', offset: [b[0], b[1], b[2]], radius: r / Math.min(scale[0], scale[2]), h: Math.max(0.05, a[1] - b[1] - 0.7 / scale[1]), flags: { solid: true } }); }
   return out;
 }
 function wall(run) { const four = (e) => [[-0.12, -0.05], [-0.36, -0.05], [-0.36, RAIL_HIGH], [-0.12, RAIL_HIGH]].map(([o, y]) => add(e.p, add(mul(e.out, o), mul(e.up, y)))), t = [], cap = (q) => t.push([q[0], q[1], q[2]], [q[0], q[2], q[3]]); let a = four(run[0]); cap(a); for (let i = 1; i < run.length; i++) { const b = four(run[i]); for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; t.push([a[k], b[k], b[m]], [a[k], b[m], a[m]]); } a = b; } cap(a); return t; }

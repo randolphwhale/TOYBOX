@@ -55,8 +55,8 @@ const boxOf = (l) => l.box ||= l.at.reduce((b, q) => { for (let k = 0; k < 3; k+
 const meets = (r, set) => { const a = boxOf(r.line); return set.some((o) => { if (o === r) return false; const b = boxOf(o.line); return [0, 1, 2].every((k) => a[k] < b[k + 3] && b[k] < a[k + 3]); }); };
 function pillars(line, ground, roads) {
   const out = [], n = Math.max(1, Math.round(line.long / 14)), gap = line.long / n; let next = gap / 2;
-  for (const q of line.at) { if (q.s < next || q.empty || q.u[1] < 0.75) continue; next += gap; const top = sub(q.p, mul(q.u, line.thick)), hit = ground.tops(top, [0, 1, 0]).filter((h) => h.y < -0.8 && h.y > -60).at(-1); if (!hit) continue; const foot = [top[0], top[1] + hit.y, top[2]], r = clamp(q.h * 0.16, 0.45, 1.3);
-    const other = roads.some((o) => o.line.at.some((c) => (o.line !== line || Math.abs(c.s - q.s) > 3 * q.h) && c.p[1] < top[1] - 0.5 && c.p[1] > foot[1] - 0.5 && Math.hypot(c.p[0] - foot[0], c.p[2] - foot[2]) < c.h + r + 0.6)); if (!other) out.push({ top, foot, r }); } return out;
+  for (const q of line.at) { if (q.s < next || q.empty) continue; next += gap; if (q.u[1] < 0.97) continue; const top = sub(q.p, mul(q.u, line.thick)), hit = ground.tops(top, [0, 1, 0]).filter((h) => h.y < -0.8 && h.y > -60).at(-1); if (!hit) continue; const foot = [top[0], top[1] + hit.y, top[2]], r = clamp(q.h * 0.16, 0.45, 1.3);
+    const other = roads.some((o) => o.line.at.some((c) => (o.line !== line || Math.abs(c.s - q.s) > 3 * q.h) && c.p[1] < top[1] - 0.5 && c.p[1] > foot[1] - 0.5 && Math.hypot(c.p[0] - foot[0], c.p[2] - foot[2]) < c.h + r + 0.6)); if (!other && !out.some((o) => Math.hypot(o.foot[0] - foot[0], o.foot[2] - foot[2]) < 9)) out.push({ top, foot, r }); } return out;
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

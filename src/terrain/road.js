@@ -108,12 +108,14 @@ function seated(line, seat) { // on the ground: seat() says where that is and wh
 // Leaning into bends, and by hand. It turns about its lower edge, so that a road on the ground never sinks into it
 function lean(line, info, auto, nodeS) {
   const { at, closed, long } = line, n = at.length; if (!auto && !info.some((q) => num(q.bank, 0) || q.spin)) return;
-  const by = at.map((q, i) => { if (!auto) return 0; const a = at[Math.max(0, i - 1)], b = at[Math.min(n - 1, i + 1)], ds = b.s - a.s; return ds < 1e-4 ? 0 : dot(sub(b.t, a.t), q.l) / ds; });
-  const soft = at.map((q, i) => { let sum = 0, w = 0; for (let j = i; j >= 0 && q.s - at[j].s < 6; j--) { const k = 1 - (q.s - at[j].s) / 6; sum += by[j] * k; w += k; } for (let j = i + 1; j < n && at[j].s - q.s < 6; j++) { const k = 1 - (at[j].s - q.s) / 6; sum += by[j] * k; w += k; } return sum / (w || 1); });
+  const by = at.map((q, i) => { if (!auto) return 0; const a = at[Math.max(0, i - 1)], b = at[Math.min(n - 1, i + 1)], ds = b.s - a.s; return ds < 1e-4 ? 0 : dot(sub(b.t, a.t), q.l) / ds * (1 - ease(clamp((Math.abs(q.t[1]) - 0.15) / 0.35, 0, 1))); }); // (none in a loop)
+  // evened out over a good way before and after, so that the lean comes and goes without a jerk
+  const EVEN = 14, soft = at.map((q, i) => { if (!auto) return 0; let sum = 0, w = 0; for (const way of [-1, 1]) for (let j = way < 0 ? i : i + 1, gone = 0; gone < n; j += way, gone++) { let c = at[j], d = c && Math.abs(c.s - q.s); if (!c) { if (!closed) break; j = way < 0 ? n - 1 : 0; c = at[j]; } if (closed) { d = Math.abs(c.s - q.s); d = Math.min(d, long - d); } if (d >= EVEN) break; const x = 0.5 + 0.5 * Math.cos(Math.PI * d / EVEN), k = x * ((at[Math.min(n - 1, j + 1)].s - at[Math.max(0, j - 1)].s) / 2 || 1e-3); sum += by[j] * k; w += k; } return sum / (w || 1); });
   const own = (i) => num(info[((i % info.length) + info.length) % info.length].bank, 0);
   at.forEach((q, i) => {
     let k = 0; while (k < nodeS.length - 2 && nodeS[k + 1] < q.s) k++; const t = ease(clamp((q.s - nodeS[k]) / Math.max(1e-6, nodeS[k + 1] - nodeS[k]), 0, 1)), a = own(k), b = closed || k + 1 < info.length ? own(k + 1) : a;
-    const fade = closed ? 1 : ease(clamp(Math.min(q.s, long - q.s) / 6, 0, 1)), r = (a + (b - a) * t) * DEG - Math.sign(soft[i]) * Math.min(32 * DEG, Math.atan(18 * Math.abs(soft[i]))) * auto * fade; let up = Math.abs(Math.sin(r)), roll = r;
+    const fade = closed ? 1 : ease(clamp(Math.min(q.s, long - q.s) / 6, 0, 1)), r = (a + (b - a) * t) * DEG - Math.atan(18 * soft[i] / Math.hypot(1, 28 * soft[i])) * auto * fade; const sn = Math.abs(Math.sin(r)); let up = Math.hypot(sn, 0.1) - 0.1 + 0.1 * ease(Math.min(1, sn / 0.2)), roll = r; // (without a kink where the lean changes sides)
+   
     if (info[k]?.spin && nodeS[k + 1] !== undefined) { const x = clamp((q.s - nodeS[k]) / Math.max(1e-6, nodeS[k + 1] - nodeS[k]), 0, 1); roll += Math.sign(info[k].spin) * ease(clamp((x - 0.1) / 0.8, 0, 1)) * Math.PI * 2; up = Math.max(up, ease(clamp(Math.min(x, 1 - x) / 0.3, 0, 1))); } // spin: once right round along this stretch, lifted first so that its edge clears the ground
     if (!roll && !up) return; q.p = add(q.p, mul(q.u, q.h * up)); q.u = turned(q.u, q.t, roll); q.l = norm(cross(q.u, q.t)); });
 }

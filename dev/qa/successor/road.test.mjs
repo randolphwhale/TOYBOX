@@ -36,8 +36,8 @@ if (want('planet')) {
   ok('a line goes right round a planet and closes', !laid.gaps && Q.at(-1).closing && Math.min(...far) > r - 0.1 && Math.max(...far) < r + 0.01 && Math.abs(laid.long - 2 * Math.PI * r) < 1 && Math.max(...step) - Math.min(...step) < 0.05, `${laid.long.toFixed(1)} m`);
   const S = new Laid({ pts: [[0, 0, 0], [10, 0, 0], [10, 0, 7]], nodes: [{}, { sharp: true }] }).points(1.5), c = S.find((q) => q.node === 1); ok('a sharp corner is one', !!c?.before && Math.abs(R.dot(c.before, c.after)) < 0.01 && S.every((q) => q.p[0] < 0.01 + 10 && (Math.abs(q.p[2]) < 0.01 || Math.abs(q.p[0] - 10) < 0.01)));
 }
-if (want('drive')) for (const [name, o] of [['eight', {}], ['widths', {}], ['bend', { carpet: true }], ['loop', { top: 26 }], ['corkscrew', { top: 22 }]]) {
-  const r = await kartFollows(name, { engine, makeWorld, stubInput, setInput, registry, THREE, ...o }); ok(`a kart drives ${name}${o.carpet ? ' as a carpet' : ''}`, r.done > 0.9 && r.air <= 2 && !r.crane && r.bump < 0.06 && !!r.kinds[o.carpet ? 'path' : 'tarmac'], JSON.stringify(r));
+if (want('drive')) for (const [name, o] of [['eight', {}], ['widths', {}], ['bend', { carpet: true }], ['loop', { top: 26 }], ['corkscrew', { top: 22 }], ['eight', { props: { autoBank: 100, pillars: true, rails: true, look: 'rainbow' }, high: 8, top: 20 }]]) {
+  const r = await kartFollows(name, { engine, makeWorld, stubInput, setInput, registry, THREE, ...o }); ok(`a kart drives ${name}${o.carpet ? ' as a carpet' : o.props ? ', leaning, on pillars, with barriers' : ''}`, r.done > 0.9 && r.air <= 2 && !r.crane && r.bump < 0.06 && !!r.kinds[o.carpet ? 'path' : o.props?.look || 'tarmac'], JSON.stringify(r));
 }
 if (want('surface')) {
   const shown = registry.allDefs().filter((d) => d.props?.kartGrip && !d.props.kartGrip.hidden).map((d) => d.id); ok('no piece asks what surface it is for a kart', !shown.length, shown.slice(0, 5).join());
