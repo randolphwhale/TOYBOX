@@ -16,11 +16,18 @@
 import * as THREE from 'three';
 import { box, oneWay } from '../collision/shapes.js';
 import { bandOf, DEFAULT_BAND } from '../motion/Band.js';
-import { LAND, bandLandMesh, bandLandColliders, bandLandBox } from '../gfx/bandLand.js';
+import { LAND, bandLandMesh, bandLandColliders, bandLandBox, pathPlanet, pathShape } from '../gfx/bandLand.js';
+import { landGroup } from '../gfx/landBuilder.js';
+import { wholeSkin, scaleOf } from '../gfx/planetMesh.js';
+import { groundSkin } from '../gfx/groundSkin.js';
+import { planetColliders } from './planetOptions.js';
+import { canBePlanet } from '../play/surfaceMoon.js';
+import { JOIN } from './joinOption.js';
 import { GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
 import { buildSideLevel, buildDungeonLevel } from '../packs/heads/view.js';
 import '../packs/heads/view.js';
 
+const isPlanet = (part) => !!part?.props?.planet && canBePlanet(part.props);
 const num = (part, k, d) => { const v = part?.props?.[k]; return v === '' || v == null || !Number.isFinite(+v) ? d : +v; };
 const str = (part, k, d, allowed) => { const v = part?.props?.[k]; if (typeof v !== 'string') return d; return allowed && !allowed.includes(v) ? d : v; };
 const N = (label, def, min, max, step, tip) => ({ type: 'number', label, default: def, min, max, step, tip });
@@ -221,12 +228,13 @@ export const VIEW_DEFS = [
     sizeFor: (part) => pathBox(part).size, baseFor: (part) => pathBox(part).base, buildMesh: pathMesh, colliders: () => [] }),
   VW({ id: 'vw_path_land', category: 'land', label: 'Path Land', hideWash: true, scaleMode: 'xyz', size: LAND, create: undefined,
     tags: ['ground', 'terrain', 'block', 'bend', 'curve', '2d', '2.5d', 'path', 'side', 'platform'],
-    description: 'Ground that bends along a 2D Path. Make it longer, taller or deeper and it keeps following the line',
-    props: { rise: N('Climb (m)', 0, -20, 20, 0.5, 'How much higher the far end is: a ramp along the path'), sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] } },
-    appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' }],
-    palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[part?.props?.sides === 'v1' ? 'v1' : 'v2'] }], grassFaces: true,
+    description: 'Ground that bends along a 2D Path. Make it longer, taller or deeper and it keeps following the line. As a planet, Lad can walk all the way round it',
+    props: { rise: N('Climb (m)', 0, -20, 20, 0.5, 'How much higher the far end is: a ramp along the path'), sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] }, join: { type: 'select', hidden: true, options: ['on', 'off'], default: 'on' } },
+    appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' }, JOIN],
+    palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[part?.props?.sides === 'v1' ? 'v1' : 'v2'] }], grassFaces: true, wholePlanet: true,
     sizeFor: (part) => bandLandBox(part).size, baseFor: (part) => bandLandBox(part).base,
-    buildMesh: (part) => bandLandMesh(part), colliders: (part) => bandLandColliders(part) }),
+    joins: true, joinsAs: 'terrain_block', landShape: pathShape, planetKind: 'drawn', planetShape: pathPlanet,
+    buildMesh: (part, kit, joined) => (isPlanet(part) ? wholeSkin(groundSkin(pathPlanet(part, true)), part, scaleOf(part)) : joined?.[0]?.land ? landGroup(joined.map((q) => q.land), { sides: part.props?.sides === 'v1' ? 'v1' : 'v2', scale: scaleOf(part), palette: part.props?.$look?.palette, peak: joined.like?.peak }) : bandLandMesh(part)), colliders: (part) => (isPlanet(part) ? planetColliders(pathPlanet(part, true), scaleOf(part)) : bandLandColliders(part)) }),
   VW({ id: 'vw_layer_door', category: 'contraptions', label: 'Layer Door', scaleMode: 'none', size: [2.4, 3.4, 0.8], accepts: ['lock', 'unlock'],
     tags: ['door', 'layer', 'depth', 'back', 'front', 'side', 'scroller', '2d', 'path'],
     description: 'Side-scroller doorway between depth layers, or between two 2D Paths: press Interact (or Up) in front of it and the hero steps to the next layer or the other path. Put one on each side',

@@ -31,6 +31,15 @@
 import { partGroups } from '../core/LevelStore.js';
 
 export const autoGroupName = (type) => '#' + type;
+// every name a rule can call this part by
+export function namesOfPart(part, def) {
+  const g = partGroups(part), pr = part.props || {};
+  if (def?.nameIsGroup && typeof pr.name === 'string' && pr.name.trim()) g.push(pr.name.trim());
+  if (Array.isArray(pr.$tags)) for (const t of pr.$tags) if (t != null && t !== '') g.push('tag:' + t);
+  if (part.type) g.push(autoGroupName(part.type));
+  if (def?.category) g.push('cat:' + def.category);
+  return [...new Set(g)];
+}
 const KINDS = ['collected', 'defeated', 'broken', 'gone'];
 
 // Guess why an entity left the world: enemies are defeated, breakables broken, everything else collected (pickups) or just gone.
@@ -49,12 +58,7 @@ export function createGroups(ctx) {
   const namesOf = (e) => {
     if (!e?.part) return [];
     const c = cache.get(e); if (c) return c;
-    const g = partGroups(e.part); const pr = e.part.props || {};
-    if (e.def?.nameIsGroup && typeof pr.name === 'string' && pr.name.trim()) g.push(pr.name.trim());
-    if (Array.isArray(pr.$tags)) for (const t of pr.$tags) if (t != null && t !== '') g.push('tag:' + t);
-    if (e.part.type) g.push(autoGroupName(e.part.type));
-    if (e.def?.category) g.push('cat:' + e.def.category);
-    const out = [...new Set(g)]; cache.set(e, out); return out;
+    const out = namesOfPart(e.part, e.def); cache.set(e, out); return out;
   };
   const tally = (n) => { let t = tallies.get(n); if (!t) tallies.set(n, (t = { collected: 0, defeated: 0, broken: 0, gone: 0 })); return t; };
   const emit = (e, kind, names) => { for (const fn of [...listeners]) { try { fn(e, kind, names); } catch (err) { console.error('[groups]', err); } } };

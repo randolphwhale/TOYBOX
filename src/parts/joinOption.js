@@ -1,0 +1,2 @@
+// Whether a piece of land is drawn as one with the land it touches (terrain/joins.js)
+export const JOIN = { key: 'join', label: 'Touching terrain', options: [['on', 'Join'], ['off', 'Separate']], tip: 'Join: land that touches and looks the same is drawn as one shape, at any angle. Separate: this piece keeps its own edges. Only the look changes. Land that can move or vanish by itself always stays separate.' };
