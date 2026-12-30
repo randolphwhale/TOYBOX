@@ -27,6 +27,7 @@ export function homeOf(at, yaw, scale) { const c = Math.cos(yaw), s = Math.sin(y
 const inFrame = (M) => { const I = M.clone().invert(), N = new THREE.Matrix3().getNormalMatrix(I), v = new THREE.Vector3(); return (p, n) => [v.set(...p).applyMatrix4(I).toArray(), v.set(...n).applyMatrix3(N).normalize().toArray()]; };
 
 const obj = (v) => (v && typeof v === 'object' ? v : null);
+// (land that moves about is no ground for a carpet: the road would tear where it leaves the rest. A free road can move with it instead)
 // Roads that can come to be apart are laid by themselves: those that move, are hidden or are taken away without the others
 const together = (p, fate) => { const pr = p.props || {}; if (obj(pr.$motion)) return null; const look = obj(pr.$look) || {}; if (look.channel) return null; const goes = fate ? fate(p) : ''; if (goes === null) return null; return JSON.stringify([pr.$hidden ? partGroups(p)[0] || p.id : '', goes, !!look.invisible]); };
 
@@ -90,7 +91,7 @@ export function joinRoads(world) {
   const solid = (e, list) => { for (const c of [...(e.colliders || [])]) e.removeCollider(c); for (const d of list) { const c = e.addCollider(d); if (e.inactive) c.enabled = false; } };
   function lay() {
     dirty = false; drop(); const ground = land(); // the piece's own place now, not where the level says: a rule may have carried it off
-    roads = layAll(mine.filter((e) => e.alive !== false).map((e) => e.part), { defOf, fate, planets, skip: (p) => gone(byPart.get(p)), roots: () => ground.map((e) => ({ owner: e, object: e.object3D })) });
+    roads = layAll(mine.filter((e) => e.alive !== false).map((e) => e.part), { defOf, fate, planets, skip: (p) => gone(byPart.get(p)), roots: () => ground.filter((e) => isStill(e.part)).map((e) => ({ owner: e, object: e.object3D })) });
     for (const r of roads) {
       const e = byPart.get(r.part), o = own.get(e), root = e.object3D; if (r.alone) { if (o.off) { for (const m of o.meshes) root.add(m); solid(e, o.solids); o.off = false; } continue; }
       if (!o.off) { for (const m of o.meshes) m.removeFromParent(); o.off = true; } const home = homeOf(e.pos.toArray(), e.yaw, e.scale.toArray());
