@@ -1,0 +1,63 @@
+name: Check editor typing bursts, undo and repeated lectern saves on the browser clock
+on:
+  push:
+    branches: ['checks/book-timer-1cc3472']
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [1cc3472523930793d21442cff3a1676c4f5bfbd1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.build }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Prepare the book editor
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Verify undo, save and reopen with the original timing and assertions
+        run: |
+          TOYBOX_SKIP_MANIFEST=1 ./node_modules/.bin/vite --host 127.0.0.1 --port 5191 --strictPort >/tmp/vite.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5191/ -o /dev/null
+          node dev/qa/books_editor.mjs --url http://127.0.0.1:5191
+      - name: Follow title input through saving and undo in three independent levels
+        if: always()
+        run: |
+          TOYBOX_SKIP_MANIFEST=1 ./node_modules/.bin/vite --host 127.0.0.1 --port 5192 --strictPort >/tmp/vite2.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5192/ -o /dev/null
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file='dev/qa/books_editor.mjs',src=fs.readFileSync(file,'utf8');
+          const extract = label=>{const start=src.indexOf("await test('"+label);if(start<0)throw Error(label);return src.slice(start,src.indexOf('\n});', start)+4)};
+          const timing=`
+          await page.evaluate(()=>{
+            window.inputs=[];
+            addEventListener('input',e=>{if(e.target.classList.contains('bke-in-title'))inputs.push([performance.now()|0,e.target.value.slice(0,20)])},true);
+          });
+          for(let trial=0;trial<3;trial++){
+            await page.evaluate(()=>{inputs=[]});
+            ${extract('typing is one step')}
+            console.log('TYPED',JSON.stringify(await page.evaluate(()=>inputs)));
+            await page.evaluate(()=>{inputs=[]});
+            ${extract('a lectern holds')}
+            console.log('LECTERN',JSON.stringify(await page.evaluate(()=>[inputs,performance.now()|0,Q.books()?.[0]?.title])));
+            await wait(1200);
+            console.log('LATER',JSON.stringify(await page.evaluate(()=>[performance.now()|0,Q.books()?.[0]?.title])));
+          }
+          `;
+          fs.writeFileSync('dev/qa/title-observation.mjs',src.slice(0,src.indexOf("await test('settings section"))+timing+src.slice(src.lastIndexOf('await browser.close();')));
+          NODE
+          node dev/qa/title-observation.mjs --url http://127.0.0.1:5192
