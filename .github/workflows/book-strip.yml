@@ -1,0 +1,49 @@
+name: Check the bookshelf and editor after redrawing the shadow
+on:
+  push:
+    branches: ['checks/reader-strip-89b8003']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [parts, reader, editor, karts]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install browser on runner
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Test the revised reader
+        if: matrix.check == 'reader'
+        run: node dev/qa/books_reader.mjs
+      - name: Compare partial and full frames twice
+        if: matrix.check == 'parts'
+        run: |
+          node dev/qa/books_reader.mjs parts
+          node dev/qa/books_reader.mjs parts
+      - name: Editor input and saving
+        if: matrix.check == 'editor'
+        run: |
+          TOYBOX_SKIP_MANIFEST=1 ./node_modules/.bin/vite --host 127.0.0.1 --port 5191 --strictPort >/tmp/vite.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5191/ -o /dev/null
+          node dev/qa/books_editor.mjs --url http://127.0.0.1:5191
+      - name: Check the final editor manifest, karts, loop, checkpoints and crusher
+        if: matrix.check == 'karts'
+        run: |
+          node dev/build/manifest.mjs
+          git diff --exit-code --stat
+          for name in rideGroups ownKarts kartOnly comeBack; do
+            node "dev/qa/successor/$name.test.mjs"
+          done
+          node dev/qa/p3_crush.mjs
