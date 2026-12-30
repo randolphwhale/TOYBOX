@@ -8,7 +8,7 @@
 //       Blades sit on an uneven lattice fixed to the plane, not to the rectangle: cutting a face into other rectangles, or resizing it,
 //       leaves the blades that remain where they were, and coplanar neighbours never double up along their border.
 //   { sphere: { c: [x,y,z], r } }                                   a whole ball
-//   { sample: (rand) => ({ p: [x,y,z], n: [x,y,z] }), area }        anything else: called with a repeatable random source, must spread evenly over `area` m2
+//   { sample: (rand) => ({ p: [x,y,z], n: [x,y,z] }), area }        anything else: called with a repeatable random source, must spread evenly over `area` m2; null: no room
 // options:
 //   grass     { top: material, shift } from terrainBlock.js terrainGrass(palette, style): gives the blades the ground's own colour, broad
 //             tint and recolouring, so their feet melt into it. Or pass `material` (it must use vertexColors).
@@ -53,7 +53,8 @@ function scatterRect(P, share, seed, margin, out) {
 function scatterFree(sample, area, share, seed, out) {
   const R = random(mixInt(seed, 77)), want = area * share, got = [], n = Math.floor(want + R());
   for (let k = 0; k < n * 12 && got.length < n; k++) {
-    const { p, n: up } = sample(R), room = 0.45 + 0.75 * R(), gate = R();
+    const spot = sample(R); if (!spot) break; // no room on it for a blade, such as a very thin wall
+    const { p, n: up } = spot, room = 0.45 + 0.75 * R(), gate = R();
     if (gate * 1.88 > crowd(p, seed) || got.some((g) => (g.p[0] - p[0]) ** 2 + (g.p[1] - p[1]) ** 2 + (g.p[2] - p[2]) ** 2 < room * room)) continue;
     got.push({ p, n: up, R: random(mixInt(seed, 1000 + k)) });
   }

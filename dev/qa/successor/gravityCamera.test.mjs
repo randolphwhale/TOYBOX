@@ -67,7 +67,7 @@ for (const keys of ['W', 'S', 'D']) {
   put(`over and under an arch, ${keys}`, [planet('p', 'land_arch', [0, 0, 0], [1.6, 1.6, 1.6])], { from: [0, 16.2, 0], look: Math.PI / 2, keys, secs: 8 }, most);
 }
 for (const [n, look, keys] of [['ahead', Math.PI / 2, 'W'], ['toward the camera', -Math.PI / 2, 'S']])
-  put(`through a loop, running ${n}`, [slab('a', [-26, 0, -4.6], [30, 1.66, 10]), slab('b', [36, 0, 4.6], [50, 1.66, 10]), planet('p', 'land_loop', [0, 0, 0], [1, 1, 1])], { from: [-18, 1.8, -3.65], look, keys, secs: 9 }, { ...BENT, tilted: .3, lead: 12 });
+  put(`through a loop, running ${n}`, [slab('a', [-26, 0, -4.6], [30, 1.66, 10]), slab('b', [36, 0, 4.6], [50, 1.66, 10]), part('p', 'land_loop', [0, 0, 0])], { from: [-18, 1.8, -3.65], look, keys, secs: 9 }, { ...BENT, tilted: .3, lead: 12 });
 
 for (const [name, [parts, o, most]] of Object.entries(CASES)) {
   if (only && !only.split(',').some((o) => name.includes(o))) continue;

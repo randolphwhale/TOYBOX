@@ -102,6 +102,7 @@ export function footprint(def, part, w, d) {
 }
 const _box = new THREE.Box3();
 import { joinClusters } from '../terrain/joins.js';
+import { fatesOf, showsGroups } from '../terrain/fates.js';
 const SIG_SKIP = ['$lock', '$layer', '$group', '$pid', '$tags', '$order'];
 // translucent stand-ins for '$hidden' parts and end-of-path ghosts (one clone per source material, shared)
 const ghostMatCache = new WeakMap();
@@ -516,6 +517,7 @@ export class EditorScene {
   // The joined model hangs in its lead's model, whose own meshes (like every member's) are only hidden (userData.inJoin): picking, frames and boxes still
   // see each block. A block being moved or resized leaves its shape at once and joins again when it has been still for a moment.
   unjoin(id, joins) {
+    if (showsGroups(this.entries.get(id)?.part)) this.joinDirty = true; // which group it shows or hides may have changed
     if (!joins) return; (this.joinHot ||= new Map()).set(id, performance.now()); this.joinDirty = true;
     const s = this.joined?.get(id); if (s) this.dropJoin(s);
   }
@@ -523,13 +525,19 @@ export class EditorScene {
     s.model.removeFromParent(); s.model.traverse((o) => o.geometry?.dispose());
     for (const id of s.ids) { if (this.joined.get(id) === s) this.joined.delete(id); const e = this.entries.get(id); if (e) for (const o of e.model.children) { o.visible = true; delete o.userData.inJoin; } }
   }
+  // A level that has just opened: its land waits for the pieces that are still loading or have yet to lie along their path, or it would all be worked out again
+  opening() {
+    if (this.joined?.size || !this.joinDirty) { this.openAt = 0; return false; } const now = performance.now(); this.openAt ||= now; if (now - this.openAt > 8000) return false;
+    if (this.followAt || this.registry.isReady?.(this.level?.() || { parts: [] }) === false) { this.calm = 0; return true; } return ++this.calm < 3;
+  }
   syncJoins(force = false) {
     if (!this.joinDirty) return; const now = performance.now(), hot = this.joinHot || new Map();
     if (!force) { for (const [id, t] of hot) if (now - t > 160 && !this.entries.get(id)?.dirty && !this.anims?.some((a) => a.id === id)) hot.delete(id); } else hot.clear();
     const still = hot.size + ':' + (this.joined?.size || 0); if (hot.size && still === this._joinStill) return; // nothing new came to rest
     this.joinDirty = hot.size > 0; const parts = []; for (const e of this.entries.values()) if (e.part && this.defOf(e.part)?.joins) parts.push(e.part);
+    const at = new Map((this.level?.()?.parts || []).map((p, i) => [p.id, i])); parts.sort((a, b) => (at.get(a.id) ?? 1e9) - (at.get(b.id) ?? 1e9)); // in the order that play takes them in: then it finds this land ready made
     const skip = (p) => hot.has(p.id) || p.props?.$hidden || this.entries.get(p.id)?.hidden;
-    const want = new Map((parts.length > 1 ? joinClusters(parts, (p) => this.defOf(p), { skip }) : []).map((c) => [c.sig, c])); this.joined ||= new Map();
+    const want = new Map((parts.length > 1 ? joinClusters(parts, (p) => this.defOf(p), { skip, fate: fatesOf(this.level?.(), (p) => this.defOf(p)) }) : []).map((c) => [c.sig, c])); this.joined ||= new Map();
     for (const s of new Set(this.joined.values())) { if (want.has(s.sig)) want.delete(s.sig); else this.dropJoin(s); }
     for (const c of want.values()) {
       const lead = this.entries.get(c.lead.id), ids = c.members.map((p) => p.id); let model;
@@ -841,7 +849,7 @@ export class EditorScene {
     this.t += dt;
     this.stepAnims(dt);
     this.flushDirty();
-    this.flushMerges(); this.syncJoins(); this.syncFollowers();
+    this.flushMerges(); this.syncFollowers(); if (!this.opening()) this.syncJoins();
     if (this._depthAt && performance.now() - this._depthAt > 180) this.syncDepth();
     if (this.spawnMarker?.visible) this.spawnMarker.children[2].position.y = 2.2 + Math.sin(this.t * 5) * 0.15;
     this._camT = cameraTarget; this.stepFlashes(dt); this._fitHandles();

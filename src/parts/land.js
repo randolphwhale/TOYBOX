@@ -1,3 +1,4 @@
+import { landGroup } from '../gfx/landBuilder.js';
 import {sectionBudget,trimBox} from '../terrain/sectionDetail.js';
 import {iceSurface} from '../gfx/ice.js';
 import {lookout} from './lookout.js';
@@ -123,11 +124,13 @@ const land = [
     props: { sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] }, join: { type: 'select', hidden: true, options: ['on', 'off'], default: 'on' } },
     // Appearance: one-of options shown as a two-word toggle, and palette colours (the look's subtle variation follows each)
     appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' },
-      { key: 'join', label: 'Touching terrain', options: [['on', 'Join'], ['off', 'Separate']], tip: 'Join: blocks that touch and look the same are drawn as one shape. Separate: this block keeps its own edges. Only the look changes.' }],
+      { key: 'join', label: 'Touching terrain', options: [['on', 'Join'], ['off', 'Separate']], tip: 'Join: blocks that touch and look the same are drawn as one shape, at any angle to each other. Separate: this block keeps its own edges. Only the look changes. Land that can move or vanish by itself always stays separate.' }],
     palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[P(part).sides === 'v1' ? 'v1' : 'v2'] }],
     grassFaces: true, joins: true, // terrain/joins.js: touching blocks that look the same are drawn as one
     // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
-    buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
+    buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {};
+      if (joined?.[0]?.land) return landGroup(joined.map((b) => b.land), { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, peak: joined.like?.peak }); // blocks at angles to each other
+      return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
       tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8, joined }); },
     meshVariant: (part) => bladeSeed(part.id) % 8, // equal blocks share one built mesh: eight scatters of grass blades between them
     colliders: () => [box(8, 1, 8)],

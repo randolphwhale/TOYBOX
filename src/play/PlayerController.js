@@ -1329,7 +1329,7 @@ export class PlayerController {
       if (hasB) { this.vel.x -= ab.x; this.vel.z -= ab.z; }
       this._accelH(dt, w, maxS, t.airAccel * control, w.mag > 0 ? t.airDecel * control * 0.5 : t.airDecel * control, t.airAccel * control);
       if (hasB) { this.vel.x += ab.x; this.vel.z += ab.z; }
-      if (w.mag > 0 && cs !== 'dive' && cs !== 'flykick' && cs !== 'backkick' && cs !== 'longjump' && cs !== 'backflip') this._faceToward(w.x, w.z, t.turnRate * 0.55 * dt * control);
+      if (w.mag > 0 && cs !== 'dive' && cs !== 'flykick' && cs !== 'backkick' && cs !== 'longjump' && cs !== 'backflip' && !(this.wallT < 0.1 && Math.abs(wrapAngle(Math.atan2(w.x, w.z) - this.yaw)) < 0.12)) this._faceToward(w.x, w.z, t.turnRate * 0.55 * dt * control); // (brushing past a wall in the air, he touches it every other substep: no turning there and back for that)
     }
     // A narrow shaft can stop a kick before its apex, even during the steering lock.
     // Keep a light inward pressure until descent so moving vertically at rest against
