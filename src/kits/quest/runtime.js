@@ -104,7 +104,7 @@ export function createQuest(ctx, world) {
     hasItem(id) { return (S.items[norm(id)] || 0) > 0; },
     items() { return Object.keys(S.items).filter((k) => S.items[k] > 0); },
     giveItem(id, n = 1, o = {}) { id = norm(id); S.items[id] = (S.items[id] || 0) + n; Q.version++; try { ctx.rules?.inventory?.add?.(id, n); } catch (e) {} const d = KEY_ITEMS[id]; if (!o.silent) Q.hud?.gotItem(d?.label || id, d?.color, d?.icon || 'key', d?.blurb || 'A key item: it opens every gate marked with it.'); emit('item', { id }); commit(); return true; },
-    addHeart(o = {}) { S.hearts++; const g = ctx.game; vessels(); if (g) g.hearts = g.maxHearts; Q.version++; if (!o.silent) Q.hud?.gotItem('Heart Vessel', 0xff5d73, 'heart', `+1 heart for good (${g?.maxHearts ?? ''} now)`); emit('upgrade', { kind: 'heart' }); commit(); },
+    addHeart(o = {}) { S.hearts++; const g = ctx.game; vessels(); if (g) g.hearts = g.maxHearts; Q.version++; if (!o.silent) Q.hud?.gotItem('Heart Vessel', 0xff5d73, 'heart', `+${g?.healthText?.() || '1 heart'} for good (${g?.maxHealth ?? g?.maxHearts ?? ''} now)`); emit('upgrade', { kind: 'heart' }); commit(); },
     addEnergy(o = {}) { S.energy++; Q.energy.max = baseEnergy() + S.energy; Q.energy.cur = Q.energy.max; Q.version++; if (!o.silent) Q.hud?.gotItem('Energy Cell', 0x5ad8ff, 'energy', `+1 energy for good (${Q.energy.max} now)`); emit('upgrade', { kind: 'energy' }); commit(); },
     addShard(area, pid) {
       area = area || 'Area'; const list = (S.shards[area] ||= []); if (pid && !list.includes(pid)) list.push(pid); else if (!pid) list.push('x' + list.length);

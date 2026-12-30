@@ -233,6 +233,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If it can be read, its text, look and whether it is readable are the maker's choice. [check: furniture, by eye]
 - [ ] Papers, notes and open books on a piece are blank unless the maker writes on them. *(ours, from w's notes on the Lectern and the Noticeboard)* [by eye]
 - [ ] Anything that changes what Lad can do (hearts, movement, moves, stats) goes through `ctx.effects` (`src/play/effects.js`) with its own source name, or `game.addHeart()` for a heart container he keeps. Taking it away gives back exactly what it gave. *(ours)* [check: effects, by eye]
+- [ ] Use `player.hurt` for damage and `game.heal` for healing. Pass damage in ordinary hits and healing in hearts. In points mode each unit converts to one ordinary hit’s worth of points. Use `game.healthText()` for on-screen amounts. [check: health, healthBrowser, by eye]
+- [ ] In all three health displays, Lad and Lass look tired while alive with one ordinary hit or less left. They recover above that amount. Skip this pose when their full health is only one hit. [check: idles]
 - [ ] Anything timed in play counts game time, never `setTimeout` or the wall clock, so pausing or sleep does not use it up. *(ours)* [check: timers, by eye]
 - [ ] Anything that moves by itself uses the `dt` it is given or `ctx.time`, never a clock of its own, so that it slows down with the world in the Zoom Boots. The hero's own timing uses `ctx.heroTime`. *(ours)* [check: zoomBoots, by eye]
 - [ ] Whatever the piece makes, it frees: playing a level ten times leaves no extra shapes or textures. *(ours)* [check: longrun, by eye]

@@ -255,7 +255,7 @@ export function attachDecor(H) {
       case 'sleep': lieDown(ent, () => H.sleep()); return;
       case 'nap': lieDown(ent, () => H.sleep({ hours: 3 })); return;
       case 'weather': H.panels?.choose?.('Tomorrow\'s weather', [['clear', 'Sunny'], ['rain', 'Rain'], ['snow', 'Snow'], ['fog', 'Fog'], ['storm', 'Storm']], (k) => { H.chooseWeather(k); lieDown(ent, () => H.sleep()); }); return;
-      case 'sit': sitOn(ent, ctx, { onSit: () => H.toast(daily(key + 'sit') && H.heal(1) ? 'Ahh, comfy. +1 heart' : 'Ahh, comfy') }); return;
+      case 'sit': sitOn(ent, ctx, { onSit: () => H.toast(daily(key + 'sit') && H.heal(1) ? `Ahh, comfy. +${ctx.game?.healthText?.() || '1 heart'}` : 'Ahh, comfy') }); return;
       case 'light': if(c.interact===null)return; c.on = !c.on; o3vis(ent, c.on); if(P(ent).lightOutput)ctx.signals?.set(P(ent).lightOutput,c.on); H.sfx('ui', { pitch: c.on ? 1.4 : 0.9 }); return;
       case 'music': playBox(ctx,c,ent,H.toast); return;
       case 'store': H.panels?.storage?.(); return;
@@ -268,7 +268,7 @@ export function attachDecor(H) {
       case 'daily': {
         if (!daily(key)) { H.toast('Nothing yet. Come back tomorrow'); return; }
         const g = f.model==='pie'?'good_cake':/beehive/.test(f.id) ? 'good_honey' : /cakestand/.test(f.id) ? 'good_cake' : /toaster/.test(f.id) ? 'good_toast' : /well/.test(f.id) ? null : /sandbox/.test(f.id) ? 'good_clay' : 'good_toast';
-        if (g) { H.bag.add(g, 1); H.toast(`You got ${H.nameOf(g)}!`); if (g === 'good_cake' && H.heal(1)) H.toast('A slice of cake: +1 heart'); }
+        if (g) { H.bag.add(g, 1); H.toast(`You got ${H.nameOf(g)}!`); if (g === 'good_cake' && H.heal(1)) H.toast(`A slice of cake: +${ctx.game?.healthText?.() || '1 heart'}`); }
         else { const sp = 50 + Math.floor(Math.random() * 6) * 50; H.earnCoins(sp, 'well'); H.toast(`The wishing well gives ${sp} coins`); }
         H.sfx('coin'); H.commit(); return;
       }
@@ -296,7 +296,7 @@ export function attachDecor(H) {
     const brew = /cauldron/.test(f.id);
     if (brew && crop && (bug || fish)) { H.bag.take(crop.id); H.bag.take((bug || fish).id); H.bag.add('good_tonic', 1); H.stat('crafted'); H.toast(`Bubble bubble: a Tonic (${crop.info?.name} + ${(bug || fish).info?.name})`); H.sfx('star'); H.fx('steam', ctx.player?.pos, { count: 10 }); H.commit(); return; }
     if (fish && crop) { H.bag.take(fish.id); H.bag.take(crop.id); H.bag.add('good_meal', 1); H.stat('crafted'); H.toast(`You cooked a Cosy Meal (${fish.info?.name} + ${crop.info?.name})`); H.sfx('star'); H.fx('steam', ctx.player?.pos, { count: 10 }); H.commit(); return; }
-    if (H.bag.count('good_meal') && H.heal(2)) { H.bag.take('good_meal'); H.toast('You ate a Cosy Meal: +2 hearts'); return; }
+    if (H.bag.count('good_meal') && H.heal(2)) { H.bag.take('good_meal'); H.toast(`You ate a Cosy Meal: +${ctx.game?.healthText?.(2) || '2 hearts'}`); return; }
     H.toast(brew ? 'A tonic needs a crop and a bug or fish' : 'Cooking needs a fish and a crop');
   }
   // aquariums / terrariums: the newest catches swim inside

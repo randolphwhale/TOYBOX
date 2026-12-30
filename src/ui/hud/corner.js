@@ -5,7 +5,7 @@ import { h } from '../../editor/dom.js';
 import { Pane, grid } from '../handheld/pane.js';
 import { C } from '../handheld/style.js';
 import { pic } from '../handheld/icons.js';
-import { scarf, scarfSize, counter, counterSize, counterIcon } from '../handheld/clothes.js';
+import { scarf, scarfSize, scarfNumber, scarfNumberSize, scarfBar, scarfBarSize, counter, counterSize, counterIcon } from '../handheld/clothes.js';
 import { calm } from '../handheld/finish.js';
 import { drawText, textWidth } from '../handheld/letters.js';
 
@@ -14,23 +14,34 @@ export class Corner {
     this.hearts = h('div', { class: 'hud-hearts', role: 'img' }); this.pane = new Pane('', true); this.hearts.append(this.pane.el);
     this.counters = h('div', { class: 'hud-counters' }); this.el = h('div', { class: 'hud-top' }, this.hearts, this.counters); this.list = []; this.reset();
   }
-  reset() { this.pop = []; this.shake = this.sway = this.t = 0; this.max = this.cur = undefined; for (const c of this.list) { c.spinT = c.hopT = 0; if (c.falls?.length) { c.falls = []; this._falling(c, 0); } } }
+  reset() { this.pop = []; this.shake = this.sway = this.t = 0; this.max = this.cur = this.show = this.was = undefined; for (const c of this.list) { c.spinT = c.hopT = 0; if (c.falls?.length) { c.falls = []; this._falling(c, 0); } } }
   counter(kind, tip, hidden = false) {
     const v = h('b', { class: 'hx-num' }, '0'), pane = new Pane('', true), el = h('div', { class: 'hud-count ' + kind + (hidden ? ' tb-hidden' : ''), 'data-tip': tip || null }, h('span', { class: 'hh-text' }, v), pane.el);
     const c = { kind, el, v, pane, shown: 0, target: 0, gain: 0, gainT: 0, spinT: 0, hopT: 0 }; this.list.push(c); return c;
   }
   rule() { const i = h('i'), b = h('b', { class: 'hx-num' }), pane = new Pane('', true); return { kind: 'rule', el: h('div', { class: 'hud-count rule' }, h('span', { class: 'hh-text' }, i, ' ', b), pane.el), i, b, pane, spinT: 0, hopT: 0 }; }
   setHearts(max, cur) {
-    const was = this.cur; if (this.max === max && was === cur) return; this.max = max; this.cur = cur; this.hearts.setAttribute('aria-label', cur + ' of ' + max + ' hearts'); if (was === undefined) return;
+    if (this.show) this.show = this.cur = undefined; const was = this.cur; if (this.max === max && was === cur) return; this.max = max; this.cur = cur; this.hearts.setAttribute('aria-label', cur + ' of ' + max + ' hearts'); if (was === undefined) return;
     for (let i = 0; i < max; i++) if ((i < cur && i >= was) || (i >= cur && i < was)) this.pop[i] = 0;
     if (cur < was) this.shake = 0.35; this.sway = 0.5;
+  }
+  // health in points: show is 'number' or 'bar', low = one more ordinary hit is the last
+  setPoints(show, max, cur, low) {
+    const was = this.cur; if (this.show === show && this.max === max && was === cur) return; const first = this.show !== show; this.show = show; this.max = max; this.cur = cur; this.low = low; this.hearts.setAttribute('aria-label', cur + ' of ' + max + ' health');
+    if (first) { this.was = cur / max; return; } if (cur < was) { this.shake = 0.35; this.wait = 0.35; } this.sway = 0.5;
+  }
+  _points(a, dt) {
+    const n = this.max, cur = this.cur, part = cur / n, st = (x) => Math.round(x * 112) / 112; a.beat = this.low && cur > 0 && this.t % 0.9 < 0.16 ? 3 : 0;
+    if (this.was > part) { if ((this.wait -= dt) <= 0) this.was = Math.max(part, this.was - dt * 0.9); } else this.was = part;
+    if (this.show === 'number') { const s = scarfNumberSize(n); this.pane.draw(s.w, s.h, `#${n}/${cur}/${a.shake}/${a.sway}/${a.beat}`, (g) => scarfNumber(g, n, cur, a)); return; }
+    const s = scarfBarSize(), full = st(part), was = st(this.was); this.pane.draw(s.w, s.h, `=${full}/${was}/${a.shake}/${a.sway}/${a.beat}`, (g) => scarfBar(g, full, was, a));
   }
   update(rules, dt) {
     const G = grid(true); this.t += dt; if (this._k !== G.key) { this._k = G.key; Object.assign(this.el.style, { left: G.ox + 'px', top: G.oy + 'px' }); Object.assign(this.counters.style, { columnGap: `${Math.round(6 * G.K) * G.px}px`, padding: `0 0 0 ${Math.round(5 * G.K) * G.px}px` }); }
     const n = this.max || 1, cur = this.cur, st = (v, k = 6) => Math.round(v * k) / k; this.shake = Math.max(0, this.shake - dt); this.sway = Math.max(0, this.sway - dt);
-    const pop = Array.from({ length: n }, (_, i) => { if (this.pop[i] === undefined) return 1; const p = this.pop[i] = this.pop[i] + dt / 0.4; if (p >= 1) { this.pop[i] = undefined; return 1; } return i < this.cur ? st(Math.sin(p * Math.PI * 0.66) * 1.16, 8) : st(p, 8); });
+    const pop = this.show ? [] : Array.from({ length: n }, (_, i) => { if (this.pop[i] === undefined) return 1; const p = this.pop[i] = this.pop[i] + dt / 0.4; if (p >= 1) { this.pop[i] = undefined; return 1; } return i < this.cur ? st(Math.sin(p * Math.PI * 0.66) * 1.16, 8) : st(p, 8); });
     const a = { pop, shake: this.shake ? [2, -2, 1, -1][Math.floor(this.shake * 20) % 4] : 0, sway: this.sway ? Math.round(Math.sin(this.sway * 22)) : 0, beat: this.cur === 1 && n > 1 && this.t % 0.9 < 0.16 ? 3 : 0 }, s = scarfSize(n);
-    this.pane.draw(s.w, s.h, `${n}/${cur}/${pop}/${a.shake}/${a.sway}/${a.beat}`, (g) => scarf(g, n, cur, a)); // cur, not this.cur: the pane may draw this again later, when a new play has cleared it
+    if (this.show) this._points(a, dt); else this.pane.draw(s.w, s.h, `${n}/${cur}/${pop}/${a.shake}/${a.sway}/${a.beat}`, (g) => scarf(g, n, cur, a)); // cur, not this.cur: the pane may draw this again later, when a new play has cleared it
     for (const c of this.list) if (!c.el.classList.contains('tb-hidden')) this._draw(c, dt); for (const c of rules || []) this._draw(c, dt);
   }
   // n of what c counts fall out of it (coins that a death costs)

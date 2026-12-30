@@ -36,6 +36,7 @@ import { SKILL_NODES, nodeById, CAPSTONE_LEVEL } from './data/skills.js';
 import { ROLES, ARCHETYPE, bondRank } from './data/companions.js';
 import { EnemyBase } from '../../parts/enemies_base.js';
 import { getWeapon } from '../../systems/api.js';
+import { cleanHealth } from '../../core/health.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -865,6 +866,7 @@ export function createRpg(ctx, world) {
     },
   };
   // ------------------------------------------------------------------ wiring
+  if (ctx.game?.healthKind && cleanHealth(ctx.game.healthKind)) ctx.game.setHealth(); // HP is this kit's own: under it are the plain three hearts, whatever Lad's health is set to
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(hook);
   const on = (n, f) => { try { const off = ctx.events?.on?.(n, f); if (off) offs.push(off); } catch (e) {} };
   on('entitySpawned', (e) => { if (isFoe(e)) R.pending.add(e); });

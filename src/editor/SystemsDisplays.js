@@ -85,12 +85,12 @@ export function systemsList(spec) {
     let run = null;
     if (spec.wide && canStop(s)) run = null;
     else if (canStop(s)) run = h('button', { class: 'tb-toggle' + (running ? ' on' : ''), 'aria-pressed': String(running), 'aria-label': s.label + ' running', 'data-row': id,
-      'data-tip': s.label + (running ? ': running' : ': off'), 'data-sub': running ? 'Turn off: its pieces stay as scenery' : 'Turn on', onclick: () => { const v = !running; pick('on', v === (base.on ?? true) && !needsOn(spec, id) ? undefined : v, v ? 'on' : 'off'); } });
+      'data-tip': s.label + (running ? ': running' : ': off'), 'data-sub': running ? (s.optional ? 'Turn off' : 'Turn off: its pieces stay as scenery') : 'Turn on', onclick: () => { const v = !running; pick('on', v === (base.on ?? true) && !needsOn(spec, id) ? undefined : v, v ? 'on' : 'off'); } });
     const x = spec.remove && Object.keys(own).length ? h('button', { class: spec.xCls || 'tb-x', 'data-tip': 'Remove from the list', 'aria-label': 'Remove ' + s.label, html: icon('trash', 14), onclick: () => spec.remove(id) }) : null;
-    const note = !running ? (s.quiet ? 'Off here.' : 'Off here: its pieces are scenery.') : why ? (why === TURNED_ON ? (own.on ? 'You turned it on.' : `On for the whole ${spec.baseName || 'game'}.`) : 'On because of ' + why) : s.blurb;
+    const note = !running ? (s.quiet || s.optional ? 'Off here.' : 'Off here: its pieces are scenery.') : why ? (why === TURNED_ON ? (own.on ? 'You turned it on.' : `On for the whole ${spec.baseName || 'game'}.`) : 'On because of ' + why) : s.blurb;
     const opts = []; let warn = null;
-    if (spec.wide && canStop(s)) opts.push(select('on', 'Running', [['', 'Where it is needed'], ...(s.kit || s.id === 'stealth' ? [[true, 'In every level']] : []), [false, 'Off']].map(([v, l]) => [String(v), l]), '', false));
-    if (s.el) {
+    if (spec.wide && canStop(s)) opts.push(select('on', 'Running', [['', s.optional ? 'Where a level or rule turns it on' : 'Where it is needed'], ...(s.kit || s.optional || s.id === 'stealth' ? [[true, 'In every level']] : []), [false, 'Off']].map(([v, l]) => [String(v), l]), '', false));
+    if (s.el && !s.optional) {
       const none = !running;
       const need = running && !spec.wide ? spec.needs?.(id) || '' : '', made = now.show === 'never' && !!need; // made: hidden for good by a level from before the rule
       const shown = { ...SHOW, hide: spec.wide ? 'Hidden where not needed' : need ? 'Hidden (needed here)' : SHOW.hide };
@@ -110,7 +110,7 @@ export function systemsList(spec) {
       s.alone && running && !why ? null : h('small', {}, note), opts.length ? h('div', { class: 'sy-opts' + (!spec.wide ? ' line' + (spec.baseName ? ' under' : '') : opts.length > 2 ? ' three' : '') }, opts) : null, warn);
     list.append(el);
   }
-  const rest = SYSTEMS.filter((s) => !spec.ids.includes(s.id) && (spec.wide || s.kit || s.id === 'stealth'));
+  const rest = SYSTEMS.filter((s) => !spec.ids.includes(s.id) && (spec.wide || s.kit || s.optional || s.id === 'stealth'));
   if (rest.length) list.append(h('select', { class: (spec.cls || 'tb-select') + ' sy-add', 'aria-label': 'Add a system', onchange: (e) => { const id = e.target.value; e.target.value = ''; if (id) spec.add(id); } },
     h('option', { value: '', selected: true }, '+ Add a system\u2026'), rest.map((s) => h('option', { value: s.id }, s.label))));
   return list;
@@ -138,7 +138,7 @@ export function gameList(G, commit, cls) {
   return systemsList({ wide: true, cls: cls.select, xCls: cls.x, ids, rows: Object.fromEntries(Object.entries(rows).map(([k, r]) => [k, { ...r, on: r.on === undefined ? undefined : String(r.on) }])), base: {},
     write: (id, patch, label) => { if ('on' in patch) patch = { on: patch.on === 'true' ? true : patch.on === 'false' ? false : undefined }; const r = { ...rows[id], ...patch }; if (!Object.values(r).some((v) => v !== undefined)) r.show = 'stay'; put({ ...rows, [id]: r }, label); },
     remove: (id) => { const n = { ...rows }; delete n[id]; put(n, SYSTEM[id].label + ': back to normal'); },
-    add: (id) => put({ ...rows, [id]: { show: 'stay' } }, 'Add ' + SYSTEM[id].label) });
+    add: (id) => put({ ...rows, [id]: SYSTEM[id].optional ? { on: true } : { show: 'stay' } }, 'Add ' + SYSTEM[id].label) });
 }
 
 // ------------------------------------------------------------------ when a piece brings a system with it
