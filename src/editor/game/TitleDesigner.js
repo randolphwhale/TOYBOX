@@ -3,6 +3,8 @@ import { coinBonusControls } from '../coinBonusControls.js';
 import { healthOf } from '../../core/health.js';
 import { healthControls } from '../healthControls.js';
 import { dyingControls } from '../dyingSection.js';
+import { comeBackControls } from '../comeBackSection.js';
+import { comeBack } from '../../play/deathRule.js';
 import { POWERUPS, powerupName } from '../../play/powerups.js';
 import {obstructionChoices} from '../../gfx/passage.js';
 import {balanceStudio} from './BalanceStudio.js';
@@ -166,7 +168,7 @@ export function openTitleDesigner(host, ctx, o = {}) {
         G.options.allowMakerPins = v === 'allow'; commit('Maker note pins'); body();
       }), h('small', {}, 'Player choice adds a Display switch for notes and editor guides throughout this game. Hidden keeps them off, even for players who enabled them elsewhere.')));
       const purse = G.options.memory?.purse === 'game', cost = G.options.dying || {};
-      kids.push(field('When the hero dies', seg([['', 'As each level says'], ['checkpoint', 'Rewind the level'], ['keep', 'Keep progress']], G.options.onDeath || '', (v) => { if (v) G.options.onDeath = v; else delete G.options.onDeath; commit('When the hero dies'); body(); }),
+      kids.push(field('When the hero dies', ...comeBackControls({ own: { onDeath: G.options.onDeath, comeBack: G.options.comeBack }, now: G.options.onDeath ? comeBack({ settings: G.options }) : null, scope: 'game', who: G.options.hero === 'lass' ? 'Lass' : 'Lad', put: (patch, label) => { for (const k of ['onDeath', 'comeBack']) { if (patch[k]) G.options[k] = patch[k]; else delete G.options[k]; } commit(label); body(); } }),
         ...dyingControls({ own: G.options.dying, scope: 'game', inGame: true, who: G.options.hero === 'lass' ? 'Lass' : 'Lad', put: (v, label) => { if (v) G.options.dying = v; else delete G.options.dying; commit(label); body(); } }),
         (cost.coins || cost.overCoins) && !purse ? h('div', { class: 'dy-carry' }, h('small', {}, 'Every level starts with no coins at the moment, so a price can only take what was found in that level.'), h('button', { class: 'gb-btn', 'data-dying': 'carry', onclick: () => { G.options.memory = { ...G.options.memory, purse: 'game' }; commit('Coins are carried through the game'); body(); } }, 'Carry coins from level to level')) : null,
         h('small', {}, 'For every level. A level, an area or a zone can say otherwise, for example that nothing is lost there.')));

@@ -298,6 +298,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 10. Dying and coming back
 
 - [ ] By default, dying puts **everything back to how it was when the checkpoint was reached**. If the piece can be collected, beaten, broken, opened, moved or switched, test it: change it after a checkpoint, die, and look; then change it before the checkpoint, die, and look. [check: rewind.sweep, rewind]
+- [ ] Assign each new, moved or remade piece to the right group under “When the hero dies”. List it in `comeBack.test.mjs` and set `diesAs` if `kindOf` would pick the wrong group. Try both “Come back” and “Stay”. [check: comeBack, comeBack.sweep]
 - [ ] Run `node dev/qa/rewind.sweep.mjs --only=<id>`. State kept in closures or module tables needs `ctx.rewind.add` or `rewindTable`; lasting records use `rewindKeep` (see `src/play/rewind.js`). *(ours)* [check: rewind.sweep]
 - [ ] Anything that can fall or leave the level asks `world.killY` or `world.deathZones`, never `settings.killY`. A new move or ride that carries Lad down on purpose is not a long fall: add it to `CARRIED`, or report it as grounded or wet. *(ours)* [check: falling, deathZones]
 - [ ] Maker-only zone pieces do not count toward the level's bounds (`countsAsPiece`). A piece that reaches beyond its size says so through `sizeFor`/`baseFor`, or an `offset` prop. *(ours)* [check: deathZones, by eye]

@@ -81,10 +81,11 @@ export class GameState {
   get ctx() { return this.host?.ctx; }
   _emit(name, payload) { try { this.ctx?.events?.emit(name, payload); } catch (e) { console.error(e); } }
   _sound(name, opts) { try { this.ctx?.audio?.play(name, opts || {}); } catch (e) {} }
-  _purse(n, why) { const was = this.coins; this.coins = Math.max(0, was + n); if (this.coins !== was) this._emit('purse', { coins: this.coins, added: this.coins - was, why }); }
+  _note(what, n, why) { this.ctx?.rewind?.stays.note(what, n, why); } // where it came from, for a death that puts back some things only (play/stays.js)
+  _purse(n, why) { const was = this.coins; this.coins = Math.max(0, was + n); this._note('coins', this.coins - was, why); if (this.coins !== was) this._emit('purse', { coins: this.coins, added: this.coins - was, why }); }
   addCoins(n = 1) {
     n = Number.isFinite(+n) ? +n : 1;
-    if (n > 0) this.found += n;
+    if (n > 0) { this.found += n; this._note('found', n); }
     this._purse(n > 0 ? Math.round(n * Math.max(1, this.host?.level?.ext?.balance?.sparks ?? 1)) : n, n > 0 ? 'coin' : 'lost');
     this._emit('coin', { coins: this.coins, found: this.found, added: n });
     const B = coinBonus(this.ctx?.settings);
@@ -120,9 +121,9 @@ export class GameState {
     this._purse(-n, 'spend');
     return true;
   }
-  addKey() { this.keys++; this._emit('key', { keys: this.keys }); return this.keys; }
-  useKey() { if (this.keys <= 0) return false; this.keys--; this._emit('key', { keys: this.keys }); return true; }
-  addStar() { this.stars++; this._emit('star', { stars: this.stars }); return this.stars; }
+  addKey() { this.keys++; this._note('keys', 1); this._emit('key', { keys: this.keys }); return this.keys; }
+  useKey() { if (this.keys <= 0) return false; this.keys--; this._note('keys', -1); this._emit('key', { keys: this.keys }); return true; }
+  addStar() { this.stars++; this._note('stars', 1); this._emit('star', { stars: this.stars }); return this.stars; }
   recover(dt){
     if(!this.recovery||!this.wound)return;
     this.wound=this.wound<=dt+1e-9?0:this.wound-dt;
