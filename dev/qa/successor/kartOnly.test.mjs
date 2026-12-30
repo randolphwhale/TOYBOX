@@ -52,7 +52,7 @@ for (const [name, K] of Object.entries(KINDS)) {
   { const { w, p } = await world(false); go(w, 1.5); ok(`${name}: switched off, it holds him on foot`, held(p), `${p.pos.distanceTo(at).toFixed(1)} m away`); w.dispose?.(); }
   { const { w, p } = await world(true); go(w, 3); ok(`${name}, kart-only: on foot he falls to the floor`, !p._gravityField && !p.gravityFrame && fell(p.pos.y) && p.grounded, `y ${p.pos.y.toFixed(1)}`); w.dispose?.(); }
   { const { w, p } = await world(true, 'fern_raptor_mount'); go(w, 3); ok(`${name}, kart-only: on a mount he falls too`, !!p.mounted && !p._gravityField && fell(p.pos.y), `y ${p.pos.y.toFixed(1)}`); w.dispose?.(); }
-  for (const ride of ['kart_racer', 'kart']) {
+  for (const ride of ['kart_racer', 'kart', 'ladmobile', 'lassmobile']) {
     const { w, p, k, input } = await world(true, ride); go(w, 1);
     const on = held(p) && p.mounted === k, body = k.kb?.body || k.body, stood = body.grounded, from = p.pos.clone(); input.move.z = 1; go(w, .5); input.move.z = 0; const drove = p.pos.distanceTo(from), still = !!p._gravityField;
     ok(`${name}, kart-only: it holds the ${ride} he drives`, on && stood && still && drove > .5, `drove ${drove.toFixed(1)} m`);
