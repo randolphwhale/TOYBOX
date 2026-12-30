@@ -247,7 +247,9 @@ export async function openApp(dist, { width = 960, height = 560, gc = true } = {
   heavySlot(); // every browser harness: at most QA_SLOTS heavy tests at once (see heavySlot)
   const pp = await puppeteer();
   const { srv, url } = serve(dist);
-  const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox', ...(gc ? ['--js-flags=--expose-gc'] : [])] });
+  // FIREFOX=/path/to/firefox runs a check there instead: some faults show in one browser only. On a machine without a graphics card it
+  // needs a screen for WebGL: Xvfb :77 &  and then DISPLAY=:77 MOZ_X11_EGL=1 LIBGL_ALWAYS_SOFTWARE=1
+  const b = process.env.FIREFOX ? await pp.launch({ browser: 'firefox', executablePath: process.env.FIREFOX, headless: !process.env.DISPLAY, extraPrefsFirefox: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0, 'webgl.force-enabled': true } }) : await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox', ...(gc ? ['--js-flags=--expose-gc'] : [])] });
   const pg = await b.newPage(); await pg.setViewport({ width, height });
   if (process.env.QA_DPR) await pg.evaluateOnNewDocument(FEWER_PIXELS, +process.env.QA_DPR);
   const errors = [];

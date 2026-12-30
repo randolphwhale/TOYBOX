@@ -209,5 +209,4 @@ export const musicRoomStyles = `
   #music-room .music-map:has(canvas){display:block}
 }
 @media (max-height:760px){#music-room .clip{height:50px}#music-room .cap{min-height:36px;padding:3px 8px}#music-room .dial{height:29px}#music-room .field{height:31px}#music-room .side section{padding-top:6px;padding-bottom:7px}}
-@media (prefers-reduced-motion:reduce){#music-room .playhead{transition:none!important}}
 `;
