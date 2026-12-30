@@ -1,0 +1,57 @@
+// The Road's model, drawn from its shape (terrain/road.js) and painted by gfx/roadLook.js. One mesh for a whole road.
+//   roadMesh(line, { colours, kerbs, rail, home }) -> Mesh | null     home(p, n) -> puts a place and a direction into the piece's own frame
+//   Drawer: rows of places with what the look needs to know about each; gfx/roadCarpet.js draws with it as well
+import * as THREE from 'three';
+import { add, cross, dot, len, lift, mul, norm, rimsOf, spot, sub } from '../terrain/road.js';
+import { roadMaterial } from './roadLook.js';
+
+export const TOP = 0, KERB = 1, RIM = 2, SIDE = 3, UNDER = 4;
+const DASH = 6, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export class Drawer {
+  constructor() { this.p = []; this.n = []; this.a = []; this.b = []; this.i = []; }
+  put(p, n, a, b) { this.p.push(p); this.n.push(n); this.a.push(...a); this.b.push(...b); return this.p.length - 1; }
+  tri(a, b, c) { const x = cross(sub(this.p[b], this.p[a]), sub(this.p[c], this.p[a])); if (len(x) < 1e-7) return; const s = dot(x, add(add(this.n[a], this.n[b]), this.n[c])); if (s >= 0) this.i.push(a, b, c); else this.i.push(a, c, b); }
+  rows(A, B) { for (let k = 1; k < A.length; k++) { this.tri(A[k - 1], A[k], B[k]); this.tri(A[k - 1], B[k], B[k - 1]); } }
+  mesh(material, home = (p, n) => [p, n]) {
+    if (!this.i.length) return null; const N = this.p.length, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), W = new Float32Array(N * 3), D = new Float32Array(N * 3), f = (a, k) => new THREE.BufferAttribute(a instanceof Float32Array ? a : new Float32Array(a), k);
+    this.p.forEach((p, i) => { const [x, y] = home(p, this.n[i]); for (let k = 0; k < 3; k++) { P[i * 3 + k] = x[k]; Q[i * 3 + k] = y[k]; W[i * 3 + k] = p[k]; D[i * 3 + k] = this.n[i][k]; } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', f(P, 3)); g.setAttribute('normal', f(Q, 3)); g.setAttribute('rdA', f(this.a, 4)); g.setAttribute('rdB', f(this.b, 4)); g.setAttribute('rdP', f(W, 3)); g.setAttribute('rdN', f(D, 3)); g.setIndex(this.i);
+    g.userData.worldUV = true; g.computeBoundingBox(); g.computeBoundingSphere(); const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; m.userData.noBatch = true; return m;
+  }
+}
+// What the look needs to know at a cross-section: dashes along it, how much of a junction it is, and how near an end or a shoulder
+export function marksOf(line) {
+  const n = Math.max(1, Math.round(line.long / DASH)), per = line.closed ? n / line.long : 1 / DASH, ends = line.closed ? [] : [0, line.long];
+  return (q) => { const deep = Math.min(q.cutHi ? q.hi : q.h, q.cutLo ? -q.lo : q.h) / q.h, j = clamp((0.85 - deep) / 0.15, 0, 1); let e = 99, from = -1;
+    for (const s of ends) { const d = Math.abs(q.s - s); if (d < e) { e = d; from = -1; } }
+    for (const s of line.steps) { const before = q.s < s.s - 1e-9 || Math.abs(q.s - s.s) < 1e-9 && Math.abs(q.h - s.a) < 1e-6, mine = before ? s.a : s.b, other = before ? s.b : s.a, d = Math.abs(q.s - s.s); if (mine > other && d < e && d < 8) { e = d; from = other; } }
+    return { along: q.s * per, j, e: e < 8 ? e : 99, from }; };
+}
+// Round the edge of a free road, from the top outward and down: [out, up, way out, way up, what it is, metres round]
+const bevel = (kind, r = 0.09) => { const o = []; for (let i = 0; i <= 3; i++) { const a = i / 3 * Math.PI / 2; o.push([Math.sin(a) * r, Math.cos(a) * r - r, Math.sin(a), Math.cos(a), kind, a * r]); } return o; };
+const tube = (r) => { const o = []; for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI * 1.25; o.push([Math.sin(a) * r, Math.cos(a) * r, Math.sin(a), Math.cos(a), RIM, (a + 1.57) * r]); } return o; };
+const profile = (look, thick) => { const o = look === 'rainbow' ? tube(0.2) : bevel(RIM), [x, y] = o.at(-1), low = -thick + 0.06, out = look === 'rainbow' ? 0.02 : x;
+  o.push([out, y, 1, 0, SIDE, 0], [out - thick * 0.12, low, 0.97, -0.2, SIDE, thick], [out - thick * 0.12 - 0.05, -thick, 0.6, -0.8, SIDE, thick + 0.06], [out - thick * 0.12 - 0.05, -thick, 0, -1, UNDER, 0]); return o; };
+const KERBS = [[-0.62, -0.012, -0.3, 0.95], [-0.54, 0.045, -0.35, 0.94], [-0.46, 0.06, 0, 1], [-0.1, 0.06, 0, 1], [0.0, 0.03, 0.6, 0.8], [0.05, -0.05, 1, 0.1]];
+
+export function roadMesh(line, { colours, kerbs = 'none', home } = {}) {
+  const d = new Drawer(), A = line.at, mark = marksOf(line), thick = line.thick, rows = (q) => { const c = []; for (const [x, k] of [[q.lo, 1], [q.lo, 0.72], [q.lo, 0.4], [0, 0], [q.hi, 0.4], [q.hi, 0.72], [q.hi, 1]]) c.push(x * k); return c; };
+  // ---- the top and the underside
+  const bent = line.at.some((q) => q.dl || q.dh); let was = null; const near = (q, u) => { if (!bent || !q.dl && !q.dh) return q.u; const e = 0.15, y = (lift(q, u + e) - lift(q, u - e)) / (2 * e); return norm(sub(q.u, mul(q.l, y))); };
+  A.forEach((q, i) => { if (q.empty) { was = null; return; } const m = mark(q), us = rows(q), at = us.map((u) => d.put(spot(q, u), near(q, u), [u, q.h, m.along, m.j], [m.e, m.from, TOP, 0])), inset = thick * 0.12 - 0.04, low = [q.lo + (q.cutLo ? 0 : inset), 0, q.hi - (q.cutHi ? 0 : inset)].map((u) => d.put(sub(spot(q, u), mul(q.u, thick)), mul(q.u, -1), [u, q.h, m.along, m.j], [99, -1, UNDER, Math.abs(u)]));
+    if (was && q.s - A[i - 1].s > 1e-9) { d.rows(was.at, at); d.rows(was.low, low); } was = { at, low }; });
+  // ---- the edge, wherever the road ends in the air; where another stretch goes on, a small flap goes down under that instead, so that no crack can show
+  const shape = profile(line.look, thick), swept = (rim, prof, ok = () => true, tall = () => 1) => { let last = null, first = null; const ring = [...rim, rim[0]]; ring.forEach((e, k) => { const f = ring[k + 1], prev = ring[k - 1]; if (!e.free || !ok(e)) { last = null; return; } const m = mark(e.q), h = tall(e);
+    const row = prof.map(([o, y, no, nu, kind, w]) => d.put(add(e.p, add(mul(e.out, o), mul(e.up, y * h))), norm(add(mul(e.out, no), mul(e.up, nu))), [e.u, e.q.h, m.along, 0], [99, -1, kind ?? KERB, w ?? 0])); if (last) d.rows(last, row); last = row; first ||= row; void f; void prev; }); };
+  const rims = rimsOf(line); for (const rim of rims) {
+    swept(rim, shape); let last = null; [...rim, rim[0]].forEach((e) => { if (e.free || !e.q) { last = null; return; } const m = mark(e.q), side = Math.sign(e.u) || 1, out = mul(e.q.l, side), row = [[0, 0], [0.12, -0.04], [0.12, -thick]].map(([o, y]) => d.put(add(e.p, add(mul(out, o), mul(e.up, y))), e.up, [e.u, e.q.h, m.along, m.j], [m.e, m.from, TOP, 0])); if (last && last.side === side) d.rows(last.row, row); last = { row, side }; });
+    if (line.look === 'tarmac' && kerbs !== 'none') { const bend = bendOf(line); swept(rim, KERBS, (e) => Math.abs(Math.abs(e.u) - e.q.h) < 0.01 && (kerbs === 'all' || bend(e.s) > 0.02), (e) => (kerbs === 'all' ? 1 : clamp((bend(e.s) - 0.02) / 0.25, 0, 1))); }
+  }
+  return d.mesh(roadMaterial(line.look, { colours }), home);
+}
+// 0 on the straight, 1 in a bend, with a little before and after it: where the kerbs go
+export function bendOf(line) {
+  const A = line.at, B = A.map((q, i) => { const a = A[Math.max(0, i - 1)], b = A[Math.min(A.length - 1, i + 1)], ds = b.s - a.s; return ds < 1e-3 ? 0 : Math.min(0.2, len(sub(b.t, a.t)) / ds); });
+  const soft = A.map((q, i) => { let m = 0; for (const way of [-1, 1]) for (let j = i; A[j] && Math.abs(A[j].s - q.s) < 5; j += way) m = Math.max(m, clamp((B[j] * Math.max(8, q.h * 2) - 0.32) / 0.2, 0, 1) * clamp((5 - Math.abs(A[j].s - q.s)) / 3, 0, 1)); return m; });
+  return (s) => { let a = 0, b = A.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (A[m].s <= s) a = m; else b = m; } const t = clamp((s - A[a].s) / Math.max(1e-6, A[b].s - A[a].s), 0, 1); return soft[a] + (soft[b] - soft[a]) * t; };
+}

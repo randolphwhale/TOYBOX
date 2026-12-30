@@ -1,0 +1,8 @@
+// Pictures of roads by themselves: node dev/road/shot.mjs out.png '[{ roads: [[path, props, at]], from, to }, ...]' [columns]   (paths: dev/road/paths.mjs)
+import { createRequire } from 'module'; import { createServer } from 'vite'; import fs from 'fs';
+const [out, spec, cols = 3] = process.argv.slice(2), list = JSON.parse(fs.existsSync(spec) ? fs.readFileSync(spec) : spec), pw = createRequire('/home/user/')('playwright');
+const sv = await createServer({ root: new URL('../..', import.meta.url).pathname, server: { port: 0, hmr: false }, logLevel: 'error' }); await sv.listen(); const port = sv.httpServer.address().port;
+const b = await pw.chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1000, height: 700 } }); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text()) && console.log(m.text().slice(0, 1500))); p.on('pageerror', (e) => console.log(e.stack));
+await p.goto(`http://localhost:${port}/dev/road/sheet.html`); await p.waitForFunction('window.ready', null, { timeout: 60000 }); const pics = [];
+for (const o of list) { const r = await p.evaluate((o) => window.draw(o), o); console.log(JSON.stringify(o.roads.map((q) => q[0])), JSON.stringify(r)); pics.push(await p.locator('canvas').screenshot()); }
+await p.setViewportSize({ width: 1000, height: 700 }); await p.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},max-content);gap:4px;width:max-content">${pics.map((q) => `<img src="data:image/png;base64,${q.toString('base64')}">`).join('')}`); await p.locator('body').screenshot({ path: out }); await b.close(); await sv.close();
