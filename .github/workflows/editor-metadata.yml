@@ -1,0 +1,49 @@
+name: Regenerate editor metadata and verify terrain save and reopen
+on:
+  push:
+    branches: ['checks/doors-land-manifests']
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Run the project generator on each exact revision
+        run: |
+          npm ci
+          mkdir -p /tmp/metadata
+          for ref in 7c482cb42e87bf9e6f38122e92966b653faf7def 884d358f37f59b7f970cc2b9db059e663b252a60; do
+            git checkout --detach "$ref"
+            node dev/build/manifest.mjs
+            git diff --stat
+            mkdir /tmp/metadata/$ref
+            for f in src/franchises/manifest*.gen.js src/packs/manifest.gen.js; do
+              if ! git diff --quiet -- "$f"; then
+                echo "GENERATED $ref $f $(git hash-object "$f")"
+                cp --parents "$f" "/tmp/metadata/$ref"
+              fi
+            done
+            if [[ "$ref" == 7c48* ]]; then git restore --worktree src/franchises/manifest*.gen.js src/packs/manifest.gen.js; fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editor-metadata
+          path: /tmp/metadata
+          retention-days: 2
+      - name: Test editor save and reopen with the regenerated data
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          export PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          NODE_PATH="$PWD/node_modules" node dev/qa/successor/gate.mjs --only=pieceEditor.test,landSizes.test --jobs=1
+      - if: failure()
+        run: |
+          for f in /tmp/toybox-gate/*.log; do tail -12 "$f" | cut -c1-320; done
