@@ -3,7 +3,7 @@
 // Design: docs/design/controls.md section 6. Opened from Settings > Controls > Change any key.
 //   openControls({ root?, tab?, onClose?, bindings? }) -> ControlsPanel   (one shared instance)
 //   new ControlsPanel(root, { bindings? }); panel.open({ tab, onClose }); panel.close(); panel.visible
-// Fully usable with keys alone (MenuNav timing: arrows / WASD move, Enter / Space / E choose, Q / R tabs, X resets a row,
+// Fully usable with keys alone (MenuNav timing: arrows / WASD move, Enter / Space / Q choose, E / R tabs, X resets a row,
 // Esc / Backspace back) and with the mouse alone. Every change is saved at once (toybox.controls.v1).
 // Capturing: choose a slot, press a key (mouse slot: click a button or roll the wheel). Esc cancels, Backspace / Delete clears,
 // 6 s without input cancels. Browser keys are refused with a note. A clash shows inline: Swap / Replace / Cancel.
@@ -24,7 +24,7 @@ const TABS = [
   { id: 'menu', label: 'Menus', ic: 'grid', ro: true },
   { id: 'editor', label: 'Editor', ic: 'pencil', ro: true },
 ];
-const SWIM_ROWS = ['up', 'jump', 'crouch', 'spin', 'attack'], CLIMB_ROWS = ['up', 'down', 'left', 'right', 'jump', 'crouch', 'action', 'spin'];
+const SWIM_ROWS = ['up', 'jump', 'crouch', 'spin', 'attack'], CLIMB_ROWS = ['up', 'down', 'left', 'right', 'jump', 'crouch', 'dive', 'spin'];
 const KB_ROWS = [
   [['Backquote', 1], ['Digit1', 1], ['Digit2', 1], ['Digit3', 1], ['Digit4', 1], ['Digit5', 1], ['Digit6', 1], ['Digit7', 1], ['Digit8', 1], ['Digit9', 1], ['Digit0', 1], ['Minus', 1], ['Equal', 1], ['Backspace', 2]],
   [['Tab', 1.5], ['KeyQ', 1], ['KeyW', 1], ['KeyE', 1], ['KeyR', 1], ['KeyT', 1], ['KeyY', 1], ['KeyU', 1], ['KeyI', 1], ['KeyO', 1], ['KeyP', 1], ['BracketLeft', 1], ['BracketRight', 1], ['Backslash', 1.5]],

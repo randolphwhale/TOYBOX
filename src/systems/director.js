@@ -61,7 +61,7 @@ const num = (v, d) => (v !== '' && v != null && Number.isFinite(+v) ? +v : d);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const arr3 = (p) => (Array.isArray(p) && p.length >= 3 ? [num(p[0], 0), num(p[1], 0), num(p[2], 0)] : null);
 const v3 = (p, out = new THREE.Vector3()) => (p?.isVector3 ? out.copy(p) : Array.isArray(p) ? out.set(+p[0] || 0, +p[1] || 0, +p[2] || 0) : p?.pos?.isVector3 ? out.copy(p.pos) : p && typeof p === 'object' && Number.isFinite(p.x) ? out.set(p.x, p.y, p.z) : out.set(0, 0, 0));
-const LOCK_KEYS = ['jump', 'crouch', 'action', 'run', 'spin', 'attack', 'aim', 'cast', 'swap', 'drop', 'respawn'];
+const LOCK_KEYS = ['jump', 'crouch', 'action', 'dive', 'run', 'spin', 'attack', 'aim', 'cast', 'swap', 'drop', 'respawn'];
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
 const dirs = new WeakMap();
 

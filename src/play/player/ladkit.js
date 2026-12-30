@@ -110,7 +110,15 @@ function faceTextures(size = 256) {
     if (mouth === 'smile') { g.save(); g.beginPath(); g.moveTo(-0.17, -0.45); g.quadraticCurveTo(0, -0.49, 0.17, -0.45); g.bezierCurveTo(0.15, -0.68, -0.15, -0.68, -0.17, -0.45); g.fillStyle = '#15152a'; g.fill(); g.clip(); oval(0, -0.65, 0.11, 0.07, '#ff7a72'); g.restore(); }
     else if (mouth === 'open') { oval(0, -0.54, 0.16, 0.14, '#15152a'); g.save(); g.beginPath(); g.ellipse(0, -0.54, 0.16, 0.14, 0, 0, TAU); g.clip(); oval(0, -0.66, 0.12, 0.08, '#ff7a72'); g.restore(); }
     else oval(0, -0.485, 0.155, 0.052, '#15152a');
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.NearestFilter; return t; // like the style test: no mipmap averaging, so pupils stay crisp at low resolution
+    // A suspended tab can lose both WebGL and the backing store of a 2D
+    // canvas. Keep the finished pixels for Three to upload again on restore.
+    const pixels = g.getImageData(0, 0, size, size).data;
+    const t = new THREE.DataTexture(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength), size, size);
+    t.flipY = true; // match the original canvas orientation
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2;
+    t.minFilter = THREE.LinearFilter; t.magFilter = THREE.NearestFilter; // no mipmap averaging, so pupils stay crisp
+    t.needsUpdate = true;
+    return t;
   };
   const all = [make('open', 'flat'), make('shut', 'flat'), make('open', 'open')], more = {}; all.mix = (eyes, mouth) => (more[eyes + mouth] ||= all[all.push(make(eyes, mouth)) - 1]); return all;
 }
@@ -151,8 +159,24 @@ export function buildSuccessorLad(pm, M) {
   own('top', add(fit(loft(sc([[-0.012, 0.268, 0.25], [-0.004, 0.298, 0.278], [0.03, 0.307, 0.286], [0.1, 0.297, 0.275], [0.2, 0.262, 0.24], [0.31, 0.206, 0.19], [0.39, 0.135, 0.13], [0.43, 0.08, 0.08]], (D.neck - D.hip) / 0.46), { seg: n(lass ? 16 : 12), rings: n(lass ? 10 : 7) }), 0.02), M.shirt, ti, { p: V3(0, 0.02, 0) }));
   const hips = sc([[-0.165, 0.08, 0.08], [-0.15, 0.17, 0.16], [-0.09, 0.268, 0.25], [-0.02, 0.294, 0.274], [0.03, 0.275, 0.255]], 0.8);
   const seat = own(lass ? 'under' : 'bottom', add(loft(hips, { seg: n(lass ? 16 : 12), rings: n(lass ? 6 : 4) }), lass ? M.skin : M.shorts, ti)); // his shorts; her hips, with black briefs over them (BASE in wardrobe/parts.js)
-  if (lass) { seat.geometry.scale(0.71, 0.72, 0.55); own('under', add(briefs(hips, { seg: n(26), rings: n(7), off: 1.08, top: 0.72 }), M.under ||= pm._mat(UNDER), ti)).geometry.scale(0.71, 0.72, 0.55); } // clear of the skirt over it, and above its hem
+  if (lass) {
+    seat.geometry.scale(0.71, 0.72, 0.55);
+    // Pair front and back samples at the seam. Turn the last row into
+    // the seat so a raised leg never exposes a floating, paper-thin edge.
+    const seg = 4 * Math.round(n(26) / 4), rings = n(7) + 1;
+    const base = briefs(hips, { seg, rings, off: 1.055, lap: 0.24, top: 0.72 });
+    const pos = base.attributes.position, stride = seg + 1;
+    for (let i = rings * stride; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      pos.setXYZ(i - stride, x, y, z);
+      pos.setXYZ(i, x * 0.78, y + 0.022, z * 0.78);
+    }
+    base.scale(0.71, 0.72, 0.55);
+    base.computeVertexNormals();
+    own('under', add(base, M.under ||= pm._mat(UNDER), ti));
+  }
   if (lass) pm.cloth.hang(pm.skirt = own('bottom', add(skirt(n(16)), M.shorts, ti)));
+  else pm.shortsSeat = seat;
   own('top', pm.badge = add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, lass ? 0.216 - CUT.front : 0.248 * B), s: [1, 1, 0.45], r: [lass ? 0.15 : -0.25, 0, 0] }));
   // scarf: a ring and two tails (the tails hang from one group the animation swings)
   const ny = D.neck - D.hip - 0.015;
@@ -187,8 +211,18 @@ export function buildSuccessorLad(pm, M) {
   const faces = faceTextures();
   if (faces) {
     const fm = pm._mat(0xffffff); fm.map = faces[0]; fm.transparent = true; fm.alphaTest = 0.35; fm.depthWrite = false;
-    fm.polygonOffset = true; fm.polygonOffsetFactor = -1; fm.polygonOffsetUnits = -1; fm.needsUpdate = true;
-    const shell = add(hg, fm, H); shell.castShadow = false; shell.scale.setScalar(1.004); shell.renderOrder = 1;
+    // The shell already clears the skin. A slope-dependent depth offset
+    // pulls the eyes in front of the fringe at grazing angles.
+    fm.polygonOffset = true; fm.polygonOffsetUnits = -1; fm.needsUpdate = true;
+    // The rear UVs jump from one side of the face to the other. A triangle
+    // across that jump can paint a strip of eye through the back of the hair.
+    const paint = hg.clone(), indices = hg.index.array, p = hg.attributes.position, front = [];
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = indices[i], b = indices[i + 1], c = indices[i + 2];
+      if (Math.max(p.getZ(a), p.getZ(b), p.getZ(c)) > 0) front.push(a, b, c);
+    }
+    paint.setIndex(front);
+    const shell = add(paint, fm, H); shell.castShadow = false; shell.scale.setScalar(1.004); shell.renderOrder = 1;
     pm._faceMat = fm; pm._faces = faces;
   }
   add(new THREE.SphereGeometry(nr, n(8), n(6)), M.cheek, H, { p: V3(0, -0.055 * k0, hr[2] * 0.985 + nr * 0.3), s: [1.12, 0.95, 0.9] });

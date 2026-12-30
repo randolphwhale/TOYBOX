@@ -83,9 +83,9 @@ try {
   // wait until the line has typed out (headless frames are slow)
   const tap = async (k) => { const n = k === 'Digit1' ? 0 : -1; await pg.evaluate((n) => { const b = n >= 0 ? document.querySelector('.hn-choice[data-i="0"]') : document.querySelector('.hn-dlg.sd'); b?.click(); }, n); };
   const typed = async () => { for (let i = 0; i < 60; i++) { const ok = await pg.evaluate(() => { const d = app.world.ctx._npcHub?.dlg; return !d || d.shown >= String(d.text || '').length; }); if (ok) return; await sleep(200); } };
-  await typed(); await tap('KeyE'); await sleep(400); await typed(); await sleep(600); await shot('11_play_dialogue_choices');
+  await typed(); await tap('KeyQ'); await sleep(400); await typed(); await sleep(600); await shot('11_play_dialogue_choices');
   await tap('Digit1'); await sleep(400); await typed(); await sleep(400); await shot('12_play_dialogue_reply');
-  for (let i = 0; i < 6; i++) { await typed(); await tap('KeyE'); await sleep(300); }
+  for (let i = 0; i < 6; i++) { await typed(); await tap('KeyQ'); await sleep(300); }
   await sleep(1500); await shot('13_play_questlog_after');
   out.quests = await pg.evaluate(() => app.world.ctx.objectives?.quests?.().map((q) => ({ n: q.name, s: q.state, cur: q.current, done: q.doneCount, total: q.total })));
   // 14) the cutscene in play

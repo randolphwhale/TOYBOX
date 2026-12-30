@@ -106,16 +106,16 @@ export const FightMixin = {
     if (this.state !== 'brake' || !this.moveEnabled('slideKick')) return false;
     if (!this._windUp('bigpunch', 'slidekick')) this._startStrike('slidekick', t); return true;
   },
-  // Interact and attack within a moment of each other: feet first. The dive or the punch the first press began turns into it.
+  // Dive and attack within a moment of each other: feet first. The dive or the punch the first press began turns into it.
   _tryFlyKick(input, t) {
-    const a = !!input.attack?.pressed, e = this._actionDown; this._sinceAction = e ? 0 : (this._sinceAction ?? 99) + 1; const sinceA = a ? 0 : (this._sinceAttack ?? 99) + 1;
-    if (!(a && this._sinceAction <= TOGETHER || e && sinceA <= TOGETHER) || !input.spin && !input.oldScheme) return false;
+    const a = !!input.attack?.pressed, e = this._diveDown; this._sinceDive = e ? 0 : (this._sinceDive ?? 99) + 1; const sinceA = a ? 0 : (this._sinceAttack ?? 99) + 1;
+    if (!(a && this._sinceDive <= TOGETHER || e && sinceA <= TOGETHER) || !input.spin && !input.oldScheme) return false;
     if (!this.moveEnabled('flyKick') || !this.moveEnabled('punch') || !this._unarmed() || this.controlLock > 0 || this.held || this._forcedLow || this.suit || this._launchFlight) return false;
-    if (e && !a && this.loadout?.carry?.findNearby?.()) return false; // he means the foe at his feet
+    if (e && !a && (!input.dive || input.dive.linked) && this.loadout?.carry?.findNearby?.()) return false; // he means the foe at his feet
     const st = this.state, air = !this.grounded || this._isAir(st), begun = st === 'dive' && this.stateTime < 0.16 || st === 'windup' && this._charge?.t < CHARGE.tap;
     if (this.strike && !(this.strike.t < 0.14 && !this.strike.landed && !this.strike.def.air)) return false;
     if (!begun && (air ? this.diveUsed || !PUNCH_AIR.has(st) : !(this.strike || PUNCH_GROUND.has(st) || st === 'crouch' || st === 'crouchslide'))) return false;
-    this._startStrike('flykick', t); this._sinceAction = this._sinceAttack = 99; return true;
+    this._startStrike('flykick', t); this._sinceDive = this._sinceAttack = 99; return true;
   },
   // crouch + attack: a slide when he comes in fast, else the sweep
   _tryLow(input, t) {

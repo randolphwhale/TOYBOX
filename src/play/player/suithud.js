@@ -66,7 +66,7 @@ export const SuitHudMixin = {
       el.style.opacity = S ? '1' : '0.75';
     }
     // action line with the live glyph (re-rendered only when the binding label changes)
-    const g = S && def.action ? glyphHTML('action', { size: 'inline', noUnboundNote: true }) : '';
+    const g = S && def.action ? glyphHTML('dive', { size: 'inline', noUnboundNote: true }) : '';
     if (g + (S?.id || '') !== H.glyph) { H.glyph = g + (S?.id || ''); H.q('.act').innerHTML = S && def.action ? `${g}<span>${esc(String(def.action).split(/[:(]/)[0].trim())}</span>` : R ? `${glyphHTML('swap', { size: 'inline', noUnboundNote: true })}<span>Wear ${esc(SUITS[R]?.label || '')}</span>` : ''; }
     // hit pips
     const mh = S ? S.maxHits : 0, hits = S ? S.hits : 0;

@@ -155,7 +155,7 @@ const CASES = [
   { panel: 'arcade', root: null, foot: false, keepsInput: true,
     open: () => { const e = window.__qa.ent('fun_arcade_multi'); const p = app.world.ctx.player; if (!e || !p?.mount) return false; p.mount(e); return !!p.mounted; },
     isOpen: () => !!app.world?.ctx?.player?.mounted,
-    alt: async () => { await waitFor(() => (app.world?.ctx?.player?.mountT || 0) > 0.35, 6000); await pg.keyboard.press('KeyE'); } }, // the ride ignores Interact for its first 0.25 s of sim time
+    alt: async () => { await waitFor(() => (app.world?.ctx?.player?.mountT || 0) > 0.35, 6000); await pg.keyboard.press('KeyQ'); } }, // the ride ignores Interact for its first 0.25 s of sim time
 ];
 
 async function runCase(c) {

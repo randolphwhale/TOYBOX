@@ -53,8 +53,8 @@ export const DIALOGUES = {
     { id: 'thanks', say: 'You bought me a gel! Here is a tip for free: the Barbell Titan lifts you before it slams. Jump off at the top.', emote: 'love', goto: '$end' },
     { id: 'b', say: 'What do you want to train?', choices: [
       { label: 'Goalkeeping', goto: 'keep' }, { label: 'Vaulting', goto: 'vault' }, { label: 'Nothing, thanks', goto: '$end' }] },
-    { id: 'keep', say: 'In the keeper gloves, hold {action} to set your feet. Catch the shot, then let go to send it back.', goto: '$end' },
-    { id: 'vault', say: 'The pole needs a run-up. Run, run, RUN, then {action}. No run-up, no vault.', goto: '$end' }] },
+    { id: 'keep', say: 'In the keeper gloves, hold {dive} to set your feet. Catch the shot, then let go to send it back.', goto: '$end' },
+    { id: 'vault', say: 'The pole needs a run-up. Run, run, RUN, then {dive}. No run-up, no vault.', goto: '$end' }] },
   twins_talk: { start: 'a', nodes: [
     { id: 'a', say: 'POM: Are you a champion? PIP: You don\'t LOOK like a champion.', emote: 'happy', choices: [
       { label: 'How do I get Hype?', goto: 'hype' }, { label: 'Seen anything odd?', goto: 'odd' }, { label: 'I am a champion', goto: 'brag' }] },

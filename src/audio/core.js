@@ -3,7 +3,8 @@
 // call made inside one: navigator.userActivation.isActive). Without window / AudioContext (node tests) every entry point is a
 // silent no-op and ensure() returns null.
 //
-// Graph:  stems -> musicSum -(echo send)-> musicFilter (lowpass: underwater / pause) -> musicDuck -> musicVol ┐
+// Graph:  stems -> musicSum -> musicFilter (lowpass: underwater / pause) -> musicDuck -> musicVol ┐
+//         (each built-in theme has its own echo, in time with it: musicEngine.js air)
 //         sfx recipes -> sfxBus (sfx volume) ───────────────────────────────────────────────────────────────┼-> glue comp
 //         ui recipes  -> uiBus  (ui volume)  ───────────────────────────────────────────────────────────────┘
 //         editor previews -> previewVol (never below its default when the game's music is turned down) -> glue comp
@@ -99,13 +100,12 @@ export function ensure() {
     const musicDuck = ctx.createGain(); const musicVol = ctx.createGain();
     musicSum.connect(musicFilter); musicFilter.connect(musicDuck); musicDuck.connect(musicVol); musicVol.connect(glue);
     const previewVol = ctx.createGain(); previewVol.connect(glue);
-    // gentle echo send (adds air to the procedural instruments; feedback kept low so nothing smears)
-    const dly = ctx.createDelay(1.5); dly.delayTime.value = 0.36; const fb = ctx.createGain(); fb.gain.value = 0.28; const dlf = ctx.createBiquadFilter(); dlf.type = 'lowpass'; dlf.frequency.value = 2600;
-    const wet = ctx.createGain(); wet.gain.value = 0.18;
-    musicSum.connect(dly); dly.connect(dlf); dlf.connect(fb); fb.connect(dly); dlf.connect(wet); wet.connect(musicFilter);
+    // A bus nothing plays into is put to sleep by the browser, and a volume changed meanwhile would only start to move at the
+    // next note, which would sound at the old volume. A silent source keeps the music's own faders awake.
+    const awake = ctx.createConstantSource(); awake.offset.value = 0; awake.connect(musicSum); awake.connect(previewVol); awake.start();
     const len = ctx.sampleRate; const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
     let seed = 12345; for (let i = 0; i < len; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; d[i] = (seed / 0x3fffffff) - 1; }
-    Object.assign(S, { ctx, master, sfxBus, uiBus, musicSum, musicFilter, musicDuck, musicVol, previewVol, gate, noise: buf, echo: { dly, fb, wet }, glue, lim });
+    Object.assign(S, { ctx, master, sfxBus, uiBus, musicSum, musicFilter, musicDuck, musicVol, previewVol, gate, noise: buf, glue, lim });
     applyMixer(); startHeartbeat();
   } catch (e) { S.ctx = null; S.failed = true; }
   return S.ctx;
@@ -170,22 +170,29 @@ const eased = new WeakMap();
 export function ease(param, v, t, tc) { if (eased.get(param) === v) return; eased.set(param, v); param.setTargetAtTime(v, t, tc); }
 
 // ---------- primitives ----------
-// A finished note leaves the graph at once instead of hanging on its bus until the browser cleans up.
-const unhook = (src, ...nodes) => { src.onended = () => { src.onended = null; for (const n of nodes) { try { n?.disconnect(); } catch (e) {} } }; };
-// tone: oscillator with pitch glide + AD envelope (attack, then exponential decay to silence over dur)
-export function tone(out, t, { type = 'square', f = 440, f2 = null, dur = 0.12, vol = 0.3, attack = 0.005, curve: cv = 'exp', detune = 0, vib = 0, vibRate = 6, filter = 0, q = 0.7, hold = 0, release = 0 }) {
+// Takes a note apart when its last source has ended. EVERY source that is ever started must go through here, and
+// `onended` must stay set: Firefox lets go of a source soon after its end only while it has its handler. Without one, or with it cleared,
+// finished notes pile up in the sound thread and cost a little each, until minutes later it can't keep up and crackles.
+export function unhook(sources, nodes = []) {
+  let left = sources.length;
+  const done = () => { if (--left > 0) return; for (const n of sources) n.disconnect(); for (const n of nodes) n.disconnect(); };
+  for (const s of sources) s.onended = done;
+}
+// tone: oscillator with pitch glide (over `glide` seconds, else the whole note) + AD envelope (attack, then exponential decay to silence over dur)
+export function tone(out, t, { type = 'square', f = 440, f2 = null, dur = 0.12, vol = 0.3, attack = 0.005, curve: cv = 'exp', glide = dur, detune = 0, vib = 0, vibRate = 6, filter = 0, q = 0.7, hold = 0, release = 0 }) {
   const c = out.context || S.ctx; const o = c.createOscillator(); o.type = type; o.detune.value = detune;
   f = Math.max(20, Math.min(20000, f));
   o.frequency.setValueAtTime(f, t);
-  if (f2 != null) { if (cv === 'exp') o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur); else o.frequency.linearRampToValueAtTime(Math.max(20, f2), t + dur); }
+  if (f2 != null) { if (cv === 'exp') o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + Math.min(glide, dur)); else o.frequency.linearRampToValueAtTime(Math.max(20, f2), t + Math.min(glide, dur)); }
   const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
   const end = t + Math.max(attack + 0.01, dur) + release;
+  hold = Math.min(hold, end - t - attack - 0.02); // a held level must end before the note does, or the note stops with a click
   if (hold > 0) { g.gain.setValueAtTime(vol, t + attack + hold); }
   g.gain.exponentialRampToValueAtTime(0.0001, end);
-  let node = o, lg = null;
-  if (vib) { const l = c.createOscillator(); l.frequency.value = vibRate; lg = c.createGain(); lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(end + 0.05); }
-  if (filter) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = Math.min(18000, filter); fl.Q.value = q; node.connect(fl); node = fl; }
-  node.connect(g); g.connect(out); unhook(o, g, lg); o.start(t); o.stop(end + 0.05);
+  let node = o; const sources = [o], nodes = [g];
+  if (vib) { const l = c.createOscillator(); l.frequency.value = vibRate; const lg = c.createGain(); sources.push(l); nodes.push(lg); lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(end + 0.05); }
+  if (filter) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = Math.min(18000, filter); fl.Q.value = q; node.connect(fl); nodes.push(fl); node = fl; }
+  node.connect(g); g.connect(out); unhook(sources, nodes); o.start(t); o.stop(end + 0.05);
 }
 // Offline exports share the voice definitions without borrowing the live mixer.
 const offlineNoise=new WeakMap();
@@ -203,7 +210,7 @@ export function noise(out, t, { dur = 0.2, vol = 0.3, type = 'lowpass', f = 1200
   const c = out.context || S.ctx; const src = c.createBufferSource(); src.buffer = noiseFor(c); src.loop = true;
   const fl = c.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(Math.min(18000, f), t); if (f2) fl.frequency.exponentialRampToValueAtTime(Math.max(30, Math.min(18000, f2)), t + dur);
   const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(attack + 0.01, dur));
-  src.connect(fl); fl.connect(g); g.connect(out); unhook(src, g); src.start(t, c===S.ctx ? Math.random() * 0.5 : (t*13)%0.5); src.stop(t + dur + 0.05);
+  src.connect(fl); fl.connect(g); g.connect(out); unhook([src], [fl, g]); src.start(t, c===S.ctx ? Math.random() * 0.5 : (t*13)%0.5); src.stop(t + dur + 0.05);
 }
 export const N = (semi) => 440 * Math.pow(2, (semi - 9) / 12); // semitones from C4 (0 = C4)
 export function arp(out, t, notes, { step = 0.06, type = 'square', dur = 0.14, vol = 0.18, p = 1, filter = 0 } = {}) { notes.forEach((n, i) => tone(out, t + i * step, { type, f: N(n) * p, dur, vol, filter })); }

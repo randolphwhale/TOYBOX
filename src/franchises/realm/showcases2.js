@@ -120,7 +120,7 @@ export function emberholdKeep() {
   // ---- ARMOURY (east, 34,0): the Knight Suit; the Armoury Gate leads to the gate yard (Brannoc, levels 1-3)
   floor(30, 0, 20, 16, G, 1, 'realm_keepstone');
   add('mv_realm_knight_shrine', [32, G, 0], { pid: 'knight' }); add('realm_armour_stand', [36, G, 4], { yaw: -90 }); add('realm_armour_stand', [36, G, -4], { yaw: -90 }); add('realm_weapon_rack', [28, G, 6.5], { yaw: 180 });
-  sign(26, G, -4, 'The Knight Suit: crouch to raise the shield; {action} for a Shield Charge that batters walls.', -90);
+  sign(26, G, -4, 'The Knight Suit: crouch to raise the shield; {dive} for a Shield Charge that batters walls.', -90);
   add('mv_realm_armoury_gate', [40.5, G, 0], { yaw: 90, props: { width: 3.5, height: 4 } });
   room(30, G, 0, 20, 10, 16, 'Armoury', 'town');
   floor(54, 0, 26, 24, G, 1, 'realm_cobble');
@@ -140,7 +140,7 @@ export function emberholdKeep() {
   floor(-34, 0, 4.4, 4.4, G + 8.4, 0.6); add('mv_realm_mage_shrine', [-34, G + 8.4, 0], { pid: 'mage' });
   add('rpg_map_marker', [-34, G + 8.4, 0], { props: { name: 'tower_top', label: 'Tower top', color: '#b48cff' } });
   add('realm_bookshelf', [-27, G, 6], { yaw: -90 }); add('realm_cw_grimoire', [-28, G, -5], { yaw: 180, props: { floes: 0, hover: 2 } });
-  sign(-26, G, -2, 'Climb the tower stair. The Mage Robe: in the air press {action} to blink, even through iron bars.', 90);
+  sign(-26, G, -2, 'Climb the tower stair. The Mage Robe: in the air press {dive} to blink, even through iron bars.', 90);
   add('mv_realm_iron_grate', [-42, G, 0], { yaw: 90, props: { width: 3.5, height: 3.5 } });
   floor(-52, 0, 18, 14, G, 1, 'realm_flagstone');
   add('realm_barred_cell', [-52, G, 5], { yaw: 0 }); add('realm_barred_cell', [-52, G, -5], { yaw: 180 });

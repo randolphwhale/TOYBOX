@@ -1120,7 +1120,7 @@ export class Gravity{
   if(p._laneOffset)focus.add(p._laneOffset);
   let distance=dir?.length()||(top?15:Math.max(5,Math.min(15,rig.M?.dist||8)));
   if(!dir||dir.lengthSq()<.01){
-   const az=yaw+(read?read.turn*read.k:0),el=pitch+(read?read.tilt*read.k:0);
+   const az=yaw+(read?read.turn*read.k:0)+(rig.kartBehind?Math.PI:0),el=pitch+(read?read.tilt*read.k:0);
    const from=a=>new V(-Math.sin(az)*Math.cos(a),Math.sin(a),-Math.cos(az)*Math.cos(a));
    // A wall close behind him: look over his head rather than out of it. Judged by the ground he is on, once the view has come round to it
    if(this.visual.angleTo(target)<.6){
@@ -1149,6 +1149,10 @@ export class Gravity{
   // Something comes between: close in on him quickly, but never in one jump. While the view turns, the ground just left can cut
   // across for a moment, so take it more slowly then.
   if(this.boom!=null){
+   // A kart (the new driving) that drops off the edge of what held it up has that edge between it and the lens for a tenth of a
+   // second, while the view has hardly begun to turn: stay where it is, unless it lasts
+   const cut=distance<this.boom-.05&&p.mounted?.kb?.drive&&this.visual.angleTo(target)>.6;
+   this.cutFor=cut?(this.cutFor||0)+dt:0;if(cut&&this.cutFor<.25)distance=this.boom;
    const gap=distance-this.boom,slow=this.turnSpeed>.8||this.blend.blending;
    this.boom=distance=gap<0&&!slow?Math.max(distance,this.boom-40*dt):this.boom+gap*(1-Math.exp(-dt*(gap<0?6:4)));
   }

@@ -17,7 +17,7 @@
 //             RocketCart: e.top + run acceleration; rail carts: e.cruise + pump acceleration
 //   extras  = horn (B / whistle while driving), exhaust trail colour, nitro tank (G / cast: 1.2 s burst x boost, refills)
 // Garage overlay (garage_bay part): drive in -> the ride parks on the turntable, W/S pick a row, A/D change (live preview),
-//   E / Enter / Space / Esc = done (saved). HUD: src/ui/hud/garage.js (self-mounting, driven from frameUpdate).
+//   Q / Enter / Space / Esc = done (saved). HUD: src/ui/hud/garage.js (self-mounting, driven from frameUpdate).
 // V1-12 Menus: panel navigation goes through ui/hud/menunav.js (input/MenuNav.js) once per RENDER frame from raw key state
 //   (tap = 1 move; hold = 320 ms then one move per 110 ms; a held repeat stops at the ends). Number keys / horn stay per substep
 //   press edges; the substep step only freezes the ride and the hero (lockInput) and frames the camera.
@@ -635,7 +635,7 @@ export function createGarage(ctx) {
       const P = panel;
       const r = riding && riding._ga ? riding : null;
       const out = { flash: flashT > 0 ? flashText : null, held: data.held, panel: null, ride: null };
-      if (r && !P) { const st = r._ga; out.ride = { label: labelOf(r), nitro: st.setup.nitro === 'on', fuel: st.fuel, nitroT: st.nitroT, horn: HORNS[st.setup.horn]?.label, engine: st.setup.engine !== 'stock' ? ENGINES[st.setup.engine].label : null }; }
+      if (r && !P) { const st = r._ga; out.ride = { kart: !!r.kb?.drive, label: labelOf(r), nitro: st.setup.nitro === 'on', fuel: st.fuel, nitroT: st.nitroT, horn: HORNS[st.setup.horn]?.label, engine: st.setup.engine !== 'stock' ? ENGINES[st.setup.engine].label : null }; }
       if (P && P.ride?._ga) {
         const st = P.ride._ga;
         out.panel = {
@@ -660,7 +660,8 @@ export function createGarage(ctx) {
       if (ride) {
         const st = ride._ga; const inp = ctx.input;
         if (inp?.whistle?.pressed) { honk(ride, st.setup.horn); inp.whistle.pressed = false; }
-        const nb = inp?.trick?.pressed ? inp.trick : inp?.cast?.pressed ? inp.cast : null; // vehicle context: F / , / U are 'trick' (V1-02); cast kept as a fallback
+        const able = !!inp?.kart?.ability, now = able && !st.wasAble; st.wasAble = able; // in a kart: the special ability button (the middle one)
+        const nb = now ? { pressed: true } : inp?.trick?.pressed ? inp.trick : inp?.cast?.pressed ? inp.cast : null; // vehicle context: F / , / U are 'trick' (V1-02); cast kept as a fallback
         if (st.setup.nitro === 'on' && nb) { nitroFire(ride); nb.pressed = false; if (inp.cast) inp.cast.pressed = false; }
       }
       for (const e of field) {

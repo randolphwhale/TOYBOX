@@ -148,8 +148,11 @@ export const MovesMixin = {
     if (hitview.on) seeHit(this, 'spin', { fan: Math.PI, x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: this.yaw, r: R, lo, hi });
     // scenery with something inside is struck where it stands, however far off its middle is
     for (const e of this.ctx.inside?.reached(this.pos, null, R) || []) if (!this._spinHits.has(e) && !e.isActor) { this._spinHits.add(e); this._hitConfirm(e, { kind: 'spin', damage: 1, from: this, dir: _d.copy(e.pos).sub(this.pos).setY(0).normalize().clone(), pos: this.pos.clone() }, t, _d.multiplyScalar(R * 0.8).add(this.pos)); }
+    // Bricks: every one the ring touches (systems/combat.js)
+    const struck = this.ctx.combat?.strikeSolids?.(this.pos, this.yaw, { reach: R, half: Math.PI, height: hi, kind: 'spin', hit: { damage: 1 }, owner: this, exclude: this._spinHits }) || [];
+    if (struck.length) this._hitConfirm(null, null, t, struck[0].pos);
     let list = [];
-    try { list = this.ctx.world?.entitiesInRadius?.(_c.copy(this.pos).setY(this.pos.y + 0.8 * s), R + 1, (e) => e && e !== this && e.alive !== false && !e.dead) || []; } catch (e) { list = []; }
+    try { list = this.ctx.world?.entitiesInRadius?.(_c.copy(this.pos).setY(this.pos.y + 0.8 * s), R + 1, (e) => e && e !== this && !e.hitSurface && e.alive !== false && !e.dead) || []; } catch (e) { list = []; }
     for (const e of list) {
       if (this._spinHits.has(e) || !e.pos) continue;
       const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz);
@@ -164,7 +167,7 @@ export const MovesMixin = {
     }
   },
   _hitConfirm(e, hit, t, at = e.pos) {
-    try { e.onHit(hit, this.ctx); } catch (err) { console.error(err); }
+    if (e) try { e.onHit(hit, this.ctx); } catch (err) { console.error(err); } // none: it has had its hit already
     if (this.loadout) this.loadout.hitstopT = Math.max(this.loadout.hitstopT || 0, t.hitstop); else this._stopT = t.hitstop;
     this._burst('star', _c.copy(at).setY(at.y + 0.6), { count: 5 });
     this._audio('stomp', { pitch: 1.3 + 0.08 * Math.min(6, this._hitCombo = (this._hitCombo || 0) + 1), volume: 0.6 });
@@ -172,7 +175,7 @@ export const MovesMixin = {
   },
 
   // ---------- roll ----------
-  _startRoll(t, boost = false) {
+  _startRoll(t, boost = false, hop = false) { // hop: he left the ground for a moment and rolls on
     const w = this._w;
     let dx, dz;
     if (w.mag > 0.3) { dx = w.x; dz = w.z; } else { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
@@ -182,12 +185,18 @@ export const MovesMixin = {
     this.yaw = Math.atan2(dx, dz);
     this.vel.x = dx * sp; this.vel.z = dz * sp;
     this._rollN = boost ? (this._rollN || 0) + 1 : 0;
+    this._rollT = 0; if (!boost && !hop) this._rolledDown = false;
     this.setState('roll'); this._diveHits.clear();
     this._audio('whoosh', { pitch: 0.8 + Math.min(0.5, this._rollN * 0.08), volume: 0.55 });
     if (perfect) { this._burst('sparkle', _c.copy(this.pos).setY(this.pos.y + 0.4), { count: 10, speed: 3, color: 0xffe066 }); this._audio('coin', { pitch: 1 + Math.min(0.6, this._rollN * 0.1), volume: 0.35 }); }
     this._dust(boost ? 6 : 4, 2);
     this.model?.squash?.(0.85);
     this._move_('roll');
+  },
+  // rolling down more than a gentle slope: there the roll does not run out
+  _rollsDown(n, t) {
+    const sp = this.hSpeed, hn = Math.hypot(n.x, n.z); if (sp < 0.5 || hn < Math.sin(t.rollOnDeg * Math.PI / 180)) return false;
+    return (n.x * this.vel.x + n.z * this.vel.z) / (sp * hn) > 0.5; // the slope itself counts, so going down it at a slant is still down
   },
   _rollStep(dt, input, w, t, n, ice) {
     let sp = this.hSpeed;
@@ -197,15 +206,17 @@ export const MovesMixin = {
     // slopes: downhill adds 0.6 g sin(slope) along the roll, uphill takes it away
     const hn = Math.hypot(n.x, n.z);
     if (hn > 0.02) { const along = (n.x * dx + n.z * dz) / hn, sin = Math.sqrt(Math.max(0, 1 - n.y * n.y)); sp += 0.6 * t.gravityDown * sin * along * dt; }
-    else if (sp > t.rollFloor) sp = Math.max(t.rollFloor, sp - (ice ? 0.5 : t.rollDecay) * dt);
-    sp = Math.min(Math.max(sp, 0), t.rollSlopeCap);
+    else if (sp > t.rollFloor) sp = Math.max(t.rollFloor, sp - (ice ? 0.5 : this._rolledDown && sp > t.rollSpeed ? t.rollCoast : t.rollDecay) * dt);
+    sp = Math.min(Math.max(sp, 0), t.rollSlopeCap, t.rollSteepCap * n.y);
     this.vel.x = dx * sp; this.vel.z = dz * sp; this.yaw = a;
+    if (this._rollsDown(n, t)) { this._rollT = 0; this._rolledDown = true; this.vel.y = Math.min(0, -(n.x * this.vel.x + n.z * this.vel.z) / Math.max(n.y, 0.17)); } // down along the slope, so that he never outruns it
+    else if (!(this._rolledDown && sp > t.rollSpeed)) this._rollT += dt; // off the slope he rolls out the speed it gave him, then one roll more
     if (t.rollHurts) this._diveHitCheck('roll');
     this._dustTick(dt, 0.07, 1);
     if ((this._rollSndT = (this._rollSndT || 0) - dt) <= 0) { this._rollSndT = 0.16; this._audio('land', { pitch: 1.2 + sp * 0.04, volume: 0.06 }); }
     if (this.bufferT > 0) { if(this.moveEnabled('rollJump')){this._rollJump(t);return} this.bufferT=0; }
     const s = this.stateTime;
-    if ((!input.crouch?.held && s > t.rollRelease) || s >= t.rollTime || sp < 2) {
+    if ((!input.crouch?.held && s > t.rollRelease) || this._rollT >= t.rollTime || sp < 2) {
       if (this._forcedLow || input.crouch?.held) this.setState(sp > 3 ? 'crouchslide' : 'crouch');
       else this.setState(sp > 0.3 ? 'run' : 'idle');
     }

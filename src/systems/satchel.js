@@ -124,7 +124,7 @@ export function createSatchel(ctx) {
   const ui = satchelUI();
   const offs = [];
   const gains = {}; // id -> {n, t} recent gain flash for the HUD
-  const nav = panelNav({ input: () => ctx.input, id: 'bench' }); // V1-12: W/S recipe, A/D or Q/R tab, E craft, Esc leave (per render frame)
+  const nav = panelNav({ input: () => ctx.input, id: 'bench' }); // V1-12: W/S recipe, A/D or E / R tab, Q craft, Esc leave (per render frame)
   let nearText = '', nearT = 0, flashT = 0, flashText = '', hintT = 0;
   const bench = { open: false, owner: null, tab: 0, sel: 0, msg: '', msgOk: true, msgT: 0, click: null, cool: 0, made: 0 };
 

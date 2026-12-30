@@ -5,6 +5,7 @@
 //   Mainspring Suit  hold Action on the ground to wind your own key (up to three turns, ticking); let go to ZOOM forward like a
 //                    wind-up toy, smashing foes, crates and Poster Walls (rush panels). Action next to any carni wind-up key winds
 //                    it for free (does not spend the level's wind allowance). limit: you can't jump while winding.
+import { diveBtn } from '../../input/diveButton.js';
 import * as THREE from 'three';
 import { sensorCyl } from '../../collision/shapes.js';
 import { Collectible, burst, sound } from '../../gfx/partkit.js';
@@ -68,7 +69,7 @@ defineSuit({
   },
   hold(p, dt, input) {
     const d = p.suit.data;
-    if (input.action?.held && p.grounded && !d.used && !(d.zoom > 0)) {
+    if (diveBtn(input).held && p.grounded && !d.used && !(d.zoom > 0)) {
       const was = Math.floor(d.wind || 0); d.wind = Math.min(3, (d.wind || 0) + dt * 1.5); d.winding = true;
       if (Math.floor(d.wind) > was) { p._audio?.('switch', { pitch: 0.9 + Math.floor(d.wind) * 0.25 }); p._burst?.('sparkle', p.pos.clone().setY(p.pos.y + 1.2), { count: 5, color: C.bulb }); }
       const brake=Math.pow(.8,dt*60);p.vel.x*=brake;p.vel.z*=brake;

@@ -26,8 +26,8 @@ try {
   await ev(() => { const w = app.world, p = w.player; const b = w.ctx.entities.find((e) => e.displayName === 'Baker Hollis'); p.pos.set(b.pos.x - 2.2, b.pos.y + 0.1, b.pos.z); p.yaw = Math.PI / 2; p.vel?.set?.(0, 0, 0); });
   await sleep(700); await shot('baker_marker_prompt');
   await ev(() => { const b = app.world.ctx.entities.find((e) => e.displayName === 'Baker Hollis'); b.interact(); }); await sleep(1500);
-  await pg.keyboard.press('KeyE'); await sleep(1600); await shot('quest_offer_dialogue');
-  await pg.keyboard.press('KeyE'); await sleep(600); await pg.keyboard.press('KeyE'); await sleep(900); await pg.keyboard.press('KeyE'); await sleep(600);
+  await pg.keyboard.press('KeyQ'); await sleep(1600); await shot('quest_offer_dialogue');
+  await pg.keyboard.press('KeyQ'); await sleep(600); await pg.keyboard.press('KeyQ'); await sleep(900); await pg.keyboard.press('KeyQ'); await sleep(600);
   const st = await ev(() => app.world.ctx.kits.rpg.questState('sticky_errand')); log('  quest state after the talk', st);
   if (st !== 'active') { await ev(() => { app.world.ctx._npcHub?.closePanel?.(); app.world.ctx.kits.rpg.startQuest('sticky_errand'); }); res.notes.push('quest accepted by script (dialogue keys did not land on the accept choice)'); }
   await sleep(600); await shot('quest_tracker');
@@ -36,7 +36,7 @@ try {
     for (const d of r.roll('treasure_l', { level: 5 })) r.pickup(d); });
   await sleep(2500);
   // the giver's closing line may still be up: finish it (the journal does not open over a conversation)
-  if (await ev(() => !!app.world.ctx._npcHub?.talking || !!document.querySelector('.dlg, .dialogue, [class*=dialog]'))) { await pg.keyboard.press('KeyE'); await sleep(700); }
+  if (await ev(() => !!app.world.ctx._npcHub?.talking || !!document.querySelector('.dlg, .dialogue, [class*=dialog]'))) { await pg.keyboard.press('KeyQ'); await sleep(700); }
   await pg.keyboard.press('KeyG'); await sleep(900);
   const open = await ev(() => !!document.querySelector('.rpg-book-back')); if (!open) { bad('journal key did not open the book'); await ev(() => app.world.ctx.kits.rpg.openBook('char')); await sleep(600); }
   await shot('journal_character');

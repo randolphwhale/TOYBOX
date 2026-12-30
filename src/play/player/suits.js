@@ -18,6 +18,7 @@
 //     (collider flags[tag], flags.tags [..], owner.suitTags [..], or a part-type word match as a fallback)
 // Events: 'suitGained' {id, label}, 'suitLost' {id, reason}, 'suitAction' {id, kind}; playerMove {name: 'suit_<id>'} on action.
 // Public: player.suit ({id, def, hits, t, gauge, data} | null), giveSuit(id), takeSuit(reason), suitReserve, hasSuit(id).
+import { diveBtn } from '../../input/diveButton.js';
 import { dressMode } from './suitModes.js';
 import * as THREE from 'three';
 import { POWERUPS, registerPowerup } from '../powerups.js';
@@ -203,7 +204,7 @@ const SHARED = {
     // pump along the held direction (tangential)
     if (w.mag > 0.1) { p.vel.x += w.x * 9 * dt * w.mag; p.vel.z += w.z * 9 * dt * w.mag; }
     // reel: action held = in, crouch held = out
-    if (input.action?.held) S.data.len = Math.max(2, S.data.len - 5 * dt);
+    if (diveBtn(input).held) S.data.len = Math.max(2, S.data.len - 5 * dt);
     else if (input.crouch?.held) S.data.len = Math.min(S.data.maxLen || 10, S.data.len + 5 * dt);
     const nx = c.x + p.vel.x * dt, ny = c.y + p.vel.y * dt, nz = c.z + p.vel.z * dt;
     const d = _b.set(nx - A.x, ny - A.y, nz - A.z), L = d.length();

@@ -1,9 +1,11 @@
 // Portable score interchange. All deltas stay in PPQ ticks until notes are paired.
 // No synth, DOM, level or clock state is touched during the preview.
 import {freshScore,lane,cleanScore,clamp} from './score.js';
-const programs={4:'epiano',8:'celesta',11:'vibes',12:'marimba',14:'bell',19:'organ',24:'lute',38:'sub',46:'harp',48:'strings',52:'choir',58:'tuba',61:'brass',73:'flute',80:'square_lead'};
+const programs={4:'epiano',8:'celesta',11:'vibes',12:'marimba',14:'bell',19:'organ',24:'lute',38:'sub',46:'harp',48:'strings',52:'choir',58:'tuba',61:'brass',73:'flute',80:'square_lead',
+ 0:'piano',1:'piano',6:'harpsi',10:'music_box',21:'accordion',23:'accordion',25:'guitar',29:'electric_guitar',30:'electric_guitar',32:'upright',33:'electric_bass',34:'electric_bass',40:'violin',45:'pizz',47:'timpani',56:'trumpet',
+ 64:'sax',65:'sax',66:'sax',67:'sax',71:'clarinet',78:'whistle',79:'ocarina',81:'saw_lead',82:'calliope',104:'sitar',105:'twang',107:'koto',108:'kalimba',114:'steel_drum'};
 function patch(program){
- return programs[program]||['epiano','marimba','organ','lute','sub','strings','strings','brass','flute','flute','saw_lead','pad','bell','koto','vibes','chip'][program>>3];
+ return programs[program]||['piano','marimba','organ','guitar','electric_bass','strings','strings','brass','clarinet','flute','saw_lead','pad','bell','koto','steel_drum','chip'][program>>3];
 }
 const drumKey=[36,38,42,45,39,46,37,49];
 function percussion(k){

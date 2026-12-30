@@ -12,6 +12,7 @@
 // Family slot rule: TH shows slot B if bound, else A; KM shows the mouse slot if bound, else A; pad shows the pad button.
 import { getBindings, isMouseCode, MOUSE_LOOK_ACTIONS } from './Bindings.js';
 
+import { KART_KEYS } from '../play/kartInput.js';
 import { CUT, MOUSE, MOUSE_W, MOUSE_H, SHIFT_ROOM, pressed } from './mouseShape.js';
 
 let live = null, unsubLive = null;
@@ -74,8 +75,13 @@ function pickCode(action, o = {}) {
   for (const k of order) { const c = live(k); if (c) return c; }
   return fixed[0] || null;
 }
+// a kart has keys of its own that nothing else uses and nobody can change yet (play/kartInput.js): '{kart:drift}'
+const kartKey = (a, th) => (a === 'steer' ? (th ? 'ArrowRight' : 'MouseMove') : a === 'trick' ? (th ? KART_KEYS.drift[0] : 'MouseMove') : a === 'drift' ? KART_KEYS[th ? 'drift' : 'slide'][0] : a === 'item' ? KART_KEYS.item[th ? 1 : 0] : KART_KEYS[a]?.[0]);
+const KART_PAD = { steer: 'L stick', trick: 'RB', brake: 'LT', drift: 'RB', item: 'X', look: 'Y', start: 'RT' };
 export function glyphInfo(action, o = {}) {
   const fam = o.family || getFamily(); const ctx = o.context || 'foot';
+  if (ctx === 'kart' && fam === 'pad' && KART_PAD[action]) return { kind: 'pad', code: null, label: KART_PAD[action], wide: KART_PAD[action].length > 2, unbound: false };
+  if (ctx === 'kart') { const code = kartKey(action, fam === 'th'), label = code === 'MouseMove' ? 'Mouse' : keyLabel(code); return { kind: code === 'MouseMove' || isMouseCode(code) ? 'mouse' : 'key', code, label, wide: label.length > 1, unbound: false }; }
   if (fam === 'pad' && PAD[action]) return { kind: 'pad', code: null, label: PAD[action], wide: PAD[action].length > 2, unbound: false };
   if (fam !== 'th' && MOUSE_LOOK_ACTIONS.includes(action) && (o.bindings || B()).mouseLook) return { kind: 'mouse', code: 'MouseMove', label: 'Mouse', wide: true, unbound: false };
   const code = pickCode(action, { ...o, family: fam, context: ctx });
@@ -152,7 +158,7 @@ export function glyphText(template, o = {}) {
 export function glyphSegs(template, o = {}) {
   const text = compactLookTokens(template, o), out = []; let at = 0; const word = (t) => { if (t) out.push({ t, fx: '' }); };
   text.replace(/\{(?:(\w+):)?(\w+)\}/g, (m, ctx, a, i) => {
-    const context = ctx || o.context || 'foot', b = o.bindings || B(); if (context === 'menu' ? !b.codesFor(a, 'menu').length : b.describe(a, context).label === a) return m;
+    const context = ctx || o.context || 'foot', b = o.bindings || B(); if (context === 'kart' ? !kartKey(a) : context === 'menu' ? !b.codesFor(a, 'menu').length : b.describe(a, context).label === a) return m;
     word(text.slice(at, i)); out.push({ t: a, fx: 'key', key: glyphInfo(a, { ...o, context }) }); at = i + m.length; return m;
   });
   word(text.slice(at));

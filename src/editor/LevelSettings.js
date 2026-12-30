@@ -27,7 +27,7 @@ import { CATEGORIES, FRANCHISES, CHANNELS, getFranchise } from '../core/constant
 import * as OBJ from '../systems/objectives.js';
 import * as API from '../systems/api.js';
 import { icon } from './icons.js';
-import { h } from './dom.js';
+import { h, roomySelect } from './dom.js';
 import { heroWords } from './heroWords.js';
 import { hex, glyph } from './Palette.js';
 import { DEATH_RULES, deathRule, matchLike } from '../play/deathRule.js';
@@ -75,7 +75,7 @@ const commonFields = () => { try { return Array.isArray(OBJ.OBJECTIVE_COMMON_FIE
 const list = (fn) => { try { const r = fn?.(); return Array.isArray(r) ? r.filter((x) => x && x.id) : []; } catch (e) { return []; } };
 const frOrder = (a, b) => FRANCHISES.findIndex((f) => f.id === a.franchise) - FRANCHISES.findIndex((f) => f.id === b.franchise) || String(a.label).localeCompare(String(b.label));
 
-function row(label, ctl, cls = '') { return h('div', { class: 'tb-row ' + cls }, h('label', {}, label), h('div', { class: 'tb-ctl' }, ctl)); }
+function row(label, ctl, cls = '') { const own = ctl?.classList?.contains('tb-inherits'); return h('div', { class: 'tb-row ' + (own ? 'tb-row-col ' : '') + cls }, h('label', {}, label), h('div', { class: 'tb-ctl' }, own ? roomySelect(ctl) : ctl)); }
 function sec(title, ...kids) { return h('div', { class: 'tb-sec' }, h('div', { class: 'tb-sec-title' }, title), ...kids); }
 function slider({ min, max, step, value, fmt = (v) => String(v), onLive, onCommit }) {
   const out = h('b', { class: 'tb-slider-val' }, fmt(value));
@@ -240,7 +240,7 @@ function objectivesSection(ui, ed, st) {
     Object.keys(REP).length ? h('optgroup', { label: 'Mini-game goals (reported by their parts)' }, Object.entries(REP).map(([k, l]) => h('option', { value: k, selected: mainType === k }, l))) : null);
   const mainNote = !mainType ? 'Touching a Goal Star wins the level.' : (types.find((t) => t.type === mainType)?.blurb || (REP[mainType] ? 'Won when its part reports it (place that mini-game in the level).' : ''));
   return sec('Goals',
-    h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('target', 14) + 'Level goal' }), goalPick, h('p', { class: 'tb-row-note' }, mainNote)),
+    h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('target', 14) + 'Level goal' }), roomySelect(goalPick), h('p', { class: 'tb-row-note' }, mainNote)),
     objs.length > 1 ? h('div', { class: 'tb-seg tb-obj-mode' }, [['all', 'All goals'], ['any', 'Any one goal']].map(([m, l]) => h('button', { class: mode === m ? 'on' : '', onclick: () => ed.setSettings({ objectiveMode: m }, 'Goal mode') }, l))) : null,
     rows.length ? rows : h('p', { class: 'tb-row-note tb-obj-none' }, 'No goals set: touching the Goal Star wins. Add goals for races, sports, collecting and more.'),
     objs.length < 8 ? add : null);
@@ -347,7 +347,7 @@ function heroMovesSection(ui, ed, lvl) {
     h('div', { class: 'mv-panel-sum' }, chip('moves', off ? `${MOVE_NAMES.length - off} of ${MOVE_NAMES.length} moves on` : 'Every move on'), chip('follow', n.follow ? `${n.follow} follow-up${n.follow === 1 ? '' : 's'} changed` : 'Standard follow-ups'), chip('ruler', n.ruler ? `${n.ruler} jump${n.ruler === 1 ? '' : 's'} resized` : 'Standard jumps'), n.extras ? chip('extras', 'Extras changed') : null,
       zones ? h('button', { onclick: () => open('moves') }, `${zones} zone${zones === 1 ? '' : 's'} with other moves`) : null),
     h('button', { class: 'tb-act primary mv-open', 'data-tip': W('Lad’s moves'), 'data-sub': 'Turn moves on and off, choose what may follow what, resize jumps', onclick: () => open('moves'), html: icon('boots', 17) + W(' Open Lad’s moves') }),
-    h('div', { class: 'tb-row tb-row-col', style: { marginTop: '12px' } }, h('label', {}, W('When scenery blocks Lad')), obstruction));
+    h('div', { class: 'tb-row tb-row-col', style: { marginTop: '12px' } }, h('label', {}, W('When scenery blocks Lad')), roomySelect(obstruction)));
 }
 function miniRuler(m, level) {
   const size = measureJumps(m, +level.settings?.gravity || 1, gameBalance()), isOn = (k) => m.moves?.[k] !== false, keys = ['jump', 'double', 'triple', 'longJump'].filter((k) => isOn(JUMPS[k].move) && !lockedBy(JUMPS[k].move, isOn));

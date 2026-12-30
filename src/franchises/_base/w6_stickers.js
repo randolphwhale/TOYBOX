@@ -1,6 +1,6 @@
 // W6-08 Sticker Book parts.
-//   sticker_book  lectern with an open album: walk up, press E -> the book overlay (an npc-hub panel: the world pauses,
-//                 A/D or W/S turn pages, 1-9 jump, E/Space/Shift close). Prop page: open at a franchise / page id.
+//   sticker_book  lectern with an open album: walk up, press Q -> the book overlay (an npc-hub panel: the world pauses,
+//                 A/D or W/S turn pages, 1-9 jump, Q/Space/Shift close). Prop page: open at a franchise / page id.
 //   sticker_wall  cork board whose 18 dots fill with colour as your Sticker Book fills.
 // Tracking runs in EVERY level, not only ones with these parts: startStickerWatch() (deferred 1.2 s after import, browser
 // only) polls window.app every 0.5 s and calls installStickers(app.world.ctx) (idempotent) during play; unlock toasts are
@@ -111,7 +111,7 @@ class StickerLectern extends Mech {
       kind: 'stickers', owner: this,
       step(dt, k) {
         const b = self.book; if (!b?.isOpen) { hub.closePanel(); return; }
-        // V1-12: per render frame via MenuNav (hub frame hook): A/D, W/S or Q/R turn a page, 1-9 jump, E / Enter / Space / Esc close
+        // V1-12: per render frame via MenuNav (hub frame hook): A/D, W/S or E / R turn a page, 1-9 jump, Q / Enter / Space / Esc close
         if (k.right || k.down || k.tabNext) b.next();
         else if (k.left || k.up || k.tabPrev) b.prev();
         else if (k.digit >= 0) b.goto(k.digit * 2 + 1);

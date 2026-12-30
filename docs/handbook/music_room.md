@@ -6,8 +6,8 @@ Instruments are on the left, the note grid is in the middle, and the settings of
 
 ## Paint a first tune
 
-1. On Toy marimba, stamp C4, E4, G4 and A4 on beats 1, 2, 3 and 4 of the first bar. Click **Answer** to reverse those pitches into bar two. Press **Play** or P.
-2. Add a kick on beats 1 and 3 and a snare on 2 and 4. Choose Humming lantern and drag horizontally for sustained notes. You can keep stamping while the loop plays.
+1. On Marimba, stamp C4, E4, G4 and A4 on beats 1, 2, 3 and 4 of the first bar. Click **Answer** to reverse those pitches into bar two. Press **Play** or P.
+2. Add a kick on beats 1 and 3 and a snare on 2 and 4. Choose Vibraphone and drag horizontally for sustained notes. You can keep stamping while the loop plays.
 3. Click a note to remove it. Right-drag to erase. Drag a note's right end to resize it. Shift-click a note to select it, then change its velocity, delay or length on the right. Shift-drag to move it to another step or pitch. To strike a pitch again under a note that is still held, move there with the arrows and press Enter. In the grid, arrows move focus, Space auditions, Enter stamps and Delete erases. Undo reverses one stroke.
 4. Name your song. **Use in level** saves it, enables music and sets the level tempo. **Save only** keeps a new tune available for zones. Note the ID beside the title, for example `song:tune1`. Cancel discards changes, after asking if you made any. To start a second tune, reopen a saved one and choose **New tune**.
 

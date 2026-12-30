@@ -68,11 +68,39 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
   const go = (state) => { p.state = state; p.stateTime = 0; for (let i = 0; i < 60; i++) { lass.update(1 / 60, p); p.stateTime += 1 / 60; } return Math.max(...[0, 1, 23].map((k) => d.ang[k] - d.rest[k])); }, own = new Set(); lass.legs.forEach((g) => g.traverse((x) => { if (x.isMesh) own.add(x); }));
   const a = go('idle'), b = go('crouch'), c = go('idle'), extra = lass.legs.some((g) => { let x = false; g.traverse((o) => { if (o.isMesh && !own.has(o)) x = true; }); return x; });
   ok('her skirt goes out over her knees when she crouches, as one piece, and falls back when she stands', a < 0.05 && b > 0.5 && c < 0.05 && !extra && !('lap' in lass), [a, b, c].map((x) => x.toFixed(2)).join()); }
+{ // Shallow clipping in the one-heart idle can fall between the samples below.
+  // Trace the outer panel edges in both directions to catch a leg crossing either way.
+  const m = new PlayerModel(kit, {}, 'lass'), p = { hearts: 1, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0 };
+  const legs = m.limbs.leg.map(l => l.mesh), P = m.skirt.geometry.attributes.position, rows = 9;
+  const ray = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const crosses = (i, j) => {
+    a.fromBufferAttribute(P, i).applyMatrix4(m.skirt.matrixWorld);
+    b.fromBufferAttribute(P, j).applyMatrix4(m.skirt.matrixWorld);
+    ray.far = a.distanceTo(b);
+    ray.set(a, ray.ray.direction.subVectors(b, a).normalize());
+    if (ray.intersectObjects(legs, false).length) return true;
+    ray.set(b, ray.ray.direction.negate());
+    return ray.intersectObjects(legs, false).length > 0;
+  };
+  let hits = 0;
+  for (let f = 0; f < 960; f++) {
+    p.stateTime += 1 / 60; m.update(1 / 60, p);
+    if (f % 7) continue;
+    m.root.updateMatrixWorld(true);
+    for (const l of legs) { l.geometry.computeBoundingSphere(); l.geometry.computeBoundingBox(); }
+    for (let col = 0; col < P.count - rows; col += rows) for (let r = 1; r <= 4; r++) {
+      const i = col + r;
+      if (crosses(i, i + rows) || (r < 4 && (crosses(i, i + 1) || crosses(i, i + rows + 1)))) hits++;
+    }
+  }
+  ok('one-heart panting keeps both legs inside the skirt as breathing slows', m.mien === 'tired' && !hits, String(hits));
+  m.dispose();
+}
 { // a boot that is kicked up lifts her skirt and does not come through it: from just outside, a leg lies in front of the cloth at hardly any of its points (between the corners of its faces, too).
   // (a frame's touch of a boot at the back of a fast run's heel kick is the ordinary kind of thing in a game: under 2% of the points)
   lass.setOutfit(null); const ray = new THREE.Raycaster(), [v, n, o, q] = [0, 1, 2, 3].map(() => new THREE.Vector3()), out = [], ROWS = 9; ray.far = 0.072;
   const at = (A, c, r, u, w, to) => { to.set(0, 0, 0); for (const [dc, dr, k] of [[0, 0, (1 - u) * (1 - w)], [1, 0, u * (1 - w)], [0, 1, (1 - u) * w], [1, 1, u * w]]) to.addScaledVector(q.fromBufferAttribute(A, (c + dc) * ROWS + r + dr), k); return to; };
-  for (const [state, y, z] of [['run', 0, 9], ['run', 0, 13], ['jump', 6, 7], ['walljump', 5, 5], ['fall', -6, 5]]) {
+  for (const [state, y, z] of [['run', 0, 9], ['run', 0, 13], ['jump', 6, 7], ['walljump', 5, 5], ['fall', -6, 5], ['crouch', 0, 0], ['crouch', 0, 1.5]]) {
     const p = { pos: new THREE.Vector3(), vel: new THREE.Vector3(0, y, z), yaw: 0, state, stateTime: 0, grounded: !y, scale: 1, iframes: 0, model: null }; let hit = 0, all = 0;
     for (let i = 0; i < 50; i++) {
       p.stateTime += 1 / 60; lass.update(1 / 60, p); if (i < 8 || i % 3) continue; lass.root.updateMatrixWorld(true); const legs = []; lass.legs.forEach((g) => g.traverseVisible((x) => { if (x.isMesh) legs.push(x); })); const { position: P, normal: N } = lass.skirt.geometry.attributes;
@@ -80,11 +108,18 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
     }
     if (hit > all * 0.02) out.push(`${state} ${hit} of ${all}`);
   }
-  ok('no boot comes through her skirt when she runs, jumps and falls', !out.length, out.join()); }
+  ok('legs clear her skirt during running, jumping, falling, crouching and crawling', !out.length, out.join()); }
 { // her briefs are cut high over the hips: the leg openings come up at the sides in a smooth curve, and down to a narrow middle in front and behind
-  const { briefs } = await import('../../../src/successor/models/wardrobe/parts.js'), P = briefs([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]]).attributes.position, low = new Map();
-  for (let i = 0; i < P.count; i++) { const a = Math.round(Math.abs(Math.atan2(P.getX(i), P.getZ(i))) * 180 / Math.PI / 15) * 15; low.set(a, Math.min(low.get(a) ?? 9, P.getY(i))); }
-  const at = (a) => low.get(a), smooth = [15, 30, 45, 60, 75, 90].every((a) => at(a) > at(a - 15));
+  const { briefs } = await import('../../../src/successor/models/wardrobe/parts.js'), P = briefs([[-0.13, 0.08, 0.08], [-0.115, 0.185, 0.175], [-0.03, 0.28, 0.26], [0.03, 0.268, 0.248]], {seg:48}).attributes.position;
+  // Follow the cut along the last row. The short seam now crosses the centre
+  // line, so an angle measured from the origin puts it in the side bin.
+  const edge = P.count - 49, at = (a) => P.getY(edge + a / 7.5);
+  const smooth = [0,180,360].every(a => [1,-1].every(s => a+s*90<0 || a+s*90>360 ||
+    [30,45,60,75,90].every(d => at(a+s*d)>at(a+s*(d-15)))));
+  const width = Math.abs(P.getX(edge+2)-P.getX(edge+46));
+  const joined = [-2,-1,0,1,2].every(i => new THREE.Vector3().fromBufferAttribute(P,edge+(48+i)%48)
+    .distanceTo(new THREE.Vector3().fromBufferAttribute(P,edge+24-i))<1e-5);
+  ok('a narrow continuous strip joins the front and back', joined && width>0.05 && width<0.1, width.toFixed(3));
   ok('her briefs are cut high over the hips and come down in front and behind', at(90) - at(0) > 0.1 && at(45) - at(0) > 0.03 && smooth, [0, 45, 90].map((a) => at(a).toFixed(3)).join()); }
 { const hung = (top) => { lass.setOutfit({ wear: { top: [top], bottom: ['skirt'] } }); return lass.cloth.drapes.filter((d) => d.mesh !== lass.skirt).map((d) => +(d.air > 0)).join(''); }, got = ['robe', 'smock', 'longcoat', 'tee'].map(hung).join(); lass.setOutfit(null);
   ok('a skirt under a robe is out of sight, a smock or a long coat keeps clear of the skirt under it, and her own skirt is as before', !lass.cloth.drapes[0].air && got === '0,10,10,0', got); }

@@ -85,6 +85,12 @@ try {
     await ev(() => app.pauseGame()); await sleep(500);
     for (const p of PAGES) { await ev((x) => app.pause.open(x), p); await sleep(200); await check('pause ' + p, 1); await shot('pause-' + p); }
     await ev(() => app.pause.open('main')); await tap('ArrowDown'); await tap('ArrowDown'); await tap('Enter'); assert.equal(await ev(() => app.pause.page), 'moves'); await tap('Escape'); assert.deepEqual(await ev(() => [app.pause.page, app.pause.focused().label]), ['main', 'Moves']); // the levels: oneSettings.test.mjs
+    // Moves is one option with two pages: left, right and the arrows on the hat flip between it and Attacks, nothing jumps, and Escape leaves both
+    const page = () => ev(() => app.pause.page), spot = () => ev(() => { const q = app.pause.backBtn.getBoundingClientRect(); return [q.left, q.top, q.width].map(Math.round); });
+    assert.equal(await ev(() => app.pause.navRows.flat().some((b) => b.label === 'Attacks')), false); await tap('Enter'); const still = await spot(); await tap('ArrowRight'); assert.equal(await page(), 'attacks'); assert.deepEqual(await spot(), still);
+    await tap('ArrowRight'); assert.equal(await page(), 'moves'); await tap('ArrowLeft'); assert.equal(await page(), 'attacks'); await tap('Escape'); assert.deepEqual(await ev(() => [app.pause.page, app.pause.focused().label]), ['main', 'Moves']); await tap('Enter');
+    for (const [i, to] of [[1, 'attacks'], [0, 'moves']]) { const q = await ev((k) => { const b = app.pause.flipBtns[k].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, i); await aim(pg, ...q); await pg.mouse.down(); await pg.mouse.up(); await sleep(250); assert.equal(await page(), to); }
+    await tap('Escape'); assert.equal(await page(), 'main');
     const at = await ev(() => { const r = app.pause.extraBtn.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await aim(pg, ...at); await pg.mouse.down(); await pg.mouse.up(); await sleep(250); assert.equal(await ev(() => app.pause.page), 'extras'); await tap('Escape'); await tap('Escape'); assert.equal(await ev(() => app.pause.visible), false);
   });
   await test('a controller: the pause menu and a conversation', async () => {
@@ -101,7 +107,7 @@ try {
   });
   await test('two hands on the keys: the text box shows the key the prompts show', async () => {
     const shows = async () => { await talk({ say: 'Hello there!' }); await sleep(500); const k = await ev(() => document.querySelector('[aria-keyshortcuts]').ariaKeyShortcuts); await ev(() => app.world.ctx._npcHub.closePanel()); await sleep(300); return k; };
-    await sleep(800); await tap('w'); await pg.mouse.move(300, 300); await pg.mouse.down(); await pg.mouse.up(); await sleep(800); assert.equal(await shows(), 'E'); await sleep(800); await tap('ArrowUp'); await until(() => document.body.dataset.inputFamily === 'th'); assert.equal(await shows(), 'Enter');
+    await sleep(800); await tap('w'); await pg.mouse.move(300, 300); await pg.mouse.down(); await pg.mouse.up(); await sleep(800); assert.equal(await shows(), 'Q'); await sleep(800); await tap('ArrowUp'); await until(() => document.body.dataset.inputFamily === 'th'); assert.equal(await shows(), 'Enter');
   });
   await test('every window size and pixel setting, Handheld and Console', async () => {
     for (const [w, h, px, look] of [[1920, 1080, 'fine', 0], [1440, 900, 'fine', 0], [1366, 768, 'medium', 0], [1280, 720, 'chunky', 0], [900, 600, 'fine', 0], [844, 390, 'fine', 0], [1280, 720, 'fine', 1], [1000, 760, 'fine', 1]]) {

@@ -56,8 +56,12 @@ export const T0 = {
   // ---- dive / slide / roll ----
   diveFwd: 13, diveMaxFwd: 16, diveVy: 5, slideFriction: 18, rolloutVy: 10, rolloutMax: 9.5, diveHurts: 0, rollHurts: 0, diveMinSpeed: 4, diveRolloutMin: 7 * F,
   poundDiveVy: 6, poundDiveFwd: 13,
-  rollSpeed: 11, rollFloor: 9, rollDecay: 3, rollTurn: 2.4, rollTime: 30 * F, rollBoost: 2.5, rollCap: 12, // M5: cap 12.5 gave an 11.7 m/s chain (target ~11, 1.3x run)
-  rollSlopeCap: 18,
+  // Roll at 13 easing to 12.4 against a run at 11.9. _computeTuning scales the three speeds with the run (rollPace).
+  rollSpeed: 13, rollFloor: 12.4, rollCap: 13, rollDecay: 3, rollCoast: 6, rollTurn: 2.4, rollTime: 30 * F, rollBoost: 2.5,
+  // rollDecay: easing down from that start; rollCoast: losing what a hill gave him on top of it
+  rollWalk: 1.18,           // with the run switched off, rolls are as if his run were this times the walk: about what they were before the run existed
+  rollSlopeCap: 18, rollSteepCap: 26, // metres a second: along the floor plan, and along the slope itself
+  rollOnDeg: 14.5,          // down a 15 degree slope or steeper a roll goes on for as long as crouch is held; on gentler ones it runs out
   rollRelease: 0.2,         // a roll ends this long after crouch is let go (W3-10 Muffin's Dough Roll keeps rolling)
   rollBoost0: 18 * F, rollPerfect0: 24 * F, rollJumpMin: 13, rollJumpMax: 15, rollBonk: 7,
   // ---- walls / ledges ----
@@ -159,6 +163,12 @@ export function applyCustomFeel(t, c) {
   const air = n(c.air, 0.3, 1.5); if (air) t.airAccel *= air;
   const h = n(c.jump, 1.5, 4);
   if (h) { const base = derive({ ...t, jumpVel: T0.jumpVel }).jump.apex, k = Math.sqrt(h / Math.max(0.1, base)); for (const key of ['jumpVel', 'jump2Vel', 'jump3Vel', 'jumpCut', 'backflipVy', 'sideflipVy', 'poundJumpVel', 'wallJumpVy', 'twirlVy']) t[key] *= k; }
+}
+
+// The roll speeds above are for Lad's own run. Whatever changes his run (a load, a powerup, a maker) changes his rolls by as much.
+export function rollPace(t, canRun) {
+  const k = (canRun ? t.sprintSpeed : t.runSpeed * t.rollWalk) / T0.sprintSpeed;
+  t.rollSpeed *= k; t.rollFloor *= k; t.rollCap *= k; t.rollSlopeCap = Math.max(t.rollSlopeCap, t.rollSpeed);
 }
 
 // Ballistic apex / air time / reach per move (flat ground, run speed, no apex hang and no air drag: a maker's ruler, within

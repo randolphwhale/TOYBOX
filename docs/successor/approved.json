@@ -103,7 +103,8 @@
  },
  "home_f_base_lectern": {
   "date": "2026-12-23",
-  "words": "I should say that the lectern is good except for the fact that there's stuff in the book"
+  "words": "I should say that the lectern is good except for the fact that there's stuff in the book",
+  "later": "2026-12-29, the reading screen uses the same opening book as the bookshelf and the editor preview. The lectern model itself is unchanged."
  },
  "changing_room": {
   "date": "2026-12-24",
@@ -131,7 +132,8 @@
  },
  "brick_block": {
   "date": "2026-12-24",
-  "words": "The new would be good, but you unnecessarily added some liek extra cracks and so on onto it; without those, it's good"
+  "words": "The new would be good, but you unnecessarily added some liek extra cracks and so on onto it; without those, it's good",
+  "later": "2026-12-28, approved removing the dark mortar nubs from the middle of each joint."
  },
  "home_noticeboard": {
   "date": "2026-12-24",
@@ -144,7 +146,7 @@
  "lass": {
   "date": "2026-12-24",
   "words": "Yes, add",
-  "later": "2026-12-24, chose the fringe \"1B. The sweep, shaped a bit more\" from four on a card."
+  "later": "2026-12-24, chose the fringe \"1B. The sweep, shaped a bit more\" from four on a card. 2026-12-28, approved the slimmer black sports top and revised high-cut briefs with a continuous seam. 2026-12-28, approved the lower crouch and related movements for both Lad and Lass, with cloth settling at the floor and the charged sky kick keeping its full arc. 2026-12-29, approved keeping Lass's knees under her hips during the one-heart idle so her legs stay inside the skirt. 2026-12-29, paired the seam edges and turned the rim inward to keep the base layer attached at the hips throughout the charged sky kick."
  },
  "gravity_shape": {
   "date": "2026-12-24",
@@ -295,7 +297,8 @@
  },
  "home_f_bookcase": {
   "date": "2026-12-25",
-  "words": "(approved in the gallery without words)"
+  "words": "(approved in the gallery without words)",
+  "later": "2026-12-29, the reading screen shows a lit 3D shelf in the bookcase colours with only books on it. The cover opens, pages bend as they turn and the stack gets thinner."
  },
  "home_f_dining_table": {
   "date": "2026-12-25",
@@ -328,6 +331,31 @@
  "gear_discus": {
   "date": "2026-12-27",
   "words": "Good, and besides that it can go in the game",
-  "later": "2026-12-27, approved the shared disc weapon animations for Lad and Lass after seeing the hold, throw, tracking and catch."
+  "later": "2026-12-27, approved the shared disc weapon animations for Lad and Lass after seeing the hold, throw, tracking and catch. 2026-12-28, approved both heroes returning their free arm to its walking swing or floor support after a catch."
+ },
+ "kt_grind_rail": {
+  "date": "2026-12-28",
+  "words": "yes",
+  "later": "Approved the Grind Rail for the new kart driving."
+ },
+ "kt_wall_run": {
+  "date": "2026-12-28",
+  "words": "yes",
+  "later": "Approved the Bounce Wall for the new kart driving."
+ },
+ "kt_glide_panel": {
+  "date": "2026-12-28",
+  "words": "yes",
+  "later": "Approved the Glide Panel for the new kart driving."
+ },
+ "kt_trick_pipe": {
+  "date": "2026-12-28",
+  "words": "yes",
+  "later": "Approved the Half-Pipe for the new kart driving."
+ },
+ "kart_racer": {
+  "date": "2026-12-28",
+  "words": "yes",
+  "later": "Approved the new driving and camera for player karts and both trick animations. Lad turns toward the camera with both hands raised. Lass winks and blows a kiss with a small pink heart leaving her hand."
  }
 }
