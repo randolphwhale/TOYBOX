@@ -3,12 +3,13 @@
 import planetLand from '../../parts/planetLand.js';
 import groundLand from '../../parts/groundLand.js';
 import road from '../../parts/road.js';
+import gardenFence from '../../parts/gardenFence.js';
 import gravityShape from '../../parts/gravityShape.js';
 export default {
   id: 'core', label: 'Core', glyph: '\u2302', color: 0x2fb7a6, accent: 0xffc93c,
   blurb: 'The essentials: start, goals, checkpoints, terrain and water tools, logic, zones, cameras, gravity and kit anchors.',
   tags: { look: ['neutral'], mechanic: ['level flow', 'logic', 'terrain', 'water', 'camera', 'gravity', 'kits'] },
-  defs: [...planetLand, ...groundLand, ...road, ...gravityShape],
+  defs: [...planetLand, ...groundLand, ...road, ...gardenFence, ...gravityShape],
   adopt: [
     // level flow
     'start', 'goal_star', 'bonus_star', 'checkpoint', 'entry_point', 'progress_door', 'star_gate', 'hub_portal', /^gateway_/, /^level_link/, /^link_door/,

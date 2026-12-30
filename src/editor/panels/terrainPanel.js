@@ -19,11 +19,12 @@ import { sculptMode, makeSculptable } from '../tools/sculpt.js';
 import { ribbonMode } from '../tools/ribbon.js';
 import { extrudeMode } from '../tools/extrude.js';
 import { roadMode } from '../tools/road.js';
+import { fenceMode } from '../tools/fence.js';
 import { waterTool } from '../tools/waterBrush.js';
 
 // (lazy: this module sits in an import cycle with Brushes.js and the tools, so nothing imported is touched at load time)
 let _modes = null;
-export function terrainModes() { return (_modes ||= [drawLandMode, sculptMode, ribbonMode, extrudeMode, roadMode]); }
+export function terrainModes() { return (_modes ||= [drawLandMode, sculptMode, ribbonMode, extrudeMode, roadMode, fenceMode]); }
 const r3 = (v) => Math.round(v * 1000) / 1000;
 // chip colours for the 25 soil styles (approximate swatches of src/gfx/meshkit.js SOILS)
 export const STYLE_SWATCH = {

@@ -63,7 +63,7 @@ const cap = (h) => once('cap' + h, () => { const g = turned([[0.33, h - 0.005], 
 const capUnder = (h) => once('under' + h, () => { const G = new Geo([0.75, 0.75, 0.75]), a = 0.33 * Math.SQRT1_2, v = (x, z) => ({ p: [x, h - 0.005, z], t: [0, 0] }); G.face([v(-a, -a), v(a, -a), v(a, a), v(-a, a)], V3(0, -1, 0)); return G.done(); });
 
 export function buildFence(laid, { look = 'picket', wood = 'painted', height = 1, colors = {}, home = (p, n) => [p, n], seed = 0 } = {}) {
-  const g = new THREE.Group(), h = clamp(+height || 1, 0.5, 4), col = (k) => hex(colors[k] || DESIGN[k]), put = (b, m) => { const o = b.mesh(m, home); if (o) g.add(o); };
+  const g = new THREE.Group(), h = clamp(+height || 1, 0.5, 12), col = (k) => hex(colors[k] || DESIGN[k]), put = (b, m) => { const o = b.mesh(m, home); if (o) g.add(o); };
   if (look === 'iron') {
     const b = new Buf(), S = spans(laid, GAPS.iron, 0.25), rails = [bar(-0.03, 0.03, h - 0.3, h - 0.22), bar(-0.03, 0.03, 0.15, 0.23)]; if (h > 1.9) rails.push(bar(-0.03, 0.03, h - 0.58, h - 0.5));
     for (const q of S.posts) b.stamp(ironPost(h), q); for (const { way } of S.spans) { for (const r of rails) b.sweep(thin(way), r, () => [0, 0], false); for (const q of way.slice(1, -1)) b.stamp(ironBar(h), q); }
@@ -75,7 +75,7 @@ export function buildFence(laid, { look = 'picket', wood = 'painted', height = 1
     for (const { way } of S.spans) { const row = thin(way); // the courses count from the ground, and the bricks along from the last pier
       const from = way[0].s; w.sweep(row, [[t, -0.25, 0, 1], [t, top, 1, 1], [-t, top, 0, 1], [-t, -0.25, 1, 0.8]], (o, end, x) => [(x - from) / (4 * B), (o[0] > 0 ? (end ? top : -0.25) : end ? -0.25 : top) / (4 * C)], false);
       s.sweep(row, [[0.15, top - 0.005, 0, 0.98], [0.185, top + 0.02, 0, 1], [0.185, top + 0.065, 0, 1], [0.14, top + 0.1, 0, 1.04], [-0.14, top + 0.1, 0, 1], [-0.185, top + 0.065, 0, 0.98], [-0.185, top + 0.02, 0, 0.9], [-0.15, top - 0.005, 0, 0.75]], () => [0, 0], false); }
-    put(w, M(0xffffff, { tex: brickTex(col('brick')), rim: 0.12 })); put(s, M(col('stone'), { rim: 0.2 })); return g;
+    put(w, M(0xffffff, { tex: brickTex(col('brick')), rim: 0.12 })); put(s, M(colors.stone ? hex(colors.stone) : hex(DESIGN.stone), { rim: 0.2 })); return g;
   }
   // the picket fence w approved, piece for piece as in the gallery (r3/fence.js)
   const natural = wood === 'bare', b = new Buf(), S = spans(laid, GAPS.picket, PITCH), tall = h > 1.3, P = 0.22 + (natural ? 0.024 : 0) + (tall ? 0.05 : 0), tone = natural ? [0.98, 0.86, 0.74] : [1.13, 1.155, 1.05], z = 0.025, high = h - 0.36, rails = high > 0.45 ? [high, 0.27] : [Math.max(0.2, high)]; if (h > 2.6) rails.push((high + 0.27) / 2);
@@ -86,7 +86,7 @@ export function buildFence(laid, { look = 'picket', wood = 'painted', height = 1
   for (const k of ['p', 'n', 't', 'c']) for (const v of back[k]) b[k].push(v); put(b, woodMat(natural, col(natural ? 'wood' : 'paint'))); return g;
 }
 export function fenceBodies(laid, { look = 'picket', height = 1 } = {}) {
-  const h = clamp(+height || 1, 0.5, 4), S = spans(laid, GAPS[look] || 2, 0.5), out = [], thick = look === 'brick' ? 0.3 : look === 'iron' ? 0.08 : 0.1, high = look === 'brick' ? h : h - 0.11, body = (q) => ({ p: q.p, u: q.y, l: q.z });
+  const h = clamp(+height || 1, 0.5, 12), S = spans(laid, GAPS[look] || 2, 0.5), out = [], thick = look === 'brick' ? 0.3 : look === 'iron' ? 0.08 : 0.1, high = look === 'brick' ? h : h - 0.11, body = (q) => ({ p: q.p, u: q.y, l: q.z });
   for (const { way } of S.spans) { const row = thin(way); for (let i = 1; i < row.length; i++) out.push([body(row[i - 1]), body(row[i]), { thick, low: -0.1, high }]); }
   const w = look === 'brick' ? B : look === 'iron' ? 0.13 : 0.22, up = look === 'brick' ? h + 0.12 : look === 'iron' ? h + 0.12 : h - 0.04; for (const q of S.posts) { const e = (k) => ({ ...body(q), p: q.p.map((v, i) => v + q.x[i] * k * w / 2) }); out.push([e(-1), e(1), { thick: w, low: -0.1, high: up }]); }
   return out;
@@ -96,5 +96,5 @@ const LINES = { straight: () => line([[-3, 0, 0], [3, 0, 0]], { sharp: true }), 
 export default {
   id: 'garden_fence', label: 'Fence', size: [2, 1, 0.3],
   build: ({ way = 'straight', ...o } = {}) => buildFence(LINES[way](), o), lines: LINES,
-  palette: [{ key: 'paint', label: 'Pickets', design: DESIGN.paint }, { key: 'wood', label: 'Bare wood', design: DESIGN.wood }, { key: 'iron', label: 'Metal', design: DESIGN.iron }, { key: 'brick', label: 'Bricks', design: DESIGN.brick }, { key: 'stone', label: 'Stone', design: DESIGN.stone }],
+  palette: [{ key: 'paint', label: 'Pickets, stone tops', design: DESIGN.paint }, { key: 'wood', label: 'Bare wood', design: DESIGN.wood }, { key: 'iron', label: 'Metal', design: DESIGN.iron }, { key: 'brick', label: 'Bricks', design: DESIGN.brick }],
 };
