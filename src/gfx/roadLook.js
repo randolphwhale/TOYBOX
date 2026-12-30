@@ -31,6 +31,14 @@ vec3 rdHue(float h){ return 0.5 + 0.5 * cos(6.28318 * (h + vec3(0.0, 0.67, 0.33)
 // metres to the road's own edge: its side, its end, or the shoulder where it changes width at once
 float rdEdge(){ float a = abs(vRdA.x), d = vRdA.y - a; if (vRdB.x < 40.0) d = min(d, a > vRdB.y ? vRdB.x : length(vec2(vRdB.x, vRdB.y - a))); return d; }
 vec2 rdFlat(){ vec3 n = abs(normalize(vRdN)); return n.y > 0.45 ? vRdP.xz : n.x > n.z ? vRdP.zy : vRdP.xy; } // the painting lies flat on the ground, and up the side of a loop
+// One pane of rainbow glass. Its colour answers to where one looks from, and each leans a little its own way; stars in it wink as one goes by
+vec3 rdSat(vec3 c){ return clamp(c, 0.0, 1.0); } float rdSat(float c){ return clamp(c, 0.0, 1.0); }
+vec3 rdPane(vec2 r, float hue, float look, vec3 V){ vec2 id = floor(r), f = fract(r) - 0.5; float px = max(fwidth(r.x), fwidth(r.y)), far = smoothstep(0.03, 0.4, px), rim = max(abs(f.x), abs(f.y)); vec2 lean = vec2(rdH(id + 3.1), rdH(id + 7.7)) - 0.5;
+  hue += (dot(V.xy, lean) * 0.42 + (rdH(id) - 0.5) * 0.07) * (1.0 - far); vec3 c = mix(rdHue(hue), rdHue(hue + 0.10 + 0.10 * (f.x + f.y) * (1.0 - far)), 0.5);
+  c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 1.12); c = rdSat(c * 0.80 + 0.16); c += 0.10 * (1.0 - far) * smoothstep(-0.2, 0.9, f.x + f.y) - 0.03 * (1.0 - far);
+  float seam = smoothstep(0.462 - px, 0.485, rim) * (1.0 - far); c = mix(c, c * 0.45 + 0.55, seam * 0.75); // a thin bright line round each
+  vec2 g = r * 2.0, k = floor(g), o = fract(g) - 0.5 - (vec2(rdH(k + 1.7), rdH(k + 5.3)) - 0.5) * 0.5; float on = smoothstep(0.5, 0.95, sin(6.28 * (rdH(k) + 2.3 * look + dot(V.xy, vec2(1.3, 0.9)))) * 0.5 + 0.5) * step(0.62, rdH(k + 11.0));
+  float sz = 0.16 + 0.16 * rdH(k + 2.2), sp = rdSat(1.0 - (sqrt(abs(o.x)) + sqrt(abs(o.y))) / sqrt(sz)) * on * (1.0 - smoothstep(0.1, 0.4, px)); sp = min(1.0, sp * 3.0); rdGlow += sp * 0.4; return c + sp * 0.9; }
 vec4 rdTx(vec2 p){ return mix(texture2D(rdTile, p), texture2D(rdTile, mat2(0.8, -0.6, 0.6, 0.8) * p * 1.31 + 0.37), smoothstep(0.42, 0.58, rdN(p * 0.9 + 5.0))); }
 `;
 const TOP = {
@@ -40,7 +48,7 @@ const TOP = {
     c *= 1.0 - 0.10 * exp(-pow((rel - 0.42) / 0.17, 2.0)) * (1.0 - vRdA.w);               // where the wheels run
     c = mix(c, c * vec3(1.13, 1.10, 1.03), 1.0 - smoothstep(0.15, 0.75, edge));            // dusty beyond the line
     float wear = smoothstep(0.16, 0.34, tx.r * 0.7 + broad * 0.35), li = rdBand(edge, 0.42, 0.42 + min(0.3, vRdA.y * 0.1));
-    if (vRdA.y > 2.4) li = max(li, rdBand(a, -1.0, 0.13) * rdBand(abs(fract(vRdA.z) - 0.5), 0.0, 0.25) * (1.0 - smoothstep(0.3, 0.6, vRdA.w)) * step(1.2, edge));
+    if (vRdA.y > 2.4) li = max(li, rdBand(a, -1.0, 0.13) * rdBand(abs(fract(vRdA.z) - 0.5), 0.0, 0.25) * (1.0 - smoothstep(0.75, 0.95, vRdA.w)) * step(1.2, edge));
     c = mix(c, rdLine * (0.93 + 0.1 * tx.r), li * mix(0.72, 1.0, wear));`,
   path: /* glsl */`
     vec4 tx = rdTx(q / 4.4); float broad = rdN(q / 5.0) * 0.6 + rdN(q / 1.9 + 9.0) * 0.4, a = abs(vRdA.x), rel = a / vRdA.y, rag = rdN(q * 0.85) * 0.6 + rdN(q * 2.3 + 4.0) * 0.4;
@@ -53,16 +61,11 @@ const TOP = {
 #endif`,
   // Colour that is not painted on but depends on where one looks from, like oil on water or the back of a disc: each tile answers the light at an angle of its own
   rainbow: /* glsl */`
-    vec3 N = normalize(vNormal), V = normalize(vViewPosition); float look = saturate(dot(N, V)); vec2 r = vec2(vRdA.x + vRdA.z * 6.0, vRdA.x - vRdA.z * 6.0) / 2.0, id = floor(r), f = fract(r) - 0.5; // lozenges along the road
-    float rim = max(abs(f.x), abs(f.y)), own = rdH(id), far = smoothstep(0.02, 0.35, max(fwidth(r.x), fwidth(r.y))); vec2 lean = (vec2(rdH(id + 3.1), rdH(id + 7.7)) - 0.5);
-    float film = 1.55 * pow(1.0 - look, 1.6) + dot(V.xy, lean) * 0.55 * (1.0 - far) + (own - 0.5) * 0.10 * (1.0 - far);
-    float hue = vRdA.x / vRdA.y * 0.33 + vRdA.z * 0.05 + film; vec3 rb = rdHue(hue), rb2 = rdHue(hue + 0.10 + 0.12 * (f.x + f.y));
-    c = mix(rb, rb2, 0.55); c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 1.12); c = saturate(c * 0.80 + 0.14);
-    float bevel = smoothstep(0.40, 0.49, rim) * (1.0 - far); c = mix(c, c * 0.72 + vec3(0.02, 0.0, 0.10), bevel * 0.75); c += (0.10 * smoothstep(0.30, 0.40, rim) * step(rim, 0.44) * step(0.0, f.x + f.y)) * (1.0 - far);
-    float sheen = pow(1.0 - look, 3.0); c = mix(c, vec3(1.0, 0.97, 1.0), sheen * 0.30);
-    // stars in it that wink as one goes by
-    { vec2 g = r * 2.0, k = floor(g), o = fract(g) - 0.5 - (vec2(rdH(k + 1.7), rdH(k + 5.3)) - 0.5) * 0.6; float on = smoothstep(0.72, 1.0, sin(6.28 * (rdH(k) + 2.3 * look + dot(V.xy, vec2(1.3, 0.9)))) * 0.5 + 0.5) * step(0.72, rdH(k + 11.0)), px = max(fwidth(g.x), fwidth(g.y));
-      float sp = max(0.0, 1.0 - (abs(o.x) + abs(o.y)) / 0.20 - 9.0 * abs(o.x * o.y) * 4.0) * on * (1.0 - smoothstep(0.08, 0.3, px)); c += sp * 0.9; rdGlow += sp * 0.5; }
+    vec3 N = normalize(vNormal), V = normalize(vViewPosition); float look = saturate(dot(N, V)), jn = smoothstep(0.0, 1.0, vRdA.w);
+    vec2 r1 = vec2(vRdA.x + vRdA.z * 6.0, vRdA.x - vRdA.z * 6.0) / 2.6, r2 = q / 2.6; // panes along the road, and where roads meet, panes that belong to neither
+    float film = 1.45 * pow(1.0 - look, 1.5), h1 = vRdA.x / vRdA.y * 0.30 + vRdA.z * 0.05, h2 = (q.x + q.y) * 0.02;
+    c = jn > 0.99 ? rdPane(r2, h2 + film, look, V) : jn < 0.01 ? rdPane(r1, h1 + film, look, V) : mix(rdPane(r1, h1 + film, look, V), rdPane(r2, h2 + film, look, V), jn);
+    c = mix(c, vec3(1.0, 0.97, 1.0), pow(1.0 - look, 3.0) * 0.28);
     c = mix(c, vec3(1.0, 0.98, 0.90), (1.0 - smoothstep(0.05, 0.5, edge)) * 0.45); rdGlow += c * c * 0.42;`,
 };
 const EDGE = { // kinds 1..4 of rdB.z; m: metres round the edge from the top down, along: metres along
@@ -81,7 +84,7 @@ const EDGE = { // kinds 1..4 of rdB.z; m: metres round the edge from the top dow
 const made = new Map();
 export function roadMaterial(look = 'tarmac', { colours = {}, carpet = false } = {}) {
   const at = { main: colours.road || DESIGN[look] || '#ffffff', line: look === 'rainbow' ? colours.rim || DESIGN.rim : colours.lines || DESIGN.lines, kerb: colours.kerb || DESIGN.kerb }, id = [look, at.main, at.line, at.kerb, carpet].join(); if (made.has(id)) return made.get(id);
-  const m = new THREE.MeshLambertMaterial({ color: 0xffffff }); m.name = 'road-' + look; m.shadowSide = THREE.DoubleSide;
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff }); m.name = 'road-' + look;
   if (carpet) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }
   m.onBeforeCompile = (sh) => {
     sh.uniforms.rdTile = { value: tile() }; sh.uniforms.rdGrade = shared.grade; for (const k of ['main', 'line', 'kerb']) sh.uniforms['rd' + k[0].toUpperCase() + k.slice(1)] = { value: lin(at[k]) };

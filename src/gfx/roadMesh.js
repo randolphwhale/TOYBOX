@@ -21,8 +21,9 @@ export class Drawer {
 }
 // What the look needs to know at a cross-section: dashes along it, how much of a junction it is, and how near an end or a shoulder
 export function marksOf(line) {
-  const n = Math.max(1, Math.round(line.long / DASH)), per = line.closed ? n / line.long : 1 / DASH, ends = line.closed ? [] : [0, line.long];
-  return (q) => { const deep = Math.min(q.cutHi ? q.hi : q.h, q.cutLo ? -q.lo : q.h) / q.h, j = clamp((0.85 - deep) / 0.15, 0, 1); let e = 99, from = -1;
+  const n = Math.max(1, Math.round(line.long / DASH)), per = line.closed ? n / line.long : 1 / DASH, ends = line.closed ? [] : [0, line.long], A = line.at;
+  const cut = A.map((q) => (q.empty ? 1 : clamp((0.85 - Math.min(q.cutHi ? q.hi : q.h, q.cutLo ? -q.lo : q.h) / q.h) / 0.15, 0, 1))), soft = new Map(A.map((q, i) => { let m = 0; for (const way of [-1, 1]) for (let j = i; A[j] && Math.abs(A[j].s - q.s) < 6; j += way) m = Math.max(m, cut[j] * (1 - Math.abs(A[j].s - q.s) / 6)); return [q, m]; }));
+  return (q) => { const j = soft.get(q) || 0; let e = 99, from = -1;
     for (const s of ends) { const d = Math.abs(q.s - s); if (d < e) { e = d; from = -1; } }
     for (const s of line.steps) { const before = q.s < s.s - 1e-9 || Math.abs(q.s - s.s) < 1e-9 && Math.abs(q.h - s.a) < 1e-6, mine = before ? s.a : s.b, other = before ? s.b : s.a, d = Math.abs(q.s - s.s); if (mine > other && d < e && d < 8) { e = d; from = other; } }
     return { along: q.s * per, j, e: e < 8 ? e : 99, from }; };
@@ -38,16 +39,23 @@ export function roadMesh(line, { colours, kerbs = 'none', home } = {}) {
   const d = new Drawer(), A = line.at, mark = marksOf(line), thick = line.thick, rows = (q) => { const c = []; for (const [x, k] of [[q.lo, 1], [q.lo, 0.72], [q.lo, 0.4], [0, 0], [q.hi, 0.4], [q.hi, 0.72], [q.hi, 1]]) c.push(x * k); return c; };
   // ---- the top and the underside
   const bent = line.at.some((q) => q.dl || q.dh); let was = null; const near = (q, u) => { if (!bent || !q.dl && !q.dh) return q.u; const e = 0.15, y = (lift(q, u + e) - lift(q, u - e)) / (2 * e); return norm(sub(q.u, mul(q.l, y))); };
-  A.forEach((q, i) => { if (q.empty) { was = null; return; } const m = mark(q), us = rows(q), at = us.map((u) => d.put(spot(q, u), near(q, u), [u, q.h, m.along, m.j], [m.e, m.from, TOP, 0])), inset = thick * 0.12 - 0.04, low = [q.lo + (q.cutLo ? 0 : inset), 0, q.hi - (q.cutHi ? 0 : inset)].map((u) => d.put(sub(spot(q, u), mul(q.u, thick)), mul(q.u, -1), [u, q.h, m.along, m.j], [99, -1, UNDER, Math.abs(u)]));
+  A.forEach((q, i) => { if (q.empty) { was = null; return; } const m = mark(q), us = rows(q), jn = (k) => (k < 1 && q.cutLo || k > 5 && q.cutHi ? 1 : k < 2 && q.cutLo || k > 4 && q.cutHi ? Math.max(0.6, m.j) : m.j), same = was && q.s - A[i - 1].s <= 1e-9,
+      put = (list, k, p, n, a, b) => { const o = same && d.p[list[k]]; return d.put(o && len(sub(o, p)) < 2e-3 ? o : p, n, a, b); }, // two cross-sections at one place share their corners exactly, or a hairline shows
+      at = us.map((u, k) => put(was?.at, k, spot(q, u), near(q, u), [u, q.h, m.along, jn(k)], [m.e, m.from, TOP, 0])), inset = thick * 0.12 - 0.04, low = [q.lo + (q.cutLo ? 0 : inset), 0, q.hi - (q.cutHi ? 0 : inset)].map((u, k) => put(was?.low, k, sub(spot(q, u), mul(q.u, thick)), mul(q.u, -1), [u, q.h, m.along, m.j], [99, -1, UNDER, 0]));
     if (was && q.s - A[i - 1].s > 1e-9) { d.rows(was.at, at); d.rows(was.low, low); } was = { at, low }; });
   // ---- the edge, wherever the road ends in the air; where another stretch goes on, a small flap goes down under that instead, so that no crack can show
   const shape = profile(line.look, thick), swept = (rim, prof, ok = () => true, tall = () => 1) => { let last = null, first = null; const ring = [...rim, rim[0]]; ring.forEach((e, k) => { const f = ring[k + 1], prev = ring[k - 1]; if (!e.free || !ok(e)) { last = null; return; } const m = mark(e.q), h = tall(e);
     const row = prof.map(([o, y, no, nu, kind, w]) => d.put(add(e.p, add(mul(e.out, o), mul(e.up, y * h))), norm(add(mul(e.out, no), mul(e.up, nu))), [e.u, e.q.h, m.along, 0], [99, -1, kind ?? KERB, w ?? 0])); if (last) d.rows(last, row); last = row; first ||= row; void f; void prev; }); };
   const rims = rimsOf(line); for (const rim of rims) {
     swept(rim, shape); let last = null; [...rim, rim[0]].forEach((e) => { if (e.free || !e.q) { last = null; return; } const m = mark(e.q), side = Math.sign(e.u) || 1, out = mul(e.q.l, side), row = [[0, 0], [0.12, -0.04], [0.12, -thick]].map(([o, y]) => d.put(add(e.p, add(mul(out, o), mul(e.up, y))), e.up, [e.u, e.q.h, m.along, m.j], [m.e, m.from, TOP, 0])); if (last && last.side === side) d.rows(last.row, row); last = { row, side }; });
-    if (line.look === 'tarmac' && kerbs !== 'none') { const bend = bendOf(line); swept(rim, KERBS, (e) => Math.abs(Math.abs(e.u) - e.q.h) < 0.01 && (kerbs === 'all' || bend(e.s) > 0.02), (e) => (kerbs === 'all' ? 1 : clamp((bend(e.s) - 0.02) / 0.25, 0, 1))); }
+    if (line.look === 'tarmac' && kerbs !== 'none') { const bend = bendOf(line), want = (e) => e.free && Math.abs(Math.abs(e.u) - e.q.h) < 0.01 && (kerbs === 'all' || bend(e.s) > 0.02), good = longRuns(rim, want, 3); swept(rim, KERBS, (e) => good.has(e), (e) => (kerbs === 'all' ? 1 : clamp((bend(e.s) - 0.02) / 0.25, 0, 1))); }
   }
   return d.mesh(roadMaterial(line.look, { colours }), home);
+}
+// The places of a closed rim that lie in a run at least so many metres long: a scrap of kerb in the corner between two roads is no kerb
+function longRuns(rim, want, least) {
+  const out = new Set(), n = rim.length, from = rim.findIndex((e) => !want(e)); let run = [], long = 0; const end = () => { if (long >= least) for (const e of run) out.add(e); run = []; long = 0; };
+  for (let k = 0; k < n; k++) { const e = rim[(Math.max(0, from) + k) % n]; if (!want(e)) { end(); continue; } if (run.length) long += len(sub(e.p, run.at(-1).p)); run.push(e); } if (from < 0) long = least; end(); return out;
 }
 // 0 on the straight, 1 in a bend, with a little before and after it: where the kerbs go
 export function bendOf(line) {

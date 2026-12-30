@@ -81,14 +81,17 @@ export function lineOf(props = {}, { scale = [1, 1, 1], place = (p) => p, before
 const TIGHT = 4; // metres: what goes over the top in less is a sharp corner and no loop
 // Which way is up along it: as level as it can be. A loop carries its up right round with it, and what comes out of one upside down stays so
 function upright(line) {
-  const { at, closed } = line; let u = null, steep = 0;
-  const level = (t) => { const y = 1 - t[1] * t[1]; return y < 1e-4 ? null : norm([-t[0] * t[1], y, -t[2] * t[1]]); };
+  const { at, closed } = line, n = at.length, level = (t) => { const y = 1 - t[1] * t[1]; return y < 1e-4 ? null : norm([-t[0] * t[1], y, -t[2] * t[1]]); };
+  // Where it stands on end, "level" means nothing: from the foot of the climb to where it lies again the lean is shared out evenly instead
+  const loose = at.map(() => false); at.forEach((q, i) => { if (Math.abs(q.t[1]) < 0.9) return; for (const way of [-1, 1]) for (let j = i; at[j] && !(loose[j] && j !== i) && Math.abs(at[j].t[1]) > 0.35; j += way) loose[j] = true; });
+  let u = null, steep = 0, by = 0, last = -1; const turn = new Float64Array(n);
   at.forEach((q, i) => {
     if (!i) u = level(q.t) || norm(cross(q.t, Math.abs(q.t[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1]));
-    else { const a = at[i - 1].t, x = cross(a, q.t), s = len(x); if (s > 1e-9) u = turned(u, mul(x, 1 / s), Math.atan2(s, dot(a, q.t))); u = norm(sub(u, mul(q.t, dot(u, q.t))));
-      steep = Math.abs(q.t[1]) > 0.7 ? steep + q.s - at[i - 1].s : dot(level(q.t), u) < 0 ? steep : 0;
-      let to = level(q.t); if (to) { if (dot(to, u) < 0 && !(steep && steep < TIGHT)) to = mul(to, -1); const by = Math.atan2(dot(cross(u, to), q.t), dot(u, to)), k = 0.3 + 6 * clamp((0.95 - Math.abs(q.t[1])) / 0.35, 0, 1); u = turned(u, q.t, by * (1 - Math.exp(-k * (q.s - at[i - 1].s)))); } }
-    q.u = u; });
+    else { const a = at[i - 1].t, x = cross(a, q.t), s = len(x); if (s > 1e-9) u = turned(u, mul(x, 1 / s), Math.atan2(s, dot(a, q.t))); u = norm(sub(u, mul(q.t, dot(u, q.t)))); }
+    q.u = u; if (Math.abs(q.t[1]) > 0.7 && i) steep += q.s - at[i - 1].s; let to = loose[i] ? null : level(q.t);
+    if (to) { const now = turned(u, q.t, by); if (dot(to, now) < 0 && !(steep && steep < TIGHT)) to = mul(to, -1); by += Math.atan2(dot(cross(now, to), q.t), dot(now, to)); steep = 0;
+      for (let j = last + 1; j < i; j++) turn[j] = last < 0 ? by : turn[last] + (by - turn[last]) * ease((at[j].s - at[last].s) / Math.max(1e-6, q.s - at[last].s)); last = i; } turn[i] = by; });
+  at.forEach((q, i) => { q.u = turned(q.u, q.t, turn[i]); });
   if (closed) { const a = at[0], b = at.at(-1), by = Math.atan2(dot(cross(b.u, a.u), a.t), dot(b.u, a.u)); if (Math.abs(by) > 1e-4) for (const q of at) q.u = turned(q.u, q.t, by * q.s / line.long); }
   for (const q of at) q.l = norm(cross(q.u, q.t));
 }
