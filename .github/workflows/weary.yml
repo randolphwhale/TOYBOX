@@ -1,0 +1,39 @@
+name: Last hit review
+on:
+  push:
+    branches: [heroes/weary-review]
+permissions:
+  contents: read
+jobs:
+  poses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci
+      - run: |
+          for name in idles health lad_anim lass rpg_clothes; do
+            node dev/qa/successor/$name.test.mjs || failed=1
+          done
+          exit ${failed:-0}
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - run: npx vite build --outDir /tmp/qa/dist
+      - run: node dev/qa/successor/healthBrowser.test.mjs --dist /tmp/qa/dist --shots shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weary
+          path: shots/
+          retention-days: 5

@@ -19,6 +19,21 @@ const mine = () => ev(() => app.store.getLevel().settings.health), hurt = (k = 1
 const drawn = () => ev(() => { const c = document.querySelector('.hud-hearts canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] > 235 && d[i + 1] > 225 && d[i + 2] > 190) k++; return k; }); // how much cream is on the scarf
 
 try {
+  for (const who of ['lad', 'lass']) for (const show of ['number', 'bar']) {
+    await test(who + ' ' + show + ' 16 to 4', async () => {
+      const l = level({ health: { show, max: 100, hit: 10 } });
+      l.parts[0].props.who = who;
+      await ev(x => { if (app.mode === 'play') app.exitPlay(); app.store.load(x); }, l);
+      await sleep(500); await ev(() => app.enterPlay()); await until(() => app.mode === 'play' && !!app.world?.player && !app._playWait);
+      await sleep(800);
+      await ev(() => { const p = app.world.player; for (let i=0;i<8;i++) { p.iframes=0; p.hurt(1,{knockback:false,attacker:{isEnemy:true,part:{props:{$power:1.2}}}}); } });
+      await until(() => app.world.ctx.game.health === 4 && app.world.player.model.mien === 'tired');
+      await sleep(1300); await shot(who+'-'+show+'-four');
+      await ev(() => app.world.ctx.game.heal(1));
+      await until(() => app.world.ctx.game.health === 14 && app.world.player.model.mien !== 'tired');
+      await sleep(700); await shot(who+'-'+show+'-healed');
+    });
+  }
   await test('a level: hearts, a number or a bar, each with its own amounts', async () => {
     await load({}); await ev(() => document.querySelector('[data-health=show]').scrollIntoView({ block: 'center' })); assert.equal(await mine(), undefined); await shot('editor-hearts');
     await pick('[data-health=show]', 'number'); assert.deepEqual(await mine(), { show: 'number', max: 100, hit: 10 }); await pick('[data-health=max]', '150'); await pick('[data-health=hit]', '12'); await pick('[data-health=show]', 'bar'); assert.deepEqual(await mine(), { show: 'bar', max: 150, hit: 12 }, 'number and bar share their amounts');
