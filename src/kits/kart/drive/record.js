@@ -14,10 +14,10 @@ export class Recorder {
     if (!this.now || this.now.t >= 1) { this.now = { t: 0, from: stateOf(k), steps: [] }; this.parts.push(this.now); if (this.parts.length > this.seconds + 1) this.parts.shift(); }
     this.now.t += dt; this.now.steps.push([dt, c.steer || 0, c.throttle || 0, c.brake || 0, (c.drift ? 1 : 0) + (c.respawn ? 2 : 0) + (c.park ? 4 : 0) + (c.trick === undefined ? 0 : c.trick ? 24 : 8) + (c.drop ? 32 : 0), c.tilt || 0, c.side || 0]);
   }
-  save(k, more = {}) { const changed = {}; for (const n in FEEL) if (FEEL[n] !== USUAL[n]) changed[n] = FEEL[n]; return { version: DRIVE_VERSION, ...more, feel: changed, parts: this.parts.map((p) => ({ from: p.from, steps: p.steps })), end: stateOf(k) }; }
+  save(k, more = {}) { const changed = {}; for (const n in FEEL) if (FEEL[n] !== USUAL[n]) changed[n] = FEEL[n]; return { version: DRIVE_VERSION, ...more, feel: changed, seven: k.seven, parts: this.parts.map((p) => ({ from: p.from, steps: p.steps })), end: stateOf(k) }; }
 }
 export function replay(k, data, surfaces, each) {
-  const was = { ...FEEL }; Object.assign(FEEL, USUAL, data.feel); let worst = 0; const gap = (o) => Math.hypot(k.pos.x - o.pos[0], k.pos.y - o.pos[1], k.pos.z - o.pos[2]);
+  const was = { ...FEEL }; Object.assign(FEEL, USUAL, data.feel); if (data.seven) k.setSeven?.(data.seven); let worst = 0; const gap = (o) => Math.hypot(k.pos.x - o.pos[0], k.pos.y - o.pos[1], k.pos.z - o.pos[2]);
   const rec = k.recorder; k.recorder = null; putState(k, data.parts[0].from, surfaces);
   data.parts.forEach((p, i) => { if (i) worst = Math.max(worst, gap(p.from)); for (const [dt, steer, throttle, brake, b, tilt = 0, side = 0] of p.steps) { k.step(dt, { steer, throttle, brake, drift: !!(b & 1), respawn: !!(b & 2), park: !!(b & 4), trick: b & 8 ? !!(b & 16) : undefined, drop: !!(b & 32), tilt, side }, {}); each?.(k, dt); } });
   worst = Math.max(worst, gap(data.end)); Object.assign(FEEL, was); k.recorder = rec; return worst;

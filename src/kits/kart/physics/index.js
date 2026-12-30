@@ -45,6 +45,7 @@ import { getFamily } from '../../../input/glyphs.js';
 import { OWN_KARTS } from '../../../parts/ownKarts.js';
 import { hereFor } from '../../../systems/pieceEra.js';
 import { FEEL, USUAL, SLIDERS, SPARKS } from '../../../play/kartFeel.js';
+import { STATS } from '../drive/stats.js';
 import { Recorder } from '../drive/record.js';
 
 export const TUNE = {
@@ -704,7 +705,7 @@ export class KartBody {
   dispose() { this._endCrane(); }
 }
 
-export const DriveBody = driveBody(KartBody); // the new driving (drive/body.js)
+export const DriveBody = driveBody(KartBody, TUNE.baseTop); // the new driving (drive/body.js)
 
 // the crane's carry path: straight up from `from` (sideways first if a road is overhead), across at a height that clears every road
 // surface between the two points, straight down onto `to`; corners rounded. -> {len, at(k 0..1, out)} (arc-length parametrised)
@@ -778,6 +779,7 @@ export class KartEntity extends Entity {
     this.setDrive(ctx.level?.settings?.kartDrive !== 'old'); // 'old': the driving before 28 December 2026, kept to compare with and for the rivals
   }
   // the new driving or the old one, also while it is being driven: it goes on from the same place at the same speed
+  setSeven(seven) { this.stats = { ...this.stats, ...seven }; this.kb.setStats(this.stats); } // its seven stats, changed while it stands there (the garage; the test page)
   setDrive(on) {
     const was = this.kb, ctx = this.ctx, pr = this.part.props || {}, self = this;
     if (was && !!was.drive === !!on) return;
@@ -971,7 +973,7 @@ export function spawnKart(ctx, o = {}) {
 }
 export function install(ctx) {
   ensureSystem(ctx);
-  return { kartType: hereFor('kart_racer', ctx.level), FEEL, USUAL, SLIDERS, createBody, createKart, spawnKart, TUNE, HITS, TIER_COLORS, karts: () => (ctx.worldRef?.entities || []).filter((e) => e?.isKart && e.kb) };
+  return { kartType: hereFor('kart_racer', ctx.level), FEEL, USUAL, SLIDERS, STATS, createBody, createKart, spawnKart, TUNE, HITS, TIER_COLORS, karts: () => (ctx.worldRef?.entities || []).filter((e) => e?.isKart && e.kb) };
 }
 export const id = 'kart_physics';
 setKartCore({ createKart, createBody, spawnKart, TUNE });
