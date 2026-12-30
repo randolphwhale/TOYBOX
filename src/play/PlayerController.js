@@ -1731,7 +1731,7 @@ export class PlayerController {
     const sq = this.body.squeezedBy;
     if (sq) { // pinned by a moving solid (a slab came down on us, a lift into a ceiling, a wall pushed us into another): crushed
       this.body.squeezedBy = null; this._embedT = 0;
-      this._pinned(sq, _b.set(sq.cx ?? this.pos.x, this.pos.y + this.height, sq.cz ?? this.pos.z).clone());
+      this._crushedBy(sq, _b.set(sq.cx ?? this.pos.x, this.pos.y + this.height, sq.cz ?? this.pos.z).clone());
       return;
     }
     // The solver owns all crush decisions. Even a narrow cylinder overlaps steep terrain
@@ -1757,7 +1757,7 @@ export class PlayerController {
   // p2_moving (approved design): pinned with no way out = the shared crush (systems/hazards.js crushPlayer: a heart, squash, stars),
   // then back to the checkpoint with the normal respawn blink / i-frames. While already blinking: no heart, but never left inside
   // (shoved to the nearest free spot, else respawned).
-  _pinned(c, from) {
+  _crushedBy(c, from) {
     const hurt = this.iframes <= 0 && crushPlayer(this.ctx, this, { from, by: c?.owner || null, push: 0 });
     if (!hurt) this._emit('playerCrushed', { by: c?.owner || null });
     if (this.dead) return;
