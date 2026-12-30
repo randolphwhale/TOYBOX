@@ -1,0 +1,26 @@
+name: Verify the loadout test log and compare crush handling on the released game
+on:
+  push:
+    branches: ['checks/weapon-baseline-aefc1ca']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Exercise the full weapon scenarios with console output
+        run: node dev/qa/successor/loadout.test.mjs
+      - name: Compare the unchanged controller with the same dodge test in the released game
+        if: always()
+        run: |
+          git diff --exit-code c11331ae03c9c4f608450581d5434d6315c40803 HEAD -- src/play/PlayerController.js dev/qa/dodge31.mjs
+          git checkout --detach c11331ae03c9c4f608450581d5434d6315c40803
+          node dev/qa/dodge31.mjs
