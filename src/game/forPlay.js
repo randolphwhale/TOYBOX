@@ -50,6 +50,7 @@ export function giveGame(level, game, hub = false) {
   const ways = waysIn(...Object.values(game.levels || {}).flatMap((x) => everyArea(stored(x)))); if (ways.rooms || ways.events) ext.gameWays = ways;
   if (o.player) ext.gamePlayer = clone(o.player);
   if (o.obstruction) ext.gameObstruction = o.obstruction;
+  if (o.achievements?.length) ext.gameAchievements = clone(o.achievements); // game/achievements.js
   if (o.balance) ext.balance = balance(o.balance);
   if (o.evolutions) (ext.battle ??= {}).evolutions = clone(o.evolutions);
   if (o.learnsets) (ext.battle ??= {}).learnsets = clone(o.learnsets);

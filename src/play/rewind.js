@@ -28,7 +28,7 @@
 //   absent       'checkpoint', except in match-like modes (matchLike below), where a death is part of one running match
 //
 // Never rewound: death counters, tries / lives, playtime and records, options, hearts (a respawn is always at full health),
-// rule variables marked "keep", the player's profile outside the level (stickers, card binder, toy tokens, tamed pals, garage, best times).
+// rule variables marked "keep", achievements he has earned, the player's profile outside the level (card binder, toy tokens, tamed pals, garage, best times).
 import * as THREE from 'three';
 import { Collider } from '../collision/Collider.js';
 import { CollisionWorld } from '../collision/CollisionWorld.js';
@@ -188,7 +188,7 @@ class Image {
 
 // World fields that are plain values
 const W_FIELDS = ['timeScale', '_hitstop', '_hsStart', '_hsLen', '_actT', '_subN', '_phN', '_acc', '_lavaCd', '_spawnN', 'gravityScale', 'finished'];
-const SAVE_KEEP = ['stats', 'playtime', 'fails', 'skipped', 'assist', 'created', 'savedAt', 'modeBest', 'at', 'finished', 'challengeRecords', 'kartGhosts', 'kartCups', 'scorecardBest', 'puzzle', 'lives', 'lifeBonus', 'owed'];
+const SAVE_KEEP = ['stats', 'playtime', 'fails', 'skipped', 'assist', 'created', 'savedAt', 'modeBest', 'at', 'finished', 'challengeRecords', 'kartGhosts', 'kartCups', 'scorecardBest', 'puzzle', 'lives', 'lifeBonus', 'owed', 'achieved'];
 
 export function createRewind(world) {
   const hooks = new Set(); const images = new Map(); let start = null, latest = null, pending = null, wantStart = true;

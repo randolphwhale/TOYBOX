@@ -5,7 +5,6 @@ import { History } from '../../src/editor/History.js';
 import { captureGhost } from '../../src/editor/ghostRecording.js';
 import { widgetHTML } from '../../src/ui/mode/widgets.js';
 import { createRules } from '../../src/logic/Rules.js';
-import { PAGES } from '../../src/systems/stickers.js';
 const { registry } = await engine();
 for (const t of ['ghost_guide','md_hud_checklist']) assert(registry.getDef(t));
 const store = new LevelStore(), history = new History(store);
@@ -23,7 +22,6 @@ const guide = registry.getDef('ghost_guide').create({type:'ghost_guide',pos:[0,1
 assert.equal(guide.total,2);
 const check=widgetHTML('md_hud_checklist',{rows:'<Box> | Keys | 2; Open | Gate | 1'},v=>v==='Keys'?2:0);
 assert(check.html.includes('✓ &lt;Box&gt;')&&check.html.includes('○ Open'));
-assert.equal(PAGES.find(p=>p.id==='school').feats.length,9);
 const input={scheme:'km'}, rules=createRules({input,level:{ext:{}}});
 rules.compile(['keys','hands'].map(value=>({id:value,name:value,when:{on:'controlMode',value},then:[{do:'addVar',var:value,value:1}]})));
 rules.fire('levelStart');
@@ -31,4 +29,4 @@ for(const scheme of ['km','th','th','km']){input.scheme=scheme;rules.update(1/60
 assert.equal(rules.vars.get('keys'),2);
 assert.equal(rules.vars.get('hands'),1);
 rules.dispose();
-console.log('PASS ghost timing, history, export, checklist, sticker page and control mode transitions');
+console.log('PASS ghost timing, history, export, checklist and control mode transitions');

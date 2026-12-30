@@ -17,7 +17,7 @@ const HOOKS = { // state that a kind owns, by the name its system gave it (ctx.r
   goals: ['rules', 'objectives', 'quest', 'puzzle', 'battle', 'challenge', 'pals'],
 };
 const COUNTS = { coins: 'coins', found: 'coins', stars: 'coins', keys: 'doors' };
-const SAVED = { goals: ['flags', 'vars', 'party', 'cards', 'home', 'battle'], items: ['inventory', 'satchel', 'bag', 'gear', 'wardrobe'] };
+const SAVED = { goals: ['flags', 'vars', 'achieving', 'party', 'cards', 'home', 'battle'], items: ['inventory', 'satchel', 'bag', 'gear', 'wardrobe'] };
 const SHOWS = new Set(['appear', 'vanish', 'toggle']), WORKS = new Set(['open', 'close', 'lock', 'unlock', 'motionStart', 'motionStop', 'motionReverse', 'waterLevel', 'drain', 'setProp', 'setBehaviour', 'setSpeed']);
 const own = (e) => { const v = e?.part?.props?.$dies; return v === 'stay' || v === 'back' ? v : null; };
 const shot = (e) => !!e?.isProjectile || /^proj_/.test(e?.part?.type || '');
@@ -67,7 +67,7 @@ export function createStays(world, { Image, skipSet, hooks }) {
         if (p.mounted && !keeps(p.mounted)) { try { p.dismount?.(true); } catch (e) { console.error(e); } }
       }
       // what they set off, and what that set off in turn
-      const channels = new Set(), rules = new Set(), vars = new Set(), flags = new Set(), changed = new Set([...Object.keys(sig.state), ...Object.keys(im.sig.state)].filter((c) => !!sig.state[c] !== !!im.sig.state[c]));
+      const channels = new Set(), rules = new Set(), vars = new Set(), flags = new Set(), counted = new Set(), changed = new Set([...Object.keys(sig.state), ...Object.keys(im.sig.state)].filter((c) => !!sig.state[c] !== !!im.sig.state[c]));
       const chansOf = (e) => { const out = []; for (const [k, v] of Object.entries(e.part?.props || {})) if (CHANNEL.test(k)) for (const c of [].concat(v)) if (typeof c === 'string' && changed.has(c.trim())) out.push(c.trim()); return out; };
       if (stay.doors) for (const c of changed) channels.add(c);
       for (const e of set) if (gone(e) || e.dead || e.collected || kindOf(e.def) === 'doors' || e._static === false && e.inactive) for (const c of chansOf(e)) channels.add(c);
@@ -78,7 +78,7 @@ export function createStays(world, { Image, skipSet, hooks }) {
           rules.add(r.cr);
           for (const a of [...r.cr.r.then, ...r.cr.r.else]) {
             if (a.channel && changed.has(String(a.channel).trim())) channels.add(String(a.channel).trim());
-            if (a.do === 'setVar' || a.do === 'addVar') vars.add(String(a.var ?? a.name ?? '').trim()); if (a.do === 'setGameFlag') flags.add(String(a.flag ?? a.value ?? '').trim());
+            if (a.do === 'setVar' || a.do === 'addVar') vars.add(String(a.var ?? a.name ?? '').trim()); if (a.do === 'setGameFlag') flags.add(String(a.flag ?? a.value ?? '').trim()); if (a.do === 'addAchievement') counted.add(a.achievement);
             const who = SHOWS.has(a.do) || WORKS.has(a.do) ? [].concat(a.group ?? a.target ?? []).flatMap((t) => (/^@?(self|it|trigger)$/.test(t) ? r.e || [] : G?.get(t) || [])) : [];
             for (const e of who) if (had.has(e)) { if (SHOWS.has(a.do) && ['enemies', 'coins', 'items'].includes(kindOf(e.def))) sync.add(e); else set.add(e); }
           }
@@ -114,6 +114,7 @@ export function createStays(world, { Image, skipSet, hooks }) {
       const dead = [...set].filter(gone), kinds = new Map(dead.map((e) => [e, G?.isGone(e)])), sigs = [...(stay.doors ? new Set([...Object.keys(sig.state), ...Object.keys(sig._vals)]) : channels)].map((c) => [c, !!sig.state[c], sig._vals[c]]);
       const q = R?.quiet, counts = Object.fromEntries(Object.keys(COUNTS).map((k) => [k, g[k]])), hearts = g.baseHearts, times = [ctx.time, ctx.heroTime, ctx.tick], list = (ctx.objectives?.list || []).map((o) => ({ ...o }));
       const vals = q && !stay.goals ? [...vars].filter((k) => k in q.vals).map((k) => [k, q.vals[k]]) : [], flagged = q && !stay.goals ? [...flags].filter((k) => q.flags.has(k)).map((k) => [k, q.flags.get(k)]) : [];
+      const towards = !stay.goals ? [...counted].filter((k) => data?.achieving?.[k] != null).map((k) => [k, data.achieving[k]]) : []; // what was added to achievements
 
       return {
         holds: (e) => lying.includes(e),
@@ -136,7 +137,7 @@ export function createStays(world, { Image, skipSet, hooks }) {
           for (const [h, v] of states) h.set?.(v);
           for (const [e, kind] of kinds) { G?.stay(e, kind); if (kind === 'collected' && !stay.goals) q?.token(e); }
           for (const [k, v] of vals) q.vals[k] = v; for (const [k, v] of flagged) q.flags.set(k, v);
-          for (const [k, v] of saves) data[k] = v;
+          for (const [k, v] of saves) data[k] = v; for (const [k, v] of towards) (data.achieving ??= {})[k] = v;
           inside?.after();
           if (stay.items) g.baseHearts = hearts;
           count(list);

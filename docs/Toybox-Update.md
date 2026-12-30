@@ -2,6 +2,14 @@
 
 Open Toybox-Builder.html in a desktop browser. Export your levels from the older build before moving files. Browsers can keep local saves separate for different paths.
 
+## Successor • Achievements in place of the Sticker Book
+
+Makers set up achievements for the players of their game. Open **Level → Achievements** (or **Game Board → Settings → Achievements** for the whole game), give one a name, a description and a sticker, and choose the picture, the shape and both colours. It can take a number to earn, such as 50 enemies, and it can be secret. In **Rules**, choose **give the achievement** or **add 1 to the achievement**. The new trigger **any of a group is defeated** counts enemies one by one.
+
+Players see the sticker pop up when they earn one, and all of them under **Achievements** in the pause menu. In a game they are kept in the save file, and the count carries on from level to level. What is earned stays earned after dying. A level outside a game can have achievements too; they last until the player leaves.
+
+The built-in stickers are gone. The Sticker Book and Sticker Board pieces show the achievements of the game being played.
+
 ## Successor • Dying rewinds the level
 
 When Lad dies, the level now goes back to how it was when the checkpoint was first reached: coins and the coin count, enemies, boxes, doors, keys, goals, gear and powerups. Before any checkpoint it goes back to the start of the level. Holding Retry does the same without counting a death.

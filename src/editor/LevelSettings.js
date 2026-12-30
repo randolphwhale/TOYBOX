@@ -37,6 +37,7 @@ import { HEROES, PASSIVES, getHero, loadHeroData, DEFAULT_HERO } from '../system
 // V2-08: Lad's moves (level.ext.player), level goal picker, and the way into the Game Board
 import { MOVE_NAMES } from '../play/player/states.js';
 import { JUMPS, measureJumps, movesetOf, lockedBy } from '../play/player/moveset.js';
+import { openAchievementsMenu, achievementsSummary } from './achievements/AchievementsMenu.js';
 import { openWeaponsMenu, weaponsSummary, weaponsNow } from './weapons/WeaponsMenu.js';
 import { fitsHim } from '../systems/hands.js';
 import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
@@ -179,6 +180,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   // ---- Goals (objectives)
   out.push(objectivesSection(ui, ed, st));
   out.push(own('coinBonus', coinSection(set, st, powerupList?.() || [])));
+  out.push(sec('Achievements', h('button', { class: 'tb-act', style: { width: '100%' }, 'data-open': 'achievements', 'data-tip': 'Achievements', 'data-sub': 'Stickers the player can earn. Rules give them', html: icon('trophy', 15) + ' Achievements\u2026', onclick: () => openAchievementsMenu(ed) }), h('p', { class: 'tb-row-note', style: { marginTop: '7px' } }, achievementsSummary(ed))));
   // ---- the one list of game systems and on-screen displays (SystemsDisplays.js)
   out.push(own('systems', sec('Systems & displays', levelList(ui, ed))));
   // ---- W4K: groups registered by kits (src/editor/levelSettingsRegistry.js)

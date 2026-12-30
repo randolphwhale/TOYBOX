@@ -260,7 +260,6 @@ const SCREENS = {
     const guide = h('button', { class: 'tbf-link', 'data-link': 'guide', onclick: () => F.toEditor((ed, ui) => ui.openWorlds?.('guide')) }, ic('map', 17), h('span', { class: 'gtx', html: guideText(guideSeen) }));
     fieldGuideCount(F, guide);
     const foot = h('div', { class: 'tbf-foot' }, guide,
-      h('button', { class: 'tbf-link', 'data-link': 'stickers', onclick: () => import('../ui/hud/stickers.js').then((m) => m.openStickerBook({})).catch((e) => { console.error(e); F.toast('The Sticker Book could not open', 'bad'); }) }, ic('star', 17), 'Sticker Book'),
       h('button', { class: 'tbf-link', 'data-link': 'daily', onclick: () => F.toEditor((ed, ui) => import('../systems/boxgen.js').then((m) => m.playDailyBox(ui))) }, ic('dice', 17), 'Daily Box'));
     const el = h('div', { class: 'tbf-menu' }, logoEl(true), tiles, foot);
     return { el, start: () => play, backdrop: 'title', hints: [[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'choose'], ['back', 'title']] };
