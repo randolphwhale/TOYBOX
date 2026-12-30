@@ -30,7 +30,8 @@ import { icon } from './icons.js';
 import { h, roomySelect } from './dom.js';
 import { heroWords } from './heroWords.js';
 import { hex, glyph } from './Palette.js';
-import { DEATH_RULES, deathRule, matchLike } from '../play/deathRule.js';
+import { DEATH_RULES, comeBack, matchLike } from '../play/deathRule.js';
+import { comeBackControls } from './comeBackSection.js';
 import { MUTATORS as RT_MUTATORS } from '../systems/mutators.js';
 import { HEROES, PASSIVES, getHero, loadHeroData, DEFAULT_HERO } from '../systems/heroes.js';
 // V2-08: Lad's moves (level.ext.player), level goal picker, and the way into the Game Board
@@ -130,7 +131,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
     own('foeAlarm', h('div', {}, row('Foes call for help', ui.controlNum({ min: 0, max: 15, step: 1 }, st.foeAlarm ?? 5, (v) => set({ foeAlarm: v }, 'Foes call for help'))),
       h('p', { class: 'tb-row-note' }, (st.foeAlarm ?? 5) > 0 ? `Hitting a foe alerts others within ${st.foeAlarm ?? 5} m. A slap while tiptoeing alerts nobody` : '0 = foes ignore a fight beside them'))),
     own('music', row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off'))))));
-  out.push(own('onDeath', deathSection(set, { ...lvl, settings: st })), dyingSection(ed, lvl, set));
+  out.push(own(['onDeath', 'comeBack'], deathSection(ed, set, { ...lvl, settings: st })), dyingSection(ed, lvl, set));
   out.push(own(SKY_KEYS, skySection(ui, ed, { ...lvl, settings: st }, st))); // look, skybox, time, days, weather, dates
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
@@ -362,16 +363,10 @@ function miniRuler(m, level) {
 }
 
 // ---------------------------------------------------------------- what a death undoes (play/rewind.js)
-function deathSection(set, lvl) {
-  const rule = deathRule(lvl), chosen = DEATH_RULES.includes(lvl.settings?.onDeath);
-  const rows = [['checkpoint', 'Rewind the level', 'Coins, enemies, items, switches and goals go back to how they were when the checkpoint was reached'],
-    ['keep', 'Keep progress', 'Only the hero goes back: coins stay collected and enemies stay beaten']];
-  const note = rule === 'keep' ? 'Only the hero goes back to the checkpoint. What was collected or beaten stays that way.'
-    : 'Everything goes back to how it was when the checkpoint was first reached. Before any checkpoint: to the start of the level.';
-  return sec('When the hero dies',
-    h('div', { class: 'tb-seg', style: SEG_WRAP }, rows.map(([id, label, tip]) => h('button', { style: NOWRAP, class: rule === id ? 'on' : '', 'aria-pressed': String(rule === id), 'data-tip': label, 'data-sub': tip, onclick: () => set({ onDeath: id }, 'When the hero dies: ' + label) }, label))),
-    h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, note),
-    !chosen && matchLike(lvl) ? h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, 'Chosen automatically: in a match, a score game or a survival game the play goes on after a death.') : null);
+function deathSection(ed, set, lvl) {
+  const st = lvl.settings, area = followsLevel(ed.store.getLevel()), mine = ed.store.getLevel().settings, below = beneath(ed.store.getLevel());
+  return sec('When the hero dies', ...comeBackControls({ own: { onDeath: mine.onDeath || undefined, comeBack: mine.comeBack }, now: comeBack(lvl), scope: 'level', base: area ? 'level' : below.comeBack || below.onDeath ? 'game' : null, who: heroWords(lvl)('Lad'), put: set,
+    auto: !DEATH_RULES.includes(st.onDeath) && !st.comeBack && matchLike(lvl) ? h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, 'Chosen automatically: in a match, a score game or a survival game the play goes on after a death.') : null }));
 }
 
 // what a death costs, and game over: lives and coins (game/dying.js)
