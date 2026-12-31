@@ -18,7 +18,21 @@ for (const ride of [kart, 'travel_bounder', 'travel_zoomstrut']) for (const door
   S.run(300, () => { drive(S)(); if (!there && p.pos.x > 40) { there = true; fast = Math.hypot(r.vel?.x || 0, r.vel?.z || 0); } });
   ok(there, name + ': he goes through', at(p.pos)); ok(p.mounted === r && r.pos.distanceTo(p.pos) < 3, name + ': on the same ride', `${at(p.pos)} ${at(r.pos)}`); ok(fast < 3, name + ': it arrives slowly', fast);
 }
-// the camera has room between the door and the kart; where a wall or a drop is near, he comes out close to the door
+// Stop on a Departure Pad. Starting the trip requires three quarters of a second on solid ground.
+for (const ride of [kart, 'lassmobile', 'travel_bounder']) {
+  const S = await stage([P('gateway_stand', 'a', [0, 0, 20], { target: '@here', entrance: '@b' }),
+    P('gateway_stand', 'b', [60, 0, 20], { target: '@here', entrance: '@a' }), P(ride, 'r', [0, 0.1, 8])]);
+  const r = S.get('r'), p = S.p;
+  p.mount(r); S.run(5); p.teleport(new THREE.Vector3(0, 0.05, 20), 0); S.run(36);
+  ok(p.mounted === r && Math.abs(p.pos.x) < 2, ride + ': waits before departing', at(p.pos));
+  S.run(84);
+  ok(p.mounted === r && p.pos.x > 55 && r.pos.x > 55, ride + ': pad takes both rider and ride',
+    [at(p.pos), at(r.pos), p.grounded, r.kb?.body?.grounded, r.body?.grounded, S.get('a').wait]);
+  S.run(90);
+  ok(p.pos.x > 55 && p.mounted === r, ride + ': the destination pad does not send them back', at(p.pos));
+  S.w.dispose();
+}
+// the camera has room between the door and the kart. Where a wall or drop is near, he comes out close to the door
 for (const [what, more, far] of [['open ground', [], true], ['a wall', [P('block', 'wall', [60, 0, 14], {}, { scale: [6, 4, 1] })], false], ['a drop', null, false]]) {
   const parts = [P('progress_door', 'a', [0, 0, 20], { target: '@here', entrance: '@b' }, { yaw: 180 }), P('progress_door', 'b', [60, 0, 20], { target: '@here', entrance: '@a' }, { yaw: 180 }), P(kart, 'r', [0, 0.1, 12]), ...(more || [])];
   if (!more) { parts[1].pos = [60, 10, 20]; parts.push(P('block', 'ledge', [60, 9, 20], {}, { scale: [8, 1, 7] })); }

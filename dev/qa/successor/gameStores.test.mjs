@@ -45,7 +45,7 @@ const alone = await world(null); ok(athHub(alone.ctx).store.bests.dash === 3 && 
   for (const f of readdirSync(root, { recursive: true })) if (f.endsWith('.js')) for (const m of readFileSync(new URL(f.replaceAll('\\', '/'), root), 'utf8').matchAll(/['"`](toybox\.[\w.]+)/g)) if (!found.has(m[1])) found.set(m[1], f);
   const settings = 'controls camera audio settings ui shell front school polygon coach coachseen clipboard gameeditor stamps motion editor.prefs buddy rules.view thumbs share library smallscreen.ok skipTitle forceTitle probe autosave levels games game. save. testsave.'.split(' ');
   const inSave = 'stable pals athletics dogfight fusion cards arcade scorecards challenge mode.best kart.ghosts'.split(' '); // for a level on its own only; in a game its save holds them
-  const waiting = 'garage collection hero stickers'.split(' '); // still shared: the garage goes with the new karts, the tokens and stickers with the achievements, the hero is the Heroes chat's
+  const waiting = 'garage collection hero'.split(' '); // The old shared sticker record has been retired.
   const known = new Set([...settings, ...inSave, ...waiting]), strange = [...found].filter(([k]) => !known.has(k.slice(7).replace(/\.v\d+$/, ''))); ok(found.size > 20 && !strange.length, 'every store in the browser is known', strange.map((x) => x.join(' in ')).join(', '));
 }
 console.log(`gameStores: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
