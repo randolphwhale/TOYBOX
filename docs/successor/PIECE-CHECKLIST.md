@@ -328,6 +328,7 @@ Not rules yet. The first comes from the settings report, which w has not ruled o
 
 ## 13. Finishing
 
+- [ ] After a large feature, review the game's lists and the rules behind them. Cover everything added since the last audit. Check what levels, stats, skills, weapons and clothes can grant, and which events, conditions and actions the rules offer. Suggest what to add or remove. [by eye]
 - [ ] A problem is fixed where it starts, so it cannot come back in another piece. No patches over one case. [by eye]
 - [ ] Nothing else changed. If you were asked for one thing about a look, everything else stays as it was. [by eye]
 - [ ] It was looked at in the real game and editor, at normal play distance. *(ours)* [by eye]
