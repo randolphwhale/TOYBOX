@@ -1,0 +1,35 @@
+name: Heroes review
+on:
+  push:
+    branches: [heroes/return-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [4f3b07cb, d2e11bb9]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: git checkout ${{ matrix.base }} -- src dev/qa
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - run: npx vite build --outDir /tmp/qa/dist
+      - run: |
+          node dev/lad/observe.mjs
+          node dev/qa/successor/partyBrowser.test.mjs --dist /tmp/qa/dist --shots shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.base }}
+          path: shots/
+          retention-days: 5
