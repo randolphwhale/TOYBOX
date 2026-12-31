@@ -16,8 +16,18 @@ const key = async (k) => { await pg.keyboard.press(k); await sleep(400); }, play
 const props = (id) => ev((i) => app.store.getLevel().parts.find((p) => p.id === i).props, id), change = (sel, v) => ev(([s, x]) => { const e = document.querySelector(s); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);
 const section = async (id) => { await ev((i) => { const b = document.querySelector(`[data-sec="${i}"]`); b.scrollIntoView({ block: 'start' }); if (!b.classList.contains('open')) b.querySelector('.tb-xsec-h').click(); }, id); await sleep(500); };
 
+await test('clothes can improve a custom stat',async()=>{
+  await load([],{stats:{on:true,list:[{id:'charm',label:'Charm'}]},wardrobe:{effects:true}});
+  await ev(()=>{app.editor.setSelection(['p0']);app.editor.ui.renderPanel()});await sleep(800);await section('lad');
+  await ev(()=>document.querySelector('[data-open=wardrobe]').click());await sleep(700);
+  await ev(()=>document.querySelector('.we-tabs [data-tab=effects]').click());await sleep(900);
+  await ev(()=>document.querySelector('[data-keep=fx] .we-tile').click());await sleep(700);
+  await change('.we-fx select','stat:charm');await sleep(700);await shot('stats');
+  assert.equal(await ev(()=>Object.values(app.store.getLevel().settings.wardrobe.clothes)[0][0].id),'stat:charm');
+  await ev(()=>app.editor.ui.modal.close());
+});
 await test('town clothing',async()=>{
-  await load([['townsperson',[1.4,0,6],{name:'Rose',who:'lass',hairStyle:'short',faceStyle:'freckles',skinTone:'bronze',hairTint:'gold',wander:0,wear:{hat:['cap']}}],['townsperson',[-1.4,0,6],{name:'Jim',who:'lad',hairStyle:'long',faceStyle:'round',skinTone:'umber',hairTint:'black',wander:0,wear:{top:['longcoat']}}]]);
+  await load([['townsperson',[1.4,0,6],{name:'Rose',who:'lass',hairStyle:'short',faceStyle:'freckles',skinTone:'bronze',hairTint:'gold',wander:0,wear:{hat:['cap']}}],['townsperson',[-1.4,0,6],{name:'Jim',who:'lad',hairStyle:'long',skinTone:'honey',hairTint:'black',wander:0,wear:{hat:['toque'],neck:['kerchief'],top:['smock']}}]]);
   await ev(()=>app.editor.setSelection(['p2']));await sleep(1200);await shot('resident');
   await section('memberClothes');await ev(()=>document.querySelector('[data-open=member-clothes]').click());await sleep(1400);await shot('resident-clothes');
   await ev(()=>document.querySelector('.we-modal .we-tile').click());await sleep(450);assert.equal((await props('p2')).wear.hat,null);
