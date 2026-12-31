@@ -258,6 +258,7 @@ export function createHeroes(ctx) {
           sfx(ctx, 'equip', { pos: ctx.player?.pos }); const p = ctx.player; if (p?.pos) fx(ctx, 'sparkle', _v.copy(p.pos).setY(p.pos.y + 1), { count: 20 });
           opts.onClose?.();
         },
+        from: ctx.player?.model,
       });
     },
     update(dt) {

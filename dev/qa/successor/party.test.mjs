@@ -25,6 +25,15 @@ ok('the record');
   assert.deepEqual(s.p.model.features, {}); assert.deepEqual(s.errs, []);
 }
 ok('different faces on the same build and a resident who never joins');
+{
+  const s = world([], { stats: { on: true }, wardrobe: { effects: true, clothes: { 'hat:cap': [{ id: 'stat:might', value: 3 }] } } });
+  const base = s.x.growth.value('might');
+  s.x.wardrobe.wear('hat', ['cap']); s.run(3);
+  assert.equal(s.x.growth.value('might'), base + 3);
+  s.x.wardrobe.wear('hat', null); s.run(3);
+  assert.equal(s.x.growth.value('might'), base);
+}
+ok('a garment adds a stat only while worn');
 { // nobody to join: nothing is there. Then someone joins, and stands here no longer
   const none = world(); assert(!none.C.any && !none.x.journal.has('party') && none.C.list.length === 1);
   const s = world([friend('Ada', [3, 0, 0], { wear: { hat: ['cap'] } })]), e = one(s, 'party_member'), was = s.p.model; assert(e.canInteract()); assert.equal(s.C.join(e.member), ''); assert.equal(s.C.join(e.member), 'here'); s.run(5); assert(!e.canInteract() && !e.object3D.visible); assert(s.x.journal.has('party'));

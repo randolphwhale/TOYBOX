@@ -127,7 +127,7 @@ export function openWorkshop(opts = {}) {
     cam = new THREE.PerspectiveCamera(30, 600 / 680, 0.1, 50); cam.position.set(0, 1.3, 5.6); cam.lookAt(0, 0.95, 0);
     scene.add(new THREE.HemisphereLight(0xffffff, 0xffd9b0, 1.6));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2.5, 4, 3); scene.add(sun);
-    model = new PlayerModel(defaultKit, {});
+    model = new PlayerModel(defaultKit, {}, opts.from?.who, opts.from?.features);
     table = new THREE.Group();
     const tg = new THREE.CylinderGeometry(0.9, 1, 0.18, 40), tm = new THREE.MeshToonMaterial({ color: 0xff8a3d });
     const top = new THREE.CylinderGeometry(0.86, 0.86, 0.02, 40), topm = new THREE.MeshToonMaterial({ color: 0xffe2b0 });
