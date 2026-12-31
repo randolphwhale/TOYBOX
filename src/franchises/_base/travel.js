@@ -40,7 +40,7 @@ const gustwing = defineMount({ id: 'travel_gustwing', label: 'Gustwing', tier: 1
     return r;
   } });
 const bounder = defineMount({ id: 'travel_bounder', label: 'Bounder Toad', tier: 1, tags: ['frog', 'toad', 'jump', 'swim'], description: 'A big toad that cannot walk, only jump: point it somewhere and it hops there, and Jump is a HUGE leap. Swims under water (crouch dives), attack = sticky tongue',
-  hop: { vel: 8.5, rest: 0.1 }, gait: { walk: 3.5, run: 8, accel: 20, turn: 9, sprint: 1.3 }, jump: { vel: 22, airJumps: 0 }, swim: 'dive', swimSpeed: 1.25, radius: 0.8, height: 1.1, seat: [0, 1.05, -0.15], ability: 'tongue', abilityCd: 0.6,
+  hop: { vel: 8.5, rest: 0.1, turn: 9 }, gait: { walk: 3.5, run: 8, accel: 20, turn: 6, sprint: 1.3 }, jump: { vel: 22, airJumps: 0 }, swim: 'dive', swimSpeed: 1.25, radius: 0.8, height: 1.1, seat: [0, 1.05, -0.15], ability: 'tongue', abilityCd: 0.6,
   buildMesh: (kit) => {
     const root = kit.group();
     const body = kit.group(); body.name = 'body'; body.position.y = 0.25; root.add(body);

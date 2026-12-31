@@ -13,7 +13,7 @@ import {rideRecord} from '../systems/tuning.js';
 //   Mounts without an ability get a short buck-kick (big ones a stomp), so attack never dismounts. Abilities that change the
 //   mount's velocity (dash / surge) keep that momentum for 0.6 s. Riding into enemies faster than ~walk speed tramples them
 //   (blunt 1, 0.6 s per enemy). spec.waterWalk (default: tags include 'water') gallops across water while moving.
-//   spec.hop = {vel, rest}: it cannot walk (w: "you can't walk normally and can only jump"). A direction makes it turn on the spot and hop
+//   spec.hop = {vel, rest, turn}: it cannot walk. A direction makes it turn on the spot and hop
 //   that way again and again, resting `rest` seconds between hops; jump is the big leap. Levels made in legacy keep the walk.
 //   spec.flapVel (default jump.vel x 0.95) is the upward speed of each wing flap.
 // Wild mounts (spec.wild or part.props.wild): wander around home; ride one for 2 s (it bucks) to tame it.
@@ -264,7 +264,7 @@ export class Mount extends Actor {
     } else if (mag > 0.1 && this.chargeT <= 0) {
       const cy = ctx.camera?.yaw ?? this.yaw, fx = Math.sin(cy), fz = Math.cos(cy);
       _w.set(-fz * m.x + fx * m.z, 0, fx * m.x + fz * m.z);
-      const turn = g.turn * (b.grounded || water ? 1 : 0.6) * (this.sprinting ? 0.75 : 1);
+      const turn = (this.hop?.turn ?? g.turn) * (b.grounded || water ? 1 : 0.6) * (this.sprinting ? 0.75 : 1);
       this.yaw = angleApproach(this.yaw, Math.atan2(_w.x, _w.z), turn * dt); facing = Math.abs(wrapAngle(Math.atan2(_w.x, _w.z) - this.yaw)) < 0.6;
     }
     // ---- gait: walk -> run by stick magnitude, crouch-hold sprint with stamina (crouch dives when swimming)
@@ -398,7 +398,7 @@ export class Mount extends Actor {
       if (d > 50) { // too far: trot in from just behind the player
         const by = p.yaw ?? 0; this.pos.set(p.pos.x - Math.sin(by) * 4, p.pos.y + 0.5, p.pos.z - Math.cos(by) * 4); b.vel.set(0, 0, 0); this.fx('poof', null, { count: 10 }); this.home.copy(this.pos);
       } else if (d > 2.6) {
-        this.yaw = angleApproach(this.yaw, Math.atan2(_w.x, _w.z), g.turn * dt); target = d > 8 ? g.run : g.walk;
+        this.yaw = angleApproach(this.yaw, Math.atan2(_w.x, _w.z), (this.hop?.turn ?? g.turn) * dt); target = d > 8 ? g.run : g.walk;
         if (b.grounded && this.body.wallNormal && this.rec.jump.vel > 0) { b.vel.y = this.rec.jump.vel; b.grounded = false; }
       } else { this.following = false; this.home.copy(this.pos); this.homeYaw = this.yaw; this.sfx('neigh', { pitch: 1.3 }); }
     } else if (this.wild || this.rec.wander) {
