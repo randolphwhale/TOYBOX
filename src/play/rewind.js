@@ -188,7 +188,7 @@ class Image {
 
 // World fields that are plain values
 const W_FIELDS = ['timeScale', '_hitstop', '_hsStart', '_hsLen', '_actT', '_subN', '_phN', '_acc', '_lavaCd', '_spawnN', 'gravityScale', 'finished'];
-const SAVE_KEEP = ['stats', 'playtime', 'fails', 'skipped', 'assist', 'created', 'savedAt', 'modeBest', 'at', 'finished', 'challengeRecords', 'kartGhosts', 'kartCups', 'scorecardBest', 'puzzle', 'map', 'lives', 'lifeBonus', 'owed', 'achieved', 'shares', 'stable', 'pals', 'athletics', 'dogfight', 'fusions'];
+const SAVE_KEEP = ['stats', 'playtime', 'fails', 'skipped', 'assist', 'created', 'savedAt', 'modeBest', 'at', 'finished', 'challengeRecords', 'kartGhosts', 'kartCups', 'scorecardBest', 'puzzle', 'map', 'lives', 'lifeBonus', 'owed', 'achieved', 'shares', 'stable', 'pals', 'athletics', 'dogfight', 'fusions', 'heroLook'];
 
 export function createRewind(world) {
   const hooks = new Set(); const images = new Map(); let start = null, latest = null, pending = null, saving = false, wantStart = true;

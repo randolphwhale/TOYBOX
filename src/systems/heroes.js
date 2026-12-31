@@ -6,7 +6,7 @@
 // quick cast, mana). Lad has NO passive and NO kit: the classic hero's movement is exactly unchanged.
 // Which hero: level settings.hero (an id forces it; '' / missing = the player's saved pick, default Lad). Swapping at a
 // hero_pedestal saves the pick. settings.heroKit === false skips starting kits (puzzle levels).
-// Persistence: localStorage 'toybox.hero.v1' = {v:1, hero, outfit:{on, hat, back, face, scarf, colors:{...}}} (Costume Workshop).
+// Persistence: heroLook in a game's save, standalone levels use localStorage 'toybox.hero.v1' = {v:1, hero, outfit:{on, hat, back, face, scarf, colors:{...}}} (Costume Workshop).
 // W3-10: every hero but Lad also has a signature move (play/player/heromoves.js HERO_MOVES; player.heroMove = hero id).
 //   heroMove(hero) -> {id, name, text}; heroMoveText(hero, html) -> text with the live key glyphs. settings.heroMoves === false
 //   turns signature moves off for a level (passives and kits stay).
@@ -20,7 +20,7 @@ import { heroUI, openWorkshop as openWorkshopUI } from '../ui/hud/workshop.js';
 import { HERO_MOVES } from '../play/player/heromoves.js';
 import { glyphText } from '../input/glyphs.js';
 import { CLASSIC_HERO, heroIdNow } from '../core/heroIds.js';
-import { rewindKeep } from '../play/rewindOrder.js';
+import { gameStore } from '../game/gameStore.js';
 
 export const STORE_KEY = 'toybox.hero.v1';
 
@@ -181,10 +181,15 @@ export function ensureHeroes(ctx) {
 }
 
 export function createHeroes(ctx) {
-  const data = rewindKeep(loadHeroData());
+  const inGame = !!(ctx.save?.data && (ctx.save.active || ctx.gameInfo));
   const st = ctx.level?.settings || {};
   // a game whose maker did not let players bring their own hero: a pedestal swap belongs to this file of this game
   const madeHero = ctx.level?.ext?.gameRules?.playerChanges === false && !!ctx.save?.data;
+  const clean = d => ({ v: 1, hero: getHero(d?.hero)?.id || null, outfit: cleanOutfit(d?.outfit) });
+  // An older locked game already has its own pedestal choice. Never import a browser pick into it.
+  const legacy = () => madeHero ? { hero: ctx.save.data.hero } : loadHeroData();
+  const store = gameStore(ctx, 'heroLook', clean, legacy, saveHeroData), data = store.data;
+  if (madeHero && !data.hero) data.hero = getHero(ctx.save.data.hero)?.id || null;
   const ui = heroUI();
   const kitOn = st.heroKit !== false;
   const effects = ctx.effects; // this run's list: a restart makes a new one
@@ -223,7 +228,7 @@ export function createHeroes(ctx) {
         for (const s of given.spells) { try { if (!sp?.deck?.some((d) => d.id === s)) sp?.add?.(s); } catch (e) { console.error(e); } }
       }
       if (swap) {
-        if (madeHero) { ctx.save.data.hero = hero.id; } else { data.hero = hero.id; saveHeroData(data); }
+        data.hero = hero.id; store.save();
         const pos = p?.pos ? _v.copy(p.pos).setY(p.pos.y + 1) : null;
         if (pos) { fx(ctx, 'confetti', pos, { count: 26 }); fx(ctx, 'sparkle', pos, { count: 16, color: hero.look?.colors?.shirt ?? 0xffd23f }); fx(ctx, 'ring', _c.copy(p.pos).setY(p.pos.y + 0.1), { color: hero.look?.colors?.hat ?? 0x1fbfae }); }
         sfx(ctx, 'powerup', { pos: p?.pos, pitch: 1.15 }); sfx(ctx, 'cheer', { pos: p?.pos, volume: 0.5 });
@@ -238,7 +243,7 @@ export function createHeroes(ctx) {
       return hero;
     },
     swap(id) { if (S.hero?.id === id) return S.hero; return S.set(id, { swap: true }); },
-    refreshOutfit() { const d = loadHeroData(); data.outfit = d.outfit; S.applyLook(); },
+    refreshOutfit() { if (!inGame) data.outfit = loadHeroData().outfit; S.applyLook(); },
     prompt(text) { prompt = text; promptT = 0.25; },
     // interactables (pedestals, workshop) offer an action each substep; the nearest wins the prompt, E (action) uses it
     offer(owner, dist, text, fn) {
@@ -250,10 +255,10 @@ export function createHeroes(ctx) {
       const was = ctx.paused;
       try { ctx.paused = true; } catch (e) {}
       openWorkshopUI({
-        hero: S.hero, inPlay: true,
+        hero: S.hero, inPlay: true, data,
         onChange: (outfit) => { data.outfit = outfit; S.applyLook(); },
         onClose: (outfit) => {
-          data.outfit = outfit; saveHeroData(data); S.applyLook();
+          data.outfit = cleanOutfit(outfit); store.save(); S.applyLook();
           try { ctx.paused = was; } catch (e) {}
           sfx(ctx, 'equip', { pos: ctx.player?.pos }); const p = ctx.player; if (p?.pos) fx(ctx, 'sparkle', _v.copy(p.pos).setY(p.pos.y + 1), { count: 20 });
           opts.onClose?.();
@@ -307,7 +312,7 @@ export function createHeroes(ctx) {
     },
   };
   // a level's own hero, then (in a game) the pedestal pick, then the game's hero, then Lad
-  const swapped = madeHero && (!st.hero || heroIdNow(st.hero) === heroIdNow(ctx.level.ext?.gameSettings?.hero)) ? ctx.save.data.hero : null;
+  const swapped = madeHero && (!st.hero || heroIdNow(st.hero) === heroIdNow(ctx.level.ext?.gameSettings?.hero)) ? data.hero : null;
   const start = getHero(swapped)?.id || getHero(st.hero)?.id || (!madeHero && data.hero) || DEFAULT_HERO;
   S.set(start, { quiet: start === DEFAULT_HERO });
   ctx.rewind?.add({ name: 'heroes', roots: [pulled], get: () => [scanT, given, prompt, promptT, offer, lastBest], set: (v) => { [scanT, given, prompt, promptT, offer, lastBest] = v; } }); // checkpoint rewind (play/rewind.js)
