@@ -1,0 +1,22 @@
+name: Check star-saves-3ee7c97
+on:
+  push:
+    branches: ['checks/star-saves-3ee7c97']
+permissions:
+  contents: read
+jobs:
+  rewind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Check rewind
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          node dev/qa/successor/comeBack.test.mjs
+          node dev/qa/successor/rewind.test.mjs
+          node dev/qa/successor/comeBack.sweep.test.mjs --only=ladmobile,lassmobile,bonus_star,goal_star,coin,garage_paint_lime,card_pack,clothes_item
