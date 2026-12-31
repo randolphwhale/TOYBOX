@@ -94,7 +94,9 @@ function ribbonSeg(part) {
 function roadSeg(line, e, part) {
   const A = line.at, n = A.length, kg = new Float32Array(n), kn = new Float32Array(n), flags = new Uint16Array(n), rail = part.props?.rails === true;
   A.forEach((q, i) => { const a = Math.max(0, i - 3), b = Math.min(n - 1, i + 3), ds = A[b].s - A[a].s; if (ds > 1e-3) { const d = mul(sub(A[b].t, A[a].t), 1 / ds); kg[i] = dot(d, q.l); kn[i] = dot(d, q.u); } if (q.u[1] < 0.57) flags[i] |= FLAG.STICK | FLAG.NORESPAWN; if (q.empty) flags[i] |= FLAG.NORESPAWN; });
-  const seg = { P: A.map((q) => q.p), T: A.map((q) => q.t), U: A.map((q) => q.u), L: A.map((q) => q.l), W: A.map((q) => q.h * 2), S: A.map((q) => q.s), n, len: line.long, flags, surf: new Uint8Array(n).fill(SURF[line.look] ?? 0), kg, kn, prof: { kind: 'flat' }, edgeL: rail ? 'rail' : 'open', edgeR: rail ? 'rail' : 'open', vergeL: 0, vergeR: 0,
+  // Where it stands on end, and a little before and after, a road holds the kart that drives on it: at any speed, standing still and backwards
+  const HOLD = 8, steep = A.filter((q) => q.u[1] < 0.62).map((q) => q.s), hold = new Float32Array(n); if (steep.length) A.forEach((q, i) => { let d = Infinity; for (const s of steep) { let x = Math.abs(s - q.s); if (line.closed) x = Math.min(x, line.long - x); if (x < d) d = x; } const x = clamp(1 - (d - 2) / HOLD, 0, 1); hold[i] = x * x * (3 - 2 * x); });
+  const seg = { hold: steep.length ? hold : null, P: A.map((q) => q.p), T: A.map((q) => q.t), U: A.map((q) => q.u), L: A.map((q) => q.l), W: A.map((q) => q.h * 2), S: A.map((q) => q.s), n, len: line.long, flags, surf: new Uint8Array(n).fill(SURF[line.look] ?? 0), kg, kn, prof: { kind: 'flat' }, edgeL: rail ? 'rail' : 'open', edgeR: rail ? 'rail' : 'open', vergeL: 0, vergeR: 0,
     name: part.props?.name || 'road', role: 'main', closed: line.closed, minSpeed: 9, skimSpeed: 0, current: 0, gateBit: -1, aiSpeed: 1, wallH: 1, road: line, owner: e, part, partType: part.type, k: 0, scale: 1, next: [], prev: [], patches: [], gapNext: [], moving: false, _xp: null };
   seg.local = seg; seg.pose = [e.pos?.x ?? 0, e.pos?.y ?? 0, e.pos?.z ?? 0, e.yaw ?? 0]; return seg;
 }
@@ -227,6 +229,8 @@ export class Track {
     const k = t < 0.5 ? i : j; out.flags = seg.flags[k]; out.surf = seg.surf[k]; out.i = k; out.t = t; out.seg = seg;
     return out;
   }
+  // how firmly a road holds a kart there, 0..1. Nobody in it: not at all
+  holdAt(seg, s, kart) { if (!seg.hold || kart && kart.ridden === false && !kart.ai && !kart.driver) return 0; const [i, t] = this._idx(seg, clamp(s, 0, seg.len)); return seg.hold[i] + (seg.hold[Math.min(seg.n - 1, i + 1)] - seg.hold[i]) * t; }
   surfacePoint(segId, s, u, h = 0, out = {}) {
     const seg = typeof segId === 'object' ? segId : this.segs[segId]; const f = this.frame(seg, s, out._f || (out._f = {}));
     if (seg.road) { const q = pointOn(seg.road, clamp(s, 0, seg.len), u, out._r || (out._r = {})), up = dot(sub(q.p, f.P), f.U); out.pos = add(q.p, mul(q.n, h)); out.n = q.n; out.eU = norm(sub(f.L, mul(q.n, dot(f.L, q.n)))); out.T = f.T; out.l = u; out.y = up; out.dl = 1; out.dy = 0; out.k = 0; out.f = f; out.over = q.over; out.xp = this.xp(seg, f.i); return out; }

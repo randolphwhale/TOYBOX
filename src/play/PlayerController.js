@@ -1416,13 +1416,20 @@ export class PlayerController {
     const s = this.scale, lo = this._t.lowHeight * s;
     let list = null; try { list = world.overlapCylinder(_c.set(this.pos.x, this.pos.y + lo - 0.02, this.pos.z), this.radius * 0.92, this.height - lo, MASK.SOLID, _st); } catch (e) { list = null; }
     if (!list) return true;
-    for (let i = 0; i < list.length; i++) { const c = list[i]; if (c.flags?.oneWay || (this.mounted && c.owner === this.mounted)) continue; if (c.minY > this.pos.y + lo - 0.05) return false; }
+    for (let i = 0; i < list.length; i++) { const c = list[i]; if (c.flags?.oneWay || (this.mounted && c.owner === this.mounted)) continue; if (this._overhead(c, lo)) return false; }
     return true;
+  }
+  // Is c over his head, rather than beside him? Asked of its underside right there: a roof that slopes reaches lower elsewhere
+  _overhead(c, lo) {
+    if (c.minY > this.pos.y + lo - 0.05) return true; if (!c.curvedBot) return false;
+    const from = this.pos.y + lo * 0.6, to = this.pos.y + this.height;
+    for (let k = 0; k < 9; k++) { const a = k * Math.PI / 4, r = k ? this.radius * 0.9 : 0, x = this.pos.x + Math.cos(a) * r, z = this.pos.z + Math.sin(a) * r; if (!c.contains(x, z)) continue; const b = c.worldBottom(x, z); if (b > from && b < to && c.worldTop(x, z) > b) return true; }
+    return false;
   }
   _ceilingLow() { return this.lowered && !this._canStand(); }
   _capsule(t) {
     const want = LOW_STATES.has(this.state) || this._squat || this._charge?.kind === 'skykick'; // the boot drawn back is wound up low, whatever he did before
-    if (want) { this.lowered = true; this._forcedLow = false; }
+    if (want) { this.lowered = true; this._forcedLow = (this.state === 'crouch' || this.state === 'crouchslide') && !this._canStand(); } // under a low roof he stays down, whether crouch is held or not
     else if (this.lowered) {
       if (this._canStand()) { this.lowered = false; this._forcedLow = false; }
       else { this._forcedLow = true; if (this.grounded && !AIR_STATES.has(this.state) && this.state !== 'swim' && !CLIMB_STATES.has(this.state)) this.setState(this.hSpeed > 3 ? 'crouchslide' : 'crouch'); }
@@ -1749,6 +1756,7 @@ export class PlayerController {
       }
     }
     if (!embedded) { this._embedT = 0; return; }
+    if (!this.lowered && !this.mounted && !this._canStand() && this.grounded) { this.lowered = true; this._forcedLow = true; this._embedT = 0; return; } // a roof too low to stand under: down he goes, never up through it
     this._embedT += dt;
     if (this._embedT < 0.12) return;
     this._embedT = 0;

@@ -280,7 +280,7 @@ export class KartBody {
   _trackStep(dt, yawRate, env, steer) {
     const T = this.track; let seg = T.segs[this.seg]; const G = TUNE.G;
     let sp = T.surfacePoint(seg, this.s, this.u, 0, this._sp); const f = sp.f; const flags = f.flags;
-    const stick = (flags & FLAG.STICK) !== 0, mag = (flags & FLAG.MAG) !== 0;
+    const stick = (flags & FLAG.STICK) !== 0, mag = (flags & FLAG.MAG) !== 0, hold = T.holdAt(seg, this.s, this.owner);
     V(sp.n, this.up); this._projFwd(this.up);
     // bank assist: a banked (or stuck) corner turns the kart with the road
     const Tv = V(f.T, _c);
@@ -298,7 +298,7 @@ export class KartBody {
     this.fwd.applyAxisAngle(this.up, (-yawRate * (this.gliding ? 0 : 1) + assist) * dt).normalize();
     // gravity along the surface (on stuck sections mostly cancelled: the kart is held to the road)
     const r = this._right(_a);
-    const gk = mag ? 0 : stick ? 0.35 : 1;
+    const gk = mag ? 0 : hold ? 1 - hold : stick ? 0.35 : 1;
     this.speed += -G * this.fwd.y * gk * dt;
     if (!stick && !mag) this.lat += -G * r.y * 0.6 * dt;
     // leaving the surface: normal force = curvature * v^2 + gravity into the surface
@@ -306,7 +306,7 @@ export class KartBody {
     const headingT = this.fwd.dot(Tv), fU = this.fwd.dot(eU); const kAlong = ((f.kn * sp.dl - f.kg * sp.dy) / metric) * fT * fT + (sp.k || 0) * fU * fU;
     const N = kAlong * v2 + G * this.up.y;
     const minV = seg.minSpeed ?? 9;
-    if (!mag) {
+    if (!mag && !hold) {
       if (N < -2 && !(stick && Math.abs(this.speed) > minV)) { this.lipFlags = flags; this._takeoff(0); this._free(dt, 0, env, false); return; }
       if (stick && this.up.y < 0.3 && Math.abs(this.speed) < minV * 0.8) { this.lipFlags = 0; this._takeoff(0); this._free(dt, 0, env, false); return; }
     }

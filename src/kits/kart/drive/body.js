@@ -113,7 +113,8 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
       else if (thr < 0.97 && v < top) v = Math.max(top * thr, v - COAST * 2.4 * dt); // eased back a little: it settles at that speed
     } else if (brk > 0.05) {
       this.stillT = Math.abs(v) < 0.3 ? this.stillT + dt : v < 0 ? 1 : 0;
-      if (v > 0) v = Math.max(0, v - BRAKE * brk * dt); else if (this.stillT > 0.12) v = Math.max(-BACK * brk, v - 14 * dt);
+      // (nose down a hill it creeps on a little every moment: once it stands, that is no driving forward, and it backs up all the same)
+      if (v > 0 && !(this.stillT > 0.12 && v < 0.3)) v = Math.max(0, v - BRAKE * brk * dt); else if (this.stillT > 0.12) v = Math.max(-BACK * brk, v - (14 + G * FEEL.slope * Math.max(0, -this.fwd.y)) * dt);
     } else v = approach(v, 0, (park ? 16 : COAST) * dt);
     if (v > top) v = Math.max(top, v - (rough < 1 && !boosting ? 15 : 1.5 + 1.6 * (v - top)) * dt); // rough ground bites; a spent boost fades
     if (Math.abs(v0) > 1e-3) { const k = v / v0; this.speed *= k; this.lat *= k; } else { this.speed = v; this.lat = 0; }
@@ -168,18 +169,18 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   // ---------------------------------------------------------------- on a track piece: its own surface, so loops and banks hold
   _road(dt) {
     const T = this.track; let seg = T.segs[this.seg], sp = T.surfacePoint(seg, this.s, this.u, 0, this._sp); const f = sp.f, flags = f.flags, stick = !!(flags & FLAG.STICK), mag = !!(flags & FLAG.MAG);
-    set(this.up, sp.n); this._projFwd(this.up);
+    set(this.up, sp.n); this._projFwd(this.up); const hold = T.holdAt(seg, this.s, this.owner);
     const Tv = set(_t, f.T); if (mag) Tv.addScaledVector(this.up, -Tv.dot(this.up)).normalize();
     const fT = this.fwd.dot(Tv), metric = Math.max(0.3, 1 - f.kg * sp.l - f.kn * sp.y);
     // a banked or held corner carries the kart round with it
-    if (!mag && Math.abs(f.kg) > 1e-4 && fT > 0.3) {
-      let k = stick ? 1 : 0; const hl = Math.hypot(Tv.z, Tv.x); if (!stick && hl > 0.1) k = clamp(((f.U[0] * Tv.z - f.U[2] * Tv.x) / hl) * Math.sign(f.kg) / 0.42, 0, 1);
+    if (!mag && Math.abs(f.kg) > 1e-4 && (fT > 0.3 || hold && fT < -0.3)) {
+      let k = stick || hold > 0.5 ? 1 : 0; const hl = Math.hypot(Tv.z, Tv.x); if (!stick && hl > 0.1) k = clamp(((f.U[0] * Tv.z - f.U[2] * Tv.x) / hl) * Math.sign(f.kg) / 0.42, 0, 1);
       this.fwd.applyAxisAngle(this.up, (f.kg / metric) * this.speed * fT * k * 0.92 * dt).normalize();
     }
-    const r = this._right(_r); if (!mag) this._hill(dt, r, stick ? 0.4 : 1);
+    const r = this._right(_r); if (!mag) this._hill(dt, r, hold ? 1 - hold : stick ? 0.4 : 1);
     const eU = mag ? _e.crossVectors(this.up, Tv) : set(_e, sp.eU), headingT = this.fwd.dot(Tv), headingU = this.fwd.dot(eU);
     const v2 = this.speed ** 2 + this.lat ** 2, N = (((f.kn * sp.dl - f.kg * sp.dy) / metric) * fT * fT + (sp.k || 0) * headingU * headingU) * v2 + G * this.up.y, least = seg.minSpeed ?? 9;
-    if (!mag && ((N < -2 && !(stick && Math.abs(this.speed) > least)) || (stick && this.up.y < 0.3 && Math.abs(this.speed) < least * 0.8))) return this._leave(dt, N < -2 ? flags : 0);
+    if (!mag && !hold && ((N < -2 && !(stick && Math.abs(this.speed) > least)) || (stick && this.up.y < 0.3 && Math.abs(this.speed) < least * 0.8))) return this._leave(dt, N < -2 ? flags : 0);
     if ((flags & FLAG.SKIM) && seg.skimSpeed && Math.abs(this.speed) < seg.skimSpeed) { this._noLand = { set: new Set([seg.id]), until: this.t + 0.6 }; this.pos.addScaledVector(this.up, -0.4); return this._leave(dt, 0, -1); }
     const v = this._velocity(_v); let ds = (v.dot(Tv) * dt) / metric, du = v.dot(eU) * dt;
     const patch = T.patchAt(seg.id, this.s, this.u); if (patch?.speed && SURFACES[patch.surf]?.conveyor) ds += patch.speed * dt;
