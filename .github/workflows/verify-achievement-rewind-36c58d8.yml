@@ -1,0 +1,63 @@
+name: Check achievement-rewind-36c58d8
+on:
+  push:
+    branches: ['checks/achievement-rewind-36c58d8']
+permissions:
+  contents: read
+jobs:
+  counts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Check counts
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          node dev/build/manifest.mjs
+          git diff --stat
+          mkdir -p /tmp/metadata
+          for f in src/franchises/manifest*.gen.js src/packs/manifest.gen.js; do
+            if ! git diff --quiet -- "$f"; then
+              echo "GENERATED $f $(git hash-object "$f")"
+              cp --parents "$f" /tmp/metadata/
+            fi
+          done
+          node dev/qa/successor/achievements.test.mjs
+          node dev/qa/successor/comeBack.test.mjs
+          node dev/qa/successor/rewind.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: merged-part-lists
+          path: /tmp/metadata/
+          if-no-files-found: ignore
+          retention-days: 2
+  editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Prepare the GitHub browser
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Check editor
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          node dev/qa/successor/gate.mjs --only=achievementsBrowser --jobs=1 --retry
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: merged-part-lists
+          path: /tmp/metadata/
+          if-no-files-found: ignore
+          retention-days: 2
