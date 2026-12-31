@@ -74,7 +74,8 @@ const mixUp = (p, near) => { const y = dot(sub(near.p, p), near.u); return Math.
 
 // ---- what is solid. A collider stands upright, so a body that leans (a fence on a hillside or under a planetoid) is given as its own shape
 export function solidOf(tris, home = (p, n) => [p, n], flags = { solid: true }) {
-  const T = tris.map((t) => t.map((p) => home(p, [0, 1, 0])[0])), min = [0, 1, 2].map((k) => Math.min(...T.flatMap((t) => t.map((p) => p[k])))), max = [0, 1, 2].map((k) => Math.max(...T.flatMap((t) => t.map((p) => p[k])))), h = Math.max(0.01, max[1] - min[1]), w = Math.max(0.01, max[0] - min[0]), l = Math.max(0.01, max[2] - min[2]), at = columnOf({ tris: T, min, max }), mx = (min[0] + max[0]) / 2, mz = (min[2] + max[2]) / 2;
+  const up = [0, 1, 0], seen = new Map(), to = (p) => { let q = seen.get(p); if (!q) seen.set(p, q = home(p, up)[0]); return q; }, T = tris.map((t) => t.map(to)), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]; for (const p of seen.values()) for (let k = 0; k < 3; k++) { if (p[k] < min[k]) min[k] = p[k]; if (p[k] > max[k]) max[k] = p[k]; }
+  const h = Math.max(0.01, max[1] - min[1]), w = Math.max(0.01, max[0] - min[0]), l = Math.max(0.01, max[2] - min[2]), at = columnOf({ tris: T, min, max }), mx = (min[0] + max[0]) / 2, mz = (min[2] + max[2]) / 2;
   const ask = (i, none) => (u, v) => { const c = at(mx + u * w / 2, mz + v * l / 2); return c ? (c[i] - min[1]) / h : none; }; return { shape: 'surface', offset: [mx, min[1], mz], half: [w / 2, l / 2], h, top: ask(1, -1e6), bottom: ask(0, 1e6), flags };
 }
 // The body between two places a and b of laid.points: thick metres through, from low to high along the ground's up

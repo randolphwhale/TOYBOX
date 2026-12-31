@@ -21,7 +21,7 @@ export class Drawer {
   }
 }
 // ---- the kerbs: where the road bends, on both sides, each in whole blocks measured along its own edge
-export const KERB_WIDE = 0.78; const BLOCK = 1.05, EASE = 1.7;
+export const KERB_WIDE = 0.78; const BLOCK = 1.05, EASE = 3;
 export function kerbsOf(line, kerbs = 'none') {
   const A = line.at, n = A.length, out = A.map(() => [0, 0, 0, 0]); if (line.look !== 'tarmac' || kerbs === 'none') return out; const bend = kerbs === 'all' ? () => 1 : bendOf(line), ring = line.closed, stop = (i) => Math.abs(A[i].s - (A[i + 1]?.s ?? -1)) < 1e-9 && Math.abs(A[i].h - A[i + 1].h) > 1e-6;
   for (const k of [0, 1]) {
@@ -40,7 +40,7 @@ export function kerbsOf(line, kerbs = 'none') {
 }
 // What the look needs to know at a cross-section: dashes along it and which of them there are, how much of a junction it is, how near an end or a shoulder, and the kerbs
 export function marksOf(line, kerbs = 'none') {
-  const far = line.ground || line.long, n = Math.max(1, Math.round(far / DASH)), per = n / far, O = line.open || [true, true], ends = line.closed ? [] : [0, line.long].filter((_, i) => O[i]), A = line.at, K = kerbsOf(line, kerbs), no = new Map(A.map((q, i) => [q, i]));
+  const far = line.ground || line.long, n = Math.max(1, Math.round(far / DASH)), per = n / far, O = line.open || [true, true], ends = line.closed ? [] : [0, line.long].filter((_, i) => O[i]), A = line.at, K = kerbsOf(line, kerbs), beside = K.some((k) => k[1] || k[3]) ? 2 : 0, no = new Map(A.map((q, i) => [q, i]));
   const cut = A.map((q) => (q.empty ? 1 : clamp((0.85 - Math.min(q.cutHi ? q.hi : q.h, q.cutLo ? -q.lo : q.h) / q.h) / 0.15, 0, 1))), soft = new Map(A.map((q, i) => { let m = 0; for (const way of [-1, 1]) for (let j = i; A[j] && Math.abs(A[j].s - q.s) < 6; j += way) m = Math.max(m, cut[j] * (1 - Math.abs(A[j].s - q.s) / 6)); return [q, m]; }));
   // a dash is whole or not there: not in a junction, not over a shoulder, not in a very short piece of road between two
   const along = (q) => (q.g ?? q.s) * per, dash = new Uint8Array(n + 2).fill(1), hit = (a, b) => { for (let k = Math.max(0, Math.floor(a)); k <= Math.min(n + 1, Math.floor(b)); k++) if (k + 0.76 > a && k + 0.24 < b) dash[k] = 0; };
@@ -49,7 +49,7 @@ export function marksOf(line, kerbs = 'none') {
   return (q) => { const j = soft.get(q) || 0; let e = 99, from = -1;
     for (const s of ends) { const d = Math.abs(q.s - s); if (d < e) { e = d; from = -1; } }
     for (const s of line.steps) { const before = q.s < s.s - 1e-9 || Math.abs(q.s - s.s) < 1e-9 && Math.abs(q.h - s.a) < 1e-6, mine = before ? s.a : s.b, other = before ? s.b : s.a, d = Math.abs(q.s - s.s); if (mine > other && d < e && d < 8) { e = d; from = other; } }
-    return { along: along(q), j, e: e < 8 ? e : 99, from, k: K[no.get(q)] || NONE, dash: lit(along(q)) }; };
+    return { along: along(q), j, e: e < 8 ? e : 99, from, k: K[no.get(q)] || NONE, dash: lit(along(q)) + beside }; };
 }
 const NONE = [0, 0, 0, 0];
 // Round the edge of a free road, from the top outward and down: [out, up, way out, way up, what it is, metres round]

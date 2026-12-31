@@ -6,7 +6,7 @@
 //   roadMaterial(look, { colours, carpet }) -> the one material of a road's top, edge and sides. Its geometry comes from gfx/roadMesh.js:
 //     rdA = metres to the left of the middle, half the width there, dashes along, 0..1 how much of a junction it is (no middle line there)
 //     rdB = metres to the nearest end or shoulder, from how far out that goes, what it is (0 top, 2 rim, 3 side, 4 underside, 5 beam, 6 post), metres round the edge
-//     rdC = the kerb on the left: blocks along its own edge, how wide; and the same on the right.  rdD = whether the dash there is painted
+//     rdC = the kerb on the left: blocks along its own edge, how wide; and the same on the right.  rdD = whether the dash there is painted, and 2 more on a road that has kerbs: its lines leave room for them all along, and so run on unbroken
 //     rdP = metres in the level or the piece, for the painting
 //   mirrorOf(mesh) : lets a rainbow road take that picture when it is first drawn
 import * as THREE from 'three';
@@ -79,10 +79,10 @@ const TOP = {
     c = rdMain * (0.58 + 0.80 * tx.r) * mix(0.90, 1.10, smoothstep(0.2, 0.8, broad)) * mix(1.0, 0.94 + 0.12 * streak, 1.0 - jn);
     c *= 1.0 - 0.17 * tyre * (0.6 + 0.8 * streak);
     c = mix(c, c * vec3(1.20, 1.16, 1.07), (1.0 - smoothstep(0.1, 1.1, edge - kw)) * 0.8);                                                // dust along the side
-    rdLean = (tx.gb - 0.5) * 1.5 * (1.0 - 0.45 * tyre); rdShine = (0.10 + 0.30 * tyre + 0.10 * tx.a) * (0.7 + 0.6 * broad); rdGloss = 14.0 + 16.0 * tyre; rdSky = 0.18 + 0.30 * tyre;
+    rdLean = (tx.gb - 0.5) * 1.5 * (1.0 - 0.45 * tyre); rdShine = (0.08 + 0.17 * tyre + 0.10 * tx.a) * (0.7 + 0.6 * broad); rdGloss = 14.0 + 16.0 * tyre; rdSky = 0.18 + 0.30 * tyre;
     // the paint: whole, with a soft worn edge, and a hair thicker than the road
-    float at = 0.36 + kw, wide = min(0.32, vRdA.y * 0.1), li = rdBand(edge, at, at + wide), rim = 0.0;
-    if (vRdA.y > 2.4) { float da = abs(fract(vRdA.z) - 0.5) * 6.0; li = max(li, rdIn(a, 0.16) * rdIn(da, 1.45) * vRdD); }
+    float at = 0.36 + 0.78 * clamp(vRdA.y / 3.2, 0.5, 1.0) * step(1.5, vRdD), wide = min(0.32, vRdA.y * 0.1), li = rdBand(edge, at, at + wide), rim = 0.0;
+    if (vRdA.y > 2.4) { float da = abs(fract(vRdA.z) - 0.5) * 6.0; li = max(li, rdIn(a, 0.16) * rdIn(da, 1.45) * (vRdD - 2.0 * step(1.5, vRdD))); }
     float chip = smoothstep(0.10, 0.30, tx.r + (broad - 0.35) * 0.35 + 0.10); li *= mix(0.80, 1.0, chip);
     c = mix(c, rdLine * (0.86 + 0.16 * tx.r), li); rdLean *= 1.0 - 0.6 * li; rdShine = mix(rdShine, 0.10, li);
     float kb, k = rdKerbAt(edge, kb); c = mix(c, mix(rdLine * 0.96, rdKerb, kb) * (0.88 + 0.2 * tx.r) * (0.94 + 0.1 * broad), k); rdLean *= 1.0 - 0.7 * k; rdShine = mix(rdShine, 0.16, k); rdGloss = mix(rdGloss, 26.0, k); rdSky *= 1.0 - 0.6 * k;

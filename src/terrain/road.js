@@ -15,7 +15,7 @@
 export const LOOKS = ['tarmac', 'path', 'rainbow'];
 export const LEAST = 1, MOST = 64; // metres wide
 export const BEVEL = [0.03, 0.12]; // metres in from the edge where a carpet's top rounds over
-const DEG = Math.PI / 180, STEP = 2, BEND = 7.5 * DEG; // the cross-sections: at most so far apart, and so much of a bend
+const DEG = Math.PI / 180, STEP = 2, BEND = 5 * DEG; // the cross-sections: at most so far apart, and so much of a bend
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const len = (a) => Math.hypot(a[0], a[1], a[2]), norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
