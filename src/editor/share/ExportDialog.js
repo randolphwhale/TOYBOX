@@ -6,6 +6,7 @@
 import { h, icon, openDialog, shareToast, copyText, saveFile, codeBox, chip, canDownloadHint, plural } from './ui.js';
 import { exportLevel, exportGame, exportFile, levelEnvelope, gameEnvelope, describe, friendlySize, fileNameFor, LONG_CODE } from '../../core/share/index.js';
 import { getLevel as gameLevel, allLevelIds } from '../../game/GameProject.js';
+import { takeAchievements } from '../../game/achievements.js';
 import { getItem, setItem } from '../Storage.js';
 import { previewCard, registryRef } from './ImportDialog.js';
 import * as lib from '../../ui/library/store.js';
@@ -93,7 +94,7 @@ export function openExport(o = {}) {
 function singleLevel(game) {
   const ids = allLevelIds(game);
   const sel = h('select', { class: 'tbs-select', 'aria-label': 'Level' }, ids.map((id) => h('option', { value: id }, game.levels[id]?.name || id)));
-  const get = () => gameLevel(game, sel.value);
+  const get = () => takeAchievements(gameLevel(game, sel.value), game);
   const out = h('div', { class: 'tbs-sec' }, h('h3', { html: icon('pencil', 16) + 'Just one level' }),
     h('div', { class: 'tbs-row' }, sel,
       h('button', { class: 'tbs-btn small', 'data-act': 'one-code', onclick: async () => { const l = get(); if (!l) return; const { code } = await exportLevel(l, { author: readPrefs().author || game.author }); const ok = await copyText(code); shareToast(ok ? `Code for “${l.name}” copied (${friendlySize(code.length)})` : 'Copying is blocked here: open it from My levels instead', ok ? 'good' : 'info'); } }, h('span', { html: icon('copy', 14) }), 'Copy its code'),

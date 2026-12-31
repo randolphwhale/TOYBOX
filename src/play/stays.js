@@ -18,7 +18,7 @@ const HOOKS = { // state that a kind owns, by the name its system gave it (ctx.r
   quests: ['rules', 'objectives', 'quest', 'puzzle', 'battle', 'challenge', 'pals'],
 };
 const COUNTS = { coins: 'currency', found: 'currency', stars: 'stars', keys: 'doors' };
-const SAVED = { quests: ['flags', 'vars', 'party', 'battle'], home: ['cards', 'home'], pickups: ['inventory', 'satchel', 'bag', 'gear'], owned: ['wardrobe'] };
+const SAVED = { quests: ['flags', 'vars', 'achieving', 'party', 'battle'], home: ['cards', 'home'], pickups: ['inventory', 'satchel', 'bag', 'gear'], owned: ['wardrobe'] };
 const SHOWS = new Set(['appear', 'vanish', 'toggle']), WORKS = new Set(['open', 'close', 'lock', 'unlock', 'motionStart', 'motionStop', 'motionReverse', 'waterLevel', 'drain', 'setProp', 'setBehaviour', 'setSpeed']);
 const own = (e) => { const v = e?.part?.props?.$dies; return v === 'stay' || v === 'back' ? v : null; };
 const shot = (e) => !!e?.isProjectile || /^proj_/.test(e?.part?.type || '');
@@ -148,6 +148,14 @@ export function createStays(world, { Image, skipSet, hooks }) {
       // coins, keys, stars and goals: what the checkpoint had, and what came from things that stay
       function count(were) {
         const left = rows.slice(0, im.row);
+        // A single rule can count both a returning enemy and a permanently defeated one.
+        // Start at the checkpoint count and replay only the increments that survive.
+        if (data && !stay.quests) for (const r of since) {
+          if (r.what !== 'achievement' || data.achieved?.[r.id] || !(r.e ? keepsRow(r) : rules.has(r.cr))) continue;
+          const progress = (data.achieving ??= {});
+          progress[r.id] = Math.max(0, (progress[r.id] || 0) + r.n);
+          left.push(r);
+        }
         for (const [k, kind] of Object.entries(COUNTS)) {
           const mineRows = since.filter((r) => r.what === k), rest = counts[k] - im.counts[k] - mineRows.reduce((a, r) => a + r.n, 0); // rest: changed by something that left no note
           const kept = mineRows.filter(keepsRow); let n = kept.reduce((a, r) => a + r.n, 0);

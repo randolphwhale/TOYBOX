@@ -227,6 +227,7 @@ export function openTitleDesigner(host, ctx, o = {}) {
       kids.push(field('Players may change mutators and hero', seg([[false, 'No'], [true, 'Yes']], !!G.options.playerChanges, (v) => { if (v) G.options.playerChanges = true; else delete G.options.playerChanges; commit('Players may change mutators and hero'); body(); }),
         h('small', {}, G.options.playerChanges ? 'The pause menu has Mutators, and players start as the hero they picked last' : 'Everyone plays the game as you made it. Hero Pedestals you place still work')));
       const cols = G.collectibles;
+      kids.push(field('Achievements', h('button', { class: 'gb-btn', 'data-key': 'achievements', onclick: () => import('../achievements/AchievementsMenu.js').then((m) => m.openAchievementsMenu(window.app.editor, { scope: 'game', onClose: body })) }, 'Achievements\u2026'), h('small', {}, (G.options.achievements?.length || 'None') + ' \u2022 stickers the player can earn in any level of this game. Rules give them.')));
       kids.push(field('Collectibles', h('div', { class: 'gb-sec-row' }, h('div', {}, h('b', {}, '★ Stars'), h('small', {}, 'Always on: one for clearing a level, one per Bonus Star. Saved forever'))),
         ...cols.map((c, i) => {
           const nm = h('input', { class: 'gb-input', type: 'text', value: c.label, maxlength: 24 }); nm.addEventListener('change', () => { c.label = nm.value.trim() || c.id; commit('Collectible name'); }); nm.addEventListener('keydown', (e) => e.stopPropagation());
