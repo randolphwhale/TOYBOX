@@ -1,0 +1,29 @@
+name: Check music-room-dev-43e00a8
+on:
+  push:
+    branches: ['checks/music-room-dev-43e00a8']
+permissions:
+  contents: read
+jobs:
+  interface:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Prepare the GitHub browser
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Check interface
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          node_modules/.bin/vite --host 127.0.0.1 --port 5199 --strictPort > /tmp/vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:5199/src/editor/MusicRoom.js
+          node dev/qa/music_room_browser.mjs
