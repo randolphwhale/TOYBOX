@@ -42,6 +42,20 @@ await test('a single level', async () => {
   const none = await open(LV(foes())); none.at(9); ok(none.A.list.length === 0 && !none.pops.length, 'a level without any plays as before'); none.w.dispose();
 });
 await test('what stays after a death', async () => {
+  { const t = await open(LV([...foes(), P('bonus_star', 'star', [15, 0, 0])], { achievements: LIST }));
+    t.beat('e1'); t.at(15); t.beat('e2'); t.die();
+    ok(t.A.count('many') === 1 && !t.id('e1') && !!t.id('e2'), 'a star banks just the progress up to that point', t.A.count('many'));
+    t.w.dispose(); }
+  for (const order of [['e1', 'e2'], ['e2', 'e1']]) {
+    const parts = foes(); parts.find(p => p.id === 'e1').props.$dies = 'stay';
+    const t = await open(LV(parts, { achievements: LIST }));
+    for (const id of order) t.beat(id);
+    t.die();
+    ok(t.A.count('many') === 1 && !t.id('e1') && !!t.id('e2'), 'only the enemy that stays defeated still counts, order ' + order, t.A.count('many'));
+    t.beat('e2'); t.die();
+    ok(t.A.count('many') === 1 && !t.A.has('many'), 'the returning enemy cannot earn a third point', t.A.count('many'));
+    t.w.dispose();
+  }
   { const t = await open(LV(foes(), { achievements: LIST }, { onDeath: 'keep' })); t.beat('e1'); t.die(); ok(t.A.count('many') === 1 && !t.id('e1'), 'keep progress: the count stays', t.A.count('many')); t.w.dispose(); }
   { const t = await open(LV(foes(), { achievements: LIST }, { comeBack: { enemies: 'stay' } })); t.beat('e1'); t.die(); ok(t.A.count('many') === 1 && !t.id('e1'), 'enemies that stay beaten stay counted', t.A.count('many')); t.beat('e2'); t.die(); ok(t.A.count('many') === 2, 'and again', t.A.count('many')); t.w.dispose(); }
   { const t = await open(LV(foes(), { achievements: LIST }, { comeBack: { coins: 'stay' } })); t.beat('e1'); t.die(); ok(t.A.count('many') === 0 && !!t.id('e1'), 'enemies that come back are not counted twice', t.A.count('many')); t.w.dispose(); }
