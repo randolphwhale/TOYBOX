@@ -54,7 +54,7 @@ vec4 rdTx(vec2 p){ vec4 a = texture2D(rdTile, p), b = texture2D(rdTile, mat2(0.8
 #endif
 // Red and white blocks, counted along the edge they stand on: 0 none there, else how much; b: which of the two
 float rdKerbAt(float edge, out float b){ float k = vRdA.x > 0.0 ? vRdC.x : vRdC.z, w = vRdA.x > 0.0 ? vRdC.y : vRdC.w; b = 0.0; if (w < 0.02) return 0.0;
-  float f = max(fwidth(k), 1e-4), t = abs(fract(k * 0.5) - 0.5) * 2.0; b = mix(smoothstep(0.5 - f * 0.75, 0.5 + f * 0.75, t), 0.5, smoothstep(0.7, 1.6, f)); return rdIn(vRdA.y - abs(vRdA.x), w); }
+  float f = max(fwidth(k), 1e-4), t = abs(fract(k * 0.5 - 0.25) - 0.5) * 2.0; b = mix(smoothstep(0.5 - f * 0.75, 0.5 + f * 0.75, t), 0.5, smoothstep(0.7, 1.6, f)); return rdIn(vRdA.y - abs(vRdA.x), w); }
 float rdKerbWide(){ return vRdA.x > 0.0 ? vRdC.y : vRdC.w; }
 `;
 // ---- the rainbow road's glass
@@ -99,9 +99,9 @@ const TOP = {
     int sd = rdSide(); vec3 le = sd == 0 ? dFdx(vRdP) : vec3(0.0); rdLean = (tx.gb - 0.5) * mix(1.9, 1.0, rut);
     { vec2 g = vec2(dFdx(vRdA.x), dFdy(vRdA.x)), qx = dFdx(q), qy = dFdy(q); float dt = qx.x * qy.y - qx.y * qy.x; if (abs(dt) > 1e-9) { vec2 out2 = vec2(g.x * qy.y - g.y * qx.y, g.y * qx.x - g.x * qy.x) / dt; rdLean += out2 * sign(vRdA.x) * (x / 0.13) * rut * -0.34; } } // the ruts are hollows: their sides take the light
     rdShine = 0.03 + 0.07 * rut; rdGloss = 10.0; rdSky = 0.05 * rut;
-    float lip = edge + (rag - 0.60) * 0.95; c = mix(c, rdMain * vec3(0.58, 0.49, 0.38) * (0.8 + 0.4 * tx.r), (1.0 - smoothstep(0.0, 0.5, lip)) * 0.8);
+    float lip = edge - max(0.0, 0.86 - rag) * 0.95; c = mix(c, rdMain * vec3(0.58, 0.49, 0.38) * (0.8 + 0.4 * tx.r), (1.0 - smoothstep(0.0, 0.5, lip)) * 0.8);
 #ifdef RD_CARPET
-    float tuft = smoothstep(0.62, 0.70, rdN2(vec2(vRdA.x * 1.7, along * 0.5)) * 0.6 + rdN2(q * 3.3) * 0.4) * (1.0 - smoothstep(0.05, 0.13, abs(rel - wob))) * (1.0 - jn) * step(2.2, vRdA.y); // the grass comes through in the middle
+    float tuft = smoothstep(0.62, 0.70, rdN2(vec2(vRdA.x * 1.1, along * 0.33)) * 0.42 + rdN2(q * 4.3) * 0.26 + rdN2(q * 13.0) * 0.32 - abs(rel - wob) * 0.9 + 0.05) * (1.0 - smoothstep(0.08, 0.16, abs(rel - wob))) * (1.0 - jn) * step(2.2, vRdA.y); // the grass comes through in the middle
     c = mix(c, c * 0.72, smoothstep(0.0, 0.4, tuft)); if (lip + 0.06 < 0.0 || tuft > 0.55) discard;
 #endif`,
   // Colour that is not painted on but depends on where one looks from, like oil on water; and over it glass, which mirrors what is around it
@@ -113,14 +113,20 @@ const TOP = {
     // waves in the glass draw what it mirrors out into long wavering streaks
     vec2 wave = vec2(rdN2(q * 0.55) + 0.5 * rdN2(q * 1.7 + 3.0), rdN2(q * 0.55 + 17.0) + 0.5 * rdN2(q * 1.7 + 23.0)) - 0.75; rdLean = pane.xy + wave * 0.11;
     vec3 n = rdTilt(n0, rdLean), rv = reflect(-V, n), rw = inverseTransformDirection(rv, viewMatrix), vw = inverseTransformDirection(V, viewMatrix);
-    float fres = 0.16 + 0.84 * pow(1.0 - rdSat(dot(n, V)), 3.5); vec3 seen = rdMirror(rw, 1.6);
+    float fres = 0.26 + 0.74 * pow(1.0 - rdSat(dot(n, V)), 3.0); vec3 seen = rdMirror(rw, 0.8);
     c *= 1.0 - 0.55 * seam;
+    // the light lies on it as it does on water: drawn out towards the eye, broken up by the waves, and it goes along as one moves
+    vec3 up = inverseTransformDirection(n0, viewMatrix), ro = rw - up * dot(rw, up); float lane = 0.0;
+#if NUM_DIR_LIGHTS > 0
+    { vec3 L = inverseTransformDirection(directionalLights[0].direction, viewMatrix), lo = L - up * dot(L, up); float tr = length(ro), tl = length(lo); if (tr > 0.02 && tl > 0.02) { float al = rdSat(dot(ro, lo) / (tr * tl)), hi = dot(rw - L, up); lane = pow(al, mix(14.0, 90.0, tr)) * exp(-hi * hi * 2.2) * smoothstep(0.02, 0.25, tr) * rdSat(dot(up, L) * 4.0); } }
+#endif
+    vec3 rs = normalize(rw + up * 0.22 * (rdN2(vec2(dot(q, vec2(0.7, 0.7)) * 2.3, 5.0)) - 0.2)); seen = (seen + rdMirror(rs, 1.8)) * 0.5; float lum = dot(seen, vec3(0.3, 0.6, 0.1)); seen *= 0.40 + 1.15 * smoothstep(0.25, 0.85, lum);
     float close = 1.0 - smoothstep(6.0, 34.0, length(vViewPosition)), sun = 0.0;
 #if NUM_DIR_LIGHTS > 0
     { vec3 hv = normalize(directionalLights[0].direction + V); sun = pow(rdSat(dot(n, hv)), 24.0); }
 #endif
-    float gl = rdGlit(q, vw, max(length(dFdx(q)), length(dFdy(q))), rdSat(0.05 + 0.10 * close + 0.5 * sun)) * (1.0 - 0.6 * seam);
-    rdGlow = c * 0.40 + mix(seen, seen * (c * 1.5 + 0.12), 0.45) * fres * 0.85 + (c * 0.5 + 0.5) * gl * 0.95; rdShine = 0.55; rdGloss = 46.0; c *= 0.62;
+    float gl = rdGlit(q, vw, max(length(dFdx(q)), length(dFdy(q))), rdSat(0.012 + 0.03 * close + 0.35 * sun + 0.30 * lane)) * (1.0 - 0.6 * seam);
+    rdGlow = c * (0.42 - 0.22 * fres) + mix(seen, seen * (c * 1.5 + 0.12), 0.40) * fres * 1.15 + mix(c, vec3(1.0), 0.6) * gl * 1.5 + mix(c, vec3(1.0, 0.97, 0.90), 0.7) * lane * (0.5 + 0.5 * pane.z) * 0.85; rdShine = 0.55; rdGloss = 46.0; c *= 0.62;
     float lipw = 1.0 - smoothstep(0.0, 0.7, edge); rdGlow += rdLine * lipw * lipw * 0.22;
 #ifdef RD_CARPET
     { float rm = rdIn(edge, 0.30); vec3 t = mix(rdLine, rdHue(along * 0.02 + 0.6 * look) * 0.45 + 0.55, 0.3); c = mix(c, t * 0.62, rm); rdGlow = mix(rdGlow, t * 0.5, rm); rdLean *= 1.0 - rm; }

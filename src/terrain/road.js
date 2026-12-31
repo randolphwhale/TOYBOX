@@ -101,10 +101,12 @@ function upright(line) {
   if (closed) { const a = at[0], b = at.at(-1), by = Math.atan2(dot(cross(b.u, a.u), a.t), dot(b.u, a.u)); if (Math.abs(by) > 1e-4) for (const q of at) q.u = turned(q.u, q.t, by * q.s / line.long); }
   for (const q of at) q.l = norm(cross(q.u, q.t));
 }
+// Which way a line goes at b on its way from a to c, however near the one and far the other
+function heading(a, b, c) { const y = sub(b, a), x = sub(c, b), m = len(x), n = len(y); return m < 1e-4 ? y : n < 1e-4 ? x : add(mul(x, n / m), mul(y, m / n)); }
 function seated(line, seat) { // on the ground: seat() says where that is and which way it faces there. null: there is none
   let last = null; for (const q of line.at) { const g = seat(q.p, q.t, last); q.gone = !g; q.u = g?.u || last?.u || [0, 1, 0]; if (g) { q.p = g.p; last = { p: g.p, u: g.u }; } }
   const A = line.at, n = A.length; let g = 0; A.forEach((q, i) => { const o = A[i - 1]; if (o) g += q.gone || o.gone ? q.s - o.s : Math.min(len(sub(q.p, o.p)), 3 * (q.s - o.s)); q.g = g; }); line.ground = g; // metres on the ground itself
-  A.forEach((q, i) => { if (q.gone) return; const ring = line.closed && (!i || i === n - 1), beside = (w) => { let j = i + w; while (A[j] && Math.abs(A[j].s - q.s) < 1e-6) j += w; return A[j] || q; }, a = ring ? A[n - 2] : beside(-1), b = ring ? A[1] : beside(1), d = sub(b.p, a.p); if (len(d) > 1e-6 && !a.gone && !b.gone) q.t = norm(d); }); // (where a ring closes, or the width changes at once, both that meet there lie alike)
+  A.forEach((q, i) => { if (q.gone) return; const ring = line.closed && (!i || i === n - 1), beside = (w) => { let j = i + w; while (A[j] && Math.abs(A[j].s - q.s) < 1e-6) j += w; return A[j] || q; }, a = ring ? A[n - 2] : beside(-1), b = ring ? A[1] : beside(1), d = heading(a.p, q.p, b.p); if (len(d) > 1e-6 && !a.gone && !b.gone) q.t = norm(d); }); // (where a ring closes, or the width changes at once, both that meet there lie alike)
   for (const q of A) { q.l = norm(cross(q.u, q.t)); q.t = norm(cross(q.l, q.u)); }
 }
 // Leaning into bends, and by hand. It turns about its lower edge, so that a road on the ground never sinks into it
@@ -160,7 +162,7 @@ function stepAside(lines) {
   for (let round = 0; round < 5; round++) {
     const grid = gridOf(lines), push = []; let worst = 0;
     lines.forEach((L, a) => L.at.forEach((q, i) => { if (q.gone) return; let best = null, most = 0;
-      eachNear(grid, q.p, q.h + grid.far, (b, k) => { const M = lines[b], c = M.at[k], e = M.at[k + 1]; if (c.gone || e.gone || !(q.up || c.up) || !along(q, c) || dot(q.u, c.u) < -0.2 || a === b && far(L, q.s, c.s) < 3 * Math.max(q.h, c.h) + 1) return;
+      eachNear(grid, q.p, q.h + grid.far, (b, k) => { const M = lines[b], c = M.at[k], e = M.at[k + 1]; if (c.gone || e.gone || !(q.up || c.up) || !along(q, c) || L.carpet && M.carpet || dot(q.u, c.u) < -0.2 || a === b && far(L, q.s, c.s) < 3 * Math.max(q.h, c.h) + 1) return;
         // where the other one lies as seen from here, square to the way both go
         const f = beside(M.at, k, q.p, 0.02); if (!f) return; const high = Math.abs(f.up), room = ROOM + Math.max(L.thick, M.thick); if (high > room) return; const want = q.h + f.h + GAP - Math.abs(f.u); if (want <= most) return; most = want; best = { u: f.u, l: c.l, b, k, way: Math.sign(dot(c.t, q.t)), s: c.s }; });
       if (best) push.push({ L, a, i, q, need: most, ...best }); }));
@@ -168,15 +170,15 @@ function stepAside(lines) {
     // one meeting: neighbours along the road that touch the same other stretch. It is settled as one, which of them goes to which side
     const meets = []; for (const p of push) { const m = meets.at(-1), o = m?.at(-1); if (o && o.L === p.L && o.b === p.b && Math.abs(p.q.s - o.q.s) < 6 && Math.abs(p.s - o.s) < 24) m.push(p); else meets.push([p]); }
     for (const m of meets) { let side = 0; for (const p of m) side += dot(p.l, p.q.l) * p.u; let d = Math.sign(side); if (Math.abs(side) / m.length < 0.05) d = m[0].b === m[0].a ? (m[0].q.s < m[0].s ? 1 : -1) * 1 : m[0].a < m[0].b ? 1 : -m[0].way; // right on top of each other: the one that comes first keeps left
-      for (const p of m) { p.by = d * p.need / 2; worst = Math.max(worst, p.need); } }
+      for (const p of m) { const M = lines[p.b]; if (p.L.carpet) continue; p.by = d * p.need / (M.carpet ? 1 : 2); worst = Math.max(worst, p.need); } }
     if (worst < 0.02) break;
     for (const L of lines) { const mine = push.filter((p) => p.L === L && p.by); if (!mine.length) continue; const A = L.at, shift = A.map((q) => { let hi = 0, lo = 0; for (const p of mine) { const R = Math.max(12, Math.abs(p.by) * 5, L.at[p.i].h * 3), d = far(L, q.s, p.q.s); if (d >= R) continue; const v = p.by * 1.02 * ease(1 - d / R); if (v > hi) hi = v; if (v < lo) lo = v; } return hi + lo; });
-      A.forEach((q, i) => { if (shift[i]) q.p = add(q.p, mul(q.l, shift[i])); }); fair(L); }
+      A.forEach((q, i) => { if (shift[i]) q.p = add(q.p, mul(q.l, shift[i])); }); fair(L, (i) => shift[i] || shift[i - 1] || shift[i + 1]); }
   }
 }
 // after its middle has been moved: which way it goes now, and what is across it
-function fair(L) {
-  const A = L.at, n = A.length, T = A.map((q, i) => { const go = (w) => { let j = i; for (let c = 0; c < n; c++) { j += w; if (L.closed) j = ((j % n) + n) % n; if (!A[j]) return q; if (len(sub(A[j].p, q.p)) > 1e-4) return A[j]; } return q; }, d = sub(go(1).p, go(-1).p); return dot(d, q.t) > 1e-6 ? norm(d) : q.t; });
+function fair(L, moved) {
+  const A = L.at, n = A.length, T = A.map((q, i) => { const go = (w) => { let j = i; for (let c = 0; c < n; c++) { j += w; if (L.closed) j = ((j % n) + n) % n; if (!A[j]) return q; if (len(sub(A[j].p, q.p)) > 1e-4) return A[j]; } return q; }, d = heading(go(-1).p, q.p, go(1).p); return moved(i) && dot(d, q.t) > 1e-6 ? norm(d) : q.t; });
   A.forEach((q, i) => { const x = cross(q.t, T[i]), s = len(x); if (s > 1e-7) q.u = norm(turned(q.u, mul(x, 1 / s), Math.atan2(s, dot(q.t, T[i])))); q.t = T[i]; q.l = norm(cross(q.u, q.t)); q.u = norm(cross(q.t, q.l)); });
 }
 export function layRoads(lines) {

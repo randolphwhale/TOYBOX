@@ -11,7 +11,7 @@ const DASH = 6, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Drawer {
   constructor() { this.p = []; this.n = []; this.a = []; this.b = []; this.c = []; this.d = []; this.i = []; }
   put(p, n, a, b, m = null) { this.p.push(p); this.n.push(n); this.a.push(...a); this.b.push(...b); this.c.push(...(m?.k || NONE)); this.d.push(m?.dash ?? 0); return this.p.length - 1; }
-  tri(a, b, c) { const x = cross(sub(this.p[b], this.p[a]), sub(this.p[c], this.p[a])); if (len(x) < 1e-7) return; const s = dot(x, add(add(this.n[a], this.n[b]), this.n[c])); if (s >= 0) this.i.push(a, b, c); else this.i.push(a, c, b); }
+  tri(a, b, c, up = null) { const x = cross(sub(this.p[b], this.p[a]), sub(this.p[c], this.p[a])); if (len(x) < 1e-7) return; const s = dot(x, up || add(add(this.n[a], this.n[b]), this.n[c])); if (s >= 0) this.i.push(a, b, c); else this.i.push(a, c, b); }
   rows(A, B) { for (let k = 1; k < A.length; k++) { this.tri(A[k - 1], A[k], B[k]); this.tri(A[k - 1], B[k], B[k - 1]); } }
   mesh(material, home = (p, n) => [p, n]) {
     if (!this.i.length) return null; const N = this.p.length, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), W = new Float32Array(N * 3), D = new Float32Array(N * 3), f = (a, k) => new THREE.BufferAttribute(a instanceof Float32Array ? a : new Float32Array(a), k);
@@ -34,7 +34,7 @@ export function kerbsOf(line, kerbs = 'none') {
     const seen = new Uint8Array(n), good = (i, j) => want[i] && want[j] && !(j === i + 1 && stop(i)); let whole = ring && want.every(Boolean) && !A.some((_, i) => i + 1 < n && stop(i)); const before = (i) => (i > 0 ? i - 1 : ring ? n - 2 : -1);
     for (let i = 0; i < n; i++) { if (!want[i] || seen[i]) continue; const p = before(i); if (!whole && p >= 0 && good(p, i) && !(ring && i === n - 1)) { if (!ring || i) continue; }
       if (!whole && ring && i === 0 && good(n - 2, n - 1)) continue; const run = [[i, 0]]; seen[i] = 1; let j = i, far = 0; for (let c = 0; c < n; c++) { const m = step(j); if (m < 0 || !good(j, m) || seen[m]) { if (whole && m === 1) break; if (!(ring && j === n - 1)) break; } if (j === n - 1 && ring) { run.push([0, far]); seen[0] = 1; if (seen[1] || !good(0, 1)) break; far += len(sub(P[1], P[0])); run.push([1, far]); seen[1] = 1; j = 1; continue; } far += len(sub(P[m], P[j])); run.push([m, far]); seen[m] = 1; j = m; }
-      if (!whole && far < 5) continue; const count = Math.max(2, Math.round(far / BLOCK / 2) * 2), per = count / Math.max(1e-6, far);
+      if (!whole && far < 5) continue; const count = whole ? Math.max(2, Math.round(far / BLOCK / 2) * 2) : Math.max(3, Math.round((far / BLOCK - 1) / 2) * 2 + 1), per = count / Math.max(1e-6, far);
       for (const [m, d] of run) { const e = whole ? 1 : clamp(Math.min(d, far - d) / EASE, 0, 1); out[m][k * 2] = d * per; out[m][k * 2 + 1] = KERB_WIDE * e * (2 - e) * clamp(A[m].h / 3.2, 0.5, 1); } if (whole) { out[n - 1][k * 2] = count; if (run.at(-1)[0] !== n - 1) out[n - 1][k * 2 + 1] = out[0][k * 2 + 1]; } }
   } return out;
 }
