@@ -1,0 +1,27 @@
+name: Check measure-death-rows-36c58d8
+on:
+  push:
+    branches: ['checks/measure-death-rows-36c58d8']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Prepare the GitHub browser
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Check measure
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          npx vite build --outDir /tmp/qa/dist > /tmp/build.log
+          sed -i '/assert.equal(s.cut, 0)/i\    log("Measured rows", JSON.stringify(await ev(() => [...document.querySelectorAll(".cb-row label, .cb-row button")].filter(e=>e.getClientRects().length).map(e=>[e.textContent, e.scrollWidth, e.clientWidth, getComputedStyle(e).padding, getComputedStyle(e).fontSize]))));' dev/qa/successor/comeBackBrowser.test.mjs
+          node dev/qa/successor/comeBackBrowser.test.mjs
