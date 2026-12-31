@@ -163,7 +163,7 @@ export const ACTIONS = {
   addVar(X, a) { X.vars.add(a.var ?? a.name ?? a.counter, num(a.value, 1)); },
   // game/achievements.js: the sticker pops up by itself
   giveAchievement(X, a) { if (known(X, a)) X.ctx.achievements.give(a.achievement); },
-  addAchievement(X, a) { if (known(X, a)) X.ctx.achievements.add(a.achievement, num(a.value, 1)); },
+  addAchievement(X, a, info) { if (known(X, a)) X.ctx.achievements.add(a.achievement, num(a.value, 1), info); },
   spawn(X, a, info) {
     const type = a.part ?? a.type ?? a.value; if (!type || !X.ctx.registry?.getDef?.(type)) { X.log(`can't spawn "${type}" (no such part)`, 'warn'); return; }
     const n = Math.max(1, Math.min(50, num(a.n, 1) | 0));

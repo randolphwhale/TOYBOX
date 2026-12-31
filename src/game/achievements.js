@@ -91,9 +91,13 @@ export function createAchievements(ctx) {
       const at = Date.now(); (d.achieved ??= {})[id] = at; A.fresh.add(id); keep(id, at); // determinism-ok: save metadata
       ctx.events?.emit?.('achievement', { achievement: a }); return true;
     },
-    add(id, n = 1) {
+    add(id, n = 1, info) {
       const a = byId.get(id), d = data(); if (!a || !d || A.has(id)) return false;
-      const now = Math.max(0, (+d.achieving?.[id] || 0) + (Number.isFinite(+n) ? +n : 1)); (d.achieving ??= {})[id] = now;
+      const before = +d.achieving?.[id] || 0;
+      const now = Math.max(0, before + (Number.isFinite(+n) ? +n : 1)); (d.achieving ??= {})[id] = now;
+      // A delayed action still belongs to the piece that fired its rule.
+      const source = info?.payload?.entity;
+      ctx.rewind?.stays?.note('achievement', now - before, null, { id, cr: info?.cr, ...(source?.part ? { e: source } : {}) });
       return now >= (a.goal || 1) ? A.give(id) : false;
     },
   };

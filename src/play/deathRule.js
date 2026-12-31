@@ -23,7 +23,7 @@ export function deathRule(level) {
 export const KINDS = [
   { id: 'enemies', label: 'Enemies', one: 'enemies', blurb: 'Bosses and waves too' },
   { id: 'currency', label: 'Currency', one: 'currency', single: true, blurb: 'Coins, Big Coins and Treasure Gems, and the number on the counter' },
-  { id: 'collectibles', label: 'Collectibles', one: 'collectibles', blurb: 'Stars, clothes, furniture, kart parts, cards and stickers. Taking a star also saves progress by itself' },
+  { id: 'collectibles', label: 'Collectibles', one: 'collectibles', blurb: 'Stars, clothes, furniture, kart parts and cards. Taking a star also saves progress by itself' },
   { id: 'world', label: 'World pieces', one: 'world pieces', blurb: 'Items, weapons, chests, crates, Mystery Boxes, doors, keys and switches' },
   { id: 'quests', label: 'Goals and quests', one: 'goals and quests', blurb: 'Rules, counters and what was talked about too' },
 ];
