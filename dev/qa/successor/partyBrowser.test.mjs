@@ -16,6 +16,14 @@ const key = async (k) => { await pg.keyboard.press(k); await sleep(400); }, play
 const props = (id) => ev((i) => app.store.getLevel().parts.find((p) => p.id === i).props, id), change = (sel, v) => ev(([s, x]) => { const e = document.querySelector(s); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);
 const section = async (id) => { await ev((i) => { const b = document.querySelector(`[data-sec="${i}"]`); b.scrollIntoView({ block: 'start' }); if (!b.classList.contains('open')) b.querySelector('.tb-xsec-h').click(); }, id); await sleep(500); };
 
+await test('town clothing',async()=>{
+  await load([['townsperson',[1.4,0,6],{name:'Rose',who:'lass',hairStyle:'short',faceStyle:'freckles',skinTone:'bronze',hairTint:'gold',wander:0,wear:{hat:['cap']}}],['townsperson',[-1.4,0,6],{name:'Jim',who:'lad',hairStyle:'long',faceStyle:'round',skinTone:'umber',hairTint:'black',wander:0,wear:{top:['longcoat']}}]]);
+  await ev(()=>app.editor.setSelection(['p2']));await sleep(1200);await shot('resident');
+  await section('memberClothes');await ev(()=>document.querySelector('[data-open=member-clothes]').click());await sleep(1400);await shot('resident-clothes');
+  await ev(()=>document.querySelector('.we-modal .we-tile').click());await sleep(450);assert.equal((await props('p2')).wear.hat,null);
+  await ev(()=>app.editor.ui.modal.close());await sleep(300);await play();await sleep(5000);await shot('town');
+  assert.equal(await ev(()=>app.world.entities.filter(e=>e.part?.type==='townsperson' && e.doll && !e.isMember).length),2);
+});
 await test('the maker\u2019s panel: clothes, boosts and lines', async () => {
   await load([['party_member', [2, 0, 2], { name: 'Ada' }]]); await ev(() => app.editor.setSelection(['p2'])); await until(() => !!document.querySelector('[data-sec=memberClothes]')); await section('memberClothes');
   await ev(() => document.querySelector('[data-open=member-clothes]').click()); await until(() => document.querySelectorAll('.we-modal .we-tile').length > 4); await sleep(1500); await shot('clothes'); await ev(() => document.querySelectorAll('.we-modal .we-tile')[3].click()); await sleep(500); assert((await props('p2')).wear.hat);
