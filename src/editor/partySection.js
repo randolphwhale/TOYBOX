@@ -42,16 +42,16 @@ const says = {
   },
 };
 const features = {
-  id: 'personAppearance', title: 'Appearance', order: 0, startsOpen: true, color: '#9656bf',
+  id: 'personAppearance', title: 'Face and hair', order: 0, startsOpen: true, color: '#9656bf',
   appliesTo: c => c.parts.length === 1 && ['start', 'party_member', 'townsperson'].includes(c.parts[0].type),
-  isOn: c => Object.keys(featureProps).some(k => c.has(k)), summary: () => 'Face, skin and hair',
+  isOn: c => Object.keys(featureProps).some(k => c.has(k)), summary: () => 'Appearance',
   render(el, c) {
     for (const [key, spec] of Object.entries(featureProps)) {
       const value = props(c)[key] ?? c.defs[0].props[key].default;
-      const menu = h('select', { 'aria-label': spec.label, onchange: e => put(c, { [key]: e.target.value }, spec.label) },
+      const menu = h('select', { class: 'tb-select', style: { width: '58%' }, 'aria-label': spec.label, onchange: e => put(c, { [key]: e.target.value }, spec.label) },
         ...spec.options.map(o => h('option', { value: o.value }, o.label)));
       menu.value = value;
-      el.append(h('label', { class: 'tb-row' }, spec.label, menu));
+      el.append(h('label', { class: 'tb-row', style: { justifyContent: 'space-between' } }, spec.label, menu));
     }
   },
 };
