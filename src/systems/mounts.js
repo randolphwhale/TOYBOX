@@ -13,6 +13,8 @@ import {rideRecord} from '../systems/tuning.js';
 //   Mounts without an ability get a short buck-kick (big ones a stomp), so attack never dismounts. Abilities that change the
 //   mount's velocity (dash / surge) keep that momentum for 0.6 s. Riding into enemies faster than ~walk speed tramples them
 //   (blunt 1, 0.6 s per enemy). spec.waterWalk (default: tags include 'water') gallops across water while moving.
+//   spec.hop = {vel, rest, turn}: it cannot walk. A direction makes it turn on the spot and hop
+//   that way again and again, resting `rest` seconds between hops; jump is the big leap. Levels made in legacy keep the walk.
 //   spec.flapVel (default jump.vel x 0.95) is the upward speed of each wing flap.
 // Wild mounts (spec.wild or part.props.wild): wander around home; ride one for 2 s (it bucks) to tame it.
 // Whistle (input.whistle: B / pad R3 / touch CALL): the last mount you rode runs to you (teleports if > 50 m).
@@ -22,6 +24,7 @@ import {rideRecord} from '../systems/tuning.js';
 // buildWings below create such rigs (used by _base/travel.js; franchise streams may reuse them).
 import * as THREE from 'three';
 import { Actor } from '../play/Actor.js';
+import { madeInLegacy } from './pieceEra.js';
 import { angleApproach, approach, clamp, wrapAngle } from '../core/math.js';
 import { migratedFor, createVehicle } from './vehicles/registry.js'; // W3-01: legacy ids rebuilt on a vehicle class
 
@@ -157,6 +160,7 @@ export class Mount extends Actor {
     super(part, ctx, { radius: rec.radius, height: rec.height, gravity: rec.gravity ?? 40, hp: Infinity, stompable: false, contactDamage: 0 });
     this.rec = rec; this.isMount = true; this.mountable = true; this.noContact = true;
     this.seatOffset = rec.seat || [0, rec.height * 0.75, 0]; this.seatYaw = 0; this.riderPose = rec.riderPose || 'ride';
+    this.hop = rec.hop && !madeInLegacy(ctx.level) ? rec.hop : null; this._restT = 0; this._leapT = 0; this._wading = false;
     this.usesJump = true; this.allowLoadout = !!rec.allowLoadout; this.protectsPlayer = !!rec.protectsPlayer; this.hidePlayer = !!rec.hidePlayer;
     this.ability = typeof rec.ability === 'function' ? rec.ability : ABILITIES[rec.ability] || (rec.height >= 2.2 || rec.radius >= 1 ? ABILITIES.stomp : ABILITIES.kick);
     this.usesAttack = true; // attack always belongs to the mount (never falls through to action = dismount)
@@ -220,6 +224,7 @@ export class Mount extends Actor {
   }
   think(dt, ctx) {
     const b = this.body, rec = this.rec, g = rec.gait, j = rec.jump;
+    const water = this._waterHere();
     if (b.grounded) { this.airJumps = j.airJumps; this.flaps = j.flap; this.gliding = false; if (this._slam) { this._slam = false; this._doStomp(ctx); } }
     if (this.abilityCd > 0) this.abilityCd -= dt;
     if (this._snapT > 0) this._snapT -= dt;
@@ -228,14 +233,13 @@ export class Mount extends Actor {
     // stamina
     if (!this.sprinting) { if ((this._stDelay -= dt) <= 0) this.stamina = Math.min(this.maxStamina, this.stamina + (rec.staminaRegen ?? 22) * dt); }
     if (this.exhausted && this.stamina > this.maxStamina * 0.35) this.exhausted = false;
-    const water = b.water && !this.ignoreWater ? b.water : null;
     if (!this.ridden) { this._idle(dt, ctx, water); return; }
     const inp = this.inp || ctx.input || {};
     // ---- taming: a wild mount bucks for 2 s before it accepts the rider
     if (!this.tamed) {
       this.tameT += dt; this._buckT -= dt;
       if (this._buckT <= 0) { this._buckT = 0.35 + Math.random() * 0.3; this.yaw += (Math.random() - 0.5) * 2.4; if (b.grounded) { b.vel.y = 6 + Math.random() * 3; b.grounded = false; } this.sfx('neigh', { pitch: 1.2 + Math.random() * 0.3 }); }
-      this.speed = approach(this.speed, g.walk, g.accel * dt);
+      this.speed = this.hop && b.grounded ? 0 : approach(this.speed, g.walk, g.accel * dt);
       b.vel.x = Math.sin(this.yaw) * this.speed; b.vel.z = Math.cos(this.yaw) * this.speed;
       if (this.tameT >= (rec.tameTime ?? 2)) {
         this.tamed = true; this.wild = false;
@@ -249,6 +253,7 @@ export class Mount extends Actor {
     const mag=lane ? (Math.abs(m.x)<.2 ? 0 : Math.min(1,Math.abs(m.x)*1.42))
                    : Math.min(1,Math.hypot(m.x || 0,m.z || 0));
     // ---- steering
+    let facing = true;
     if (lane) {
       // Honour charge direction and braking. A reversal must not sweep the
       // rider in an arc out of the lane. Do not spend stamina on Up alone.
@@ -259,8 +264,8 @@ export class Mount extends Actor {
     } else if (mag > 0.1 && this.chargeT <= 0) {
       const cy = ctx.camera?.yaw ?? this.yaw, fx = Math.sin(cy), fz = Math.cos(cy);
       _w.set(-fz * m.x + fx * m.z, 0, fx * m.x + fz * m.z);
-      const turn = g.turn * (b.grounded || water ? 1 : 0.6) * (this.sprinting ? 0.75 : 1);
-      this.yaw = angleApproach(this.yaw, Math.atan2(_w.x, _w.z), turn * dt);
+      const turn = (this.hop?.turn ?? g.turn) * (b.grounded || water ? 1 : 0.6) * (this.sprinting ? 0.75 : 1);
+      this.yaw = angleApproach(this.yaw, Math.atan2(_w.x, _w.z), turn * dt); facing = Math.abs(wrapAngle(Math.atan2(_w.x, _w.z) - this.yaw)) < 0.6;
     }
     // ---- gait: walk -> run by stick magnitude, crouch-hold sprint with stamina (crouch dives when swimming)
     const wantSprint = !!inp.crouch?.held && !water && mag > 0.3 && !this.exhausted && this.stamina > 0;
@@ -274,10 +279,11 @@ export class Mount extends Actor {
     if (this.chargeT > 0) { this.chargeT -= dt; top = g.run * 1.9; this._chargeHits(ctx); if (this.body.wallNormal && this.chargeT < 0.8) { this.chargeT = 0; this.fx('star', null, { count: 6 }); ctx.camera?.shake?.(0.3, 200); } }
     const accel = b.grounded || water ? g.accel : g.accel * 0.35;
     if (this._momT > 0) { this._momT -= dt; top = Math.max(top, this.speed); }
-    this.speed = approach(this.speed, this.chargeT > 0 ? top : top * (mag > 0.1 || this.chargeT > 0 ? 1 : 0), (top < this.speed ? accel * 1.4 : accel) * dt);
+    if (this.hop && !water && this.chargeT <= 0 && this._momT <= 0) this._hopAlong(dt, mag > 0.1 ? top : 0, facing, inp.jump);
+    else this.speed = approach(this.speed, this.chargeT > 0 ? top : top * (mag > 0.1 || this.chargeT > 0 ? 1 : 0), (top < this.speed ? accel * 1.4 : accel) * dt);
     b.vel.x = Math.sin(this.yaw) * this.speed; b.vel.z = Math.cos(this.yaw) * this.speed;
     // ---- jumping / flapping / gliding
-    if (inp.jump?.pressed) {
+    if (inp.jump?.pressed && !(this.hop && !water && this.airJumps <= 0)) {
       if (b.grounded || (water && rec.swim === 'surface')) { b.vel.y = j.vel; b.grounded = false; this.sfx('jump', { pitch: 0.8 }); this.fx('dust', null, { count: 6 }); }
       else if (water && rec.swim === 'dive') { /* handled below (swim up) */ }
       else if (this.airJumps > 0) { this.airJumps--; b.vel.y = j.vel * 0.9; this.fx('poof', null, { count: 6 }); this.sfx('jump2'); }
@@ -307,6 +313,22 @@ export class Mount extends Actor {
       b.vel.x+=drift*lane.cx;
       b.vel.z+=drift*lane.cz;
     }
+  }
+  // the water it swims in. A hopper in water too shallow to float in stands on the bottom and hops
+  _waterHere() {
+    const b = this.body, w = b.water && !this.ignoreWater ? b.water : null; if (!this.hop) return w;
+    const deep = !!w && w.surfaceY - this.pos.y > b.height * 0.6;
+    if (deep || !w && b.grounded) this._wading = false; else if (w && b.grounded) this._wading = true;
+    return this._wading ? null : w;
+  }
+  // a hopper on land: no speed while its feet are down, a hop when it is asked to go somewhere, a leap when jump is pressed (or was, just before landing)
+  _hopAlong(dt, top, facing, jump) {
+    const b = this.body, h = this.hop, up = (v) => { b.vel.y = v; b.grounded = false; this.speed = top; this._restT = h.rest; this._leapT = 0; };
+    this._leapT = jump?.pressed ? 0.25 : this._leapT - dt;
+    if (!b.grounded) { this.speed = approach(this.speed, top, this.rec.gait.accel * 0.35 * dt); return; }
+    this.speed = 0; this._restT -= dt;
+    if (this._leapT > 0) { up(this.rec.jump.vel); this.sfx('jump', { pitch: 0.8 }); this.fx('dust', null, { count: 6 }); }
+    else if (top > 0 && facing && this._restT <= 0) { up(h.vel); this.sfx('jump', { pitch: 1.2, volume: 0.25 }); }
   }
   _swim(dt, inp, water) {
     const b = this.body, rec = this.rec;
@@ -376,7 +398,7 @@ export class Mount extends Actor {
       if (d > 50) { // too far: trot in from just behind the player
         const by = p.yaw ?? 0; this.pos.set(p.pos.x - Math.sin(by) * 4, p.pos.y + 0.5, p.pos.z - Math.cos(by) * 4); b.vel.set(0, 0, 0); this.fx('poof', null, { count: 10 }); this.home.copy(this.pos);
       } else if (d > 2.6) {
-        this.yaw = angleApproach(this.yaw, Math.atan2(_w.x, _w.z), g.turn * dt); target = d > 8 ? g.run : g.walk;
+        this.yaw = angleApproach(this.yaw, Math.atan2(_w.x, _w.z), (this.hop?.turn ?? g.turn) * dt); target = d > 8 ? g.run : g.walk;
         if (b.grounded && this.body.wallNormal && this.rec.jump.vel > 0) { b.vel.y = this.rec.jump.vel; b.grounded = false; }
       } else { this.following = false; this.home.copy(this.pos); this.homeYaw = this.yaw; this.sfx('neigh', { pitch: 1.3 }); }
     } else if (this.wild || this.rec.wander) {
@@ -388,7 +410,7 @@ export class Mount extends Actor {
       // skittish: wild mounts trot away from a running player until mounted
       if (this.wild && p && !p.dead) { const dp = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z); if (dp < 3.2 && Math.hypot(p.vel?.x ?? 0, p.vel?.z ?? 0) > 7) { this.yaw = angleApproach(this.yaw, Math.atan2(this.pos.x - p.pos.x, this.pos.z - p.pos.z), 6 * dt); target = g.walk; } }
     }
-    this.speed = approach(this.speed, target, g.accel * dt);
+    if (this.hop && !water) this._hopAlong(dt, target, true); else this.speed = approach(this.speed, target, g.accel * dt);
     b.vel.x = Math.sin(this.yaw) * this.speed; b.vel.z = Math.cos(this.yaw) * this.speed;
     if (water) { const float = water.surfaceY - this.body.height * (this.rec.floatDepth ?? 0.45); if (this.pos.y < float + 0.3) { b.vel.y = approach(b.vel.y, (float - this.pos.y) * 4, 30 * dt); b.vel.y += this.gravity * 0.25 * dt; } }
   }
@@ -400,7 +422,7 @@ export class Mount extends Actor {
       const stride = Math.max(0.9, this.rec.radius * 2.2);
       if (this._stepAcc > stride) { this._stepAcc = 0; if (this.speed > this.rec.gait.run * 0.7) this.sfx('gallop', { volume: 0.35, pitch: 0.9 + Math.random() * 0.2 }); if (this.sprinting || this.chargeT > 0) this.fx('dust', null, { count: 2, speed: 0.6 }); }
     }
-    if (b.landed && (b.landingSpeed ?? 0) > 8) { this.fx('dust', null, { count: 8 }); this.sfx('land', { pitch: 0.7 }); }
+    if (b.landed && (b.landingSpeed ?? 0) > (this.hop ? this.hop.vel + 1.5 : 8)) { this.fx('dust', null, { count: 8 }); this.sfx('land', { pitch: 0.7 }); }
   }
   _animate(dt) {
     const rig = this.rig, b = this.body, g = this.rec.gait;
@@ -426,6 +448,7 @@ export class Mount extends Actor {
       else L.o.rotation.x = approach(L.o.rotation.x, L.front ? -0.7 : 0.6, 8 * dt);
     }
     if (rig.body) rig.body.position.y = this._bodyY + (b.grounded ? Math.abs(Math.sin(this.phase)) * 0.06 * amp : 0) + (this._buckT > 0 && !this.tamed && this.ridden ? Math.sin(this.tameT * 25) * 0.05 : 0);
+    if (this.hop && rig.body) { this._squat = approach(this._squat || 0, b.grounded && !b.water && (this._restT > 0 && this.speed === 0) ? 1 : 0, 14 * dt); rig.body.position.y -= 0.1 * this._squat; } // sinks into its legs between hops
     if (rig.body) rig.body.rotation.x = approach(rig.body.rotation.x, b.grounded ? 0 : clamp(-b.vel.y * 0.03, -0.35, 0.35), 4 * dt);
     if (rig.head) rig.head.rotation.x = this._headRX + Math.sin(this.phase * 2) * 0.06 * amp + (this._snapT > 0 ? -0.5 * Math.sin((this._snapT / 0.25) * Math.PI) : 0) + (!this.ridden && sp < 0.3 && !this.following ? (Math.sin(this.phase * 0.3) > 0.6 ? 0.5 : 0) : 0);
     if (rig.tail) rig.tail.rotation.y = Math.sin(this.phase * 0.7) * 0.35;
