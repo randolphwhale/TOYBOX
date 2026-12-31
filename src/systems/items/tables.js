@@ -60,7 +60,7 @@ export function listTables(ext) { const own = Object.keys(ext?.loot || {}); retu
 
 // roll a table -> [{ kind: 'item' | 'sparks' | 'xp' | 'weapon' | 'clothes' | 'charm' | 'piece', ... }]        play/loot.js gives them
 //   weapon { id, bonus }   clothes { key, colours, name, bonus }   charm { id, name, bonus }   piece { item, entry, sure }
-// opts: { rng, rare (how many times as often rare drops come), ext: { loot }, pityState, key }
+// opts: { holds (are these conditions true now? logic/Rules.js), rng, rare (how many times as often rare drops come), ext: { loot }, pityState, key }
 export function rollRewards(name, o = {}) {
   const rng = o.rng || Math.random, out = [], t0 = typeof name === 'object' ? name : lootTable(name, o.ext); if (!t0) return out;
   const one = (e, n, sure) => {
@@ -77,7 +77,7 @@ export function rollRewards(name, o = {}) {
     }
     if (itemInfo(give)) out.push({ kind: 'item', id: give, n });
   };
-  rollSlots(t0, { rng, rare: o.rare, pityState: o.pityState, find: (n) => lootTable(n, o.ext), one }, typeof name === 'string' ? name : o.key || ''); return out;
+  rollSlots(t0, { rng, rare: o.rare, holds: o.holds, pityState: o.pityState, find: (n) => lootTable(n, o.ext), one }, typeof name === 'string' ? name : o.key || ''); return out;
 }
 // "Roll 100" in the editor: { what it gives -> how many }
 export function previewRewards(name, ext, n = 100, rng = Math.random) {

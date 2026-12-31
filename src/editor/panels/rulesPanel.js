@@ -30,7 +30,7 @@ import { clothesName } from '../../play/player/ladwear.js';
 import { clothesOptions } from '../wardrobe/clothesPick.js';
 const openAchievementsMenu = (...a) => import('../achievements/AchievementsMenu.js').then((m) => m.openAchievementsMenu(...a));
 const openWardrobeMenu = (...a) => import('../wardrobe/WardrobeMenu.js').then((m) => m.openWardrobeMenu(...a)); // with its styles, when asked for
-import { AddParts } from '../History.js';
+import { AddParts, asOneStep } from '../History.js';
 import { DISPLAYS } from '../../game/systemsList.js';
 import { EFFECT_KINDS } from '../../play/effects.js';
 
@@ -324,6 +324,7 @@ const CSS = `
 .tbr-x{border:0;width:20px;height:22px;border-radius:6px;background:none;color:var(--ink3);cursor:pointer;opacity:0;flex:none;display:grid;place-items:center;padding:0}
 .tbr-line:hover .tbr-x{opacity:1}
 .tbr-x:hover{background:#ffe7e7;color:#d33}
+.tbr-conds .tbr-foot{padding-left:0}.tbr-conds .tbr-x{opacity:1}
 .tbr-foot{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;padding-left:49px}
 .tbr-add{border:0;height:22px;padding:0 7px;border-radius:7px;background:none;color:var(--blue);font:800 11.5px var(--font);cursor:pointer}
 .tbr-add:hover{background:#eef3ff}
@@ -675,6 +676,18 @@ function actionPicker(anchor, cur, onPick) {
   listPop(anchor, [...by.entries()].filter(([, l]) => l.length).map(([f, items]) => ({ title: f, items })), cur, onPick);
 }
 function condPicker(anchor, onPick) { listPop(anchor, [{ items: COND_UI.map((u) => ({ v: u.id, label: u.label })) }], undefined, (id) => onPick(COND_UI.find((u) => u.id === id).make()), { search: false }); }
+// The conditions of something that is not a rule (a loot table, one thing in it), with the same choices as in a rule.
+// owner: { if?, any? }     change(fn(owner), label): makes the change     word: what the first line begins with     add: the button
+export function condRows(ed, owner, change, { word = 'only if', add = 'only if\u2026' } = {}) {
+  injectCss(); const ctx = ctxOf(ed), list = Array.isArray(owner.if) ? owner.if : [], rule = { when: { on: 'levelStart' }, then: [], else: [], if: list };
+  const commit = (label, fn) => { const parts = takePending(); asOneStep(ed.history, label, () => { if (parts.length) commitRules(ed, { parts }, label); change((o) => { o.if = Array.isArray(o.if) ? o.if : []; fn(o); if (o.if.length < 2) delete o.any; if (!o.if.length) delete o.if; }, label); }); };
+  return h('div', { class: 'tbr-conds' }, list.map((c, i) => h('div', { class: 'tbr-line cond' }, h('span', { class: 'tbr-k' }, i === 0 ? word : owner.any ? 'or' : 'and'),
+    h('div', { class: 'tbr-sent' }, ...(c.not ? [h('span', {}, 'not:')] : []), ...sentence(ctx, condUI(c).t, c, (k, v) => commit('Edit condition', (o) => { if (v === undefined) delete o.if[i][k]; else o.if[i][k] = v; }), { rule })),
+    h('button', { class: 'tbr-x', title: 'Remove', 'aria-label': 'Remove condition', html: icon('close', 12), onclick: () => commit('Remove condition', (o) => { o.if.splice(i, 1); }) }))),
+  h('div', { class: 'tbr-foot' }, h('button', { class: 'tbr-add', 'data-cond': 'add', onclick: (e) => condPicker(e.currentTarget, (c) => commit('Add condition', (o) => o.if.push(c))) }, list.length ? '+ and\u2026' : '+ ' + add),
+    list.length > 1 ? h('button', { class: 'tbr-add', title: 'Conditions joined by and / or', onclick: () => commit('All / any', (o) => { if (o.any) delete o.any; else o.any = true; }) }, owner.any ? 'any of these \u25be' : 'all of these \u25be') : null));
+}
+export { condPicker };
 // a fresh action of a verb, keeping the old target when it makes sense
 function newAction(verb, old, ctx, rule) {
   const g = old?.group ?? old?.target ?? guessTarget(ctx, rule);

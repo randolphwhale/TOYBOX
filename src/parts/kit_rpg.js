@@ -286,12 +286,20 @@ class LootChest extends Mech {
     if (!this.opened && this.refs.gem) { this.refs.gem.rotation.y += dt * 2; if ((this.fxT -= dt) <= 0) { this.fxT = 1.2; this.burst('sparkle', this.world(0, 0.9, 0), { count: 2, color: 0xfff2b0 }); } }
   }
   setOpened() { this.opened = true; this.dropped = true; this.openT = 0; if (this.refs.lid) this.refs.lid.rotation.x = -1.95; if (this.refs.inner) this.refs.inner.visible = false; for (const k of ['pad', 'shackle']) if (this.refs[k]) this.refs[k].visible = false; }
+  // a chest set to open on a signal has no other way in; the signal needs no key. One that fills up again shuts itself first
+  get bySignal() { const s = this.part.props?.$inside; return !!s && s.when === 'signal'; }
+  onInside(given) { if (!given && this.bySignal) { this.opened = false; this.dropped = false; this.openT = 0; if (this.refs.lid) this.refs.lid.rotation.x = 0; } }
   interact() {
     if (this.opened) return;
+    if (this.bySignal) { say(this, 'It will not open by hand.'); this.sfx('empty'); this.visScale.set(1.06, 0.94, 1.06); return; }
     if (bool(this.part, 'locked', false)) {
       if (!this.ctx.game?.useKey?.()) { say(this, 'Locked. It needs a key.'); this.sfx('empty'); this.visScale.set(1.06, 0.94, 1.06); return; }
       for (const k of ['pad', 'shackle']) if (this.refs[k]) this.refs[k].visible = false; this.sfx('unlock');
     }
+    this.openUp();
+  }
+  openUp() {
+    if (this.opened || this.inactive) return; for (const k of ['pad', 'shackle']) if (this.refs[k]) this.refs[k].visible = false;
     this.opened = true; this.openT = 0.001; if (this.refs.inner) this.refs.inner.visible = true;
     if (bool(this.part, 'once', true)) this.spend();
     this.sfx('chest', { pitch: 1 }); this.sfx('pop', { pitch: 0.8 });
@@ -299,7 +307,7 @@ class LootChest extends Mech {
     try { this.ctx.rules?.fire?.('chestOpened', { group: this.label, entity: this }); } catch (e) {}
   }
   spill() {
-    if (this.part.props?.$inside) { this.ctx.inside?.fire(this, 'opened', this.world(0, 0.7, 0)); if (this.ctx.inside?.of(this)?.none) say(this, 'Empty... just dust.', 2); return; }
+    if (this.part.props?.$inside) { this.ctx.inside?.fire(this, this.bySignal ? 'signal' : 'opened', this.world(0, 0.7, 0)); if (this.ctx.inside?.of(this)?.none) say(this, 'Empty... just dust.', 2); return; }
     const L = this.ctx.loot, at = this.world(0, 0.7, 0.3); if (!L) return;
     if (str(this.part, 'contents', 'table') === 'clothes_item') { const { gives = 'hat:cap', colours = null, dress = null } = this.part.props || {}; L.drop(at, [{ kind: 'clothes', key: gives, colours, dress }]); return; }
     const drops = L.roll(str(this.part, 'table', 'treasure_s') || 'treasure_s'); L.drop(at, drops);

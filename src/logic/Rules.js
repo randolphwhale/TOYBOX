@@ -821,6 +821,8 @@ export function createRules(ctx) {
     },
     stopTimer(name) { if (name == null) { timers.length = 0; return true; } const i = timers.findIndex((t) => t.name === str(name)); if (i < 0) return false; timers.splice(i, 1); try { C.events?.emit?.('ruleTimer', { name: str(name), left: 0, done: false, stopped: true }); } catch (e) {} return true; },
     timer(name) { return timers.find((t) => t.name === str(name)) || null; },
+    // conditions asked for from outside a rule: a loot table (parts/lootRules.js)
+    holds: (list, any = false) => conds({ r: { if: asArr(list), any } }, {})[0],
     explain(id) { const cr = findRule(id); return cr ? describeRule(cr.r) : ''; },
     describe: describeRule,
     onLog(fn) { if (typeof fn !== 'function') return () => {}; logSubs.add(fn); return () => logSubs.delete(fn); },

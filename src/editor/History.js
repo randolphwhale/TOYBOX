@@ -101,3 +101,5 @@ export class History {
   get canUndo() { return this.undoStack.length > 0; }
   get canRedo() { return this.redoStack.length > 0; }
 }
+// several changes made one after another, as one undo step
+export function asOneStep(H, label, fn) { const n = H.undoStack.length; fn(); const did = H.undoStack.splice(n); if (did.length) H.push(did.length > 1 ? new Batch(did, label) : did[0], false); }

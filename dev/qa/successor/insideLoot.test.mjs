@@ -78,4 +78,24 @@ ok('clothes that find rare drops');
   s.w.ctx.loot.take({ kind: 'piece', item: { piece: 'gem' } }); s.run(120); assert.equal(only(s, 'gem').length, 1, 'a quest that gives a piece'); clean(s);
 }
 ok('enemies, chests, a weapon at least every N draws');
+// ---- conditions, as in a rule: for one thing, for the whole table
+{
+  const night = { if: [{ time: 'night' }] }, day = { if: [{ time: 'day' }] }, t = { ...table([E('heart', 50), { ...E('gem', 50), ...night }]), cases: [{ if: [{ time: 'night' }, { chance: 0 }], ...table([E('coin', 100)]) }, { ...night, ...table([E('key', 30), E('nothing', 70)], [E('gem', 1)]) }] };
+  const count = (o) => { const n = {}, rng = seeded(8); for (let i = 0; i < 2000; i++) for (const d of R.rollPieces(t, {}, rng, 1, o)) n[d.item.piece] = (n[d.item.piece] || 0) + 1; return n; }, is = (time) => (list, any) => { const f = (c) => c.time === time; return any ? list.some(f) : list.every(f); };
+  assert.deepEqual(count(is('day')), { heart: 2000 }, 'by day: its own contents, without what only comes at night'); const n = count(is('night')); assert.equal(n.gem, 2000); assert(Math.abs(n.key / 20 - 30) < 4 && !n.heart && !n.coin, JSON.stringify(n));
+  const seen = []; eachInside(holds(t), (i, d, sure) => seen.push([i.piece, sure])); assert.deepEqual(seen.map((x) => x[0]), ['heart', 'gem', 'coin', 'gem', 'key'], 'all of it is known beforehand'); assert(seen.every((x) => !x[1]), 'and none of it is certain');
+  assert.deepEqual(R.rollPieces({ ...table([{ ...E('key', 1), if: [{ time: 'x' }, { time: 'day' }], any: true }]) }, {}, seeded(1), 1, is('day')).length, 1, 'any of them');
+  // in a level: its clock decides, and so do counters, with no rule in the level
+  const play = (start, vars) => { const s = mkWorld([...flat(), P('wooden_crate', [0, 0, 2], { props: holds({ ...table([E('heart', 100)]), cases: [{ if: [{ var: 'Bells', op: '>=', value: 3 }], ...table([E('coin', 100)]) }, { ...night, ...table([E('gem', 100)]) }] }) })], undefined, undefined, { settings: { time: { v: 1, mode: 'still', start } }, ext: { vars: { Bells: vars } } }); s.settle(5); only(s, 'wooden_crate')[0].onHit({ kind: 'slash', from: s.p, damage: 1 }); s.run(120); clean(s); return ['heart', 'coin', 'gem'].filter((x) => only(s, x).length).join(); };
+  assert.deepEqual([play(12, 0), play(23, 0), play(23, 3)], ['heart', 'gem', 'coin']);
+}
+ok('conditions decide what one line and the whole table give');
+
+// ---- a chest that a signal opens
+{
+  const s = mkWorld([...flat(), P('rpg_loot_chest', [0, 0, 2], { props: { locked: true, $inside: { items: [{ piece: 'gem' }], when: 'signal', channel: 'C' } } })]); s.settle(5); const chest = only(s, 'rpg_loot_chest')[0];
+  chest.interact(); s.run(30); assert.equal(chest.opened, false, 'not by hand'); assert.match(chest.bubble || '', /by hand/); assert.equal(only(s, 'gem').length, 0);
+  s.w.ctx.signals.set('C', true, 'test'); s.run(150); assert.equal(chest.opened, true, 'the signal opens it, lock or not'); assert.equal(only(s, 'gem').length, 1); clean(s);
+}
+ok('a signal opens a chest');
 console.log(n + ' groups passed');

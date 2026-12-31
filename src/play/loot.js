@@ -14,7 +14,7 @@ export function createLoot(ctx) {
   const pity = {}, say = (t) => ctx.game?.toast?.(t), play = (n, o) => ctx.audio?.play?.(n, o);
   const L = {
     rewindSkip: false, pity,
-    roll: (table, key) => rollRewards(table, { rng: () => ctx.rng(), rare: ctx.effects?.total('rareDrops') ?? 1, ext: { loot: tablesOf(ctx.level) }, pityState: pity, key: key || (table && typeof table === 'object' ? tableKey(table) : undefined) }),
+    roll: (table, key) => rollRewards(table, { rng: () => ctx.rng(), rare: ctx.effects?.total('rareDrops') ?? 1, holds: (list, any) => ctx.rules?.holds?.(list, any) ?? false, ext: { loot: tablesOf(ctx.level) }, pityState: pity, key: key || (table && typeof table === 'object' ? tableKey(table) : undefined) }),
     drop(pos, list) {
       let i = 0; for (const d of list) {
         if (d.kind === 'piece') { ctx.inside?.toss(d.item, pos); continue; } const a = (i++ / Math.max(1, list.length)) * Math.PI * 2 + (ctx.rng?.() ?? 0) * 0.6;

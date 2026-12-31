@@ -169,7 +169,7 @@ export function createInside(ctx) {
   // what a loot table gives this time: [its pieces, the rest]
   function rolled(e, table) {
     const t = typeof table === 'string' ? sharedTable(ctx.level, table) : table;
-    if (!ctx.loot) return [t ? rollPieces(t, ctx.level, ctx.rng, ctx.effects?.total('rareDrops') ?? 1).map((x) => ({ item: x.item, from: x.entry })) : [], []];
+    if (!ctx.loot) return [t ? rollPieces(t, ctx.level, ctx.rng, ctx.effects?.total('rareDrops') ?? 1, (list, any) => ctx.rules?.holds?.(list, any) ?? false).map((x) => ({ item: x.item, from: x.entry })) : [], []];
     const got = ctx.loot.roll(typeof table === 'string' ? table : t); return [got.filter((d) => d.kind === 'piece').map((d) => ({ item: d.item, from: d.entry })), got.filter((d) => d.kind !== 'piece')];
   }
   Object.assign(S, {
@@ -204,7 +204,7 @@ export function createInside(ctx) {
       for (let i = S.list.length - 1; i >= 0; i--) {
         const r = S.list[i], e = r.e; if (e.alive === false) { S.list.splice(i, 1); continue; }
         if (r.t > 0 && (r.t -= dt) <= 0) { r.given = false; try { e.onInside?.(false); } catch (err) { console.error('[inside]', err); } }
-        if (r.set.when === 'signal') { const on = !!ctx.signals?.get?.(r.set.channel); if (on && !r.was) S.fire(e, 'signal'); r.was = on; }
+        if (r.set.when === 'signal') { const on = !!ctx.signals?.get?.(r.set.channel); if (on && !r.was) { if (e.openUp && !r.given) e.openUp(); else S.fire(e, 'signal'); } r.was = on; }
         if (r.set.hint && !r.given && !e.inactive && (r.hint -= dt) <= 0) { r.hint = 3.5; hint(e); }
         if (r.shake > 0) { r.shake = Math.max(0, r.shake - dt); const k = Math.sin(r.shake * 34) * r.shake * 0.22; e.visScale.set(1 + k, 1 - k, 1 + k); if (!r.shake) e.visScale.set(1, 1, 1); }
       }
