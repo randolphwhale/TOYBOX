@@ -44,7 +44,12 @@ await test('the maker\u2019s panel: clothes, boosts and lines', async () => {
 const who = [['party_member', [1.4, 0, 3], { name: 'Ada', level: 3, wear: { hat: ['cap'], top: ['longcoat'] }, says: [{ when: '', text: 'I found this coat in a tree. Do not ask.' }, { when: 'hurt', text: 'Let me take over. You look awful.' }] }], ['party_member', [-3, 0, 1], { name: 'Bo', who: 'lad', joins: 'start', wear: { hat: ['tophat'] } }], ['party_member', [-1.5, 0, -1], { name: 'Mirabelle', wear: { hat: null } }]];
 await test('a punch and a bounce do to them what they do to the townsfolk', async () => {
   await load([['party_member', [0, 0, 0], { name: 'Ada' }]]); await play(); await ev(() => { window.__e = app.world.entities.find((x) => x.isMember); app.world.ctx.player.teleport({ x: 0, y: 3.4, z: 0 }); }); await until(() => __e.duckT < 0.2 && app.world.ctx.player.vel.y > 3, null, 8000); await shot('bounced');
-  await ev(() => { const p = app.world.ctx.player; p.teleport({ x: 0, y: 0.05, z: 3 }); __e.onHit({ kind: 'punch', damage: 1, from: p }); }); await sleep(350); await shot('punched'); assert(await ev(() => __e.fleeT > 0)); await until(() => __e.fleeT <= 0 && Math.hypot(__e.pos.x - __e.home.x, __e.pos.z - __e.home.z) < 1, null, 25000);
+  await ev(() => { const p = app.world.ctx.player; p.teleport({ x: 0, y: 0.05, z: 3 }); __e.onHit({ kind: 'punch', damage: 1, from: p }); }); await sleep(350); await shot('punched'); assert(await ev(() => __e.fleeT > 0));
+  // Software rendering can take more than a second per second of play. Keep
+  // the 25 second return deadline on the NPC clock, with a wall-clock guard.
+  const deadline = await ev(() => __e.t + 25);
+  await until(end => __e.t >= end || (__e.fleeT <= 0 && Math.hypot(__e.pos.x - __e.home.x, __e.pos.z - __e.home.z) < 1), deadline, 65000);
+  assert(await ev(end => __e.t <= end && __e.fleeT <= 0 && Math.hypot(__e.pos.x - __e.home.x, __e.pos.z - __e.home.z) < 1, deadline));
 });
 await test('talking to someone lets them join', async () => {
   await load(who); await play(); await shot('meet'); await ev(() => app.world.ctx.player.teleport({ x: 0.6, y: 0.05, z: 3 })); await sleep(600); await key('KeyQ'); await sleep(1200); await key('Enter'); await sleep(700); await shot('talk'); for (let i = 0; i < 4 && !(await ev(() => app.world.ctx.crew.has('ada'))); i++) await key('Enter'); assert(await ev(() => app.world.ctx.crew.has('ada') && app.world.ctx.crew.has('bo')));
