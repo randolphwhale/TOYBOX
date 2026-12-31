@@ -39,13 +39,31 @@ for (const C of [BnbGame, Decathlon]) if (C) ok(!/this\.kept/.test(C.toString())
   const save = start('g2'), w = await world(save); for (let i = 0; i < 20; i++) w.update(1 / 60); w.game.setCheckpoint(w.player.pos.clone(), 0); for (let i = 0; i < 20; i++) w.update(1 / 60);
   athHub(w.ctx).store.bests.jump = 6; w.player.kill('fall'); for (let i = 0; i < 200; i++) w.update(1 / 60); ok(!w.player.dead && save.data.athletics?.bests.jump === 6, 'a record outlives him', JSON.stringify(save.data.athletics?.bests)); }
 const alone = await world(null); ok(athHub(alone.ctx).store.bests.dash === 3 && acquireFusion(alone.ctx).found.steam_blast === 2, 'a level on its own has what the browser keeps');
+{
+  const { ensureHeroes, saveHeroData, STORE_KEY } = await import('../../../src/systems/heroes.js');
+  saveHeroData({ hero: 'clover', outfit: { hat: 'leafcrown' } });
+  const browser = disk.get(STORE_KEY);
+  const open = async save => ensureHeroes((await world(save)).ctx);
+  const a = await open(start('heroes-a'));
+  ok(a.hero.id === 'lad' && !a.data.outfit.hat, 'a new game ignores standalone hero and outfit');
+  a.data.outfit = { hat: 'space' }; a.swap('nova');
+  const b = await open(start('heroes-b')), other = await open(createSaveApi({ gameId: 'heroes-a', slot: 1 }));
+  ok([b, other].every(h => h.hero.id === 'lad' && !h.data.outfit.hat), 'neither game nor file shares a pick');
+  const back = await open(start('heroes-a')); back.refreshOutfit();
+  ok(back.hero.id === 'nova' && back.data.outfit.hat === 'space', 'a reload keeps both choices');
+  const loose = createSaveApi({ data: emptySave() });
+  (await open(loose)).swap('dusty');
+  ok((await open(loose)).hero.id === 'dusty', 'a game without files remembers the choice');
+  const own = await open(null);
+  ok(own.hero.id === 'clover' && own.data.outfit.hat === 'leafcrown' && disk.get(STORE_KEY) === browser, 'standalone picks are intact');
+}
 // ---- no new store that every game shares. Settings of the player and tools of the maker may have one; what is earned or found may not: use gameStore()
 {
   const { readFileSync, readdirSync } = await import('node:fs'), root = new URL('../../../src/', import.meta.url), found = new Map();
   for (const f of readdirSync(root, { recursive: true })) if (f.endsWith('.js')) for (const m of readFileSync(new URL(f.replaceAll('\\', '/'), root), 'utf8').matchAll(/['"`](toybox\.[\w.]+)/g)) if (!found.has(m[1])) found.set(m[1], f);
   const settings = 'controls camera audio settings ui shell front school polygon coach coachseen clipboard gameeditor stamps motion editor.prefs buddy rules.view thumbs share library smallscreen.ok skipTitle forceTitle probe autosave levels games game. save. testsave.'.split(' ');
-  const inSave = 'stable pals athletics dogfight fusion cards arcade scorecards challenge mode.best kart.ghosts'.split(' '); // for a level on its own only; in a game its save holds them
-  const waiting = 'garage collection hero'.split(' '); // The old shared sticker record has been retired.
+  const inSave = 'stable pals athletics dogfight fusion cards arcade scorecards challenge mode.best kart.ghosts hero'.split(' '); // for a level on its own only; in a game its save holds them
+  const waiting = 'garage collection'.split(' '); // The old shared sticker record has been retired.
   const known = new Set([...settings, ...inSave, ...waiting]), strange = [...found].filter(([k]) => !known.has(k.slice(7).replace(/\.v\d+$/, ''))); ok(found.size > 20 && !strange.length, 'every store in the browser is known', strange.map((x) => x.join(' in ')).join(', '));
 }
 console.log(`gameStores: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
