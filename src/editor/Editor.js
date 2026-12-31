@@ -672,9 +672,10 @@ export class Editor {
   hitPart(surfaceOnly = false) {
     this.scene3d.partsGroup.updateMatrixWorld();
     const objs = this.scene3d.cullForRay(this.raycaster.ray, surfaceOnly ? this.surfacePickables(null) : this.scene3d.getPickables());
+    this.raycaster.camera ||= this.camera; // a glow is a sprite, which can't be measured without it
     const hits = this.raycaster.intersectObjects(objs, true);
     let solid = null;
-    for (const h of hits) { let o = h.object; while (o && o.userData.partId === undefined) o = o.parent; if (o && (o.visible !== false || o.userData.inJoin) && this.store.get(o.userData.partId)) { solid = { id: o.userData.partId, hit: h }; break; } }
+    for (const h of hits) { let o = h.object; if (o.name === 'halo') continue; while (o && o.userData.partId === undefined) o = o.parent; if (o && (o.visible !== false || o.userData.inJoin) && this.store.get(o.userData.partId)) { solid = { id: o.userData.partId, hit: h }; break; } }
     return surfaceOnly ? solid : this.volumeHit(solid) || solid;
   }
   // p2_tabpick ("I can't select a placed piece of encounter grass"): Volumes-layer parts (zones, triggers, camera / view volumes, currents)

@@ -10,7 +10,7 @@
 //   turn(part): moves an old setting to its new name, before `drop`
 //   word: the id is an ordinary word too, so only rules that bring in a piece are changed, not every text that says it
 //   gear: the weapon's own id, as starting gear, chests and rules name it: { from, to }
-export const PIECES_VERSION = 11;
+export const PIECES_VERSION = 13;
 const oldKind = (p) => ['pine', 'palm'].includes(p.props?.variant);
 const sized = (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {}));
 export const SPLITS = [
@@ -43,6 +43,8 @@ export const SPLITS = [
   { v: 11, from: 'fan', to: 'updraft_fan', word: true },
   { v: 11, from: 'crumble_platform', to: 'crumble_block' },
   ...['bookcase', 'dining_table', 'floor_lamp', 'pine_bed', 'stool', 'stove'].map((k) => ({ v: 11, from: 'home_f_base_' + k, to: 'home_f_' + k })),
+  // 12 is taken on the successor branch
+  { v: 13, from: 'rpg_signpost', to: 'waypost', look: ['light', 'paint', 'timber', 'stone'] },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;

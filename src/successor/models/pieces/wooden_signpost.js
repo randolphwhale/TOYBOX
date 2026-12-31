@@ -19,7 +19,7 @@ const planks = (shape) => ROWS.map(([c, d], i) => {
 const buf = (G) => { const g = new THREE.BufferGeometry(), A = THREE.Float32BufferAttribute; g.setAttribute('position', new A(G.P, 3)); g.setAttribute('normal', new A(G.N, 3)); g.setAttribute('uv', new A(G.U, 2)); return g; };
 const push = (G, p, n, u) => { for (let i = 1; i < p.length - 1; i++) for (const k of [0, i, i + 1]) { G.P.push(...p[k]); G.N.push(...n); G.U.push(...u[k]); } };
 const edgeU = (k) => (4 * CW + 2 + k * (S - 4 * CW - 4)) / S;
-function sawn(pts, T, { b = 0.016, col = 0, off = 0, span = 1 } = {}) { // span: how much of the painted board's width shows, so grain is equally broad on every plank
+export function sawn(pts, T, { b = 0.016, col = 0, off = 0, span = 1 } = {}) { // span: how much of the painted board's width shows, so grain is equally broad on every plank
   const G = { P: [], N: [], U: [] }, n = pts.length, D = T / 2, ys = pts.map((p) => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const U = (k) => (col * CW + 2 + k * (CW - 4)) / S, uv = (x, y) => [U((y1 - y) / (y1 - y0) * span), x / 1.6 + off];
   const N = pts.map((p, i) => { const q = pts[(i + 1) % n], x = q[0] - p[0], y = q[1] - p[1], l = Math.hypot(x, y); return [y / l, -x / l]; });
@@ -32,7 +32,7 @@ function sawn(pts, T, { b = 0.016, col = 0, off = 0, span = 1 } = {}) { // span:
   return buf(G);
 }
 // square timber standing up, through sections [y, half width, half depth, chamfer]
-function timber(R, { col = 0 } = {}) {
+export function timber(R, { col = 0 } = {}) {
   const G = { P: [], N: [], U: [] }, oct = ([y, x, z, c]) => [[x - c, z], [x, z - c], [x, c - z], [x - c, -z], [c - x, -z], [-x, c - z], [-x, z - c], [c - x, z]].map(([a, d]) => V3(a, y, d)), W = Math.max(...R.map((r) => r[1]));
   for (let k = 0; k < R.length - 1; k++) { const A = oct(R[k]), B = oct(R[k + 1]); for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, q = [A[i], A[j], B[j], B[i]], n = q[2].clone().sub(q[0]).cross(q[3].clone().sub(q[1])).normalize(); push(G, q.map((v) => v.toArray()), n.toArray(), q.map((v) => [(col * CW + CW / 2 + (Math.abs(n.x) > Math.abs(n.z) ? v.z : v.x) / W * (CW / 2 - 2)) / S, v.y / 1.6])); } }
   for (const [r, s] of [[R[0], -1], [R[R.length - 1], 1]]) { const o = oct(r); if (s < 0) o.reverse(); push(G, o.map((v) => v.toArray()), [0, s, 0], o.map((v) => [edgeU(0.5 + v.x / W * 0.45), 0.25 + v.z / W * 0.2])); }

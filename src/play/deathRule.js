@@ -60,5 +60,5 @@ export function kindOf(def) {
   return 'things';
 }
 // Pieces a death can change at all, so that the choice is worth offering. Weapons have their own (editor/PropsPanel.js, "As a weapon")
-export const canChange = (def) => !!def && !def.hidden && !/^gear_|^goal_star$|checkpoint|zone|^home_|station|shrine/.test(def.id)
+export const canChange = (def) => !!def && !def.hidden && !/^gear_|^goal_star$|checkpoint|zone|^home_|station|shrine|^waypost$|^rpg_signpost$/.test(def.id)
   && (kindOf(def) !== 'things' || !!def.tags?.includes('breakable') || THING.test(def.id) || /crumble|brick/.test(def.id) || ['vehicles', 'mounts'].includes(def.category));

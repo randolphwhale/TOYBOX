@@ -5,10 +5,10 @@
 //   reveal(metres | 'chests' | 'all')     pins() -> [{ kind, pos, label, icon? }]     posts() -> [{ key, label, pos?, level?, near }]
 //   light(waypost) -> newly found?     lit(waypost)     mayTravel() -> null or why not     travel(post)     rev: goes up when it changes
 // What he knows of a level never goes back when he dies, and is kept in the save (data.map: { level: { f, p: [wayposts] }, chests }).
-import { asksForMap, mapBounds, mapOf } from '../core/map.js';
+import { POSTS, asksForMap, mapBounds, mapOf } from '../core/map.js';
 import { currentRoom, room as areaOf } from '../game/Areas.js';
 
-const SIGHT = 15, POST = 'rpg_signpost';
+const SIGHT = 15;
 const pack = (a) => { let s = ''; for (let i = 0; i < a.length; i += 6) { let v = 0; for (let k = 0; k < 6; k++) if (a[i + k]) v |= 1 << k; s += String.fromCharCode(48 + v); } return s; };
 const unpack = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = ((s.charCodeAt((i / 6) | 0) - 48) >> (i % 6)) & 1; return a; };
 export function createMap(ctx) {
@@ -48,7 +48,7 @@ export function createMap(ctx) {
       if (!on || cfg.travel === 'off') return []; const p = ctx.player?.pos, out = things().filter((e) => e.isWaypost && e.alive !== false && M.lit(e)).map((e) => ({ key: idOf(e), label: e.label, pos: e.pos, yaw: e.yaw, near: !!p && e.pos.distanceTo(p) < 4.5 }));
       const R = ctx.gameInfo?.runner; if (R?.levelFor) for (const k of Object.keys(store())) { // those of the other levels of the game
         const [id, room] = k.split('/'); if (k === key || !postsIn(k).length || !R.levelExists?.(id) || !R.isUnlocked?.(id)) continue; const l = R.levelFor(id), parts = !room || currentRoom(l) === room ? l?.parts : areaOf(l, room)?.level?.parts;
-        for (const q of parts || []) if (q?.type === POST && postsIn(k).includes(String(q.id))) out.push({ key: k + ':' + q.id, label: q.props?.name || 'Village Square', level: id, area: room || null, name: (room && room !== 'main' && areaOf(l, room)?.label) || R.levelName?.(id) || l.name, at: { pos: q.pos, yaw: ((+q.yaw || 0) * Math.PI) / 180 } });
+        for (const q of parts || []) if (POSTS.includes(q?.type) && postsIn(k).includes(String(q.id))) out.push({ key: k + ':' + q.id, label: q.props?.name || 'Village Square', level: id, area: room || null, name: (room && room !== 'main' && areaOf(l, room)?.label) || R.levelName?.(id) || l.name, at: { pos: q.pos, yaw: ((+q.yaw || 0) * Math.PI) / 180 } });
       }
       return out;
     },

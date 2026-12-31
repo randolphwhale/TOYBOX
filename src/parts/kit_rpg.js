@@ -8,12 +8,13 @@
 //   rpg_companion_recruit  Companion: one of 12 companions (6 roles); talk to recruit (optional price / level); follows and fights
 //   rpg_level_gate         Level Gate: bars that rise once the hero reaches a level, a stat, finishes a quest or carries an item
 //   rpg_level_zone         Level Zone: a volume setting the level (range) of foes inside it; elite zones too
-//   rpg_signpost           Waypost: found once, it becomes a fast-travel point on the journal map
+//   waypost (legacy: rpg_signpost)   Waypost: found once, it becomes a fast-travel point on the journal map
 //   rpg_map_marker         Map Marker: a named spot for Go to / Use at / Escort quest steps, with an optional map pin
 //   rpg_rest_spot          Campsite: full heal, and it becomes your checkpoint
 //   rpg_companion, rpg_drop (hidden)  a companion brought from another level; a loot drop that flies to the hero
 // Export rpgShowcase: "Thistlewick", a village with quests, a shop, a shrine and companions, and the Hollow Keep below it.
 import { partyMember } from './party_member.js';
+import { waypost } from './waypost.js';
 import { itemInfo } from '../systems/items/items.js';
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
@@ -377,11 +378,11 @@ class Waypost extends Mech {
   step(dt, ctx) {
     this.hub.tick(dt); tickBubble(this, dt);
     const M = ctx.map; if (!M) return; const on = M.lit(this);
-    if (on !== this.lit) { this.lit = on; const g = this.refs.glass; if (g) g.material = on ? this.object3D.userData.glassOn : this.object3D.userData.glassOff; }
+    if (on !== this.lit) { this.lit = on; this.show?.(on); const g = this.refs.glass; if (g) g.material = on ? this.object3D.userData.glassOn : this.object3D.userData.glassOff; }
     // walking past one is enough to find it
     if (!on) { const p = this.player; if (p && p.pos.distanceTo(this.pos) < 3.2) this.activate(); }
   }
-  activate() { if (this.ctx.map?.light(this)) { this.burst('sparkle', this.world(-0.45, 2.3, 0), { count: 20, color: 0x8fd8ff }); this.sfx('chime'); say(this, `${this.label} found!`, 2.5); } }
+  activate() { if (this.ctx.map?.light(this)) { this.burst('sparkle', this.world(...(this.lamp || [-0.45, 2.3, 0])), { count: 20, color: this.glow ?? 0x8fd8ff }); this.sfx('chime'); say(this, `${this.label} found!`, 2.5); } }
   interact() { this.activate(); this.ctx.journal?.open('map'); }
   dispose() { try { this.hub.remove(this); } catch (e) {} super.dispose?.(); }
 }
@@ -514,7 +515,7 @@ const defs = [
     buildMesh: (part, kit) => compMesh(part, kit),
     create: (part, ctx) => new Companion(part, ctx),
   },
-  partyMember,
+  partyMember, waypost(Waypost),
   {
     ...common, id: 'rpg_companion', category: 'items', label: 'Companion (travelling)', hidden: true, size: [1, 1.6, 1], scaleMode: 'none', npc: true,
     tags: ['rpg', 'companion'], description: 'A party member carried over from another level (play/helpers.js puts it there)',

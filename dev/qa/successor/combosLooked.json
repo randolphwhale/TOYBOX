@@ -167,6 +167,10 @@
   "shows": "colour roof, colour timber, colour board, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; the cork follows the boards and the pins follow the roof. The papers keep their colours."
  },
+ "waypost": {
+  "shows": "colour light, colour paint, colour timber, colour stone, size uniform",
+  "found": "Every size and colouring drawn from above and below. The iron of the lantern keeps its own colour, the light and its glow follow the picked one, and nothing is missing or cut through. No faults seen."
+ },
  "wooden_crate": {
   "shows": "colour wood, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."

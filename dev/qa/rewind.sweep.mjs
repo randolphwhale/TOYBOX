@@ -60,6 +60,7 @@ async function probe(level) {
   const w = await makeWorld({ ...structuredClone(level), settings: { ...level.settings, onDeath: 'checkpoint', timeLimit: 0 } });
   const inp = stubInput(); setInput(w, inp);
   try {
+    for (const e of w.entities) if (e.isWaypost) e.activate(); // what he knows of the map stays when he dies, so it is found before the checkpoint
     run(w, 40);
     if (w.player.dead) return { skip: 'dead at start' };
     if (w.game.finished) return { skip: 'won at start' };
