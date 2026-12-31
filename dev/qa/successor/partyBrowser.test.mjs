@@ -29,7 +29,12 @@ await test('clothes can improve a custom stat',async()=>{
 await test('town clothing',async()=>{
   await load([['townsperson',[1.4,0,6],{name:'Rose',who:'lass',hairStyle:'short',faceStyle:'freckles',skinTone:'bronze',hairTint:'gold',wander:0,wear:{hat:['cap']}}],['townsperson',[-1.4,0,6],{name:'Jim',who:'lad',hairStyle:'long',skinTone:'honey',hairTint:'black',wander:0,wear:{hat:['toque'],neck:['kerchief'],top:['smock']}}]]);
   await ev(()=>app.editor.setSelection(['p2']));await sleep(1200);await shot('resident');
-  await section('personAppearance');await shot('features');await section('memberClothes');await ev(()=>document.querySelector('[data-open=member-clothes]').click());await sleep(1400);await shot('resident-clothes');
+  await section('personAppearance');
+  await change('[data-sec=personAppearance] select[aria-label=Hair]', 'long');
+  await sleep(500);assert.equal((await props('p2')).hairStyle,'long');
+  await change('[data-sec=personAppearance] select[aria-label=Hair]', 'short');
+  await sleep(500);assert.equal((await props('p2')).hairStyle,'short');
+  await shot('features');await section('memberClothes');await ev(()=>document.querySelector('[data-open=member-clothes]').click());await sleep(1400);await shot('resident-clothes');
   await ev(()=>document.querySelector('.we-modal .we-tile').click());await sleep(450);assert.equal((await props('p2')).wear.hat,null);
   await ev(()=>app.editor.ui.modal.close());await sleep(300);await play();await sleep(5000);await shot('town');
   assert.equal(await ev(()=>app.world.entities.filter(e=>e.part?.type==='townsperson' && e.doll && !e.isMember).length),2);
@@ -61,4 +66,5 @@ await test('the party page', async () => {
 });
 await test('they run, jump and swing as anyone', async () => { await key('Digit9'); await key('Digit9'); await pg.keyboard.down('KeyW'); await sleep(700); await key('Space'); await shot('run'); await pg.keyboard.up('KeyW'); await sleep(600); assert(await ev(() => { const p = app.world.ctx.player; return p.pos.z < 2.5 && !p.dead; })); });
 await close(); finish({ name: 'partyBrowser', status: offenders.length || errors.length ? 'FAIL' : 'PASS', summary: `${n} checks`, metrics: { checks: n }, offenders: [...offenders, ...errors.slice(0, 5)] });
+
 
