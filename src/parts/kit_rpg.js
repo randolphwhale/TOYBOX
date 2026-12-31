@@ -8,6 +8,7 @@
 //   rpg_companion_recruit  Companion: one of 12 companions (6 roles); talk to recruit (optional price / level); follows and fights
 //   rpg_level_gate         Level Gate: bars that rise once the hero reaches a level, a stat, finishes a quest or carries an item
 //   rpg_level_zone         Level Zone: a volume setting the level (range) of foes inside it; elite zones too
+//   map_marker, level_gate, campsite (legacy: rpg_map_marker, rpg_level_gate, rpg_rest_spot): rpg_places.js
 //   waypost (legacy: rpg_signpost)   Waypost: found once, it becomes a fast-travel point on the journal map
 //   rpg_map_marker         Map Marker: a named spot for Go to / Use at / Escort quest steps, with an optional map pin
 //   rpg_rest_spot          Campsite: full heal, and it becomes your checkpoint
@@ -15,6 +16,7 @@
 // Export rpgShowcase: "Thistlewick", a village with quests, a shop, a shrine and companions, and the Hollow Keep below it.
 import { partyMember } from './party_member.js';
 import { waypost } from './waypost.js';
+import { campsite, levelGate, mapMarker } from './rpg_places.js';
 import { itemInfo } from '../systems/items/items.js';
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
@@ -523,7 +525,7 @@ const defs = [
     buildMesh: (part, kit) => compMesh(part, kit),
     create: (part, ctx) => new Companion(part, ctx),
   },
-  partyMember, waypost(Waypost),
+  partyMember, waypost(Waypost), mapMarker(MapMarker), levelGate(LevelGate), campsite(RestSpot),
   {
     ...common, id: 'rpg_companion', category: 'items', label: 'Companion (travelling)', hidden: true, size: [1, 1.6, 1], scaleMode: 'none', npc: true,
     tags: ['rpg', 'companion'], description: 'A party member carried over from another level (play/helpers.js puts it there)',

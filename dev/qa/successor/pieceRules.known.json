@@ -26,6 +26,8 @@
    "entry_point": "not a sign: a mark for the maker, gone in play"
   },
   "solid": {
+   "map_marker": "the pin is solid; the pennant is cloth",
+   "campsite": "the bedroll and the ring of stones are solid; the flame is not",
    "race_finish": "the poles are solid; the cloth tied between them is not, as in the gallery w approved",
    "ch_goal_pole": "the pole and its foot are solid; the flag is cloth, as in the gallery w approved",
    "md_finish_zone": "the poles, their feet and the mat are solid; the flags are cloth, as in the gallery w approved",

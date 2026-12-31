@@ -14,13 +14,13 @@ export function cleanMap(m) {
 export function mapOf(settings, level) { const x = level?.ext?.rpg, old = x ? cleanMap({ on: x.map === false ? false : undefined, fog: x.fog }) : null, m = { ...old, ...cleanMap(settings?.map) }; return { on: m.on, fog: m.fog !== false, marks: m.marks !== false, travel: m.travel || '' }; }
 // what here asks for a map, in words, or false
 export function asksForMap(level) {
-  const P = level?.parts || []; if (P.some((p) => POSTS.includes(p?.type))) return 'a Waypost is placed'; if (P.some((p) => p?.type === 'rpg_map_marker' && p.props?.pin !== false)) return 'a Map Marker is placed';
+  const P = level?.parts || []; if (P.some((p) => POSTS.includes(p?.type))) return 'a Waypost is placed'; if (P.some((p) => /^(rpg_)?map_marker$/.test(p?.type) && p.props?.pin !== false)) return 'a Map Marker is placed';
   if (level?.settings?.systems?.map?.on === true) return 'the small map is on screen'; return oldRpg(level);
 }
 export const mapHere = (settings, level) => { const m = mapOf(settings, level); return m.on ?? !!asksForMap(level); };
 
 const r2 = (part, size) => { const s = Array.isArray(part.scale) ? part.scale : [1, 1, 1]; return [Math.abs((size?.[0] || 2) * (+s[0] || 1)), Math.abs((size?.[1] || 1) * (+s[1] || 1)), Math.abs((size?.[2] || 2) * (+s[2] || 1))]; };
-const SKIP = /^(start|checkpoint|territory|formation|entry_point|rpg_(map_marker|level_zone|drop)|mv_room|vw_|md_|logic_|wave_|cam_|light_|sound_|music_|sky_)|_zone$|_volume$|trigger/;
+const SKIP = /^(start|checkpoint|territory|formation|entry_point|map_marker|rpg_(map_marker|level_zone|drop)|mv_room|vw_|md_|logic_|wave_|cam_|light_|sound_|music_|sky_)|_zone$|_volume$|trigger/;
 const ROUND = /tree|bush|shrub|rock|boulder|planet|round|disc|disk|cylinder|pillar|column|barrel|dome|island|mushroom|pond|stump|flower|cactus|fountain|well|ring|wheel/;
 // what lies on the ground here, lowest first: [{ x, z, y (its top), w, d, yaw, look: 'land' | 'water' | 'danger' | 'wall' | 'tree', round }]
 export function footprints(level, defOf) {

@@ -22,7 +22,8 @@ import { registerTriggers } from '../logic/vocab.js';
 registerTriggers({
   satDown: { fam: 'Story', label: 'the hero sits on GROUP', slots: ['group'] },
   bookRead: { fam: 'Story', label: 'the hero reads a book on GROUP', slots: ['group'] },
-}, ['satDown', 'bookRead']);
+  slept: { fam: 'Story', label: 'the hero sleeps on GROUP', slots: ['group'] },
+}, ['satDown', 'bookRead', 'slept']);
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _box = new THREE.Box3(), _ray = new THREE.Raycaster();
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement && !document.__qaStub;

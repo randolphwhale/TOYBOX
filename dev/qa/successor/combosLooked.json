@@ -7,6 +7,10 @@
   "shows": "colour leaves, size xyz",
   "found": "Clean at every size and colour. Small ones have fewer leaves that look larger; the open underside only shows when it floats."
  },
+ "campsite": {
+  "shows": "colour blanket, colour flame, colour stone, colour wood, size uniform",
+  "found": "Every size and colour from above and below. In black the fire is a black flame, as picked. Undersides are closed."
+ },
  "ch_goal_pole": {
   "shows": "colour dark, colour light, colour ball, colour foot, size none",
   "found": "The flag was not drawn in the game, as on the Finish Line: fixed. The flag keeps its size on short and tall poles; every colour shows on its own part."
@@ -118,6 +122,14 @@
  "lassmobile": {
   "shows": "colour shell, colour trim, colour seat, size none",
   "found": "Nothing wrong. Every colour stays its own on body, stripe, wing and seat; an all black one still reads by its wheels."
+ },
+ "level_gate": {
+  "shows": "colour shield, colour stone, colour iron, size uniform",
+  "found": "The number vanished on a white shield; a pale shield now has a dark sign. All five things it can ask for looked at, shut, opening and open. Nothing sticks out of the beam."
+ },
+ "map_marker": {
+  "shows": "colour pin, colour needle, size uniform",
+  "found": "Every size and colour from above and below: the pin and its pennant keep one colour, the needle its own. Nothing missing or cut through."
  },
  "md_finish_zone": {
   "shows": "colour dark, colour light, colour ball, colour foot, size none",

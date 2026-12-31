@@ -35,10 +35,11 @@ const tidy = (r) => (r.on === undefined ? undefined : r.on ? { on: true, ...(r.o
 export const cleanStats = (v) => tidy(statsOf({ stats: v })), cleanSkills = (v) => tidy(skillsOf({ skills: v }));
 export const newId = (label, list) => { const b = String(label || 'new').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 26) || 'new'; let id = b; for (let i = 2; list.some((x) => x.id === id); i++) id = b + '_' + i; return id; };
 
+export const GATES = ['level_gate', 'rpg_level_gate']; // the Level Gate, and the one from the legacy library
 // what in this level uses stats, or skills, in words, or false
 const all = (level, re) => re.test(JSON.stringify([level?.ext?.rules || 0, level?.ext?.dialogues || 0, level?.settings?.levels?.gives || 0, level?.settings?.wardrobe || 0, level?.settings?.weapons || 0]));
 const piece = (level, f) => (level?.parts || []).some((p) => f(p?.type, p?.props || {}));
-export const asksForStats = (level) => (piece(level, (t, p) => t === 'rpg_level_gate' && p.need === 'stat') && 'a Level Gate asks for a stat') || (piece(level, (t, p) => t === 'rpg_stat_shrine' && ['point', 'blessing'].includes(p.mode ?? 'point')) && 'a Stat Shrine is here') || (all(level, /"(stat:\w+|points:stat)"/) && 'something here gives or asks for a stat') || oldRpg(level);
+export const asksForStats = (level) => (piece(level, (t, p) => GATES.includes(t) && p.need === 'stat') && 'a Level Gate asks for a stat') || (piece(level, (t, p) => t === 'rpg_stat_shrine' && ['point', 'blessing'].includes(p.mode ?? 'point')) && 'a Stat Shrine is here') || (all(level, /"(stat:\w+|points:stat)"/) && 'something here gives or asks for a stat') || oldRpg(level);
 export const asksForSkills = (level) => (piece(level, (t, p) => t === 'rpg_stat_shrine' && p.mode === 'skill') && 'a Stat Shrine gives a skill point') || (all(level, /"(skill:\w+|points:skill|teachSkill|skillLearned)"/) && 'something here gives or asks for a skill') || oldRpg(level);
 const here = (on, why) => (on === false ? false : on ? 'you turned it on' : why());
 export const statsHere = (level) => here(statsOf(level?.settings).on, () => asksForStats(level)), skillsHere = (level) => here(skillsOf(level?.settings).on, () => asksForSkills(level));

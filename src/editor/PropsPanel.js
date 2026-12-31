@@ -77,6 +77,7 @@ import { measuresOf } from '../parts/measures.js';
 import { normalizeMotion, legacyMotion } from '../motion/Mover.js';
 import { getPanel, listPanels } from './panels/registry.js';
 import { getTool } from './tools/registry.js';
+import { CONSUMABLES, KEY_ITEMS } from '../systems/items/items.js';
 
 // @pure-begin  (V2-03: everything between @pure-begin and @pure-end is import-free; dev/qa/text.lint.mjs and dev/qa/v2_palette*.mjs
 // extract this block and import it as a module, so keep it self-contained: no imports, no DOM, no closures over the code below)
@@ -418,7 +419,7 @@ function setNote(key, text, kind = 'warn') { pendingNote = { key, text, kind, t:
 // ------------------------------------------------------------------------------------------------ controls
 // spec: def.props[k]; vals: current values (one per selected part); io: {live(v), commit(v), commitEach?(fn(old) -> new)}
 // opts: {key, label} (units, limit notes, scrub)
-let ownGoals = {}; // the quests and shared goals of the open level (spec.from: 'quests' | 'goals')
+let ownGoals = {}; // the quests and shared goals of the open level and what a bag can hold (spec.from: 'quests' | 'goals' | 'bag')
 let ownStats = null; // the stats of the open level, for an option that asks for one (spec.stats)
 let labelFor = null; // (value) -> nicer label for select options that are part ids (set by renderProps)
 export function control(spec, vals, io, opts = {}) {
@@ -912,7 +913,7 @@ function sizeRows(parts, defs, pick, some = '') {
 export function renderProps(ui, ed) {
   injectCss();
   const body = ui.propsScroll, actions = ui.propsActions;
-  { const st = inForce(ed.store.getLevel()); ownGoals = { quests: { ...oldQuests(ed.store.getLevel().ext?.rpg?.quests), ...st.quests }, goals: st.goals }; }
+  { const st = inForce(ed.store.getLevel()); ownGoals = { quests: { ...oldQuests(ed.store.getLevel().ext?.rpg?.quests), ...st.quests }, goals: st.goals, bag: Object.fromEntries([...KEY_ITEMS, ...CONSUMABLES].map((x) => [x.id, { name: x.label }])) }; }
   ownStats = statsOf(inForce(ed.store.getLevel())).list.map((s) => ({ value: s.id, label: s.label }));
   labelFor = (v) => (typeof v === 'string' ? ed.registry.getDef(v)?.label : null);
   const parts = ed.selectedParts();

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
 const FILE = new URL('./lists.audited.json', import.meta.url), MOST = 40, src = (p) => import('../../../src/' + p), git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
 const [fx, V, inside, S, L, moves, bonus, mut, sys, obj, death] = await Promise.all(['play/effects.js', 'logic/vocab.js', 'parts/insideRules.js', 'core/stats.js', 'core/levels.js', 'play/player/moveset.js', 'systems/items/bonus.js', 'systems/mutators.js', 'game/systemsList.js', 'systems/objectives.js', 'play/deathRule.js'].map(src));
+for (const f of fs.readdirSync(new URL('../../../src/packs/heads/', import.meta.url))) await import('../../../src/packs/heads/' + f); await import('../../../src/systems/fixtures.js'); // what systems add to the rules by themselves
 const vocab = fs.readFileSync(new URL('../../../src/logic/vocab.js', import.meta.url), 'utf8'), asks = vocab.slice(vocab.indexOf('export function describeCondition'), vocab.indexOf('export function describeRule'));
 const says = (o) => Object.entries(o).map(([id, x]) => [id, Array.isArray(x) ? x[0] : x?.label || id]);
 const lists = {
@@ -14,7 +15,7 @@ const lists = {
   'Bonuses drawn at random': bonus.RANDOM.map((r) => { const id = Array.isArray(r) ? r[0] : r.id; return [id, fx.EFFECT_KINDS[id]?.label || id]; }),
   'What gives XP': L.XP_FROM,
   'The usual stats': S.SIX.map((s) => [s.id, s.label]), 'The usual skills': S.TWELVE.map((s) => [s.id, s.label]), 'What a skill costs': S.PRICES,
-  'What a rule can wait for': V.ALL_TRIGGERS.map((id) => [id, V.TRIGGERS[id]?.label || id]),
+  'What a rule can wait for': [...new Set([...V.ALL_TRIGGERS, ...Object.keys(V.TRIGGERS)])].map((id) => [id, V.TRIGGERS[id]?.label || id]),
   'What a rule can ask (conditions)': [...new Set([...asks.matchAll(/c\.(\w+) != null/g)].map((m) => m[1]))].filter((k) => !['collected', 'defeated'].includes(k)).map((k) => [k, k]),
   'What a rule can do': V.ALL_ACTIONS.map((id) => [id, id]),
   'When what is inside comes out': says(inside.WHEN),

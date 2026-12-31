@@ -20,7 +20,7 @@ export default {
     'sneak_lantern_guard', 'bush_hideout', 'sneak_alarm_bell', 'boat', 'hang_glider', 'garage_paint_lime', 'stable_apple',
     'dogfight_raider', 'dogfight_slalom_gate', 'race_ring', 'kt_straight', 'kt_curve_30', 'kt_bank_45', 'kt_ramp_up',
     'race_finish', 'kart_item_box', 'bt_starter', 'bt_healer', 'bt_world_pet', 'pal_treat_meadow', 'card_pack', 'card_duelist',
-    'home_bug_spot', 'home_fishing_spot', 'rpg_stat_shrine', 'rpg_companion_recruit', 'party_member', 'waypost', 'mv_ability_shrine', 'mv_map_station',
+    'home_bug_spot', 'home_fishing_spot', 'rpg_stat_shrine', 'rpg_companion_recruit', 'party_member', 'waypost', 'map_marker', 'level_gate', 'rpg_level_zone', 'campsite', 'mv_ability_shrine', 'mv_map_station',
     'mv_save_station', 'ch_split_gate', 'ch_record_board', 'sport_hoop', 'match_goal_red', 'match_goal_blue', 'fun_bowling_lane',
     'fun_bowling_pin', 'fun_bowling_ball', 'volley_net', 'volley_pingpong_ball', 'ath_sprint_lane', 'fun_arcade_hop_lane',
     'satchel_wood', 'satchel_stone', 'satchel_bench', 'sticker_wall', 'home_f_pine_bed', 'home_f_dining_table',

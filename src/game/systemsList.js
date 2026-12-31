@@ -33,6 +33,7 @@ import { clothesFor, whenHere } from './wardrobeRecord.js';
 import { gameDying, mergeDying, ownDying } from './dying.js';
 import { usesOf } from './weaponsRecord.js';
 import { levelsHere } from '../core/levels.js';
+import { GATES } from '../core/stats.js';
 
 const outfitHas = (l, key, f = () => true) => Object.values(l.settings?.wardrobe?.outfits || {}).some((o) => (o?.[key] || []).some(f)); // an outfit that brings weapons or spells
 const has = (re) => (l) => (l.parts || []).some((p) => re.test(p?.type || ''));
@@ -59,7 +60,7 @@ export const SYSTEMS = [
     need: (l, k) => first(l, k, (t) => HURTS.has(k.cat(t)), 'can hurt Lad') || (rule(l, /"do":"hurt"/) && 'a rule can hurt Lad'), now: (c) => (c.game?.hearts ?? 0) < (c.game?.maxHearts ?? 0),
     matters: 'Lad is hurt or healed. Stays while one more hit is the last', watch: (c) => c.game?.hearts + '/' + c.game?.maxHearts, hold: (c) => c.game?.hearts <= 1 && c.game?.maxHearts > 1 },
   { id: 'levels', label: 'Level and XP', icon: 'star', blurb: 'Lad\u2019s level, in a ring that fills up with XP', el: ['.hud .hud-count.level'], first: 'start', early: true, uses: levelsHere, needs: (c) => c.growth?.level > 1 || c.growth?.xp > 0,
-    need: (l) => (l.parts || []).some((p) => p?.type === 'rpg_level_gate' && (p.props?.need ?? 'level') === 'level') && 'a Level Gate asks for his level', matters: 'Lad gets XP or reaches a level', watch: (c) => c.growth && c.growth.level + '/' + c.growth.xp },
+    need: (l) => (l.parts || []).some((p) => GATES.includes(p?.type) && (p.props?.need ?? 'level') === 'level') && 'a Level Gate asks for his level', matters: 'Lad gets XP or reaches a level', watch: (c) => c.growth && c.growth.level + '/' + c.growth.xp },
   { id: 'damage', label: 'Damage numbers', icon: 'target', blurb: 'What each hit takes, popping up from Lad and enemies', el: ['.hud .hud-dmg'], first: 'start', optional: true,
     free: 'Only for show: the health display says how he is', matters: 'a hit lands' },
   { id: 'map', label: 'Small map', icon: 'map', blurb: 'The ground around Lad, in a corner. The whole map is in the journal', el: ['.hud .hud-map'], first: 'start', optional: true,
