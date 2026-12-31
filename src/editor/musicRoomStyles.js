@@ -126,7 +126,7 @@ export const musicRoomStyles = `
 #music-room .roll>button.key.drum{background:#f3f6fd}
 #music-room .roll>button.key:hover{background-color:#dfe9ff}
 #music-room .roll>button.key.sounding{background:#ffcf6b;color:var(--ink,#2a3252)}
-#music-room .playhead{position:absolute;top:0;bottom:0;left:calc(var(--key) + (100% - var(--key))*var(--at,0));width:2px;background:#e07a00;pointer-events:none;z-index:2;display:none}
+#music-room .playhead{position:absolute;top:0;bottom:0;left:0;width:2px;will-change:transform;background:#e07a00;pointer-events:none;z-index:2;display:none}
 #music-room .playhead.show{display:block}
 
 /* tool dock */

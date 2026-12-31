@@ -267,14 +267,15 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   };
   const leave=()=>{if(line&&!--line.users&&speaking.get(share)===line)speaking.delete(share);line=null};
   if(share)join();
-  const reach=reacher(.2), skips=new Map(); // skips: step -> pitches a hand just played there
+  // more than the theme's: the pictures just after Play can take a quarter of a second, and with .2 a note went missing there
+  const reach=reacher(.32), skips=new Map(); // skips: step -> pitches a hand just played there
   // a speaker in the level slows down with the world, as the theme does
   const pace=()=>spatial==='world'?sd/drag:sd;
   // what is heard now left the page a moment ago: the sound device's own delay (large on wireless headphones)
   // The place in the tune comes from the steps as they were really sent out, so it holds through tempo edits and a slowed world.
   let sent=[]; // [step, when it sounds]
-  const heard=()=>{
-    const t=c.currentTime-(c.outputLatency||c.baseLatency||0);
+  const heard=(ago=0)=>{
+    const t=c.currentTime-(c.outputLatency||c.baseLatency||0)-ago;
     while(sent.length>1&&sent[1][1]<=t)sent.shift();
     const [a,at]=sent[0]||[step,next],[b,to]=sent[1]||[step,next];
     return t<at||to<=at?a+(t-at)/pace():a+(t-at)/(to-at)*(b-a);
@@ -323,8 +324,8 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
       const beat=Math.floor(heard())%score.steps.length;
       if(beat>=0&&beat!==last){last=beat;onStep?.(beat);}
     };
-    // The place in the tune the listener hears, in steps with a fraction; null while counting in.
-    stop.place16=()=>{const at=heard();return at<-1?null:Math.max(0,at)};
+    // The place in the tune the listener hears, in steps with a fraction; null while counting in. ago: or heard that many seconds ago.
+    stop.place16=(ago=0)=>{const at=heard(ago);return at<-1?null:Math.max(0,at)};
     // Where the line stands in the grid, null before the first note. Swing holds back the third sixteenth of each beat, and the line with it.
     stop.line16=()=>{
       const at=heard();if(at<0)return null;

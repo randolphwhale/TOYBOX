@@ -261,6 +261,7 @@ export async function openApp(dist, { width = 960, height = 560, gc = true } = {
   const bootMs = Date.now() - t0;
   await sleep(600);
   await pg.keyboard.press('Escape'); await pg.evaluate(() => document.querySelectorAll('button').forEach((x) => { if (/Got it/.test(x.textContent)) x.click(); }));
+  if (process.env.QA_SLOW && !process.env.FIREFOX) await pg.emulateCPUThrottling(+process.env.QA_SLOW); // a machine that many times slower
   return { b, pg, url, errors, bootMs, async close() { try { await b.close(); } catch (e) {} srv.close(); } };
 }
 // in-page: list showcases with the same keys as showcases() (node)
