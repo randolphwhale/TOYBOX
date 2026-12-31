@@ -1,0 +1,124 @@
+name: Verify game-specific hero choices
+on:
+  push:
+    branches: ['checks/game-outfit-5813a32']
+permissions:
+  contents: read
+jobs:
+  saves:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Check save slots, standalone levels and the piece checklist
+        run: |
+          node dev/qa/successor/gameStores.test.mjs
+          node dev/qa/successor/pieceRules.test.mjs
+      - name: Verify old saves, death and maker choices
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const disk = new Map();
+          globalThis.localStorage = { getItem:k=>disk.get(k)??null, setItem:(k,v)=>disk.set(k,String(v)),removeItem:k=>disk.delete(k) };
+          const {engine,makeWorld}=await import('./dev/qa/lib.mjs'); await engine();
+          const {createSaveApi,emptySave,readSave,writeSave}=await import('./src/game/GameSave.js');
+          const {ensureHeroes,saveHeroData,STORE_KEY}=await import('./src/systems/heroes.js');
+          const lvl={version:1,name:'Hero choices',settings:{},ext:{},parts:[{id:'s',type:'start',pos:[0,0,0],scale:[1,1,1],props:{}},{id:'f',type:'block',pos:[0,-1,0],scale:[20,1,20],props:{}}]};
+          const play=async (id,changes,forced=null)=>{
+            const save=createSaveApi({gameId:id});
+            const level=structuredClone(lvl);
+            level.ext.gameRules={playerChanges:changes}; if(forced)level.settings.hero=forced;
+            const w=await makeWorld(level,{deps:{save,gameInfo:{levelId:'here'}}});
+            return {w,save,h:ensureHeroes(w.ctx)};
+          };
+          saveHeroData({hero:'clover',outfit:{hat:'leafcrown'}});
+          const before=disk.get(STORE_KEY);
+          for(const shares of [true,false]){
+            const id='locked-'+shares;const data=emptySave(); if(shares)delete data.shares;
+            data.hero='dusty';writeSave(id,0,data);
+            const {h,save,w}=await play(id,false);
+            assert.equal(h.hero.id,'dusty');assert.equal(h.data.outfit.hat,undefined);
+            for(let i=0;i<30;i++)w.update(1/60);
+            w.game.setCheckpoint(w.player.pos.clone(),0); for(let i=0;i<30;i++)w.update(1/60);
+            save.data.vars.later=42; h.data.outfit={hat:'space'}; h.swap('nova');
+            assert.equal(readSave(id,0).vars.later,undefined);
+            w.player.kill('fall'); for(let i=0;i<200;i++)w.update(1/60);
+            assert.equal(w.player.dead,false);
+            assert.equal(save.data.heroLook.hero,'nova');assert.equal(save.data.heroLook.outfit.hat,'space');
+            const back=await play(id,false);
+            assert.equal(back.h.hero.id,'nova');assert.equal(back.h.data.outfit.hat,'space');
+            assert.equal((await play(id,false,'clover')).h.hero.id,'clover');
+            assert.equal(disk.get(STORE_KEY),before);
+            console.log('PASS locked choices, death, reload and forced level hero, legacy sharing flag absent:',shares);
+          }
+          let old=emptySave(); delete old.shares; writeSave('old-open',0,old);
+          const first=await play('old-open',true);
+          assert.equal(first.h.hero.id,'clover');assert.equal(first.h.data.outfit.hat,'leafcrown');
+          first.save.commit();
+          saveHeroData({hero:'dusty',outfit:{hat:'space'}});
+          const reload=await play('old-open',true);
+          assert.equal(reload.h.hero.id,'clover');assert.equal(reload.h.data.outfit.hat,'leafcrown');
+          console.log('PASS older shared choice retained when standalone choice changes');
+          process.exit(0);
+          NODE
+  workshop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build and prepare the browser on GitHub
+        run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          npx vite build --outDir /tmp/hero-dist
+      - name: Pick a hat through the Costume Workshop
+        env: { QA_DPR: '0.5' }
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {openApp} from './dev/qa/lib.mjs';
+          const {pg,errors,close}=await openApp('/tmp/hero-dist',{width:1280,height:800});
+          try{
+            for(const changes of [true,false]){
+              await pg.evaluate(changes=>{
+                const b=window.__tbGameBoard;
+                b.newGame({title:changes?'Workshop A':'Workshop B'});
+                const g=b.currentGame(); g.options.playerChanges=changes;b.flush();
+                localStorage.setItem('toybox.hero.v1',JSON.stringify({v:1,hero:'nova',outfit:{hat:'leafcrown'}}));
+                b.playFrom(Object.keys(g.levels)[0]);
+              },changes);
+              await pg.waitForFunction(()=>app.mode==='play' && app.world?.ctx?.heroes && app.runner?.cur);
+              const result=await pg.evaluate(()=>{
+                const ctx=app.world.ctx,h=ctx.heroes;
+                const get=()=>document.querySelector('.w7ws');
+                const choose=(sel,name)=>[...get().querySelectorAll(sel)].find(e=>e.textContent.trim()===name).click();
+                const before=localStorage.getItem('toybox.hero.v1');
+                const initial=[h.hero.id,h.data.outfit.hat||null];
+                h.openWorkshop();choose('.tabs button','Hats');choose('.bd button','Star Helmet');get().querySelector('.go').click();
+                h.refreshOutfit();
+                const saved=ctx.save.data.heroLook.outfit.hat;
+                h.openWorkshop();choose('.tabs button','Hats');
+                const label=get().querySelector('.bd button.on')?.textContent;
+                get().querySelector('.go').click();
+                return {initial,saved,label,untouched:before===localStorage.getItem('toybox.hero.v1')};
+              });
+              console.log('Workshop with player changes',changes,result);
+              assert.deepEqual(result,{initial:['lad',null],saved:'space',label:'Star Helmet',untouched:true});
+              await pg.evaluate(()=>app.exitPlay());
+              await pg.waitForFunction(()=>app.mode!=='play');
+            }
+            assert.deepEqual(errors,[]);console.log('PASS outfit changes through the Costume Workshop with each maker setting');
+          }finally{await close();}
+          NODE
