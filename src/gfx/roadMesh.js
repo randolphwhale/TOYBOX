@@ -4,37 +4,61 @@
 import * as THREE from 'three';
 import { add, cross, dot, len, lift, mul, norm, rimsOf, slabs, spot, sub } from '../terrain/road.js';
 import { solidOf } from '../terrain/laid.js';
-import { roadMaterial } from './roadLook.js';
+import { mirrorOf, roadMaterial } from './roadLook.js';
 
-export const TOP = 0, KERB = 1, RIM = 2, SIDE = 3, UNDER = 4, RAIL = 5, POST = 6;
+export const TOP = 0, RIM = 2, SIDE = 3, UNDER = 4, RAIL = 5, POST = 6;
 const DASH = 6, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Drawer {
-  constructor() { this.p = []; this.n = []; this.a = []; this.b = []; this.i = []; }
-  put(p, n, a, b) { this.p.push(p); this.n.push(n); this.a.push(...a); this.b.push(...b); return this.p.length - 1; }
+  constructor() { this.p = []; this.n = []; this.a = []; this.b = []; this.c = []; this.d = []; this.i = []; }
+  put(p, n, a, b, m = null) { this.p.push(p); this.n.push(n); this.a.push(...a); this.b.push(...b); this.c.push(...(m?.k || NONE)); this.d.push(m?.dash ?? 0); return this.p.length - 1; }
   tri(a, b, c) { const x = cross(sub(this.p[b], this.p[a]), sub(this.p[c], this.p[a])); if (len(x) < 1e-7) return; const s = dot(x, add(add(this.n[a], this.n[b]), this.n[c])); if (s >= 0) this.i.push(a, b, c); else this.i.push(a, c, b); }
   rows(A, B) { for (let k = 1; k < A.length; k++) { this.tri(A[k - 1], A[k], B[k]); this.tri(A[k - 1], B[k], B[k - 1]); } }
   mesh(material, home = (p, n) => [p, n]) {
     if (!this.i.length) return null; const N = this.p.length, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), W = new Float32Array(N * 3), D = new Float32Array(N * 3), f = (a, k) => new THREE.BufferAttribute(a instanceof Float32Array ? a : new Float32Array(a), k);
     this.p.forEach((p, i) => { const [x, y] = home(p, this.n[i]); for (let k = 0; k < 3; k++) { P[i * 3 + k] = x[k]; Q[i * 3 + k] = y[k]; W[i * 3 + k] = p[k]; D[i * 3 + k] = this.n[i][k]; } });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', f(P, 3)); g.setAttribute('normal', f(Q, 3)); g.setAttribute('rdA', f(this.a, 4)); g.setAttribute('rdB', f(this.b, 4)); g.setAttribute('rdP', f(W, 3)); g.setAttribute('rdN', f(D, 3)); g.setIndex(this.i);
-    g.userData.worldUV = true; g.computeBoundingBox(); g.computeBoundingSphere(); const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; m.userData.noBatch = true; return m;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', f(P, 3)); g.setAttribute('normal', f(Q, 3)); g.setAttribute('rdA', f(this.a, 4)); g.setAttribute('rdB', f(this.b, 4)); g.setAttribute('rdC', f(this.c, 4)); g.setAttribute('rdD', f(this.d, 1)); g.setAttribute('rdP', f(W, 3)); g.setAttribute('rdN', f(D, 3)); g.setIndex(this.i);
+    g.userData.worldUV = true; g.computeBoundingBox(); g.computeBoundingSphere(); const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; m.userData.noBatch = true; return material.name === 'road-rainbow' ? mirrorOf(m) : m;
   }
 }
-// What the look needs to know at a cross-section: dashes along it, how much of a junction it is, and how near an end or a shoulder
-export function marksOf(line) {
-  const far = line.ground || line.long, n = Math.max(1, Math.round(far / DASH)), per = line.closed ? n / far : 1 / DASH, ends = line.closed ? [] : [0, line.long], A = line.at;
+// ---- the kerbs: where the road bends, on both sides, each in whole blocks measured along its own edge
+export const KERB_WIDE = 0.78; const BLOCK = 1.05, EASE = 1.7;
+export function kerbsOf(line, kerbs = 'none') {
+  const A = line.at, n = A.length, out = A.map(() => [0, 0, 0, 0]); if (line.look !== 'tarmac' || kerbs === 'none') return out; const bend = kerbs === 'all' ? () => 1 : bendOf(line), ring = line.closed, stop = (i) => Math.abs(A[i].s - (A[i + 1]?.s ?? -1)) < 1e-9 && Math.abs(A[i].h - A[i + 1].h) > 1e-6;
+  for (const k of [0, 1]) {
+    const cut = (q) => q.empty || q.gone || (k ? q.cutLo : q.cutHi) || q.h < 2 || (k ? -q.lo : q.hi) < q.h - 0.01, P = A.map((q) => spot(q, k ? -q.h : q.h)), want = A.map((q) => !cut(q) && bend(q.s) > 0.02);
+    // short gaps between two bends are closed
+    const step = (i) => (i + 1 < n ? i + 1 : ring ? 1 : -1), gap = (i) => { const j = step(i); return j < 0 ? 0 : len(sub(P[j], P[i])); };
+    for (let i = 0; i < n; i++) { const j = step(i); if (j < 0 || !want[i] || want[j]) continue; let far = gap(i), m = j; while (m >= 0 && !want[m] && !cut(A[m]) && far < 9) { far += gap(m); m = step(m); } if (m >= 0 && want[m] && far < 9) for (let x = j; x !== m; x = step(x)) want[x] = true; }
+    if (ring) want[0] = want[n - 1] = want[0] && want[n - 1];
+    // runs of them, going on over the seam of a closed road, broken where its width jumps
+    const seen = new Uint8Array(n), good = (i, j) => want[i] && want[j] && !(j === i + 1 && stop(i)); let whole = ring && want.every(Boolean) && !A.some((_, i) => i + 1 < n && stop(i)); const before = (i) => (i > 0 ? i - 1 : ring ? n - 2 : -1);
+    for (let i = 0; i < n; i++) { if (!want[i] || seen[i]) continue; const p = before(i); if (!whole && p >= 0 && good(p, i) && !(ring && i === n - 1)) { if (!ring || i) continue; }
+      if (!whole && ring && i === 0 && good(n - 2, n - 1)) continue; const run = [[i, 0]]; seen[i] = 1; let j = i, far = 0; for (let c = 0; c < n; c++) { const m = step(j); if (m < 0 || !good(j, m) || seen[m]) { if (whole && m === 1) break; if (!(ring && j === n - 1)) break; } if (j === n - 1 && ring) { run.push([0, far]); seen[0] = 1; if (seen[1] || !good(0, 1)) break; far += len(sub(P[1], P[0])); run.push([1, far]); seen[1] = 1; j = 1; continue; } far += len(sub(P[m], P[j])); run.push([m, far]); seen[m] = 1; j = m; }
+      if (!whole && far < 5) continue; const count = Math.max(2, Math.round(far / BLOCK / 2) * 2), per = count / Math.max(1e-6, far);
+      for (const [m, d] of run) { const e = whole ? 1 : clamp(Math.min(d, far - d) / EASE, 0, 1); out[m][k * 2] = d * per; out[m][k * 2 + 1] = KERB_WIDE * e * (2 - e) * clamp(A[m].h / 3.2, 0.5, 1); } if (whole) { out[n - 1][k * 2] = count; if (run.at(-1)[0] !== n - 1) out[n - 1][k * 2 + 1] = out[0][k * 2 + 1]; } }
+  } return out;
+}
+// What the look needs to know at a cross-section: dashes along it and which of them there are, how much of a junction it is, how near an end or a shoulder, and the kerbs
+export function marksOf(line, kerbs = 'none') {
+  const far = line.ground || line.long, n = Math.max(1, Math.round(far / DASH)), per = n / far, O = line.open || [true, true], ends = line.closed ? [] : [0, line.long].filter((_, i) => O[i]), A = line.at, K = kerbsOf(line, kerbs), no = new Map(A.map((q, i) => [q, i]));
   const cut = A.map((q) => (q.empty ? 1 : clamp((0.85 - Math.min(q.cutHi ? q.hi : q.h, q.cutLo ? -q.lo : q.h) / q.h) / 0.15, 0, 1))), soft = new Map(A.map((q, i) => { let m = 0; for (const way of [-1, 1]) for (let j = i; A[j] && Math.abs(A[j].s - q.s) < 6; j += way) m = Math.max(m, cut[j] * (1 - Math.abs(A[j].s - q.s) / 6)); return [q, m]; }));
+  // a dash is whole or not there: not in a junction, not over a shoulder, not in a very short piece of road between two
+  const along = (q) => (q.g ?? q.s) * per, dash = new Uint8Array(n + 2).fill(1), hit = (a, b) => { for (let k = Math.max(0, Math.floor(a)); k <= Math.min(n + 1, Math.floor(b)); k++) if (k + 0.76 > a && k + 0.24 < b) dash[k] = 0; };
+  A.forEach((q, i) => { const r = A[i + 1]; if (r && (cut[i] > 0.02 || cut[i + 1] > 0.02 || q.gone || r.gone)) hit(along(q) - 0.02, along(r) + 0.02); }); for (const s of line.steps) { const q = A.find((q) => Math.abs(q.s - s.s) < 1e-6); if (q) hit(along(q) - 0.05, along(q) + 0.05); }
+  const lit = (a) => { const k = Math.floor(a), f = a - k; return f < 0.24 ? Math.min(1, dash[k] + (dash[k] ? 0 : k > 0 && dash[k - 1] ? 0 : 0)) : dash[k] ?? 1; };
   return (q) => { const j = soft.get(q) || 0; let e = 99, from = -1;
     for (const s of ends) { const d = Math.abs(q.s - s); if (d < e) { e = d; from = -1; } }
     for (const s of line.steps) { const before = q.s < s.s - 1e-9 || Math.abs(q.s - s.s) < 1e-9 && Math.abs(q.h - s.a) < 1e-6, mine = before ? s.a : s.b, other = before ? s.b : s.a, d = Math.abs(q.s - s.s); if (mine > other && d < e && d < 8) { e = d; from = other; } }
-    return { along: (q.g ?? q.s) * per, j, e: e < 8 ? e : 99, from }; };
+    return { along: along(q), j, e: e < 8 ? e : 99, from, k: K[no.get(q)] || NONE, dash: lit(along(q)) }; };
 }
+const NONE = [0, 0, 0, 0];
 // Round the edge of a free road, from the top outward and down: [out, up, way out, way up, what it is, metres round]
 const bevel = (kind, r = 0.09) => { const o = []; for (let i = 0; i <= 2; i++) { const a = i / 2 * Math.PI / 2; o.push([Math.sin(a) * r, Math.cos(a) * r - r, Math.sin(a), Math.cos(a), kind, a * r]); } return o; };
 const tube = (r) => { const o = []; for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i / 5 * Math.PI * 1.25; o.push([Math.sin(a) * r, Math.cos(a) * r, Math.sin(a), Math.cos(a), RIM, (a + 1.57) * r]); } return o; };
 const profile = (look, thick) => { const o = look === 'rainbow' ? tube(0.2) : bevel(RIM), [x, y] = o.at(-1), low = -thick + 0.06, out = look === 'rainbow' ? 0.02 : x;
   o.push([out, y, 1, 0, SIDE, 0], [out - thick * 0.12, low, 0.9, -0.45, SIDE, thick], [out - thick * 0.12 - 0.05, -thick, 0, -1, UNDER, 0]); return o; };
-const KERBS = [[-0.62, -0.012, -0.3, 0.95], [-0.54, 0.045, -0.35, 0.94], [-0.1, 0.06, 0.1, 0.99], [0.05, -0.05, 1, 0.1]];
+// How high a kerb stands, so far (0..1) in from the edge: a low ramp up from the road
+export const KERB_HIGH = 0.055; export const kerbLift = (x) => (x <= 0 ? 0 : x < 0.16 ? x / 0.16 : x < 1 ? (1 - x) / 0.84 : 0) * KERB_HIGH;
 
 // The barriers beside it: beams round the edge on posts. [out, up] of a beam's middle, half its thickness and half its height
 const BEAMS = { tarmac: [[-0.24, 0.62, 0.07, 0.17]], path: [[-0.24, 0.42, 0.06, 0.08], [-0.24, 0.78, 0.06, 0.08]], rainbow: [[-0.18, 0.66, 0.1, 0.1]] }, POSTS = 3;
@@ -49,19 +73,20 @@ export const railRuns = (line) => rimsOf(line).map((rim) => { const good = longR
   for (let k = 0; k <= n; k++) { const e = rim[(from + k) % n]; if (!good.has(e) || run && Math.sign(run.at(-1).u) !== Math.sign(e.u)) { run = null; if (!good.has(e)) continue; } if (!run) out.push(run = []); run.push(e); } return out.filter((r) => r.length > 1); }).flat();
 
 export function roadMesh(line, { colours, kerbs = 'none', rails = false, posts = [], home } = {}) {
-  const d = new Drawer(), A = line.at, mark = marksOf(line), thick = line.thick, rows = (q) => { const c = []; for (const [x, k] of [[q.lo, 1], [q.lo, 0.6], [0, 0], [q.hi, 0.6], [q.hi, 1]]) c.push(x * k); return c; };
+  const d = new Drawer(), A = line.at, mark = marksOf(line, kerbs), thick = line.thick, kerbed = A.some((q) => { const k = mark(q).k; return k[1] || k[3]; });
+  // across it, from the right edge to the left. With kerbs: up onto them and down again
+  const rows = (q, m) => { const lo = q.lo, hi = q.hi; if (!kerbed) return [[lo, 0], [lo * 0.6, 0], [0, 0], [hi * 0.6, 0], [hi, 0]]; const r = m.k[3], l = m.k[1], L = l ? KERB_HIGH : 0, R = r ? KERB_HIGH : 0; return [[lo, 0], [lo + r * 0.16, R], [lo + r, 0], [(lo + r) * 0.55, 0], [0, 0], [(hi - l) * 0.55, 0], [hi - l, 0], [hi - l * 0.16, L], [hi, 0]]; };
   // ---- the top and the underside
   const bent = line.at.some((q) => q.dl || q.dh); let was = null; const near = (q, u) => { if (!bent || !q.dl && !q.dh) return q.u; const e = 0.15, y = (lift(q, u + e) - lift(q, u - e)) / (2 * e); return norm(sub(q.u, mul(q.l, y))); };
-  A.forEach((q, i) => { if (q.empty) { was = null; return; } const m = mark(q), us = rows(q), jn = (k) => (k < 1 && q.cutLo || k > 3 && q.cutHi ? 1 : k < 2 && q.cutLo || k > 2 && q.cutHi ? Math.max(0.6, m.j) : m.j), same = was && q.s - A[i - 1].s <= 1e-9,
-      put = (list, k, p, n, a, b) => { const o = same && d.p[list[k]]; return d.put(o && len(sub(o, p)) < 2e-3 ? o : p, n, a, b); }, // two cross-sections at one place share their corners exactly, or a hairline shows
-      at = us.map((u, k) => put(was?.at, k, spot(q, u), near(q, u), [u, q.h, m.along, jn(k)], [m.e, m.from, TOP, 0])), inset = thick * 0.12 - 0.04, low = [q.lo + (q.cutLo ? 0 : inset), 0, q.hi - (q.cutHi ? 0 : inset)].map((u, k) => put(was?.low, k, sub(spot(q, u), mul(q.u, thick)), mul(q.u, -1), [u, q.h, m.along, m.j], [99, -1, UNDER, 0]));
+  A.forEach((q, i) => { if (q.empty) { was = null; return; } const m = mark(q), us = rows(q, m), last = us.length - 1, jn = (k) => (k < 1 && q.cutLo || k === last && q.cutHi ? 1 : k < last / 2 && q.cutLo || k > last / 2 && q.cutHi ? Math.max(0.6, m.j) : m.j), same = was && q.s - A[i - 1].s <= 1e-9,
+      put = (list, k, p, n, a, b, m) => { const o = same && d.p[list[k]]; return d.put(o && len(sub(o, p)) < 2e-3 ? o : p, n, a, b, m); }, // two cross-sections at one place share their corners exactly, or a hairline shows
+      at = us.map(([u, y], k) => put(was?.at, k, y ? add(spot(q, u), mul(q.u, y)) : spot(q, u), kerbed && (k === 1 || k === last - 1) && y ? norm(add(near(q, u), mul(q.l, k === 1 ? 0.12 : -0.12))) : near(q, u), [u, q.h, m.along, jn(k)], [m.e, m.from, TOP, 0], m)), inset = thick * 0.12 - 0.04, low = [q.lo + (q.cutLo ? 0 : inset), 0, q.hi - (q.cutHi ? 0 : inset)].map((u, k) => put(was?.low, k, sub(spot(q, u), mul(q.u, thick)), mul(q.u, -1), [u, q.h, m.along, m.j], [99, -1, UNDER, 0]));
     if (was && q.s - A[i - 1].s > 1e-9) { d.rows(was.at, at); d.rows(was.low, low); } was = { at, low }; });
   // ---- the edge, wherever the road ends in the air; where another stretch goes on, a small flap goes down under that instead, so that no crack can show
   const shape = profile(line.look, thick), swept = (rim, prof, ok = () => true, tall = () => 1) => { let last = null, first = null; const ring = [...rim, rim[0]]; ring.forEach((e, k) => { const f = ring[k + 1], prev = ring[k - 1]; if (!e.free || !ok(e)) { last = null; return; } const m = mark(e.q), h = tall(e);
-    const row = prof.map(([o, y, no, nu, kind, w]) => d.put(add(e.p, add(mul(e.out, o), mul(e.up, y * h))), norm(add(mul(e.out, no), mul(e.up, nu))), [e.u, e.q.h, m.along, 0], [99, -1, kind ?? KERB, w ?? 0])); if (last) d.rows(last, row); last = row; first ||= row; void f; void prev; }); };
+    const row = prof.map(([o, y, no, nu, kind, w]) => d.put(add(e.p, add(mul(e.out, o), mul(e.up, y * h))), norm(add(mul(e.out, no), mul(e.up, nu))), [e.u, e.q.h, m.along, 0], [99, -1, kind, w ?? 0])); if (last) d.rows(last, row); last = row; first ||= row; void f; void prev; }); };
   const rims = rimsOf(line); for (const rim of rims) {
-    swept(rim, shape); let last = null; [...rim, rim[0]].forEach((e) => { if (e.free || !e.q) { last = null; return; } const m = mark(e.q), side = Math.sign(e.u) || 1, out = mul(e.q.l, side), row = [[0, 0], [0.12, -0.04], [0.12, -thick]].map(([o, y]) => d.put(add(e.p, add(mul(out, o), mul(e.up, y))), e.up, [e.u, e.q.h, m.along, m.j], [m.e, m.from, TOP, 0])); if (last && last.side === side) d.rows(last.row, row); last = { row, side }; });
-    if (line.look === 'tarmac' && kerbs !== 'none') { const bend = bendOf(line), want = (e) => e.free && Math.abs(Math.abs(e.u) - e.q.h) < 0.01 && (kerbs === 'all' || bend(e.s) > 0.02), good = longRuns(rim, want, 3); swept(rim, KERBS, (e) => good.has(e), (e) => (kerbs === 'all' ? 1 : clamp((bend(e.s) - 0.02) / 0.25, 0, 1))); }
+    swept(rim, shape); let last = null; [...rim, rim[0]].forEach((e) => { if (e.free || !e.q) { last = null; return; } const m = mark(e.q), side = Math.sign(e.u) || 1, out = mul(e.q.l, side), row = [[0, 0], [0.12, -0.04], [0.12, -thick]].map(([o, y]) => d.put(add(e.p, add(mul(out, o), mul(e.up, y))), e.up, [e.u, e.q.h, m.along, m.j], [m.e, m.from, TOP, 0], m)); if (last && last.side === side) d.rows(last.row, row); last = { row, side }; });
   }
   if (rails) for (const run of railRuns(line)) {
     const row = (e, prof) => prof.map(([o, y, a, b, kind, w]) => d.put(add(e.p, add(mul(e.out, o), mul(e.up, y))), norm(add(mul(e.out, a), mul(e.up, b))), [e.u, e.q.h, mark(e.q).along, 0], [99, -1, kind, w]));

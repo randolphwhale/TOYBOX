@@ -1,14 +1,16 @@
 // A road that is a carpet: laid over the land and following it. It is cut out of the land's own drawn surface, triangle by triangle, so it
-// can't float over it, sink into it or be steeper than it, and Lad and karts simply stand on the land.
+// can't float over it, sink into it or be steeper than it. A path is just that. Tarmac and rainbow road are laid on it as a thin layer
+// with a rounded edge, and are solid just as they are drawn; round a planetoid the layer is so thin that one stands on the land itself.
 //
 //   groundUnder(roots, lines, { upAt }) -> Ground    roots: [{ owner, object }], what there is to lie on, with everything where it stands
 //     ground.seat(p) -> { p, u } | null      the land there, nearest to where the road was drawn. null: there is none
-//   carpetPieces(line, ground) -> [{ owner, ...drawer }]   the picture, in as many parts as there are pieces of land under it (gfx/roadMesh.js Drawer)
+//   carpetPieces(line, ground) -> [{ owner, drawer }]   the picture, in as many parts as there are pieces of land under it (gfx/roadMesh.js Drawer)
+//     .solids: [tris], the layer, a few metres of road each
 //
 // Where there is no land there is no road, and where the land is as steep as a cliff there is none either: it goes on at the top or the foot of it.
 import * as THREE from 'three';
-import { add, cross, dot, len, mul, norm, sub } from './road.js';
-import { Drawer, TOP, bendOf, marksOf } from '../gfx/roadMesh.js';
+import { BEVEL, add, cross, dot, len, mul, norm, sub } from './road.js';
+import { Drawer, SIDE, TOP, kerbLift, marksOf } from '../gfx/roadMesh.js';
 
 const CELL = 4, REACH = 48, STEEP = 0.42, ROOM = 1.5; // metres; how far up and down it looks for land; the least a face looks up; what must be free over it
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -55,9 +57,10 @@ const rough = (row, u) => { if (!row) return 0; const i = clamp(Math.round(u / r
 export function groundUnder(roots, lines, { upAt } = {}) { const g = new Ground(upAt); for (const l of lines) g.near(l); for (const { owner, object } of roots) g.take(owner, object); return g; }
 
 const clip = (poly, o, n, slack) => { const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], da = dot(sub(a.p, o), n) + slack, db = dot(sub(b.p, o), n) + slack; if (da >= 0) out.push(a); if (da >= 0 !== db >= 0) { const t = da / (da - db); out.push({ p: mix(a.p, b.p, t), n: mix(a.n, b.n, t) }); } } return out; };
+export const THICK = { tarmac: 0.09, rainbow: 0.11, path: 0 }; const THIN = 0.22, DOWN = 0.06;
 const LAP = 0.04, LIFT = 0.012; // it reaches so far under what it meets, and lies so high
 export function carpetPieces(line, ground, { kerbs = 'none' } = {}) {
-  const out = new Map(), A = line.at, mark = marksOf(line), rows = A.map((q) => (q.empty && !q.gone ? null : ground.across(q))), bend = line.look === 'tarmac' && kerbs !== 'none' ? kerbs === 'all' ? () => 1 : bendOf(line) : null;
+  const out = new Map(), A = line.at, mark = marksOf(line, kerbs), rows = A.map((q) => (q.empty && !q.gone ? null : ground.across(q))), leans = A.some((q) => !q.gone && q.u[1] < 0.985), high = THICK[line.look] * (leans ? THIN : 1), solids = [], rims = new Map(); let block = null, from = 0;
   for (let i = 0; i + 1 < A.length; i++) {
     let a = A[i], b = A[i + 1]; if (b.s - a.s < 1e-6 || a.gone && b.gone || !a.gone && a.empty || !b.gone && b.empty) continue; const ra = rows[i], rb = rows[i + 1], one = a.gone ? b : b.gone ? a : null;
     const lo = [one ? one.lo : a.lo, one ? one.lo : b.lo], hi = [one ? one.hi : a.hi, one ? one.hi : b.hi], cl = (one || a).cutLo || (one || b).cutLo, ch = (one || a).cutHi || (one || b).cutHi, u = norm(add(a.u, b.u)), away = b.gone ? a : a.gone ? b : null;
@@ -65,7 +68,13 @@ export function carpetPieces(line, ground, { kerbs = 'none' } = {}) {
     // the land close to here
     const stamp = ++ground.mark, list = []; for (const [q, r, x0, x1] of [[a, ra, lo[0], hi[0]], [b, rb, lo[1], hi[1]]]) { const use = r || ra || rb, n = Math.max(1, Math.ceil((x1 - x0) / 0.9)); for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = height(use, x); if (y === undefined) continue; const h = r ? y : y + dot(sub((away || q).p, q.p), q.u), c = add(P(q, x), mul(q.u, h));
       for (const [dx, dy, dz] of NEAR) { const l = ground.cells.get(key(at(c[0] + dx), at(c[1] + dy), at(c[2] + dz))); if (l) for (const T of l) if (T.seen !== stamp) { T.seen = stamp; list.push(T); } } } }
-    let ma = null, mb = null; const kerb = bend ? Math.min(1, clamp((bend((a.s + b.s) / 2) - 0.02) / 0.05, 0, 1)) : 0;
+    const ma = mark(a), mb = mark(b), cuts = [];
+    // where the layer's surface breaks: along its rounded edge, up and down its kerbs, and beside a shoulder
+    if (high) for (const k of [1, -1]) { if (k > 0 ? ch : cl) continue; const E = k > 0 ? hi : lo, kw = [ma.k[k > 0 ? 1 : 3], mb.k[k > 0 ? 1 : 3]], at = (f) => cuts.push(side([E[0] - k * f(0), E[1] - k * f(1)], k)); for (const d of BEVEL) at(() => d); if (kw[0] || kw[1]) { at((i) => Math.max(BEVEL[1], kw[i] * 0.16)); at((i) => Math.max(BEVEL[1], kw[i])); } const w = ma.e < 0.2 && ma.from >= 0 ? ma : mb.e < 0.2 && mb.from >= 0 ? mb : null; if (w) cuts.push(side([k * w.from, k * w.from], k)); }
+    if (high && (!block || a.s - from > 7 || line.look !== block.look)) { solids.push(block = []); block.look = line.look; from = a.s; }
+    // how high it lies there, and how far its edge is rounded over (0..1)
+    const layer = (x, t) => { if (!high) return [0, 0]; const k = (p, q) => p + (q - p) * t, right = k(lo[0], lo[1]), left = k(hi[0], hi[1]), h = a.h + (b.h - a.h) * t, w = ma.from >= 0 ? ma.from : mb.from, e = k(ma.e, mb.e); let d = Math.min(cl ? 9 : x - right, ch ? 9 : left - x); if (e < 40) d = Math.min(d, Math.abs(x) > w ? e : Math.hypot(e, w - Math.abs(x)));
+      const s = d <= 1e-4 ? 0 : d < BEVEL[0] ? d / BEVEL[0] * 0.62 : d < BEVEL[1] ? 0.62 + 0.38 * (d - BEVEL[0]) / (BEVEL[1] - BEVEL[0]) : 1, kw = x > 0 ? k(ma.k[1], mb.k[1]) : k(ma.k[3], mb.k[3]), kd = x > 0 ? left - x : x - right; return [s * high - (1 - s) * DOWN * (leans ? 0.4 : 1) + (kw > 0.05 ? kerbLift(kd / kw) * Math.min(1, high / 0.09) * s : 0), 1 - s, h]; };
     for (const T of list) {
       if (dot(T.f, u) < STEEP) continue; let poly = [{ p: T.a, n: T.na }, { p: T.b, n: T.nb }, { p: T.c, n: T.nc }];
       for (const [o, n, s] of [[a.p, a.t, 0.002], [b.p, mul(b.t, -1), 0.002], [pl, nl, cl ? LAP : 0], [ph, nh, ch ? LAP : 0]]) { poly = clip(poly, o, n, s); if (poly.length < 3) break; } if (poly.length < 3) continue;
@@ -73,11 +82,18 @@ export function carpetPieces(line, ground, { kerbs = 'none' } = {}) {
       const c = mul(poly.reduce((s, v) => add(s, v.p), [0, 0, 0]), 1 / poly.length), L = (v) => { const da = dot(sub(v, a.p), a.t), db = dot(sub(v, b.p), b.t), t = da - db > 1e-9 ? clamp(da / (da - db), 0, 1) : 0; return { t, x: dot(sub(v, mix(a.p, b.p, t)), norm(mix(a.l, b.l, t))) }; }, m = L(c);
       const ya = height(ra, m.x), yb = height(rb, m.x); if (ya === undefined && yb === undefined) continue; const pa = ya === undefined ? null : add(P(a, m.x), mul(a.u, ya)), pb = yb === undefined ? null : add(P(b, m.x), mul(b.u, yb)), e = pa && pb ? mix(pa, pb, m.t) : pa || pb;
       if (Math.abs(dot(sub(c, e), u)) > 0.3 + 0.8 * Math.max(rough(ra, m.x), rough(rb, m.x), pa && pb ? Math.abs(dot(sub(pa, pb), u)) : 0.6)) continue;
-      ma ||= mark(a); mb ||= mark(b); let d = out.get(T.owner); if (!d) out.set(T.owner, d = new Drawer());
-      const ids = poly.map((v) => { const { t, x } = L(v.p), h = a.h + (b.h - a.h) * t, n = norm(v.n), k = (p, q) => p + (q - p) * t, cut = Math.max(cl ? clamp(1 - (x - k(lo[0], lo[1])) / 1.5, 0, 1) : 0, ch ? clamp(1 - (k(hi[0], hi[1]) - x) / 1.5, 0, 1) : 0); return d.put(add(v.p, mul(u, LIFT)), n, [x, h, k(ma.along, mb.along), Math.max(cut, k(ma.j, mb.j))], [k(ma.e, mb.e), ma.e < 90 ? ma.from : mb.from, TOP, kerb]); });
-      for (let k = 2; k < ids.length; k++) d.tri(ids[0], ids[k - 1], ids[k]);
+      let d = out.get(T.owner); if (!d) out.set(T.owner, d = new Drawer());
+      let polys = [poly]; for (const [o, n] of cuts) polys = polys.flatMap((p) => { let more = 0, less = 0; for (const v of p) { const x = dot(sub(v.p, o), n); if (x > 1e-5) more++; else if (x < -1e-5) less++; } if (!more || !less) return [p]; return [clip(p, o, n, 0), clip(p, o, mul(n, -1), 0)].filter((q) => q.length > 2); });
+      for (const part of polys) {
+        const tops = [], ids = part.map((v) => { const { t, x } = L(v.p), h = a.h + (b.h - a.h) * t, k = (p, q) => p + (q - p) * t, [y, r] = layer(x, t), n = r ? norm(add(norm(v.n), mul(mix(a.l, b.l, t), Math.sign(x) * r * 1.3))) : norm(v.n), cut = Math.max(cl ? clamp(1 - (x - k(lo[0], lo[1])) / 1.5, 0, 1) : 0, ch ? clamp(1 - (k(hi[0], hi[1]) - x) / 1.5, 0, 1) : 0), p = add(v.p, mul(u, LIFT + y)); tops.push({ p, y, x, h, s: k(ma.along, mb.along) });
+          return d.put(p, n, [x, h, k(ma.along, mb.along), Math.max(cut, k(ma.j, mb.j))], [k(ma.e, mb.e), ma.e < 90 ? ma.from : mb.from, TOP, 0], { k: ma.k.map((q, i) => k(q, mb.k[i])), dash: k(ma.dash, mb.dash) }); });
+        for (let k = 2; k < ids.length; k++) { d.tri(ids[0], ids[k - 1], ids[k]); if (high) { const q = [tops[0].p, tops[k - 1].p, tops[k].p]; block.push(q, q.map((p) => sub(p, mul(u, 0.4)))); } }
+        if (high) tops.forEach((v, k) => { const w = tops[(k + 1) % tops.length], id = (p) => p.map((c) => Math.round(c * 500)).join(), A1 = id(v.p), B1 = id(w.p); if (A1 === B1) return; if ([a, b].some((q) => Math.abs(dot(sub(v.p, q.p), q.t)) < 0.006 && Math.abs(dot(sub(w.p, q.p), q.t)) < 0.006)) return; const one = A1 < B1 ? A1 + '|' + B1 : B1 + '|' + A1; if (rims.has(one)) rims.delete(one); else rims.set(one, { v, w, d, c: tops[(k + 2) % tops.length].p, u }); });
+      }
     }
   }
-  return [...out].filter(([, d]) => d.i.length).map(([owner, drawer]) => ({ owner, drawer }));
+  // where the land ends, the layer shows its side
+  for (const { v, w, d, c, u } of rims.values()) { if (v.y < 0.01 && w.y < 0.01) continue; const e = sub(w.p, v.p), n = norm(cross(e, u)), o = dot(n, sub(c, v.p)) > 0 ? mul(n, -1) : n, i = [[v, 0], [w, 0], [w, 1], [v, 1]].map(([q, k]) => d.put(sub(q.p, mul(u, 0.012 + k * (high + 0.05))), o, [q.x, q.h, q.s, 0], [99, -1, SIDE, k * high])); d.tri(i[0], i[1], i[2]); d.tri(i[0], i[2], i[3]); }
+  const pieces = [...out].filter(([, d]) => d.i.length).map(([owner, drawer]) => ({ owner, drawer })); pieces.solids = leans ? [] : solids.filter((s) => s.length); return pieces;
 }
 const NEAR = [[0, 0, 0], [0.7, 0, 0], [-0.7, 0, 0], [0, 0, 0.7], [0, 0, -0.7], [0, 0.6, 0], [0, -0.6, 0]];

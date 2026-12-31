@@ -11,7 +11,7 @@ import { add, covering, dot, len, lineOf, layRoads, mul, slabs, sub } from './ro
 import { carpetPieces, groundUnder } from './carpet.js';
 import { roadMesh, solidsOf } from '../gfx/roadMesh.js';
 import { roadMaterial } from '../gfx/roadLook.js';
-import { isCarpet, layDrawn, roundPlanet } from './laid.js';
+import { isCarpet, layDrawn, roundPlanet, solidOf } from './laid.js';
 import { dress } from '../gfx/appearance.js';
 import { fatesOf } from './fates.js';
 import { partGroups } from '../core/LevelStore.js';
@@ -61,11 +61,12 @@ function pillars(line, ground, roads) {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export const looksOf = (part) => ({ colours: part.props?.$look?.palette || {}, kerbs: part.props?.kerbs ?? 'bends', rails: part.props?.rails === true });
+const piecesOf = (r) => r.pieces ||= carpetPieces(r.line, r.ground, looksOf(r.part));
 export function dressRoad(r) {
   const o = looksOf(r.part); if (!r.line.carpet) return [{ owner: null, mesh: (home) => roadMesh(r.line, { ...o, posts: r.posts, home }) }];
-  const m = roadMaterial(r.line.look, { colours: o.colours, carpet: true }); return carpetPieces(r.line, r.ground, o).map(({ owner, drawer }) => ({ owner, mesh: (home) => { const q = drawer.mesh(m, home); if (q) { q.castShadow = false; q.renderOrder = 1; } return q; } }));
+  const m = roadMaterial(r.line.look, { colours: o.colours, carpet: true }); return piecesOf(r).map(({ owner, drawer }) => ({ owner, mesh: (home) => { const q = drawer.mesh(m, home); if (q) { q.castShadow = false; q.renderOrder = 1; } return q; } }));
 }
-export const roadSolids = (r, scale, home) => (r.line.carpet ? [] : solidsOf(r.line, { rails: r.part.props?.rails === true, posts: r.posts, scale, home }));
+export const roadSolids = (r, scale, home) => (r.line.carpet ? piecesOf(r).solids.map((t) => solidOf(t, home, { solid: true, road: r.line.look, carpet: true })) : solidsOf(r.line, { rails: r.part.props?.rails === true, posts: r.posts, scale, home }));
 
 // Grass doesn't grow through a road
 export function mow(object, lines) {
