@@ -93,7 +93,23 @@ await test('the five kinds', async () => {
   const old = { ...LV([]), settings: { comeBack: { coins: 'stay' } } }; ok(kindsOf(comeBack(old)).currency === 'stay' && kindsOf(comeBack(old)).collectibles === 'part' && JSON.stringify(withKind(old.settings.comeBack, 'collectibles', 'back')) === '{"currency":"stay","collectibles":"back"}', 'choosing a kind settles it');
   ok(presetOf(comeBack({ settings: { onDeath: 'checkpoint', comeBack: Object.fromEntries(KIND_IDS.map((k) => [k, 'stay'])) } })) === 'keep' && presetOf(comeBack({ settings: { comeBack: { enemies: 'stay', coins: 'stay', items: 'stay', doors: 'stay', things: 'stay', goals: 'stay' } } })) === 'keep', 'all of them, today\'s or the older ones, is a preset');
 });
-// A star saves progress where he takes it; he comes back at the checkpoint all the same (w, 30 Dec 2026)
+await test('six groups saved and reopened', async () => {
+  // Each old button could also be left unset. Saving a level must preserve that inheritance.
+  const old = ['enemies', 'coins', 'items', 'doors', 'things', 'goals'];
+  const from = { enemies: 'enemies', currency: 'coins', stars: 'coins', pickups: 'items', owned: 'items',
+    doors: 'doors', props: 'things', garage: 'things', quests: 'goals', home: 'goals' };
+  for (let i = 0; i < 3 ** old.length; i++) {
+    const raw = {};
+    old.forEach((name, j) => { const v = Math.floor(i / 3 ** j) % 3; if (v) raw[name] = v === 1 ? 'back' : 'stay'; });
+    const saved = JSON.parse(JSON.stringify({ comeBack: cleanComeBack(raw) }));
+    for (const onDeath of ['checkpoint', 'keep']) {
+      const got = comeBack({ settings: { onDeath, ...saved } });
+      const wrong = Object.keys(from).filter(g => got[g] !== (raw[from[g]] || (onDeath === 'keep' ? 'stay' : 'back')));
+      ok(!wrong.length, 'old choices survive both presets', JSON.stringify({ raw, onDeath, wrong }));
+    }
+  }
+});
+// A star saves progress where he takes it. He comes back at the checkpoint all the same.
 await test('stars', async () => {
   for (const s of [{}, { onDeath: 'keep' }, { comeBack: { enemies: 'stay' } }, { comeBack: { world: 'stay' } }]) {
     const said = JSON.stringify(s), t = await open(LV([...things(), P('bonus_star', 'st', [40, 0, 0], { $pid: 'x1' })], s)); t.at(9); t.beat('e'); t.at(40); t.step(60); ok(t.g.stars === 1, 'he has the star', said); t.at(12); t.beat('e2'); const all = t.w.rewind.rule === 'keep';
@@ -112,7 +128,7 @@ await test('stars', async () => {
 // and props (all the rest) are World pieces. A new piece must be looked at once: add it here, and give it `diesAs` if the guess is wrong
 await test('every piece', async () => {
   const want = {
-    things: 'ladmobile lassmobile',
+    props: 'ladmobile lassmobile',
     enemies: 'gravity_bot enemy_walker enemy_charger enemy_flyer enemy_shell enemy_turret logic_spawner boss_intro_trigger wave_director wave_spawn_point sneak_lantern_guard dogfight_raider territory formation cw_flipshell boss_core md_spawner',
     currency: 'coin big_coin gem',
     stars: 'goal_star bonus_star',
