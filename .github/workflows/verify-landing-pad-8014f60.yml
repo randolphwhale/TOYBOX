@@ -1,0 +1,20 @@
+name: Check landing-pad-8014f60
+on:
+  push:
+    branches: ['checks/landing-pad-8014f60']
+permissions:
+  contents: read
+jobs:
+  pads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Check pads
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          node dev/qa/successor/rides.test.mjs
