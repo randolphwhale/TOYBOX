@@ -91,6 +91,7 @@ class GoalStarEntity extends Collectible {
     super.collect(ctx);
   }
   onCollect(ctx) {
+    if (!ctx.game?.finished && this.part.props?.$dies !== 'back') ctx.rewind?.save?.(); // play goes on (a mode with more stars): progress is saved
     const p = toWorld(this, 0, 1, 0);
     sound(ctx, 'star', { pos: p }); burst(ctx, 'star', p, { count: 10 }); burst(ctx, 'confetti', p, { count: 40 }); burst(ctx, 'ring', p, { color: 0xffd23f, size: 2 });
   }

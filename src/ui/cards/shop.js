@@ -42,7 +42,7 @@ export function openCardShop(o = {}) {
       const L = K.packLine(id); const price = Math.round(K.packPrice(id) * mul);
       const it = E('div', 'item'); it.innerHTML = `<div class="pack" style="--pc:${L.color}">${esc(L.glyph || K.SET[L.id]?.glyph || '\u2665')}</div><b>${esc(L.label)}</b>${store.packCount(L.id) ? `<span class="own">You have ${store.packCount(L.id)}</span>` : ''}`;
       const b = E('button', 'btn go', `Buy \u2726 ${price}`); b.disabled = sp == null || sp < price;
-      b.onclick = () => { if (!ctx?.game?.spendCoins?.(price)) { msg = 'Not enough coins. Pick some up, or do a quest.'; bad = true; snd('hurt', 1.4); render(); return; } store.addPack(L.id, 1); msg = `Bought a ${L.label}!`; bad = false; snd('coin', 1.2); render(); };
+      b.onclick = () => { if (!ctx?.game?.spendCoins?.(price, 'home')) { msg = 'Not enough coins. Pick some up, or do a quest.'; bad = true; snd('hurt', 1.4); render(); return; } store.addPack(L.id, 1); msg = `Bought a ${L.label}!`; bad = false; snd('coin', 1.2); render(); };
       it.appendChild(b);
       if (store.packCount(L.id)) { const op = E('button', 'btn hot', 'Open one'); op.onclick = () => { ov.root.style.display = 'none'; o.service?.openPack(L.id, { onClose: () => { ov.root.style.display = ''; render(); } }); }; it.appendChild(op); }
       row.appendChild(it);

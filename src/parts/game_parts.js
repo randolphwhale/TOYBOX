@@ -199,7 +199,7 @@ class BonusStar extends Collectible {
     const p = toWorld(this, 0, 0.9, 0);
     burst(ctx, 'confetti', p, { count: 30 }); burst(ctx, 'sparkle', p, { count: 26, color: 0x7ad7ff }); burst(ctx, 'ring', p, { size: 2, color: 0x7ad7ff });
     sound(ctx, 'star', { pos: p });
-    try { if (!this.ghost) ctx.game?.addStar?.(); } catch (e) {}
+    try { if (!this.ghost) ctx.game?.addStar?.({ keep: this.part.props?.$dies !== 'back' }); } catch (e) {}
     try { ctx.game?.toast?.(this.ghost ? 'You already have this star' : (this.label || 'Star get!')); } catch (e) {}
     try { ctx.camera?.shake?.(0.08, 160); } catch (e) {}
   }
