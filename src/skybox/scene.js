@@ -71,7 +71,7 @@ export function createSkybox(parent, { time = { value: 0 } } = {}) {
   const meadow = new THREE.Mesh(new THREE.CircleGeometry(MEADOW_R, 72).rotateX(-Math.PI / 2), meadowMat);
   meadow.position.y = MEADOW_Y; meadow.name = 'skyboxMeadow'; meadow.frustumCulled = false; meadow.renderOrder = -999; group.add(meadow);
   const WEDGES = 6;
-  let spec = null, key = '', editing = false, merged = [], list = [], objs = [], ghostObj = null, sel = -1, hov = -1;
+  let plain = false, spec = null, key = '', editing = false, merged = [], list = [], objs = [], ghostObj = null, sel = -1, hov = -1;
 
   // piece -> transform. Its front faces the level; `r` turns it from there.
   const place = (o, p) => {
@@ -79,14 +79,14 @@ export function createSkybox(parent, { time = { value: 0 } } = {}) {
   };
   const clear = () => { for (const m of merged) { group.remove(m); m.geometry.dispose(); } merged = []; for (const o of objs) if (o) group.remove(o); objs = []; };
   const single = (p, i) => {
-    const g = pieceGeometry(p.k, p.c || 0); if (!g) return null;
+    const g = pieceGeometry(p.k, p.c || 0, p.col); if (!g) return null;
     if (!g.attributes.drift) g.setAttribute('drift', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1)); // still while you arrange them
     const o = new THREE.Mesh(g, mat); o.name = 'skyboxPiece'; o.userData.index = i; group.add(place(o, p)); return o;
   };
   const merge = () => { const bins = Array.from({ length: WEDGES + 1 }, () => []); for (const p of list) bins[p.m ? WEDGES : Math.floor((((p.a % 360) + 360) % 360) / (360 / WEDGES)) % WEDGES].push(p); bins.forEach((b, i) => mergeBin(b, i === WEDGES)); };
   const mergeBin = (list, drifts) => {
     const M = new THREE.Object3D(), NM = new THREE.Matrix3(), v = new THREE.Vector3(); let nv = 0, ni = 0; const use = [];
-    for (const p of list) { const g = pieceGeometry(p.k, p.c || 0); if (g) { use.push([p, g]); nv += g.attributes.position.count; ni += g.index.count; } } if (!nv) return;
+    for (const p of list) { const g = pieceGeometry(p.k, p.c || 0, p.col); if (g) { use.push([p, g]); nv += g.attributes.position.count; ni += g.index.count; } } if (!nv) return;
     const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 3), col = new Uint8Array(nv * 3), aux = new Float32Array(nv * 3), dr = new Float32Array(nv), idx = new Uint32Array(ni); let bv = 0, bi = 0;
     // back to front would waste fill: near pieces first, so what they hide is never shaded
     use.sort((A, B) => A[0].d - B[0].d);
@@ -106,7 +106,7 @@ export function createSkybox(parent, { time = { value: 0 } } = {}) {
   };
   // the merged mesh stores colours as square roots in bytes (small, no banding in the darks); undo that in its own vertex shader
   const matMerged = make(new THREE.Vector4(0, 0, 0, 0)); matMerged.vertexShader = PIECE_VERT.replace('vCol = color;', 'vCol = color * color;');
-  const paint = () => objs.forEach((o, i) => { if (o) o.material = i === sel ? matSel : i === hov ? matHover : mat; });
+  const paint = () => objs.forEach((o, i) => { if (o) o.material = i === sel ? (plain ? mat : matSel) : i === hov ? matHover : mat; });
   const build = () => { clear(); if (!spec) return; meadow.visible = hasGround(spec); U.uFoot.value = BASES[spec.base]?.floor && !meadow.visible ? 1 : 0; if (editing) { objs = list.map(single); paint(); } else merge(); };
   const api = {
     group, uniforms: U, place,
@@ -119,12 +119,14 @@ export function createSkybox(parent, { time = { value: 0 } } = {}) {
     setEditing(on) { on = !!on; if (on === editing) return; editing = on; sel = hov = -1; if (!on) api.ghost(null); build(); },
     pieces: () => list,
     // move or restyle one piece without touching the others (editing only)
-    updatePiece(i, p) { const old = list[i], o = objs[i]; if (!old) return; list[i] = { ...p }; key = ''; if (!editing) return; if (o && old.k === p.k && (old.c || 0) === (p.c || 0)) place(o, p); else { if (o) group.remove(o); objs[i] = single(p, i); paint(); } },
+    updatePiece(i, p) { const old = list[i], o = objs[i]; if (!old) return; list[i] = { ...p }; key = ''; if (!editing) return; if (o && old.k === p.k && (old.c || 0) === (p.c || 0) && JSON.stringify(old.col) === JSON.stringify(p.col)) place(o, p); else { if (o) group.remove(o); objs[i] = single(p, i); paint(); } },
     objectFor: (i) => objs[i] || null,
     pick(ray) { let best = -1, bd = Infinity; for (const hit of ray.intersectObjects(objs.filter(Boolean), false)) if (hit.distance < bd) { bd = hit.distance; best = hit.object.userData.index; } return best; },
     mark(selected = -1, hovered = -1) { if (selected === sel && hovered === hov) return; sel = selected; hov = hovered; paint(); },
+    // while its colours are being chosen, the selected piece is shown as it really is, without the yellow
+    showPlain(on) { if (plain !== !!on) { plain = !!on; paint(); } },
     ghost(p) {
-      const g = p && pieceGeometry(p.k, p.c || 0); if (!g) { if (ghostObj) group.remove(ghostObj); ghostObj = null; return null; }
+      const g = p && pieceGeometry(p.k, p.c || 0, p.col); if (!g) { if (ghostObj) group.remove(ghostObj); ghostObj = null; return null; }
       if (!ghostObj) { ghostObj = new THREE.Mesh(g, matGhost); group.add(ghostObj); } if (!g.attributes.drift) g.setAttribute('drift', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1)); ghostObj.geometry = g; return place(ghostObj, p);
     },
     stats() { let tris = 0, calls = 0; group.traverse((o) => { if (o.isMesh && o.visible) { calls++; tris += (o.geometry.index?.count || o.geometry.attributes.position.count) / 3; } }); return { calls: group.visible ? calls : 0, tris: group.visible ? tris : 0, pieces: list.length, unknown: list.filter((p) => !skyboxPiece(p.k)).length }; },

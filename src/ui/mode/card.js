@@ -43,7 +43,7 @@ export function buildCard(el, c) {
   card.append(row('Lives', num(lives, 0, 99, 1, (v) => (own?.lives === undefined ? put({ lives: v }, 'Lives') : c.set({ dying: { ...own, lives: v } }, 'Lives')))), note(lives > 0 ? `Every fall or defeat costs a life; at 0 the game is over. More under \u201cWhat dying costs\u201d.` : '0 = unlimited (the hero just respawns).'));
   card.append(row('Protect the Guard Core', tog(cfg.protect, (v) => put({ protect: v }, 'Protect target'))));
   if (cfg.protect) card.append(note('Place a Guard Core (md_guard_target): if enemies wear it down, you lose.'));
-  card.append(row('Getting spotted', sel(cfg.spotted, [['off', 'Nothing happens'], ['life', 'Costs a life'], ['fail', 'Game over']], (v) => put({ spotted: v }, 'Spotted rule'))));
+  card.append(row('Getting spotted', sel(cfg.spotted, [['off', 'No cost'], ['life', 'Costs a life'], ['fail', 'Game over']], (v) => put({ spotted: v }, 'Spotted rule'))));
   // match shape
   card.append(head('Match'));
   card.append(row('Rounds', sel(cfg.rounds, [[1, 'One game'], [3, 'Best of 3'], [5, 'Best of 5'], [7, 'Best of 7']], (v) => put({ rounds: +v }, 'Rounds'))));

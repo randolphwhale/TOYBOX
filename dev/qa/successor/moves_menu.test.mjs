@@ -18,7 +18,7 @@ async function page() {
 const shot = (p, name) => (shots ? p.screenshot({ path: path.join(shots, name + '.png') }) : null);
 async function edits() {
   const p = await page();
-  await p.evaluate(() => { app.renderer.setAnimationLoop(null); app.editor.ui.showLevelSettings(); app.editor.ui.renderPanel(); });
+  await p.evaluate(() => { app.renderer.setAnimationLoop(null); app.editor.setSelection([app.store.getLevel().parts.find((p) => p.type === 'start').id]); app.editor.ui.renderPanel(); document.querySelector('[data-sec=heroMoves] .tb-xsec-h').click(); app.editor.ui.renderPanel(); });
   const ext=()=>p.evaluate(()=>structuredClone(app.store.getLevel().ext?.player||null));
   await p.click('.mv-open');
   await p.waitForFunction(()=>!document.querySelector('.mv-wait'),null,{timeout:60000});

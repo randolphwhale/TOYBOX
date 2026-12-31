@@ -56,12 +56,12 @@ const CAT_TIPS = {
   land: 'Point at the top of a part to stack on it; parts rest on slopes and hills automatically. Resizable parts stretch with the Size gizmo (3).',
   water: 'Stretch water with the Size gizmo to make lakes. The hero swims in it; boats and fish need it.',
   items: 'Collectibles float where you put them. A Goal Star lets you win.',
-  powerups: 'Touch to gain an ability. You can also give the hero a starting powerup in Level settings.',
+  powerups: 'Touch to gain an ability. You can also give the hero a starting powerup: it is on the Lad or Lass piece.',
   enemies: 'Most enemies can be stomped. Give them some flat ground to walk on.',
   contraptions: 'Switches and doors on the same channel letter are linked. Moving parts show their path when selected.',
   obstacles: 'Hazards hurt the hero, so leave a safe path (and maybe a heart).',
   karts: 'For racing. Walk up to one and press {action} to get in. Drive into a Garage Bay to change it.',
-  gear: 'Weapons & tools: the hero picks them up and can carry three: one in each hand and one on the back. Two if one of them takes both hands. Level settings has starting gear and the Weapons window.',
+  gear: 'Weapons & tools: the hero picks them up and can carry three: one in each hand and one on the back. Two if one of them takes both hands. The Lad or Lass piece has starting gear and the Weapons window.',
   spells: 'Spell cards add a spell to the hero\'s deck (up to 5). Picking up a duplicate levels it up.',
   sports: 'Balls and goals: kick or throw balls into goals to score. Add a Score objective in Level settings.',
   rides: 'For platforming and adventure. Each ride moves in its own way, so build the level around what it can do. Walk up to one and press {action} to get on.',
@@ -150,7 +150,7 @@ export class EditorUI {
       sliceVal,
       h('div', { class: 'tb-layer-btns' }, h('button', { class: 'tb-mini', 'data-tip': 'Slice up', 'data-key': ']', html: icon('up', 15), onclick: () => ed.stepSlice(1) }), h('button', { class: 'tb-mini', 'data-tip': 'Slice down', 'data-key': '[', html: icon('down', 15), onclick: () => ed.stepSlice(-1) })));
     this.skyBtns = {};
-    this.skyBtn = h('button', { class: 'tb-skybtn', 'data-tip': 'Sky', 'data-sub': 'Pick from 8 skies (also in Level settings)', onclick: (e) => { e.stopPropagation(); this.toggleSkyPop(); } });
+    this.skyBtn = h('button', { class: 'tb-skybtn', 'data-tip': 'Sky', 'data-sub': 'Pick from 8 skies (or arrange the whole skybox)', onclick: (e) => { e.stopPropagation(); this.toggleSkyPop(); } });
     const sky = h('div', { class: 'tb-sky tb-sky2' }, this.skyBtn);
     this.modeSwitch = h('div', { class: 'tb-modes tb-hidden', role: 'tablist', 'aria-label': 'Workspace' });
     this.extrasEl = h('div', { class: 'tb-extras' });
@@ -594,7 +594,7 @@ export class EditorUI {
     this.skyPop = h('div', { class: 'tb-popover tb-skypop', style: { left: Math.max(8, Math.min(innerWidth - 300, r.left - 120)) + 'px', top: r.bottom + 10 + 'px' } },
       h('div', { class: 'tb-pop-lbl' }, 'Sky'),
       h('div', { class: 'tb-skycards tb-skycards2' }, SKIES.map((s) => h('button', { class: cur === s ? 'on' : '', style: { background: SKY_INFO[s]?.bg }, onclick: () => { ed.setSettings({ sky: s }, 'Sky'); this.closePopovers(); }, html: icon(SKY_INFO[s]?.icon ?? 'sun', 20) + (SKY_INFO[s]?.label ?? s) }))),
-      h('button', { class: 'tb-act', style: { width: '100%', height: '34px', marginTop: '10px', fontSize: '13px' }, onclick: () => { this.closePopovers(); this.showSkySettings(); } }, 'All sky settings'));
+      h('button', { class: 'tb-act', style: { width: '100%', height: '34px', marginTop: '10px', fontSize: '13px' }, onclick: () => { this.closePopovers(); this.showSkySettings(); } }, 'Sky and skybox'));
     this.root.append(this.skyPop);
     this._skyAway = (e) => { if (this.skyPop && !this.skyPop.contains(e.target) && !this.skyBtn.contains(e.target)) this.closePopovers(); };
     document.addEventListener('pointerdown', this._skyAway, true);
@@ -914,7 +914,7 @@ const shellMethods = {
     // View
     C('view.find', 'View', 'Find anything…', 'search', () => ui.openCmdk(), { order: ord(), keys: 'Ctrl K / /', palette: false });
     C('view.focus', 'View', 'Focus the selection', 'focus', () => ed.focusSelection(), { order: ord(), keys: 'F', keywords: 'frame zoom to center' });
-    C('view.level', 'View', 'Level settings', 'flag', () => ui.showLevelSettings(), { order: ord(), tip: 'Sky, gravity, goals, hero, music and more', keywords: 'options sky gravity goal hero music weather' });
+    C('view.level', 'View', 'Level settings', 'flag', () => ui.showLevelSettings(), { order: ord(), tip: 'Sky, gravity, goals, music and more', keywords: 'options sky gravity goal hero music weather' });
     C('view.sounds', 'View', 'Editor sounds', 'sound', () => ed.toggleSounds(), { order: ord(), checked: () => ed.prefs.sounds !== false, keywords: 'audio mute' });
     C('view.unlock', 'View', 'Show every part (unlock all)', 'unlock', () => ui.toggleUnlockAll(), { order: ord(), checked: () => unlockAllOn(), keywords: 'locked tokens all parts' });
     // editor core (V2-01): groups, lock / hide / isolate, layers, mirror / grow, settings clipboard, the Preview clock, games
@@ -948,8 +948,7 @@ const shellMethods = {
     C('browse.daily', 'Browse', 'Play the Daily Box', 'dice', () => import('../systems/boxgen.js').then((m) => m.playDailyBox(ui)).catch((e) => console.error('[boxgen]', e)), { order: ord(), tip: 'A fresh generated level every day', keywords: 'random generated challenge' });
     C('browse.title', 'Browse', 'Title screen', 'home', () => ui.showTitle?.(), { order: ord(), keywords: 'home main menu attic games' });
     // Help
-    C('sky.settings', 'Level', 'Sky settings', 'sun', () => ui.showSkySettings(), { order: ord(), keywords: 'day night weather time clock calendar days countdown season skybox' });
-    C('sky.skybox', 'Level', 'Open skybox editor', 'land', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky scenery hills clouds background horizon' });
+    C('sky.skybox', 'Level', 'Sky and skybox', 'sun', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky settings scenery hills clouds background horizon day night weather time clock calendar days countdown season editor' });
     C('music.room', 'Level', 'Music Room', 'music', () => openMusicRoom(ui.ed), { order: ord(), keywords: 'song tune soundtrack melody compose instrument' });
     C('wardrobe.menu', 'Level', "Lad's wardrobe", 'costume', () => openWardrobeMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'clothes outfit costume hat class weapon dress wear' });
     C('achievements.menu', 'Level', 'Achievements', 'trophy', () => openAchievementsMenu(ui.ed), { order: ord(), keywords: 'stickers rewards trophies badges feats goals game' });
@@ -961,10 +960,7 @@ const shellMethods = {
     C('help.controls', 'Help', 'Settings…', 'settings', () => Promise.resolve(globalThis.app?.openSettings?.()).catch((e) => console.error('[settings]', e)), { order: ord(), tip: 'Controls, camera, sound and display, the same as in play', keywords: 'game controls rebind keyboard mouse bindings sound volume camera display' });
   },
   showLevelSettings() { this.setMode('level'); for (const q of listPanels('right')) this.closePanel(q.id); this.ed.clearSelection(); this.schedulePanel(true); requestAnimationFrame(() => { this.propsScroll.scrollTop = 0; this.flashEl(this.props); }); },
-  showSkySettings() {
-    (this.ed.prefs.skyFolds ||= {}).all = true; this.ed.savePrefs(); this.showLevelSettings();
-    setTimeout(() => { const el = this.props?.querySelector('.tbsky'); if (el) { this.propsScroll.scrollTop += el.getBoundingClientRect().top - this.propsScroll.getBoundingClientRect().top - 8; } }, 80);
-  },
+  showSkySettings() { this.ed.openSkybox(); },
   flashEl(el) { el?.animate?.([{ boxShadow: '0 0 0 4px #4d8dff' }, { boxShadow: '0 0 0 0 rgba(77,141,255,0)' }], { duration: 700 }); },
   // ---------------- Menu (one button at far left: everything that used to crowd the top bar) ----------------
   toggleMainMenu() {

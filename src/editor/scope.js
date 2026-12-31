@@ -25,9 +25,12 @@ export function storable(level, patch) {
   return out;
 }
 // a setting with the line that says whose it is, and the way back
-const under = (node, own, changed, back, base, key = own) => h('div', { class: 'ls-own', 'data-own': own }, node, h('div', { style: { display: 'flex', justifyContent: 'flex-end', margin: '1px 0 5px' } }, changed
-  ? h('button', { class: 'tb-act', style: { height: '22px', padding: '0 8px', fontSize: '11px' }, 'data-back': key, onclick: back }, `Back to the ${base}\u2019s setting`)
-  : h('small', { style: { font: '700 11px var(--font)', color: 'var(--ink3)' } }, 'Same as ' + base)));
+const under = (node, own, changed, back, base, key = own) => {
+  const line = h('div', { style: { display: 'flex', justifyContent: 'flex-end', margin: '1px 0 5px' } }, changed
+    ? h('button', { class: 'tb-act', style: { height: '22px', padding: '0 8px', fontSize: '11px' }, 'data-back': key, onclick: back }, `Back to the ${base}\u2019s setting`)
+    : h('small', { style: { font: '700 11px var(--font)', color: 'var(--ink3)' } }, 'Same as ' + base)), inside = node.classList?.contains('tb-xsec') && node.querySelector('.tb-xsec-b'); // a section that folds has the line inside
+  if (inside) inside.append(line); return h('div', { class: 'ls-own', 'data-own': own }, node, inside ? null : line);
+};
 export function ownership(ed, level) {
   if (!followsLevel(level)) return (keys, node) => { // a level under a game that sets this for all its levels
     const list = [].concat(keys), says = beneath(level), mine = list.filter((k) => setHere(level, k));

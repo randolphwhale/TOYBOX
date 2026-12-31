@@ -11,7 +11,7 @@ const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); }
 const shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` }), ev = (f, a) => pg.evaluate(f, a);
 const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(150)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
 const level = (settings, parts = []) => ({ version: 1, name: 'Stats', settings: { sky: 'day', ...settings }, ext: {}, parts: [['start', [0, 0, 4]], ['block', [0, -1, 0], {}, [16, 1, 16]], ...parts].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + i, type, pos, rot: 0, yaw: 0, scale, props })) });
-const load = async (...a) => { await ev((x) => { if (app.mode === 'play') app.exitPlay(); app.store.load(x); app.editor.clearSelection(); }, level(...a)); await sleep(500); };
+const load = async (...a) => { await ev((x) => { if (app.mode === 'play') app.exitPlay(); app.store.load(x); app.editor.setSelection([app.store.getLevel().parts.find((p) => p.type === 'start').id]); }, level(...a)); await sleep(500); };
 const set = (sel, v) => ev(([s, x]) => { const e = document.querySelector(s); if (!e) throw new Error('no ' + s); e.closest('details')?.setAttribute('open', ''); e.scrollIntoView({ block: 'center' }); if (x === null) e.click(); else { e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); } }, [sel, v === null ? null : String(v)]).then(() => sleep(400));
 const stored = (k) => ev((x) => app.store.getLevel().settings[x], k), count = (s) => ev((x) => document.querySelectorAll(x).length, s), key = async (k) => { await pg.keyboard.press(k); await sleep(350); }, play = async () => { await ev(() => app.enterPlay()); await until(() => app.mode === 'play' && !!app.world?.ctx.player); await sleep(1200); };
 const page = () => ev(() => ({ on: document.querySelector('.jr-tabs .on')?.textContent, tabs: [...document.querySelectorAll('.jr-tabs button')].map((b) => b.dataset.page), text: document.querySelector('.jr-page')?.textContent, paused: app.world.ctx.paused }));
@@ -38,7 +38,7 @@ try {
     await load({ stats: { on: true, list: [{ id: 'charm', label: 'Charm', gives: [] }] } }); await ev(() => app.store.setExt ? app.store.setExt('rules', [{ id: 'r', when: { on: 'levelStart' }, if: [{ stat: 'stat:charm', op: 'gte', value: 1 }], then: [{ do: 'raiseStat', stat: 'stat:charm', value: 2 }] }]) : null); await play(); await sleep(500); assert.deepEqual(await ev(() => app.world.ctx.growth?.stats.map((s) => s.label)), ['Charm']);
   });
   await test('the whole game', async () => {
-    await ev(() => { app.exitPlay(); const B = window.__tbGameBoard; B.newGame({ title: 'Stats' }); B.openGameBoard(app.editor); B.openSheet('settings'); }); await sleep(900); await ev(() => { for (const e of document.querySelectorAll('.tb-sec [data-stats]')) e.removeAttribute('data-stats'); });
+    await ev(() => { app.exitPlay(); const B = window.__tbGameBoard; B.newGame({ title: 'Stats' }); B.openGameBoard(app.editor); B.openSheet('settings'); }); await sleep(900); await ev(() => { for (const e of document.querySelectorAll('.tb-xsec [data-stats]')) e.removeAttribute('data-stats'); });
     await set('[data-stats=stats]', 'on'); assert.deepEqual(await ev(() => window.__tbGameBoard.currentGame().options.stats), { on: true }); await shot('game');
   });
 } finally { await close(); }

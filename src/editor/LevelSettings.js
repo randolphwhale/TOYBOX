@@ -1,5 +1,4 @@
-import {obstructionChoices} from '../gfx/passage.js';
-import { sliceList, inSlice, legacyHidden } from '../successor/curation.js';
+import { legacyHidden } from '../successor/curation.js';
 import {editAreas} from './AreaStudio.js';
 // S4 owns. Level settings sections for the property panel (shown when nothing is selected).
 // Settings fields written here (all optional; World/Hud/S2/S3 read them with defaults):
@@ -23,7 +22,7 @@ import {editAreas} from './AreaStudio.js';
 //                        wallRefresh: true (wall kicks refill air spin / rollout), tripleTurn: true (chain survives a turn-around) }   (read by PlayerController / swim.js)
 //   settings.systems = the Systems & displays list (game/systemsRecord.js). It took over from settings.hud, settings.timer and settings.kits,
 //   which are still read.   settings.inherit = 'level': this area uses the level's settings where it has none (game/forPlay.js)
-import { CATEGORIES, FRANCHISES, CHANNELS, getFranchise } from '../core/constants.js';
+import { CATEGORIES, FRANCHISES, CHANNELS } from '../core/constants.js';
 import { shelfOf } from '../systems/rideGroups.js';
 import * as OBJ from '../systems/objectives.js';
 import * as API from '../systems/api.js';
@@ -34,33 +33,22 @@ import { hex, glyph } from './Palette.js';
 import { DEATH_RULES, comeBack, matchLike } from '../play/deathRule.js';
 import { comeBackControls } from './comeBackSection.js';
 import { MUTATORS as RT_MUTATORS } from '../systems/mutators.js';
-import { HEROES, PASSIVES, getHero, loadHeroData, DEFAULT_HERO } from '../systems/heroes.js';
 // V2-08: Lad's moves (level.ext.player), level goal picker, and the way into the Game Board
-import { MOVE_NAMES } from '../play/player/states.js';
-import { JUMPS, measureJumps, movesetOf, lockedBy } from '../play/player/moveset.js';
 import { openAchievementsMenu, achievementsSummary } from './achievements/AchievementsMenu.js';
-import { openWeaponsMenu, weaponsSummary, weaponsNow } from './weapons/WeaponsMenu.js';
-import { fitsHim } from '../systems/hands.js';
-import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
-import { openMovesMenu, setLevelMoveset, movesetCounts, gameMoveset, gameBalance, ZONE_TYPES } from './moves/MovesMenu.js';
 import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, levelCode } from './game/GameBoard.js';
 import { beneath, followsLevel, inForce, levelList, openGame } from './SystemsDisplays.js';
 import { areaSection, ownership, scopedSelect } from './scope.js';
-import { skySection } from './SkySettings.js';
+import { SKY_KEYS, skyButton } from './SkySettings.js';
+import { foldSection } from './foldSection.js';
+import { heroSections } from './heroSections.js';
 import { musicSection } from './MusicRoom.js';
 import { coinBonus } from '../core/coinBonus.js';
 import { coinBonusControls } from './coinBonusControls.js';
-import { healthOf } from '../core/health.js';
 import { placeLevel } from '../systems/enemyLevels.js';
-import { levelsControls } from './levelsControls.js';
-import { asksForLevels } from '../core/levels.js';
-import { asksForSkills, asksForStats } from '../core/stats.js';
-import { skillsControls, statsControls } from './statsControls.js';
 import { gameSettings } from '../game/forPlay.js';
 import { asksForMap } from '../core/map.js';
 import { mapControls } from './mapControls.js';
 import { goalFields, kindOptions, madeOf, questControls, rewardRows, sharedGoals } from './goalsControls.js';
-import { healthControls } from './healthControls.js';
 import { dyingControls } from './dyingSection.js';
 import { mergeDying, ownDying } from '../game/dying.js';
 import { deathZoneRow } from './tools/deathZoneTool.js';
@@ -87,11 +75,48 @@ function objectiveTypes() {
   }).filter(Boolean);
   return out.length ? out : FALLBACK_OBJECTIVES;
 }
-const list = (fn) => { try { const r = fn?.(); return Array.isArray(r) ? r.filter((x) => x && x.id) : []; } catch (e) { return []; } };
-const frOrder = (a, b) => FRANCHISES.findIndex((f) => f.id === a.franchise) - FRANCHISES.findIndex((f) => f.id === b.franchise) || String(a.label).localeCompare(String(b.label));
+export const list = (fn) => { try { const r = fn?.(); return Array.isArray(r) ? r.filter((x) => x && x.id) : []; } catch (e) { return []; } };
+export const frOrder = (a, b) => FRANCHISES.findIndex((f) => f.id === a.franchise) - FRANCHISES.findIndex((f) => f.id === b.franchise) || String(a.label).localeCompare(String(b.label));
 
-function row(label, ctl, cls = '') { const own = ctl?.classList?.contains('tb-inherits'); return h('div', { class: 'tb-row ' + (own ? 'tb-row-col ' : '') + cls }, h('label', {}, label), h('div', { class: 'tb-ctl' }, own ? roomySelect(ctl) : ctl)); }
-function sec(title, ...kids) { return h('div', { class: 'tb-sec' }, h('div', { class: 'tb-sec-title' }, title), ...kids); }
+export function row(label, ctl, cls = '') { const own = ctl?.classList?.contains('tb-inherits'); return h('div', { class: 'tb-row ' + (own ? 'tb-row-col ' : '') + cls }, h('label', {}, label), h('div', { class: 'tb-ctl' }, own ? roomySelect(ctl) : ctl)); }
+
+// Every section folds, with a picture, a colour and one line that says what is set in it. id, icon, colour, what the line says (st: the settings in force), and whether something is set.
+// A section that is not in this list (one that a kit registers) gets the plain look.
+const n = (v, one, many = one + 's') => `${v} ${v === 1 ? one : many}`;
+const LOOKS = {
+  'This area': ['area', 'template', '#8a5cf6', () => 'What differs from the level'],
+  Level: ['level', 'flag', '#ff9a2e', (st) => [st.gravity && st.gravity !== 1 ? `Gravity \u00d7${st.gravity}` : '', st.timeLimit > 0 ? `${st.timeLimit} seconds` : ''].filter(Boolean).join(', ') || 'Look, gravity, time limit', (st) => (st.gravity && st.gravity !== 1) || st.timeLimit > 0],
+  Goals: ['goals', 'trophy', '#e0a800', (st) => (st.objectives?.length ? n(st.objectives.length, 'goal') : 'Reach the Goal Star'), (st) => st.objectives?.length],
+  'When the hero dies': ['death', 'redo', '#e5484d', (st) => (st.onDeath || st.comeBack ? 'Chosen here' : 'Back to the checkpoint'), (st) => st.onDeath || st.comeBack],
+  'What dying costs': ['dying', 'heart', '#e5484d', (st) => (st.dying ? 'Chosen here' : 'Nothing'), (st) => st.dying],
+  Enemies: ['foes', 'enemies', '#c2410c', (st) => ({ teams: 'Teams fight', ffa: 'All against all' }[st.hostility] || (st.enemyLevel ? 'Level ' + st.enemyLevel : 'How strong, and how they fight')), (st) => st.hostility || st.enemyLevel || st.foeTurns],
+  Coins: ['coins', 'coin', '#d99100', (st) => 'What a number of them gives', (st) => st.coinBonus],
+  Map: ['map', 'map', '#2f9e6b', (st, l) => (st.map?.on === false ? 'Off' : st.map?.on || asksForMap(l) ? 'On' : 'Not needed yet'), (st) => st.map],
+  Achievements: ['achievements', 'starFill', '#e0a800', () => 'Stickers to earn'],
+  'Water and air': ['water', 'water', '#2f8fe6', (st) => (st.tide ? 'The tide rises and falls' : 'Rising tide, holding breath'), (st) => st.tide || st.air != null],
+  Music: ['music', 'music', '#d6457f', (st) => (st.music === false ? 'Off' : st.musicTrack ? 'Chosen here' : 'Automatic'), (st) => st.music === false || st.musicTrack],
+  'Systems & displays': ['systems', 'gauge', '#4d6fd6', () => 'What runs, and what shows on screen', (st) => st.systems && Object.keys(st.systems).length],
+  Mutators: ['mutators', 'dice', '#a855f7', (st) => (st.mutators?.length ? st.mutators.length + ' active' : 'Silly rules'), (st) => st.mutators?.length],
+  'Match & race': ['match', 'sports', '#0f9d8a', (st) => (st.match ? 'A match is on' : 'Two teams on a pitch'), (st) => st.match],
+  'How to win / lose': ['mode', 'target', '#0f9d8a', () => 'The game mode'],
+  View: ['view', 'camera', '#2c9fc7', () => 'Camera'], 'Puzzle rooms': ['puzzle', 'grid', '#7c6cf0', () => ''],
+  Game: ['game', 'game', '#4d8dff', () => (currentGame() && editingLevel() ? `Part of ${currentGame().title}` : 'Not part of a game yet'), () => currentGame() && editingLevel()],
+  'Areas & travel': ['areas', 'globe', '#2f9e6b', (st, l) => { const k = l.ext?.atlas?.rooms?.length || 0; return k > 1 ? n(k, 'area') : 'One area'; }, (st, l) => l.ext?.atlas?.rooms?.length > 1],
+  'Scenery loading': ['streaming', 'preview', '#64748b', (st) => ({ always: 'Stream', off: 'All at once' }[st.streaming] || 'Automatic'), (st) => st.streaming && st.streaming !== 'auto'],
+  'In this level': ['count', 'items', '#64748b', (st, l) => n(l.parts.length, 'piece')],
+};
+// how the panel is laid out: a small heading, then its sections. What is not named here comes at the end of "Extras"
+const GROUPS = [['', ['area', 'level', 'lad', 'heroHealth', 'heroGrow', 'heroStart', 'heroMoves']], ['Place', ['sky', 'music', 'water', 'areas', 'streaming']], ['Play', ['goals', 'mode', 'foes', 'death', 'dying', 'coins', 'map', 'achievements']], ['Extras', ['view', 'systems', 'mutators', 'match']], ['This level', ['game', 'count']]];
+function inOrder(nodes) {
+  const idOf = (x) => ((x.dataset?.sec ? x : x.querySelector?.('[data-sec]'))?.dataset.sec || '').replace(/^level:/, ''), known = GROUPS.flatMap((g) => g[1]);
+  return GROUPS.flatMap(([title, ids]) => { const list = ids.flatMap((id) => nodes.filter((x) => idOf(x) === id)); if (title === 'Extras') list.push(...nodes.filter((x) => !known.includes(idOf(x)))); return list.length ? [title && h('div', { class: 'tb-xgroup' }, title), ...list].filter(Boolean) : []; });
+}
+const heroButton = (ed, level, part) => h('button', { class: 'tb-act tb-lad', 'data-sec': 'lad', onclick: () => ed.setSelection([part.id]), html: `<i class="tb-xsec-ico" style="--xs:#ff8a3d">${icon('costume', 15)}</i>` + heroWords(level)('<span><b>Lad</b><small>Health, clothes, levels, gear and moves: on his piece</small></span>') + icon('chevRight', 14) });
+let now = null; // the settings and level the panel is being made for
+export function sec(title, ...kids) {
+  const [id, pic, color, says, on] = LOOKS[title] || [String(title).toLowerCase().replace(/[^a-z]+/g, '-'), 'sliders', '#64748b'], ask = (f) => { try { return f?.(now.st, now.lvl); } catch (e) { return ''; } };
+  return foldSection({ id: 'level:' + id, title, icon: pic, color, summary: ask(says) || '', on: !!ask(on), startsOpen: id === 'level' || id === 'area' }, ...kids);
+}
 function slider({ min, max, step, value, fmt = (v) => String(v), onLive, onCommit }) {
   const out = h('b', { class: 'tb-slider-val' }, fmt(value));
   const pct = (x) => ((x - min) / (max - min)) * 100 + '%';
@@ -101,28 +126,9 @@ function slider({ min, max, step, value, fmt = (v) => String(v), onLive, onCommi
   r.addEventListener('change', () => onCommit(+r.value));
   return [r, out];
 }
-// grouped <select> of records (weapons / spells / costumes) by franchise
-function recordSelect(recs, placeholder, onPick, cur = null) {
-  const groups = new Map(); for (const r of [...recs].sort(frOrder)) { const k = r.franchise || 'meadow'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
-  const s = h('select', { class: 'tb-select', onchange: (e) => { const v = e.target.value; if (cur === null) e.target.value = ''; onPick(v); } },
-    h('option', { value: '', selected: !cur }, placeholder),
-    [...groups].map(([fr, rs]) => h('optgroup', { label: (getFranchise(fr) ? glyph(getFranchise(fr)) : '') + ' ' + (getFranchise(fr)?.label || fr) }, rs.map((r) => h('option', { value: r.id, selected: cur === r.id }, r.label || r.id)))));
-  return s;
-}
-function chipList(ids, recOf, onRemove, emptyText) {
-  return h('div', { class: 'tb-loadchips' }, ids.length ? ids.map((id, i) => {
-    const r = recOf(id); const fr = getFranchise(r?.franchise || 'meadow');
-    return h('span', { class: 'tb-loadchip', style: { '--fr': hex(fr?.color ?? 0x8f97b8) } }, h('i', {}, glyph(fr)), r?.label || id,
-      h('button', { 'aria-label': 'Remove', html: icon('close', 12), onclick: () => onRemove(i) }));
-  }) : h('small', { class: 'tb-loadempty' }, emptyText));
-}
-
-const SKY_KEYS = ['sky', 'skybox', 'time', 'clock', 'calendar', 'weather']; // the Sky settings section goes back to the level's as one
-// what a level with no hero of its own means: in a game players only bring their saved hero when the maker allows it
-const heroUnset = () => { const g = openGame(); return g && !g.options?.playerChanges ? 'Not set (Lad)' : 'Player\u2019s pick'; };
 export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   const lvl = ed.store.getLevel(); const st = inForce(lvl); // what is in force: the area's own, else the level's, else the game's
-  const own = ownership(ed, lvl);
+  const own = ownership(ed, lvl); now = { lvl, st };
   const set = (patch, label) => ed.setSettings(patch, label);
   const out = [];
   const here = areaSection(ed, lvl, sec); if (here) out.push(here);
@@ -137,57 +143,29 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
     own('gravity', h('div', {}, row(h('span', { class: 'tb-lbl-ico', html: icon('gravity', 14) + 'Gravity' }), grav), gNote)),
     deathZoneRow(ed),
     own('timeLimit', h('div', {}, row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
-      h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'))),
+      h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer')))));
+  out.push(sec('Enemies',
     own('enemyLevel', h('div', {}, row('Enemy level', ui.controlNum({ min: 0, max: 50, step: 1, int: true, zero: 'Auto' }, placeLevel(st, lvl.ext), (v) => set({ enemyLevel: v }, 'Enemy level'))),
       h('p', { class: 'tb-row-note' }, heroWords(lvl)(placeLevel(st, lvl.ext) ? `Enemies here are level ${placeLevel(st, lvl.ext)}, unless their own panel says otherwise` : 'Auto = enemies follow Lad\u2019s level')))),
     own('foeTurns', h('div', {}, row('Foes at once', ui.controlNum({ min: 0, max: 8, step: 1 }, st.foeTurns ?? 0, (v) => set({ foeTurns: v }, 'Foes at once'))),
       h('p', { class: 'tb-row-note' }, (st.foeTurns ?? 0) > 0 ? `At most ${st.foeTurns} go for the hero at once. The rest circle and wait` : '0 = they all come at once'))),
     own('foeAlarm', h('div', {}, row('Foes call for help', ui.controlNum({ min: 0, max: 15, step: 1 }, st.foeAlarm ?? 5, (v) => set({ foeAlarm: v }, 'Foes call for help'))),
       h('p', { class: 'tb-row-note' }, (st.foeAlarm ?? 5) > 0 ? `Hitting a foe alerts others within ${st.foeAlarm ?? 5} m. A slap while tiptoeing alerts nobody` : '0 = foes ignore a fight beside them'))),
-    own('music', row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off'))))));
+    hostilityRow(ui, ed, st, own)));
   out.push(own(['onDeath', 'comeBack'], deathSection(ed, set, { ...lvl, settings: st })), dyingSection(ed, lvl, set));
-  out.push(own(SKY_KEYS, skySection(ui, ed, { ...lvl, settings: st }, st))); // look, skybox, time, days, weather, dates
+  out.push(own(SKY_KEYS, skyButton(ed, { ...lvl, settings: st }))); // look, skybox, time, days, weather, dates
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
     [['auto','Automatic'],['always','Stream'],['off','All at once']].map(([value,title])=>h('option',{value,selected:(st.streaming||'auto')===value},title)))),
     h('p',{class:'tb-row-note'},'Automatic streams large maps during play. Distant events and collisions stay active.')));
-  out.push(musicSection(ed,lvl,h,row,sec));
+  out.push(musicSection(ed, lvl, h, row, sec, own('music', row('Play music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off'))))));
   // ---- V2-08 Game (part of a game? make it one)
   out.push(gameSection(ui, ed));
-  // ---- Hero (costume + starting loadout)
-  const gear = Array.isArray(st.startGear) ? st.startGear : []; const spl = Array.isArray(st.startSpells) ? st.startSpells : [];
-  // legacy library off: only the slice's weapons and spells, no legacy-world costumes or heroes (values already set stay)
-  const costumes = sliceList('costume', list(API.allCostumes), st.costume);
-  const weapons = sliceList('weapon', list(API.allWeapons)); const spells = sliceList('spell', list(API.allSpells));
-  const hero = [];
-  // W7-09 Hero Roster: starting hero ('' = the player's saved pick), hero kit toggle, Costume Workshop
-  const curHero = getHero(st.hero)?.id || '';
-  const heroSel = scopedSelect(ed, lvl, 'hero', [['', heroUnset()], ...HEROES.filter((x) => x.id === curHero || inSlice('hero', x.id)).map((x) => [x.id, `${x.name} \u00b7 ${PASSIVES[x.passive]?.label || 'Classic'}`])], 'Starting hero');
-  hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('star', 14) + 'Starting hero' }), heroSel));
-  { const hr = getHero(curHero) || getHero(loadHeroData().hero) || getHero(DEFAULT_HERO); const pa = PASSIVES[hr?.passive] || PASSIVES.none;
-    hero.push(h('p', { class: 'tb-row-note' }, curHero ? `${hr.name}: ${pa.label} (${pa.text}).` : openGame() && !openGame().options?.playerChanges ? 'Players start as Lad and can swap at Hero Pedestals. The game\u2019s own page can set a hero for every level, or let players bring theirs.' : `Players start as their saved hero (yours: ${hr.name}, ${pa.label}). Lad has the classic feel; swap heroes in play at Hero Pedestals.`)); }
-  hero.push(own('health', healthRows(set, st, heroWords(lvl))));
-  hero.push(...growRows(own, set, st, lvl));
-  hero.push(own('heroKit', row('Hero kit', ui.controlBool(st.heroKit !== false, (v) => set({ heroKit: v }, v ? 'Hero kit on' : 'Hero kit off')))));
-  hero.push(h('button', { class: 'tb-act primary', style: { width: '100%', marginTop: '6px' }, 'data-tip': heroWords(lvl)('Lad\u2019s wardrobe'), 'data-sub': heroWords(lvl)('What he wears, outfits with weapons and spells, and when he can change'), html: icon('costume', 15) + heroWords(lvl)(' Lad\u2019s wardrobe\u2026'), onclick: () => openWardrobeMenu(ed, { scope: 'level' }) }), h('p', { class: 'tb-row-note' }, wardrobeSummary(lvl)));
-  hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('costume', 14) + 'Costume' }), costumes.length
-    ? scopedSelect(ed, lvl, 'costume', [['', 'Classic hero'], ...[...costumes].sort(frOrder).map((c) => [c.id, c.label || c.id])], 'Costume')
-    : h('small', { class: 'tb-loadempty' }, 'Classic hero (no costumes yet)')));
-  hero.push(own('startPowerup', row('Powerup', startPowerupPicker(ed, st.startPowerup || ''))));
-  const ownsMore = !!weaponsNow(lvl).own, gearRecs = gear.map((id) => API.getWeapon?.(id)).filter(Boolean), roomFor = (w) => ownsMore || fitsHim([...gearRecs, w]), addable = weapons.filter((w) => !gear.includes(w.id) && roomFor(w)); // three at most, two with one for both hands (systems/hands.js)
-  hero.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('gear', 14) + 'Starting gear' }),
-    chipList(gear, (id) => API.getWeapon?.(id), (i) => set({ startGear: gear.filter((_, j) => j !== i) }, 'Starting gear'), 'Empty hands'),
-    gear.length < 12 && addable.length ? recordSelect(addable, '+ Add a weapon or tool…', (v) => { if (v) set({ startGear: [...gear, v] }, 'Starting gear'); }) : null,
-    fitsHim(gearRecs) ? null : h('p', { class: 'tb-row-note', 'data-over': '' }, heroWords(lvl)('More than he can carry: the first ones that fit are with him, the rest waits in his Weapons menu.'))));
-  hero.push(h('button', { class: 'tb-act', style: { width: '100%' }, 'data-open': 'weapons', 'data-tip': 'Weapons', 'data-sub': heroWords(lvl)('Whether he can own more than he carries, weapons that wear out, and what carrying one does'), html: icon('gear', 15) + ' Weapons\u2026', onclick: () => openWeaponsMenu(ed, { scope: 'level' }) }), h('p', { class: 'tb-row-note', style: { marginTop: '7px' } }, heroWords(lvl)('Weapons: ' + weaponsSummary(lvl))));
-  hero.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('spells', 14) + `Starting spells <small>${spl.length}/5</small>` }),
-    chipList(spl, (id) => API.getSpell?.(id), (i) => set({ startSpells: spl.filter((_, j) => j !== i) }, 'Starting spells'), 'No spells'),
-    spl.length < 5 && spells.length ? recordSelect(spells, '+ Add a spell card…', (v) => { if (v) set({ startSpells: [...spl, v] }, 'Starting spells'); }) : null));
-  out.push(sec('Hero', ...hero));
-  // ---- Lad's moves (level.ext.player)
-  out.push(heroMovesSection(ui, ed, lvl));
   // ---- World (clock, weather, tide) + mutators + match/race
   out.push(...worldSections(ui, ed, st, own));
+  // ---- Lad himself: on his piece (heroSections.js). Here only where there is no such piece to select
+  const lad = lvl.parts.find((p) => p.type === 'start');
+  out.push(...(lad ? [heroButton(ed, lvl, lad)] : heroSections(ui, ed, startPowerupPicker).map((x) => foldSection({ ...x, id: x.id }, ...x.build()))));
   // ---- Goals (objectives)
   out.push(objectivesSection(ui, ed, st));
   out.push(own('coinBonus', coinSection(set, st, powerupList?.() || [])));
@@ -203,18 +181,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   out.push(sec('In this level', h('div', { class: 'tb-stats' }, CATEGORIES.filter((c) => counts[c.id]).map((c) => h('button', { class: 'tb-stat', 'data-tip': `Select all ${c.label.toLowerCase()}`, 'data-sub': 'and fly the camera to them', html: `${icon(ui.catStyle(c.id).icon, 18)}<b>${counts[c.id]}</b>${c.label}`, onclick: () => ed.selectCategory(c.id) })),
     lvl.parts.length ? null : h('div', { class: 'tb-stat', style: { gridColumn: '1/-1' } }, 'No parts yet')),
   Object.keys(frc).length ? h('div', { class: 'tb-frstats' }, FRANCHISES.filter((f) => frc[f.id]).map((f) => h('button', { class: 'tb-frstat', style: { '--fr': hex(f.color) }, 'data-tip': f.label, 'data-sub': `${frc[f.id]} parts • click to select them`, onclick: () => ed.selectFranchise?.(f.id) }, h('i', {}, glyph(f)), h('b', {}, String(frc[f.id]))))) : null));
-  return out;
-}
-function healthRows(set, st, W) {
-  const c = healthControls(healthOf(st), (health, label) => set({ health }, label)), unit = (key) => h('small', {}, c.unit(key));
-  return h('div', {}, row(h('span', { class: 'tb-lbl-ico', html: icon('heart', 14) + 'Health' }), c.show), row('Full health', [c.max, unit('max')]), row('A hit takes', [c.hit, unit('hit')]),
-    h('p', { class: 'tb-row-note' }, W(c.note)));
-}
-// how he grows: levels, stats and skills, each with a line of its own (core/levels.js, core/stats.js)
-function growRows(own, set, st, lvl) {
-  const W = heroWords(lvl), note = (t) => h('p', { class: 'tb-row-note' }, W(t));
-  const ICON = { 'Levels and XP': 'star', Stats: 'gauge', Skills: 'spells' }, how = { level: lvl, note, row: (label, ...kids) => row(ICON[label] ? h('span', { class: 'tb-lbl-ico', html: icon(ICON[label], 14) + label }) : label, kids) };
-  return [['stats', statsControls, asksForStats], ['skills', skillsControls, asksForSkills], ['levels', levelsControls, asksForLevels]].map(([key, make, why]) => [key, own(key, h('div', {}, make(st, why({ ...lvl, settings: st }), (v, label) => set({ [key]: v }, label), how)))]).sort((a, b) => (b[0] === 'levels') - (a[0] === 'levels')).map((x) => x[1]);
+  return inOrder(out);
 }
 function coinSection(set, st, powers) {
   const c = coinBonusControls(coinBonus(st), (coins, label) => set({ coinBonus: coins }, label), powers);
@@ -273,6 +240,18 @@ function toggleRow(label, iconName, on, onToggle, tip) {
   return h('div', { class: 'tb-row tb-row-toggle' }, h('label', { class: 'tb-lbl-ico', html: icon(iconName, 14) + label, 'data-tip': tip || null }),
     h('div', { class: 'tb-ctl' }, h('button', { class: 'tb-toggle' + (on ? ' on' : ''), 'aria-pressed': String(on), 'aria-label': label, 'data-tip': label + (on ? ': on' : ': off'), 'data-sub': on ? 'Click to turn off' : 'Click to turn on', onclick: () => onToggle(!on) })));
 }
+// who fights whom (systems/teams.js settings.hostility)
+function hostilityRow(ui, ed, st, own) {
+  const set = (patch, label) => ed.setSettings(patch, label);
+  const rules = [];
+  const hostRaw = typeof st.hostility === 'string' ? st.hostility.toLowerCase() : st.hostility === true ? 'teams' : 'default';
+  const host = ['teams', 'war', 'on'].includes(hostRaw) ? 'teams' : ['ffa', 'all', 'chaos'].includes(hostRaw) ? 'ffa' : 'default';
+  const custom = st.hostility && typeof st.hostility === 'object';
+  rules.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('enemies', 14) + 'Who fights whom' }),
+    h('div', { class: 'tb-hostility' }, HOSTILITY.filter(([id]) => id !== 'teams' || host === 'teams' || !legacyHidden()).map(([id, label, tip, ic]) => h('button', { class: !custom && host === id ? 'on' : '', 'data-tip': label, 'data-sub': tip, onclick: () => set({ hostility: id === 'default' ? undefined : id }, 'Hostility: ' + label), html: icon(ic, 16) + `<span>${label}</span>` }))),
+    custom ? h('p', { class: 'tb-row-note' }, 'Custom team pairs are set (from a template); pick a mode to replace them.') : null));
+  return own('hostility', rules[0]);
+}
 function worldSections(ui, ed, st, own) {
   const set = (patch, label) => ed.setSettings(patch, label);
   const obj = (k) => (st[k] && typeof st[k] === 'object' && !Array.isArray(st[k]) ? st[k] : null);
@@ -295,16 +274,7 @@ function worldSections(ui, ed, st, own) {
   const air = st.air === true ? 'on' : st.air === false ? 'off' : 'auto';
   world.push(row(h('span', { class: 'tb-lbl-ico', html: icon('drop', 14) + 'Air meter' }), h('div', { class: 'tb-seg', 'data-tip': 'Holding your breath under water', 'data-sub': 'Auto: only with a rising tide' },
     [['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']].map(([id, l]) => h('button', { class: air === id ? 'on' : '', onclick: () => set({ air: id === 'on' ? true : id === 'off' ? false : undefined }, 'Air meter: ' + l) }, l)))));
-  out.push(sec('World', ...world));
-  // rules: hostility (systems/teams.js settings.hostility). Stealth is a row of Systems & displays
-  const rules = [];
-  const hostRaw = typeof st.hostility === 'string' ? st.hostility.toLowerCase() : st.hostility === true ? 'teams' : 'default';
-  const host = ['teams', 'war', 'on'].includes(hostRaw) ? 'teams' : ['ffa', 'all', 'chaos'].includes(hostRaw) ? 'ffa' : 'default';
-  const custom = st.hostility && typeof st.hostility === 'object';
-  rules.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('enemies', 14) + 'Who fights whom' }),
-    h('div', { class: 'tb-hostility' }, HOSTILITY.filter(([id]) => id !== 'teams' || host === 'teams' || !legacyHidden()).map(([id, label, tip, ic]) => h('button', { class: !custom && host === id ? 'on' : '', 'data-tip': label, 'data-sub': tip, onclick: () => set({ hostility: id === 'default' ? undefined : id }, 'Hostility: ' + label), html: icon(ic, 16) + `<span>${label}</span>` }))),
-    custom ? h('p', { class: 'tb-row-note' }, 'Custom team pairs are set (from a template); pick a mode to replace them.') : null));
-  out.push(own('hostility', sec('Rules', ...rules)));
+  out.push(sec('Water and air', ...world));
   // mutators
   const muts = Array.isArray(st.mutators) ? st.mutators : [];
   const togMut = (id) => { const n = muts.includes(id) ? muts.filter((m) => m !== id) : [...muts, id]; set({ mutators: n.length ? n : undefined }, 'Mutators'); };
@@ -343,30 +313,6 @@ function gameSection(ui, ed) {
     h('div', { class: 'tb-gamebtns', style: { display: 'flex', gap: '6px' } },
       h('button', { class: 'tb-act primary', style: { flex: 1 }, 'data-tip': 'Make this a game', 'data-sub': 'This level becomes 1-1 of World 1', onclick: () => makeLevelAGame(ed), html: icon('sparkle', 15) + ' Make this a game' }),
       h('button', { class: 'tb-act', 'data-tip': g ? 'Open ' + g.title : 'Library', 'data-sub': g ? 'Back to the Game Board' : 'Your games, starters and game codes', onclick: () => openGameBoard(ed), html: icon('folder', 15) + (g ? ' Board' : ' Library') })));
-}
-
-// ---------------------------------------------------------------- Lad's moves (level.ext.player)
-// Everything about Lad's moves is edited in one window (moves/MovesMenu.js); the panel shows what is set here and opens it.
-function heroMovesSection(ui, ed, lvl) {
-  const level = ed.store.getLevel(), W = heroWords(level), own = level.ext?.player || {}, m = movesetOf(level, gameMoveset()), n = movesetCounts(own);
-  const open = (tab) => openMovesMenu(ed, { scope: 'level', tab }); const isOn = (k) => m.moves?.[k] !== false;
-  const off = MOVE_NAMES.filter((k) => !isOn(k) || lockedBy(k, isOn)).length, zones = level.parts.filter((p) => ZONE_TYPES.includes(p.type) && (p.props?.$moves || p.props?.$chains || p.props?.$jumps)).length;
-  const chip = (tab, text) => h('button', { class: n[tab] ? 'set' : '', 'data-tip': n[tab] ? 'Changed here' : null, onclick: () => open(tab) }, text);
-  const obstruction = h('select', { class: 'tb-select', style: { width: '100%', minWidth: '0' }, onchange: (e) => setLevelMoveset(ed, { ...own, obstruction: e.target.value || undefined }, 'When scenery blocks Lad') });
-  for (const [id, label] of [['', 'Use game setting'], ...obstructionChoices]) obstruction.add(new Option(label, id));
-  obstruction.value = own.obstruction || '';
-  return sec(W('Lad’s moves'),
-    h('button', { class: 'mv-panel-ruler', 'aria-label': 'Open the jump ruler', 'data-tip': 'Jump ruler', 'data-sub': W('How high and how far Lad jumps here. Open it to change the jumps'), onclick: () => open('ruler') , html: miniRuler(m, level) }),
-    h('div', { class: 'mv-panel-sum' }, chip('moves', off ? `${MOVE_NAMES.length - off} of ${MOVE_NAMES.length} moves on` : 'Every move on'), chip('follow', n.follow ? `${n.follow} follow-up${n.follow === 1 ? '' : 's'} changed` : 'Standard follow-ups'), chip('ruler', n.ruler ? `${n.ruler} jump${n.ruler === 1 ? '' : 's'} resized` : 'Standard jumps'), n.extras ? chip('extras', 'Extras changed') : null,
-      zones ? h('button', { onclick: () => open('moves') }, `${zones} zone${zones === 1 ? '' : 's'} with other moves`) : null),
-    h('button', { class: 'tb-act primary mv-open', 'data-tip': W('Lad’s moves'), 'data-sub': 'Turn moves on and off, choose what may follow what, resize jumps', onclick: () => open('moves'), html: icon('boots', 17) + W(' Open Lad’s moves') }),
-    h('div', { class: 'tb-row tb-row-col', style: { marginTop: '12px' } }, h('label', {}, W('When scenery blocks Lad')), roomySelect(obstruction)));
-}
-function miniRuler(m, level) {
-  const size = measureJumps(m, +level.settings?.gravity || 1, gameBalance()), isOn = (k) => m.moves?.[k] !== false, keys = ['jump', 'double', 'triple', 'longJump'].filter((k) => isOn(JUMPS[k].move) && !lockedBy(JUMPS[k].move, isOn));
-  const W = 280, R = Math.max(8, ...keys.map((k) => size[k].reach)), A = Math.max(3, ...keys.map((k) => size[k].apex)), s = Math.min((W - 24) / R, 92 / A), H = Math.round(A * s + 30), y0 = H - 18;
-  const ticks = Array.from({ length: Math.floor(R / 2) + 1 }, (_, i) => `<text x="${12 + i * 2 * s}" y="${H - 5}">${i * 2}</text>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect y="${y0}" width="${W}" height="${H - y0}" fill="#fff" opacity=".7"/><g font-size="9.5" font-weight="800" text-anchor="middle" fill="#2a3252" font-family="inherit">${ticks}</g>${keys.map((k) => `<path d="M${size[k].path.map(([x, y]) => (12 + x * s).toFixed(1) + ' ' + (y0 - y * s).toFixed(1)).join('L')}" fill="none" stroke="${JUMPS[k].color}" stroke-width="3.2" stroke-linecap="round"/>`).join('')}<circle cx="12" cy="${y0}" r="4" fill="#2a3252"/></svg>`;
 }
 
 // ---------------------------------------------------------------- what a death undoes (play/rewind.js)

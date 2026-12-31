@@ -35,10 +35,11 @@ const pictures = []; for (const who of ['lass', 'lad']) {
     await p.click('.we-pair button:nth-child(1)');
   }
   await p.click('.we-foot .primary'); await p.waitForSelector('.we-root', { state: 'detached' });
-  await p.click('[data-open=moves]'); await p.waitForFunction(() => document.querySelector('.mv-modal') && !document.querySelector('.mv-wait'));
+  await p.evaluate(() => { const s = document.querySelector('.tb-xsec[data-sec=heroMoves]'); if (!s.classList.contains('open')) s.querySelector('.tb-xsec-h').click(); }); await p.waitForSelector('.mv-open'); await seen(who, 'the piece', '.tb-props');
+  await p.click('.mv-open'); await p.waitForFunction(() => document.querySelector('.mv-modal') && !document.querySelector('.mv-wait'));
   await p.click('.mv-modal [data-tab=extras]'); await p.waitForTimeout(300); await seen(who, 'moves', '.mv-modal');
   await p.click('.mv-modal .tb-act.primary'); await p.waitForSelector('.mv-modal', { state: 'detached' });
   await p.evaluate(() => { app.editor.setSelection([]); app.editor.ui.showLevelSettings(); app.editor.ui.renderPanel(); }); await p.waitForTimeout(300);
-  const t = await p.evaluate(() => document.querySelector('.mv-open')?.textContent.trim()); ok(t === `Open ${who === 'lass' ? 'Lass' : 'Lad'}’s moves`, `${who}, Level settings: ${t}`);
+  const t = await p.evaluate(() => document.querySelector('.tb-lad b')?.textContent.trim()); ok(t === (who === 'lass' ? 'Lass' : 'Lad'), `${who}, Level settings: ${t}`);
 }
 console.log(`[hero_words] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); await b.close(); await server.close(); process.exit(fail ? 1 : 0);

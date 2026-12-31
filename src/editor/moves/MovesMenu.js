@@ -1,4 +1,4 @@
-// Lad's moves: one window for everything about what Lad can do. Opened from Level settings (and from a Move, View or Room Zone).
+// Lad's moves: one window for everything about what Lad can do. Opened from the Lad piece (and from a Move, View or Room Zone).
 //
 //   openMovesMenu(ed, { scope: 'level' | 'game' | 'zone:<part id>', tab: 'moves' | 'follow' | 'ruler' | 'extras', pick })
 //

@@ -44,8 +44,8 @@ try {
   await test('without more to own there is no such menu', async () => {
     await load([], { startGear: ['wooden_sword'] }); await ev(() => app.enterPlay()); await until(() => app.mode === 'play' && !!app.world?.player && !app._playWait); await sleep(500); await ev(() => app.pauseGame()); await sleep(400); assert.ok(await ev(() => document.querySelector('.pause-weapons').classList.contains('tb-hidden'))); await ev(() => app.exitPlay());
   });
-  await test('Level settings: starting gear stops at what he can carry, and opens the window', async () => {
-    await load([['gear_bow', [0, 0, 4]]], { startGear: ['wooden_sword', 'squeaky_mallet'] }); await ev(() => { app.editor.clearSelection(); app.editor.ui.showLevelSettings(); }); await sleep(700);
+  await test('on the Lad piece: starting gear stops at what he can carry, and opens the window', async () => {
+    await load([['gear_bow', [0, 0, 4]]], { startGear: ['wooden_sword', 'squeaky_mallet'] }); await ev(() => app.editor.setSelection(['p0'])); await sleep(900);
     const adds = () => ev(() => [...document.querySelectorAll('select')].find((s) => /Add a weapon/.test(s.textContent))?.textContent || ''); assert.match(await adds(), /Discus/); assert.doesNotMatch(await adds(), /Slingshot/); // a slingshot takes both hands
     await ev(() => document.querySelector('[data-open=weapons]').scrollIntoView({ block: 'center' })); await sleep(200); await shot('settings'); await ev(() => document.querySelector('[data-open=weapons]').click()); await until(() => !!document.querySelector('.wm-side [data-weapon=wooden_sword]')); await sleep(1500);
   });

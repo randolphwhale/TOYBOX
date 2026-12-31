@@ -1,17 +1,16 @@
-// The "Sky settings" section of the level settings: look and scenery, what moves time, day count, weather, dates, and a week to try
+// Everything about a level's sky except the scenery itself: the pane on the right of the skybox editor (skyPanel), and the button in the level settings that
+// opens that editor (skyButton). The pane: look, what moves time, day count, weather, dates, and a week to try
 // conditions on. All of it folds away; the folds are remembered per person (ed.prefs.skyFolds). Data: docs/successor/SKY.md.
 import './sky.css';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { SKIES } from '../core/constants.js';
-import { freshSkybox } from '../skybox/spec.js';
 import { calendarInfo, civilDay, dateLabel, localTime, matchesSchedule, scheduleIssues, SEASONS } from '../systems/calendar.js';
 import { phaseOf } from '../systems/clock.js';
 import { adoptTime, cleanPlan, cleanTime, dayLabel, rollKind, timeSource } from '../systems/sky.js';
-import { legacyHidden } from '../successor/curation.js';
 import { ensureKits, getKit } from '../kits/load.js';
-import { followsLevel, openGame } from './SystemsDisplays.js';
-import { clearHere } from './scope.js';
+import { followsLevel, inForce, openGame } from './SystemsDisplays.js';
+import { clearHere, ownership } from './scope.js';
 import { editGame } from './game/GameBoard.js';
 
 export const SKY_LOOK = { day: ['#5ab8ff', '#c4ecff'], sunset: ['#ff8a5c', '#ffd98a'], night: ['#1f2a63', '#5a5aa8'], space: ['#05071a', '#26346e'],
@@ -52,7 +51,9 @@ export function skySummary(level) {
   return out.join(' · ');
 }
 
-export function skySection(ui, ed, lvl, st) {
+export const SKY_KEYS = ['sky', 'skybox', 'time', 'clock', 'calendar', 'weather']; // an area goes back to the level's sky as one
+export function skyPanel(ed) {
+  const level = ed.store.getLevel(), st = inForce(level), lvl = { ...level, settings: st };
   const folds = (ed.prefs.skyFolds ||= {}), adopted = adoptTime(lvl), raw = adopted.time, t = cleanTime(raw), weather = adopted.weather || st.weather;
   const set = (patch, label) => ed.setSettings(patch, label);
   // the first change takes over from the older clock, calendar or home plot, with the same values
@@ -74,14 +75,11 @@ export function skySection(ui, ed, lvl, st) {
 
   // ---- look and scenery
   function look() {
-    const cur = SKY_LOOK[st.sky] ? st.sky : 'day', box = st.skybox, scen = !box ? 'old' : box.base === 'none' ? 'none' : 'grass';
-    const pick = (v) => set({ skybox: v === 'old' ? null : { ...(box || freshSkybox()), base: v } }, 'Scenery');
-    return fold('look', 'Look', cap(cur) + (box ? '' : ', old scenery'), [
+    const cur = SKY_LOOK[st.sky] ? st.sky : 'day', box = st.skybox;
+    return fold('look', 'Look', cap(cur), [
       h('div', { class: 'tbsky-looks' }, SKIES.map((s) => h('button', { type: 'button', class: cur === s ? 'on' : '', 'aria-pressed': String(cur === s), onclick: () => set({ sky: s }, 'Sky') }, h('i', { style: { background: `linear-gradient(${SKY_LOOK[s] || SKY_LOOK.day})` } }), cap(s)))),
       t.mode === 'still' && t.start == null ? null : note('The hour of the day colours the sky in this level. The look decides the rest, such as stars and sea.'),
-      line('Scenery', seg([['grass', 'Grass'], ['none', 'Empty'], ...(box && legacyHidden() ? [] : [['old', 'Old']])], scen, pick, 'Scenery')),
-      scen === 'grass' ? line('Ground', seg([[1, 'One colour'], [0, 'None']], box.floor === 0 ? 0 : 1, (v) => { const { floor, ...rest } = box; set({ skybox: v ? rest : { ...rest, floor: 0 } }, 'Skybox ground'); }, 'Ground')) : null,
-      h('button', { type: 'button', class: 'tb-act tbsky-open', onclick: () => { if (!box) set({ skybox: freshSkybox() }, 'Scenery'); ed.openSkybox(); }, html: icon('land', 17) + 'Open skybox editor' }),
+      box && box.base !== 'none' ? line('Ground', seg([[1, 'One colour'], [0, 'None']], box.floor === 0 ? 0 : 1, (v) => { const { floor, ...rest } = box; set({ skybox: v ? rest : { ...rest, floor: 0 } }, 'Skybox ground'); }, 'Ground')) : null,
     ], true);
   }
   // ---- what moves time
@@ -223,11 +221,13 @@ export function skySection(ui, ed, lvl, st) {
     return fold(id, 'Try a week', 'See what happens when', rows);
   }
 
-  const lookC = SKY_LOOK[st.sky] || SKY_LOOK.day, dark = ['night', 'space', 'nebula', 'neon'].includes(st.sky), open = !!folds.all;
-  const body = h('div', { class: 'tbsky-all', hidden: !open }, kids);
-  const btn = h('button', { type: 'button', class: 'tbsky-head' + (open ? ' open' : '') + (dark ? ' dark' : ''), style: { '--a': lookC[0], '--b': lookC[1] }, 'aria-expanded': String(open), onclick: () => {
-    const v = (folds.all = body.hidden); body.hidden = !v; btn.classList.toggle('open', v); btn.setAttribute('aria-expanded', String(v)); ed.savePrefs?.();
-  } }, h('span', { class: 'orb' }), h('span', { class: 'hills', html: '<svg viewBox="0 0 280 26" preserveAspectRatio="none"><path class="far" d="M0 26V17c30-9 60-9 92-1s60 3 92-6 66-6 96 4v12z"/><path d="M0 26v-5c40-8 78-5 118 0s104 4 162-5v10z"/></svg>' }),
-  h('span', { class: 'txt' }, h('b', {}, 'Sky settings'), h('small', {}, skySummary(lvl))), h('span', { class: 'car', html: icon('caret', 18) }));
-  return h('section', { class: 'tb-sec tbsky' }, btn, body);
+  return ownership(ed, level)(SKY_KEYS, h('section', { class: 'tbsky' }, kids));
+}
+
+/** The way in from the level settings: a small picture of the sky that opens the editor. */
+export function skyButton(ed, level) {
+  const sky = level.settings?.sky, [a, b] = SKY_LOOK[sky] || SKY_LOOK.day, dark = ['night', 'space', 'nebula', 'neon'].includes(sky);
+  return h('button', { type: 'button', class: 'tbsky-head' + (dark ? ' dark' : ''), 'data-sec': 'sky', 'data-open': 'sky', style: { '--a': a, '--b': b }, 'data-tip': 'Sky and skybox', 'data-sub': 'Scenery, look, time, weather and dates', onclick: () => ed.openSkybox() },
+    h('span', { class: 'orb' }), h('span', { class: 'hills', html: '<svg viewBox="0 0 280 26" preserveAspectRatio="none"><path class="far" d="M0 26V17c30-9 60-9 92-1s60 3 92-6 66-6 96 4v12z"/><path d="M0 26v-5c40-8 78-5 118 0s104 4 162-5v10z"/></svg>' }),
+    h('span', { class: 'txt' }, h('b', {}, 'Sky and skybox'), h('small', {}, skySummary(level))), h('span', { class: 'go', html: icon('chevRight', 18) }));
 }

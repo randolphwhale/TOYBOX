@@ -242,6 +242,8 @@ export function serve(dist) {
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // QA_DPR=0.5 draws the 3D view with a quarter of the pixels, for checks of play and panels on a machine without a graphics card. Layout and rules stay the same.
 export const FEWER_PIXELS = (k) => Object.defineProperty(window, 'devicePixelRatio', { get: () => k, configurable: true });
+// the sections of the level settings, and what the level gives Lad on his piece, are open, so that a check can reach every control
+export const OPEN_SECTIONS = (key) => { try { const o = JSON.parse(localStorage.getItem(key) || '{}'); if (!o.propSecs) localStorage.setItem(key, JSON.stringify({ ...o, propSecs: Object.fromEntries(['area', 'level', 'goals', 'death', 'dying', 'foes', 'coins', 'map', 'achievements', 'water', 'music', 'systems', 'mutators', 'match', 'mode', 'view', 'game', 'areas', 'streaming', 'count'].map((k) => ['level:' + k, true]).concat(['heroHealth', 'heroGrow', 'heroStart', 'heroMoves'].map((k) => [k, true]))) })); } catch (e) { /* a page without storage */ } };
 // openApp(dist) -> { b, pg, url, errors, close() }; page loaded, onboarding dismissed, window.app ready.
 export async function openApp(dist, { width = 960, height = 560, gc = true } = {}) {
   heavySlot(); // every browser harness: at most QA_SLOTS heavy tests at once (see heavySlot)
@@ -252,6 +254,7 @@ export async function openApp(dist, { width = 960, height = 560, gc = true } = {
   const b = process.env.FIREFOX ? await pp.launch({ browser: 'firefox', executablePath: process.env.FIREFOX, headless: !process.env.DISPLAY, extraPrefsFirefox: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0, 'webgl.force-enabled': true } }) : await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox', ...(gc ? ['--js-flags=--expose-gc'] : [])] });
   const pg = await b.newPage(); await pg.setViewport({ width, height });
   if (process.env.QA_DPR) await pg.evaluateOnNewDocument(FEWER_PIXELS, +process.env.QA_DPR);
+  await pg.evaluateOnNewDocument(OPEN_SECTIONS, 'toybox.ui.v1');
   const errors = [];
   pg.on('pageerror', (e) => errors.push('[pageerror] ' + e.message.slice(0, 200)));
   pg.on('console', (m) => { if (m.type() === 'error') errors.push('[error] ' + m.text().slice(0, 200)); });

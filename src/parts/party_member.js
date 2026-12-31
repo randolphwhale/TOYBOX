@@ -8,7 +8,7 @@ import { JOINS, memberOf } from '../core/party.js';
 
 const HELLO = 'Hello! Can I come with you?';
 // solid like a ride, as the townsfolk are: Lad walks round them and bounces off their head
-const box = (r, y0, y1) => ({ x0: -r, x1: r, z0: -r, z1: r, y0, y1 }), BODY = [box(0.42, 0, 1), box(0.5, 1, 2.05)];
+const box = (r, y0, y1) => ({ x0: -r, x1: r, z0: -r, z1: r, y0, y1 }), BODY = [box(0.3, 0, 0.9), box(0.46, 0.9, 2.05)];
 class PartyMember extends NPC {
   constructor(part, ctx) {
     const P = part.props || {}, m = memberOf(part, ctx.level?.settings?.wardrobe?.outfits);

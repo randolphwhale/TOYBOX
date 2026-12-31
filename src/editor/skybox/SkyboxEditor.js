@@ -2,16 +2,18 @@
 //   openSkyboxEditor(ed) -> { close(), root, state() } (one at a time; calling it again returns the open one)
 // The camera glides out until the whole round skybox is in view, with the level small in the middle. Pieces are dragged around the ring.
 // "From the level" stands in the middle and looks out, as the player will. Every change is one step in the level's own undo history.
+// The other sky settings (look, time, days, weather, dates: SkySettings.js) are in a pane on the right, and their changes are steps here too.
 // Leaving puts the camera, the editor's panels and its tools back exactly as they were.
 import * as THREE from 'three';
 import './skybox.css';
 import { h, isTyping, svg } from '../dom.js';
 import { openModal } from '../../input/uiStack.js';
-import { SKYBOX_GROUPS, SKYBOX_PIECES, pieceColour, skyboxPiece } from '../../skybox/pieces.js';
+import { SKYBOX_GROUPS, SKYBOX_PIECES, pieceColour, pieceSlots, skyboxPiece } from '../../skybox/pieces.js';
 import { BASES } from '../../skybox/presets.js';
 import { LIMITS, cleanPiece, cleanSkybox, freshSkybox, skyboxPieces, wrapDeg } from '../../skybox/spec.js';
 import { MEADOW_R, MEADOW_Y } from '../../skybox/scene.js';
 import { pieceThumb } from './thumbs.js';
+import { skyPanel } from '../SkySettings.js';
 
 const FAR = 2600, RINGS = [[150, 'Near'], [250, 'Middle'], [350, 'Far']], DEG = 180 / Math.PI;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * (3 - 2 * t);
@@ -43,7 +45,7 @@ class SkyboxEditor {
     this.centre = c; this.eye = c.y + 5; this.sky.group.position.set(c.x, 0, c.z); this.out.x = c.x; this.out.y = MEADOW_Y + 30; this.out.z = c.z; this.out.yaw = ed.cam.yaw; this.inn.yaw = ed.cam.yaw + Math.PI;
     env.setOverview(FAR, 0); this.sky.setEditing(true); this.buildGuides(); this.buildUi(); this.reload();
     this.from.p.copy(this.keep.pos); this.from.q.copy(this.keep.q); this.from.fov = this.keep.fov; this.from.k = 0; this.glide();
-    this.off = [ed.store.on('settings', () => { if (!this.busy) this.reload(); }), ed.store.on('reset', () => this.reload())];
+    this.off = [ed.store.on('settings', () => { if (this.busy) return; if (!this.undoing) { this.steps++; this.redos = 0; } this.reload(); }), ed.store.on('reset', () => this.reload())];
     // the level editor's own shortcuts and clicks stay quiet: keys are taken before anyone else sees them, and this layer covers the canvas
     this.onKey = (e) => this.key(e); this.onUp = (e) => { if (!this.typing(e)) e.stopImmediatePropagation(); }; this.onKeyUp = (e) => { this.onUp(e); this.flushSoon(120); };
     addEventListener('keydown', this.onKey, true); addEventListener('keyup', this.onKeyUp, true);
@@ -54,7 +56,7 @@ class SkyboxEditor {
   close() {
     if (!this.root || this.closing) return; this.closing = true; this.flush(); this.cancelDrag(); const { ed, env, keep } = this;
     cancelAnimationFrame(this.raf); removeEventListener('keydown', this.onKey, true); removeEventListener('keyup', this.onKeyUp, true); for (const f of this.off) if (typeof f === 'function') f();
-    this.sky.setEditing(false); this.guides.parent?.remove(this.guides); this.guides.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    this.sky.setEditing(false); this.sky.showPlain(false); this.guides.parent?.remove(this.guides); this.guides.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     env.setOverview(0); env.setLevelSky(ed.store.getLevel().settings, true);
     this.cam3.position.copy(keep.pos); this.cam3.quaternion.copy(keep.q); this.cam3.fov = keep.fov; this.cam3.updateProjectionMatrix();
     for (const [o, v] of keep.vis) o.visible = v; for (const [el, v] of keep.dom) el.style.visibility = v; if (ed.tc) ed.tc.enabled = keep.tc;
@@ -68,7 +70,12 @@ class SkyboxEditor {
   // ------------------------------------------------------------------ data
   get raw() { return this.ed.store.getLevel().settings.skybox; }
   reload() {
-    this.spec = cleanSkybox(this.raw); this.old = !this.spec; this.list = skyboxPieces(this.spec).map((p) => ({ ...p })); if (this.sel >= this.list.length) this.sel = -1; this.env.setSkybox(this.spec); this.sky.mark(this.sel, this.hov); this.hint(); this.paint();
+    this.spec = cleanSkybox(this.raw); this.old = !this.spec; this.list = skyboxPieces(this.spec).map((p) => ({ ...p })); if (this.sel >= this.list.length) this.sel = -1; this.env.setSkybox(this.spec); this.sky.mark(this.sel, this.hov); this.hint(); this.paint(); this.paintSky();
+  }
+  // the sky settings, made again after every change (yours or an undo), where you were in them
+  paintSky() {
+    if (!this.skyPane) return; const at = this.skyPane.scrollTop, was = this.skyPane.contains(document.activeElement) && document.activeElement.getAttribute('aria-label');
+    this.skyPane.replaceChildren(skyPanel(this.ed)); this.skyPane.scrollTop = at; if (was) this.skyPane.querySelector(`[aria-label="${CSS.escape(was)}"]`)?.focus();
   }
   // write the pieces to the level: one undo step
   commit(label) {
@@ -78,12 +85,12 @@ class SkyboxEditor {
   }
   write(skybox, label) { this.busy = true; try { this.ed.setSettings({ skybox }, label); } finally { this.busy = false; } this.steps++; this.redos = 0; this.reload(); }
   // a live change that becomes one step when the hand lets go (sliders, held keys)
-  live(patch, label) { const p = this.list[this.sel]; if (!p) return; Object.assign(p, patch); Object.assign(p, cleanPiece(p)); for (const k of ['r', 'c', 'f', 'm']) if (!patch[k] && k in patch) delete p[k]; this.sky.updatePiece(this.sel, p); this.pend = label; this.paintProps(false); }
+  live(patch, label) { const p = this.list[this.sel]; if (!p) return; Object.assign(p, patch); Object.assign(p, cleanPiece(p)); for (const k of ['r', 'c', 'f', 'm', 'col']) if (!patch[k] && k in patch) delete p[k]; this.sky.updatePiece(this.sel, p); this.pend = label; this.paintProps(false); }
   clearLate() { clearTimeout(this.late); this.late = null; }
   flushSoon(ms) { if (!this.pend) return; this.clearLate(); this.late = setTimeout(() => this.flush(), ms); }
   flush() { if (this.pend) this.commit(this.pend); }
-  undo() { this.flush(); if (this.steps > 0) { this.steps--; this.redos++; this.ed.undo(); this.paint(); } }
-  redo() { this.flush(); if (this.redos > 0) { this.redos--; this.steps++; this.ed.redo(); this.paint(); } }
+  undo() { this.flush(); if (this.steps > 0) { this.steps--; this.redos++; this.undoing = true; try { this.ed.undo(); } finally { this.undoing = false; } this.reload(); } }
+  redo() { this.flush(); if (this.redos > 0) { this.redos--; this.steps++; this.undoing = true; try { this.ed.redo(); } finally { this.undoing = false; } this.reload(); } }
   setBase(base) { this.flush(); this.select(-1); this.setArm(null); if (base === 'old') { if (!this.old) this.write(null, 'Old scenery'); } else if (this.old || this.spec.base !== base || this.spec.pieces) this.write({ v: 1, base, ...(this.spec?.floor === 0 ? { floor: 0 } : {}) }, BASES[base].label); }
   add(p, label = 'Place') { if (this.list.length >= LIMITS.pieces) { this.ed.ui.toast?.(`A skybox holds up to ${LIMITS.pieces} pieces`, 'info'); return false; } this.list.push(p); this.sel = this.list.length - 1; this.commit(`${label} ${skyboxPiece(p.k)?.label.toLowerCase() || 'piece'}`); this.ed.sound?.('place'); return true; }
   remove() { this.flush(); const p = this.list[this.sel]; if (!p) return; this.list.splice(this.sel, 1); this.sel = -1; this.commit(`Delete ${this.nameOf(p)}`); this.ed.sound?.('delete'); }
@@ -208,6 +215,7 @@ class SkyboxEditor {
     if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.back(); return; } // normally uiStack brings it here
     if (/^F\d+$/.test(e.code) || this.typing(e)) return; const ctl = e.ctrlKey || e.metaKey, on = e.target?.closest?.('button') && this.root.contains(e.target); if (on && (e.code === 'Enter' || e.code === 'Space')) { e.stopPropagation(); return; }
     if (e.code === 'Tab') { e.stopPropagation(); return; } if (ctl && ['KeyR', 'KeyC', 'KeyL', 'KeyW', 'KeyT'].includes(e.code)) return;
+    if (!ctl && this.skyCard.contains(e.target)) { e.stopPropagation(); return; } // the settings on the right have the plain keys while you are in them
     e.stopImmediatePropagation(); const p = this.list[this.sel], n = this.nameOf(p); let used = true;
     if (ctl && e.code === 'KeyZ') { if (e.shiftKey) this.redo(); else this.undo(); } else if (ctl && e.code === 'KeyY') this.redo();
     else if (ctl && e.code === 'KeyD') this.copy(); else if (ctl) used = e.code === 'KeyS' || e.code === 'KeyG';
@@ -218,7 +226,7 @@ class SkyboxEditor {
     else if (e.code === 'KeyR') this.live({ r: wrapDeg((p.r || 0) + (e.shiftKey ? -15 : 15)) }, `Turn ${n}`);
     else if (e.code === 'BracketLeft' || e.code === 'BracketRight') this.live({ s: p.s * (e.code === 'BracketRight' ? 1.08 : 1 / 1.08) }, `Resize ${n}`);
     else if (e.code === 'KeyM') this.change({ f: p.f ? 0 : 1 }, `Mirror ${n}`);
-    else if (e.code === 'KeyC') { const cs = skyboxPiece(p.k)?.colours.length || 1; this.change({ c: ((p.c || 0) + 1) % cs }, `Colour ${n}`); }
+    else if (e.code === 'KeyC') { const cs = skyboxPiece(p.k)?.colours.length || 1; this.change({ c: ((p.c || 0) + 1) % cs, col: undefined }, `Colour ${n}`); }
     else used = false;
     if (used) e.preventDefault(); if (this.pend) this.flushSoon(900);
   }
@@ -236,18 +244,18 @@ class SkyboxEditor {
     const seg = (id, ic, label) => h('button', { type: 'button', 'data-view': id, onclick: () => this.setView(id) }, svg(ic, 17), h('span', {}, label));
     this.segs = h('div', { class: 'tb-seg', role: 'group', 'aria-label': 'View' }, seg('out', 'globe', 'Whole skybox'), seg('in', 'eye', 'From the level'));
     this.count = h('small', {}, '');
-    const top = h('div', { class: 'tbsb-card tbsb-top' }, h('div', { class: 'tbsb-title' }, h('span', {}, pic('cloud', 22)), h('div', {}, 'Skybox editor', this.count)), h('div', { class: 'tbsb-gap' }), this.segs, h('div', { class: 'tbsb-gap' }),
+    const top = h('div', { class: 'tbsb-card tbsb-top' }, h('div', { class: 'tbsb-title' }, h('span', {}, pic('cloud', 22)), h('div', {}, 'Sky and skybox', this.count)), h('div', { class: 'tbsb-gap' }), this.segs, h('div', { class: 'tbsb-gap' }),
       (this.bUndo = btn('sq', 'undo', '', () => this.undo(), { 'data-tip': 'Undo', 'data-key': 'Ctrl Z' })), (this.bRedo = btn('sq', 'redo', '', () => this.redo(), { 'data-tip': 'Redo', 'data-key': 'Ctrl Y' })), btn('go', 'check', 'Done', () => this.close(), { 'data-act': 'done' }));
     this.tiles = [];
     const groups = SKYBOX_GROUPS.map((g) => [h('div', { class: 'tbsb-h' }, g.label), h('div', { class: 'tbsb-grid' }, SKYBOX_PIECES.filter((d) => d.group === g.id).map((d) => { const b = h('button', { class: 'tbsb-tile', type: 'button', 'data-id': d.id, 'data-tip': d.label, 'data-sub': d.blurb, 'data-tip-side': 'right', onpointerdown: (e) => this.tileDown(d, e), onclick: (e) => { if (e.detail === 0) this.tileKey(d); } }, h('span', { class: 'tbsb-pic' + (g.id === 'sky' || d.id === 'isle' ? ' sky' : '') }, pieceThumb(this.ed.deps.renderer, d.id)), d.label); this.tiles.push(b); return b; }))]);
     this.oldBox = h('div', { class: 'tbsb-old' }, h('b', {}, 'This level has the old scenery'), 'The old hills and islands cannot be rearranged. Switch to the grass world to place your own pieces. You can undo it.', btn('primary', 'land', 'Use the grass world', () => this.setBase('grass'), { 'data-act': 'switch' }));
     this.pal = h('div', {}, groups); this.bases = h('div', { class: 'tbsb-bases' });
     this.leftCard = h('div', { class: 'tbsb-card tbsb-left' }, h('div', { class: 'tbsb-scroll' }, this.oldBox, this.pal), h('div', { class: 'tbsb-foot' }, h('div', { class: 'tbsb-h' }, 'Start from'), this.bases, (this.bReset = btn('', 'restart', 'Reset to the grass world', () => this.setBase('grass'), { 'data-act': 'reset' }))));
-    this.right = h('div', { class: 'tbsb-card tbsb-right' }); this.hintEl = h('div', { class: 'tbsb-card tbsb-hint' });
+    this.right = h('div', { class: 'tbsb-card tbsb-right' }); this.skyPane = h('div', { class: 'tbsb-scroll' }); this.skyCard = h('div', { class: 'tbsb-card tbsb-sky', onpointerdown: () => this.flush() }, h('div', { class: 'tbsb-h' }, 'Sky'), this.skyPane); this.hintEl = h('div', { class: 'tbsb-card tbsb-hint' });
     this.tags = RINGS.map(([, l]) => h('div', { class: 'tbsb-tag' }, l)); this.levelTag = h('div', { class: 'tbsb-tag level' }, 'Your level');
     this.knob = h('button', { class: 'tbsb-knob', type: 'button', 'aria-label': 'Drag up or down to change the height', 'data-tip': 'Height', 'data-sub': 'Drag up or down', 'data-key': 'Alt ↑↓', tabindex: -1 }, pic('updown', 18));
     this.knob.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { this.root.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } this.startMove(e, 'height'); });
-    this.root = h('div', { class: 'tbsb', tabindex: -1, role: 'dialog', 'aria-label': 'Skybox editor' }, this.tags, this.levelTag, this.knob, this.leftCard, this.right, this.hintEl, top);
+    this.root = h('div', { class: 'tbsb', tabindex: -1, role: 'dialog', 'aria-label': 'Skybox editor' }, this.tags, this.levelTag, this.knob, this.leftCard, h('div', { class: 'tbsb-side' }, this.right, this.skyCard), this.hintEl, top);
     const R = this.root; R.addEventListener('pointerdown', (e) => this.down(e)); R.addEventListener('pointerup', (e) => this.up(e)); R.addEventListener('pointercancel', (e) => this.up(e)); R.addEventListener('contextmenu', (e) => e.preventDefault());
     R.addEventListener('pointermove', (e) => { if (this.gest?.kind === 'orbit' || this.gest?.kind === 'pan') this.move(e); else this.moveEv = e; });
     R.addEventListener('wheel', (e) => { if (e.target.closest?.('.tbsb-card')) return; e.preventDefault(); this.zoom(Math.exp(clamp(e.deltaY * (e.deltaMode === 1 ? 30 : 1), -200, 200) * 0.0011)); }, { passive: false });
@@ -266,6 +274,13 @@ class SkyboxEditor {
     this.bases.replaceChildren(card('grass', BASES.grass.label, 'linear-gradient(#8fd2ff 45%, #7fd45c 46%)'), card('none', BASES.none.label, 'linear-gradient(#5fb2f8, #d4f0ff)'), ...(this.wasOld ? [card('old', 'Old scenery', 'linear-gradient(#a8dcf5 45%, #55b874 46%, #4fb8e6 75%)')] : []));
     this.bReset.style.display = this.spec?.pieces ? '' : 'none'; this.paintProps(true);
   }
+  // every colour of the piece, each free to change. A ready-made one above sets them all
+  coloursOf(p, def) {
+    const box = h('details', { class: 'tbsb-cols', open: !!this.colsOpen, ontoggle: (e) => { this.colsOpen = e.target.open; this.sky.showPlain(this.colsOpen); } }, h('summary', {}, 'Every colour', h('small', {}, p.col ? 'Changed' : 'As the colour above')));
+    box.append(h('div', { class: 'tbsb-colgrid' }, pieceSlots(def, p.c).map(([k, label, base]) => h('label', {}, h('input', { type: 'color', value: p.col?.[k] || base, 'data-col': k, 'aria-label': label,
+      oninput: (e) => { this.clearLate(); this.live({ col: { ...p.col, [k]: e.target.value } }, `Colour ${this.nameOf(p)}`); }, onchange: () => this.flush() }), label))), ...(p.col ? [h('button', { type: 'button', class: 'tb-act', 'data-act': 'colours-back', onclick: () => this.change({ col: undefined }, `Colour ${this.nameOf(p)}`) }, 'Back to the ready-made colours')] : []));
+    return box;
+  }
   // full = build the panel again; otherwise only refresh the numbers (a slider is being dragged)
   paintProps(full) {
     const p = this.list[this.sel], def = skyboxPiece(p?.k); this.right.style.display = p ? '' : 'none'; if (!p) { this.rows = null; return; }
@@ -276,7 +291,7 @@ class SkyboxEditor {
     this.rows = R.map(([k, label, lo, hi, step, fmt, verb]) => { const row = { k, lo, hi, fmt }; row.in = h('input', { type: 'range', class: 'tb-range', min: lo, max: hi, step, 'aria-label': label, 'data-k': k, oninput: (e) => { this.clearLate(); this.live({ [k]: k === 'r' ? wrapDeg(e.target.value) : +e.target.value }, `${verb} ${this.nameOf(p)}`); }, onchange: () => this.flush() }); row.out = h('b', {}); row.el = h('label', { class: 'tbsb-row' }, label, row.in, row.out); return row; });
     const act = (ic, label, fn, cls = '', key = '', on = false) => h('button', { class: 'tb-act ' + cls, type: 'button', 'data-tip': label, 'data-key': key, 'aria-pressed': on || null, onclick: fn }, pic(ic, 17), label);
     this.right.replaceChildren(h('div', { class: 'tbsb-name' }, def?.label || 'Unknown piece'), h('p', { class: 'tbsb-blurb' }, def?.blurb || 'This piece comes from a newer version. It is kept, but not drawn.'),
-      ...(def && def.colours.length > 1 ? [h('div', { class: 'tbsb-row' }, 'Colour', h('div', { class: 'tbsb-sw' }, def.colours.map((c, i) => h('button', { type: 'button', class: pieceColour(def, p.c) === c ? 'on' : '', style: { background: c.swatch }, 'data-tip': c.label, 'aria-label': c.label, onclick: () => this.change({ c: i }, `Colour ${this.nameOf(p)}`) }))))] : []), ...this.rows.map((r) => r.el),
+      ...(def && def.colours.length > 1 ? [h('div', { class: 'tbsb-row' }, 'Colour', h('div', { class: 'tbsb-sw' }, def.colours.map((c, i) => h('button', { type: 'button', class: !p.col && pieceColour(def, p.c) === c ? 'on' : '', style: { background: c.swatch }, 'data-tip': c.label, 'aria-label': c.label, onclick: () => this.change({ c: i, col: undefined }, `Colour ${this.nameOf(p)}`) }))))] : []), ...(def ? [this.coloursOf(p, def)] : []), ...this.rows.map((r) => r.el),
       h('div', { class: 'tbsb-acts' }, act('mirror', 'Mirror', () => this.change({ f: p.f ? 0 : 1 }, `Mirror ${this.nameOf(p)}`), p.f ? 'primary' : '', 'M', !!p.f), act('duplicate', 'Copy', () => this.copy(), '', 'Ctrl D'), act('land', 'Ground', () => this.change({ y: 0 }, `Raise ${this.nameOf(p)}`)), act('trash', 'Delete', () => this.remove(), 'danger', 'Del')));
     this.rows.forEach(show);
   }

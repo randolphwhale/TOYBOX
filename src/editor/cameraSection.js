@@ -8,7 +8,7 @@ import { obstructionChoices, modeOf } from '../gfx/passage.js';
 //                      collision (bushes, banners) then stay whole too.
 const VOLUMES = new Set(['cam_volume', 'cam_blocker']); // never drawn in play: nothing to look through, and they have their own settings
 const HELP = {
-  '': 'Uses the setting under Level settings > Hero moves, or the game’s own.',
+  '': 'Uses the setting among the moves on the Lad or Lass piece, or the game’s own.',
   auto: 'When Lad is mostly covered, his dark shape shows through this piece. A hole opens in it only when it is so close to the camera that it fills most of the screen.',
   outline: 'This piece always stays whole. When Lad is mostly covered, his dark shape shows through it.',
   opaque: 'This piece stays whole and Lad cannot be seen behind it. The camera may still move to the far side.',

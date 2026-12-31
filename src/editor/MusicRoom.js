@@ -33,7 +33,7 @@ const select=(choices,val,change,title='')=>h('select',{'aria-label':title,oncha
 const tag=(name,ctl)=>h('label',{},name,ctl);
 const num=(name,val,min,max,step,fn,disabled=false)=>tag(name,h('input',{type:'number',disabled,value:val,min,max,step,'aria-label':name,onchange:e=>fn(clamp(e.target.value,min,max,val))}));
 const builtins=TRACK_LIST.map(t=>[t.id,t.label]);
-export function musicSection(ed,level,dom,row,sec) {
+export function musicSection(ed,level,dom,row,sec,first=null) {
   const songs=level.ext?.songs || {}, st=level.settings || {};
   const saved=Object.entries(songs).map(([k,s])=>['song:'+k,String(s?.name||k)+' · '+k]);
   const cur=st.musicTrack||'';
@@ -44,7 +44,7 @@ export function musicSection(ed,level,dom,row,sec) {
     else if(cur.startsWith('song:')) Object.assign(patch,{bpm:undefined,timeSig:undefined,swing:undefined});
     ed.setSettings(patch,'Change soundtrack');
   };
-  return sec('Music Room',
+  return sec('Music',first,
     row('Theme',select([['','Automatic'],...saved,...builtins.filter(([id])=>id===cur||!legacyHidden()||!TRACK_LIST.find(t=>t.id===id)?.franchise)],cur,choose,'Level theme')),
     saved.length?row('Pet battles',select([['','Battle theme'],...saved,...builtins],st.petTheme||'',v=>ed.setSettings({petTheme:v},'Pet battle theme'),'Pet battle theme')):null,
     saved.length?row('Bosses',select([['','Boss theme'],...saved,...builtins],st.bossTheme||'',v=>ed.setSettings({bossTheme:v},'Boss theme'),'Boss theme')):null,

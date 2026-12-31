@@ -192,12 +192,12 @@ const LIST = [
       S.add(...box(12, 14, 3, 0, 0, 33.2), p.door); for (const x of [-10, -3.4, 3.4, 10]) S.add(...box(2.6, 5, 1.5, x, 31, 13.8 - Math.abs(x) * 0.28), p.glass, { glow: 1 });
     } },
   { id: 'windmill', label: 'Windmill', blurb: 'A little mill with four big sails.', group: 'place', y: 0, d: 200, s: 1,
-    colours: [{ id: 'red', label: 'Red cap', swatch: '#ee6a5a', wall: 0xfff4e0, wallLo: 0xe0c8ae, roof: 0xf07862, roofLo: 0xc84c4a, sail: 0xffffff, arm: 0xa87650, glass: 0x5a86b8, door: 0x9b6842 }, { id: 'blue', label: 'Blue cap', swatch: '#5a94ea', wall: 0xfaf7ee, wallLo: 0xc9cfdc, roof: 0x5f9cf0, roofLo: 0x3b6cc6, sail: 0xfff0c8, arm: 0x8a6a56, glass: 0x55709e, door: 0x86614a }, { id: 'yellow', label: 'Yellow cap', swatch: '#f5c348', wall: 0xf3e3cc, wallLo: 0xc7a88c, roof: 0xf8cf58, roofLo: 0xdb9836, sail: 0xffffff, arm: 0x94664a, glass: 0x5c7a9c, door: 0x7c5a4c }],
+    colours: [{ id: 'red', label: 'Red cap', swatch: '#ee6a5a', wall: 0xfff4e0, wallLo: 0xe0c8ae, roof: 0xf07862, roofLo: 0xc84c4a, sail: 0xffffff, arm: 0xa87650, glass: 0x5a86b8, door: 0x9b6842, bush: 0x4fb355 }, { id: 'blue', label: 'Blue cap', swatch: '#5a94ea', wall: 0xfaf7ee, wallLo: 0xc9cfdc, roof: 0x5f9cf0, roofLo: 0x3b6cc6, sail: 0xfff0c8, arm: 0x8a6a56, glass: 0x55709e, door: 0x86614a, bush: 0x4fb355 }, { id: 'yellow', label: 'Yellow cap', swatch: '#f5c348', wall: 0xf3e3cc, wallLo: 0xc7a88c, roof: 0xf8cf58, roofLo: 0xdb9836, sail: 0xffffff, arm: 0x94664a, glass: 0x5c7a9c, door: 0x7c5a4c, bush: 0x4fb355 }],
     build(S, p) {
       S.add(spin([[12.5, 0], [9.6, 14], [8, 30], [8.8, 31.5], [8.8, 33]], 12), [p.wallLo, p.wall]); S.add(spin([[9.8, 0], [8.8, 5], [5, 10], [0, 12]], 12), [p.roofLo, p.roof], M(0, 32.5, 0));
       S.add(...box(4.6, 7.5, 2, 0, 0, 11.6), p.door); S.add(...box(2.8, 3.6, 1.6, 0, 18, 8.5), p.glass, { glow: 1 }); S.add(...box(2, 2, 7, 0, 33, 9), p.arm);
       for (let i = 0; i < 4; i++) { const a = 0.42 + (i / 4) * TAU, m = (x, w, l, y, z) => new THREE.Matrix4().makeTranslation(0, 34, 12.4 + z).multiply(new THREE.Matrix4().makeRotationZ(a)).multiply(M(x, y, 0, { sx: w, sy: l, sz: 0.7 })); S.add(BOX, m(0, 1.2, 24, 0, 0), p.arm); S.add(BOX, m(2.9, 4.8, 18, 5.5, 0.1), p.sail); }
-      for (const [x, z, s] of [[-13, 9, 1.4], [-18, 5, 1], [15, 7, 1.3]]) bush(S, 0x4fb355, x, 0.5, z, s);
+      for (const [x, z, s] of [[-13, 9, 1.4], [-18, 5, 1], [15, 7, 1.3]]) bush(S, p.bush, x, 0.5, z, s);
     } },
   { id: 'isle', label: 'Floating island', blurb: 'A scrap of meadow hanging in the air.', group: 'place', y: 80, d: 230, s: 1, colours: [{ ...GREEN, rock: 0xd9ab78, rockLo: 0x8e6a62 }, { ...DEEP, rock: 0xb9bccb, rockLo: 0x6f7896 }, { ...GOLD, rock: 0xd79a78, rockLo: 0x8a5a5e }],
     build(S, p) {
@@ -226,11 +226,23 @@ const BY_ID = new Map(LIST.map((d) => [d.id, d]));
 export const skyboxPiece = (id) => BY_ID.get(id) || null;
 export const pieceColour = (def, c = 0) => def.colours[Math.max(0, Math.min(def.colours.length - 1, c | 0))];
 
-// one geometry per id + colour, shared by every copy
-const cache = new Map();
-export function pieceGeometry(id, c = 0) {
-  const def = BY_ID.get(id); if (!def) return null; const pal = pieceColour(def, c), key = id + ':' + pal.id;
-  let g = cache.get(key); if (!g) { const S = new Sculpt(); def.build(S, pal); g = S.geometry(); g.name = 'skybox:' + key; cache.set(key, g); }
+// the parts of a piece that have a colour: [[key, name, '#rrggbb']]. `col` in a level's piece gives any of them another one.
+// What a piece uses is found by building it once and noting what it asks for. The bands of a rainbow are b0, b1, ...
+const PARTS = { lo: 'Bottom', hi: 'Top', bush: 'Bushes', leaf: 'Round trees', pine: 'Pointed trees', bark: 'Trunks', side: 'Sides', cap: 'Peaks', wall: 'Walls', roof: 'Roofs', flag: 'Flags', glass: 'Windows', door: 'Door', sail: 'Sails', arm: 'Sail arms', rock: 'Rock', water: 'Water', deep: 'Deep water', foam: 'Foam', sand: 'Sand' };
+const partName = (k) => PARTS[k] || (k.endsWith('Lo') ? `${PARTS[k.slice(0, -2)]}, shade` : k), asks = new Map(), hexOf = (n) => '#' + n.toString(16).padStart(6, '0');
+export function pieceSlots(def, c = 0) {
+  if (!asks.has(def.id)) { const seen = new Set(); def.build(new Sculpt(), new Proxy(def.colours[0], { get: (o, k) => { seen.add(k); return o[k]; } })); asks.set(def.id, seen); }
+  const pal = pieceColour(def, c), used = asks.get(def.id);
+  return Object.keys(pal).filter((k) => used.has(k)).flatMap((k) => (k === 'bands' ? pal.bands.map((v, i) => ['b' + i, `Band ${i + 1}`, hexOf(v)]) : typeof pal[k] === 'number' ? [[k, partName(k), hexOf(pal[k])]] : []));
+}
+const withOwn = (pal, col) => { const out = { ...pal }; for (const [k, v] of Object.entries(col)) { const n = parseInt(v.slice(1), 16), b = /^b(\d)$/.exec(k); if (b && pal.bands?.[b[1]] != null) { if (out.bands === pal.bands) out.bands = [...pal.bands]; out.bands[b[1]] = n; } else if (typeof pal[k] === 'number') out[k] = n; } return out; };
+
+// one geometry per id + colours, shared by every copy. Those with colours of their own make room for newer ones (a level holds up to 200 pieces)
+const cache = new Map(), own = new Map(), OWN_MOST = 240;
+export function pieceGeometry(id, c = 0, col = null) {
+  const def = BY_ID.get(id); if (!def) return null; const pal = pieceColour(def, c), key = id + ':' + pal.id + (col ? JSON.stringify(col) : ''), from = col ? own : cache;
+  let g = from.get(key); if (!g) { const S = new Sculpt(); def.build(S, col ? withOwn(pal, col) : pal); g = S.geometry(); g.name = 'skybox:' + key; }
+  if (col) { own.delete(key); own.set(key, g); if (own.size > OWN_MOST) { const [k, old] = own.entries().next().value; own.delete(k); old.dispose(); } } else cache.set(key, g);
   return g;
 }
-export function freePieceGeometry() { for (const g of cache.values()) g.dispose(); cache.clear(); }
+export function freePieceGeometry() { for (const m of [cache, own]) { for (const g of m.values()) g.dispose(); m.clear(); } }

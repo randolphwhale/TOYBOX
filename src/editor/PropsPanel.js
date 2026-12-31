@@ -70,12 +70,13 @@ import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/Ward
 import { garmentOf, ownOf } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
 import { levelSettingsSections } from './LevelSettings.js';
+import { heroPropSections } from './heroSections.js';
+import { foldSection, secIsOpen } from './foldSection.js';
 import { scaleLimitsOf, clampScale } from '../terrain/index.js';
 import { measuresOf } from '../parts/measures.js';
 import { normalizeMotion, legacyMotion } from '../motion/Mover.js';
 import { getPanel, listPanels } from './panels/registry.js';
 import { getTool } from './tools/registry.js';
-import { readUiPrefs, writeUiPrefs } from './Palette.js';
 
 // @pure-begin  (V2-03: everything between @pure-begin and @pure-end is import-free; dev/qa/text.lint.mjs and dev/qa/v2_palette*.mjs
 // extract this block and import it as a module, so keep it self-contained: no imports, no DOM, no closures over the code below)
@@ -358,6 +359,7 @@ const PROPS_CSS = `
 .tb-xsec.on .tb-xsec-s{color:var(--xs,#4d8dff)}
 .tb-xsec-car{flex:none;color:var(--ink3);transition:transform .15s;display:grid}
 .tb-xsec.open .tb-xsec-car{transform:rotate(90deg)}
+.tb-xsec-b[hidden]{display:none}.tb-xgroup{margin:18px 2px -4px;font:900 11.5px var(--font);color:var(--ink3)}.tb-act.tb-lad{width:100%;height:auto;min-height:46px;margin-top:12px;padding:6px 10px;gap:9px;justify-content:flex-start;text-align:left;border-radius:14px}.tb-lad>span{flex:1;min-width:0}.tb-lad b{display:block;font:900 12.5px var(--font)}.tb-lad small{display:block;font:700 11px/1.25 var(--font);color:var(--ink3);white-space:normal}
 .tb-xsec-b{padding:2px 10px 10px;background:#fff;border-top:1.5px solid var(--line)}
 .tb-xsec-b .tb-row > label{width:76px}
 .tb-xsec-open{flex:none;border:0;border-radius:8px;height:24px;padding:0 7px;background:#fff;color:var(--ink2);font:800 10.5px var(--font);cursor:pointer;display:flex;align-items:center;gap:3px;box-shadow:0 0 0 1.5px var(--line) inset}
@@ -620,9 +622,6 @@ export function registerPropSection(def) {
 }
 export function listPropSections() { return [...sections.values()]; }
 export function onPropSectionsChange(fn) { secListeners.add(fn); return () => secListeners.delete(fn); }
-let secOpen = null; // id -> bool (persisted)
-function secIsOpen(id, dflt) { if (!secOpen) { try { secOpen = { ...(readUiPrefs().propSecs || {}) }; } catch (e) { secOpen = {}; } } return id in secOpen ? !!secOpen[id] : dflt; }
-function secSetOpen(id, v) { secIsOpen(id, v); secOpen[id] = !!v; try { writeUiPrefs({ propSecs: secOpen }); } catch (e) {} }
 
 const MOTION_LABEL = { path: 'Follows a path', line: 'Back and forth', orbit: 'Orbits', spin: 'Spins', bob: 'Bobs', swing: 'Swings', wave: 'Waves along', pivot: 'Hinges' };
 const MODE_LABEL = { loop: 'Loops', pingpong: 'There and back', once: 'Once', onSignal: 'While a channel is on' };
@@ -886,21 +885,13 @@ function renderSections(ui, ed, parts, defs, first = false) { // first: the ones
     let on = false; try { on = !!(reg.isOn ? reg.isOn(c) : b.on?.(c)); } catch (e) {}
     let summary = ''; try { summary = (reg.summary ? reg.summary(c) : b.summary?.(c)) || ''; } catch (e) { summary = ''; }
     c.summary = summary;
-    const open = secIsOpen(id, on || !!reg.startsOpen);
+    const open = secIsOpen(id, reg.folded ? false : on || !!reg.startsOpen);
     const color = reg.color || b.color || '#4d8dff';
     const panel = hostPanelFor(id), title = typeof reg.title === 'function' ? reg.title(c) : reg.title || b.title || id;
-    const body = h('div', { class: 'tb-xsec-b' });
-    const box = h('div', { class: 'tb-xsec' + (open ? ' open' : '') + (on ? ' on' : ''), style: { '--xs': color }, dataset: { sec: id } });
-    const head = h('div', { class: 'tb-xsec-h', role: 'button', 'aria-expanded': String(open), 'data-tip': title, 'data-sub': open ? 'Click to fold away' : 'Click to open',
-      onclick: () => { secSetOpen(id, !box.classList.contains('open')); ui.schedulePanel(true); } },
-    h('span', { class: 'tb-xsec-ico', html: icon(reg.icon || b.icon || 'sliders', 15) }), h('span', { class: 'tb-xsec-t' }, title), h('span', { class: 'tb-xsec-s' }, summary),
-    panel ? h('button', { class: 'tb-xsec-open', 'data-tip': 'Open the ' + (panel.title || id) + ' panel', html: icon('panelRight', 12) + 'Open', onclick: (e) => { e.stopPropagation(); ui.openPanel?.(panel.id); } }) : null,
-    h('span', { class: 'tb-xsec-car', html: icon('chevRight', 14) }));
-    box.append(head);
-    if (open) {
-      try { (reg.render || b.render)?.(body, c); } catch (e) { console.warn('[PropsPanel] section ' + id + ' failed', e); body.append(h('p', { class: 'tb-xnote' }, 'This section could not be shown.')); }
-      box.append(body);
-    }
+    const box = foldSection({ id, title, icon: reg.icon || b.icon, color, summary, on, startsOpen: reg.folded ? false : on || !!reg.startsOpen, onToggle: () => ui.schedulePanel(true),
+      extra: panel ? h('button', { class: 'tb-xsec-open', 'data-tip': 'Open the ' + (panel.title || id) + ' panel', html: icon('panelRight', 12) + 'Open', onclick: (e) => { e.stopPropagation(); ui.openPanel?.(panel.id); } }) : null });
+    const body = box.lastElementChild; // made only while it is open
+    if (open) { try { (reg.render || b.render)?.(body, c); } catch (e) { console.warn('[PropsPanel] section ' + id + ' failed', e); body.append(h('p', { class: 'tb-xnote' }, 'This section could not be shown.')); } }
     return box;
   });
 }
@@ -1147,7 +1138,7 @@ registerPropSection(insideSection);
 registerPropSection(speciesSection);
 for(const s of partySections)registerPropSection(s);
 
-// Lad himself: his clothes and his moves
+// Lad himself: his clothes
 let lassDef=null;const lassStart=(d)=>lassDef||={...d,id:'start:lass',thumbProps:{...d.thumbProps,who:'lass'}}; // the start piece, for its picture with Lass
 registerPropSection({
   id:'lad',title:c=>heroWords(c.ed.store.getLevel())('Lad’s wardrobe'),icon:'costume',order:1,startsOpen:true,color:'#ff8a3d',
@@ -1158,10 +1149,11 @@ registerPropSection({
     const on=Object.entries(p.wear||{}).filter(([slot,v])=>!(v&&ownOf(heroOf(level))[slot]?.[0]===v[0]&&!v[1])).map(([slot,v])=>v&&garmentOf(slot,v)?.label).filter(Boolean);
     el.append(h('p',{class:'tb-xnote'},outfit?`${W('He')} begins here as ${outfit}.`:p.wear?`${W('He')} begins here in: ${on.join(', ').toLowerCase()||W('his own clothes')}.`:W('He keeps on what he wore in the level before.')),
       h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'wardrobe',onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'here'}),html:icon('costume',16)+W(' Open Lad’s wardrobe')}),
-      h('p',{class:'tb-row-note',style:{margin:'7px 0'}},'Changing clothes: '+wardrobeSummary(level)),
-      h('button',{class:'tb-act',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'level'}),html:icon('boots',16)+W(' Open Lad’s moves')}));
+      h('p',{class:'tb-row-note',style:{margin:'7px 0'}},'Changing clothes: '+wardrobeSummary(level)));
   }
 });
+// ... and what the level gives him: health, levels, what he starts with, his moves
+for(const s of heroPropSections((ed,cur)=>startPowerupPicker(ed,cur)))registerPropSection(s);
 
 // what a Clothes piece gives, in pictures; and whether a Changing Room can be used here
 registerPropSection({

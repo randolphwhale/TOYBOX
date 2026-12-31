@@ -125,7 +125,7 @@ try {
     await pick('[data-scoped=look]', 'handheld'); await sleep(250); assert.equal(await ev(() => document.querySelector('[data-scoped=look]').closest('.tb-roomy').querySelector('span').textContent), 'Handheld'); await ev(() => app.editor.history.undo()); await sleep(200);
   });
   await test('Freezing cold is offered where it can snow, and can always be switched off', async () => {
-    const cold = async (weather) => { await load({ settings: { weather } }); return ev(() => { const b = [...document.querySelectorAll('.tbsky-check')].find((x) => x.textContent.includes('Freezing cold')); return b ? [b.getAttribute('aria-checked'), /only counts while it snows/.test(b.parentElement.textContent)] : null; }); };
+    const cold = async (weather) => { await load({ settings: { weather } }); return ev(() => { const S = app.editor.openSkybox(), b = [...document.querySelectorAll('.tbsky-check')].find((x) => x.textContent.includes('Freezing cold')); const out = b ? [b.getAttribute('aria-checked'), /only counts while it snows/.test(b.parentElement.textContent)] : null; S.close(); return out; }); };
     assert.deepEqual(await cold({ kind: 'snow' }), ['false', false]); assert.equal(await cold({ kind: 'storm' }), null);
     assert.equal(await cold({ kind: 'rain' }), null); assert.deepEqual(await cold({ kind: 'storm', cold: true }), ['true', true]);
     assert.equal(await cold({ plan: { every: 'day', chances: { clear: 6, storm: 1 } } }), null); assert.deepEqual(await cold({ plan: { every: 'day', chances: { clear: 6, snow: 1 } } }), ['false', false]);

@@ -13,6 +13,7 @@ const shot = (name, clip) => shots && pg.screenshot({ path: `${shots}/${name}.pn
 const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(150)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
 const level = (settings, parts = []) => ({ version: 1, name: 'Health', settings: { sky: 'day', ...settings }, ext: {}, parts: [['start', [0, 0, 4]], ['block', [0, -1, 0], {}, [16, 1, 16]], ...parts].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + i, type, pos, rot: 0, yaw: 0, scale, props })) });
 const load = async (...a) => { await ev((x) => { if (app.mode === 'play') app.exitPlay(); app.store.load(x); app.editor.clearSelection(); }, level(...a)); await sleep(500); };
+const onLad = () => ev(() => app.editor.setSelection([app.store.getLevel().parts.find((p) => p.type === 'start').id])).then(() => sleep(400)); // his health is on his piece
 const play = async (...a) => { await load(...a); await ev(() => app.enterPlay()); await until(() => app.mode === 'play' && !!app.world); await sleep(900); };
 const pick = (sel, v) => ev(([s, x]) => { const e = [...document.querySelectorAll(s)].find((q) => q.getClientRects().length); if (!e) throw new Error('no ' + s); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]).then(() => sleep(300));
 const mine = () => ev(() => app.store.getLevel().settings.health), hurt = (k = 1) => ev((x) => { const p = app.world.player; p.iframes = 0; p.hurt(x, { knockback: false }); }, k), said = () => ev(() => document.querySelector('.hud-hearts').getAttribute('aria-label'));
@@ -20,9 +21,9 @@ const drawn = () => ev(() => { const c = document.querySelector('.hud-hearts can
 
 try {
   await test('a level: hearts, a number or a bar, each with its own amounts', async () => {
-    await load({}); await ev(() => document.querySelector('[data-health=show]').scrollIntoView({ block: 'center' })); assert.equal(await mine(), undefined); await shot('editor-hearts');
+    await load({}); await onLad(); await ev(() => document.querySelector('[data-health=show]').scrollIntoView({ block: 'center' })); assert.equal(await mine(), undefined); await shot('editor-hearts');
     await pick('[data-health=show]', 'number'); assert.deepEqual(await mine(), { show: 'number', max: 100, hit: 10 }); await pick('[data-health=max]', '150'); await pick('[data-health=hit]', '12'); await pick('[data-health=show]', 'bar'); assert.deepEqual(await mine(), { show: 'bar', max: 150, hit: 12 }, 'number and bar share their amounts');
-    assert.match(await ev(() => document.querySelector('[data-health=show]').closest('.tb-sec, section, div:has(.tb-row-note)').textContent), /out after 13 hits/); await ev(() => document.querySelector('[data-health=show]').scrollIntoView({ block: 'center' })); await shot('editor-bar');
+    assert.match(await ev(() => document.querySelector('[data-health=show]').closest('.tb-xsec').textContent), /out after 13 hits/); await ev(() => document.querySelector('[data-health=show]').scrollIntoView({ block: 'center' })); await shot('editor-bar');
     await pick('[data-health=show]', 'hearts'); assert.equal(await mine(), undefined, 'the usual hearts are not stored'); await ev(() => app.editor.history.undo()); assert.equal((await mine()).max, 150);
   });
   await test('Damage numbers are added from the list of systems, and bring no RPG', async () => {
@@ -46,7 +47,7 @@ try {
   await test('the whole game, and a level of it that says otherwise', async () => {
     await ev(() => { if (app.mode === 'play') app.exitPlay(); const B = window.__tbGameBoard; B.newGame({ title: 'Health test' }); B.openGameBoard(app.editor); B.openSheet('settings'); }); await sleep(900);
     const opts = () => ev(() => window.__tbGameBoard.currentGame().options.health); await pick('.gb-td-right [data-health=show]', 'bar'); await pick('.gb-td-right [data-health=max]', '60'); assert.deepEqual(await opts(), { show: 'bar', max: 60, hit: 10 }); await ev(() => document.querySelector('.gb-td-right [data-health=show]').scrollIntoView({ block: 'center' })); await shot('game');
-    await ev(() => { const B = window.__tbGameBoard; B.editLevel(Object.keys(B.currentGame().levels)[0]); }); await sleep(900); await ev(() => { window.__tbGameBoard.closeGameBoard(); app.editor.clearSelection(); }); await sleep(500);
+    await ev(() => { const B = window.__tbGameBoard; B.editLevel(Object.keys(B.currentGame().levels)[0]); }); await sleep(900); await ev(() => { window.__tbGameBoard.closeGameBoard(); app.editor.clearSelection(); }); await sleep(500); await onLad();
     assert.equal(await ev(() => document.querySelector('[data-health=max]').value), '60', 'the level shows what the game says'); await pick('[data-health=show]', 'hearts'); assert.equal(await mine(), null, 'hearts here, whatever the game says'); await ev(() => document.querySelector('[data-health=show]').scrollIntoView({ block: 'center' })); await shot('level-of-game');
   });
 } finally { await close(); }

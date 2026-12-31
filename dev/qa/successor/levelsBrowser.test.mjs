@@ -11,7 +11,7 @@ const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); }
 const shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` }), ev = (f, a) => pg.evaluate(f, a);
 const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(150)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
 const level = (settings, parts = []) => ({ version: 1, name: 'Levels', settings: { sky: 'day', ...settings }, ext: {}, parts: [['start', [0, 0, 4]], ['block', [0, -1, 0], {}, [16, 1, 16]], ...parts].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + i, type, pos, rot: 0, yaw: 0, scale, props })) });
-const load = async (...a) => { await ev((x) => { if (app.mode === 'play') app.exitPlay(); app.store.load(x); app.editor.clearSelection(); }, level(...a)); await sleep(500); };
+const load = async (...a) => { await ev((x) => { if (app.mode === 'play') app.exitPlay(); app.store.load(x); app.editor.setSelection([app.store.getLevel().parts.find((p) => p.type === 'start').id]); }, level(...a)); await sleep(500); };
 const change = (key, v, i = 0) => ev(([k, x, n]) => { const e = document.querySelectorAll(`[data-levels="${k}"]`)[n]; e.scrollIntoView({ block: 'center' }); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, [key, String(v), i]).then(() => sleep(400));
 const stored = () => ev(() => app.store.getLevel().settings.levels), text = () => ev(() => document.querySelector('[data-levels=on]').closest('.tb-row').parentElement.textContent), has = (k) => ev((x) => !!document.querySelector(`[data-levels="${x}"]`), k);
 
@@ -29,7 +29,7 @@ try {
   });
   await test('a level without levels has no ring', async () => { await load({}); await ev(() => app.enterPlay()); await until(() => app.mode === 'play' && !!app.world); await sleep(800); assert.equal(await ev(() => document.querySelector('.hud-count.level').classList.contains('tb-hidden')), true); });
   await test('the whole game', async () => {
-    await ev(() => { app.exitPlay(); const B = window.__tbGameBoard; B.newGame({ title: 'Levels' }); B.openGameBoard(app.editor); B.openSheet('settings'); }); await sleep(900); await ev(() => { for (const e of document.querySelectorAll('.tb-sec [data-levels]')) e.removeAttribute('data-levels'); });
+    await ev(() => { app.exitPlay(); const B = window.__tbGameBoard; B.newGame({ title: 'Levels' }); B.openGameBoard(app.editor); B.openSheet('settings'); }); await sleep(900); await ev(() => { for (const e of document.querySelectorAll('.tb-xsec [data-levels]')) e.removeAttribute('data-levels'); });
     await change('on', 'on'); await change('top', 7); assert.deepEqual(await ev(() => { const l = window.__tbGameBoard.currentGame().options.levels; return [l.on, l.top]; }), [true, 7]); await shot('game');
   });
 } finally { await close(); }
