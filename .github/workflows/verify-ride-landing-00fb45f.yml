@@ -1,0 +1,24 @@
+name: Check ride-landing-00fb45f
+on:
+  push:
+    branches: ['checks/ride-landing-00fb45f']
+permissions:
+  contents: read
+jobs:
+  travel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Check travel
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          for name in hubDoors gameStores achievements comeBack rides; do
+            node "dev/qa/successor/$name.test.mjs" || rc=1
+          done
+          exit "$rc"
