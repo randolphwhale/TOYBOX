@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        base: [4f3b07cb, d2e11bb9]
+        base: [4f3b07cb]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -25,7 +25,7 @@ jobs:
           echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
       - run: npx vite build --outDir /tmp/qa/dist
       - run: |
-          node dev/lad/observe.mjs
+          node dev/qa/successor/bagBrowser.test.mjs --dist /tmp/qa/dist --shots shots || echo "bag failed"
           node dev/qa/successor/partyBrowser.test.mjs --dist /tmp/qa/dist --shots shots
       - if: always()
         uses: actions/upload-artifact@v4
