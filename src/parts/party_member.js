@@ -72,6 +72,7 @@ export const townsperson = {
     name: { type: 'text', label: 'Name', default: 'Robin' },
     who: { type: 'select', label: 'Build', default: 'lass', options: [{ value: 'lad', label: 'Man' }, { value: 'lass', label: 'Woman' }] },
     ...featureProps,
+    faceStyle: { ...featureProps.faceStyle, default: 'button' },
     wander: { type: 'number', label: 'Wander distance (m)', default: 2, min: 0, max: 30, step: 0.5 },
     lines: { type: 'text', label: 'Lines ( | between)', default: 'Hello there!' },
     dialogue: partyMember.props.dialogue,
