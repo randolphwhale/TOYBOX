@@ -20,7 +20,8 @@ import { mergeWardrobe, cleanWardrobe, clothesKey, clothesHere, whenHere, WHEN, 
 import { sliceList } from '../../successor/curation.js';
 import * as API from '../../systems/api.js';
 import { SLOTS, ownOf, wardrobeOf, garmentOf, cleanWear } from '../../play/player/ladwear.js';
-import { EFFECT_KINDS, effectText } from '../../play/effects.js';
+import { statsOf } from '../../core/stats.js';
+import { nameStats, effectIds, effectKind, effectText } from '../../play/effects.js';
 import { healthOf } from '../../core/health.js';
 import { inForce as settingsHere } from '../SystemsDisplays.js';
 import { ladView, picture } from '../../ui/ladView.js';
@@ -83,10 +84,11 @@ export function openWardrobeMenu(ed, opts = {}) {
         Object.entries(clothes(U.slot)).map(([id, x]) => tile(x.label, id === cur, { [U.slot]: id === cur && now ? now : [id] }, U.slot, () => put(id === OWN[U.slot]?.[0] ? undefined : [id], x.label)))));
   }
   function effectList(list, set) {
-    const l = list || [], free = Object.keys(EFFECT_KINDS).filter((k) => !l.some((e) => e.id === k)), put = (i, v) => set(v === null ? l.filter((_, j) => j !== i) : l.map((e, j) => (j === i ? { ...e, value: v } : e)));
-    return h('div', { class: 'we-fx' }, l.map((e, i) => { const k = EFFECT_KINDS[e.id]; if (!k) return null; return h('div', { class: 'we-fxrow' }, h('b', {}, k.label), k.kind === 'switch' ? h('span', {}, 'on') : h('span', { class: 'n' }, h('input', { type: 'number', min: k.min, max: k.max, step: k.step, value: e.value, 'aria-label': k.label, onchange: (ev) => { const v = Math.min(k.max, Math.max(k.min, +ev.target.value || 0)); put(i, v || null); } }), k.kind === 'percent' ? '%' : ''), h('button', { class: 'we-x', 'aria-label': 'Remove ' + k.label, html: icon('close', 14), onclick: () => put(i, null) })); }),
-      l.length ? h('p', { class: 'we-says' }, W('Lad ') + effectText(l, healthOf(U.scope === 'game' ? inGame()?.options : settingsHere(level()))).replace(/^\+/, 'has +') + '.') : null, l.map((e) => EFFECT_KINDS[e.id]?.note).filter(Boolean).map((t) => note(t)),
-      free.length ? h('select', { class: 'tb-select', 'aria-label': 'Add an effect', onchange: (e) => { const k = e.target.value; if (k) set([...l, { id: k, value: EFFECT_KINDS[k].d ?? 1 }]); } }, h('option', { value: '' }, '+ Add an effect\u2026'), free.map((k) => h('option', { value: k }, EFFECT_KINDS[k].label))) : null);
+    nameStats(statsOf(U.scope === 'game' ? inGame()?.options : settingsHere(level())).list);
+    const l = list || [], free = effectIds().filter((k) => !l.some((e) => e.id === k)), put = (i, v) => set(v === null ? l.filter((_, j) => j !== i) : l.map((e, j) => (j === i ? { ...e, value: v } : e)));
+    return h('div', { class: 'we-fx' }, l.map((e, i) => { const k = effectKind(e.id); if (!k) return null; return h('div', { class: 'we-fxrow' }, h('b', {}, k.label), k.kind === 'switch' ? h('span', {}, 'on') : h('span', { class: 'n' }, h('input', { type: 'number', min: k.min, max: k.max, step: k.step, value: e.value, 'aria-label': k.label, onchange: (ev) => { const v = Math.min(k.max, Math.max(k.min, +ev.target.value || 0)); put(i, v || null); } }), k.kind === 'percent' ? '%' : ''), h('button', { class: 'we-x', 'aria-label': 'Remove ' + k.label, html: icon('close', 14), onclick: () => put(i, null) })); }),
+      l.length ? h('p', { class: 'we-says' }, W('Lad ') + effectText(l, healthOf(U.scope === 'game' ? inGame()?.options : settingsHere(level()))).replace(/^\+/, 'has +') + '.') : null, l.map((e) => effectKind(e.id)?.note).filter(Boolean).map((t) => note(t)),
+      free.length ? h('select', { class: 'tb-select', 'aria-label': 'Add an effect', onchange: (e) => { const k = e.target.value; if (k) set([...l, { id: k, value: effectKind(k).d ?? 1 }]); } }, h('option', { value: '' }, '+ Add an effect\u2026'), free.map((k) => h('option', { value: k }, effectKind(k).label))) : null);
   }
   const picks = (ids, recs, get, empty, add, max, set) => h('div', { class: 'we-picks' }, ids.length ? ids.map((id, i) => h('span', { class: 'we-chip' }, get(id)?.label || id, h('button', { 'aria-label': 'Remove ' + (get(id)?.label || id), html: icon('close', 12), onclick: () => set(ids.filter((_, j) => j !== i)) }))) : h('small', {}, empty),
     ids.length < max ? h('select', { class: 'tb-select', 'aria-label': add, onchange: (e) => { if (e.target.value) set([...ids, e.target.value]); } }, h('option', { value: '' }, '+ ' + add + '\u2026'), recs.filter((r) => !ids.includes(r.id)).sort((a, b) => a.label.localeCompare(b.label)).map((r) => h('option', { value: r.id }, r.label))) : null);
