@@ -37,6 +37,7 @@ import { attachSilhouette } from '../gfx/silhouette.js';
 import { buildSuccessorLad, updateSuccessorFace, LAD_COLORS } from './player/ladkit.js';
 import { dressLad, garmentOf, isOwn, ownColours } from './player/ladwear.js'; // clothes from the shared wardrobe
 import { LadPowers } from './player/ladpowers.js'; // the remade Zoom Boots and Gilded Cape on him
+import { featuresOf, tintFeatures } from '../core/features.js';
 import { LadAnim, LAD_JOINTS } from './player/ladanim.js'; // the successor's poses, soft limbs and hand / foot contacts
 // TOYBOX successor: the Wind Waker + 3DS Lad (player/ladkit.js). false rebuilds the classic Build 42 model.
 export const SUCCESSOR_LAD = { on: true };
@@ -54,8 +55,8 @@ const ANGLE_KEYS = new Set(['flipX', 'flipZ', 'spinY']);
 
 const BACK_HEIGHT = 0.72; // of the back socket above the ground, standing
 export class PlayerModel {
-  constructor(kit, ctx, who = 'lad') { // who: 'lad' or 'lass' (player/lass.js)
-    this.kit = kit || defaultKit; this.who = who;
+  constructor(kit, ctx, who = 'lad', features = null) { // who: 'lad' or 'lass' (player/lass.js)
+    this.kit = kit || defaultKit; this.who = who; this.features = featuresOf(features);
     this.ctx = ctx || {};
     this.mats = [];
     this.geos = [];
@@ -92,6 +93,7 @@ export class PlayerModel {
     this._buildSwingTrail();
     this.swingA = null; this.aimOn = false; this.drawOn = false; this.blockOn = false; this.recoilT = 0; this.reloadT = 0; this.reloadDur = 1;
     this._initLook();
+    if (Object.keys(this.features).length) this._applyLook();
     this.castT = 0; this.kickT = 0; this.carryMode = null; this.riderPose = null; this.held = null; this.heldRec = null; this.backObj = null; this.backRec = null;
   }
 
@@ -283,6 +285,7 @@ export class PlayerModel {
       if (l.wear) { wear = { ...wear, ...l.wear }; if ('hat' in l.wear) { hat = 'beanie'; hatFn = null; } if ('back' in l.wear) { back = null; backFn = null; } if ('face' in l.wear) face = null; if ('neck' in l.wear) scarf = true; }
     }
     if (!hatDarkSet && L.hat !== C.hat) L.hatDark = new THREE.Color(L.hat).multiplyScalar(0.72).getHex();
+    tintFeatures(L, this.features);
     this.L = L;
     const M = this.M, set = (m, hex) => { if (!m || hex == null) return; m.color.setHex(hex); m.userData.baseColor.setHex(hex); };
     set(M.skin, L.skin); set(M.shirt, L.shirt); set(M.shorts, L.shorts); set(M.hat, L.hat); set(M.hatDark, L.hatDark); set(M.pom, L.pom);
@@ -313,7 +316,7 @@ export class PlayerModel {
     else if (hatFn) { try { const h = hatFn(this.kit); if (h) { const g = keep(B.group(this.head, 0, fit.y + (this.headFit ? 0.28 : 0.42) * fit.k, 0)); g.scale.setScalar(fit.k); g.add(h); } } catch (e) { console.error(e); } }
     else if (hat && HAT_BUILD[hat]) { try { HAT_BUILD[hat](capB, onHead(), L); } catch (e) { console.error('[hat ' + hat + ']', e); } }
     const topped = this.headFit && (hatFn || (hat && hat !== 'beanie')); if (topped) this._clearEyes(this._lookObjs.at(-1), fit);
-    this.cloth?.tuck(topped && !headwear && !hatFn && (LOW_HATS.has(hat) || (hat === 'suit' && !HIGH_SUITS.has(ly.suit?.suit))) ? this._lookObjs.at(-1) : null, hat === 'suit' ? 'suit ' + ly.suit?.suit : hat); // Lass's longer hair goes in under the older hats that come down over it
+    if (this.hair?.tucked) (this.cloth || this.hem)?.tuck(topped && !headwear && !hatFn && (LOW_HATS.has(hat) || (hat === 'suit' && !HIGH_SUITS.has(ly.suit?.suit))) ? this._lookObjs.at(-1) : null, hat === 'suit' ? 'suit ' + ly.suit?.suit : hat); // Lass's longer hair goes in under the older hats that come down over it
     if (SL && back === 'suit') { try { const g = keep(B.group(this.sockets.back, 0, 0, 0)); SL.back(B, g, L); this._suitFlashObjs.push(g); } catch (e) { console.error('[suit back ' + ly.suit.suit + ']', e); } }
     else if (backFn) { try { const b = backFn(this.kit); if (b) { const g = keep(B.group(this.sockets.back, 0, 0, 0)); if (this.headFit) this._fitBack(g, b); g.add(b); } } catch (e) { console.error(e); } }
     else if (back && BACK_BUILD[back]) { try { BACK_BUILD[back](B, keep(B.group(this.sockets.back, 0, 0, 0)), L); } catch (e) { console.error('[back ' + back + ']', e); } }

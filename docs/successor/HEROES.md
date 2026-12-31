@@ -10,7 +10,7 @@ Lad and Lass are abstract, Mii-like cartoon sims who stand in for people in gene
 - "meant to be chibii-like sims as universal stand-ins for humanity and not a particular age or even race"
 - "She is in fact a very abstract cartoon representation of a human and bears no more resemblance to a child than Paper Mario does."
 
-They are also fixed, iconic heroes. w: "I rather like their iconicity, having fixed heros whose outfits however can be changed." There is no character creator: no skin tones, facial hair, wrinkles or grey hair. Only their outfits change.
+Lad and Lass keep their original looks by default. The maker can choose a face, skin tone, haircut and hair colour on the starting hero, party members and townspeople. Men use Lad’s wardrobe and women use Lass’s. The clothes window searches every slot.
 
 So a garment on either hero is judged as a garment on an adult cartoon figure, the way any game's dress-up would be. "She looks like a child" is not a reason to change, hold back or leave out a design.
 

@@ -4,7 +4,7 @@
 // skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Lad <= ~1,500
 // tris for the body shapes). Raise DETAIL to regenerate rounder models without re-authoring (reversibility, ROADMAP 0.3).
 import { hairParts } from './ladHair.js';
-import { lassHair, skirt, figure, Fall, LassCloth, SLIM, CUT, UNDER, TAILS } from './lass.js';
+import { lassHair, skirt, figure, Fall, LassCloth, HIS, SLIM, CUT, UNDER, TAILS } from './lass.js';
 import * as THREE from 'three';
 import { Limb } from './ladrig.js';
 import { briefs } from '../../successor/models/wardrobe/parts.js';
@@ -92,7 +92,7 @@ function headGeo(o) {
 
 // ---- the original's face, painted (transparent around the features): 0 as ever, 1 blink, 2 open mouth. The idles mix others, painted
 // when first needed (LadAnim sets pm.mien): eyes open, shut, wink (her left one), weary or heavy (nearly asleep); mouth flat, open or smile
-function faceTextures(size = 256) {
+function faceTextures(style, size = 256) {
   if (typeof document === 'undefined') return null;
   const make = (eyes, mouth) => {
     const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
@@ -100,7 +100,14 @@ function faceTextures(size = 256) {
     const oval = (x, y, rx, ry, fill) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = fill; g.fill(); };
     for (const s of [-1, 1]) {
       oval(s * 0.62, -0.27, 0.165, 0.12, 'rgba(255,154,138,0.85)');
+      if (style === 'freckles') for (const [x,y] of [[0.46,-0.25],[0.57,-0.2],[0.65,-0.29]]) oval(s*x,y,0.026,0.026,'#813e29');
+      if (style === 'bold' && eyes === 'open') {
+        g.beginPath(); g.moveTo(s*0.17,0.43); g.quadraticCurveTo(s*0.33,0.54,s*0.51,0.46);
+        g.strokeStyle = '#492928'; g.lineWidth = 0.075; g.stroke();
+      }
       g.save(); g.translate(s * 0.335, 0.08);
+      if (style === 'round') g.scale(1.08, 0.76);
+      if (style === 'bold') g.scale(0.85, 0.88);
       if (eyes === 'wink' && s === 1) { g.beginPath(); g.moveTo(-0.16, -0.05); g.quadraticCurveTo(0, 0.13, 0.16, -0.05); g.strokeStyle = '#15152a'; g.lineWidth = 0.06; g.stroke(); }
       else if (eyes === 'shut') { g.beginPath(); g.moveTo(-0.15, -0.02); g.quadraticCurveTo(0, -0.14, 0.15, -0.02); g.strokeStyle = '#15152a'; g.lineWidth = 0.055; g.stroke(); }
       else { oval(0, 0, 0.205, 0.295, '#ffffff'); oval(-s * 0.012, -0.012, 0.13, 0.19, '#15152a'); oval(-s * 0.012 + 0.036, 0.065, 0.05, 0.06, '#ffffff'); }
@@ -132,7 +139,9 @@ export function buildSuccessorLad(pm, M) {
   const inner = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(S); parent.add(g); return g; };
   const add = (geo, mat, parent, o = {}) => { const m = pm._mesh(geo, mat, parent); if (o.p) m.position.copy(o.p); if (o.r) m.rotation.set(...o.r); if (o.s) m.scale.set(...o.s); return m; };
   const lass = pm.who === 'lass', slim = lass ? SLIM : { arm: 1, hand: 1, foot: 1 }; // Lass shares his skeleton, head, arms and boots (see lass.js)
+  const longHair = pm.features?.hairStyle ? pm.features.hairStyle === 'long' : lass;
   if (lass) pm.cloth = new LassCloth(pm, S);
+  else if (longHair) pm.hem = new LassCloth(pm, S, HIS);
   const body = pm.bodyG, W = pm.wearParts = { hat: [], neck: [], top: [], hands: [], bottom: [], shoes: [], under: [] }; // his own clothes by slot, so that others can take their place (ladwear.js)
   const own = (slot, m) => { W[slot].push(m); return m; };
   // legs and boots (rigid segments on the classic hip pivots)
@@ -208,7 +217,7 @@ export function buildSuccessorLad(pm, M) {
   const hg = headGeo({ r: hr, ws: n(18), hs: n(12), jaw: 0.02, cheek: 0.06, soft: 0.8 });
   add(hg, M.skin, H);
   pm.headFit = { y: D.head * S, k: hr[0] * S / 0.36 }; // for hats, hoods and glasses made for the classic head (PlayerModel._applyLook)
-  const faces = faceTextures();
+  const faces = faceTextures(pm.features?.faceStyle);
   if (faces) {
     const fm = pm._mat(0xffffff); fm.map = faces[0]; fm.transparent = true; fm.alphaTest = 0.35; fm.depthWrite = false;
     // The shell already clears the skin. A slope-dependent depth offset
@@ -226,10 +235,10 @@ export function buildSuccessorLad(pm, M) {
     pm._faceMat = fm; pm._faces = faces;
   }
   add(new THREE.SphereGeometry(nr, n(8), n(6)), M.cheek, H, { p: V3(0, -0.055 * k0, hr[2] * 0.985 + nr * 0.3), s: [1.12, 0.95, 0.9] });
-  if (!lass) for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.075 * k0, n(7), n(6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8] });
+  if (!longHair) for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.075 * k0, n(7), n(6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8] });
   // (Lass's ears are under her hair)
   // hair: a whole head of it (ladHair.js). PlayerModel._applyLook shows the parts that suit what he wears on his head
-  pm.hair = {}; for (const { part, geo } of lass ? lassHair() : hairParts((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); if (lass) pm.cloth.falls.push(new Fall(m)); } // he starts in his bobble hat
+  pm.hair = {}; for (const { part, geo } of longHair ? lassHair() : hairParts((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); if (longHair) (pm.cloth || pm.hem).falls.push(new Fall(m)); } // he starts in his bobble hat
   // beanie: tall dome tipping back, fat rolled cuff, white stripe, bobble on its own pivot
   const hat = (pm.hat = new THREE.Group()); own('hat', hat); hat.position.set(0, (D.head + 0.165 * k0) * S, -0.015 * S); hat.rotation.x = -0.17; head.add(hat);
   const hi = inner(hat);

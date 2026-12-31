@@ -14,7 +14,7 @@
 //   rpg_rest_spot          Campsite: full heal, and it becomes your checkpoint
 //   rpg_companion, rpg_drop (hidden)  a companion brought from another level; a loot drop that flies to the hero
 // Export rpgShowcase: "Thistlewick", a village with quests, a shop, a shrine and companions, and the Hollow Keep below it.
-import { partyMember } from './party_member.js';
+import { partyMember, townsperson } from './party_member.js';
 import { waypost } from './waypost.js';
 import { campsite, levelGate, mapMarker } from './rpg_places.js';
 import { itemInfo } from '../systems/items/items.js';
@@ -525,7 +525,7 @@ const defs = [
     buildMesh: (part, kit) => compMesh(part, kit),
     create: (part, ctx) => new Companion(part, ctx),
   },
-  partyMember, waypost(Waypost), mapMarker(MapMarker), levelGate(LevelGate), campsite(RestSpot),
+  partyMember, townsperson, waypost(Waypost), mapMarker(MapMarker), levelGate(LevelGate), campsite(RestSpot),
   {
     ...common, id: 'rpg_companion', category: 'items', label: 'Companion (travelling)', hidden: true, size: [1, 1.6, 1], scaleMode: 'none', npc: true,
     tags: ['rpg', 'companion'], description: 'A party member carried over from another level (play/helpers.js puts it there)',

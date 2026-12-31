@@ -10,6 +10,21 @@ const friend = (name, at, props = {}) => P('party_member', at, { props: { name, 
 
 { assert.equal(memberId('Äda Lee!'), 'äda_lee'); const m = memberOf({ props: { name: 'Ada', who: 'lad', level: 5, buffs: [{ id: 'damage', value: 20 }, { id: 'x y', value: 1 }], says: [{ when: 'nope', text: 'a' }, { text: '' }] } }); assert.deepEqual([m.id, m.who, m.level, m.buffs.length, m.says], ['ada', 'lad', 5, 1, [{ when: '', text: 'a' }]]); assert.equal(cleanMember({}), null); assert.equal(cleanSays([{ when: 'quest', name: 'q', text: 'b' }])[0].name, 'q'); }
 ok('the record');
+{
+  const look = { skinTone: 'umber', hairTint: 'gold', faceStyle: 'round', hairStyle: 'long' };
+  const s = world([friend('Pia', [3,0,0], { ...look, who: 'lad' }),
+    P('townsperson', [5,0,0], { props: { name: 'Pia', who: 'lass', hairStyle: 'short', wear: { hat: ['cap'] } } })]);
+  const local = one(s, 'townsperson'), member = one(s, 'party_member');
+  assert(local.canInteract() && !local.isMember && !local.asks);
+  assert.equal(s.C.join(member.member), '');
+  assert.equal(s.C.be('pia'), ''); s.run(20);
+  assert.deepEqual(s.p.model.features, look); assert.equal(s.p.model.L.skin, 0x874c35);
+  assert.equal(s.p.model.L.hair, 0xf2bf5b); assert(s.p.model.hair.tucked);
+  assert(local.object3D.visible && local.canInteract());
+  assert.equal(s.C.be('me'), ''); s.run(20);
+  assert.deepEqual(s.p.model.features, {}); assert.deepEqual(s.errs, []);
+}
+ok('different faces on the same build and a resident who never joins');
 { // nobody to join: nothing is there. Then someone joins, and stands here no longer
   const none = world(); assert(!none.C.any && !none.x.journal.has('party') && none.C.list.length === 1);
   const s = world([friend('Ada', [3, 0, 0], { wear: { hat: ['cap'] } })]), e = one(s, 'party_member'), was = s.p.model; assert(e.canInteract()); assert.equal(s.C.join(e.member), ''); assert.equal(s.C.join(e.member), 'here'); s.run(5); assert(!e.canInteract() && !e.object3D.visible); assert(s.x.journal.has('party'));

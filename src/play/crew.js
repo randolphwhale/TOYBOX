@@ -7,6 +7,7 @@
 // Nobody but the one played is in the level: the others wait in the party page. Lad and Lass are two bodies, so a switch between them builds the other.
 import { MOST_MEMBERS, cleanMember, memberOf } from '../core/party.js';
 import { matchesSchedule } from '../systems/calendar.js';
+import { featuresOf } from '../core/features.js';
 import { cleanWear } from './player/ladwear.js';
 import { getBindings } from '../input/Bindings.js';
 import { anyOpen } from '../input/uiStack.js';
@@ -19,8 +20,9 @@ export function createCrew(ctx) {
   const recOf = (id) => (id === ME ? S().me : S().list.find((m) => m.id === id)), third = (hearts, most) => hearts <= Math.max(1, most / 3);
   const nameOf = (id) => (id === ME ? (heroWho === 'lass' ? 'Lass' : 'Lad') : recOf(id)?.name || '');
   // ---- the body and the clothes
-  function body(who) {
-    const p = ctx.player, old = p?.model; if (!old || old.who === who || !old.root) return; const home = old.root.parent, L = old.look || {}, m = new old.constructor(ctx.kit, ctx, who);
+  const original = featuresOf(ctx.level?.parts?.find(p => p.type === 'start')?.props);
+  function body(who, features) {
+    const p = ctx.player, old = p?.model; if (!old || (old.who === who && JSON.stringify(old.features || {}) === JSON.stringify(features)) || !old.root) return; const home = old.root.parent, L = old.look || {}, m = new old.constructor(ctx.kit, ctx, who, features);
     m.root.position.copy(p.pos); m.root.rotation.y = p.yaw; m.setHeroLook(L.hero || null); m.setCostume?.(L.costume || null); if (L.outfit) m.setOutfit(L.outfit); home?.add(m.root); for (const x of [m.shadow, m.trail]) if (x && !x.parent) home?.add(x);
     old.setHeld?.(null, null); old.setBackItem?.(null, null); p.model = m; p.object3D = m.root; m.setPowerups((p.powerups || []).map((x) => x.id), Object.fromEntries((p.powerups || []).map((x) => [x.id, x.worn]))); if (p.loadout) p.loadout._ver = -1; old.dispose();
   }
@@ -30,7 +32,7 @@ export function createCrew(ctx) {
   }
   const keep = (id) => { const W = ctx.wardrobe, r = recOf(id); if (!r) return; if (W) { r.wear = structuredClone(W.S.wear); r.outfit = W.S.outfit; looks.set(id, { wear: structuredClone(W.S.wear), outfit: W.S.outfit }); } if (ctx.game) r.hearts = ctx.game.hearts; };
   function step(id, { clothes = true, hearts = null } = {}) { // everything that is theirs, on
-    const r = recOf(id), g = ctx.game; now = S().now = id; body(id === ME ? heroWho : r.who); if (clothes) dress(id); else ctx.wardrobe?.apply();
+    const r = recOf(id), g = ctx.game; now = S().now = id; body(id === ME ? heroWho : r.who, id === ME ? original : featuresOf(r)); if (clothes) dress(id); else ctx.wardrobe?.apply();
     if (id !== ME && r.buffs?.length) ctx.effects?.set('member', r.buffs); else ctx.effects?.clear('member'); ctx.growth?.be(id === ME ? ME : id, r.level);
     if (g && hearts !== null) { g._heartDebt = 0; g.hearts = Math.min(g.maxHearts, hearts > 0 ? hearts : g.maxHearts); }
   }
@@ -46,7 +48,7 @@ export function createCrew(ctx) {
   const spot = () => { const p = ctx.player; return p.pos.clone().setY(p.pos.y + 0.9); };
   const C = {
     rewindSkip: true, version: 0, get played() { return now; }, get others() { return S().list.length; }, get any() { return S().list.length > 0; }, has: (id) => S().list.some((m) => m.id === id), nameOf,
-    get list() { const g = ctx.game; return [ME, ...S().list.map((m) => m.id)].map((id) => { const r = recOf(id), played = id === now; return { id, name: nameOf(id), who: id === ME ? heroWho || hero() : r.who, wear: played ? ctx.wardrobe?.worn || {} : looks.get(id)?.wear || r.wear || {}, buffs: r.buffs || [], level: ctx.growth?.levelOf?.(id) || 1, hearts: played ? g?.hearts : r.hearts ?? null, points: ctx.growth?.pointsOf?.(id) || 0, played }; }); },
+    get list() { const g = ctx.game; return [ME, ...S().list.map((m) => m.id)].map((id) => { const r = recOf(id), played = id === now; return { ...(id === ME ? original : featuresOf(r)), id, name: nameOf(id), who: id === ME ? heroWho || hero() : r.who, wear: played ? ctx.wardrobe?.worn || {} : looks.get(id)?.wear || r.wear || {}, buffs: r.buffs || [], level: ctx.growth?.levelOf?.(id) || 1, hearts: played ? g?.hearts : r.hearts ?? null, points: ctx.growth?.pointsOf?.(id) || 0, played }; }); },
     join(m) {
       if (!m || C.has(m.id)) return 'here'; if (S().list.length >= MOST_MEMBERS) { ctx.game?.toast?.('The party is full.'); return 'full'; }
       add(m); if (ctx.player?.pos) { ctx.game?.toast?.(`${m.name} joins the party!`); ctx.audio?.play?.('cheer'); ctx.particles?.burst?.('confetti', spot(), { count: 24 }); }

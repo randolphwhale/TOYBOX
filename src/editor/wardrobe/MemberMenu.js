@@ -27,8 +27,8 @@ export function openMemberMenu(ed, { id, who = 'lass', name = 'Party member' }) 
   const garment = (slot, g, x, named) => { const at = wearing()[slot], on = at === undefined ? mine(slot, g) : at?.[0] === g; return tile(x.label, on, { [slot]: on && at ? at : [g] }, slot, () => { U.slot = slot; dress(slot, mine(slot, g) ? undefined : [g], 'Clothes: ' + x.label); view?.turn(slot === 'back' ? Math.PI + 0.5 : 0.35); }, named ? SLOT_NAMES[slot] : null); };
   function tiles() {
     const q = U.find.trim().toLowerCase(), hit = (t) => String(t).toLowerCase().includes(q);
-    if (q) return [...Object.entries(outs()).filter(([, o]) => hit(o.name)).map(([k, o]) => () => tile(o.name, outfit() === k, cleanWear(o.wear), null, () => put({ outfit: k, wear: null }, 'Clothes: ' + o.name), 'Outfit')), ...SLOTS.flatMap((s) => Object.entries(wardrobeOf(s, who)).filter(([, x]) => hit(x.label) || hit(SLOT_NAMES[s])).map(([g, x]) => () => garment(s, g, x, true)))];
-    if (U.slot === 'outfit') return Object.entries(outs()).map(([k, o]) => () => tile(o.name, outfit() === k, cleanWear(o.wear), null, () => put({ outfit: k, wear: null }, 'Clothes: ' + o.name)));
+    if (q) return [...Object.entries(outs()).filter(([, o]) => hit(o.name)).map(([k, o]) => () => tile(o.name, outfit() === k, cleanWear(o.wear), null, () => put({ outfit: k, wear: cleanWear(o.wear) }, 'Clothes: ' + o.name), 'Outfit')), ...SLOTS.flatMap((s) => Object.entries(wardrobeOf(s, who)).filter(([, x]) => hit(x.label) || hit(SLOT_NAMES[s])).map(([g, x]) => () => garment(s, g, x, true)))];
+    if (U.slot === 'outfit') return Object.entries(outs()).map(([k, o]) => () => tile(o.name, outfit() === k, cleanWear(o.wear), null, () => put({ outfit: k, wear: cleanWear(o.wear) }, 'Clothes: ' + o.name)));
     const at = wearing()[U.slot], none = at === undefined ? mine(U.slot, null) : !at;
     return [() => tile('Nothing', none, { [U.slot]: null }, U.slot, () => dress(U.slot, own[U.slot] ? null : undefined, SLOT_NAMES[U.slot] + ': nothing')), ...Object.entries(wardrobeOf(U.slot, who)).map(([g, x]) => () => garment(U.slot, g, x))];
   }
@@ -42,7 +42,7 @@ export function openMemberMenu(ed, { id, who = 'lass', name = 'Party member' }) 
     cols.replaceChildren(...(g?.colours ? [h('div', { class: 'we-cols' }, h('b', {}, g.label), g.colours.map((d, i) => h('input', { type: 'color', value: given[i] || d, 'aria-label': `${g.label}, colour ${i + 1}`, onchange: (e) => { const l = g.colours.map((_, j) => given[j] || null); l[i] = e.target.value; dress(U.slot, [at?.[0] ?? own[U.slot][0], l], g.label + ' colour'); } })))] : []));
     fill(); const act = (label, ico, fn, on) => h('button', { class: 'tb-act', disabled: !on, onclick: fn, html: icon(ico, 16) + ' ' + label });
     foot.replaceChildren(act('Undo', 'undo', undo, U.done), act('Redo', 'redo', redo, U.undone), h('button', { class: 'tb-act', disabled: !props().wear && !props().outfit, onclick: () => put({ wear: null, outfit: null }, 'Usual clothes') }, 'Back to their usual clothes'), h('span', { style: { flex: '1' } }), h('button', { class: 'tb-act primary', onclick: () => ed.ui.modal.close() }, 'Done'));
-    view ||= ladView(cv, { who }); const key = JSON.stringify(w); if (key !== shown) { view.wear(w); if (shown) view.hop(); shown = key; }
+    view ||= ladView(cv, { who, features: props() }); const key = JSON.stringify(w); if (key !== shown) { view.wear(w); if (shown) view.hop(); shown = key; }
   }
   page.append(slots, find, cols, grid); root.append(stage, h('div', { class: 'we-main' }, page));
   const onKey = (e) => { if (!(e.ctrlKey || e.metaKey) || (e.code !== 'KeyZ' && e.code !== 'KeyY') || e.target === find) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'KeyY' || e.shiftKey) redo(); else undo(); };

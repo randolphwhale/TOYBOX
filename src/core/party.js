@@ -4,6 +4,7 @@
 //     id      from the name: the same name in another level of the game is the same person
 //     level   the level they join at. buffs: effects (play/effects.js) they have for as long as they are the one played
 //     says    what they say in the party page. The first line whose moment is now wins over the lines for any time
+import { featuresOf } from './features.js';
 import { cleanWear } from '../play/player/ladwear.js';
 
 export const MOST_MEMBERS = 7; // beside the hero
@@ -21,7 +22,7 @@ export const cleanSays = (list) => (Array.isArray(list) ? list : []).filter((s) 
 // a member as the piece describes them. outfits: settings.wardrobe.outfits
 export function memberOf(part, outfits = null) {
   const p = part?.props || {}, name = text(p.name, 40) || 'Robin', outfit = outfits?.[p.outfit] ? p.outfit : null;
-  return { id: memberId(name), name, who: p.who === 'lad' ? 'lad' : 'lass', wear: cleanWear(outfit ? outfits[outfit].wear : p.wear) || {}, outfit, level: Math.min(99, Math.max(1, Math.round(+p.level) || 1)), buffs: cleanBuffs(p.buffs), says: cleanSays(p.says) };
+  return { ...featuresOf(p), id: memberId(name), name, who: p.who === 'lad' ? 'lad' : 'lass', wear: cleanWear(outfit ? outfits[outfit].wear : p.wear) || {}, outfit, level: Math.min(99, Math.max(1, Math.round(+p.level) || 1)), buffs: cleanBuffs(p.buffs), says: cleanSays(p.says) };
 }
 // one read back from a save
 export function cleanMember(m) {
