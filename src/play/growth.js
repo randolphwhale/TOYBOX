@@ -40,6 +40,7 @@ export function createGrowth(ctx) {
   };
   const spent = () => (skills || []).reduce((n, s) => n + (S().skills.includes(s.id) && s.price.of === 'points' && !S().used['gift:' + s.id] ? s.price.n : 0), 0);
   const knack = (list) => { for (const e of list) if (e.id.startsWith('move:') && e.value) ctx.player?._emit?.('playerKnack', { name: e.id.slice(5), on: true }); };
+  const taught = (s, f) => { const has = () => statGives(s, G.value(s.id)).filter((e) => e.id.startsWith('move:') && e.value), was = has().map((e) => e.id); f(); knack(has().filter((e) => !was.includes(e.id))); }; // the points that teach a move say so
   const G = {
     rewindSkip: true, version: 0, L, got: 0, hasLevels, stats, skills, statOf, skillOf, get level() { return level(); }, get top() { return L.top; }, get xp() { return level() >= L.top ? 0 : S().xp; }, get next() { return xpFor(L, level()); }, get part() { return level() >= L.top ? 1 : Math.min(1, S().xp / G.next); },
     be(id, lvl) { who = id; if (lvl) G.meet(id, lvl); queue = []; dress(); tell({ xp: 0, why: 'played' }); },
@@ -56,8 +57,8 @@ export function createGrowth(ctx) {
     points(kind) { const r = S(); if (!(kind === 'skill' ? skills : stats)) return 0; return Math.max(0, had(kind) + (r.extra[kind] || 0) - (kind === 'skill' ? spent() : Object.values(r.put).reduce((a, b) => a + b, 0))); },
     get unspent() { return (stats?.some((s) => G.own(s.id) < s.top) ? G.points('stat') : 0) + (skills?.some((s) => !G.knows(s.id) && !G.whyNot(s.id)) ? G.points('skill') : 0); },
     givePoints(n, kind = 'stat') { n = Math.round(+n || 0); if (!n) return; const e = S().extra; e[kind] = Math.max(0, (e[kind] || 0) + n); tell({ why: 'points' }); },
-    spend(id) { const s = statOf(id); if (!s || G.points('stat') < 1 || G.own(s.id) >= s.top) return false; const p = S().put; p[s.id] = (p[s.id] || 0) + 1; dress(); tell({ why: 'stat', stat: s.id }); return true; },
-    raise(id, n = 1) { const s = statOf(id); if (!s) return false; const p = S().plus; p[s.id] = (p[s.id] || 0) + Math.round(+n || 0); dress(); tell({ why: 'stat', stat: s.id }); return true; },
+    spend(id) { const s = statOf(id); if (!s || G.points('stat') < 1 || G.own(s.id) >= s.top) return false; const p = S().put; taught(s, () => { p[s.id] = (p[s.id] || 0) + 1; }); dress(); tell({ why: 'stat', stat: s.id }); return true; },
+    raise(id, n = 1) { const s = statOf(id); if (!s) return false; const p = S().plus; taught(s, () => { p[s.id] = (p[s.id] || 0) + Math.round(+n || 0); }); dress(); tell({ why: 'stat', stat: s.id }); return true; },
     knows: (id) => { const s = skillOf(id); return !!s && S().skills.includes(s.id); },
     whyNot(id) {
       const s = skillOf(id); if (!s) return 'No such skill'; if (G.knows(s.id)) return 'Learned'; const b = s.after && skillOf(s.after); if (b && !G.knows(b.id)) return `Needs ${b.label}`;

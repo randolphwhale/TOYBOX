@@ -50,8 +50,8 @@ const ICON = {
 export const counterIcon = (g, kind, x, y, k = 1) => ICON[kind](g, x, y, k);
 // the level: a felt patch with its number, and a gold thread that goes round as XP comes in. part: 0..1 of the way to the next
 function levelPatch(g, x, y, n, part, hop, points) {
-  fill(g, C.tealDark, disc(x, y + 1.5, 14)); face(g, C.teal, disc(x, y, 14)); g.save(); g.lineCap = 'butt'; g.lineWidth = 3.4; g.strokeStyle = C.tealDark; g.beginPath(); g.arc(x, y, 11.4, 0, Math.PI * 2); g.stroke();
-  if (part > 0) { g.lineCap = part < 1 ? 'round' : 'butt'; g.strokeStyle = C.gold; g.beginPath(); g.arc(x, y, 11.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part); g.stroke(); } g.restore();
+  fill(g, C.tealDark, disc(x, y + 1.5, 14)); face(g, C.teal, disc(x, y, 14)); g.save(); g.lineCap = 'butt'; g.lineWidth = 4.8; g.strokeStyle = C.tealDark; g.beginPath(); g.arc(x, y, 10.9, 0, Math.PI * 2); g.stroke();
+  if (part > 0) { g.lineCap = part < 1 ? 'round' : 'butt'; g.strokeStyle = C.gold; g.beginPath(); g.arc(x, y, 10.9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part); g.stroke(); } g.restore();
   const size = n.length > 1 ? 1.05 : 1.3; bare(g, n, x - textWidth(n, { size }) / 2, y - 5.5 * size - 1.5 - (hop || 0), { size, weight: 3, color: C.white });
   if (points) { fill(g, C.redDark, disc(x + 10.5, y - 8, 5.6)); face(g, C.red, disc(x + 10.5, y - 9, 5.6)); fill(g, C.white, rr(x + 7.5, y - 9.9, 6, 1.9, 0.9)); fill(g, C.white, rr(x + 9.55, y - 12, 1.9, 6, 0.9)); } // points to spend
 }

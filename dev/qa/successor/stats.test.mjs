@@ -50,6 +50,15 @@ ok('only what is used');
 }
 ok('shrines and gates');
 
+{ // a stat that teaches a move, a move that comes with a weapon, and no stat that raises a stat
+  const list = [{ id: 'zip', label: 'Zip', start: 0, top: 9, gives: [{ id: 'move:dive', per: 2 }, { id: 'stat:zip', value: 1 }, { id: 'speed', value: 5 }] }], c = C.statsOf({ stats: { list } }).list[0]; assert.deepEqual(c.gives.map((g) => g.id), ['move:dive', 'speed']);
+  const kinds = { base_toy_mallet: { effects: [{ id: 'move:wallKick', value: true }] } }, s = world([], { stats: { on: true, list }, weapons: { kinds } }), G = s.w.ctx.growth, E = s.w.ctx.effects, told = []; s.w.ctx.events.on('playerKnack', (e) => told.push(e.name));
+  G.givePoints(3); assert.equal(E.move('dive'), false); G.spend('zip'); assert.equal(E.move('dive'), false, 'one point is not enough'); assert(!s.p.moveEnabled('dive')); G.spend('zip'); assert.equal(E.move('dive'), true); assert(s.p.moveEnabled('dive')); assert.deepEqual(told, ['dive'], 'it is announced once'); G.spend('zip'); assert.equal(told.length, 1);
+  assert.equal(E.move('wallKick'), false, 'not without the sword'); s.w.ctx.equipment.give('base_toy_mallet'); s.run(5); assert.equal(E.move('wallKick'), true); assert.equal(E.move('jump'), undefined, 'the rest is as it was');
+  assert.equal(effectText([{ id: 'move:dive', value: true }]), 'new move: Dive'); assert.equal(effectText([{ id: 'move:dive', value: false }]), ''); assert.deepEqual(s.errs, []);
+}
+ok('moves from stats and weapons');
+
 { // the new things an effect can do
   const s = world([foe([0, 0, 5], { $lvl: 20 }), foe([1, 0, 5], { $lvl: 20 }), foe([9, 0, 5])], { health: { show: 'number', max: 100, hit: 10 } }), E = s.w.ctx.effects, g = s.w.game, [a, b, c] = foes(s), hurt = () => { s.p.iframes = 0; const h = g.health; s.p.hurt(1, {}); return h - g.health; };
   assert.equal(hurt(), 10); E.set('x', [{ id: 'harm', value: -50 }]); assert.equal(hurt(), 5); E.set('x', [{ id: 'dodge', value: 90 }]); s.w.ctx.rng = () => 0.1; assert.equal(hurt(), 0); s.w.ctx.rng = () => 0.95; assert.equal(hurt(), 10);

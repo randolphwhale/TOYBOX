@@ -47,7 +47,7 @@ const PAGES = {
       const own = G.own(s.id), now = G.value(s.id), r = el('div', 'jr-st'), dot = el('i', 'pic'), n = el('strong', now > own ? 'up' : '', String(now)), plus = el('button', left > 0 && own < s.top ? 'at' : 'no', '+'); dot.innerHTML = icon(s.icon, 24);
       const one = effectText(s.gives.filter((g) => !g.id.startsWith('move:')).map((g) => ({ ...g })), kind), has = effectText(statGives(s, now).filter((e) => !e.id.startsWith('move:')), kind);
       r.append(dot, el('b', '', s.label), n, el('small', '', has ? cap(has) : one ? 'Nothing yet' : ''), plus); r.dataset.stat = s.id; plus.setAttribute('aria-label', `One more point for ${s.label}`);
-      const next = () => { const more = effectText(statGives(s, now + 1).filter((e) => !e.id.startsWith('move:')), kind); T.about(s.label, own >= s.top ? ['As high as it goes'] : more ? [`With ${now + 1}: ${more}`] : []); };
+      const learns = (n) => statGives(s, n).filter((e) => e.id.startsWith('move:') && e.value).length; const next = () => { const more = effectText(statGives(s, now + 1).filter((e) => !e.id.startsWith('move:')), kind); T.about(s.label, own >= s.top ? ['As high as it goes'] : more || learns(now + 1) > learns(now) ? [`With ${now + 1}: ${[more, learns(now + 1) > learns(now) && 'learns a new move'].filter(Boolean).join(', ')}`] : []); };
       plus._look = next; r.onmouseenter = next; plus.onclick = () => { if (G.spend(s.id)) { ctx.audio?.play('unlock', { pitch: 1.2 }); T.hop(); T.again(); } }; box.append(r);
     }
     T.tip(G.stats ? (left ? `${left} point${left === 1 ? '' : 's'} to spend` : 'No points to spend now') : '');

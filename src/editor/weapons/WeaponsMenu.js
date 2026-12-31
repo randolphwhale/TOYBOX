@@ -11,11 +11,12 @@ import { icon } from '../icons.js';
 import { Batch, SetSettings } from '../History.js';
 import { currentGame, editingLevel, editGame } from '../game/GameBoard.js';
 import { mainArea, settingsOf, gameSettings } from '../../game/forPlay.js';
+import { moveOptions } from '../statsControls.js';
 import { mergeWeapons, cleanWeapons, usesOf, carryEffects, MOST_USES } from '../../game/weaponsRecord.js';
 import { sliceList } from '../../successor/curation.js';
 import { handsOf } from '../../systems/hands.js';
 import * as API from '../../systems/api.js';
-import { effectIds, effectKind, effectText, nameStats } from '../../play/effects.js';
+import { effectIds, effectKind, effectText, isMove, nameStats } from '../../play/effects.js';
 import { statsOf } from '../../core/stats.js';
 import { inForce } from '../SystemsDisplays.js';
 import { gearPicture, cutout } from '../../ui/handheld/gearPicture.js';
@@ -54,8 +55,8 @@ export function openWeaponsMenu(ed, opts = {}) {
   function effectList(l, set) {
     const free = effectIds().filter((k) => !l.some((e) => e.id === k)), put = (i, v) => set(v === null ? l.filter((_, j) => j !== i) : l.map((e, j) => (j === i ? { ...e, value: v } : e)));
     return h('div', { class: 'we-fx' }, l.map((e, i) => { const k = effectKind(e.id); if (!k) return null; return h('div', { class: 'we-fxrow' }, h('b', {}, k.label), k.kind === 'switch' ? h('span', {}, 'on') : h('span', { class: 'n' }, h('input', { type: 'number', min: k.min, max: k.max, step: k.step, value: e.value, 'aria-label': k.label, onchange: (ev) => { const v = Math.min(k.max, Math.max(k.min, +ev.target.value || 0)); put(i, v || null); } }), k.kind === 'percent' ? '%' : ''), h('button', { class: 'we-x', 'aria-label': 'Remove ' + k.label, html: icon('close', 14), onclick: () => put(i, null) })); }),
-      l.length ? h('p', { class: 'we-says' }, W('Lad ') + effectText(l).replace(/^\+/, 'has +') + '.') : null, l.map((e) => effectKind(e.id)?.note).filter(Boolean).map((t) => note(t)),
-      free.length ? h('select', { class: 'tb-select', 'aria-label': 'Add an effect', onchange: (e) => { const k = e.target.value; if (k) set([...l, { id: k, value: effectKind(k).d ?? 1 }]); } }, h('option', { value: '' }, '+ Add an effect\u2026'), free.map((k) => h('option', { value: k }, effectKind(k).label))) : null);
+      l.length ? h('p', { class: 'we-says' }, W('Lad ') + effectText(l).replace(/^\+/, 'has +') + '.') : null, l.some((e) => isMove(e.id)) ? note(W('A move given here is his only while he carries the weapon.')) : null, l.map((e) => effectKind(e.id)?.note).filter(Boolean).map((t) => note(t)),
+      free.length ? h('select', { class: 'tb-select', 'aria-label': 'Add an effect', onchange: (e) => { const k = e.target.value; if (k) set([...l, { id: k, value: effectKind(k).kind === 'switch' ? true : effectKind(k).d ?? 1 }]); } }, h('option', { value: '' }, '+ Add an effect\u2026'), free.map((k) => h('option', { value: k }, effectKind(k).label)), moveOptions(l)) : null);
   }
   function tile(r) {
     const c = h('canvas', { width: 192, height: 192 }), b = h('button', { class: 'we-tile' + (r.id === U.id ? ' on' : ''), 'aria-pressed': String(r.id === U.id), 'data-weapon': r.id, onclick: () => { U.id = r.id; draw(); } }, c, h('span', {}, r.label), weaponSays(eff, r.id) ? h('small', {}, usesOf(eff, r.id) ? `${usesOf(eff, r.id)} uses` : 'Own rules') : null);

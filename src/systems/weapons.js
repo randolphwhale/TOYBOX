@@ -107,7 +107,7 @@ export class GearPickup extends Collectible {
     this.halo = this.object3D.getObjectByName('halo');
   }
   update(dt, ctx) {
-    if (this.noPickT > 0) { this.noPickT -= dt; this.t += dt; if (this.spinNode) this.spinNode.rotation.y += dt * 2; return; }
+    if (this.noPickT > 0) { this.noPickT -= dt; this.t += dt; const body = this.spinNode?.parent; if (body) body.visible = this.noPickT <= 0 || Math.floor(this.t * 14) % 2 === 1; /* it blinks like Lad after a hit until he can pick it up */ if (this.spinNode) this.spinNode.rotation.y += dt * 2; return; }
     if (this.halo) this.halo.scale.setScalar(1 + 0.08 * Math.sin(this.t * 4));
     super.update(dt, ctx);
   }

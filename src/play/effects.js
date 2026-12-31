@@ -12,7 +12,7 @@
 // Two effects of one kind never fight: amounts add up, percentages multiply, a limit is the lowest one, and a move that one source gives
 // is there even if another source takes it. An entry { tune: (t, player) => {} } is for a change that has no kind of its own.
 // EFFECT_KINDS is also what menus offer: label, unit, range and a note; effectText(list) says a list in words.
-import { JUMPS } from './player/moveset.js';
+import { JUMPS, MOVE_INFO, MOVE_ORDER, moveLabel } from './player/moveset.js';
 import { healthWords } from '../core/health.js';
 
 const JUMP_SPEEDS = [...new Set(Object.values(JUMPS).map((j) => j.vy))];
@@ -48,15 +48,23 @@ export const EFFECT_KINDS = {
   heartLimit: { label: 'Most hearts he can have', kind: 'max', min: 1, max: 10, step: 1, d: 1, say: (v, health) => `never more than ${healthWords(health, v)}` },
 };
 // the stats of this level (core/stats.js), so that an effect 'stat:might' has a name in every menu and sentence
+export const isMove = (id) => String(id).startsWith('move:') && String(id).slice(5) in MOVE_INFO; // giving one: it is his only while the giver says so (lockedMoves in play/growth.js)
+// the moves that a weapon, a garment, a party member or something in a chest gives here. Like a move from a level or a skill, it is not his before (play/bag.js)
+const GIVERS = ['$bonus', '$inside', '$loot', 'buffs'];
+export function lentMoves(level) {
+  const from = [level?.settings?.weapons?.kinds, level?.settings?.wardrobe, level?.ext?.tables, ...(level?.parts || []).flatMap((p) => GIVERS.map((k) => p?.props?.[k]))].filter((x) => x && typeof x === 'object');
+  return [...new Set(from.flatMap((x) => [...JSON.stringify(x).matchAll(/"id":"(move:\w+)"/g)].map((m) => m[1])))].filter(isMove);
+}
+export const moveIds = () => MOVE_ORDER.map((m) => 'move:' + m);
 let stats = []; export const nameStats = (list) => { stats = list || []; };
-export const effectKind = (id) => { if (EFFECT_KINDS[id]) return EFFECT_KINDS[id]; if (!String(id).startsWith('stat:')) return null; const s = stats.find((x) => x.id === id.slice(5)); return s ? { label: s.label, kind: 'amount', min: -50, max: 50, step: 1, d: 1, say: (v) => `${v > 0 ? '+' : '\u2212'}${Math.abs(v)} ${s.label}` } : null; };
+export const effectKind = (id) => { if (EFFECT_KINDS[id]) return EFFECT_KINDS[id]; if (isMove(id)) { const label = moveLabel(id.slice(5)); return { label, kind: 'switch', say: () => `new move: ${label}` }; } if (!String(id).startsWith('stat:')) return null; const s = stats.find((x) => x.id === id.slice(5)); return s ? { label: s.label, kind: 'amount', min: -50, max: 50, step: 1, d: 1, say: (v) => `${v > 0 ? '+' : '\u2212'}${Math.abs(v)} ${s.label}` } : null; };
 export const effectIds = () => [...Object.keys(EFFECT_KINDS), ...stats.map((s) => 'stat:' + s.id)];
 const kindOf = (id) => EFFECT_KINDS[id]?.kind || (id.startsWith('move:') || id.startsWith('ability:') ? 'switch' : 'amount');
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 const clean = (list) => (Array.isArray(list) ? list : []).filter((e) => e && (typeof e.tune === 'function' || typeof e.id === 'string'));
 
 // health: how Lad's health is counted here (core/health.js healthOf); without it, in hearts
-export const effectText = (list, health) => clean(list).filter((e) => effectKind(e.id)).map((e) => effectKind(e.id).say(num(e.value), health)).join(', ');
+export const effectText = (list, health) => clean(list).filter((e) => e.value !== false && effectKind(e.id)).map((e) => effectKind(e.id).say(num(e.value), health)).join(', ');
 
 export function createEffects(ctx) {
   const from = new Map(); // source -> { list, left }

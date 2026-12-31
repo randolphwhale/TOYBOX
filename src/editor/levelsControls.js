@@ -2,13 +2,13 @@
 //   st: the settings in force   level: the level they are for, or none   why: what here asks for levels, in words, or false   put(levels | undefined, label): undefined = when something asks
 //   -> [nodes], laid out by row(label, control...) and note(text) of whoever shows them
 import { HIGHEST, XP_FROM, cleanLevels, levelsOf, xpFor } from '../core/levels.js';
-import { effectIds, effectKind } from '../play/effects.js';
-import { MOVE_ORDER, moveLabel } from '../play/player/moveset.js';
+import { effectIds, effectKind, isMove } from '../play/effects.js';
+import { moveOptions } from './statsControls.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 
 const POINTS = { 'points:stat': 'Points for stats', 'points:skill': 'Points for skills' };
-const nameOf = (id) => POINTS[id] || (id.startsWith('move:') ? moveLabel(id.slice(5)) : effectKind(id)?.label || id);
+const nameOf = (id) => POINTS[id] || effectKind(id)?.label || id;
 export function levelsControls(st, why, put, { level = {}, row, note, cls = { select: 'tb-select', num: 'tb-num wide', x: 'tb-x', act: 'tb-act' } }) {
   const L = levelsOf(st, level), runs = L.on ?? !!why, set = (patch, label) => put(cleanLevels({ ...L, on: true, ...patch }), label);
   const num = (value, lo, hi, label, on, key, width = '64px') => h('input', { class: cls.num, style: { width, flex: 'none' }, type: 'number', min: lo, max: hi, step: 1, value, 'data-levels': key, 'aria-label': label,
@@ -34,9 +34,8 @@ export function levelsControls(st, why, put, { level = {}, row, note, cls = { se
       move ? h('small', {}, 'at level') : pick([['every', 'every'], ['at', 'at level']], g.at != null ? 'at' : 'every', 'When', (v) => change(i, v === 'at' ? { at: g.at ?? 2, every: undefined } : { every: 1, at: undefined }), 'when', { flex: '0 0 84px', width: '84px', minWidth: 0, padding: '0 6px' }),
       g.at != null ? num(g.at, 2, HIGHEST, 'At level', (at) => change(i, { at }), 'at', '52px') : num(g.every, 1, HIGHEST, 'Every so many levels', (every) => change(i, { every }), 'every', '52px'), g.at != null ? null : h('small', {}, g.every === 1 ? 'level' : 'levels')));
   });
-  const taken = new Set(L.gives.filter((g) => g.id.startsWith('move:')).map((g) => g.id));
   out.push(h('select', { class: cls.select, 'data-levels': 'add', 'aria-label': 'Add something a level gives', style: { width: '100%' }, onchange: (e) => { const id = e.target.value; if (id) set({ gives: [...L.gives, id.startsWith('move:') ? { id, at: 2 } : { id, value: effectKind(id)?.d ?? 1, every: 1 }] }, 'What a level gives'); } },
-    h('option', { value: '' }, '+ Add something a level gives\u2026'), h('optgroup', { label: 'More of what he has' }, [...Object.keys(POINTS), ...effectIds()].map((id) => h('option', { value: id }, nameOf(id)))), h('optgroup', { label: 'A new move' }, MOVE_ORDER.filter((m) => !taken.has('move:' + m)).map((m) => h('option', { value: 'move:' + m }, moveLabel(m))))));
+    h('option', { value: '' }, '+ Add something a level gives\u2026'), h('optgroup', { label: 'More of what he has' }, [...Object.keys(POINTS), ...effectIds()].map((id) => h('option', { value: id }, nameOf(id)))), moveOptions(L.gives)));
   out.push(note(L.gives.length ? 'A move given here is not his until he reaches its level.' : 'Nothing yet: the level is only a number, for gates, enemies and rules to ask about.'));
   return out;
 }

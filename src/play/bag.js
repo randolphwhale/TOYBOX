@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { itemInfo, itemDoes, STACK } from '../systems/items/items.js';
 import { rollBonus } from '../systems/items/bonus.js';
 import { getWeapon } from '../systems/api.js';
-import { effectText } from './effects.js';
+import { effectText, lentMoves } from './effects.js';
 
 const CHARMS = 2, BACK = 5, V = THREE.Vector3; // charms that count at once; seconds Rewind Sand goes back
 export function createBag(ctx) {
@@ -23,6 +23,7 @@ export function createBag(ctx) {
   const wearing = (r) => { const [kind, ...rest] = r.key.split(':'), id = rest.join(':'); return kind === 'charm' || (kind === 'weapon' ? !!ctx.equipment?.carries?.(id) : !!ctx.wardrobe?.wearing?.(id)); };
   const his = (r) => { const [kind, ...rest] = r.key.split(':'), id = rest.join(':'); return kind === 'charm' || (kind === 'weapon' ? !!ctx.equipment?.has?.(id) : !!(ctx.wardrobe?.owns?.(id) || ctx.wardrobe?.wearing?.(id))); };
   const feel = () => { const list = gear().filter((r) => r.on && his(r) && wearing(r)), k = JSON.stringify(list.map((r) => [r.uid, r.gives])); if (k === felt) return; felt = k; if (list.length) ctx.effects?.set('gear', list.flatMap((r) => r.gives)); else ctx.effects?.clear('gear'); };
+  { const lent = lentMoves(ctx.level); if (lent.length) ctx.effects?.set('lent', lent.map((id) => ({ id, value: false }))); }
   const B = {
     rewindSkip: true, version: 0, get things() { return things(); }, get gear() { return gear().filter(his); }, get any() { return Object.values(things()).some((n) => n > 0) || B.gear.length > 0; }, uses, wearing,
     once(key, look = false) { const d = data(); if (!isObj(d.opened)) d.opened = {}; if (d.opened[key]) return false; if (!look) d.opened[key] = 1; return true; }, // a chest that opens once in a save

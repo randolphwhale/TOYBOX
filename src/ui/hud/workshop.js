@@ -182,7 +182,7 @@ export function openWorkshop(opts = {}) {
         const b = chip('', hero?.id === h.id, () => { hero = h; data.hero = h.id; saveHeroData({ ...data, outfit }); changed(true); }, gl(h.franchise));
         const t = E(d, 'span'); t.append(E(d, 'b', null, h.name), E(d, 'small', null, PASSIVES[h.passive]?.label || '')); b.append(t); b.title = h.blurb + ' — ' + (PASSIVES[h.passive]?.text || ''); g.append(b);
       }
-      bd.append(g, E(d, 'p', 'note', 'Swap heroes in play at Hero Pedestals. A level can also force a starting hero (Level settings › Hero).'));
+      bd.append(g, E(d, 'p', 'note', 'A level can also set who the player is, on its Lad or Lass piece.'));
     } else if (tab === 'outfits') {
       bd.append(E(d, 'h4', null, 'Start from'));
       const g = E(d, 'div', 'grid');
