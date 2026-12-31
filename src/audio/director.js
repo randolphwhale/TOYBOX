@@ -32,7 +32,7 @@ export function pickTrack(level, { registry = null, kits = null } = {}) {
   const parts = Array.isArray(level?.parts) ? level.parts : [];
   const kitNames = new Set(kits ? Object.keys(kits) : []);
   if (!kits) for (const p of parts) { const t = p?.type || ''; for (const k in KIT_PREFIX) if ((KIT_PREFIX[k].some((x) => t.startsWith(x)) || (k === 'home' && isHomePiece(t))) && (k !== 'home' || needsHome(t, p.props, level))) kitNames.add(k); }
-  if (parts.some((p) => /^rpg_(quest_giver|signpost|rest_spot)$/.test(p?.type))) kitNames.add('rpg'); // a village to walk about in
+  if (parts.some((p) => /^(rpg_(quest_giver|signpost|rest_spot)|waypost)$/.test(p?.type))) kitNames.add('rpg'); // a village to walk about in
   for (const k of ['kart', 'battle', 'challenge', 'rpg', 'home']) if (kitNames.has(k)) return { id: k === 'rpg' && /night|cave|dungeon/.test(String(st.sky || '')) ? 'dungeon' : KIT_TRACK[k], why: 'kit:' + k };
   const count = {}; let total = 0;
   for (const p of parts) {

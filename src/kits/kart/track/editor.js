@@ -16,6 +16,7 @@
 // drawn with it is a kart track too (karts stick to its banks and tubes; the race follows it).
 import * as THREE from 'three';
 import { pieceSockets, placeOnSocket, connectorBetween, KT_FAMILIES, KT_PIECES, starterTrack, pieceGeom, isTrackPiece, isGridPiece, localToWorld, DECK_Y, kartZoneOf } from '../../../parts/kit_kart_track.js';
+import { isKartPiece } from '../../../parts/ownKarts.js';
 import { popMenu } from '../../../editor/dom.js';
 import { PatchParts, xform } from '../../../editor/History.js';
 import { glyphText } from '../../../input/glyphs.js';
@@ -154,9 +155,9 @@ export function driveFromHere(ed, parts) {
   const g = pieceGeom(part); const s0 = g?.segs?.[0]; if (!s0) return;
   const at = localToWorld(part, [s0.P[Math.min(4, s0.n - 1)][0], s0.P[Math.min(4, s0.n - 1)][1], s0.P[Math.min(4, s0.n - 1)][2]]);
   const t = s0.T[Math.min(4, s0.n - 1)]; const yl = Math.atan2(t[0], t[2]); const yaw = yl + ((part.yaw || 0) * Math.PI) / 180 + ((part.rot || 0) * Math.PI) / 2;
-  if (!ed.store.parts.some((p) => p.type === 'kart_racer')) {
-    ed.addParts([{ type: 'kart_racer', pos: at.map(r3), rot: 0, yaw: r3((yaw * 180) / Math.PI), scale: [1, 1, 1], props: { ...(ed.defaultProps?.(ed.def('kart_racer')) || {}) } }], 'Add a kart');
-    toast(ed, 'Added a Racing Kart to drive', 'info', 1400);
+  if (!ed.store.parts.some((p) => isKartPiece(p.type))) {
+    ed.addParts([{ type: 'ladmobile', pos: at.map(r3), rot: 0, yaw: r3((yaw * 180) / Math.PI), scale: [1, 1, 1], props: { ...(ed.defaultProps?.(ed.def('ladmobile')) || {}) } }], 'Add a kart');
+    toast(ed, 'Added a Ladmobile to drive', 'info', 1400);
   }
   requestDrive({ pos: at, yaw, t: Date.now() });
   const side = [at[0] + Math.cos(yaw) * 2.5, at[1] + 0.6, at[2] - Math.sin(yaw) * 2.5];
@@ -175,7 +176,7 @@ export function placeStarter(ed) {
   }
   if (!list) { toast(ed, 'No clear space for a starter circuit near the camera: move the view to open ground', 'bad', 3000); return; }
   list = list.map((p) => ({ ...p, id: null }));
-  if (!ed.store.parts.some((p) => p.type === 'start')) { const k = list.find((p) => p.type === 'kart_racer'); if (k) list.push({ type: 'start', pos: [k.pos[0] + 4, k.pos[1] + 0.5, k.pos[2]], rot: 0, yaw: k.yaw, scale: [1, 1, 1], props: {} }); }
+  if (!ed.store.parts.some((p) => p.type === 'start')) { const k = list.find((p) => isKartPiece(p.type)); if (k) list.push({ type: 'start', pos: [k.pos[0] + 4, k.pos[1] + 0.5, k.pos[2]], rot: 0, yaw: k.yaw, scale: [1, 1, 1], props: {} }); }
   const added = ed.addParts(list, 'Kart starter track');
   if (added?.length) { ed.setSelection(added.map((p) => p.id)); ed.focusSelection?.(); toast(ed, glyphText('Starter circuit placed. Select a piece and use Next piece to change it; in play, {action} hops into the kart', { html: false }), 'good', 3200); }
 }
@@ -194,7 +195,7 @@ export function diagnose(level) {
   for (const r of T.overlaps()) issues.push({ kind: 'overlap', text: `Overlap: ${clashText(r)}`, part: r.b.part || r.a.part });
   if (!T.segs.some((s) => s.partType === 'kt_grid' || (s.part && isGridPiece(s.part)))) issues.push({ kind: 'grid', text: 'No Start Grid: races start at the first piece', part: null });
   if (!T.closed) issues.push({ kind: 'loop', text: 'The main route is not a closed loop (fine for a sprint)', part: null });
-  if (!(level.parts || []).some((p) => p.type === 'kart_racer')) issues.push({ kind: 'kart', text: 'No Racing Kart in the level', part: null });
+  if (!(level.parts || []).some((p) => isKartPiece(p.type))) issues.push({ kind: 'kart', text: 'No kart to drive in the level', part: null });
   return { stats: T.stats(), issues };
 }
 export function trackDoctor(ed, btn) {

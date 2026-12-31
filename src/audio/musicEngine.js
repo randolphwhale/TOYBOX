@@ -258,7 +258,7 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   };
   wire();
   if(!one)readyScore(score,c,true);
-  let next=c.currentTime+0.025, start=next, step=0, timer, last=-1, stopped=false;
+  let next=c.currentTime+0.025, step=0, timer, last=-1, stopped=false;
   // Two speakers playing one song play it together, not each from its own start.
   let line=null;
   const join=()=>{
@@ -267,11 +267,19 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   };
   const leave=()=>{if(line&&!--line.users&&speaking.get(share)===line)speaking.delete(share);line=null};
   if(share)join();
-  const reach=reacher(.2), skips=new Map(); // skips: step -> pitches a hand just played there
+  // more than the theme's: the pictures just after Play can take a quarter of a second, and with .2 a note went missing there
+  const reach=reacher(.32), skips=new Map(); // skips: step -> pitches a hand just played there
   // a speaker in the level slows down with the world, as the theme does
   const pace=()=>spatial==='world'?sd/drag:sd;
   // what is heard now left the page a moment ago: the sound device's own delay (large on wireless headphones)
-  const heard=()=>(c.currentTime-(c.outputLatency||c.baseLatency||0)-start)/sd;
+  // The place in the tune comes from the steps as they were really sent out, so it holds through tempo edits and a slowed world.
+  let sent=[]; // [step, when it sounds]
+  const heard=(ago=0)=>{
+    const t=c.currentTime-(c.outputLatency||c.baseLatency||0)-ago;
+    while(sent.length>1&&sent[1][1]<=t)sent.shift();
+    const [a,at]=sent[0]||[step,next],[b,to]=sent[1]||[step,next];
+    return t<at||to<=at?a+(t-at)/pace():a+(t-at)/(to-at)*(b-a);
+  };
   stop.place=(volume,pan,seconds=.08)=>{
     if(stopped)return;
     placed=[volume,pan];
@@ -282,7 +290,7 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   // The sound device was replaced: carry on from the same step on the new one.
   const move=fresh=>{
     if(one){stop();return}
-    c=fresh;wire();readyScore(score,c);next=c.currentTime+.1;start=next-step*sd;if(share){leave();join()}
+    c=fresh;wire();readyScore(score,c);next=c.currentTime+.1;sent=[];if(share){leave();join()}
     if(placed)stop.place(...placed);
   };
   previews.add(move);
@@ -296,7 +304,7 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   }
   if(lead&&!one){
     for(let i=0;i<score.sig;i++)tone(out,next+i*4*sd,{type:'sine',f:i?820:1230,dur:.055,vol:.19});
-    next+=score.sig*4*sd;start=next;
+    next+=score.sig*4*sd;
   }
   if(one) {
     renderStamp(score.tracks[one.i],one,buses[one.i],next,sd);
@@ -306,18 +314,24 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
     const tick=()=>{
       const now=c.currentTime,far=reach(now);
       // The first time, wait for the recordings the tune needs rather than start with some of them missing.
-      if(!step&&!lead&&!share&&now<patience&&!loaded(voices)){start=next=now+.06;return}
+      if(!step&&!lead&&!share&&now<patience&&!loaded(voices)){next=now+.06;return}
       // Behind after a long wait: go on from the right place in the tune, instead of playing what was missed all at once.
       if (next<now-0.02) {const n=Math.ceil((now-next)/pace());step+=n;next=line?line.at(step,pace()):next+n*pace();}
       while(next<=now+far){
-        const own=skips.get(step);skips.delete(step);
+        const own=skips.get(step);skips.delete(step);sent.push([step,next]);
         renderScore(score,buses,step++,next,pace(),inputs,own);next=line?line.at(step,pace()):next+pace();
       }
       const beat=Math.floor(heard())%score.steps.length;
       if(beat>=0&&beat!==last){last=beat;onStep?.(beat);}
     };
-    // The place in the tune the listener hears, in steps with a fraction; null while counting in.
-    stop.place16=()=>{const at=heard();return at<-1?null:Math.max(0,at)};
+    // The place in the tune the listener hears, in steps with a fraction; null while counting in. ago: or heard that many seconds ago.
+    stop.place16=(ago=0)=>{const at=heard(ago);return at<-1?null:Math.max(0,at)};
+    // Where the line stands in the grid, null before the first note. Swing holds back the third sixteenth of each beat, and the line with it.
+    stop.line16=()=>{
+      const at=heard();if(at<0)return null;
+      const beat=at-at%4,x=at%4,late=2+score.swing*2;
+      return beat+(x<=1||x>=3?x:x<late?1+(x-1)/(late-1):2+(x-late)/(3-late));
+    };
     // A note tapped by hand and written down at a step still to come would sound twice.
     stop.played=(at,i,pitch)=>{if(at>=step)skips.set(at,[...(skips.get(at)||[]),i+':'+pitch])};
     stop.editNotes=raw=>{score=compileScore(raw);};
@@ -328,12 +342,12 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
       const bpm=score.bpm,was=score.steps.length;
       score=compileScore(raw);readyScore(score,c);
       // Another number of clips: stay at this place instead of jumping to wherever the count of steps now falls.
-      if(score.steps.length!==was){const at=(step%was)%score.steps.length;start+=(step-at)*sd;step=at;skips.clear()}
+      if(score.steps.length!==was){const at=(step%was)%score.steps.length;for(const x of sent)x[0]+=at-step;step=at;skips.clear()}
       if(score.bpm===bpm&&score.tracks.length===buses.length&&score.tracks.every((l,i)=>buses[i].follow(l)))return;
       const old=desk,used=buses;
       patch();
       setTimeout(()=>{old.disconnect();used.release()},9000);
-      sd=15/score.bpm;start=next-step*sd;
+      sd=15/score.bpm;
     };
     tick(); timer=setInterval(tick,25);
   }

@@ -1,5 +1,5 @@
 // W6-07 Stable and bonding. Runtime system attached by the first stable part that spawns (ensureStable(ctx)).
-// Persistence: localStorage 'toybox.stable.v1' = {v:1, mounts:[{id, label, bond 0..3 (float), secs, treats, saddle, tint}], held:{saddle, tint}, bests:{}}
+// Persistence: the game's save (game/gameStore.js); a level played on its own: localStorage 'toybox.stable.v1' = {v:1, mounts:[{id, label, bond 0..3 (float), secs, treats, saddle, tint}], held:{saddle, tint}, bests:{}}
 //   (max 3 mounts, keyed by mount def id: every instance of that def shares the bond).
 // Bond: +1 per RIDE_SECS seconds ridden while moving, +TREAT_BOND per treat (any PhysProp with rec.treat or rec.mountTreat that comes
 //   to rest within 2.4 m of a tamed mount), +0.25 for finishing a mount race. A mount you ride is remembered automatically while a
@@ -13,7 +13,7 @@
 // HUD: src/ui/hud/stable.js (self-mounting overlay) driven from frameUpdate.
 import * as THREE from 'three';
 import { stableUI } from '../ui/hud/stable.js';
-import { rewindKeep } from '../play/rewindOrder.js';
+import { gameStore } from '../game/gameStore.js';
 
 export const STORE_KEY = 'toybox.stable.v1';
 export const MAX_MOUNTS = 3;
@@ -47,10 +47,10 @@ export const TINTS = {
 
 // ------------------------------------------------------------------ persistence
 const blank = () => ({ v: 1, mounts: [], held: { saddle: null, tint: null }, bests: {} });
-export function loadStable() {
+export function loadStable() { try { return tidy(JSON.parse(globalThis.localStorage?.getItem(STORE_KEY) || 'null')); } catch (e) { return blank(); } }
+function tidy(d) {
   try {
-    const raw = globalThis.localStorage?.getItem(STORE_KEY); if (!raw) return blank();
-    const d = JSON.parse(raw); if (!d || typeof d !== 'object') return blank();
+    if (!d || typeof d !== 'object') return blank();
     const out = blank();
     if (Array.isArray(d.mounts)) for (const m of d.mounts.slice(0, MAX_MOUNTS)) if (m && typeof m.id === 'string') out.mounts.push({ id: m.id, label: String(m.label || m.id), bond: Math.max(0, Math.min(3, +m.bond || 0)), secs: +m.secs || 0, treats: m.treats | 0, saddle: SADDLES[m.saddle] ? m.saddle : null, tint: TINTS[m.tint] ? m.tint : null });
     if (d.held) { out.held.saddle = SADDLES[d.held.saddle] ? d.held.saddle : null; out.held.tint = TINTS[d.held.tint] ? d.held.tint : null; }
@@ -98,7 +98,7 @@ export function ensureStable(ctx) {
 }
 
 export function createStable(ctx) {
-  const data = rewindKeep(loadStable());
+  const store = gameStore(ctx, 'stable', tidy, loadStable, saveStable), data = store.data;
   const field = new Set(); // live mount entities
   const offs = [];
   const ui = stableUI();
@@ -108,7 +108,7 @@ export function createStable(ctx) {
 
   const recOf = (id) => data.mounts.find((m) => m.id === id) || null;
   const defId = (m) => m.part?.type || m.rec?.id;
-  const save = () => saveStable(data);
+  const save = () => store.save();
   const flash = (t) => { flashText = t; flashT = 2.6; };
 
   function applyPerks(m) {

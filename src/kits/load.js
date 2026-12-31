@@ -8,6 +8,7 @@
 import { eachInside } from '../parts/insideRules.js';
 import { eachTablePiece, tablesOf } from '../parts/lootRules.js';
 import { needsHome, isHomePiece } from '../systems/furniture.js';
+import { isKartPiece } from '../parts/ownKarts.js';
 export const KIT_NAMES = ['kart', 'battle', 'cards', 'home', 'challenge', 'quest', 'view', 'mode', 'puzzle'];
 // part-type prefixes per kit (a part whose type starts with one makes the level use that kit); level.ext[<name>] does too
 export const KIT_PREFIX = { kart: ['kart_', 'kt_'], battle: ['bt_'], cards: ['card_'], home: ['home_'], challenge: ['ch_'], quest: ['mv_'], view: ['vw_'], mode: ['md_'], puzzle: ['pz_'] };
@@ -38,7 +39,7 @@ export function useKit(n) { if (KIT_NAMES.includes(n)) extraUse.add(n); }
 // Discovery runs before lazy definitions exist. Resolve placed and scripted parts
 // with the same conventions, including franchise-prefixed skins.
 const prefixKit = new Map(Object.entries(KIT_PREFIX).flatMap(([k, names]) => names.map(n => [n, k])));
-const byId = (type) => prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (isHomePiece(type) ? 'home' : undefined);
+const byId = (type) => prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (isKartPiece(type) ? 'kart' : isHomePiece(type) ? 'home' : undefined);
 const actions = {
   battle: 'givePet healParty startBattle',
   cards: 'giveCardPack giveCard giveLint openBinder startDuel',

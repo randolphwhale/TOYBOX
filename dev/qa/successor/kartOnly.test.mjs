@@ -51,10 +51,26 @@ for (const [name, K] of Object.entries(KINDS)) {
   const held = (p) => !!p._gravityField && upOf(p).angleTo(n) < .6 && p.pos.distanceTo(at) < 5;
   { const { w, p } = await world(false); go(w, 1.5); ok(`${name}: switched off, it holds him on foot`, held(p), `${p.pos.distanceTo(at).toFixed(1)} m away`); w.dispose?.(); }
   { const { w, p } = await world(true); go(w, 3); ok(`${name}, kart-only: on foot he falls to the floor`, !p._gravityField && !p.gravityFrame && fell(p.pos.y) && p.grounded, `y ${p.pos.y.toFixed(1)}`); w.dispose?.(); }
-  { const { w, p } = await world(true, 'fern_raptor_mount'); go(w, 3); ok(`${name}, kart-only: on a mount he falls too`, !!p.mounted && !p._gravityField && fell(p.pos.y), `y ${p.pos.y.toFixed(1)}`); w.dispose?.(); }
-  for (const ride of ['kart_racer', 'kart']) {
+  if (K.loop) for (const ride of ['ladmobile', 'lassmobile']) {
     const { w, p, k, input } = await world(true, ride); go(w, 1);
-    const on = held(p) && p.mounted === k, body = k.kb?.body || k.body, stood = body.grounded, from = p.pos.clone(); input.move.z = 1; go(w, .5); input.move.z = 0; const drove = p.pos.distanceTo(from), still = !!p._gravityField;
+    const from = p.pos.clone(), started = held(p); input.move.z = 1;
+    for (let i = 0; i < 40; i++) w.update(1 / 60);
+    ok(`${ride} loses the Loop's pull when driven across and off the lane`, started && p.mounted === k && p.pos.distanceTo(from) > 3 && !p._gravityField && !p.gravityFrame);
+    w.dispose?.();
+  }
+  { const { w, p } = await world(true, 'fern_raptor_mount'); go(w, 3); ok(`${name}, kart-only: on a mount he falls too`, !!p.mounted && !p._gravityField && fell(p.pos.y), `y ${p.pos.y.toFixed(1)}`); w.dispose?.(); }
+  for (const ride of ['kart_racer', 'kart', 'ladmobile', 'lassmobile']) {
+    const { w, p, k, input } = await world(true, ride); go(w, 1);
+    const on = held(p) && p.mounted === k, body = k.kb?.body || k.body, stood = body.grounded, from = p.pos.clone();
+    const newOnLoop = K.loop && (ride === 'ladmobile' || ride === 'lassmobile');
+    input.move.z = 1;
+    if (newOnLoop) {
+      // This heading crosses the lane. Compare the two cars at the same distance, before the faster one drives off the edge.
+      let heldAll = true;
+      for (let i = 0; i < 30 && p.pos.distanceTo(from) < 2.4; i++) { w.update(1 / 60); heldAll &&= !!p._gravityField && p.mounted === k; }
+      ok(`${ride} stays on the Loop for the whole crossing to the dismount point`, heldAll && p.pos.distanceTo(from) >= 2.4);
+    } else go(w, .5);
+    input.move.z = 0; const drove = p.pos.distanceTo(from), still = !!p._gravityField;
     ok(`${name}, kart-only: it holds the ${ride} he drives`, on && stood && still && drove > .5, `drove ${drove.toFixed(1)} m`);
     const up0 = upOf(p), y0 = p.pos.y; input.action.pressed = input.action.held = true; w.update(1 / 60); input.action.pressed = input.action.held = false; const out = !p.mounted; w.update(1 / 60); w.update(1 / 60);
     const free = !p.gravityFrame && !k.gravityFrame; let sank = 0, back = false; for (let i = 0; i < 400; i++) { w.update(1 / 60); if (p.gravityFrame || k.gravityFrame) back = true; }

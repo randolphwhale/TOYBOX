@@ -31,7 +31,7 @@ const btn = () => ({ pressed: false, held: false, released: false });
 const defs = K.default; const ribbons = defs.filter((d) => d.kartTrack), props = defs.filter((d) => d.kit === 'kart' && !d.kartTrack && d.id !== 'kart_racer');
 metrics.defs = defs.length; metrics.ribbonPieces = ribbons.length; metrics.propPieces = props.length; metrics.bodies = K.KART_BODIES.length; metrics.wheels = K.KART_WHEELS.length; metrics.kites = K.KART_KITES.length;
 check(defs.length >= 120, `only ${defs.length} kart track defs (want >= 120)`);
-check(defs.every((d) => /^(kt_|kart_)/.test(d.id)), 'a def id does not start with kt_ / kart_');
+check(defs.every((d) => /^(kt_|kart_)/.test(d.id) || ['ladmobile', 'lassmobile'].includes(d.id)), 'unexpected kart or track piece id');
 check(K.KART_BODIES.length >= 20 && K.KART_WHEELS.length >= 12 && K.KART_KITES.length >= 8, 'kart customisation counts');
 let badGeo = 0, noSock = 0, tris = 0;
 for (const d of defs) {
@@ -232,7 +232,7 @@ const run = (w, n, fn) => { for (let i = 0; i < n; i++) { if (fn && fn(i) === fa
     (inp, k, t) => { inp.move.z = 1; inp.move.x = t > 1.5 ? 1 : 0; });
   // b) off the starter circuit's bend (raised 12 m, nothing below)
   {
-    const parts = K.starterTrack([0, 12, 0], 0); const kp = parts.find((p) => p.type === 'kart_racer');
+    const parts = K.starterTrack([0, 12, 0], 0); const kp = parts.find((p) => ['kart_racer', 'ladmobile'].includes(p.type));
     const lvl = { version: 1, name: 'starter', settings: { killY: -60, kits: { kart: true } }, parts: [...parts, { id: 'st', type: 'start', pos: [kp.pos[0] + 5, kp.pos[1] + 1, kp.pos[2]], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }] };
     await craneRun('starter', lvl, (inp, k, t) => { inp.move.z = 1; inp.move.x = t > 1.2 ? -1 : 0; });
   }

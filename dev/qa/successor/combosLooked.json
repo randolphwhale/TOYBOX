@@ -87,6 +87,10 @@
   "shows": "state=cooking/off, colour enamel, colour trim, colour pot, size uniform",
   "found": "Every size and colouring drawn from above and below. Its steam stopped the editor's pointer once a copy was made; steam now ignores the pointer. No faults left."
  },
+ "ladmobile": {
+  "shows": "colour shell, colour trim, colour accent, colour seat, size none",
+  "found": "Nothing wrong. Every colour stays its own on body, stripe, wing and seat; an all black one still reads by its wheels."
+ },
  "land_acorn": {
   "shows": "planet, colour nut, colour cap, size uniform",
   "found": "Black was a flat silhouette and greys came out brown: fixed. All sizes and looks are right."
@@ -110,6 +114,10 @@
  "land_tree": {
   "shows": "shape=tiers/cloud/bell, leaves=clumps/smooth, colour leaves, colour trunk, size uniform",
   "found": "Smooth leaves no longer repeat on large trees; black fixed. Height 16 is a small crown on a long thin pole: with the trees thread."
+ },
+ "lassmobile": {
+  "shows": "colour shell, colour trim, colour seat, size none",
+  "found": "Nothing wrong. Every colour stays its own on body, stripe, wing and seat; an all black one still reads by its wheels."
  },
  "md_finish_zone": {
   "shows": "colour dark, colour light, colour ball, colour foot, size none",

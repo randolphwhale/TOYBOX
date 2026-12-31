@@ -33,6 +33,7 @@ function forTargets(X, a, info, verb, fn) {
   for (const e of list) { if (!offer(X, e, verb, a, info)) fn(e, i); i++; }
   return list;
 }
+function known(X, a) { if (X.ctx.achievements?.get(a.achievement)) return true; X.log(a.achievement ? 'that achievement is gone' : 'no achievement chosen', 'warn'); return false; }
 // Show / hide one entity with a capped amount of fx (a 40-block group pops once, not 40 times).
 function setOn(X, e, on, i, a) {
   if (!e || e.alive === false || typeof e.setActive !== 'function') return false;
@@ -165,6 +166,9 @@ export const ACTIONS = {
   },
   setVar(X, a) { X.vars.set(a.var ?? a.name ?? a.counter, num(a.value, 0)); },
   addVar(X, a) { X.vars.add(a.var ?? a.name ?? a.counter, num(a.value, 1)); },
+  // game/achievements.js: the sticker pops up by itself
+  giveAchievement(X, a) { if (known(X, a)) X.ctx.achievements.give(a.achievement); },
+  addAchievement(X, a, info) { if (known(X, a)) X.ctx.achievements.add(a.achievement, num(a.value, 1), info); },
   spawn(X, a, info) {
     const type = a.part ?? a.type ?? a.value; if (!type || !X.ctx.registry?.getDef?.(type)) { X.log(`can't spawn "${type}" (no such part)`, 'warn'); return; }
     const n = Math.max(1, Math.min(50, num(a.n, 1) | 0));

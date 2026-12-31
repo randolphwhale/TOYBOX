@@ -61,6 +61,7 @@ import { STORAGE_KEYS } from '../core/constants.js';
 import { cleanRows } from './systemsRecord.js';
 import { gameDying } from './dying.js';
 import { cleanWeapons } from './weaponsRecord.js';
+import { cleanAchievements, joinAchievements, levelAchievements, withoutAchievements } from './achievements.js';
 import { DEATH_RULES, cleanComeBack } from '../play/deathRule.js';
 import { eachInside } from '../parts/insideRules.js';
 import { cleanGoals, cleanQuests } from '../core/goals.js';
@@ -169,6 +170,7 @@ function wholeGame(op) {
   const back = cleanComeBack(op.comeBack); if (back) o.comeBack = back;
   const dying = gameDying(op); if (dying) o.dying = dying; // options.lives of older games is read here too
   if (op.playerChanges === true) o.playerChanges = true;
+  const achievements = cleanAchievements(op.achievements); if (achievements.length) o.achievements = achievements;
   return o;
 }
 export function validateGame(json) {
@@ -228,6 +230,11 @@ export function validateGame(json) {
   g.credits = { sections: (Array.isArray(cr.sections) ? cr.sections : []).filter(isObj).map((s) => ({ title: str(s.title), names: arr(s.names).map((n) => str(n)).filter(Boolean) })), after: has(cleanId(cr.after)) ? cleanId(cr.after) : null };
   const op = isObj(g.options) ? g.options : {};
   g.options = { ...wholeGame(op), ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(cleanMoveset(op.player)?{player:cleanMoveset(op.player)}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
+  // lists of single levels that came in here (an older file, levels given as stored data): the game keeps them
+  for (const e of Object.values(levels)) {
+    const l = { ext: e.min?.x }, own = levelAchievements(l); if (!own.length) continue;
+    g.options.achievements = joinAchievements(g.options.achievements, own); e.min = { ...e.min, x: withoutAchievements(l).ext };
+  }
   // W5a I6: what the game OFFERS (players switch it on per save in Settings; off by default): extra hearts, a slower level clock,
   // "Helping Hand: skip this level" after `skipAfter` failures in one level (0 = never)
   if (isObj(op.assist)) { const a = op.assist; const as = { extraHearts: Math.max(0, Math.min(5, Math.round(+a.extraHearts || 0))), slowClock: !!a.slowClock, skipAfter: Math.max(0, Math.min(20, Math.round(+a.skipAfter || 0))) }; if (as.extraHearts || as.slowClock || as.skipAfter) g.options.assist = as; }
@@ -273,8 +280,9 @@ export function getLevel(game, levelId) {
   try { return LevelStore.validate(e.min ? unminifyLevel(e.min) : e.level).level; } catch (err) { return null; }
 }
 export function putLevel(game, levelId, level) {
-  const id = cleanId(levelId) || newId('l');
-  game.levels[id] = { name: level?.name || id, min: minifyLevel(level) };
+  const id = cleanId(levelId) || newId('l'), own = levelAchievements(level);
+  if (own.length) (game.options ??= {}).achievements = joinAchievements(game.options.achievements, own); // a level of a game has no list of its own: the game has one for all its levels
+  game.levels[id] = { name: level?.name || id, min: minifyLevel(withoutAchievements(level)) };
   return game;
 }
 // minified rows: [typeIndex, x, y, z, rot, yaw, sx, sy, sz, props]

@@ -4,6 +4,7 @@ import { partYaw } from '../core/math.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { defSize } from './EditorScene.js';
+import { shelfOf } from '../systems/rideGroups.js';
 
 // Stream F. North-up minimap (parts as coloured footprints, camera view wedge, click/drag to fly there)
 // plus a compass needle that shows where world north is from the current camera. Click the compass to face north.
@@ -69,7 +70,7 @@ export class Minimap {
           const d = this.ed.def(p.type); const s = defSize(d, p); const ps = p.scale || [1, 1, 1];
           const w = Math.max(0.6, s[0] * ps[0]) * sc, dd = Math.max(0.6, s[2] * ps[2]) * sc;
           g.save(); g.translate(X(p.pos[0]), Z(p.pos[2])); g.rotate(-partYaw(p));
-          g.fillStyle = this.catColor(d?.category); g.globalAlpha = d?.category === 'land' || d?.category === 'water' ? 0.75 : 1;
+          g.fillStyle = this.catColor(shelfOf(d)); g.globalAlpha = d?.category === 'land' || d?.category === 'water' ? 0.75 : 1;
           if (w < 3 && dd < 3) { g.beginPath(); g.arc(0, 0, Math.max(1.6, Math.min(w, dd) / 2), 0, Math.PI * 2); g.fill(); }
           else g.fillRect(-w / 2, -dd / 2, w, dd);
           if (sel.has(p.id)) { g.globalAlpha = 1; g.strokeStyle = '#ffb21a'; g.lineWidth = 2; g.strokeRect(-w / 2 - 1, -dd / 2 - 1, w + 2, dd + 2); }

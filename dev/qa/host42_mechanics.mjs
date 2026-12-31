@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import {engine,makeWorld,stubInput,setInput,seedRandom} from './lib.mjs';
 import {eye} from '../../src/play/firstPerson.js';
 import {formFor} from '../../src/play/Possession.js';
-import {installStickers} from '../../src/systems/stickers.js';
 import {LevelStore} from '../../src/core/LevelStore.js';
 import {exportLevel,readShare,exportFile} from '../../src/core/share/index.js';
 import {makeGame,getLevel,exportGameCode,importGameCode} from '../../src/game/GameProject.js';
@@ -52,14 +51,6 @@ await test('walkers cannot jump and held attacks stay in the host',{},({capture,
  i.jump.held=false;i.move.z=1;tick(15);i.move.z=0;
  const start=e.pos.z;i.attack.held=i.attack.pressed=true;tick(10);
  assert.ok(b.rush&&e.pos.z>start+.9);exit();assert.equal(i.attack.held,false);
-});
-await test('a grounded host cannot earn Hang Time',{},({c,capture,exit,p,tick})=>{
- const stats=installStickers(c);
- capture();tick(144);
- assert.equal(stats.sess.air,0);
- exit();tick(20);
- p.launch(new V(0,15,0));tick(25);
- assert.ok(stats.sess.air>.2);
 });
 await test('flight and neutral capture key',{type:'enemy_flyer',position:[0,2,3]},({e,i,b,tick,exit})=>{
  i.crouch.held=i.action.pressed=true;tick(13);

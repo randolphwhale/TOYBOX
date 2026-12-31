@@ -1,7 +1,8 @@
 // "When the hero dies", kind by kind and piece by piece (play/deathRule.js, play/stays.js): what goes back to the checkpoint and what stays.
-// Headless, some seconds.   node dev/qa/successor/comeBack.test.mjs [--verbose] [--only=text]        the editor: comeBackBrowser.test.mjs
+// Levels saved while there were six other kinds (coins, items, doors, things, goals) must go on as they did: most tests here still say it in
+// those words. The five kinds of today are tried in 'the five kinds'. Headless, some seconds.   node dev/qa/successor/comeBack.test.mjs [--verbose] [--only=text]        the editor: comeBackBrowser.test.mjs
 import { engine, makeWorld, stubInput, setInput, silence, finish, flag, opt, log } from '../lib.mjs';
-import { KIND_IDS, kindOf, canChange, comeBack, presetOf } from '../../../src/play/deathRule.js';
+import { KIND_IDS, GROUP_IDS, groupOf, kindOf, kindsOf, canChange, comeBack, cleanComeBack, presetOf, withKind } from '../../../src/play/deathRule.js';
 import { settle, giveGame, settingsOf } from '../../../src/game/forPlay.js';
 import { validateGame } from '../../../src/game/GameProject.js';
 const fails = []; let n = 0; const only = opt('only', '');
@@ -69,22 +70,75 @@ await test('items', async () => {
 await test('the order', async () => {
   const at = (game, lvl, area) => { const main = { version: 1, name: 'm', settings: { ...lvl }, ext: {}, parts: [] }; if (!area) return comeBack({ ...main, settings: settingsOf(main, game) });
     const l = { version: 1, name: 'a', settings: { inherit: 'level', ...area }, parts: [], ext: { atlas: { current: 'x', rooms: [{ id: 'main', level: main }, { id: 'x' }] } } }; return comeBack({ ...l, settings: settingsOf(l, game) }); };
-  const list = (r) => KIND_IDS.filter((k) => r[k] === 'stay').join();
-  ok(list(at({ comeBack: { coins: 'stay' } }, {})) === 'coins', 'a game says it for its levels'); ok(list(at({ comeBack: { coins: 'stay' } }, { comeBack: { enemies: 'stay' } })) === 'enemies,coins', 'a level adds to it'); ok(list(at({ comeBack: { coins: 'stay' } }, { comeBack: { coins: 'back' } })) === '', 'or takes it back');
-  ok(list(at({ comeBack: { coins: 'stay' } }, { onDeath: 'checkpoint' })) === '' && presetOf(at({ comeBack: { coins: 'back' } }, { onDeath: 'keep' })) === 'keep', 'a preset fills in every kind');
-  ok(list(at(null, { comeBack: { coins: 'stay' } }, {})) === 'coins' && list(at(null, { comeBack: { coins: 'stay' } }, { comeBack: { goals: 'stay' } })) === 'coins,goals' && list(at(null, { onDeath: 'keep', comeBack: { coins: 'back' } }, { onDeath: 'checkpoint' })) === '', 'an area comes after its level');
-  const g = validateGame({ format: 'toybox-game', v: 1, title: 'x', levels: { a: LV([]) }, options: { comeBack: { coins: 'stay', junk: 'stay', doors: 7 } } }).game; ok(JSON.stringify(g.options.comeBack) === '{"coins":"stay"}', 'a game keeps only what is understood', JSON.stringify(g.options.comeBack));
-  const l = giveGame(LV([]), { options: { comeBack: { coins: 'stay' } }, levels: {} }); ok(list(comeBack(settle(l))) === 'coins', 'and hands it to the level that is played');
+  const list = (r) => KIND_IDS.filter((k) => kindsOf(r)[k] === 'stay').join();
+  ok(list(at({ comeBack: { currency: 'stay' } }, {})) === 'currency', 'a game says it for its levels'); ok(list(at({ comeBack: { currency: 'stay' } }, { comeBack: { enemies: 'stay' } })) === 'enemies,currency', 'a level adds to it'); ok(list(at({ comeBack: { currency: 'stay' } }, { comeBack: { currency: 'back' } })) === '', 'or takes it back');
+  ok(list(at({ comeBack: { currency: 'stay' } }, { onDeath: 'checkpoint' })) === '' && presetOf(at({ comeBack: { currency: 'back' } }, { onDeath: 'keep' })) === 'keep', 'a preset fills in every kind');
+  ok(list(at(null, { comeBack: { currency: 'stay' } }, {})) === 'currency' && list(at(null, { comeBack: { currency: 'stay' } }, { comeBack: { quests: 'stay' } })) === 'currency,quests' && list(at(null, { onDeath: 'keep', comeBack: { currency: 'back' } }, { onDeath: 'checkpoint' })) === '', 'an area comes after its level');
+  const g = validateGame({ format: 'toybox-game', v: 1, title: 'x', levels: { a: LV([]) }, options: { comeBack: { currency: 'stay', junk: 'stay', doors: 7 } } }).game; ok(JSON.stringify(g.options.comeBack) === '{"currency":"stay"}', 'a game keeps only what is understood', JSON.stringify(g.options.comeBack));
+  const l = giveGame(LV([]), { options: { comeBack: { currency: 'stay' } }, levels: {} }); ok(list(comeBack(settle(l))) === 'currency', 'and hands it to the level that is played');
 });
-// Which kind each piece of the successor is. A new piece must be looked at once: add it here, and give it `diesAs` if the guess is wrong
+await test('the five kinds', async () => {
+  ok(KIND_IDS.join() === 'enemies,currency,collectibles,world,quests', 'w\'s five', KIND_IDS.join());
+  { const t = await play({ comeBack: { currency: 'stay' } }); ok(seen(t) === '1,0,true,false,false', 'currency stays, the rest goes back', seen(t)); t.w.dispose(); }
+  { const t = await play({ comeBack: { world: 'stay' } }); ok(seen(t) === '0,1,true,true,true', 'the key and the switch stay, enemies and coins go back', seen(t)); t.w.dispose(); }
+  { const t = await play({ onDeath: 'keep', comeBack: { world: 'back' } }); ok(seen(t) === '1,0,false,false,false', 'the other way round', seen(t)); t.w.dispose(); }
+  for (const [s, hat, sword] of [[{ collectibles: 'stay' }, true, false], [{ world: 'stay' }, false, true], [{ collectibles: 'stay', currency: 'stay' }, true, false]]) {
+    const t = await open(LV([P('clothes_item', 'h', [9, 0, 0], { gives: 'hat:cap' }), P('gear_wooden_sword', 'g', [12, 0, 0])], { comeBack: s })), W = t.ctx.wardrobe; t.at(9); t.step(60); t.at(12); t.step(20); ok(W.owns('hat:cap') && t.ctx.equipment.has('wooden_sword'), 'he found a cap and a sword');
+    t.die(); const now = [W.owns('hat:cap'), !t.id('h'), t.ctx.equipment.has('wooden_sword'), !t.id('g')].join(); ok(now === [hat, hat, sword, sword].join(), `clothes ${hat ? 'stay' : 'go back'}, the sword ${sword ? 'stays' : 'goes back'}`, now); t.w.dispose();
+  }
+  { const t = await open(LV([], { comeBack: { collectibles: 'stay' } })); t.g.earnCoins(9); t.g.checkpoint = null; t.g.setCheckpoint(t.p.pos.clone(), 0); t.step(2); t.g.spendCoins(3, 'owned'); t.g.spendCoins(2); t.die(); ok(t.g.coins === 6, 'clothes he bought stay, and stay paid; the rest is given back', t.g.coins); t.w.dispose(); }
+  // stored as kinds, read as they were meant
+  const J = (o) => JSON.stringify(cleanComeBack(o)); ok(J({ coins: 'stay' }) === '{"currency":"stay","stars":"stay"}' && J({ doors: 'stay', things: 'stay', items: 'stay' }) === '{"owned":"stay","garage":"stay","world":"stay"}' && J({ goals: 'back', junk: 'stay', world: 3 }) === '{"home":"back","quests":"back"}', 'an older record', J({ doors: 'stay', things: 'stay', items: 'stay' }));
+  ok(J(cleanComeBack({ coins: 'stay', items: 'back', doors: 'stay' })) === J({ coins: 'stay', items: 'back', doors: 'stay' }), 'and again: the same');
+  const old = { ...LV([]), settings: { comeBack: { coins: 'stay' } } }; ok(kindsOf(comeBack(old)).currency === 'stay' && kindsOf(comeBack(old)).collectibles === 'part' && JSON.stringify(withKind(old.settings.comeBack, 'collectibles', 'back')) === '{"currency":"stay","collectibles":"back"}', 'choosing a kind settles it');
+  ok(presetOf(comeBack({ settings: { onDeath: 'checkpoint', comeBack: Object.fromEntries(KIND_IDS.map((k) => [k, 'stay'])) } })) === 'keep' && presetOf(comeBack({ settings: { comeBack: { enemies: 'stay', coins: 'stay', items: 'stay', doors: 'stay', things: 'stay', goals: 'stay' } } })) === 'keep', 'all of them, today\'s or the older ones, is a preset');
+});
+await test('six groups saved and reopened', async () => {
+  // Each old button could also be left unset. Saving a level must preserve that inheritance.
+  const old = ['enemies', 'coins', 'items', 'doors', 'things', 'goals'];
+  const from = { enemies: 'enemies', currency: 'coins', stars: 'coins', pickups: 'items', owned: 'items',
+    doors: 'doors', props: 'things', garage: 'things', quests: 'goals', home: 'goals' };
+  for (let i = 0; i < 3 ** old.length; i++) {
+    const raw = {};
+    old.forEach((name, j) => { const v = Math.floor(i / 3 ** j) % 3; if (v) raw[name] = v === 1 ? 'back' : 'stay'; });
+    const saved = JSON.parse(JSON.stringify({ comeBack: cleanComeBack(raw) }));
+    for (const onDeath of ['checkpoint', 'keep']) {
+      const got = comeBack({ settings: { onDeath, ...saved } });
+      const wrong = Object.keys(from).filter(g => got[g] !== (raw[from[g]] || (onDeath === 'keep' ? 'stay' : 'back')));
+      ok(!wrong.length, 'old choices survive both presets', JSON.stringify({ raw, onDeath, wrong }));
+    }
+  }
+});
+// A star saves progress where he takes it. He comes back at the checkpoint all the same.
+await test('stars', async () => {
+  for (const s of [{}, { onDeath: 'keep' }, { comeBack: { enemies: 'stay' } }, { comeBack: { world: 'stay' } }]) {
+    const said = JSON.stringify(s), t = await open(LV([...things(), P('bonus_star', 'st', [40, 0, 0], { $pid: 'x1' })], s)); t.at(9); t.beat('e'); t.at(40); t.step(60); ok(t.g.stars === 1, 'he has the star', said); t.at(12); t.beat('e2'); const all = t.w.rewind.rule === 'keep';
+    for (const d of [1, 2]) { t.die(); ok(t.g.stars === 1 && !t.id('st'), `death ${d}: the star is his`, said + t.g.stars); ok(!t.id('e') && !t.id('c1') && t.g.coins === (all ? 2 : 1), 'and what came before it', said + t.g.coins); ok(all || !!t.id('c2'), 'what came after it is back', said); ok(Math.abs(t.p.pos.x - 4) < 1.5 && !t.p.dead, 'he stands at the checkpoint', t.p.pos.x); }
+    t.w.dispose();
+  }
+  { const t = await open(LV([P('bonus_star', 'st', [40, 0, 0], { $dies: 'back' }), P('coin', 'c1', [9, 0, 0])])); t.at(9); t.at(40); t.step(60); t.die(); ok(!!t.id('st') && t.g.stars === 0 && !!t.id('c1'), 'a star that is told to come back saves nothing'); t.w.dispose(); }
+  { const t = await open(LV([P('bonus_star', 'st', [40, 0, 0]), P('coin', 'c1', [9, 0, 0])])); t.at(9); t.at(40); t.p.kill('test'); t.step(130); ok(!t.p.dead && t.g.stars === 1 && t.g.coins === 1, 'dead the moment after', [t.g.stars, t.g.coins]); t.w.dispose(); }
+  { const l = LV([P('bonus_star', 'st', [40, 0, 0]), P('coin', 'c1', [9, 0, 0])]); l.parts = l.parts.filter((p) => p.type !== 'checkpoint'); const t = await open(l); t.at(9); t.at(40); t.step(60); t.die(); ok(t.g.stars === 1 && t.g.coins === 1 && Math.abs(t.p.pos.x) < 1.5, 'without a checkpoint he comes back at the start', [t.g.stars, t.p.pos.x]); t.w.dispose(); }
+  { // over a gap on a mount: it stands where it stood at the checkpoint, not out there without him
+    const t = await open(LV([P('travel_bounder', 'm', [8, 0, 6]), P('bonus_star', 'st', [40, 0, 0])])); const m = t.id('m'), was = m.pos.clone(); t.p.mount ? t.p.mount(m) : m.mount?.(t.p); t.step(20); const on = t.p.mounted === m; m.pos.set(40, 0.05, 0); m.body?.pos?.copy?.(m.pos); t.step(60); ok(on && t.g.stars === 1, 'taken while riding', [on, t.g.stars]); t.die(); ok(m.alive !== false && m.pos.distanceTo(was) < 3, 'the mount is back where it was at the checkpoint', m.pos.toArray().map((v) => v.toFixed(1)).join()); t.w.dispose();
+  }
+  { const t = await open(LV([P('bonus_star', 'st', [40, 0, 0]), P('checkpoint', 'cp2', [50, 0, 0]), P('coin', 'c1', [60, 0, 0])])); t.at(40); t.step(60); t.at(50); t.step(5); t.at(60); t.die(); ok(t.g.stars === 1 && !!t.id('c1') && Math.abs(t.p.pos.x - 50) < 1.5, 'the next checkpoint works as ever', [t.g.stars, t.p.pos.x]); t.w.dispose(); }
+});
+// Which group each piece of the successor is in, and so which kind: enemies; currency; stars, owned and garage are Collectibles; pickups, doors
+// and props (all the rest) are World pieces. A new piece must be looked at once: add it here, and give it `diesAs` if the guess is wrong
 await test('every piece', async () => {
   const want = {
+    props: 'ladmobile lassmobile',
     enemies: 'gravity_bot enemy_walker enemy_charger enemy_flyer enemy_shell enemy_turret logic_spawner boss_intro_trigger wave_director wave_spawn_point sneak_lantern_guard dogfight_raider territory formation cw_flipshell boss_core md_spawner',
-    coins: 'goal_star coin big_coin gem bonus_star',
-    items: 'heart mystery_box clothes_item pu_zoom_boots pu_gilded_cape gear_wooden_sword gear_bow gear_slingshot gear_squeaky_mallet gear_toy_blaster gear_grappling_hook gear_boardwalk_shotgun gear_discus spell_scroll_fireball spell_scroll_shield_bubble mana_crystal pal_treat_meadow mod_bouncer fusion_tome fusion_primer sticker_book satchel_wood satchel_stone card_pack card_binder rpg_loot_chest',
+    currency: 'coin big_coin gem',
+    stars: 'goal_star bonus_star',
+    owned: 'clothes_item sticker_book card_pack',
+    garage: 'garage_paint_lime',
+    pickups: 'heart mystery_box pu_zoom_boots pu_gilded_cape gear_wooden_sword gear_bow gear_slingshot gear_squeaky_mallet gear_toy_blaster gear_grappling_hook gear_boardwalk_shotgun gear_discus spell_scroll_fireball spell_scroll_shield_bubble mana_crystal pal_treat_meadow mod_bouncer fusion_tome fusion_primer satchel_wood satchel_stone card_binder rpg_loot_chest',
     doors: 'gravity_switch gravity_relay key padlock_door logic_and logic_or logic_xor logic_not logic_latch logic_toggle logic_delay logic_pulse logic_timer logic_counter logic_random logic_sequencer logic_relay logic_compare logic_enemy_sensor logic_pressure_plate logic_item_plate logic_tripwire logic_bulb logic_buzzer logic_display logic_lever hub_portal link_door progress_door star_gate gateway_enter gateway_stand gateway_edge gateway_signal mv_gate mv_room vw_layer_door vw_shutter pz_room pz_plate pz_emitter pz_receiver',
   }, known = new Map(Object.entries(want).flatMap(([k, l]) => l.split(' ').map((i) => [i, k])));
-  for (const d of E.registry.allDefs()) if (!d.hidden && E.registry.toypackOf(d.id)) { const k = kindOf(d); if (['enemies', 'items', 'powerups', 'gear', 'spells', 'logic'].includes(d.category) || known.has(d.id)) ok(k === (known.get(d.id) || 'things'), `${d.id} is one of the ${known.get(d.id) || 'things'}`, k); }
+  for (const d of E.registry.allDefs()) if (!d.hidden && E.registry.toypackOf(d.id)) { const k = groupOf(d); if (['enemies', 'items', 'powerups', 'gear', 'spells', 'logic'].includes(d.category) || known.has(d.id)) ok(k === (known.get(d.id) || 'props'), `${d.id} is one of the ${known.get(d.id) || 'props'}`, k); }
+  ok(kindOf(E.registry.getDef('coin')) === 'currency' && ['bonus_star', 'clothes_item', 'garage_paint_lime'].every((i) => kindOf(E.registry.getDef(i)) === 'collectibles') && ['heart', 'wooden_crate', 'mystery_box', 'padlock_door', 'key', 'switch', 'gear_bow'].every((i) => kindOf(E.registry.getDef(i)) === 'world') && GROUP_IDS.length === 10, 'the kinds as w sorted them');
   ok(['enemy_walker', 'coin', 'key', 'wooden_crate', 'padlock_door', 'crumble_block', 'rpg_loot_chest'].every((i) => canChange(E.registry.getDef(i))) && !['start', 'checkpoint', 'terrain_block', 'gear_bow', 'ladder', 'goal_star'].some((i) => canChange(E.registry.getDef(i))), 'the choice is offered where it does something');
 });
 S.restore?.();

@@ -7,6 +7,7 @@ import { createKeyState, createMenuNav } from '../input/MenuNav.js';
 import { padKeys } from '../input/padKeys.js';
 import { glyphInfo, shiftInfo, getFamily, onGlyphChange } from '../input/glyphs.js';
 import { getBindings } from '../input/Bindings.js';
+import { openStickerBook } from './hud/stickers.js';
 import { openModal } from '../input/uiStack.js';
 import { collectibleOf } from '../game/GameProject.js';
 import { Pane, grid } from './handheld/pane.js';
@@ -18,7 +19,7 @@ import { MOUSE, MOUSE_W, SHIFT_ROOM } from '../input/mouseShape.js';
 
 // The pause menu: Lad's hat on a cloth with a few short pages, drawn on the picture's own pixels (ui/handheld/clothes.js).
 //   new PauseOverlay(uiRoot, {onResume, onRestart, onExit, getApp?, exitLabel?}); show(); hide();
-//   PAGES: Paused (resume, restart, moves, settings, exit, and Lad's map / journal / weapons / wardrobe / story when the level has them), Extras (photo,
+//   PAGES: Paused (resume, restart, moves, settings, exit, and Lad's map / journal / weapons / wardrobe / story / achievements when the level has them), Extras (photo,
 //   mutators, edit level, ghost, helping hand), Mutators, Moves (two pages to flip between, Moves and Attacks: w, 2026-12-29). No setting stands here: they are all in Settings, each of them once (w,
 //   2026-12-25; dev/qa/successor/oneSettings.test.mjs)
 // Every line is a real <button> laid over its drawing (invisible, it only catches the mouse and names itself to screen readers).
@@ -71,6 +72,7 @@ export class PauseOverlay {
     // Lad's own things, when this level has them
     this.mapBtn = B('pause-map', 'Map', () => this.openMap()); this.journalBtn = B('pause-journal', 'Journal', () => this.openJournal());
     this.wearBtn = B('pause-wardrobe', 'Wardrobe', () => { this.resume(); this.app()?.world?.ctx?.wardrobe?.open(); }); this.storyBtn = B('', 'Story', () => openBook(this));
+    this.achBtn = B('pause-achievements', 'Achievements', () => openStickerBook({ of: this.app()?.world?.ctx?.achievements, onClose: () => this._again() }));
     this.armsBtn = B('pause-weapons', 'Weapons', () => { this.resume(); this.app()?.world?.ctx?.equipment?.open?.(); });
     this.movesBtn = B('pause-moves', 'Moves', to('moves')); this.setBtn = B('pause-settings', 'Settings', () => this.openSettings()); // every setting lives there (src/front/settings.js, App.openSettings)
     // the arrows on the brim that flip between Moves and Attacks; left and right (Q and R too) do the same, so the chosen line never leaves Back
@@ -155,7 +157,7 @@ export class PauseOverlay {
       case 'muts': return [0, 2, 4, 6].map((i) => this.mutChips.slice(i, i + 2)).concat([[this.goBtn], back]);
       case 'moves': case 'attacks': return [back];
       default: {
-        const own = [this.mapHere() && this.mapBtn, this.app()?.world?.ctx?.journal?.any && this.journalBtn, this.app()?.world?.ctx?.equipment?.hasMenu && this.armsBtn, this.mayChange() && this.wearBtn, storyFor(this.app()) && this.storyBtn].filter(Boolean);
+        const own = [this.mapHere() && this.mapBtn, this.app()?.world?.ctx?.journal?.any && this.journalBtn, this.app()?.world?.ctx?.equipment?.hasMenu && this.armsBtn, this.mayChange() && this.wearBtn, storyFor(this.app()) && this.storyBtn, this.app()?.world?.ctx?.achievements?.list.length && this.achBtn].filter(Boolean);
         return [this.resumeBtn, this.assist().skip && this.skipBtn, this.restartBtn, this.movesBtn, this.setBtn, this.extraBtn, this.exitBtn].filter(Boolean).map((b, i) => (own[i] ? [b, own[i]] : [b]));
       }
     }

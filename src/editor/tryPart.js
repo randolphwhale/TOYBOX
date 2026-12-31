@@ -18,7 +18,7 @@ export function trialFor(d,selection=null) {
   if(id==='switch'){add('door',0,5,{channel:ch});help='Includes a Signal Door on the same channel.';}
   if(id==='door'||(d.linkGroup==='receiver'&&'channel' in props)){add('switch',-3,-2,{channel:ch});help='Includes a switch to the left.';}
   if(id==='bt_zone'||id==='bt_trainer'){add('bt_starter',-5,-6);help='Choose a starter on the left with {action}.';}
-  if(id.startsWith('kt_')){add('kart_racer',0,-2);help='Includes a Racing Kart near the entrance.';}
+  if(id.startsWith('kt_')){add('ladmobile',0,-2);help='Includes a Ladmobile near the entrance.';}
   add(id,0,0,props,scale,ground?1-scale[1]:1);
   return {level:{version:1,name:'Try '+d.label,settings:{furniture:FURNITURE_VERSION},parts},help};
 }

@@ -62,7 +62,7 @@ const str = (v) => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v
 const lc = (v) => str(v).toLowerCase();
 const SELF = new Set(['@self', '@it', '@trigger', 'self', 'it']);
 const COLLECT = new Set(['collectedAny', 'collectedN', 'collectedAll']);
-const DEFEAT = new Set(['defeatedN', 'defeatedAll']);
+const DEFEAT = new Set(['defeatedAny', 'defeatedN', 'defeatedAll']);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), _fr = new THREE.Frustum();
 
 export function normalizeRule(r, i = 0) {
@@ -319,7 +319,7 @@ export function createRules(ctx) {
     const w = cr.r.when;
     switch (trig) {
       case 'levelStart': case 'heroHurt': case 'heroDown': case 'gameOver': case 'timer': case 'every': return true;
-      case 'collectedAny': return gm(w.group, p, cr);
+      case 'collectedAny': case 'defeatedAny': return gm(w.group, p, cr);
       case 'collectedN': return gm(w.group, p, cr) && (!p._internal || !w.group || groups.got(w.group) === nOf(w));
       case 'collectedAll': return !!w.group && gm(w.group, p, cr) && (!p._internal || allGone(w.group, 'collected'));
       case 'defeatedN': return gm(w.group, p, cr) && (!p._internal || !w.group || groups.defeated(w.group) === nOf(w));
@@ -458,7 +458,7 @@ export function createRules(ctx) {
       fireRaw('collectedAny', p); orderStep(e, 'collected');
     }
     if (kind === 'collected' || kind === 'gone') { fireRaw('collectedN', p); fireRaw('collectedAll', p); }
-    else if (kind === 'defeated') { fireRaw('defeatedN', p); fireRaw('defeatedAll', p); }
+    else if (kind === 'defeated') { fireRaw('defeatedAny', p); fireRaw('defeatedN', p); fireRaw('defeatedAll', p); }
     else if (kind === 'broken') fireRaw('broken', p);
     try { C.events?.emit?.('ruleGroup', { entity: e, kind, groups: names }); } catch (err) {}
   }

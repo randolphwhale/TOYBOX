@@ -12,6 +12,7 @@ import {dress} from "../gfx/appearance.js";
 import {paletteBuiltIn} from "../gfx/paletteShades.js";
 import {kartOf,touches} from './contactShape.js';
 import {prepareJourney} from '../game/Journey.js';
+import { createAchievements } from '../game/achievements.js';
 import { createLives } from './lives.js';
 import {setMakerClock} from '../parts/makerOptions.js';
 // Stream A owns. Play-mode world: builds ctx, entities, player, camera; fixed-substep simulation; contact routing.
@@ -239,6 +240,7 @@ export class World {
     this.events.on('enemyDied', (d) => { if (d?.entity) this.ctx.inside?.fire(d.entity, 'defeated'); });
     this.events.on('enemyDied', (d) => { if (d?.style === 'squash') this._requestHitstop(0.035); }); // ... and on a stomp / pound kill
     prepareJourney(this.ctx,this.ctx.save);
+    this.ctx.achievements = createAchievements(this.ctx);
     this._buildSystems();
     try { this.input = new Input(deps.dom); } catch (e) { console.error(e); this.input = { poll() {}, clearEdges() {}, dispose() {}, move: { x: 0, z: 0 }, moveTap: { x: 0, z: 0 }, jump: {}, crouch: {}, action: {}, respawn: {}, attack: {}, aim: {}, cast: {}, swap: {}, drop: {}, spellSel: -1, spellCycle: 0, look: { dx: 0, dy: 0 }, zoom: 0 }; }
     this.ctx.input = this.input; this._ownInput = this.input; // F-INT2: disposed even if a harness / replay swaps world.input (keyState subscription)
@@ -313,12 +315,18 @@ export class World {
     try { return m.attach(e, spec); } catch (err) { console.error('[World] motion attach ' + e.part?.type, err); return null; }
   }
   _seed() { const s = this.level.settings?.seed; return s != null && s !== '' ? hashSeed(s) : hashSeed(String(this.level.name ?? 'level')); }
+  // what vanishes leaves his hands, and he gets off it (a seat is part of its furniture). Before its colliders are noted down, so they come back whole
+  _letGoOf(e) {
+    const p = this.player, carry = p?.loadout?.carry;
+    try { if (p?.mounted && (p.mounted === e || p.mounted.entity === e)) p.dismount(true); if (carry?.item === e) carry.release(); } catch (err) { console.error('[World] let go', err); }
+  }
   // Generic appear / vanish (rules, $hidden, parts). Returns true when the state changed.
   setEntityActive(e, on, o = {}) {
     if (!e || e.alive === false || e === this.player) return false;
     on = !!on; if (!e.inactive === on) return false;
     const ctx = this.ctx, o3 = e.object3D;
     if (!on) {
+      this._letGoOf(e);
       if (e._batched && this._batch) { try { this._batch.unbatch(e); } catch (err) {} }
       e.inactive = true;
       if (o3) { e._actVis = o3.visible || !!e._lodHidden; o3.visible = false; }
@@ -1413,6 +1421,7 @@ export class World {
     for (const e of this.entities.concat(this._spawnQ)) this._remove(e);
     this.entities = []; this.byId.clear(); this._spawnQ = []; this._despawnQ = [];
     this._disposeSystems(); // before game.reset (mutators restore hearts / gravity first)
+    for (const by of [...(this.player?._holds?.keys() || [])]) this.player.release(by); // a glass pipe of the last run has no hold on him
     this.col.clear(); this.rides.reset(); this.player?.resetMoveset?.(true); // moves taught by the last run's rules go; the rebuilt systems teach theirs again
     this.game.reset(); this.signals.reset(); this.ctx.journey?.seed(); this.finished = false; this._pauseFlag = false; this._dlgOpen = false;
     try { this.deps.env?.setLevelSky?.(this.level.settings, true); } catch (e) {} // a rule's sky does not outlive the run

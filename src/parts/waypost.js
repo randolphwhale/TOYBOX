@@ -17,7 +17,7 @@ export const waypost = (Base) => {
     activate() { const was = this.ctx.map?.lit(this); super.activate(); if (!was && this.ctx.map?.lit(this)) this.found = 0; }
   }
   return {
-    id: 'waypost', kit: 'rpg', category: 'items', tier: 0, diesAs: 'things', inside: { when: ['hit'] }, label: 'Waypost', size: model.size, scaleMode: 'uniform',
+    id: 'waypost', kit: 'rpg', category: 'items', tier: 0, diesAs: 'props', inside: { when: ['hit'] }, label: 'Waypost', size: model.size, scaleMode: 'uniform',
     tags: ['waypost', 'way post', 'signpost', 'waypoint', 'fast travel', 'teleport', 'map', 'lantern'],
     description: 'Its lantern lights when the hero comes by. From then on the map can take them there',
     props: { name: { type: 'text', label: 'Name', default: 'Village Square', tip: 'Shown on the map' } },

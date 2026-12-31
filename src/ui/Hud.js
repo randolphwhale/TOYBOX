@@ -37,7 +37,7 @@ import { DamageNumbers } from './hud/damageNumbers.js';
 import { Corner } from './hud/corner.js';
 import { FieldGuideScan } from './hud/fieldscan.js';
 import { BossBarHud } from './hud/bossbar.js';
-import { closeStickerBook } from './hud/stickers.js';
+import { closeStickerBook, showStickerToast } from './hud/stickers.js';
 import { closeArcade } from './arcade/overlay.js';
 
 // Level settings the editor exposes that the play loop does not read itself: starting powerup and music.
@@ -195,6 +195,7 @@ export class Hud {
       this.offs.push(()=>{window.removeEventListener('keydown',toggle);this.lab?.dispose();this.lab=null;});
     }
     on('toast', (p) => this.toast(typeof p === 'string' ? p : p?.text ?? '', p?.ms || 2400, p?.kind));
+    on('achievement', (p) => showStickerToast(p.achievement, this.ctx));
     on('star', () => { this.cStar.spinT = 0.6; this.cStar.hopT = 0.2; });
     on('playerHurt', () => this.flashHurt());
     on('playerDied', () => {

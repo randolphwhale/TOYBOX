@@ -43,7 +43,9 @@ export const SPLITS = [
   { v: 11, from: 'fan', to: 'updraft_fan', word: true },
   { v: 11, from: 'crumble_platform', to: 'crumble_block' },
   ...['bookcase', 'dining_table', 'floor_lamp', 'pine_bed', 'stool', 'stove'].map((k) => ({ v: 11, from: 'home_f_base_' + k, to: 'home_f_' + k })),
-  // 12 is taken on the successor branch
+  // the Racing Kart as it comes; one with another body, wheels or kite is a legacy kart by choice
+  { v: 12, from: 'kart_racer', to: 'ladmobile', keep: (p) => [['body', 'sprocket'], ['wheels', 'standard'], ['kite', 'standard']].some(([k, d]) => (p.props?.[k] ?? d) !== d),
+    turn: (p) => { const c = { blue: '#2468e6', green: '#27a544', yellow: '#ffbe12', purple: '#9b6bff', orange: '#ff8a1f', pink: '#ff6fb5', teal: '#2fc6c0', white: '#f2f2f2', black: '#2b2d33' }[p.props?.paint]; if (c) p.props.$look = { ...p.props.$look, palette: { ...p.props.$look?.palette, shell: c } }; }, drop: ['body', 'wheels', 'kite', 'paint', 'number'] },
   { v: 13, from: 'rpg_signpost', to: 'waypost', look: ['light', 'paint', 'timber', 'stone'] },
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
@@ -61,6 +63,8 @@ export const newestId = (id) => BY_OLD.get(id)?.to || id;
 // pieces a part of the game brings in by itself (a box's own prizes, a recipe): a level made in legacy gets the legacy ones
 export const madeInLegacy = (level) => level?.settings?.pieces?.from === 'legacy';
 export const idFor = (id, level) => (madeInLegacy(level) ? id : newestId(id));
+// the same, for what also turns up in levels nobody has sorted yet: only a level made here gets the remade piece
+export const hereFor = (id, level) => (level?.settings?.pieces?.from === 'successor' ? newestId(id) : id);
 // a weapon that a system hands out by itself (the crafting bench): in a level made here, the remade one
 const GEAR = new Map(SPLITS.filter((s) => s.gear).map((s) => [s.gear.from, s.gear.to]));
 export const gearHere = (level, id) => (level?.settings?.pieces?.from === 'successor' && GEAR.get(id)) || id;
