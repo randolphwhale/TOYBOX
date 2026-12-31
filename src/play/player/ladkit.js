@@ -134,7 +134,7 @@ function faceTextures(style, size = 256) {
 // Build the successor Lad into a PlayerModel (`pm`): fills the same fields as the classic _build (legs, boots, torso, arms,
 // mittens, sleeves, head, hat, pom, eyes, pupils, mouth, scarfRing, scarfTail) and its material table pm.M.
 export function buildSuccessorLad(pm, M) {
-  const q = LAD_STYLE.DETAIL, n = (lo) => Math.max(3, Math.round(lo * 1.35 * q));
+  const q = pm.resident ? 0.55 : LAD_STYLE.DETAIL, n = (lo) => Math.max(3, Math.round(lo * 1.35 * q));
   const S = 1.25; // v5 units -> classic model units (hip height 0.43, overall height ~2.2 with the bobble, like the classic Lad)
   const D = { hip: 0.345, neck: 0.755, shX: 0.205, shY: 0.655, a1: 0.11, a2: 0.1, hipX: 0.128, ankle: 0.115, head: 0.35 }, B = 0.86;
   const inner = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(S); parent.add(g); return g; };

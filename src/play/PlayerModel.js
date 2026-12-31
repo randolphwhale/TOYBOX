@@ -56,7 +56,7 @@ const ANGLE_KEYS = new Set(['flipX', 'flipZ', 'spinY']);
 const BACK_HEIGHT = 0.72; // of the back socket above the ground, standing
 export class PlayerModel {
   constructor(kit, ctx, who = 'lad', features = null) { // who: 'lad' or 'lass' (player/lass.js)
-    this.kit = kit || defaultKit; this.who = who; this.features = featuresOf(features);
+    this.kit = kit || defaultKit; this.who = who; this.features = featuresOf(features); this.resident = ctx?.resident === true;
     this.ctx = ctx || {};
     this.mats = [];
     this.geos = [];

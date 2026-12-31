@@ -1,4 +1,5 @@
 // The panel of a Party Member (parts/party_member.js): their clothes, what they are better at, and what they say in the party page (core/party.js).
+import { featureProps } from '../core/features.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { PatchParts } from './History.js';
@@ -40,4 +41,18 @@ const says = {
     el.append(h('button', { class: 'tb-act', 'data-says': 'add', style: { width: '100%' }, onclick: () => save([...list, { when: '', text: list.length ? '\u2026' : 'I am right behind you.' }], 'New line') }, '+ New line'), h('p', { class: 'tb-row-note' }, 'Shown in the party page of the journal. The first line whose moment is now comes before the ones for any time.'));
   },
 };
-export const partySections = [clothes, buffs, says];
+const features = {
+  id: 'personAppearance', title: 'Appearance', order: 0, startsOpen: true, color: '#9656bf',
+  appliesTo: c => c.parts.length === 1 && ['start', 'party_member', 'townsperson'].includes(c.parts[0].type),
+  isOn: c => Object.keys(featureProps).some(k => c.has(k)), summary: () => 'Face, skin and hair',
+  render(el, c) {
+    for (const [key, spec] of Object.entries(featureProps)) {
+      const value = props(c)[key] ?? c.defs[0].props[key].default;
+      const menu = h('select', { 'aria-label': spec.label, onchange: e => put(c, { [key]: e.target.value }, spec.label) },
+        ...spec.options.map(o => h('option', { value: o.value }, o.label)));
+      menu.value = value;
+      el.append(h('label', { class: 'tb-row' }, spec.label, menu));
+    }
+  },
+};
+export const partySections = [features, clothes, buffs, says];

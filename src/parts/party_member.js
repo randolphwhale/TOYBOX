@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { NPC } from '../systems/npc.js';
 import { PlayerModel } from '../play/PlayerModel.js';
+import { residentView } from '../play/player/resident.js';
 import { standingLad } from '../play/player/ladStand.js';
 import { featureProps } from '../core/features.js';
 import { JOINS, memberOf } from '../core/party.js';
@@ -18,7 +19,7 @@ class DressedPerson extends NPC {
     this.displayName = m.name;
     if (!town) { this.member = m; this.isMember = true; this.tags.push('party_member', m.id); } this.noDistanceCull = false; this.solidBody = true; this.rideBoxes = BODY; this.duckT = 9;
     // the model stands in for the still figure of the editor, so that they breathe, look and walk as the hero does
-    this.doll = null; if (typeof document !== 'undefined') try { const d = new PlayerModel(ctx.kit, {}, m.who, m); d.setWear(Object.keys(m.wear).length ? m.wear : null); for (const c of [...this.object3D.children]) this.object3D.remove(c); this.object3D.add(d.root); this.doll = d; } catch (e) { console.error('[person]', e); }
+    this.doll = null; if (typeof document !== 'undefined') try { const d = new PlayerModel(ctx.kit, { resident: town }, m.who, m); d.setWear(Object.keys(m.wear).length ? m.wear : null); for (const c of [...this.object3D.children]) this.object3D.remove(c); if (town) this.view = residentView(d.root); this.object3D.add(this.view?.root || d.root); this.doll = d; } catch (e) { console.error('[person]', e); }
     this.puppet = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null }; this.gone = false;
   }
   get asks() { return this.isMember && (this.part.props?.joins || 'asked') === 'asked'; }
@@ -41,7 +42,7 @@ class DressedPerson extends NPC {
   }
   _animate(dt) {
     const d = this.doll; if (!d) return; const p = this.puppet, b = this.body, sp = Math.hypot(b.vel.x, b.vel.z), to = !b.grounded && Math.abs(b.vel.y) > 2 ? (b.vel.y > 0 ? 'jump' : 'fall') : sp > 0.3 ? 'run' : (this.duckT += dt) < 0.35 ? 'crouch' : 'idle';
-    if (to !== p.state) { p.state = to; p.stateTime = 0; } p.stateTime += dt; p.grounded = to !== 'jump' && to !== 'fall'; p.vel.set(0, b.vel.y, sp); try { d.update(dt, p); if (this.fleeT > 0 || this.emoteKind === 'alarm' && to === 'idle') for (const [i, side] of [[0, -1], [1, 1]]) d.arms[i]?.rotation.set(-0.1, 0, side * (2.15 + 0.2 * Math.sin(this.t * 20 + side))); /* arms in the air */ } catch (e) { console.error('[person]', e); this.doll = null; }
+    if (to !== p.state) { p.state = to; p.stateTime = 0; } p.stateTime += dt; p.grounded = to !== 'jump' && to !== 'fall'; p.vel.set(0, b.vel.y, sp); try { d.update(dt, p); if (this.fleeT > 0 || this.emoteKind === 'alarm' && to === 'idle') for (const [i, side] of [[0, -1], [1, 1]]) d.arms[i]?.rotation.set(-0.1, 0, side * (2.15 + 0.2 * Math.sin(this.t * 20 + side))); /* arms in the air */ this.view?.pose(); } catch (e) { console.error('[person]', e); this.doll = null; }
   }
   dispose() { this.doll?.dispose(); super.dispose(); }
 }
@@ -66,6 +67,11 @@ export const partyMember = {
 // A resident has the same body and cloth simulation, but never joins the party.
 export const townsperson = {
   ...partyMember, id: 'townsperson', label: 'Townsperson',
+  buildMesh(part, kit) {
+    const m = memberOf(part);
+    const source = standingLad(kit, Object.keys(m.wear).length ? m.wear : null, m.who, { ...m, resident: true });
+    return residentView(source).root;
+  },
   tags: ['npc', 'townsfolk', 'person', 'villager', 'human', 'man', 'woman', 'talk', 'people'],
   description: 'A neighbour who walks around and talks. Choose their face, hair and clothes or give them a story conversation.',
   props: {
