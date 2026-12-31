@@ -302,7 +302,10 @@ class AreaGateway extends Mech {
         const u=last.z/(last.z-v.z),y=last.y+(v.y-last.y)*u;
         if(Math.abs(last.x+(v.x-last.x)*u)>2||y<-.25||y>3)return;
       }else{
-        if(!inside||this.mode==='stand'&&!this.player.grounded){this.wait=0;return}
+        // A seated player is grounded even in midair. A Departure Pad needs the ride itself to land.
+        const ride=this.player.mounted;
+        const grounded=ride?.kb?.body?.grounded ?? ride?.body?.grounded ?? this.player.grounded;
+        if(!inside||this.mode==='stand'&&!grounded){this.wait=0;return}
         this.wait+=dt;
         if(this.wait<(p.delay??(this.mode==='stand'?.75:0)))return;
       }
