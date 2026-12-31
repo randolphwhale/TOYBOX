@@ -406,7 +406,7 @@ class RocketCart extends Mech {
   constructor(part, ctx) {
     super(part, ctx); this.E = dirWorld(this.yaw, ...cartEnd(part).toArray()); this.len = Math.max(0.5, this.E.length()); this.dir = this.E.clone().divideScalar(this.len);
     this.top = num(part, 'speed', 26); this.fling = bool(part, 'launch', true); this.delay = num(part, 'delay', 0.7);
-    this.mountable = true; this.usesJump = true; this.isVehicle = true; this.vel = new THREE.Vector3();
+    this.mountable = true; this.usesJump = true; this.isVehicle = true; this.onRails = true; this.vel = new THREE.Vector3();
     const yawR = Math.atan2(cartEnd(part).x, cartEnd(part).z); this.seatOffset = [Math.sin(yawR) * -0.35, 0.75, Math.cos(yawR) * -0.35];
     this.state = 'idle'; this.s = 0; this.v = 0; this.timer = 0; this.engineT = 0; this._p = new THREE.Vector3(); this._l = new THREE.Vector3();
   }
