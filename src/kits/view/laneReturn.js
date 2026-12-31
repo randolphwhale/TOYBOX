@@ -161,7 +161,7 @@ export function placeGroup(world, p, landing, keepCamera) {
     ride.body.grounded = false;
     ride.body.groundCollider = null;
   }
-  p.teleport(feet,yaw + (ride?.seatYaw || 0),keepCamera);
+  p.teleport(feet,yaw + (ride?.seatYaw || 0),keepCamera,{withRide:false});
   p.vel.copy(velocity);
   world.gravity?.select(p,false,{keepFeet:true});
   if (ride) {

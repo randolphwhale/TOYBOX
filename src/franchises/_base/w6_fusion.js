@@ -36,7 +36,7 @@ class FusionTome extends Mech {
     const p = ctx.player; let near = false;
     if (p && !p.dead && p.pos) { const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z; near = dx * dx + dz * dz < this.radius * this.radius && Math.abs(p.pos.y - this.pos.y) < 3; }
     if (near !== this.near) { this.near = near; if (s) s.bookNear = Math.max(0, (s.bookNear || 0) + (near ? 1 : -1)); if (near) sfx(ctx, 'ui', this.pos, { pitch: 1.3 }); }
-    if (near) this.ui.book(bookData(s?.window ?? 1.5)); else if (s && !(s.bookNear > 0)) this.ui.book(null);
+    if (near) this.ui.book(bookData(s?.window ?? 1.5, s?.found)); else if (s && !(s.bookNear > 0)) this.ui.book(null);
   }
   dispose() {
     try { if (this.near && this.sys) this.sys.bookNear = Math.max(0, this.sys.bookNear - 1); this.ui.book(null); } catch (e) {}

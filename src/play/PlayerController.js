@@ -78,6 +78,7 @@ import './player/suitdefs.js'; // registers the 24 power suits (W3-10)
 import { SuitHudMixin } from './player/suithud.js';
 import { seatOffset } from './player/sockets.js';
 import { poundLift } from './bouncy.js';
+import { ridesAlong, moveRide } from './rideMove.js';
 import { diveBtn, divePressed } from '../input/diveButton.js';
 import { applyViewProfile } from './player/viewProfile.js';
 import { whoPlays } from '../game/Areas.js';
@@ -602,14 +603,16 @@ export class PlayerController {
     return true;
   }
   isHeldBy(source) { return !!this._holds?.has(source); }
-  teleport(p, yaw, keepCamera = false) {
-    if (this.mounted?.isSeat) this.dismount(true); // a chair stays where it is
+  // withRide: false when the caller has already put his ride there itself (kits/view/laneReturn.js)
+  teleport(p, yaw, keepCamera = false, { withRide = true } = {}) {
+    if (this.mounted && withRide && !ridesAlong(this.mounted)) this.dismount(true); // a chair, a cannon or a swing stays where it is
     if (this.climb) this._leaveClimb(false);
     this._dropContacts();
     this._dash = null; this.swimSub = null;
     toVec(p, this.pos); this.vel.set(0, 0, 0); this.airBase.set(0, 0, 0); this.ledge.col = null; if (yaw != null) this.yaw = yaw;
     this._apiMoved = true; this.held = false; this.hiddenExt = false; this.coyoteT = 1; this.bufferT = 0;
     this.grounded = false; this.body.grounded = false; this.body.groundCollider = null; this.setState('fall');
+    if (this.mounted && withRide) { moveRide(this.mounted, this.pos, yaw); this._seat(); this.setState('mounted'); } // he goes through riding: what he rides comes along
     this.model?.snap?.(this);
     // A ride or possession must give the destination ownership of the next step,
     // including camera-preserving teleports within the same area.

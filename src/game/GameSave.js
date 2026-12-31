@@ -32,10 +32,11 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 export const saveKey = (gameId, slot) => STORAGE_KEYS.savePrefix + gameId + '.' + (slot | 0);
 export const emptySave = () => ({ v: 1, flags: {}, vars: {}, stars: {}, got: {}, cleared: {}, inventory: {}, party: [], cards: {}, home: {},
   stats: { best: {}, coins: 0, deaths: 0, clears: 0 }, playtime: 0, at: null, finished: false, created: 0, savedAt: 0,
-  kinds: {}, fails: {}, skipped: {}, assist: { on: false } });
+  kinds: {}, fails: {}, skipped: {}, assist: { on: false }, shares: false }); // shares: only a save from when mounts, pals and records were one store for every game lacks it (gameStore.js)
 
 export function migrateSave(o) {
   const d = emptySave(); if (!isObj(o)) return d;
+  d.shares = o.shares !== false;
   for (const k of ['flags', 'vars', 'stars', 'got', 'cleared', 'inventory', 'cards', 'home', 'kinds', 'fails', 'skipped']) if (isObj(o[k])) d[k] = o[k];
   if (isObj(o.assist)) d.assist = { ...d.assist, ...o.assist, on: !!o.assist.on };
   if (Array.isArray(o.party)) d.party = o.party;
