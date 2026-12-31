@@ -23,7 +23,10 @@ for (const ride of [kart, 'lassmobile', 'travel_bounder']) {
   const S = await stage([P('gateway_stand', 'a', [0, 0, 20], { target: '@here', entrance: '@b' }),
     P('gateway_stand', 'b', [60, 0, 20], { target: '@here', entrance: '@a' }), P(ride, 'r', [0, 0.1, 8])]);
   const r = S.get('r'), p = S.p;
-  p.mount(r); S.run(5); p.teleport(new THREE.Vector3(0, 0.05, 20), 0); S.run(36);
+  p.mount(r); S.run(5); p.teleport(new THREE.Vector3(0, 1.2, 20), 0); S.run(3);
+  const body = r.kb?.body || r.body;
+  ok(!body.grounded && S.get('a').wait === 0, ride + ': no departure countdown in midair', [body.grounded, S.get('a').wait]);
+  S.run(33);
   ok(p.mounted === r && Math.abs(p.pos.x) < 2, ride + ': waits before departing', at(p.pos));
   S.run(84);
   ok(p.mounted === r && p.pos.x > 55 && r.pos.x > 55, ride + ': pad takes both rider and ride',
