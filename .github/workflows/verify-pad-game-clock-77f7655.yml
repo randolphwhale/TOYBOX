@@ -1,0 +1,52 @@
+name: Check pad-game-clock-77f7655
+on:
+  push:
+    branches: ['checks/pad-game-clock-77f7655']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Prepare the GitHub browser
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Check measure
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          npx vite build --outDir /tmp/distPad --emptyOutDir > /tmp/pad-build.log
+          export QA_DIST=/tmp/distPad QA_DPR=0.5
+          cd dev/qa/successor
+          sed '/^console.log(.every piece/,$d' doors.test.mjs > pad-clock.mjs
+          cat >> pad-clock.mjs <<'JS'
+          for (let n = 1; n<=3; n++) {
+            const pad = (id,x,other)=>P(id,'gateway_stand',[x,1,5],{target:'@here',entrance:'@'+other},180);
+            await load(level('Kinds',pad('a',-6,'b'),pad('b',6,'a'))); await play();
+            const s=await ev(()=>{
+              const w=app.world, p=w.player, d=w.entities.find(e=>e.part?.id==='a');
+              p.teleport(d.world(0,0.3,0));
+              let contact=0, after=0, first=null, back=false;
+              const start=w.ctx.time;
+              for(let step=1;step<=180;step++){
+                const before=d.wait; w.update(1/60);
+                if (d.wait>0 && !contact) contact=step;
+                if(first===null && p.pos.x>3){first=step; after=before;}
+                if(first!==null && (p.pos.x<3 || p.pos.y<0.5)) back=true;
+              }
+              return {contact,first,after,back,y:p.pos.y,x:p.pos.x,seconds:w.ctx.time-start};
+            });
+            console.log('MEASURE',JSON.stringify(s));
+            if(!s.contact || !s.first || s.first>75 || s.after<0.73 || s.after>=0.75 || s.back || s.seconds<2.99) throw new Error('incorrect transfer');
+            await stop();
+          }
+          await A.close();
+          JS
+          node pad-clock.mjs
