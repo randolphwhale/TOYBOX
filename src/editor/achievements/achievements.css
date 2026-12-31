@@ -1,0 +1,23 @@
+/* the achievements window (AchievementsMenu.js), on top of ../wardrobe/wardrobe.css */
+.am-root .wm-side { min-height: 0; overflow-y: auto; }
+.am-pic { display: grid; place-items: center; }
+.am-pic svg { display: block; }
+.am-root .we-tile { padding-top: 8px; overflow-wrap: anywhere; }
+.am-head { display: flex; align-items: center; gap: 18px; margin-bottom: 6px; }
+.am-head > div { flex: 1; min-width: 0; }
+.am-head .we-name { margin-bottom: 8px; }
+.am-text { width: 100%; }
+.am-goal { max-width: 320px; margin-left: 29px; }
+.am-colours { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.am-colour { display: inline-flex; align-items: center; gap: 7px; margin-right: 8px; font: 800 13.5px var(--font); cursor: pointer; }
+.am-colour input { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.am-colour input::-webkit-color-swatch-wrapper { padding: 0; }
+.am-colour input::-webkit-color-swatch { border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--line); }
+.am-colours button { width: 30px; height: 30px; padding: 0; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--line); cursor: pointer; }
+.am-colours button.on { box-shadow: 0 0 0 3px #ff8a3d; }
+.am-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 7px; }
+.am-picks button { display: grid; place-items: center; height: 64px; padding: 0; border: 0; border-radius: 14px; background: var(--soft); cursor: pointer; }
+.am-picks button:hover { background: var(--soft2); }
+.am-picks button.on { background: #fff3e3; box-shadow: 0 0 0 3px #ff8a3d; }
+.am-end { display: flex; gap: 8px; margin-top: 22px; }
+.tb-modal-back:has(.am-root) { z-index: 80; } /* also over the Game Board, whose settings open it */

@@ -182,7 +182,7 @@ export async function makeWorld(level, o = {}) {
   if (o.noBatch) lvl.settings = { ...(lvl.settings || {}), noBatch: true };
   if (process.env.KART) lvl.settings = { ...(lvl.settings || {}), kartDrive: process.env.KART }; // KART=new node some.test.mjs: any kart test, with the new driving
   const cam = new E.THREE.PerspectiveCamera(60, o.aspect || 16 / 9, 0.1, 600);
-  return new E.World(lvl, { scene: o.scene === false ? null : o.scene || new E.THREE.Scene(), camera: cam, dom: null, registry: E.registry, kit: E.kit, sfx: NOOP_SFX, particles: NOOP_PARTICLES, hud: null, env: null, onExit() {} });
+  return new E.World(lvl, { scene: o.scene === false ? null : o.scene || new E.THREE.Scene(), camera: cam, dom: null, registry: E.registry, kit: E.kit, sfx: NOOP_SFX, particles: NOOP_PARTICLES, hud: null, env: null, onExit() {}, save: o.save });
 }
 // Scripted-input stub (same fields as play/Input.js). Harnesses that replay recorded input swap it in: w.input = w.ctx.input = stubInput().
 export function stubInput() {

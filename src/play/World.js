@@ -12,6 +12,7 @@ import {dress} from "../gfx/appearance.js";
 import {paletteBuiltIn} from "../gfx/paletteShades.js";
 import {kartOf,touches} from './contactShape.js';
 import {prepareJourney} from '../game/Journey.js';
+import { createAchievements } from '../game/achievements.js';
 import { createLives } from './lives.js';
 import {setMakerClock} from '../parts/makerOptions.js';
 // Stream A owns. Play-mode world: builds ctx, entities, player, camera; fixed-substep simulation; contact routing.
@@ -230,6 +231,7 @@ export class World {
     this.events.on('enemyDied', (d) => { if (d?.entity) this.ctx.inside?.fire(d.entity, 'defeated'); });
     this.events.on('enemyDied', (d) => { if (d?.style === 'squash') this._requestHitstop(0.035); }); // ... and on a stomp / pound kill
     prepareJourney(this.ctx,this.ctx.save);
+    this.ctx.achievements = createAchievements(this.ctx);
     this._buildSystems();
     try { this.input = new Input(deps.dom); } catch (e) { console.error(e); this.input = { poll() {}, clearEdges() {}, dispose() {}, move: { x: 0, z: 0 }, moveTap: { x: 0, z: 0 }, jump: {}, crouch: {}, action: {}, respawn: {}, attack: {}, aim: {}, cast: {}, swap: {}, drop: {}, spellSel: -1, spellCycle: 0, look: { dx: 0, dy: 0 }, zoom: 0 }; }
     this.ctx.input = this.input; this._ownInput = this.input; // F-INT2: disposed even if a harness / replay swaps world.input (keyState subscription)

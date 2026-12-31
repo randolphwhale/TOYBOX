@@ -12,6 +12,7 @@ import { openExport, readPrefs } from './ExportDialog.js';
 import { openImport } from './ImportDialog.js';
 import { openDialog, shareToast, saveFile, h, icon, pickFile, readFileBytes } from './ui.js';
 import { exportFile, levelEnvelope } from '../../core/share/index.js';
+import { takeAchievements } from '../../game/achievements.js';
 import { listGames } from '../../game/GameProject.js';
 import { addLevelIntoGame, boardRef } from './actions.js';
 import { openLibrary as openLib } from '../../ui/library/Library.js';
@@ -19,6 +20,8 @@ import { ensureShareCss } from './css.js';
 
 let installed = false; let current = null;
 const edOf = (x) => (x?.store ? x : x?.ed?.store ? x.ed : (typeof window !== 'undefined' ? window.app?.editor : null));
+// the open level as it goes out by itself: with the achievements of its game that its rules give
+export const levelAlone = (ed) => { const b = boardRef(); return takeAchievements(ed.store.toJSON(), b?.editingLevel?.() ? b.currentGame() : null); };
 export function captureEditorView() {
   const app = typeof window !== 'undefined' ? window.app : null; const r = app?.renderer; if (!r || app.mode !== 'edit') return null;
   try {
@@ -31,7 +34,7 @@ export function captureEditorView() {
 }
 export function openLevelExport(x) {
   const ed = edOf(x); if (!ed) return null;
-  const lvl = ed.store.toJSON();
+  const lvl = levelAlone(ed);
   if (!lvl.parts?.length) { shareToast('Place some parts first: there is nothing to share yet', 'info'); return null; }
   return (current = openExport({ kind: 'level', level: lvl, capture: captureEditorView }));
 }
@@ -39,7 +42,7 @@ export function openGameExport(game, o = {}) { return (current = openExport({ ki
 export function openImportDialog(o = {}) { try { if (current?.open && current.el?.dataset.share === 'import') current.close(); } catch (e) {} return (current = openImport(o)); }
 export function openLibrary(tab) { return openLib(tab); }
 export async function downloadLevelFile(x) {
-  const ed = edOf(x); if (!ed) return false; const lvl = ed.store.toJSON();
+  const ed = edOf(x); if (!ed) return false; const lvl = levelAlone(ed);
   if (!lvl.parts?.length) { shareToast('Place some parts first: there is nothing to save yet', 'info'); return false; }
   const f = await exportFile(levelEnvelope(lvl, { author: readPrefs().author || '' }));
   const ok = saveFile(f.name, f.text, f.mime);
@@ -47,7 +50,7 @@ export async function downloadLevelFile(x) {
   return ok;
 }
 export function openAddToGame(x) {
-  const ed = edOf(x); if (!ed) return null; const lvl = ed.store.toJSON();
+  const ed = edOf(x); if (!ed) return null; const lvl = levelAlone(ed);
   if (!lvl.parts?.length) { shareToast('Place some parts first', 'info'); return null; }
   const games = listGames(); const cur = boardRef()?.currentGame?.();
   if (!games.length) { shareToast('No games yet: open the Game Board to start one (or Make this level a game)', 'info', { ms: 3600 }); return null; }

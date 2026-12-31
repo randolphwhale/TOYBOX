@@ -5,7 +5,7 @@ import { CATEGORIES, SKIES } from '../core/constants.js';
 import { shelfOf } from '../systems/rideGroups.js';
 import { LevelStore } from '../core/LevelStore.js';
 import { exportLevel as shareExportLevel, LONG_CODE } from '../core/share/index.js';
-import { installShare, openLevelExport, openImportDialog, openLibrary, downloadLevelFile, openAddToGame, checkShareLink as shareCheckLink } from './share/install.js';
+import { installShare, levelAlone, openLevelExport, openImportDialog, openLibrary, downloadLevelFile, openAddToGame, checkShareLink as shareCheckLink } from './share/install.js';
 import { paletteMethods, isLocked, lockInfo, unlockAllOn, hex, glyph } from './Palette.js';
 import { worldsMethods } from './Worlds.js';
 import { getFranchise } from '../core/constants.js';
@@ -21,7 +21,7 @@ import { Minimap } from './Minimap.js';
 import { GRID_SIZES } from './Editor.js';
 import { titleMethods } from './TitleScreen.js';
 import { openBuddy } from './Buddy.js';
-import { openStickerBook } from '../ui/hud/stickers.js';
+import { openAchievementsMenu } from './achievements/AchievementsMenu.js';
 import { setLegacyFilter } from './tools/registry.js';
 import { legacyHidden } from '../successor/curation.js';
 setLegacyFilter(legacyHidden);
@@ -758,7 +758,7 @@ export class EditorUI {
       const name = field.value.trim() || ed.store.getLevel().name || 'My Level';
       const exists = !!readSlots()[name];
       if (exists && !saveBtn.dataset.confirm) { saveBtn.dataset.confirm = '1'; saveBtn.lastChild.textContent = 'Overwrite “' + name.slice(0, 14) + '”?'; saveBtn.classList.add('danger'); saveBtn.classList.remove('primary'); return; }
-      const ok = saveSlot(name, ed.store.toJSON()); this.modal.close();
+      const ok = saveSlot(name, levelAlone(ed)); this.modal.close();
       if (ok) this.toast('Saved “' + name + '” — open it any time from Load', 'good', 2600);
       else this.toast('Browser storage is full: “' + name + '” is only kept until you close the page. Delete old saves (Load) or use Share → Copy code to keep it.', 'bad', 6000);
     };
@@ -945,7 +945,6 @@ const shellMethods = {
     C('browse.toysets', 'Browse', 'Toy Sets', 'toybox', () => ui.openWorlds('worlds'), { legacy: true, order: ord(), tip: 'Every franchise and its part pack', keywords: 'franchise worlds sets packs' });
     C('browse.guide', 'Browse', 'Field Guide', 'map', () => ui.openWorlds('guide'), { order: ord(), tip: 'Every part you have spotted while playing', keywords: 'collection encyclopedia' });
     C('browse.buddy', 'Browse', 'Build Buddy', 'sparkles', () => openBuddy(ed), { legacy: true, order: ord(), tip: 'Ready-made set pieces for any Toy Set', keywords: 'recipes generate set piece helper' });
-    C('browse.stickers', 'Browse', 'Sticker Book', 'star', () => openStickerBook(), { order: ord(), keywords: 'rewards achievements' });
     C('browse.daily', 'Browse', 'Play the Daily Box', 'dice', () => import('../systems/boxgen.js').then((m) => m.playDailyBox(ui)).catch((e) => console.error('[boxgen]', e)), { order: ord(), tip: 'A fresh generated level every day', keywords: 'random generated challenge' });
     C('browse.title', 'Browse', 'Title screen', 'home', () => ui.showTitle?.(), { order: ord(), keywords: 'home main menu attic games' });
     // Help
@@ -953,6 +952,7 @@ const shellMethods = {
     C('sky.skybox', 'Level', 'Open skybox editor', 'land', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky scenery hills clouds background horizon' });
     C('music.room', 'Level', 'Music Room', 'music', () => openMusicRoom(ui.ed), { order: ord(), keywords: 'song tune soundtrack melody compose instrument' });
     C('wardrobe.menu', 'Level', "Lad's wardrobe", 'costume', () => openWardrobeMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'clothes outfit costume hat class weapon dress wear' });
+    C('achievements.menu', 'Level', 'Achievements', 'trophy', () => openAchievementsMenu(ui.ed), { order: ord(), keywords: 'stickers rewards trophies badges feats goals game' });
     C('weapons.menu', 'Level', 'Weapons', 'gear', () => openWeaponsMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'gear carry own durability uses break wear out heavy buff effect inventory loadout dying' });
     C('moves.menu', 'Level', "Lad's moves", 'motion', () => openMovesMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'moveset jump run spin punch crouch abilities follow-ups ruler' });
     C('level.deathZones', 'Level', 'Death zones', 'volume', () => ui.ed.setTool('deathzones'), { order: ord(), keywords: 'fall floor walls ceiling kill bottom pit' });
