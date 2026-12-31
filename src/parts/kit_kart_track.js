@@ -30,6 +30,8 @@ import '../packs/heads/kart.js'; // G0.5: its editor registrations (selection ac
 import { sweepProfileGeo, pathPoints } from '../gfx/curvekit.js';
 import { sweptSection } from '../collision/sweptSection.js';
 import { ribbonColliders } from '../terrain/ribbon.js';
+import { OWN_KARTS } from './ownKarts.js';
+import { KART_MODELS, ownKartMesh } from '../gfx/kartModels.js';
 import { flowProps, airWalls, PIPE_CUTS } from './kart_flow.js';
 import { box, cyl, poly, sensor, waterVolume, archShell, surface } from '../collision/shapes.js';
 
@@ -1248,7 +1250,7 @@ export const DRIVER_CLASSES = { feather: { accel: 1, handling: 1, weight: -2 }, 
 export const KART_CLASSES = { breezy: { label: 'Breezy', scale: 0.8, autoDrift: true }, brisk: { label: 'Brisk', scale: 1 }, blazing: { label: 'Blazing', scale: 1.25 }, mirror: { label: 'Mirror', scale: 1.25, mirror: true }, bonkers: { label: 'Bonkers', scale: 1.5, brakeDrift: true } };
 // stats(body, wheels, kite, driver) -> {speed..turbo (1..10), traits, style, kite}
 export function kartStats(body = 'sprocket', wheels = 'standard', kite = 'standard', driver = 'middle') {
-  const B = KART_BODIES.find((b) => b.id === body) || KART_BODIES[0], W = KART_WHEELS.find((w) => w.id === wheels) || KART_WHEELS[0], K = KART_KITES.find((k) => k.id === kite) || KART_KITES[0], D = DRIVER_CLASSES[driver] || {};
+  const B = OWN_KARTS[body] || KART_BODIES.find((b) => b.id === body) || KART_BODIES[0], W = KART_WHEELS.find((w) => w.id === wheels) || KART_WHEELS[0], K = KART_KITES.find((k) => k.id === kite) || KART_KITES[0], D = DRIVER_CLASSES[driver] || {};
   const out = {}; for (const k of KART_STATS) out[k] = clamp(5 + (B.d[k] || 0) + (W.d[k] || 0) + (D[k] || 0), 1, 10);
   out.traits = { ...W.traits, ...B.traits, offroad: (B.traits.offroad ?? 1) * (W.traits.offroad ?? 1) }; out.style = B.style; out.kite = { sink: 1, speed: 1, turn: 1, dive: 1, updraft: 1, ...K.k }; out.body = B.id; out.wheels = W.id; out.kiteId = K.id;
   return out;
@@ -1328,14 +1330,18 @@ export function kartMesh(part, kit) {
   for (const [x, z, f, r, w] of lay) { const piv = kit.group(); piv.position.set(x * (wid === 'monsters' ? 1.08 : 1), r * wsc, z); vis.add(piv); const wm = wheelMesh(kit, wid, r * wsc, w * (wid === 'monsters' ? 1.2 : 1)); piv.add(wm.g); wheels.push(wm.spin); if (f) fronts.push(piv); }
   if (wid === 'monsters') bodyG.position.y = 0.2;
   if (body === 'saucer') { bodyG.position.y = 0.15; for (const k of [0, 1, 2]) { const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.12, 12), glowMat(kit, 0x7ff3ff)); pad.position.set(Math.cos(k * 2.09) * 0.6, 0.1, Math.sin(k * 2.09) * 0.6); vis.add(pad); } }
-  // hover pads that fold out on mag-rail (hidden until then), propeller for underwater, kite on top (folded until gliding)
-  const pads = kit.group(); for (const [x, z] of [[-0.75, 0.8], [0.75, 0.8], [-0.75, -0.8], [0.75, -0.8]]) { const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.1, 12), glowMat(kit, 0x9b6bff)); p2.position.set(x, 0.08, z); pads.add(p2); } pads.visible = false; vis.add(pads);
-  const prop2 = kit.group(); const hubp = kit.cyl(0.08, 0.08, 0.25, 0x8a96a8, 8); hubp.rotation.x = Math.PI / 2; prop2.add(hubp); for (let k = 0; k < 3; k++) { const bl = kit.box(0.08, 0.5, 0.04, 0xffd23f); bl.position.y = 0.2; const pv = kit.group(); pv.rotation.z = (k * Math.PI * 2) / 3; pv.add(bl); prop2.add(pv); } prop2.position.set(0, 0.35, -1.35); prop2.visible = false; vis.add(prop2);
+  const gear = kartGear(vis, kit);
   const kite = kiteMesh(kit, pr.kite || 'standard', c); kite.position.set(0, 0.6, -0.2); kite.scale.setScalar(0.01); kite.visible = false; vis.add(kite);
   const number = Number.isFinite(+pr.number) && +pr.number > 0 ? +pr.number : 0;
   if (number) { const plate = kit.roundedBox(0.5, 0.36, 0.06, 0.05, 0xffffff); plate.position.set(0, 0.35, 1.52); vis.add(plate); }
-  g.userData.refs = { vis, body: bodyG, wheels, fronts, pads, prop: prop2, kite, drum: bodyG.userData.drum, key: bodyG.userData.key };
+  g.userData.refs = { vis, body: bodyG, wheels, fronts, ...gear, kite, drum: bodyG.userData.drum, key: bodyG.userData.key };
   return g;
+}
+// hover pads that fold out on mag-rail and a propeller for underwater, both hidden until then
+function kartGear(vis, kit, tail = -1.35) {
+  const pads = kit.group(); for (const [x, z] of [[-0.75, 0.8], [0.75, 0.8], [-0.75, -0.8], [0.75, -0.8]]) { const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.1, 12), glowMat(kit, 0x9b6bff)); p2.position.set(x, 0.08, z); pads.add(p2); } pads.visible = false; vis.add(pads);
+  const prop2 = kit.group(); const hubp = kit.cyl(0.08, 0.08, 0.25, 0x8a96a8, 8); hubp.rotation.x = Math.PI / 2; prop2.add(hubp); for (let k = 0; k < 3; k++) { const bl = kit.box(0.08, 0.5, 0.04, 0xffd23f); bl.position.y = 0.2; const pv = kit.group(); pv.rotation.z = (k * Math.PI * 2) / 3; pv.add(bl); prop2.add(pv); } prop2.position.set(0, 0.35, tail); prop2.visible = false; vis.add(prop2);
+  return { pads, prop: prop2 };
 }
 
 // ================================================================== kit core registry (physics module registers itself; no static import)
@@ -1459,7 +1465,19 @@ const kartDef = {
   buildMesh: (part, kit) => { warmCore(); return kartMesh(part, kit); },
   create: (part, ctx) => { const c = CORE; if (c?.createKart) { try { return c.createKart(part, ctx); } catch (e) { console.error('[kart] createKart', e); } } return new KartFallback(part, ctx); },
 };
-const ALL_DEFS = [...ribbonDefs, ...propDefs, kartDef];
+// a kart of the successor: the same kart to drive, with its own look and its own handling
+const ownKart = (id, description) => {
+  const M = KART_MODELS[id], { driver, cc, autoDrift } = kartDef.props;
+  return {
+    ...kartDef, id, label: M.label, description, size: M.size, rideGroup: 'kart', inside: false, props: { driver, cc, autoDrift }, palette: M.palette, hideWash: true,
+    buildMesh: (part, kit) => { warmCore(); const g = ownKartMesh(part, id), r = g.userData.refs; Object.assign(r, kartGear(r.vis, kit, -M.size[2] / 2)); return g; },
+  };
+};
+const ownKarts = [
+  ownKart('ladmobile', 'The basic kart, good at everything. Hop in and race: drift through turns for a boost, do tricks in the air, ride rails and walls'),
+  ownKart('lassmobile', 'A small, nimble kart: quick off the line, tight in turns and with longer drift boosts, but with a lower top speed'),
+];
+const ALL_DEFS = [...ribbonDefs, ...propDefs, kartDef, ...ownKarts];
 const DEF_BY_ID = new Map(ALL_DEFS.map((d) => [d.id, d]));
 export const KT_PIECES = [...RIB.map((r) => ({ id: r.id, family: r.fam, label: r.label, ribbon: true })), ...PROPS.map((o) => ({ id: o.id, family: o.fam, label: o.label, ribbon: false }))];
 export const isTrackPiece = (type) => RIB_BY_ID.has(type);
@@ -1601,7 +1619,7 @@ export function starterTrack(at = [0, 0, 0], yaw = 0) {
     ['kt_straight_long', { length: r3(grid + STARTER_CLOSE) }], ['kt_curve_90', { radius: R }], ['kt_straight', { length: r3(side + kick) }], ['kt_curve_90', { radius: R }],
   ], { pos: at, yaw }, 'st');
   const c = closeChain(parts, lastOut, 'st_close'); if (c) parts.push(c);
-  const g = parts[0]; parts.push({ id: 'st_kart', type: 'kart_racer', pos: localToWorld(g, [3, DECK_Y, 20]).map(r3), rot: 0, yaw: g.yaw, scale: [1, 1, 1], props: { number: 1 } });
+  const g = parts[0]; parts.push({ id: 'st_kart', type: 'ladmobile', pos: localToWorld(g, [3, DECK_Y, 20]).map(r3), rot: 0, yaw: g.yaw, scale: [1, 1, 1], props: {} });
   return parts;
 }
 

@@ -73,7 +73,7 @@ export function haveItem(X, item) {
   const k = itemKey(item), g = X.ctx.game;
   switch (special(X, k)) {
     case 'coin': return g?.coins ?? 0;
-    case 'heart': return g?.hearts ?? 0;
+    case 'heart': return g?.health ?? g?.hearts ?? 0; // what is on screen: hearts, or points
     case 'key': return g?.keys ?? 0;
     case 'star': return g?.stars ?? 0;
     case 'spark': return g?.coins ?? 0;
@@ -89,7 +89,7 @@ function give(X, item, n) {
   const k = itemKey(item), g = X.ctx.game, p = X.ctx.player;
   switch (special(X, k)) {
     case 'coin': g?.addCoins?.(n); return true;
-    case 'heart': g?.heal?.(n); return true;
+    case 'heart': g?.heal?.(g.toHearts?.(n) ?? n); return true;
     case 'key': for (let i = 0; i < n; i++) g?.addKey?.(); return true;
     case 'star': for (let i = 0; i < n; i++) g?.addStar?.(); return true;
     case 'spark': g?.earnCoins?.(n, 'rule'); return true;
@@ -105,7 +105,7 @@ function take(X, item, n) {
   if (haveItem(X, item) < n) return false;
   switch (special(X, k)) {
     case 'coin': g?.addCoins?.(-n); return true;
-    case 'heart': g?.damage?.(n); return true;
+    case 'heart': g?.damage?.(g.toHearts?.(n) ?? n); return true;
     case 'key': for (let i = 0; i < n; i++) g?.useKey?.(); return true;
     case 'star': if (g) g.stars = Math.max(0, g.stars - n); g?._emit?.('star', { stars: g.stars }); return true;
     case 'spark': return !!g?.spendCoins?.(n);

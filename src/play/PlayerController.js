@@ -499,7 +499,7 @@ export class PlayerController {
     return true;
   }
   _loseHearts(n,attacker) {
-    const g = this.ctx.game, k = powerOf(this.ctx, attacker); if (k !== 1) n = this.ctx.kits?.rpg ? n * k : Math.max(1, Math.round(n * k)); // hearts are whole
+    const g = this.ctx.game, k = powerOf(this.ctx, attacker); n = this.ctx.kits?.rpg ? n * k : g?.hitHearts?.(n, k) ?? n * k; // what a hit takes: core/health.js
     if (g) {
       if (typeof g.damage === 'function') { g.damage(n,attacker); return g.hearts ?? 1; }
       g.hearts = Math.max(0, (g.hearts ?? 3) - n); return g.hearts;
@@ -1329,7 +1329,7 @@ export class PlayerController {
       if (hasB) { this.vel.x -= ab.x; this.vel.z -= ab.z; }
       this._accelH(dt, w, maxS, t.airAccel * control, w.mag > 0 ? t.airDecel * control * 0.5 : t.airDecel * control, t.airAccel * control);
       if (hasB) { this.vel.x += ab.x; this.vel.z += ab.z; }
-      if (w.mag > 0 && cs !== 'dive' && cs !== 'flykick' && cs !== 'backkick' && cs !== 'longjump' && cs !== 'backflip') this._faceToward(w.x, w.z, t.turnRate * 0.55 * dt * control);
+      if (w.mag > 0 && cs !== 'dive' && cs !== 'flykick' && cs !== 'backkick' && cs !== 'longjump' && cs !== 'backflip' && !(this.wallT < 0.1 && Math.abs(wrapAngle(Math.atan2(w.x, w.z) - this.yaw)) < 0.12)) this._faceToward(w.x, w.z, t.turnRate * 0.55 * dt * control); // (brushing past a wall in the air, he touches it every other substep: no turning there and back for that)
     }
     // A narrow shaft can stop a kick before its apex, even during the steering lock.
     // Keep a light inward pressure until descent so moving vertically at rest against
@@ -1731,7 +1731,7 @@ export class PlayerController {
     const sq = this.body.squeezedBy;
     if (sq) { // pinned by a moving solid (a slab came down on us, a lift into a ceiling, a wall pushed us into another): crushed
       this.body.squeezedBy = null; this._embedT = 0;
-      this._pinned(sq, _b.set(sq.cx ?? this.pos.x, this.pos.y + this.height, sq.cz ?? this.pos.z).clone());
+      this._crushedBy(sq, _b.set(sq.cx ?? this.pos.x, this.pos.y + this.height, sq.cz ?? this.pos.z).clone());
       return;
     }
     // The solver owns all crush decisions. Even a narrow cylinder overlaps steep terrain
@@ -1757,7 +1757,7 @@ export class PlayerController {
   // p2_moving (approved design): pinned with no way out = the shared crush (systems/hazards.js crushPlayer: a heart, squash, stars),
   // then back to the checkpoint with the normal respawn blink / i-frames. While already blinking: no heart, but never left inside
   // (shoved to the nearest free spot, else respawned).
-  _pinned(c, from) {
+  _crushedBy(c, from) {
     const hurt = this.iframes <= 0 && crushPlayer(this.ctx, this, { from, by: c?.owner || null, push: 0 });
     if (!hurt) this._emit('playerCrushed', { by: c?.owner || null });
     if (this.dead) return;

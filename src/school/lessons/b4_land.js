@@ -34,8 +34,8 @@ export default [
     steps: [
       { say: 'Press [T], then [1] for **Draw land**.', target: { tool: 'terrain' }, done: (ed) => toolMode(ed, 'terrain') === 'land', demo: async (ed) => setToolMode(ed, 'terrain', 'land') },
       { say: 'Click 4 or more points for an island outline next to the star, press [Enter], then drag the arrow up to about 2 m and click.', sub: 'Drag instead of clicking for a quick rectangle; Shift+drag for a circle.',
-        done: (ed) => ofType(ed, 'terrain_poly').length > 0,
-        demo: async (ed) => { place(ed, 'terrain_poly', [16, 1, 6], { props: { preset: 'custom', poly: [[-4, -3], [4, -4], [5, 3], [-3, 4]], height: 1.5 } }); } },
+        done: (ed) => ofType(ed, 'land_drawn').length + ofType(ed, 'terrain_poly').length > 0,
+        demo: async (ed) => { place(ed, 'land_drawn', [16, 1, 6], { scale: [1, 0.75, 1], props: { poly: [[-4, -3], [4, -4], [5, 3], [-3, 4]] } }); } },
       { say: 'Now [4] **Push / pull**: select the little block and drag one face arrow out to make it a long ledge.', target: { part: ledge },
         done: (ed) => ofType(ed, ledge).some((p) => Math.max(p.scale[0], p.scale[2]) >= 2),
         demo: async (ed) => { setToolMode(ed, 'terrain', 'push'); const b = first(ed, ledge); select(ed, b); patch(ed, b, (p) => ({ scale: [3, 1, 1], pos: [p.pos[0] + 2, p.pos[1], p.pos[2]] }), 'Pull face'); } },

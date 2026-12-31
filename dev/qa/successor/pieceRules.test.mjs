@@ -91,11 +91,11 @@ rule('signs', () => {
   const paint = () => new Proxy({ font: '10px x', measureText: (t) => ({ width: String(t).length * 6 }), fillText: (t) => said.push(String(t)), strokeText: (t) => said.push(String(t)), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}),
     getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
   globalThis.document = { ...real, __qaStub: undefined, createElement: (t) => (t === 'canvas' ? { width: 1, height: 1, style: {}, getContext: paint, toDataURL: () => '' } : real.createElement(t)) };
-  const mute = silence(); let read = 0;
+  const mute = silence(); let read = 0, nth = 0; // new words for every piece: a label drawn once is kept, and a second piece with the same one would seem to write nothing
   try {
     for (const d of defs) {
       const words = Object.entries(d.props || {}).filter(([, p]) => p?.type === 'text').map(([k]) => k); if (!words.length || !d.buildMesh) continue;
-      said = []; let g = null; try { g = d.buildMesh(part(d, Object.fromEntries(words.map((k) => [k, WORD]))), kit); } catch { continue; } // `works` tells of one that does not build
+      said = []; let g = null; try { g = d.buildMesh(part(d, Object.fromEntries(words.map((k) => [k, WORD + ' ' + d.id.replace(/\D/g, '') + ++nth]))), kit); } catch { continue; } // `works` tells of one that does not build
       const info = g?.userData?.signRead; if (info) read++;
       if (said.some((t) => /zebra|quiz/i.test(t))) wrong('signs', d.id, 'writes the maker\'s words on itself. Show a squiggle, and let Lad read it with the interact key');
       else if (info && info.read !== 'always') wrong('signs', d.id, 'shows no words, so it must always be readable: read: \'always\' in readInfo()');
@@ -160,7 +160,8 @@ rule('texture', () => { // the terrain block, and land shapes that wear its text
 // pickups whose shape w approved as it is, in two draws each: the boot's thick bolts, and the cape's folded cloth with its lining (one cloth, worked out once for all of them)
 // Two of the black and white endings: two whole poles, and a cloth of checks cut finely enough to wave
 // The Updraft Fan: five twisted blades under a guard, and the strokes of air, which are longer the higher it blows
-const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050, race_finish: 600, md_finish_zone: 700, updraft_fan: 700 };
+// The two karts w approved, a few to a level: a painted shell cut from cross-sections, round wheels, and the Lassmobile's four curved mudguards
+const APPROVED = { pu_zoom_boots: 330, pu_gilded_cape: 1050, race_finish: 600, md_finish_zone: 700, updraft_fan: 700, ladmobile: 2350, lassmobile: 3300 };
 const DRAWS = 12, LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : APPROVED[d.id] ? APPROVED[d.id] : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
   : ['items', 'powerups', 'spells'].includes(d.category) && !e?.colliders?.some((c) => c.solid) ? 250 : 500);
 const triangles = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) { const g = m.geometry; n += ((g.index || g.attributes.position).count / 3) * (m.isInstancedMesh ? m.count : 1); } }); return Math.round(n); };
@@ -174,7 +175,9 @@ function compare(S, { step = 0.2, max = 22, gap = 0.25 } = {}) {
   const root = S.e.object3D, box = new THREE.Box3(), list = [], b1 = new THREE.Box3(); root.updateMatrixWorld(true);
   root.traverse((m) => { if (m.isMesh && seen(m)) { list.push(m); m.geometry.computeBoundingBox(); if (m.isInstancedMesh) m.computeBoundingSphere?.(); b1.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); box.union(b1); } }); if (!list.length) return null;
   const size = box.getSize(new THREE.Vector3()), lo = box.min, hi = box.max, D = new THREE.Vector3(), O = new THREE.Vector3(), opts = { filter: (c) => c.owner?.part?.id !== 'floor' && c.solid !== false && c.enabled !== false };
-  const cols = S.w.col.query(lo.x - 1, lo.z - 1, hi.x + 1, hi.z + 1).filter(opts.filter), off = (p) => { let d = Infinity; for (const c of cols) d = Math.min(d, c.sdf(p.x, p.y, p.z)); return d; };
+  const cols = S.w.col.query(lo.x - 1, lo.z - 1, hi.x + 1, hi.z + 1).filter(opts.filter), near = (x, y, z) => { let d = Infinity; for (const c of cols) d = Math.min(d, c.sdf(x, y, z)); return d; },
+    // (just past a round edge a collider only knows how far down the ground is, so the places beside it are asked as well)
+    off = (p) => { let d = near(p.x, p.y, p.z); for (let i = 0; i < 8 && d > gap; i++) d = Math.min(d, Math.max(0, near(p.x + Math.cos(i * Math.PI / 4) * gap * 0.7, p.y, p.z + Math.sin(i * Math.PI / 4) * gap * 0.7)) + gap * 0.7); return d; };
   let area = 0; const shown = [], hard = [];
   const shoot = (len, cell) => {
     ray.set(O, D); ray.near = 0; ray.far = len + 4; const v = ray.intersectObjects(list, false)[0]?.distance ?? Infinity, floor = D.y < 0 ? O.y - 0.06 : Infinity, c = S.w.col.raycast(O, D, len + 4, undefined, opts)?.dist ?? Infinity;

@@ -29,13 +29,14 @@ import { projectTrack } from '../audio/musicEngine.js';
 // In a level: every part with props.$pid is persistent. Collected / defeated ones are marked got in the save the moment it happens;
 // next time collectibles come back as see-through ghosts (still collectable, worth nothing new) and other parts stay gone.
 // ctx.gameInfo = { runner, game, levelId, worldId, isHub } is set on the World's ctx; kits read game.systems through it.
-// parseLinkTarget(str) -> { levelId, entrance } | null   'game:<levelId>#<entrance>' (entrance optional; matches an entry_point's name).
+// parseLinkTarget(str) -> { levelId, entrance } | null   'game:<levelId>#<entrance>' (entrance optional: an entry_point's name, or '@<piece id>' of a door there).
 import * as THREE from 'three';
 import { raceOptions } from './RaceOptions.js';
 import { createSaveApi, emptySave, listSaves, deleteSave, copySave, fmtPlaytime } from './GameSave.js';
 import { validateGame, getLevel, levelStats, worldOf, isHub, isUnlocked as gpUnlocked, lockReason, startTarget, nextLevel, finaleLevel, completion,
-  gameTotals, allLevelIds, levelIds, STAR_TYPES, ENTRY_TYPE, kindOf, setDefLookup, gotByKind, collectibleOf, reconcileSave } from './GameProject.js';
+  gameTotals, allLevelIds, levelIds, STAR_TYPES, kindOf, setDefLookup, gotByKind, collectibleOf, reconcileSave } from './GameProject.js';
 import { registry } from '../registry.js';
+import { arrivalPart, arrivalPose } from './doorways.js';
 import { openTitleScreen } from '../ui/game/TitleScreen.js';
 import { openFileSelect } from '../ui/game/FileSelect.js';
 import { openWorldMap } from '../ui/game/WorldMap.js';
@@ -223,7 +224,8 @@ export class GameRunner {
     const area=o.area||level.ext?.atlas?.entry||currentRoom(level);
     if(!switchRoom(level,area)){toast('That area is missing or empty');return false}
     if(o.entrance)t.entrance=o.entrance;
-    if(o.area&&t.entrance&&!level.parts.some(p=>p.type===ENTRY_TYPE&&String(p.props?.name||'').trim()===t.entrance)){toast('Arrival entrance not found');return false}
+    const defOf=type=>registry.getDef(type),door=arrivalPart(level.parts,t.entrance,defOf);
+    if(o.area&&t.entrance&&!door){toast('Arrival entrance not found');return false}
     if(o.keepRun)this.run?.world.ctx.journey?.capture();
     this.save._journey=level.ext?.atlas||this.game.options.memory?{level:t.levelId,policy:this.game.options.memory}:null;
     if(level.ext?.atlas){
@@ -238,10 +240,7 @@ export class GameRunner {
     // arrival: a named entrance, else the level's Start
     let spawnAt = null, spawnYaw;
     if (o.spawn) { spawnAt = new THREE.Vector3(o.spawn.pos[0], o.spawn.pos[1] + 0.05, o.spawn.pos[2]); spawnYaw = o.spawn.yaw; }
-    else if (t.entrance) {
-      const e = level.parts.find((p) => p.type === ENTRY_TYPE && String(p.props?.name || '').trim() === t.entrance);
-      if (e) { spawnAt = new THREE.Vector3(e.pos[0], e.pos[1] + 0.15, e.pos[2]); spawnYaw = (((+e.rot||0)*90+(+e.yaw || 0)) * Math.PI) / 180; }
-    }
+    else if (door) { const a = arrivalPose(door, defOf); spawnAt = new THREE.Vector3(...a.pos); spawnYaw = a.yaw; }
     // leaving a hub through a door: remember where to put the hero when they come back
     const from = this.cur?.levelId;
     if (from && isHub(this.game, from) && from !== t.levelId) this.ret = o.from?.pos ? { levelId: from, pos: o.from.pos, yaw: o.from.yaw ?? 0 } : null;
@@ -255,7 +254,7 @@ export class GameRunner {
     if (hub && this.ret?.levelId !== t.levelId) this.ret = null;
     if (!o.area&&!level.ext?.kart?.practice) this.save.setAt(hub ? t.levelId : w?.hub ? w.hub : w?.select === 'order' || !w ? t.levelId : null, hub ? t.entrance : null);
     if (hub && this.save.active && this.game.options.savesWhen !== 'clear') this.save.commit();
-    const ok = this.app?.travel?.(level, { flight:o.flight,spawnAt, spawnYaw, title: room(level)?.label||this.levelName(t.levelId), sub: hub ? w?.name : w ? `${w.name}` : this.game.title, color: w?.color, game: true, carry: this.save._journey?null:o.carry || null });
+    const ok = this.app?.travel?.(level, { flight:o.flight,spawnAt, spawnYaw, spawnPart: o.spawn ? null : door?.id, title: room(level)?.label||this.levelName(t.levelId), sub: hub ? w?.name : w ? `${w.name}` : this.game.title, color: w?.color, game: true, carry: this.save._journey?null:o.carry || null });
     if (ok === false) { this.phase = 'off'; return false; }
     return true;
   }

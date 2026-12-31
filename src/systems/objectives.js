@@ -205,6 +205,7 @@ export function createObjectives(ctx) {
   const matches = (ob, o) => (!ob.tag || ob.tag === 'any' || ob.tag === o.tag || (Array.isArray(o.tags) && o.tags.includes(ob.tag)))
     && (!ob.to || ob.to === o.to || (Array.isArray(o.toTags) && o.toTags.includes(ob.to)));
   let toastT = -10, winT = -1, pollT = 0;
+  const note = (i, field, n) => ctx.rewind?.stays.note('goal', n, null, { i, field }); // play/stays.js
   const setTimeout0 = (fn) => { Promise.resolve().then(fn).catch((e) => console.error(e)); };
   const toast = (s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
   const sound = (n, o) => { try { ctx.audio?.play(n, o || {}); } catch (e) {} };
@@ -219,13 +220,13 @@ export function createObjectives(ctx) {
         if (!ob.active || ob.n >= ob.count) return;
         // collect-for-NPC: pickups fill the bag ('have'); handing in (report 'fetch' {to}) completes it
         if (ob.type === 'fetch') {
-          if (type === 'collect' && (ob.tag === o.tag || (Array.isArray(o.tags) && o.tags.includes(ob.tag)))) { const add = Number.isFinite(+o.n) ? +o.n : 1; if (add > 0 && ob.have < ob.count) { ob.have = Math.min(ob.count, ob.have + add); hit = true; if (ob.have >= ob.count && !ob._full) { ob._full = true; toast(`Got all ${ob.count}! Bring them${ob.to ? ' to ' + nice(ob.to) : ' back'}`); } } }
+          if (type === 'collect' && (ob.tag === o.tag || (Array.isArray(o.tags) && o.tags.includes(ob.tag)))) { const add = Number.isFinite(+o.n) ? +o.n : 1; if (add > 0 && ob.have < ob.count) { note(i, 'have', Math.min(ob.count - ob.have, add)); ob.have = Math.min(ob.count, ob.have + add); hit = true; if (ob.have >= ob.count && !ob._full) { ob._full = true; toast(`Got all ${ob.count}! Bring them${ob.to ? ' to ' + nice(ob.to) : ' back'}`); } } }
           else if (type === 'fetch' && (!ob.to || ob.to === o.to || (Array.isArray(o.toTags) && o.toTags.includes(ob.to))) && ob.have >= ob.count) { ob.n = ob.count; hit = true; O._complete(ob, i); }
           return;
         }
         if (ob.type !== type || !matches(ob, o)) return;
         const add = Number.isFinite(+o.n) ? +o.n : 1; if (add <= 0) return;
-        ob.n = Math.min(ob.count, ob.n + add); hit = true;
+        note(i, 'n', Math.min(ob.count - ob.n, add)); ob.n = Math.min(ob.count, ob.n + add); hit = true;
         if (ob.n >= ob.count) O._complete(ob, i);
       });
       if (hit) changed({});

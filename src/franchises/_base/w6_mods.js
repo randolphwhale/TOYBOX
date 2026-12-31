@@ -169,7 +169,7 @@ export const MOD_DEFS = [
       fx(ctx, 'sparkle', centerOf(e), { count: 2, color: 0xff3b6b });
       if (S.leech % 6) return;
       const g = ctx.game; if (!g) return;
-      if ((g.hearts ?? 0) < (g.maxHearts ?? 3)) { try { g.heal ? g.heal(1) : (g.hearts += 1); } catch (err) {} toast(ctx, 'Leech: +1 heart'); }
+      if ((g.hearts ?? 0) < (g.maxHearts ?? 3)) { try { g.heal ? g.heal(1) : (g.hearts += 1); } catch (err) {} toast(ctx, `Leech: +${g.healthText?.() || '1 heart'}`); }
       fx(ctx, 'sparkle', _a.set(p.pos.x, p.pos.y + 1.2, p.pos.z), { count: 14, color: 0xff3b6b, speed: 3 }); sfx(ctx, 'heal', p.pos);
     } }),
 ].filter(Boolean);

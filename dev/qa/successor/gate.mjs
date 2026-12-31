@@ -34,11 +34,11 @@ let checks = [
   `dev/qa/w3_chunks.mjs --dist ${DIST}`, 'dev/qa/sizes43.browser.mjs', 'dev/qa/rewind.sweep.mjs --slice', `dev/qa/skySettingsBrowser.mjs --dist ${DIST}`, `dev/qa/skyboxBrowser.mjs --dist ${DIST}`,
   ...['1/3', '2/3', '3/3'].map((s) => `dev/qa/sizes43.mjs --shard=${s}`),
 ];
-const SPLIT = { footing: [4, ' --coarse'], stillCamera: [4, ''], tunnelDrive: [4, ''], newKartTunnel: [4, ''] }; // every piece in the game: in parts, side by side
+const SPLIT = { footing: [4, ' --coarse'], stillCamera: [4, ''], tunnelDrive: [4, ''], newKartTunnel: [4, ''], 'comeBack.sweep': [3, ''] }; // every piece in the game: in parts, side by side
 checks = [...new Set(checks)].flatMap((c) => { const s = SPLIT[path.basename(c, '.test.mjs')]; return s ? Array.from({ length: s[0] }, (_, i) => `${c} ${i + 1}/${s[0]}${s[1]}`) : [c]; }).filter((c) => (!has('quick') || !SLOW.has(c)) && (!only.length || only.some((o) => c.includes(o))));
 
 const TIMING = /\/handheldUi\.test\.mjs/;
-const PLAYED = /\/(insideEditor|insideLootEditor|shift_crouch|deathZonesBrowser|livesBrowser|settingsBrowser)\.test\.mjs/; // timed by the clock and not about pixels: drawn small, so a slow machine keeps up
+const PLAYED = /\/(insideEditor|insideLootEditor|shift_crouch|deathZonesBrowser|livesBrowser|settingsBrowser|doors)\.test\.mjs/; // timed by the clock and not about pixels: drawn small, so a slow machine keeps up
 const run = (cmd, argv, log) => new Promise((done) => {
   const t0 = Date.now(); let text = '';
   const p = spawn(cmd, argv, { cwd: ROOT, detached: true, env: { ...process.env, QA_DIST: DIST, ...(PLAYED.test(argv[0]) ? { QA_DPR: '0.5' } : {}) } });

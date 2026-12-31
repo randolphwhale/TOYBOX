@@ -23,6 +23,7 @@
 // object3D.userData.keepOnRewind = true: a mesh pool added to the play root after the image was taken stays there.
 //
 // Setting: level.settings.onDeath
+//   settings.comeBack and props.$dies   what differs from that, by kind of thing or for one piece: stays.js puts it back as it was now
 //   'checkpoint' everything goes back      'keep' only the hero goes back (the behaviour up to Build 42)
 //   absent       'checkpoint', except in match-like modes (matchLike below), where a death is part of one running match
 //
@@ -34,6 +35,7 @@ import { CollisionWorld } from '../collision/CollisionWorld.js';
 import { orderedClear, isKept, REWIND_TABLES } from './rewindOrder.js';
 import { isDisplay, afterRewind } from '../ui/handheld/shown.js';
 import { deathRule } from './deathRule.js';
+import { createStays } from './stays.js';
 export { DEATH_RULES, deathRule, matchLike } from './deathRule.js';
 
 const KEEP_IMAGES = 3; // checkpoints whose image is kept (older ones fall back to the nearest newer image)
@@ -205,6 +207,7 @@ export function createRewind(world) {
   // A system made after an image was taken (the bag that appears with the first material, a kit that finished loading) has no
   // place in it. Its state at birth is recorded instead, so a rewind past its birth leaves it as new rather than half used.
   const births = []; let seq = 0;
+  const stays = createStays(world, { Image, skipSet, hooks }); // what does not go back while the rest does
   function born(sys, h) {
     if (!start) return;
     const skip = skipSet(); for (const e of world.entities) skip.add(e); skip.add(world.player); skip.add(world.player?.body);
@@ -253,19 +256,19 @@ export function createRewind(world) {
       try { for (const o of typeof h.roots === 'function' ? h.roots() : h.roots || []) im.visit(o); if (h.get) { r.v = h.get(); im.visit(r.v); } } catch (e) { console.error('[rewind] capture ' + (h.name || ''), e); }
     }
     for (const t of REWIND_TABLES) im.visit(t);
-    im.drain();
+    im.drain(); stays.mark(im);
     im.weakTables([ctx, world, world.player, world.player?.body, ...world.entities].filter(Boolean));
     stats.captures++; stats.ms = now() - t0; stats.objects = im.seen.size;
     return im;
   }
 
   function apply(im) {
-    const ctx = world.ctx, t0 = now();
+    const ctx = world.ctx, t0 = now(), mix = stays.mixed ? stays.before(im) : null;
     try { world._actorBatch?.release?.(); } catch (e) { console.error('[rewind] actor batch', e); }
     // 1. what appeared since goes away properly (listeners, instances, sounds), what left since comes back below
     const had = new Set(im.entities);
     world._rulesTearing = true;
-    for (const e of world.entities.concat(world._spawnQ)) if (!had.has(e)) { try { world._remove(e); } catch (err) { console.error('[rewind] remove', err); } }
+    for (const e of world.entities.concat(world._spawnQ)) if (!had.has(e) && !mix?.holds(e)) { try { world._remove(e); } catch (err) { console.error('[rewind] remove', err); } }
     world._spawnQ = []; world._despawnQ = [];
     // systems that started since: shared ones (reachable from ctx, or built in) stay and go back to their first state below;
     // a run that belongs to a piece (waves, a match) ends
@@ -319,7 +322,9 @@ export function createRewind(world) {
     for (const r of im.hooks) { if (r.h.set) { try { r.h.set(r.v); } catch (e) { console.error('[rewind] restore ' + (r.h.name || ''), e); } } }
     for (const [h, v] of kept) { try { h.put?.(v); } catch (e) { console.error('[rewind] put ' + (h.name || ''), e); } }
     if (im.sky) { try { ctx.sky?.restore?.(im.sky); } catch (e) { console.error('[rewind] sky', e); } }
+    try { mix?.after(); } catch (e) { console.error('[rewind] stays', e); }
     world._rulesTearing = false;
+    try { mix?.spawn(); } catch (e) { console.error('[rewind] stays', e); }
     // 6. displays
     for (const h of hooks) if (h.after) { try { h.after(); } catch (e) { console.error('[rewind] after ' + (h.name || ''), e); } }
     stats.rewinds++; stats.applyMs = now() - t0;
@@ -329,7 +334,8 @@ export function createRewind(world) {
   const api = {
     rewindSkip: true, stats, hooks,
     get rule() { return deathRule(world.level); },
-    get active() { return deathRule(world.level) === 'checkpoint'; },
+    get active() { return stays.any; },
+    stays,
     get ready() { return !!start; },
     add(h) { if (!h) return () => {}; hooks.add(h); born(null, h); return () => hooks.delete(h); },
     started: (sys) => born(sys), // World.registerSystem
@@ -359,7 +365,7 @@ export function createRewind(world) {
     },
     capture, apply, // tests
     imageFor: (cp) => images.get(cp) || null, get startImage() { return start; },
-    reset() { hooks.clear(); images.clear(); births.length = 0; start = latest = pending = null; wantStart = true; },
+    reset() { stays.reset(); hooks.clear(); images.clear(); births.length = 0; start = latest = pending = null; wantStart = true; },
   };
   return api;
 }

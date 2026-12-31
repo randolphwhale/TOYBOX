@@ -28,7 +28,7 @@ const nextStep = (type, label, n, props) => ({ say: `Select the last piece and p
 export default [
   {
     id: 'b7-kart', track: 'B7', title: 'Kart: Loop and Rivals', minutes: 4, blurb: 'Snap pieces, close the loop, race two rivals', keywords: 'kart race track piece loop rival item box',
-    start: () => kitLevel('kart', 'Pebble Loop', [['ground_slab', [12, 0, 15], { scale: [8, 1, 9] }], ['kt_grid', [0, 1, 0], { props: { length: 30, gridSlots: 4 } }], ['kart_racer', [3, 1.4, 20], { props: { number: 1 } }]], { ground: false, startZ: 20, settings: {} }),
+    start: () => kitLevel('kart', 'Pebble Loop', [['ground_slab', [12, 0, 15], { scale: [8, 1, 9] }], ['kt_grid', [0, 1, 0], { props: { length: 30, gridSlots: 4 } }], ['ladmobile', [3, 1.4, 20]]], { ground: false, startZ: 20, settings: {} }),
     finish: { say: 'A closed loop, an item box and two rivals: a race. Track Doctor (in the command search) checks bigger circuits for you.' },
     steps: [
       { ...nextStep('kt_hairpin', 'Hairpin', 1), say: 'Select the **Start Grid** and press **Next piece** on the floating bar, then pick **Hairpin**.', sub: 'Each new piece snaps onto the open end and gets selected, ready for the next.', target: { part: 'kt_grid' } },

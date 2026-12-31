@@ -233,7 +233,7 @@ export class KartRace {
   _givePlayerKart() {
     const ctx = this.ctx, pr = this.playerRec, p = ctx.player; if (!ctx.spawn) return null;
     const phys = this.kit.physics; const reg = ctx.registry;
-    const type = phys?.kartType || (reg?.getDef?.('kart_racer') ? 'kart_racer' : reg?.getDef?.('kt_kart') ? 'kt_kart' : 'kart');
+    const type = (ctx.level?.ext?.kart?.setup?.body && 'kart_racer') || phys?.kartType || (reg?.getDef?.('kart_racer') ? 'kart_racer' : reg?.getDef?.('kt_kart') ? 'kt_kart' : 'kart');
     const {body,wheels,kite,paint,number,driver}=ctx.level?.ext?.kart?.setup || {};
     const setup=body?{body,wheels,kite,paint,number,driver,cc:this.opts.cls}:{};
     let e = null; try { e = ctx.spawn(type, { pos: [pr.gridPos.x, pr.gridPos.y, pr.gridPos.z], yawRad: pr.gridYaw, yaw: (pr.gridYaw * 180) / Math.PI, props: { $raceKart: true, ...setup } }); } catch (err) { console.error('[kart race] player kart', err); }

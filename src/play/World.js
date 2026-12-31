@@ -612,6 +612,7 @@ export class World {
       if (e.body?.vel?.isVector3) e.body.vel.copy(v); else if (e.vel?.isVector3) e.vel.copy(v); else e.vel = v;
     }
     if (opts.owner) e.spawner = opts.owner;
+    this.rewind?.stays.born(e);
     if (isProj(e)) { const pl = this._projList; pl.push(e); if (pl.length > MAX_PROJECTILES) { let k = 0; for (const x of pl) if (x.alive !== false) pl[k++] = x; pl.length = k; while (pl.length > MAX_PROJECTILES) this.despawn(pl.shift()); } }
     if (e.object3D && !e.object3D.parent) this.root.add(e.object3D);
     this._place(e);
@@ -865,6 +866,7 @@ export class World {
     this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
     if(!eyes)this.gravity?.camera(dt);
     this.ctx.kits?.view?.afterCamera?.();
+    this._joins?.reveal(this.deps.camera);
     // These meshes are siblings of the player, so sample them only after
     // the final scene-space pose, view correction and camera are known.
     if (dt>0) p?.model?.finishTrails?.(p,!!eyes);

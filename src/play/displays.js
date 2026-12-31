@@ -37,7 +37,7 @@ export function createDisplays(ctx) {
     needed: (id) => here().has(id) || late.has(id),
     set(id, on) { if (id === 'sparks' && on !== false) id = 'coins'; /* rules from when shops took sparks */ if (!SYSTEM[id]) return false; if (on == null) ruled.delete(id); else { ruled.set(id, !!on); if (on) until.set(id, time + MOMENT); else until.delete(id); } D.version++; return true; },
     state(id) {
-      const s = SYSTEM[id], row = rows[id] || {}; if (!s) return 'on'; if (row.on === false) return 'off';
+      const s = SYSTEM[id], row = rows[id] || {}; if (!s) return 'on'; if (row.on === false || (s.optional && row.on !== true && !ruled.get(id))) return 'off';
       const moment = () => (time < (until.get(id) ?? -1) || ask(s.hold, ctx) ? 'on' : 'rest');
       if (ruled.get(id) && row.first === 'rule' && row.show === 'matters') return moment(); // the rule was its first appearance
       if (ruled.has(id)) return ruled.get(id) ? 'on' : ask(s.urgent, ctx) ? 'on' : D.needed(id) && !cutscene() ? moment() : 'off';

@@ -26,7 +26,7 @@ const fin0 = (v) => (Number.isFinite(v) ? v : 0);
 const wrapA = (a) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
 const _l = [0, 0], _q = [0, 0], _w = [0, 0], _g = [0, 0], _q3 = [0, 0];
 const _n = new THREE.Vector3(), _n2 = new THREE.Vector3();
-const _rng = [0, 0, 0, 0], _ray = [];
+const _rng = [0, 0, 0, 0], _ray = [], _rw = [0, 0];
 const FINE_MAX = 256;   // a collider covering more fine cells than this goes to the coarse grid
 const COARSE = 64;      // coarse cell size (m)
 const COARSE_MAX = 256; // ... and more coarse cells than this (> ~1 km square) goes to the huge list
@@ -172,7 +172,7 @@ export class CollisionWorld {
     const prevGround = body.groundCollider;
     // walking up a slope: the footprint's leading edge sits higher than the centre, so a ledge at the top of a ramp
     // must be measured from the slope height under the contact point, not from the feet (see _horizontal)
-    body._slopeGround = wasGrounded && prevGround && prevGround.curvedTop && prevGround.enabled && !prevGround.removed ? prevGround : null;
+    body._slopeGround = wasGrounded && prevGround && prevGround.curvedTop && prevGround.enabled && !prevGround.removed ? prevGround : null; this._ramp = body._slopeGround;
 
     // 1. carry by moving ground collider (linear + yaw about its pivot)
     body.carryYaw = 0; body.platformVel.set(0, 0, 0); body.squeezedBy = null; body._carried = false; body.pushedBy = null; this._dt = dt; this._pg = wasGrounded ? prevGround : null;
@@ -228,6 +228,7 @@ export class CollisionWorld {
       const prevFeet = p.y;
       p.y += (v.y * dt) / n;
       gBest = this._vertical(body, cands, r, H, step, snap, grounded, prevFeet);
+      if (gBest && grounded && gBest === this._pg) this._keepFirm(body, gBest, cosMax);
       if (gBest && this._offSteep) { this._horizontal(body, cands, r, H, step, cosMax); gBest = this._vertical(body, cands, r, H, step, snap, true, p.y) || gBest; }
       grounded = !!gBest;
       // p3_motion_cam: just left a tilting solid (including a slide into open air): from now on its slope is a moving
@@ -550,10 +551,16 @@ export class CollisionWorld {
     // a body held against it was let in and thrown out by turns. So his own ground is judged by its rise over a window that moves along
     // the ray in half steps (whole ones for wide bodies such as karts, which cost more), and another face by all it rises beyond a walkable slope since the lowest place on the way (`low`).
     const K = Math.max(6, Math.ceil(maxT / 0.07)), W = maxT / K, half = !flank && K < 9 ? 2 : 1, dt = W / half, wide = step + W * tanM, H = _ray;
-    const at = (t) => { // height he has to get over at t along the ray: the feet's own where nothing stands in the way
-      const sx = lx + ux * t, sz = lz + uz * t; if (!c.inFoot(sx, sz)) return feet; // the footprint's outer edge is handled by _solidPush
-      const top = c.topLocal(sx, sz); if (top <= feet + 1e-4) return feet; // below the feet
-      const bot = c.bottomLocal(sx, sz); return bot >= head - 0.02 || top <= bot ? feet : top; // under it
+    // The slope he walks on goes on under the ray: what it leads up to is measured from there, not from his feet (as in _solidPush). Measured
+    // from the feet, land cut by a pipe stopped him half a metre before the top of every ramp that runs up to it.
+    const up = flank && this._ramp && this._ramp !== c ? this._ramp : null, foot = (t) => {
+      if (!up) return feet; c.dirToWorld(lx + ux * t, lz + uz * t, _rw); const x = _rw[0] + c.cx, z = _rw[1] + c.cz; if (!up.contains(x, z)) return feet;
+      const y = up.worldTop(x, z); return y > feet && y <= feet + t * tanM + 0.02 ? y : feet;
+    };
+    const at = (t) => { // height he has to get over at t along the ray: the ground's own where nothing stands in the way
+      const sx = lx + ux * t, sz = lz + uz * t; if (!c.inFoot(sx, sz)) return foot(t); // the footprint's outer edge is handled by _solidPush
+      const top = c.topLocal(sx, sz); if (top <= feet + 1e-4) return foot(t); // below the feet
+      const bot = c.bottomLocal(sx, sz); return bot >= head - 0.02 || top <= bot ? foot(t) : top; // under it
     };
     const before = (t) => (t > 0 && !flat ? at(t) : feet);
     let low = feet; H[0] = feet;
@@ -768,6 +775,10 @@ export class CollisionWorld {
       if (f <= 0) break;
       c.gradient(p.x, p.z, useBottom ? 'bottom' : 'top', _g);
       const gl = Math.hypot(_g[0], _g[1]);
+      // Back at his feet, past the foot of the slope or on the level before it: he is out. (Taken for a plateau, it put him up on the slope
+      // he had just been pushed off, so that he ran into the foot of a hill, was thrown back and slid down it, over and over.)
+      // Only the player uses this slope rule. Patrols need the side contact below to turn away.
+      if (body.wallDeg && k && gl < 1e-3 && f < 0.003) break;
       if (gl < 1e-3) { // flat plateau of solid around the centre (inside a cliff / wall of the field): no gradient to follow
         p.x = sx; p.z = sz;
         if (c.isField) return this._fieldEscape(body, c, c.toLocal(p.x, p.z, _l), r, H, step, top - feet);
@@ -813,6 +824,31 @@ export class CollisionWorld {
     }
     return true;
   }
+  // player only: does the slope under his middle run up to the edge of c beside him (_q, height top)? Then he stands on the slope. Held up
+  // by that edge, he stood in the air over the last stretch of every ramp that meets a block, higher the steeper it was.
+  _leadsUp(body, cands, c, l, top, cosMax) {
+    const p = body.pos; c.dirToWorld(_q[0] - l[0], _q[1] - l[1], _w); const x = p.x + _w[0], z = p.z + _w[1], qx = _q[0], qz = _q[1]; let yes = false;
+    for (const g of cands) {
+      if (g === c || !g.enabled || !g.solid || !g.curvedTop || g.round || !g.contains(p.x, p.z)) continue;
+      const here = g.worldTop(p.x, p.z); if (here > top || here < top - body.radius * 1.25 || here - g.worldBottom(p.x, p.z) < 1e-6) continue;
+      const n = g.toLocal(x, z, _g); g.closestLocal(n[0], n[1], _q3);
+      if (Math.hypot(n[0] - _q3[0], n[1] - _q3[1]) < 0.15 && Math.abs(g.topLocal(_q3[0], _q3[1]) - top) < 0.15 && g.normalAt(p.x, p.z, _n).y >= cosMax - 0.012) { yes = true; break; }
+    }
+    _q[0] = qx; _q[1] = qz; return yes;
+  }
+  // player only: walking across a slope that gets too steep to stand on, he keeps to the line where it does, down along it. On that line itself
+  // he stood and slid by turns.
+  _keepFirm(body, c, cosMax) {
+    if (!body.wallDeg || body.sliding || !c.curvedTop || c.round || c.moving || c.flags.quarterPipe) return;
+    const p = body.pos, v = body.vel, lim = cosMax - 0.004; if (c.normalAt(p.x, p.z, _n).y >= lim || !c.contains(body._sx0, body._sz0) || c.normalAt(body._sx0, body._sz0, _n2).y < cosMax - 0.012 || _n2.y - _n.y > 0.06) return; // (at an edge, where it is steep all at once, he is stopped as ever)
+    for (const k of body.contacts) if (k.kind === 'side' && k.collider !== c) return; // between two pieces the other one has its say
+    const l = Math.hypot(_n.x, _n.z), nx = _n.x / l, nz = _n.z / l; if (v.x * nx + v.z * nz > 0.5 * Math.hypot(v.x, v.z)) return; // on his way down
+    for (let k = 1; k <= 12; k++) {
+      const x = p.x + nx * k * 0.0125, z = p.z + nz * k * 0.0125; if (!c.contains(x, z)) return;
+      const y = c.worldTop(x, z); if (y > p.y + 1e-4) return; if (c.normalAt(x, z, _n2).y < lim) continue;
+      p.x = x; p.z = z; p.y = y; this._wall(body, c, nx, nz); return;
+    }
+  }
   // the first solid column of c from the local point l toward its middle, no farther than max: sets _q, returns how far (-1: none)
   _nearSolid(c, l, max) {
     const far = Math.hypot(l[0], l[1]); if (far < 1e-6) return -1; const ux = -l[0] / far, uz = -l[1] / far, solid = (k) => { const x = l[0] + ux * k, z = l[1] + uz * k; return c.inFoot(x, z) && c.topLocal(x, z) - c.bottomLocal(x, z) > 1e-6; };
@@ -841,6 +877,7 @@ export class CollisionWorld {
         const centre = c.topLocal(_q[0], _q[1]);
         let top = centre;
         if (d > 1e-4 && c.curvedTop && this._risesFrom(body, c, l, d, centre)) continue;
+        if (d > 1e-4 && body.wallDeg && this._leadsUp(body, cands, c, l, top, cosMax)) continue;
         // A tilted narrow box can pass under the rim of the feet while the
         // centre column still hits its steep flank. Land on its upper edge
         // if that edge is within step range and the support disc.

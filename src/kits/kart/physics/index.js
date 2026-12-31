@@ -42,6 +42,8 @@ import { SafeSpots } from '../../../play/safeSpots.js';
 import { driveBody } from '../drive/body.js';
 import { DriveFx } from '../drive/fx.js';
 import { getFamily } from '../../../input/glyphs.js';
+import { OWN_KARTS } from '../../../parts/ownKarts.js';
+import { hereFor } from '../../../systems/pieceEra.js';
 import { FEEL, USUAL, SLIDERS, SPARKS } from '../../../play/kartFeel.js';
 import { Recorder } from '../drive/record.js';
 
@@ -769,8 +771,8 @@ export class KartEntity extends Entity {
     super(part, ctx);
     const pr = part.props || {};
     this.mountable = true; this.isKart = true; this.usesJump = true; this.seatOffset = [0, 0.55, -0.25]; this.riderPose = 'sit'; this.alwaysActive = true; this.noSlow = true;
-    this.stats = kartStats(pr.body || 'sprocket', pr.wheels || 'standard', pr.kite || 'standard', DRIVER_FOR(ctx, pr));
-    this.refs = this.object3D.userData?.refs || {}; this.vis = this.refs.vis || null; this.vel = new THREE.Vector3(); this.aiControl = null;
+    this.stats = kartStats(OWN_KARTS[part.type] ? part.type : pr.body || 'sprocket', pr.wheels || 'standard', pr.kite || 'standard', DRIVER_FOR(ctx, pr));
+    this.refs = this.object3D.userData?.refs || {}; this.vis = this.refs.vis || null; if (this.refs.boxes) this.rideBoxes = this.refs.boxes; this.vel = new THREE.Vector3(); this.aiControl = null;
     this.rider = null; this.inp = null; this.sparkT = 0; this.engineT = 0; this.t = 0; this.startWindow = this.stats.traits.startWindow || 1;
     this._ctl = { steer: 0, throttle: 0, brake: 0, drift: false, hop: false, trick: false, respawn: false };
     this.setDrive(ctx.level?.settings?.kartDrive !== 'old'); // 'old': the driving before 28 December 2026, kept to compare with and for the rivals
@@ -868,7 +870,8 @@ export class KartEntity extends Entity {
       if (!h.kiss && h.q > 0.45 && this.rider?.model?.who === 'lass' && this.rider.model.lad?.kartTrick) { h.kiss = true; this.fx?.kiss(this, ctx); }
       if (h.q >= 1) this.heroTrick = null;
     }
-    for (const w of r.wheels || []) w.rotation.x += (sp / 0.32) * dt;
+    (r.wheels || []).forEach((w, i) => { w.rotation.x += (sp / (r.radii?.[i] || 0.32)) * dt; });
+    if (r.helm) r.helm.rotation.z = k.steerVis * 0.9;
     for (const f of r.fronts || []) f.rotation.y = -k.steerVis * 0.45;
     if (r.drum) r.drum.rotation.x += (sp / 0.5) * dt;
     if (r.key) r.key.rotation.z += dt * (2 + Math.abs(sp) * 0.3);
@@ -964,11 +967,11 @@ export function createBody(owner, ctx, o = {}) { return new KartBody(owner, ctx,
 export function createKart(part, ctx) { return new KartEntity(part, ctx); }
 export function spawnKart(ctx, o = {}) {
   const p = o.pos || [0, 0, 0]; const yaw = Number.isFinite(o.yawRad) ? o.yawRad : 0;
-  return ctx.spawn?.('kart_racer', { pos: Array.isArray(p) ? p : [p.x, p.y, p.z], yaw: (yaw * 180) / Math.PI, yawRad: yaw, props: { body: 'sprocket', wheels: 'standard', kite: 'standard', paint: 'red', ...(o.props || {}) } }) || null;
+  return ctx.spawn?.(o.props?.body ? 'kart_racer' : hereFor('kart_racer', ctx.level), { pos: Array.isArray(p) ? p : [p.x, p.y, p.z], yaw: (yaw * 180) / Math.PI, yawRad: yaw, props: { ...(o.props || {}) } }) || null;
 }
 export function install(ctx) {
   ensureSystem(ctx);
-  return { kartType: 'kart_racer', FEEL, USUAL, SLIDERS, createBody, createKart, spawnKart, TUNE, HITS, TIER_COLORS, karts: () => (ctx.worldRef?.entities || []).filter((e) => e?.isKart && e.kb) };
+  return { kartType: hereFor('kart_racer', ctx.level), FEEL, USUAL, SLIDERS, createBody, createKart, spawnKart, TUNE, HITS, TIER_COLORS, karts: () => (ctx.worldRef?.entities || []).filter((e) => e?.isKart && e.kb) };
 }
 export const id = 'kart_physics';
 setKartCore({ createKart, createBody, spawnKart, TUNE });

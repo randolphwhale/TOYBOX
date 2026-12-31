@@ -14,15 +14,15 @@ const puff = (ctx, kind, pos, o) => { try { ctx?.particles?.burst?.(kind, pos, o
 // wings that fold out of the kart's sides: cloth over a bent spar, in the kart's own paint with a cream band, a light tail to each tip
 const PAINT = { red: 0xee3b34, blue: 0x3b7df0, green: 0x3fb850, yellow: 0xffc928 };
 class Wings {
-  constructor(paint) {
+  constructor(paint, at = [0.55, 0.72, -0.1]) {
     this.group = new THREE.Group(); this.group.name = 'kartWings'; this.open = 0; this.v = 0; this.sides = []; this.flex = 0;
-    const cloth = new THREE.MeshStandardMaterial({ color: PAINT[paint] || PAINT.red, roughness: 0.7, side: THREE.DoubleSide }), band = new THREE.MeshStandardMaterial({ color: 0xfff3dc, roughness: 0.7, side: THREE.DoubleSide }), bar = new THREE.MeshStandardMaterial({ color: 0xffc928, roughness: 0.5 }); this.trail = glow(0xffffff, 0.4); this.mats = [cloth, band, bar, this.trail];
+    const cloth = new THREE.MeshStandardMaterial({ color: PAINT[paint] || paint || PAINT.red, roughness: 0.7, side: THREE.DoubleSide }), band = new THREE.MeshStandardMaterial({ color: 0xfff3dc, roughness: 0.7, side: THREE.DoubleSide }), bar = new THREE.MeshStandardMaterial({ color: 0xffc928, roughness: 0.5 }); this.trail = glow(0xffffff, 0.4); this.mats = [cloth, band, bar, this.trail];
     const n = 8, edge = (q) => ({ x: 2.7 * q, y: 0.62 * Math.sin(q * 1.9), lead: 0.5 - 0.85 * q * q, chord: 1.55 - 0.85 * q - (q > 0.9 ? 0.25 : 0) }), sheet = (a, b) => {
       const p = [], idx = []; for (let i = 0; i <= n; i++) { const q = a + ((b - a) * i) / n, e = edge(q); for (let j = 0; j <= 4; j++) { const c = j / 4, scallop = j === 4 ? 0.13 * Math.abs(Math.sin(q * Math.PI * 4)) : 0; p.push(e.x, e.y + 0.16 * Math.sin(c * Math.PI) - 0.05 * c, e.lead - e.chord * c + scallop); if (i && j) { const k = i * 5 + j; idx.push(k - 6, k - 1, k - 5, k - 5, k - 1, k); } } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
     const curve = new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map((q) => { const e = edge(q); return new THREE.Vector3(e.x, e.y, e.lead); })); this.shapes = [sheet(0, 0.62), sheet(0.62, 0.84), sheet(0.84, 1), new THREE.TubeGeometry(curve, 14, 0.055, 7), new THREE.SphereGeometry(0.1, 10, 8), new THREE.BoxGeometry(0.05, 0.05, 1).translate(0, 0, -0.5)];
     for (const s of [1, -1]) {
-      const h = new THREE.Group(); h.position.set(s * 0.55, 0.72, -0.1); const f = new THREE.Group(); f.scale.x = s; h.add(f); const tip = edge(1);
+      const h = new THREE.Group(); h.position.set(s * at[0], at[1], at[2]); const f = new THREE.Group(); f.scale.x = s; h.add(f); const tip = edge(1);
       this.shapes.slice(0, 4).forEach((g, i) => { const m = new THREE.Mesh(g, [cloth, band, cloth, bar][i]); m.castShadow = true; f.add(m); }); const knob = new THREE.Mesh(this.shapes[4], bar); knob.position.set(tip.x, tip.y, tip.lead); f.add(knob);
       const tail = new THREE.Mesh(this.shapes[5], this.trail); tail.position.set(tip.x, tip.y, tip.lead - 0.6); f.add(tail); this.group.add(h); this.sides.push({ s, h, f, tail });
     }
@@ -43,16 +43,17 @@ const _r = new THREE.Vector3(), _p = new THREE.Vector3();
 export class DriveFx {
   constructor(kart) {
     this.kart = kart; this.t = 0; this.next = 0; this.group = new THREE.Group(); this.group.name = 'driveFx'; kart.vis?.add(this.group);
+    const own = kart.refs?.fx || {}, [px, py, pz] = own.pipes || [0.24, 0.42, -1.05], [sx, sy, sz] = this.at = own.sparks || [0.72, 0.2, -0.95]; // a kart may say where its pipes and tyres are
     const star = spark(), flame = flameShape(); this.shapes = [star, flame];
     this.hot = glow(SPARKS[1]); this.white = glow(0xffffff); this.orange = glow(0xff8a1e, 0.9); this.yellow = glow(0xffe27a);
-    this.sparks = []; for (const x of [-0.72, 0.72]) for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(star, i ? this.white : this.hot); m.position.set(x, 0.2, -0.95 - i * 0.02); m.renderOrder = 3; this.group.add(m); this.sparks.push(m); }
-    this.flames = []; for (const x of [-0.24, 0.24]) for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(flame, i ? this.yellow : this.orange); m.position.set(x, 0.42, -1.05); m.renderOrder = 3; this.group.add(m); this.flames.push([m, i ? 0.6 : 1]); }
+    this.sparks = []; for (const x of [-sx, sx]) for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(star, i ? this.white : this.hot); m.position.set(x, sy, sz - i * 0.02); m.renderOrder = 3; this.group.add(m); this.sparks.push(m); }
+    this.flames = []; for (const x of [-px, px]) for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(flame, i ? this.yellow : this.orange); m.position.set(x, py, pz); m.renderOrder = 3; this.group.add(m); this.flames.push([m, i ? 0.6 : 1]); }
     // wind: thin streaks standing round the way ahead, passing back over the kart
     const n = 16; this.wind = new THREE.InstancedMesh(new THREE.BoxGeometry(0.014, 0.014, 1.9), glow(0xffffff, 0.5), n); this.wind.frustumCulled = false; this.wind.renderOrder = 3; this.lanes = Array.from({ length: n }, (_, i) => [((i * 0.618) % 1) * Math.PI * 1.25 - 0.12 * Math.PI, 2.5 + ((i * 0.37) % 1) * 1.7, (i * 0.53) % 1]); this.group.add(this.wind); this.m = new THREE.Matrix4(); this.gust = 0;
   }
   update(dt, ctx) {
     const e = this.kart, k = e.kb, sp = Math.abs(k.speed); this.t += dt; this.next -= dt;
-    if (!this.wings && k.gliding) { this.wings = new Wings(e.part?.props?.paint); e.vis?.add(this.wings.group); } this.wings?.update(dt, k);
+    if (!this.wings && k.gliding) { this.wings = new Wings(e.refs?.fx?.color || e.part?.props?.paint, e.refs?.fx?.wings); e.vis?.add(this.wings.group); } this.wings?.update(dt, k);
     const slide = k.mode === 'rail' && k.railHop <= 0, wall = k.mode === 'wall', drifting = (!!k.driftDir && k.hopT <= 0 && !k.airborne) || slide || wall || k.coping || (k.jumpT > 0 && k.tier > 0), n = k.tier, boost = k.boostT > 0;
     this.hot.color.setHex(SPARKS[n]); const grow = n ? 0.75 + n * 0.22 : 0;
     this.sparks.forEach((m, i) => { m.visible = drifting && n > 0; const q = 0.75 + 0.35 * Math.sin(this.t * 61 + i * 2.1); m.scale.setScalar(grow * q * (i % 2 ? 0.5 : 1)); m.rotation.z = this.t * (i % 2 ? -23 : 19) + i; });
@@ -62,7 +63,7 @@ export class DriveFx {
     if (this.next <= 0) {
       this.next = 0.045; const right = _r.crossVectors(k.fwd, k.upV), at = (x, z) => _p.copy(e.pos).addScaledVector(right, x).addScaledVector(k.fwd, z).addScaledVector(k.upV, 0.1 + k.lift).clone();
       if (slide) { puff(ctx, 'sparkle', at(0, -0.3), { count: 2, color: n ? SPARKS[n] : 0xffe27a, speed: 4.5 }); puff(ctx, 'sparkle', at(0, 0.5), { count: 1, color: 0xffffff, speed: 3 }); }
-      else if (drifting) for (const x of [-0.72, 0.72]) puff(ctx, n ? 'sparkle' : 'dust', at(x, -0.9), { count: n ? 1 + (n > 1) : 1, color: n ? SPARKS[n] : 0xeef2f6, speed: n ? 3 : 1, size: n ? undefined : 0.35 });
+      else if (drifting) for (const x of [-this.at[0], this.at[0]]) puff(ctx, n ? 'sparkle' : 'dust', at(x, this.at[2] + 0.05), { count: n ? 1 + (n > 1) : 1, color: n ? SPARKS[n] : 0xeef2f6, speed: n ? 3 : 1, size: n ? undefined : 0.35 });
       if (!k.airborne && sp > 6 && (k.surface.offroad || k.surface.powder)) puff(ctx, 'dust', at(Math.random() < 0.5 ? -0.6 : 0.6, -0.8), { count: 1, color: k.surface.dust, size: 0.3 });
       if (k.underwater && Math.random() < 0.3) puff(ctx, 'bubble', at(0, 0), { count: 1 });
     }

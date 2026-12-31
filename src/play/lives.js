@@ -87,7 +87,7 @@ export function createLives(ctx, world) {
   function pay() {
     const s = save(), n = s.owed || 0, g = ctx.game; delete s.owed; payT = 0;
     if (waiting) { waiting = 0; if (L.left === 1) g.toast?.('Last life!'); }
-    if (n > 0) { const had = g.coins; g.addCoins(-n); const gone = had - g.coins; lost += gone; const kept = ctx.journey?.store('purse'); if (kept?.coins > 0) kept.coins = Math.max(0, kept.coins - gone); } // kept: what a restart of the level would hand back
+    if (n > 0) { const had = g.coins; ctx.rewind?.stays.paying(() => g.addCoins(-n)); const gone = had - g.coins; lost += gone; const kept = ctx.journey?.store('purse'); if (kept?.coins > 0) kept.coins = Math.max(0, kept.coins - gone); } // kept: what a restart of the level would hand back
   }
 
   offs.push(ctx.events?.on?.('playerDied', died), ctx.events?.on?.('respawn', () => { if (!L.holding) payT = PAY_DELAY; }));
