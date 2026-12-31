@@ -1,4 +1,4 @@
-// "When the hero dies" in the real editor: the presets and the six rows for a game and a level, the way back, one placed piece; then the level is
+// "When the hero dies" in the real editor: the presets and the five rows for a game and a level, the way back, one placed piece. Then the level is
 // played: he falls, the enemy is back and the coin is not. The rules themselves: comeBack.test.mjs.
 //   npx vite build --outDir /tmp/qa/dist && node dev/qa/successor/comeBackBrowser.test.mjs [--dist DIR] [--shots DIR]
 import assert from 'node:assert/strict';
