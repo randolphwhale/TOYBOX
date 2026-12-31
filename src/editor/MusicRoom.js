@@ -107,7 +107,7 @@ export function openMusicRoom(ed,key) {
   const sheet=h('div',{class:'sheet'},header,draftBar,transport,order,lanes,desk,side,foot);
   const playhead=h('div',{class:'playhead'});
   const playButton=btn('▶ Play',()=>busy()?stop():play(),'primary play');
-  const recordButton=btn('● Tap record',()=>{if(armed){stop();return;}play(lead);armed=true;showTransport();},'record');
+  const recordButton=btn('● Tap record',()=>{if(armed){stop();return;}play(lead);armed=!!run;showTransport();},'record');
   recordButton.title='Play the tune and tap the key names beside the grid to add notes in time';
   const count=h('output',{},'Bar 1 · 1');
   transport.append(playButton,recordButton,count,
@@ -130,18 +130,40 @@ export function openMusicRoom(ed,key) {
   }
   function stop(){
     mapStop?.();mapStop=null;run?.();sound?.();run=sound=null;listening=false;
-    pulse=-1; armed=false; count.textContent='Bar 1 · 1';
+    cancelAnimationFrame(frame);pulse=-1; armed=false; count.textContent='Bar 1 · 1';
     showTransport();showPulse();
   }
   function play(countIn=false){
     stop();
-    run=previewScore(song,step=>{
-      pulse=step;
-      count.textContent='Bar '+(1+Math.floor(step/(song.sig*4)))+' · '+(1+Math.floor(step/4)%song.sig);
-      showPulse();
-    },null,simulate?testInputs:null,countIn);
+    run=previewScore(song,null,null,simulate?testInputs:null,countIn);
+    // If the browser cannot open an audio device, previewScore returns only a stop function.
+    if(!run.line16){run=null;return;}
+    follow();
     if(countIn)count.textContent='Counting in…';
     showTransport();
+  }
+  // The line, the lights and the count follow the sound itself, asked anew for every picture, so none can lag behind or drift from it.
+  let frame=0;
+  function follow(){
+    const mine=run, calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let place=null, then=0;
+    const look=now=>{
+      if(run!==mine)return;
+      frame=requestAnimationFrame(look);
+      const at=run.line16();if(at==null)return;
+      // Some browsers move their sound clock in small jumps: glide over those, but never stray from it.
+      const guess=place==null?at:place+(now-then)*song.bpm/15000;
+      place=Math.abs(at-guess)>.3?at:guess+(at-guess)*.15;then=now;
+      const total=size()*song.order.length, spot=place%total, step=Math.floor(spot);
+      if(step!==pulse){
+        pulse=step;
+        count.textContent='Bar '+(1+Math.floor(step/(song.sig*4)))+' · '+(1+Math.floor(step/4)%song.sig);
+        showPulse();
+      }
+      const left=keys[0]?.el.offsetWidth||0; // moved, not laid out anew: a slow machine has better things to do
+      playhead.style.transform='translateX('+(left+((playhead.parentNode?.offsetWidth||0)-left)*((calm?step:spot)%size()/size())).toFixed(1)+'px)';
+    };
+    frame=requestAnimationFrame(look);
   }
   function listen(score){stop();sound=previewScore(score);listening=true;showTransport();}
   // Clip progress, playhead, sounding keys and instrument lights for this step.
@@ -154,10 +176,6 @@ export function openMusicRoom(ed,key) {
     }
     const shown=active>=0&&song.order[active]===pattern();
     playhead.classList.toggle('show',shown);
-    if(shown){
-      playhead.style.transition=step?'left '+(15/song.bpm)+'s linear':'none';
-      playhead.style.setProperty('--at',step/size());
-    }
     const hits=song.tracks.map(l=>active<0?[]:l.notes.filter(n=>n.pattern===song.order[active]&&n.step===step));
     lanes.querySelectorAll('.lane').forEach((el,i)=>el.classList.toggle('hit',!!hits[i]?.length));
     for(const k of keys)k.el.classList.toggle('sounding',shown&&!!hits[k.i]?.some(n=>rowPitch(k.i,n.pitch)===k.pitch));
@@ -753,10 +771,11 @@ export function openMusicRoom(ed,key) {
     rows.forEach(([i,pitch,name],y)=>{
       const black=name.includes('♯'), drumRow=isDrum(song.tracks[i].voice), first=drumRow&&y>0&&!drums&&rows[y-1][0]!==i;
       const shade=(black?' dark':'')+(!drumRow&&pitch%12===0?' root':'')+(first?' top':'');
-      const strike=()=>{
+      const strike=e=>{
+        // A busy page hears of a press late. The press carries its own time, so go by that.
+        const ago=(performance.now()-e.timeStamp)/1000, at=armed?run?.place16(ago>0&&ago<2?ago:0):null;
         audition(i,pitch);
         // Write the tap on the nearest step to what is heard, not the one before it: a tap a hair early belongs to the beat it aims at.
-        const at=armed?run?.place16():null;
         if(at!=null){
           const whole=Math.round(at/span)*span, total=size()*song.order.length, spot=whole%total;
           const p=song.order[Math.floor(spot/size())], step=spot%size();
@@ -765,8 +784,8 @@ export function openMusicRoom(ed,key) {
         }
       };
       // Sound on the press itself: recording taps must not wait for the release.
-      const key=btn(name,e=>{if(!e.detail)strike();},'key'+(black?' black':'')+(drumRow?' drum':'')+(first?' top':''));
-      key.onpointerdown=e=>{if(e.button===0)strike();};
+      const key=btn(name,e=>{if(!e.detail)strike(e);},'key'+(black?' black':'')+(drumRow?' drum':'')+(first?' top':''));
+      key.onpointerdown=e=>{if(e.button===0)strike(e);};
       key.dataset.f='key:'+i+':'+pitch;keys.push({el:key,i,pitch});
       grid.append(key);matrix[y]=[];
       for(let x=0;x<cols;x++){
