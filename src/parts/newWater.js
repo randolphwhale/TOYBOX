@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import waterDefs from './water.js';
 import { scaleOf } from '../gfx/partkit.js';
-import { waterCollider } from '../water/index.js';
-import { gridSurface, discSurface, polySurface, polyContains, walls, rectPts, circlePts, seaSurface, blobSphere, tubeGeometry } from '../water/render.js';
-import { newWater, setBed, rideBed, waterMesh, TONES } from '../water/look.js';
+import { waterSolid } from '../water/solid.js';
+import { polyContains, rectPts, circlePts, seaSurface } from '../water/render.js';
+import { bodyMaterials, setBed, rideBed, waterMesh, TONES } from '../water/look.js';
 import { bedMap, solidsAround } from '../water/bed.js';
 import { lakePoints } from '../water/presets.js';
 
@@ -15,16 +15,11 @@ const swellOf = (part) => SWELL[P(part).surface] ?? SWELL.ripple;
 const flowOf = (part) => { const f = +P(part).flow || 0, y = ((+part.yaw || 0) * Math.PI) / 180; return [Math.sin(y) * f, Math.cos(y) * f]; };
 const group = (kit) => (kit?.group ? kit.group() : new THREE.Group());
 const tag = (g, o) => { g.userData.water = { fresh: true, tint: TONES.water[1], deep: TONES.water[2], ...o }; return g; };
-const wallGeo = (pts, surf) => { // sides, and the underside for water that hangs in the air
-  const g = walls(pts, true), n = g.attributes.position.count, y = g.attributes.position; g.setAttribute('aLow', new THREE.BufferAttribute(Float32Array.from({ length: n }, (_, i) => 1 - y.getY(i)), 1)); void surf; return g;
-};
-const underGeo = (surf) => { const g = surf.clone(), n = g.attributes.position.count; g.deleteAttribute('aEdge'); for (let i = 0; i < n; i++) g.attributes.normal.setXYZ(i, 0, -1, 0); g.setAttribute('aLow', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); return g; };
 
-function pool(part, kit, surf, pts, full) {
-  const g = group(kit), o = { swell: swellOf(part), flow: flowOf(part) }, top = waterMesh(surf, newWater('top', o), 2), side = newWater('wall', o);
-  top.name = 'waterSurface'; top.position.y = full;
-  const sides = new THREE.Group(); sides.name = 'waterSides'; sides.scale.y = full; sides.add(waterMesh(wallGeo(pts), side, 1), waterMesh(underGeo(surf), side, 1));
-  g.add(sides, top); return tag(g, { surfaces: [top], sides: [sides], mats: [top.material, side] });
+function pool(part, kit, pts, full) {
+  const g = group(kit), [sx, sy, sz] = scaleOf(part).map(Math.abs), W = waterSolid(pts, { sx, sz, height: full * sy }), xs = pts.map((p) => p[0] * sx), zs = pts.map((p) => p[1] * sz);
+  const M = bodyMaterials('solid', { swell: swellOf(part), flow: flowOf(part), thick: Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs), full * sy * 2) }), body = new THREE.Group(); body.name = 'waterBody'; body.scale.y = full;
+  body.add(waterMesh(W.geometry, M.back, 1), waterMesh(W.geometry, M.front, 2)); g.add(body); return tag(g, { sides: [body], mats: [M.front] });
 }
 
 // the bed map of a body in play, worked out once everything stands in the world, and again when the water has moved to a new level
@@ -59,16 +54,15 @@ const make = (from, id, label, buildMesh, outline) => { const old = OLD[from]; r
   ...(outline === null ? null : { lieOn: (model, owner, all) => { const mats = model.userData.water?.mats || [], pts = outline?.(owner.part), high = id === 'water_ocean' ? 0 : id === 'water_lake' ? 2 : 1, b = bedOf(owner, pts, all, owner.pos.y + high * Math.abs(owner.scale.y)); for (const m of mats) setBed(m, b); } }), create: (part, ctx) => { const b = old.create(part, ctx); watchBed(b, outline && outline(part)); return b; } }; };
 
 export default [
-  make('water', 'water_block', 'Water', (part, kit) => { const [sx, , sz] = scaleOf(part); return pool(part, kit, gridSurface(4, 4, sx, sz), rectPts(2, 2), 1); }, () => rectPts(2, 2)),
-  make('water_round', 'water_pond', 'Round Pool', (part, kit) => { const [sx, , sz] = scaleOf(part); return pool(part, kit, discSurface(2, sx, sz), circlePts(2, 64), 1); }, () => circlePts(2, 64)),
-  make('water_poly', 'water_lake', 'Lake', (part, kit) => { const [sx, , sz] = scaleOf(part), pts = lakePoints(P(part)); return pool(part, kit, polySurface(pts, sx, sz), pts, 2); }, (part) => lakePoints(P(part))),
-  make('water_sea', 'water_ocean', 'Sea', (part, kit) => { const g = OLD.water_sea.buildMesh(part, kit), was = g.userData.water.surfaces[0], top = waterMesh(seaSurface(), newWater('top', { swell: swellOf(part), flow: flowOf(part) }), 1); top.name = 'seaSurface'; top.frustumCulled = false; top.raycast = () => {}; g.remove(was); g.add(top); return tag(g, { surfaces: [top], mats: [top.material] }); }, () => undefined),
+  make('water', 'water_block', 'Water', (part, kit) => { return pool(part, kit, rectPts(2, 2), 1); }, () => rectPts(2, 2)),
+  make('water_round', 'water_pond', 'Round Pool', (part, kit) => { return pool(part, kit, circlePts(2, 64), 1); }, () => circlePts(2, 64)),
+  make('water_poly', 'water_lake', 'Lake', (part, kit) => { const pts = lakePoints(P(part)); return pool(part, kit, pts, 2); }, (part) => lakePoints(P(part))),
+  make('water_sea', 'water_ocean', 'Sea', (part, kit) => { const g = OLD.water_sea.buildMesh(part, kit), was = g.userData.water.surfaces[0], top = waterMesh(seaSurface(), bodyMaterials('sea', { swell: swellOf(part), flow: flowOf(part) }).front, 1); top.name = 'seaSurface'; top.frustumCulled = false; top.raycast = () => {}; g.remove(was); g.add(top); return tag(g, { surfaces: [top], mats: [top.material] }); }, () => undefined),
   make('water_blob', 'water_ball', 'Water Ball', (part, kit) => { const g = OLD.water_blob.buildMesh(part, kit), fill = g.userData.water.fills[0], s = scaleOf(part); return skin(part, g, fill, 4 * Math.min(...s)); }, null),
   make('water_tube', 'water_pipe', 'Water Tube', (part, kit) => { const g = OLD.water_tube.buildMesh(part, kit), fill = g.userData.water.fills[0]; return skin(part, g, fill, 2 * (+P(part).radius || 1.6) * scaleOf(part)[0]); }, null),
 ];
 function skin(part, g, fill, thick) {
   const geo = fill.children[0].geometry, wob = 0.05 * (P(part).wobble ?? 0.4) / 0.4, o = { swell: wob, thick }; fill.clear();
-  const back = newWater('skin', o), front = newWater('skin', o); back.side = THREE.BackSide; front.side = THREE.FrontSide; fill.add(waterMesh(geo, back, 1), waterMesh(geo, front, 2));
-  return tag(g, { ...g.userData.water, tint: TONES.water[1], deep: TONES.water[2], mats: [back, front] });
+  const { front, back } = bodyMaterials('skin', o); fill.add(waterMesh(geo, back, 1), waterMesh(geo, front, 2));
+  return tag(g, { ...g.userData.water, tint: TONES.water[1], deep: TONES.water[2], mats: [front] });
 }
-void blobSphere; void tubeGeometry; void waterCollider;

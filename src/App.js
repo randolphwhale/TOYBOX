@@ -15,7 +15,7 @@ import { Particles } from './gfx/particles.js';
 import { sfx } from './audio/Sfx.js';
 import { sampleLevel } from './sampleLevel.js';
 import { stampSkybox, wantsSkybox } from './skybox/spec.js';
-import { seesWater } from './water/look.js';
+import { seesWater, beforeFrame as beforeWater } from './water/look.js';
 import { picture, pixelSize, PIXEL_LINES } from './ui/handheld/pane.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { tickCursor } from './input/cursor.js';
@@ -245,7 +245,7 @@ export class App {
     const u = cw / (W2 * size), v = ch / (H2 * size), m = this._pxQuad.material.map;
     m.repeat.set(u, v); m.offset.set((1 - u) / 2, (1 - v) / 2);
     const aspect = this.camera.aspect; this.camera.aspect = W2 / H2; this.camera.updateProjectionMatrix();
-    r.setRenderTarget(rt); r.render(this.scene, this.camera); this._greyWorld(true); r.setRenderTarget(null);
+    beforeWater(r, this.camera, W2, H2); r.setRenderTarget(rt); r.render(this.scene, this.camera); this._greyWorld(true); r.setRenderTarget(null);
     this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
     r.render(this._pxScene, this._pxCam);
   }

@@ -34,6 +34,7 @@ import { WATER_MODES, WATER_SHAPES } from '../core/constants.js';
 import { createWaterFx } from './fx.js';
 import { createUnderwater } from './underwater.js';
 import { createDive } from './dive.js';
+import { LOOK, dip } from './look.js';
 import { liquidOf } from './render.js';
 
 const fin = (v, d) => (v !== null && v !== '' && v !== undefined && Number.isFinite(+v) ? +v : d);
@@ -270,12 +271,13 @@ export function createWater(ctx) {
       }
       if(!!s!==tr.in){
         const speed=p.vel?Math.abs(point.copy(p.vel).sub(tr.vel).dot(tr.normal)):4;
+        if(s)tr.fresh=!!s.body?.cfg?.fresh; fx.own=!!tr.fresh; if(tr.fresh)dip(tr.at,.35+speed*.07); // the new water ripples by itself: no drawn ring
         fx.splash(tr.at,tr.normal,speed,tr.liquid,p.scale||1);
         tr.in=!!s;
       }
       if (s && p.vel) { // wake rings while swimming at the surface
         const hs = point.copy(p.vel).sub(tr.vel).projectOnPlane(tr.normal).length();
-        if (s.mode === 'pool' && s.depth < H * 0.9 && hs > 1.5 && (tr.wake -= dt) <= 0) { tr.wake = 0.32; fx.ring(tr.at,tr.normal,.32,.45); }
+        if (s.mode === 'pool' && s.depth < H * 0.9 && hs > 1.5 && (tr.wake -= dt) <= 0) { tr.wake = 0.32; if (s.body?.cfg?.fresh) dip(tr.at, .4); else fx.ring(tr.at,tr.normal,.32,.45); }
       }
       // carry a swimming hero with moving water and currents until swim.js takes over (player.handlesWaterFlow)
       if (s && !p.handlesWaterFlow && !('swimSub' in p) && !p.mounted && (p.state === 'swim' || p.isSwimming)) {
@@ -306,7 +308,7 @@ export function createWater(ctx) {
       if (surf != null) S.k = want;
       S.surf = surf; W.tint = S.k;
       const fresh = !!s?.body?.cfg?.fresh; if (fresh && !dive) dive = createDive({ scene: deps.scene, camera: cam });
-      if (dive) { dive.update(fresh ? { on: want > 0, surfaceY: s.mode === 'blob' ? null : s.surfaceY } : { on: false }); if (fresh) S.k = 0; }
+      LOOK.lens.value.z = fresh && want > 0 ? 1 : 0; if (dive) { dive.update(fresh ? { on: want > 0, surfaceY: s.mode === 'blob' ? null : s.surfaceY } : { on: false }); if (fresh) S.k = 0; }
       uw.update(dt, { k: S.k, surfaceY: surf, tint: S.tint, deep: S.deep, glow: S.glow, camY: _p.y, murk });
     },
     dispose() {
