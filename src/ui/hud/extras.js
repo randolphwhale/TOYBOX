@@ -34,7 +34,7 @@ export class Meters {
     const ctx = this.ctx; if (!ctx) return; for (const it of this.items.values()) it.seen = false;
     const p = ctx.player, m = p?.mounted, lo = p?.loadout;
     if (m && !p.dead) {
-      if (Number.isFinite(m.stamina) && (m.maxStamina ?? 0) > 0) { const it = this._get('st', 'mounts', m.exhausted ? '#ff9a2e' : '#34c768', m.exhausted ? 'Tired!' : m.sprinting ? 'Gallop!' : m.rec?.label || 'Stamina'); this._set(it, m.stamina / m.maxStamina, m.exhausted); }
+      if (Number.isFinite(m.stamina) && (m.maxStamina ?? 0) > 0) { const it = this._get('st', 'mounts', m.exhausted ? '#ff9a2e' : '#34c768', m.exhausted ? 'Tired!' : m.sprinting ? (m.hop ? 'Far hops!' : 'Gallop!') : m.rec?.label || 'Stamina'); this._set(it, m.stamina / m.maxStamina, m.exhausted); }
       const maxH = m.maxHull ?? (m.isCraft ? m.rec?.hull : 0);
       if (maxH > 0) { const cur = Math.max(0, Math.ceil(m.hull ?? m.hp ?? maxH)); const it = this._get('hull', 'vehicles', '#ff5a5a', m.rec?.label || 'Hull'); if (maxH <= 12) this._segs(it, cur, maxH); else this._set(it, cur / maxH, cur / maxH < 0.25); }
       if (Number.isFinite(m.fuel) && m.maxFuel > 0) { const it = this._get('fuel', 'gauge', '#ffd23f', m.boosting ? 'Boost!' : 'Boost fuel'); this._set(it, m.fuel / m.maxFuel, m.fuel / m.maxFuel < 0.2); }
@@ -74,7 +74,7 @@ export class Hints {
     if (m) {
       if (typeof m.rideHint === 'function') { const hs = m.rideHint(); if (m.isSeat && !hs?.length) return rows; if (hs?.length) { rows.push(['ride', 'class:' + (m.vclass || ''), hs.slice(0, 6).map(([a, l]) => `${a.includes(':') ? `{${a}}` : G(a, m.isSeat ? 'foot' : 'vehicle')} ${l}`).join(DOT)]); return rows; } } // W3-01 class vehicles
       if (m.isCraft) rows.push(['ride', 'craft', `${G('jump', 'vehicle')} up / boost${DOT}${G('crouch', 'vehicle')} down / brake${DOT}${G('attack', 'vehicle')} fire${DOT}${G('action', 'vehicle')} get out`]);
-      else rows.push(['ride', 'mount', `${G('crouch', 'vehicle')} ${Number.isFinite(m.stamina) ? 'gallop' : 'crouch'}${DOT}${G('jump', 'vehicle')} jump${m.usesAttack ? `${DOT}${G('attack', 'vehicle')} ${m.rec?.abilityLabel || 'ability'}` : ''}${DOT}${G('action', 'vehicle')} hop off`]);
+      else rows.push(['ride', 'mount', `${G('crouch', 'vehicle')} ${m.hop ? 'far hops' : Number.isFinite(m.stamina) ? 'gallop' : 'crouch'}${DOT}${G('jump', 'vehicle')} ${m.hop ? 'leap' : 'jump'}${m.usesAttack ? `${DOT}${G('attack', 'vehicle')} ${m.rec?.abilityLabel || 'ability'}` : ''}${DOT}${G('action', 'vehicle')} hop off`]);
       return rows;
     }
     const guide = movementGuide(p);
