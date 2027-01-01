@@ -233,10 +233,20 @@ const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _bs = new THREE.V
 const isProjE = (e) => !!e.isProjectile || (typeof e.part?.type === 'string' && e.part.type.startsWith('proj_'));
 function heightOf(e) { if(Number.isFinite(e.body?.height))return e.body.height; const b = e.body; const h = b?.height ?? e.height ?? (Array.isArray(e.def?.size) ? +e.def.size[1] : 1); return (Number.isFinite(h) ? h : 1) * (e.scale?.y || 1); }
 export function radiusOf(e) { if(Number.isFinite(e.body?.radius))return e.body.radius; const b = e.body; let r = b?.radius ?? e.radius; if (!Number.isFinite(r)) { const s = e.def?.size; r = Array.isArray(s) ? 0.5 * Math.max(+s[0] || 1, +s[2] || 1) : 0.5; } return r * Math.max(e.scale?.x || 1, e.scale?.z || 1); }
+// The hero's own disc is dropped straight down (PlayerModel). In a kart whose wheels are on something, down is what the kart stands on: on a loop,
+// a corkscrew or a wall the disc would otherwise land on whatever road or ground happens to lie below. In the air it still shows where he comes down.
+const _rn = new THREE.Vector3();
+export function rideShadow(p) {
+  const kb = p?.mounted?.kb, sh = p?.model?.shadow; if (!kb?.up || !sh || kb.airborne || kb.mode !== 'track' && kb.mode !== 'free') return;
+  sh.visible = !(p.mounted.hidePlayer || p.hiddenExt || p.dead); if (!sh.visible) return;
+  const f = p.gravityFrame, n = _rn.copy(kb.up).normalize(), s = p.scale || 1; sh.position.copy(p.pos).addScaledVector(n, 0.025 - (p.pos.x - kb.pos.x) * n.x - (p.pos.y - kb.pos.y) * n.y - (p.pos.z - kb.pos.z) * n.z);
+  sh.scale.set(s, 1, s); sh.quaternion.setFromUnitVectors(_bup, n); if (p.model.shadowMat) p.model.shadowMat.opacity = 0.55 * (p.model.opacity ?? 1);
+  if (f) { sh.position.applyQuaternion(f.q); sh.quaternion.premultiply(f.q); } if (p._laneOffset) sh.position.add(p._laneOffset);
+}
 export function createBlobShadows(ctx, o = {}) {
   const st = ctx?.settings || {};
   const sys = { name: 'blobShadows', count: 0, policyApplied: 0, update() {}, frameUpdate() {}, dispose() {} };
-  if (st.blobShadows === false || !ctx?.root) return sys;
+  if (st.blobShadows === false || !ctx?.root) { sys.frameUpdate = () => rideShadow(ctx?.player); return sys; }
   const MAX = o.max ?? 192, RANGE = o.range ?? 70;
   const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); geo.userData.shared = false;
   const mat = new THREE.ShaderMaterial({ uniforms: { uOpacity: { value: 1 }, ...THREE.UniformsLib.fog }, vertexShader: BLOB_VS, fragmentShader: BLOB_FS, transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -261,6 +271,7 @@ export function createBlobShadows(ctx, o = {}) {
   sys.frameUpdate = () => {
     frame++;
     if (frame < 3) softHero();
+    rideShadow(ctx.player);
     const P = ctx.player?.pos, cam = ctx.camera?.camera?.position || ctx.camera?.cam?.position || null;
     const focus = P || cam; if (!focus) { mesh.count = 0; return; }
     live.length = 0;

@@ -233,7 +233,7 @@ export class PathWidget {
   cancelDraw() { if (!this.drawing) return; this.drawing = false; this.cursor = null; this.state.pts = []; this.state.nodes = []; this.dirty = true; this._syncBar(true); try { this.opts.onCancel?.(); } catch (e) {} }
   // world point under the cursor for a new point (after the previous one)
   placePoint(e, prevY) {
-    const ed = this.ed; const o = this.opts;
+    const ed = this.ed; const o = this.opts; if (o.pointAt) return o.pointAt(e); // the owner knows the ground (tools/drawn.js: planetoids too)
     const surf = o.place === 'surface' || e?.ctrlKey || e?.metaKey;
     let p = null;
     if (surf) { const hit = this._surfaceHit(); if (hit) p = [hit.x, hit.y + (o.hover || 0), hit.z]; }
@@ -323,7 +323,8 @@ export class PathWidget {
     d.moved = true;
     const q = this.state.pts[d.i];
     if (d.kind === 'move') {
-      if (e.ctrlKey || e.metaKey) { const hit = this._surfaceHit(); if (hit) { q[0] = r3(hit.x); q[1] = r3(hit.y + (this.opts.hover || 0)); q[2] = r3(hit.z); } }
+      if (this.opts.pointAt) { const p = this.opts.pointAt(e); if (p) for (let k = 0; k < 3; k++) q[k] = r3(p[k]); }
+      else if (e.ctrlKey || e.metaKey) { const hit = this._surfaceHit(); if (hit) { q[0] = r3(hit.x); q[1] = r3(hit.y + (this.opts.hover || 0)); q[2] = r3(hit.z); } }
       else {
         const pt = ed.planeHit(d.grabY); if (!pt) return true;
         q[0] = r3(e.shiftKey ? pt.x : this._snapAx(pt.x, 0)); q[2] = r3(e.shiftKey ? pt.z : this._snapAx(pt.z, 2)); q[1] = d.grabY;

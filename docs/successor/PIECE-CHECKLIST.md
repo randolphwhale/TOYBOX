@@ -29,6 +29,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 2. Look
 
+- [ ] Give land and roads texture and lighting that run well on a modest laptop. Keep lines and patterns crisp and whole along bends and into the distance. [by eye]
 - [ ] It looks like a **3DS game published by Nintendo**: Mario Kart DS, Mario Galaxy, Mario 3D Land and Animal Crossing: New Leaf. Much less Wind Waker than before. [by eye]
 - [ ] **The right amount.** A few things, each designed and finished well. w turned down round 1 as "too detailed", and round 2 as "phone game stuff, almost as if made out of playdoh, in some cases even simplified compared to their legacy equivalents". Follow `successor/remodel/CRAFT.md` in the shared folder. The approved pieces show the right amount: Wobbler, wooden crate and sword, Spring Pad, Locked Door, Ladmobile, the Baker, the trees. [by eye]
 - [ ] **Never less than legacy.** List what the old model had, and keep or better every feature that gives it its identity. A legacy model is still not good enough to carry over as it is. [by eye]
@@ -114,7 +115,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Something Lad climbs scales with its size: going round a thicker trunk takes longer, and his hands stay on it. Its pole collider gets a `girth`. [check: trees, by eye]
 - [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size. [check: planet, by eye]
 - [ ] A net Lad can climb is solid from both sides: list `netWeave()` after its climb volume. He passes it only while holding it, to switch sides. Vines are foliage and stay open. *(w: "they should be truly impermeable (although still let you switch sides while climbing")* [check: nets]
-- [ ] Its ground behaves the same for Lad on foot and for karts: ice that is slippery on foot is slippery in a kart. No piece gets a kart surface of its own. *(w: "those two are inextricable"; planned: the old "Kart surface" option goes in step 2 of the kart plan)* [by eye]
+- [ ] Ground behaves consistently on foot and in a kart. Slippery ice stays slippery in both. New pieces use their own surface. Keep the hidden Kart surface choice working in older levels. [check: road, by eye]
+- [ ] A thin covering on the ground uses `flags.layer`. Walk and drive along its edge with one side on it and one side off. Crossing it must never create a wall or lip. [check: road]
+- [ ] A piece that only stands on land must stay out of the ground used to fit carpets. Check `isGround` in `src/terrain/roads.js`. [check: road]
 
 ## 5. Planets and gravity
 
