@@ -21,6 +21,7 @@
   {
    "label": "Scenery",
    "pieces": [
+    "garden_fence",
     "lamp_post",
     "fence",
     "rock"
@@ -36,6 +37,7 @@
   "md_upgrade_station": "Upgrade Station",
   "lamp_post": "Lamp Post",
   "fence": "Fence",
-  "rock": "Boulder"
+  "rock": "Boulder",
+  "garden_fence": "Fence"
  }
 }

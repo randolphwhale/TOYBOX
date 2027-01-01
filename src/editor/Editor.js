@@ -1857,7 +1857,7 @@ export const coreMethods = {
   },
   // which sides of a part the size arrows can move: by its scale, or by a setting in metres (src/parts/measures.js). null = none
   scaleAxes(p) {
-    const def = this.def(p.type), sm = def?.scaleMode ?? 'none', M = measuresOf(def, p), up = sm === 'xyz' || sm === 'uniform', out = { x: sm !== 'none' || !!M.x, y: up || !!M.y, z: sm !== 'none' || !!M.z };
+    const def = this.def(p.type), sm = def?.scaleMode ?? 'none', M = measuresOf(def, p), up = sm === 'xyz' || sm === 'uniform', out = { x: sm !== 'none' || !!M.x, y: up || !!M.y, z: sm !== 'none' || !!M.z }; for (const a of M.off) out[a] = false;
     return out.x || out.y || out.z ? out : null;
   },
   // world-space frame of the selection: single part = its own box (turned with it), several = axis-aligned box around them

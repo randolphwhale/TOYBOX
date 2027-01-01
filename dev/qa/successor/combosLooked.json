@@ -23,6 +23,10 @@
   "shows": "colour stone, colour core, size xz",
   "found": "Placed, narrow, wide and long, in every colouring. The cracks stay the same width at every size, and the underside is closed. No faults seen."
  },
+ "garden_fence": {
+  "shows": "look=picket/iron/brick, wood=painted/bare, colour paint, colour wood, colour iron, colour brick, size xz",
+  "found": "Every kind, size and colour looks right, from half a metre to four metres high. On a very low brick fence the stone caps nearly fill the wall, which is as it should be."
+ },
  "gear_boardwalk_shotgun": {
   "shows": "colour body, colour trim, colour cream, colour sight, size uniform",
   "found": "All sizes, black, white, clashing colours and every old colour wash were looked at. Black lost its shading: fixed. The bow's grip and fins were two close shades: now one colour. The rest looks right."

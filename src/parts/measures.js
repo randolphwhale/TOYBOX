@@ -8,6 +8,7 @@
 //   measures: { y: 'anchor', also: ['length'] }                also = belongs under Placement, but no arrow can show it
 //   measures: { x: { prop: 'cols', whole: true } }             whole = whole numbers only. from = the least an arrow goes to. signed = it may be
 //                                                              negative (a route that goes down), and an arrow keeps the direction
+//   measures: { z: false }                                     the piece has no such side now, though it scales: no arrow and no slider (a straight fence)
 //   measures: (part) => ({ ... })                              when it depends on another setting, such as a route's shape
 //
 // The outline is def.size at the default settings and changes by `per` from there. Where that is not enough, the definition has its own
@@ -16,12 +17,12 @@
 //
 // Next to scaleMode: an arrow of a side named here changes that setting, the corners and the other arrows scale the piece as before.
 const AXES = ['x', 'y', 'z'];
-const NONE = { x: null, y: null, z: null, also: [], keys: [] };
+const NONE = { x: null, y: null, z: null, also: [], keys: [], off: [] };
 
 export function measuresOf(def, part = null) {
   let m = def?.measures; if (!m || def.isTemplate) return NONE;
   if (typeof m === 'function') m = m(part || { props: {} }) || {};
-  const out = { also: [...(m.also || [])] };
+  const out = { also: [...(m.also || [])], off: AXES.filter((a) => m[a] === false) };
   for (const a of AXES) { const v = m[a], e = typeof v === 'string' ? { prop: v } : v; out[a] = e && def.props?.[e.prop] ? { per: 1, ...e } : null; }
   out.keys = [...new Set([...['x', 'y', 'z'].map((a) => out[a]?.prop), ...out.also])].filter((k) => k && def.props?.[k]);
   return out;
