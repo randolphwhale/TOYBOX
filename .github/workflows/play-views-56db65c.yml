@@ -1,0 +1,99 @@
+name: Verify play-views-56db65c
+on:
+  push:
+    branches: ['checks/play-views-56db65c']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Build and prepare the browser on GitHub
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          npx vite build --outDir /tmp/qa/dist
+      - name: Check the pieces
+        env: { QA_DIST: /tmp/qa/dist }
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          node dev/qa/successor/comeBack.test.mjs
+          node dev/qa/successor/wobbler.test.mjs
+          node dev/qa/successor/townsfolk.test.mjs
+          mkdir -p /tmp/views
+          QA_DPR=0.5 node --input-type=module <<'JS'
+          import {openApp,sleep} from './dev/qa/lib.mjs';
+          import fs from 'node:fs';
+          const {pg,errors,close}=await openApp(process.env.QA_DIST,{width:1280,height:800});
+          const p=(id,type,pos,props={},scale=[1,1,1],yaw=0)=>({id,type,pos,rot:0,yaw,scale,props});
+          const level=(name,parts)=>({name,version:1,settings:{sky:'day',killY:-30},parts});
+          const load=async l=>{
+            await pg.evaluate(l=>{ app.editor.replaceLevel(l,'review'); app.enterPlay(); },l);
+            await pg.waitForFunction(()=>app.mode==='play' && !app._travelling && app.world?.ctx.time>0.6,{timeout:60000});
+          };
+          try {
+            const key=await pg.evaluate(()=>app.editor.def('gateway_stand').doorway.prop||'target');
+            const pad=(a,b,x)=>p(a,'gateway_stand',[x,1,5],{[key]:'@here',entrance:'@'+b},[1,1,1],180);
+            await load(level('Pads',[p('g','terrain_block',[0,0,0],{},[24,1,24]),p('st','start',[0,1,0]),pad('a','b',-6),pad('b','a',6)]));
+            const begin=await pg.evaluate(()=>{
+              const w=app.world,d=w.entities.find(e=>e.part?.id==='a');
+              w.player.teleport(d.world(0,0.3,0)); return w.ctx.time;
+            });
+            const start=Date.now();let went=false,first;
+            do {
+              const out=await pg.evaluate(()=>[app.world.player.pos.x,app.world.ctx.time]);
+              if(out[0]>3){went=true;first=out[1]-begin;break;}
+              await sleep(80);
+            }while(Date.now()-start<6000);
+            const elapsed=Date.now()-start;
+            await sleep(1500);
+            const [x,y,t]=await pg.evaluate(()=>[app.world.player.pos.x,app.world.player.pos.y,app.world.ctx.time]);
+            console.log('Departure Pad',JSON.stringify({went,elapsed,simulatedSecondsToCross:first,x,y,simulatedSecondsTotal:t-begin}));
+            if(!went||x<=3||y<=0.5)process.exitCode=1;
+            await pg.evaluate(()=>app.exitPlay()); await pg.waitForFunction(()=>app.mode==='edit');
+            const parts=[p('g','terrain_block',[0,-1,0],{},[24,1,24]),p('s','start',[0,0.1,-4])];
+            for(const [i,look] of ['tarmac','path','rainbow'].entries()){
+              const x=(i-1)*6;
+              parts.push(p('road'+i,'land_road',[x,0,0],{look,width:3.5,ends:'round',lay:'carpet',pts:[[-1,0,-6],[0,0,0],[2,0,6],[1,0,10]]}));
+            }
+            for(const [i,look] of ['picket','iron','brick','link'].entries()){
+              const x=(i-1.5)*6.7;
+              parts.push(p('f'+i,'garden_fence',[x,0,14],{look,lay:'carpet',height:look==='link'?2:1.35,pts:[[-3,0,0],[0,0,0.6],[3,0,0]]}));
+            }
+            parts.push(p('hill','land_hill',[0,-0.15,14],{},[1.25,1,1.25]));
+            parts.push(p('baker','npc_baker',[-1.65,0.08,0],{},[1,1,1],180),p('foe','wobbler',[1.65,0.08,0],{},[1,1,1],180));
+            await load(level('On the land',parts));
+            await pg.evaluate(()=>{app.frame=()=>{};});
+            for(const [view,eye,aim] of [['roads',[4,12,-15],[0,0,2]],['fences',[0,5,-3],[0,1.45,14]],['characters',[0,2.6,-3.2],[0,0.85,0]]]){
+              const data=await pg.evaluate((eye,aim)=>{
+                const c=app.camera,r=app.renderer;
+                c.position.set(...eye); c.up.set(0,1,0); c.lookAt(...aim);c.updateMatrixWorld(true);
+                r.render(app.scene,c);return r.domElement.toDataURL('image/png').split(',')[1];
+              },eye,aim);
+              fs.writeFileSync('/tmp/views/'+view+'.png',Buffer.from(data,'base64'));
+              console.log('Play view',view,data.length);
+            }
+            console.log('Game errors',errors); if(errors.length)process.exitCode=1;
+          } finally {await close();}
+          JS
+      - name: Save play views
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toybox-views
+          path: /tmp/views/*.png
+          retention-days: 1
