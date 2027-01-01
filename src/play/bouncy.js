@@ -24,6 +24,7 @@
 // A ride never crushes: one that ends up overlapping the hero (it was driven into them, they just hopped off) is passable until clear.
 // A prop with `stand: true` in its record (the Wooden Crate) uses the same shells with one plain box and no bounce: Lad can stand on
 // it, and pushes it by walking into it. While it flies out of his hands he passes through it.
+// A person or creature with entity.solidBody = true (the successor's townsfolk) is solid and bouncy the same way.
 // Part props rideSolid / rideBouncy (default on) switch either half off; entity.rideSolid = false opts a class out, entity.rideBoxes is a
 // list of its own boxes.
 import * as THREE from 'three';
@@ -160,7 +161,7 @@ export function fitRide(root, scaleY = 1) {
   return out;
 }
 const isStand = (e) => e?.isProp === true && e.rec?.stand === true && !!e.object3D && !(e instanceof Shell);
-const isRide = (e) => !!(e && (e.isMount || e.isVehicle || e.isCraft || e.isKart || e.isKartRacer || e.isRival) && e.object3D && e.pos && !e.isPlayer);
+const isRide = (e) => !!(e && (e.solidBody || e.isMount || e.isVehicle || e.isCraft || e.isKart || e.isKartRacer || e.isRival) && e.object3D && e.pos && !e.isPlayer);
 
 // ------------------------------------------------------------------ default reaction
 const SHAKE = /^(head|ear|horn|tail|wing|antenna|mirror|door|hood|trunk|bumper|headlight|lamp|flag|plume|saddle|spoiler|bell|basket)/i;
@@ -390,7 +391,7 @@ export class Rides {
     if (!e) return false;
     if (isStand(e)) { if (k.kind === 'side') e.pushedBy?.(p, k.normal); return true; }
     if (!this._springs(p, k, e, s)) return !!s;
-    const own = e.isRival && e.isActor && typeof e.onPlayerContact === 'function';
+    const own = (e.isRival || e.solidBody) && e.isActor && typeof e.onPlayerContact === 'function';
     const local = localPoint(e, p.pos), pound = poundNow(p);
     const n0 = p._stompN | 0; let handled = false;
     if (own) { e._stompGrace = this.w.ctx.time + 0.2; try { e.onPlayerContact(p, { kind: 'stomp', normal: UP, collider: null, entity: e }, this.w.ctx); } catch (err) { console.error(err); } }

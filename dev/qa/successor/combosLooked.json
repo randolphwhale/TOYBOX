@@ -127,6 +127,10 @@
   "shows": "colour dark, colour light, colour ball, colour foot, size none",
   "found": "The mat's checks and the flags were not drawn in the game: fixed. The mat gets more squares, not larger ones, from 2 x 2 to 16 x 16 m. Black still shows the folds."
  },
+ "npc_baker": {
+  "shows": "colour smock, colour kerchief, colour trousers, colour boots, colour hair, colour skin, size uniform",
+  "found": "Colours, sizes and every quest, escort and wander setting. His eyes were shut in the editor (posed in the middle of a blink): open now. Nothing else wrong."
+ },
  "padlock_door": {
   "shows": "colour frame, colour boards, size xyz",
   "found": "Right in every colour and size. The padlock keeps its size, so it is small and low on a very large door."

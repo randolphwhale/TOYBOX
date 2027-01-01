@@ -376,5 +376,21 @@
  "garden_fence": {
   "date": "2026-12-30",
   "words": "For the fence: I approve, go forward with it. One should be able to choose between: the current picket fence, a black fence with thinner thingies that's more like a garden fence, and a red brick fence. [...] these look good"
+ },
+ "enemy_walker": {
+  "date": "2026-12-30",
+  "words": "But in both cases, what you've given me is good as the point of departure and should be added"
+ },
+ "wobbler": {
+  "date": "2026-12-30",
+  "words": "But in both cases, what you've given me is good as the point of departure and should be added"
+ },
+ "npc_meadow_baker": {
+  "date": "2026-12-30",
+  "words": "But in both cases, what you've given me is good as the point of departure and should be added"
+ },
+ "npc_baker": {
+  "date": "2026-12-30",
+  "words": "But in both cases, what you've given me is good as the point of departure and should be added"
  }
 }
