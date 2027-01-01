@@ -42,7 +42,8 @@ export class Laid {
     this.upright = !seat;
   }
   // one stretch without a break: [first, last] numbers in this.fine
-  get runs() { return this._runs ||= (() => { const out = []; let a = -1; this.fine.forEach((q, i) => { if (q.gone) { if (a >= 0 && i - a > 1) out.push([a, i - 1]); a = -1; } else if (a < 0) a = i; else if (q.cut) { if (i - a > 1) out.push([a, i - 1]); a = i; } }); if (a >= 0 && this.fine.length - a > 1) out.push([a, this.fine.length - 1]); return out; })(); }
+  get runs() { return this._runs ||= ((all) => { const whole = all.filter(([a, b]) => this.fine[b].s - this.fine[a].s > 1.2); return whole.length ? whole : all; })((() => { // (a hand's breadth left over beside a slope would be a lone post)
+    const out = []; let a = -1; this.fine.forEach((q, i) => { if (q.gone) { if (a >= 0 && i - a > 1) out.push([a, i - 1]); a = -1; } else if (a < 0) a = i; else if (q.cut) { if (i - a > 1) out.push([a, i - 1]); a = i; } }); if (a >= 0 && this.fine.length - a > 1) out.push([a, this.fine.length - 1]); return out; })()); }
   frame(p, u, t) { u = this.upright ? norm([0 - t[0] * t[1], Math.max(1e-3, 1 - t[1] * t[1]), 0 - t[2] * t[1]]) : u; const l = norm(cross(u, t)); return { p, u, t: norm(cross(l, u)), l, d: t }; }
   spot(s, [a, b], from = a, to = b) { // within a run; the direction doesn't look past `from` and `to`, where a sharp corner is
     const Q = this.fine; let x = from, y = to; while (y - x > 1) { const m = (x + y) >> 1; if (Q[m].s <= s) x = m; else y = m; } const f = Q[x], g = Q[y], k = g.s - f.s > 1e-9 ? Math.min(1, Math.max(0, (s - f.s) / (g.s - f.s))) : 0, whole = this.closed && a === 0 && b === Q.length - 1;
