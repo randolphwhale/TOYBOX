@@ -8,10 +8,11 @@ const LIFT = 0.15; // a free road drawn on the ground lies with its body in it a
 const SVG = (d) => `<svg viewBox="0 0 32 22" width="30" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const LOOKS = [
   { id: 'tarmac', label: 'Tarmac', tip: 'Grey road with painted lines, and kerbs in its bends', glyph: SVG('<path d="M10 3 L4 19 M22 3 L28 19"/><path d="M16 4 V7 M16 10 V13 M16 16 V19"/>'), width: 10 },
-  { id: 'path', label: 'Path', tip: 'An unpaved path: trodden earth with wheel ruts and pebbles', glyph: SVG('<path d="M11 3 C8 8 9 12 4 19 M21 3 C22 8 25 13 28 19"/><path d="M14 8 h.1 M18 12 h.1 M13 16 h.1" stroke-width="3.4"/>'), width: 7 },
+  { id: 'path', label: 'Path', tip: 'An unpaved path: trodden, sandy earth', glyph: SVG('<path d="M11 3 C8 8 9 12 4 19 M21 3 C22 8 25 13 28 19"/><path d="M14 8 h.1 M18 12 h.1 M13 16 h.1" stroke-width="3.4"/>'), width: 7 },
   { id: 'rainbow', label: 'Rainbow', tip: 'Rainbow road: shining glass whose colours change with where you look from', glyph: SVG('<path d="M3 19 A13 13 0 0 1 29 19 M8 19 A8 8 0 0 1 24 19 M13 19 A3 3 0 0 1 19 19"/>'), width: 10 },
 ];
 const CHANGES = [{ id: 'taper', label: 'Tapers off', tip: 'The width changes little by little, like a road that loses a lane' }, { id: 'abrupt', label: 'At once', tip: 'The width changes right at this point' }];
+const ENDS = [{ id: 'flat', label: 'Straight', tip: 'It stops straight across' }, { id: 'round', label: 'Rounded', tip: 'It ends in a rounded tip' }];
 const baseW = (p) => +p.props?.width || 10, widthAt = (p, i) => { const w = +p.props?.nodes?.[i]?.w; return Number.isFinite(w) && w > 0 ? w : baseW(p); };
 
 // A carpet becomes a road of its own, right where it lies: enough points to keep every rise and dip, high enough that no land shows through it
@@ -54,11 +55,13 @@ export const roadMode = drawnMode({
       const changes = before !== null && after !== null && Math.abs(before - after) > 0.01, point = [];
       if (changes) { point.push(uiChips(CHANGES, nd.change || 'taper', (id) => a.setNode(i, { change: id }, 'How the width changes'), { label: `${before} m to ${after} m` })); if (nd.change !== 'abrupt') point.push(uiSlider('Over', +nd.taper || Math.max(8, Math.abs(before - after) * 2), { soft: [2, 40], hard: [1, 200], step: 1, unit: 'm', tip: 'How long the change takes', onCommit: (v) => a.setNode(i, { taper: v }, 'Length of the taper') })); }
       if (pr.lay !== 'carpet') { point.push(uiSlider('Lean', +nd.bank || 0, { soft: [-60, 60], hard: [-90, 90], step: 1, unit: '°', tip: 'Tilt the road at this point', onCommit: (v) => a.setNode(i, { bank: v || undefined }, 'Lean') }), uiButton('Loop here', () => loopAt(ed, i), { iconName: 'restart', tip: 'A vertical loop after this point' })); }
+      if (!pr.closed && (i === 0 || i === n - 1)) point.push(uiChips(ENDS, nd.end || pr.ends || 'flat', (id) => a.setNode(i, { end: id === (pr.ends || 'flat') ? undefined : id }, 'How the road ends'), { label: 'This end' }));
       if (point.length) kids.push(uiSec(`Point ${i + 1}`, ...point));
     }
     return { top: [uiSlider('Width', p ? baseW(p) : a.prefs.width || LOOKS.find((l) => l.id === a.prefs.look).width, { soft: [2, 24], hard: [LEAST, MOST], step: 0.5, unit: 'm', tip: 'Every stretch without a width of its own', onCommit: (v) => { if (p) edit({ width: v }, 'Road width'); else a.setPref('width', v); } })], main: [
         p && pr.lay !== 'carpet' ? uiSlider('Lean into bends', +pr.autoBank || 0, { soft: [0, 100], hard: [0, 100], step: 5, unit: '%', onCommit: (v) => edit({ autoBank: v }, 'Lean into bends') }) : null,
         p && pr.lay !== 'carpet' ? uiToggle('Barriers', !!pr.rails, (on) => edit({ rails: on }, 'Barriers'), 'Along both sides; junctions stay open') : null,
+        p && !pr.closed ? uiChips(ENDS, pr.ends || 'flat', (id) => edit({ ends: id, ...(pr.nodes?.some((q) => q?.end) ? { nodes: nodesOf(p).map(({ end, ...q }) => q) } : {}) }, 'How the road ends'), { label: 'Ends' }) : null,
         p ? uiButton('Use as a track', () => useAsTrack(ed, p), { iconName: 'link', tip: 'Add a named Path Track along its middle: coins, enemies and platforms can ride the road' }) : null], sections: kids,
       tip: 'Click a point to set the width of the stretch after it, and how the road gets there. Purple dots do the same by dragging.', tipNew: 'Cross a road and they become a junction.' };
   },

@@ -45,11 +45,12 @@ export function marksOf(line, kerbs = 'none') {
   // a dash is whole or not there: not in a junction, not over a shoulder, not in a very short piece of road between two
   const along = (q) => (q.g ?? q.s) * per, dash = new Uint8Array(n + 2).fill(1), hit = (a, b) => { for (let k = Math.max(0, Math.floor(a)); k <= Math.min(n + 1, Math.floor(b)); k++) if (k + 0.76 > a && k + 0.24 < b) dash[k] = 0; };
   A.forEach((q, i) => { const r = A[i + 1]; if (r && (cut[i] > 0.02 || cut[i + 1] > 0.02 || q.gone || r.gone)) hit(along(q) - 0.02, along(r) + 0.02); }); for (const s of line.steps) { const q = A.find((q) => Math.abs(q.s - s.s) < 1e-6); if (q) hit(along(q) - 0.05, along(q) + 0.05); }
+  [0, 1].forEach((k) => { const t = line.tips?.[k]; if (t && O[k]) hit(k ? n - t.deep * per : -0.05, k ? n + 0.05 : t.deep * per); });
   const lit = (a) => { const k = Math.floor(a), f = a - k; return f < 0.24 ? Math.min(1, dash[k] + (dash[k] ? 0 : k > 0 && dash[k - 1] ? 0 : 0)) : dash[k] ?? 1; };
   return (q) => { const j = soft.get(q) || 0; let e = 99, from = -1;
-    for (const s of ends) { const d = Math.abs(q.s - s); if (d < e) { e = d; from = -1; } }
+    for (const s of ends) { const d = Math.abs(q.s - s), t = line.tips?.[s ? 1 : 0]; if (d < e) { e = d; from = t ? -2 - t.deep : -1; } } // (below -2: a rounded end, so many metres deep)
     for (const s of line.steps) { const before = q.s < s.s - 1e-9 || Math.abs(q.s - s.s) < 1e-9 && Math.abs(q.h - s.a) < 1e-6, mine = before ? s.a : s.b, other = before ? s.b : s.a, d = Math.abs(q.s - s.s); if (mine > other && d < e && d < 8) { e = d; from = other; } }
-    return { along: along(q), j, e: e < 8 ? e : 99, from, k: K[no.get(q)] || NONE, dash: lit(along(q)) + beside }; };
+    return { along: along(q), j, e: e < 8 || from < -1.5 ? e : 99, from, k: K[no.get(q)] || NONE, dash: lit(along(q)) + beside }; };
 }
 const NONE = [0, 0, 0, 0];
 // Round the edge of a free road, from the top outward and down: [out, up, way out, way up, what it is, metres round]

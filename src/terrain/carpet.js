@@ -9,7 +9,7 @@
 //
 // Where there is no land there is no road, and where the land is as steep as a cliff there is none either: it goes on at the top or the foot of it.
 import * as THREE from 'three';
-import { BEVEL, add, cross, dot, len, mul, norm, sub } from './road.js';
+import { BEVEL, add, cross, dot, len, mul, norm, sub, tipEdge, tipIn } from './road.js';
 import { Drawer, SIDE, TOP, kerbLift, marksOf } from '../gfx/roadMesh.js';
 
 const CELL = 4, REACH = 48, STEEP = 0.42, ROOM = 1.5; // metres; how far up and down it looks for land; the least a face looks up; what must be free over it
@@ -100,16 +100,16 @@ export function carpetPieces(line, ground, { kerbs = 'none' } = {}) {
   for (let i = 0; i + 1 < A.length; i++) {
     let a = A[i], b = A[i + 1]; if (b.s - a.s < 1e-6 || a.gone && b.gone || !a.gone && a.empty || !b.gone && b.empty) continue; const ra = rows[i], rb = rows[i + 1], one = a.gone ? b : b.gone ? a : null;
     const lo = [one ? one.lo : a.lo, one ? one.lo : b.lo], hi = [one ? one.hi : a.hi, one ? one.hi : b.hi], cl = (one || a).cutLo || (one || b).cutLo, ch = (one || a).cutHi || (one || b).cutHi, u = norm(add(a.u, b.u)), away = b.gone ? a : a.gone ? b : null;
-    const P = (q, x) => add(q.p, mul(q.l, x)), side = (x, k) => { const p = P(a, x[0]), r = P(b, x[1]), d = sub(r, p); if (len(d) < 1e-3 || dot(d, a.t) + dot(d, b.t) < (len(d) < 0.25 ? len(d) : 0)) return [p, mul(norm(add(a.l, b.l)), -k)]; let n = norm(cross(u, d)); if (dot(n, a.l) * k > 0) n = mul(n, -1); return [p, n]; }, [pl, nl] = side(lo, -1), [ph, nh] = side(hi, 1);
+    const P = (q, x) => add(q.p, mul(q.l, x)), side = (x, k) => { const p = P(a, x[0]), r = P(b, x[1]), d = sub(r, p); if (len(d) < 1e-3 || !(a.tip || b.tip) && dot(d, a.t) + dot(d, b.t) < (len(d) < 0.25 ? len(d) : 0)) return [p, mul(norm(add(a.l, b.l)), -k)]; let n = norm(cross(u, d)); if (dot(n, a.l) * k > 0) n = mul(n, -1); return [p, n]; }, [pl, nl] = side(lo, -1), [ph, nh] = side(hi, 1);
     // the land close to here
     const stamp = ++ground.mark, list = []; for (const [q, r, x0, x1] of [[a, ra, lo[0], hi[0]], [b, rb, lo[1], hi[1]]]) { const use = r || ra || rb, n = Math.max(1, Math.ceil((x1 - x0) / 0.9)); for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = height(use, x); if (y === undefined) continue; const h = r ? y : y + dot(sub((away || q).p, q.p), q.u), c = add(P(q, x), mul(q.u, h));
       for (const [dx, dy, dz] of NEAR) { const l = ground.cells.get(key(at(c[0] + dx), at(c[1] + dy), at(c[2] + dz))); if (l) for (const T of l) if (T.seen !== stamp) { T.seen = stamp; list.push(T); } } } }
     const ma = mark(a), mb = mark(b), cuts = [];
     // where the layer's surface breaks: along its rounded edge, up and down its kerbs, and beside a shoulder
-    if (high) for (const k of [1, -1]) { if (k > 0 ? ch : cl) continue; const E = k > 0 ? hi : lo, kw = [ma.k[k > 0 ? 1 : 3], mb.k[k > 0 ? 1 : 3]], at = (f) => cuts.push(side([E[0] - k * f(0), E[1] - k * f(1)], k)); for (const d of BEVEL) at(() => d); if (kw[0] || kw[1]) { at((i) => Math.max(BEVEL[1], kw[i] * 0.16)); at((i) => Math.max(BEVEL[1], kw[i])); } const w = ma.e < 0.2 && ma.from >= 0 ? ma : mb.e < 0.2 && mb.from >= 0 ? mb : null; if (w) cuts.push(side([k * w.from, k * w.from], k)); }
+    if (high) for (const k of [1, -1]) { if (k > 0 ? ch : cl) continue; const E = k > 0 ? hi : lo, kw = [ma.k[k > 0 ? 1 : 3], mb.k[k > 0 ? 1 : 3]], at = (f) => cuts.push(side([E[0] - k * f(0), E[1] - k * f(1)], k)); for (const d of BEVEL) at((i) => tipIn(i ? b : a, d)); if (kw[0] || kw[1]) { at((i) => Math.max(BEVEL[1], kw[i] * 0.16)); at((i) => Math.max(BEVEL[1], kw[i])); } const w = ma.e < 0.2 && ma.from >= 0 ? ma : mb.e < 0.2 && mb.from >= 0 ? mb : null; if (w) cuts.push(side([k * w.from, k * w.from], k)); }
     if (high && (!block || a.s - from > 7 || line.look !== block.look)) { solids.push(block = []); block.look = line.look; from = a.s; }
     // how high it lies there, and how far its edge is rounded over (0..1)
-    const layer = (x, t) => { if (!high) return [0, 0, 0]; const k = (p, q) => p + (q - p) * t, right = k(lo[0], lo[1]), left = k(hi[0], hi[1]), h = a.h + (b.h - a.h) * t, w = ma.from >= 0 ? ma.from : mb.from, e = k(ma.e, mb.e); let d = Math.min(cl ? 9 : x - right, ch ? 9 : left - x); if (e < 40) d = Math.min(d, Math.abs(x) > w ? e : Math.hypot(e, w - Math.abs(x)));
+    const layer = (x, t) => { if (!high) return [0, 0, 0]; const k = (p, q) => p + (q - p) * t, right = k(lo[0], lo[1]), left = k(hi[0], hi[1]), h = a.h + (b.h - a.h) * t, w = ma.from >= 0 ? ma.from : mb.from, e = k(ma.e, mb.e), tip = a.tip || b.tip; let d = Math.min(cl ? 9 : x - right, ch ? 9 : left - x); if (tip) d = Math.min(d, tipEdge(tip.h, tip.deep, e, x)); else if (e < 40 && ma.from > -1.5) d = Math.min(d, Math.abs(x) > w ? e : Math.hypot(e, w - Math.abs(x)));
       const s = d <= 1e-4 ? 0 : d < BEVEL[0] ? d / BEVEL[0] * 0.62 : d < BEVEL[1] ? 0.62 + 0.38 * (d - BEVEL[0]) / (BEVEL[1] - BEVEL[0]) : 1, kw = x > 0 ? k(ma.k[1], mb.k[1]) : k(ma.k[3], mb.k[3]), kd = x > 0 ? left - x : x - right; return [s * high - (1 - s) * DOWN * (leans ? 0.4 : 1) + (kw > 0.05 ? kerbLift(kd / kw) * Math.min(1, high / 0.09) * s : 0), 1 - s, high + (kw > 0.05 ? kerbLift(kd / kw) * Math.min(1, high / 0.09) : 0)]; };
     const past = (T, o, n, s) => { const x = n[0], y = n[1], z = n[2], w = o[0] * x + o[1] * y + o[2] * z - s; return T.a[0] * x + T.a[1] * y + T.a[2] * z < w && T.b[0] * x + T.b[1] * y + T.b[2] * z < w && T.c[0] * x + T.c[1] * y + T.c[2] * z < w; }, back = mul(b.t, -1); // (most of the land close by is not under this stretch: that is seen at once)
     let tall = null; for (const T of list) {

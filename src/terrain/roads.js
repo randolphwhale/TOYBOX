@@ -19,7 +19,10 @@ import { planetAt } from '../play/planetUp.js';
 
 export const ROAD = 'land_road';
 export const isRoad = (p) => p?.type === ROAD;
-export const isGround = (p, def) => def?.category === 'land' && !def.drawn && !isRoad(p) && !/^water|^sky_/.test(p.type);
+// (what merely stands on the land is none: a road goes on under a tree, a bush, a boulder or a lamp, and not up over it)
+const STANDS = /^(rock|fence|flowers|cactus|snowy_pine|snowman|lollipop|lamp_post|campfire|crystal_cluster|sunflower|tower_roof)$/;
+const stands = (def) => !!def.foliage || !!def.goesOn || STANDS.test(def.id) || !def.__autoTile && !!def.tags?.includes('decor');
+export const isGround = (p, def) => def?.category === 'land' && !def.drawn && !isRoad(p) && !/^water|^sky_/.test(p.type) && !stands(def);
 const scaleOf = (p) => [0, 1, 2].map((k) => Math.abs(p.scale?.[k]) || 1);
 // From a road's own metres to the level's, and from there into the frame its model hangs in
 export function placeOf(part, at = part.pos, yaw = partYaw(part)) { const c = Math.cos(yaw), s = Math.sin(yaw); return (p) => [at[0] + p[0] * c + p[2] * s, at[1] + p[1], at[2] - p[0] * s + p[2] * c]; }
@@ -73,7 +76,7 @@ export function unmow(object) { object.traverse((o) => { if (o.userData.uncut) {
 function under(l, p) { const b = boxOf(l); for (let k = 0; k < 3; k++) if (p[k] < b[k] - 1 || p[k] > b[k + 3] + 1) return false; const top = l.carpet ? 0.7 : 0.15, low = l.carpet ? 0.7 : l.thick + 0.5, c = near(l, p); return !!c && c.up < top && c.up > -low && Math.abs(c.u) < c.h - (l.look === 'path' ? 0.35 : -0.12); }
 // (the road's own grid is made for places on it; grass stands under it)
 function near(l, p) { const G = l.mowGrid ||= (() => { const g = new Map(); l.at.forEach((q, i) => { const r = q.h + 1.5; for (let x = Math.floor((q.p[0] - r) / 4); x <= Math.floor((q.p[0] + r) / 4); x++) for (let z = Math.floor((q.p[2] - r) / 4); z <= Math.floor((q.p[2] + r) / 4); z++) { const k = x + ',' + z; if (!g.has(k)) g.set(k, []); g.get(k).push(i); } }); return g; })();
-  let best = null, far = Infinity; for (const i of G.get(Math.floor(p[0] / 4) + ',' + Math.floor(p[2] / 4)) || []) { const q = l.at[i]; if (q.empty && !q.gone) continue; const d = sub(p, q.p), s = Math.abs(dot(d, q.t)), u = dot(d, q.l), up = dot(d, q.u); if (s > 1.2 || Math.abs(u) > q.h + 0.4) continue; const w = s + Math.abs(up) * (l.carpet ? 0.05 : 0.5); if (w < far) { far = w; best = { u, h: q.h, up: l.carpet ? up * 0.15 : up }; } } return best; }
+  let best = null, far = Infinity; for (const i of G.get(Math.floor(p[0] / 4) + ',' + Math.floor(p[2] / 4)) || []) { const q = l.at[i]; if (q.empty && !q.gone) continue; const d = sub(p, q.p), s = Math.abs(dot(d, q.t)), u = dot(d, q.l), up = dot(d, q.u); if (s > 1.2 || Math.abs(u) > q.h + 0.4) continue; const w = s + Math.abs(up) * (l.carpet ? 0.05 : 0.5); if (w < far) { far = w; best = { u, h: q.tip ? Math.min(q.h, q.hi + 0.1) : q.h, up: l.carpet ? up * 0.15 : up }; } } return best; }
 
 export function joinRoads(world) {
   const defOf = (p) => world.deps.registry?.getDef?.(p.type), mine = world.entities.filter((e) => isRoad(e.part)), carpets = world.entities.filter((e) => e.part && isCarpet(e.part, defOf(e.part))); if (!mine.length && !carpets.length) return null;

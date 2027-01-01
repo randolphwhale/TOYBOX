@@ -12,18 +12,18 @@
 import * as THREE from 'three';
 import { shared } from './materials.js';
 
-export const DESIGN = { tarmac: '#676c76', lines: '#fbf8ea', kerb: '#dd2f2b', path: '#d6a262', rim: '#fff3c2' };
+export const DESIGN = { tarmac: '#676c76', lines: '#fbf8ea', kerb: '#dd2f2b', path: '#e3b04a', rim: '#fff3c2' };
 const lin = (hex) => new THREE.Color(hex);
 
-// ---- the relief. r: how light, g b: which way it leans, a: how smooth (tarmac: bitumen between the stones; path: how high it lies)
+// ---- the relief. r: how light, g b: which way it leans, a: how smooth (tarmac: bitumen between the stones; path: even)
 const tiles = {}, N = 512;
 function tile(look) {
   if (tiles[look]) return tiles[look]; const d = new Uint8Array(N * N * 4), H = new Float32Array(N * N), C = new Float32Array(N * N), M = new Float32Array(N * N); let s = look === 'path' ? 4711 : 20261231; const R = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const each = (n, lo, hi, f) => { for (let i = 0; i < n; i++) { const x = R() * N, y = R() * N, r = lo + R() ** 2 * (hi - lo), k = 0.62 + R() * 0.38, a = R() * 3.14, v = R(), c = Math.cos(a), q = Math.sin(a), m = Math.ceil(r); for (let j = -m; j <= m; j++) for (let l = -m; l <= m; l++) { const u = (j * c + l * q) / r, w = (l * c - j * q) / (r * k), e = u * u + w * w; if (e < 1) f(((Math.floor(y) + l + N) % N) * N + (Math.floor(x) + j + N) % N, e, v, r); } } };
   C.fill(0.5);
-  if (look === 'path') { // packed earth: soft lumps within lumps, and a fine grain. What lies deep is darker
-    each(260, 24, 70, (i, e, v) => { H[i] += (v - 0.5) * 3 * (1 - e) ** 2; }); each(2600, 6, 17, (i, e, v) => { H[i] += (v - 0.5) * 2.6 * (1 - e) ** 2; }); each(20000, 1.5, 4.2, (i, e, v) => { H[i] += (v - 0.5) * 2.4 * (1 - e); });
-    each(200, 20, 60, (i, e, v) => { C[i] += (v - 0.5) * 0.08 * (1 - e) ** 2; }); for (let i = 0; i < N * N; i++) { const h = Math.max(-1, Math.min(1, H[i] / 3.4)); C[i] += h * 0.17; M[i] = 0.5 + h * 0.5; }
+  if (look === 'path') { // sandy earth: a fine, even grain that reads as texture and never as bumps or grooves (w, 1 Jan 2027)
+    each(30000, 1.3, 3.2, (i, e, v) => { H[i] += (v - 0.5) * 1.5 * (1 - e); C[i] += (v - 0.5) * 0.20 * (1 - e); }); each(5200, 4, 9, (i, e, v) => { C[i] += (v - 0.5) * 0.17 * (1 - e); });
+    each(420, 16, 40, (i, e, v) => { C[i] += (v - 0.5) * 0.06 * (1 - e) ** 2; }); M.fill(0.5);
   } else {
     each(17000, 1.6, 4.6, (i, e, v, r) => { const h = Math.sqrt(1 - e) * r * 0.55; if (h > H[i]) { H[i] = h; C[i] = 0.34 + v * 0.42; } }); for (let i = 0; i < N * N; i++) M[i] = H[i] < 0.5 ? 1 : 0.25; // stones pressed into bitumen
     each(300, 12, 46, (i, e, v) => { C[i] += (v - 0.5) * 0.12 * (1 - e) ** 2; });
@@ -43,7 +43,9 @@ float rdIn(float x, float b){ float w = max(fwidth(x), 1e-4) * 0.75; return 1.0 
 vec3 rdHue(float h){ return 0.5 + 0.5 * cos(6.28318 * (h + vec3(0.0, 0.67, 0.33))); }
 vec3 rdSat(vec3 c){ return clamp(c, 0.0, 1.0); } float rdSat(float c){ return clamp(c, 0.0, 1.0); }
 // metres to the road's own edge: its side, its end, or the shoulder where it changes width at once
-float rdEdge(){ float a = abs(vRdA.x), d = vRdA.y - a; if (vRdB.x < 40.0) d = min(d, a > vRdB.y ? vRdB.x : length(vec2(vRdB.x, vRdB.y - a))); return d; }
+float rdEdge(){ float a = abs(vRdA.x), d = vRdA.y - a;
+  if (vRdB.y < -1.5) { float deep = -2.0 - vRdB.y, h = vRdA.y, b = (deep - vRdB.x) / deep; if (b <= 0.0) return d; float x = max(a / h, 1e-3), g = pow(pow(x, 2.4) + pow(b, 2.4), 1.0 / 2.4); return (1.0 - g) / length(vec2(pow(x / g, 1.4) / h, pow(b / g, 1.4) / deep)); } // a rounded end (tipEdge in terrain/road.js)
+  if (vRdB.x < 40.0) d = min(d, a > vRdB.y ? vRdB.x : length(vec2(vRdB.x, vRdB.y - a))); return d; }
 int rdSide(){ vec3 n = abs(normalize(vRdN)); return n.y > 0.45 ? 0 : n.x > n.z ? 1 : 2; } // the painting lies flat on the ground, and up the side of a loop
 vec2 rdFlat(int k){ return k == 0 ? vRdP.xz : k == 1 ? vRdP.zy : vRdP.xy; }
 vec3 rdTilt(vec3 n, vec2 l){ int k = rdSide(); vec3 a = k == 1 ? vec3(0,0,1) : vec3(1,0,0), b = k == 0 ? vec3(0,0,1) : vec3(0,1,0); return normalize(n + (viewMatrix * vec4(a * l.x + b * l.y, 0.0)).xyz); }
@@ -86,12 +88,11 @@ const TOP = {
     if (edge < 0.10) c = mix(c, rdMain * (0.62 + 0.5 * tx.r), (1.0 - k) * (1.0 - smoothstep(0.02, 0.10, edge)));
 #endif`,
   path: /* glsl */`
-    vec4 tx = rdTx(q / 4.2); float along = vRdA.z * 6.0, broad = rdN2(q / 8.0) * 0.6 + rdN2(q / 2.7 + 9.0) * 0.4, a = abs(vRdA.x), rel = a / vRdA.y, jn = vRdA.w;
-    float drift = rdN2(vec2(vRdA.x * 0.9, along * 0.08)) * 0.6 + rdN2(vec2(vRdA.x * 2.3 + 3.0, along * 0.2)) * 0.4;                     // swept the way one travels
-    c = rdMain * (0.73 + 0.58 * tx.r) * mix(vec3(0.95, 0.93, 0.90), vec3(1.06, 1.055, 1.035), smoothstep(0.15, 0.85, broad)) * mix(1.0, 0.965 + 0.07 * drift, 1.0 - jn);   // clean: light and shade come from the relief, not from stains
-    c = mix(c, c * vec3(1.06, 1.06, 1.05), (1.0 - smoothstep(0.2, 0.75, rel)) * (1.0 - jn));                                              // trodden hard and pale in the middle
-    rdLean = (tx.gb - 0.5) * 1.7; rdShine = 0.05 + 0.05 * tx.a; rdGloss = 9.0; rdSky = 0.10;
-    float lip = edge - 0.10 * rdN2(q * 1.3); c = mix(c, rdMain * vec3(0.72, 0.62, 0.50) * (0.84 + 0.36 * tx.r), (1.0 - smoothstep(0.0, 0.45, lip)) * 0.62);  // darker, loose earth along the side
+    vec4 tx = rdTx(q / 3.4); float along = vRdA.z * 6.0, broad = rdN2(q / 8.0) * 0.6 + rdN2(q / 2.7 + 9.0) * 0.4, rel = abs(vRdA.x) / vRdA.y, jn = vRdA.w;
+    c = rdMain * (1.0 + (tx.r - 0.5) * 0.95) * mix(vec3(0.965, 0.955, 0.93), vec3(1.035, 1.035, 1.03), smoothstep(0.15, 0.85, broad));       // warm sand, hardly shaded
+    c = mix(c, c * vec3(1.035, 1.035, 1.05), (1.0 - smoothstep(0.2, 0.75, rel)) * (1.0 - jn));                                            // trodden a little paler in the middle
+    rdLean = (tx.gb - 0.5) * 0.7; rdShine = 0.04; rdGloss = 9.0; rdSky = 0.08;
+    float lip = edge - 0.07 * rdN2(q * 1.1); c *= mix(vec3(1.0), vec3(0.87, 0.82, 0.70), (1.0 - smoothstep(0.0, 0.32, lip)) * 0.75);        // the sand thins out where the grass begins
 #ifdef RD_CARPET
     if (lip < 0.0) discard;
 #endif`,
