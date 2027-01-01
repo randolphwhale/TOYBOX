@@ -18,5 +18,9 @@ def fall(x, hold, tail):
   t = np.arange(len(x)) / SR; n = min(int(0.08 * SR), len(x) // 3); x = x * 10 ** (-np.maximum(t - hold, 0) / tail); x[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2; return x
 @recipe('water', {316744: ('Bird_man', 4745081, 'Big Splash'), 212143: ('qubodup', 71257, 'SPLASH'), 442773: ('qubodup', 71257, 'Big Water Splash'), 861369: ('ChristopherJngs', 8154783, 'Splashing Footsteps Shallow Water')})
 def water(out):
-  for n, at, secs in SPLASH: out.put(fall(calm(dull(rumble_off(load(n, at, secs), 70), 2.5)), 0.12, 0.6), 1, kind='splash')
-  for n, at, secs in STEP: out.put(fall(calm(dull(rumble_off(load(n, at, secs), 160))), 0.05, 0.25), 1, kind='water_step')
+  for kind, cuts, low, hold, tail, most, top, aim in (('splash', SPLASH, 70, 0.12, 0.6, 2.5, 3800, 0.55), ('water_step', STEP, 160, 0.05, 0.25, 1.6, 2600, 0.2)):
+    for n, at, secs in cuts:
+      x = fall(calm(dull(rumble_off(load(n, at, secs), low), most)), hold, tail); out.put(x, 1, kind=kind)
+      # even to the ear: the same energy in what the game lets through (recorded.js turns the treble down above `top`) before it has died away
+      q = np.fft.rfftfreq(len(x), 1 / SR); y = np.fft.irfft(np.fft.rfft(x) / (1 + (q / top) ** 2), len(x)) / abs(x).max() * 0.9 * np.exp(-np.maximum(np.arange(len(x)) / SR - 0.07, 0) / (0.28 if kind == 'splash' else 0.07))
+      out[-1]['k'] = round(float(aim / np.sqrt((y ** 2).sum() / SR) / 5), 3)

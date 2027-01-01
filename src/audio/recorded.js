@@ -8,7 +8,9 @@ import { unpack } from './instruments.js';
 import { unhook } from './core.js';
 
 const FILES = { water: () => import('./rec/water.js') };
-const EFFECTS = { splash: { file: 'water', vol: 0.32, ring: 0.5 }, water_step: { file: 'water', vol: 0.2, ring: 0.3 } };
+// vol: how loud. ring: how soon it dies away, in seconds. soft: treble above this (Hz) is turned down. rise: how long it takes to begin.
+// Understated on purpose (w, 1 Jan 2027: "It all needs to be more understated, esp walking in shallow water").
+const EFFECTS = { splash: { file: 'water', vol: 0.1, ring: 0.28, soft: 3800, rise: 0.006 }, water_step: { file: 'water', vol: 0.031, ring: 0.07, soft: 2600, rise: 0.012 } };
 const files = new Map(); // file -> { takes, asked }
 export const isRecordedFx = (name) => Object.hasOwn(EFFECTS, name);
 export function fetchFor(name) {
@@ -22,7 +24,8 @@ export function takeOf(name) {
   if (!isRecordedFx(name)) return null; const fx = EFFECTS[name], f = files.get(fx.file); if (!f) fetchFor(name); if (!f?.takes) return null;
   const takes = f.takes.filter((x) => x.kind === name), i = turns.get(name) || 0; turns.set(name, (i + 1) % takes.length); const take = takes[i];
   return { id: i, make(out, t, p = 1) {
-    const c = out.context, s = c.createBufferSource(), g = c.createGain(); s.buffer = take.buffer; s.playbackRate.value = Math.min(1.5, Math.max(0.7, p ** 0.6));
-    g.gain.setValueAtTime(fx.vol * take.k, t); if (p > 1.04) g.gain.setTargetAtTime(0, t + 0.07, fx.ring / (p * p)); s.connect(g); g.connect(out); unhook([s], [g]); s.start(t, Math.max(0, take.on - 0.004));
+    const c = out.context, s = c.createBufferSource(), g = c.createGain(), low = c.createBiquadFilter(); s.buffer = take.buffer; s.playbackRate.value = Math.min(1.5, Math.max(0.7, p ** 0.6));
+    low.type = 'lowpass'; low.Q.value = 0.5; low.frequency.value = fx.soft;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(fx.vol * take.k, t + fx.rise); g.gain.setTargetAtTime(0, t + 0.07, fx.ring / Math.max(1, p * p)); s.connect(low); low.connect(g); g.connect(out); unhook([s], [low, g]); s.start(t, Math.max(0, take.on - 0.004));
   } };
 }
