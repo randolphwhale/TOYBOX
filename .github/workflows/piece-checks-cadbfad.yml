@@ -1,0 +1,39 @@
+name: Verify piece-checks-cadbfad
+on:
+  push:
+    branches: ['checks/piece-checks-cadbfad']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Check the pieces
+        if: success() || failure()
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          node dev/qa/successor/pieceRules.test.mjs || rc=1
+          node dev/qa/successor/comeBack.test.mjs || rc=1
+          node dev/qa/successor/gardenFence.test.mjs || rc=1
+          node dev/qa/successor/gardenFenceLarge.test.mjs || rc=1
+          node dev/qa/successor/road.test.mjs || rc=1
+          node dev/qa/successor/carpets.test.mjs || rc=1
+          node dev/qa/successor/wobbler.test.mjs || rc=1
+          node dev/qa/successor/townsfolk.test.mjs || rc=1
+          node dev/qa/successor/fight.test.mjs || rc=1
+          node dev/qa/successor/lowCamera.test.mjs || rc=1
+          exit "$rc"
