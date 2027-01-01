@@ -40,6 +40,7 @@ import './tools/volumeTool.js';
 import { zoneInfo } from './tools/deathZoneTool.js';
 import { bandTools } from './tools/bandTool.js'; // 2D Paths: draw and bend them, build along them, and what stands on them goes with them
 import { sameSpot } from './tools/duplicateHint.js'; // fx_overlap: hint + one-click fix for a part placed exactly on an identical one
+import { shelfOf } from '../systems/rideGroups.js';
 import './panels/behaviorPanel.js';
 import './panels/cameraPanel.js';
 import './game/DialogueEditor.js';
@@ -47,6 +48,7 @@ import './game/CutsceneEditor.js';
 import { attachEditor as attachRulesView } from './rulesView.js';
 import { forgetThumbnails } from '../gfx/thumbnails.js';
 import { setEditingGame as hubSetEditingGame } from '../systems/hub.js';
+import { relinkCopies } from '../game/doorways.js';
 import { subscribe as subscribeKeys } from '../input/keyState.js'; // FX-input
 
 // Stream F. Level editor. API used by App:
@@ -435,7 +437,7 @@ export class Editor {
   addParts(parts, label) {
     const okParts = this._filterMax(parts);
     if (!okParts.length) return [];
-    return this.history.push(new AddParts(this._withPids(okParts.map((p) => ({ ...p, id: null }))), label)) || [];
+    return this.history.push(new AddParts(this._withPids(okParts.map(({ freshId, ...p }) => ({ ...p, id: freshId || null }))), label)) || [];
   }
   // "saved forever" parts (def.persistId e.g. bonus_star, STAR_TYPES) get their own $pid inside the undoable add; any part that already
   // carries a $pid keeps it only while it is unique (copies, pastes and stamps get fresh ones, so two coins never share a save slot)
@@ -530,7 +532,7 @@ export class Editor {
   }
   // select every part of a category (from the "In this level" list) and glide the camera to them
   selectCategory(cat) {
-    const ids = this.store.parts.filter((p) => (this.def(p.type)?.category || 'other') === cat).map((p) => p.id);
+    const ids = this.store.parts.filter((p) => (shelfOf(this.def(p.type)) || 'other') === cat).map((p) => p.id);
     if (!ids.length) return;
     if (this.tool !== 'select') this.setTool('select');
     this.setSelection(ids); this.focusSelection();
@@ -1525,7 +1527,7 @@ export const coreMethods = {
   addPartsWith(parts, extCmds, label) {
     if (!extCmds?.length) return this.addParts(parts, label);
     const ok = this._filterMax(parts); if (!ok.length) return [];
-    return this.history.push(new Batch([new AddParts(this._withPids(ok.map((p) => ({ ...p, id: null })))), ...extCmds], label)) || [];
+    return this.history.push(new Batch([new AddParts(this._withPids(ok.map(({ freshId, ...p }) => ({ ...p, id: freshId || null })))), ...extCmds], label)) || [];
   },
   _filterMax(parts) {
     const okParts = []; const counts = {};
@@ -1535,6 +1537,7 @@ export const coreMethods = {
   },
   pasteClip(clip, offset, label) {
     const { parts, extCmds, renamed } = this.remapClip({ ...clip, parts: clip.parts.map((p) => ({ ...structuredClone(p), pos: [r2(p.pos[0] + offset[0]), r2(p.pos[1] + offset[1]), r2(p.pos[2] + offset[2])] })) });
+    relinkCopies(parts, !clip.from || clip.from === this.levelKey(), () => this.store.nextId()); // doors in the copy lead to each other
     const added = this.addPartsWith(parts, extCmds, label);
     if (renamed.length && added.length) this.ui.toast(`${label}: new group${renamed.length > 1 ? 's' : ''} ${renamed.map((n) => '“' + n + '”').join(', ')}${extCmds.some((c) => c.key === 'rules') ? ' with their rules' : ''}`, 'good', 2200);
     return added;

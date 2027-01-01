@@ -9,12 +9,13 @@ export const CATEGORIES = [
   { id: 'enemies', label: 'Enemies' },
   { id: 'contraptions', label: 'Contraptions' },
   { id: 'obstacles', label: 'Obstacles' },
-  { id: 'vehicles', label: 'Vehicles' },
-  // Phase S0 (PLAN2): spacecraft/aircraft stay in 'vehicles' with tags ['flying','space']
+  // Karts and Rides (w, 25 December 2026) are shelves, not categories: a piece still says 'vehicles' or 'mounts' in its definition, which the
+  // game and the rules of saved levels ('cat:mounts') go by, and shelfOf() in systems/rideGroups.js sorts it onto one of these two.
+  { id: 'karts', label: 'Karts' },
+  { id: 'rides', label: 'Rides' },
   { id: 'gear', label: 'Weapons & Tools' },
   { id: 'spells', label: 'Spells' },
   { id: 'sports', label: 'Sports & Toys' },
-  { id: 'mounts', label: 'Mounts' },
   // Wave 4 (W4-editor): remapped in registry.js (NPCs from 'items', logic/cutscene/wave parts from 'contraptions')
   { id: 'characters', label: 'Characters' },
   { id: 'logic', label: 'Logic & Cutscenes' },

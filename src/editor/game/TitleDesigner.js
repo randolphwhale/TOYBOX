@@ -1,6 +1,10 @@
 import { coinBonus } from '../../core/coinBonus.js';
 import { coinBonusControls } from '../coinBonusControls.js';
+import { healthOf } from '../../core/health.js';
+import { healthControls } from '../healthControls.js';
 import { dyingControls } from '../dyingSection.js';
+import { comeBackControls } from '../comeBackSection.js';
+import { comeBack } from '../../play/deathRule.js';
 import { POWERUPS, powerupName } from '../../play/powerups.js';
 import {obstructionChoices} from '../../gfx/passage.js';
 import {balanceStudio} from './BalanceStudio.js';
@@ -164,7 +168,7 @@ export function openTitleDesigner(host, ctx, o = {}) {
         G.options.allowMakerPins = v === 'allow'; commit('Maker note pins'); body();
       }), h('small', {}, 'Player choice adds a Display switch for notes and editor guides throughout this game. Hidden keeps them off, even for players who enabled them elsewhere.')));
       const purse = G.options.memory?.purse === 'game', cost = G.options.dying || {};
-      kids.push(field('When the hero dies', seg([['', 'As each level says'], ['checkpoint', 'Rewind the level'], ['keep', 'Keep progress']], G.options.onDeath || '', (v) => { if (v) G.options.onDeath = v; else delete G.options.onDeath; commit('When the hero dies'); body(); }),
+      kids.push(field('When the hero dies', ...comeBackControls({ own: { onDeath: G.options.onDeath, comeBack: G.options.comeBack }, now: G.options.onDeath ? comeBack({ settings: G.options }) : null, scope: 'game', who: G.options.hero === 'lass' ? 'Lass' : 'Lad', put: (patch, label) => { for (const k of ['onDeath', 'comeBack']) { if (patch[k]) G.options[k] = patch[k]; else delete G.options[k]; } commit(label); body(); } }),
         ...dyingControls({ own: G.options.dying, scope: 'game', inGame: true, who: G.options.hero === 'lass' ? 'Lass' : 'Lad', put: (v, label) => { if (v) G.options.dying = v; else delete G.options.dying; commit(label); body(); } }),
         (cost.coins || cost.overCoins) && !purse ? h('div', { class: 'dy-carry' }, h('small', {}, 'Every level starts with no coins at the moment, so a price can only take what was found in that level.'), h('button', { class: 'gb-btn', 'data-dying': 'carry', onclick: () => { G.options.memory = { ...G.options.memory, purse: 'game' }; commit('Coins are carried through the game'); body(); } }, 'Carry coins from level to level')) : null,
         h('small', {}, 'For every level. A level, an area or a zone can say otherwise, for example that nothing is lost there.')));
@@ -213,6 +217,8 @@ export function openTitleDesigner(host, ctx, o = {}) {
       kids.push(whole('hero', 'Starting hero', [['', G.options.playerChanges ? 'Player\u2019s pick' : 'Lad'], ...HEROES.filter((x) => x.id === G.options.hero || (x.id !== 'lad' && inSlice('hero', x.id))).map((x) => [x.id, x.name])], '', 'Every level starts as this hero unless it picks its own'));
       const costumes = sliceList('costume', allCostumes() || [], G.options.costume);
       if (costumes.length) kids.push(whole('costume', 'Costume', [['', 'Classic hero'], ...costumes.map((c) => [c.id, c.label || c.id])], '', 'Every level uses this unless it picks its own'));
+      const life = healthControls(healthOf(G.options), (v, label) => { if (v) G.options.health = v; else delete G.options.health; commit(label); body(); }, { select: 'gb-select', num: 'gb-input', width: '78px' });
+      kids.push(field('Lad\u2019s health', h('div', { class: 'gb-row' }, life.show, life.max, h('small', {}, life.unit('max') + ', a hit takes'), life.hit), h('small', {}, life.note + ' For every level that sets none of its own.')));
       const coins = coinBonusControls(coinBonus(G.options), (v, label) => { if (v) G.options.coinBonus = v; else delete G.options.coinBonus; commit(label); body(); }, sliceList('powerup', Object.values(POWERUPS).filter((p) => !p.retired)).map((p) => ({ id: p.id, label: powerupName(p, true) || p.id })), { select: 'gb-select', num: 'gb-input gb-narrow' });
       kids.push(field('Coin bonus', h('div', { class: 'gb-row' }, coins.what, coins.every, coins.every && h('small', {}, 'coins'), coins.channel), h('small', {}, coins.note + ' For every level that sets none of its own.')));
       const time = G.options.time;
@@ -221,6 +227,7 @@ export function openTitleDesigner(host, ctx, o = {}) {
       kids.push(field('Players may change mutators and hero', seg([[false, 'No'], [true, 'Yes']], !!G.options.playerChanges, (v) => { if (v) G.options.playerChanges = true; else delete G.options.playerChanges; commit('Players may change mutators and hero'); body(); }),
         h('small', {}, G.options.playerChanges ? 'The pause menu has Mutators, and players start as the hero they picked last' : 'Everyone plays the game as you made it. Hero Pedestals you place still work')));
       const cols = G.collectibles;
+      kids.push(field('Achievements', h('button', { class: 'gb-btn', 'data-key': 'achievements', onclick: () => import('../achievements/AchievementsMenu.js').then((m) => m.openAchievementsMenu(window.app.editor, { scope: 'game', onClose: body })) }, 'Achievements\u2026'), h('small', {}, (G.options.achievements?.length || 'None') + ' \u2022 stickers the player can earn in any level of this game. Rules give them.')));
       kids.push(field('Collectibles', h('div', { class: 'gb-sec-row' }, h('div', {}, h('b', {}, '★ Stars'), h('small', {}, 'Always on: one for clearing a level, one per Bonus Star. Saved forever'))),
         ...cols.map((c, i) => {
           const nm = h('input', { class: 'gb-input', type: 'text', value: c.label, maxlength: 24 }); nm.addEventListener('change', () => { c.label = nm.value.trim() || c.id; commit('Collectible name'); }); nm.addEventListener('keydown', (e) => e.stopPropagation());

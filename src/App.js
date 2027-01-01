@@ -292,6 +292,9 @@ export class App {
       p.teleport(opts.spawnAt); if (opts.spawnYaw != null) p.yaw = opts.spawnYaw;
       this.world.ctx.game.setCheckpoint?.(opts.spawnAt.clone(), p.yaw);
       this.world.ctx.camera?.snapBehind?.();
+      const door = opts.spawnPart && this.world.entities.find((e) => e.part?.id === opts.spawnPart); // he came out of this door: it does not take him straight back
+      if (door?.def?.doorway?.front) this.world.ctx.camera?.snapFront?.();
+      door?.arrived?.();
     }
     this._afterStart();
     this._warm('Getting the level ready\u2026');
@@ -354,7 +357,7 @@ export class App {
         if (this.mode === 'play') { this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this.particles.clear(); closeAllModals('play'); }
         this._clearFront();
         if (!o.game&&!o.areaSave) { if (this.editor) this.editor.replaceLevel(v.level, o.home ? 'Back to the Attic' : 'Travel to ' + (v.level.name || 'level')); else this.store.load(v.level); }
-        const opts = { travel: true, spawnAt: o.spawnAt || null, spawnYaw: o.spawnYaw, level: o.game||o.areaSave ? v.level : null,areaSave:o.areaSave };
+        const opts = { travel: true, spawnAt: o.spawnAt || null, spawnYaw: o.spawnYaw, spawnPart: o.spawnPart, level: o.game||o.areaSave ? v.level : null,areaSave:o.areaSave };
         try { this.env.setLevelSky(v.level.settings); } catch (e) {} // before the level starts: its first rules may change the sky
         if (this.mode === 'play') { this._startWorld(opts); this.lock(); } else this.enterPlay(opts);
         const got = o.carry ? PLAY.carrySummary(o.carry) : '';
@@ -608,7 +611,8 @@ export class App {
     // The foreground is a live DOM canvas. Keep the 3D backdrop from
     // the first frame, while the simulation and input keep running.
     const seat=this.mode==='play' && !this.front && this.world?.player?.mounted;
-    const cabinet=seat?.arcadeOverlay && seat.playing && !frozen && !this.pause?.photo?.active ? seat : null;
+    const shelf=this.mode==='play' && !this.front && this.world?.ctx?._fixtures?.open; // a bookcase seen close up fills the screen
+    const cabinet=seat?.arcadeOverlay && seat.playing && !frozen && !this.pause?.photo?.active ? seat : shelf?.covers ? shelf : null;
     seat?.presentArcade?.();
     if(cabinet && this._cabinetFrame===cabinet && this._cabinetWidth===this.renderer.domElement.width &&
       this._cabinetHeight===this.renderer.domElement.height && !this.renderer.getContext().isContextLost())return;

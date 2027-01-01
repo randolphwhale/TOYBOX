@@ -22,7 +22,7 @@ try {
   await pg.evaluate(() => { app.editor.ui.openCmdk?.(); });
   await sleep(400); await pg.keyboard.type('New kart track', { delay: 15 }); await sleep(300); await pg.keyboard.press('Enter');
   await sleep(2500);
-  const ed = await pg.evaluate(() => { const ps = app.editor.store.parts.filter((p) => /^kt_|kart_racer/.test(p.type)); return { n: ps.length, types: ps.map((p) => p.type) }; });
+  const ed = await pg.evaluate(() => { const ps = app.editor.store.parts.filter((p) => /^kt_|kart_racer|ladmobile/.test(p.type)); return { n: ps.length, types: ps.map((p) => p.type) }; });
   res.metrics.editorPieces = ed.n; if (ed.n < 10) bad(`starter circuit not placed from the palette (${ed.n} pieces)`);
   const top = await pg.evaluate(() => { const ps = app.editor.store.parts.filter((p) => /^kt_/.test(p.type)); const xs = ps.map((p) => p.pos[0]), zs = ps.map((p) => p.pos[2]); return [(Math.min(...xs) + Math.max(...xs)) / 2 + 30, ps[0].pos[1], (Math.min(...zs) + Math.max(...zs)) / 2 + 10]; });
   await pg.evaluate((c) => { const cam = app.editor.cam; if (cam?.goalTarget) { cam.goalTarget.set(c[0], c[1], c[2]); if (cam.target) cam.target.copy(cam.goalTarget); cam.goalDist = cam.dist = 120; cam.goalPitch = cam.pitch = 1.15; } app.editor.setSelection?.([]); }, top);
@@ -36,7 +36,7 @@ try {
   await pg.evaluate(() => { app.editor.history?.undo?.(); });
   await sleep(600);
   // ---------------------------------------------------------------- 2. play: drive off the starter circuit, the crane
-  const parts = K.starterTrack([0, 14, 0], 0); const kp = parts.find((p) => p.type === 'kart_racer');
+  const parts = K.starterTrack([0, 14, 0], 0); const kp = parts.find((p) => ['kart_racer', 'ladmobile'].includes(p.type));
   const lvl = { version: 1, name: 'Starter + crane', settings: { sky: 'day', killY: -60, kits: { kart: true } }, parts: [...parts, { id: 'st', type: 'start', pos: [kp.pos[0] + 4, kp.pos[1] + 0.5, kp.pos[2]], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }] };
   await pg.evaluate((l) => app.enterPlay({ level: l }), lvl);
   await pg.waitForFunction(() => app.world?.entities?.some((e) => e.isKart), { timeout: 60000 }); await sleep(1500);

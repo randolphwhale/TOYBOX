@@ -219,7 +219,7 @@ export function landMesh(piece, others = [], { sides = 'v2', palette, seed = 0, 
     const l = layers.find((q) => y > y1 - q.to) || layers.at(-1); return -(l ? l.inset : 0) * clamp((top - foot) / 0.25, 0, 1); }, at: [...layers.map((l) => y1 - l.from), ...[0.05, 0.15, 0.3, 0.5, 0.75, 1].flatMap((q) => [own - bevel * q, own - K.capT + bevel * q]), own - K.capT] };
   for (const h of hollows) { const net = new Net(), mat = strata ? layers[0].mat : earth.stepped(2)[0].mat; // (the Pipe's own earth)
     net.up = true; cutFaces(net, h, whole, (p, n, along) => { const flat = Math.abs(n[1]) > 0.5; return net.put(p.x, p.y, p.z, n, flat ? 0.37 : along / tex, flat ? 0.37 : (p.y - piece.base) / (strata ? K.bandM : tex), 0.95); }, skin); // (as light as the Pipe's own earth)
-   
+
     const rest = hollows.filter((o) => o !== h), m = (rest.length ? cutNet(net, rest) : net).mesh(mat); if (m) g.add(m); }
   if (!lawn) return g;
   // ---- the odd blade of grass, not where other land lies over it

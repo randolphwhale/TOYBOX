@@ -1,4 +1,5 @@
 import {RIDES} from '../play/bends.js';
+import {kartOnlySetting} from './kartOnlySetting.js';
 const number=(label,value,min,max,step=.1)=>({type:'number',label,default:value,min,max,step});
 // Set by "Uncouple gravity fields" (play/uncouple.js)
 export const uncoupledSetting={type:'bool',label:'Gravity uncoupled',default:false,tip:'The pull of this piece is a Gravity Shape of its own now. Switch this off to give the piece its own pull back, and delete the Gravity Shape.',showIf:p=>!!p.props?.gravityUncoupled};
@@ -13,7 +14,7 @@ export const moonSettings={
  radial:{type:'bool',label:'Planetary gravity',default:false,tip:'Walk around the moon. Switch off for the original behaviour.'},
  reach:number('Atmosphere (m)',8,1,100,.5),strength:number('Surface pull ×',1,.25,3,.05),
  enemies:{type:'bool',label:'Turn enemies and villagers',default:false,tip:'Enemies, villagers and other characters stand on it as Lad does. In a level from the old game, its own planets still leave villagers alone.'},
- priority:number('Priority',0,-20,20,1),enable:{type:'channel',label:'Only active while ON',default:''},
+ kartOnly:kartOnlySetting,priority:number('Priority',0,-20,20,1),enable:{type:'channel',label:'Only active while ON',default:''},
  ...orbitSettings
 };
 const {radial,...atmosphere}=moonSettings;

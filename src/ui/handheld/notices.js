@@ -54,11 +54,11 @@ export function move(g, name, keys, picture) {
   const { w, h } = moveSize(name, keys, picture), tag = 'New move', rw = textWidth(tag) + 34, y = 34; sheet(g, 7, 12, w - 15, h - 22, 0.012, { back: C.teal, motif: 'stars' }); ribbon(g, (w - rw) / 2, 2, tag, { color: C.teal, dark: C.tealDark });
   let x = 18; x += drawText(g, name, x, y - 7 + 4, { size: 1.5, weight: 3.4, color: C.ink }) + 12; if (keys) { drawWords(g, keys, x, y + 1, 20, 1e9, 0); x += keys.w + 12; } if (picture) movePicture(g, picture, x - 2, 20);
 }
-// ---- a new sticker: the sticker itself on a strip and its name. paint(g, x, y, size)
-export const stickerSize = (name) => ({ w: Math.max(textWidth(name), textWidth('New sticker!', { size: 0.9 })) + 58, h: 48 });
+// ---- an achievement: its sticker on a strip and its name. paint(g, x, y, size)
+export const stickerSize = (name) => ({ w: Math.max(textWidth(name), textWidth('Achievement!', { size: 0.9 })) + 58, h: 48 });
 export function sticker(g, name, paint) {
   const { w } = stickerSize(name), W = w - 5, s = poly([12, 5], [W, 3], [W - 1, 39], [11, 38]); under(g, s); fill(g, C.goldMid, poly([12, 5], [W, 3], [W - 1, 41], [11, 40])); face(g, C.cream, s, 'paper');
-  drawText(g, 'New sticker!', 45, 7, { size: 0.9, color: C.redDark }); drawText(g, name, 45, 21, { color: C.ink, weight: 3.3 }); turned(g, 22, 22, -0.1, () => paint(g, 0, 0, 40));
+  drawText(g, 'Achievement!', 45, 7, { size: 0.9, color: C.redDark }); drawText(g, name, 45, 21, { color: C.ink, weight: 3.3 }); turned(g, 22, 22, -0.1, () => paint(g, 0, 0, 40));
 }
 // ---- goals. rows = [{ words, done, count, part 0..1 or -1 }]; small: only the current one on a strip
 const tick = (g, x, y, done) => { fill(g, done ? C.tealDark : C.greyDark, rr(x, y, 14, 14, 3)); (done ? face : sunk)(g, done ? C.teal : '#ffffff', rr(x + (done ? 0 : 2), y + (done ? 0 : 2), done ? 14 : 10, done ? 12.5 : 10, done ? 3 : 1.5)); if (done) { g.strokeStyle = C.cream; g.lineWidth = 2.6; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x + 3.5, y + 6.5); g.lineTo(x + 6, y + 9); g.lineTo(x + 10.5, y + 3.5); g.stroke(); } };

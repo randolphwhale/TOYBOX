@@ -8,6 +8,7 @@ import {readArtwork} from '../parts/polygonDecor.js';
 import {appearance} from "./appearance.js";
 import {terrainFaces} from "./terrainFaces.js";
 import {cameraSection} from './cameraSection.js';
+import {leadsToSection} from './leadsTo.js';
 import { SIZES, hasFixedSizes, sizeOf, sizePatch, sizeSpec, sizedName } from '../parts/sizes.js';
 import {patternEditor} from './Pattern.js';
 // Stream F / S4, rebuilt by v3 Wave 2 stream V2-03 (Palette and props). Right-hand property panel, generated from def.props.
@@ -46,6 +47,8 @@ import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
 import { heroWords, heroOf } from './heroWords.js';
 import { dyingControls, dyingSummary } from './dyingSection.js';
+import { DIES, asKind, kindName, pieceSays } from './comeBackSection.js';
+import { canChange } from '../play/deathRule.js';
 import { inForce, openGame } from './SystemsDisplays.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS, powerupName } from '../play/powerups.js';
@@ -1130,6 +1133,7 @@ function brushPanel(ui, ed, kids, acts) {
 registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
+registerPropSection(leadsToSection);
 registerPropSection(insideSection);
 registerPropSection(speciesSection);
 
@@ -1188,6 +1192,20 @@ registerPropSection({
     const l=c.ed.store.getLevel(),st=inForce(l).dying||{};
     el.append(...dyingControls({own:c.parts[0].props?.$dying,below:st,scope:'zone',base:'level',inGame:!!openGame(),who:heroWords(l)('Lad'),put:(v,label)=>{c.ed.beginEdit();c.ed.liveEdit(()=>({props:{$dying:v}}));c.ed.commitEdit(label)}}),
       h('p',{class:'dy-note'},heroWords(l)('It goes by where Lad last stood, so falling out of this zone still counts. A checkpoint inside brings him back to that spot.')));
+  }
+});
+
+// one piece that does not do what its kind does when the hero dies ($dies, play/deathRule.js)
+registerPropSection({
+  id:'dies',title:'When the hero dies',icon:'undo',order:60,color:'#e0533f',
+  appliesTo:c=>c.parts.every((p,i)=>canChange(c.defs[i])),
+  isOn:c=>c.has('$dies'),summary:c=>{const v=c.values('$dies');return v.some(x=>x!==v[0])?'Mixed':DIES[v[0]]||'As its kind'},
+  render(el,c){
+    const l=c.ed.store.getLevel(),now={...l,settings:inForce(l)},v=c.values('$dies'),mixed=v.some(x=>x!==v[0]),same=c.defs.every(d=>kindName(d)===kindName(c.defs[0]));
+    const usual=same?`${asKind(c.defs[0])} (${DIES[pieceSays(c.defs[0],now)].toLowerCase()})`:'As its kind does here';
+    el.append(h('select',{class:'tb-select',style:{width:'100%'},'data-dies':'','aria-label':'When the hero dies',onchange:e=>{if(e.target.value!=='-')c.set('$dies',e.target.value||undefined,'When the hero dies')}},
+      mixed?h('option',{value:'-',selected:true},'Mixed'):null,h('option',{value:'',selected:!mixed&&!v[0]},usual),Object.entries(DIES).map(([k,t])=>h('option',{value:k,selected:!mixed&&v[0]===k},t))),
+      h('p',{class:'tb-xnote',style:{marginTop:'7px'}},(mixed?'':(v[0]||pieceSays(c.defs[0],now))==='stay'?'Once beaten, collected, opened or moved, it stays that way. What that set off stays too.':'It goes back to how it was at the checkpoint.')+' For every piece of a kind: Level settings, When the hero dies.'));
   }
 });
 

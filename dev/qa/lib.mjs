@@ -182,7 +182,7 @@ export async function makeWorld(level, o = {}) {
   if (o.noBatch) lvl.settings = { ...(lvl.settings || {}), noBatch: true };
   if (process.env.KART) lvl.settings = { ...(lvl.settings || {}), kartDrive: process.env.KART }; // KART=new node some.test.mjs: any kart test, with the new driving
   const cam = new E.THREE.PerspectiveCamera(60, o.aspect || 16 / 9, 0.1, 600);
-  return new E.World(lvl, { scene: o.scene === false ? null : o.scene || new E.THREE.Scene(), camera: cam, dom: null, registry: E.registry, kit: E.kit, sfx: NOOP_SFX, particles: NOOP_PARTICLES, hud: null, env: null, onExit() {} });
+  return new E.World(lvl, { scene: o.scene === false ? null : o.scene || new E.THREE.Scene(), camera: cam, dom: null, registry: E.registry, kit: E.kit, sfx: NOOP_SFX, particles: NOOP_PARTICLES, hud: null, env: null, onExit() {}, save: o.save, ...o.deps });
 }
 // Scripted-input stub (same fields as play/Input.js). Harnesses that replay recorded input swap it in: w.input = w.ctx.input = stubInput().
 export function stubInput() {
@@ -247,7 +247,9 @@ export async function openApp(dist, { width = 960, height = 560, gc = true } = {
   heavySlot(); // every browser harness: at most QA_SLOTS heavy tests at once (see heavySlot)
   const pp = await puppeteer();
   const { srv, url } = serve(dist);
-  const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox', ...(gc ? ['--js-flags=--expose-gc'] : [])] });
+  // FIREFOX=/path/to/firefox runs a check there instead: some faults show in one browser only. On a machine without a graphics card it
+  // needs a screen for WebGL: Xvfb :77 &  and then DISPLAY=:77 MOZ_X11_EGL=1 LIBGL_ALWAYS_SOFTWARE=1
+  const b = process.env.FIREFOX ? await pp.launch({ browser: 'firefox', executablePath: process.env.FIREFOX, headless: !process.env.DISPLAY, extraPrefsFirefox: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0, 'webgl.force-enabled': true } }) : await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox', ...(gc ? ['--js-flags=--expose-gc'] : [])] });
   const pg = await b.newPage(); await pg.setViewport({ width, height });
   if (process.env.QA_DPR) await pg.evaluateOnNewDocument(FEWER_PIXELS, +process.env.QA_DPR);
   const errors = [];
@@ -259,6 +261,7 @@ export async function openApp(dist, { width = 960, height = 560, gc = true } = {
   const bootMs = Date.now() - t0;
   await sleep(600);
   await pg.keyboard.press('Escape'); await pg.evaluate(() => document.querySelectorAll('button').forEach((x) => { if (/Got it/.test(x.textContent)) x.click(); }));
+  if (process.env.QA_SLOW && !process.env.FIREFOX) await pg.emulateCPUThrottling(+process.env.QA_SLOW); // a machine that many times slower
   return { b, pg, url, errors, bootMs, async close() { try { await b.close(); } catch (e) {} srv.close(); } };
 }
 // in-page: list showcases with the same keys as showcases() (node)

@@ -105,6 +105,8 @@ export class PlayerModel {
     mk('back', this.torso, 0, 0.3, -0.3);
     mk('head', this.head, 0, 0.72, 0);
     this.grip = new THREE.Group(); this.grip.name = 'grip'; S.handR.add(this.grip);
+    this.leftGrip = new THREE.Group(); S.handL.add(this.leftGrip);
+    this.backGrip = new THREE.Group(); S.back.add(this.backGrip);
     this.tipNode = new THREE.Object3D(); this.baseNode = new THREE.Object3D();
   }
   setHeld(obj, rec, info) {
@@ -119,6 +121,53 @@ export class PlayerModel {
     this.gripRest = rec && (rec.kind === 'ranged' || rec.tool === 'grapple' || rec.tool === 'lasso' || rec.tool === 'shield') ? Math.PI / 2 : Math.PI * 0.75;
     this.grip.rotation.set(this.gripRest, 0, 0);
     try { this.ctx.audio?.play?.('equip', { pos: this.root.position, volume: 0.4 }); } catch (e) {}
+  }
+  // _syncModels has already detached the unused models. Keep all spare transforms
+  // on sockets so a weapon can change hands without taking its offset with it.
+  setSpareWeapons(left, back) {
+    this.leftWeapon = left?.obj ?? null;
+    this.stowedWeapon = back?.obj ?? null;
+    if (left) {
+      const { obj, rec } = left;
+      obj.visible = true;
+      this.leftGrip.add(obj);
+      const gun = rec.kind === 'ranged' || rec.tool === 'grapple' || rec.tool === 'lasso';
+      this.leftTurn ??= new THREE.Euler();
+      this.leftTurn.set(...(rec.grip === 'disc' ? [0, 0, 0.85] : gun ? [0.32, -0.32, 0] : [0.78, 0, 0.68]));
+    }
+    if (back) {
+      const { obj, rec } = back, g = this.backGrip;
+      obj.visible = true;
+      // Centre on the weapon itself, not its handle. Lay barrels and bow limbs
+      // across the back, with the near face just outside the hair.
+      g.position.set(0, 0, 0);
+      const across = rec.kind === 'ranged' || rec.tool === 'grapple' || rec.stance === 'mallet' || rec.grip === 'disc';
+      g.rotation.set(0, across ? Math.PI / 2 : 0,
+        rec.stance === 'bow' ? 1.02 : across ? 0.65 : 0.97, 'ZXY');
+      g.add(obj);
+      g.removeFromParent();
+      // Hidden arrows and effects must not pull the centre away from the bow.
+      g.updateMatrixWorld(true);
+      const box = new THREE.Box3(), part = new THREE.Box3();
+      g.traverseVisible(node => {
+        if (!node.isMesh) return;
+        if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+        box.union(part.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld));
+      });
+      this.sockets.back.add(g);
+      if (!box.isEmpty()) {
+        box.getCenter(g.position).negate();
+        const gap = this.hair?.tucked ? 0.26 : 0.045;
+        g.position.z = -box.max.z - gap;
+        // Bridge the clearance for moving hair with a short toy mounting peg.
+        if (!this.backPeg) {
+          this.backPeg = this._mesh(new THREE.CylinderGeometry(0.078, 0.095, 1, 10), this.M.boot, this.sockets.back);
+          this.backPeg.rotation.x = Math.PI / 2;
+        }
+        this.backPeg.position.z = -gap / 2;
+        this.backPeg.scale.y = gap + 0.18;
+      }
+    }
   }
   setBackItem(obj, rec) {
     if (this.backObj && this.backObj !== obj) this.backObj.parent?.remove(this.backObj);
@@ -1105,6 +1154,7 @@ export class PlayerModel {
     }
     // both hands full (carrying, climbing, or hanging from the umbrella): the weapon is put away until they are free, or it would stick through the load
     if (this.held) this.held.visible = !this.carryMode && !this.stowed && !(this.backRec?.tool === 'glider' && p.state === 'glide');
+    if (this.backPeg) this.backPeg.visible = !!this.stowedWeapon?.visible;
   }
   _effects(dt, p) {
     // i-frame blink

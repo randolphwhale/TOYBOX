@@ -37,6 +37,8 @@ const STATE_CLASSES = { ground: 'ground', air: 'air', wall: 'wall', ledge: 'ledg
 export function classify(p) {
   if (!p) return 'ground';
   if (p.dead) return 'dead';
+  // a ride that hops everywhere (the Bounder Toad): its hops are steps, so the camera holds its height as it does for Lad's own jumps
+  const m = p.mounted; if (m?.hop && !(m.body.water && !m._wading)) return m.body.grounded ? 'ground' : 'air';
   // the player's own state class (V1-03: ground air wall ledge climb swim vehicle held dead) wins when present
   let sc = null; try { sc = typeof p.stateClass === 'string' ? STATE_CLASSES[p.stateClass] : null; } catch (e) { sc = null; }
   if (sc) return sc === 'climb' && !climbKindOf(p) ? 'ledge' : sc;

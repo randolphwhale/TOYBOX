@@ -1,35 +1,13 @@
-// W6-08 Sticker Book parts.
-//   sticker_book  lectern with an open album: walk up, press Q -> the book overlay (an npc-hub panel: the world pauses,
-//                 A/D or W/S turn pages, 1-9 jump, Q/Space/Shift close). Prop page: open at a franchise / page id.
-//   sticker_wall  cork board whose 18 dots fill with colour as your Sticker Book fills.
-// Tracking runs in EVERY level, not only ones with these parts: startStickerWatch() (deferred 1.2 s after import, browser
-// only) polls window.app every 0.5 s and calls installStickers(app.world.ctx) (idempotent) during play; unlock toasts are
-// wired here. If the integrator prefers an explicit hook: call installStickers(world.ctx) after `new World(...)` in App.
-// Showcase: stickersShowcase() -> level 'Sticker Safari'.
+// The two pieces that show a player's achievements (game/achievements.js), those of the game or level being played:
+//   sticker_book  lectern with an open album: walk up, press Action -> the achievements book (an npc-hub panel: the world pauses,
+//                 A/D or W/S turn pages, 1-9 jump, Q/Space/Shift close).
+//   sticker_wall  cork board with a dot for each achievement, in its colour once it is earned. More than 18: the dots fill in proportion.
+// Showcase: stickersShowcase() -> level 'Sticker Safari', with achievements of its own.
 import * as THREE from 'three';
 import { Mech, num } from '../../parts/mech_util.js';
 import { box } from '../../collision/shapes.js';
-import { npcHub, lockInput } from '../../systems/npc.js';
-import { installStickers, store, recheckAll, PAGES } from '../../systems/stickers.js';
-import { openStickerBook, showStickerToast, isStickerBookOpen } from '../../ui/hud/stickers.js';
-
-// ------------------------------------------------------------------ global hook (every play session, no shared-file edit)
-let watching = false, lastCtx = null, toastOff = null;
-export function startStickerWatch() {
-  if (watching || typeof window === 'undefined' || typeof setInterval !== 'function') return;
-  watching = true;
-  if (!toastOff) toastOff = store().onUnlock(({ feat, ctx }) => showStickerToast(feat, ctx));
-  try { recheckAll(); } catch (e) {}
-  const poll = () => {
-    try {
-      const app = window.app, w = app?.mode === 'play' ? app.world : null, ctx = w && !w._disposed ? w.ctx : null;
-      if (ctx) { installStickers(ctx); lastCtx = ctx; }
-      else if (lastCtx) { store().flush(); lastCtx = null; }
-    } catch (e) {}
-  };
-  setInterval(poll, 500); poll();
-}
-if (typeof window !== 'undefined') setTimeout(startStickerWatch, 1200); // deferred: no work during module import
+import { npcHub } from '../../systems/npc.js';
+import { openStickerBook, isStickerBookOpen } from '../../ui/hud/stickers.js';
 
 // ------------------------------------------------------------------ meshes (shared geometry, cached materials)
 const G = new Map();
@@ -90,8 +68,6 @@ class StickerLectern extends Mech {
   constructor(part, ctx) {
     super(part, ctx);
     this.talkRange = num(part, 'range', 2.6); this.bubbleY = 2.5; this.prompt = 'Open'; this.bubble = null;
-    startStickerWatch(); // first: wires the unlock toasts before the tracker's first checks
-    try { installStickers(ctx); } catch (e) { console.error(e); }
     this.hub = npcHub(ctx); this.hub.add(this);
     this.book = null;
   }
@@ -104,8 +80,7 @@ class StickerLectern extends Mech {
   interact() {
     const ctx = this.ctx, hub = this.hub, self = this;
     if (isStickerBookOpen()) return;
-    const page = typeof this.part?.props?.page === 'string' && this.part.props.page !== 'index' ? this.part.props.page : undefined;
-    this.book = openStickerBook({ ctx, page, onClose: () => { if (hub.panel?.owner === self) hub.closePanel(); self.book = null; } });
+    this.book = openStickerBook({ ctx, onClose: () => { if (hub.panel?.owner === self) hub.closePanel(); self.book = null; } });
     if (!this.book) return;
     hub.openPanel({
       kind: 'stickers', owner: this,
@@ -130,28 +105,27 @@ class StickerLectern extends Mech {
 }
 
 class StickerWall extends Mech {
-  constructor(part, ctx) { super(part, ctx); startStickerWatch(); try { installStickers(ctx); } catch (e) {} this.shown = -1; this.cool = 0; }
+  constructor(part, ctx) { super(part, ctx); this.shown = -1; this.cool = 0; }
   step(dt, ctx) {
     if ((this.cool -= dt) > 0) return; this.cool = 1;
-    const S = store(), n = S.count(); if (n === this.shown) return; this.shown = n;
-    const slots = this.refs.slots || [], frac = n / Math.max(1, S.total()), lit = Math.round(frac * slots.length);
-    const kit = ctx.kit;
-    slots.forEach((o, i) => { o.material = kit.mat(i < lit ? STICKER_COLS[i % STICKER_COLS.length] : 0xd8cdb6); });
+    const A = ctx.achievements, all = A?.list.length || 0; if (!all) return; const n = A.earned(); if (n === this.shown) return; this.shown = n;
+    const slots = this.refs.slots || [], each = all <= slots.length, lit = Math.floor((n / all) * slots.length), kit = ctx.kit;
+    slots.forEach((o, i) => { const a = each ? A.list[i] : null; o.visible = !each || !!a; o.material = kit.mat(each ? (a && A.has(a.id) ? a.color : 0xd8cdb6) : i < lit ? STICKER_COLS[i % STICKER_COLS.length] : 0xd8cdb6); });
   }
 }
 
 export const stickerBook = {
-  id: 'sticker_book', category: 'items', label: 'Sticker Book', tags: ['stickers', 'feats', 'achievements', 'book', 'lectern', 'album'],
-  description: 'A lectern holding your Sticker Book: walk up and press Action to browse 100+ stickers earned across every world. Stickers are saved between sessions.',
+  id: 'sticker_book', category: 'items', label: 'Sticker Book', tags: ['stickers', 'achievements', 'book', 'lectern', 'album'],
+  description: 'A lectern with a book of the achievements in this game: walk up and press Action to see which ones are earned and what is still to do. You set up the achievements under Level, Achievements, and rules give them.',
   size: [1.3, 2.2, 1], scaleMode: 'uniform',
-  props: { page: { type: 'select', label: 'Open at page', default: 'index', options: [{ value: 'index', label: 'Contents' }, ...PAGES.map((p) => ({ value: p.fr || p.id, label: p.label }))] } },
+  props: {},
   buildMesh: (part, kit) => lecternMesh(kit),
   colliders: () => [box(1.1, 1.3, 0.8)],
   create: (part, ctx) => new StickerLectern(part, ctx),
 };
 export const stickerWall = {
-  id: 'sticker_wall', category: 'items', label: 'Sticker Board', tags: ['stickers', 'feats', 'board', 'decor'],
-  description: 'A cork board that fills with colourful stickers as you earn them (one dot per 1/18 of your Sticker Book).',
+  id: 'sticker_wall', category: 'items', label: 'Sticker Board', tags: ['stickers', 'achievements', 'board', 'decor'],
+  description: 'A cork board with a sticker for each achievement in this game, coloured in once it is earned.',
   size: [2.4, 2.2, 0.3], scaleMode: 'uniform', props: {},
   buildMesh: (part, kit) => wallMesh(kit),
   colliders: () => [box(2.4, 2.2, 0.25)],
@@ -177,7 +151,18 @@ export function stickersShowcase() {
   add('flowers', [-8, 1, -2]); add('flowers', [8, 1, 50]);
   add('goal_star', [0, 1, 56]);
   return { version: 1, name: 'Sticker Safari', settings: { sky: 'day', killY: -30, timeLimit: 0, gravity: 1, startGear: [], startSpells: [],
-    objectives: [{ type: 'reach_goal', label: 'Earn stickers on the way, beat Big Grumble and reach the Goal Star' }], objectiveMode: 'all' }, parts: P };
+    objectives: [{ type: 'reach_goal', label: 'Earn stickers on the way, beat Big Grumble and reach the Goal Star' }], objectiveMode: 'all' }, parts: P,
+    ext: { achievements: [
+      { id: 'coins', name: 'Pocket money', text: 'Collect 12 coins', icon: 'coin', shape: 'circle', color: 0xffd23f, accent: 0xff9a2e, goal: 12 },
+      { id: 'walkers', name: 'Road clearer', text: 'Beat all three walkers', icon: 'foe', shape: 'burst', color: 0xff5a7a, accent: 0xffd23f, goal: 3 },
+      { id: 'boss', name: 'Grumble no more', text: 'Beat Big Grumble', icon: 'crown', shape: 'shield', color: 0x9b6bff, accent: 0xffd23f },
+      { id: 'secret', name: 'Star gazer', text: 'Find the star beside the road', icon: 'star', shape: 'star', color: 0x4dd2ff, accent: 0xffffff, secret: true },
+    ], rules: [
+      { id: 'r1', name: 'Coins count', when: { on: 'collectedAny', group: '#coin' }, then: [{ do: 'addAchievement', achievement: 'coins', value: 1 }], once: false },
+      { id: 'r2', name: 'Walkers count', when: { on: 'defeatedAny', group: '#enemy_walker' }, then: [{ do: 'addAchievement', achievement: 'walkers', value: 1 }], once: false },
+      { id: 'r3', name: 'Boss beaten', when: { on: 'defeatedAll', group: '#enemy_boss' }, then: [{ do: 'giveAchievement', achievement: 'boss' }] },
+      { id: 'r4', name: 'The secret star', when: { on: 'collectedAny', group: '#bonus_star' }, then: [{ do: 'giveAchievement', achievement: 'secret' }] },
+    ] } };
 
 }
 

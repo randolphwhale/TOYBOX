@@ -93,7 +93,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
       return;
     }
     if (this.hopT > 0) return;
-    this.charge += dt * FEEL.charge * (this.surface.iceCharge || 1) * (0.5 + 0.5 * clamp((this.st * this.driftDir) / 0.5, 0, 1));
+    this.charge += dt * FEEL.charge * (this.traits.charge || 1) * (this.surface.iceCharge || 1) * (0.5 + 0.5 * clamp((this.st * this.driftDir) / 0.5, 0, 1));
     const n = this.charge >= FEEL.tier3 ? 3 : this.charge >= FEEL.tier2 ? 2 : this.charge >= FEEL.tier1 ? 1 : 0;
     if (n > this.tier) { this.tier = n; this.onTier?.(n); }
   }
@@ -109,7 +109,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     if (this.boostT > 0 && v >= 0 && v < top) v = Math.min(top, v + FEEL.boostPush * dt);
     else if (thr > 0.05) {
       if (v < 0) v += BRAKE * dt; // (and on through nought: a hill may push it back again and again)
-      else if (v < top * thr) v = Math.min(top * thr, v + top0 * FEEL.accel * (S.sticky ? 0.6 : 1) * (1.15 - Math.min(1, v / top0)) * dt);
+      else if (v < top * thr) v = Math.min(top * thr, v + top0 * FEEL.accel * (3.2 / this.n.accelTime) * (this.traits.push || 1) * (S.sticky ? 0.6 : 1) * (1.15 - Math.min(1, v / top0)) * dt);
       else if (thr < 0.97 && v < top) v = Math.max(top * thr, v - COAST * 2.4 * dt); // eased back a little: it settles at that speed
     } else if (brk > 0.05) {
       this.stillT = Math.abs(v) < 0.3 ? this.stillT + dt : v < 0 ? 1 : 0;

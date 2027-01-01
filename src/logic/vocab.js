@@ -12,15 +12,15 @@ DISPLAY_NAMES.sparks = DISPLAY_NAMES.coins; // rules from when shops took sparks
 export const itemWord = (s) => (/^sparks?$/i.test(String(s ?? '').trim()) ? 'coin' : s);
 
 // P2 additions (rules_vocab.md 3.1 / 4.2), implemented by Rules.js. timerEnd pairs with the timerShow action.
-export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'gameOver', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed', 'clothes'];
-export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves', 'effect', 'effectOff', 'wear', 'takeOff', 'ownClothes', 'loseClothes', 'openWardrobe'];
+export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'gameOver', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed', 'clothes', 'defeatedAny'];
+export const EXTRA_ACTIONS = ['giveAchievement', 'addAchievement', 'askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves', 'effect', 'effectOff', 'wear', 'takeOff', 'ownClothes', 'loseClothes', 'openWardrobe'];
 export const ALL_TRIGGERS = [...new Set([...RULE_TRIGGERS, ...EXTRA_TRIGGERS])];
 export const ALL_ACTIONS = [...new Set([...RULE_ACTIONS, ...EXTRA_ACTIONS])];
 // W4K: typed rule-panel slots of kit actions (actions.js registerAction(id, fn, ui) fills it; the Rules panel reads it)
 export const ACTION_UI_SPECS = Object.create(null);
 
 // Switch-style triggers repeat by default ("Every time"); reward-style ones fire once (rules_vocab.md 2 / 3 / 6.5).
-export const REPEATS = new Set(['every', 'collectedAny', 'enter', 'leave', 'stoodOn', 'hit', 'channelOn', 'channelOff', 'itemHeld', 'talkedTo',
+export const REPEATS = new Set(['every', 'collectedAny', 'defeatedAny', 'enter', 'leave', 'stoodOn', 'hit', 'channelOn', 'channelOff', 'itemHeld', 'talkedTo',
   'controlMode', 'moverArrived', 'checkpoint', 'heroHurt', 'heroDown', 'gameOver', 'delivered', 'enemyEnters', 'powerChanged', 'timeOfDay', 'timerEnd', 'varChanged', 'moveUsed', 'clothes']);
 export const defaultOnce = (on) => !REPEATS.has(on);
 
@@ -35,6 +35,7 @@ export const TRIGGERS = {
   collectedAny: { fam: 'Collecting', label: 'the hero collects any of GROUP', slots: ['group'] },
   defeatedAll: { fam: 'Fighting', label: 'all of GROUP are defeated', slots: ['group'] },
   defeatedN: { fam: 'Fighting', label: 'N of GROUP are defeated', slots: ['n', 'group'] },
+  defeatedAny: { fam: 'Fighting', label: 'any of GROUP is defeated', slots: ['group'] },
   enter: { fam: 'Places', label: 'WHO enters ZONE', slots: ['who', 'zone'] },
   leave: { fam: 'Places', label: 'WHO leaves ZONE', slots: ['who', 'zone'] },
   stoodOn: { fam: 'Places', label: 'the hero stands on GROUP', slots: ['group', 'for'] },
@@ -117,6 +118,7 @@ export function describeTrigger(w = {}) {
     case 'collectedAny': return `When the hero collects any of ${g}`;
     case 'defeatedAll': return `When all of ${g} are defeated`;
     case 'defeatedN': return `When ${w.n ?? 1} of ${g} are defeated`;
+    case 'defeatedAny': return `When any of ${g} is defeated`;
     case 'enter': return `When ${w.who && w.who !== 'hero' ? grp(w.who) : 'the hero'} enters ${q(w.zone)}`;
     case 'leave': return `When ${w.who && w.who !== 'hero' ? grp(w.who) : 'the hero'} leaves ${q(w.zone)}`;
     case 'stoodOn': return `When the hero stands on ${g}` + (+w.for > 0 ? ` for ${sec(w.for)}` : '');
@@ -179,6 +181,8 @@ export function describeAction(a = {}) {
     case 'pulse': s = `flash signal ${q(a.channel)} for ${sec(a.value, 0.5)}`; break;
     case 'setVar': s = `set ${q(a.var ?? a.name)} to ${a.value ?? 0}`; break;
     case 'addVar': s = (+a.value < 0 ? `take ${-a.value} from ` : `add ${a.value ?? 1} to `) + q(a.var ?? a.name); break;
+    case 'giveAchievement': s = `give the achievement ${a.achievement ? '"' + q(a.achievement) + '"' : '?'}`; break;
+    case 'addAchievement': s = `add ${a.value ?? 1} to the achievement ${a.achievement ? '"' + q(a.achievement) + '"' : '?'}`; break;
     case 'spawn': s = `spawn ${a.n ?? 1} x ${q(a.part ?? a.type ?? a.value)}` + (a.at || a.target || a.group ? ` at ${q(a.at ?? a.target ?? a.group)}` : ''); break;
     case 'give': s = `give the hero ${a.n ?? 1} x ${q(itemWord(a.value ?? a.item))}`; break;
     case 'take': s = `take ${a.n ?? 1} x ${q(itemWord(a.value ?? a.item))} from the hero`; break;

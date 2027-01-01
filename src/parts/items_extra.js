@@ -150,7 +150,7 @@ class BalloonEntity extends Collectible {
     const g = ctx.game; const p = toWorld(this, 0, 0.9, 0);
     try { if (g) { if (g.hearts >= g.maxHearts) g.addHeart(); g.heal?.(1); } } catch (e) {}
     sound(ctx, 'oneup', { pos: p }); sound(ctx, 'kick', { pitch: 1.8, volume: 0.6, pos: p }); burst(ctx, 'confetti', p, { count: 24 }); burst(ctx, 'poof', p, { count: 6, color: 0x52d06a });
-    toast(ctx, '1-Up! +1 heart');
+    toast(ctx, `1-Up! +${g?.healthText?.() || '1 heart'}`);
   }
   afterCollect(dt) { this.ct += dt; this.spinNode.scale.multiplyScalar(this.ct < 0.08 ? 1 + dt * 8 : 0); if (this.ct > 0.12) this.gone(); }
 }

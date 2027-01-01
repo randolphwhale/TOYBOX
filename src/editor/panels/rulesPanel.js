@@ -18,10 +18,11 @@ import {
   rulesBus, viewState, setShowAll, setHoverRule, ensureAttached, editorOf, clone, levelRules, levelVars, commitRules, ruleColour, RULE_COLOURS,
   pickColour, nextRuleId, ruleTitle, ruleSentence, partsOfRef, levelGroups, groupNoun, defLabel, newGroupName, ruleRefs, brokenRefs, setPath, getPath,
   signalUsers, partSignals, isPrivateSignal, signalLabel, rulesTouching, hashColour, partInfo, SELF_REFS, uniqueName,
-  outfitsHere,
+  outfitsHere, achievementsHere,
 } from '../rulesView.js';
 import { clothesName } from '../../play/player/ladwear.js';
 import { clothesOptions } from '../wardrobe/clothesPick.js';
+const openAchievementsMenu = (...a) => import('../achievements/AchievementsMenu.js').then((m) => m.openAchievementsMenu(...a));
 const openWardrobeMenu = (...a) => import('../wardrobe/WardrobeMenu.js').then((m) => m.openWardrobeMenu(...a)); // with its styles, when asked for
 import { AddParts } from '../History.js';
 import { DISPLAYS } from '../../game/systemsList.js';
@@ -46,7 +47,7 @@ const MOVES = MOVE_NAMES.map((m) => [m, m.replace(/([A-Z])/g, ' $1').toLowerCase
 const lower = (l) => l.map(([k, t]) => [k, t.toLowerCase()]);
 const EFFECTS = Object.entries(EFFECT_KINDS).map(([k, e]) => [k, e.label.toLowerCase() + (e.kind === 'percent' ? ' (%)' : '')]);
 const JUMP_SIZES = Object.entries(JUMPS).map(([k, j]) => [k, j.label.toLowerCase()]);
-const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts'], ['star', 'stars'], ['life', 'lives']];
+const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts or health points'], ['star', 'stars'], ['life', 'lives']];
 const TOD = [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night'], ['6', '6:00'], ['12', '12:00'], ['18', '18:00'], ['0', 'midnight']];
 const FAMS = ['Collecting', 'Fighting', 'Places', 'Switches', 'Time', 'Story', 'Game'];
 
@@ -59,6 +60,7 @@ export const TRIGGER_UI = {
   collectedAny: { t: ['When the hero collects any of', S('group', 'group', { kinds: ['collectible', 'goal'] })] },
   defeatedAll: { t: ['When all', S('count', 'count'), 'of', S('group', 'group', { kinds: ['enemy'] }), 'are defeated'] },
   defeatedN: { t: ['When', S('n', 'n', { d: 1 }), 'of', S('group', 'group', { kinds: ['enemy'] }), 'are defeated'], make: () => ({ n: 1 }) },
+  defeatedAny: { t: ['When any of', S('group', 'group', { kinds: ['enemy'] }), 'is defeated'] },
   enter: { t: ['When', S('who', 'who'), 'enters', S('zone', 'zone')] },
   leave: { t: ['When', S('who', 'who'), 'leaves', S('zone', 'zone')] },
   stoodOn: { t: ['When the hero stands on', S('group', 'group'), S('for', 'dur', { none: 'right away', word: 'for' })] },
@@ -110,6 +112,8 @@ export const ACTION_UI = {
   pulse: { fam: 'Signals and counters', t: ['flash', S('channel', 'signal'), 'for', S('value', 'sec', { d: 0.5 })], make: () => ({ channel: 'A', value: 0.5 }) },
   setVar: { fam: 'Signals and counters', t: ['set', S('var', 'counter'), 'to', S('value', 'num', { d: 0 })], make: () => ({ var: 'Counter', value: 0 }) },
   addVar: { fam: 'Signals and counters', t: ['add', S('value', 'num', { d: 1 }), 'to', S('var', 'counter')], make: () => ({ var: 'Counter', value: 1 }) },
+  giveAchievement: { fam: 'Achievements', t: ['give the achievement', S('achievement', 'achievement')], make: () => ({ achievement: '' }) },
+  addAchievement: { fam: 'Achievements', t: ['add', S('value', 'num', { d: 1 }), 'to the achievement', S('achievement', 'achievement', { counted: true })], make: () => ({ achievement: '', value: 1 }) },
   setGameFlag: { fam: 'Signals and counters', t: [S('value', 'enum', { opts: [[true, 'remember'], [false, 'forget']], d: true }), S('flag', 'flag'), '(for the whole game)'], make: () => ({ flag: '', value: true }) },
   give: { fam: 'Hero', t: ['give the hero', S('n', 'n', { d: 1 }), 'x', S('value', 'item')], make: () => ({ value: 'star', n: 1 }) },
   take: { fam: 'Hero', t: ['take', S('n', 'n', { d: 1 }), 'x', S('value', 'item'), 'from the hero'], make: () => ({ value: 'key', n: 1 }) },
@@ -164,7 +168,7 @@ export const ACTION_UI = {
   stopRule: { fam: 'Level', t: ['turn the rule', S('rule', 'rule'), 'off'] },
   runRule: { fam: 'Level', t: ['run the rule', S('rule', 'rule'), 'now'] },
 };
-const ACT_FAMS = ['Appear and vanish', 'Doors and locks', 'Movement', 'Hero', 'Lad\u2019s clothes', 'Signals and counters', 'Story', 'World', 'Time', 'Enemies', 'Level'];
+const ACT_FAMS = ['Appear and vanish', 'Doors and locks', 'Movement', 'Hero', 'Lad\u2019s clothes', 'Signals and counters', 'Achievements', 'Story', 'World', 'Time', 'Enemies', 'Level'];
 export const COND_UI = [
   { id: 'var', label: 'a counter is…', t: [S('var', 'counter'), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 1 })], make: () => ({ var: 'Counter', op: '>=', value: 1 }), is: (c) => c.var != null },
   { id: 'flag', label: 'the game remembers…', t: ['the game', S('is', 'enum', { opts: [[true, 'remembers'], [false, 'does not remember']], d: true }), S('flag', 'flag')], make: () => ({ flag: '', is: true }), is: (c) => c.flag != null },
@@ -182,7 +186,7 @@ export const COND_UI = [
   { id:'calendar', label:'calendar, season or weather', t:['calendar matches', S('calendar','text',{ph:'summer weekend'})], make:()=>({calendar:'weekend'}), is:c=>c.calendar!=null },
   { id: 'time', label: 'it is day / night', t: ['it is', S('time', 'enum', { opts: [['day', 'day'], ['night', 'night']], d: 'night' })], make: () => ({ time: 'night' }), is: (c) => c.time != null },
   { id: 'chance', label: 'a random chance', t: ['a', S('chance', 'num', { d: 50, unit: '%' }), 'chance'], make: () => ({ chance: 50 }), is: (c) => c.chance != null },
-  { id: 'stat', label: 'the hero\'s coins / score…', t: ['the hero\'s', S('stat', 'enum', { opts: [['coins', 'coins'], ['hearts', 'hearts'], ['keys', 'keys'], ['stars', 'stars'], ['lives', 'lives'], ['score', 'score']], d: 'coins' }), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 10 })], make: () => ({ stat: 'coins', op: '>=', value: 10 }), is: (c) => c.stat != null },
+  { id: 'stat', label: 'the hero\'s coins / score…', t: ['the hero\'s', S('stat', 'enum', { opts: [['coins', 'coins'], ['hearts', 'hearts or health points'], ['keys', 'keys'], ['stars', 'stars'], ['lives', 'lives'], ['score', 'score']], d: 'coins' }), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 10 })], make: () => ({ stat: 'coins', op: '>=', value: 10 }), is: (c) => c.stat != null },
   { id: 'rule', label: 'another rule has fired', t: ['the rule', S('rule', 'rule'), S('fired', 'enum', { opts: [[true, 'has fired'], [false, 'has not fired']], d: true })], make: () => ({ rule: '', fired: true }), is: (c) => c.rule != null },
 ];
 const condUI = (c) => COND_UI.find((u) => u.is(c || {})) || COND_UI[0];
@@ -528,6 +532,7 @@ function chipFor(ctx, slot, obj, set, o = {}) {
     case 'text': chip = v == null || v === '' ? mk(slot.none || (slot.ph ? `“${slot.ph}”` : 'type…'), slot.none ? 'faint' : 'empty') : mk(`“${String(v).length > 34 ? String(v).slice(0, 33) + '…' : v}”`, '', { title: String(v) }); break;
     case 'clothes': chip = mk(v ? clothesName(v, outfitsHere()) : slot.none || 'pick\u2026', v ? '' : slot.none ? 'faint' : 'empty'); break;
     case 'outfits': chip = mk(v?.length ? v.map((id) => outfitsHere()[id]?.name || id).join(', ') : slot.none, v?.length ? '' : 'faint'); break;
+    case 'achievement': { const a = achievementsHere().find((x) => x.id === v); chip = mk(a ? a.name : v ? 'gone: pick another' : 'pick\u2026', a ? '' : v ? 'bad' : 'empty'); break; }
     case 'parttype': chip = mk(v ? defLabel(ctx.reg, v) : 'pick a part', v ? '' : 'empty'); break;
     case 'rule': { const r = ctx.rules.find((x) => x.id === v || x.name === v); chip = mk(r ? ruleTitle(r) : v || 'pick…', r ? '' : 'empty'); break; }
     case 'cutscene': chip = mk(v || 'pick…', v ? '' : 'empty'); break;
@@ -580,6 +585,12 @@ function chipFor(ctx, slot, obj, set, o = {}) {
       const outs = Object.entries(outfitsHere()).map(([id, o]) => ({ v: 'outfit:' + id, label: o.name }));
       const items = clothesOptions().map(([slotName, l]) => ({ title: slotName, items: l.map(([key, label]) => ({ v: key, label })) }));
       listPop(anchor, [...(slot.none ? [{ items: [{ v: '', label: slot.none }] }] : []), ...(outs.length ? [{ title: 'Outfits', items: outs }] : []), ...items], v ?? '', (val) => set(slot.k, val || undefined)); return;
+    }
+    if (T === 'achievement') {
+      const list = achievementsHere(), fits = list.filter((a) => !slot.counted || a.goal), rest = list.filter((a) => !fits.includes(a)), item = (a) => ({ v: a.id, label: a.name, sub: a.goal ? 'after ' + a.goal : '' });
+      const make = { v: '__make', label: list.length ? 'Make or change achievements\u2026' : 'Make an achievement first\u2026', act: true };
+      listPop(anchor, [{ items: fits.map(item) }, rest.length && { title: 'Without a number to reach: the first one gives it', items: rest.map(item) }, { items: [make] }].filter((x) => x && x.items.length), v, (val) => { if (val === '__make') openAchievementsMenu(ctx.ed, { made: (id) => set(slot.k, id), counted: slot.counted }); else set(slot.k, val); }, { search: list.length > 8 });
+      return;
     }
     if (T === 'outfits') { // any number of them: a click adds or takes away
       const outs = Object.entries(outfitsHere()), now = new Set(v || []); if (!outs.length) { listPop(anchor, [{ items: [{ v: '__make', label: 'Make an outfit first\u2026', act: true }] }], null, () => openWardrobeMenu(ctx.ed, { scope: 'level', tab: 'outfits' }), { search: false }); return; }

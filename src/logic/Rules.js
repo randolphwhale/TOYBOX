@@ -62,7 +62,7 @@ const str = (v) => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v
 const lc = (v) => str(v).toLowerCase();
 const SELF = new Set(['@self', '@it', '@trigger', 'self', 'it']);
 const COLLECT = new Set(['collectedAny', 'collectedN', 'collectedAll']);
-const DEFEAT = new Set(['defeatedN', 'defeatedAll']);
+const DEFEAT = new Set(['defeatedAny', 'defeatedN', 'defeatedAll']);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), _fr = new THREE.Frustum();
 
 export function normalizeRule(r, i = 0) {
@@ -277,7 +277,7 @@ export function createRules(ctx) {
     if (each?.has(p.entity)||past&&cr.remembered?.includes(past)) return;
     if (time - (cr.winT ?? -9) >= 1) { cr.winT = time; cr.winN = 0; }
     if (++cr.winN > RUNAWAY) { loop([cr], trigger, true); return; }
-    cr.fired++; stats.fired++;
+    cr.fired++; stats.fired++; C.rewind?.stays.fired(cr, p.entity, trigger);
     const [ok, why] = conds(cr, p);
     if (trigger === 'calendar') p.matched = ok;
     if (ok && each) each.add(p.entity);
@@ -288,7 +288,8 @@ export function createRules(ctx) {
       text: ok ? `${cr.name} — fired` : `${cr.name} — conditions not met (${why})${acts.length ? '; otherwise ran' : ''}` });
     if (!acts.length) return;
     chain.push(cr);
-    try { runList(acts, { cr, payload: p, trigger, then: ok }); } finally { chain.pop(); }
+    const run = () => runList(acts, { cr, payload: p, trigger, then: ok });
+    try { if (C.rewind && p.entity && p.entity !== C.player) C.rewind.stays.as(p.entity, run); else run(); } finally { chain.pop(); }
   }
   function trip(cr, payload, trigger) {
     if (!live(cr)) return false;
@@ -317,7 +318,7 @@ export function createRules(ctx) {
     const w = cr.r.when;
     switch (trig) {
       case 'levelStart': case 'heroHurt': case 'heroDown': case 'gameOver': case 'timer': case 'every': return true;
-      case 'collectedAny': return gm(w.group, p, cr);
+      case 'collectedAny': case 'defeatedAny': return gm(w.group, p, cr);
       case 'collectedN': return gm(w.group, p, cr) && (!p._internal || !w.group || groups.got(w.group) === nOf(w));
       case 'collectedAll': return !!w.group && gm(w.group, p, cr) && (!p._internal || allGone(w.group, 'collected'));
       case 'defeatedN': return gm(w.group, p, cr) && (!p._internal || !w.group || groups.defeated(w.group) === nOf(w));
@@ -384,7 +385,7 @@ export function createRules(ctx) {
     if (c.calendar != null) return matchesSchedule(c.calendar, C.clock, C.weather?.kind, C.save);
     if (c.time != null) { const k = C.clock; const t = lc(c.time); if (!k) return t === 'day'; if (t === 'night') return !!k.isNight; if (t === 'day') return !k.isNight; return lc(k.phase) === t; }
     if (c.chance != null) return rng() * 100 < num(c.chance, 50);
-    if (c.stat != null) { const g = C.game || {}; const s = /^sparks?$/.test(lc(c.stat)) ? 'coins' : lc(c.stat); const v = s === 'score' ? g.score?.get?.('player') ?? 0 : s === 'time' ? g.time ?? time : s === 'lives' ? (C.lives?.limited ? C.lives.left : Infinity) : +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; return compare(v, opOf(c.op, '>='), num(c.value, 1)); }
+    if (c.stat != null) { const g = C.game || {}; const s = /^sparks?$/.test(lc(c.stat)) ? 'coins' : lc(c.stat); const v = s === 'score' ? g.score?.get?.('player') ?? 0 : s === 'time' ? g.time ?? time : s === 'lives' ? (C.lives?.limited ? C.lives.left : Infinity) : /^hearts?$/.test(s) ? +(g.health ?? g.hearts) || 0 : +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; return compare(v, opOf(c.op, '>='), num(c.value, 1)); }
     if (c.rule != null) { const cr = findRule(c.rule); return !!cr && (cr.fired > 0) === (c.fired !== false); }
     return true;
   }
@@ -442,17 +443,17 @@ export function createRules(ctx) {
   function checkFlags() {
     for (const cr of byTrig.get('gameFlag') || []) { const now = flags.get(cr.r.when.flag); if (now && !cr.st.prev) { cr.st.prev = true; trip(cr, { flag: str(cr.r.when.flag) }, 'gameFlag'); } cr.st.prev = now; }
   }
+  const tokenOf = (e, names = groups.namesOf(e)) => [e.part?.type, e.part?.props?.tag, e.def?.label, ...names.filter((n) => !n.startsWith('cat:')).map((n) => n.replace(/^#|^tag:/, ''))].filter(Boolean);
   function onGone(e, kind, names) {
     if (kind === 'added') { instrument(e); if (ready && typeof e.partRules === 'function') { addPartRules(e); reindex(); } return; }
     if (disposed) return;
     const p = { entity: e, groups: names, kind, _internal: true };
     if (kind === 'collected') {
-      const al = [e.part?.type, e.part?.props?.tag, e.def?.label, ...names.filter((n) => !n.startsWith('cat:')).map((n) => n.replace(/^#|^tag:/, ''))];
-      inv.collect(al.filter(Boolean));
+      inv.collect(tokenOf(e, names));
       fireRaw('collectedAny', p); orderStep(e, 'collected');
     }
     if (kind === 'collected' || kind === 'gone') { fireRaw('collectedN', p); fireRaw('collectedAll', p); }
-    else if (kind === 'defeated') { fireRaw('defeatedN', p); fireRaw('defeatedAll', p); }
+    else if (kind === 'defeated') { fireRaw('defeatedAny', p); fireRaw('defeatedN', p); fireRaw('defeatedAll', p); }
     else if (kind === 'broken') fireRaw('broken', p);
     try { C.events?.emit?.('ruleGroup', { entity: e, kind, groups: names }); } catch (err) {}
   }
@@ -758,6 +759,8 @@ export function createRules(ctx) {
     name: 'rules', vars, flags, inventory: inv, groups, debugLog: log, rules: [], limits: LIMITS, stats, timers, _pulseTok: Object.create(null),
     get time() { return time; },
     get compiled() { return compiled; },
+    // for a death that puts back some things only (play/stays.js): plain values, no rule hears of the change
+    quiet: { vals, flags: flagMap, token: (e) => inv.collect(tokenOf(e)) },
     compile(list) {
       compiled = []; byId = new Map(); queue = []; deferred = []; timers.length = 0; started = false;
       groups.rebuild();

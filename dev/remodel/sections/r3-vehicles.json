@@ -1,7 +1,14 @@
 {
- "title": "Rides",
+ "title": "Karts and rides",
  "dir": "r3",
  "batches": [
+  {
+   "label": "Ladmobile and Lassmobile",
+   "pieces": [
+    "kart_racer",
+    "lassmobile"
+   ]
+  },
   {
    "label": "The rideable ball",
    "pieces": [
@@ -10,6 +17,8 @@
   }
  ],
  "labels": {
-  "ride_ball": "Rollabout"
+  "ride_ball": "Rollabout",
+  "kart_racer": "Ladmobile",
+  "lassmobile": "Lassmobile"
  }
 }

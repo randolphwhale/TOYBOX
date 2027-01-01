@@ -9,10 +9,10 @@
 //   star_gate      bars across a path that drop once the save holds N stars (in a game) or N stars were collected (in a single level).
 import { fitLine } from '../gfx/signText.js';
 import * as THREE from 'three';
-import { Mech, num, str, bool } from './mech_util.js';
+import { Mech, num, str, bool, toLocal } from './mech_util.js';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { box, sensorCyl } from '../collision/shapes.js';
-import { fitHubLabel, activeRunner, describeTarget, travelVia, ensureHub, targetOptions } from '../systems/hub.js';
+import { fitHubLabel, activeRunner, describeTarget, travelVia, goneThrough, snapshotCarry, ensureHub, targetOptions } from '../systems/hub.js';
 
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement && !document.__qaStub;
 const css = (c) => '#' + ((c ?? 0) >>> 0).toString(16).padStart(6, '0').slice(-6);
@@ -56,7 +56,7 @@ class EntryPoint extends Mech {
 }
 const entryPoint = {
   id: 'entry_point', category: 'logic', label: 'Entrance', tier: 0, tags: ['entrance', 'arrival', 'spawn', 'door', 'game', 'hub', 'link', 'warp target'],
-  description: 'A named arrival spot. Doors that lead to "this level, entrance <name>" put the hero here, facing the arrow. Invisible in play',
+  description: 'A named arrival spot. A door that arrives here puts the hero on it, facing the arrow. Invisible in play',
   size: [1.4, 0.3, 1.4], scaleMode: 'none',
   props: { name: { type: 'text', label: 'Entrance name', default: 'door1', tip: 'Doors and links pick this name to arrive here (for example "from-castle")' } },
   buildMesh: (part, kit) => {
@@ -87,7 +87,7 @@ function doorInfoFor(part, ctx) {
     const dd = describeTarget(target);
     return { game: false, ok: dd.ok, locked: false, title: custom || (dd.ok ? dd.label : target), line2: dd.ok ? dd.sub : 'Game level: opens in the game', color: num(part, 'color', 0x9b6bff) };
   }
-  if (!target) return { game: false, ok: false, locked: false, title: custom || 'Level Door', line2: 'Pick a level in the editor', color: num(part, 'color', 0x9b6bff) };
+  if (!target) return { game: false, ok: false, locked: false, title: custom || 'Door', line2: 'Leads nowhere', color: num(part, 'color', 0x9b6bff) };
   const dd = describeTarget(target);
   return { game: false, ok: dd.ok, locked: false, title: custom || dd.label, line2: dd.sub, color: num(part, 'color', 0x9b6bff) };
 }
@@ -124,8 +124,13 @@ class ProgressDoor extends Mech {
     super(part, ctx);
     this.target = str(part, 'target', '').trim(); this.entrance = str(part, 'entrance', '').trim();
     this.info = doorInfoFor(part, ctx);
-    if (this.info.game) { // rebuild with live save state (plaque, bars)
-      const fresh = progressDoorMesh(part, ctx.kit, this.info);
+    this.look(this.info.game);
+    this.armed = false; this.used = false; this.warnT = 0; this.promptR = 4.5; this.promptHeight = DH - .5;
+    this.hub = ensureHub(ctx); if (this.target) this.hub?.add(this);
+  }
+  look(rebuild) {
+    if (rebuild) { // with what the save says now (plaque, bars)
+      const fresh = progressDoorMesh(this.part, this.ctx.kit, this.info);
       for (const c of [...this.object3D.children]) this.object3D.remove(c);
       for (const c of [...fresh.children]) this.object3D.add(c);
     }
@@ -134,25 +139,36 @@ class ProgressDoor extends Mech {
     if (this.r.swirl) this.r.swirl.visible = !this.info.locked && this.info.ok !== false;
     if (this.r.swirl2) this.r.swirl2.visible = !this.info.locked && this.info.ok !== false;
     if (this.info.locked) this.setColEnabled(3, true); else this.setColEnabled(3, false);
-    this.plY = this.r.plaque?.position.y ?? 0; this.armed = false; this.used = false; this.warnT = 0; this.promptR = 4.5; this.promptHeight = DH - .5;
-    this.hub = ensureHub(ctx); this.hub?.add(this);
+    if (this.r.plaque && !this.target && !str(this.part, 'label', '').trim()) this.r.plaque.visible = false; // a door for show says nothing
+    this.plY = this.r.plaque?.position.y ?? 0;
   }
+  // a star taken in this very level may be the one that opens the door (or be gone again after a death)
+  check() {
+    const now = doorInfoFor(this.part, this.ctx), was = this.info;
+    if (['locked', 'cleared', 'line2', 'title'].every((k) => now[k] === was[k]) && (!this.r.bars || this.r.bars.parent === this.object3D)) return;
+    if (this._batched) { try { this.ctx.worldRef._batch.unbatch(this); } catch (e) { /* drawn by itself already */ } }
+    this.info = now; this.look(true);
+    if (was.locked && !now.locked) { this.sfx('unlock'); this.burst('sparkle', this.world(0, 1.6, 0.4), { count: 30, color: now.color }); }
+  }
+  arrived() { this.armed = false; }
   promptInfo() {
     const i = this.info;
     return { title: i.title, sub: i.locked ? i.reason || 'Locked' : i.line2 || '', glyph: i.locked ? '✖' : i.cleared ? '✔' : '★', color: i.locked ? 0x8d86a6 : i.color, tag: i.locked ? 'Locked' : i.ok === false ? 'Not linked' : 'Walk in!', closed: i.locked || i.ok === false };
   }
   step(dt, ctx) {
-    if (!this.hub || this.hub.disposed) { this.hub = ensureHub(ctx); this.hub?.add(this); }
+    if (!this.hub || this.hub.disposed) { this.hub = ensureHub(ctx); if (this.target) this.hub?.add(this); }
+    if (this.info.game && (this.checkT = (this.checkT || 0) + dt) > 0.4) { this.checkT = 0; this.check(); }
     const r = this.r;
     if (r.swirl?.visible) r.swirl.rotation.z -= dt * 1.5; if (r.swirl2?.visible) r.swirl2.rotation.z += dt * 2.4;
     if (r.plaque) r.plaque.position.y = this.plY + Math.sin(this.t * 1.6 + this.pos.x) * 0.08;
     if (this.warnT > 0) this.warnT -= dt;
     const l = this.playerLocal(); if (!l || this.used) return;
-    const inside = Math.abs(l.x) < DW / 2 - 0.25 && l.z < DD / 2 + 0.25 && l.z > -DD / 2 && l.y > -0.6 && l.y < this.promptHeight;
+    const ride = this.player.mounted, at = ride?.body && ride.pos ? toLocal(this, ride.pos) : l, reach = at === l ? 0 : (ride.body.radius || 0) * 0.35; // riding, his seat is behind the nose of what he rides
+    const inside = Math.abs(at.x) < DW / 2 - 0.25 && at.z < DD / 2 + 0.25 + reach && at.z > -DD / 2 && at.y > -0.6 && at.y < this.promptHeight;
     if (!inside) { if (this.t > 0.4) this.armed = true; return; }
-    if (!this.armed || this.player?.dead) return;
+    if (!this.armed || !this.target || this.player?.dead) return;
     if (this.info.locked || this.info.ok === false) {
-      if (this.warnT <= 0) { this.warnT = 2.2; this.sfx('empty'); try { ctx.game?.toast?.(this.info.locked ? `${this.info.title}: ${this.info.reason || 'locked'}` : 'This door is not linked yet: pick a level for it in the editor'); } catch (e) {} }
+      if (this.warnT <= 0) { this.warnT = 2.2; this.sfx('empty'); try { ctx.game?.toast?.(this.info.locked ? `${this.info.title}: ${this.info.reason || 'locked'}` : 'This door does not open: choose where it leads in the editor'); } catch (e) {} }
       return;
     }
     const front = this.world(0, 0.2, DD / 2 + 2.6), ahead = this.world(0, 0.2, DD / 2 + 3.6); // return spot: room for the camera
@@ -160,23 +176,24 @@ class ProgressDoor extends Mech {
     this.burst('sparkle', this.world(0, 1.5, 0.2), { count: 26, color: this.info.color }); this.burst('ring', this.world(0, 0.2, 0.4), { size: 1.8, color: this.info.color });
     this.sfx('powerup', { pitch: 1.15 });
     const R = activeRunner(ctx);
-    if (this.info.game && R) this.used = R.travelTo('game:' + this.target + (this.entrance ? '#' + this.entrance : ''), { from: { pos: [front.x, front.y, front.z], yaw } }) !== false;
-    else this.used = travelVia(ctx, this.target, { entrance:this.entrance, carry: bool(this.part, 'carry', false), color: this.info.color, title: this.info.title, from: 'door' }) !== false;
+    if (this.info.game && R) this.used = R.travelTo('game:' + this.target + (this.entrance ? '#' + this.entrance : ''), { from: { pos: [front.x, front.y, front.z], yaw }, carry: bool(this.part, 'carry', false) ? snapshotCarry(ctx) : null }) !== false;
+    else this.used = goneThrough(travelVia(ctx, this.target, { entrance:this.entrance, carry: bool(this.part, 'carry', false), color: this.info.color, title: this.info.title, from: 'door' }), this.target);
     if (!this.used) this.armed = false;
   }
   dispose() { this.hub?.remove?.(this); super.dispose?.(); }
 }
 const doorProps = {
-  target: { type: 'select', label: 'Leads to', default: '', tip: 'A level of your game (its id), or a saved level / showcase when the level is played on its own' },
-  entrance: { type: 'text', label: 'Arrive at entrance', default: '', tip: 'Name of an Entrance part in that level (blank = its Start)' },
+  target: { type: 'select', label: 'Leads to', default: '', hidden: true }, // hidden: shown together as Leads to (editor/leadsTo.js)
+  entrance: { type: 'text', label: 'Arrive at', default: '', hidden: true },
   label: { type: 'text', label: 'Label (blank = level name)', default: '', tip: 'Text on the plaque above the door; leave blank to show the level name' },
   color: { type: 'color', label: 'Door colour', default: 0x9b6bff, tip: 'Colour of the keystone and the swirl (in a game the world colour is used)' },
-  carry: { type: 'bool', label: 'Bring gear, spells & pals (outside games)', default: false, tip: 'When the level is played on its own, carry your gear, spell deck and pals through' },
+  carry: { type: 'bool', label: 'Bring gear, spells & pals', default: false, hidden: true },
 };
-Object.defineProperty(doorProps.target, 'options', { get() { try { return targetOptions({ saved: true, blank: 'None (not linked)', game: true }); } catch (e) { return []; } }, enumerable: true });
+Object.defineProperty(doorProps.target, 'options', { get() { try { return targetOptions({ blank: 'Nowhere', game: true }); } catch (e) { return []; } }, enumerable: true });
 const progressDoor = {
   id: 'progress_door', category: 'logic', label: 'Level Door', tier: 0, tags: ['door', 'level', 'game', 'hub', 'world', 'unlock', 'stars', 'progress', 'portal', 'link'],
-  description: 'A door to another level of your game. Its plaque shows the level, your stars and a tick once cleared; while the level is locked the door is barred and says what it needs',
+  doorway: { front: 2.6 },
+  description: 'A door with a plaque. When it leads to a level, it shows your stars there, and it is barred while that level is locked',
   size: [DW + 1.2, DH + 1, DD + 1.2], scaleMode: 'none', props: doorProps,
   buildMesh: (part, kit) => progressDoorMesh(part, kit, null),
   colliders: () => [box(DW + 1.2, 0.18, DD + 1.2), box(0.5, DH - 0.4, DD, [-(DW / 2 + 0.05), 0.18, 0]), box(0.5, DH - 0.4, DD, [DW / 2 + 0.05, 0.18, 0]),
@@ -196,7 +213,7 @@ class BonusStar extends Collectible {
     const p = toWorld(this, 0, 0.9, 0);
     burst(ctx, 'confetti', p, { count: 30 }); burst(ctx, 'sparkle', p, { count: 26, color: 0x7ad7ff }); burst(ctx, 'ring', p, { size: 2, color: 0x7ad7ff });
     sound(ctx, 'star', { pos: p });
-    try { if (!this.ghost) ctx.game?.addStar?.(); } catch (e) {}
+    try { if (!this.ghost) ctx.game?.addStar?.({ keep: this.part.props?.$dies !== 'back' }); } catch (e) {}
     try { ctx.game?.toast?.(this.ghost ? 'You already have this star' : (this.label || 'Star get!')); } catch (e) {}
     try { ctx.camera?.shake?.(0.08, 160); } catch (e) {}
   }
@@ -264,6 +281,7 @@ class AreaGateway extends Mech {
     super(part,ctx);this.mode=mode;this.wait=0;
     this.object3D.visible=!!part.props?.visible;
   }
+  arrived(){this.wait=0;this.last=null}
   step(dt,ctx){
     if(this.used||this.player?.dead||ctx.paused)return;
     const v=this.playerLocal();if(!v)return;
@@ -284,14 +302,18 @@ class AreaGateway extends Mech {
         const u=last.z/(last.z-v.z),y=last.y+(v.y-last.y)*u;
         if(Math.abs(last.x+(v.x-last.x)*u)>2||y<-.25||y>3)return;
       }else{
-        if(!inside||this.mode==='stand'&&!this.player.grounded){this.wait=0;return}
+        // A seated player is grounded even in midair. A Departure Pad needs the ride itself to land.
+        const ride=this.player.mounted;
+        const grounded=ride?.kb?.body?.grounded ?? ride?.body?.grounded ?? this.player.grounded;
+        if(!inside||this.mode==='stand'&&!grounded){this.wait=0;return}
         this.wait+=dt;
         if(this.wait<(p.delay??(this.mode==='stand'?.75:0)))return;
       }
       this.ready=false;this.wait=0;
     }
     if(!p.target){ctx.game.toast?.('Choose a gateway destination');return}
-    this.used=travelVia(ctx,p.target,{entrance:p.entrance?.trim(),carry:p.carry,from:'gateway'})!==false;
+    this.used=goneThrough(travelVia(ctx,p.target,{entrance:p.entrance?.trim(),carry:p.carry,from:'gateway'}),p.target);
+    if(p.target==='@here')this.last=null;
   }
 }
 function gateway(mode,label,description,colour){
@@ -301,7 +323,7 @@ function gateway(mode,label,description,colour){
  if(mode!=='signal')props.onArrival={type:'bool',label:'Allow on arrival',default:false,tip:'Off prevents a return trip until Lad exits the gateway.'};
  if(mode==='edge')props.direction={type:'select',label:'Crossing',default:'both',options:['both','forward','backward']};
  if(['stand','enter'].includes(mode))props.delay={type:'number',label:'Wait (seconds)',default:mode==='stand'?.75:0,min:0,max:60,step:.05};
- return {id:'gateway_'+mode,label,description,category:'logic',tier:0,tags:['travel','area','sublevel','warp','interior','portal','door','transfer','zone'],props,
+ return {id:'gateway_'+mode,label,description,doorway:{front:0},category:'logic',tier:0,tags:['travel','area','sublevel','warp','interior','portal','door','transfer','zone'],props,
    size:[4,3,2],scaleMode:'xyz',noBatch:true,
    buildMesh(part,k){
     const g=k.group(),bar=(w,h,d,x,y,z,c)=>{const m=k.box(w,h,d,c);m.position.set(x,y,z);g.add(m)};

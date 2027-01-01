@@ -78,6 +78,7 @@ import './player/suitdefs.js'; // registers the 24 power suits (W3-10)
 import { SuitHudMixin } from './player/suithud.js';
 import { seatOffset } from './player/sockets.js';
 import { poundLift } from './bouncy.js';
+import { ridesAlong, moveRide } from './rideMove.js';
 import { diveBtn, divePressed } from '../input/diveButton.js';
 import { applyViewProfile } from './player/viewProfile.js';
 import { whoPlays } from '../game/Areas.js';
@@ -499,7 +500,7 @@ export class PlayerController {
     return true;
   }
   _loseHearts(n,attacker) {
-    const g = this.ctx.game, k = powerOf(this.ctx, attacker); if (k !== 1) n = this.ctx.kits?.rpg ? n * k : Math.max(1, Math.round(n * k)); // hearts are whole
+    const g = this.ctx.game, k = powerOf(this.ctx, attacker); n = this.ctx.kits?.rpg ? n * k : g?.hitHearts?.(n, k) ?? n * k; // what a hit takes: core/health.js
     if (g) {
       if (typeof g.damage === 'function') { g.damage(n,attacker); return g.hearts ?? 1; }
       g.hearts = Math.max(0, (g.hearts ?? 3) - n); return g.hearts;
@@ -602,14 +603,16 @@ export class PlayerController {
     return true;
   }
   isHeldBy(source) { return !!this._holds?.has(source); }
-  teleport(p, yaw, keepCamera = false) {
-    if (this.mounted?.isSeat) this.dismount(true); // a chair stays where it is
+  // withRide: false when the caller has already put his ride there itself (kits/view/laneReturn.js)
+  teleport(p, yaw, keepCamera = false, { withRide = true } = {}) {
+    if (this.mounted && withRide && !ridesAlong(this.mounted)) this.dismount(true); // a chair, a cannon or a swing stays where it is
     if (this.climb) this._leaveClimb(false);
     this._dropContacts();
     this._dash = null; this.swimSub = null;
     toVec(p, this.pos); this.vel.set(0, 0, 0); this.airBase.set(0, 0, 0); this.ledge.col = null; if (yaw != null) this.yaw = yaw;
     this._apiMoved = true; this.held = false; this.hiddenExt = false; this.coyoteT = 1; this.bufferT = 0;
     this.grounded = false; this.body.grounded = false; this.body.groundCollider = null; this.setState('fall');
+    if (this.mounted && withRide) { moveRide(this.mounted, this.pos, yaw); this._seat(); this.setState('mounted'); } // he goes through riding: what he rides comes along
     this.model?.snap?.(this);
     // A ride or possession must give the destination ownership of the next step,
     // including camera-preserving teleports within the same area.
@@ -1731,7 +1734,7 @@ export class PlayerController {
     const sq = this.body.squeezedBy;
     if (sq) { // pinned by a moving solid (a slab came down on us, a lift into a ceiling, a wall pushed us into another): crushed
       this.body.squeezedBy = null; this._embedT = 0;
-      this._pinned(sq, _b.set(sq.cx ?? this.pos.x, this.pos.y + this.height, sq.cz ?? this.pos.z).clone());
+      this._crushedBy(sq, _b.set(sq.cx ?? this.pos.x, this.pos.y + this.height, sq.cz ?? this.pos.z).clone());
       return;
     }
     // The solver owns all crush decisions. Even a narrow cylinder overlaps steep terrain
@@ -1757,7 +1760,7 @@ export class PlayerController {
   // p2_moving (approved design): pinned with no way out = the shared crush (systems/hazards.js crushPlayer: a heart, squash, stars),
   // then back to the checkpoint with the normal respawn blink / i-frames. While already blinking: no heart, but never left inside
   // (shoved to the nearest free spot, else respawned).
-  _pinned(c, from) {
+  _crushedBy(c, from) {
     const hurt = this.iframes <= 0 && crushPlayer(this.ctx, this, { from, by: c?.owner || null, push: 0 });
     if (!hurt) this._emit('playerCrushed', { by: c?.owner || null });
     if (this.dead) return;

@@ -777,7 +777,8 @@ export class CollisionWorld {
       const gl = Math.hypot(_g[0], _g[1]);
       // Back at his feet, past the foot of the slope or on the level before it: he is out. (Taken for a plateau, it put him up on the slope
       // he had just been pushed off, so that he ran into the foot of a hill, was thrown back and slid down it, over and over.)
-      if (k && gl < 1e-3 && f < 0.003) break;
+      // Only the player uses this slope rule. Patrols need the side contact below to turn away.
+      if (body.wallDeg && k && gl < 1e-3 && f < 0.003) break;
       if (gl < 1e-3) { // flat plateau of solid around the centre (inside a cliff / wall of the field): no gradient to follow
         p.x = sx; p.z = sz;
         if (c.isField) return this._fieldEscape(body, c, c.toLocal(p.x, p.z, _l), r, H, step, top - feet);

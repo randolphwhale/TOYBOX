@@ -3,7 +3,7 @@
 //     and a bottom prompt ("E  Play as ..."); hides itself when updates stop (world disposed).
 //   openWorkshop({hero, inPlay, onChange(outfit), onClose(outfit)}): modal Costume Workshop. Mixes hats, outfits (defineCostume
 //     records), colours and accessories over the current hero with a live turntable preview (own small WebGL canvas, disposed
-//     on close). Saves to localStorage 'toybox.hero.v1' (systems/heroes.js). In the editor (no inPlay) it also picks the saved
+//     on close). Saves to the current game or standalone level (systems/heroes.js). In the editor (no inPlay) it also picks the saved
 //     hero. Esc / Done closes. In play it releases the mouse (the game waits behind the pause screen) and resumes on Done.
 import { mirror, units } from '../handheld/mirror.js';
 import { Flag } from '../handheld/flag.js';
@@ -98,7 +98,7 @@ export function openWorkshop(opts = {}) {
   const d = doc(); if (!d) return null;
   if (open) { try { open.close(); } catch (e) {} }
   style(d);
-  const data = loadHeroData();
+  const data = opts.inPlay && opts.data || loadHeroData();
   let outfit = cleanOutfit(data.outfit);
   let hero = opts.hero || getHero(data.hero) || getHero(DEFAULT_HERO);
   const inPlay = !!opts.inPlay;
