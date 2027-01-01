@@ -40,7 +40,7 @@ export function kerbsOf(line, kerbs = 'none') {
 }
 // What the look needs to know at a cross-section: dashes along it and which of them there are, how much of a junction it is, how near an end or a shoulder, and the kerbs
 export function marksOf(line, kerbs = 'none') {
-  const far = line.ground || line.long, n = Math.max(1, Math.round(far / DASH)), per = n / far, O = line.open || [true, true], ends = line.closed ? [] : [0, line.long].filter((_, i) => O[i]), A = line.at, K = kerbsOf(line, kerbs), beside = K.some((k) => k[1] || k[3]) ? 2 : 0, no = new Map(A.map((q, i) => [q, i]));
+  const far = line.ground || line.long, n = Math.max(1, Math.round(far / DASH)), per = n / far, O = line.open || [true, true], ends = line.closed ? [] : [0, line.long].filter((_, i) => O[i] || line.tips?.[i]?.within), A = line.at, K = kerbsOf(line, kerbs), beside = K.some((k) => k[1] || k[3]) ? 2 : 0, no = new Map(A.map((q, i) => [q, i]));
   const cut = A.map((q) => (q.empty ? 1 : clamp((0.85 - Math.min(q.cutHi ? q.hi : q.h, q.cutLo ? -q.lo : q.h) / q.h) / 0.15, 0, 1))), soft = new Map(A.map((q, i) => { let m = 0; for (const way of [-1, 1]) for (let j = i; A[j] && Math.abs(A[j].s - q.s) < 6; j += way) m = Math.max(m, cut[j] * (1 - Math.abs(A[j].s - q.s) / 6)); return [q, m]; }));
   // a dash is whole or not there: not in a junction, not over a shoulder, not in a very short piece of road between two
   const along = (q) => (q.g ?? q.s) * per, dash = new Uint8Array(n + 2).fill(1), hit = (a, b) => { for (let k = Math.max(0, Math.floor(a)); k <= Math.min(n + 1, Math.floor(b)); k++) if (k + 0.76 > a && k + 0.24 < b) dash[k] = 0; };

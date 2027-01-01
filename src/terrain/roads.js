@@ -60,7 +60,7 @@ export const looksOf = (part) => ({ colours: part.props?.$look?.palette || {}, k
 const piecesOf = (r) => r.pieces ||= carpetPieces(r.line, r.ground, looksOf(r.part));
 export function dressRoad(r) {
   const o = looksOf(r.part); if (!r.line.carpet) return [{ owner: null, mesh: (home) => roadMesh(r.line, { ...o, home }) }];
-  const m = roadMaterial(r.line.look, { colours: o.colours, carpet: true }); return piecesOf(r).map(({ owner, drawer }) => ({ owner, mesh: (home) => { const q = drawer.mesh(m, home); if (q) { q.castShadow = false; q.renderOrder = 1; } return q; } }));
+  const m = roadMaterial(r.line.look, { colours: o.colours, carpet: true }); return piecesOf(r).map(({ owner, drawer }) => ({ owner, mesh: (home) => { const q = drawer.mesh(m, home); if (q) { q.castShadow = false; q.renderOrder = m.transparent ? -5 : 1; } return q; } }));
 }
 export const roadSolids = (r, home) => (r.line.carpet ? piecesOf(r).solids.map((t) => solidOf(t, home, { solid: true, road: r.line.look, carpet: true, layer: true })) : solidsOf(r.line, { rails: r.part.props?.rails === true, home }));
 

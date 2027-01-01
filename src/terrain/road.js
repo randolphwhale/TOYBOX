@@ -23,8 +23,9 @@ export const tipHalf = (h, deep, e) => (e >= deep ? h : h * Math.max(TIPS[0], (1
 export function tipEdge(h, deep, e, u) { const a = Math.max(Math.abs(u) / h, 1e-3), b = Math.max(0, (deep - e) / deep); if (!b) return h - Math.abs(u); const g = (a ** TIP + b ** TIP) ** (1 / TIP); return (1 - g) / Math.hypot((a / g) ** (TIP - 1) / h, (b / g) ** (TIP - 1) / deep); }
 // the same the other way round: where a line runs d metres in from the edge, as metres in from the cross-section's own end
 export function tipIn(q, d) { const t = q.tip; if (!t) return d; let x = 0, y = Math.min(q.hi, -q.lo); if (tipEdge(t.h, t.deep, t.e, 0) <= d) return y; const all = y; for (let i = 0; i < 18; i++) { const m = (x + y) / 2; if (tipEdge(t.h, t.deep, t.e, m) > d) x = m; else y = m; } return all - x; }
-// The rounded end that a spot s metres along lies in, or null. An end that runs into another road stays as it is
-export function tipAt(L, s) { if (!L.tips) return null; for (const k of [0, 1]) { const t = L.tips[k], e = k ? L.long - s : s; if (t && L.open?.[k] !== false && e < t.deep - 1e-9) return { e, deep: t.deep, h: t.h, k }; } return null; }
+// The rounded end that a spot s metres along lies in, or null. An end that runs into another road stays as it is, but for an unpaved path that reaches
+// so far into it that its tip is hidden: its corners would stick out beside the other road
+export function tipAt(L, s) { if (!L.tips) return null; for (const k of [0, 1]) { const t = L.tips[k], e = k ? L.long - s : s; if (t && (L.open?.[k] !== false || t.within) && e < t.deep - 1e-9) return { e, deep: t.deep, h: t.h, k }; } return null; }
 const halfAt = (L, s, h) => { const t = tipAt(L, s); return t ? Math.min(h, tipHalf(t.h, t.deep, t.e)) : h; };
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -218,7 +219,9 @@ export function layRoads(lines) {
       const d = -hit.up / 2; if (k > 0) { q.hi = x; q.dh = d; q.cutHi = true; } else { q.lo = -x; q.dl = d; q.cutLo = true; } } return q; };
   const state = (q) => (q.empty ? 'x' : (q.cutLo ? 'l' : '') + (q.cutHi ? 'h' : ''));
   // An end that runs into another road, or on into the next one, is no end: no line across it, no edge, and not rounded
-  lines.forEach((L, a) => { L.open = [true, true]; if (L.closed) return; [L.at[0], L.at.at(-1)].forEach((q, k) => { const p = add(q.p, mul(q.t, k ? 0.5 : -0.5)); eachNear(grid, p, grid.far, (b, i) => { const M = lines[b]; if (b === a && far1(L, q.s, M.at0[i].s) < 3 * q.h + 1) return; const f = beside(M.at0, i, p, 0.05); if (f && Math.abs(f.u) < f.h + 0.05 && Math.abs(f.up) < Math.max(0.6, L.thick + 0.1) + (L.carpet ? 0.5 : 0) && dot(M.at0[i].u, q.u) > 0.5) L.open[k] = false; }); }); });
+  lines.forEach((L, a) => { L.open = [true, true]; if (L.closed) return; [L.at[0], L.at.at(-1)].forEach((q, k) => { const p = add(q.p, mul(q.t, k ? 0.5 : -0.5)); eachNear(grid, p, grid.far, (b, i) => { const M = lines[b]; if (b === a && far1(L, q.s, M.at0[i].s) < 3 * q.h + 1) return; const f = beside(M.at0, i, p, 0.05); if (f && Math.abs(f.u) < f.h + 0.05 && Math.abs(f.up) < Math.max(0.6, L.thick + 0.1) + (L.carpet ? 0.5 : 0) && dot(M.at0[i].u, q.u) > 0.5) L.open[k] = false; });
+    const t = L.tips?.[k]; if (t) t.within = false; if (!t || L.open[k] || L.look !== 'path') return; const c = L.at.reduce((x, y) => (Math.abs(Math.abs(y.s - q.s) - t.deep) < Math.abs(Math.abs(x.s - q.s) - t.deep) ? y : x));
+    eachNear(grid, c.p, grid.far, (b, i) => { if (b === a) return; const f = beside(lines[b].at0, i, c.p, 0.05); if (f && Math.abs(f.u) < f.h - 0.1 && Math.abs(f.up) < 1) t.within = true; }); }); });
   lines.forEach((L, a) => { for (const q of L.at) share(L, a, q); });
   const fresh = lines.map((L, a) => { const out = []; L.at.forEach((q, i) => { out.push(q); const r = L.at[i + 1]; if (!r || r.s - q.s < 1e-4 || q.gone || r.gone || state(q) === state(r)) return; // where that changes between two of them: right there
     let x = 0, y = 1, X = q, Y = r; for (let k = 0; k < 14 && (y - x) * (r.s - q.s) > 1e-3; k++) { const m = (x + y) / 2, n = share(L, a, between(q, r, m)); if (state(n) === state(q)) { x = m; X = n; } else { y = m; Y = n; } }

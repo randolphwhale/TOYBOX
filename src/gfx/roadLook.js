@@ -90,11 +90,12 @@ const TOP = {
   path: /* glsl */`
     vec4 tx = rdTx(q / 3.4); float along = vRdA.z * 6.0, broad = rdN2(q / 8.0) * 0.6 + rdN2(q / 2.7 + 9.0) * 0.4, rel = abs(vRdA.x) / vRdA.y, jn = vRdA.w;
     c = rdMain * (1.0 + (tx.r - 0.5) * 0.95) * mix(vec3(0.965, 0.955, 0.93), vec3(1.035, 1.035, 1.03), smoothstep(0.15, 0.85, broad));       // warm sand, hardly shaded
-    c = mix(c, c * vec3(1.035, 1.035, 1.05), (1.0 - smoothstep(0.2, 0.75, rel)) * (1.0 - jn));                                            // trodden a little paler in the middle
     rdLean = (tx.gb - 0.5) * 0.7; rdShine = 0.04; rdGloss = 9.0; rdSky = 0.08;
-    float lip = edge - 0.07 * rdN2(q * 1.1); c *= mix(vec3(1.0), vec3(0.87, 0.82, 0.70), (1.0 - smoothstep(0.0, 0.32, lip)) * 0.75);        // the sand thins out where the grass begins
+    // worn into the land it lies on: palest where one walks, deeper towards the sides, and there the grass comes in over it bit by bit (w, 1 Jan 2027)
+    float ragged = rdN2(q * 1.1) * 0.6 + rdN2(q * 4.3 + 7.0) * 0.4, in1 = smoothstep(0.0, min(2.6, vRdA.y * 0.8), edge + (broad - 0.5) * 0.5);
+    c *= mix(vec3(0.85, 0.82, 0.73), vec3(1.055, 1.06, 1.09), in1);
 #ifdef RD_CARPET
-    if (lip < 0.0) discard;
+    float fade = min(0.55, vRdA.y * 0.25), over = smoothstep(0.0, 1.0, (edge - fade * 0.55 * ragged) / fade + (tx.r - 0.5) * 0.5); if (over < 0.01) discard; diffuseColor.a = over;
 #endif`,
   // Colour that is not painted on but depends on where one looks from, like oil on water; and over it glass, which mirrors what is around it
   rainbow: /* glsl */`
@@ -142,6 +143,7 @@ export function roadMaterial(look = 'tarmac', { colours = {}, carpet = false } =
   const at = { main: colours.road || DESIGN[look] || '#ffffff', line: look === 'rainbow' ? colours.lines || DESIGN.rim : colours.lines || DESIGN.lines, kerb: colours.kerb || DESIGN.kerb }, id = [look, at.main, at.line, at.kerb, carpet].join(); if (made.has(id)) return made.get(id);
   const m = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0xffffff, shininess: 20 }); m.name = 'road-' + look; const glass = look === 'rainbow';
   if (carpet) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }
+  if (carpet && look === 'path') { m.transparent = true; m.depthWrite = false; } // (its sides let the grass through)
   m.onBeforeCompile = (sh) => {
     if (!glass) sh.uniforms.rdTile = { value: tile(look) }; else { sh.uniforms.rdRoom = room; sh.uniforms.rdHasRoom = hasRoom; } sh.uniforms.rdGrade = shared.grade; for (const k of ['main', 'line', 'kerb']) sh.uniforms['rd' + k[0].toUpperCase() + k.slice(1)] = { value: lin(at[k]) };
     sh.uniforms.rdNear = { value: 0.004 + 0.0005 * ['path', 'tarmac', 'rainbow'].indexOf(look) }; sh.vertexShader = 'uniform float rdNear; attribute vec4 rdA; attribute vec4 rdB; attribute vec4 rdC; attribute float rdD; attribute vec3 rdP; attribute vec3 rdN; varying vec4 vRdA; varying vec4 vRdB; varying vec4 vRdC; varying float vRdD; varying vec3 vRdP; varying vec3 vRdN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRdA = rdA; vRdB = rdB; vRdC = rdC; vRdD = rdD; vRdP = rdP; vRdN = rdN;')
