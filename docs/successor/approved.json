@@ -357,5 +357,10 @@
   "date": "2026-12-28",
   "words": "yes",
   "later": "Approved the new driving and camera for player karts and both trick animations. Lad turns toward the camera with both hands raised. Lass winks and blows a kiss with a small pink heart leaving her hand."
+ },
+ "land_road": {
+  "date": "2027-01-01",
+  "words": "Ok, I approve this and can be given as job to merger",
+  "later": "Approved the Road in all three looks (tarmac, unpaved path, rainbow) with rounded ends, after asking for a sandy path that is paler in the middle, deeper at its sides and fades into the land."
  }
 }
