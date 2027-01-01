@@ -52,7 +52,7 @@ export class Ground {
   // the heights across the road, from the middle outward: as far as the land goes on without a drop
   across(q) {
     const row = [], u = q.u; if (q.gone) return null; const n = Math.max(2, Math.ceil(q.h / 0.8)), step = q.h / n; row.step = step; row.n = n; row[n] = 0;
-    for (const way of [1, -1]) { let y = 0; for (let i = 1; i <= n; i++) { const p = add(q.p, mul(q.l, way * i * step)); let best = null; for (const h of this.tops(p, u)) if (!best || Math.abs(h.y - y) < Math.abs(best - y)) best = h.y; if (best === null || Math.abs(best - y) > step * 1.6 + 0.2) break; row[n + way * i] = y = best; } } return row;
+    for (const way of [1, -1]) { let y = 0; for (let i = 1; i <= n; i++) { const p = add(q.p, mul(q.l, way * i * step)); let best = null; for (const h of this.tops(p, u)) if (best === null || Math.abs(h.y - y) < Math.abs(best - y)) best = h.y; if (best === null || Math.abs(best - y) > step * 1.6 + 0.2) break; row[n + way * i] = y = best; } } return row;
   }
 }
 const _v = new THREE.Vector3();
