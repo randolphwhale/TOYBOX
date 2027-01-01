@@ -185,7 +185,7 @@ function own(o, sea) {
 function surface(kind, U, back) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, premultipliedAlpha: true, depthWrite: false, side: kind === 'sea' ? THREE.DoubleSide : back ? THREE.BackSide : THREE.FrontSide, forceSinglePass: true });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U, waterUniforms()); const def = (kind === 'sea' ? '#define SEA\n' : '') + `#define BACK ${back ? '1.0' : '0.0'}\n`;
+    Object.assign(sh.uniforms, U, waterUniforms()); const def = (kind === 'sea' ? '#define SEA\n' : '') + `#define BACK ${back ? '1.0' : '0.0'}\n#define TB_OWN uMid\n`;
     sh.vertexShader = ATTR[kind] + HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT[kind]).replace('#include <project_vertex>', 'vec4 ' + PLACE).replace('#include <worldpos_vertex>', '#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nvec4 worldPosition = vec4(vW, 1.0);\n#endif');
     sh.fragmentShader = def + HEAD + `uniform vec4 uRings[${RINGS}]; uniform float uPower[${RINGS}];\n` + NET + sh.fragmentShader
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);')
@@ -203,13 +203,13 @@ function surface(kind, U, back) {
         outgoingLight = col; diffuseColor.a = clamp(al, 0.0, 1.0);
         #include <opaque_fragment>`)
       // own colour, and what is behind it: there already, so only the difference that bending and dyeing make is added
-      .replace('#include <premultiplied_alpha_fragment>', `gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.rgb += more; if (uGrabOn > 0.5) { vec2 uv = gl_FragCoord.xy / uView.xy; vec3 seen = textureLod(uGrab, clamp(uv + off, 0.002, 0.998), 0.0).rgb; seen = mix(seen, dot(seen, vec3(0.35, 0.45, 0.2)) * vec3(0.30, 1.35, 1.75), stain); // earth and stone turn blue, not grey
+      .replace('#include <premultiplied_alpha_fragment>', `gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.rgb += more; if (uGrabOn > 0.5) { vec2 uv = gl_FragCoord.xy / uView.xy; vec3 seen = textureLod(uGrab, clamp(uv + off, 0.002, 0.998), 0.0).rgb; if (failed(seen)) seen = uMid; seen = mix(seen, dot(seen, vec3(0.35, 0.45, 0.2)) * vec3(0.30, 1.35, 1.75), stain); // earth and stone turn blue, not grey
         // Never take away more than is there: where the edge of something runs through a dot, its four samples differ from the one copied colour, and a sample that is
         // darker than that would end up below black, a black fleck. So as much of it as would have to be taken away is covered instead: the same colour comes out
-        vec3 there = max(textureLod(uGrab, uv, 0.0).rgb, 0.0), all_ = gl_FragColor.rgb + max(seen, 0.0) * dye * (1.0 - gl_FragColor.a), part = all_ / max(there, 1e-4); float keep = clamp(min(1.0 - gl_FragColor.a, min(part.r, min(part.g, part.b))), 0.0, 1.0);
+        vec3 there = textureLod(uGrab, uv, 0.0).rgb; there = failed(there) ? vec3(0.0) : max(there, 0.0); vec3 all_ = gl_FragColor.rgb + max(seen, 0.0) * dye * (1.0 - gl_FragColor.a), part = all_ / max(there, 1e-4); float keep = clamp(min(1.0 - gl_FragColor.a, min(part.r, min(part.g, part.b))), 0.0, 1.0);
         gl_FragColor = vec4(max(all_ - there * keep, 0.0), 1.0 - keep); }
         gl_FragColor.rgb = mix(gl_FragColor.rgb, max(mir, 0.0), mirA); gl_FragColor.a = 1.0 - (1.0 - gl_FragColor.a) * (1.0 - mirA);
-        uvec3 odd = floatBitsToUint(gl_FragColor.rgb) & 0x7f800000u; if (max(odd.r, max(odd.g, odd.b)) == 0x7f800000u || max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) > 1e3) gl_FragColor = vec4(uMid * 0.5, 0.5);`);
+        if (failed(mir)) mir = uTop; if (failed(gl_FragColor.rgb) || max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) > 1e3) gl_FragColor = vec4(uMid * 0.5, 0.5);`);
   };
   mat.customProgramCacheKey = () => 'tbSea4' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = true; return mat;
 }

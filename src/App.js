@@ -5,6 +5,7 @@ import {room} from './game/Areas.js';
 import {giveGame,settle,settingsOf,gameSettings} from './game/forPlay.js';
 import {showMakerPins} from './gfx/makerPins.js';
 import * as THREE from 'three';
+import { mendScreen } from './gfx/soundPixels.js';
 import { LAD_STYLE } from './play/player/ladkit.js';
 import {holdStudioBackdrop} from './core/studioBackdrop.js';
 import { LevelStore, unminifyLevel } from './core/LevelStore.js';
@@ -229,7 +230,7 @@ export class App {
     if (!this._pxRT) {
       this._pxRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); this._pxRT.userData = { waterCopy: true };
       this._pxScene = new THREE.Scene(); this._pxCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-      this._pxQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this._pxRT.texture, depthTest: false, depthWrite: false }));
+      this._pxQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mendScreen(new THREE.MeshBasicMaterial({ map: this._pxRT.texture, depthTest: false, depthWrite: false })));
       this._pxQuad.frustumCulled = false; this._pxScene.add(this._pxQuad);
     }
     return this._pxRT;
