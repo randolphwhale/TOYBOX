@@ -12,6 +12,7 @@ import { routeLocalPts, routePath } from './enemies_more.js';
 import { partGroups } from '../core/LevelStore.js';
 import { makePath } from '../motion/Path.js';
 import { registry } from '../registry.js';
+import { hereFor } from '../systems/pieceEra.js';
 
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const N = (label, def, min, max, step, tip) => ({ type: 'number', label, default: def, min, max, step, tip });
@@ -120,7 +121,7 @@ export class Formation extends Entity {
   }
   update() { if (!this._spawned) { this._spawned = true; try { this.spawnAll(); } catch (e) { console.error('[formation]', e); } } }
   spawnAll() {
-    const pp = this.props, type = pp.enemy || 'enemy_walker', def = this.ctx.registry?.getDef?.(type);
+    const pp = this.props, type = !pp.enemy || pp.enemy === 'enemy_walker' ? hereFor('enemy_walker', this.ctx.level) : pp.enemy, def = this.ctx.registry?.getDef?.(type);
     if (!def || def.category !== 'enemies') { console.warn('[formation] not an enemy type:', type); return; }
     const n = Math.max(1, Math.min(24, Math.round(num(pp.count, 4))));
     const path = routePath(this.ctx, this.part, this.pos, this.yaw); const L = path.length;

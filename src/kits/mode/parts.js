@@ -7,7 +7,7 @@ import {inheritBorrow} from '../../play/borrowForms.js';
 import { Mech, toLocal, toWorld, dirWorld } from '../../parts/mech_util.js';
 import { npcHub } from '../../systems/npc.js';
 import { kickProp, isMatchBall } from '../../systems/sports.js';
-import { parseWaves, WAVE_PRESETS } from '../../systems/waves.js';
+import { parseWaves, WAVE_PRESETS, wavesHere } from '../../systems/waves.js';
 import { anyOpen } from '../../input/uiStack.js';
 import { teamColor, colorOf, productColor } from '../../parts/kit_mode.js';
 import { RISE_SECONDS, moveFinishZone } from '../../gfx/endModels.js';
@@ -245,8 +245,8 @@ class GuardTarget extends MPart {
 class Spawner extends MPart {
   constructor(part, ctx, M) {
     super(part, ctx, M); M.spawners.add(this);
-    const src = this.s('waves', ''); const preset = WAVE_PRESETS[src.trim()]; this.waves = parseWaves(preset ? preset() : src, ctx.registry);
-    if (!this.waves.length) this.waves = parseWaves('enemy_walker*2 | enemy_walker*3', ctx.registry);
+    const src = this.s('waves', ''); const preset = WAVE_PRESETS[src.trim()]; this.waves = parseWaves(preset ? wavesHere(preset(), ctx.level) : src, ctx.registry);
+    if (!this.waves.length) this.waves = parseWaves(wavesHere('enemy_walker*2 | enemy_walker*3', ctx.level), ctx.registry);
     this.rng = ctx.rng?.fork ? ctx.rng.fork('md_spawner:' + (part.props?.$pid || part.id || this.pos.toArray().join(','))) : null;
     this.isSpawner = true; this.channel = this.s('channel', 'A'); this.resetRound();
   }
