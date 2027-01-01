@@ -15,16 +15,15 @@ import { shared } from './materials.js';
 export const DESIGN = { tarmac: '#676c76', lines: '#fbf8ea', kerb: '#dd2f2b', path: '#c9975c', rim: '#fff3c2' };
 const lin = (hex) => new THREE.Color(hex);
 
-// ---- the relief. r: how light, g b: which way it leans, a: how smooth (tarmac: bitumen between the stones; path: pebbles)
+// ---- the relief. r: how light, g b: which way it leans, a: how smooth (tarmac: bitumen between the stones; path: how high it lies)
 const tiles = {}, N = 512;
 function tile(look) {
   if (tiles[look]) return tiles[look]; const d = new Uint8Array(N * N * 4), H = new Float32Array(N * N), C = new Float32Array(N * N), M = new Float32Array(N * N); let s = look === 'path' ? 4711 : 20261231; const R = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const each = (n, lo, hi, f) => { for (let i = 0; i < n; i++) { const x = R() * N, y = R() * N, r = lo + R() ** 2 * (hi - lo), k = 0.62 + R() * 0.38, a = R() * 3.14, v = R(), c = Math.cos(a), q = Math.sin(a), m = Math.ceil(r); for (let j = -m; j <= m; j++) for (let l = -m; l <= m; l++) { const u = (j * c + l * q) / r, w = (l * c - j * q) / (r * k), e = u * u + w * w; if (e < 1) f(((Math.floor(y) + l + N) % N) * N + (Math.floor(x) + j + N) % N, e, v, r); } } };
   C.fill(0.5);
-  if (look === 'path') {
-    each(420, 14, 52, (i, e, v) => { H[i] += (v - 0.5) * 5 * (1 - e) ** 2; C[i] += (v - 0.5) * 0.24 * (1 - e) ** 2; });
-    each(9000, 1.2, 3, (i, e, v) => { H[i] += (v - 0.35) * 1.1 * (1 - e); C[i] += (v - 0.5) * 0.3 * (1 - e); });
-    each(210, 3.5, 11, (i, e, v, r) => { const h = Math.sqrt(1 - e) * r * 0.6; if (h > M[i] * 8) { M[i] = h / 8; C[i] = 0.52 + v * 0.42; } }); for (let i = 0; i < N * N; i++) H[i] += M[i] * 8;
+  if (look === 'path') { // packed earth: soft lumps within lumps, and a fine grain. What lies deep is darker
+    each(260, 24, 70, (i, e, v) => { H[i] += (v - 0.5) * 3 * (1 - e) ** 2; }); each(2600, 6, 17, (i, e, v) => { H[i] += (v - 0.5) * 2.6 * (1 - e) ** 2; }); each(20000, 1.5, 4.2, (i, e, v) => { H[i] += (v - 0.5) * 2.4 * (1 - e); });
+    each(200, 20, 60, (i, e, v) => { C[i] += (v - 0.5) * 0.08 * (1 - e) ** 2; }); for (let i = 0; i < N * N; i++) { const h = Math.max(-1, Math.min(1, H[i] / 3.4)); C[i] += h * 0.17; M[i] = 0.5 + h * 0.5; }
   } else {
     each(17000, 1.6, 4.6, (i, e, v, r) => { const h = Math.sqrt(1 - e) * r * 0.55; if (h > H[i]) { H[i] = h; C[i] = 0.34 + v * 0.42; } }); for (let i = 0; i < N * N; i++) M[i] = H[i] < 0.5 ? 1 : 0.25; // stones pressed into bitumen
     each(300, 12, 46, (i, e, v) => { C[i] += (v - 0.5) * 0.12 * (1 - e) ** 2; });
@@ -62,14 +61,11 @@ const GLASS = /* glsl */`
 uniform samplerCube rdRoom; uniform float rdHasRoom;
 // What it mirrors: the surroundings if it has their picture, else a sky
 vec3 rdMirror(vec3 r, float blur){ vec3 sky = mix(vec3(0.75, 0.86, 1.0), vec3(0.25, 0.5, 0.95), smoothstep(0.0, 0.7, r.y)); if (rdHasRoom < 0.5) return sky; return textureLod(rdRoom, vec3(-r.x, r.yz), blur).rgb; }
-// Fine glitter, its grains always about one dot of the picture, near or far. Each flares up only from its own few directions
-float rdGlit(vec2 p, vec3 w, float px, float many){ float l = log2(max(px * 2.6, 0.02) / 0.02), k = floor(l), sum = 0.0;
-  for (int i = 0; i < 2; i++) { float lv = k + float(i), cell = 0.02 * exp2(lv); vec2 g = p / cell, id = floor(g); vec2 q = vec2(rdH(id + lv * 7.3), rdH(id + 31.7 + lv * 3.1)); vec2 o = fract(g) - 0.5 - (q - 0.5) * 0.4;
-    float turn = fract(q.x * 9.0 + dot(w, vec3(5.0 + 4.0 * q.y, 3.0, 7.0 - 4.0 * q.x))), on = smoothstep(1.0 - many, 1.0 - many * 0.4, 1.0 - abs(turn * 2.0 - 1.0)); sum += on * (1.0 - smoothstep(0.2, 0.46, length(o))) * (0.45 + 0.55 * q.y) * (i == 0 ? 1.0 - fract(l) : fract(l)); } return sum; }
 // Square panes set cornerwise. gives how far into the groove between them, and leans each pane, and its bevel, a little its own way
-vec3 rdPane(vec2 r, float px, out float seam){ vec2 id = floor(r), f = fract(r) - 0.5; float d = 0.5 - max(abs(f.x), abs(f.y)), near = 1.0 - smoothstep(0.05, 0.32, px); vec2 own = vec2(rdH(id + 3.1), rdH(id + 7.7)) - 0.5;
-  float w = max(0.012, px * 0.55); seam = (1.0 - smoothstep(w, w + max(px, 0.01), d)) * near; float bev = (1.0 - smoothstep(0.0, 0.075, d)) * near; vec2 way = abs(f.x) > abs(f.y) ? vec2(sign(f.x), 0.0) : vec2(0.0, sign(f.y));
-  return vec3(own * 0.10 * near + way * bev * 0.30, rdH(id)); }
+// The groove is as wide far away as it is close by: there it covers only part of a dot of the picture, and so only grows fainter
+vec3 rdPane(vec2 r, vec2 px, out float seam){ vec2 id = floor(r), f = fract(r) - 0.5, d = 0.5 - abs(f), p = max(px, vec2(1e-4)), cov = clamp((0.015 - d) / p + 0.5, 0.0, 1.0) * min(vec2(1.0), 0.030 / p); seam = max(cov.x, cov.y);
+  vec2 bev = (1.0 - smoothstep(vec2(0.0), vec2(0.06), d)) * clamp(1.4 - p / 0.05, 0.0, 1.0), own = vec2(rdH(id + 3.1), rdH(id + 7.7)) - 0.5; float near = 1.0 - smoothstep(0.05, 0.32, max(p.x, p.y));
+  return vec3(own * 0.06 * near + sign(f) * bev * 0.30, rdH(id)); }
 `;
 const TOP = {
   tarmac: /* glsl */`
@@ -90,43 +86,33 @@ const TOP = {
     if (edge < 0.10) c = mix(c, rdMain * (0.62 + 0.5 * tx.r), (1.0 - k) * (1.0 - smoothstep(0.02, 0.10, edge)));
 #endif`,
   path: /* glsl */`
-    vec4 tx = rdTx(q / 3.6); float along = vRdA.z * 6.0, broad = rdN2(q / 6.0) * 0.6 + rdN2(q / 2.1 + 9.0) * 0.4, a = abs(vRdA.x), rel = a / vRdA.y, rag = rdN2(q * 0.9) * 0.55 + rdN2(q * 2.7 + 4.0) * 0.45, jn = vRdA.w;
-    float far = smoothstep(0.02, 0.16, fwidth(q.x) + fwidth(q.y)), wob = (rdN2(vec2(along * 0.16, 3.0)) - 0.5) * 0.12, x = rel - 0.43 - wob, rut = exp(-x * x / 0.018) * (1.0 - jn), tread = rdN2(vec2(vRdA.x * 7.0, along * 0.35));
-    c = rdMain * mix(vec3(0.84, 0.80, 0.74), vec3(1.10, 1.09, 1.05), smoothstep(0.2, 0.8, broad)) * (0.72 + 0.56 * tx.r);
-    c = mix(c, c * vec3(0.76, 0.70, 0.64) * (0.92 + 0.16 * tread), rut * 0.85);                                      // pressed in and damp where the wheels run
-    c = mix(c, c * vec3(1.10, 1.09, 1.04), exp(-pow(rel / 0.17, 2.0)) * (1.0 - jn));                                // dry and loose between them
-    float st = smoothstep(0.10, 0.30, tx.a) * (1.0 - 0.75 * rut); c = mix(c, mix(rdMain, vec3(dot(rdMain, vec3(0.34))), 0.55) * (0.72 + 0.62 * tx.r), st);
-    int sd = rdSide(); vec3 le = sd == 0 ? dFdx(vRdP) : vec3(0.0); rdLean = (tx.gb - 0.5) * mix(1.9, 1.0, rut);
-    { vec2 g = vec2(dFdx(vRdA.x), dFdy(vRdA.x)), qx = dFdx(q), qy = dFdy(q); float dt = qx.x * qy.y - qx.y * qy.x; if (abs(dt) > 1e-9) { vec2 out2 = vec2(g.x * qy.y - g.y * qx.y, g.y * qx.x - g.x * qy.x) / dt; rdLean += out2 * sign(vRdA.x) * (x / 0.13) * rut * -0.34; } } // the ruts are hollows: their sides take the light
-    rdShine = 0.03 + 0.07 * rut; rdGloss = 10.0; rdSky = 0.05 * rut;
-    float lip = edge - max(0.0, 0.86 - rag) * 0.95; c = mix(c, rdMain * vec3(0.58, 0.49, 0.38) * (0.8 + 0.4 * tx.r), (1.0 - smoothstep(0.0, 0.5, lip)) * 0.8);
+    vec4 tx = rdTx(q / 4.2); float along = vRdA.z * 6.0, broad = rdN2(q / 8.0) * 0.6 + rdN2(q / 2.7 + 9.0) * 0.4, a = abs(vRdA.x), rel = a / vRdA.y, jn = vRdA.w;
+    float drift = rdN2(vec2(vRdA.x * 0.9, along * 0.08)) * 0.6 + rdN2(vec2(vRdA.x * 2.3 + 3.0, along * 0.2)) * 0.4;                     // swept the way one travels
+    c = rdMain * (0.50 + 0.98 * tx.r) * mix(vec3(0.87, 0.84, 0.79), vec3(1.10, 1.09, 1.06), smoothstep(0.2, 0.8, broad)) * mix(1.0, 0.92 + 0.16 * drift, 1.0 - jn);
+    c = mix(c, c * vec3(1.06, 1.06, 1.05), (1.0 - smoothstep(0.2, 0.75, rel)) * (1.0 - jn));                                              // trodden hard and pale in the middle
+    rdLean = (tx.gb - 0.5) * 1.7; rdShine = 0.05 + 0.05 * tx.a; rdGloss = 9.0; rdSky = 0.10;
+    float lip = edge - 0.10 * rdN2(q * 1.3); c = mix(c, rdMain * vec3(0.62, 0.53, 0.42) * (0.62 + 0.76 * tx.r), (1.0 - smoothstep(0.0, 0.55, lip)) * 0.75);  // darker, loose earth along the side
 #ifdef RD_CARPET
-    float tuft = smoothstep(0.62, 0.70, rdN2(vec2(vRdA.x * 1.1, along * 0.33)) * 0.42 + rdN2(q * 4.3) * 0.26 + rdN2(q * 13.0) * 0.32 - abs(rel - wob) * 0.9 + 0.05) * (1.0 - smoothstep(0.08, 0.16, abs(rel - wob))) * (1.0 - jn) * step(2.2, vRdA.y); // the grass comes through in the middle
-    c = mix(c, c * 0.72, smoothstep(0.0, 0.4, tuft)); if (lip + 0.06 < 0.0 || tuft > 0.55) discard;
+    if (lip < 0.0) discard;
 #endif`,
   // Colour that is not painted on but depends on where one looks from, like oil on water; and over it glass, which mirrors what is around it
   rainbow: /* glsl */`
-    vec3 V = normalize(vViewPosition), n0 = normalize(vNormal); float look = rdSat(dot(n0, V)), jn = smoothstep(0.35, 0.65, vRdA.w), along = vRdA.z * 6.0, seam, px;
-    vec2 r1 = vec2(vRdA.x + along, vRdA.x - along) / 3.1, r2 = q / 2.2, r = jn > 0.5 ? r2 : r1; { vec2 fx = fwidth(r1); px = max(fx.x, fx.y); } vec3 pane = rdPane(r, px, seam);
-    float film = 0.95 * pow(1.0 - look, 1.4), h = mix(vRdA.x / vRdA.y * 0.36, (q.x + q.y) * 0.02, vRdA.w) + along * 0.0085 + film + (pane.z - 0.5) * 0.075 * (1.0 - smoothstep(0.05, 0.32, px));
+    vec3 V = normalize(vViewPosition), n0 = normalize(vNormal); float look = rdSat(dot(n0, V)), jn = smoothstep(0.35, 0.65, vRdA.w), along = vRdA.z * 6.0, seam; vec2 px;
+    vec2 r1 = vec2(vRdA.x + along, vRdA.x - along) / 3.1, r2 = q / 2.2, r = jn > 0.5 ? r2 : r1; { vec2 f1 = fwidth(r1), f2 = fwidth(r2); px = jn > 0.5 ? f2 : f1; } vec3 pane = rdPane(r, px, seam);
+    float film = 0.95 * pow(1.0 - look, 1.4), h = mix(vRdA.x / vRdA.y * 0.36, (q.x + q.y) * 0.02, vRdA.w) + along * 0.0085 + film + (pane.z - 0.5) * 0.075 * (1.0 - smoothstep(0.05, 0.32, max(px.x, px.y)));
     c = rdHue(h); c = pow(c, vec3(1.25)) * 0.94 + 0.03; c *= 0.86 + 0.22 * pane.z;
     // waves in the glass draw what it mirrors out into long wavering streaks
-    vec2 wave = vec2(rdN2(q * 0.55) + 0.5 * rdN2(q * 1.7 + 3.0), rdN2(q * 0.55 + 17.0) + 0.5 * rdN2(q * 1.7 + 23.0)) - 0.75; rdLean = pane.xy + wave * 0.11;
+    vec2 wave = vec2(rdN2(q * 0.55) + 0.5 * rdN2(q * 1.7 + 3.0), rdN2(q * 0.55 + 17.0) + 0.5 * rdN2(q * 1.7 + 23.0)) - 0.75; float calm = 1.0 - 0.8 * smoothstep(12.0, 60.0, length(vViewPosition)); rdLean = pane.xy + wave * 0.10 * calm;
     vec3 n = rdTilt(n0, rdLean), rv = reflect(-V, n), rw = inverseTransformDirection(rv, viewMatrix), vw = inverseTransformDirection(V, viewMatrix);
-    float fres = 0.26 + 0.74 * pow(1.0 - rdSat(dot(n, V)), 3.0); vec3 seen = rdMirror(rw, 0.8);
+    float fres = 0.26 + 0.74 * pow(1.0 - rdSat(dot(n, V)), 3.0); vec3 seen = rdMirror(rw, 0.8 + 2.0 * (1.0 - calm));
     c *= 1.0 - 0.55 * seam;
     // the light lies on it as it does on water: drawn out towards the eye, broken up by the waves, and it goes along as one moves
     vec3 up = inverseTransformDirection(n0, viewMatrix), ro = rw - up * dot(rw, up); float lane = 0.0;
 #if NUM_DIR_LIGHTS > 0
     { vec3 L = inverseTransformDirection(directionalLights[0].direction, viewMatrix), lo = L - up * dot(L, up); float tr = length(ro), tl = length(lo); if (tr > 0.02 && tl > 0.02) { float al = rdSat(dot(ro, lo) / (tr * tl)), hi = dot(rw - L, up); lane = pow(al, mix(14.0, 90.0, tr)) * exp(-hi * hi * 2.2) * smoothstep(0.02, 0.25, tr) * rdSat(dot(up, L) * 4.0); } }
 #endif
-    vec3 rs = normalize(rw + up * 0.22 * (rdN2(vec2(dot(q, vec2(0.7, 0.7)) * 2.3, 5.0)) - 0.2)); seen = (seen + rdMirror(rs, 1.8)) * 0.5; float lum = dot(seen, vec3(0.3, 0.6, 0.1)); seen *= 0.40 + 1.15 * smoothstep(0.25, 0.85, lum);
-    float close = 1.0 - smoothstep(6.0, 34.0, length(vViewPosition)), sun = 0.0;
-#if NUM_DIR_LIGHTS > 0
-    { vec3 hv = normalize(directionalLights[0].direction + V); sun = pow(rdSat(dot(n, hv)), 24.0); }
-#endif
-    float gl = rdGlit(q, vw, max(length(dFdx(q)), length(dFdy(q))), rdSat(0.012 + 0.03 * close + 0.35 * sun + 0.30 * lane)) * (1.0 - 0.6 * seam);
-    rdGlow = c * (0.42 - 0.22 * fres) + mix(seen, seen * (c * 1.5 + 0.12), 0.40) * fres * 1.15 + mix(c, vec3(1.0), 0.6) * gl * 1.5 + mix(c, vec3(1.0, 0.97, 0.90), 0.7) * lane * (0.5 + 0.5 * pane.z) * 0.85; rdShine = 0.55; rdGloss = 46.0; c *= 0.62;
+    vec3 rs = normalize(rw + up * 0.22 * (rdN2(vec2(dot(q, vec2(0.7, 0.7)) * 2.3, 5.0)) - 0.2)); seen = (seen + rdMirror(rs, 1.8 + 1.5 * (1.0 - calm))) * 0.5; float lum = dot(seen, vec3(0.3, 0.6, 0.1)); seen *= 0.40 + 1.15 * smoothstep(0.25, 0.85, lum);
+    rdGlow = c * (0.42 - 0.22 * fres) + mix(seen, seen * (c * 1.5 + 0.12), 0.40) * fres * (0.65 + 0.4 * calm) + mix(c, vec3(1.0, 0.97, 0.90), 0.7) * lane * (0.5 + 0.5 * pane.z) * (0.15 + 0.35 * calm); rdGlow /= 1.0 + 0.45 * max(0.0, dot(rdGlow, vec3(0.3, 0.6, 0.1)) - 0.45); rdShine = 0.26; rdGloss = 60.0; c *= 0.62;
     float lipw = 1.0 - smoothstep(0.0, 0.7, edge); rdGlow += rdLine * lipw * lipw * 0.22;
 #ifdef RD_CARPET
     { float rm = rdIn(edge, 0.30); vec3 t = mix(rdLine, rdHue(along * 0.02 + 0.6 * look) * 0.45 + 0.55, 0.3); c = mix(c, t * 0.62, rm); rdGlow = mix(rdGlow, t * 0.5, rm); rdLean *= 1.0 - rm; }

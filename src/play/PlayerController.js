@@ -298,7 +298,7 @@ export class PlayerController {
     if (this.punch && !PUNCH_KEEP.has(s) && s !== this.punch.from) this._endPunch();
     if (this.strike && s !== this.strike.def.state) this._endStrike(); if (this._charge && s !== 'windup') { if (this._charge.t < CHARGE.tap && PUNCH_AIR.has(s)) this._punchWait = this._t.punchBuffer; this._charge = null; } // he jumped before it was more than a press: a jump kick
     if (!RUN_AIR.has(s)) { this.sprinting = this._runFade = false; this._airCap = 0; }
-    this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1; if (s !== 'fall' && s !== 'glide' && s !== 'wallslide' || this.grounded) this._airPunched = false;
+    this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1; this._steppedOff = false; if (s !== 'fall' && s !== 'glide' && s !== 'wallslide' || this.grounded) this._airPunched = false;
     this.model?.onState?.(s, this.prevState);
   }
   setScale(s) {
@@ -1275,6 +1275,7 @@ export class PlayerController {
     else if (this.state === 'twirl' && this.vel.y < 0 && input.jump?.held) g *= t.twirlGravity;
     else if (Math.abs(this.vel.y) < t.apexVy && input.jump?.held && APEX_STATES.has(this.state)) g *= t.apexGravity;
     if (this._kickHang > 0) g *= t.kickGravity; // a kick that landed
+    if (this._steppedOff && this.vel.y <= 0) g *= Math.min(1, t.stepOffGravity - this.vel.y * (1 - t.stepOffGravity) / t.stepOffVy); // walked off something: it begins as gently as the top of a jump
     this.vel.y -= g * this._hang * dt;
     if (this.vel.y < -t.terminal) this.vel.y = -t.terminal;
     if (this.state === 'twirl' && input.jump?.held && this.vel.y < -t.twirlFallCap) this.vel.y = -t.twirlFallCap;
@@ -1544,7 +1545,7 @@ export class PlayerController {
       this.grounded = false;
       if (wasGrounded && !AIR_STATES.has(this.state) && this.state !== 'swim' && !SUIT_KEEP.has(this.state) && !SUIT_AIR.has(this.state)) {
         this._rollAir = this.state === 'roll';
-        if (this.state === 'slide' && !this._feetFirst) this.setState('dive'); else this.setState('fall');
+        if (this.state === 'slide' && !this._feetFirst) this.setState('dive'); else { this.setState('fall'); this._steppedOff = true; }
         // walked / slid off moving ground: keep its momentum
         if (pv && (pv.x || pv.z) && !onPlanet) { this.vel.x += pv.x; this.vel.z += pv.z; this.airBase.set(pv.x, 0, pv.z); }
         // ran off the top of a steep ramp: keep the upward momentum the slope gave us

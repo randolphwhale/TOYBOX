@@ -66,7 +66,7 @@ export function dressRoad(r) {
   const o = looksOf(r.part); if (!r.line.carpet) return [{ owner: null, mesh: (home) => roadMesh(r.line, { ...o, posts: r.posts, home }) }];
   const m = roadMaterial(r.line.look, { colours: o.colours, carpet: true }); return piecesOf(r).map(({ owner, drawer }) => ({ owner, mesh: (home) => { const q = drawer.mesh(m, home); if (q) { q.castShadow = false; q.renderOrder = 1; } return q; } }));
 }
-export const roadSolids = (r, scale, home) => (r.line.carpet ? piecesOf(r).solids.map((t) => solidOf(t, home, { solid: true, road: r.line.look, carpet: true })) : solidsOf(r.line, { rails: r.part.props?.rails === true, posts: r.posts, scale, home }));
+export const roadSolids = (r, scale, home) => (r.line.carpet ? piecesOf(r).solids.map((t) => solidOf(t, home, { solid: true, road: r.line.look, carpet: true, layer: true })) : solidsOf(r.line, { rails: r.part.props?.rails === true, posts: r.posts, scale, home }));
 
 // Grass doesn't grow through a road
 export function mow(object, lines) {

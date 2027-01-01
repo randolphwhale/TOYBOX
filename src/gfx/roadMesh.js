@@ -25,7 +25,7 @@ export const KERB_WIDE = 0.78; const BLOCK = 1.05, EASE = 3;
 export function kerbsOf(line, kerbs = 'none') {
   const A = line.at, n = A.length, out = A.map(() => [0, 0, 0, 0]); if (line.look !== 'tarmac' || kerbs === 'none') return out; const bend = kerbs === 'all' ? () => 1 : bendOf(line), ring = line.closed, stop = (i) => Math.abs(A[i].s - (A[i + 1]?.s ?? -1)) < 1e-9 && Math.abs(A[i].h - A[i + 1].h) > 1e-6;
   for (const k of [0, 1]) {
-    const cut = (q) => q.empty || q.gone || (k ? q.cutLo : q.cutHi) || q.h < 2 || (k ? -q.lo : q.hi) < q.h - 0.01, P = A.map((q) => spot(q, k ? -q.h : q.h)), want = A.map((q) => !cut(q) && bend(q.s) > 0.02);
+    const cut = (q) => q.empty || q.gone || (k ? q.cutLo : q.cutHi) || q.h < 2 || (k ? -q.lo : q.hi) < q.h - 0.01, P = A.map((q) => spot(q, k ? -q.h : q.h)), want = A.map((q, i) => !cut(q) && bend(q.s, i) > 0.02);
     // short gaps between two bends are closed
     const step = (i) => (i + 1 < n ? i + 1 : ring ? 1 : -1), gap = (i) => { const j = step(i); return j < 0 ? 0 : len(sub(P[j], P[i])); };
     for (let i = 0; i < n; i++) { const j = step(i); if (j < 0 || !want[i] || want[j]) continue; let far = gap(i), m = j; while (m >= 0 && !want[m] && !cut(A[m]) && far < 9) { far += gap(m); m = step(m); } if (m >= 0 && want[m] && far < 9) for (let x = j; x !== m; x = step(x)) want[x] = true; }
@@ -34,7 +34,7 @@ export function kerbsOf(line, kerbs = 'none') {
     const seen = new Uint8Array(n), good = (i, j) => want[i] && want[j] && !(j === i + 1 && stop(i)); let whole = ring && want.every(Boolean) && !A.some((_, i) => i + 1 < n && stop(i)); const before = (i) => (i > 0 ? i - 1 : ring ? n - 2 : -1);
     for (let i = 0; i < n; i++) { if (!want[i] || seen[i]) continue; const p = before(i); if (!whole && p >= 0 && good(p, i) && !(ring && i === n - 1)) { if (!ring || i) continue; }
       if (!whole && ring && i === 0 && good(n - 2, n - 1)) continue; const run = [[i, 0]]; seen[i] = 1; let j = i, far = 0; for (let c = 0; c < n; c++) { const m = step(j); if (m < 0 || !good(j, m) || seen[m]) { if (whole && m === 1) break; if (!(ring && j === n - 1)) break; } if (j === n - 1 && ring) { run.push([0, far]); seen[0] = 1; if (seen[1] || !good(0, 1)) break; far += len(sub(P[1], P[0])); run.push([1, far]); seen[1] = 1; j = 1; continue; } far += len(sub(P[m], P[j])); run.push([m, far]); seen[m] = 1; j = m; }
-      if (!whole && far < 5) continue; const count = whole ? Math.max(2, Math.round(far / BLOCK / 2) * 2) : Math.max(3, Math.round((far / BLOCK - 1) / 2) * 2 + 1), per = count / Math.max(1e-6, far);
+      if (!whole && far < 8) continue; const count = whole ? Math.max(2, Math.round(far / BLOCK / 2) * 2) : Math.max(3, Math.round((far / BLOCK - 1) / 2) * 2 + 1), per = count / Math.max(1e-6, far);
       for (const [m, d] of run) { const e = whole ? 1 : clamp(Math.min(d, far - d) / EASE, 0, 1); out[m][k * 2] = d * per; out[m][k * 2 + 1] = KERB_WIDE * e * (2 - e) * clamp(A[m].h / 3.2, 0.5, 1); } if (whole) { out[n - 1][k * 2] = count; if (run.at(-1)[0] !== n - 1) out[n - 1][k * 2 + 1] = out[0][k * 2 + 1]; } }
   } return out;
 }
@@ -104,10 +104,11 @@ function longRuns(rim, want, least) {
   for (let k = 0; k < n; k++) { const e = rim[(Math.max(0, from) + k) % n]; if (!want(e)) { end(); continue; } if (run.length) long += len(sub(e.p, run.at(-1).p)); run.push(e); } if (from < 0) long = least; end(); return out;
 }
 // 0 on the straight, 1 in a bend, with a little before and after it: where the kerbs go
-export function bendOf(line) {
-  const A = line.at, B = A.map((q, i) => { const a = A[Math.max(0, i - 1)], b = A[Math.min(A.length - 1, i + 1)], ds = b.s - a.s; return ds < 1e-3 ? 0 : Math.min(0.2, len(sub(b.t, a.t)) / ds); });
-  const soft = A.map((q, i) => { let m = 0; for (const way of [-1, 1]) for (let j = i; A[j] && Math.abs(A[j].s - q.s) < 5; j += way) m = Math.max(m, clamp((B[j] * Math.max(8, q.h * 2) - 0.32) / 0.2, 0, 1) * clamp((5 - Math.abs(A[j].s - q.s)) / 3, 0, 1)); return line.closed ? m : m * clamp((Math.min(q.s, line.long - q.s) - 1.2) / 1.5, 0, 1); }); // and never round its end
-  return (s) => { let a = 0, b = A.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (A[m].s <= s) a = m; else b = m; } const t = clamp((s - A[a].s) / Math.max(1e-6, A[b].s - A[a].s), 0, 1); return soft[a] + (soft[b] - soft[a]) * t; };
+export function bendOf(line) { // a bend counts as a whole: from where the road begins to turn one way to where it stops doing so, if anywhere in it it is tight for its width
+  const A = line.at, n = A.length, ring = line.closed, far = (i, j) => { const d = Math.abs(A[i].s - A[j].s); return ring ? Math.min(d, line.long - d) : d; }, next = (i, w) => { const j = i + w; return j >= 0 && j < n ? j : ring ? (j < 0 ? n - 2 : 1) : -1; };
+  const turn = A.map((q, i) => { let a = i, b = i; for (let c = 0; c < n && far(a, i) < 2.5; c++) { const j = next(a, -1); if (j < 0) break; a = j; } for (let c = 0; c < n && far(b, i) < 2.5; c++) { const j = next(b, 1); if (j < 0) break; b = j; } const d = far(a, b); return d < 0.5 ? 0 : dot(sub(A[b].t, A[a].t), q.l) / d * Math.max(8, q.h * 2); }); // over a few metres; 1: as tight as the road is wide
+  const on = new Uint8Array(n); A.forEach((_, i) => { if (on[i] || Math.abs(turn[i]) < 0.36) return; on[i] = 1; for (const w of [-1, 1]) for (let j = next(i, w), c = 0; j >= 0 && c < n && turn[j] * turn[i] > 0 && Math.abs(turn[j]) > 0.13; j = next(j, w), c++) on[j] = 1; });
+  return (s, i) => (on[i] && (ring || Math.min(s, line.long - s) > 1.2) ? 1 : 0);
 }
 
 // ---- what of it is solid: the road just as it is drawn, its barriers and its pillars. As colliders of the piece (collision/shapes.js)
