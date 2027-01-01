@@ -5,13 +5,13 @@
 //   waterMesh(geometry, material)
 //   beforeFrame(renderer, camera)     App calls this just before the picture is drawn: how far it is through each body in sight
 //
-// The surface is flat and clear, and nothing on it is shaded like a bump: bumps that travel make water look thick. It is drawn with light alone:
-//   1 two copies of one picture of fine ripples slide against each other. Where both are high a small fleck of light stands for a moment, so flecks
-//     come and go in place. Towards the sun's reflection there are more of them, and they are brighter,
-//   2 the sky's colour, more of it the flatter one looks along the surface,
-//   3 the same ripples shake what is seen through it, a little,
+// The surface is flat and clear, and nothing on it is shaded like a bump: bumps that travel make water look thick. What is drawn on it is the world:
+//   1 a mirror image of the sky, the hills far off and whatever stands near the water, read from the picture drawn so far, more of it the flatter one
+//     looks along the surface. Long ripples give it wavy edges,
+//   2 fine ripples in two or three sizes that cross each other break up the soft clouds of light in it and throw sparks of sun,
+//   3 and shake what is seen through the water, a little,
 //   4 the water's own colour: by its depth where it lies on land, one even colour where it hangs in the air.
-// A splash is a thin ring of the same flecks, gone within a second. Foam along land laps: a line runs in, breaks up and leaves a film that dissolves.
+// A splash is a thin broken ring, gone within a second. Foam along land laps: a line runs in, breaks up and leaves a film that dissolves.
 // All of it goes by the place in the world and the way the surface faces, on all sides alike (three flat projections, blended), so a new shape needs no drawing.
 import * as THREE from 'three';
 import { shared } from '../gfx/materials.js';
@@ -78,10 +78,9 @@ const VERT = {
 const ATTR = { solid: 'attribute vec3 aSoft, aRound, aBend, aTurned; attribute vec2 aRim; attribute vec4 aOut;\n', sea: '', skin: '' };
 
 export const NET = `
-#define SCALE 11.0
 const mat2 TILT = mat2(0.6, 0.8, -0.8, 0.6);
-// two copies of the ripples against each other. xy: slope, z: 0..1, high only where both are high, for a moment, w: 0 where the two are level: short curved strokes
-vec4 ripples(vec2 p, float size) { vec4 a = texture2D(uPic, p / size + uTime * vec2(0.041, 0.023)), b = texture2D(uPic, TILT * p / (size * 0.83) + uTime * vec2(0.036, -0.029)); vec2 s = b.rg * 2.0 - 1.0; return vec4(a.rg * 2.0 - 1.0 + vec2(0.6 * s.x + 0.8 * s.y, -0.8 * s.x + 0.6 * s.y), (a.a + b.a) * 0.5, abs(a.a - b.a)); }
+// ripples of two sizes crossing each other. xy: slope, z: height 0..1
+vec3 ripples(vec2 p, float fine) { vec4 a = texture2D(uPic, p / 13.0 + uTime * vec2(0.034, 0.021)), b = texture2D(uPic, TILT * p / 8.3 + uTime * vec2(0.040, -0.047)), c = texture2D(uPic, p.yx / 3.7 + uTime * vec2(-0.071, 0.058)); vec2 s = b.rg * 2.0 - 1.0; return vec3(a.rg * 2.0 - 1.0 + vec2(0.6 * s.x + 0.8 * s.y, -0.8 * s.x + 0.6 * s.y) + (c.gr * 2.0 - 1.0) * 0.55 * fine, (a.a + b.a) * 0.5); }
 // light that came down through the waves, around 0: a few broad, soft patches
 float dapple(vec2 p) { return (texture2D(uPic, p / 27.0 + uTime * vec2(0.007, 0.004), 2.0).b + texture2D(uPic, TILT * p / 19.0 + uTime * vec2(-0.006, 0.006), 2.0).b) - 1.0; }
 // metres from the camera's plane to whatever was drawn at a place on the screen
@@ -104,10 +103,10 @@ const FRAG = /* glsl */`
     if (N.y < -0.9 && bed.a > 0.5) discard; // lies on the ground
   #endif
   // ---- the ripples: three flat projections, blended by the way it faces. z: where flecks of light can stand
-  vec3 Q = vec3(ride(vW.xz), vW.y - uTurn.z).xzy, Nq = vec3(turned(N.xz), N.y).xzy, W = pow(abs(Nq) + 1e-4, vec3(4.0)); W /= W.x + W.y + W.z; vec3 tilt = vec3(0.0); float high = 0.0, apart = 0.0;
-  vec2 run = uFlow * uTime;
-  if (W.y > 0.02) { vec4 s = ripples(Q.xz - run, SCALE); tilt += vec3(s.x, 0.0, s.y) * W.y; high += s.z * W.y; apart += s.w * W.y; } if (W.x > 0.02) { vec4 s = ripples(Q.zy + vec2(3.7, 0.0), SCALE); tilt += vec3(0.0, s.y, s.x) * W.x; high += s.z * W.x; apart += s.w * W.x; } if (W.z > 0.02) { vec4 s = ripples(Q.xy + vec2(8.1, 0.0), SCALE); tilt += vec3(s.x, s.y, 0.0) * W.z; high += s.z * W.z; apart += s.w * W.z; }
-  { float all_ = dot(W, step(vec3(0.02), W)); high /= all_; apart /= all_; } tilt.xz = unturned(tilt.xz); tilt -= N * dot(tilt, N);
+  vec3 Q = vec3(ride(vW.xz), vW.y - uTurn.z).xzy, Nq = vec3(turned(N.xz), N.y).xzy, W = pow(abs(Nq) + 1e-4, vec3(4.0)); W /= W.x + W.y + W.z; vec3 tilt = vec3(0.0); float high = 0.0;
+  vec2 run = uFlow * uTime; float fine = 1.0 - smoothstep(8.0, 30.0, dist);
+  if (W.y > 0.02) { vec3 s = ripples(Q.xz - run, fine); tilt += vec3(s.x, 0.0, s.y) * W.y; high += s.z * W.y; } if (W.x > 0.02) { vec3 s = ripples(Q.zy + vec2(3.7, 0.0), fine); tilt += vec3(0.0, s.y, s.x) * W.x; high += s.z * W.x; } if (W.z > 0.02) { vec3 s = ripples(Q.xy + vec2(8.1, 0.0), fine); tilt += vec3(s.x, s.y, 0.0) * W.z; high += s.z * W.z; }
+  high /= dot(W, step(vec3(0.02), W)); tilt.xz = unturned(tilt.xz); tilt -= N * dot(tilt, N);
   float facing = dot(N, V);
   if (facing > 0.0 && BACK < 0.5) {
     float nv = clamp(facing, 0.0, 1.0), held = 0.0, reach_, up = 0.0, low = 0.0; vec3 spot = vW; vec2 uv = gl_FragCoord.xy / uView.xy;
@@ -119,7 +118,7 @@ const FRAG = /* glsl */`
       #else
         float ends = out_ > m ? out_ : m + uThick * max(facing, 0.3);
       #endif
-      float room = clamp(min(z, ends) - m, 0.0, 4.0); vec3 sh = (viewMatrix * vec4(-tilt * mix(0.10, 0.05, uFree) - N * (1.0 - nv) * 0.05, 0.0)).xyz; off = clamp(sh.xy * uLens.xy * 0.5 * room / max(m + room, 0.5), -0.05, 0.05); vec2 rimd = min(uv, 1.0 - uv); off *= smoothstep(0.0, 0.08, min(rimd.x, rimd.y)); // nothing to fetch from beyond the picture's edge
+      float room = clamp(min(z, ends) - m, 0.0, 4.0); vec3 sh = (viewMatrix * vec4(-tilt * mix(0.20, 0.09, uFree) - N * (1.0 - nv) * 0.05, 0.0)).xyz; off = clamp(sh.xy * uLens.xy * 0.5 * room / max(m + room, 0.5), -0.05, 0.05); vec2 rimd = min(uv, 1.0 - uv); off *= smoothstep(0.0, 0.08, min(rimd.x, rimd.y)); // nothing to fetch from beyond the picture's edge
       float zz = farAt(clamp(uv + off, 0.002, 0.998));
       if (uFree > 0.5) { if (z < ends || zz < ends) { off = vec2(0.0); zz = z; } } // whatever is inside a hanging body keeps its place: bent, it would show beside itself
       else { off *= clamp((min(zz, ends) - m) / max(room, 0.05), 0.0, 1.0); zz = farAt(clamp(uv + off, 0.002, 0.998)); if (zz < m) { off = vec2(0.0); zz = z; } }
@@ -133,16 +132,29 @@ const FRAG = /* glsl */`
     if (uGrade.w > 0.25) col *= 0.62;
     // ---- broad, barely there: lighter and darker water
     float wind = texture2D(uPic, (Q.xz + Q.y * vec2(0.7, -0.6)) / 37.0 + uTime * vec2(0.009, 0.005), 1.0).b; col *= 1.0 + (wind - 0.5) * 0.12;
-    // ---- the sky in it: a smooth sheen, more of it the flatter one looks along it
-    vec3 sky = skyAt(abs(reflect(-V, N).y)); float sheen = pow(1.0 - nv, 3.0) * mix(0.62, 0.40, uFree) + 0.05; col = mix(col, sky, sheen); al = mix(al, 1.0, sheen * 0.9);
-    // ---- flecks of light. Where the sun would stand in the water there are more of them
-    vec3 R = reflect(-V, N); float glow = pow(max(dot(R, uSun), 0.0), 5.0), aa = fwidth(apart) * 0.7 + 0.022, full = smoothstep(0.50, 0.95, high + glow * 0.10 + (wind - 0.62) * 0.26), wide_ = full * 0.15;
-    col = mix(col, uLow, smoothstep(0.30, 0.90, high) * 0.16 * mix(0.5, 1.0, near)); // soft tones between them
-    float hit_ = (1.0 - smoothstep(wide_ - aa, wide_ + aa, apart)) * smoothstep(0.0, 0.12, full) * (mix(0.36, 0.26, uFree) + 0.5 * glow), sunny = hit_ * glow;
-    // ---- a splash: a thin ring of the same flecks that jumps out and is gone
+    col = mix(col, uShal, smoothstep(0.45, 0.95, high) * mix(0.22, 0.12, uFree) * near); // light shining through the thin tops of the ripples
+    // ---- the world in it, mirrored: first a few steps along the mirrored look for what stands near, then whatever lies far off in that direction, else the plain sky
+    vec3 B = normalize(N - tilt * mix(0.05, mix(0.17, 0.14, uFree), 1.0 - smoothstep(12.0, 75.0, dist))); if (dot(B, V) < 0.02) B = normalize(B + V * (0.02 - dot(B, V)));
+    float nb = clamp(dot(B, V), 0.0, 1.0); vec3 R = reflect(-V, B); if (N.y > 0.5) R.y = abs(R.y); mir = skyAt(abs(R.y)); { float k = texture2D(uPic, R.xz / (abs(R.y) + 0.35) * 0.21 + vec2(0.31, 0.12) + uTime * 0.003, 2.0).b; mir = mix(mir * 0.92, uLow * 1.12, smoothstep(0.45, 0.85, k) * mix(0.80, 0.50, uFree)); } // soft clouds of light, for the ripples to break up
+    mir *= mix(1.0, 0.5, step(0.25, uGrade.w)); mirA = (0.13 + 0.87 * pow(1.0 - nb, 3.0)) * mix(0.84, 0.78, uFree);
+    if (uGrabOn > 0.5) {
+      // the picture is found as in still water, and only then shaken by the ripples: looked up ripple by ripple it would fall apart into grains
+      vec2 wide = texture2D(uPic, Q.xz / 31.0 + uTime * vec2(0.021, 0.013)).rg + texture2D(uPic, TILT * Q.xz / 23.0 + uTime * vec2(0.017, -0.024)).rg - 1.0; vec3 calm = vec3(wide.x, 0.0, wide.y) * W.y; calm.xz = unturned(calm.xz); // longer ripples than the surface shows: they give a mirrored tree its smooth, wavy edge
+      vec3 r = (viewMatrix * vec4(reflect(-V, normalize(N - calm * 0.05)), 0.0)).xyz, o = (viewMatrix * vec4(vW, 1.0)).xyz, sh = (viewMatrix * vec4(tilt * mix(1.0, 0.22, W.y) + calm, 0.0)).xyz; float got = 0.0; vec2 to = vec2(0.5), shake = (sh.xy - vec2(0.0, sh.z)) * vec2(0.022, 0.050) * mix(0.25, 1.0, 1.0 - smoothstep(6.0, 60.0, dist));
+      #define ONSCREEN(q) ((q).xy * uLens.xy / -(q).z * 0.5 + 0.5)
+      if (flatTop && dist < 60.0) { float t = 0.5, was = 0.0; for (int i = 0; i < 5; i++) { vec3 q = o + r * t; if (q.z > -0.1) break; vec2 at = ONSCREEN(q); if (at.x < 0.0 || at.x > 1.0 || at.y > 1.0 || at.y < 0.0) break; float z = farAt(at);
+        if (z < -q.z && z > -q.z - (t - was) * 1.6 - 0.5) { for (int k = 0; k < 3; k++) { float m = (was + t) * 0.5; vec3 h = o + r * m; if (farAt(ONSCREEN(h)) < -h.z) t = m; else was = m; } vec3 h = o + r * t; to = ONSCREEN(h); got = 1.0; break; } was = t; t *= 2.3; } }
+      if (got < 0.5 && r.z < -0.02) { to = ONSCREEN(r); got = smoothstep(dist * 1.5, dist * 2.5 + 8.0, farAt(clamp(to + shake, 0.0, 1.0))); }
+      to += shake;
+      vec2 e = min(to, 1.0 - to); got *= smoothstep(0.0, 0.10, e.x) * smoothstep(0.0, 0.16, e.y); mir = mix(mir, texture2D(uGrab, clamp(to, 0.002, 0.998)).rgb, got);
+    }
+    // ---- the sun on the small faces of the ripples: sparks, not a smear
+    vec3 H = normalize(V + uSun); float sp = max(dot(normalize(N - tilt * 0.42), H), 0.0), sw = fwidth(sp) * 1.5; float spark = smoothstep(0.9930 - sw, 0.9975 + sw, sp);
+    mir += uGlow * uLow * (spark * 1.1 + pow(sp, 30.0) * 0.16) / max(mirA, 0.25) * min(mirA + 0.15, 1.0); mirA = max(mirA, spark * 0.85);
+    // ---- a splash: a thin broken ring that jumps out and is gone
     float ring = 0.0;
     for (int i = 0; i < ${RINGS}; i++) { float age = (uTime - uRings[i].w) * 1.7; if (age >= 1.0 || age < 0.0) continue; float r = uPower[i] * (0.35 + 1.25 * (1.0 - (1.0 - age) * (1.0 - age))), d = abs(length(vW - uRings[i].xyz) - r + (high - 0.5) * 0.35), w = 0.11 * (1.0 - age * 0.6); ring = max(ring, (1.0 - smoothstep(w * 0.5, w, d)) * smoothstep(age * 0.75, age * 0.75 + 0.12, high + 0.12) * (1.0 - age * age)); }
-    float light = clamp(max(hit_ * mix(0.35, 1.0, near), ring * 0.8), 0.0, 1.0); col = mix(col, mix(uLow, uGlow, max(sunny, ring)), light); al = mix(al, 1.0, light * 0.85);
+    ring *= 0.8; col = mix(col, uGlow, ring); al = mix(al, 1.0, ring * 0.85); mirA *= 1.0 - ring;
     // ---- foam where land breaks the surface
     if (flatTop && bed.r < 2.4) {
       vec2 F = Q.xz; float s = max(bed.r, 0.0), beach = 1.0 - smoothstep(0.1, 0.8, bed.g - bed.r * 0.5), wide = mix(0.5, 1.3, beach), foam = 0.0, fa = fwidth(s) + 0.012;
@@ -152,11 +164,11 @@ const FRAG = /* glsl */`
         float w = 0.05 + 0.07 * grain, line = smoothstep(-fa - 0.02, 0.0, d) * (1.0 - smoothstep(w, w + 0.03 + fa, d)), film = smoothstep(0.0, 0.05, d) * (1.0 - smoothstep(0.05, 0.5 * wide, d)) * smoothstep(0.34 + t * 0.4, 0.50 + t * 0.4, grain);
         foam = max(foam, (line * smoothstep(0.55 * t, 0.55 * t + 0.12, grain + 0.10) * 0.9 + film * 0.42) * fade); }
       foam = max(foam, (1.0 - smoothstep(0.02, 0.05 + 0.13 * grain + fa, s)) * 0.72); foam = clamp(foam, 0.0, 1.0) * mix(0.45, 1.0, near); // and a thin wet edge against the land, always
-      col = mix(col, vec3(0.96, 0.99, 1.0), foam); al = mix(al, 1.0, foam); dye = mix(dye, vec3(1.0), foam); stain *= 1.0 - foam;
+      col = mix(col, vec3(0.96, 0.99, 1.0), foam); al = mix(al, 1.0, foam); dye = mix(dye, vec3(1.0), foam); stain *= 1.0 - foam; mirA *= 1.0 - foam;
     }
   } else { // from inside: a clear window straight ahead, and round it the water mirrors its own blue
     float c = clamp(-facing, 0.0, 1.0), win = smoothstep(0.42, 0.72, c + (high - 0.5) * 0.10); col = mix(mix(uDeep, uMid, 0.7), mix(uShal, uLow, 0.4), win * 0.7 + 0.08); al = mix(0.82, 0.26, win);
-    float aa = fwidth(apart) * 0.7 + 0.01, k = (1.0 - smoothstep(-aa, aa, apart - smoothstep(0.50, 0.95, high) * 0.24)) * smoothstep(0.5, 0.56, high) * 0.4; col = mix(col, uLow, k); al = mix(al, 1.0, k * 0.6); off = (viewMatrix * vec4(tilt, 0.0)).xy * 0.006; dye = vec3(0.86, 0.98, 1.0);
+    off = (viewMatrix * vec4(tilt, 0.0)).xy * 0.006; dye = vec3(0.86, 0.98, 1.0);
   }
 `;
 
@@ -174,7 +186,7 @@ function surface(kind, U, back) {
     sh.fragmentShader = def + HEAD + `uniform vec4 uRings[${RINGS}]; uniform float uPower[${RINGS}];\n` + NET + sh.fragmentShader
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);')
       .replace('#include <opaque_fragment>', `
-        vec3 col = uMid, more = vec3(0.0), dye = vec3(1.0), uGlow = vec3(1.0, 0.98, 0.92); float al = 1.0, stain = 0.0; vec2 off = vec2(0.0);
+        vec3 col = uMid, more = vec3(0.0), dye = vec3(1.0), uGlow = vec3(1.0, 0.98, 0.92); float al = 1.0, stain = 0.0, mirA = 0.0; vec3 mir = vec3(0.0); vec2 off = vec2(0.0);
         #if NUM_DIR_LIGHTS > 0
           vec3 uSun = normalize((vec4(directionalLights[0].direction, 0.0) * viewMatrix).xyz);
         #else
@@ -189,9 +201,10 @@ function surface(kind, U, back) {
       // own colour, and what is behind it: there already, so only the difference that bending and dyeing make is added
       .replace('#include <premultiplied_alpha_fragment>', `gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.rgb += more; if (uGrabOn > 0.5) { vec2 uv = gl_FragCoord.xy / uView.xy; vec3 seen = texture2D(uGrab, clamp(uv + off, 0.002, 0.998)).rgb; seen = mix(seen, dot(seen, vec3(0.35, 0.45, 0.2)) * vec3(0.30, 1.35, 1.75), stain); // earth and stone turn blue, not grey
         gl_FragColor.rgb += (seen * dye - texture2D(uGrab, uv).rgb) * (1.0 - gl_FragColor.a); }
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, mir, mirA); gl_FragColor.a = 1.0 - (1.0 - gl_FragColor.a) * (1.0 - mirA);
         if (!(abs(gl_FragColor.r) + abs(gl_FragColor.g) + abs(gl_FragColor.b) < 1e3)) gl_FragColor = vec4(uMid * 0.5, 0.5);`);
   };
-  mat.customProgramCacheKey = () => 'tbSea3' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = true; return mat;
+  mat.customProgramCacheKey = () => 'tbSea4' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = true; return mat;
 }
 // how far away the far side of the body is, for beforeFrame()
 function exitMaterial(kind, U) {
