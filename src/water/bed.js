@@ -45,11 +45,12 @@ export function bedMap({ x0, z0, w, d, top, bottom, inside, solids = [], pools =
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (state[k] !== 1 && (!wetAt(X(i), Z(j)) || lost(X(i), Z(j)))) state[k] = 2; }
   // the exact place between two columns where one kind ends, then the nearest such place for every column
+  const shores = [0, 0]; // steps from water to land, and to open air
   const near = [new Float32Array(N * 2).fill(1e9), new Float32Array(N * 2).fill(1e9)]; // to land, to the open edge
   const cross = (a, b, ax, az, bx, bz) => { let lo = 0, hi = 1; for (let n = 0; n < 6; n++) { const m = (lo + hi) / 2; if (stateAt(ax + (bx - ax) * m, az + (bz - az) * m) === a) lo = m; else hi = m; } const m = (lo + hi) / 2; return [ax + (bx - ax) * m, az + (bz - az) * m]; };
   const offer = (F, k, x, z, px, pz) => { if ((px - x) ** 2 + (pz - z) ** 2 < (F[k * 2] - x) ** 2 + (F[k * 2 + 1] - z) ** 2) { F[k * 2] = px; F[k * 2 + 1] = pz; } };
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) for (const [di, dj] of [[1, 0], [0, 1]]) {
-    if (i + di >= nx || j + dj >= nz) continue; const a = j * nx + i, b = (j + dj) * nx + i + di, A = state[a], B = state[b]; if (A === B || (A && B)) continue;
+    if (i + di >= nx || j + dj >= nz) continue; const a = j * nx + i, b = (j + dj) * nx + i + di, A = state[a], B = state[b]; if (A === B || (A && B)) continue; shores[(A || B) - 1]++;
     const F = near[A === 1 || B === 1 ? 0 : 1], ax = X(i), az = Z(j), bx = X(i + di), bz = Z(j + dj), p = cross(A, B, ax, az, bx, bz); offer(F, a, ax, az, ...p); offer(F, b, bx, bz, ...p);
   }
   for (const F of near) for (const back of [0, 1, 0]) for (let m = 0; m < N; m++) { const k = back ? N - 1 - m : m, i = k % nx, j = (k / nx) | 0, x = X(i), z = Z(j);
@@ -61,5 +62,5 @@ export function bedMap({ x0, z0, w, d, top, bottom, inside, solids = [], pools =
   // land has no depth of its own: it takes that of the water nearest to it, so that the colour runs on unbroken where the shader looks in at an angle
   let edge = []; const has = new Uint8Array(N); for (let k = 0; k < N; k++) if (state[k] !== 1) { has[k] = 1; edge.push(k); }
   while (edge.length) { const next = []; for (const k of edge) { const i = k % nx, j = (k / nx) | 0; for (const [a, b] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) { if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const q = b * nx + a; if (has[q]) continue; has[q] = 1; data[q * 4 + 1] = data[k * 4 + 1]; next.push(q); } } edge = next; }
-  return { data, nx, nz, cell, ox, oz, w: nx * cell, d: nz * cell, lying: wet ? lying / wet : 0, state };
+  return { data, nx, nz, cell, ox, oz, w: nx * cell, d: nz * cell, lying: wet ? lying / wet : 0, open: shores[1] / Math.max(1, shores[0] + shores[1]), state };
 }

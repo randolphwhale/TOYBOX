@@ -619,6 +619,6 @@ export class App {
       catch(err){console.error('[sling]',err);this._sling?.finish()}
     }
     this._applyLook(); const px = this._pixelSize(); this.env.setDotScale?.(px ? 1 / px : 1);
-    if (px || seesWater()) this._renderPixel(px || 1); else { this.renderer.render(this.scene, this.camera); this._greyWorld(); }
+    const wet = seesWater(); if (px || wet) this._renderPixel(px || 1); else { this.renderer.render(this.scene, this.camera); this._greyWorld(); }
   }
 }

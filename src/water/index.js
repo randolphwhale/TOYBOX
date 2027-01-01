@@ -271,13 +271,13 @@ export function createWater(ctx) {
       }
       if(!!s!==tr.in){
         const speed=p.vel?Math.abs(point.copy(p.vel).sub(tr.vel).dot(tr.normal)):4;
-        if(s)tr.fresh=!!s.body?.cfg?.fresh; fx.own=!!tr.fresh; if(tr.fresh)dip(tr.at,.35+speed*.07); // the new water ripples by itself: no drawn ring
+        if(s)tr.fresh=!!s.body?.cfg?.fresh; fx.own=!!tr.fresh; if(tr.fresh)dip(tr.at,.45+speed*.035); // a ring of flecks on the water itself
         fx.splash(tr.at,tr.normal,speed,tr.liquid,p.scale||1);
         tr.in=!!s;
       }
       if (s && p.vel) { // wake rings while swimming at the surface
         const hs = point.copy(p.vel).sub(tr.vel).projectOnPlane(tr.normal).length();
-        if (s.mode === 'pool' && s.depth < H * 0.9 && hs > 1.5 && (tr.wake -= dt) <= 0) { tr.wake = 0.32; if (s.body?.cfg?.fresh) dip(tr.at, .4); else fx.ring(tr.at,tr.normal,.32,.45); }
+        if (s.mode === 'pool' && s.depth < H * 0.9 && hs > 1.5 && (tr.wake -= dt) <= 0) { tr.wake = s.body?.cfg?.fresh ? 0.26 : 0.32; if (s.body?.cfg?.fresh) dip(tr.at, .3); else fx.ring(tr.at,tr.normal,.32,.45); }
       }
       // carry a swimming hero with moving water and currents until swim.js takes over (player.handlesWaterFlow)
       if (s && !p.handlesWaterFlow && !('swimSub' in p) && !p.mounted && (p.state === 'swim' || p.isSwimming)) {
@@ -307,7 +307,11 @@ export function createWater(ctx) {
       S.k += (want - S.k) * Math.min(1, dt * rate);
       if (surf != null) S.k = want;
       S.surf = surf; W.tint = S.k;
-      const fresh = !!s?.body?.cfg?.fresh; if (fresh && !dive) dive = createDive({ scene: deps.scene, camera: cam });
+      const fresh = !!s?.body?.cfg?.fresh, hero = ctx.player;
+      // the insides of water are only drawn for an eye inside: of that one hanging body, or of every pool, for they can lie side by side
+      for (const b of W.bodies) { const q = b.object3D?.userData?.water; if (!q?.fresh) continue; if (!dive) dive = createDive({ scene: deps.scene, camera: cam }); if (q.inner) q.inner.visible = fresh && want > 0 && (b === s.body || (s.mode !== 'blob' && b.water?.mode !== 'blob')); }
+      if (hero?.pos) LOOK.hero.value.set(hero.pos.x, hero.pos.y, hero.pos.z, hero.scale || 1); // he keeps his own colours under water
+      if (fresh && !dive) dive = createDive({ scene: deps.scene, camera: cam });
       LOOK.lens.value.z = fresh && want > 0 ? 1 : 0; if (dive) { dive.update(fresh ? { on: want > 0, surfaceY: s.mode === 'blob' ? null : s.surfaceY } : { on: false }); if (fresh) S.k = 0; }
       uw.update(dt, { k: S.k, surfaceY: surf, tint: S.tint, deep: S.deep, glow: S.glow, camY: _p.y, murk });
     },

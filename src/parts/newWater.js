@@ -10,7 +10,7 @@ import { bedMap, solidsAround } from '../water/bed.js';
 import { lakePoints } from '../water/presets.js';
 
 const OLD = Object.fromEntries(waterDefs.map((d) => [d.id, d])), P = (part) => part?.props || {};
-const SWELL = { calm: 0.015, ripple: 0.045, choppy: 0.11 };
+const SWELL = { calm: 0.012, ripple: 0.03, choppy: 0.09 };
 const swellOf = (part) => SWELL[P(part).surface] ?? SWELL.ripple;
 const flowOf = (part) => { const f = +P(part).flow || 0, y = ((+part.yaw || 0) * Math.PI) / 180; return [Math.sin(y) * f, Math.cos(y) * f]; };
 const group = (kit) => (kit?.group ? kit.group() : new THREE.Group());
@@ -19,7 +19,7 @@ const tag = (g, o) => { g.userData.water = { fresh: true, tint: TONES.water[1], 
 function pool(part, kit, pts, full) {
   const g = group(kit), [sx, sy, sz] = scaleOf(part).map(Math.abs), W = waterSolid(pts, { sx, sz, height: full * sy }), xs = pts.map((p) => p[0] * sx), zs = pts.map((p) => p[1] * sz);
   const M = bodyMaterials('solid', { swell: swellOf(part), flow: flowOf(part), thick: Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs), full * sy * 2) }), body = new THREE.Group(); body.name = 'waterBody'; body.scale.y = full;
-  body.add(waterMesh(W.geometry, M.back, 1), waterMesh(W.geometry, M.front, 2)); g.add(body); return tag(g, { sides: [body], mats: [M.front] });
+  const inner = waterMesh(W.geometry, M.back); body.add(inner, waterMesh(W.geometry, M.front)); g.add(body); return tag(g, { sides: [body], mats: [M.front], inner });
 }
 
 // the bed map of a body in play, worked out once everything stands in the world, and again when the water has moved to a new level
@@ -57,12 +57,12 @@ export default [
   make('water', 'water_block', 'Water', (part, kit) => { return pool(part, kit, rectPts(2, 2), 1); }, () => rectPts(2, 2)),
   make('water_round', 'water_pond', 'Round Pool', (part, kit) => { return pool(part, kit, circlePts(2, 64), 1); }, () => circlePts(2, 64)),
   make('water_poly', 'water_lake', 'Lake', (part, kit) => { const pts = lakePoints(P(part)); return pool(part, kit, pts, 2); }, (part) => lakePoints(P(part))),
-  make('water_sea', 'water_ocean', 'Sea', (part, kit) => { const g = OLD.water_sea.buildMesh(part, kit), was = g.userData.water.surfaces[0], top = waterMesh(seaSurface(), bodyMaterials('sea', { swell: swellOf(part), flow: flowOf(part) }).front, 1); top.name = 'seaSurface'; top.frustumCulled = false; top.raycast = () => {}; g.remove(was); g.add(top); return tag(g, { surfaces: [top], mats: [top.material] }); }, () => undefined),
+  make('water_sea', 'water_ocean', 'Sea', (part, kit) => { const g = OLD.water_sea.buildMesh(part, kit), was = g.userData.water.surfaces[0], top = waterMesh(seaSurface(), bodyMaterials('sea', { swell: swellOf(part), flow: flowOf(part) }).front); top.name = 'seaSurface'; top.frustumCulled = false; top.raycast = () => {}; g.remove(was); g.add(top); return tag(g, { surfaces: [top], mats: [top.material] }); }, () => undefined),
   make('water_blob', 'water_ball', 'Water Ball', (part, kit) => { const g = OLD.water_blob.buildMesh(part, kit), fill = g.userData.water.fills[0], s = scaleOf(part); return skin(part, g, fill, 4 * Math.min(...s)); }, null),
   make('water_tube', 'water_pipe', 'Water Tube', (part, kit) => { const g = OLD.water_tube.buildMesh(part, kit), fill = g.userData.water.fills[0]; return skin(part, g, fill, 2 * (+P(part).radius || 1.6) * scaleOf(part)[0]); }, null),
 ];
 function skin(part, g, fill, thick) {
   const geo = fill.children[0].geometry, wob = 0.05 * (P(part).wobble ?? 0.4) / 0.4, o = { swell: wob, thick }; fill.clear();
-  const { front, back } = bodyMaterials('skin', o); fill.add(waterMesh(geo, back, 1), waterMesh(geo, front, 2));
-  return tag(g, { ...g.userData.water, tint: TONES.water[1], deep: TONES.water[2], mats: [front] });
+  const { front, back } = bodyMaterials('skin', o); const inner = waterMesh(geo, back); fill.add(inner, waterMesh(geo, front));
+  return tag(g, { ...g.userData.water, tint: TONES.water[1], deep: TONES.water[2], mats: [front], inner });
 }
