@@ -118,6 +118,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Ground behaves consistently on foot and in a kart. Slippery ice stays slippery in both. New pieces use their own surface. Keep the hidden Kart surface choice working in older levels. [check: road, by eye]
 - [ ] A thin covering on the ground uses `flags.layer`. Walk and drive along its edge with one side on it and one side off. Crossing it must never create a wall or lip. [check: road]
 - [ ] A piece that only stands on land must stay out of the ground used to fit carpets. Check `isGround` in `src/terrain/roads.js`. [check: road]
+- [ ] Draw each line or ground covering over a hill and all the way around both a small and a large planetoid. Check that the shape and hitbox follow the land together. [check: carpets, by eye]
+- [ ] Try very large pieces on foot and in a kart. Adjust the hitbox where needed. The Fence has an automatic check. Try the others by hand. [check: gardenFenceLarge, by eye]
+- [ ] A remade townsperson is solid and bouncy through `entity.solidBody`. [check: solid, townsfolk]
 
 ## 5. Planets and gravity
 
@@ -271,6 +274,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 9. Moves, attacks and animation
 
+- [ ] A remade creature or person steps in time with its speed. Check that its feet stay on the ground during each planted step. [check: wobbler, townsfolk, by eye]
+
 - [ ] Watch Lad and Lass crouch and crawl with knees pointing forward and boots tucked back. Check the lower profile, cloth over raised knees, the return from a sweep and the push-off into a backflip. The charged sky kick keeps its full arc. [by eye]
 - [ ] Every disc weapon uses `grip: 'disc'` and reports its motion through `tell` in `src/systems/discus.js`. Lad and Lass share the hold, throw, tracking and catch. The disc leaves the hand on the press. The arm follows through in the direction of the throw while the legs keep moving. Watch both heroes follow the disc and catch it. [check: discus, weaponsHeld, by eye]
 - [ ] Anything that adds or changes a move of Lad's works with the moves menu: it can be switched on or off, and adjusted, at every level the menu supports. [check: moves_menu, moveset]
@@ -312,6 +317,10 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Maker-only zone pieces do not count toward the level's bounds (`countsAsPiece`). A piece that reaches beyond its size says so through `sizeFor`/`baseFor`, or an `offset` prop. *(ours)* [check: deathZones, by eye]
 
 ## 11. In the editor
+
+- [ ] A piece drawn as a line declares `def.drawn` and uses `src/terrain/laid.js` and `src/editor/tools/drawn.js` for bends and fitting to the ground. [check: carpets]
+- [ ] Mark a missing dimension as `false` in `def.measures` so it gets no size arrow. [check: measures]
+- [ ] A piece laid on the land stands upright on ordinary ground and follows gravity on a planet. Apply this consistently across land shapes. [by eye]
 
 - [ ] It can be placed, moved, turned, resized, copied, undone and saved without surprises, on the ground, on the side of another piece and in empty air. [check: pieceEditor, placing.browser]
 - [ ] If it belongs on a wall, its definition says `goesOn: ['wall']` or `['floor', 'wall']`, and its back is local -Z, so it turns to face out from a wall by itself. *(ours)* [check: placing.browser, by eye]
