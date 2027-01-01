@@ -207,7 +207,8 @@ export function createWater(ctx) {
   function wade(p, tr, up, dt) {
     const k = p.scale || 1, s = p.mounted || p.riding ? null : sampleWater(ctx, foot.copy(p.pos).addScaledVector(up, 0.04 * k), low), was = tr.feet; if (!s || s.liquid === 'lava') { if (was && p.vel) { const out = point.copy(p.vel).dot(up); if (out > 2) { wet(was.at, was.normal, was.fresh, 0.34, 6, 1.2, k); p._audio?.('water_step', { pitch: 1.15, volume: 0.8 }); } } tr.feet = null; return; }
     const at = surfacePoint(s, foot, was?.at || new THREE.Vector3()), fresh = !!s.body?.cfg?.fresh, normal = (was?.normal || new THREE.Vector3()).copy(s.exitNormal), v = point.copy(p.vel || _v.set(0, 0, 0)).sub(s.vel), down = -v.dot(normal), run = v.projectOnPlane(normal).length();
-    if (!was) { const hit = Math.min(1, Math.max(0, down) / 14); wet(at, normal, fresh, 0.34 + 0.5 * hit, 5 + Math.round(hit * 12), 1.4 + 2.4 * hit, k); if (hit > 0.3) p._audio?.('water_slap', { pitch: 1.1 - 0.15 * hit, volume: 0.45 + 0.5 * hit }); else p._audio?.('water_step', { volume: 0.9 }); tr.feet = { at, normal, fresh, gone: 0, still: 0, side: 1 }; return; }
+    if (!was && !p.grounded && s.mode === 'pool' && s.surfaceY - s.bottomY > 1.05 * k) { tr.drop = Math.max(tr.drop || 0, down); return; } // on his way into deep water (swim.js has the sound of that), or down to a floor that stands high in it
+    if (!was) { const hit = Math.min(1, Math.max(0, down, tr.drop || 0) / 14); tr.drop = 0; wet(at, normal, fresh, 0.34 + 0.5 * hit, 5 + Math.round(hit * 12), 1.4 + 2.4 * hit, k); if (hit > 0.3) p._audio?.('water_slap', { pitch: 1.1 - 0.15 * hit, volume: 0.45 + 0.5 * hit }); else p._audio?.('water_step', { volume: 0.9 }); tr.feet = { at, normal, fresh, gone: 0, still: 0, side: 1 }; return; }
     was.fresh = fresh; if (run > 0.6) { was.still = 0; was.gone += run * dt; } else was.still += dt;
     const stride = (0.75 + 0.05 * run) * k; // longer steps when he runs
     if (was.gone > stride) { was.gone = 0; was.side = -was.side; const q = Math.min(1, run / 9); spot.crossVectors(normal, v).normalize().multiplyScalar(0.13 * k * was.side).add(at); wet(spot, normal, fresh, 0.22 + 0.14 * q, 2 + Math.round(5 * q), 0.9 + 1.5 * q, k); p._audio?.('water_step', { pitch: 1 + 0.06 * was.side, volume: 0.35 + 0.35 * q }); }
@@ -296,7 +297,7 @@ export function createWater(ctx) {
         const hs = point.copy(p.vel).sub(tr.vel).projectOnPlane(tr.normal).length();
         if (s.mode === 'pool' && s.depth < H * 0.9 && hs > 1.5 && (tr.wake -= dt) <= 0) { tr.wake = s.body?.cfg?.fresh ? 0.26 : 0.32; if (s.body?.cfg?.fresh) dip(tr.at, .3); else fx.ring(tr.at,tr.normal,.32,.45); }
       }
-      if (!s) wade(p, tr, up, dt); else tr.feet = null;
+      if (!s) wade(p, tr, up, dt); else { tr.feet = null; tr.drop = 0; }
       // carry a swimming hero with moving water and currents until swim.js takes over (player.handlesWaterFlow)
       if (s && !p.handlesWaterFlow && !('swimSub' in p) && !p.mounted && (p.state === 'swim' || p.isSwimming)) {
         const vx = s.vel.x + s.current.x, vz = s.vel.z + s.current.z, vy = s.vel.y + s.current.y;
