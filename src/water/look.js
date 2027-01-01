@@ -84,7 +84,7 @@ vec3 ripples(vec2 p, float fine) { vec4 a = texture2D(uPic, p / 13.0 + uTime * v
 // light that came down through the waves, around 0: a few broad, soft patches
 float dapple(vec2 p) { return (texture2D(uPic, p / 27.0 + uTime * vec2(0.007, 0.004), 2.0).b + texture2D(uPic, TILT * p / 19.0 + uTime * vec2(-0.006, 0.006), 2.0).b) - 1.0; }
 // metres from the camera's plane to whatever was drawn at a place on the screen
-float farAt(vec2 uv) { float n = uView.z, f = uView.w; return min(n * f / max(f - texture2D(uDepth, uv).r * (f - n), 1e-5), f); }
+float farAt(vec2 uv) { float n = uView.z, f = uView.w; return min(n * f / max(f - textureLod(uDepth, uv, 0.0).r * (f - n), 1e-5), f); }
 float mineAt() { float n = uView.z, f = uView.w; return min(n * f / max(f - gl_FragCoord.z * (f - n), 1e-5), f * 0.999); }
 // 1 where what was drawn faces up, so that light from above falls on it. It looks 2 dots to each side, so a thin ledge on a wall stays calm.
 // It works in the camera's own space from the picture alone: what a triangle hands over can run off to infinity at its edge, and showed as black dots
@@ -112,7 +112,7 @@ const FRAG = /* glsl */`
     float nv = clamp(facing, 0.0, 1.0), held = 0.0, reach_, up = 0.0, low = 0.0; vec3 spot = vW; vec2 uv = gl_FragCoord.xy / uView.xy;
     // ---- what is seen through it, shaken a little by the ripples
     if (uGrabOn > 0.5) {
-      float m = mineAt(), out_ = uExitOn > 0.5 ? texture2D(uExit, uv).r : 0.0, z = farAt(uv);
+      float m = mineAt(), out_ = uExitOn > 0.5 ? textureLod(uExit, uv, 0.0).r : 0.0, z = farAt(uv);
       #ifdef SEA
         float ends = 1e5;
       #else
@@ -142,11 +142,15 @@ const FRAG = /* glsl */`
       vec2 wide = texture2D(uPic, Q.xz / 31.0 + uTime * vec2(0.021, 0.013)).rg + texture2D(uPic, TILT * Q.xz / 23.0 + uTime * vec2(0.017, -0.024)).rg - 1.0; vec3 calm = vec3(wide.x, 0.0, wide.y) * W.y; calm.xz = unturned(calm.xz); // longer ripples than the surface shows: they give a mirrored tree its smooth, wavy edge
       vec3 r = (viewMatrix * vec4(reflect(-V, normalize(N - calm * 0.05)), 0.0)).xyz, o = (viewMatrix * vec4(vW, 1.0)).xyz, sh = (viewMatrix * vec4(tilt * mix(1.0, 0.22, W.y) + calm, 0.0)).xyz; float got = 0.0; vec2 to = vec2(0.5), shake = (sh.xy - vec2(0.0, sh.z)) * vec2(0.022, 0.050) * mix(0.25, 1.0, 1.0 - smoothstep(6.0, 60.0, dist));
       #define ONSCREEN(q) ((q).xy * uLens.xy / -(q).z * 0.5 + 0.5)
-      if (flatTop && dist < 60.0) { float t = 0.5, was = 0.0; for (int i = 0; i < 5; i++) { vec3 q = o + r * t; if (q.z > -0.1) break; vec2 at = ONSCREEN(q); if (at.x < 0.0 || at.x > 1.0 || at.y > 1.0 || at.y < 0.0) break; float z = farAt(at);
-        if (z < -q.z && z > -q.z - (t - was) * 1.6 - 0.5) { for (int k = 0; k < 3; k++) { float m = (was + t) * 0.5; vec3 h = o + r * m; if (farAt(ONSCREEN(h)) < -h.z) t = m; else was = m; } vec3 h = o + r * t; to = ONSCREEN(h); got = 1.0; break; } was = t; t *= 2.3; } }
+      // plain loops of a fixed length, and textureLod in them: a loop that can stop early around an ordinary texture read can take a Windows driver minutes to build
+      if (flatTop && dist < 60.0) { float t = 0.5, was = 0.0, lo = 0.0, hi = 0.0, on = 1.0;
+        for (int i = 0; i < 5; i++) { vec3 q = o + r * t; q.z = min(q.z, -0.05); vec2 at = ONSCREEN(q); float z = farAt(at), inside = step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0) * step(q.z, -0.1); on *= inside; // off the picture once: no further
+          if (got < 0.5 && on > 0.5 && z < -q.z && z > -q.z - (t - was) * 1.6 - 0.5) { got = 1.0; lo = was; hi = t; } was = t; t *= 2.3; }
+        for (int k = 0; k < 3; k++) { float m = (lo + hi) * 0.5; vec3 h = o + r * m; h.z = min(h.z, -0.05); if (farAt(ONSCREEN(h)) < -h.z) hi = m; else lo = m; }
+        if (got > 0.5) { vec3 h = o + r * hi; to = ONSCREEN(h); } }
       if (got < 0.5 && r.z < -0.02) { to = ONSCREEN(r); got = smoothstep(dist * 1.5, dist * 2.5 + 8.0, farAt(clamp(to + shake, 0.0, 1.0))); }
       to += shake;
-      vec2 e = min(to, 1.0 - to); got *= smoothstep(0.0, 0.10, e.x) * smoothstep(0.0, 0.16, e.y); mir = mix(mir, texture2D(uGrab, clamp(to, 0.002, 0.998)).rgb, got);
+      vec2 e = min(to, 1.0 - to); got *= smoothstep(0.0, 0.10, e.x) * smoothstep(0.0, 0.16, e.y); mir = mix(mir, textureLod(uGrab, clamp(to, 0.002, 0.998), 0.0).rgb, got);
     }
     // ---- the sun on the small faces of the ripples: sparks, not a smear
     vec3 H = normalize(V + uSun); float sp = max(dot(normalize(N - tilt * 0.42), H), 0.0), sw = fwidth(sp) * 1.5; float spark = smoothstep(0.9930 - sw, 0.9975 + sw, sp);
@@ -199,8 +203,8 @@ function surface(kind, U, back) {
         outgoingLight = col; diffuseColor.a = clamp(al, 0.0, 1.0);
         #include <opaque_fragment>`)
       // own colour, and what is behind it: there already, so only the difference that bending and dyeing make is added
-      .replace('#include <premultiplied_alpha_fragment>', `gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.rgb += more; if (uGrabOn > 0.5) { vec2 uv = gl_FragCoord.xy / uView.xy; vec3 seen = texture2D(uGrab, clamp(uv + off, 0.002, 0.998)).rgb; seen = mix(seen, dot(seen, vec3(0.35, 0.45, 0.2)) * vec3(0.30, 1.35, 1.75), stain); // earth and stone turn blue, not grey
-        gl_FragColor.rgb += (seen * dye - texture2D(uGrab, uv).rgb) * (1.0 - gl_FragColor.a); }
+      .replace('#include <premultiplied_alpha_fragment>', `gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.rgb += more; if (uGrabOn > 0.5) { vec2 uv = gl_FragCoord.xy / uView.xy; vec3 seen = textureLod(uGrab, clamp(uv + off, 0.002, 0.998), 0.0).rgb; seen = mix(seen, dot(seen, vec3(0.35, 0.45, 0.2)) * vec3(0.30, 1.35, 1.75), stain); // earth and stone turn blue, not grey
+        gl_FragColor.rgb += (seen * dye - textureLod(uGrab, uv, 0.0).rgb) * (1.0 - gl_FragColor.a); }
         gl_FragColor.rgb = mix(gl_FragColor.rgb, mir, mirA); gl_FragColor.a = 1.0 - (1.0 - gl_FragColor.a) * (1.0 - mirA);
         if (!(abs(gl_FragColor.r) + abs(gl_FragColor.g) + abs(gl_FragColor.b) < 1e3)) gl_FragColor = vec4(uMid * 0.5, 0.5);`);
   };

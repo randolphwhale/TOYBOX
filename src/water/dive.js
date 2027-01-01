@@ -17,7 +17,7 @@ void main() {
   if (uBall > 0.5) away = min(away, 4.0); else if (dir.y > 0.001) away = min(away, up / dir.y);
   float level = flatAt(uv, vec3(uCam[0].y, uCam[1].y, uCam[2].y));
   vec3 P = eye + dir * away; float low = uBall > 0.5 ? 1.0 : max(uSurf - P.y, 0.0), here = uBall > 0.5 ? 1.0 : max(up, 0.0);
-  vec3 c = texture2D(uGrab, to).rgb; float hit = step(away + 0.05, z * lean) ; hit = 1.0 - hit;
+  vec3 c = textureLod(uGrab, to, 0.0).rgb; float hit = step(away + 0.05, z * lean) ; hit = 1.0 - hit;
   c *= 1.0 + dapple(P.xz - uSun.xz / max(uSun.y, 0.35) * low * 0.4) * hit * level * exp(-low * 0.04) * 0.42; // light through the waves: it only brightens and dims what faces up
   c *= vec3(0.78, 0.98, 1.04) * exp(-max(away - 5.0, 0.0) * vec3(0.22, 0.03, 0.008)); // Lad, a few metres off, keeps his colours
   if (uBall < 0.5) { float l = dot(c, vec3(0.3, 0.5, 0.2)); c = mix(c, l * vec3(0.40, 1.42, 1.85) * 1.2, smoothstep(4.5, 11.0, away) * 0.75); } // and stone and earth turn blue instead of grey
