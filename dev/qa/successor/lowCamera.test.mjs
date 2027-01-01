@@ -1,0 +1,13 @@
+// The view lowered slowly with the mouse until the camera lies on the ground, while Lad stands still: on the flat, at the foot of a hill, on its
+// side and on a road. It glides down and along the ground: no standing still and lurching on, no shaking, no step (w, 1 Jan 2027: "camera weirdness when it's low to the ground")
+//   node dev/qa/successor/lowCamera.test.mjs
+import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
+const { THREE } = await engine(); let bad = 0; const P = (id, type, pos, scale = [1, 1, 1], props = {}) => ({ id, type, pos, rot: 0, yaw: 0, scale, props });
+const parts = [P('s', 'start', [0, 0.1, 30]), P('g', 'terrain_block', [0, -1, 0], [30, 1, 30]), P('h', 'land_hill', [20, 0, 0], [4, 2, 4]), P('r', 'land_road', [0, 0, 0], [1, 1, 1], { lay: 'carpet', width: 8, pts: [[-30, 0, 20], [-20, 0, -10], [0, 0, -20], [30, 0, 0]] })];
+for (const [name, x, z] of [['flat ground', -40, 30], ['the foot of a hill', -6, 2], ['the side of a hill', 6, 4], ['a road', -20, -10]]) for (const yaw of [0.3, 1.9, 3.4, 5]) for (const pace of [1, 2]) {
+  const w = await makeWorld({ version: 1, settings: {}, parts }, { noBatch: true }), I = stubInput(); setInput(w, I); const p = w.player, rig = w.camera.rig || w.camera, cam = w.camera.camera || rig.camera; w.update(1 / 60); p.pos.set(x, w.ctx.world.groundAt(x, z, 30, 60).y + 0.03, z); p.vel.set(0, 0, 0);
+  rig.yaw = rig.inputYaw = p.yaw = yaw; for (let i = 0; i < 100; i++) w.update(1 / 60); const was = cam.position.clone(), step = new THREE.Vector3(), last = new THREE.Vector3(); let turns = 0, jerk = 0, stop = 0, at = 0, far = 0, low = 9;
+  for (let i = 0; i < 300 / pace; i++) { I.look.dx = 0; I.look.dy = -pace; I.lookActive = true; w.update(1 / 60); step.copy(cam.position).sub(was); was.copy(cam.position); if (i > 6 && rig.pitch * 57.3 > -24) { const j = step.distanceTo(last) / pace; if (j > jerk) { jerk = j; at = rig.pitch * 57.3; } if (step.dot(last) < 0) turns++; if (step.length() < 0.004 * pace) stop++; far = Math.max(far, step.length() / pace); } low = Math.min(low, cam.position.y - p.pos.y); last.copy(step); }
+  const fine = !turns && jerk < 0.035 && far < 0.08; if (!fine) bad++; if (Math.abs(Math.sin((rig.yaw - yaw) / 2)) > 0.2) { bad++; console.log(`FAIL the view turned away to ${rig.yaw.toFixed(1)}`); } console.log(`${fine ? 'ok  ' : 'FAIL'} ${name}, looking ${yaw}, pace ${pace}: changes pace by ${(jerk * 1000).toFixed(0)} mm a frame at most (at ${at.toFixed(0)} degrees), ${turns} turns back, ${stop} stops, lowest ${low.toFixed(2)} m`); w.dispose?.();
+}
+console.log(`\n[lowCamera] ${bad ? 'FAIL' : 'PASS'}: ${bad} with a fault`); process.exit(bad ? 1 : 0);

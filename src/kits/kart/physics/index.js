@@ -39,7 +39,7 @@ import { pedalGain, wheelInput } from '../../../parts/kart_axes.js';
 import { trackFor } from '../track/index.js';
 import { rewindTable } from '../../../play/rewindOrder.js';
 import { SafeSpots } from '../../../play/safeSpots.js';
-import { driveBody } from '../drive/body.js';
+import { clearOf, driveBody } from '../drive/body.js';
 import { DriveFx } from '../drive/fx.js';
 import { getFamily } from '../../../input/glyphs.js';
 import { OWN_KARTS } from '../../../parts/ownKarts.js';
@@ -282,7 +282,7 @@ export class KartBody {
   _trackStep(dt, yawRate, env, steer) {
     const T = this.track; let seg = T.segs[this.seg]; const G = TUNE.G;
     let sp = T.surfacePoint(seg, this.s, this.u, 0, this._sp); const f = sp.f; const flags = f.flags;
-    const stick = (flags & FLAG.STICK) !== 0, mag = (flags & FLAG.MAG) !== 0;
+    const stick = (flags & FLAG.STICK) !== 0, mag = (flags & FLAG.MAG) !== 0, hold = T.holdAt(seg, this.s, this.owner);
     V(sp.n, this.up); this._projFwd(this.up);
     // bank assist: a banked (or stuck) corner turns the kart with the road
     const Tv = V(f.T, _c);
@@ -300,7 +300,7 @@ export class KartBody {
     this.fwd.applyAxisAngle(this.up, (-yawRate * (this.gliding ? 0 : 1) + assist) * dt).normalize();
     // gravity along the surface (on stuck sections mostly cancelled: the kart is held to the road)
     const r = this._right(_a);
-    const gk = mag ? 0 : stick ? 0.35 : 1;
+    const gk = mag ? 0 : hold ? 1 - hold : stick ? 0.35 : 1;
     this.speed += -G * this.fwd.y * gk * dt;
     if (!stick && !mag) this.lat += -G * r.y * 0.6 * dt;
     // leaving the surface: normal force = curvature * v^2 + gravity into the surface
@@ -308,7 +308,7 @@ export class KartBody {
     const headingT = this.fwd.dot(Tv), fU = this.fwd.dot(eU); const kAlong = ((f.kn * sp.dl - f.kg * sp.dy) / metric) * fT * fT + (sp.k || 0) * fU * fU;
     const N = kAlong * v2 + G * this.up.y;
     const minV = seg.minSpeed ?? 9;
-    if (!mag) {
+    if (!mag && !hold) {
       if (N < -2 && !(stick && Math.abs(this.speed) > minV)) { this.lipFlags = flags; this._takeoff(0); this._free(dt, 0, env, false); return; }
       if (stick && this.up.y < 0.3 && Math.abs(this.speed) < minV * 0.8) { this.lipFlags = 0; this._takeoff(0); this._free(dt, 0, env, false); return; }
     }
@@ -831,7 +831,11 @@ export class KartEntity extends Entity {
       if(this.pilot)this.hidePlayer=this.pilot.visible=true;
     }
     this.rider = p; sfx(this.ctx, 'engine', { pitch: 0.8 }); burst(this.ctx, 'poof', this.pos.clone().setY(this.pos.y + 0.5), { count: 6 }); }
-  onDismount(p) { this.kb.wheel = 0; if(this.pilot)this.hidePlayer=this.pilot.visible=false; this.rider = null; this.inp = null; resetRider(p); }
+  onDismount(p) {
+    // out on a wall or a ceiling he drops clear of the road, to the side with more road, so that the kart doesn't come down on him
+    const k = this.kb, n = k.up, steep = k.drive && k.mode === 'track' && n.y < 0.5; this.exitHop = steep ? Math.max(-1, 5 * n.y) : undefined;
+    if (steep) { const away = clearOf(n, p.radius, p.height), side = k._right(new THREE.Vector3()); if (k.fwd.dot(new THREE.Vector3(...k.track.frame(k.track.segs[k.seg], k.s, {}).T)) * k.u < 0) side.negate(); p.pos.copy(k.pos).addScaledVector(n, away).addScaledVector(side, k.body.radius + p.radius + 0.3); p.pos.y -= 0.25; }
+    this.kb.wheel = 0; if(this.pilot)this.hidePlayer=this.pilot.visible=false; this.rider = null; this.inp = null; resetRider(p); }
   seatRider() {
     if (!this.ridden) return; const p = this.ctx.player; const s = this.seatOffset; const k = this.kb;
     const lift = k.drive ? k.lift + (this.heroTrick ? 0.8 * this.heroTrick.up : 0) : this.vis ? this.vis.position.y : 0;

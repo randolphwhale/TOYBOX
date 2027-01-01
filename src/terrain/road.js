@@ -14,7 +14,19 @@
 // both sides at one height. Roads at clearly different heights are a bridge, and leave each other alone.
 export const LOOKS = ['tarmac', 'path', 'rainbow'];
 export const LEAST = 1, MOST = 64; // metres wide
-const DEG = Math.PI / 180, STEP = 2, BEND = 7.5 * DEG; // the cross-sections: at most so far apart, and so much of a bend
+export const BEVEL = [0.03, 0.12]; // metres in from the edge where a carpet's top rounds over
+const DEG = Math.PI / 180, STEP = 2, BEND = 5 * DEG; // the cross-sections: at most so far apart, and so much of a bend
+// ---- a rounded end: over its last metres the road draws in to a broad, soft tip. h: half its width, deep: how many metres that takes, e: metres to the tip
+const TIP = 2.4, TIPS = [0.2, 0.35, 0.5, 0.63, 0.75, 0.85, 0.93, 1]; // (how square it is; gfx/roadLook.js paints with the same curve)
+export const tipHalf = (h, deep, e) => (e >= deep ? h : h * Math.max(TIPS[0], (1 - ((deep - Math.max(0, e)) / deep) ** TIP) ** (1 / TIP)));
+// how far in from its edge a spot lies, u metres from the middle
+export function tipEdge(h, deep, e, u) { const a = Math.max(Math.abs(u) / h, 1e-3), b = Math.max(0, (deep - e) / deep); if (!b) return h - Math.abs(u); const g = (a ** TIP + b ** TIP) ** (1 / TIP); return (1 - g) / Math.hypot((a / g) ** (TIP - 1) / h, (b / g) ** (TIP - 1) / deep); }
+// the same the other way round: where a line runs d metres in from the edge, as metres in from the cross-section's own end
+export function tipIn(q, d) { const t = q.tip; if (!t) return d; let x = 0, y = Math.min(q.hi, -q.lo); if (tipEdge(t.h, t.deep, t.e, 0) <= d) return y; const all = y; for (let i = 0; i < 18; i++) { const m = (x + y) / 2; if (tipEdge(t.h, t.deep, t.e, m) > d) x = m; else y = m; } return all - x; }
+// The rounded end that a spot s metres along lies in, or null. An end that runs into another road stays as it is, but for an unpaved path that reaches
+// so far into it that its tip is hidden: its corners would stick out beside the other road
+export function tipAt(L, s) { if (!L.tips) return null; for (const k of [0, 1]) { const t = L.tips[k], e = k ? L.long - s : s; if (t && (L.open?.[k] !== false || t.within) && e < t.deep - 1e-9) return { e, deep: t.deep, h: t.h, k }; } return null; }
+const halfAt = (L, s, h) => { const t = tipAt(L, s); return t ? Math.min(h, tipHalf(t.h, t.deep, t.e)) : h; };
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const len = (a) => Math.hypot(a[0], a[1], a[2]), norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -67,7 +79,11 @@ export function lineOf(props = {}, { scale = [1, 1, 1], place = (p) => p, before
     const A = Math.atan2(T[a][0], T[a][2]); let by = Math.atan2(T[i][0], T[i][2]) - A; by = Math.atan2(Math.sin(by), Math.cos(by)); if (Math.abs(by) < 1.2) continue;
     for (let j = a + 1; j < i; j++) { const t = (S[j] - S[a]) / (S[i] - S[a]), y = T[a][1] + (T[i][1] - T[a][1]) * t, k = Math.sqrt(1 - y * y); T[j] = [Math.sin(A + by * t) * k, y, Math.cos(A + by * t) * k]; } }
   const marks = new Set([0, long]); for (const c of changes) for (const at of c.wrap ? [0, long] : [c.s]) for (const d of c.half ? [-c.half, 0, c.half] : [0]) if (at + d > 1e-6 && at + d < long - 1e-6) marks.add(at + d);
-  let bend = 0, from = 0; for (let i = 1; i < P.length; i++) { bend += Math.acos(clamp(dot(T[i], T[i - 1]), -1, 1)); if (bend > BEND || S[i] - from > STEP) { marks.add(S[i]); bend = 0; from = S[i]; } }
+  if (props.lay === 'carpet') for (const s of [0, long, ...changes.filter((c) => !c.half).map((c) => c.s)]) for (const d of BEVEL) for (const at of [s - d, s + d]) if (at > 1e-6 && at < long - 1e-6 && !(closed && (s === 0 || s === long))) marks.add(at);
+  // ---- its ends: straight across, or rounded; the whole road's choice, or the end point's own
+  const tips = closed ? null : [0, 1].map((k) => { const own = info[k ? m - 1 : 0].end; if ((own || props.ends) !== 'round') return null; const h = widthAt(k ? long : 0, !k) / 2; return { h, deep: Math.min(h * 0.62, long * 0.45) }; });
+  tips?.forEach((t, k) => { if (t) for (const x of TIPS) { const e = t.deep * (1 - (1 - x ** TIP) ** (1 / TIP)); if (e > 0.02 && x > TIPS[0]) marks.add(k ? long - e : e); } });
+  const must = [...marks]; let bend = 0, from = 0; for (let i = 1; i < P.length; i++) { bend += Math.acos(clamp(dot(T[i], T[i - 1]), -1, 1)); if (bend > BEND || S[i] - from > STEP) { if (!must.some((s) => Math.abs(s - S[i]) < 0.3)) marks.add(S[i]); bend = 0; from = S[i]; } } // (never two almost at one place: which way it turns between them would be guesswork)
   info.forEach((q, i) => { if (!q.spin || i >= runs || props.lay === 'carpet') return; const a = nodeS[i], b = nodeS[i + 1]; for (let k = 1; k < 90; k++) marks.add(a + (b - a) * k / 90); });
   const spots = [...marks].sort((a, b) => a - b).filter((s, i, all) => i === 0 || s - all[i - 1] > 0.02 || s === long || changes.some((c) => Math.abs(c.s - s) < 1e-9)), out = [];
   let k = 0; const fine = (s) => { while (k < S.length - 2 && S[k + 1] < s) k++; while (k > 0 && S[k] > s) k--; const t = clamp((s - S[k]) / Math.max(1e-9, S[k + 1] - S[k]), 0, 1); return { p: mix(P[k], P[k + 1], t), t: norm(mix(T[k], T[k + 1], t)) }; };
@@ -75,7 +91,7 @@ export function lineOf(props = {}, { scale = [1, 1, 1], place = (p) => p, before
   // A corner so sharp that the line turns on the spot: the road goes round it like a fan
   for (let i = out.length - 1; i > 0; i--) { const a = out[i - 1], b = out[i], by = Math.acos(clamp(dot(a.t, b.t), -1, 1)); if (by < BEND * 1.6 || Math.abs(a.h - b.h) > 1e-6 && b.s - a.s < 1e-6) continue; let x = cross(a.t, b.t); if (len(x) < 0.02) x = [0, 1, 0]; x = norm(x); const n = Math.ceil(by / BEND);
     out.splice(i, 0, ...Array.from({ length: n - 1 }, (_, j) => { const t = (j + 1) / n; return { s: a.s + (b.s - a.s) * t, p: mix(a.p, b.p, t), t: norm(turned(a.t, x, by * t)), h: a.h + (b.h - a.h) * t }; })); }
-  const line = { at: out, long, closed, look: LOOKS.includes(props.look) ? props.look : 'tarmac', carpet: props.lay === 'carpet', thick: clamp(num(+props.thick, 0.5), 0.2, 16), nodeS, runs, steps: [] };
+  const line = { at: out, long, closed, look: LOOKS.includes(props.look) ? props.look : 'tarmac', carpet: props.lay === 'carpet', thick: clamp(num(+props.thick, 0.5), 0.2, 16), nodeS, runs, steps: [], tips: tips?.some(Boolean) ? tips : null };
   for (const c of changes) if (!c.half) for (const s of c.wrap ? [0, long] : [c.s]) line.steps.push({ s, a: c.a / 2, b: c.b / 2 });
   if (seat) seated(line, seat); else upright(line);
   if (!line.carpet) lean(line, info, clamp(num(+props.autoBank, 0), 0, 100) / 100, nodeS);
@@ -99,10 +115,12 @@ function upright(line) {
   if (closed) { const a = at[0], b = at.at(-1), by = Math.atan2(dot(cross(b.u, a.u), a.t), dot(b.u, a.u)); if (Math.abs(by) > 1e-4) for (const q of at) q.u = turned(q.u, q.t, by * q.s / line.long); }
   for (const q of at) q.l = norm(cross(q.u, q.t));
 }
+// Which way a line goes at b on its way from a to c, however near the one and far the other
+function heading(a, b, c) { const y = sub(b, a), x = sub(c, b), m = len(x), n = len(y); return m < 1e-4 ? y : n < 1e-4 ? x : add(mul(x, n / m), mul(y, m / n)); }
 function seated(line, seat) { // on the ground: seat() says where that is and which way it faces there. null: there is none
   let last = null; for (const q of line.at) { const g = seat(q.p, q.t, last); q.gone = !g; q.u = g?.u || last?.u || [0, 1, 0]; if (g) { q.p = g.p; last = { p: g.p, u: g.u }; } }
   const A = line.at, n = A.length; let g = 0; A.forEach((q, i) => { const o = A[i - 1]; if (o) g += q.gone || o.gone ? q.s - o.s : Math.min(len(sub(q.p, o.p)), 3 * (q.s - o.s)); q.g = g; }); line.ground = g; // metres on the ground itself
-  A.forEach((q, i) => { if (q.gone) return; const ring = line.closed && (!i || i === n - 1), beside = (w) => { let j = i + w; while (A[j] && Math.abs(A[j].s - q.s) < 1e-6) j += w; return A[j] || q; }, a = ring ? A[n - 2] : beside(-1), b = ring ? A[1] : beside(1), d = sub(b.p, a.p); if (len(d) > 1e-6 && !a.gone && !b.gone) q.t = norm(d); }); // (where a ring closes, or the width changes at once, both that meet there lie alike)
+  A.forEach((q, i) => { if (q.gone) return; const ring = line.closed && (!i || i === n - 1), beside = (w) => { let j = i + w; while (A[j] && Math.abs(A[j].s - q.s) < 1e-6) j += w; return A[j] || q; }, a = ring ? A[n - 2] : beside(-1), b = ring ? A[1] : beside(1), d = heading(a.p, q.p, b.p); if (len(d) > 1e-6 && !a.gone && !b.gone) q.t = norm(d); }); // (where a ring closes, or the width changes at once, both that meet there lie alike)
   for (const q of A) { q.l = norm(cross(q.u, q.t)); q.t = norm(cross(q.l, q.u)); }
 }
 // Leaning into bends, and by hand. It turns about its lower edge, so that a road on the ground never sinks into it
@@ -139,19 +157,56 @@ function beside(A, i, p, slack = 1e-6) {
   F.t = t; F.u = x * lx + y * ly + z * lz; F.up = x * ux + y * uy + z * uz; F.h = a.h + (b.h - a.h) * t; F.d = Math.hypot(F.u, F.up); return F;
 }
 const RANK = { rainbow: 2, tarmac: 1, path: 0 }; // where two looks meet, the one with the harder edge goes on and the other stops at it
-const between = (a, b, t) => ({ s: a.s + (b.s - a.s) * t, p: mix(a.p, b.p, t), t: norm(mix(a.t, b.t, t)), u: norm(mix(a.u, b.u, t)), l: norm(mix(a.l, b.l, t)), h: a.h + (b.h - a.h) * t, lo: 0, hi: 0, dl: 0, dh: 0, turn: a.turn, g: a.g === undefined ? undefined : a.g + (b.g - a.g) * t });
+const between = (a, b, t) => ({ s: a.s + (b.s - a.s) * t, p: mix(a.p, b.p, t), t: norm(mix(a.t, b.t, t)), u: norm(mix(a.u, b.u, t)), l: norm(mix(a.l, b.l, t)), h: a.h + (b.h - a.h) * t, lo: 0, hi: 0, dl: 0, dh: 0, turn: a.turn, up: a.up && b.up, g: a.g === undefined ? undefined : a.g + (b.g - a.g) * t });
+// ---- who joins whom
+// Roads become one where their surfaces truly run into each other: crossings, forks, a ramp that leaves gently. The foot of a loop or a
+// corkscrew is not that: there the road only comes past itself on its way up. Such stretches stay whole, and step aside for each other, as
+// much as they must and in a long easy line, just as a real loop comes down beside the way in.
+//   q.up: this cross-section belongs to a stretch that goes on to stand on end
+function standing(L) {
+  const A = L.at, n = A.length; if (L.carpet) return false; let any = false; const on = A.map((q) => q.u[1] < 0.5); if (!on.includes(true)) return false;
+  const j = (i) => (L.closed ? ((i % n) + n) % n : i), flat = (q) => q.u[1] > 0.9975;
+  on.forEach((v, i) => { if (!v) return; A[i].up = any = true; for (const way of [-1, 1]) { let far = 0, k = i; for (let c = 0; c < n; c++) { const o = A[j(k)], q = A[j(k + way)]; if (!q || q.up && on[j(k + way)]) break; if (flat(q) || Math.abs(q.p[1] - A[i].p[1]) > 400) far += Math.min(9, Math.abs(q.s - o.s)); if (far > q.h * 2 + 6) break; q.up = true; k += way; } } });
+  return any;
+}
+const ROOM = 4.2, GAP = 0.5; // metres: what must be free over a road that another stretch passes above, and between the edges of two that pass each other
+const along = (a, b) => Math.abs(dot(a.t, b.t)) > 0.72; // side by side, rather than across
+function stepAside(lines) {
+  if (!lines.map(standing).includes(true)) return; const far = (L, s, t) => { const d = Math.abs(s - t); return L.closed ? Math.min(d, L.long - d) : d; };
+  for (let round = 0; round < 5; round++) {
+    const grid = gridOf(lines), push = []; let worst = 0;
+    lines.forEach((L, a) => L.at.forEach((q, i) => { if (q.gone) return; let best = null, most = 0;
+      eachNear(grid, q.p, q.h + grid.far, (b, k) => { const M = lines[b], c = M.at[k], e = M.at[k + 1]; if (c.gone || e.gone || !(q.up || c.up) || !along(q, c) || L.carpet && M.carpet || dot(q.u, c.u) < -0.2 || a === b && far(L, q.s, c.s) < 3 * Math.max(q.h, c.h) + 1) return;
+        // where the other one lies as seen from here, square to the way both go
+        const f = beside(M.at, k, q.p, 0.02); if (!f) return; const high = Math.abs(f.up), room = ROOM + Math.max(L.thick, M.thick); if (high > room) return; const want = q.h + f.h + GAP - Math.abs(f.u); if (want <= most) return; most = want; best = { u: f.u, l: c.l, b, k, way: Math.sign(dot(c.t, q.t)), s: c.s }; });
+      if (best) push.push({ L, a, i, q, need: most, ...best }); }));
+    if (!push.length) break;
+    // one meeting: neighbours along the road that touch the same other stretch. It is settled as one, which of them goes to which side
+    const meets = []; for (const p of push) { const m = meets.at(-1), o = m?.at(-1); if (o && o.L === p.L && o.b === p.b && Math.abs(p.q.s - o.q.s) < 6 && Math.abs(p.s - o.s) < 24) m.push(p); else meets.push([p]); }
+    for (const m of meets) { let side = 0; for (const p of m) side += dot(p.l, p.q.l) * p.u; let d = Math.sign(side); if (Math.abs(side) / m.length < 0.05) d = m[0].b === m[0].a ? (m[0].q.s < m[0].s ? 1 : -1) * 1 : m[0].a < m[0].b ? 1 : -m[0].way; // right on top of each other: the one that comes first keeps left
+      for (const p of m) { const M = lines[p.b]; if (p.L.carpet) continue; p.by = d * p.need / (M.carpet ? 1 : 2); worst = Math.max(worst, p.need); } }
+    if (worst < 0.02) break;
+    for (const L of lines) { const mine = push.filter((p) => p.L === L && p.by); if (!mine.length) continue; const A = L.at, shift = A.map((q) => { let hi = 0, lo = 0; for (const p of mine) { const R = Math.max(12, Math.abs(p.by) * 5, L.at[p.i].h * 3), d = far(L, q.s, p.q.s); if (d >= R) continue; const v = p.by * 1.02 * ease(1 - d / R); if (v > hi) hi = v; if (v < lo) lo = v; } return hi + lo; });
+      A.forEach((q, i) => { if (shift[i]) q.p = add(q.p, mul(q.l, shift[i])); }); fair(L, (i) => shift[i] || shift[i - 1] || shift[i + 1]); }
+  }
+}
+// after its middle has been moved: which way it goes now, and what is across it
+function fair(L, moved) {
+  const A = L.at, n = A.length, T = A.map((q, i) => { const go = (w) => { let j = i; for (let c = 0; c < n; c++) { j += w; if (L.closed) j = ((j % n) + n) % n; if (!A[j]) return q; if (len(sub(A[j].p, q.p)) > 1e-4) return A[j]; } return q; }, d = heading(go(-1).p, q.p, go(1).p); return moved(i) && dot(d, q.t) > 1e-6 ? norm(d) : q.t; });
+  A.forEach((q, i) => { const x = cross(q.t, T[i]), s = len(x); if (s > 1e-7) q.u = norm(turned(q.u, mul(x, 1 / s), Math.atan2(s, dot(q.t, T[i])))); q.t = T[i]; q.l = norm(cross(q.u, q.t)); q.u = norm(cross(q.t, q.l)); });
+}
 export function layRoads(lines) {
-  const grid = gridOf(lines); meet(lines, grid);
+  stepAside(lines); const grid = gridOf(lines), far1 = (L, s, t) => Math.abs(s - t); for (const L of lines) L.at0 = L.at; meet(lines, grid);
   const apart = (L, s, t) => { const d = Math.abs(s - t); return L.closed ? Math.min(d, L.long - d) : d; };
   const closeBy = (L, s, t, h, g) => { let d = Math.abs(s - t); if (L.closed) d = Math.min(d, L.long - d); return d < 3 * Math.max(h, g) + 1; }; // along one bend, rather than a road that comes back
   // Does a spot of cross-section q, u metres to its left, belong to another stretch? How much higher the road is there, or null
   const taken = (L, a, q, u) => {
-    const p = add(q.p, mul(q.l, u)), mine = q.h - Math.abs(u); let best = null, most = -Infinity;
+    const p = add(q.p, mul(q.l, u)), mine = halfAt(L, q.s, q.h) - Math.abs(u); let best = null, most = -Infinity;
     eachNear(grid, p, grid.far, (b, i) => {
-      const M = lines[b], c = M.at[i]; if (c.gone || M.at[i + 1].gone) return; const same = a === b, bend = same && closeBy(L, q.s, c.s, q.h, c.h); if (bend && apart(L, c.s, q.s) < 1e-6) return;
+      const M = lines[b], c = M.at[i]; if (c.gone || M.at[i + 1].gone) return; const same = a === b, bend = same && closeBy(L, q.s, c.s, q.h, c.h); if (bend && apart(L, c.s, q.s) < 1e-6) return; if (!bend && (q.up || c.up) && along(q, c)) return;
       const f = beside(M.at, i, p); if (!f || Math.abs(f.u) > f.h || Math.abs(f.up) > (bend ? 1.6 : Math.max(0.6, Math.max(L.thick, M.thick) + 0.1)) + (L.carpet && M.carpet ? Math.min(3, 0.8 * (Math.abs(u) + Math.abs(f.u))) : 0)) return; // (carpets on a hillside: their middles lie at different heights)
-      const s = c.s + (M.at[i + 1].s - c.s) * f.t; if (bend && apart(L, s, q.s) < 0.02 || dot(c.u, q.u) < 0.5) return;
-      const by = RANK[M.look] - RANK[L.look], theirs = f.h - Math.abs(f.u); if (by < 0 || !by && (theirs < mine - 1e-6 || Math.abs(theirs - mine) <= 1e-6 && (b < a || same && s < q.s))) return;
+      const s = c.s + (M.at[i + 1].s - c.s) * f.t; if (bend && apart(L, s, q.s) < 0.02 || dot(c.u, q.u) < 0.5) return; const half = halfAt(M, s, f.h); if (Math.abs(f.u) > half) return;
+      const by = RANK[M.look] - RANK[L.look], theirs = half - Math.abs(f.u); if (by < 0 || !by && (theirs < mine - 1e-6 || Math.abs(theirs - mine) <= 1e-6 && (b < a || same && s < q.s))) return;
       if (theirs > most) { most = theirs; best = { up: f.up }; } });
     return best;
   };
@@ -159,10 +214,14 @@ export function layRoads(lines) {
   const turnsAt = (a, b) => { const d = sub(b.p, a.p), t = add(a.t, b.t), w = dot(sub(b.l, a.l), t), x = dot(d, t); if (Math.abs(w) < 1e-9 || x < 1e-9) return [Infinity, Infinity]; const u = -x / w; return u > 0 ? [Infinity, u] : [-u, Infinity]; };
   lines.forEach((L) => { const A = L.at, seg = A.map((q, i) => (A[i + 1] && A[i + 1].s - q.s > 1e-6 ? turnsAt(q, A[i + 1]) : null)); A.forEach((q, i) => { const l = seg[i - 1] || (L.closed && !i ? seg[A.length - 2] : null), n = seg[i] || (L.closed && i === A.length - 1 ? seg[0] : null), f = l || n || [Infinity, Infinity], g = n || f; q.turn = seg[i] || f; q.lim = [Math.max(f[0], g[0]), Math.max(f[1], g[1])]; }); });
   const share = (L, a, q) => { // what is left of a cross-section
-    q.empty = false; const l = q.lim || q.turn; q.lo = -Math.min(q.h, l[0]); q.hi = Math.min(q.h, l[1]); q.dl = q.dh = 0; q.cutLo = q.cutHi = false; if (q.gone) { q.empty = true; return q; } if (taken(L, a, q, 0)) { q.empty = true; q.lo = q.hi = 0; return q; }
+    q.empty = false; const l = q.lim || q.turn, h = halfAt(L, q.s, q.h); q.tip = tipAt(L, q.s); q.lo = -Math.min(h, l[0]); q.hi = Math.min(h, l[1]); q.dl = q.dh = 0; q.cutLo = q.cutHi = false; if (q.gone) { q.empty = true; return q; } if (taken(L, a, q, 0)) { q.empty = true; q.lo = q.hi = 0; return q; }
     for (const k of [1, -1]) { const edge = k > 0 ? q.hi : -q.lo; let hit = taken(L, a, q, k * edge); if (!hit) continue; let x = 0, y = edge; for (let i = 0; i < 16; i++) { const m = (x + y) / 2, t = taken(L, a, q, k * m); if (t) { y = m; hit = t; } else x = m; }
       const d = -hit.up / 2; if (k > 0) { q.hi = x; q.dh = d; q.cutHi = true; } else { q.lo = -x; q.dl = d; q.cutLo = true; } } return q; };
   const state = (q) => (q.empty ? 'x' : (q.cutLo ? 'l' : '') + (q.cutHi ? 'h' : ''));
+  // An end that runs into another road, or on into the next one, is no end: no line across it, no edge, and not rounded
+  lines.forEach((L, a) => { L.open = [true, true]; if (L.closed) return; [L.at[0], L.at.at(-1)].forEach((q, k) => { const p = add(q.p, mul(q.t, k ? 0.5 : -0.5)); eachNear(grid, p, grid.far, (b, i) => { const M = lines[b]; if (b === a && far1(L, q.s, M.at0[i].s) < 3 * q.h + 1) return; const f = beside(M.at0, i, p, 0.05); if (f && Math.abs(f.u) < f.h + 0.05 && Math.abs(f.up) < Math.max(0.6, L.thick + 0.1) + (L.carpet ? 0.5 : 0) && dot(M.at0[i].u, q.u) > 0.5) L.open[k] = false; });
+    const t = L.tips?.[k]; if (t) t.within = false; if (!t || L.open[k] || L.look !== 'path') return; const c = L.at.reduce((x, y) => (Math.abs(Math.abs(y.s - q.s) - t.deep) < Math.abs(Math.abs(x.s - q.s) - t.deep) ? y : x));
+    eachNear(grid, c.p, grid.far, (b, i) => { if (b === a) return; const f = beside(lines[b].at0, i, c.p, 0.05); if (f && Math.abs(f.u) < f.h - 0.1 && Math.abs(f.up) < 1) t.within = true; }); }); });
   lines.forEach((L, a) => { for (const q of L.at) share(L, a, q); });
   const fresh = lines.map((L, a) => { const out = []; L.at.forEach((q, i) => { out.push(q); const r = L.at[i + 1]; if (!r || r.s - q.s < 1e-4 || q.gone || r.gone || state(q) === state(r)) return; // where that changes between two of them: right there
     let x = 0, y = 1, X = q, Y = r; for (let k = 0; k < 14 && (y - x) * (r.s - q.s) > 1e-3; k++) { const m = (x + y) / 2, n = share(L, a, between(q, r, m)); if (state(n) === state(q)) { x = m; X = n; } else { y = m; Y = n; } }
@@ -171,7 +230,7 @@ export function layRoads(lines) {
   const split = (L, a, q, r, deep, out) => { if (!deep || q.gone || r.gone || r.s - q.s < 0.004 && dot(q.t, r.t) > 0.9999 || !(q.cutLo || q.cutHi || q.empty) && !(r.cutLo || r.cutHi || r.empty) || q.empty && r.empty) return; const m = share(L, a, between(q, r, 0.5));
     const off = (k) => Math.abs(m[k] - (q[k] + r[k]) / 2); if (state(m) === state(q) && state(m) === state(r) && off('lo') < 0.035 && off('hi') < 0.035) return; split(L, a, q, m, deep - 1, out); out.push(m); split(L, a, m, r, deep - 1, out); };
   fresh.forEach((list, a) => { const out = []; list.forEach((q, i) => { out.push(q); if (list[i + 1]) split(lines[a], a, q, list[i + 1], 5, out); }); fresh[a] = out; });
-  lines.forEach((L, a) => { L.at = fresh[a]; L.others = lines; }); return lines;
+  lines.forEach((L, a) => { L.at = fresh[a]; L.others = lines; }); return lines; return lines;
 }
 // Roads that cross at nearly one height are a junction: both are brought to the same height there, softly
 function meet(lines, grid) {
@@ -215,14 +274,15 @@ export function rimsOf(line) {
   for (const r of runs) {
     if (r.length < 2) continue; const whole = line.closed && r.length === A.length, side = (k) => { const e = []; r.forEach((q, i) => { const u = k > 0 ? q.hi : q.lo, cut = k > 0 ? q.cutHi : q.cutLo, prev = r[i - 1], step = prev && Math.abs(prev.s - q.s) < 1e-9 && Math.abs(prev.h - q.h) > 1e-6; // the shoulder where it changes at once
       if (step && !cut && !(k > 0 ? prev.cutHi : prev.cutLo)) { const wider = q.h > prev.h, W = wider ? q : prev, o = mul(q.t, wider ? -1 : 1), at = [Math.min(q.h, prev.h), W.h]; for (const x of wider ? at : at.reverse()) e.push({ q: W, u: k * x, p: spot(W, k * x), out: o, up: q.u, free: true, s: q.s }); }
-      e.push({ q, u, p: spot(q, u), out: mul(q.l, k), up: q.u, free: !cut, s: q.s }); }); return e; };
+      e.push({ q, u, p: spot(q, u), out: outOf(q, u, k), up: q.u, free: !cut, s: q.s }); }); return e; };
     const L = side(1), R = side(-1).reverse(), cap = (q, k) => [q.hi, q.lo].map((u) => ({ q, u, p: spot(q, u), out: mul(q.t, k), up: q.u, free: true, s: q.s }));
     if (whole) { const c = joint(line); L.push(...c(1)); R.push(...c(-1)); out.push(Object.assign(L, { ring: true }), Object.assign(R, { ring: true })); continue; }
-    const first = r[0] === A[0] && !line.closed || lost(A, r[0], -1), last = r.at(-1) === A.at(-1) && !line.closed || lost(A, r.at(-1), 1), none = (q) => [q.hi, q.lo].map((u) => ({ q, u, p: spot(q, u), out: q.t, up: q.u, free: false, s: q.s }));
+    const O = line.open || [true, true], first = r[0] === A[0] && !line.closed && O[0] || lost(A, r[0], -1), last = r.at(-1) === A.at(-1) && !line.closed && O[1] || lost(A, r.at(-1), 1), none = (q) => [q.hi, q.lo].map((u) => ({ q, u, p: spot(q, u), out: q.t, up: q.u, free: false, s: q.s }));
     out.push(Object.assign([...L, ...(last ? cap(r.at(-1), 1) : none(r.at(-1))), ...R, ...(first ? cap(r[0], -1).reverse() : none(r[0]).reverse())], { ring: true, capped: true }));
   }
   return out;
 }
+const outOf = (q, u, k) => { const t = q.tip; if (!t) return mul(q.l, k); const a = (Math.abs(u) / t.h) ** (TIP - 1) / t.h, b = ((t.deep - t.e) / t.deep) ** (TIP - 1) / t.deep; return norm(add(mul(q.l, k * a), mul(q.t, t.k ? b : -b))); };
 const lost = (A, q, way) => !!A[A.indexOf(q) + way]?.gone; // the ground ends there, under a carpet
 const joint = (line) => { const st = line.steps.find((s) => s.s === 0); return (k) => { if (!st) return []; const a = line.at[0], z = line.at.at(-1), wider = a.h > z.h, W = wider ? a : z, o = mul(a.t, wider ? -1 : 1); // a ring of road whose width jumps where it closes
   const e = [z.h, a.h].map((u) => ({ q: W, u: k * u, p: spot(W, k * u), out: o, up: a.u, free: true, s: 0 })); return k > 0 ? e : e.reverse(); }; };

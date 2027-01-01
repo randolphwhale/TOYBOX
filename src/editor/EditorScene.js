@@ -561,7 +561,7 @@ export class EditorScene {
     this._joinStill = hot.size + ':' + this.joined.size;
   }
 
-  // ---------- roads laid together (terrain/roads.js): junctions, carpets on the land, pillars ----------
+  // ---------- roads laid together (terrain/roads.js): junctions, carpets on the land ----------
   // Again whenever a road, or land that a road lies on, has changed and come to rest. Their own models are only hidden meanwhile
   roadsChanged(def) { if (def?.id === ROAD || def?.drawn || this.roadsOn && def?.category === 'land') this.roadDirty = true; }
   syncRoads(force = false) {

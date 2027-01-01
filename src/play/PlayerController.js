@@ -298,7 +298,7 @@ export class PlayerController {
     if (this.punch && !PUNCH_KEEP.has(s) && s !== this.punch.from) this._endPunch();
     if (this.strike && s !== this.strike.def.state) this._endStrike(); if (this._charge && s !== 'windup') { if (this._charge.t < CHARGE.tap && PUNCH_AIR.has(s)) this._punchWait = this._t.punchBuffer; this._charge = null; } // he jumped before it was more than a press: a jump kick
     if (!RUN_AIR.has(s)) { this.sprinting = this._runFade = false; this._airCap = 0; }
-    this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1; if (s !== 'fall' && s !== 'glide' && s !== 'wallslide' || this.grounded) this._airPunched = false;
+    this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1; this._steppedOff = false; if (s !== 'fall' && s !== 'glide' && s !== 'wallslide' || this.grounded) this._airPunched = false;
     this.model?.onState?.(s, this.prevState);
   }
   setScale(s) {
@@ -1275,6 +1275,7 @@ export class PlayerController {
     else if (this.state === 'twirl' && this.vel.y < 0 && input.jump?.held) g *= t.twirlGravity;
     else if (Math.abs(this.vel.y) < t.apexVy && input.jump?.held && APEX_STATES.has(this.state)) g *= t.apexGravity;
     if (this._kickHang > 0) g *= t.kickGravity; // a kick that landed
+    if (this._steppedOff && this.vel.y <= 0) g *= Math.min(1, t.stepOffGravity - this.vel.y * (1 - t.stepOffGravity) / t.stepOffVy); // walked off something: it begins as gently as the top of a jump
     this.vel.y -= g * this._hang * dt;
     if (this.vel.y < -t.terminal) this.vel.y = -t.terminal;
     if (this.state === 'twirl' && input.jump?.held && this.vel.y < -t.twirlFallCap) this.vel.y = -t.twirlFallCap;
@@ -1416,13 +1417,20 @@ export class PlayerController {
     const s = this.scale, lo = this._t.lowHeight * s;
     let list = null; try { list = world.overlapCylinder(_c.set(this.pos.x, this.pos.y + lo - 0.02, this.pos.z), this.radius * 0.92, this.height - lo, MASK.SOLID, _st); } catch (e) { list = null; }
     if (!list) return true;
-    for (let i = 0; i < list.length; i++) { const c = list[i]; if (c.flags?.oneWay || (this.mounted && c.owner === this.mounted)) continue; if (c.minY > this.pos.y + lo - 0.05) return false; }
+    for (let i = 0; i < list.length; i++) { const c = list[i]; if (c.flags?.oneWay || (this.mounted && c.owner === this.mounted)) continue; if (this._overhead(c, lo)) return false; }
     return true;
+  }
+  // Is c over his head, rather than beside him? Asked of its underside right there: a roof that slopes reaches lower elsewhere
+  _overhead(c, lo) {
+    if (c.minY > this.pos.y + lo - 0.05) return true; if (!c.curvedBot) return false;
+    const from = this.pos.y + lo * 0.6, to = this.pos.y + this.height;
+    for (let k = 0; k < 9; k++) { const a = k * Math.PI / 4, r = k ? this.radius * 0.9 : 0, x = this.pos.x + Math.cos(a) * r, z = this.pos.z + Math.sin(a) * r; if (!c.contains(x, z)) continue; const b = c.worldBottom(x, z); if (b > from && b < to && c.worldTop(x, z) > b) return true; }
+    return false;
   }
   _ceilingLow() { return this.lowered && !this._canStand(); }
   _capsule(t) {
     const want = LOW_STATES.has(this.state) || this._squat || this._charge?.kind === 'skykick'; // the boot drawn back is wound up low, whatever he did before
-    if (want) { this.lowered = true; this._forcedLow = false; }
+    if (want) { this.lowered = true; this._forcedLow = (this.state === 'crouch' || this.state === 'crouchslide') && !this._canStand(); } // under a low roof he stays down, whether crouch is held or not
     else if (this.lowered) {
       if (this._canStand()) { this.lowered = false; this._forcedLow = false; }
       else { this._forcedLow = true; if (this.grounded && !AIR_STATES.has(this.state) && this.state !== 'swim' && !CLIMB_STATES.has(this.state)) this.setState(this.hSpeed > 3 ? 'crouchslide' : 'crouch'); }
@@ -1537,7 +1545,7 @@ export class PlayerController {
       this.grounded = false;
       if (wasGrounded && !AIR_STATES.has(this.state) && this.state !== 'swim' && !SUIT_KEEP.has(this.state) && !SUIT_AIR.has(this.state)) {
         this._rollAir = this.state === 'roll';
-        if (this.state === 'slide' && !this._feetFirst) this.setState('dive'); else this.setState('fall');
+        if (this.state === 'slide' && !this._feetFirst) this.setState('dive'); else { this.setState('fall'); this._steppedOff = true; }
         // walked / slid off moving ground: keep its momentum
         if (pv && (pv.x || pv.z) && !onPlanet) { this.vel.x += pv.x; this.vel.z += pv.z; this.airBase.set(pv.x, 0, pv.z); }
         // ran off the top of a steep ramp: keep the upward momentum the slope gave us
@@ -1749,6 +1757,7 @@ export class PlayerController {
       }
     }
     if (!embedded) { this._embedT = 0; return; }
+    if (!this.lowered && !this.mounted && !this._canStand() && this.grounded) { this.lowered = true; this._forcedLow = true; this._embedT = 0; return; } // a roof too low to stand under: down he goes, never up through it
     this._embedT += dt;
     if (this._embedT < 0.12) return;
     this._embedT = 0;

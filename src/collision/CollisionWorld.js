@@ -39,6 +39,7 @@ const skipFor = (c, opts) => {
   return false;
 };
 
+const LAYER = 0.3; // metres: thicker than this is no layer (flags.layer)
 export class CollisionWorld {
   constructor(opts = {}) {
     this.cell = opts.cellSize ?? 4;
@@ -202,12 +203,13 @@ export class CollisionWorld {
     const m = r + 0.6;
     const raw = this.query(Math.min(p.x, p.x + tdx) - m, Math.min(p.z, p.z + tdz) - m, Math.max(p.x, p.x + tdx) + m, Math.max(p.z, p.z + tdz) + m);
     const yLo = Math.min(p.y, p.y + tdy) - snap - step - 0.5, yHi = Math.max(p.y, p.y + tdy) + H + 0.5;
-    const cands = body._cands || (body._cands = []); cands.length = 0;
+    const cands = body._cands || (body._cands = []); cands.length = 0; let layers = null;
     let hasField=false;
     for (const c of raw) {
       if (c.owner && c.owner === owner) continue;
       if (ignore && (ignore === c.owner || (typeof ignore.has==='function' && ignore.has(c.owner)))) continue;
       if (c.maxY < yLo || c.minY > yHi) continue;
+      if (c.flags.layer) { if (c.enabled && c.solid) (layers ||= []).push(c); continue; }
       cands.push(c);
       if(c.shape==='surface' && c.solid && !c.moving && !c.flags.oneWay)hasField=true;
     }
@@ -254,7 +256,7 @@ export class CollisionWorld {
         if(len>hl+m){
           for(const c of this.query(Math.min(ax,p.x)-r,Math.min(az,p.z)-r,Math.max(ax,p.x)+r,Math.max(az,p.z)+r)){
             if(c.owner && (c.owner===owner || ignore===c.owner || (typeof ignore?.has==='function'&&ignore.has(c.owner))))continue;
-            if(!cands.includes(c))cands.push(c);
+            if(!c.flags.layer&&!cands.includes(c))cands.push(c);
           }
         }
         for(const c of cands){
@@ -276,6 +278,15 @@ export class CollisionWorld {
     }
 
     if (!body.squeezedBy) this._moverClear(body, cands, r, H, step);
+
+    // a thin layer on the ground (a carpet of road): never a wall, a lip or a slope. One moves over the land, only so much higher
+    if (layers && v.y <= 0) {
+      const top = this._layerTop(layers, p.x, p.z);
+      if (gBest ? top > p.y && top < p.y + LAYER : top > p.y - 1e-4 && ay >= top - 0.02) {
+        if (!gBest) { gBest = this.groundAt(p.x, p.z, top, LAYER, { ignore: owner })?.collider || null; if (gBest) { if (!wasGrounded) { body.landed = true; body.landingSpeed = Math.max(0, -v.y); } v.y = 0; } }
+        if (gBest) p.y = top;
+      }
+    }
 
     // ground results
     if (gBest) {
@@ -1000,10 +1011,12 @@ export class CollisionWorld {
 
   // ---------------------------------------------------------------- queries
   // highest solid (incl. oneWay) top at (x,z) within [yFrom - maxDrop, yFrom + 0.05]
+  _layerTop(list, x, z) { let y = -Infinity; for (const c of list) { const l = c.toLocal(x, z, _l); if (c.closestLocal(l[0], l[1], _q) < 1e-6) y = Math.max(y, c.topLocal(l[0], l[1])); } return y; }
   groundAt(x, z, yFrom = Infinity, maxDrop = Infinity, opts = {}) {
     const list = this.query(x - 0.01, z - 0.01, x + 0.01, z + 0.01);
-    let best = null, bestY = -Infinity;
+    let best = null, bestY = -Infinity, layers = null;
     for (const c of list) {
+      if (c.flags.layer) { if (c.solid && !(opts.ignore && (opts.ignore === c.owner || (typeof opts.ignore.has === 'function' && opts.ignore.has(c.owner))))) (layers ||= []).push(c); continue; }
       if (!c.solid) { if (!(opts.water && c.flags.water)) continue; }
       if (opts.ignore && (opts.ignore === c.owner || (typeof opts.ignore.has==='function'&&opts.ignore.has(c.owner)))) continue;
       const l = c.toLocal(x, z, _l); if (c.closestLocal(l[0], l[1], _q) > 1e-6) continue;
@@ -1012,6 +1025,7 @@ export class CollisionWorld {
       if (top > bestY) { bestY = top; best = c; }
     }
     if (!best) return null;
+    if (layers) { const top = this._layerTop(layers, x, z); if (top > bestY && top < bestY + LAYER) bestY = top; }
     return { y: bestY, normal: best.normalAt(x, z, new THREE.Vector3()), collider: best };
   }
   // first hit along a ray. opts: {ignore (owner | Set | collider), skipOneWay, camera (skip camIgnore / oneWay / water), filter(c)}
@@ -1099,7 +1113,7 @@ export class CollisionWorld {
     const raw = this.query(Math.min(p.x, p.x + ux * dist) - m, Math.min(p.z, p.z + uz * dist) - m, Math.max(p.x, p.x + ux * dist) + m, Math.max(p.z, p.z + uz * dist) + m);
     const C = []; const feet = p.y, head = p.y + H;
     for (const c of raw) {
-      if (!c.solid || c.flags.oneWay || (own && c.owner === own) || skipFor(c, ig)) continue;
+      if (!c.solid || c.flags.oneWay || c.flags.layer || (own && c.owner === own) || skipFor(c, ig)) continue;
       if (c.maxY <= feet + step || c.minY >= head - 0.02) continue;
       C.push(c);
     }
@@ -1151,7 +1165,7 @@ export class CollisionWorld {
     const list = this.query(pos.x - r, pos.z - r, pos.x + r, pos.z + r);
     const feet = pos.y, head = pos.y + h;
     for (const c of list) {
-      if (!c.solid || c.flags.oneWay || skipFor(c, opts) || (opts.owner && c.owner === opts.owner)) continue;
+      if (!c.solid || c.flags.oneWay || c.flags.layer || skipFor(c, opts) || (opts.owner && c.owner === opts.owner)) continue;
       if (c.maxY <= feet + clear || c.minY >= head - skin) continue;
       if (!c.cylOverlap(pos.x, pos.z, rr, feet + clear, head - skin)) continue;
       return c;
