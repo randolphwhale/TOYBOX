@@ -123,7 +123,7 @@ const FRAG = /* glsl */`
       if (uFree > 0.5) { if (z < ends || zz < ends) { off = vec2(0.0); zz = z; } } // whatever is inside a hanging body keeps its place: bent, it would show beside itself
       else { off *= clamp((min(zz, ends) - m) / max(room, 0.05), 0.0, 1.0); zz = farAt(clamp(uv + off, 0.002, 0.998)); if (zz < m) { off = vec2(0.0); zz = z; } }
       reach_ = max(min(zz, ends) - m, 0.0) * dist / m; spot = vW - V * reach_; if (zz < ends) { up = flatAt(uv, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); low = reach_ * max(V.y, 0.25); }
-      vec3 h = spot - uHero.xyz; held = (1.0 - smoothstep(0.7, 1.1, length(h.xz) / uHero.w)) * smoothstep(0.02, 0.12, h.y) * (1.0 - smoothstep(2.5, 2.9, h.y / uHero.w)); // Lad himself
+      vec3 h = vW - V * ((zz - m) * dist / m) - uHero.xyz; /* (the thing that is really seen there: measured to the far side of the water instead, the whole stretch of it beside him lost its colour, like a door) */ held = (1.0 - smoothstep(0.5, 1.6, zz - ends)) * (1.0 - smoothstep(0.7, 1.1, length(h.xz) / uHero.w)) * smoothstep(0.02, 0.12, h.y) * (1.0 - smoothstep(2.5, 2.9, h.y / uHero.w)); // Lad himself
     } else { reach_ = max(bed.g, 0.0) / max(V.y, 0.3); if (vOpen.x > 0.5) reach_ = min(reach_, uThick); }
     if (uFree > 0.5) reach_ = 2.6; // one even colour, edge to edge
     float murk = 1.0 - exp(-(reach_ * 0.20 + 0.20) * uClear); col = mix(mix(uShal, uMid, smoothstep(0.05, 0.5, murk)), uDeep, smoothstep(0.45, 1.0, murk)); al = murk * 0.94; if (uFree > 0.5) { col = uMid; al = 0.62; }

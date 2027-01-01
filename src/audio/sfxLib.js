@@ -5,6 +5,10 @@
 //          SFX_GROUPS (name lists per category, for docs / the sound browser).
 import { tone, noise, arp, N } from './core.js';
 
+// bubbles: soft notes that slide up, out of step and in no order of pitch, or they would play a scale. drops: small high ones that fall back on the water, ever fainter
+const bubbles = (o, t, p, n, over, lo, hi, vol) => { for (let i = 0; i < n; i++) { const k = Math.pow((i + Math.random() * 1.4) / (n + 0.4), 1.15), f = (lo + (hi - lo) * (k * 0.25 + Math.pow(Math.random(), 1.4) * 0.75)) * p, d = 0.045 + 24 / f * (0.7 + Math.random() * 0.6); tone(o, t + k * over, { type: 'sine', f, f2: f * (1.35 + Math.random() * 0.4), dur: d, vol: vol * (1 - 0.65 * k), attack: 0.006 }); } };
+const drops = (o, t, p, n, over, vol) => { for (let i = 0; i < n; i++) { const k = (i + Math.random()) / n, f = (950 + 1300 * Math.random()) * p; tone(o, t + k * over, { type: 'sine', f, f2: f * 1.28, dur: 0.035 + Math.random() * 0.03, vol: vol * (1 - 0.7 * k) * (0.6 + 0.4 * Math.random()), attack: 0.003 }); } };
+
 const R = {
   // ===================== classic (pre-W3) =====================
   jump: (o, t, p) => tone(o, t, { type: 'square', f: 300 * p, f2: 620 * p, dur: 0.14, vol: 0.16, filter: 2800 }),
@@ -49,6 +53,18 @@ const R = {
   arcade: (o, t, p) => arp(o, t, [0, 7, 12, 16, 19, 24], { step: 0.05, type: 'square', vol: 0.08, dur: 0.08, p, filter: 4000 }),
   blip: (o, t, p) => tone(o, t, { type: 'square', f: 880 * p, dur: 0.04, vol: 0.08, filter: 5000 }),
   pinball: (o, t, p) => { tone(o, t, { type: 'square', f: 1568 * p, dur: 0.05, vol: 0.08, filter: 5000 }); tone(o, t + 0.05, { type: 'square', f: 2093 * p, dur: 0.07, vol: 0.08, filter: 5000 }); },
+
+  // ===================== water, for the successor (w, 1 Jan 2027) =====================
+  // What one hears of water is air caught in it: every bubble is a short soft note that slides up. Deep water swallows him: a soft blow, a wash that closes over him,
+  // then a trail of low bubbles. Thin water has no depth to ring: a bright slap and a few drops. Every one is kept in three versions.
+  water_in: (o, t, p) => { tone(o, t, { type: 'sine', f: 150 * p, f2: 52 * p, dur: 0.26, vol: 0.25, attack: 0.004 }); noise(o, t, { dur: 0.16, vol: 0.16, f: 3000 * p, f2: 700, q: 0.5, attack: 0.004 }); noise(o, t + 0.05, { dur: 0.62, vol: 0.18, f: 1500 * p, f2: 240, q: 0.6, attack: 0.07 });
+    bubbles(o, t + 0.13, p, 11, 0.62, 240, 720, 0.085); drops(o, t + 0.30, p, 5, 0.42, 0.030); },
+  water_slip: (o, t, p) => { tone(o, t, { type: 'sine', f: 190 * p, f2: 90 * p, dur: 0.16, vol: 0.14, attack: 0.012 }); noise(o, t, { dur: 0.34, vol: 0.13, f: 1700 * p, f2: 380, q: 0.6, attack: 0.03 }); bubbles(o, t + 0.07, p, 5, 0.3, 340, 820, 0.06); },
+  water_duck: (o, t, p) => { tone(o, t, { type: 'sine', f: 420 * p, f2: 150 * p, dur: 0.14, vol: 0.16, attack: 0.01 }); noise(o, t, { dur: 0.26, vol: 0.09, f: 900 * p, f2: 260, q: 0.7, attack: 0.03 }); bubbles(o, t + 0.1, p, 6, 0.36, 260, 620, 0.07); },
+  water_out: (o, t, p) => { noise(o, t, { dur: 0.3, vol: 0.20, type: 'bandpass', f: 520 * p, f2: 1900 * p, q: 0.7, attack: 0.07 }); tone(o, t, { type: 'sine', f: 170 * p, f2: 380 * p, dur: 0.15, vol: 0.13, attack: 0.02 }); drops(o, t + 0.14, p, 9, 0.5, 0.045); noise(o, t + 0.24, { dur: 0.34, vol: 0.03, type: 'highpass', f: 3200, q: 0.5, attack: 0.12 }); },
+  water_stroke: (o, t, p) => { noise(o, t, { dur: 0.34, vol: 0.21, f: 320 * p, f2: 820 * p, q: 0.8, attack: 0.11 }); bubbles(o, t + 0.12, p, 4, 0.24, 300, 640, 0.075); },
+  water_step: (o, t, p) => { noise(o, t, { dur: 0.085, vol: 0.20, type: 'bandpass', f: 1500 * p, f2: 900 * p, q: 0.7, attack: 0.006 }); tone(o, t, { type: 'sine', f: 330 * p, f2: 520 * p, dur: 0.06, vol: 0.09, attack: 0.006 }); drops(o, t + 0.045, p, 3, 0.11, 0.045); },
+  water_slap: (o, t, p) => { noise(o, t, { dur: 0.2, vol: 0.28, type: 'bandpass', f: 1900 * p, f2: 800 * p, q: 0.5, attack: 0.004 }); tone(o, t, { type: 'sine', f: 240 * p, f2: 110 * p, dur: 0.09, vol: 0.17, attack: 0.004 }); drops(o, t + 0.09, p, 8, 0.34, 0.05); },
 
   // ===================== W3-11: names that used to be aliases now have their own voice =====================
   swing: (o, t, p) => { noise(o, t, { dur: 0.16, vol: 0.24, type: 'bandpass', f: 900 * p, f2: 2600 * p, q: 2.2, attack: 0.03 }); tone(o, t, { type: 'sine', f: 300 * p, f2: 180 * p, dur: 0.12, vol: 0.05 }); },
@@ -244,7 +260,7 @@ export const SFX_ALIAS = {
   sword_swing: 'swing', sword: 'swing', hit: 'enemy_hit', block: 'shield_block', zap_hit: 'shock', electric: 'shock', ice: 'freeze', fireball: 'fire', spell: 'cast',
   click: 'ui_click', hover: 'ui_hover', back: 'ui_back', open: 'ui_open', close: 'ui_close', error: 'ui_error', confirm: 'ui_confirm', select: 'ui_select', place: 'ui_place', delete: 'ui_delete',
   undo: 'ui_undo', redo: 'ui_redo', save: 'ui_save', notify: 'ui_notify', purchase: 'ui_purchase', buy: 'ui_purchase', page: 'ui_page', tab: 'ui_tab', type: 'ui_type', start: 'ui_start',
-  step: 'step_grass', footstep: 'step_grass', triple_jump: 'jump_triple', walljump: 'wall_kick', wall_jump: 'wall_kick', longjump: 'long_jump', climb: 'ladder', swim: 'swim_stroke', grab: 'ledge_grab',
+  step: 'step_grass', footstep: 'step_grass', triple_jump: 'jump_triple', walljump: 'wall_kick', wall_jump: 'wall_kick', longjump: 'long_jump', climb: 'ladder', swim: 'water_stroke', grab: 'ledge_grab',
   boost: 'kart_boost', drift: 'kart_drift', item: 'kart_item', item_box: 'kart_item_get', bump: 'kart_bump', spinout: 'kart_spinout', go: 'countdown_go', beep: 'countdown', finish: 'finish_line',
   levelup: 'level_up', capture: 'capture_ok', flip: 'card_flip', draw: 'card_draw', shuffle: 'card_shuffle', foil: 'card_foil', register: 'cash', coin_bag: 'cash', bite: 'fish_bite', catch: 'fish_catch',
   quest: 'quest_accept', quest_complete: 'quest_done', dialogue: 'talk', chest: 'chest_open', treasure: 'chest_open', medal: 'medal_bronze', tick: 'timer_tick', gem: 'gem_ring', bonk: 'kart_bump',

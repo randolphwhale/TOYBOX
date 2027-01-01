@@ -205,12 +205,12 @@ export function createWater(ctx) {
   // every stride, and now and then a faint ring while he stands in it
   const foot = new THREE.Vector3(), low = {}, spot = new THREE.Vector3();
   function wade(p, tr, up, dt) {
-    const k = p.scale || 1, s = p.mounted || p.riding ? null : sampleWater(ctx, foot.copy(p.pos).addScaledVector(up, 0.04 * k), low), was = tr.feet; if (!s || s.liquid === 'lava') { if (was && p.vel) { const out = point.copy(p.vel).dot(up); if (out > 2) { wet(was.at, was.normal, was.fresh, 0.34, 6, 1.2, k); p._audio?.('splash', { pitch: 1.5, volume: 0.22 }); } } tr.feet = null; return; }
+    const k = p.scale || 1, s = p.mounted || p.riding ? null : sampleWater(ctx, foot.copy(p.pos).addScaledVector(up, 0.04 * k), low), was = tr.feet; if (!s || s.liquid === 'lava') { if (was && p.vel) { const out = point.copy(p.vel).dot(up); if (out > 2) { wet(was.at, was.normal, was.fresh, 0.34, 6, 1.2, k); p._audio?.('water_step', { pitch: 1.15, volume: 0.8 }); } } tr.feet = null; return; }
     const at = surfacePoint(s, foot, was?.at || new THREE.Vector3()), fresh = !!s.body?.cfg?.fresh, normal = (was?.normal || new THREE.Vector3()).copy(s.exitNormal), v = point.copy(p.vel || _v.set(0, 0, 0)).sub(s.vel), down = -v.dot(normal), run = v.projectOnPlane(normal).length();
-    if (!was) { const hit = Math.min(1, Math.max(0, down) / 14); wet(at, normal, fresh, 0.34 + 0.5 * hit, 5 + Math.round(hit * 12), 1.4 + 2.4 * hit, k); p._audio?.('splash', { pitch: 1.45 - 0.35 * hit, volume: 0.25 + 0.45 * hit }); tr.feet = { at, normal, fresh, gone: 0, still: 0, side: 1 }; return; }
+    if (!was) { const hit = Math.min(1, Math.max(0, down) / 14); wet(at, normal, fresh, 0.34 + 0.5 * hit, 5 + Math.round(hit * 12), 1.4 + 2.4 * hit, k); if (hit > 0.3) p._audio?.('water_slap', { pitch: 1.1 - 0.15 * hit, volume: 0.45 + 0.5 * hit }); else p._audio?.('water_step', { volume: 0.9 }); tr.feet = { at, normal, fresh, gone: 0, still: 0, side: 1 }; return; }
     was.fresh = fresh; if (run > 0.6) { was.still = 0; was.gone += run * dt; } else was.still += dt;
     const stride = (0.75 + 0.05 * run) * k; // longer steps when he runs
-    if (was.gone > stride) { was.gone = 0; was.side = -was.side; const q = Math.min(1, run / 9); spot.crossVectors(normal, v).normalize().multiplyScalar(0.13 * k * was.side).add(at); wet(spot, normal, fresh, 0.22 + 0.14 * q, 2 + Math.round(5 * q), 0.9 + 1.5 * q, k); p._audio?.('splash', { pitch: 1.75 + 0.12 * was.side, volume: 0.08 + 0.12 * q }); }
+    if (was.gone > stride) { was.gone = 0; was.side = -was.side; const q = Math.min(1, run / 9); spot.crossVectors(normal, v).normalize().multiplyScalar(0.13 * k * was.side).add(at); wet(spot, normal, fresh, 0.22 + 0.14 * q, 2 + Math.round(5 * q), 0.9 + 1.5 * q, k); p._audio?.('water_step', { pitch: 1 + 0.06 * was.side, volume: 0.35 + 0.35 * q }); }
     else if (was.still > 1.3) { was.still = 0; if (fresh) dip(at, 0.2); else fx.ring(at, normal, 0.28 * k, 0.3); }
   }
   function wet(at, normal, fresh, ring, count, speed, k) {
