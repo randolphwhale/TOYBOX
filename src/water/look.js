@@ -204,9 +204,12 @@ function surface(kind, U, back) {
         #include <opaque_fragment>`)
       // own colour, and what is behind it: there already, so only the difference that bending and dyeing make is added
       .replace('#include <premultiplied_alpha_fragment>', `gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.rgb += more; if (uGrabOn > 0.5) { vec2 uv = gl_FragCoord.xy / uView.xy; vec3 seen = textureLod(uGrab, clamp(uv + off, 0.002, 0.998), 0.0).rgb; seen = mix(seen, dot(seen, vec3(0.35, 0.45, 0.2)) * vec3(0.30, 1.35, 1.75), stain); // earth and stone turn blue, not grey
-        gl_FragColor.rgb += (seen * dye - textureLod(uGrab, uv, 0.0).rgb) * (1.0 - gl_FragColor.a); }
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, mir, mirA); gl_FragColor.a = 1.0 - (1.0 - gl_FragColor.a) * (1.0 - mirA);
-        if (!(abs(gl_FragColor.r) + abs(gl_FragColor.g) + abs(gl_FragColor.b) < 1e3)) gl_FragColor = vec4(uMid * 0.5, 0.5);`);
+        // Never take away more than is there: where the edge of something runs through a dot, its four samples differ from the one copied colour, and a sample that is
+        // darker than that would end up below black, a black fleck. So as much of it as would have to be taken away is covered instead: the same colour comes out
+        vec3 there = max(textureLod(uGrab, uv, 0.0).rgb, 0.0), all_ = gl_FragColor.rgb + max(seen, 0.0) * dye * (1.0 - gl_FragColor.a), part = all_ / max(there, 1e-4); float keep = clamp(min(1.0 - gl_FragColor.a, min(part.r, min(part.g, part.b))), 0.0, 1.0);
+        gl_FragColor = vec4(max(all_ - there * keep, 0.0), 1.0 - keep); }
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, max(mir, 0.0), mirA); gl_FragColor.a = 1.0 - (1.0 - gl_FragColor.a) * (1.0 - mirA);
+        uvec3 odd = floatBitsToUint(gl_FragColor.rgb) & 0x7f800000u; if (max(odd.r, max(odd.g, odd.b)) == 0x7f800000u || max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) > 1e3) gl_FragColor = vec4(uMid * 0.5, 0.5);`);
   };
   mat.customProgramCacheKey = () => 'tbSea4' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = true; return mat;
 }

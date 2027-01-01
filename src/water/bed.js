@@ -59,6 +59,10 @@ export function bedMap({ x0, z0, w, d, top, bottom, inside, solids = [], pools =
   let lying = 0, wet = 0;
   for (let k = 0; k < N; k++) { const own = low(X(k % nx), Z((k / nx) | 0)), g = Math.max(own, ground[k]), on = ground[k] > own - 0.06 ? 1 : 0;
     data[k * 4] = far(near[0], k) * (state[k] === 1 ? -1 : 1); data[k * 4 + 1] = state[k] === 1 ? 0 : top - g; data[k * 4 + 2] = far(near[1], k) * (state[k] === 2 ? -1 : 1); data[k * 4 + 3] = state[k] === 1 ? 1 : on; if (!state[k]) { wet++; lying += on; } }
+  // the walls round a body that reaches past this surface belong to it up to half their thickness: else a strip of this surface shows along them, in mid-water
+  if (under.length) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (state[k] !== 1) continue; let gone = 9, sea = 9;
+    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const q = b * nx + a, D = Math.hypot(di, dj); if (state[q] === 0) sea = Math.min(sea, D); else if (state[q] === 2 && D < gone && lost(X(a), Z(b))) gone = D; }
+    if (gone < sea) data[k * 4 + 2] = -cell; }
   // land has no depth of its own: it takes that of the water nearest to it, so that the colour runs on unbroken where the shader looks in at an angle
   let edge = []; const has = new Uint8Array(N); for (let k = 0; k < N; k++) if (state[k] !== 1) { has[k] = 1; edge.push(k); }
   while (edge.length) { const next = []; for (const k of edge) { const i = k % nx, j = (k / nx) | 0; for (const [a, b] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) { if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const q = b * nx + a; if (has[q]) continue; has[q] = 1; data[q * 4 + 1] = data[k * 4 + 1]; next.push(q); } } edge = next; }
