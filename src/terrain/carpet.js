@@ -58,6 +58,15 @@ export function groundUnder(roots, lines, { upAt } = {}) { const g = new Ground(
 
 const clip = (poly, o, n, slack) => { const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], da = dot(sub(a.p, o), n) + slack, db = dot(sub(b.p, o), n) + slack; if (da >= 0) out.push(a); if (da >= 0 !== db >= 0) { const t = da / (da - db); out.push({ p: mix(a.p, b.p, t), n: mix(a.n, b.n, t) }); } } return out; };
 export const THICK = { tarmac: 0.09, rainbow: 0.11, path: 0 }; const THIN = 0.22, DOWN = 0.06;
+// what is left of a piece of land once the part lying close under the triangle H is taken out (first along the line where the two meet, so that what shows is cut as little as can be)
+const UNDER = 0.008, CAVE = 1.2, size = (p, u) => { let x = 0; for (let i = 2; i < p.length; i++) x += Math.abs(dot(cross(sub(p[i - 1].p, p[0].p), sub(p[i].p, p[0].p)), u)) / 2; return x; };
+const span = (p, q, u) => { const r = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity]; for (const v of p) [q.l, q.t, u].forEach((n, i) => { const d = dot(v.p, n); if (d < r[i * 2]) r[i * 2] = d; if (d > r[i * 2 + 1]) r[i * 2 + 1] = d; }); return r; };
+function without(poly, H, u) {
+  const C = [H.a, H.b, H.c], mid = mul(add(add(H.a, H.b), H.c), 1 / 3), walls = [[sub(H.a, mul(H.f, UNDER)), mul(H.f, -1)]]; for (let i = 0; i < 3; i++) { const o = C[i], x = cross(u, sub(C[(i + 1) % 3], o)), l = len(x); if (l < 1e-9) return [poly]; const n = mul(x, 1 / l); walls.push([o, dot(sub(mid, o), n) < 0 ? mul(n, -1) : n]); }
+  let rest = poly; for (const [o, n] of walls) { rest = clip(rest, o, n, 0); if (rest.length < 3) return [poly]; } if (size(rest, u) < 1e-5) return [poly];
+  const c = mul(rest.reduce((s, v) => add(s, v.p), [0, 0, 0]), 1 / rest.length); if (dot(sub(H.a, c), H.f) / dot(H.f, u) > CAVE) return [poly]; // (a bridge, or the roof of a cave)
+  const out = []; rest = poly; for (const [o, n] of walls) { const q = clip(rest, o, mul(n, -1), 0); if (q.length > 2 && size(q, u) > 1e-6) out.push(q); rest = clip(rest, o, n, 0); if (rest.length < 3) break; } return out;
+}
 const LAP = 0.04, LIFT = 0.012; // it reaches so far under what it meets, and lies so high
 export function carpetPieces(line, ground, { kerbs = 'none' } = {}) {
   const out = new Map(), A = line.at, mark = marksOf(line, kerbs), rows = A.map((q) => (q.empty && !q.gone ? null : ground.across(q))), leans = A.some((q) => !q.gone && q.u[1] < 0.985), high = THICK[line.look] * (leans ? THIN : 1), solids = [], rims = new Map(); let block = null, from = 0;
@@ -76,7 +85,7 @@ export function carpetPieces(line, ground, { kerbs = 'none' } = {}) {
     const layer = (x, t) => { if (!high) return [0, 0, 0]; const k = (p, q) => p + (q - p) * t, right = k(lo[0], lo[1]), left = k(hi[0], hi[1]), h = a.h + (b.h - a.h) * t, w = ma.from >= 0 ? ma.from : mb.from, e = k(ma.e, mb.e); let d = Math.min(cl ? 9 : x - right, ch ? 9 : left - x); if (e < 40) d = Math.min(d, Math.abs(x) > w ? e : Math.hypot(e, w - Math.abs(x)));
       const s = d <= 1e-4 ? 0 : d < BEVEL[0] ? d / BEVEL[0] * 0.62 : d < BEVEL[1] ? 0.62 + 0.38 * (d - BEVEL[0]) / (BEVEL[1] - BEVEL[0]) : 1, kw = x > 0 ? k(ma.k[1], mb.k[1]) : k(ma.k[3], mb.k[3]), kd = x > 0 ? left - x : x - right; return [s * high - (1 - s) * DOWN * (leans ? 0.4 : 1) + (kw > 0.05 ? kerbLift(kd / kw) * Math.min(1, high / 0.09) * s : 0), 1 - s, high + (kw > 0.05 ? kerbLift(kd / kw) * Math.min(1, high / 0.09) : 0)]; };
     const past = (T, o, n, s) => { const x = n[0], y = n[1], z = n[2], w = o[0] * x + o[1] * y + o[2] * z - s; return T.a[0] * x + T.a[1] * y + T.a[2] * z < w && T.b[0] * x + T.b[1] * y + T.b[2] * z < w && T.c[0] * x + T.c[1] * y + T.c[2] * z < w; }, back = mul(b.t, -1); // (most of the land close by is not under this stretch: that is seen at once)
-    for (const T of list) {
+    let tall = null; for (const T of list) {
       if (dot(T.f, u) < STEEP || past(T, a.p, a.t, 0.002) || past(T, b.p, back, 0.002) || past(T, pl, nl, LAP) || past(T, ph, nh, LAP)) continue; let poly = [{ p: T.a, n: T.na }, { p: T.b, n: T.nb }, { p: T.c, n: T.nc }];
       for (const [o, n, s] of [[a.p, a.t, 0.002], [b.p, mul(b.t, -1), 0.002], [pl, nl, cl ? LAP : 0], [ph, nh, ch ? LAP : 0]]) { poly = clip(poly, o, n, s); if (poly.length < 3) break; } if (poly.length < 3) continue;
       // is this the land the road lies on, and not a cave under it or a bridge over it?
@@ -86,8 +95,12 @@ export function carpetPieces(line, ground, { kerbs = 'none' } = {}) {
       // (a wide piece of land may run on under a hill: then it is taken apart, until each part lies either under it or beside it)
       const parts = [], sort = (p, deep) => { const c = middle(p), yes = lies(c); let lo = 0, hi = 0, mixed = false; for (const v of p) { const x = dot(sub(v.p, c), a.l); if (x < lo) lo = x; if (x > hi) hi = x; } if (hi - lo > 0.6 && deep) for (const v of p) if (lies(mix(v.p, c, 0.02)) !== yes) { mixed = true; break; } if (!mixed) { if (yes) parts.push(p); return; } const o = add(c, mul(a.l, (lo + hi) / 2)); for (const n of [a.l, mul(a.l, -1)]) { const q = clip(p, o, n, 0); if (q.length > 2) sort(q, deep - 1); } };
       sort(poly, 6); if (!parts.length) continue;
+      // (and where it goes in under other land it ends there: a sheet left running on below would peep out past the road's side)
+      let open = parts; const over = [], [x0, x1, z0, z1, y0] = span(parts.flat(), a, u); tall ||= list.filter((H) => dot(H.f, u) >= STEEP).map((H) => [H, span([{ p: H.a }, { p: H.b }, { p: H.c }], a, u)]); for (const [H, k] of tall) if (H !== T && k[0] < x1 && k[1] > x0 && k[2] < z1 && k[3] > z0 && k[5] > y0 + UNDER) { let up = 0, down = 0; for (const p of parts) for (const v of p) { const d = dot(sub(H.a, v.p), H.f); if (d > UNDER) down++; else up++; } if (down) over.push([H, up]); }
+      over.sort((p, q) => !!q[1] - !!p[1]); for (const [H] of over) open = open.flatMap((p) => without(p, H, u));
+      if (!open.length) continue;
       let d = out.get(T.owner); if (!d) out.set(T.owner, d = new Drawer());
-      let polys = parts; for (const [o, n] of cuts) polys = polys.flatMap((p) => { let more = 0, less = 0; for (const v of p) { const x = dot(sub(v.p, o), n); if (x > 1e-5) more++; else if (x < -1e-5) less++; } if (!more || !less) return [p]; return [clip(p, o, n, 0), clip(p, o, mul(n, -1), 0)].filter((q) => q.length > 2); });
+      let polys = open; for (const [o, n] of cuts) polys = polys.flatMap((p) => { let more = 0, less = 0; for (const v of p) { const x = dot(sub(v.p, o), n); if (x > 1e-5) more++; else if (x < -1e-5) less++; } if (!more || !less) return [p]; return [clip(p, o, n, 0), clip(p, o, mul(n, -1), 0)].filter((q) => q.length > 2); });
       for (const part of polys) {
         const tops = [], ids = part.map((v) => { const { t, x } = L(v.p), h = a.h + (b.h - a.h) * t, k = (p, q) => p + (q - p) * t, [y, r, flat] = layer(x, t), n = r ? norm(add(norm(v.n), mul(mix(a.l, b.l, t), Math.sign(x) * r * 1.3))) : norm(v.n), cut = Math.max(cl ? clamp(1 - (x - k(lo[0], lo[1])) / 1.5, 0, 1) : 0, ch ? clamp(1 - (k(hi[0], hi[1]) - x) / 1.5, 0, 1) : 0), p = add(v.p, mul(t < 1e-5 ? a.u : t > 1 - 1e-5 ? b.u : norm(mix(a.u, b.u, t)), LIFT + y)); const firm = high ? add(p, mul(u, flat - y)) : null; tops.push({ p, firm, under: firm && sub(firm, mul(u, 0.4)), y, x, h, s: k(ma.along, mb.along) });
           return d.put(p, n, [x, h, k(ma.along, mb.along), Math.max(cut, k(ma.j, mb.j))], [k(ma.e, mb.e), ma.e < 90 ? ma.from : mb.from, TOP, 0], { k: ma.k.map((q, i) => k(q, mb.k[i])), dash: k(ma.dash, mb.dash) }); });

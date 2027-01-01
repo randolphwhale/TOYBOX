@@ -59,7 +59,6 @@ export const roadMode = drawnMode({
     return { top: [uiSlider('Width', p ? baseW(p) : a.prefs.width || LOOKS.find((l) => l.id === a.prefs.look).width, { soft: [2, 24], hard: [LEAST, MOST], step: 0.5, unit: 'm', tip: 'Every stretch without a width of its own', onCommit: (v) => { if (p) edit({ width: v }, 'Road width'); else a.setPref('width', v); } })], main: [
         p && pr.lay !== 'carpet' ? uiSlider('Lean into bends', +pr.autoBank || 0, { soft: [0, 100], hard: [0, 100], step: 5, unit: '%', onCommit: (v) => edit({ autoBank: v }, 'Lean into bends') }) : null,
         p && pr.lay !== 'carpet' ? uiToggle('Barriers', !!pr.rails, (on) => edit({ rails: on }, 'Barriers'), 'Along both sides; junctions stay open') : null,
-        p && pr.lay !== 'carpet' ? uiToggle('Pillars', !!pr.pillars, (on) => edit({ pillars: on }, 'Pillars'), 'Down to the land below') : null,
         p ? uiButton('Use as a track', () => useAsTrack(ed, p), { iconName: 'link', tip: 'Add a named Path Track along its middle: coins, enemies and platforms can ride the road' }) : null], sections: kids,
       tip: 'Click a point to set the width of the stretch after it, and how the road gets there. Purple dots do the same by dragging.', tipNew: 'Cross a road and they become a junction.' };
   },

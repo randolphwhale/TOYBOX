@@ -72,7 +72,7 @@ function post(d, look, e, at) { const w = look === 'rainbow' ? 0.07 : 0.09, top 
 export const railRuns = (line) => rimsOf(line).map((rim) => { const good = longRuns(rim, (e) => e.free && Math.abs(Math.abs(e.u) - e.q.h) < 0.01 && Math.abs(dot(e.out, e.q.l)) > 0.9, 2), out = []; let run = null; const n = rim.length, from = Math.max(0, rim.findIndex((e) => !good.has(e)));
   for (let k = 0; k <= n; k++) { const e = rim[(from + k) % n]; if (!good.has(e) || run && Math.sign(run.at(-1).u) !== Math.sign(e.u)) { run = null; if (!good.has(e)) continue; } if (!run) out.push(run = []); run.push(e); } return out.filter((r) => r.length > 1); }).flat();
 
-export function roadMesh(line, { colours, kerbs = 'none', rails = false, posts = [], home } = {}) {
+export function roadMesh(line, { colours, kerbs = 'none', rails = false, home } = {}) {
   const d = new Drawer(), A = line.at, mark = marksOf(line, kerbs), thick = line.thick, kerbed = A.some((q) => { const k = mark(q).k; return k[1] || k[3]; });
   // across it, from the right edge to the left. With kerbs: up onto them and down again
   const rows = (q, m) => { const lo = q.lo, hi = q.hi; if (!kerbed) return [[lo, 0], [lo * 0.6, 0], [0, 0], [hi * 0.6, 0], [hi, 0]]; const r = m.k[3], l = m.k[1], L = l ? KERB_HIGH : 0, R = r ? KERB_HIGH : 0; return [[lo, 0], [lo + r * 0.16, R], [lo + r, 0], [(lo + r) * 0.55, 0], [0, 0], [(hi - l) * 0.55, 0], [hi - l, 0], [hi - l * 0.16, L], [hi, 0]]; };
@@ -94,8 +94,6 @@ export function roadMesh(line, { colours, kerbs = 'none', rails = false, posts =
     let far = 0; const long = run.reduce((a, e, i) => a + (i ? len(sub(e.p, run[i - 1].p)) : 0), 0), gap = (long - 0.4) / Math.max(1, Math.round((long - 0.4) / POSTS)); let next = 0.2;
     run.forEach((e, i) => { if (!i) return; const w = run[i - 1], s = len(sub(e.p, w.p)); while (next <= far + s + 1e-6 && s > 1e-6) { const t = (next - far) / s; post(d, line.look, { p: add(w.p, mul(sub(e.p, w.p), t)), out: norm(add(mul(w.out, 1 - t), mul(e.out, t))), up: norm(add(mul(w.up, 1 - t), mul(e.up, t))) }, next); next += gap; } far += s; });
   }
-  for (const { top, foot, r } of posts) { const N = 12, y = norm(sub(top, foot)), x = norm(cross(y, Math.abs(y[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1])), z = cross(x, y), high = len(sub(top, foot)), ring = (h, k) => Array.from({ length: N + 1 }, (_, i) => { const a = i / N * Math.PI * 2, o = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))); return d.put(add(foot, add(mul(y, h), mul(o, r * k))), o, [0, 1, i / N * r, 0], [99, -1, line.look === 'tarmac' ? SIDE : POST, Math.min(h, high - h) + 0.12]); });
-    const rows = [[-0.4, 1.12], [high - 1.1 * r, 0.9], [high - 0.35 * r, 1.25], [high + 0.05, 1.5]].map((q) => ring(...q)); for (let k = 1; k < rows.length; k++) d.rows(rows[k - 1], rows[k]); }
   return d.mesh(roadMaterial(line.look, { colours }), home);
 }
 // The places of a closed rim that lie in a run at least so many metres long: a scrap of kerb in the corner between two roads is no kerb
@@ -111,13 +109,11 @@ export function bendOf(line) { // a bend counts as a whole: from where the road 
   return (s, i) => (on[i] && (ring || Math.min(s, line.long - s) > 1.2) ? 1 : 0);
 }
 
-// ---- what of it is solid: the road just as it is drawn, its barriers and its pillars. As colliders of the piece (collision/shapes.js)
-export function solidsOf(line, { rails = false, posts = [], scale = [1, 1, 1], home = (p, n) => [p, n] } = {}) {
+// ---- what of it is solid: the road just as it is drawn, and its barriers. As colliders of the piece (collision/shapes.js)
+export function solidsOf(line, { rails = false, home = (p, n) => [p, n] } = {}) {
   const out = [], flags = { solid: true, kartDeck: true, road: line.look }, put = (tris, f = flags) => out.push(solidOf(tris, home, f));
   for (const s of slabs(line)) put(s.tris);
   if (rails) for (const run of railRuns(line)) { let part = [], far = 0; const flush = () => { if (part.length > 1) put(wall(part), { solid: true, rail: true }); }; run.forEach((e, i) => { if (i) far += len(sub(e.p, run[i - 1].p)); part.push(e); if (far > 6) { flush(); part = [e]; far = 0; } }); flush(); }
-  // (a pillar stops being solid a little under the road: karts feel for walls through the road they stand on)
-  for (const { top, foot, r } of posts) { const a = home(top, [0, 1, 0])[0], b = home(foot, [0, 1, 0])[0]; out.push({ shape: 'cyl', offset: [b[0], b[1], b[2]], radius: r / Math.min(scale[0], scale[2]), h: Math.max(0.05, a[1] - b[1] - 0.7 / scale[1]), flags: { solid: true } }); }
   return out;
 }
 function wall(run) { const four = (e) => [[-0.12, -0.05], [-0.36, -0.05], [-0.36, RAIL_HIGH], [-0.12, RAIL_HIGH]].map(([o, y]) => add(e.p, add(mul(e.out, o), mul(e.up, y)))), t = [], cap = (q) => t.push([q[0], q[1], q[2]], [q[0], q[2], q[3]]); let a = four(run[0]); cap(a); for (let i = 1; i < run.length; i++) { const b = four(run[i]); for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; t.push([a[k], b[k], b[m]], [a[k], b[m], a[m]]); } a = b; } cap(a); return t; }

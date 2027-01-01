@@ -1,6 +1,6 @@
 // The Road: tarmac, an unpaved path or a rainbow road along any path. Freely through the air, or as a carpet over the land.
 // Its shape is worked out in terrain/road.js, drawn by gfx/roadMesh.js and gfx/roadLook.js; terrain/roads.js lays all roads of a level together
-// (junctions, carpets, pillars), and editor/tools/road.js draws them.
+// (junctions, carpets), and editor/tools/road.js draws them.
 //   pts [[x, y, z]] the points, in metres of the piece: the road's top runs through them. closed: it comes round to where it began
 //   nodes [{ w, change: 'taper' | 'abrupt', taper, bank }] beside pts. w: how wide the stretch is that begins there (none: `width`)
 import { LEAST, MOST, START, layRoads, lineOf } from '../terrain/road.js';
@@ -27,7 +27,6 @@ export const road = {
     autoBank: num('Lean into bends', 0, [0, 100], [0, 100], 5, '%', 'Bends of a road in the air lean inwards by themselves, like a race track'),
     kerbs: { type: 'select', hidden: true, options: ['bends', 'all', 'none'], default: 'bends' },
     rails: { type: 'bool', label: 'Barriers', default: false, tip: 'Along both sides of a road in the air. They leave junctions open' },
-    pillars: { type: 'bool', label: 'Pillars', default: false, tip: 'Hold a road in the air up from the land below' },
   },
   measures: { also: ['width', 'thick'] },
   appearanceOptions: [{ key: 'look', label: 'Look', options: [['tarmac', 'Tarmac'], ['path', 'Unpaved path'], ['rainbow', 'Rainbow road']] }, { key: 'kerbs', label: 'Kerbs', options: [['bends', 'In bends'], ['all', 'Everywhere'], ['none', 'None']], tip: 'Only on tarmac' }],
@@ -35,7 +34,7 @@ export const road = {
   sizeFor: (part) => { const [a, b] = bounds(part), s = scaleOf(part); return [0, 1, 2].map((k) => Math.max(0.1, +((b[k] - a[k]) / s[k]).toFixed(3))); },
   baseFor: (part) => { const [a, b] = bounds(part), s = scaleOf(part); return [(a[0] + b[0]) / 2 / s[0], a[1] / s[1], (a[2] + b[2]) / 2 / s[2]]; },
   buildMesh: (part, kit) => { const g = kit.group(), m = roadMesh(roadAlone(part), { ...looksOf(part), home: homeOf([0, 0, 0], 0, scaleOf(part)) }); if (m) g.add(m); return g; },
-  colliders: (part) => { if (part?.props?.lay === 'carpet') return []; const s = scaleOf(part); return solidsOf(roadAlone(part), { rails: part?.props?.rails === true, scale: s, home: homeOf([0, 0, 0], 0, s) }); },
+  colliders: (part) => { if (part?.props?.lay === 'carpet') return []; const s = scaleOf(part); return solidsOf(roadAlone(part), { rails: part?.props?.rails === true, home: homeOf([0, 0, 0], 0, s) }); },
 };
 function bounds(part) { const l = plain(part); return l.bounds ||= l.at.reduce(([a, b], q) => { for (const u of [-q.h, q.h]) for (const y of [0, -l.thick]) for (let k = 0; k < 3; k++) { const v = q.p[k] + q.l[k] * u + q.u[k] * y; a[k] = Math.min(a[k], v); b[k] = Math.max(b[k], v); } return [a, b]; }, [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]); }
 export default [road];
