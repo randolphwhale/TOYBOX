@@ -1,0 +1,51 @@
+name: Heroes review
+on:
+  push:
+    branches: [heroes/eyes-review]
+permissions:
+  contents: read
+jobs:
+  poses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci
+      - run: |
+          for name in party wardrobe stats lad_anim lass drape approvedLooks; do
+            node dev/qa/successor/$name.test.mjs || failed=1
+          done
+          exit ${failed:-0}
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          npm ci
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - run: node dev/qa/successor/pieceRules.test.mjs --only=townsperson,start,party_member
+      - if: always()
+        run: node dev/lad/people.mjs
+      - if: always()
+        run: |
+          for t in party gameStores lad_anim lass drape lad_wear stats; do node dev/qa/successor/$t.test.mjs || exit 1; done
+      - if: always()
+        run: npx vite build --outDir /tmp/qa/dist
+      - if: always()
+        run: node dev/qa/successor/settingsBrowser.test.mjs --dist /tmp/qa/dist
+      - if: always()
+        run: node dev/qa/successor/partyBrowser.test.mjs --dist /tmp/qa/dist --shots shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots/
+          retention-days: 5
+
+
