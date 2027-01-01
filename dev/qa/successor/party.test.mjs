@@ -11,6 +11,17 @@ const friend = (name, at, props = {}) => P('party_member', at, { props: { name, 
 { assert.equal(memberId('Äda Lee!'), 'äda_lee'); const m = memberOf({ props: { name: 'Ada', who: 'lad', level: 5, buffs: [{ id: 'damage', value: 20 }, { id: 'x y', value: 1 }], says: [{ when: 'nope', text: 'a' }, { text: '' }] } }); assert.deepEqual([m.id, m.who, m.level, m.buffs.length, m.says], ['ada', 'lad', 5, 1, [{ when: '', text: 'a' }]]); assert.equal(cleanMember({}), null); assert.equal(cleanSays([{ when: 'quest', name: 'q', text: 'b' }])[0].name, 'q'); }
 ok('the record');
 {
+  const { featuresOf, featureProps } = await import('../../../src/core/features.js');
+  assert(!featureProps.faceStyle.options.some(o => o.value === 'button'));
+  assert.deepEqual(featuresOf({ faceStyle: 'button' }), {});
+  for (const type of ['party_member', 'townsperson']) {
+    const person = faceStyle => memberOf({ type, props: { name: 'Robin', faceStyle } });
+    assert.equal(person('button').faceStyle, undefined);
+    assert.equal(person('freckles').faceStyle, 'freckles');
+  }
+}
+ok('old face settings cannot switch eye families');
+{
   const look = { skinTone: 'umber', hairTint: 'gold', faceStyle: 'round', hairStyle: 'long' };
   const s = world([friend('Pia', [3,0,0], { ...look, who: 'lad' }),
     P('townsperson', [5,0,0], { props: { name: 'Pia', who: 'lass', hairStyle: 'short', wear: { hat: ['cap'] } } })]);

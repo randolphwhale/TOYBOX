@@ -23,7 +23,7 @@ export const cleanSays = (list) => (Array.isArray(list) ? list : []).filter((s) 
 export function memberOf(part, outfits = null) {
   const p = part?.props || {}, name = text(p.name, 40) || 'Robin', outfit = outfits?.[p.outfit] ? p.outfit : null;
   const features = featuresOf(p);
-  if (part?.type === 'townsperson' && !p.faceStyle) features.faceStyle = 'button';
+
   return { ...features, id: memberId(name), name, who: p.who === 'lad' ? 'lad' : 'lass', wear: cleanWear(outfit ? outfits[outfit].wear : p.wear) || {}, outfit, level: Math.min(99, Math.max(1, Math.round(+p.level) || 1)), buffs: cleanBuffs(p.buffs), says: cleanSays(p.says) };
 }
 // one read back from a save

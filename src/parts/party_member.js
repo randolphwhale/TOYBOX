@@ -69,7 +69,7 @@ export const townsperson = {
   ...partyMember, id: 'townsperson', label: 'Townsperson',
   buildMesh(part, kit) {
     const m = memberOf(part);
-    const source = standingLad(kit, Object.keys(m.wear).length ? m.wear : null, m.who, { ...m, resident: true });
+    const source = standingLad(kit, Object.keys(m.wear).length ? m.wear : null, m.who, m, true);
     return residentView(source).root;
   },
   tags: ['npc', 'townsfolk', 'person', 'villager', 'human', 'man', 'woman', 'talk', 'people'],
@@ -78,7 +78,7 @@ export const townsperson = {
     name: { type: 'text', label: 'Name', default: 'Robin' },
     who: { type: 'select', label: 'Build', default: 'lass', options: [{ value: 'lad', label: 'Man' }, { value: 'lass', label: 'Woman' }] },
     ...featureProps,
-    faceStyle: { ...featureProps.faceStyle, default: 'button' },
+
     wander: { type: 'number', label: 'Wander distance (m)', default: 2, min: 0, max: 30, step: 0.5 },
     lines: { type: 'text', label: 'Lines ( | between)', default: 'Hello there!' },
     dialogue: partyMember.props.dialogue,

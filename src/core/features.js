@@ -4,7 +4,7 @@ const select = (label, choices) => ({ type: 'select', hidden: true, label, defau
 const tones = { pearl: 0xffdfc4, honey: 0xeeb077, bronze: 0xbf7853, umber: 0x874c35, mahogany: 0x593326 };
 const hair = { black: 0x30212b, chestnut: 0x51291e, copper: 0xb74920, gold: 0xf2bf5b, plum: 0x613859 };
 export const featureProps = {
-  faceStyle: select('Face', { button: 'Button eyes', round: 'Round eyes', freckles: 'Freckles', bold: 'Bold brows' }),
+  faceStyle: select('Face', { round: 'Round eyes', freckles: 'Freckles', bold: 'Bold brows' }),
   skinTone: select('Skin tone', { pearl: 'Light', honey: 'Golden', bronze: 'Bronze', umber: 'Umber', mahogany: 'Deep brown' }),
   hairStyle: select('Hair', { short: 'Short', long: 'Long' }),
   hairTint: select('Hair colour', { black: 'Black', chestnut: 'Chestnut', copper: 'Copper', gold: 'Gold', plum: 'Plum' }),

@@ -92,7 +92,8 @@ function headGeo(o) {
 
 // ---- the original's face, painted (transparent around the features): 0 as ever, 1 blink, 2 open mouth. The idles mix others, painted
 // when first needed (LadAnim sets pm.mien): eyes open, shut, wink (her left one), weary or heavy (nearly asleep); mouth flat, open or smile
-function faceTextures(style, size = 256) {
+// Only non-party townspeople have button eyes. Face details never change roles.
+function faceTextures(style, resident, size = 256) {
   if (typeof document === 'undefined') return null;
   const make = (eyes, mouth) => {
     const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
@@ -110,7 +111,7 @@ function faceTextures(style, size = 256) {
       if (style === 'bold') g.scale(0.85, 0.88);
       if (eyes === 'wink' && s === 1) { g.beginPath(); g.moveTo(-0.16, -0.05); g.quadraticCurveTo(0, 0.13, 0.16, -0.05); g.strokeStyle = '#15152a'; g.lineWidth = 0.06; g.stroke(); }
       else if (eyes === 'shut') { g.beginPath(); g.moveTo(-0.15, -0.02); g.quadraticCurveTo(0, -0.14, 0.15, -0.02); g.strokeStyle = '#15152a'; g.lineWidth = 0.055; g.stroke(); }
-      else if (style === 'button') { oval(0, 0, 0.115, 0.19, '#271c2b'); oval(0.032, 0.076, 0.042, 0.052, '#fff'); }
+      else if (resident) { oval(0, 0, 0.115, 0.19, '#271c2b'); oval(0.032, 0.076, 0.042, 0.052, '#fff'); }
       else { oval(0, 0, 0.205, 0.295, '#ffffff'); oval(-s * 0.012, -0.012, 0.13, 0.19, '#15152a'); oval(-s * 0.012 + 0.036, 0.065, 0.05, 0.06, '#ffffff'); }
       if (eyes === 'weary' || eyes === 'heavy') { const y = eyes === 'heavy' ? 0.0 : 0.13, tip = eyes === 'heavy' ? 0.07 : 0.11; g.save(); g.beginPath(); g.ellipse(0, 0, 0.215, 0.305, 0, 0, TAU); g.clip(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(-0.3, 0.4); g.lineTo(0.3, 0.4); g.lineTo(0.3, y - s * tip); g.lineTo(-0.3, y + s * tip); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); g.moveTo(-0.3, y + s * tip); g.lineTo(0.3, y - s * tip); g.strokeStyle = '#15152a'; g.lineWidth = 0.045; g.stroke(); g.restore(); }
       g.restore();
@@ -214,11 +215,11 @@ export function buildSuccessorLad(pm, M) {
   // head (neck pivot) with the painted face on a shell
   const head = (pm.head = new THREE.Group()); head.position.y = (D.neck - D.hip) * S; torso.add(head);
   const H = inner(head, 0, D.head * S, 0);
-  const hr = [0.4, 0.37, 0.37], k0 = hr[0] / 0.37, nr = pm.features?.faceStyle === 'button' ? 0.095 : 0.06;
+  const hr = [0.4, 0.37, 0.37], k0 = hr[0] / 0.37, nr = pm.resident ? 0.095 : 0.06;
   const hg = headGeo({ r: hr, ws: n(18), hs: n(12), jaw: 0.02, cheek: 0.06, soft: 0.8 });
   add(hg, M.skin, H);
   pm.headFit = { y: D.head * S, k: hr[0] * S / 0.36 }; // for hats, hoods and glasses made for the classic head (PlayerModel._applyLook)
-  const faces = faceTextures(pm.features?.faceStyle);
+  const faces = faceTextures(pm.features?.faceStyle, pm.resident);
   if (faces) {
     const fm = pm._mat(0xffffff); fm.map = faces[0]; fm.transparent = true; fm.alphaTest = 0.35; fm.depthWrite = false;
     // The shell already clears the skin. A slope-dependent depth offset

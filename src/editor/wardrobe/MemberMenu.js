@@ -43,7 +43,7 @@ export function openMemberMenu(ed, { id, who = 'lass', name = 'Party member' }) 
     cols.replaceChildren(...(g?.colours ? [h('div', { class: 'we-cols' }, h('b', {}, g.label), g.colours.map((d, i) => h('input', { type: 'color', value: given[i] || d, 'aria-label': `${g.label}, colour ${i + 1}`, onchange: (e) => { const l = g.colours.map((_, j) => given[j] || null); l[i] = e.target.value; dress(U.slot, [at?.[0] ?? own[U.slot][0], l], g.label + ' colour'); } })))] : []));
     fill(); const act = (label, ico, fn, on) => h('button', { class: 'tb-act', disabled: !on, onclick: fn, html: icon(ico, 16) + ' ' + label });
     foot.replaceChildren(act('Undo', 'undo', undo, U.done), act('Redo', 'redo', redo, U.undone), h('button', { class: 'tb-act', disabled: !props().wear && !props().outfit, onclick: () => put({ wear: null, outfit: null }, 'Usual clothes') }, 'Back to their usual clothes'), h('span', { style: { flex: '1' } }), h('button', { class: 'tb-act primary', onclick: () => ed.ui.modal.close() }, 'Done'));
-    view ||= ladView(cv, { who, features: memberOf(part()) }); const key = JSON.stringify(w); if (key !== shown) { view.wear(w); if (shown) view.hop(); shown = key; }
+    view ||= ladView(cv, { who, features: memberOf(part()), resident: part().type === 'townsperson' }); const key = JSON.stringify(w); if (key !== shown) { view.wear(w); if (shown) view.hop(); shown = key; }
   }
   page.append(slots, find, cols, grid); root.append(stage, h('div', { class: 'we-main' }, page));
   const onKey = (e) => { if (!(e.ctrlKey || e.metaKey) || (e.code !== 'KeyZ' && e.code !== 'KeyY') || e.target === find) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'KeyY' || e.shiftKey) redo(); else undo(); };
