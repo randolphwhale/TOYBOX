@@ -14,7 +14,7 @@ export function makeShells(fields){
 }
 export function shellControls(f){
  const p=f.part.props;
- return {enemies:p.wrapEnemies,priority:p.wrapPriority,enable:p.wrapEnable,entered:p.wrapEntered,reach:p.wrapReach??8,strength:p.wrapPull??1,shots:p.wrapShots??1};
+ return {enemies:p.wrapEnemies,kartOnly:p.wrapKartOnly,priority:p.wrapPriority,enable:p.wrapEnable,entered:p.wrapEntered,reach:p.wrapReach??8,strength:p.wrapPull??1,shots:p.wrapShots??1};
 }
 function bounds(c,x,y,z){
  return Math.max(0,c.minX-x,x-c.maxX,c.minY-y,y-c.maxY,c.minZ-z,z-c.maxZ);

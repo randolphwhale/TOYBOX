@@ -18,7 +18,7 @@ async function open(level) {
 try { // (each block is one small level)
   { // coins, counters, boxes, enemies, keys, stars
     const t = await open(LV([P('coin', 'c1', [3, 0, 0]), P('coin', 'c2', [5, 0, 0]), P('checkpoint', 'cp', [9, 0, 0]), P('coin', 'c3', [14, 0, 0]), P('coin_line', 'cl', [18, 0, 0]), P('item_box', 'ib', [24, 2, 0]),
-      P('key', 'k', [28, 0, 0]), P('bonus_star', 'st', [32, 0, 0]), P('enemy_walker', 'e0', [5, 0, 20]), P('enemy_walker', 'e1', [14, 0, 20])]));
+      P('key', 'k', [28, 0, 0]), P('bonus_star', 'st', [32, 0, 0], { $dies: 'back' }), P('enemy_walker', 'e0', [5, 0, 20]), P('enemy_walker', 'e1', [14, 0, 20])]));
     t.at(3); t.at(5); t.id('e0').die('poof'); t.step(60); t.at(9); const c0 = t.g.coins, checkpoint = t.g.checkpoint;
     ok(c0 === 2 && !!checkpoint, 'two coins and the checkpoint', c0);
     t.at(14); t.at(18); t.at(28); t.at(32); t.id('e1').die('poof'); t.id('ib').open?.(t.ctx); t.step(60);
@@ -70,14 +70,15 @@ try { // (each block is one small level)
     const m = await open(LV([P('checkpoint', 'cp', [4, 0, 0]), P('coin', 'c', [9, 0, 0])], {}, { mode: { win: 'goal', lives: 3, countIn: false, results: false } })); const M = m.ctx.kits.mode; m.step(5); m.at(4); m.at(9); m.die();
     ok(M.lives === 2 && m.ctx.rules.vars.get('Lives') === 2 && m.g.coins === 0, 'a lost life stays lost while the level goes back', M.lives); m.at(4); m.die(); m.die(); ok(M.state === 'over', 'out of lives still ends the game', M.state); m.w.dispose();
   }
-  { // inside a game: one-time collectibles and tries
+  for (const back of [true, false]) { // inside a game: one-time collectibles and tries. A star saves progress, in the file too, unless it is told to come back
     const { makeGame } = await import('../../../src/game/GameProject.js');
-    const level = LV([P('checkpoint', 'cp', [4, 0, 0]), P('bonus_star', 'st', [9, 0, 0], { $pid: 'one' }), P('goal_star', 'goal', [50, 0, 0])]);
-    const game = makeGame({ title: 'QA', levels: { a: { ...level, settings: { ...level.settings, onDeath: 'checkpoint' } } }, options: { lives: 5, savesWhen: 'always' } }), id = 'a';
+    const level = LV([P('checkpoint', 'cp', [4, 0, 0]), P('bonus_star', 'st', [9, 0, 0], { $pid: 'one', ...(back && { $dies: 'back' }) }), P('goal_star', 'goal', [50, 0, 0])]);
+    const game = makeGame({ title: 'QA', levels: { a: { ...level, settings: { ...level.settings, onDeath: 'checkpoint' } } }, options: { lives: 5, savesWhen: back ? 'always' : 'clear' } }), id = 'a';
     const star = () => G.world().entities.find((e) => e.part?.type === 'bonus_star');
     const G = await openGame(game, {}); if (G.levelId() !== id) G.travel(id); G.frames(5); ok(G.world().level.settings.onDeath === 'checkpoint', 'the choice survives being saved in a game'); const w = G.world(), save = G.save;
     const at = (x) => { w.player.teleport({ x, y: 0.05, z: 0 }); G.frames(15); };
-    const pid = star().part.props.$pid; at(4); at(9); const got = save.isGot(id, pid); w.player.kill('test'); G.frames(100);
+    const pid = star().part.props.$pid; at(4); let commits = 0; const write = save.commit; save.commit = (...a) => { commits++; return write(...a); }; at(9); const wrote = commits; const got = save.isGot(id, pid); w.player.kill('test'); G.frames(100);
+    if (!back) { ok(wrote === 1, 'taking it writes the file, also where only a cleared level does', wrote); ok(got && save.isGot(id, pid) && save.stars(id) === 1 && G.runner.run.freshStars === 1 && Math.abs(w.player.pos.x - 4) < 1.5, 'a star is his in the file after a death, and he stands at the checkpoint', [got, save.isGot(id, pid), save.stars(id), w.player.pos.x]); G.close(); continue; }
     ok(got && !save.isGot(id, pid) && star()?.collected === false, 'a one-time collectible is uncollected in the save as well', [got, save.isGot(id, pid)]);
     ok(save.stars(id) === 0 && G.runner.run.freshStars === 0, 'and the star count of the file'); ok(G.world().ctx.lives.left === 4, 'a life stays used', G.world().ctx.lives.left); at(9); ok(save.isGot(id, pid), 'and can be collected again'); G.close();
   }

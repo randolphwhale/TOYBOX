@@ -36,6 +36,7 @@ import { SKILL_NODES, nodeById, CAPSTONE_LEVEL } from './data/skills.js';
 import { ROLES, ARCHETYPE, bondRank } from './data/companions.js';
 import { EnemyBase } from '../../parts/enemies_base.js';
 import { getWeapon } from '../../systems/api.js';
+import { cleanHealth } from '../../core/health.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -336,8 +337,8 @@ export function createRpg(ctx, world) {
     const inst = S.gear.find((g) => g.uid === uid); const b = inst && gearBlock(inst); if (!b) return 'Unknown item';
     if (b.slot === 'hand' || b.slot === 'back') {
       const wid = inst.base.slice(5);
-      if (!ctx.equipment?.has?.(wid)) { const ok = ctx.equipment?.give?.(wid); if (!ok) return 'Your hands are full (4 items): drop one first'; }
-      else ctx.equipment?.select?.(ctx.equipment.list.indexOf(wid));
+      if (!ctx.equipment?.has?.(wid)) { const ok = ctx.equipment?.give?.(wid); if (!ok) return 'There is no room for it in your hands'; }
+      else ctx.equipment.hold(wid);
       S.weaponGear[wid] = uid;
     } else {
       let slot = b.slot === 'charm' ? (!S.equip.charm1 ? 'charm1' : !S.equip.charm2 ? 'charm2' : 'charm1') : b.slot;
@@ -865,6 +866,7 @@ export function createRpg(ctx, world) {
     },
   };
   // ------------------------------------------------------------------ wiring
+  if (ctx.game?.healthKind && cleanHealth(ctx.game.healthKind)) ctx.game.setHealth(); // HP is this kit's own: under it are the plain three hearts, whatever Lad's health is set to
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(hook);
   const on = (n, f) => { try { const off = ctx.events?.on?.(n, f); if (off) offs.push(off); } catch (e) {} };
   on('entitySpawned', (e) => { if (isFoe(e)) R.pending.add(e); });

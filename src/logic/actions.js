@@ -31,6 +31,7 @@ function forTargets(X, a, info, verb, fn) {
   for (const e of list) { if (!offer(X, e, verb, a, info)) fn(e, i); i++; }
   return list;
 }
+function known(X, a) { if (X.ctx.achievements?.get(a.achievement)) return true; X.log(a.achievement ? 'that achievement is gone' : 'no achievement chosen', 'warn'); return false; }
 // Show / hide one entity with a capped amount of fx (a 40-block group pops once, not 40 times).
 function setOn(X, e, on, i, a) {
   if (!e || e.alive === false || typeof e.setActive !== 'function') return false;
@@ -73,7 +74,7 @@ export function haveItem(X, item) {
   const k = itemKey(item), g = X.ctx.game;
   switch (special(X, k)) {
     case 'coin': return g?.coins ?? 0;
-    case 'heart': return g?.hearts ?? 0;
+    case 'heart': return g?.health ?? g?.hearts ?? 0; // what is on screen: hearts, or points
     case 'key': return g?.keys ?? 0;
     case 'star': return g?.stars ?? 0;
     case 'spark': return g?.coins ?? 0;
@@ -89,7 +90,7 @@ function give(X, item, n) {
   const k = itemKey(item), g = X.ctx.game, p = X.ctx.player;
   switch (special(X, k)) {
     case 'coin': g?.addCoins?.(n); return true;
-    case 'heart': g?.heal?.(n); return true;
+    case 'heart': g?.heal?.(g.toHearts?.(n) ?? n); return true;
     case 'key': for (let i = 0; i < n; i++) g?.addKey?.(); return true;
     case 'star': for (let i = 0; i < n; i++) g?.addStar?.(); return true;
     case 'spark': g?.earnCoins?.(n, 'rule'); return true;
@@ -97,7 +98,7 @@ function give(X, item, n) {
   }
   const pid = k.startsWith('power:') ? String(item).trim().slice(6) : POWERUPS[String(item).trim()] ? String(item).trim() : null;
   if (pid && POWERUPS[pid]) { try { return p?.givePowerup?.(pid) !== false; } catch (err) { return false; } }
-  if (X.ctx.equipment?.give && !X.inv.get(k) && safeWeapon(item)) { try { if (X.ctx.equipment.give(String(item).trim())) return true; } catch (err) {} }
+  if (X.ctx.equipment?.give && !X.inv.get(k) && safeWeapon(item)) { try { if (X.ctx.equipment.give(String(item).trim(), null, { found: true })) return true; } catch (err) {} }
   X.inv.add(k, n); return true;
 }
 function take(X, item, n) {
@@ -105,7 +106,7 @@ function take(X, item, n) {
   if (haveItem(X, item) < n) return false;
   switch (special(X, k)) {
     case 'coin': g?.addCoins?.(-n); return true;
-    case 'heart': g?.damage?.(n); return true;
+    case 'heart': g?.damage?.(g.toHearts?.(n) ?? n); return true;
     case 'key': for (let i = 0; i < n; i++) g?.useKey?.(); return true;
     case 'star': if (g) g.stars = Math.max(0, g.stars - n); g?._emit?.('star', { stars: g.stars }); return true;
     case 'spark': return !!g?.spendCoins?.(n);
@@ -160,6 +161,9 @@ export const ACTIONS = {
   },
   setVar(X, a) { X.vars.set(a.var ?? a.name ?? a.counter, num(a.value, 0)); },
   addVar(X, a) { X.vars.add(a.var ?? a.name ?? a.counter, num(a.value, 1)); },
+  // game/achievements.js: the sticker pops up by itself
+  giveAchievement(X, a) { if (known(X, a)) X.ctx.achievements.give(a.achievement); },
+  addAchievement(X, a, info) { if (known(X, a)) X.ctx.achievements.add(a.achievement, num(a.value, 1), info); },
   spawn(X, a, info) {
     const type = a.part ?? a.type ?? a.value; if (!type || !X.ctx.registry?.getDef?.(type)) { X.log(`can't spawn "${type}" (no such part)`, 'warn'); return; }
     const n = Math.max(1, Math.min(50, num(a.n, 1) | 0));

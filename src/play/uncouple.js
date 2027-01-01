@@ -7,7 +7,7 @@ import {middleOf} from './followField.js';
 import {isPlanetoid,planetOf,planetSize,rides,uncoupled} from './surfaceMoon.js';
 
 const FIELD=8; // the Gravity Shape's normal size (parts/gravityShape.js)
-const kept=['reach','strength','enemies','priority','enable','blend','falloff','drift','shots','entered'];
+const kept=['reach','strength','enemies','kartOnly','priority','enable','blend','falloff','drift','shots','entered'];
 // How a planet's own usual values differ from the Gravity Shape's
 const moon={falloff:.55,enemies:false};
 

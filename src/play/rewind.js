@@ -23,17 +23,19 @@
 // object3D.userData.keepOnRewind = true: a mesh pool added to the play root after the image was taken stays there.
 //
 // Setting: level.settings.onDeath
+//   settings.comeBack and props.$dies   what differs from that, by kind of thing or for one piece: stays.js puts it back as it was now
 //   'checkpoint' everything goes back      'keep' only the hero goes back (the behaviour up to Build 42)
 //   absent       'checkpoint', except in match-like modes (matchLike below), where a death is part of one running match
 //
 // Never rewound: death counters, tries / lives, playtime and records, options, hearts (a respawn is always at full health),
-// rule variables marked "keep", the player's profile outside the level (stickers, card binder, toy tokens, tamed pals, garage, best times).
+// rule variables marked "keep", achievements he has earned, the player's profile outside the level (card binder, toy tokens, tamed pals, garage, best times).
 import * as THREE from 'three';
 import { Collider } from '../collision/Collider.js';
 import { CollisionWorld } from '../collision/CollisionWorld.js';
 import { orderedClear, isKept, REWIND_TABLES } from './rewindOrder.js';
 import { isDisplay, afterRewind } from '../ui/handheld/shown.js';
-import { deathRule } from './deathRule.js';
+import { deathRule, groupOf } from './deathRule.js';
+import { createStays } from './stays.js';
 export { DEATH_RULES, deathRule, matchLike } from './deathRule.js';
 
 const KEEP_IMAGES = 3; // checkpoints whose image is kept (older ones fall back to the nearest newer image)
@@ -186,10 +188,10 @@ class Image {
 
 // World fields that are plain values
 const W_FIELDS = ['timeScale', '_hitstop', '_hsStart', '_hsLen', '_actT', '_subN', '_phN', '_acc', '_lavaCd', '_spawnN', 'gravityScale', 'finished'];
-const SAVE_KEEP = ['stats', 'playtime', 'fails', 'skipped', 'assist', 'created', 'savedAt', 'modeBest', 'at', 'finished', 'challengeRecords', 'kartGhosts', 'kartCups', 'scorecardBest', 'puzzle', 'lives', 'lifeBonus', 'owed'];
+const SAVE_KEEP = ['stats', 'playtime', 'fails', 'skipped', 'assist', 'created', 'savedAt', 'modeBest', 'at', 'finished', 'challengeRecords', 'kartGhosts', 'kartCups', 'scorecardBest', 'puzzle', 'lives', 'lifeBonus', 'owed', 'achieved', 'shares', 'stable', 'pals', 'athletics', 'dogfight', 'fusions', 'heroLook'];
 
 export function createRewind(world) {
-  const hooks = new Set(); const images = new Map(); let start = null, latest = null, pending = null, wantStart = true;
+  const hooks = new Set(); const images = new Map(); let start = null, latest = null, pending = null, saving = false, wantStart = true;
   const stats = { captures: 0, rewinds: 0, ms: 0, applyMs: 0, objects: 0 };
   const now = () => (typeof performance !== 'undefined' ? performance.now() : 0); // determinism-ok: timing statistics only
 
@@ -205,6 +207,7 @@ export function createRewind(world) {
   // A system made after an image was taken (the bag that appears with the first material, a kit that finished loading) has no
   // place in it. Its state at birth is recorded instead, so a rewind past its birth leaves it as new rather than half used.
   const births = []; let seq = 0;
+  const stays = createStays(world, { Image, skipSet, hooks }); // what does not go back while the rest does
   function born(sys, h) {
     if (!start) return;
     const skip = skipSet(); for (const e of world.entities) skip.add(e); skip.add(world.player); skip.add(world.player?.body);
@@ -222,6 +225,7 @@ export function createRewind(world) {
   function capture() {
     const t0 = now(), ctx = world.ctx, im = new Image(world, skipSet()); im.seq = ++seq; im.pace = world.pace; // how fast the world ran (World.pace)
     im.entities = world.entities.slice(); im.byId = [...world.byId]; im.proj = world._projList.slice(); im.fields = W_FIELDS.map((k) => world[k]);
+    im.places = new Map(world.entities.filter((e) => e.mountable && e.pos).map((e) => [e, { pos: e.pos.clone(), yaw: e.yaw }]));
     im.passages = [...(world._passages || [])];
     im.rootKids = world.root.children.slice();
     im.statics = [];
@@ -253,19 +257,19 @@ export function createRewind(world) {
       try { for (const o of typeof h.roots === 'function' ? h.roots() : h.roots || []) im.visit(o); if (h.get) { r.v = h.get(); im.visit(r.v); } } catch (e) { console.error('[rewind] capture ' + (h.name || ''), e); }
     }
     for (const t of REWIND_TABLES) im.visit(t);
-    im.drain();
+    im.drain(); stays.mark(im);
     im.weakTables([ctx, world, world.player, world.player?.body, ...world.entities].filter(Boolean));
     stats.captures++; stats.ms = now() - t0; stats.objects = im.seen.size;
     return im;
   }
 
   function apply(im) {
-    const ctx = world.ctx, t0 = now();
+    const ctx = world.ctx, t0 = now(), mix = stays.mixed ? stays.before(im) : null;
     try { world._actorBatch?.release?.(); } catch (e) { console.error('[rewind] actor batch', e); }
     // 1. what appeared since goes away properly (listeners, instances, sounds), what left since comes back below
     const had = new Set(im.entities);
     world._rulesTearing = true;
-    for (const e of world.entities.concat(world._spawnQ)) if (!had.has(e)) { try { world._remove(e); } catch (err) { console.error('[rewind] remove', err); } }
+    for (const e of world.entities.concat(world._spawnQ)) if (!had.has(e) && !mix?.holds(e)) { try { world._remove(e); } catch (err) { console.error('[rewind] remove', err); } }
     world._spawnQ = []; world._despawnQ = [];
     // systems that started since: shared ones (reachable from ctx, or built in) stay and go back to their first state below;
     // a run that belongs to a piece (waves, a match) ends
@@ -319,7 +323,9 @@ export function createRewind(world) {
     for (const r of im.hooks) { if (r.h.set) { try { r.h.set(r.v); } catch (e) { console.error('[rewind] restore ' + (r.h.name || ''), e); } } }
     for (const [h, v] of kept) { try { h.put?.(v); } catch (e) { console.error('[rewind] put ' + (h.name || ''), e); } }
     if (im.sky) { try { ctx.sky?.restore?.(im.sky); } catch (e) { console.error('[rewind] sky', e); } }
+    try { mix?.after(); } catch (e) { console.error('[rewind] stays', e); }
     world._rulesTearing = false;
+    try { mix?.spawn(); } catch (e) { console.error('[rewind] stays', e); }
     // 6. displays
     for (const h of hooks) if (h.after) { try { h.after(); } catch (e) { console.error('[rewind] after ' + (h.name || ''), e); } }
     stats.rewinds++; stats.applyMs = now() - t0;
@@ -329,19 +335,31 @@ export function createRewind(world) {
   const api = {
     rewindSkip: true, stats, hooks,
     get rule() { return deathRule(world.level); },
-    get active() { return deathRule(world.level) === 'checkpoint'; },
+    get active() { return stays.any; },
+    stays,
     get ready() { return !!start; },
     add(h) { if (!h) return () => {}; hooks.add(h); born(null, h); return () => hooks.delete(h); },
     started: (sys) => born(sys), // World.registerSystem
     // GameState.setCheckpoint: a checkpoint was reached (first touch, or an explicit save); recorded at the end of this frame
     reached(cp) { if (cp) pending = cp; },
+    // Progress is saved where he is, but he still comes back at the checkpoint: a star was taken (GameState.addStar). Recorded at the end of
+    // this frame, for the checkpoint and for the older ones he may fall back to
+    save() { saving = true; },
     // end of every World.update
     frame() {
-      if (!wantStart && !pending) return;
-      if (!api.active) { pending = null; return; }
+      if (!wantStart && !pending && !saving) return;
+      if (!api.active) { pending = null; saving = false; return; }
       if (world.player?.dead || world.game.finished || world._disposed) return;
-      if (wantStart) { wantStart = false; start = latest = capture(); if (!pending) return; images.set(pending, start); pending = null; return; }
-      const cp = pending; pending = null; latest = capture(); images.delete(cp); images.set(cp, latest);
+      if (wantStart) { wantStart = false; saving = false; start = latest = capture(); if (!pending) return; images.set(pending, start); pending = null; return; }
+      const cp = pending, was = images.get(world.game.checkpoint) || latest; pending = null; latest = capture();
+      if (saving) { // what he rides stands at the checkpoint again, where he is: not where the star was
+        saving = false; const e = world.player?.mounted, from = e && was.places.get(e);
+        if (from) { latest.ride = { e, ...from }; latest.places.set(e, from); }
+        latest.taken = world.entities.filter((x) => x.collected && !x.ghost && groupOf(x.def) === 'stars');
+        for (const k of images.keys()) images.set(k, latest); if (!images.size) start = latest;
+        if (!cp) return;
+      }
+      images.delete(cp); images.set(cp, latest);
       while (images.size > KEEP_IMAGES) images.delete(images.keys().next().value);
     },
     // Put the level back for a respawn. Returns false when nothing was recorded (then only the hero moves).
@@ -352,14 +370,15 @@ export function createRewind(world) {
       if (!im) return false;
       const mode = world.ctx.kits?.mode; if (mode && mode.running === false) return false; // the round is over: its result stands
       const deaths = g.deaths, timeUp = world._timeDeath, clock = g.time;
-      apply(im);
+      apply(im); saving = false; for (const e of im.taken || []) if (e.alive !== false) e.gone?.(); // it was still vanishing then: not once more
+      if (im.ride && im.ride.e.alive !== false) { im.ride.e.pos.copy(im.ride.pos); im.ride.e.yaw = im.ride.yaw; im.ride.e.body?.pos?.copy?.(im.ride.pos); }
       if (!(+world.level.settings?.timeLimit > 0)) g.time = clock; // a countdown goes back, a stopwatch keeps the record honest
       g.deaths = deaths; g.checkpoint = cp; g._cpPrev = prev; world._timeDeath = timeUp;
       return true;
     },
     capture, apply, // tests
     imageFor: (cp) => images.get(cp) || null, get startImage() { return start; },
-    reset() { hooks.clear(); images.clear(); births.length = 0; start = latest = pending = null; wantStart = true; },
+    reset() { stays.reset(); hooks.clear(); images.clear(); births.length = 0; start = latest = pending = null; saving = false; wantStart = true; },
   };
   return api;
 }

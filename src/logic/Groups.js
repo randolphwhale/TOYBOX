@@ -103,6 +103,7 @@ export function createGroups(ctx) {
     markCollected: (e) => mark(e, 'collected'),
     markDefeated: (e) => mark(e, 'defeated'),
     markBroken: (e) => mark(e, 'broken'),
+    stay(e, kind) { if (!e?.part || !kind || goneBy.has(e)) return; goneBy.set(e, kind); for (const n of namesOf(e)) if (map.get(n)?.includes(e)) tally(n)[kind]++; }, // gone still, after a rewind that brought others back: counted, and no rule hears of it again
     markGone: (e, kind) => mark(e, kind),
     isGone: (e) => goneBy.get(e) || null,
     forEach(n, fn) { for (const e of [...G.get(n)]) { try { fn(e); } catch (err) { console.error('[groups]', err); } } },

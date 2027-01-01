@@ -260,7 +260,6 @@ const SCREENS = {
     const guide = h('button', { class: 'tbf-link', 'data-link': 'guide', onclick: () => F.toEditor((ed, ui) => ui.openWorlds?.('guide')) }, ic('map', 17), h('span', { class: 'gtx', html: guideText(guideSeen) }));
     fieldGuideCount(F, guide);
     const foot = h('div', { class: 'tbf-foot' }, guide,
-      h('button', { class: 'tbf-link', 'data-link': 'stickers', onclick: () => import('../ui/hud/stickers.js').then((m) => m.openStickerBook({})).catch((e) => { console.error(e); F.toast('The Sticker Book could not open', 'bad'); }) }, ic('star', 17), 'Sticker Book'),
       h('button', { class: 'tbf-link', 'data-link': 'daily', onclick: () => F.toEditor((ed, ui) => import('../systems/boxgen.js').then((m) => m.playDailyBox(ui))) }, ic('dice', 17), 'Daily Box'));
     const el = h('div', { class: 'tbf-menu' }, logoEl(true), tiles, foot);
     return { el, start: () => play, backdrop: 'title', hints: [[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'choose'], ['back', 'title']] };
@@ -271,8 +270,8 @@ const SCREENS = {
     const fresh = () => F.toEditor((ed, ui) => { const had = ed.store.parts.length; ed.replaceLevel({ version: 1, name: 'My Level', settings: { sky: 'day', killY: -30, timeLimit: 0 }, parts: [] }, 'New level'); ui?.toast?.('Fresh start! Pick a part on the left and click to place it' + (had ? ' (Ctrl+Z brings your old level back)' : ''), 'good', had ? 3600 : 2600); });
     const rows = h('div', { class: 'tbf-rows' },
       row('primary', '#34c768', 'place', save ? `Continue “${save.name}”` : 'Start building', save ? `${plural(save.parts, 'part')}: right where you left it` : 'Open the editor with a starter level', () => F.toEditor(), { autofocus: true }),
-      row('', '#4d8dff', 'newfile', 'New level', 'An empty level (your old one stays one Ctrl+Z away)', fresh),
-      row('', '#9b6bff', 'game', 'New game', 'Join levels into a game: title, saves, worlds, unlocks, an ending', () => F.toEditor((ed) => { const b = GB(); if (b?.openGameBoard) b.openGameBoard(ed); })),
+      row('', '#4d8dff', 'newfile', '+ Level', 'One level of its own. You can turn it into a game later', fresh),
+      row('', '#9b6bff', 'game', '+ Game', 'Levels that connect: doors between them, worlds, saves, an ending', () => F.toEditor((ed) => { const b = GB(); if (b?.openGameBoard) b.openGameBoard(ed, { view: 'library' }); })),
       row('', '#ff8a1f', 'folder', 'My Library', 'Every level and game you saved, imported or copied', () => F.toEditor(() => import('../ui/library/Library.js').then((m) => m.openLibrary('games')))));
     const el = h('div', { class: 'tbf-card narrow' }, head(F, 'Make', 'place'), rows);
     return { el, backdrop: 'title' };

@@ -119,6 +119,7 @@ export class ProjectileEntity extends Actor {
       this.hitSet.add(e);
       const wasDead = !!e.dead;
       try { e.onHit?.(this.makeHit(e), ctx); } catch (err) { console.error(err); }
+      this.struck?.(e, this.rec.hit); // a weapon that wears out (loadout.js)
       if (this.fromPlayer) {
         if (!e.isProp) { try { getAim(ctx)?.markHit({ kind: !wasDead && e.dead ? 'kill' : 'hit', pos: c.clone() }); } catch (err) {} } // F3 crosshair hit marker
         try { ctx.audio?.play(r.hit.kind === 'water' ? 'splash' : 'slash', { pos: c, volume: 0.6, pitch: 1.3 }); ctx.particles?.burst(r.hit.kind === 'water' ? 'splash' : 'star', c.clone(), { count: 4 }); } catch (err) {}
@@ -180,11 +181,11 @@ export class ProjectileEntity extends Actor {
   }
   _hitStatic(ow, hit, ctx) {
     if (typeof ow.onProjectileHit === 'function') {
-      try { return ow.onProjectileHit(this, { hit: this.makeHit(ow), point: hit.point, normal: hit.normal, collider: hit.collider }, ctx); } catch (e) { console.error('[onProjectileHit ' + (ow.part?.type ?? '?') + ']', e); return false; }
+      try { const h = this.makeHit(ow), res = ow.onProjectileHit(this, { hit: h, point: hit.point, normal: hit.normal, collider: hit.collider }, ctx); this.struck?.(ow, h); return res; } catch (e) { console.error('[onProjectileHit ' + (ow.part?.type ?? '?') + ']', e); return false; }
     }
     if (this.hitSet.has(ow) || typeof ow.onHit !== 'function') return false;
     this.hitSet.add(ow);
-    try { ow.onHit(this.makeHit(ow), ctx); } catch (e) { console.error(e); }
+    const h = this.makeHit(ow); try { ow.onHit(h, ctx); } catch (e) { console.error(e); } this.struck?.(ow, h);
     return false;
   }
   makeHit(target) {
@@ -210,9 +211,9 @@ export class ProjectileEntity extends Actor {
     try { this._cbImpact?.(this, { entity, point: p, normal, expired }); } catch (e) { console.error(e); }
     if ((this._cbSticky || this._cbDevice) && !expired && !entity && normal) { this._done = false; this.stuckT = this._cbDevice ? 0.05 : 8; this.body.vel.set(0, 0, 0); if (this._cbDevice) { try { ctx.player?.loadout?._placeDevice?.(this._cbDevice.rec, p.clone(), {}); } catch (e) {} } try { ctx.audio?.play('land', { pos: p, pitch: 1.6, volume: 0.5 }); } catch (e) {} return; }
     if (this._cbSurface && !expired) { try { const k = this._cbSurface; if (k === 'grow') ctx.spawn?.('cb_temp_shape', { pos: [p.x, p.y - 0.1, p.z], props: { shape: 'flower', life: 10, w: 1.4, h: 0.5, d: 1.4, color: 0xff6ad5 } }); else if (k === 'slick' || k === 'sticky' || k === 'bouncy') ctx.elements?.surface?.(p.clone(), 1.6, 'paint', 8, { variant: k }); else ctx.elements?.surface?.(p.clone(), 1.6, k, 6); } catch (e) {} }
-    if (this._cbSplit > 0 && !expired && this.fromPlayer) { const n = this._cbSplit; this._cbSplit = 0; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; try { const sh = ctx.combat?.fire?.('cb_shard', { from: p.clone().setY(p.y + 0.2), dir: new THREE.Vector3(Math.sin(a), 0.25, Math.cos(a)), owner: this.owner, aimed: true, damageMul: Math.max(0.4, (this.damageMul ?? 1) * 0.5) }); if (sh && entity) sh.hitSet.add(entity); } catch (e) {} } }
+    if (this._cbSplit > 0 && !expired && this.fromPlayer) { const n = this._cbSplit; this._cbSplit = 0; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; try { const sh = ctx.combat?.fire?.('cb_shard', { from: p.clone().setY(p.y + 0.2), dir: new THREE.Vector3(Math.sin(a), 0.25, Math.cos(a)), owner: this.owner, aimed: true, damageMul: Math.max(0.4, (this.damageMul ?? 1) * 0.5) }); if (sh) sh.struck = this.struck; if (sh && entity) sh.hitSet.add(entity); } catch (e) {} } }
     if (r.stick && !entity && !expired && normal) { this._done = false; this.stuckT = +r.stick || 2; this.body.vel.set(0, 0, 0); try { ctx.audio?.play('land', { pos: p, pitch: 1.8, volume: 0.4 }); ctx.particles?.burst('dust', p, { count: 3, size: 0.3 }); } catch (e) {} return; }
-    if (r.splash > 0 && !expired) { try { ctx.combat?.explode?.(p, r.splash * (this._cbBlast || 1), { ...r.hit, ...(this.hitOverride || {}), damage: r.hit.damage * (this.damageMul ?? 1), kind: r.hit.kind === 'shot' ? 'explosion' : r.hit.kind, from: this.owner ?? this, owner: this.owner }); } catch (e) { console.error(e); } }
+    if (r.splash > 0 && !expired) { try { ctx.combat?.explode?.(p, r.splash * (this._cbBlast || 1), { ...r.hit, ...(this.hitOverride || {}), damage: r.hit.damage * (this.damageMul ?? 1), kind: r.hit.kind === 'shot' ? 'explosion' : r.hit.kind, from: this.owner ?? this, owner: this.owner, struck: this.struck }); } catch (e) { console.error(e); } }
     try { ctx.particles?.burst(expired ? 'poof' : 'sparkle', p, { count: expired ? 3 : 6, size: 0.6, color: r.color }); } catch (e) {}
     this.destroy();
   }

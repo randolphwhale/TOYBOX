@@ -69,7 +69,15 @@ export class LevelStore {
   }
   toJSON() { return structuredClone(this.level); }
   addParts(parts) {
-    const added = parts.map((p) => { const c = sortPart(clonePart(p)); if (!c.id || this.byId.has(c.id)) c.id = this.nextId(); this.level.parts.push(c); this.byId.set(c.id, c); return c; });
+    const added = parts.map((p) => {
+      const c = sortPart(clonePart(p));
+      // Fix size-dependent defaults before the first resize, just as when opening a level.
+      registryRef?.getDef?.(c.type)?.settle?.(c);
+      if (!c.id || this.byId.has(c.id)) c.id = this.nextId();
+      this.level.parts.push(c);
+      this.byId.set(c.id, c);
+      return c;
+    });
     this.events.emit('added', added); return added;
   }
   removeParts(ids) {

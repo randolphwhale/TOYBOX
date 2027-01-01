@@ -149,7 +149,7 @@ export class CameraRig {
     const cur = this.shakeAmp * (this.shakeDur > 0 ? (this.shakeT / this.shakeDur) ** 2 : 0);
     if (a >= cur) { this.shakeAmp = a; this.shakeT = this.shakeDur = d; }
   }
-  snapBehind() {
+  snapBehind(turn = null) { // turn: this far round from behind him, whatever the player was looking at
     this.readView = null;
     // First-person hand-back and teleports must not open an old panel again.
     const panel = this.ctx._npcHub?.panel;
@@ -158,9 +158,9 @@ export class CameraRig {
     const first = !this.initialized;
     const fy = Number.isFinite(p.mounted?.yaw) ? p.mounted.yaw : p.yaw;
     // a respawn / teleport right after the player steered the camera keeps their view (manual input always wins)
-    const keep = !first && this.manualT < MANUAL_HOLD;
+    const keep = !first && turn == null && this.manualT < MANUAL_HOLD;
     if (!keep) {
-      this.yaw = first && this.level.startYaw != null ? this.level.startYaw : (Number.isFinite(fy) ? fy : 0);
+      this.yaw = first && this.level.startYaw != null ? this.level.startYaw : (Number.isFinite(fy) ? fy : 0) + (turn || 0);
       this.pitch = first && this.level.startPitch != null ? this.level.startPitch : this.presetPitch;
     }
     const mode = resolveMode(this, p); this.modes.snap(mode); this.M = this.modes.update(0, mode, this, p);

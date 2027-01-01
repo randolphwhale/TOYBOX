@@ -60,7 +60,7 @@ export function resolveStock(ctx, stockStr, franchise, seed = 'x') {
 }
 export function describeGive(ctx, give) {
   if (!give) return null;
-  if (give === 'heart') return { kind: 'heart', label: 'Heart', blurb: 'Heals one heart', color: 0xff5a7a, glyph: '♥', price: PRICES.heart };
+  if (give === 'heart') return { kind: 'heart', label: 'Heart', blurb: ctx.game?.healthKind?.points ? `Heals ${ctx.game.healthText()}` : 'Heals one heart', color: 0xff5a7a, glyph: '♥', price: PRICES.heart };
   if (give === 'key') return { kind: 'key', label: 'Key', blurb: 'Opens a locked door', color: 0xffc61a, glyph: '⚿', price: PRICES.key };
   if (give === 'mana') return { kind: 'mana', label: 'Mana Tonic', blurb: 'Refills your mana', color: 0x4d8dff, glyph: '✦', price: PRICES.mana };
   if (/^rpg:/.test(give)) {
@@ -90,11 +90,11 @@ const frColor = (f) => FR_COL[f] ?? 0x4d8dff;
 export function grant(ctx, stall, it) {
   const g = ctx.game;
   switch (it.kind) {
-    case 'heart': if (g.hearts >= g.maxHearts) return "You're already full of hearts!"; g.heal(1); return '';
+    case 'heart': if (g.hearts >= g.maxHearts) return g.healthKind?.points ? 'Your health is already full!' : "You're already full of hearts!"; g.heal(1); return '';
     case 'key': g.addKey(); return '';
     case 'mana': { const S = ctx.spells; if (!S || !(S.maxMana > 0)) return 'You have no spells yet!'; if (S.mana >= S.maxMana - 0.5) return 'Your mana is already full!'; if (typeof S.addMana === 'function') S.addMana(S.maxMana); else S.mana = S.maxMana; return ''; }
     case 'clothes': { const W = ctx.wardrobe, key = it.give.slice(8); if (!W) return 'Out of stock'; if (W.owns(key)) return 'You already have this!'; W.give(key, { wear: true }); return ''; }
-    case 'gear': return ctx.equipment?.give?.(it.give.slice(5)) ? '' : "Can't carry that right now";
+    case 'gear': return ctx.equipment?.give?.(it.give.slice(5), null, { found: true }) ? '' : "Can't carry that right now";
     case 'spell': return ctx.spells?.add?.(it.give.replace(SPELL_PART, '')) ? '' : 'Your spell deck is full!';
     case 'rpg': return ctx.kits?.rpg?.addItem?.(it.give.slice(4), 1) ? '' : 'Your bag is full of those!';
     default: {
@@ -197,7 +197,7 @@ export class VendorStall extends Entity {
     if (!ctx.game?.canAfford?.(it.price)) { msg(`You need ${it.price} coin${it.price === 1 ? '' : 's'}`, false); ctx.audio?.play('empty'); return false; }
     const why = grant(ctx, this, it);
     if (why) { msg(why, false); ctx.audio?.play('empty'); return false; }
-    ctx.game.spendCoins(it.price); it.sold++; S.bought = true;
+    ctx.game.spendCoins(it.price, String(it.give).startsWith('clothes:') ? 'owned' : null); it.sold++; S.bought = true;
     const slots = this.daily && ctx.clock?.calendar && ctx.save?.active ? ctx.save.data.vars : this.sold;
     slots['@stall/' + (ctx.gameInfo?.levelId || ctx.level?.name || '') + '/' + this.part.id + '/' + it.slot] = it.sold;
     msg(`Bought ${it.label}!`, true); ctx.inside?.fire(this, 'bought');

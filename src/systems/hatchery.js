@@ -1,6 +1,6 @@
 // W7-07 Hatchery and pal evolution. Built and ticked by systems/pals.js (ctx.pals.hatch = createHatchery(ctx, P)), so it runs in
 // every level that has the pals system (all of them) without touching World.js.
-// Persistence: localStorage 'toybox.pals.v1' (try/catch; module-memory fallback when storage is blocked)
+// Persistence: the game's save (game/gameStore.js); a level played on its own: localStorage 'toybox.pals.v1' (try/catch; module-memory fallback when storage is blocked)
 //   = {v:1, nextUid, roster:[rec], active:[uid], eggs:[{id, fr, species, k}]}
 //   rec = the Pal record from pals.js tame() plus {uid, lvl, xp, spicy, sweet, fight, roam, treats, branch, stage, born}.
 //   Max MAX_ROSTER pals in the roster (the lowest-level resting one leaves when full), up to 3 follow you (pals.MAX_PALS).
@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { palsUI } from '../ui/hud/pals.js';
 import { FRANCHISES } from '../core/constants.js';
-import { rewindKeep } from '../play/rewindOrder.js';
+import { gameStore } from '../game/gameStore.js';
 
 export const STORE_KEY = 'toybox.pals.v1';
 export const MAX_ROSTER = 12;
@@ -203,12 +203,12 @@ export function pickSpecies(ctx, fr, seed = Math.random()) {
 
 // ------------------------------------------------------------------ the system
 export function createHatchery(ctx, P) {
-  const data = rewindKeep(loadPals());
+  const store = gameStore(ctx, 'pals', sanitize, loadPals, savePals), data = store.data;
   const ui = palsUI();
   const nests = new Set();
   let den = null, denT = 0, denPage = 0, saveT = 0, dirty = false, bannerT = 0, banner = null, flashT = 0, lvlFlash = null, lvlFlashT = 0;
   let lastPos = null, eggToastT = -9, hatchCount = 0;
-  const save = () => { dirty = false; savePals(data); };
+  const save = () => { dirty = false; store.save(); };
   const mark = () => { dirty = true; };
   const recByUid = (u) => data.roster.find((r) => r.uid === u) || null;
   const pouch = () => data.eggs.filter((e) => !e.nest);

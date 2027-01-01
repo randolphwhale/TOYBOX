@@ -15,7 +15,13 @@ const _d = new V3(), _p = new V3(), _o = new V3(), _k = new V3();
 export const SETTLE = 4, FIRST = 10, EVERY = 14, HELLO = 5.2; // seconds: of plain standing, before the first little habit, from one to the next, and how long the wave takes
 export const DOZE = FIRST + 4 * EVERY; // left alone this long they doze off: after one round of the four habits
 export const BEND = 4; // seconds of panting before Lad bends over
-export const weary = (m, p) => { if (p.hearts === undefined) return false; const g = m.ctx?.game, h = g?.hearts ?? p.hearts, max = g?.maxHearts ?? 3; return h === 1 && max > 1; }; // someone who only ever has one heart is not tired, and neither is a copy of him without hearts of its own
+export const weary = (m, p) => {
+  if (p.hearts === undefined) return false; // a copy without health of its own
+  // Compare in displayed units. One hit can cost several hearts or skip past the last ten points.
+  const g = m.ctx?.game, hit = g?.healthKind?.hit ?? 1;
+  const left = g?.health ?? g?.hearts ?? p.hearts, max = g?.maxHealth ?? g?.maxHearts ?? 3;
+  return left > 0 && left <= hit && max > hit;
+};
 
 // ---- which of them it is now
 export function idles(A, p, T, dt) {

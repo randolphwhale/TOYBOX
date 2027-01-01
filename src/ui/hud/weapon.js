@@ -12,7 +12,7 @@ import { getAim, crosshairCss } from '../../systems/aim.js';
 
 import { Pane, narrow } from '../handheld/pane.js';
 import { Sign } from '../handheld/sign.js';
-import { gear, gearSize, gearSpot } from '../handheld/gear.js';
+import { gear, gearSize, gearSpot, ring, inRing } from '../handheld/gear.js';
 import { gearPicture, cutout } from '../handheld/gearPicture.js';
 import { drawText } from '../handheld/letters.js';
 import { C, fill } from '../handheld/style.js';
@@ -83,11 +83,12 @@ export class WeaponWidget {
       // changing gear: the two trade places and sizes in a few steps
       const step = this.was ? Math.min(1, Math.ceil((performance.now() - this.swapAt) / 32) / 5) : 1; if (step >= 1) this.was = null;
       const load = lo && lo.reloadT > 0 && rec.reload, charge = lo && lo.charge > 0.02;
-      const o = { ammo: txt, more, out, part: load ? Math.round(Math.max(0, Math.min(1, 1 - lo.reloadT / rec.reload)) * 46) / 46 : charge ? Math.round(Math.min(1, lo.charge) * 46) / 46 : -1, color: load ? C.gold : '#ff8a1f', n: this.order.length - 1, small: narrow() }, s = gearSize(o);
+      const left = eq.usesLeft?.(id) ?? Infinity, rings = this.order.map((q) => { const n = eq.usesLeft?.(q) ?? Infinity; return n < Infinity ? n / eq.usesOf(q) : -1; }); // weapons that wear out: how much of each is left
+      const o = { ammo: txt, more, out, part: load ? Math.round(Math.max(0, Math.min(1, 1 - lo.reloadT / rec.reload)) * 46) / 46 : charge ? Math.round(Math.min(1, lo.charge) * 46) / 46 : -1, color: load ? C.gold : '#ff8a1f', rings, n: this.order.length - 1, small: narrow() }, s = gearSize(o);
       this.sign.draw(s.w, s.h, JSON.stringify([o, this.order, step]), (g) => gear(g, o, (c) => {
-        const spots = this.order.map((at, i) => { const b = gearSpot(o, i), j = this.was ? this.was.indexOf(at) : -1, a = j < 0 ? b : gearSpot(o, j), k = (q) => a[q] + (b[q] - a[q]) * step; return { at, x: k('x'), y: k('y'), size: k('size') }; });
-        for (const { at, x, y, size } of spots.sort((a, b) => a.size - b.size)) { const img = this.pics[at], r = getWeapon(at); if (img) cutout(c, img, x, y, size); else if (img === null) { fill(c, C.white, (q) => q.arc(x, y, size * 0.4, 0, 7)); fill(c, colorOf(r), (q) => q.arc(x, y, size * 0.34, 0, 7)); drawText(c, glyphOf(r), x, y - (size > 30 ? 10 : 7), { size: size > 30 ? 1.4 : 0.9, align: 'center', color: C.cream }); } }
-      }), `${rec.label || id} ${txt} ${more}`.trim());
+        const spots = this.order.map((at, i) => { const b = gearSpot(o, i), j = this.was ? this.was.indexOf(at) : -1, a = j < 0 ? b : gearSpot(o, j), k = (q) => a[q] + (b[q] - a[q]) * step; return { at, part: rings[i], x: k('x'), y: k('y'), size: k('size') }; });
+        for (const { at, part, x, y, size: all } of spots.sort((a, b) => a.size - b.size)) { const img = this.pics[at], size = part >= 0 ? inRing(img, all) : all; if (part >= 0) ring(c, x, y, all, part); const r = getWeapon(at); if (img) cutout(c, img, x, y, size); else if (img === null) { fill(c, C.white, (q) => q.arc(x, y, size * 0.4, 0, 7)); fill(c, colorOf(r), (q) => q.arc(x, y, size * 0.34, 0, 7)); drawText(c, glyphOf(r), x, y - (size > 30 ? 10 : 7), { size: size > 30 ? 1.4 : 0.9, align: 'center', color: C.cream }); } }
+      }), `${rec.label || id} ${txt} ${more}${left < Infinity ? ` ${left} uses left` : ''}`.trim());
     }
     // reticle: aiming (S1 loadout / ctx.aim) or flying a craft
     const m = pl?.mounted; const flight = !!(m && (m.isCraft || m.rec?.model)) || ctx.camera?.activeMode === 'flight';

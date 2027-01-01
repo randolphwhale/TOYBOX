@@ -13,7 +13,7 @@
 //   ath_shot_circle   a champ_shot_put waits in the circle: carry it, throw it (hold = power) from inside the circle; sector 25 deg.
 //   ath_archery_range gives the champ_archery_bow; three tiered targets (x1 / x2 / x3), six arrows, rings score 10-8-6-4-2.
 //   Results: a medal (gold / silver / bronze by thresholds from EVENT_SPEC, scaled by lane length) and 0..1200 decathlon points.
-//   Bests per event (and lane length) persist in localStorage 'toybox.athletics.v1' (try/catch; sandboxed iframes may throw).
+//   Bests per event (and lane length) persist in the game's save (game/gameStore.js), or for a level on its own in localStorage 'toybox.athletics.v1' (try/catch; sandboxed iframes may throw).
 // DECATHLON (decathlon_controller): step onto its podium pad to start; it runs every station within `radius` in order (station
 //   prop `order`, then the classic order), a light beacon marks the current event, the medal table HUD fills in, total points
 //   get a medal (gold >= 850 x events, silver >= 600 x, bronze >= 350 x) and the best total persists. Stand on the pad 2 s
@@ -34,7 +34,7 @@ import { angleApproach, approach, clamp } from '../core/math.js';
 import { ballisticVel } from './sports.js';
 import { teamPlayerMesh } from './match.js';
 import { AthleticsHud } from '../ui/hud/athletics.js';
-import { rewindKeep } from '../play/rewindOrder.js';
+import { gameStore } from '../game/gameStore.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _v = new THREE.Vector3(), _l = new THREE.Vector3();
 const sound = (ctx, n, o) => { try { ctx?.audio?.play?.(n, o || {}); } catch (e) {} };
@@ -98,7 +98,12 @@ const blankStore = () => ({ v: 1, bests: {}, medals: {}, deca: { best: 0, runs: 
 export function loadStore() {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORE_KEY) : null;
-    const s = raw ? JSON.parse(raw) : null;
+    return tidyStore(raw ? JSON.parse(raw) : null);
+  } catch (e) {}
+  return blankStore();
+}
+function tidyStore(s) {
+  try {
     if (s && s.v === 1) { const b = blankStore(); return { ...b, ...s, deca: { ...b.deca, ...(s.deca || {}) }, bnb: { ...b.bnb, ...(s.bnb || {}) }, bests: { ...(s.bests || {}) }, medals: { ...(s.medals || {}) } }; }
   } catch (e) {}
   return blankStore();
@@ -116,7 +121,7 @@ export class AthHub {
   constructor(ctx) {
     this.ctx = ctx; this.gen = ctx.combat; this.disposed = false; this.t = 0;
     this.stations = []; this.decas = []; this.newProj = []; this.games = []; this.plates = []; this.fielders = [];
-    this.store = rewindKeep(loadStore()); this.banner = null; this.bannerId = 0; this.hud = null; this.focus = null; this.beacon = null;
+    this.kept = gameStore(ctx, 'athletics', tidyStore, loadStore, saveStore); this.store = this.kept.data; this.banner = null; this.bannerId = 0; this.hud = null; this.focus = null; this.beacon = null;
     this.unreg = ctx.registerSystem?.(this, { phase: 'post', name: 'athletics', pausable: true }) || null;
     this.unsub = null; try { this.unsub = ctx.events?.on?.('entitySpawned', (e) => this.onSpawn(e)) || null; } catch (e) {}
   }
@@ -141,7 +146,7 @@ export class AthHub {
     const better = Number.isFinite(value) && (prev == null || (spec.better === 'low' ? value < prev : value > prev)) && pts > 0;
     if (better) this.store.bests[key] = +value.toFixed(3);
     if (medal && (MEDAL_RANK[medal] || 0) > (MEDAL_RANK[this.store.medals[key]] || 0)) this.store.medals[key] = medal;
-    if (better || medal) saveStore(this.store);
+    if (better || medal) this.kept.save();
     const r = { kind: st.kind, label: st.label, value, txt: fmtVal(spec, value), medal, pts, best: better, prevBest: prev, note };
     const ctx = this.ctx, pos = st.beaconPos(_a).clone();
     if (medal) {
@@ -615,7 +620,7 @@ export class Decathlon {
     this.hub.say('DECATHLON!', `${st.length} events · follow the golden beacon`, { t: 3, big: true, cls: 'gold' });
     sound(this.ctx, 'whistle', { volume: 1 }); sound(this.ctx, 'cheer', { volume: 0.6 });
     burst(this.ctx, 'confetti', this.ent.pos.clone().setY(this.ent.pos.y + 3), { count: 40 });
-    this.store.deca.runs = (this.store.deca.runs | 0) + 1; saveStore(this.store);
+    this.store.deca.runs = (this.store.deca.runs | 0) + 1; this.hub.kept.save();
     try { this.ctx.events?.emit?.('athletics', { kind: 'decathlon', state: 'start', events: st.length }); } catch (e) {}
   }
   get store() { return this.hub.store; }
@@ -634,7 +639,7 @@ export class Decathlon {
     const n = this.list.length, medal = decaMedal(this.total, n), D = this.store.deca, newBest = this.total > (D.best | 0);
     if (newBest) D.best = this.total;
     if (medal && (MEDAL_RANK[medal] || 0) > (MEDAL_RANK[D.medal] || 0)) D.medal = medal;
-    saveStore(this.store);
+    this.hub.kept.save();
     this.state = 'over'; this.overT = 0; this.medal = medal; this.newBest = newBest;
     setTimeout0(this, () => this.hub.say(medal ? `DECATHLON ${medal.toUpperCase()}!` : 'DECATHLON DONE', `${this.total} points` + (newBest ? ' · NEW BEST!' : ''), { t: 5, big: true, cls: medal || 'none' }));
     const ctx = this.ctx; burst(ctx, 'confetti', this.ent.pos.clone().setY(this.ent.pos.y + 4), { count: 100 }); sound(ctx, 'cheer'); sound(ctx, 'win');
@@ -856,7 +861,7 @@ export class BnbGame {
     sound(this.ctx, 'whistle', { volume: 1 }); sound(this.ctx, 'cheer', { volume: 0.5 });
     const eq = this.ctx.equipment;
     try { if (eq && !eq.has?.('champ_baseball_bat') && !eq.has?.('base_club')) eq.give('champ_baseball_bat'); else if (eq?.has?.('champ_baseball_bat') && eq.active !== 'champ_baseball_bat') eq.give('champ_baseball_bat'); } catch (e) {}
-    this.store.bnb.games = (this.store.bnb.games | 0) + 1; saveStore(this.store);
+    this.store.bnb.games = (this.store.bnb.games | 0) + 1; this.hub.kept.save();
     try { this.ctx.events?.emit?.('athletics', { kind: 'bnb', state: 'start' }); } catch (e) {}
   }
   get store() { return this.hub.store; }
@@ -998,7 +1003,7 @@ export class BnbGame {
   _over() {
     const ctx = this.ctx, you = this.runs.you, riv = this.runs.rival, won = you > riv, tie = you === riv;
     this.result = { won, tie, you, rival: riv }; this.set('over');
-    const S = this.store.bnb; if (won) S.wins = (S.wins | 0) + 1; if (you > (S.bestRuns | 0)) S.bestRuns = you; saveStore(this.store);
+    const S = this.store.bnb; if (won) S.wins = (S.wins | 0) + 1; if (you > (S.bestRuns | 0)) S.bestRuns = you; this.hub.kept.save();
     this.say(won ? 'YOU WIN!' : tie ? 'TIE GAME' : 'RIVAL WINS', `${you} - ${riv}` + (won ? '' : ' · step up to play again'), { t: 5, big: true, cls: won ? 'gold' : 'none' });
     if (won) { burst(ctx, 'confetti', this.H.clone().setY(this.plateY + 3), { count: 90 }); sound(ctx, 'cheer'); sound(ctx, 'win'); if (this.winChannel) { try { ctx.signals?.set?.(this.winChannel, true); } catch (e) {} } }
     else { sound(ctx, 'whistle'); for (const f of this.fielders) f.celebT = 4; }
@@ -1112,7 +1117,7 @@ export class BnbGame {
     const ctx = this.ctx, n = 1 + this.bases.filter(Boolean).length;
     this.say(n === 4 ? 'GRAND SLAM!' : 'HOME RUN!', `${n} run${n > 1 ? 's' : ''} score!`, { t: 2.6, big: true, cls: 'gold' });
     burst(ctx, 'confetti', this.ball.pos.clone(), { count: 60 }); burst(ctx, 'confetti', this.H.clone().setY(this.plateY + 2), { count: 60 }); sound(ctx, 'cheer'); sound(ctx, 'unlock'); shake(ctx, 0.15, 250);
-    this.store.bnb.homers = (this.store.bnb.homers | 0) + 1; saveStore(this.store);
+    this.store.bnb.homers = (this.store.bnb.homers | 0) + 1; this.hub.kept.save();
     this.runs.you++; this.line.you[this.inning - 1] = (this.line.you[this.inning - 1] | 0) + 1;
     try { ctx.game?.score?.add?.('player', 1, 'bnb'); } catch (e) {}
     try { ctx.objectives?.report?.('score', { tag: 'run', n: 1, points: 1 }); } catch (e) {}

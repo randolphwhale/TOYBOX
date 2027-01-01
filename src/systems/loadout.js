@@ -2,8 +2,16 @@ import { bodyPoint, fromBody, modelPoint } from '../play/actorFrame.js';
 import {sightLine} from '../play/firstPerson.js';
 // S1 Combat owns. Inventory (ctx.equipment) + the per-player brain (class Loadout, owned by PlayerController).
 //
-// ctx.equipment = createEquipment(ctx) (World builds it): { give(id), remove(id), has(id), active, activeRec, list (<=4 hand ids),
-//   back, activeIndex, cycle(dir), select(i), ammo(id) (reserve, Infinity = unlimited), clip(id) (rounds in clip),
+// What Lad carries (systems/hands.js: at most 3 weapons, 2 if one of them takes both hands) and what else he owns:
+//   list         the hand weapons he carries. activeIndex: the one in his right hand, the one he uses. C moves on to the next
+//   left, stowed the one in his left hand and the one on his back: what follows in the list. A two-handed weapon in use leaves no left
+//   back         gear that belongs on his back (jetpack, cape): then nothing is stowed there
+//   bag          [{ id, left, look, dies, from, for }] weapons he owns but does not carry; he takes them along in the Weapons menu
+//                (ui/hud/weapons.js). left: uses left (null: all), dies: what this one does when he dies, from: the piece it lay in,
+//                for: the weapon it made room for
+// ctx.equipment = createEquipment(ctx) (World builds it): { give(id, look, how), remove(id), has(id) (owns it), carries(id), active, activeRec,
+//   start(ids), take(bag index), stow(id), hold(id), usesLeft(id), usesOf(id), wear(id), shatter(id),
+//   cycle(dir), select(i), ammo(id) (reserve, Infinity = unlimited), clip(id) (rounds in clip),
 //   addAmmo(id,n), useAmmo(id) -> bool, reload(id), dropActive(), reset(), version }
 //   Events: 'equip' {id, label, slot, kind, ammo, clip, clipSize, active, list, back, removed?}
 //           'ammo'  {id, ammo, clip, clipSize, reloading, fuel?}   (ammo = reserve, clip = rounds in clip; Infinity = unlimited)
@@ -23,6 +31,8 @@ import { getWeapon, getProjectile } from './api.js';
 import { Carry } from './carry.js';
 import { heldMesh, weaponInfo, tierOf, TIERS, TRAITS, RANK_PERKS, FABLED, ARCHETYPES } from './weapons.js';
 import { MASK } from '../core/constants.js';
+import { handsOf, fitsHim, costsUse } from './hands.js';
+import { usesOf, carryEffects, diesOf } from '../game/weaponsRecord.js';
 import { getAim } from './aim.js';
 import { weaponAttacks } from './weaponMoves.js';
 
@@ -63,41 +73,166 @@ export function createEquipment(ctx) {
     const rec = getWeapon(id);
     return { id, label: rec?.label ?? id, slot: rec?.slot, kind: rec?.kind, tool: rec?.tool ?? null, color: rec?.color, ammo: eq.ammo(id), clip: eq.clip(id), clipSize: rec?.clip || 0, active: eq.active, list: [...eq.list], back: eq.back, ...extra };
   };
+  const maker = () => ctx.settings?.weapons; // game/weaponsRecord.js
+  const two = (id) => handsOf(getWeapon(id)) === 2, lent = (id) => !!ctx.wardrobe?.lent?.(id);
+  const fits = (ids) => fitsHim(ids.map(getWeapon)), say = (t) => toast(ctx, t);
+  const load = (id) => { // full, the first time he gets one
+    const rec = getWeapon(id);
+    if (Number.isFinite(rec.ammo)) ammo.set(id, rec.ammo);
+    if (rec.clip > 0) { const take = Math.min(rec.clip, eq.ammo(id)); clips.set(id, take); if (ammo.has(id)) ammo.set(id, ammo.get(id) - take); }
+  };
+  const setUses = (id, left) => { const most = eq.usesOf(id); if (most && left > 0 && left < most) eq.uses.set(id, left); else eq.uses.delete(id); };
+  // out of his hands, or off his back; the next one in the row takes its turn
+  const pull = (id) => {
+    if (eq.back === id) { eq.back = null; return; }
+    const i = eq.list.indexOf(id); if (i < 0) return;
+    eq.list.splice(i, 1); if (i < eq.activeIndex) eq.activeIndex--; if (eq.activeIndex >= eq.list.length) eq.activeIndex = 0;
+  };
+  const put = (id) => { if (getWeapon(id).slot === 'back') eq.back = id; else eq.list.splice(eq.activeIndex, 0, id); }; // into his right hand: what was there goes to the left
+  const one = (id, o = {}) => ({ id, left: o.left ?? null, look: o.look ?? null, dies: o.dies ?? null, from: o.from ?? null, for: o.for ?? null });
+  const ofHis = (id) => one(id, { left: eq.uses.get(id), look: eq.looks.get(id), ...eq.notes.get(id) }); // one he carries, written down
+  const know = (x) => { // and the other way round: what is known about the one he carries now
+    setUses(x.id, x.left); if (x.look) eq.looks.set(x.id, x.look); else eq.looks.delete(x.id);
+    if (x.dies || x.from) eq.notes.set(x.id, { dies: x.dies, from: x.from }); else eq.notes.delete(x.id);
+  };
+  const pack = (id, why = null) => { eq.bag.push({ ...ofHis(id), for: why }); eq.uses.delete(id); eq.notes.delete(id); pull(id); };
+  const join = (x) => { const i = eq.bag.indexOf(x); if (i >= 0) eq.bag.splice(i, 1); know(x); if (getWeapon(x.id).slot === 'back') eq.back = x.id; else eq.list.push(x.id); }; // at the end of the row
+  // what must go so that he can carry `id`: his right hand first, then the left. Null when that can't be done
+  const making = (id, keep = () => false) => {
+    const out = [], rest = () => eq.carried.filter((x) => !out.includes(x)), belongs = getWeapon(id).slot === 'back';
+    const order = (belongs ? [eq.back, eq.stowed, eq.left, eq.active] : [eq.active, eq.left, eq.stowed, eq.back]).filter((x) => x && !eq.locked.has(x) && !keep(x));
+    while (!fits([...rest(), id])) { const v = order.shift(); if (!v) return null; out.push(v); }
+    return out;
+  };
+  let menu = null;
+  const lying = []; // what he lost by dying and has not fetched yet: it stays out there, whatever goes back to a checkpoint
+  const changed = (id, extra) => { eq.version++; emit('equip', info(id, extra)); };
   const eq = {
-    list: [], back: null, activeIndex: 0, version: 0,
+    list: [], back: null, activeIndex: 0, version: 0, bag: [], began: [], notes: new Map(), uses: new Map(), // began: what the level gives him; notes: { dies, from } of what he carries; uses: what is left of a weapon that wears out, once it is less than all
     get active() { return eq.list[eq.activeIndex] ?? null; },
     get activeRec() { const id = eq.list[eq.activeIndex]; return id ? getWeapon(id) : null; },
     get backRec() { return eq.back ? getWeapon(eq.back) : null; },
-    has: (id) => eq.list.includes(id) || eq.back === id,
+    get left() { const a = eq.active, n = eq.list.length; if (n < 2 || two(a)) return null; const id = eq.list[(eq.activeIndex + 1) % n]; return two(id) ? null : id; },
+    get stowed() { return eq.list.find((id) => id !== eq.active && id !== eq.left) ?? null; },
+    get carried() { return eq.back ? [...eq.list, eq.back] : [...eq.list]; },
+    get ownsMore() { return maker()?.own === true; },
+    carries: (id) => eq.list.includes(id) || eq.back === id,
+    has: (id) => eq.carries(id) || eq.bag.some((x) => x.id === id), // is it his? Carried or not
+    refuses: (id) => { const rec = getWeapon(id); return !!rec && !eq.has(id) && !eq.ownsMore && !making(id); }, // every place taken by weapons he can't let go of
     looks: new Map(), // the colours a weapon had where it lay: Lad holds it, and drops it, in the same ones
-    give(id, look = null) {
+    // how: { found } he picked it up, bought it or was handed it: with no room for it, it goes to his Weapons menu if he may own more than he
+    //      carries, and otherwise it takes the place of the one in his right hand, which drops. Without `found` it is needed now (an outfit's
+    //      weapon, a minigame's bat): it goes into his hand, and what makes room waits in the menu until it is gone again.
+    //      left: how many uses this one still has; dies: what becomes of this one when he dies; from: the piece it lay in
+    give(id, look = null, { found = false, left = null, dies = null, from = null } = {}) {
+      const x = one(id, { left, look, dies, from });
       const rec = getWeapon(id); if (!rec) { console.warn('[equipment] unknown weapon', id); return false; }
+      if (eq.families && rec.slot !== 'back' && !eq.has(id)) { const inf = weaponInfo(rec); if (inf?.combat && !eq.families.has(inf.family)) { say(`${rec.label}: only ${[...eq.families].join(', ')} work here`); return false; } }
       if (eq.has(id)) {
         if (Number.isFinite(rec.ammo)) { ammo.set(id, (ammo.get(id) ?? 0) + rec.ammo); emit('ammo', { id, ammo: eq.ammo(id), clip: eq.clip(id), clipSize: rec.clip }); }
-        if (rec.slot !== 'back') { eq.activeIndex = eq.list.indexOf(id); eq.version++; emit('equip', info(id)); }
+        if (found && eq.usesOf(id)) { if (eq.ownsMore) { eq.bag.push(x); eq.version++; } else setUses(id, Math.max(left || Infinity, eq.usesLeft(id))); } // one more of a kind that wears out
+        if (!eq.carries(id) && (!found || fits([...eq.carried, id]))) eq.take(eq.bag.findIndex((x) => x.id === id), { why: id, quiet: true });
+        else if (eq.list.includes(id) && !(found && eq.locked.has(eq.active))) { eq.activeIndex = eq.list.indexOf(id); changed(id); }
         return true;
       }
-      if (Number.isFinite(rec.ammo)) ammo.set(id, rec.ammo);
-      if (rec.clip > 0) { const take = Math.min(rec.clip, eq.ammo(id)); clips.set(id, take); if (ammo.has(id)) ammo.set(id, ammo.get(id) - take); }
-      if (rec.slot === 'back') { if (eq.back) eq._dropAsPickup(eq.back); eq.back = id; }
-      else {
-        if (eq.families) { const inf = weaponInfo(rec); if (inf?.combat && !eq.families.has(inf.family)) { try { ctx.game?.toast?.(`${rec.label}: only ${[...eq.families].join(', ')} work here`); } catch (e) {} return false; } }
-        if (eq.list.length >= (eq.slots || 4)) { const old = eq.list[eq.activeIndex]; if (eq.locked.has(old)) return false; eq.list.splice(eq.activeIndex, 1); eq._dropAsPickup(old); }
-        eq.list.push(id); eq.activeIndex = eq.list.length - 1;
-      }
-      if (look) eq.looks.set(id, look); else eq.looks.delete(id);
-      eq.version++;
-      emit('equip', info(id, { gained: true }));
-      play(ctx, 'equip');
+      const out = making(id, found ? undefined : lent);
+      if (!out && found && !eq.ownsMore) return false;
+      load(id);
+      if (!out || (found && out.length && eq.ownsMore)) { eq.bag.push(x); changed(eq.active, { id, label: rec.label, gained: true, bag: true }); play(ctx, 'equip'); return true; }
+      const held = eq.active;
+      for (const o of out) if (found && !lent(o)) { eq._dropAsPickup(o); pull(o); eq._forget(o); } else pack(o, id);
+      know(x); put(id); if (found && eq.locked.has(held) && eq.list.includes(held)) eq.activeIndex = eq.list.indexOf(held);
+      changed(id, { gained: true }); play(ctx, 'equip');
       return true;
     },
+    // what he begins with: as much of it as he can carry, the first in his right hand; the rest waits in the menu, together with what he
+    // brought along if there is no room for both
+    start(ids) {
+      const known = [...new Set(ids)].filter((id) => getWeapon(id)); if (!known.length) return;
+      const were = eq.carried; for (const id of were) if (!known.includes(id)) pack(id);
+      for (const id of [...known, ...were]) {
+        if (eq.carries(id)) continue;
+        let x = eq.bag.find((q) => q.id === id); if (!x) { load(id); eq.bag.push(x = one(id)); }
+        if (fits([...eq.carried, id])) join(x);
+      }
+      eq.began = known;
+      eq.activeIndex = Math.max(0, eq.list.indexOf(known.find((id) => eq.list.includes(id)))); changed(eq.active, { gained: true });
+    },
+    // what he brings from the level before: as he carried it, as far as there is room beside what he has already; the rest waits in the menu
+    bring(his, bag = []) {
+      let n = 0; const add = (o, carry) => { const rec = o?.id && getWeapon(o.id); if (!rec) return; const known = eq.has(o.id); if (known && (carry || !eq.usesOf(o.id))) return; if (!known) load(o.id); const x = one(o.id, o); eq.bag.push(x); n++; if (carry && fits([...eq.carried, o.id])) join(x); };
+      for (const o of his) add(o, true); for (const o of bag) add(o, false);
+      if (n) changed(eq.active, { gained: true }); return n;
+    },
+    // his Weapons menu (ui/hud/weapons.js): there when he may own more than he carries, or something waits in it
+    get hasMenu() { return eq.ownsMore || eq.bag.length > 0; },
+    open() {
+      if (menu || !eq.hasMenu) return menu; const was = ctx.paused; ctx.paused = true; const done = () => { menu = null; ctx.paused = was; }, mine = menu = { close: done }; // until the menu itself has loaded
+      import('../ui/hud/weapons.js').then((m) => { if (menu !== mine) return; menu = m.openWeapons({ ctx, eq, onClose: done }) || (done(), null); }).catch((e) => { console.error('[weapons]', e); done(); });
+      return menu;
+    },
+    dispose() { try { menu?.close(true); } catch (e) {} menu = null; },
+    // from the menu into his hand; what makes room for it goes into the menu
+    take(i, { why = null, quiet = false } = {}) {
+      const x = eq.bag[i]; if (!x) return false;
+      if (eq.carries(x.id)) { // two of a kind that wears out: he changes one for the other
+        eq.bag[i] = ofHis(x.id); know(x); changed(x.id); return true;
+      }
+      const out = making(x.id, why ? lent : undefined) || (why ? making(x.id) : null); if (!out) { if (!quiet) say('What you are holding can\u2019t be put away here'); return false; }
+      eq.bag.splice(i, 1); for (const o of out) pack(o, why);
+      know(x); put(x.id); changed(x.id); if (!quiet) play(ctx, 'equip'); return true;
+    },
+    stow(id) { if (!eq.carries(id)) return false; if (eq.locked.has(id)) { say('This weapon is locked in your hands here'); return false; } pack(id); changed(eq.active, { put: id }); play(ctx, 'ui', { pitch: 0.9 }); return true; },
+    hold(id) { if (eq.back === id) return true; const i = eq.list.indexOf(id); if (i >= 0) { eq.select(i); return true; } return eq.take(eq.bag.findIndex((x) => x.id === id), { why: id, quiet: true }); }, // something of his, into his right hand
+    _forget(id) { if (!eq.has(id)) { ammo.delete(id); clips.delete(id); } if (!eq.carries(id)) { eq.uses.delete(id); eq.notes.delete(id); } },
+    _back(id) { for (const x of eq.bag.filter((q) => q.for === id)) { x.for = null; if (!eq.carries(x.id) && fits([...eq.carried, x.id])) join(x); } }, // what made room for it returns
     remove(id) {
       if (!eq.has(id)) return;
-      if (eq.back === id) eq.back = null;
-      const i = eq.list.indexOf(id); if (i >= 0) { eq.list.splice(i, 1); if (eq.activeIndex >= eq.list.length) eq.activeIndex = Math.max(0, eq.list.length - 1); }
-      ammo.delete(id); clips.delete(id);
+      if (eq.carries(id)) pull(id); else eq.bag.splice(eq.bag.findIndex((x) => x.id === id), 1);
+      eq._forget(id); eq._back(id);
       eq.version++;
       emit('equip', { ...info(eq.active), id, removed: true });
+    },
+    // ---- what dying does to his weapons: this very piece says so ($dies), or its kind (settings.weapons), or the rule for dying where he
+    // was (game/dying.js: game, level, area, zone). 'rest': they go by "When the hero dies", like all else (play/rewind.js: weapons found
+    // since the checkpoint lie where they lay). 'keep': he has them still. 'lose': what he carried is gone from his hands, and lies again
+    // where he found it. What the level gives him to start with, an outfit's weapon and what waits in his menu are never lost.
+    // World asks for note() before the level goes back, and hands it to settle() once he stands at the checkpoint
+    note() {
+      const rule = ctx.lives?.rule?.gear || 'rest', of = (id, x) => x?.dies || diesOf(maker(), id) || rule;
+      return { of, his: [...eq.carried.map(ofHis), ...eq.bag.map((x) => ({ ...x }))], carried: eq.carried, active: eq.active, ammo: new Map(ammo), clips: new Map(clips) };
+    },
+    settle(n, { died = true } = {}) {
+      if (!n) return; const keep = n.his.filter((x) => n.of(x.id, x) === 'keep' && !lent(x.id)), count = (l, id) => l.reduce((c, x) => c + (x.id === id), 0);
+      let back = false; const now = [...eq.carried.map((id) => ({ id })), ...eq.bag];
+      for (const x of [...keep].reverse()) {
+        const e = x.from?.piece && ctx.worldRef?.byId?.get(x.from.piece); if (e && e.rec?.id === x.id && !e.collected && !e.stock) e.destroy(); // it is in his hands, not lying there again
+        if (count(now, x.id) >= count(n.his, x.id)) continue;
+        if (!eq.has(x.id)) { if (n.ammo.has(x.id)) ammo.set(x.id, n.ammo.get(x.id)); if (n.clips.has(x.id)) clips.set(x.id, n.clips.get(x.id)); }
+        now.push(x); eq.bag.push({ ...x }); back = true;
+      }
+      if (back) { // in his hands what he held when he died
+        const were = eq.carried; for (const id of were) if (!lent(id)) pack(id);
+        for (const id of [...n.carried, ...were]) { const x = !eq.carries(id) && eq.bag.find((q) => q.id === id); if (x && fits([...eq.carried, id])) join(x); }
+        eq.activeIndex = Math.max(0, eq.list.indexOf(n.active)); changed(eq.active, { kept: true });
+      }
+      if (died) for (const id of eq.carried) {
+        const x = ofHis(id); if (n.of(id, x) !== 'lose' || eq.began.includes(id) || lent(id) || eq.locked.has(id)) continue;
+        if (x.from && !lying.some((l) => l.at === x.from.at)) lying.push({ ...x.from, id, look: x.look, dies: x.dies, left: x.left });
+        eq.remove(id); say(`The ${getWeapon(id)?.label ?? id} is gone`);
+      }
+      for (const l of lying) if (!l.ent || l.ent.alive === false) l.ent = ctx.spawn?.('gear_' + l.id, { pos: l.pos, yaw: l.yaw, props: { ...(l.look && { $look: l.look }), ...(l.dies && { $dies: l.dies }), ...(l.left && { $left: l.left }), $from: { at: l.at, pos: l.pos, yaw: l.yaw } } });
+    },
+    picked(from) { const i = lying.findIndex((l) => l.at === from?.at); if (i >= 0) lying.splice(i, 1); },
+    // ---- weapons that wear out (game/weaponsRecord.js). The Loadout says when one was used, and breaks it once the blow is over
+    usesOf: (id) => usesOf(maker(), id), // 0: it never breaks
+    usesLeft: (id) => { const most = eq.usesOf(id); return most ? Math.min(most, eq.uses.get(id) ?? most) : Infinity; },
+    wear(id, n = 1) { const left = eq.usesLeft(id); if (!eq.carries(id) || left === Infinity) return left; eq.uses.set(id, Math.max(0, left - n)); emit('weaponWorn', { id, left: eq.usesLeft(id), most: eq.usesOf(id) }); return eq.usesLeft(id); },
+    shatter(id) { // the next one of its kind takes its place
+      if (!eq.carries(id)) return; const rec = getWeapon(id), i = eq.bag.findIndex((x) => x.id === id), next = eq.bag[i];
+      if (next) { eq.bag.splice(i, 1); know(next); changed(eq.active, { broke: id }); }
+      else { eq.locked.delete(id); eq.remove(id); }
+      const more = next ? 1 + eq.bag.filter((x) => x.id === id).length : 0; say(`The ${rec?.label ?? id} broke!${more ? ` ${more} left` : ''}`); emit('weaponBroke', { id, more });
     },
     select(i) { if (i >= 0 && i < eq.list.length && i !== eq.activeIndex) { eq.activeIndex = i; eq.version++; emit('equip', info(eq.active)); play(ctx, 'ui', { pitch: 1.3, volume: 0.5 }); } },
     cycle(dir = 1) { if (eq.list.length > 1 && !eq.locked.has(eq.active)) eq.select((eq.activeIndex + dir + eq.list.length) % eq.list.length); },
@@ -130,13 +265,13 @@ export function createEquipment(ctx) {
       const im=ctx.spells?.imbued;
       if(im?.weapon===id && im.hits>0 && im.until>(ctx.time||0))return im.el;
       return eq.imbueEl && (ctx.time || 0) < eq.imbueUntil ? eq.imbueEl : null; },
-    dropActive() { const id = eq.active; if (!id || eq.locked.has(id)) return null; if (ctx.wardrobe?.lent(id)) { ctx.game?.toast?.('This belongs to his outfit'); return null; } eq._dropAsPickup(id); eq.remove(id); return id; },
+    dropActive() { const id = eq.active; if (!id || eq.locked.has(id)) return null; if (ctx.wardrobe?.lent(id)) { ctx.game?.toast?.('This belongs to his outfit'); return null; } eq._dropAsPickup(id); eq.uses.delete(id); eq.remove(id); return id; },
     _dropAsPickup(id) {
       const p = ctx.player; if (!p?.pos || !id || ctx.wardrobe?.lent(id)) return; // an outfit's own weapon goes back into the wardrobe
       const f = (p.radius ?? 0.4) + 1.1;
-      try { ctx.spawn?.('gear_' + id, { pos: [p.pos.x + Math.sin(p.yaw) * f, p.pos.y + 0.1, p.pos.z + Math.cos(p.yaw) * f], props: { noPickT: 1.5, ...(eq.looks.has(id) && { $look: eq.looks.get(id) }) } }); } catch (e) { console.error(e); }
+      try { ctx.spawn?.('gear_' + id, { pos: [p.pos.x + Math.sin(p.yaw) * f, p.pos.y + 0.1, p.pos.z + Math.cos(p.yaw) * f], props: { noPickT: 1.5, ...(eq.looks.has(id) && { $look: eq.looks.get(id) }), ...(eq.uses.has(id) && { $left: eq.uses.get(id) }), ...(eq.notes.get(id)?.dies && { $dies: eq.notes.get(id).dies }), ...(eq.notes.get(id)?.from && { $from: eq.notes.get(id).from }) } }); } catch (e) { console.error(e); }
     },
-    reset() { eq.list.length = 0; eq.back = null; eq.activeIndex = 0; ammo.clear(); clips.clear(); eq.version++; emit('equip', { id: null, active: null, list: [], back: null, removed: true }); },
+    reset() { eq.list.length = 0; eq.back = null; eq.bag.length = 0; eq.uses.clear(); eq.notes.clear(); eq.activeIndex = 0; ammo.clear(); clips.clear(); eq.version++; emit('equip', { id: null, active: null, list: [], back: null, removed: true }); },
     // ---- W3-12 tiers (B2.1), rank perks (B2.2), trait overrides, locks, fabled rules. Per run (GameSave 'inventory.gear' when a game runs).
     tiers: new Map(), ranks: new Map(), traitOv: new Map(), locked: new Set(),
     tierOf(id) { return eq.tiers.get(id) || 'stock'; },
@@ -165,14 +300,24 @@ export function createEquipment(ctx) {
     _save() { try { const sv = ctx.save; if (!sv?.setVar) return; sv.setVar('combat.gear', { tiers: Object.fromEntries(eq.tiers), ranks: Object.fromEntries(eq.ranks) }); } catch (e) {} },
     _load() { try { const g = ctx.save?.getVar?.('combat.gear'); if (!g || typeof g !== 'object') return; for (const [k, v] of Object.entries(g.tiers || {})) eq.tiers.set(k, v); for (const [k, v] of Object.entries(g.ranks || {})) if (Array.isArray(v)) eq.ranks.set(k, v); } catch (e) {} },
     snapshot: () => ({ list: [...eq.list], back: eq.back, active: eq.active, activeIndex: eq.activeIndex, ammo: eq.active ? eq.ammo(eq.active) : null, clip: eq.active ? eq.clip(eq.active) : null }),
-    update() {}, // the player's Loadout drives everything (it runs inside PlayerController.fixedUpdate)
+    // the player's Loadout drives everything else (it runs inside PlayerController.fixedUpdate). Here: what he carries, and what carrying it does
+    _felt: '',
+    update() {
+      const E = ctx.effects; if (!E?.set) return; const on = eq.carried, now = E.version + '|' + on.join(); if (now === eq._felt) return;
+      const want = new Map(on.map((id) => ['carry:' + id, carryEffects(maker(), id)]).filter(([, l]) => l.length));
+      for (const { source } of E.sources()) if (source.startsWith('carry:') && !want.has(source)) E.clear(source);
+      for (const [k, l] of want) if (!E.get(k)) E.set(k, l);
+      eq._felt = E.version + '|' + on.join();
+    },
   };
   eq._load();
-  // level settings (B1.5): loadoutSlots 1-4 hand slots, families allow-list, startLoadout gains {tier, mods}
+  // level settings (B1.5): families allow-list, startLoadout gains {tier, mods}
   try {
-    const st = ctx.settings || {}; eq.slots = Math.max(1, Math.min(4, +st.loadoutSlots || 4));
+    const st = ctx.settings || {};
     eq.families = Array.isArray(st.families) && st.families.length ? new Set(st.families) : typeof st.families === 'string' && st.families ? new Set(st.families.split(/[ ,]+/)) : null;
   } catch (e) {}
+  // an outfit goes on and he has its weapon already, but not with him: he takes it along
+  ctx.events?.on?.('clothes', (e) => { if (e?.how !== 'on' || !e.key?.startsWith('outfit:')) return; const g = (ctx.wardrobe?.rec?.outfits?.[e.key.slice(7)]?.gear || []).filter((id) => eq.has(id)); for (const id of [...g].reverse()) if (!eq.carries(id) && making(id, (x) => g.includes(x) || lent(x))) eq.take(eq.bag.findIndex((x) => x.id === id), { why: id, quiet: true }); });
   ctx.rewind?.add({ name: 'ammo', roots: [ammo, clips, eq.looks] }); // checkpoint rewind (play/rewind.js)
   return eq;
 }
@@ -307,6 +452,14 @@ export class Loadout {
     for (const [, m] of this._meshes) if (m !== a && m !== b) m.obj.parent?.remove(m.obj);
     model.setHeld?.(a ? a.obj : null, a?.rec ?? null, a);
     model.setBackItem?.(b ? b.obj : null, b?.rec ?? null);
+    const left = eq.left ? get(eq.left) : null, back = !b && eq.stowed ? get(eq.stowed) : null;
+    // A cached model may still be drawn, recoiling or trailing a grappling line.
+    this._thrownSpare = null;
+    for (const spare of [left, back]) if (spare) {
+      spare.obj.live?.({ charge: 0, shot: 9, hit: 9, hold: 0, aim: false, hook: null, out: false });
+      if (spare.rec.isOut) this._thrownSpare = spare;
+    }
+    model.setSpareWeapons?.(left, back);
     this.fuelMax = b?.rec?.tool === 'jetpack' ? 1 : this.fuelMax;
     if (!this._gearAims(a?.rec) && !this.carry.item && !this._spellAim()) this._setAim(false);
     this.swing = null; this.holding = false; this.charge = 0; this.reloadT = 0; this.blocking = false;
@@ -387,7 +540,10 @@ export class Loadout {
     if (input.drop?.pressed) { if (this.carry.item) this.carry.drop(); else if (eq.active) { if (eq.isLocked?.(eq.active)) toast(ctx, 'This weapon is locked in your hands here'); else { eq.dropActive(); play(ctx, 'ui', { pitch: 0.8 }); } } }
     if (this.eq.version !== this._ver) this._syncModels();
 
+    if (this._breakWorn()) this._syncModels();
+
     rec = this.activeRec;
+    if (rec && eq.usesLeft?.(rec.id) <= 0) input = { ...input, attack: { pressed: false, held: false, released: false } }; // its last blow is still under way
     if (this.lasso && rec?.tool !== 'lasso') this._endLasso();
     // aim
     const aimable = this.carry.item || this._gearAims(rec) || this._spellAim();
@@ -453,6 +609,7 @@ export class Loadout {
     const want = atk.pressed || (rec.auto && atk.held);
       if (want && this.cd <= 0 && !this.blocking) {
         this.cd = 1 / Math.max(0.5, rec.fireRate);
+        if (ctx.combat) ctx.combat.watch = this._useOnHit(rec); // what it hits right away, or with a shot of its own
         this._famUse(rec);
         if(rec.id==='champ_baseball_bat'||rec.id==='champ_cricket_bat'){
           const step=rec.combo?.[0];
@@ -461,6 +618,7 @@ export class Loadout {
         const meleeish = rec.kind === 'melee' || rec.tool === 'shield' || rec.tool === 'pickaxe';
         if (meleeish) this._meleeAssist(rec.combo[0]?.range ?? 1.6);
         try { rec.onUse(p, ctx, this._aimInfo(rec)); } catch (e) { console.error(e); }
+        if (ctx.combat) ctx.combat.watch = null;
         if (meleeish) {
           const st = rec.combo[this._useI % Math.max(1, rec.combo.length)] || null; this._useI = (this._useI + 1) | 0;
           p.model?.swingAnim?.({ anim: rec.tool === 'shield' ? 'bash' : st?.anim ?? 'slashR', dur: Math.min(0.45, st?.time ?? 0.3), active: st?.active ?? [0.04, 0.16], color: this.trailColor(rec), step: this._useI, kind: rec.kind });
@@ -475,6 +633,31 @@ export class Loadout {
     this._melee(dt, atk, rec);
   }
 
+  // A weapon that wears out: only a hit on an enemy or on something that breaks is a use (w), not a miss, a wall, a friend or a block it
+  // cannot break. A swing, a shot or a throw is one use at most, however much it hits. blow: the swing's own set of what it hit
+  _struck(rec, list, hit, blow = {}) { if (list.some((e) => costsUse(e, hit))) this._wear(rec, blow); }
+  // the same for what lands later: goes along with a shot (projectileKit.js, discus.js) as `struck`
+  _useOnHit(rec) { let done = false; return (e, hit) => { if (!done && costsUse(e, hit)) { done = true; this._wear(rec); } }; }
+  _wear(rec, blow = null) {
+    const eq = this.eq, now = handTime(this.ctx); if (!rec || !(eq?.usesLeft?.(rec.id) < Infinity)) return;
+    if (blow) { if (blow === this._blow || (this._blowAt != null && now >= this._blowAt && now - this._blowAt < 0.2)) return; this._blow = blow; this._blowAt = now; }
+    eq.wear(rec.id); this._wornAt = now;
+  }
+  // it breaks when the blow, the throw or the pull that used it up is over. True if something broke
+  _breakWorn() {
+    const eq = this.eq, now = handTime(this.ctx); if (!eq?.usesLeft) return false; let broke = false;
+    for (const id of eq.carried) {
+      if (eq.usesLeft(id) > 0) continue;
+      if (id === eq.active) {
+        this.buffered = false;
+        if (this.swing || this.grapple || this.lasso || this._returnSwing || this._discus?.out || this._shotEnts.some((e) => e && e.alive !== false) || (now >= this._wornAt && now - this._wornAt < 0.25)) continue;
+      }
+      const p = this.player, at = _d.set(p.pos.x + Math.sin(p.yaw) * 0.4, p.pos.y + 1, p.pos.z + Math.cos(p.yaw) * 0.4), rec = getWeapon(id);
+      fx(this.ctx, 'star', at, { count: 10, color: rec?.color }); fx(this.ctx, 'poof', at, { count: 6 }); play(this.ctx, 'break', { pos: p.pos });
+      eq.shatter(id); broke = true;
+    }
+    return broke;
+  }
   // spin + weapon: true until the current swing's hits are out; then a waiting spin may cut the rest of it short
   swingLanding() { const s = this.swing; return !!s && s.t < s.st.active[1]; }
   cancelSwing() {
@@ -585,7 +768,7 @@ export class Loadout {
       const kindStatic = rec.tool === 'pickaxe' ? 'crush' : st.hit === 'blunt' ? 'blunt' : st.hit;
       const hit = ctx.combat?.meleeArc?.(origin, yaw, { range: st.range + 0.2 * (p.scale - 1), arcDeg: arc, height: st.height, owner: p, exclude: s.hits,
         hit: { kind: st.hit, damage: st.damage, knock: st.knock, element: this.element(rec) }, knock: st.knock, reflect: !!rec.reflect, statics: true, staticKind: kindStatic, juice: false }) || [];
-      if (s.hits.size > before && hit.length) this._onMeleeHit(s, hit);
+      if (s.hits.size > before && hit.length) { this._struck(rec, hit, { kind: kindStatic, element: this.element(rec) }, s.hits); this._onMeleeHit(s, hit); }
     }
     if (this.buffered && s.t > st.time * 0.45 && !s.heavy) { this.swing = null; this._startSwing(rec, false); return; }
     if (s.t >= st.time) { this.swing = null; this.comboT = 0; if (this.buffered) { this.buffered = false; this._startSwing(rec, false); } }
@@ -762,7 +945,7 @@ export class Loadout {
       if (rec.clip > 0 && this._startReload(rec)) return;
       play(ctx, rec.sfx.empty, { pos: p.pos }); this.cd = 0.35; return;
     }
-    this.cd = 1 / Math.max(0.5, rec.fireRate);
+    this.cd = 1 / Math.max(0.5, rec.fireRate); const struck = this._useOnHit(rec); // one for all its pellets
     const fp=ctx.firstPerson?.active?ctx.firstPerson:null;
     const aim = fp?null:this._aimInfo(rec);
     const from = fp?new THREE.Vector3():this._muzzle(_b).clone();
@@ -791,7 +974,7 @@ export class Loadout {
       }
       const inf = this.famInfo(rec), tierMul = inf?.combat ? tierOf(eq.tierOf?.(rec.id)).dmg : 1;
       const dm = (power / nz > 1.45 ? rec.chargeDamageMul : power / nz > 1.2 ? 1.5 : power / nz < 0.8 && !fo.cook ? 0.5 : 1) * tierMul;
-      const e = ctx.combat?.fire?.(projId, { from, dir: d, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * power, damageMul: dm*(ctx.level?.ext?.balance?.shot??1), hit: inf?.combat ? this._famHitExtra(rec) : undefined });
+      const e = ctx.combat?.fire?.(projId, { from, dir: d, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * power, damageMul: dm*(ctx.level?.ext?.balance?.shot??1), hit: inf?.combat ? this._famHitExtra(rec) : undefined }); if (e) e.struck = struck;
       if (e && inf?.combat) {
         this._decorateShot(rec, e, { charge: fo.charge >= 3 });
         if (fo.charge >= 3 && inf.family === 'bows') { e.pierceLeft = (e.pierceLeft || 0) + 2; e._cbPin = 2; }
@@ -980,7 +1163,7 @@ export class Loadout {
       // yank the enemy toward us
       _d.set(p.pos.x - entity.pos.x, 0, p.pos.z - entity.pos.z); const l = _d.length() || 1;
       entity.body.vel.set((_d.x / l) * 14, 7, (_d.z / l) * 14); entity.body.grounded = false;
-      try { entity.onHit?.({ kind: 'blunt', damage: 0, from: p, dir: _d.clone().negate().normalize(), pos: point.clone(), grapple: true }, ctx); } catch (e) {}
+      try { entity.onHit?.({ kind: 'blunt', damage: 0, from: p, dir: _d.clone().negate().normalize(), pos: point.clone(), grapple: true }, ctx); } catch (e) {} this._struck(rec, [entity], { kind: 'blunt' });
       this._ropeFx(from, point, 0.3); play(ctx, 'kick', { pos: point }); return;
     }
     if (entity?.isProp) { entity.impulse?.(_d.set(p.pos.x - entity.pos.x, 4, p.pos.z - entity.pos.z).normalize().multiplyScalar(14 * Math.max(1, entity.mass)), 'player'); this._ropeFx(from, point, 0.3); return; }
@@ -1082,6 +1265,8 @@ export class Loadout {
     const m = this.player.model, w = m?.held, L = this._liveS ||= { charge: 0, shot: 9, hold: 0, hit: 9, hook: null, aim: false, grapple: false, up: 0 }; if (!m) return; m.weaponLive = L;
     const t = handTime(this.ctx), since = (at) => (at == null || t < at ? 9 : Math.min(9, t - at));
     L.charge = this.charge || 0; L.shot = since(this._shotAt); L.hit = since(this._hitAt); L.hold = this.holding ? this.holdT : 0; L.aim = this.aiming; L.grapple = false; L.hook = null; L.out = !!this.activeRec?.isOut?.(this);
+    const spare = this._thrownSpare;
+    if (spare) spare.obj.visible = !spare.rec.isOut(this);
     if (!w?.live) return;
     if (this.activeRec?.tool === 'grapple') {
       const g = this.grapple, to = g ? g.point : this._ropeFlash?.to, p = this.player, H = this._hook ||= { k: 0, at: new THREE.Vector3() }; L.grapple = !!g;
@@ -1213,7 +1398,7 @@ export const FamilyVerbs = {
     const hit = o.hit || this._famHit(rec, o.base || {}, o);
     const staticKind = traits.includes('miner') || rec.tool === 'pickaxe' ? 'crush' : traits.includes('lumber') ? 'slash' : hit.kind === 'blunt' ? 'blunt' : hit.kind;
     const out = this.ctx.combat?.sweep?.(shape, { origin: origin.clone(), yaw, range: reach, arcDeg: arc, width: o.width, radius: o.radius, point: o.point, height: o.height ?? 1.8, owner: p, exclude: o.exclude || new Set(), hit, knock: hit.knock ?? 5, reflect: !!o.reflect, statics: o.statics !== false, staticKind, juice: false }) || [];
-    if (out.length) this._famOnHit(rec, out, hit, o);
+    if (out.length) { if (rec === this.activeRec && !this.ctx.combat.watch) this._struck(rec, out, { kind: staticKind, element: hit.element }, o.exclude || out); this._famOnHit(rec, out, hit, o); }
     return out;
   },
   _famOnHit(rec, out, hit, o = {}) {
@@ -1392,7 +1577,7 @@ export const FamilyVerbs = {
   _landSlam(rec, r) {
     const p = this.player, ctx = this.ctx, F = this._famInit();
     const pile = F.grabbed ? 2 : 1;
-    if (F.grabbed) { const g = F.grabbed; F.grabbed = null; g.carriedByFist = false; if ('stopT' in g) g.stopT = 0.5; try { g.onHit?.({ ...this._famHit(rec, { kind: 'blunt', damage: 3 }), from: p, dir: this._fwd(), pos: g.pos.clone() }, ctx); } catch (e) {} }
+    if (F.grabbed) { const g = F.grabbed; F.grabbed = null; g.carriedByFist = false; if ('stopT' in g) g.stopT = 0.5; try { g.onHit?.({ ...this._famHit(rec, { kind: 'blunt', damage: 3 }), from: p, dir: this._fwd(), pos: g.pos.clone() }, ctx); } catch (e) {} this._struck(rec, [g]); }
     this._sweep(rec, 'slam', { point: p.pos.clone(), radius: r, base: { kind: 'blunt', damage: 1.6 * pile, knock: 9, stagger: 4, guardBreak: 1 }, staticKind: 'crush' });
     fx(ctx, 'ring', p.pos.clone(), { color: 0xb08a5a, size: r }); fx(ctx, 'dust', p.pos.clone(), { count: 14, speed: 5 }); play(ctx, 'stomp', { pos: p.pos, pitch: 0.7 });
     try { ctx.camera?.shake?.(0.3, 220); } catch (e) {}
@@ -1549,7 +1734,7 @@ export const FamilyVerbs = {
     if (o.yawOff) { const y = Math.atan2(dir.x, dir.z) + o.yawOff, l = Math.hypot(dir.x, dir.z); dir.set(Math.sin(y) * l, dir.y, Math.cos(y) * l); }
     dir.normalize();
     const e = ctx.combat?.fire?.(projId, { from, dir, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * (o.power ?? 1), damageMul: tierOf(this.eq?.tierOf?.(rec.id)).dmg, hit: this._famHitExtra(rec) });
-    if (e) { this._shotAt = handTime(ctx); this._decorateShot(rec, e, o); play(ctx, rec.sfx.fire, { pos: from, pitch: 1.05 }); fx(ctx, 'muzzle', from, { count: 3, size: 0.4, color: rec.color }); this.ctx.combat?.emit?.('weaponShot', { weapon: rec.id, proj: projId, charge: 0, family: this.famInfo(rec)?.family }); }
+    if (e) { e.struck = this._useOnHit(rec); this._shotAt = handTime(ctx); this._decorateShot(rec, e, o); play(ctx, rec.sfx.fire, { pos: from, pitch: 1.05 }); fx(ctx, 'muzzle', from, { count: 3, size: 0.4, color: rec.color }); this.ctx.combat?.emit?.('weaponShot', { weapon: rec.id, proj: projId, charge: 0, family: this.famInfo(rec)?.family }); }
     return e;
   },
   // per-shot instance flags read by projectileKit (traits, family resources, arrows, stickies, devices)
@@ -1603,7 +1788,7 @@ export const FamilyVerbs = {
     const h = this._famHit(rec, { kind: 'blunt', damage: d.kind === 'deployable' ? 1.5 : 0.5, knock: 0 });
     for (const e of list) {
       try { e.onHit?.({ ...h, from: p, dir: this._fwd(), pos: e.pos.clone() }, ctx); } catch (err) {}
-      if ('stopT' in e) e.stopT = Math.max(e.stopT || 0, d.hold);
+      this._struck(rec, [e]); if ('stopT' in e) e.stopT = Math.max(e.stopT || 0, d.hold);
       if (d.kind === 'net') { e._cbNetted = d.hold; try { ctx.elements?.setStatus?.(e, 'rooted', d.hold); } catch (err) {} }
     }
     if (d.kind === 'glue') try { ctx.elements?.surface?.(d.pos, 1.4, 'sticky', 8); } catch (err) {}
@@ -1682,7 +1867,7 @@ Object.assign(FamilyVerbs, {
     let best = null, bs = -Infinity; const fx0 = Math.sin(p.yaw), fz0 = Math.cos(p.yaw);
     for (const e of ctx.world?.entitiesInRadius?.(p.pos, 7, (x) => x.isActor && x !== p && !x.dead && !x.isPal && !x.friendly && !x.isProjectile) || []) { const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; const dot = (dx * fx0 + dz * fz0) / d; if (dot < 0.5) continue; const sc = dot * 2 - d / 7; if (sc > bs) { bs = sc; best = e; } }
     if (!best) return;
-    try { best.onHit?.({ kind: 'blunt', damage: on ? 1 : 0.5, knock: 1, from: p, dir: _a.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)).clone(), pos: best.pos.clone(), weapon: rec.id }, ctx); } catch (e) { console.error(e); }
+    try { best.onHit?.({ kind: 'blunt', damage: on ? 1 : 0.5, knock: 1, from: p, dir: _a.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)).clone(), pos: best.pos.clone(), weapon: rec.id }, ctx); } catch (e) { console.error(e); } this._struck(rec, [best]);
     if ('stopT' in best) best.stopT = Math.max(best.stopT || 0, on ? 2 : 0.8);
     fx(ctx, 'star', _b.set(best.pos.x, best.pos.y + (best.height || 1.2) + 0.3, best.pos.z), { count: on ? 6 : 3, color: 0xff6ad5 });
   },
@@ -1749,7 +1934,7 @@ Object.assign(Loadout.prototype, {
     const p = this.player, ctx = this.ctx, fam = info.family, F = this._famInit(), now = ctx.time || 0;
     const foes = (r) => (ctx.world?.entitiesInRadius?.(p.pos, r, (e) => e.isActor && e !== p && !e.dead && !e.dying && !e.isPal && !e.friendly && !e.isProjectile && !e.isProp) || []).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos));
     const big = (o) => ({ kind: 'slash', damage: 3, knock: 10, stagger: 12, guardBreak: 3, finisher: true, flourish: fam, ...o });
-    const hitE = (e, o) => { try { e.onHit?.({ ...this._famHit(rec, big(o), { finisher: true }), from: p, dir: _b.set(e.pos.x - p.pos.x, 0, e.pos.z - p.pos.z).normalize().clone(), pos: e.pos.clone() }, ctx); } catch (err) { console.error(err); } };
+    const hitE = (e, o) => { try { e.onHit?.({ ...this._famHit(rec, big(o), { finisher: true }), from: p, dir: _b.set(e.pos.x - p.pos.x, 0, e.pos.z - p.pos.z).normalize().clone(), pos: e.pos.clone() }, ctx); } catch (err) { console.error(err); } this._struck(rec, [e]); };
     const ring = (r, col) => fxb(ctx, 'ring', _c.set(p.pos.x, p.pos.y + 0.6, p.pos.z), { color: col ?? rec.color, size: r });
     p.iframes = Math.max(p.iframes || 0, 0.8); ctx.combat?.hitstop?.(0.12); try { ctx.camera?.shake?.(0.35, 260); } catch (e) {}
     play(ctx, 'crit', { pos: p.pos, pitch: 0.9 }); ring(2.4, 0xffd23f);

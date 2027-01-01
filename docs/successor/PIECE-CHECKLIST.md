@@ -119,7 +119,20 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 5. Planets and gravity
 
 - [ ] Decide whether it can be a planet. Only plain solid land can. Anything bouncy, one-way, climbable or otherwise special cannot. [check: planet, planets]
-- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (the Arch, Tunnel, Half-pipe and Loop are the exceptions, each with its own fields; buildings never), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
+- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (the Pipe and the Loop are the exceptions, each with its own fields; buildings never), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
+- [ ] When a stretch or a setting gives the same shape, use one piece and keep older pieces working in saved levels. [by eye]
+- [ ] Sliders and size arrows change only the measure they name. Stretching a piece leaves its thickness alone. [check: landSizes, by eye]
+- [ ] Check the shape and finish from the smallest size to the size of a valley. [check: landSizes, by eye]
+- [ ] Where it makes sense, let the maker choose which faces have grass. A planet has grass on every face or none. [by eye]
+- [ ] New land shapes join the others at any angle. Check for seams in the grass and light, gaps, spikes and flicker. [check: landMeld, landJoints, landEdges, landFeet, pipeJoins, terrainJoins]
+- [ ] False land joins by default, so its edges keep the secret. [check: falseLand]
+- [ ] Land that moves, appears or disappears independently stays separate. A whole group that does it together may join. [check: terrainJoins]
+- [ ] Gravity follows the entire shape at every setting and size. [check: pieceGravity]
+- [ ] Every gravity field offers Kart-only, off by default. With it on, the field pulls only a kart being driven and its driver. When they part, both fall under ordinary gravity. [check: kartOnly]
+- [ ] On a planet every face pulls, including the short ends. [check: loop, planets]
+- [ ] A Loop carries the hero around its inside as soon as it is placed. The maker can uncouple that gravity. [check: loop]
+- [ ] Lad stands steadily at the foot of steep land and can run up each ramp to the ground it meets. [check: landWalk]
+- [ ] Reuse land geometry between editing and play. Trim hidden triangles while preserving the visible shape and finish. [check: landThin, by eye]
 - [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull. [check: planet]
 - [ ] A piece that can float has a visible, solid underside. [check: solid, by eye]
 - [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. [check: planets]
@@ -176,6 +189,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It can be part of a group, and movement or appearance set on the group applies to it as part of the group. [by eye]
 - [ ] Defaults suit most people. An automatic nicety is on, with a short, plain opt-out. [by eye]
 - [ ] Every choice in a settings list has a value and a name to read, and the list starts on one of them. *(ours)* [check: choices]
+- [ ] A piece that leads somewhere declares `doorway` and uses the shared “Leads to” section. Offer Nowhere, This area, Another area or Another level in the same game. Keep old links working. [check: doors]
 
 ## 8. Systems it belongs to
 
@@ -183,6 +197,11 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If a piece does need a system, placing it turns that system's row on in **Systems & displays**, in front of the maker, and names the piece. The maker can turn the row off and keep the piece as scenery. A system that is off shows nothing and takes no keys. [check: systems, settingsBrowser]
 - [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health. [check: settingsBrowser, by eye]
 - [ ] Anything Lad can get on or drive is either a **kart** (made for racing; all karts share one way of driving) or a **ride** (any mount, or any vehicle with its own controls, for particular situations). Its definition says `rideGroup: 'kart'` or `rideGroup: 'ride'`. *(w: "'rides' are distinct from 'karts'")* [check: rideGroups]
+- [ ] Sort the editor’s Karts and Rides shelves by `rideGroup`. Put related pieces that cannot be ridden on the right shelf in `shelfOf()`. Keep the categories used by saved levels intact. [check: rideGroups]
+- [ ] When a ride has a movement restriction, test that it can only move in the allowed ways. Check that old levels keep the original movement. [check: hopRide]
+- [ ] Hiding a ride or carried object releases it. Through a door in the same area, take the ride along unless it is fixed in place, such as a seat or cart on rails. [check: rides]
+- [ ] Check that the player can reach an ending on foot, in a kart and on a mount. Try moving endings too. [check: rides] [by eye]
+- [ ] Keep new records, discoveries and unlocks in the current game's save. Use `gameStore()` for collections that need separate storage when playing a single level. [check: gameStores]
 - [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. [check: settingsBrowser]
 - [ ] A display Lad needs is never hidden completely; it stays on screen or shows only when it matters. A new system with a display says in `src/game/systemsList.js` what needs it (`need`) or why nothing can (`free`), and when it matters (`matters`, `watch`). Add a level to `NEEDS` in `displays.test.mjs`. [check: displays]
 - [ ] The interact prompt shows the key and one word that says what Lad does, such as Talk, Inspect or Ride. Never the piece's name or price, and never the key in a toast or a speech bubble. *(w: "always be just a single word, like 'talk' 'inspect' 'ride' etc")* How: give the piece `prompt` (or `interact.label()` in the home system). If it reads the key itself, call `pressHere(ctx, this, 'Ride', height)` from `src/input/pressPrompt.js` every step while Lad is in reach. [check: promptWords]
@@ -232,6 +251,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If it can be read, its text, look and whether it is readable are the maker's choice. [check: furniture, by eye]
 - [ ] Papers, notes and open books on a piece are blank unless the maker writes on them. *(ours, from w's notes on the Lectern and the Noticeboard)* [by eye]
 - [ ] Anything that changes what Lad can do (hearts, movement, moves, stats) goes through `ctx.effects` (`src/play/effects.js`) with its own source name, or `game.addHeart()` for a heart container he keeps. Taking it away gives back exactly what it gave. *(ours)* [check: effects, by eye]
+- [ ] Use `player.hurt` for damage and `game.heal` for healing. Pass damage in ordinary hits and healing in hearts. In points mode each unit converts to one ordinary hit’s worth of points. Use `game.healthText()` for on-screen amounts. [check: health, healthBrowser, by eye]
+- [ ] In all three health displays, Lad and Lass look tired while alive with one ordinary hit or less left. They recover above that amount. Skip this pose when their full health is only one hit. [check: idles]
 - [ ] Anything timed in play counts game time, never `setTimeout` or the wall clock, so pausing or sleep does not use it up. *(ours)* [check: timers, by eye]
 - [ ] Anything that moves by itself uses the `dt` it is given or `ctx.time`, never a clock of its own, so that it slows down with the world in the Zoom Boots. The hero's own timing uses `ctx.heroTime`. *(ours)* [check: zoomBoots, by eye]
 - [ ] Whatever the piece makes, it frees: playing a level ten times leaves no extra shapes or textures. *(ours)* [check: longrun, by eye]
@@ -252,6 +273,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Anything that adds or changes a move of Lad's works with the moves menu: it can be switched on or off, and adjusted, at every level the menu supports. [check: moves_menu, moveset]
 - [ ] An air move asks `player.canFollow(next, standardAnswer)` and is listed in `FOLLOW_NEXT` / `FOLLOW_FROM`. A new move has a label, group and how-to in `src/play/player/moveset.js` and a show in `src/editor/moves/stage.js`. A move taught by a rule uses `setMove(name, on, { rule: true })`. *(ours)* [check: moveset, by eye]
 - [ ] Picking something up is never a downgrade. Holding a weapon does not take away the spin. [check: spin31, by eye]
+- [ ] For each new or remade weapon, set `hands` to 1 or 2 in its record. Add the weapon to the matching hand-count test in `dev/qa/successor/loadout.test.mjs`. [check: loadout]
+- [ ] On Lad and Lass, show the spare weapon in the free hand and the stowed weapon on the back. Leave room for back gear. Switching to the mallet while running keeps the pose intact. [check: weaponsHeld, by eye]
 - [ ] What Lad carries is hugged in front of his chest, with both mittens touching it. Never overhead. At a wall the load touches first and he stops behind it; over steps, up slopes and on a mount he lifts it higher, still in front. [check: carry]
 - [ ] A ride Lad hangs from has a line in `src/play/player/ridegrips.js` saying where his hands go, and they reach it at every size. With his arms full, one hand holds on and the other hugs the load. [check: carry]
 - [ ] A ride whose shape the usual collision columns can't follow brings its own `rideBoxes`. One with no place for a horn or wheels sets `noGarage`. One with its own controls names them in `rideHint()`. *(ours)* [by eye]
@@ -280,6 +303,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 10. Dying and coming back
 
 - [ ] By default, dying puts **everything back to how it was when the checkpoint was reached**. If the piece can be collected, beaten, broken, opened, moved or switched, test it: change it after a checkpoint, die, and look; then change it before the checkpoint, die, and look. [check: rewind.sweep, rewind]
+- [ ] Assign each new, moved or remade piece to the right group under “When the hero dies”. List it in `comeBack.test.mjs` and set `diesAs` if `groupOf` would pick the wrong group. Put new currencies in `currency` and unlocks such as clothes, furniture and kart parts under Collectibles. Try both “Come back” and “Stay”. [check: comeBack, comeBack.sweep]
 - [ ] Run `node dev/qa/rewind.sweep.mjs --only=<id>`. State kept in closures or module tables needs `ctx.rewind.add` or `rewindTable`; lasting records use `rewindKeep` (see `src/play/rewind.js`). *(ours)* [check: rewind.sweep]
 - [ ] Anything that can fall or leave the level asks `world.killY` or `world.deathZones`, never `settings.killY`. A new move or ride that carries Lad down on purpose is not a long fall: add it to `CARRIED`, or report it as grounded or wet. *(ours)* [check: falling, deathZones]
 - [ ] Maker-only zone pieces do not count toward the level's bounds (`countsAsPiece`). A piece that reaches beyond its size says so through `sizeFor`/`baseFor`, or an `offset` prop. *(ours)* [check: deathZones, by eye]
@@ -304,6 +328,7 @@ Not rules yet. The first comes from the settings report, which w has not ruled o
 
 ## 13. Finishing
 
+- [ ] After a large feature, review the game's lists and the rules behind them. Cover everything added since the last audit. Check what levels, stats, skills, weapons and clothes can grant, and which events, conditions and actions the rules offer. Suggest what to add or remove. [by eye]
 - [ ] A problem is fixed where it starts, so it cannot come back in another piece. No patches over one case. [by eye]
 - [ ] Nothing else changed. If you were asked for one thing about a look, everything else stays as it was. [by eye]
 - [ ] It was looked at in the real game and editor, at normal play distance. *(ours)* [by eye]

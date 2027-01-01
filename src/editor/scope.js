@@ -7,8 +7,8 @@ import { GAME_SETTINGS, PLACE } from '../game/forPlay.js';
 import { beneath, followsLevel, openGame } from './SystemsDisplays.js';
 
 const NAMES = { sky: 'Sky', gravity: 'Gravity', timeLimit: 'Time limit', foeTurns: 'Foes at once', foeAlarm: 'Foes call for help', music: 'Music', musicStyle: 'Music track', streaming: 'Scenery loading', look: 'Look', hero: 'Starting hero', heroKit: 'Hero kit',
-  costume: 'Costume', wardrobe: 'Lad\u2019s wardrobe', species: 'Species', startPowerup: 'Powerup', startGear: 'Starting gear', startSpells: 'Starting spells', clock: 'Day & night', calendar: 'Calendar', time: 'What moves time', weather: 'Weather', tide: 'Rising tide', air: 'Air meter',
-  stealth: 'Stealth', hostility: 'Who fights whom', mutators: 'Mutators', match: 'Team match', race: 'Race', systems: 'Systems & displays', skybox: 'Scenery', onDeath: 'When the hero dies', coinBonus: 'Coin bonus', dying: 'What dying costs' };
+  costume: 'Costume', wardrobe: 'Lad\u2019s wardrobe', weapons: 'Weapons', species: 'Species', startPowerup: 'Powerup', startGear: 'Starting gear', startSpells: 'Starting spells', clock: 'Day & night', calendar: 'Calendar', time: 'What moves time', weather: 'Weather', tide: 'Rising tide', air: 'Air meter',
+  stealth: 'Stealth', hostility: 'Who fights whom', mutators: 'Mutators', match: 'Team match', race: 'Race', systems: 'Systems & displays', skybox: 'Scenery', onDeath: 'When the hero dies', comeBack: 'What comes back', coinBonus: 'Coin bonus', health: 'Health', dying: 'What dying costs' };
 const EXT = { view: 'View', rpg: 'RPG settings', quest: 'Exploration', puzzle: 'Puzzle rooms' };
 const nameOf = (k) => NAMES[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 const setHere = (l, k) => l.settings[k] !== undefined && l.settings[k] !== '';
@@ -21,7 +21,7 @@ export function clearHere(ed, keys, label, ext = []) {
 // what Editor.setSettings must store: "nothing" over something the level (or the game) sets is a choice of its own, kept as null
 export function storable(level, patch) {
   const below = beneath(level), out = { ...patch }, area = followsLevel(level);
-  for (const k in out) if ((out[k] === undefined || out[k] === '') && k !== 'systems' && k !== 'wardrobe' && k !== 'species' && k !== 'dying' && (area || GAME_SETTINGS.includes(k)) && below[k] != null && below[k] !== '') out[k] = null;
+  for (const k in out) if ((out[k] === undefined || out[k] === '') && k !== 'systems' && k !== 'wardrobe' && k !== 'weapons' && k !== 'species' && k !== 'dying' && k !== 'comeBack' && (area || GAME_SETTINGS.includes(k)) && below[k] != null && below[k] !== '') out[k] = null;
   return out;
 }
 // a setting with the line that says whose it is, and the way back
@@ -30,8 +30,9 @@ const under = (node, own, changed, back, base, key = own) => h('div', { class: '
   : h('small', { style: { font: '700 11px var(--font)', color: 'var(--ink3)' } }, 'Same as ' + base)));
 export function ownership(ed, level) {
   if (!followsLevel(level)) return (keys, node) => { // a level under a game that sets this for all its levels
-    if (!GAME_SETTINGS.includes(keys) || beneath(level)[keys] == null) return node;
-    return under(node, keys, setHere(level, keys), () => clearHere(ed, [keys], nameOf(keys) + ': same as game'), 'game');
+    const list = [].concat(keys), says = beneath(level), mine = list.filter((k) => setHere(level, k));
+    if (!list.some((k) => (GAME_SETTINGS.includes(k) || k === 'comeBack') && says[k] != null)) return node;
+    return under(node, list.join(' '), !!mine.length, () => clearHere(ed, mine, nameOf(list[0]) + ': same as game'), 'game', list[0]);
   };
   return (keys, node) => {
     const mine = [].concat(keys).filter((k) => setHere(level, k));

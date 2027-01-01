@@ -195,8 +195,8 @@ export function createSatchel(ctx) {
     if (r.season && r.season !== ctx.clock?.calendar?.season) return 'Available in ' + r.season;
     if (owned(r)) return 'Already have it';
     const g = ctx.game;
-    if (r.give.heal && g && g.hearts >= g.maxHearts) return 'Hearts already full';
-    if (r.give.maxHeart && g && g.baseHearts >= 6) return 'Max hearts reached';
+    if (r.give.heal && g && g.hearts >= g.maxHearts) return g.healthKind?.points ? 'Health already full' : 'Hearts already full';
+    if (r.give.maxHeart && g && g.baseHearts >= g.mostHearts) return g.healthKind?.points ? 'Most health reached' : 'Max hearts reached';
     if (r.give.gear && !getWeapon(r.give.gear)) return 'Not available';
     return '';
   }
@@ -209,13 +209,13 @@ export function createSatchel(ctx) {
     if (G.bag) for (const k in G.bag) add(k, G.bag[k], null, true);
     // first gadget crafted: hand over a Trap Kit so it can be placed
     if (G.bag && Object.keys(G.bag).some((k) => k.startsWith('trap_')) && !ctx.equipment?.has?.('making_trap_kit') && getWeapon('making_trap_kit')) { try { ctx.equipment.give('making_trap_kit'); bench.msgExtra = ' + a Trap Kit to place it (Attack)'; } catch (e) {} }
-    if (G.gear) { try { ctx.equipment?.give?.(gearHere(ctx.level, G.gear)); } catch (e) { console.error(e); } }
+    if (G.gear) { try { ctx.equipment?.give?.(gearHere(ctx.level, G.gear), null, { found: true }); } catch (e) { console.error(e); } }
     if (G.heal) { try { ctx.game?.heal?.(G.heal); } catch (e) {} if (p) fx(ctx, 'sparkle', p.pos.clone().setY(p.pos.y + 1.2), { count: 18, color: 0xff5f8f }); sfx(ctx, 'heal', p?.pos); }
     if (G.maxHeart) { const g = ctx.game; if (g) { g.addHeart(); g.heal(1); } sfx(ctx, 'oneup', p?.pos); }
     if (G.ammo) {
       const eq = ctx.equipment; let n = 0;
       for (const id of [...(eq?.list || []), eq?.back].filter(Boolean)) { const w = getWeapon(id); if (w && w.kind === 'ranged' && Number.isFinite(eq.ammo(id))) { eq.addAmmo(id, G.ammo); n++; } }
-      if (!n && getWeapon('base_slingshot')) { eq?.give?.(gearHere(ctx.level, 'base_slingshot')); bench.msgExtra = ' (you had no ammo weapon: here is a Slingshot!)'; }
+      if (!n && getWeapon('base_slingshot')) { eq?.give?.(gearHere(ctx.level, 'base_slingshot'), null, { found: true }); bench.msgExtra = ' (you had no ammo weapon: here is a Slingshot!)'; }
       sfx(ctx, 'reload', p?.pos);
     }
     if (G.spawn) {

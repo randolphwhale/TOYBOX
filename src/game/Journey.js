@@ -4,6 +4,11 @@ const kitKeys={pets:['party','battle'],rpg:['rpg'],home:['home'],flags:['flags',
 const fields={elapsed:['time'],health:['baseHearts','hearts'],purse:['coins','keys','found']};
 const clone=structuredClone;
 function key(e){return JSON.stringify([e.part.type,e.part.id])}
+// He comes from a place where he starts with another amount (core/health.js): what he found on the way comes along, and he is as well as he was.
+function sameHealth(g,was){
+ if(Math.abs(was-g.startHearts)>1e-6){const had=g.baseHearts;g.baseHearts=Math.max(1,g.startHearts+had-was);g.hearts=Math.min(g.maxHearts,g.hearts*g.baseHearts/had)}
+ const h=g.healthKind;g.hearts=h.points?Math.max(1/h.hit,g._whole(g.hearts)):Math.ceil(g.hearts-1e-6);
+}
 export function prepareJourney(ctx,source){
  const l=ctx.level,route=source?._journey;
  if(!route&&!l.ext?.atlas)return;
@@ -49,6 +54,7 @@ export function prepareJourney(ctx,source){
    for(const [name,keys] of Object.entries(fields))for(const k of keys){
     const v=store(name)?.[k];if(Number.isFinite(v))g[k]=v;
    }
+   if(store('health')?.baseHearts)sameHealth(g,store('health').start??3);
    g.countFound(g.found);
    const snap={};for(const k of ['gear','deck','pals'])if(store(k)?.value)snap[k]=clone(store(k).value);
    if(Object.keys(snap).length)restoreCarry(ctx,snap);
@@ -92,6 +98,7 @@ export function prepareJourney(ctx,source){
    const g=ctx.game;
    for(const [name,keys] of Object.entries(fields)){
      const dst=store(name);if(name==='health'&&dst)delete dst.maxHearts;if(dst)for(const k of keys)if(Number.isFinite(g[k])&&(k!=='hearts'||g[k]>0))dst[k]=g[k];
+     if(name==='health'&&dst)dst.start=g.startHearts;
    }
    if(['gear','deck','pals'].some(k=>store(k))){
     const snap=snapshotCarry(ctx);

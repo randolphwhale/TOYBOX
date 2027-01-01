@@ -8,7 +8,9 @@ import {bringSystems,rooms,room,currentRoom,switchRoom} from '../game/Areas.js';
 //     'meadow:3', 'mode:x:12'         raw getShowcases()/getSpecialShowcases() keys
 //     'slot:My Level' or a bare name  a level saved in the editor (core/LevelStore.js findSavedLevel)
 //     '@latest'                       your most recently saved level
-// targetOptions() -> [{value,label}] for the editor select (live getter on the def props).
+// Doors, entrances and exits all lead somewhere the same way (game/doorways.js): '@here', 'area:<id>' or a level of the same game, and an
+//   arrival. The editor offers only those (editor/leadsTo.js). The older forms above still play in the levels that have them.
+// targetOptions() -> [{value,label}]: the areas of this level and, with {game:true}, the levels of its game.
 //
 // Carry-over (Level Links): snapshotCarry(ctx) -> plain JSON {gear, deck, pals, extra}; restoreCarry(ctx, snap) re-gives gear
 //   (ammo totals kept), rebuilds the spell deck with levels, respawns pals next to the player. Other systems can join with
@@ -19,12 +21,14 @@ import {bringSystems,rooms,room,currentRoom,switchRoom} from '../game/Areas.js';
 // V1-09 games (src/game/GameRunner.js): targets 'game:<levelId>#<entrance>' resolve to the running game's levels; travelVia hands
 //   them to runner.travelTo (unlock checks, entrances, return spot, save). activeRunner(ctx?) -> the running GameRunner or null.
 //   setEditingGame(game|null): the game editor names the game being edited so door / link pickers list its levels.
-//   targetOptions({game:true}) lists those levels first ('Game: <name>', value = level id).
+//   targetOptions({game:true}) lists those levels (value = level id).
 import * as THREE from 'three';
+import { HERE, arrivalPart, arrivalPose } from '../game/doorways.js';
 import { getShowcases, getSpecialShowcases, SPECIAL_SHOWCASE_KEYS } from '../franchises/showcaseAccess.js';
-import { getFranchise, FRANCHISES } from '../core/constants.js';
+import { getFranchise } from '../core/constants.js';
 import { findSavedLevel, listSavedLevels } from '../core/LevelStore.js';
 import { hubUI } from '../ui/hud/hub.js';
+import { ridesAlong } from '../play/rideMove.js';
 
 // (franchises/index.js imports us through w7_hub.js: read its exports lazily, never at module evaluation)
 const modeLabel = (m) => { try { return (SPECIAL_SHOWCASE_KEYS.find((k) => k[0] === m) || [])[1] || m; } catch (e) { return m; } };
@@ -43,6 +47,8 @@ export function activeRunner(ctx = null) {
 }
 const GAME_RE = /^game:([^#\s]+)(?:#(.+))?$/;
 function gameTarget(t) { const m = GAME_RE.exec(String(t || '').trim()); return m ? { levelId: m[1], entrance: m[2] || null } : null; }
+// a level of the game that is running or being edited
+const inGame = (id) => { const t = String(id || '').trim(); return !!((activeRunner()?.game || editingGame)?.levels || {})[t]; };
 function gameLevelName(game, id) { const e = game?.levels?.[id]; return e ? e.name || e.min?.n || id : null; }
 
 // ------------------------------------------------------------------ target resolution
@@ -80,8 +86,9 @@ export function describeTarget(target) {
     const r=room(l,t.slice(5).split('#')[0]);
     return {ok:true,label:r?.label||'Linked area',sub:'Within this level',franchise:null};
   }
-  if (!t) return { label: 'Pick a level', sub: 'Set its target in the editor', franchise: null, ok: false };
-  const gt = gameTarget(t);
+  if (!t) return { label: 'Leads nowhere', sub: '', franchise: null, ok: false };
+  if (t === HERE) return { label: 'Door', sub: '', franchise: null, ok: true };
+  const gt = gameTarget(t) || (inGame(t) ? { levelId: t } : null);
   if (gt) { const g = activeRunner()?.game || editingGame; const n = gameLevelName(g, gt.levelId); return { label: n || gt.levelId, sub: n ? (g.title || 'Game level') + (gt.entrance ? ' · ' + gt.entrance : '') : 'Game level: opens in the game', franchise: null, ok: !!n || !g, game: true }; }
   if (t === '@latest') { const s = listSavedLevels(readSlotsSafe())[0]; return { label: s ? s.name : 'Your newest level', sub: s ? 'Your newest saved level' : 'Save a level first', franchise: null, ok: !!s, saved: true }; }
   const r = resolveTarget(t);
@@ -95,7 +102,7 @@ let slotsReader = null; // set lazily (editor/Storage.js sees the in-memory fall
 function readSlotsSafe() { try { return slotsReader ? slotsReader() : undefined; } catch (e) { return undefined; } }
 import('../editor/Storage.js').then((m) => { slotsReader = m.readSlots; }).catch(() => {});
 
-export function targetOptions({ saved = true, blank = 'None', game = false } = {}) {
+export function targetOptions({ blank = 'None', game = false } = {}) {
   const out = blank ? [{ value: '', label: blank }] : [];
   const l=appRef()?.store?.getLevel?.();
   for(const r of rooms(l)){
@@ -106,18 +113,7 @@ export function targetOptions({ saved = true, blank = 'None', game = false } = {
     }
   }
   const g = game ? activeRunner()?.game || editingGame : null;
-  if (g) for (const w of g.worlds || []) for (const id of [w.hub, ...w.levels].filter(Boolean)) out.push({ value: id, label: `Game: ${gameLevelName(g, id)}${id === w.hub ? ' (hub)' : ''}` });
-  if (saved) {
-    out.push({ value: '@latest', label: 'My newest saved level' });
-    for (const s of safe(() => listSavedLevels(readSlotsSafe()), [])) out.push({ value: 'slot:' + s.name, label: 'Saved: ' + s.name });
-  }
-  for (const f of FRANCHISES) frShows(f.id).forEach((sc, i) => out.push({ value: i ? f.id + '#' + (i + 1) : f.id, label: (() => { const n = sc.level?.name || 'Showcase'; return `${f.glyph || ''} ${n.toLowerCase().startsWith(f.label.toLowerCase()) ? n : f.label + ': ' + n}`; })() }));
-  const seen = new Map();
-  for (const sc of safe(() => getSpecialShowcases(), [])) {
-    if (sc.mode === 'hubShowcase') continue;
-    const k = (seen.get(sc.mode) || 0) + 1; seen.set(sc.mode, k);
-    out.push({ value: 'mode:' + sc.mode + (k > 1 ? '#' + k : ''), label: `${sc.modeLabel || sc.mode}: ${sc.level?.name || ''}` });
-  }
+  if (g) for (const w of g.worlds || []) for (const id of [w.hub, ...w.levels].filter(Boolean)) out.push({ value: id, label: `${gameLevelName(g, id)}${id === w.hub ? ' (hub)' : ''}` });
   return out;
 }
 
@@ -133,6 +129,9 @@ export function snapshotCarry(ctx) {
     for (const id of [...ids, spare].filter(Boolean)) { const a = safe(() => eq.ammo(id), Infinity), c = safe(() => eq.clip(id), 0); if (Number.isFinite(a)) tot[id] = a + (c || 0); }
     out.gear = { list: ids, back: spare, active: eq.activeIndex | 0, ammo: tot };
     const looks = [...ids, spare].filter((id) => id && eq.looks?.has(id)).map((id) => [id, clone(eq.looks.get(id))]); if (looks.length) out.gear.looks = Object.fromEntries(looks); // the colours its maker gave it
+    const left = [...ids, spare].filter((id) => id && eq.uses?.has(id)).map((id) => [id, eq.uses.get(id)]); if (left.length) out.gear.left = Object.fromEntries(left); // how worn it is
+    const dies = [...ids, spare].filter((id) => id && eq.notes?.get(id)?.dies).map((id) => [id, eq.notes.get(id).dies]); if (dies.length) out.gear.dies = Object.fromEntries(dies);
+    const bag = (eq.bag || []).filter((x) => !ctx.wardrobe?.lent(x.id)); if (bag.length) { out.gear.bag = bag.map((x) => clone({ ...x, from: null })); for (const { id } of bag) if (Number.isFinite(eq.ammo(id))) tot[id] ??= eq.ammo(id) + (eq.clip(id) || 0); } // what waits in his menu
   }
   const S = ctx?.spells;
   if (S?.deck) out.deck = { cards: S.deck.filter((d) => !ctx.wardrobe?.lent(d.id, true)).map((d) => ({ id: d.id, level: d.level | 0 || 1 })), selected: S.selected | 0, mana: S.mana };
@@ -151,12 +150,8 @@ export function restoreCarry(ctx, snap) {
   if (!ctx || !snap) return 0; let n = 0;
   const eq = ctx.equipment;
   if (eq && snap.gear) {
-    for (const id of snap.gear.list || []) {
-      if (!id || eq.has?.(id)) continue;
-      if ((eq.list?.length || 0) >= 4) break; // keep the level's own starting gear; never push items onto the floor
-      try { if (eq.give(id, snap.gear.looks?.[id])) n++; } catch (e) { console.error(e); }
-    }
-    if (snap.gear.back && !eq.back) { try { if (eq.give(snap.gear.back, snap.gear.looks?.[snap.gear.back])) n++; } catch (e) { console.error(e); } }
+    const g = snap.gear, his = [...(g.list || []), g.back].filter(Boolean).map((id) => ({ id, left: g.left?.[id], look: g.looks?.[id], dies: g.dies?.[id] }));
+    n += eq.bring?.(his, g.bag || []) || 0;
     for (const [id, total] of Object.entries(snap.gear.ammo || {})) {
       if (!eq.has?.(id)) continue;
       const a = safe(() => eq.ammo(id), Infinity), c = safe(() => eq.clip(id), 0); if (!Number.isFinite(a)) continue;
@@ -202,33 +197,57 @@ function restorePals(ctx, pals) {
 
 // ------------------------------------------------------------------ travel
 export const appRef = () => { try { return globalThis.window?.app || null; } catch (e) { return null; } };
-// o: {carry, hub:{pos:Vector3, yaw}, title, color}
+// riding, he comes out further from the door, so that the camera fits between them. Only as far as there is ground and no wall
+const ROLL_OUT = 3.6;
+function rollOut(ctx, to, yaw) {
+  const w = ctx.world, dir = to.clone().set(Math.sin(yaw), 0, Math.cos(yaw)), down = to.clone().set(0, -1, 0), eye = to.clone(); eye.y += 0.8;
+  if (!w?.raycast || w.raycast(eye, dir, ROLL_OUT + 1.6)) return;
+  for (const d of [ROLL_OUT / 2, ROLL_OUT, ROLL_OUT + 1.2]) { const hit = w.raycast(eye.clone().addScaledVector(dir, d), down, 1.6); if (!hit) return; }
+  to.addScaledVector(dir, ROLL_OUT);
+}
+// another door, an Entrance or Lad's start in the area he is in: nothing is loaded again
+function goHere(ctx, key, defOf) {
+  const parts = ctx.level?.parts || [], part = String(key || '').trim() ? arrivalPart(parts, key, defOf) : parts.find((p) => p.type === 'start');
+  const at = part && ctx.worldRef?.entities?.find((e) => e.part?.id === part.id && e.alive !== false);
+  if (!part || (!at && part.type !== 'start')) { sound(ctx, 'empty'); toast(ctx, 'Nowhere to come out: choose where this leads in the editor'); return false; }
+  const pose = arrivalPose(part, defOf, at), p = ctx.player, to = p.pos.clone().fromArray(pose.pos);
+  if (at?.def?.doorway?.front && ridesAlong(p.mounted)) rollOut(ctx, to, pose.yaw);
+  sound(ctx, 'whoosh', { pos: p.pos }); try { ctx.particles?.burst('sparkle', p.pos.clone().setY(p.pos.y + 1), { count: 16 }); } catch (e) {}
+  p.teleport(to, pose.yaw); if (at?.def?.doorway?.front && !p.mounted) ctx.camera?.snapFront?.(); at?.arrived?.();
+  sound(ctx, 'door', { pos: to, pitch: 1.2 }); try { ctx.particles?.burst('sparkle', to.clone().setY(to.y + 1), { count: 20 }); } catch (e) {}
+  return true;
+}
+// a door that led somewhere in the same area is still there, and can be used again
+export const goneThrough = (went, target) => went !== false && target !== HERE;
+// o: {carry, hub:{pos:Vector3, yaw}, title, color, entrance}
 export function travelVia(ctx, target, o = {}) {
+  // The registry loads pieces that import this module. Look up doors through the running world.
+  const defOf = (type) => ctx.registry.getDef(type);
+  if (target === HERE) return goHere(ctx, o.entrance, defOf);
   const gt = gameTarget(target); const R = activeRunner(ctx);
   if(String(target).startsWith('area:')){
     const [id,...tail]=target.slice(5).split('#'),name=tail.join('#')||o.entrance;
     if(R)return R.travelTo('area:'+id,{entrance:name,flight:o.flight});
     const app=appRef(),l=switchRoom(structuredClone(ctx.level),id);
     if(!app||!l||!ctx.journey){toast(ctx,'Area is missing or empty');return false}
-    const e=name&&l.parts.find(p=>p.type==='entry_point'&&p.props?.name?.trim()===name);
+    const e=arrivalPart(l.parts,name,defOf);
     if(name&&!e){toast(ctx,'Arrival entrance not found');return false}
     if(app._travelling||app._travelWait)return false;
-    const spawnAt=e?ctx.player.pos.clone().fromArray(e.pos):null;
-    if(spawnAt)spawnAt.y+=.15;
+    const pose=e&&arrivalPose(e,defOf),spawnAt=pose?ctx.player.pos.clone().fromArray(pose.pos):null;
     ctx.journey.capture();bringSystems(l,ctx.journey.source);
-    return app.travel(l,{flight:o.flight,areaSave:ctx.journey.source,spawnAt,spawnYaw:e?((e.rot||0)*90+(e.yaw||0))*Math.PI/180:undefined,title:room(l).label,sub:l.name});
+    return app.travel(l,{flight:o.flight,areaSave:ctx.journey.source,spawnAt,spawnYaw:pose?.yaw,spawnPart:e?.id,title:room(l).label,sub:l.name});
   }
   if (R && (gt || R.levelExists?.(String(target || '').trim()))) {
     const t = gt ? String(target).trim() : 'game:' + String(target).trim();
     const from = o.hub?.pos ? { pos: [o.hub.pos.x, o.hub.pos.y, o.hub.pos.z], yaw: o.hub.yaw ?? 0 } : null;
     return R.travelTo(t, { from, entrance:o.entrance, carry: o.carry ? snapshotCarry(ctx) : null });
   }
-  if (gt) { sound(ctx, 'empty'); toast(ctx, 'This door leads into a game level: it opens when the game is played'); return false; }
+  if (gt || inGame(target)) { sound(ctx, 'empty'); toast(ctx, `“${describeTarget(target).label}” opens when the game is played: use Play from here`); return false; }
   const res = resolveTarget(target);
   if (!res) {
     sound(ctx, 'empty');
     const d = describeTarget(target);
-    toast(ctx, !String(target || '').trim() ? 'This door is not linked yet: pick a level for it in the editor' : d.saved ? `“${d.label}” is not saved yet: save it in the editor first` : `${d.label}: coming soon!`);
+    toast(ctx, !String(target || '').trim() ? 'This leads nowhere yet: choose where in the editor' : d.saved ? `“${d.label}” is not saved yet: save it in the editor first` : `${d.label}: coming soon!`);
     return false;
   }
   const app = appRef();

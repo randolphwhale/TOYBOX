@@ -8,7 +8,7 @@ import { FRANCHISES } from '../core/constants.js';
 export const legacyHidden = () => !registry.showLegacy?.();
 
 // system content (not pieces) offered with the legacy library off
-const SLICE = {
+export const SLICE = {
   weapon: new Set(['wooden_sword', 'squeaky_mallet', 'slingshot', 'bow', 'grappling_hook', 'toy_blaster', 'boardwalk_shotgun', 'discus']),
   spell: new Set(['fireball', 'shield_bubble']),
   mount: new Set(['travel_bounder', 'travel_zoomstrut']),

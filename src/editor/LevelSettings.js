@@ -4,7 +4,7 @@ import {editAreas} from './AreaStudio.js';
 // S4 owns. Level settings sections for the property panel (shown when nothing is selected).
 // Settings fields written here (all optional; World/Hud/S2/S3 read them with defaults):
 //   sky ('day'|'sunset'|'night'|'space'|'nebula'|'neon'|'storm'|'undersea'), gravity (0.2..1.5, default 1),
-//   costume (costume id from defineCostume, '' = classic), startPowerup (legacy), startGear: [weaponId] (max 5; ids as in
+//   costume (costume id from defineCostume, '' = classic), startPowerup (legacy), startGear: [weaponId] (as many as can be carried, more when he may own more; ids as in
 //   defineWeapon, i.e. WITHOUT the 'gear_' part prefix), startSpells: [spellId] (max 5; WITHOUT 'spell_'),
 //   objectives: [{type, tag?, count?, time?, label?}], objectiveMode ('all'|'any'), killY, timeLimit, music.
 //   coinBonus: { every, give, channel? } what Lad gets each time he has picked up another so many coins (core/coinBonus.js); absent = a heart every 100
@@ -24,18 +24,23 @@ import {editAreas} from './AreaStudio.js';
 //   settings.systems = the Systems & displays list (game/systemsRecord.js). It took over from settings.hud, settings.timer and settings.kits,
 //   which are still read.   settings.inherit = 'level': this area uses the level's settings where it has none (game/forPlay.js)
 import { CATEGORIES, FRANCHISES, CHANNELS, getFranchise } from '../core/constants.js';
+import { shelfOf } from '../systems/rideGroups.js';
 import * as OBJ from '../systems/objectives.js';
 import * as API from '../systems/api.js';
 import { icon } from './icons.js';
 import { h, roomySelect } from './dom.js';
 import { heroWords } from './heroWords.js';
 import { hex, glyph } from './Palette.js';
-import { DEATH_RULES, deathRule, matchLike } from '../play/deathRule.js';
+import { DEATH_RULES, comeBack, matchLike } from '../play/deathRule.js';
+import { comeBackControls } from './comeBackSection.js';
 import { MUTATORS as RT_MUTATORS } from '../systems/mutators.js';
 import { HEROES, PASSIVES, getHero, loadHeroData, DEFAULT_HERO } from '../systems/heroes.js';
 // V2-08: Lad's moves (level.ext.player), level goal picker, and the way into the Game Board
 import { MOVE_NAMES } from '../play/player/states.js';
 import { JUMPS, measureJumps, movesetOf, lockedBy } from '../play/player/moveset.js';
+import { openAchievementsMenu, achievementsSummary } from './achievements/AchievementsMenu.js';
+import { openWeaponsMenu, weaponsSummary, weaponsNow } from './weapons/WeaponsMenu.js';
+import { fitsHim } from '../systems/hands.js';
 import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
 import { openMovesMenu, setLevelMoveset, movesetCounts, gameMoveset, gameBalance, ZONE_TYPES } from './moves/MovesMenu.js';
 import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, levelCode } from './game/GameBoard.js';
@@ -45,6 +50,9 @@ import { skySection } from './SkySettings.js';
 import { musicSection } from './MusicRoom.js';
 import { coinBonus } from '../core/coinBonus.js';
 import { coinBonusControls } from './coinBonusControls.js';
+import { healthOf } from '../core/health.js';
+import { healthControls } from './healthControls.js';
+import { runs } from '../game/systems.js';
 import { dyingControls } from './dyingSection.js';
 import { mergeDying, ownDying } from '../game/dying.js';
 import { deathZoneRow } from './tools/deathZoneTool.js';
@@ -128,7 +136,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
     own('foeAlarm', h('div', {}, row('Foes call for help', ui.controlNum({ min: 0, max: 15, step: 1 }, st.foeAlarm ?? 5, (v) => set({ foeAlarm: v }, 'Foes call for help'))),
       h('p', { class: 'tb-row-note' }, (st.foeAlarm ?? 5) > 0 ? `Hitting a foe alerts others within ${st.foeAlarm ?? 5} m. A slap while tiptoeing alerts nobody` : '0 = foes ignore a fight beside them'))),
     own('music', row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off'))))));
-  out.push(own('onDeath', deathSection(set, { ...lvl, settings: st })), dyingSection(ed, lvl, set));
+  out.push(own(['onDeath', 'comeBack'], deathSection(ed, set, { ...lvl, settings: st })), dyingSection(ed, lvl, set));
   out.push(own(SKY_KEYS, skySection(ui, ed, { ...lvl, settings: st }, st))); // look, skybox, time, days, weather, dates
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
@@ -149,15 +157,19 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('star', 14) + 'Starting hero' }), heroSel));
   { const hr = getHero(curHero) || getHero(loadHeroData().hero) || getHero(DEFAULT_HERO); const pa = PASSIVES[hr?.passive] || PASSIVES.none;
     hero.push(h('p', { class: 'tb-row-note' }, curHero ? `${hr.name}: ${pa.label} (${pa.text}).` : openGame() && !openGame().options?.playerChanges ? 'Players start as Lad and can swap at Hero Pedestals. The game\u2019s own page can set a hero for every level, or let players bring theirs.' : `Players start as their saved hero (yours: ${hr.name}, ${pa.label}). Lad has the classic feel; swap heroes in play at Hero Pedestals.`)); }
+  hero.push(own('health', healthRows(set, st, runs('rpg', lvl, st), heroWords(lvl))));
   hero.push(own('heroKit', row('Hero kit', ui.controlBool(st.heroKit !== false, (v) => set({ heroKit: v }, v ? 'Hero kit on' : 'Hero kit off')))));
   hero.push(h('button', { class: 'tb-act primary', style: { width: '100%', marginTop: '6px' }, 'data-tip': heroWords(lvl)('Lad\u2019s wardrobe'), 'data-sub': heroWords(lvl)('What he wears, outfits with weapons and spells, and when he can change'), html: icon('costume', 15) + heroWords(lvl)(' Lad\u2019s wardrobe\u2026'), onclick: () => openWardrobeMenu(ed, { scope: 'level' }) }), h('p', { class: 'tb-row-note' }, wardrobeSummary(lvl)));
   hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('costume', 14) + 'Costume' }), costumes.length
     ? scopedSelect(ed, lvl, 'costume', [['', 'Classic hero'], ...[...costumes].sort(frOrder).map((c) => [c.id, c.label || c.id])], 'Costume')
     : h('small', { class: 'tb-loadempty' }, 'Classic hero (no costumes yet)')));
   hero.push(own('startPowerup', row('Powerup', startPowerupPicker(ed, st.startPowerup || ''))));
-  hero.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('gear', 14) + `Starting gear <small>${gear.length}/5</small>` }),
+  const ownsMore = !!weaponsNow(lvl).own, gearRecs = gear.map((id) => API.getWeapon?.(id)).filter(Boolean), roomFor = (w) => ownsMore || fitsHim([...gearRecs, w]), addable = weapons.filter((w) => !gear.includes(w.id) && roomFor(w)); // three at most, two with one for both hands (systems/hands.js)
+  hero.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('gear', 14) + 'Starting gear' }),
     chipList(gear, (id) => API.getWeapon?.(id), (i) => set({ startGear: gear.filter((_, j) => j !== i) }, 'Starting gear'), 'Empty hands'),
-    gear.length < 5 && weapons.length ? recordSelect(weapons.filter((w) => !gear.includes(w.id)), '+ Add a weapon or tool…', (v) => { if (v) set({ startGear: [...gear, v] }, 'Starting gear'); }) : null));
+    gear.length < 12 && addable.length ? recordSelect(addable, '+ Add a weapon or tool…', (v) => { if (v) set({ startGear: [...gear, v] }, 'Starting gear'); }) : null,
+    fitsHim(gearRecs) ? null : h('p', { class: 'tb-row-note', 'data-over': '' }, heroWords(lvl)('More than he can carry: the first ones that fit are with him, the rest waits in his Weapons menu.'))));
+  hero.push(h('button', { class: 'tb-act', style: { width: '100%' }, 'data-open': 'weapons', 'data-tip': 'Weapons', 'data-sub': heroWords(lvl)('Whether he can own more than he carries, weapons that wear out, and what carrying one does'), html: icon('gear', 15) + ' Weapons\u2026', onclick: () => openWeaponsMenu(ed, { scope: 'level' }) }), h('p', { class: 'tb-row-note', style: { marginTop: '7px' } }, heroWords(lvl)('Weapons: ' + weaponsSummary(lvl))));
   hero.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('spells', 14) + `Starting spells <small>${spl.length}/5</small>` }),
     chipList(spl, (id) => API.getSpell?.(id), (i) => set({ startSpells: spl.filter((_, j) => j !== i) }, 'Starting spells'), 'No spells'),
     spl.length < 5 && spells.length ? recordSelect(spells, '+ Add a spell card…', (v) => { if (v) set({ startSpells: [...spl, v] }, 'Starting spells'); }) : null));
@@ -169,17 +181,23 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   // ---- Goals (objectives)
   out.push(objectivesSection(ui, ed, st));
   out.push(own('coinBonus', coinSection(set, st, powerupList?.() || [])));
+  out.push(sec('Achievements', h('button', { class: 'tb-act', style: { width: '100%' }, 'data-open': 'achievements', 'data-tip': 'Achievements', 'data-sub': 'Stickers the player can earn. Rules give them', html: icon('trophy', 15) + ' Achievements\u2026', onclick: () => openAchievementsMenu(ed) }), h('p', { class: 'tb-row-note', style: { marginTop: '7px' } }, achievementsSummary(ed))));
   // ---- the one list of game systems and on-screen displays (SystemsDisplays.js)
   out.push(own('systems', sec('Systems & displays', levelList(ui, ed))));
   // ---- W4K: groups registered by kits (src/editor/levelSettingsRegistry.js)
   out.push(...registeredSections(ui, ed, lvl, st));
   // ---- In this level
   const counts = {}, frc = {};
-  for (const p of lvl.parts) { const d = ed.def(p.type); const c = d?.category || 'other'; counts[c] = (counts[c] || 0) + 1; const f = d?.franchise; if (f) frc[f] = (frc[f] || 0) + 1; }
+  for (const p of lvl.parts) { const d = ed.def(p.type); const c = shelfOf(d) || 'other'; counts[c] = (counts[c] || 0) + 1; const f = d?.franchise; if (f) frc[f] = (frc[f] || 0) + 1; }
   out.push(sec('In this level', h('div', { class: 'tb-stats' }, CATEGORIES.filter((c) => counts[c.id]).map((c) => h('button', { class: 'tb-stat', 'data-tip': `Select all ${c.label.toLowerCase()}`, 'data-sub': 'and fly the camera to them', html: `${icon(ui.catStyle(c.id).icon, 18)}<b>${counts[c.id]}</b>${c.label}`, onclick: () => ed.selectCategory(c.id) })),
     lvl.parts.length ? null : h('div', { class: 'tb-stat', style: { gridColumn: '1/-1' } }, 'No parts yet')),
   Object.keys(frc).length ? h('div', { class: 'tb-frstats' }, FRANCHISES.filter((f) => frc[f.id]).map((f) => h('button', { class: 'tb-frstat', style: { '--fr': hex(f.color) }, 'data-tip': f.label, 'data-sub': `${frc[f.id]} parts • click to select them`, onclick: () => ed.selectFranchise?.(f.id) }, h('i', {}, glyph(f)), h('b', {}, String(frc[f.id]))))) : null));
   return out;
+}
+function healthRows(set, st, rpg, W) {
+  const c = healthControls(healthOf(st), (health, label) => set({ health }, label)), unit = (key) => h('small', {}, c.unit(key));
+  return h('div', {}, row(h('span', { class: 'tb-lbl-ico', html: icon('heart', 14) + 'Health' }), c.show), row('Full health', [c.max, unit('max')]), row('A hit takes', [c.hit, unit('hit')]),
+    h('p', { class: 'tb-row-note' }, W(rpg ? 'RPG is on here, so Lad has its HP instead. These come back when RPG is off.' : c.note)));
 }
 function coinSection(set, st, powers) {
   const c = coinBonusControls(coinBonus(st), (coins, label) => set({ coinBonus: coins }, label), powers);
@@ -357,16 +375,10 @@ function miniRuler(m, level) {
 }
 
 // ---------------------------------------------------------------- what a death undoes (play/rewind.js)
-function deathSection(set, lvl) {
-  const rule = deathRule(lvl), chosen = DEATH_RULES.includes(lvl.settings?.onDeath);
-  const rows = [['checkpoint', 'Rewind the level', 'Coins, enemies, items, switches and goals go back to how they were when the checkpoint was reached'],
-    ['keep', 'Keep progress', 'Only the hero goes back: coins stay collected and enemies stay beaten']];
-  const note = rule === 'keep' ? 'Only the hero goes back to the checkpoint. What was collected or beaten stays that way.'
-    : 'Everything goes back to how it was when the checkpoint was first reached. Before any checkpoint: to the start of the level.';
-  return sec('When the hero dies',
-    h('div', { class: 'tb-seg', style: SEG_WRAP }, rows.map(([id, label, tip]) => h('button', { style: NOWRAP, class: rule === id ? 'on' : '', 'aria-pressed': String(rule === id), 'data-tip': label, 'data-sub': tip, onclick: () => set({ onDeath: id }, 'When the hero dies: ' + label) }, label))),
-    h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, note),
-    !chosen && matchLike(lvl) ? h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, 'Chosen automatically: in a match, a score game or a survival game the play goes on after a death.') : null);
+function deathSection(ed, set, lvl) {
+  const st = lvl.settings, area = followsLevel(ed.store.getLevel()), mine = ed.store.getLevel().settings, below = beneath(ed.store.getLevel());
+  return sec('When the hero dies', ...comeBackControls({ own: { onDeath: mine.onDeath || undefined, comeBack: mine.comeBack }, now: comeBack(lvl), scope: 'level', base: area ? 'level' : below.comeBack || below.onDeath ? 'game' : null, who: heroWords(lvl)('Lad'), put: set,
+    auto: !DEATH_RULES.includes(st.onDeath) && !st.comeBack && matchLike(lvl) ? h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, 'Chosen automatically: in a match, a score game or a survival game the play goes on after a death.') : null }));
 }
 
 // what a death costs, and game over: lives and coins (game/dying.js)
