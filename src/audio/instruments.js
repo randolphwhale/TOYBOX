@@ -37,7 +37,7 @@ const taken = (id, make, { damp = 0.09, ring = false } = {}) => {
 };
 // ---- real recordings: [{ f, k, buffer, on (seconds before it sounds), loop, secs }] once they are here
 const REAL = new Set(), real = new Map(), fetching = new Map(), lost = new Set();
-const unpack = async (mp3) => {
+export const unpack = async (mp3) => {
   const c = new (globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)(1, 1, RATE), text = atob(mp3), bytes = Uint8Array.from(text, (x) => x.charCodeAt(0));
   const buffer = await new Promise((ok, no) => { c.decodeAudioData(bytes.buffer, ok, no)?.catch?.(no); }), d = buffer.getChannelData(0); // some browsers leave the encoder's silence at the front, so look for the sound
   let top = 0; for (const x of d) top = Math.max(top, Math.abs(x)); let on = 0; while (Math.abs(d[on]) <= 0.05 * top) on++;

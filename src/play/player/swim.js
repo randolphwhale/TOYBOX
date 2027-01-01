@@ -164,7 +164,7 @@ export const SwimMixin = {
     this._floatUp = W.mode === 'pool' && impact > 1; // fell in: he comes back up by himself
     this._swimIdleT = 0; this._strokeT = 0;
     // Water.update owns boundary particles. Keep move-specific audio here.
-    if (impact < 3.5 && !plunge && !dolphin) this._audio('water_slip', { volume: 0.75 }); else this._audio('water_in', { volume: clamp(0.5 + impact / 24, 0.5, 1.1), pitch: dolphin ? 1.15 : plunge ? 0.85 : 1.06 - Math.min(0.14, impact / 120) }); // walked in, or fell in: the harder, the deeper it sounds
+    this._audio('splash', { volume: clamp(0.4 + impact / 20, 0.3, 1), pitch: dolphin ? 1.2 : 1 });
     if (plunge) this._move_('plunge'); else if (dolphin) this._move_('dolphin');
   },
   _exitSwim(input) {
@@ -178,7 +178,7 @@ export const SwimMixin = {
     this._dash = null; this.swimSub = null; this._breachAt = this.time;
     this.airSpinUsed = false; this.diveUsed = false;
     this.setState('jump3');
-    this._audio('water_out', { pitch: 0.92, volume: 1 }); this._audio('jump2', { pitch: 1.15 });
+    this._audio('splash', { pitch: 0.9, volume: 0.9 }); this._audio('jump2', { pitch: 1.15 });
     this.model?.squash?.(1.3);
     this._move_('breach');
   },
@@ -199,7 +199,7 @@ export const SwimMixin = {
       this.jumpCutDone = true; this.coyoteT = 1; this.grounded = false; this.airSpinUsed = false; this.diveUsed = false;
       const hs = Math.hypot(this.vel.x, this.vel.z); if (hs > 1) this.yaw = Math.atan2(this.vel.x, this.vel.z);
       this.setState('jump3');
-      this._audio('water_out', { volume: 0.9 }); this._audio('jump2', { pitch: 1.2 });
+      this._audio('splash', { pitch: 1.1, volume: 0.8 }); this._audio('jump2', { pitch: 1.2 });
       this.model?.squash?.(1.3);
       this._move_('blobLeap', forced ? 'waterJump' : 'blobLeap');
     } else {
@@ -225,7 +225,7 @@ export const SwimMixin = {
     const jp = input.jump?.pressed || this.bufferT > 0;
     if (surface) {
       if (jp && this.moveEnabled('waterJump')) { this._hopOut(t, w, surfY); return; }
-      if (input.crouch?.held) { this.swimSub = 'under'; this.vel.y = -t.swimDescend; this._audio('water_duck', { volume: 0.8 }); this._burst('splash', _b.set(this.pos.x, surfY, this.pos.z), { count: 5, speed: 1.5 }); }
+      if (input.crouch?.held) { this.swimSub = 'under'; this.vel.y = -t.swimDescend; this._audio('splash', { pitch: 1.4, volume: 0.3 }); this._burst('splash', _b.set(this.pos.x, surfY, this.pos.z), { count: 5, speed: 1.5 }); }
       else if (this.vel.y <= 1.5) {
         const target = surfY - 1.05 * s + Math.sin(this.time * BOB_RATE) * t.swimBob * s;
         this.vel.y = approach(this.vel.y, clamp((target - this.pos.y) * 6, -3, 3), 25 * dt);
@@ -237,7 +237,7 @@ export const SwimMixin = {
         if (this._strokeT <= 0) { // the look and sound of a stroke; the lift comes from holding jump
           this._strokeT = t.swimStrokeCd;
           this.model?.stroke?.();
-          this._audio('water_stroke', { volume: 0.85 });
+          this._audio('splash', { pitch: 1.6, volume: 0.25 });
           this._burst('bubble', _b.set(this.pos.x, this.pos.y + 0.8 * s, this.pos.z), { count: 4, speed: 1, size: 0.15 });
         }
       }
@@ -275,7 +275,7 @@ export const SwimMixin = {
     const boost = this._waterLedgeBoost(t, w, surfY);
     if (boost > 0) { this.vel.y = boost; this.jumpCutDone = true; }
     this.swimSub = null; this.setState('jump'); this._basicMove('waterJump');
-    this._audio('water_out', { pitch: 1.08, volume: 0.8 }); this._audio('jump');
+    this._audio('splash', { pitch: 1.2, volume: 0.6 }); this._audio('jump');
     this.model?.squash?.(1.25);
   },
   // At the surface next to a wall whose top is a reachable ledge: jump high enough to clear it, nudged toward it.
@@ -310,7 +310,7 @@ export const SwimMixin = {
     if (this.swimSub === 'surface' && !inp.crouch?.held) { // surface spin: splash ring, hits
       this._spinHits.clear(); this._spinRing(this._t); this._dashCd = 0.35;
       this._burst('splash', _b.set(this.pos.x, this.waterSurface ?? this.pos.y + 1, this.pos.z), { count: 14, speed: 3.5 });
-      this._audio('water_slap', { pitch: 0.9, volume: 0.7 }); this.model?.spinOnce?.();
+      this._audio('splash', { pitch: 1.5, volume: 0.5 }); this.model?.spinOnce?.();
       return true;
     }
     let hx, hz;
