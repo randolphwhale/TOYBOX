@@ -23,6 +23,18 @@ const things = () => [P('coin', 'c1', [9, 0, 0]), P('coin', 'c2', [12, 0, 0]), P
 const play = async (s) => { const t = await open(LV(things(), s)); t.at(9); t.at(15); t.beat('e'); t.w.signals.set('A', true); t.step(30); t.die(); return t; };
 const seen = (t) => [t.g.coins, t.g.keys, !!t.id('e'), !!t.id('c1') && !t.id('c1').collected, t.w.signals.get('A')].join();
 
+await test('wobbler after death', async () => {
+  for (const rule of ['back', 'stay']) {
+    const t = await open(LV([P('wobbler', 'w', [9, 0, 20])], { comeBack: { enemies: rule } }));
+    try {
+      t.beat('w');
+      t.die();
+      const e = t.id('w');
+      ok(rule === 'stay' ? !e : e?.part.type === 'wobbler' && !e.dead && e.object3D.visible, 'Wobbler follows the enemy rule after death: ' + rule);
+    } finally { t.w.dispose(); }
+  }
+});
+
 await test('kinds', async () => {
   ok(await play({}).then(seen) === '0,0,true,true,false', 'nothing chosen: everything goes back'); ok(await play({ onDeath: 'keep' }).then(seen) === '1,1,false,false,true', 'keep progress: nothing does');
   for (const s of [{ comeBack: { coins: 'stay' } }, { onDeath: 'keep', comeBack: { enemies: 'back', items: 'back', doors: 'back', things: 'back', goals: 'back' } }]) {
@@ -129,7 +141,7 @@ await test('stars', async () => {
 await test('every piece', async () => {
   const want = {
     props: 'ladmobile lassmobile',
-    enemies: 'gravity_bot enemy_walker enemy_charger enemy_flyer enemy_shell enemy_turret logic_spawner boss_intro_trigger wave_director wave_spawn_point sneak_lantern_guard dogfight_raider territory formation cw_flipshell boss_core md_spawner',
+    enemies: 'gravity_bot enemy_walker wobbler enemy_charger enemy_flyer enemy_shell enemy_turret logic_spawner boss_intro_trigger wave_director wave_spawn_point sneak_lantern_guard dogfight_raider territory formation cw_flipshell boss_core md_spawner',
     currency: 'coin big_coin gem',
     stars: 'goal_star bonus_star',
     owned: 'clothes_item sticker_book card_pack',
