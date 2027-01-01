@@ -77,10 +77,9 @@ const cap = (h) => once('cap' + h, () => turned([[0.33, h - 0.005], [0.385, h + 
 
 // ---- chain link: round steel posts with a dome, a round rail along the top, and a mesh of wire in between, held by bands
 const D = 0.25, WIRE = 0.032; // a diamond of the mesh, and how thick its wire is drawn
-const meshTex = () => paint('fence_link', 256, 256, 0, (g, W) => { // one diamond; white, so that the picked colour shows. Each wire goes over one and under the next
-  g.fillStyle = 'rgba(225,225,225,0.02)'; g.fillRect(0, 0, W, W); g.lineCap = 'butt'; const w = WIRE / D * W;
-  const wire = (x0, y0, x1, y1) => { for (const [k, c, off] of [[1, '#aeaeae', 0], [0.72, '#e6e6e6', -0.06], [0.3, '#ffffff', -0.14]]) { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.moveTo(x0, y0 + off * w); g.lineTo(x1, y1 + off * w); g.stroke(); } };
-  const rise = (a, b) => { for (const o of [-W, 0, W]) wire(a + o, W - a, b + o, W - b); }, fall = (a, b) => { for (const o of [-W, 0, W]) wire(a + o, a, b + o, b); }, e = W * 0.25; rise(-e, W + e); fall(-e, W + e); rise(W / 2 - e, W / 2 + e);
+const meshTex = () => paint('fence_link', 256, 256, 0, (g, W) => { // one diamond in simple flat bands, one colour all over: no edges, shine or crossings. White, so that the picked colour shows
+  g.fillStyle = 'rgba(255,255,255,0.02)'; g.fillRect(0, 0, W, W); g.strokeStyle = '#ffffff'; g.lineWidth = WIRE / D * W; g.beginPath();
+  for (const o of [-W, 0, W]) { g.moveTo(o - W, W * 2); g.lineTo(o + W * 2, -W); g.moveTo(o - W, -W); g.lineTo(o + W * 2, W * 2); } g.stroke();
 }, { repeat: true });
 const ringsOf = (r, y, t = 0.022) => [[r, y - t], [r + 0.014, y - t + 0.006], [r + 0.014, y + t - 0.006], [r, y + t]];
 const steelPost = (h, r) => once('steel' + h + '|' + r, () => turned([[r, 0], ...[0.2, h - 0.2].flatMap((y) => ringsOf(r, y)), [r, h - 0.01], [r + 0.02, h], [r + 0.02, h + 0.035], [r * 0.8, h + 0.075], [0, h + 0.095]], 8, 0.5));
