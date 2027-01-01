@@ -1,4 +1,4 @@
-// The Fence: three kinds along any line, free or as a carpet, on flat land, over a hill and round a planetoid; and what older levels hold.
+// The Fence: four kinds along any line, free or as a carpet, on flat land, over a hill and round a planetoid; and what older levels hold.
 import * as THREE from 'three';
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
 const { registry } = await engine(); await registry.ensureAll();
@@ -46,4 +46,7 @@ for (const look of LOOKS) {
   const { e } = await run([planet, part('f', 'garden_fence', [0, 0, 0], { look, lay: 'carpet', closed: true, pts })], [0, 2 * r + 0.5, 3], [0, 0], 0.1), [a, b] = box(e.object3D);
   check(`${look}: right round a planetoid`, a[1] < -0.7 && b[1] > 2 * r + 0.7 && a[0] < -r - 0.7 && b[0] > r + 0.7 && b[2] - a[2] < 1, JSON.stringify([a, b, r])); check(`${look}: solid all the way round`, e.colliders.length > 8 && Math.min(...e.colliders.map((c) => c.minY ?? 0)) < -0.5, e.colliders.length);
 }
+// whole wherever the planetoid is: on a slanted way down to it, land at the edge of a search cell must not be missed
+{ const r = 4.8, seen = new Set(); for (const x of [0, 1.3, 2.7, -45, -135, 45]) for (const y of [20, 21.9]) { const { e } = await run([part('p', 'gravity_planetoid', [x, y, 2 * x], {}, [0.6, 0.6, 0.6]), flat, part('f', 'garden_fence', [x, y, 2 * x], { look: 'link', lay: 'carpet', closed: true, pts: Array.from({ length: 8 }, (_, i) => [Math.sin(i * Math.PI / 4) * r, r + Math.cos(i * Math.PI / 4) * r, 0]) })], [0, 0.1, 9], [0, 0], 0.05); let posts = 0; e.object3D.traverse((m) => { if (m.isMesh) posts += m.geometry.attributes.position.count; }); seen.add(posts); }
+  check('round a small planetoid without a gap, wherever it is', seen.size === 1, [...seen]); }
 console.log(`${n - bad} of ${n} ok`); process.exit(bad ? 1 : 0);

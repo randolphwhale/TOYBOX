@@ -1,4 +1,4 @@
-// The Fence: white or bare pickets, a black garden fence or red bricks, drawn along any line. As a carpet it lies on the land: over a hill, right
+// The Fence: white or bare pickets, a black garden fence, red bricks or chain link, drawn along any line. As a carpet it lies on the land: over a hill, right
 // round a planetoid. The legacy one, a stretch of 2 m, is `fence` in land.js. The model is successor/models/pieces/garden_fence.js; its line is
 // worked out in terrain/laid.js, and editor/tools/fence.js draws it.
 import model, { buildFence, DESIGN, fenceBodies, LOOKS } from '../successor/models/pieces/garden_fence.js';
@@ -29,14 +29,14 @@ function bounds(part) {
 
 export const gardenFence = {
   id: 'garden_fence', category: 'land', inside: { when: ['hit'] }, label: 'Fence', scaleMode: 'xz', hideWash: true, size: [2, 1.12, 0.3],
-  description: 'White pickets, a black garden fence or red bricks, along any line. It can lie on the land: over a hill, or right round a planetoid. Draw it with the Fence tool.',
-  tags: ['fence', 'picket', 'wall', 'garden', 'iron', 'brick', 'barrier', 'border', 'railing'],
+  description: 'White pickets, a black garden fence, red bricks or chain link, along any line. It can lie on the land: over a hill, or right round a planetoid. Draw it with the Fence tool.',
+  tags: ['fence', 'picket', 'wall', 'garden', 'iron', 'brick', 'barrier', 'border', 'railing', 'chain link', 'wire', 'mesh'],
   props: {
     ...lineProps(PLAIN, 'free'), look: { type: 'select', hidden: true, options: [...LOOKS], default: 'picket' }, wood: { type: 'select', hidden: true, options: ['painted', 'bare'], default: 'painted' },
     height: { type: 'number', label: 'Fence height', default: 1, min: 0.5, max: 4, hard: [0.5, 60], step: 0.1, unit: 'm', tip: 'How high it stands over the ground' },
   },
   measures: (part) => { const thin = bounds(part)[3]; return { y: 'height', x: thin.includes(0) ? false : null, z: thin.includes(2) ? false : null }; },
-  appearanceOptions: [{ key: 'look', label: 'Kind', options: [['picket', 'Pickets'], ['iron', 'Garden'], ['brick', 'Bricks']] }, { key: 'wood', label: 'Pickets', options: [['painted', 'Painted'], ['bare', 'Bare wood']], tip: 'Only on pickets' }],
+  appearanceOptions: [{ key: 'look', label: 'Kind', options: [['picket', 'Pickets'], ['iron', 'Garden'], ['brick', 'Bricks'], ['link', 'Chain link']] }, { key: 'wood', label: 'Pickets', options: [['painted', 'Painted'], ['bare', 'Bare wood']], tip: 'Only on pickets' }],
   palette: model.palette,
   sizeFor: (part) => { const [a, b, s] = bounds(part); return [0, 1, 2].map((k) => +((b[k] - a[k]) / s[k]).toFixed(3)); },
   baseFor: (part) => { const [a, b, s] = bounds(part); return [(a[0] + b[0]) / 2 / s[0], a[1] / s[1], (a[2] + b[2]) / 2 / s[2]]; },
