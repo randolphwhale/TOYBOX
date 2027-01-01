@@ -199,7 +199,9 @@ export class CameraCollision {
       // raise before zoom: a ledge the hero dropped past, a crest, a low wall top -- a small rise clears the lens spot
       if (out && !this._enc) { // (indoors the lens stays in the room: in front of the wall, never up over it)
         const y0 = _q.y;
-        for (let k = 0.3; k <= LIFT_MAX + 1e-6; k += 0.3) { _q.y = y0 + k; if (!this.solidAt(_q)) { out.lift = k + 0.1; return dist; } }
+        for (let k = 0.3; k <= LIFT_MAX + 1e-6; k += 0.3) { _q.y = y0 + k; if (this.solidAt(_q)) continue;
+          // (just as high as it has to be: lifted in whole steps, the picture stood still and then lurched as the view sank to the ground)
+          let lo = k - 0.3, hi = k; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; _q.y = y0 + m; if (this.solidAt(_q)) lo = m; else hi = m; } out.lift = hi + 0.1; return dist; }
         _q.y = y0;
       }
       // the lens spot itself is inside geometry: come out of it, as little as possible

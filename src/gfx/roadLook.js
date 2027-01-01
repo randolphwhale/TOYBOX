@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { shared } from './materials.js';
 
-export const DESIGN = { tarmac: '#676c76', lines: '#fbf8ea', kerb: '#dd2f2b', path: '#c9975c', rim: '#fff3c2' };
+export const DESIGN = { tarmac: '#676c76', lines: '#fbf8ea', kerb: '#dd2f2b', path: '#d6a262', rim: '#fff3c2' };
 const lin = (hex) => new THREE.Color(hex);
 
 // ---- the relief. r: how light, g b: which way it leans, a: how smooth (tarmac: bitumen between the stones; path: how high it lies)
@@ -88,10 +88,10 @@ const TOP = {
   path: /* glsl */`
     vec4 tx = rdTx(q / 4.2); float along = vRdA.z * 6.0, broad = rdN2(q / 8.0) * 0.6 + rdN2(q / 2.7 + 9.0) * 0.4, a = abs(vRdA.x), rel = a / vRdA.y, jn = vRdA.w;
     float drift = rdN2(vec2(vRdA.x * 0.9, along * 0.08)) * 0.6 + rdN2(vec2(vRdA.x * 2.3 + 3.0, along * 0.2)) * 0.4;                     // swept the way one travels
-    c = rdMain * (0.50 + 0.98 * tx.r) * mix(vec3(0.87, 0.84, 0.79), vec3(1.10, 1.09, 1.06), smoothstep(0.2, 0.8, broad)) * mix(1.0, 0.92 + 0.16 * drift, 1.0 - jn);
+    c = rdMain * (0.73 + 0.58 * tx.r) * mix(vec3(0.95, 0.93, 0.90), vec3(1.06, 1.055, 1.035), smoothstep(0.15, 0.85, broad)) * mix(1.0, 0.965 + 0.07 * drift, 1.0 - jn);   // clean: light and shade come from the relief, not from stains
     c = mix(c, c * vec3(1.06, 1.06, 1.05), (1.0 - smoothstep(0.2, 0.75, rel)) * (1.0 - jn));                                              // trodden hard and pale in the middle
     rdLean = (tx.gb - 0.5) * 1.7; rdShine = 0.05 + 0.05 * tx.a; rdGloss = 9.0; rdSky = 0.10;
-    float lip = edge - 0.10 * rdN2(q * 1.3); c = mix(c, rdMain * vec3(0.62, 0.53, 0.42) * (0.62 + 0.76 * tx.r), (1.0 - smoothstep(0.0, 0.55, lip)) * 0.75);  // darker, loose earth along the side
+    float lip = edge - 0.10 * rdN2(q * 1.3); c = mix(c, rdMain * vec3(0.72, 0.62, 0.50) * (0.84 + 0.36 * tx.r), (1.0 - smoothstep(0.0, 0.45, lip)) * 0.62);  // darker, loose earth along the side
 #ifdef RD_CARPET
     if (lip < 0.0) discard;
 #endif`,

@@ -68,8 +68,35 @@ function without(poly, H, u) {
   const out = []; rest = poly; for (const [o, n] of walls) { const q = clip(rest, o, mul(n, -1), 0); if (q.length > 2 && size(q, u) > 1e-6) out.push(q); rest = clip(rest, o, n, 0); if (rest.length < 3) break; } return out;
 }
 const LAP = 0.04, LIFT = 0.012; // it reaches so far under what it meets, and lies so high
+// The pieces it is cut into meet without a gap only if both have the same corners along the edge they share. Where one has a corner in the middle of
+// the other's edge, rounding leaves pinholes that show as a dotted crack: so the other gets that corner too. Then they are drawn
+const SAME = 0.0015, BOX = 0.5;
+function sew(faces) {
+  const grid = new Map(), cell = (x, y, z) => (x + 4096) * 67108864 + (y + 4096) * 8192 + z + 4096, fl = (v) => Math.floor(v / BOX);
+  for (const { face } of faces) for (const v of face) { let hit = null; for (let x = fl(v.p[0] - SAME); x <= fl(v.p[0] + SAME) && !hit; x++) for (let y = fl(v.p[1] - SAME); y <= fl(v.p[1] + SAME) && !hit; y++) for (let z = fl(v.p[2] - SAME); z <= fl(v.p[2] + SAME) && !hit; z++) hit = grid.get(cell(x, y, z))?.find((q) => Math.abs(q[0] - v.p[0]) < SAME && Math.abs(q[1] - v.p[1]) < SAME && Math.abs(q[2] - v.p[2]) < SAME); if (hit) v.p = hit; else { const k = cell(fl(v.p[0]), fl(v.p[1]), fl(v.p[2])), l = grid.get(k); if (l) l.push(v.p); else grid.set(k, [v.p]); } }
+  const ease = (v, w, t, p) => { const m = (a, b) => a.map((q, i) => q + (b[i] - q) * t); return { p, n: norm(m(v.n, w.n)), a: m(v.a, w.a), b: [v.b[0] + (w.b[0] - v.b[0]) * t, v.b[1], v.b[2], v.b[3]], k: m(v.k, w.k), dash: v.dash + (w.dash - v.dash) * t }; };
+  for (const { d, face, u } of faces) {
+    const ring = face.filter((v, i) => v.p !== face[(i + 1) % face.length].p); if (ring.length < 3) continue; const out = [], split = [];
+    ring.forEach((v, i) => { const w = ring[(i + 1) % ring.length], a = v.p, e = sub(w.p, a), l2 = dot(e, e), on = []; out.push(v);
+      // (along the edge, cell by cell)
+      const n = Math.max(1, Math.ceil(Math.sqrt(l2) / BOX * 2)), been = new Set(); for (let q = 0; q < n; q++) { const c = add(a, mul(e, q / n)), f = add(a, mul(e, (q + 1) / n)), lo = (i) => fl(Math.min(c[i], f[i]) - SAME), hi = (i) => fl(Math.max(c[i], f[i]) + SAME); for (let x = lo(0); x <= hi(0); x++) for (let y = lo(1); y <= hi(1); y++) for (let z = lo(2); z <= hi(2); z++) { const k = cell(x, y, z); if (been.has(k)) continue; been.add(k); for (const g of grid.get(k) || []) { if (g === a || g === w.p) continue; const gx = g[0] - a[0], gy = g[1] - a[1], gz = g[2] - a[2], t = (gx * e[0] + gy * e[1] + gz * e[2]) / l2; if (t <= 0 || t >= 1) continue; const ox = gx - e[0] * t, oy = gy - e[1] * t, oz = gz - e[2] * t; if (ox * ox + oy * oy + oz * oz < SAME * SAME) on.push([t, g]); } } }
+      split.push(on.length > 0); for (const [t, g] of on.sort((p, q) => p[0] - q[0])) out.push(ease(v, w, t, g)); });
+    // (from a corner with no new ones beside it, else from its middle: no triangle may come out flat)
+    const at = (i) => out[(i + out.length) % out.length].p, flat = (x, y, z) => len(cross(sub(y, x), sub(z, x))) < 1e-6, c = ring.findIndex((v, i) => { if (split[i] || split[(i + ring.length - 1) % ring.length]) return false; const o = out.indexOf(v); return !flat(at(o), at(o + 1), at(o + 2)) && !flat(at(o), at(o - 1), at(o - 2)); }), ids = out.map((v) => d.put(v.p, v.n, v.a, v.b, v));
+    if (c >= 0) { const o = out.indexOf(ring[c]); for (let k = 2; k < ids.length; k++) d.tri(ids[o], ids[(o + k - 1) % ids.length], ids[(o + k) % ids.length], u); continue; }
+    const sum = (f) => ring.reduce((s, v) => s.map((q, i) => q + f(v)[i] / ring.length), f(ring[0]).map(() => 0)), one = (f) => ring.reduce((s, v) => s + f(v) / ring.length, 0), m = d.put(sum((v) => v.p), norm(sum((v) => v.n)), sum((v) => v.a), [one((v) => v.b[0]), ring[0].b[1], TOP, 0], { k: sum((v) => v.k), dash: one((v) => v.dash) });
+    for (let k = 0; k < ids.length; k++) d.tri(m, ids[k], ids[(k + 1) % ids.length], u);
+  }
+}
+// Is there road at this place?
+function covers(faces) {
+  const cells = new Map(), key = (x, y, z) => x + ',' + y + ',' + z, fl = Math.floor; for (const f of faces) { const lo = [0, 1, 2].map((k) => fl(Math.min(...f.face.map((v) => v.p[k])) - 0.06)), hi = [0, 1, 2].map((k) => fl(Math.max(...f.face.map((v) => v.p[k])) + 0.06)); for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = key(x, y, z), l = cells.get(k); if (l) l.push(f); else cells.set(k, [f]); } }
+  return (p, u) => (cells.get(key(...p.map(fl))) || []).some(({ face }) => { let side = 0; for (let i = 0; i < face.length; i++) { const a = face[i].p, x = dot(cross(sub(face[(i + 1) % face.length].p, a), sub(p, a)), u); if (Math.abs(x) < 1e-9) continue; if (side && Math.sign(x) !== side) return false; side = Math.sign(x); } if (!side) return false; const a = face[0].p; let n = [0, 0, 0]; for (let i = 2; i < face.length; i++) n = add(n, cross(sub(face[i - 1].p, a), sub(face[i].p, a))); const q = dot(n, u); return Math.abs(q) > 1e-9 && Math.abs(dot(sub(a, p), n) / q) < 0.05; });
+}
 export function carpetPieces(line, ground, { kerbs = 'none' } = {}) {
-  const out = new Map(), A = line.at, mark = marksOf(line, kerbs), rows = A.map((q) => (q.empty && !q.gone ? null : ground.across(q))), leans = A.some((q) => !q.gone && q.u[1] < 0.985), high = THICK[line.look] * (leans ? THIN : 1), solids = [], rims = new Map(); let block = null, from = 0;
+  const out = new Map(), A = line.at, mark = marksOf(line, kerbs), rows = A.map((q) => (q.empty && !q.gone ? null : ground.across(q))), leans = A.some((q) => !q.gone && q.u[1] < 0.985), high = THICK[line.look] * (leans ? THIN : 1), solids = [], faces = [], rims = new Map(); let block = null, from = 0;
+  // (beside a sudden change of width the line has stretches only millimetres long, too thin to sew: those overlap a hair, as do the two sides of the change itself)
+  const short = (i) => !A[i] || !A[i + 1] || A[i + 1].s - A[i].s < 0.03, twin = (i) => (short(i - 1) || short(i) ? 0.002 : 0);
   for (let i = 0; i + 1 < A.length; i++) {
     let a = A[i], b = A[i + 1]; if (b.s - a.s < 1e-6 || a.gone && b.gone || !a.gone && a.empty || !b.gone && b.empty) continue; const ra = rows[i], rb = rows[i + 1], one = a.gone ? b : b.gone ? a : null;
     const lo = [one ? one.lo : a.lo, one ? one.lo : b.lo], hi = [one ? one.hi : a.hi, one ? one.hi : b.hi], cl = (one || a).cutLo || (one || b).cutLo, ch = (one || a).cutHi || (one || b).cutHi, u = norm(add(a.u, b.u)), away = b.gone ? a : a.gone ? b : null;
@@ -87,7 +114,7 @@ export function carpetPieces(line, ground, { kerbs = 'none' } = {}) {
     const past = (T, o, n, s) => { const x = n[0], y = n[1], z = n[2], w = o[0] * x + o[1] * y + o[2] * z - s; return T.a[0] * x + T.a[1] * y + T.a[2] * z < w && T.b[0] * x + T.b[1] * y + T.b[2] * z < w && T.c[0] * x + T.c[1] * y + T.c[2] * z < w; }, back = mul(b.t, -1); // (most of the land close by is not under this stretch: that is seen at once)
     let tall = null; for (const T of list) {
       if (dot(T.f, u) < STEEP || past(T, a.p, a.t, 0.002) || past(T, b.p, back, 0.002) || past(T, pl, nl, LAP) || past(T, ph, nh, LAP)) continue; let poly = [{ p: T.a, n: T.na }, { p: T.b, n: T.nb }, { p: T.c, n: T.nc }];
-      for (const [o, n, s] of [[a.p, a.t, 0.002], [b.p, mul(b.t, -1), 0.002], [pl, nl, cl ? LAP : 0], [ph, nh, ch ? LAP : 0]]) { poly = clip(poly, o, n, s); if (poly.length < 3) break; } if (poly.length < 3) continue;
+      for (const [o, n, s] of [[a.p, a.t, twin(i)], [b.p, mul(b.t, -1), twin(i + 1)], [pl, nl, cl ? LAP : 0], [ph, nh, ch ? LAP : 0]]) { poly = clip(poly, o, n, s); if (poly.length < 3) break; } if (poly.length < 3) continue;
       // is this the land the road lies on, and not a cave under it or a bridge over it?
       const L = (v) => { const da = dot(sub(v, a.p), a.t), db = dot(sub(v, b.p), b.t), t = da - db > 1e-9 ? clamp(da / (da - db), 0, 1) : 0; return { t, x: dot(sub(v, mix(a.p, b.p, t)), norm(mix(a.l, b.l, t))) }; };
       const lies = (c) => { const m = L(c), ya = height(ra, m.x), yb = height(rb, m.x); if (ya === undefined && yb === undefined) return false; const pa = ya === undefined ? null : add(P(a, m.x), mul(a.u, ya)), pb = yb === undefined ? null : add(P(b, m.x), mul(b.u, yb)), e = pa && pb ? mix(pa, pb, m.t) : pa || pb;
@@ -102,15 +129,18 @@ export function carpetPieces(line, ground, { kerbs = 'none' } = {}) {
       let d = out.get(T.owner); if (!d) out.set(T.owner, d = new Drawer());
       let polys = open; for (const [o, n] of cuts) polys = polys.flatMap((p) => { let more = 0, less = 0; for (const v of p) { const x = dot(sub(v.p, o), n); if (x > 1e-5) more++; else if (x < -1e-5) less++; } if (!more || !less) return [p]; return [clip(p, o, n, 0), clip(p, o, mul(n, -1), 0)].filter((q) => q.length > 2); });
       for (const part of polys) {
-        const tops = [], ids = part.map((v) => { const { t, x } = L(v.p), h = a.h + (b.h - a.h) * t, k = (p, q) => p + (q - p) * t, [y, r, flat] = layer(x, t), n = r ? norm(add(norm(v.n), mul(mix(a.l, b.l, t), Math.sign(x) * r * 1.3))) : norm(v.n), cut = Math.max(cl ? clamp(1 - (x - k(lo[0], lo[1])) / 1.5, 0, 1) : 0, ch ? clamp(1 - (k(hi[0], hi[1]) - x) / 1.5, 0, 1) : 0), p = add(v.p, mul(t < 1e-5 ? a.u : t > 1 - 1e-5 ? b.u : norm(mix(a.u, b.u, t)), LIFT + y)); const firm = high ? add(p, mul(u, flat - y)) : null; tops.push({ p, firm, under: firm && sub(firm, mul(u, 0.4)), y, x, h, s: k(ma.along, mb.along) });
-          return d.put(p, n, [x, h, k(ma.along, mb.along), Math.max(cut, k(ma.j, mb.j))], [k(ma.e, mb.e), ma.e < 90 ? ma.from : mb.from, TOP, 0], { k: ma.k.map((q, i) => k(q, mb.k[i])), dash: k(ma.dash, mb.dash) }); });
-        for (let k = 2; k < ids.length; k++) { d.tri(ids[0], ids[k - 1], ids[k], u); if (high) { block.push([tops[0].firm, tops[k - 1].firm, tops[k].firm], [tops[0].under, tops[k - 1].under, tops[k].under]); } }
+        const tops = [], face = part.map((v) => { const { t, x } = L(v.p), h = a.h + (b.h - a.h) * t, k = (p, q) => p + (q - p) * t, [y, r, flat] = layer(x, t), n = r ? norm(add(norm(v.n), mul(mix(a.l, b.l, t), Math.sign(x) * r * 1.3))) : norm(v.n), cut = Math.max(cl ? clamp(1 - (x - k(lo[0], lo[1])) / 1.5, 0, 1) : 0, ch ? clamp(1 - (k(hi[0], hi[1]) - x) / 1.5, 0, 1) : 0), p = add(v.p, mul(t < 1e-5 ? a.u : t > 1 - 1e-5 ? b.u : norm(mix(a.u, b.u, t)), LIFT + y)); const firm = high ? add(p, mul(u, flat - y)) : null; tops.push({ p, firm, under: firm && sub(firm, mul(u, 0.4)), y, x, h, s: k(ma.along, mb.along) });
+          return { p, n, a: [x, h, k(ma.along, mb.along), Math.max(cut, k(ma.j, mb.j))], b: [k(ma.e, mb.e), ma.e < 90 ? ma.from : mb.from, TOP, 0], k: ma.k.map((q, i) => k(q, mb.k[i])), dash: k(ma.dash, mb.dash) }; });
+        faces.push({ d, face, u }); if (high) for (let k = 2; k < tops.length; k++) block.push([tops[0].firm, tops[k - 1].firm, tops[k].firm], [tops[0].under, tops[k - 1].under, tops[k].under]);
         if (high) tops.forEach((v, k) => { const w = tops[(k + 1) % tops.length], id = (p) => p.map((c) => Math.round(c * 500)).join(), A1 = id(v.p), B1 = id(w.p); if (A1 === B1) return; if ([a, b].some((q) => Math.abs(dot(sub(v.p, q.p), q.t)) < 0.006 && Math.abs(dot(sub(w.p, q.p), q.t)) < 0.006)) return; const one = A1 < B1 ? A1 + '|' + B1 : B1 + '|' + A1; if (rims.has(one)) rims.delete(one); else rims.set(one, { v, w, d, c: tops[(k + 2) % tops.length].p, u }); });
       }
     }
   }
+  sew(faces);
   // where the land ends, the layer shows its side
-  for (const { v, w, d, c, u } of rims.values()) { if (v.y < 0.01 && w.y < 0.01) continue; const e = sub(w.p, v.p), n = norm(cross(e, u)), o = dot(n, sub(c, v.p)) > 0 ? mul(n, -1) : n, i = [[v, 0], [w, 0], [w, 1], [v, 1]].map(([q, k]) => d.put(sub(q.p, mul(u, 0.012 + k * (high + 0.05))), o, [q.x, q.h, q.s, 0], [99, -1, SIDE, k * high])); d.tri(i[0], i[1], i[2]); d.tri(i[0], i[2], i[3]); }
+  const on = rims.size ? covers(faces) : null;
+  for (const { v, w, d, c, u } of rims.values()) { if (v.y < 0.01 && w.y < 0.01) continue; const e = sub(w.p, v.p), n = norm(cross(e, u)), o = dot(n, sub(c, v.p)) > 0 ? mul(n, -1) : n; if (on(add(mix(v.p, w.p, 0.5), mul(o, 0.006)), u)) continue; // (the road goes on there)
+    const i = [[v, 0], [w, 0], [w, 1], [v, 1]].map(([q, k]) => d.put(sub(q.p, mul(u, 0.012 + k * (high + 0.05))), o, [q.x, q.h, q.s, 0], [99, -1, SIDE, k * high])); d.tri(i[0], i[1], i[2]); d.tri(i[0], i[2], i[3]); }
   const pieces = [...out].filter(([, d]) => d.i.length).map(([owner, drawer]) => ({ owner, drawer })); pieces.solids = leans ? [] : solids.filter((s) => s.length); return pieces;
 }
 const NEAR = [[0, 0, 0], [0.7, 0, 0], [-0.7, 0, 0], [0, 0, 0.7], [0, 0, -0.7], [0, 0.6, 0], [0, -0.6, 0]];
