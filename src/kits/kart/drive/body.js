@@ -17,6 +17,8 @@ const _r = new THREE.Vector3(), _e = new THREE.Vector3(), _t = new THREE.Vector3
 const set = (out, a) => out.set(a[0], a[1], a[2]), list = (v) => [v.x, v.y, v.z];
 const FOLD = 0.3; // how far down the wheels reach for ground beside a road's edge, beyond its height
 
+// how far off a slope, wall or ceiling (n: which way it faces) an upright body of this size is clear of it
+export const clearOf = (n, radius, height) => radius * Math.sqrt(Math.max(0, 1 - n.y * n.y)) + height * Math.max(0, -n.y) + 0.1;
 export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   constructor(owner, ctx, o) {
     super(owner, ctx, o);
@@ -57,8 +59,10 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
       this._spinning(dt, hk); if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
       this._hazardStep(dt); this._pose(dt, true); this._orient(); return;
     }
+    // Nobody aboard: where it is too steep to stand, a kart rolls down, and falls off once the road no longer carries it
+    this.empty = !!ctl.park && this.owner.ridden === false && !this.owner.ai && !this.owner.driver; let loose = false; if (this.empty && this.mode === 'track' && !(this._flags() & FLAG.MAG)) { loose = this.up.y < 0.75; if (this.up.y < 0.5 && Math.abs(this.speed) < 9) this._drop(); }
     this._drift(dt, steer, !!ctl.drift, out);
-    this._go(dt, out ? 0 : clamp(ctl.throttle || 0, 0, 1), out ? 0 : clamp(ctl.brake || 0, 0, 1), !!ctl.park, env);
+    this._go(dt, out ? 0 : clamp(ctl.throttle || 0, 0, 1), out ? 0 : clamp(ctl.brake || 0, 0, 1), !!ctl.park && !loose, env);
     const yaw = this._turn(dt); this.turned += yaw * (this.speed < 0 ? -1 : 1) * dt; // the mouse steers by it (play/kartInput.js)
     this._spinning(dt, hk);
     if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
@@ -227,7 +231,13 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     if (!(fl & (FLAG.NORESPAWN | FLAG.WATER | FLAG.SKIM | FLAG.STICK)) && this.up.y > 0.85 && this.groundT > 0.3) this.lastGood = { seg: seg.id, s: this.s, u: this.u, v: T.version };
   }
   // off the road into the air
-  _leave(dt, flags, up = 0) { this.lipFlags = flags; this._left = this.track?.segs[this.seg]?.owner || null; this._takeoff(up); this._ground(dt * 0.5, 0); }
+  _leave(dt, flags, up = 0) { if (this.empty && this.up.y < 0.5) return this._drop(); this.lipFlags = flags; this._left = this.track?.segs[this.seg]?.owner || null; this._takeoff(up); this._ground(dt * 0.5, 0); }
+  // off a wall or a ceiling: moved clear of the road, so that it can turn upright without getting into it. Its picture eases there
+  _drop() {
+    const n = this.up.clone(), b = this.body, d = clearOf(n, b.radius, b.height); this._noLand = { set: new Set([this.seg]), until: this.t + 0.5 }; this.lipFlags = 0; this._left = this.track?.segs[this.seg]?.owner || null;
+    this.pos.addScaledVector(n, d); this.off -= d; this.speed *= 0.3; this.lat *= 0.3; this._takeoff(0); this.v3.y = Math.min(this.v3.y, 0); this.v3.addScaledVector(n, 1); this.vy = this.v3.y; // (what is left of its speed would take it back into the bend)
+    if (n.y < -0.9) { this.up.addScaledVector(this._right(_r), 0.3).normalize(); this._projFwd(this.up); } // hanging straight down it would not know which way to turn upright
+  }
   // over the road's side or end: roll onto ground that lies close below, else fly
   _roll(dt, way, flags) {
     const q = _n.copy(this.pos).addScaledVector(way, 0.35), hit = this.up.y > 0.7 ? this.ctx.world?.groundAt?.(q.x, q.z, q.y + FOLD, FOLD * 2 + 0.35) : null;
@@ -285,6 +295,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     const at = T.locate(list(this.pos), { maxH: air ? 0.35 : 0.6, minH: -(0.9 + Math.max(0, -vel.y) * 0.02), slack: 0.05, exclude: ex, fwd: head, prefer: this._lastSegs }); if (!at) return false;
     const sp = T.surfacePoint(at.seg, at.s, at.u, 0, this._sp), n = set(new THREE.Vector3(), sp.n), vn = vel.dot(n);
     if (air && this.airT < 0.1 && vn > -3) return false; // it has only just left the lip
+    if (this.empty && n.y < 0.5 && !(sp.f.flags & FLAG.MAG)) return false; // (an empty kart is not caught by a wall or a ceiling)
     if (!(n.y > 0.35 || (sp.f.flags & (FLAG.STICK | FLAG.MAG))) || (air && !(vn < -0.2 || (this.airT > 0.15 && vn < 0.5)))) return false;
     this.mode = 'track'; this.seg = at.seg; this.s = at.s; this.u = at.u; this.tv = T.version; set(this.pos, sp.pos);
     if (air) { this.v3.copy(vel); this._touch(n); } else { this.up.copy(n); this._projFwd(n); }

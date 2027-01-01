@@ -39,7 +39,7 @@ import { pedalGain, wheelInput } from '../../../parts/kart_axes.js';
 import { trackFor } from '../track/index.js';
 import { rewindTable } from '../../../play/rewindOrder.js';
 import { SafeSpots } from '../../../play/safeSpots.js';
-import { driveBody } from '../drive/body.js';
+import { clearOf, driveBody } from '../drive/body.js';
 import { DriveFx } from '../drive/fx.js';
 import { getFamily } from '../../../input/glyphs.js';
 import { FEEL, USUAL, SLIDERS, SPARKS } from '../../../play/kartFeel.js';
@@ -829,7 +829,11 @@ export class KartEntity extends Entity {
       if(this.pilot)this.hidePlayer=this.pilot.visible=true;
     }
     this.rider = p; sfx(this.ctx, 'engine', { pitch: 0.8 }); burst(this.ctx, 'poof', this.pos.clone().setY(this.pos.y + 0.5), { count: 6 }); }
-  onDismount(p) { this.kb.wheel = 0; if(this.pilot)this.hidePlayer=this.pilot.visible=false; this.rider = null; this.inp = null; resetRider(p); }
+  onDismount(p) {
+    // out on a wall or a ceiling he drops clear of the road, to the side with more road, so that the kart doesn't come down on him
+    const k = this.kb, n = k.up, steep = k.drive && k.mode === 'track' && n.y < 0.5; this.exitHop = steep ? Math.max(-1, 5 * n.y) : undefined;
+    if (steep) { const away = clearOf(n, p.radius, p.height), side = k._right(new THREE.Vector3()); if (k.fwd.dot(new THREE.Vector3(...k.track.frame(k.track.segs[k.seg], k.s, {}).T)) * k.u < 0) side.negate(); p.pos.copy(k.pos).addScaledVector(n, away).addScaledVector(side, k.body.radius + p.radius + 0.3); p.pos.y -= 0.25; }
+    this.kb.wheel = 0; if(this.pilot)this.hidePlayer=this.pilot.visible=false; this.rider = null; this.inp = null; resetRider(p); }
   seatRider() {
     if (!this.ridden) return; const p = this.ctx.player; const s = this.seatOffset; const k = this.kb;
     const lift = k.drive ? k.lift + (this.heroTrick ? 0.8 * this.heroTrick.up : 0) : this.vis ? this.vis.position.y : 0;
