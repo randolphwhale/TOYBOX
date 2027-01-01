@@ -9,6 +9,7 @@
 // Objectives: each cleared wave reports ctx.objectives.report('collect', {tag:'wave'}); full clear reports {tag:'gauntlet'}.
 import { cutsceneUI } from '../ui/hud/cutscene.js';
 import { bossIntro } from './director.js';
+import { hereFor, textHere } from './pieceEra.js';
 
 // Every mini-boss and boss def in the game (helpers such as volt_power_node / gulch_boiler_twin_b are left out).
 export const MINI_BOSSES = ['enemy_golem', 'star_vanguard_walker', 'star_twin_tugs', 'realm_ser_cinder', 'tide_brine_bess', 'gulch_boiler_twins', 'gloom_headless_coachman', 'fern_stegoshield', 'volt_mecha_bouncer', 'champ_coach_klaxon'];
@@ -53,6 +54,8 @@ export function parseWaves(src, registry) {
   }
   return out;
 }
+// the ready-made waves in a level made in the successor: with its own remade foes
+export const wavesHere = (waves, level) => (typeof waves === 'string' ? textHere(waves, level) : waves.map((w) => (Array.isArray(w?.spawns) ? { ...w, spawns: w.spawns.map((s) => (typeof s === 'string' ? hereFor(s, level) : { ...s, id: hereFor(s.id, level) })) } : w)));
 // shorthand: "enemy_walker*3, enemy_bouncer*2 | enemy_golem" (waves split by '|' or ';')
 function parseShort(s) { return s.split(/[|;]/).map((w) => ({ spawns: w.split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const [id, c] = x.split(/[*x]/).map((y) => y.trim()); return { id, count: +c || 1 }; }) })); }
 

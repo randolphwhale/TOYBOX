@@ -23,6 +23,10 @@
   "shows": "colour stone, colour core, size xz",
   "found": "Placed, narrow, wide and long, in every colouring. The cracks stay the same width at every size, and the underside is closed. No faults seen."
  },
+ "garden_fence": {
+  "shows": "look=picket/iron/brick/link, wood=painted/bare, colour paint, colour wood, colour iron, colour brick, colour steel, size xz",
+  "found": "Every kind, size and colour looks right, from half a metre to four metres high, chain link too. On a very low brick fence the stone caps nearly fill the wall, and on a very low chain link one the bands sit close together, which is as it should be."
+ },
  "gear_boardwalk_shotgun": {
   "shows": "colour body, colour trim, colour cream, colour sight, size uniform",
   "found": "All sizes, black, white, clashing colours and every old colour wash were looked at. Black lost its shading: fixed. The bow's grip and fins were two close shades: now one colour. The rest looks right."
@@ -123,6 +127,10 @@
   "shows": "colour dark, colour light, colour ball, colour foot, size none",
   "found": "The mat's checks and the flags were not drawn in the game: fixed. The mat gets more squares, not larger ones, from 2 x 2 to 16 x 16 m. Black still shows the folds."
  },
+ "npc_baker": {
+  "shows": "colour smock, colour kerchief, colour trousers, colour boots, colour hair, colour skin, size uniform",
+  "found": "Colours, sizes and every quest, escort and wander setting. His eyes were shut in the editor (posed in the middle of a blink): open now. Nothing else wrong."
+ },
  "padlock_door": {
   "shows": "colour frame, colour boards, size xyz",
   "found": "Right in every colour and size. The padlock keeps its size, so it is small and low on a very large door."
@@ -174,6 +182,10 @@
  "village_noticeboard": {
   "shows": "colour roof, colour timber, colour board, size uniform",
   "found": "Right at every size. Black, white and clashing colours each show on their own part; the cork follows the boards and the pins follow the roof. The papers keep their colours."
+ },
+ "wobbler": {
+  "shows": "colour body, colour shoes, colour sprout, size uniform",
+  "found": "Every size and colour looks right. White and black keep light and shade; only looks change the model, the other settings are about play."
  },
  "wooden_crate": {
   "shows": "colour wood, size uniform",

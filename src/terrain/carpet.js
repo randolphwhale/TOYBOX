@@ -17,10 +17,16 @@ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[
 const key = (x, y, z) => ((x + 4096) * 8192 + (y + 4096)) * 8192 + z + 4096, at = (v) => Math.floor(v / CELL), UP = [0, 1, 0];
 const skipped = (o) => o.name === 'grass-blades' || /^road/.test(o.material?.name || '') || o.isInstancedMesh || o.isSkinnedMesh || o.userData.noCarpet || o.material?.transparent && o.material.opacity < 0.95 && !o.material.userData?.terrain;
 
+// one height in every cell that the line over and under p goes through, even where it only cuts a corner: a step of fixed length would miss some, and with them the land there
+function through(p, u) {
+  const cuts = [-REACH, REACH]; for (let k = 0; k < 3; k++) { if (Math.abs(u[k]) < 1e-6) continue; const a = p[k] - u[k] * REACH, b = p[k] + u[k] * REACH; for (let c = Math.ceil(Math.min(a, b) / CELL); c * CELL < Math.max(a, b); c++) cuts.push((c * CELL - p[k]) / u[k]); }
+  cuts.sort((a, b) => a - b); const out = []; for (let i = 1; i < cuts.length; i++) if (cuts[i] - cuts[i - 1] > 1e-7) out.push((cuts[i] + cuts[i - 1]) / 2); return out;
+}
+
 export class Ground {
   constructor(upAt) { this.upAt = upAt || (() => UP); this.cells = new Map(); this.zone = new Set(); this.box = new THREE.Box3(); this.mark = 0; this.count = 0; }
   // the part of the level that a road could need: over and under it
-  near(line) { for (const q of line.at) { const u = this.upAt(q.p), l = norm(cross(u, Math.abs(dot(q.t, u)) > 0.99 ? [1, 0, 0.01] : q.t)), w = q.h + 1.5; for (let a = -w; ; a = Math.min(w, a + 2.5)) { const p = add(q.p, mul(l, a)); for (let y = -REACH; y <= REACH; y += 2.5) { const c = add(p, mul(u, y)); this.zone.add(key(at(c[0]), at(c[1]), at(c[2]))); this.box.expandByPoint(_v.set(...c)); } if (a >= w) break; } } }
+  near(line) { for (const q of line.at) { const u = this.upAt(q.p), l = norm(cross(u, Math.abs(dot(q.t, u)) > 0.99 ? [1, 0, 0.01] : q.t)), w = q.h + 1.5; for (let a = -w; ; a = Math.min(w, a + 2.5)) { const p = add(q.p, mul(l, a)); for (const y of through(p, u)) { const c = add(p, mul(u, y)); this.zone.add(key(at(c[0]), at(c[1]), at(c[2]))); } for (const y of [-REACH, REACH]) this.box.expandByPoint(_v.set(...add(p, mul(u, y)))); if (a >= w) break; } } }
   take(owner, object) {
     object.updateWorldMatrix(true, true); const M = new THREE.Matrix3(), B = new THREE.Box3();
     const walk = (o) => { if (!o.visible) return; if (o.isMesh && !skipped(o) && o.geometry?.attributes?.position) { const g = o.geometry, P = g.attributes.position, Nn = g.attributes.normal, I = g.index, W = o.matrixWorld, n = I ? I.count : P.count; if (!g.boundingBox || g.boundingBox.isEmpty()) B.setFromBufferAttribute(P); else B.copy(g.boundingBox); B.applyMatrix4(W);
@@ -37,8 +43,8 @@ export class Ground {
   }
   // the tops one could lie on, straight over and under p: heights along up
   tops(p, u) {
-    const mark = ++this.mark, hits = []; let last = -1;
-    const flat = u[1] > 0.99999; for (let y = -REACH; y <= REACH; y += flat ? CELL : 1.8) { const k = key(at(p[0] + u[0] * y), at(p[1] + u[1] * y), at(p[2] + u[2] * y)); if (k === last) continue; last = k; const l = this.cells.get(k); if (!l) continue;
+    const mark = ++this.mark, hits = [];
+    for (const y of through(p, u)) { const k = key(at(p[0] + u[0] * y), at(p[1] + u[1] * y), at(p[2] + u[2] * y)); const l = this.cells.get(k); if (!l) continue;
       for (const T of l) { if (T.seen === mark) continue; T.seen = mark; const d = dot(T.f, u); if (Math.abs(d) < 0.02) continue; const y = dot(sub(T.a, p), T.f) / d, q = add(p, mul(u, y)); if (Math.abs(y) > REACH || !inside(T, q)) continue; hits.push({ y, up: d > 0, steep: d < STEEP, T }); } }
     hits.sort((a, b) => a.y - b.y); return hits.filter((h, i) => { if (!h.up || h.steep) return false; for (let j = i + 1; j < hits.length; j++) { const o = hits[j]; if (o.y - h.y < 0.01) { if (o.up) return false; continue; } return !(o.up ? true : o.y - h.y < ROOM); } return true; });
   }
@@ -46,7 +52,7 @@ export class Ground {
   // the heights across the road, from the middle outward: as far as the land goes on without a drop
   across(q) {
     const row = [], u = q.u; if (q.gone) return null; const n = Math.max(2, Math.ceil(q.h / 0.8)), step = q.h / n; row.step = step; row.n = n; row[n] = 0;
-    for (const way of [1, -1]) { let y = 0; for (let i = 1; i <= n; i++) { const p = add(q.p, mul(q.l, way * i * step)); let best = null; for (const h of this.tops(p, u)) if (!best || Math.abs(h.y - y) < Math.abs(best - y)) best = h.y; if (best === null || Math.abs(best - y) > step * 1.6 + 0.2) break; row[n + way * i] = y = best; } } return row;
+    for (const way of [1, -1]) { let y = 0; for (let i = 1; i <= n; i++) { const p = add(q.p, mul(q.l, way * i * step)); let best = null; for (const h of this.tops(p, u)) if (best === null || Math.abs(h.y - y) < Math.abs(best - y)) best = h.y; if (best === null || Math.abs(best - y) > step * 1.6 + 0.2) break; row[n + way * i] = y = best; } } return row;
   }
 }
 const _v = new THREE.Vector3();

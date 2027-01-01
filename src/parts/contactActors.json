@@ -1,5 +1,6 @@
 [
  "enemy_walker",
+ "wobbler",
  "enemy_charger",
  "enemy_flyer",
  "enemy_shell",

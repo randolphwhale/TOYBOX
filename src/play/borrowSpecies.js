@@ -8,7 +8,7 @@ function teach(attack,movement,ids){
 }
 
 // Ground crews, crawlers and couriers
-teach('bump','waddle','enemy_walker cw_conga_bug');
+teach('bump','waddle','enemy_walker wobbler cw_conga_bug');
 teach('train','tread','cw_trundle cw_railbug');
 teach('silk','climb','cw_hemcrawler');
 teach('snip','sidle','cw_sidler');

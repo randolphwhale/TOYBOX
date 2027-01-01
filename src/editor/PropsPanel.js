@@ -991,7 +991,7 @@ export function renderProps(ui, ed) {
       if (hasFixedSizes(d0)) tf.push(...sizeRows(parts, [d0], (id) => ed.editSelected(() => sizePatch(d0, id), 'Resize')));
       else if (sm === 'uniform') tf.push(S('Size', [0, 1, 2]));
       else if (sm === 'radial') tf.push(S('Radius', [0, 2]));
-      else if (sm === 'xz') { tf.push(S('Width', [0])); tf.push(S('Depth', [2])); }
+      else if (sm === 'xz') { const { off } = measuresOf(d0, p); if (!off.includes('x')) tf.push(S('Width', [0])); if (!off.includes('z')) tf.push(S('Depth', [2])); }
       else if (d0.repeats) { // wider or deeper: more of its parts. Size: the whole of it, parts included
         const what = d0.repeats.what, whole = control({ ...sspec, hard: [smin, smax] }, [sc[1]], xIO((pp, v) => { const n = pp.scale || [1, 1, 1]; return { scale: clampScale(d0, [n[0], v, n[2]], n).map((x) => +x.toFixed(3)) }; }, 'Resize'), { key: '_s1', label: 'Size', ui });
         const r = row('Size', whole, false, `Makes all of it bigger or smaller, ${what} included. 1 = normal size, 2 = twice as big.`, { scrub: true }); whole._scrub?.(r.querySelector('label')); tf.push(r); const n = noteFor('_s1'); if (n) tf.push(n);

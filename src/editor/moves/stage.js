@@ -16,7 +16,7 @@ let pid = 0;
 const P = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: 'mv' + pid++, type, pos, rot: 0, yaw: 0, scale, props });
 const slab = (x, z, w, d, top = 0, h = 1) => P('terrain_block', [x, top - h, z], [w / 8, h, d / 8]);
 // Lad starts at z = 0 and goes toward +z (to the right in the side view)
-const foe = (z, x = 0) => P('enemy_walker', [x, 0, z], [1, 1, 1], { behavior: 'stand', speed: 0, chase: false, patrol: 0 });
+const foe = (z, x = 0) => P('wobbler', [x, 0, z], [1, 1, 1], { behavior: 'stand', speed: 0, chase: false, patrol: 0 });
 const SETS = {
   foes: () => [slab(0, 34, 8, 120), foe(3.4)],
   pair: () => [slab(0, 34, 8, 120), foe(3.4), foe(1.0)],

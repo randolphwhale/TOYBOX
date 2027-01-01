@@ -1,0 +1,36 @@
+// The remade townsfolk in play (parts/townsfolk.js), each of them by itself: the shoes keep to the ground they walk on, they wave, talk, duck and run, they do all
+// that the legacy one did, and those of older levels become the new ones only where the level was made in the successor.
+import * as THREE from 'three';
+import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
+const { registry } = await engine(); await registry.ensureAll();
+const { sortPieces, SPLITS } = await import('../../../src/systems/pieceEra.js'), people = (await import('../../../src/parts/townsfolk.js')).default, { sizePatch } = await import('../../../src/parts/sizes.js');
+let bad = 0, n = 0; const check = (what, ok, saw = '') => { n++; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what, ok ? '' : saw); };
+const part = (id, type, pos, props = {}, scale = [1, 1, 1]) => ({ id, type, pos, rot: 0, yaw: 0, scale, props }), at = (o) => o.getWorldPosition(new THREE.Vector3());
+async function world(type, props = {}, scale, start = [0, 0.05, 25]) { const w = await makeWorld({ version: 1, settings: { pieces: { v: 99, from: 'successor' } }, parts: [part('s', 'start', start), part('g', 'terrain_block', [0, -2, 0], {}, [30, 2, 30]), part('e', type, [0, 0, 0], props, scale)] }); setInput(w, stubInput()); return [w, w.entities.find((x) => x.part?.id === 'e')]; }
+const V = new THREE.Vector3(), soles = (e) => ['L', 'R'].map((k) => { const b = new THREE.Box3(), foot = e.who.joints['foot' + k]; e.object3D.traverse((o) => { // every corner of the boot, bent as it is drawn
+  if (!o.isSkinnedMesh) return; const f = o.skeleton.bones.indexOf(foot), i = o.geometry.attributes.skinIndex; if (f >= 0) for (let v = 0; v < i.count; v++) if (i.getX(v) === f && o.geometry.attributes.skinWeight.getX(v) > 0.9) b.expandByPoint(o.getVertexPosition(v, V).applyMatrix4(o.matrixWorld)); }); return b; });
+for (const def of people) {
+  const old = SPLITS.find((s) => s.to === def.id)?.from, name = def.id;
+  for (const s of ['s', 'm', 'xl']) for (const speed of [1.6, 5]) {
+    const { scale, props } = sizePatch(registry.getDef(name), s), [w, e] = await world(name, { wander: 0, ...props }, scale), k = scale[0]; for (let i = 0; i < 20; i++) w.update(1 / 60);
+    const slip = []; let was = null, low = 9, high = -9, steps = 0, left = false; e.fleeDir.set(0, 0, 1);
+    for (let i = 0; i < 110; i++) { e.body.vel.set(0, 0, speed * k); e._animate(1 / 60, 99); e.pos.z += speed * k / 60; e.object3D.position.copy(e.pos); e.object3D.updateMatrixWorld(true);
+      const now = soles(e), f = now[0].min.y < now[1].min.y ? 0 : 1, y = (now[f].min.y - e.pos.y) / k; if (i > 20) { low = Math.min(low, y); high = Math.max(high, y); if (was?.f === f) slip.push((at(e.who.joints['foot' + 'LR'[f]]).z - was.z) * 60 / k); if (left !== (f === 0)) steps++; } left = f === 0; was = { f, z: at(e.who.joints['foot' + 'LR'[f]]).z }; }
+    const mean = slip.reduce((a, b) => a + b, 0) / slip.length; if (process.argv.includes("-v")) console.log(speed, mean.toFixed(2), steps, low.toFixed(3), high.toFixed(3)); check(`${name}, ${s}, ${speed} m/s: the shoe on the ground keeps its place`, mean < speed * (speed < 2 ? 0.35 : 0.75) && steps >= 4, `${mean.toFixed(2)} m/s, ${steps} steps`); check(`${name}, ${s}, ${speed} m/s: he keeps to the ground`, low > -0.09 && high < 0.13, [low, high].map((v) => v.toFixed(3)));
+  }
+  { const [w, e] = await world(name, { wander: 0 }, undefined, [0, 0.05, 2]); let up = 0; for (let i = 0; i < 480; i++) { w.update(1 / 60); up = Math.max(up, Math.abs(e.who.joints.armR.rotation.z)); } check(`${name}: greets who comes near`, up > 1.6, up);
+    const free = e.who.joints.head.rotation.x; e.interact(); check(`${name}: talks`, e.talking && !!e.hub.panel); let nod = 0; for (let i = 0; i < 40; i++) { w.update(1 / 60); nod = Math.max(nod, Math.abs(e.who.joints.armR.rotation.x)); } check(`${name}: moves his hand as he talks`, nod > 1, nod); e.hub.closePanel(); for (let i = 0; i < 60; i++) w.update(1 / 60);
+    e.onPlayerContact(w.player, { kind: 'stomp' }); let hat = 1; for (let i = 0; i < 20; i++) { w.update(1 / 60); hat = Math.min(hat, e.who.rig.G.hat.scale.y); } check(`${name}: his hat gives way when Lad lands on it, and Lad goes up`, hat < 0.75 && w.player.vel.y !== 0, hat); }
+  for (const s of ['s', 'm', 'xl']) { const { scale, props } = sizePatch(registry.getDef(name), s), [w, e] = await world(name, { wander: 0, ...props }, scale, [0, 0.05, -4 * scale[0] - 1]), p = w.player; let near = 9; for (let i = 0; i < 150; i++) { p.vel.x = 0; p.vel.z = 5; w.update(1 / 60); near = Math.min(near, Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z)); } check(`${name}, ${s}: Lad cannot walk through him`, near > 0.42 * scale[0] + 0.3, near);
+    p.pos.set(e.pos.x, e.pos.y + 2.6 * scale[0] + 2, e.pos.z); p.vel.set(0, 0, 0); p._apiMoved = true; p.setState('fall'); p.grounded = p.body.grounded = false; let up = 0; for (let i = 0; i < 90; i++) { w.update(1 / 60); up = Math.max(up, p.vel.y); } check(`${name}, ${s}: Lad bounces off his hat, and he says so`, up > 6 && e.emoteKind === 'alarm' || up > 6 && e.bubble, up); }
+  { const [w, e] = await world(name, { wander: 0 }); for (let i = 0; i < 20; i++) w.update(1 / 60); e.onHit({ kind: 'slash', from: w.player }, w.ctx); const from = e.pos.clone(); let arms = 0; for (let i = 0; i < 60; i++) { w.update(1 / 60); arms = Math.max(arms, Math.abs(e.who.joints.armL.rotation.z)); } check(`${name}: runs off with his arms in the air when hit`, e.pos.distanceTo(from) > 2 && arms > 2.2, [e.pos.distanceTo(from), arms]); }
+  { const d = registry.getDef(name), mesh = (look) => d.buildMesh(part('a', name, [0, 0, 0], look ? { $look: { palette: look } } : {}), null), cols = (g) => { const s = new Set(); g.traverse((o) => { if (o.isMesh) { s.add(o.material.color.getHexString()); const c = o.geometry.attributes.color; if (c) for (let i = 0; i < c.count; i += 3) s.add([c.getX(i), c.getY(i), c.getZ(i)].map((v) => v.toFixed(2)).join('/')); } }); return [...s].sort().join(); }, plain = cols(mesh());
+    for (const { key } of d.palette) check(`${name}: its colour "${key}" changes something`, cols(mesh({ [key]: '#12e0c0' })) !== plain); }
+  if (old) {
+    const a = registry.getDef(old), b = registry.getDef(name), level = (from) => ({ version: 1, settings: { pieces: { v: 13, from } }, ext: { rules: [{ do: 'say', part: old }] }, parts: [part('p', old, [0, 0, 0], { lines: 'Hi', quest: 'A', wander: 1 })] });
+    check(`${name}: has every setting ${old} has, with the same words`, Object.keys(a.props).every((k) => k in b.props && JSON.stringify(a.props[k].default) === JSON.stringify(b.props[k].default)), Object.keys(a.props).filter((k) => JSON.stringify(a.props[k]?.default) !== JSON.stringify(b.props[k]?.default)));
+    const L = sortPieces(level('successor')), p = L.parts[0]; check(`${name}: takes its place in levels made in the successor`, p.type === name && p.props.lines === 'Hi' && p.props.quest === 'A' && L.ext.rules[0].part === name); check(`${old}: stays in legacy levels`, sortPieces(level('legacy')).parts[0].type === old);
+    const [, e] = await world(name); check(`${name}: quests that name the legacy one find it`, e.tags.includes(old), e.tags);
+  }
+}
+console.log(`${n - bad} of ${n} ok (${people.map((d) => d.id).join(', ')})`); process.exit(bad ? 1 : 0);

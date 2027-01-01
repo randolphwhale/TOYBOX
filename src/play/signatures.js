@@ -1,6 +1,7 @@
 // Each entry pairs a timed action sequence with its name on the control card.
 export const signatures={
  enemy_walker:['PK','Bob and weave'],
+ wobbler:['PK','Bob and weave'],
  cw_trundle:['GDC','Bumper train'],
  cw_hemcrawler:['YB','Stitch trail'],
  cw_sidler:['KX','Side scissors'],
