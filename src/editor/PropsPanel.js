@@ -46,6 +46,7 @@ import { CHANNELS, AI_MODES, AI_AGGRO, AI_FACING } from '../core/constants.js';
 import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
 import { heroWords, heroOf } from './heroWords.js';
+import { partySections } from './partySection.js';
 import { dyingControls, dyingSummary } from './dyingSection.js';
 import { DIES, asKind, kindName, pieceSays } from './comeBackSection.js';
 import { canChange } from '../play/deathRule.js';
@@ -1144,6 +1145,7 @@ registerPropSection(cameraSection);
 registerPropSection(leadsToSection);
 registerPropSection(insideSection);
 registerPropSection(speciesSection);
+for(const s of partySections)registerPropSection(s);
 
 // Lad himself: his clothes and his moves
 let lassDef=null;const lassStart=(d)=>lassDef||={...d,id:'start:lass',thumbProps:{...d.thumbProps,who:'lass'}}; // the start piece, for its picture with Lass

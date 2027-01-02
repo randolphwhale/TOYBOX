@@ -1,8 +1,9 @@
 // Lad's XP and levels: what gives XP, how much a level needs, and what a level gives him. The maker sets it in Level Settings (Hero), for the
 // whole game in the Title Designer (game.options.levels), and as an exception in a level or area (game/forPlay.js). It needs no RPG and no stats.
-//   settings.levels = { on, top, first, more, from: { enemy, coin, star, goal }, gives: [{ id, value, every } | { id, value, at }] }
+//   settings.levels = { on, top, first, more, share, from: { enemy, coin, star, goal }, gives: [{ id, value, every } | { id, value, at }] }
 //     first / more   XP for level 2, and how much more each level after that needs
 //     from           XP for beating an enemy as made (its own XP bar multiplies it, systems/enemyLevels.js), for a coin, a star, a finished goal
+//     share          who gets the XP where there is a party (play/crew.js): 'one' = the one played, 'all' = everyone
 //     gives          an effect (play/effects.js), 'move:<name>', or points to spend: 'points:stat', 'points:skill' (core/stats.js). every: at each so many levels. at: once, at that level
 // Absent: he has levels as soon as a piece or a rule of the level asks for one or gives XP. { on: false } is never.
 import { oldRpg } from './oldRpg.js';
@@ -24,7 +25,7 @@ const usual = (level) => [...LEVELS.gives, ...(level && statsHere(level) ? [{ id
 export function levelsOf(settings, level = null) {
   const l = isObj(settings?.levels) ? settings.levels : {};
   return { on: typeof l.on === 'boolean' ? l.on : undefined, top: whole(l.top, LEVELS.top, 2, HIGHEST), first: whole(l.first, LEVELS.first, 1, 99999), more: whole(l.more, LEVELS.more, 0, 99999),
-    from: Object.fromEntries(XP_FROM.map(([k]) => [k, whole(l.from?.[k], LEVELS.from[k], 0, 9999)])), gives: Array.isArray(l.gives) ? l.gives.map(give).filter(Boolean).slice(0, 40) : usual(level && { ...level, settings }).map((g) => ({ ...g })) };
+    share: l.share === 'all' ? 'all' : 'one', from: Object.fromEntries(XP_FROM.map(([k]) => [k, whole(l.from?.[k], LEVELS.from[k], 0, 9999)])), gives: Array.isArray(l.gives) ? l.gives.map(give).filter(Boolean).slice(0, 40) : usual(level && { ...level, settings }).map((g) => ({ ...g })) };
 }
 export const cleanLevels = (l) => { if (!isObj(l)) return undefined; const { on, ...rest } = levelsOf({ levels: l }); return on === undefined ? undefined : on ? { on, ...rest } : { on: false }; };
 // XP from level n to the next one
@@ -38,7 +39,7 @@ export function givenBy(L, n) {
 }
 // does anything in this level ask for a level or give XP? -> why, in words, or false
 export function asksForLevels(level) {
-  for (const p of level?.parts || []) if (p?.type === 'rpg_level_gate' && (p.props?.need ?? 'level') === 'level') return 'a Level Gate'; else if (p?.type === 'rpg_companion_recruit' && p.props?.minLevel > 1) return 'a Companion asks for a level';
+  for (const p of level?.parts || []) if (p?.type === 'rpg_level_gate' && (p.props?.need ?? 'level') === 'level') return 'a Level Gate'; else if (p?.type === 'party_member' && +p.props?.level > 1) return 'a Party Member joins at a level of their own'; else if (p?.type === 'rpg_companion_recruit' && p.props?.minLevel > 1) return 'a Companion asks for a level';
   const text = JSON.stringify(level?.ext?.rules || ''); if (/"do":"giveXp"/.test(text)) return 'a rule gives XP'; if (/"on":"levelReached"|"stat":"(level|xp)"/.test(text)) return 'a rule asks for his level'; if (/"do":"rpgXp"/.test(JSON.stringify(level?.ext?.dialogues || ''))) return 'a conversation gives XP';
   return oldRpg(level);
 }

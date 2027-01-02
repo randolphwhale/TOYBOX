@@ -5,6 +5,7 @@
 //     anim(entity, kind), caption(text, who, sec), time() }
 // Targeted verbs first offer the verb to each entity: entity.onRuleAction(verb, args, ctx) === true means the part handled it
 // (doors animate open, NPCs talk ...). Otherwise the generic behaviour below applies, so EVERY part can be wired without custom code.
+import { memberOf } from '../core/party.js';
 import { itemInfo } from '../systems/items/items.js';
 import * as THREE from 'three';
 import { POWERUPS } from '../play/powerups.js';
@@ -215,6 +216,10 @@ export const ACTIONS = {
   effect(X, a) {
     const id = String(a.effect ?? ''), secs = num(a.seconds, 0), v = num(a.value, 0), E = X.ctx.effects; if (!E || !EFFECT_KINDS[id]) return;
     if (secs > 0) E.set('rule:' + id + ':timed', [{ id, value: v }], { secs }); else E.add('rule:' + id, id, v);
+  },
+  party(X, a) { // someone joins, leaves or is played
+    const C = X.ctx.crew, id = String(a.value ?? ''); if (!C) return; if (a.how === 'leave') C.leave(id); else if (a.how === 'play') C.be(id || 'me', true);
+    else { const part = (X.ctx.level?.parts || []).find((p) => p?.type === 'party_member' && memberOf(p).id === id); if (part) C.join(memberOf(part, X.ctx.wardrobe?.rec?.outfits)); }
   },
   giveXp(X, a) { X.ctx.growth?.giveXp(Math.max(0, Math.round(num(a.n ?? a.value, 0))), 'rule'); },
   // 'all', 'chests', a number of metres around him, or the name of an area of Map Rooms

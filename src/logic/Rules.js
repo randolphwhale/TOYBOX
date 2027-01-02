@@ -382,6 +382,7 @@ export function createRules(ctx) {
     // quest kit ability (ctx.kits.quest); without the kit, the 'ability:<id>' flag / item it mirrors
     if (c.quest != null) { const s = C.quests?.state(str(c.quest)) || 'none', want = str(c.state) || 'done'; return want === 'started' ? s !== 'none' : s === want; }
     if (c.goal != null) return !!C.objectives?.reached?.(str(c.goal)) === (c.is !== false);
+    if (c.played != null) return ((C.crew?.played || 'me') === str(c.played || 'me')) === (c.is !== false);
     if (c.skill != null) return !!C.growth?.knows?.(str(c.skill).replace('skill:', '')) === (c.is !== false);
     if (c.ability != null) { const id = lc(c.ability).replace(/\s+/g, '_'); const Q = C.kits?.quest; const has = Q?.has ? !!Q.has(id) : flags.get('ability:' + id) === true || haveItem(X, 'ability:' + id) > 0; return has === (c.has !== false); }
     if (c.day != null) return !!C.clock?.days?.count && dayMatches(c.day, C.clock.days.day);

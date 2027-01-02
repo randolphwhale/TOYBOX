@@ -203,6 +203,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 8. Systems it belongs to
 
+- [ ] A piece that asks who the hero is reads `ctx.crew.played` and `player.model` when it needs them, and keeps neither. [check: party]
 - [ ] A piece never asks whether a level is an RPG. It uses each part if it is there. [check: helpers]
 - [ ] A place worth marking on the map says so on the piece. [check: map]
 - [ ] A piece that opens or starts on something done offers the shared goals. [check: quests]

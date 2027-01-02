@@ -60,7 +60,7 @@ for (const [scheme, thPreset] of VARIANTS) {
   for (const ctx of ['global', ...PLAY_CONTEXTS]) for (const a of ACTIONS[ctx]) {
     const s = b.slots(a, ctx);
     for (const k of ['a', 'b', 'm']) if (s[k]) ok(!refusalReason(s[k]), `default ${ctx}.${a}.${k}=${s[k]} bindable`);
-    if (s.a && !['pause', 'spellPrev', 'spellNext', 'drop'].includes(a)) ok(LEFT.test(s.a) || (groupOf(ctx, a) === 'Extras' && LEFT_EXTRA.test(s.a)), `left-hand default ${ctx}.${a}=${s.a}`);
+    if (s.a && !['pause', 'spellPrev', 'spellNext', 'drop', 'party'].includes(a)) ok(LEFT.test(s.a) || (groupOf(ctx, a) === 'Extras' && LEFT_EXTRA.test(s.a)), `left-hand default ${ctx}.${a}=${s.a}`);
   }
   eq(b.codesFor('pause', 'global').includes('Escape'), true, 'Esc pauses (fixed)');
   eq(b.codesFor('attack'), ['Slash', 'Mouse2'], 'attack = / + RMB');

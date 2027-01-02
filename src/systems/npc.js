@@ -303,6 +303,7 @@ function talkEnv(ctx, d) {
       if (verb === 'emote') { try { d.speaker?.entity?.emote?.(EMOTE_KINDS[a.value] || a.value || 'note', 1.6); } catch (e) {} return; }
       if (verb === 'quest') { const q = String(a.value ?? a.name ?? ''); try { ctx.quests?.start(q); } catch (e) { console.error(e); } return; }
       if (verb === 'questChoice') { ctx.quests?.choose(a.quest, +a.n || 0); return; }
+      if (verb === 'memberJoin') { ctx.crew?.join(d.npc?.member); return; }
       if (verb === 'helperJoin') { ctx.helpers?.join(d.npc); return; } if (verb === 'helperLeave') { ctx.helpers?.leave(d.npc); return; }
       if (OLD_VERBS[verb]) { try { OLD_VERBS[verb](ctx, a, d.npc); } catch (e) { console.error(e); } return; }
       if (DEFERRED_VERBS.has(verb)) { d.after.push(a); return; }

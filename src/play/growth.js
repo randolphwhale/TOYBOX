@@ -1,9 +1,9 @@
-// ctx.growth: how Lad grows: XP and levels (core/levels.js), stats and skills (core/stats.js), each only where a level uses it. It stands back where
-// the older RPG kit runs, which has all of these itself. What he gets goes through the one list of effects (play/effects.js), from the sources
+// ctx.growth: how Lad grows: XP and levels (core/levels.js), stats and skills (core/stats.js), each only where a level uses it. What he gets goes through the one list of effects (play/effects.js), from the sources
 // 'levels', 'stats' and 'skills'.
 //   .hasLevels level xp next (XP this level needs) part (0..1 on the way to the next) top L     giveXp(n, why) -> XP he got
 //   .stats [records] or null   value(id): his points and what he wears   own(id): his points alone   spend(id)   raise(id, n): for nothing
 //   .skills [records] or null  knows(id)   whyNot(id) -> words or null   learn(id, { gift })          points('stat' | 'skill') to spend   givePoints(n, kind)
+//   be(id, level): the player plays this one of the party now (play/crew.js)   meet(id, level): someone who joins at that level   levelOf(id)   pointsOf(id)
 //   .respec() -> points back   once(key) -> true the first time (a shrine)   version, onChange(fn)
 //   events 'growth' { xp, level?, why }     rules: 'levelReached', 'skillLearned'
 // Each character has a record of its own in the save: data.growth = { v: 1, who: { me: { lvl, xp, put, plus, extra, skills, used } } }. `me` is the player's own.
@@ -23,6 +23,7 @@ export function createGrowth(ctx) {
   if (stats) nameStats(stats);
   let who = 'me', queue = [], paid = new WeakSet(), felt = '';
   const S = () => { const d = save(); if (d.growth?.v !== 1) d.growth = { v: 1, who: {} }; const r = (d.growth.who[who] ||= NEW()); for (const [k, v] of Object.entries(NEW())) r[k] ??= v; return r; };
+  const as = (id, f) => { const was = who; who = id; try { return f(); } finally { who = was; } };
   const level = () => (hasLevels ? Math.min(L.top, Math.max(1, S().lvl | 0)) : 1);
   const tell = (p) => { G.version++; for (const f of [...subs]) { try { f(p); } catch (e) { console.error('[growth]', e); } } ctx.events?.emit('growth', p); };
   const real = (l) => l.filter((e) => !e.id.startsWith('points:')), had = (kind, n = level()) => (hasLevels ? givenBy(L, n).find((e) => e.id === 'points:' + kind)?.value || 0 : 0);
@@ -41,8 +42,12 @@ export function createGrowth(ctx) {
   const knack = (list) => { for (const e of list) if (e.id.startsWith('move:') && e.value) ctx.player?._emit?.('playerKnack', { name: e.id.slice(5), on: true }); };
   const G = {
     rewindSkip: true, version: 0, L, got: 0, hasLevels, stats, skills, statOf, skillOf, get level() { return level(); }, get top() { return L.top; }, get xp() { return level() >= L.top ? 0 : S().xp; }, get next() { return xpFor(L, level()); }, get part() { return level() >= L.top ? 1 : Math.min(1, S().xp / G.next); },
+    be(id, lvl) { who = id; if (lvl) G.meet(id, lvl); queue = []; dress(); tell({ xp: 0, why: 'played' }); },
+    meet: (id, lvl = 1) => as(id, () => { const s = S(), n = Math.min(L.top, lvl); if (hasLevels && s.lvl < n) { s.lvl = n; s.xp = 0; } }),
+    levelOf: (id) => as(id, level), pointsOf: (id) => as(id, () => G.unspent),
     giveXp(n, why = '') {
-      if (!hasLevels) return 0; n = Math.max(0, Math.round((+n || 0) * (ctx.effects?.total('xp') ?? 1))); const s = S(); if (!n || level() >= L.top) return 0;
+      if (!hasLevels) return 0; if (L.share === 'all' && ctx.crew?.any) for (const m of ctx.crew.list) if (!m.played) as(m.id, () => { const s = S(), was = level(); let x = s.xp + Math.max(0, Math.round(+n || 0)); s.lvl = was; while (s.lvl < L.top && x >= xpFor(L, s.lvl)) x -= xpFor(L, s.lvl++); s.xp = s.lvl >= L.top ? 0 : x; if (s.lvl > was) ctx.game?.toast?.(`${m.name} is level ${s.lvl} now.`); });
+      n = Math.max(0, Math.round((+n || 0) * (ctx.effects?.total('xp') ?? 1))); const s = S(); if (!n || level() >= L.top) return 0;
       const from = s.lvl = level(); s.xp += n; G.got += n; while (s.lvl < L.top && s.xp >= xpFor(L, s.lvl)) { s.xp -= xpFor(L, s.lvl); s.lvl++; } if (s.lvl >= L.top) s.xp = 0;
       if (s.lvl > from) { dress(); queue.push([from, s.lvl]); } tell({ xp: n, why, level: s.lvl > from ? s.lvl : undefined }); return n;
     },

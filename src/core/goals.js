@@ -85,6 +85,8 @@ export const OBJECTIVE_TYPES = [
     { key: 'tag', label: 'When', kind: 'text', placeholder: 'e.g. night, dusk or rain', default: 'night' }] },
   { type: 'quest', label: 'Finish a quest', icon: 'flag', blurb: 'Done when that quest is finished.', fields: [
     { key: 'tag', label: 'Quest', kind: 'quest', default: '' }] },
+  { type: 'party', label: 'Bring friends along', icon: 'heart', blurb: 'People who joined the hero: party members and companions.', fields: [
+    { key: 'count', label: 'How many', kind: 'number', min: 1, max: 9, step: 1, default: 1 }] },
   { type: 'donate', label: 'Give to the museum', icon: 'items', blurb: 'Different finds given to a museum desk.', fields: [
     { key: 'tag', label: 'What (blank = any)', kind: 'text', placeholder: 'e.g. fossil', default: '' },
     { key: 'count', label: 'How many different ones', kind: 'number', min: 1, max: 99, step: 1, default: 1 }] },
@@ -143,6 +145,7 @@ export function describeObjective(o) {
     case 'stat': return `Have ${nice(tag || 'might')} ${c}`.replace(/ (.)/, (x) => x.toUpperCase());
     case 'daytime': return `Wait for ${tag || 'night'}`;
     case 'quest': return `Finish ${o.questName || tag || 'the quest'}`;
+    case 'party': return c > 1 ? `Have ${c} friends with you` : 'Have a friend with you';
     case 'donate': return `Give ${c} ${plural(c, nice(tag || 'find'))} to the museum`;
     case 'decorate': return `Put up ${c} ${tag ? plural(c, nice(tag)) : 'pieces of furniture'} in one room`;
     case 'choose': return tag || 'Make a choice';

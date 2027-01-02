@@ -13,11 +13,11 @@ const CSS = `.st-one{border-radius:10px;background:var(--soft,#f4f6fc);margin:4p
 .st-one>summary i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c,#8f97b8)}.st-one>summary b{font-weight:800}.st-one>summary small{margin-left:auto;color:var(--ink3);text-align:right;font:700 11px/1.2 var(--font)}
 .st-in{display:flex;flex-direction:column;gap:6px;padding:0 8px 8px}.st-in>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.st-in>div>span:first-child{flex:0 0 62px}.st-in input[type=text]{flex:1 1 90px;min-width:0}.st-in select{flex:1 1 90px;min-width:0;width:auto}
 .st-in .n{width:52px!important;flex:none!important;min-width:0}.st-in input[type=color]{width:34px;height:28px;padding:2px;border:0;background:none}.st-fx{border-top:1px solid #0001;padding-top:5px}.st-fx b{flex:1 1 100%;display:flex;align-items:center}.st-fx b button{margin-left:auto}.st-pics{display:flex;flex-wrap:wrap;gap:2px;flex:1 1 160px}.st-pics button{border:0;border-radius:8px;padding:3px;background:none;cursor:pointer;line-height:0}.st-pics button.on{background:#fff;box-shadow:0 0 0 2px var(--c) inset}.st-in .says{color:var(--ink3);font:700 11.5px/1.3 var(--font)}`;
-const css = () => { if (!document.getElementById('st-css')) document.head.append(h('style', { id: 'st-css' }, CSS)); };
+export const css = () => { if (!document.getElementById('st-css')) document.head.append(h('style', { id: 'st-css' }, CSS)); };
 const shown = new Set(); // which of them are open, by id: the panel is made anew after every change
 const nameOf = (id) => (id.startsWith('move:') ? moveLabel(id.slice(5)) : effectKind(id)?.label || id);
-const usualCls = { select: 'tb-select', num: 'tb-num wide', text: 'tb-text', x: 'tb-x', act: 'tb-act' };
-function tools(cls) {
+export const usualCls = { select: 'tb-select', num: 'tb-num wide', text: 'tb-text', x: 'tb-x', act: 'tb-act' };
+export function tools(cls = usualCls) {
   const stop = (e) => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); };
   const num = (v, lo, hi, label, on, step = 1) => h('input', { class: cls.num + ' n', type: 'number', min: lo, max: hi, step, value: v, 'aria-label': label, onkeydown: stop, onchange: (e) => { const n = +e.target.value; on(Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : v); } });
   const pick = (opts, v, label, on, more = {}) => h('select', { class: cls.select, 'aria-label': label, ...more, onchange: (e) => on(e.target.value) }, opts.map(([k, l]) => h('option', { value: k, selected: k === v }, l)));

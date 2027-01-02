@@ -1,6 +1,6 @@
 // The journal in play (ctx.journal.open): Lad on the left, and a page for each part this level uses: his level and stats, his skills.
 // It is laid out like his Weapons menu, on his own cloth, and drawn by handheld/mirror.js. What a page may do is decided by the part itself.
-import { ladView } from '../ladView.js';
+import { ladView, picture } from '../ladView.js';
 import { mirror, units } from '../handheld/mirror.js';
 import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
 import { effectText } from '../../play/effects.js';
@@ -29,6 +29,9 @@ const CSS = `
 .jr-bag { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(56u, 1fr)); gap: 6u; } .jr-bag button { position: relative; height: 55u; display: grid; place-items: center; --hh: card #fffaf0 paper 8; } .jr-bag i svg { width: 34u; height: 34u; display: block; } .jr-bag b { position: absolute; right: 5u; bottom: 6u; font-size: 15u; font-weight: 800; color: #5b3a2b; } .jr-bag button.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; }
 .jr-gear { grid-template-columns: 26u 130u 1fr 30u; margin-top: 3u; } .jr-gear i { width: 24u; height: 24u; } .jr-gear i svg { width: 24u; height: 24u; }
 .jr-info { flex: none; min-height: 34u; display: flex; flex-wrap: wrap; align-items: center; gap: 4u; padding: 6u 2u 0; font-size: 14u; line-height: 1.1; } .jr-info b { font-size: 16u; font-weight: 800; margin-right: 3u; } .jr-info i { font-style: normal; padding: 3u 8u 5u; color: #fff; --hh: btn leaf 6; } .jr-info i.why { --hh: btn violet 6; }
+.jr-party { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(164u, 1fr)); gap: 7u; } .jr-party button { height: 78u; display: flex; align-items: center; gap: 6u; padding: 5u 9u 8u 5u; text-align: left; color: #5b3a2b; --hh: card #fffaf0 paper 8; } .jr-party canvas { flex: none; width: 60u; height: 62u; object-fit: contain; } .jr-party button > div { flex: 1; min-width: 0; font-size: 13u; }
+.jr-pt b { display: block; font-size: 17u; font-weight: 800; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; } .jr-party small { font-size: 13u; color: #8f6d5b; } .jr-pt span { display: block; } .jr-party i { display: table; margin-top: 2u; padding: 1u 6u 3u; font-style: normal; font-size: 12u; color: #fff; --hh: btn red 6; } .jr-party button.on { --hh: card #ffe8a8 paper 8; } .jr-party button.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; } .jr-party button.on.nav-focus { --hh: card #ffe8a8 paper 8 | chosen red 8; }
+.jr-talk { flex: none; position: sticky; bottom: 0; margin-top: auto; padding: 8u 12u 11u; font-size: 15.5u; line-height: 1.15; color: #5b3a2b; --hh: card #fff3d6 paper 8; } .jr-talk[hidden] { display: none; }
 .jr-foot > span { white-space: nowrap; } .jr-foot { flex: none; display: flex; align-items: center; gap: 8u; margin-top: 6u; font-size: 14u; } .jr-go { margin-left: auto; height: 29u; padding: 0 18u 4u !important; color: #fff; font-size: 18u; font-weight: 800; --hh: btn leaf 9; } .jr-go.nav-focus { color: #5b3a2b; --hh: btn gold 9; }
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }, cap = (t) => t[0].toUpperCase() + t.slice(1);
@@ -89,6 +92,17 @@ Object.assign(PAGES, { bag(box, T) {
   const now = B.buffs(); T.tip(now.length ? `${itemInfo(now[0].id)?.label || now[0].id}: ${Math.floor(now[0].left / 60)}:${String(Math.floor(now[0].left % 60)).padStart(2, '0')}` : '');
 } });
 PAGES.map = mapPage;
+// ---- the party: everyone in it, how they are, and what the one looked at has to say. Choosing one plays them
+PAGES.party = (box, T) => {
+  const { ctx } = T, C = ctx.crew, G = ctx.growth, g = ctx.game, grid = el('div', 'jr-party'), h = g?.healthKind, talk = el('div', 'jr-talk'); box.append(grid, talk);
+  for (const m of C.list) {
+    const b = el('button', 'at' + (m.played ? ' on' : '')), cv = el('canvas'), text = el('div'), top = el('div', 'jr-pt'), hp = m.hearts ?? null; b.dataset.member = m.id; b.setAttribute('aria-pressed', String(m.played)); picture(cv, m.wear, 'hat', null, m.who); top.append(el('b', '', m.name)); if (G?.hasLevels) top.append(el('span', '', `Level ${m.level}`)); text.append(top);
+    const how = hp == null ? 'Well rested' : h?.points ? `${Math.round(hp * h.hit)} health` : `${+hp.toFixed(1)} heart${hp === 1 ? '' : 's'}`; text.append(el('small', '', how)); if (m.points) text.append(el('i', '', `${m.points} to spend`)); b.append(cv, text);
+    b._look = () => { const say = C.says(m.id), good = effectText(m.buffs.filter((e) => !e.id.startsWith('move:')), h); talk.textContent = say; talk.hidden = !say; T.about(m.name, good ? [good] : [], m.played ? 'You play as ' + m.name : null); }; b.onmouseenter = b._look;
+    b.onclick = () => { if (m.played) { T.hop(); return; } const why = C.be(m.id); if (why) { T.about(m.name, [], why); ctx.audio?.play('ui_back'); return; } C.talked(); T.look(); T.hop(); T.again(); }; grid.append(b);
+  }
+  T.tip('');
+};
 
 export function openJournal({ ctx, journal, page, onPage, onClose }) {
   if (typeof document === 'undefined') return null;
@@ -96,8 +110,8 @@ export function openJournal({ ctx, journal, page, onPage, onClose }) {
   const root = el('div', 'jr'), card = el('div', 'jr-card'), stage = el('div', 'jr-lad'), cv = el('canvas'), main = el('div', 'jr-main'), top = el('div', 'jr-top'), tabs = el('div', 'jr-tabs'), box = el('div', 'jr-page'), info = el('div', 'jr-info'), foot = el('div', 'jr-foot'), hint = el('span'), tip = el('span'), go = el('button', 'jr-go at', 'Done');
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Journal'); tip.className = 'jr-tip';
   stage.append(cv); foot.append(hint, go); top.append(tabs, tip); main.append(top, box, info, foot); card.append(stage, main); root.append(card); const drawn = mirror(root); (document.getElementById('ui') || document.body).append(root);
-  const view = ladView(cv, { from: ctx.player?.model }), E = ctx.equipment; view.wear(ctx.wardrobe?.worn || {}, [E?.active, E?.back].filter(Boolean)); let nav = null, shut = false, at = page, undo = null;
-  const T = { ctx, journal, root, wide: (on) => card.classList.toggle('wide', on), again: () => fill(), hop: () => view.hop(), tip: (t) => { tip.textContent = t; }, close: () => close(),
+  const E = ctx.equipment; let view; const look = () => { let c = cv; if (view) { view.stop(); c = el('canvas'); stage.replaceChildren(c); } view = ladView(c, { from: ctx.player?.model }); view.wear(ctx.wardrobe?.worn || {}, [E?.active, E?.back].filter(Boolean)); }; look(); let nav = null, shut = false, at = page, undo = null;
+  const T = { ctx, journal, root, wide: (on) => card.classList.toggle('wide', on), again: () => fill(), look, hop: () => view.hop(), tip: (t) => { tip.textContent = t; }, close: () => close(),
     about(name, facts = [], why = null) { info.replaceChildren(el('b', '', name)); for (const f of facts) for (const t of f.split(', ')) info.append(el('i', '', cap(t))); if (why) info.append(el('i', 'why', why)); } };
   function fill(first = false) {
     const focus = () => [...root.querySelectorAll('.at')], was = focus().findIndex((b) => b.classList.contains('nav-focus')), was0 = box.scrollTop, pages = journal.pages(); if (!pages.some((p) => p.id === at)) at = pages[0]?.id;

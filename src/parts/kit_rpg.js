@@ -4,6 +4,7 @@
 //                          and plays its accept / busy / thanks lines (Story conversations still work afterwards)
 //   rpg_loot_chest         Loot Chest: opens with a lid pop and bursts a loot table (built-in or your own); look, level, key lock, once
 //   rpg_stat_shrine        Stat Shrine: a floating crystal: +1 stat point, +1 skill point, a stat blessing, or a free respec
+//   party_member           Party Member: a Lad or Lass the player can play as, once they joined (party_member.js, play/crew.js)
 //   rpg_companion_recruit  Companion: one of 12 companions (6 roles); talk to recruit (optional price / level); follows and fights
 //   rpg_level_gate         Level Gate: bars that rise once the hero reaches a level, a stat, finishes a quest or carries an item
 //   rpg_level_zone         Level Zone: a volume setting the level (range) of foes inside it; elite zones too
@@ -12,6 +13,7 @@
 //   rpg_rest_spot          Campsite: full heal, and it becomes your checkpoint
 //   rpg_companion, rpg_drop (hidden)  a companion brought from another level; a loot drop that flies to the hero
 // Export rpgShowcase: "Thistlewick", a village with quests, a shop, a shrine and companions, and the Hollow Keep below it.
+import { partyMember } from './party_member.js';
 import { itemInfo } from '../systems/items/items.js';
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
@@ -512,6 +514,7 @@ const defs = [
     buildMesh: (part, kit) => compMesh(part, kit),
     create: (part, ctx) => new Companion(part, ctx),
   },
+  partyMember,
   {
     ...common, id: 'rpg_companion', category: 'items', label: 'Companion (travelling)', hidden: true, size: [1, 1.6, 1], scaleMode: 'none', npc: true,
     tags: ['rpg', 'companion'], description: 'A party member carried over from another level (play/helpers.js puts it there)',
