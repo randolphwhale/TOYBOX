@@ -272,6 +272,22 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] In a 2D view, anything Lad can use within 2 m of depth works whichever way he faces. *(w)* [check: paths2d]
 - [ ] Anything that can be given movement can follow the bend of the 2D path it stands on. *(w: "not just for platforms, but for anything to which movement can be applied")* [check: paths2d]
 
+### Sound
+
+- [ ] One event makes one sound. Avoid layering other effects on it. [by eye]
+- [ ] With your eyes shut, you can tell what happened, what you touched, its material and roughly how big it is. [by eye]
+- [ ] Keep frequent sounds short and quiet. A footstep is barely audible, a coin is soft and only a win fills the room. [by eye]
+- [ ] Say which actions make a sound in the handover. Use sound for feedback or information the player needs. Leaves and a full charge stay silent. *(ours, with w’s examples)* [by eye]
+- [ ] Use a sound name that exists. An unknown name plays the menu click. *(ours)* [check: soundNames]
+- [ ] Use the same sound for the same event everywhere. Give spikes their own sound and a refused door its own response. *(ours)* [by eye]
+- [ ] Use documented CC0 recordings for water, wood, stone, metal and cloth. Use short notes from Music Room instruments for rewards. Reserve arcade beeps for arcade machines. *(ours)* [by eye]
+- [ ] Rotate at least three variations for sounds heard more than a few times a minute. Use six for footsteps. *(ours)* [by eye]
+- [ ] Use one continuous loop that fades in and out for a fan, engine or waterfall. *(ours)* [by eye]
+- [ ] Position world sounds at their source. Centre menu sounds, rewards and the hero’s own sounds. *(ours)* [by eye]
+- [ ] Warn of danger in time to dodge, with both a sound and a visible cue. *(ours)* [by eye]
+- [ ] Let the maker keep a piece’s sound, choose another or turn it off. *(ours)* [by eye]
+- [ ] w hears each new sound in the game before it is merged. *(ours)* [by eye]
+
 ## 9. Moves, attacks and animation
 
 - [ ] A remade creature or person steps in time with its speed. Check that its feet stay on the ground during each planted step. [check: wobbler, townsfolk, by eye]
