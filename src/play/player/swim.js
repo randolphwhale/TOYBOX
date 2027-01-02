@@ -142,6 +142,7 @@ export const SwimMixin = {
     const W = this._waterQuery(), s = this.scale;
     this.waterSurface = W && W.mode === 'pool' ? W.surfaceY : null;
     this._setWaterPublic(W);
+    if (this.state !== 'swim') { this.swimEdge = null; this.swimHop = false; }
     if (this.climb || this.held) return W;
     if (this.state !== 'swim' && !W) { this._leaving = null; return W; }
     if (W?.mode === 'pool' && this.suit?.def.noSwim) { if (this.state === 'swim') this._exitSwim(input); return W; } // W3-10 Anchor: heavy, walks the floor of pools instead of swimming

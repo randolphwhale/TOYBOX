@@ -47,7 +47,7 @@ const GEAR_P = [-25, -10, 0, 22, 45, 75].map((d) => d * DEG), GEAR_D = [0.45, 0.
 const FAST = new Set(['longjump', 'dive', 'launched', 'rollout', 'roll']);
 const OCC_PITCH_MAX = 84 * DEG;
 // pull-in easing (F1): smooth (0.18 s) and rate-limited (<= 12 m/s) unless the eased spot would be inside a solid
-const WATERLINE = 0.3, _wl = new THREE.Vector3(); // m: how near the lens may rest to the edge of the water
+const WATERLINE = 0.3, FOLLOW_IN = 3.5, _wl = new THREE.Vector3(); // m: how near the lens may rest to the edge of the water
 const PULL_T = 0.18, PULL_MAX = 12, PULL_SWING = 24; // (PULL_SWING: an anticipated pull-in ahead of a hand-swung view)
 const CRAMP_YAWS = [8, -8, 16, -16, 35, -35, 70, -70].map((d) => d * DEG), CRAMP_RATE = 1.1;
 const SQUEEZE_TOP = 66 * DEG;
@@ -469,16 +469,19 @@ export class CameraRig {
   }
   // ---------------------------------------------------------------- compose
   // While he swims, the lens never rests on the edge of the water, where half the view is above it and half below: it stays a little to
-  // the side it is on, and goes through quickly when it has to
+  // the side it is on, and goes through quickly when it has to. Once he is deep, it comes in after him
   _offWaterline(dt, p, snap, pos, col) {
-    const E = this.ctx.water?.edges, O = this._wline || (this._wline = { at: 0, side: 0, v: { v: 0 }, n: new THREE.Vector3(), e: { d: 0, n: new THREE.Vector3(), body: null } });
-    let want = 0;
-    if (E && p?.state === 'swim' && E.gather(pos, 1)) {
+    const E = this.ctx.water?.edges, O = this._wline || (this._wline = { at: 0, side: 0, deep: false, v: { v: 0 }, n: new THREE.Vector3(), e: { d: 0, n: new THREE.Vector3(), body: null } });
+    let want = 0, soon = 0.06;
+    if (E && p?.state === 'swim') {
+      const big = !(p.water?.size <= 3.6), down = !big ? 0 : Number.isFinite(p.waterSurface) ? p.waterSurface - p.pos.y - 0.9 * (p.scale || 1) : p._edge?.d ?? 0;
+      O.deep = down > (O.deep ? 1.7 : 2.2); E.gather(pos, O.deep ? FOLLOW_IN : 1);
       const e = E.at(pos, O.e);
-      if (e.body && Math.abs(e.d) < WATERLINE) { if (!O.side || e.d * O.side < -0.15) O.side = e.d < 0 ? -1 : 1; want = e.d - O.side * WATERLINE; O.n.copy(e.n); }
+      if (e.body && O.deep && e.d < WATERLINE && e.d > WATERLINE - FOLLOW_IN) { O.side = 1; want = e.d - WATERLINE; soon = 0.2; O.n.copy(e.n); }
+      else if (e.body && Math.abs(e.d) < WATERLINE) { if (!O.side || e.d * O.side < -0.15) O.side = e.d < 0 ? -1 : 1; want = e.d - O.side * WATERLINE; O.n.copy(e.n); }
       else O.side = e.body ? Math.sign(e.d) : 0;
-    } else O.side = 0;
-    O.at = snap || !(dt > 0) ? want : smoothDamp(O.at, want, O.v, 0.06, dt);
+    } else { O.side = 0; O.deep = false; }
+    O.at = snap || !(dt > 0) ? want : smoothDamp(O.at, want, O.v, soon, dt);
     if (Math.abs(O.at) < 1e-3) return;
     _wl.copy(pos).addScaledVector(O.n, O.at); if (!col.solidAt(_wl)) pos.copy(_wl);
   }

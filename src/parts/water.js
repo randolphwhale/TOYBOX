@@ -179,7 +179,7 @@ const waterTube = {
 // level-wide sea
 class SeaBody extends WaterBody {
   constructor(part, ctx) {
-    super(part, ctx, { kind: 'sea', mode: modeOf(part, 'pool'), levelKind: 'offset', full: 0, drainDepth: 12 });
+    super(part, ctx, { kind: 'sea', mode: modeOf(part, 'pool'), levelKind: 'offset', full: 0, drainDepth: 12 }); this.noLod = true; // it lies all round: it must not vanish when its buoy is far away
     this.amp = Math.max(0, fin(P(part).tideAmp, 0)); this.period = Math.max(4, fin(P(part).tidePeriod, 40)); this.wave = 0; this._t = 0;
   }
   tick(dt) {
