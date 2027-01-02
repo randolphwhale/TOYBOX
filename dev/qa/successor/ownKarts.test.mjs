@@ -26,6 +26,19 @@ for (const [id, r] of [['ladmobile', lad], ['lassmobile', lass]]) {
   check(`${id}: small wheels turn faster than large ones, and the steering wheel turns`, r.spun[0] > r.spun[2] * 1.1 && Math.abs(r.helm) > 0.5, [r.spun, r.helm]);
   const w = await drive(id, 'old'); check(`${id}: the old driving works with it too`, w.top > 15, w.top);
 }
+// The shell covers the shoes while driving. The driver needs them back
+// on the trick frame and on foot, even if the ride was interrupted.
+for (const [id, r] of [['ladmobile', lad], ['lassmobile', lass]]) {
+  const p = r.e.ctx.player, m = p.model;
+  const boots = visible => m.boots.length === 2 && m.boots.every(b => b.visible === visible);
+  check(id + ' hides seated boots', boots(false));
+  r.e.heroTrick = { q: 0.5, up: 1 }; m.update(1 / 60, p);
+  check(id + ' shows trick boots', boots(true));
+  r.e.heroTrick = null; m.update(1 / 60, p);
+  check(id + ' covers boots again after landing', boots(false));
+  p.dismount(); m.update(1 / 60, p);
+  check(id + ' restores boots when leaving', boots(true));
+}
 // ---- everything that looks for a kart finds these
 for (const id of IDS) {
   const l = { version: 1, settings: {}, parts: [part('k', id, [0, 0, 0])] };

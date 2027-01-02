@@ -118,6 +118,12 @@ export class LadAnim {
   // ------------------------------------------------------------ frame
   frame(dt, p, sp) {
     const m = this.m, T = m.tgt, st = p.state;
+    // The shell can turn or tilt relative to the seated driver. Cull only
+    // the boot pivots, leaving each wardrobe item's own visibility intact.
+    const kart = st === 'mounted' && rideType(p.mounted);
+    const seated = (kart === 'ladmobile' || kart === 'lassmobile') && !(p.mounted.heroTrick?.up > 0);
+    if (seated || this.inFootwell) for (const boot of m.boots) boot.visible = !seated;
+    this.inFootwell = seated;
     this.zoom = !!m.powerWear?.boots?.on; this.thick += ((this.zoom && ON_SOLES.has(st) ? LIFT : 0) - this.thick) * (1 - Math.exp(-dt / 0.05)); if (this.thick < 1e-4) this.thick = 0;
     this.frameN = (this.frameN || 0) + 1; this.dt = dt; this.p = p; this.sp = sp;
     if (st !== this.st) { this.prev = this.st; this.st = st; this.onState(st, this.prev, p); }
