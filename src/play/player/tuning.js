@@ -81,11 +81,10 @@ export const T0 = {
   barsSpeed: 3.0, barsSwingFwd: 7, barsSwingVy: 10, barsHang: 1.9,
   ropeClimb: 2.6, ropePump: 2.2, ropeMaxDeg: 55, ropeSlide: 7, ropeLeapK: 1.1, ropeLeapVy: 9,
   // ---- swimming (src/play/player/swim.js) ----
-  swimGravity: 8, swimSink: 3, swimSpeed: 5.5, swimAccel: 18, swimExitVy: 12.5, swimTurn: 7,
+  swimGravity: 8, swimSink: 3, swimSpeed: 6, swimAccel: 20, swimStop: 34, swimExitVy: 12.5, swimTurn: 7,
   swimRise: 4.5, swimDescend: 4.5, swimStrokeCd: 17 * F, swimBob: 0.06, swimBuoyancy: 1.6,
-  swimDash: 12, swimDashTime: 21 * F, swimDashEase: 12 * F, swimDashCd: 48 * F, swimDashTurn: 1.5,
+  swimDash: 12, swimDashTime: 21 * F, swimDashEase: 12 * F, swimDashCd: 48 * F, swimDashTurn: 3, swimGlide: 1.25, swimGlideTime: 0.6,
   breachSpeed: 6, breachVy: 15, dolphinWindow: 1.0, dolphinKeep: 0.8, plungeVel: 12,
-  blobSpeed: 6, blobAccel: 20, blobEntryKeep: 0.6, blobExitSpeed: 16, blobExitDash: 19, blobExitMin: 3, blobExitReach: 1.2,
   waterWallReach: 1.1, waterLedgeMax: 3.3,
   // ---- misc ----
   iframes: 1.5, knockH: 8, knockV: 9, hurtLock: 0.45,

@@ -25,6 +25,7 @@
 //   action(args)  rule action waterLevel: {group|target|name, value: relative metres | mark | 'drain' | 'fill' | '+2' | 'next',
 //                 y?: absolute world height, seconds|time?}; also {do:'drain'}. Returns bodies affected.
 //   tint (0..1 camera submersion, eased), update(dt), frameUpdate(dt), dispose() }
+//   edges: where the water ends for a swimmer, whatever its shape and whichever way is up (edge.js)
 // underwaterTint(ctx, cameraPos) -> 0..1 (how submerged the camera is)
 // Player hand-off (Feel stream, src/play/player/swim.js): swim.js reads body.water and applies current + vel itself and sets
 // player.handlesWaterFlow = true (a player with a swimSub field, i.e. swim.js installed, counts too); otherwise this system carries a swimming player with the water's velocity and currents
@@ -36,6 +37,7 @@ import { createUnderwater } from './underwater.js';
 import { createDive } from './dive.js';
 import { LOOK, dip } from './look.js';
 import { liquidOf } from './render.js';
+import { createEdges } from './edge.js';
 
 const fin = (v, d) => (v !== null && v !== '' && v !== undefined && Number.isFinite(+v) ? +v : d);
 const V3 = () => ({ x: 0, y: 0, z: 0 });
@@ -137,7 +139,7 @@ function sampleImpl(ctx, pos, out, opts, col = ctx?.world?.collision) {
     o.dist = typeof nc.sdf === 'function' ? Math.max(0, -nc.sdf(pos.x, pos.y, pos.z)) : Math.max(0, o.depth);
   } else { o.exitNormal.x = 0; o.exitNormal.y = 1; o.exitNormal.z = 0; o.dist = Math.max(0, o.depth); }
   if (typeof best.velocityAt === 'function') best.velocityAt(pos.x, pos.z, _v); else _v.copy(best.vel || _v.set(0, 0, 0));
-  const bw = o.body?.velW; if (bw && _v.lengthSq() < 1e-8 && bw.lengthSq() > 1e-8) _v.copy(bw);
+  const bw = o.body?.velW; if (bw && bw.lengthSq() > 1e-8) { if (best.vel) _v.sub(best.vel); _v.add(bw); } // measured over whole frames: the collider's own is doubled in one substep and 0 in the next
   o.vel.x = _v.x; o.vel.y = _v.y; o.vel.z = _v.z;
   const cc = o.mode === 'blob' && deep ? deep : best;
   if (typeof cc.currentWorld === 'function') cc.currentWorld(_v); else _v.set(0, 0, 0);
@@ -220,7 +222,7 @@ export function createWater(ctx) {
   }
   const W = {
     name: 'water', bodies: [], zones: [], fx, tint: 0,
-    sample,
+    sample, edges: createEdges(col, () => ctx.worldRef?.gravity?.inFrame || null),
     add(b) { if (b && !W.bodies.includes(b)) W.bodies.push(b); ctx.audio?.fetchFor?.('splash'); return b; },
     remove(b) { const i = W.bodies.indexOf(b); if (i >= 0) W.bodies.splice(i, 1); track.delete(b); },
     addZone(z) { if (z && !W.zones.includes(z)) W.zones.push(z); return () => { const i = W.zones.indexOf(z); if (i >= 0) W.zones.splice(i, 1); }; },

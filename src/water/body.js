@@ -194,7 +194,7 @@ export class WaterBody extends Entity {
     if (!first) this.onLevel?.(L);
   }
   // tubes (sphere chains): exact distance to the swept capsule chain (the chain's own spheres give a bumpy normal near the
-  // axis). Writes {dist (inside depth to the wall), n {x,y,z} outward} into out; false when not inside.
+  // axis). Writes {dist (inside depth to the wall, negative outside), n {x,y,z} outward} into out; false when not inside.
   chainSample(x, y, z, out) {
     const cs = this.colliders; if (!this.cfg.chain || cs.length < 2) return false;
     let best = Infinity, bx = 0, by = 0, bz = 0, br = 1;
@@ -207,11 +207,10 @@ export class WaterBody extends Entity {
       const r = a.r + (b.r - a.r) * t;
       if (d - r < best) { best = d - r; bx = qx; by = qy; bz = qz; br = r; }
     }
-    if (!(best < 0)) return false;
     const dx = x - bx, dy = y - by, dz = z - bz, l = Math.hypot(dx, dy, dz);
     out.dist = -best;
     if (l > 1e-6) { out.n.x = dx / l; out.n.y = dy / l; out.n.z = dz / l; } else { out.n.x = 0; out.n.y = 1; out.n.z = 0; }
-    void br; return true;
+    void br; return best < 0;
   }
   onActiveChange(on) { if (on && this._empty) { for (const c of this.colliders) c.enabled = false; if (this.object3D) this.object3D.visible = false; } }
   dispose() { try { this.ctx.water?.remove?.(this); } catch (e) { /* */ } }

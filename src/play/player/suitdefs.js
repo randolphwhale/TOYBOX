@@ -967,7 +967,7 @@ defineSuit({
   actionHint: 'Hold on land to charge a leap. Release toward a pond to skim it, or press in the air to splash down', limit: 'Runs a little slower when dry',
   course: 'Pond-to-pond arcs; floating water blobs',
   tune(t, p) {
-    t.swimSpeed *= 1.6; t.swimAccel *= 1.5; t.swimDash *= 1.25; t.breachVy *= 1.35; t.breachSpeed *= 0.8; t.blobExitSpeed *= 1.2;
+    t.swimSpeed *= 1.6; t.swimAccel *= 1.5; t.swimDash *= 1.25; t.breachVy *= 1.35; t.breachSpeed *= 0.8;
     if (!(p.suit?.data.wetT > 0) && p.state !== 'swim') t.runSpeed *= 0.9;
   },
   gauge: (p) => { const d = p.suit.data; return p.state === 'coil' ? Math.min(1, (d.charge || 0) / 0.8) : d.wetT > 0 ? d.wetT / 3 : null; },
