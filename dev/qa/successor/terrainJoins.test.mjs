@@ -128,4 +128,10 @@ for (const [name, joined] of [['one huge block', [box(-240, 0, -560, 240, 1, 560
 { const turned = (part) => ({ ...part, yaw: 30 }), [c] = joinClusters([put('floor', 24, 2, 24, 0, 0, 0), put('thin', 0.5, 2, 12, -8, 2, 0), turned(put('turned', 7, 3, 7, 4, 2, 0))], defOf);
   check('a thin wall beside a turned block joins', c?.blocks.length === 3 && c.blocks.every((b) => b.land)); const t = performance.now(), g = landGroup(c.blocks.map((b) => b.land), { sides: 'v2' });
   check('and is built in no time', g.children.length > 0 && performance.now() - t < 5000, `${Math.round(performance.now() - t)} ms`); }
+// ---- seen from below no sky shows between blocks that stand side by side, whether or not they reach equally deep (w, 1 Jan 2027) ----
+{ const THREE = await import('three'), block = (x, y, z, w, h, d) => ({ size: [w, h, d], pos: [x, y, z], turn: 0 }), up = new THREE.Vector3(0, 1, 0), ray = new THREE.Raycaster();
+  for (const [name, a, b, slope] of [['equally deep', [-4, 0, 0, 8, 4, 8], [4, 0, 0, 8, 4, 8]], ['one deeper', [-4, 0, 0, 8, 4, 8], [4, -6, 0, 8, 10, 8]], ['one lower on top', [-4, 0, 0, 8, 4, 8], [4, 0, 0, 8, 2.4, 8]], ['deeper and lower', [-4, 0, 0, 8, 4, 8], [4, -2, 0, 8, 3, 8]]]) for (const sides of ['v1', 'v2']) {
+    const g = landGroup([block(...a), block(...b), { size: [6, 3, 6], pos: [-4, 4, 0], turn: 0.3, shape: { kind: 'slope' } }], { sides }), all = []; g.updateMatrixWorld(true); g.traverse((m) => { if (m.isMesh && m.name !== 'grass-blades') all.push(m); }); let open = 0;
+    for (const z of [-3, -1.3, 0.2, 2.9]) for (const x of [-0.15, -0.08, -0.02, 0.001, 0.02, 0.08, 0.15]) { ray.set(new THREE.Vector3(x, -20, z), up); const h = ray.intersectObjects(all)[0]; if (!h || h.point.y > 0.1) open++; }
+    check(`from below, ${name}, ${sides}`, open === 0, `${open} of 28 places look through`); } }
 console.log(`${walls} walls without a seam; ${n} joined surfaces checked, ${bad} problems`); if (bad) process.exit(1);

@@ -14,7 +14,7 @@ export const MOVE_KEYS = {
   run: '{up}+{up}', roll: '{crouch}+{dive}', airJump: '{jump}', airSpin: '{spin}', dive: '{dive}', groundPound: '{crouch}', punch: '{attack}', slap: '{tiptoe}+{spin}', bigPunch: '{attack}', tornado: '{spin} {attack}', bigKick: '{crouch}+{attack}', punchCombo: '{attack}+{attack}+{attack}', airPunch: '{attack}',
   standKick: '{attack}+{crouch}+{attack}', burstKick: '{attack}+{attack}+{crouch}+{attack}', downPunch: '{attack}+{crouch}+{attack}+{attack}', flipKick: '{attack}+{crouch}+{attack}+{crouch}+{attack}',
   sweepKick: '{crouch}+{attack}', slideKick: '{crouch}+{attack}', runPunch: '{attack}', spinPunch: '{spin} {attack}', flyKick: '{dive} {attack}', backKick: '{crouch}+{jump}+{attack}', runStop: '', grabFoe: '{action}',
-  spin: '{spin}', weaponSpin: '{spin}', wallKick: '{jump}', ledgeGrab: '', climb: '', climbLeap: '{climb:jump}', swimDash: '{swim:spin}', waterJump: '{swim:jump}',
+  spin: '{spin}', weaponSpin: '{spin}', wallKick: '{jump}', ledgeGrab: '', climb: '', climbLeap: '{climb:jump}', swimDash: '{swim:spin}', waterJump: '{swim:jump}', swimHold: '',
 };
 const line = (g, w, color, fn) => { g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); fn(g); g.stroke(); };
 // a way to go: from a, bending towards b, to c, with a point at its end (head 0: none)
@@ -85,6 +85,7 @@ const DRAW = {
   ledgeGrab(g) { fill(g, DARK, rr(19, 13, 15, 20, 1.5)); go(g, [8, 31], [8, 6], [21, 7]); },
   climb(g) { ladder(g, 3); go(g, [26, 31], [26, 14], [26, 2]); }, climbLeap(g) { ladder(g, 2); go(g, [18, 18], [24, 2], [32, 20]); },
   swimDash(g) { waves(g, 6); go(g, [10, 21], [16, 21], [32, 21]); for (const [x, y, r] of [[4, 17, 2.4], [5, 25, 1.9], [2, 30, 1.4]]) fill(g, DARK, disc(x, y, r)); },
+  swimHold(g) { waves(g, 5, 1, 3); waves(g, 30, 1, 3); line(g, 3, DARK, (q) => { q.moveTo(25, 4); q.quadraticCurveTo(29, 11, 25, 17); q.quadraticCurveTo(21, 23, 25, 30); }); go(g, [1, 17], [9, 17], [18, 17]); },
   waterJump(g) { go(g, [17, 31], [17, 14], [17, 2]); waves(g, 23, 1, 1); waves(g, 23, 25, 1); },
   // two that only the follow-up table names
   bounce(g) { ground(g, 5, 24); fill(g, DARK, rr(9, 24, 16, 3, 1.5)); line(g, 3.6, RED, (q) => { q.moveTo(4, 5); q.quadraticCurveTo(12, 9, 16, 20); }); go(g, [16, 20], [21, 8], [31, 3]); },

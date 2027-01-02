@@ -13,6 +13,7 @@
 //   sfx.mixer (levels / set / onChange), sfx.setLevel('music'|'sfx'|'ui'|'master', v).
 import { S, ensure, tone, noise, unhook, N, mixer, markGesture, onRenew } from './core.js';
 import { R, SFX_ALIAS, UI_SOUNDS, HEAVY, PRIORITY } from './sfxLib.js';
+import { takeOf, fetchFor } from './recorded.js';
 import * as E from './musicEngine.js';
 import { play as keep, claim, stats } from './player.js';
 import { attachWorld, noteSfx, noteListener, directorActive, activeLevelTrack } from './director.js';
@@ -95,19 +96,20 @@ export const sfx = {
     // a victory while music plays becomes a fanfare in the track's own key and instrument (no clashing double fanfare)
     if (name === 'win' && E.isPlaying() && !opts.plain && E.sting('victory')) return;
     const key = R[name] ? name : R[SFX_ALIAS[name]] ? SFX_ALIAS[name] : 'ui';
-    const fn = R[key];
     const now = c.currentTime;
     const gate = limit(key, now); if (gate <= 0) return;
     let vol = (opts.volume ?? 1) * gate;
     if (opts.pos) { vol *= atten(opts.pos); if (vol < 0.02) return; }
     let p = (opts.pitch ?? 1) * (1 + (Math.random() - 0.5) * 0.06);
     if (key === 'coin' && (opts.pitch ?? 1) === 1) { streak.n = now - streak.t < 0.7 ? Math.min(5, streak.n + 1) : 0; streak.t = now; p = Math.pow(2, streak.n / 12) * (1 + (Math.random() - 0.5) * 0.02); }
+    const take = takeOf(key), fn = take ? take.make : R[key];
     const bus = opts.bus === 'ui' || (opts.bus !== 'sfx' && UI_SOUNDS.has(key)) ? S.uiBus : S.sfxBus;
     // kept per half tone of pitch; the little difference of each single time is made up for by playing it that much faster or slower
     const half = Math.pow(2, Math.round(Math.log2(p) * 12) / 12);
     const make = (o, t, g = 1, r = 1) => { if (g === 1 && r === 1) { fn(o, t, half); return; } const v = c.createGain(); v.gain.value = g; v.connect(o); fn(v, t, half * r); setTimeout(() => v.disconnect(), 3500); };
-    try { keep(`fx ${key} ${half.toFixed(3)}`, claim(bus), now + LEAD, make, { gain: vol, rate: p / half, takes: 3 }); } catch (e) {}
+    try { keep(`fx ${key}${take ? '#' + take.id : ''} ${half.toFixed(3)}`, claim(bus), now + LEAD, make, { gain: vol, rate: p / half, takes: take ? 1 : 3 }); } catch (e) {}
   },
+  fetchFor, // recordings behind an effect, asked for ahead of time
   setMuted(b) { mixer.set('muted', !!b); },
   setVolume(v) { mixer.set('master', v); },
   setMusicVolume(v) { mixer.set('music', v); },

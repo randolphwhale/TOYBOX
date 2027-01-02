@@ -94,9 +94,9 @@ const VEHICLE_DEFS = [
   ['lookUp', 'Look up', 'Tilt the camera up', 'Camera'], ['lookDown', 'Look down', 'Tilt the camera down', 'Camera'],
   ['zoomIn', 'Zoom in', 'Bring the camera closer', 'Camera'], ['zoomOut', 'Zoom out', 'Pull the camera back', 'Camera'],
 ];
-const SWIM_LABELS = { up: ['Swim forward', 'Swim away from the camera; in floating water, toward where the camera looks'], down: ['Swim back', 'Swim toward the camera'],
-  left: ['Swim left'], right: ['Swim right'], jump: ['Stroke / rise', 'Tap to stroke up, hold to rise; near a ledge, leap out'], crouch: ['Dive / sink', 'Dive under the surface; hold to sink'],
-  spin: ['Swim dash', 'A quick dash through the water'], run: ['Run (on land)', 'No effect while swimming'],
+const SWIM_LABELS = { up: ['Swim forward', 'Swim away from the camera'], down: ['Swim back', 'Swim toward the camera'],
+  left: ['Swim left'], right: ['Swim right'], jump: ['Rise / hop out', 'Hold to rise. With his head or side out of the water, press to hop out'], crouch: ['Dive / sink', 'Hold to sink. At the underside of floating water, press to drop out'],
+  spin: ['Swim dash', 'A dash the way you swim, and out through the edge like a dolphin. Hold jump or crouch to dash up or down'], run: ['Run (on land)', 'No effect while swimming'],
   attack: ['Attack', 'Your weapon, if it works underwater. Otherwise a swim dash'], action: ['Interact', 'Talk, grab or use what the prompt shows'], dive: ['Suit move', 'The special move of a suit that works underwater'] };
 const CLIMB_LABELS = { up: ['Climb up', 'Climb up ladders, nets, poles and ropes'], down: ['Climb down', 'Climb down'], left: ['Climb left', 'Move left; on a pole, turn around it; on a rope, pump the swing'],
   right: ['Climb right', 'Move right; on a pole, turn around it'], jump: ['Jump off', 'Leap off (add a direction to leap sideways); at the top, hop onto the ledge'],

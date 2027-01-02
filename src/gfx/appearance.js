@@ -2,7 +2,7 @@ import {Vector3} from 'three';
 import {recolouring} from './paletteShades.js';
 // Per-placement finishes. Keep shared kit materials pristine and never change gameplay visibility.
 const source = new WeakMap();
-const swatch = m => source.get(m) || m?.color?.getHexString();
+const swatch = m => m?.userData?.ownColours ? null : source.get(m) || m?.color?.getHexString();
 export function palette(root) {
   const colors = new Set();
   root?.traverse(o => {
@@ -38,7 +38,7 @@ export function dress(root, look, play=false, def=null, part=null) {
     const key = swatch(m), hex = look.colors?.[key] || shades?.get(key);
     const tint = key && /^#[0-9a-f]{6}$/i.test(hex);
     if (!tint && !(play && (look.invisible || look.channel))) return m;
-    const copy = m.clone();
+    const copy = m.userData.ownColours ? m : m.clone(); // (water: each body has its own already, and a colour of its own setting)
     if (key) source.set(copy,key);
     if (tint) {
       copy.color.set(hex);

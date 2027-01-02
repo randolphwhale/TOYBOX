@@ -62,8 +62,9 @@ export const MOVE_INFO = {
   ledgeGrab: ['Ledge grab', 'Catch ledges and pull up', 'wall'],
   climb: ['Climbing', 'Ladders, poles, nets, ropes', 'wall'],
   climbLeap: ['Climb leap', 'Jump off a climbable surface', 'wall'],
-  swimDash: ['Swim dash', 'A burst of speed under water', 'water'],
-  waterJump: ['Water jump', 'Jump from the surface of water', 'water'],
+  swimDash: ['Swim dash', 'A burst of speed in water, and out of it like a dolphin', 'water'],
+  waterJump: ['Water jump', 'Hop out of the water', 'water'],
+  swimHold: ['Stop at the edge', 'Lad stops at the sides and the underside of floating water. With this off he swims right out and falls, so staying in takes care', 'water'],
 };
 export const MOVE_ORDER = Object.keys(MOVE_INFO); // the order the menu shows them in
 // how to do each move, for the menu and the "New move" badge (glyph tokens show the player's own keys)
@@ -72,7 +73,8 @@ export const MOVE_HOWTO = {
   doubleJump: 'Keep running and use {jump} as you land',
   airJump: 'With an extra jump equipped, use {jump} in mid-air',
   rollJump: '{jump} while rolling', climbLeap: '{climb:jump} while climbing',
-  waterJump: '{swim:jump} at the surface or near a water bubble’s edge',
+  waterJump: '{swim:jump} at the top of the water, or at its side',
+  swimHold: 'By itself, while swimming. A hop, a dash or a new press of {swim:crouch} still takes you out',
   poundJump: '{jump} as your ground pound lands',
   airSpin: '{spin} in the air, once per jump',
   run: 'Tap a direction twice and hold it: you run until you stop. On a controller, hold the run button',
@@ -86,7 +88,7 @@ export const MOVE_HOWTO = {
   weaponSpin: '{spin} with a weapon in hand. {attack} during the spin follows up with a swing',
   tripleJump: 'Run and {jump} again right as you land, three times', longJump: 'Run, hold {crouch}, then {jump}', flips: 'Hold {crouch} and {jump} to backflip',
   spin: '{spin} to spin', roll: 'Hold {crouch} and press {dive} to roll', dive: '{dive} in the air to dive', groundPound: '{crouch} in the air to pound',
-  wallKick: '{jump} off a wall in mid-air', ledgeGrab: 'Jump at a ledge to grab it', climb: 'Walk into a ladder, net or vine', swimDash: '{swim:spin} underwater to dash',
+  wallKick: '{jump} off a wall in mid-air', ledgeGrab: 'Jump at a ledge to grab it', climb: 'Walk into a ladder, net or vine', swimDash: '{swim:spin} in water to dash. Hold {swim:jump} or {swim:crouch} to dash up or down',
   twirl: '{jump} during a ground spin, then hold {jump} to float',
 };
 const words = (m) => { const s = String(m).replace(/([A-Z])/g, ' $1').toLowerCase(); return s[0].toUpperCase() + s.slice(1); };

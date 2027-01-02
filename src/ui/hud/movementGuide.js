@@ -23,13 +23,15 @@ export function movementGuide(p) {
   };
   let title;
   if (swim) {
-    const sub = p.swimSub || 'surface', deep = sub !== 'surface';
+    const sub = p.swimSub || 'surface', deep = sub !== 'surface', edge = p.swimEdge;
     title = sub === 'blob' ? 'Floating water' : deep ? 'Underwater' : 'Swimming';
     move('Swim',four);
-    if (deep || enabled('waterJump')) button('jump',deep ? 'Rise' : 'Hop out');
-    button('crouch',deep ? 'Sink' : 'Dive under');
+    // what a press would do right now
+    if (p.swimHop && enabled('waterJump')) button('jump','Hop out');
+    else if (edge !== 'top') button('jump','Rise');
+    button('crouch',edge === 'under' ? 'Drop out' : edge === 'top' ? 'Dive under' : 'Sink');
     if (p._unarmed?.() === false) button('attack',p.loadout?.carry?.item ? 'Put down' : 'Attack',false);
-    if (enabled('swimDash')) button('spin',deep ? 'Swim dash' : 'Splash');
+    if (enabled('swimDash')) button('spin','Swim dash');
     button('action','Interact',false);
   } else if (ledge) {
     title = 'Ledge';

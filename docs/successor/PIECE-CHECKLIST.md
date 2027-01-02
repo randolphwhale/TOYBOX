@@ -29,6 +29,10 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 2. Look
 
+- [ ] A liquid looks like one continuous body from above, below and inside. Check it in the ground, suspended in the air and under gravity in different directions. [check: waterBed, by eye]
+- [ ] Sea, sky and fog that surround the level stay visible far from their placement point. [by eye]
+- [ ] Update effects that depend on the camera after it reaches its final position and orientation, including under changed gravity. [check: waterBed]
+
 - [ ] Give land and roads texture and lighting that run well on a modest laptop. Keep lines and patterns crisp and whole along bends and into the distance. [by eye]
 - [ ] It looks like a **3DS game published by Nintendo**: Mario Kart DS, Mario Galaxy, Mario 3D Land and Animal Crossing: New Leaf. Much less Wind Waker than before. [by eye]
 - [ ] **The right amount.** A few things, each designed and finished well. w turned down round 1 as "too detailed", and round 2 as "phone game stuff, almost as if made out of playdoh, in some cases even simplified compared to their legacy equivalents". Follow `successor/remodel/CRAFT.md` in the shared folder. The approved pieces show the right amount: Wobbler, wooden crate and sword, Spring Pad, Locked Door, Ladmobile, the Baker, the trees. [by eye]

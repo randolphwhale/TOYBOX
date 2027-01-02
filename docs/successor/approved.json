@@ -393,5 +393,35 @@
   "date": "2027-01-01",
   "words": "Ok, I approve this and can be given as job to merger",
   "later": "Approved the Road in all three looks (tarmac, unpaved path, rainbow) with rounded ends, after asking for a sandy path that is paler in the middle, deeper at its sides and fades into the land."
+ },
+ "water_block": {
+  "date": "2027-01-01",
+  "words": "Ok, it's good and we can continue on water",
+  "later": "The new water in six pieces (block, pond, lake, ocean, ball, pipe) has one look. Said of that look before: \"Great, it looks good\". Changed since at w's request: no black flecks, a clearer view under water, splashes in thin water, water on a ceiling keeps its surface, no paler patches on the surface."
+ },
+ "water_pond": {
+  "date": "2027-01-01",
+  "words": "Ok, it's good and we can continue on water",
+  "later": "The new water in six pieces (block, pond, lake, ocean, ball, pipe) has one look. Said of that look before: \"Great, it looks good\". Changed since at w's request: no black flecks, a clearer view under water, splashes in thin water, water on a ceiling keeps its surface, no paler patches on the surface."
+ },
+ "water_lake": {
+  "date": "2027-01-01",
+  "words": "Ok, it's good and we can continue on water",
+  "later": "The new water in six pieces (block, pond, lake, ocean, ball, pipe) has one look. Said of that look before: \"Great, it looks good\". Changed since at w's request: no black flecks, a clearer view under water, splashes in thin water, water on a ceiling keeps its surface, no paler patches on the surface."
+ },
+ "water_ocean": {
+  "date": "2027-01-01",
+  "words": "Ok, it's good and we can continue on water",
+  "later": "The new water in six pieces (block, pond, lake, ocean, ball, pipe) has one look. Said of that look before: \"Great, it looks good\". Changed since at w's request: no black flecks, a clearer view under water, splashes in thin water, water on a ceiling keeps its surface, no paler patches on the surface."
+ },
+ "water_ball": {
+  "date": "2027-01-01",
+  "words": "Ok, it's good and we can continue on water",
+  "later": "The new water in six pieces (block, pond, lake, ocean, ball, pipe) has one look. Said of that look before: \"Great, it looks good\". Changed since at w's request: no black flecks, a clearer view under water, splashes in thin water, water on a ceiling keeps its surface, no paler patches on the surface."
+ },
+ "water_pipe": {
+  "date": "2027-01-01",
+  "words": "Ok, it's good and we can continue on water",
+  "later": "The new water in six pieces (block, pond, lake, ocean, ball, pipe) has one look. Said of that look before: \"Great, it looks good\". Changed since at w's request: no black flecks, a clearer view under water, splashes in thin water, water on a ceiling keeps its surface, no paler patches on the surface."
  }
 }

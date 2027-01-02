@@ -3,6 +3,7 @@ import {dress} from "../gfx/appearance.js";
 import * as THREE from 'three';
 import { insideOf, holdsAny } from '../parts/insideRules.js';
 import { partYaw } from '../core/math.js';
+import { Collider } from '../collision/Collider.js';
 import { mergeStatic } from '../gfx/actorBatch.js';
 import { aiGizmo, Behavior, normalizeAI, CLOCKWORK_MODES } from '../systems/behaviors.js';
 import { normalizeMotion, makeEvaluator, legacyMotion } from '../motion/Mover.js';
@@ -238,7 +239,7 @@ export class EditorScene {
     const entry = { holder, model, gizmo, part, sig: this.sig(part), builtAt: performance.now(), dirty: false, box: new THREE.Box3(), boxDirty: true, hidden: !!prev?.hidden, locked: !!prev?.locked };
     if (entry.hidden) holder.visible = false;
     if (following(part)) entry.follows = this.followKey(part);
-    this.entries.set(part.id, entry); this.previewDirty = true; this.followAt = performance.now(); this.motionDirty = true;
+    this.entries.set(part.id, entry); this.previewDirty = true; this.followAt = this.landAt = performance.now(); this.motionDirty = true;
     (this.mergeQ ||= []).push(entry); // R4-A: merged into few draw calls shortly after (see flushMerges)
     this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1;
     this._depthAt = performance.now(); this.unjoin(part.id, def_(this, part));
@@ -272,13 +273,13 @@ export class EditorScene {
   sig(p) { const pr = p.props || {}; let props = pr; for (const k of SIG_SKIP) if (k in pr) { props = { ...pr }; for (const q of SIG_SKIP) delete props[q]; break; } return JSON.stringify([p.type, props, p.scale]); }
   remove(id) {
     const e = this.entries.get(id); if (!e) return; this.unjoin(id, def_(this, e.part));
-    this.partsGroup.remove(e.holder); disposeTree(e.holder); this.entries.delete(id); this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; this._depthAt = this.followAt = performance.now();
+    this.partsGroup.remove(e.holder); disposeTree(e.holder); this.entries.delete(id); this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; this._depthAt = this.followAt = this.landAt = performance.now();
     this.previewDirty = true; this.motionDirty = true;
   }
   change(part) {
     const e = this.entries.get(part.id); if (!e) return this.add(part);
     if (def_(this, part)) this.unjoin(part.id, true);
-    this.followAt = performance.now();
+    this.followAt = this.landAt = performance.now();
     // geometry depends on props/scale for many defs (texture tiling on scaled land): rebuild when they changed,
     // throttled while a slider / gizmo drag streams changes (the holder scale keeps the size right meanwhile)
     if (e.sig !== this.sig(part)) {
@@ -314,7 +315,7 @@ export class EditorScene {
   }
   removeAnimated(id) {
     const e = this.entries.get(id); if (!e) return; this.unjoin(id, def_(this, e.part));
-    this.entries.delete(id); this.followAt = performance.now(); this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; this.previewDirty = true; this.motionDirty = true;
+    this.entries.delete(id); this.followAt = this.landAt = performance.now(); this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; this.previewDirty = true; this.motionDirty = true;
     e.holder.traverse((o) => { o.raycast = () => {}; });
     (this.anims ||= []).push({ kind: 'out', holder: e.holder, id, t: 0, dur: 0.18, base: e.holder.scale.clone(), y: e.holder.position.y });
   }
@@ -561,6 +562,16 @@ export class EditorScene {
     this._joinStill = hot.size + ':' + this.joined.size;
   }
 
+  // Water whose look goes by what lies under and around it (def.lieOn, parts/newWater.js) is told about the land again once an edit has settled.
+  syncBeds() {
+    if (!this.landAt || performance.now() - this.landAt < 220 || this.anims?.length) return; this.landAt = 0;
+    const wet = [...this.entries.values()].filter((e) => this.defOf(e.part)?.lieOn); if (!wet.length) return; const all = [];
+    for (const e of this.entries.values()) {
+      if (e.hidden || e.part.props?.$hidden) continue; const def = this.defOf(e.part), p = e.part; if (!def?.colliders) continue; let list; try { list = [].concat(def.colliders(p) || []); } catch { continue; }
+      const owner = { part: p, def, pos: e.holder.position, yaw: partYaw(p), scale: e.holder.scale, isWater: !!def.lieOn }; e.owner = owner; for (const d of list) if (d && (d.flags?.solid !== false || d.flags?.water)) all.push(new Collider(d, owner));
+    }
+    for (const e of wet) if (e.owner) try { this.defOf(e.part).lieOn(e.model, e.owner, all); } catch (err) { console.warn('[editor] water bed', err); }
+  }
   // ---------- roads laid together (terrain/roads.js): junctions, carpets on the land ----------
   // Again whenever a road, or land that a road lies on, has changed and come to rest. Their own models are only hidden meanwhile
   roadsChanged(def) { if (def?.id === ROAD || def?.drawn || this.roadsOn && def?.category === 'land') this.roadDirty = true; }
@@ -592,7 +603,7 @@ export class EditorScene {
     this.state = map; let changed = false;
     for (const [id, e] of this.entries) {
       const st = map.get(id); const hd = !!st?.hidden, lk = !!st?.locked, ps = !!st?.pass;
-      if (e.hidden !== hd) { e.hidden = hd; e.holder.visible = !hd; changed = true; this.unjoin(id, def_(this, e.part)); }
+      if (e.hidden !== hd) { e.hidden = hd; e.holder.visible = !hd; changed = true; this.landAt = performance.now(); this.unjoin(id, def_(this, e.part)); }
       if (e.locked !== lk) { e.locked = lk; changed = true; }
       if (!!e.pass !== ps) { e.pass = ps; this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; }
     }
@@ -884,7 +895,7 @@ export class EditorScene {
     this.t += dt;
     this.stepAnims(dt);
     this.flushDirty();
-    this.flushMerges(); this.syncFollowers(); if (!this.opening()) { this.syncJoins(); this.syncRoads(); }
+    this.flushMerges(); this.syncFollowers(); if (!this.opening()) { this.syncJoins(); this.syncRoads(); } this.syncBeds();
     if (this._depthAt && performance.now() - this._depthAt > 180) this.syncDepth();
     if (this.spawnMarker?.visible) this.spawnMarker.children[2].position.y = 2.2 + Math.sin(this.t * 5) * 0.15;
     this._camT = cameraTarget; this.stepFlashes(dt); this._fitHandles();

@@ -22,7 +22,7 @@ import { MOVE_GROUPS, MOVE_ORDER, MOVE_HOWTO, moveLabel, moveTip, moveGroup, loc
 
 export const ZONE_TYPES = ['vw_move_zone', 'vw_view_zone', 'vw_room_zone'];
 const ORDER = [...MOVE_NAMES].sort((a, b) => MOVE_ORDER.indexOf(a) - MOVE_ORDER.indexOf(b));
-const BASICS = ['run', 'jump', 'ledgeGrab', 'climb'];
+const BASICS = ['run', 'jump', 'ledgeGrab', 'climb', 'swimHold'];
 const GROUP_COLOR = { ground: '#34c768', jumps: '#4d8dff', air: '#8a5cf6', fight: '#ff7a45', wall: '#c98a3a', water: '#19b5d8' };
 const FEELS = [['standard', 'Standard', 'The classic hero'], ['floaty', 'Floaty', 'Lighter gravity, more air control'], ['weighty', 'Weighty', 'Heavier, a little faster'], ['tiny', 'Tiny', 'A pocket-sized hero'], ['custom', 'Custom', 'Set the numbers yourself']];
 const VERB = { airSpin: 'spin', punch: 'punch', dive: 'dive', groundPound: 'ground pound', airJump: 'air jump', wallKick: 'kick off a wall', ledgeGrab: 'grab a ledge', rollout: 'flip out of a dive' };
